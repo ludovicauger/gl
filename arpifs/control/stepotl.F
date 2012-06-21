@@ -84,7 +84,6 @@
 !   9 : configuration of SPC        spectral space computations
 
       CHARACTER*65 CLDAYF
-      CHARACTER*8 CLINFO
 
 !     ------------------------------------------------------------------
 

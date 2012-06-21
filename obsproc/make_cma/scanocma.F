@@ -6,8 +6,7 @@
      &                    PREPORT ,PHEADER ,PBODYE  ,
      &                    KREPORT ,KHEADER ,KBODYE  ,
      &                    POGLOCMA,KOGLOCMA,KOCMAARL,KOGLCMAP,KNOOCMAM,
-     &                    KMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL ,
-     &                    KSATIDS ,KNOSATOB                            )
+     &                    KMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL)
 
 !**** SUBROUTINE SCANOCMA - PROCESS INPUT OLD CMA DATA
 
@@ -29,8 +28,7 @@
 !                      PREPORT ,PHEADER ,PBODYE  ,
 !                      KREPORT ,KHEADER ,KBODYE  ,
 !                      POGLOCMA,KOGLOCMA,KOCMAARL,KOGLCMAP,KNOOCMAM,
-!                      KMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL ,
-!                      KSATIDS ,KNOSATOB                            )
+!                      KMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL)
 !     WHERE:
 !           CDRUN    = RUN TYPE
 !           KOCMAREP = INPUT OLD CMA OBS. MESSAGE
@@ -56,9 +54,6 @@
 !           KCMREPE  = ACCUMULATION ARRAY FOR EXTRACTED CMA REPORTS
 !           KCMREPR  = ACCUMULATION ARRAY FOR RETREIVED CMA REPORTS
 !           KCMREPL  = ACCUMULATION ARRAY FOR CMA REPORTS LENGTHS
-!           KSATIDS  =
-!           KNOSATOB =
-!           KNSAT3OB =
 
 !        SCANOCMA IS CALLED BY MAKECMA
 
@@ -79,7 +74,7 @@
 
 
       USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXOTP   ,NMXOCT   ,
-     &            NMXSATS  ,NMXBEL   ,NMXHEL   ,NMXCRL
+     &            NMXBEL   ,NMXHEL   ,NMXCRL
       USE YOMCMHDR , ONLY : NCMSID
       USE YOMOCMA  , ONLY : NLATM    ,NMXROCML ,NMXOCMRL ,NMXROWS  ,
      &            NINLEN
@@ -129,8 +124,6 @@
      & ,KIRWOCMA(NMXROCML       )
 
      & ,KTABLE  (NMXROWS        )
-
-     & ,KSATIDS (NMXSATS        ) , KNOSATOB(NMXSATS       ) 
 
 !-----------------------------------------------------------------------
 
@@ -430,41 +423,6 @@
 
       KCMREPL(IOCDSQN ,IOOTSQN ) = KCMREPL(IOCDSQN ,IOOTSQN ) +
      &                             IREPLEN
-
-!*          4.1.3       UPDATE SAT. ID./COUNTERS, BUT NOT FOR
-!                       SSMI (ASSUMED TO BE SIMULATED)
-
-      IF(IOOBTYP.EQ.NSATEM)      THEN
-        IF(IOCDTYP.NE.NSSMI )      THEN
-          CALL INT2CHAR(CLSATID,KREPORT(NCMSID ),1,8,8)
-          READ (CLSATID,'(I8)') ISATID
-          DO JSAT = 1 , NMXSATS
-            IF(KSATIDS(JSAT).NE.0)           THEN
-              IF(ISATID.EQ.KSATIDS(JSAT))      THEN
-                KNOSATOB(JSAT) = KNOSATOB(JSAT) + 1
-                GO TO 414
-              ENDIF
-            ENDIF
-          ENDDO
-
-          DO JSAT = 1 , NMXSATS
-            IF(     KSATIDS(JSAT).EQ.0)      THEN
-              KSATIDS (JSAT) = ISATID
-              KNOSATOB(JSAT) = KNOSATOB(JSAT) + 1
-              GO TO 414
-            ENDIF
-          ENDDO
-
-          WRITE(NOUT,'(''0ERROR IN SUBROUTINE SCANOCMA'')')
-          WRITE(NOUT,'('' TOO MANY SATELLITES'')')
-          DO JSAT = 1 , NMXSATS
-            WRITE(NOUT,'('' SATELLITE: '',I2,'' ID: '',I4)')
-     &                   JSAT,KSATIDS(JSAT)
-          ENDDO
-          WRITE(NOUT,'('' UNEXPECTED ID : '',I4)') ISATID
-          CALL ENDRUN
-        ENDIF
-      ENDIF
 
 !*          4.1.4       IS THIS CMA REPORT TO BE PRINTED OUT
 

@@ -307,7 +307,7 @@
             IF(ITYPMAT/=5) CALL ABOR1('Not vert balance in GSA set 5')
             IF((IDIM1/=NFLEVG).OR.(IDIM2/=NFLEVG))
      &              CALL ABOR1('Bad vertical resolution in GSA set 5')
-            IF((IPAR1/=7).OR.(IPAR2/=15))
+            IF((IPAR1/=17).OR.(IPAR2/=15))
      &                 CALL ABOR1('Not Pb->O3b operator in GSA set 5')
             DO JN=0,INMAXF
               READ(NULTMP)

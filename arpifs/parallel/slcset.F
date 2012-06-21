@@ -293,8 +293,8 @@
         IPTS=INT(ZMINA*REAL(NLOENG(IGLGLO))+ZDLSW+ZBIG)-IBIG
         IPTF=INT(ZMAXA*REAL(NLOENG(IGLGLO))+ZDLSE+ZBIG)-IBIG
 !       In Fortran 90 we can replace above 4 lines by these 2.
-!       IPTS=FLOOR  (ZMINA*FLOAT(NLOENG(IGLGLO))+ZDLSW)
-!       IPTF=CEILING(ZMAXA*FLOAT(NLOENG(IGLGLO))+ZDLSE-1)
+!       IPTS=FLOOR  (ZMINA*REAL(NLOENG(IGLGLO))+ZDLSW)
+!       IPTF=CEILING(ZMAXA*REAL(NLOENG(IGLGLO))+ZDLSE-1)
 
 !       Rotate to other side if mimic lats (for ARPEGE only).
 
@@ -324,7 +324,7 @@
         ELSE
           LLCOND=IPTF-IPTS+1.GE.NLOENG(IGLGLO) .OR.
      &     (IGLGLO.LE.1+(KSLWIDE-1).OR.
-     &     IGLGLO.LE.NDGLG-(KSLWIDE-1))
+     &     IGLGLO.GE.NDGLG-(KSLWIDE-1))
         ENDIF
 
         IF (LLCOND) THEN

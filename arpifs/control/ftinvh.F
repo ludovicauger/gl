@@ -47,7 +47,7 @@
      &            NDLSUR   ,NFLEVL   ,NFLEVG   ,NPROMA   ,NPROMAG  ,
      &            NFGPUA   ,NGTC     ,NG2D0    ,NG3D0    ,NGT0     ,
      &            LADER
-      USE YOMCT0   , ONLY : NCONF    ,NFFTCR   ,NPROCB   ,NMESSP   ,
+      USE YOMCT0   , ONLY : NCONF    ,NFFTCR   ,NMESSP   ,NPRTRV   ,
      &            LIOFOU1  ,LIOFOU15 ,LMESSP   ,LOUTPUT
       USE YOMIOS   , ONLY : NIOFOU1  ,NUBLITB  ,NUBLITD  ,NUBLITP  ,
      &            NBLIOIFB ,NBLIOIFD ,NIOFOU15 ,NBLIOIFB5,NBLIOIFD5,
@@ -61,14 +61,10 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMFFT   , ONLY : TRIGS    ,NFAX     ,NFFTW
       USE YOMMP    , ONLY : NPSP     ,NFRSTLOFF
-      USE YOMMPAUX , ONLY : TIMARI
       USE YOMGTCB  , ONLY : NLENGTCB ,GTCBUF   ,NSTAGTCB
 
       IMPLICIT LOGICAL (L)
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
 
       CHARACTER*1 CDCONF
       REAL PWORK(NDLSUR*NFFTW*NFFTCR)
@@ -78,8 +74,8 @@
       REAL ZGTF(NPROMAG,KFFIELDS)
       REAL ZGTC(NPROMAG,NGTC)
 
-      INTEGER ITABLE0(2*NMESSP,NG3D0+NG2D0,NPROCB)
-      INTEGER IVAR0(NPROCB)
+      INTEGER ITABLE0(2*NMESSP,NG3D0+NG2D0,NPRTRV)
+      INTEGER IVAR0(NPRTRV)
 
       INTERFACE
 #include "sc2rdf.h"
@@ -106,7 +102,7 @@
 
         IF( LOUTPUT.AND.LLFIRST )THEN
           LLFIRST=.FALSE.
-          DO JB=1,NPROCB
+          DO JB=1,NPRTRV
             WRITE(UNIT=NULOUT,FMT='('' FTINVH: ITABLE0 FOR B-SET'',I4)')
      &         JB
             WRITE(UNIT=NULOUT,FMT='(20(1X,I4))')(ITABLE0(1,JJ,JB),
@@ -122,6 +118,7 @@
 !              --------------------
 
       IF (KMLAT.LE.NSLBR) THEN
+        CALL GSTATS(7,0)
 
 !*       1.1    COMPUTE ADRESSES
 
@@ -253,7 +250,6 @@
         IF (NSLBCT(3,KMLAT) .EQ. 1) THEN
           KSTROW=MAX(1,NSLBCT(1,KMLAT))
           KENDROW=MIN(NDGL,NSLBCT(2,KMLAT))
-          CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
           IF (CDCONF.EQ.'A'.OR.CDCONF.EQ.'B'.OR.CDCONF.EQ.'C'.OR.
      &        CDCONF.EQ.'D'.OR.CDCONF.EQ.'P'.OR.CDCONF.EQ.'1'
      &        .OR.CDCONF.EQ.'2') THEN
@@ -269,9 +265,8 @@
      &                  ,NLOENG(IGLN),NSTABUF(IGLN),NCIST(IGLN)
      &                  ,NFAX(1,IGLN),TRIGS(1,IGLN),ZGTC,PWORK)
           ENDIF
-          CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZCLOCK)
-          TIMARI(6)=TIMARI(6)+ZCLOCK
         ENDIF
+        CALL GSTATS(7,1)
 
         IF (NSLBCT(3,KMLAT).EQ.1.AND.CDCONF.NE.'0') THEN
           IF (LMESSP) THEN
@@ -283,15 +278,13 @@
               IF (CDCONF.EQ.'P') THEN
                 IFLDSGTMX=IFLDSGT
               ELSE
-                IFLDSGTMX = NG3D0*((NFLEVG-1)/NPROCB+1)+NG2D0
+                IFLDSGTMX = NG3D0*((NFLEVG-1)/NPRTRV+1)+NG2D0
               ENDIF
-              IF (NPROCB.EQ.1) THEN
-                IBUFLEN=NDLON*IFLDSGTMX
-              ELSE
-                IBUFLEN=NGPTOTMX*IFLDSGTMX
-              ENDIF
+              IBUFLEN=NGPTOTMX*IFLDSGTMX
+              CALL GSTATS(57,0)
               CALL TRLTOG(ZGTF,PGT,IFLDSGT,KGPFIELDS,IBUFLEN,
      &                    IVAR0,ITABLE0,IFLEN0)
+              CALL GSTATS(57,1)
             ELSEIF (CDCONF.EQ.'2') THEN
               CALL ABOR1('FTINVH : CDCONF=1 NOT IMPLEMENTED FOR MP')
             ENDIF
@@ -317,4 +310,3 @@
 !     ------------------------------------------------------------------
       RETURN
       END SUBROUTINE FTINVH
-

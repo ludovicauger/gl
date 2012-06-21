@@ -58,8 +58,8 @@
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG   ,LSPO3
-      USE YOMCT0   , ONLY : LSIDG
-      USE YOMDYN   , ONLY : NLOSP    ,BETADT
+      USE YOMCT0   , ONLY : LSIDG    ,LRFRIC
+      USE YOMDYN   , ONLY : NLOSP    ,BETADT  ,RKRF
       USE YOMGEM   , ONLY : RSTRET
 
       IMPLICIT LOGICAL (L)
@@ -301,6 +301,12 @@
      &     - PDT* PUT5(JROF,JLEV) *PUT1(JROF,JLEV)
           PUT0  (JROF,JLEV)=PUT0  (JROF,JLEV)
      &     - PDT* PUT5L(JROF,JLEV) *PUT1(JROF,JLEV)
+
+! Rayleigh friction
+          IF(LRFRIC) THEN
+            PUT0(JROF,JLEV)=PUT0(JROF,JLEV)
+     &       - PDT* RKRF(JLEV) *PUT1(JROF,JLEV)
+          ENDIF
 
 !     ------------------------------------------------------------------
 

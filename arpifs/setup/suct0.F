@@ -10,30 +10,31 @@
       USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,
      &            NGDITS   ,NSDITS   ,NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,
      &            NDHPTS   ,NMASSCONS,CNMEXP   ,CFPNCF   ,CFCLASS  ,
-     &            CTYPE    ,CNPPATH  ,CFDIRLST ,CNDISPP  ,LFPART2  ,
-     &            NFRPLT   ,NCONF    ,NTASKS   ,NSPACE   ,NTRALO   ,
-     &            NCYCLE   ,NFFTCR   ,NSTART   ,NSTOP    ,NTSPL    ,
-     &            NQUAD    ,N2DINI   ,NSPPR    ,NFRPOS   ,NFRISP   ,
-     &            NFRHIS   ,N3DINI   ,NFRGDI   ,NFRSDI   ,NCNTVAR  ,
-     &            NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   ,NDISPL   ,
-     &            NFRCO    ,NOPGMR   ,NPROCB   ,NPRINTLEV,NI0      ,
-     &            NI1      ,NFRMASSCON,LCRAYPVP ,LMLTSK   ,LNF      ,
-     &            LNOR     ,LFDBOP   ,LMPLOT   ,LGRBOP   ,LIOLPOL  ,
-     &            LIOFOU1  ,LIOFOU2  ,LIOTMDT  ,LIODTND  ,LIOFOU15 ,
-     &            LIOGPP   ,LIOGP5   ,LIOCFU   ,LIOXFU   ,LIOHOU   ,
-     &            LIOPIN   ,LIOGPUA  ,LCOORD   ,LARPEGEF ,LSMSSIG  ,
-     &            LMULC2   ,LSEPPH   ,LFROG    ,LSLAG    ,
-     &            LAPRXPK  ,LMLTTH   ,LTWOTL   ,LFPOS    ,LAGHIS   ,
+     &            CTYPE    ,CNPPATH  ,CFDIRLST ,CNDISPP  ,NFRPLT   ,
+     &            NCONF    ,NTASKS   ,NSPACE   ,NTRALO   ,NCYCLE   ,
+     &            NFFTCR   ,NSTART   ,NSTOP    ,NTSPL    ,NQUAD    ,
+     &            N2DINI   ,NSPPR    ,NFRPOS   ,NFRISP   ,NFRHIS   ,
+     &            N3DINI   ,NFRGDI   ,NFRSDI   ,NCNTVAR  ,NFRDHFG  ,
+     &            NFRDHFZ  ,NFRDHFD  ,NFRDHP   ,NDISPL   ,NFRCO    ,
+     &            NOPGMR   ,NPRGPEW  ,NPRINTLEV,NI0      ,NI1      ,
+     &            NFRMASSCON,LCRAYPVP ,LMLTSK   ,LNF      ,LNOR     ,
+     &            LFDBOP   ,LMPLOT   ,LGRBOP   ,LIOLPOL  ,LIOFOU1  ,
+     &            LIOFOU2  ,LIOTMDT  ,LIODTND  ,LIOFOU15 ,LIOGPP   ,
+     &            LIOGP5   ,LIOCFU   ,LIOXFU   ,LIOHOU   ,LIOPIN   ,
+     &            LIOGPUA  ,LCOORD   ,LARPEGEF ,LSMSSIG  ,
+     &            LSEPPH   ,LFROG    ,LSLAG    ,LAPRXPK  ,
+     &            LTWOTL   ,LFPOS    ,LAGHIS   ,LFPART2  ,
      &            LIOGAUX  ,LOPDIS   ,LVENIN   ,LREGETA  ,LSPRT    ,
      &            LNHDYN   ,LCANARI  ,LOLDPP   ,LADJORO  ,LTRAJ    ,
      &            LTRAJGG  ,LGUESS   ,LCVROSS  ,LOBS     ,LOBSC1   ,
      &            LOBSREF  ,LOBSIO   ,LSIMOB   ,LSIMUL   ,LMDYPP   ,
      &            LELAM    ,LRPLANE  ,LFBDAP   ,LSIDG    ,LCUD     ,
      &            LMESSP   ,LIOSPEC  ,LIOSPBUF ,LBACKG   ,LMINIM   ,
-     &            LSCREEN  ,LCOMTIM  ,LREFOUT  ,LIOSSU   ,LIOSCF   ,
+     &            LSCREEN  ,LREFOUT  ,LIOSSU   ,LIOSCF   ,
      &            LIOSXF   ,LIOSUA   ,LGPOROG  ,LRFRIC   ,LALLOPR  ,
      &            LSITRIC  ,LNOBGON  ,LBLEND   ,LRETC    ,LWRTC    ,
-     &            LREFGEN  ,LNEWFFT  ,LCASIG   ,LRUBC    ,LVSLWBC
+     &            LREFGEN  ,LNEWFFT  ,LCASIG   ,LRUBC    ,LFAST    ,
+     &            LVSLWBC
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMFPC   , ONLY : CFPFMT   ,LFPNHPD  ,LFPNHVD
 
@@ -185,10 +186,10 @@
       ENDIF
 
       LL2D=(NCONF/100.EQ.2).OR.(MOD(NCONF,100)/10.EQ.2)
-      IF (LL2D.AND.NPROCB.GT.1) THEN
+      IF (LL2D.AND.NPRGPEW.GT.1) THEN
         WRITE (KULOUT,*)
         WRITE (KULOUT,*) ' ABORT IN SUCT0!'
-        WRITE (KULOUT,*) '  NPROCB MUST BE 1 FOR 2D-MODEL'
+        WRITE (KULOUT,*) '  NPRGPEW MUST BE 1 FOR 2D-MODEL'
         WRITE (KULOUT,*) '  CONFIGURATIONS'
         CALL ABOR1('SUCT0: ABOR1 CALLED')
       ENDIF
@@ -241,7 +242,7 @@
       LIOSXF  =.TRUE.
       LIOSUA  =.TRUE.
       LSCREEN =.FALSE.
-      LCOMTIM =.FALSE.
+      LFAST   =.FALSE.
       LREFOUT =.FALSE.
       LREFGEN =.FALSE.
       LGPOROG =.FALSE.
@@ -254,7 +255,7 @@
         LTWOTL=.TRUE.
         LSPRT =.TRUE.
         LSITRIC=.FALSE.
-        LRFRIC=.FALSE.
+        LRFRIC=.TRUE.
         LNHDYN=.FALSE.
         LRUBC =.FALSE.
         LOBSC1=.FALSE.
@@ -266,7 +267,6 @@
         ENDIF
         LAPRXPK=.TRUE.
         LARPEGEF=.FALSE.
-        LMULC2=.FALSE.
         LGRBOP  =.TRUE.
         LFDBOP  =.TRUE.
         IF(NCONF.EQ.1.AND.LOBSC1) THEN
@@ -409,7 +409,6 @@
         LTRAJ=.FALSE.
         LTRAJGG=.FALSE.
         NCNTVAR = 2
-        LMLTTH=.FALSE.
         LREGETA=.FALSE.
         NOPGMR=0
         LSIDG=.FALSE.
@@ -440,7 +439,6 @@
         LARPEGEF=.TRUE.
         LAPRXPK=.FALSE.
         LFBDAP=.TRUE.
-        LMULC2=.FALSE.
         NFFTCR=1
         IF (NCONF.EQ.1.AND.(NARGS.NE.0.OR.LFPART2)) THEN
           LMLTSK=.TRUE.
@@ -654,7 +652,6 @@
         LTRAJ=.FALSE.
         LTRAJGG=.FALSE.
         NCNTVAR = 2
-        LMLTTH=.FALSE.
         LCOORD=.FALSE.
         LFPOS=.FALSE.
         LAGHIS=.FALSE.
@@ -747,6 +744,7 @@
       IF (.NOT.LECMWF.AND..NOT.LFPOS) THEN
         CNPPATH=' '
       ENDIF
+
       ZUNIT=3600.
       IF ((UTSTEP.GT.0.).AND.(NFRPOS.LT.0)) THEN
         NFRPOS=NINT((REAL(-NFRPOS)*ZUNIT)/UTSTEP)
@@ -868,7 +866,6 @@
       IF(.NOT.LCRAYPVP) THEN
         LMLTSK  = .FALSE.
         NTASKS  = 1
-        LMULC2  = .FALSE.
         LIOLPOL = .FALSE.
         LIOFOU1 = .FALSE.
         LIOFOU2 = .FALSE.
@@ -882,7 +879,6 @@
         LIOSCF  = .FALSE.
         LIOSXF  = .FALSE.
         LIOSUA  = .FALSE.
-        LMLTTH  = .FALSE.
         LIOPIN  = .FALSE.
         LIOHOU  = .FALSE.
         LIOGAUX = .FALSE.
@@ -937,8 +933,8 @@
       WRITE(UNIT=KULOUT,FMT='('' CNMEXP = '',A16)')CNMEXP
       WRITE(UNIT=KULOUT,FMT='('' CFPATH  = '',A200)') CFPATH
       WRITE(UNIT=KULOUT,FMT='('' LSEPPH = '',L2,'' LFROG = '',L2
-     &     ,'' LSLAG = '',L2,'' LMULC2 = '',L2)')
-     & LSEPPH,LFROG ,LSLAG,LMULC2
+     &     ,'' LSLAG = '',L2)')
+     & LSEPPH,LFROG ,LSLAG
       WRITE(UNIT=KULOUT,FMT='('' LCUD = '',L2,'' LRUBC = '',L2)') 
      &      LCUD,LRUBC
       WRITE(UNIT=KULOUT,FMT='('' LVSLWBC = '',L2)') LVSLWBC

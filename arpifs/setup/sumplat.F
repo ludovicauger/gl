@@ -1,5 +1,5 @@
       SUBROUTINE SUMPLAT(KMEDIAP,KRESTM,KDGSA,KDGL,KPROCA,KMYSETA,
-     &                   KFRSTLAT,KLSTLAT,KFRSTLOFF,
+     &                   KFRSTLAT,KLSTLAT,KFRSTLOFF,KPTRLAT,
      &                   KPTRFRSTLAT,KPTRLSTLAT,KPTRFLOFF,
      &                   KULTPP,KPROCL,KPTRLS,LDSPLIT,LDSPLITLAT)
 
@@ -16,7 +16,7 @@
 !     Explicit arguments - input :
 !     -------------------- 
 !                          KDGSA      -first latitude (grid-space)
-!                                      (may be different from NDGSA).
+!                                      (may be different from NDGSAG)
 !                          KDGL       -last  latitude
 !                          KPROCA     -number of processors in A direction
 !                          KMYSETA    -process number in A direction
@@ -29,6 +29,7 @@
 !                          KFRSTLAT   -first latitude row on processor
 !                          KLSTLAT    -last  latitude row on processor
 !                          KFRSTLOFF  -offset for first latitude in set
+!                          KPTRLAT    -pointer to start of latitude    
 !                          KPTRFRSTLAT-pointer to first latitude
 !                          KPTRLSTLAT -pointer to last  latitude
 !                          KPTRFLOFF  -offset for pointer to first latitude
@@ -48,7 +49,7 @@
 !     -------
 !        See documentation
 
-!     Externals.   NONE.
+!     Externals.   SUMPLATB and SUEMPLATB.
 !     ----------
 
 !     Reference.
@@ -63,235 +64,76 @@
 !     --------------
 !        Original : 95-10-01
 !        David Dent:97-06-02 parameters KFRSTLAT etc added
+!        JF. Estrade:97-11-13 Adaptation to ALADIN case
+!        J.Boutahar: 98-07-06  phasing with CY19
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option + cleanings
 !         (correct computation of extrapolar latitudes for KPROCL).
+!        Modified 98-12-07 by K. YESSAD and C. FISCHER: cleaning.
+!         - merge old sumplat.F and suemplat.F
+!         - gather 'lelam' code and 'not lelam' code.
+!         - clean (useless duplication of variables, non doctor features).
+!         - remodularise according to lelam/not lelam
+!           -> lelam features in new routine suemplatb.F,
+!              not lelam features in new routine sumplatb.F
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT
-      USE YOMDIM   , ONLY : NDGSA    ,NDGSUR
+      USE YOMCT0   , ONLY : LELAM
+      USE YOMDIM   , ONLY : NDGSAG   ,NDGSUR
       USE YOMGEM   , ONLY : NLOENG
-      USE YOMLUN   , ONLY : NULOUT
 
       IMPLICIT LOGICAL (L)
 
-      INTEGER         :: KMEDIAP
-      INTEGER         :: KRESTM 
-      INTEGER         :: KDGSA  
-      INTEGER         :: KDGL  
-      INTEGER         :: KPROCA
-      INTEGER         :: KMYSETA
-      INTEGER         :: KFRSTLAT(:)
-      INTEGER         :: KLSTLAT(:)
-      INTEGER         :: KFRSTLOFF 
-      INTEGER         :: KPTRFRSTLAT(:)
-      INTEGER         :: KPTRLSTLAT(:)
-      INTEGER         :: KPTRFLOFF
-      INTEGER         :: KULTPP(:)
-      INTEGER         :: KPROCL(NDGSA:)
-      INTEGER         :: KPTRLS(:)
-      LOGICAL         :: LDSPLIT
-      LOGICAL         :: LDSPLITLAT(:)
+!     * DUMMY:
+      INTEGER,INTENT(OUT) :: KMEDIAP
+      INTEGER,INTENT(OUT) :: KRESTM 
+      INTEGER,INTENT(IN)  :: KDGSA  
+      INTEGER,INTENT(IN)  :: KDGL  
+      INTEGER,INTENT(IN)  :: KPROCA
+      INTEGER,INTENT(IN)  :: KMYSETA
+      INTEGER,INTENT(OUT) :: KFRSTLAT(:)
+      INTEGER,INTENT(OUT) :: KLSTLAT(:)
+      INTEGER,INTENT(OUT) :: KFRSTLOFF 
+      INTEGER,INTENT(OUT) :: KPTRLAT(:)
+      INTEGER,INTENT(OUT) :: KPTRFRSTLAT(:)
+      INTEGER,INTENT(OUT) :: KPTRLSTLAT(:)
+      INTEGER,INTENT(OUT) :: KPTRFLOFF
+      INTEGER,INTENT(OUT) :: KULTPP(:)
+      INTEGER,INTENT(OUT) :: KPROCL(NDGSAG:)
+      INTEGER,INTENT(OUT) :: KPTRLS(:)
+      LOGICAL,INTENT(IN)  :: LDSPLIT
+      LOGICAL,INTENT(OUT) :: LDSPLITLAT(:)
 ! === END OF INTERFACE BLOCK ===
 
-
-      INTEGER ILAST(KPROCA),IPP1(KPROCA),ILAST1(KPROCA)
-      INTEGER IPP(KPROCA), IBRAKE(KPROCA), INDIC(KPROCA)
-      INTEGER IFIRST(KPROCA)
-      INTEGER IPTRLAT(KDGL)
+!     * LOCAL:
+      INTEGER INDIC(KPROCA),ILAST(KPROCA)
 
 !      -----------------------------------------------------------------
 
-!*       1.    Partitioning of latitudes
-!              -------------------------
+!*       1.    CODE DEPENDING ON 'LELAM': COMPUTATION OF
+!              KMEDIAP, KRESTM, INDIC, ILAST.
+!              -----------------------------------------
 
-      DO JA=1,KPROCA
-        INDIC(JA) = 0
-      ENDDO
+      IF (LELAM) THEN
 
-      IMEDIA = 0
-      DO JGL=KDGSA,KDGL
-        IMEDIA = IMEDIA + NLOENG(JGL)
-      ENDDO
-      KMEDIAP = IMEDIA / KPROCA
-      IF (KMEDIAP .LT. NLOENG(KDGL/2)) THEN
-        CALL ABOR1 ('SUMPLAT: KPROCA TOO BIG FOR THIS RESOLUTION')
-      ENDIF
-      KRESTM = IMEDIA - KMEDIAP * KPROCA
-
-      IF (LDSPLIT) THEN
-
-        IF (KRESTM .GT. 0) KMEDIAP = KMEDIAP + 1
-        IGL = KDGSA
-        DO JA=1,KPROCA
-          ILAST1(JA) = 0
-          IPP1(JA) = 0
-        ENDDO
-        ITOT = 0
-        ICOMP = 0
-        DO JA=1,KPROCA
-          IF (JA .LE. KRESTM .OR. KRESTM .EQ. 0) THEN
-            ICOMP = ICOMP + KMEDIAP
-          ELSE
-            ICOMP = ICOMP + KMEDIAP - 1
-          ENDIF
-  450     IF (ITOT+NLOENG(IGL).LT.ICOMP) THEN
-            IPP1(JA) = IPP1(JA) + NLOENG(IGL)
-            ITOT = ITOT + NLOENG(IGL)
-            IGL = IGL + 1
-            IF (IGL .GT. KDGL) THEN
-              ILAST1(JA) = IGL - 1
-              GO TO 460
-            ENDIF
-          ELSE
-            IF (ITOT+NLOENG(IGL).EQ.ICOMP) THEN
-              IBRAKE(JA) = 0
-              INDIC(JA) = 0
-              IPP1(JA) = IPP1(JA) + NLOENG(IGL)
-              ILAST1(JA) = IGL
-            ELSE
-              IBRAKE(JA) = NLOENG(IGL)
-              INDIC(JA) = IGL
-              ILAST1(JA) = IGL - 1
-            ENDIF
-            ITOT = ITOT + NLOENG(IGL)
-            IGL = IGL + 1
-            IF (IGL .GT. KDGL) GO TO 460
-            GO TO 440
-          ENDIF
-          GO TO 450
-  440     continue
-        ENDDO
-  460   IMAXI = KMEDIAP
-  530   CONTINUE
-        DO JA=1,KPROCA
-          IPP(JA) = IPP1(JA)
-          ILAST(JA) = ILAST1(JA)
-        ENDDO
-        DO JA=1,KPROCA-1
-          IF (IPP(JA)+IBRAKE(JA).LE.IMAXI) THEN
-            IPP(JA) = IPP(JA) + IBRAKE(JA)
-            IF (INDIC(JA) .NE. 0) ILAST(JA) = INDIC(JA)
-          ELSEIF (IPP(JA+1)+IBRAKE(JA).LE.IMAXI) THEN
-            IPP(JA+1) = IPP(JA+1) + IBRAKE(JA)
-          ELSE
-            IMAXI = IMAXI + 1
-            GO TO 530
-          ENDIF
-        ENDDO
+        CALL SUEMPLATB(KDGSA,KDGL,KPROCA,NLOENG(KDGSA),LDSPLIT,
+     &   KMEDIAP,KRESTM,INDIC,ILAST)
 
       ELSE
 
-        IGL = KDGL
-        DO JA=1,KPROCA
-          ILAST(JA) = 0
-          IPP(JA) = 0
-          IPP1(JA) = 0
-          ILAST1(JA) = 0
-        ENDDO
-        IMAXI = 0
-        DO JA=KPROCA,1,-1
-  451     IF (IPP(JA).LT.KMEDIAP) THEN
-            IPP(JA) = IPP(JA) + NLOENG(IGL)
-            IF(ILAST(JA) .EQ. 0) ILAST(JA) = IGL
-            IMAXI = MAX (IMAXI,IPP(JA))
-            IGL = IGL - 1
-            IF (IGL .EQ. 0) GO TO 461
-          ELSE
-            GO TO 442
-          ENDIF
-          GO TO 451
-  442     continue
-        ENDDO
-  461   IMAXIOL = IMAXI
-        IND = 0
-  531   IF (IMAXI .GE. IMAXIOL .AND. IND .EQ. 1) GO TO 481
-        IND = 1
-        IMAXIOL = IMAXI
-        IMAXI = 0
-        IGL = KDGL
-        DO JA=KPROCA,1,-1
-  511     IF (IPP1(JA)+NLOENG(IGL) .GE. IMAXIOL) GO TO 508
-          IPP1(JA) = IPP1(JA) + NLOENG(IGL)
-          IF(ILAST1(JA) .EQ. 0) ILAST1(JA) = IGL
-          IMAXI = MAX(IMAXI,IPP1(JA))
-          IGL = IGL - 1
-          IF (IGL .EQ. 0) GO TO 521
-          GO TO 511
-  508     CONTINUE
-        ENDDO
-  521   CONTINUE
-        IF (IGL.EQ.0) THEN
-          DO JA=1,KPROCA
-            IPP(JA) = IPP1(JA)
-            IPP1(JA) = 0
-            ILAST(JA) = ILAST1(JA)
-            ILAST1(JA) = 0
-          ENDDO
-        ELSE
-          DO JGL= IGL,1,-1
-            IPP1(1) = IPP1(1) + NLOENG(JGL)
-            IF(ILAST1(1) .EQ. 0) ILAST1(1) = JGL
-          ENDDO
-          IMAXI = MAX(IMAXI,IPP1(1))
-        ENDIF
-        GO TO 531
-  481   CONTINUE
+        CALL SUMPLATB(KDGSA,KDGL,KPROCA,NLOENG(KDGSA),LDSPLIT,
+     &   KMEDIAP,KRESTM,INDIC,ILAST)
 
-!        make the distribution more uniform
-!        ----------------------------------
-        IFIRST(1) = 0
-        IF (ILAST(1).GT.0) IFIRST(1) = 1
-        DO JA=2,KPROCA
-          IF (IPP(JA).GT.0) THEN
-            IFIRST(JA) = ILAST(JA-1)+1
-          ELSE
-            IFIRST(JA) = 0
-          ENDIF
-        ENDDO
-        IND = 0
-  603   CONTINUE
-        IF (IND.EQ.1) GO TO 601
-        IND  = 1
-        DO JA=1,KPROCA-1
-          IF (IPP(JA).GT.IPP(JA+1)) THEN
-            IF (IPP(JA)-IPP(JA+1) .GT. IPP(JA+1) + 2 *
-     &          NLOENG(ILAST(JA)) -IPP(JA) ) THEN
-              IPP(JA) = IPP(JA) - NLOENG(ILAST(JA))
-              IPP(JA+1) = IPP(JA+1) + NLOENG(ILAST(JA))
-              IF (ILAST(JA+1) .EQ. 0) ILAST(JA+1) = ILAST(JA)
-              IFIRST(JA+1) = ILAST(JA)
-              ILAST(JA) = ILAST(JA) - 1
-              IF (ILAST(JA).EQ.0) IFIRST(JA) = 0
-              IND = 0
-            ENDIF
-          ELSE
-            IF( IFIRST(JA+1).GT.0 )THEN
-              IF (IPP(JA+1)-IPP(JA) .GE. IPP(JA) + 2 *
-     &            NLOENG(IFIRST(JA+1)) -IPP(JA+1) ) THEN
-                IPP(JA) = IPP(JA) + NLOENG(IFIRST(JA+1))
-                IPP(JA+1) = IPP(JA+1) - NLOENG(IFIRST(JA+1))
-                ILAST(JA) = IFIRST(JA+1)
-                IF (IFIRST(JA).EQ.0) IFIRST(JA) = ILAST(JA)
-                IF (ILAST(JA+1) .EQ. ILAST(JA)) THEN
-                  ILAST(JA+1) = 0
-                  IFIRST(JA+1) = 0
-                ELSE
-                  IFIRST(JA+1) = IFIRST(JA+1) + 1
-                ENDIF
-                IND = 0
-              ENDIF
-            ENDIF
-          ENDIF
-        ENDDO
-        GO TO 603
-  601   CONTINUE
-
-        IF (KRESTM .GT. 0) KMEDIAP = KMEDIAP + 1
-     
       ENDIF
 
-!    Computation of first and last latitude of processor sets
-!    -----------  in grid-point-space -----------------------
+!      -----------------------------------------------------------------
+
+!*       2.    CODE NOT DEPENDING ON 'LELAM': COMPUTATION OF
+!              KFRSTLAT TO LDSPLITLAT.
+!              ---------------------------------------------
+
+
+!     * Computation of first and last latitude of processor sets
+!       -----------  in grid-point-space -----------------------
 
       KFRSTLAT(1) = KDGSA
       KLSTLAT(KPROCA) = KDGL
@@ -306,13 +148,14 @@
       ENDDO
       KFRSTLOFF=KFRSTLAT(KMYSETA)-1
 
-!    Initialise following data structures:-
-!    LSPLITLAT   (TRUE if latitude is split over two A sets)
-!    NPTRFRSTLAT (pointer to the first latitude of each A set)
-!    NPTRLSTLAT  (pointer to the last  latitude of each A set)
+!     * Initialise following data structures:-
+!       NPTRLAT     (pointer to the start of each latitude)
+!       LSPLITLAT   (TRUE if latitude is split over two A sets)
+!       NPTRFRSTLAT (pointer to the first latitude of each A set)
+!       NPTRLSTLAT  (pointer to the last  latitude of each A set)
 
       DO JGL=KDGSA,KDGL
-        IPTRLAT  (JGL)=-999
+        KPTRLAT  (JGL)=-999
         LDSPLITLAT(JGL)=.FALSE.
       ENDDO
       IPTRLATITUDE=0
@@ -320,24 +163,24 @@
         DO JGL=KFRSTLAT(JA),KLSTLAT(JA)
           IPTRLATITUDE=IPTRLATITUDE+1
           LDSPLITLAT(JGL)=.TRUE.
-          IF( IPTRLAT(JGL).EQ.-999 )THEN
-            IPTRLAT(JGL)=IPTRLATITUDE
+          IF( KPTRLAT(JGL).EQ.-999 )THEN
+            KPTRLAT(JGL)=IPTRLATITUDE
             LDSPLITLAT(JGL)=.FALSE.
           ENDIF
         ENDDO
       ENDDO
       DO JA=1,KPROCA
         IF( LDSPLITLAT(KFRSTLAT(JA)) )THEN
-          KPTRFRSTLAT(JA)=IPTRLAT(KFRSTLAT(JA))+1
+          KPTRFRSTLAT(JA)=KPTRLAT(KFRSTLAT(JA))+1
         ELSE
-          KPTRFRSTLAT(JA)=IPTRLAT(KFRSTLAT(JA))
+          KPTRFRSTLAT(JA)=KPTRLAT(KFRSTLAT(JA))
         ENDIF
-        KPTRLSTLAT(JA)=IPTRLAT(KLSTLAT(JA))
+        KPTRLSTLAT(JA)=KPTRLAT(KLSTLAT(JA))
       ENDDO
       KPTRFLOFF=KPTRFRSTLAT(KMYSETA)-1
 
-!    Definitions related to distribution of latitudes along sets
-!    ------------ in fourier-space -----------------------------
+!     * Definitions related to distribution of latitudes along sets
+!       ------------ in fourier-space -----------------------------
       ISTART = 0
       KULTPP(1) = ILAST(1)
       DO JA=1,KPROCA
@@ -355,7 +198,7 @@
         ISTART = ISTART + KULTPP(JA)
       ENDDO
 
-! Extend definition of nprocl to handle extrapolar latitudes
+!     * Extend definition of nprocl to handle extrapolar latitudes
 
       IF(NDGSUR.GE.1)THEN
 !DIR$ IVDEP
@@ -366,33 +209,13 @@
         ENDDO
       ENDIF
 
+!     * Computes KPTRLS.
+
       IA = KPROCL(1)
       KPTRLS(IA) = 1
       DO JA=IA+1,KPROCA
         KPTRLS(JA) = KPTRLS(JA-1) + KULTPP(JA-1)
       ENDDO
-
-      IF (LOUTPUT.AND.NPRINTLEV.GE.1) THEN
-        WRITE(UNIT=NULOUT,FMT=
-     &    '('' OUTPUT FROM SUMPLAT WITH '',I4,'' PROCESSORS'')'
-     &                                         ) KPROCA
-        WRITE(UNIT=NULOUT,FMT='('' NULTPP '')')
-        WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') KULTPP(1:KPROCA)
-        WRITE(UNIT=NULOUT,FMT='('' NPROCL '')')
-        WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') KPROCL(KDGSA:KDGL)
-        WRITE(UNIT=NULOUT,FMT='('' NFRSTLAT '')')
-        WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') KFRSTLAT(1:KPROCA)
-        WRITE(UNIT=NULOUT,FMT='('' NLSTLAT '')')
-        WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') KLSTLAT(1:KPROCA)
-        WRITE(UNIT=NULOUT,FMT='('' NFRSTLOFF  NPTRFLOFF '')')
-        WRITE(UNIT=NULOUT,FMT='(2(1X,I6))') KFRSTLOFF, KPTRFLOFF
-        WRITE(UNIT=NULOUT,FMT='('' LSPLITLAT '')')
-        WRITE(UNIT=NULOUT,FMT='(50(1X,L1))') LDSPLITLAT(KDGSA:KDGL)
-        WRITE(UNIT=NULOUT,FMT='('' NPTRFRSTLAT '')')
-        WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') KPTRFRSTLAT(1:KPROCA)
-        WRITE(UNIT=NULOUT,FMT='('' NPTRLSTLAT '')')
-        WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') KPTRLSTLAT(1:KPROCA)
-      ENDIF
 
       RETURN
       END SUBROUTINE SUMPLAT

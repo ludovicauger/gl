@@ -76,6 +76,7 @@
 
 #include "namvv1.h"
       REAL ZVALH(0:NFLEVG), ZVBH(0:NFLEVG)
+      INTEGER, PARAMETER :: JPKS=KIND(ZVALH)
 
 !     ------------------------------------------------------------------
 !*         1. READ NAMELISTS.
@@ -118,7 +119,7 @@
         IF (NARGS.NE.0.OR.LFPART2) THEN
           I=0
           DO JLEV=0,NFLEVG
-            IF (ABS(SNGL(DVALH(JLEV))-UVALH(JLEV)).GT.ZEPS) THEN
+            IF (ABS(REAL(DVALH(JLEV),JPKS)-UVALH(JLEV)).GT.ZEPS) THEN
               I=1
               DVALH(JLEV)=UVALH(JLEV)
             ENDIF
@@ -126,7 +127,7 @@
           IF(I.EQ.1)WRITE(NULERR,*) 'DVALH OVERWRITTEN BY COMAND LINE'
           I=0
           DO JLEV=0,NFLEVG
-            IF (ABS(SNGL(DVBH(JLEV))-UVBH(JLEV)).GT.ZEPS) THEN
+            IF (ABS(REAL(DVBH(JLEV),JPKS)-UVBH(JLEV)).GT.ZEPS) THEN
               I=1
               DVBH(JLEV)=UVBH(JLEV)
             ENDIF
@@ -134,10 +135,10 @@
           IF(I.EQ.1)WRITE(NULERR,*) ' DVBH OVERWRITTEN BY COMAND LINE'
         ENDIF
 
-        ZATOP=SNGL(DVALH(0)) 
-        ZABOT=SNGL(DVALH(NFLEVG)) 
-        ZBTOP=SNGL(DVBH(0)) 
-        ZBBOT=SNGL(DVBH(NFLEVG)) 
+        ZATOP=REAL(DVALH(0),JPKS) 
+        ZABOT=REAL(DVALH(NFLEVG),JPKS) 
+        ZBTOP=REAL(DVBH(0),JPKS) 
+        ZBBOT=REAL(DVBH(NFLEVG),JPKS) 
         IF ((ABS(ZABOT).GT.ZEPS).OR.
      &   (ABS(ZBTOP).GT.ZEPS).OR.(ABS(ZBBOT-1.).GT.ZEPS)) THEN
           WRITE(NULOUT,*) '*** SUVERT: LIMIT VALUES FOR VERTICAL'
@@ -151,9 +152,9 @@
         WRITE(UNIT=NULOUT,FMT='(1X,''VP00 = '',E13.7)') VP00
 !* The division by VP00 is here just for continuity with ECMWF archives
         DO JLEV=0,NFLEVG
-          VAH(JLEV)=SNGL(DVALH(JLEV))
-          VALH(JLEV)=SNGL(DVALH(JLEV))/VP00
-          VBH(JLEV)=SNGL(DVBH(JLEV))
+          VAH(JLEV)=REAL(DVALH(JLEV),JPKS)
+          VALH(JLEV)=REAL(DVALH(JLEV),JPKS)/VP00
+          VBH(JLEV)=REAL(DVBH(JLEV),JPKS)
         ENDDO
 
       ENDIF

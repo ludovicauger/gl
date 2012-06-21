@@ -150,7 +150,7 @@
  1300 FORMAT(' * Constitution du fichier bcor_noaa.dat ')
  2101 FORMAT(7X,I3)
  2102 FORMAT(34X,A10)
- 3301 FORMAT(1X,2(I2,','),I3,',',I6'.,',2(I3,'.,'),I3,',',I4)
+ 3301 FORMAT(1X,2(I2,','),I3,',',F7.0,',',2(F4.0,','),I3,',',I4)
  3303 FORMAT(1X,I2,18F6.2)
  8002 FORMAT(' ERR : Pb lecture namelist NAARG',/)
  9001 FORMAT(7X,'ERR : Pb ouverture du fichier : ',I5)

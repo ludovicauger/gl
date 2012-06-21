@@ -1,5 +1,7 @@
       SUBROUTINE PMOP(PREF,POROG,PSOL,TPP,PTF)
 
+
+       
 !      *PMOP*  - Simple post processing operator
 !                used in the Local Predictability Model.
 
@@ -49,9 +51,10 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NPPM
+      USE YOMDIM   , ONLY : NFLEVG   ,NPPM     
+      USE YOMSTA   , ONLY : NLEXTRAP
       USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
-
+      
       IMPLICIT LOGICAL(L)
 
 
@@ -66,6 +69,8 @@
       INTEGER ILEVB(NPPM)
 
       ZPRESH(NFLEVG)=PSOL
+      
+      
       CALL GPPREH(1,1,1,NFLEVG,VAH,VBH,ZPRESH)
 
       CALL GPXYB(1,1,1,NFLEVG,VDELB,VC
@@ -78,7 +83,7 @@
       CALL PPINIT(1,1,1,NFLEVG,ZPRESH,ZPRESF,
      &                  ZRXP,ZRXPD)
 
-      CALL CTSTAR(1,1,1,PTF(NFLEVG-1),ZPRESH(NFLEVG),ZPRESF(NFLEVG-1)
+      CALL CTSTAR(1,1,1,PTF(NLEXTRAP),ZPRESH(NFLEVG),ZPRESF(NLEXTRAP)
      &           ,POROG,ZTSURF,ZT0)
 
 

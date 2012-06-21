@@ -3,7 +3,7 @@
 
 #include "pcma.h"
 
-#ifdef FUJITSU
+#ifdef VPP
 #pragma global noalias
 #endif
 

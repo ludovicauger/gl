@@ -42,15 +42,19 @@
       USE YOMCST   , ONLY : RPI
       USE YOMVAR   , ONLY : NOANEF   ,NIOANE   ,NPCKFANE ,NEXPBANE ,
      &            NBGTRUNC ,LIOANE
-      USE YOMJG    , ONLY : LIOFCE   ,NIOFCE
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
      &            NSLBR
-      USE YOMANEB  , ONLY : NLENANEB ,ANEBUF   ,NSTAANEB
+      USE YOMANEB  , ONLY : NLENANEB ,ANEBUF   ,NSTAANEB ,NANEBRAD ,
+     &            NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANERADS
 
-      implicit logical (l)
+      IMPLICIT NONE
 
       REAL zane(NPROMA,NOANEF),zspec(NOANEF,NSPEC2)
       REAL, ALLOCATABLE :: zreel(:,:)
+      INTEGER ibl,idum,iendc,iendrow,ilon,im,imaxrecs
+     &       ,inm,ipct,ireads,irof,istc,istrow
+     &       ,j,jir,jjpct,jk,jkglo,jlat,jlon,jmloc,jn
+      REAL zdum,zfilt
 
       INTERFACE
 #include "sc2rdg.h"
@@ -62,15 +66,7 @@
         ireads=0
         idum=1
         call MIOBUFR (NIOANE,idum,zdum,zdum,idum)
-        call MIOSREC (NIOANE,ireads,0,imaxrexcs,0,0)
-      endif
-
-      IF(LIOFCE) THEN
-        imaxrecs=NDGEN-NDGSA+1
-        ireads=0
-        idum=1
-        call MIOBUFR (NIOFCE,idum,zdum,zdum,idum)
-        call MIOSREC (NIOFCE,ireads,0,imaxrecs,0,0)
+        call MIOSREC (NIOANE,ireads,0,imaxrecs,0,0)
       endif
 
 !--- copy analysis errors into zreel
@@ -124,6 +120,7 @@
 
 !--- filter
 
+      zspec(:,:) = 0.0   ! Protection for NPRGPEW > 1
       if (LMESSP) then
         call REESPEDM (NOANEF,NOANEF,zspec,zreel)
       else
@@ -160,12 +157,13 @@
      &                 NLENANEB,NSTAANEB(ipct),jkglo,LIOANE,
      &                 istc,iendc,NPCKFANE,NEXPBANE,zane)
 
-          do jk=istc,iendc
-!OCL NOVREC
-            do j=1,NOANEF
+          DO j=1,NOANEF
+            IF(j.GE.NANEBRAD+1 .AND. j.LE.NANEBRAD+NANERADS) CYCLE
+            IF(ANY(j-1.eq.(/NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))) CYCLE
+            DO jk=istc,iendc
               zane(jk,j) = zreel(jk+jkglo-1,j)
-            enddo
-          enddo
+            ENDDO
+          ENDDO
           call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
      &                 NLENANEB,NSTAANEB(ipct),jkglo,LIOANE,
      &                 istc,iendc,NPCKFANE,NEXPBANE,zane)
@@ -184,16 +182,18 @@
      &                   NLENANEB,NSTAANEB(ipct),1,LIOANE,
      &                   istc,iendc,NPCKFANE,NEXPBANE,zane)
 
-            do jlat=istrow,iendrow
+            DO jlat=istrow,iendrow
               ilon=NLOEN(jlat)
               irof=NSTABUF(jlat)
-              do jlon=1,ilon
+              DO jlon=1,ilon
                 irof = irof+1
-!OCL NOVREC
-                do j=1,NOANEF
+                DO j=1,NOANEF
+                  IF(j.GE.NANEBRAD+1 .AND. j.LE.NANEBRAD+NANERADS) CYCLE
+                  IF(ANY(j+1.eq.(/NANEBRH2,NANEBU10,NANEBV10
+     &                           ,NANEBT2/))) CYCLE
                   zane(irof,j) = zreel(jlon+NSTAGP(jlat),j)
-                enddo
-              enddo
+                ENDDO
+              ENDDO
 
               zane(NSTABUF(jlat)       ,:) = zane(NSTABUF(jlat)+ilon,:)
               zane(NSTABUF(jlat)+ilon+1,:) = zane(NSTABUF(jlat)+   1,:)

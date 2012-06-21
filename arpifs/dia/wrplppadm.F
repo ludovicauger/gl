@@ -48,7 +48,7 @@
       USE YOMCT0   , ONLY : NCONF    ,LOUTPUT
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMCT3   , ONLY : NSTEP
-      USE YOMDIM   , ONLY : NFLEV    ,NFPASS   ,NSPEC2G  ,NSPEC2   ,
+      USE YOMDIM   , ONLY : NFPASS   ,NSPEC2G  ,NSPEC2   ,
      &            NS3D     ,NS2D     ,NFLEVG   ,NDLON    ,NDGLG    ,
      &            NSEFRE
       USE YOMLAP   , ONLY : NVALUE   ,RLAPIN
@@ -63,7 +63,7 @@
      &            LMSLP    ,LMOVIE
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMVAR   , ONLY : NSIM4D
-      USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NSTROUT
+      USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NSTROUT
       USE YOMMPG   , ONLY : NPOSSP
 !JPH  USE YOMGEM   , ONLY : NGPTOTG
 
@@ -86,7 +86,7 @@
 
       REAL ZVALCO(2+NDLON*(NDGLG+2),NOPLEV)
       REAL ZZVALCO(2+NDLON*(NDGLG+2))
-      CHARACTER CLNOMA*(16) (NOPLEV)
+      CHARACTER CLNOMA(NOPLEV)*16
       CHARACTER CLLNOM*(16)
       INTEGER ILNOMA (NOPLEV)
       INTEGER ILONGD (NOPLEV)
@@ -240,7 +240,7 @@
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
               IND=1
-              DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
+              DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
                 ZSPECG(JSP,JLEVG)=ZFPDAT(IND)
                 IND=IND+1
               ENDDO
@@ -271,7 +271,7 @@
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
               IND=1
-              DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
+              DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
                 ZSPECG(JSP,JLEVG)=ZFPDAT(IND)
                 IND=IND+1
               ENDDO
@@ -302,7 +302,7 @@
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
               IND=1
-              DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
+              DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
                 ZSPECG(JSP,JLEVG)=ZFPDAT(IND)
                 IND=IND+1
               ENDDO
@@ -333,7 +333,7 @@
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
               IND=1
-              DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
+              DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
                 ZSPECG(JSP,JLEVG)=ZFPDAT(IND)
                 IND=IND+1
               ENDDO
@@ -364,7 +364,7 @@
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
               IND=1
-              DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
+              DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
                 ZSPECG(JSP,JLEVG)=ZFPDAT(IND)
                 IND=IND+1
               ENDDO
@@ -395,7 +395,7 @@
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
               IND=1
-              DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
+              DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
                 ZSPECG(JSP,JLEVG)=ZFPDAT(IND)
                 IND=IND+1
               ENDDO
@@ -426,7 +426,7 @@
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
               IND=1
-              DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
+              DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
                 ZSPECG(JSP,JLEVG)=ZFPDAT(IND)
                 IND=IND+1
               ENDDO
@@ -455,7 +455,7 @@
      &       ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
           ELSE
             IND=1
-            DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
+            DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
               ZSPECG(JSP,1)=ZFPDAT(IND)
               IND=IND+1
             ENDDO
@@ -487,7 +487,7 @@
      &           ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
               ELSE
                 IND=1
-                DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
+                DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
                   ZSPECG(JSP,JLEVG)=ZFPDAT(IND)
                   IND=IND+1
                 ENDDO

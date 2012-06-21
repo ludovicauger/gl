@@ -55,7 +55,7 @@
 
       USE YOMDIM   , ONLY : NDGL     ,NSMAX    ,NLEI1    ,NLEI2    ,
      &            NLEI3    ,NLEI4
-      USE YOMCT0   , ONLY : NTASKS   ,NPROCA   ,NPRINTLEV,LMLTSK   ,
+      USE YOMCT0   , ONLY : NTASKS   ,NPRINTLEV,NPRTRW   ,LMLTSK   ,
      &            LIOLPOL  ,LIOFOU1  ,LIOFOU15 ,LMESSP   ,LALLOPR  ,
      &            LRETC
       USE YOMMUL   , ONLY : NTSKCA   ,M
@@ -71,21 +71,16 @@
      &            NLTSFTB
       USE YOMGT5B  , ONLY : NLENGT5B ,GT5BUF   ,NSTAGT5B
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMMPAUX , ONLY : TIMCOM
       USE YOMFP4   , ONLY : NGT0FPB
 
       IMPLICIT LOGICAL(L)
 
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
 
 !     DUMMY:
       CHARACTER*1,INTENT(IN) :: CDCONF
 
 !     LOCAL
-      CHARACTER*8 CLINFO
       INTEGER IVBUFR(NRECIT)
       INTEGER IADDRESS(NDGL),IRECLEN(NDGL)
       REAL ZMIOBUF(NBLMIO)
@@ -268,6 +263,7 @@
 
 !*       1.3   MULTI-TASKING.
 
+        CALL GSTATS(2,0)
         IF (LMLTSK) THEN
           DO JROC=1,NTASKS-1
             NTSKCA(3,JROC)=JROC
@@ -287,9 +283,10 @@
         ELSE
           CALL LTINVM(CDCONF,ZMIOBUF,ILENB,ILENTCB)
         ENDIF
+        CALL GSTATS(2,1)
 
-        IF (NPROCA.GT.1) THEN
-          CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
+        IF (NPRTRW.GT.1) THEN
+          CALL GSTATS(52,0)
           IF (LLABC.OR.LLGHI) THEN
             CALL TRMTOL(GT0BUF,NLENGT0B,
      &       NLTSGTB,NLTSFTB,NSTAGT0B,IFLDSGT0)
@@ -306,11 +303,10 @@
           IF (LRETC) THEN
             CALL ABOR1('LTINVH: not implemented for.rad.coeff.')
           ENDIF
-          CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZCLOCK)
-          TIMCOM(2)=TIMCOM(2)+ZCLOCK
+          CALL GSTATS(52,1)
         ENDIF
 
-!*       1.4   MULTI-TASKING/IO DIAGNOSTICS
+!*       1.4   IO DIAGNOSTICS
 
         IF (LTRACEIO.AND.(LIOLPOL.OR.LIOFOU1)) THEN
           CALL MIOPRTAB(0,0)

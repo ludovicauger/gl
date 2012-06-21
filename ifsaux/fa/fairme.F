@@ -1,5 +1,4 @@
       SUBROUTINE FAIRME ( KREP, KNUMER, CDSTTU )
-CBIB * copy  FACOM0
 #include "facom0.h"
 C****
 C       Sous-programme de FERMETURE d'une unite logique "Fichier ARPEGE"
@@ -8,7 +7,8 @@ C    Arguments : KREP   (Sortie) ==> Code-reponse du sous-programme;
 C                KNUMER (Entree) ==> Numero de l'unite logique;
 C                CDSTTU (Entree) ==> "STATUS" eventuel pour "CLOSE".
 C
-CBIB * copy  FACOM1
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
@@ -20,7 +20,6 @@ C
 C
       LOGICAL LLSTTU, LLVERF, LLRLFI
 C
-CBIB * copy  FACOM2
 #include "facom2.h"
 C**
 C     1.  -  CONTROLES DES PARAMETRES D'APPEL, PUIS INITIALISATIONS.
@@ -45,7 +44,7 @@ C
         LLSTTU=CDSTTU.EQ.'KEEP'.OR.CDSTTU.EQ.'DELETE'
 C
         IF (LLSTTU) THEN
-          CLSTTU=CDSTTU(1:MIN0 (LEN (CDSTTU),LEN (CLSTTU)))
+          CLSTTU=CDSTTU(1:MIN (LEN (CDSTTU),LEN (CLSTTU)))
         ELSE
           CLSTTU='DEFAUT'
         ENDIF
@@ -143,13 +142,13 @@ C
         ILNOMC=8
         CLACTI(1:ILNOMC)=CHAINC(:ILNOMC)
        ELSE
-        ILNOMC=MIN0 ( LEN (CLSTTU), LEN (CLACTI) )
+        ILNOMC=MIN ( LEN (CLSTTU), LEN (CLACTI) )
         CLACTI(1:ILNOMC)=CDSTTU(1:ILNOMC)
       ENDIF
 C
       IF (INIMES.EQ.2) THEN
 C
-        ILNOMC=MIN0 (ILNOMC,NCPCAD)
+        ILNOMC=MIN (ILNOMC,NCPCAD)
         WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KNUMER='',I3,
      S         '', CDSTTU='''''',A,'''''''')') KREP,KNUMER,
      S       CLACTI(1:ILNOMC)

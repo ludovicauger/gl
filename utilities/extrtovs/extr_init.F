@@ -9,6 +9,14 @@
 !
 !  Auteur : Puech D.   CNRM/GMAP/AAD
 !
+!====================================================================
+!  21/05/1999 : V03 : NBRESM=80 ajout data tant que pas atteint
+!                     modifiable en namelist
+!                     remplace IOPER
+!  25/05/1999 : V03 : passage a 43 niveaux
+!                     supression NBNIHU
+!                     modif initialisation niveaux de pression
+!
 !#####################################################################
 
       SUBROUTINE EXTR_INIT_0
@@ -36,25 +44,28 @@
 !  - 2 -  Initialisation de la namelist NAARG 
 !      contient tous les satellites utilisables
 
-      IOPER=1
-      NBSAT = 2
-      NTSAT(1:2)=(/ 203,205 /)
+      NBRESM = 80
+      NBSAT = 1
+!      NTSAT(1:2)=(/ 203,205 /)
+      NTSAT(1)=205
 
 !  - 3 -  initialisation common REFDATA
 
       NBCANO = JP_NBCANO
       NBPRED = JP_NBPRED
-      NBRESM = 150
 
 !  - 4 -  Initialisation niveaux pression
 
-      NBNIMOD=40
-      NBNIHU=15
-      QTPNIV(:) = (/0.1,0.2,0.5,1.0,1.5,2.0,3.0,4.0,5.0,7.0,
-     &   10.0,15.0,20.0,25.0,30.0,50.0,60.0,70.0,85.0,100.0,
-     &   115.0,135.0,150.0,200.0,250.0,300.0,350.0,400.0,
-     &   430.0,475.0,500.0,570.0,620.0,670.0,700.0,780.0,
-     &   850.0,920.0,950.0,1000.0/)
+      NBNIMOD=43
+      QTPNIV(:) = (/ 0.10,    0.29,    0.69,   1.42,    2.61,
+     *               4.41,    6.95,   10.37,  14.81,   20.40,
+     *              27.26,   35.51,   45.29,  56.73,   69.97,
+     *              85.18,  102.05,  122.04, 143.84,  167.95, 
+     *             194.36,  222.94,  253.71, 286.60,  321.50,
+     *             358.28,  396.81,  436.95, 478.54,  521.46,  
+     *             565.54,  610.60,  656.43, 702.73,  749.12,
+     *             795.09,  839.95,  882.80, 922.46,  957.44,
+     *             985.88, 1005.43, 1013.25 /)
       QTDLOGP(1:NBNIMOD-1) = 
      &   ALOG(QTPNIV(2:NBNIMOD)) - ALOG(QTPNIV(1:NBNIMOD-1))
       QTDP(1:NBNIMOD-1) = QTPNIV(2:NBNIMOD) - QTPNIV(1:NBNIMOD-1)

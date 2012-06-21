@@ -6,7 +6,8 @@
       USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,NDGSAG   ,
      &            NDGENG   ,NDLON    ,NSMAX    ,NCMAX    ,NTMAX
       USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,
-     &            RMUCEN   ,RLOCEN   ,RSTRET   ,TEQREF   ,RNLGINC
+     &            REFLCAPE ,REFLKUO  ,
+     &            RMUCEN   ,RLOCEN   ,RSTRET   ,RNLGINC
       USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NQUAD    ,NPRINTLEV,
      &            LOUTPUT
       USE YOMCT0B  , ONLY : LECMWF
@@ -85,6 +86,8 @@
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of LRPOLE in YOMCT0 and in 'CALL SUNMEN'.
 !          - removal of code under LRPOLE.
+!        Modified 98-11-27 by L. Gerard: TEQREF replaced by REFLKUO
+!          and REFLCAPE.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -98,6 +101,9 @@
       INTEGER IDGLU(0:NSMAX,NDGSAG:NDGNH)
       DOUBLE PRECISION DLMU(NDGLG)
       REAL ZSQM2(NDGSAG:NDGENG),ZW(NDGLG)
+
+      INTEGER, PARAMETER :: JPKS=KIND(ZW)
+
 #include "fcdble.h"
 !     ------------------------------------------------------------------
 !*       1.    Initialize YOMGEM.
@@ -106,7 +112,8 @@
 
 !*    1.1   SET DEFAULT VALUES.
 
-      TEQREF=760.
+      REFLKUO=17558.
+      REFLCAPE=89558.
 
 !        1.1.1 Set implicit default values
 
@@ -238,7 +245,7 @@
 
       CALL SUGAW(-999,NQUAD,NDGLG,ZSQM2(1),DLMU,ZW)
       DO JGL = 1, NDGLG
-        ZSQM2(JGL)=SNGL(DSQRT(1.D0-DLMU(JGL)*DLMU(JGL)))
+        ZSQM2(JGL)=REAL(SQRT(1.D0-DLMU(JGL)*DLMU(JGL)),JPKS)
       ENDDO
       IF (NDGSAG.LE.-1) THEN
 !DIR$ IVDEP

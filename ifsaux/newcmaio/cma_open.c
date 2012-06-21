@@ -3,6 +3,34 @@
 IOcma cmaio[MAXCMAIO] = { 0 };
 
 
+FILE *
+CMA_get_fp(const integer4 *unit)
+{
+  int rc = 0;
+  int index = IOINDEX(*unit);
+  int bin = IOBIN(*unit);
+  FILE *fp = NULL;
+
+  if (index >= 0 && index < MAXCMAIO) {
+    IOcma *pcmaio = &cmaio[index];
+
+    if (pcmaio->io.is_inuse) {
+      int j, numbins = pcmaio->io.numbins;
+
+      for (j=0; j<numbins; j++) {
+	IObin *pbin = &pcmaio->io.bin[j];
+	if (j == bin) {
+	  fp = pbin->fp;
+	  break;
+	}
+      } /* for (j=0; j<numbins; j++) */
+    } /* if (pcmaio->io.is_inuse) */
+  } /* if (index >= 0 && index < MAXCMAIO) */
+
+  return fp;
+}
+
+
 static void 
 init_cmaio(IOcma *pcmaio)
 {
@@ -107,7 +135,8 @@ cma_open_(integer4       *unit,
 	
 	time(&pbin->stat.open_time);	
 	if (iostuff_stat) IOtimes(NULL);
-#ifdef FUJITSU
+	if (j == 0 && !pcmaio->io.read_only) (void) IOmkdir(pbin->true_name);
+#ifdef VPP
 	if (!pcmaio->io.read_only && !pcmaio->io.on_mrfs && pbin->prealloc > 0) {
 	  fp = IOprealloc(pbin->true_name,
 			  pbin->prealloc,

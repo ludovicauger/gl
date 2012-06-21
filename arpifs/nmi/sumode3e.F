@@ -13,7 +13,7 @@
      &            NBLIOHO  ,NIOBFHO
       USE YOMSPHB  , ONLY : SPHBUF   ,NSTASPHB
       USE YOMHOUB  , ONLY : HOUBUF   ,NSTAHOUB
-      USE YOMMP    , ONLY : MYSETA   ,NPROCM
+      USE YOMMP    , ONLY : MYSETW   ,NPROCM
 
 #ifdef DOC
 
@@ -139,7 +139,7 @@
 !       ***                                       ***
 
         WAVE_LOOP: DO JM=0,NXMAX
-          IF (MYSETA.NE.NPROCM(JM)) CYCLE
+          IF (MYSETW.NE.NPROCM(JM)) CYCLE
           IREC=(JK-1)*(NXMAX+1)+JM+1
           IF(LIOHOU) THEN
             IBUFSH=MIOGETFB(NIOSPH,IREC)

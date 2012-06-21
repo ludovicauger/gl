@@ -1,5 +1,6 @@
-       SUBROUTINE RTMODK(PROF,NCHAN,KCHAN,ISERIES,ISATID,
-     * ISUBTYPE,XKN,IFAIL)   
+       SUBROUTINE RTMODK(GAV,GSAV,GSSV,GCV,GEMIS,PPRES,
+     *                   NCHAN,KCHAN,ISERIES,ISATID,ISUBTYPE,
+     *                   PAV,PSAV,PSSV,PCV,PEMIS,IFAIL,IFAILPRF)
 
 ! ROUTINE.
 ! --------
@@ -12,44 +13,70 @@
 
 ! INTERFACE.
 ! ----------
-!   CALL  RTMODK(PROF,NCHAN,KCHAN,ISERIES,ISATID,ISUBTYPE,XKN,IFAIL)
+!      CALL RTMODK(GAV,GSAV,GSSV,GCV,GEMIS,PPRES,
+!    *      NCHAN,KCHAN,ISERIES,ISATID,ISUBTYPE,
+!    *      PAV,PSAV,PSSV,PCV,PEMIS,IFAIL,IFAILPRF)
 
 ! INPUT.
 ! ------
-!   PROF   - input RTTOV profile vector                           
-!   NCHAN  - number of TOVS channels to be processed
-!   KCHAN  - indices of TOVS channels
-!   ISERIES  - index of satellite series in available list
-!   ISATID   - index of satellite id in available list
-!   ISUBTYPE - index of satellite subtype in available list
 
+!   PAV      - Atmospheric profile variables (JPRTLEV,JPRTAV)
+!   PSAV     - Surface air variables (JPRTSAV)
+!   PSSV     - Surface skin variables (JPRTSSV)
+!   PCV      - Cloud variables (JPRTCV)
+!   PEMIS    - Surface emissivities (NCHAN)
+!   PPRES    - Pressure levels (hPa) of atmospheric profile vectors (JPRTLEV)
+!   NCHAN    - Number of channels to be processed
+!   KCHAN    - Array of channel indices (NCHAN)
+!   ISERIES  - Satellite series index in requested list
+!   ISATID   - Satellite id index in requested list
+!   ISUBTYPE - Satellite subtype index in requested list
 
 ! OUTPUT.
 ! -------
-!   XKN    - array of tranposed Jacobian matrix elements
-!   IFAIL  - Error code for sat id problem set to 999 if bad   
+!   GAV      - Transposed gradient of atmospheric profile variables (JPRTLEV,JPRTAV)
+!   GSAV     - Transposed gradient of surface air variables (JPRTSAV)
+!   GSSV     - Transposed gradient of surface skin variables (JPRTSSV)
+!   GCV      - Transposed gradient of cloud variables (JPRTCV)
+!   GEMIS    - Transposed gradient of surface emissivities (NCHAN)
+!   IFAIL    - RTTOV array error flag
+!   IFAILPRF - RTTOV profile error flag
 
 ! EXTERNALS.
 ! ----------
-!   RTTOVK - TOVS Jacobian forward model                     
+!   RTTOVBK  - Jacobian forward model                     
 
 ! AUTHOR.
 ! -------
 ! Tony McNally (July 95)
 ! Converted to F90 Brett Harris (Jun 97)
 ! Rose Munro (July 97) Modified to include multiple satellite series and subtypes
+! Rose Munro (Aug 98) Modified for new interface
 
 #include "param_1dvar.h"
+#include "cparam.h"
 
 !  Dummy Variables
 
-      REAL,    INTENT(IN)  :: PROF(JPTLNPF)
-      INTEGER, INTENT(IN)  :: NCHAN
-      INTEGER, INTENT(IN)  :: KCHAN(NCHAN)
-      INTEGER, INTENT(IN)  :: ISERIES, ISATID, ISUBTYPE
-      REAL,    INTENT(OUT) :: XKN(JPTLNPF,NCHAN)
-      INTEGER, INTENT(OUT) :: IFAIL
+      INTEGER, INTENT(IN)   :: NCHAN
+      INTEGER, INTENT(IN)   :: KCHAN(NCHAN)
+      INTEGER, INTENT(IN)   :: ISERIES, ISATID, ISUBTYPE
 
+      REAL,    INTENT(IN)   :: PAV(JPRTLEV,JPRTAV)
+      REAL,    INTENT(IN)   :: PSAV(JPRTSAV)
+      REAL,    INTENT(IN)   :: PCV(JPRTCV)
+      REAL,    INTENT(IN)   :: PSSV(JPRTSSV)
+      REAL,    INTENT(IN)   :: PEMIS(NCHAN)
+      REAL,    INTENT(IN)   :: PPRES(JPRTLEV)
+
+      INTEGER, INTENT(OUT)  :: IFAIL, IFAILPRF
+
+      REAL,    INTENT(OUT)  :: GAV(JPRTLEV,JPRTAV,NCHAN)
+      REAL,    INTENT(OUT)  :: GSAV(JPRTSAV,NCHAN)
+      REAL,    INTENT(OUT)  :: GCV(JPRTCV,NCHAN)
+      REAL,    INTENT(OUT)  :: GSSV(JPRTSSV,NCHAN)
+      REAL,    INTENT(OUT)  :: GEMIS(NCHAN)
+              
 !  Common Blocks
 
 #include "comidsat.h"
@@ -62,8 +89,11 @@
       INTEGER :: KPFID(NCHAN)
       INTEGER :: KCHID(NCHAN)
       REAL    :: PRAD(NCHAN)
+      REAL    :: PTB(NCHAN)
 
       INTEGER :: KNPF, KNCHPF, KLENPF, ID, ICOEF 
+
+      INTEGER :: RTFAIL(JPNSAT)
 
 ! Start of Routine
 ! ----------------
@@ -88,7 +118,7 @@
 
       KNPF = 1  
       KNCHPF = NCHAN*1  
-      KLENPF = JPTLNPF
+      KLENPF = JPRTLEV
 
       KPFID(1:NCHAN) = 1                ! 1,1,1...
       KCHID(1:NCHAN) = KCHAN(1:NCHAN)   ! 1,2,3...
@@ -109,8 +139,14 @@
         CALL ABOR1('TOVSCODE - RTMODK: ICOEF PROBLEM')
       ENDIF
 
-      CALL RTTOVBK(XKN,PROF,KNPF,KLENPF,PANGL,PANGS,KSURF,KCHID,KPFID,
-     *             KNCHPF,2,ICOEF,ISERIES,ISATID,ISUBTYPE)
+      CALL RTTOVBK(GAV,GSAV,GSSV,GCV,PAV,PSAV,PSSV,PCV,
+     *   KNPF,KLENPF,JPRTAV,JPRTSAV,JPRTSSV,JPRTCV,PPRES,
+     *   PANGL,PANGA,PANGS,PANGSA,PGRODY,KSURF,KNCHPF,KCHID,
+     *   KPFID,GEMIS,PEMIS,PRAD,PTB,ICOEF,2,ISERIES,ISATID,
+     *   ISUBTYPE,RTFAIL)
+
+      IF (RTFAIL(ICOEF) > 9 )IFAILPRF = 887
+      IF (RTFAIL(ICOEF) > 19 )IFAILPRF = 888
 
 ! End of Routine
 ! --------------

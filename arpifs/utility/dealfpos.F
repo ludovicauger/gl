@@ -64,6 +64,7 @@
       USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
       USE YOMFPEZO , ONLY : EFPBUF   ,NFPSTAE  ,NSTAEFPB ,NSTAEDFPB,
      &            NSTAEPFPB,NSTAFPAUX
+      USE YEMFPG   , ONLY : NFPLOC
 #ifdef DOC
 
 !**** *DEALFPOS* - Deallocate the working arrays for Full-POS computation.
@@ -113,6 +114,7 @@
 !        R. El Khatib : 98-08-27 cleanup adiabatic pp.
 !        G. Radnoti   : 98-09-10 EZONE arrays
 !        R. El Khatib : 98-10-07 Replace NFPROF by NFPINT
+!        R. El Khatib : 98-12-17 Replace NFPLOC for aladin
 !     ------------------------------------------------------------------
 #endif
 
@@ -380,6 +382,7 @@
       IF (ALLOCATED(NFPRGPNUM)) DEALLOCATE(NFPRGPNUM)
       IF (ALLOCATED(NFPRGPIND)) DEALLOCATE(NFPRGPIND)
 
+      IF (ALLOCATED(NFPLOC)) DEALLOCATE(NFPLOC)
 
       RETURN
       END SUBROUTINE DEALFPOS

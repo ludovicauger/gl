@@ -1,5 +1,4 @@
       SUBROUTINE FAUTIF ( KREP, KNUMER, CDIDEN )
-CBIB * copy  FACOM0
 #include "facom0.h"
 C****
 C        Sous-programme permettant de donner un NOM a l'Identificateur
@@ -12,7 +11,8 @@ C                CDIDEN (Entree) ==> Nom de l'identificateur.
 C
 C       Une messagerie de niveau 1 est emise dans les cas "normaux"
 C
-CBIB * copy  FACOM1
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
@@ -24,7 +24,6 @@ C
 C
       CHARACTER CDIDEN*(*)
 C
-CBIB * copy  FACOM2
 #include "facom2.h"
 C**
 C     1.  -  CONTROLES ET INITIALISATIONS.
@@ -91,7 +90,7 @@ C
 C
       IF (IREP.NE.-65) THEN
         ILACTI=NCPCAD
-        CLACTI(1:ILACTI)=CDIDEN(1:MIN0 (ILIDEN,ILACTI))
+        CLACTI(1:ILACTI)=CDIDEN(1:MIN (ILIDEN,ILACTI))
       ELSE
         ILACTI=8
         CLACTI(1:ILACTI)=CHAINC(:ILACTI)

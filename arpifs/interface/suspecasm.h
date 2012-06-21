@@ -6,13 +6,13 @@
      &            NPPPSH   ,NULASE   ,NULASS   ,NBIAS
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NFLEV    ,NFLEVG   ,NFPASS   ,NFLSUR   ,NMSMAX   ,
-     &            NSMAX    ,NSEFRE   ,NSPEC2   ,LSPL     ,LSPI
+     &            NSMAX    ,NSEFRE   ,NSPEC2   ,LSPL     ,LSPI     ,
+     &            LSPQ
       USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,
      &            VBH      ,VETAH    ,NSTTYP   ,NHTYP    ,NBDYSZ   ,
      &            RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
       USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,NSPINDX  ,RLAPDI
       USE YOMCST   , ONLY : RDAY
-      USE YOMPHY0  , ONLY : LRDSPIL
       USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NQUAD    ,N3DINI   ,
      &            LNHDYN   ,LELAM    ,LMESSP   ,LBLEND
       USE YOMCT1   , ONLY : LRFILAF
@@ -26,6 +26,7 @@
       USE YEMLAP   , ONLY : NESM0
       USE YEMOP    , ONLY : CEFNLSH
       USE YEMDYN   , ONLY : TEFRCL
+      USE YOMAFN   , ONLY : CNSCVA   ,CNQ      ,CNW      ,CNS
 
 #ifdef DOC
 
@@ -118,11 +119,15 @@
 !        Modified 98-01-12 P.Le Moigne : test of consistency of the date.
 !        98-03-17: R. EL KHATIB : SPREORD
 !        98-04-01: R. EL KHATIB : EUVGEOVD
+!        98-09-08: C. Fischer: read passive tracers for Aladin
+!        98-09-24: C. Fischer+C. Soci: bypass the conflict in model versus file
+!                                      date for Aladin conf 801
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of LRPOLE in YOMCT0.
 !          - removal of LLPOLE and code under LRPOLE, LLPOLE.
 !          - removal of LRPOLE in 'CALL CHIEN'.
 !          - removal of argument .FALSE. in 'CALL SPEREESM'.
+
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)

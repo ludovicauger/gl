@@ -2,7 +2,7 @@
      &                   PRPRES,LDBELO,LDBELS,LDBLOW,LDBLES,
      &                   PRXP,PRXPD,PCLWF,
      &                   PCLWPP,
-     &                   PRXP5,PRXPD5,PTCLW5)
+     &                   PRXP5,PRXPD5,PCLWF5)
 
 !**** *PPCLWTL * - POST-PROCESS CLOUD LIQUID WATER (TL)
 
@@ -16,7 +16,8 @@
 !        *CALL* *PPCLWTL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,
 !                        PRPRES,LDBELO,LDBELS,LDBLOW,LDBLES,
 !                        PRXP,PRXPD,PCLWF,
-!                        PCLWF,PCLWPP)
+!                        PCLWPP,
+!                        PRXP5,PRXPD5,PCLWF5)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -83,7 +84,7 @@
       REAL PCLWPP(KPROMA,KLEVP)
       REAL PRXP5(KPROMA,0:KFLEV,NPPM)
       REAL PRXPD5(KPROMA,0:KFLEV,NPPM)
-      REAL PTCLW5(KPROMA,0:KFLEV)
+      REAL PCLWF5(KPROMA,0:KFLEV)
 
 !     ------------------------------------------------------------------
 
@@ -95,6 +96,7 @@
 
 
       DO JL=KSTART,KPROF
+        PCLWF5(JL,0)=PCLWF5(JL,1)
         PCLWF(JL,0)=PCLWF(JL,1)
       ENDDO
 
@@ -105,7 +107,7 @@
      &            KLEVB,ISLCT,
      &            LDBELO,LDBLOW,PRPRES,PRXP,PRXPD,
      &            PCLWF,PCLWPP,
-     &            PRXP5,PRXPD5,PTCLW5)
+     &            PRXP5,PRXPD5,PCLWF5)
 
 !*       1.3   INTERPOLATE BETWEEN LOWEST LEVEL AND SURFACE.
 

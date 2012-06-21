@@ -41,18 +41,18 @@
 !     ------------------------------------------------------------------
 
       USE YOMMSC   , ONLY : NINTLEN
-      USE YOMMP    , ONLY : NPRCIDS  ,LSPLITOUT,MYPROC   ,MYSETB   ,
+      USE YOMMP    , ONLY : NPRCIDS  ,LSPLITOUT,MYPROC   ,MYSETV   ,
      &            NSTROUT  ,NFLDOUT  ,NPROCM   ,NUMLL    ,NPTRLL   ,
      &            NBSETSP
       USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
       USE YOMTAG   , ONLY : MTAGDISTSP
       USE YOMMPI   , ONLY : MREALT
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,NPROC    ,NPROCA   ,
+      USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,NPROC    ,NPRTRW   ,
      &            LFDBOP   ,LIOGAUX  ,LMESSP
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDIM   , ONLY : NPROMA   ,NSMAX    ,NSPEC2   ,NUMP     ,
-     &            LGPL     ,LGPI     ,LGPA     ,LGPO3    ,LSPQ     ,
+     &            LGPO3    ,LGPL     ,LGPI     ,LGPA     ,LSPQ     ,
      &            NFPAUXB  ,NFPSPA   ,NFPSPD   ,NFPDYNB
       USE YOMDYN   , ONLY : NLOSP    ,TSTEP
       USE YOMGRB   , ONLY : MSEC0    ,MSEC1    ,MSEC2SPP ,MSEC3    ,
@@ -244,10 +244,10 @@
       LLWWND = .FALSE.
       LLSHUM = .FALSE.
       LLRHUM = .FALSE.
+      LLO3   = .FALSE.
       LLIWC  = .FALSE.
       LLCLWC = .FALSE.
       LLCC   = .FALSE.
-      LLO3   = .FALSE.
       LLSP   = .FALSE.
       LLEXT207 = .FALSE.
       LLEXT208 = .FALSE.
@@ -1085,7 +1085,7 @@
 ! For each of the spectral fields contained in my processor, send them
 ! to the respective output processor
 
-      ILEVLC = NUMLL(MYSETB)
+      ILEVLC = NUMLL(MYSETV)
 
       IF( LSPLITOUT )THEN
         IF( NFLDOUT.EQ.0 )THEN
@@ -1141,7 +1141,7 @@
 
 !    Fill send buffer
 
-          IF( IBSET.EQ.MYSETB )THEN
+          IF( IBSET.EQ.MYSETV )THEN
             DO J=1,ISPEC2
               ZFPDAT1(J)=ZPTRFLD(J)
             ENDDO
@@ -1186,10 +1186,10 @@
 
 !      receive spectral field
 
-            DO JA=1,NPROCA
+            DO JA=1,NPRTRW
               ILEN = NPOSSP(JA+1)-NPOSSP(JA)
               IF( ILEN.GT.0 .AND. NPROC.GT.1 )THEN
-                IRCV = (IBSET-1) * NPROCA + JA
+                CALL SET2PE(IRCV,0,0,JA,IBSET)
                 ITAG = MTAGDISTSP+(IPARAM*NFPLEV+ILEVEL)*NPROC+IRCV
                 CALL MPE_RECV(ZFPDAT1(NPOSSP(JA)),ILEN,MREALT,
      &                        NPRCIDS(IRCV),ITAG,0,0,
@@ -1220,14 +1220,18 @@
               ENDDO
             ENDDO
 !     output
-            ILEV=NINT(RFP3P(ILEVEL))/100
+            ILEV=NINT(RFP3P(ILEVEL))
             CALL MODMSEC(IPARAM,ILEV,'SH','PL',ZFPDAT)
             CALL GRIBEX(MSEC0,MSEC1,MSEC2SPP,SSEC2,MSEC3,SSEC3,MSEC4,
      &                  ZFPDAT,ILENF,IGRIB,ILENF,IWORD,'C',IERR)
             IF(LFDBOP) THEN
               WRITE(CLPAR,'(I3.3)') MSEC1(6)
               ISTAT = ISETVALFDB(NFDBREF,'parameter',CLPAR)
-              WRITE(CLEVEL,'(I4.4)') MSEC1(8)
+              IF(MSEC1(7).EQ.210) THEN
+                WRITE(CLEVEL,'(A2,I2.2)') '0.',MSEC1(8)
+              ELSE
+                WRITE(CLEVEL,'(I4.4)') MSEC1(8)
+              ENDIF
               ISTAT = ISETVALFDB(NFDBREF,'level',CLEVEL)
               ISTAT = IWRITEFDB(NFDBREF,IGRIB,IWORD)
               IF(ISTAT.NE.0) THEN
@@ -1483,7 +1487,7 @@
 
 !*       5.3   WRITE FIELDS
 
-                ILEV=NINT(RFP3P(ILEVEL))/100
+                ILEV=NINT(RFP3P(ILEVEL))
                 CALL MODMSEC(IGRIBCD,ILEV,'GG','PL',ZFPDAT)
                 CALL GRIBEX(MSEC0,MSEC1,MSEC2GG,SSEC2,MSEC3,SSEC3,MSEC4,
      &           ZBUF,ILENG,IGRIG,ILENG,IWORD,'C',IERR)
@@ -1496,7 +1500,11 @@
                 IF(LFDBOP) THEN
                   WRITE(CLPAR,'(I3.3)') MSEC1(6)
                   ISTAT = ISETVALFDB(NFDBREF,'parameter',CLPAR)
-                  WRITE(CLEVEL,'(I4.4)')  MSEC1(8)
+                  IF(MSEC1(7).EQ.210) THEN
+                    WRITE(CLEVEL,'(A2,I2.2)')  '0.',MSEC1(8)
+                  ELSE
+                    WRITE(CLEVEL,'(I4.4)')  MSEC1(8)
+                  ENDIF
                   ISTAT = ISETVALFDB(NFDBREF,'level',CLEVEL)
                   ISTAT = IWRITEFDB(NFDBREF,IGRIG,IWORD)
                   IF(ISTAT.NE.0) THEN

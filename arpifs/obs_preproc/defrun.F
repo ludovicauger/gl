@@ -25,6 +25,9 @@
 !     MODIFICATIONS
 !     -------------
 !     97-10-30 Per Unden - add variational quality control for TEMP T
+!     98-05-11 Elias Holm - add variational quality control for ozone thickness
+!     98-05-15 Erik Andersson - Changed BgQC limits, in namelist.
+
 !     ------------------------------------------------------------------
 
       USE PARDIMO  , ONLY : JPNOTP   ,JPXSOBT  ,JPXVAR   ,JPXAREA
@@ -34,28 +37,27 @@
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
       USE YOMANA   , ONLY : ALATNB   ,ALATSB   ,ALONWB   ,ALONEB   ,
      &            ALEVINF  ,ALEVSUP
-      USE YOMANCS  , ONLY : RMDI
+      USE YOMANCS  , ONLY : RMDI     ,RSQRT2PI
       USE YOMOBS   , ONLY : LOBAPR   ,LSPLOB   ,LOBCLN   ,LSLREJ   ,
      &            LSLRW10  ,LSLRT2   ,LSLRRH2  ,LHDREJ   ,LHDRW10  ,
      &            LHDRT2   ,LHDRRH2  ,LSCASUR  ,LPRTGOM  ,NOCTRQ   ,
      &            NTIMSL   ,NUMTIM   ,NOBSHOR  ,NSUSDO   ,RDINLAT  ,
      &            RDISLAT  ,RDIWLON  ,RDIELON  ,LOBSSU   ,LMFSCRE  ,
-     &            LMFSCREEN
+     &            LMFSCREEN,LCAPACH
       USE QACOBS   , ONLY : OBNLAT   ,OBSLAT   ,OBWLON   ,OBELON
       USE YOMCMA   , ONLY : NMXVAR   ,NDEPLISL ,NDEPLIST ,NODEPT
       USE YOMCOSJO , ONLY : NOTAREA  ,NOTVAR   ,NOTSOBT  ,NITERQC  ,
      &            NODRQC1  ,NODRQC2  ,NQCPRTF  ,RAQC     ,RLQC     ,
      &            RQCPRTL  ,RTCEFT   ,RTCPART  ,LVARQCG  ,LVARQC   ,
      &            LQSCATT  ,LTC      ,NTCOBS   ,NTCOBS_L ,NTCLOC   ,
-     &            LRSVCZ   ,RRSZPART ,
+     &            LRSVCZ   ,RRSZPART ,RBGQC    ,
      &            LAUSC    ,RAUSCPART,RAUSCEFD ,
      &            NAUSCOBS ,NAUSCOBS_L,NAUSCLOC,NAUSCMAX ,
      &            LATSC    ,RATSCPART,RATSCEFD ,
      &            NATSCOBS ,NATSCOBS_L,NATSCLOC,NATSCMAX
-      USE YOMSCC   , ONLY : LSCDPR   ,LSCRE4D  ,LSIGL
       USE YOMSCC   , ONLY : LSCDPR   ,LSCRE4D  ,LSIGL    ,RMIND_TOV,
      &            RFIND_TOV,RMIND_SSMI,RFIND_SSMI,RMIND_SATOB,
-     &            RFIND_SATOB
+     &            RFIND_SATOB,LSUMUPTOVS
       USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
      &                      NTEMP    ,NPILOT   ,NSATEM   ,NSCATT   ,
      &                      NPAOB    ,NRARAD
@@ -67,6 +69,14 @@
 #include "nacobs.h"
 #include "namjo.h"
 #include "namscc.h"
+!     VARQC Statement Functions to obtain A-Parameter from
+!     dimension-less rejection limit (ZREJLIM from namelist), AND L.
+!     RAW_VARQC is for wind data, RA_VARQC for all else.
+      REAL RA_VARQC,RAW_VARQC,ZREJLIM,ZL
+      RA_VARQC(ZREJLIM,ZL)=1./((RSQRT2PI/(2.*ZL))/3.
+     &                        *EXP(ZREJLIM*ZREJLIM/2.)+1.)
+      RAW_VARQC(ZREJLIM,ZL)=1.-SQRT(1.-1./((RSQRT2PI/(2.*ZL))**2./3.
+     &                             *EXP(ZREJLIM*ZREJLIM/2.)+1.))
 
 
 !*       1.       DEFINE DEFAULT VALUES
@@ -111,6 +121,8 @@
       NSUSDO = 0
 !     LOBCLN   CLEAN THE NON WANTED WAGONS OF THE OBS ARRAY
       LOBCLN =.FALSE.
+!     LCAPACH  USE APACHE in UPPERAIR for TEMP and PILOT
+      LCAPACH=.NOT. LECMWF
 
 !*         1.5   OBSERVATION INTERPOLATION TECHNIQUE
 
@@ -141,124 +153,213 @@
 !*              LVARQC  : SWITCH, BY VARIABLE AND OBS. TYPES
 !*              RAQC    : GROSS ERR PROB. BY VARIABLE AND OBS. TYPES
 !*              RLQC    : RANGE OF POSSIBLE VALUES, IN STD DEVIATIONS
-
-
-      IF(LECMWF) THEN
-        LVARQCG=.TRUE.
-      ELSE
-        LVARQCG=.FALSE.
-      ENDIF
+!*              RBGQC :  Background check limits. Flag 1,2,3
+      LVARQCG=LECMWF
       LVARQC(:,:) = .FALSE.
       RAQC  (:,:) = RMDI
       RLQC  (:,:) = RMDI
+      RBGQC (:,:,:) = RMDI
+
+!* Default limits for the Background check.
+      DO JOTP=1,JPNOTP
+        RBGQC ( 1,JOTP,1:3) = (/8.0,18.0,20.0/)
+        RBGQC ( 2,JOTP,1:3) = (/8.0,18.0,20.0/)
+        RBGQC (20,JOTP,1:3) = (/8.0,18.0,20.0/)
+        RBGQC ( 7,JOTP,1:3) = (/6.5,13.0,15.6/)
+        RBGQC ( 8,JOTP,1:3) = (/12.25,25.0,36.0/)
+        RBGQC (16,JOTP,1:3) = (/12.25,25.0,36.0/)
+        RBGQC (10,JOTP,1:3) = (/9.0,16.0,25.0/)
+        RBGQC (19,JOTP,1:3) = (/9.0,16.0,25.0/)
+        RBGQC ( 9,JOTP,1:3) = (/2.25,5.06,7.56/)
+        RBGQC (23,JOTP,1:3) = (/9.0,16.0,25.0/)
+        RBGQC (24,JOTP,1:3) = (/9.0,16.0,25.0/)
+      ENDDO
 
 !*          1.8.1 SYNOP
-
+!* U-component
       LVARQC( 1,1) = .TRUE.
       RAQC  ( 1,1) = 0.00001
       RLQC  ( 1,1) = 5.0
+      RBGQC ( 1,1,1:3) = (/8.0,18.0,20.0/)
+
+!* V-component
       LVARQC( 2,1) = .TRUE.
       RAQC  ( 2,1) = 0.00001
       RLQC  ( 2,1) = 5.0
+      RBGQC ( 2,1,1:3) = (/8.0,18.0,20.0/)
+
+!* Temperature
+      RBGQC ( 7,1,1:3) = (/6.5,13.0,15.6/)
+
+!* Height
       LVARQC( 8,1) = .TRUE.
       RAQC  ( 8,1) = 0.01
       RLQC  ( 8,1) = 5.0
+      RBGQC ( 8,1,1:3) = (/12.25,25.0,36.0/)
+
+!* Relative Humidity
       LVARQC(10,1) = .TRUE.
       RAQC  (10,1) = 0.01
       RLQC  (10,1) = 5.0
+      RBGQC (10,1,1:3) = (/9.0,16.0,25.0/)
+
+!* Surface Pressure
       LVARQC(16,1) = .TRUE.
       RAQC  (16,1) = 0.01
       RLQC  (16,1) = 5.0
+      RBGQC (16,1,1:3) = (/12.25,25.0,36.0/)
 
 !*          1.8.2 AIREP
-
+!* U-component
       LVARQC( 1,2) = .TRUE.
       RAQC  ( 1,2) = 0.00006
       RLQC  ( 1,2) = 5.0
+      RBGQC ( 1,2,1:3) = (/8.0,18.0,20.0/)*0.5
+
+!* V-component
       LVARQC( 2,2) = .TRUE.
       RAQC  ( 2,2) = 0.00006
       RLQC  ( 2,2) = 5.0
+      RBGQC ( 2,2,1:3) = (/8.0,18.0,20.0/)*0.5
+
+!* Temperature
       LVARQC( 7,2) = .TRUE.
       RAQC  ( 7,2) = 0.02
       RLQC  ( 7,2) = 5.0
+      RBGQC ( 7,2,1:3) = (/6.5,13.0,15.6/)*1.6/1.3
 
 !*          1.8.3 SATOB
-
+!* U-component
       LVARQC( 1,3) = .TRUE.
       RAQC  ( 1,3) = 0.05
       RLQC  ( 1,3) = 2.00
+      RBGQC ( 1,3,1:3) = (/8.0,18.0,20.0/)*0.1
+
+!* V-component
       LVARQC( 2,3) = .TRUE.
       RAQC  ( 2,3) = 0.05
       RLQC  ( 2,3) = 2.00
+      RBGQC ( 2,3,1:3) = (/8.0,18.0,20.0/)*0.1
 
 !*          1.8.4 DRIBU
-
+!* U-component
       LVARQC( 1,4) = .TRUE.
       RAQC  ( 1,4) = 0.005
       RLQC  ( 1,4) = 5.0
+      RBGQC ( 1,4,1:3) = (/8.0,18.0,20.0/)*0.50
+
+!* V-component
       LVARQC( 2,4) = .TRUE.
       RAQC  ( 2,4) = 0.005
       RLQC  ( 2,4) = 5.0
+      RBGQC ( 2,4,1:3) = (/8.0,18.0,20.0/)*0.50
+
+!* Temperature
+      RBGQC ( 7,4,1:3) = (/6.5,13.0,15.6/)
+
+!* Height
       LVARQC( 8,4) = .TRUE.
       RAQC  ( 8,4) = 0.1
       RLQC  ( 8,4) = 5.0
+      RBGQC ( 8,4,1:3) = (/12.25,25.0,36.0/)*0.9
+
+!* Surface Pressure
       LVARQC(16,4) = .TRUE.
       RAQC  (16,4) = 0.1
       RLQC  (16,4) = 5.0
+      RBGQC (16,4,1:3) = (/12.25,25.0,36.0/)*0.9
 
 !*          1.8.5 TEMP
-
+!* U-component
       LVARQC( 1,5) = .TRUE.
       RAQC  ( 1,5) = 0.001
       RLQC  ( 1,5) = 5.0
+      RBGQC ( 1,5,1:3) = (/8.0,18.0,20.0/)
+
+!* V-component
       LVARQC( 2,5) = .TRUE.
       RAQC  ( 2,5) = 0.001
       RLQC  ( 2,5) = 5.0
+      RBGQC ( 2,5,1:3) = (/8.0,18.0,20.0/)
+
+!* Temperature
       LVARQC( 7,5) = .TRUE.
       RAQC  ( 7,5) = 0.011
       RLQC  ( 7,5) = 5.0
+      RBGQC ( 7,5,1:3) = (/6.5,13.0,15.6/)
+
+!* Height
       LVARQC( 8,5) = .TRUE.
       RAQC  ( 8,5) = 0.001
       RLQC  ( 8,5) = 5.0
+      RBGQC ( 8,5,1:3) = (/12.25,25.0,36.0/)
+
+!* Relative Humidity
       LVARQC(10,5) = .TRUE.
       RAQC  (10,5) = 0.01
       RLQC  (10,5) = 5.0
+      RBGQC (10,5,1:3) = (/9.0,16.0,25.0/)
+
+!* Specific Humidity
       LVARQC(19,5) = .TRUE.
       RAQC  (19,5) = 0.01
       RLQC  (19,5) = 5.0
+      RBGQC (19,5,1:3) = (/9.0,16.0,25.0/)
 
 !*          1.8.6 PILOT
-
+!* U-component
       LVARQC( 1,6) = .TRUE.
       RAQC  ( 1,6) = 0.001
       RLQC  ( 1,6) = 5.0
+      RBGQC ( 1,6,1:3) = (/8.0,18.0,20.0/)*0.8
+
+!* V-component
       LVARQC( 2,6) = .TRUE.
       RAQC  ( 2,6) = 0.001
       RLQC  ( 2,6) = 5.0
+      RBGQC ( 2,6,1:3) = (/8.0,18.0,20.0/)*0.8
 
 !*          1.8.7 SATEM/TOVS
+!* Thickness
+      RBGQC ( 9,7,1:3) = (/2.25,5.06,7.56/)
 
+!* Radiances
       LVARQC(13,7)=.TRUE.
-      RAQC(13,7)=0.01
-      RLQC(13,7)=5.0
+      RAQC  (13,7)=0.01
+      RLQC  (13,7)=5.0
+      RBGQC (13,7,1:3) = (/9.0,16.0,25.0/)
+
+!* Total SSMI PWC
       LVARQC(23,7)=.TRUE.
-      RAQC(23,7)=0.40
-      RLQC(23,7)=3.0
+      RAQC  (23,7)=0.40
+      RLQC  (23,7)=3.0
+      RBGQC (23,7,1:3) = (/9.0,16.0,25.0/)
+
+!* Total ozone
+      LVARQC(24,7)=.FALSE.
+      RAQC  (24,7)=0.0
+      RLQC  (24,7)=5.0
+      RBGQC (24,7,1:3) = (/9.0,16.0,25.0/)
 
 !*          1.8.8 PAOB
-
+!* Height
       LVARQC( 8,8) = .TRUE.
       RAQC  ( 8,8) = 0.1
       RLQC  ( 8,8) = 5.0
+      RBGQC ( 8,8,1:3) = (/12.25,25.0,36.0/)*0.7
+
+!* Surface Pressure
       LVARQC(16,8) = .TRUE.
       RAQC  (16,8) = 0.1
       RLQC  (16,8) = 5.0
+      RBGQC (16,8,1:3) = (/12.25,25.0,36.0/)*0.7
 
 !*          1.8.9 SCAT
-
+!* Ambiguous wind
       LVARQC(20,9) = .TRUE.
       RAQC  (20,9) = 0.008
       RLQC  (20,9) = 5.0
+      RBGQC (20,9,1:3) = (/8.0,18.0,20.0/)*1000.
 
 !*         1.9 OTHER VAR_QC PARAMETERS
 
@@ -318,7 +419,12 @@
 
       LSIGL = .TRUE.
 
-!*          1.11.4 Thinning of satellite obs
+!*          1.11.4 SUM UP 211 AND 212 TOVS TO 7 LAYERS.
+
+      LSUMUPTOVS = .FALSE.
+
+
+!*          1.11.5 Thinning of satellite obs
 
       RMIND_TOV  = 0.6
       RFIND_TOV  = 2.5
@@ -327,14 +433,14 @@
       RMIND_SATOB = 0.6
       RFIND_SATOB = 1.25
 
-!*          1.11.5 METEO-FRANCE SCREENING ADITIONALS SWITCHES
+!*          1.11.6 METEO-FRANCE SCREENING ADITIONALS SWITCHES
 
       LMFSCREEN = .FALSE.
 
       IF ( LECMWF ) THEN
         LMFSCRE = .FALSE.
       ELSE
-        LMFSCRE = .TRUE.
+        LMFSCRE = LSCREEN
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -377,7 +483,6 @@
 
 !        3.       CHECK VALUES FOR CONSISTENCY
 !                 ----------------------------
-
       IF ( LMFSCRE(NSYNOP) .OR. LMFSCRE(NAIREP) .OR.
      &     LMFSCRE(NSATOB) .OR. LMFSCRE(NDRIBU) .OR.
      &     LMFSCRE(NTEMP ) .OR. LMFSCRE(NPILOT) .OR.
@@ -525,6 +630,12 @@
      &          JVAR,(RAQC(JVAR,JOTP),JOTP=1,MIN(JPNOTP,10))
           WRITE(NULOUT,'('' VAR='',I3,''     RLQC='',10(1X,F8.1)/)')
      &          JVAR,(RLQC(JVAR,JOTP),JOTP=1,MIN(JPNOTP,10))
+          WRITE(NULOUT,'('' VAR='',I3,'' RBGQC(1)='',10(1X,F8.1)/)')
+     &          JVAR,(RBGQC(JVAR,JOTP,1),JOTP=1,MIN(JPNOTP,10))
+          WRITE(NULOUT,'('' VAR='',I3,'' RBGQC(2)='',10(1X,F8.1)/)')
+     &          JVAR,(RBGQC(JVAR,JOTP,2),JOTP=1,MIN(JPNOTP,10))
+          WRITE(NULOUT,'('' VAR='',I3,'' RBGQC(3)='',10(1X,F8.1)/)')
+     &          JVAR,(RBGQC(JVAR,JOTP,3),JOTP=1,MIN(JPNOTP,10))
         ELSE
           WRITE(NULOUT,'('' VAR='',I3,''   LVARQC='',10(1X,L8))')
      &          JVAR,(LVARQC(JVAR,JOTP),JOTP=1,MIN(JPNOTP,10))
@@ -556,9 +667,9 @@
       WRITE(NULOUT,'(1X,/,'' NAMELIST NAMOBS '')')
       WRITE(NULOUT,
      &  '('' LOBAPR ='',L2,'' LOBSSU ='',L2,'' LOBCLN ='',L2
-     &   ,'' RDINLAT ='',F10.3,'' RDISLAT ='',F10.3,'' RDIWLON ='',F10.3
-     &   ,'' RDIELON ='',F10.3)')
-     &       LOBAPR,LOBSSU,LOBCLN,RDINLAT,RDISLAT,RDIWLON,RDIELON
+     &   ,'' LCAPACH='',L2,'' RDINLAT ='',F10.3,'' RDISLAT ='',F10.3,
+     &   ,'' RDIWLON ='',F10.3,'' RDIELON ='',F10.3)')
+     &      LOBAPR,LOBSSU,LOBCLN,LCAPACH,RDINLAT,RDISLAT,RDIWLON,RDIELON
       WRITE(NULOUT,
      &  '('' NOCTRQ ='',I4,'' NTIMSL ='',I4,'' NUMTIM ='',I4
      &   ,'' LSPLOB ='',L2,'' NOBFNUM ='',I4,'' LSLREJ ='',L2
@@ -572,11 +683,21 @@
       WRITE(NULOUT,'('' NDEPLIST '')')
       WRITE(NULOUT,'(40(1X,I2))') NDEPLIST(:)
       WRITE(NULOUT,'('' LMFSCRE = '',10L2)') LMFSCRE
+      WRITE(NULOUT,'('' LMFSCREEN = '',L2)') LMFSCREEN
 
       WRITE(NULOUT,'('' NAMELIST NAMSCC '')')
       WRITE(NULOUT,
-     &  '('' LSCDPR ='',L2,'' LSCRE4D ='',L2)')
-     &       LSCDPR,LSCRE4D
+     &  '('' LSCDPR ='',L2,'' LSCRE4D    ='',L2,
+     &    '' LSIGL  ='',L2,'' LSUMUPTOVS ='',L2)')
+     &       LSCDPR,LSCRE4D,LSIGL,LSUMUPTOVS
+      WRITE(NULOUT,
+     &  '('' RMIND_TOV    ='',F10.3,'' RFIND_TOV   ='',F10.3,
+     &    '' RMIND_SSMI   ='',F10.3,'' RFIND_SSMI  ='',F10.3
+     &    '' RMIND_SATOB  ='',F10.3,'' RFIND_SATOB ='',F10.3)')
+     &       RMIND_TOV,RFIND_TOV
+     &      ,RMIND_SSMI,RFIND_SSMI
+     &      ,RMIND_SATOB,RFIND_SATOB
+
       RETURN
 
  9901 FORMAT('0ERROR IN SUBROUTINE DEFRUN')

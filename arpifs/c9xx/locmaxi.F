@@ -1,5 +1,6 @@
       SUBROUTINE LOCMAXI(KLAT,KLON,PREL)
 
+      USE YOMCLI   , ONLY : LGLOBE
 #ifdef DOC
 !     PURPOSE.
 !     --------
@@ -30,8 +31,10 @@
 
 !     E. Cordoneanu 96-12-15 and D. Giard 97-03-13 from LOCMAX
 !     M. Deque      97-06-06 : epsilon smoothing to avoid staircase effect
+!     N.Pristov & M.El Abed : 30-11-98 Support not global grid (from E. Cordoneanu locmaxila)
 
 #endif
+      IMPLICIT LOGICAL(L)
       REAL PREL(KLON,KLAT),ZMAX(KLON,3)
 
 ! ZEPS controls a very slight recursive smoothing which is applied to get
@@ -50,15 +53,26 @@
           ZMAX(J,JJ)=0.
         ENDDO
       ENDDO
+      IF(LGLOBE) THEN
+        IJJ1=1
+        IJJ2=KLAT
+        IJI1=1
+        IJI2=KLON
+      ELSE
+        IJJ1=2
+        IJJ2=KLAT-1
+        IJI1=2
+        IJI2=KLON-1
+      ENDIF
 
-      DO JJ=1,KLAT
+      DO JJ=IJJ1,IJJ2
 
         IP=MIN(JJ+1,KLAT)
         IC=    JJ
         IM=MAX(JJ-1,   1)
 !DIR$ IVDEP
 !OCL NOVREC
-        DO J=1,KLON
+        DO J=IJI1,IJI2
           IIP=1+MOD(J       ,KLON)
           IIC=J
           IIM=1+MOD(J-2+KLON,KLON)
@@ -66,7 +80,7 @@
      &     + (PREL(IIC,IP)+PREL(IIC,IM)+ PREL(IIP,IC)+PREL(IIM,IC))*ZEPS
         ENDDO
 
-        DO J=1,KLON
+        DO J=IJI1,IJI2
           IIP=1+MOD(J       ,KLON)
           IIC=J
           IIM=1+MOD(J-2+KLON,KLON)

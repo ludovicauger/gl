@@ -28,7 +28,6 @@
 !        R. Randriamampianina 97-04-17 : ALADIN 3DVAR
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         - removal of LRPOLE in YOMCT0 and of code under LRPOLE.
-!        J.N. Thepaut    98-08-26 : initialise NCMESQN
 
 !     ------------------------------------------------------------------
 
@@ -42,11 +41,10 @@
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMOTP   ,NCMOCH   ,NCMLAT   ,
      &            NCMLON   ,NCMTLA   ,NCMTLO   ,NCDTBP   ,NCDTOC   ,
      &            NCMBLN   ,NCMHLN   ,NCMNLV   ,NCMREV1
-      USE YOMCMBDY , ONLY : NCMDEV1  ,NCMDSTA  ,NCMESQN  ,NCMFLG
       USE YOMLUN   , ONLY : NULERR   ,NULOUT
       USE YOMCST   , ONLY : RPI      ,RA
       USE YOMCOCTP , ONLY : NSATEM   ,NSTMCD   ,NSTOVS   ,NGTHR1   ,
-     &            NGTHR2   ,NSSMI    ,NSCATT
+     &            NGTHRB   ,NGTHR2   ,NSSMI    ,NSCATT
       USE YOMLEG   , ONLY : RLATI
       USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET
       USE YOMSC2   , ONLY : NSLBCT   ,NSLBR
@@ -111,6 +109,7 @@
           ICMOCH = INTREA(ROBSAR(ICURPNT+NCMOCH))
           ICDTYP = IBITS(ICMOCH, NCDTBP, NCDTOC)
           IF(ICDTYP.EQ.NGTHR1 .OR. ICDTYP.EQ.NGTHR2 .OR.
+     &       ICDTYP.EQ.NGTHRB .OR.
      &       ICDTYP.EQ.NSTMCD .OR.
      &       ICDTYP.EQ.NSTOVS .OR.
      &       ICDTYP.EQ.NSSMI       ) THEN
@@ -124,17 +123,6 @@
           INONTOVS = INONTOVS + 1
           MAPOMM(IOBS) = INONTOVS
         ENDIF
-
-!*          1.1.6 INITALIZE NCMESQN
-
-        IOTP   = INTREA(ROBSAR(ICURPNT+NCMOTP))
-        ICMHLN = INTREA(ROBSAR(ICURPNT+NCMHLN))
-        ICMBLN = INTREA(ROBSAR(ICURPNT+NCMBLN))
-        INBWAG = INTREA(ROBSAR(ICURPNT+NCMNLV))
-        DO JW = 1,INBWAG
-           IADW = ICURPNT + ICMHLN +(JW-1)*ICMBLN
-           ROBSAR(IADW+NCMESQN)=REAINT(JW)
-        ENDDO
 
 !*          1.2   REDEFINE THE POINTER AND GO FOR THE NEXT OBS.
 
@@ -182,8 +170,8 @@
         ENDIF
 
       ELSE
-!         For the limited area model ALADIN
 
+!         For the limited area model ALADIN
 
         ZEXT = (15.*RPI)/180.
         ZELAT1 = ELAT1 - ZEXT

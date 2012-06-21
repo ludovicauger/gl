@@ -270,10 +270,10 @@
 
           IF (LELAM) THEN
             CALL ECVARU2I
-	    CALL ECAININ (ZVEIG)
+            CALL ECAININ (ZVEIG)
           ELSE
             CALL CVARU2I
-	    CALL CAININ (ZVEIG)
+            CALL CAININ (ZVEIG)
           ENDIF
 
 !     - renormalize vectors so that to have unitary energy norm

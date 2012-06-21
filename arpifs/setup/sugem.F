@@ -1,7 +1,7 @@
       SUBROUTINE SUGEM
 
 
-      USE YOMCT0   , ONLY : NCONF    ,NPROCA   ,LMESSP
+      USE YOMCT0   , ONLY : NCONF    ,LMESSP
       USE YOMIOS   , ONLY : NLEI3D   ,NSPOLEGD
 
 #ifdef DOC

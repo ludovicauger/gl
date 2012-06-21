@@ -56,6 +56,9 @@
       DOUBLE PRECISION DDX,DDXN,DLX,DLK,DLKM1,DLKM2,DLLDN,DLXN,DLMOD
       DOUBLE PRECISION DLG,DLGDN
 
+      INTEGER, PARAMETER :: JPKS=KIND(PX)
+      INTEGER, PARAMETER :: JPKD=KIND(DDX)
+
 !      -----------------------------------------------------------------
 
 !*       1. Single precision computations.
@@ -93,7 +96,7 @@
         ENDIF
         ZXN=ZX+ZMOD
         PXN=ZXN
-        DDXN=DBLE(ZXN)
+        DDXN=REAL(ZXN,JPKD)
         PXMOD=ZMOD
 
 !     ------------------------------------------------------------------
@@ -109,23 +112,24 @@
         DLKM1=DDX
         DLX=DDX
         DO JN=2,IZN
-          DLK=(DBLE(2*JN-1)*DLX*DLKM1-DBLE(JN-1)*DLKM2)/DBLE(JN)
+          DLK=(REAL(2*JN-1,JPKD)*DLX*DLKM1-REAL(JN-1,JPKD)*DLKM2)/
+     &     REAL(JN,JPKD)
           DLKM2=DLKM1
           DLKM1=DLK
         ENDDO
         IF(KQUAD.EQ.1)THEN
           DLKM1=DLKM2
-          DLLDN=(DBLE(KN)*(DLKM1-DLX*DLK))/(1.D0-DLX*DLX)
+          DLLDN=(REAL(KN,JPKD)*(DLKM1-DLX*DLK))/(1.D0-DLX*DLX)
           DLMOD=-DLK/DLLDN
         ELSE
           DLG=DLX*DLKM1-DLKM2
-          DLGDN=DBLE(KN+2)*DLKM1
+          DLGDN=REAL(KN+2,JPKD)*DLKM1
           DLMOD=-DLG/DLGDN
         ENDIF
         DLXN=DLX+DLMOD
-        PXN=SNGL(DLXN)
+        PXN=REAL(DLXN,JPKS)
         DDXN=DLXN
-        PXMOD=SNGL(DLMOD)
+        PXMOD=REAL(DLMOD,JPKS)
       ENDIF
 !     ------------------------------------------------------------------
 
@@ -138,15 +142,16 @@
         DLKM1=DLXN
         DLX=DLXN
         DO JN=2,IZN
-          DLK=(DBLE(2*JN-1)*DLX*DLKM1-DBLE(JN-1)*DLKM2)/DBLE(JN)
+          DLK=(REAL(2*JN-1,JPKD)*DLX*DLKM1-REAL(JN-1,JPKD)*DLKM2)/
+     &     REAL(JN,JPKD)
           DLKM2=DLKM1
           DLKM1=DLK
         ENDDO
         DLKM1=DLKM2
         IF(KQUAD.EQ.1)THEN
-          PW=SNGL((1.D0-DLX*DLX)/(DBLE(KN*KN)*DLKM1*DLKM1))
+          PW=REAL((1.D0-DLX*DLX)/(REAL(KN*KN,JPKD)*DLKM1*DLKM1),JPKS)
         ELSE
-          PW=SNGL(1.D0/(DBLE((KN+1)*(KN+2))*DLK*DLK))
+          PW=REAL(1.D0/(REAL((KN+1)*(KN+2),JPKD)*DLK*DLK),JPKS)
         ENDIF
       ENDIF
 

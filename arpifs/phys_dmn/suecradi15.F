@@ -46,7 +46,7 @@
       USE PARRINT  , ONLY : JPRADCW  ,JPRADCE
       USE YOMDIM   , ONLY : NDGLL    ,NDGSA    ,NDGSAL   ,NDGEN    ,
      &            NDGENL   ,NDLON
-      USE YOMCT0   , ONLY : NPROCA   ,NPROCB
+      USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW
       USE YOMLUN   , ONLY : NULOUT
       USE YOMGEM   , ONLY : NLOEN    ,NLOENG
       USE YOMRAD15 , ONLY : NAER15   ,NFLUX15  ,NMODE15  ,NRAD15   ,
@@ -63,14 +63,14 @@
       IMPLICIT LOGICAL (L)
 #include "namrad15.h"
 
-      INTEGER ILWA (2*NPROCB)
-      INTEGER ILWB (2*NPROCB)
-      INTEGER ILWBI(2*NPROCB)
-      INTEGER ILEA (2*NPROCB)
-      INTEGER ILEB (2*NPROCB)
-      INTEGER ILEBI(2*NPROCB)
-      INTEGER ISTA(NDGENL,2*NPROCB)
-      INTEGER IONL(NDGENL,2*NPROCB)
+      INTEGER ILWA (2*NPRGPEW)
+      INTEGER ILWB (2*NPRGPEW)
+      INTEGER ILWBI(2*NPRGPEW)
+      INTEGER ILEA (2*NPRGPEW)
+      INTEGER ILEB (2*NPRGPEW)
+      INTEGER ILEBI(2*NPRGPEW)
+      INTEGER ISTA(NDGENL,2*NPRGPEW)
+      INTEGER IONL(NDGENL,2*NPRGPEW)
       CHARACTER*14 CLDBG
 
 !      ----------------------------------------------------------------
@@ -80,34 +80,34 @@
       IUNIT=0
       ALLOCATE(NRIRINT  (NDGSA:NDGEN))
       WRITE(NULOUT,9990) 'NRIRINT  ',SIZE(NRIRINT),SHAPE(NRIRINT)
-      ALLOCATE(NRIMAX   (NDGSA:NDGEN,2*NPROCB))
+      ALLOCATE(NRIMAX   (NDGSA:NDGEN,2*NPRGPEW))
       WRITE(NULOUT,9990) 'NRIMAX',SIZE(NRIMAX),SHAPE(NRIMAX)
       IF( LLMESS )THEN
-        ALLOCATE(NRFRSTOFF(NDGSA:NDGEN,2*NPROCB))
+        ALLOCATE(NRFRSTOFF(NDGSA:NDGEN,2*NPRGPEW))
         WRITE(NULOUT,9990) 'NRFRSTOFF',SIZE(NRFRSTOFF),SHAPE(NRFRSTOFF)
-        ALLOCATE(NRLASTOFF(NDGSA:NDGEN,2*NPROCB))
+        ALLOCATE(NRLASTOFF(NDGSA:NDGEN,2*NPRGPEW))
         WRITE(NULOUT,9990) 'NRLASTOFF',SIZE(NRLASTOFF),SHAPE(NRLASTOFF)
-        ALLOCATE(NRIMAX   (NDGSA:NDGEN,2*NPROCB))
+        ALLOCATE(NRIMAX   (NDGSA:NDGEN,2*NPRGPEW))
         WRITE(NULOUT,9990) 'NRIMAX',SIZE(NRIMAX),SHAPE(NRIMAX)
-        ALLOCATE(NRCNEEDW (NDGSA:NDGEN,2*NPROCB))
+        ALLOCATE(NRCNEEDW (NDGSA:NDGEN,2*NPRGPEW))
         WRITE(NULOUT,9990) 'NRCNEEDW',SIZE(NRCNEEDW),SHAPE(NRCNEEDW)
-        ALLOCATE(NRCNEEDE (NDGSA:NDGEN,2*NPROCB))
+        ALLOCATE(NRCNEEDE (NDGSA:NDGEN,2*NPRGPEW))
         WRITE(NULOUT,9990) 'NRCNEEDE',SIZE(NRCNEEDE),SHAPE(NRCNEEDE)
-        ALLOCATE(NRCSNDW  (NDGSA:NDGEN,NPROCB,-1:1))
+        ALLOCATE(NRCSNDW  (NDGSA:NDGEN,NPRGPEW,-1:1))
         WRITE(NULOUT,9990) 'NRCSNDW',SIZE(NRCSNDW),SHAPE(NRCSNDW)
-        ALLOCATE(NRCSNDE  (NDGSA:NDGEN,NPROCB,-1:1))
+        ALLOCATE(NRCSNDE  (NDGSA:NDGEN,NPRGPEW,-1:1))
         WRITE(NULOUT,9990) 'NRCSNDE',SIZE(NRCSNDE),SHAPE(NRCSNDE)
-        ALLOCATE(NRCRCVW  (NDGSA:NDGEN,NPROCB,-1:1))
+        ALLOCATE(NRCRCVW  (NDGSA:NDGEN,NPRGPEW,-1:1))
         WRITE(NULOUT,9990) 'NRCRCVW',SIZE(NRCRCVW),SHAPE(NRCRCVW)
-        ALLOCATE(NRCRCVE  (NDGSA:NDGEN,NPROCB,-1:1))
+        ALLOCATE(NRCRCVE  (NDGSA:NDGEN,NPRGPEW,-1:1))
         WRITE(NULOUT,9990) 'NRCRCVE',SIZE(NRCRCVE),SHAPE(NRCRCVE)
-        ALLOCATE(NRCSNDT  (NPROCB,-1:1))
+        ALLOCATE(NRCSNDT  (NPRGPEW,-1:1))
         WRITE(NULOUT,9990) 'NRCSNDT',SIZE(NRCSNDT),SHAPE(NRCSNDT)
-        ALLOCATE(NRCRCVT  (NPROCB,-1:1))
+        ALLOCATE(NRCRCVT  (NPRGPEW,-1:1))
         WRITE(NULOUT,9990) 'NRCRCVT',SIZE(NRCRCVT),SHAPE(NRCRCVT)
-        ALLOCATE(NRCRCVWO (NDGSA:NDGEN,NPROCB,-1:1))
+        ALLOCATE(NRCRCVWO (NDGSA:NDGEN,NPRGPEW,-1:1))
         WRITE(NULOUT,9990) 'NRCRCVWO',SIZE(NRCRCVWO),SHAPE(NRCRCVWO)
-        ALLOCATE(NRCRCVEO (NDGSA:NDGEN,NPROCB,-1:1))
+        ALLOCATE(NRCRCVEO (NDGSA:NDGEN,NPRGPEW,-1:1))
         WRITE(NULOUT,9990) 'NRCRCVEO',SIZE(NRCRCVEO),SHAPE(NRCRCVEO)
       ENDIF
  9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
@@ -115,15 +115,16 @@
       IF( LLMESS )THEN
 
         IF( NRINT15.GT.1 .AND. (NRADF2C15.EQ.1 .OR. NRADC2F15.EQ.1))THEN
-          IF( LSPLIT .AND. NPROCA.GT.1 )THEN
+          IF( LSPLIT .AND. NPRGPNS.GT.1 )THEN
             WRITE(NULOUT,'("SUECRAD: FFT INTERPOLATION UNSUPPORTED",
      &        " WITH LSPLIT")')
             CALL ABOR1('FFT INTERPOLATION UNSUPPORTED WITH LSPLIT')
           ENDIF
-          IF( NPROCB.GT.1 )THEN
+          IF( NPRGPEW.GT.1 )THEN
             WRITE(NULOUT,'("SUECRAD: FFT INTERPOLATION UNSUPPORTED",
-     &        " WITH NPROCB.GT.1")')
-            CALL ABOR1('FFT INTERPOLATION UNSUPPORTED WITH NPROCB.GT.1')
+     &        " WITH NPRGPEW.GT.1")')
+            CALL ABOR1(
+     &        'FFT INTERPOLATION UNSUPPORTED WITH NPRGPEW.GT.1')
           ENDIF
         ENDIF
 
@@ -132,7 +133,7 @@
         DO JGL=NDGSA,NDGEN
           NRIRINT(JGL)=0
         ENDDO
-        DO JB=1,2*NPROCB
+        DO JB=1,2*NPRGPEW
           DO JGL=NDGSA,NDGEN
             NRFRSTOFF(JGL,JB)=0
             NRLASTOFF(JGL,JB)=0
@@ -143,7 +144,7 @@
         ENDDO
         NRIMAXT=0
         DO JA=-1,1
-          DO JB=1,NPROCB
+          DO JB=1,NPRGPEW
             DO JGL=NDGSA,NDGEN
               NRCSNDW(JGL,JB,JA)=0
               NRCSNDE(JGL,JB,JA)=0
@@ -155,19 +156,19 @@
           ENDDO
         ENDDO
         DO JA=-1,1
-          DO JB=1,NPROCB
+          DO JB=1,NPRGPEW
             NRCSNDT(JB,JA)=0
             NRCRCVT(JB,JA)=0
           ENDDO
         ENDDO
 
-        DO JB=1,2*NPROCB
+        DO JB=1,2*NPRGPEW
           DO JGL=1,NDGENL
             ISTA(JGL,JB)=0
             IONL(JGL,JB)=0
           ENDDO
         ENDDO
-        DO JB=1,NPROCB
+        DO JB=1,NPRGPEW
           DO JGL=1,NDGENL
             IGL=NPTRFRSTLAT(MYSETA)-1+JGL
             ISTA(JGL,JB)=NSTA(IGL,JB)
@@ -176,43 +177,43 @@
         ENDDO
         IF( LSPLITLAT(NFRSTLAT(MYSETA)) )THEN
           LLMYSETAISWEST=.FALSE.
-          DO JB=1,NPROCB
+          DO JB=1,NPRGPEW
             IF( NSTA(NPTRFRSTLAT(MYSETA),JB).EQ.1 )THEN
               LLMYSETAISWEST=.TRUE.
             ENDIF
           ENDDO
           IF( LLMYSETAISWEST )THEN
-            DO JB=1,NPROCB
+            DO JB=1,NPRGPEW
               IGL=NPTRFRSTLAT(MYSETA+1)
-              ISTA(1,JB+NPROCB)=NSTA(IGL,JB)
-              IONL(1,JB+NPROCB)=NONL(IGL,JB)
+              ISTA(1,JB+NPRGPEW)=NSTA(IGL,JB)
+              IONL(1,JB+NPRGPEW)=NONL(IGL,JB)
             ENDDO
           ELSE
-            DO JB=1,NPROCB
+            DO JB=1,NPRGPEW
               IGL=NPTRFRSTLAT(MYSETA)-1
-              ISTA(1,JB+NPROCB)=NSTA(IGL,JB)
-              IONL(1,JB+NPROCB)=NONL(IGL,JB)
+              ISTA(1,JB+NPRGPEW)=NSTA(IGL,JB)
+              IONL(1,JB+NPRGPEW)=NONL(IGL,JB)
             ENDDO
           ENDIF
         ENDIF
         IF( LSPLITLAT(NLSTLAT(MYSETA)) )THEN
           LLMYSETAISWEST=.FALSE.
-          DO JB=1,NPROCB
+          DO JB=1,NPRGPEW
             IF( NSTA(NPTRLSTLAT(MYSETA),JB).EQ.1 )THEN
               LLMYSETAISWEST=.TRUE.
             ENDIF
           ENDDO
           IF( LLMYSETAISWEST )THEN
-            DO JB=1,NPROCB
+            DO JB=1,NPRGPEW
               IGL=NPTRFRSTLAT(MYSETA+1)
-              ISTA(NDGENL,JB+NPROCB)=NSTA(IGL,JB)
-              IONL(NDGENL,JB+NPROCB)=NONL(IGL,JB)
+              ISTA(NDGENL,JB+NPRGPEW)=NSTA(IGL,JB)
+              IONL(NDGENL,JB+NPRGPEW)=NONL(IGL,JB)
             ENDDO
           ELSE
-            DO JB=1,NPROCB
+            DO JB=1,NPRGPEW
               IGL=NPTRFRSTLAT(MYSETA)-1
-              ISTA(NDGENL,JB+NPROCB)=NSTA(IGL,JB)
-              IONL(NDGENL,JB+NPROCB)=NONL(IGL,JB)
+              ISTA(NDGENL,JB+NPRGPEW)=NSTA(IGL,JB)
+              IONL(NDGENL,JB+NPRGPEW)=NONL(IGL,JB)
             ENDDO
           ENDIF
         ENDIF
@@ -272,9 +273,9 @@
           ENDIF
 
           IF( LSPLITLAT(JGLGLO) )THEN
-            IPROCB=2*NPROCB
+            IPROCB=2*NPRGPEW
           ELSE
-            IPROCB=NPROCB
+            IPROCB=NPRGPEW
           ENDIF
 
           DO JB=1,IPROCB
@@ -368,9 +369,9 @@
 ! THE FOLLOWING CODE FOR THIS LATITUDE
 
           IF( LSPLITLAT(JGLGLO) )THEN
-            IPROCB=2*NPROCB
+            IPROCB=2*NPRGPEW
           ELSE
-            IPROCB=NPROCB
+            IPROCB=NPRGPEW
           ENDIF
 
 
@@ -398,38 +399,38 @@
 ! STARTS AT 1.
 
               IAOFF=-1
-              DO JB=1,NPROCB
+              DO JB=1,NPRGPEW
                 IF( ISTA(JGL,JB).EQ.1 )THEN
                   IAOFF=1
                   GOTO 411
                 ENDIF
               ENDDO
  411          CONTINUE
-              IF( JBX.LE.NPROCB )THEN
+              IF( JBX.LE.NPRGPEW )THEN
                 IJBXSETA=MYSETA
                 IOTHSETA=MYSETA+IAOFF
                 IJBXBOFF=0
-                IOTHBOFF=NPROCB
+                IOTHBOFF=NPRGPEW
               ELSE
                 IJBXSETA=MYSETA+IAOFF
                 IOTHSETA=MYSETA
-                IJBXBOFF=NPROCB
+                IJBXBOFF=NPRGPEW
                 IOTHBOFF=0
               ENDIF
 ! INITIALISE WEST LIST, SPLIT LAT
-              IF( JBX.LE.NPROCB )THEN
+              IF( JBX.LE.NPRGPEW )THEN
                 IB1=JBX-1
                 IB2=1
-                IB3=2*NPROCB
-                IB4=NPROCB+1
-                IB5=NPROCB
+                IB3=2*NPRGPEW
+                IB4=NPRGPEW+1
+                IB5=NPRGPEW
                 IB6=JBX
               ELSE
                 IB1=JBX-1
-                IB2=NPROCB+1
-                IB3=NPROCB
+                IB2=NPRGPEW+1
+                IB3=NPRGPEW
                 IB4=1
-                IB5=2*NPROCB
+                IB5=2*NPRGPEW
                 IB6=JBX
               ENDIF
               DO JB=IB1,IB2,-1
@@ -457,19 +458,19 @@
                 ENDIF
               ENDDO
 ! INITIALISE EAST LIST, SPLIT LAT
-              IF( JBX.LE.NPROCB )THEN
+              IF( JBX.LE.NPRGPEW )THEN
                 IB1=JBX+1
-                IB2=NPROCB
-                IB3=NPROCB+1
-                IB4=2*NPROCB
+                IB2=NPRGPEW
+                IB3=NPRGPEW+1
+                IB4=2*NPRGPEW
                 IB5=1
                 IB6=JBX
               ELSE
                 IB1=JBX+1
-                IB2=2*NPROCB
+                IB2=2*NPRGPEW
                 IB3=1
-                IB4=NPROCB
-                IB5=NPROCB+1
+                IB4=NPRGPEW
+                IB5=NPRGPEW+1
                 IB6=JBX
               ENDIF
               DO JB=IB1,IB2
@@ -507,7 +508,7 @@
                   ILWBI(ILW)=JB
                 ENDIF
               ENDDO
-              DO JB=NPROCB,JBX,-1
+              DO JB=NPRGPEW,JBX,-1
                 IF( IONL(JGL,JB).GT.0 )THEN
                   ILW=ILW+1
                   ILWA (ILW)=MYSETA
@@ -516,7 +517,7 @@
                 ENDIF
               ENDDO
 ! INITIALISE EAST LIST, NOT SPLIT LAT
-              DO JB=JBX+1,NPROCB
+              DO JB=JBX+1,NPRGPEW
                 IF( IONL(JGL,JB).GT.0 )THEN
                   ILE=ILE+1
                   ILEA (ILE)=MYSETA
@@ -533,10 +534,10 @@
                 ENDIF
               ENDDO
             ENDIF
-            IF( ILW.GT.2*NPROCB .OR. ILE.GT.2*NPROCB )THEN
-              WRITE(NULOUT,'("SUECRAD: ILW.GT.2*NPROCB .OR. ",
-     &          "ILE.GT.2*NPROCB, ILW=",I6," ILE=",I6)') ILW,ILE
-              CALL ABOR1('SUECRADI:ILW/E.GT.2*NPROCB')
+            IF( ILW.GT.2*NPRGPEW .OR. ILE.GT.2*NPRGPEW )THEN
+              WRITE(NULOUT,'("SUECRAD: ILW.GT.2*NPRGPEW .OR. ",
+     &          "ILE.GT.2*NPRGPEW, ILW=",I6," ILE=",I6)') ILW,ILE
+              CALL ABOR1('SUECRADI:ILW/E.GT.2*NPRGPEW')
             ENDIF
 
 
@@ -569,11 +570,11 @@
                 IF( MYSETA.EQ.ILWA(JBW).AND.
      &              MYSETB.EQ.ILWB(JBW) )THEN
 ! WE (MYSETA,MYSETB) ARE THE SENDER (SENDING EAST COURSE POINTS)
-                  IF( JBX.LE.NPROCB )THEN
+                  IF( JBX.LE.NPRGPEW )THEN
                     IB =JBX
                     IAO=0
                   ELSE
-                    IB =JBX-NPROCB
+                    IB =JBX-NPRGPEW
                     IAO=IAOFF
                   ENDIF
                   NRCSNDE(JGL,IB,IAO)=ICTAKE
@@ -614,11 +615,11 @@
                 IF( MYSETA.EQ.ILEA(JBE).AND.
      &              MYSETB.EQ.ILEB(JBE) )THEN
 ! WE (MYSETA,MYSETB) ARE THE SENDER (SENDING WEST COURSE POINTS)
-                  IF( JBX.LE.NPROCB )THEN
+                  IF( JBX.LE.NPRGPEW )THEN
                     IB =JBX
                     IAO=0
                   ELSE
-                    IB =JBX-NPROCB
+                    IB =JBX-NPRGPEW
                     IAO=IAOFF
                   ENDIF
                   NRCSNDW(JGL,IB,IAO)=ICTAKE
@@ -657,7 +658,7 @@
         IF( LODBGRADI )THEN
           DO JA=-1,1
             WRITE(IUNIT,'("SUECRADI: ")')
-            DO JB=1,NPROCB
+            DO JB=1,NPRGPEW
               IF( NRCSNDT(JB,JA).GT.0 .OR. NRCRCVT(JB,JA).GT.0 )THEN
                 WRITE(IUNIT,'("SUECRADI: SETA=",I4," SETB=",I4,
      &           " NRCSNDT=",I6," NRCRCVT=",I6)')
@@ -670,7 +671,7 @@
 
           DO JA=-1,1
             WRITE(IUNIT,'("SUECRADI: ")')
-            DO JB=1,NPROCB
+            DO JB=1,NPRGPEW
               DO JGL=1,NDGENL
                 JGLGLO=NFRSTLAT(MYSETA)+JGL-1
                 IF( NRCSNDW(JGL,JB,JA).GT.0 .OR.

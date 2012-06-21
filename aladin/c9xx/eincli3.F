@@ -9,6 +9,7 @@
      &            RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,
      &            RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
       USE YOMDIM   , ONLY : NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
+     &                     ,NDGL    ,NDLON 
       USE YOMDPHY  , ONLY : NCSS
       USE YOMLUN   , ONLY : NULOUT
       USE YOMPHY   , ONLY : LSOLV
@@ -95,6 +96,8 @@
 !                         call to EINTER6 and mask interpolation modified
 !     D. Giard 97-12-09 : NCSS=1 for ISBA
 !     P. LeMoigne 98-04-24 : calling sequence of FANION corrected.
+!     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to 
+!                     the new EBICLI subroutine for biperiodicisation & writing
 
 #endif
       IMPLICIT LOGICAL(L)
@@ -126,9 +129,13 @@
      &    ,ZCMP((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNFLD)
      &    ,ZS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),(NCSS+JPNC)*12)
      &    ,ZTSHT(NCSS+1)
-      INTEGER IDATEF(11)
-      CHARACTER CLPREF(NCSS+JPNC)*8,CLSUFF(NCSS+JPNC)*12
+! Writing
+      REAL ZEXT(NDLON*NDGL,0:NCSS+JPNC) 
+      INTEGER IDATEF(11),INIVL(0:NCSS+JPNC)
+      CHARACTER CLPREF(0:NCSS+JPNC)*8,CLSUFF(0:NCSS+JPNC)*12
      &         ,CLNOMC*16,CLNOMF*16,CLSHELL*64,CLFORM*12
+      LOGICAL LLBIP(0:NCSS+JPNC),LLWRI(0:NCSS+JPNC)
+
 #include "fcttrm.h"
 !------------------------------------------------------------------------
 ! Additional statement functions:
@@ -165,7 +172,7 @@
 !  Relaxation fields are usually useless -> copy of the first layer in soil
 !  Standard version of ISBA : NCSS=1
 !   1 -> ICS     : surface and deep soil temperature
-!   ICS+1, ICS+2 : surface and deep soil moisture, snow
+!   ICS+1, ICS+2 : surface and deep soil moisture
 !   ICS+3        : snow
 !   ICS+4, ICS+5 : relaxation temperature and moisture (usually unused)
 ! ICS=NCSS+1 IWR=ICS+1 ISN=IWR+2
@@ -252,6 +259,22 @@
 
       CALL EGEO923
 
+!     1.6 Final biperiodization and writing
+
+      DO J=0,NCSS+JPNC
+        LLBIP(J)=.TRUE.
+        LLWRI(J)=.TRUE.
+        INIVL(J)=0
+      ENDDO
+      LLBIP(0)=.FALSE.
+      LLWRI(0)=.FALSE.
+
+      DO JC=0,NCSS+JPNC
+        DO J=1,NDGL*NDLON
+          ZEXT(J,JC)=0.
+        ENDDO
+      ENDDO
+
 !     ------------------------------------------------------------------
 
 !     2. READING  DATA.
@@ -304,7 +327,11 @@
       CALL ELECI(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZLSM,NULOUT)
       CALL ELECI(IREP,INUM,'SURF',INIV,'GEOPOTENTIEL',ZGEO,NULOUT)
 
-!  Read land use type, albedo and emissivity, if already computed
+!  Reload land-sea mask on C+I+E domain for EBICLI
+
+      CALL FACILE(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZEXT(1,0),LLCOSP)
+
+!  Read land-use type, albedo and emissivity if available
 
       LLTYP=.TRUE.
       CALL FANION(IREP,INUM,'SURF',INIV,'IND.VEG.DOMI',LLTYP,LLCOSP,
@@ -484,6 +511,8 @@
 
 !     5.2 Name of records
 
+      CLPREF(0    )='SURF    '
+      CLSUFF(0    )='IND.TERREMER'
       CLPREF(1    )='SURF    '
       CLPREF(2    )='PROF    '
       CLSUFF(1    )='TEMPERATURE '
@@ -514,7 +543,7 @@
       CLPREF(IPNF  )='SURF    '
       CLSUFF(IPNF  )='EMISSIVITE  '
 
-!     5.3 Final BIPER and writing on CLIM files as results.
+!     5.3 Final biperiodization and writing on CLIM files as results.
 
 !  Effective number of fields
       IF (LLTYP) THEN
@@ -525,25 +554,37 @@
 
       IFL=0
       DO JM=1,12
+
         WRITE(UNIT=CLNOMF,FMT='(''Const.Clim.'',I2.2)') JM
         IDATEF(2)=JM
         CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,
      &              IMES,IARP,IARI,CLNOMC)
         CALL FANDAR(IREP,INUM,IDATEF)
-        DO JF=1,IFLD
+
+!*        DO JF=1,IFLD
+!*          IFL=IFL+1
+!*          CALL EBIEN(IREP,INUM,CLPREF(JF),INIV,CLSUFF(JF),ZS(1,IFL),
+!*     &               NULOUT)
+!*        ENDDO
+
+        DO JC=1,IFLD
           IFL=IFL+1
-          CALL EBIEN(IREP,INUM,CLPREF(JF),INIV,CLSUFF(JF),ZS(1,IFL),
-     &               NULOUT)
+          DO J=1,ITFING
+            ZEXT(J,JC)=ZS(J,IFL)
+          ENDDO
         ENDDO
         IFL=IFL+IPNF-IFLD 
+
+        CALL EBICLI(IFLD+1,INIVL(0),CLPREF(0),CLSUFF(0),INUM,ZEXT(1,0),
+     &              LLBIP(0),LLWRI(0))
+
         IF (JM.EQ.1) THEN
           CALL LFILAF(IREP,INUM,.TRUE.)
           LLIMST=.FALSE.
         ENDIF
         CALL FAIRME(IREP,INUM,'KEEP')
-      ENDDO
 
-!     ------------------------------------------------------------------
+      ENDDO
 
       RETURN
       END SUBROUTINE EINCLI3

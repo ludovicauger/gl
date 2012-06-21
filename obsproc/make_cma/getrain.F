@@ -2,7 +2,7 @@
      &                   KFLPOS,KSBPOS,
      &                   KN,PVALUES,CDNAMES,KDIM1,KDIM2,
      &                   LDQC,LDBIAS,KOFFSET,
-     &                   PRAIN,KRAFLG,PRAPR,KRPFLG         )
+     &                   PRAIN,KRAFLG,PRAPR,KRPFLG,LDBISCVT)
 
 !**** SUBROUTINE GETRAIN - GET RAIN, ITS DURATION AND THEIR FLAGS
 
@@ -20,7 +20,7 @@
 !                     KFLPOS,KSBPOS,
 !                     KN,PVALUES,CDNAMES,KDIM1,KDIM2,
 !                     LDQC,LDBIAS,KOFFSET,
-!                     PRAIN,KRAFLG,PRAPR,KRPFLG         )
+!                     PRAIN,KRAFLG,PRAPR,KRPFLG,LDBISCVT)
 !     WHERE:
 !            KBOBTYP = BUFR OBS. TYPE
 !            KBCDTYP = BUFR CODE TYPE
@@ -39,6 +39,7 @@
 !            KRAFLG  = RAIN FLAG
 !            PRAPR   = TIME PERIOD FOR RAIN INFO.
 !            KRPFLG  = TIME PERIOD FOR RAIN INFO. FLAG
+!            LDBISCVT= BIAS CORRECTED VALUE TAKEN SWITCH
 
 !        GETRAIN IS CALLED BY SUBROUTINE LANSUIN
 
@@ -117,7 +118,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IRAIN ,
-     &   ZRAIN ,IRAFLG)
+     &   ZRAIN ,IRAFLG,LDBIASCVT)
         PRAIN  = ZRAIN
         KRAFLG = IRAFLG
 

@@ -40,12 +40,12 @@
       NBCANO = 27
       NBRESM = 150
       NBSCAN = 18
-      NVERSION = 6
+      NVERSION = 7
 
 !  - 3 -  Initialisation de la namelist NAARG 
 
       NDATFIN=-999             ! valeur manquante
-      NBRESLU=80               ! 15 jours
+      NBRESLU=80               ! 20 jours
       VMIN8 = RABSI
       VMAX8 = RABSI
       V8TER=-2

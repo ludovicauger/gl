@@ -125,6 +125,7 @@
          WRITE(NULOUT,*) '--- Setup simulated ',
      &                'spectral observations ------------'
         CALL SUALLT7
+        IF (LELAM) CALL SUELLT7
         LLINOR=.FALSE.
         IF(LELAM)THEN
           LLFIRST=.TRUE.

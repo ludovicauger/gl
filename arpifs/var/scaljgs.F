@@ -139,7 +139,7 @@
           DO JSP=1,NSPEC2
             IN=NVALUE(JSP)
             DO JLEV=1,NFLEVL
-              ILEVO=MYLEVS(JLEV)+4*NFLEVG
+              ILEVO=MYLEVS(JLEV)+5*NFLEVG+1
               SPO3(JLEV,JSP)= FGSCNM(ILEVO,IN)*
      &                       SPO3(JLEV,JSP)**2*ZMFACTA(JSP)
             ENDDO

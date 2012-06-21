@@ -2,7 +2,7 @@
 
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,LIOGPP   ,
+      USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,LIOGPP   ,
      &            LMESSP
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGSAL   ,NDGENG   ,
      &            NDLON    ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX    ,
@@ -112,7 +112,7 @@
 
       IPROCA1=1
       IPROCB1=1
-      IPROC1=(IPROCB1-1)*NPROCA+IPROCA1
+      CALL SET2PE(IPROC1,IPROCA1,IPROCB1,0,0)
       LLPROC1=(MYSETA.EQ.IPROCA1).AND.(MYSETB.EQ.IPROCB1)
 
       IF (ISTAF.EQ.0) THEN
@@ -216,9 +216,9 @@
 
 ! send PMAX 
           IF( LLPROC1 )THEN
-            DO JB=1,NPROCB
-              DO JA=1,NPROCA
-                ISND =(JB-1)*NPROCA + JA
+            DO JB=1,NPRGPEW
+              DO JA=1,NPRGPNS
+                CALL SET2PE(ISND,JA,JB,0,0)
                 ITAG=MTAGDISTGP+NPROC+ISND
                 CALL MPE_SEND(PMAX,1,MREALT,NPRCIDS(ISND),
      &           ITAG,0,0,0,IERR)

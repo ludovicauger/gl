@@ -59,7 +59,7 @@
       USE YOMCT0   , ONLY : NSTART
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
       USE YOMCVA   , ONLY : NVADIM
-      USE YOMMP    , ONLY : MYSETA   ,NPROCM   ,NUMVMO   ,NPSP
+      USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
 
       IMPLICIT LOGICAL(L)
 
@@ -112,7 +112,7 @@
 !*       1.    COMPUTE TENDENCIES.
 !              -------------------
 
-      IF (MYSETA.EQ.NPROCM(0)) THEN
+      IF (MYSETW.EQ.NPROCM(0)) THEN
         SPVOR(:,NASM0(0))=0.
         SPDIV(:,NASM0(0))=0.
       ENDIF
@@ -127,7 +127,7 @@
 
 !*       2.   COPY TENDENCIES
 
-      IF (MYSETA.EQ.NPROCM(0)) THEN
+      IF (MYSETW.EQ.NPROCM(0)) THEN
         SPVOR(:,NASM0(0))=0.
         SPDIV(:,NASM0(0))=0.
       ENDIF
@@ -141,7 +141,7 @@
 
       CALL SWAP73
 
-      IF (MYSETA.EQ.NPROCM(0)) THEN
+      IF (MYSETW.EQ.NPROCM(0)) THEN
         SPVOR(:,NASM0(0))=0.
         SPDIV(:,NASM0(0))=0.
       ENDIF
@@ -154,7 +154,7 @@
       CALL UPDTIM(0,1.,1.,.FALSE.)
       CALL STEPO('0AAF00AA0')
 
-      IF (MYSETA.EQ.NPROCM(0)) THEN
+      IF (MYSETW.EQ.NPROCM(0)) THEN
         SPVOR(:,NASM0(0))=0.
         SPDIV(:,NASM0(0))=0.
       ENDIF
@@ -188,7 +188,7 @@
 !*       4.    COMPUTE JCTL(NMI CONTR.) COST FUNCTION AND ITS GRADIENT.
 !              ------------------------------------------------------
 
-      IF (MYSETA.EQ.NPROCM(0)) THEN
+      IF (MYSETW.EQ.NPROCM(0)) THEN
         ZVORDI(:,NASM0(0))=0.
         ZDIVDI(:,NASM0(0))=0.
       ENDIF
@@ -218,7 +218,7 @@
 !*       8.    PROJECT TENDENCIES ON GRAVITY MODES (ADJOINT).
 !              -------------------------------------
 
-      IF (MYSETA.EQ.NPROCM(0)) THEN
+      IF (MYSETW.EQ.NPROCM(0)) THEN
         SPVOR(:,NASM0(0))=0.
         SPDIV(:,NASM0(0))=0.
       ENDIF
@@ -247,14 +247,14 @@
 
 !*       8.3   BACK TO THE FIELD.
 
-      IF (MYSETA.EQ.NPROCM(0)) THEN
+      IF (MYSETW.EQ.NPROCM(0)) THEN
         SPVOR(:,NASM0(0))=0.
         SPDIV(:,NASM0(0))=0.
       ENDIF
 
       CALL STEPOAD('0AAF00AAB')
 
-      IF (MYSETA.EQ.NPROCM(0)) THEN
+      IF (MYSETW.EQ.NPROCM(0)) THEN
         SPVOR(:,NASM0(0))=0.
         SPDIV(:,NASM0(0))=0.
       ENDIF

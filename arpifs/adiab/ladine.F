@@ -165,6 +165,8 @@
 !             - LRPLANE version of L2TLFF.
 !             - rewrite the code in a manner more consistent with lapine.F (3D).
 !             - removal of the CUD-5 interpolations.
+!       Modified 98-12-18 by K. YESSAD: allow LELTRA for trajectory with
+!        LSETTLS for RHS equations.
 !     ------------------------------------------------------------------
 #endif
 
@@ -243,8 +245,8 @@
 
 !     ------------------------------------------------------------------
 
-!*       1.    PRELIMINAR INITIALISATIONS:
-!              ---------------------------
+!*       1.    PRELIMINARY INITIALISATIONS:
+!              ----------------------------
 
       ZDEPI  =2.*RPI
       ZPIS2  =0.5*RPI
@@ -290,19 +292,19 @@
 !              INTERPOLATIONS AT THIS POINT.
 !              ------------------------------------
 
+      LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
       IF (LRPLANE) THEN
-        CALL ELARMES2(KPROMA,KPROMA,KSTART,KPROF,1,NDGSAH,NDGENH
+        CALL ELARMES2(KPROMA,KPROMA,KSTART,KPROF,NDGSAH,NDGENH
      &           ,KFLDN,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX
      &           ,NULOUT,KBUF,ISTALAT,KBUFP
      &           ,NVLAG,NWLAG,NITMP,VMAX1,VMAX2
-     &           ,LRPLANE,LSETTLS,LCUTRA,LELTRA
+     &           ,LRPLANE,LLSETTLS,LCUTRA,LELTRA
      &           ,PURL0,PVRL0,PURL,PVRL,PCL0
      &           ,PINDX,PINDY,ZGMDTX,ZGMDTY
-     &           ,INDLATUSELESS,ZDLLATUSELESS,IRLATXUSELESS
      &           ,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2
      &           ,RDTSA,RDTS62,RDTS22,RTDT
      &           ,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH)
-     &           ,RIPI1(NDGSAH),RIPI2(NDGSAH),ZCUDWMUSELESS
+     &           ,RIPI1(NDGSAH),RIPI2(NDGSAH)
      &           ,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO
      &           ,PGNORDL,PGNORDM
      &           ,ZLON,ZLAT
@@ -314,7 +316,7 @@
      &           ,KFLDN,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX
      &           ,NULOUT,KBUF,ISTALAT,KBUFP
      &           ,NVLAG,NWLAG,NITMP,VMAX1,VMAX2
-     &           ,LRPLANE,LSETTLS,LCUTRA,LELTRA
+     &           ,LRPLANE,LLSETTLS,LCUTRA,LELTRA
      &           ,PURL0,PVRL0,PURL,PVRL,PCL0
      &           ,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2
      &           ,RDTSA,RDTS62,RDTS22,RTDT
@@ -425,15 +427,15 @@
             PUT1(JROF)=PUT1(JROF)-ZPP*ZU9(JROF)-ZQQ*ZV9(JROF)
             PVT1(JROF)=PVT1(JROF)+ZQQ*ZU9(JROF)-ZPP*ZV9(JROF)
 !           * compute new origin point:
-            ZTXO=PINDX(JROF)-4.*ZUT1*ZGMDTX(JROF)
-            ZTYO=PINDY(JROF)-4.*ZVT1*ZGMDTY(JROF)
+            ZTXO=PINDX(JROF)-2.*ZUT1*ZGMDTX(JROF)
+            ZTYO=PINDY(JROF)-2.*ZVT1*ZGMDTY(JROF)
             ZLON(JROF)=ZTXO*ZINEZV(JROF)+PINDX(JROF)*(1.-ZINEZV(JROF))
             ZLAT(JROF)=ZTYO*ZINEZV(JROF)+PINDY(JROF)*(1.-ZINEZV(JROF))
             ZTXO=MIN(MAX(ZTXO,ZDLUN),ZDLUX)
             ZTYO=MIN(MAX(ZTYO,ZDGUN),ZDGUX)
-            ZCOSCO(JROF)=0.5*(ZTXO+PINDX(JROF))*ZINEZV(JROF)
+            ZCOSCO(JROF)=ZTXO*ZINEZV(JROF)
      &       +PINDX(JROF)*(1.-ZINEZV(JROF))
-            ZSINCO(JROF)=0.5*(ZTYO+PINDY(JROF))*ZINEZV(JROF)
+            ZSINCO(JROF)=ZTYO*ZINEZV(JROF)
      &       +PINDY(JROF)*(1.-ZINEZV(JROF))
           ENDDO
 !         * compute rotation matrix and Coriolis term at the new origin point.

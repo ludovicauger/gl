@@ -475,16 +475,17 @@
 
 !*          3.1         PRESSURE AND ITS FLAG
 
-        ZPRES   = RMDI
-        IPFLG   = 0
-        IPRESCD = NMDI
-        ZGEOPAUX= RMDI
-        IGAUXFLG= 0
+        ZPRES     = RMDI
+        IPFLG     = 0
+        IPRESCD   = NMDI
+        ZGEOPAUX  = RMDI
+        IGAUXFLG  = 0
+        LLBIASCPT = .FALSE.
         IF(NBUFRVSE( 47,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 320
         CALL GETPRES(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LLQC,LLBIAS,IOFFSET,
-     &   ZPRES,IPFLG,IPRESCD,ZGEOPAUX,IGAUXFLG           )
+     &   ZPRES,IPFLG,IPRESCD,ZGEOPAUX,IGAUXFLG,LLBIASCPT)
 
 !*          3.1.1       GET LEVEL INFO.
 
@@ -511,15 +512,16 @@
 !*          3.2         WIND DIRECTION AND SPEED
 
  320    CONTINUE
-        ZDIR    = RMDI
-        ZSPD    = RMDI
-        IDIFLG  = 0
-        ISPFLG  = 0
+        ZDIR      = RMDI
+        ZSPD      = RMDI
+        IDIFLG    = 0
+        ISPFLG    = 0
+        LLBIASCWT = .FALSE.
         IF(NBUFRVSE( 48,KBCDSQNO,KBOTSQNO).EQ.0.AND.
      &   NBUFRVSE( 49,KBCDSQNO,KBOTSQNO).EQ.0     )        GO TO 330
         CALL GETWDF (KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &   KN,PVALUES,KDIM1,KDIM2,
-     &   LLQC,LLBIAS,IOFFSET,ZDIR,ZSPD,IDIFLG,ISPFLG     )
+     &   LLQC,LLBIAS,IOFFSET,ZDIR,ZSPD,IDIFLG,ISPFLG,LLBIASCWT)
         IF(NBUFRVSE( 48,KBCDSQNO,KBOTSQNO).EQ.0) THEN
           ZDIR    = RMDI
           IDIFLG  = 0
@@ -532,12 +534,13 @@
 !*          3.3         GET HEIGHT
 
  330    CONTINUE
-        ZHEIG   = RMDI
-        IHEIFLG = 0
+        ZHEIG     = RMDI
+        IHEIFLG   = 0
+        LLBIASCHT = .FALSE.
         IF(NBUFRVSE(  3,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 4
         CALL GETHEIG(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &   KN,PVALUES,KDIM1,KDIM2,
-     &   LLQC,LLBIAS,IOFFSET,ZHEIG,IHEIFLG               )
+     &   LLQC,LLBIAS,IOFFSET,ZHEIG,IHEIFLG,LLBIASCHT)
 !*
 !-----------------------------------------------------------------------
 

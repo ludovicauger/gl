@@ -56,6 +56,8 @@ c--   Input/Output parameters
       LOG_FILE           = 'logfile.%p'
       nprocA             = 1
       nprocB             = 1
+      myproc             = 0
+      nproc              = 0
 
       CALL setup_obsort(
      I     open_logfile, lib_option, parallel_proc,

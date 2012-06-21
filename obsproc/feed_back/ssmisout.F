@@ -82,16 +82,17 @@
       USE COMBUFR  , ONLY : NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2   ,
      &            NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,NPVALS   ,
      &            NPDREP
-      USE YOMCMA   , ONLY : NMXCRL
+      USE YOMCMA   , ONLY : NMXCRL   ,NMXSSMCH
       USE YOMNUMC  , ONLY : NMDX     ,RADIANS  ,RDEGREE  ,RTT      ,
      &            R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,
      &            RTWAT    ,RTICE    ,RMDB     ,EPSMAC
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMLAT   ,
      &            NCMLON
-      USE YOMCMBDY , ONLY : NCMVNM   ,NCMVAR
+      USE YOMCMBDY , ONLY : NCMVNM   ,NCMVAR   ,NCMFBL   ,NCMRBLN  ,
+     &            NCMSSRB  ,NCMSSRDE
       USE YOMGLP   , ONLY : L3DVAR
       USE YOMFDBAC , ONLY : LFBREVST ,LFBREVE1 ,LFBREVE2 ,LFBRSTAT ,
-     &            LPRESSFB
+     &            LPRESSFB ,LNEWSTSPD,LPRESSFD ,LPRESSBI
       USE YOMVNMB  , ONLY : NVNUMB
       USE YOMIOD   , ONLY : NOUT
 
@@ -134,7 +135,7 @@
 
      & ,KCMAREP (NMXCRL       )
 
-     & ,IPOS    (            7)
+     & ,IPOS    (NMXSSMCH     )
 
 !-----------------------------------------------------------------------
 
@@ -158,6 +159,12 @@
       ELSE
         ZAPLIC=65.
       ENDIF
+
+!*          1.3         DESCRIPTOR
+
+      WRITE(CLDESC1,'(''101'',I3.3)') NMXSSMCH
+      READ (CLDESC1,'(I6.6)')         IAUXDES1
+
 !*
 !-----------------------------------------------------------------------
 
@@ -225,8 +232,8 @@
 
 !*          3.2.1.0     NO. ANALYSIS VARIABLES AND POSITION ARRAY LEN.
 
-      IAVAR  = 7
-      IPOSLN = 7
+      IAVAR  = NMXSSMCH
+      IPOSLN = NMXSSMCH
       DO J0 = 1 , IPOSLN
         IPOS(J0) = NMDX
       ENDDO
@@ -252,7 +259,8 @@
       KTDLSTO(KTDLENO+ 1)=235000
       KTDLSTO(KTDLENO+ 2)=001031
       KTDLSTO(KTDLENO+ 3)=001032
-      KTDLSTO(KTDLENO+ 4)=101007
+      KTDLSTO(KTDLENO+ 4)=IAUXDES1
+!     KTDLSTO(KTDLENO+ 4)=101007
       KTDLSTO(KTDLENO+ 5)=012062
       KTDLENO=KTDLENO+5
 
@@ -290,11 +298,60 @@
       LLPSVAR = .FALSE.
       LLPSPRE =.FALSE.
       IPPOS   = 0
+      LLNWBITM= .TRUE.
       CALL DATESFD(ZCENTRE,ZAPLIC,
-     &             PCMAREP,KCMAREP,
+     &             PCMAREP,KCMAREP,LLNWBITM,
      &             KTDLSTO,NPELEM,KTDLENO,PVALUES,NPVALS,KVLENO,
      &             IPOS,IAVAR,LLDELAY,KDATA,NPDREP,IDPOS,
      &             LLPSVAR,LLPSPRE,IPPOS)
+
+!*          3.2.1.6     NEW STYLE PRESSMI DIFFERENCES
+
+      IF(LPRESSFB.AND.LNEWSTSPD)   THEN
+        IF(LPRESSBI.OR.LPRESSFD)     THEN
+
+!*          3.2.1.6.1   DEVIATIONS
+
+          DO JPDIF = 1 , 2
+
+!*          3.2.1.6.1.1 'FINAL' DEPARTURE
+
+            IF(JPDIF.EQ.          1)     THEN
+              IF(LPRESSFD)                  THEN
+                ZPRESAPL = 80.
+                IPOINTDE = NCMFBL + NCMRBLN + NCMSSRDE
+              ELSE
+                GO TO 32161
+              ENDIF
+
+!*          3.2.1.6.1.2 ESTIMATED STD
+
+
+            ELSEIF(JPDIF.EQ.     2)     THEN
+              IF(LPRESSBI)                 THEN
+                ZPRESAPL = 82.
+                IPOINTDE = NCMFBL + NCMRBLN + NCMSSRB
+              ELSE
+                GO TO 32161
+              ENDIF
+            ENDIF
+
+!*          3.2.1.6.1.3 DO IT
+
+            ZAPLDEPT = 32.
+            LLDELAY  = .FALSE.
+            IDPOS    = 1
+            CALL PRESSMIDF(ZCENTRE,ZPRESAPL,ZAPLDEPT,LLNWBITM,
+     &          PCMAREP,KCMAREP,IPOINTDE,
+     &          KTDLSTO,NPELEM,KTDLENO,PVALUES,NPVALS,
+     &          KVLENO,IPOS,IAVAR,LLDELAY,KDATA,NPDREP,IDPOS  )
+
+!*          3.2.1.6.1.4 CLOSE THE LOOP
+
+32161     CONTINUE
+          ENDDO
+        ENDIF
+      ENDIF
 
 !*          3.2.2       OTHER VARIABLES (PWC, WIND SPEED, CLOUD LIQUID
 !                       WATER)
@@ -396,8 +453,9 @@
       LLPSVAR = .FALSE.
       LLPSPRE =.FALSE.
       IPPOS   = 0
+      LLNWBITM= .TRUE.
       CALL DATESFD(ZCENTRE,ZAPLIC,
-     &             PCMAREP,KCMAREP,
+     &             PCMAREP,KCMAREP,LLNWBITM,
      &             KTDLSTO,NPELEM,KTDLENO,PVALUES,NPVALS,KVLENO,
      &             IPOS,IAVAR,LLDELAY,KDATA,NPDREP,IDPOS,
      &             LLPSVAR,LLPSPRE,IPPOS)

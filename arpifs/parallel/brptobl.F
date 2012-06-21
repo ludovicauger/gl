@@ -12,7 +12,7 @@
 !               with NPSP.eq.1 has this 2D field in its memory.
 !               We then
 !               need to broadcast the pressure field coefficients to
-!               all processors within a B-set. (and NPROCA broadcasts
+!               all processors within a B-set. (and NPRTRV broadcasts
 !               occur simultaneously)
 
 
@@ -50,11 +50,10 @@
 
 
 
-      USE YOMCT0   , ONLY : NPROCB
-      USE YOMMP    , ONLY : NPRCIDS  ,MYSETB   ,MYSENDB  ,MYRECVB  ,NPSP
+      USE YOMCT0   , ONLY : NPRTRV
+      USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,MYSENDV  ,MYRECVV  ,NPSP
       USE YOMTAG   , ONLY : MTAGLM
       USE YOMMPI   , ONLY : MREALT
-      USE YOMMPAUX , ONLY : TIMCOM
 
 
       IMPLICIT LOGICAL (L)
@@ -63,13 +62,9 @@
 
 ! === END OF INTERFACE BLOCK ===
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
 
 !     ------------------------------------------------------------------
 
-      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
 
 !  The tag value used here is between MTAGLM and MTAGML (see sutag)
 
@@ -79,11 +74,11 @@
 
       IF(NPSP.EQ.1) THEN
 
-        DO JROCB=1,NPROCB-1
+        DO JROCB=1,NPRTRV-1
 
 !*   Send directly the SPSP array
 
-          ISEND=MYSENDB(JROCB)
+          ISEND=MYSENDV(JROCB)
 
           CALL MPE_SEND(PPSP,KLEN,MREALT,NPRCIDS(ISEND),
      &     ITAGBR,0,0,0,IERR)
@@ -95,10 +90,10 @@
 
 !   when NPSP .eq. 0 the processor does NOT have the pressure field
 
-!   The pressure field is in the "highest" (having mysetb=nprocb)
+!   The pressure field is in the "highest" (having mysetv=NPRTRV)
 !   processor in the "B-set"  (see sudim)
 
-        IRECV=MAXVAL(MYRECVB)
+        IRECV=MAXVAL(MYRECVV)
         ILRECV=0
 
         CALL MPE_RECV(PPSP,KLEN,MREALT,NPRCIDS(IRECV),
@@ -106,14 +101,12 @@
         IF (IERR.LT.0) CALL ABOR1(' BRPTOB : ERROR IN MPE_RECV')
 
         IF (ILRECV.NE.KLEN) THEN
-          WRITE(6,*) MYSETB,'receiving',ILRECV,'expected',KLEN
+          WRITE(6,*) MYSETV,'receiving',ILRECV,'expected',KLEN
           CALL ABOR1('BRPTOB: RECEIVED MESSAGE NOT CORRECT LENGTH')
         ENDIF
 
       ENDIF
 
-      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK2)
-      TIMCOM(7)=TIMCOM(7)+ZCLOCK2-ZCLOCK
 
       RETURN
       END SUBROUTINE BRPTOBL

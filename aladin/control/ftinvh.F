@@ -37,6 +37,10 @@
 !                  : 97-04-04  Spectral transforms for rad.coefficients
 !       P. LeMoigne: 98-06-08  Phasing with CY19 of Arpege/Ifs
 !       E. Holm    : 97-12-18  Call to SC2CGAP changed (incl. ozone)
+!       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
+!        - removal of useless YOMPOLE.
+!        - removal of calls to SC2GTP.
 !     ------------------------------------------------------------------
 
 
@@ -45,8 +49,8 @@
      &            NFGPUA   ,NGTC     ,NG2D0    ,NG3D0    ,NGT0     ,
      &            LADER    ,NDLUXL
       USE YEMDIM   , ONLY : NGALEF   ,LECOBI
-      USE YOMCT0   , ONLY : NCONF    ,NFFTCR   ,NPROCB   ,NMESSP   ,
-     &            LIOFOU1  ,LIOFOU15 ,LRPOLE   ,LMESSP   ,LOUTPUT  ,
+      USE YOMCT0   , ONLY : NCONF    ,NFFTCR   ,NMESSP   ,NPRTRV   ,
+     &            LIOFOU1  ,LIOFOU15 ,LMESSP   ,LOUTPUT  ,
      &            LELAM    ,LRUBC
       USE YEMCT0   , ONLY : NECRIPL
       USE YOMIOS   , ONLY : NIOFOU1  ,NUBLITB  ,NUBLITD  ,NUBLITP  ,
@@ -57,23 +61,17 @@
      &                      NCIEND
       USE YOMGT0B  , ONLY : NLENGT0B ,GT0BUF   ,NSTAGT0B
       USE YOMGT5B  , ONLY : NLENGT5B ,GT5BUF
-      USE YOMPOLE  , ONLY : RPOLE0   ,RPOLE1   ,RPOLE2   ,RPOLE05  ,
-     &            RPOLE15  ,RPOLE25
       USE YOMFP4   , ONLY : NGT0FPB
       USE YOMVPOS  , ONLY : NLEVUMOM ,LFIT3
       USE YOMLUN   , ONLY : NULOUT
       USE YOMFFT   , ONLY : TRIGS    ,NFAX     ,NFFTW
       USE YOMMP    , ONLY : NPSP     ,NFRSTLOFF,MYSETB   ,NONL     ,
      &                      NPTRFLOFF
-      USE YOMMPAUX , ONLY : TIMARI
       USE YOMGTCB  , ONLY : NLENGTCB ,GTCBUF   ,NSTAGTCB
-      USE YEMBICU  , ONLY : EALFA
+      USE YEMBICU  , ONLY : EALFA    ,NFALFA
 
       IMPLICIT LOGICAL (L)
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
 
       CHARACTER*1 CDCONF
       REAL PWORK(NDLSUR*NFFTW*NFFTCR)
@@ -85,8 +83,8 @@
       REAL ZGT(NDLON,KFFIELDS)
       REAL, ALLOCATABLE ::ZALFA(:,:)
 
-      INTEGER ITABLE0(2*NMESSP,NG3D0+NG2D0,NPROCB)
-      INTEGER IVAR0(NPROCB)
+      INTEGER ITABLE0(2*NMESSP,NG3D0+NG2D0,NPRTRV)
+      INTEGER IVAR0(NPRTRV)
 
       INTERFACE
 #include "sc2rdf.h"
@@ -117,7 +115,7 @@
 
         IF( LOUTPUT.AND.LLFIRST )THEN
           LLFIRST=.FALSE.
-          DO JB=1,NPROCB
+          DO JB=1,NPRTRV
             WRITE(UNIT=NULOUT,FMT='('' FTINVH: ITABLE0 FOR B-SET'',I4)')
      &         JB
             WRITE(UNIT=NULOUT,FMT='(20(1X,I4))')(ITABLE0(1,JJ,JB),
@@ -133,6 +131,7 @@
 !              --------------------
 
       IF (KMLAT.LE.NSLBR) THEN
+        CALL GSTATS(7,0)
 
 !*       2.1   COMPUTE ADRESSES
 
@@ -230,27 +229,6 @@
           ENDIF
         ENDIF
 
-!*       2.4   GET POLE VALUES
-
-        IF (NSLBCT(3,KMLAT).EQ.1.AND.LRPOLE.AND.NCONF/100.NE.5) THEN
-          KSTROW=MAX(0,NSLBCT(1,KMLAT))
-          KENDROW=MIN(NDGL+1,NSLBCT(2,KMLAT))
-          IF (CDCONF.EQ.'A'.OR.CDCONF.EQ.'B') THEN
-            CALL SC2GTP(KSTROW,KENDROW,IFLDSGT,RPOLE0,RPOLE1,RPOLE2
-     &       ,ZGTF,ZGTF(1,IVORT),ZGTF(1,IDIVT),ZGTF(1,IUT),ZGTF(1,IVT)
-     &       ,ZGTF(1,IHVT),ZGTF(1,ISVT),ZGTF(1,ISPT),ZGTF(1,IUTL)
-     &       ,ZGTF(1,IVTL),ZGTF(1,IHVTL),ZGTF(1,ISVTL),ZGTF(1,ISPTL)
-     &       ,ZGTF(1,IHVTM),ZGTF(1,ISVTM),ZGTF(1,ISPTM),LDERR)
-          ELSEIF (CDCONF.EQ.'C'.OR.CDCONF.EQ.'D') THEN
-            CALL SC2GTP(KSTROW,KENDROW,IFLDSGT,RPOLE05,RPOLE15,RPOLE25
-     &       ,ZGTF,ZGTF(1,IVORT),ZGTF(1,IDIVT),ZGTF(1,IUT),ZGTF(1,IVT)
-     &       ,ZGTF(1,IHVT),ZGTF(1,ISVT),ZGTF(1,ISPT),ZGTF(1,IUTL)
-     &       ,ZGTF(1,IVTL),ZGTF(1,IHVTL),ZGTF(1,ISVTL),ZGTF(1,ISPTL)
-     &       ,ZGTF(1,IHVTM),ZGTF(1,ISVTM),ZGTF(1,ISPTM),LDERR)
-          ELSEIF (CDCONF.EQ.'1'.OR.CDCONF.EQ.'2') THEN
-            CALL ABOR1(' **SCAN2M** configuration not validated')
-          ENDIF
-        ENDIF
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -259,7 +237,7 @@
 
       IF (KMLAT.LE.NSLBR) THEN
 
-!*       3.1   FOURIER SPACE COMPUTATIONS (NOT POLE ROWS)
+!*       3.1   FOURIER SPACE COMPUTATIONS
 
         IF (NSLBCT(4,KMLAT) .EQ. 1) THEN
           KSTROW=MAX(1,NSLBCT(1,KMLAT))
@@ -301,14 +279,8 @@
 !*       3.2   INVERSE FOURIER TRANSFORM
 
         IF (NSLBCT(3,KMLAT) .EQ. 1) THEN
-          IF (LRPOLE) THEN
-            KSTROW=MAX(0,NSLBCT(1,KMLAT))
-            KENDROW=MIN(NDGL+1,NSLBCT(2,KMLAT))
-          ELSE
-            KSTROW=MAX(1,NSLBCT(1,KMLAT))
-            KENDROW=MIN(NDGL,NSLBCT(2,KMLAT))
-          ENDIF
-          CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
+          KSTROW=MAX(1,NSLBCT(1,KMLAT))
+          KENDROW=MIN(NDGL,NSLBCT(2,KMLAT))
           IF (CDCONF.EQ.'A'.OR.CDCONF.EQ.'B'.OR.CDCONF.EQ.'C'.OR.
      &        CDCONF.EQ.'D'.OR.CDCONF.EQ.'P'.OR.CDCONF.EQ.'1'
      &        .OR.CDCONF.EQ.'2') THEN
@@ -324,18 +296,18 @@
      &                  ,NLOENG(IGLN),NSTABUF(IGLN),NCIST(IGLN)
      &                  ,NFAX(1,IGLN),TRIGS(1,IGLN),ZGTC,PWORK)
           ENDIF
-          CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZCLOCK)
-          TIMARI(6)=TIMARI(6)+ZCLOCK
         ENDIF
+        CALL GSTATS(7,1)
 
 !*       3.3  T0-COUPLING ("CANARI ONLY")
 
         IF (KMLAT.LE.NSLBR) THEN
-          IF(LELAM.AND.LECOBI.AND.NECRIPL.EQ.0) THEN
+          IF((LELAM.AND.LECOBI.AND.NECRIPL.EQ.0).OR.
+     &      (LELAM.AND.LECOBI.AND.LRUBC))  THEN
             IF (NSLBCT(3,KMLAT) .EQ. 1) THEN
               KSTROW=MAX(1,NSLBCT(1,KMLAT))
               KENDROW=MIN(NDGL,NSLBCT(2,KMLAT))
-              IF(CDCONF.EQ.'2') THEN
+              IF (CDCONF.EQ.'2'.OR.LRUBC) THEN
                 DO JGL=KSTROW,KENDROW
                   IF (LMESSP) THEN
                     ISTV=(JGL-1)*NONL(NPTRFLOFF+JGL,MYSETB)+1
@@ -343,6 +315,8 @@
                     IST =NCIST(JGL)
                     IEND1=IST+NDLUXL(NPTRFLOFF+JGL,MYSETB)-1
                     IEND=NCIEND(JGL)
+                    IST2=1
+                    IEND2=NONL(NPTRFLOFF+JGL,MYSETB)
                   ELSE
 !jfe               ISTV =NSTAGP(JGL)+1
                     ISTV =NSTAGP(NSLBCT(1,KMLAT))+1
@@ -352,16 +326,27 @@
                     IST =NCIST(JGL)
                     IEND1=NCIEND(JGL)
                     IEND=NCIEND(JGL)
+                    IST2=1
+                    IEND2=NCIEND(JGL)-NCIST(JGL)+1                    
                   ENDIF
                   ZGT=0.
                   ZALFA(1:IENDV-ISTV+1,:)=EALFA(ISTV:IENDV,:)
-                  ZGT(1:IEND1-IST+1,:)=ZGTF(IST:IEND1,:)
-                  CALL ELSCO(JGL,ZALFA
-     &                      ,ZGT(1,IUT),ZGT(1,IVT),ZGT(1,ITT)
-     &                      ,ZGT(1,IQT),ZGT(1,ILT),ZGT(1,IIT)
-     &                      ,ZGT(1,ISPD),ZGT(1,ISVD),ZGT(1,ISVT)
-     &                      ,ZGT(1,ISPT))
-                  ZGTF(IST:IEND,:)=ZGT(1:IEND-IST+1,:)
+                  IF (CDCONF.EQ.'2') THEN
+                    ZGT(1:IEND1-IST+1,:)=ZGTF(IST:IEND1,:)
+                    CALL ELSCO(JGL,ZALFA
+     &                        ,ZGT(1,IUT),ZGT(1,IVT),ZGT(1,ITT)
+     &                        ,ZGT(1,IQT),ZGT(1,ILT),ZGT(1,IIT)
+     &                        ,ZGT(1,ISPD),ZGT(1,ISVD),ZGT(1,ISVT)
+     &                        ,ZGT(1,ISPT))
+                    ZGTF(IST:IEND,:)=ZGT(1:IEND-IST+1,:)
+                  ELSEIF (LRUBC) THEN
+                   IALF = MIN(NFALFA(2),NGALEF)
+                   ZGT(1:IEND1-IST+1,IEVT)=ZGTF(IST:IEND1,IEVT)  
+                   DO JROF = IST2, IEND2
+                    ZGT(JROF,IEVT)=(1.-ZALFA(JROF,IALF))*ZGT(JROF,IEVT)
+                   ENDDO
+                   ZGTF(IST:IEND,IEVT)=ZGT(1:IEND-IST+1,IEVT) 
+                  ENDIF
                 ENDDO
               ENDIF
             ENDIF
@@ -379,15 +364,13 @@
               IF (CDCONF.EQ.'P') THEN
                 IFLDSGTMX=IFLDSGT
               ELSE
-                IFLDSGTMX = NG3D0*((NFLEVG-1)/NPROCB+1)+NG2D0
+                IFLDSGTMX = NG3D0*((NFLEVG-1)/NPRTRV+1)+NG2D0
               ENDIF
-              IF (NPROCB.EQ.1) THEN
-                IBUFLEN=NDLON*IFLDSGTMX
-              ELSE
-                IBUFLEN=NGPTOTMX*IFLDSGTMX
-              ENDIF
+              IBUFLEN=NGPTOTMX*IFLDSGTMX
+              CALL GSTATS(57,0)
               CALL TRLTOG(ZGTF,PGT,IFLDSGT,KGPFIELDS,IBUFLEN,
      &                    IVAR0,ITABLE0,IFLEN0)
+              CALL GSTATS(57,1)
             ELSE
               CALL ABOR1('FTINVH : CDCONF NOT IMPLEMENTED FOR MP')
             ENDIF

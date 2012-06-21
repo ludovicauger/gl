@@ -4,7 +4,7 @@
 
       USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NFLEVG   ,NSMAX    ,
      &            NSPEC2G  ,NTMAX    ,NMSMAX
-      USE YOMCT0   , ONLY : NPROCA   ,LMESSP
+      USE YOMCT0   , ONLY : NPRTRW   ,LMESSP
       USE YOMJG    , ONLY : LCORCOSU ,FGSCNM   ,FGEDVNS  ,FGEGVNS  ,
      &            FGEDVNU  ,FGEGVNU  ,FGEDVND  ,FGEGVND  ,FGEDVNQ  ,
      &            FGEGVNQ
@@ -14,8 +14,8 @@
       USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
       USE YOMLEG   , ONLY : RPNM     ,RMU
       USE YOMLUN   , ONLY : NULOUT   ,NULTMP
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETA   ,NPROCM   ,
-     &            MYSENDA
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETW   ,NPROCM   ,
+     &            MYSENDA  ,MYSETV
       USE YOMTAG   , ONLY : MTAGFCE
       USE YOMMPI   , ONLY : MREALT
 
@@ -99,23 +99,24 @@
 
       IF (LCORCOSU) THEN
         CALL ABOR1
-     &        ('* LCORCOSU option shouldnot be valid for ALADIN ! *')
+     &        ('* LCORCOSU option should not be valid for ALADIN ! *')
 
         IF (LMESSP) THEN
 !         broadcast the required Legendre polynomials
           IBFLEN=NDGNH*(2*NTMAX)
           ITAG=MTAGFCE+4
-          IF (MYSETA==NPROCM(0)) THEN
+          IF (MYSETW==NPROCM(0)) THEN
             ZPNM0(:,:)=0.
             ZPNM0(1:NDGNH,1:2*NTMAX)=RPNM(1:NDGNH,1:2*NTMAX)
-            DO JROC=1,NPROCA-1
+            DO JROC=1,NPRTRW-1
               ISEND=MYSENDA(JROC)
               CALL MPE_SEND(ZPNM0,IBFLEN,MREALT,NPRCIDS(ISEND),
      &                      ITAG,0,0,0,IERR)
               IF (IERR<0) CALL ABOR1(' SUJBCOR : ERROR IN MPE_SEND')
             ENDDO
           ELSE
-            CALL MPE_RECV(ZPNM0,IBFLEN,MREALT,NPRCIDS(NPROCM(0)),
+            CALL SET2PE(IRECV,0,0,NPROCM(0),MYSETV)
+            CALL MPE_RECV(ZPNM0,IBFLEN,MREALT,NPRCIDS(IRECV),
      &                    ITAG,0,0,0,IMSGLEN,ISENDR,ITAGR,IERR)
             IF (IERR<0) CALL ABOR1(' SUJBCOR : ERROR IN MPE_RECV')
             IF (IMSGLEN/=IBFLEN) CALL ABOR1('SUJBCOR : RECEIVED'//

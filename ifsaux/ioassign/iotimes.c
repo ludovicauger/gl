@@ -22,14 +22,14 @@ cputime(real8 *user, real8 *sys)
           tbuf.tms_cutime + tbuf.tms_cstime) / clock_ticks; 
 }
 
-#ifndef FUJITSU
+#ifndef VPP
 static real8 
 walltime()
 {
   static real8 time_init = 0;
   real8 time_in_secs;
   struct timeval tbuf;
-  if (gettimeofday(&tbuf,NULL) == -1) perror("UTIL_WALLTIME");
+  if (gettimeofday(&tbuf,NULL) == -1) perror("WALLTIME");
 
   if (time_init == 0) time_init = 
     (real8) tbuf.tv_sec + (tbuf.tv_usec / 1000000.0);
@@ -40,7 +40,7 @@ walltime()
   return time_in_secs;
 }
 #else 
-/* FUJITSU */
+/* VPP */
 static real8 
 walltime() 
 {

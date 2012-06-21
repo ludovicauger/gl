@@ -3,6 +3,7 @@
 
       USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NUMP     ,LSPO3    ,
      &            NFD2D
+      USE YOMDIMO  , ONLY : NOBTOV
       USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,SIQR     ,
      &            SIRPRG   ,SIRPRN
       USE YOMLUN   , ONLY : NULOUT
@@ -13,13 +14,15 @@
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,
      &            SPT      ,SPQ      ,SPO3     ,SPSP     ,SPOR
       USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT,SCALP_DV ,
-     &            SCALPSQRT_DV
+     &            SCALPSQRT_DV       ,NVATOVV
+      USE YOMVAR   , ONLY : LTOVSCV
       USE YOMLCZ   , ONLY : NLANNORM ,COEQTERM ,LSCALC
       USE YOMMP    , ONLY : MYPROC   ,MYLEVS   ,NPSP
       USE YOMGRB   , ONLY : NSEC1
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCAIN  , ONLY : CAININ
       USE YOM_DISTRIBUTED_VECTORS
+      USE YOMTVRAD , ONLY : TOVSCVX
 
 #ifdef DOC
 
@@ -70,17 +73,17 @@
 !     L.Isaksen   96-02-20 : Adapted for Message Passing
 !     R.Buizza    96-03-08 : More norm choices for conf 601 (SVs)
 !     R.B. & J.F.Mahfouf 96-03-08 : Wq weights for conf 601 (SVs)
+!     R. Buizza   96-07-31 : Wq weights written in GRIB (conf 601)
 !     E.Andersson 96-08-01 : Precalculate SQRT(SCALP)
 !     E.Holm      97-12-15 : Ozone included 
 !     M.Hamrud    98-01-10 : Scalp etc. also as distributed vectors
 !     M.Hamrud    98-03-06 : Stop over-writing spectral orography 
+!     E.Andersson 98-07-06 : TOVS control variable
 !     T. Bergot   98-08    : SCALP in FA format (601)
 !    ----------------------------------------------------------------
-!        Modified R. Buizza 96-07-31 Wq weights written in GRIB (conf 601)
 #endif
       IMPLICIT LOGICAL(L)
       REAL ZSCAL(NVADIM)
-!      -----------------------------------------------------------
 
 !*       1.    Initialize spectral array (used as work space).
 !              -----------------------------------------------
@@ -95,6 +98,7 @@
           SPA2(:,1:NFD2D)=1.0
         ENDIF
       ENDIF
+      IF(LTOVSCV) TOVSCVX(:,:)=1.0
 
 !     Energy in configuration 601 - Modification Roberto Buizza
 !     - if NLANNORM=1 norm=total energy with q-term

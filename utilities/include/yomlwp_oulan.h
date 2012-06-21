@@ -1,0 +1,42 @@
+C  CD YOMLWP   : comdeck des pointeurs relatifs aux locomotives et wagons
+C  ---------     (headers et bodies)
+C
+C  Ph. Caille    09.01.1996
+C-----------------------------------------------------------------------------------------
+      COMMON / YOMLWLI / NLNFHI,NLNFHC,NLNFHR,NLNOHI,NLNOHC,NLNOHR,
+     S                   NLNFBI,NLNFBC,NLNFBR,NLNRBI,NLNRBC,NLNRBR,
+     S                   NLNOBI,NLNOBC,NLNOBR,
+     S                   NCMFHL,NCMOHL,NCMFBL,NCMRBL,NCMOBL,
+     S                   NCMRLN,NCMIRLN,NCMHLN,NCMIHLN,NCMHFLN,
+     S                   NCMFHILN,NCMFHCLN,NCMOHILN,NCMBLN,NCMBILN,
+     S                   NCMBFL,NCMBFIL,NCMBRL,NCMBRIL,NCMBTL,
+     S                   NCMBTIL,NCMONM,NCMOTP,NCMOCH,NCMDAT,NCMETM,
+     S                   NCMNLV,NCMRFL,NCMRST,NCMREV1,NCMRBLE,NCMBOX,
+     S                   NCMSTD
+C
+      COMMON / YOMLWLC / NCMSID,NCMSID2,NCMSID3,NCMSID4,NCMSID5,
+     S                   NCMSID6,NCMSID7,NCMSID8
+C
+      COMMON / YOMLWLR / NCMLAT,NCMLON,NCMALT,NCMMOR,NCMTLA,NCMTLO
+C
+      COMMON / YOMLWLO / NLNOHTOV,NLNOHITOV,NO1DVLV,NO1DVVA,NO1DVSLV,
+     S                   NCMINS,NCMREV2,NCMSOE,NCMCHU,NCMDPT,
+     S                   NCMSLC,NCMVS1,NCMOZO,NCMVS2,NCMPP1,NCMCLC,
+     S                   NCMVS3,NCMLSQ,NCMHLS,NCMSKT,NCMPP2,NCMVS4,
+     S                   NCM1DIT,NCM1DER,NCM1DCU,NCM1DCU1,NCM1DPF,
+     S                   NCM11DIN,NCM11DFI,NCM11DS,NCM1DBP,NCM1DAP,
+     S                   NCM1DBST,NCM1DAST,NCM1DB2T,NCM1DA2T,NCM1DB2Q,
+     S                   NCM1DA2Q,NCM1DBME,NCM1DAME,NCM1DBTO,NCM1DATO,
+     S                   NCM1DBCP,NCM1DACP,NCM1DBCA,NCM1DACA,NCM11DL,
+     S                   NCM1DVP,NCM1DVT1,NCM1DVT2,NCM1DVQ1,NCM1DVQ2
+C
+      COMMON / YOMLWWI / NCMVNM,NCMVCO,NCMRDFL,NCMFLG,NCMDSTA,NCMDEV1,
+     S                   NCMDBLE,NCMESQN
+C
+      COMMON / YOMLWWR / NCMPPP,NCMPRL,NCMVAR,NCMOMN,NCMOMF,NCMFOE,
+     S                   NCMOER,NCMRER,NCMPER,NCMFGE,NCMFGC1,NCMFGC2
+C
+      COMMON / YOMLWRD / NCMRBVC,NCMRBPIO,NCMRBOE
+C
+      COMMON / YOMLWTR / NCMLET,NCMLBO
+C-----------------------------------------------------------------------------------------

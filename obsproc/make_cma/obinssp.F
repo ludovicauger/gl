@@ -1781,7 +1781,7 @@
             KINSPEC  = INSERT(KINSPEC,IZ    ,IZBP   )
           ENDIF  
 
-!*          7.5         SSMI
+!*          7.5         SSMI/TRMM
 
         ELSEIF(KCDTYP.EQ.NSSMI )     THEN
           KINSPEC = NMDI   

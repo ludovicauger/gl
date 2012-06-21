@@ -335,16 +335,17 @@
 
 !*          2.1.1       PRESSURE AND ITS FLAGS
 
-      ZPRES   = RMDI
-      IPFLG   = 0
-      IPRESCD = NMDI
-      ZGEOP   = RMDI
-      IGFLG   = 0
+      ZPRES     = RMDI
+      IPFLG     = 0
+      IPRESCD   = NMDI
+      ZGEOP     = RMDI
+      IGFLG     = 0
+      LLBIASCPT = .FALSE.
       IF(NBUFRVSE( 47,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 212
       CALL GETPRES(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &             KN,PVALUES,KDIM1,KDIM2,
      &             LLQC,LLBIAS,IOFFSET,
-     &             ZPRES,IPFLG,IPRESCD,ZGEOP,IGFLG                 )
+     &             ZPRES,IPFLG,IPRESCD,ZGEOP,IGFLG,LLBIASCPT)
 
 !*          2.1.2       POSSIBLE ERROR IN PMSL
 !                       (DUE TO CHANGE IN SYNOP CODE)
@@ -383,12 +384,13 @@
 
 !*          2.1.3       PRESSURE TENDENCY AND ITS FLAGS
 
-      ZPREST  = RMDI
-      IPTFLG  = 0
+      ZPREST     = RMDI
+      IPTFLG     = 0
+      LLBIASCPTT = .FALSE.
       IF(NBUFRVSE( 13,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 220
       CALL GETPREST(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &              KN,PVALUES,KDIM1,KDIM2,
-     &              LLQC,LLBIAS,IOFFSET,ZPREST,IPTFLG               )
+     &              LLQC,LLBIAS,IOFFSET,ZPREST,IPTFLG,LLBIASCPTT)
 
 !*          2.2         WIND DIRECTION AND SPEED
 
@@ -397,11 +399,13 @@
       ZSPD    = RMDI
       IDIFLG  = 0
       ISPFLG  = 0
+      LLBIASCWT = .FALSE.
       IF(NBUFRVSE( 48,KBCDSQNO,KBOTSQNO).EQ.0.AND.
      &   NBUFRVSE( 49,KBCDSQNO,KBOTSQNO).EQ.0     )        GO TO 230
       CALL GETWDF (KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &             KN,PVALUES,KDIM1,KDIM2,
-     &             LLQC,LLBIAS,IOFFSET,ZDIR,ZSPD,IDIFLG,ISPFLG     )
+     &             LLQC,LLBIAS,IOFFSET,
+     &             ZDIR,ZSPD,IDIFLG,ISPFLG,LLBIASCWT)
       IF(NBUFRVSE( 48,KBCDSQNO,KBOTSQNO).EQ.0) THEN
         ZDIR    = RMDI
         IDIFLG  = 0
@@ -414,22 +418,24 @@
 !*          2.3         AIR TEMPERATURE
 
  230  CONTINUE
-      ZTEMP   = RMDI
-      ITEMFLG = 0
+      ZTEMP     = RMDI
+      ITEMFLG   = 0
+      LLBIASCTT = .FALSE.
       IF(NBUFRVSE( 10,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 240
       CALL GETTEMP(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &             KN,PVALUES,KDIM1,KDIM2,
-     &             LLQC,LLBIAS,IOFFSET,ZTEMP,ITEMFLG               )
+     &             LLQC,LLBIAS,IOFFSET,ZTEMP,ITEMFLG,LLBIASCTT)
 
 !*          2.4         SURFACE TEMPERATURE
 
  240  CONTINUE
-      ZSTEMP  = RMDI
-      ISTEMFLG= 0
+      ZSTEMP     = RMDI
+      ISTEMFLG   = 0
+      LLBIASCSTT = .FALSE.
       IF(NBUFRVSE( 12,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 250
 !     CALL GETSTEMP(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
 !    1              KN,PVALUES,KDIM1,KDIM2,
-!    2              LLQC,LLBIAS,IOFFSET,ZSTEMP,ISTEMFLG             )
+!    2              LLQC,LLBIAS,IOFFSET,ZSTEMP,ISTEMFLG,LLBIASCSTT)
 
 !*          2.5         GET CLOUDS
 !                       ZN  - TOTAL CLOUD COVER
@@ -441,18 +447,19 @@
 !                       ZCH - HIGH CLOUD TYPE (WMO CODE 0509)
 
  250  CONTINUE
-      ZN      = RMDI
-      ZNH     = RMDI
-      ZCL     = RMDI
-      ZH      = RMDI
-      ZCM     = RMDI
-      ZCH     = RMDI
-      INFLG   = 0
-      INHFLG  = 0
-      ICLFLG  = 0
-      IHFLG   = 0
-      ICMFLG  = 0
-      ICHFLG  = 0
+      ZN        = RMDI
+      ZNH       = RMDI
+      ZCL       = RMDI
+      ZH        = RMDI
+      ZCM       = RMDI
+      ZCH       = RMDI
+      INFLG     = 0
+      INHFLG    = 0
+      ICLFLG    = 0
+      IHFLG     = 0
+      ICMFLG    = 0
+      ICHFLG    = 0
+      LLBIASCCT = .FALSE.
       IF(NBUFRVSE( 45,KBCDSQNO,KBOTSQNO).EQ.0.AND.
      &   NBUFRVSE( 21,KBCDSQNO,KBOTSQNO).EQ.0.AND.
      &   NBUFRVSE( 19,KBCDSQNO,KBOTSQNO).EQ.0.AND.
@@ -463,27 +470,30 @@
 !    1              KN,PVALUES,KDIM1,KDIM2,
 !    2              LLQC,LLBIAS,IOFFSET,
 !    3              ZN   ,ZNH   ,ZCL   ,ZH   ,ZCM   ,ZCH   ,
-!    4              INFLG,INHFLG,ICLFLG,IHFLG,ICMFLG,ICHFLG )
+!    4              INFLG,INHFLG,ICLFLG,IHFLG,ICMFLG,ICHFLG,
+!                   LLBIASCCT)
 
 !*          2.6         DEW POINT
 
  260  CONTINUE
-      ZDEWP   = RMDI
-      IDPFLG  = 0
+      ZDEWP     = RMDI
+      IDPFLG    = 0
+      LLBIASCDT = .FALSE.
       IF(NBUFRVSE( 11,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 270
       CALL GETDEWP(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &             KN,PVALUES,KDIM1,KDIM2,
-     &             LLQC,LLBIAS,IOFFSET,ZDEWP,IDPFLG                )
+     &             LLQC,LLBIAS,IOFFSET,ZDEWP,IDPFLG,LLBIASCDT)
 
 !*          2.7         SNOW
 
  270  CONTINUE
       ZSNOW   = RMDI
       ISNFLG  = 0
+      LLBIASCST = .FALSE.
       IF(NBUFRVSE( 25,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 280
       CALL GETSNOW(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &             KN,PVALUES,KDIM1,KDIM2,
-     &             LLQC,LLBIAS,IOFFSET,ZSNOW,ISNFLG                )
+     &             LLQC,LLBIAS,IOFFSET,ZSNOW,ISNFLG,LLBIASCST)
 
 !*          2.8         RAIN
 
@@ -492,12 +502,13 @@
       IRAFLG  = 0
       ZRAPR   = RMDI
       IRPFLG  = 0
+      LLBIASCRT = .FALSE.
       IF(NBUFRVSE( 33,KBCDSQNO,KBOTSQNO).EQ.0.AND.
      &   NBUFRVSE( 34,KBCDSQNO,KBOTSQNO).EQ.0     )         GO TO 3
       CALL GETRAIN(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &             KN,PVALUES,CDNAMES,KDIM1,KDIM2,
      &             LLQC,LLBIAS,IOFFSET,
-     &             ZRAIN,IRAFLG,ZRAPR,IRPFLG                       )
+     &             ZRAIN,IRAFLG,ZRAPR,IRPFLG,LLBIASCRT)
 !*
 !-----------------------------------------------------------------------
 

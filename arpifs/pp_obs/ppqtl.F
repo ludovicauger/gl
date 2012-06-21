@@ -92,6 +92,7 @@
 !*       1.1   PREPARE FOR EXTRAPOLATION ABOVE TOP
 
       DO JL=KSTART,KPROF
+        PQF5(JL,0)=PQF5(JL,1)
         PQF(JL,0)=PQF(JL,1)
       ENDDO
 

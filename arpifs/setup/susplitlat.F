@@ -37,7 +37,7 @@
 !        Original : 95-10-01
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NPROCA   ,NPROCB   ,LOUTPUT
+      USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,LOUTPUT
       USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NULTPP   ,NPTRLS   ,
      &            NONL     ,NPTRLSTLAT,NFRSTLAT ,NLSTLAT  ,LSNDS    ,
      &            LRCVS    ,LSNDN    ,LRCVN    ,NSNDS    ,NSNDN    ,
@@ -51,7 +51,7 @@
 
 !     Set up switches to control split latitude communication
 
-      IF (NPROCA.EQ.1) THEN 
+      IF (NPRGPNS.EQ.1) THEN 
         LSNDS = .FALSE.
         LRCVS = .FALSE.
         LSNDN = .FALSE.
@@ -73,7 +73,7 @@
             LRCVS = .FALSE.
           ENDIF
         ENDIF
-        IF (MYSETA.EQ.NPROCA) THEN
+        IF (MYSETA.EQ.NPRGPNS) THEN
           LSNDN = .FALSE.
           LRCVN = .FALSE.
         ELSE
@@ -98,13 +98,13 @@
       ENDIF
       NSNDS = 0
       NSNDN = 0
-      DO JB=1,NPROCB
+      DO JB=1,NPRGPEW
         IF (MYSETA.GT.1) THEN
           IF (NONL(NPTRFLOFF,JB).GT.0) THEN
             NSNDS=NSNDS+1
           ENDIF
         ENDIF
-        IF (MYSETA.LT.NPROCA) THEN
+        IF (MYSETA.LT.NPRGPNS) THEN
           IF (NONL(NPTRLSTLAT(MYSETA)+1,JB).GT.0) THEN
             NSNDN=NSNDN+1
           ENDIF

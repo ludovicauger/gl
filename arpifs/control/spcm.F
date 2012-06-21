@@ -3,12 +3,12 @@
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSMAX    ,
      &            NSPEC2   ,NUMP
-      USE YOMCT0   , ONLY : NMESSP   ,LMLTTH   ,LSIDG    ,LMESSP
+      USE YOMCT0   , ONLY : NMESSP   ,LSIDG    ,LMESSP
       USE YOMMUL   , ONLY : M
       USE YOMLAP   , ONLY : MYMS
       USE YOMSP    , ONLY : SPAUX    ,SPVOR    ,SPDIV    ,SPT      ,
      &            SPQ      ,SPSV     ,SPSP
-      USE YOMMP    , ONLY : MYSETB   ,NPTRMF   ,NSPSTAF  ,NPSP     ,
+      USE YOMMP    , ONLY : MYSETN   ,NPTRMF   ,NSPSTAF  ,NPSP     ,
      &            NSPEC2V  ,NSPEC2VF
       USE YOMDYN   , ONLY : LIMPF
 
@@ -129,15 +129,18 @@
               IBUFLEN=MAX((I3DF*NFLSUR+1)*NSPEC2,(I3DF*NFLEVG+1)*
      &          ISPEC2V)
 
+              CALL GSTATS(54,0)
               CALL TRMTOS(SPVOR,SPDIV,SPT,ZDUM,ZDUM,SPSP,
      &                    ZSPVORG,ZSPDIVG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,
      &                    IBUFLEN,ITYPE,LLONEM)
+              CALL GSTATS(54,2)
 
+              CALL GSTATS(9,0)
               IF (LLONEM) THEN
 
 !               Each zonal wave number has to be treated separately
 
-                DO JMLOCF=NPTRMF(MYSETB),NPTRMF(MYSETB+1)-1
+                DO JMLOCF=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
                   IM=MYMS(JMLOCF)
                   ISTA=NSPSTAF(IM)
                   IEND=ISTA+2*(NSMAX+1-IM)-1
@@ -159,10 +162,16 @@
 
 !             Transpose spectral data back to level structure
 
+              CALL GSTATS(9,2)
+              CALL GSTATS(54,3)
               CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,
      &                    SPVOR,SPDIV,SPT,ZDUM,ZDUM,SPSP,IBUFLEN,ITYPE,
      &                    LLONEM,.TRUE.)
 
+              CALL GSTATS(54,1)
+              CALL GSTATS(9,3)
+            ELSE
+              CALL GSTATS(9,0)
             ENDIF
 
 !           * HORIZONTAL DIFFUSION, FILTERING ECPOS FIELDS, NUDGING.
@@ -176,6 +185,7 @@
 
               IF (NPSP.NE.1) SPSP(:)=HUGE(Z)
             ENDIF
+            CALL GSTATS(9,1)
 
           ENDIF
 
@@ -187,9 +197,6 @@
             IM=MYMS(ICOUNT)
             ISTA=NSPSTAF(IM)
             IEND=ISTA+2*(NSMAX+1-IM)-1
-            IF(LMLTTH) THEN
-              CALL BUFUSER(78,IM)
-            ENDIF
             IF (CDCONF.EQ.'P') THEN
               CALL SPOS(IM,ISTA,IEND) 
             ELSE
@@ -199,9 +206,6 @@
               ENDIF
               CALL SPCHOR(CDCONF,IM,ISTA,IEND,SPVOR,SPDIV,SPT,SPQ,SPSV,
      &                    SPSP,SPAUX)
-            ENDIF
-            IF(LMLTTH) THEN
-              CALL BUFUSER(79,IM)
             ENDIF
           ENDDO
 

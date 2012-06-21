@@ -4,7 +4,7 @@
 !-----------------------------------------------------------------------
 ! - INPUT .
      & , PAPHI,   PAPRS,  PAPHIF, PAPRSF, PDELP
-     & , PU   ,   PV   ,  PT    , PQ    , PL     ,PI    ,PA ,PO3  ,PCP
+     & , PU   ,   PV   ,  PT    , PQ    , PO3    ,PL    ,PI   ,PA ,PCP
      & , PSNS ,   PTSA ,  PWL   , PTL   , PWSA   ,PEXTRP, PXTRP2
      & , PVERVEL, PRS1 ,  PUSTR , PVSTR , PAHFS  ,PEVAP , PCHAR
      & , PRSF1,   PCLON,  PSLON,  PALBF,  PRCORI ,PEMISF, PLSM, PVEG
@@ -12,7 +12,7 @@
      & , PASQ,   PLZ0HCL, PGEMU,  PKOZO
      & , PSTOPHU,PSTOPHV,PSTOPHT,PSTOPHQ
 ! - UPDATED
-     & , PTENQ,   PTENT,  PTENU,  PTENV,  PTENL  ,PTENI , PTENA, PTENO3
+     & , PTENU,   PTENV,  PTENT,  PTENQ, PTENO3,  PTENL,  PTENI, PTENA
      & , PEMTD,   PEMTU,  PTRSO,  PNTOP,  PNBAS,  PACPR
 ! - OUTPUT .
      & , PDIFCQ, PDIFCS, PDIFTQ, PDIFTS, PFCQNG, PFPLCL, PFPLCN, PFPLSL
@@ -81,10 +81,10 @@
 ! PV         : Y-COMPONENT OF WIND.
 ! PT         : TEMPERATURE.
 ! PQ         : SPECIFIC HUMIDITY OF WATER VAPOUR.
+! PO3        : OZONE MIXING RATIO (ECMWF PROGNOSTIC OZONE)
 ! PL         : CLOUD WATER
 ! PI         : CLOUD ICE WATER
 ! PA         : CLOUD FRACTION
-! PO3        : OZONE MIXING RATIO (ECMWF PROGNOSTIC OZONE)
 ! PCP        : SPECIFIC HEAT AT CONSTANT PRESSURE FOR AIR.
 ! PVERVEL    : VERTICAL VELOCITY
 ! PRSF1      : PROVISIONAL T+DT PRESSURE ON FULL LEVELS
@@ -134,14 +134,14 @@
 
 ! - 2D (1:KLEV) .
 
-! PTENT      : TENDENCY OF TEMPERATURE.
-! PTENQ      : TENDENCY OF HUMIDITY
 ! PTENU      : TENDENCY OF U-COMP. OF WIND.
 ! PTENV      : TENDENCY OF V-COMP. OF WIND.
+! PTENT      : TENDENCY OF TEMPERATURE.
+! PTENQ      : TENDENCY OF HUMIDITY
+! PTENO3     : TENDENCY OF OZONE MIXING RATIO (ECMWF PROG. OZONE)
 ! PTENL      : TENDENCY OF CLOUD WATER
 ! PTENI      : TENDENCY OF CLOUD ICE WATER
 ! PTENA      : TENDENCY OF CLOUD FRACTION
-! PTENO3     : TENDENCY OF OZONE MIXING RATIO (ECMWF PROG. OZONE)
 ! PEMTD      : DOWNWARD LONGWAVE EMISSIVITY
 ! PEMTU      : UPWARD   LONGWAVE EMISSIVITY
 ! PTRSO      : SHORTWAVE TRANSMISSIVITY
@@ -266,6 +266,7 @@
 !                 CUCALLN   - 
 !                 COND      -
 !                 CLOUDSC   -
+!                 METHOX    -
 !                 QNEGAT    -
 !                 SRFMAIN   -
 !                 AMOZONE   -
@@ -284,6 +285,9 @@
 !                                   definition of surface wind for the
 !                                   wave model. 
 !     Modified 97-11 R Buizza-L Isaksen-M Miller for stochastic physics
+!     Modified 98-04 C Jakob for methane oxidation
+!     Modified 98-05-26 E. Holm: Order of ozone and outputfields in call
+!                                changed for consistency.
 !-----------------------------------------------------------------------
 !     ******************************************************************
 !     ****** IDIOSYNCRASIES *** IDIOSYNCRASIES *** IDIOSYNCRASIES ******
@@ -332,7 +336,8 @@
       USE YOMPHY2  , ONLY : TSPHY
       USE YOEPHY   , ONLY : LECOND   ,LECUMF   ,LEDCLD   ,LEGWDG   ,
      &            LEQNGT   ,LERADI   ,LERADS   ,LESICE   ,LESURF   ,
-     &            LEVDIF   ,LEZERO   ,LEPCLD   ,LEO3CH
+     &            LEVDIF   ,LEZERO   ,LEPCLD   ,LEO3CH   ,LBUD23   ,
+     &            LEMETHOX
       USE YOERAD   , ONLY : NRADFR   ,NSW      ,NTSW     ,NCSRADF  ,
      &            NMODE    ,LECSRAD  
       USE YOERDI   , ONLY : RCARDI   
@@ -356,11 +361,11 @@
       REAL PAPHIF(KLON,KLEV), PAPRSF(KLON,KLEV)
       REAL PDELP(KLON,KLEV)
       REAL PU(KLON,KLEV), PV(KLON,KLEV),
-     &     PT(KLON,KLEV), PQ(KLON,KLEV), PCP(KLON,KLEV),
-     &     PL(KLON,KLEV), PI(KLON,KLEV), PA(KLON,KLEV), PO3(KLON,KLEV)
-      REAL PTENT(KLON,KLEV), PTENU(KLON,KLEV), PTENV(KLON,KLEV),
-     &     PTENQ(KLON,KLEV), PTENL(KLON,KLEV), PTENI(KLON,KLEV),
-     &     PTENA(KLON,KLEV), PTENO3(KLON,KLEV)
+     &     PT(KLON,KLEV), PQ(KLON,KLEV), PO3(KLON,KLEV), PCP(KLON,KLEV),
+     &     PL(KLON,KLEV), PI(KLON,KLEV), PA(KLON,KLEV)
+      REAL PTENU(KLON,KLEV), PTENV(KLON,KLEV),  PTENT(KLON,KLEV), 
+     &     PTENQ(KLON,KLEV), PTENO3(KLON,KLEV), PTENL(KLON,KLEV), 
+     &     PTENI(KLON,KLEV), PTENA(KLON,KLEV)
 
       REAL PSNS(KLON),PWL(KLON),PTL(KLON)
       REAL PTSA(KLON,KLEVS)  ,PWSA(KLON,KLEVS)
@@ -461,6 +466,17 @@
 
       REAL ZTENUIN(KLON*NSTOCPHY,KLEV), ZTENVIN(KLON*NSTOCPHY,KLEV)
       REAL ZTENTIN(KLON*NSTOCPHY,KLEV), ZTENQIN(KLON*NSTOCPHY,KLEV)
+
+!    Full-Budget-Run
+
+
+      REAL ZTBUF(KLON,KLEV)
+      REAL ZQBUF(KLON,KLEV)
+      REAL ZUBUF(KLON,KLEV)
+      REAL ZVBUF(KLON,KLEV)
+      REAL ZABUF(KLON,KLEV)
+      REAL ZWBUF(KLON,KLEV)
+      REAL ZFBUF(KLON,KLEV)
 
 !     ------------------------------------------------------------------
 
@@ -581,15 +597,6 @@
           DO JL=KIDIA,KFDIA
             ZT(JL,JK)=PT(JL,JK) + TSPHY * PTENT(JL,JK)
           ENDDO
-        ENDDO
-      ENDIF
-
-!*       1.8       FILLS THE WIND ARRAYS FOR THE WAVE COUPLING
-
-      IF (LWCOU) THEN
-        DO JL=KIDIA,KFDIA
-          PUW(JL)=PU(JL,KLEV)
-          PVW(JL)=PV(JL,KLEV)
         ENDDO
       ENDIF
 
@@ -733,6 +740,26 @@
         ENDIF
 
 !*         2.5  RADIATIVE FLUXES AT EVERY TIME-STEP
+
+!	Full-Budget-Run
+
+!L      PREPARE TO WRITE RADIATION INCREMENT 
+
+        IF(LBUD23) THEN
+          DO JK=1,KLEV
+            DO JL=KIDIA,KFDIA
+              ZTBUF(JL,JK)=PTENT(JL,JK)
+
+!l	adiabatic tendencies
+
+              PEXTRA(JL,JK,18)=PEXTRA(JL,JK,18)+PTENT(JL,JK)*TSTEP
+              PEXTRA(JL,JK,19)=PEXTRA(JL,JK,19)+PTENQ(JL,JK)*TSTEP
+              PEXTRA(JL,JK,20)=PEXTRA(JL,JK,20)+PTENU(JL,JK)*TSTEP
+              PEXTRA(JL,JK,21)=PEXTRA(JL,JK,21)+PTENV(JL,JK)*TSTEP
+            ENDDO
+          ENDDO
+        ENDIF
+
         IF(LEPCLD) THEN
 
           CALL RADHEATN
@@ -760,6 +787,19 @@
 
         ENDIF
 
+!	Full-Budget-Run
+
+        IF(LBUD23) THEN
+          DO JK=1,KLEV
+            DO JL=KIDIA,KFDIA
+              PEXTRA(JL,JK,4)=PEXTRA(JL,JK,4)+
+     &         (PTENT(JL,JK)-ZTBUF(JL,JK))*TSTEP
+              PEXTRA(JL,JK,22)=PEXTRA(JL,JK,22)+ZHRSW (JL,JK)*TSTEP
+              PEXTRA(JL,JK,23)=PEXTRA(JL,JK,23)+ZHRLW (JL,JK)*TSTEP
+            ENDDO
+          ENDDO
+        ENDIF
+
       ELSE
         DO JK=1,KLEV
           DO JL=KIDIA,KFDIA
@@ -785,6 +825,18 @@
             PFRSO(JL,JK)=0.
             PFRTH(JL,JK)=0.
           ENDDO
+        ENDDO
+      ENDIF
+
+!- accumulated clear-sky fluxes for full budget
+
+      IF(LBUD23) THEN
+        DO JL=KIDIA,KFDIA
+          PEXTR2(JL,1)=PEXTR2(JL,1)+PFRSOC(JL,0)    * TSTEP
+          PEXTR2(JL,2)=PEXTR2(JL,2)+PFRSOC(JL,1)    * TSTEP
+          PEXTR2(JL,3)=PEXTR2(JL,3)+PFRTHC(JL,0)    * TSTEP
+          PEXTR2(JL,4)=PEXTR2(JL,4)+PFRTHC(JL,1)    * TSTEP
+          PEXTR2(JL,5)=PEXTR2(JL,5)+ZINCSR(JL)      * TSTEP
         ENDDO
       ENDIF
 
@@ -854,6 +906,21 @@
 !*         3.     VERTICAL EXCHANGE OF U,V,T,Q BY TURBULENCE
 !                 ------------------------------------------
 
+
+
+
+!	Full-Budget-Run
+
+      IF(LBUD23) THEN
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            ZTBUF(JL,JK)=PTENT(JL,JK)
+            ZQBUF(JL,JK)=PTENQ(JL,JK)
+            ZUBUF(JL,JK)=PTENU(JL,JK)
+            ZVBUF(JL,JK)=PTENV(JL,JK)
+          ENDDO
+        ENDDO
+      ENDIF
 
       IF ( LEVDIF ) THEN
 
@@ -929,10 +996,54 @@
         ENDDO
       ENDIF
 
+!	Full-Budget-Run
+
+      IF(LBUD23) THEN
+
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            PEXTRA(JL,JK,5)=PEXTRA(JL,JK,5)+
+     &       (PTENT(JL,JK)-ZTBUF(JL,JK))*TSTEP
+            PEXTRA(JL,JK,14)=PEXTRA(JL,JK,14)+
+     &       (PTENQ(JL,JK)-ZQBUF(JL,JK))*TSTEP
+            PEXTRA(JL,JK,8)=PEXTRA(JL,JK,8)+
+     &       (PTENU(JL,JK)-ZUBUF(JL,JK))*TSTEP
+            PEXTRA(JL,JK,9)=PEXTRA(JL,JK,9)+
+     &       (PTENV(JL,JK)-ZVBUF(JL,JK))*TSTEP
+          ENDDO
+        ENDDO
+      ENDIF
+
+!*       3.2       FILLS THE WIND ARRAYS FOR THE WAVE COUPLING
+
+      IF (LWCOU) THEN
+        DO JL=KIDIA,KFDIA
+          PUW(JL)=PUCFL(JL)
+          PVW(JL)=PVCFL(JL)
+        ENDDO
+      ENDIF
+
+
 !     ------------------------------------------------------------------
 
 !*         4.     GRAVITY WAVE DRAG PARAMETRIZATION
 !                  ---------------------------------
+
+
+!	Full-Budget-Run
+
+!L      WRITE GWD INCREMENT 
+
+      IF(LBUD23) THEN
+
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            ZTBUF(JL,JK)=PTENT(JL,JK)
+            ZUBUF(JL,JK)=PTENU(JL,JK)
+            ZVBUF(JL,JK)=PTENV(JL,JK)
+          ENDDO
+        ENDDO
+      ENDIF
 
       IF ( LEGWDG ) THEN
 
@@ -963,6 +1074,20 @@
         ENDDO
       ENDIF
 
+
+!	Full-Budget-Run
+
+      IF(LBUD23) THEN
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            PEXTRA(JL,JK,10)=PEXTRA(JL,JK,10)+
+     &       (PTENU(JL,JK)-ZUBUF(JL,JK))*TSTEP
+            PEXTRA(JL,JK,11)=PEXTRA(JL,JK,11)+
+     &       (PTENV(JL,JK)-ZVBUF(JL,JK))*TSTEP
+          ENDDO
+        ENDDO
+      ENDIF
+
 !          4.3  CALCULATE T-TENDENCY DUE TO VD AND GWD FOR CLOUD SCHEME
 
       IF(LEPCLD) THEN
@@ -978,6 +1103,23 @@
 !*         5.     CONVECTION PARAMETRIZATION
 !                 --------------------------
 
+
+
+!	Full-Budget-Run
+
+
+!L      WRITE CUMULUS CONVECTION 
+
+      IF(LBUD23) THEN
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            ZTBUF(JL,JK)=PTENT(JL,JK)
+            ZQBUF(JL,JK)=PTENQ(JL,JK)
+            ZUBUF(JL,JK)=PTENU(JL,JK)
+            ZVBUF(JL,JK)=PTENV(JL,JK)
+          ENDDO
+        ENDDO
+      ENDIF
 
       IF (LECUMF) THEN
 
@@ -996,6 +1138,24 @@
      &   , ZLU    , ZLUDE , ZMFU  , ZMFD
      &   , PDIFCQ , PDIFCS, PFHPCL, PFHPCN
      &   , PFPLCL , PFPLCN, PSTRCU, PSTRCV, PFCCQL, PFCCQN )
+
+
+!	Full-Budget-Run
+
+        IF(LBUD23) THEN
+          DO JK=1,KLEV
+            DO JL=KIDIA,KFDIA
+              PEXTRA(JL,JK,6)=PEXTRA(JL,JK,6)+
+     &         (PTENT(JL,JK)-ZTBUF(JL,JK))*TSTEP
+              PEXTRA(JL,JK,15)=PEXTRA(JL,JK,15)+
+     &         (PTENQ(JL,JK)-ZQBUF(JL,JK))*TSTEP
+              PEXTRA(JL,JK,12)=PEXTRA(JL,JK,12)+
+     &         (PTENU(JL,JK)-ZUBUF(JL,JK))*TSTEP
+              PEXTRA(JL,JK,13)=PEXTRA(JL,JK,13)+
+     &         (PTENV(JL,JK)-ZVBUF(JL,JK))*TSTEP
+            ENDDO
+          ENDDO
+        ENDIF
 
 !*         5.2    SET CONVECTIVE CLOUD PARAMETERS FOR NEXT TIME-STEP
         DO JL=KIDIA,KFDIA
@@ -1045,6 +1205,25 @@
 !                 -------------------------------
 
 
+!	Full-Budget-Run
+
+
+!L      WRITE LARGE SCALE CONDENSATION INCREMENT 
+
+      IF(LBUD23) THEN
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            ZTBUF(JL,JK)=PTENT(JL,JK)
+            ZQBUF(JL,JK)=PTENQ(JL,JK)
+            ZWBUF(JL,JK)=PTENL(JL,JK)
+            ZFBUF(JL,JK)=PTENI(JL,JK)
+            ZABUF(JL,JK)=PTENA(JL,JK)
+            ZUBUF(JL,JK)=PTENU(JL,JK)
+            ZVBUF(JL,JK)=PTENV(JL,JK)
+          ENDDO
+        ENDDO
+      ENDIF
+
       IF ( LECOND ) THEN
 
 !*         6.1    CALL COND
@@ -1090,15 +1269,65 @@
         ENDDO
 
       ENDIF
+
+
+!	Full-Budget-Run
+
+      IF(LBUD23) THEN
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            PEXTRA(JL,JK,7)=PEXTRA(JL,JK,7)+
+     &       (PTENT(JL,JK)-ZTBUF(JL,JK))*TSTEP
+            PEXTRA(JL,JK,16)=PEXTRA(JL,JK,16)+
+     &       (PTENQ(JL,JK)-ZQBUF(JL,JK))*TSTEP
+            PEXTRA(JL,JK,12)=PEXTRA(JL,JK,12)+
+     &       (PTENU(JL,JK)-ZUBUF(JL,JK))*TSTEP
+            PEXTRA(JL,JK,13)=PEXTRA(JL,JK,13)+
+     &       (PTENV(JL,JK)-ZVBUF(JL,JK))*TSTEP
+            PEXTRA(JL,JK,1)=PEXTRA(JL,JK,1)+
+     &       (PTENA(JL,JK)-ZABUF(JL,JK))*TSTEP
+            PEXTRA(JL,JK,2)=PEXTRA(JL,JK,2)+
+     &       (PTENL(JL,JK)-ZWBUF(JL,JK))*TSTEP
+            PEXTRA(JL,JK,3)=PEXTRA(JL,JK,3)+
+     &       (PTENI(JL,JK)-ZFBUF(JL,JK))*TSTEP
+          ENDDO
+        ENDDO
+      ENDIF
+
 !     ------------------------------------------------------------------
 
-!*         7.     ELIMINATION OF NEGATIVE SPECIFIC HUMIDITIES
+!*         7.     METHANE OXIDATION AND PHOTOLYSIS
+!                 --------------------------------
+
+      IF(LEMETHOX) THEN
+
+        CALL METHOX
+     &    (KIDIA,  KFDIA,  KLON,  KLEV,
+     &     PQ,     PTENQ,  PRSF1 )
+
+      ENDIF
+
+!*         8.     ELIMINATION OF NEGATIVE SPECIFIC HUMIDITIES
 !                 -------------------------------------------
 
 
+
+!	Full-Budget-Run
+
+
+!L      WRITE QNEGATICE  
+
+      IF(LBUD23) THEN
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            ZQBUF(JL,JK)=PTENQ(JL,JK)
+          ENDDO
+        ENDDO
+      ENDIF
+
       IF ( LEQNGT ) THEN
 
-!*         7.1   CALL QNEGAT
+!*         8.1   CALL QNEGAT
         CALL QNEGAT
      &   ( KIDIA , KFDIA , KLON , KTDIA , KLEV , LEZERO
      &   , TSPHY
@@ -1106,7 +1335,7 @@
 ! FLUX OUTPUTS
      &   , PFCQNG                                             )
 
-!*         7.2   ADD FLUX FROM QNEGAT TO TURBULENT FLUX
+!*         8.2   ADD FLUX FROM QNEGAT TO TURBULENT FLUX
 !720     CONTINUE
 !        DO 722 JK=0,KLEV
 !        DO 722 JL=KIDIA,KFDIA
@@ -1114,22 +1343,33 @@
 !722     CONTINUE
       ELSE
 
-!*         7.3     NECESSARY COMPUTATIONS IF SUBROUTINE IS BY-PASSED.
+!*         8.3     NECESSARY COMPUTATIONS IF SUBROUTINE IS BY-PASSED.
         DO JK=0,KLEV
           DO JL=KIDIA,KFDIA
             PFCQNG(JL,JK)=0.
           ENDDO
         ENDDO
       ENDIF
+
+!	Full-Budget-Run
+
+      IF(LBUD23) THEN
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            PEXTRA(JL,JK,17)=PEXTRA(JL,JK,17)+
+     &       (PTENQ(JL,JK)-ZQBUF(JL,JK))*TSTEP
+          ENDDO
+        ENDDO
+      ENDIF
 !     ------------------------------------------------------------------
 
-!*         8.      COMPUTATION OF NEW SURFACE VALUES
+!*         9.      COMPUTATION OF NEW SURFACE VALUES
 !                  ---------------------------------
 
 
       IF ( LESURF ) THEN
 
-!*         8.1   CALL SRFMAIN
+!*         9.1   CALL SRFMAIN
         CALL SRFMAIN(
      &   KIDIA, KFDIA, KLON, KLEV, KLEVS, KSTEP
      &   , TSPHY
@@ -1150,7 +1390,7 @@
 
       ELSE
 
-!*         8.2     NECESSARY COMPUTATIONS IF SUBROUTINE IS BY-PASSED.
+!*         9.2     NECESSARY COMPUTATIONS IF SUBROUTINE IS BY-PASSED.
         DO JL=KIDIA,KFDIA
           PFTG12(JL)=0.
           PFWROD(JL)=0.
@@ -1163,13 +1403,13 @@
 
 !     ------------------------------------------------------------------
 
-!*         9.      OZONE CHEMISTRY
-!                  ---------------
+!*         10.      OZONE CHEMISTRY
+!                   ---------------
 
 
       IF ( LEO3CH ) THEN
 
-!*         9.1   COMPUTE DYNAMICALLY UPDATED OZONE MIXING RATIO
+!*         10.1   COMPUTE DYNAMICALLY UPDATED OZONE MIXING RATIO
 
         DO JK=1,KLEV
           DO JL=KIDIA,KFDIA
@@ -1177,7 +1417,7 @@
           ENDDO
         ENDDO          
 
-!*         9.2   CALL OZONE CHEMISTRY
+!*         10.2   CALL OZONE CHEMISTRY
 
 
         CALL O3CHEM
@@ -1190,32 +1430,33 @@
 
       ELSE
 
-!*         9.3     NECESSARY COMPUTATIONS IF SUBROUTINE IS BY-PASSED.
+!*         10.3     NECESSARY COMPUTATIONS IF SUBROUTINE IS BY-PASSED.
 
       ENDIF
 
 !     ------------------------------------------------------------------
 
-!     10.  ADD STOCHATIC PERTURBATION TO PHYSICS TENDENCY IF REQUIRED
+!     11.  ADD STOCHATIC PERTURBATION TO PHYSICS TENDENCY IF REQUIRED
 !          ----------------------------------------------------------
 !          (FOR EPS, if LSTOPH=.T., with LSTOPH defined in surand1.f,
 !           and if it is a model integration after time step 0)
 
       IF (LSTOPH.AND..NOT.LACUMTND.AND.KSTEP.GE.0) THEN
-        CALL STOCHADIATEN (KIDIA,KFDIA,KLON,KLEV,
+        CALL STOCHADIATEN (KIDIA,KFDIA,KLON,KLEV,  TSPHY,
+     &                     PT,     PQ,     PRSF1,
      &                     ZTENUIN,ZTENVIN,ZTENTIN,ZTENQIN,
      &                     PSTOPHU,PSTOPHV,PSTOPHT,PSTOPHQ,
      &                     PTENU,  PTENV,  PTENT,  PTENQ)
-      END IF
+      ENDIF
 
 !     ------------------------------------------------------------------
 
 
-!*              11.     END OF E.C.M.W.F. PHYSICS
+!*              12.     END OF E.C.M.W.F. PHYSICS
 !                      -------------------------
 
 
-!*              11.1    UNIT CHANGES/SCALINGS
+!*              12.1    UNIT CHANGES/SCALINGS
       DO JL=KIDIA,KFDIA
         PGZ0M (JL)=ZAZ0M(JL)*RG
         PLZ0H (JL)=LOG(ZAZ0H(JL))
@@ -1233,7 +1474,7 @@
         ENDDO
       ENDDO
 
-!*      11.2  SET TENDENCY OF SKIN TEMP. TO TEND. OF SURF.TEMP. OVER SEA
+!*      12.2  SET TENDENCY OF SKIN TEMP. TO TEND. OF SURF.TEMP. OVER SEA
       DO JL=KIDIA,KFDIA
         IF(.NOT.LLLAND(JL)) THEN
           PTLE1(JL)=PTSAE1(JL,1)

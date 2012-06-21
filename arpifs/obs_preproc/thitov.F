@@ -150,6 +150,7 @@
 !                      (1,2,.. = LIMB; 9,10 = NADIR; ..17,18 = LIMB)
 
         ISLC = INTREA(RGLTOV( 7,JOBS))
+CGM The following code is wrong (Tony McNally investigating)
         I1   = NSCIND1(MOD(ISLC,1000)/10)
         I2   = NSCIND2(MOD(ISLC,10))
         ISCA = (I1-1)*3 + I2
@@ -177,13 +178,13 @@
 !*          2.6    SORT AND CHECK FOR SORTING ERRORS
 
       IF(IATOVS.EQ.0) GOTO 4
-      IFAIL=0
+      IFAIL=1
       CALL M01DAF(ZKEY,1,IATOVS,'A',INDEX,IFAIL)
       IF(IFAIL.NE.0) THEN
         WRITE(NULERR,'('' SORTING ERROR (1) THITOV '',I8)') IFAIL
         CALL ABOR1('THITOV: SORTING ERROR (1)')
       ENDIF
-      IFAIL=0
+      IFAIL=1
       CALL M01ZAF(INDEX,1,IATOVS,IFAIL)
       IF(IFAIL.NE.0) THEN
         WRITE(NULERR,'('' SORTING ERROR (2) THITOV '',I8)') IFAIL

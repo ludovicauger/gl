@@ -1,7 +1,7 @@
       SUBROUTINE ESPCHAD(CDCONF)
 
 
-      USE YOMCT0   , ONLY : NTASKS   ,LMLTSK   ,LMLTTH
+      USE YOMCT0   , ONLY : NTASKS   ,LMLTSK
       USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
 
 #ifdef DOC
@@ -29,7 +29,7 @@
 !     -------
 
 !     Externals.   ESPCMAD        - spectral space computations
-!     ----------   BUFUSER        - Multi tasking trace history (Cray libs)
+!     ----------
 
 !                  Called by STEPO and STEPOTL.
 
@@ -52,7 +52,6 @@
 
 
       CHARACTER*1 CDCONF
-      CHARACTER*8 CLINFO
       EXTERNAL ESPCMAD
 !     ------------------------------------------------------------------
 
@@ -62,12 +61,6 @@
 
 !        1.0  Spectral computations multitasked on N
 
-      IF(LMLTTH) THEN
-        ZSEC=SECOND()
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(70,CLINFO)
-      ENDIF
       M=0
       IF(LMLTSK) THEN
         DO JROC=1,NTASKS-1
@@ -84,12 +77,6 @@
         ENDDO
       ELSE
         CALL ESPCMAD(CDCONF)
-      ENDIF
-      IF(LMLTTH) THEN
-        ZSEC=SECOND()
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(71,CLINFO)
       ENDIF
 
 !     ------------------------------------------------------------------

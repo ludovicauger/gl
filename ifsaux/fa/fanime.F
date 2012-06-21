@@ -13,6 +13,8 @@ C     Arguments : KREP   (Sortie) ==> Code-reponse du sous-programme;
 C                 KNUMER (Entree) ==> Numero d'Unite Logique concernee;
 C                 KNIMES (Entree) ==> Niveau de Messagerie souhaite.
 C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
@@ -41,7 +43,7 @@ C
       KREP=IREP
       LLFATA=LLMOER (IREP,IRANG)
 C
-      IF (LLFATA.OR.MAX0 (IXNVMS (IRANG),INIMEX).EQ.2) THEN
+      IF (LLFATA.OR.MAX (IXNVMS (IRANG),INIMEX).EQ.2) THEN
         INIMES=2
       ELSE
         RETURN

@@ -41,7 +41,8 @@
       USE COMBUFR  , ONLY : LCONVF   ,LTOVSF   ,LATOVF   ,LSCATF   ,
      &            LSSMIF   ,LGEOSF   ,LAUXBF   ,LFDBBF   ,LTEMBF   ,
      &            LBUFRFC  ,LBIGVALU ,LSPEEDUP ,LBOPRPRO ,LIBUFMER ,
-     &            LOBUFMER ,LBSSPLIT ,LBSCOMPR ,LHATBUEN ,LBFCFAIL
+     &            LOBUFMER ,LBSSPLIT ,LBSCOMPR ,LHATBUEN ,LBFCFAIL ,
+     &            LBIGVALUE
       USE YOMSIM   , ONLY : LSIMULF
       USE YOMMKCMA , ONLY : LNOEDGES ,LSURPR   ,LZTCONS  ,LSPEHUM  ,
      &            LQERRFRH ,LQERRFT  ,LQERRFP  ,LSINOSOL
@@ -280,14 +281,15 @@
 
 !*          1.12   BUFR FORMAT CHECKING
 
-      LBUFRFC = .TRUE.
-      LBFCFAIL= .TRUE.
-      LBIGVALU= .FALSE.
-      LSPEEDUP= .TRUE.
-      LBSSPLIT= .FALSE.
-      LBSCOMPR= .FALSE.
-      LHATBUEN= .FALSE.
-      LBOPRPRO= .FALSE.
+      LBUFRFC  = .TRUE.
+      LBFCFAIL = .TRUE.
+      LBIGVALU = .FALSE.
+      LBIGVALUE= .FALSE.
+      LSPEEDUP = .TRUE.
+      LBSSPLIT = .FALSE.
+      LBSCOMPR = .FALSE.
+      LHATBUEN = .FALSE.
+      LBOPRPRO = .FALSE.
 
 !*          1.13   CMA/BUFR OBS. MEMORY RESIDENT
 
@@ -377,7 +379,13 @@
 
 !*          5.0.2  CENTURY DAY
 
-      NANCDY = IYMD2C(NANDAT)
+      IRET   = 0
+      NANCDY = IYMD2CD(NANDAT,IRET)
+      IF(IRET.NE.0)     THEN
+        WRITE(NOUT,'(''0DEFCFDBA; ERROR: '',I10,
+     &               '' IN IYMD2CD'')') IRET
+        CALL ENDRUN
+      ENDIF
 
 !*          5.0.3  ANALYSIS HOUR AND MINUTE
 

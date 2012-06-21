@@ -47,7 +47,7 @@
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NF3D     ,NFD2D    ,
      &            NSMAX    ,NUMP
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA
+      USE YOMCT0   , ONLY : NPROC
       USE YOMLAP   , ONLY : MYMS
       USE YOMMP    , ONLY : NPRCIDS  ,NCOSTLAG ,NUMPP    ,NPTRMS   ,
      &            NALLMS   ,NUMLL    ,NPTRLL   ,MYLEVS   ,MYSENDG  ,

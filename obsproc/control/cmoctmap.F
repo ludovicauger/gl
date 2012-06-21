@@ -69,7 +69,7 @@
      &            NPAOB    ,NPAOBSQ  ,NPABCD   ,NPABCDSQ ,NSCATT   ,
      &            NSCATTSQ ,NSCAT1   ,NSCAT1SQ ,NSCAT2   ,NSCAT2SQ ,
      &            NSCAT3   ,NSCAT3SQ ,NRARAD   ,NRARADSQ ,NRARA1   ,
-     &            NRARA1SQ
+     &            NRARA1SQ ,NSYRCD   ,NSYRCDSQ
 
 #include "implic.h"
       CHARACTER*(*)
@@ -116,6 +116,11 @@
 
           ELSEIF(KCDTYP.EQ.NATSHS)      THEN
             KCDSQNO = NATSHSSQ
+
+!*          1.1.7  FRENCH SYNOP AUTOMATIC LAND REPORT
+
+          ELSEIF(KCDTYP.EQ.NSYRCD)      THEN
+            KCDSQNO = NSYRCDSQ
 
 !*          1.1.9  UNKNOWN CMA CODE TYPE
 
@@ -381,7 +386,7 @@
           ELSEIF(KCDTYP.EQ.NGTHR2)       THEN
             KCDSQNO = NGTHR2SQ
 
-!*          1.7.11 SSMI REPORT
+!*          1.7.11 SSMI/TRMM REPORT
 
           ELSEIF(KCDTYP.EQ.NSSMI )       THEN
             KCDSQNO = NSSMISQ
@@ -516,6 +521,11 @@
 
           ELSEIF(KCDSQNO.EQ.NATSHSSQ)      THEN
             KCDTYP  = NATSHS
+
+!*          3.1.7  FRENCH SYNOP AUTOMATIC LAND REPORT
+
+          ELSEIF(KCDSQNO.EQ.NSYRCDSQ)      THEN
+            KCDTYP  = NSYRCD
 
 !*          3.1.9  UNKNOWN CMA CODE TYPE SEQUENCE NUMBER
 
@@ -781,7 +791,7 @@
           ELSEIF(KCDSQNO.EQ.NGTHR2SQ)       THEN
             KCDTYP  = NGTHR2
 
-!*          3.7.11 SSMI REPORT
+!*          3.7.11 SSMI/TRMM REPORT
 
           ELSEIF(KCDSQNO.EQ.NSSMISQ )       THEN
             KCDTYP  = NSSMI

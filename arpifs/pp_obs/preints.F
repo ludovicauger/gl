@@ -1,13 +1,13 @@
-      SUBROUTINE PREINTS(KSET,
-     &                  PRESH5,PRESF5,
-     &                  PUF5,PVF5,PTF5,PQF5,PQN5,
-     &                  PTS5,
-     &                  PCP5,PRF5,PKAP5,
-     &                  PWS5,PVEG5,PWL5,
-     &                  PSN5,PSLM5,PZ05,
-     &                  PES5,PCPTGZ5,PWET5,PQS5,PCPTS5,PAPHI5,
-     &                  PRI5,PBN5,PBM5,PBH5,
-     &                  PLNPR5,PALPH5)
+      SUBROUTINE PREINTS(KDLEN,KSET,
+     &                   PRESH5,PRESF5,
+     &                   PUF5,PVF5,PTF5,PQF5,PQN5,
+     &                   PTS5,
+     &                   PCP5,PRF5,PKAP5,
+     &                   PWS5,PVEG5,PWL5,
+     &                   PSN5,PSLM5,PZ05,
+     &                   PES5,PCPTGZ5,PWET5,PQS5,PCPTS5,PAPHI5,
+     &                   PRI5,PBN5,PBM5,PBH5,
+     &                   PLNPR5,PALPH5)
 
 !****  PREINTS  - PREPARATION FOR THE SURFACE INTERPOLATION
 
@@ -22,7 +22,7 @@
 !**   INTERFACE
 !     ---------
 
-!        CALL PREINTS(KSET,
+!        CALL PREINTS(KDLEN,KSET,
 !       1             PRESH5,PRESF5,
 !       2             PUF5,PVF5,PTF5,PQF5,
 !       3             PTS5,
@@ -33,7 +33,8 @@
 !       8             PRI5,PBN5,PBM5,PBH5,
 !       9             PLNPR5,PALPH5)
 
-!        WHERE KSET    = NUMBER (NUMERO) OF THE OBS SET TO BE TREATED
+!        WHERE KDLEN   = FIRST DIMENSION
+!              KSET    = NUMBER (NUMERO) OF THE OBS SET TO BE TREATED
 !              PRESH5  = HALF LEVEL PRESS. AT OBS. POINTS
 !              PRESF5  = FULL LEVEL PRESS. AT OBS. POINTS
 !              PUF5    = U VALUES (MODEL) AT OB. POINS
@@ -103,30 +104,37 @@
       USE YOMCOCTP , ONLY : NSCATT
       USE YOMVRTL  , ONLY : LTLINT   ,LOBSTL
 
-      IMPLICIT LOGICAL(L)
+      IMPLICIT NONE
+      INTEGER, INTENT(IN) :: KSET,KDLEN
       REAL
-     & PRESH5  (NMXLEN,0:NFLEVG ),PRESF5  (NMXLEN,  NFLEVG )
-     & ,PALPH5  (NMXLEN,  NFLEVG ),PLNPR5  (NMXLEN,  NFLEVG )
-     & ,PUF5    (NMXLEN,0:NFLEVG ),PVF5    (NMXLEN,0:NFLEVG )
-     & ,PTF5    (NMXLEN,0:NFLEVG ),PQF5    (NMXLEN,0:NFLEVG )
-     & ,ZAPHIH5 (NMXLEN,0:NFLEVG ),PRF5    (NMXLEN,  NFLEVG )
-     & ,PCP5    (NMXLEN,  NFLEVG ),PTS5    (NMXLEN          )
-     & ,PWS5    (NMXLEN          ),PKAP5   (NMXLEN,  NFLEVG )
-     & ,PVEG5   (NMXLEN          ),PWL5    (NMXLEN          )
-     & ,PSN5    (NMXLEN          ),PSLM5   (NMXLEN          )
-     & ,PZ05    (NMXLEN          ),PAPHI5  (NMXLEN,  NFLEVG )
-     & ,PCPTGZ5 (NMXLEN          ),PWET5   (NMXLEN          )
-     & ,PQS5    (NMXLEN          ),PCPTS5  (NMXLEN          )
-     & ,PRI5    (NMXLEN          ),PBN5    (NMXLEN          )
-     & ,PBM5    (NMXLEN          ),PBH5    (NMXLEN          )
-     & ,PQN5    (NMXLEN,0:NFLEVG ),PES5    (NMXLEN,2        )
+     & PRESH5   (KDLEN,0:NFLEVG ),PRESF5  (KDLEN,  NFLEVG )
+     & ,PALPH5  (KDLEN,  NFLEVG ),PLNPR5  (KDLEN,  NFLEVG )
+     & ,PUF5    (KDLEN,0:NFLEVG ),PVF5    (KDLEN,0:NFLEVG )
+     & ,PTF5    (KDLEN,0:NFLEVG ),PQF5    (KDLEN,0:NFLEVG )
+     & ,ZAPHIH5 (KDLEN,0:NFLEVG ),PRF5    (KDLEN,  NFLEVG )
+     & ,PCP5    (KDLEN,  NFLEVG ),PTS5    (KDLEN          )
+     & ,PWS5    (KDLEN          ),PKAP5   (KDLEN,  NFLEVG )
+     & ,PVEG5   (KDLEN          ),PWL5    (KDLEN          )
+     & ,PSN5    (KDLEN          ),PSLM5   (KDLEN          )
+     & ,PZ05    (KDLEN          ),PAPHI5  (KDLEN,  NFLEVG )
+     & ,PCPTGZ5 (KDLEN          ),PWET5   (KDLEN          )
+     & ,PQS5    (KDLEN          ),PCPTS5  (KDLEN          )
+     & ,PRI5    (KDLEN          ),PBN5    (KDLEN          )
+     & ,PBM5    (KDLEN          ),PBH5    (KDLEN          )
+     & ,PQN5    (KDLEN,0:NFLEVG ),PES5    (KDLEN,2        )
+
+      INTEGER IOBSTYPE,IABNOB,IPOSM,ILEN,ISET
+     &       ,JOBS,JLEV
 
 !*
 !        1.       PREPARATION OF INTERPOLATION
 !                 ----------------------------
+      ISET=ABS(KSET)
+      ILEN     = MLNSET(ISET)
+      IOBSTYPE = MOD(MTYPOB(ISET),100)
 
-      ILEN     = MLNSET(KSET)
-      IOBSTYPE = MOD(MTYPOB(KSET),100)
+!   KSET < 0 INDICATES THAT MODEL DATA HAVE ALREADY BEEN FILLED
+      IF(KSET.LT.0) GOTO 120
 
 !*          1.1   FIND OUT RELEVANT ARRAYS FOR EACH OBSERVATION
 !*                Some of the surface parameters are not available for
@@ -135,7 +143,7 @@
 !*                Sea-Z0 could be calculated by ROUSEA, below.
 
       DO JOBS = 1,ILEN
-        IABNOB = MABNOB(JOBS,KSET)
+        IABNOB = MABNOB(JOBS,ISET)
         IPOSM  = MAPOMM(IABNOB)
 
         PVEG5(JOBS)=ECVEGE(IABNOB)
@@ -174,6 +182,7 @@
 
 !*       2.  PREPARATION OF SURFACE ARRAYS
 !            -----------------------------
+ 120  CONTINUE
       IF(IOBSTYPE.EQ.NSCATT .AND. .NOT.LSCASUR) GOTO 9
 
 !*          2.1   FIND OUT POST-PROCESSED GEOPOTENTIAL IN THE LOWER
@@ -186,7 +195,7 @@
           ZAPHIH5(JOBS,JLEV)=0.
         ENDDO
       ENDDO
-      CALL GPGEO(NMXLEN,1,ILEN,NFLEVG,ZAPHIH5,PAPHI5,PTF5(1,1),
+      CALL GPGEO(KDLEN,1,ILEN,NFLEVG,ZAPHIH5,PAPHI5,PTF5(1,1),
      & PRF5,PLNPR5,PALPH5)
 
 !*          2.3.1 COMPUTE THE ROUGHNESS LENGTH OVER SEA
@@ -197,10 +206,10 @@
 
 !*         2.4    NEW THERMODYNAMIC VARIABLE AND BOUNDARY CONDITIONS.
 
-      CALL QNEG(NMXLEN,1,ILEN,NFLEVG,PQF5(1,NFLEVG),
+      CALL QNEG(KDLEN,1,ILEN,NFLEVG,PQF5(1,NFLEVG),
      &          PQN5(1,NFLEVG))
       CALL SURBOUND(
-     &              NMXLEN,1,ILEN,NFLEVG,
+     &              KDLEN,1,ILEN,NFLEVG,
      &              PAPHI5(1,NFLEVG),PQN5(1,NFLEVG),PTF5(1,NFLEVG),
      &              PTS5,PRESH5(1,NFLEVG),
      &              PWS5,PVEG5,PWL5,
@@ -210,7 +219,7 @@
 !*         2.5    COMPUTATION OF THE MODIFIED ROUGHNESS LENGTHS.
 
       CALL EXCHCO(
-     & NMXLEN,1,ILEN,NFLEVG,
+     & KDLEN,1,ILEN,NFLEVG,
      & PQN5(1,NFLEVG),PTF5(1,NFLEVG),
      & PAPHI5(1,NFLEVG),ZAPHIH5(1,NFLEVG),PRF5(1,NFLEVG),
      & PTS5,PUF5(1,NFLEVG),PVF5(1,NFLEVG),PZ05,

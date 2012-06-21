@@ -36,17 +36,18 @@
 !     Modifications.
 !     --------------
 !        Original : 95-12-01
+!        Modified : 98-12-08 C.Fischer Phasing with CY20
 !     ------------------------------------------------------------------
 
       USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,NPTRFRSTLAT,
      &            NFRSTLAT ,NLSTLAT  ,NPTRFLOFF
-      USE YOMDIM   , ONLY : NDLUNL   ,NDLUXL   ,NDGL     ,NDGLG    ,
-     &            NDGSA    ,NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,
+      USE YOMDIM   , ONLY : NDLUNL   ,NDLUXL   ,NDGLG    ,
+     &            NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,
      &            NPROMA   ,NDGUNL   ,NDGUXL   ,NDLUNG   ,NDLUXG
       USE YOMLUN   , ONLY : NULOUT
       USE YOMGEM   , ONLY : NSTTYP   ,NHTYP    ,NGPTOTA  ,RMUCEN   ,
-     &            RLOCEN   ,RSTRET   ,TEQREF   ,RNLGINC
-      USE YOMCT0   , ONLY : NPROCA   ,NPROCB   ,LMESSP   ,LOUTPUT  ,
+     &            RLOCEN   ,RSTRET   ,RNLGINC
+      USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,LMESSP   ,LOUTPUT  ,
      &            LMPDIAG
       USE YOMLEG   , ONLY : RMU
 
@@ -60,15 +61,15 @@
 
       IF (LMESSP) THEN
 
-        DO JB=1,NPROCB
-          DO JGL=NDGSAG,NDGLG+NPROCA-1
+        DO JB=1,NPRGPEW
+          DO JGL=NDGSAG,NDGLG+NPRGPNS-1
             NDLUNL(JGL,JB)   = 0
             NDLUXL(JGL,JB)   = 0
           ENDDO
         ENDDO
 
-        DO K=1,NPROCB
-          DO JGL=1,NDGENG+NPROCA-1
+        DO K=1,NPRGPEW
+          DO JGL=1,NDGENG+NPRGPNS-1
             IF (NSTA(JGL,K).NE.-1) THEN
               IF (NSTA(JGL,K).LE.NDLUNG) THEN
                 NDLUNL(JGL,K)=NDLUNG
@@ -107,7 +108,7 @@
         CALL ABOR1('NPROMA IS BIGGER THAN NGPTOTA : CHANGE IT')
       ENDIF
 
-      DO JGL=NDGSA,NDGL
+      DO JGL=NDGSAG,NDGLG
         RMU(JGL)=0.
       ENDDO
 
@@ -117,10 +118,10 @@
         WRITE(UNIT=NULOUT,FMT='('' '')')
         WRITE(UNIT=NULOUT,FMT='('' PARTITIONING INFORMATION '')')
         WRITE(UNIT=NULOUT,FMT='('' '')')
-        IPROCB=MIN(32,NPROCB)
+        IPROCB=MIN(32,NPRGPEW)
         WRITE(UNIT=NULOUT,FMT='(17X," SETB=",32(1X,I3))')
      &      (JB,JB=1,IPROCB)
-        DO JA=1,NPROCA
+        DO JA=1,NPRGPNS
           WRITE(UNIT=NULOUT,FMT='('' '')')
           IGLOFF=NPTRFRSTLAT(JA)
           IGL1=NFRSTLAT(JA)

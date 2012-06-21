@@ -63,7 +63,7 @@
      &            NVAINDX  ,NSPZERO  ,NSE0     ,NSPNSUM  ,NLCMTC   ,
      &            NATCM0   ,NLTCN    ,RLAPDI   ,RLAPIN   ,RCAPDI   ,
      &            RCAPIN   ,RTAPDI   ,RTAPIN   ,RLGRIDFAC,REPSNM   ,RN
-      USE YOMMP    , ONLY : MYSETA   ,NPROCM
+      USE YOMMP    , ONLY : MYSETW   ,NPROCM
       USE YOMLUN   , ONLY : NULOUT
       USE YOMGEM   , ONLY : NSTTYP   ,RSTRET
       USE YOMNUD   , ONLY : LNUDG
@@ -73,6 +73,10 @@
 
       INTEGER IKNTMP(0:NMSMAX),IKMTMP(0:NSMAX)
       INTEGER ISPINDX(NSEFRE)
+
+      INTEGER, PARAMETER :: JPKS=KIND(RLAPDI)
+      INTEGER, PARAMETER :: JPKD=KIND(1.D0)
+
 #include "fcdble.h"
 !      -----------------------------------------------------------------
 
@@ -140,22 +144,28 @@
 !              ----------------------------------------------
 
       DO JN=1,NSMAX+2
-        RLAPDI(JN)=SNGL(-DBLE(JN*(JN+1))/(DBLE(RA)*DBLE(RA)))
-        RLAPIN(JN)=SNGL(-(DBLE(RA)*DBLE(RA))/DBLE(JN*(JN+1)))
+        RLAPDI(JN)=REAL(-REAL(JN*(JN+1),JPKD)/
+     &   (REAL(RA,JPKD)*REAL(RA,JPKD)),JPKS)
+        RLAPIN(JN)=REAL(-(REAL(RA,JPKD)*
+     &   REAL(RA,JPKD))/REAL(JN*(JN+1),JPKD),JPKS)
       ENDDO
       RLAPDI(0)=0.
       RLAPIN(0)=0.
       RLAPDI(-1)=0.
       RLAPIN(-1)=0.
       DO JN=1,NCMAX
-        RCAPDI(JN)=SNGL(-DBLE(JN*(JN+1))/(DBLE(RA)*DBLE(RA)))
-        RCAPIN(JN)=SNGL(-(DBLE(RA)*DBLE(RA))/DBLE(JN*(JN+1)))
+        RCAPDI(JN)=REAL(-REAL(JN*(JN+1),JPKD)/
+     &   (REAL(RA,JPKD)*REAL(RA,JPKD)),JPKS)
+        RCAPIN(JN)=REAL(-(REAL(RA,JPKD)*REAL(RA,JPKD))/
+     &   REAL(JN*(JN+1),JPKD),JPKS)
       ENDDO
       RCAPDI(0)=0.
       RCAPIN(0)=0.
       DO JN=1,NTMAX
-        RTAPDI(JN)=SNGL(-DBLE(JN*(JN+1))/(DBLE(RA)*DBLE(RA)))
-        RTAPIN(JN)=SNGL(-(DBLE(RA)*DBLE(RA))/DBLE(JN*(JN+1)))
+        RTAPDI(JN)=REAL(-REAL(JN*(JN+1),JPKD)/
+     &   (REAL(RA,JPKD)*REAL(RA,JPKD)),JPKS)
+        RTAPIN(JN)=REAL(-(REAL(RA,JPKD)*REAL(RA,JPKD))/
+     &   REAL(JN*(JN+1),JPKD),JPKS)
       ENDDO
       RTAPDI(0)=0.
       RTAPIN(0)=0.
@@ -180,7 +190,8 @@
           IM = MYMS(JMLOC)
           DO JN=IM,NTMAX+2
            ICOUNT=ICOUNT+1
-           REPSNM(ICOUNT)=SNGL(DSQRT(DBLE(JN*JN-IM*IM)/DBLE(4*JN*JN-1)))
+           REPSNM(ICOUNT)=REAL(SQRT(REAL(JN*JN-IM*IM,JPKD)/
+     &      REAL(4*JN*JN-1,JPKD)),JPKS)
           ENDDO
         ENDDO
       ENDIF
@@ -243,7 +254,7 @@
         I=0
         DO JN=0,NSMAX
           DO JM=-JN,JN
-            IF (NPROCM(ABS(JM)).EQ.MYSETA) THEN
+            IF (NPROCM(ABS(JM)).EQ.MYSETW) THEN
               I=I+1
               IF (JM.LT.0) THEN
                 ISPINDX(I)=NASM0(ABS(JM))+(JN-ABS(JM))*2+1
@@ -309,7 +320,7 @@
          I=0
          DO JN=0,NSMAX
            DO JM=0,IKMTMP(JN)
-              IF (NPROCM(JM).EQ.MYSETA) I=I+4
+              IF (NPROCM(JM).EQ.MYSETW) I=I+4
            ENDDO
            NSPNSUM(JN)=I
          ENDDO

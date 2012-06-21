@@ -42,12 +42,14 @@
 
       tolerance = CLUSTER_TOL
 
+#ifndef FUJITSU
       write(log_io,'(1x,a,i2,a,i4)')
      $     'MERGE_CLUSTERS: Key=',key,
      $     '; along the '//along_what//'s; NPROCs=',np
       write(log_io,*)'  Cluster tolerance (CLUSTER_TOL) : ',tolerance
       write(log_io,*)'  Length of the internal OBS-table=',
      $     size(obs,dim=2)
+#endif
 
       if (size(obs,dim=2) <= 1) return
 

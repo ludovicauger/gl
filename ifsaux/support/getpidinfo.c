@@ -1,3 +1,4 @@
+#ifdef VPP
 #include <stdio.h>
 #include <sys/param.h>
 #include <sys/types.h>
@@ -51,4 +52,4 @@ void  getpidinfo_ (               /**  To get process pid info    **/
     fprintf(stderr,"%-5d  \n",cpu_time);
  
   } /* getpidinfo */
- 
+#endif

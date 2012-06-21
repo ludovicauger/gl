@@ -50,7 +50,7 @@
       USE YOMLAP   , ONLY : NVALUE
       USE YOMSP    , ONLY : SPDIV    ,SPT      ,SPO3     ,SPSP
       USE YOMJG    , ONLY : STPS     ,SDIV     ,SO3
-      USE YOMMP    , ONLY : MYSETB   ,NPTRSV   ,NSPEC2V
+      USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
 
       IMPLICIT LOGICAL(L)
 
@@ -90,7 +90,7 @@
  
       IF (LSPO3) THEN
         DO JSP=1,NSPEC2V
-          IN=NVALUE(JSP+NPTRSV(MYSETB)-1)
+          IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
           ZO3(1:NFLEVG) = -ZSO3G(1:NFLEVG,JSP)
           CALL MXMAOP(SO3(1,1,IN),NFLEVG,1,
      &         ZO3,1,NFLEVG,ZBUF,1,NFLEVG,
@@ -100,7 +100,7 @@
       ENDIF
 
       DO JSP=1,NSPEC2V
-        IN=NVALUE(JSP+NPTRSV(MYSETB)-1)
+        IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
  
 !           2.2 (T,ps)
  

@@ -59,7 +59,7 @@
      &            NOBSHADDR1,NOBSHADDR2
       USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
      &            NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,
-     &            NRARAD   ,NSTMCD   ,NGTHR2
+     &            NRARAD   ,NSTMCD   ,NGTHR1   ,NGTHR2   ,NGTHRB
 
       IMPLICIT LOGICAL(L)
 
@@ -507,7 +507,8 @@
               ITPM = KBITLU(IOCH,1,10)
               IF (ITPM.EQ.NSTMCD) THEN
                 NOBSHADDR1(IOTP) = NOBSHADDR1(IOTP) + 1
-              ELSEIF (ITPM.EQ.NGTHR2) THEN
+              ELSEIF ( ITPM.EQ.NGTHR1 .OR. ITPM.EQ.NGTHR2 .OR.
+     &                 ITPM.EQ.NGTHRB ) THEN
                 NOBSHADDR1(11) = NOBSHADDR1(11) + 1
               ELSE
                 CALL ABOR1(' CAEXCO: ERROR IN OBS OCH')

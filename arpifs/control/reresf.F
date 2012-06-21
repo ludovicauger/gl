@@ -56,7 +56,7 @@
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NULRCF
-      USE YOMCT0   , ONLY : NSTOP    ,NPROC    ,NPROCA   ,NPROCB   ,
+      USE YOMCT0   , ONLY : NSTOP    ,NPROC    ,NPRTRW   ,NPRTRV   ,
      &            LCRAYPVP ,LNF      ,LIOTMDT  ,LIOGPP   ,LIOCFU   ,
      &            LIOXFU   ,LIOGPUA  ,LMESSP
       USE YOMCT2   , ONLY : NSTAR2
@@ -89,7 +89,7 @@
       USE YOMXFUB  , ONLY : NLENXFUB ,XFUBUF   ,NSTAXFUB
       USE YOMGRB   , ONLY : NSTEPLPP
       USE YOMGPUAB , ONLY : NLENGUB  ,GPUABUF  ,NSTAGUB
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETB   ,NPTRLL   ,
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETV   ,NPTRLL   ,
      &            NBSETLEV ,NBSETSP
       USE YOMMPG   , ONLY : NPOSSP
       USE YOMMPI   , ONLY : MINTET   ,MREALT
@@ -226,10 +226,10 @@
 
                 IF(LMESSP) THEN
 
-                  DO JA=1,NPROCA
+                  DO JA=1,NPRTRW
                     ILEN = NPOSSP(JA+1)-NPOSSP(JA)
                     IF( ILEN.GT.0 )THEN
-                      ISND = (NBSETLEV(JLEV)-1) * NPROCA + JA
+                      CALL SET2PE(ISND,0,0,JA,NBSETLEV(JLEV))
                       ITAG = MTAGDISTSP+((JVAR-1)*NFLEVG+JLEV)*NPROC+
      &                 ISND
                       IF( NPROC.GT.1 )THEN
@@ -248,7 +248,8 @@
 
 ! Receive spectral field
 
-              IF( NBSETLEV(JLEV).EQ.MYSETB )THEN
+              
+              IF( NBSETLEV(JLEV).EQ.MYSETV )THEN
                 IF( NSPEC2.GT.0 )THEN
                   IRCV=1
                   ITAG=MTAGDISTSP+((JVAR-1)*NFLEVG+JLEV)*NPROC+MYPROC
@@ -293,10 +294,10 @@
 
               IF(LMESSP) THEN
 
-                DO JA=1,NPROCA
+                DO JA=1,NPRTRW
                   ILEN = NPOSSP(JA+1)-NPOSSP(JA)
                   IF( ILEN.GT.0 )THEN
-                    ISND = (NBSETSP-1) * NPROCA + JA
+                    CALL SET2PE(ISND,0,0,JA,NBSETSP)
                     ITAG = MTAGDISTSP+(JVAR-1)*NPROC+ISND
                     IF( NPROC.GT.1 )THEN
                       CALL MPE_SEND(ZSP(NPOSSP(JA)),ILEN,MREALT,
@@ -314,7 +315,7 @@
 
 ! Receive spectral field
 
-            IF( NBSETSP.EQ.MYSETB )THEN
+            IF( NBSETSP.EQ.MYSETV )THEN
               IF( NSPEC2.GT.0 )THEN
                 IRCV=1
                 ITAG=MTAGDISTSP+(JVAR-1)*NPROC+MYPROC
@@ -1026,15 +1027,15 @@
               ENDIF
               CALL PBREAD(IUNIT,IPROCA,NINTLEN,IRET)
               IF( IRET.LT.0 )THEN
-                CALL ABOR1('RERESF: PROBLEM IN PBREAD - DDH/NPROCA')
+                CALL ABOR1('RERESF: PROBLEM IN PBREAD - DDH/NPTRW')
               ENDIF
               CALL PBREAD(IUNIT,IPROCB,NINTLEN,IRET)
               IF( IRET.LT.0 )THEN
-                CALL ABOR1('RERESF: PROBLEM IN PBREAD - DDH/NPROCB')
+                CALL ABOR1('RERESF: PROBLEM IN PBREAD - DDH/NPTRV')
               ENDIF
               ISDDH=1
-              IF( IPROCA.NE.NPROCA .OR. IPROCB.NE.NPROCB )THEN
-                WRITE(NULOUT,'("RERESF: NPROCA/NPROCB DIFFERENT ON ",
+              IF( IPROCA.NE.NPRTRW .OR. IPROCB.NE.NPRTRV )THEN
+                WRITE(NULOUT,'("RERESF: NPRTRW/NPRTRV DIFFERENT ON ",
      &            "DDH RESTART FILE, DDH TURNED OFF")')
                 LSDDH=.FALSE.
                 ISDDH=0

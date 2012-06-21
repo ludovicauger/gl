@@ -1,7 +1,6 @@
       SUBROUTINE CMADDR2(KSLOT   ,
      &                   PCMDDR2 ,KCMDDR2 ,
-     &                   KNSCLETH,KNSCLOTH,KNSMICTH,
-     &                   KSATIDS ,KNOSATOB          )
+     &                   KNSCLETH,KNSCLOTH,KNSMICTH)
 
 !**** SUBROUTINE CMADDR2 - CREATION OF CMA SECOND DDR FORMAT
 
@@ -17,8 +16,7 @@
 
 !        CALL CMADDR2(KSLOT   ,
 !                     PCMDDR2 ,KCMDDR2 ,
-!                     KNSCLETH,KNSCLOTH,KNSMICTH,
-!                     KSATIDS ,KNOSATOB          )
+!                     KNSCLETH,KNSCLOTH,KNSMICTH)
 !     WHERE:
 !           KSLOT   = TIME SLOT INDEX
 !           PCMDDR2 =
@@ -26,8 +24,6 @@
 !           KNSCLETH=
 !           KNSCLOTH=
 !           KNSMICTH=
-!           KSATIDS =
-!           KNOSATOB=
 
 !        CMADDR2 IS CALLED BY CMADDR
 
@@ -46,7 +42,7 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXSATS  ,NMXDCL
+      USE YOMCMA   , ONLY : NMXDCL
       USE YOMCMDDR , ONLY : NLENCD2  ,NLEND2I  ,NLEND2R  ,NLEND2C  ,
      &            NCD2LN   ,NCD2NI   ,NCD2T1   ,NCD2T2   ,NCD2IL   ,
      &            NCD2LFS  ,NCD2LSS  ,NCD2LND  ,NCD2TL   ,NCD2TY   ,
@@ -64,8 +60,6 @@
 
       INTEGER
      & KCMDDR2(NMXDCL )
-
-     & ,KSATIDS(NMXSATS) , KNOSATOB(NMXSATS)
 
 !-----------------------------------------------------------------------
 
@@ -123,53 +117,11 @@
 
       KCMDDR2(NCD2TM  )=  KNSMICTH
 
-!*          1.12  SATELLITE X ID.
+!*          1.12  SATELLITE ID's AND NO. OF REPORTS (NOT USED)
 
-      KCMDDR2(NCD2SAI1)=  KSATIDS ( 1)
-
-!*          1.13  NO. OF SATELLITE X REPORTS PRESENT
-
-      KCMDDR2(NCD2SAT1)=  KNOSATOB( 1)
-
-!*          1.14  SATELLITE Y ID.
-
-      KCMDDR2(NCD2SAI2)=  KSATIDS ( 2)
-
-!*          1.15  NO. OF SATELLITE Y REPORTS PRESENT
-
-      KCMDDR2(NCD2SAT2)=  KNOSATOB( 2)
-
-!*          1.16  SATELLITE Z ID.
-
-      KCMDDR2(NCD2SAI3)=  KSATIDS ( 3)
-
-!*          1.17  NO. OF SATELLITE Z REPORTS PRESENT
-
-      KCMDDR2(NCD2SAT3)=  KNOSATOB( 3)
-
-!*          1.18  SATELLITE P ID.
-
-      KCMDDR2(NCD2SAI4)=  KSATIDS ( 4)
-
-!*          1.19  NO. OF SATELLITE P REPORTS PRESENT
-
-      KCMDDR2(NCD2SAT4)=  KNOSATOB( 4)
-
-!*          1.20  SATELLITE R ID.
-
-      KCMDDR2(NCD2SAI5)=  KSATIDS ( 5)
-
-!*          1.21  NO. OF SATELLITE R REPORTS PRESENT
-
-      KCMDDR2(NCD2SAT5)=  KNOSATOB( 5)
-
-!*          1.22  SATELLITE Q ID.
-
-      KCMDDR2(NCD2SAI6)=  KSATIDS ( 6)
-
-!*          1.23  NO. OF SATELLITE Q REPORTS PRESENT
-
-      KCMDDR2(NCD2SAT6)=  KNOSATOB( 6)
+      DO JSIR = NCD2SAI1,NCD2SAT6
+        KCMDDR2(JSIR    )=  NMDI
+      ENDDO
 
 !*          1.24  24-25 RESERVED
 

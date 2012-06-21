@@ -1,5 +1,5 @@
-      SUBROUTINE TGBSEC1(KSEC1,KLEN1,KUDATE,KUSSSS,KUCONF,KUSTOP,PTSTEP,
-     &                   KULOUT)
+      SUBROUTINE TGBSEC1(KSEC1,KLEN1,KUDATE,KUSSSS,KUCONF,KUSTOP,
+     &                   KSTEPINI,PTSTEP,KULOUT)
 
 #ifdef DOC
 
@@ -20,6 +20,7 @@
 !          KUSSSS: time in model           
 !          KUCONF: configuration            
 !          KUSTOP: number of time step for the model
+!          KSTEPINI: initial step in hours
 !          PTSTEP: time step lenght in model 
 !          KULOUT: output unit number                
 
@@ -53,7 +54,7 @@
       INTEGER, INTENT(IN)  :: KLEN1, KSEC1(KLEN1)
       INTEGER, INTENT(IN)  :: KUCONF, KUSTOP, KULOUT
       REAL,    INTENT(IN)  :: PTSTEP
-      INTEGER, INTENT(OUT) :: KUDATE, KUSSSS
+      INTEGER, INTENT(OUT) :: KUDATE, KUSSSS ,KSTEPINI
 
       INTEGER ILMO(12)
 !     ------------------------------------------------------------------
@@ -86,9 +87,11 @@
           CALL ABOR1('TGBSEC1: ABOR1 CALLED')
         ENDIF
         IHOUR1=MOD(IHOUR+KSEC1(16)/ITDIV,24)
+        KSTEPINI=KSEC1(16)/ITDIV
         WRITE(KULOUT,FMT='('' GRIB IY IM ID IH:'',I6,3I3,
      &                     '' NEW HOUR:'',I3)')
      &                         IYYYY,IMM,IDD,IHOUR,IHOUR1
+        WRITE(KULOUT,FMT='('' KSTEPINI :'',I6)') KSTEPINI
         IF(IHOUR+KSEC1(16)/ITDIV.GE.24) THEN
           CALL UPDCAL(IDD,IMM,IYYYY,1,ID1,IM1,IYYYY1,ILMO,KULOUT)
         ELSE
@@ -112,8 +115,9 @@
           CALL ABOR1('TGBSEC1: ABOR1 CALLED')
         ENDIF
 
-        IYMD= KSEC1(10)*10000 + KSEC1(11)*100 + KSEC1(12)
-        ICD = IYMD2C(IYMD)
+        IYMD= KUDATE
+        ICD = IYMD2CD(IYMD,IRET)
+        IF(IRET.NE.0) CALL ABOR1('TGBSEC1:CALL TO IYMD2CD FAILED')
         INSSS= KSEC1(13)*ISHOUR + KSEC1(14)*60
         ISECRUN =  KUSTOP * PTSTEP
 
@@ -130,19 +134,19 @@
         ENDIF
 
         ISSS = INSSS - ISECRUN + KSEC1(16)*IUNIT
- 2420   IF (ISSS.LT.0) THEN
+        DO WHILE (ISSS.LT.0) 
           ISSS = ISSS+86400
           ICD  = ICD-1
-          GOTO 2420
-        ENDIF
+        ENDDO
 
         IF (ICD.LE.0) THEN
           WRITE(KULOUT,*) 'START DATE IN DIFFERENT CENTURY'
           CALL ABOR1('TGBSEC1: ABOR1 CALLED')
         ENDIF
 
-        IYMD = IC2YMD(ICD)
-        KUDATE = IYMD + 1000000*(KSEC1(21)-1)
+        IYMD = ICD2YMD(ICD,IRET)
+        IF(IRET.NE.0) CALL ABOR1('TGBSEC1:CALL TO ICD2YMD FAILED')
+        KUDATE = IYMD
         KUSSSS = ISSS
       ENDIF
 

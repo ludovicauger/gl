@@ -14,10 +14,10 @@
       USE YOMGEM   , ONLY : NSTAGP   ,RSTRET
       USE YOMGC    , ONLY : GELAM    ,GELAT
       USE YOMCST   , ONLY : RPI
-      USE YOMCLA   , ONLY : NPNPP    ,NFLIS    ,FACZ0    ,FENVN    ,
-     &            FENVS    ,FACE     ,QMAX     ,QMIN     ,HDIM     ,
-     &            HMIN     ,XINCOC   ,QPOWER   ,QCONST   ,LNORO    ,
-     &            LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF
+      USE YOMCLA   , ONLY : NPNPP    ,NFLIS    ,NLISSR   ,FACZ0    ,
+     &            FENVN    ,FENVS    ,FACE     ,QMAX     ,QMIN     ,
+     &            HDIM     ,HMIN     ,XINCOC   ,QPOWER   ,QCONST   ,
+     &            LNORO    ,LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF
       USE YOMCLB   , ONLY : NPNPPB
       USE YOMCLC   , ONLY : NPNPPC
       USE YOMCLS   , ONLY : NPNPPS   ,NUVERS   ,XPCRIT
@@ -29,7 +29,7 @@
       USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,
      &            NDATY    ,NGLOBX   ,NGLOBY   ,ELONSW   ,ELATSW   ,
      &            ELONNE   ,ELATNE   ,EDLON    ,EDLAT    ,SVEG     ,
-     &            SFCZ0    ,STR      ,SWR
+     &            SFCZ0    ,STR      ,SWR      ,NSLICE
 
 #ifdef DOC
 !**** *INCLI0*
@@ -56,7 +56,7 @@
 !      VAL923
 !      ALCLIA
 !      INCLIA , EINCLIA , INCLIE
-!      INCLIB
+!      INCLIB , EINCLIB
 !      INCLIC
 !      INCLICM
 !      INCLIS
@@ -104,6 +104,7 @@
 !      D. Giard     : 97-10-24 call to INCLIE suppressed
 !                              (INCLIE suppressed  by ECMWF)
 !      D. Giard     : 98-11-03 check boundaries for Part 5 + new defaults
+!      D. Giard     : 98-12-08 NAMCLI read by (E)INCLIB instead of NAMCLB
 
 #endif
 
@@ -136,6 +137,8 @@
       NPNPP = 35
 !  NFLIS  : Number of calls to LISLAP to smooth the roughness length
       NFLIS = 3
+!  NLISSR : Number of calls to ELISLAP to smooth the orography (LAM case)
+      NLISSR = 0
 !  Parameters for fitted orography
 !  FACZ0  : Scaling factor for the orographic part of Z0 ;CV=1. OM=0.42
 !  FENVN  : Factor for the envelope orography on pole of interest.
@@ -226,6 +229,7 @@
 !  SFCZ0  : scaling factor for the secondary part of z0 (urban., veget.)
 !  STR    : threshold for temperature-RTT in presence of snow ((E)INCLI6)
 !  SWR    : threshold for mean moisture   in presence of snow ((E)INCLI6)
+!  NSLICE : number of packet used to slice the domain (aladin only)
       LIEEE  = .TRUE.
       LGLOBE = .TRUE.
       NPINT = 1
@@ -243,6 +247,7 @@
       SFCZ0= 1.
       STR=5.00
       SWR=0.02
+      NSLICE=1
       IF (.NOT.LSOLV) SVEG = 0. 
 !  Set variables in YOMCLI which are not in namelist
       CALL VAL923(LSOLV)
@@ -264,8 +269,12 @@
       ENDIF
 
 !*** New 923 - YOMCLI
-      IF (LN923) THEN 
-        IF (N923 .EQ. 1) THEN
+      IF (LN923 .OR. LMCC12) THEN 
+        IF (LMCC12) THEN
+          LIEEE =.TRUE.
+          NDATX =  2
+          NDATY = 64
+        ELSEIF (N923 .EQ. 1) THEN
           LIEEE =.TRUE.
           NDATX = 8640
           NDATY = 4320
@@ -338,13 +347,6 @@
      &   ,LNEWORO2,QPOWER,QCONST
      &   ,LKEYF,LNLSM
       ENDIF
-      IF(LMCC12)THEN
-        CALL POSNAM(NULNAM,'NAMCLB')
-        READ(NULNAM,NAMCLB)
-        WRITE (UNIT=NULOUT,FMT='('' COMMON YOMCLB''/
-     &   '' NPNPP'',I3)')
-     &   NPNPPB
-      ENDIF
       IF(LMCC13)THEN
         CALL POSNAM(NULNAM,'NAMCLC')
         READ(NULNAM,NAMCLC)
@@ -397,7 +399,7 @@
 
 !        1.4 Read namelists (new 923) and modify YOMCLI accordingly
 
-      IF (LN923) THEN
+      IF (LN923 .OR. LMCC12) THEN
 
         CALL POSNAM(NULNAM,'NAMCLI')
         READ(NULNAM,NAMCLI)
@@ -481,7 +483,7 @@
             ENDIF
           ENDIF
 !  Longitude boundary
-          ZX = 1./MAX(ZEPS, SIN(RPI-AMAX1(ABS(ZLATN),ABS(ZLATS))/ZCV))
+          ZX = 1./MAX(ZEPS, SIN(RPI-MAX(ABS(ZLATN),ABS(ZLATS))/ZCV))
           IX = MIN(NGLOBX/4,INT(ZX))
           ZLONW = GELAM(    1+NSTAGP(NDGUX))*ZCV
           ZLONE = GELAM(NDLUX+NSTAGP(NDGUX))*ZCV
@@ -524,8 +526,10 @@
      &  '' LIEEE='',L2,'' LGLOBE='',L2,'' NDATX='',I4,'' NDATY='',I4,
      &  '' NPINT='',I3,'' EDLON (dg)='',F5.2,'' EDLAT (dg)='',F5.2,
      &  '' SVEG ='',F5.2,'' SFCZ0 ='',F5.2,
-     &  '' STR ='',F3.0,''K  SWR ='',F3.2)')
-     &  LIEEE,LGLOBE,NDATX,NDATY,NPINT,EDLON,EDLAT,SVEG,SFCZ0,STR,SWR
+     &  '' STR ='',F3.0,''K  SWR ='',F3.2,
+     &  '' NSLICE ='',I4)')
+     &  LIEEE,LGLOBE,NDATX,NDATY,NPINT,EDLON,EDLAT,SVEG,SFCZ0,STR,SWR,
+     &  NSLICE
         IF (.NOT.LGLOBE) THEN
           WRITE(UNIT=NULOUT,FMT='(
      &    '' ELATSW (dg)='',F8.2,'' ELONSW (dg)='',F8.2,
@@ -556,7 +560,7 @@
 
 !*       1.5   MEMORY ALLOCATION
 
-      IF ( LMCC11 .OR. (LN923.AND.N923.EQ.1) ) THEN
+      IF ( LMCC11 .OR. (LN923.AND.N923.EQ.1) .OR. LMCC12 ) THEN
         CALL ALCLIA
       ENDIF
 
@@ -630,7 +634,11 @@
         ENDIF
 !  OZONE PARAMETERIZATION
         IF (LMCC12) THEN
-          CALL INCLIB
+          IF (LELAM) THEN
+            CALL EINCLIB
+          ELSE
+            CALL INCLIB
+          ENDIF
         ENDIF
 !  VEGETATION
         IF (LMCC13) THEN

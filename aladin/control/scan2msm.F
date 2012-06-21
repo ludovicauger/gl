@@ -23,7 +23,6 @@
 !     ----------   
 !                  SC2CGAPTC - compute pointers for gridpoint array
 !                              corresponding to radiation coefficients
-!                  SC2GTP  - get pole values
 !                  FTINVH  - inverse Fourier tranform
 !                  CPG     - non-lagged part of grid point computations
 !                  CPG2    - non-lagged part of grid point computations (2D)
@@ -69,7 +68,6 @@
 !        95-01-20 T.Bergot    additive argument to VPOS
 !        95-12-07 F.Bouttier  change COBSLAG interface
 !        95-12-13 R.EL Khatib No poles rows in post-processing
-!        96-03-25 M. Fisher   Added call to VEC2GP
 !        96-02-20 L. Isaksen  Trajectory handling in MP version
 !        96-03    A. Untch    grid-point prognostic ozone (EC)
 !        96-12-18 M. Fisher   Calls to SUSHFCE and SUSEPFCE
@@ -82,8 +80,13 @@
 !        97-12-02 P.Le Moigne cdconf(3:3)='2' in case of canari and Aladin
 !        98-02-10 F.Taillefer change of CANARI data flux (CAPOTX call)
 !        97-12-18 E. Holm     Ozone included in assimilation/Eulerian model
-
 !        98-06-09 P. LeMoigne  - Phasing with CY19 of Arpege/Ifs
+!        98-07-31 K. YESSAD   Removal of useless RSQM2 in 'CALL CPG'.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
+!        - removal of false comments about calls to SC2GTP.
+!        98-08-27 R.El Khatib cleanup adiabatic pp
+!        98-10-08 R.El Khatib remove useless ISTGLO while calling ENDVPOS or HPOSLAG
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGUN    ,NDGUX    ,
@@ -94,7 +97,7 @@
      &            NDLUN    ,NDLUX    ,NFGPNH   ,NDGUNL   ,NDGUXL   ,
      &            NDSUR1
       USE YOMCT0   , ONLY : NCONF    ,LMLTSK   ,LIOGPUA  ,LSLAG    ,
-     &            LRPOLE   ,LMLTTH   ,LFPOS    ,LSPRT    ,LOBS     ,
+     &            LFPOS    ,LSPRT    ,LOBS     ,
      &            LOBSC1   ,LOBSREF  ,LMESSP   ,LRETC    ,LWRTC    ,
      &            LNHDYN   ,LELAM    ,LIOGPP   ,LRUBC
       USE YOMCT3   , ONLY : NSTEP
@@ -154,9 +157,6 @@
       USE YOEPHY   , ONLY : LEPHYS   ,LERADI   ,LAGPHY
       USE YOMPHY   , ONLY : LMPHYS
       USE YOMMP    , ONLY : NPSP
-      USE YOMMPAUX , ONLY : TIMARI
-      USE YOMLEG   , ONLY : RSQM2
-      USE YOMFPT0  , ONLY : FPTS0
       USE YOMSTOPH , ONLY : RSTOPHU  ,RSTOPHV  ,RSTOPHT  ,RSTOPHQ
       USE YOMPM3A  , ONLY : NKVERT
       USE QASSET   , ONLY : ESIG
@@ -190,7 +190,6 @@
       INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
-#include "user_clock.h"
       END INTERFACE
 
       IF (LMESSP) CALL ABOR1('SCAN2MSM: ERROR !! LMESSP=.TRUE.')
@@ -273,11 +272,6 @@
  130  CONTINUE
       IMLAT=INCINT(MLAT,1)
 
-!*       1.4   MULTI TASKING TRACE HISTORY
-
-      IF (LMLTTH) THEN
-        CALL BUFUSER(74,IMLAT)
-      ENDIF
 
 !    -------------------------------------------------------------------
 !*       2.    READ IN FOURIER DATA, PERFORM INVERSE FOURIER TRANSFORM.
@@ -305,7 +299,6 @@
 !*       3.    GRIDPOINT COMPUTATIONS.
 !              ----------------------
 
-      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
 
       IF (IMLAT.LE.NSLBR) THEN
 
@@ -379,13 +372,8 @@
 
         IF (LSPRT) THEN
           IF (NSLBCT(3,IMLAT) .EQ. 1) THEN
-            IF (LRPOLE) THEN
-              ISTROW=MAX(0,NSLBCT(1,IMLAT))
-              IENDROW=MIN(NDGL+1,NSLBCT(2,IMLAT))
-            ELSE
-              ISTROW=MAX(1,NSLBCT(1,IMLAT))
-              IENDROW=MIN(NDGL,NSLBCT(2,IMLAT))
-            ENDIF
+            ISTROW=MAX(1,NSLBCT(1,IMLAT))
+            IENDROW=MIN(NDGL,NSLBCT(2,IMLAT))
             IF (CDCONF(3:3).EQ.'A'.OR.CDCONF(3:3).EQ.'B') THEN
               CALL CTVTOT(ISTROW,IENDROW,IDUM,IDUM
      &                   ,ZGT0(1,ITT0),ZGT0(1,IQT0)
@@ -508,14 +496,14 @@
             IF (.NOT.LL2D) THEN
               IF ((IENDROW.GE.NDGUNL.AND.ISTROW.LE.NDGUXL.AND.
      &            CDCONF(4:4).NE.'N').OR.
-     &            NCONF.EQ.401.OR.NCONF.EQ.501.OR.
-     &            NCONF.EQ.601.OR.
+     &            NCONF.EQ.401.OR.(NCONF.EQ.501.AND.CDCONF(4:4).NE.'N')
+     &            .OR.NCONF.EQ.601.OR.
      &            (NCONF.EQ.801.AND..NOT.L801TL)) THEN
                 CALL CPG(CDCONF(4:4),ISTROW,IENDROW,IDUM,1,IDUM,KWORK
      &                ,ZWORK,IMLAT,PSLBUF1,PSLBUF2
      &                ,RCORI(IOFF),GEMU(IOFF),GSQM2(IOFF),GELAM(IOFF)
      &                ,GESLO(IOFF),GECLO(IOFF),GM(IOFF),RATATH(IOFF)
-     &                ,RATATX(IOFF),RSQM2(IOFF),GOMVRL(IOFF)
+     &                ,RATATX(IOFF),GOMVRL(IOFF)
      &                ,GOMVRM(IOFF),GNORDL(IOFF),GNORDM(IOFF)
      &                ,OROG(IOFF),OROGL(IOFF),OROGM(IOFF),OROGLL(IOFF)
      &                ,OROGMM(IOFF),OROGLM(IOFF)
@@ -563,8 +551,9 @@
      &                         ,IST,IEND,NPCKFGN,NEXPBGN,ZGPNH(1,IGPNH))
                   ENDIF
               ENDIF
-              IF (IENDROW.GE.NDGUN.AND.ISTROW.LE.NDGUX.AND.
-     &            LLNSIN) THEN
+             
+              IF ((IENDROW.GE.NDGUNL.AND.ISTROW.LE.NDGUXL.AND.
+     &            LLNSIN).OR.(LRUBC.AND.LLNSIN)) THEN
                   CALL GNHSIM(ISTROW,IENDROW,1,IDUM,1
      &             ,GM(IOFF),OROG(IOFF),OROGL(IOFF),OROGM(IOFF)
      &             ,OROGLL(IOFF),OROGMM(IOFF),OROGLM(IOFF)
@@ -612,21 +601,11 @@
             IENDROWL = MIN(NDGL,NSLBCT(2,IMLATLAG))
             IF (LMLTSK .AND. NSLWIDE.NE.0) THEN
               IF(LSLAG) THEN
-                IF (LRPOLE) THEN
-                  IGLN=0
-                  IGLX=MIN(NDGL+1,IENDROWL+NSLWIDE)
-                ELSE
-                  IGLN=1
-                  IGLX=MIN(NDGL,IENDROWL+NSLWIDE)
-                ENDIF
+                IGLN=1
+                IGLX=MIN(NDGL,IENDROWL+NSLWIDE)
               ELSE
-                IF (LRPOLE) THEN
-                  IGLN=0
-                  IGLX=MIN(NDGL+1,IENDROWL)
-                ELSE
-                  IGLN=1
-                  IGLX=MIN(NDGL,IENDROWL)
-                ENDIF
+                IGLN=1
+                IGLX=MIN(NDGL,IENDROWL)
               ENDIF
               DO JLAT = IGLN,IGLX
                 CALL EVWAIT(NSC2EV(JLAT))
@@ -650,8 +629,8 @@
             IF (.NOT.LL2D) THEN
              IF ((IENDROWL.GE.NDGUNL.AND.ISTROWL.LE.NDGUXL.AND.
      &           CDCONF(4:4).NE.'N').OR.
-     &           NCONF.EQ.401.OR.NCONF.EQ.501.OR.
-     &            NCONF.EQ.601.OR.
+     &           NCONF.EQ.401.OR.(NCONF.EQ.501.AND.CDCONF(4:4).NE.'N')
+     &           .OR.NCONF.EQ.601.OR.
      &           (NCONF.EQ.801.AND..NOT.L801TL))  THEN
 
               LLDIAB= (LMPHYS.OR.LEPHYS) .AND. LAGPHY
@@ -677,8 +656,8 @@
      &         ,ZGT1(1,IIT1) ,ZGT1(1,ISPD1),ZGT1(1,ISVD1)
      &         ,ZGT1(1,ISVT1),ZGT1(1,ISPT1),ZGT1(1,IAT1) 
      &         ,ZGT1(1,IVVELPP), ZGT1(1,ITPP))
-             ELSEIF (IENDROWL.GE.NDGUNL.AND.ISTROWL.LE.NDGUXL.AND.
-     &         LLNSIN ) THEN
+             ELSEIF ((IENDROWL.GE.NDGUNL.AND.ISTROWL.LE.NDGUXL.AND.
+     &         LLNSIN ).OR.(LRUBC.AND.LLNSIN)) THEN
                CALL GNHSIMLAG(ISTROWL,IENDROWL,1,IDUM,1
      &                       ,PSLBUF2,ZGT1(1,ISPD1),ZGT1(1,ISPT1))
              ENDIF
@@ -746,7 +725,7 @@
      &             ,ZGT0(1,ISVT0 ),ZGT0(1,IAT0  ),ZGT0(1,ISPD0 )
      &             ,ZGT0(1,ISVD0 )
      &             ,OROG(IOFF)  ,RCORI(IOFF) ,GM(IOFF)
-     &             ,OROGL(IOFF) ,OROGM(IOFF) ,FPTS0(IOFF)
+     &             ,OROGL(IOFF) ,OROGM(IOFF)
      &             ,LFPMSLP,LFPORO,LFPGM ,LFPSP ,LFPFOL
      &             ,LFPSU1 ,LFPSU2,LFPSU3,LFPSU4,LFPSU5,LFPWWS
      &             ,NLEVUMOM,NLEVTEMP,NLEVGEOP,NLEVWIND,NLEVSHUM
@@ -770,7 +749,7 @@
      &             ,XFPLEV,NXFPLEV,ZGT1,NFPVT0,CFPFMT)
                 ELSE
                   IPCT=IMLATLAG
-                  CALL ENDVPOS(CDCONF(5:5),IPCT,1,
+                  CALL ENDVPOS(CDCONF(5:5),IPCT,
      &             LFPMSLP,LFPORO,LFPGM,LFPSP,LFPFOL,
      &             LFPSU1,LFPSU2,LFPSU3,LFPSU4,LFPSU5,LFPWWS,
      &             NLEVUMOM,NLEVTEMP,NLEVGEOP,NLEVWIND,NLEVSHUM,
@@ -830,11 +809,11 @@
 
               ZPARFP1(:)=1.
               ZPARFP2(:)=1.
-              IF (IENDROW.GE.NDGUNL.AND.ISTROW.LE.NDGUXL) THEN
+              IF ((IENDROW.GE.NDGUNL.AND.ISTROW.LE.NDGUXL)
+     &            .OR.NFPWIDE.EQ.0) THEN
                 CALL HPOS(CDCONF(5:5),ISTROW,IENDROW,IDUM,1,
      &                    NFPB1,NFPB2,
-     &                    RCORI(IOFF),GM(IOFF),
-     &                    OROG(IOFF),FPTS0(IOFF),
+     &                    RCORI(IOFF),GM(IOFF),OROG(IOFF),
      &                    KDIM2FP1,IGT0FPB,IFLDAUX,IFLDXFU,IFLDCFU,
      &                    IFLDPHY,ZGT0,ZPARFP1,ZPARFP2,PFPBUF1,PFPBUF2)
               ENDIF
@@ -878,8 +857,9 @@
                 CALL ABOR1('SCAN2MSM: INTERNAL ERROR CDCONF(5:5)')
               ENDIF
 
-              IF (IENDROWL.GE.NDGUNL.AND.ISTROWL.LE.NDGUXL) THEN
-                CALL HPOSLAG(ISTROWL,IENDROWL,1,NFPB1,NFPB2,
+              IF ((IENDROWL.GE.NDGUNL.AND.ISTROWL.LE.NDGUXL)
+     &            .OR.NFPWIDE.EQ.0) THEN
+                CALL HPOSLAG(ISTROWL,IENDROWL,NFPB1,NFPB2,
      &                       KDIM2FP1,IFPDYN,IFPPHY,NPROMA,
      &                       CDCONF(5:5),NFPVT0,PFPBUF1,PFPBUF2)
               ENDIF
@@ -920,10 +900,8 @@
 
             IOFF=NSTAGP(NSLBCT(1,IMLATLAG))
             IF (CDCONF(6:6).EQ.'A' .OR. CDCONF(6:6).EQ.'B') THEN
-              CALL VEC2GP (CDCONF(6:6),ISTROWL,IENDROWL,IDUM,1
-     &                    ,ZGT0(1,IUT0),ZGT0(1,IVT0)
-     &                    ,ZGT0(1,ITT0),ZGT0(1,IQT0)
-     &                    ,ZGT0(1,IVORT0),ZGT0(1,ISPT0))
+              CALL ABOR1(
+     &         'SCAN2MSM: VEC2GP CONFIGURATION NOW IN SCAN2MTL')
             ELSEIF (CDCONF(6:6).EQ.'Y') THEN
               CALL SUSEPFCE (ISTROWL,IENDROWL,IDUM,1,
      &                       GM(IOFF),FGMWNE(IOFF))
@@ -1050,8 +1028,6 @@
         ENDIF
       ENDIF
 
-      CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZCLOCK)
-      TIMARI(7) = TIMARI(7) + ZCLOCK
 
 !    -------------------------------------------------------------------
 !*       6.    DIRECT FOURIER TRANSFORMS AND WRITE OUT FOURIER DATA.
@@ -1108,11 +1084,6 @@
 !*       7.    LOOP CONTROL.
 !              ------------
 
-!*       7.1   MULTI-TASKING TRACE HISTORY
-
-      IF (LMLTTH) THEN
-        CALL BUFUSER(75,IMLAT)
-      ENDIF
 
 !*       7.2   LOOP BACK
 

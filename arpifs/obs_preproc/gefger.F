@@ -49,14 +49,17 @@
 
 !     MODIFICATIONS.
 !     --------------
+!     Jean-Noel Thepaut Meteo-France 4/11/98 : use geographical coordinates
+!                of the observation points to do the interpolations.
 
 !-----------------------------------------------------------------------
 
+      USE YOMDYN   , ONLY : NLOSP
       USE YOMDIM   , ONLY : NFLEV
-      USE YOMCT0   , ONLY : LMESSP   ,LALLOPR
+      USE YOMCT0   , ONLY : LMESSP
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MAPOMM
       USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMOTP   ,NCMNLV   ,
-     &            NCMTLA   ,NCMTLO
+     &            NCMLAT   ,NCMLON
       USE YOMCMBDY , ONLY : NCMVNM   ,NCMVCO   ,NCMPPP   ,NCMPRL   ,
      &            NCMFGE
       USE YOMMVO   , ONLY : GOMT     ,GOSP     ,GSSP     ,GSCPS
@@ -71,6 +74,8 @@
       USE YOMVNMB  , ONLY : NVNUMB
       USE YOMGEM   , ONLY : VBH      ,VAH
       USE YOMMP    , ONLY : MYPROC
+      USE YOMGRB   , ONLY : NGRBT    ,NGRBU    ,NGRBV    ,NGRBQ    ,
+     &            NGRBLNSP ,NGRBGH   ,NGRBTBT
 
       IMPLICIT LOGICAL(L)
 
@@ -92,16 +97,16 @@
 
       INTEGER :: IDATE,ITIME,INROWS,INVARS,ILEVTYP
       INTEGER, DIMENSION(JPMAXLAT) :: ILONE
-      INTEGER, DIMENSION(JPMAXVAR) :: IFIELDS,INLEVS
+      INTEGER, DIMENSION(JPMAXVAR) :: IFIELDS,INLEVS,IFLDOFF
 
       REAL  ZVALM(2),ZMODPH(0:NFLEV),ZMODPF(NFLEV),ZMODT(0:NFLEV)
+CEA  &     ,ZPRSF0(2)
 
       REAL, DIMENSION(JPMAXLAT) :: ZLATE,ZLON0E
       REAL, DIMENSION(JPMAXLEV,JPMAXVAR) :: ZA,ZB
 
       REAL,DIMENSION(:,:), ALLOCATABLE :: ZEGRID,ZIGRID,ZPRSFI
      &                                   ,ZVALH,ZCOMM
-      REAL,DIMENSION(:), ALLOCATABLE :: ZPRSF0
 
       CHARACTER(LEN=7) :: CLFILE='errgrib'
 
@@ -115,21 +120,15 @@
 
 !           0.2   INITIALIZE SOME PARAMETERS
 
-      IPTEMP  = 130
-      IPUWIND = 131
-      IPVWIND = 132
-      IPSPHUM = 133
-      IPLNPS  = 152
-      IPHIGHT = 156
-
 !           0.3   INITIALIZE SOME LOGICAL PARAMETERS
 
       LLTEMP  = .FALSE.
       LLUWIND = .FALSE.
       LLVWIND = .FALSE.
-      LLSPHUM = .FALSE.
+      LLQ = .FALSE.
       LLLNPS  = .FALSE.
       LLHIGHT = .FALSE.
+      LLTRAD  = .FALSE.
 
 !-----------------------------------------------------------------------
 
@@ -196,43 +195,55 @@
 !           1.3   SETUP LOGICAL PARAMETERS AND INFORM
 
       DO JVAR = 1, INVARS
-        IF(IFIELDS(JVAR).EQ.IPTEMP ) THEN
+        IFLDOFF(JVAR) = SUM(INLEVS(1:JVAR-1))
+        IF(IFIELDS(JVAR).EQ.NGRBT ) THEN
           LLTEMP = .TRUE.
           IVTEMP = JVAR
           WRITE(NULOUT,'(1X,I4,'' TEMPERATURE AT '',I2,'' LEVELS '')')
      &          IFIELDS(JVAR),INLEVS(JVAR)
-        ELSEIF(IFIELDS(JVAR).EQ.IPUWIND) THEN
+        ELSEIF(IFIELDS(JVAR).EQ.NGRBU) THEN
           LLUWIND = .TRUE.
           IVUWIND = JVAR
           WRITE(NULOUT,'(1X,I4,'' U-COMPONENT AT '',I2,'' LEVELS '')')
      &          IFIELDS(JVAR),INLEVS(JVAR)
-        ELSEIF(IFIELDS(JVAR).EQ.IPVWIND) THEN
+        ELSEIF(IFIELDS(JVAR).EQ.NGRBV) THEN
           LLVWIND = .TRUE.
           IVVWIND = JVAR
           WRITE(NULOUT,'(1X,I4,'' V-COMPONENT AT '',I2,'' LEVELS '')')
      &          IFIELDS(JVAR),INLEVS(JVAR)
-        ELSEIF(IFIELDS(JVAR).EQ.IPSPHUM) THEN
-          LLSPHUM = .TRUE.
-          IVSPHUM = JVAR
+        ELSEIF(IFIELDS(JVAR).EQ.NGRBQ) THEN
+          LLQ = .TRUE.
+          IVQ = JVAR
           WRITE(NULOUT,'(1X,I4,'' SPEC. HUM.  AT '',I2,'' LEVELS '')')
      &          IFIELDS(JVAR),INLEVS(JVAR)
-        ELSEIF(IFIELDS(JVAR).EQ.IPLNPS ) THEN
+        ELSEIF(IFIELDS(JVAR).EQ.NGRBLNSP ) THEN
           LLLNPS  = .TRUE.
           IVLNPS  = JVAR
           WRITE(NULOUT,'(1X,I4,'' LOG(PS)     AT '',I2,'' LEVELS '')')
      &          IFIELDS(JVAR),INLEVS(JVAR)
-        ELSEIF(IFIELDS(JVAR).EQ.IPHIGHT) THEN
+        ELSEIF(IFIELDS(JVAR).EQ.NGRBGH) THEN
           LLHIGHT = .TRUE.
-          IVHIGHT = JVAR
+          IVGH = JVAR
           WRITE(NULOUT,'(1X,I4,'' GEOP.HEIGHT AT '',I2,'' LEVELS '')')
      &          IFIELDS(JVAR),INLEVS(JVAR)
+          WRITE(NULOUT,*) ' H-ZA: ',ZA(1:INLEVS(JVAR),JVAR)
+          WRITE(NULOUT,*) ' H-ZB: ',ZB(1:INLEVS(JVAR),JVAR)
+        ELSEIF(IFIELDS(JVAR).EQ.NGRBTBT) THEN
+          LLTRAD = .TRUE.
+          IVTRAD = JVAR
+          WRITE(NULOUT,'(1X,I4,'' TOVS RAD    AT '',I2,'' LEVELS '')')
+     &          IFIELDS(JVAR),INLEVS(JVAR)
+          WRITE(NULOUT,*) ' R-ZA: ',ZA(1:INLEVS(JVAR),JVAR)
+          WRITE(NULOUT,*) ' R-ZB: ',ZB(1:INLEVS(JVAR),JVAR)
         ENDIF
       ENDDO
+      call flush(NULOUT)
 
 !           1.4   ALLOCATE ARRAY AND READ THE FORECAST ERRORS
 
       INPTE  = SUM(ILONE (1:INROWS))
       INFLDS = SUM(INLEVS(1:INVARS))
+      INLEVMX=MAXVAL(INLEVS(1:INVARS))
 
       ALLOCATE (ZEGRID(INPTE,INFLDS))
       WRITE(NULOUT,9990) 'ZEGRID   ',SIZE(ZEGRID   ),SHAPE(ZEGRID   )
@@ -268,6 +279,10 @@
 
       ALLOCATE (ZIGRID(1,INFLDS))
       WRITE(NULOUT,9990) 'ZIGRID   ',SIZE(ZIGRID   ),SHAPE(ZIGRID   )
+      ALLOCATE(ZVALH(1,0:INLEVMX))
+      WRITE(NULOUT,9990) 'ZVALH    ',SIZE(ZVALH    ),SHAPE(ZVALH    )
+      ALLOCATE(ZPRSFI(1,0:INLEVMX))
+      WRITE(NULOUT,9990) 'ZPRSFI   ',SIZE(ZPRSFI   ),SHAPE(ZPRSFI   )
 
 !           2.3   LOOP OVER ALL THE OBSERVATION SETS
 
@@ -282,8 +297,8 @@
           IABNOB = MABNOB(JOBS,JSET)
           ICURPO = MOBPNT(IABNOB)
           IOBTYP = INTREA(ROBSAR(ICURPO+NCMOTP))
-          ZOBLAT = ROBSAR(ICURPO+NCMTLA)
-          ZOBLON = ROBSAR(ICURPO+NCMTLO)
+          ZOBLAT = ROBSAR(ICURPO+NCMLAT)
+          ZOBLON = ROBSAR(ICURPO+NCMLON)
 
 !*          2.6   INTERPOLATE FORECAST ERRORS IN THE HORIZONTAL
 
@@ -296,12 +311,13 @@
 !*          2.8   MODEL SURFACE PRESSURE AT OBSERVATION LOCATION
 
           IF(IOBTYP.EQ.NSATEM) THEN
-            ZMODPS = EXP(GSSP(MAPOMM(IABNOB)))
+            ZMODPS = GSSP(MAPOMM(IABNOB))
           ELSEIF(IOBTYP.EQ.NSCATT) THEN
-            ZMODPS = EXP(GSCPS(MAPOMM(IABNOB)))
+            ZMODPS = GSCPS(MAPOMM(IABNOB))
           ELSE
-            ZMODPS = EXP(GOSP(MAPOMM(IABNOB)))
+            ZMODPS = GOSP(MAPOMM(IABNOB))
           ENDIF
+          IF(NLOSP.NE.1) ZMODPS=EXP(ZMODPS)
 !*
 !           2.9   INITIALIZE VARIABLE LOOP PARAMETERS
 
@@ -350,10 +366,11 @@
 
             ELSEIF(ICMVCO.EQ.3) THEN
 
-!                 2.13.3.1  TOVS RADIANCES NOT WANTED
+!                 2.13.3.1  NO VERTICAL INTERPOLATION WILL BE REQUIRED
 
               IF(ICMVNM.EQ.NVNUMB(50)) THEN
-                CYCLE DAT_LOOP
+                ICMCH  = INTREA(ZCMPPP)
+                ICMVCO = 1
               ENDIF
 
 !              2.13.4  SCATT CHANNEL AS A VERTICAL COORDINATE
@@ -402,8 +419,8 @@
 
 !              2.14.4 SPECIFIC HUMIDITY
 
-            ELSEIF(ICMVNM.EQ.NVNUMB(63) .AND. LLSPHUM) THEN
-              IVAR = IVSPHUM
+            ELSEIF(ICMVNM.EQ.NVNUMB(63) .AND. LLQ) THEN
+              IVAR = IVQ
               LLVINT = .TRUE.
 
 !              2.14.5 SURFACE PRESSURE
@@ -419,60 +436,77 @@
 !                 2.14.5.2 SURFACE PRESSURE: CONVERT FROM HEIGHT
 
               ELSE
-                IVAR = IVHIGHT
+                IVAR = IVGH
                 LLVINT = .TRUE.
               ENDIF
 
 !              2.14.6 GEOPOTENTIAL HEIGHT
 
             ELSEIF(ICMVNM.EQ.NVNUMB( 3) .AND. LLHIGHT) THEN
-              IVAR = IVHIGHT
+              IVAR = IVGH
               LLVINT = .TRUE.
 
 !              2.14.6 THICKNESS
 
             ELSEIF(ICMVNM.EQ.NVNUMB( 4) .AND. LLHIGHT) THEN
-              IVAR = IVHIGHT
+              IVAR = IVGH
               LLVINT = .TRUE.
               INLEVM = 2
+
+!              2.14.7 TOVS RADIANCES
+
+            ELSEIF(ICMVNM.EQ.NVNUMB(50) .AND. LLTRAD) THEN
+              IVAR = IVTRAD
+              LLVINT = .FALSE.
             ENDIF
 
 !           2.15  ALLOCATE AND FILL ARRAYS
 
+            ILEVB=-1
+            ILEVB2=-1
             IF(LLVINT) THEN
-              ALLOCATE(ZVALH (1,0:INLEVS(IVAR)))
-              ALLOCATE(ZPRSFI(1,  INLEVS(IVAR)))
-              ALLOCATE(ZPRSF0(        INLEVM))
-              IF (LALLOPR) THEN
-                WRITE(NULOUT,9990) 'ZVALH   ',SIZE(ZVALH),SHAPE(ZVALH)
-                WRITE(NULOUT,9990) 'ZPRSFI  ',SIZE(ZPRSFI),SHAPE(ZPRSFI)
-                WRITE(NULOUT,9990) 'ZPRSF0  ',SIZE(ZPRSF0),SHAPE(ZPRSF0)
-              ENDIF
-              IFLDOFF = SUM(INLEVS(1:IVAR-1))
               DO JLEV=1,INLEVS(IVAR)
                 ZPRSFI(1,JLEV) = ZA(JLEV,IVAR)
      &                         + ZMODPS*ZB(JLEV,IVAR)
-                ZVALH (1,JLEV) = ZIGRID(1,JLEV+IFLDOFF)
+                ZVALH (1,JLEV) = ZIGRID(1,JLEV+IFLDOFF(IVAR))
+                IF(ZPRSFI(1,JLEV).GT.ZCMPPP .AND.
+     &             ILEVB.EQ.-1                     ) ILEVB=JLEV
+                IF(INLEVM.EQ.2) THEN
+                  IF(ZPRSFI(1,JLEV).GT.ZCMPRL .AND.
+     &               ILEVB2.EQ.-1                  ) ILEVB2=JLEV
+                ENDIF
               ENDDO
               ZVALH(1,0) = ZVALH(1,1)
-              ZPRSF0(1) = ZCMPPP
-              IF(INLEVM.EQ.2) ZPRSF0(2) = ZCMPRL
+              ZPRSFI(1,0) = 0.
 
 !*          2.16  INTERPOLATE FORECAST ERRORS IN THE VERTICAL
 
-              CALL SUVIFCE(ZVALH,ZPRSFI,1,1,INLEVS(IVAR),
-     &                     ZVALM,ZPRSF0,INLEVM)
-
-!*          2.17  DEALLOCATE
-
-              DEALLOCATE (ZVALH )
-              DEALLOCATE (ZPRSFI)
-              DEALLOCATE (ZPRSF0)
-              IF (LALLOPR) THEN
-                WRITE(NULOUT,9991) 'ZVALH   '
-                WRITE(NULOUT,9991) 'ZPRSFI  '
-                WRITE(NULOUT,9991) 'ZPRSF0  '
+              IF(ILEVB.EQ.-1) THEN
+                ZVALM(1)=ZVALH (1,INLEVS(IVAR))
+              ELSE
+                ILEVA=ILEVB-1
+                ZW=(ZPRSFI(1,ILEVB)-ZCMPPP)
+     &            /(ZPRSFI(1,ILEVB)-ZPRSFI(1,ILEVA))
+                ZVALM(1)=ZVALH(1,ILEVB)
+     &               +ZW*(ZVALH(1,ILEVA)-ZVALH(1,ILEVB))
               ENDIF
+
+              IF(INLEVM.EQ.2) THEN
+                IF(ILEVB2.EQ.-1) THEN
+                  ZVALM(2)=ZVALH (1,INLEVS(IVAR))
+                ELSE
+                  ILEVA2=ILEVB2-1
+                  ZW=(ZPRSFI(1,ILEVB2)-ZCMPRL)
+     &              /(ZPRSFI(1,ILEVB2)-ZPRSFI(1,ILEVA2))
+                  ZVALM(2)=ZVALH(1,ILEVB2)
+     &                 +ZW*(ZVALH(1,ILEVA2)-ZVALH(1,ILEVB2))
+                ENDIF
+              ENDIF
+
+CEA           ZPRSF0(1) = ZCMPPP
+CEA           IF(INLEVM.EQ.2) ZPRSF0(2) = ZCMPRL
+CEA           CALL SUVIFCE(ZVALH,ZPRSFI(1,1),1,1,INLEVS(IVAR),
+CEA  &                     ZVALM,ZPRSF0,INLEVM)
 
 !*          2.18  ALTERNATIVE ESTIMATE OF BACKGROUND ERRORS
 
@@ -480,7 +514,7 @@
 
 !              2.18.1 SPECIFIC HUMIDITY WITH AID OF MODEL TEMPERATURE
 
-              IF(ICMVNM.EQ.NVNUMB(63) .AND. .NOT.LLSPHUM) THEN
+              IF(ICMVNM.EQ.NVNUMB(63) .AND. .NOT.LLQ) THEN
                 IF(ZCMPPP.NE.RMDI) THEN
 
 !                 2.18.1.1   CALCULATE PRESSURE ON MODELS LEVELS
@@ -517,6 +551,17 @@
                 ELSE
                   ZVALM(1) = 0.15
                 ENDIF
+
+!              2.18.3 TOVS BRIGHTNESS TEMPERATURE
+!                     CHECK THAT THE CHANNEL NUMBER IS THERE
+
+              ELSEIF(ICMVNM.EQ.NVNUMB(50)) THEN
+                ITLEV=0
+                DO JLEV=1,INLEVS(IVAR)
+                  ICH=NINT(ZA(JLEV,IVAR))
+                  IF(ICH.EQ.ICMCH) ITLEV=JLEV
+                ENDDO
+                IF(ITLEV.NE.0) ZVALM(1) = ZIGRID(1,ITLEV+IFLDOFF(IVAR))
               ENDIF
             ENDIF
 
@@ -525,35 +570,28 @@
 !*             2.19.1 HEIGHT TO GEOPOTENTIAL
 
             IF(ICMVNM.EQ.NVNUMB( 3) .OR. ICMVNM.EQ.NVNUMB( 4)) THEN
-              DO J = 1, INLEVM
-                ZVALM(J) = ZVALM(J)*RG
-              ENDDO
+              ZVALM(1) = ZVALM(1)*RG
+              IF(INLEVM.EQ.2) ZVALM(2) = ZVALM(2)*RG
 
 !              2.19.2 HEIGHT TO GEOPOTENTIAL TO SURFACE PRESSURE
 
             ELSEIF(ICMVNM.EQ.NVNUMB(47) .AND. .NOT.LLLNPS) THEN
-              DO J = 1, INLEVM
-                ZVALM(J) = ZVALM(J)*RG*1.225
-              ENDDO
+              ZVALM(1) = ZVALM(1)*RG*1.225
             ENDIF
 
 !           2.20  SURFACE PRESSURE FROM HORIZONTAL INTERPOLATION
 
             IF(ICMVNM.EQ.NVNUMB(47) .AND. LLLNPS) THEN
-              IFLDOFF = SUM(INLEVS(1:IVAR-1))
-              DO JLEV=1,INLEVS(IVAR)
-                ZHELP = LOG(ZMODPS) + ZIGRID(1,JLEV+IFLDOFF)
-                ZVALM(1) = ABS(EXP(ZHELP) - ZMODPS)
-              ENDDO
+              ZVALM(1) = ZMODPS*ZIGRID(1,1+IFLDOFF(IVAR))
             ENDIF
 
 !*          2.21  INSERT THE INTERPOLATED BACKGROUND ERROR TO CMA
 
             IF(ICMVNM.EQ.NVNUMB( 4)) THEN
               ZEXP = ((LOG(ZCMPPP)-LOG(ZCMPRL))/LOG(2.0))**2
-              ZFGER = ZVALM(1) + ZVALM(2)
-     &              - 2*EXP(-ZEXP/2.0)*SQRT(ZVALM(1))*SQRT(ZVALM(2))
-              ROBSAR(ILEV+NCMFGE) = ZFGER
+              ZFGER = ZVALM(1)*ZVALM(1) + ZVALM(2)*ZVALM(2)
+     &              - 2*EXP(-ZEXP/2.0)*ZVALM(1)*ZVALM(2)
+              ROBSAR(ILEV+NCMFGE) = SQRT(ZFGER)
             ELSE
               ROBSAR(ILEV+NCMFGE) = ZVALM(1)
             ENDIF
@@ -570,9 +608,13 @@
       WRITE(NULOUT,9991) 'ZIGRID   '
       DEALLOCATE (ZEGRID)
       WRITE(NULOUT,9991) 'ZEGRID   '
+      DEALLOCATE (ZVALH )
+      WRITE(NULOUT,9991) 'ZVALH    '
+      DEALLOCATE (ZPRSFI)
+      WRITE(NULOUT,9991) 'ZPRSFI   '
 
  9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)      
- 9991 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)      
+ 9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')      
 
 !-----------------------------------------------------------------------
 

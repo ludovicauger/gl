@@ -23,6 +23,7 @@
 !  SMANQ  : value for missing data
 !  NTPMER : land-use type for sea or lake
 !  NTPGLA : land-use type for ice-cap
+!  NSLICE : number of packet of latitudes which slice the domain.
 
 ! Fields characteristics
 !  - namelist -
@@ -50,6 +51,7 @@
       INTEGER NGLOBY 
       INTEGER NTPMER 
       INTEGER NTPGLA 
+      INTEGER NSLICE 
       REAL ELONSW 
       REAL ELATSW 
       REAL ELONNE 

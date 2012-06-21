@@ -56,12 +56,12 @@
 
       USE YOMDIM   , ONLY : NFLEVG
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-      USE YOMCT0   , ONLY : NCONF    ,LCRAYPVP ,LSIMOB
+      USE YOMCT0   , ONLY : NCONF    ,LCRAYPVP ,LSIMOB   ,LMESSP
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCT1   , ONLY : NTRAJE   ,N1POS    ,N1HIS    ,N1GDI    ,
      &            N1SDI    ,N1DHP    ,N1ISP    ,N1RES    ,N1XFU    ,
      &            N1MASS   ,N1DHFG   ,N1DHFZ   ,N1DHFD   ,N1CFU    ,
-     &            LRFILAF
+     &            LRFILAF  ,LTRAJGP
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
      &            SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,
      &            SPSV     ,SPSP     ,SPOR
@@ -135,6 +135,8 @@
       N1MASS=1
       N1RES=1
       LRFILAF=.TRUE.
+      LTRAJGP=.FALSE.
+      
 
 !        2.2 Modify default values according to LECMWF
 
@@ -142,6 +144,9 @@
       IF (LECMWF) THEN
         LRFILAF=.FALSE.
         N1ISP=0
+        IF(LMESSP) THEN
+          LTRAJGP=.TRUE.
+        ENDIF
       ELSE
         N1ISP=1
         IF (NCONF.EQ.701) NTRAJE=0

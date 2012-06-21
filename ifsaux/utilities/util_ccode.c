@@ -33,6 +33,7 @@
 #define util_cputime_  util_cputime
 #define util_walltime_ util_walltime
 #define util_ihpstat_  util_ihpstat
+#define util_remove_file_ util_remove_file
 #endif
 
 #ifdef CRAY
@@ -41,6 +42,7 @@
 #define util_abort_    UTIL_ABORT
 #define util_cputime_  UTIL_CPUTIME
 #define util_walltime_ UTIL_WALLTIME
+#define util_remove_file_ UTIL_REMOVE_FILE
 #endif
 
 FORTRAN_CALL
@@ -103,12 +105,30 @@ void util_igetenv_(_fcd envname, int *def, int *output
 
 
 FORTRAN_CALL
+void util_remove_file_(_fcd file, int *rc
+#ifndef CRAY
+		  , int file_len
+#endif
+) 
+{
+#ifdef CRAY
+  int file_len = _fcdlen(file);
+#endif
+  char *p_file = ALLOC(file_len+1,sizeof(*p_file));
+
+  COPY_TO(p_file, file, file_len);
+
+  *rc = remove(p_file);
+  
+  FREE(p_file);
+}
+
+FORTRAN_CALL
 void util_abort_()
 {
   abort();
   /* exit(35); */
 }
-
 
 /* Portable CPU-timer (User + Sys) ; also WALL CLOCK-timer */
 

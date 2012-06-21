@@ -1,7 +1,8 @@
       SUBROUTINE GETPREST(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
      &                    KFLPOS,KSBPOS,
      &                    KN,PVALUES,KDIM1,KDIM2,
-     &                    LDQC,LDBIAS,KOFFSET,PPREST,KPTFLG )
+     &                    LDQC,LDBIAS,KOFFSET,
+     &                    PPREST,KPTFLG,LDBIASCVT)
 
 !**** SUBROUTINE GETPREST - GET PRESSURE TENDENCY AND ITS FLAG
 
@@ -18,24 +19,26 @@
 !        CALL GETPREST(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
 !                      KFLPOS,KSBPOS,
 !                      KN,PVALUES,KDIM1,KDIM2,
-!                      LDQC,LDBIAS,KOFFSET,PPREST,KPTFLG )
+!                      LDQC,LDBIAS,KOFFSET,
+!                      PPREST,KPTFLG,LDBIASCVT)
 !     WHERE:
-!            KBOBTYP = BUFR OBS. TYPE
-!            KBCDTYP = BUFR CODE TYPE
-!            KBOTSQNO= BUFR OBS. TYPE SQ. NO.
-!            KBCDSQNO= BUFR SUBTYPE SQ. NO.
-!            KFLPOS  = FLAG POSITION ARRAY  
-!            KSBPOS  = SUB. VALUES POSITION ARRAY  
-!            KN      = BUFR REPORT SQ. NO.  
-!            KBCDSQNO= BUFR CODE TYPE SQ. NO.
-!            PVALUES = EXPANDED VALUES
-!            KDIM1   = DIMENSION 1
-!            KDIM2   = DIMENSION 2
-!            LDQC    = QC PRESENT
-!            LDBIAS  = BIAS CORRECTION PRESENT
-!            KOFFSET = LOOKUP TABLE OFFSET
-!            PPREST  = PRESSURE TENDENCY
-!            KPTFLG  = PRESSURE TENDENCY FLAG
+!            KBOBTYP  = BUFR OBS. TYPE
+!            KBCDTYP  = BUFR CODE TYPE
+!            KBOTSQNO = BUFR OBS. TYPE SQ. NO.
+!            KBCDSQNO = BUFR SUBTYPE SQ. NO.
+!            KFLPOS   = FLAG POSITION ARRAY  
+!            KSBPOS   = SUB. VALUES POSITION ARRAY  
+!            KN       = BUFR REPORT SQ. NO.  
+!            KBCDSQNO = BUFR CODE TYPE SQ. NO.
+!            PVALUES  = EXPANDED VALUES
+!            KDIM1    = DIMENSION 1
+!            KDIM2    = DIMENSION 2
+!            LDQC     = QC PRESENT
+!            LDBIAS   = BIAS CORRECTION PRESENT
+!            KOFFSET  = LOOKUP TABLE OFFSET
+!            PPREST   = PRESSURE TENDENCY
+!            KPTFLG   = PRESSURE TENDENCY FLAG
+!            LDBIASCVT= BIAS CORRECTED VALUE TAKEN
 
 !        GETPREST IS CALLED BY SUBROUTINE
 
@@ -111,7 +114,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IPREST,
-     &   ZPREST,IPTFLG)
+     &   ZPREST,IPTFLG,LDBIASCVT)
         PPREST = ZPREST
         KPTFLG = IPTFLG
 !*
@@ -156,7 +159,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IPREST,
-     &   ZPREST,IPTFLG)
+     &   ZPREST,IPTFLG,LDBIASCVT)
         PPREST = ZPREST
         KPTFLG = IPTFLG
 !*

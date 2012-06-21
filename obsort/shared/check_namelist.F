@@ -32,12 +32,12 @@
 
 c-----------------------------------------------------------------------
 
- 1    format(1x,'*** Error in CHECK_NAMELIST: Invalid ',a,' = ',i10,:,
+ 1    format(1x,'*** Error in CHECK_NAMELIST: Illegal ',a,' = ',i10,:,
      $     /,20x,a,i10,a,i10,a)
- 2    format(1x,'*** Error in CHECK_NAMELIST: Invalid ',a,' = ',
+ 2    format(1x,'*** Error in CHECK_NAMELIST: Illegal ',a,' = ',
      $     1p,g20.10,:,
      $     /,20x,a,g20.10,a,g20.10,a)
- 3    format(1x,'*** Error in CHECK_NAMELIST: Invalid ',a,' = ',L5,:,
+ 3    format(1x,'*** Error in CHECK_NAMELIST: Illegal ',a,' = ',L5,:,
      $     /,20x,a)
 
       ret_code = 0
@@ -75,45 +75,42 @@ c-----------------------------------------------------------------------
          ret_code = ret_code + 1
       endif
 
-      if (vnproc > 1) then
-         if (VNPROCA < 1) then
-            write(log_io,1)'VNPROCA',VNPROCA
-            ret_code = ret_code + 1
-         endif
-         
-         if (VNPROCB < 1) then
-            write(log_io,1)'VNPROCB',VNPROCB
-            ret_code = ret_code + 1
-         endif
-         
-         if (VNPROCA * VNPROCB /= vnproc) then
-            write(log_io,1)'VNPROCA x VNPROCB',VNPROCA * VNPROCB,
-     $           'Product not equal to "vnproc" =',vnproc
-            ret_code = ret_code + 1
-         endif
+      if (VNPROCA < 1) then
+         write(log_io,1)'VNPROCA',VNPROCA
+         ret_code = ret_code + 1
+      endif
+      
+      if (VNPROCB < 1) then
+         write(log_io,1)'VNPROCB',VNPROCB
+         ret_code = ret_code + 1
+      endif
+      
+      if (VNPROCA * VNPROCB /= vnproc) then
+         write(log_io,1)'VNPROCA x VNPROCB',VNPROCA * VNPROCB,
+     $        'Product not equal to "vnproc" =',vnproc
+         ret_code = ret_code + 1
       endif
 
-      if (nproc > 1) then
-         if (NPROCA < 1) then
-            write(log_io,1)'NPROCA',NPROCA
-            ret_code = ret_code + 1
-         endif
-         
-         if (NPROCB < 1) then
-            write(log_io,1)'NPROCB',NPROCB
-            ret_code = ret_code + 1
-         endif
-         
-         if (NPROCA * NPROCB /= nproc) then
-            write(log_io,1)'NPROCA x NPROCB',NPROCA * NPROCB,
-     $           'Product not equal to "nproc" =',nproc
-            ret_code = ret_code + 1
-         endif
+      if (NPROCA < 1) then
+         write(log_io,1)'NPROCA',NPROCA
+         ret_code = ret_code + 1
+      endif
+      
+      if (NPROCB < 1) then
+         write(log_io,1)'NPROCB',NPROCB
+         ret_code = ret_code + 1
+      endif
+      
+      if (NPROCA * NPROCB /= nproc) then
+         write(log_io,1)'NPROCA x NPROCB',NPROCA * NPROCB,
+     $        'Product not equal to "nproc" =',nproc
+         ret_code = ret_code + 1
       endif
 
       if (vnproc < nproc) then
-         write(log_io,1)'Virtual no. of. procs "vnproc" =',VNPROC,
-     $        'cannot be less than "nproc" =',NPROC
+         write(log_io,1)
+     $   'Virtual no. of. procs "vnproc" =',VNPROC,
+     $   'cannot be less than physical no. of procs "nproc" =',NPROC
          ret_code = ret_code + 1
       endif
 
@@ -281,7 +278,7 @@ c     prevented by this test
      $        'Must be >= 0 and <=',MAXWTMETH
          ret_code = ret_code + 1
       else
-         if ( NWTMETHOD == 100 .and. 
+         if ( (NWTMETHOD == 100 .or. NWTMETHOD == 107) .and. 
      $        (RUN_TYPE >= 0 .and. RUN_TYPE <= 2) ) then
             LWTINDEP = .TRUE.   ! Trigger independent sort per obstype
          endif

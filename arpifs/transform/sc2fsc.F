@@ -55,7 +55,7 @@
       USE YOMCT0   , ONLY : LMESSP
       USE YOMGEM   , ONLY : NMEN
       USE YOMSC2   , ONLY : NSTABUF
-      USE YOMMP    , ONLY : MYSETA   ,NPTRLS   ,NPSP
+      USE YOMMP    , ONLY : MYSETW   ,NPTRLS   ,NPSP
 
       IMPLICIT LOGICAL (L)
       REAL PU  (NPROMAG,NFLEVL)
@@ -75,7 +75,7 @@
 !     ------------------------------------------------------------------
 
       IF (LMESSP) THEN
-        IGLOFF=NPTRLS(MYSETA)-KGL1
+        IGLOFF=NPTRLS(MYSETW)-KGL1
       ELSE
         IGLOFF=0
       ENDIF 

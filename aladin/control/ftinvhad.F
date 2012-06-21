@@ -36,7 +36,7 @@
 
       USE YOMDIM   , ONLY : NDLSUR   ,NFLEVL   ,NPROMA   ,NPROMAG  ,
      &            NFGPUA   ,NG2D0    ,NG3D0    ,NGT0     ,NGPBLKS
-      USE YOMCT0   , ONLY : NFFTCR   ,NPROCB   ,NMESSP   ,NPRINTLEV,
+      USE YOMCT0   , ONLY : NFFTCR   ,NMESSP   ,NPRINTLEV,NPRTRV   ,
      &            LIOFOU1  ,LMESSP   ,LOUTPUT  ,LALLOPR  ,LELAM    ,
      &            LRUBC    
       USE YOMIOS   , ONLY : NIOFOU1  ,NBLIOIFB ,NBLIOIFD
@@ -53,15 +53,14 @@
 
       REAL ZGT0F(NPROMAG,NGT0+NFGPUA)
 
-      INTEGER ITABLE0(2*NMESSP,NG3D0+NG2D0,NPROCB)
-      INTEGER IVAR0(NPROCB)
+      INTEGER ITABLE0(2*NMESSP,NG3D0+NG2D0,NPRTRV)
+      INTEGER IVAR0(NPRTRV)
 
       INTERFACE
 #include "sc2rdfad.h"
       END INTERFACE
 
 
-      LOGICAL   :: LLFIRST=.TRUE.
 
 !     ------------------------------------------------------------------
 !*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
@@ -75,7 +74,7 @@
 
         IF( LOUTPUT.AND.LLFIRST )THEN
           LLFIRST=.FALSE.
-          DO JB=1,NPROCB
+          DO JB=1,NPRTRV
             WRITE(UNIT=NULOUT,FMT='('' FTINVHAD: ITABLE0 FOR B-SET'',I4)
      &         ') JB
             WRITE(UNIT=NULOUT,FMT='(20(1X,I4))')(ITABLE0(1,JJ,JB),
@@ -106,8 +105,10 @@
         ILATFLDS=IFLDSGT0
         IBUFLEN=MAX(NPROMAG*ILATFLDS,NPROMA*IFLDS*NGPBLKS)
         ZGT0F(:,:)=0.
+        CALL GSTATS(82,0)
         CALL TRGTOL(ZGT0F,PGT0,ILATFLDS,IFLDS,IBUFLEN,
      &   IVAR0,ITABLE0,IFLEN0)
+        CALL GSTATS(82,1)
       ELSE
 
 !       For the shared memory version only a plain copy is required
@@ -115,6 +116,7 @@
         ZGT0F(:,1:IFLDSGT0)=PGT0(:,1:IFLDSGT0,1)
       ENDIF
 
+      CALL GSTATS(32,0)
       CALL FTINVAD(KSTROW,KENDROW,ZGT0F,PWORK,KWORK,IFLDSGT0)
 
       IF(LDOROGTV)THEN
@@ -159,6 +161,7 @@
       CALL SC2RDFAD(LIOFOU1,KSTROW,KENDROW,IFLDSFLT,NSTAGT0B,
      &   ILENB,NIOFOU1,GT0BUF,NLENGT0B,ZGT0F,LDERR)
 
+      CALL GSTATS(32,1)
 !     ------------------------------------------------------------------
  9    FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 

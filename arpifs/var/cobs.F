@@ -1,4 +1,4 @@
-      SUBROUTINE COBS(KGL1,KGL2,KSTART,KPROF,KSTGLO,LDBLOCKS,PB1
+      SUBROUTINE COBS(KGL1,KGL2,KSTART,KPROF,KSTGLO,LDBLOCKS,KOBB1,PB1
      &               ,PGNORDL,PGNORDM,PESIG,PGM,POROG,PRCORI
      &               ,PUT,PVT,PTT,PQT,PO3T,PSPT
      &               ,PLT,PIT,PAT)
@@ -28,7 +28,7 @@
 !     -------------
 !        Original   : 92-03-31
 !     F.Bouttier   92-12-01 : Securities for small models
-!     V.Casse      93-05    : cleaning and use of GT1 and GPP for CANAR
+!     V.Casse      93-05    : cleaning and use of GT1 and GPP for CANARI
 !     M.Hamrud     95-03-01 : (F90 re-write)
 !     V.Casse      96-12    : interpolation in the model geometry
 !     F.Taillefer  97-05    : use of DL and DM for wind interpolation
@@ -48,7 +48,8 @@
       USE YOMDPHY  , ONLY : NGP      ,NGP5     ,NVCLIV   ,NVRADF
       USE YOMCT0   , ONLY : NCONF    ,LMLTSK   ,LIOGPP   ,LIOGP5   ,
      &            LCANARI  ,LOBSC1   ,LOBSREF  ,LRPLANE  ,
-     &            LMESSP
+     &            LMESSP   ,LCASIG
+      USE YOMCT0B  , ONLY : LECMWF
       USE YOMECTAB , ONLY : NTSLOTNO
       USE YOEPHY   , ONLY : LEPHYS
       USE YOMPHY   , ONLY : LSOLV
@@ -60,7 +61,8 @@
      &            NPCKFGP5 ,NEXPBGP5
       USE YOMGP5B  , ONLY : NLENGP5B ,GP5BUF   ,NSTAGP5B
       USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
-      USE PTRGP5   , ONLY : MTSLNU5  ,MQLINU5  ,MFSNNU5
+      USE PTRGP5   , ONLY : MTSLNU5  ,MQLINU5  ,MFSNNU5  ,MTRENU5  ,
+     &            MWRENU5
       USE PTRGPD5  , ONLY : MVFZ0F5  ,MVFALBF5 ,MVFEMISF5,MVFITM5  ,
      &            MVFVEG5
       USE PTRGP0   , ONLY : MXTRP20  ,MTSLNU0  ,MQLINU0  ,MFSNNU0  ,
@@ -72,7 +74,7 @@
 
       IMPLICIT LOGICAL (L)
 
-      REAL PB1(NPROMA,NFLDOBB1,NOBB1)
+      REAL PB1(NPROMA,NFLDOBB1,KOBB1)
       REAL PGNORDL(NPROMA),PGNORDM(NPROMA),PESIG(2*NFLEVG+1,NPROMA)
       REAL PGM(NPROMA),POROG(NPROMA),PRCORI(NPROMA)
       REAL PSPT(NPROMA)
@@ -82,7 +84,6 @@
       REAL ZPARITY(NFLDOBB1), ZGM(NPROMA), ZGP(NPROMA,NGP)
 
       INTERFACE
-#include "mgetbuf.h"
 #include "sc2rdg.h"
       END INTERFACE
 !    -------------------------------------------------------------------
@@ -149,20 +150,27 @@
       IOBB1EM = IOBB1AL  + 1
       IOBB1LS = IOBB1EM  + 1
       IOBB1VG = IOBB1LS  + 1
-      IOBB1PRW= IOBB1VG  + 1
-      IOBB1PRS= IOBB1PRW + 1
+      IF ( LCASIG ) THEN
 ! model errors
-      IOBB1EZ = IOBB1PRS + 1
-      IOBB1EH = IOBB1EZ  + NFLEVG
-      IOBB1EST= IOBB1EH  + NFLEVG
+        IOBB1EZ  = IOBB1VG + 1
+        IOBB1EH  = IOBB1EZ + NFLEVG
+        IOBB1EST = IOBB1EH + NFLEVG
+      ELSE
+        IOBB1EST = IOBB1VG
+      ENDIF
+      IF ( LCANARI ) THEN
+        IOBB1PRW = IOBB1EST + 1
+        IOBB1PRS = IOBB1PRW + 1
 ! surface climatology (NVCLIX)
-      IOBB1XOR = IOBB1EST + 1
-      IOBB1XTS = IOBB1XOR + 1
-      IOBB1XWS = IOBB1XTS + 1
-      IOBB1XWP = IOBB1XWS + 1
-      IOBB1XSN = IOBB1XWP + 1
-      IOBB1XTP = IOBB1XSN + 1
-
+        IOBB1XOR = IOBB1PRS + 1
+        IOBB1XTS = IOBB1XOR + 1
+        IOBB1XWS = IOBB1XTS + 0
+        IOBB1XWP = IOBB1XWS + 0
+        IOBB1XSN = IOBB1XWP + 1
+        IOBB1XTP = IOBB1XSN + 0
+      ELSE
+        IOBB1XTP = IOBB1EST
+      ENDIF
       IF ( LSOLV ) THEN
         IOBB1ARG= IOBB1XTP + 1
         IOBB1SAB= IOBB1ARG + 1
@@ -280,57 +288,56 @@
         ENDDO
 
         DO JROF = IST , IEND
-!          Note: there is no TL code for Canari obs, nor for LSOLV fields
-          IF ( LCANARI ) THEN
-            PB1(JROF,IOBB1TS,IB1) = ZGP(JROF,MTRENU0)
-            PB1(JROF,IOBB1WS,IB1) = ZGP(JROF,MWRENU0)
+          IF ( LCANARI .OR. LOBSC1 .OR. LOBSREF ) THEN
+            IF ( LECMWF ) THEN
+              PB1(JROF,IOBB1TS,IB1) = ZGP(JROF,MTSLNU0)
+              PB1(JROF,IOBB1WS,IB1) = ZGP(JROF,MQLINU0)
+            ELSE
+              PB1(JROF,IOBB1TS,IB1) = ZGP(JROF,MTRENU0)
+              PB1(JROF,IOBB1WS,IB1) = ZGP(JROF,MWRENU0)
+            ENDIF
             PB1(JROF,IOBB1SN,IB1) = ZGP(JROF,MFSNNU0)
             PB1(JROF,IOBB1Z0,IB1) = ZGP(JROF,MVFZ0F )
+!          Note: WL,ALBF,EMISF,FITM and FVEG are constants
             PB1(JROF,IOBB1WL,IB1) = 1.
             PB1(JROF,IOBB1AL,IB1) = ZGP(JROF,MVFALBF )
             PB1(JROF,IOBB1EM,IB1) = ZGP(JROF,MVFEMISF)
             PB1(JROF,IOBB1LS,IB1) = ZGP(JROF,MVFITM  )
             PB1(JROF,IOBB1VG,IB1) = ZGP(JROF,MVFVEG  )
-            PB1(JROF,IOBB1PRW,IB1) =
+!          Note: there is no TL code for Canari obs, nor for LSOLV fields
+            IF ( LCANARI ) THEN
+!              precipitations fields
+              PB1(JROF,IOBB1PRW,IB1) =
      &                  ZGP(JROF,MXTRP20  ) + ZGP(JROF,MXTRP20+1)
-            PB1(JROF,IOBB1PRS,IB1) =
+              PB1(JROF,IOBB1PRS,IB1) =
      &                  ZGP(JROF,MXTRP20+2) + ZGP(JROF,MXTRP20+3)
-
-! surface climatology (NVCLIX)
-            PB1(JROF,IOBB1XOR,IB1) = ZGP(JROF,MVXORO)
-            PB1(JROF,IOBB1XTS,IB1) = ZGP(JROF,MVXTSC)
-            PB1(JROF,IOBB1XWS,IB1) = ZGP(JROF,MVXPWS)
-            PB1(JROF,IOBB1XWP,IB1) = ZGP(JROF,MVXPWP)
-            PB1(JROF,IOBB1XSN,IB1) = ZGP(JROF,MVXSNO)
-            PB1(JROF,IOBB1XTP,IB1) = ZGP(JROF,MVXTPC)
-
+!              surface climatology (NVCLIX)
+              PB1(JROF,IOBB1XOR,IB1) = ZGP(JROF,MVXORO)
+              PB1(JROF,IOBB1XTS,IB1) = ZGP(JROF,MVXTSC)
+!              PB1(JROF,IOBB1XWS,IB1) = ZGP(JROF,MVXPWS)
+!              PB1(JROF,IOBB1XWP,IB1) = ZGP(JROF,MVXPWP)
+              PB1(JROF,IOBB1XSN,IB1) = ZGP(JROF,MVXSNO)
+!              PB1(JROF,IOBB1XTP,IB1) = ZGP(JROF,MVXTPC)
+            ENDIF
             IF ( LSOLV ) THEN
               PB1(JROF,IOBB1ARG,IB1) = ZGP(JROF,MVVARG)
               PB1(JROF,IOBB1SAB,IB1) = ZGP(JROF,MVVSAB)
               PB1(JROF,IOBB1HV ,IB1) = ZGP(JROF,MVVHV )
               IF (NVCLIV.GE.8) THEN
                 PB1(JROF,IOBB1Z0H,IB1) = ZGP(JROF,MVVZ0H)
-              ELSE
-                PB1(JROF,IOBB1Z0H,IB1) = 1.
               ENDIF
             ENDIF
-          ELSEIF ( LOBSC1 .OR. LOBSREF ) THEN
-            PB1(JROF,IOBB1TS,IB1) = ZGP(JROF,MTSLNU0)
-            PB1(JROF,IOBB1WS,IB1) = ZGP(JROF,MQLINU0)
-            PB1(JROF,IOBB1SN,IB1) = ZGP(JROF,MFSNNU0)
-            PB1(JROF,IOBB1Z0,IB1) = ZGP(JROF,MVFZ0F )
-!          Note: WL,ALBF,EMISF,FITM and FVEG are constants
-            PB1(JROF,IOBB1WL,IB1) = 1.
-            PB1(JROF,IOBB1AL,IB1) = ZGP(JROF,MVFALBF )
-            PB1(JROF,IOBB1EM,IB1) = ZGP(JROF,MVFEMISF)
-            PB1(JROF,IOBB1LS,IB1) = ZGP(JROF,MVFITM  )
-            PB1(JROF,IOBB1VG,IB1) = ZGP(JROF,MVFVEG  )
           ELSE
-            PB1(JROF,IOBB1TS,IB1) = ZGP(JROF,MTSLNU5 )
-            PB1(JROF,IOBB1WS,IB1) = ZGP(JROF,MQLINU5 )
+            IF ( LECMWF ) THEN
+              PB1(JROF,IOBB1TS,IB1) = ZGP(JROF,MTSLNU5 )
+              PB1(JROF,IOBB1WS,IB1) = ZGP(JROF,MQLINU5 )
+            ELSE
+              PB1(JROF,IOBB1TS,IB1) = ZGP(JROF,MTRENU5 )
+              PB1(JROF,IOBB1WS,IB1) = ZGP(JROF,MWRENU5 )
+            ENDIF
             PB1(JROF,IOBB1SN,IB1) = ZGP(JROF,MFSNNU5 )
             PB1(JROF,IOBB1Z0,IB1) = ZGP(JROF,MVFZ0F5 )
-!          Note: WL,ALBF,EMISF,FITM and FVEG are constants
+!            Note: WL,ALBF,EMISF,FITM and FVEG are constants
             PB1(JROF,IOBB1WL,IB1) = 1.
             PB1(JROF,IOBB1AL,IB1) = ZGP(JROF,MVFALBF5 )
             PB1(JROF,IOBB1EM,IB1) = ZGP(JROF,MVFEMISF5)
@@ -342,7 +349,7 @@
 
 !*       3.1.4 MODEL ERRORS FIELDS
 
-      IF ( LCANARI ) THEN
+      IF ( LCASIG ) THEN
         DO JLEV = 1 , NFLEVG
           ILEVEZ = IOBB1EZ + JLEV-1
           ILEVEH = IOBB1EH + JLEV-1

@@ -85,13 +85,18 @@
 
           IF (LPHYLIN) THEN
             ZTARG = PT(JL,JK)
-            ZOEALFA = 0.5*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.)
-            ZFOEEWL = R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
-            ZFOEEWI = R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
-            ZQS     =(ZOEALFA*ZFOEEWL+(1.-ZOEALFA)*ZFOEEWI)/
-     &       PAPRSF(JL,JK) 
-            Z1S=TANH(RLPAL2*(ZQS-ZQMAX))
-            ZQS=0.5*((1.-Z1S)*ZQS+(1.+Z1S)*ZQMAX) 
+            IF (ZTARG.GT.RTT) THEN
+              Z3ES=R3LES
+              Z4ES=R4LES
+            ELSE
+              Z3ES=R3IES
+              Z4ES=R4IES
+            ENDIF      
+            ZFOEEW = R2ES*EXP(Z3ES*(ZTARG-RTT)/(ZTARG-Z4ES))
+            ZQS    = ZFOEEW/PAPRSF(JL,JK) 
+            IF (ZQS.GT.ZQMAX) THEN
+              ZQS=ZQMAX
+            ENDIF    
           ELSE
             IF(KFLAG.EQ.1) THEN
               ZEW  = FOEEWMCU(PT(JL,JK))

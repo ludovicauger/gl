@@ -1,4 +1,3 @@
-CBIB * DECK COMMUN, FACOM1
 C**
 C---------------- VARIABLES "SIMPLES" GLOBALES -------------------------
 C
@@ -20,9 +19,6 @@ C     NCPCAD = Nombre maximum de caracteres possibles par nom de cadre.
 C     SPSMIN = Pression sol minimum   "     "    "     "      "    "
 C     SPSMAX = Pression sol maximum   "     "    "     "      "    "
 C     MPRESX = Pression maximum pour designer un niveau isobare
-C     MALTIX = Altitude maximum pour designer un niveau iso-altitude
-C     MPOTVX = Tourbillon potentiel maximum pour designer un niveau iso-PV
-C     MTETAX = Temperature potentiel maximum pour designer un niveau iso-THETA
 C     NBIMAC = Nombre de bits par mot machine
 C     NBIMAX = Nombre maximum de bits par valeur elementaire compactee
 C     NTYPTX = Type maximum reconnu de transformation horizontale
@@ -46,7 +42,7 @@ C     XLAP1D = Coefficients elementaires pour "laplacien" [n*(n+1)],
 C              ainsi que leurs inverses.
 C     XLAP2D = Cf. XLAP1D, mais etale dans un champ complet, et calcules
 C              pour les puissances 1 a JPUILA, ainsi que les inverses.
-C     XLAP1DA= ALADIN version 
+C     XLAP1DA= ALADIN version
 C     XLAP2DA= ALADIN version
 C**
 C--------- DESCRIPTIF DES ELEMENTS CONCERNANT UNE UNITE LOGIQUE --------
@@ -71,7 +67,10 @@ C     FLAP1D = Tableau des "puissances de laplacien" pour l'ecriture
 C                (n*(n+1))**NPUFLA()
 C          ( Ce dernier tableau n'est calcule que pour une
 C            puissance de laplacien non nulle )
-
+C
+C     CTNPRF = Prefixes de champ (re)connus.
+C     NIVDSC = Descripteurs associes aux prefixes (re)connus.
+C
 C**
 C----------- DESCRIPTIF DES ELEMENTS CONSTITUANT UN CADRE --------------
 C
@@ -107,8 +106,7 @@ C     NSFLAM = TOTAL NUMBER OF SPECTRAL COEFFICIENTS FOR LAM CASE
 C
       INTEGER NFIOUV, NCADEF, NIMSGA, NRFAGA, NBIPDG, NBICSP, NPUILA
       INTEGER NIGRIB, NCPCAD, NSTROI, NMIDPL, NBIMAC, NBIMAX, MPRESX
-      INTEGER MALTIX, MPOTVX, MTETAX, NXNIVV, NXTRON, NXLATI, NXLONG
-      INTEGER NTYPTX
+      INTEGER NXNIVV, NXTRON, NXLATI, NXLONG, NTYPTX
 C
       INTEGER NULIND (JPNXFA), NCAIND (JPNXCA)
       INTEGER NULOGI (JPNXFA), NUCADR (JPNXFA), NIVOMS (0:JPNXFA)
@@ -119,35 +117,35 @@ C
       INTEGER NXLOPA (JPNXCA), NULCAD (JPNXCA), NLCCAD (JPNXCA)
       INTEGER NLOPAR (JPXPAH,JPNXCA), NOZPAR (JPXIND,JPNXCA)
       INTEGER NVAPDG (JPNXCA), NTYPTR (JPNXCA), NGARDE (JPNXCA)
-      INTEGER NSFLAM (JPNXCA)
+      INTEGER NSFLAM (JPNXCA), NIVDSC (0:4,0:JPTNIV)
 C
-      REAL SPSMIN, SPSMAX, VRGLAS
+      REAL (KIND=JPDBLR) SPSMIN, SPSMAX, VRGLAS
 C
-      REAL SSLAPO (JPNXCA), SCLOPO (JPNXCA), SSLOPO (JPNXCA)
-      REAL SCODIL (JPNXCA), SINLAT (JPXGEO,JPNXCA)
-      REAL SFOHYB (2,0:JPXNIV,JPNXCA), SPREFE (JPNXCA)
-      REAL VRFICH (JPNXFA), FLAP1D (JPXTRO,JPNXFA) 
-      REAL FLAP1DA(JPXTRO*JPXTRO,JPNXFA)
-      REAL XLAP1D (JPXTRO,0:1), XLAP2D (2:JPXCSP,JPUILA,0:1)
-      REAL XLAP1DA (JPXTRO*JPXTRO,0:1)
-      REAL XLAP2DA (JPXTRO*JPXTRO,JPUILA,0:1)
+      REAL (KIND=JPDBLR) SSLAPO (JPNXCA), SCLOPO (JPNXCA)
+      REAL (KIND=JPDBLR) SCODIL (JPNXCA), SINLAT (JPXGEO,JPNXCA)
+      REAL (KIND=JPDBLR) SFOHYB (2,0:JPXNIV,JPNXCA), SPREFE (JPNXCA)
+      REAL (KIND=JPDBLR) VRFICH (JPNXFA), FLAP1D (JPXTRO,JPNXFA)
+      REAL (KIND=JPDBLR) FLAP1DA(JPXTRO*JPXTRO,JPNXFA)
+      REAL (KIND=JPDBLR) XLAP1D (JPXTRO,0:1), SSLOPO (JPNXCA)
+      REAL (KIND=JPDBLR) XLAP1DA (JPXTRO*JPXTRO,0:1)
+      REAL (KIND=JPDBLR) XLAP2D (2:JPXCSP,JPUILA,0:1)
+      REAL (KIND=JPDBLR) XLAP2DA (JPXTRO*JPXTRO,JPUILA,0:1)
 C
       INTEGER I1234, I5678, I3456, IXNVMS
 C
       LOGICAL LFAMUL, LFAMOP, LIGARD
       LOGICAL LNOMME (JPNXFA), LERRFA (0:JPNXFA), LCREAF (JPNXFA)
       LOGICAL LLFATA, LLMOER
-      LOGICAL LIMLAM(JPNXCA)
+      LOGICAL LIMLAM (JPNXCA)
 C
       CHARACTER*(JPXNOM) CNOMCA (JPNXCA), CIDENT (JPNXFA)
       CHARACTER*(JPXNOM) CLACTI, CLNOMA, CHAINC
-      CHARACTER CLMESS*132, CLNSPR*6
+      CHARACTER CLMESS*132, CLNSPR*6, CTNPRF (JPTNIV)*8
 C
       COMMON /FADIVR/ NFIOUV, NCADEF, LFAMUL, LFAMOP, VRGLAS, NIMSGA,
      S                NRFAGA, NBIPDG, NBICSP, NPUILA, NIGRIB, NCPCAD,
      S                NSTROI, NMIDPL, SPSMIN, SPSMAX, NBIMAC, NBIMAX,
-     S                MPRESX, MALTIX, MPOTVX, MTETAX,
-     S                LIGARD, NXNIVV, NXTRON, NXLATI, NXLONG,
+     S                MPRESX, LIGARD, NXNIVV, NXTRON, NXLATI, NXLONG,
      S                NTYPTX,         XLAP1D, XLAP2D,XLAP1DA, XLAP2DA,
      S                NULIND, NCAIND,
      S                NULCAD, NVAPDG, NGARDE, NLCCAD,
@@ -157,8 +155,7 @@ C
      S                NSTROF, NMFDPL, VRFICH, MADATE, FLAP1D,FLAP1DA,
      S                MTRONC, NNIVER, NLATIT, NXLOPA, NTYPTR,
      S                SSLAPO, SCLOPO, SSLOPO, SCODIL,
-     S                NLOPAR, NOZPAR, SINLAT, SFOHYB, SPREFE
+     S                NLOPAR, NOZPAR, SINLAT, SFOHYB, SPREFE, NIVDSC
 C
-      COMMON /FACHAR/ CNOMCA, CIDENT, CHAINC
+      COMMON /FACHAR/ CNOMCA, CIDENT, CHAINC, CTNPRF
 C
-CBIB * FIN DU DECK COMMUN FACOM1

@@ -1,5 +1,6 @@
       SUBROUTINE LAVENT(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN
-     &                 ,KSTEP,LDTWOTL,LD2TLFF1,LDSETTLS
+     &                 ,KSTEP,LDTWOTL,LD2TLFF1,LDSETTLS,LDELTRA
+     &                 ,PSGRTL,PSGRTM,PDTS2,PRCORI
      &                 ,PVETAH,PRDELP,PEVEL
      &                 ,PUT0,PVT0,PUT9,PVT9
      &                 ,PEDOTT9
@@ -40,6 +41,16 @@
 !                    physics / Other cases.
 !          LDSETTLS- .T./.F.: stable (spatio-temporal) / conventional (spatial)
 !                    extrapolations for t+dt/2 quantities in the SL2TL scheme.
+!          LDELTRA - .T./.F.: "Elegant"/Conventional algorithm of trajectory
+!                    research in the 2TLSL scheme.
+!          PSGRTL  - zonal component of the pressure force
+!                    (grad(phi)+RT grad(p)).
+!          PSGRTM  - meridian component of the pressure force.
+!          PDTS2   - 0.5*(time step) for the first time-integration step of
+!                    a leap-frog scheme or all time-integration steps of
+!                    a two-time level scheme; time step for the following
+!                    time-integration steps of a leap-frog scheme.
+!          PRCORI  - Coriolis parameter 2.OMEGA .
 !          PVETAH  - hybrid vertical coordinate eta on half layers.
 !          PRDELP  - 1/(delta p) on full layers.
 !          PEVEL   - ETADOT dP/dETA at t.
@@ -103,12 +114,16 @@
 !        Clive Temperton 96-03-06 : time-filtering removed from 2TL scheme
 !        Clive Temperton 98-03-04 : repair 3TL semi-Lagrangian scheme
 !        K. YESSAD 98-05-06: new quantities PURL9 and PVRL9 if LD2TLFF1=.T..
+!        I. GOSPODINOV and K. YESSAD 98-12-18: option LELTRA.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
       CHARACTER*1 CDCONF
 
 !     INPUT:
+      REAL PSGRTL(KPROMA,KFLEV)
+      REAL PSGRTM(KPROMA,KFLEV)
+      REAL PRCORI(KPROMA)
       REAL PVETAH(0:KFLEV)
       REAL PRDELP(KPROMA,KFLEV)
       REAL PEVEL(KPROMA,0:KFLEV)
@@ -134,37 +149,60 @@
 
       IF (LDTWOTL) THEN
 
-        DO JLEV=1,KFLEV
-          DO JROF=KSTART,KPROF
-            ZWRL0=0.5*(PEVEL(JROF,JLEV)+PEVEL(JROF,JLEV-1))
-     &       *(PVETAH(JLEV)-PVETAH(JLEV-1))*PRDELP(JROF,JLEV)
-            IF (KSTEP.LE.0) THEN
-              PURL0(JROF,JLEV)=PUT0(JROF,JLEV)
-              PVRL0(JROF,JLEV)=PVT0(JROF,JLEV)
+        IF (LDELTRA) THEN
+
+          DO JLEV=1,KFLEV
+            DO JROF=KSTART,KPROF
+              ZWRL0=0.5*(PEVEL(JROF,JLEV)+PEVEL(JROF,JLEV-1))
+     &         *(PVETAH(JLEV)-PVETAH(JLEV-1))*PRDELP(JROF,JLEV)
+              PURL0(JROF,JLEV)=PUT0(JROF,JLEV)-PDTS2*
+     &          (-PRCORI(JROF)*PVT0(JROF,JLEV)+PSGRTL(JROF,JLEV))
+              PVRL0(JROF,JLEV)=PVT0(JROF,JLEV)-PDTS2*
+     &          (PRCORI(JROF)*PUT0(JROF,JLEV)+PSGRTM(JROF,JLEV))
               PWRL0(JROF,JLEV)=ZWRL0
               PURL(JROF,JLEV)=PURL0(JROF,JLEV)
               PVRL(JROF,JLEV)=PVRL0(JROF,JLEV)
               PWRL(JROF,JLEV)=PWRL0(JROF,JLEV)
-            ELSE
-              IF(LDSETTLS) THEN
-                PURL0(JROF,JLEV)=2.*PUT0(JROF,JLEV)-1.*PUT9(JROF,JLEV)
-                PVRL0(JROF,JLEV)=2.*PVT0(JROF,JLEV)-1.*PVT9(JROF,JLEV)
-                PWRL0(JROF,JLEV)=2.*ZWRL0-1.*PEDOTT9(JROF,JLEV)
-                PURL(JROF,JLEV)=PUT0(JROF,JLEV)
-                PVRL(JROF,JLEV)=PVT0(JROF,JLEV)
-                PWRL(JROF,JLEV)=ZWRL0
-              ELSE
-                PURL0(JROF,JLEV)=1.5*PUT0(JROF,JLEV)-0.5*PUT9(JROF,JLEV)
-                PVRL0(JROF,JLEV)=1.5*PVT0(JROF,JLEV)-0.5*PVT9(JROF,JLEV)
-                PWRL0(JROF,JLEV)=1.5*ZWRL0-0.5*PEDOTT9(JROF,JLEV)
+            ENDDO
+          ENDDO
+
+        ELSE
+
+          DO JLEV=1,KFLEV
+            DO JROF=KSTART,KPROF
+              ZWRL0=0.5*(PEVEL(JROF,JLEV)+PEVEL(JROF,JLEV-1))
+     &         *(PVETAH(JLEV)-PVETAH(JLEV-1))*PRDELP(JROF,JLEV)
+              IF (KSTEP.LE.0) THEN
+                PURL0(JROF,JLEV)=PUT0(JROF,JLEV)
+                PVRL0(JROF,JLEV)=PVT0(JROF,JLEV)
+                PWRL0(JROF,JLEV)=ZWRL0
                 PURL(JROF,JLEV)=PURL0(JROF,JLEV)
                 PVRL(JROF,JLEV)=PVRL0(JROF,JLEV)
                 PWRL(JROF,JLEV)=PWRL0(JROF,JLEV)
-               ENDIF
-            ENDIF
-            PEDOTT9(JROF,JLEV)=ZWRL0
+              ELSE
+                IF(LDSETTLS) THEN
+                  PURL0(JROF,JLEV)=2.*PUT0(JROF,JLEV)-1.*PUT9(JROF,JLEV)
+                  PVRL0(JROF,JLEV)=2.*PVT0(JROF,JLEV)-1.*PVT9(JROF,JLEV)
+                  PWRL0(JROF,JLEV)=2.*ZWRL0-1.*PEDOTT9(JROF,JLEV)
+                  PURL(JROF,JLEV)=PUT0(JROF,JLEV)
+                  PVRL(JROF,JLEV)=PVT0(JROF,JLEV)
+                  PWRL(JROF,JLEV)=ZWRL0
+                ELSE
+                  PURL0(JROF,JLEV)=
+     &             1.5*PUT0(JROF,JLEV)-0.5*PUT9(JROF,JLEV)
+                  PVRL0(JROF,JLEV)=
+     &             1.5*PVT0(JROF,JLEV)-0.5*PVT9(JROF,JLEV)
+                  PWRL0(JROF,JLEV)=1.5*ZWRL0-0.5*PEDOTT9(JROF,JLEV)
+                  PURL(JROF,JLEV)=PURL0(JROF,JLEV)
+                  PVRL(JROF,JLEV)=PVRL0(JROF,JLEV)
+                  PWRL(JROF,JLEV)=PWRL0(JROF,JLEV)
+                ENDIF
+              ENDIF
+              PEDOTT9(JROF,JLEV)=ZWRL0
+            ENDDO
           ENDDO
-        ENDDO
+
+        ENDIF
 
         IF (LD2TLFF1) THEN
           PURL9(KSTART:KPROF,1:KFLEV)=PUT0(KSTART:KPROF,1:KFLEV)

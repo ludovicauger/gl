@@ -1,4 +1,4 @@
-       SUBROUTINE SETC(XLAT,XLON,PROFB,KSFTYP,C,CREL)
+       SUBROUTINE SETC(XLAT,XLON,PSSVB,KSFTYP,C,CREL)
 
 ! ROUTINE.
 ! --------
@@ -11,13 +11,13 @@
 
 ! INTERFACE.
 ! ----------
-!     CALL SETC(XLAT,XLON,PROFB,KSFTYP,C,CREL)
+!     CALL SETC(XLAT,XLON,PSSVB,KSFTYP,C,CREL)
 
 ! INPUT.
 ! ------
 !   XLAT   - TOVS lat         
 !   XLON   - TOVS lon         
-!   PROFB  - model background profile
+!   PSSVB  - model background surface skin variables
 !   KSFTYP - TOVS surface type (0=land/1=sea)
 
 ! OUTPUT.
@@ -44,7 +44,7 @@
 !  Dummy Variables
 
       REAL,    INTENT(IN)  :: XLAT, XLON
-      REAL,    INTENT(IN)  :: PROFB(JPTLNPF)
+      REAL,    INTENT(IN)  :: PSSVB(JPRTSSV)
       INTEGER, INTENT(IN)  :: KSFTYP
       REAL,    INTENT(OUT) :: C(JPTLNPF,JPTLNPF), CREL(JPTLNPF,JPTLNPF)
 
@@ -52,7 +52,6 @@
 
 #include "combker.h"
 #include "comauxdv.h"
-#include "cplevs.h"
 
 !  Local Variables
 
@@ -62,8 +61,11 @@
 
       INTEGER :: i, IL, J
 
-      REAL :: POLFAC(JPTLNPF) = (/ (1.0,i=1,10), 0.5, (1.0,i=1,29),
-     *                            (1.0,i=1,27) /)
+      REAL :: POLFAC(JPTLNPF) = (/ (1.0,i=1,JPTLNPF) /)   ! Set to one for all levels rather
+                                                          ! than treat 10mb differently
+
+!      REAL :: POLFAC(JPTLNPF) = (/ (1.0,i=1,7), 0.5, (1.0,i=1,35),
+!     *                             (1.0,i=1,98) /)
 
 ! Start of Routine
 ! ----------------
@@ -88,7 +90,7 @@
       XMULT(1:JPTLNPF) = 1.0
 
       IF (XLAT <= -50.0) THEN
-        XMULT(11:40) = MIN((1.0-(XLAT+50.0)/10.0),3.0)*POLFAC(11:40)
+        XMULT(8:43) = MIN((1.0-(XLAT+50.0)/10.0),3.0)*POLFAC(8:43)
       ENDIF
 
       DO I=1, JPTLNPF
@@ -115,7 +117,7 @@
 !    *  'LAND SURFACE FORECAST ERROR INFLATED ', XLAT, XLON
       ENDIF
 
-      IF ((KSFTYP == 1) .AND. (PROFB(IOFS+3) <= 271.45)) THEN
+      IF ((KSFTYP == 1) .AND. (PSSVB(1) <= 271.45)) THEN
         C(IOFS+1,IOFS+1)    = 16.0
         C(IOFS+3,IOFS+3)    = 20.25
         CREL(IOFS+1,IOFS+1) = 16.0

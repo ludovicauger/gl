@@ -30,18 +30,21 @@
 !        Original : 95-02-26
 !        Modified : 95-06-07  F90-LD
 !----------------------------------------------------------------------
-      USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2
+      USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,nump
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPT      ,SPSPD   ,
      &                      SPSP     ,SPEVELT1
       USE YEMSP    , ONLY : SPA1
       USE YEMSPBC  , ONLY : SPA3BC   ,SPA2BC   ,SPA1BC   ,SPEVELT0,
      &                      SPEVELT9
-      USE YOMDYN   , ONLY : SITR     ,TDT      ,BETADT   ,SITLAF
+      USE YOMDYN   , ONLY : SITR     ,TDT      ,BETADT   ,SITLAF  ,
+     &                      SIRPRN   ,SITRUB   ,SIPRUB
       USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD     ,RKAPPA
       USE YOMCT0   , ONLY : LRUBC    ,LNHDYN
       USE YOMCT3   , ONLY : NSTEP
       USE YEMDYN   , ONLY : XKCOEF
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+      USE YOMLAP   , ONLY : MYMS
+      USE YEMLAP   , ONLY : NCPLM    ,NPME
       IMPLICIT LOGICAL (L)
       CHARACTER*1 CDCONF
 !* local arrays
@@ -64,50 +67,57 @@
         SPA2(:,:)   = SPA2BC(:,:)
         SPA1(:,:)   = SPA1BC(:,:)
 !----------------------------------------------------------------------
-C     3. Comput. of (m*Eta_top_dot) spectr. coef.
-C     ------------------------------------------
+!     3. Comput. of (m*Eta_top_dot) spectr. coef.
+!     ------------------------------------------
         IF (LRUBC) THEN
-C-------------------------------------------------------
-          STPUB=0.0
-          SPPUB=0.0
-C------------------------------------------------------
           ZBDT=0.5*TDT*BETADT
+          JA=1 
           IF (NSTEP==0) THEN
-            DO JSE=1,NSPEC2
-              SPEVELT1(JSE)=sign(1.,TDT)*XKCOEF((JSE-1)/4+1)*ZGPT(JSE)
-              ZEVITER(JSE)=0.
-            ENDDO
+            DO JMLOC=1,NUMP
+              IM=MYMS(JMLOC)
+              DO JN=0,NCPLM(IM)-1
+                IN=NPME(IM)+JN
+                DO JB=0,3
+                  SPEVELT1(JA+JB)=SIGN(1.,TDT)*ZGPT(JA+JB)*XKCOEF(IN)
+                  ZEVITER (ja+jb)=0.
+                ENDDO
+                JA=JA+4
+              ENDDO
+            ENDDO  
             SPEVELT9=SPEVELT1
-            SPEVELT0=SPEVELT1
+            SPEVELT0=SPEVELT1 
           ELSE
             SPEVELT9=SPEVELT0
             SPEVELT0=SPEVELT1
-            DO JSE=1,NSPEC2
-              SPEVELT1(JSE)=sign(1.,TDT)*XKCOEF((JSE-1)/4+1)*ZGPT(JSE)
-              ZEVITER(JSE)=ZBDT*(SPEVELT1(JSE)-
-     &                   2*SPEVELT0(JSE)+SPEVELT9(JSE))
+            DO JMLOC=1,NUMP
+              IM=MYMS(JMLOC)
+              DO JN=0,NCPLM(IM)-1
+                IN=NPME(IM)+JN
+                DO JB=0,3
+                  SPEVELT1(JA+JB)=SIGN(1.,TDT)*ZGPT(JA+JB)*XKCOEF(IN)
+                  ZEVITER (JA+JB)=ZBDT*(SPEVELT1(JA+JB)-
+     &                   2*SPEVELT0(JA+JB)+SPEVELT9(JA+JB)) 
+                ENDDO
+                JA=JA+4
+              ENDDO
             ENDDO
-          ENDIF
-C
-C
-C*    4. Make corrections related to RUBC
-C    ----------------------
-C
-C STPUB, SPPUB is only provisional tuning solution,
-C   should be replaced by introduction of new special
-C   SITRUB, SIPRUB coeficients
+          ENDIF   
+!
+!*    4. Make corrections related to RUBC
+!    ----------------------
+!
           DO JLEV = 1, NFLSUR
             DO JSE  = 1, NSPEC2
-             SPT(JLEV,JSE)=SPT(JLEV,JSE)+STPUB*SITR*RKAPPA*ZEVITER(JSE)/
+             SPT(JLEV,JSE)=SPT(JLEV,JSE)+SITRUB*RKAPPA*ZEVITER(JSE)/
      S                            SITLAF(JLEV)
-             SPSP(JSE)=SPSP(JSE)+SPPUB*ZEVITER(JSE)
+             SPSP(JSE)=SPSP(JSE)+SIPRUB*ZEVITER(JSE)*SIRPRN
             ENDDO
           ENDDO
         ENDIF
 
-C*    5. Make corrections.
-C    ----------------------
-C
+!*    5. Make corrections for NH case.
+!    ----------------------
+!
         IF (LNHDYN) THEN
           SPT(:,:)   = SPT(:,:)   - RD*SITR*ZYITER(:,:)/RCVD
           SPSPD(:,:) = SPSPD(:,:) - RCPD *  ZYITER(:,:)/RCVD

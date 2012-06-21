@@ -40,37 +40,48 @@
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of LRPOLE in YOMCT0.
 !          - removal of code under LRPOLE.
+!        Modified 98-12-04 C. Fischer: merge with SUESTAONL (Aladin)
 !     ------------------------------------------------------------------
 
-      USE YOMMP    , ONLY : NPRCIDS  ,LAPPLE   ,LSPLIT   ,MYSETA   ,
-     &            MYSETB   ,NSTA     ,NONL     ,NPTRFRSTLAT,NFRSTLAT ,
-     &            NLSTLAT  ,NFRSTLOFF,NAPLAT   ,NPTRFLOFF
-      USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGSAG   ,NDGEN    ,
-     &            NDGENL   ,NDLON    ,NPROMA   ,NDGSUR
+      USE YOMMP    , ONLY : NPRCIDS  ,LAPPLE   ,LSPLIT   ,MYPROC   ,
+     &            MYSETA   ,MYSETB   ,NSTA     ,NONL     ,NPTRFRSTLAT,
+     &            NFRSTLAT ,NLSTLAT  ,NFRSTLOFF,NAPLAT   ,NPTRFLOFF,
+     &            NPTRLS   ,NULTPP   ,MYSETW
+      USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,
+     &            NDGENL   ,NDLON    ,NPROMA   ,NPROMAG  ,NDGSUR
       USE YOMLUN   , ONLY : NULOUT
+      USE YOMSC2   , ONLY : NSTABUF
       USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,RMUCEN   ,
-     &            RLOCEN   ,RSTRET   ,TEQREF   ,RNLGINC
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,
-     &            LMESSP   ,LOUTPUT  ,LMPDIAG
+     &            RLOCEN   ,RSTRET   ,RNLGINC
+      USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,NPRTRNS  ,
+     &            NPRINTLEV,LALLOPR  ,LMESSP   ,LOUTPUT  ,LMPDIAG  ,
+     &            LELAM
       USE YOMTAG   , ONLY : MTAGPART
       USE YOMMPI   , ONLY : MINTET
 
       IMPLICIT LOGICAL (L)
 #include "namgem.h"
 
-      INTEGER IXPTLAT(NDGEN), ILSTPTLAT(NDGEN), INTOTRE(NPROCB)
-      INTEGER ICHK(NDLON,NDGL), ICOMBUF(NDGL*NPROCB*2)
+      INTEGER IXPTLAT(NDGENG), ILSTPTLAT(NDGENG), INTOTRE(NPRGPEW)
+      INTEGER ICHK(NDLON,NDGLG), ICOMBUF(NDGLG*NPRGPEW*2)
 
 !      -----------------------------------------------------------------
 
-      IDWIDE=NDGL/2
-      IBUFLEN=NDGL*NPROCB*2
+      IF (LELAM) THEN
+        IDWIDE=(NDGLG-NDGSAG+1)/2
+        IBUFLEN=(NDGLG-NDGSAG+1)*NPRGPEW*2
+        IDGLG=NDGLG-NDGSAG+1
+      ELSE
+        IDWIDE=NDGLG/2
+        IBUFLEN=NDGLG*NPRGPEW*2
+        IDGLG=NDGLG
+      ENDIF
       IF (NDGSAG.LE.0) THEN
         I1 = MAX(NFRSTLAT(MYSETA)-NFRSTLOFF,     1-IDWIDE)
         I2 = MIN(NLSTLAT (MYSETA)-NFRSTLOFF,NDGENL+IDWIDE)
       ELSE
         I1 = MAX(   1,NFRSTLAT(MYSETA)-NFRSTLOFF)
-        I2 = MIN(NDGL,NLSTLAT (MYSETA)-NFRSTLOFF)
+        I2 = MIN(IDGLG,NLSTLAT (MYSETA)-NFRSTLOFF)
       ENDIF
 
       ILEN = NLSTLAT(MYSETA) - NFRSTLAT(MYSETA)+1
@@ -79,14 +90,44 @@
         IGPTPRSETS = IGPTPRSETS+NLOENG(JGL)
       ENDDO
 
+      IGPTOT = 0
+      DO JGL=1,NDGLG
+        IGPTOT = IGPTOT+NLOENG(JGL)
+      ENDDO
+
       IF (LSPLIT) THEN
-        IF (MYSETA.LE.KRESTM.OR.KRESTM.EQ.0) THEN 
-          IGPTS = KMEDIAP
-          IGPTA = KMEDIAP*(MYSETA-1)
+        IF (LELAM) THEN
+
+          IF (MYSETA.LE.KRESTM.AND.KRESTM.NE.0) THEN
+            IF (MYSETA.NE.NPRGPNS) THEN
+              IGPTS = KMEDIAP+1
+            ELSE
+              IGPTS = IGPTOT-((KMEDIAP+1)*(MYSETA-1))
+            ENDIF
+            IGPTA = (KMEDIAP+1)*(MYSETA-1)
+          ELSE
+            IF (MYSETA.NE.NPRGPNS) THEN
+              IGPTS = KMEDIAP
+              IGPTA = (KMEDIAP+1)*KRESTM+KMEDIAP*(MYSETA-KRESTM-1)
+            ELSE
+              IGPTS = IGPTOT-((KMEDIAP+1)*KRESTM+
+     &         KMEDIAP*(NPRGPNS-KRESTM-1))
+              IGPTA = (KMEDIAP+1)*KRESTM+KMEDIAP*(NPRGPNS-KRESTM-1)
+            ENDIF
+          ENDIF
+
         ELSE
-          IGPTS = KMEDIAP-1
-          IGPTA = KMEDIAP*KRESTM+IGPTS*(MYSETA-1-KRESTM)
+
+          IF (MYSETA.LE.KRESTM.OR.KRESTM.EQ.0) THEN 
+            IGPTS = KMEDIAP
+            IGPTA = KMEDIAP*(MYSETA-1)
+          ELSE
+            IGPTS = KMEDIAP-1
+            IGPTA = KMEDIAP*KRESTM+IGPTS*(MYSETA-1-KRESTM)
+          ENDIF
+
         ENDIF
+
       ELSE
         IGPTA = IGPTPRSETS
         IGPTS = 0
@@ -94,8 +135,8 @@
           IGPTS = IGPTS+NLOENG(JGL)
         ENDDO
       ENDIF
-      IGPTSP = IGPTS/NPROCB
-      IREST = IGPTS-NPROCB*IGPTSP
+      IGPTSP = IGPTS/NPRGPEW
+      IREST = IGPTS-NPRGPEW*IGPTSP
       IXPTLAT(1) = IGPTA-IGPTPRSETS+1
       ILSTPTLAT(1) = NLOENG(NFRSTLAT(MYSETA))
       INPLAT = NLOENG(NFRSTLAT(MYSETA))-IXPTLAT(1)+1
@@ -106,8 +147,8 @@
       ENDDO
       ILSTPTLAT(ILEN) = NLOENG(NLSTLAT(MYSETA))-INPLAT+IGPTS
 
-      DO JB=1,NPROCB
-        DO JGL=1,NDGL+NPROCA-1
+      DO JB=1,NPRGPEW
+        DO JGL=1,NDGLG+NPRGPNS-1
           NSTA(JGL,JB)=0
           NONL(JGL,JB)=0
         ENDDO
@@ -117,8 +158,8 @@
 
 !  orange pealing grid point decomposition
 !  ---------------------------------------
-        LLALLAT=(NPROCA.EQ.1)
-        DO JB=1,NPROCB
+        LLALLAT=(NPRGPNS.EQ.1)
+        DO JB=1,NPRGPEW
 
           IF (JB.LE.IREST) THEN
             IPTSRE = IGPTSP+1
@@ -140,7 +181,7 @@
                   INXLAT=JGL
                   IPART=1
                   GOTO 722
-                ELSEIF (NFRSTLAT(MYSETA)+JGL-1.GT.NDGL-NAPLAT .AND.
+                ELSEIF (NFRSTLAT(MYSETA)+JGL-1.GT.NDGLG-NAPLAT .AND.
      &                  (IPART.NE.1.OR.LLALLAT)) THEN
                   ZLAT=MIN(ZLAT1,ZLAT)
                   INXLAT=JGL
@@ -169,7 +210,7 @@
 
 !  apple pealing grid point decomposition
 !  --------------------------------------
-        DO JB=1,NPROCB
+        DO JB=1,NPRGPEW
           IF (JB.LE.IREST) THEN
             INTOTRE(JB)=IGPTSP+1
           ELSE
@@ -191,7 +232,7 @@
           ENDIF
           INTOTRE(IBS)=INTOTRE(IBS)-IPONL
           IF (INTOTRE(IBS).EQ.0) THEN
-            IF (JGL.EQ.ILEN.AND.IBS.EQ.NPROCB)  GO TO 755
+            IF (JGL.EQ.ILEN.AND.IBS.EQ.NPRGPEW)  GO TO 755
             IF (IPSTA+IPONL-1.EQ.NLOENG(NFRSTLAT(MYSETA)+JGL-1)) THEN
               IPSTA = 1
               IF (JGL+1.GE.I1.AND.JGL+1.LE.I2) THEN
@@ -220,81 +261,84 @@
 ! Exchange local partitioning info to produce global view
 ! Only set A masters (i.e. mysetb=1) need to send to all
 
-      IF( MYSETB.EQ.1 )THEN
-        IPOS=0
-        DO JB=1,NPROCB
-          DO JGL=1,NLSTLAT(MYSETA)-NFRSTLAT(MYSETA)+1
-            IPOS=IPOS+1
-            ICOMBUF(IPOS)=NSTA(NPTRFLOFF+JGL,JB)
-            IPOS=IPOS+1
-            ICOMBUF(IPOS)=NONL(NPTRFLOFF+JGL,JB)
+      IF( NPROC.GT.1 )THEN
+        IF( MYSETB.EQ.1 )THEN
+          IPOS=0
+          DO JB=1,NPRGPEW
+            DO JGL=1,NLSTLAT(MYSETA)-NFRSTLAT(MYSETA)+1
+              IPOS=IPOS+1
+              ICOMBUF(IPOS)=NSTA(NPTRFLOFF+JGL,JB)
+              IPOS=IPOS+1
+              ICOMBUF(IPOS)=NONL(NPTRFLOFF+JGL,JB)
+            ENDDO
           ENDDO
-        ENDDO
-        IF( IPOS.GT.IBUFLEN )THEN
-          CALL ABOR1(' SUMP: SEND BUFFER TOO SMALL FOR GLOBAL INFO')
-        ENDIF
-        IF( NPROC.GT.1 )THEN
+          IF( IPOS.GT.IBUFLEN )THEN
+            CALL ABOR1(
+     +            ' SUSTAONL: SEND BUFFER TOO SMALL FOR GLOBAL INFO')
+          ENDIF
           ILSEND=IPOS
-          DO JB=1,NPROCB
-            DO JA=1,NPROCA
-              ISEND=(JB-1)*NPROCA+JA
-              ITAG=MTAGPART+ISEND
-              CALL MPE_SEND(ICOMBUF,ILSEND,MINTET,NPRCIDS(ISEND),
-     &                      ITAG,0,0,0,IERR)
-              IF (IERR.LT.0) THEN
-                CALL ABOR1(' SUMP: ERROR IN MPE_SEND GLOBAL INFO')
+          DO JB=1,NPRGPEW
+            DO JA=1,NPRGPNS
+              CALL SET2PE(ISEND,JA,JB,0,0)
+              IF(ISEND.NE.MYPROC) THEN
+                ITAG=MTAGPART+ISEND
+                CALL MPE_SEND(ICOMBUF,ILSEND,MINTET,NPRCIDS(ISEND),
+     &                        ITAG,0,0,0,IERR)
+                IF (IERR.LT.0) THEN
+                  CALL ABOR1(' SUSTAONL: ERROR IN MPE_SEND GLOBAL INFO')
+                ENDIF
               ENDIF
             ENDDO
           ENDDO
         ENDIF
-      ENDIF
-      DO JA=1,NPROCA
-        IF( NPROC.GT.1 )THEN
-          ILEN=(NLSTLAT(JA)-NFRSTLAT(JA)+1)*NPROCB*2
-          IRECV=JA
-          ITAG=MTAGPART+(MYSETB-1)*NPROCA+MYSETA
-          CALL MPE_RECV(ICOMBUF,ILEN,MINTET,NPRCIDS(IRECV),
-     &                  ITAG,0,0,0,ILRECV,IRCVID,IRCVTG,IERR)
-          IF (IERR.LT.0 .OR. ILRECV.NE.ILEN ) THEN
-            CALL ABOR1(' SUMP: ERROR IN MPE_RECV GLOBAL INFO')
+        DO JA=1,NPRGPNS
+          ILEN=(NLSTLAT(JA)-NFRSTLAT(JA)+1)*NPRGPEW*2
+          CALL SET2PE(IRECV,JA,1,0,0)
+          IF(IRECV.NE.MYPROC) THEN
+            ITAG=MTAGPART+MYPROC
+            CALL MPE_RECV(ICOMBUF,ILEN,MINTET,NPRCIDS(IRECV),
+     &                    ITAG,0,0,0,ILRECV,IRCVID,IRCVTG,IERR)
+            IF (IERR.LT.0 .OR. ILRECV.NE.ILEN ) THEN
+              CALL ABOR1(' SUSTAONL: ERROR IN MPE_RECV GLOBAL INFO')
+            ENDIF
+            IGL1 = NFRSTLAT(JA)
+            IGL2 = NLSTLAT(JA)
+            IPOS=0
+            DO JB=1,NPRGPEW
+              DO JGL=IGL1,IGL2
+                IGL=NPTRFRSTLAT(JA)+JGL-IGL1
+                IPOS=IPOS+1
+                NSTA(IGL,JB)=ICOMBUF(IPOS)
+                IPOS=IPOS+1
+                NONL(IGL,JB)=ICOMBUF(IPOS)
+              ENDDO
+            ENDDO
           ENDIF
-        ENDIF
-        IGL1 = NFRSTLAT(JA)
-        IGL2 = NLSTLAT(JA)
-        IPOS=0
-        DO JB=1,NPROCB
-          DO JGL=IGL1,IGL2
-            IGL=NPTRFRSTLAT(JA)+JGL-IGL1
-            IPOS=IPOS+1
-            NSTA(IGL,JB)=ICOMBUF(IPOS)
-            IPOS=IPOS+1
-            NONL(IGL,JB)=ICOMBUF(IPOS)
-          ENDDO
         ENDDO
-      ENDDO
+      ENDIF
 
 ! Confirm consistency of global partitioning, specifically testing for
 ! multiple assignments of same grid point and unassigned grid points
 
       LLABORT=.FALSE.
-      DO JGL=1,NDGL
+      DO JGL=1,NDGLG
         DO JL=1,NLOENG(JGL)
           ICHK(JL,JGL)=1
         ENDDO
       ENDDO
-      DO JA=1,NPROCA
+      DO JA=1,NPRGPNS
         IGLOFF=NPTRFRSTLAT(JA)
-        DO JB=1,NPROCB
+        DO JB=1,NPRGPEW
           IGL1 = NFRSTLAT(JA)
           IGL2 = NLSTLAT(JA)
           DO JGL=IGL1,IGL2
             IGL=IGLOFF+JGL-IGL1
             DO JL=NSTA(IGL,JB),NSTA(IGL,JB)+NONL(IGL,JB)-1
               IF( ICHK(JL,JGL).NE.1 )THEN
-                WRITE(nulout,'(" SUMP : seta=",i4," setb=",i4,
+                WRITE(nulout,'(" SUSTAONL : seta=",i4," setb=",i4,
      &            " row=",I4," sta=",I4," INVALID GRID POINT")')
      &            JA,JB,JGL,JL
-                WRITE(0     ,'(" SUMP : seta=",i4," setb=",i4,
+                WRITE(0     ,'(" SUSTAONL : seta=",i4," setb=",i4,
      &            " ROW=",I4," sta=",I4," INVALID GRID POINT")')
      &            JA,JB,JGL,JL
                 LLABORT=.TRUE.
@@ -304,19 +348,19 @@
           ENDDO
         ENDDO
       ENDDO
-      DO JGL=1,NDGL
+      DO JGL=1,NDGLG
         DO JL=1,NLOENG(JGL)
           IF( ICHK(JL,JGL).NE.2 )THEN
-            WRITE(nulout,'(" SUMP : row=",i4," sta=",i4,
+            WRITE(nulout,'(" SUSTAONL : row=",i4," sta=",i4,
      &        " GRID POINT NOT ASSIGNED")') JGL,JL
             LLABORT=.TRUE.
           ENDIF
         ENDDO
       ENDDO
       IF( LLABORT )THEN
-        WRITE(nulout,'(" SUMP : inconsistent partitioning")')
-        WRITE(0     ,'(" SUMP : inconsistent partitioning")')
-        CALL ABOR1(' SUMP: inconsistent partitioning')
+        WRITE(nulout,'(" SUSTAONL : inconsistent partitioning")')
+        WRITE(0     ,'(" SUSTAONL : inconsistent partitioning")')
+        CALL ABOR1(' SUSTAONL: inconsistent partitioning')
       ENDIF
 
       IF (.NOT.LMESSP.AND.NDGSUR.GT.0) THEN
@@ -333,10 +377,10 @@
         WRITE(UNIT=NULOUT,FMT='('' '')')
         WRITE(UNIT=NULOUT,FMT='('' PARTITIONING INFORMATION '')')
         WRITE(UNIT=NULOUT,FMT='('' '')')
-        IPROCB=MIN(32,NPROCB)
+        IPROCB=MIN(32,NPRGPEW)
         WRITE(UNIT=NULOUT,FMT='(17X," SETB=",32(1X,I3))') 
      &      (JB,JB=1,IPROCB)
-        DO JA=1,NPROCA
+        DO JA=1,NPRGPNS
           WRITE(UNIT=NULOUT,FMT='('' '')')
           IGLOFF=NPTRFRSTLAT(JA)
           IGL1=NFRSTLAT(JA)

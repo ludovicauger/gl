@@ -26,16 +26,13 @@ IOassign_write(const char *IOASSIGN,
 
       if (p->filename) {
 	
-	fprintf(fp,"%s %s %d %d %d %d %d %d %d %d",
+	fprintf(fp,"%s %s %d %d %d %d %d %d %d %d %d",
 		p->filename, p->aliasname,
 		p->numbins,
 		p->readbufsize, p->writebufsize,
 		p->prealloc, p->extent,
 		p->compression, p->blocksize,
-		p->concat);
-
-	/* Reserved for future use -fields */
-	for (j=0; j<NRES; j++) fprintf(fp," 0");
+		p->concat, p->maxproc);
 
 	fprintf(fp,"%s%s\n",
 		p->pipecmd ? "|" : "\0",

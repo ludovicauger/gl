@@ -86,7 +86,7 @@
 ! NGRBNSOV - 191 NS component of sub-grid scale orographic variance
 ! NGRBNWOV - 192 NWSE component of sub-grid scale orographic variance
 ! NGRBNEOV - 193 NESW component of sub-grid scale orographic variance
-! NGRB194  - 194 Not used
+! NGRBTBT  - 194 Brightness temperature (K)
 ! NGRBLGWS - 195 Latitudinal component of gravity wave stress
 ! NGRBMGWS - 196 Meridional component of gravity wave stress
 ! NGRBGWD  - 197 Gravity wave dissipation
@@ -192,6 +192,9 @@
       INTEGER MJDOMAI 
       INTEGER MJITER 
 
+      INTEGER :: NGRB21   = 21 
+      INTEGER :: NGRB22   = 22 
+      INTEGER :: NGRB23   = 23 
       INTEGER :: NGRBAT   = 127
       INTEGER :: NGRBBV   = 128
       INTEGER :: NGRBZ    = 129 
@@ -259,7 +262,7 @@
       INTEGER :: NGRBNSOV = 191
       INTEGER :: NGRBNWOV = 192 
       INTEGER :: NGRBNEOV = 193 
-      INTEGER :: NGRB194  = 194
+      INTEGER :: NGRBTBT  = 194
       INTEGER :: NGRBLGWS = 195 
       INTEGER :: NGRBMGWS = 196 
       INTEGER :: NGRBGWD  = 197

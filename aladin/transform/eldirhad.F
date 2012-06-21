@@ -4,8 +4,8 @@
       USE YOMDIM   , ONLY : NDGL     ,NG2D1    ,NG3D1N   ,NSMAX    ,
      &            NLED1    ,NLED2    ,NLED3    ,NLED4    ,NLED5
       USE YEMDIM   , ONLY : NDGLSUR
-      USE YOMCT0   , ONLY : NTASKS   ,NFFTCR   ,NPROCA   ,LMLTSK   ,
-     &            LIOLPOL  ,LIOFOU1  ,LMLTTH
+      USE YOMCT0   , ONLY : NTASKS   ,NFFTCR   ,NPRTRW   ,LMLTSK   ,
+     &            LIOLPOL  ,LIOFOU1
       USE YOMMUL   , ONLY : NTSKCA   ,M
       USE YOMFFT   , ONLY : NFFTW
       USE YOMIOS   , ONLY : LTRACEIO ,NVBFDTCA ,NVBFDTCB ,NVBFDTCC ,
@@ -16,8 +16,7 @@
       USE YOMGT0B  , ONLY : NLENGT0B ,GT0BUF   ,NSTAGT1B ,NLTSGTB  ,
      &            NLTSFTB
       USE YOMPPW   , ONLY : NG3D1P   ,NG3D1M
-      USE YOMMP    , ONLY : MYSETB   ,NUMLL    ,NPSP
-      USE YOMMPAUX , ONLY : TIMCOM
+      USE YOMMP    , ONLY : MYSETV   ,NUMLL    ,NPSP
 
 #ifdef DOC
 
@@ -43,12 +42,10 @@
 !     -------
 
 !     Externals.   ELDIRMAD  - Perform direct meridonal FFT (adjoiint)
-!     ----------   BUFUSER - Multi tasking trace history (Cray libs)
-!                  MIOBUFR - MIO routine (see doc)
+!     ----------   MIOBUFR - MIO routine (see doc)
 !                  MIOSREC - MIO routine (see doc)
 !                  MIOCREC - MIO routine (see doc)
 !                  MIOPRTAB- MIO routine (see doc)
-!                  USER_CLOCK - timing
 
 
 !     Reference.
@@ -64,17 +61,14 @@
 !        Original : 95-07-27
 !        Modified : 96-08-12 A. Horanyi: rewrite transforms 
 !                            according to ARPEGE (based on ELDIRH)
+!                   98-12-04 L. Gerard: NPRTRW, MYSETV
 
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
 
       CHARACTER*1 CDCONF
-      CHARACTER*8 CLINFO
       INTEGER IVBUFR(NRECDTC)
       REAL ZMIOBUF(NBLMIO)
       EXTERNAL ELDIRMAD
@@ -147,13 +141,7 @@
 
 !*       1.2   MULTI-TASKING.
 
-
-      IF (LMLTTH) THEN
-        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(68,CLINFO)
-      ENDIF
+      CALL GSTATS(31,0)
       IF(LMLTSK) THEN
         DO JROC=1,NTASKS-1
           NTSKCA(3,JROC)=JROC
@@ -177,41 +165,35 @@
       ELSE
         CALL ELDIRMAD(CDCONF,ZMIOBUF,ILENB,IIWORK)
       ENDIF
+      CALL GSTATS(31,1)
 
 !*       1.2.1 TRANSPOSITION OF DATA BETWEEN FOURIER AND SPECTRAL SPACE
 
-      IF (NPROCA.GT.1) THEN
+      IF (NPRTRW.GT.1) THEN
 
 !       Determine number of fields to transpose
 !       (same number of fields as output by TRGTOL in elinvh)
 
         IF (CDCONF.EQ.'A'.OR.CDCONF.EQ.'T'.OR.CDCONF.EQ.'G')THEN
-          ILATFLDS=NUMLL(MYSETB)*NG3D1N+NG2D1*NPSP
+          ILATFLDS=NUMLL(MYSETV)*NG3D1N+NG2D1*NPSP
         ELSEIF( CDCONF.EQ.'B' )THEN
-          ILATFLDS=NUMLL(MYSETB)*NG3D1P+NG2D1*NPSP
+          ILATFLDS=NUMLL(MYSETV)*NG3D1P+NG2D1*NPSP
         ELSEIF( CDCONF.EQ.'C' )THEN
-          ILATFLDS=NUMLL(MYSETB)*NG3D1M+NG2D1*NPSP
+          ILATFLDS=NUMLL(MYSETV)*NG3D1M+NG2D1*NPSP
         ELSE
           CALL ABOR1(' eldirhad : invalid cdconf config')
         ENDIF
         IFLDSGT1=2*ILATFLDS
-        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
+        CALL GSTATS(81,0)
         CALL TRMTOL(GT0BUF,NLENGT0B,
      &              NLTSGTB,NLTSFTB,NSTAGT1B,IFLDSGT1)
-        CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZCLOCK)
-        TIMCOM(3) = TIMCOM(3) + ZCLOCK
+        CALL GSTATS(81,1)
       ENDIF
 
 !*    1.3   MULTI-TASKING/IO DIAGNOSTICS
 
       IF(LTRACEIO.AND.(LIOLPOL.OR.LIOFOU1)) THEN
         CALL MIOPRTAB(0,0)
-      ENDIF
-      IF(LMLTTH) THEN
-        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(69,CLINFO)
       ENDIF
 
 !     ------------------------------------------------------------------

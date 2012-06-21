@@ -2,9 +2,9 @@
 
 
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-      USE YOMMCC   , ONLY : N923     ,NCLIM    ,NCLIGC   ,NDIFC    ,
-     &            NJDCR    ,NP1      ,NP2      ,CLIMR    ,LMCC01   ,
-     &            LMCC02   ,LMCC03   ,
+      USE YOMMCC   , ONLY : N923     ,NCLIMTOT ,NCLIMR   ,NCLIGC   ,
+     &            NDIFC    ,NJDCR    ,NP1      ,NP2      ,CLIMR    ,
+     &            NOACOMM  ,LMCC01   ,LMCC02   ,LMCC03   ,
      &            LMCC04   ,LMCCEC   ,LMCCIEC  ,LMCC11   ,LMCC12   ,
      &            LMCC13   ,LMCC13M  ,LMCC14   ,LMCC15   ,LMCC16   ,
      &            LMCC17   ,LMCC18   ,LMCC19   ,LMCC20   ,LN923
@@ -58,6 +58,7 @@
 !        Modified by P. Viterbo   : 97-10-07 New version of upcliedm
 !                                       NCLIM,NCLIGC,NDIFC,NJDCR,NP1,NP2
 !                                       and allocate of array CLIMR
+!        Modified by T. Stockdale : 98-07-16 New updcliedm for OASIS coupling
 !-----------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -90,6 +91,7 @@
       LN923  = .FALSE.
       N923 = 0
       NCLIGC=-999
+      NOACOMM=2
 
 !     1.2 Modify default values according to LECMWF
 
@@ -125,33 +127,35 @@
 
       IF (LMCCEC) THEN
         IF (LMCC04) THEN
-          NCLIM=2
+          NCLIMTOT=3
+          NCLIMR=1
+          NCLIGC(1)=174
+          NCLIGC(2)=139
+! mock value for sea ice mask
+          NCLIGC(3)=208
+        ELSE
+          NCLIMTOT=2
+          NCLIMR=2
           NCLIGC(1)=139
-! mock value
-          NCLIGC(2)=208
-          NDIFC=-999
-          NJDCR=-999
+          NCLIGC(2)=174
+        ENDIF
+        IF (LMCCIEC) THEN
+          NP1=1
+          NP2=2
+          ITIM=2
+        ELSE
           NP1=1
           NP2=NP1
           ITIM=1
-        ELSE
-          NCLIM=2
-          NCLIGC(1)=139
-          NCLIGC(2)=174
-          IF (LMCCIEC) THEN
-            NP1=1
-            NP2=2
-            ITIM=2
-          ELSE
-            NP1=1
-            NP2=NP1
-            ITIM=1
-          ENDIF
+        ENDIF
+        IF(NCLIMR.EQ.0) THEN
+          NDIFC=-999
+          NJDCR=-999
         ENDIF
 
 ! Allocates the necessary space
 
-        ALLOCATE(CLIMR(NBDYSZ,ITIM,NCLIM))
+        ALLOCATE(CLIMR(NBDYSZ,ITIM,NCLIMTOT))
         IF(NPRINTLEV.GE.1 .OR. LALLOPR)
      &   WRITE(NULOUT,"(1X,'ARRAY ',A10,' ALLOCATED ',8I8)")
      &   'CLIMR     ',SIZE(CLIMR   ),SHAPE(CLIMR    )

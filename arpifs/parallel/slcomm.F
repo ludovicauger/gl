@@ -76,7 +76,7 @@
 !         horizontal interpolations.
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NPROC
+      USE YOMCT0   , ONLY : NPROC    ,LFAST
       USE YOMDIM   , ONLY : NDGSAL   ,NDGENL
       USE YOMLUN   , ONLY : NULOUT
       USE YOMMP    , ONLY : NPRCIDS  ,NCOMBFLEN
@@ -314,7 +314,7 @@
 !     Perform barrier synchronisation to guarantee all processors have
 !     completed communication
 
-      IF( NPROC.GT.1 )THEN
+      IF( NPROC.GT.1.AND..NOT.LFAST )THEN
         CALL MPE_BARRIER(IERR)
         IF( IERR.NE.0 )THEN
           CALL ABOR1('SLCOMM: ERROR IN MPE_BARRIER')

@@ -248,7 +248,6 @@
 
       INTERFACE
 #include "sc2rdg.h"
-#include "mgetbuf.h"
       END INTERFACE
 
 !     IPCT    : model packet pointer

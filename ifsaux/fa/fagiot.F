@@ -22,6 +22,12 @@ C     N.B.: Il doit y avoir coherence vis-a-vis des cadres deja definis
 C           et vis-a-vis des limites usagers.
 C           ( ce qui en pratique, ne concerne que KSTRON )
 C
+C     Remarque:  KSTRON egal a -1 est accepte, et dans ce cas
+C                on indexera (a chaque ouverture de fichier) la sous-
+C                troncature effective sur la troncature.
+C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
@@ -49,15 +55,18 @@ C
       ENDIF
 C
       LLVERG=.FALSE.
-      IMINIM=MIN0 (1+KNGRIB,KNBPDG,KNBCSP,1+KSTRON,1+KDMOPL)
+      IMINIM=MIN (1+KNGRIB,2+KNBPDG,2+KNBCSP,2+KSTRON,1+KDMOPL)
 C
       IF (IMINIM.LE.0) THEN
+        IREP=-64
+        GOTO 1001
+      ELSEIF (KNBPDG*KNBCSP.EQ.0) THEN
         IREP=-64
         GOTO 1001
       ELSEIF (KNGRIB.GT.2) THEN
         IREP=-96
         GOTO 1001
-      ELSEIF (MAX0 (KNBPDG,KNBCSP).GT.NBIMAX) THEN
+      ELSEIF (MAX (KNBPDG,KNBCSP).GT.NBIMAX) THEN
         IREP=-97
         GOTO 1001
       ELSEIF (IABS (KPUILA).GT.2**15-1) THEN

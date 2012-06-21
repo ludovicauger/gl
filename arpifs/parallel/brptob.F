@@ -49,12 +49,11 @@
 
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSPEC2
-      USE YOMCT0   , ONLY : NPROCA   ,NPROCB
-      USE YOMMP    , ONLY : NPRCIDS  ,MYSETB   ,NPTRLL   ,MYSENDB  ,
-     &            MYRECVB  ,NPSP
+      USE YOMCT0   , ONLY : NPRTRV
+      USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,NPTRLL   ,MYSENDV  ,
+     &            MYRECVV  ,NPSP
       USE YOMTAG   , ONLY : MTAGBRPR
       USE YOMMPI   , ONLY : MREALT
-      USE YOMMPAUX , ONLY : TIMCOM
 
       IMPLICIT LOGICAL (L)
 
@@ -64,26 +63,22 @@
 
 ! === END OF INTERFACE BLOCK ===
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
 
 
       REAL ZCOMBUF(NFLEVG,NSPEC2)
 !     ------------------------------------------------------------------
 
-      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
 
 
 !   The PE that owns spsp sends it to other PE's in its B-set
 
       IF(NPSP.EQ.1) THEN
 
-        DO JROCB=1,NPROCB-1
+        DO JROCB=1,NPRTRV-1
 
 !*   Send directly the SPSP array
 
-          ISEND=MYSENDB(JROCB)
+          ISEND=MYSENDV(JROCB)
 
           CALL MPE_SEND(PPSP,NSPEC2,MREALT,NPRCIDS(ISEND),
      &                  MTAGBRPR,0,0,0,IERR)
@@ -95,10 +90,10 @@
 
 !   when NPSP .eq. 0 the processor does NOT have the pressure field
 
-!   The pressure field is in the "highest" (having mysetb=nprocb)
+!   The pressure field is in the "highest" (having mysetv=NPRTRV)
 !   processor in the "B-set"  (see sudim)
 
-        IRECV=MAXVAL(MYRECVB)
+        IRECV=MAXVAL(MYRECVV)
         ILRECV=0
 
         CALL MPE_RECV(PPSP,NSPEC2,MREALT,NPRCIDS(IRECV),
@@ -106,7 +101,7 @@
         IF (IERR.LT.0) CALL ABOR1(' BRPTOB : ERROR IN MPE_RECV')
 
         IF (ILRECV.NE.NSPEC2) THEN
-          WRITE(6,*) MYSETB,'receiving',ILRECV,'expected',NSPEC2
+          WRITE(6,*) MYSETV,'receiving',ILRECV,'expected',NSPEC2
           CALL ABOR1('BRPTOB: RECEIVED MESSAGE NOT CORRECT LENGTH')
         ENDIF
 
@@ -119,18 +114,18 @@
 
       IBUFLEN=NFLEVG*NSPEC2
 
-      DO JROCB=1,NPROCB-1
+      DO JROCB=1,NPRTRV-1
 
 !*      Send SPT to other members of the B-set
 
-        ISEND=MYSENDB(JROCB)
+        ISEND=MYSENDV(JROCB)
 
         IMSGLEN=NFLEVL*NSPEC2
         CALL MPE_SEND(PSPT(1:NFLEVL,:),IMSGLEN,MREALT,NPRCIDS(ISEND),
      &                MTAGBRPR+1,0,0,0,IERR)
         IF (IERR.LT.0) CALL ABOR1(' BRPTOB : ERROR IN MPE_SEND')
 
-        IRECV=MYRECVB(JROCB)
+        IRECV=MYRECVV(JROCB)
         ILRECV=0
 
         CALL MPE_RECV(ZCOMBUF,IBUFLEN,MREALT,NPRCIDS(IRECV),
@@ -139,13 +134,13 @@
 
 !       Determine level range based on id of receiver (IRECVID)
 
-        IBSET=(IRECVID-1)/NPROCA+1
+        CALL PE2SET(IRECVID,IA,IB,IW,IBSET)
         IFRSTLEV=NPTRLL(IBSET)
         ILASTLEV=NPTRLL(IBSET+1)-1
 
         ILEVELS=ILASTLEV-IFRSTLEV+1
         IF (ILRECV.NE.ILEVELS*NSPEC2) THEN
-          WRITE(6,*) MYSETB,'receiving',ILRECV,'expected',ILEVELS*NSPEC2
+          WRITE(6,*) MYSETV,'receiving',ILRECV,'expected',ILEVELS*NSPEC2
           CALL ABOR1('BRPTOB: RECEIVED MESSAGE NOT CORRECT LENGTH')
         ENDIF
 
@@ -157,12 +152,10 @@
 
 !     Copy local contribution into PSPTALLG
 
-      IFRSTLEV=NPTRLL(MYSETB)
-      ILASTLEV=NPTRLL(MYSETB+1)-1
+      IFRSTLEV=NPTRLL(MYSETV)
+      ILASTLEV=NPTRLL(MYSETV+1)-1
       PSPTALLG(IFRSTLEV:ILASTLEV,:)=PSPT(1:NFLEVL,:)
 
-      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK2)
-      TIMCOM(7)=TIMCOM(7)+ZCLOCK2-ZCLOCK
 
       RETURN
       END SUBROUTINE BRPTOB

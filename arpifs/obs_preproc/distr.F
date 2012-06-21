@@ -107,7 +107,9 @@
       ISTA = 1
       IEND = 1
       IGLREP = 0
-      ST = RGLSYN(10,1)
+      IF( NGLSYN.GE.1 )THEN
+        ST = RGLSYN(10,1)
+      ENDIF
 !*
 !           1.1   LOOP OVER THE GLOBAL "SYNOPTIC" ARRAY
 !                 - RGLSYN SORTED WITH STATION ID IN A UNIQUE WAY

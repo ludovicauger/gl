@@ -12,7 +12,7 @@
      &            CNAMXDS
       USE YOMFPC   , ONLY : CFPFMT   ,CFPIDEN  ,NFPDOM   ,NFPPHY   ,
      &            NFPCFU   ,NFPXFU   ,NFPGRIB  ,LFPSPEC  ,
-     &            LFPNORM
+     &            LFPNORM  ,NFPINCR
       USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPSIZEG ,NFPLUN   ,
      &            NFPLUX   ,NFPGUN   ,NFPGUX   ,NFPD1
       USE YOMFPG   , ONLY : NFPRGPG  ,LFPEZO
@@ -31,6 +31,7 @@
       USE YOMCT3   , ONLY : NSTEP
       USE YOMOP    , ONLY : CFNPL    ,LINC
       USE YOMFPOP  , ONLY : CFPFN    ,CFPCA
+      USE YEMFPG   , ONLY : NFPLOC
 
 #ifdef DOC
 
@@ -85,6 +86,7 @@
 !        Modified : 98-04-06 R. El Khatib (do not pack on more than 31 bits)
 !        Modified : 98-08-20 R. El Khatib (cleanups)
 !        Modified : 98-10-14 G. radnoti (fusion with ezone through EXBIP)
+!        Modified : 98-12-17 R. El Khatib (NFPINCR for aladin to arpege)
 !     ------------------------------------------------------------------
 #endif
 
@@ -100,8 +102,10 @@
       CHARACTER*(JPOSDIR+4+JPOSLEN+5) CLFPFN(NFPDOM), CLINC*4
       CHARACTER CLFNISH*13,CLLEC*16
       REAL ZREAL(NFPD1,NFPXFLD)
+      REAL ZBKGRDG(NFPD1*ABS(NFPINCR))
       INTEGER IDFLDPTR(NDYNFPL), IPFLDPTR(NPHYFPB+NCFUFPB+NXFUFPB)
       INTEGER IULFP(JPOSDOM), IDATEF(11), IPTR(NFPDOM), IREC(NFPDOM)
+      INTEGER IDATEF0(11)
       INTEGER INGRIB(NFPDOM),INBPDG(NFPDOM),INBCSP(NFPDOM)
       INTEGER ISTRON(NFPDOM),IPUILA(NFPDOM),IDMOPL(NFPDOM)
       LOGICAL LLOLD(NFPDOM)
@@ -246,6 +250,10 @@
         IF (IREC(JD).GT.0) THEN
 
           INQUIRE(FILE=CLFPFN(JD),EXIST=LLOLD(JD))
+          IF (NFPINCR.NE.0.AND..NOT.LLOLD(JD)) THEN
+            WRITE(NULOUT,*) 'FILE SHOULD ALREADY EXIST : ',CLFPFN(JD)
+            CALL ABOR1(' WRHFPSM : MISSING BACKGROUND FILE')
+          ENDIF
           CALL FAITOU(IREP,IULFP(JD),.TRUE.,CLFPFN(JD),'UNKNOWN',
      &     .TRUE.,.TRUE.,INIMES,INBARP,INBARI,CFPCA(JD))
           CALL LFIMST(IREP,IULFP(JD),.FALSE.)
@@ -315,8 +323,22 @@
       IDATEF(11) = 0
 
       DO JD=1,NFPDOM
-        IF (IREC(JD).GT.0.AND..NOT.LLOLD(JD)) THEN
-          CALL FANDAR(IREP,IULFP(JD),IDATEF)
+        IF (IREC(JD).GT.0) THEN
+          IF (LLOLD(JD)) THEN
+!           Test the existing date
+            CALL FADIES(IREP,IULFP(JD),IDATEF0)
+            DO J=1,11
+              IF (IDATEF0(J).NE.IDATEF(J)) THEN
+                WRITE(NULOUT,*) 'DATES ARE DIFFERENT !!'
+                WRITE(NULOUT,*) 'DATE IN FILE  : ',IDATEF0
+                WRITE(NULOUT,*) 'DATE COMPUTED : ',IDATEF
+                CALL ABOR1(' WRHFPSM : ERROR IN DATE')
+              ENDIF
+            ENDDO
+          ELSE
+!           Write the date
+            CALL FANDAR(IREP,IULFP(JD),IDATEF)
+          ENDIF
         ENDIF
       ENDDO
 
@@ -359,7 +381,7 @@
      &     NPCKFFPP,NEXPBFPP,ZREAL,NFPD1,1,.TRUE.)
         ENDIF
 
-!        4.2.2 biperiodicization if extension zone is required
+!          * extracts extension zone
 
         IF (LFPEZO) THEN
           CALL EXBIP(LLDYN,LLPHY,IDFLDPTR,IBF,INF,IPFLDPTR,ZREAL,INF,1)
@@ -405,6 +427,20 @@
             DO JD=1,NDOMFPL(JFLD)
               ID=NINDFPL(JD,JFLD)
               IP=IPTR(NINDFPL(JD,JFLD))
+              IF (NFPINCR.NE.0) THEN
+                IF (LLUPPER) THEN
+                  CALL FACILE(IREP,IULFP(ID),CLP,ILEV,CNAM3DS(IFLD),
+     &             ZBKGRDG,.FALSE.)
+                ELSE
+                  CALL FACILE(IREP,IULFP(ID),CNAM2DS(IFLD)(1:4),ILEV,
+     &             CNAM2DS(IFLD)(5:),ZBKGRDG,.FALSE.)
+                ENDIF
+                DO JLOC=1,NFPRGPG
+                  ZBKGRDG(NFPLOC(JLOC))=ZBKGRDG(NFPLOC(JLOC))
+     &                                 +NFPINCR*ZREAL(IP-1+JLOC,IFIELM)
+                ENDDO
+                ZREAL(IP:IP-1+NFPD1,IFIELM)=ZBKGRDG(1:NFPD1)
+              ENDIF  
               IF (IFPCOD.EQ.0) THEN
                 INBIT=INBPDG(JD) ! prevent abort in FAGOTE
               ENDIF
@@ -441,17 +477,37 @@
 
               ID=NINDFPP(JD,JFLD)
               IP=IPTR(NINDFPP(JD,JFLD))
-              IF (IFPCOD.EQ.0) THEN
-                INBIT=INBPDG(JD) ! prevent abort in FAGOTE
-              ENDIF
-              CALL FAGOTE(IREP,IULFP(ID),IFPCOD,INBIT,INBCSP(ID), 
-     &         ISTRON(ID),IPUILA(ID),IDMOPL(ID))
               LLPAR=NPHYFPB.GT.0.AND.JFLD.GT.0.AND.JFLD.LE.NPHYFPB
               LLCFU=NCFUFPB.GT.0.AND.
      &         JFLD.GT.NPHYFPB.AND.JFLD.LE.NPHYFPB+NCFUFPB
               LLXFU=NXFUFPB.GT.0.AND.
      &         JFLD.GT.NPHYFPB+NCFUFPB.AND.
      &         JFLD.LE.NPHYFPB+NCFUFPB+NXFUFPB
+              IF (NFPINCR.NE.0) THEN
+                IF (LLPAR) THEN
+                  CALL FACILE(IREP,IULFP(ID),CNAMPDS(IFLD)(1:4),1,
+     &             CNAMPDS(IFLD)(5:),ZREAL(IP,IFIELM),.FALSE.)
+                ELSEIF (LLCFU) THEN
+                  CALL FACILE(IREP,IULFP(ID),CNAMCDS(IFLD)(1:4),1,
+     &             CNAMCDS(IFLD)(5:),ZREAL(IP,IFIELM),.FALSE.)
+                ELSEIF (LLXFU) THEN
+                  CALL FACILE(IREP,IULFP(ID),CNAMXDS(IFLD)(1:4),1,
+     &             CNAMXDS(IFLD)(5:),ZREAL(IP,IFIELM),.FALSE.)
+                ELSE
+                  CALL ABOR1
+     &             (' WRHFPSM : INTERNAL ERROR IN WRHFPSM-READ PHYSICS')
+                ENDIF
+                DO JLOC=1,NFPRGPG
+                  ZBKGRDG(NFPLOC(JLOC))=ZBKGRDG(NFPLOC(JLOC))
+     &                                 +NFPINCR*ZREAL(IP-1+JLOC,IFIELM)
+                ENDDO
+                ZREAL(IP:IP-1+NFPD1,IFIELM)=ZBKGRDG(1:NFPD1)
+              ENDIF
+              IF (IFPCOD.EQ.0) THEN
+                INBIT=INBPDG(JD) ! prevent abort in FAGOTE
+              ENDIF
+              CALL FAGOTE(IREP,IULFP(ID),IFPCOD,INBIT,INBCSP(ID), 
+     &         ISTRON(ID),IPUILA(ID),IDMOPL(ID))
               IF (LLPAR) THEN
                 CALL FAIENC(IREP,IULFP(ID),CNAMPDS(IFLD)(1:4),1,
      &           CNAMPDS(IFLD)(5:),ZREAL(IP,IFIELM),.FALSE.)

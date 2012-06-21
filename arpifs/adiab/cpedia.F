@@ -122,9 +122,10 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NFLEVG   ,LGPO3    ,LGPL     ,LGPI     
+      USE YOMDIM   , ONLY : NFLEVG ,LGPO3 ,LGPL ,LGPI     
       USE YOMDYN   , ONLY : TSTEP
-      USE YOMPPC   , ONLY : M2DGGP   ,NO2DGG
+      USE YOMSTA   , ONLY : NLEXTRAP
+      USE YOMPPC   , ONLY : M2DGGP ,NO2DGG
 
       IMPLICIT LOGICAL (L)
 
@@ -267,11 +268,12 @@
 
 !*       1.3  MEAN SEA LEVEL PRESSURE
 
+
       IF(LDMLPP) THEN
         DO JROF=KIDIA,KFDIA
-          ZTB    (JROF) = PT   (JROF,NFLEVG-1)
+          ZTB    (JROF) = PT   (JROF,NLEXTRAP)
           ZPRESBH(JROF) = PRESH(JROF,NFLEVG)
-          ZPRESBF(JROF) = PRESF(JROF,NFLEVG-1)
+          ZPRESBF(JROF) = PRESF(JROF,NLEXTRAP)
         ENDDO
         CALL CTSTAR(KPROMA,KIDIA,KFDIA,ZTB,ZPRESBH,ZPRESBF,POROG,
      &   ZTSTAR,ZT0)

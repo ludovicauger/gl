@@ -1,29 +1,4 @@
       SUBROUTINE SUINFCE (PFIELD)
-
-
-      USE YOMLEG   , ONLY : RMU
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGSAL   ,NDGEN    ,
-     &            NDGENL   ,NDLON    ,NFLEVG   ,NPROMA   ,LSPO3
-      USE YOMDYN   , ONLY : NLOSP
-      USE YOMCT0   , ONLY : NTASKS   ,LMLTSK   ,LMESSP
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMJG    , ONLY : LIOFCE   ,L3DBGERR ,LCFCE    ,LFACHR   ,
-     &            LRDQERR  ,LSTABAL  ,NFCEMVO  ,NFCEMU   ,NFCEMTU  ,
-     &            NFCEMD   ,FCEMN    ,CIOFCE   ,NIOFCE   ,NOFCEF   ,
-     &            NPCKFFCE ,NEXPBFCE ,FCEMNPU  ,NFCEMO3
-      USE YOMCT3   , ONLY : NSTEP    ,NSPLI
-      USE YOMIOS   , ONLY : LTRACEIO
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH      ,
-     &            NGPTOT   ,NBDYSZ
-      USE YOMFCEB  , ONLY : NLENFCEB ,NFCEBVO  ,NFCEBZ   ,NFCEBQ   ,
-     &            NFCEBTU  ,NFCEBD   ,NFCEBO3  ,NFCEBSPU ,FCEBUF   ,
-     &            NSTAFCEB
-      USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
-     &            NSLBR
-      USE YOMCST   , ONLY : RPI      ,RG
-      USE YOMMP    , ONLY : MYPROC
-      USE YOMGC    , ONLY : GELAM    ,GELAT
-
 #ifdef DOC
 
 !**** *SUINFCE*  - Initializes the first guess error.
@@ -77,12 +52,38 @@
 !        L.Isaksen  : 96-05-05  Adapted for Message Passing
 !        Mike Fisher: 96-08-01  Introduced LRDQERR and L3DBGERR
 !        E. Holm    : 97-11-28  Included ozone
+!        E.Andersson: 99-08-18  Use yomgrb grib codes
 !-----------------------------------------------------------------------
 #endif
+      USE YOMLEG   , ONLY : RMU
+      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGSAL   ,NDGEN    ,
+     &            NDGENL   ,NDLON    ,NFLEVG   ,NPROMA   ,LSPO3
+      USE YOMDYN   , ONLY : NLOSP
+      USE YOMCT0   , ONLY : NTASKS   ,LMLTSK   ,LMESSP
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMJG    , ONLY : LIOFCE   ,L3DBGERR ,LCFCE    ,LFACHR   ,
+     &            LRDQERR  ,LSTABAL  ,NFCEMVO  ,NFCEMU   ,NFCEMTU  ,
+     &            NFCEMD   ,FCEMN    ,CIOFCE   ,NIOFCE   ,NOFCEF   ,
+     &            NPCKFFCE ,NEXPBFCE ,FCEMNPU  ,NFCEMO3
+      USE YOMCT3   , ONLY : NSTEP    ,NSPLI
+      USE YOMIOS   , ONLY : LTRACEIO
+      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH      ,
+     &            NGPTOT   ,NBDYSZ
+      USE YOMFCEB  , ONLY : NLENFCEB ,NFCEBVO  ,NFCEBZ   ,NFCEBQ   ,
+     &            NFCEBTU  ,NFCEBD   ,NFCEBO3  ,NFCEBSPU ,FCEBUF   ,
+     &            NSTAFCEB
+      USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
+     &            NSLBR
+      USE YOMCST   , ONLY : RPI      ,RG
+      USE YOMMP    , ONLY : MYPROC
+      USE YOMGC    , ONLY : GELAM    ,GELAT
+      USE YOMGRB   , ONLY : NGRBVO   ,NGRBU    ,NGRBGH   ,NGRBT    ,
+     &            NGRBLNSP ,NGRBQ    ,NGRB21   ,NGRB22   ,NGRB23   ,
+     &            NGRBO3
+
       IMPLICIT LOGICAL(L)
       PARAMETER (JPMAXLAT=500,JPMAXLEV=100,JPMAXVAR=20)
       REAL, INTENT(IN) :: PFIELD(NBDYSZ)
-
 
       INTEGER IDATE, ITIME, INROWS, INVARS, ILEVTYP
       INTEGER ILONE(JPMAXLAT)
@@ -140,16 +141,16 @@
       LLO3   = .FALSE.
 
       DO JVAR=1,INVARS
-        LLVORT = LLVORT .OR. (IFIELDS(JVAR).EQ.138)
-        LLU    = LLU    .OR. (IFIELDS(JVAR).EQ.131)
-        LLHGT  = LLHGT  .OR. (IFIELDS(JVAR).EQ.156)
-        LLTEMP = LLTEMP .OR. (IFIELDS(JVAR).EQ.130)
-        LLLNSP = LLLNSP .OR. (IFIELDS(JVAR).EQ.152)
-        LLQ    = LLQ    .OR. (IFIELDS(JVAR).EQ.133)
-        LLTU   = LLTU   .OR. (IFIELDS(JVAR).EQ.251)
-        LLLNSPU= LLLNSPU.OR. (IFIELDS(JVAR).EQ.252)
-        LLDIV  = LLDIV  .OR. (IFIELDS(JVAR).EQ.253)
-        LLO3   = LLO3   .OR. (IFIELDS(JVAR).EQ.203)
+        LLVORT = LLVORT .OR. (IFIELDS(JVAR).EQ.NGRBVO)
+        LLU    = LLU    .OR. (IFIELDS(JVAR).EQ.NGRBU)
+        LLHGT  = LLHGT  .OR. (IFIELDS(JVAR).EQ.NGRBGH)
+        LLTEMP = LLTEMP .OR. (IFIELDS(JVAR).EQ.NGRBT)
+        LLLNSP = LLLNSP .OR. (IFIELDS(JVAR).EQ.NGRBLNSP)
+        LLQ    = LLQ    .OR. (IFIELDS(JVAR).EQ.NGRBQ)
+        LLO3   = LLO3   .OR. (IFIELDS(JVAR).EQ.NGRBO3)
+        LLTU   = LLTU   .OR. (IFIELDS(JVAR).EQ.NGRB21)
+        LLLNSPU= LLLNSPU.OR. (IFIELDS(JVAR).EQ.NGRB22)
+        LLDIV  = LLDIV  .OR. (IFIELDS(JVAR).EQ.NGRB23)
       ENDDO
 
       IF (LSTABAL) THEN
@@ -189,7 +190,7 @@
         DO JVAR=1,INVARS
           DO JLEV=1,INLEVS(JVAR)
             IOFF = IOFF+1
-            IF (IFIELDS(JVAR).NE.133) THEN
+            IF (IFIELDS(JVAR).NE.NGRBQ) THEN
               I = 0
               DO JLAT=1,INROWS
                 ZLAT=ABS(ZLATE(JLAT))
@@ -249,7 +250,7 @@
         NFCEBTU   = NFLEVG*3
         NFCEBSPU  = NFLEVG*4
         IF (LSPO3) THEN
-          NFCEBO3 = NFLEVG*5
+          NFCEBO3 = NFLEVG*4+1
         ELSE
           NFCEBO3 = HUGE(1)
         ENDIF
@@ -327,27 +328,27 @@
 !*    5.1   Identify field
 !           --------------
 
-        IF (IFIELDS(JVAR).EQ.131 ) THEN
+        IF (IFIELDS(JVAR).EQ.NGRBU ) THEN
           IF (LLVORT) CYCLE VARIABLE_LOOP  ! take vorticity if available
           IOFF = NFCEBVO
-        ELSEIF (IFIELDS(JVAR).EQ.138) THEN
+        ELSEIF (IFIELDS(JVAR).EQ.NGRBVO) THEN
           IOFF = NFCEBVO
-        ELSEIF (IFIELDS(JVAR).EQ.253) THEN
+        ELSEIF (IFIELDS(JVAR).EQ.NGRB23) THEN
           IF (.NOT.LSTABAL) CYCLE VARIABLE_LOOP
           IOFF = NFCEBD
-        ELSEIF (IFIELDS(JVAR).EQ.156) THEN
+        ELSEIF (IFIELDS(JVAR).EQ.NGRBGH) THEN
           IF (LSTABAL) CYCLE VARIABLE_LOOP
           IOFF = NFCEBZ
-        ELSEIF (IFIELDS(JVAR).EQ.133) THEN
+        ELSEIF (IFIELDS(JVAR).EQ.NGRBQ) THEN
           IF (.NOT.LRDQERR) CYCLE VARIABLE_LOOP
           IOFF = NFCEBQ
-        ELSEIF (IFIELDS(JVAR).EQ.251) THEN
+        ELSEIF (IFIELDS(JVAR).EQ.NGRB21) THEN
           IF (.NOT.LSTABAL) CYCLE VARIABLE_LOOP
           IOFF = NFCEBTU
-        ELSEIF (IFIELDS(JVAR).EQ.203) THEN
-          IF (LLO3) CYCLE VARIABLE_LOOP
+        ELSEIF (IFIELDS(JVAR).EQ.NGRBO3) THEN
+          IF (.NOT.LSPO3) CYCLE VARIABLE_LOOP
           IOFF = NFCEBO3
-        ELSEIF (IFIELDS(JVAR).EQ.252) THEN
+        ELSEIF (IFIELDS(JVAR).EQ.NGRB22) THEN
           IF (.NOT.LSTABAL) CYCLE VARIABLE_LOOP
           IOFF = NFCEBSPU
         ELSE

@@ -8,6 +8,7 @@
      &            SRSMX    ,SZZ0U    ,SZZ0D
       USE YOMCST   , ONLY : RG
       USE YOMDIM   , ONLY : NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
+     &                     ,NDGL     ,NDLON
       USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
@@ -88,6 +89,8 @@
 !     E. Bazile 98-03-04 : Use the final land-sea mask in EINTER10
 !     P. Le Moigne 98-04-02 : Modify intersection between mask and domain.
 !     P. Le Moigne 98-05-14 : new way of reading binary data.
+!     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to 
+!                     the new EBICLI subroutine for biperiodicisation & writing
 
 #endif
       IMPLICIT LOGICAL(L)
@@ -114,15 +117,17 @@
 ! ZFLD needs 2 empty rows / columns at each border for interpolation routines:
       REAL ZFLD(NDATX+2*JPBX,NDATY+2*JPBY,JPNVAR,2)
 ! Final grid geometry (C+I):
-      REAL ZRES((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),-2:JPNVAR+2)
+      REAL ZRES((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),-3:JPNVAR+2)
      &    ,ZCMP((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNVAR,2)
      &    ,ZCMS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNVAR,2)
-     &    ,ZLS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
-
+! Total grid (C+I+E) for EBICLI
+      REAL ZEXT(NDLON*NDGL,0:JPNVAR+2) 
       REAL ,ALLOCATABLE :: ZAUX(:)
-      CHARACTER CLPREF(-2:JPNVAR+2)*8,CLSUFF(-2:JPNVAR+2)*12
+      CHARACTER CLPREF(-3:JPNVAR+2)*8,CLSUFF(-3:JPNVAR+2)*12
       CHARACTER CLFORM*12,CLNOMC*16,CLNOMF*10
-
+      LOGICAL LLBIP(0:JPNVAR+2),LLWRI(0:JPNVAR+2)
+      INTEGER INIVL(0:JPNVAR+2)
+!
 !------------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
@@ -153,6 +158,22 @@
 !     1.3 Geometry : initialize YEMCLI and YOMDIL
 
       CALL EGEO923
+
+!     1.4 Final biperiodization and writing
+
+      DO J=0,JPNVAR+2
+        LLBIP(J)=.TRUE.
+        LLWRI(J)=.TRUE.
+        INIVL(J)=0
+      ENDDO
+      LLBIP(0)=.FALSE.
+      LLWRI(0)=.FALSE.
+
+      DO JC=0,JPNVAR+2
+        DO J=1,NDGL*NDLON
+          ZEXT(J,JC)=0.
+        ENDDO
+      ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -259,23 +280,27 @@
      &            IMES,IARP,IARI,CLNOMC)
       CALL CCHIEN(CLNOMC,INUM,IINF)
 
-      CLSUFF(-2)='PROP.URBANIS'
-      CLSUFF(-1)='PROP.TERRE  '
-      CLSUFF( 0)='IND.VEG.DOMI'
+      CLSUFF(-3)='PROP.URBANIS'
+      CLSUFF(-2)='PROP.TERRE  '
+      CLSUFF(-1)='IND.VEG.DOMI'
+      CLSUFF( 0)='IND.TERREMER'
       CLSUFF( 1)='PROP.VEGETAT'
       CLSUFF( 2)='Z0.FOIS.G   '
       CLSUFF( 3)='ALBEDO      '
 
 ! Reload fields on C+I
 
-      DO J=-2,3
+      DO J=-3,3
         CLPREF(J)='SURF    '
         CALL ELECI(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),NULOUT)
       ENDDO
-      CALL ELECI(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZLS,NULOUT)
       DO J=1,ITFING
-         ZLS(J)=1.-ZLS(J)
+        ZRES(J,0)=1.-ZRES(J,0)
       ENDDO
+
+! Reload land-sea mask on C+I+E domain for EBICLI
+
+      CALL FACILE(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),ZEXT(1,0),.FALSE.)
 
 !     ------------------------------------------------------------------
 
@@ -359,7 +384,7 @@
           CALL EINTER10(ZFLD(1,1,JF,2),IDATY,IDATX,IFLD,ZCMP(1,JF,2),
      &     ZCMS(1,JF,2),IYFING,IXFING,ITFING,EDELX,EDELY,
      &     NPINT,ICO,NULOUT,ZFLD(1,1,JF,1),
-     &     ZCMP(1,JF,1),ZLS,ZCMS(1,JF,1),SMASK)
+     &     ZCMP(1,JF,1),ZRES(1,0),ZCMS(1,JF,1),SMASK)
         ENDIF
       ENDDO
 
@@ -376,7 +401,7 @@
           ZV= ZCMP(J,1,2)
         ENDIF
         ZVI= MAX(0.,MIN(1.,ZV))
-        ZV= MIN(ZRES(J,1),ZVI*ZRES(J,-1))
+        ZV= MIN(ZRES(J,1),ZVI*ZRES(J,-2))
 !  Roughness length
         IF (ZCMP(J,2,2).LE.SMANQ) THEN
           Z0= ZCMS(J,2,2)
@@ -408,7 +433,7 @@
 
 !  Set values over sea (no vegetation, albedo and roughness unchanged)
 
-        IV= NINT(ZRES(J,0))
+        IV= NINT(ZRES(J,-1))
         IF (IV.EQ.NTPMER) THEN
           ZRES(J,1)= 0.
           ZRES(J,4)= 0.
@@ -430,7 +455,7 @@
 !  Residual roughness length :
 !  contributions from vegetation, urban areas and desert ; scaling
 
-          ZU= MAX(0.,MIN(1.-ZV,ZRES(J,-2)))
+          ZU= MAX(0.,MIN(1.-ZV,ZRES(J,-3)))
           Z0= SFCZ0*RG*( ZV*Z0 + ZU*SZZ0U + (1.-ZU-ZV)*SZZ0D )
 
 !  Final values
@@ -451,7 +476,6 @@
 !     4. BIPER + WRITING FIELDS IN CLIM FILE
 !     --------------------------------------
 
-
       CLPREF(4)='SURF    '
       CLPREF(5)='SURF    '
       CLPREF(6)='SURF    '
@@ -461,9 +485,18 @@
       CLSUFF(6)='GZ0.THERM   '
       CLSUFF(7)='Z0VEG.FOIS.G'
 
-      DO J=1,JPNVAR+2
-        CALL EBIEN(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),NULOUT)
+      DO JC=1,JPNVAR+2
+        DO J=1,ITFING
+          ZEXT(J,JC)=ZRES(J,JC)
+        ENDDO
       ENDDO
+
+!*      DO J=1,JPNVAR+2
+!*        CALL EBIEN(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),NULOUT)
+!*      ENDDO
+
+      IFLD=JPNVAR+3
+      CALL EBICLI(IFLD,INIVL,CLPREF(0),CLSUFF(0),INUM,ZEXT,LLBIP,LLWRI)
 
       CALL ECHK923(INUM)
 

@@ -80,6 +80,7 @@
       USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
      &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
      &            RUPMLIM  ,RDWMLIM  ,EPSMAC
+      USE YOMIOD   , ONLY : NOUT
 
 #include "implic.h"
       REAL
@@ -125,7 +126,11 @@
       IF(.NOT.(PVALUES(KY     ,KN).GE.RDWMLIM.AND.
      &         PVALUES(KY     ,KN).LE.RUPMLIM     )) THEN
         KYEAR  = INT(PVALUES(KY    ,KN))
-        KYEAR  = MOD(KYEAR,100)
+!       KYEAR  = MOD(KYEAR,100)
+        IF(KYEAR.LT.1000)    THEN
+          WRITE(NOUT,'(''0EXSSMIP; 4 DIGIT YEAR IS EXPECTED'')')
+          CALL ENDRUN
+        ENDIF
       ENDIF
       IF(.NOT.(PVALUES(KMO    ,KN).GE.RDWMLIM.AND.
      &         PVALUES(KMO    ,KN).LE.RUPMLIM     )) THEN

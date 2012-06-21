@@ -41,10 +41,12 @@
 !        94-05-09 by R. Bubnova: a bell shape anti-snake filter
 !        Modified : 95-06-12  F90-LD
 !                   96-02-01 A. Horanyi, reordering of spectral arrays
+!        Modified : 98-09-10 C. Fischer change name of passive tracers
+!        Modified : 98-12-22 C. Fischer - remove LRPOLE
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NPPPSH   ,NULFPOS
-      USE YOMCT0   , ONLY : CFPNCF   ,NCONF    ,LFDBOP   ,LRPOLE   ,
+      USE YOMCT0   , ONLY : CFPNCF   ,NCONF    ,LFDBOP   ,
      &            LMDYPP   ,LMESSP
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMCT3   , ONLY : NSTEP
@@ -438,7 +440,7 @@
 
       DO JVAR=1,NFPASS
         IF (LLSCVA(JVAR)) THEN
-          WRITE(UNIT=CLPAS,FMT='(''SCALAIRE.'',I1)') JVAR
+          WRITE(UNIT=CLPAS,FMT='(''#'',I3.3,''.SCALAR '')') JVAR
           CALL ESPEREESM(NFLSUR,NFLEV,SPSV,ZREEB3)
           DO JLEV=1, NOPLEV
             DO JI=1,NDLON
@@ -488,31 +490,19 @@
           ELSEIF ( LFDBOP ) THEN
 !  NOT IMPLEMENTED
           ELSE
-            LLPOLE = LRPOLE .AND. NDGSA.LE.0
-            IF ( LLPOLE ) THEN
-              WRITE (NULOUT,*) ' POLES ARE WRITTEN '
-              IDEB = 0
-              IFIN = NDGL + 1
-            ELSE
-              WRITE (NULOUT,*) ' POLES ARE COMPUTED AND WRITTEN '
-              IDEB = 1
-              IFIN = NDGL
-            ENDIF
+            IDEB = 1
+            IFIN = NDGL
 
             DO JFDY = 1, NFPPYU
 
-              IF ( LLPOLE ) THEN
-                INDEX = 0
-              ELSE
-                INDEX = NLOEN(1)
-                ZXPDY1 = 0.
-                ZXPDY2 = 0.
-                DO JLON = 1, NLOEN(1)
-                  ZXPDY1 = ZXPDY1 + XPPMDY(JLON+NSTAGP(1),JFDY)/NLOEN(1)
-                  ZXPDY2 = ZXPDY2 + XPPMDY(JLON+NSTAGP(NDGL),JFDY)/
-     &             NLOEN(1)
-                ENDDO
-              ENDIF
+              INDEX = NLOEN(1)
+              ZXPDY1 = 0.
+              ZXPDY2 = 0.
+              DO JLON = 1, NLOEN(1)
+                ZXPDY1 = ZXPDY1 + XPPMDY(JLON+NSTAGP(1),JFDY)/NLOEN(1)
+                ZXPDY2 = ZXPDY2 + XPPMDY(JLON+NSTAGP(NDGL),JFDY)/
+     &           NLOEN(1)
+              ENDDO
 
               DO JGL = IDEB, IFIN
                 DO JLON = 1, NLOEN(JGL)
@@ -520,12 +510,10 @@
                 ENDDO
                 INDEX = INDEX + NLOEN(JGL)
               ENDDO
-              IF ( .NOT.LLPOLE ) THEN
-                DO JLON = 1, NLOEN(1)
-                  ZREAL(JLON) = ZXPDY1
-                  ZREAL(INDEX+JLON) = ZXPDY2
-                ENDDO
-              ENDIF
+              DO JLON = 1, NLOEN(1)
+                ZREAL(JLON) = ZXPDY1
+                ZREAL(INDEX+JLON) = ZXPDY2
+              ENDDO
 
               IFLD = NPDYRQ( JFDY )
               WRITE (NULOUT,*) ' WRITE FIELD ',JFDY,' : ',

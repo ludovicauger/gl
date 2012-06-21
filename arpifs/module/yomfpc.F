@@ -67,9 +67,20 @@
 !     MFP2DYN : max. number of 2D-dynamic fields neeeded for LFPART2
 !     NFPTRSPLIT: ptr to actual postprocessing package of dyn. fields
 !
+!     The next keys are telling to create the primitive variables
+!     it the don t exist in the model :
 !     LFPNHPD : .TRUE. if pp of NH pressure departure is requested   
 !     LFPNHVD : .TRUE. if pp of NH vertical divergence is requested
 !     LFPNHVW : .TRUE. if pp of NH true vertical velocity is requested   
+!     LFPHUM  : .TRUE. if pp of humidity is reqested
+!     LFPWAT  : .TRUE. if pp of liquid water is reqested
+!     LFPICE  : .TRUE. if pp of ice is reqested
+!     LFPCFR  : .TRUE. if pp of cloud fraction is reqested
+
+!     LFPGPQ : .TRUE. to compute gridpoint humidity rather than spectral
+!     LFPGPL : .TRUE. to compute gridpoint liquid water rather than spectral
+!     LFPGPI : .TRUE. to compute gridpoint ice rather than spectral
+!     LFPGPA : .TRUE. to compute gridpoint cloud fraction rather than spectral
 
 
 ! === SCIENTIFIC VARIABLES ===
@@ -129,11 +140,7 @@
 !     LFPMOIS: Month allowed for climatology usage : 
 !               .F. => month of the model (forecast)
 !               .T. => month of the file
-!     NFPMOIS: Unused variable at this time
-
-!     NKORR2: control variable for correction of interpolated fields
-!             after interpolations.
-
+!     NFPINCR : sign of the increment when post-processing from Aladin to Arpege
 
       CHARACTER*(JPOSDIR) CFPDIR 
       CHARACTER*5 CFPFMT 
@@ -181,8 +188,7 @@
       INTEGER MFP2DYN 
       INTEGER NFPTRSPLIT 
       INTEGER NFPLNPR
-      INTEGER NFPMOIS
-      INTEGER NKORR2 
+      INTEGER NFPINCR
       REAL WSXI 
       REAL WDXI 
       REAL WSXO 
@@ -215,5 +221,13 @@
       LOGICAL LFPNHVD
       LOGICAL LFPNHVW
       LOGICAL LFPMOIS
+      LOGICAL LFPHUM
+      LOGICAL LFPWAT
+      LOGICAL LFPICE
+      LOGICAL LFPCFR
+      LOGICAL LFPGPQ
+      LOGICAL LFPGPL
+      LOGICAL LFPGPI
+      LOGICAL LFPGPA
 !     ------------------------------------------------------------------
       END MODULE YOMFPC

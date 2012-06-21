@@ -29,7 +29,7 @@
 
 !          *SUECRAD*, *SUCUMF*, *SUVDFS*, *SUVDF*, *SUVEG*, *SUSOIL*
 !          *SUECRAD15*, *SUCLOP15*
-!          *SUGWD*, *SUCLD*, *SUCOND*, *SUPHLI*
+!          *SUGWD*, *SUCLD*, *SUCOND*, *SUPHLI*, *SUMETHOX*
 
 !     REFERENCE.
 !     ----------
@@ -44,6 +44,7 @@
 !     MODIFICATIONS
 !     -------------
 !          MAY 1997 : M. Deque  - Frozen FMR
+!          APRIL 1998: C. JAKOB - ADD METHANE OXIDATION
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG
@@ -240,6 +241,13 @@
 
 
       CALL SUPHLI
+
+!     ------------------------------------------------------------------
+!*         12.   SETTING CONSTANTS FOR METHANE OXIDATION
+!                ---------------------------------------
+
+
+      CALL SUMETHOX
 
 !     ------------------------------------------------------------------
 

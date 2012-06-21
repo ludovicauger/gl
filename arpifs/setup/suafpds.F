@@ -2,12 +2,12 @@
 
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMDIM   , ONLY : NFPASS   ,LGPQ     ,LGPL     ,LGPI     ,
-     &            LGPA     ,LSPQ     ,LSPL     ,LSPI     ,LSPA
+      USE YOMDIM   , ONLY : NFPASS
       USE YOMAFN   , ONLY : CNZ      ,CNSP
       USE YOMFPC   , ONLY : CFPFMT   ,CFP3DF   ,CFP2DF   ,MFP2DF   ,
      &            NFP3DF   ,NFP2DF   ,NFP3H    ,NFP3S    ,LFPNHPD  ,
-     &            LFPNHVD  ,LFPNHVW
+     &            LFPNHVD  ,LFPNHVW  ,LFPHUM   ,LFPWAT   ,LFPICE   ,
+     &            LFPCFR
       USE YOMAFPDS , ONLY : NFPALEV  ,NAFPOS   ,MFPUT2   ,MFPVT2   ,
      &            MFPTT2   ,MFPQT2   ,MFPWT2   ,MFPST2   ,MFPSVT2  ,
      &            MFPSPT2  ,MFPAPT2  ,MFPUPT2  ,MFPPDE2  ,MFPVDI2  ,
@@ -55,6 +55,7 @@
 !     --------------
 !        ORIGINAL : 94-04-08
 !    R. El Khatib : 97-06-02  3 NH fields
+!    R. El Khatib : 98-12-11 Clean up pp of liquid water
 !     ------------------------------------------------------------------
 #endif
 
@@ -121,19 +122,19 @@
         IPTR=IPTR+NFPALEV
         MFPTT2=IPTR
         IPTR=IPTR+NFPALEV
-        IF (LSPQ.OR.LGPQ) THEN
+        IF (LFPHUM) THEN
           MFPQT2=IPTR
           IPTR=IPTR+NFPALEV
         ENDIF
-        IF (LSPL.OR.LGPL) THEN
+        IF (LFPWAT) THEN
           MFPWT2=IPTR
           IPTR=IPTR+NFPALEV
         ENDIF
-        IF (LSPI.OR.LGPI) THEN
+        IF (LFPICE) THEN
           MFPST2=IPTR
           IPTR=IPTR+NFPALEV
         ENDIF
-        IF (LSPA.OR.LGPA) THEN
+        IF (LFPCFR) THEN
           MFPAPT2=IPTR
           IPTR=IPTR+NFPALEV
         ENDIF

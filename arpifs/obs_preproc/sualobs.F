@@ -19,9 +19,9 @@
 !             D. VASILEVIC   90-11-12
 !             PATRICK MOLL   28/01/91
 !             JEAN PAILLEUX  91-07-26: add pointers for Ts,Ws and
-!                            snow at the observation point
+!                                      snow at the observation point
 !             JEAN PAILLEUX  91-09-08: add arrays for scatterometer
-! P.Courtier and M.Hamrud 91-09-26 : cleaning (again!)
+!    P.Courtier and M.Hamrud 91-09-26: cleaning (again!)
 !             ERIK ANDERSSON 92-03-04: add lowest level u & v for TOVS
 !             Ph. Caille     27-01-92: add arrays for excluded data in
 !                                      the french O.I.
@@ -33,10 +33,10 @@
 !             B. Urban       20-02-97: allocation of ECCLI*
 !                                      for surface climatology
 !             F. Taillefer   02-06-97: allocation of DL and DM
-!             ERIK ANDERSSON 97-11-14: GOM-variables more flexible
+!             Erik Andersson 97-11-14: GOM-variables more flexible
+!             Erik Andersson 98-08-18: Moved TOVS allocations to SURAD
 !             F. Taillefer   97-10-09: allocation of model errors at the obs.
 !                                      point (moved from SUALGES)
-!             F. Veerse      97-12-01: remove the not yet defined LOBCLN !
 !    -------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT
@@ -45,18 +45,13 @@
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG
       USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,NLATM    ,NMXSOBT  ,
      &            NMXAREA  ,NMXOBS   ,NMXSET   ,NMXLEN   ,NOBTOV   ,
-     &            NOBSCA   ,NOBNTV   ,NOBFNUM  ,NLSAT    ,NMXTCHU  ,
-     &            NDZLAY
+     &            NOBSCA   ,NOBNTV   ,NOBFNUM
       USE YOMOBA   , ONLY : ROBSAR   ,ROBDD1   ,ROBDD2   ,MOBDD1   ,
      &            MOBDD2   ,COBDD1   ,COBDD2   ,MCMRLS   ,MOBPNT   ,
      &            MAPOMM
       USE YOMECTAB , ONLY : MPROMOBS
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
       USE YOMOBCLN , ONLY : RPREG
-      USE YOMTVRAD , ONLY : RADPRE   ,MNRCH    ,MCHNUM   ,VCOINV   ,
-     &            MNDZL    ,MDZLNH   ,MDZLNL   ,VDZCOR   ,OERRDZ   ,
-     &            MNPWCL   ,MPWCLNH  ,MPWCLNL  ,TMINRT   ,TMAXRT   ,
-     &            QMINRT   ,O3CLRT   ,JPSRET
       USE YOMMVO   , ONLY :
      &            GOMU     ,GOMV     ,GOMT     ,GOMQ     ,
      &            GOMO3    ,GOMCLW   ,GOMCIW   ,GOMCC    ,
@@ -91,7 +86,6 @@
       USE YOMCMDDR , ONLY : NLEND1I  ,NLEND1R  ,NLEND2I  ,NLEND2R
 
       IMPLICIT LOGICAL (L)
-
 
 !    -------------------------------------------------------------------
 !*          1.   OBS ARRAYS AND ITS RELATED TABLES
@@ -393,48 +387,6 @@
       IF(LLP)WRITE(IU,9) 'RPREG    ',SIZE(RPREG    ),SHAPE(RPREG    )
 
 !    -------------------------------------------------------------------
-!*          4. ARRAYS FOR TOVS/SATEM JO COST COMPUTATION (YOMTVRAD)
-!              ----------------------------------------------------
-
-!*       4.1   TOVS RADIANCE
-
-      ALLOCATE(RADPRE(NLSAT))
-      IF(LLP)WRITE(IU,9) 'RADPRE   ',SIZE(RADPRE   ),SHAPE(RADPRE   )
-      ALLOCATE(O3CLRT(NLSAT))
-      IF(LLP)WRITE(IU,9) 'O3CLRT   ',SIZE(O3CLRT   ),SHAPE(O3CLRT   )
-      ALLOCATE(QMINRT(NLSAT))
-      IF(LLP)WRITE(IU,9) 'QMINRT   ',SIZE(QMINRT   ),SHAPE(QMINRT   )
-      ALLOCATE(TMAXRT(NLSAT))
-      IF(LLP)WRITE(IU,9) 'TMAXRT   ',SIZE(TMAXRT   ),SHAPE(TMAXRT   )
-      ALLOCATE(TMINRT(NLSAT))
-      IF(LLP)WRITE(IU,9) 'TMINRT   ',SIZE(TMINRT   ),SHAPE(TMINRT   )
-      ALLOCATE(MNRCH(NMXSOBT,NMXAREA))
-      IF(LLP)WRITE(IU,9) 'MNRCH    ',SIZE(MNRCH    ),SHAPE(MNRCH    )
-      ALLOCATE(MCHNUM(NMXTCHU,NMXSOBT,NMXAREA))
-      IF(LLP)WRITE(IU,9) 'MCHNUM   ',SIZE(MCHNUM   ),SHAPE(MCHNUM   )
-      ALLOCATE(VCOINV(NMXTCHU,NMXTCHU,NMXSOBT,NMXAREA))
-      IF(LLP)WRITE(IU,9) 'VCOINV   ',SIZE(VCOINV   ),SHAPE(VCOINV   )
-
-!*       4.2   SATEM DZ/PWC
-
-      ALLOCATE(MNDZL  (NMXSOBT,NMXAREA))
-      IF(LLP)WRITE(IU,9) 'MNDZL    ',SIZE(MNDZL    ),SHAPE(MNDZL    )
-      ALLOCATE(MDZLNH (NDZLAY,NMXSOBT,NMXAREA))
-      IF(LLP)WRITE(IU,9) 'MDZLNH   ',SIZE(MDZLNH   ),SHAPE(MDZLNH   )
-      ALLOCATE(MDZLNL (NDZLAY,NMXSOBT,NMXAREA))
-      IF(LLP)WRITE(IU,9) 'MDZLNL   ',SIZE(MDZLNL   ),SHAPE(MDZLNL   )
-      ALLOCATE(VDZCOR (NDZLAY,NDZLAY,NMXSOBT,NMXAREA))
-      IF(LLP)WRITE(IU,9) 'VDZCOR   ',SIZE(VDZCOR   ),SHAPE(VDZCOR   )
-      ALLOCATE(OERRDZ (NDZLAY,2*JPSRET))
-      IF(LLP)WRITE(IU,9) 'OERRDZ   ',SIZE(OERRDZ   ),SHAPE(OERRDZ   )
-      ALLOCATE(MNPWCL (NMXSOBT,NMXAREA))
-      IF(LLP)WRITE(IU,9) 'MNPWCL   ',SIZE(MNPWCL   ),SHAPE(MNPWCL   )
-      ALLOCATE(MPWCLNH(NDZLAY,NMXSOBT,NMXAREA))
-      IF(LLP)WRITE(IU,9) 'MPWCLNH  ',SIZE(MPWCLNH  ),SHAPE(MPWCLNH  )
-      ALLOCATE(MPWCLNL(NDZLAY,NMXSOBT,NMXAREA))
-      IF(LLP)WRITE(IU,9) 'MPWCLNL  ',SIZE(MPWCLNL  ),SHAPE(MPWCLNL  )
-
-!    -------------------------------------------------------------------
 !*          5. ARRAYS FOR "CONSTANT" FIELDS (YOMCTOBS)
 !              ---------------------------------------
 
@@ -445,8 +397,6 @@
         IF(LLP)WRITE(IU,9) 'ECEMIS   ',SIZE(ECEMIS   ),SHAPE(ECEMIS   )
         ALLOCATE(ECOROG(NOBTOT))
         IF(LLP)WRITE(IU,9) 'ECOROG   ',SIZE(ECOROG   ),SHAPE(ECOROG   )
-        ALLOCATE(ECPRWA(NOBTOT))
-        IF(LLP)WRITE(IU,9) 'ECPRWA   ',SIZE(ECPRWA   ),SHAPE(ECPRWA   )
         ALLOCATE(ECCORI(NOBTOT))
         IF(LLP)WRITE(IU,9) 'ECCORI   ',SIZE(ECCORI   ),SHAPE(ECCORI   )
         ALLOCATE(ECLSMA(NOBTOT))
@@ -457,34 +407,39 @@
         IF(LLP)WRITE(IU,9) 'ECDL     ',SIZE(ECDL     ),SHAPE(ECDL     )
         ALLOCATE(ECDM(NOBTOT))
         IF(LLP)WRITE(IU,9) 'ECDM     ',SIZE(ECDM     ),SHAPE(ECDM     )
-        ALLOCATE(ECPRSN(NOBTOT))
-        IF(LLP)WRITE(IU,9) 'ECPRSN   ',SIZE(ECPRSN   ),SHAPE(ECPRSN   )
-        ALLOCATE(ECCLITS(NOBTOT))
-        IF(LLP)WRITE(IU,9) 'ECCLITS  ',SIZE(ECCLITS  ),SHAPE(ECCLITS  )
-        ALLOCATE(ECCLITP(NOBTOT))
-        IF(LLP)WRITE(IU,9) 'ECCLITP  ',SIZE(ECCLITP  ),SHAPE(ECCLITP  )
-        ALLOCATE(ECCLIWS(NOBTOT))
-        IF(LLP)WRITE(IU,9) 'ECCLIWS  ',SIZE(ECCLIWS  ),SHAPE(ECCLIWS  )
-        ALLOCATE(ECCLIWP(NOBTOT))
-        IF(LLP)WRITE(IU,9) 'ECCLIWP  ',SIZE(ECCLIWP  ),SHAPE(ECCLIWP  )
-        ALLOCATE(ECCLISN(NOBTOT))
-        IF(LLP)WRITE(IU,9) 'ECCLISN  ',SIZE(ECCLISN  ),SHAPE(ECCLISN  )
-      ENDIF  
-      IF (LSOLV.AND.NOBTOT.GT.0) THEN
-        ALLOCATE(ECARG (NOBTOT))
-        IF(LLP)WRITE(IU,9) 'ECARG    ',SIZE(ECARG    ),SHAPE(ECARG    )
-        ALLOCATE(ECHV  (NOBTOT))
-        IF(LLP)WRITE(IU,9) 'ECHV     ',SIZE(ECHV     ),SHAPE(ECHV     )
-        ALLOCATE(ECSAB (NOBTOT))
-        IF(LLP)WRITE(IU,9) 'ECSAB    ',SIZE(ECSAB    ),SHAPE(ECSAB    )
-        ALLOCATE(ECZ0H (NOBTOT))
-        IF(LLP)WRITE(IU,9) 'ECZ0H    ',SIZE(ECZ0H    ),SHAPE(ECZ0H    )
+        IF (LCANARI) THEN
+          ALLOCATE(ECPRWA(NOBTOT))
+          IF(LLP)WRITE(IU,9) 'ECPRWA   ',SIZE(ECPRWA   ),SHAPE(ECPRWA )
+          ALLOCATE(ECPRSN(NOBTOT))
+          IF(LLP)WRITE(IU,9) 'ECPRSN   ',SIZE(ECPRSN   ),SHAPE(ECPRSN )
+          ALLOCATE(ECCLITS(NOBTOT))
+          IF(LLP)WRITE(IU,9) 'ECCLITS  ',SIZE(ECCLITS  ),SHAPE(ECCLITS)
+!          ALLOCATE(ECCLITP(NOBTOT))
+!          IF(LLP)WRITE(IU,9) 'ECCLITP  ',SIZE(ECCLITP  ),SHAPE(ECCLITP)
+!          ALLOCATE(ECCLIWS(NOBTOT))
+!          IF(LLP)WRITE(IU,9) 'ECCLIWS  ',SIZE(ECCLIWS  ),SHAPE(ECCLIWS)
+!          ALLOCATE(ECCLIWP(NOBTOT))
+!          IF(LLP)WRITE(IU,9) 'ECCLIWP  ',SIZE(ECCLIWP  ),SHAPE(ECCLIWP)
+          ALLOCATE(ECCLISN(NOBTOT))
+          IF(LLP)WRITE(IU,9) 'ECCLISN  ',SIZE(ECCLISN  ),SHAPE(ECCLISN)
+        ENDIF
+        IF (LSOLV) THEN
+          ALLOCATE(ECARG (NOBTOT))
+          IF(LLP)WRITE(IU,9) 'ECARG    ',SIZE(ECARG    ),SHAPE(ECARG )
+          ALLOCATE(ECHV  (NOBTOT))
+          IF(LLP)WRITE(IU,9) 'ECHV     ',SIZE(ECHV     ),SHAPE(ECHV  )
+          ALLOCATE(ECSAB (NOBTOT))
+          IF(LLP)WRITE(IU,9) 'ECSAB    ',SIZE(ECSAB    ),SHAPE(ECSAB )
+          ALLOCATE(ECZ0H (NOBTOT))
+          IF(LLP)WRITE(IU,9) 'ECZ0H    ',SIZE(ECZ0H    ),SHAPE(ECZ0H )
+        ENDIF
       ENDIF
 
 !    -------------------------------------------------------------------
 !*          6. ARRAYS FOR MODEL ERRORS FIELDS
 !              ------------------------------
 
+! vc: allocation if LCANARI but used only if LCASIG !
       IF (LCANARI.AND.NOBTOT.GT.0) THEN
         ALLOCATE(EMMZ (NFLEVG,NOBTOT))
         IF(LLP)WRITE(IU,9) 'EMMZ     ',SIZE(EMMZ),SHAPE(EMMZ)

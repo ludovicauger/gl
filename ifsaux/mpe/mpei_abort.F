@@ -1,4 +1,4 @@
-#ifdef FUJITSU
+#ifdef VPP
       subroutine mpei_abort(cdmess)
       character cdmess*(*)
       logical opened

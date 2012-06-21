@@ -1,7 +1,6 @@
       SUBROUTINE CMADDR(KSLOT  ,
-     &                  PCMDDR1,KCMDDR1 ,PCMDDR2,KCMDDR2 ,
-     &                  KCMPROR,KCMREPE ,KCMREPL,KMXRRL  , 
-     &                  KSATIDS,KNOSATOB                  )
+     &                  PCMDDR1,KCMDDR1 ,PCMDDR2,KCMDDR2,
+     &                  KCMPROR,KCMREPE ,KCMREPL,KMXRRL  ) 
 
 !**** SUBROUTINE CMADDR - CREATION OF CMA DDRS
 
@@ -16,9 +15,8 @@
 !     ---------
 
 !        CALL CMADDR(KSLOT  ,
-!                    PCMDDR1,KCMDDR1 ,PCMDDR2,KCMDDR2 ,
-!                    KCMPROR,KCMREPE ,KCMREPL,KMXRRL  , 
-!                    KSATIDS,KNOSATOB                  )
+!                    PCMDDR1,KCMDDR1 ,PCMDDR2,KCMDDR2,
+!                    KCMPROR,KCMREPE ,KCMREPL,KMXRRL  ) 
 !     WHERE:
 
 !        CMADDR IS CALLED BY SUBROUTINE MAKECMA
@@ -43,7 +41,7 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXOTP   ,NMXOCT   ,NMXSATS  ,NMXDCL
+      USE YOMCMA   , ONLY : NMXOTP   ,NMXOCT   ,NMXDCL
       USE YOMOCMA  , ONLY : LOCMAF   ,NOCLESTL ,NOCLOSTL ,NOMICSTL
       USE YOMCMDDR , ONLY : NCD1LN   ,NCD2LN
       USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NAIREP   ,NAIRCD   ,
@@ -66,7 +64,6 @@
      & KCMDDR1(NMXDCL       ) , KCMDDR2 (NMXDCL       )
      & ,KCMPROR(NMXOCT,NMXOTP) , KCMREPE (NMXOCT,NMXOTP)
      & ,KCMREPL(NMXOCT,NMXOTP)
-     & ,KSATIDS(NMXSATS      ) , KNOSATOB(NMXSATS      )
 
 !-----------------------------------------------------------------------
 
@@ -154,13 +151,13 @@
       CALL CMOCTMAP('CODETOSQ',NOUT,NSATEM,NGTHR1,IOBTSQN,ICDTSQN)
       INOSTRA = INOSTRA + KCMREPE(ICDTSQN,IOBTSQN)
 
-!*          1.3.8 NO. OF SATEM (ATOVS RADIANCES)
+!*          1.3.8 NO. OF SATEM (LEVEL-1C RADIANCES)
 
       CALL CMOCTMAP('CODETOSQ',NOUT,NSATEM,NGTHRB,IOBTSQN,ICDTSQN)
       INOSTRAA= 0 
       INOSTRAA= INOSTRAA + KCMREPE(ICDTSQN,IOBTSQN)
 
-!*          1.3.9  NO. OF SSMIs
+!*          1.3.9  NO. OF SSMIs/TRMMs
 
       CALL CMOCTMAP('CODETOSQ',NOUT,NSATEM,NSSMI ,IOBTSQN,ICDTSQN)
       INOSSMI = 0 
@@ -278,8 +275,7 @@
 
       CALL CMADDR2(KSLOT   ,
      &             PCMDDR2 ,KCMDDR2,
-     &             INSCLETH,INSCLOTH,INSMICTH,
-     &             KSATIDS ,KNOSATOB          )
+     &             INSCLETH,INSCLOTH,INSMICTH)
 
 !*          2.2.1 MAKE IT
 

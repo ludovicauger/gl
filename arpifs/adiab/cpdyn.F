@@ -17,11 +17,12 @@
       USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,LGRAQ    ,LGPO3    ,
      &            LGPL     ,LGPI     ,LSPO3    ,LSPL     ,LSPI
       USE YOMCST   , ONLY : RD       ,RETV
-      USE YOMCT0   , ONLY : LSPRT    ,LSIDG    ,LRUBC
-      USE YOMDYN   , ONLY : NLOSP    ,BETADT   ,LADVAMV
+      USE YOMCT0   , ONLY : LSPRT    ,LSIDG    ,LRUBC    ,LRFRIC
+      USE YOMDYN   , ONLY : NLOSP    ,BETADT   ,LADVAMV  ,RKRF
       USE YOMGEM   , ONLY : RSTRET
       USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
       USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
+      USE YOMVX    , ONLY : VCFL
 
 #ifdef DOC
 
@@ -177,6 +178,7 @@
       DO JLEV=1,NFLEVG-1
         DO JROF=KSTART,KPROF
           ZED=PDT*.5*PEVEL(JROF,JLEV)
+          VCFL(JLEV)=MAX(VCFL(JLEV),ABS(ZED*PRDELP(JROF,JLEV)))
           PUT1(JROF,JLEV  )=PUT1(JROF,JLEV  )+
      &     (PUT0(JROF,JLEV  )-PUT0(JROF,JLEV+1))
      &     *ZED*PRDELP(JROF,JLEV  )
@@ -342,6 +344,12 @@
      &     -PVT0(JROF,JLEV)*PVT0L(JROF,JLEV)
      &     -PUT0(JROF,JLEV)*PUT0L(JROF,JLEV)
      &     +PKENE(JROF,JLEV)*PRATATX(JROF))
+!
+! Rayleigh friction
+          IF(LRFRIC) THEN
+            PUT1(JROF,JLEV)=PUT1(JROF,JLEV)
+     &       -PDT* RKRF(JLEV)*PUT0(JROF,JLEV)
+          ENDIF
 
           PVT1(JROF,JLEV)=PVT1(JROF,JLEV)
      &     +PDT* (-PVIDT0(JROF,JLEV)*PVT0(JROF,JLEV)

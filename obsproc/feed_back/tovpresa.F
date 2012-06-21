@@ -95,12 +95,18 @@
      &            NCM11DIN ,NCM11DFI ,NCM11DS  ,NCM1DAP  ,NCM1DBST ,
      &            NCM1DAST ,NCM1DB2T ,NCM1DA2T ,NCM1DB2Q ,NCM1DA2Q ,
      &            NCM11DL  ,NCM1DVP  ,NCM1DVT1 ,NCM1DVT2 ,NCM1DVQ1 ,
-     &            NCM1DVQ2
+     &            NCM1DVQ2 ,NCM1BCP1 ,NCM1BCP2 ,NCM1BCP3 ,NCM1BCP4 ,
+     &            NCM1BCP5 ,NCM1BCP6 ,NCM1BCP7 ,NCM1BCP8 ,
+     &            NCM1BCP9 ,NCM1BCP10,NCM1BCP11,NCM1BCP12,
+     &            NCM1BCP13,NCM1BCP14,NCM1BCP15,NCM1BCP16
+
       USE YOMCMBDY , ONLY : NCMFBL   ,NCMVNM   ,NCMPPP   ,NCMPRL   ,
      &            NCMVAR   ,NCMOMF   ,NCMOER   ,NCMRBLN  ,NCMTORB  ,
      &            NCM1DVC
       USE YOMGLP   , ONLY : L3DVAR
-      USE YOMFDBAC , ONLY : LSTO1DVT
+      USE YOMFDBAC , ONLY : LPRESABI ,LPRESASD ,LPRESAFG ,
+     &                      LTO1DVF  ,LTO1DSF  ,LTO1DUF  ,LTOBICF  ,
+     &                      LSTO1DVT ,LNEWSTTPD
       USE YOMIOD   , ONLY : NOUT
 
 #include "implic.h"
@@ -188,6 +194,13 @@
 !*          0.2.3.3      1D VAR APPLICATIONS
 
       Z1DVAAPL = 80.
+
+!*          0.2.3.4      DESCRIPTORS
+
+      WRITE(CLDESC1,'(''101'',I3.3)') NMXTOCH
+      READ (CLDESC1,'(I6.6)')         IAUXDES1
+      WRITE(CLDESC2,'(''101'',I3.3)') ILIM
+      READ (CLDESC2,'(I6.6)')         IAUXDES2
 !*
 !-----------------------------------------------------------------------
 
@@ -317,133 +330,162 @@
 !*
 !-----------------------------------------------------------------------
 
-!        2.             DIFFERENCES STATS./BIT MAP
-!                       --------------------------
+!        2.             PRESAT DIFFERENCES STATS./BIT MAP
+!                       ---------------------------------
+
+      IF(.NOT.LNEWSTTPD.AND.
+     &   (LPRESABI.OR.LPRESASD.OR.LPRESAFG))   THEN
+
 
 
 !*          2.1         DESCRIPTORS
 
-      KTDLSTO (KTDLENO+ 1) = 225000
-      KTDLSTO (KTDLENO+ 2) = 236000
-      KTDLSTO (KTDLENO+ 3) = 101110
-      KTDLSTO (KTDLENO+ 4) = 031031
-      KTDLENO = KTDLENO + 4
+         KTDLSTO (KTDLENO+ 1) = 225000
+         KTDLSTO (KTDLENO+ 2) = 236000
+!        KTDLSTO (KTDLENO+ 3) = 101110
+!        KTDLSTO (KTDLENO+ 3) = IAUXDES1
+         KTDLSTO (KTDLENO+ 3) = IAUXDES2
+         KTDLSTO (KTDLENO+ 4) = 031031
+         KTDLENO = KTDLENO + 4
 
 !*          2.2         VALUES
 
-      PVALUES(KVLENO+ 1) = RMDB
-      PVALUES(KVLENO+ 2) = RMDB
-      KVLENO = KVLENO + 2
+         PVALUES(KVLENO+ 1) = RMDB
+         PVALUES(KVLENO+ 2) = RMDB
+         KVLENO = KVLENO + 2
 
-      DO JDPI =  1 ,  IRSP-1
-        PVALUES(KVLENO+JDPI) = 1.
-      ENDDO
+         DO JDPI =  1 ,  IRSP-1
+           PVALUES(KVLENO+JDPI) = 1.
+         ENDDO
 
-      DO JDPI = IRSP , IRSP+NMXTOCH-1
-        PVALUES(KVLENO+JDPI) = 0.
-      ENDDO
+         DO JDPI = IRSP , IRSP+NMXTOCH-1
+           PVALUES(KVLENO+JDPI) = 0.
+         ENDDO
+!        DO JDPI = 1 , NMXTOCH
+!          PVALUES(KVLENO+JDPI) = 0.
+!        ENDDO
 
-      DO JDPI =IRSP+NMXTOCH , ILIM
-        PVALUES(KVLENO+JDPI) = 1.
-      ENDDO
+         DO JDPI =IRSP+NMXTOCH , ILIM
+           PVALUES(KVLENO+JDPI) = 1.
+         ENDDO
 
-      KVLENO = KVLENO + ILIM
+         KVLENO = KVLENO + ILIM
+!        KVLENO = KVLENO + NMXTOCH
+      ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        3.             "PRESAT" DIFFERENCES
 !                       --------------------
 
+      IF(.NOT.LNEWSTTPD)        THEN
 
 !*          3.1         LOOP OVER 3 DIFFERENCES
 
-      LLDESOP= .TRUE.
-      IPOINTDE = NCMOMF
-      DO JPDIF = 1 , 3
+        LLDESOP= .TRUE.
+        IPOINTDE = NCMOMF
+        DO JPDIF = 1 , 3
 
 !*          3.2         DEFINE APPLICATION DEPENDING ON DIF. NO.
 
 
 !*          3.2.1       DEVIATIONS FROM FG
 
-        IF(JPDIF.EQ.          1)     THEN
-          ZPRESAPL = 80.
-          IPOINTDE = NCMOMF
+          IF(JPDIF.EQ.          1)     THEN
+            IF(LPRESAFG)                  THEN
+               ZPRESAPL = 80.
+               IPOINTDE = NCMOMF
+            ELSE
+               GO TO 360
+            ENDIF
 
 !*          3.2.2       ESTIMATED BIAS
 
-        ELSEIF(JPDIF.EQ.     2)     THEN
-          ZPRESAPL = 82.
-          IPOINTDE = NCMFBL + NCMRBLN + NCMTORB
+          ELSEIF(JPDIF.EQ.     2)     THEN
+            IF(LPRESABI)                 THEN
+               ZPRESAPL = 82.
+               IPOINTDE = NCMFBL + NCMRBLN + NCMTORB
+            ELSE
+               GO TO 360
+            ENDIF
+
 
 !*          3.2.3       ESTIMATED STD
 
-        ELSEIF(JPDIF.EQ.     3)     THEN
-          ZPRESAPL = 81.
-          IPOINTDE = NCMOER
-        ENDIF
+          ELSEIF(JPDIF.EQ.     3)     THEN
+            IF(LPRESASD)                 THEN
+               ZPRESAPL = 81.
+               IPOINTDE = NCMOER
+            ELSE
+               GO TO 360
+            ENDIF
+          ENDIF
 
 !*          3.3         DESCRIPTORS
 
-        IF(.NOT.LLDESOP)         THEN
-          KTDLSTO (KTDLENO+ 1) = 225000
-          KTDLSTO (KTDLENO+ 2) = 237000
-          KTDLENO = KTDLENO + 2
-        ENDIF
-        KTDLSTO (KTDLENO+ 1) = 001031
-        KTDLSTO (KTDLENO+ 2) = 001032
-        KTDLSTO (KTDLENO+ 3) = 008024
-        KTDLSTO (KTDLENO+ 4) = 101027
-        KTDLSTO (KTDLENO+ 5) = 225255
-        KTDLENO = KTDLENO + 5
+          IF(.NOT.LLDESOP)         THEN
+            KTDLSTO (KTDLENO+ 1) = 225000
+            KTDLSTO (KTDLENO+ 2) = 237000
+            KTDLENO = KTDLENO + 2
+          ENDIF
+          KTDLSTO (KTDLENO+ 1) = 001031
+          KTDLSTO (KTDLENO+ 2) = 001032
+          KTDLSTO (KTDLENO+ 3) = 008024
+!         KTDLSTO (KTDLENO+ 4) = 101027
+          KTDLSTO (KTDLENO+ 4) = IAUXDES1
+          KTDLSTO (KTDLENO+ 5) = 225255
+          KTDLENO = KTDLENO + 5
      
 
 !*          3.4         VALUES
 
-        IF(.NOT.LLDESOP)       THEN
-          PVALUES(KVLENO+ 1) = RMDB
-          PVALUES(KVLENO+ 2) = RMDB
-          KVLENO = KVLENO + 2
-        ENDIF
-        PVALUES(KVLENO+ 1) = ZCENTRE
-        PVALUES(KVLENO+ 2) = ZPRESAPL
-        PVALUES(KVLENO+ 3) = 32.
-        KVLENO = KVLENO + 3
+          IF(.NOT.LLDESOP)       THEN
+            PVALUES(KVLENO+ 1) = RMDB
+            PVALUES(KVLENO+ 2) = RMDB
+            KVLENO = KVLENO + 2
+          ENDIF
+          PVALUES(KVLENO+ 1) = ZCENTRE
+          PVALUES(KVLENO+ 2) = ZPRESAPL
+          PVALUES(KVLENO+ 3) = 32.
+          KVLENO = KVLENO + 3
 
-        DO JVAL = 1 , NMXTOCH
-          PVALUES(KVLENO+JVAL) = RMDB
-        ENDDO
+          DO JVAL = 1 , NMXTOCH
+            PVALUES(KVLENO+JVAL) = RMDB
+          ENDDO
 
-        DO JBL  = KCMAREP(NCMHLN),KCMAREP(NCMRLN)-1,KCMAREP(NCMBLN )
-          IF(KCMAREP(JBL+NCMVNM).EQ.NVNUMB( 50))      THEN
-            IF(PCMAREP(JBL+NCMPPP).EQ.RMDI)             THEN
+          DO JBL  = KCMAREP(NCMHLN),KCMAREP(NCMRLN)-1,KCMAREP(NCMBLN )
+            IF(KCMAREP(JBL+NCMVNM).EQ.NVNUMB( 50))      THEN
+              IF(PCMAREP(JBL+NCMPPP).EQ.RMDI)             THEN
               WRITE(NOUT,'(''0ERROR IN SUBROUTINE TOVSPRESA'')')
-              WRITE(NOUT,'('' CHANNEL NO. MISSING'')')
-              CALL ENDRUN
-            ELSE  
-              ICHNO = NINT(PCMAREP(JBL+NCMPPP))
-              IF(ICHNO.LT.      1.OR.
-     &         ICHNO.GT.NMXTOCH    )                    THEN
-                WRITE(NOUT,'(''0ERROR IN SUBROUTINE TOVSPRESA'')')
-                WRITE(NOUT,'('' NOT KNOWN CHANNEL NO.:'',I10)') ICHNO
+                WRITE(NOUT,'('' CHANNEL NO. MISSING'')')
                 CALL ENDRUN
-              ENDIF
-              IF(PCMAREP(JBL+IPOINTDE).NE.RMDI)           THEN
-                PVALUES(KVLENO+ICHNO) = PCMAREP(JBL+IPOINTDE)
+              ELSE  
+                ICHNO = NINT(PCMAREP(JBL+NCMPPP))
+                IF(ICHNO.LT.      1.OR.
+     &          ICHNO.GT.NMXTOCH    )                    THEN
+                  WRITE(NOUT,'(''0ERROR IN SUBROUTINE TOVSPRESA'')')
+                  WRITE(NOUT,'('' NOT KNOWN CHANNEL NO.:'',I10)') ICHNO
+                  CALL ENDRUN
+                ENDIF
+                IF(PCMAREP(JBL+IPOINTDE).NE.RMDI)           THEN
+                  PVALUES(KVLENO+ICHNO) = PCMAREP(JBL+IPOINTDE)
+                ENDIF
               ENDIF
             ENDIF
-          ENDIF
-        ENDDO
+          ENDDO
 
-        KVLENO = KVLENO + NMXTOCH
+          KVLENO = KVLENO + NMXTOCH
 
 !*          3.5         SET OPENED DESCRIPTORS TO FALSE
 
-        LLDESOP = .FALSE.
+          LLDESOP = .FALSE.
 
 !*          3.6         CLOSE THE LOOP
 
-      ENDDO
+ 360    CONTINUE
+        ENDDO
+      ENDIF
+
 !*
 !-----------------------------------------------------------------------
 
@@ -453,11 +495,20 @@
 
 !*          4.1         RETRIEVAL LEVELS/VARIABLES
 
-      IF(LTOVSOH.AND.LTO1DUL)            THEN
+      IF(LTOVSOH.AND.
+     &   ((LTO1DUL.AND.LTO1DUF).OR.(LTO1DSL.AND.LTO1DSF))) THEN
 
 !*          4.1.1       DESCRIPTORS
 
-        INO1DVLV = NO1DVLV + 2
+
+!       INO1DVLV = NO1DVLV + 2
+        INO1DVLV = 0
+        IF(LTO1DUL.AND.LTO1DUF) THEN
+          INO1DVLV = INO1DVLV + NO1DVLV
+        ENDIF
+        IF(LTO1DSL.AND.LTO1DSF) THEN
+          INO1DVLV = INO1DVLV + 2
+        ENDIF
         KTDLSTO (KTDLENO+ 1) = 001031
         KTDLSTO (KTDLENO+ 2) = 001032
         KTDLSTO (KTDLENO+ 3) = 235000
@@ -485,7 +536,7 @@
           KTDLENO = KTDLENO + 2
         ENDIF
 
-!*          4.1.2       VALUES
+!*          4.1.1.2     VALUES
 
         PVALUES(KVLENO+ 1) = ZCENTRE
         PVALUES(KVLENO+ 2) = Z1DVAAPL
@@ -496,145 +547,152 @@
           PVALUES(KVLENO+J1DL) = RMDB
         ENDDO
 
-!*          4.1.2.1     UPPERAIR
 
-        ISTART = NCMFHL + NCM11DL - 1
-        DO JLEV = 1 , NO1DVLV
-          ILEV   = JLEV - 1
-          IVARPO = ILEV * NO1DVVA
+!*          4.1.1.2.1   UPPER AIR LEVELS
 
-          IPPPOIN = NCM1DVP + ILEV*NO1DVVA
+        IF(LTO1DUL.AND.LTO1DUF) THEN
+          ISTART = NCMFHL + NCM11DL - 1
+          DO JLEV = 1 , NO1DVLV
+            ILEV   = JLEV - 1
+            IVARPO = ILEV * NO1DVVA
+
+            IPPPOIN = NCM1DVP + ILEV*NO1DVVA
+            IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
+              PVALUES(KVLENO+IVARPO+1) = PCMAREP(ISTART+IPPPOIN)
+            ENDIF
+
+            IT1POIN = NCM1DVT1+ ILEV*NO1DVVA
+            IF(PCMAREP(ISTART+IT1POIN).NE.RMDI)      THEN
+              PVALUES(KVLENO+IVARPO+2) = PCMAREP(ISTART+IT1POIN)
+            ENDIF
+
+            IT2POIN = NCM1DVT2+ ILEV*NO1DVVA
+            IF(PCMAREP(ISTART+IT2POIN).NE.RMDI)      THEN
+              PVALUES(KVLENO+IVARPO+3) = PCMAREP(ISTART+IT2POIN)
+            ENDIF
+
+            IQ1POIN = NCM1DVQ1+ ILEV*NO1DVVA
+            IF(PCMAREP(ISTART+IQ1POIN).NE.RMDI)      THEN
+              PVALUES(KVLENO+IVARPO+4) = PCMAREP(ISTART+IQ1POIN)
+            ENDIF
+
+            IQ2POIN = NCM1DVQ2+ ILEV*NO1DVVA
+            IF(PCMAREP(ISTART+IQ2POIN).NE.RMDI)      THEN
+              PVALUES(KVLENO+IVARPO+5) = PCMAREP(ISTART+IQ2POIN)
+            ENDIF
+          ENDDO
+
+          KVLENO = KVLENO + NO1DVLV*NO1DVVA
+        ENDIF
+
+!*          4.1.1.2.2   SINGLE (SURFACE) LEVEL
+
+        IF(LTO1DSL.AND.LTO1DSF)            THEN
+
+          ISTART = NCMFHL + NCM11DS - 1
+
+          IPPPOIN = NCM1DAP
           IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
-            PVALUES(KVLENO+IVARPO+1) = PCMAREP(ISTART+IPPPOIN)
+            PVALUES(KVLENO+ 1) = PCMAREP(ISTART+IPPPOIN)
           ENDIF
 
-          IT1POIN = NCM1DVT1+ ILEV*NO1DVVA
-          IF(PCMAREP(ISTART+IT1POIN).NE.RMDI)      THEN
-            PVALUES(KVLENO+IVARPO+2) = PCMAREP(ISTART+IT1POIN)
+          IPPPOIN = NCM1DB2T
+          IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
+            PVALUES(KVLENO+ 2) = PCMAREP(ISTART+IPPPOIN)
           ENDIF
 
-          IT2POIN = NCM1DVT2+ ILEV*NO1DVVA
-          IF(PCMAREP(ISTART+IT2POIN).NE.RMDI)      THEN
-            PVALUES(KVLENO+IVARPO+3) = PCMAREP(ISTART+IT2POIN)
+          IPPPOIN = NCM1DA2T
+          IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
+            PVALUES(KVLENO+ 3) = PCMAREP(ISTART+IPPPOIN)
           ENDIF
 
-          IQ1POIN = NCM1DVQ1+ ILEV*NO1DVVA
-          IF(PCMAREP(ISTART+IQ1POIN).NE.RMDI)      THEN
-            PVALUES(KVLENO+IVARPO+4) = PCMAREP(ISTART+IQ1POIN)
+          IPPPOIN = NCM1DB2Q
+          IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
+            PVALUES(KVLENO+ 4) = PCMAREP(ISTART+IPPPOIN)
           ENDIF
 
-          IQ2POIN = NCM1DVQ2+ ILEV*NO1DVVA
-          IF(PCMAREP(ISTART+IQ2POIN).NE.RMDI)      THEN
-            PVALUES(KVLENO+IVARPO+5) = PCMAREP(ISTART+IQ2POIN)
+          IPPPOIN = NCM1DA2Q
+          IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
+            PVALUES(KVLENO+ 5) = PCMAREP(ISTART+IPPPOIN)
           ENDIF
-        ENDDO
 
-        KVLENO = KVLENO + NO1DVLV*NO1DVVA
-      ENDIF
+          KVLENO = KVLENO + NO1DVVA
 
-!*          4.1.2.2     SINGLE (SURFACE) LEVEL
+          IPPPOIN = NCM1DAP
+          IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
+            PVALUES(KVLENO+ 1) = PCMAREP(ISTART+IPPPOIN)
+          ENDIF
 
-      IF(LTOVSOH.AND.LTO1DSL)            THEN
-        ISTART = NCMFHL + NCM11DS - 1
+          IPPPOIN = NCM1DBST
+          IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
+            PVALUES(KVLENO+ 2) = PCMAREP(ISTART+IPPPOIN)
+          ENDIF
 
-        IPPPOIN = NCM1DAP
-        IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
-          PVALUES(KVLENO+ 1) = PCMAREP(ISTART+IPPPOIN)
-        ENDIF
+          IPPPOIN = NCM1DAST
+          IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
+            PVALUES(KVLENO+ 3) = PCMAREP(ISTART+IPPPOIN)
+          ENDIF
 
-        IPPPOIN = NCM1DB2T
-        IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
-          PVALUES(KVLENO+ 2) = PCMAREP(ISTART+IPPPOIN)
-        ENDIF
+!         IPPPOIN = NCM1DB2Q
+!         IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
+!            PVALUES(KVLENO+ 4) = PCMAREP(ISTART+IPPPOIN)
+!         ENDIF
 
-        IPPPOIN = NCM1DA2T
-        IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
-          PVALUES(KVLENO+ 3) = PCMAREP(ISTART+IPPPOIN)
-        ENDIF
-
-        IPPPOIN = NCM1DB2Q
-        IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
-          PVALUES(KVLENO+ 4) = PCMAREP(ISTART+IPPPOIN)
-        ENDIF
-
-        IPPPOIN = NCM1DA2Q
-        IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
-          PVALUES(KVLENO+ 5) = PCMAREP(ISTART+IPPPOIN)
-        ENDIF
-
-        KVLENO = KVLENO + NO1DVVA
-
-        IPPPOIN = NCM1DAP
-        IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
-          PVALUES(KVLENO+ 1) = PCMAREP(ISTART+IPPPOIN)
-        ENDIF
-
-        IPPPOIN = NCM1DBST
-        IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
-          PVALUES(KVLENO+ 2) = PCMAREP(ISTART+IPPPOIN)
-        ENDIF
-
-        IPPPOIN = NCM1DAST
-        IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
-          PVALUES(KVLENO+ 3) = PCMAREP(ISTART+IPPPOIN)
-        ENDIF
-
-!        IPPPOIN = NCM1DB2Q
-!        IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
-!           PVALUES(KVLENO+ 4) = PCMAREP(ISTART+IPPPOIN)
-!        ENDIF
-
-!        IPPPOIN = NCM1DA2Q
-!        IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
+!         IPPPOIN = NCM1DA2Q
+!         IF(PCMAREP(ISTART+IPPPOIN).NE.RMDI)      THEN
 !           PVALUES(KVLENO+ 5) = PCMAREP(ISTART+IPPPOIN)
-!        ENDIF
+!         ENDIF
 
-        KVLENO = KVLENO + NO1DVVA
+          KVLENO = KVLENO + NO1DVVA
+        ENDIF
       ENDIF
 
 !*          4.2         COST
 
-!     IPOINTCO = (NCMFBL+NCMRBLN+NCM1DVC) - 1
-      IPOINTCO = (NCMFBL+NCMRBLN+NCM1DVC)
+      IF(LTO1DVF)       THEN
+!       IPOINTCO = (NCMFBL+NCMRBLN+NCM1DVC) - 1
+        IPOINTCO = (NCMFBL+NCMRBLN+NCM1DVC)
 
 !*          4.2.1       DESCRIPTORS
 
-      KTDLSTO (KTDLENO+ 1) = 101027
-      KTDLSTO (KTDLENO+ 2) = 033213
-      KTDLENO = KTDLENO + 2
+!       KTDLSTO (KTDLENO+ 1) = 101027
+        KTDLSTO (KTDLENO+ 1) = IAUXDES1
+        KTDLSTO (KTDLENO+ 2) = 033213
+        KTDLENO = KTDLENO + 2
 
 !*          4.2.2       VALUES
 
-      DO JCOS = 1 , NMXTOCH
-        PVALUES(KVLENO+JCOS) = RMDB
-      ENDDO
+        DO JCOS = 1 , NMXTOCH
+          PVALUES(KVLENO+JCOS) = RMDB
+        ENDDO
 
-      DO JBL  = KCMAREP(NCMHLN),KCMAREP(NCMRLN)-1,KCMAREP(NCMBLN )
-        IF(KCMAREP(JBL+NCMVNM).EQ.NVNUMB( 50))      THEN
-          IF(PCMAREP(JBL+NCMPPP).EQ.RMDI)             THEN
-            WRITE(NOUT,'(''0ERROR IN SUBROUTINE TOVSPRESA'')')
-            WRITE(NOUT,'('' CHANNEL NO. MISSING'')')
-            CALL ENDRUN
-          ELSE  
-            ICHNO = NINT(PCMAREP(JBL+NCMPPP))
-            IF(ICHNO.LT.      1.OR.
-     &         ICHNO.GT.NMXTOCH    )                    THEN
+        DO JBL  = KCMAREP(NCMHLN),KCMAREP(NCMRLN)-1,KCMAREP(NCMBLN )
+          IF(KCMAREP(JBL+NCMVNM).EQ.NVNUMB( 50))      THEN
+            IF(PCMAREP(JBL+NCMPPP).EQ.RMDI)             THEN
               WRITE(NOUT,'(''0ERROR IN SUBROUTINE TOVSPRESA'')')
-              WRITE(NOUT,'('' NOT KNOWN CHANNEL NO.:'',I10)') ICHNO
+              WRITE(NOUT,'('' CHANNEL NO. MISSING'')')
               CALL ENDRUN
-            ENDIF
-            IF(PCMAREP(JBL+IPOINTCO).NE.RMDI)           THEN
-              PVALUES(KVLENO+ICHNO) = PCMAREP(JBL+IPOINTCO)
+            ELSE  
+              ICHNO = NINT(PCMAREP(JBL+NCMPPP))
+              IF(ICHNO.LT.      1.OR.
+     &           ICHNO.GT.NMXTOCH    )                    THEN
+                WRITE(NOUT,'(''0ERROR IN SUBROUTINE TOVSPRESA'')')
+                WRITE(NOUT,'('' NOT KNOWN CHANNEL NO.:'',I10)') ICHNO
+                CALL ENDRUN
+              ENDIF
+              IF(PCMAREP(JBL+IPOINTCO).NE.RMDI)           THEN
+                PVALUES(KVLENO+ICHNO) = PCMAREP(JBL+IPOINTCO)
+              ENDIF
             ENDIF
           ENDIF
-        ENDIF
-      ENDDO
+        ENDDO
 
-      KVLENO = KVLENO + NMXTOCH
+        KVLENO = KVLENO + NMXTOCH
+      ENDIF
 
 !*          4.3         1D VAR SUMMARY
 
-      IF(LTOVSOH.AND.LTO1DVA)       THEN
+      IF(LTOVSOH.AND.LTO1DVA.AND.LTO1DVF)       THEN
         ISTART = NCMFHL
 
 !*          4.3.1       DESCRIPTORS
@@ -677,7 +735,7 @@
 !         5.            PRESAT SUMMARY
 !                       --------------
 
-      IF(LTOVSOH.AND.LTO1DVA)       THEN
+      IF(LTOVSOH.AND.LTO1DVA.AND.LTO1DVF)       THEN
 
 !*          5.1         DESCRIPTORS
 
@@ -705,31 +763,48 @@
 !         6.            BIAS CORRECTION
 !                       ---------------
 
-      IF(LTOVSOH.AND.LTOBICO)       THEN
+      IF(LTOVSOH.AND.LTOBICO.AND.LTOBICF)       THEN
 
 !*          6.1         DESCRIPTORS
 
-        KTDLSTO (KTDLENO+ 1) = 033212
-        KTDLSTO (KTDLENO+ 2) = 033214
-        KTDLSTO (KTDLENO+ 3) = 002193
-        KTDLSTO (KTDLENO+ 4) = 002193
-        KTDLSTO (KTDLENO+ 5) = 002193
-        KTDLSTO (KTDLENO+ 6) = 002193
-        KTDLSTO (KTDLENO+ 7) = 002193
-        KTDLSTO (KTDLENO+ 8) = 002193
-        KTDLENO = KTDLENO + 8
+        KTDLSTO (KTDLENO+ 1) = 008012 !land/sea
+        KTDLSTO (KTDLENO+ 2) = 010001 !height of surface
+        KTDLSTO (KTDLENO+ 3) = 012061 !skin temperature
+        KTDLSTO (KTDLENO+ 4) = 013013 !total snow depth
+        KTDLSTO (KTDLENO+ 5) = 013001 !surface specific humidity
+        KTDLSTO (KTDLENO+ 6) = 012001 !2m temperature
+        KTDLSTO (KTDLENO+ 7) = 025199 !surface albedo
+        KTDLSTO (KTDLENO+ 8) = 011002 !wind speed
+        KTDLSTO (KTDLENO+ 9) = 010003 !bias predictor (Thk)
+        KTDLSTO (KTDLENO+ 10) = 010003 !bias predictor (Thk)
+        KTDLSTO (KTDLENO+ 11) = 012061 !bias predictor (Skt)
+        KTDLSTO (KTDLENO+ 12) = 013016 !bias predictor (Tpw)
+        KTDLSTO (KTDLENO+ 13) = 025199 !bias predictor
+        KTDLSTO (KTDLENO+ 14) = 025199 !bias predictor
+        KTDLSTO (KTDLENO+ 15) = 025199 !bias predictor
+        KTDLSTO (KTDLENO+ 16) = 025199 !bias predictor
+        KTDLENO = KTDLENO + 16
 
 !*          6.2         VALUES
 
-        PVALUES(KVLENO+ 1) = RMDB
-        PVALUES(KVLENO+ 2) = RMDB
-        PVALUES(KVLENO+ 3) = RMDB
-        PVALUES(KVLENO+ 4) = RMDB
-        PVALUES(KVLENO+ 5) = RMDB
-        PVALUES(KVLENO+ 6) = RMDB
-        PVALUES(KVLENO+ 7) = RMDB
-        PVALUES(KVLENO+ 8) = RMDB
-        KVLENO = KVLENO + 8
+        ISTART = NCMFHL
+        PVALUES(KVLENO+ 1) = PCMAREP(ISTART+NCM1BCP1)
+        PVALUES(KVLENO+ 2) = PCMAREP(ISTART+NCM1BCP2)
+        PVALUES(KVLENO+ 3) = PCMAREP(ISTART+NCM1BCP3)
+        PVALUES(KVLENO+ 4) = PCMAREP(ISTART+NCM1BCP4)
+        PVALUES(KVLENO+ 5) = PCMAREP(ISTART+NCM1BCP5)
+        PVALUES(KVLENO+ 6) = PCMAREP(ISTART+NCM1BCP6)
+        PVALUES(KVLENO+ 7) = PCMAREP(ISTART+NCM1BCP7)
+        PVALUES(KVLENO+ 8) = PCMAREP(ISTART+NCM1BCP8)
+        PVALUES(KVLENO+ 9) = PCMAREP(ISTART+NCM1BCP9)
+        PVALUES(KVLENO+ 10) = PCMAREP(ISTART+NCM1BCP10)
+        PVALUES(KVLENO+ 11) = PCMAREP(ISTART+NCM1BCP11)
+        PVALUES(KVLENO+ 12) = PCMAREP(ISTART+NCM1BCP12)
+        PVALUES(KVLENO+ 13) = PCMAREP(ISTART+NCM1BCP13)
+        PVALUES(KVLENO+ 14) = PCMAREP(ISTART+NCM1BCP14)
+        PVALUES(KVLENO+ 15) = PCMAREP(ISTART+NCM1BCP15)
+        PVALUES(KVLENO+ 16) = PCMAREP(ISTART+NCM1BCP16)
+        KVLENO = KVLENO + 16
 
       ENDIF
 !*

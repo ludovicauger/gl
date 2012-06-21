@@ -40,29 +40,29 @@
 !        19     NCMFGC1      R     FIRST GUESS CHECK CONSTANT 1
 !        20     NCMFGC2      I     FIRST GUESS CHECK CONSTANT 2
 
-      INTEGER NCMFBL 
-      INTEGER NCMFIBL 
-      INTEGER NCMFRBL 
-      INTEGER NCMVNM 
-      INTEGER NCMVCO 
-      INTEGER NCMRDFL 
-      INTEGER NCMFLG 
-      INTEGER NCMDSTA 
-      INTEGER NCMDEV1 
-      INTEGER NCMDBLE 
-      INTEGER NCMESQN 
-      INTEGER NCMPPP 
-      INTEGER NCMPRL 
-      INTEGER NCMVAR 
-      INTEGER NCMOMN 
-      INTEGER NCMOMF 
-      INTEGER NCMFOE 
-      INTEGER NCMOER 
-      INTEGER NCMRER 
-      INTEGER NCMPER 
-      INTEGER NCMFGE 
-      INTEGER NCMFGC1 
-      INTEGER NCMFGC2 
+      INTEGER NCMFBL            ! L
+      INTEGER NCMFIBL           ! L
+      INTEGER NCMFRBL           ! L
+      INTEGER NCMVNM            ! I
+      INTEGER NCMVCO            ! I
+      INTEGER NCMRDFL           ! B
+      INTEGER NCMFLG            ! B
+      INTEGER NCMDSTA           ! B
+      INTEGER NCMDEV1           ! B
+      INTEGER NCMDBLE           ! B
+      INTEGER NCMESQN           ! I
+      INTEGER NCMPPP            ! R
+      INTEGER NCMPRL            ! R
+      INTEGER NCMVAR            ! R
+      INTEGER NCMOMN            ! R
+      INTEGER NCMOMF            ! R
+      INTEGER NCMFOE            ! R
+      INTEGER NCMOER            ! R
+      INTEGER NCMRER            ! R
+      INTEGER NCMPER            ! R
+      INTEGER NCMFGE            ! R
+      INTEGER NCMFGC1           ! R
+      INTEGER NCMFGC2           ! R
 
 
 
@@ -217,17 +217,17 @@
 !               NCMRBPIO     R     pressure used in CANARI (Log P)
 !               NCMRBOE      R     obs. std dev at bottom layer
 
-      INTEGER NCMRBLN 
-      INTEGER NCMRBIN 
-      INTEGER NCMRBRN 
-      INTEGER NCMIOM0(JPMXUP) 
-      INTEGER NCMIFC1(JPMXUP) 
-      INTEGER NCMIFC2(JPMXUP) 
-      INTEGER NCMIOMN(JPMXUP) 
-      INTEGER NCMIOMSN(JPMXAD,JPMXUP) 
-      INTEGER NCMRBVC 
-      INTEGER NCMRBPIO 
-      INTEGER NCMRBOE 
+      INTEGER NCMRBLN           ! L
+      INTEGER NCMRBIN           ! L
+      INTEGER NCMRBRN           ! L
+      INTEGER NCMIOM0(JPMXUP)   ! R
+      INTEGER NCMIFC1(JPMXUP)   ! R
+      INTEGER NCMIFC2(JPMXUP)   ! R
+      INTEGER NCMIOMN(JPMXUP)   ! R
+      INTEGER NCMIOMSN(JPMXAD,JPMXUP) ! R
+      INTEGER NCMRBVC           ! I
+      INTEGER NCMRBPIO          ! R
+      INTEGER NCMRBOE           ! R
 
 !-----------------------------------------------------------------------
 
@@ -295,13 +295,16 @@
 !               NCM1DVCA     R     1D VAR RADIANCE COST 
 !               NCMTORDEA    R     RADIANCE DEPARTURE
 
-!     SATEM (SSMI):
+!     SATEM (SSMI/TRMM):
 
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
 !     --------  --------   ----                  -------
 !               NCMSSRB      R     RADIANCE BIAS CORRECTION
 !               NCMS1DVC     R     1D VAR RADIANCE COST 
 !               NCMSSRDE     R     RADIANCE DEPARTURE
+!               NCMSSCCF     R     CHANNEL CENTRE FREQUENCY
+!               NCMSSCBW     R     CHANNEL BAND WIDTH
+!               NCMSSANP     R     ANTENNA POLARISATION
 
 !     SCATT.:
 
@@ -314,33 +317,36 @@
 !               NCMSCIRS     R     INVERSION RESID. OF SECOND SOLUTION
 !               NCMSCDIS     R     DIRECTIONAL SKILL  
 
-      INTEGER NCMTBLN(JPMXOCT,JPMXOTP) 
-      INTEGER NCMTBLNI(JPMXOCT,JPMXOTP) 
-      INTEGER NCMDEV2(JPMXOCT,JPMXOTP) 
-      INTEGER NCMSYPC 
-      INTEGER NCMTELID 
-      INTEGER NCMTETII 
-      INTEGER NCMTELTI 
-      INTEGER NCMTELNI 
-      INTEGER NCMPILID 
-      INTEGER NCMPITII 
-      INTEGER NCMPILTI 
-      INTEGER NCMPILNI 
-      INTEGER NCMTORB 
-      INTEGER NCM1DVC 
-      INTEGER NCMTORDE 
-      INTEGER NCMTORBA 
-      INTEGER NCM1DVCA 
-      INTEGER NCMTORDEA 
-      INTEGER NCMSSRB 
-      INTEGER NCMS1DVC 
-      INTEGER NCMSSRDE 
-      INTEGER NCMSCBAA 
-      INTEGER NCMSCBIA 
-      INTEGER NCMSCKP 
-      INTEGER NCMSCIRF 
-      INTEGER NCMSCIRS 
-      INTEGER NCMSCDIS 
+      INTEGER NCMTBLN(JPMXOCT,JPMXOTP)  ! L
+      INTEGER NCMTBLNI(JPMXOCT,JPMXOTP) ! L
+      INTEGER NCMDEV2(JPMXOCT,JPMXOTP)  ! B
+      INTEGER NCMSYPC           ! I
+      INTEGER NCMTELID          ! I
+      INTEGER NCMTETII          ! R
+      INTEGER NCMTELTI          ! R
+      INTEGER NCMTELNI          ! R
+      INTEGER NCMPILID          ! I
+      INTEGER NCMPITII          ! R
+      INTEGER NCMPILTI          ! R
+      INTEGER NCMPILNI          ! R
+      INTEGER NCMTORB           ! R
+      INTEGER NCM1DVC           ! R
+      INTEGER NCMTORDE          ! R
+      INTEGER NCMTORBA          ! R
+      INTEGER NCM1DVCA          ! R
+      INTEGER NCMTORDEA         ! R
+      INTEGER NCMSSRB           ! R
+      INTEGER NCMS1DVC          ! R
+      INTEGER NCMSSRDE          ! R
+      INTEGER NCMSSCCF          ! R
+      INTEGER NCMSSCBW          ! R
+      INTEGER NCMSSANP          ! R
+      INTEGER NCMSCBAA          ! R
+      INTEGER NCMSCBIA          ! R
+      INTEGER NCMSCKP           ! R
+      INTEGER NCMSCIRF          ! R
+      INTEGER NCMSCIRS          ! R
+      INTEGER NCMSCDIS          ! R
 
 !-----------------------------------------------------------------------
 

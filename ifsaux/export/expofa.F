@@ -22,6 +22,9 @@ C     xx/05/98, J. Clochard - Utilisation des entrees/sorties C enrobees
 C                             pour l'acces FORTRAN par les routines PB*.
 C                             Interfacage ad hoc pour caracteres.
 C
+C     20/01/99, D. PARADIS  - Introduction d'un facteur multiplicatif
+C                             pour le fichier d'entree.
+C
 #include "facomp.h"
 C
 #include "lficom0.h"
@@ -49,8 +52,8 @@ C
 C
       INTEGER (KIND=JPDBLE) IFOURT (JPDFOU), IVALCO (JPXVLC)
 C
-      INTEGER IOPTIO, IREP, INUMEE, INUMES, INIMES, IFACTM, IREPON
-      INTEGER INBARP, INBART, INALDO, ILOTOT, IPOSFI
+      INTEGER IOPTIO, IREP, INUMEE, INUMES, INIMES, IFACTM, IFACTE
+      INTEGER IREPON, INBARP, INBART, INALDO, ILOTOT, IPOSFI
       INTEGER ILONGA, IPOSEX, ITYPCO
       INTEGER IDATEF (JPLDAT), INATUR, ILDESC, ILUTEC, IAUXIL, INBIMO
       INTEGER ILNONC, ILGRIB, ISEC0 (JPISE0), ISEC1 (JPISE1)
@@ -66,7 +69,7 @@ C**
 C     1.  -  INITIALISATIONS ET CONTROLES.
 C-----------------------------------------------------------------------
 C
-      READ (UNIT=*,FMT=*) CLTYPE, CLNOME, CLNOMS, INIMES, IFACTM
+      READ (UNIT=*,FMT=*) CLTYPE, CLNOME, CLNOMS, INIMES, IFACTM, IFACTE
 C
       INBIMO=JPNBIM
       LLBLOC=.FALSE.
@@ -90,6 +93,12 @@ C
       ELSE
         ILUTEC=IAUXIL-1
       ENDIF
+C
+C       Prise en compte du facteur multiplicatif du fichier d'entree
+C     "IFACTE" prealablement a l'ouverture de ce fichier.
+C
+      CALL LFIAFM (IREP, INUMEE, IFACTE)
+C
 C
 C       Ouverture au sens FA plutot que LFI de maniere a verifier la
 C     nature du fichier d'entree, et appel a FADIES pour controler en

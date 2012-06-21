@@ -1,4 +1,5 @@
-      SUBROUTINE CHKPRF(PROF,PPSSAT,SATLIM,IFAIL)
+      SUBROUTINE CHKPRF(ISERIES,ISATID,ISUBTYPE,PAV,
+     *                  PSAV,PPRES,SATLIM,IFAIL)
 
 ! ROUTINE.
 ! --------
@@ -6,32 +7,34 @@
 
 ! PURPOSE.
 ! --------
-!     ROUTINE TO CHECK ALL PROFILE VARIABLES WITHIN PHYSICALLY REASONABLE
-!     LIMITS BEFORE ANY FURTHER ITERATION BY 1-D VAR. The TEMPERATURE 
-!     PROFILE IS CHECKED FIRST TO BE PHYSICALLY REASONABLE (IE IN RANGE
-!     150-350K) AND THEN MORE CAREFULLY CHECKED TO SEE IF IT IS IN THE
-!     RANGE FOR WHICH THE RTTOV COEFFS ARE VALID. THE SURFACE TEMPERATURES
-!     AND PRESSURES ARE ALSO CHECKED. THE HUMIDITY PROFILE IS CHECKED
+!     ROUTINE TO CHECK THAT THE SURFACE TEMPERATURES PRESSURES ARE WITHIN 
+!     PHYSICALLY REASONABLE BOUNDS. THE HUMIDITY PROFILE IS ALSO CHECKED
 !     AND IF LESS THAN AN UNREALISTIC VALUE IS ADJUSTED TO GIVE REASONABLE
 !     MINIMUM VALUES AT EACH LEVEL. FOR LARGE VALUES THE SPECIFIC HUMIDITY
 !     IS RESET TO SOME SUPER-SATURATION LIMIT SPECIFIED BY SATLIM.
 
 ! INTERFACE.
 ! ----------
-!     CALL CHKPRF(PROF,PPSSAT,SATLIM,IFAIL)         
+!     CALL CHKPRF(ISERIES,ISATID,ISUBTYPE,PAV,
+!    *            PSAV,PPRES,SATLIM,IFAIL)
 
 ! INPUT.
 ! ------
-!   PROF    - model background profile
-!   PPSSAT  - model background surface pressure (Pa)
-!   SATLIM  - Supersaturation limit (1=100%; 2=200%)
+!   ISERIES  - pointer for series index in list
+!   ISATID   - pointer for satid index in list
+!   ISUBTYPE - pointer for subtype index in list
+!   PAV      - model background air variable profiles
+!   PSAV     - model background surface air variables
+!   PPRES    - pressure levels to be used in RT calculations
+!   SATLIM   - Supersaturation limit (1=100%; 2=200%)
 
 ! OUTPUT.
 ! -------
-!   PROF    - model background profile (adjusted)
+!   PAV   - model background air variable profiles (adjusted)
 !   IFAIL = 0 Good profile; 
 !         = 887 Temp Profile outside RTTOV limits
 !         = 888 Temp profile outside physically meaningful limits 
+!         = 999 Pointer for max and min limit profiles not valid
 
 ! EXTERNALS.
 ! ----------
@@ -40,127 +43,92 @@
 ! AUTHOR.
 ! -------
 ! Tony McNally (July 95)
+! Modified by Roger Saunders (Jan 97)
 ! Converted to F90 by Brett Harris (Jun 97)
+! Added ozone by Roger Saunders (Nov 97)
+! Modified for new interface by Rose Munro (Aug 98)
+
+      USE YOMLUN, ONLY : NULOUT
+
+!  Common Blocks
 
 #include "param_1dvar.h"
+#include "comidsat.h"
+#include "cparam.h"
+#include "prflim.h"
 
 !  Dummy Variables
 
-      REAL,    INTENT(INOUT) :: PROF(JPTLNPF)
-      REAL,    INTENT(IN)    :: PPSSAT, SATLIM
+      INTEGER, INTENT(IN)    :: ISERIES,ISATID,ISUBTYPE
+      REAL,    INTENT(INOUT) :: PAV(JPRTLEV,JPRTAV)
+      REAL,    INTENT(INOUT) :: PSAV(JPRTSAV)
+      REAL,    INTENT(INOUT) :: PPRES(JPRTLEV)
+      REAL,    INTENT(IN)    :: SATLIM
       INTEGER, INTENT(OUT)   :: IFAIL
 
 !  External Functions
 
       REAL, EXTERNAL :: ECSVP
 
-!  Common Blocks
-
-#include "cplevs.h"
-
 !  Local Variables
 
-      REAL :: PROF0(JPTLNPF)
-
-!     RTTOV profile limits
-
-      REAL :: TMAX(JPRTLEV) = (/
-     * 305.,301.,317.,323.,322.,322.,314.,302.,296.,292.,274.,268.,
-     * 263.,261.,260.,258.,258.,257.,257.,256.,255.,254.,253.,255.,
-     * 259.,264.,272.,279.,283.,288.,290.,296.,299.,304.,306.,312.,
-     * 317.,320.,322.,350./)
-
-      REAL :: TMIN(JPRTLEV) = (/
-     * 180.,190.,193.,178.,179.,179.,178.,178.,178.,176.,172.,172.,
-     * 168.,168.,168.,170.,172.,173.,171.,168.,173.,175.,175.,182.,
-     * 185.,187.,193.,195.,198.,202.,204.,209.,212.,215.,217.,220.,
-     * 221.,217.,216.,150./)
-
-      REAL :: QMIN(JPHUMLV) = (/
-     * -6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-4.3,-4.1,-4.0,-3.9,-2.8,
-     * -2.5,-2.5,-2.5,-2.5/)
-
+      REAL :: PAV0(JPRTLEV,JPRTAV)
       REAL :: HTOL = 0.0
 
-      REAL    :: PSURF, A
-      INTEGER :: I
+      REAL    :: A
+      INTEGER :: I, ID, ICOEF
 
 ! Start of routine
 ! ----------------
 
-      PROF0 = PROF                    ! Save incoming profile
+      ID    = 0
+      ICOEF = 0
 
-!  Check surface pressure within limits
+      CALL TRANSLATE_ID(JPTSERIES_USED,NSERIES,NSATID,NSUBTYPE,
+     *                  KSERIES,ISERIES,ISATID,ISUBTYPE,
+     *                  ID,ICOEF)
 
-      PSURF = PPSSAT/100.0
-      IF ((PSURF > 1100.0) .OR. (PSURF < 400.0)) THEN
-        IFAIL = 888
-        RETURN
+      IF (ID == 0) THEN
+        IFAIL = 999
+        CALL ABOR1('TOVSCODE - CHKPRF: ID PROBLEM')
+      ENDIF
+      IF (ICOEF == 0) THEN
+        IFAIL = 999
+        CALL ABOR1('TOVSCODE - CHKPRF: ICOEF PROBLEM')
       ENDIF
 
-!  Check temperature profile within hard limits, else fail
-
-      DO I=1, JPRTLEV
-        IF ((PROF(I) > 400.0) .OR. (PROF(I) < 150.0)) THEN
-          IFAIL = 888
-          RETURN
-        ENDIF
-      ENDDO
-         
-!  Check temperature profile within soft limits for rttov
-
-      DO I=1, JPRTLEV
-        IF ((PLEVS(I) < PSURF) .AND.
-     *      ((PROF(I) > TMAX(I)) .OR. (PROF(I) < TMIN(I)))) THEN
-          IFAIL = 887
-        ENDIF
-      ENDDO
-
-!  Check surface temps within hard limits, else fail
-
-      IF ((PROF(IOFS+1) > 400.0) .OR. (PROF(IOFS+1) < 150.0) .OR.
-     *    (PROF(IOFS+3) > 400.0) .OR. (PROF(IOFS+3) < 150.0)) THEN
-        IFAIL = 888
-        RETURN
-      ENDIF
+      PAV0 = PAV                    ! Save incoming profile
 
 !--------------------------------------------------------------------
 ! Check water mixing ratios for super-saturation and min value
 ! (and reset to SATLIM * 100pc  humidity if required)
 !--------------------------------------------------------------------
 
-!  Set min mix ratio and check not supersaturated
+!  Set min mix ratio and check not supersaturated for pressures gt 50hPa      
 
-      DO I=JPRTLEV+1, JPRTLEV+JPHUMLV
-        PROF(I) = MAX(PROF(I),QMIN(I-JPRTLEV))      ! Set min mix ratio
-        A = ECSVP(PROF(I-JPHUMLV))*SATLIM/100.0
-        A = 622.0*A/(PLEVS(I-JPHUMLV) - A)
-        IF (A > 0.0) THEN
-          A = LOG(A) + HTOL
-        ELSE
-          IFAIL = 888
-          RETURN
+      DO I=1,JPRTLEV
+        PAV(I,2) = MAX(PAV(I,2),QMIN(I,ICOEF)/1000.0) ! Set min mix ratio
+        IF (PPRES(I) > 50.0) THEN                     ! Convert QMIN from g/kg to kg/kg
+          A = ECSVP(PAV(I,1))*SATLIM/100.0
+          A = 0.622*A/(PPRES(I) - A)     ! convert to kg/kg
+          IF (A < 0.0) THEN
+            IFAIL = 888
+            RETURN
+          ENDIF
+          IF (PAV(I,2) > A) PAV(I,2) = MIN(PAV(I,2),A) ! reset to sat value*satlim
         ENDIF
-        IF (PROF(I) > A) PROF(I) = MIN(PROF(I),A) ! reset to sat value*satlim
       ENDDO
 
 !  Check surface value and correct if necessary     
 
-      A = ECSVP(PROF(IOFS+1))*SATLIM/100.0
-      A = 622.0*A/(PROF(IOFS+4) - A)
-      IF (A > 0.0) THEN
-        A = LOG(A) + HTOL
-      ELSE
+      A = ECSVP(PSAV(1))*SATLIM/100.0
+      A = 0.622*A/(PSAV(3) - A)
+      IF (A < 0.0) THEN
         IFAIL = 888
         RETURN
       ENDIF
-      IF (PROF(IOFS+2) > A) PROF(IOFS+2) = MIN(PROF(IOFS+2),A)
-      IF (PROF(IOFS+2) < -3.0) PROF(IOFS+2) = -3.0
-
-!---------------------------------------------------------------------
-!    Check background ozone profile
-!    (not coded yet)
-!----------------------------------------------------------------------
+      IF (PSAV(2) > A) PSAV(2) = MIN(PSAV(2),A)
+      IF (PSAV(2) < 0.00005) PSAV(2) = 0.00005
 
 ! End of Routine
 ! --------------

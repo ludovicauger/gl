@@ -10,6 +10,7 @@
 !     P. VITERBO     E.C.M.W.F.       03/02/92
 !     J. DOYLE       E.C.M.W.F.       21/11/96 
 !     J. BIDLOT      E.C.M.W.F.       13/06/97 
+!     J. BIDLOT      E.C.M.W.F.       11/08/98 
 
 !      NAME      TYPE       PURPOSE
 !      ----      ----       -------
@@ -51,7 +52,7 @@
 
       LOGICAL LWCOU 
       LOGICAL LWCOU2W 
-      CHARACTER CBEGDAT*10 
+      CHARACTER CBEGDAT*12 
 
 !     ------------------------------------------------------------------
       END MODULE YOEWCOU

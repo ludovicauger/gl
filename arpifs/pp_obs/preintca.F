@@ -1,5 +1,4 @@
-      SUBROUTINE PREINTCA(KSET  ,KMXLEN
-     &                   ,PCLWF ,PCIWF ,PCCF)
+      SUBROUTINE PREINTCA(KDLEN,KSET,PCLWF,PCIWF,PCCF)
 
 !****  PREINTCA  - ADJOINT OF PREPARATION OF THE VERTICAL INTERPOLATION
 
@@ -13,10 +12,10 @@
 !**   INTERFACE
 !     ---------
 
-!        CALL PREINTCA(KSET,  KMXLEN,
+!        CALL PREINTCA(KDLEN,KSET,
 !    1                 PCLWF ,PCIWF ,PCCF)
-!      WHERE KSET    = NUMBER (NUMERO) OF THE OBS SET TO BE TREATED
-!            KMXLEN  = FIRST DIMENSION
+!      WHERE KDLEN  = FIRST DIMENSION
+!            KSET    = NUMBER (NUMERO) OF THE OBS SET TO BE TREATED
 !            PCLWF   = CLW VALUES (MODEL) AT OB. POINTS
 !            PCIWF   = CIW VALUES (MODEL) AT OB. POINTS
 !            PCCF    = CC VALUES (MODEL) AT OB. POINTS
@@ -50,10 +49,13 @@
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
       USE YOMCOCTP , ONLY : NSATEM
 
-      IMPLICIT LOGICAL(L)
-      REAL PCLWF   (KMXLEN,  NFLEVG  )
-     &    ,PCIWF   (KMXLEN,  NFLEVG  )
-     &    ,PCCF    (KMXLEN,  NFLEVG  )
+      IMPLICIT NONE
+      INTEGER, INTENT(IN) :: KSET,KDLEN
+      REAL PCLWF   (KDLEN,  NFLEVG  )
+     &    ,PCIWF   (KDLEN,  NFLEVG  )
+     &    ,PCCF    (KDLEN,  NFLEVG  )
+      INTEGER IOBSTYPE,IABNOB,IPOSM
+     &       ,JOBS,JLEV
 
 !     ------------------------------------------------------------------
 !*

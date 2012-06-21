@@ -1,7 +1,7 @@
       SUBROUTINE SUFPG
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NPROC    ,LFPOS    ,LELAM    ,LALLOPR
+      USE YOMCT0   , ONLY : LFPOS    ,LELAM    ,NPROC    ,LALLOPR
       USE YOMFPC   , ONLY : CFPFMT   ,NDOMFP
       USE YOMFPD   , ONLY : NFPSIZEG ,NLAT     ,NLON     ,NFPD1 
       USE YOMFPG   , ONLY : NFPRGPG  ,LFPOSHOR ,LFPEZO   ,LFPOSBUF
@@ -62,6 +62,7 @@
 !        98-08-28  R. El Khatib (case LFPMAP and more detailed comments)
 !        98-09-10  G. Radnoti (call SUFPEZO and SUEFPG2 for ezone computations)
 !        98-10-01  R. El Khatib (LLSAME, LFPEZO, SUEFPG3, SUMPFPOS)
+!        Modified : 98-12-17  R. El Khatib (Case aladin to to arpege)
 !     ------------------------------------------------------------------
 #endif
 
@@ -118,8 +119,12 @@
             ELSEIF(NDOMFP.NE.0.AND.NLON(1)*NLAT(1).EQ.NFPSIZEG(1)) THEN
               CALL ABOR1('EXTENTION ZONE REQUESTED BUT MISSING !')
             ELSE
+!             Save space for extension zone
               NFPD1=NLON(1)*NLAT(1)
             ENDIF
+          ELSEIF (CFPFMT.EQ.'GAUSS'.AND.LELAM) THEN
+!           Save space for background data
+            NFPD1=IFPRGP
           ELSE
             NFPD1=NFPRGPG
           ENDIF

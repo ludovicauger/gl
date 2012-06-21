@@ -40,7 +40,7 @@
 !        Original  : 96-05-05
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,LMESSP
+      USE YOMCT0   , ONLY : NPROC    ,LMESSP
       USE YOMMP    , ONLY : NPRCIDS  ,MYSETA   ,MYSETB   ,NLAGBDY  ,
      &            MYSENDG  ,MYRECVG  ,NSTA     ,NONL     ,NPTRFRSTLAT,
      &            NFRSTLAT ,NLSTLAT

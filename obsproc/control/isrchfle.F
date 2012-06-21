@@ -1,7 +1,8 @@
 #if defined(NONCRAYF) || defined(T3D)
-      INTEGER FUNCTION ISRCHFLE(N,ARRAY,INC,TARGET)
+      FUNCTION ISRCHFLE(N,ARRAY,INC,TARGET)
 #include "implic.h"
       REAL(8) ARRAY(1+INC*(N-1))
+      INTEGER ISRCHFLE
 
       IF (N.LE.0) THEN
         ISRCHFLE=0

@@ -1,5 +1,4 @@
       SUBROUTINE FACTUM ( CDNOMC )
-CBIB * copy  FACOM0
 #include "facom0.h"
 C****
 C        Sous-programme servant a supprimer un cadre.
@@ -7,7 +6,8 @@ C     ( Cadre a TUer Methodiquement ? )
 C**
 C        Argument : CDNOMC (Entree) ==> Nom symbolique du cadre.
 C
-CBIB * copy  FACOM1
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
@@ -21,7 +21,6 @@ C
 C
       DATA LLPREA/ .TRUE. /
 C
-CBIB * copy  FACOM2
 #include "facom2.h"
 C**
 C     1.  -  INITIALISATIONS ET CONTROLES SOMMAIRES.
@@ -101,7 +100,7 @@ C
         ILNOMC=8
         CLACTI(1:ILNOMC)=CHAINC(:ILNOMC)
       ELSE
-        ILNOMC=MIN0 (LEN (CLACTI),ILNOMC)
+        ILNOMC=MIN (LEN (CLACTI),ILNOMC)
         CLACTI=CDNOMC(1:ILNOMC)
       ENDIF
 C

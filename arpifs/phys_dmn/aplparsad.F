@@ -247,7 +247,7 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOMGEM   , ONLY : TEQA
+      USE YOMGEM   , ONLY : TEQK
       USE YOMPHY   , ONLY : LCONDWT  ,LNEIGE
       USE YOMCST   , ONLY : RG
       USE YOMPHY1  , ONLY : ALCRIN   ,ALRCN1   ,ALRCN2   ,EMCRIN   ,
@@ -615,7 +615,7 @@
      &       -RG*PRDELP5(JLON,JLEV)*PCVGQ(JLON,JLEV)
             PDIFTQ(JLON,JLEV-1)=PDIFTQ(JLON,JLEV-1)
      &       +RG*PRDELP5(JLON,JLEV)*PCVGQ(JLON,JLEV)
-            PCVGQ(JLON,JLEV)=PCVGQ(JLON,JLEV)/(1.+PGM(JLON)*TEQA)
+            PCVGQ(JLON,JLEV)=PCVGQ(JLON,JLEV)/(1.+PGM(JLON)*TEQK)
           ENDDO
         ENDDO
       ENDIF

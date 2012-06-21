@@ -227,7 +227,7 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOMGEM   , ONLY : TEQA
+      USE YOMGEM   , ONLY : TEQK
       USE YOMPHY   , ONLY : LCONDWT  ,LNEIGE
       USE YOMCST   , ONLY : RG
       USE YOMPHY1  , ONLY : ALCRIN   ,ALRCN1   ,ALRCN2   ,EMCRIN   ,
@@ -528,10 +528,10 @@
 
         DO JLEV=KTDIA,KLEV
           DO JLON=KIDIA,KFDIA
-            PCVGQ5(JLON,JLEV)=PCVGQ5(JLON,JLEV)/(1.+PGM(JLON)*TEQA)
+            PCVGQ5(JLON,JLEV)=PCVGQ5(JLON,JLEV)/(1.+PGM(JLON)*TEQK)
      &       -RG*PRDELP5(JLON,JLEV)
      &       *(PDIFTQ5(JLON,JLEV)-PDIFTQ5(JLON,JLEV-1))
-            PCVGQ(JLON,JLEV)=PCVGQ(JLON,JLEV)/(1.+PGM(JLON)*TEQA)
+            PCVGQ(JLON,JLEV)=PCVGQ(JLON,JLEV)/(1.+PGM(JLON)*TEQK)
      &       -RG*(PDIFTQ5(JLON,JLEV)-PDIFTQ5(JLON,JLEV-1))
      &       *PRDELP(JLON,JLEV)
      &       -RG*PRDELP5(JLON,JLEV)*PDIFTQ(JLON,JLEV)

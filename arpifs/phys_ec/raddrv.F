@@ -217,7 +217,6 @@
       INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
-#include "mfindbuf.h"
       END INTERFACE
 
 !  Initialisation

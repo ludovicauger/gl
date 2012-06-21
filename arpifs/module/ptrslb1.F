@@ -88,6 +88,14 @@
 !     * MSLB1URL  : linked with MSLB1UR0.
 !     * MSLB1VRL  : linked with MSLB1VR0.
 !     * MSLB1WRL  : linked with MSLB1WR0.
+!     * MSLB1UR05 : as MSLB1UR0 but for trajectory (used in TL/AD)
+!     * MSLB1VR05 : as MSLB1VR0 but for trajectory (used in TL/AD)
+!     * MSLB1U05  : as MSLB1U0 but for trajectory (used in TL/AD)
+!     * MSLB1V05  : as MSLB1V0 but for trajectory (used in TL/AD)
+!     * MSLB1SP05 : as MSLB1SP0 but for trajectory (used in TL/AD)
+!     * MSLB1U95  : as MSLB1U9 but for trajectory (used in TL/AD)
+!     * MSLB1V95  : as MSLB1V9 but for trajectory (used in TL/AD)
+!     * MSLB1SP95 : as MSLB1SP9 but for trajectory (used in TL/AD)
 !     * MSLB1DER  : pointer for zonal derivatives necessary for CUD-5 interp.
 
       REAL,ALLOCATABLE:: RPARSL1(:) 
@@ -141,5 +149,13 @@
       INTEGER MSLB1URL 
       INTEGER MSLB1VRL 
       INTEGER MSLB1WRL 
+      INTEGER MSLB1UR05 
+      INTEGER MSLB1VR05
+      INTEGER MSLB1U05 
+      INTEGER MSLB1V05
+      INTEGER MSLB1SP05
+      INTEGER MSLB1U95 
+      INTEGER MSLB1V95
+      INTEGER MSLB1SP95
       INTEGER MSLB1DER 
       END MODULE PTRSLB1

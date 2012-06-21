@@ -38,12 +38,14 @@
 !        Modified : 93-12-02 M.Hamrud - ECMWF extended GRIB
 !        Modified : 94-04-26 M.Hamrud - NSTEPLPP
 !        Modified : 95-06-04 R.Buizza - define sectors for SVs (NCONF=601)
+!        Modified : 98-01-14 F.Rabier - mods to write fc in first 4V traj
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDLON    ,NFLEVG   ,
      &            NSMAX
-      USE YOMLUN   , ONLY : NULNAM
-      USE YOMCT0   , ONLY : CNMEXP   ,CFCLASS  ,NCONF    ,NCYCLE
+      USE YOMLUN   , ONLY : NULNAM   ,NULOUT
+      USE YOMCT0   , ONLY : CNMEXP   ,CFCLASS  ,NCONF    ,NCYCLE   ,
+     &            LOBSC1   ,CTYPE    ,NSTEPINI
       USE YOMGRB   , ONLY : JPN3SP   ,JPN2SP   ,NSEC1    ,NSEC2SPP ,
      &            NSEC2SPM ,NSEC3    ,NSEC4    ,NGRBS3   ,NGRBS2   ,
      &            NSTEPLPP ,RSEC3    ,NSEC2GG  ,RSEC2    ,NLOCGRB  ,
@@ -58,8 +60,11 @@
 
       IMPLICIT LOGICAL(L)
 
+      INTEGER CLASS_GRIB
+
 #include "namgrib.h"
       CHARACTER*8 CLWORD
+      INTEGER ILMO(12)
 #include "fcttim.h"
 
 !     ------------------------------------------------------------------
@@ -91,6 +96,33 @@
 !              ---------------------------------
 
 
+!*       1.0  CHANGE GRIB HEADERS TO WRITE FC IF FIRST 4D-VAR TRAJECTORY
+
+      ISHOUR=3600
+      IF(CTYPE.EQ.'fc'.AND.LOBSC1) THEN
+         IDD    = NDD(NINDAT)
+         IMM    = NMM(NINDAT)
+         IYYYY  = NCCAA(NINDAT)
+         IHOUR=NSSSSS/ISHOUR
+         IHOUR1=IHOUR-NSTEPINI
+         IF(IHOUR1.LT.0) THEN
+            IHOUR1=IHOUR1+24
+            CALL UPDCAL(IDD,IMM,IYYYY,-1,ID1,IM1,IYYYY1,ILMO,NULOUT)
+         ELSE
+            IYYYY1=IYYYY
+            IM1=IMM
+            ID1=IDD
+         ENDIF
+         WRITE(NULOUT,FMT='(''SUGRIB DATE:'',I6,2I3)') IYYYY1,IM1,ID1
+         WRITE(NULOUT,FMT='(''SUGRIB HOUR:'',I3)') IHOUR1
+         IINDAT=IYYYY1*10000+IM1*100+ID1
+         ISSSSS=IHOUR1*ISHOUR
+      ELSE
+         IINDAT=NINDAT
+         ISSSSS=NSSSSS
+      ENDIF
+
+
 !*       1.1   INTEGER BLOCK 1.
 
       NSEC1(2)= 98
@@ -99,42 +131,33 @@
       NSEC1(5)=128
       NSEC1(22)=0
       NSEC1(23)=0
-      IYEAR=NAA(NINDAT)
-      ICENT=NCCAA(NINDAT)/100+1
-      IF(IYEAR.EQ.0) THEN
-        IYEAR=100
-        ICENT=ICENT-1
-      ENDIF
+      ICLASS=CLASS_GRIB(CFCLASS)
       IF(NLOCGRB.EQ.0) THEN
         NSEC1(1)=128
-        NSEC1(10)=IYEAR      
-        NSEC1(11)=NMM(NINDAT)
-        NSEC1(12)=NDD(NINDAT)
-        NSEC1(13)=NCTH(NSSSSS)
+        NSEC1(10)=NYEARC(IINDAT)      
+        NSEC1(11)=NMM(IINDAT)
+        NSEC1(12)=NDD(IINDAT)
+        NSEC1(13)=NCTH(ISSSSS)
         NSEC1(14)=0
-        NSEC1(21)=ICENT              
+        NSEC1(21)=NCENT(IINDAT)              
 
         DO J=24,43
           NSEC1(J)=0
         ENDDO
       ELSEIF (NLOCGRB.EQ.7) THEN
         NSEC1(1) = 129
-        NSEC1(10)=IYEAR      
-        NSEC1(11)=NMM(NINDAT)
-        NSEC1(12)=NDD(NINDAT)
-        NSEC1(13)=NCTH(NSSSSS)
+        NSEC1(10)=NYEARC(IINDAT)      
+        NSEC1(11)=NMM(IINDAT)
+        NSEC1(12)=NDD(IINDAT)
+        NSEC1(13)=NCTH(ISSSSS)
         NSEC1(14)=0
-        NSEC1(21)=ICENT              
+        NSEC1(21)=NCENT(IINDAT)              
         NSEC1(24)=1
         DO J=25,36
           NSEC1(J)=0
         ENDDO
         NSEC1(37)=NLOCGRB
-        IF(CFCLASS.EQ.'rd') THEN
-          NSEC1(38)=2
-        ELSE
-          NSEC1(38)=1
-        ENDIF
+        NSEC1(38)=ICLASS
         IF (IABS(NCONF)/100.EQ.8) THEN
           NSEC1(39)=50
         ELSE
@@ -152,22 +175,18 @@
 !     singular vectors (conf=601)
 
         NSEC1(1) = 128
-        NSEC1(10)=IYEAR      
-        NSEC1(11)=NMM(NINDAT)
-        NSEC1(12)=NDD(NINDAT)
-        NSEC1(13)=NCTH(NSSSSS)
+        NSEC1(10)=NYEARC(IINDAT)      
+        NSEC1(11)=NMM(IINDAT)
+        NSEC1(12)=NDD(IINDAT)
+        NSEC1(13)=NCTH(ISSSSS)
         NSEC1(14)=0
-        NSEC1(21)=ICENT              
+        NSEC1(21)=NCENT(IINDAT)              
         NSEC1(24)=1
         DO J=25,36
           NSEC1(J)=0
         ENDDO
         NSEC1(37)=NLOCGRB
-        IF(CFCLASS.EQ.'rd') THEN
-          NSEC1(38)=2
-        ELSE
-          NSEC1(38)=1
-        ENDIF
+        NSEC1(38)=ICLASS
         NSEC1(39)=62
         NSEC1(40)=1035
         CLWORD='    '//CNMEXP(1:4)
@@ -204,22 +223,18 @@
 
       ELSE
         NSEC1(1)=128
-        NSEC1(10)=IYEAR      
-        NSEC1(11)=NMM(NINDAT)
-        NSEC1(12)=NDD(NINDAT)
-        NSEC1(13)=NCTH(NSSSSS)
+        NSEC1(10)=NYEARC(IINDAT)      
+        NSEC1(11)=NMM(IINDAT)
+        NSEC1(12)=NDD(IINDAT)
+        NSEC1(13)=NCTH(ISSSSS)
         NSEC1(14)=0
-        NSEC1(21)=ICENT              
+        NSEC1(21)=NCENT(IINDAT)              
         NSEC1(24)=1
         DO J=25,36
           NSEC1(J)=0
         ENDDO
         NSEC1(37)=NLOCGRB
-        IF(CFCLASS.EQ.'rd') THEN
-          NSEC1(38)=2
-        ELSE
-          NSEC1(38)=1
-        ENDIF
+        NSEC1(38)=ICLASS
         IF(NTOTENS.EQ.0) THEN
           NSEC1(39)=9
         ELSE

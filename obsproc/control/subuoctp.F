@@ -57,10 +57,12 @@
      &            NBAIACSQ ,NBAIST   ,NBOTSATO ,NBSOSTTW ,NBSOSTWO ,
      &            NBSOSTT1 ,NBSOSTT2 ,NBOTSBSQ ,NBSOTWSQ ,NBSOWOSQ ,
      &            NBSOT1SQ ,NBSOT2SQ ,NBSOST86 ,NBSO86SQ ,NBSOST87 ,
-     &            NBSO87SQ ,NBSAST   ,
+     &            NBSO87SQ ,NBSAST   ,NBUSSTTR ,NBUSTRSQ ,NBUSSTRS ,
      &            NBOTERS1 ,NBERST01 ,NBERST02 ,NBERST03 ,NBOTERSQ ,
      &            NBER01SQ ,NBER02SQ ,NBER03SQ ,NBERST   ,NBOTPAOB ,
-     &            NBPAST01 ,NBOTPASQ ,NBPA01SQ ,NBPAST
+     &            NBPAST01 ,NBOTPASQ ,NBPA01SQ ,NBPAST   ,NBUSRSSQ ,
+     &            NBSSTHT5 ,NBSHT5SQ ,NBSSSTTR ,NBSSTRSQ ,NBSSSTTI ,
+     &            NBSSTISQ
 
 #include "implic.h"
 !*
@@ -85,7 +87,7 @@
 
 !*          0.1.2  NO. OF BUFR OBS. CODE TYPES
 
-      NOBOST   =  13
+      NOBOST   =  16
       IF(NOBOST.GT.NMXBST)           THEN
         WRITE(KOUT,'(''0ERROR IN SUBROUTINE SUBUOCTP'')')
         WRITE(KOUT,'('' NO. OF BUFR CODE TYPES TOO LARGE'')')
@@ -175,7 +177,7 @@
 
       NBOTUPAS   =   2
       NBOTUPSQ   =   3
-      NBUAST     =   7
+      NBUAST     =   9
 
 !*          1.3.1  PILOT
 
@@ -212,67 +214,98 @@
       NBUSSTTE   = 101
       NBUSTESQ   =   7
 
+!*          1.3.8  ROCOB TEMP
+
+      NBUSSTTR   = 104
+      NBUSTRSQ   =   8
+
+!*          1.3.9  SHIP ROCOB TEMP
+
+      NBUSSTRS   = 105
+      NBUSRSSQ   =   9
+
 !*          1.4    SATELLITE SOUNDINGS
 
       NBOTSATS   =   3
       NBOTSMSQ   =   4
-      NBSMST     =  13
+      NBSMST     =  16
 
 !*          1.4.1  HIGH RESOLUTION TOVS
+
+
+!*          1.4.1.1STANDARD TOVS
 
       NBSSTHT1   =   0
       NBSHT1SQ   =   1
       NBSSTHT2   =  51
       NBSHT2SQ   =   2
+
+!*          1.4.1.2RTOVS
+
       NBSSTHT3   =  53
       NBSHT3SQ   =   3
+
+!*          1.4.1.3ATOVS
+
       NBSSTHT4   =  54
       NBSHT4SQ   =   4
+      NBSSTHT5   =  55
+      NBSHT5SQ   =   5
+
+!*          1.4.1.4TRMM
+
+      NBSSSTTR   = 129
+      NBSSTRSQ   =   6
+
+!*          1.4.1.5TMI
+
+      NBSSSTTI   = 130
+      NBSSTISQ   =   7
 
 !*          1.4.2  PAOB
 
       NBSSTPAO   = 161
-      NBSPAOSQ   =   5
+      NBSPAOSQ   =   8
 
 !*          1.4.3  SATEM, LOW LEVEL TEMPERATURES
 
       NBSSTSLT   =  61
-      NBSSLTSQ   =   6
+      NBSSLTSQ   =   9
 
 !*          1.4.4  SATEM, PWC
 
       NBSSTSPW   =  62
-      NBSSPWSQ  =    7  
+      NBSSPWSQ  =   10  
 
 !*          1.4.5  SATEM, HIGH LEVEL TEMPERATURES
 
       NBSSTSHT   =  63
-      NBSSHTSQ   =   8
+      NBSSHTSQ   =  11
 
 !*          1.4.6  MERGED SATEM
 
       NBSSTSME   =  65
-      NBSSMESQ   =   9
+      NBSSMESQ   =  12
 
 !*          1.4.7  250KM TOVS, LOW LEVEL TEMPERATURES
 
       NBSSTTLT   =  71
-      NBSTLTSQ   =  10
+      NBSTLTSQ   =  13
 
 !*          1.4.8  250KM TOVS, PWC
 
       NBSSTTPW   =  72
-      NBSTPWSQ   =  11
+      NBSTPWSQ   =  14
 
 !*          1.4.9  250KM TOVS, HIGH LEVEL TEMPERATURES
 
       NBSSTTHT   =  73
-      NBSTHTSQ   =  12  
+      NBSTHTSQ   =  15  
 
 !*          1.4.10 MERGED 250KM TOVS
 
       NBSSTTME   =  75
-      NBSTMESQ   =  13
+      NBSTMESQ   =  16
 
 !*          1.5    AIREPS
 

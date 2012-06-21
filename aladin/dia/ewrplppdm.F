@@ -41,10 +41,16 @@
 !        94-05-09 by R. Bubnova: a bell shape anti-snake filter
 !        Modified : 95-06-12  F90-LD
 !                   96-02-01 A. Horanyi, reordering of spectral arrays
+!        Modified : 98-09-10 C. Fischer change name of passive tracers
+!		    98-11-26 P.Neytchevi, Phasing call to *DIWRGRID*
+!        Phased by M. Zitouni (98-12-10) : Remove MYSETA because it
+!                                          was not used
+!        Modified : 98-12-22 C. Fischer - remove LRPOLE
+!        Modified : 99-02-12 JF Estrade - distributed I/O
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NPPPSH   ,NULFPOS
-      USE YOMCT0   , ONLY : CFPNCF   ,NCONF    ,LFDBOP   ,LRPOLE   ,
+      USE YOMCT0   , ONLY : CFPNCF   ,NCONF    ,LFDBOP   ,
      &            LMDYPP   ,LMESSP   ,LOUTPUT
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMCT3   , ONLY : NSTEP
@@ -69,12 +75,13 @@
       USE YOMPPDY  , ONLY : CILIPDY  ,NFPPYU   ,NCOMPDY  ,NDYLSTP  ,
      &            LWPDYPP  ,LWPDYDI
       USE YEMLAP   , ONLY : NCPLM    ,NESM0
-      USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NSTROUT
+      USE YOMMP    , ONLY : MYPROC   ,NSTROUT
 
       IMPLICIT LOGICAL(L)
 
       CHARACTER*1 CDCONF
-      CHARACTER CLFNSH*16
+      CHARACTER CLFNSH*16,CLFCFIC*16
+      CHARACTER CLPROC*3
       CHARACTER CLINC*4
       CHARACTER CLPAS*16
       CHARACTER*16 CLPARA(MAXFIELD)
@@ -95,6 +102,12 @@
       REAL ZREAL(NGPTOT)
       REAL ZFPDAT(NSPEC2)
       INTEGER IDATEF(11)
+      REAL ZVALCO(2+NDLON*(NDGLG+2),NFLEV)
+      REAL ZZVALCO(2+NDLON*(NDGLG+2))
+      CHARACTER CLNOMA*(16) (NFLEV)
+      CHARACTER CLLNOM*(16)
+      INTEGER ILNOMA (NFLEV)
+      INTEGER ILONGD (NFLEV)
 
 !     ------------------------------------------------------------------
 !*       1.    PREPARATIONS.
@@ -120,6 +133,13 @@
         ENDIF
         WRITE(CLFNSH(7:9),'(I3.3)') NSIM4D
         WRITE(CLFNSH(11:14),'(I4.4)') IINC
+        WRITE(CLPROC,'(I3.3)') MYPROC
+        CLFCFIC=CLFNSH
+        IF (MYPROC.NE.1) THEN
+          CLFNSH=CLPROC//'_'//CLFCFIC
+        ELSE
+          CLFNSH=CLFCFIC
+        ENDIF
         WRITE(UNIT=NULOUT,FMT='('' WRITE P-L. DATA ON FILE '',A16)')
      &        CLFNSH
         INBARP = NFLEVG * NS3D + NS2D
@@ -258,7 +278,7 @@
               CLTYP(IPARAM)='P'
               KLEV(IPARAM)=MPLEV(JLEV)
               CLPARA(IPARAM)='GEOPOTENTIEL'
-              CALL DIWRGRID(IOPROC,IPARAM,0,NGPTOT,ZREEA,.FALSE.)
+              CALL DIWRGRID(IOPROC,IPARAM,0,NGPTOT,ZREEA)
               WRITE(NULOUT,*) ' GEOPOTENTIAL PLEV ',JLEV,
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
@@ -287,7 +307,7 @@
               CLTYP(IPARAM)='P'
               KLEV(IPARAM)=MPLEV(JLEV)
               CLPARA(IPARAM)='TEMPERATURE'
-              CALL DIWRGRID(IOPROC,IPARAM,0,NGPTOT,ZREEA,.FALSE.)
+              CALL DIWRGRID(IOPROC,IPARAM,0,NGPTOT,ZREEA)
               WRITE(NULOUT,*) ' TEMPERATURE PLEV ',JLEV,
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
@@ -316,7 +336,7 @@
               CLTYP(IPARAM)='P'
               KLEV(IPARAM)=MPLEV(JLEV)
               CLPARA(IPARAM)='HUMI_SPECIFIQUE'
-              CALL DIWRGRID(IOPROC,IPARAM,0,NGPTOT,ZREEA,.FALSE.)
+              CALL DIWRGRID(IOPROC,IPARAM,0,NGPTOT,ZREEA)
               WRITE(NULOUT,*) ' SPECIFIC HUMIDITY PLEV ',JLEV,
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
@@ -345,7 +365,7 @@
               CLTYP(IPARAM)='P'
               KLEV(IPARAM)=MPLEV(JLEV)
               CLPARA(IPARAM)='VITESSE_VERTICALE'
-              CALL DIWRGRID(IOPROC,IPARAM,0,NGPTOT,ZREEA,.FALSE.)
+              CALL DIWRGRID(IOPROC,IPARAM,0,NGPTOT,ZREEA)
               WRITE(NULOUT,*) ' VITESSE_VERTICALE PLEV ',JLEV,
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
@@ -374,7 +394,7 @@
               CLTYP(IPARAM)='P'
               KLEV(IPARAM)=MPLEV(JLEV)
               CLPARA(IPARAM)='HUMI_RELATIVE'
-              CALL DIWRGRID(IOPROC,IPARAM,0,NGPTOT,ZREEA,.FALSE.)
+              CALL DIWRGRID(IOPROC,IPARAM,0,NGPTOT,ZREEA)
               WRITE(NULOUT,*) ' RELATIVE HUMIDITY PLEV ',JLEV,
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
@@ -406,14 +426,14 @@
               CLTYP(IPARAM)='P'
               KLEV(IPARAM)=MPLEV(JLEV)
               CLPARA(IPARAM)='WIND_U_COMPONENT'
-              CALL DIWRGRID(IOPROC,IPARAM,0,NGPTOT,ZUPHYS,.FALSE.)
+              CALL DIWRGRID(IOPROC,IPARAM,0,NGPTOT,ZUPHYS)
               WRITE(NULOUT,*) ' WIND_U_COMPONENT PLEV ',JLEV,
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
               IPARAM=IPARAM+1
               CLTYP(IPARAM)='P'
               KLEV(IPARAM)=MPLEV(JLEV)
               CLPARA(IPARAM)='WIND_V_COMPONENT'
-              CALL DIWRGRID(IOPROC,IPARAM,0,NGPTOT,ZVPHYS,.FALSE.)
+              CALL DIWRGRID(IOPROC,IPARAM,0,NGPTOT,ZVPHYS)
               WRITE(NULOUT,*) ' WIND_V_COMPONENT PLEV ',JLEV,
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
@@ -465,7 +485,7 @@
               CLTYP(IPARAM)='MSL'
               KLEV(IPARAM)=1
               CLPARA(IPARAM)='PRESSURE'
-              CALL DIWRGRID(IOPROC,IPARAM,0,NGPTOT,ZREEA,.FALSE.)
+              CALL DIWRGRID(IOPROC,IPARAM,0,NGPTOT,ZREEA)
               WRITE(NULOUT,*) ' PRESSURE ',
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
@@ -478,7 +498,7 @@
 
       DO JVAR=1,NFPASS
         IF (LLSCVA(JVAR)) THEN
-          WRITE(UNIT=CLPAS,FMT='(''SCALAIRE.'',I1)') JVAR
+          WRITE(UNIT=CLPAS,FMT='(''#'',I3.3,''.SCALAR '')') JVAR
           CALL ESPEREEDM(NFLSUR,NFLEV,SPSV,ZREEB3)
           DO JLEV=1, NOPLEV
            IPARAM=IPARAM+1
@@ -491,7 +511,7 @@
               CLTYP(IPARAM)='P'
               KLEV(IPARAM)=MPLEV(JLEV)
               CLPARA(IPARAM)=CLPAS
-              CALL DIWRGRID(IOPROC,IPARAM,0,NGPTOT,ZREEA,.FALSE.)
+              CALL DIWRGRID(IOPROC,IPARAM,0,NGPTOT,ZREEA)
               WRITE(NULOUT,*) ' PASSIVE VAR PLEV ',JLEV,
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
@@ -528,35 +548,23 @@
 !JFE      WRITE (NULOUT,*) ' '
 
 !JFE      IF (LMOVIE) THEN
-!JFET IMPLEMENTED
+!JFE  NOT IMPLEMENTED
 !JFE      ELSEIF ( LFDBOP ) THEN
-!JFEOT IMPLEMENTED
+!JFE  NOT IMPLEMENTED
 !JFE      ELSE
-!JFE        LLPOLE = LRPOLE .AND. NDGSA.LE.0
-!JFE        IF ( LLPOLE ) THEN
-!JFE          WRITE (NULOUT,*) ' POLES ARE WRITTEN '
-!JFE          IDEB = 0
-!JFE          IFIN = NDGL + 1
-!JFE        ELSE
-!JFE          WRITE (NULOUT,*) ' POLES ARE COMPUTED AND WRITTEN '
-!JFE          IDEB = 1
-!JFE          IFIN = NDGL
-!JFE        ENDIF
+!JFE        IDEB = 1
+!JFE        IFIN = NDGL
 
 !JFE        DO JFDY = 1, NFPPYU
 
-!JFE          IF ( LLPOLE ) THEN
-!JFE            INDEX = 0
-!JFE          ELSE
-!JFE            INDEX = NLOEN(1)
-!JFE            ZXPDY1 = 0.
-!JFE            ZXPDY2 = 0.
-!JFE            DO JLON = 1, NLOEN(1)
-!JFE              ZXPDY1 = ZXPDY1 + XPPMDY(JLON+NSTAGP(1),JFDY)/NLOEN(1)
-!JFE              ZXPDY2 = ZXPDY2 + XPPMDY(JLON+NSTAGP(NDGL),JFDY)/
-!JFE &             NLOEN(1)
-!JFE            ENDDO
-!JFE          ENDIF
+!JFE          INDEX = NLOEN(1)
+!JFE          ZXPDY1 = 0.
+!JFE          ZXPDY2 = 0.
+!JFE          DO JLON = 1, NLOEN(1)
+!JFE            ZXPDY1 = ZXPDY1 + XPPMDY(JLON+NSTAGP(1),JFDY)/NLOEN(1)
+!JFE            ZXPDY2 = ZXPDY2 + XPPMDY(JLON+NSTAGP(NDGL),JFDY)/
+!JFE &           NLOEN(1)
+!JFE          ENDDO
 
 !JFE          DO JGL = IDEB, IFIN
 !JFE            DO JLON = 1, NLOEN(JGL)
@@ -564,12 +572,10 @@
 !JFE            ENDDO
 !JFE            INDEX = INDEX + NLOEN(JGL)
 !JFE          ENDDO
-!JFE          IF ( .NOT.LLPOLE ) THEN
-!JFE            DO JLON = 1, NLOEN(1)
-!JFE              ZREAL(JLON) = ZXPDY1
-!JFE              ZREAL(INDEX+JLON) = ZXPDY2
-!JFE            ENDDO
-!JFE          ENDIF
+!JFE          DO JLON = 1, NLOEN(1)
+!JFE            ZREAL(JLON) = ZXPDY1
+!JFE            ZREAL(INDEX+JLON) = ZXPDY2
+!JFE          ENDDO
 
 !JFE          IFLD = NPDYRQ( JFDY )
 !JFE          WRITE (NULOUT,*) ' WRITE FIELD ',JFDY,' : ',
@@ -593,9 +599,14 @@
         DO IFLD=1,NGPAR
           IOPROC=NAGDIO(1,IFLD)
           IF (MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,JFLD,1,IDIMG,ZREEAG(1,IFLD),.FALSE.)
-            CALL FAIENC(IREP,NTRJSH,CLTYP(IFLD),KLEV(IFLD),CLPARA(IFLD)
-     &                  ,ZREEAG(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,JFLD,1,IDIMG,ZREEAG(1,IFLD))
+            CALL FACOND (IREP,NTRJSH,CLTYP(IFLD),KLEV(IFLD),
+     &                 CLPARA(IFLD),ZREEAG(1,IFLD),.FALSE.,
+     &                 CLNOMA(IFLD),ILNOMA(IFLD),
+     &                 ZVALCO(1,IFLD),ILONGD(IFLD))
+            IF (MYPROC.NE.1)
+     &      CALL DICOMOUT(CLNOMA(IFLD),ILNOMA(IFLD),ZVALCO(1,IFLD),
+     &                    ILONGD(IFLD),ILONGD(IFLD),IFLD)
             IF(LOUTPUT)
      &      WRITE(NULOUT,'(2X,A,A,I3.3,'' WRITTEN TO ARPEGE FILE '')')
      &      CLTYP(JFLD),CLPARA(JFLD),KLEV(JFLD)
@@ -603,6 +614,21 @@
         ENDDO
       ENDIF
 
+      IF (.NOT.LMOVIE) THEN
+        JDIM=2+NDLON*(NDGLG+2)
+        IF (MYPROC.EQ.1) THEN
+          DO IFL=1,NGPAR
+            IF (NAGDIO(1,IFL).NE.1)
+     &      CALL DICOMOUT(CLNOMA(IFL),ILNOMA(IFL),ZVALCO(1,IFL),
+     &                    ILONGD(IFL),JDIM,IFL)
+            CLLNOM=CLNOMA(IFL)
+            ZZVALCO=0.
+            ZZVALCO(1:ILONGD(IFL))=ZVALCO(1:ILONGD(IFL),IFL)
+            CALL FAISAN (IREP,NTRJSH,CLLNOM(1:ILNOMA(IFL)),
+     &                   ZZVALCO,ILONGD(IFL))
+          ENDDO
+        ENDIF
+      ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -613,10 +639,14 @@
 ! NOTHING TO DO
       ELSE
         IF(MYPROC.LE.NSTROUT) THEN
-          IF (LRFILAF) THEN
+          IF (LRFILAF.AND.MYPROC.EQ.1) THEN
             CALL LFILAF(IREP,NPPPSH,.FALSE.)
           ENDIF
-          CALL FAIRME(IREP,NPPPSH,'UNKNOWN')
+          IF (MYPROC.EQ.1) THEN
+            CALL FAIRME(IREP,NPPPSH,'KEEP')
+          ELSE
+            CALL FAIRME(IREP,NPPPSH,'DELETE')
+          ENDIF
         ENDIF 
       ENDIF 
 

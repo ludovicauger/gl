@@ -154,8 +154,12 @@
 !*    2. Compute auxilary variables
 !        --------------------------
 
-        ZONL=REAL(NBZONL)
-        ZONG=REAL(NBZONG)
+        IF (NBZONL.GT.0) THEN
+          ZRZONL=1./REAL(NBZONL)
+        ENDIF
+        IF (NBZONG.GT.0) THEN
+          ZRZONG=1./REAL(NBZONG)
+        ENDIF
         DO JFLD =1,NGALEF
           ZEALP(JFLD)=
      &     REAL((NMAL(JFLD)+NNAL(JFLD))**(NMAL(JFLD)+NNAL(JFLD)))/
@@ -182,6 +186,7 @@
 !--------------------------------------------------------------------
 !*     4. Compute in the relaxation area
 !         -----------------------------
+
         IF ((NBZONL.GT.0).OR.(NBZONG.GT.0))THEN
 
 !           5.1 Compute ZB
@@ -189,55 +194,61 @@
 
           DO JFLD =1,NGALEF
 
-            DO JA=2,NBZONL
-              ZA=REAL(JA-1)/ZONL
-              IF(REPA(JFLD).LE.-2.) THEN
-                ZEPA(JFLD)=-REPA(JFLD)
-                ZB(JA,NBZONG+1,JFLD)=FEZBM(ZA,ZEPA(JFLD))
-              ELSE
-                ZB(JA,NBZONG+1,JFLD)=FEZBP(ZA,REPA(JFLD))
-              ENDIF
-            ENDDO
-
-            DO JA=2,NBZONG
-              ZA=REAL(JA-1)/ZONG
-              IF(REPA(JFLD).LE.-2.) THEN
-                ZEPA(JFLD)=-REPA(JFLD)
-                ZB(NBZONL+1,JA,JFLD)=FEZBM(ZA,ZEPA(JFLD))
-              ELSE
-                ZB(NBZONL+1,JA,JFLD)=FEZBP(ZA,REPA(JFLD))
-              ENDIF
-            ENDDO
-
-            DO JIA=2,NBZONL
-              DO JJA=2,NBZONG
-                ZXA=REAL(JIA-1)/ZONL
-                ZYA=REAL(JJA-1)/ZONG
-                ZA=MAX(ZXA,ZYA)
-                ZO=ZA
-                IK=0
- 513            CONTINUE
-                IK=IK+1
-                ZE=FEZE(ZA,ZEALP(JFLD),NNAL(JFLD),NMAL(JFLD))
-                ZA=(ZXA**ZE+ZYA**ZE)**(1./ZE)
-                ZT=ABS(ZA-ZO)/ZO
-                IF (ZT.LE.ZEPS) GOTO 514
-                IF(IK.EQ.ISUP) THEN
-                  WRITE(NULOUT,*) 'NO CONVERGENCE FOR EALFA'
-                  CALL ABOR1
-                ENDIF
-                ZA=(ZA+ZO)/2.
-                ZO=ZA
-                GOTO 513
- 514            CONTINUE
+            IF (NBZONL.GT.0) THEN
+              DO JA=2,NBZONL
+                ZA=REAL(JA-1)*ZRZONL
                 IF(REPA(JFLD).LE.-2.) THEN
                   ZEPA(JFLD)=-REPA(JFLD)
-                  ZB(JIA,JJA,JFLD)=FEZBM(ZA,ZEPA(JFLD))
+                  ZB(JA,NBZONG+1,JFLD)=FEZBM(ZA,ZEPA(JFLD))
                 ELSE
-                  ZB(JIA,JJA,JFLD)=FEZBP(ZA,REPA(JFLD))
+                  ZB(JA,NBZONG+1,JFLD)=FEZBP(ZA,REPA(JFLD))
                 ENDIF
               ENDDO
-            ENDDO
+            ENDIF
+
+            IF (NBZONG.GT.0) THEN
+              DO JA=2,NBZONG
+                ZA=REAL(JA-1)*ZRZONG
+                IF(REPA(JFLD).LE.-2.) THEN
+                  ZEPA(JFLD)=-REPA(JFLD)
+                  ZB(NBZONL+1,JA,JFLD)=FEZBM(ZA,ZEPA(JFLD))
+                ELSE
+                  ZB(NBZONL+1,JA,JFLD)=FEZBP(ZA,REPA(JFLD))
+                ENDIF
+              ENDDO
+            ENDIF
+
+            IF ((NBZONL.GT.0).AND.(NBZONG.GT.0)) THEN
+              DO JIA=2,NBZONL
+                ZXA=REAL(JIA-1)*ZRZONL
+                DO JJA=2,NBZONG
+                  ZYA=REAL(JJA-1)*ZRZONG
+                  ZA=MAX(ZXA,ZYA)
+                  ZO=ZA
+                  IK=0
+ 513              CONTINUE
+                  IK=IK+1
+                  ZE=FEZE(ZA,ZEALP(JFLD),NNAL(JFLD),NMAL(JFLD))
+                  ZA=(ZXA**ZE+ZYA**ZE)**(1./ZE)
+                  ZT=ABS(ZA-ZO)/ZO
+                  IF (ZT.LE.ZEPS) GOTO 514
+                  IF(IK.EQ.ISUP) THEN
+                    WRITE(NULOUT,*) 'NO CONVERGENCE FOR EALFA'
+                    CALL ABOR1('SUEBIG : NO CONVERGENCE FOR EALFA')
+                  ENDIF
+                  ZA=(ZA+ZO)/2.
+                  ZO=ZA
+                  GOTO 513
+ 514              CONTINUE
+                  IF(REPA(JFLD).LE.-2.) THEN
+                    ZEPA(JFLD)=-REPA(JFLD)
+                    ZB(JIA,JJA,JFLD)=FEZBM(ZA,ZEPA(JFLD))
+                  ELSE
+                    ZB(JIA,JJA,JFLD)=FEZBP(ZA,REPA(JFLD))
+                  ENDIF
+                ENDDO
+              ENDDO
+            ENDIF
 
           ENDDO
 

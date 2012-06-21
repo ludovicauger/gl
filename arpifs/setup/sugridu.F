@@ -43,6 +43,7 @@
 !     --------------
 !        Original : 94-06-30
 !        Modified 95-03-07 by E. Bazile : CALL SUGRIDUA (liquid water)
+!        Modified 98-12-15 by R. El Khatib : Arguments to SUGRIDUA
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -54,19 +55,22 @@
 !*       1.    INITIALIZE UPPER AIR GRIDPOINT FIELD.
 !              -------------------------------------
 
-!*       1.1   INITIALIZE FIELDS FROM *FA* FILE.
-      IF(LARPEGEF) THEN
-        CALL SUGRIDUA
-      ENDIF
+      IF (LARPEGEF) THEN
 
-!*       1.2   INITIALIZE FIELDS FROM GRIB FILES OR
-!              ARTIFICIAL DATA
-      IF(.NOT.LARPEGEF) THEN
-        IF( N3DINI.EQ.0 )THEN
+!*      1.1   INITIALIZE FIELDS FROM *FA* FILE.
+
+        CALL SUGRIDUA(KFILE)
+
+      ELSE
+
+!*      1.2   INITIALIZE FIELDS FROM GRIB FILES OR ARTIFICIAL DATA
+
+        IF ( N3DINI.EQ.0 ) THEN
           CALL SUGRIDUG(KFILE)
         ELSE
           CALL SUGRIDUG1
         ENDIF
+
       ENDIF
 
 !     ------------------------------------------------------------------

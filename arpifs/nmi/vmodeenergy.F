@@ -45,8 +45,8 @@
 !        Original  : 97-09-09
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,LMESSP
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETB   ,NUMPP    ,
+      USE YOMCT0   , ONLY : NPROC    ,NPRTRW   ,NPRTRV   ,LMESSP
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETV   ,NUMPP    ,
      &            NPTRMS   ,NALLMS   ,NVMODIST
       USE YOMMPI   , ONLY : MREALT
       USE YOMLAP   , ONLY : MYMS
@@ -56,7 +56,7 @@
 
       IMPLICIT LOGICAL(L)
       INTEGER, INTENT(IN)  :: KIOMASTER, KVMOD, KVMODPP, KUMCP, KCMAX
-      INTEGER, INTENT(IN)  :: KUMVMO(NPROCB)
+      INTEGER, INTENT(IN)  :: KUMVMO(NPRTRV)
       REAL,    INTENT(IN)  :: PKENERGYL(KUMCP,KVMODPP)
       REAL,    INTENT(OUT) :: PKENERGY(KVMOD)
 
@@ -84,7 +84,7 @@
 !         Local contribution put in the right place
 
           DO JK=1,KVMODPP
-            IMODE=NVMODIST(JK,MYSETB)
+            IMODE=NVMODIST(JK,MYSETV)
             DO JMLOC=1,KUMCP
               IM=MYMS(JMLOC) 
               ZGLOBAL(IM,IMODE)=PKENERGYL(JMLOC,JK)
@@ -101,8 +101,7 @@
 
 !           Determine what was received based on IRECVID
 
-            IRECVSETA=MOD(IRECVID-1,NPROCA)+1
-            IRECVSETB=(IRECVID-1)/NPROCA+1
+            CALL PE2SET(IRECVID,IA,IB,IRECVSETA,IRECVSETB)
             IRECVNVM=KUMVMO(IRECVSETB)
             IRECVNUMP=NUMPP(IRECVSETA)
             IEXPECTED=IRECVNVM*IRECVNUMP

@@ -97,36 +97,41 @@
 !*         2.      WIND INTERPOLATION.
 !                  -------------------
       DO JL=KIDIA,KFDIA
-        ZRAT5=ZHUV/PAPHI5(JL)
-        ZCBN5=LOG(1.+(EXP(PBN5(JL))-1.)*ZRAT5)
-        ZCBS5=-(PBN5(JL)-PBM5(JL))*ZRAT5
-        ZCBU5=-LOG(1.+(EXP(PBN5(JL)-PBM5(JL))-1.)*ZRAT5)
-        IF(PRI5(JL).GE.0.) THEN
-          ZRED5=(ZCBN5+ZCBS5)/PBM5(JL)
-        ELSE
-          ZRED5=(ZCBN5+ZCBU5)/PBM5(JL)
-        ENDIF
+        IF (ZHUV.LT.PAPHI5(JL)) THEN
+          ZRAT5=ZHUV/PAPHI5(JL)
+          ZCBN5=LOG(1.+(EXP(PBN5(JL))-1.)*ZRAT5)
+          ZCBS5=-(PBN5(JL)-PBM5(JL))*ZRAT5
+          ZCBU5=-LOG(1.+(EXP(PBN5(JL)-PBM5(JL))-1.)*ZRAT5)
+          IF(PRI5(JL).GE.0.) THEN
+            ZRED5=(ZCBN5+ZCBS5)/PBM5(JL)
+          ELSE
+            ZRED5=(ZCBN5+ZCBU5)/PBM5(JL)
+          ENDIF
 
-        ZRAT=-ZHUV/PAPHI5(JL)**2*PAPHI(JL)
-        ZCBN=1./(1.+(EXP(PBN5(JL))-1.)*ZRAT5)*
-     &   ( EXP(PBN5(JL))*ZRAT5*PBN(JL)
+          ZRAT=-ZHUV/PAPHI5(JL)**2*PAPHI(JL)
+          ZCBN=1./(1.+(EXP(PBN5(JL))-1.)*ZRAT5)*
+     &     ( EXP(PBN5(JL))*ZRAT5*PBN(JL)
      &   +(EXP(PBN5(JL))-1.)*ZRAT )
-        ZCBS=-(PBN(JL)-PBM(JL))*ZRAT5
-     &   -(PBN5(JL)-PBM5(JL))*ZRAT
-        ZCBU=-1./(1.+(EXP(PBN5(JL)-PBM5(JL))-1.)*ZRAT5)*
-     &   (  EXP(PBN5(JL)-PBM5(JL))*ZRAT5*(PBN(JL)-PBM(JL))
-     &   +(EXP(PBN5(JL)-PBM5(JL))-1.)*ZRAT )
-        IF(PRI5(JL).GE.0.) THEN
-          ZRED=(ZCBN+ZCBS)/PBM5(JL)
-     &           -(ZCBN5+ZCBS5)/PBM5(JL)**2*PBM(JL)
-        ELSE
-          ZRED=(ZCBN+ZCBU)/PBM5(JL)
+          ZCBS=-(PBN(JL)-PBM(JL))*ZRAT5
+     &     -(PBN5(JL)-PBM5(JL))*ZRAT
+          ZCBU=-1./(1.+(EXP(PBN5(JL)-PBM5(JL))-1.)*ZRAT5)*
+     &     (  EXP(PBN5(JL)-PBM5(JL))*ZRAT5*(PBN(JL)-PBM(JL))
+     &     +(EXP(PBN5(JL)-PBM5(JL))-1.)*ZRAT )
+          IF(PRI5(JL).GE.0.) THEN
+            ZRED=(ZCBN+ZCBS)/PBM5(JL)
+     &       -(ZCBN5+ZCBS5)/PBM5(JL)**2*PBM(JL)
+          ELSE
+            ZRED=(ZCBN+ZCBU)/PBM5(JL)
      &           -(ZCBN5+ZCBU5)/PBM5(JL)**2*PBM(JL)
+          ENDIF
+          PU10M(JL)=ZRED5*PUB(JL)
+     &     +PUB5(JL)*ZRED
+          PV10M(JL)=ZRED5*PVB(JL)
+     &     +PVB5(JL)*ZRED
+        ELSE
+          PU10M(JL)=PUB(JL)
+          PV10M(JL)=PVB(JL)
         ENDIF
-        PU10M(JL)=ZRED5*PUB(JL)
-     &   +PUB5(JL)*ZRED
-        PV10M(JL)=ZRED5*PVB(JL)
-     &   +PVB5(JL)*ZRED
       ENDDO
 
 !     -----------------------------------------------------------

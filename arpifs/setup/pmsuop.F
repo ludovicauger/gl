@@ -44,6 +44,8 @@
 !                   95-12-25 Y.Bouteloup Use of Geopotentiel
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         - removal of .FALSE. in 'CALL SPEREESM'.
+!	          98-12-03 P.Neytchev, adding of ZOROG in calls to 
+!                                      PMOP and PMOPAD
 !     ------------------------------------------------------------------
 
 
@@ -94,14 +96,14 @@
           IF (MPARAM.EQ.129) THEN
             CALL PMOPZ(PRES,ZOROG,PSOL,PARAM,ZTG,ZQ)
           ELSE   
-            CALL PMOP(PRES,PSOL,PARAM,ZTF)
+            CALL PMOP(PRES,ZOROG,PSOL,PARAM,ZTF)
           ENDIF   
           WRITE(0,*) '  '
           WRITE(0,*) ' Param : ',PARAM
           WRITE(0,*) '  '
           ZDTPP=1.
           ZDPSOL=0.
-          CALL PMOPAD(PRES,ZDPSOL,ZDTPP,ZDTF,PSOL,ZTF)
+          CALL PMOPAD(PRES,ZOROG,ZDPSOL,ZDTPP,ZDTF,PSOL,ZTF)
         ENDIF
 
 !     1 ----> : 3D field (Temperature or geopotentiel)

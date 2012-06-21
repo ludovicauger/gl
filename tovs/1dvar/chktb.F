@@ -1,5 +1,5 @@
-      SUBROUTINE CHKTB(RTOVS,ISERIES,NCH,KCH,TBM,TBB,PROFB,KSFTYP,XLAT,
-     & IFAIL)       
+      SUBROUTINE CHKTB(ISERIES,ISUBTYPE,NCH,KCH,TBM,TBB,PSSVB,
+     & KSFTYP,XLAT,IFAIL)       
 
 ! ROUTINE.
 ! --------
@@ -11,19 +11,21 @@
 
 ! INTERFACE.
 ! ----------
-!     CALL CHKTB(RTOVS,ISERIES,NCH,KCH,TBM,TBB,PROFB,KSFTYP,XLAT,IFAIL)          
+!     CALL CHKTB(ISERIES,ISUBTYPE,NCH,KCH,TBM,TBB,PSSVB,
+!       KSFTYP,XLAT,IFAIL)          
 
 ! INPUT.
 ! ------
-!   RTOVS   - LOGICAL FLAG FOR RTOVS
-!   ISERIES - series index for window channel selection
-!   NCH     - number of channels 
-!   KCH     - indices of channels
-!   TBM     - measured brightness temperatures
-!   TBB     - background brightness temperatures
-!   PROFB   - model background profile (to detect sea ice)
-!   KSFTYP  - surface type
-!   XLAT    - TOVS observation latitude
+
+!   ISERIES  - series index for window channel selection
+!   ISUBTYPE - subtype index for window channel selection
+!   NCH      - number of channels 
+!   KCH      - indices of channels
+!   TBM      - measured brightness temperatures
+!   TBB      - background brightness temperatures
+!   PSSVB    - model surface skin variables (to detect sea ice)
+!   KSFTYP   - surface type
+!   XLAT     - TOVS observation latitude
 
 ! OUTPUT.
 ! -------
@@ -38,6 +40,7 @@
 ! Tony McNally (July 95)
 ! Converted to F90 by Brett Harris (Jun 97)
 ! Modified for use over land R Saunders (April 98)
+! Modified for new interface Rose Munro (Aug 98)
 
 ! Declarations
 ! ------------
@@ -50,17 +53,15 @@
 #include "comidsat.h"
 
       INTEGER, PARAMETER :: JPSFTYP=3     ! number of TOVS surface types
-      INTEGER, PARAMETER :: ISKT=IOFS+3   ! pointer for skin temp
 
 !  Dummy Variables
 
-      INTEGER, INTENT(IN) :: ISERIES
-      INTEGER, INTENT(IN) :: NCH
-      INTEGER, INTENT(IN) :: KCH(NCH)
-      REAL,    INTENT(IN) :: TBM(NCH), TBB(NCH), XLAT
-      REAL,    INTENT(IN) :: PROFB(JPTLNPF)
-      INTEGER, INTENT(IN) :: KSFTYP
-      LOGICAL, INTENT(IN) :: RTOVS
+      INTEGER, INTENT(IN)  :: ISERIES, ISUBTYPE
+      INTEGER, INTENT(IN)  :: NCH
+      INTEGER, INTENT(IN)  :: KCH(NCH)
+      REAL,    INTENT(IN)  :: TBM(NCH), TBB(NCH), XLAT
+      REAL,    INTENT(IN)  :: PSSVB(JPRTSSV)
+      INTEGER, INTENT(IN)  :: KSFTYP
       INTEGER, INTENT(OUT) :: IFAIL
 
 !  Local Variables
@@ -68,14 +69,16 @@
       REAL :: DTB(NCH)
       REAL :: DTBWDW, COLDLIM, WARMLIM
 
-      INTEGER :: SERIES       ! Series number for window channel selection
+      INTEGER :: SERIES,SUBTYPE ! Series and subtype number for window 
+                                ! channel selection
       INTEGER :: IWDWSEL, JCH
 
 ! Start of routine
 ! ----------------
 
 !  Get series number
-      SERIES = KSERIES(ISERIES)
+      SERIES  = KSERIES(ISERIES)
+      SUBTYPE = KSUBTYPE(ISERIES,ISUBTYPE)
 
 !  Apply gross check to TBs
 
@@ -117,15 +120,16 @@
       ENDDO
 
 !  Apply specific cloud check to window channels
-      IF (JPTWINCHAN(SERIES) /= 0) THEN
+
+      IF (JPTWINCHAN(SERIES,SUBTYPE) /= 0) THEN
 
         DTBWDW  = 0.0
         WARMLIM = 20.0
-        IWDWSEL = JPTWINCHAN(SERIES)
-        IF (.NOT.RTOVS)IWDWSEL = 10
-        IF ((KSFTYP == 1) .AND. (PROFB(ISKT) > 271.45)) THEN
+        IWDWSEL = JPTWINCHAN(SERIES,SUBTYPE)
+
+        IF ((KSFTYP == 1) .AND. (PSSVB(1) > 271.45)) THEN
           COLDLIM = -4.0
-        ELSEIF ((KSFTYP == 1) .AND. (PROFB(ISKT) <= 271.45)) THEN
+        ELSEIF ((KSFTYP == 1) .AND. (PSSVB(1) <= 271.45)) THEN
           COLDLIM = -10.0
         ELSEIF (KSFTYP == 0 .AND. XLAT <= 20.) THEN
           COLDLIM = -6.0
@@ -139,7 +143,8 @@
         END DO
 !        
         IF (DTBWDW < COLDLIM .OR. DTBWDW > WARMLIM) THEN
-!         WRITE(NULOUT,*) 'WINDOW CH PROBLEM:', IWDWSEL, '=', DTBWDW, KSFTYP
+!         WRITE(NULOUT,*) 'WINDOW CH PROBLEM:', 
+!     &   IWDWSEL, '=', DTBWDW, KSFTYP
           IFAIL = 100
         ENDIF
       ENDIF  

@@ -33,11 +33,10 @@
       USE YOMFPC   , ONLY : CFPFMT   ,LFPBACK  ,LFPSPEC
       USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB
       USE YOMVFP   , ONLY : LARCHFP
-      USE YOMMCC   , ONLY : LMCC04
+      USE YOMMCC   , ONLY : LMCC03   ,LMCC04
       USE YOMFP4L  , ONLY : NDYNFPL
       USE YOMMP    , ONLY : MYPROC   ,NOUTTYPE
       USE YOMIO    , ONLY : LPPTSF
-      USE YOMMPAUX , ONLY : TIMARI
       USE YOMOP    , ONLY : LINC     ,NFDBREF
       USE YOEWCOU  , ONLY : NSTPW    ,LWCOU
       USE YOMFHD   , ONLY : LFGPHD
@@ -109,6 +108,7 @@
 !        Modified by M. HAMRUD 95-02-06: New form of CLCONF
 !        K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
 !        96-03-08 JJ Morcrette Reorganization call intermittent radiation
+!        96-04-26 T Stockdale: Moved call to WRCOE for OASIS2
 !        96-05-16 M. Hortal: Filtering of post-proc. geopot. in linear grid
 !        Modified by C. Temperton 96-05-16: new semi-implicit solver
 !        D. GIARD  (MAY 1996): initial instantaneous fluxes
@@ -291,7 +291,7 @@
         WRITE(NULOUT,'('' AN WRITE-OUT EVENTS, IANATS '')')
         WRITE(NULOUT,'(40I2)') (IANATS(J),J=0,NSIMU/NFRANA)
       ENDIF
-      LLWRTRA=NG3D5.NE.0.
+      LLWRTRA=NG3D5.NE.0
       LLDONE=.FALSE.
       IACTIM=1
 
@@ -307,8 +307,7 @@
         CALL MPE_BARRIER(IERR)
         IF (IERR.LT.0) CALL ABOR1('cnt4 : MPE_BARRIER error')
       ENDIF
-      CALL USER_CLOCK(PELAPSED_TIME=ZREAL)
-      TIMARI(1) = TIMARI(1) - ZREAL
+      CALL GSTATS(1,0)
 
       IF(NSTOP2.EQ.NSTOP)THEN
 ! For final time step (diagnostics, post-processing)
@@ -344,13 +343,7 @@
 
         IF(NFRCO.NE.0) THEN
           IF(MOD(JSTEP,NFRCO).EQ.0) THEN
-            IF(LMCC04) THEN
-              IF( LMESSP )THEN
-                CALL WRCOEDM
-              ELSE
-                CALL WRCOESM
-              ENDIF
-            ELSE
+            IF(LMCC03) THEN
               IF(LMESSP) THEN
                 CALL WRCODM
               ELSE
@@ -929,6 +922,20 @@
 
 !*       3.11  Terminate run if STOP signal has been receievd.
 
+!*      3.11  Write accumulated fluxes for OASIS2
+
+        IF(NFRCO.NE.0) THEN
+          IF((MOD(NSTEP+1,NFRCO).EQ.0).AND.(NSTEP.GT.0)) THEN
+            IF(LMCC04) THEN
+!obsolete     IF( LMESSP )THEN
+                CALL WRCOEDM
+!obsolete     ELSE
+!obsolete       CALL WRCOESM
+!obsolete     ENDIF
+            ENDIF
+          ENDIF
+        ENDIF
+
         LLWRRE = .FALSE.
         IF (LSMSSIG .AND. LLSTOP .AND. LLSTRC) THEN
           IF(MYPROC.EQ.1) THEN
@@ -954,8 +961,9 @@
         ENDIF
 
 !*       3.13  Check for incoming signals.
+!        for ocean-atmosphere runs, this is handled by oasis
 
-        IF(LSMSSIG.AND.NCONF.EQ.1) THEN
+        IF(LSMSSIG.AND.(NCONF.EQ.1).AND.(.NOT.LMCC04)) THEN
           CALL SIGCHECK(LLSTOP,LLWRRC)
           IF ((LLSTOP.OR.LLWRRC) .AND. MYPROC.EQ.1 ) THEN
             WRITE(NULOUT,*)" CNT4 - SIGNALS: JSTEP=",JSTEP," NFRRES=",
@@ -1020,8 +1028,7 @@
       ENDIF
 !     ------------------------------------------------------------------
 
-      CALL USER_CLOCK(PELAPSED_TIME=ZREAL)
-      TIMARI(1) = TIMARI(1) + ZREAL
+      CALL GSTATS(1,1)
 
       RETURN
       END SUBROUTINE CNT4

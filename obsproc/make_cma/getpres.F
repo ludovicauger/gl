@@ -2,7 +2,8 @@
      &                   KFLPOS,KSBPOS,
      &                   KN,PVALUES,KDIM1,KDIM2,
      &                   LDQC,LDBIAS,KOFFSET,
-     &                   PPRES,KPFLG,KPRESCD,PGEORLP,KGRPFLG)
+     &                   PPRES,KPFLG,KPRESCD,PGEORLP,KGRPFLG,
+     &                   LDBIASCVT)
 
 !**** SUBROUTINE GETPRES - GET PRESSURE(S) AND ITS FLAG
 
@@ -20,27 +21,29 @@
 !                     KFLPOS,KSBPOS,
 !                     KN,PVALUES,KDIM1,KDIM2,
 !                     LDQC,LDBIAS,KOFFSET,
-!                     PPRES,KPFLG,KPRESCD,PGEORLP,KRPGFLG)
+!                     PPRES,KPFLG,KPRESCD,PGEORLP,KRPGFLG,
+!                     LDBIASCVT)
 !     WHERE:
-!            KBOBTYP = BUFR OBS. TYPE
-!            KBCDTYP = BUFR CODE TYPE
-!            KBOTSQNO= BUFR OBS. TYPE SQ. NO.
-!            KBCDSQNO= BUFR SUBTYPE SQ. NO.
-!            KFLPOS  = FLAG POSITION ARRAY  
-!            KSBPOS  = SUB. VALUES POSITION ARRAY  
-!            KN      = BUFR REPORT SQ. NO.  
-!            KBCDSQNO= BUFR CODE TYPE SQ. NO.
-!            PVALUES = EXPANDED VALUES
-!            KDIM1   = DIMENSION 1
-!            KDIM2   = DIMENSION 2
-!            LDQC    = QC PRESENT
-!            LDBIAS  = BIAS CORRECTION PRESENT
-!            KOFFSET = LOOKUP TABLE OFFSET
-!            PPRES   = PRESSURE
-!            KPFLG   = PRESSURE FLAG
-!            KPRESCD = PRESSURE CODE 
-!            PGEORLP = GEOPOTENTIAL/REFERENCE LEVEL PRESSURE
-!            KGRPFLG   = GEOPOTENTIAL FLAG
+!            KBOBTYP  = BUFR OBS. TYPE
+!            KBCDTYP  = BUFR CODE TYPE
+!            KBOTSQNO = BUFR OBS. TYPE SQ. NO.
+!            KBCDSQNO = BUFR SUBTYPE SQ. NO.
+!            KFLPOS   = FLAG POSITION ARRAY  
+!            KSBPOS   = SUB. VALUES POSITION ARRAY  
+!            KN       = BUFR REPORT SQ. NO.  
+!            KBCDSQNO = BUFR CODE TYPE SQ. NO.
+!            PVALUES  = EXPANDED VALUES
+!            KDIM1    = DIMENSION 1
+!            KDIM2    = DIMENSION 2
+!            LDQC     = QC PRESENT
+!            LDBIAS   = BIAS CORRECTION PRESENT
+!            KOFFSET  = LOOKUP TABLE OFFSET
+!            PPRES    = PRESSURE
+!            KPFLG    = PRESSURE FLAG
+!            KPRESCD  = PRESSURE CODE 
+!            PGEORLP  = GEOPOTENTIAL/REFERENCE LEVEL PRESSURE
+!            KGRPFLG  = GEOPOTENTIAL FLAG
+!            LDBIASCVT= BIAS CORRECTED VALUE TAKEN
 
 !        GETPRES IS CALLED BY SUBROUTINE
 
@@ -162,7 +165,7 @@
      &     KN,PVALUES,KDIM1,KDIM2,
      &     LDQC,LDBIAS,
      &     IPRES ,
-     &     ZPRES ,IPFLG )
+     &     ZPRES ,IPFLG,LDBIASCVT)
 
 !*          1.1.1        PRESSURE
 
@@ -175,7 +178,7 @@
      &       KN,PVALUES,KDIM1,KDIM2,
      &       LDQC,LDBIAS,
      &       IALT  ,
-     &       ZGEOP ,IGFLG )
+     &       ZGEOP ,IGFLG,LDBIASCVT)
             IF(ZGEOP.NE.RMDI)           THEN
               ZGEOP   = ZGEOP * RG
             ENDIF
@@ -188,7 +191,7 @@
      &       KN,PVALUES,KDIM1,KDIM2,
      &       LDQC,LDBIAS,
      &       IPRMSL,
-     &       ZPRES ,IPFLG )
+     &       ZPRES ,IPFLG,LDBIASCVT)
             IF(ZPRES.NE.RMDI)           THEN  
               ZGEOP   = 0.
               IGFLG   = 0
@@ -202,7 +205,7 @@
      &     KN,PVALUES,KDIM1,KDIM2,
      &     LDQC,LDBIAS,
      &     IPRES ,
-     &     ZPRES ,IPFLG )
+     &     ZPRES ,IPFLG,LDBIASCVT)
 
 !*          1.2.1        PRESSURE
 
@@ -215,7 +218,7 @@
      &       KN,PVALUES,KDIM1,KDIM2,
      &       LDQC,LDBIAS,
      &       IALT  ,
-     &       ZGEOP ,IGFLG )
+     &       ZGEOP ,IGFLG,LDBIASCVT)
             IF(ZGEOP.NE.RMDI)           THEN
               ZGEOP   = ZGEOP * RG
             ENDIF
@@ -227,7 +230,7 @@
      &       KN,PVALUES,KDIM1,KDIM2,
      &       LDQC,LDBIAS,
      &       IPRREP,
-     &       ZPRES ,IPFLG )
+     &       ZPRES ,IPFLG,LDBIASCVT)
             IF(ZPRES.NE.RMDI)                    THEN
 
 !*          1.2.2.0      GET GEOPOTENTIAL
@@ -236,7 +239,7 @@
      &         KN,PVALUES,KDIM1,KDIM2,
      &         LDQC,LDBIAS,
      &         IGEOP ,
-     &         ZGEOP ,IGFLG )
+     &         ZGEOP ,IGFLG,LDBIASCVT)
 
 !*          1.2.2.1      100000
 
@@ -292,7 +295,7 @@
      &         KN,PVALUES,KDIM1,KDIM2,
      &         LDQC,LDBIAS,
      &         IGEOP ,
-     &         ZGEOP ,IGFLG )
+     &         ZGEOP ,IGFLG,LDBIASCVT)
               IF(ZGEOP.NE.RMDI)                     THEN
 
 !*          1.2.3.1      500
@@ -381,7 +384,7 @@
      &     KN,PVALUES,KDIM1,KDIM2,
      &     LDQC,LDBIAS,
      &     IPRES ,
-     &     ZPRES ,IPFLG )
+     &     ZPRES ,IPFLG,LDBIASCVT)
 
 !*          2.1.2        OTHERWISE GET IT FROM H FIELD
 
@@ -390,7 +393,7 @@
      &     KN,PVALUES,KDIM1,KDIM2,
      &     LDQC,LDBIAS,
      &     IHT   ,
-     &     ZHT   ,IHTFLG)
+     &     ZHT   ,IHTFLG,LDBIASCVT)
           IF(ZHT.NE.RMDI)             THEN
             CALL Z2PICAO(ZHT,ZPRES)
             ZPRES = ZPRES*100.
@@ -419,7 +422,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IPRES ,
-     &   ZPRES ,IPFLG )
+     &   ZPRES ,IPFLG,LDBIASCVT)
 
 !*          3.2         ASSIGN PRESSURE ETC.
 
@@ -443,7 +446,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IPRES ,
-     &   ZPRES ,IPFLG )
+     &   ZPRES ,IPFLG,LDBIASCVT)
 
 !*          4.2         ASSIGN PRESSURE ETC.
 
@@ -480,7 +483,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IPRES ,
-     &   ZPRES ,IPFLG )
+     &   ZPRES ,IPFLG,LDBIASCVT)
 
 !*          5.2          REFERENCE LEVEL PRESSURE
 
@@ -488,7 +491,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IRPRES,
-     &   ZRPRES,IRPFLG)
+     &   ZRPRES,IRPFLG,LDBIASCVT)
 
 !*          5.3          ASSIGN PRESSURE ETC.
 
@@ -534,13 +537,13 @@
      &     KN,PVALUES,KDIM1,KDIM2,
      &     LDQC,LDBIAS,
      &     IPRMSL,
-     &     ZPRES ,IPFLG )
+     &     ZPRES ,IPFLG,LDBIASCVT)
           IF(ZPRES.EQ.RMDI)               THEN     
             CALL GETVLFL(KFLPOS,KSBPOS,
      &       KN,PVALUES,KDIM1,KDIM2,
      &       LDQC,LDBIAS,
      &       IPRES ,
-     &       ZPRES ,IPFLG )
+     &       ZPRES ,IPFLG,LDBIASCVT)
           ENDIF
 
 !*          6.1.2        NON-DRIBU CASE
@@ -550,7 +553,7 @@
      &     KN,PVALUES,KDIM1,KDIM2,
      &     LDQC,LDBIAS,
      &     IPRES ,
-     &     ZPRES ,IPFLG )
+     &     ZPRES ,IPFLG,LDBIASCVT)
         ENDIF
 
 !*          6.2          ASSIGN PRESSURE ETC.
@@ -574,7 +577,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IPRES ,
-     &   ZPRES ,IPFLG )
+     &   ZPRES ,IPFLG,LDBIASCVT)
 
 !*          7.2         ASSIGN PRESSURE ETC.
 

@@ -1,16 +1,16 @@
-      SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF,KSTGLO,KFLEV,KGLN
+      SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN
      &          ,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX
      &          ,KCUD ,KHVI,LDHVSV
-     &          ,KFPASS,KULOUT,KBUF,KSTABUF,KBUFP,KCONF,KLOSP
+     &          ,KFPASS,KULOUT,KBUF,KSTABUF,KBUFP
      &          ,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG
      &          ,KITER,PVMAX1,PVMAX2,LDVENIN,LDPLANE
-     &          ,LDSETTLS,LDCUTRA
+     &          ,LDSETTLS,LDCUTRA,LDELTRA
      &          ,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP
      &          ,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD
-     &          ,LDADVL,LDADVI,LDADVA,LDGPO3
+     &          ,LDGPO3,LDADVL,LDADVI,LDADVA
      &          ,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL
      &          ,PUL0,PVL0,PTL0,PQL0,PSVL0,PCL0,PX,PSVDL0,PSPDL0
-     &          ,PUZ0,PVZ0,PTZ0,PQZ0,PLZ0,PIZ0,PAZ0,PO3Z0
+     &          ,PUZ0,PVZ0,PTZ0,PQZ0,PO3Z0,PLZ0,PIZ0,PAZ0
      &          ,PDUR
      &          ,PINDX,PINDY,PGMDTX,PGMDTY
      &          ,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX
@@ -22,8 +22,8 @@
      &          ,PNORDL,PNORDM,PLON,PLAT
      &          ,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,KDLX
      &          ,PR,PS,PDP0,PU0,PV0,PT0,PQ0,PSV0
-     &          ,PC0,PSVD0,PSPD0,PWF,PZUZ0,PZVZ0,PZTZ0,PZQZ0,PZLZ0
-     &          ,PZIZ0,PZAZ0,PZO3Z0)
+     &          ,PC0,PSVD0,PSPD0,PWF,PZUZ0,PZVZ0,PZTZ0,PZQZ0,PZO3Z0
+     &          ,PZLZ0,PZIZ0,PZAZ0)
 
 
       USE YOMCT0   , ONLY : LMESSP
@@ -55,7 +55,6 @@
 !          KSTART  - first element of arrays where
 !                    computations are performed.
 !          KPROF   - depth of work.
-!          KSTGLO  - global offset into nproma buffer.
 !          KFLEV   - vertical dimension.
 !          KGLN    - lower dimension for latitude.
 !          KGLX    - upper dimension for latitude.
@@ -73,9 +72,6 @@
 !                    address of the element corresponding to
 !                    (ILON=0,IGL) in the KPROMA arrays.
 !          KBUFP   - position of the latitudes in the buffer.
-!          KCONF   - Configuration.
-!          KLOSP   - In 3D model, ln(ps) is prognostic variable if
-!                    KLOSP=0, ps is prognostic variable if KLOSP=1.
 !          KVLAG   - Switch for different discretizations of continuity
 !                    equation.
 !          KWLAG   - Switch for different discretizations of momentum
@@ -98,6 +94,8 @@
 !          LDSETTLS- .T./.F.: stable/conventional extrapolations and trajectory
 !                    research for SL2TL
 !          LDCUTRA - switch: .T. = cubic interpolation to find origin point
+!          LDELTRA - .T./.F.: "Elegant"/Conventional algorithm of trajectory
+!                    research in the 2TLSL scheme.
 !          LDNHDYN - switch: .T. = non-hydrostatic dyn.; .F. = hydrostatic dyn..
 !          LDQMX   - Use three-dimensional quasi-monotone interpolation
 !                    for field X (Wind,Temp,Pressure,Q, or passive Variables).
@@ -310,6 +308,9 @@
 !        Modified 97-09-11 by K. YESSAD: bug corrections.
 !        Modified 98-06-10 by C. Fischer: split for ELARMES2 +
 !           remove ILOCV, LDVATRA + add LDSETTLS (Radmila's mod)
+!        Modified 98-12_18 by K. YESSAD and I. GOSPODINOV:
+!             - option LDELTRA.
+!             - simplification and optimisation of code to compute PLEV.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -498,14 +499,6 @@
       IXLAG(5)=KSVDLAG
       IXLAG(6)=KSPDLAG
 
-      IF(LDSETTLS.AND.(KITER.GT.1)) THEN
-        ZDT=PDT*2
-        ZCOEDT=2.
-      ELSE
-        ZDT=PDT
-        ZCOEDT=1.
-      ENDIF
-
       LL2TLFFM=.FALSE.
 
 !     ------------------------------------------------------------------
@@ -540,8 +533,8 @@
 
 !     Compute the relative coordinates of departure point of trajectory
 
-              ZTXO = ZINDX-2.*PURL(JROF,JLEV)*PGMDTX(JROF)*ZCOEDT
-              ZTYO = ZINDY-2.*PVRL(JROF,JLEV)*PGMDTY(JROF)*ZCOEDT
+              ZTXO = ZINDX-2.*PURL(JROF,JLEV)*PGMDTX(JROF)
+              ZTYO = ZINDY-2.*PVRL(JROF,JLEV)*PGMDTY(JROF)
               PLON(JROF,JLEV) = ZTXO*ZINEZ +
      &                          ZINDX*(1.-ZINEZ)
               PLAT(JROF,JLEV) = ZTYO*ZINEZ +
@@ -558,25 +551,25 @@
 !    Set the middle point to the arrival point if it is left or right
 !    out of C+I zone
 
-              PCOSCO(JROF,JLEV) = 0.5*(ZTXO+ZINDX)*ZINEZ+
-     &         ZINDX*(1.-ZINEZ)
-              PSINCO(JROF,JLEV) = 0.5*(ZTYO+ZINDY)*ZINEZ+
-     &         ZINDY*(1.-ZINEZ)
+              IF((LDSETTLS.OR.LDELTRA).AND.(KITER.NE.1)) THEN
+                PCOSCO(JROF,JLEV) = ZTXO*ZINEZ+
+     &           ZINDX*(1.-ZINEZ)
+                PSINCO(JROF,JLEV) = ZTYO*ZINEZ+
+     &           ZINDY*(1.-ZINEZ)
+              ELSE
+                PCOSCO(JROF,JLEV) = 0.5*(ZTXO+ZINDX)*ZINEZ+
+     &           ZINDX*(1.-ZINEZ)
+                PSINCO(JROF,JLEV) = 0.5*(ZTYO+ZINDY)*ZINEZ+
+     &           ZINDY*(1.-ZINEZ)
+              ENDIF
 
 !           computations on a vertical.
 
-              PWF(JROF,JLEV)=PWRL(JROF,JLEV)*ZINEZ
-              PLEV(JROF,JLEV)=PVETAF(JLEV)-ZDT*0.5*PWRL(JROF,JLEV)*
-     &         ZINEZ
-              IF(LDSETTLS.AND.(KITER.GT.1)) THEN
-                ZLEVO=PLEV(JROF,JLEV)
-              ELSE
-                ZLEVO=2.*PLEV(JROF,JLEV)-PVETAF(JLEV)
-              ENDIF
+              ZLEVO=PVETAF(JLEV)-PDT*PWRL(JROF,JLEV)*ZINEZ
               ISTEST=ISTEST-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5)))
               ISTESB=ISTESB-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5)))
               ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
-              IF(LDSETTLS.AND.(KITER.GT.1)) THEN
+              IF((LDSETTLS.OR.LDELTRA).AND.(KITER.NE.1)) THEN
                 PLEV(JROF,JLEV)=ZLEVO
               ELSE
                 PLEV(JROF,JLEV)=0.5*(ZLEVO+PVETAF(JLEV))
@@ -607,13 +600,8 @@
                 ZPV=ZVF(JROF,JLEV)
               ENDIF
 
-              IF(JITER.EQ.KITER) THEN
                 ZTXO = ZINDX-2.*ZPU*PGMDTX(JROF)
                 ZTYO = ZINDY-2.*ZPV*PGMDTY(JROF)
-              ELSE
-                ZTXO = ZINDX-2.*ZPU*PGMDTX(JROF)*ZCOEDT
-                ZTYO = ZINDY-2.*ZPV*PGMDTY(JROF)*ZCOEDT
-              ENDIF
 !
               PLON(JROF,JLEV) = ZTXO*ZINEZ +
      &                          ZINDX*(1.-ZINEZ)
@@ -630,37 +618,30 @@
 !    Set the middle point to the arrival point if it is left or right
 !    out of C+I zone
 
-              PCOSCO(JROF,JLEV) = 0.5*(ZTXO+ZINDX)*ZINEZ+
+              IF((LDSETTLS.OR.LDELTRA).AND.(JITER.NE.KITER)) THEN
+                PCOSCO(JROF,JLEV) = ZTXO*ZINEZ+
      &                          ZINDX*(1.-ZINEZ)
-              PSINCO(JROF,JLEV) = 0.5*(ZTYO+ZINDY)*ZINEZ+
+                PSINCO(JROF,JLEV) = ZTYO*ZINEZ+
      &                          ZINDY*(1.-ZINEZ)
+              ELSE
+                PCOSCO(JROF,JLEV) = 0.5*(ZTXO+ZINDX)*ZINEZ+
+     &                          ZINDX*(1.-ZINEZ)
+                PSINCO(JROF,JLEV) = 0.5*(ZTYO+ZINDY)*ZINEZ+
+     &                          ZINDY*(1.-ZINEZ)
+              ENDIF
 
 !           computations on a vertical.
 
 
-              IF(JITER.EQ.KITER) THEN
-                PLEV(JROF,JLEV)=PVETAF(JLEV)-PDT*0.5*PWF(JROF,JLEV)
-                ZLEVO=2.*PLEV(JROF,JLEV)-PVETAF(JLEV)
+                ZLEVO=PVETAF(JLEV)-PDT*PWF(JROF,JLEV)*ZINEZ
                 ISTEST=ISTEST-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5)))
                 ISTESB=ISTESB-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5)))
                 ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
-                PLEV(JROF,JLEV)=0.5*(ZLEVO+PVETAF(JLEV))
-              ELSE
-                PLEV(JROF,JLEV)=PVETAF(JLEV)-ZDT*0.5*PWF(JROF,JLEV)
-                IF(LDSETTLS) THEN
-                  ZLEVO=PLEV(JROF,JLEV)
-                ELSE
-                  ZLEVO=2.*PLEV(JROF,JLEV)-PVETAF(JLEV)
-                ENDIF
-                ISTEST=ISTEST-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5)))
-                ISTESB=ISTESB-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5)))
-                ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
-                IF(LDSETTLS) THEN
+                IF((LDSETTLS.OR.LDELTRA).AND.(JITER.NE.KITER)) THEN
                   PLEV(JROF,JLEV)=ZLEVO
                 ELSE
                   PLEV(JROF,JLEV)=0.5*(ZLEVO+PVETAF(JLEV))
                 ENDIF
-              ENDIF
 
             ENDDO
           ENDDO
@@ -744,11 +725,11 @@
 
           CALL LARCIN(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX
      &     ,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX
-     &     ,KCUD,KHVI,LDHVSV,KFPASS,KULOUT,KBUF,KSTABUF,KBUFP
-     &     ,IWISA,IXLAG,IROT,0,0,0,LDPLANE,LDNHDYN
+     &     ,KCUD,KHVI,LDHVSV,KFPASS,KBUF,KSTABUF,KBUFP
+     &     ,IWISA,IXLAG,IROT,LDPLANE,LDNHDYN
      &     ,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP
      &     ,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD
-     &     ,LDQMPD,LDQMHPD,LDADVL,LDADVI,LDADVA,LL2TLFFM,LDGPO3
+     &     ,LDQMPD,LDQMHPD,LDGPO3,LDADVL,LDADVI,LDADVA,LL2TLFFM
      &     ,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2
      &     ,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM
      &     ,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO
@@ -757,17 +738,17 @@
      &     ,KINDLAT,PDLLAT,KRLATX
      &     ,PURL0,PVRL0,PWRL0,ZX,ZX0
      &     ,ZUL0,ZVL0,ZUL0,ZVL0,ZTL0,ZTL0,ZQL0
-     &     ,ZLL0,ZIL0,ZAL0,ZO3LO,ZSVL0,ZCL0
+     &     ,ZO3LO,ZLL0,ZIL0,ZAL0,ZSVL0,ZCL0
      &     ,ZSVDL0,ZSVDL0,ZSPDL0,ZSPDL0,ZYL0
      &     ,ZUZ0,ZVZ0,ZTZ0,ZQZ0
-     &     ,ZLZ0,ZIZ0,ZAZ0,ZO3Z0,ZSVZ0,PDUR,IPTX
+     &     ,ZO3Z0,ZLZ0,ZIZ0,ZAZ0,ZSVZ0,PDUR,IPTX
      &     ,PLON,PLAT
      &     ,PR,PS
      &     ,ZUF,ZVF,PWF,ZDP,ZDP0
      &     ,ZU0,ZV0,ZT0,ZQ0
-     &     ,ZL0,ZI0,ZA0,ZO30,ZSV0,ZC0,ZSVD0,ZSPD0,ZY0
+     &     ,ZO30,ZL0,ZI0,ZA0,ZSV0,ZC0,ZSVD0,ZSPD0,ZY0
      &     ,ZZUZ0,ZZVZ0,ZZTZ0,ZZQZ0
-     &     ,ZZLZ0,ZZIZ0,ZZAZ0,ZZO3Z0,ZZSVZ0)
+     &     ,ZZO3Z0,ZZLZ0,ZZIZ0,ZZAZ0,ZZSVZ0)
 
         ELSE
 
@@ -797,11 +778,11 @@
           IF (IWIS0.NE.-999) CALL LARCIN(
      &     KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN
      &     ,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX
-     &     ,KCUD,KHVI,LDHVSV,KFPASS,KULOUT,KBUF,KSTABUF,KBUFP
-     &     ,IWISA,IXLAG,IROT,0,0,0,LDPLANE,LDNHDYN
+     &     ,KCUD,KHVI,LDHVSV,KFPASS,KBUF,KSTABUF,KBUFP
+     &     ,IWISA,IXLAG,IROT,LDPLANE,LDNHDYN
      &     ,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP
      &     ,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD
-     &     ,LDQMQ,LDQMHQ,LDADVL,LDADVI,LDADVA,LL2TLFFM,LDGPO3
+     &     ,LDQMQ,LDQMHQ,LDGPO3,LDADVL,LDADVI,LDADVA,LL2TLFFM
      &     ,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2
      &     ,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM
      &     ,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO
@@ -810,17 +791,17 @@
      &     ,KINDLAT,PDLLAT,KRLATX
      &     ,ZURL0,ZVRL0,ZWRL0,PX,ZX0
      &     ,PUL0,PVL0,ZUL0,ZVL0,PTL0,ZTL0,PQL0
-     &     ,ZLL0,ZIL0,ZAL0,ZO3L0,PSVL0,PCL0
+     &     ,ZO3L0,ZLL0,ZIL0,ZAL0,PSVL0,PCL0
      &     ,PSVDL0,ZSVDL0,PSPDL0,ZSPDL0,ZYL0
      &     ,PUZ0,PVZ0,PTZ0,PQZ0
-     &     ,PLZ0,PIZ0,PAZ0,PO3Z0,ZSVZ0,PDUR,IPTX
+     &     ,PO3Z0,PLZ0,PIZ0,PAZ0,ZSVZ0,PDUR,IPTX
      &     ,PLON,PLAT
      &     ,PR,PS
      &     ,ZUF0,ZVF0,ZWF0,PDP0,ZDP0
      &     ,PU0,PV0,PT0,PQ0
-     &     ,ZL0,ZI0,ZA0,ZO30,PSV0,PC0,PSVD0,PSPD0,ZY0
+     &     ,ZO30,ZL0,ZI0,ZA0,PSV0,PC0,PSVD0,PSPD0,ZY0
      &     ,PZUZ0,PZVZ0,PZTZ0,PZQZ0
-     &     ,PZLZ0,PZIZ0,PZAZ0,PZO3Z0,ZZSVZ0)
+     &     ,PZO3Z0,PZLZ0,PZIZ0,PZAZ0,ZZSVZ0)
 
         ENDIF
 

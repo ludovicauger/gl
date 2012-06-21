@@ -42,7 +42,7 @@
 !        980317: JJMorcrette  clean-up (NRAD, NFLUX)
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NPROCA   ,NPROCB
+      USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW
       USE YOMLUN   , ONLY : NULOUT
       USE YOMTAG   , ONLY : MTAGRCLBI
       USE YOMMPI   , ONLY : MINTET
@@ -57,11 +57,11 @@
       IMPLICIT LOGICAL (L)
 #include "naerad.h"
 
-      INTEGER IRIMAXT (NPROCA,NPROCB)
-      INTEGER IRIMAXLT(NPROCA,NPROCB)
-      INTEGER IRIMAXCT(NPROCA,NPROCB)
+      INTEGER IRIMAXT (NPRGPNS,NPRGPEW)
+      INTEGER IRIMAXLT(NPRGPNS,NPRGPEW)
+      INTEGER IRIMAXCT(NPRGPNS,NPRGPEW)
 
-      INTEGER ICOMBUF(NPROCA*NPROCB)
+      INTEGER ICOMBUF(NPRGPNS*NPRGPEW)
       CHARACTER*14 CLDBG
 
 !     ----------------------------------------------------------------
@@ -70,7 +70,7 @@
 
 ! TEST IF LOAD BALANCING REQUIRED
 
-      IF( .NOT.LRADLB .OR. NRINT.EQ.1 .OR. NPROCA*NPROCB.EQ.1 )THEN
+      IF( .NOT.LRADLB .OR. NRINT.EQ.1 .OR. NPRGPNS*NPRGPEW.EQ.1 )THEN
 
 ! NO LOAD BALANCING REQUIRED IF NRINT.EQ.1 AS ALL FINE POINTS ARE COURSE
 ! POINTS AND FINE POINTS ARE LOAD BALANCED.
@@ -83,8 +83,8 @@
 
 ! INITIALISE DATA STRUCTURES FOR RADIATION COURSE POINT LOAD BALANCING
 
-      DO JB=1,NPROCB
-        DO JA=1,NPROCA
+      DO JB=1,NPRGPEW
+        DO JA=1,NPRGPNS
           IRIMAXT (JA,JB)=0
           IRIMAXLT(JA,JB)=0
           IRIMAXCT(JA,JB)=0
@@ -104,15 +104,15 @@
 
       ITAG=mtagrclbi+1
       IF( MYSETB.NE.1 )THEN
-        ISEND=MYSETA
+        CALL SET2PE(ISEND,MYSETA,1,0,0)
         ILSEND=1
         ICOMBUF(1)=IRIMAXT(MYSETA,MYSETB)
         call mpe_send(ICOMBUF,ilsend,mintet,nprcids(isend),itag,0,0,
      &   0,ierr)
         if (ierr.lt.0) call abor1(' suecradl : Error in mpe_send')
       ELSE
-        DO JB=2,NPROCB
-          IRECV=(JB-1)*NPROCA+MYSETA
+        DO JB=2,NPRGPEW
+          CALL SET2PE(IRECV,MYSETA,JB,0,0)
           IBFLEN=1
           call mpe_recv(ICOMBUF,IBFLEN,mintet,nprcids(irecv),itag,0,
      &     0,0,ilrecv,ircvid,ircvtg,ierr)
@@ -132,22 +132,22 @@
 
       ITAG=mtagrclbi+2
       IF( MYSETB.EQ.1 )THEN
-        DO JA=1,NPROCA
+        DO JA=1,NPRGPNS
           IF( JA.NE.MYSETA )THEN
-            DO JB=1,NPROCB
+            DO JB=1,NPRGPEW
               ICOMBUF(JB)=IRIMAXT(MYSETA,JB)
             ENDDO
-            ISEND=JA
-            ILSEND=NPROCB
+            CALL SET2PE(ISEND,JA,1,0,0)
+            ILSEND=NPRGPEW
             call mpe_send(ICOMBUF,ilsend,mintet,nprcids(isend),itag,
      &       0,0,0,ierr)
             if (ierr.lt.0) call abor1(' suecradl: Error in mpe_send')
           ENDIF
         ENDDO
-        DO JA=1,NPROCA
+        DO JA=1,NPRGPNS
           IF( JA.NE.MYSETA )THEN
-            IRECV=JA
-            IBFLEN=NPROCB
+            CALL SET2PE(IRECV,JA,1,0,0)
+            IBFLEN=NPRGPEW
             call mpe_recv(ICOMBUF,IBFLEN,mintet,nprcids(irecv),itag,
      &       0,0,0,ilrecv,ircvid,ircvtg,ierr)
             if (ierr.lt.0) call abor1(' suecradl: Error in mpe_recv')
@@ -157,7 +157,7 @@
               WRITE(NULOUT,'(" SUECRADL: AT 150 ERROR IN RCV")')
               CALL ABOR1('SUECRADL: AT 150 ERROR IN RCV')
             ENDIF
-            DO JB=1,NPROCB
+            DO JB=1,NPRGPEW
               IRIMAXT(JA,JB)=ICOMBUF(JB)
             ENDDO
           ENDIF
@@ -169,21 +169,22 @@
 
       ITAG=mtagrclbi+3
       IF( MYSETB.EQ.1 )THEN
-        DO JB=2,NPROCB
-          DO JBB=1,NPROCB
-            DO JA=1,NPROCA
-              ICOMBUF((JBB-1)*NPROCA+JA)=IRIMAXT(JA,JBB)
+        DO JB=2,NPRGPEW
+          DO JBB=1,NPRGPEW
+            DO JA=1,NPRGPNS
+              CALL SET2PE(IPE,JA,JBB,0,0)
+              ICOMBUF(IPE)=IRIMAXT(JA,JBB)
             ENDDO
           ENDDO
-          ISEND=(JB-1)*NPROCA+MYSETA
-          ILSEND=NPROCA*NPROCB
+          CALL SET2PE(ISEND,MYSETA,JB,0,0)
+          ILSEND=NPRGPNS*NPRGPEW
           call mpe_send(ICOMBUF,ilsend,mintet,nprcids(isend),itag,0,0,
      &     0,ierr)
           if (ierr.lt.0) call abor1(' suecradl : Error in mpe_send')
         ENDDO
       ELSE
-        IRECV=MYSETA
-        IBFLEN=NPROCA*NPROCB
+        CALL SET2PE(IRECV,MYSETA,1,0,0)
+        IBFLEN=NPRGPNS*NPRGPEW
         call mpe_recv(ICOMBUF,IBFLEN,mintet,nprcids(irecv),itag,0,
      &   0,0,ilrecv,ircvid,ircvtg,ierr)
         if (ierr.lt.0) call abor1(' suecradl: Error in mpe_recv')
@@ -193,9 +194,10 @@
           WRITE(NULOUT,'(" SUECRADL: AT 190 ERROR IN RCV")')
           CALL ABOR1('SUECRADL: AT 190 ERROR IN RCV')
         ENDIF
-        DO JB=1,NPROCB
-          DO JA=1,NPROCA
-            IRIMAXT(JA,JB)=ICOMBUF((JB-1)*NPROCA+JA)
+        DO JB=1,NPRGPEW
+          DO JA=1,NPRGPNS
+            CALL SET2PE(IPE,JA,JB,0,0)
+            IRIMAXT(JA,JB)=ICOMBUF(IPE)
           ENDDO
         ENDDO
       ENDIF
@@ -212,8 +214,8 @@
 ! COMPUTE THE TOTAL NUMBER OF COURSE POINTS
 
       IMAXTG=0
-      DO JB=1,NPROCB
-        DO JA=1,NPROCA
+      DO JB=1,NPRGPEW
+        DO JA=1,NPRGPNS
           IMAXTG=IMAXTG+IRIMAXT(JA,JB)
           IRIMAXCT(JA,JB)=IRIMAXT(JA,JB)
         ENDDO
@@ -222,13 +224,13 @@
 
 ! NOW WORK OUT HOW MANY COURSE POINTS EACH PROCESSOR WILL HAVE WHEN
 ! LOAD BALANCED. THE FOLLOWING LOAD BALANCING STRATEGY SOLVES SITUATIONS
-! WHERE A (IMAXTG-1)/(NPROCA*NPROCB)+1 APPROACH WOULD GIVE LITTLE OR
+! WHERE A (IMAXTG-1)/(NPRGPNS*NPRGPEW)+1 APPROACH WOULD GIVE LITTLE OR
 ! NO POINTS TO TAIL END PROCESSORS.
 
-      IAVE=IMAXTG/(NPROCA*NPROCB)
-      IREM=IMAXTG-(IAVE*NPROCA*NPROCB)
-      DO JB=1,NPROCB
-        DO JA=1,NPROCA
+      IAVE=IMAXTG/(NPRGPNS*NPRGPEW)
+      IREM=IMAXTG-(IAVE*NPRGPNS*NPRGPEW)
+      DO JB=1,NPRGPEW
+        DO JA=1,NPRGPNS
           IRIMAXLT(JA,JB)=IAVE
           IF( IREM.GT.0 )THEN
             IRIMAXLT(JA,JB)=IRIMAXLT(JA,JB)+1
@@ -251,8 +253,8 @@
       ISUR =0
       ISURA=0
       ISURB=0
-      DO JB=1,NPROCB
-        DO JA=1,NPROCA
+      DO JB=1,NPRGPEW
+        DO JA=1,NPRGPNS
           IF( IRIMAXLT(JA,JB).GT.IRIMAXCT(JA,JB) )THEN
             IF( IRIMAXLT(JA,JB)-IRIMAXCT(JA,JB).GT.IDEF )THEN
               IDEF =IRIMAXLT(JA,JB)-IRIMAXCT(JA,JB)
@@ -333,8 +335,8 @@
      &   " IMAXT=",I6," IMAXLT=",I6)')
      &   MYSETA,MYSETB,NRIMAXT,NRIMAXLT
         WRITE(IUNIT,'("SUECRADL: IMAXTG=",I6)') IMAXTG
-        DO JB=1,NPROCB
-          DO JA=1,NPROCA
+        DO JB=1,NPRGPEW
+          DO JA=1,NPRGPNS
             WRITE(IUNIT,'("SUECRADL: JA=",I4," JB=",I4," IMAXT=",I6,
      &       " IMAXLT=",I6)')
      &       JA,JB,IRIMAXT(JA,JB),IRIMAXLT(JA,JB)

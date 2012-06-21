@@ -11,7 +11,8 @@
       USE YOMCMDDR, ONLY  : NCD1OD, NCD1OT
       USE yomobsmap
       USE yomkeys, only : jp_key_seqno, jp_key_owner_proc,
-     &                    jp_key_ptr  , jp_key_len
+     &                    jp_key_ptr  , jp_key_len,
+     &                    jp_key_obstype
 
       implicit none
       integer, intent(in)  :: log_io
@@ -24,6 +25,7 @@
       integer Creation_Time, Creation_Date
       integer itime(8)
       integer tmp(max_number_of_obs)
+      integer icols
       
       if (.not. obsmap_write .or. myproc /= 1) return
 
@@ -65,6 +67,8 @@ c--   Header information
       header( 7) = vnprocA
       header( 8) = vnprocB
       header( 9) = max_number_of_obs
+      icols = 5
+      header(10) = icols
 
       CALL cma_writei(io, header, size(header), rc)
 
@@ -84,6 +88,10 @@ c**   #3: CMA-report length
       
 c**   #4: OWNER PE
       tmp(:) = obs(jp_key_owner_proc,:)
+      CALL cma_writei(io, tmp, size(tmp), rc)
+
+c**   #5: OBSTYPE/CODETYPE combination (10000 * obstype + codetype)
+      tmp(:) = obs(jp_key_obstype,:)
       CALL cma_writei(io, tmp, size(tmp), rc)
 
 c--   Close the file

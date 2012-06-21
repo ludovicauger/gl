@@ -8,6 +8,8 @@ C     modifie.
 C**
 C        Argument : LDEBUG (Entree) ==> Vrai si on doit activer ce mode.
 C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C

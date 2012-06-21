@@ -1,6 +1,10 @@
-      SUBROUTINE RTTVI(KERR,KPPF,NSERIES,NSATID,NSUBTYPE,
+      SUBROUTINE RTTVI(KERR,KPPF,KPNSAT,KPLEV,KPCH,KPCHUS,
+     &           KPNAV,KPNSAV,KPNSSV,KPNCV,
+     &           NSERIES,NSATID,NSUBTYPE,
      &           KSERIES,KSATID,KSUBTYPE,JPTSERIES_USED,
-     &           JPTSATID_USED,JPTSUBTYPE_USED)
+     &           JPTSATID_USED,JPTSUBTYPE_USED,
+     &           PRESLEV,OTMIN,OTMAX,OQMIN,OQMAX,OOZMIN,OOZMAX,
+     &           IVCH)
 
 C     ROUTINE
 C     -------
@@ -10,20 +14,21 @@ C     PURPOSE.
 C     --------
 C          INITIALISATION FOR TOVS RT ROUTINE, RTTOV.
 C          TO BE CALLED BEFORE FIRST CALL TO RTTOV.
+C          ALLOWS IFS ARRAYS TO BE ALLOCATED CORRECT SIZE.
 C
 
 C     INTERFACE.
 C     ----------
-C     CALL RTTVI(KERR,KPPF,NSERIES,NSATID,NSUBTYPE,
+C     CALL RTTVI(KERR,KPPF,KPNSAT,KPLEV,KPCH,KPCHUS,
+C    &           KPNAV,KPNSAV,KPNSSV,KPNCV,
+C    &           NSERIES,NSATID,NSUBTYPE,
 C    &           KSERIES,KATID,KSUBTYPE,JPTSERIES_USED,
 C    &           JPTSATID_USED,JPTSUBTYPE_USED)
+C    &           PRESLEV,OTMIN,OTMAX,OQMIN,OQMAX,OOZMIN,OOZMAX,IVCH)
 C
 
 C     INPUT
 C     -----
-
-C     KERR    - ERROR FLAG, RETURNS KERR /= 0 IF ERROR
-C     KPPF    - MAX NO. PROFILES PROCESSED IN PARALLEL
 
 C     NSERIES                                  - NUMBER OF SATELLITE SERIES REQUESTED
 C     NSATID(JPTSERIES_USED)                   - NUMBER OF SATELLITE ID'S FOR EACH SERIES
@@ -37,6 +42,25 @@ C     JPTSUBTYPE_USED   - MAXIMUM NUMBER OF SUBTYPES FOR EACH SERIES
 
 C     OUTPUT
 C     ------
+C     KERR    - ERROR FLAG, RETURNS KERR /= 0 IF ERROR
+C     KPPF   - MAX NO. PROFILES PROCESSED IN PARALLEL
+C     KPNSAT - MAX NO. OF SATELLITES
+C     KPLEV  - NO OF RT LEVELS
+C     KPCH   - MAX NO. OF CHANNELS  
+C     KPCHUS - MAX NO. OF CHANNELS USED 
+C     KPNAV  = MAX NO OF PROFILE VARIABLES 
+C     KPNSAV  = MAX NO OF SURFACE VARIABLES 
+C     KPNSSV  = MAX NO OF SKIN VARIABLES 
+C     KPNCV  = MAX NO OF CLOUD VARIABLES 
+C     PRESLEV = 43 PRESSURE LEVELS FOR RTTOV
+C     OTMIN   = MIN TEMP ARRAY
+C     OTMAX   = MAX TEMP ARRAY
+C     OQMIN   = MIN Q ARRAY
+C     OQMAX   = MAX Q ARRAY
+C     OOZMIN  = MIN OZONE ARRAY
+C     OOZMAX  = MAX OZONE ARRAY
+C     IVCH    = ARRAY PER SATELLITE OF VALID CHANNEL NUMBERS
+C
 C     PUTS OUTPUT IN COMMONS  /PRFCON/, /EMISIR/,
 
 C     METHOD.
@@ -66,6 +90,8 @@ C     9/12/96   WATER VAPOUR TRANSMITTANCE EXTENDED TO LEVEL 1
 C     6/12/97   Rose Munro - Modified for multiple satellite series,
 C     6/12/97   Rose Munro - Modified for multiple satellite series,
 C                            id's and subtypes
+C     18/3/98   Roger Saunders - Modified to generalise no. of levels
+C     18/8/98   Roger Saunders - ADDED KEY ARRAY SIZES TO OUTPUT
 C
       IMPLICIT LOGICAL(L),CHARACTER*8(C)
 
@@ -90,57 +116,44 @@ C     SEE COMMON DECK.
 
 #include "cparam.h"
 #include "prfcon.h"
-#include "emisir.h"
+#include "prflim.h"
 #include "geocon.h"
+#include "prfref.h"
 
-      REAL ZPRES(40)
-      DATA ZPRES/.1,.2,.5,1.,1.5,2.,3.,4.,5.,7.,
-     *           10.,15.,20.,25.,30.,50.,60.,70.,85.,100.,
-     *           115.,135.,150.,200.,250.,300.,350.,400.,430.,475.,
-     *           500.,570.,620.,670.,700.,780.,850.,920.,950.,1000./
-C          INDICES DEFINING REGION OF WATER VAPOUR EXTRAPOLATION
-      DATA INLVW1/18/,INLVW2/25/,ILEVW/20/
-      DATA ZWMIN/0.003/              ! STRATOSPHERIC MIXING RATIO IN G/KG
-      DATA IPLEV/40/,INDMAX/12/
+      INTEGER :: IVCH(JPCH,JPNSAT)
+      REAL PRESLEV(JPLEV),OTMIN(JPLEV),OTMAX(JPLEV),OQMIN(JPLEV)
+      REAL OQMAX(JPLEV),OOZMIN(JPLEV),OOZMAX(JPLEV)
+      DATA ILEVW/1/  
+      DATA ZWMIN/0.002/        ! MIN STRATOSPHERIC MIXING RATIO IN G/KG
+      DATA ZOZMIN/0.001/       ! MIN OZONE MIXING RATIO IN PPMV
+      DATA INDMAX/12/
+      
 C
 C     -----------------------------------------------------------------
 C*         1.   SET UP PROFILE CONSTANTS.
 C               --- -- ------- ---------
  100  CONTINUE
+C
+      IVCH(:,:)=0 
       KERR=0
-      KPPF=JPPF
+      KPPF   = JPPF
+      KPNSAT = JPNSAT
+      KPLEV = JPLEV
+      KPCH = JPCH
+      KPCHUS = JPCHUS
+      KPNAV = JPNAV
+      KPNSAV = JPNSAV
+      KPNSSV = JPNSSV
+      KPNCV = JPNCV
+C      
+      IPLEV = JPLEV
       CALL SUCOMTOVS
-C
-C*         1.1  SET UP PRESSURE LEVEL CONSTANTS
-C
-      IF (IPLEV.NE.JPLEV) THEN
-           KERR=1
-           RETURN
-      ENDIF
-      DO 112 J=1,IPLEV
-           XPRES(J)=ZPRES(J)
-           XPRES2(J)=XPRES(J)*XPRES(J)
- 112  CONTINUE
-      DPRES(1)=XPRES(1)
-      DO 114 J=2,IPLEV
-           DPRES(J)=XPRES(J)-XPRES(J-1)
- 114  CONTINUE
-C
-C*         1.2  SET UP UPPER LEVEL HUMIDITY CONSTANTS
-C
-      NLEVW1=INLVW1       ! LEVELS BOUNDING REGION OF ..
-      NLEVW2=INLVW2       ! EXTRAPOLATION AROUND TROPOPAUSE
-C          CONSTANTS DEFINING P**3 FALL OFF AROUND TROPOPAUSE
-      DO 130 J=NLEVW1,NLEVW2
-           WPRES3(J)=(XPRES(J)/XPRES(NLEVW2+1))**3
- 130  CONTINUE
-      WMIN=ZWMIN               ! MIN STRATOSPHERIC VALUE
-      NLEVW=ILEVW              ! TOP LEVEL FOR WV TRANSMITTANCE CALC
-C
-C     -----------------------------------------------------------------
-C*         2.   SET UP DATA FOR ALL SATELLITES.
+C      
+C*         1.   SET UP DATA FOR ALL SATELLITES.
 C               --- -- ---- --- --- ----------
  200  CONTINUE
+C
+C     1.1 Set up Sat ids FOR TOVS/METEOSAT/GOES
 C
       NO_ID = 0
       DO ISERIES = 1, NSERIES
@@ -156,7 +169,7 @@ C
         RETURN
       END IF
 C
-C*    2.2  SET UP SATELLITE-SPECIFIC DATA FOR TOVS/METEOSAT/GOES
+C*    1.2  SET UP SATELLITE-SPECIFIC DATA FOR TOVS/METEOSAT/GOES
 C
 
       MSAT = 0
@@ -168,20 +181,58 @@ C
           CASE(1)
             IF (ISUBTYPE == 1) 
      &      CALL TOVCF(KERR,MSAT,
-     &      KSATID(ISERIES,1:NSATID(ISERIES)),NSATID(ISERIES))        ! TOVS
+     &      KSATID(ISERIES,1:NSATID(ISERIES)),NSATID(ISERIES),IVCH) ! TOVS
           CASE(2)
-            MSAT = MSAT + NSATID(2)                                   ! DMSP dummy
+            MSAT = MSAT + NSATID(ISERIES)                       ! DMSP dummy
           CASE(3)
             CALL EUMCF(KERR,MSAT,
-     &      KSATID(ISERIES,1:NSATID(ISERIES)),NSATID(ISERIES))        ! METO
+     &      KSATID(ISERIES,1:NSATID(ISERIES)),NSATID(ISERIES),IVCH)  ! METO
           CASE(4)
             CALL GOESCF(KERR,MSAT,
-     &      KSATID(ISERIES,1:NSATID(ISERIES)),NSATID(ISERIES))        ! GOES
+     &      KSATID(ISERIES,1:NSATID(ISERIES)),NSATID(ISERIES),IVCH)  ! GOES
           END SELECT
 
         END DO
       END DO
 C
+C     -----------------------------------------------------------------
+CC
+C*         2.1  SET UP PRESSURE LEVEL CONSTANTS AND LIMITS AND OUTPUT
+C               ARRAY FOR IFS
+C
+      DO 112 J=1,IPLEV
+           XPRES(J)=PREF(J,1)
+           XPRES2(J)=XPRES(J)*XPRES(J)
+           PRESLEV(J) = PREF(J,1)*100.
+           OTMIN(J) = TMIN(J,1)
+           OTMAX(J) = TMAX(J,1)
+           OQMIN(J) = QMIN(J,1)
+           OQMAX(J) = QMAX(J,1)
+           OOZMIN(J) = OZMIN(J,1)
+           OOZMAX(J) = OZMAX(J,1)
+ 112  CONTINUE
+      DPRES(1)=XPRES(1)
+      DO 114 J=2,IPLEV
+           DPRES(J)=XPRES(J)-XPRES(J-1)
+ 114  CONTINUE
+C
+C*         2.2  SET UP UPPER LEVEL HUMIDITY/OZONE CONSTANTS
+C
+      WMIN=ZWMIN               ! MIN STRATOSPHERIC VALUE
+      OZMIN1=ZOZMIN            ! MIN OZONE MIXING RATIO
+      NLEVW=ILEVW              ! TOP LEVEL FOR WV TRANSMITTANCE CALC
+C
+C*         2.3 CONVERT PROFILE LIMITS 
+C
+      DO 125 ISAT = 1 , MSAT
+      DO 115 JL = 1 , JPLEV
+        QMAX(JL,ISAT) = QMAX(JL,ISAT)*1000.          ! convert to g/kg
+        QMIN(JL,ISAT) = QMIN(JL,ISAT)*1000.          ! convert to g/kg
+        OZMAX(JL,ISAT) = OZMAX(JL,ISAT)*RCNV         ! convert to ppmv
+        OZMIN(JL,ISAT) = OZMIN(JL,ISAT)*RCNV         ! convert to ppmv
+ 115  CONTINUE
+ 125  CONTINUE
+C        
 C     -----------------------------------------------------------------
 C
       RETURN

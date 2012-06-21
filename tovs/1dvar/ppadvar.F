@@ -1,4 +1,4 @@
-       SUBROUTINE PPADVAR(PROF,TVBAR,THICK,PWC,TVBST)
+       SUBROUTINE PPADVAR(PAV,TVBAR,THICK,PWC,TVBST)
 
 ! ROUTINE.
 ! --------
@@ -13,11 +13,11 @@
 
 ! INTERFACE.
 ! ----------
-!     CALL PPADVAR(PROF,TVBAR,THICK,PWC,TVBST) 
+!     CALL PPADVAR(PAV,TVBAR,THICK,PWC,TVBST) 
 
 ! INPUT.
 ! ------
-!    PROF  - input profile vector
+!    PAV   - input air variable profile
 
 ! OUTPUT.
 ! -------
@@ -34,12 +34,13 @@
 ! -------
 ! Tony McNally (Jan 96)
 ! Converted to F90 Brett Harris (Jun 97)
+! Converted to new interface Rose Munro (Aug 98)
 
 #include "param_1dvar.h"
 
 !  Dummy Variables
 
-      REAL, INTENT(IN)  :: PROF(JPTLNPF)
+      REAL, INTENT(IN)  :: PAV(JPRTLEV,JPRTAV)
       REAL, INTENT(OUT) :: TVBAR(JPTNLAY), THICK(JPTNLAY)
       REAL, INTENT(OUT) :: PWC(JPTNPWC), TVBST(3)
 
@@ -62,13 +63,11 @@
 
 !  Convert Humidity to kg/kg
 
-      HUM(JPRTLEV-JPHUMLV+1:JPRTLEV) = 
-     $           EXP(PROF(JPRTLEV+1:JPRTLEV+JPHUMLV))/1000.0
-      HUM(1:JPRTLEV-JPHUMLV) = 0.0
+      HUM(1:JPRTLEV) = PAV(1:JPRTLEV,2)
 
 !  Convert all temperatures to virtual temperatures
 
-      TV(1:JPRTLEV) = MAX(0.0,PROF(1:JPRTLEV)/(1.0-0.6*HUM(1:JPRTLEV)))
+      TV(1:JPRTLEV) = MAX(0.0,PAV(1:JPRTLEV,1)/(1.0-0.6*HUM(1:JPRTLEV)))
 
 !  Construct averages for NESDIS thick layers
 
@@ -82,7 +81,7 @@
         SUMDP = SUM(DLP(LST:IST-1))
         TVBAR(ILAY) = SUMTV/SUMDP
 
-        THICK(ILAY) = Kth*TVBAR(ILAY)*(LOG(PLEVS(IST))-LOG(PLEVS(LST)))
+        THICK(ILAY) = Kth*TVBAR(ILAY)*(LOG(PPRES(IST))-LOG(PPRES(LST)))
 
         IST = LST
 

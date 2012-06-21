@@ -240,7 +240,7 @@
 !cc        NGRBD=155
 !cc        LTWINC=.FALSE.
 !cc
-!cc          ZMET=1.+FLOAT(MIN(1,JM))
+!cc          ZMET=1.+REAL(MIN(1,JM))
 !cc          DO JIR=0,MIN(1,JM)
 !cc           DO JN=JM,NSMAX
 !cc              INM = NASM0(JM)+(JN-JM)*2+JIR

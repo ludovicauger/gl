@@ -7,8 +7,7 @@
      &                    PREPORT ,PHEADER ,PBODYE  ,
      &                    KREPORT ,KHEADER ,KBODYE  ,
      &                    POGLOCMA,KOGLOCMA,KOCMAARL,KOGLCMAP,KNOOCMAM,
-     &                    KMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL ,
-     &                    KSATIDS ,KNOSATOB                            )
+     &                    KMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL)
 
 !**** SUBROUTINE SCANSIM  - PROCESS INPUT SIMULATED DATA
 
@@ -31,8 +30,7 @@
 !                      PREPORT ,PHEADER ,PBODYE  ,
 !                      KREPORT ,KHEADER ,KBODYE  ,
 !                      POGLOCMA,KOGLOCMA,KOCMAARL,KOGLCMAP,KNOOCMAM,
-!                      KMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL ,
-!                      KSATIDS ,KNOSATOB                            )
+!                      KMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL )
 !     WHERE:
 !           CDRUN    = RUN TYPE
 !           KSIMREP  = INPUT SIM. OBS. MESSAGE
@@ -58,8 +56,6 @@
 !           KCMREPE  = ACCUMULATION ARRAY FOR EXTRACTED CMA REPORTS
 !           KCMREPR  = ACCUMULATION ARRAY FOR RETREIVED CMA REPORTS
 !           KCMREPL  = ACCUMULATION ARRAY FOR CMA REPORTS LENGTHS
-!           KSATIDS  =
-!           KNOSATOB =
 
 !        SCANSIM  IS CALLED BY MAKECMA
 
@@ -80,7 +76,7 @@
 
 
       USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXOTP   ,NMXOCT   ,
-     &            NMXSATS  ,NMXBEL   ,NMXHEL   ,NMXCRL
+     &            NMXBEL   ,NMXHEL   ,NMXCRL
       USE YOMSIM   , ONLY : LISIMMER ,NMXGISML ,NMXGRSML ,NMXSRL
       USE YOMSIMF  , ONLY : NSIOTP   ,NSICTP   ,NSILAT   ,NSILON
       USE YOMGLP   , ONLY : NO6HTSL  ,NOSFPTS
@@ -124,8 +120,6 @@
      & ,KOGLOCMA(NMXGICML       )
 
      & ,KIGLOSIM(NMXGISML       )
-
-     & ,KSATIDS (NMXSATS        ) , KNOSATOB(NMXSATS        )
 
 !-----------------------------------------------------------------------
 

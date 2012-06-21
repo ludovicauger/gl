@@ -21,9 +21,10 @@ C*
 C       En mode multi-taches, il doit y avoir verrouillage du fichier
 C     concerne avant l'appel au sous-programme.
 C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
-#include "precision.h"
 C
       INTEGER KREP, KRANG, KLONGD
 C
@@ -37,7 +38,7 @@ C
       INTEGER ILCHAM, ISTRIA, IVALC1, IVALC2, J, IDECAL, ICPACK, IPUILA
       INTEGER ITRONC, IIND, ILOW, IHIGH, JTRON, IDIMNC, ILDISP, INBITS
       INTEGER IL, IADD, IRANGC, IARR, IILCHAM, INMOCC, IERR, INIMES
-      INTEGER INUMER
+      INTEGER INUMER, IAUXIL
 C
       INTEGER (KIND=JPDBLE) ICHAMP(JPXCHA), ICHAUX(JPXCHA)
       INTEGER IB2PAR (JPLB2P)
@@ -65,18 +66,25 @@ C
       LLMLAM=LIMLAM(IRANGC)
 C
       IF (LDCOSP) THEN
+C
         IF (LLMLAM) THEN
-	    IB2PAR(1)=34
-	    ILCHAM=NSFLAM(IRANGC)
+          IB2PAR(1)=34
+          ILCHAM=NSFLAM(IRANGC)
         ELSE
-	    ILCHAM=(1+MTRONC(IRANGC))**2
-            IB2PAR(1)=80
+          ILCHAM=(1+MTRONC(IRANGC))**2
+          IB2PAR(1)=80
         ENDIF
+C
 	IVALC2=1
+        INBITS=NBFCSP(KRANG) 
+C
       ELSE
+C
         ILCHAM=NVAPDG(IRANGC)
         IVALC2=0
         IB2PAR(1)=34
+        INBITS=NBFPDG(KRANG)
+C
       ENDIF
 C
       IF (IVALC1.EQ.0) THEN
@@ -109,8 +117,8 @@ C
 C
         IB2PAR(6)=2
         IPUILA=NPUFLA(KRANG)
-        ICPACK=NSTROF(KRANG) 
         ITRONC=MTRONC(IRANGC)
+        ICPACK=NSTROF(KRANG)
 C
         IF (LDCOSP) THEN
 C
@@ -119,35 +127,34 @@ C     lie a la possibilite de compacter une (pseudo-)puissance de
 C     laplacien du champ a la place du champ, de maniere a augmenter
 C     la precision du champ en "aplanissant" le spectre.
 C
-          CALL FACSIM (KREP,KRANG,KCHAMP,ICHAMP,IPUILA)
+          CALL FACSIM (KREP,KRANG,KCHAMP,ICHAMP,IPUILA,ICPACK)
           IF (KREP.NE.0) GOTO 1001
           IF (LLMLAM) THEN
 C Copy the elements to be compacted from ICHAMP to a work array
 C This is that part of the quarter-ellipse which is out of the triangle of no compacting.
 C In addition, the axes of ellipse are also excluded because of zero-coefficients
-	      IIND=0
-	      DO 3021 JTRON=1,ITRONC
-	      ILOW=2+2*JTRON+1
-	      IADD=4*(ICPACK+1-JTRON)
-	      IF (IADD.LE.0) IADD=4
-              DO 3021 J=NOZPAR(ILOW,IRANGC)+IADD,NOZPAR(ILOW+1,IRANGC)
-	      IIND=IIND+1
-	      ICHAUX(IIND)=ICHAMP(J)
- 3021         CONTINUE
+            IIND=0
+C
+            DO 3021 JTRON=1,ITRONC
+            ILOW=2+2*JTRON+1
+            IADD=4* MAX(ICPACK+1-JTRON,1)
+C
+            DO 3021 J=NOZPAR(ILOW,IRANGC)+IADD,NOZPAR(ILOW+1,IRANGC)
+            IIND=IIND+1
+            ICHAUX(IIND)=ICHAMP(J)
+ 3021       CONTINUE
 C Number of elements in sub-triangle+axes:ISTRIA
-	      ISTRIA=ILCHAM-IIND
-	      IDIMNC=0
+            ISTRIA=ILCHAM-IIND
+            IDIMNC=0
           ELSE
-	      IDIMNC=(1+ICPACK)**2
-	      ISTRIA=IDIMNC
+            IDIMNC=(1+ICPACK)**2
+            ISTRIA=IDIMNC
           ENDIF
 C
-	  IDECAL=IDECAL+2
-	  ILDISP=JPXCHA-IDECAL-(IVALC1-1)*ISTRIA
-	  INBITS=NBFCSP(KRANG) 
+          IDECAL=IDECAL+2
+          ILDISP=JPXCHA-IDECAL-(IVALC1-1)*ISTRIA
 C
           IF (.NOT.LLARPE) THEN
-C This option is not yet developped for ALADIN 
 C
 C            Recopie des coefficients spectraux "non compactes",
 C     qui sont codes en fait sur 32 bits dans le cas standard de GRIB.
@@ -169,25 +176,25 @@ C
 C
           IDIMNC=0
           ILDISP=JPXCHA-IDECAL
-          INBITS=NBFPDG(KRANG)
         ENDIF
 C*
 C     3.1 -  CODAGE GRIB PROPREMENT DIT.
 C-----------------------------------------------------------------------
 C
         IARR=0
-	IF (LDCOSP.AND.LLMLAM) THEN
-	   IILCHAM=ILCHAM-ISTRIA
-           CALL CODEGA(ICHAUX,IILCHAM,INBITS,NBIMAC,KB1PAR,IB2PAR,
-     S               SFOHYB(1,0,IRANGC),2,KVALCO(IDECAL+1),ILDISP,
-     S               INMOCC,IARR,     0,IPUILA,IERR,
-     S               KVALCO(IDECAL-1),KVALCO(IDECAL),LLARPE)
-	ELSE
-           CALL CODEGA (ICHAMP,ILCHAM,INBITS,NBIMAC,KB1PAR,IB2PAR,
-     S               SFOHYB(1,0,IRANGC),2,KVALCO(IDECAL+1),ILDISP,
-     S               INMOCC,IARR,ICPACK,IPUILA,IERR,
-     S               KVALCO(IDECAL-1),KVALCO(IDECAL),LLARPE)
-	ENDIF
+C
+        IF (LDCOSP.AND.LLMLAM) THEN
+          IILCHAM=ILCHAM-ISTRIA
+          CALL CODEGA(ICHAUX,IILCHAM,INBITS,NBIMAC,KB1PAR,IB2PAR,
+     S                SFOHYB(1,0,IRANGC),2,KVALCO(IDECAL+1),ILDISP,
+     S                INMOCC,IARR,     0,IPUILA,IERR,
+     S                KVALCO(IDECAL-1),KVALCO(IDECAL),LLARPE)
+        ELSE
+          CALL CODEGA(ICHAMP,ILCHAM,INBITS,NBIMAC,KB1PAR,IB2PAR,
+     S                SFOHYB(1,0,IRANGC),2,KVALCO(IDECAL+1),ILDISP,
+     S                INMOCC,IARR,ICPACK,IPUILA,IERR,
+     S                KVALCO(IDECAL-1),KVALCO(IDECAL),LLARPE)
+        ENDIF
 C
         IF (IERR.NE.0) THEN
           KREP=-200+IERR
@@ -202,36 +209,44 @@ C     3.2 -  TRANSFERT DES COEFFICIENTS SPECTRAUX NON COMPACTES.
 C-----------------------------------------------------------------------
 C        (et non traites par CODEGA) en fin d'article.
 C
-	    IF (LLMLAM) THEN
+           IF (LLMLAM) THEN
 C Copy nonpacked part of kchamp (sub-triangle+axes) into ichaux
-	       IIND=0
-	       DO 3201 JTRON=0,ITRONC
-	       IL=2+2*JTRON+1
-	       ILOW=NOZPAR(IL,IRANGC)
-	       IF (JTRON.EQ.0) THEN
-	          IHIGH=NOZPAR(IL+1,IRANGC)
-	       ELSE
-	          IHIGH=ILOW+4*(ICPACK+1-JTRON)-1
-	          IF (IHIGH.LE.ILOW) IHIGH=ILOW+3
-	       ENDIF     
-	       DO 3201 J=ILOW,IHIGH
-	       IIND=IIND+1
-               ICHAUX(IIND)=KCHAMP(J)
- 3201          CONTINUE
-	       DO 3202 J=1,ISTRIA
-               KVALCO(IDECAL+INMOCC+J)=ICHAUX(J)
- 3202          CONTINUE 
+             IIND=0
+C
+             DO 3201 JTRON=0,ITRONC
+             IL=2+2*JTRON+1
+             ILOW=NOZPAR(IL,IRANGC)
+C
+             IF (JTRON.EQ.0) THEN
+               IHIGH=NOZPAR(IL+1,IRANGC)
+             ELSE
+               IHIGH=ILOW+4*(ICPACK+1-JTRON)-1
+               IF (IHIGH.LE.ILOW) IHIGH=ILOW+3
+             ENDIF     
+C
+             DO 3201 J=ILOW,IHIGH
+             IIND=IIND+1
+             ICHAUX(IIND)=KCHAMP(J)
+ 3201        CONTINUE
+C
+             DO 3202 J=1,ISTRIA
+             KVALCO(IDECAL+INMOCC+J)=ICHAUX(J)
+ 3202        CONTINUE 
+C
             ELSE
-	       DO 321 J=1,IDIMNC
-                KVALCO(IDECAL+INMOCC+J)=KCHAMP(J)
-  321          CONTINUE
-	    ENDIF
+C
+              DO 321 J=1,IDIMNC
+              KVALCO(IDECAL+INMOCC+J)=KCHAMP(J)
+  321         CONTINUE
+C
+            ENDIF
 C
           ENDIF
 C
         ENDIF
 C
         KVALCO(3)=INBITS
+C
         IF (LLMLAM) THEN
            KLONGD=IDECAL+INMOCC+ISTRIA
         ELSE   

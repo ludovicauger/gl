@@ -2,10 +2,10 @@
      &                    PSPQ,PSPSV,PSPSP,PSPAUX,PSPTALLG)
 
 
-      USE YOMMP    , ONLY : MYSETB   ,NPTRLL
+      USE YOMMP    , ONLY : MYSETV   ,NPTRLL
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,
      &            NSMAX    ,NUMP     ,LGPQ
-      USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,NPROCB   ,LMESSP
+      USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,NPRTRV   ,LMESSP
       USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,
      &            RDISV    ,RDISP    ,RCORDIT  ,RDHU     ,TDT      ,
      &            LFREIN
@@ -45,8 +45,8 @@
 !     -------
 !      SPCHORAD  works in the "normal" spectral domain where a
 !                given processor owns NFLEVL levels and NSPEC2
-!                spectral coefficients. NSPEC2 depends on MYSETA only,
-!                and NFLEVL depends on MYSETB only
+!                spectral coefficients. NSPEC2 depends on MYSETW only,
+!                and NFLEVL depends on MYSETV only
 
 !     Externals.
 !     ----------

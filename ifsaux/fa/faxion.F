@@ -1,7 +1,6 @@
       SUBROUTINE FAXION ( PCHAME, KPUISS, KDIMNC, KLCHAM, PMIN, PMAX,
      S                    KNBITS, LDARPE, PEPSIL, PCHAMS, PECART,
      S                    KECART, LDMLAM, KNOZPA, KSTROF )
-CBIB * copy  FACOM0
 #include "facom0.h"
 C****
 C        Sous-programme INTERNE du logiciel de Fichiers ARPEGE:
@@ -36,23 +35,28 @@ C    -Le critere a minimiser est mis sous la forme de fonctions
 C    -Pour le cas LDARPE=.TRUE., utilisation des memes gardes-fous
 C     que dans CODEGA.
 C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
       INTEGER KPUISS, KDIMNC, KLCHAM, KNBITS, KECART, KSTROF
+C
       INTEGER KNOZPA (JPXIND)
+C
+      REAL (KIND=JPDBLR) PMIN, PMAX, PEPSIL, PECART
+      REAL (KIND=JPDBLR) PCHAME (KLCHAM), PCHAMS (KLCHAM)
+C
+      LOGICAL LDARPE, LDMLAM
 C
       INTEGER JN, JIND, ISCALE, ITRONC, J, INDICE, IPUISX, IOFF, IM
       INTEGER INDLAP, IRAPOR, IPUISR, IMLIM, IEXP, IMANT, IPUIS2, ISCALX
-      INTEGER IZZZZZ
+      INTEGER IZZZZZ, IDEB, IFIN
 C
-      REAL PMIN, PMAX, PEPSIL, PECART
-      REAL PCHAME (KLCHAM), PCHAMS (KLCHAM)
+      REAL (KIND=JPDBLR) ZREFER, ZDIFFR, ZCOMPA, ZAUXI1, ZAUXI2, ZS
+      REAL (KIND=JPDBLR) ZYPR, ZYP0, ZCRITR, ZCRIT0, ZCOEFF, ZEPSIL
 C
-      REAL ZREFER, ZDIFFR, ZCOMPA, ZAUXI1, ZAUXI2, ZS, ZCOEFF
-      REAL ZYP, ZCRITR, ZCRIT0
-C
-      LOGICAL LDARPE, LDMLAM, LLPREA
+      LOGICAL LLPREA
 C
       INTEGER ISAMAX
       EXTERNAL ISAMAX
@@ -73,12 +77,12 @@ C       Fonction "critere" a minimiser lorsque la modulation de la
 C       puissance de laplacien est possible.
 C
       ZCRITR ( IZZZZZ ) = ( ZYPR(IZZZZZ)*ZCOEFF - PCHAME(IZZZZZ) ) ** 2
-     S                    / AMAX1 ( PEPSIL, ABS (PCHAME(IZZZZZ)) )
+     S                    / MAX ( PEPSIL, ABS (PCHAME(IZZZZZ)) )
 C
 C       Meme chose, mais pour la puissance 0.
 C
       ZCRIT0 ( IZZZZZ ) = ( ZYP0(IZZZZZ) - PCHAME(IZZZZZ) ) ** 2
-     S                    / AMAX1 ( PEPSIL, ABS (PCHAME(IZZZZZ)) )
+     S                    / MAX ( PEPSIL, ABS (PCHAME(IZZZZZ)) )
 C**
 C     0.  -  INITIALISATIONS FAITES AU PREMIER APPEL DU SOUS-PROGRAMME.
 C-----------------------------------------------------------------------
@@ -98,7 +102,7 @@ C
         ZDIFFR=PMAX-PMIN
 C
         IF ( ZDIFFR .LE. ZEPSIL ) THEN
-          ZAUXI1=AMIN1 ( ABS (PMIN), ABS (PMAX) )
+          ZAUXI1=MIN ( ABS (PMIN), ABS (PMAX) )
           IF ( ZAUXI1 .LE. ZEPSIL ) ZAUXI1=0.
           PMAX=SIGN (ZAUXI1,PMAX)
           PMIN=PMAX
@@ -116,30 +120,32 @@ C
 C
         CALL CONFI (PMIN,IEXP,IMANT,ZREFER)
         ZS = (PMAX-ZREFER)/(2**(KNBITS+1)-1)
-        IF (ZS.NE.0.) ZS = ALOG(ZS)/ALOG(2.) + 2.
-        ISCALE = MIN(INT(ZS),INT(ZS+SIGN(1.,ZS)))
+        ZAUXI1=1.
+        ZAUXI2=2.
+        IF (ZS.NE.0.) ZS = LOG(ZS)/LOG(ZAUXI2) + ZAUXI2
+        ISCALE = MIN(INT(ZS),INT(ZS+SIGN(ZAUXI1,ZS)))
         ISCALE = MAX(-ISCALX,MIN(ISCALX,ISCALE))
-        ZAUXI2 = 2.**ISCALE
-        ZAUXI1 = 2.**(-ISCALE)
+        ZAUXI1 = ZAUXI2**(-ISCALE)
+        ZAUXI2 = ZAUXI2**ISCALE
 C
       ENDIF
 C
       IF (LDMLAM) THEN
-	 ITRONC=KNOZPA(1)
+        ITRONC=KNOZPA(1)
       ENDIF
 C
       IF (KPUISS.EQ.0) THEN
 C
-	IF (LDMLAM) THEN 
+        IF (LDMLAM) THEN 
           DO 1010 JN=0,ITRONC
-	  DO 1010 JIND=KNOZPA(2*JN+3),KNOZPA(2*JN+4)
-	  PCHAMS(JIND)=ZCRIT0(JIND)
+          DO 1010 JIND=KNOZPA(2*JN+3),KNOZPA(2*JN+4)
+          PCHAMS(JIND)=ZCRIT0(JIND)
  1010     CONTINUE
-	ELSE
+        ELSE
           DO 101 J=KDIMNC+1,KLCHAM
           PCHAMS(J)=ZCRIT0(J)
   101     CONTINUE
-	ENDIF
+        ENDIF
 C
       ELSE
         IPUISX=IABS (KPUISS)
@@ -156,62 +162,62 @@ C        Dans ce cas precis, on pourrait aussi remplacer la division
 C     par ZCOEFF par une multiplication par XLAP2D(J,IPUISX,1-INDICE).
 C     Il y aurait gain en calcul, mais reference memoire supplementaire.
 C
-	  IF (LDMLAM) THEN
+          IF (LDMLAM) THEN
             DO 1020 JN=1,ITRONC
-	    DO 1020 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
-	    IOFF=JIND-KNOZPA(2*JN+3)
+            DO 1020 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
+            IOFF=JIND-KNOZPA(2*JN+3)
             IM=IOFF/4 
-	    INDLAP=((JN-1)*JPXTRO)+IM
-	    ZCOEFF=XLAP2DA(INDLAP,IPUISX,INDICE)
-	    PCHAMS(JIND)=ZCRITR(JIND)
+            INDLAP=((JN-1)*JPXTRO)+IM
+            ZCOEFF=XLAP2DA(INDLAP,IPUISX,INDICE)
+            PCHAMS(JIND)=ZCRITR(JIND)
  1020       CONTINUE
           ELSE
             DO 102 J=KDIMNC+1,KLCHAM
             ZCOEFF=XLAP2D(J,IPUISX,INDICE)
             PCHAMS(J)=ZCRITR(J)
   102       CONTINUE
-	  ENDIF
+          ENDIF
 C
         ELSEIF (IPUISX.LE.2*JPUILA) THEN
           IPUIS2=IPUISX/2
 C
           IF (IPUISX.EQ.2*IPUIS2) THEN
 C
-	    IF (LDMLAM) THEN
-	      DO 1030 JN=1,ITRONC
-	      DO 1030 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
-   	      IOFF=JIND-KNOZPA(2*JN+3)
+            IF (LDMLAM) THEN
+              DO 1030 JN=1,ITRONC
+              DO 1030 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
+              IOFF=JIND-KNOZPA(2*JN+3)
               IM=IOFF/4 
-	      INDLAP=((JN-1)*JPXTRO)+IM
-	      ZCOEFF=XLAP2DA(INDLAP,IPUIS2,INDICE)**2
-	      PCHAMS(JIND)=ZCRITR(JIND)
+              INDLAP=((JN-1)*JPXTRO)+IM
+              ZCOEFF=XLAP2DA(INDLAP,IPUIS2,INDICE)**2
+              PCHAMS(JIND)=ZCRITR(JIND)
  1030         CONTINUE
-	    ELSE
+            ELSE
               DO 103 J=KDIMNC+1,KLCHAM
               ZCOEFF=XLAP2D(J,IPUIS2,INDICE)**2
               PCHAMS(J)=ZCRITR(J)
   103         CONTINUE
-	    ENDIF
+            ENDIF
 C
           ELSE
 C
-	    IF (LDMLAM) THEN
-	      DO 1040 JN=1,ITRONC
-	      DO 1040 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
+          IF (LDMLAM) THEN
+             DO 1040 JN=1,ITRONC
+             DO 1040 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
               IOFF=JIND-KNOZPA(2*JN+3)
               IM=IOFF/4 
-	      INDLAP=((JN-1)*JPXTRO)+IM
-	      ZCOEFF=XLAP2DA(INDLAP,JPUILA,INDICE)
+              INDLAP=((JN-1)*JPXTRO)+IM
+              ZCOEFF=XLAP2DA(INDLAP,JPUILA,INDICE)
      S             *XLAP2DA(INDLAP,IPUISX-JPUILA,INDICE)
-	      PCHAMS(JIND)=ZCRITR(JIND)
+              PCHAMS(JIND)=ZCRITR(JIND)
  1040         CONTINUE
-	    ELSE
+          ELSE
               DO 104 J=KDIMNC+1,KLCHAM
               ZCOEFF=XLAP2D(J,JPUILA,INDICE)
      S             *XLAP2D(J,IPUISX-JPUILA,INDICE)
               PCHAMS(J)=ZCRITR(J)
   104       CONTINUE
-	    ENDIF
+          ENDIF
 C
           ENDIF
 C
@@ -221,41 +227,41 @@ C
 C
           IF (IPUISX.EQ.IRAPOR*IPUISR) THEN
 C
-	    IF (LDMLAM) THEN
-	      DO 1050 JN=1,ITRONC
-	      DO 1050 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
-	      IOFF=JIND-KNOZPA(2*JN+3)
+            IF (LDMLAM) THEN
+              DO 1050 JN=1,ITRONC
+              DO 1050 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
+              IOFF=JIND-KNOZPA(2*JN+3)
               IM=IOFF/4 
-	      INDLAP=((JN-1)*JPXTRO)+IM
-	      ZCOEFF=XLAP2DA(INDLAP,IPUISR,INDICE)**IRAPOR
-	      PCHAMS(JIND)=ZCRITR(JIND)
+              INDLAP=((JN-1)*JPXTRO)+IM
+              ZCOEFF=XLAP2DA(INDLAP,IPUISR,INDICE)**IRAPOR
+              PCHAMS(JIND)=ZCRITR(JIND)
  1050         CONTINUE
-	    ELSE
+            ELSE
               DO 105 J=KDIMNC+1,KLCHAM
               ZCOEFF=XLAP2D(J,IPUISR,INDICE)**IRAPOR
               PCHAMS(J)=ZCRITR(J)
   105         CONTINUE
-	    ENDIF
+            ENDIF
 C
           ELSE
 C
-	    IF (LDMLAM) THEN
+           IF (LDMLAM) THEN
               DO 1060 JN=1,ITRONC
-	      DO 1060 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
-	      IOFF=JIND-KNOZPA(2*JN+3)
+              DO 1060 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
+              IOFF=JIND-KNOZPA(2*JN+3)
               IM=IOFF/4 
-	      INDLAP=((JN-1)*JPXTRO)+IM
-	      ZCOEFF=XLAP2DA(INDLAP,JPUILA,INDICE)**(IRAPOR-1)
+              INDLAP=((JN-1)*JPXTRO)+IM
+              ZCOEFF=XLAP2DA(INDLAP,JPUILA,INDICE)**(IRAPOR-1)
      S            *XLAP2DA(INDLAP,IPUISX-JPUILA*(IRAPOR-1),INDICE)
-	      PCHAMS(JIND)=ZCRITR(JIND)
+              PCHAMS(JIND)=ZCRITR(JIND)
  1060         CONTINUE
-	    ELSE
+           ELSE
               DO 106 J=KDIMNC+1,KLCHAM
               ZCOEFF=XLAP2D(J,JPUILA,INDICE)**(IRAPOR-1)
      S            *XLAP2D(J,IPUISX-JPUILA*(IRAPOR-1),INDICE)
               PCHAMS(J)=ZCRITR(J)
   106         CONTINUE
-	    ENDIF
+            ENDIF
 C
           ENDIF
 C
@@ -264,16 +270,18 @@ C
       ENDIF
 C
       IF (LDMLAM) THEN
-	PECART=-1.
+        PECART=-1.
         DO 1070 JN=1,ITRONC
-	IMLIM=KSTROF-JN
-	DO 1070 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
-	IOFF=JIND-KNOZPA(2*JN+3)
-	IM=IOFF/4
-        IF (IM.GT.IMLIM) THEN
-           IF (ABS(PCHAMS(JIND)).GT.PECART) KECART=JIND
-	   PECART=AMAX1(PECART,ABS(PCHAMS(JIND)))
-        ENDIF
+        IMLIM=KSTROF-JN
+        IDEB=MAX(KNOZPA(2*JN+3)+4,KNOZPA(2*JN+3)+4*(IMLIM)+4)
+        IFIN=KNOZPA(2*JN+4)
+         DO 1071 JIND=IDEB,IFIN
+           PECART=MAX (PECART,ABS(PCHAMS(JIND)))
+ 1071   CONTINUE
+        DO 1072 JIND=IDEB,IFIN
+           IF (ABS(PCHAMS(JIND)).EQ.PECART) KECART=JIND
+ 1072   CONTINUE
+C
  1070   CONTINUE
       ELSE
         KECART=KDIMNC+ISAMAX (KLCHAM-KDIMNC,PCHAMS(KDIMNC+1),1)

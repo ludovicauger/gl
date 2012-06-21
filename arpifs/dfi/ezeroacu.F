@@ -2,7 +2,7 @@
 
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D
-      USE YOMMP    , ONLY : MYSETB   ,NBSETSP
+      USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 
 #ifdef DOC
 
@@ -60,7 +60,7 @@
         PSPA1(JLEV,2)= 0.
       ENDDO
 
-      IF(MYSETB .EQ. NBSETSP) THEN
+      IF(MYSETV .EQ. NBSETSP) THEN
 
         DO JFD2=1,NFD2D
           DO JFRE=1,NSPEC2

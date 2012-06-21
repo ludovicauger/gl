@@ -1,4 +1,4 @@
-#ifdef FUJITSU
+#ifdef VPP
 
 void mpe_lock_(int *lockid, int *status)
 {

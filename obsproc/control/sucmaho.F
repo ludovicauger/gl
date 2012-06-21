@@ -41,13 +41,14 @@
      &            NO1DVVAS ,NO1DSLVS ,NOMODLV  ,NOMODUV  ,NOMODSV  ,
      &            LMODPRF  ,LMPSYNOP ,LMPAIREP ,LMPSATOB ,LMPDRIBU ,
      &            LMPTEMP  ,LMPPILOT ,LMPSATEM ,LMPPAOB  ,LMPSCAT  ,
-     &            LMPRRAWR ,LTOVSOH  ,LTOPASS  ,LTO1DVA  ,LTO1DSL  ,
-     &            LTO1DUL  ,LTOBICO  ,LSSMIOH  ,LSSPASS  ,LSS1DVA  ,
-     &            LSS1DSL  ,LSS1DUL  ,LATOVOH  ,LATPASS  ,LAT1DVA  ,
-     &            LATBICO
+     &            LMPRRAWR ,
+     &            LTOVSOH  ,LTOPASS  ,LTO1DVA  ,LTO1DSL  ,LTO1DUL  ,
+     &                      LTOBICO  ,
+     &            LSSMIOH  ,LSSPASS  ,LSS1DVA  ,LSS1DSL  ,LSS1DUL  ,
+     &            LATOVOH  ,LATPASS  ,LAT1DVA  ,LATBICO
       USE YOMCMHDR , ONLY : NCMOHL   ,NCMOHIL  ,NCMINS   ,NCMREV2  ,
      &            NCMMOPR  ,NCMSBCMM ,NCMSBIUP ,NCMSBDPT ,NCMSBQI1 ,
-     &            NCMSBQI2 ,NCMSBQI2 ,NCMSOE   ,
+     &            NCMSBQI2 ,NCMSBQI3 ,NCMSOE   ,
      &            NCMCHU   ,NCMDPT   ,NCMSLC   ,NCMVS1   ,NCMOZO   ,
      &            NCMVS2   ,NCMPP1   ,NCMCLC   ,NCMVS3   ,NCMLSQ   ,
      &            NCMHLS   ,NCMSKT   ,NCMPP2   ,NCMVS4   ,NCM1DIT  ,
@@ -59,8 +60,10 @@
      &            NCM1DVT1 ,NCM1DVT2 ,NCM1DVQ1 ,NCM1DVQ2 ,NCM1DVO1 ,
      &            NCM1DVO2 ,NCM1BCP1 ,NCM1BCP2 ,NCM1BCP3 ,NCM1BCP4 ,
      &            NCM1BCP5 ,NCM1BCP6 ,NCM1BCP7 ,NCM1BCP8 ,
-     &            NCMSOEA  ,NCMCHUA  ,NCMDPTA  ,
-     &            NCMSLCA  ,NCMVS1A  ,NCMOZOA  ,NCMVS2A  ,NCMPP1A  ,
+     &            NCM1BCP9 ,NCM1BCP10,NCM1BCP11,NCM1BCP12,NCM1BCP13,
+     &            NCM1BCP14,NCM1BCP15,NCM1BCP16,
+     &            NCMSSIA  ,NCMSCLA  ,NCMFOVA  ,
+     &            NCMSTHA  ,NCMSAZA  ,NCMSABA  ,NCMSOZA  ,NCMSOBA  ,
      &            NCMCLCA  ,NCMVS3A  ,NCMLSQA  ,NCMHLSA  ,NCMSKTA  ,
      &            NCMPP2A  ,NCMVS4A  ,NCM1DITA ,NCM1DERA ,NCM1DCUA ,
      &            NCM1DCU1A,NCM1DPFA ,NCM11DINA,NCM11DFIA,NCM11DSA ,
@@ -71,7 +74,9 @@
      &            NCM1DACAA,NCM11DLA ,NCM1DVPA ,NCM1DVT1A,NCM1DVT2A,
      &            NCM1DVQ1A,NCM1DVQ2A,NCM1DVO1A,NCM1DVO2A,NCM1BCP1A,
      &            NCM1BCP2A,NCM1BCP3A,NCM1BCP4A,NCM1BCP5A,NCM1BCP6A,
-     &            NCM1BCP7A,NCM1BCP8A
+     &            NCM1BCP7A,NCM1BCP8A,
+     &            NCM1BCP9A,NCM1BCP10A,NCM1BCP11A,NCM1BCP12A,
+     &            NCM1BCP13A,NCM1BCP14A,NCM1BCP15A,NCM1BCP16A
       USE YOMCMHDR , ONLY :
      &            NCMSCSAT ,NCMSCCNO ,NCMSCPFL ,NCMORNO  ,NCMSLNO  ,
      &            NCMPNAS  ,NCMTOS   ,NCMVSG   ,NCME1LA  ,NCME1LO  ,
@@ -87,7 +92,7 @@
      &            NCM1BPWS ,NCM1BCLS ,NCM1BSUS ,NCM1BSVS ,NCM1A2QS ,
      &            NCM1APWS ,NCM1ACLS ,NCM1ASWS ,NCMSIPWS ,NCMSICLS ,
      &            NCMSISWS ,NCM1DVPS ,NCM1DVBT ,NCM1DVAT ,NCM1DVBQ ,
-     &            NCM1DVAQ ,NCM1DVBC ,NCM1DVAC
+     &            NCM1DVAQ ,NCM1DVBC ,NCM1DVAC ,NCMZAN
       USE YOMCOCTP , ONLY : NSYNOP   ,NSYNCT   ,NAIREP   ,NAIRCT   ,
      &            NSATOB   ,NSABCT   ,NDRIBU   ,NDRICT   ,NTEMP    ,
      &            NTEMCT   ,NPILOT   ,NPILCT   ,NSATEM   ,NSAMCT   ,
@@ -704,8 +709,8 @@
 
       IF(LTOVSOH)                 THEN
         IF(LTOBICO)                 THEN
-          NCMOHL (   9,NSATEM) = NCMOHL(   9,NSATEM) + 6
-          NCMOHL (  10,NSATEM) = NCMOHL(  10,NSATEM) + 6
+          NCMOHL (   9,NSATEM) = NCMOHL(   9,NSATEM) + 16
+          NCMOHL (  10,NSATEM) = NCMOHL(  10,NSATEM) + 16
           NCM1BCP1 = ITOFSET + 1
           NCM1BCP2 = ITOFSET + 2
           NCM1BCP3 = ITOFSET + 3
@@ -714,11 +719,17 @@
           NCM1BCP6 = ITOFSET + 6
           NCM1BCP7 = ITOFSET + 7
           NCM1BCP8 = ITOFSET + 8
+          NCM1BCP9 = ITOFSET + 9
+          NCM1BCP10= ITOFSET + 10 
+          NCM1BCP11= ITOFSET + 11 
+          NCM1BCP12= ITOFSET + 12 
+          NCM1BCP13= ITOFSET + 13 
+          NCM1BCP14= ITOFSET + 14 
+          NCM1BCP15= ITOFSET + 15 
+          NCM1BCP16= ITOFSET + 16 
 
-
-
-          IROFSET  = IROFSET + 8
-          ITOFSET  = ITOFSET + 8
+          IROFSET  = IROFSET + 16
+          ITOFSET  = ITOFSET + 16
         ENDIF
       ENDIF
 
@@ -734,8 +745,8 @@
           NCMMOPR(   9,NSATEM) =  ITOFSET + 1
           NCMMOPR(  10,NSATEM) =  ITOFSET + 1
 
-          IROFSET  = IROFSET + NOMODUV*NOMODLV
-          ITOFSET  = ITOFSET + NOMODUV*NOMODLV
+          IROFSET  = IROFSET + NOMODSV + NOMODUV*NOMODLV
+          ITOFSET  = ITOFSET + NOMODSV + NOMODUV*NOMODLV
         ENDIF
       ENDIF
 !*
@@ -743,13 +754,13 @@
 
 !       10.        SATEM
 !                 -----
-!                 SSMI CASE:
+!                 SSMI/TRMM CASE:
 !                 AT THE MOMENT THERE ARE 2+5+27+1DVAR(+MOD. PRF.)
 !                 ENTRIES:
 !                  1. INSTRUMENT SPECIFICATION
 !                  2. REPORT EVENTS (PART 2)
 !              3- 34. PASSED ON PARAMETERS
-!             35- 48. 1D VAR/SSMI RELATED PARAMETERS
+!             35- 48. 1D VAR SSMI/TRMM RELATED PARAMETERS
 !             49-343. 1D VAR RETREIVED VALUES
 
 
@@ -757,15 +768,7 @@
 
       NCMOHIL(  11,NSATEM) = 0
       NCMOHL (  11,NSATEM) = 0
-      IF(LSSMIOH)                 THEN
-        NCMOHL (  11,NSATEM) = NCMOHL (  11,NSATEM) +
-     &   5+27+14+NO1DSLVS+NO1DVLVS*NO1DVVAS
-      ENDIF
-      IF(LMODPRF.AND.LMPSATEM)    THEN
-        NCMOHL (  11,NSATEM) = NCMOHL(  11,NSATEM) +
-     &   NOMODSV + NOMODUV*NOMODLV
-      ENDIF
-
+!
       IIOFSET = 0
       IROFSET = 0
       ITOFSET = 0
@@ -791,77 +794,88 @@
 
 !*      10.2        REAL PART
 
+      IF(LSSMIOH)      THEN
 
-!*      10.2.1     PASSED ON PARAMETERS
+!*      10.2.0      MANDATORY PART
 !                     1. ORBIT NO.
 !                     2. SCAN LINE NO.
 !                     3. POSITION NUMBER ALONG SCAN   
 !                     4. TYPE OF SURFACE
 !                     5. VERTICAL SIGNIFICANCE
-!                  6-14. FIRST EXTRA POINT/TIME PARAMETERS
-!                 15-23. SECOND EXTRA POINT/TIME PARAMETERS
-!                 24-32. THIRD EXTRA POINT/TIME PARAMETERSS
+!                     6. ZENITH ANGLE
 
-      IF(LSSMIOH)                 THEN
-        IF(LSSPASS)                 THEN
-          NCMOHL (  11,NSATEM) = NCMOHL (  11,NSATEM) + 32
+        NCMOHL (  11,NSATEM) = NCMOHL (  11,NSATEM) + 6
 
-          NCMORNO  = ITOFSET + 1
-          NCMSLNO  = ITOFSET + 2
-          NCMPNAS  = ITOFSET + 3
-          NCMTOS   = ITOFSET + 4
-          NCMVSG   = ITOFSET + 5
+        NCMORNO  = ITOFSET + 1
+        NCMSLNO  = ITOFSET + 2
+        NCMPNAS  = ITOFSET + 3
+        NCMTOS   = ITOFSET + 4
+        NCMVSG   = ITOFSET + 5
+        NCMZAN   = ITOFSET + 6
 
-          NCME1LA  = ITOFSET + 6
-          NCME1LO  = ITOFSET + 7
-          NCME1TQ  = ITOFSET + 8
-          NCME1DA  = ITOFSET + 9
-          NCME1TI  = ITOFSET + 10
-          NCME1TS  = ITOFSET + 11
-          NCME1VS  = ITOFSET + 12
-          NCME1BT1 = ITOFSET + 13
-          NCME1BT2 = ITOFSET + 14
+        IROFSET  = IROFSET +  6
+        ITOFSET  = ITOFSET +  6
+      ENDIF  
 
-          NCME2LA  = ITOFSET + 15
-          NCME2LO  = ITOFSET + 16
-          NCME2TQ  = ITOFSET + 17
-          NCME2DA  = ITOFSET + 18
-          NCME2TI  = ITOFSET + 19
-          NCME2TS  = ITOFSET + 20
-          NCME2VS  = ITOFSET + 21
-          NCME2BT1 = ITOFSET + 22
-          NCME2BT2 = ITOFSET + 23
+!*      10.2.1      PASSED ON PARAMETERS
+!                  1- 9. FIRST EXTRA POINT/TIME PARAMETERS
+!                 10-18. SECOND EXTRA POINT/TIME PARAMETERS
+!                 19-27. THIRD EXTRA POINT/TIME PARAMETERSS
 
-          NCME3LA  = ITOFSET + 24
-          NCME3LO  = ITOFSET + 25
-          NCME3TQ  = ITOFSET + 26
-          NCME3DA  = ITOFSET + 27
-          NCME3TI  = ITOFSET + 28
-          NCME3TS  = ITOFSET + 29
-          NCME3VS  = ITOFSET + 30
-          NCME3BT1 = ITOFSET + 31
-          NCME3BT2 = ITOFSET + 32
+      IF(LSSMIOH)      THEN
+        IF(LSSPASS)      THEN
+          NCMOHL (  11,NSATEM) = NCMOHL (  11,NSATEM) + 27
+          NCME1LA  = ITOFSET +  1
+          NCME1LO  = ITOFSET +  2
+          NCME1TQ  = ITOFSET +  3
+          NCME1DA  = ITOFSET +  4
+          NCME1TI  = ITOFSET +  5
+          NCME1TS  = ITOFSET +  6
+          NCME1VS  = ITOFSET +  7
+          NCME1BT1 = ITOFSET +  8
+          NCME1BT2 = ITOFSET +  9
 
-          IROFSET  = IROFSET + 32
-          ITOFSET  = ITOFSET + 32
+          NCME2LA  = ITOFSET + 10
+          NCME2LO  = ITOFSET + 11
+          NCME2TQ  = ITOFSET + 12
+          NCME2DA  = ITOFSET + 13
+          NCME2TI  = ITOFSET + 14
+          NCME2TS  = ITOFSET + 15
+          NCME2VS  = ITOFSET + 16
+          NCME2BT1 = ITOFSET + 17
+          NCME2BT2 = ITOFSET + 18
+
+          NCME3LA  = ITOFSET + 19
+          NCME3LO  = ITOFSET + 20
+          NCME3TQ  = ITOFSET + 21
+          NCME3DA  = ITOFSET + 22
+          NCME3TI  = ITOFSET + 23
+          NCME3TS  = ITOFSET + 24
+          NCME3VS  = ITOFSET + 25
+          NCME3BT1 = ITOFSET + 26
+          NCME3BT2 = ITOFSET + 27
+  
+          IROFSET  = IROFSET + 27
+          ITOFSET  = ITOFSET + 27
         ENDIF
       ENDIF
 
-!*      10.2.2     1D VAR/SSMI-INDEPENDENT RELATED PARAMETERS
-!                  1.- 2. SSMI SURFACE TYPE AND 1D VAR SURFACE TYPE QC
+!*      10.2.2     1D VAR SSMI/TRMM - INDEPENDENT RELATED PARAMETERS
+!                  1.- 2. SSMI/TRMM SURFACE TYPE AND 1D VAR SURFACE
+!                         TYPE QC
 !                      3. 1D VAR NO. OF ITERATIONS FOR CONVERGENCE
 !                      4. 1D VAR FAILURE INDICATOR
-!                  5. -6. 1D VAR ESTIMATE OF SCATTERING AND SSMI
+!                  5. -6. 1D VAR ESTIMATE OF SCATTERING AND SSMI/TRMM
 !                         INDEPENDENT SCATTERING INDEX
 !                  7.- 8. 1D VAR ESTIMATE OF RAIN RATE (MM/H) AND SSMI
-!                         INDEPENDENT ESTIMATE OF RAIN RATE
+!                         SSMI/TRMM INDEPENDENT ESTIMATE OF RAIN RATE
 !                  9.-11. 1D VAR ESTIMATE OF ERRORS FOR: TPW,
 !                         WIND SPEED AND CLOUD LIQUIED WATER PATH
 !                 12.-14. INDEPENDENT ESTIMATE OF ERRORS: TPW,
 !                         WIND SPEED AND CLOUD LIQUIED WATER PATH
 
-      IF(LSSMIOH)                 THEN
-        IF(LSS1DVA)                 THEN
+      IF(LSSMIOH)    THEN
+        IF(LSS1DVA)    THEN
           NCMOHL (  11,NSATEM) = NCMOHL (  11,NSATEM) + 14
 
           NCMSSMST = ITOFSET + 1
@@ -887,8 +901,8 @@
 !*      10.2.2.8   1D VAR SINGLE LEVEL INFO.
 
       NCM11DSS = ITOFSET + 1
-      IF(LSSMIOH)                 THEN
-        IF(LSS1DSL)                 THEN
+      IF(LSSMIOH)      THEN
+        IF(LSS1DSL)      THEN
           NCMOHL (  11,NSATEM) = NCMOHL (  11,NSATEM) + NO1DSLVS
 
 !*      10.2.2.8.1 BACKGROUND VALUES OF:
@@ -939,10 +953,10 @@
 
 !     NCM11DLS = NCM11DSS + NO1DSLVS
       NCM11DLS = ITOFSET + 1
-      IF(LSSMIOH)                 THEN
-        IF(LSS1DUL)                 THEN
+      IF(LSSMIOH)      THEN
+        IF(LSS1DUL)      THEN
           NCMOHL (  11,NSATEM) = NCMOHL (  11,NSATEM) +
-     &     NO1DVLVS*NO1DVVAS 
+     &                           NO1DVLVS*NO1DVVAS 
 
 !*      10.2.2.9.1 PRESSURE
 
@@ -966,7 +980,7 @@
 !                 2. 1D VAR ADJUSTED
           NCM1DVBC =  6
           NCM1DVAC =  7
-
+  
           IROFSET  = IROFSET + NO1DVLVS*NO1DVVAS
           ITOFSET  = ITOFSET + NO1DVLVS*NO1DVVAS
         ENDIF
@@ -974,15 +988,15 @@
 
 !*      10.2.3      MODEL PROFILE (START WORD)
 
-      IF(LSSMIOH)                 THEN
+      IF(LSSMIOH)      THEN
         IF(LMODPRF.AND.LMPSATEM)    THEN
           NCMOHL (  11,NSATEM) = NCMOHL (  11,NSATEM) +
      &     NOMODSV + NOMODUV*NOMODLV
 
-          NCMMOPR(  10,NSATEM) =  ITOFSET + 1
+          NCMMOPR(  11,NSATEM) =  ITOFSET + 1
 
-          IROFSET  = IROFSET + NOMODUV*NOMODLV
-          ITOFSET  = ITOFSET + NOMODUV*NOMODLV
+          IROFSET  = IROFSET + NOMODSV + NOMODUV*NOMODLV
+          ITOFSET  = ITOFSET + NOMODSV + NOMODUV*NOMODLV
         ENDIF
       ENDIF
 !*
@@ -990,14 +1004,12 @@
 
 !       11.       SATEM
 !                 -----
-!                 ATOVS RADIANCE CASE:
-!                 AT THE MOMENT THERE ARE 2+15+7+1DVAR(+MOD. PRF.)
+!                 LEVEL-1C RADIANCE CASE:
+!                 AT THE MOMENT THERE ARE 2+15
 !                 ENTRIES:
 !                  1. INSTRUMENT SPECIFICATION
 !                  2. REPORT EVENTS (PART 2)
 !              3- 17. PASSED ON PARAMETERS
-!             17- 23. 1D VAR RELATED PARAMETERS
-!             24-147. 1D VAR RETREIVED VALUES
 
 
 !*      11.0      LEN. OF OPTIONAL PART HEADER
@@ -1031,35 +1043,29 @@
 
 
 !*      11.2.1    PASSED ON PARAMETERS
-!                  1. SOLAR ELEVATION
-!                  2. SAT. CHANNEL(S) USED IN COMPUTATION
-!                  3. SAT. DATA PROCESSING TECHNIQUE USED
-!                  4. SATELLITE LOCATION COUNTER
-!                  5. VERTICAL SIGNIFICANCE 1
-!                  6. OZON
-!                  7. VERTICAL SIGNIFICANCE 2
-!                  8. PRESSURE 1
-!                  9. CLOUD COVER
-!                 10. VERTICAL SIGNIFICANCE 3
-!                 11. LAND/SEA QUALIFIER
-!                 12. HEIGHT OF LAND SURFACE
-!                 13. SKIN TEMPERATURE
-!                 14. PRESSURE 2
-!                 15. VERTICAL SIGNIFICANCE 4
+!                  1. SATELLITE SENSOR INDICATOR  
+!                  2. SCAN LINE NUMBER                   
+!                  3. FIELD OF VIEW NUMBER               
+!                  4. HEIGHT OF STATION         
+!                  5. SATELLITE ZENITH ANGLE  
+!                  6. BEARING OR AZIMUTH
+!                  7. SOLAR ZENITH ANGLE      
+!                  8. SOLAR AZIMUTH
 
 
       IF(LATOVOH)                 THEN
         IF(LATPASS)                 THEN
           NCMOHL (   8,NSATEM) = NCMOHL (   8,NSATEM) + 15
 
-          NCMSOEA  = ITOFSET + 1
-          NCMCHUA  = ITOFSET + 2
-          NCMDPTA  = ITOFSET + 3
-          NCMSLCA  = ITOFSET + 4
-          NCMVS1A  = ITOFSET + 5
-          NCMOZOA  = ITOFSET + 6
-          NCMVS2A  = ITOFSET + 7
-          NCMPP1A  = ITOFSET + 8
+          NCMSSIA  = ITOFSET + 1
+          NCMSCLA  = ITOFSET + 2
+          NCMFOVA  = ITOFSET + 3
+          NCMSTHA  = ITOFSET + 4
+          NCMSAZA  = ITOFSET + 5
+          NCMSABA  = ITOFSET + 6
+          NCMSOZA  = ITOFSET + 7
+          NCMSOBA  = ITOFSET + 8
+
           NCMCLCA  = ITOFSET + 9
           NCMVS3A  = ITOFSET + 10
           NCMLSQA  = ITOFSET + 11
@@ -1181,18 +1187,26 @@
 
       IF(LATOVOH)                 THEN
         IF(LATBICO)                 THEN
-          NCMOHL (   8,NSATEM) = NCMOHL(   8,NSATEM) + 6
-          NCM1BCP1A= ITOFSET + 1
-          NCM1BCP2A= ITOFSET + 2
-          NCM1BCP3A= ITOFSET + 3
-          NCM1BCP4A= ITOFSET + 4
-          NCM1BCP5A= ITOFSET + 5
-          NCM1BCP6A= ITOFSET + 6
-          NCM1BCP7A= ITOFSET + 7
-          NCM1BCP8A= ITOFSET + 8
+          NCMOHL (   8,NSATEM) = NCMOHL(   8,NSATEM) + 16 
+          NCM1BCP1A = ITOFSET + 1
+          NCM1BCP2A = ITOFSET + 2
+          NCM1BCP3A = ITOFSET + 3
+          NCM1BCP4A = ITOFSET + 4
+          NCM1BCP5A = ITOFSET + 5
+          NCM1BCP6A = ITOFSET + 6
+          NCM1BCP7A = ITOFSET + 7
+          NCM1BCP8A = ITOFSET + 8
+          NCM1BCP9A = ITOFSET + 9
+          NCM1BCP10A= ITOFSET + 10 
+          NCM1BCP11A= ITOFSET + 11 
+          NCM1BCP12A= ITOFSET + 12 
+          NCM1BCP13A= ITOFSET + 13 
+          NCM1BCP14A= ITOFSET + 14 
+          NCM1BCP15A= ITOFSET + 15 
+          NCM1BCP16A= ITOFSET + 16 
 
-          IROFSET  = IROFSET + 8
-          ITOFSET  = ITOFSET + 8
+          IROFSET  = IROFSET + 16 
+          ITOFSET  = ITOFSET + 16
         ENDIF
       ENDIF
 
@@ -1205,8 +1219,8 @@
 
           NCMMOPR(   8,NSATEM) =  ITOFSET + 1
 
-          IROFSET  = IROFSET + NOMODUV*NOMODLV
-          ITOFSET  = ITOFSET + NOMODUV*NOMODLV
+          IROFSET  = IROFSET + NOMODSV + NOMODUV*NOMODLV
+          ITOFSET  = ITOFSET + NOMODSV + NOMODUV*NOMODLV
         ENDIF
       ENDIF
 !*

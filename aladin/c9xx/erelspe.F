@@ -48,6 +48,7 @@
 
 !        L. Gerard, 970617 : reactivation pour AL06
 !        D. Giard , 980122 : updating, debugging
+!        P. Le Moigne , 980929 : minimization parallelized.
 
 #endif
 
@@ -59,11 +60,13 @@
       USE YEMGEO   , ONLY : LBIPX    ,LBIPY
       USE YOMGEM   , ONLY : NSTAGP
       USE YOMLAP   , ONLY : NSPINDX
+      USE YOM_DISTRIBUTED_VECTORS
 
       IMPLICIT LOGICAL(L)
 
       REAL POCE(KPDG),PREL(KPDG)
       REAL ZRNM(NSPEC2),ZWP(0:NDLSM,NDGSA:NDGEN)
+      TYPE (DISTRIBUTED_VECTOR) :: ZXRNM,ZXSNM
 
 !     ------------------------------------------------------------------
 
@@ -141,8 +144,15 @@
 
       ZF  = 0.
       IBID= 0
-      ITER= 0
-      CALL SIMREL(IBID,NSEFRE,XRNM,ZF,XSNM,ITER)
+      CALL ALLOCATE_VECTOR(ZXRNM,NSEFRE)
+      CALL ALLOCATE_VECTOR(ZXSNM,NSEFRE)
+      ZXRNM%LOCAL(:)=XRNM(ZXRNM%LOCAL_START:ZXRNM%LOCAL_END)
+      ZXSNM%LOCAL(:)=XSNM(ZXSNM%LOCAL_START:ZXSNM%LOCAL_END)
+      CALL SIMREL(IBID,NSEFRE,ZXRNM,ZF,ZXSNM,0)
+      XRNM(:)=ZXRNM
+      XSNM(:)=ZXSNM
+      CALL DEALLOCATE_VECTOR(ZXRNM)
+      CALL DEALLOCATE_VECTOR(ZXSNM)
 
       WRITE(NULOUT,9001 ) ZF
  9001 FORMAT(' INITIAL VALUE ',E12.5)

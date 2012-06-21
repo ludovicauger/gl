@@ -39,6 +39,7 @@
 !                   Original : 97-05-08
 !       Modified M.Janiskova : 97-06-24 Adapted for message passing
 !       Modified : 98-11-21 R. El Khatib set BACK NCPLM, NPME as global adresses
+!       Modified : 98-11-19 C.F.+C.S.+M.S. add missing SP5VB and SP7VB
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEV    ,NFLEVL   ,NF3D     ,NFD2D    ,
@@ -52,7 +53,8 @@
      &            SP7VOR   ,SP7DIV   ,SPT      ,SPQ      ,SP5T     ,
      &            SP5Q     ,SP7T     ,SP7Q     ,SPSP     ,SP5SP    ,
      &            SP7SP
-      USE YEMSP    , ONLY : SPUB     ,SPVB     ,SP5UB    ,SP7UB
+      USE YEMSP    , ONLY : SPUB     ,SPVB     ,SP5UB    ,SP7UB    ,
+     &            SP5VB    ,SP7VB
       USE YOMLAP   , ONLY : MYMS
       USE YEMLAP   , ONLY : NCPL4M   ,RLEPINM  ,NESM0    ,NPME
       USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,LNORT0   ,LWRIFI
@@ -105,7 +107,7 @@
       ZSPUB(:)=SPUB(:)
       SPUB(:)=SP5UB(:)-SP7UB(:)
       ZSPVB(:)=SPVB(:)
-      SPVB(:)=SP5UB(:)-SP7UB(:)
+      SPVB(:)=SP5VB(:)-SP7VB(:)
 !                  Mask Operator
       IF(LOCNORM) THEN
         CALL STEPO  ('0K0000000')
@@ -147,7 +149,7 @@
 !               Jr & gradJr, Humidity
             Z=ZQ*(SPQ(JLEV,ISP))**2
             SPQ(JLEV,ISP)=FALTSEL(JLEV,4)*ZQ*SPQ(JLEV,ISP)*2.
-            ZFSPALT(JLEV,4,KK)=ZFSPALT(JLEV,4,KK)+Z
+            FSPALT(JLEV,4,KK)=FSPALT(JLEV,4,KK)+Z
           ENDDO
         ENDDO
       ENDDO  

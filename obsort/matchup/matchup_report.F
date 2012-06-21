@@ -5,8 +5,10 @@
 
 
       USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMONM   ,NCMNLV   ,
-     &            NCMRFL   ,NCMRST   ,NCMREV1  ,NCMRBLE
-      USE yomcmbdy , ONLY : NCMESQN
+     &            NCMRFL   ,NCMRST   ,NCMREV1  ,NCMRBLE  ,NCMHFLN
+      USE yomcmbdy , ONLY : NCMESQN  ,NCMOMN
+      USE yomnumc, ONLY   : RMDI
+      USE yomstdin, ONLY  : FINTRAJ_ECMA
 
       implicit none
       integer, intent(in) :: log_io
@@ -15,14 +17,15 @@
       integer, intent(out):: error_code
 ! === END OF INTERFACE BLOCK ===
 
-
-      integer j
+      integer j, k
 
       integer i_ptrCcma, report_len_Ccma, obs_seqno_Ccma
+      integer fix_header_len_Ccma, opt_header_len_Ccma
       integer header_len_Ccma, body_len_Ccma, nbodies_Ccma
       integer body_seqno_Ccma
 
       integer i_ptrEcma, report_len_Ecma, obs_seqno_Ecma
+      integer fix_header_len_Ecma, opt_header_len_Ecma
       integer header_len_Ecma, body_len_Ecma, nbodies_Ecma
       integer body_seqno_Ecma
 
@@ -35,6 +38,8 @@ c-----------------------------------------------------------------------
       report_len_Ccma = size(CCMA)
       obs_seqno_Ccma  = CCMA(i_ptrCcma + NCMONM)
       header_len_Ccma = CCMA(i_ptrCcma + NCMHLN)
+      fix_header_len_Ccma = CCMA(i_ptrCcma + NCMHFLN)
+      opt_header_len_Ccma = header_len_Ccma - fix_header_len_Ccma
       body_len_Ccma   = CCMA(i_ptrCcma + NCMBLN)
       nbodies_Ccma    = CCMA(i_ptrCcma + NCMNLV)
       body_seqno_Ccma = 0
@@ -43,6 +48,8 @@ c-----------------------------------------------------------------------
       report_len_Ecma = size(ECMA)
       obs_seqno_Ecma  = ECMA(i_ptrEcma + NCMONM)
       header_len_Ecma = ECMA(i_ptrEcma + NCMHLN)
+      fix_header_len_Ecma = ECMA(i_ptrEcma + NCMHFLN)
+      opt_header_len_Ecma = header_len_Ecma - fix_header_len_Ecma
       body_len_Ecma   = ECMA(i_ptrEcma + NCMBLN)
       nbodies_Ecma    = ECMA(i_ptrEcma + NCMNLV)
       body_seqno_Ecma = 0
@@ -60,6 +67,13 @@ c-----------------------------------------------------------------------
       if (header_len_Ccma /= header_len_Ecma) then
          write(log_io,*)
      $   '*** Error in MATCHUP_REPORT: Header lengths disagree'
+         error_code = error_code + 1
+      endif
+
+      if (opt_header_len_Ccma /= opt_header_len_Ecma) then
+         write(log_io,*)
+     $        '*** Error in MATCHUP_REPORT: '//
+     $        'Optional header lengths disagree'
          error_code = error_code + 1
       endif
 
@@ -105,6 +119,15 @@ c**   Update report flags, status, events and blacklist event in the header
          ECMA(i_ptrEcma + NCMREV1) = header_flags_Ecma(3)
          ECMA(i_ptrEcma + NCMRBLE) = header_flags_Ecma(4)
 
+c**   === NEW (6/8/98 by Sami Saarinen/Erik Andersson) ===
+c     Update optional header part
+
+         i_ptrCcma = fix_header_len_Ccma
+         i_ptrEcma = fix_header_len_Ecma
+
+         ECMA(i_ptrEcma + 1:i_ptrEcma + opt_header_len_Ecma) = 
+     $   CCMA(i_ptrCcma + 1:i_ptrCcma + opt_header_len_Ccma) 
+
 c**   Update bodies
 
          do j=1,nbodies_Ccma
@@ -125,8 +148,45 @@ c**   Update bodies
 
 c**   Update the ECMA-section with the CCMA-section
 
-            ECMA(i_ptrEcma + 1:i_ptrEcma + body_len_Ecma) = 
-     $      CCMA(i_ptrCcma + 1:i_ptrCcma + body_len_Ccma) 
+c**   A patch for Verification of the Screening:
+c
+c     Original coding up to CY18R6 (inclusive):
+c            ECMA(i_ptrEcma + 1:i_ptrEcma + body_len_Ecma) = 
+c     $      CCMA(i_ptrCcma + 1:i_ptrCcma + body_len_Ccma) 
+c
+c
+c     Purpose: To prevent an ECMA-word becoming an RMDI/NMDI again.
+c
+c     Reason: An ECMA-body may have some individual words updated
+c     during the final trajectory run, which were not updated in the
+c     CCMA. 
+c     The offending word might for example be the final high resolution 
+c     analysis departure.
+c
+c     Sami Saarinen/Heikki Jarvinen, 11/05/1998 : Original
+c     Sami Saarinen/Heikki Jarvinen, 20/10/1998 : Fix due to ECMA-fin.traj.
+c
+
+            if (FINTRAJ_ECMA) then
+c--   Skip word NCMOMN, since the ECMA contains now the most latest value
+               do k=1,NCMOMN-1
+                  if (CCMA(i_ptrCcma + k) /= abs(RMDI)) then
+                     ECMA(i_ptrEcma + k) = CCMA(i_ptrCcma + k)
+                  endif
+               enddo
+               do k=NCMOMN+1,body_len_Ccma
+                  if (CCMA(i_ptrCcma + k) /= abs(RMDI)) then
+                     ECMA(i_ptrEcma + k) = CCMA(i_ptrCcma + k)
+                  endif
+               enddo
+            else
+c--   Regular case with CCMA used in the final trajectory
+               do k=1,body_len_Ccma
+                  if (CCMA(i_ptrCcma + k) /= abs(RMDI)) then
+                     ECMA(i_ptrEcma + k) = CCMA(i_ptrCcma + k)
+                  endif
+               enddo
+            endif
 
          enddo
       endif

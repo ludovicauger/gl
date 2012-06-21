@@ -593,7 +593,7 @@
 
 !*       1.6    FIELDS FOR ISBA
 
-      IF ( LCANARI .AND. LSOLV ) THEN
+      IF ( LSOLV ) THEN
 
 !*       1.6.1  PERCENTAGE OF CLAY WITHIN THE SOIL
 

@@ -5,7 +5,7 @@
 !     Purpose.
 !     --------
 ! receive a distributed output grid point field from the required 
-! processors, as per the NPROCA/NPROCB distribution.
+! processors, as per the NPRGPNS/NPRGPEW distribution.
 
 !**   Interface.
 !     ----------
@@ -46,7 +46,7 @@
       USE YOMMP    , ONLY : NPRCIDS  ,NUMPROCFP
       USE YOMTAG   , ONLY : MTAGDISTGP
       USE YOMMPI   , ONLY : MREALT
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB
+      USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
       USE YOMFPG   , ONLY : NFPLEV   ,NFPRGPG  ,NFPRGPLX
 
       IMPLICIT LOGICAL (L)
@@ -54,12 +54,12 @@
       REAL PRCV (NFPRGPG)
       REAL PFLD (NFPRGPLX)
 
-      DO JB=1,NPROCB
-        DO JA=1,NPROCA
+      DO JB=1,NPRGPEW
+        DO JA=1,NPRGPNS
 
           IF( NPROC.GT.1 )THEN
 
-            IRCV = (JB-1)*NPROCA + JA
+            CALL SET2PE(IRCV,JA,JB,0,0)
             ITAG = MTAGDISTGP+(KPARAM*NFPLEV+KLEVEL)*NPROC+IRCV
             ILENB = NFPRGPLX
 

@@ -8,7 +8,7 @@
      &            NSMAX    ,NSPECG   ,NSPEC2G  ,NSPEC2   ,NS3D     ,
      &            NS2D     ,LGPQ     ,LSPQ     ,LSPO3    ,LSPL     ,
      &            LSPI     ,LGPQIN   ,NFPASS
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,NPRINTLEV,
+      USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,NPRTRW   ,
      &            LMESSP   ,LGPOROG
       USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
      &            CFNFGI   ,CFNANI
@@ -16,10 +16,11 @@
      &            NGRBLNSP ,NGRBD    ,NGRBO3
       USE YOMTAG   , ONLY : MTAGDISTSP
       USE YOMMPI   , ONLY : MINTET   ,MREALT
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETB   ,NSTRIN   ,
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETV   ,NSTRIN   ,
      &            NFLDIN   ,NINTYPE  ,NPROCM   ,NPTRLL   ,NBSETLEV ,
      &            NBSETSP  ,NCOMBFLEN
       USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
+      USE YOMVFP   , ONLY : LSPINT
 
 #ifdef DOC
 
@@ -80,6 +81,7 @@
 !        M. Fisher : 97-05-01 Set PSPSV to zero
 !        Modified 97-11-28 by E.Holm (Ozone included)
 !        M. Hamrud : 98-05-20 Distribute GRIB decoding
+!        M.Hamrud  : 98-08-10 Internal int. from low to high resolution
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -114,6 +116,8 @@
 !*       1.    INITIALIZE SPECTRAL FIELDS FROM GRIB FILE.
 !              ------------------------------------------
 
+
+      LLSPINT=LSPINT.AND.(KFILE.EQ.6.OR.KFILE.EQ.7)
 
       II=0
       DO JM=0,NSMAX
@@ -171,7 +175,7 @@
 !     specific humidity
 !     spectral humidity is required if grid-point fields do not exist
 
-        IF( LSPQ .OR. (LGPQ.AND..NOT.LGPQIN) )THEN
+        IF(LSPQ.OR.(LGPQ.AND..NOT.LGPQIN).OR.(LGPQ.AND.LLSPINT))THEN
           I=I+1
           IGRIBIO(1,I)=NGRBQ
           IGRIBIO(2,I)=JLEV
@@ -186,14 +190,13 @@
 !     ozone
 !     spectral ozone is needed in data assimilation
 
-!EH Do not attempt to read ozone until it is in the input file!!!
-!EH        IF( LSPO3 )THEN
-!EH          I=I+1
-!EH          IGRIBIO(1,I)=NGRBO3
-!EH          IGRIBIO(2,I)=JLEV
-!EH          IGRIBIO(3,I)=NBSETLEV(JLEV)
-!EH          IGRIBIO(4,I)=JLEV-NPTRLL(NBSETLEV(JLEV))+1
-!EH        ENDIF
+        IF( LSPO3 )THEN
+          I=I+1
+          IGRIBIO(1,I)=NGRBO3
+          IGRIBIO(2,I)=JLEV
+          IGRIBIO(3,I)=NBSETLEV(JLEV)
+          IGRIBIO(4,I)=JLEV-NPTRLL(NBSETLEV(JLEV))+1
+        ENDIF
 
 !     vorticity
 
@@ -238,6 +241,8 @@
       IUNITSH=NINISH
 
       WRITE(UNIT=NULOUT,FMT='(A)') ' READ SPECTRAL DATA FROM GRIB '
+      IF(LLSPINT) WRITE(NULOUT,'(A)')
+     & ' INPUT DATA AT DIFFERENT RESOLUTION'
       IF (KFILE.EQ.0) THEN
         CLFN=CFNISH
         WRITE(UNIT=NULOUT,FMT='(A,A)')
@@ -280,7 +285,11 @@
       I1SPEC=4*NSPECG*NINTLEN
       I2SPEC=NSPEC2G
 
-      LLFCALL=.TRUE.
+      IF (LLSPINT) THEN
+        LLFCALL=.FALSE.
+      ELSE
+        LLFCALL=.TRUE.
+      ENDIF
       LLEOF=.FALSE.
       ILAST=NPROC
       LLEOFP(:)=.FALSE.
@@ -359,6 +368,10 @@
      &       I6)')IERR
             CALL ABOR1(' SUSPECG : ERROR ON GRIBEX')
           ENDIF
+          IF (LLSPINT) THEN
+            ISMAXI=ISEC2(2)
+            CALL SUB_SPINT(ZFPDAT,I2SPEC,ISMAXI,NSMAX)
+          ENDIF
 
           IPARAM=ISEC1(6)
           ILEVEL=ISEC1(8)
@@ -372,7 +385,7 @@
 
 !      check some parameters
 
-          IF( ISEC2(2).NE.NSMAX )THEN
+          IF( ISEC2(2).NE.NSMAX .AND. .NOT. LLSPINT )THEN
             WRITE(NULERR,*) ' RESOLUTION OF MODEL ',NSMAX
      &       ,' ,OF INITIAL DATA ',ISEC2(2)
             CALL ABOR1(' SUSPECG: DATA HAS INCORRECT RESOLUTION')
@@ -428,10 +441,10 @@
 !     send spectral fields to processors
 
           IBSET=IGRIBIO(3,IFLD)
-          DO JA=1,NPROCA
+          DO JA=1,NPRTRW
             ILEN = NPOSSP(JA+1)-NPOSSP(JA)
             IF( ILEN.GT.0 )THEN
-              ISND = (IBSET-1) * NPROCA + JA
+              CALL SET2PE(ISND,0,0,JA,IBSET)
               ITAG=MTAGDISTSP+(IPARAM*NFLEVG+ILEVEL)*NPROC+ISND
               IF( NPROC.GT.1 )THEN
                 CALL MPE_SEND(ZFLD(NPOSSP(JA)),ILEN,MREALT,
@@ -466,7 +479,7 @@
             IBSET =IGRIBIO(3,IFLD)
             ILOCLV=IGRIBIO(4,IFLD)
           
-            IF( IBSET.EQ.MYSETB )THEN
+            IF( IBSET.EQ.MYSETV )THEN
 
               IF( NSPEC2.GT.0 )THEN
                 IRCV=JFLD
@@ -496,7 +509,8 @@
                 DO J=1,NSPEC2
                   PSPQ(ILOCLV,J)=ZFLD(J)
                 ENDDO
-              ELSEIF( IPARAM.EQ.NGRBQ.AND.LGPQ.AND..NOT.LGPQIN)THEN
+              ELSEIF( IPARAM.EQ.NGRBQ.AND.LGPQ.AND.
+     &           (.NOT.LGPQIN.OR.LLSPINT))THEN
                 CONTINUE
               ELSEIF( IPARAM.EQ.NGRBO3) THEN
                 DO J=1,NSPEC2
@@ -521,7 +535,8 @@
             ENDIF
 
 !      1.5  INITIALIZE GRID-POINT FIELD FROM SPECTRAL
-            IF( IPARAM.EQ.NGRBQ.AND.LGPQ.AND..NOT.LGPQIN)THEN
+            IF( IPARAM.EQ.NGRBQ.AND.LGPQ.AND.
+     &       (.NOT.LGPQIN.OR.LLSPINT))THEN
               CALL SUSPGPG(ZFLD,IPARAM,ILEVEL,LLFCALL)
               LLFCALL=.FALSE.
             ENDIF
@@ -587,15 +602,6 @@
 !*       1.8   SCALAR VARIABLES
       IF(NFPASS.NE.0) THEN
         PSPSV (:,:,:) = 0.0
-      ENDIF
-!EH Ozone put to zero, until it is in the input file
-!*       1.9   OZONE
-      IF (LSPO3) THEN
-        DO JLEV=1,NFLEVL
-          DO JNM=1,NSPEC2
-            PSPO3(JLEV,JNM)=0.0
-          ENDDO
-        ENDDO
       ENDIF
 
 !     ------------------------------------------------------------------

@@ -14,11 +14,11 @@
       USE YOMNMIA  , ONLY : NVMODM   ,NVMODJB  ,LNMIRQ   ,LTIDEDG  ,
      &            LTIDCEP  ,LFLTBAL  ,LIFILT   ,LTRANS   ,LRGENE
       USE YOMLFI   , ONLY : LOPDIL   ,LOPROT
-      USE YOMCT0   , ONLY : NTASKS   ,NPROC    ,NPROCB   ,NMESSP   ,
+      USE YOMCT0   , ONLY : NTASKS   ,NPROC    ,NPRTRV   ,NMESSP   ,
      &            LMLTSK   ,LIOHOU   ,LMESSP
       USE YOMMUL   , ONLY : NTSKCA   ,N        ,NSTKSZ   ,NSTKINC
       USE YOMIOS   , ONLY : NIOSPH   ,NIOHOU
-      USE YOMMP    , ONLY : MYPROC   ,MYSETB   ,NPTRCV   ,NPTRTV   ,
+      USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NPTRCV   ,NPTRTV   ,
      &            NVMODIST ,NCPEC2V  ,NTPEC2V
 
 #ifdef DOC
@@ -96,7 +96,7 @@
 #endif
       IMPLICIT LOGICAL(L)
 
-      INTEGER KUMVMO(NPROCB)
+      INTEGER KUMVMO(NPRTRV)
 
 !*******************************************************
 !**  ARRAYS ON THE T"NTMAX" OF THE TRANSFORMED SPHERE **
@@ -141,7 +141,7 @@
       ENDIF
 
       IF (LTRANS.OR.(.NOT.LLTRAGEO)) THEN
-        IF (NPROCB.GT.1) THEN
+        IF (NPRTRV.GT.1) THEN
 
 !         transposition to vertical spectral columns   :PxxxDI-->ZxxxDIG
 
@@ -171,7 +171,7 @@
      &                KVMOD,-1,IMODE)
         ENDIF
       ELSE
-        IF (NPROCB.GT.1) THEN
+        IF (NPRTRV.GT.1) THEN
 
 !         transposition to vertical spectral columns   :PxxDI-->ZxxDIG
 
@@ -432,7 +432,7 @@
           IF ((KSPACE.EQ.1).AND.(KMODE.GE.3)
      &                     .AND. LRGENE .AND. .NOT.LFLTBAL) THEN
             DO JK=1,KVMODPP
-              IK=NVMODIST(JK,MYSETB)
+              IK=NVMODIST(JK,MYSETV)
               ZENERIL(:,JK)=0.
               DO JMLOC=1,NUMP
                 IM=MYMS(JMLOC)
@@ -462,7 +462,7 @@
      &                       KUMVMO,ZENERIL,ZENERI)
           ENDIF
 
-          IF (NPROCB.GT.1) THEN
+          IF (NPRTRV.GT.1) THEN
 
 !           transposition to subset of normal modes         :ZVDTT-->ZVDTT1
 
@@ -503,7 +503,7 @@
               ZENERIL(:,JK)=0.
               DO JMLOC=1,NUMP
                 IM=MYMS(JMLOC)
-                IK=NVMODIST(JK,MYSETB)
+                IK=NVMODIST(JK,MYSETV)
                 IF (IM.EQ.0) THEN
                   DO JN=IM,NSMAX
                     I = NACM0(IM)+(JN-IM)*2
@@ -530,7 +530,7 @@
      &                       KUMVMO,ZENERIL,ZENERI)
           ENDIF
 
-          IF (NPROCB.GT.1) THEN
+          IF (NPRTRV.GT.1) THEN
 
 !           transposition from subset of normal modes    :ZVDTR-->ZVDTR1
 

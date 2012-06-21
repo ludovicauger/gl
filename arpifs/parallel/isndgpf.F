@@ -5,7 +5,7 @@
 !     Purpose.
 !     --------
 ! distribute and send an input grid point field to the required processors, 
-! as per the NPROCA/NPROCB distribution.
+! as per the NPRGPNS/NPRGPEW distribution.
 
 !**   Interface.
 !     ----------
@@ -46,7 +46,7 @@
      &            NFRSTLAT ,NLSTLAT
       USE YOMTAG   , ONLY : MTAGDISTGP
       USE YOMMPI   , ONLY : MREALT
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB
+      USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG
       USE YOMGEM   , ONLY : NLOENG   ,NGPTOTMX
 
@@ -56,8 +56,8 @@
       REAL,INTENT(OUT)    :: PFLD (NGPTOTMX)
       INTEGER,INTENT(IN)  :: KPARAM,KLEVEL
 
-      DO JB=1,NPROCB
-        DO JA=1,NPROCA
+      DO JB=1,NPRGPEW
+        DO JA=1,NPRGPNS
 
           IGLOFF=NPTRFRSTLAT(JA)
           IGL1 = NFRSTLAT(JA)
@@ -87,7 +87,7 @@
           ENDDO
 
           IF( ILEN.GT.0 )THEN
-            ISND =(JB-1)*NPROCA + JA
+            CALL SET2PE(ISND,JA,JB,0,0)
             ITAG=MTAGDISTGP+(KPARAM*NFLEVG+KLEVEL)*NPROC+ISND
             IF( NPROC.GT.1 )THEN
               CALL MPE_SEND(PFLD,ILEN,MREALT,NPRCIDS(ISND),

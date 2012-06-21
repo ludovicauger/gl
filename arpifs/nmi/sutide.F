@@ -4,13 +4,13 @@
       USE YOMMSC   , ONLY : NINTLEN  ,NREALEN
       USE YOMDIM   , ONLY : NXMAX
       USE YOMCST   , ONLY : RDAY     ,R
-      USE YOMLUN   , ONLY : NULOUT   ,NTIDE    ,NULERR
+      USE YOMLUN   , ONLY : NULOUT   ,NULERR   ,NTIDE
       USE YOMNMIA  , ONLY : CNMTIDE  ,NVMOD    ,NTIDLEN  ,NVMODT   ,
      &            NTIDL    ,NTIDMAX  ,NXTIDE
       USE YOMNMIB  , ONLY : TIDE
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-      USE YOMCT0   , ONLY : NPROC    ,NPROCB   ,LARPEGEF ,LMESSP
-      USE YOMMP    , ONLY : MYSETA   ,NPROCM   ,NVMODIST
+      USE YOMCT0   , ONLY : NPROC    ,NPRTRV   ,LARPEGEF ,LMESSP
+      USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NVMODIST
 
 #ifdef DOC
 
@@ -406,7 +406,7 @@
             WRITE(UNIT=CLWARN,
      &       FMT='(''TIDAL DATA AT -'',I2,''H MISSING & REPLACED !'')')
      &       JR*6
-            WRITE(NULERR,*) CLWARN
+            CALL REMARK2(CLWARN)
 
 ! The article is missing and can't be replaced
           ELSEIF (.NOT.LLPRES(JR,0) .AND. .NOT.LLPRES(JR,1)) THEN
@@ -417,7 +417,7 @@
      &       JR*6
             WRITE(UNIT=CLWARN,
      &       FMT='(''TIDAL DATA AT -'',I2,''H MISSING !'')') JR*6
-            WRITE(NULERR,*) CLWARN
+            CALL REMARK2(CLWARN)
 
           ENDIF
         ENDDO
@@ -542,7 +542,7 @@
 ! For the Message Passing version only one PE reads the tidal file
 
         LLREADTIDAL= .NOT.LMESSP.OR.
-     &   (LMESSP.AND.NPROCM(1).EQ.MYSETA.AND.NVMODIST(1,NPROCB).EQ.1)
+     &   (LMESSP.AND.NPROCM(1).EQ.MYSETW.AND.NVMODIST(1,NPRTRV).EQ.1)
         IF (LLREADTIDAL) THEN
           CALL PBOPEN(IUNITTD,CNMTIDE,'r',IRET)
           IF(IRET.NE.0) THEN

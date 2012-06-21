@@ -119,6 +119,7 @@
 
 
       DO JL=KSTART,KPROF
+        PTF5(JL,0)=PTF5(JL,1)
         PTF(JL,0)=PTF(JL,1)
       ENDDO
 

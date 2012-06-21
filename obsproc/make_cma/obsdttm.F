@@ -49,6 +49,7 @@
       USE YOMNUMC  , ONLY : NMDI     ,NCURCEN  ,NNEXCEN
       USE YOMCMHDR , ONLY : NYYOFF   ,NMMOFF   ,NDDOFF   ,NHHOFF   ,
      &            NMIOFF   ,NSSOFF
+      USE YOMIOD   , ONLY : NOUT
 
 #include "implic.h"
 
@@ -63,10 +64,21 @@
 
       IYEAR = NMDI
       IF(KY.NE.NMDI)          THEN
-        IF(KY.LT.NCENYEAL)            THEN
-          IY = NNEXCEN + KY
+
+!*          1.1.1.1     YEAR IS EXPECTED AS 4 DIGIT NUMBER, IF NOT
+!                       FOR YEAR SMALER THEN NCENYEAL(=25) 2000
+!                       ADDED, ATHERWISE 1900 IS ADDED
+
+        IF(KY.LT.1000)          THEN
+          IF(KY.LT.NCENYEAL)            THEN
+            IY = NNEXCEN + KY
+          ELSE
+            IY = NCURCEN + KY
+          ENDIF
+          WRITE(NOUT,'(''0OBSDTTM; YEAR: '',I10,
+     &                 '' HAS BEEN CONVERTED INTO: '',I10)') KY,IY
         ELSE
-          IY = NCURCEN + KY
+          IY  = KY
         ENDIF
         IYEAR = IY * NYYOFF
       ENDIF

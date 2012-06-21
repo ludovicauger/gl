@@ -1,5 +1,5 @@
-      SUBROUTINE CALINC(C,CREL,XKT,ETB,KCHAN,NCHAN,LNPF,DRAD,PROFB,
-     *                  PROFN,DPROF,IFAIL)
+      SUBROUTINE CALINC(C,CREL,XKT,ETB,KCHAN,NCHAN,LNPF,
+     *                  DRAD,PROFB,PROFN,DPROF,IFAIL)
 
 ! ROUTINE.
 ! --------
@@ -58,9 +58,7 @@
 
 ! Declarations
 ! ------------
-
-      IMPLICIT NONE
-
+#include "param_1dvar.h"
 !  Dummy Variables
 
       INTEGER, INTENT(IN)  :: NCHAN, LNPF

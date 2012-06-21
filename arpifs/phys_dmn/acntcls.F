@@ -8,7 +8,7 @@
 ! - INPUT  LOGIQUE
      &                    LDZ0H,
 ! - OUTPUT 1D .
-     &                    PQCLS,PRHCLS,PTCLS,PUCLS,PVCLS,
+     &                    PQCLS,PRHCLS,PTCLS,PUCLS,PVCLS,PZPCLS,
 ! - LOCK ARGUMENTS .
      &                    CDLOCK)
 
@@ -100,6 +100,7 @@
 ! PTCLS      : SORTIE DIAGNOSTIQUE DE LA TEMPERATURE A HTQ METEO.
 ! PUCLS      : SORTIE DIAGNOSTIQUE DU VENT EN X A HUV METEO.
 ! PVCLS      : SORTIE DIAGNOSTIQUE DU VENT EN Y A HUV METEO.
+! PZPCLS     : SORTIE DIAGNOSTIQUE DE PRESSION A HTQ METEO.
 
 !-----------------------------------------------------------------------
 
@@ -126,6 +127,7 @@
 !     Modifications.
 !     --------------
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
+!        98-08, Pressure at HTQ                      - V. Lorant   
 
 !-----------------------------------------------------------------------
 
@@ -146,7 +148,7 @@
      &    ,PCD(KLON),PCDN(KLON),PCDNH(KLON),PCH(KLON),PCPS(KLON)
      &    ,PDPHI(KLON),PDPHIT(KLON),PDPHIV(KLON),PQS(KLON),PSTAB(KLON)
      &    ,PTS(KLON),PQCLS(KLON),PRHCLS(KLON),PTCLS(KLON),PUCLS(KLON)
-     &    ,PVCLS(KLON)
+     &    ,PVCLS(KLON),PZPCLS(KLON)
 
 #include "fcttrm.h"
 
@@ -222,10 +224,11 @@
           ZDELTA=0.
         ENDIF
 
-        ZPCLS=PAPRS(JLON,KLEV)+ZRS*(PAPRSF(JLON,KLEV)-PAPRS(JLON,KLEV))
+        PZPCLS(JLON)=PAPRS(JLON,KLEV)+ZRS*(PAPRSF(JLON,KLEV)
+     &   -PAPRS(JLON,KLEV))
         ZEW= FOEW (PTCLS(JLON),ZDELTA)
-        PRHCLS(JLON)=(ZPCLS*PQCLS(JLON)*(RETV+1.))/(ZEW*(1.+RETV
-     &   *PQCLS(JLON)))
+        PRHCLS(JLON)=(PZPCLS(JLON)*PQCLS(JLON)*(RETV+1.))/
+     &   (ZEW*(1.+RETV*PQCLS(JLON)))
       ENDDO
 
       RETURN

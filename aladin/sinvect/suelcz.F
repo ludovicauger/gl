@@ -227,38 +227,45 @@
         IF (ZZELON2.LT.0) ZZELON2=ZZELON2+360.
         ZZELAT1=ELAT1*180./RPI
         ZZELAT2=ELAT2*180./RPI
-        LLBWEST=(ZZELON1.LE.ZZALON1)
-        LLBEAST=(ZZELON2.GE.ZZALON3)
+        LLBWEST=((ZZELON1.LE.ZZALON1).AND.((ZZALON1-ZZELON1).LT.180.)
+     &    .OR.   (ZZELON1.GE.ZZALON1).AND.((ZZELON1-ZZALON1).GT.180.))
+        LLBEAST=((ZZELON2.GE.ZZALON3).AND.((ZZELON2-ZZALON3).LT.180.)
+     &    .OR.   (ZZELON2.LE.ZZALON3).AND.((ZZALON3-ZZELON2).GT.180.))
         LLBNORTH=(ZZELAT2.GE.ZZALAT1)
         LLBSOUTH=(ZZELAT1.LE.ZZALAT3)
         IF (.NOT.LLBWEST) THEN
           WRITE(NULOUT,*) 'GRIDPOINT PROJECTION EXCEEDS THE WESTERN ',
      &     'EDGE OF THE ALADIN DOMAIN'
+          WRITE(NULOUT,*) 'ELON1 = ',ELON1,' ALON1 = ',ALON1
           CALL ABOR1('SUELCZ: WRONG ALON1 OR ELON1')
         ENDIF
         IF (.NOT.LLBEAST) THEN
           WRITE(NULOUT,*) 'GRIDPOINT PROJECTION EXCEEDS THE EASTERN ',
      &     'EDGE OF THE ALADIN DOMAIN'
+          WRITE(NULOUT,*) 'ELON2 = ',ELON2,' ALON3 = ',ALON3
           CALL ABOR1('SUELCZ: WRONG ALON3 OR ELON2')
         ENDIF
         IF (.NOT.LLBNORTH) THEN
           WRITE(NULOUT,*) 'GRIDPOINT PROJECTION EXCEEDS THE NORTHERN ',
      &     'EDGE OF THE ALADIN DOMAIN'
+          WRITE(NULOUT,*) 'ELAT2 = ',ELAT2,' ALAT1 = ',ALAT1
           CALL ABOR1('SUELCZ: WRONG ALAT1 OR ELAT2')
         ENDIF
         IF (.NOT.LLBSOUTH) THEN
           WRITE(NULOUT,*) 'GRIDPOINT PROJECTION EXCEEDS THE SOUTHERN ',
      &     'EDGE OF THE ALADIN DOMAIN'
+          WRITE(NULOUT,*) 'ELAT1 = ',ELAT1,' ALAT3 = ',ALAT3
           CALL ABOR1('SUELCZ: WRONG ALAT3 OR ELAT1')
         ENDIF
-      ELSEIF (LELAM.AND.(.NOT.LOCNORM)) THEN
+      ELSEIF (LELAM.AND.(.NOT.LOCNORM).AND.(NCONF.EQ.601)) THEN
         WRITE(NULOUT,*) 'GRIDPOINT PROJECTION ON THE WHOLE ALADIN ',
      &     'DOMAIN'
         ALON1=ELON1*180./RPI
         ALON3=ELON2*180./RPI
         ALAT1=ELAT2*180./RPI
         ALAT3=ELAT1*180./RPI
-        LOCNORM=.TRUE.
+! the line below will not be activated presently (cf)
+        IF (LOCNORM) LOCNORM=.TRUE.
       ENDIF
 
 !     -----------------------------------------------------------------
@@ -277,8 +284,8 @@
       WRITE(NULOUT,'('' Number of TL evolution    = '',I10)') NEIGEVO
       WRITE(NULOUT,'('' Norm definition NLANNORM: 1 for Tot energy'')')
       WRITE(NULOUT,'(''                           2     Kin energy'')')
-      WRITE(NULOUT,'(''                           3     vor-square'')')
-      WRITE(NULOUT,'(''                           4     psi-square'')')
+      WRITE(NULOUT,'(''                           3     vor-Square'')')
+      WRITE(NULOUT,'(''                           4     psi-Square'')')
       WRITE(NULOUT,'(''                           5     rot-kin en'')')
       WRITE(NULOUT,'(''                 NLANNORM= '',I10)') NLANNORM
       WRITE(NULOUT,'('' Coeff for q-term in tot-en= '',E26.20)') 

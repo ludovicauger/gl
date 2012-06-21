@@ -13,7 +13,8 @@
      &            CNXCSF   ,CNXSSR   ,CNXTSR   ,CNIVEG   ,CNALSN   ,
      &            CNSNDE   ,CNFDSW   ,CNCUSS   ,CNCVSS   ,CNFIS    ,
      &            CNDPAT   ,CND2     ,CNARG    ,CNSAB    ,CNRSMIN  ,
-     &            CNLAN    ,CNCDSW   ,CNCSSW   ,CNRDSW   ,CNBSR
+     &            CNLAN    ,CNCDSW   ,CNCSSW   ,CNRDSW   ,CNBSR    ,
+     &            CNZ0H    ,CNLAI
       USE YOMFPC   , ONLY : WSXO     ,WDXO     ,NFPCLI
       USE YOMCST   , ONLY : RG       ,RTT
       USE YOMSTA   , ONLY : RDTDZ1
@@ -97,7 +98,7 @@
 
       INTEGER,  INTENT(IN) :: KST, KEND, KFPROMA, KFIELDS, KAUX, KCLI
       REAL,     INTENT(IN) :: PAUX(KFPROMA,KAUX), PCLI(KFPROMA,KCLI)
-      CHARACTER,INTENT(IN) :: CDNAME*16(KFIELDS)
+      CHARACTER,INTENT(IN) :: CDNAME(KFIELDS)*16
       LOGICAL,  INTENT(IN) :: LDUSE
 
       REAL,  INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
@@ -548,46 +549,27 @@
         ELSEIF (CDNAME(JF).EQ.CNAL) THEN
 !         Albedo
           IF (LMPHYS) THEN
-            IF (MFPLSMO.GT.0) THEN
-              ZLSM(KST:KEND)=PCLI(KST:KEND,MFPLSMO)
-            ELSEIF(LDUSE.AND.MAACT.GT.0) THEN
-              ZLSM(KST:KEND)=PAUX(KST:KEND,MAACT)
-            ELSEIF (IAACT.GT.0) THEN
-              ZLSM(KST:KEND)=PROW(KST:KEND,IAACT)
-            ELSE
-              CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
-            ENDIF
+            ICOR=6
             ZMIN(KST:KEND)=SALBN
             ZMAX(KST:KEND)=SALBX
-! temporarily : 
+          ELSE
+            ICOR=0
+          ENDIF
+        ELSEIF (CDNAME(JF).EQ.'SURFALBEDO.COMPL') THEN
+!         Albedo complementaire
+          IF (LMPHYS) THEN
             ICOR=6
-! to be carefully validated later : 
-!            ICOR=8
-!            ZSEA(KST:KEND)=SALBM
-!
+            ZMIN(KST:KEND)=SALBN
+            ZMAX(KST:KEND)=SALBX
           ELSE
             ICOR=0
           ENDIF
         ELSEIF (CDNAME(JF).EQ.CNEMIS) THEN
 !         Emissivity
           IF (LMPHYS) THEN
-            IF (MFPLSMO.GT.0) THEN
-              ZLSM(KST:KEND)=PCLI(KST:KEND,MFPLSMO)
-            ELSEIF(LDUSE.AND.MAACT.GT.0) THEN
-              ZLSM(KST:KEND)=PAUX(KST:KEND,MAACT)
-            ELSEIF (IAACT.GT.0) THEN
-              ZLSM(KST:KEND)=PROW(KST:KEND,IAACT)
-            ELSE
-              CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
-            ENDIF
+            ICOR=6
             ZMIN(KST:KEND)=SEMIN
             ZMAX(KST:KEND)=SEMIX
-! temporarily :
-            ICOR=6
-! to be carefully validated later :
-!            ICOR=8
-!            ZSEA(KST:KEND)=SEMIM
-!
           ELSE
             ICOR=0
           ENDIF
@@ -600,7 +582,8 @@
           ELSE
             ICOR=0
           ENDIF
-        ELSEIF (CDNAME(JF).EQ.CNSR.OR.CDNAME(JF).EQ.CNBSR) THEN
+        ELSEIF (CDNAME(JF).EQ.CNSR.OR.CDNAME(JF).EQ.CNBSR.OR.
+     &          CDNAME(JF).EQ.CNZ0H) THEN
 !         Roughness lenth * g
           IF (LMPHYS) THEN
             IF (MFPLSMO.GT.0) THEN
@@ -642,6 +625,14 @@
             ICOR=6
             ZMIN(KST:KEND)=SSABN
             ZMAX(KST:KEND)=SSABX
+          ELSE
+            ICOR=0
+          ENDIF
+        ELSEIF (CDNAME(JF).EQ.CNLAI) THEN
+!         Leaf Area Index
+          IF (LMPHYS) THEN
+            ICOR=4
+            ZMIN(KST:KEND)=0.
           ELSE
             ICOR=0
           ENDIF

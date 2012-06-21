@@ -9,7 +9,7 @@
      &            NFPGT1   ,NFPAUXB  ,NFPGT0B
       USE YOMDPHY  , ONLY : NGP      ,NGP5
       USE YOMCT0   , ONLY : CNMEXP   ,NCONF    ,NTASKS   ,NSTART   ,
-     &            NSTOP    ,NPROCA   ,LCRAYPVP ,LMLTSK   ,LIOLPOL  ,
+     &            NSTOP    ,NPRTRW   ,LCRAYPVP ,LMLTSK   ,LIOLPOL  ,
      &            LIOFOU1  ,LIOTMDT  ,LIODTND  ,LIOFOU15 ,LIOGPP   ,
      &            LIOGP5   ,LIOCFU   ,LIOXFU   ,LIOHOU   ,LIOPIN   ,
      &            LIOGPUA  ,LFPOS    ,LIOGAUX  ,LOBSC1   ,LMESSP   ,
@@ -269,7 +269,7 @@
         NBLIOLP  = 1
         NIOBFLP  = 1
         IF (LMESSP) THEN
-          NLEI3D   = (NLEI3-1)/NPROCA+1
+          NLEI3D   = (NLEI3-1)/NPRTRW+1
           NSPOLEGD = NSPOLEG
         ELSE
           NLEI3D   = 1

@@ -75,7 +75,7 @@
      &       ,IVOI,ITMN,IDIMLO,IDIMGL,IBOX,IPOSD
      &       ,IPOWN,IPONM,IPAQC,IPLQC,IPBOX,IPLAT,IPLON
      &       ,IPABN,IPOPT,IPDPT,IPVOI,ILEVB
-     &       ,I_OUT,IKEY,IXDIM,IY,IX,IYDIM
+     &       ,I_OUT,IXDIM,IY,IX,IYDIM
      &       ,INCORO,IXGL,IXGLL,IXL,ISRCHFGT
      &       ,JOBS,J,JNLV,J1,J2,JC
       integer iret, isize
@@ -253,16 +253,11 @@
 !*          2.5   SORT USING UNIQUE OBSERVATION SEQUENCE NUMBER
 !*                SORT ONCE AGAIN USING BOX NUMBER THIS TIME
 
-!      IKEY = IPONM
-!      CALL KEYSORT(NULOUT,IKEY,ZGLARR,ITMN,IDIMGL)
-!      IKEY = IPBOX
-!      CALL KEYSORT(NULOUT,IKEY,ZGLARR,ITMN,IDIMGL)
-
-      mkey(1) = IPBOX
-      mkey(2) = IPONM
-      isize = IDIMGL
-      CALL KEYSORT(iret, ZGLARR, isize,
-     &             multikey=mkey, transposed=.TRUE.)
+      MKEY(1) = IPBOX
+      MKEY(2) = IPONM
+      ISIZE = IDIMGL
+      CALL KEYSORT(IRET, ZGLARR, ISIZE,
+     &             MULTIKEY=MKEY, TRANSPOSED=.TRUE.)
 
 
 !*

@@ -549,26 +549,28 @@
 
 !*          3.2.2       GET TOP/REFERENCE LEVEL PRESSURE/FLAG
 
-        ZTPRES  = RMDI
-        ITPFLG  = 0
-        IPRESCD = NMDI
-        ZRPRES  = RMDI
-        IRPFLG  = 0
-        IPFLG   = 0
+        ZTPRES    = RMDI
+        ITPFLG    = 0
+        IPRESCD   = NMDI
+        ZRPRES    = RMDI
+        IRPFLG    = 0
+        IPFLG     = 0
+        LLBIASCPT = .FALSE.
         CALL GETPRES(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LLQC,LLBIAS,IOFFSET,
-     &   ZTPRES,ITPFLG,IPRESCD,ZRPRES,IRPFLG             )
+     &   ZTPRES,ITPFLG,IPRESCD,ZRPRES,IRPFLG,LLBIASCPT)
         IPFLG   = MAX(IPFLG,ITPFLG,IRPFLG)
 
 !*          3.2.3       GET PWC
 
-        ZPWC   = RMDI
-        IPWCFLG= 0
+        ZPWC        = RMDI
+        IPWCFLG     = 0
+        LLBIASCPWCT = .FALSE.
         IF(NBUFRVSE(  6,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 340
         CALL GETPWC(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &   KN,PVALUES,KDIM1,KDIM2,
-     &   LLQC,LLBIAS,IOFFSET,ZPWC,IPWCFLG                )
+     &   LLQC,LLBIAS,IOFFSET,ZPWC,IPWCFLG,LLBIASCPWCT)
 
 !*          3.3         PWC CMA BODY CREATION
 

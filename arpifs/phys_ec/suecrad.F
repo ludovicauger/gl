@@ -122,7 +122,7 @@
       ELSEIF(NSMAX.EQ.63) THEN
         NRPROMA=48
       ELSE    
-        NRPROMA=20
+        NRPROMA=64
       ENDIF  
 
 !*         1.2      PRESET SWITCHES IN *YOESAT*

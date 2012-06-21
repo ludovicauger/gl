@@ -257,8 +257,6 @@
       REAL ZUF     (KPROMA)
       REAL ZVF     (KPROMA)
       REAL ZTF     (KPROMA)
-!     * ZIL will become useless when removing sequence 2.02 in ELASCAW
-      REAL ZIL
 
 !     ------------------------------------------------------------------
 
@@ -328,8 +326,7 @@
      &   ,ZVCUICOUSELESS,1,1.0
      &   ,ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0)
      &   ,ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVDERWUSELESS
-     &   ,ZHVWUSELESS,ZIL
-     &   )
+     &   ,ZHVWUSELESS)
 
       ELSE
 

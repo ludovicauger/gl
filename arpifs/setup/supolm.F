@@ -7,7 +7,7 @@
       USE YOMIOS   , ONLY : NLEI3D   ,NSPOLEGD
       USE YOMMUL   , ONLY : M
       USE YOMLEG   , ONLY : RPNM
-      USE YOMMP    , ONLY : MYSETA   ,NLATLS   ,NLATLE
+      USE YOMMP    , ONLY : MYSETW   ,NLATLS   ,NLATLE
 
 #ifdef DOC
 
@@ -65,6 +65,9 @@
       DOUBLE PRECISION DDG(0:NTMAX+1),DDH(0:NTMAX+1),DDI(0:NTMAX+1)
 !     LOCAL:
       DOUBLE PRECISION DLPOL(0:NTMAX+1,0:NTMAX+1)
+
+      INTEGER, PARAMETER :: JPKS=KIND(PNM)
+
 !     ------------------------------------------------------------------
 
 !*       1.    LOOP OVER rows of latitude.
@@ -86,9 +89,9 @@
             DO JN=NTMAX+1,JM,-1
               INM=INM+1
               IF(LIOLPOL) THEN
-                PNM(IGL,INM)=SNGL(DLPOL(JM,JN))
+                PNM(IGL,INM)=REAL(DLPOL(JM,JN),JPKS)
               ELSE
-                RPNM(IGL,INM)=SNGL(DLPOL(JM,JN))
+                RPNM(IGL,INM)=REAL(DLPOL(JM,JN),JPKS)
               ENDIF   
             ENDDO
           ENDDO
@@ -98,7 +101,7 @@
 ! Distributed memory version parallelised by distributing latitudes
 
       ELSE
-        DO JGL=NLATLS(MYSETA),NLATLE(MYSETA)
+        DO JGL=NLATLS(MYSETW),NLATLE(MYSETW)
           DO JN=0,NTMAX+1
             DO JM=0,NTMAX+1
               DLPOL(JM,JN)=0.D0
@@ -107,11 +110,11 @@
           CALL SUPOL(NTMAX+1,DDMU(JGL),DLPOL,DDA,DDB,DDC,DDD,DDE
      &     ,DDF,DDG,DDH,DDI)
           INM=0
-          IGLLOC = JGL - NLATLS(MYSETA) + 1
+          IGLLOC = JGL - NLATLS(MYSETW) + 1
           DO JM=0,NSMAX
             DO JN=NTMAX+1,JM,-1
               INM=INM+1
-              PNM(IGLLOC,INM)=SNGL(DLPOL(JM,JN))
+              PNM(IGLLOC,INM)=REAL(DLPOL(JM,JN),JPKS)
             ENDDO
           ENDDO
         ENDDO

@@ -45,8 +45,8 @@
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,
      &            NPROMA   ,NFGPUA   ,NSMAX    ,NSPEC2   ,NUMP     ,
-     &            LGPUA    ,LGPQ     ,LGPL     ,LGPI     ,LGPA     ,
-     &            LGPO3
+     &            LGPUA    ,LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,
+     &            LGPA
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : LIOGPUA  ,LMESSP
       USE YOMCT3   , ONLY : LGPQINSP
@@ -63,15 +63,15 @@
 
       REAL,TARGET  :: ZGPUA(NPROMA,NFGPUA)
       REAL,POINTER :: ZQT0 (:,:)
+      REAL,POINTER :: ZO3T0 (:,:)
       REAL,POINTER :: ZLT0 (:,:)
       REAL,POINTER :: ZIT0 (:,:)
       REAL,POINTER :: ZAT0 (:,:)
-      REAL,POINTER :: ZO3T0 (:,:)
       REAL,ALLOCATABLE :: ZZQT0(:,:)
+      REAL,ALLOCATABLE :: ZZO3T0(:,:)
       REAL,ALLOCATABLE :: ZZLT0(:,:)
       REAL,ALLOCATABLE :: ZZIT0(:,:)
       REAL,ALLOCATABLE :: ZZAT0(:,:)
-      REAL,ALLOCATABLE :: ZZO3T0(:,:)
       REAL,ALLOCATABLE :: ZSPQ(:)
 
       INTERFACE
@@ -114,6 +114,12 @@
         ZQT0 => ZGPUA(1:NPROMA,IPT+1:IPT+NFLEVG)
         IPT  = IPT +NFLEVG
       ENDIF
+      IF( LGPO3 )THEN
+        ALLOCATE (ZZO3T0(NBDYSZ,NFLEVG))
+        ZZO3T0(:,:)=0.0
+        ZO3T0 => ZGPUA(1:NPROMA,IPT+1:IPT+NFLEVG)
+        IPT  = IPT +NFLEVG
+      ENDIF
       IF( LGPL )THEN
         ALLOCATE  (ZZLT0(NBDYSZ,NFLEVG))
         ZZLT0(:,:)=0.0
@@ -130,12 +136,6 @@
         ALLOCATE (ZZAT0(NBDYSZ,NFLEVG))
         ZZAT0(:,:)=0.0
         ZAT0 => ZGPUA(1:NPROMA,IPT+1:IPT+NFLEVG)
-        IPT  = IPT +NFLEVG
-      ENDIF
-      IF( LGPO3 )THEN
-        ALLOCATE (ZZO3T0(NBDYSZ,NFLEVG))
-        ZZO3T0(:,:)=0.0
-        ZO3T0 => ZGPUA(1:NPROMA,IPT+1:IPT+NFLEVG)
         IPT  = IPT +NFLEVG
       ENDIF
 
@@ -179,6 +179,9 @@
                     IF(LGPQ.AND..NOT.LGPQINSP ) THEN
                       ZQT0(JROF,JLEV) = 0.0
                     ENDIF   
+                    IF(LGPO3) THEN
+                      ZO3T0(JROF,JLEV) = 0.0
+                    ENDIF
                     IF(LGPL ) THEN
                       ZLT0(JROF,JLEV) = 0.0
                     ENDIF   
@@ -187,9 +190,6 @@
                     ENDIF   
                     IF(LGPA) THEN
                       ZAT0(JROF,JLEV) = 0.0
-                    ENDIF
-                    IF(LGPO3) THEN
-                      ZO3T0(JROF,JLEV) = 0.0
                     ENDIF
                   ENDDO
                 ENDDO
@@ -205,6 +205,9 @@
                     IF(LGPQ) THEN
                       ZQT0(IROF,JLEV) = ZZQT0(JLON+NSTAGP(JGL),JLEV)
                     ENDIF
+                    IF(LGPO3) THEN   
+                      ZO3T0(IROF,JLEV)= ZZO3T0(JLON+NSTAGP(JGL),JLEV)
+                    ENDIF   
                     IF(LGPL) THEN   
                       ZLT0(IROF,JLEV) = ZZLT0(JLON+NSTAGP(JGL),JLEV)
                     ENDIF
@@ -214,9 +217,6 @@
                     IF(LGPA) THEN   
                       ZAT0(IROF,JLEV) = ZZAT0(JLON+NSTAGP(JGL),JLEV)
                     ENDIF
-                    IF(LGPO3) THEN   
-                      ZO3T0(IROF,JLEV)= ZZO3T0(JLON+NSTAGP(JGL),JLEV)
-                    ENDIF   
                   ENDDO
                 ENDDO
               ENDDO
@@ -248,6 +248,9 @@
                   IF( LGPQ.AND..NOT.LGPQINSP )THEN
                     ZQT0(J,JLEV)=0.0
                   ENDIF
+                  IF( LGPO3 )THEN
+                    ZO3T0(J,JLEV)=0.0
+                  ENDIF
                   IF( LGPL )THEN
                     ZLT0(J,JLEV)=0.0
                   ENDIF
@@ -257,12 +260,12 @@
                   IF( LGPA )THEN
                     ZAT0(J,JLEV)=0.0
                   ENDIF
-                  IF( LGPO3 )THEN
-                    ZO3T0(J,JLEV)=0.0
-                  ENDIF
                 ENDIF
                 IF( LGPQ )THEN
                   ZQT0(J,JLEV)=ZZQT0(JSTGLO+J-1,JLEV)
+                ENDIF
+                IF( LGPO3 )THEN
+                  ZO3T0(J,JLEV)=ZZO3T0(JSTGLO+J-1,JLEV)
                 ENDIF
                 IF( LGPL )THEN
                   ZLT0(J,JLEV)=ZZLT0(JSTGLO+J-1,JLEV)
@@ -272,9 +275,6 @@
                 ENDIF
                 IF( LGPA )THEN
                   ZAT0(J,JLEV)=ZZAT0(JSTGLO+J-1,JLEV)
-                ENDIF
-                IF( LGPO3 )THEN
-                  ZO3T0(J,JLEV)=ZZO3T0(JSTGLO+J-1,JLEV)
                 ENDIF
               ENDDO
             ENDDO
@@ -288,16 +288,22 @@
 !**************************
 
         IF (ALLOCATED(ZZQT0)) DEALLOCATE (ZZQT0)
+        IF (ALLOCATED(ZZO3T0)) DEALLOCATE (ZZO3T0)
         IF (ALLOCATED(ZZLT0)) DEALLOCATE (ZZLT0)
         IF (ALLOCATED(ZZIT0)) DEALLOCATE (ZZIT0)
         IF (ALLOCATED(ZZAT0)) DEALLOCATE (ZZAT0)
-        IF (ALLOCATED(ZZO3T0)) DEALLOCATE (ZZO3T0)
   
         WRITE(NULOUT,'(A,A)') ' SUGRIDUG1 : STATISTICS FOR ALL ',
      &      'GPUABUF FIELDS'
         IPT=1
         IF( LGPQ )THEN
           WRITE(NULOUT,'(A)') ' SPECIFIC HUMIDITY '
+          CALL GPNORM2(NFLEVG,IPT,NFGPUA,NIOGPUA,GPUABUF,
+     &     NLENGUB,NSTAGUB,LIOGPUA,NPCKFGU,NEXPBGU)
+          IPT  = IPT +NFLEVG
+        ENDIF
+        IF( LGPO3 )THEN
+          WRITE(NULOUT,'(A)') ' OZONE '
           CALL GPNORM2(NFLEVG,IPT,NFGPUA,NIOGPUA,GPUABUF,
      &     NLENGUB,NSTAGUB,LIOGPUA,NPCKFGU,NEXPBGU)
           IPT  = IPT +NFLEVG
@@ -316,12 +322,6 @@
         ENDIF
         IF( LGPA )THEN
           WRITE(NULOUT,'(A)') ' CLOUD FRACTION '
-          CALL GPNORM2(NFLEVG,IPT,NFGPUA,NIOGPUA,GPUABUF,
-     &     NLENGUB,NSTAGUB,LIOGPUA,NPCKFGU,NEXPBGU)
-          IPT  = IPT +NFLEVG
-        ENDIF
-        IF( LGPO3 )THEN
-          WRITE(NULOUT,'(A)') ' OZONE '
           CALL GPNORM2(NFLEVG,IPT,NFGPUA,NIOGPUA,GPUABUF,
      &     NLENGUB,NSTAGUB,LIOGPUA,NPCKFGU,NEXPBGU)
           IPT  = IPT +NFLEVG

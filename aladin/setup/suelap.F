@@ -37,8 +37,9 @@
 !        Original : 92-02-24
 !        Modified : 96-02-01 A. Horanyi reorganization of spectral arrays
 !        Modified : 97-11-13 A. Horanyi introduction of NVALUE and MVALUE
-!        Modified : 98-11-21 R. El Khatib remove NCPL2MG, NCPL4MG ; 
+!        Modified : 97-11-21 R. El Khatib remove NCPL2MG, NCPL4MG ; 
 !                      set NCPLM, NCPL2M, NCPL4M, NPME as global adresses
+!        Modified : 98-12-11 C.Fischer compute NESPZERO
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NUMP     ,NSPEC2   ,
@@ -50,10 +51,10 @@
       USE YEMLAP   , ONLY : NCPL2M   ,NCPL4M   ,NCPLM    ,NCPL2N   ,
      &            NCPL4N   ,NCPLN    ,RLEPDIN  ,RLEPINN  ,RLEPDIM  ,
      &            RLEPINM  ,NESM0    ,NESM0G   ,NPME     ,NPNE     ,
-     &            MVALUE
+     &            MVALUE   ,NESPZERO
       USE YEMMUL   , ONLY : NEWRMX
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMMP    , ONLY : MYSETA   ,NPROCM
+      USE YOMMP    , ONLY : MYSETW   ,NPROCM
 
       IMPLICIT LOGICAL(L)
 
@@ -128,7 +129,7 @@
       RLEPDIM(NPME(0))=0.
       RLEPINM(NPME(0))=0.
 
-      IF (LOUTPUT) THEN
+      IF (LOUTPUT.AND.NPRINTLEV.GE.1) THEN
         WRITE(UNIT=NULOUT,FMT='('' EIGEN-VALUES OF THE LAPLACIAN'')')
         WRITE(UNIT=NULOUT,FMT='('' TRANSFORMED SPHERE'')')
         WRITE(UNIT=NULOUT,FMT='(14(1X,E8.2))')RLEPDIM
@@ -152,7 +153,7 @@
       RLEPDIN(NPNE(0))=0.
       RLEPINN(NPNE(0))=0.
 
-      IF (LOUTPUT) THEN
+      IF (LOUTPUT.AND.NPRINTLEV.GE.1) THEN
         WRITE(UNIT=NULOUT,FMT='('' EIGEN-VALUES OF THE LAPLACIAN'')')
         WRITE(UNIT=NULOUT,FMT='('' TRANSFORMED SPHERE'')')
         WRITE(UNIT=NULOUT,FMT='(14(1X,E8.2))')RLEPDIN
@@ -172,7 +173,7 @@
       I=0
       DO JN=0,NSMAX
         DO JM=0,NCPLN(JN)-1
-          IF (NPROCM(JM).EQ.MYSETA) THEN
+          IF (NPROCM(JM).EQ.MYSETW) THEN
             DO JJP=1,4
               I=I+1
               NSPINDX(I)=NESM0(JM)+4*JN+(JJP-1)
@@ -225,7 +226,27 @@
         ENDDO     
       ENDIF
 
-      IF (LOUTPUT.AND.NPRINTLEV.GT.1) THEN
+!       Global adresses of those spectral coefficients which are always zero
+
+      NESPZERO(0) = NESM0G(0) + 1
+      I = 1
+! m=0
+      DO JN = 0,NSMAX
+        NESPZERO(I) = NESM0G(0) + 2 + 4*JN
+        I = I + 1
+        NESPZERO(I) = NESM0G(0) + 3 + 4*JN
+        I = I + 1
+      ENDDO
+! n=0
+      DO JM = 1,NMSMAX
+        NESPZERO(I) = NESM0G(JM) + 1
+        I = I + 1
+        NESPZERO(I) = NESM0G(JM) + 3
+        I = I + 1
+      ENDDO
+
+
+      IF (LOUTPUT.AND.NPRINTLEV.GE.1) THEN
         IF (ICONF.NE.0.AND.ICONF.NE.2) THEN
           WRITE(UNIT=NULOUT,FMT='(''    NSPINDXG   '')')
           WRITE(UNIT=NULOUT,FMT='(15(1X,I7))')(NSPINDXG(I),I=1,NSPEC2G)

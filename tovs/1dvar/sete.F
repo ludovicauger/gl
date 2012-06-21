@@ -1,4 +1,4 @@
-      SUBROUTINE SETE(ISERIES,ISATID,ISUBTYPE,PROFB,KSFTYP,IRETYP,
+      SUBROUTINE SETE(ISERIES,ISATID,ISUBTYPE,PSSVB,KSFTYP,IRETYP,
      *                NDVCH,KDVCH,TBSDEV,ETB)
 
 ! ROUTINE.
@@ -11,14 +11,14 @@
 
 ! INTERFACE.
 ! ----------
-!     CALL SETE(ISERIES,ISATID,ISUBTYPE,IRETYP,NDVCH,KDVCH,TBSDEV,ETB)
+!     CALL SETE(ISERIES,ISATID,ISUBTYPE,PSSV,IRETYP,NDVCH,KDVCH,TBSDEV,ETB)
 
 ! INPUT.
 ! ------
 !   ISERIES  - satellite series index from available list
 !   ISATID   - satellite id index from available list
 !   ISUBTYPE - satellite subtype index from available list
-!   PROFB  - Model profile
+!   PSSVB  - Model surface skin variables
 !   KSFTYP - Surface type 
 !   IRETYP - TOVS cloud clearing path
 !   NDVCH  - number of adjusting TOVS channels
@@ -40,13 +40,14 @@
 ! Rose Munro (July 97) Modified to include multiple satellite series, id's and subtypes
 ! Modified to include use over land by Roger Saunders (Apr 97)
 ! Rose Munro (Sept 97) Modified to include RTOVS
+! Rose Munro (Aug 98) Modified for new interface
 
 #include "param_1dvar.h"
 
 !  Dummy Variables
 
       INTEGER, INTENT(IN)  :: ISERIES,ISATID,ISUBTYPE
-      REAL,    INTENT(IN)  :: PROFB(JPTLNPF)
+      REAL,    INTENT(IN)  :: PSSVB(JPRTSSV)
       INTEGER, INTENT(IN)  :: KSFTYP, IRETYP
       INTEGER, INTENT(IN)  :: NDVCH
       INTEGER, INTENT(IN)  :: KDVCH(NDVCH)
@@ -86,7 +87,7 @@
 
           TBSDEV(J) = RMTBERR(ISERIES,ISATID,ISUBTYPE,IREC,KDVCH(J)) ! Sea
 ! Sea-ice 
-          IF((KSFTYP == 1) .AND. (PROFB(IOFS+3) <= 271.45)) THEN
+          IF((KSFTYP == 1) .AND. (PSSVB(1) <= 271.45)) THEN
             IF ( (KDVCH(J) == 6)  .OR. (KDVCH(J) == 7) .OR.
      *           (KDVCH(J) == 8)  .OR. (KDVCH(J) == 9) .OR.
      *           (KDVCH(J) == 10) .OR. (KDVCH(J) == 13) .OR.

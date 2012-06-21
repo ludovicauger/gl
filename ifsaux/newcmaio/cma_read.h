@@ -27,6 +27,7 @@ FUNC_NAME(const integer4 *unit,
 
       if (bin >= 0 && bin < pcmaio->io.numbins) {
 	IObin *pbin = &pcmaio->io.bin[bin];
+	char *filename = pbin->true_name;
 	FILE *fp = pbin->fp;
 	int bufsize = *kbufsize;
 
@@ -107,6 +108,16 @@ FUNC_NAME(const integer4 *unit,
 	  pbin->stat.bytes += rc * sizeof(DATA_TYPE);
 	  pbin->stat.num_trans++;
 	}
+#if TYPE_ID == real_8
+	{
+	  static Boolean check_it = 1;
+	  if (check_it) {
+	    CMA_flpchecker(FUNC_STR, 1, filename,
+			   pbuf, pbin->filepos, &rc,
+			   &check_it);
+	  }
+	}
+#endif
       }
       else {
 	/* Error : Attempt to use an invalid bin */

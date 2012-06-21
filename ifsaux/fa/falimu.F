@@ -11,6 +11,8 @@ C  (tous de Sortie)  KXTRON ==> Troncature maximum;
 C                    KXLATI ==> Nombre maximum de latitudes pole a pole;
 C                    KXLONG ==> Nombre maxi de longitudes par parallele.
 C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C

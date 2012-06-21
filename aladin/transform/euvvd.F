@@ -48,14 +48,15 @@
 !     R. El Khatib : 98-01-27 Tag
 !     R. El Khatib : 98-04-01 mean wind as argument of subroutine and
 !                             mandatory computation
+!     L. Gerard    : 98-12-04: NPRTRW, MYSETW
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGLG    ,NUMP
       USE YEMDIM   , ONLY : NDGLSUR
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,LMESSP   ,NPRINTLEV
+      USE YOMCT0   , ONLY : NPROC    ,NPRTRW   ,LMESSP   ,NPRINTLEV
       USE YEMGEO   , ONLY : EXWN     ,EYWN
       USE YEMLAP   , ONLY : NCPL2M
-      USE YOMMP    , ONLY : NPRCIDS  ,MYSETA   ,NPROCM
+      USE YOMMP    , ONLY : NPRCIDS  ,MYSETW   ,NPROCM
       USE YOMMPI   , ONLY : MREALT
       USE YOMLUN   , ONLY : NULOUT
 
@@ -112,13 +113,13 @@
           ENDDO
         ENDIF
 
-        IF (LMESSP.AND.NPROCA.GT.1.AND.KFLEV.GT.0) THEN
+        IF (LMESSP.AND.NPRTRW.GT.1.AND.KFLEV.GT.0) THEN
 
           IF (KM.EQ.0) THEN
             ZSPU(1:KFLEV)=PUB(1:KFLEV)
             ZSPU(KFLEV+1:2*KFLEV)=PVB(1:KFLEV)
-            DO JA=1,NPROCA
-              IF (JA.NE.MYSETA) THEN
+            DO JA=1,NPRTRW
+              IF (JA.NE.MYSETW) THEN
                 ISND = JA
                 ITAG=300000+KTAG*NPROC+JA
                 CALL MPE_SEND(ZSPU,2*KFLEV,MREALT,NPRCIDS(ISND),ITAG,
@@ -134,8 +135,8 @@
           ELSE
             IF (KMLOC.EQ.1) THEN
               IPROCM0=NPROCM(0)
-              IF (IPROCM0.NE.MYSETA) THEN
-                ITAG=300000+KTAG*NPROC+MYSETA
+              IF (IPROCM0.NE.MYSETW) THEN
+                ITAG=300000+KTAG*NPROC+MYSETW
                 ISND=IPROCM0
                 CALL MPE_RECV(ZSPU,2*KFLEV,MREALT,NPRCIDS(ISND),ITAG,
      &           0,0,0,ILEN,ISENDER,ITAGR,IERR)

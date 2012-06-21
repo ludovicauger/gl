@@ -7,7 +7,7 @@
      &            HDFRSV
       USE YOMGEM   , ONLY : NDGLU
       USE YOMLEG   , ONLY : RACTHE
-      USE YOMMP    , ONLY : MYSETB   ,NPTRLL
+      USE YOMMP    , ONLY : MYSETV   ,NPTRLL
       USE YOMFHD   , ONLY : RKDMN    ,RKVMN    ,RKTMN    ,RKQMN    ,
      &            RKSMN    ,RPWEN1   ,RPWEN2   ,RPWES1   ,
      &            RPWES2   ,RFHDVR   ,RFHDDV   ,RFHDT    ,RFHDQ    ,
@@ -165,7 +165,7 @@
         IF (NFTHER.GT.0) THEN
           IF (HDFRT.GT.1.) THEN
             DO JK = 1, NFLEVL
-              IKG=NPTRLL(MYSETB)-1+JK
+              IKG=NPTRLL(MYSETV)-1+JK
               DO JJ = IJST, NDGLG+1-IJST
                 PFBUF(JJ,ISTTF+2*JK-2) = PFBUF(JJ,ISTTF+2*JK-2)
      &           - RCORDIT(IKG)*PFBUF(JJ,ISTSPF)
@@ -176,7 +176,7 @@
             CALL DIFIMI(IJST,ILNMX,ILEN,NFLEVL,RFHDT
      &       ,RSCRT(IJST),RFTAL(1,0,KM),PFBUF(0,ISTTF))
             DO JK = 1, NFLEVL
-              IKG=NPTRLL(MYSETB)-1+JK
+              IKG=NPTRLL(MYSETV)-1+JK
               DO JJ = IJST, NDGLG+1-IJST
                 PFBUF(JJ,ISTTF+2*JK-2) = PFBUF(JJ,ISTTF+2*JK-2)
      &           + RCORDIT(IKG)*PFBUF(JJ,ISTSPF)
@@ -234,7 +234,7 @@
         IF (NFTHER.GT.0) THEN
           IF (HDFRT.GT.1.) THEN
             DO JK = 1, NFLEVL
-              IKG=NPTRLL(MYSETB)-1+JK
+              IKG=NPTRLL(MYSETV)-1+JK
               DO JJ = 0 , NDGLG+1
                 PFBUF(JJ,ISTTF+2*JK-2) = PFBUF(JJ,ISTTF+2*JK-2)
      &           - RCORDIT(IKG)*PFBUF(JJ,ISTSPF)
@@ -244,7 +244,7 @@
      &       ,RSCRT,RFTAL(1,0,0),PFBUF(0,ISTTF))
             DO JK = 1, NFLEVL
               DO JJ = 0 , NDGLG+1
-                IKG=NPTRLL(MYSETB)-1+JK
+                IKG=NPTRLL(MYSETV)-1+JK
                 PFBUF(JJ,ISTTF+2*JK-2) = PFBUF(JJ,ISTTF+2*JK-2)
      &           + RCORDIT(IKG)*PFBUF(JJ,ISTSPF)
               ENDDO

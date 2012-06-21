@@ -1,6 +1,8 @@
-      REAL FUNCTION FCHEBY(PX,KN)
+      FUNCTION FCHEBY(PX,KN)
 
 ! Calcul de la valeur du polynome de Chebyshev d'ordre KN au point PX
+
+      REAL FCHEBY
 
       IF (KN.LT.0) KN= -KN
 

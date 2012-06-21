@@ -89,7 +89,6 @@
      &                 istc,iendc,NPCKFANE,NEXPBANE,zane)
 
           do jk=istc,iendc
-!OCL NOVREC
             do jlev=1,NFLEVG
               zreel(jk+jkglo-1,jlev) = zane(jk,jlev+NANEBVO)
             enddo
@@ -114,7 +113,6 @@
               irof=NSTABUF(jlat)
               do jlon=1,ilon
                 irof = irof+1
-!OCL NOVREC
                 do jlev=1,NFLEVG
                   zreel(jlon+NSTAGP(jlat),jlev) =
      &                                        zane(irof,jlev+NANEBVO)
@@ -185,7 +183,6 @@
      &                 istc,iendc,NPCKFANE,NEXPBANE,zane)
 
           do jk=istc,iendc
-!OCL NOVREC
             do jlev=1,NFLEVG
               zane(jk,jlev+NANEBVO) = zreel(jk+jkglo-1,jlev)
             enddo
@@ -213,7 +210,6 @@
               irof=NSTABUF(jlat)
               do jlon=1,ilon
                 irof = irof+1
-!OCL NOVREC
                 do jlev=1,NFLEVG
                   zane(irof,jlev+NANEBVO) =
      &                         zreel(jlon+NSTAGP(jlat),jlev)

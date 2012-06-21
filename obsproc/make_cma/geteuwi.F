@@ -1,7 +1,8 @@
       SUBROUTINE GETEUWI(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
      &                   KFLPOS,KSBPOS,
      &                   KN,PVALUES,KDIM1,KDIM2,
-     &                   LDQC,LDBIAS,KOFFSET,PUWI,KUWIFLG  )
+     &                   LDQC,LDBIAS,KOFFSET,
+     &                   PUWI,KUWIFLG,LDBIASCVT)
 
 !**** SUBROUTINE GETEUWI - GET ESA UWI AND ITS FLAG
 
@@ -18,23 +19,25 @@
 !        CALL GETEUWI(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
 !                     KFLPOS,KSBPOS,
 !                     KN,PVALUES,KDIM1,KDIM2,
-!                     LDQC,LDBIAS,KOFFSET,PUWI,KUWIFLG  )
+!                     LDQC,LDBIAS,KOFFSET,
+!                     PUWI,KUWIFLG,LDBIASCVT)
 !     WHERE:
-!            KBOBTYP = BUFR OBS. TYPE
-!            KBCDTYP = BUFR CODE TYPE
-!            KBOTSQNO= BUFR OBS. TYPE SQ. NO.
-!            KFLPOS  = FLAG POS. ARRAY
-!            KSBPOS  = SUB. VALUES POS. ARRAY
-!            KN      = BUFR REPORT SQ. NO.  
-!            KBCDSQNO= BUFR CODE TYPE SQ. NO.
-!            PVALUES = EXPANDED VALUES
-!            KDIM1   = DIMENSION 1
-!            KDIM2   = DIMENSION 2
-!            LDQC    = QC INDICATOR
-!            LDBIAS  = BIAS CORRECTION INDICATOR
-!            KOFFSET = LOOKUP TABLE OFFSET
-!            PUWI    = UWI
-!            KUWIFLG = UWI FLAG
+!            KBOBTYP  = BUFR OBS. TYPE
+!            KBCDTYP  = BUFR CODE TYPE
+!            KBOTSQNO = BUFR OBS. TYPE SQ. NO.
+!            KFLPOS   = FLAG POS. ARRAY
+!            KSBPOS   = SUB. VALUES POS. ARRAY
+!            KN       = BUFR REPORT SQ. NO.  
+!            KBCDSQNO = BUFR CODE TYPE SQ. NO.
+!            PVALUES  = EXPANDED VALUES
+!            KDIM1    = DIMENSION 1
+!            KDIM2    = DIMENSION 2
+!            LDQC     = QC INDICATOR
+!            LDBIAS   = BIAS CORRECTION INDICATOR
+!            KOFFSET  = LOOKUP TABLE OFFSET
+!            PUWI     = UWI
+!            KUWIFLG  = UWI FLAG
+!            LDBIASCVT= BIAS CORRECTED VALUE TAKEN
 
 !        GETEUWI IS CALLED BY SUBROUTINES SCATSIN
 
@@ -107,7 +110,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IUWI  ,
-     &   ZUWI  ,IUWIFLG)
+     &   ZUWI  ,IUWIFLG,LDBIASCVT)
         PUWI    = ZUWI
         KUWIFLG = IUWIFLG
 !*

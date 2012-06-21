@@ -1,4 +1,4 @@
-      SUBROUTINE GETPRED(NX,KNPF,KLENPF,PROF,PRED)
+      SUBROUTINE GETPRED(NX,KNPF,PAV,PSSV,PRED)
 
 ! ROUTINE.
 ! --------
@@ -12,14 +12,14 @@
 
 ! INTERFACE.
 ! ----------
-!     CALL GETPRED(NX,KNPF,KLENPF,PRED,PROF)
+!     CALL GETPRED(NX,KNPF,KLENPF,PAV,PSSV,PRED)
 
 ! INPUT.
 ! ------
 !   NX        - Number of bias predictors used
 !   KNPF      - Number of profile vectors
-!   KLENPF    - Length of each profile vector
-!   PROF      - Array of profile vectors
+!   PAV       - Array of air variable profiles
+!   PSSV      _ Array of surface skin variables
 
 ! OUTPUT.
 ! -------
@@ -32,14 +32,16 @@
 ! -------
 !   Brett Harris (April 97)
 !   Modified to accept multiple profile (Sept 97)
+!   Modified for new interface by Rose Munro (Aug 98)
 
 #include "param_1dvar.h"
 
 !  Dummy Variables
 
 
-      INTEGER, INTENT(IN)  :: NX, KNPF, KLENPF
-      REAL,    INTENT(IN)  :: PROF(KLENPF,KNPF)
+      INTEGER, INTENT(IN)  :: NX, KNPF
+      REAL,    INTENT(IN)  :: PAV(JPRTLEV,JPRTAV,KNPF)
+      REAL,    INTENT(IN)  :: PSSV(JPRTSSV,KNPF)
       REAL,    INTENT(OUT) :: PRED(NX,KNPF)
 
 !  Common Blocks
@@ -55,11 +57,11 @@
 
 ! Start of Routine
 ! ----------------
-
       ALLOCATE(temp(JPRTLEV,KNPF))
       ALLOCATE(T_skin(KNPF))
       ALLOCATE(tv(JPRTLEV,KNPF))
       ALLOCATE(hum(JPRTLEV,KNPF))
+      PRED(:,:)=0.0
 
 !  Loop over profiles
 
@@ -67,11 +69,9 @@
 
 !    Get model profile
 
-        temp(1:JPRTLEV,JPF) = PROF(1:JPRTLEV,JPF)
-        hum(JPRTLEV-JPHUMLV+1:JPRTLEV,JPF) =
-     *             EXP(PROF(JPRTLEV+1:JPRTLEV+JPHUMLV,JPF))/1000.0
-        hum(1:JPRTLEV-JPHUMLV,JPF) = 0.0
-        T_skin(JPF) = PROF(IOFS+3,JPF)
+        temp(1:JPRTLEV,JPF) = PAV(1:JPRTLEV,1,JPF)
+        hum(1:JPRTLEV,JPF)  = PAV(1:JPRTLEV,2,JPF)
+        T_skin(JPF) = PSSV(1,JPF)
 
 !    Convert all temperatures to virtual temperatures
 
@@ -79,13 +79,13 @@
 
 !    Construct averages for NESDIS thick layers
 
-        pred(1,JPF) = Kth * 0.5 * SUM((tv(27:40,JPF) + tv(26:39,JPF))
-     *                * DLP(26:39))
-        pred(2,JPF) = Kth * 0.5 * SUM((tv(17:24,JPF) + tv(16:23,JPF))
-     *                * DLP(16:23))
+        pred(1,JPF) = Kth * 0.5 * SUM((tv(26:42,JPF) + tv(25:41,JPF))
+     *                * DLP(25:41))
+        pred(2,JPF) = Kth * 0.5 * SUM((tv(14:21,JPF) + tv(13:20,JPF))
+     *                * DLP(13:20))
         pred(3,JPF) = T_skin(JPF)
-        pred(4,JPF) = Kpc * 0.5 * SUM((hum(2:40,JPF) + hum(1:39,JPF))
-     *                * DP(1:39))
+        pred(4,JPF) = Kpc * 0.5 * SUM((hum(2:43,JPF) + hum(1:42,JPF))
+     *                * DP(1:42))
 
       ENDDO
 

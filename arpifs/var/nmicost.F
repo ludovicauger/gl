@@ -44,7 +44,8 @@
 !        Modified : 96-07-25 E.Andersson Fujitsu vectorisation
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NF3D     ,NSMAX    ,NSPEC2   ,NUMP
+      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NF3D     ,NSMAX    ,
+     &            NSPEC2   ,NUMP
       USE YOMDYN   , ONLY : NLOSP    ,SIPR     ,SITR
       USE YOMCOSJC , ONLY : FJCCOST  ,RINCLJC
       USE YOMCST   , ONLY : RD       ,RCPD
@@ -53,7 +54,7 @@
       USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN
       USE YOMVAR   , ONLY : ALPHAG
       USE YOMJG    , ONLY : NFGGRAV
-      USE YOMMP    , ONLY : NPSP
+      USE YOMMP    , ONLY : NPSP     ,MYLEVS
 
       IMPLICIT LOGICAL(L)
 
@@ -61,7 +62,8 @@
      &     PTDI(NFLEVL,NSPEC2),PSPDI(NSPEC2)
 
       REAL ZSIPR(NFLEVL)
-      REAL ZWK1(NFLEVL),ZWK2(NFLEVL),ZWK3(NFLEVL)
+      REAL ZWKL(NFLEVL,NUMP,3)
+      REAL ZWKG(NFLEVG,NUMP,3)
 
 !    -------------------------------------------------------------
 
@@ -79,7 +81,8 @@
 !              ------------------------
 
       DO JLEV=1,NFLEVL
-        ZSIPR(JLEV)=VAH(JLEV)-VAH(JLEV-1) + SIPR*VDELB(JLEV)
+        ILEV=MYLEVS(JLEV)
+        ZSIPR(JLEV)=VAH(ILEV)-VAH(ILEV-1) + SIPR*VDELB(ILEV)
       ENDDO
 
       IF(NLOSP.EQ.0) THEN
@@ -91,6 +94,8 @@
         PRINT *,' NMICOST -BAD NLOSP'
         CALL ABOR1('NMICOST - BAD NLOSP')
       ENDIF
+
+      ZWKL(:,:,:)=0.
 
 ! -----  VORTICITY, DIVERGENCE, TEMPERATURE, and SURFACE PRESSURE 
 
@@ -111,25 +116,22 @@
 !OCL NOALIAS
             DO JLEV=1,NFLEVL
               ZFACT1=RLAPIN(JN)*ZSIPR(JLEV)/2.*ALPHAG*ZCO
-              ZWK1(JLEV)=-ZMET*ZFACT1
-     &                   *PVORDI(JLEV,INM)**2
+              ZWKL(JLEV,JMLOC,1)=ZWKL(JLEV,JMLOC,1)-ZMET*ZFACT1
+     &                           *PVORDI(JLEV,INM)**2
               SPVOR(JLEV,INM) =SPVOR(JLEV,INM)-RINCLJC(1)
      &                         *ZFACT1*PVORDI(JLEV,INM)*2
 
-              ZWK2(JLEV)=-ZMET*ZFACT1
-     &                   *PDIVDI(JLEV,INM)**2
+              ZWKL(JLEV,JMLOC,2)=ZWKL(JLEV,JMLOC,2)-ZMET*ZFACT1
+     &                          *PDIVDI(JLEV,INM)**2
               SPDIV(JLEV,INM) =SPDIV(JLEV,INM)-RINCLJC(2)
-     &                         *ZFACT1*PDIVDI(JLEV,INM)*2
+     &                          *ZFACT1*PDIVDI(JLEV,INM)*2
 
               ZFACT2=RCPD*ZSIPR(JLEV)/SITR/2.*ALPHAG*ZCO
-              ZWK3(JLEV)=ZMET*ZFACT2
-     &                  *PTDI(JLEV,INM)**2
+              ZWKL(JLEV,JMLOC,3)=ZWKL(JLEV,JMLOC,3)+ZMET*ZFACT2
+     &                           *PTDI(JLEV,INM)**2
               SPT(JLEV,INM)   =SPT(JLEV,INM)+RINCLJC(3)
      &                         *ZFACT2*PTDI(JLEV,INM)*2
             ENDDO
-            FJCCOST(1,JMLOC)=FJCCOST(1,JMLOC)+SUM(ZWK1(:))
-            FJCCOST(2,JMLOC)=FJCCOST(2,JMLOC)+SUM(ZWK2(:))
-            FJCCOST(3,JMLOC)=FJCCOST(3,JMLOC)+SUM(ZWK3(:))
 
             IF (NPSP.EQ.1) THEN
               ZFACT3=RD*SITR*ZSIC/2.*ALPHAG*ZCO
@@ -141,6 +143,10 @@
           ENDDO
         ENDDO
       ENDDO
+
+      CALL GATHERJCVERT(ZWKL,ZWKG,3)
+
+      FJCCOST(1:3,:)=FJCCOST(1:3,:)+TRANSPOSE(SUM(ZWKG(:,:,:),DIM=1))
 
 
 !    -------------------------------------------------------------

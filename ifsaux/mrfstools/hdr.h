@@ -7,7 +7,7 @@
 #define MR2D 1297232452U /* 'MR2D' */
 
 #define MEGABYTE 1048576
-#define MBOX_DIV 2
+static int MBOX_DIV = 4;
 
 static int lock_id  = 0;
 static int lock_vb  = 1;
@@ -16,7 +16,7 @@ static int lock_err = 2;
 #ifdef MAINPROG
 int nproc  = 1;
 int myproc = 1;
-int mailbox_size = (4 * MEGABYTE)/MBOX_DIV;
+int mailbox_size = (4 * MEGABYTE)/4;
 int readsize = 4 * MEGABYTE;
 int writesize = 4 * MEGABYTE;
 int prealloc = 8 * MEGABYTE;
@@ -43,7 +43,7 @@ extern int *myrrpe;
 
 #define PHYSPROC(pe)   (((pe)-1)%nproc + 1)
 
-#define ALLOC(x,size)   x = valloc(sizeof(*x) * (size))
+#define ALLOC(x,size)   x = valloc(sizeof(*x) * MAX(1,(size)))
 #define FREE(x)         if (x) { free(x);  x = NULL; }
 #define STRDUP(s)       strdup(s)
 

@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <errno.h>
 
 int
 IOgetsize(const char *path, 
@@ -28,5 +29,37 @@ IOgetsize(const char *path,
   if (blksize)  *blksize  = blk_size;
 
   return rc;
+}
+
+
+int
+IOmkdir(const char *pathname)
+{
+  int created = 0;
+
+  if (strchr(pathname,'/')) {
+    int rc;
+    extern int errno;
+    struct stat buf;
+    char *dir = STRDUP(pathname);
+    char *last = strrchr(dir,'/');
+    if (last) *last = '\0';
+
+    rc = stat(dir, &buf);
+    if (rc != 0 && errno == ENOENT) {
+      char *cmd;
+      int len = strlen(BIN_MKDIR) + strlen(dir) + 2;
+      ALLOC(cmd,len);
+      sprintf(cmd,"%s %s",BIN_MKDIR,dir);
+      system(cmd);
+      FREE(cmd);
+      rc = stat(dir, &buf);
+    }
+    if (rc == 0) created = S_ISDIR(buf.st_mode);
+
+    FREE(dir);
+  }
+
+  return created;
 }
 

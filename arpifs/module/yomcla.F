@@ -6,6 +6,7 @@
 
       INTEGER NPNPP 
       INTEGER NFLIS 
+      INTEGER NLISSR
       REAL FACZ0 
       REAL FENVN 
       REAL FENVS 

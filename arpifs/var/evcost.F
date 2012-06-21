@@ -48,6 +48,7 @@
 !        F. Bouttier : 96-05-30 Improve GREPCOST printout
 !        R. El Khatib: 97-12-05 LFI portability
 !        L. Dragulanescu : 97 MAY 3DVAR ALADIN
+!        E.Andersson   98-08-18 TOVS control variable
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG   ,NF3D     ,NFD2D    ,NFC2D    ,
@@ -73,6 +74,7 @@
       USE YOMGLOBS , ONLY : NUSEQIND
       USE YOMOP    , ONLY : CFNFUN   ,CFNSNC
       USE YOMTNEWT , ONLY : LSIMPLE
+      USE YOMCVA   , ONLY : NVATOVV
 
       IMPLICIT LOGICAL(L)
 
@@ -80,8 +82,8 @@
       CHARACTER*16 CLSPNC,CLFUNC*16,CLAR1*5
       REAL ZSPALTG(NFLEVG,NF3D,0:NSMAX)
       REAL ZSPSURG(NFD2D,0:NSMAX)
-      REAL ZFBCOSTG(NF3D+NFD2D,0:NSMAX)
-      REAL ZFCCOSTG(NF3D+NFD2D,0:NSMAX)
+      REAL,ALLOCATABLE :: ZFBCOSTG(:,:)
+      REAL,ALLOCATABLE :: ZFCCOSTG(:,:)
       REAL ZFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA)
       REAL ZFJOS(NOBTOTG)
 
@@ -95,6 +97,8 @@
 !*       1.       SYNTHESIS
 !                 ---------
 
+      ALLOCATE (ZFBCOSTG(SIZE(FJBCOST,1),0:NSMAX))
+      ALLOCATE (ZFCCOSTG(SIZE(FJCCOST,1),0:NSMAX))
       IREP=0
       PZF=0.
       IF(LOBSC1) THEN
@@ -111,7 +115,8 @@
         ZFCCOSTG(:,:)=0.
       ELSEIF (LJC.OR.
      &    (.NOT.LSIMOB.AND..NOT.LOBSC1).OR.(LSIMOB.AND.LGUESS)) THEN
-        CALL GATHERCOST1(NF3D+NFD2D,FJBCOST,FJCCOST,ZFBCOSTG,ZFCCOSTG)
+        CALL GATHERCOST1(SIZE(FJBCOST,1)
+     &                  ,FJBCOST,FJCCOST,ZFBCOSTG,ZFCCOSTG)
       ELSE
         ZFBCOSTG(:,:)=HUGE(Z)
         ZFCCOSTG(:,:)=HUGE(Z)
@@ -181,18 +186,30 @@
         ENDIF
         ZZF=PZF
         DO JVAR=1,IF2D
+          IVAR=NF3D+JVAR
           DO JM=0,NSMAX
-            PZF=PZF+ZFBCOSTG(NF3D+JVAR,JM)*RINCLJB(NF3D+JVAR)
+            PZF=PZF+ZFBCOSTG(IVAR,JM)*RINCLJB(IVAR)
           ENDDO
         ENDDO
         ZZFJGS=PZF-ZZF
-        ZZFJGT=ZZFJGA+ZZFJGS
 
+        ZZF=PZF
+        DO JVAR=1,NVATOVV
+          IVAR=NF3D+IF2D+JVAR
+          DO JM=0,NSMAX
+            PZF=PZF+ZFBCOSTG(IVAR,JM)*RINCLJB(IVAR)
+          ENDDO
+        ENDDO
+        ZZFJGTOV=PZF-ZZF
+
+        ZZFJGT=ZZFJGA+ZZFJGS+ZZFJGTOV
+
+        WRITE(UNIT=NULOUT,FMT='(1X,''DIST. FUNC. JB:''
+     &       ,E12.6,'' (ALT) '',E12.6,'' (SURFACE) ''
+     &       ,E12.6,'' (TOVS) '','' NSIM4D= '',I4,'' ++'')')
+     &      ZZFJGA,ZZFJGS,ZZFJGTOV,NSIM4D
         IF(LLPRINT) THEN
-          WRITE(UNIT=NULOUT,FMT='(1X,''DIST. FUNC. JB:''
-     &       ,E12.6,'' (ALT) '',E12.6,'' (SURF)   ++''
-     &       ,'' NSIM4D= '',I4,'' ++'')') ZZFJGA,ZZFJGS,NSIM4D
-          DO JVAR=1,NF3D+NFD2D
+          DO JVAR=1,SIZE(ZFBCOSTG,1)
             ZFCC=0.
             DO JM=0,NSMAX
               ZFCC=ZFCC+ZFBCOSTG(JVAR,JM)*RINCLJB(JVAR)
@@ -258,30 +275,6 @@
 
         IF (NDIAG.NE.0.AND.(NSIM4D.EQ.0.OR.NSIM4D.EQ.NSIM4DL)) THEN
           CALL PRTJO(NULOUT,ZFJO)
-          IF(LOBS)                  THEN
-            DO JTSLOT=1,NACTIM
-              NTSLOTNO=JTSLOT
-              IF(LOBSIO)      THEN
-                IADDRC=NTSLPT(NTSLOTNO)+1
-                CALL READOBA(NCMAFL(NTSLOTNO),CMAFILES(NTSLOTNO),
-     &                         NTSLOTNO,IADDRC)
-              ENDIF
-              IADDR = NTSLPT (NTSLOTNO)
-              IOBTOT  = NTSLTOB(NTSLOTNO)
-              IOFFTOT = NTSLTOBOFF(NTSLOTNO)
-              IOBTOV  = NTSLTOV(NTSLOTNO)
-              IOFFTOV = NTSLTOVOFF(NTSLOTNO)  
-              IOBNTV  = NTSLNTV(NTSLOTNO)
-              IOFFNTV = NTSLNTVOFF(NTSLOTNO)
-              IOBSCA  = NTSLSCA(NTSLOTNO)
-              IOFFSCA = NTSLSCAOFF(NTSLOTNO)
-              IF(IOBTOT.NE.0) THEN
-                CALL OBATABS(IADDR,IOBTOT,IOBTOV,IOBNTV,IOBSCA,
-     &           IOFFTOT,IOFFTOV,IOFFNTV,IOFFSCA)
-                CALL PRTDPST(NULOUT,NULUSR4,IOBTOT,IOFFTOT)
-              ENDIF
-            ENDDO
-          ENDIF
         ENDIF
 
       ENDIF
@@ -425,6 +418,9 @@
           ENDIF
         ENDIF
       ENDIF
+
+      DEALLOCATE (ZFBCOSTG)
+      DEALLOCATE (ZFCCOSTG)
 
 !     ---------------------------------------------------------------
 

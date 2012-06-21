@@ -29,6 +29,7 @@
 !        Original : 93-04-01
 !        Modified : 97-08-06 P. Lamboley format 4.2
 !        Modified : 98-03-13 VALPARAISO
+!	 Modified : 98-11-26 P.Neytchev, Phasing call to *DIWRGRID*
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
@@ -38,7 +39,7 @@
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDYN   , ONLY : TSTEP
       USE YOMWM    , ONLY : FTHSOR
-      USE YOMGEM   , ONLY : NLOENG   ,NGPTOTG  ,NGPTOT
+      USE YOMGEM   , ONLY : NGPTOTG  ,NGPTOT
       USE YOMMP    , ONLY : MYPROC
 
       IMPLICIT LOGICAL (L)
@@ -55,11 +56,11 @@
 
       IF (LMESSP) THEN
         IF (MYPROC.NE.IOPROC) THEN
-          CALL DIWRGRID(IOPROC,1,0,NGPTOT,FTHSOR,.TRUE.)
+          CALL DIWRGRID(IOPROC,1,0,NGPTOT,FTHSOR)
         ELSE
           ZFTHSORG(1:NGPTOT)=FTHSOR(1:NGPTOT)
           IF (NPROC.GT.1)
-     &        CALL DIWRGRID(IOPROC,1,1,NGPTOTG,ZFTHSORG,.TRUE.)
+     &        CALL DIWRGRID(IOPROC,1,1,NGPTOTG,ZFTHSORG)
         ENDIF
       ELSE
         ZFTHSORG=FTHSOR

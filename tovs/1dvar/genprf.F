@@ -1,6 +1,8 @@
-      SUBROUTINE GENPRF(LEXT,ISERIES,ISUBTYPE,P1DIN,NLEV,PTSAT,
-     *                  PHUSAT,PPSSAT,PTSSAT,PT2SAT,PHU2SAT,
-     *                  PLSSAT,PROFX)
+      SUBROUTINE GENPRF(LEXT,ISERIES,ISUBTYPE,P1DIN,NLEV,
+     *                  PTSAT,PHUSAT,POZSAT,PPSSAT,PTSSAT,
+     *                  PT2SAT,PHU2SAT,PLSSAT,PU10SAT,
+     *                  PV10SAT,NCHAN,KCHAN,PAVX,PSAV,
+     *                  PSSV,PCV,PEMIS)
 
 ! ROUTINE.
 ! --------
@@ -14,8 +16,8 @@
 ! INTERFACE.
 ! ----------
 !     CALL GENPRF(LEXT,ISERIES,ISUBTYPE,P1DIN,NLEV,PTSAT,
-!    *            PHUSAT,PPSSAT,PTSSAT,PT2SAT,PHU2SAT,
-!    *            PLSSAT,PROFX)
+!    *            PHUSAT,PPSSAT,PTSSAT,PT2SAT,PHU2SAT,PLSSAT,
+!    *            NCHAN,KCHAN,PAVX,PSAV,PSSV,PCV,PEMIS)
 
 ! INPUT.
 ! ------
@@ -26,16 +28,22 @@
 !    P1DIN      - array of TOVS measurement data             
 !    PTSAT      - array of model temperature profile (K)
 !    PHUSAT     - array of model humidity profile (Kg/Kg)
+!    POZSAT     - array of model ozone profile (Kg/Kg)
 !    PPSSAT     - model surface pressure (Pa)
 !    PTSSAT     - model surface skin temperature (K)
 !    PT2SAT     - model 2m temperature (K)
 !    PHU2SAT    - model 2m specific humidity (Kg/Kg)
 !    PLSSAT     - model land/sea mask (sea=0,land=1)
+!    PU10SAT    - model 10m U
+!    PV10SAT    - model 10m V
 
 ! OUTPUT.
 ! -------
-!    PROFX   - profile for input to RTTOV
-
+!    PAVX       - interpolated atmospheric profile variables (KLENPF,KNAV)
+!    PSAV       - surface air variables (KNSAV)
+!    PSSV       - surface skin variables (KNSSV)
+!    PCV        - cloud variables (KNCV)
+!    PEMIS      - surface emissivities (KNCHPF)
 
 ! EXTERNALS.
 ! ----------
@@ -46,6 +54,7 @@
 ! Tony McNally (July 95)
 ! Converted to F90 by Brett Harris (Jun 97)
 ! Rose Munro (Sept 97) Mods for RTOVS and land added
+! Rose Munro (August 98) Modified for new interface
 
 #include "param_1dvar.h"
 #include "comidsat.h"
@@ -56,10 +65,15 @@
       INTEGER, INTENT(IN)  :: NLEV
       INTEGER, INTENT(IN)  :: ISERIES,ISUBTYPE
       REAL,    INTENT(IN)  :: P1DIN(N1DIN)
-      REAL,    INTENT(IN)  :: PTSAT(NLEV), PHUSAT(NLEV)
-      REAL,    INTENT(IN)  :: PPSSAT, PTSSAT, PT2SAT, PHU2SAT
+      REAL,    INTENT(IN)  :: PTSAT(NLEV),PHUSAT(NLEV),POZSAT(NLEV)
+      REAL,    INTENT(IN)  :: PPSSAT,PTSSAT,PT2SAT,PHU2SAT
       REAL,    INTENT(IN)  :: PLSSAT
-      REAL,    INTENT(OUT) :: PROFX(JPTLNPF)
+      REAL,    INTENT(IN)  :: PU10SAT,PV10SAT
+      INTEGER, INTENT(IN)  :: NCHAN,KCHAN(NCHAN)
+
+      REAL,    INTENT(OUT) :: PAVX(JPRTLEV,JPRTAV),PSAV(JPRTSAV)
+      REAL,    INTENT(OUT) :: PSSV(JPRTSSV),PCV(JPRTCV)
+      REAL,    INTENT(OUT) :: PEMIS(NCHAN)
 
 !  Common Blocks
 
@@ -75,8 +89,9 @@
 
 !  Local Variables
 
-      REAL    :: PROF(JPTLNPF), PMLTV(4)
-      INTEGER :: NOFS, SERIES, SUBTYPE
+      REAL    :: PMLTV(4)
+      REAL    :: PAV(JPRTLEV,JPRTAV)
+      INTEGER :: SERIES, SUBTYPE, ICHAN
 
 ! Start of Routine
 ! ----------------
@@ -84,36 +99,58 @@
       SERIES  = KSERIES(ISERIES)
       SUBTYPE = KSUBTYPE(ISERIES,ISUBTYPE)
 
-      NOFS = NLEV+JPHUMLV
-
 !  Construct vector from model input
 
-      PROF = 0.0
+      PAV   = 0.0
+      PSAV  = 0.0
+      PSSV  = 0.0
+      PCV   = 0.0
 
-      PROF(1:NLEV)          = PTSAT(1:NLEV)              ! temperature
-      PROF(NLEV+1:NLEV+JPHUMLV) = 
-     *           LOG(PHUSAT(NLEV-JPHUMLV+1:NLEV)*1000.0) ! ln hum (g/kg)
+      PAV(1:NLEV,1) = PTSAT(1:NLEV)                      ! temperature
+      PAV(1:NLEV,2) = PHUSAT(1:NLEV)                     ! humidity
+      PAV(1:NLEV,3) = POZSAT(1:NLEV)                     ! ozone
+      PAV(1:NLEV,4) = 0.0                                ! cloud liquid water
 
-      PROF(NOFS+1) = PT2SAT                              ! surface variables
-      PROF(NOFS+2) = LOG(PHU2SAT*1000.0)
-      PROF(NOFS+3) = PTSSAT
-      PROF(NOFS+4) = PPSSAT/100.0   ! convert to hPa
-      PROF(NOFS+5) = YOZONE
-      PROF(NOFS+6) = YPCLD 
-      PROF(NOFS+7) = YNCLD 
-      IF ((SERIES == 1) .AND. (SUBTYPE == 2)) THEN  ! Set up surface microwave emissivities
-        IF ((INT(PLSSAT) == 0) .AND. (PTSSAT > 271.45)) THEN
-          PROF(NOFS+8) = 0.6        ! Water (put Grody's routine here)
-        ELSE
-          PROF(NOFS+8) = 0.9        ! Ice/Land
-        ENDIF
-      ELSE
-        PROF(NOFS+8) = YEMIS 
-      ENDIF
+      PSAV(1) = PT2SAT                                   ! surface variables
+      PSAV(2) = PHU2SAT
+      PSAV(3) = PPSSAT/100.0                             ! convert to hPa
+      PSAV(4) = PU10SAT
+      PSAV(5) = PV10SAT
+            
+      PSSV(1) = PTSSAT
+      
+      PCV(1)  = YPCLD                                    ! currently set in SUADVAR
+      PCV(2)  = YNCLD 
+
+      DO ICHAN = 1,NCHAN
+
+        IF ((KCHAN(ICHAN) >= 1) .AND. (KCHAN(ICHAN) <= 20)) THEN  ! set infrared emissivity
+
+          PEMIS(ICHAN) = IEMIS
+
+        ELSE IF ((KCHAN(ICHAN) >= 25) .AND. (KCHAN(ICHAN) <=27)) THEN
+        
+          PEMIS(ICHAN) = IEMIS      ! SSU
+        
+        ELSE IF ((KCHAN(ICHAN) >= 21) .AND. (KCHAN(ICHAN) <=24)) THEN
+
+          IF ((SERIES == 1) .AND. (SUBTYPE == 2)) THEN  ! set surface microwave emissivities
+            IF ((PLSSAT <= 0.5) .AND. (PTSSAT > 271.45)) THEN
+              PEMIS(ICHAN) = 0.6        ! Water (put Grody's routine here)
+            ELSE
+              PEMIS(ICHAN) = 0.9        ! Ice/Land
+            ENDIF
+          ELSE
+            PEMIS(ICHAN) = YEMIS 
+          ENDIF
+
+        END IF
+
+      END DO
 
 !  Extrapolate temp profile from model top to 0.1HPa
 
-      PROFX = PROF
+      PAVX = PAV
 
       IF (            (LEXT) .AND.
      *   (P1DIN(60) > 0.9 * RMDI) .AND.
@@ -124,7 +161,7 @@
         PMLTV(2) = P1DIN(63)
         PMLTV(3) = P1DIN(66)
         PMLTV(4) = P1DIN(69)
-        CALL NEXTRAP(PROF,PROFX,PMLTV)
+        CALL NEXTRAP(PAV(1:JPRTLEV,1),PAVX(1:JPRTLEV,1),PMLTV)
       ENDIF
 
 ! End of Routine

@@ -32,7 +32,7 @@
       READ(CDATE,'(6X,I2,2X)') IDD
       READ(CDATE,'(8X,I2)') IHH
 
-      IF( MOD(IYY,4) == 0) IJOURMOIS(2)=29
+      IF(MOD(IYY,4) == 0) IJOURMOIS(2)=29
 
 ! gestion du reseau
       IHH=IHH-MOD(KNBR,4)*6
@@ -78,7 +78,7 @@
       READ(CDATE,'(6X,I2,2X)') IDD
       READ(CDATE,'(8X,I2)') IHH
 
-      IF( MOD(IYY,4) == 0) IJOURMOIS(2)=29
+      IF(MOD(IYY,4) == 0) IJOURMOIS(2)=29
 
 ! gestion du reseau
       IHH=IHH+MOD(KNBR,4)*6

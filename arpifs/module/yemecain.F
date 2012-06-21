@@ -44,19 +44,23 @@
 !                    97-06-05 M. Janiskova: Message passing option added
 !                    98-06-13 C. Soci: collected routines into a module
 !                    98-09-03 C. Fischer: AL09
+!                    98-09-03 C. Fischer: AL09
+!                    98-12-11 C.Fischer: for AL10, some convergence to yomcain
 !     ------------------------------------------------------------------
 #endif
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSPEC2G  ,NSPEC2   ,
-     &                      NSMAX    ,NS3D     ,NS2D
+     &                      NSMAX    ,NS3D     ,NS2D     ,NMSMAX
       USE YOMCT0   , ONLY : NCONF    ,NPROC
       USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,NVA3D    ,NVA2D    ,
      &                      NVATRU   ,SCALP    ,SCALP_DV
       USE YEMCVA   , ONLY : NVA1D
-      USE YOMLAP   , ONLY : NSPINDXG ,NVAINDX  ,NSPZERO
+      USE YOMLAP   , ONLY : NSPINDXG ,NVAINDX
+      USE YEMLAP   , ONLY : NESPZERO ,NESM0    ,NCPL4N
       USE YOMLUN   , ONLY : NULOUT
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR  ,SPDIV
       USE YEMSP    , ONLY : SPA1
-      USE YOMMP    , ONLY : MYLEVS   ,NPSP 
+      USE YOMMP    , ONLY : MYLEVS   ,NPSP     ,MYSETW   ,NPROCM   ,
+     &                      MYPROC
       USE YOM_DISTRIBUTED_VECTORS
 
       IMPLICIT NONE
@@ -84,14 +88,14 @@
 
         SUBROUTINE ECAIN_DISTVEC(PVAZX)
           TYPE (distributed_vector), INTENT(INOUT) :: PVAZX
-	  REAL ZVAZX(NVADIM)
+          REAL ZVAZX(NVADIM)
 
 !     2.1   ADJOINT OF CAINAD IF SCALP=0.
 !           -----------------------------
 
           IF (NCONF/100.NE.1.AND.NCONF.NE.801) THEN
             WHERE(SCALP_DV%LOCAL(:).EQ.0.) PVAZX%LOCAL(:)=0
-       	  ENDIF
+          ENDIF
 
           ZVAZX(:) = PVAZX
           CALL ECAIN_HELPER (ZVAZX)
@@ -149,7 +153,6 @@
               IOFF  = IOFF+NFLEVG*NVAFRE
               DO JLEV=1,NFLEVG
                 IST = IST+1
-!DIR$ IVDEP
                 DO JNM=1,NVAFRE
                   ZSPA3(JLEV,NSPINDXG(JNM),JFIE)=
      &               PVAZX(IST+(JNM-1)*NFLEVG)
@@ -169,16 +172,12 @@
           I=IOFF
           DO JFIE=1,NS2D
             IF (NVA2D(JFIE).EQ.1) THEN
-!DIR$ IVDEP
-!OCL NOVREC
               DO JNM=1,NVAFRE
                 I=I+1
                 ZSPA2(NSPINDXG(JNM),JFIE)=PVAZX(I)
               ENDDO
             ELSE
               IF (LL2DIMO) THEN
-!DIR$ IVDEP
-!OCL NOVREC
                 DO JNM=1,NVAFRE
                   ZSPA2(NSPINDXG(JNM),JFIE)=0.
                 ENDDO
@@ -187,7 +186,7 @@
           ENDDO
 
 !     ------------------------------------------------------------------
-!     5.    OTHER FIELDS (MEAN).
+!     5.1   OTHER FIELDS (MEAN).
 !           --------------------
 !
           DO JFIE=1,2
@@ -202,7 +201,9 @@
               ENDIF
             ENDDO
           ENDDO
-!
+
+!     5.2   CHECK NVADIM
+
           IF(I.NE.NVADIM)THEN
             WRITE(NULOUT,FMT='('' ERROR ECAIN '',2I6)')I,NVADIM
             CALL ABOR1
@@ -217,7 +218,6 @@
               IF(NVA3D(JFIE).EQ.1)THEN
                 DO JLLOC=1,NFLEVL
                   ILEV=MYLEVS(JLLOC)
-!OCL NOALIAS
                   DO JSP=1,NSPEC2
                     SPA3(JLLOC,JSP,JFIE)=ZSPA3(ILEV,NVAINDX(JSP),JFIE)
                   ENDDO
@@ -234,7 +234,6 @@
             IF (NPSP.EQ.1) THEN
               DO JFIE=1,NS2D
                 IF (NVA2D(JFIE).EQ.1) THEN
-!OCL NOALIAS
                   DO JSP=1,NSPEC2
                     SPA2(JSP,JFIE)=ZSPA2(NVAINDX(JSP),JFIE)
                   ENDDO
@@ -246,13 +245,18 @@
               DO JLLOC=1,NFLEVL
                 ILEV=MYLEVS(JLLOC)
                 IF(NVA1D(JFIE,ILEV).EQ.1)THEN
-!OCL NOALIAS
                   SPA1(JLLOC,JFIE)=ZSPA1(ILEV,JFIE)
                 ELSEIF (LL2DIMO) THEN
                   SPA1(JLLOC,JFIE)=0.0
                 ENDIF
               ENDDO
             ENDDO
+          ENDIF
+
+!     Security
+          IF (MYSETW.EQ.NPROCM(0)) THEN
+            SPVOR(1:NFLEVL,NESM0(0))=0.
+            SPDIV(1:NFLEVL,NESM0(0))=0.
           ENDIF
 
           RETURN
@@ -331,7 +335,7 @@
 
 !     ------------------------------------------------------------------
 
-!     4.    OTHER FIELDS (MEAN WIND)
+!     4.1   OTHER FIELDS (MEAN WIND)
 !           -------------------------
           DO JFIE=1,2
             DO JLEV=1,NFLEVG
@@ -342,7 +346,9 @@
               ENDIF
             ENDDO
           ENDDO
-!
+
+!     4.2   CHECK NVADIM
+
           IF(I.NE.NVADIM)THEN
             WRITE(NULOUT,FMT='('' ERROR ECAININ '',2I6)')I,NVADIM
             CALL ABOR1
@@ -427,7 +433,7 @@
 
 !     ------------------------------------------------------------------
 
-!     3.    MEAN FIELDS.
+!     4.1   MEAN FIELDS.
 !           -----------
           DO JFIE=1,2
             DO JLEV=1,NFLEVG
@@ -440,13 +446,15 @@
             ENDDO
           ENDDO
 
+!     4.2   CHECK NVADIM
 
           IF(I.NE.NVADIM)THEN
             WRITE(NULOUT,FMT='('' ERROR ECAINAD '',2I6)')I,NVADIM
             CALL ABOR1
           ENDIF
 
-!       APPLY CONTROL VARIABLE SPACE INNER PRODUCT
+!     5.    APPLY CONTROL VARIABLE SPACE INNER PRODUCT
+!           ------------------------------------------
 
           DO J=KSTART,KEND
             IF(SCALP(J).NE.0.0) THEN
@@ -473,7 +481,7 @@
           REAL ZSPA3(NFLEVG,NSPEC2G,NS3D), ZSPA2(NSPEC2G,NS2D)
           REAL ZSPA1(NFLEVG,2)
           LOGICAL LL2DIMO
-          INTEGER I, JN, JM, JFIE, JNM, JLEV, JLLOC, ILEV, JSP
+          INTEGER I, JN, JM, JFIE, JNM, JLEV, JLLOC, ILEV, JSP, IM
           REAL Z
 !     ------------------------------------------------------------------
 
@@ -512,7 +520,7 @@
 
 !     2.    2-D FIELDS.
 !           -----------
-         DO JFIE=1,NS2D
+          DO JFIE=1,NS2D
             IF(NVA2D(JFIE).EQ.1)THEN
               DO JNM=1,NVAFRE
                 I=I+1
@@ -530,7 +538,7 @@
 
 !     ------------------------------------------------------------------
 
-!     3.    MEAN FIELDS.
+!     3.1   MEAN FIELDS.
 !           -----------
           DO JFIE=1,2
             DO JLEV=1,NFLEVG
@@ -546,20 +554,21 @@
             ENDDO
           ENDDO
 
+!     3.2   CHECK NVADIM
+
           IF(I.NE.NVADIM)THEN
             WRITE(NULOUT,FMT='('' ERROR ECAININAD '',2I6)')I,NVADIM
             CALL ABOR1
           ENDIF
 !     ------------------------------------------------------------------
 
-!     3.    EXTRACT AND SAVE LOCAL SPA ARRAYS FOR THIS PE (MESSAGE P).
+!     4.    EXTRACT AND SAVE LOCAL SPA ARRAYS FOR THIS PE (MESSAGE P).
 !           ----------------------------------------------------------
           IF (NPROC.GT.0) THEN
             DO JFIE=1,NS3D
               IF(NVA3D(JFIE).EQ.1)THEN
                 DO JLLOC=1,NFLEVL
                   ILEV=MYLEVS(JLLOC)
-!OCL NOALIAS
                   DO JSP=1,NSPEC2
                     SPA3(JLLOC,JSP,JFIE)=ZSPA3(ILEV,NVAINDX(JSP),JFIE)
                   ENDDO
@@ -570,7 +579,6 @@
             IF (NPSP.EQ.1) THEN
               DO JFIE=1,NS2D
                 IF(NVA2D(JFIE).EQ.1)THEN
-!OCL NOALIAS
                   DO JSP=1,NSPEC2
                     SPA2(JSP,JFIE)=ZSPA2(NVAINDX(JSP),JFIE)
                   ENDDO
@@ -582,13 +590,18 @@
               DO JLLOC=1,NFLEVL
                 ILEV=MYLEVS(JLLOC)
                 IF(NVA1D(JFIE,ILEV).EQ.1)THEN
-!OCL NOALIAS
                   SPA1(JLLOC,JFIE)=ZSPA1(ILEV,JFIE)
                 ELSEIF (LL2DIMO) THEN
                   SPA1(JLLOC,JFIE)=0.0
                 ENDIF
               ENDDO
             ENDDO
+          ENDIF
+
+!     Security
+          IF (MYSETW.EQ.NPROCM(0)) THEN
+            SPVOR(1:NFLEVL,NESM0(0))=0.
+            SPDIV(1:NFLEVL,NESM0(0))=0.
           ENDIF
 
           RETURN

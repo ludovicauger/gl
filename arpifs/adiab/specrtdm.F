@@ -47,7 +47,8 @@
       USE YOMSP    , ONLY : SPT      ,SPQ      ,SPW      ,SPS
       USE YOMGEM   , ONLY : NGPTOT   ,NBDYSZ
       USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA   ,NFGPUA   ,
-     &            NFLSUR   ,LGPQ     ,LGPL     ,LGPI     ,LSPL     ,LSPI
+     &            NFLSUR   ,LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,
+     &            LSPL     ,LSPI
       USE YOMCST   , ONLY : RD
       USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU
       USE YOMGPUAB , ONLY : NLENGUB  ,GPUABUF  ,NSTAGUB
@@ -78,6 +79,7 @@
         IGPQ=IFLP
         IFLP=IFLP+NFLEVG
       ENDIF
+      IF(LGPO3) IFLP=IFLP+NFLEVG
       IF(LGPL)THEN
         IGPL=IFLP
         IFLP=IFLP+NFLEVG

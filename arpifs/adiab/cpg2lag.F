@@ -135,11 +135,6 @@
 !     LOCAL:
       INTEGER IBUFP1(NDGSAG:NDGENG)
 
-      INTERFACE
-#include "mfindbuf.h"
-#include "mdonebuf.h"
-      END INTERFACE
-
 !     ------------------------------------------------------------------
 
 !*       1.    PRELIMINARY COMPUTATIONS.

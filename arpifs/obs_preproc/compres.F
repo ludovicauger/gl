@@ -43,13 +43,15 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMDIMO  , ONLY : NOBTOT   ,NOBFNUM
       USE YOMCT0   , ONLY : LMESSP
-      USE YOMOBA   , ONLY : ROBSAR   ,MOBDD1
+      USE YOMOBA   , ONLY : ROBSAR   ,MOBDD1   ,MOBDD2
       USE YOMECTAB , ONLY : NTSLPT   ,NTSLTOV  ,NTSLNTV  ,NTSLSCA
       USE YOMCMDDR , ONLY : NCD1MR   ,NCD1RM   ,NCD1TO   ,NCD1NSY  ,
      &            NCD1NAI  ,NCD1NSA  ,NCD1NDB  ,NCD1NTE  ,NCD1NPI  ,
-     &            NCD1NSM  ,NCD1NT   ,NCD1NPA  ,NCD1SC   ,NCD1AL
+     &            NCD1NSM  ,NCD1NT   ,NCD1NPA  ,NCD1SC   ,NCD1AL   ,
+     &            NCD2TL   ,NCD2TY   ,NCD2TM
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMIRLN  ,NCMHLN   ,NCMBLN   ,
      &            NCMBILN  ,NCMNLV
+      USE YOMTVRAD , ONLY : JPSLAY
 
       IMPLICIT LOGICAL (L)
 
@@ -81,6 +83,13 @@
         WRITE(NULOUT,'('' - NUMBER OF OBSERVATION FILES '',I4)') NOBFNUM
         CALL ABOR1('COMPRES: NO. OBSERVATION FILES .NE. 1')
       ENDIF
+!*
+!           1.3   UPDATE THE DDR2
+
+      MOBDD2(NCD2TL,NOBFNUM) = JPSLAY
+      MOBDD2(NCD2TY,NOBFNUM) = JPSLAY
+      MOBDD2(NCD2TM,NOBFNUM) = JPSLAY
+
 !*
 !     ------------------------------------------------------------------
 

@@ -1,21 +1,18 @@
-      SUBROUTINE INCGPF(KFIELDS,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,
-     &                  PGPBUF,KLENGPB,KSTAGPB,KFLDPTP,KSTAF,
-     &                  KPCKF,KEXPB,PREAL)
+      SUBROUTINE INCGPF(KFIELDS,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,PGPBUF,
+     & KLENGPB,KSTAGPB,KFLDPTP,KSTAF,KPCKF,KEXPB,PREAL)
 
 !**** *INCGPF*  - include 2-D fields into array/workfile
 
 !     Purpose.
 !     --------
-!     Write in model fields into the model gridpoint buffer. 
+!     Write model fields into a model gridpoint buffer. 
 !     Performs a transpose from ordering by fields to an ordering by the
 !     NPROMA based packets used in the gridpoint calculations.
-!     Warning : it is considered that PREAL never contain polar values.
 
 !**   Interface.
 !     ----------
-!        *CALL* *INCGPF(KFIELDS,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,
-!                       PGPBUF,KLENGPB,KSTAGPB,KFLDPTP,KSTAF,
-!                       KPCKF,KEXPB,PREAL)  
+!        *CALL* *INCGPF(KFIELDS,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,PGPBUF,
+!                       KLENGPB,KSTAGPB,KFLDPTP,KSTAF,KPCKF,KEXPB,PREAL)  
 
 !        Explicit arguments :     
 !        --------------------
@@ -62,22 +59,26 @@
 !         -> polar values are not computed and stored any longer, only
 !            non polar values are stored in the elements 1 to NGPTOTG of PREAL,
 !            only non polar values are written on PGPBUF.
+!        Modified 98-12-15 by R. El Khatib : Poles aspect fully removed
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LELAM
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
+      USE YOMDIM   , ONLY : NDGLL    ,NDGSAL   ,NDGENL   ,NDLON    ,
      &            NDLSM    ,NPROMA
-      USE YOMGEM   , ONLY : NLOEN
+      USE YOMGEM   , ONLY : NLOENG   ,NGPTOT
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
-     &            NSLBR
+     &            NSLBR    ,NLATPBF
+      USE YOMCT0   , ONLY : LMESSP
 
       IMPLICIT LOGICAL(L)
-      INTEGER KSTAGPB(NDGSA:NSLBR),KFLDPTP(KGP)
-!     * first dimension of PREAL is kept to NDLON*(NDGL+2) for consistency with
-!       routines calling INCGPF, but the useful dimension is actually NGPTOTG.
-      REAL PREAL(NDLON*(NDGL+2),KFIELDS)
-      REAL ZFIELD(0:NDLSM,KFIELDS,NDGSA:NDGEN)
-      REAL PGPBUF(KLENGPB)
+
+      LOGICAL, INTENT(IN)  :: LDIOGP
+      INTEGER, INTENT(IN)  :: KFIELDS, KGP, KIOGP, KIOBFGP, KBLIOGP
+      INTEGER, INTENT(IN)  :: KLENGPB, KSTAF, KPCKF, KEXPB
+      INTEGER, INTENT(IN)  :: KSTAGPB(NDGSAL:NSLBR), KFLDPTP(KGP)
+      REAL,    INTENT(IN)  :: PREAL(NGPTOT,KFIELDS)
+      REAL,    INTENT(INOUT) :: PGPBUF(KLENGPB)
+
+      REAL ZFIELD(0:NDLSM,KFIELDS,NDGLL)
       REAL ZGPP(NPROMA,KGP)
 
       INTERFACE
@@ -87,74 +88,94 @@
 
 !     ------------------------------------------------------------------
 
-!*       1.    PREPARATIONS.
-!              --------------
+      IF (LMESSP) THEN
+        
+!*       1.    COPY FROM LOCAL FIELD FORMAT TO NPROMA FORMAT
+!              ---------------------------------------------
 
-!     Find start index : 
-      IINDEX=0
-!     Find first and last latitudes : 
-      IDEB=1
-      IFIN=NDGL
-
-      DO JF=1,KFIELDS
-
-!     Memory transfer : 
-        INDEX=IINDEX
-        DO JGL=IDEB,IFIN
-          DO JLON=1,NLOEN(JGL)
-            ZFIELD(JLON,JF,JGL)=PREAL(INDEX+JLON,JF)
-          ENDDO 
-          INDEX=INDEX+NLOEN(JGL)
-        ENDDO
-
-!     Meridional extension :  
-        DO JGL=IDEB,IFIN
-          ZFIELD(0,JF,JGL)=ZFIELD(NLOEN(JGL),JF,JGL)
-          ZFIELD(NLOEN(JGL)+1,JF,JGL)=ZFIELD(1,JF,JGL)
-          ZFIELD(NLOEN(JGL)+2,JF,JGL)=ZFIELD(2,JF,JGL)
-        ENDDO
-
-      ENDDO
-
-
-!*       2.    COPY FROM FIELD FORMAT TO NPROMA FORMAT
-!              ---------------------------------------
-      IF(LDIOGP) THEN
-        IMAXRECS=NDGEN-NDGSA+1
-        IREADS=0
-        CALL MIOBUFR(KIOGP,KIOBFGP,ZDUM,ZDUM,KBLIOGP)
-        CALL MIOSREC(KIOGP,IREADS,0,IMAXRECS,0,0)
-      ENDIF
-
-      DO JJPCT=NDGSA,NSLBR
-        IF(NSLBCT(3,JJPCT).EQ.1) THEN
-          IPCT=JJPCT
-          IGL1=NSLBCT(1,IPCT)
-          IGL2=NSLBCT(2,IPCT)
-          IGLST=MAX(1,IGL1)
-          IGLEN=MIN(NDGL,IGL2)
-          IST=NCIST(IGLST)
-          IEND=NCIEND(IGLEN)
-          CALL SC2RDG(NPROMA,IPCT,KGP,KIOGP,NDGSA,
-     &     PGPBUF,KLENGPB,KSTAGPB(IPCT),1,LDIOGP,
-     &     IST,IEND,KPCKF,KEXPB,ZGPP)
+        IST=1
+        IPCT=NLATPBF(1)
+        DO JKGLO=1,NGPTOT,NPROMA
+          IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+          IF (KFIELDS.NE.KGP) THEN
+!           Read the fields that will not be overwritten
+            CALL SC2RDG(NPROMA,IPCT,KGP,KIOGP,NDGSAL,PGPBUF,KLENGPB,
+     &       KSTAGPB(IPCT),JKGLO,LDIOGP,IST,IEND,KPCKF,KEXPB,ZGPP)
+          ENDIF
           DO JF=1,KFIELDS
-            IROF=NSTABUF(IGLST)-1
-            DO JGL =IGLST,IGLEN
-              DO JLON=0,NLOEN(JGL)+2
-                IROF=IROF+1
-                ZGPP(IROF,KFLDPTP(JF+KSTAF-1))=ZFIELD(JLON,JF,JGL)
-              ENDDO
+            DO JROF=IST,IEND
+              ZGPP(JROF,KFLDPTP(JF))=PREAL(JROF+JKGLO-1,JF)
             ENDDO
           ENDDO
-          CALL SC2WRG(NPROMA,IPCT,KGP,KIOGP,NDGSA,
-     &     PGPBUF,KLENGPB,KSTAGPB(IPCT),1,LDIOGP,
-     &     IST,IEND,KPCKF,KEXPB,ZGPP)
+          CALL SC2WRG(NPROMA,IPCT,KGP,KIOGP,NDGSAL,PGPBUF,KLENGPB,
+     &     KSTAGPB(IPCT),JKGLO,LDIOGP,IST,IEND,KPCKF,KEXPB,ZGPP)
+        ENDDO
+
+      ELSE
+
+!*       2.1   PREPARATIONS.
+!             --------------
+
+        DO JF=1,KFIELDS
+
+!         Memory transfer : 
+          INDEX=0
+          DO JGL=1,NDGLL
+            DO JLON=1,NLOENG(JGL)
+              ZFIELD(JLON,JF,JGL)=PREAL(INDEX+JLON,JF)
+            ENDDO 
+            INDEX=INDEX+NLOENG(JGL)
+          ENDDO
+
+!         Meridional extension :  
+          DO JGL=1,NDGLL
+            ZFIELD(0,JF,JGL)=ZFIELD(NLOENG(JGL),JF,JGL)
+            ZFIELD(NLOENG(JGL)+1,JF,JGL)=ZFIELD(1,JF,JGL)
+            ZFIELD(NLOENG(JGL)+2,JF,JGL)=ZFIELD(2,JF,JGL)
+          ENDDO
+
+        ENDDO
 
 
+!*       2.2   COPY FROM FIELD FORMAT TO NPROMA FORMAT
+!              ---------------------------------------
+
+        IF (LDIOGP) THEN
+          IMAXRECS=NDGENL-NDGSAL+1
+          IREADS=0
+          CALL MIOBUFR(KIOGP,KIOBFGP,ZDUM,ZDUM,KBLIOGP)
+          CALL MIOSREC(KIOGP,IREADS,0,IMAXRECS,0,0)
         ENDIF
-      ENDDO
 
+        DO JJPCT=NDGSAL,NSLBR
+          IF(NSLBCT(3,JJPCT).EQ.1) THEN
+            IPCT=JJPCT
+            IGL1=NSLBCT(1,IPCT)
+            IGL2=NSLBCT(2,IPCT)
+            IGLST=MAX(1,IGL1)
+            IGLEN=MIN(NDGLL,IGL2)
+            IST=NCIST(IGLST)
+            IEND=NCIEND(IGLEN)
+            IF (KFIELDS.NE.KGP) THEN
+!             Read the fields that will not be overwritten
+              CALL SC2RDG(NPROMA,IPCT,KGP,KIOGP,NDGSAL,PGPBUF,KLENGPB,
+     &         KSTAGPB(IPCT),1,LDIOGP,IST,IEND,KPCKF,KEXPB,ZGPP)
+            ENDIF
+            DO JF=1,KFIELDS
+              IROF=NSTABUF(IGLST)-1
+              DO JGL =IGLST,IGLEN
+                DO JLON=0,NLOENG(JGL)+2
+                  IROF=IROF+1
+                  ZGPP(IROF,KFLDPTP(JF+KSTAF-1))=ZFIELD(JLON,JF,JGL)
+                ENDDO
+              ENDDO
+            ENDDO
+            CALL SC2WRG(NPROMA,IPCT,KGP,KIOGP,NDGSAL,PGPBUF,KLENGPB,
+     &       KSTAGPB(IPCT),1,LDIOGP,IST,IEND,KPCKF,KEXPB,ZGPP)
+          ENDIF
+        ENDDO
+
+      ENDIF
 
 !     ------------------------------------------------------------------
 

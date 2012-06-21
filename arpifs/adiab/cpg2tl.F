@@ -1,25 +1,34 @@
-      SUBROUTINE CPG2TL(CDCONF,KGL1,KGL2,KNUMB,KSTGLO,PB2,
-     &                  PRCORI,PGM,PRATATH,PRATATX,
+      SUBROUTINE CPG2TL(CDCONF,KGL1,KGL2,KNUMB,KSTGLO,KSLB1,KSLB2,
+     &                  PB1,PB2,PRCORI,PGM,PRATATH,PRATATX,
+     &                  PGOMVRL,PGOMVRM,
      &                  POROG5,POROG5L,POROG5M,POROG,POROGL,POROGM,
      &                  PUT0,PVT0,PUT0L,PVT0L,PDIVT0,PVORT0,
      &                  PSPT0,PSPT0L,PSPT0M,
      &                  PUT5,PVT5,PUT5L,PVT5L,PDIVT5,PVORT5,
      &                  PSPT5,PSPT5L,PSPT5M)
 
-      USE YOMDIM   , ONLY : NPROMA   ,NG2D9    ,NG3D9
-      USE YOMLUN   , ONLY : NULOUT
+      USE YOMDIM   , ONLY : NPROMA   ,NG2D9    ,NG3D9    ,NDGL     ,
+     &            NDGSUR   ,NDGSA    ,NDGEN
       USE YOMCT0   , ONLY : NCONF    ,LMLTSK   ,LSLAG    ,LSIDG    ,
-     &            LMESSP
+     &            LMESSP   ,LTWOTL
       USE YOMCT2   , ONLY : NSTOP2
       USE YOMCT3   , ONLY : NSTEP
       USE YOMSENS  , ONLY : LOROCTV
-      USE YOMDYN   , ONLY : SIVP     ,TDT      ,RKROMA   ,BETADT
-      USE YOMGEM   , ONLY : RSTRET
+      USE YOMDYN   , ONLY : SIVP     ,TDT      ,RKROMA   ,BETADT   ,
+     &            LIMPF
+      USE YOMGEM   , ONLY : RSTRET   ,NLOEN
       USE YOMSC2   , ONLY : NSLBCT   ,NDIST    ,NDIEND   ,NCIST    ,
      &            NCIEND   ,NBFPSL2  ,NLATPBF  ,NLOCKSL2 ,NSLB2    ,
-     &            NFLDSLB1 ,NFLDSLB2 ,NSLB2EV
+     &            NFLDSLB1 ,NFLDSLB2 ,NSLB2EV  ,NSTABUF  ,NLOCKSL1 ,
+     &            NSLB1    ,NSLB1EV  ,NBFPSL1
+      USE YOMTRSL  , ONLY : NTRSLTYPE
+      USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1SP9 ,MSLB1U0  ,
+     &            MSLB1V0  ,MSLB1SP0 ,MSLB1UR0 ,MSLB1VR0 ,MSLB1U95 ,
+     &            MSLB1V95 ,MSLB1SP95,MSLB1U05 ,MSLB1V05 ,MSLB1SP05,
+     &            MSLB1UR05,MSLB1VR05,MSLBUF1  ,RPARSL1
       USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2SP1 ,MSLB2USI ,
-     &            MSLB2VSI ,MSLB2URL ,MSLB2VRL ,MSLBUF2
+     &            MSLB2VSI ,MSLB2URL ,MSLB2VRL ,MSLB2URL5,MSLB2VRL5,
+     &            MSLBUF2
 
 #ifdef DOC
 
@@ -41,11 +50,16 @@
 !        KNUMB     : number of elements of arrays for which
 !                    computations are performed (MP version)     (I)
 !        KSTGLO    : global offset (MP version)                  (I)
+!        KSLB1     : third dimension (number of buffers) for PB1 (I)
+!        KSLB2     : third dimension (number of buffers) for PB2 (I)
+!        PB1       : Buffer for interpolations                   (O)
 !        PB2       : Buffer for t+dt quantities                  (O)
 !        PRCORI    : Coriolis parameter                          (I)
 !        PGM       : Mapping factor                              (I)
 !        PRATATH   : First curvature term                        (I)
 !        PRATATX   : Second curvature term                       (I)
+!        PGOMVRL   : Zonal component of 2*Omega*Vec*r            (I)
+!        PGOMVRM   : Meridian component of 2*Omega*Vec*r         (I)
 !        POROG5    : Orography (trajectory)                      (I)
 !        POROG5L   : Zonal component of POROG5 derivative        (I)
 !        POROG5M   : Meridian component of POROG5 derivative     (I)
@@ -81,6 +95,7 @@
 !     Externals.
 !     ----------
 !      Calls MGETBUF if shared memory.
+!      Calls LACDYNSHWTL if semi-Lagrangian.
 !      Is called by SCAN2MTL.
 
 !     Reference.
@@ -115,6 +130,10 @@
 !          - Use PTRSLB1 and PTRSLB2 pointers.
 !          - Correction of false comments.
 !          - additional cleanings consistent to the CPG2 ones.
+!        Modified 98-06-17 by C.Temperton: LIMPF option.
+!        Modified 98-12-15 by C.Temperton: TL of semi-Lagrangian.
+!        Modified 99-01-21 by C.Temperton: semi-Lagrangian trajectory.
+!        Modified 99-01-26 by C.Temperton: NTRSLTYPE=2.
 !     ------------------------------------------------------------------
 #endif
 
@@ -128,12 +147,17 @@
       INTEGER,INTENT(IN) ::  KGL2
       INTEGER,INTENT(IN) ::  KNUMB
       INTEGER,INTENT(IN) ::  KSTGLO
-      REAL,INTENT(OUT) ::  PB2(NPROMA,NFLDSLB2,NSLB2)
+      INTEGER,INTENT(IN) ::  KSLB1
+      INTEGER,INTENT(IN) ::  KSLB2
+      REAL,INTENT(OUT) ::  PB1(NPROMA,NFLDSLB1,KSLB1)
+      REAL,INTENT(OUT) ::  PB2(NPROMA,NFLDSLB2,KSLB2)
 !     * geometry, orography:
       REAL,INTENT(IN) ::  PRCORI(NPROMA)
       REAL,INTENT(IN) ::  PGM(NPROMA)
       REAL,INTENT(IN) ::  PRATATH(NPROMA)
       REAL,INTENT(IN) ::  PRATATX(NPROMA)
+      REAL,INTENT(IN) ::  PGOMVRL(NPROMA)
+      REAL,INTENT(IN) ::  PGOMVRM(NPROMA)
       REAL,INTENT(IN) ::  POROG5(NPROMA)
       REAL,INTENT(IN) ::  POROG5L(NPROMA)
       REAL,INTENT(IN) ::  POROG5M(NPROMA)
@@ -169,16 +193,17 @@
       REAL ZSPT9   (NPROMA)
       REAL ZSPT9L  (NPROMA)
       REAL ZSPT9M  (NPROMA)
+      REAL ZSPNLT9 (NPROMA)
+!     * time 9 (trajectory):
+      REAL ZUT95   (NPROMA)
+      REAL ZVT95   (NPROMA)
+      REAL ZSPNLT95(NPROMA)
 !     * boundaries:
       REAL ZOROG5 (NPROMA),ZOROG5L(NPROMA),ZOROG5M(NPROMA)
       REAL ZOROG  (NPROMA),ZOROGL (NPROMA),ZOROGM (NPROMA)
 !     * other:
       REAL ZBDT(NPROMA)
       REAL ZDUM(NPROMA)
-
-      INTERFACE
-#include "mgetbuf.h"
-      END INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -229,12 +254,6 @@
         IENDC=NCIEND(KGL2)
       ENDIF
 
-      IF (LSLAG) THEN
-        WRITE (NULOUT,*)
-     &    'TANGENT LINEAR OF 2D MODEL NOT CODED FOR SEMI-LAGRANGIAN.'
-        CALL ABOR1('CPG2TL')
-      ENDIF
-
 !     ------------------------------------------------------------------
 
 !*       2.    INTERFACE TO GLOBAL ARRAYS.
@@ -247,12 +266,17 @@
       IFLDT9=NG3D9+NG2D9
 
       IF(LLREAD) THEN
-        CALL SC2RDT9(ISTC,IENDC,KSTGLO-1,IPCT,IFLDT9
+        CALL SC2RDT9(ISTC,IENDC,KSTGLO,IPCT,IFLDT9
      &   ,ZDIVT9,ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZSPT9
      &   ,ZDUM,ZDUM,ZSPT9L,ZSPT9M
      &   ,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM
      &   ,ZDUM,ZDUM,ZDUM,ZDUM,ZSPNLT9,ZDUM,ZDUM,ZDUM
      &   ,ZDUM,ZDUM,ZDUM)
+      ENDIF
+
+      IF (LSLAG.AND.(NTRSLTYPE.EQ.1)) THEN
+        CALL RDSLTRAJ(NSTEP,IST,IEND,0,IPCT,3,ZUT95,ZVT95,ZSPNLT95,
+     &      ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
       ENDIF
 
 !*       2.2   TIME FILTER (PART 2).
@@ -261,7 +285,8 @@
      & PUT0,PVT0,ZDUM,ZDUM,ZDUM,PDIVT0,ZDUM,ZDUM,ZDUM,PSPT0,PSPT0L,
      & PSPT0M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,
      & ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDIVT9,ZDUM,ZDUM,ZDUM,ZSPT9,ZSPT9L,
-     & ZSPT9M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
+     & ZSPT9M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,
+     & ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
 
 !        2.3   BOUNDARY CONDITIONS AND MAP FACTOR
 
@@ -296,9 +321,11 @@
         PSPT0M(JROF)=PSPT0M(JROF)* PGM(JROF)
         ZUT9  (JROF)=ZUT9  (JROF)* PGM(JROF)
         ZVT9  (JROF)=ZVT9  (JROF)* PGM(JROF)
-        ZDIVT9(JROF)=ZDIVT9(JROF)*(PGM(JROF)**2)
-        ZSPT9L(JROF)=ZSPT9L(JROF)* PGM(JROF)
-        ZSPT9M(JROF)=ZSPT9M(JROF)* PGM(JROF)
+        IF (.NOT.LTWOTL) THEN
+          ZDIVT9(JROF)=ZDIVT9(JROF)*(PGM(JROF)**2)
+          ZSPT9L(JROF)=ZSPT9L(JROF)* PGM(JROF)
+          ZSPT9M(JROF)=ZSPT9M(JROF)* PGM(JROF)
+        ENDIF
         PUT5  (JROF)=PUT5  (JROF)* PGM(JROF)
         PVT5  (JROF)=PVT5  (JROF)* PGM(JROF)
         PUT5L (JROF)=PUT5L (JROF)*(PGM(JROF)**2)
@@ -391,20 +418,60 @@
      &       +ZBT*(2.*PSPT0M(JROF)-ZSPT9M(JROF)*RKROMA)
           ENDDO
 
+          IF (LIMPF) THEN
+            DO JROF=IST,IEND
+              PB2(JROF,MSLB2U1,IB2)=PB2(JROF,MSLB2U1,IB2)
+     &          -ZBT*PRCORI(JROF)*(2.*PVT0(JROF)-ZVT9(JROF)*RKROMA)
+              PB2(JROF,MSLB2V1,IB2)=PB2(JROF,MSLB2V1,IB2)
+     &          +ZBT*PRCORI(JROF)*(2.*PUT0(JROF)-ZUT9(JROF)*RKROMA)
+            ENDDO
+          ENDIF
+
         ELSE
 
 !*        3.2  SEMI-LAGRANGIAN SCHEME.
 
-!         Not yet coded.
+          IF (LMESSP) THEN
+            IB1 = 1
+          ELSE
+            IUSE = NSLBCT(5,IPCT)
+            IB1  = MGETBUF(IPCT,IUSE,NBFPSL1,NSLB1,NLOCKSL1,NSLB1EV,
+     &       LMLTSK,LLNEWB)
+          ENDIF
 
 !         * Preliminary fill buffers with zero.
 
-!!        PB1(IST:IEND,MSLBUF1:NFLDSLB1,IB1)=0.
-!!        PB2(IST:IEND,MSLBUF2:NFLDSLB2,IB2)=0.
+          PB1(IST:IEND,MSLBUF1:NFLDSLB1,IB1)=0.
+          PB2(IST:IEND,MSLBUF2:NFLDSLB2,IB2)=0.
 
 !         * Fill buffers.
 
-!!        CALL LACDYNSHWTL(...)
+          CALL LACDYNSHWTL(CDCONF,NPROMA,IST,IEND,ZDT
+     &     ,ZUT9,ZVT9,ZSPT9,ZDIVT9,ZSPT9L,ZSPT9M
+     &     ,PUT0,PVT0,PSPT0,PDIVT0,PSPT0L,PSPT0M
+     &     ,PUT5,PVT5,PSPT5,PDIVT5,PSPT5L,PSPT5M
+     &     ,PGM,PRCORI,PGOMVRL,PGOMVRM,POROG,POROGL,POROGM
+     &     ,ZSPNLT9,ZUT95,ZVT95,ZSPNLT95
+     &     ,PB1(1,MSLB1U9,IB1),PB1(1,MSLB1V9,IB1),PB1(1,MSLB1SP9,IB1)
+     &     ,PB1(1,MSLB1U0,IB1),PB1(1,MSLB1V0,IB1),PB1(1,MSLB1SP0,IB1)
+     &     ,PB2(1,MSLB2U1,IB2),PB2(1,MSLB2V1,IB2),PB2(1,MSLB2SP1,IB2)
+     &     ,PB1(1,MSLB1UR0,IB1),PB1(1,MSLB1VR0,IB1)
+     &     ,PB2(1,MSLB2USI,IB2),PB2(1,MSLB2VSI,IB2)
+     &     ,PB2(1,MSLB2URL,IB2),PB2(1,MSLB2VRL,IB2)
+     &     ,PB1(1,MSLB1U95,IB1),PB1(1,MSLB1V95,IB1)
+     &     ,PB1(1,MSLB1SP95,IB1),PB1(1,MSLB1U05,IB1)
+     &     ,PB1(1,MSLB1V05,IB1),PB1(1,MSLB1SP05,IB1)
+     &     ,PB1(1,MSLB1UR05,IB1),PB1(1,MSLB1VR05,IB1)
+     &     ,PB2(1,MSLB2URL5,IB2),PB2(1,MSLB2VRL5,IB2)  )
+  
+          IF (NTRSLTYPE.EQ.2) THEN
+            CALL RDSLTRAJ(NSTEP,IST,IEND,0,IPCT,10,ZDUM,ZDUM,ZDUM,
+     &        PB1(1,MSLB1U95,IB1),PB1(1,MSLB1V95,IB1),
+     &        PB1(1,MSLB1SP95,IB1),PB1(1,MSLB1U05,IB1),
+     &        PB1(1,MSLB1V05,IB1),PB1(1,MSLB1SP05,IB1),
+     &        PB1(1,MSLB1UR05,IB1),PB1(1,MSLB1VR05,IB1),
+     &        PB2(1,MSLB2URL5,IB2),PB2(1,MSLB2VRL5,IB2)  )
+          ENDIF
 
         ENDIF
 
@@ -469,9 +536,11 @@
         PSPT0M(JROF)=PSPT0M(JROF)/ PGM(JROF)
         ZUT9  (JROF)=ZUT9  (JROF)/ PGM(JROF)
         ZVT9  (JROF)=ZVT9  (JROF)/ PGM(JROF)
-        ZDIVT9(JROF)=ZDIVT9(JROF)/(PGM(JROF)**2)
-        ZSPT9L(JROF)=ZSPT9L(JROF)/ PGM(JROF)
-        ZSPT9M(JROF)=ZSPT9M(JROF)/ PGM(JROF)
+        IF (.NOT.LTWOTL) THEN
+          ZDIVT9(JROF)=ZDIVT9(JROF)/(PGM(JROF)**2)
+          ZSPT9L(JROF)=ZSPT9L(JROF)/ PGM(JROF)
+          ZSPT9M(JROF)=ZSPT9M(JROF)/ PGM(JROF)
+        ENDIF
         ZOROGL(JROF)=ZOROGL(JROF)/ PGM(JROF)
         ZOROGM(JROF)=ZOROGM(JROF)/ PGM(JROF)
       ENDDO
@@ -488,13 +557,14 @@
      & PUT0,PVT0,ZDUM,ZDUM,ZDUM,PDIVT0,ZDUM,ZDUM,ZDUM,PSPT0,PSPT0L,
      & PSPT0M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,
      & ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDIVT9,ZDUM,ZDUM,ZDUM,ZSPT9,ZSPT9L,
-     & ZSPT9M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
+     & ZSPT9M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,
+     & ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
 
 !*       7.2   WRITE THE FUTURE t-dt VARIABLES.
 
       LLWRITE=.NOT.LLLSTEP
       IF(LLWRITE) THEN
-        CALL SC2WRT9(ISTC,IENDC,KSTGLO-1,IPCT,IFLDT9
+        CALL SC2WRT9(ISTC,IENDC,KSTGLO,IPCT,IFLDT9
      &   ,ZDIVT9,ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZSPT9
      &   ,ZDUM,ZDUM,ZSPT9L,ZSPT9M
      &   ,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM
@@ -508,9 +578,33 @@
 !*       8.    LATERAL BOUNDARY EXTRAPOLATIONS.
 !              --------------------------------
 
-!     Not yet coded
-!!    IF(LSLAG.AND..NOT.LMESSP) THEN
-!!    ENDIF
+      IF(LSLAG.AND..NOT.LMESSP) THEN
+
+        IFLDSLB1 = NFLDSLB1
+
+        CALL EXTMERB(KGL1,KGL2,NPROMA,IFLDSLB1,NDGSA,NDGEN,NSTABUF,
+     &             NLOEN,PB1(1,MSLBUF1,IB1))
+
+        DO JGL=KGL1,KGL2
+
+          CALL INIPEX(JGL,NDGL,NDGSUR,IX,IY)
+
+          IF(IX.NE.-999)THEN
+            IPCTY=NLATPBF(IY)
+            IUSEY=NSLBCT(5,IPCTY)
+            IB1Y=MGETBUF(IPCTY,IUSEY,NBFPSL1,NSLB1,
+     &               NLOCKSL1,NSLB1EV,LMLTSK,LLNEWB)
+            CALL EXTPOLB(IX,IY,NPROMA,IFLDSLB1,NSTABUF,NLOEN(IX),
+     &          PB1(1,MSLBUF1,IB1),PB1(1,MSLBUF1,IB1Y),RPARSL1)
+
+            CALL EXTMERB(IY,IY,NPROMA,IFLDSLB1,NDGSA,NDGEN,
+     &          NSTABUF,NLOEN,PB1(1,MSLBUF1,IB1Y))
+          ENDIF
+
+        ENDDO
+
+
+      ENDIF
 
 !     ------------------------------------------------------------------
 

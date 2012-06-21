@@ -6,10 +6,12 @@
      &            SIRPRG   ,SIRPRN
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR3
       USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS
+      USE YOMCT0B  , ONLY : LECMWF
       USE YOMSENS  , ONLY : NPSCAL   ,LOROCTV
       USE YOMCST   , ONLY : RCPD     ,RLVTT
       USE YOMLAP   , ONLY : MYMS
-      USE YEMLAP   , ONLY : NCPL4M   ,RLEPINM  ,NESM0    ,NPME
+      USE YEMLAP   , ONLY : NCPL4M   ,RLEPINM  ,NESM0    ,NPME     ,
+     &            RLEPDIM
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,
      &            SPT      ,SPQ      ,SPSP     ,SPOR
       USE YEMSP    , ONLY : SPUB     ,SPVB
@@ -59,9 +61,11 @@
 !        Modified : 98-11-21 R. El Khatib set BACK NCPLM, NPME as global adresses
 !        Modified : 98-05-11 C. Fischer weighting factor ZMFACT
 !        Modified : 98-06-15 C. Soci, phasing with CY19 of Arpege/Ifs
+!        Modified : 98-09-01 C. Fischer write SCALP in FA format (601)
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
+      REAL ZSCAL(NVADIM)
 !      -----------------------------------------------------------
 
 !*       1.    Initialize spectral array (used as work space).
@@ -251,9 +255,9 @@
 !              --------------------------------
 
 
-         CALL ECAININ(SCALP)
+      CALL ECAININ(SCALP)
 
-!           For nconf=801, scalp multiplied by 2 to get the gradient equal to
+!     2.1   For nconf=801, scalp multiplied by 2 to get the gradient equal to
 !           the final difference field at nstep=nstop
 !           J=SCALP*(Xnstop - Xref)**2 ===> GradJ = Xnstop - Xref
 
@@ -261,7 +265,8 @@
           SCALP(:)=2.0*SCALP(:)
       ENDIF
 
-!*    2.1   Check positivness.
+!*    2.2   Check positivness.
+
       IF(NVADIM.GT.0) THEN
         IF(MINVAL(SCALP).LT.0.)THEN
           WRITE(UNIT=NULOUT,FMT='('' SCALP NEGATIVE '')')
@@ -269,26 +274,53 @@
         ENDIF
       ENDIF
 
-!*    2.2   Precalculate SQRT of SCALP 
+!*    2.3   Precalculate SQRT of SCALP 
 
 !OCL NOALIAS
         SCALPSQRT(:) = SQRT(SCALP(:))
 
 	SCALP_DV = SCALP
 	SCALPSQRT_DV = SCALPSQRT
-!      -----------------------------------------------------------
-!     Write the weigth SCALP in unit IESCA - Modification Roberto Buizza
-!     12/02/92
+
+!     2.4   Write the weigth SCALP
 
       IF(NCONF.EQ.601) THEN
         IF(LSCALC) THEN
-          IESCA=NULUSR3
-          WRITE(NULOUT,9910)
-          WRITE(NULOUT,9915) IESCA
-          OPEN(IESCA,FORM='UNFORMATTED')
-          WRITE(IESCA) 1
-          CALL EWRTLLCZ (IESCA,SCALP)
-          CLOSE(IESCA)
+          IF (LECMWF) THEN
+
+! grib format
+
+            IESCA=NULUSR3
+            WRITE(NULOUT,9910)
+            WRITE(NULOUT,9915) IESCA
+            OPEN(IESCA,FORM='UNFORMATTED')
+            WRITE(IESCA) 1
+            CALL EWRTLLCZ (IESCA,SCALP)
+            CLOSE(IESCA)
+          ELSE
+
+! FA Format
+
+            WRITE(NULOUT,'('' >> Sub SUESCAL: ecriture fic FA'')')
+            DO JMLOC=1,NUMP
+              IM=MYMS(JMLOC)
+              DO JN=0,NCPL4M(IM)-1
+                INM=NESM0(IM)+JN
+                IN =INT(JN/4)
+                ZMFACT=REAL(2**(MIN(1,IM)))*REAL(2**(MIN(1,IN)))
+                DO JLEV=1,NFLEVG
+                  SPVOR(JLEV,INM)=SPVOR(JLEV,INM)
+     &            *RLEPDIM(NPME(IM)+IN)
+     &            *RLEPDIM(NPME(IM)+IN)*RLEPDIM(NPME(IM)+IN)
+                  SPDIV(JLEV,INM)=SPDIV(JLEV,INM)
+     &            *RLEPDIM(NPME(IM)+IN)
+     &            *RLEPDIM(NPME(IM)+IN)*RLEPDIM(NPME(IM)+IN)
+                ENDDO
+              ENDDO
+            ENDDO
+            CALL ECAININ(ZSCAL)
+            CALL EWRTSV(ZSCAL,NVADIM,0)
+          ENDIF
         ENDIF
       ENDIF
 !      -----------------------------------------------------------

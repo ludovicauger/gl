@@ -63,6 +63,8 @@
       DOUBLE PRECISION DLA(0:KNSMAX),DLI(0:KNSMAX)
       DOUBLE PRECISION DLSINTA,DLCOSTA,DLUCOST
 
+      INTEGER, PARAMETER :: JPKD=KIND(DLPNM)
+
 !     ------------------------------------------------------------------
 
 !*       1. Initialisations.
@@ -71,8 +73,8 @@
       IRP=0
       INARI=0
 
-      DLSINTA=DSIN(DBLE(PLATI))
-      DLCOSTA=DCOS(DBLE(PLATI))
+      DLSINTA=SIN(REAL(PLATI,JPKD))
+      DLCOSTA=COS(REAL(PLATI,JPKD))
       DLUCOST=1.D0/DLCOSTA
 
 !*       2. PNM computation (for troncature KNSMAX).

@@ -18,6 +18,8 @@ C     2 : Passer outre toute erreur detectee, meme si elle correspond
 C         a un fichier ouvert avec l'option "erreur fatale".
 C         Neanmoins, le code-reponse eventuel ne sera pas zero.
 C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
@@ -58,7 +60,7 @@ C
       INUMER=JPNIIL
       CLNSPR='FANERG'
 C
-      IF (MAX0 (INIMES,NIMSGA).EQ.2) THEN
+      IF (MAX (INIMES,NIMSGA).EQ.2) THEN
         WRITE (UNIT=CLMESS,FMT='(''KNIVAU='',I5,'', CODE INTERNE='',I4)'
      S         ) KNIVAU,IREP
       ENDIF

@@ -111,7 +111,8 @@
 !             1-30 - NOT DEFINED YET
 !        TEMP  (TABLE 033243)
 !        BIT  
-!             1-30 - NOT DEFINED YET
+!             1-29 - NOT DEFINED YET
+!               30 - BIAS CORRECTED VALUE
 !        PILOT (TABLE 033244)
 !        BIT  
 !             1-30 - NOT DEFINED YET

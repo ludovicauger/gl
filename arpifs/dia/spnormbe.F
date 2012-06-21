@@ -2,8 +2,7 @@
 
       USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NUMP
       USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
-      USE YOMCT0   , ONLY : NTASKS   ,NSPPR    ,NPROC    ,LMLTSK   ,
-     &            LMLTTH
+      USE YOMCT0   , ONLY : NTASKS   ,NSPPR    ,NPROC    ,LMLTSK
 
 #ifdef DOC
 
@@ -37,7 +36,6 @@
 !     Externals.
 !     ----------
 !      Calls SPNORMBM.
-!            USER_CLOCK
 !      Called by SPNORM.
 
 !     Reference.
@@ -58,9 +56,6 @@
 #endif
       IMPLICIT LOGICAL (L)
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
 
       REAL PX(KFLSUR,NSPEC2)
       REAL PY(KFLSUR,NSPEC2)
@@ -70,19 +65,12 @@
       REAL ZSM(KFLEV,NUMP)
       REAL PMET(0:NSMAX)
       EXTERNAL SPNORMBM
-      CHARACTER*8 CLINFO
 
 !     ------------------------------------------------------------------
 
 !*       1.    Call SPNORMBM.
 !              --------------
 
-      IF(LMLTTH) THEN
-        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(96,CLINFO)
-      ENDIF
       M=0
       IF(LMLTSK) THEN
         DO JROC=1,NTASKS-1
@@ -118,12 +106,6 @@
         ENDDO
       ELSE
         CALL SPNORMBM(PY,ZSN,ZSM,KLEV,PMET,KFLEV,KFLSUR)
-      ENDIF
-      IF(LMLTTH) THEN
-        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(97,CLINFO)
       ENDIF
       IF (NPROC.EQ.1.AND.NSPPR.GE.2) THEN
         DO JLEV=1,KLEV

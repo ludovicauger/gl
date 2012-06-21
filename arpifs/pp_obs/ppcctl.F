@@ -95,6 +95,7 @@
 
 
       DO JL=KSTART,KPROF
+        PCCF5(JL,0)=PCCF5(JL,1)
         PCCF(JL,0)=PCCF(JL,1)
       ENDDO
 

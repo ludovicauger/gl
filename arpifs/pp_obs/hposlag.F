@@ -98,11 +98,6 @@
 !     IPCT    : packet pointer of the working task
       INTEGER IPCT
 
-      INTERFACE
-#include "mfindbuf.h"
-#include "mdonebuf.h"
-      END INTERFACE
-
 !     ------------------------------------------------------------------
 
 !*       0. PRELIMINARY INITIALISATIONS. 

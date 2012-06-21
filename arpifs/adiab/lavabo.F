@@ -2,12 +2,12 @@
      &                 ,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KFPASS
      &                 ,KLOSP,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG
      &                 ,KVINTSL,LDNHDYN,LDVENIN,LD2TLFF1
-     &                 ,LDADVL,LDADVI,LDADVA,LDGPO3
-     &                 ,PUL9,PVL9,PTL9,PQL9,PLL9,PIL9,PAL9,PO3L9,PCL9
+     &                 ,LDGPO3,LDADVL,LDADVI,LDADVA
+     &                 ,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PCL9
      &                 ,PSVL9
      &                 ,PSVDL9,PSPDL9,PYL9                           
      &                 ,PUL0,PVL0,PTL0,PQL0,PCL0,PSVDL0,PSPDL0
-     &                 ,PUZ9,PVZ9,PTZ9,PQZ9,PLZ9,PIZ9,PAZ9,PO3Z9
+     &                 ,PUZ9,PVZ9,PTZ9,PQZ9,PO3Z9,PLZ9,PIZ9,PAZ9
      &                 ,PSVZ9
      &                 ,PURL0,PVRL0,PWRL0,PURL9,PVRL9)
 
@@ -53,10 +53,10 @@
 !          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
 !                    the origin point when there is t-dt (or t in SL2TL)
 !                    physics / Other cases.
+!          LDGPO3  - prognostic ozone (grid-point) (EC).
 !          LDADVL  - Advection of cloud liquid water.
 !          LDADVI  - Advection of cloud ice.
 !          LDADVA  - Advection of cloudiness.
-!          LDGPO3  - prognostic ozone (grid-point) (EC).
 
 !        INPUT/OUTPUT:
 !          PUL9    - semi-lagrangian quantity to be interpolated at the
@@ -67,14 +67,14 @@
 !                    origin point for the temperature equation.
 !          PQL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the humidity equation.
+!          PO3L9   - semi-lagrangian quantity to be interpolated at the
+!                    origin point for the ozone mixing ratio (EC).
 !          PLL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the cloud liquid water.
 !          PIL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the cloud ice water.
 !          PAL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the cloud fraction.
-!          PO3L9   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the ozone mixing ratio (EC).
 !          PCL9    - 3D semi-lagrangian quantity to be interpolated at the
 !                    origin point for the continuity equation.
 !          PSVL9   - semi-lagrangian quantity to be interpolated at the
@@ -130,6 +130,10 @@
 !                    point (if KQLAG=1) for the humidity equation.
 !                    part containing the semi-lagrangian vertical advection
 !                    in the case of non interpolating vertical scheme.
+!          PO3Z9   - semi-lagrangian quantity to be interpolated at the
+!                    origin point for the ozone mixing ratio (EC):
+!                    part containing the semi-lagrangian vertical advection
+!                    in the case of non interpolating vertical scheme.
 !          PLZ9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the cloud liquid water:
 !                    part containing the semi-lagrangian vertical advection
@@ -140,10 +144,6 @@
 !                    in the case of non interpolating vertical scheme.
 !          PAZ9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the cloud fraction:
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!          PO3Z9   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the ozone mixing ratio (EC):
 !                    part containing the semi-lagrangian vertical advection
 !                    in the case of non interpolating vertical scheme.
 !          PSVZ9   - semi-lagrangian quantity to be interpolated at the
@@ -205,6 +205,8 @@
 !        K. YESSAD (July 1998): cleaning
 !         - F90 writing (for more efficiency and readability).
 !         - removal of options requiring an anterior point.
+!        Modified 98-05-26 by E. Holm : Order of ozone changed in call
+!                                      and inside routine.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -229,20 +231,20 @@
       LOGICAL,INTENT(IN) ::  LDNHDYN
       LOGICAL,INTENT(IN) ::  LDVENIN
       LOGICAL,INTENT(IN) ::  LD2TLFF1
+      LOGICAL,INTENT(IN) ::  LDGPO3
       LOGICAL,INTENT(IN) ::  LDADVL
       LOGICAL,INTENT(IN) ::  LDADVI
       LOGICAL,INTENT(IN) ::  LDADVA
-      LOGICAL,INTENT(IN) ::  LDGPO3
 
 !     INPUT/OUTPUT.
       REAL,INTENT(INOUT) ::  PUL9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PVL9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PTL9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PQL9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PO3L9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PLL9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PIL9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PAL9(KPROMA,KFLSA:KFLEN)
-      REAL,INTENT(INOUT) ::  PO3L9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PCL9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PSVL9(KPROMA,KFLSA:KFLEN,KFPASS)
       REAL,INTENT(INOUT) ::  PSVDL9(KPROMNH,KFLSA:KFLEN)
@@ -259,10 +261,10 @@
       REAL,INTENT(INOUT) ::  PVZ9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PTZ9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PQZ9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PO3Z9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PLZ9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PIZ9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PAZ9(KPROMA,KFLSA:KFLEN)
-      REAL,INTENT(INOUT) ::  PO3Z9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PSVZ9(KPROMA,KFLSA:KFLEN,KFPASS)
       REAL,INTENT(INOUT) ::  PURL0(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PVRL0(KPROMA,KFLSA:KFLEN)
@@ -280,7 +282,7 @@
 
       IF (KVINTSL.EQ.1) THEN
 
-!        1.1   U,V,T,q,ql,qi,neb and passive scalars.
+!        1.1   U,V,T,q,O3,ql,qi,neb and passive scalars.
 
         PURL0(KSTART:KPROF,0)=0.
         PVRL0(KSTART:KPROF,0)=0.
@@ -298,10 +300,10 @@
         PVL9(KSTART:KPROF,0)=0.
         PTL9(KSTART:KPROF,0)=0.
         PQL9(KSTART:KPROF,0)=0.
+        IF(LDGPO3) PO3L9(KSTART:KPROF,0)=0.
         IF(LDADVL) PLL9(KSTART:KPROF,0)=0.
         IF(LDADVI) PIL9(KSTART:KPROF,0)=0.
         IF(LDADVA) PAL9(KSTART:KPROF,0)=0.
-        IF(LDGPO3) PO3L9(KSTART:KPROF,0)=0.
         IF (KWLAG.NE.2) THEN
           PUL0(KSTART:KPROF,0)=0.
           PVL0(KSTART:KPROF,0)=0.
@@ -312,10 +314,10 @@
         PVL9(KSTART:KPROF,KFLEV+1)=0.
         PTL9(KSTART:KPROF,KFLEV+1)=0.
         PQL9(KSTART:KPROF,KFLEV+1)=0.
+        IF(LDGPO3) PO3L9(KSTART:KPROF,KFLEV+1)=0.
         IF(LDADVL) PLL9(KSTART:KPROF,KFLEV+1)=0.
         IF(LDADVI) PIL9(KSTART:KPROF,KFLEV+1)=0.
         IF(LDADVA) PAL9(KSTART:KPROF,KFLEV+1)=0.
-        IF(LDGPO3) PO3L9(KSTART:KPROF,KFLEV+1)=0.
         IF (KWLAG.NE.2) THEN
           PUL0(KSTART:KPROF,KFLEV+1)=0.
           PVL0(KSTART:KPROF,KFLEV+1)=0.
@@ -346,18 +348,18 @@
           PVZ9(KSTART:KPROF,0)=0.
           PTZ9(KSTART:KPROF,0)=0.
           PQZ9(KSTART:KPROF,0)=0.
+          IF(LDGPO3) PO3Z9(KSTART:KPROF,0)=0.
           IF(LDADVL) PLZ9(KSTART:KPROF,0)=0.
           IF(LDADVI) PIZ9(KSTART:KPROF,0)=0.
           IF(LDADVA) PAZ9(KSTART:KPROF,0)=0.
-          IF(LDGPO3) PO3Z9(KSTART:KPROF,0)=0.
           PUZ9(KSTART:KPROF,KFLEV+1)=0.
           PVZ9(KSTART:KPROF,KFLEV+1)=0.
           PTZ9(KSTART:KPROF,KFLEV+1)=0.
           PQZ9(KSTART:KPROF,KFLEV+1)=0.
+          IF(LDGPO3) PO3Z9(KSTART:KPROF,KFLEV+1)=0.
           IF(LDADVL) PLL9(KSTART:KPROF,KFLEV+1)=0.
           IF(LDADVI) PIL9(KSTART:KPROF,KFLEV+1)=0.
           IF(LDADVA) PAL9(KSTART:KPROF,KFLEV+1)=0.
-          IF(LDGPO3) PO3Z9(KSTART:KPROF,KFLEV+1)=0.
           PSVZ9(KSTART:KPROF,0,1:KFPASS)=0.
           PSVZ9(KSTART:KPROF,KFLEV+1,1:KFPASS)=0.
         ENDIF

@@ -4,15 +4,15 @@
 
       USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NFLEVG   ,NSMAX    ,
      &            NSPEC2G  ,NTMAX    ,NUMP     ,LSPO3
-      USE YOMCT0   , ONLY : NPROCA   ,LMESSP
+      USE YOMCT0   , ONLY : NPRTRW   ,LMESSP
       USE YOMJG    , ONLY : LCORCOSU ,FGSCNM
       USE YOMCST   , ONLY : RPI      ,RA
       USE YOMLAP   , ONLY : RLAPDI   ,RCAPDI
       USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
       USE YOMLEG   , ONLY : RPNM     ,RMU
       USE YOMLUN   , ONLY : NULOUT   ,NULTMP
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETA   ,NPROCM   ,
-     &            MYSENDA
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETW   ,NPROCM   ,
+     &            MYSENDA  ,MYSETV
       USE YOMTAG   , ONLY : MTAGFCE
       USE YOMMPI   , ONLY : MREALT
 
@@ -50,6 +50,7 @@
 !     97-02-05 F.Bouttier : enforce compactly supported horizontal correls
 !     97-09-25 E.Holm     : ozone included
 !     98-01-01 L.Isaksen  : distribute eigenvector calculations
+!     98-06-12 E.Holm     : Modified pointers in FGSCNM with/without ozone
 !     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of argument .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
@@ -65,6 +66,7 @@
       REAL, INTENT(INOUT) :: PCOVP(KLEV,KLEV,0:KNUMB-1),
      &    PCOVD(KLEV,KLEV,0:KNUMB-1)
 !        Local
+      INTEGER IPTX(10)
       REAL ZCORTPS(NFLEVG+1,NFLEVG+1),ZCORO3(KLEV,KLEV),
      &     ZCORP(KLEV,KLEV),ZCORU(KLEV,KLEV),
      &     ZCORD(KLEV,KLEV),ZCORQ(KLEV,KLEV)
@@ -115,17 +117,18 @@
 !         broadcast the required Legendre polynomials
           IBFLEN=NDGNH*(2*NTMAX)
           ITAG=MTAGFCE+4
-          IF (MYSETA==NPROCM(0)) THEN
+          IF (MYSETW==NPROCM(0)) THEN
             ZPNM0(:,:)=0.
             ZPNM0(1:NDGNH,1:2*NTMAX)=RPNM(1:NDGNH,1:2*NTMAX)
-            DO JROC=1,NPROCA-1
+            DO JROC=1,NPRTRW-1
               ISEND=MYSENDA(JROC)
               CALL MPE_SEND(ZPNM0,IBFLEN,MREALT,NPRCIDS(ISEND),
      &                      ITAG,0,0,0,IERR)
               IF (IERR<0) CALL ABOR1(' SUJBCOR : ERROR IN MPE_SEND')
             ENDDO
           ELSE
-            CALL MPE_RECV(ZPNM0,IBFLEN,MREALT,NPRCIDS(NPROCM(0)),
+            CALL SET2PE(IRECV,0,0,NPROCM(0),MYSETV)
+            CALL MPE_RECV(ZPNM0,IBFLEN,MREALT,NPRCIDS(IRECV),
      &                    ITAG,0,0,0,IMSGLEN,ISENDR,ITAGR,IERR)
             IF (IERR<0) CALL ABOR1(' SUJBCOR : ERROR IN MPE_RECV')
             IF (IMSGLEN/=IBFLEN) CALL ABOR1('SUJBCOR : RECEIVED'//
@@ -164,7 +167,7 @@
 ! Work is distributed among PE's in the same way as for 
 ! spectral wavenumbers
 
-        IF (MYSETA/=NPROCM(JN)) CYCLE
+        IF (MYSETW/=NPROCM(JN)) CYCLE
         INLOC=INLOC+1
 
 !         1.1 Normalize covariances
@@ -261,7 +264,7 @@
           ZTCOVQ(J1,J2) = SUM(PCOVQ (J1,J2,:))
         ENDDO
       ENDDO
-      IF (CDJBTYPE=='STABAL96' .AND. LSPO3) THEN
+      IF (LSPO3) THEN
         DO J1=1,NFLEVG
           DO J2=1,NFLEVG
             ZTCOVO3(J1,J2) = SUM(PCOVO3(J1,J2,:))
@@ -278,7 +281,7 @@
           ZSPECT(JJ,JN) = PCOVTPS(JJ,JJ,JN)/ZTCOVTPS(JJ,JJ)
         ENDDO
       ENDDO
-      IF (CDJBTYPE=='STABAL96' .AND. LSPO3) THEN
+      IF (LSPO3) THEN
         DO JJ=1,NFLEVG
           DO JN=0,KNUMB-1
             ZSPECO3(JJ,JN) = PCOVO3 (JJ,JJ,JN)/ZTCOVO3(JJ,JJ)
@@ -310,7 +313,11 @@
           IVARMAX=7
         ENDIF
       ENDIF
-
+!     Variable pointers (note variable 6 has only one level)
+      DO JFIL=1,6
+        IPTX(JFIL)=(JFIL-1)*NFLEVG
+      ENDDO
+      IPTX(7)=5*NFLEVG+1
 
       HORIZ_LOOP : DO JFIL=1,IVARMAX
 
@@ -370,11 +377,10 @@
 !              spectra into Jb work arrays - remember the 2n+1 factor !
 
         DO JLEV=1,IFLEV
-          IFIL=JLEV+(JFIL-1)*NFLEVG
+          IFIL=JLEV+IPTX(JFIL)
           DO JN=0,NSMAX
             FGSCNM(IFIL,JN)=
-     &        MAX( 1.E-20 , ZSPEC(JLEV,JN)/(2.*JN+1.) )
-            FGSCNM(IFIL,JN)=1./SQRT(FGSCNM(IFIL,JN))
+     &             1./SQRT( MAX( 1.E-20 , ZSPEC(JLEV,JN)/(2.*JN+1.) ) )
           ENDDO
           IF(MINVAL(FGSCNM(IFIL,:)).LE.TINY(ZZZ))
      &      CALL ABOR1('SUJBCOR ERROR : Non positive Ch operator')
@@ -396,7 +402,7 @@
 !CC       ZR=RA*(ACOS(RMU(JGL)))
 !CC       JGL latitude loop : ZC(JGL)=EXP(-(ZR**2)/(2*ZLENSC**2))
 !CC       JGL,JLEV,JLON loop :  ZREEL(JLON+NSTAGP(JGL),JLEV) =ZC(JGL)
-!CC       CALL REESPESM(NFLEVG,NFLEVG,ZSPECS,ZREEL)
+!CC       CALL REESPE(NFLEVG,NFLEVG,ZSPECS,ZREEL)
 !CC       JLEV,JN loop : INM=1+JN*2
 !CC       ZSPECS(JLEV,INM)=ZSPECS(JLEV,INM)*SQRT(2.*JN+1.)
 !CCC      Extrapolate spectrum up to NCMAX in case of stretched model
@@ -404,8 +410,8 @@
 !                Summary of old code for PARAMETRIC SPECTRUM formulation :
 !CCC      Definition of spectrum parameters for all levels
 !CC       XNCO0(:)=15 XNCO1(:)=2. XCOSP0(:)=2. XCOSP1(:)=3. VCO0(:)=.1
-!CC       ZSPEC=(1./(1.+(FLOAT(JN)/XNCO0(JLEV))**(XCOSP0(JLEV)+XCOSP1(JLEV)) ))
-!CC  S    *(VCO0(JLEV)+(FLOAT(JN)/XNCO1(JLEV))**XCOSP1(JLEV))
+!CC       ZSPEC=(1./(1.+(REAL(JN)/XNCO0(JLEV))**(XCOSP0(JLEV)+XCOSP1(JLEV)) ))
+!CC  S    *(VCO0(JLEV)+(REAL(JN)/XNCO1(JLEV))**XCOSP1(JLEV))
 !CC       ZSPEC(JLEV,1)=0.
 !CC       for mass : ZSPEC(JLEV,INM)=-ZSPEC(JLEV,INM)*RCAPIN(JN)
 !CC                  ZSPEC(JLEV,1)=ZSPEC(JLEV,1+2)
@@ -479,7 +485,7 @@
           WRITE(NULOUT,831) (NINT(100.*ZTCORTPS(J2,J1)),J2=1,
      &      NFLEVG+1)
         ENDDO
-        IF(CDJBTYPE=='STABAL96' .AND. LSPO3) THEN
+        IF(LSPO3) THEN
           WRITE(NULOUT,'(/35X,'' Unbal ozone correlations (*100) '')')
           WRITE(NULOUT,832) (JLEV, JLEV=1,NFLEVG)
           DO J1=1,NFLEVG
@@ -508,7 +514,7 @@
 !         correlation function. L**2=-2*F(0)/Laplace(F)(0)
 !         (The '2' should be there in the 2D-case (Daley p.110)
           DO JLEV=1,IFLEV
-            IFIL=JLEV+(JFIL-1)*NFLEVG
+            IFIL=JLEV+IPTX(JFIL)
             ZSUM=0.
             DO JN=0,NSMAX
               ZSUM=ZSUM+RCAPDI(JN)*REAL(2*JN+1)/(FGSCNM(IFIL,JN)**2)
@@ -528,7 +534,7 @@
             WRITE(NULTMP,*) 'CORRELATION SPECTRUM FOR VARIABLE ',
      &                       JFIL,' AT LEVEL ',JLEV,' :'
             WRITE(NULTMP,*) ' log10(n) log10(var)  n        var'
-            IFIL=JLEV+(JFIL-1)*NFLEVG
+            IFIL=JLEV+IPTX(JFIL)
             DO JN=0,NSMAX
               ZX=1./(FGSCNM(IFIL,JN)**2)
               WRITE(NULTMP,FMT='(E11.4,1X,E11.4,1X,I3,1X,E11.4)')
@@ -547,7 +553,7 @@
           OPEN(NULTMP,FILE='jbdiag.lst',POSITION='APPEND')
           ZSPECS(:,:)=0.
           DO JLEV=1,IFLEV
-            IFIL=JLEV+(JFIL-1)*NFLEVG
+            IFIL=JLEV+IPTX(JFIL)
             DO JN=0,NSMAX
               ZSPECS(JLEV,1+JN*2)=
      &           SQRT(REAL(2*JN+1))/(FGSCNM(IFIL,JN)**2)

@@ -78,7 +78,7 @@
 !*       1.    WRITE TRAJECTORY.
 !              -----------------
 
-
+      CALL GSTATS(11,0)
       LLA  = CDCONF.EQ.'A'.OR.CDCONF.EQ.'F'.OR.
      &       CDCONF.EQ.'D'
       LLB  = CDCONF.EQ.'B'
@@ -316,5 +316,6 @@
         LWRTC=.FALSE.
       ENDIF
 
+      CALL GSTATS(11,1)
       RETURN
       END SUBROUTINE IOPACK

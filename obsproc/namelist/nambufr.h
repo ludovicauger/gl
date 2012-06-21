@@ -23,6 +23,8 @@
 !     LBUFRFC     L       BUFR FORMAT CHECKING SWITCH
 !     LBFCFAIL    L       BUFR FORMAT CHECKING FAIL SWITCH
 !     LBIGVALU    L       BUFR PACKING OF BIG VALUES SWITCH
+!     LBIGVALUE   L       BUFR PACKING OF BIG VALUES (EXTRA)
+!                         SWITCH
 !     LSPEEDUP    L       BUFR SOFTWARE SPEEDUP SWITCH
 !     LBSSPLIT    L       BUFR SOFTWARE MULTI SUBSET SPLIT SWITCH
 !     LBSCOMPR    L       BUFR SOFTWARE MULTI SUBSET COMPRESS
@@ -56,29 +58,10 @@
 !                               COMPRESSED 
 !     NPPLPFM            I      MAX NUMBER OF PLATFORMSTO BE
 !                               ACCUMULATED
-!     NPTSELM            I      MAX FIRST DIMENSION OF SATEM/TOVS BUFR
-!                               VALUES ARRAY
-!     NPTSPKT            I      MAX NUMBER OF SATEM/TOVS REPORTS TO BE
-!                               COMPRESSED 
-!     NPTSPFM            I      MAX NUMBER OF SATEM/TOVS PLATFORMS TO BE
-!                               ACCUMULATED
-!     NPATSELM           I      MAX FIRST DIMENSION OF ATOVS BUFR
-!                               VALUES ARRAY
-!     NPATSPKT           I      MAX NUMBER OF ATOVS REPORTS TO BE
-!                               COMPRESSED 
-!     NPATSPFM           I      MAX NUMBER OF ATOVS PLATFORMS TO BE
-!                               ACCUMULATED
-!     NPSMELM            I      MAX FIRST DIMENSION OF SSMI BUFR
-!                               VALUES ARRAY
-!     NPSMPKT            I      MAX NUMBER OF SSMI REPORTS TO BE
-!                               COMPRESSED 
-!     NPSMPFM            I      MAX NUMBER OF SSMI PLATFORMS TO BE
-!                               ACCUMULATED
-!     NPSCELM            I      MAX FIRST DIMENSION OF SCAT BUFR
-!                               VALUES ARRAY
-!     NPSCPKT            I      MAX NUMBER OF SCAT REPORTS TO BE
-!                               COMPRESSED 
-!     NPSCPFM            I      MAX NUMBER OF SCAT PLATFORMS TO BE
+!     NBUFCELM           I      MAX FIRST DIMENSION OF BUFR VALUES
+!                               FOR COMPRESSION ARRAY
+!     NBUFCPKT           I      MAX NUMBER OF REPORTS TO BE COMPRESSED 
+!     NBUFCPFM           I      MAX NUMBER OF PLATFORMS TO BE
 !                               ACCUMULATED
 !
 !     NBUFRED            I      LIST OF BUFR EDDITIONS ACCEPTABLE
@@ -90,7 +73,7 @@
      & ,LAUXBF  ,LFDBBF
 
      & ,LBUFRFC ,LBIGVALU,LSPEEDUP,LBOPRPRO,LIBUFMER,LOBUFMER
-     & ,LBSSPLIT,LBSCOMPR,LHATBUEN,LBUFRFC ,LBFCFAIL
+     & ,LBSSPLIT,LBSCOMPR,LHATBUEN,LBUFRFC ,LBFCFAIL,LBIGVALUE
 
      & ,NBFDATE ,NBFTIME
 
@@ -98,9 +81,7 @@
      & ,NPSUP   ,NPSEC0  ,NPSEC1  ,NPSEC2  ,NPSEC3  ,NPSEC4  ,NPKEY
      & ,NPELEM  ,NPVALS  ,NPCVALS ,NPDREP
 
-     & ,NPPLELM ,NPPLPKT ,NPPLPFM
-     & ,NPTSELM ,NPTSPKT ,NPTSPFM ,NPATSELM,NPATSPKT,NPATSPFM
-     & ,NPSMELM ,NPSMPKT ,NPSMPFM ,NPSCELM ,NPSCPKT ,NPSCPFM
+     & ,NPPLELM ,NPPLPKT ,NPPLPFM ,NBUFCELM,NBUFCPKT,NBUFCPFM
 
      & ,NBUFRED ,NPBUFRE
 

@@ -89,7 +89,7 @@
       INTEGER          KEQ, KEIG, KITER, KINNER, KSTART
       REAL             PEPS
       REAL             ZEI, PRITZ(KITER), 
-     &                 ZWORK(KEQ,2), PHES1(KITER,KITER), 
+     &                 ZWORK(KEQ,3), PHES1(KITER,KITER), 
      &                 PHESS1(KITER,KITER), PRV(KITER,KITER),
      &                 PRITZVL(KITER)
 
@@ -151,11 +151,14 @@
 
 !...        Compute Ritzvalues/vector
       INFO = 0
+      CALL F02FAF ('V','L',ITS,PHESS1,KITER,PRITZVL,ZWORK,3*KEQ,INFO)
 
-      CALL F02ABF( PHESS1, KITER, ITS, PRITZVL, PRV, KITER, 
-     &             ZWORK, INFO )
-      IF ( INFO .NE. 0 )
-     &    WRITE(NULOUT,*) ' f02abf failed to solve an eigensystem '
+      IF ( INFO .NE. 0 ) THEN
+          WRITE(NULOUT,*) ' f02abf failed with info=',info
+          CALL ABOR1 ('JACDAV: f02abf failed to solve eigensystem')
+      ENDIF
+
+      PRV(1:ITS,1:ITS) = PHESS1(1:ITS,1:ITS)
 
       WRITE(NULOUT,*) 'INTERMEDIATE SPECTRUM, ITS =',ITS
       DO J=1,ITS

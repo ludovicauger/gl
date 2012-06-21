@@ -1,4 +1,4 @@
-      SUBROUTINE COBSLAGAD(KGL1,KGL2,KASLB1,LDMVO5,PB1)
+      SUBROUTINE COBSLAGAD(KGL1,KGL2,KASLB1,LDMVO5,KOBB1,PB1)
 
 !**** *COBSLAGAD* - Observation horizontal interpolation lagged part .
 
@@ -63,13 +63,10 @@
 
       LOGICAL,INTENT(IN) :: LDMVO5
       INTEGER,INTENT(IN) :: KGL1,KGL2
-      REAL,INTENT(INOUT) :: PB1  (KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(INOUT) :: PB1  (KASLB1,NFLDOBB1,KOBB1)
 
       INTEGER IBUFP1(NDGSA:NDGEN)
 
-      INTERFACE
-#include "mgetbuf.h"
-      END INTERFACE
 !    -------------------------------------------------------------------
 !*       1.    Interface to global arrays.
 !              ---------------------------
@@ -164,7 +161,7 @@
         CALL OBSHORAD(
      &   ISTART,IEND,IBUFP1,ISTOSQN,IENOSQN,KASLB1,
      &   IPROMB,IPROMBMP,
-     &   PB1)
+     &   KOBB1,PB1)
       ENDIF 
 
 !     ------------------------------------------------------------------

@@ -4,17 +4,17 @@
       USE YOMCST   , ONLY : RPI      ,RA
       USE YOMDIM   , ONLY : NDGLG    ,NDGLL    ,NDGNH    ,
      &            NDGSUR   ,NDGSAG   ,NDGENG   ,NDGSAL   ,NDGENL   ,
-     &            NSMAX    ,NTCMAX   ,NDSUR1
+     &            NSMAX    ,NTCMAX   ,NDSUR1   ,NDLON
       USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,
      &            NMEN     ,NMENTC   ,NMENG    ,NDGLU    ,NSTAGP   ,
-     &            NSTTYP   ,NHTYP    ,NBDYSZ   ,NBDYSZG  ,RMUCEN   ,
-     &            RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,RC2M1    ,
-     &            RCOR0    ,RCOR1    ,RCOR2    ,TEQA     ,TEQREF   ,
-     &            RNLGINC  
+     &            NHTYP    ,NBDYSZ   ,RMUCEN   ,RLOCEN   ,RSTRET   ,
+     &            R4JP     ,RC2P1    ,RC2M1    ,RCOR0    ,RCOR1    ,
+     &            RCOR2    ,RNLGINC  ,REFLCAPE ,REFLKUO  ,TEQC     ,
+     &            TEQK
       USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,
      &            LMESSP   ,LOUTPUT  ,LALLOPR  ,LRETC    ,LWRTC
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NPTRLS   ,NSTA     ,
+      USE YOMMP    , ONLY : MYSETB   ,MYSETW   ,NPTRLS   ,NSTA     ,
      &            NONL     ,MYLATS   ,NPTRFLOFF
       USE YOMLEG   , ONLY : RMU      ,RSQM2
 
@@ -76,6 +76,9 @@
 !            * use only NDGLG or NDGLL, but not NDGL.
 !            * use only NDGSAG or NDGSAL, but not NDGSA.
 !            * use only NDGENG or NDGENL, but not NDGEN.
+!        Modified: 98-08-11 L. Gerard (replacement TEQREF and TEQA by
+!                                      REFLKUO, TEQK, REFLCAPE, TEQC)
+!        Modified: 99-01-04 J.M. Piriou (initialize TEQK and TEQC from NDLON).
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -105,7 +108,7 @@
         IENDL=NDGENG
       ENDIF
       DO JGL=ISTAL,IENDL
-        IGLGLO = NPTRLS(MYSETA)+JGL-1
+        IGLGLO = NPTRLS(MYSETW)+JGL-1
         NMEN(JGL) = NMENG(IGLGLO)
         NLOEN(JGL) = NLOENG(IGLGLO)
         IF (LRETC.OR.LWRTC) THEN
@@ -185,16 +188,18 @@
      & ''(0,0) : '',E13.7,''  (1,0) : '',E13.7,''  (1,1) : '',E13.7)')
      & RCOR0,RCOR1,RCOR2
 
-!     Constant TEQA used as a threshold in the physics for inhibating
-!     convection.
-!     WARNING: THIS EXPRESSION OF TEQA IS INITIALIZED IN THE
-!     PRESENT ROUTINE FOR ARPEGE-IFS AND IN SUEGEO FOR ALADIN.
+!     Constant TEQC, TEQK used as a threshold in the physics for
+!     inhibating convection.
+!     WARNING: THIS EXPRESSION OF TEQC, TEQK  IS INITIALIZED IN THE
+!     PRESENT ROUTINE FOR ARPEGE-IFS AND IN SUEBIG FOR ALADIN.
 !     IN CASE OF MODIFICATION YOU HAVE TO CONTROL CONSISTENCY
 !     BETWEEN THE TWO EXPRESSIONS.
-      TEQA=SQRT(REAL(NSMAX*(NSMAX+1)))/TEQREF
+      TEQK=REFLKUO*NDLON/(2.*RPI*RA)
+      TEQC=REFLCAPE*NDLON/(2.*RPI*RA)
 
-      WRITE(UNIT=NULOUT,FMT='(2(A,E16.7))')
-     &' TEQREF= ',TEQREF,' TEQA= ',TEQA
+      WRITE(UNIT=NULOUT,FMT='(4(A,E16.7))')
+     &' REFLKUO= ',REFLKUO,' TEQK= ',TEQK,
+     &' REFLCAPE= ',REFLCAPE,' TEQC= ',TEQC
 
 !     ------------------------------------------------------------------
 
@@ -297,6 +302,8 @@
             RATATX(IROF)=0.
           ENDDO
         ENDDO
+      ENDIF
+      IF (.NOT.LMESSP) THEN
         DO JGL=NDGSAG,NDGENG
           RATATH (0+NSTAGP(JGL))=  RATATH (NLOENG(JGL)+NSTAGP(JGL))
           RATATH (NLOENG(JGL)+1+NSTAGP(JGL))=RATATH (1+NSTAGP(JGL))

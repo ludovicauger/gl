@@ -86,7 +86,7 @@
       CHARACTER*16 CLSCRTCH
       INTEGER IASPIO(KFIELDG)
 
-      REAL,ALLOCATABLE :: ZREALG(:,:),ZREALL(:,:), ZGPP(:,:)
+      REAL,ALLOCATABLE :: ZREALG(:,:),ZREALL(:,:), ZGPP(:,:),ZREELG(:,:)
 
 !     IASPIO(j): Processor number which packs fields #j
 !     IFIELDS  : Number of fields packed by MYPROC
@@ -134,7 +134,7 @@
 
 !       * Remark: the actual useful dimension for ZREALG is NGPTOTG.
 !       Dimension NDLON*(NDGLG+2) is kept for consistency with
-!       EXTGPF, INCGPF, DIWRGRID and DISGRID_C.
+!       EXTGPF, DIWRGRID and DISGRID_C.
         IDIMG=NDLON*(NDGLG+2)
         ALLOCATE(ZGPP(NPROMA,KGP))
         ALLOCATE(ZREALL(NGPTOT,KFIELDG))
@@ -175,7 +175,7 @@
           ENDIF
         ENDDO
 
-!*       1.3.3 Receive fields I have not packed and iclude back all fields
+!*       1.3.3 Receive fields I have not packed and include back all fields
 
         DO JF=1,KFIELDG
           IF (IASPIO(JF).NE.MYPROC) THEN
@@ -183,22 +183,8 @@
           ENDIF
         ENDDO
 
-        IST=1
-        IPCT=NLATPBF(1)
-        DO JKGLO=1,NGPTOT,NPROMA
-          IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-          CALL SC2RDG(NPROMA,IPCT,KGP,KIOGP,NDGSAL,PGPBUF,KLENGPB,
-     &     KSTAGPB(IPCT),JKGLO,LDIOGP,IST,IEND,KPCKF,KEXPB,
-     &     ZGPP)
-          DO JF=1,KFIELDG
-            DO JROF=IST,IEND
-              ZGPP(JROF,KFLDPTP(JF))=ZREALL(JROF+JKGLO-1,JF)
-            ENDDO
-          ENDDO
-          CALL SC2WRG(NPROMA,IPCT,KGP,KIOGP,NDGSAL,PGPBUF,KLENGPB,
-     &     KSTAGPB(IPCT),JKGLO,LDIOGP,IST,IEND,KPCKF,KEXPB,
-     &     ZGPP)
-        ENDDO
+        CALL INCGPF(KFIELDG,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,PGPBUF,
+     &   KLENGPB,KSTAGPB(NDGSAL),KFLDPTP,1,KPCKF,KEXPB,ZREALL)
 
         DEALLOCATE(ZGPP)
         DEALLOCATE(ZREALL)
@@ -227,6 +213,7 @@
         IMAXFL=14        ! Tunable for efficiency : maximum size of a bunch
         IDIMG=NDLON*(NDGLG+2)
         ALLOCATE(ZREALG(IDIMG,IMAXFL)) 
+        ALLOCATE(ZREELG(NGPTOT,IMAXFL)) 
         ICHUNKS=(KFIELDG-1)/IMAXFL+1
 
         DO JCH=1,ICHUNKS
@@ -236,16 +223,20 @@
           CALL EXTGPF(INF,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,PGPBUF,
      &     KLENGPB,KSTAGPB,KFLDPTP,IBF,KPCKF,KEXPB,ZREALG)
           DO JF=1,INF
-            CALL FAIENC(IREP,NSCRTCH,'SURF',0,'FIELD',ZREALG(1,JF),
+            ZREELG(1:NGPTOT,JF)=ZREALG(1:NGPTOT,JF)
+          ENDDO
+          DO JF=1,INF
+            CALL FAIENC(IREP,NSCRTCH,'SURF',0,'FIELD',ZREELG(1,JF),
      &       .FALSE.)
-            CALL FACILE(IREP,NSCRTCH,'SURF',0,'FIELD',ZREALG(1,JF),
+            CALL FACILE(IREP,NSCRTCH,'SURF',0,'FIELD',ZREELG(1,JF),
      &       .FALSE.)
           ENDDO
           CALL INCGPF(INF,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,PGPBUF,
-     &     KLENGPB,KSTAGPB,KFLDPTP,IBF,KPCKF,KEXPB,ZREALG)
+     &     KLENGPB,KSTAGPB(NDGSAL),KFLDPTP,IBF,KPCKF,KEXPB,ZREELG)
         ENDDO
 
         DEALLOCATE(ZREALG)
+        DEALLOCATE(ZREELG)
 
 !*       2.3 CLOSE AND DELETE THE SCRATCH FILE
 !            ---------------------------------

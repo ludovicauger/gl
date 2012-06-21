@@ -355,7 +355,7 @@
 !           0.3.1 - Stratiform part. 
 !                   ----------------
 
-            ZQSS15(JLON,JLEV)=QSSUSS*AMAX1(0.,PQ5(JLON,JLEV)
+            ZQSS15(JLON,JLEV)=QSSUSS*MAX(0.,PQ5(JLON,JLEV)
      &                       -ZHUC(JLEV)*ZQSAT5(JLON,JLEV))
             ZQSS5(JLON,JLEV)=QSUSX
      &                      *(1.-EXP(-ZQSS15(JLON,JLEV)/QSUSX))
@@ -377,7 +377,7 @@
 !           0.3.2 - Convective part. 
 !                   ----------------
 
-            ZQSC15(JLON,JLEV)=AMAX1(0.,PFPLC5(JLON,JLEV)
+            ZQSC15(JLON,JLEV)=MAX(0.,PFPLC5(JLON,JLEV)
      &                       -PFPLC5(JLON,JLEV-1))
      &                       *PRDELP5(JLON,JLEV)*RG*QSSUSC*TSPHY      
             ZQSC5(JLON,JLEV)=QSUSX*(1.-EXP(-ZQSC15(JLON,JLEV)/QSUSX))

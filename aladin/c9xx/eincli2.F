@@ -100,7 +100,9 @@
 !     P. Le Moigne 98-04-02 : Modify intersection between mask and domain.
 !     P. Le Moigne 98-04-24 : calling sequence to FAIENC.
 !     P. Le Moigne 98-05-14 : new way of reading binary data.
-!
+!     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to 
+!                     the new EBICLI subroutine for biperiodicisation & writing
+
 #endif
       IMPLICIT LOGICAL(L)
 #ifdef DOC
@@ -126,13 +128,16 @@
      &    ,ZIVD((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
      &    ,ZIVS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
      &    ,ZLS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
-! C+E array
-      REAL ZEXT(NDGL*NDLON)
+! Writing arrays (C+I+E)
+      REAL ZEXT(NDGL*NDLON,0:JPNFIX+2)
 
       CHARACTER CLPREF(-1:JPNFIX+2)*8,CLSUFF(-1:JPNFIX+2)*12
       CHARACTER CLFORM*12,CLNOMC*16,CLNOMF*10
+!
+      LOGICAL LLBIP(0:JPNFIX+2),LLWRI(0:JPNFIX+2)
+      INTEGER INIVL(0:JPNFIX+2)
 
-!----------------------------------------------------------------------
+!     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
 !        -------------------
@@ -184,7 +189,24 @@
         CLSUFF( 6)='PROP.URBANIS'
       ENDIF
 
-!     1.5 Open ARPEGE File and read land-sea mask and land fraction
+!     1.5 Arrays for final biperiodization and writing
+
+      DO J=0,JPNFIX+2
+        LLBIP(J)=.TRUE.
+        LLWRI(J)=.TRUE.
+        INIVL(J)=0
+      ENDDO
+      LLBIP(0)=.FALSE.
+      LLBIP(1)=.FALSE.
+      LLWRI(0)=.FALSE.
+
+      DO JC=0,JPNFIX+2
+        DO J=1,NDGL*NDLON
+          ZEXT(J,JC)=0.
+        ENDDO
+      ENDDO
+
+!     1.6 Open ARPEGE File and read land-sea mask and land fraction
 
       INUM=3
       IREP=0
@@ -204,7 +226,7 @@
 
 ! Control CADRE compatibility:
 
-      CALL CCHIEN(CLNOMC,INUM, IINF)
+      CALL CCHIEN(CLNOMC,INUM,IINF)
 
 ! Reload the 2 needed fields: on C+I domain only
 
@@ -214,13 +236,17 @@
       DO J=1,ITFING
         ZLS(J)=1.-ZRES(J,0)
       ENDDO
-!c
-!c case of OLD_FASHIONED stuff
-!c
+
+! Reload land-sea mask on C+I+E domain for EBICLI
+
+      CALL FACILE(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),ZEXT(1,0),LLCOSP)
+
+! Case of OLD_FASHIONED stuff
+
       IF (.NOT. LSOLV) THEN
         DO J=5,6
           CALL ELECI(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),
-     &     NULOUT)
+     &               NULOUT)
         ENDDO
         GOTO 300
       ENDIF
@@ -289,7 +315,6 @@
 
       DEALLOCATE ( ZITP )
       DEALLOCATE ( ZFLD )
-!--------------------------------------------------------------------------
 
 !     2.5 Determination of dominant and secondary types
 
@@ -344,7 +369,6 @@
         ENDIF
         ZIVD(J)=REAL(IVD)
       ENDDO
-!-----------------------------------------------------------------------------
 
 !     2.8 ALADIN field
 
@@ -352,9 +376,8 @@
         ZRES(J,1)=ZIVD(J)
 !     WRITE (UNIT=NULOUT,FMT='(''ZRES('',I6,'',1)='',F5.2)') J,ZRES(J,1)
       ENDDO
-!-----------------------------------------------------------------------------
-!     2.9 Compute globally dominant land use type
-!         recycle array zivd for this
+
+!     2.9 Compute globally dominant land use type; recycle array zivd for this
 
       DO JT=1,JPTYVE
         ZIVD(JT)=0.
@@ -380,22 +403,22 @@
       INDEX2=0
       DO JY=1,IYFING
         DO JX=1,IXFING
-          ZEXT(JX+INDEX2)=ZRES(JX+INDEX1,1)
+          ZEXT(JX+INDEX2,1)=ZRES(JX+INDEX1,1)
         ENDDO
         DO JX=IXFING+1,NDLON
-          ZEXT(JX+INDEX2)=IVD
+          ZEXT(JX+INDEX2,1)=IVD
         ENDDO
         INDEX1=INDEX1+IXFING
         INDEX2=INDEX2+NDLON
       ENDDO
       DO JY=IYFING+1,NDGL
         DO JX=1,NDLON
-          ZEXT(JX+INDEX2)=IVD
+          ZEXT(JX+INDEX2,1)=IVD
         ENDDO
         INDEX2=INDEX2+NDLON
       ENDDO
 
-!-----------------------------------------------------------------------------
+!     ------------------------------------------------------------------
 
 !     3. BARE GROUND ALBEDO AND EMISSIVITY.
 !        ----------------------------------
@@ -912,27 +935,60 @@
 ! vegetation fraction (monthly) and maximum vegetation fraction,
 ! are written as equal at this stage.
 
-!  New fields
+! New fields
       IF (LSOLV) THEN 
-        CALL FAIENC(IREP,INUM,CLPREF(1),INIV,CLSUFF(1),ZEXT,LLCOSP)
-        DO J=2,JPNFIX
-          CALL EBIEN(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),
-     &               NULOUT)
+        IFLD=JPNFIX+2
+
+        DO JC=2,JPNFIX
+          DO  J=1,ITFING
+            ZEXT(J,JC)=ZRES(J,JC)
+          ENDDO
         ENDDO
-        CALL EBIEN(IREP,INUM,CLPREF( 9),INIV,CLSUFF( 9),ZRES(1,2),
-     &             NULOUT)
-        CALL EBIEN(IREP,INUM,CLPREF(10),INIV,CLSUFF(10),ZRES(1,7),
-     &             NULOUT)
-!  Old fields
+        DO  J=1,ITFING
+          ZEXT(J,JPNFIX+1)=ZRES(J,2)
+          ZEXT(J,JPNFIX+2)=ZRES(J,7)
+        ENDDO
+
+        CALL EBICLI(IFLD+1,INIVL(0),CLPREF(0),CLSUFF(0),INUM,
+     &              ZEXT(1,0),LLBIP(0),LLWRI(0))
+
+!*        CALL FAIENC(IREP,INUM,CLPREF(1),INIV,CLSUFF(1),ZEXT,LLCOSP)
+!*        DO J=2,JPNFIX
+!*          CALL EBIEN(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),
+!*     &               NULOUT)
+!*        ENDDO
+!*        CALL EBIEN(IREP,INUM,CLPREF( 9),INIV,CLSUFF( 9),ZRES(1,2),
+!*     &             NULOUT)
+!*        CALL EBIEN(IREP,INUM,CLPREF(10),INIV,CLSUFF(10),ZRES(1,7),
+!*     &             NULOUT)
+
+! Old fields
       ELSE
-        CALL EBIEN(IREP,INUM,CLPREF( 9),INIV,CLSUFF( 9),ZRES(1,2),
-     &             NULOUT)
-        CALL EBIEN(IREP,INUM,CLPREF( 3),INIV,CLSUFF( 3),ZRES(1,3),
-     &             NULOUT)
-        CALL EBIEN(IREP,INUM,CLPREF( 5),INIV,CLSUFF( 5),ZRES(1,5),
-     &             NULOUT)
-        CALL EBIEN(IREP,INUM,CLPREF(10),INIV,CLSUFF(10),ZRES(1,7),
-     &             NULOUT)
+        IFLD=4
+
+        DO  J=1,ITFING
+          ZEXT(J,1)=ZRES(J,2)
+          ZEXT(J,2)=ZRES(J,3)
+          ZEXT(J,3)=ZRES(J,5)
+          ZEXT(J,4)=ZRES(J,7)
+        ENDDO
+        CLSUFF(1)=CLSUFF( 9)
+        CLSUFF(2)=CLSUFF( 3)
+        CLSUFF(3)=CLSUFF( 5)
+        CLSUFF(4)=CLSUFF(10)
+
+        CALL EBICLI(IFLD+1,INIVL(0),CLPREF(0),CLSUFF(0),INUM,ZEXT(1,0),
+     &              LLBIP(0),LLWRI(0))
+
+!*        CALL EBIEN(IREP,INUM,CLPREF( 9),INIV,CLSUFF( 9),ZRES(1,2),
+!*     &             NULOUT)
+!*        CALL EBIEN(IREP,INUM,CLPREF( 3),INIV,CLSUFF( 3),ZRES(1,3),
+!*     &             NULOUT)
+!*        CALL EBIEN(IREP,INUM,CLPREF( 5),INIV,CLSUFF( 5),ZRES(1,5),
+!*     &             NULOUT)
+!*        CALL EBIEN(IREP,INUM,CLPREF(10),INIV,CLSUFF(10),ZRES(1,7),
+!*     &             NULOUT)
+
       ENDIF
 
       CALL LFILAF(IREP,INUM,.TRUE.)

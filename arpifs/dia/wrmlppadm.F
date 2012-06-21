@@ -19,9 +19,9 @@
       USE YOMVV1   , ONLY : VVP00
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSPD    ,
      &            SPSVD    ,SPSV     ,SPSP     ,SP5SP    ,SPOR
-      USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,MYSETB   ,NPTRLL   ,
-     &            MYLEVS   ,NSTA     ,NONL     ,NBSETSP  ,NPTRFLOFF,
-     &            NSTROUT
+      USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,MYSETW   ,
+     &            NPTRLL   ,MYLEVS   ,NSTA     ,NONL     ,NBSETSP  ,
+     &            NPTRFLOFF,NSTROUT
       USE YOMMPG   , ONLY : NPOSSP
       USE YOMDYN   , ONLY : SIDELP   ,SITLAF   ,SIDPHI   ,NLOSP
       USE YOMPHY   , ONLY : LMPHYS   ,LSOLV
@@ -103,7 +103,7 @@
       REAL, ALLOCATABLE :: ZVALCO(:,:)
       INTEGER, ALLOCATABLE :: ILNOMA(:)
       INTEGER, ALLOCATABLE :: ILONGD(:)
-      CHARACTER, ALLOCATABLE :: CLNOMA*(16)(:)
+      CHARACTER, ALLOCATABLE :: CLNOMA(:)*(16)
       CHARACTER*(16) CLLNOM
       CHARACTER*(16) CLLNOM1
       CHARACTER CLLNOM2*(16)
@@ -155,9 +155,9 @@
 !*       2.2   CODE AND SEND OUT VORTICITY.
 
         IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM : VORTICITY'
-        INUML=INUMG+NPTRLL(MYSETB)-1
+        INUML=INUMG+NPTRLL(MYSETV)-1
         DO JLEV=1,NFLEVL
-          JLEVG=NPTRLL(MYSETB)+JLEV-1
+          JLEVG=NPTRLL(MYSETV)+JLEV-1
           INUML=INUML+1
           IF(.NOT.LTWGRA)THEN
             DO JNM=1,NSPEC2
@@ -177,7 +177,7 @@
             CALL DIWRSPE(IOPROC,INUML,0,JLEVG,NSPEC2,ZSPECBUF)
           ELSE
             IND=1
-            DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
+            DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
               ZSPECG(JSP,INUML)=ZSPECBUF(IND)
               IND=IND+1
             ENDDO
@@ -194,9 +194,9 @@
 !*       2.3   CODE AND SEND OUT DIVERGENCE.
 
         IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM : DIVERGENCE'
-        INUML=INUMG+NPTRLL(MYSETB)-1
+        INUML=INUMG+NPTRLL(MYSETV)-1
         DO JLEV=1,NFLEVL
-          JLEVG=NPTRLL(MYSETB)+JLEV-1
+          JLEVG=NPTRLL(MYSETV)+JLEV-1
           INUML=INUML+1
           IF(.NOT.LTWGRA)THEN
             DO JNM=1,NSPEC2
@@ -216,7 +216,7 @@
             CALL DIWRSPE(IOPROC,INUML,0,JLEVG,NSPEC2,ZSPECBUF)
           ELSE
             IND=1
-            DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
+            DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
               ZSPECG(JSP,INUML)=ZSPECBUF(IND)
               IND=IND+1
             ENDDO
@@ -284,9 +284,9 @@
 
           IF(LOUTPUT) WRITE(NULOUT,*) 
      &          'WRMLPPADM : THERMODYNAMIC VARIABLE ',JVAR
-          INUML=INUMG+NPTRLL(MYSETB)-1
+          INUML=INUMG+NPTRLL(MYSETV)-1
           DO JLEV=1,NFLEVL
-            JLEVG=NPTRLL(MYSETB)+JLEV-1
+            JLEVG=NPTRLL(MYSETV)+JLEV-1
             INUML=INUML+1
             ZWGHT=1.
             IF(LTWGRA.AND.LGRVOL) ZWGHT=1./SIDELP(MYLEVS(JLEV))
@@ -299,7 +299,7 @@
               CALL DIWRSPE(IOPROC,INUML,0,JLEVG,NSPEC2,ZSPECBUF)
             ELSE
               IND=1
-              DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
+              DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
                 ZSPECG(JSP,INUML)=ZSPECBUF(IND)
                 IND=IND+1
               ENDDO
@@ -319,7 +319,7 @@
 
         IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM : SURFACE PRESSURE'
 
-        IF (MYSETB.EQ.NBSETSP) THEN
+        IF (MYSETV.EQ.NBSETSP) THEN
 
           ZSPECBUF(1:NSPEC2)=SPSP(1:NSPEC2)
 
@@ -336,8 +336,8 @@
 !             Use approximate Ps=1015hPa
               DO JGL=NDGSAL,NDGENL
                 IROF=NSTAGP(JGL)
-                DO JLON=NSTA(NPTRFLOFF+JGL,MYSETB),NSTA(NPTRFLOFF+JGL,
-     &                    MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
+                DO JLON=NSTA(NPTRFLOFF+JGL,MYSETV),NSTA(NPTRFLOFF+JGL,
+     &           MYSETV)+NONL(NPTRFLOFF+JGL,MYSETV)-1
                   IROF=IROF+1
                   ZGDSP5(IROF)=LOG(VVP00)
                 ENDDO
@@ -345,8 +345,8 @@
             ENDIF
             DO JGL=NDGSAL,NDGENL
               IROF=NSTAGP(JGL)
-              DO JLON=NSTA(NPTRFLOFF+JGL,MYSETB),NSTA(NPTRFLOFF+JGL,
-     &                  MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
+              DO JLON=NSTA(NPTRFLOFF+JGL,MYSETV),NSTA(NPTRFLOFF+JGL,
+     &         MYSETV)+NONL(NPTRFLOFF+JGL,MYSETV)-1
                 IROF=IROF+1
                 ZGDSP(IROF)=ZGDSP(IROF)/EXP(ZGDSP5(IROF))
               ENDDO
@@ -360,13 +360,13 @@
             CALL DIWRSPE(IOPROC,INUML,0,0,NSPEC2,ZSPECBUF)
           ELSE
             IND=1
-            DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
+            DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
               ZSPECG(JSP,INUML)=ZSPECBUF(IND)
               IND=IND+1
             ENDDO
           ENDIF
 
-        ENDIF   ! MYSETB.EQ.NBSETSP
+        ENDIF   ! MYSETV.EQ.NBSETSP
 
         INUMG=INUMG+1
         CLTYP(INUMG)='SURF    '
@@ -384,7 +384,7 @@
           CALL DIWRSPE(IOPROC,INUML,0,0,NSPEC2,ZSPECBUF)
         ELSE
           IND=1
-          DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
+          DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
             ZSPECG(JSP,INUML)=SPOR(IND)
             IND=IND+1
           ENDDO
@@ -401,9 +401,9 @@
 
           IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM : SCALAR  ',JVAR
           WRITE(UNIT=CLASS,FMT='(''#'',I3.3,''.SCALAR '')') JVAR
-          INUML=INUMG+NPTRLL(MYSETB)-1
+          INUML=INUMG+NPTRLL(MYSETV)-1
           DO JLEV=1,NFLEVL
-            JLEVG=NPTRLL(MYSETB)+JLEV-1
+            JLEVG=NPTRLL(MYSETV)+JLEV-1
             INUML=INUML+1
             ZWGHT=1.
             IF(LTWGRA.AND.LGRVOL) ZWGHT=1./SIDELP(MYLEVS(JLEV))
@@ -416,7 +416,7 @@
               CALL DIWRSPE(IOPROC,INUML,0,JLEVG,NSPEC2,ZSPECBUF)
             ELSE
               IND=1
-              DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
+              DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
                 ZSPECG(JSP,INUML)=ZSPECBUF(IND)
                 IND=IND+1
               ENDDO

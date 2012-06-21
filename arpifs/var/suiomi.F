@@ -41,6 +41,7 @@
 !        L. Isaksen   : 96-02-20 NFLEV --> NFLEVL
 !        F. Bouttier  : 96-05-30 now NMTRA is computed from NMUPD
 !        F. Rabier    : 98-01-06 add check on NCONF for warm start
+!        E. Andersson : 98-07-06 TOVS control variable
 !        R. Randriamampianina : 97-05  3DVAR ALADIN
 !     ------------------------------------------------------------------
 
@@ -51,10 +52,13 @@
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMIOMI  , ONLY : CFVATRA  ,NFVATRA  ,NBLIOMI  ,NBLIODK  ,
      &            NMUPD    ,NMTRA    ,LINMEM   ,LWARM
-      USE YOMVAR   , ONLY : NITER    ,NINFRA,NUPTRA
+      USE YOMVAR   , ONLY : NITER    ,NINFRA   ,NUPTRA   ,LTOVSCV
+      USE YOMCVA   , ONLY : NVATOV   ,NVATOVV
 
-      IMPLICIT LOGICAL(L)
+      IMPLICIT  NONE
+      INTEGER, INTENT(IN) :: KULOUT
 #include "namiomi.h"
+      INTEGER IFIDIM
 !      ----------------------------------------------------------------
 
 !*       1.    SET DEFAULT VALUES.
@@ -92,6 +96,7 @@
 
 !     This is the size of the control variable
       IFIDIM=((NF3D-NFPASS)*NFLEVL+NFD2D)*NSEFRE
+      IF(LTOVSCV)IFIDIM=IFIDIM+NVATOV*NVATOVV
 
       IF(.NOT.LINMEM) THEN
         WRITE(NULOUT,*) 'Setting up I/O scheme for M1QN3 minimizer'

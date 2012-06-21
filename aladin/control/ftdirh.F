@@ -37,15 +37,16 @@
 !        Original : 95-10-01
 !                 : 97-04-04 Transform for radiation coefficients
 !        Modified : 97-11-06 P. LeMoigne  - Phasing with CY19 of Arpege/Ifs
+!        Modified : 98-12-02 C. Fischer - Coupling in case of E401,E501,E601
 !     ------------------------------------------------------------------
 
 
       USE YOMDIM   , ONLY : NDGSA    ,NDGSAL   ,NDGENL   ,NDLON    ,
      &            NDLSUR   ,NFLEVL   ,NFLEVG   ,NPROMA   ,NPROMAG  ,
-     &            NG2D1    ,NG3D1    ,NG3D1N   ,NDLUXL
-      USE YOMCT0   , ONLY : NFFTCR   ,NPROCB   ,NMESSP   ,NPRINTLEV,
+     &            NG2D1    ,NG3D1    ,NG3D1N   ,NDLUXL   ,NGPBLKS
+      USE YOMCT0   , ONLY : NFFTCR   ,NPRGPEW  ,NMESSP   ,NPRINTLEV,
      &            NPRTRV   ,LIOFOU1  ,LMESSP   ,LOUTPUT  ,LALLOPR  ,
-     &            LELAM    ,NCONF    ,LCANARI
+     &            LELAM    ,NCONF    ,LCANARI  ,LRUBC
       USE YOMIOS   , ONLY : NIOFOU1  ,NBLIODFA ,NBLIODFB ,NBLIODFC ,
      &            NBLIODFP ,NUBLDTTC
       USE YOMGEM   , ONLY : NLOENG   ,NMENTC   ,NGPTOTMX ,NSTAGP
@@ -58,18 +59,14 @@
       USE YOMPPW   , ONLY : NG3D1P   ,NG3D1M
       USE YOMMP    , ONLY : MYSETB   ,NONL     ,NPSP     ,NFRSTLOFF,
      &                      NPTRFLOFF
-      USE YOMMPAUX , ONLY : TIMARI
       USE YOMGTCB  , ONLY : NLENGTCB ,GTCBUF   ,NSTAGTCB
       USE YOMGC    , ONLY : GM       ,OROG
       USE YEMDIM   , ONLY : NGALEF   ,LECOBI
-      USE YEMCT0   , ONLY : NECRIPL
+      USE YEMCT0   , ONLY : NECRIPL  ,NECOTL
       USE YEMBICU  , ONLY : EALFA
 
       IMPLICIT LOGICAL (L)
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
 
       CHARACTER*9 CDCONF
       REAL ZWORK(NDLSUR*NFFTW*NFFTCR)
@@ -147,6 +144,7 @@
             IF ((CDCONF(3:3).EQ.'A'.OR.CDCONF(3:3).EQ.'B'.OR.
      &       CDCONF(6:6).EQ.'1').AND.CDCONF(5:5).EQ.'0')THEN
               IF (NCONF/100.EQ.0.OR.NCONF/100.EQ.2.OR.
+     &         NCONF.EQ.401.OR.NCONF.EQ.501.OR.
      &         NCONF/100.EQ.7.OR.NCONF.EQ.801.OR.NCONF.EQ.601) THEN
                 CALL SC2CGAP(IVORT1,IDIVT1,IUT1,IVT1,IUT1L,IVT1L
      &          ,IHVT1,ITT1,IQT1,IO3T1,ILT1,IIT1,ISPD1,ISVD1
@@ -182,23 +180,19 @@
             IF ( CDCONF(7:7).NE.'P' )THEN
               ILATFLDS=IG3FLDS*NFLEVL+NG2D1*NPSP
               ICOLFLDS=IG3FLDS*NFLEVG+NG2D1
-              ILATFLDSMX=IG3FLDS*((NFLEVG-1)/NPROCB+1)+NG2D1
             ELSE
               ILATFLDS=NGT1FP
               ICOLFLDS=NGT1FP
-              ILATFLDSMX=NGT1FP
             ENDIF
             IF( KFLDSGT1.NE.ICOLFLDS )THEN
               CALL ABOR1(' FTDIRH : KFLDSGT1.NE.ICOLFLDS')
             ENDIF
-            IF (NPROCB.EQ.1) THEN
-              IBUFLEN=NDLON*ILATFLDSMX
-            ELSE
-              IBUFLEN=NGPTOTMX*ILATFLDSMX
-            ENDIF
+            IBUFLEN=MAX(NPROMAG*ILATFLDS,NPROMA*ILATFLDS*NGPBLKS)
 
+            CALL GSTATS(58,0)
             CALL TRGTOL(ZGT1F,PGT1,ILATFLDS,KGPFIELDS,IBUFLEN,
      &       IVAR1,ITABLE1,IFLEN1)
+            CALL GSTATS(58,1)
 
 ! Be careful : We have transposed, so now nflev=nflevl
             KFLDSGT1=ILATFLDS
@@ -215,11 +209,15 @@
 !              ------------------------------------------
 
 
-          IF (LELAM.AND.LECOBI.AND.NECRIPL.EQ.1) THEN
+          IF (LELAM.AND.LECOBI.AND.NECRIPL.EQ.1.AND.
+     &      .NOT.(LRUBC.AND.CDCONF(9:9).NE.'N')) THEN
             IF ((CDCONF(3:3).EQ.'A'.OR.CDCONF(3:3).EQ.'B'.OR.
      &       CDCONF(6:6).EQ.'1').AND.CDCONF(5:5).EQ.'0') THEN
               IF (NCONF/100.EQ.0.OR.NCONF/100.EQ.2.OR.
-     &         NCONF/100.EQ.7.OR.NCONF.EQ.801.OR.NCONF.EQ.601) THEN
+     &         NCONF/100.EQ.7.OR.NCONF.EQ.801.OR.
+     &         (NECOTL.LT.0.AND.(NCONF.EQ.401.OR.
+     &         NCONF.EQ.501.OR.NCONF.EQ.601))  )
+     &         THEN
                 DO JGL=KSTROWL,KENDROWL
                   IF (LMESSP) THEN
                     ISTV=(JGL-1)*NONL(NPTRFLOFF+JGL,MYSETB)+1
@@ -251,7 +249,7 @@
 !      N O T  Y E T   IMPLEMENTED
             ENDIF
           ENDIF
-          CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
+          CALL GSTATS(6,0)
           CALL FTDIR(KSTROWL,KENDROWL,ZGT1F,ZWORK,KWORK,KFLDSGT1)
           IF (LDWRTC0) THEN
             IDIMTRIGS=NDLON*NFFTCR
@@ -261,18 +259,12 @@
      &       ,NLOENG(IGLN),NSTABUF(IGLN),NCIST(IGLN)
      &       ,NFAX(1,IGLN),TRIGS(1,IGLN),ZGTC,ZWORK)
           ENDIF
-          CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZCLOCK)
-          TIMARI(6)=TIMARI(6)+ZCLOCK
-        ENDIF
-      ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       8.    WRITE OUT FOURIER DATA
 !              ----------------------
 
-      IF (KMLATLAG.GE.NDGSA .AND. KMLATLAG.LE.NSLBR) THEN
-        IF (NSLBCT(4,KMLATLAG) .EQ. 1) THEN
 
 !*        8.1   ALLOCATE FOURIER COEFFICIENT BUFFER  (LMESSP=.T. CASE)
 !*              IT IS DEALLOCATED IN LTDIRH
@@ -310,6 +302,7 @@
      &       ,NLENGTCB,ILENBTC
      &       ,IOFOUTC,NSTAGTCB,ZGTC,GTCBUF)
           ENDIF
+          CALL GSTATS(6,1)
         ENDIF
       ENDIF
 

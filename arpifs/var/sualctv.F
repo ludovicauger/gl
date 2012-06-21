@@ -18,7 +18,6 @@
 !        Implicit arguments :
 !        --------------------
 !        COMMON YOMCVA
-!        COMMON POMCVA
 
 !     Method.
 !     -------
@@ -50,14 +49,17 @@
 !     L.Isaksen    96-02-20 : Message Passing option added
 !     E.Andersson  96-08-01 : Precalculated SQRT(SCALP)
 !     M.Hamrud     97-10-12 : Changed NVA3D to not depend on level
-!     M.Hamrud     98-01-10 : VAZX etc. distributed vectors
 !     M.Siroka     97-11-02 : Folloving PLM - mods for LELAM
+!     M.Hamrud     98-01-10 : VAZX etc. distributed vectors
+!     E.Andersson  98-07-03 : TOVS control variable
+!     M.Siroka     98-12-09 : mean wind is not a control variable in LELAM 131
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NFD2D    ,NSMAX    ,
      &            NS3D     ,NS2D     ,NSEFRE
       USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LCANARI  ,LALLOPR  ,
-     &                      LELAM
+     &            LELAM    ,NPROC
+      USE YOMDIMO  , ONLY : NOBTOVG  ,NOBTOV   ,NOBTOVBP
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMSENS  , ONLY : LOROCTV
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
@@ -65,11 +67,19 @@
      &            NOBPAC   ,NVA3D    ,NVA2D    ,VAZX     ,VAZG     ,
      &            RCOVK    ,VKAH     ,VKAR     ,VKAZ     ,VKWEI    ,
      &            SCALP    ,SCALPSQRT,WORK_CVS ,VBZX     ,VBZG     ,
-     &            SCALP_DV ,SCALPSQRT_DV 
+     &            SCALP_DV ,SCALPSQRT_DV       ,
+     &            NVATOV   ,NVATOVV
+      USE YOMVAR   , ONLY : LTOVSCV
+      USE YOMTVRAD , ONLY : TOVSCVBG ,TOVSCVER ,TOVSCVX  ,TOVSCVX5 ,
+     &            NVATOVINDX,NVATOVOFF
+      USE YOMANCS  , ONLY : RMDI
       USE YOM_DISTRIBUTED_VECTORS
       USE YEMCVA   , ONLY : NVA1D
 
-      IMPLICIT LOGICAL(L)
+      IMPLICIT NONE
+      LOGICAL LLP
+      INTEGER IU,IV,IVAFIE
+     &       ,JFIE,JVAR,J,JLEV,JV,JL
 #include "namcva.h"
 !      -----------------------------------------------------------------
 
@@ -97,13 +107,7 @@
 
       NVATRU  = NSMAX
       NOBPAC  = 1
-
-
-!        2.2 Modify default values according to LECMWF
-
-      IF (LECMWF) THEN
-      ELSE
-      ENDIF
+      NVATOVV=1
 
 !        2.3   READ NAMELIST.
       CALL POSNAM(NULNAM,'NAMCVA')
@@ -127,11 +131,13 @@
         NVA2D(JFIE)=IV
       ENDDO
       IF (LELAM) THEN
-        DO JFIE=1,2
-          DO JLEV=1,NFLEVG
-            NVA1D(JFIE,JLEV)=IV
+        IF (NCONF .NE. 131) THEN
+          DO JFIE=1,2
+            DO JLEV=1,NFLEVG
+              NVA1D(JFIE,JLEV)=IV
+            ENDDO
           ENDDO
-        ENDDO
+        ENDIF
       ENDIF
       IF(NCONF.EQ.121.OR.NCONF.EQ.122.OR.NCONF.EQ.123.OR.
      &   NCONF.EQ.321.OR.NCONF.EQ.322.OR.NCONF.EQ.323.OR.
@@ -181,16 +187,21 @@
         ENDIF
 !DP
       ELSE
-        ZVAFIE=0.
+        IVAFIE=0
         DO JV=1,2
           DO JL=1,NFLEVG
-            ZVAFIE=ZVAFIE+NVA1D(JV,JL)
+            IVAFIE=IVAFIE+NVA1D(JV,JL)
           ENDDO
         ENDDO
 
         NVAFRE=NSEFRE
-        NVADIM=NVAFIE*NVAFRE+ZVAFIE
+        NVADIM=NVAFIE*NVAFRE+IVAFIE
       ENDIF
+
+!     TOVS control variable.
+      IF(.NOT.LTOVSCV) NVATOVV=0
+      NVATOV=NVATOVV*NOBTOVG
+      NVADIM=NVADIM+NVATOV
 !      -----------------------------------------------------------
 
 !*       3.    Allocate space.
@@ -231,7 +242,33 @@
         ALLOCATE(VKAZ(NOBPAC))
         IF(LLP)WRITE(IU,9) 'VKAZ     ',SIZE(VKAZ     ),SHAPE(VKAZ     )
       ENDIF
-!      -----------------------------------------------------------
+      IF(LTOVSCV) THEN
+        ALLOCATE(TOVSCVBG(NOBTOV,NVATOVV))
+        ALLOCATE(TOVSCVER(NOBTOV,NVATOVV))
+        ALLOCATE(TOVSCVX(NOBTOV,NVATOVV))
+        ALLOCATE(TOVSCVX5(NOBTOV,NVATOVV))
+        ALLOCATE(NVATOVINDX(NOBTOVG))
+        ALLOCATE(NVATOVOFF(NPROC))
+!       Dummy values need to be set, because there may be some calls to
+!       cain and chavar etc. BEFORE the real numbers are set (in mkglobstab)
+        DO J=1,NOBTOVG
+          NVATOVINDX(J)=J
+        ENDDO
+        NVATOVOFF(1)=0
+        DO J=2,NPROC
+          NVATOVOFF(J)=NVATOVOFF(J-1)+NOBTOVBP(J-1)
+        ENDDO
+        TOVSCVBG(:,:)=RMDI
+        TOVSCVER(:,:)=RMDI
+        IF(LLP)WRITE(IU,9) 'TOVSCVBG',SIZE(TOVSCVBG),SHAPE(TOVSCVBG)
+        IF(LLP)WRITE(IU,9) 'TOVSCVER',SIZE(TOVSCVER),SHAPE(TOVSCVER)
+        IF(LLP)WRITE(IU,9) 'TOVSCVX ',SIZE(TOVSCVX) ,SHAPE(TOVSCVX)
+        IF(LLP)WRITE(IU,9) 'TOVSCVX5',SIZE(TOVSCVX5),SHAPE(TOVSCVX5)
+        IF(LLP)WRITE(IU,9) 'NVATOVINDX'
+     &                           ,SIZE(NVATOVINDX),SHAPE(NVATOVINDX)
+        IF(LLP)WRITE(IU,9) 'NVATOVOFF',SIZE(NVATOVOFF),SHAPE(NVATOVOFF)
+      ENDIF
+!      -----------------------------------------------------------------
 
 !*       4.    PRINTS.
 !              -------
@@ -254,11 +291,12 @@
         ENDIF
       ENDIF
       WRITE(UNIT=NULOUT,FMT='('' NVATRU = '',I6,'' NVAFIE = '',I6
-     &                       ,'' NVAFRE = '',I6,'' NVADIM = '',I6
-     &                       ,'' NOBPAC = '',I6)')
-     & NVATRU,NVAFIE,NVAFRE,NVADIM,NOBPAC
+     &                       ,'' NVAFRE = '',I6,'' NVADIM = '',I9
+     &                       ,'' NOBPAC = '',I6,'' LTOVSCV= '',L2
+     &                       ,'' NVATOVV= '',I6,'' NVATOV = '',I6)')
+     & NVATRU,NVAFIE,NVAFRE,NVADIM,NOBPAC,LTOVSCV,NVATOVV,NVATOV
 
-!      -----------------------------------------------------------
+!      -----------------------------------------------------------------
  9    FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)     
 
       RETURN

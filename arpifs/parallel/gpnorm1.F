@@ -47,7 +47,7 @@
      &            NPTRFRSTLAT,NFRSTLAT ,NLSTLAT  ,NCOMBFLEN
       USE YOMTAG   , ONLY : MTAGGPNORM
       USE YOMMPI   , ONLY : MREALT
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,NPRINTLEV,
+      USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,NPRINTLEV,
      &            LALLOPR
       USE YOMDIM   , ONLY : NDGL
       USE YOMLUN   , ONLY : NULOUT
@@ -146,10 +146,10 @@ C                reduce magnitude of tags for portability to mpps
           ENDIF
 
           IF (MYPROC.EQ.IGPNMASTER) THEN
-            DO JB=1,NPROCB
-              DO JA=1,NPROCA
+            DO JB=1,NPRGPEW
+              DO JA=1,NPRGPNS
 
-                IRCV = (JB-1)*NPROCA + JA
+                IRCV = (JB-1)*NPRGPNS + JA
                 IF (IRCV.EQ.IGPNMASTER) THEN
                   ZSTOBUF(IST:IEND,:)=ZSTOLOCAL(IST:IEND,:)
                 ELSE

@@ -140,28 +140,22 @@
               IF ((ICMA_ID == MKSATID(JISERIES,JISATID)) .OR.
      &            (ICMA_ID == MBSATID(JISERIES,JISATID))) THEN
 
-                LLFOUND = .TRUE.
                 IDESCRIPTOR(1) = MKSERIES(JISERIES)
                 IDESCRIPTOR(2) = MKSATID(JISERIES,JISATID)
                 ISERIES_INDEX  = JISERIES
                 ISATID_INDEX   = JISATID
 
                 SUBTYPE_LOOP: DO JISUBTYPE = 1, MNSUBTYPE(JISERIES)
-                  IF (IDESCRIPTOR(1) == 1) THEN      ! Only TOVS/RTOVS/TOVS 1B so far
-                    IF (ICDTYPE.EQ.NGTHR2) THEN      ! TOVS
-                      IDESCRIPTOR(3) = 1
-                      ISUBTYPE_INDEX = 1
-                    ELSE IF (ICDTYPE.EQ.NGTHR1) THEN ! RTOVS
-                      IDESCRIPTOR(3) = 2 
-                      ISUBTYPE_INDEX = 2
-                    ELSE IF (ICDTYPE.EQ.NGTHRB) THEN ! TOVS 1B
-                      IDESCRIPTOR(3) = 3 
-                      ISUBTYPE_INDEX = 3
-                    END IF
-                  ELSE
+
+                  IF ((ICDTYPE == MKSUBTYPE(JISERIES,JISUBTYPE)) .OR.
+     &                (ICDTYPE == MBSUBTYPE(JISERIES,JISUBTYPE))) THEN
+
+                    LLFOUND = .TRUE.
                     IDESCRIPTOR(3) = MKSUBTYPE(JISERIES,JISUBTYPE)
-                    ISUBTYPE_INDEX = 1
-                  END IF
+                    ISUBTYPE_INDEX = JISUBTYPE
+
+                  ENDIF
+
                 END DO SUBTYPE_LOOP
 
                 CALL TRANSLATE_ID(MNSERIES,MNSERIES,MNSATID,MNSUBTYPE,

@@ -1,4 +1,4 @@
-      SUBROUTINE GETPREDK(NX,KNPF,KLENPF,PROF5,PRED)
+      SUBROUTINE GETPREDK(NX,KNPF,PAV5,PSSV5,PREDAV,PREDSSV)
 
 ! ROUTINE
 ! -------
@@ -11,14 +11,15 @@
 
 ! INTERFACE.
 ! ----------
-!     CALL GETPREDK(NX,KNPF,KLENPF,PROF5,PRED)
+!     CALL GETPREDK(NX,KNPF,PAV5,PSSV5,PRED)
 
 ! INPUT.
 ! ------
 !   NX        - Number of bias predictors used
 !   KNPF      - Number of profile vectors
 !   KLENPF    - Length of each profile vector
-!   PROF5     - Array of profile vectors
+!   PAV5      - Array of air variable profiles
+!   PSSV5     - Array of surface skin variables
 
 ! OUTPUT.
 ! -------
@@ -28,14 +29,17 @@
 ! -------
 !   Brett Harris (August 97)
 !   Modified to accept multiple profiles (Sept 97)
+!   Rose Munro (Aug 98) Modified for new interface
 
 #include "param_1dvar.h"
 
 !  Dummy Variables
 
-      INTEGER, INTENT(IN)  :: NX, KNPF, KLENPF
-      REAL,    INTENT(IN)  :: PROF5(KLENPF,KNPF)
-      REAL,    INTENT(OUT) :: PRED(NX,KLENPF,KNPF)
+      INTEGER, INTENT(IN)  :: NX, KNPF
+      REAL,    INTENT(IN)  :: PAV5(JPRTLEV,JPRTAV,KNPF)
+      REAL,    INTENT(IN)  :: PSSV5(JPRTSSV,KNPF)
+      REAL,    INTENT(OUT) :: PREDAV(NX,JPRTLEV,JPRTAV,KNPF)
+      REAL,    INTENT(OUT) :: PREDSSV(NX,JPRTSSV,KNPF)
 
 !  Common Blocks
 
@@ -59,10 +63,11 @@
       ALLOCATE(hum(NX,JPRTLEV,KNPF))
       ALLOCATE(hum5(JPRTLEV,KNPF))
 
-      hum(:,:,:)  = 0.0
-      tv(:,:,:)   = 0.0
-      T_skin(:,:) = 0.0
-      PRED(:,:,:) = 0.0
+      hum(:,:,:)      = 0.0
+      tv(:,:,:)       = 0.0
+      T_skin(:,:)     = 0.0
+      PREDAV(:,:,:,:) = 0.0
+      PREDSSV(:,:,:)  = 0.0
 
 !  Loop over profiles
 
@@ -70,10 +75,8 @@
 
 !    Get model profile variables
 
-        temp5(1:JPRTLEV,JPF) = PROF5(1:JPRTLEV,JPF)
-        hum5(JPRTLEV-JPHUMLV+1:JPRTLEV,JPF) =
-     *             EXP(PROF5(JPRTLEV+1:JPRTLEV+JPHUMLV,JPF))/1000.0
-        hum5(1:JPRTLEV-JPHUMLV,JPF) = 0.0
+        temp5(1:JPRTLEV,JPF) = PAV5(1:JPRTLEV,1,JPF)
+        hum5(1:JPRTLEV,JPF)  = PAV5(1:JPRTLEV,2,JPF)
 
         tv5(:,JPF) = temp5(:,JPF)/(1.0 - 0.6*hum5(:,JPF))
 
@@ -81,22 +84,22 @@
  
 !     Stage 1
 
-        hum(4,40,JPF)   = 0.5 * Kpc * DP(39)
-        hum(4,2:39,JPF) = 0.5 * Kpc * (DP(2:39) + DP(1:38))
+        hum(4,43,JPF)   = 0.5 * Kpc * DP(40)
+        hum(4,2:42,JPF) = 0.5 * Kpc * (DP(2:42) + DP(1:41))
         hum(4,1,JPF)    = 0.5 * Kpc * DP(1)
 
+        tv(1,43,JPF)    = 0.0
+        tv(1,42,JPF)    = 0.5 * Kth * DLP(41)
+        tv(1,26:41,JPF) = 0.5 * Kth * (DLP(26:41) + DLP(25:40)) 
+        tv(1,25,JPF)    = 0.5 * Kth * DLP(25)
 
-        tv(1,40,JPF)    = 0.5 * Kth * DLP(39)
-        tv(1,27:39,JPF) = 0.5 * Kth * (DLP(27:39) + DLP(26:38)) 
-        tv(1,26,JPF)    = 0.5 * Kth * DLP(26)
+        tv(1,22:24,JPF) = 0.0
 
-        tv(1,25,JPF)    = 0.0
+        tv(2,21,JPF)    = 0.5 * Kth * DLP(20)
+        tv(2,14:20,JPF) = 0.5 * Kth * (DLP(14:20) + DLP(13:19))
+        tv(2,13,JPF)    = 0.5 * Kth * DLP(13)
 
-        tv(2,24,JPF)    = 0.5 * Kth * DLP(23)
-        tv(2,17:23,JPF) = 0.5 * Kth * (DLP(17:23) + DLP(16:22))
-        tv(2,16,JPF)    = 0.5 * Kth * DLP(16)
-
-        tv(2,1:15,JPF)  = 0.0
+        tv(2,1:12,JPF)  = 0.0
 
         T_skin(3,JPF)   = 1.0
 
@@ -111,13 +114,12 @@
 
 !     Stage 3
 
-          PRED(I,1:JPRTLEV,JPF) = temp(I,1:JPRTLEV,JPF)
+          PREDAV(I,1:JPRTLEV,1,JPF) = temp(I,1:JPRTLEV,JPF)
 
-          PRED(I,JPRTLEV+1:JPRTLEV+JPHUMLV,JPF) = 
-     *                 hum5(JPRTLEV-JPHUMLV+1:JPRTLEV,JPF)
-     *               * hum(I,JPRTLEV-JPHUMLV+1:JPRTLEV,JPF)
+          PREDAV(I,1:JPRTLEV,2,JPF) = 
+     *                 hum5(1:JPRTLEV,JPF) * hum(I,1:JPRTLEV,JPF)
 
-          PRED(I,IOFS+3,JPF) = T_skin(I,JPF)
+          PREDSSV(I,1,JPF) = T_skin(I,JPF)
 
 !         all others no contribution
 

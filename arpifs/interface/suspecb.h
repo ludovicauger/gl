@@ -15,7 +15,7 @@
      &            NCVALUE  ,MYMS     ,NSPINDX  ,RLAPDI   ,RCAPIN   ,
      &            RTAPDI
       USE YOMCT0   , ONLY : NCONF    ,NQUAD    ,N2DINI   ,NPROC    ,
-     &            NPROCA   ,LARPEGEF ,LMESSP
+     &            NPRTRW   ,LARPEGEF ,LMESSP
       USE YOMCT3   , ONLY : NSTEP
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMRIP   , ONLY : NINDAT
@@ -26,7 +26,7 @@
       USE YOMLFI   , ONLY : LOPDIL   ,LOPROT
       USE YOMTAG   , ONLY : MTAGDISTSP
       USE YOMMPI   , ONLY : MREALT
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETA   ,NPROCM
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETW   ,NPROCM
       USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
 
 #ifdef DOC

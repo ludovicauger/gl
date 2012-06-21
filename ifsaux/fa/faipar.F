@@ -1,6 +1,5 @@
       SUBROUTINE FAIPAR ( KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR,
      S                    CDACTI, LDRLFI )
-CBIB * copy  FACOM0
 #include "facom0.h"
 C****
 C        Ce sous-programme est charge de FAIre PARt des Messages
@@ -121,7 +120,8 @@ C   -113 ==> Sous-troncature implicite superieure ou egale a la
 C            limite usager de troncature.
 C   -114 ==> Ratio des troncatures (version LAM) superieure a 2 
 C
-CBIB * copy  FACOM1
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
@@ -133,9 +133,9 @@ C
 C
       CHARACTER  CDNSPR*(*), CLJOLI*6, CDMESS*(*), CLMESA*80, CDACTI*(*)
 C
-      ILNSPR=MIN0 (LEN (CDNSPR),6)
-      ILACTI=MIN0 (LEN (CDACTI),8)
-      ILACT2=MIN0 (LEN (CDACTI),NCPCAD)
+      ILNSPR=MIN (LEN (CDNSPR),6)
+      ILACTI=MIN (LEN (CDACTI),8)
+      ILACT2=MIN (LEN (CDACTI),NCPCAD)
 C
       IF (LDFATA) THEN
         CLJOLI=' *****'
@@ -146,7 +146,7 @@ C
       ENDIF
 C
       IF (KNIMES.NE.0) THEN
-        ILMESU=MIN0 (LEN (CLMESS)-LEN (CLJOLI)-ILNSPR-4,LEN (CDMESS))
+        ILMESU=MIN (LEN (CLMESS)-LEN (CLJOLI)-ILNSPR-4,LEN (CDMESS))
         CLMESS=CLJOLI//' '//CDNSPR(1:ILNSPR)//' - '//CDMESS(1:ILMESU)
         WRITE (UNIT=*,FMT='(A)') CLMESS
       ENDIF
@@ -653,10 +653,10 @@ C
      S       'SS-TRONCATURE IMPLICITE SUPERIEURE OU = A TRONCATURE MAXI'
 C
         ELSEIF (KCODE.EQ.-114) THEN
-	  CLMESS=
+          CLMESS=
      S       'RATIO DES TRONCATURES HORIZ. (VERSION LAM) SUPERIEURE A 2:
      S        COMPACTAGE SPECTRAL PAS POSSIBLE'
-	ELSEIF (KNUMER.EQ.JPNIIL) THEN
+        ELSEIF (KNUMER.EQ.JPNIIL) THEN
           WRITE (UNIT=CLMESS,FMT='(''ERREUR GLOBALE NUMERO'',I6)') KCODE
         ELSE
           WRITE (UNIT=CLMESS,FMT='(''ERREUR GRIB'',I6,

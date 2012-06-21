@@ -2,7 +2,7 @@
 
 
       USE YOMMP    , ONLY : MYMSGS
-      USE YOMCT0   , ONLY : NPROCA
+      USE YOMCT0   , ONLY : NPRGPNS
 
 #ifdef DOC
 
@@ -34,17 +34,19 @@
 !     Modifications.
 !     --------------
 !        Original : 95-10-01 
+!        WARNING  : probably needs modifications to allow
+!                   NPRGPNS to differ from NPRTRW
 
 !     ---------------------------------------------------------------------
 
 #endif
       IMPLICIT LOGICAL (L)
 
-      INTEGER IAUX(NPROCA), ILENG(NPROCA)
+      INTEGER IAUX(NPRGPNS), ILENG(NPRGPNS)
 
       IFIRST =1
-      ILAST  =NPROCA
-      ILEN   =NPROCA
+      ILAST  =NPRGPNS
+      ILEN   =NPRGPNS
       IDMSG  =0
 
       DO JMSG=1,KDP

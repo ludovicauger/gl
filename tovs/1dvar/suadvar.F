@@ -36,7 +36,7 @@
 
 ! EXTERNALS.
 ! ----------
-!   IYMD2C
+!   IYMD2CD
 
 ! AUTHOR.
 ! -------
@@ -66,13 +66,14 @@
       INTEGER, INTENT(IN) :: KSATID1(NSERIES1,SATDIM)
       INTEGER, INTENT(IN) :: KSUBTYPE1(NSERIES1,SUBDIM)
 
-      INTEGER, INTENT(IN)  :: KPPF
+      INTEGER, INTENT(OUT) :: KPPF
       INTEGER, INTENT(OUT) :: NLEV
+      INTEGER JPSCAN2,JPSCANX
       REAL   , INTENT(OUT) :: ZLEVS(JPRTLEV)
 
 !  External Routines
 
-      INTEGER, EXTERNAL :: IYMD2C
+      INTEGER, EXTERNAL :: IYMD2CD
 
 !  Common Blocks
 
@@ -106,6 +107,14 @@
       REAL, ALLOCATABLE, DIMENSION(:,:,:,:)    :: TMP4
       REAL, ALLOCATABLE, DIMENSION(:,:,:,:,:)  :: TMP5
 
+      REAL :: PRESLEV(JPRTLEV)
+      REAL :: OTMIN(JPRTLEV), OTMAX(JPRTLEV), OQMIN(JPRTLEV)
+      REAL :: OQMAX(JPRTLEV),OOZMIN(JPRTLEV),OOZMAX(JPRTLEV)
+
+      INTEGER :: KPNSAT,KPLEV,KPCH,KPCHUS
+      INTEGER :: KPNAV,KPNSAV,KPNSSV,KPNCV
+      INTEGER :: IVCH(JPTCHAN,12)    ! Note 12 must match JPNSAT in cparam.h
+
       ! Number of satellite id's and offset, subtypes and channels in each file
       INTEGER :: NO_SATID, OFFSET, NO_SUBTYPE
       INTEGER, ALLOCATABLE, DIMENSION(:,:) :: NO_CHAN
@@ -119,13 +128,14 @@
       ! Other counter variables
       INTEGER :: I,J,K,L,IB,ICH,ISATDUM,ISUBDUM
 
-      ! Error flag
-      INTEGER :: IERR
+      ! Error flags
+      INTEGER :: IERR, IRET
 
       ! Date variables
       REAL    :: ZYY,ZMM,ZDD
 
-      CHARACTER(LEN=3)  :: CBIASF, CNPRED, CNBAND
+      CHARACTER(LEN=3)  :: CBIASF, CNPRED
+      CHARACTER(LEN=6)  :: CNBAND           
       CHARACTER(LEN=6)  :: CHECK = '      '
       CHARACTER(LEN=17) :: CSHEAD
       INTEGER :: NBIASF, BIAS_SATID, BIAS_SUBTYPE
@@ -134,7 +144,7 @@
       LOGICAL :: LEXIST
 
       CHARACTER(LEN=255) :: filename
-      CHARACTER(LEN=255) :: err_mssg
+      CHARACTER(LEN=255) :: err_mssg, err_mssg2
 
 
 ! Start of Routine
@@ -143,13 +153,15 @@
 ! Construct vector of NESDIS pressure levels
 ! ------------------------------------------
 
-      PLEVS(1:JPRTLEV) = (/0.1,0.2,0.5,1.0,1.5,2.0,3.0,4.0,5.0,7.0,
-     *                     10.0,15.0,20.0,25.0,30.0,50.0,60.0,70.0,
-     *                     85.0,100.0,115.0,135.0,150.0,200.0,250.0,
-     *                     300.0,350.0,400.0,430.0,475.0,500.0,
-     *                     570.0,620.0,670.0,700.0,780.0,850.0,
-     *                     920.0,950.0,1000.0/)
-
+      PPRES(1:JPRTLEV) = (/ 0.10,    0.29,    0.69,   1.42,    2.61,
+     *                      4.41,    6.95,   10.37,  14.81,   20.40,
+     *                     27.26,   35.51,   45.29,  56.73,   69.97,
+     *                     85.18,  102.05,  122.04, 143.84,  167.95, 
+     *                    194.36,  222.94,  253.71, 286.60,  321.50,
+     *                    358.28,  396.81,  436.95, 478.54,  521.46,  
+     *                    565.54,  610.60,  656.43, 702.73,  749.12,
+     *                    795.09,  839.95,  882.80, 922.46,  957.44,
+     *                    985.88, 1005.43, 1013.25 /)
 
 ! Check maximum number of series, satellites and subtypes
 ! -------------------------------------------------------
@@ -166,8 +178,8 @@
 ! Construct DLP and DP arrays for thickness and TCW calculations
 ! --------------------------------------------------------------
  
-      DLP(1:JPRTLEV-1) = LOG(PLEVS(2:JPRTLEV)) - LOG(PLEVS(1:JPRTLEV-1))
-      DP(1:JPRTLEV-1)  = PLEVS(2:JPRTLEV) - PLEVS(1:JPRTLEV-1)
+      DLP(1:JPRTLEV-1) = LOG(PPRES(2:JPRTLEV)) - LOG(PPRES(1:JPRTLEV-1))
+      DP(1:JPRTLEV-1)  = PPRES(2:JPRTLEV) - PPRES(1:JPRTLEV-1)
 
 ! Return radiative transfer information 
 ! -------------------------------------
@@ -192,39 +204,77 @@
         END DO
       END DO
 
-      CALL RTTVI(IERR,KPPF,NSERIES,NSATID,NSUBTYPE,
-     *KSERIES,KSATID,KSUBTYPE,JPTSERIES_USED,JPTSATID_USED,
-     *JPTSUBTYPE_USED)
+      WRITE(NULOUT,*)'CALLING RTTVI INSIDE NEW SUADVAR:'
+      CALL FLUSH(NULOUT)
+      CALL RTTVI(IERR,KPPF,KPNSAT,KPLEV,KPCH,KPCHUS,KPNAV,
+     &           KPNSAV,KPNSSV,KPNCV,NSERIES,NSATID,NSUBTYPE,
+     &           KSERIES,KSATID,KSUBTYPE,JPTSERIES_USED,
+     &           JPTSATID_USED,JPTSUBTYPE_USED,PRESLEV,
+     &           OTMIN,OTMAX,OQMIN,OQMAX,OOZMIN,OOZMAX,IVCH)
 
       NLEV = JPRTLEV
-      ZLEVS(1:NLEV) = PLEVS(1:NLEV)*100.0  ! Convert to Pa
+      ZLEVS(1:NLEV) = PPRES(1:NLEV)*100.0  ! Convert to Pa
                                                      
 ! Set up dummy cloud,ozone and emissivity parameters
 ! --------------------------------------------------
 
-      YEMIS = 1.0              ! Surface emissivity
-      YNCLD = 0.0              ! Cloud amount
-      YPCLD = 500.0            ! Cloud pressure
-      YOZONE = 347.0           ! Total column ozone in DU
-      KSURF(1) = 1             ! RTTOV surface type (dummy)     
-      PANGS(1) = 0.0             
+      YEMIS  = 1.0              ! Surface emissivity
+      IEMIS  = 1.0              ! Infrared surface emissivity
+      YNCLD  = 0.0              ! Cloud amount
+      YPCLD  = 500.0            ! Cloud pressure
+      YOZONE = 347.0            ! Total column ozone in DU
+      KSURF(1)  = 1             ! RTTOV surface type (dummy)     
+      PANGA(1)  = 0.0             
+      PANGS(1)  = 0.0             
+      PANGSA(1) = 0.0             
+      PGRODY(1:6,1) = 0.0       ! Set Grody parameters
 
-! Open and read background error covariance matrix
+! Open and read background errors and correlations and form covariance
 ! ------------------------------------------------------------------
 
-      CALL MRFSFILE('fcbkerr.dat', filename)
+      CALL MRFSFILE('sigmab.dat', filename)
 
       ERR_MSSG = 'TOVSCODE: '//trim(filename)//' FILE OPEN PROBLEM'
 
       OPEN(IUTMP,FORM='FORMATTED',ACTION='READ',
      *  STATUS='OLD',FILE=trim(filename),ERR=999)
 
-      DO I=1, JPTLNPF-5
-        READ(IUTMP,1) FCBKERR(I,1:JPTLNPF-5), X1, X2, X3, X4, X5
-      ENDDO
- 1    FORMAT(6E13.6)
-
+      READ (IUTMP,5) CHECK
+ 5    FORMAT(A6)
+      IF (CHECK(1:6) /= 'SIGMAB') THEN
+        ERR_MSSG2 = 'TOVSCODE: '//trim(filename)//' FILE PROBLEM'
+        CALL ABOR1(trim(ERR_MSSG2))
+      END IF
+      READ(IUTMP,4) SIGMAB(1:JPTLNPF-5)
+ 4    FORMAT(10E9.2)
       CLOSE(IUTMP)
+
+      CALL MRFSFILE('correl.dat', filename)
+
+      ERR_MSSG = 'TOVSCODE: '//trim(filename)//' FILE OPEN PROBLEM'
+
+      OPEN(IUTMP,FORM='FORMATTED',ACTION='READ',
+     *  STATUS='OLD',FILE=trim(filename),ERR=999)
+
+      READ(IUTMP,5) CHECK
+      IF (CHECK(1:6) /= 'CORREL') THEN
+        ERR_MSSG2 = 'TOVSCODE: '//trim(filename)//' FILE PROBLEM'
+        CALL ABOR1(trim(ERR_MSSG2))
+      END IF
+      DO I = 1, JPTLNPF
+        READ(IUTMP,6) IREL(I,1:43)
+        READ(IUTMP,6) IREL(I,44:86)
+        READ(IUTMP,6) IREL(I,87:129)
+        READ(IUTMP,6) IREL(I,130:141)
+      END DO
+ 6    FORMAT(1X,43I3)
+      CLOSE(IUTMP)   
+
+      DO I=1, JPTLNPF-5
+        DO J=1, JPTLNPF-5
+          FCBKERR(I,J) = SIGMAB(I)*SIGMAB(J)*REAL(IREL(I,J))/100.0
+        END DO
+      END DO
 
 ! Open and read random TB errors for all satellites
 ! -------------------------------------------------
@@ -531,7 +581,7 @@
         ALLOCATE(ITMP2B(NO_SATID,NO_SUBTYPE))
         ALLOCATE(ITMP2C(NO_SATID,NO_SUBTYPE))
         ALLOCATE(TMP4(JPTCHAN,JPRED,NO_SATID,NO_SUBTYPE))
-        ALLOCATE(TMP5(JPTCHAN,18,JBAND,NO_SATID,NO_SUBTYPE))
+        ALLOCATE(TMP5(JPTCHAN,JPSCAN,JBAND,NO_SATID,NO_SUBTYPE))
         ALLOCATE(NO_CHAN(NO_SATID,NO_SUBTYPE))
         ITMP2  = 0
         ITMP2A = 0
@@ -576,11 +626,18 @@
      &        'USING MODEL BIAS PREDICTORS, NX = ', ABS(JX)
               IF (JX < 0) WRITE(NULOUT,*) 'ADJOINT BIAS CORRECTION ON'
             ENDIF
-            IF ((ABS(JX) >= JPRED) .AND. (JX /= 999)) 
-     &      CALL ABOR1('TOO MANY BIAS PREDICTORS IN BCOR.DAT:ABORTING')
 
-            JBCYMD = MOD(NINT(ZYY),100)*10000+NINT(ZMM)*100+NINT(ZDD)
-            JBCDAT = IYMD2C(JBCYMD)
+            ERR_MSSG = 'TOVSCODE: '//trim(filename)//
+     *                 'TOO MANY BIAS PREDICTORS '
+            IF ((ABS(JX) >= JPRED) .AND. (JX /= 999)) 
+     &      CALL ABOR1(trim(ERR_MSSG))
+
+            JBCYMD = NINT(ZYY)*10000+NINT(ZMM)*100+NINT(ZDD)
+            JBCDAT = IYMD2CD(JBCYMD,IRET)
+
+            ERR_MSSG = 'TOVSCODE: '//trim(filename)//
+     *                 ' BIAS FILE DATE PROBLEM'
+            IF(IRET.NE.0) CALL ABOR1(trim(ERR_MSSG))
 
             READ(IUTMP,*)
             IF (JX == 0) THEN
@@ -596,29 +653,50 @@
             END IF
 
             READ(IUTMP,25) CSHEAD, CNBAND
- 25         FORMAT(1X,A17,1X,A3)
+ 25         FORMAT(1X,A17,1X,A6)
             IF (CNBAND(1:3) == '   ') THEN
               JS = -1
               WRITE(NULOUT,*) 'USING GLOBAL SCAN CORRECTION'
             ELSE
-              READ(CNBAND,'(I3)') JS
+              READ(CNBAND,'(2I3)') JS,JPSCANX
+              IF(JPSCANX.EQ.0)THEN
+               WRITE(NULOUT,*)'FOUND NO SCAN# IN BIAS FILE:ASSUMING 18'
+               JPSCANX=18
+              ENDIF
               IF  (JS == 999) WRITE(NULOUT,*)'NOT USING SCAN CORRECTION'
               IF ((JS /= 999) .AND. (JS >= 0)) WRITE(NULOUT,*) 
      *        'USING BANDED SCAN CORRECTION, NS = ', JS
             END IF
+              WRITE(NULOUT,*)  'NUMBER OF SCAN POSITIONS ',JPSCANX
             IF ((JS > JBAND) .AND. (JS /= 999)) THEN
               CALL ABOR1('TOO MANY SCAN BANDS IN BCOR.DAT:ABORTING')
             END IF
+            IF (JPSCANX > JPSCAN )  THEN
+              CALL ABOR1('TOO MANY SCAN POSITIONS IN BCOR.DAT:ABORTING')
+            END IF
+
+            IF(JPSCANX.EQ.18) THEN
+              JPSCAN2=JPSCANX !RTOVS SINGLE READ OF SC COEFS 
+            ELSE IF(JPSCANX.GT.18) THEN
+              JPSCAN2=JPSCANX/2 !LEVEL-1C SPLIT READ OF SC COEFS
+            ELSE 
+              WRITE(NULOUT,*)'JPSCANX=',JPSCANX
+              CALL ABOR1('# SCAN POSITIONS WRONG:ABORTING')
+            ENDIF
 
             IF (JS == -1) THEN
               DO L = 1, NO_CHAN(J,K)
-                READ(IUTMP,30) ICH, TMP5(L,1:18,1,J,K)
+                READ(IUTMP,30) ICH, TMP5(L,1:JPSCAN2,1,J,K)
+                 IF(JPSCANX.GT.18)
+     *           READ(IUTMP,30) ICH, TMP5(L,JPSCAN2:JPSCANX,1,J,K)
  30             FORMAT(I3,18F6.2)
               END DO
             ELSE IF ((JS >= 0) .AND. (JS /= 999)) THEN
               DO L = 1, NO_CHAN(J,K)
                 DO IB=1, JS
-                  READ(IUTMP,30) ICH, TMP5(L,1:18,IB,J,K)
+                  READ(IUTMP,30) ICH, TMP5(L,1:JPSCAN2,IB,J,K)
+                 IF(JPSCANX.GT.18)
+     *           READ(IUTMP,30) ICH, TMP5(L,JPSCAN2:JPSCANX,IB,J,K)
                 END DO
               END DO
             END IF
@@ -681,16 +759,16 @@
             END IF
 
             IF (NS(ISERIES,ISATID,ISUBTYPE) == -1) THEN
-              SCCOEF(1:NO_CHAN(SATID - OFFSET, SUBTYPE),1:18,1,
+              SCCOEF(1:NO_CHAN(SATID - OFFSET, SUBTYPE),1:JPSCAN,1,
      *        ISERIES,ISATID,ISUBTYPE)=
-     *        TMP5(1:NO_CHAN(SATID - OFFSET, SUBTYPE),1:18,1,
+     *        TMP5(1:NO_CHAN(SATID - OFFSET, SUBTYPE),1:JPSCAN,1,
      *        SATID - OFFSET,SUBTYPE)
             ELSE IF ((NS(ISERIES,ISATID,ISUBTYPE) >= 0) .AND.
      *               (NS(ISERIES,ISATID,ISUBTYPE) /= 999)) THEN
-              SCCOEF(1:NO_CHAN(SATID - OFFSET, SUBTYPE),1:18,
+              SCCOEF(1:NO_CHAN(SATID - OFFSET, SUBTYPE),1:JPSCAN,
      *        1:NS(ISERIES,ISATID,ISUBTYPE),
      *        ISERIES,ISATID,ISUBTYPE)=
-     *        TMP5(1:NO_CHAN(SATID - OFFSET, SUBTYPE),1:18,
+     *        TMP5(1:NO_CHAN(SATID - OFFSET, SUBTYPE),1:JPSCAN,
      *        1:NS(ISERIES,ISATID,ISUBTYPE),SATID - OFFSET,SUBTYPE)
             ELSE IF (NS(ISERIES,ISATID,ISUBTYPE) == 999) THEN
               SCCOEF(:,:,:,ISERIES,ISATID,ISUBTYPE) = 0.0

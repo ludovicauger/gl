@@ -301,7 +301,7 @@
 
         IK=JK
         ICALL=0
-        CALL CUADJTQ   ( KIDIA, KFDIA, KLON, KTDIA, KLEV, IK
+        CALL CUADJTQS  ( KIDIA, KFDIA, KLON, KTDIA, KLEV, IK
      &   ,   ZPP5 , ZTT5 , ZQQ5, LLFLAG, ICALL  ) 
 
 
@@ -608,7 +608,7 @@
 
         IK=JK
         ICALL=0
-        CALL CUADJTQAD ( KIDIA, KFDIA, KLON, KTDIA, KLEV, IK
+        CALL CUADJTQSAD ( KIDIA, KFDIA, KLON, KTDIA, KLEV, IK
      &   ,   ZPP5 , ZTT55 , ZQQ55 
      &   ,   ZPP  , ZTT   , ZQQ , LLFLAG, ICALL  )
 

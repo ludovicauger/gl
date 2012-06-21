@@ -99,12 +99,13 @@
 !        96-06-07 : JJ.Morcrette     Surf.Radiat.Properties and nSW 
 !        96-06    : Th. LAGARDE      2 CALLS TO PHYSICS (KST=KIDIA,KEND=KFDIA)
 !        97-11    : JJMorcrette      cy18
+!        99-01    : D.Salmond        NLOEN replaced by NLOENG from LMESSP=.T.
 !-----------------------------------------------------------------------
 
       USE PARRINT  , ONLY : JPRADCW  ,JPRADCE  ,JPRADCT
       USE YOMDIM   , ONLY : NDGENL   ,NDLON    ,LGPO3
       USE YOMCT3   , ONLY : NSTEP
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
+      USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NLOEN
       USE YOMSC2   , ONLY : NSTABUF
       USE YOMPHY3  , ONLY : RII0
       USE YOMCST   , ONLY : RMD      ,RMO3
@@ -116,9 +117,10 @@
       USE YOERDU   , ONLY : NIMP     ,NOUT     ,REPSCQ
       USE YOERDI   , ONLY : RRAE     ,REPALB   ,REPCLC   ,REPH2O
       USE YOMPHY   , ONLY : L2PHYS   ,LRAYFM
-      USE YOMCT0   , ONLY : NPROCA   ,NPROCB   ,NMESSP   ,LMESSP
+      USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,NMESSP   ,LMESSP   ,
+     &            NPROC
       USE YOMMP    , ONLY : LSPLIT   ,MYSETB   ,NSTA     ,NONL     ,
-     &            NPTRFLOFF
+     &            NPTRFLOFF,NFRSTLAT ,MYSETA
       USE YOMPRAD  , ONLY : NRIRINT  ,NRFRSTOFF,NRIMAX   ,NRCNEEDW ,
      &            NRCNEEDE
 
@@ -825,7 +827,7 @@
 
 ! LOAD BALANCE COURSE GRID
 
-        IF( LRADLB .AND. NRINT.GT.1 .AND. NPROCA*NPROCB.GT.1 )THEN
+        IF( LRADLB .AND. NRINT.GT.1 .AND. NPROC.GT.1 )THEN
           CALL RADCLB(KLEV,IRLON,IRLONR,KSPROMA
      &     ,.TRUE.
      &     ,ZSALD  ,ZSALP  ,ZSALTE ,ZSALTW
@@ -940,7 +942,7 @@
 
 ! RESTORE COARSE GRID BACK TO NON LOAD BALANCED STATE
 
-        IF( LRADLB .AND. NRINT.GT.1 .AND. NPROCA*NPROCB.GT.1 )THEN
+        IF( LRADLB .AND. NRINT.GT.1 .AND. NPROC.GT.1 )THEN
           CALL RADCLB(KLEV,IRLON,IRLONR,KSPROMA
      &     ,.FALSE.
      &     ,ZSALD  ,ZSALP  ,ZSALTE ,ZSALTW
@@ -957,7 +959,7 @@
 ! GET COURSE GRID BOUNDARY DATA
 
         IF( NRINT.GT.1 .AND. NRADC2F.EQ.2 .AND.
-     &      (LSPLIT.OR.NPROCB.GT.1) )THEN
+     &      (LSPLIT.OR.NPRGPEW.GT.1) )THEN
           CALL RADCBDY(KST,KEND,KLEV,KSPROMA
      &                ,ZSMU0   ,ZSHTI
      &                ,ZSLWFC  ,ZSSWFC   ,ZSFRTH   ,ZSFRSO,  ZSFRSOD
@@ -1046,7 +1048,7 @@
 
         IF( LMESSP )THEN
           IF( IRINT.GT.1 .AND. NRADC2F.EQ.2 .AND.
-     &     (LSPLIT.OR.NPROCB.GT.1) )THEN
+     &     (LSPLIT.OR.NPRGPEW.GT.1) )THEN
             I_RADCT=NRCNEEDW(JGL,MYSETB)+NRCNEEDE(JGL,MYSETB)
             DO JK=1,KLEV+1
 !OCL     NOALIAS
@@ -1198,7 +1200,7 @@
             IF( LMESSP )THEN
               IF( IMAX.LT.4 .AND.
      &            NSTA(NPTRFLOFF+JGL,MYSETB).EQ.1 .AND.
-     &            ILONS.EQ.NLOEN(JGL) )THEN
+     &            ILONS.EQ.NLOENG(NFRSTLAT(MYSETA)+JGL-1) )THEN
                 WRITE(NULOUT,'(" RADINT : IMAX=",I4," ILONS=",I4)')
      &           IMAX,ILONS
                 CALL ABOR1(' RADINT: IMAX TOO SMALL FOR NRADC2F.EQ.2')
@@ -1215,7 +1217,7 @@
 ! and correct boundary indices, test we have a whole latitude
 
             IF( NSTA(NPTRFLOFF+JGL,MYSETB).EQ.1 .AND.
-     &          ILONS.EQ.NLOEN(JGL) )THEN
+     &          ILONS.EQ.NLOENG(NFRSTLAT(MYSETA)+JGL-1) )THEN
               DO JL=1,IMAX
                 INDC(-1,JL)=JL-1
                 INDC( 0,JL)=JL

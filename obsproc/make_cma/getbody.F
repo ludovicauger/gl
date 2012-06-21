@@ -65,7 +65,7 @@
      &            NCMPILID ,NCMPITII ,NCMPILTI ,NCMPILNI ,NCMTORB  ,
      &            NCM1DVC  ,NCMTORDE ,NCMSSRB  ,NCMS1DVC ,NCMSSRDE ,
      &            NCMSCBAA ,NCMSCBIA ,NCMSCKP  ,NCMSCIRF ,NCMSCIRS ,
-     &            NCMSCDIS
+     &            NCMSCDIS ,NCMSSCCF ,NCMSSCBW ,NCMSSANP
       USE YOMIOD   , ONLY : NOUT
 
 #include "implic.h"
@@ -318,7 +318,7 @@
 
         PBODYE(IOFFSET+NCMPILNI) = RMDI
 
-!*          4.7         SATEM (RADIANCE/SSMI)
+!*          4.7         SATEM (RADIANCE/SSMI/TRMM)
 
       ELSEIF(KOBTYP.EQ.NSATEM)      THEN
 
@@ -339,7 +339,7 @@
 
           PBODYE(IOFFSET+NCMTORDE) = RMDI
 
-!*          4.7.2       SATEM (ATOVS RADIANCE)
+!*          4.7.2       SATEM (LEVE-1C RADIANCE)
 
         ELSEIF(KCDTYP.EQ.NGTHRB)       THEN
 
@@ -355,7 +355,7 @@
 
           PBODYE(IOFFSET+NCMTORDE) = RMDI
 
-!*          4.7.3       SATEM (SSMI)
+!*          4.7.3       SATEM (SSMI/TRMM)
 
         ELSEIF(KCDTYP.EQ.NSSMI   )   THEN
 
@@ -370,6 +370,18 @@
 !*          4.7.3.3     RADIANCE DEPARTURE
 
           PBODYE(IOFFSET+NCMSSRDE) = RMDI
+
+!*          4.7.3.4     CHANNEL CENTRE FREQUENCY
+
+          PBODYE(IOFFSET+NCMSSCCF) = RMDI
+
+!*          4.7.3.5     CHANNEL BAND WIDTH
+
+          PBODYE(IOFFSET+NCMSSCBW) = RMDI
+
+!*          4.7.3.6     ANTENNA POLARISATION
+
+          PBODYE(IOFFSET+NCMSSANP) = RMDI
         ENDIF
 
 !*          4.8         PAOB

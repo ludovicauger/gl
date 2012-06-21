@@ -144,6 +144,16 @@
          formula(6) =
      $   '  Note: Only applicable for CMA-driven sorting.'
 
+      case (107)
+         formula(1) = 'Weight = no. of body entries ("channels")'
+         formula(2) = '     or  1 if non-SATEM (obstype=7)'
+         formula(3) = 
+     $        '  Each observation type is sorted independently,'
+         formula(3) =
+     $        ' except for SATEMs, where (obstype,codetype) matters.'
+         formula(5) =
+     $        '         Applicable to CMA-driven sort only.'
+
       case default
          formula(1) = '<undefined>'
          write(log_io,*)

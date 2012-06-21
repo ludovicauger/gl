@@ -9,6 +9,8 @@
 
 ! Rose Munro (Dec 1997) Add pointers for multiple satellite series, 
 !                       id's and subtypes 
+! Rose Munro (Jun 1998) Add QMAXRT, O3MAXRT and O3MINRT for new RT model
+!
 
 !     TABLES DEFINING ALL THE LOGISTICS FOR TOVS RADIANCE COMPUTATION.
 
@@ -21,8 +23,8 @@
 !     RADPRE  : PRESSURE LEVELS USED IN THE RAD. TRANSF. MODEL
 !     MNRCH   : ACTUAL NUMBER OF CHANNELS USED FOR EACH TOVS CATEGORY
 !     MCHNUM  : CHANNEL NUMBERS (NUMEROS) USED FOR EACH TOVS CATEGORY
-!     VCOINV  : INVERSE OF THE INTER-CHANNEL CORRELATION MATRIX
 !               FOR CLEAR RADIANCES IN EACH TOVS CATEGORY.
+!     MSATIDLIST: LIST OF SAT BUFR ID AND CMA CODE TYPE, FOUND IN GLOBAL CMA.
 !     VDZCOR  : SATEM THICKNESS CORRELATION MATRIX
 !     OERRDZ  : SATEM THICKNESS OBSERVATION ERRORS
 !     OERRPWCREL: SATEM PWC OBSERVATION ERROR, relative to SPWC
@@ -30,8 +32,20 @@
 !     NJPPF   : number of tovs that the tovs-code is processing in one go
 !     TMAXRT  : Validity bounds of RT-regression, MAX(T)
 !     TMINRT  : Validity bounds of RT-regression, min(T)
-!     QMINRT  : Validity bounds of RT-regression, min(log q*1000.)
+!     QMAXRT  : Validity bounds of RT-regression, MAX(Q)
+!     QMINRT  : Validity bounds of RT-regression, min(Q)
+!     O3MAXRT : Validity bounds of RT-regression, MAX(O3)
+!     O3MINRT : Validity bounds of RT-regression, min(O3)
 !     O3CLRT  : OZONE climatology.
+!     TOVSCVBG: TOVS control variable, background
+!     TOVSCVER: TOVS control variable, standard deviation of error in bg
+!     TOVSCVX : TOVS control variable, value
+!     TOVSCVX5: TOVS control variable, trajectory
+!     NVATOVINDX: Index to TOVS data in control variable
+!     NVATOVOFF:  Offset to TOVS data in control variable
+!     TVTSBGE_LAND : TOVS Ts background error, land
+!     TVTSBGE_SEA  : TOVS Ts background error, sea
+!     TVTSBGE_ICE  : TOVS Ts background error, ice
 
 !  VARIABLES AND PARAMETERS USED AS DIMENSIONS IN THESE ARRAYS ARE
 !  RESPECTIVELY DEFINED IN COMDECKS "YOMDIMO" AND "PARDIMO".
@@ -39,7 +53,6 @@
 !      REAL RADPRE (NLSAT)
 !      INTEGER MNRCH  (NMXSOBT,NMXAREA)
 !      INTEGER MCHNUM (NMXTCHU,NMXSOBT,NMXAREA)
-!      REAL VCOINV(NMXTCHU,NMXTCHU,NMXSOBT,NMXAREA)
 
 !      INTEGER MNDZL  (NMXSOBT,NMXAREA)
 !      INTEGER MDZLNH (NDZLAY,NMXSOBT,NMXAREA)
@@ -52,7 +65,7 @@
       REAL,ALLOCATABLE:: RADPRE(:) 
       INTEGER,ALLOCATABLE:: MNRCH(:,:) 
       INTEGER,ALLOCATABLE:: MCHNUM(:,:,:) 
-      REAL,ALLOCATABLE:: VCOINV(:,:,:,:) 
+      INTEGER,ALLOCATABLE:: MSATIDLIST(:,:) 
 
       INTEGER,ALLOCATABLE:: MNDZL(:,:) 
       INTEGER,ALLOCATABLE:: MDZLNH(:,:,:) 
@@ -65,8 +78,21 @@
 
       REAL,ALLOCATABLE:: TMINRT(:) 
       REAL,ALLOCATABLE:: TMAXRT(:) 
+      REAL,ALLOCATABLE:: QMAXRT(:) 
       REAL,ALLOCATABLE:: QMINRT(:) 
+      REAL,ALLOCATABLE:: O3MAXRT(:) 
+      REAL,ALLOCATABLE:: O3MINRT(:) 
       REAL,ALLOCATABLE:: O3CLRT(:) 
+      REAL,ALLOCATABLE:: TOVSCVBG(:,:) 
+      REAL,ALLOCATABLE:: TOVSCVER(:,:) 
+      REAL,ALLOCATABLE:: TOVSCVX(:,:) 
+      REAL,ALLOCATABLE:: TOVSCVX5(:,:) 
+      INTEGER,ALLOCATABLE:: NVATOVINDX(:)
+      INTEGER,ALLOCATABLE:: NVATOVOFF(:)
+      INTEGER,ALLOCATABLE:: NVALCHAN(:,:)
+      REAL TVTSBGE_LAND
+      REAL TVTSBGE_SEA
+      REAL TVTSBGE_ICE
 
       INTEGER, PARAMETER :: JPSATID=6 
       INTEGER NIDSAT(JPSATID) 
@@ -75,7 +101,7 @@
       CHARACTER(LEN=8) CIDSATS(JPSATID) 
 
       INTEGER NHULAY 
-      INTEGER NJPPF 
+      INTEGER NJPPF , NJPNSAT
       REAL OERRPWCREL 
       REAL ORERPWC 
 

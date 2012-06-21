@@ -1,4 +1,4 @@
-      SUBROUTINE COBSTL(KGL1,KGL2,KSTART,KPROF,KSTGLO,PB1
+      SUBROUTINE COBSTL(KGL1,KGL2,KSTART,KPROF,KSTGLO,KOBB1,PB1
      &                 ,PGNORDL,PGNORDM,PGM,POROG,PRCORI
      &                 ,PUT,PVT,PTT,PQT,PO3T,PSPT
      &                 ,PLT,PIT,PAT)
@@ -55,7 +55,7 @@
 
       IMPLICIT LOGICAL (L)
 
-      REAL PB1(NPROMA,NFLDOBB1,NOBB1)
+      REAL PB1(NPROMA,NFLDOBB1,KOBB1)
       REAL PGNORDL(NPROMA),PGNORDM(NPROMA)
       REAL PGM(NPROMA),POROG(NPROMA),PRCORI (NPROMA)
       REAL PSPT(NPROMA)
@@ -64,9 +64,6 @@
 
       REAL ZPARITY(NFLDOBB1),ZGP(NPROMA,NGP),ZGM(NPROMA)
 
-      INTERFACE
-#include "mfindbuf.h"
-      END INTERFACE
 !    -------------------------------------------------------------------
 !*       1.    SET-UP.
 !              -------

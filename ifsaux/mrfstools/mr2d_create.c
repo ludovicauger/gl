@@ -7,7 +7,7 @@ static char program[]="mr2d_create";
    mr2d_create: Creates a MR2D-concatenated file from given input file(s)
 
    Notes: Works only in a single processor mode i.e.
-          no parallel $MRFSDIR access is available on FUJITSU
+          no parallel $MRFSDIR access is available on VPP
 
 */	       
 
@@ -17,8 +17,8 @@ static char program[]="mr2d_create";
   "            -n number_of_input_files_in_connection_with_%d_format\n" ## \
   "            -r read_buf_size\n" ## \
   "            -w write_buf_size\n" ## \
-  "            -p preallocation_size (FUJITSU only)\n" ## \
-  "            -e extent_size (FUJITSU only)\n" ## \
+  "            -p preallocation_size (VPP only)\n" ## \
+  "            -e extent_size (VPP only)\n" ## \
   "            -v [verbose output]\n" ## \
   "            -A [input files are concatenated in ascending order]\n" ## \
   "            -D [input files are concatenated in descending order; the default]\n" ## \
@@ -201,7 +201,6 @@ mr2d_create(int argc, char *argv[])
   if (writebufsize > 0 || writebufsize == -1) {
     out.len = (writebufsize == -1) ? fs : writebufsize;
     out.len = MIN(out.len, fs);
-    ALLOC(out.p, out.len);
     SETBUF(fp_out, out);
   }
   else {
@@ -249,7 +248,6 @@ mr2d_create(int argc, char *argv[])
     if (readbufsize == -1) readbufsize = datasize;
     if (readbufsize > 0) {
       in.len = MIN(readbufsize,datasize);
-      ALLOC(in.p, in.len);
       SETBUF(fp_in, in);
     }
     else {

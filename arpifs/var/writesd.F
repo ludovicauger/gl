@@ -31,6 +31,8 @@
 !   --------------
 !      Original    95-11-23
 !      L. Isaksen  96-05-05  Adapted for Message Passing
+!      E. Holm     98-06-16  Ozone added
+!      E. Andersson98-08-18  Radiance and tcw Bg errors
 
 !-----------------------------------------------------------------------
 
@@ -39,7 +41,7 @@
       USE YOMCT0   , ONLY : CTYPE    ,NPROC    ,LFDBOP   ,LMESSP
       USE YOMCST   , ONLY : RDAY     ,RG
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,
-     &            NPROMA
+     &            NPROMA   ,LSPO3
       USE YOMDYN   , ONLY : NLOSP
       USE YOMLUN   , ONLY : NULOUT
       USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC3    ,NSEC4    ,
@@ -52,11 +54,17 @@
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
      &            NSLBR
       USE YOMANEB  , ONLY : NLENANEB ,NANEBU   ,NANEBV   ,NANEBZ   ,
-     &            NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBSP  ,NANEVARS ,
-     &            ANEBUF   ,NSTAANEB
+     &            NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,
+     &            NANEVARS ,ANEBUF   ,NSTAANEB ,NANEBRAD ,NANEBTCW ,
+     &            NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANEBTO3 ,
+     &            NANERADS ,NANERADL
       USE YOMMP    , ONLY : MYPROC   ,NSTROUT
+      USE YOMGRB   , ONLY : NGRBLNSP ,NGRBSP   ,NGRBT    ,NGRBU    ,
+     &            NGRBV    ,NGRBVO   ,NGRBGH   ,NGRBQ    ,NGRBTBT  ,
+     &            NGRBO3   ,NGRBTCWV ,NGRBR    ,NGRB10U  ,NGRB10V  ,
+     &            NGRB2T   ,NGRBTCO3
 
-      implicit logical (l)
+      IMPLICIT NONE
 
       CHARACTER*(*), INTENT(IN) :: cdfile
       CHARACTER*2,   INTENT(IN) :: cdtype
@@ -64,7 +72,6 @@
       REAL,    ALLOCATABLE         :: zsig(:), zsigl(:)
       REAL                            zane(NPROMA,NOANEF)
       INTEGER, ALLOCATABLE         :: igrib(:)
-      INTEGER, DIMENSION(NANEVARS) :: icodes
       INTEGER, DIMENSION(NOANEF)   :: isendu
       CHARACTER*2   cltime
       CHARACTER*3   clpar
@@ -76,7 +83,16 @@
 !--- FDB will fetch the fields in the same order as a MARS retrieve from
 !--- the IBM.
 
-      INTEGER iorder(7)
+      INTEGER, PARAMETER :: JPVARS=15
+      INTEGER, DIMENSION(JPVARS) :: ioff_l,icodes
+      INTEGER istrout,imaxrecs,ireads,idum,imaxrexcs
+     &       ,iyymmdd,iyyyy,imm,idd,ihour,imin,icc,iyy,istepi
+     &       ,ISETVALFDB,iret,ifile,ioff,ilevx,igrcode
+     &       ,ipct,istc,iendc,ikl,ipt,istrow,iendrow,ilon,irof
+     &       ,ilevc,ilenp,ileng,iword,IWRITEFDB,ierr,istep,iwritepe
+     &       ,j,JVAR,jkglo,jkg,jjpct,jlat,jlon,jlev
+      REAL zdum
+      LOGICAL LLRAD,LLSLVAR
 
 #include "fcttim.h"
 
@@ -84,18 +100,14 @@
 #include "sc2rdg.h"
       END INTERFACE
 
-
-      iorder = (/ 7,5,1,2,6,3,4 /)
-      icodes(1+ NANEBU /NFLEVG) = 131
-      icodes(1+ NANEBV /NFLEVG) = 132
-      icodes(1+ NANEBZ /NFLEVG) = 156
-      icodes(1+ NANEBQ /NFLEVG) = 133
-      icodes(1+ NANEBT /NFLEVG) = 130
-      icodes(1+ NANEBVO/NFLEVG) = 138
+      ioff_l=(/NANEBSP,NANEBT,NANEBU,NANEBV,NANEBVO
+     &        ,NANEBZ,NANEBQ,NANEBO3,NANEBTO3,NANEBRAD,NANEBTCW
+     &        ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/)
+      icodes=(/NGRBSP,NGRBT,NGRBU,NGRBV,NGRBVO
+     &        ,NGRBGH,NGRBQ,NGRBO3,NGRBTCO3,NGRBTBT,NGRBTCWV
+     &        ,NGRBR,NGRB10U,NGRB10V,NGRB2T/)
       if (NLOSP.eq.0) then
-        icodes(1+ NANEBSP/NFLEVG)=152
-      else
-        icodes(1+ NANEBSP/NFLEVG)=134
+        icodes(1)=NGRBLNSP
       endif
 
 ! Now determine which nodes will be responsible for performing output
@@ -138,9 +150,8 @@
       ihour   = NCTH (NSSSSS)
       imin    = 0
 
-
-      icc = 1 + iyyyy/100
-      iyy = mod(iyyyy,100)
+      icc = NCENT(NINDAT)
+      iyy = NYEARC(NINDAT)
       if (cdtype.eq.'ef') then
         istep=NFGFCLEN
       else
@@ -171,19 +182,27 @@
 
 !--- encode upper air and surface pressure fields in GRIB format
 
-      VARIABLE_LOOP : do jvar=1,NANEVARS
-        if (jvar .le. SIZE(iorder)) then
-          ivar = iorder(jvar)
-        else
-          ivar = jvar
-        endif
-        ioff = (ivar-1)*NFLEVG
-        igrcode=icodes(ivar)
-        if (ioff.eq.NANEBSP) then
+      VARIABLE_LOOP : do jvar=1,JPVARS
+        ioff = ioff_l(jvar)
+!--- Not allocated variables are characterized by negative offset.
+        IF (ioff.lt.0) CYCLE VARIABLE_LOOP
+
+!--- Single level variables, ps and tcw.
+        LLSLVAR=ANY(ioff.eq.(/NANEBSP,NANEBTCW,NANEBTO3
+     &              ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))
+        LLRAD=ioff.eq.NANEBRAD
+
+!--- Set number of levels/channels.
+        IF (LLRAD) THEN
+          ilevx=NANERADS
+        ELSE IF(LLSLVAR) THEN
           ilevx=1
-        else
-          ilevx=nflevg
-        endif
+        ELSE
+          ilevx=NFLEVG
+        ENDIF
+
+        igrcode=icodes(jvar)
+
         do jlev=1,ilevx
           if (LMESSP) then
             ipct=1
@@ -196,7 +215,7 @@
               do jkg=jkglo-1+istc,jkglo-1+iendc
                 ikl = jkg-jkglo+1
                 zsigl(jkg) = sqrt(max(0.0,zane(ikl,jlev+ioff)))
-                if (igrcode.eq.156) zsigl(jkg) = zsigl(jkg)/RG
+                if (igrcode.eq.NGRBGH) zsigl(jkg) = zsigl(jkg)/RG
               enddo
             enddo MESSP_LOOP
           else
@@ -218,7 +237,7 @@
                     ipt = ipt+1
                     irof = irof+1
                     zsig(ipt) = sqrt(max(0.0,zane(irof,jlev+ioff)))
-                    if (igrcode.eq.156) zsig(ipt) = zsig(ipt)/RG
+                    if (igrcode.eq.NGRBGH) zsig(ipt) = zsig(ipt)/RG
                   enddo
                 enddo
               endif
@@ -236,7 +255,12 @@
 
             if (LMESSP) call ORCVGPF(zsig,zsigl,igrcode,jlev)
 
-            call MODNSEC (igrcode,jlev,'GG','ML ',zdum)
+            if (ioff.eq.NANEBRAD) then
+              ilevc=NANERADL(jlev)
+            else
+              ilevc=jlev
+            endif
+            call MODNSEC (igrcode,ilevc,'GG','ML ',zdum)
 
             NSEC1(15) = 1
             NSEC1(16) = istep

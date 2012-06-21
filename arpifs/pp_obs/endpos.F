@@ -206,8 +206,8 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : LGPQ     ,LGPL     ,LGPI     ,LGPA     ,
-     &            LSPQ     ,LSPL     ,LSPI     ,LSPA
+      USE YOMDIM   , ONLY : LGPQ     ,LGPL     ,LGPI     ,
+     &            LSPQ     ,LSPL     ,LSPI
 
       IMPLICIT LOGICAL (L)
 
@@ -335,37 +335,29 @@
         ENDDO
       ENDDO
 
-      IF (LGPQ.OR.LSPQ) THEN
-        DO JLEVP=1,KLEVSHUM
-          DO JROF=KSTART,KPROF
-            PQPP(JROF,JLEVP) = PQT0(JROF,KLVPSHUM(JLEVP))
-          ENDDO
+      DO JLEVP=1,KLEVSHUM
+        DO JROF=KSTART,KPROF
+          PQPP(JROF,JLEVP) = PQT0(JROF,KLVPSHUM(JLEVP))
         ENDDO
-      ENDIF
+      ENDDO
 
-      IF (LGPL.OR.LSPL) THEN
-        DO JLEVP=1,KLEVLWAT
-          DO JROF=KSTART,KPROF
-            PLPP(JROF,JLEVP) = PLT0(JROF,KLVPLWAT(JLEVP))
-          ENDDO
+      DO JLEVP=1,KLEVLWAT
+        DO JROF=KSTART,KPROF
+          PLPP(JROF,JLEVP) = PLT0(JROF,KLVPLWAT(JLEVP))
         ENDDO
-      ENDIF
+      ENDDO
 
-      IF (LGPI.OR.LSPI) THEN
-        DO JLEVP=1,KLEVSNOW
-          DO JROF=KSTART,KPROF
-            PIPP(JROF,JLEVP) = PIT0(JROF,KLVPSNOW(JLEVP))
-          ENDDO
+      DO JLEVP=1,KLEVSNOW
+        DO JROF=KSTART,KPROF
+          PIPP(JROF,JLEVP) = PIT0(JROF,KLVPSNOW(JLEVP))
         ENDDO
-      ENDIF
+      ENDDO
 
-      IF (LGPA.OR.LSPA) THEN
-        DO JLEVP=1,KLEVCLFR
-          DO JROF=KSTART,KPROF
-            PAPP(JROF,JLEVP) = PAT0(JROF,KLVPCLFR(JLEVP))
-          ENDDO
+      DO JLEVP=1,KLEVCLFR
+        DO JROF=KSTART,KPROF
+          PAPP(JROF,JLEVP) = PAT0(JROF,KLVPCLFR(JLEVP))
         ENDDO
-      ENDIF
+      ENDDO
 
       DO JLEVP=1,KLEVRHUM
         DO JROF=KSTART,KPROF
@@ -423,6 +415,7 @@
         CALL PPTHPW(KSTART,KPROF,KPROMA,PUPT0(1,ILEVP),PTT0(1,ILEVP),
      &   ZPPQPP(1,JLEVP),ZPPLPP(1,JLEVP),ZPPIPP(1,JLEVP),
      &   PTHPW(1,JLEVP))
+
       ENDDO
 
 

@@ -1,0 +1,7 @@
+#
+#               configuration file for FUJITSU vpp using cross-compiler on sgi
+#
+FC        = frtpx
+CC        = vccpx
+FFLAGS    = -AdoQm -Oe,-e,-u,-p -Pstaox -Wv,-m3 -Eupeil -X9 -c -Fixed -v9 -M../module  -Z$*.list
+CCFLAGS	=	-c

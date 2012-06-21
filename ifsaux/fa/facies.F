@@ -2,7 +2,6 @@
      S                    PCODIL, KTRONC, KNLATI, KNXLON, KNLOPA,
      S                    KNOZPA, PSINLA, KNIVER, PREFER, PAHYBR,
      S                    PBHYBR, LDGARD )
-CBIB * copy  FACOM0
 #include "facom0.h"
 C****
 C        Sous-programme servant a obtenir le contenu d'un Cadre.
@@ -35,22 +34,27 @@ C                    LDGARD ==> Vrai si le cadre doit etre conserve meme
 C                               apres la fermeture du dernier fichier
 C                               qui s'y rattache.
 C
-CBIB * copy  FACOM1
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
       INTEGER KTYPTR, KTRONC, KNLATI, KNXLON, KNIVER
+C
       INTEGER KNLOPA (JPXPAH), KNOZPA (JPXIND)
+C
+      REAL (KIND=JPDBLR) PSLAPO, PCLOPO, PSLOPO, PCODIL, PREFER
+      REAL (KIND=JPDBLR) PSINLA (JPXGEO), PAHYBR (0:JPXNIV)
+      REAL (KIND=JPDBLR) PBHYBR (0:JPXNIV)
+C
+      CHARACTER CDNOMC*(*)
+C
+      LOGICAL LDGARD
 C
       INTEGER IPHASE, IREP, IRANGC, ILNOMC, INIMES, INUMER, ILCDNO, J
       INTEGER INPAHE, ISULEI, INPIND, INPGEO
 C
-      REAL PSLAPO, PCLOPO, PSLOPO, PCODIL, PREFER
-      REAL PSINLA (JPXGEO), PAHYBR (0:JPXNIV), PBHYBR (0:JPXNIV)
-C
-      LOGICAL LLPREA, LLVERG, LDGARD, LLMLAM
-C
-      CHARACTER CDNOMC*(*)
+      LOGICAL LLPREA, LLVERG, LLMLAM
 C
       SAVE LLPREA
 C
@@ -190,11 +194,11 @@ C
         ILNOMC=8
         CLACTI(1:ILNOMC)=CHAINC(:ILNOMC)
       ELSE
-        ILNOMC=MIN0 (LEN (CLACTI),ILNOMC)
+        ILNOMC=MIN (LEN (CLACTI),ILNOMC)
         CLACTI(1:ILNOMC)=CDNOMC(1:ILNOMC)
       ENDIF
 C
-      ILNOMC=MIN0 (ILNOMC,NCPCAD)
+      ILNOMC=MIN (ILNOMC,NCPCAD)
       WRITE (UNIT=CLMESS,FMT='(''ARGUMENTS SIMPLES= '''''',A,'''''','',
      S   I2,4('','',F7.4),3('','',I6),'','',I5,'','',F11.4,'', '',L1)')
      S     CLACTI(1:ILNOMC),KTYPTR,PSLAPO,PCLOPO,PSLOPO,PCODIL,

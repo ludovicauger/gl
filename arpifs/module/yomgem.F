@@ -65,7 +65,7 @@
 !     VETAF : (0:NFLEVG+1) ; VERTICAL COORDINATE ON LAYERS.
 !     VCUICO: (4,0:NFLEVG-1) ; USED TO COMPUTE DENOMINATORS OF WEIGHTS
 !                             FOR SEMI-LAGRANGIAN VERTICAL INTERPOLATIONS.
-!     VRLEVX: FLOAT(NRLEVX)
+!     VRLEVX: REAL(NRLEVX)
 !     NVAUTF: (0:NRLEVX)  ;  NVAUTF(VRLEVX*ETA) IS THE NUMBER OF THE LAYER
 !                            IMMEDIATELY ABOVE ETA.
 !     NVAUTN: (0:NRLEVX)  ;  NVAUTN(VRLEVX*ETA) IS THE NUMBER OF THE CLOSEST
@@ -84,11 +84,17 @@
 
 !*    Defining the transformed sphere
 
-!     TEQA  : RATIO BETWEEN TRUNCATION OF THE MODEL
-!             AND THE THRESHOLD TRUNCATION TEQREF.
-!             TEQA IS TO BE USED IN THE PHYSICS.
-!     TEQREF: TRUNCATION THRESHOLD FOR INHIBATING CONVECTION.
-!             TEQREF IS TO BE USED IN THE SETUP OF TEQA ONLY.
+!
+!  REFLKUO:  reference length for KUO-type closure in deep Convection
+!  REFLCAPE: reference length for CAPE-type closure in deep Convection
+!
+!  REFLKUO, REFLCAPE are ONLY to be used in the SETUP of TEQK and TEQC
+!
+!  TEQK : ratio between REFLKUO and the model equivalent mesh size
+!  TEQC : ratio between REFLCAPE and the model equivalent mesh size
+!
+!  TEQK, TEQC are to be used in the PHYSICS.
+!
 
       REAL,ALLOCATABLE:: RCOLON(:) 
       REAL,ALLOCATABLE:: RSILON(:) 
@@ -138,10 +144,12 @@
       REAL RCOR0 
       REAL RCOR1 
       REAL RCOR2 
+      REAL REFLKUO
+      REAL REFLCAPE
+      REAL TEQK
+      REAL TEQC
       REAL VP00 
       REAL VRLEVX 
-      REAL TEQA 
-      REAL TEQREF 
       REAL RNLGINC 
 
 

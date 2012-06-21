@@ -34,6 +34,7 @@
 !        M. HAMRUD       16/09/95 : NEW CMA FORMAT
 !        H. JARVINEN     20/09/95 : NEW CMA-FILE FORMAT
 !        S. Saarinen     14/11/97 : Support for the new CMA I/O-library
+!        S. Saarinen    4/11/98 : Explicit CMA flp validity check added
 
 !     ------------------------------------------------------------------
 
@@ -64,6 +65,10 @@
       INTEGER JROC,JCHUNK,J
       integer ioldebug, idummy, mpe_myrank
       integer iomode
+      integer inf, itiny, inan, iflag, ienv
+      character(len=20) chenv
+      logical, save :: LLflpcheck = .FALSE.
+      logical, save :: LLfirst_time = .TRUE.
 
 !     ------------------------------------------------------------------
 
@@ -73,6 +78,17 @@
       if (NCMA_IO == 1) then
          iomode = 1
       else if (NCMA_IO == 2) then
+         if (LLfirst_time) then
+            CALL getenv('CMAFLP_CHECK', chenv)
+            if (chenv == ' ') then
+               LLflpcheck = .FALSE.
+            else
+               read(chenv,*) ienv
+               LLflpcheck = (IAND(ienv,2) > 0)
+            endif
+            LLfirst_time = .FALSE.
+         endif
+
          CALL CMA_GET_CONCAT_BYNAME(CDUNIT,IRET)
          if (IRET > 0) then
             iomode = 3
@@ -137,6 +153,47 @@
             IF(IERR < 0) CALL ABOR1('WRITEOBA : ERROR IN MPE_SEND 1')
           ENDIF
         ENDIF
+
+!       Check for flp validity of the DDRs (if requested)
+
+        if (LLflpcheck) then
+           CALL cma_flpcheck(
+     &          ZDDRS, ILENDDRS,
+     &          iflag, 0,
+     &          inf, itiny, inan)
+           
+           if (inf > 0 .or. itiny > 0 .or. inan > 0) then
+              CALL cma_flperr(
+     &             NULERR, 1, 100, 0,
+     &             'WRITEOBA:cma2pcma(DDRs)', CDUNIT,
+     &             ZDDRS, ILENDDRS,
+     &             iflag, 0,
+     &             0,
+     &             inf, itiny, inan)
+              CALL ABOR1('WRITEOBA: Invalid flps in DDRs')
+           endif
+        endif
+
+!       Check for flp validity of the ROBSAR (if requested)
+
+        if (LLflpcheck) then
+           CALL cma_flpcheck(
+     &          ROBSAR, ILENROBS,
+     &          iflag, 0,
+     &          inf, itiny, inan)
+           
+           if (inf > 0 .or. itiny > 0 .or. inan > 0) then
+              CALL cma_flperr(
+     &             NULERR, 1, 100, 0,
+     &             'WRITEOBA:cma2pcma(ROBSAR)', CDUNIT,
+     &             ROBSAR, ILENROBS,
+     &             iflag, 0,
+     &             0,
+     &             inf, itiny, inan)
+              CALL ABOR1('WRITEOBA: Invalid flps in ROBSAR')
+           endif
+        endif
+
         ILENPKCMA = (ILENDDRS+ILENROBS)*(NREALEN/NINTLEN)
         ALLOCATE(IPKCMA(ILENPKCMA))
         IOFF = 0

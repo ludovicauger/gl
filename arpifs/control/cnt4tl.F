@@ -10,6 +10,7 @@
      &            NFRDHFD  ,NFRDHP   ,NOPGMR   ,NPRINTLEV,NFRMASSCON,
      &            LFDBOP   ,LFROG    ,LTWOTL   ,LFPOS    ,LOBSIO   ,
      &            LSIDG    ,LSITRIC  ,LOBS     ,LMESSP
+      USE YOMCT1   , ONLY : LTRAJGP
       USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
       USE YOMDYN   , ONLY : TSTEP    ,TDT      ,RKROMA
@@ -79,6 +80,7 @@
 !        M.Fisher :97-01-31 write increment at intermediate time
 !        M. TOLSTYKH  (OCT 1996): Fourier space horizontal diffusion
 !        C. Temperton 97-02-24: modified first timestep when XIDT>0
+!        C. Temperton 98-07-16: two-time-level scheme
 
 !     ------------------------------------------------------------------
 #endif
@@ -132,6 +134,7 @@
 
 !*       1.    Initialize.
 !              -----------
+      CALL GSTATS(22,0)
       WRITE(NULOUT,'('' START CNT4TL '')')
 
       LLCONF=NCONF.EQ.151.OR.(NCONF.EQ.131.AND.NSTOP.EQ.0)
@@ -190,7 +193,7 @@
 
 !*    3.2 Current value of the time step length
 
-        IF(JSTEP.EQ.0)THEN
+        IF(JSTEP.EQ.0.OR.LTWOTL)THEN
           TDT=TSTEP
         ELSE
           TDT=(1.+RKROMA)*TSTEP
@@ -274,20 +277,22 @@
 
 !* 53.7 Manage trajectory
 
-        CLCONF(1:1)='B'
-        IF(LLCONF) THEN
-          CLCONF(2:2)='K'
-        ELSE
-          CLCONF(2:2)='E'
+        IF(.NOT.LTRAJGP) THEN
+          CLCONF(1:1)='B'
+          IF(LLCONF) THEN
+            CLCONF(2:2)='K'
+          ELSE
+            CLCONF(2:2)='E'
+          ENDIF
+          CLCONF(3:3)='0'
+          CLCONF(4:4)='0'
+          CLCONF(5:5)='0'
+          CLCONF(6:6)='0'
+          CLCONF(7:7)='0'
+          CLCONF(8:8)='0'
+          CLCONF(9:9)='0'
+          CALL STEPO(CLCONF)
         ENDIF
-        CLCONF(3:3)='0'
-        CLCONF(4:4)='0'
-        CLCONF(5:5)='0'
-        CLCONF(6:6)='0'
-        CLCONF(7:7)='0'
-        CLCONF(8:8)='0'
-        CLCONF(9:9)='0'
-        CALL STEPO(CLCONF)
 
 !* 3.7 POST-PROCESSING TIME STEP
 
@@ -529,6 +534,7 @@
         ENDIF
       ENDIF
 
+      CALL GSTATS(22,1)
 !     ------------------------------------------------------------------
 
       RETURN

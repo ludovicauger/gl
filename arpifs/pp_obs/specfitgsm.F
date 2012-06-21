@@ -16,7 +16,7 @@
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGNH    ,NDLON    ,
      &            NFLEVG   ,NPROMA   ,NSMAX    ,NSPEC2G  ,NSPEC2   ,
-     &            LGPQ     ,LGPL     ,LGPI     ,LGPA     ,LGPO3    ,
+     &            LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LGPA     ,
      &            LSPQ     ,LSPL     ,LSPI     ,LSPA
       USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NSTAGP   ,VBH      ,
      &            VAH      ,NHTYP    ,NGPTOT   ,NGPTOTMX ,NBDYSZ
@@ -24,8 +24,8 @@
      &            RLVTT    ,RLSTT    ,RTT
       USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
      &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,NPRINTLEV,
+     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
+      USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,NPRINTLEV,
      &            LMESSP
       USE YOMCT3   , ONLY : NSTEP
       USE YOMOP    , ONLY : CFNGG    ,CFNPL    ,LINC
@@ -130,8 +130,8 @@
       CHARACTER*1  CLMODE
 
       REAL,ALLOCATABLE     :: ZU(:,:), ZV(:,:)
-      REAL,ALLOCATABLE     :: ZT(:,:), ZQ(:,:), ZQL(:,:), ZQI(:,:)
-      REAL,ALLOCATABLE     :: ZA(:,:), ZSP(:), ZO3(:,:), ZCH(:), ZSRC(:)
+      REAL,ALLOCATABLE     :: ZT(:,:), ZQ(:,:), ZO3(:,:), ZQL(:,:)
+      REAL,ALLOCATABLE     :: ZQI(:,:), ZA(:,:), ZSP(:), ZCH(:), ZSRC(:)
       REAL,ALLOCATABLE     :: ZOROI(:), ZST(:,:), ZSKT(:), ZLSM(:)
       REAL,ALLOCATABLE     :: ZAL(:), ZVEG(:), ZSR(:), ZLSRH(:)
       REAL,ALLOCATABLE     :: ZSDOR(:), ZANOR(:), ZISOR(:), ZSLOR(:)
@@ -352,6 +352,19 @@
         ALLOCATE (ZSHQ(NSPEC2,NFLEVG))
       ENDIF
 
+!  ozon
+
+      IF( LGPO3 ) THEN
+        ALLOCATE (ZO3(NBDYSZ,NFLEVG))
+        ZO3(:,:)=0.0
+        DO JLEV=1,NFLEVG
+          I=I+1
+          IGRIBIO(1,I)=NGRBO3
+          IGRIBIO(2,I)=JLEV
+        ENDDO
+        IPT  = IPT +NFLEVG
+      ENDIF
+
 ! cloud liquid water
 
       IF( LGPL.OR.LSPL ) THEN
@@ -400,19 +413,6 @@
         ALLOCATE (ZSHQA(NSPEC2,NFLEVG))
       ENDIF
 
-!  ozon
-
-      IF( LGPO3 ) THEN
-        ALLOCATE (ZO3(NBDYSZ,NFLEVG))
-        ZO3(:,:)=0.0
-        DO JLEV=1,NFLEVG
-          I=I+1
-          IGRIBIO(1,I)=NGRBO3
-          IGRIBIO(2,I)=JLEV
-        ENDDO
-        IPT  = IPT +NFLEVG
-      ENDIF
-
 !  Charnock parameter
   
       IF(LWCOU.AND.LWCOU2W) THEN
@@ -442,13 +442,13 @@
       IGRIBIO(2,I)=0
       I=I+1
       IGRIBIO(1,I)=NGRBSTL2
-      IGRIBIO(2,I)=0
+      IGRIBIO(2,I)=7
       I=I+1
       IGRIBIO(1,I)=NGRBSTL3
-      IGRIBIO(2,I)=0
+      IGRIBIO(2,I)=28
       I=I+1
       IGRIBIO(1,I)=NGRBSTL4
-      IGRIBIO(2,I)=0
+      IGRIBIO(2,I)=100
       IPT  = IPT + 1
 
 !  soil wetness lev 1/2/3/4
@@ -460,13 +460,13 @@
       IGRIBIO(2,I)=0
       I=I+1
       IGRIBIO(1,I)=NGRBSWL2
-      IGRIBIO(2,I)=0
+      IGRIBIO(2,I)=7
       I=I+1
       IGRIBIO(1,I)=NGRBSWL3
-      IGRIBIO(2,I)=0
+      IGRIBIO(2,I)=28
       I=I+1
       IGRIBIO(1,I)=NGRBSWL4
-      IGRIBIO(2,I)=0
+      IGRIBIO(2,I)=100
       IPT  = IPT + 1
 
 ! snow depth
@@ -675,9 +675,9 @@
           ENDIF
 
           IF( LMESSP )THEN
-            DO JB=1,NPROCB
-              DO JA=1,NPROCA
-                ISND =(JB-1)*NPROCA + JA
+            DO JB=1,NPRGPEW
+              DO JA=1,NPRGPNS
+                CALL SET2PE(ISND,JA,JB,0,0)
                 ITAG=MTAGDISTGP+JFLOOP
                 IF( NPROC.GT.1 )THEN
                   CALL MPE_SEND(IFLD,1,MINTET,NPRCIDS(ISND),
@@ -1100,9 +1100,9 @@
           ENDIF
           
           IF( LMESSP )THEN
-            DO JB=1,NPROCB
-              DO JA=1,NPROCA
-                ISND =(JB-1)*NPROCA + JA
+            DO JB=1,NPRGPEW
+              DO JA=1,NPRGPNS
+                CALL SET2PE(ISND,JA,JB,0,0)
                 ITAG=MTAGDISTSP+1
                 IF( NPROC.GT.1 )THEN
                   CALL MPE_SEND(1,1,MINTET,NPRCIDS(ISND),
@@ -1137,10 +1137,10 @@
 !     send spectral field to processors
 
           IBSET=NBSETSP
-          DO JA=1,NPROCA
+          DO JA=1,NPRGPNS
             ILENSH = NPOSSP(JA+1)-NPOSSP(JA)
             IF( ILENSH.GT.0 )THEN
-              ISND = (IBSET-1) * NPROCA + JA
+              CALL SET2PE(ISND,JA,IBSET,0,0)
               ITAG=MTAGDISTSP+(IPARAM*NFLEVG+ILEVEL)*NPROC+ISND
               IF( NPROC.GT.1 )THEN
                 CALL MPE_SEND(ZFLD(NPOSSP(JA)),ILENSH,MREALT,
@@ -1376,7 +1376,8 @@
           IF( IGRIBCD.EQ.NGRBQ ) THEN
             DO J=1,ILENGG
 !     Compute saturation humidity at level ILEVEL
-              ZQS(J)=FOEEW(ZT(J,ILEVEL))/ZP(J,ILEVEL)
+              ZQS(J)=FOEEWMCU(ZT(J,ILEVEL))/ZP(J,ILEVEL)
+              ZQS(J)=MIN(0.5,ZQS(J))
               ZCOR=1./(1.-RETV  *ZQS(J))
               ZQS(J)=ZQS(J)*ZCOR
               
@@ -1465,7 +1466,8 @@
 
             DO J=1,ILENGG     
 !     Compute saturation humidity ZQS at the surface
-              ZQS(J)=FOEEW(ZSKT(J))/ZSP(J)
+              ZQS(J)=FOEEWMCU(ZSKT(J))/ZSP(J)
+              ZQS(J)=MIN(0.5,ZQS(J))
               ZCOR=1./(1.-RETV  *ZQS(J))
               ZQS(J)=ZQS(J)*ZCOR
 
@@ -1647,10 +1649,10 @@
 
 !      receive spectral field
 
-            DO JA=1,NPROCA
+            DO JA=1,NPRGPNS
               ILENSH = NPOSSP(JA+1)-NPOSSP(JA)
               IF( ILENSH.GT.0 .AND. NPROC.GT.1 )THEN
-                IRCV = (IBSET-1) * NPROCA + JA
+                CALL SET2PE(IRCV,JA,IBSET,0,0)
                 ITAG = MTAGDISTSP+(IGRIBCD*NFLEVG+ILEVEL)*NPROC+IRCV
                 CALL MPE_RECV(ZSPECG(NPOSSP(JA)),ILENSH,MREALT,
      &                        NPRCIDS(IRCV),ITAG,0,0,
@@ -1721,6 +1723,9 @@
         DEALLOCATE(ZQ)
         IF( LSPQ ) DEALLOCATE(ZSHQ)
       ENDIF
+      IF( LGPO3 ) THEN     
+        DEALLOCATE(ZO3)
+      ENDIF
       IF( LGPI.OR.LSPI ) THEN     
         DEALLOCATE(ZQI)
         IF( LSPI ) DEALLOCATE(ZSHQI)
@@ -1732,9 +1737,6 @@
       IF( LGPA.OR.LSPA ) THEN     
         DEALLOCATE(ZA)
         IF( LSPA ) DEALLOCATE(ZSHQA)
-      ENDIF
-      IF( LGPO3 ) THEN     
-        DEALLOCATE(ZO3)
       ENDIF
       IF(LWCOU.AND.LWCOU2W) THEN
         DEALLOCATE(ZCH)

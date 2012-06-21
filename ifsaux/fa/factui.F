@@ -9,6 +9,8 @@ C**
 C        Arguments : KREP   (Sortie) ==> Code-reponse du sous-programme;
 C                    KRANGC (Entree) ==> Rang du cadre dans les tables.
 C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C

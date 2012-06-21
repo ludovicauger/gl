@@ -1,4 +1,4 @@
-      REAL FUNCTION GEE(KL,KN)
+      FUNCTION GEE(KL,KN)
 
 
       USE YOMOPF   , ONLY : AD       ,AX       ,AY       ,GRID     ,R2PI
@@ -23,6 +23,7 @@
 
       IMPLICIT LOGICAL (L)
 
+      REAL GEE
 
       ZX = COS(R2PI*GRID(KL))
       ZN = 0.

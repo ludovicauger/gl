@@ -6,7 +6,7 @@
      &  ,     LEPCLD, LTEAERO,LTECOND,LTECUMF,LTEDCLD,LTEEVAP
      &  ,     LTEGWDG,LTEOZOC,LTEQNGT,        LTERADI,LTERADS,LTESATU
      &  ,     LTESHCV,LTESICE,LTESURF,LTEVDIF,LAGPHY ,LEO3CH
-     &  ,     LWCOU  ,LWCOU2W
+     &  ,     LWCOU  ,LWCOU2W, LBUD23,LEMETHOX
      &  ,     NDBUG  ,NSTPW
      &  ,     RSOUTW ,RNORTW ,RDEGREW
 !     -----------------------------------------------------------------

@@ -69,6 +69,9 @@
 !     NAME            TYPE                   MEANING
 !     ----            ----                   -------
 !     NOREV2  ( 5)      I     NO. OF DEFINED EVENTS
+!     NR2EVENT( 1, 5)   I     OLD STYLE Z BIAS CORRECTION APPLIED
+!     NR2EVENT( 2, 5)   I     NEW STYLE T BIAS CORRECTION APPLIED
+!     NR2EVENT( 3, 5)   I     H BIAS CORRECTION APPLIED
 
 !     PILOT EVENTS:
 
@@ -170,6 +173,7 @@
 !     NAME            TYPE                   MEANING
 !     ----            ----                   -------
 !     NODEV2  ( 5)      I     NO. OF DEFINED EVENTS
+!     ND2EVENT( 1, 5)   I     BIAS CORRECTED VALUE USED
 
 !     PILOT EVENTS:
 

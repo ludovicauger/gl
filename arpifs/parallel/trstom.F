@@ -63,19 +63,20 @@
 !                              interface block, change data structure
 !        L. Isaksen : 96-12-12 New KTYPE added
 !        E. Holm    : 97-08-20 Ozone included
+!        C. Fischer : 98-12-09 Remove doubly-used arrays npsurf, npsp for cy20
 !     ------------------------------------------------------------------
 
 
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,LGPQ     ,LSPO3
-      USE YOMCT0   , ONLY : NPROCB
-      USE YOMMP    , ONLY : NPRCIDS  ,MYSETB   ,NLAGB    ,NPTRSV   ,
-     &            NPTRSVF  ,NUMLL    ,NPTRLL   ,MYSENDB  ,MYRECVB  ,
-     &            MYSENDSETB,MYRECVSETB,NPSURF   ,NPSP     ,NSPEC2V  ,
-     &            NSPEC2VF
+      USE YOMCT0   , ONLY : NPRTRN
+      USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,
+     &            NPTRSVF  ,NUMLL    ,NPTRLL   ,
+     &            MYSENDN  ,MYRECVV  ,MYSENDSETN,MYRECVSETV,
+     &            NPSURF   ,NPSP     ,MYSETV    ,MYSETN    ,
+     &            NSPEC2V   ,NSPEC2VF
       USE YOMTAG   , ONLY : MTAGSM
       USE YOMMPI   , ONLY : MREALT
-      USE YOMMPAUX , ONLY : TIMCOM
       USE YOMLUN   , ONLY : NULOUT
 
       IMPLICIT LOGICAL (L)
@@ -92,15 +93,12 @@
 
 ! === END OF INTERFACE BLOCK ===
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
       REAL ZCOMBUF(KBUFLEN)
-      INTEGER IPTRSV(NPROCB+1)
+      INTEGER IPTRSV(NPRTRN+1)
 
 !     ------------------------------------------------------------------
 
-      IF (NPROCB.EQ.1) THEN
+      IF (NPRTRN.EQ.1) THEN
 
 !       If all PE's have all levels only a plain copy is necessary
 
@@ -135,9 +133,9 @@
 !       Transpose data used on local processor
 
         DO JVERSP=1,ISPEC2V
-          ISP=IPTRSV(MYSETB)-1+JVERSP
+          ISP=IPTRSV(MYSETN)-1+JVERSP
           DO JL=1,NFLEVL
-            IVERLL=NPTRLL(MYSETB)-1+JL
+            IVERLL=NPTRLL(MYSETN)-1+JL
             IF (KTYPE.NE.2) THEN
               IF (KTYPE.NE.4) THEN
                 PPVOR(JL,ISP)=PSPVORG(IVERLL,JVERSP)
@@ -157,23 +155,22 @@
         ENDDO
         IF ((NPSP.EQ.1.AND.KTYPE.NE.3).OR.LDNEEDPS) THEN
           DO JVERSP=1,ISPEC2V
-            ISP=IPTRSV(MYSETB)-1+JVERSP
+            ISP=IPTRSV(MYSETN)-1+JVERSP
             PPSP(ISP)=PSPSPG(JVERSP)
           ENDDO
         ENDIF
 
 !       Communicate with other processors
 
-        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
 
-        DO JROCB=1,NPROCB-1+NLAGB
+        DO JROCB=1,NPRTRN-1+NLAGB
 
 !*   copy data to be sent into ZCOMBUF
 
-          IF (JROCB .LT. NPROCB) THEN
+          IF (JROCB .LT. NPRTRN) THEN
 
-            ISEND=MYSENDB(JROCB)
-            ISENDSET=MYSENDSETB(JROCB)
+            ISEND=MYSENDN(JROCB)
+            ISENDSET=MYSENDSETN(JROCB)
             IPOS=0
             DO JSP=1,ISPEC2V
               DO JL=NPTRLL(ISENDSET),NPTRLL(ISENDSET+1)-1
@@ -220,11 +217,11 @@
 
           IF (JROCB .GT. NLAGB) THEN
 
-            IRECV=MYRECVB(JROCB-NLAGB)
-            IRECVSET=MYRECVSETB(JROCB-NLAGB)
+            IRECV=MYRECVV(JROCB-NLAGB)
+            IRECVSET=MYRECVSETV(JROCB-NLAGB)
             ILRECV=0
             INSFREC=IPTRSV(IRECVSET+1)-IPTRSV(IRECVSET)
-            LLRECV=NUMLL(MYSETB).GT.0.OR.
+            LLRECV=NUMLL(MYSETV).GT.0.OR.
      &       ((NPSP.EQ.1.AND.KTYPE.NE.3).OR.LDNEEDPS)
             IF (LLRECV.AND.INSFREC.GT.0) THEN
 
@@ -271,7 +268,7 @@
               ENDIF
 
               IF (ILRECV.NE.IPOS) THEN
-                WRITE(NULOUT,*) MYSETB,'receiving',ILRECV,'expected',
+                WRITE(NULOUT,*) MYSETV,'receiving',ILRECV,'expected',
      &           IPOS
                 CALL ABOR1('TRSTOM: RECEIVED MESSAGE NOT CORRECT 
      &           LENGTH')
@@ -283,8 +280,6 @@
 
         ENDDO
 
-        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK2)
-        TIMCOM(7)=TIMCOM(7)+ZCLOCK2-ZCLOCK
       ENDIF
 
       RETURN

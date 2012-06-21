@@ -57,10 +57,10 @@
 !           ------------------
 
       DLX=DDMU
-      DLSITA=DSQRT(1.D0-DLX*DLX)
+      DLSITA=SQRT(1.D0-DLX*DLX)
 
 ! IF WE ARE LESS THAN 1Meter FROM THE POLE,
-      IF(ABS(SNGL(DLSITA)).LE.SQRT(EPSILON(Z)))THEN
+      IF(ABS(REAL(DLSITA,KIND(Z))).LE.SQRT(EPSILON(Z)))THEN
         DLX=1.D0
         DLSITA=0.D0
         DL1SITA=0.D0

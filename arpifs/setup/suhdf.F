@@ -79,12 +79,16 @@
 !        M. Hortal: 96-05-16 Terms for the new thermodynamic equation
 !        M. Hortal: 96-10-23 Change PDISPEL (for linear grid)
 !        L. Isaksen: 96-12-12 Recoded to local level structure (NFLEVL)
+!        A. Untch: 97-11-26 Diffusion for models with top at p<0.1hPa
+!        C. Temperton: 98-10-12 Repair shallow-water equation model!
 !     ------------------------------------------------------------------
 
 #endif
 
       IMPLICIT LOGICAL(L)
 !     ------------------------------------------------------------------
+
+      REAL PDILEV(NFLEVG)
 
 !*    HORIZONTAL DIFFUSION SHAPE FUNCTIONS
 
@@ -94,7 +98,6 @@
       PDISPVOR(KN,KMAX,PEXPDH)=( MAX ( 0. ,
      & (SQRT(MAX(0.,REAL(KN*(KN+1)-2)/REAL(KMAX*(KMAX+1)-2)))-FRANDH)
      &    /(1.-FRANDH) ) )**PEXPDH
-      PDILEV(KL)=MIN(16.,ZENSTDF**MAX(0,ISTDV2-KL))
       PDISPEL(KN,KMAX,PEXPDH,KL)=
      &  1.* (MAX(0.,(SQRT(REAL(KN*(KN+1))/REAL(KMAX*(KMAX+1))))))
      & **PEXPDH      *(PDILEV(KL)-1.)+
@@ -107,6 +110,9 @@
      & **PEXPDH      *(PDILEV(KL)-1.)+
      &  0.*(MAX(0.,(SQRT(REAL(KN*(KN+1))/REAL(KMAX*(KMAX+1))))))
      & **(PEXPDH*3/2)*(PDILEV(KL)-1.)
+      PDISPEX(KN,KMAX,PEXPDH,KL)=
+     &  5.* (MAX(0.,(SQRT(REAL(KN*(KN+1))/REAL(KMAX*(KMAX+1))))))
+     &  **2*MAX(9.-KL,0.)
 
 !     ------------------------------------------------------------------
 
@@ -125,6 +131,27 @@
 !         ZENSTDF=SQRT(2.)
 !         ISTDV2=MIN(10,NFLEVG)
         ENDIF
+        LLMESO=0.5*VAH(1).LE.10.5
+        IF(LLMESO) THEN
+          WRITE(NULOUT,*) ' SUHDF: ',
+     &          ' PDILEV COMPUTED AS FUNCTION OF PRESSURE: ' 
+! FOR MODELS WITH TOP ABOVE 0.105hPa PDILEV INCREASES LINEARLY 
+! IN LOG10(PRESSURE) FROM 1. AT 10hPa TO 16. AT 0.1hPa.
+          DO JLEV=1,NFLEVG
+            ZDILEV=1.+7.5*(3.-LOG10(VETAF(JLEV)*VP00))
+            PDILEV(JLEV)=MIN(16.,MAX(1.,ZDILEV))
+          ENDDO
+          WRITE(NULOUT,*) ' PDILEV: ',(PDILEV(JLEV),JLEV=1,NFLEVG)
+        ELSE
+          DO JLEV=1,NFLEVG
+            PDILEV(JLEV)=MIN(16.,ZENSTDF**MAX(0,ISTDV2-JLEV))
+          ENDDO
+        ENDIF
+      ELSE
+        LLMESO=.FALSE.
+        DO JLEV=1,NFLEVG
+          PDILEV(JLEV)=1.
+        ENDDO
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -142,77 +169,81 @@
 
           LEVEL_LOOP1 : DO JLEV=1,NFLEVL
             ILEV=MYLEVS(JLEV)
-            IF(HDIRVOR.GT.1.) THEN
-              IF(LLGRID.AND.NFLEVG.GT.1) THEN
+            IF (NFLEVG.GT.1) THEN
+              IF(HDIRVOR.GT.1.) THEN
                 RDIVOR(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV)
      &                        /HDIRVOR
               ELSE
-                RDIVOR(JLEV,JN)=PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)
-     &                        /HDIRVOR
+                RDIVOR(JLEV,JN)=0.
               ENDIF
-            ELSE
-              RDIVOR(JLEV,JN)=0.
-            ENDIF
-            IF(HDIRDIV.GT.1.) THEN
-              IF(LLGRID.AND.NFLEVG.GT.1) THEN
-                RDIDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV)
-     &                         /HDIRDIV
+              IF(HDIRDIV.GT.1.) THEN
+                IF(LLMESO.AND.(NSMAX.GT.200)) THEN
+                  RDIDIV(JLEV,JN)=(PDISPEL(JN,NSMAX,REXPDH,ILEV)+
+     &                     PDISPEX(JN,NSMAX,REXPDH,ILEV))/HDIRDIV
+                ELSE
+                  RDIDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV)
+     &                     /HDIRDIV
+                ENDIF
               ELSE
-                RDIDIV(JLEV,JN)=PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)
-     &                          /HDIRDIV
+                IF(LLMESO.AND.(NSMAX.GT.200)) THEN
+                  RDIDIV(JLEV,JN)=(PDISPEE(JN,NSMAX,REXPDH,ILEV)+
+     &                     PDISPEX(JN,NSMAX,REXPDH,ILEV))/HDIRVOR
+                ELSE
+                  RDIDIV(JLEV,JN)=PDISPEE(JN,NSMAX,REXPDH,ILEV)
+     &                     /HDIRVOR
+                ENDIF
               ENDIF
-            ELSE
-              IF(LLGRID.AND.NFLEVG.GT.1) THEN
-                RDIDIV(JLEV,JN)=PDISPEE(JN,NSMAX,REXPDH,ILEV)
-     &                         /HDIRVOR
-              ELSE
-                RDIDIV(JLEV,JN)=0.
-              ENDIF   
-            ENDIF
-            IF(HDIRQ .GT.1.) THEN
-              RDIQ  (JLEV,JN)=PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)
+              IF(HDIRQ .GT.1.) THEN
+                RDIQ  (JLEV,JN)=PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)
      &                       /HDIRQ
-            ELSE
-              RDIQ  (JLEV,JN)=0.
-            ENDIF
-            IF(HDIRSV.GT.1.) THEN
-              RDISV (JLEV,JN)=PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)
+              ELSE
+                RDIQ  (JLEV,JN)=0.
+              ENDIF
+              IF(HDIRSV.GT.1.) THEN
+                RDISV (JLEV,JN)=PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)
      &                       /HDIRSV
-            ELSE
-              RDISV (JLEV,JN)=0.
-            ENDIF
-            IF(LNHDYN) THEN
-              IF(HDIRPD.GT.1.) THEN
-                RDIPD(JLEV,JN)=PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)
+              ELSE
+                RDISV (JLEV,JN)=0.
+              ENDIF
+              IF(LNHDYN) THEN
+                IF(HDIRPD.GT.1.) THEN
+                  RDIPD(JLEV,JN)=PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)
      &                      /HDIRPD
-              ELSE
-                RDIPD(JLEV,JN)=0.
-              ENDIF
-              IF(HDIRVD.GT.1.) THEN
-                RDIVD(JLEV,JN)=PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)
+                ELSE
+                  RDIPD(JLEV,JN)=0.
+                ENDIF
+                IF(HDIRVD.GT.1.) THEN
+                  RDIVD(JLEV,JN)=PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)
      &                        /HDIRVD
-              ELSE
-                RDIVD(JLEV,JN)=0.
+                ELSE
+                  RDIVD(JLEV,JN)=0.
+                ENDIF
               ENDIF
+            ELSE
+! Code for shallow-water equations:
+              IF(HDIRVOR.GT.1.) THEN
+                RDIVOR(JLEV,JN)=PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)
+     &                       /HDIRVOR
+              ELSE
+                RDIVOR(JLEV,JN)=0.0
+              ENDIF
+              IF(HDIRDIV.GT.1.) THEN
+                RDIDIV(JLEV,JN)=PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)
+     &                       /HDIRDIV
+              ELSE
+                RDIDIV(JLEV,JN)=0.0
+              ENDIF
+! end of code for shallow-water equations
             ENDIF
           ENDDO LEVEL_LOOP1
 
           DO JLEVG=1,NFLEVG
             IF(HDIRT .GT.1.) THEN
-              IF(LLGRID.AND.NFLEVG.GT.1) THEN
-                RDITG (JLEVG,JN)=PDISPEL(JN,NSMAX,REXPDH,JLEVG)
+              RDITG (JLEVG,JN)=PDISPEL(JN,NSMAX,REXPDH,JLEVG)
      &                         /HDIRT
-              ELSE
-                RDITG (JLEVG,JN)=PDILEV(JLEVG)*PDISPE(JN,NSMAX,REXPDH)
-     &                         /HDIRT
-              ENDIF
             ELSE
-              IF(LLGRID.AND.NFLEVG.GT.1) THEN
-                RDITG(JLEVG,JN)=PDISPEE(JN,NSMAX,REXPDH,JLEVG)
+              RDITG(JLEVG,JN)=PDISPEE(JN,NSMAX,REXPDH,JLEVG)
      &                       /HDIRVOR
-              ELSE
-                RDITG(JLEVG,JN)=0.
-              ENDIF   
             ENDIF
           ENDDO
 
@@ -547,26 +578,32 @@
 !              -----------------
 
       IF(LRFRIC) THEN
-        ZRFZ1=63.
         ZRFHH=7.
-        ZRFH =7.5
         ZRFP0=1.e+5
-        ZRFTAU=4.*86400.
+        ZRFZ1=61.
+        ZRFH =7.7
+        ZRFTAU=3.*86400.
 
-! Rayleigh friction only for p < 1.1hPa!
-        ZRFPLM=110.
+! Rayleigh friction only for p < 9.9hPa!
+        ZRFPLM=990.
 
-        WRITE(NULOUT,*) ' RAYLEIGH FRICTION: RKRF(JLEV)'
-        DO JLEV=1,NFLEVG
-          ZPRS=VETAF(JLEV)*VP00
-          IF(ZPRS.LE.ZRFPLM) then
-            RKRF(JLEV)=(1.-TANH((ZRFZ1-ZRFHH
-     &       *LOG(ZRFP0/ZPRS))/ZRFH))/ZRFTAU
-          ELSE
-            RKRF(JLEV)=0.
-          ENDIF
-        ENDDO      
-        WRITE(NULOUT,*)  (RKRF(JLEV),JLEV=1,NFLEVG)
+        RKRF(:)=0.0
+        IF(VETAF(1)*VP00.LT.ZRFPLM) THEN
+          DO JLEV=1,NFLEVG
+            ZPRS=VETAF(JLEV)*VP00
+            IF(ZPRS.LT.ZRFPLM) then
+              RKRF(JLEV)=(1.-TANH((ZRFZ1-ZRFHH
+     &         *LOG(ZRFP0/ZPRS))/ZRFH))/ZRFTAU
+            ENDIF
+          ENDDO      
+        ELSE
+          LRFRIC=.FALSE.
+          WRITE(UNIT=NULOUT,FMT='('' NO RAYLEIGH FRICTION APPLIED ''
+     &    ,''BECAUSE THE TOP OF THE MODEL IS BELOW '',F4.2
+     &    ,''hPa. LRFRIC SET TO FALSE!'')')  ZRFPLM/100.
+        ENDIF
+          WRITE(NULOUT,*) ' RAYLEIGH FRICTION: RKRF(JLEV)'
+          WRITE(NULOUT,*)  (RKRF(JLEV),JLEV=1,NFLEVG)
       ENDIF
 
       RETURN

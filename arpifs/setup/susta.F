@@ -46,13 +46,14 @@
 !        Modified 92-03-30 E.Andersson. Use GPPRE and PPSTA
 !        Modified 92-05-05 E.Andersson. Ref. Atm for Post-Processing
 !        Modified 93-09-24 E.Andersson. ECMWF St.Atm has no mesosphere.
+!        Modified 98-12-07 R. El Khatib 
 !     ------------------------------------------------------------------
 
       USE YOMCST   , ONLY : RG       ,RD
       USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT
       USE YOMDIM   , ONLY : NFLEVG
       USE YOMGEM   , ONLY : VBH      ,VAH      ,VP00
-      USE YOMLUN   , ONLY : NULOUT
+      USE YOMLUN   , ONLY : NULOUT   ,NULNAM
       USE YOMSTA   , ONLY : STPRE    ,STPHI    ,STTEM    ,STDEN    ,
      &            STZ      ,RZTROP   ,RZSTRA   ,RZSTR2   ,RZSTPO   ,
      &            RZMESO   ,RZMES2   ,RZMEPO   ,RZABOV   ,RTSUR    ,
@@ -67,11 +68,13 @@
      &            VTMEPO   ,VTABOV   ,VPTROP   ,VPSTRA   ,VPSTR2   ,
      &            VPSTPO   ,VPMESO   ,VPMES2   ,VPMEPO   ,VPABOV   ,
      &            VDTDZ1   ,VDTDZ2   ,VDTDZ3   ,VDTDZ4   ,VDTDZ5   ,
-     &            VDTDZ6   ,VDTDZ7   ,VDTDZ8   ,VDTDZ9
+     &            VDTDZ6   ,VDTDZ7   ,VDTDZ8   ,VDTDZ9   ,NLEXTRAP ,
+     &            HEXTRAP
       USE YOMCT0B  , ONLY : LECMWF
 
       IMPLICIT LOGICAL(L)
 
+#include "namsta.h"
 !     ------------------------------------------------------------------
       PARAMETER (JPPRO=9)
       REAL ZZ(JPPRO),ZDTDZ(JPPRO),ZT(JPPRO),ZP(JPPRO)
@@ -229,6 +232,38 @@
      &     JLEV,STPRE(JLEV),STTEM(JLEV),STZ(JLEV),STDEN(JLEV)
         ENDDO
       ENDIF
+      
+!     ------------------------------------------------------------------
+!
+!    COMPUTATION OF NLEXTRAP - LEVEL FROM WHERE THE TEMPERATURE 
+!                              IS EXTRAPOLATED.
+!
+      WRITE(NULOUT,*) 'SUSTA - STANDARD ATMOSPHERE HEIGHT'
+
+      IF (LECMWF) THEN
+        HEXTRAP=150.
+      ELSE
+        HEXTRAP=100.
+      ENDIF
+
+      CALL POSNAM(NULNAM,'NAMSTA')
+      READ(NULNAM,NAMSTA)
+
+      NLEXTRAP=NFLEVG
+      ZMIN1=1.E+12
+      DO JK=NFLEVG,1,-1
+
+        WRITE(NULOUT,*) JK,STZ(JK)
+
+        ZDZ=ABS(STZ(JK)-HEXTRAP)
+        IF(ZDZ.LT.ZMIN1) THEN
+          NLEXTRAP=JK
+        ENDIF
+        ZMIN1=MIN(ZMIN1,ZDZ)
+      ENDDO
+      
+      WRITE(NULOUT,*) 'SUSTA - NLEXTRAP ',NLEXTRAP
+
 !     ------------------------------------------------------------------
 
 !*       2.    REFERENCE FOR POST-PROCESSING

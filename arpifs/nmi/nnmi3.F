@@ -18,7 +18,7 @@
       USE YOMCT1   , ONLY : N1SDI
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
       USE YOMJG    , ONLY : LFGNMI
-      USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NPROCM   ,NUMVMO   ,NPSP
+      USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
 
 #ifdef DOC
 
@@ -239,7 +239,7 @@
 !*       1.    SAVE STATE VARIABLES.
 !              ---------------------
 
-        IF (MYSETA.EQ.NPROCM(0)) THEN
+        IF (MYSETW.EQ.NPROCM(0)) THEN
           SPVOR(1:NFLEVL,NASM0(0))= 0.
           SPDIV(1:NFLEVL,NASM0(0))= 0.
         ENDIF
@@ -266,7 +266,7 @@
 
         IF (NTMAX.EQ.NSMAX) THEN
 ! Spectral tendencies are in SPxxx arrays
-          IF (MYSETA.EQ.NPROCM(0)) THEN
+          IF (MYSETW.EQ.NPROCM(0)) THEN
             SPVOR(1:NFLEVL,NASM0(0))= 0.
             SPDIV(1:NFLEVL,NASM0(0))= 0.
           ENDIF
@@ -330,7 +330,7 @@
 
         IF (JITER.LE.NITNMI) THEN
 ! Modify spectral arrays
-          IF (.NOT.LLRSPSL.AND.NPSP.EQ.1.AND.MYSETA.EQ.NPROCM(0)) THEN
+          IF (.NOT.LLRSPSL.AND.NPSP.EQ.1.AND.MYSETW.EQ.NPROCM(0)) THEN
             DO JN=0,NSMAX
               SPSP(NSPZERO(JN))=0.
             ENDDO
@@ -358,7 +358,7 @@
               SPSP(:)= SPSP(:) - ZSPDI(:)
             ENDIF
           ENDIF
-          IF (MYSETA.EQ.NPROCM(0)) THEN
+          IF (MYSETW.EQ.NPROCM(0)) THEN
             SPVOR(1:NFLEVL,NASM0(0))= 0.
             SPDIV(1:NFLEVL,NASM0(0))= 0.
           ENDIF
@@ -381,7 +381,7 @@
                   SPDIV(JK,ISP)=SPDIV(JK,ISP)+ZDIVDI(JK,ISP)
                   SPT(JK,ISP)=SPT(JK,ISP)+ZTDI(JK,ISP)
                 ENDDO
-                IF (MYSETA.EQ.NPROCM(0)) THEN
+                IF (MYSETW.EQ.NPROCM(0)) THEN
                   SPVOR(JK,NASM0(0))=0.
                   SPDIV(JK,NASM0(0))=0.
                 ENDIF

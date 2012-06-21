@@ -71,6 +71,8 @@
 !        Drasco Vasiljevic, Ad Stoffelen  ECMWF    16/08/93   :
 !                            -   After LAIDLI, but closest point
 !     E.Andersson 96-07-08 : Fujitsu vectorisation
+!     E.Andersson 98-08-18 : Correction of bug, which caused interpolated
+!                            SSMI CLW to be zero everywhere.
 !     ------------------------------------------------------------------
 #endif
 !     INPUT:
@@ -121,8 +123,9 @@
       ENDDO
 
       DO JLEV=1,KFLEV
+        IOFF=(JLEV-1)*KPROMA
         DO JROF=KSTART,KPROF
-          PXF(JROF,JLEV) = PXSL(IPOINT(JROF))
+          PXF(JROF,JLEV) = PXSL(IPOINT(JROF)+IOFF)
         ENDDO
       ENDDO
 

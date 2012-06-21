@@ -13,6 +13,7 @@
 ! R_NORM_REDUCTION_ABORT_LEVEL: = ABORT IF THE RATIO OF FINAL/INITIAL
 !                            GRADIENT NORM SQUARED EXCEEDS THIS FACTOR
 ! LEKF    : .T. = perform computations for the explicit Kalman filter
+! LTOVSCV : .T. = SWITCH FOR TOVS CONTROL VARIABLE
 ! LJC     : .T. = ADD A JC TERM IN THE COST FUNCTION
 ! LJCNMI  : .T. = ADD :dG/dt:2 IN THE JC TERM OF THE COST FUNCTION
 ! LJCNMTL : .T. = JC IN TERMS OF INCREMENTS.
@@ -61,11 +62,13 @@
 ! NIOANE  : mio number for analysis error  
 ! CIOANE  : file name
 ! NOANEF  : Number of analysis error fields
-! NPCKFANE : Packing factor for analysis error
-! NEXPBANE : Number of bits for exponent of analysis error
+! NPCKFANE: Packing factor for analysis error
+! NEXPBANE: Number of bits for exponent of analysis error
 ! NBGVECS : Number of random background vectors to be generated.
 ! LBGTRUNC: .T. ===> filter the randomization estimate of sigma_b.
 ! NBGTRUNC: wavenumber above which sigma_b coefficients are zero.
+! LBGOBS  : .T. ===> Compute Bg errors for observed quantities.
+! LBGM    : .T. ===> Propagate bg-errors using TL model.
 ! LWREINI : .T. ===> write perturbed initial file for LELAM and not LTEST
 ! LWRIBVEC: .T. ===> write random background vectors to files
 ! LWRIEVEC: .T. ===> write eigenvectors of the Hessian to files
@@ -219,9 +222,12 @@
       LOGICAL LIOWKCGL 
       LOGICAL LIOEVCGL 
       LOGICAL LBGTRUNC 
+      LOGICAL LBGOBS 
+      LOGICAL LBGM 
       LOGICAL L_CHECK_CONVERGENCE 
       LOGICAL LADVSIGA
       LOGICAL LEKF
+      LOGICAL LTOVSCV
       LOGICAL LWREINI
 !     ------------------------------------------------------------------
       END MODULE YOMVAR

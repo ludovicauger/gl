@@ -14,6 +14,8 @@
 !     ----            ----          -------
 !     NMXBOT             I      MAX. NO. OF BUFR OBS. TYPES
 !     NMXBST             I      MAX. NO. OF BUFR SUBTYPES
+!     NMXBSTN            I      TOTAL MAX. NO. OF BUFR SUBTYPES
+!                               (FROM 0)
 !     NMXBUEL            I      MAX. NO. OF BUFR ELEMENTS IN EXPECTED
 !                               ARRAYS
 
@@ -53,37 +55,16 @@
 !     NPDREP             I      MAX. NO. OF DELAYED REPLIC. FACTORS
 !     NPCVALS            I      LEN. OF BUFR CVALS ARRAY
 
-!     NPTSELM            I      MAX FIRST DIMENSION OF SATEM/TOVS BUFR
-!                               VALUES ARRAY
-!     NPTSPKT            I      MAX NUMBER OF SATEM/TOVS REPORTS TO BE
-!                               COMPRESSED 
-!     NPTSPFM            I      MAX NUMBER OF SATEM/TOVS PLATFORMS TO BE
-!                               ACCUMULATED
-!     NPATSELM           I      MAX FIRST DIMENSION OF ATOVS BUFR
-!                               VALUES ARRAY
-!     NPATSPKT           I      MAX NUMBER OF ATOVS REPORTS TO BE
-!                               COMPRESSED 
-!     NPATSPFM           I      MAX NUMBER OF ATOVS PLATFORMS TO BE
-!                               ACCUMULATED
-!     NPSMELM            I      MAX FIRST DIMENSION OF SSMI BUFR
-!                               VALUES ARRAY
-!     NPSMPKT            I      MAX NUMBER OF SSMI REPORTS TO BE
-!                               COMPRESSED 
-!     NPSMPFM            I      MAX NUMBER OF SSMI PLATFORMS TO BE
-!                               ACCUMULATED
-
-!     NPSCELM            I      MAX FIRST DIMENSION OF SCAT. BUFR
-!                               VALUES ARRAY
-!     NPSCPKT            I      MAX NUMBER OF SCAT. REPORTS TO BE
-!                               COMPRESSED 
-!     NPSCPFM            I      MAX NUMBER OF SCAT. PLATFORMS TO BE
-!                               ACCUMULATED
-
 !     NPPLELM            I      MAX FIRST DIMENSION OF PLATFORM BUFR
 !                               VALUES ARRAY
 !     NPPLPKT            I      MAX NUMBER OF PLATFORM REPORTS TO BE
 !                               COMPRESSED 
 !     NPPLPFM            I      MAX NUMBER OF PLATFORMS TO BE
+!                               ACCUMULATED
+!     NBUFCELM           I      MAX FIRST DIMENSION OF BUFR VALUES
+!                               ARRAY
+!     NBUFCPKT           I      MAX NUMBER OF REPORTS TO BE COMPRESSED
+!     NBUFCPFM           I      MAX NUMBER OF PLATFORMS TO BE
 !                               ACCUMULATED
 
 !     NOBUFRF            I      NO. OF VARIOUS BUFR FILES
@@ -95,18 +76,18 @@
 
 !     LCONVF()           I      CON. OBS. BUFR FILES
 !     LTOVSF()           I      TOVS OBS. BUFR FILES
-!     LATOVF()           I      ATOVS OBS. BUFR FILES
+!     LATOVF()           I      LEVEL-1C OBS. BUFR FILES
 !     LSCATF()           I      SCAT. OBS. BUFR FILES
-!     LSSMIF()           I      SSMI OBS. BUFR FILES
+!     LSSMIF()           I      SSMI/TRMM OBS. BUFR FILES
 !     LGEOSF()           I      GEOS OBS. BUFR FILES
 !     LAUXBF()           I      AUX. OBS. BUFR FILES
 !     LFDBBF             I      FEEDBACK OBS. BUFR FILE
 !     LTEMBF             I      TEMPORARY BUFR FILE
 !     LCODDR()           I      CON. OBS. BUFR FILE DDRS
 !     LTVDDR()           I      TOVS BUFR FILE DDRS
-!     LATDDR()           I      ATOVS BUFR FILE DDRS
+!     LATDDR()           I      LEVEL-1C BUFR FILE DDRS
 !     LSCDDR()           I      SCATT. BUFR FILE DDRS
-!     LSSDDR()           I      SSMI BUFR FILE DDRS
+!     LSSDDR()           I      SSMI/TRMM BUFR FILE DDRS
 !     LGEDDR()           I      GEOS BUFR FILE DDRS
 !     LAUDDR()           I      AUX. BUFR FILE DDRS
 !     LFBDDR             I      FEEDBACK OBS. BUFR FILE DDR
@@ -123,26 +104,11 @@
 !     NBUDHOU            I      BUFR DDR HOUR POSITION
 !     NBUDMIN            I      BUFR DDR MINUTE POSITION
 
-!     LBOTLSUR           L      LAND SURFACE SWITCH
-!     LBLSSTSY           L      SYNOP (NORMAL)
-!     LBLSSTH1           L      SYNOP (HIGH LEVEL)
-!     LBLSSTSA           L      ABBREVIATED SYNOP (NORMAL)
-!     LBLSSTH2           L      ABBREVIATED SYNOP (HIGH LEVEL)
-!     LBLSSTAS           L      AUTOMATIC LAND SYNOP (NORMAL)
-!     LBLSSTH3           L      AUTOMATIC LAND SYNOP (HIGH LEVEL)
-
-!     LBOTSSUR           L      SEA  SURFACE SWITCH
-!     LBSSSTD1           L      DRIBU 1
-!     LBSSSTAS           L      AUTOMATIC SHIP
-!     LBSSSTRS           L      REDUCED SHIP
-!     LBSSSTS1           L      SHIP 1
-!     LBSSSTS2           L      SHIP 2
-!     LBSSSTD2           L      SHIP 3 (BATHY)
-!     LBSSSTD3           L      SHIP 3 (TESAC)
-
 !     LBUFRFC            L      BUFR FORMAT CHECKING SWITCH
 !     LBFCFAIL           L      BUFR FORMAT CHECKING FAIL SWITCH
 !     LBIGVALU           L      BUFR PACKING OF BIG VALUES SWITCH
+!     LBIGVALUE          L      BUFR PACKING OF BIG VALUES (EXTRA)
+!                               SWITCH
 !     LSPEEDUP           L      BUFR SOFTWARE SPEEDUP SWITCH
 !     LBSSPLIT           L      BUFR SOFTWARE MULTI SUBSET SPLIT UP
 !     LBSCOMPR           L      BUFR SOFTWARE MULTI SUBSET COMPRESS
@@ -154,6 +120,7 @@
 
       INTEGER NMXBOT 
       INTEGER NMXBST 
+      INTEGER NMXBSTN
       INTEGER NMXBUEL 
       INTEGER NBUFRLN(JPMXBST,JPMXBOT) 
       INTEGER NBUFRQC(JPMXBST,JPMXBOT) 
@@ -191,18 +158,9 @@
       INTEGER NPPLELM 
       INTEGER NPPLPKT 
       INTEGER NPPLPFM 
-      INTEGER NPTSELM 
-      INTEGER NPTSPKT 
-      INTEGER NPTSPFM 
-      INTEGER NPATSELM 
-      INTEGER NPATSPKT 
-      INTEGER NPATSPFM 
-      INTEGER NPSMELM 
-      INTEGER NPSMPKT 
-      INTEGER NPSMPFM 
-      INTEGER NPSCELM 
-      INTEGER NPSCPKT 
-      INTEGER NPSCPFM 
+      INTEGER NBUFCELM(0:JPMXBSTN)
+      INTEGER NBUFCPKT(0:JPMXBSTN)
+      INTEGER NBUFCPFM(0:JPMXBSTN)
       INTEGER NOBUFRF 
       INTEGER NBUFRED(JPBUFRE) 
       INTEGER NPBUFRE 
@@ -250,6 +208,7 @@
       LOGICAL LBUFRFC 
       LOGICAL LBFCFAIL 
       LOGICAL LBIGVALU 
+      LOGICAL LBIGVALUE 
       LOGICAL LSPEEDUP 
       LOGICAL LBOPRPRO 
       LOGICAL LIBUFMER 
@@ -355,7 +314,7 @@
 !-----------------------------------------------------------------------
 
 !*     COMBUFTS - VARIOUS BUFR PARAMETERS/ARRAYS FOR TOVS/SATEM/
-!                       SSMI/ATOVS                        
+!                       SSMI/TRMM/LEVEL-1C                        
 
 !          D. VASILJEVIC   ECMWF     19/9/94
 
@@ -409,20 +368,20 @@
 
 !-----------------------------------------------------------------------
 
-!*     COMBUFSS - VARIOUS BUFR PARAMETERS/ARRAYS FOR SSMI
+!*     COMBUFSS - VARIOUS BUFR PARAMETERS/ARRAYS FOR SSMI/TRMM
 
 !          D. VASILJEVIC   ECMWF     19/9/94
 
 
 !     NAME            TYPE          MEANING
 !     ----            ----          -------
-!     NSCLINOP          I        SSMI SCAN LINE NO. POSITION
-!     NPONOASP          I        SSMI POSITION NO. ALONG SCAN POSITION
-!     NTYOSURP          I        SSMI TYPE OF SURFACE POSITION
+!     NSCLINOP          I        SSMI/TRMM SCAN LINE NO. POSITION
+!     NPONOASP          I        SSMI/TRMM POSITION NO. ALONG SCAN POSITION
+!     NTYOSURP          I        SSMI/TRMM TYPE OF SURFACE POSITION
 
-      INTEGER NSCLINOP 
-      INTEGER NPONOASP 
-      INTEGER NTYOSURP 
+      INTEGER NSCLINOP(JPMXBST,JPMXBOT)
+      INTEGER NPONOASP(JPMXBST,JPMXBOT)
+      INTEGER NTYOSURP(JPMXBST,JPMXBOT)
 
 
 !-----------------------------------------------------------------------

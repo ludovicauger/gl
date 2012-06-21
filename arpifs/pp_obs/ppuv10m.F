@@ -66,6 +66,7 @@
 !     --------------
 !        ORIGINAL   : 92-05-22
 !        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
+!        M.HAMRUD   : 98-10-26  Security if lowest model level below 10m
 !     ------------------------------------------------------------------
 
 
@@ -91,17 +92,22 @@
 !*         2.      WIND INTERPOLATION.
 !                  -------------------
       DO JL=KIDIA,KFDIA
-        ZRAT=ZHUV/PAPHI(JL)
-        ZCBN=LOG(1.+(EXP(PBN(JL))-1.)*ZRAT)
-        ZCBS=-(PBN(JL)-PBM(JL))*ZRAT
-        ZCBU=-LOG(1.+(EXP(PBN(JL)-PBM(JL))-1.)*ZRAT)
-        IF(PRI(JL).GE.0.) THEN
-          ZRED=(ZCBN+ZCBS)/PBM(JL)
+        IF (ZHUV.LT.PAPHI(JL)) THEN
+          ZRAT=ZHUV/PAPHI(JL)
+          ZCBN=LOG(1.+(EXP(PBN(JL))-1.)*ZRAT)
+          ZCBS=-(PBN(JL)-PBM(JL))*ZRAT
+          ZCBU=-LOG(1.+(EXP(PBN(JL)-PBM(JL))-1.)*ZRAT)
+          IF(PRI(JL).GE.0.) THEN
+            ZRED=(ZCBN+ZCBS)/PBM(JL)
+          ELSE
+            ZRED=(ZCBN+ZCBU)/PBM(JL)
+          ENDIF
+          PU10M(JL)=ZRED*PUB(JL)
+          PV10M(JL)=ZRED*PVB(JL)
         ELSE
-          ZRED=(ZCBN+ZCBU)/PBM(JL)
+          PU10M(JL)=PUB(JL)
+          PV10M(JL)=PVB(JL)
         ENDIF
-        PU10M(JL)=ZRED*PUB(JL)
-        PV10M(JL)=ZRED*PVB(JL)
       ENDDO
 
 !     -----------------------------------------------------------

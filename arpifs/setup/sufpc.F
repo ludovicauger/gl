@@ -19,7 +19,8 @@
      &            LFITP    ,LFITH    ,LFITT    ,LFITV    ,LFITS    ,
      &            LFPUVDZ  ,LFPUVKP  ,LFPQ     ,LSNOWI   ,LSNOWO   ,
      &            LFPNHPD  ,LFPNHVD  ,LFPNHVW  ,RFPCSAB  ,RFPCD2   ,
-     &            LFPMOIS  ,
+     &            LFPMOIS  ,LFPHUM   ,LFPWAT   ,LFPICE   ,LFPCFR   ,
+     &            LFPGPQ   ,LFPGPL   ,LFPGPI   ,LFPGPA   ,NFPINCR  ,
      &            LFPNORM  ,LTRACEFP ,LFPCNT   ,LASQ     ,LFPSPLIT
       USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNAMPDS  ,CNAMCDS  ,
      &            CNAMXDS  ,C1NAM3   ,C1NAM2   ,CNFIS    ,CNGFIS   ,
@@ -29,6 +30,7 @@
      &            CNX2RH   ,CNXX2T   ,CNXN2T   ,CNXLSS   ,CNXCSF   ,
      &            CNPD     ,CNVD     ,CNVW     ,CNIVEG   ,CNRSMIN  ,
      &            CNARG    ,CNSAB    ,CND2     ,CNLAI    ,CNZ0H    , 
+     &            CNW      ,CNS      ,CNCLF    ,
      &            MNAM3DS  ,MNAM2DS  ,MNAMPDS
       USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LHMTO    ,LOZONE   ,
      &            LSOLV
@@ -105,6 +107,8 @@
 !    R. El Khatib : 98-04-06  Tunable spectral packing
 !    R. El Khatib : 98-04-06  Test (LMPHYS or LEPHYS with NFPPHY)
 !    R. El Khatib : 98-09-17 Remove NKORR2
+!    R. El Khatib : 98-12-11 Cleanup pp of liquid water
+!    R. El Khatib : 98-12-17 NFPINCR for pp. aladin to arpege
 !     ------------------------------------------------------------------
 #endif
 
@@ -210,6 +214,15 @@
       LFITP=.TRUE.
       LFITT=.FALSE.
       LFITV=.FALSE.
+
+      IF (LECMWF) THEN
+        LFPGPQ=.TRUE.
+      ELSE
+        LFPGPQ=.FALSE.
+      ENDIF
+      LFPGPL=.TRUE.
+      LFPGPI=.TRUE.
+      LFPGPA=.TRUE.
 
       IF (LECMWF) THEN
         NFP3DF=0
@@ -370,11 +383,12 @@
         NFPXFU=J-1
 
       ELSE 
-
+! ECMWF part
         DO J=1, NFP3DF
           IND=ISRCHEQ(JPOS3DF,MNAM3DS,1,MFP3DF(J))
           IF (IND.LE.JPOS3DF) THEN
             CFP3DF(J)=CNAM3DS(IND)
+            C1FP3DF(12*(J-1)+1:12*J) = CFP3DF(J)(1:12)
           ELSE
             WRITE(NULOUT,*) 'WARNING: GRIBCODE UNKNOWN ',MFP3DF(J)
           ENDIF
@@ -384,6 +398,7 @@
           IND=ISRCHEQ(JPOS2DF,MNAM2DS,1,MFP2DF(J))
           IF (IND.LE.JPOS2DF) THEN
             CFP2DF(J)=CNAM2DS(IND)
+            C1FP2DF(16*(J-1)+1:16*J) = CFP2DF(J)(1:16)
           ELSE
             WRITE(NULOUT,*) 'WARNING: GRIBCODE UNKNOWN ',MFP2DF(J)
           ENDIF
@@ -401,6 +416,7 @@
             IF ( CNAMPDS(IND).EQ.CNSSW ) THEN
               CFPPHY(J)=CNSWL1
             ENDIF
+            C1FPPHY(16*(J-1)+1:16*J) = CFPPHY(J)(1:16)
           ELSE
             WRITE(NULOUT,*) 'WARNING: GRIBCODE UNKNOWN ',MFPPHY(J)
           ENDIF
@@ -413,17 +429,21 @@
             NFP2DF=NFP2DF+1
             MFP2DF(NFP2DF)=NGRBZ
             CFP2DF(NFP2DF)=CNFIS
+            C1FP2DF(16*(NFP2DF-1)+1:16*NFP2DF) = CFP2DF(NFP2DF)(1:16)
           ENDIF
-
+!           surface temperature :
           IF((ISRCHEQ(NFPPHY,MFPPHY,1,NGRBSTL1).GT.NFPPHY).AND.
      &     (LMPHYS.OR.LEPHYS) ) THEN 
             NFPPHY=NFPPHY+1
             MFPPHY(NFPPHY)=NGRBSTL1
             CFPPHY(NFPPHY)=CNSTL1
-          ENDIF       
+            C1FPPHY(16*(NFPPHY-1)+1:16*NFPPHY) = CFPPHY(NFPPHY)(1:16)
+          ENDIF
+!           geopotential:
           NFPPHY=NFPPHY+1
           CFPPHY(NFPPHY)=CNGFIS
           MFPPHY(NFPPHY)=NGRBZ
+          C1FPPHY(16*(NFPPHY-1)+1:16*NFPPHY) = CFPPHY(NFPPHY)(1:16)
         ENDIF           
 
       ENDIF
@@ -431,6 +451,10 @@
       LFPNHPD=INDEX(C1FP3DF,CNPD).GT.0
       LFPNHVD=INDEX(C1FP3DF,CNVD).GT.0
       LFPNHVW=INDEX(C1FP3DF,CNVW).GT.0
+      LFPHUM =.TRUE.
+      LFPWAT =INDEX(C1FP3DF,CNW).GT.0
+      LFPICE =INDEX(C1FP3DF,CNS).GT.0
+      LFPCFR =INDEX(C1FP3DF,CNCLF).GT.0
 
       DO J=1, JPOS3P
         IF (RFP3P(J).LT.0.) EXIT
@@ -484,6 +508,8 @@
       ENDIF
 
       NFPTRSPLIT=1
+
+      NFPINCR=0
 
 !     ------------------------------------------------------------------
 
@@ -760,6 +786,12 @@
      &  '' LFPNHPD = '',L2,'' LFPNHVD = '',L2,'' LFPNHVW = '',L2)')
      &     LFPNORM,LTRACEFP,LFPCNT,LFPBACK,LFPMOIS,NFPGRIB,LFPSPLIT,
      &     NFPSPLIT,LFPNHPD,LFPNHVD,LFPNHVW
+      WRITE(UNIT=NULOUT,FMT='('' LFPHUM = '',L2,'' LFPWAT = '',L2,
+     &  '' LFPICE = '',L2,'' LFPCFR = '',L2)')
+     & LFPHUM, LFPWAT, LFPICE, LFPCFR
+      WRITE(UNIT=NULOUT,FMT='('' LFPGPQ = '',L2,'' LFPGPL = '',L2,
+     &  '' LFPGPI = '',L2,'' LFPGPA = '',L2)') 
+     & LFPGPQ, LFPGPL, LFPGPI, LFPGPA
       WRITE(UNIT=NULOUT,FMT='('' LFPSPEC = '',L2,'' LFIT2D = '',L2
      &     ,'' LFITP = '',L2,'' LFITH = '',L2,'' LFITT = '',L2
      &     ,'' LFITV = '',L2,'' LFITS = '',L2,'' NFPCLI = '',I1

@@ -5,11 +5,9 @@ c  temporary until MPI2 is available while using simulator
 
       integer MPI_MODE_RDONLY,MPI_MODE_WRONLY
       integer MPI_MODE_CREATE 
-      integer MPI_INFO_NULL
       parameter (MPI_MODE_RDONLY = 1)
       parameter (MPI_MODE_WRONLY = 2)
       parameter (MPI_MODE_CREATE = 0)
-      parameter (MPI_INFO_NULL = -32766)
 
 #endif
 

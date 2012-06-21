@@ -49,9 +49,12 @@
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
+
+      INTEGER MDONEBUF
+
       INTEGER,INTENT (IN)    :: KPCT,KBUFS
       INTEGER,INTENT (INOUT) :: KLOCK,KEVENT
-      INTEGER,INTENT (INOUT) :: KBUFP(:,:)
+      INTEGER,INTENT (INOUT) :: KBUFP(2,KBUFS)
       LOGICAL,INTENT (IN)    :: LDMLTSK
 ! === END OF INTERFACE BLOCK ===
 

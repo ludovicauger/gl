@@ -2,7 +2,7 @@
      &                   PSPDIVG,PSPTG,PSPSPG)
 
 
-      USE YOMMP    , ONLY : MYSETB   ,NPTRSV   ,NPTRSVF
+      USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF
       USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
       USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSIDG    ,
      &            LSITRIC
@@ -130,9 +130,9 @@
      &   .OR.NCONF.EQ.501.OR.NCONF.EQ.601.OR.NCONF.EQ.801)THEN
 
         IF (LDONEM) THEN
-          IOFF=NPTRSVF(MYSETB)-1
+          IOFF=NPTRSVF(MYSETV)-1
         ELSE
-          IOFF=NPTRSV(MYSETB)-1
+          IOFF=NPTRSV(MYSETV)-1
         ENDIF
         ISPCOL=KEND-KSTA+1
 

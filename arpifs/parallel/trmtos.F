@@ -67,13 +67,14 @@
 
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,LGPQ     ,LSPO3
-      USE YOMCT0   , ONLY : NPROCB
-      USE YOMMP    , ONLY : NPRCIDS  ,MYSETB   ,NLAGB    ,NPTRSV   ,
-     &            NPTRSVF  ,NPTRLL   ,MYSENDB  ,MYRECVB  ,MYSENDSETB,
-     &            MYRECVSETB,NPSURF   ,NPSP     ,NSPEC2V  ,NSPEC2VF
+      USE YOMCT0   , ONLY : NPRTRV
+      USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,
+     &            MYSETV   ,MYSETN   ,NPTRSVF  ,NPTRLL   ,
+     &            MYSENDV  ,MYRECVV  ,MYSENDSETV,MYRECVSETV,
+     &            MYSENDN  ,MYRECVN  ,MYSENDSETN,MYRECVSETN,
+     &            NPSURF   ,NPSP     ,NSPEC2V  ,NSPEC2VF
       USE YOMTAG   , ONLY : MTAGMS
       USE YOMMPI   , ONLY : MREALT
-      USE YOMMPAUX , ONLY : TIMCOM
       USE YOMLUN   , ONLY : NULOUT
 
       IMPLICIT LOGICAL (L)
@@ -89,16 +90,13 @@
       REAL,INTENT(OUT)   :: PSPO3G (:,:),PSPSPG (:)
 ! === END OF INTERFACE BLOCK ===
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
 
       REAL ZCOMBUF(KBUFLEN)
-      INTEGER IPTRSV(NPROCB+1)
+      INTEGER IPTRSV(NPRTRV+1)
 
 !     ------------------------------------------------------------------
 
-      IF (NPROCB.EQ.1) THEN
+      IF (NPRTRV.EQ.1) THEN
 
 !       If all PE's have all levels only a plain copy is necessary
 
@@ -132,9 +130,9 @@
 !       Transpose data used on local processor
 
         DO JVERSP=1,ISPEC2V
-          ISP=IPTRSV(MYSETB)-1+JVERSP
+          ISP=IPTRSV(MYSETV)-1+JVERSP
           DO JL=1,NFLEVL
-            IVERLL=NPTRLL(MYSETB)-1+JL
+            IVERLL=NPTRLL(MYSETV)-1+JL
             IF (KTYPE.NE.2) THEN
               IF (KTYPE.NE.4) THEN
                 PSPVORG(IVERLL,JVERSP)=PPVOR(JL,ISP)
@@ -154,21 +152,20 @@
         ENDDO
         IF (NPSP.EQ.1.AND.KTYPE.NE.3) THEN
           DO JVERSP=1,ISPEC2V
-            ISP=IPTRSV(MYSETB)-1+JVERSP
+            ISP=IPTRSV(MYSETV)-1+JVERSP
             PSPSPG(JVERSP)=PPSP(ISP)
           ENDDO
         ENDIF
 
-        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
 
-        DO JROCB=1,NPROCB-1+NLAGB
+        DO JROCB=1,NPRTRV-1+NLAGB
 
 !*      Copy data to be sent into communication buffer
 
-          IF (JROCB.LT.NPROCB) THEN
+          IF (JROCB.LT.NPRTRV) THEN
 
-            ISENDSET=MYSENDSETB(JROCB)
-            ISEND=MYSENDB(JROCB)
+            ISENDSET=MYSENDSETV(JROCB)
+            ISEND=MYSENDV(JROCB)
             IPOS=0
             DO JSP=IPTRSV(ISENDSET),IPTRSV(ISENDSET+1)-1
               DO JL=1,NFLEVL
@@ -215,10 +212,10 @@
 
           IF (JROCB.GT.NLAGB) THEN
 
-            IRECV=MYRECVB(JROCB-NLAGB)
-            IRECVSET=MYRECVSETB(JROCB-NLAGB)
+            IRECV=MYRECVN(JROCB-NLAGB)
+            IRECVSET=MYRECVSETN(JROCB-NLAGB)
             ILRECV=0
-            IF (IPTRSV(MYSETB).LT.IPTRSV(MYSETB+1)) THEN
+            IF (IPTRSV(MYSETN).LT.IPTRSV(MYSETN+1)) THEN
 
 !*          receive message (if not empty)
 
@@ -263,7 +260,7 @@
               ENDIF
 
               IF (ILRECV.NE.IPOS) THEN
-                WRITE(NULOUT,*) MYSETB,' receiving ',ILRECV,'expected',
+                WRITE(NULOUT,*) MYSETN,' receiving ',ILRECV,'expected',
      &           IPOS
                 CALL ABOR1('TRMTOS: RECEIVED MESSAGE NOT CORRECT 
      &           LENGTH')
@@ -275,8 +272,6 @@
 
         ENDDO
 
-        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK2)
-        TIMCOM(6)=TIMCOM(6)+ZCLOCK2-ZCLOCK
       ENDIF
 
       RETURN

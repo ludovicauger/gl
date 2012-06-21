@@ -46,6 +46,9 @@
 !                            variables in control vector
 !     E.Andersson 97/08/05 - Use PREINT and PPOBSA
 !     E.Andersson 97/11/17 - GOM-variables more flexible. Add O3.
+!     R.Saunders  98/08/15 - Modified for RTTOV5 interface
+!     E.Andersson 98/07/06 - TOVS control variable
+!     A. McNally  98/11/11 - TOVS level-1c radiances
 
 !     ------------------------------------------------------------------
 
@@ -55,24 +58,28 @@
       USE YOMCMA   , ONLY : NMXNVO   ,NMXVAR   ,NMXOTP   ,NO1DVVA
       USE YOMCST   , ONLY : RPI      ,RG
       USE YOMSTA   , ONLY : RDTDZ1
-      USE YOMLUN   , ONLY : NULERR
+      USE YOMLUN   , ONLY : NULERR   ,NULOUT
+      USE YOMLUN   , ONLY : NULERR   ,NULOUT
       USE YOMCT0   , ONLY : LOBSREF
       USE YOMCOSJO , ONLY : NVAR     ,NITERQC  ,LVARQCG  ,LVARQC
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MAPOMM
-      USE YOMCOCTP , ONLY : NSATEM
-      USE YOMCMHDR , ONLY : NCMFHL   ,NCMOCH   ,NCMETM   ,NCMLAT   ,
-     &            NCMLON   ,NCMALT   ,NRETTBP  ,NRETTOC  ,NARETBP  ,
-     &            NARETOC  ,NCM11DS  ,NCM1DAST ,NCM1DAME ,NCM1DATO ,
-     &            NCM1DACP ,NCM1DACA ,NCM11DL  ,NCM1DVT2 ,
-     &            NCMFHL   ,NCMSLC
+      USE YOMCOCTP , ONLY : NSATEM   ,NSSMI    ,NGTHRB   ,NGTHR1   ,
+     &            NGTHR2
+      USE YOMCMHDR , ONLY : NCMFHL   ,NCMRLN   ,NCMOCH   ,NCMDAT   ,
+     &            NCMETM   ,NCMLAT   ,NCMLON   ,NCMALT   ,NRETTBP  ,
+     &            NRETTOC  ,NARETBP  ,NARETOC  ,NCM11DS  ,NCM1DAST ,
+     &            NCM1DAME ,NCM1DATO ,NCM1DACP ,NCM1DACA ,NCM11DL  ,
+     &            NCM1DVT2 ,NCMFHL   ,NCMSLC   ,
+     &            NCMFOVA  ,NCMSSIA  ,NCMSAZA  ,NCM1BCP14A
+      USE YOMCMBDY , ONLY : NCMPER
       USE YOMVNMB  , ONLY : NVNUMB
       USE YOMCTOBS , ONLY : ECALBE   ,ECLSMA
       USE YOMMVO   , ONLY : GSSTS    ,GSSWS    ,GSSSN    ,GSSTS5   ,
      &            GSSWS5   ,GSSSN5   ,LGSMO3
-      USE YOMOBSET , ONLY : MLNSET   ,MABNOB
+      USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
       USE YOMTVRAD , ONLY : RADPRE   ,MNRCH    ,MCHNUM   ,O3CLRT   ,
-     &                      MID_LIST
-      USE YOMVAR   , ONLY : NITER    ,NITER4D
+     &            MID_LIST ,TOVSCVX  ,TOVSCVX5
+      USE YOMVAR   , ONLY : NITER    ,NITER4D  ,LTOVSCV
       USE YOMANCS  , ONLY : RMDI     ,RDEGREES
 
       IMPLICIT NONE
@@ -81,9 +88,9 @@
 
 !   LOCAL ARRAYS FOR LATITUDE,LONGITUDE,TIME,CHANNEL NUMBERS.
       REAL, DIMENSION(NMXLEN) ::
-     &      ZLASAT,ZLOSAT,ZANGL,ZORSAT,ZORDIF
+     &      ZLASAT,ZLOSAT,ZANG1,ZANG2,ZORSAT,ZORDIF
       INTEGER, DIMENSION(NMXLEN) ::
-     &         ITIMOB
+     &         IDATOB,ITIMOB,ISSIOB,IFOVOB
       INTEGER ICH(NMXTCHU)
 
 !   ARRAYS DESCRIBING THE CONSTANT SURFACE FIELDS...
@@ -93,8 +100,8 @@
 
 !   ARRAYS DESCRIBING THE PHYSICAL SURFACE FIELDS
       REAL, DIMENSION(NMXLEN) ::
-     &      ZSN5,ZWS5,ZTS5,ZEM5,ZOZON5,ZCLDP5,ZCLDA5
-     &     ,ZSN ,ZWS ,ZTS ,ZEM ,ZOZON ,ZCLDP ,ZCLDA
+     &      ZSN5,ZWS5,ZTS5,ZOZON5,ZCLDP5,ZCLDA5
+     &     ,ZSN ,ZWS ,ZTS ,ZOZON ,ZCLDP ,ZCLDA
      &     ,ZTSTAR5,ZT05,ZPS5
      &     ,ZTSTAR ,ZT0 ,ZPS
 
@@ -141,6 +148,7 @@
       INTEGER, DIMENSION(NMXLEN) ::
      &         ICOUNTTC,ICOUNTR,ICOUNTX
       REAL ZRCH(NMXLEN,NMXTCH)
+      REAL ZEM5(NMXLEN,NMXTCH),ZEM(NMXLEN,NMXTCH)
       REAL ZPPC(NMXLEN,NMXNVO)
 
 !   ZPRES: PRESSURE VALUES OF THE TOVS RAD TR MODEL FOR EACH TOVS.
@@ -170,22 +178,30 @@
      &      ZDEP,ZOM1DEP,ZOM1DEPQC,ZAQC,ZLQC,ZQCW
 
       INTEGER, INTENT(IN) :: KSET
-      INTEGER ILGSET,IABNOB1,ICURPO1,ICMOCH,IAREA1,ISOBT1,ISAT
+      INTEGER ILGSET,IABNOB1,ICURPO1,ICMOCH,IAREA1,ISOBT1,ISAT,ICDTYPE
      &       ,IABNOB,ICURPO,INRCH
      &       ,IPOSM,IOBS,INLAMTOP,IAREA,ISOBT,IUSERAD,ISRCHEQ,IX
-     &       ,IUSECC,IADDR
-     &       ,IPO,ICOUNT
+     &       ,IUSECC,IADDR,ISOBTL(0:4)
+     &       ,IPO,ICOUNT,IRCH
       INTEGER JCH,JLEV,JOBS,J
       REAL ZBID,ZDTDFI,ZPSINFL,ZDP5,ZA5,ZA,ZDP,ZZ
      &    ,ZAQCC,ZDEPC,ZLQCC,ZSTDEVC
-      LOGICAL LLVARIAT,LLITERQC,LLVARQCR,LLRMDI,LLVCORR
+      LOGICAL LLITERQC,LLVARQCR,LLRMDI,LLVCORR,LLTOVS,LLRAD1C
+     &       ,LLFAIL
 
 ! Add pointers to accomodate transition between multiple satellite series, 
 ! id's and subtypes to ISAT.
 
-      INTEGER :: IDESCRIPTOR(3),ISERIES,ISUBTYPE,ICOEF
+      INTEGER :: IDESCRIPTOR(3),ISERIES,ISATID,ISUBTYPE,ICOEF
+
+      REAL ZREARTH,ZDTR,ZRTD,ZSATALT,ZRATOE
+      DATA ZREARTH/6371.03/ ! radius of earth
+      DATA ZDTR/0.0175/,ZRTD/57.2958/ !degres to radians conversion
+C     DATA ZSATALT/870.00/ !nominal satellite altitude
+      DATA ZSATALT/825.00/ !nominal satellite altitude N15
 
 #include "fcobs.h"
+!*
 
 !     ------------------------------------------------------------------
 
@@ -195,7 +211,6 @@
 !           1.1   ILGSET = ACTUAL NUMBER IN SET
 
       ILGSET = MLNSET(KSET)
-      LLVARIAT=.TRUE.
 
 !           1.2   SATELLITE NUMBER, AREA, SUB-TYPE
 
@@ -205,6 +220,9 @@
       IAREA1 = IBITS(ICMOCH, NARETBP, NARETOC)
       ISOBT1 = 1
       ISAT   = IAREA1
+      ICDTYPE = MOD(MTYPOB(KSET)/100,1000)
+      LLRAD1C = ICDTYPE.EQ.NGTHRB
+      LLTOVS  = ICDTYPE.EQ.NGTHR1 .OR. ICDTYPE.EQ.NGTHR2
 
 !           1.2.1 GET ACTUAL SERIES NUMBER
 
@@ -213,6 +231,7 @@
       IDESCRIPTOR(3) = MID_LIST(ISAT,3)
       ICOEF          = MID_LIST(ISAT,4)
       ISERIES  = IDESCRIPTOR(1)
+      ISATID   = IDESCRIPTOR(2)
       ISUBTYPE = IDESCRIPTOR(3)
 
 !*          1.3.2 VARQC ON?
@@ -221,8 +240,9 @@
      &         .AND. .NOT.LOBSREF .AND. LVARQCG
       LLVARQCR = LVARQC(NVAR(13),NSATEM) .AND. LLITERQC
 
-!           1.4   LAT, LONG, TIME
+!           1.4   LAT, LONG, TIME and VIEW ANGLE
 
+      LLFAIL=.FALSE.
       DO J = 1,ILGSET
         IABNOB = MABNOB(J,KSET)
         ICURPO = MOBPNT(IABNOB)
@@ -233,18 +253,40 @@
         SELECT CASE(ISERIES)
         CASE(1)
 
-!*        IF (ISUBTYPE = 3) THEN !generic level-1c radiance data
-!*          ZANGL for 1c to go here
-!*        ELSE
-            ZANGL(J)= 0.0
-!*        END IF
+          IF(ISUBTYPE == 3) THEN !generic level-1c radiance data
 
-        CASE(3)
-          ZANGL(J) = ROBSAR(ICURPO+NCMFHL+NCMSLC)/100.0
-        CASE(4)
-          ZANGL(J) = ROBSAR(ICURPO+NCMFHL+NCMSLC)/100.0
-        CASE DEFAULT
-          ZANGL(J) = 0.0
+            IFOVOB(J) = INTREA(ROBSAR(ICURPO+NCMFHL+NCMFOVA))
+            ISSIOB(J) = INTREA(ROBSAR(ICURPO+NCMFHL+NCMSSIA))
+            ZANG2(J) =  ROBSAR(ICURPO+NCMFHL+NCMSAZA) !with new data
+
+            ZRATOE=(ZSATALT+ZREARTH)/ZREARTH
+            IF(ISSIOB(J).EQ.0) THEN  ! hirs
+              ZANG1(J) = -49.50 + (IFOVOB(J)-1)*1.800
+              ZANG2(J) = ABS(ASIN( SIN(ZANG1(J)*ZDTR)*ZRATOE)*ZRTD)
+            ELSEIF(ISSIOB(J).EQ.1) THEN  !msu
+              ZANG1(J) = -47.37 + (IFOVOB(J)-1)*9.474
+              ZANG2(J) = ABS(ASIN( SIN(ZANG1(J)*ZDTR)*ZRATOE)*ZRTD)
+            ELSEIF(ISSIOB(J).EQ.3) THEN  !amsu-a
+              ZANG1(J) = -48.333333 + (IFOVOB(J)-1)*3.333333
+C             ZANG2(J) = ABS(ASIN( SIN(ZANG1(J)*ZDTR)*ZRATOE)*ZRTD)
+            ELSEIF(ISSIOB(J).EQ.4) THEN  !amsu-b
+              ZANG1(J) = -48.95 + (IFOVOB(J)-1)*1.100
+C             ZANG2(J) = ABS(ASIN( SIN(ZANG1(J)*ZDTR)*ZRATOE)*ZRTD)
+            ELSE
+              LLFAIL=.TRUE.
+            ENDIF
+
+          ELSE
+            ZANG1(J)= 0.0
+            ZANG2(J)= 0.0
+          ENDIF
+
+          CASE(3)
+            ZANG2(J) = ROBSAR(ICURPO+NCMFHL+NCMSLC)/100.0
+          CASE(4)
+            ZANG2(J) = ROBSAR(ICURPO+NCMFHL+NCMSLC)/100.0
+          CASE DEFAULT
+            ZANG2(J) = 0.0
         END SELECT
         
         ITIMOB(J) = INTREA(ROBSAR(ICURPO+NCMETM))
@@ -257,6 +299,8 @@
           ZORSAT(J) = ROBSAR(ICURPO+NCMALT) * RG
         ENDIF
       ENDDO
+      IF(LLFAIL) CALL ABOR1
+     &    ('TOVCLRTL: UNRECOGNIZED SATELLITE SENSOR INDICATOR')
 
 !*          1.5   NUMBER OF TOVS CHANNELS AND CHANNEL NUMBERS
 
@@ -275,13 +319,22 @@
 
       DO J = 1,ILGSET
         IABNOB  = MABNOB(J,KSET)
+        ICURPO  = MOBPNT(IABNOB)
+        IPO = ICURPO+NCMFHL
         ZLS5(J) = ECLSMA(IABNOB)
         ZLS(J)  = 0.
         ZAL5(J) = ECALBE(IABNOB)
         ZAL(J)  = 0.
         IPOSM   = MAPOMM(IABNOB)
-        ZTS5(J) = GSSTS5(IPOSM)
-        ZTS(J)  = GSSTS (IPOSM)
+        IF(LTOVSCV.AND.LLRAD1C) THEN
+          ZTS5(J) = TOVSCVX5(IPOSM,1)
+          ZTS(J)  = TOVSCVX(IPOSM,1)
+          ROBSAR(IPO+NCM1BCP14A)=TOVSCVX(IPOSM,1)
+     &                          +TOVSCVX5(IPOSM,1)
+        ELSE
+          ZTS5(J) = GSSTS5(IPOSM)
+          ZTS(J)  = GSSTS (IPOSM)
+        ENDIF
         ZWS5(J) = GSSWS5(IPOSM)
         ZWS(J)  = GSSWS (IPOSM)
         ZSN5(J) = GSSSN5(IPOSM)
@@ -291,7 +344,7 @@
 
 !*          2.2   INTERPOLATION PREPARATION 
 
-      CALL PREINT(KSET,
+      CALL PREINT(NMXLEN,KSET,
      &            ZOROG5,
      &            ZPRESH5,ZPRESF5,ZGEOPH5,ZGEOPF5,
      &            ZPXP5,ZPXPD5,ZPXZ5,ZPXZD5,ZCP5,ZRF5,ZKAP5,
@@ -299,7 +352,7 @@
      &            ZTSTAR5,ZT05,
      &            ZDELP5,ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5,
      &            ZRPRE5,ZRPP5)
-      CALL PREINTTL (KSET,
+      CALL PREINTTL (NMXLEN,KSET,
      &              ZOROG5,
      &              ZPRESH,ZPRESF,ZGEOPH,ZGEOPF,
      &              ZPXP,ZPXPD,ZPXZ,ZPXZD,ZCP,ZRF,ZKAP,
@@ -316,8 +369,8 @@
 
 !*          2.3   CLOUD COVER AND LIQUID WATER CONTENT
 
-      CALL PREINTC  (KSET,NMXLEN,ZCLWF5,ZCIWF5,ZCCF5)
-      CALL PREINTCTL(KSET,NMXLEN,ZCLWF ,ZCIWF ,ZCCF )
+      CALL PREINTC  (NMXLEN,KSET,ZCLWF5,ZCIWF5,ZCCF5)
+      CALL PREINTCTL(NMXLEN,KSET,ZCLWF ,ZCIWF ,ZCCF )
 
 !           2.4   COPE WITH Q NEGATIVE
 
@@ -343,64 +396,26 @@
 
 !*          2.7   PERFORM THE INTERPOLATION OF TEMPERATURE FROM THE
 !*                NFLEVG MODEL LEVELS TO THE NLSAT SATELLITE LEVELS.
+!*                'TV1' means T, Q and O3.
 
       ICOUNTX(:)=NLSAT
-      CALL PPOBSA('T',KSET,ICOUNTX,ZPRES,
+      CALL PPOBSA(NMXLEN,'TV1',KSET,ICOUNTX,ZPRES,
      &            ZOROG5,
      &            ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,
      &            ZBID,ZBID,ZTF5,ZQF5,ZO3F5,
      &            ZTSTAR5,ZT05,ZLNPR5,ZALPH5,
-     &            ZBID,ZBID,ZTPP5,ZBID,ZBID,ZBID,ZBID)
-      CALL PPOBSATL('T',KSET,ICOUNTX,ZPRES,
+     &            ZBID,ZBID,ZTPP5,ZBID,ZBID,ZQPP5,ZBID,ZO3PP5,ZBID)
+      CALL PPOBSATL(NMXLEN,'TV1',KSET,ICOUNTX,ZPRES,
      &            ZOROG5,
      &            ZPRESH,ZPRESF,ZPXP,ZPXPD,
      &            ZBID,ZBID,ZTF,ZQF,ZO3F,
      &            ZTSTAR,ZT0,ZLNPR,ZALPH,
-     &            ZBID,ZBID,ZTPP,ZBID,ZBID,ZBID,ZBID,
+     &            ZBID,ZBID,ZTPP,ZBID,ZBID,ZQPP,ZBID,ZO3PP,ZBID,
      &            ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,
      &            ZBID,ZBID,ZTF5,ZQF5,ZO3F5,
      &            ZTSTAR5,ZT05,ZLNPR5,ZALPH5)
 
-!*          2.8   PERFORM THE POST-PROCESSING OF HUMIDITY
-!*                FROM THE NFLEVG MODEL LEVELS TO THE NLSAT SATELLITE LEVELS.
-
-      CALL PPOBSA('Q',KSET,ICOUNTX,ZPRES,
-     &            ZOROG5,
-     &            ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,
-     &            ZBID,ZBID,ZTF5,ZQF5,ZO3F5,
-     &            ZTSTAR5,ZT05,ZLNPR5,ZALPH5,
-     &            ZBID,ZBID,ZBID,ZBID,ZQPP5,ZBID,ZBID)
-      CALL PPOBSATL('Q',KSET,ICOUNTX,ZPRES,
-     &            ZOROG5,
-     &            ZPRESH,ZPRESF,ZPXP,ZPXPD,
-     &            ZBID,ZBID,ZTF,ZQF,ZO3F,
-     &            ZTSTAR,ZT0,ZLNPR,ZALPH,
-     &            ZBID,ZBID,ZBID,ZBID,ZQPP,ZBID,ZBID,
-     &            ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,
-     &            ZBID,ZBID,ZTF5,ZQF5,ZO3F5,
-     &            ZTSTAR5,ZT05,ZLNPR5,ZALPH5)
-
-!*          2.9   PERFORM THE POST-PROCESSING OF OZON
-!*                FROM THE NFLEVG MODEL LEVELS TO THE NLSAT SATELLITE LEVELS.
-!*                IF MODEL VALUES NOT AVAILABLE, FILL WITH CLIMATOLOGY.
-
-      IF(LGSMO3) THEN
-        CALL PPOBSA('O3',KSET,ICOUNTX,ZPRES,
-     &              ZOROG5,
-     &              ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,
-     &              ZBID,ZBID,ZTF5,ZQF5,ZO3F5,
-     &              ZTSTAR5,ZT05,ZLNPR5,ZALPH5,
-     &              ZBID,ZBID,ZBID,ZBID,ZBID,ZBID,ZO3PP5)
-        CALL PPOBSATL('O3',KSET,ICOUNTX,ZPRES,
-     &                ZOROG5,
-     &                ZPRESH,ZPRESF,ZPXP,ZPXPD,
-     &                ZBID,ZBID,ZTF,ZQF,ZO3F,
-     &                ZTSTAR,ZT0,ZLNPR,ZALPH,
-     &                ZBID,ZBID,ZBID,ZBID,ZBID,ZBID,ZO3PP,
-     &                ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,
-     &                ZBID,ZBID,ZTF5,ZQF5,ZO3F5,
-     &                ZTSTAR5,ZT05,ZLNPR5,ZALPH5)
-      ELSE
+      IF(.NOT.LGSMO3) THEN
         DO JLEV = 1,NLSAT
           DO JOBS = 1,ILGSET
             ZO3PP5(JOBS,JLEV)=O3CLRT(JLEV)
@@ -477,20 +492,36 @@
 
       ICOUNTR(:)=0
       ICOUNTTC(:)=0
+!     1=hirs, 2=msu, 3=amsu-a/b,  For the Jo-table only.
+      ISOBTL(0:4)=(/1,2,1,3,3/)
       OBS_LOOP1: DO JOBS = 1,ILGSET
         IABNOB = MABNOB(JOBS,KSET)
         ICURPO = MOBPNT(IABNOB)
         ICMOCH = INTREA(ROBSAR(ICURPO+NCMOCH))
         IAREA  = IBITS(ICMOCH, NARETBP, NARETOC)
-        ISOBT  = IBITS(ICMOCH, NRETTBP, NRETTOC)
+
+C       ISOBT for level-1c depends on sensor type
+        IF(LLRAD1C) THEN
+          ISOBT=ISOBTL(ISSIOB(JOBS))
+        ELSE
+          ISOBT=IBITS(ICMOCH, NRETTBP, NRETTOC)
+        ENDIF
 
 !*          2.12.1  Extract radiances from CMA
 !*                  ZRCH is radiance channel number
-
         IUSERAD= NINT(PFJO(2,NSATEM,ISOBT,NVAR(13),IAREA))
         IF(IUSERAD.NE.-1) THEN
           CALL EXTPRES(NMXLEN,NMXTCH,JOBS,KSET,NVNUMB(50),ICOUNTR
      &                ,IPOSR,ZRCH)
+        ENDIF
+
+C       Modify level-1c MSU channel indices based on sensor type
+        IF(LLRAD1C) THEN
+          DO J=1,ICOUNTR(JOBS)
+            IF(ISSIOB(JOBS).EQ.1) ZRCH(JOBS,J)=ZRCH(JOBS,J)+20. !msu
+            IF(ISSIOB(JOBS).EQ.3) ZRCH(JOBS,J)=ZRCH(JOBS,J)+27. !amsua
+            IF(ISSIOB(JOBS).EQ.4) ZRCH(JOBS,J)=ZRCH(JOBS,J)+42. !amsub
+          ENDDO
         ENDIF
 
 !*          2.12.2  Cross check against ICH-list of wanted radiances
@@ -520,10 +551,10 @@
 
 !*          2.13  POST-PROCESSING OF TOTAL CLOUD COVER
 
-      CALL PPOBSAA('TCC',KSET,NMXLEN,ICOUNTTC,ZPPC,
+      CALL PPOBSAA(NMXLEN,'TCC',KSET,ICOUNTTC,ZPPC,
      &             ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZCLWF5,ZCIWF5,ZCCF5,
      &             ZBID,ZBID,ZBID,ZTCCPP5)
-      CALL PPOBSAATL('TCC',KSET,NMXLEN,ICOUNTTC,ZPPC,
+      CALL PPOBSAATL(NMXLEN,'TCC',KSET,ICOUNTTC,ZPPC,
      &             ZPRESH,ZPRESF,ZPXP,ZPXPD,ZCLWF,ZCIWF,ZCCF,
      &             ZBID,ZBID,ZBID,ZTCCPP,
      &             ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZCLWF5,ZCIWF5,ZCCF5)
@@ -538,35 +569,72 @@
 !           3.1   EXTRACT 1D-VAR TS AND STRATOSPHERIC TEMPERATURE
 !                 FROM OPTIONAL PART OF CMA HEADER
 
-      LLRMDI=.FALSE.
-      DO JOBS = 1,ILGSET
-        IABNOB = MABNOB(JOBS,KSET)
-        ICURPO = MOBPNT(IABNOB)
-        IPO = ICURPO+NCMFHL
-        DO JLEV = 1,INLAMTOP
-          ZTPP5(JOBS,JLEV)=
-     &      ROBSAR(IPO+NCM11DL+(JLEV-1)*NO1DVVA+NCM1DVT2-1)
-          LLRMDI=LLRMDI .OR. ZTPP5(JOBS,JLEV).EQ.RMDI
-          ZTPP (JOBS,JLEV)=0.
-        ENDDO
-        ZTS5(JOBS)  = ROBSAR(IPO+NCM11DS+NCM1DAST-1)
-        ZEM5(JOBS)  = ROBSAR(IPO+NCM11DS+NCM1DAME-1)
-        ZOZON5(JOBS)= ROBSAR(IPO+NCM11DS+NCM1DATO-1)
-        ZCLDP5(JOBS)= ROBSAR(IPO+NCM11DS+NCM1DACP-1)
-        ZCLDA5(JOBS)= ROBSAR(IPO+NCM11DS+NCM1DACA-1)
-        LLRMDI=LLRMDI               .OR. ZTS5(JOBS)  .EQ.RMDI
-     &    .OR. ZEM5(JOBS)  .EQ.RMDI .OR. ZOZON5(JOBS).EQ.RMDI
-     &    .OR. ZCLDP5(JOBS).EQ.RMDI .OR. ZCLDA5(JOBS).EQ.RMDI
-      ENDDO
-      IF(LLRMDI) CALL ABOR1('TOVCLRTL: 1D-VAR INFO MISSING')
-      ZTS(1:ILGSET)   = 0.
-      ZEM(1:ILGSET)   = 0.
+      
+
+      IF(LLRAD1C) THEN
+         
+          ZEM5(1:ILGSET,:)=1.
+          LLRMDI=.FALSE.
+          DO JOBS = 1,ILGSET
+            IABNOB = MABNOB(JOBS,KSET)
+            ICURPO = MOBPNT(IABNOB)
+            IPO = ICURPO+NCMFHL
+            DO JLEV = 1,INLAMTOP
+              ZTPP5(JOBS,JLEV)=273.0                  !dummy strat
+              ZTPP (JOBS,JLEV)=0.
+            ENDDO
+            DO J=1,ICOUNTR(JOBS)
+              ZEM5(JOBS,J)=ROBSAR(IPOSR(JOBS,J)+NCMPER) !use NCMPER slot
+              LLRMDI=LLRMDI .OR. ZEM5(JOBS,J).EQ.RMDI
+            ENDDO
+            ZOZON5(JOBS)= 347.0
+            ZCLDP5(JOBS)= 500.0
+            ZCLDA5(JOBS)= 0.0
+          ENDDO
+          IF(LLRMDI) CALL ABOR1('TOVCLRTL: LEVEL-1C INFO MISSING')
+
+      ELSEIF(LLTOVS) THEN
+
+          ZEM5(1:ILGSET,:)=1.
+          LLRMDI=.FALSE.
+          DO JOBS = 1,ILGSET
+            IABNOB = MABNOB(JOBS,KSET)
+            ICURPO = MOBPNT(IABNOB)
+            IPO = ICURPO+NCMFHL
+            DO JLEV = 1,INLAMTOP
+              ZTPP5(JOBS,JLEV)=
+     &         ROBSAR(IPO+NCM11DL+(JLEV-1)*NO1DVVA+NCM1DVT2-1)
+              LLRMDI=LLRMDI .OR. ZTPP5(JOBS,JLEV).EQ.RMDI
+              ZTPP (JOBS,JLEV)=0.
+            ENDDO
+            ZTS5(JOBS)  = ROBSAR(IPO+NCM11DS+NCM1DAST-1)
+            ZTS(JOBS)   = 0.
+            DO J = 1 , ICOUNTR(JOBS)
+              IRCH=NINT(ZRCH(JOBS,J))
+              IF(ANY(IRCH.EQ.(/21,22,23,24/))) THEN
+                ZEM5(JOBS,J)  = ROBSAR(IPO+NCM11DS+NCM1DAME-1)
+                LLRMDI=LLRMDI .OR. ZEM5(JOBS,J).EQ.RMDI
+              ENDIF
+            ENDDO
+            ZOZON5(JOBS)= ROBSAR(IPO+NCM11DS+NCM1DATO-1)
+            ZCLDP5(JOBS)= ROBSAR(IPO+NCM11DS+NCM1DACP-1)
+            ZCLDA5(JOBS)= ROBSAR(IPO+NCM11DS+NCM1DACA-1)
+            LLRMDI=LLRMDI              .OR. ZTS5(JOBS)  .EQ.RMDI
+     &       .OR. ZOZON5(JOBS).EQ.RMDI
+     &       .OR. ZCLDP5(JOBS).EQ.RMDI .OR. ZCLDA5(JOBS).EQ.RMDI
+          ENDDO
+          IF(LLRMDI) CALL ABOR1('TOVCLRTL: 1D-VAR INFO MISSING')
+
+      ENDIF
+
+
+      ZEM(1:ILGSET,:) = 0.
       ZCLDP(1:ILGSET) = 0.
       ZCLDA(1:ILGSET) = 0.
       ZOZON(1:ILGSET) = 0.
 
       CALL RADTRTL(
-     &           ZLASAT,ZLOSAT,ZANGL,ITIMOB,
+     &           ZLASAT,ZLOSAT,ZANG2,ITIMOB,
      &           ICOEF,ICOUNTR,ZRCH,
      &           NMXLEN,ILGSET,
      &           ZTPP ,ZQPP ,ZO3PP ,ZPS, ZTS ,ZOROG ,ZLS,
@@ -593,7 +661,13 @@
         ICURPO = MOBPNT(IABNOB)
         ICMOCH = INTREA(ROBSAR(ICURPO+NCMOCH))
         IAREA  = IBITS(ICMOCH, NARETBP, NARETOC)
-        ISOBT  = IBITS(ICMOCH, NRETTBP, NRETTOC)
+
+C       ISOBT for level-1c depends on sensor type
+        IF(LLRAD1C) THEN
+          ISOBT=ISOBTL(ISSIOB(JOBS))
+        ELSE
+          ISOBT=IBITS(ICMOCH, NRETTBP, NRETTOC)
+        ENDIF
 
 !*             4.1.3  Calculate departures
 !*                    ZOM1DEP=ZDEP, i.e. no inter-channel correlation
@@ -601,7 +675,7 @@
         IUSERAD= NINT(PFJO(2,NSATEM,ISOBT,NVAR(13),IAREA))
         ICOUNT=0
         CALL DEPART(NMXLEN,NMXTCH,NMXTCHU,
-     &              IUSERAD,JOBS,KSET,LLVARIAT,ICOUNT,ICOUNTR,IPOSR,
+     &              IUSERAD,JOBS,KSET,ICOUNT,ICOUNTR,IPOSR,
      &              NVAR(13),ZDEP,ZSTDEV,ZAQC,ZLQC,ZRCH,ZRCH,
      &              ZRADM,ZRADM,ZPRESH5,ISIMTY)
 
@@ -634,7 +708,7 @@
           ICOUNT=0
           IUSECC = NINT(PFJO(2,NSATEM,ISOBT,NVAR(17),IAREA))
           CALL DEPART(NMXLEN,NMXNVO,1,
-     &                IUSECC,JOBS,KSET,LLVARIAT,ICOUNT,ICOUNTTC,IPOSCC,
+     &                IUSECC,JOBS,KSET,ICOUNT,ICOUNTTC,IPOSCC,
      &                NVAR(17),ZDEPC,ZSTDEVC,ZAQCC,ZLQCC,ZPPC,ZPPC,
      &                ZTCCPP5,ZTCCPP5,ZPRESH5,ISIMTY)
         ELSEIF(ICOUNTTC(JOBS).NE.0) THEN

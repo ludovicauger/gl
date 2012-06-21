@@ -1,0 +1,121 @@
+      SUBROUTINE BIASCOR (CDPAR,LBC,NST,SPP,ST,STNBC,
+     X                    CIDENT,IM,ID,IH,RLAT,RLONG,IRSTYP,
+     X                    PTEMP,PRH)
+C
+C**** *BIASCOR*
+C
+C       PURPOSE.
+C      ----------
+C
+C          BIAS CORRECTION FOR TEMPERATURES
+C
+C       INTERFACE.
+C      ------------
+C
+C          CALL BIASCOR (LBC,NST,SPP,ST,STNBC,
+C     X                  CIDENT,IM,ID,IH,RLAT,RLONG,IRSTYP)
+C
+C        INPUT
+C         CDPAR     PARAMETER TO CORRECT (TEMPR/HUMID)
+C         NST       NUMBER OF LEVELS
+C         SPP       ARRAY WITH PRESSURE VALUES
+C         ST        ARRAY WITH T VALUES
+C         CIDENT    STATION IDENTIFIER
+C         IM        MONTH
+C         ID        DAY
+C         IH        HOUR
+C         RLAT      LATITUDE
+C         RLONG     LONGITUDE
+C         IRSTYP    RADIOSONDE TYPE (BUFR CODE TABLE 002011)
+C
+C
+C        OUTPUT
+C         LBC       LOGICAL TO STATE IF BIAS COR. WAS SUCCESSFUL
+C         STNBC     ARRAY WITH BIAS CORRECTED T VALUES
+C
+C       METHOD.
+C      ---------
+C
+C        READ BIAS CORRECTION TABLES:
+C            TABLE 1 : CROSS-REF STATION ID, SONDE NAME
+C            TABLE 2 : ARRAY OF CORRECTIONS DEPENDING ON
+C                      SOLAR ELEVATION AND PRESSURE LEVEL
+C            TABLE 3 : CROSS-REF SONDE TYPE CODE, SONDE NAME
+C        TRY FOR MATCH IN TABLE 3, IF NOT THEN TABLE 1
+C        DETERMINE CORRECTION TO BE APPLIED FROM TABLE 2
+C
+C
+C       EXTERNALS.
+C      ------------
+C
+C        DIURNAL          CALCULATE SOLAR ELEVATION
+C        PNTERP           INTERPOLATE TO PRESSURE LEVEL
+C
+C       REFERENCE.
+C      ------------
+C
+C        RADIOSONDE BIAS CORRECTION
+C        OD MEMORANDUM BY B. STRAUSS  22.12.92
+C
+C       AUTHOR.
+C      ---------
+C
+C        B. NORRIS       JULY  1991   APPLY CORRECTIONS TO AOF
+C
+C       MODIFICATIONS.
+C      ----------------
+C
+C        M. DRAGOSAVAC   APRIL 1993   IMPLEMENT IN PRE-PROCESSING
+C        B. NORRIS       JULY  1998   INTERFACE TO DATA ASSIMILATION
+C
+C-------------------------------------------------------------------
+C
+      PARAMETER (NLEVBC=15,NCORBC=16)
+      PARAMETER (NSTNBC=2000,NSONBC=20,NSSNBC=300)
+      DIMENSION SPP(NST),ST(NST),STNBC(NST)
+      DIMENSION ILEVBC(NLEVBC,NSONBC),RCORBC(NCORBC,NLEVBC,NSONBC)
+      DIMENSION ISSTYBC(NSSNBC)
+      CHARACTER*5 YSTIDBC(NSTNBC),YDUMMYBC
+      CHARACTER*7 YSTYPBC(NSTNBC),YSNAMBC(NSONBC),YSSTYBC(NSSNBC)
+      CHARACTER*(*) CDPAR
+      CHARACTER*(*) CIDENT
+      CHARACTER*16  CHECK
+      CHARACTER*256 cf1,cppbase
+      CHARACTER*1   CFILE
+      LOGICAL LBC
+      DATA CHECK/'FILES NOT READ'/
+      SAVE CHECK
+      SAVE NSTBC,YSTIDBC,YSTYPBC
+      SAVE NSOBC,YSNAMBC,ILEVBC,RCORBC
+      SAVE NSSBC,ISSTYBC,YSSTYBC
+c
+C  -------------------------------------------------------------------
+C
+C                3.  BIAS CORRECTION
+C               ---------------------
+C
+      IF(CDPAR.EQ.'TEMPR')   THEN
+        DO JREPL = 1 , NST
+        STNBC(JREPL)=ST(JREPL)
+        ENDDO
+        LBC = .TRUE.
+      ENDIF
+C
+      IF(CDPAR.EQ.'HUMID')   THEN
+        IF(IRSTYP.EQ.60)       THEN
+          IF(PTEMP.LE.273.16    .AND.
+     &       PTEMP.GE.273.16-70.     ) THEN
+            ZGT = 0.9357 + 
+     &            0.007286 * PTEMP    +
+     &            0.001075 * PTEMP**2 +
+     &            2.272E-5 * PTEMP**3 +
+     &            1.979E-7 * PTEMP**4
+            PRH = PRH * ZGT
+            LBC = .TRUE.
+          ENDIF
+        ENDIF
+      ENDIF
+C
+      RETURN
+      END
+

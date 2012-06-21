@@ -1,4 +1,4 @@
-      SUBROUTINE TOVCF(KERR,MSAT,KIDSAT,KNSAT)
+      SUBROUTINE TOVCF(KERR,MSAT,KIDSAT,KNSAT,IVCH)
 C
 C**** *TOVCF* - INITIALISE SATELLITE-DEPENDENT DATA FOR TOVS.
 C
@@ -9,8 +9,9 @@ C          FOR TOVS RT ROUTINES FOR ALL NOAA SATELLITES.
 C
 C**   INTERFACE.
 C     ----------
-C          *CALL* *TOVCF(KERR,KIDSAT,KNSAT)*
+C          *CALL* *TOVCF(KERR,MSAT,KIDSAT,KNSAT)*
 C               *KERR*  -  ERROR FLAG, RETURNS *KERR.NE.*0 IF ERROR.
+C               *MSAT*  -  SATELLITE INDEX
 C               *KIDSAT* - INPUT ARRAY OF SATELLITES TO BE PROCESSED
 C                          TIROS-N=5, NOAA-6=6, NOAA-7=7, ETC
 C               *KNSAT* -  NUMBER OF SATELLITES TO BE PROCESSED (MAX OF 3)
@@ -39,7 +40,10 @@ C Modified by Marco Matricardi,ECMWF,18/3/95 to read sequential
 C formatted input files*
 C  11/7/96   MODIFIED TO READ FILE FASTER ON VPP AND ALSO SAT HEIGHT
 C Modified by Erik Andersson to read either ASCII or IEEE input file
+C Modified by Roger Saunders to add bias file version in arg list
+C Modified to include ozone 19/6/97
 C Modified by Rose Munro (Dec 97) to add MSAT as an input parameter
+C Modified by Roger SAunders (May 98) for 43 lev code + ATOVS + satzen
 C***********************************************************************
 C
       USE DISTIO , ONLY : MRFSFILE 
@@ -54,25 +58,31 @@ C          SEE *COMMON* DECK.
 #include "tovchn.h"
 #include "msufrq.h"
 #include "prfref.h"
+#include "prfcon.h"
+#include "prflim.h"
 #include "geocon.h"
-#include "emisir.h"
+#include "emismw.h"
 C
       CHARACTER*6 head1
       CHARACTER*7 head2
       CHARACTER*1 header
-      CHARACTER*78 header1
+      CHARACTER*5 header1
+      CHARACTER*7 header2
+      CHARACTER*6 header3
+      CHARACTER*7 header4
+      CHARACTER*40 header5
 
       CHARACTER(LEN=255) :: filename
 
-      INTEGER MSAT,INSAT
-      INTEGER STATUS(27,JPNSAT)
-      INTEGER SATID
+      INTEGER MSAT,INSAT,ICH(JPCH)
+      INTEGER STATUS(JPCH,JPNSAT)
+      INTEGER SATID,IFOUND
 C
-      INTEGER KIDSAT(*),IKSAT(JPTOVS)
+      INTEGER KIDSAT(JPTOVS),IKSAT(JPTOVS)
+      INTEGER :: IVCH(JPCH,JPNSAT)
       REAL ZHTSAT(JPNSAT)                ! SAT HEIGHT
       DATA REARTH/6371.03/               ! RADIUS OF EARTH
-      DATA ICH/27/,ICOFM/14/,ICOFW/14/,ICOFO/4/,ILEV/40/
-      DATA IHIR/19/,IMSU/4/,ISSU/3/
+      DATA IHIR/19/,IMSU/4/,ISSU/3/,IAMSU/20/
 
 C  IHIR IS 19 BECAUSE FILES HAVE RECORDS ONLY FOR CHANS 1-19
 ************************************************************************************
@@ -80,17 +90,17 @@ C  IHIR IS 19 BECAUSE FILES HAVE RECORDS ONLY FOR CHANS 1-19
 ************************************************************************************
 
       INSAT = MSAT
+      ILEV = JPLEV
+      IFOUND = 0
+      MPOL(:,:) = 0
       IF(KNSAT.GT.JPTOVS)THEN
         WRITE(NULOUT,*) 'TOVCF: too many TOVS sat ids' 
         KERR=2
         RETURN
       ENDIF
-      IF(ICH.NE.JPCH)       KERR=3
-      IF(ILEV.NE.JPLEV)     KERR=4
-      IF(ICOFM.NE.JPCOFM)   KERR=5
-      IF(ICOFW.NE.JPCOFW)   KERR=6
       IF(IHIR.NE.JPHIR-1)   KERR=7
       IF(IMSU.NE.JPMSU)     KERR=8
+      IF(IAMSU.NE.JPAMSU)   KERR=8
       IF(ISSU.NE.JPSSU)     KERR=10
 C
       IF(KERR.NE.0)         RETURN
@@ -119,10 +129,11 @@ C..put required sat ids in array
       ENDDO
 C
       DO JSAT=1,JPTOVS
+      IF(IFOUND.LT.KNSAT)THEN           ! Only read if want more sats
 C
         IF(LLIEEE) THEN
           READ(IU1) SATID,IJPCH,IILEV
-          IF(IJPCH.NE.JPCH .OR. IILEV.NE.ILEV) THEN
+          IF(IJPCH.GT.JPCH .OR. IILEV.NE.ILEV) THEN
             KERR = 11
             RETURN
           ENDIF
@@ -140,21 +151,40 @@ C..is this a satellite we want?
         DO JJSAT = 1 , KNSAT 
           IF (SATID .EQ. IKSAT(JJSAT))THEN
             LLGET = .TRUE.
-            MSAT = MSAT + 1
+            MSAT = JJSAT
+            IFOUND = IFOUND + 1
+            ICH(MSAT) = 27                       ! TOVS satellite
+            IF(SATID.GT.10)ICH(MSAT)=47          ! ATOVS
+            IF(ICH(MSAT).GT.JPCH)THEN
+              KERR = 3
+              RETURN
+            ENDIF
           ENDIF
         ENDDO
 C
         IF(LLIEEE) THEN
           IF(LLGET) THEN
-            READ(IU1) ZPEEDL,ZPCON1,ZPCON2,ZHTSAT(MSAT)
+            IF(IJPCH.NE.ICH(MSAT)) THEN
+              KERR = 11
+              RETURN
+            ENDIF
+            READ(IU1) ZPEEDL,ZPCON1,ZPCON2,ZHTSAT(MSAT),NBIAS,NRTTOV
             READ(IU1) M,STATUS(:,MSAT),WVNUM(:,MSAT)
-     S               ,TC1(:,MSAT),TC2(:,MSAT),GAMMA(:,MSAT)
-            READ(IU1) PREF(:,MSAT),TREF(:,MSAT),
-     &                WREF(:,MSAT),OZREF(:,MSAT)
-            READ(IU1) (CFM(JI,:,:,MSAT),JI=1,10)
-            READ(IU1) (CFW(JI,:,:,MSAT),JI=1,10)
-            READ(IU1) (CFO(I,:,:,MSAT),I=1,4)
+     &               ,TC1(:,MSAT),TC2(:,MSAT),GAMMA(:,MSAT)
+            READ(IU1) EMC(:),MPOL(:,MSAT)
+            READ(IU1) PREF(:,MSAT),TREF(:,MSAT),WREF(:,MSAT),
+     &      TOZREF(:,MSAT),OZREF(:,MSAT)
+            WREF(:,MSAT) = WREF(:,MSAT)*1000.  ! Kg/kg to g/kg
+            OZREF(:,MSAT) = OZREF(:,MSAT)*RCNV !kg/kg-->ppmv               
+C
+            READ(IU1)TMAX(:,MSAT),TMIN(:,MSAT),QMAX(:,MSAT),
+     &       QMIN(:,MSAT),OZMAX(:,MSAT),OZMIN(:,MSAT) 
+            READ(IU1) (CFM(:,:,MSAT,JI),JI=1,JPCOFM)
+            READ(IU1) (CFW(:,:,MSAT,JI),JI=1,JPCOFW)
+            READ(IU1) (CFO(:,:,MSAT,JI),JI=1,JPCOFO)
           ELSE
+            READ(IU1)
+            READ(IU1)
             READ(IU1)
             READ(IU1)
             READ(IU1)
@@ -163,24 +193,27 @@ C
             READ(IU1)
           ENDIF
         ELSE
-          READ(IU1,105)header,NUMHD,NUMDT,header1
-          DO I=1,NUMHD-1
+          READ(IU1,105)header,NUMHD,NUMDT,header1,NBIAS,header2,
+     &    NRTTOV,HEADER3,IILEV,HEADER4,IJPCH,HEADER5
+          IF(LLGET)THEN
+           IF(IJPCH.NE.ICH(MSAT) .OR. IILEV.NE.ILEV) THEN
+            KERR = 11
+            RETURN
+           ENDIF
+          ENDIF
+C     
+          DO I=1,NUMHD
             READ(IU1,*)
           ENDDO
-          READ(IU1,*)
           IF(LLGET) THEN
             READ(IU1,215) ZPEEDL,ZPCON1,ZPCON2,ZHTSAT(MSAT)
-            READ(IU1,*)
-            READ(IU1,315) SEM1,SEM2,SEM3,SEM4
           ELSE
-            READ(IU1,*)
-            READ(IU1,*)
             READ(IU1,*)
           ENDIF  
           READ(IU1,*)
           READ(IU1,*)
 C
-          DO JCH=1,JPCH
+          DO JCH=1,IJPCH
             IF(LLGET) THEN
               READ(IU1,415)M,STATUS(JCH,MSAT),WVNUM(JCH,MSAT),
      S                     TC1(JCH,MSAT),TC2(JCH,MSAT),GAMMA(JCH,MSAT)
@@ -188,23 +221,60 @@ C
               READ(IU1,*)
             ENDIF
           ENDDO
-C
+C          
+          DO IREC=1,4
+              READ(IU1,*)
+          ENDDO
+C....Read microwave surface emissivity model coeffs...
+          IF(LLGET) THEN
+            DO IREC=1,15
+              IF(IREC.LT.15)THEN
+               READ(IU1,*)(EMC((IREC-1)*4+I),I=1,4)
+              ELSE
+               READ(IU1,*)(EMC((IREC-1)*4+I),I=1,3)
+              ENDIF
+            ENDDO
+            READ(IU1,*)
+            IF(SATID.LE.10)THEN
+              READ(IU1,*)(MPOL(20+I,MSAT),I=1,JPMSU)
+            ELSE
+              READ(IU1,*)(MPOL(27+I,MSAT),I=1,JPAMSU)
+            ENDIF
+          ELSE
+              DO IREC = 1 , 17
+                READ(IU1,*)
+              ENDDO
+          ENDIF
+          READ(IU1,*)
+C....Read reference profile........................
           READ(IU1,*)
           DO I=1,ILEV
             IF(LLGET) THEN
               READ(IU1,515)PREF(I,MSAT),TREF(I,MSAT),
-     &                     WREF(I,MSAT),OZREF(I,MSAT)
+     &                     WREF(I,MSAT),TOZREF(I,MSAT),OZREF(I,MSAT)
+               WREF(I,MSAT) = WREF(I,MSAT)*1000.  ! Kg/kg to g/kg
+               OZREF(I,MSAT) = OZREF(I,MSAT)*RCNV !kg/kg-->ppmv               
             ELSE
               READ(IU1,*)
             ENDIF
           ENDDO
-C
+C....Now read RT limits ............................
           READ(IU1,*)
-          DO JK=1,JPCH
+          DO I = 1 , ILEV  
+            IF(LLGET) THEN
+              READ(IU1,915)PP,TMAX(I,MSAT),TMIN(I,MSAT),
+     &  QMAX(I,MSAT),QMIN(I,MSAT),OZMAX(I,MSAT),OZMIN(I,MSAT) 
+            ELSE
+              READ(IU1,*)
+            ENDIF
+          ENDDO
+C...Now read transmittance coefficients............
+          READ(IU1,*)
+          DO JK=1,IJPCH
             DO JJ=1,ILEV
               IF(LLGET) THEN
-                READ(IU1,615)(CFM(JI,JJ,JK,MSAT),JI=1,5)
-                READ(IU1,615)(CFM(JI,JJ,JK,MSAT),JI=6,10)
+                READ(IU1,615)(CFM(JJ,JK,MSAT,JI),JI=1,5)
+                READ(IU1,615)(CFM(JJ,JK,MSAT,JI),JI=6,JPCOFM)
               ELSE
                 READ(IU1,*)
                 READ(IU1,*)
@@ -213,11 +283,11 @@ C
           ENDDO
 C
           READ(IU1,*)
-          DO JK=1,JPCH
+          DO JK=1,IJPCH
             DO JJ=1,ILEV
               IF(LLGET) THEN
-                READ(IU1,615)(CFW(JI,JJ,JK,MSAT),JI=1,5)
-                READ(IU1,615)(CFW(JI,JJ,JK,MSAT),JI=6,10)
+                READ(IU1,615)(CFW(JJ,JK,MSAT,JI),JI=1,5)
+                READ(IU1,615)(CFW(JJ,JK,MSAT,JI),JI=6,JPCOFW)
               ELSE
                 READ(IU1,*)
                 READ(IU1,*)
@@ -226,93 +296,72 @@ C
           ENDDO
 C
           READ(IU1,*)
-          DO J=1,JPCH
-            DO JL=1,ILEV
+          DO JK=1,JPHIR
+            DO JJ=1,ILEV
               IF(LLGET) THEN
-                READ(IU1,715)(CFO(I,JL,J,MSAT),I=1,4)
+                READ(IU1,615)(CFO(JJ,JK,MSAT,JI),JI=1,5)
+                READ(IU1,615)(CFO(JJ,JK,MSAT,JI),JI=6,JPCOFO)
               ELSE
+                READ(IU1,*)
                 READ(IU1,*)
               ENDIF
             ENDDO
           ENDDO
         ENDIF
 C
+      ENDIF 
       ENDDO
 C
-105   format(A1,I1,1X,I4,A73)
-215   format(E10.4,1x,E10.4,1x,E10.4,1x,E10.2)
+105   format(A1,I1,1X,I4,1X,A5,I2,A7,I1,A6,I2,A7,I2,A40)
+215   format(F13.1,1x,E13.7,1x,F8.6,1x,F5.1)
 104   FORMAT(A6,I2,5x,A7)
 315   FORMAT(f10.8,1x,f10.8,1x,f10.8,1x,f10.8)
 415   FORMAT(I2,1x,I1,1x,E18.10,1x,E18.10,1x,E18.10,1x,E18.10)
-515   FORMAT(f6.1,1x,f12.8,1x,f8.6,1x,I4)
+515   FORMAT(F7.2,1X,F7.3,1X,E12.6,1X,F7.3,1X,E12.6) 
 615   FORMAT(5(1x,E15.8))
-715   FORMAT(4(1x,E15.8))
+915   FORMAT(3(1X,F7.2),4(1X,E10.4)) 
+C
 C
 C*****************************************************************************
 C*     COMPUTE ALL TOVS SPECIFIC CONSTANTS/COEFFS   
 C*****************************************************************************                                                                         *
 C     -----------------------------------------------------------------
 C
-C*         4.1  STORE HIRS PLANCK FUNCTION COEFFICIENTS.
+C*         2.  STORE PLANCK FUNCTION COEFFICIENTS + VALID CHANNEL IDS.
 C
       DO 430 JSAT=INSAT + 1, INSAT + KNSAT
-      DO 410 JCH=1,IHIR
+      MCHUS = 0
+      DO 410 JCH=1,ICH(JSAT)
            BCON1(JCH,JSAT)=ZPCON1*WVNUM(JCH,JSAT)**3
            BCON2(JCH,JSAT)=ZPCON2*WVNUM(JCH,JSAT)
+           IF(STATUS(JCH,JSAT).EQ.1)THEN
+                MCHUS = MCHUS + 1
+                IVCH(MCHUS,JSAT)=JCH
+           ENDIF
  410  CONTINUE
  430  CONTINUE
 C
 C     -----------------------------------------------------------------
 C
-C*         5.1  STORE MSU FREQUENCIES IN GHZ
+C*         3.  STORE FREQUENCIES IN GHZ
 C
       DO 540 JSAT=INSAT + 1,INSAT + KNSAT
-      DO 510 JCH=1,IMSU
-           FRQMSU(JCH,JSAT)=WVNUM(JCH+JPHIR,JSAT)*ZPEEDL/1.0E9
+      DO 510 JCH=1,ICH(JSAT)
+           FREQ(JCH,JSAT)=WVNUM(JCH,JSAT)*ZPEEDL/1.0E9
  510  CONTINUE
-C
-C*         5.3  CALCULATE MSU PLANCK FUNCTION COEFFS
-C
-      DO 530 JCH=1,IMSU
-           BCON1(JCH+JPHIR,JSAT)=ZPCON1*WVNUM(JCH+JPHIR,JSAT)**3
-           BCON2(JCH+JPHIR,JSAT)=ZPCON2*WVNUM(JCH+JPHIR,JSAT)
- 530  CONTINUE
  540  CONTINUE
 C
-C     -----------------------------------------------------------------
-C*         6.   SET UP SSU CHANNEL DATA.
-C               --- -- --- ------- ----
-C
-C*         6.2  CALCULATE SSU PLANCK FUNCTION COEFFS
-C
-      IOFF=JPHIR+JPMSU
-      DO 640 JSAT=INSAT + 1,INSAT + KNSAT
-      DO 620 JCH=1,ISSU
-           BCON1(JCH+IOFF,JSAT)=ZPCON1*WVNUM(JCH+IOFF,JSAT)**3
-           BCON2(JCH+IOFF,JSAT)=ZPCON2*WVNUM(JCH+IOFF,JSAT)
- 620  CONTINUE
- 640  CONTINUE
-C
-C*         7.  SET UP SATELLITE GEOMETRY CONSTANTS
+C*         4.  SET UP SATELLITE GEOMETRY CONSTANTS
 C              --- -- --------- -------- ----------
-      DO 710 JSAT=INSAT + 1,INSAT + KNSAT
+      DO 610 JSAT=INSAT + 1,INSAT + KNSAT
            HTSAT(JSAT)=ZHTSAT(JSAT)          ! SATELLITE HEIGHT
            RATOE(JSAT)=(REARTH+HTSAT(JSAT))/REARTH
- 710  CONTINUE
+ 610  CONTINUE
 C
-C
-C*         8.  SET UP IR EMISSIVITIES
-C              --- -- -- ------------            
-      DO 810 JSAT=INSAT + 1,INSAT + KNSAT
-           DO 820 J1=1,JPST
-                DO 830 J2=1,JPCH
-                     EMSIR(J2,J1,JSAT)=1.  ! Set IR emissivity
- 830            CONTINUE
- 820       CONTINUE
- 810  CONTINUE
 C     -----------------------------------------------------------------
 C
       CLOSE(IU1)
+      MSAT = INSAT + IFOUND
       RETURN
 
  999  CALL ABOR1(' TOVSCODE: NOAA RT FILE OPEN PROBLEM')     

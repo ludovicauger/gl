@@ -125,8 +125,7 @@
                     ZORTH(JN1,JN2)=ZORTH(JN1,JN2)+
      &               PPNM(JGL,NPMS(JM)+NSMAX+2-JN1)*
      &               PPNM(JGL,NPMS(JM)+NSMAX+2-JN2)
-     &               *REAL(1+(-1)**MOD(JN1-JM,2)
-     &               *(-1)**MOD(JN2-JM,2))
+     &               *REAL(1+(-1)**MOD(JN1-JM,2)*(-1)**MOD(JN2-JM,2))
      &               *RW(JGL)
                   ENDDO
                 ENDDO
@@ -136,8 +135,7 @@
                     ZORTH(JN1,JN2)=ZORTH(JN1,JN2)+
      &               RPNM(JGL,NPMS(JM)+NSMAX+2-JN1)*
      &               RPNM(JGL,NPMS(JM)+NSMAX+2-JN2)
-     &               *REAL(1+(-1)**MOD(JN1-JM,2)
-     &               *(-1)**MOD(JN2-JM,2))
+     &               *REAL(1+(-1)**MOD(JN1-JM,2)*(-1)**MOD(JN2-JM,2))
      &               *RW(JGL)
                   ENDDO
                 ENDDO

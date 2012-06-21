@@ -12,7 +12,7 @@
      &            MYMS     ,RCAPDI   ,RCAPIN   ,RTAPDI   ,RTAPIN
       USE YOMNMIA  , ONLY : NVMODM   ,NVMODJB  ,LNMIRQ   ,LFLTBAL  ,
      &            LIFILT   ,LTRANS
-      USE YOMCT0   , ONLY : NTASKS   ,NPROCB   ,NMESSP   ,LMLTSK   ,
+      USE YOMCT0   , ONLY : NTASKS   ,NMESSP   ,NPRTRV   ,LMLTSK   ,
      &            LIOHOU   ,LMESSP
       USE YOMMUL   , ONLY : NTSKCA   ,N        ,NSTKSZ   ,NSTKINC
       USE YOMIOS   , ONLY : NIOSPH   ,NIOHOU
@@ -92,7 +92,7 @@
 #endif
       IMPLICIT LOGICAL(L)
 
-      INTEGER KUMVMO(NPROCB)
+      INTEGER KUMVMO(NPRTRV)
 
 !*******************************************************
 !**  ARRAYS ON THE T"NTMAX" OF THE TRANSFORMED SPHERE **
@@ -127,7 +127,7 @@
 !*    0.   INITIALISATION OF LOCAL ARRAYS
 !          ------------------------------
 
-      IF (NPROCB.GT.1) THEN
+      IF (NPRTRV.GT.1) THEN
         ZVDTR1(:,:,:)=0.
       ELSE
         ZVDTR(:,:,:)=0.
@@ -151,7 +151,7 @@
 !            ------------------------------
 
         IF (LTRANS.OR.(.NOT.LLTRAGEO)) THEN
-          IF (NPROCB.GT.1) THEN
+          IF (NPRTRV.GT.1) THEN
 
 !         Transposition from vertical spectral columns   :PxxxDI-->ZxxxDIG
 
@@ -342,7 +342,7 @@
      &                ZVDTT(1,1,1),ZVDTT(1,1,2),ZVDTT(1,1,3),
      &                KVMOD,-1,IMODE)
       ELSE
-        IF (NPROCB.GT.1) THEN
+        IF (NPRTRV.GT.1) THEN
 
 !         Transposition to subset of normal modes   :ZVDTR1-->ZVDTR
 

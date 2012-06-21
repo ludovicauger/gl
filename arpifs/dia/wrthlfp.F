@@ -48,11 +48,11 @@
       USE YOMTAG   , ONLY : MTAGDISTSP
       USE YOMMPI   , ONLY : MREALT
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,NPROC    ,NPROCA   ,
+      USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,NPROC    ,NPRTRW   ,
      &            LFDBOP   ,LIOGAUX  ,LMESSP
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDIM   , ONLY : NPROMA   ,NSMAX    ,NSPEC2   ,NUMP     ,
-     &            LGPL     ,LGPI     ,LGPA     ,LGPO3    ,LSPQ     ,
+     &            LGPO3    ,LGPL     ,LGPI     ,LGPA     ,LSPQ     ,
      &            NFPAUXB  ,NFPSPA   ,NFPSPD   ,NFPDYNB
       USE YOMDYN   , ONLY : NLOSP    ,TSTEP
       USE YOMGRB   , ONLY : MSEC0    ,MSEC1    ,MSEC2SPP ,MSEC3    ,
@@ -246,10 +246,10 @@
       LLWWND = .FALSE.
       LLSHUM = .FALSE.
       LLRHUM = .FALSE.
+      LLO3   = .FALSE.
       LLIWC  = .FALSE.
       LLCLWC = .FALSE.
       LLCC   = .FALSE.
-      LLO3   = .FALSE.
       LLSP   = .FALSE.
       LLEXT207 = .FALSE.
       LLEXT208 = .FALSE.
@@ -1188,10 +1188,10 @@
 
 !      receive spectral field
 
-            DO JA=1,NPROCA
+            DO JA=1,NPRTRW
               ILEN = NPOSSP(JA+1)-NPOSSP(JA)
               IF( ILEN.GT.0 .AND. NPROC.GT.1 )THEN
-                IRCV = (IBSET-1) * NPROCA + JA
+                CALL SET2PE(IRCV,0,0,JA,IBSET)
                 ITAG = MTAGDISTSP+(IPARAM*NFPLEV+ILEVEL)*NPROC+IRCV
                 CALL MPE_RECV(ZFPDAT1(NPOSSP(JA)),ILEN,MREALT,
      &                        NPRCIDS(IRCV),ITAG,0,0,
@@ -1207,7 +1207,6 @@
             ENDDO
             II = 0
             DO JM=0,NFPMAX(1)
-              IPROCA = NPROCM(JM)
               DO JN=JM,NFPMAX(1)
                 ISP = NDIM0G(JM)+(JN-JM)*2
                 II = II+1

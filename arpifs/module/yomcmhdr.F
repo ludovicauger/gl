@@ -68,52 +68,52 @@
 !        41     NCMTLA       R     TRANSFORMED LAT.
 !        42     NCMTLO       R     TRANSFORMED LON.
 
-      INTEGER NCMFHL 
-      INTEGER NCMFIHL 
-      INTEGER NCMFCHL 
-      INTEGER NCMFRHL 
-      INTEGER NCMRLN 
-      INTEGER NCMIRLN 
-      INTEGER NCMHLN 
-      INTEGER NCMIHLN 
-      INTEGER NCMHFLN 
-      INTEGER NCMFHILN 
-      INTEGER NCMFHCLN 
-      INTEGER NCMOHILN 
-      INTEGER NCMBLN 
-      INTEGER NCMBILN 
-      INTEGER NCMBFL 
-      INTEGER NCMBFIL 
-      INTEGER NCMBRL 
-      INTEGER NCMBRIL 
-      INTEGER NCMBTL 
-      INTEGER NCMBTIL 
-      INTEGER NCMONM 
-      INTEGER NCMOTP 
-      INTEGER NCMOCH 
-      INTEGER NCMDAT 
-      INTEGER NCMETM 
-      INTEGER NCMNLV 
-      INTEGER NCMRFL 
-      INTEGER NCMRST 
-      INTEGER NCMREV1 
-      INTEGER NCMRBLE 
-      INTEGER NCMBOX 
-      INTEGER NCMSTD 
-      INTEGER NCMSID 
-      INTEGER NCMSID2 
-      INTEGER NCMSID3 
-      INTEGER NCMSID4 
-      INTEGER NCMSID5 
-      INTEGER NCMSID6 
-      INTEGER NCMSID7 
-      INTEGER NCMSID8 
-      INTEGER NCMLAT 
-      INTEGER NCMLON 
-      INTEGER NCMALT 
-      INTEGER NCMMOR 
-      INTEGER NCMTLA 
-      INTEGER NCMTLO 
+      INTEGER NCMFHL            ! L
+      INTEGER NCMFIHL           ! L
+      INTEGER NCMFCHL           ! L
+      INTEGER NCMFRHL           ! L
+      INTEGER NCMRLN            ! L
+      INTEGER NCMIRLN           ! L
+      INTEGER NCMHLN            ! L
+      INTEGER NCMIHLN           ! L
+      INTEGER NCMHFLN           ! L
+      INTEGER NCMFHILN          ! L
+      INTEGER NCMFHCLN          ! L
+      INTEGER NCMOHILN          ! L
+      INTEGER NCMBLN            ! L
+      INTEGER NCMBILN           ! L
+      INTEGER NCMBFL            ! L
+      INTEGER NCMBFIL           ! L
+      INTEGER NCMBRL            ! L
+      INTEGER NCMBRIL           ! L
+      INTEGER NCMBTL            ! L
+      INTEGER NCMBTIL           ! L
+      INTEGER NCMONM            ! I
+      INTEGER NCMOTP            ! I
+      INTEGER NCMOCH            ! B
+      INTEGER NCMDAT            ! I
+      INTEGER NCMETM            ! I
+      INTEGER NCMNLV            ! I
+      INTEGER NCMRFL            ! B
+      INTEGER NCMRST            ! B
+      INTEGER NCMREV1           ! B
+      INTEGER NCMRBLE           ! B
+      INTEGER NCMBOX            ! I
+      INTEGER NCMSTD            ! I
+      INTEGER NCMSID            ! C
+      INTEGER NCMSID2           ! C
+      INTEGER NCMSID3           ! C
+      INTEGER NCMSID4           ! C
+      INTEGER NCMSID5           ! C
+      INTEGER NCMSID6           ! C
+      INTEGER NCMSID7           ! C
+      INTEGER NCMSID8           ! C
+      INTEGER NCMLAT            ! R
+      INTEGER NCMLON            ! R
+      INTEGER NCMALT            ! R
+      INTEGER NCMMOR            ! R
+      INTEGER NCMTLA            ! R
+      INTEGER NCMTLO            ! R
 
 
 
@@ -346,19 +346,27 @@
 !               NCM1BCP6     I     PREDICTOR 6
 !               NCM1BCP7     I     PREDICTOR 7
 !               NCM1BCP8     I     PREDICTOR 8
+!               NCM1BCP9     I     PREDICTOR 9
+!               NCM1BCP10    I     PREDICTOR 10
+!               NCM1BCP11    I     PREDICTOR 11
+!               NCM1BCP12    I     PREDICTOR 12
+!               NCM1BCP13    I     PREDICTOR 13
+!               NCM1BCP14    I     PREDICTOR 14
+!               NCM1BCP15    I     PREDICTOR 15
+!               NCM1BCP16    I     PREDICTOR 16
 
-!     SATEM (ATOVS RADIANCES)
+!     SATEM (LEVEL-1C RADIANCES)
 
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
 !     --------  --------   ----                  -------
-!               NCMSOEA      I     SOLAR ELEVATION
-!               NCMCHUA      I     SAT. CHANNEL(S) USED IN COMPUTATION
-!               NCMDPTA      I     SAT. DATA PROCESSING TECHNIQUE USED
-!               NCMSLCA      I     SATELLITE LOCATION COUNTER
-!               NCMVS1A      I     VERTICAL SIGNIFICANCE 1
-!               NCMOZOA      I     OZON
-!               NCMVS2A      I     VERTICAL SIGNIFICANCE 2
-!               NCMPP1A      I     PRESSURE 1
+!               NCMSSIA      I     SATELLITE SENSOR INDICATOR
+!               NCMSCLA      I     SCAN LINE NUMBER                   
+!               NCMFOVA      I     FIELD OF VIEW NUMBER               
+!               NCMSTHA      I     HEIGHT OF STATION         
+!               NCMSAZA      I     SATELLITE ZENITH ANGLE 
+!               NCMSABA      I     BEARING OR AZIMUTH
+!               NCMSOZA      I     SOLAR ZENITH ANGLE     
+!               NCMSOBA      I     SOLAR AZIMUTH
 !               NCMCLCA      I     CLOUD COVER
 !               NCMVS3A      I     VERTICAL SIGNIFICANCE 3
 !               NCMLSQA      I     LAND/SEA QUALIFIER
@@ -412,8 +420,16 @@
 !               NCM1BCP6A    I     PREDICTOR 6
 !               NCM1BCP7A    I     PREDICTOR 7
 !               NCM1BCP8A    I     PREDICTOR 8
+!               NCM1BCP9A    I     PREDICTOR 9
+!               NCM1BCP10A    I     PREDICTOR 10
+!               NCM1BCP11A    I     PREDICTOR 11
+!               NCM1BCP12A    I     PREDICTOR 12
+!               NCM1BCP13A    I     PREDICTOR 13
+!               NCM1BCP14A    I     PREDICTOR 14
+!               NCM1BCP15A    I     PREDICTOR 15
+!               NCM1BCP16A    I     PREDICTOR 16
 
-!     SATEM (SSMI)
+!     SATEM (SSMI/TRMM)
 
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
 !     --------  --------   ----                  -------
@@ -422,6 +438,7 @@
 !               NCMPNAS      I     POSITION NUMBER ALONG SCAN
 !               NCMTOS       I     TYPE OF SURFACE
 !               NCMVSG       I     VERTICAL SIGNIFICANCE
+!               NCMZAN       I     ZENITH ANGLE
 !               NCME1LA      I     FIRST EXTRA POINT LAT
 !               NCME1LO      I     FIRST EXTRA POINT LON
 !               NCME1TS      I     FIRST EXTRA POINT TYPE OF SURFACE
@@ -450,15 +467,15 @@
 !               NCME3DA      I     THIRD EXTRA DATE
 !               NCME3TI      I     THIRD EXTRA TIME
 
-!             1D VAR/SSMI RELATED VARIABLES
-!               NCMSSMST     I     SSMI SURFACE TYPE   
+!             1D VAR SSMI/TRMM RELATED VARIABLES
+!               NCMSSMST     I     SSMI/TRMM SURFACE TYPE   
 !               NCM1DSTQ     I     SURFACE TYPE QC
 !               NCM1DNIT     I     NO. OF ITERATIONS FOR CONVERGENCE
 !               NCM1DFIN     I     FAILURE INDICATOR
 !               NCMIES       I     1D VAR ESTIMATE OF SCATTERING
-!               NCMSSISI     I     SSMI INDEPENDENT SCATTERING INDEX
+!               NCMSSISI     I     SSMI/TRMM INDEPENDENT SCATTERING INDEX
 !               NCM1DERR     I     1D VAR ESTIMATE OF RAIN RATE (MM/H)
-!               NCMSSERR     I     SSMI INDEPENDENT ESTIMATE OF RAIN
+!               NCMSSERR     I     SSMI/TRMM INDEPENDENT ESTIMATE OF RAIN
 !                                  RATE
 !               NCM1DREP     I     1D VAR RETRIEVED ERROR FOR TPW
 !               NCM1DREW     I     1D VAR RETRIEVED ERROR FOR WIND SPEED
@@ -506,130 +523,146 @@
 !               NCMSCCNO     I     CELL NO.
 !               NCMSCPFL     I     PRODUCT FLAG
 
-      INTEGER NCMOHL(JPMXOCT,JPMXOTP) 
-      INTEGER NCMOHIL(JPMXOCT,JPMXOTP) 
-      INTEGER NCMINS(JPMXOCT,JPMXOTP) 
-      INTEGER NCMREV2(JPMXOCT,JPMXOTP) 
-      INTEGER NCMMOPR(JPMXOCT,JPMXOTP) 
-      INTEGER NCMSBCMM 
-      INTEGER NCMSBIUP 
-      INTEGER NCMSBDPT 
-      INTEGER NCMSBQI1 
-      INTEGER NCMSBQI2 
-      INTEGER NCMSBQI3 
-      INTEGER NCMSOE 
-      INTEGER NCMCHU 
-      INTEGER NCMDPT 
-      INTEGER NCMSLC 
-      INTEGER NCMVS1 
-      INTEGER NCMOZO 
-      INTEGER NCMVS2 
-      INTEGER NCMPP1 
-      INTEGER NCMCLC 
-      INTEGER NCMVS3 
-      INTEGER NCMLSQ 
-      INTEGER NCMHLS 
-      INTEGER NCMSKT 
-      INTEGER NCMPP2 
-      INTEGER NCMVS4 
-      INTEGER NCM1DIT 
-      INTEGER NCM1DER 
-      INTEGER NCM1DCU 
-      INTEGER NCM1DCU1 
-      INTEGER NCM1DPF 
-      INTEGER NCM11DIN 
-      INTEGER NCM11DFI 
-      INTEGER NCM11DS 
-      INTEGER NCM1DBP 
-      INTEGER NCM1DAP 
-      INTEGER NCM1DBST 
-      INTEGER NCM1DAST 
-      INTEGER NCM1DB2T 
-      INTEGER NCM1DA2T 
-      INTEGER NCM1DB2Q 
-      INTEGER NCM1DA2Q 
-      INTEGER NCM1DBME 
-      INTEGER NCM1DAME 
-      INTEGER NCM1DBTO 
-      INTEGER NCM1DATO 
-      INTEGER NCM1DBCP 
-      INTEGER NCM1DACP 
-      INTEGER NCM1DBCA 
-      INTEGER NCM1DACA 
-      INTEGER NCM11DL 
-      INTEGER NCM1DVP 
-      INTEGER NCM1DVT1 
-      INTEGER NCM1DVT2 
-      INTEGER NCM1DVQ1 
-      INTEGER NCM1DVQ2 
-      INTEGER NCM1DVO1 
-      INTEGER NCM1DVO2 
-      INTEGER NCM1BCP1 
-      INTEGER NCM1BCP2 
-      INTEGER NCM1BCP3 
-      INTEGER NCM1BCP4 
-      INTEGER NCM1BCP5 
-      INTEGER NCM1BCP6 
-      INTEGER NCM1BCP7 
-      INTEGER NCM1BCP8 
-      INTEGER NCMSOEA 
-      INTEGER NCMCHUA 
-      INTEGER NCMDPTA 
-      INTEGER NCMSLCA 
-      INTEGER NCMVS1A 
-      INTEGER NCMOZOA 
-      INTEGER NCMVS2A 
-      INTEGER NCMPP1A 
-      INTEGER NCMCLCA 
-      INTEGER NCMVS3A 
-      INTEGER NCMLSQA 
-      INTEGER NCMHLSA 
-      INTEGER NCMSKTA 
-      INTEGER NCMPP2A 
-      INTEGER NCMVS4A 
-      INTEGER NCM1DITA 
-      INTEGER NCM1DERA 
-      INTEGER NCM1DCUA 
-      INTEGER NCM1DCU1A 
-      INTEGER NCM1DPFA 
-      INTEGER NCM11DINA 
-      INTEGER NCM11DFIA 
-      INTEGER NCM11DSA 
-      INTEGER NCM1DBPA 
-      INTEGER NCM1DAPA 
-      INTEGER NCM1DBSTA 
-      INTEGER NCM1DASTA 
-      INTEGER NCM1DB2TA 
-      INTEGER NCM1DA2TA 
-      INTEGER NCM1DB2QA 
-      INTEGER NCM1DA2QA 
-      INTEGER NCM1DBMEA 
-      INTEGER NCM1DAMEA 
-      INTEGER NCM1DBTOA 
-      INTEGER NCM1DATOA 
-      INTEGER NCM1DBCPA 
-      INTEGER NCM1DACPA 
-      INTEGER NCM1DBCAA 
-      INTEGER NCM1DACAA 
-      INTEGER NCM11DLA 
-      INTEGER NCM1DVPA 
-      INTEGER NCM1DVT1A 
-      INTEGER NCM1DVT2A 
-      INTEGER NCM1DVQ1A 
-      INTEGER NCM1DVQ2A 
-      INTEGER NCM1DVO1A 
-      INTEGER NCM1DVO2A 
-      INTEGER NCM1BCP1A 
-      INTEGER NCM1BCP2A 
-      INTEGER NCM1BCP3A 
-      INTEGER NCM1BCP4A 
-      INTEGER NCM1BCP5A 
-      INTEGER NCM1BCP6A 
-      INTEGER NCM1BCP7A 
-      INTEGER NCM1BCP8A 
-      INTEGER NCMSCSAT 
-      INTEGER NCMSCCNO 
-      INTEGER NCMSCPFL 
+      INTEGER NCMOHL(JPMXOCT,JPMXOTP)  ! L
+      INTEGER NCMOHIL(JPMXOCT,JPMXOTP) ! L
+      INTEGER NCMINS(JPMXOCT,JPMXOTP)  ! I
+      INTEGER NCMREV2(JPMXOCT,JPMXOTP) ! B
+      INTEGER NCMMOPR(JPMXOCT,JPMXOTP) ! I
+      INTEGER NCMSBCMM          ! R
+      INTEGER NCMSBIUP          ! R
+      INTEGER NCMSBDPT          ! R
+      INTEGER NCMSBQI1          ! R
+      INTEGER NCMSBQI2          ! R
+      INTEGER NCMSBQI3          ! R
+      INTEGER NCMSOE            ! R
+      INTEGER NCMCHU            ! R
+      INTEGER NCMDPT            ! R
+      INTEGER NCMSLC            ! R
+      INTEGER NCMVS1            ! R
+      INTEGER NCMOZO            ! R
+      INTEGER NCMVS2            ! R
+      INTEGER NCMPP1            ! R
+      INTEGER NCMCLC            ! R
+      INTEGER NCMVS3            ! R
+      INTEGER NCMLSQ            ! R
+      INTEGER NCMHLS            ! R
+      INTEGER NCMSKT            ! R
+      INTEGER NCMPP2            ! R
+      INTEGER NCMVS4            ! R
+      INTEGER NCM1DIT           ! R
+      INTEGER NCM1DER           ! R
+      INTEGER NCM1DCU           ! R
+      INTEGER NCM1DCU1          ! R
+      INTEGER NCM1DPF           ! R
+      INTEGER NCM11DIN          ! R
+      INTEGER NCM11DFI          ! R
+      INTEGER NCM11DS           ! R
+      INTEGER NCM1DBP           ! R
+      INTEGER NCM1DAP           ! R
+      INTEGER NCM1DBST          ! R
+      INTEGER NCM1DAST          ! R
+      INTEGER NCM1DB2T          ! R
+      INTEGER NCM1DA2T          ! R
+      INTEGER NCM1DB2Q          ! R
+      INTEGER NCM1DA2Q          ! R
+      INTEGER NCM1DBME          ! R
+      INTEGER NCM1DAME          ! R
+      INTEGER NCM1DBTO          ! R
+      INTEGER NCM1DATO          ! R
+      INTEGER NCM1DBCP          ! R
+      INTEGER NCM1DACP          ! R
+      INTEGER NCM1DBCA          ! R
+      INTEGER NCM1DACA          ! R
+      INTEGER NCM11DL           ! R
+      INTEGER NCM1DVP           ! R
+      INTEGER NCM1DVT1          ! R
+      INTEGER NCM1DVT2          ! R
+      INTEGER NCM1DVQ1          ! R
+      INTEGER NCM1DVQ2          ! R
+      INTEGER NCM1DVO1          ! R
+      INTEGER NCM1DVO2          ! R
+      INTEGER NCM1BCP1          ! R
+      INTEGER NCM1BCP2          ! R
+      INTEGER NCM1BCP3          ! R
+      INTEGER NCM1BCP4          ! R
+      INTEGER NCM1BCP5          ! R
+      INTEGER NCM1BCP6          ! R
+      INTEGER NCM1BCP7          ! R
+      INTEGER NCM1BCP8          ! R
+      INTEGER NCM1BCP9          ! R
+      INTEGER NCM1BCP10         ! R
+      INTEGER NCM1BCP11         ! R
+      INTEGER NCM1BCP12         ! R
+      INTEGER NCM1BCP13         ! R
+      INTEGER NCM1BCP14         ! R
+      INTEGER NCM1BCP15         ! R
+      INTEGER NCM1BCP16         ! R
+      INTEGER NCMSSIA           ! R
+      INTEGER NCMSCLA           ! R
+      INTEGER NCMFOVA           ! R
+      INTEGER NCMSTHA           ! R
+      INTEGER NCMSAZA           ! R
+      INTEGER NCMSABA           ! R
+      INTEGER NCMSOZA           ! R
+      INTEGER NCMSOBA           ! R
+      INTEGER NCMCLCA           ! R
+      INTEGER NCMVS3A           ! R
+      INTEGER NCMLSQA           ! R
+      INTEGER NCMHLSA           ! R
+      INTEGER NCMSKTA           ! R
+      INTEGER NCMPP2A           ! R
+      INTEGER NCMVS4A           ! R
+      INTEGER NCM1DITA          ! R
+      INTEGER NCM1DERA          ! R
+      INTEGER NCM1DCUA          ! R
+      INTEGER NCM1DCU1A         ! R
+      INTEGER NCM1DPFA          ! R
+      INTEGER NCM11DINA         ! R
+      INTEGER NCM11DFIA         ! R
+      INTEGER NCM11DSA          ! R
+      INTEGER NCM1DBPA          ! R
+      INTEGER NCM1DAPA          ! R
+      INTEGER NCM1DBSTA         ! R
+      INTEGER NCM1DASTA         ! R
+      INTEGER NCM1DB2TA         ! R
+      INTEGER NCM1DA2TA         ! R
+      INTEGER NCM1DB2QA         ! R
+      INTEGER NCM1DA2QA         ! R
+      INTEGER NCM1DBMEA         ! R
+      INTEGER NCM1DAMEA         ! R
+      INTEGER NCM1DBTOA         ! R
+      INTEGER NCM1DATOA         ! R
+      INTEGER NCM1DBCPA         ! R
+      INTEGER NCM1DACPA         ! R
+      INTEGER NCM1DBCAA         ! R
+      INTEGER NCM1DACAA         ! R
+      INTEGER NCM11DLA          ! R
+      INTEGER NCM1DVPA          ! R
+      INTEGER NCM1DVT1A         ! R
+      INTEGER NCM1DVT2A         ! R
+      INTEGER NCM1DVQ1A         ! R
+      INTEGER NCM1DVQ2A         ! R
+      INTEGER NCM1DVO1A         ! R
+      INTEGER NCM1DVO2A         ! R
+      INTEGER NCM1BCP1A         ! R
+      INTEGER NCM1BCP2A         ! R
+      INTEGER NCM1BCP3A         ! R
+      INTEGER NCM1BCP4A         ! R
+      INTEGER NCM1BCP5A         ! R
+      INTEGER NCM1BCP6A         ! R
+      INTEGER NCM1BCP7A         ! R
+      INTEGER NCM1BCP8A         ! R
+      INTEGER NCM1BCP9A         ! R
+      INTEGER NCM1BCP10A        ! R
+      INTEGER NCM1BCP11A        ! R
+      INTEGER NCM1BCP12A        ! R
+      INTEGER NCM1BCP13A        ! R
+      INTEGER NCM1BCP14A        ! R
+      INTEGER NCM1BCP15A        ! R
+      INTEGER NCM1BCP16A        ! R
+      INTEGER NCMSCSAT          ! R
+      INTEGER NCMSCCNO          ! I
+      INTEGER NCMSCPFL          ! B
 
 
 
@@ -638,76 +671,77 @@
 
 
 
-      INTEGER NCMORNO 
-      INTEGER NCMSLNO 
-      INTEGER NCMPNAS 
-      INTEGER NCMTOS 
-      INTEGER NCMVSG 
-      INTEGER NCME1LA 
-      INTEGER NCME1LO 
-      INTEGER NCME1TQ 
-      INTEGER NCME1DA 
-      INTEGER NCME1TI 
-      INTEGER NCME1TS 
-      INTEGER NCME1VS 
-      INTEGER NCME1BT1 
-      INTEGER NCME1BT2 
-      INTEGER NCME2LA 
-      INTEGER NCME2LO 
-      INTEGER NCME2TQ 
-      INTEGER NCME2DA 
-      INTEGER NCME2TI 
-      INTEGER NCME2TS 
-      INTEGER NCME2VS 
-      INTEGER NCME2BT1 
-      INTEGER NCME2BT2 
-      INTEGER NCME3LA 
-      INTEGER NCME3LO 
-      INTEGER NCME3TQ 
-      INTEGER NCME3DA 
-      INTEGER NCME3TI 
-      INTEGER NCME3TS 
-      INTEGER NCME3VS 
-      INTEGER NCME3BT1 
-      INTEGER NCME3BT2 
-      INTEGER NCM11DSS 
-      INTEGER NCM11DLS 
-      INTEGER NCMSSMST 
-      INTEGER NCM1DSTQ 
-      INTEGER NCM1DNIT 
-      INTEGER NCM1DFIN 
-      INTEGER NCMIES 
-      INTEGER NCMSSISI 
-      INTEGER NCM1DERR 
-      INTEGER NCMSSERR 
-      INTEGER NCM1DREP 
-      INTEGER NCM1DREW 
-      INTEGER NCM1DREC 
-      INTEGER NCMIEREP 
-      INTEGER NCMIEREW 
-      INTEGER NCMIEREC 
-      INTEGER NCM1BPS 
-      INTEGER NCM1BSTS 
-      INTEGER NCM1B2TS 
-      INTEGER NCM1B2QS 
-      INTEGER NCM1BPWS 
-      INTEGER NCM1BCLS 
-      INTEGER NCM1BSUS 
-      INTEGER NCM1BSVS 
-      INTEGER NCM1A2QS 
-      INTEGER NCM1APWS 
-      INTEGER NCM1ACLS 
-      INTEGER NCM1ASWS 
-      INTEGER NCMSIPWS 
-      INTEGER NCMSICLS 
-      INTEGER NCMSISWS 
-      INTEGER NCM1DVPS 
-      INTEGER NCM1DVBT 
-      INTEGER NCM1DVAT 
-      INTEGER NCM1DVBQ 
-      INTEGER NCM1DVAQ 
-      INTEGER NCM1DVBC 
-      INTEGER NCM1DVAC 
+      INTEGER NCMORNO           ! R
+      INTEGER NCMSLNO           ! R
+      INTEGER NCMPNAS           ! R
+      INTEGER NCMTOS            ! R
+      INTEGER NCMVSG            ! R
+      INTEGER NCMZAN            ! R
+      INTEGER NCME1LA           ! R
+      INTEGER NCME1LO           ! R
+      INTEGER NCME1TQ           ! R
+      INTEGER NCME1DA           ! R
+      INTEGER NCME1TI           ! R
+      INTEGER NCME1TS           ! R
+      INTEGER NCME1VS           ! R
+      INTEGER NCME1BT1          ! R
+      INTEGER NCME1BT2          ! R
+      INTEGER NCME2LA           ! R
+      INTEGER NCME2LO           ! R
+      INTEGER NCME2TQ           ! R
+      INTEGER NCME2DA           ! R
+      INTEGER NCME2TI           ! R
+      INTEGER NCME2TS           ! R
+      INTEGER NCME2VS           ! R
+      INTEGER NCME2BT1          ! R
+      INTEGER NCME2BT2          ! R
+      INTEGER NCME3LA           ! R
+      INTEGER NCME3LO           ! R
+      INTEGER NCME3TQ           ! R
+      INTEGER NCME3DA           ! R
+      INTEGER NCME3TI           ! R
+      INTEGER NCME3TS           ! R
+      INTEGER NCME3VS           ! R
+      INTEGER NCME3BT1          ! R
+      INTEGER NCME3BT2          ! R
+      INTEGER NCM11DSS          ! R
+      INTEGER NCM11DLS          ! R
+      INTEGER NCMSSMST          ! R
+      INTEGER NCM1DSTQ          ! R
+      INTEGER NCM1DNIT          ! R
+      INTEGER NCM1DFIN          ! R
+      INTEGER NCMIES            ! R
+      INTEGER NCMSSISI          ! R
+      INTEGER NCM1DERR          ! R
+      INTEGER NCMSSERR          ! R
+      INTEGER NCM1DREP          ! R
+      INTEGER NCM1DREW          ! R
+      INTEGER NCM1DREC          ! R
+      INTEGER NCMIEREP          ! R
+      INTEGER NCMIEREW          ! R
+      INTEGER NCMIEREC          ! R
+      INTEGER NCM1BPS           ! R
+      INTEGER NCM1BSTS          ! R
+      INTEGER NCM1B2TS          ! R
+      INTEGER NCM1B2QS          ! R
+      INTEGER NCM1BPWS          ! R
+      INTEGER NCM1BCLS          ! R
+      INTEGER NCM1BSUS          ! R
+      INTEGER NCM1BSVS          ! R
+      INTEGER NCM1A2QS          ! R
+      INTEGER NCM1APWS          ! R
+      INTEGER NCM1ACLS          ! R
+      INTEGER NCM1ASWS          ! R
+      INTEGER NCMSIPWS          ! R
+      INTEGER NCMSICLS          ! R
+      INTEGER NCMSISWS          ! R
+      INTEGER NCM1DVPS          ! R
+      INTEGER NCM1DVBT          ! R
+      INTEGER NCM1DVAT          ! R
+      INTEGER NCM1DVBQ          ! R
+      INTEGER NCM1DVAQ          ! R
+      INTEGER NCM1DVBC          ! R
+      INTEGER NCM1DVAC          ! R
 
 !-----------------------------------------------------------------------
 

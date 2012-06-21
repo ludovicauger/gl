@@ -23,7 +23,7 @@ typedef struct ioassign_t {
 			  For write-only files : concatenate "concat" no. of files into one;
 			  For read-only files  : can be used to cross check the concatenation */
 
-  int reserved[NRES];  /* Reserved for future use */
+  int maxproc;         /* If > 0, then filename or aliasname may still contain %d's */
 
   char *pipecmd;
 

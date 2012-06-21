@@ -52,7 +52,7 @@
      &            FGEDVNQ  ,FGEGVNQ
       USE YOMLAP   , ONLY : NVALUE
       USE YEMLAP   , ONLY : MVALUE
-      USE YOMMP    , ONLY : MYSETB   ,NPTRSV
+      USE YOMMP    , ONLY : MYSETV   ,NPTRSV
 
       IMPLICIT LOGICAL(L)
 
@@ -73,7 +73,7 @@
 
       IF (LVTPEC) THEN
 
-        IOFF=NPTRSV(MYSETB)-1
+        IOFF=NPTRSV(MYSETV)-1
 
 !     ------------------------------------------------------------------
 

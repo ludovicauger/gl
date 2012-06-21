@@ -43,7 +43,7 @@
 !----------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
-      EXTERNAL FCHEBY 
+      REAL, EXTERNAL :: FCHEBY 
       REAL ZX(0:90),ZP(0:90)
       REAL PHW(181)
 ! Everything reset to 0.

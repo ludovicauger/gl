@@ -45,7 +45,6 @@
 
       USE YOMDIM   , ONLY : NDGLG    ,NUMP
       USE YOMMUL   , ONLY : M
-      USE YOMCT0   , ONLY : LMLTTH
       USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
       USE YOMLAP   , ONLY : MYMS
 
@@ -63,13 +62,7 @@
       ICOUNT=INCINT(M,1)
       IF(ICOUNT.LE.NUMP) THEN
         IM=MYMS(ICOUNT)
-        IF (LMLTTH) THEN
-          CALL BUFUSER(72,IM)
-        ENDIF
         CALL ELINV(CDCONF,KWORK,IM,ICOUNT,PLPBUF,KLENB,ZBUF)
-        IF (LMLTTH) THEN
-          CALL BUFUSER(73,IM)
-        ENDIF
         GO TO 100
       ENDIF
 

@@ -280,8 +280,16 @@
           ZAEQLN(JL)=RCAEOPL*ZAEL(JL)*CVDAEL(JK+1)
           ZAEQUN(JL)=RCAEOPU*ZAEU(JL)*CVDAEU(JK+1)
           ZAEQDN(JL)=RCAEOPD*ZAED(JL)*CVDAED(JK+1)
-          ZAETRN(JL)=
+
+          IF (0.5*(PAPRS(JL,JK)+PAPRS(JL,JK+1)).LT.999.) THEN
+! for models with top above 10hPa
+            ZAETRN(JL)=1.
+            ZAETRO(JL)=1.
+          ELSE   
+            ZAETRN(JL)=
      &           ZAETRO(JL)*(MIN(1.,PTH(JL,JK)/PTH(JL,JK+1)))**RCTRPT
+          ENDIF
+          
           ZAETR=SQRT  (ZAETRN(JL)*ZAETRO(JL))
           ZQOFN(JL)=ZOZQ(JL)*ZSDPN3/(ZSDPN3+ZOZH(JL))
           ZDPNMO    =ZDPN(JL)-ZDPO(JL)

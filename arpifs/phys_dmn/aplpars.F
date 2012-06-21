@@ -175,10 +175,11 @@
 !        97-11, calling radiation at the end due to changed cloudiness
 !               parametrization - M. Janiskova
 !        98-01, code optimalization and cleaning - M. Janiskova
+!        98-11, Replace TEQA by TEQK - L. Gerard
 
 !-----------------------------------------------------------------------
 
-      USE YOMGEM   , ONLY : TEQA
+      USE YOMGEM   , ONLY : TEQK
       USE YOMPHY   , ONLY : LMPHYS   ,LCONDWT  ,LNEIGE
       USE YOMCST   , ONLY : RG
       USE YOMPHY1  , ONLY : ALCRIN   ,ALRCN1   ,ALRCN2   ,EMCRIN   ,
@@ -469,7 +470,7 @@
 
         DO JLEV=KTDIA,KLEV
           DO JLON=KIDIA,KFDIA
-            PCVGQ(JLON,JLEV)=PCVGQ(JLON,JLEV)/(1.+PGM(JLON)*TEQA)
+            PCVGQ(JLON,JLEV)=PCVGQ(JLON,JLEV)/(1.+PGM(JLON)*TEQK)
      &       -RG*PRDELP(JLON,JLEV)
      &       *(PDIFTQ(JLON,JLEV)-PDIFTQ(JLON,JLEV-1))
           ENDDO

@@ -182,12 +182,26 @@
         ENDIF      
       ELSEIF(CDLTYPE(1:2).EQ.'ML') THEN
         MSEC1(7) = 109
+        MSEC1(8) = KLEV
+        MSEC1(9) = KLEV
       ELSEIF(CDLTYPE(1:2).EQ.'PL') THEN
-        MSEC1(7) = 100
+        IF(KLEV.GE.100) THEN
+          MSEC1(7) = 100
+          MSEC1(8) = KLEV/100
+          MSEC1(9) = KLEV/100
+        ELSE
+          MSEC1(7) = 210
+          MSEC1(8) = KLEV
+          MSEC1(9) = KLEV
+        ENDIF
       ELSEIF(CDLTYPE(1:2).EQ.'PV') THEN
         MSEC1(7) = 117
+        MSEC1(8) = KLEV
+        MSEC1(9) = KLEV
       ELSEIF(CDLTYPE(1:2).EQ.'TH') THEN
         MSEC1(7) = 113        
+        MSEC1(8) = KLEV
+        MSEC1(9) = KLEV
       ELSE
         WRITE(NULOUT,'('' MODMSEC - LEVEL TYPE NOT SUPPORTED '')')
         CALL ABOR1('MODMSEC: ABOR1 CALLED')
@@ -195,8 +209,6 @@
 
 !*        1.3   PARAMETER
       MSEC1(6) = KGRIBCD
-      MSEC1(8) = KLEV
-      MSEC1(9) = KLEV
 
 !*        1.4   PACKING
       IF(CDREPR.EQ.'SH') THEN

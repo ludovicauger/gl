@@ -29,14 +29,12 @@
       USE YOMCIOD  , ONLY : CIN      ,COUT     ,CNAMLIS  ,CSTDERR
       USE YOMMPP   , ONLY : nonparallel
 
-#include "implic.h"
 !*
 !-----------------------------------------------------------------------
 
 !        1.             DEFINE I/O DEVICE NUMBERS                               
 !                       -------------------------                               
 
- 1    CONTINUE
 
 !*          1.1         INPUT/OUTPUT/NAMELIST
 
@@ -78,7 +76,6 @@ c     output again on all processors.
 !        2.             RETURN
 !                       ------
 
- 2    
-     &  CONTINUE                                                                  
+
       RETURN
       END SUBROUTINE SUINOUT

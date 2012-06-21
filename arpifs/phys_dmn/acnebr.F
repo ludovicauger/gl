@@ -2,14 +2,14 @@
 !-----------------------------------------------------------------------
 ! - INPUT  2D .
      &                   KNEBH,PAPHI,PAPHIF,PAPRS,PAPRSF,PCP,PLSCPE,PQ,
-     &                   PQSAT,PR,PT,PU,PV,PRDELP,
+     &                   PQSAT,PR,PT,PU,PV,PRDELP,PDELP,
 ! - INPUT 1D .
      &                   PCPS,PGZ0,PNEBH,PQS,PTS,
 ! - OUTPUT 2D .
      &                   PKTROV,PKUROV,PNBVNO,PNEB,PNEBS,PQICE,PQLI,
      &                   PQLIS,
 ! - OUTPUT 1D .
-     &                   PCLCC,PCLCH,PCLCL,PCLCM,PCLCT,
+     &                   PCLCC,PCLCH,PCLCL,PCLCM,PCLCT,PXT0,
 ! - LOCK ARGUMENTS .
      &                   CDLOCK)
 
@@ -67,6 +67,7 @@
 ! PQSAT      : HUMIDITE SPECIFIQUE DE SATURATION.
 ! PR         : CONSTANTE DES GAZ POUR L'AIR.
 ! PRDELP     : INVERSE DE L'EPAISSEUR EN PRESSION DE LA COUCHE.
+! PDELP      : EPAISSEUR EN PRESSION DE LA COUCHE.
 ! PT         : TEMPERATURE.
 ! PU         : COMPOSANTE EN X DU VENT.
 ! PV         : COMPOSANTE EN Y DU VENT.
@@ -113,6 +114,7 @@
 ! PCLCL      : NEBULOSITE BASSE (STRATIFORME SEULE).
 ! PCLCM      : NEBULOSITE MOYENNE (STRATIFORME SEULE).
 ! PCLCT      : NEBULOSITE TOTALE.
+! PXT0       : TEMPERATURE MOYENNE DANS LA COUCHE LIMITE.
 
 !-----------------------------------------------------------------------
 
@@ -151,6 +153,7 @@
 !        98-02, Utilise ACCOEFK au dessus de KTDIAN         - M. Deque
 !        98-02, Utilise un nouveau profil de long. de mlg.  - M. Deque
 !        98-02, Nouvelle nebulosite convective (extr ACNEBN)- M. Deque
+!        98-08, Nouvelle longueur de melange (LNEBCO+LNEBR) - V. Lorant 
 
 !-----------------------------------------------------------------------
 
@@ -159,8 +162,9 @@
      &            LRAYFM, LRAYFM15
       USE YOMPHY0  , ONLY : TYM      ,ALMAV    ,GALP     ,
      &            SENSL    ,TURB     ,VKARMN   ,XNBMAX   ,
-     &            EDB      ,EDC      ,EDD      ,USURIC   ,AHCLPV   ,
-     &            QSSUSC   ,QSNEBC
+     &            EDB      ,EDC      ,EDD      ,USURIC   ,
+     &            QSSUSC   ,QSNEBC   ,
+     &            AHCLPV
       USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,TSPHY
       USE YOMPHY3  , ONLY : QLIP0    ,QSUSX
       USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPV     ,
@@ -180,11 +184,13 @@
       REAL PCP(KLON,KLEV),PLSCPE(KLON,KLEV),PNEBH(KLON,KNEBH)
      &    ,PQ(KLON,KLEV),PQSAT(KLON,KLEV),PR(KLON,KLEV)
      &    ,PT(KLON,KLEV),PU(KLON,KLEV),PV(KLON,KLEV),PRDELP(KLON,KLEV)
+     &    ,PDELP(KLON,KLEV)
       REAL PKTROV(KLON,0:KLEV),PKUROV(KLON,0:KLEV),PNBVNO(KLON,0:KLEV)
      &    ,PNEB(KLON,KLEV),PNEBS(KLON,KLEV),PQICE(KLON,KLEV)
      &    ,PQLI(KLON,KLEV),PQLIS(KLON,KLEV)
      &    ,PCLCC(KLON),PCLCH(KLON)
      &    ,PCLCL(KLON),PCLCM(KLON),PCLCT(KLON)
+     &    ,PXT0(KLON)
       REAL PCPS(KLON),PGZ0(KLON),PQS(KLON),PTS(KLON)
       REAL ZA(KLON,KLEV),ZDELTQ(KLON,KLEV),ZDTL(KLON,KLEV)
      &    ,ZGKT(KLON,KLEV),ZGKU(KLON,KLEV),ZIGMAS(KLON,KLEV)
@@ -193,9 +199,19 @@
      &    ,ZLE(KLON),ZQ1MAX(KLON)
      &    ,ZQ1MIN(KLON),ZRIC(KLON),ZRIH(KLON)
      &    ,ZSTABS(KLON),ZTTB(KLON)
+      REAL ZNBVNO(KLON)
+      REAL ZHCLPV(KLON),ZGHU2(KLON),ZC2U(KLON),ZC3U(KLON),ZI0(KLON)
 
 
 #include "fcttrm.h"
+
+!   LOCAL FUNCTIONS
+      REAL PA, PB, PRF, PRI
+      REAL FOEXP, FOF0, FOF1, FOF2
+      REAL FODD, FORF
+      REAL FOGAMMA
+      REAL FOSH
+      REAL FOSM0, FOSM
 
 !   INTRODUCTION DE FONCTIONS.
 !   INTRODUCTION OF FUNCTIONS.
@@ -314,6 +330,16 @@
 !   NUMBER OF SUCCESSIVE ITERATIONS.
 
       ITER=2
+! ZNBVNO    : VALEURS DE PNBVNO(KLEV) PROVENANT DE ACHMT (A PRESERVER)
+!            : VALUES OF PNBVNO(KLEV) COMING FROM ACHMT (TO KEEP)
+! ZI0 : CUMUL DE PRESSION DANS LA CLP
+!     : ACCUMULATED PRESSURE IN THE PBL
+      DO JLON=KIDIA,KFDIA
+        ZNBVNO(JLON)=PNBVNO(JLON,KLEV)
+        ZI0(JLON)=0.
+        PXT0(JLON)=0.
+      ENDDO
+
 
 !*
 !     ------------------------------------------------------------------
@@ -334,18 +360,6 @@
       ZGLU=RG*ALMAV
       ZGLT=ZGLU*ZRLTLU
 
-!      HAUTEURS CRITIQUES Z1 ET Z2 POUR LA LONGUEUR DE MELANGE     
-!      CRITICAL HEIGHTS FOR MIXING LENGTH
-      ZGHU2=RG*AHCLPV
-      ZGHT2=ZGHU2*ZRLTLU
-      ZGHU1=ZGHU2**2/(3.*ZGHU2-6.*ZGLU/VKARMN)
-      ZGHT1=ZGHT2**2/(3.*ZGHT2-6.*ZGLT/VKARMN)
-!      COEFFICIENTS DE LA FORMULE CUBIQUE POUR LA LONGUEUR DE MELANGE 
-!      COEFFICIENTS FOR MIXING LENGTH
-      ZC2U=-(ZGHU1+ZGHU2)/(2.*ZGHU1*ZGHU2)
-      ZC2T=-(ZGHT1+ZGHT2)/(2.*ZGHT1*ZGHT2)
-      ZC3U=1./(3.*ZGHU1*ZGHU2)
-      ZC3T=1./(3.*ZGHT1*ZGHT2)
 !
 !     ------------------------------------------------------------------
 !     BOUCLE PASSIVE SUR LES NIVEAUX VERTICAUX.
@@ -360,29 +374,18 @@
 !     CALCULS PROPREMENT DITS.
 
 !          EFFECTIVE CALCULATIONS.
+        ZGLUZ=ZGLU
+        ZGLMU2=ZGLUZ**2
+        ZGLTZ=ZGLT
+        ZGLMT2=ZGLTZ**2
 
 
         DO JLON=KIDIA,KFDIA
 
-!     CALCUL DU PROFIL DE DIFFUSION
-!     LA LONGUEUR DE MELANGE A UN PROFIL CUBIQUE JUSQU'A Z2 PUIS
-!     CONSTANT AU DESSUS.
-!     COMPUTATION OF THE VERTICAL DIFFUSION PROFILE
-!     3RD DEGREE POLYNOMIAL, THEN CONSTANT ABOVE
+!     PROFIL DE LONGUEUR DE MELANGE CONSTANT
+!     CONSTANT MIXING LENGTH PROFILE 
           ZGZ=0.5*(PAPHIF(JLON,JLEV)+PAPHIF(JLON,JLEV+1))
      &     -PAPHI(JLON,KLEV)+PGZ0(JLON)
-          IF(ZGZ.GT.ZGHU2)THEN
-            ZGLUZ=ZGLU
-          ELSE
-            ZGLUZ=VKARMN*ZGZ*(1+ZGZ*(ZC2U+ZGZ*ZC3U))
-          ENDIF
-          ZGLMU2=ZGLUZ**2
-          IF(ZGZ.GT.ZGHT2)THEN
-            ZGLTZ=ZGLT
-          ELSE
-            ZGLTZ=VKARMN*ZGZ*(1+ZGZ*(ZC2T+ZGZ*ZC3T))
-          ENDIF
-          ZGLMT2=ZGLTZ**2
           ZCK=Z3BCF*(ZGLTZ/(VKARMN*ZGZ))**2
           ZDPHI0=PAPHIF(JLON,JLEV)-PAPHIF(JLON,JLEV+1)
 
@@ -514,6 +517,26 @@
       DO JLON=KIDIA,KFDIA
         ZSTABS(JLON)=PCPS(JLON)*PTS(JLON)+PAPHI(JLON,KLEV)
       ENDDO
+      IF(LNEBCO.AND.AHCLPV.LT.1.)THEN
+        DO JLON=KIDIA,KFDIA
+          ZHCLPV(JLON)=PNEBH(JLON,KLEV+5)
+        ENDDO
+      ELSE
+        DO JLON=KIDIA,KFDIA
+          ZHCLPV(JLON)=AHCLPV
+        ENDDO
+      ENDIF
+      DO JLON=KIDIA,KFDIA
+!     HAUTEURS CRITIQUES Z1 ET Z2 POUR LA LONGUEUR DE MELANGE
+!     CRITICAL HEIGHTS FOR MIXING LENGTH
+        ZGHU2(JLON)=RG*ZHCLPV(JLON)
+        ZGHU1=ZGHU2(JLON)**2/(3.*ZGHU2(JLON)-6.*ZGLU/VKARMN)
+!     COEFFICIENTS DE LA FORMULE CUBIQUE POUR LA LONGUEUR DE MELANGE
+!     COEFFICIENTS FOR MIXING LENGTH
+        ZC2U(JLON)=-(ZGHU1+ZGHU2(JLON))/
+     &             (2.*ZGHU1*ZGHU2(JLON))
+        ZC3U(JLON)=1./(3.*ZGHU1*ZGHU2(JLON))
+      ENDDO
       DO JLEV=KLEV,KTDIAN,-1
 !   INDICE INIVN TESTANT SI LE CALCUL DES PROPRIETES OPYTIQUES EST ACTIVE
 !   MAINTENANT INIVN=1 TOUJOURS
@@ -597,15 +620,17 @@
           ZLEMAX=ABS(ZDELTQ(JLON,JLEV))*ZDPHI(JLON)/SQRT(TYM(4))/RG
      &     /ABS(ZDIFF(JLON))/SQRT(ZSH)/ABS(ZQ1MIN(JLON))
 
-!   CALCUL DE LE ET DE TTB.
-!   COMPUTATION OF LE AND TTB.
+!   CALCUL DE LONGUEUR DE MELANGE (LE) ET DE TTB.
+!   COMPUTATION OF MIXING LENGTH AND TTB.
 
           ZGZ=0.5*(PAPHIF(JLON,JLEV)+PAPHIF(JLON,IJLEVP1))
      &     -PAPHI(JLON,KLEV)+PGZ0(JLON)
-          IF(ZGZ.GT.ZGHU2)THEN
+          IF(ZGZ.GT.ZGHU2(JLON))THEN
             ZGLUZ=ZGLU
           ELSE
-            ZGLUZ=VKARMN*ZGZ*(1+ZGZ*(ZC2U+ZGZ*ZC3U))
+            ZGLUZ=VKARMN*ZGZ*(1+ZGZ*(ZC2U(JLON)+ZGZ*ZC3U(JLON)))
+            PXT0(JLON)=PXT0(JLON)+PT(JLON,JLEV)*PDELP(JLON,JLEV)
+            ZI0(JLON)=ZI0(JLON)+PDELP(JLON,JLEV)
           ENDIF
           ZLE(JLON)=SENSL*ZGLUZ/RG
           ZLE(JLON)=MIN(ZLE(JLON),ZLEMAX)
@@ -706,7 +731,9 @@
      &     *PT(JLON,JLEV)*(PR(JLON,JLEV)/PAPRSF(JLON,JLEV))**2
         ENDDO
       ENDDO
-
+      DO JLON=KIDIA,KFDIA
+        PXT0(JLON)=PXT0(JLON)/ZI0(JLON)
+      ENDDO
 !*
 !     ------------------------------------------------------------------
 !     V - CALCUL DE LA NEBULOSITE ET DE LA QUANTITE D'EAU LIQUIDE
@@ -786,7 +813,7 @@
           ENDIF
 
           PNEB(JLON,JLEV)=MIN(XNBMAX,PNEB(JLON,JLEV))
-!         ZQLI=ZQLI/PNEB(JLON,JLEV)
+          ZQLI=ZQLI/PNEB(JLON,JLEV)
 
           IF (LNEIGE) THEN
             ZGAUSS=1./(2.*RDT**2)
@@ -818,6 +845,9 @@
           PNBVNO(JLON,JLEV)=(PNBVNO(JLON,JLEV)+PNBVNO(JLON,JLEV+1))/2.
 
         ENDDO
+      ENDDO
+      DO JLON=KIDIA,KFDIA
+        PNBVNO(JLON,KLEV)=ZNBVNO(JLON)
       ENDDO
 !*
 !     ------------------------------------------------------------------
@@ -882,7 +912,7 @@
         PCLCM(JLON)=1.-PCLCM(JLON)
         PCLCL(JLON)=1.-PCLCL(JLON)
       ENDDO
-      IF (LNEBCO) THEN
+      IF(LNEBCO.AND..NOT.LLNEBN)THEN
         DO JLON=KIDIA,KFDIA
           PCLCC(JLON)=PNEBH(JLON,1)
         ENDDO

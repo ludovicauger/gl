@@ -741,7 +741,7 @@
               istart = MAX(kstart,jstart (jroc,handle%global_length))
               iend   = MIN(kend  ,jend   (jroc,handle%global_length))
               IF (iend.GE.istart) THEN
-                CALL MPE_RECV (dvsection(istart:iend),iend+1-istart,
+                CALL MPE_RECV (dvsection(istart),iend+1-istart,
      &                         MREALT,NPRCIDS(jroc),itag,0,0,0,imsglen,
      &                         isendr,itagr,ierr)
                 IF (ierr.LT.0)
@@ -926,7 +926,7 @@
           endif
 
           DO jroc=1,iprocs
-            CALL MPE_RECV (zbuf,nchnks,MREALT,-1,itag,0,0,0,imsglen,
+            CALL MPE_RECV (zbuf(1),nchnks,MREALT,-1,itag,0,0,0,imsglen,
      &       isendr,itagr,ierr)
             IF (ierr.LT.0)
      &       CALL ABOR1('DISTRIBUTED VECTOR ERROR IN MPE_RECV')
@@ -1068,7 +1068,7 @@
           endif
 
           DO jroc=1,iprocs
-            CALL MPE_RECV (zbuf,nchnks,MREALT,-1,itag,0,0,0,imsglen,
+            CALL MPE_RECV (zbuf(1),nchnks,MREALT,-1,itag,0,0,0,imsglen,
      &       isendr,itagr,ierr)
             IF (ierr.LT.0)
      &       CALL ABOR1('DISTRIBUTED VECTOR ERROR IN MPE_RECV')
@@ -1148,7 +1148,7 @@
           endif
 
           DO jroc=1,iprocs
-            CALL MPE_RECV (zbuf,nchnks,MREALT,-1,itag,0,0,0,imsglen,
+            CALL MPE_RECV (zbuf(1),nchnks,MREALT,-1,itag,0,0,0,imsglen,
      &       isendr,itagr,ierr)
             IF (ierr.LT.0)
      &       CALL ABOR1('DISTRIBUTED VECTOR ERROR IN MPE_RECV')

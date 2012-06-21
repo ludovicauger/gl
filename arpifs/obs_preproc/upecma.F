@@ -51,22 +51,22 @@
       USE PARCMA   , ONLY : JPMXRE2  ,JPMXDE2
       USE YOMLUN   , ONLY : NULOUT
       USE YOMDIMO  , ONLY : NOBTOT   ,NOBFNUM
-      USE YOMOBA   , ONLY : ROBSAR   ,MOBDD2
+      USE YOMOBA   , ONLY : ROBSAR
       USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
-      USE YOMCMDDR , ONLY : NCD2TL   ,NCD2TY   ,NCD2TM
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMOTP   ,
      &            NCMNLV
-      USE YOMCMBDY , ONLY : NCMVNM
-      USE YOMTVRAD , ONLY : JPSLAY
+      USE YOMCMBDY , ONLY : NCMVNM   ,NCMPPP   ,NCMDSTA
       USE YOMNMEV  , ONLY : NR1EVENT ,ND1EVENT
       USE YOMVNMB  , ONLY : NVNUMB
       USE YOMSCC   , ONLY : LSCDPR
+      USE YOMOBS   , ONLY : LMFSCREEN
 
       IMPLICIT LOGICAL (L)
 
 
       INTEGER IRSTA(4),IDSTA(4)
       INTEGER IREPEV2(JPMXRE2),IDATEV2(JPMXDE2)
+      INTEGER IDSTAB(4),ICDUV(4000)
 
 #include "fcobs.h"
 !*
@@ -89,17 +89,6 @@
         CALL ABOR1('UPECMA: ERROR 1')
       ENDIF
 !*
-!     ----------------------------------------------------------------
-
-!        1.       UPDATE THE DDR
-!                 --------------
-!*
-!           1.1   NUMBER OF SATEM LAYERS
-
-      MOBDD2(NCD2TL,NOBFNUM) = JPSLAY
-      MOBDD2(NCD2TY,NOBFNUM) = JPSLAY
-      MOBDD2(NCD2TM,NOBFNUM) = JPSLAY
-
 !     ------------------------------------------------------------------
 
 !        2.       LOOP OVER THE OBSERVATION ARRAY (ECMA)
@@ -156,9 +145,64 @@
 !           2.5   LOOP OVER THE BODY ENTRIES; INITIALIZE COUNTER
 
         INRJLV = 0
+        ICDUV  = 0
         DAT_LOOP: DO JNLV = 1, ICMNLV
           ILEV = ICURPO+ICMHLN+(JNLV-1)*ICMBLN
           IVAR = INTREA(ROBSAR(ILEV+NCMVNM))
+
+!  check u/v consistency rejection under LMFSCREEN
+
+          IF ( LMFSCREEN ) THEN
+            IF ( IVAR.NE.NVNUMB(1) .AND. IVAR.NE.NVNUMB(57) .AND.
+     &           IVAR.NE.NVNUMB(2) .AND. IVAR.NE.NVNUMB(57)       )
+     &        ICDUV(JNLV) = 1 
+            IF ( ( IVAR.EQ.NVNUMB(1) .OR. IVAR.EQ.NVNUMB(56) .OR.
+     &             IVAR.EQ.NVNUMB(2) .OR. IVAR.EQ.NVNUMB(57)      ) 
+     &           .AND. ICDUV(JNLV).EQ.0 ) THEN
+              IPW1        = ILEV
+              INW1        = JNLV
+              ICDUV(INW1) = 1
+              ZPPP1       = ROBSAR(ILEV+NCMPPP)
+              IVAR2       = INTREA(ROBSAR(ILEV+ICMBLN+NCMVNM))
+              IUVOK       = 0
+              IF ( IVAR2.EQ.NVNUMB(1) .OR. IVAR2.EQ.NVNUMB(58) .OR.
+     &             IVAR2.EQ.NVNUMB(2) .OR. IVAR2.EQ.NVNUMB(57)    ) THEN
+                ZPPP2 = ROBSAR(ILEV+ICMBLN+NCMPPP)
+                IF ( ABS(ZPPP1-ZPPP2).LE.5 ) THEN
+                  IPW2        = ILEV+ICMBLN
+                  INW2        = JNLV+1
+                  ICDUV(INW2) = 1                  
+                  IUVOK       = 1
+                ENDIF
+              ENDIF
+              IF ( IUVOK.EQ.0 .AND. JNLV.LT.ICMNLV ) THEN
+                DO JNLVB=JNLV+1,ICMNLV
+                  IF ( ICDUV(JNLVB).EQ.1 ) CYCLE
+                  ILEVB = ICURPO+ICMHLN+(JNLVB-1)*ICMBLN
+                  IVARB = INTREA(ROBSAR(ILEVB+NCMVNM))
+                  IF ( IVARB.EQ.NVNUMB(1) .OR. IVARB.EQ.NVNUMB(58) .OR.
+     &                 IVARB.EQ.NVNUMB(2) .OR. IVARB.EQ.NVNUMB(57) )THEN
+                    ZPPP2 = ROBSAR(ILEVB+NCMPPP)
+                    IF ( ABS(ZPPP1-ZPPP2).LE.5 ) THEN
+                      IPW2        = ILEVB
+                      INW2        = JNLVB
+                      ICDUV(INW2) = 1                  
+                      IUVOK       = 1
+                    ENDIF
+                  ENDIF
+                ENDDO
+              ENDIF
+              IF ( IUVOK.EQ.1 ) THEN
+                CALL GEDSTA(ROBSAR(ICURPO+1),ICMRLN,INW1,INSTA,IDSTA)
+                CALL GEDSTA(ROBSAR(ICURPO+1),ICMRLN,INW2,INSTA,IDSTAB)
+                IF ( IDSTA(1).EQ.1 .AND. IDSTAB(1).NE.1 ) THEN
+                  ROBSAR(IPW1+NCMDSTA) = ROBSAR(IPW2+NCMDSTA)
+                ELSE IF ( IDSTAB(1).EQ.1 .AND. IDSTA(1).NE.1 ) THEN
+                  ROBSAR(IPW2+NCMDSTA) = ROBSAR(IPW1+NCMDSTA)
+                ENDIF
+              ENDIF
+            ENDIF
+          ENDIF 
 !*
 !           2.6   INCREASE COUNTER IF DATUM STATUS REJECTED/BLACKLISTED
 
@@ -170,15 +214,17 @@
 !*
 !           2.7   REJECT TOVS THICKNESSES IF "NOT PREDEFINED LAYER"
 
-          IF(IOBTYP.EQ.NSATEM .AND. IVAR.EQ.NVNUMB( 4)) THEN
-            CALL GEDEVE2(ROBSAR(ICURPO+1),ICMRLN,JNLV,IDATEV2)
-            IF(IDATEV2(1).EQ.1) THEN
-              CALL CHDSTA(ROBSAR(ICURPO+1),ICMRLN,JNLV,'  REJECT')
-              INRJLV = INRJLV + 1
-              IF(LSCDPR) THEN
-                WRITE(NULOUT,'('' TOVS DAT.EV2: '',32(I1,1X))') IDATEV2
+          IF ( .NOT.LMFSCREEN ) THEN
+            IF(IOBTYP.EQ.NSATEM .AND. IVAR.EQ.NVNUMB( 4)) THEN
+              CALL GEDEVE2(ROBSAR(ICURPO+1),ICMRLN,JNLV,IDATEV2)
+              IF(IDATEV2(1).EQ.1) THEN
+                CALL CHDSTA(ROBSAR(ICURPO+1),ICMRLN,JNLV,'  REJECT')
+                INRJLV = INRJLV + 1
+                IF(LSCDPR) THEN
+                 WRITE(NULOUT,'('' TOVS DAT.EV2: '',32(I1,1X))') IDATEV2
+                ENDIF
+                CYCLE DAT_LOOP
               ENDIF
-              CYCLE DAT_LOOP
             ENDIF
           ENDIF
 !*

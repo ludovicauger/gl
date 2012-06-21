@@ -53,6 +53,7 @@
 !       M. Fisher   96-08-01 - Vectors optionally in memory
 !       M. Fisher   96-11-26 - Use yom_distributed_vectors
 !       M.Hamrud    98-01-10 - Minimisation fully parallelized
+!       E.Andersson 98-05-19 - Sigma_b and BgQC for radiances
 
 !-----------------------------------------------------------------------
 
@@ -60,12 +61,12 @@
       USE YOMDIM   , ONLY : NFLSUR   ,NSEFRE   ,NS3D     ,NS2D
       USE YOMSP    , ONLY : SPA3     ,SPA2
       USE YOMLAP   , ONLY : NSPINDX
-      USE YOMCT0   , ONLY : LFDBOP
+      USE YOMCT0   , ONLY : LFDBOP   ,LOBS
       USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,SCALP    ,SCALPSQRT
       USE YOMIOS   , ONLY : NWKCGL   ,NEVCGL   ,NPCCGL   ,NBLCGL   ,
      &            NNBCGL
       USE YOMVAR   , ONLY : MCGLVEC  ,LMPCGL   ,LTWCGL   ,LWRIEVEC ,
-     &            LIOPCCGL ,LIOWKCGL ,LIOEVCGL
+     &            LIOPCCGL ,LIOWKCGL ,LIOEVCGL ,LBGM
       USE YOMJG    , ONLY : LSUBFG
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,VCGLWK   ,VCGLEV   ,
@@ -73,11 +74,12 @@
       USE YOMMP    , ONLY : NOUTTYPE
       USE YOMIO    , ONLY : LPPTSF
       USE YOMCAIN  , ONLY : CAIN
+      USE YOMVRTL  , ONLY : L131TL
       USE YOM_DISTRIBUTED_VECTORS
 
       implicit logical (l)
 
-      real zp(NBLCGL,NNBCGL),pq(NBLCGL,NNBCGL),py(NBLCGL,NNBCGL),
+      real pq(NBLCGL,NNBCGL),py(NBLCGL,NNBCGL),
      &     zlam(kmxvec),zmat(kmxvec,kmxvec),
      &     zave3d(NFLSUR,NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS3D),
      &     zave2d(NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS2D)
@@ -189,6 +191,13 @@
         call SUPP (' ')
       endif
 
+!--- Take bg to Fourier space.
+      IF(.NOT.LBGM) call STEPO('BE0000000')
+
+      LL131TL=L131TL
+      LLOBS=LOBS
+      L131TL=.FALSE.
+      LOBS=.FALSE.
       do jj=1,invtot
         MCGLVEC = jj
 
@@ -209,7 +218,13 @@
         call CHAVARIN
         LSUBFG = .true.
 
-        call STEPO ('0AA00B000')
+!--- Integrate TL model
+        IF(LBGM) call CNT3TL
+
+!--- transform to grid space and accumulate
+!--- radiance computation needs trajectory, so use TL routines.
+
+        call STEPOTL('0AA00B000')
 
         if (LWRIEVEC) then
           call wrmlpp ('?')
@@ -217,6 +232,8 @@
           call PPCLOSE
         endif
       ENDDO
+      L131TL=LL131TL
+      LOBS=LLOBS
 
       if (LWRIEVEC) then
         LTWCGL = .false.

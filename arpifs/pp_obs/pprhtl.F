@@ -107,6 +107,7 @@
 
 
       DO JL=KSTART,KPROF
+        ZRHF5(JL,0)=ZRHF5(JL,1)
         ZRHF(JL,0)=ZRHF(JL,1)
       ENDDO
 

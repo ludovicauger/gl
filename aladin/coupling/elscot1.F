@@ -48,11 +48,12 @@
 !        Modified : 95-06-03  F90-LD
 !        Modified : 96-06-11  L.D. ->AL06
 !        Modified 98-06-15 : P. Le Moigne (AL09, add pointers for ozone)
+!        Modified 98-12-02: C. Fischer - test the call to ESC2R for TL model
 !----------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LMESSP   ,LRUBC   ,LCANARI
+      USE YOMCT0   , ONLY : LMESSP   ,LRUBC    ,LCANARI  ,NCONF
       USE YOMDYN   , ONLY : NLOSP            
-      USE YEMCT0   , ONLY : LEIOLS
+      USE YEMCT0   , ONLY : LEIOLS   ,NECOTL
       USE YOMDIM   , ONLY : NDLON    ,NFLEVG   ,NFPASS   ,NPROMA
       USE YEMDIM   , ONLY : NG3D3    ,NG2D3    ,NGALEF
       USE YOMSC2   , ONLY : NCIST    ,NCIEND
@@ -126,7 +127,12 @@
 !        --------------
 
       ITIMLEV=1
-      CALL ESC2R(ITIMLEV,LEIOLS,KGL,IFIELDS,ZGT3,NDLON)
+      LLNO_TIME_INTER=(NECOTL.NE.-1).AND.(NCONF.EQ.401.OR.
+     & NCONF.EQ.501.OR.NCONF.EQ.601)
+
+      IF (.NOT.LLNO_TIME_INTER) THEN
+        CALL ESC2R(ITIMLEV,LEIOLS,KGL,IFIELDS,ZGT3,NDLON)
+      ENDIF
 
 !-----------------------------------------------------------------------
 !*     4. RELAXATION AND DOUBLY PERIODICISATION
@@ -146,30 +152,6 @@
         IFIN=NPROMA/NDLON
         IST = 1
         IEND=NCIEND(KGL)-NCIST(KGL)+1
-      ENDIF
-      IF (CDCONF4.EQ.'N'.AND.LRUBC) THEN
-        DO JROF=IST,IEND
-          ZPREH(JROF,NFLEVG)=ZGT3(JROF,ISPT3)
-          IF(ZGT3(JROF,ISPT3).EQ.0.) THEN
-            ZPREH(JROF,NFLEVG)=ZGT3(IST,ISPT3)
-          ENDIF
-          ZPHI(JROF,NFLEVG)=POROG(JROF)
-        ENDDO
-        IF(NLOSP.EQ.0) THEN                    
-          DO JROF=IST,IEND
-            ZPREH(JROF,NFLEVG)=EXP(ZPREH(JROF,NFLEVG))
-          ENDDO
-        ENDIF
-
-        CALL GPPREH(NDLON,IST,IEND,NFLEVG,VAH,VBH,ZPREH)
-        CALL GPXYB(NDLON,IST,IEND,NFLEVG,VDELB,VC,
-     &             ZPREH,ZDUM,ZDUM,ZLNPR,ZALPH,
-     &             ZDUM,ZDUM,ZDUM)
-        CALL GPRCP(NDLON,IST,IEND,NFLEVG,ZGT3(1,IQT3),ZGT3(1,IIT3),
-     &             ZGT3(1,ILT3),ZCP,ZR,ZKAP)
-        CALL GPGEO(NDLON,IST,IEND,NFLEVG,ZPHI,ZDUM,
-     &             ZGT3(1,ITT3),ZR,ZLNPR,ZALPH)
-        ZGT3(:,ISPT3)=ZPHI(:,0)
       ENDIF
       CALL ESRLXT1(CDCONF4,NDLON,IST,IEND,NFLEVG,NGALEF
      & ,PALFA,PGM

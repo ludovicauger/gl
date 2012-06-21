@@ -82,7 +82,7 @@
 !:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 
-      SUBROUTINE BIAIS_CONTROL_2(KNBTOT,PTOVS,PTMROG,PTSROG)
+      SUBROUTINE BIAIS_CONTROL_2(KNBTOT,PTOVS,KTSEL,PTMROG,PTSROG)
 
 !=====================================================================
 !  Objet : Verification des donnees d'entree pour scan
@@ -99,7 +99,7 @@
       USE YOMBIAIS
       IMPLICIT LOGICAL(L)
 
-      INTEGER, INTENT(IN) :: KNBTOT
+      INTEGER, INTENT(IN) :: KNBTOT, KTSEL(KNBTOT)
       TYPE (DATA_TOVS), INTENT(IN) :: PTOVS(KNBTOT)
       REAL, INTENT(OUT) :: PTMROG(NBCANO), PTSROG(NBCANO)
       INTEGER ITNB(NBCANO)
@@ -112,6 +112,7 @@
 !  - 1 -  Calcul moyenne et ecart-type general
 
       doobs : DO JO=1,KNBTOT
+	IF( KTSEL(JO) == 0 ) CYCLE doobs
         docanal : DO JC=1,NBCANO
           IF ( .NOT.LBIAIS_QC_0(JC,PTOVS(JO)) ) CYCLE docanal
           PTMROG(JC)=PTMROG(JC)+PTOVS(JO)%VTB(2,JC)
@@ -137,7 +138,7 @@
 !:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 
-      SUBROUTINE BIAIS_CONTROL_3(KNBTOT,PTOVS,PTMROG,PTSROG)
+      SUBROUTINE BIAIS_CONTROL_3(KNBTOT,PTOVS,KTSEL,PTMROG,PTSROG)
 
 !=====================================================================
 !  Objet : Verification des donnees d'entree pour coeff
@@ -145,6 +146,7 @@
 !  Arguments =
 !     Entrees : KNBTOT = nb d'obs total a utiliser
 !               PTOVS = données tovs
+!               KTSEL = valeurs à utiliser (1)  rejet (0)
 !     Sortie  : PTMROG, PTSROG = moy et sigma du rogue test
 !
 !=====================================================================
@@ -154,7 +156,7 @@
       USE YOMBIAIS
       IMPLICIT LOGICAL(L)
 
-      INTEGER, INTENT(IN) :: KNBTOT
+      INTEGER, INTENT(IN) :: KNBTOT, KTSEL(KNBTOT)
       TYPE (DATA_TOVS), INTENT(IN) :: PTOVS(KNBTOT)
       REAL, INTENT(OUT) :: PTMROG(NBCANO), PTSROG(NBCANO)
       INTEGER ITNB(NBCANO), ITHIN(3)
@@ -168,6 +170,7 @@
 !  - 1 -  Calcul moyenne et ecart-type general
 
       doobs : DO JO=1,KNBTOT
+	IF( KTSEL(JO) == 0 ) CYCLE doobs
         IS=PTOVS(JO)%NSCAN
         IF ((IS <= 2).OR.(IS >= NBSCAN-1)) CYCLE doobs
         IF( .NOT.LBIAIS_MASKRS(PTOVS(JO)%VLAT,PTOVS(JO)%VLON) ) 

@@ -101,48 +101,53 @@
 !*         2.      ADJOINT COMPUTATION
 !                  -------------------
       DO JL=KIDIA,KFDIA
-        ZRAT5=ZHUV/PAPHI5(JL)
-        ZCBN5=LOG(1.+(EXP(PBN5(JL))-1.)*ZRAT5)
-        ZCBS5=-(PBN5(JL)-PBM5(JL))*ZRAT5
-        ZCBU5=-LOG(1.+(EXP(PBN5(JL)-PBM5(JL))-1.)*ZRAT5)
-        IF(PRI5(JL).GE.0.) THEN
-          ZRED5=(ZCBN5+ZCBS5)/PBM5(JL)
-        ELSE
-          ZRED5=(ZCBN5+ZCBU5)/PBM5(JL)
-        ENDIF
+        IF (ZHUV.LT.PAPHI5(JL)) THEN
+          ZRAT5=ZHUV/PAPHI5(JL)
+          ZCBN5=LOG(1.+(EXP(PBN5(JL))-1.)*ZRAT5)
+          ZCBS5=-(PBN5(JL)-PBM5(JL))*ZRAT5
+          ZCBU5=-LOG(1.+(EXP(PBN5(JL)-PBM5(JL))-1.)*ZRAT5)
+          IF(PRI5(JL).GE.0.) THEN
+            ZRED5=(ZCBN5+ZCBS5)/PBM5(JL)
+          ELSE
+            ZRED5=(ZCBN5+ZCBU5)/PBM5(JL)
+          ENDIF
 
-        ZRED=0.
-        ZCBN=0.
-        ZCBS=0.
-        ZCBU=0.
-        ZRAT=0.
-        PVB(JL)=PVB(JL)+ZRED5*PV10M(JL)
-        ZRED=ZRED+PVB5(JL)*PV10M(JL)
-        PUB(JL)=PUB(JL)+ZRED5*PU10M(JL)
-        ZRED=ZRED+PUB5(JL)*PU10M(JL)
-        IF(PRI5(JL).GE.0.) THEN
-          ZCBN=ZCBN+1./PBM5(JL)*ZRED
-          ZCBS=ZCBS+1./PBM5(JL)*ZRED
-          PBM(JL)=PBM(JL)-(ZCBN5+ZCBS5)/PBM5(JL)**2*ZRED
+          ZRED=0.
+          ZCBN=0.
+          ZCBS=0.
+          ZCBU=0.
+          ZRAT=0.
+          PVB(JL)=PVB(JL)+ZRED5*PV10M(JL)
+          ZRED=ZRED+PVB5(JL)*PV10M(JL)
+          PUB(JL)=PUB(JL)+ZRED5*PU10M(JL)
+          ZRED=ZRED+PUB5(JL)*PU10M(JL)
+          IF(PRI5(JL).GE.0.) THEN
+            ZCBN=ZCBN+1./PBM5(JL)*ZRED
+            ZCBS=ZCBS+1./PBM5(JL)*ZRED
+            PBM(JL)=PBM(JL)-(ZCBN5+ZCBS5)/PBM5(JL)**2*ZRED
+          ELSE
+            ZCBN=ZCBN+1./PBM5(JL)*ZRED
+            ZCBU=ZCBU+1./PBM5(JL)*ZRED
+            PBM(JL)=PBM(JL)-(ZCBN5+ZCBU5)/PBM5(JL)**2*ZRED
+          ENDIF
+          PBN(JL)=PBN(JL)-1./(1.+(EXP(PBN5(JL)-PBM5(JL))-1.)*ZRAT5)*
+     &     EXP(PBN5(JL)-PBM5(JL))*ZRAT5*ZCBU
+          PBM(JL)=PBM(JL)+1./(1.+(EXP(PBN5(JL)-PBM5(JL))-1.)*ZRAT5)*
+     &     EXP(PBN5(JL)-PBM5(JL))*ZRAT5*ZCBU
+          ZRAT=ZRAT-1./(1.+(EXP(PBN5(JL)-PBM5(JL))-1.)*ZRAT5)*
+     &     (EXP(PBN5(JL)-PBM5(JL))-1.)*ZCBU
+          PBN(JL)=PBN(JL)-ZRAT5*ZCBS
+          PBM(JL)=PBM(JL)+ZRAT5*ZCBS
+          ZRAT=ZRAT-(PBN5(JL)-PBM5(JL))*ZCBS
+          PBN(JL)=PBN(JL)+1./(1.+(EXP(PBN5(JL))-1.)*ZRAT5)*
+     &     EXP(PBN5(JL))*ZRAT5*ZCBN
+          ZRAT=ZRAT+1./(1.+(EXP(PBN5(JL))-1.)*ZRAT5)*
+     &     (EXP(PBN5(JL))-1.)*ZCBN
+          PAPHI(JL)=PAPHI(JL)-ZHUV/PAPHI5(JL)**2*ZRAT
         ELSE
-          ZCBN=ZCBN+1./PBM5(JL)*ZRED
-          ZCBU=ZCBU+1./PBM5(JL)*ZRED
-          PBM(JL)=PBM(JL)-(ZCBN5+ZCBU5)/PBM5(JL)**2*ZRED
+          PUB(JL)=PUB(JL)+PU10M(JL)
+          PVB(JL)=PVB(JL)+PV10M(JL)
         ENDIF
-        PBN(JL)=PBN(JL)-1./(1.+(EXP(PBN5(JL)-PBM5(JL))-1.)*ZRAT5)*
-     &   EXP(PBN5(JL)-PBM5(JL))*ZRAT5*ZCBU
-        PBM(JL)=PBM(JL)+1./(1.+(EXP(PBN5(JL)-PBM5(JL))-1.)*ZRAT5)*
-     &   EXP(PBN5(JL)-PBM5(JL))*ZRAT5*ZCBU
-        ZRAT=ZRAT-1./(1.+(EXP(PBN5(JL)-PBM5(JL))-1.)*ZRAT5)*
-     &   (EXP(PBN5(JL)-PBM5(JL))-1.)*ZCBU
-        PBN(JL)=PBN(JL)-ZRAT5*ZCBS
-        PBM(JL)=PBM(JL)+ZRAT5*ZCBS
-        ZRAT=ZRAT-(PBN5(JL)-PBM5(JL))*ZCBS
-        PBN(JL)=PBN(JL)+1./(1.+(EXP(PBN5(JL))-1.)*ZRAT5)*
-     &   EXP(PBN5(JL))*ZRAT5*ZCBN
-        ZRAT=ZRAT+1./(1.+(EXP(PBN5(JL))-1.)*ZRAT5)*
-     &   (EXP(PBN5(JL))-1.)*ZCBN
-        PAPHI(JL)=PAPHI(JL)-ZHUV/PAPHI5(JL)**2*ZRAT
         PU10M(JL)=0.
         PV10M(JL)=0.
       ENDDO

@@ -49,29 +49,32 @@
      &            NSTOP    ,NTSPL    ,NQUAD    ,N2DINI   ,NSPPR    ,
      &            NFRPOS   ,NFRISP   ,NFRHIS   ,N3DINI   ,NFRGDI   ,
      &            NFRSDI   ,NCNTVAR  ,NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,
-     &            NFRDHP   ,NFRCO    ,NOPGMR   ,NPROC    ,NPROCA   ,
-     &            NPROCB   ,NOUTPUT  ,NMESSP   ,NPRINTLEV,NI0      ,
-     &            NI1      ,NFRMASSCON,NPRGPNS  ,NPRGPEW  ,NPRTRW   ,
-     &            NPRTRNS  ,NPRTRV   ,NPROCK   ,LCRAYPVP ,LMLTSK   ,
+     &            NFRDHP   ,NFRCO    ,NOPGMR   ,NPROC    ,
+     &            NOUTPUT  ,NMESSP   ,NPRINTLEV,NI0      ,NFRMASSCON,
+     &            NI1      ,NPRGPNS  ,NPRGPEW  ,NPRTRW   ,
+     &            NPRTRNS  ,NPRTRV   ,NPRTRM   ,NPRTRN   ,NPROCK   ,
+     &            LCRAYPVP ,LMLTSK   ,
      &            LNOR     ,LMPLOT   ,LGRBOP   ,LIOLPOL  ,LIOFOU1  ,
      &            LIOFOU2  ,LIOTMDT  ,LIODTND  ,LIOFOU15 ,LIOGPP   ,
      &            LIOGP5   ,LIOCFU   ,LIOXFU   ,LIOHOU   ,LIOPIN   ,
-     &            LIOGPUA  ,LCOORD   ,LARPEGEF ,LSMSSIG  ,LMULC2   ,
+     &            LIOGPUA  ,LCOORD   ,LARPEGEF ,LSMSSIG  ,
      &            LSEPPH   ,LFROG    ,LSLAG    ,LAPRXPK  ,
-     &            LMLTTH   ,LTWOTL   ,LFPOS    ,LAGHIS   ,LIOGAUX  ,
+     &            LTWOTL   ,LFPOS    ,LAGHIS   ,LIOGAUX  ,
      &            LOPDIS   ,LVENIN   ,LREGETA  ,LSPRT    ,LNHDYN   ,
      &            LCANARI  ,LOLDPP   ,LADJORO  ,LTRAJ    ,LTRAJGG  ,
      &            LGUESS   ,LCVROSS  ,LOBS     ,LOBSC1   ,LOBSREF  ,
      &            LOBSIO   ,LSIMOB   ,LSIMUL   ,LMDYPP   ,LELAM    ,
      &            LRPLANE  ,LFBDAP   ,LSIDG    ,LCUD     ,LMESSP   ,
      &            LIOSPEC  ,LIOSPBUF ,LBACKG   ,LMINIM   ,LSCREEN  ,
-     &            LCOMTIM  ,LREFOUT  ,LIOSSU   ,LIOSCF   ,LIOSXF   ,
+     &            LREFOUT  ,LIOSSU   ,LIOSCF   ,LIOSXF   ,
      &            LIOSUA   ,LGPOROG  ,LRFRIC   ,LMPDIAG  ,LALLOPR  ,
      &            LSITRIC  ,LNOBGON  ,LBLEND   ,LRETC    ,LWRTC    ,
      &            LREFGEN
       USE YOMMP    , ONLY : MYPROC   ,NPRCIDS  ,LPARALLEL
       USE YOMMPI   , ONLY : MINTET   ,MREALT 
       USE YOMTAG   , ONLY : MT_DISTRIBUTED_VECTOR
+      USE YOMSTATS , ONLY : LSTATS   ,LSTATSCPU,LSYNCSTATS,
+     & LDETAILED_STATS
       USE YOM_DISTRIBUTED_VECTORS
 
       IMPLICIT LOGICAL (L)
@@ -109,6 +112,12 @@
       lmpdiag=.false.
       idv_chunk_size = 1023
 
+      lstats = .false.
+      lstatscpu = .false.
+      lsyncstats = .true.
+      ldetailed_stats = .false.
+      
+
       call posnam(kulnam,'NAMPAR0')
       read(kulnam,nampar0)
       call posnam(kulnam,'NAMCT0')
@@ -142,9 +151,9 @@
 
             isqr=int(sqrt(real(nproc)))+1
             do ja=1,isqr
-              if (nproc/ja*ja.eq.nproc) nprgpns=ja 
+              if (nproc/ja*ja.eq.nproc) nprgpew=ja 
             enddo
-            nprgpew=nproc/nprgpns
+            nprgpns=nproc/nprgpew
           endif
         endif
 
@@ -152,6 +161,10 @@
         nproc=1
         nprgpns=1
         nprgpew=1
+        if(lstats)then
+          call abor1(
+     &     'sumpini:lstats=true incompatible with lmessp=.false.')
+        endif
       endif
 
 !    define dependent processor numbers if necessary
@@ -160,15 +173,13 @@
         if (nproc.gt.0.and.nprtrw*nprtrv.ne.nproc) call abor1(
      &   'sumpini: inconsistency between nprtrw, nprtrv, and nproc')
       else
-        nprtrw=nprgpns
-        nprtrv=nprgpew
+!           default choice for vector based hardware
+        nprtrw=nproc
+        nprtrv=1
       endif
       nprtrns=nprtrw
-! *******************************************8
-!   TEMPORARY
-      nproca=nprgpns
-      nprocb=nprgpew
-! *******************************************8
+      nprtrm =nprtrw
+      nprtrn =nprtrv
 
 !    Allocate arrays used in initial phase of distributed memory control
 
@@ -179,6 +190,9 @@
       call su0dminit
       call sutag
       call sumpi
+      if(lstats) then
+        call sustats
+      endif
       call setup_distvec(nproc,myproc,mintet,mrealt,
      & mt_distributed_vector,idv_chunk_size,nprcids)
 

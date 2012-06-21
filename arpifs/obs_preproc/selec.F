@@ -35,6 +35,7 @@
 !**   MODIFICATIONS
 !     -------------
 !     Per Unden       1997-10-23 : Use all non-duplicated levels
+!     Heikki Jarvinen 1998-08-20 : Bugfix for using significant levels
 
 !     ------------------------------------------------------------------
 
@@ -46,7 +47,8 @@
      &            NCMPILID ,NTLIDBP  ,NTDPABP  ,NTDPAOC  ,NTCPABP  ,
      &            NTCPAOC  ,NTBPABP  ,NTBPAOC  ,NTAPABP  ,NTAPAOC  ,
      &            NPLIDBP  ,NPDPABP  ,NPDPAOC  ,NPCPABP  ,NPCPAOC  ,
-     &            NPBPABP  ,NPBPAOC  ,NPAPABP  ,NPAPAOC  ,NCMVNM
+     &            NPBPABP  ,NPBPAOC  ,NPAPABP  ,NPAPAOC  ,NCMVNM   ,
+     &            NCMPPP
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCOCTP , ONLY : NTEMP    ,NPILOT
       USE YOMANA   , ONLY : NANDAT   ,NANTIM
@@ -106,11 +108,13 @@
                 IRLN1 = INTREA(ROBSAR(ICURPO1+NCMRLN ))
                 ISEQ1 = INTREA(ROBSAR(IDATPO1+NCMESQN))
                 IVNM  = INTREA(ROBSAR(IDATPO1+NCMVNM ))
+                ZPP1  =        ROBSAR(IDATPO1+NCMPPP )
               ELSEIF(NVPOIN(JLEV,JVAR,J1,4).EQ.-1) THEN
                 LLOCAL1 =.FALSE.
                 IRLN1 = INTREA(RDISTR(ICURPO1+NCMRLN ))
                 ISEQ1 = INTREA(RDISTR(IDATPO1+NCMESQN))
                 IVNM  = INTREA(RDISTR(IDATPO1+NCMVNM ))
+                ZPP1  =        RDISTR(IDATPO1+NCMPPP )
               ELSE
                 CALL ABOR1(' SELEC: NVPOIN ARRAY CORRUPTED (1) ')
               ENDIF
@@ -123,12 +127,22 @@
                 LLOCAL2 =.TRUE.
                 IRLN2 = INTREA(ROBSAR(ICURPO2+NCMRLN ))
                 ISEQ2 = INTREA(ROBSAR(IDATPO2+NCMESQN))
+                ZPP2  =        ROBSAR(IDATPO2+NCMPPP )
               ELSEIF(NVPOIN(JLEV,JVAR,J2,4).EQ.-1) THEN
                 LLOCAL2 =.FALSE.
                 IRLN2 = INTREA(RDISTR(ICURPO2+NCMRLN ))
                 ISEQ2 = INTREA(RDISTR(IDATPO2+NCMESQN))
+                ZPP2  =        RDISTR(IDATPO2+NCMPPP )
               ELSE
                 CALL ABOR1(' SELEC: NVPOIN ARRAY CORRUPTED (2) ')
+              ENDIF
+!*
+!              2.1.3 CHECK WHETHER THIS PAIR IS POTENTIALLY REDUNDANT
+
+              IF(IVNM.NE.NVNUMB( 3)) THEN
+                IF(LSIGL) THEN
+                  IF(ZPP1.NE.ZPP2) CYCLE
+                ENDIF
               ENDIF
 !*
 !     ------------------------------------------------------------------
@@ -191,17 +205,9 @@
 
               ZDIST1 = GVDIST(JLEV,JVAR,J1)
               ZDIST2 = GVDIST(JLEV,JVAR,J2)
-              IF(IVNM.EQ.NVNUMB( 3)) THEN
+              IF(IVNM.EQ.NVNUMB( 3) .OR. .NOT.LSIGL) THEN
                 IF(ZDIST1.GT.ZDIST2) GOTO 41
                 IF(ZDIST1.LT.ZDIST2) GOTO 42
-              ELSE
-                IF(LSIGL) THEN
-                  IF(ZDIST1.GT.ZDIST2) CYCLE DATUM1_LOOP
-                  IF(ZDIST1.LT.ZDIST2) CYCLE DATUM2_LOOP
-                ELSE
-                  IF(ZDIST1.GT.ZDIST2) GOTO 41
-                  IF(ZDIST1.LT.ZDIST2) GOTO 42
-                ENDIF
               ENDIF
 !*
 !           3.4   4. PRIORITY: SIGNIFICANT LEVEL

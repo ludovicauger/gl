@@ -226,8 +226,8 @@
       WRITE(NULOUT,'('' Number of TL evolution    = '',I10)') NEIGEVO
       WRITE(NULOUT,'('' Norm definition NLANNORM: 1 for Tot energy'')')
       WRITE(NULOUT,'(''                           2     Kin energy'')')
-      WRITE(NULOUT,'(''                           3     vor-square'')')
-      WRITE(NULOUT,'(''                           4     psi-square'')')
+      WRITE(NULOUT,'(''                           3     vor-Square'')')
+      WRITE(NULOUT,'(''                           4     psi-Square'')')
       WRITE(NULOUT,'(''                           5     rot-kin en'')')
       WRITE(NULOUT,'(''                 NLANNORM= '',I10)') NLANNORM
       WRITE(NULOUT,'('' Coeff for q-term in tot-en= '',E26.20)') 

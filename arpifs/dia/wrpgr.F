@@ -76,7 +76,7 @@
       IB1PAR(6 )=0
       IB1PAR(7 )=0
       IB1PAR(8 )=0
-      IB1PAR(9 )=MOD(KYEAR,100)
+      IB1PAR(9 )=KYEAR
       IB1PAR(10)=KMONTH
       IB1PAR(11)=KDAY
       IB1PAR(12)=KHOUR

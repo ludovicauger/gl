@@ -79,6 +79,8 @@
 !**   MODIFICATIONS
 !     -------------
 !        H. Jarvinen 12 Dec 1996 : A modified subroutine call
+!     98-05-15 Erik Andersson - Changed BgQC limits, in namelist.
+
 !     ------------------------------------------------------------------
 
 
@@ -100,10 +102,10 @@
       USE YOMSCC   , ONLY : LSCDPR
       USE YOMNMCOD , ONLY : NPRESVC
       USE YOMNMEV  , ONLY : NR1EVENT ,ND1EVENT
-      USE YOMFGLIM , ONLY : RMULWF   ,RAVRWS   ,RDF060   ,RDF090   ,
-     &            RDF120
+      USE YOMFGLIM , ONLY : RAVRWS   ,RDF060   ,RDF090   ,RDF120
       USE YOMRPLIM , ONLY : RP700
       USE YOMTHLIM , ONLY : RSCAWLI  ,RSCATLI
+      USE YOMCOSJO , ONLY : RBGQC
 
       IMPLICIT LOGICAL(L)
 
@@ -292,6 +294,7 @@
       ZVFOE = ZVFOE/ZVFGE
       ZUDEP = ZUDEP/ZUFGE
       ZVDEP = ZVDEP/ZVFGE
+      IVAR=1
 !*
 !           4.2   SETUP EQUATION
 
@@ -303,20 +306,9 @@
       ZREJMOD = 1.0
       IFLAG   = NFLLIM(0)
 !*
-!           4.3.1 DRIBU
-
-      IF(IOBTYP.EQ.NDRIBU) THEN
-        ZREJMOD = 0.50
-!*
-!           4.3.2 PILOT
-
-      ELSEIF(IOBTYP.EQ.NPILOT) THEN
-        ZREJMOD = 0.80
-!*
 !           4.4  AIREP
 
-      ELSEIF(IOBTYP.EQ.NAIREP) THEN
-        ZREJMOD = 0.50
+      IF(IOBTYP.EQ.NAIREP) THEN
 !*
 !              4.4.1   REJECT AIREP WITH ZERO WIND SPEED
 
@@ -329,12 +321,11 @@
 !           4.5  SATOB
 
       ELSEIF(IOBTYP.EQ.NSATOB) THEN
-        ZREJMOD = 0.1
 !*
 !              4.5.1   RELAX FLAG LIMIT FOR LOW LEVEL SATOB
 
         IF(IVCO.EQ.NPRESVC .AND. ZPPP.GT.RP700) THEN
-          ZREJMOD = 0.2
+          ZREJMOD = 2.0
         ENDIF
 !*
 !              4.5.2   RELAX FLAG LIMIT FOR METEOSAT IN SH EXTRATROPICS
@@ -343,7 +334,7 @@
         IF(ZOBLAT.LE.-ZREJLAT) THEN
           CALL RTOC(PREPORT(NCMSID ),CLSTID,8)
           IF(CLSTID.EQ.'     004'.OR.CLSTID.EQ.'     005') THEN
-            ZREJMOD = 0.2
+            ZREJMOD = 2.0
             IF(LSCDPR) THEN
               WRITE(*,*) ' FGWND: RELAX FLAG LIMIT FOR METEOSAT 4&5 '
             ENDIF
@@ -362,17 +353,17 @@
 !                 4.5.3.1   MORE TOLERANT FOR LOW LEVEL WINDS
 
           IF(IVCO.EQ.NPRESVC .AND. ZPPP.GT.RP700) THEN
-            ZREJMOD = 0.15
+            ZREJMOD = 1.50
 !*
 !                 4.5.3.2   ASYMMETRIC CHECK MORE TOLERANT IN TROPICS
 
           ELSEIF(ABS(ZOBLAT).LE.ZREJLAT) THEN
-            ZREJMOD = 0.07
+            ZREJMOD = 0.7
 !*
 !                 4.5.3.3   OTHERWISE SPEED DEPENDENT ASYMMETRIC LIMIT
 
           ELSE
-            ZREJMOD = -0.00125*ZWNDFG + 0.075
+            ZREJMOD = -0.0125*ZWNDFG + 0.75
             IF(ZREJMOD.LT.0.) ZREJMOD = 0.
           ENDIF
         ENDIF
@@ -380,13 +371,13 @@
 !           4.6  SCATT. DO NOT APPLY ANY FIRST GUESS CHECK, YET.
 
       ELSEIF(IOBTYP.EQ.NSCATT) THEN
-        ZREJMOD = 1000.0
+        IVAR=20
       ENDIF
 !*
 !           4.7   TEST THE ERROR LIMIT
 
       DO JFLAG = 1, 3
-        ZRHSIDE = ZRIGHT*RMULWF(JFLAG)*ZREJMOD
+        ZRHSIDE = ZRIGHT*RBGQC(IVAR,IOBTYP,JFLAG)*ZREJMOD
         IF(ZLEFT .GT. ZRHSIDE) IFLAG = JFLAG
       ENDDO
 !*

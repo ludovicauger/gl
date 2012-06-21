@@ -85,6 +85,9 @@
       DOUBLE PRECISION DLH(0:KNSMAX)
       INTEGER IRDEB(0:KNSMIN)
 
+      INTEGER, PARAMETER :: JPKS=KIND(PNM)
+      INTEGER, PARAMETER :: JPKD=KIND(DDPNM)
+
 !     ------------------------------------------------------------------
 
 !*        1. Initialisations.
@@ -105,22 +108,24 @@
 
       DO JN=3,KNSMAX
         DO JM=2,JN-1
-          DLC(JN,JM)=DSQRT((DBLE(2*JN+1)*DBLE(JN+JM-1)*DBLE(JN+JM-3))
-     &     /(DBLE(2*JN-3)*DBLE(JN+JM)*DBLE(JN+JM-2)))
-          DLD(JN,JM)=DSQRT((DBLE(2*JN+1)*DBLE(JN+JM-1)*DBLE(JN-JM+1))
-     &     /(DBLE(2*JN-1)*DBLE(JN+JM)*DBLE(JN+JM-2)))
-          DLE(JN,JM)=DSQRT(DBLE((2*JN+1)*(JN-JM))
-     &     /DBLE((2*JN-1)*(JN+JM)))
+          DLC(JN,JM)=SQRT((REAL(2*JN+1,JPKD)*REAL(JN+JM-1,JPKD)*
+     &     REAL(JN+JM-3,JPKD))
+     &     /(REAL(2*JN-3,JPKD)*REAL(JN+JM,JPKD)*REAL(JN+JM-2,JPKD)))
+          DLD(JN,JM)=SQRT((REAL(2*JN+1,JPKD)*REAL(JN+JM-1,JPKD)*
+     &     REAL(JN-JM+1,JPKD))
+     &     /(REAL(2*JN-1,JPKD)*REAL(JN+JM,JPKD)*REAL(JN+JM-2,JPKD)))
+          DLE(JN,JM)=SQRT(REAL((2*JN+1)*(JN-JM),JPKD)
+     &     /REAL((2*JN-1)*(JN+JM),JPKD))
         ENDDO
       ENDDO
 
       DO JN=1,KNSMAX
-        DDA(JN)=DSQRT(DBLE(2*JN+1))
-        DLB(JN)=DSQRT(DBLE(2*JN+1)/DBLE(JN*(JN+1)))
-        DLF(JN)=DBLE(2*JN-1)/DBLE(JN)
-        DLG(JN)=DBLE(JN-1)/DBLE(JN)
-        DLH(JN)=DSQRT(DBLE(2*JN+1)/DBLE(2*JN))
-        DDI(JN)=DBLE(JN)
+        DDA(JN)=SQRT(REAL(2*JN+1,JPKD))
+        DLB(JN)=SQRT(REAL(2*JN+1,JPKD)/REAL(JN*(JN+1),JPKD))
+        DLF(JN)=REAL(2*JN-1,JPKD)/REAL(JN,JPKD)
+        DLG(JN)=REAL(JN-1,JPKD)/REAL(JN,JPKD)
+        DLH(JN)=SQRT(REAL(2*JN+1,JPKD)/REAL(2*JN,JPKD))
+        DDI(JN)=REAL(JN,JPKD)
       ENDDO
 
       DO JGL=1,KDGLX
@@ -131,7 +136,7 @@
         IF (LDPNM) THEN
           DO JM=0,KNSMIN
             DO JN=JM,KNSMAX
-              PNM(JGL,IRDEB(JM)+KNSMAX-JN)=SNGL(DDPNM(JM,JN))
+              PNM(JGL,IRDEB(JM)+KNSMAX-JN)=REAL(DDPNM(JM,JN),JPKS)
             ENDDO
           ENDDO
         ENDIF

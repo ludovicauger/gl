@@ -1,11 +1,11 @@
-      SUBROUTINE ESC2R(KTIMLEV,LDIO,IGL,KFIELDS,KPGA,KPROMA)
+      SUBROUTINE ESC2R(KTIMLEV,LDIO,KDGL,KFIELDS,PLSGA,KPROMA)
 
 
 !**** *ESC2R* - Read in Large scale gridpoint array from I/O file or buffer
 
 !     Purpose : Read in Large scale gridpoint array from I/O file or buffer
 !     -------   Interpolate lineary in time, and put in "local to a task"
-!                array  KPGA.
+!                array  PLSGA.
 
 !** Interface :
 !   ----------
@@ -14,12 +14,12 @@
 !              -------------------
 !                       KTIMLEV - 0 or 1 if called from time t0 or t1 resp.
 !                       LDIO - .TRUE. if I/O Scheme         (input)
-!                       IGL  - first y of packet            (input)
-!                       KCST
-!                       KBL
-!                       KFIELDS - number of horizontal fields in KPGA (input)
-!                       KPGA -  "local to a task" array (output)
-!              Implicit arguments :  None
+!                       KDGL  - first y of packet            (input)
+!                       KFIELDS - number of horizontal fields in PLSGA (input)
+!                       PLSGA -  "local to a task" array (output)
+!                       KPROMA - grid point buffer size
+!
+!              Implicit arguments :  A few ...
 !              -------------------
 !     Method.
 !     ------
@@ -42,10 +42,11 @@
 !          Modified : 96-06-11  L.D. ->AL06
 !ms        Modified : 97-05-??  M.Siroka : incremental DFI for LELAM
 !          Modified : 97-09-05  D.Dvorak -> quadratic interpolation of LBC
+!          Modified : 98-11-19  C.Fischer: cleaning
 !----------------------------------------------------------------------
 
-
-      USE YOMDIM   , ONLY : NDGSAG
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMDIM   , ONLY : NDGSAL
       USE YEMCT3   , ONLY : EWB1     ,EWB2     ,LESWLS
       USE YOMCT0   , ONLY : NCONF
       USE YEMGT3B  , ONLY : NBZONLW  ,NBZONLE  ,NELOEN   ,NBZONC   ,
@@ -57,7 +58,7 @@
 
       IMPLICIT LOGICAL(L)
 
-      REAL KPGA(KPROMA,KFIELDS)
+      REAL PLSGA(KPROMA,KFIELDS)
 
 !----------------------------------------------------------------------
 
@@ -65,8 +66,8 @@
 !        -----------
 
       IGT3=0
-      KPGA=0.
-      KCST=0
+      PLSGA=0.
+      ICST=0
       IROF=0
 
 !----------------------------------------------------------------------
@@ -110,14 +111,14 @@
       ENDIF
 
       IGT3=0
-      DO JGL=NDGSAG,IGL-1
-        DO I=1,NBZONLW(JGL)
+      DO JGL=NDGSAL,KDGL-1
+        DO JJ=1,NBZONLW(JGL)
           IGT3=IGT3+1
         ENDDO
-        DO I=1,NBZONLE(JGL)
+        DO JJ=1,NBZONLE(JGL)
           IGT3=IGT3+1
         ENDDO
-        DO I=1,NELOEN(JGL)
+        DO JJ=1,NELOEN(JGL)
           IGT3=IGT3+1
         ENDDO
       ENDDO
@@ -137,59 +138,63 @@
         ENDIF
 
         DO JFLD=1,KFIELDS
-          DO I=1,NBZONLW(IGL)
+          DO JJ=1,NBZONLW(KDGL)
             IGT3=IGT3+1
             IROF=IROF+1
             IF ( NCONF.EQ.701 ) THEN
-              KPGA(IROF,JFLD)=GT3BUF(ISTART2+KCST+IGT3)
+              PLSGA(IROF,JFLD)=GT3BUF(ISTART2+ICST+IGT3)
             ELSE
-              if (lQCPL) THEN
-                KPGA(IROF,JFLD)=ZWB1*GT3BUF(ISTART+KCST+IGT3)
-     &           +ZWB2*GT3BUF(2*ISTART+KCST+IGT3)+GT3BUF(KCST+IGT3)
+              if (LQCPL) THEN
+                PLSGA(IROF,JFLD)=ZWB1*GT3BUF(ISTART+ICST+IGT3)
+     &           +ZWB2*GT3BUF(2*ISTART+ICST+IGT3)+GT3BUF(ICST+IGT3)
               ELSE
-                KPGA(IROF,JFLD)=ZWB1*GT3BUF(ISTART1+KCST+IGT3)+
-     &           ZWB2*GT3BUF(ISTART2+KCST+IGT3)
+                PLSGA(IROF,JFLD)=ZWB1*GT3BUF(ISTART1+ICST+IGT3)+
+     &           ZWB2*GT3BUF(ISTART2+ICST+IGT3)
               ENDIF
             ENDIF
           ENDDO
-          DO I=1,NBZONC(IGL)
+          DO JJ=1,NBZONC(KDGL)
             IROF=IROF+1
-            KPGA(IROF,JFLD)=0.
+            PLSGA(IROF,JFLD)=0.
           ENDDO
-          DO I=1,NBZONLE(IGL)
+          DO JJ=1,NBZONLE(KDGL)
             IGT3=IGT3+1
             IROF=IROF+1
             IF ( NCONF.EQ.701 ) THEN
-              KPGA(IROF,JFLD)=GT3BUF(ISTART2+KCST+IGT3)
+              PLSGA(IROF,JFLD)=GT3BUF(ISTART2+ICST+IGT3)
             ELSE
               IF (LQCPL) THEN
-                KPGA(IROF,JFLD)=ZWB1*GT3BUF(ISTART+KCST+IGT3)
-     &           +ZWB2*GT3BUF(2*ISTART+KCST+IGT3)+GT3BUF(KCST+IGT3)
+                PLSGA(IROF,JFLD)=ZWB1*GT3BUF(ISTART+ICST+IGT3)
+     &           +ZWB2*GT3BUF(2*ISTART+ICST+IGT3)+GT3BUF(ICST+IGT3)
               ELSE
-                KPGA(IROF,JFLD)=ZWB1*GT3BUF(ISTART1+KCST+IGT3)+
-     &           ZWB2*GT3BUF(ISTART2+KCST+IGT3)
+                PLSGA(IROF,JFLD)=ZWB1*GT3BUF(ISTART1+ICST+IGT3)+
+     &           ZWB2*GT3BUF(ISTART2+ICST+IGT3)
               ENDIF
             ENDIF
           ENDDO 
-          DO I=1,NELOEN(IGL)
+          DO JJ=1,NELOEN(KDGL)
             IGT3=IGT3+1
             IROF=IROF+1
             IF ( NCONF.EQ.701 ) THEN 
-              KPGA(IROF,JFLD)=GT3BUF(ISTART2+KCST+IGT3)
+              PLSGA(IROF,JFLD)=GT3BUF(ISTART2+ICST+IGT3)
             ELSE
               IF (LQCPL) THEN
-                KPGA(IROF,JFLD)=ZWB1*GT3BUF(ISTART+KCST+IGT3)
-     &           +ZWB2*GT3BUF(2*ISTART+KCST+IGT3)+GT3BUF(KCST+IGT3)
+                PLSGA(IROF,JFLD)=ZWB1*GT3BUF(ISTART+ICST+IGT3)
+     &           +ZWB2*GT3BUF(2*ISTART+ICST+IGT3)+GT3BUF(ICST+IGT3)
               ELSE
-                KPGA(IROF,JFLD)=ZWB1*GT3BUF(ISTART1+KCST+IGT3)+
-     &           ZWB2*GT3BUF(ISTART2+KCST+IGT3)
+                PLSGA(IROF,JFLD)=ZWB1*GT3BUF(ISTART1+ICST+IGT3)+
+     &           ZWB2*GT3BUF(ISTART2+ICST+IGT3)
               ENDIF
             ENDIF
           ENDDO
           IROF=0
         ENDDO
-        KCST=IGT3
+        ICST=IGT3
       ELSE
+
+        WRITE(NULOUT,*) ' LDIO = TRUE IS NOT IMPLEMENTED IN ',
+     &   'ESC2R  --  CHECK YOUR LEIOLS NAMELIST PARAMETER'
+        CALL ABOR1('ESC2R: NO IO ON LARGE SCALE FIELDS')
 
       ENDIF
 

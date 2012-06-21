@@ -24,6 +24,7 @@
 !     -------------
 !     Name changed to PRTJO on 90-4-2: Jean Pailleux
 !     Names changed again            :  "     "
+!     Erik Andersson - 980818 : Introduced total ozone
 !     ------------------------------------------------------------------
 
       USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA
@@ -53,23 +54,22 @@
      &'  3   SOUTHERN HEMISPHERE'/1X,'EXCEPT FOR SAT DATA :'/1X,
      &'FOR SATOBS THE AREAS ARE :'/'  1   METEOSAT'/'  2   INDSAT'/
      &'  3   HIMAWARI'/'  4   GOES  '/'  5   undef '/1X,
-     &'FOR TOVS (TYPE 7 OR 10) THE AREAS ARE :'/
-     &'  1 SID1 M-Lat S'/'  2 SID1 ETrop L'/'  3 SID1 NPole S'/
-     &'  4 SID1 Tropl S'/'  5 SID1 Tropl L'/
-     &'  6 SID2 M-Lat S'/'  7 SID2 ETrop L'/'  8 SID2 NPole S'/
-     &'  9 SID2 Tropl S'/' 10 SID2 Tropl L'///)
+     &'FOR TOVS/SATEM/DMSP etc. (Obs type 7) ',
+     &'THE AREAS ARE ONE PER SATELLITE'///)
       WRITE (UNIT=KULOUT,FMT=9101)
- 9101 FORMAT(1X,'THE 20 OBSERVED VARIABLE TYPES ARE :'/
+ 9101 FORMAT(1X,'THE 25 OBSERVED VARIABLE TYPES ARE :'/
      &'  1   U WIND COMPONENT'/'  2   V WIND COMPONENT'/
      &'  3   DD WIND DIRECTION'/'  4   FF WIND SPEED'/
-     &'  5   DU WIND SHEAR COMPONENT'/'  6   DV WIND SHEAR COMPONENT'/
+     &'  5   XX NOT DEFINED'/'  6   XX NOT DEFINED'/
      &'  7   T TEMPERATURE'/'  8   Z GEOPOTENTIAL'/
      &'  9   DZ THICKNESS'/' 10   RH RELATIVE HUMIDITY'/
      &' 11   PWC'/' 12   TD DEW POINT'/' 13   RCL CLEAR RADIANCE'/
      &' 14   S0 SIGMA ZERO'/' 15   RW RAW RADIANCE'/
-     &' 16   Ps (SURFACE PRESSURE'/' 17 CLW CLOUD LIQUID WATER'/
-     &' 18   CC CLOUD COVER'/' 19 Q SPECIFIC HUMIDITY'/
-     &' 20   XX NOT DEFINED')
+     &' 16   PS SURFACE PRESSURE'/' 17   CLW CLOUD LIQUID WATER'/
+     &' 18   CC CLOUD COVER'/' 19   Q SPECIFIC HUMIDITY'/
+     &' 20   AUV AMBIGUOUS WIND'/' 21   XX NOT DEFINED'/
+     &' 22   XX NOT DEFINED'/' 23   TCW TOTAL COLUMN WATER'/
+     &' 24   TO3 TOTAL OZONE'/' 25   XX NOT DEFINED'/)
 
 !*       1.1. COST FUNCTION BY OBS/SUB-OBS TYPES ZFJOA1(2,NMXOTP,NMXSOBT).
 !             ---------------------------------------------------------
@@ -236,15 +236,15 @@
         WRITE(UNIT=KULOUT,FMT=9134) (ZFJOA3(2,JOBT,J),J=9,16)
       ENDDO
 
-      WRITE(UNIT=KULOUT,FMT=9136) (JVARO,JVARO =17,NMXVAR)
- 9136 FORMAT(///11X,'OBS VAR',7I14)
+      WRITE(UNIT=KULOUT,FMT=9136) (JVARO,JVARO =17,MIN(NMXVAR,24))
+ 9136 FORMAT(///11X,'OBS VAR',8I14)
       WRITE(UNIT=KULOUT,FMT=9132)
       DO JOBT =1,NMXOTP
         WRITE(UNIT=KULOUT,FMT=9137) JOBT,(ZFJOA3(1,JOBT,J),J=17,NMXVAR)
         WRITE(UNIT=KULOUT,FMT=9138) (ZFJOA3(2,JOBT,J),J=17,NMXVAR)
       ENDDO
- 9137 FORMAT(/,' OBS TYPE',I2,7X,7F14.3)
- 9138 FORMAT(18X,7F14.3)
+ 9137 FORMAT(/,' OBS TYPE',I2,7X,8F14.3)
+ 9138 FORMAT(18X,8F14.3)
 
 
       RETURN

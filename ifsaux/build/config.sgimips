@@ -1,0 +1,7 @@
+#
+#               configuration file for SGI f90
+#
+FC        = f90
+CC        = cc
+FFLAGS    = -c -r8 -I../module -cpp -r10000 -O3 -LIST:options=ON
+CCFLAGS	=	-c

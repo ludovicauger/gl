@@ -2,7 +2,7 @@
      &                 PSPDIVG,PSPTG,PSPSPG)
 
 
-      USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NPROCM   ,NPTRSV   ,
+      USE YOMMP    , ONLY : MYSETV   ,MYSETW   ,NPROCM   ,NPTRSV   ,
      &            NPTRSVF  ,NPSP
       USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
       USE YOMLUN   , ONLY : NULOUT
@@ -126,9 +126,9 @@
      &   .OR.NCONF.EQ.501.OR.NCONF.EQ.601.OR.NCONF.EQ.801)THEN
 
         IF (LDONEM) THEN
-          IOFF=NPTRSVF(MYSETB)-1
+          IOFF=NPTRSVF(MYSETV)-1
         ELSE
-          IOFF=NPTRSV(MYSETB)-1
+          IOFF=NPTRSV(MYSETV)-1
         ENDIF
         ISPCOL=KEND-KSTA+1
 
@@ -149,7 +149,7 @@
 !           do mass correction for shared memory when KM=0 or
 !                              for distributed memory on appropriate processor
             IF((LDONEM.AND.KM.EQ.0.AND.NPSP.EQ.1).OR.
-     &        (.NOT.LDONEM.AND.MYSETA.EQ.NPROCM(0).AND.NPSP.EQ.1)) THEN
+     &        (.NOT.LDONEM.AND.MYSETW.EQ.NPROCM(0).AND.NPSP.EQ.1)) THEN
               IF (NLOSP.EQ.0) THEN
 !                 ln(ps) : copy from XMSPT0=grid point average
                 GMASS0=XMSPT0
@@ -359,7 +359,7 @@
 ! Tricky: The PE that owns wavenumber 0 starts at (m,n)=(1,1), so istart=3
 
             IF ((KM.EQ.0.AND.LDONEM).OR.
-     &          (MYSETA.EQ.NPROCM(0).AND..NOT.LDONEM)) THEN
+     &          (MYSETW.EQ.NPROCM(0).AND..NOT.LDONEM)) THEN
               ISTART=KSTA+2
             ELSE
               ISTART=KSTA

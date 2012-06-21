@@ -7,9 +7,9 @@
 !     Purpose.
 !     --------
 ! Send and receive distributed output grid point fields from the required 
-! processors, as specified on the NPROCA distribution.
+! processors, as specified on the NPRGPNS distribution.
 
-! This routine is limited to the case NPROCB = 1, and NPROCA > 1
+! This routine is limited to the case NPRGPEW = 1, and NPRGPNS > 1
 
 !**   Interface.
 !     ----------
@@ -60,50 +60,50 @@
       USE YOMMP    , ONLY : MYPROC
       USE YOMTAG   , ONLY : MTAGDISTGP
       USE YOMMPI   , ONLY : MREALT
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB
+      USE YOMCT0   , ONLY : NPROC    ,NPRGPNS   ,NPRGPEW
 
 !
       IMPLICIT LOGICAL (L)
 !
       REAL PREAL(KFPD1,KNFL)
       REAL PREALL(KFPRGPL,KNFT)
-      INTEGER KFPRGPIND(KFPRGPLX,NPROCA),KFPRGPNUM(NPROCA)
+      INTEGER KFPRGPIND(KFPRGPLX,NPRGPNS),KFPRGPNUM(NPRGPNS)
 
       REAL, ALLOCATABLE :: ZFLD(:,:)
       INTEGER IPARAM, IERR,  JFLD
       INTEGER KAFPIO(KNFT)
       INTEGER KNFT
-      INTEGER INUMFIE(NPROCA),INDFIE(NPROCA,KNFT)
+      INTEGER INUMFIE(NPRGPNS),INDFIE(NPRGPNS,KNFT)
 
 !     INUMFIE : number of fields in each proc.
 !     INDFIE  : fields index for each field of each proc.
 !  
-      LOGICAL LLEXIST, LLGDONE, LLWAIT, LLWAITRECV(NPROCA)
+      LOGICAL LLEXIST, LLGDONE, LLWAIT, LLWAITRECV(NPRGPNS)
 !  
 !   LLWAITRECV(kp) = true if i wait a message from proc kp 
 !   -----------------------------------------------------
 !  
-      IF( NPROCB.GT.1 ) THEN
-          CALL ABOR1(' DIWRGRFP: NPROCB IS GREATER THAN 1 ')
+      IF( NPRGPEW.GT.1 ) THEN
+          CALL ABOR1(' DIWRGRFP: NPRGPEW IS GREATER THAN 1 ')
       ENDIF
-      IF( NPROCA.LT.2 ) THEN
-          CALL ABOR1(' DIWRGRFP: NPROCA IS NOT GREATER THAN 1 ')
+      IF( NPRGPNS.LT.2 ) THEN
+          CALL ABOR1(' DIWRGRFP: NPRGPNS IS NOT GREATER THAN 1 ')
       ENDIF
 !
 ! computing field pointers
 ! INUMFIE(MYPROC) === KNFL
       INUMFIE(:)=0
-      DO JROC=1,NPROCA
+      DO JROC=1,NPRGPNS
         INUMFIE(JROC)=COUNT(KAFPIO.EQ.JROC)
       ENDDO
       IF (INUMFIE(MYPROC).EQ.KNFL) THEN
-        INFLX=MAXVAL(INUMFIE(1:NPROCA))
+        INFLX=MAXVAL(INUMFIE(1:NPRGPNS))
         ALLOCATE (ZFLD(KFPRGPLX,INFLX))
       ELSE
         CALL ABOR1('inconsistent value if KNFL in DIWRGRFP')
       ENDIF
 
-      DO JROC=1,NPROCA
+      DO JROC=1,NPRGPNS
         ICOUNT=0
         DO JFLD=1,KNFT
           IF (KAFPIO(JFLD).EQ.JROC) THEN
@@ -117,7 +117,7 @@
 !
 
       IF ( KFPRGPL.GT.0 ) THEN
-        DO JROC=1,NPROCA
+        DO JROC=1,NPRGPNS
           DO JFLD=1,INUMFIE(JROC)
            ZFLD(1:KFPRGPL,JFLD)=PREALL(1:KFPRGPL,INDFIE(JROC,JFLD))
           ENDDO
@@ -156,7 +156,7 @@
          LLWAITRECV(MYPROC)=.FALSE.
          DO WHILE (.NOT.LLGDONE)
            LLGDONE=.TRUE.
-           DO JA = 1,NPROCA
+           DO JA = 1,NPRGPNS
               IF (KFPRGPNUM(JA).GT.0.AND.LLWAITRECV(JA)) THEN
 ! I want to get KFPRGPNUM(JA) gridpoints from processor JA 
                   IRCV = JA

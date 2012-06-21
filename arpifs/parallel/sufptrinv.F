@@ -55,20 +55,20 @@
 ! ------------------------------------------------------------------
 
 
-      USE YOMCT0   , ONLY : NPROCB
+      USE YOMCT0   , ONLY : NPRGPEW
       USE YOMFP4   , ONLY : NGT0FPB
 
       IMPLICIT LOGICAL (L)
 
 !     DUMMY:
-      INTEGER,INTENT(OUT) :: KFIELD(2,KFLEN,NPROCB)
-      INTEGER,INTENT(OUT) :: KVAR(NPROCB)
+      INTEGER,INTENT(OUT) :: KFIELD(2,KFLEN,NPRGPEW)
+      INTEGER,INTENT(OUT) :: KVAR(NPRGPEW)
 
-      IF (NPROCB.GT.1) THEN
-        CALL ABOR1(' SUFPTRINV: NOT YET CODED FOR NPROCB > 1')
+      IF (NPRGPEW.GT.1) THEN
+        CALL ABOR1(' SUFPTRINV: NOT YET CODED FOR NPRGPEW > 1')
       ENDIF
 
-      DO JROCB=1,NPROCB
+      DO JROCB=1,NPRGPEW
 
         DO JJ=1,KFLEN
           KFIELD(1,JJ,JROCB)=999
@@ -81,8 +81,8 @@
 !C      IPTR=NPTRFPLL(JROCB)
 !C      IFLEVG=DM-global number of PP levels.
 !C
-!C      provisional code valid only for nprocb=1
-!C      (for nprocb>1 it will be necessary to proceed variable by
+!C      provisional code valid only for nprgpew=1
+!C      (for nprgpew>1 it will be necessary to proceed variable by
 !C      variable, use quantities or code of SUVFPOS+CPVPOSPR) :
         IFLEVL=NGT0FPB
         IFLEVG=NGT0FPB

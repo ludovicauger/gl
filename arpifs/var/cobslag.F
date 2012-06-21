@@ -1,4 +1,4 @@
-      SUBROUTINE COBSLAG(KGL1,KGL2,KASLB1,LDMVO5,PB1)
+      SUBROUTINE COBSLAG(KGL1,KGL2,KASLB1,LDMVO5,KOBB1,PB1)
 
 !**** *COBSLAG* - Observation horizontal interpolation lagged part .
 
@@ -38,7 +38,7 @@
      &            NDGUX    ,NFLEVG
       USE YOMDIMO  , ONLY : NOBTOT
       USE YOMCT0   , ONLY : NCONF    ,LMLTSK   ,LCANARI  ,LELAM    ,
-     &            LMESSP
+     &            LMESSP,   LCASIG
       USE YOMSC2   , ONLY : NBFPOB1  ,NLATPBF  ,NLOCKOB1 ,NSLWIDE  ,
      &            NOBB1    ,NFLDOBB1 ,NOBB1EV
       USE YOMPHY   , ONLY : LSOLV
@@ -49,20 +49,17 @@
       USE YOMECTAB , ONLY : MPROMOBS ,NTSLTOB  ,NTSLOTNO
       USE YOMKALO  , ONLY : NKALO
       USE YOMGLOBS , ONLY : MAPSENDOBS
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMDPHY  , ONLY : NVCLIX
 
       IMPLICIT LOGICAL (L)
 
-
       LOGICAL,INTENT(IN) :: LDMVO5
       INTEGER,INTENT(IN) :: KGL1,KGL2
-      REAL,INTENT(IN)    :: PB1  (KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN)    :: PB1  (KASLB1,NFLDOBB1,KOBB1)
 
       INTEGER IBUFP1(NDGSA:NDGEN)
 
-      INTERFACE
-#include "mfindbuf.h"
-#include "mdonebuf.h"
-      END INTERFACE
 !    -------------------------------------------------------------------
 !*       1.    Interface to global arrays.
 !              --------------------------
@@ -92,30 +89,62 @@
       IOBB1VG = IOBB1LS  + 1
       IOBB1PRW= IOBB1VG  + 1
       IOBB1PRS= IOBB1PRW + 1
-! model errors
-      IOBB1EZ = IOBB1PRS + 1
-      IOBB1EH = IOBB1EZ  + NFLEVG
-      IOBB1EST= IOBB1EH  + NFLEVG
-! surface climatology (NVCLIX)
-      IOBB1XOR = IOBB1EST + 1
-      IOBB1XTS = IOBB1XOR + 1
-      IOBB1XWS = IOBB1XTS + 1
-      IOBB1XWP = IOBB1XWS + 1
-      IOBB1XSN = IOBB1XWP + 1
-      IOBB1XTP = IOBB1XSN + 1
+      ICURPT  = IOBB1PRS
 
+      IF ( LCASIG ) THEN
+! model errors
+      IF(LCANARI) THEN
+        IOBB1EZ = IOBB1VG + 1
+        IOBB1EH = IOBB1EZ  + NFLEVG
+        IOBB1EST= IOBB1EH  + NFLEVG
+        ICURPT  = IOBB1EST
+      ELSE
+        IOBB1EZ =  1
+        IOBB1EH = 1
+        IOBB1EST= 1
+      ENDIF
+! surface climatology (NVCLIX)
+      ELSE
+        IOBB1XTP = IOBB1EST
+      ENDIF
+      IF(NVCLIX.GE.6) THEN
+        IOBB1XOR = IOBB1PRS + 1
+        IOBB1XTS = IOBB1XOR + 1
+        IOBB1XWS = IOBB1XTS + 0
+        IOBB1XWP = IOBB1XWS + 0
+        IOBB1XSN = IOBB1XWP + 1
+        IOBB1XTP = IOBB1XSN + 0
+        ICURPT   = IOBB1XTP
+      ELSE
+        IOBB1XOR = 1
+        IOBB1XTS = 1
+        IOBB1XWS = 1
+        IOBB1XWP = 1
+        IOBB1XSN = 1
+        IOBB1XTP = 1
+      ENDIF
+
+      IF( ICURPT.GT.NFLDOBB1 )THEN
+        WRITE(NULOUT,'("COBSLAG: ICURPT=",I6)')ICURPT
+        CALL ABOR1('COBSLAG: ICURPT.GT.NFLDOBB1')
+      ENDIF
+
+      IOBB1ARG=1
+      IOBB1SAB=1
+      IOBB1HV =1
+      IOBB1Z0H=1
       IF (LSOLV) THEN
-        IOBB1ARG= IOBB1XTP + 1
+        IOBB1ARG= ICURPT   + 1
         IOBB1SAB= IOBB1ARG + 1
         IOBB1HV = IOBB1SAB + 1
         IOBB1Z0H= IOBB1HV  + 1
+        IF( IOBB1Z0H.GT.NFLDOBB1 )THEN
+          WRITE(NULOUT,'("COBSLAG: IOBB1Z0H=",I6)')IOBB1Z0H
+          CALL ABOR1('COBSLAG: IOBB1Z0H.GT.NFLDOBB1')
+        ENDIF
       ENDIF
 
-      IF (.NOT.LMESSP) THEN
-        DO JGL = NDGSA , NDGEN
-          IBUFP1(JGL) = 0
-        ENDDO
-      ENDIF
+      IF (.NOT.LMESSP) IBUFP1(:)=0
 
 !    -------------------------------------------------------------------
 !*       2.   LAGGED PART OF INTERPOLATION AT OBS. POINTS

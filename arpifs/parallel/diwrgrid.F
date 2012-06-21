@@ -6,7 +6,8 @@
      &            NPTRFRSTLAT,NFRSTLAT ,NLSTLAT
       USE YOMTAG   , ONLY : MTAGDISTGP
       USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,NPRINTLEV
+      USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,LELAM   ,
+     &            NPRINTLEV
       USE YOMMPI   , ONLY : MREALT
       USE YOMPPC   , ONLY : LMOVIE
 
@@ -84,9 +85,9 @@
 
 !     KIOPROC receives gridpoint field
 
-        DO JB=1,NPROCB
-          DO JA=1,NPROCA
-            IRCV=(JB-1)*NPROCA+JA
+        DO JB=1,NPRGPEW
+          DO JA=1,NPRGPNS
+            CALL SET2PE(IRCV,JA,JB,0,0)
             IF (LMOVIE) THEN
               ITAG=MTAGDISTGP*10+KNUM*KIOPROC*NPROC+IRCV
             ELSE

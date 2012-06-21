@@ -3,7 +3,7 @@
 
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-      USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LMLTTH   ,LOBS     ,
+      USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,
      &                      LMINIM   ,LELAM    ,NPROC
 
 #ifdef DOC
@@ -99,6 +99,7 @@
 !        F. Bouttier   :96-02-06 Replace sujg0 by sujb, Improve listing look
 !        M. Deque      :96-07-01 Call to nudging set-up
 !        P. LeMoigne   :98-06-09 Phasing with CY19 of Arpege/Ifs
+!        R. El Khatib  :98-10-12 Move suafpos into subfpos
 !     ------------------------------------------------------------------
 #endif
 
@@ -144,12 +145,6 @@
 !*    Initialize control of variational assimilation
       WRITE(NULOUT,*) '---- Set up variational assimilation ',CLINE
       CALL SUVAR(NULOUT)
-
-!*    Enable multitasking trace history
-      IF(LMLTTH)THEN
-        WRITE(NULOUT,*) '------ Set up multitasking trace --',CLINE
-        CALL SUMTTH
-      ENDIF
 
 !*    Initialize Arpege field names and descriptors
       WRITE(NULOUT,*) '--- Set up Arpege file descriptors ',CLINE
@@ -244,10 +239,6 @@
 !*    Initialize relative pointers for physics arrays
       WRITE(NULOUT,*) '------ Set up physics array pointers ---',CLINE
       CALL SUGPPRP
-
-!*    Initialize horizontal post-processing (1st part)
-      WRITE(NULOUT,*) '------ Set up F-post processing part I -',CLINE
-      CALL SUAFPOS
 
 !*    Allocate grid point and spectral arrays
       WRITE(NULOUT,*) '------ Set up : array allocations ------',CLINE

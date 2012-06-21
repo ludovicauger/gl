@@ -16,6 +16,7 @@
       USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
       USE YOMSKF   , ONLY : LSKF
       USE YOMSP    , ONLY : SPQ
+      USE YEMCT0   , ONLY : NECRIPL  ,NECOTL   ,NECOAD
       USE YEMECAIN 
       USE YEM_LCZTOALD
       USE YOM_DISTRIBUTED_VECTORS
@@ -107,6 +108,14 @@
 
       ZPI=2.*ASIN(1.)
       ZFACT=180./ZPI
+
+!     In case where no specific treatment of the lateral boundaries
+!     is foreseen, either in TL or AD model,
+!     force coupling at t0 (coupling at t+dt is then inconsistent)
+
+      IF (NECOTL.EQ.0.OR.NECOAD.EQ.0) THEN
+        NECRIPL=0
+      ENDIF
 
 !     Update Lanczos counter
 

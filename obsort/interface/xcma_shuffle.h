@@ -15,7 +15,7 @@
       integer, intent(in)  :: dim1_obs, max_number_of_obs
       integer, intent(in)  :: obs_vcma(dim1_obs, max_number_of_obs)
       integer, intent(in)  :: obs_cma(dim1_obs, max_number_of_obs)
-      integer, intent(in)  :: sendset(nproc+1), recvset(nproc+1)
+      integer, intent(in)  :: sendset(2,nproc), recvset(2,nproc)
       integer, intent(in)  :: cmalength, cmanobs
       real, intent(in)     :: CMA_INPUT_ARRAY(:)
       integer, intent(in)  :: SEND_TRAFFIC(2,nproc)

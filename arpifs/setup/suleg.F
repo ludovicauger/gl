@@ -97,6 +97,7 @@
 
 #include "namleg.h"
 !     ------------------------------------------------------------------
+      EXTERNAL SUPOLM
       DOUBLE PRECISION DLSTRET
       DOUBLE PRECISION DLRMU(NDGSA:NDGEN)
       DOUBLE PRECISION DLC(0:NTMAX+1,0:NTMAX+1)
@@ -109,18 +110,25 @@
       CHARACTER CLART *16
       REAL PNM(NLEI3D,NSPOLEGD)
       REAL ZPNMG(NLEI3,NSPOLEGD)
+      INTEGER, PARAMETER :: JPKS=KIND(ZPNMG)
+      INTEGER, PARAMETER :: JPKD=KIND(DLG)
 #include "fcdble.h"
-      EXTERNAL SUPOLM
 !     ------------------------------------------------------------------
-      DOUBLEPRECISION DA,DC,DD,DE
-      DC(KKN,KKM)=DSQRT(DBLE((2*KKN+1)*(KKN+KKM-1)*(KKN+KKM-3))
-     &           /DBLE((2*KKN-3)*(KKN+KKM)*(KKN+KKM-2))  )
-      DD(KKN,KKM)=DSQRT(DBLE((2*KKN+1)*(KKN+KKM-1)*(KKN-KKM+1))
-     &           /DBLE((2*KKN-1)*(KKN+KKM)*(KKN+KKM-2))  )
-      DE(KKN,KKM)=DSQRT(DBLE((2*KKN+1)*(KKN-KKM))
-     &           /DBLE((2*KKN-1)*(KKN+KKM))              )
-      DA(KKN,KKM)=DSQRT(DBLE((2*KKN+1)*(KKN-KKM)*(KKN+KKM))
-     &           /DBLE(2*KKN-1)  )
+      DOUBLE PRECISION DA,DC,DD,DE
+      INTEGER KKN, KKM
+      DC(KKN,KKM)=SQRT( (REAL(2*KKN+1,JPKD)*REAL(KKN+KKM-1,JPKD)
+     &                   *REAL(KKN+KKM-3,JPKD))
+     &                / (REAL(2*KKN-3,JPKD)*REAL(KKN+KKM,JPKD)
+     &                   *REAL(KKN+KKM-2,JPKD)) )
+      DD(KKN,KKM)=SQRT( (REAL(2*KKN+1,JPKD)*REAL(KKN+KKM-1,JPKD)
+     &                   *REAL(KKN-KKM+1,JPKD))
+     &                / (REAL(2*KKN-1,JPKD)*REAL(KKN+KKM,JPKD)
+     &                  *REAL(KKN+KKM-2,JPKD)) )
+      DE(KKN,KKM)=SQRT( (REAL(2*KKN+1,JPKD)*REAL(KKN-KKM,JPKD))
+     &                / (REAL(2*KKN-1,JPKD)*REAL(KKN+KKM,JPKD)) )
+      DA(KKN,KKM)=SQRT( (REAL(2*KKN+1,JPKD)*REAL(KKN-KKM,JPKD)
+     &                   *REAL(KKN+KKM,JPKD))
+     &                /  REAL(2*KKN-1,JPKD) )
 
 !     ------------------------------------------------------------------
 
@@ -263,14 +271,15 @@
 
 !*       3.2   Computes related arrays
         DO JGL=1,NDGL
-          R1MU2(JGL)=SNGL(1.D0-DLRMU(JGL)*DLRMU(JGL))
-          R1MUI(JGL)=SNGL(1.D0/(1.D0-DLRMU(JGL)*DLRMU(JGL)))
-          R1MUA(JGL)=SNGL(1.D0/(1.D0-DLRMU(JGL)*DLRMU(JGL))/DBLE(RA))
-          RSQM2(JGL)=SNGL(DSQRT(1.D0-DLRMU(JGL)*DLRMU(JGL)))
-          R1QM2(JGL)=SNGL(1.D0/DSQRT(1.D0-DLRMU(JGL)*DLRMU(JGL)))
-          RACTHE(JGL)=SNGL(1.D0/DSQRT(1.D0-DLRMU(JGL)*DLRMU(JGL))/
-     &     DBLE(RA))
-          RLATIG(JGL)=SNGL(DASIN(DLRMU(JGL)))
+          R1MU2(JGL)=REAL(1.D0-DLRMU(JGL)*DLRMU(JGL),JPKS)
+          R1MUI(JGL)=REAL(1.D0/(1.D0-DLRMU(JGL)*DLRMU(JGL)),JPKS)
+          R1MUA(JGL)=REAL(1.D0/(1.D0-DLRMU(JGL)*DLRMU(JGL))/
+     &     REAL(RA,JPKD),JPKS)
+          RSQM2(JGL)=REAL(SQRT(1.D0-DLRMU(JGL)*DLRMU(JGL)),JPKS)
+          R1QM2(JGL)=REAL(1.D0/SQRT(1.D0-DLRMU(JGL)*DLRMU(JGL)),JPKS)
+          RACTHE(JGL)=REAL(1.D0/SQRT(1.D0-DLRMU(JGL)*DLRMU(JGL))/
+     &     REAL(RA,JPKD),JPKS)
+          RLATIG(JGL)=REAL(ASIN(DLRMU(JGL)),JPKS)
         ENDDO
 
 !*       3.3   Working arrays
@@ -283,12 +292,12 @@
         ENDDO
 
         DO JN=1,NTMAX+1
-          DLA(JN)=DSQRT(DBLE(2*JN+1))
-          DLB(JN)=DSQRT(DBLE(2*JN+1)/DBLE(JN*(JN+1)))
-          DLF(JN)=DBLE(2*JN-1)/DBLE(JN)
-          DLG(JN)=DBLE(JN-1)/DBLE(JN)
-          DLH(JN)=DSQRT(DBLE(2*JN+1)/DBLE(2*JN))
-          DLI(JN)=DBLE(JN)
+          DLA(JN)=SQRT(REAL(2*JN+1,JPKD))
+          DLB(JN)=SQRT(REAL(2*JN+1,JPKD)/REAL(JN*(JN+1),JPKD))
+          DLF(JN)=REAL(2*JN-1,JPKD)/REAL(JN,JPKD)
+          DLG(JN)=REAL(JN-1,JPKD)/REAL(JN,JPKD)
+          DLH(JN)=SQRT(REAL(2*JN+1,JPKD)/REAL(2*JN,JPKD))
+          DLI(JN)=REAL(JN,JPKD)
         ENDDO
 
         M=0

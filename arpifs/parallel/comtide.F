@@ -38,8 +38,8 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB
-      USE YOMMP    , ONLY : NPRCIDS  ,MYSETA   ,MYSETB   ,NPROCM   ,
+      USE YOMCT0   , ONLY : NPROC    ,NPRTRV
+      USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,MYSETW   ,NPROCM   ,
      &            NUMVMO   ,NVMODIST
       USE YOMNMIA  , ONLY : NVMOD    ,NTIDL    ,NTIDMAX  ,NVMODPP
       USE YOMTAG   , ONLY : MTAGTIDE
@@ -56,10 +56,10 @@
       itag = mtagtide
       ibflen = nvmod*8*(ntidl+1)*4*ntidmax
 
-      if (nprocm(1).eq.myseta.and.nprocm(2).eq.myseta) then
+      if (nprocm(1).eq.mysetw.and.nprocm(2).eq.mysetw) then
         llboth = .true.
         iwaves = 1
-      elseif (nprocm(1).eq.myseta.or.nprocm(2).eq.myseta) then
+      elseif (nprocm(1).eq.mysetw.or.nprocm(2).eq.mysetw) then
         llboth = .false.
         iwaves = 2
       else
@@ -67,21 +67,20 @@
       endif
 
       imodes=0
-      do jm=1,nprocb
+      do jm=1,nprtrv
         if (numvmo(jm).gt.0) imodes=imodes+1
       enddo
 
       if (ksign.eq.-1) then
 
-        if (nprocm(1).eq.myseta.and.nvmodist(1,mysetb).eq.1) then
+        if (nprocm(1).eq.mysetw.and.nvmodist(1,mysetv).eq.1) then
           do jrec=1,iwaves*imodes-1
             call mpe_recv(ztide,ibflen,mrealt,-1,itag,0,0,0,ilrecv,
      &        irecvid,it,ierr)
             if (ierr.lt.0) call abor1(' comtide : Error in mpe_recv')
             if (ilrecv.ne.ibflen) call abor1(' comtide : Error in recv')
             irecv=ilogids(irecvid,nproc,1,1)
-            iaset=mod(irecv-1,nproca)+1
-            ibset=(irecv-1)/nproca+1
+            call pe2set(irecvid,ia,ib,iaset,ibset)
             if (llboth) then
               jlsta=1
               jlend=8*(ntidl+1)
@@ -114,19 +113,19 @@
       elseif (ksign.eq.+1) then
 
         itag1 = mtagtide+1
-        if (nprocm(1).eq.myseta.and.nvmodist(1,mysetb).eq.1) then
+        if (nprocm(1).eq.mysetw.and.nvmodist(1,mysetv).eq.1) then
 
 ! This processor receives data and distribute it to other PE's
 
           do jm=1,imodes-1
-            isend=nprocm(1)+jm*nproca
+            call set2pe(isend,0,0,nprocm(1),jm)
             call mpe_send(ptide,ibflen,mrealt,nprcids(isend),itag1,0,0,
      &          0,ierr)
             if (ierr.lt.0) call abor1(' comtide : Error in mpe_send')
           enddo
           if (.not.llboth) then
             do jm=1,imodes
-              isend=nprocm(1)+1+(jm-1)*nproca
+              call set2pe(isend,0,0,nprocm(1),jm)
               call mpe_send(ptide,ibflen,mrealt,nprcids(isend),itag1,0,
      &          0,0,ierr)
               if (ierr.lt.0) call abor1(' comtide : Error in mpe_send')

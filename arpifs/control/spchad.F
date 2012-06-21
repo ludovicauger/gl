@@ -1,7 +1,7 @@
       SUBROUTINE SPCHAD(CDCONF)
 
 
-      USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,LMLTSK   ,LMLTTH
+      USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,LMLTSK
       USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
 
 #ifdef DOC
@@ -28,9 +28,9 @@
 !     -------
 
 !     Externals.   SPCMAD          - spectral space computations
-!     ----------   BUFUSER         - Multi tasking trace history (Cray libs)
+!     ----------  
 !                  SPC2MAD         - spectral space computations - 2D
-!                  USER_CLOCK     - timing
+
 
 !                  Called by STEPOAD.
 
@@ -59,13 +59,8 @@
       IMPLICIT LOGICAL(L)
 
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
 
       CHARACTER*1 CDCONF
-
-      CHARACTER*8 CLINFO
 
       EXTERNAL SPCMAD,SPC2MAD
 !     ------------------------------------------------------------------
@@ -79,12 +74,6 @@
      &      NCONF/10.EQ.32.OR.NCONF/10.EQ.42.OR.NCONF/10.EQ.52
      &                    .OR.NCONF/10.EQ.62.OR.NCONF/10.EQ.82
 
-      IF (LMLTTH) THEN
-        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(86,CLINFO)
-      ENDIF
 
       M=0
 
@@ -121,12 +110,6 @@
 
       ENDIF
 
-      IF(LMLTTH) THEN
-        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(87,CLINFO)
-      ENDIF
 
 !     ------------------------------------------------------------------
 

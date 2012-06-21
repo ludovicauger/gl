@@ -4,7 +4,7 @@
 
 !     Purpose.
 !     --------
-!           Allocate space for the spectral trajectory.
+!           Allocate space for the grid-point and spectral trajectory.
 
 !**   Interface.
 !     ----------
@@ -45,15 +45,18 @@
 !      Modified 95-06-06 by L. Isaksen - allocate trajectory boundary array -
 !      Modified 98-03-25 by C. Fischer and C. Soci - add test for allocations -
 !      Modified 97-12-01 by E. Holm - ozone included
+!      Modified 98-10-27 by G. Mozdzynski - allocate grid-point trajectory
 !     ------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : NSTART   ,NSTOP    ,NTSPL
-      USE YOMCT1   , ONLY : NTRAJE
+      USE YOMCT1   , ONLY : NTRAJE   ,LTRAJGP
+      USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
       USE YOMLUN   , ONLY : NULOUT
       USE YOMSENS  , ONLY : LOROCTV
       USE YOMDIM   , ONLY : NFTHER   ,NFPASS   ,NFD2D    ,NFC2D    ,
      &            NFLSUR   ,NSPEC2   ,NS3D     ,NS2D     ,LSPT     ,
-     &            LSPQ     ,LSPO3    ,LSPL     ,LSPI     
+     &            LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,NPROMA   ,
+     &            NG3D0    ,NG2D0    ,NFLEVL   ,NGPBLKS
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2    ,
      &            SP5VOR   ,SP5DIV   ,SP5HV    ,SP5T     ,SP5Q     ,
      &            SP5O3    ,SP5W     ,SP5S     ,SP5SV    ,SP5D2D   ,
@@ -63,6 +66,8 @@
       USE YOMGC5   , ONLY : OROG5    ,OROG5L   ,OROG5M
       USE YOMGEM   , ONLY : NBDYSZ
       USE YOMVWRK  , ONLY : NPCKFTR
+      USE YOMMP    , ONLY : NPSP
+      USE YOMGT5B  , ONLY : GPTRAJ
 
       IMPLICIT LOGICAL (L)
 
@@ -131,6 +136,12 @@
         WRITE(NULOUT,9990) 'OROG5L   ',SIZE(OROG5L   ),SHAPE(OROG5L   )
         ALLOCATE(OROG5M(NBDYSZ))
         WRITE(NULOUT,9990) 'OROG5M   ',SIZE(OROG5M   ),SHAPE(OROG5M   )
+      ENDIF
+
+      IF (LTRAJGP .AND. .NOT.ALLOCATED(GPTRAJ)) THEN
+        ALLOCATE(GPTRAJ(NPROMA,NG3D0*NFLEVL+NG2D0*NPSP,NGPBLKS,
+     &                  (NSTART-NITNMI):NSTOP))
+        WRITE(NULOUT,9990) 'GPTRAJ   ',SIZE(GPTRAJ   ),SHAPE(GPTRAJ   )
       ENDIF
 
 !     ------------------------------------------------------------------

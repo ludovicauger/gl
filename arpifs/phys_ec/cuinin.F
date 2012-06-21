@@ -132,13 +132,17 @@
         IK=JK
         if(lphylin)then
           icall=0
+          CALL CUADJTQS
+     &     ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
+     &     , IK
+     &     , ZPH,      PTENH,    PQSENH,   LLFLAG,   ICALL)
         else
           ICALL=3
+          CALL CUADJTQ
+     &     ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
+     &     , IK
+     &     , ZPH,      PTENH,    PQSENH,   LLFLAG,   ICALL)
         end if
-        CALL CUADJTQ
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , IK
-     &   , ZPH,      PTENH,    PQSENH,   LLFLAG,   ICALL)
 
         DO JL=KIDIA,KFDIA
           PQENH(JL,JK)=MIN(PQEN(JL,JK-1),PQSEN(JL,JK-1))

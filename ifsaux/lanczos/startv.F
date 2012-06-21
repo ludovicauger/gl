@@ -1,4 +1,5 @@
       REAL FUNCTION STARTV(N,J,R,WRK,NQ,EPS,MSGLVL)
+#ifndef SGI
 
       USE YOM_DISTRIBUTED_VECTORS
 C
@@ -118,4 +119,5 @@ C              %end%
       RETURN
 C
 99999 FORMAT (/1X,'STARTV[',I1,']',A4,I3,A,I2,1P,3(A,D10.2))
+#endif
       END

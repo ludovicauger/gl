@@ -6,7 +6,7 @@
       USE YOMTAG   , ONLY : MTAGDISTGP
       USE YOMLUN   , ONLY : NULOUT
       USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTMX
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,NPRINTLEV
+      USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,NPRINTLEV
       USE YOMOP    , ONLY : NAGDIO
       USE YOMMPI   , ONLY : MREALT
 
@@ -61,8 +61,8 @@
 !     distribute field to nodes
 
         IPARAM = KNUM
-        DO JB=1,NPROCB
-          DO JA=1,NPROCA
+        DO JB=1,NPRGPEW
+          DO JA=1,NPRGPNS
 
             IGLOFF=NPTRFRSTLAT(JA)
             IGL1 = NFRSTLAT(JA)
@@ -92,7 +92,7 @@
             ENDDO
 
             IF (ILEN.GT.0) THEN
-              ISND = (JB-1)*NPROCA + JA
+              CALL SET2PE(ISND,JA,JB,0,0)
               ITAG=MTAGDISTGP+IPARAM*NPROC+ISND
               IF(NPRCIDS(ISND).NE.MYPROC)THEN
                 CALL MPE_SEND(ZFLD,ILEN,MREALT,NPRCIDS(ISND),

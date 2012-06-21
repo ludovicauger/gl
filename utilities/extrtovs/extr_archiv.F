@@ -10,6 +10,9 @@
 !
 !  Auteur : Puech D.   CNRM/GMAP/AAD
 !
+!=====================================================================
+!  21/05/1999 : V03 : suprresion IOPER remplace par NBRESM
+!
 !#####################################################################
 
 
@@ -50,17 +53,10 @@
 
 !  - 1 - ouverture des fichiers
 
-      IF (IOPER == 1) THEN
-        WRITE(CLFIC,'(''DATA_TOVS_'',I3)') KNUMSAT
-        OPEN(NULTOVS,FILE=CLFIC,FORM='UNFORMATTED',STATUS='OLD',ERR=901)
-        CLFIC=CLFIC(1:13)//'.N'
-        OPEN(NULARCH,FILE=CLFIC,FORM='UNFORMATTED',STATUS='NEW',ERR=901)
-      ELSE
-        WRITE(CLFIC,'(''data_tovs_'',I3)') KNUMSAT
-        OPEN(NULTOVS,FILE=CLFIC,FORM='UNFORMATTED',ERR=901)
-        CLFIC=CLFIC(1:13)//'.N'
-        OPEN(NULARCH,FILE=CLFIC,FORM='UNFORMATTED',STATUS='NEW',ERR=901)
-      ENDIF
+      WRITE(CLFIC,'(''DATA_TOVS_'',I3)') KNUMSAT
+      OPEN(NULTOVS,FILE=CLFIC,FORM='UNFORMATTED',ERR=901)
+      CLFIC=CLFIC(1:13)//'.N'
+      OPEN(NULARCH,FILE=CLFIC,FORM='UNFORMATTED',STATUS='NEW',ERR=901)
 
 !  - 2 -  Lecture infos generales du fichier d'archives
 
@@ -78,15 +74,17 @@
 !  - 4 - Insertion dans fichier
 
       ELSE
+	  ICONST=1
+	  IF ( INBRES < NBRESM ) ICONST=0
           CALL EXTR_POSRES(INBRES,REF_ARCH,PREF_NEW,IPOSRES,IEXIST)
-          IF(IPOSRES*IOPER*IEXIST == 1) GOTO 903
-          INBRESA=INBRES+IEXIST*(1-IOPER)
+          IF(IPOSRES*ICONST*IEXIST == 1) GOTO 903
+          INBRESA=INBRES+IEXIST*(1-ICONST)
           WRITE(NULARCH,ERR=902) KNUMSAT,INBRESA  ! article 1
           CALL EXTR_ARCH_2(INBRES,REF_ARCH,PREF_NEW,IPOSRES,
-     &       IEXIST,ICRD)
+     &       IEXIST,ICONST,ICRD)
           IF(ICRD /= 0) RETURN
           CALL EXTR_ARCH_3(INBRES,REF_ARCH,INBTOVS,PTOVS_NEW,
-     &       IPOSRES,IEXIST,ICRD)
+     &       IPOSRES,IEXIST,ICONST,ICRD)
       ENDIF
 
       KCRD=0
@@ -158,7 +156,7 @@ C:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 C:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
       SUBROUTINE EXTR_ARCH_2(KNBRES,PREF_ARCH,PREF_NEW,KPOSRES,
-     &        KEXIST,KCRD)
+     &        KEXIST,KCONST,KCRD)
 
 !=====================================================================
 !  Objet : Archivage article 2 dans un fichier existant
@@ -168,6 +166,7 @@ C:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 !               PREF_NEW = date, heure, nb obs du nouveau reseau
 !               KPOSRES = position du reseau
 !               KEXIST = 0:remplacement  1:ajout
+!               KCONST = 0:augmentation  1:fichier constant
 !     Sortie  : KCRD = KCRD = 0:ok   1:Pb
 !
 !=====================================================================
@@ -191,17 +190,17 @@ C:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 ! donnees precedentes
       IDEB=KPOSRES-1
-      IF(IDEB > IOPER*KEXIST) THEN
-          DO JA=1+IOPER*KEXIST,IDEB
-          REF_NEWARCH(JA-IOPER*KEXIST)=PREF_ARCH(JA)
+      IF(IDEB > KCONST*KEXIST) THEN
+          DO JA=1+KCONST*KEXIST,IDEB
+          REF_NEWARCH(JA-KCONST*KEXIST)=PREF_ARCH(JA)
           ENDDO
       ENDIF
 ! nouvelle donnee
-      REF_NEWARCH(KPOSRES-IOPER*KEXIST)=PREF_NEW
+      REF_NEWARCH(KPOSRES-KCONST*KEXIST)=PREF_NEW
 ! donnees suivantes
-      INBRESA=KNBRES+KEXIST*(1-IOPER)
-      DO JA=KPOSRES+1-IOPER*KEXIST,INBRESA
-        REF_NEWARCH(JA)=PREF_ARCH(JA-KEXIST*(1-IOPER))
+      INBRESA=KNBRES+KEXIST*(1-KCONST)
+      DO JA=KPOSRES+1-KCONST*KEXIST,INBRESA
+        REF_NEWARCH(JA)=PREF_ARCH(JA-KEXIST*(1-KCONST))
       ENDDO
 
 
@@ -227,7 +226,7 @@ C:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 !:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
       SUBROUTINE EXTR_ARCH_3(KNBRES,PREF_ARCH,KNBTOVS,PTOVS_NEW,
-     &      KPOSRES,KEXIST,KCRD)
+     &      KPOSRES,KEXIST,KCONST,KCRD)
 
 !=====================================================================
 !  Objet : Archivage articles de donnees dans un fichier existant
@@ -238,6 +237,7 @@ C:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 !               PTOVS_NEW = valeurs des tovs
 !               KPOSRES = position du reseau
 !               KEXIST = 0:remplacement  1:ajout
+!               KCONST = 0:augmentation  1:fichier constant
 !     Sortie  : KCRD = KCRD = 0:ok   1:Pb
 !
 !  Appel : 
@@ -262,13 +262,13 @@ C:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 !  - 1 -  Lecture et ecriture des donnees precedentes
 
-      IF( IOPER*KEXIST == 1) THEN
+      IF( KCONST*KEXIST == 1) THEN
         INBO=PREF_ARCH(1)%NBTOVS
         CALL EXTR_LECARCH(INBO,TOVS_ARCH,ICRD)
       ENDIF
       IDEB=KPOSRES-1
-      IF(IDEB > IOPER*KEXIST) THEN
-        DO JR=1+IOPER*KEXIST,IDEB
+      IF(IDEB > KCONST*KEXIST) THEN
+        DO JR=1+KCONST*KEXIST,IDEB
           INBO=PREF_ARCH(JR)%NBTOVS
           CALL EXTR_LECARCH(INBO,TOVS_ARCH,ICRD)
           IF(ICRD /= 0) RETURN

@@ -6,7 +6,7 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : NTASKS   ,NFFTCR   ,LMLTSK   ,LIOFOU1  ,
      &            LIOTMDT  ,LIOFOU15 ,LIOGPP   ,LSLAG    ,
-     &            LMLTTH   ,LMESSP   ,LALLOPR
+     &            LMESSP   ,LALLOPR
       USE YOMJG    , ONLY : LIOFCE   ,NIOFCE
       USE YOMFFT   , ONLY : NFFTW
       USE YOMMUL   , ONLY : NTSKCA   ,MLAT     ,NSTKSZ   ,NSTKINC
@@ -51,7 +51,6 @@
 !                  MIOCREC - MIO routine (see doc)
 !                  MIOPRTAB- MIO routine (see doc)
 !                  MIOBLDIN- MIO routine (see doc)
-!                  USER_CLOCK-timing
 
 !     Reference.
 !     ----------
@@ -70,6 +69,7 @@
 !        Modified : 95-10-30 M.Hamrud (Change CDCONF def.)
 !        Modified : 96-02-20 L.Isaksen (Message Passing option added)
 !        Modified : 97-10-02 D.Dent    (SECOND replaced by USER_CLOCK)
+!        Modified : 98-10-22 C.Temperton (adjoint of semi-Lagrangian)
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
 !     ------------------------------------------------------------------
@@ -77,12 +77,7 @@
       IMPLICIT LOGICAL(L)
 
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
-
       CHARACTER*9 CDCONF
-      CHARACTER*8 CLINFO
       INTEGER IADDRESS(NDGL),IRECLEN(NDGL)
       REAL,ALLOCATABLE :: ZSLBUF1(:,:,:), ZSLBUF2(:,:,:)
       REAL,ALLOCATABLE :: ZOBBUF1(:,:,:)
@@ -199,12 +194,6 @@
 
 !*    1.3   MULTI-TASKING
 
-      IF(LMLTTH) THEN
-        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(82,CLINFO)
-      ENDIF
       IWORK=NDLSUR*NFFTW*NFFTCR
       MLAT=NDGSA-1
       IF(CDCONF(6:6).EQ.'V') THEN
@@ -217,10 +206,10 @@
           NTSKCA(5,JROC)=NSTKSZ
           NTSKCA(7,JROC)=NSTKINC
           CALL TSKSTART(NTSKCA(1,JROC),SCAN2MAD,CDCONF,IWORK,
-     &     ZSLBUF2,IBLOCKS,ISLB2,IOBB1,ZOBBUF1 )
+     &     ZSLBUF1,ZSLBUF2,IBLOCKS,ISLB2,IOBB1,ZOBBUF1 )
         ENDDO
 
-        CALL SCAN2MAD(CDCONF,IWORK,ZSLBUF2,IBLOCKS,
+        CALL SCAN2MAD(CDCONF,IWORK,ZSLBUF1,ZSLBUF2,IBLOCKS,
      &   ISLB2,IOBB1,ZOBBUF1)
 
         DO JROC=1,NTASKS-1
@@ -245,7 +234,7 @@
           ENDIF
         ENDIF
       ELSE
-        CALL SCAN2MAD(CDCONF,IWORK,ZSLBUF2,IBLOCKS,
+        CALL SCAN2MAD(CDCONF,IWORK,ZSLBUF1,ZSLBUF2,IBLOCKS,
      &   ISLB2,IOBB1,ZOBBUF1)
       ENDIF
       IF(CDCONF(6:6).EQ.'V') THEN
@@ -265,12 +254,6 @@
 
       IF(LTRACEIO) THEN
         CALL MIOPRTAB(0,0)
-      ENDIF
-      IF(LMLTTH) THEN
-        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(83,CLINFO)
       ENDIF
 
  9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

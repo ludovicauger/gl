@@ -42,7 +42,8 @@
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : CFCLASS  ,CTYPE    ,NCONF
+      USE YOMCT0   , ONLY : CFCLASS  ,CTYPE    ,NCONF    ,LOBSC1   ,
+     &            NSTEPINI
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDIM   , ONLY : NDGL     ,NFLEVG   ,NSMAX    ,NSPEC2G
       USE YOMDPHY  , ONLY : NCSS
@@ -71,6 +72,10 @@
 
 !*       1.1   TIME INDICATORS
       ISEC  = NSTEP*TSTEP
+
+      IF(CTYPE.EQ.'fc'.AND.LOBSC1) THEN
+        ISEC=ISEC+NSTEPINI*3600
+      ENDIF
 
       IHOUR = ISEC/3600
       IDAY  = IHOUR/24
@@ -174,9 +179,15 @@
         NSEC1(8) = KLEV
         NSEC1(9) = KLEV
       ELSEIF(CDLTYPE(1:2).EQ.'PL') THEN
-        NSEC1(7) = 100
-        NSEC1(8) = MPLEV(KLEV)/100
-        NSEC1(9) = MPLEV(KLEV)/100
+        IF(MPLEV(KLEV).GE.100) THEN
+          NSEC1(7) = 100
+          NSEC1(8) = MPLEV(KLEV)/100
+          NSEC1(9) = MPLEV(KLEV)/100
+        ELSE
+          NSEC1(7) = 210
+          NSEC1(8) = MPLEV(KLEV)
+          NSEC1(9) = MPLEV(KLEV)
+        ENDIF
       ELSE
         WRITE(NULOUT,'('' MODNSEC - LEVEL TYPE NOT SUPPORTED '')')
         CALL ABOR1('MODNSEC: ABOR1 CALLED')

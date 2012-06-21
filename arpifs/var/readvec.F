@@ -44,6 +44,8 @@
       USE YOMMPI   , ONLY : MINTET
       USE YOMLAP   , ONLY : NASM0    ,MYMS
       USE YOMTAG   , ONLY : MTAGREADVEC
+      USE YOMGRB   , ONLY : NGRBVO   ,NGRBD    ,NGRBT    ,NGRBQ    
+     &           ,NGRBLNSP
 
       implicit logical (l)
       CHARACTER*(*) cdfile
@@ -55,8 +57,10 @@
       INTEGER isec0(2),isec1(512),isec2(512),isec3(2),isec4(512),
      &        igrib(NSPEC2G)
       REAL    zsec2(512),zsec3(512),zfpdat(NSPEC2G)
-      INTEGER, DIMENSION(jpncodes) :: icodes=(/138,155,130,133,152/)
+      INTEGER, DIMENSION(jpncodes) :: icodes
       LOGICAL llfound((jpncodes-1)*NFLEVG +1)
+
+      icodes=(/NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBLNSP/)
 
 
       inwanted = (jpncodes-1)*NFLEVG +1
@@ -115,7 +119,7 @@
           enddo
           if (.not.llwanted) CYCLE reading_loop
 
-          if (icodes(j).eq.152) then
+          if (icodes(j).eq.NGRBLNSP) then
             ifield = inwanted
           else
             ifield = ilev+NFLEVG*(j-1)
@@ -195,6 +199,13 @@
       USE YOMMPI
       USE YOMLAP
       USE YOMTAG
+
+      IMPLICIT NONE
+
+      INTEGER iasm0, ilevl, im, inm, inm2, jir, jmloc, jn
+      LOGICAL llocal
+      REAL zz
+      
       iret  = 0
       ilenp = NSPEC2G
       ileng = NSPEC2G
@@ -238,15 +249,15 @@
                 zz = 0.
               endif
 
-              if (icode.eq.138) then
+              if (icode.eq.NGRBVO) then
                 SPVOR(ilevl,inm) = zz
-              else if (icode.eq.155) then
+              else if (icode.eq.NGRBD) then
                 SPDIV(ilevl,inm) = zz
-              else if (icode.eq.130) then
+              else if (icode.eq.NGRBT) then
                 SPT  (ilevl,inm) = zz
-              else if (icode.eq.133) then
+              else if (icode.eq.NGRBQ) then
                 SPQ  (ilevl,inm) = zz
-              else if (icode.eq.152) then
+              else if (icode.eq.NGRBLNSP) then
                 SPSP       (inm) = zz
               endif
 

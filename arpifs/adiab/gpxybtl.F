@@ -64,6 +64,7 @@
 
       USE YOMDYN   , ONLY : NDLNPR
 
+
       IMPLICIT LOGICAL (L)
 
 
@@ -149,42 +150,40 @@
         DO JLEV=IFIRST,KFLEV
           DO JLON=KSTART,KPROF
             PDELP (JLON,JLEV)=PRES(JLON,JLEV)-PRES(JLON,JLEV-1)
-            PRDELP(JLON,JLEV)=(-1./PDELP5(JLON,JLEV)**2)*PDELP(JLON,
-     &       JLEV)
-            PRPP  (JLON,JLEV) = -PRPP5(JLON,JLEV)*
-     &       ( PRES(JLON,JLEV  )*PRPRE5(JLON,JLEV  )
-     &       +PRES(JLON,JLEV-1)*PRPRE5(JLON,JLEV-1))
-            PLNPR (JLON,JLEV) = PDELP5(JLON,JLEV)*0.5*PRPP(JLON,JLEV)/
-     &       SQRT(PRPP5(JLON,JLEV))+PDELP(JLON,JLEV)*SQRT(PRPP5(JLON,
-     &  JLEV))
-            PALPH (JLON,JLEV)=-PRES5(JLON,JLEV-1)*PRDELP5(JLON,JLEV)
-     &       *PLNPR(JLON,JLEV)-PRES5(JLON,JLEV-1)*PRDELP(JLON,JLEV)
-     &       *PLNPR5(JLON,JLEV)-PRES(JLON,JLEV-1)*PRDELP5(JLON,JLEV)
-     &       *PLNPR5(JLON,JLEV)
-            PRTGR(JLON,JLEV)=PRDELP(JLON,JLEV)
-     &       *(PVDELB(JLEV)+PVC(JLEV)*PLNPR5(JLON,JLEV)*PRDELP5(JLON,
-     &  JLEV))
-     &       + PRDELP5(JLON,JLEV)
-     &       *PVC(JLEV)*PLNPR5(JLON,JLEV)*PRDELP(JLON,JLEV)
-     &       + PRDELP5(JLON,JLEV)
-     &       *PVC(JLEV)*PLNPR(JLON,JLEV)*PRDELP5(JLON,JLEV)
-            PRPRE (JLON,JLEV) = -PRES(JLON,JLEV)*PRPRE5(JLON,JLEV)
-     &       *PRPRE5(JLON,JLEV)
+            PRDELP (JLON,JLEV)=-1./(PDELP5(JLON,JLEV))**2 * 
+     &                                            PDELP(JLON,JLEV)
+            PRPP  (JLON,JLEV)=-1./(PRES5(JLON,JLEV)*
+     &                                   PRES5(JLON,JLEV-1))**2 *
+     &                        (PRES (JLON,JLEV)*PRES5(JLON,JLEV-1) +
+     &                         PRES5(JLON,JLEV)*PRES (JLON,JLEV-1))
+            PLNPR (JLON,JLEV)=SQRT(PRPP5(JLON,JLEV)) * (
+     &        PDELP(JLON,JLEV) + .5*PDELP5(JLON,JLEV)/
+     &        PRPP5(JLON,JLEV)*PRPP(JLON,JLEV) )
+            PALPH (JLON,JLEV)=
+     &         -PRES5(JLON,JLEV-1)*PRDELP5(JLON,JLEV)*PLNPR (JLON,JLEV)
+     &         -PRES5(JLON,JLEV-1)*PRDELP (JLON,JLEV)*PLNPR5(JLON,JLEV)
+     &         -PRES (JLON,JLEV-1)*PRDELP5(JLON,JLEV)*PLNPR5(JLON,JLEV)
+            PRTGR (JLON,JLEV)=PRDELP (JLON,JLEV)*
+     &  ( PVDELB(JLEV)+PVC(JLEV)*PLNPR5(JLON,JLEV)*PRDELP5(JLON,JLEV) )
+     &         + PRDELP5(JLON,JLEV)*(
+     &       PVC(JLEV)*PLNPR (JLON,JLEV)*PRDELP5(JLON,JLEV) +
+     &       PVC(JLEV)*PLNPR5(JLON,JLEV)*PRDELP (JLON,JLEV)  )
+            PRPRE (JLON,JLEV)=-1./(PRES5(JLON,JLEV))**2*PRES(JLON,JLEV)
           ENDDO
         ENDDO
 
         DO JLEV=1,IFIRST-1
           DO JLON=KSTART,KPROF
             PDELP (JLON,JLEV)=PRES(JLON,JLEV)
-            PRDELP(JLON,JLEV)=(-1./PDELP5(JLON,JLEV)**2)*PDELP(JLON,
-     &       JLEV)
+            PRDELP (JLON,JLEV)=-1./(PDELP5(JLON,JLEV))**2 *
+     &                                           PDELP(JLON,JLEV)
             PLNPR (JLON,JLEV)=0.
             PALPH (JLON,JLEV)=0.
-            PRTGR (JLON,JLEV)=PRDELP(JLON,JLEV)*PVDELB(JLEV)
-            PRPRE (JLON,JLEV) = -PRES(JLON,JLEV)*PRPRE5(JLON,JLEV)
-     &       *PRPRE5(JLON,JLEV)
-            PRPP  (JLON,JLEV) = 2.*PLNPR5(JLON,JLEV)*PRDELP5(JLON,JLEV)*
-     &       PLNPR5(JLON,JLEV)*PRDELP (JLON,JLEV)
+            PRTGR (JLON,JLEV)=PRDELP (JLON,JLEV)*PVDELB(JLEV)
+            PRPRE (JLON,JLEV)=-1./(PRES5(JLON,1))**2 * PRES(JLON,1)
+            PRPP  (JLON,JLEV)=2.*PLNPR5(JLON,JLEV)*PRDELP5(JLON,JLEV)*
+     &         (PLNPR5(JLON,JLEV)*PRDELP (JLON,JLEV)+
+     &          PLNPR (JLON,JLEV)*PRDELP5(JLON,JLEV))
           ENDDO
         ENDDO
 

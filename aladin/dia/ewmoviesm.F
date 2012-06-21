@@ -1,4 +1,4 @@
-      SUBROUTINE EWMOVIESM (CDCOMM,KLEV,PFPDAT,KPARAM)
+      SUBROUTINE EWMOVIESM (CDCOMM,KLEV,PFPDAT)
 
 !**** *EWMOVIESM* -
 
@@ -8,7 +8,7 @@
 
 !**   Interface.
 !     ----------
-!        *CALL* *EWMOVIESM(CDCOMM,KLEV,PFPDAT,KPARAM)
+!        *CALL* *EWMOVIESM(CDCOMM,KLEV,PFPDAT)
 
 !        Explicit arguments :     PFPDAT - Spectral array
 !        --------------------
@@ -31,6 +31,8 @@
 !        Modified : 97-08-06 P. Lamboley format 4.2
 !        Modified : 97-12-15 D. Giard call to espeeresm
 !        Modified : 98-03-13 VALPARAISO
+!		    98-11-26 P.Neytchev, Removing not used dummy
+!					 argument KPAPAM
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
@@ -39,8 +41,7 @@
       USE YOMPPC   , ONLY : MPLEV
       USE YOMDYN   , ONLY : TSTEP
       USE YOMCT3   , ONLY : NSTEP
-      USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NGPTOTG  ,NBDYSZ   ,
-     &            NGPTOT
+      USE YOMGEM   , ONLY : NGPTOTG  ,NBDYSZ   
 
       IMPLICIT LOGICAL (L)
       CHARACTER CDCOMM*(*),CLCOMM *30
@@ -63,7 +64,6 @@
       IF (KLEV.GE.0) THEN
         WRITE (NULOUT,100) CLCOMM,ZTIME,ISEC,KLEV,MPLEV(KLEV)
       ELSE
-!      KLEV=-1 : SEA PRESSURE (NO LEVEL !)
         WRITE (NULOUT,100) CLCOMM,ZTIME,ISEC
       ENDIF
 100   FORMAT ('WMOVIE : WRITING ',A,'. TIME=',F6.2,' (',I8,'s).',:,

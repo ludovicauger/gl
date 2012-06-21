@@ -44,6 +44,7 @@
 !        Modified : 96-04    A.Untch  (grid-point prognostic ozone)
 !        E. Andersson 960425 : Read AN and FG grid-point q
 !        E. Andersson 960726 : Bug reading ANIUA and FGIUA, LMESSP=t
+!        M.Hamrud  : 98-08-10 Internal int. from low to high resolution
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of LRPOLE in YOMCT0.
 !          - removal of LLPOLE and code under LRPOLE, LLPOLE.
@@ -52,10 +53,10 @@
       USE YOMMSC   , ONLY : NINTLEN
       USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDGSA    ,NDGEN    ,
      &            NDLON    ,NFLEVG   ,NPROMA   ,NFGPUA   ,LGPUA    ,
-     &            LGPQ     ,LGPL     ,LGPI     ,LGPA     ,LGPO3    ,
+     &            LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LGPA     ,
      &            LGPQIN   ,LCLDPIN
       USE YOMLUN   , ONLY : NULOUT   ,NINIGG   ,NULERR
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,NPRINTLEV,
+      USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,NPRINTLEV,
      &            LIOGPUA  ,LFPART2  ,LMESSP
       USE YOMCT3   , ONLY : LGPQINSP
       USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NSTAGP   ,NHTYP    ,
@@ -71,6 +72,7 @@
      &            NINTYPE  ,NCOMBFLEN
       USE YOMTAG   , ONLY : MTAGDISTGP
       USE YOMMPI   , ONLY : MINTET
+      USE YOMVFP   , ONLY : LSPINT
 
       IMPLICIT LOGICAL (L)
 
@@ -91,15 +93,15 @@
       CHARACTER*1  CLMODE
       REAL,TARGET  :: ZGPUA(NPROMA,NFGPUA)
       REAL,POINTER :: ZQT0 (:,:)
+      REAL,POINTER :: ZO3T0 (:,:)
       REAL,POINTER :: ZLT0 (:,:)
       REAL,POINTER :: ZIT0 (:,:)
       REAL,POINTER :: ZAT0 (:,:)
-      REAL,POINTER :: ZO3T0 (:,:)
       REAL,ALLOCATABLE :: ZZQT0(:,:)
+      REAL,ALLOCATABLE :: ZZO3T0(:,:)
       REAL,ALLOCATABLE :: ZZLT0(:,:)
       REAL,ALLOCATABLE :: ZZIT0(:,:)
       REAL,ALLOCATABLE :: ZZAT0(:,:)
-      REAL,ALLOCATABLE :: ZZO3T0(:,:)
 
       INTERFACE
 #include "sc2rdg.h"
@@ -113,6 +115,7 @@
 !              -----------------------------------------
 
 
+      LLSPINT=LSPINT.AND.(KFILE.EQ.6.OR.KFILE.EQ.7)
       I=0
 
 ! Initialise igribio data structure
@@ -125,7 +128,7 @@
       IF( LGPQ )THEN
         ALLOCATE (ZZQT0(NBDYSZ,NFLEVG))
         ZZQT0(:,:)=0.0
-        IF( LGPQIN )THEN
+        IF( LGPQIN.AND..NOT.LLSPINT )THEN
           DO JLEV=1,NFLEVG
             I=I+1
             IGRIBIO(1,I)=NGRBQ
@@ -133,6 +136,17 @@
           ENDDO
         ENDIF
         ZQT0 => ZGPUA(1:NPROMA,IPT+1:IPT+NFLEVG)
+        IPT  = IPT +NFLEVG
+      ENDIF
+      IF( LGPO3 )THEN
+        ALLOCATE (ZZO3T0(NBDYSZ,NFLEVG))
+        ZZO3T0(:,:)=0.0
+        DO JLEV=1,NFLEVG
+          I=I+1
+          IGRIBIO(1,I)=NGRBO3
+          IGRIBIO(2,I)=JLEV
+        ENDDO
+        ZO3T0 => ZGPUA(1:NPROMA,IPT+1:IPT+NFLEVG)
         IPT  = IPT +NFLEVG
       ENDIF
       IF( LGPL )THEN
@@ -174,17 +188,6 @@
         ZAT0 => ZGPUA(1:NPROMA,IPT+1:IPT+NFLEVG)
         IPT  = IPT +NFLEVG
       ENDIF
-      IF( LGPO3 )THEN
-        ALLOCATE (ZZO3T0(NBDYSZ,NFLEVG))
-        ZZO3T0(:,:)=0.0
-        DO JLEV=1,NFLEVG
-          I=I+1
-          IGRIBIO(1,I)=NGRBO3
-          IGRIBIO(2,I)=JLEV
-        ENDDO
-        ZO3T0 => ZGPUA(1:NPROMA,IPT+1:IPT+NFLEVG)
-        IPT  = IPT +NFLEVG
-      ENDIF
       IGGMAX=I
 
       IF( NINTYPE.EQ.1 )THEN
@@ -220,10 +223,10 @@
       ENDDO
 
       LLQ=.FALSE.
+      LLO3=.FALSE.
       LLL=.FALSE.
       LLI=.FALSE.
       LLA=.FALSE.
-      LLO3=.FALSE.
 
       IUNITGG=NINIGG
 
@@ -266,7 +269,6 @@
 
       ILENGG=NDLON*(NDGL+2)
       ILENBYT=NINTLEN*ILENGG
-
       DO JFLOOP=1,IGGMAX,IFLDIN
 
         DO JFLD=JFLOOP,MIN(IGGMAX,JFLOOP+IFLDIN-1)
@@ -351,9 +353,9 @@
               GOTO 990
             ENDIF
             IF( LMESSP )THEN
-              DO JB=1,NPROCB
-                DO JA=1,NPROCA
-                  ISND =(JB-1)*NPROCA + JA
+              DO JB=1,NPRGPEW
+                DO JA=1,NPRGPNS
+                  CALL SET2PE(ISND,JA,JB,0,0)
                   ITAG=MTAGDISTGP+JFLD
                   IF( NPROC.GT.1 )THEN
                     CALL MPE_SEND(IFLD,1,MINTET,NPRCIDS(ISND),
@@ -420,6 +422,11 @@
                 ZZQT0(J,ILEVEL)=ZREAL(J)
               ENDDO
               LLQ=.TRUE.
+            ELSEIF( IPARAM.EQ.NGRBO3   )THEN
+              DO J=1,ILEN
+                ZZO3T0(J,ILEVEL)=ZREAL(J)
+              ENDDO
+              LLO3=.TRUE.
             ELSEIF( IPARAM.EQ.NGRBCLWC )THEN
               DO J=1,ILEN
                 ZZLT0(J,ILEVEL)=ZREAL(J)
@@ -435,13 +442,8 @@
                 ZZAT0(J,ILEVEL)=ZREAL(J)
               ENDDO
               LLA=.TRUE.
-            ELSEIF( IPARAM.EQ.NGRBO3   )THEN
-              DO J=1,ILEN
-                ZZO3T0(J,ILEVEL)=ZREAL(J)
-              ENDDO
-              LLO3=.TRUE.
             ELSE
-              WRITE(NULERR,'("SUGRIDUG: INVALID GRIB CODE")')
+              WRITE(NULERR,'("INVALID GRIB CODE ",I4)')IPARAM
               CALL ABOR1(' SUGRIDUG: INVALID GRIB CODE ')
             ENDIF
           ENDIF
@@ -528,6 +530,9 @@
                     IF(LGPQ.AND..NOT.LGPQINSP ) THEN
                       ZQT0(JROF,JLEV) = 0.0
                     ENDIF   
+                    IF(LGPO3) THEN
+                      ZO3T0(JROF,JLEV) = 0.0
+                    ENDIF
                     IF(LGPL ) THEN
                       ZLT0(JROF,JLEV) = 0.0
                     ENDIF   
@@ -536,9 +541,6 @@
                     ENDIF   
                     IF(LGPA) THEN
                       ZAT0(JROF,JLEV) = 0.0
-                    ENDIF
-                    IF(LGPO3) THEN
-                      ZO3T0(JROF,JLEV) = 0.0
                     ENDIF
                   ENDDO
                 ENDDO
@@ -554,6 +556,9 @@
                     IF    (LLQ.AND.LGPQ) THEN
                       ZQT0(IROF,JLEV) = ZZQT0(JLON+NSTAGP(JGL),JLEV)
                     ENDIF
+                    IF(LLO3) THEN   
+                      ZO3T0(IROF,JLEV)= ZZO3T0(JLON+NSTAGP(JGL),JLEV)
+                    ENDIF   
                     IF(LLL.AND.LGPL) THEN   
                       ZLT0(IROF,JLEV) = ZZLT0(JLON+NSTAGP(JGL),JLEV)
                     ENDIF
@@ -563,9 +568,6 @@
                     IF(LLA.AND.LGPA) THEN   
                       ZAT0(IROF,JLEV) = ZZAT0(JLON+NSTAGP(JGL),JLEV)
                     ENDIF
-                    IF(LLO3) THEN   
-                      ZO3T0(IROF,JLEV)= ZZO3T0(JLON+NSTAGP(JGL),JLEV)
-                    ENDIF   
                   ENDDO
                 ENDDO
               ENDDO
@@ -581,7 +583,6 @@
 !**************************
         ELSE
 !**************************
-
           DO JSTGLO=1,NGPTOT,NPROMA
             ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
             IPCT=1
@@ -597,6 +598,9 @@
                   IF( LGPQ.AND..NOT.LGPQINSP )THEN
                     ZQT0(J,JLEV)=0.0
                   ENDIF
+                  IF( LGPO3 )THEN
+                    ZO3T0(J,JLEV)=0.0
+                  ENDIF
                   IF( LGPL )THEN
                     ZLT0(J,JLEV)=0.0
                   ENDIF
@@ -606,12 +610,12 @@
                   IF( LGPA )THEN
                     ZAT0(J,JLEV)=0.0
                   ENDIF
-                  IF( LGPO3 )THEN
-                    ZO3T0(J,JLEV)=0.0
-                  ENDIF
                 ENDIF
                 IF( LLQ.AND.LGPQ )THEN
                   ZQT0(J,JLEV)=ZZQT0(JSTGLO+J-1,JLEV)
+                ENDIF
+                IF( LLO3 )THEN
+                  ZO3T0(J,JLEV)=ZZO3T0(JSTGLO+J-1,JLEV)
                 ENDIF
                 IF( LLL.AND.LGPL )THEN
                   ZLT0(J,JLEV)=ZZLT0(JSTGLO+J-1,JLEV)
@@ -621,9 +625,6 @@
                 ENDIF
                 IF( LLA.AND.LGPA )THEN
                   ZAT0(J,JLEV)=ZZAT0(JSTGLO+J-1,JLEV)
-                ENDIF
-                IF( LLO3 )THEN
-                  ZO3T0(J,JLEV)=ZZO3T0(JSTGLO+J-1,JLEV)
                 ENDIF
               ENDDO
             ENDDO
@@ -637,16 +638,22 @@
 !**************************
 
         IF (ALLOCATED(ZZQT0)) DEALLOCATE (ZZQT0)
+        IF (ALLOCATED(ZZO3T0)) DEALLOCATE (ZZO3T0)
         IF (ALLOCATED(ZZLT0)) DEALLOCATE (ZZLT0)
         IF (ALLOCATED(ZZIT0)) DEALLOCATE (ZZIT0)
         IF (ALLOCATED(ZZAT0)) DEALLOCATE (ZZAT0)
-        IF (ALLOCATED(ZZO3T0)) DEALLOCATE (ZZO3T0)
   
         WRITE(NULOUT,'(A,A)') ' SUGRIDUG : STATISTICS FOR ALL ',
      &      'GPUABUF FIELDS'
         IPT=1
         IF( LGPQ )THEN
           WRITE(NULOUT,'(A)') ' SPECIFIC HUMIDITY '
+          CALL GPNORM2(NFLEVG,IPT,NFGPUA,NIOGPUA,GPUABUF,
+     &     NLENGUB,NSTAGUB,LIOGPUA,NPCKFGU,NEXPBGU)
+          IPT  = IPT +NFLEVG
+        ENDIF
+        IF( LGPO3 )THEN
+          WRITE(NULOUT,'(A)') ' OZONE '
           CALL GPNORM2(NFLEVG,IPT,NFGPUA,NIOGPUA,GPUABUF,
      &     NLENGUB,NSTAGUB,LIOGPUA,NPCKFGU,NEXPBGU)
           IPT  = IPT +NFLEVG
@@ -665,12 +672,6 @@
         ENDIF
         IF( LGPA )THEN
           WRITE(NULOUT,'(A)') ' CLOUD FRACTION '
-          CALL GPNORM2(NFLEVG,IPT,NFGPUA,NIOGPUA,GPUABUF,
-     &     NLENGUB,NSTAGUB,LIOGPUA,NPCKFGU,NEXPBGU)
-          IPT  = IPT +NFLEVG
-        ENDIF
-        IF( LGPO3 )THEN
-          WRITE(NULOUT,'(A)') ' OZONE '
           CALL GPNORM2(NFLEVG,IPT,NFGPUA,NIOGPUA,GPUABUF,
      &     NLENGUB,NSTAGUB,LIOGPUA,NPCKFGU,NEXPBGU)
           IPT  = IPT +NFLEVG

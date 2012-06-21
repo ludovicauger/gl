@@ -12,7 +12,7 @@
 ! - OUTPUT 1D .
      &                  PCD,PCDN,PCDROV,PCH,PCHROV,PCPS,PDQSTS,PGWDCS,
      &                  PGZ0,PHQ,PHU,PNEIJ,PQCLS,PQS,PQSATS,
-     &                  PRHCLS,PRS,PSTAB,PTCLS,PUCLS,PVCLS,PVEG,
+     &                  PRHCLS,PRS,PSTAB,PTCLS,PUCLS,PVCLS,PZPCLS,PVEG,
      &                  PXDROV,PXHROV,
 ! - LOCK ARGUMENTS .
      &                  CDLOCK)
@@ -153,6 +153,7 @@
 ! PTCLS      : SORTIE DIAGNOSTIQUE DE LA TEMPERATURE A HTQ METEO.
 ! PUCLS      : SORTIE DIAGNOSTIQUE DU VENT EN X A HUV METEO.
 ! PVCLS      : SORTIE DIAGNOSTIQUE DU VENT EN Y A HUV METEO.
+! PZPCLS     : SORTIE DIAGNOSTIQUE DE PRESSION A HTQ METEO.
 ! PVEG       : PROPORTION DE VEGETATION APPARENTE (NON RECOUVERTE DE NEIGE).
 ! PXDROV     : MULTIPLICATEUR "ANTI-FIBRILLATION" DE PCDROV.
 ! PXHROV     : MULTIPLICATEUR "ANTI-FIBRILLATION" DE PCHROV.
@@ -200,6 +201,7 @@
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
 !        97-08, PGZ0H becomes local ZGZ0H - J.M. Piriou.
 !        97-09/97-11, correction Z0H sur mer/banquise - DG + EB + MD
+!        98-08, Sortie PCLS - V. Lorant
 !        98-03, Nouvelle anti-fibrillation (XMULAF<0) P. Benard + A. Marki
 !-----------------------------------------------------------------------
 
@@ -231,6 +233,7 @@
      &    ,PGZ0(KLON),PHQ(KLON),PHU(KLON),PNEIJ(KLON)
      &    ,PQCLS(KLON),PQS(KLON),PQSATS(KLON),PRHCLS(KLON),PRS(KLON)
      &    ,PSTAB(KLON),PTCLS(KLON),PUCLS(KLON),PVCLS(KLON),PVEG(KLON)
+     &    ,PZPCLS(KLON)
      &    ,PXDROV(KLON),PXHROV(KLON)
       REAL ZCDNH(KLON),ZDELT(KLON),ZDPHI(KLON),ZESP(KLON)
      &    ,ZRTI(KLON),ZSTA(KLON),ZU(KLON),ZWSMX(KLON),ZGZ0H(KLON)
@@ -619,7 +622,7 @@
      &   PCD,PCDN,ZCDNH,PCH,PCPS,ZDPHI,PDPHIT,PDPHIV,
      &   PQS,PSTAB,PTS,
      &   LDZ0H,
-     &   PQCLS,PRHCLS,PTCLS,PUCLS,PVCLS, 'ACNTCLS' )
+     &   PQCLS,PRHCLS,PTCLS,PUCLS,PVCLS,PZPCLS, 'ACNTCLS' )
 
       ENDIF
 

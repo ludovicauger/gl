@@ -1,7 +1,7 @@
       SUBROUTINE ESPCH(CDCONF)
 
 
-      USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,LMLTSK   ,LMLTTH
+      USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,LMLTSK
      &             ,LELAM
       USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
 
@@ -29,8 +29,7 @@
 !     -------
 
 !     Externals.   ESPCM/SPCM     - spectral space computations
-!     ----------   BUFUSER        - Multi tasking trace history (Cray libs)
-!                  SPC2M          - spectral space computations - 2D
+!     ----------   SPC2M          - spectral space computations - 2D
 
 !                  Called by STEPO and STEPOTL.
 
@@ -63,8 +62,6 @@
 
       CHARACTER*1 CDCONF
 
-      CHARACTER*8 CLINFO
-
       EXTERNAL SPCM,SPC2M
       EXTERNAL ESPCM
 !     ------------------------------------------------------------------
@@ -78,12 +75,6 @@
      &      NCONF/10.EQ.32.OR.NCONF/10.EQ.42.OR.NCONF/10.EQ.52
      &                    .OR.NCONF/10.EQ.62.OR.NCONF/10.EQ.82
 
-      IF (LMLTTH) THEN
-        ZSEC=SECOND()
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(70,CLINFO)
-      ENDIF
 
       M=0
 
@@ -159,12 +150,6 @@
 
       ENDIF
 
-      IF(LMLTTH) THEN
-        ZSEC=SECOND()
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(71,CLINFO)
-      ENDIF
 
 !     ------------------------------------------------------------------
 

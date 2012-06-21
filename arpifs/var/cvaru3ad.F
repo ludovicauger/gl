@@ -49,44 +49,38 @@
 !        96-12-18 J.Barkmeijer & F.Bouttier    total energy Jb
 !        97-10-06 D.Dent :  replace SECOND by USER_CLOCK
 !        97-11-26 Mike Fisher  Zero m=n=0 component of SPVOR and SPDIV
+!        98-07-06 E.Andersson  TOVS control variable
 !        97-05    G. Gregoric and S. Issara 3DVAR ALADIN
 
 !     ------------------------------------------------------------------
 
 
+      USE YOMVAR   , ONLY : LTOVSCV
       USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NFLEVL   ,NUMP
       USE YOMLAP   , ONLY : MYMS     ,NASM0
+      USE YEMLAP   , ONLY : NESM0
       USE YOMSP    , ONLY : SPVOR    ,SPDIV
       USE YOMJG    , ONLY : LSPFCE   ,NGEOCOR  ,LINVJGNRI
       USE YOMLUN   , ONLY : NULDILA  ,NULCONT
-      USE YOMCT0   , ONLY : NTASKS   ,LMLTSK   ,LMLTTH   ,LELAM   ,
+      USE YOMCT0   , ONLY : NTASKS   ,LMLTSK   ,LELAM   ,
      &           NCONF
       USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
+      USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER
+      USE YOMANCS  , ONLY : RMDI
+
+      IMPLICIT NONE
 
 
-      IMPLICIT LOGICAL(L)
-
-
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
-
-      CHARACTER*8 CLINFO
       INTEGER ISTA(NTASKS), IEND(NTASKS)
       EXTERNAL JGCORAD
       LOGICAL LDTOUQ
+      INTEGER ISMIN,IREST,IDUM,IBIDON,IREP,IM,JTASK,JMLOC
 
 !     ------------------------------------------------------------------
 
 !*    2.    SPECTRAL JG CALCULATIONS : CORRELATIONS MULTITASKED OVER M
 !           ----------------------------------------------------------
 
-      IF(LMLTTH) THEN
-        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(109,CLINFO)
-      ENDIF
       IF(NGEOCOR.EQ.1) THEN
         IF(LMLTSK) THEN
           ISMIN=NSPEC2/NTASKS
@@ -137,12 +131,6 @@
         CALL LFIFER(IREP,NULDILA,'UNKNOWN')
         CALL LFIFER(IREP,NULCONT,'UNKNOWN')
       ENDIF
-      IF(LMLTTH) THEN
-        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(110,CLINFO)
-      ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -150,11 +138,16 @@
 !           -------------------------
 
       DO JMLOC=1,NUMP
-       IM = MYMS(JMLOC)
-       IF (IM.EQ.0) then
-         SPVOR (1:NFLEVL,NASM0(0)) = 0.
-         SPDIV (1:NFLEVL,NASM0(0)) = 0.
-       ENDIF
+        IM = MYMS(JMLOC)
+        IF (IM.EQ.0) then
+          IF (LELAM) THEN
+            SPVOR (1:NFLEVL,NESM0(0)) = 0.
+            SPDIV (1:NFLEVL,NESM0(0)) = 0.
+          ELSE
+            SPVOR (1:NFLEVL,NASM0(0)) = 0.
+            SPDIV (1:NFLEVL,NASM0(0)) = 0.
+          ENDIF
+        ENDIF
       ENDDO
       IF (NCONF .EQ. 131 .AND. LELAM) THEN
         CALL JGNRS(LDTOUQ)
@@ -169,12 +162,22 @@
         ENDIF
       ENDIF
       DO JMLOC=1,NUMP
-       IM = MYMS(JMLOC)
-       IF (IM.EQ.0) then
-         SPVOR (1:NFLEVL,NASM0(0)) = 0.
-         SPDIV (1:NFLEVL,NASM0(0)) = 0.
-       ENDIF
+        IM = MYMS(JMLOC)
+        IF (IM.EQ.0) then
+          IF (LELAM) THEN
+            SPVOR (1:NFLEVL,NESM0(0)) = 0.
+            SPDIV (1:NFLEVL,NESM0(0)) = 0.
+          ELSE
+            SPVOR (1:NFLEVL,NASM0(0)) = 0.
+            SPDIV (1:NFLEVL,NASM0(0)) = 0.
+          ENDIF
+        ENDIF
       ENDDO
+
+      IF(LTOVSCV) THEN
+        WHERE(TOVSCVER(:,:).NE.RMDI)
+     &    TOVSCVX(:,:)=TOVSCVX(:,:)/TOVSCVER(:,:)
+      ENDIF
 
 !     ------------------------------------------------------------------
 

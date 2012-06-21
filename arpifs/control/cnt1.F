@@ -88,7 +88,9 @@
 !              -------------------------------
 
       IF(LSCREEN) THEN
+        CALL GSTATS(45,0)
         CALL SCREEN
+        CALL GSTATS(45,1)
       ENDIF
 
 !      -----------------------------------------------------------------
@@ -96,6 +98,7 @@
 !*       5.    save CMA files and evaluate cost function (LOBSC1)
 !              --------------------------------------------------
 
+      IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,0)
       IF(LFPOS.AND.LARCHFP) THEN
         IF(LOBSC1.AND.LREFFP.AND..NOT.LFPART2) THEN
           CALL SACMAC1
@@ -115,6 +118,7 @@
       IF(LSCREEN) THEN
         CALL COMPRES
       ENDIF
+      IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,1)
 
 !      -----------------------------------------------------------------
 

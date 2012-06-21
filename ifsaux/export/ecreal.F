@@ -94,7 +94,11 @@ C
 C
       SAVE INBIMO, CLTYPE
 C
+#ifdef ieee
+      DATA CLTYPE / 'local', 'cray', 'ultrix' /
+#else
       DATA CLTYPE / 'local', 'ieee', 'ultrix' /
+#endif
 C
       DATA INBIMO / 32, 64 /
 C**

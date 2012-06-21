@@ -5,7 +5,7 @@
      &          ,KWISA,KXLAG,KROT,LDPLANE,LDNHDYN
      &          ,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP
      &          ,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD
-     &          ,LDADVL,LDADVI,LDADVA,LD2TLFF1,LDGPO3
+     &          ,LDGPO3,LDADVL,LDADVI,LDADVA,LD2TLFF1
      &          ,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2
      &          ,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM
      &          ,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO
@@ -14,16 +14,16 @@
      &          ,KINDLAT,PDLLAT,KRLATX
      &          ,PURL0,PVRL0,PWRL0,PX,PX0
      &          ,PUSL,PVSL,PUSL2,PVSL2,PTSL,PTSL2,PQSL
-     &          ,PLSL,PISL,PASL,PO3SL,PSVSL,PCSL
+     &          ,PO3SL,PLSL,PISL,PASL,PSVSL,PCSL
      &          ,PSVDSL,PSVDSL2,PSPDSL,PSPDSL2,PYSL
      &          ,PUSLZ,PVSLZ,PTSLZ,PQSLZ
-     &          ,PLSLZ,PISLZ,PASLZ,PO3SLZ,PSVSLZ,PDUR,KPTX
+     &          ,PO3SLZ,PLSLZ,PISLZ,PASLZ,PSVSLZ,PDUR,KPTX
      &          ,PLON,PLAT,PO,PQ
      &          ,PUF0,PVF0,PWF0,PDP,PDP0
      &          ,PUF,PVF,PTF,PQF
-     &          ,PLF,PIF,PAF,PO3F,PSVF,PCF,PSVDF,PSPDF,PYF
+     &          ,PO3F,PLF,PIF,PAF,PSVF,PCF,PSVDF,PSPDF,PYF
      &          ,PUFZ,PVFZ,PTFZ,PQFZ
-     &          ,PLFZ,PIFZ,PAFZ,PO3FZ,PSVFZ)
+     &          ,PO3FZ,PLFZ,PIFZ,PAFZ,PSVFZ)
 
 #ifdef DOC
 !**** *LARCIN  -  semi-LAgrangian scheme:
@@ -101,13 +101,13 @@
 !          LDQMH[X]- Use quasi-monotone interpolation in the horizontal
 !                    for field X (Wind,Temp,Pressure,Q,passive Variables,
 !                    NH variables).
+!          LDGPO3  - grid-point prognostic ozone (EC)
 !          LDADVL  - Advect cloud liquid water.
 !          LDADVI  - Advect cloud ice.
 !          LDADVA  - Advect cloud fraction.
 !          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
 !                    the origin point when there is t-dt (or t in SL2TL)
 !                    physics / Other cases.
-!          LDGPO3  - grid-point prognostic ozone (EC)
 !          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
 !          PDSTRET - 2*c (where c is the stretching factor).
 !          PC2M1   - c*c-1.
@@ -156,7 +156,7 @@
 !          PVCUICO - Contains denominators of the weights of cubic
 !                    vertical interpolations.
 !          KRLEVX  - Dimension of KVAUTF and KVAUTN.
-!          PVRLEVX - FLOAT(KRLEVX).
+!          PVRLEVX - REAL(KRLEVX).
 !          KINDLAT - Help table for horizontal box search: gives the number
 !                    of the latitude immediately north of the interpolation
 !                    point.
@@ -186,14 +186,14 @@
 !                    (if NTLAG=3) in the temperature equation.
 !          PQSL    - Quantity to interpolate at the origin or medium point
 !                    in the humidity equation.
+!          PO3SL   - Quantity to interpolate at the origin or medium point
+!                    for grid-point prognostic ozone.
 !          PLSL    - Quantity to interpolate at the origin or medium point
 !                    for cloud liquid water.
 !          PISL    - Quantity to interpolate at the origin or medium point
 !                    for cloud ice.
 !          PASL    - Quantity to interpolate at the origin or medium point
 !                    for cloud fraction.
-!          PO3SL   - Quantity to interpolate at the origin or medium point
-!                    for grid-point prognostic ozone.
 !          PSVSL   - Quantity to interpolate at the origin or medium point
 !                    in the passive scalars equations.
 !          PCSL    - 3D quantity to interpolate at the origin or medium point
@@ -220,6 +220,9 @@
 !          PQSLZ   - Quantity to interpolate at the origin or medium point
 !                    in the humidity equation,
 !                    containing the vertical derivative.
+!          PO3SLZ  - Quantity to interpolate at the origin or medium point
+!                    for grid-point prognostic ozone,
+!                    containing the vertical derivative.
 !          PLSLZ   - Quantity to interpolate at the origin or medium point
 !                    for cloud liquid water,
 !                    containing the vertical derivative.
@@ -228,9 +231,6 @@
 !                    containing the vertical derivative.
 !          PASLZ   - Quantity to interpolate at the origin or medium point
 !                    for cloud fraction,
-!                    containing the vertical derivative.
-!          PO3SLZ  - Quantity to interpolate at the origin or medium point
-!                    for grid-point prognostic ozone,
 !                    containing the vertical derivative.
 !          PSVSLZ  - Quantity to interpolate at the origin or medium point
 !                    in the passive scalars equations,
@@ -262,14 +262,14 @@
 !                    in the temperature equation.
 !          PQF     - Interpolated quantity at the origin or medium point
 !                    in the humidity equation.
+!          PO3F    - Interpolated quantity at the origin or medium point
+!                    for grid-point prognostic ozone.
 !          PLF     - Interpolated quantity at the origin or medium point
 !                    for cloud liquid water.
 !          PIF     - Interpolated quantity at the origin or medium point
 !                    for cloud ice.
 !          PAF     - Interpolated quantity at the origin or medium point
 !                    for cloud fraction.
-!          PO3F    - Interpolated quantity at the origin or medium point
-!                    for grid-point prognostic ozone.
 !          PSVF    - Interpolated quantity at the origin or medium point
 !                    for passive scalars.
 !          PCF     - Interpolated 3D quantity at the origin or medium point
@@ -294,6 +294,9 @@
 !          PQFZ    - Interpolated quantity at the origin or medium point
 !                    in the humidity equation,
 !                    containing the vertical derivative.
+!          PO3FZ   - Interpolated quantity at the origin or medium point
+!                    for grid-point prognostic ozone,
+!                    containing the vertical derivative.
 !          PLFZ    - Interpolated quantity at the origin or medium point
 !                    for cloud liquid water,
 !                    containing the vertical derivative.
@@ -302,9 +305,6 @@
 !                    containing the vertical derivative.
 !          PAFZ    - Interpolated quantity at the origin or medium point
 !                    for cloud fraction,
-!                    containing the vertical derivative.
-!          PO3FZ   - Interpolated quantity at the origin or medium point
-!                    for grid-point prognostic ozone,
 !                    containing the vertical derivative.
 !          PSVFZ   - Interpolated quantity at the origin or medium point
 !                    for passive scalars,
@@ -399,6 +399,8 @@
 !               - correction of false comments.
 !               - improvement of code readability (indentation and numbering
 !                 of comments for ex.).
+!        Modified 98-05-27 by E. Holm: 
+!               - Changed order of ozone in call and inside routine.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -443,11 +445,11 @@
       LOGICAL,INTENT(IN) ::  LDQMHVD
       LOGICAL,INTENT(IN) ::  LDQMPD
       LOGICAL,INTENT(IN) ::  LDQMHPD
+      LOGICAL,INTENT(IN) ::  LDGPO3
       LOGICAL,INTENT(IN) ::  LDADVL
       LOGICAL,INTENT(IN) ::  LDADVI
       LOGICAL,INTENT(IN) ::  LDADVA
       LOGICAL,INTENT(IN) ::  LD2TLFF1
-      LOGICAL,INTENT(IN) ::  LDGPO3
       INTEGER,INTENT(IN) ::  KSTTYP
       REAL,INTENT(IN) ::  PDSTRET
       REAL,INTENT(IN) ::  PC2M1
@@ -498,10 +500,10 @@
       REAL,INTENT(IN) ::  PTSL (KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PTSL2(KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PQSL (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PO3SL(KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PLSL (KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PISL (KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PASL (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL,INTENT(IN) ::  PO3SL(KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PSVSL(KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PCSL (KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PSVDSL (KASLB1,KFLDN:KFLDX,KBUF)
@@ -513,10 +515,10 @@
       REAL,INTENT(IN) ::  PVSLZ(KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PTSLZ(KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PQSLZ(KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PO3SLZ(KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PLSLZ(KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PISLZ(KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PASLZ(KASLB1,KFLDN:KFLDX,KBUF)
-      REAL,INTENT(IN) ::  PO3SLZ(KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PSVSLZ(KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PDUR  (KASLB1,KFLDN:KFLDX,KBUF)
 !     INPUT/OUTPUT:
@@ -535,10 +537,10 @@
       REAL,INTENT(OUT) ::  PVF (KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PTF (KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PQF (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PO3F(KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PLF (KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PIF (KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PAF (KPROMA,KFLEV)
-      REAL,INTENT(OUT) ::  PO3F(KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PSVF(KPROMA,KFLEV,KFPASS)
       REAL,INTENT(OUT) ::  PCF (KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PSVDF(KPROMA,KFLEV)
@@ -548,10 +550,10 @@
       REAL,INTENT(OUT) ::  PVFZ(KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PTFZ(KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PQFZ(KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PO3FZ(KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PLFZ(KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PIFZ(KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PAFZ(KPROMA,KFLEV)
-      REAL,INTENT(OUT) ::  PO3FZ(KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PSVFZ(KPROMA,KFLEV,KFPASS)
 
 !     LOCAL:
@@ -574,8 +576,6 @@
       REAL ZTF     (KPROMA,KFLEV)
       REAL ZSVDF   (KPROMA,KFLEV)
       REAL ZSPDF   (KPROMA,KFLEV)
-!     * ZIL will become useless when removing sequence 2.02 in ELASCAW
-      REAL ZIL
 
 !     ------------------------------------------------------------------
 
@@ -673,8 +673,7 @@
      &     ,PCOSCO,PSINCO,PLEV
      &     ,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX
      &     ,ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0)
-     &     ,ILEV,ZDVER,ZVINTW,ZVDERW,ZHVW,ZIL
-     &     )
+     &     ,ILEV,ZDVER,ZVINTW,ZVDERW,ZHVW)
         ELSE
           CALL ELACUDW(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX
      &     ,KDLUN,KDLUX,KDGUN,KDGUX
@@ -889,6 +888,7 @@
               IDQZ=IPTX
               IPTX=IPTX+ILVP2
             ENDIF
+!           (not yet coded for ozone: index IDO3Z)
             IF(LDADVL) THEN
               IDLZ=IPTX
               IPTX=IPTX+ILVP2
@@ -901,7 +901,6 @@
               IDAZ=IPTX
               IPTX=IPTX+ILVP2
             ENDIF
-!           (not yet coded for ozone: index IDO3Z)
             IF (KFPASS.NE.0) THEN
               IDSVZ=IPTX
               IPTX=IPTX+ILVP2*KFPASS
@@ -1136,6 +1135,25 @@
      &         ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW
      &         ,PQSL,PQF)
             ENDIF
+!           * Prognostic ozone equation.
+            IF(LDGPO3) THEN
+              IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
+                CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV
+     &           ,KFLDN,KFLDX
+     &           ,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW
+     &           ,PO3SL,PO3F)
+              ELSEIF(LDQMV) THEN
+                CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV
+     &           ,KFLDN,KFLDX
+     &           ,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW
+     &           ,PO3SL,PO3F)
+              ELSE
+                CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV
+     &           ,KFLDN,KFLDX
+     &           ,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW
+     &           ,PO3SL,PO3F)
+              ENDIF
+            ENDIF
 !           * Liquid water equation.
             IF(LDADVL) THEN
               IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
@@ -1191,25 +1209,6 @@
      &           ,KFLDN,KFLDX
      &           ,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW
      &           ,PASL,PAF)
-              ENDIF
-            ENDIF
-!           * Prognostic ozone equation.
-            IF(LDGPO3) THEN
-              IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
-                CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV
-     &           ,KFLDN,KFLDX
-     &           ,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW
-     &           ,PO3SL,PO3F)
-              ELSEIF(LDQMV) THEN
-                CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV
-     &           ,KFLDN,KFLDX
-     &           ,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW
-     &           ,PO3SL,PO3F)
-              ELSE
-                CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV
-     &           ,KFLDN,KFLDX
-     &           ,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW
-     &           ,PO3SL,PO3F)
               ENDIF
             ENDIF
 !           * Passive scalar equation.
@@ -1620,6 +1619,18 @@
      &         ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
      &         ,PQSL,PQF)
             ENDIF
+!           * Prognostic ozone equation.
+            IF(LDGPO3) THEN
+              IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
+                CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
+     &           ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
+     &           ,PO3SL,PO3F)
+              ELSE
+                CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
+     &           ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
+     &           ,PO3SL,PO3F)
+              ENDIF
+            ENDIF
 !           * Liquid water equation.
             IF(LDADVL) THEN
               IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
@@ -1654,18 +1665,6 @@
                 CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
      &           ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
      &           ,PASL,PAF)
-              ENDIF
-            ENDIF
-!           * Prognostic ozone equation.
-            IF(LDGPO3) THEN
-              IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
-                CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
-     &           ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
-     &           ,PO3SL,PO3F)
-              ELSE
-                CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
-     &           ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
-     &           ,PO3SL,PO3F)
               ENDIF
             ENDIF
 !           * Passive scalars.
@@ -1744,6 +1743,18 @@
      &           ,KDLX,PQSLZ,PQFZ)
               ENDIF
             ENDIF
+!           * Vertical residual advections for prognostic ozone equation.
+            IF(LDGPO3) THEN
+              IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
+                CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
+     &           ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
+     &           ,PO3SLZ,PO3FZ)
+              ELSE
+                CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
+     &           ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
+     &           ,PO3SLZ,PO3FZ)
+              ENDIF
+            ENDIF
 !           * Vertical residual advections for liquid water equation.
             IF(LDADVL) THEN
               IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
@@ -1778,18 +1789,6 @@
                 CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
      &           ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
      &           ,PASLZ,PAFZ)
-              ENDIF
-            ENDIF
-!           * Vertical residual advections for prognostic ozone equation.
-            IF(LDGPO3) THEN
-              IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
-                CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
-     &           ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
-     &           ,PO3SLZ,PO3FZ)
-              ELSE
-                CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
-     &           ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
-     &           ,PO3SLZ,PO3FZ)
               ENDIF
             ENDIF
 !           * Vertical residual advections for passive scalars equations.

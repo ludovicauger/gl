@@ -2,7 +2,9 @@
      &                    KFLPOS,KSBPOS,
      &                    KN,PVALUES,KDIM1,KDIM2,
      &                    LDQC,LDBIAS,KOFFSET,
-     &                    PSDIR,PSSPD,KSDIFLG,KSSPFLG )
+     &                    PSDIR,PSSPD,
+     &                    KSDIFLG,KSSPFLG,
+     &                    LDBIASCVT)
 
 !**** SUBROUTINE GETSHPDS - GET SHIP DIRECTION/SPEED AND THEIR FLAGS
 
@@ -20,7 +22,9 @@
 !                      KFLPOS,KSBPOS,
 !                      KN,PVALUES,KDIM1,KDIM2,
 !                      LDQC,LDBIAS,KOFFSET,
-!                      PSDIR,PSSPD,KSDIFLG,KSSPFLG )
+!                      PSDIR,PSSPD,
+!                      KSDIFLG,KSSPFLG,
+!                      LDBIASCVT)
 !     WHERE:
 !            KBOBTYP = BUFR OBS. TYPE
 !            KBCDTYP = BUFR CODE TYPE
@@ -38,6 +42,7 @@
 !            PSSPD   = SHIP SPEED
 !            KSDIFLG = SHIP DIRECTION FLAG
 !            KSSPFLG = SHIP SPEED FLAG
+!            LDBIASCVT= BIAS CORRECTED VALUE TAKEN SWITCH
 
 !        GETSHPDS IS CALLED BY SUBROUTINE
 
@@ -152,7 +157,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   ISDIR ,
-     &   ZSDIR ,ISDIFLG)
+     &   ZSDIR ,ISDIFLG,LBIASCVT)
         PSDIR   = ZSDIR
         KSDIFLG = ISDIFLG
 
@@ -162,7 +167,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   ISSPD ,
-     &   ZSSPD ,ISSPFLG)
+     &   ZSSPD ,ISSPFLG,LBIASCVT)
         PSSPD   = ZSSPD
         KSSPFLG = ISSPFLG
 !*

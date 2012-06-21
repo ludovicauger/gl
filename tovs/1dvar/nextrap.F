@@ -9,16 +9,16 @@
 
 !  Dummy Variables
 
-      REAL, INTENT(IN)  :: PROFIN(JPTLNPF)
+      REAL, INTENT(IN)  :: PROFIN(JPRTLEV)
       REAL, INTENT(IN)  :: MLTV(4)
-      REAL, INTENT(OUT) :: PROFOUT(JPTLNPF)
+      REAL, INTENT(OUT) :: PROFOUT(JPRTLEV)
 
 !  Local Variables
 
-      REAL :: PMLTV(4)  = (/0.5,1.4,3.2,7.0/)
-      REAL :: PEXTP(10) = (/0.1,0.2,0.5,1.0,1.5,2.0,3.0,4.0,5.0,7.0/)
+      REAL :: PMLTV(4) = (/0.5,1.4,3.2,7.0/)
+      REAL :: PEXTP(7) = (/0.10,0.29,0.69,1.42,2.61,4.41,6.95/)  
 
-      REAL :: EMLTV(4), TEXTP(10)
+      REAL :: EMLTV(4), TEXTP(7)
 
       INTEGER :: IL
 
@@ -31,7 +31,7 @@
 
 !  Interpolate available temperatures
 
-      DO IL=3, 10
+      DO IL=3, 7
         CALL INTMLT(PMLTV,EMLTV,PEXTP(IL),TEXTP(IL),4)
       ENDDO
 
@@ -40,7 +40,7 @@
       TEXTP(2) = TEXTP(3) - 10.0
       TEXTP(1) = TEXTP(2) - 25.0
 
-      PROFOUT(1:10)=TEXTP(1:10)    ! Assign values to required profile
+      PROFOUT(1:7)=TEXTP(1:7)    ! Assign values to required profile
 
 ! End of Routine
 ! --------------

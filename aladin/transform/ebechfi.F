@@ -25,6 +25,10 @@
 !                           SUR L'HORIZONTALE 
 !     Implicite : QASSET : ESIG : CHAMP D'ECART-TYPE D'ERREUR DU GUESS APRES
 !                                 LISSAGE SUR L'HORIZONTALE 
+!
+!     Modifications.
+!     --------------
+!     98-12-04: phasing calls esperee/ereespe - L. Gerard
 !****--------------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NMSMAX   ,NSMAX    ,
@@ -49,8 +53,7 @@
 
 !******  passing from grid point space to spectral space
 
-      LGLOBAL=.FALSE.
-      CALL EREESPESM(NFLSUR,NFLEVG,ZZSPEC,PPEPHI,LGLOBAL)
+      CALL EREESPESM(NFLSUR,NFLEVG,ZZSPEC,PPEPHI)
 
 !******  Multiply by gaussian fonction to tronc the spectre
 
@@ -74,8 +77,7 @@
 
 !******  return to grid point space
 
-      LGLOBAL=.FALSE.
-      CALL ESPEREESM(NFLSUR,NFLEVG,ZZSPEC,PPEPHI,LGLOBAL)
+      CALL ESPEREESM(NFLSUR,NFLEVG,ZZSPEC,PPEPHI)
 
       DO JN = 1 , NFLEVG
         DO JPG = 1 , NBDYSZ

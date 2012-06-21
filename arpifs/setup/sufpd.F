@@ -72,6 +72,7 @@
 !        Modified : 98-07-07  R. El Khatib (Move computation of NFPD1 to SUFPG)
 !        Modified : 98-10-01  R. El Khatib (Move computation of NFPSIZEG to SUFPG1)
 !        Modified : 98-10-01  R. El Khatib (Remove NFPGP)
+!        Modified : 99-01-14  R. El Khatib (Remove tests out of object)
 !     ------------------------------------------------------------------
 #endif
 
@@ -575,22 +576,6 @@
           IERR=IERR+1
           WRITE(UNIT=CL,FMT='('' RLONE('',I2,'') = '',F6.1,
      &     '' OUT OF [-360.,360.]'')') J, RLONE(J)
-          WRITE(NULERR,*) CL
-        ENDIF
-      ENDDO
-
-      CL=' '
-      DO J=1, NFPDOM
-        IF (RLATN(J).LT.RLATS(J)) THEN
-          IERR=IERR+1
-          WRITE(UNIT=CL,FMT='('' RLATN('',I2,'') = '',F5.1,
-     &     '' < RLATS('',I2,'') = '',F5.1)') J,RLATN(J),J,RLATS(J)
-          WRITE(NULERR,*) CL
-        ENDIF
-        IF (RLONE(J).LT.RLONW(J)) THEN
-          IERR=IERR+1
-          WRITE(UNIT=CL,FMT='('' RLONE('',I2,'') = '',F5.1,
-     &     '' < RLONW('',I2,'') = '',F5.1)') J,RLONE(J),J,RLONW(J)
           WRITE(NULERR,*) CL
         ENDIF
       ENDDO

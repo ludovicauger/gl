@@ -358,7 +358,7 @@
 !           III. 1 - STRATIFORM PART
 !                    ---------------
 
-            ZQSS5=QSSUSS*AMAX1(0.,PQ5(JLON,JLEV)
+            ZQSS5=QSSUSS*MAX(0.,PQ5(JLON,JLEV)
      &           -ZHUC(JLEV)*ZQSAT5(JLON,JLEV))
             IF((PQ5(JLON,JLEV)-ZHUC(JLEV)*ZQSAT5(JLON,JLEV)).GT.0.)THEN
               ZQSS=QSSUSS*(PQ(JLON,JLEV)-ZHUC(JLEV)*ZQSAT(JLON,JLEV))
@@ -396,7 +396,7 @@
 !           III. 2 - CONVECTIVE PART
 !                    ---------------
 
-            ZQSC5=AMAX1(0.,PFPLC5(JLON,JLEV)-PFPLC5(JLON,JLEV-1))
+            ZQSC5=MAX(0.,PFPLC5(JLON,JLEV)-PFPLC5(JLON,JLEV-1))
      &           *PRDELP5(JLON,JLEV)*RG*QSSUSC*TSPHY
             IF ((PFPLC5(JLON,JLEV)-PFPLC5(JLON,JLEV-1)).GT.0.) THEN
               ZQSC=RG*QSSUSC*TSPHY

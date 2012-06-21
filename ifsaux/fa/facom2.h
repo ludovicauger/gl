@@ -15,5 +15,5 @@ C        fichier; s'il n'y a pas de fichier - I3456=0, d'ou le dimensio-
 C        nnement de *NIVOMS* a partir de zero, le niveau de filtrage
 C        global joue seul)
 C
-      IXNVMS (I3456)=MIN0 (2,2*NIMSGA,MAX0 (2*NIMSGA-2,NIVOMS(I3456)))
+      IXNVMS (I3456)=MIN (2,2*NIMSGA,MAX (2*NIMSGA-2,NIVOMS(I3456)))
 C

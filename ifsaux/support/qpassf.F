@@ -26,7 +26,7 @@ C-----------------------------------------------------------------------
 C                                                                       
       SUBROUTINE QPASSF(A,B,C,D,TRIGS,INC1,INC2,INC3,INC4,LOT,N,IFAC,   
      *    LA,IERR,LIPL)                                                      
-      DIMENSION A(N),B(N),C(N),D(N),TRIGS(N)                            
+      DIMENSION A(*),B(*),C(*),D(*),TRIGS(N)                            
       LOGICAL LIPL
 C                                                                       
       DATA SIN36/0.587785252292473/,SIN72/0.951056516295154/,           

@@ -1,10 +1,10 @@
-      SUBROUTINE PPOBSASAD(CDPAR,KSET,KCOUNT,PZ0SC,
-     &                    PRESH,PRESF,PUF,PVF,PTF,PQF,
-     &                    PCPTGZ,PCPTS,PAPHI,PBN,PBH,PBM,
-     &                    PUPP,PVPP,PTPP,PHPP,
-     &                    PRESH5,PRESF5,PUF5,PVF5,PTF5,PQF5,
-     &                    PAPHI5,PCPTGZ5,PCPTS5,PRH25,PES5,
-     &                    PRI5,PBN5,PBH5,PBM5)
+      SUBROUTINE PPOBSASAD(KDLEN,CDPAR,KSET,KCOUNT,PZ0SC,
+     &                     PRESH,PRESF,PUF,PVF,PTF,PQF,
+     &                     PCPTGZ,PCPTS,PAPHI,PBN,PBH,PBM,
+     &                     PU10M,PV10M,PT2M,PRH2M,
+     &                     PRESH5,PRESF5,PUF5,PVF5,PTF5,PQF5,
+     &                     PAPHI5,PCPTGZ5,PCPTS5,PRH2M5,PES5,
+     &                     PRI5,PBN5,PBH5,PBM5)
 
 !**** PPOBSASAD - ADJOINT OF POST-PROCESSING
 
@@ -18,14 +18,15 @@
 !**   INTERFACE
 !     ---------
 
-!     CALL PPOBSASAD(CDPAR,KSET,KCOUNT,PZ0SC,
+!     CALL PPOBSASAD(KDLEN,CDPAR,KSET,KCOUNT,PZ0SC,
 !    O               PRESH,PRESF,PUF,PVF,PTF,PQF,
 !    O               PCPTGZ,PCPTS,
-!    I               PUPP,PVPP,PTPP,PHPP,
+!    I               PU10M,PV10M,PT2M,PRH2M,
 !    R               PRESH5,PRESF5,PUF5,PVF5,PTF5,PQF5,
 !    R               PAPHI5,PCPTGZ5,PCPTS5,
 !    R               PRI5,PBN5,PBH5,PBM5)
-!     WHERE CDPAR   : POST-PROCESSING PARAMETER
+!     WHERE KDLEN   : FIRST DIMENSION
+!           CDPAR   : POST-PROCESSING PARAMETER
 !           KSET    : OBS. SET NUMBER
 !           KCOUNT  : COUNTER OF DATA PER OBS
 !           PZ0SC   : ROUGHNESS LENGHT COMPUTED FROM SCAT WIND SPEED
@@ -35,10 +36,10 @@
 !           PVF     :            "          V       "
 !           PTF     :            "          T       "
 !           PQF     :            "          Q       "
-!           PUPP    :            "          U (POST-PROCESSED)
-!           PVPP    :            "          V        "
-!           PTPP    :            "          T        "
-!           PHPP    :            "          RH       "
+!           PU10M    :            "          U (POST-PROCESSED)
+!           PV10M    :            "          V        "
+!           PT2M    :            "          T        "
+!           PRH2M    :            "          RH       "
 !           PRESH5  : HALF LEVEL PRESSURES
 !           PRESF5  : FULL LEVEL PRESSURES
 !           PUF5    : U AT MODEL FULL LEVELS
@@ -59,7 +60,6 @@
 !**   METHOD
 !     ------
 
-
 !**   EXTERNALS
 !     ---------
 
@@ -72,12 +72,11 @@
 !     -------------
 !     L. Isaksen      96-02-20 : NFLEV --> NFLEVG
 !     Erik Andersson  97-11-17 : GOM-variables more flexible
+!     Erik Andersson  98-06-11 : Pass dimension as argument
 
 !     ------------------------------------------------------------------
 
-
       USE YOMDIM   , ONLY : NFLEVG
-      USE YOMDIMO  , ONLY : NMXLEN
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET
       USE YOMLUN   , ONLY : NULERR
       USE YOMCMA   , ONLY : NMXNVO
@@ -87,88 +86,104 @@
      &            LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ
       USE YOMCOCTP , ONLY : NSATEM    ,NSCATT
 
-      IMPLICIT LOGICAL(L)
+      IMPLICIT NONE
       CHARACTER*3 CDPAR
-      INTEGER KCOUNT(NMXLEN)
-      REAL
-     & PZ0SC   (NMXLEN           )
-     & ,PRESH5  (NMXLEN,0:NFLEVG  ),PRESF5  (NMXLEN,  NFLEVG  )
-     & ,PUF5    (NMXLEN,0:NFLEVG  ),PVF5    (NMXLEN,0:NFLEVG  )
-     & ,PTF5    (NMXLEN,0:NFLEVG  ),PQF5    (NMXLEN,0:NFLEVG  )
-     & ,PAPHI5  (NMXLEN,NFLEVG    )
-     & ,PCPTGZ5 (NMXLEN           ),PCPTS5  (NMXLEN           )
-     & ,PRI5    (NMXLEN           ),PBM5    (NMXLEN           )
-     & ,PBN5    (NMXLEN           ),PBH5    (NMXLEN           )
-     & ,PRH25   (NMXLEN,NFLEVG    ),PES5    (NMXLEN,2         )
-      REAL
-     & PRESH   (NMXLEN,0:NFLEVG  ),PRESF   (NMXLEN,  NFLEVG  )
-     & ,PUF     (NMXLEN,  NFLEVG  ),PVF     (NMXLEN,  NFLEVG  )
-     & ,PTF     (NMXLEN,  NFLEVG  ),PQF     (NMXLEN,  NFLEVG  )
-     & ,PUPP    (NMXLEN,  NMXNVO  ),PVPP    (NMXLEN,  NMXNVO  )
-     & ,PTPP    (NMXLEN,  NMXNVO  ),PHPP    (NMXLEN,  NMXNVO  )
-     & ,PCPTGZ  (NMXLEN           ),PCPTS   (NMXLEN           )
-     & ,PAPHI   (NMXLEN,NFLEVG    )
-     & ,PBN     (NMXLEN           ),PBH     (NMXLEN           )
-     & ,PBM     (NMXLEN           )
-!*
+      INTEGER, INTENT(IN) ::
+     &      KDLEN,KSET
+      INTEGER, INTENT(IN), DIMENSION(KDLEN) ::
+     &      KCOUNT
+      REAL, INTENT(IN), DIMENSION(KDLEN,0:NFLEVG ) ::
+     &      PRESH5,PUF5,PVF5,PTF5,PQF5
+      REAL, INTENT(IN), DIMENSION(KDLEN,NFLEVG) ::
+     &      PRESF5,PAPHI5,PRH2M5
+      REAL, INTENT(IN), DIMENSION(KDLEN) ::
+     &      PZ0SC,PCPTGZ5,PCPTS5,PRI5,PBN5,PBM5,PBH5
+      REAL, INTENT(IN), DIMENSION(KDLEN,2) ::
+     &      PES5
+      REAL, INTENT(INOUT), DIMENSION(KDLEN,NMXNVO) ::
+     &      PRH2M,PU10M,PV10M,PT2M
+      REAL, INTENT(INOUT), DIMENSION(KDLEN,0:NFLEVG ) ::
+     &      PRESH
+      REAL, INTENT(INOUT), DIMENSION(KDLEN,NFLEVG) ::
+     &      PRESF ,PAPHI ,PUF ,PVF ,PTF ,PQF
+      REAL, INTENT(INOUT), DIMENSION(KDLEN) ::
+     &      PCPTGZ ,PCPTS ,PBN ,PBM ,PBH
+
+      INTEGER ILEN,IMXCNT,IOBSTYPE,J
+      REAL ZRHMAX,ZRHMIN,Z10,ZLLH,ZLOGC
+      LOGICAL LLH2,LLU10,LLT2,LLAUV
+!     ------------------------------------------------------------------
+!*    1.  PREPARATION
+!*    1.1 MAX. NO. OF DATA
+
       ILEN=MLNSET(KSET)
       IMXCNT = MAXVAL(KCOUNT(1:ILEN))
-      IF(IMXCNT.EQ.0) GOTO 2
+      IF(IMXCNT.EQ.0) GOTO 9
       IOBSTYPE = MOD(MTYPOB(KSET),100)
-!     ------------------------------------------------------------------
 
-!*          1.5  AMBIGUOUS SCAT WINDS LOGARITMIC CORRECTION
-!*               ZLLH=ICAO height of lowest model level. Truncated
-!                in order to have agreement with earlier code (=32m)
+      LLH2= CDPAR.EQ.'H2'  .OR. CDPAR.EQ.'BG1'
+      LLU10=CDPAR.EQ.'U10' .OR. CDPAR.EQ.'BG1'
+      LLT2= CDPAR.EQ.'T2'  .OR. CDPAR.EQ.'BG1'
+      LLAUV=CDPAR.EQ.'AUV'
 
-      IF(CDPAR.EQ.'AUV') THEN
+      IF(.NOT.ANY((/LLH2,LLU10,LLT2,LLAUV/))) THEN
+        WRITE(NULERR,'('' *** REQUESTED PARAMETER='',A)') CDPAR
+        CALL ABOR1('ERROR PPOBSASAD: WRONG REQUESTED PARAMETER')
+      ENDIF
+
+!*    5.  AMBIGUOUS SCAT WINDS LOGARITMIC CORRECTION
+!*       ZLLH=ICAO height of lowest model level. Truncated
+!        in order to have agreement with earlier code (=32m)
+
+      IF(LLAUV) THEN
         IF(IOBSTYPE.NE.NSCATT)
      &   CALL ABOR1('ERROR PPOBSASAD: AUV REQUIRES NSCATT')
         Z10=10.
         ZLLH=REAL(INT(STZ(NFLEVG)))
         DO J=1,ILEN
           ZLOGC=LOG(Z10/PZ0SC(J)) / LOG(ZLLH/PZ0SC(J))
-          PUF(J,NFLEVG)=PUF(J,NFLEVG)+ZLOGC*PUPP(J,1)
-          PVF(J,NFLEVG)=PVF(J,NFLEVG)+ZLOGC*PVPP(J,1)
+          PUF(J,NFLEVG)=PUF(J,NFLEVG)+ZLOGC*PU10M(J,1)
+          PVF(J,NFLEVG)=PVF(J,NFLEVG)+ZLOGC*PV10M(J,1)
         ENDDO
+      ENDIF
 
-!*          1.4 ADJOINT OF 2 METER TEMPERATURE
+!*    4.  ADJOINT OF 2 METER TEMPERATURE
 
-      ELSEIF(CDPAR.EQ.'T2') THEN
+      IF(LLT2) THEN
         IF(IOBSTYPE.NE.NSATEM .AND. .NOT.(LGOMT.AND.LGOMQ))
      &   CALL ABOR1('ERROR PPOBSASAD: T2 REQUIRES LGOMT AND LGOMQ')
         IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.(LGSMT.AND.LGSMQ))
      &   CALL ABOR1('ERROR PPOBSASAD: T2 REQUIRES LGSMT AND LGSMQ')
 
-        CALL PPT2MAD(
-     &                 NMXLEN,1,ILEN,NFLEVG,
-     &                 PQF5(1,NFLEVG),PAPHI5(1,NFLEVG),
-     &                 PQF(1,NFLEVG),PAPHI(1,NFLEVG),
-     &                 PCPTGZ5,PCPTS5,
-     &                 PCPTGZ,PCPTS,
-     &                 PRI5,PBN5,PBH5,
-     &                 PBN,PBH,
-     &                 PTPP)
+        CALL PPT2MAD(KDLEN,1,ILEN,NFLEVG,
+     &               PQF5(1,NFLEVG),PAPHI5(1,NFLEVG),
+     &               PQF(1,NFLEVG),PAPHI(1,NFLEVG),
+     &               PCPTGZ5,PCPTS5,
+     &               PCPTGZ,PCPTS,
+     &               PRI5,PBN5,PBH5,
+     &               PBN,PBH,
+     &               PT2M)
+      ENDIF
 
-!*          1.2 ADJOINT OF 10 METER U-V COMPONENTS
+!*    3.  ADJOINT OF 10 METER U-V COMPONENTS
 
-      ELSEIF(CDPAR.EQ.'U10') THEN
+      IF(LLU10) THEN
         IF(IOBSTYPE.NE.NSATEM .AND. .NOT.(LGOMU.AND.LGOMV))
      &   CALL ABOR1('ERROR PPOBSASAD: U10 REQUIRES LGOMU AND LGOMV')
         IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.(LGSMU.AND.LGSMV))
      &   CALL ABOR1('ERROR PPOBSASAD: U10 REQUIRES LGSMU AND LGSMV')
 
-        CALL PPUV10MAD(
-     &                 NMXLEN,1,ILEN,NFLEVG,
+        CALL PPUV10MAD(KDLEN,1,ILEN,NFLEVG,
      &                 PUF5(1,NFLEVG),PVF5(1,NFLEVG),PAPHI5(1,NFLEVG),
      &                 PUF(1,NFLEVG),PVF(1,NFLEVG),PAPHI(1,NFLEVG),
      &                 PRI5,PBN5,PBM5,
      &                 PBN,PBM,
-     &                 PUPP,PVPP)
+     &                 PU10M,PV10M)
+      ENDIF
 
-!*          1.1 ADJOINT OF 2 METER RELATIVITY HUMIDITY
+!*    2.  ADJOINT OF 2 METER RELATIVITY HUMIDITY
 
-      ELSEIF(CDPAR.EQ.'H2')     THEN
+      IF(LLH2) THEN
         IF(IOBSTYPE.NE.NSATEM .AND. .NOT.LGOMQ)
      &   CALL ABOR1('ERROR PPOBSASAD: H2 REQUIRES LGOMQ')
         IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.LGSMQ)
@@ -176,23 +191,15 @@
 
         ZRHMAX=1.2
         ZRHMIN=-0.2
-        CALL PPRH2MAD(NMXLEN,1,ILEN,NFLEVG,ZRHMAX,ZRHMIN,
+        CALL PPRH2MAD(KDLEN,1,ILEN,NFLEVG,ZRHMAX,ZRHMIN,
      &              PRESF5(1,NFLEVG),PQF5(1,NFLEVG),PTF5(1,NFLEVG),
      &              PRESF(1,NFLEVG),PQF(1,NFLEVG),PTF(1,NFLEVG),
-     &              PRH25(1,NFLEVG),PES5(1,2),
-     &              PHPP)
-
-!*          1.7   UNKNOWN PARAMETER
-
-      ELSE
-        WRITE(NULERR,'('' *** REQUESTED PARAMETER='',A)') CDPAR
-        CALL ABOR1('ERROR PPOBSASAD: REQUESTED PARAMETER')
+     &              PRH2M5(1,NFLEVG),PES5(1,2),
+     &              PRH2M)
       ENDIF
-!*
-!     ------------------------------------------------------------------
 
-!        2.       RETURN
-!                 ------
- 2    CONTINUE
+!     9.  RETURN
+
+ 9    CONTINUE
       RETURN
       END SUBROUTINE PPOBSASAD

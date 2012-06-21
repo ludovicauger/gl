@@ -15,6 +15,8 @@ C                   LDVERR (Entree) ==> Sert, en mode multi-taches
 C                                       seulement, a savoir si l'on doit
 C                                       verrouiller globalement ou pas.
 C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C

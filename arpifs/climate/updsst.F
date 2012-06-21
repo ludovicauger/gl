@@ -85,6 +85,8 @@
       REAL PITM(KPROMA), PALB(KPROMA), PEMI(KPROMA), PZ0F(KPROMA) 
       REAL PZ0H(KPROMA), PD2(KPROMA),  PIVEG(KPROMA)
 
+      INTEGER, PARAMETER :: JPKZ = KIND(PIVEG)
+
       REAL ZREF(KPROMA)
  
 !*
@@ -116,7 +118,7 @@
           IF(ZREF(JROF).GT.TMERGL) THEN
 !         Mer libre
             PITM(JROF)=0.
-            PIVEG(JROF)=FLOAT(NTVMER)
+            PIVEG(JROF)=REAL(NTVMER,JPKZ)
             PZ0F(JROF)=RZ0MER*RG
             PALB(JROF)=ALBMER
             PEMI(JROF)=EMMMER
@@ -140,7 +142,7 @@
             ELSE
               PITM(JROF)=0.
             ENDIF
-            PIVEG(JROF)=FLOAT(NTVGLA)+.1
+            PIVEG(JROF)=REAL(NTVGLA,JPKZ)+.1
             PZ0F(JROF)=RZ0GLA*RG
             PALB(JROF)=ALBGLA
             PEMI(JROF)=EMMGLA

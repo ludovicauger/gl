@@ -1,7 +1,8 @@
       SUBROUTINE GETPWC(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
      &                  KFLPOS,KSBPOS,
      &                  KN,PVALUES,KDIM1,KDIM2,
-     &                  LDQC,LDBIAS,KOFFSET,PPWC,KPWCFLG  )
+     &                  LDQC,LDBIAS,KOFFSET,
+     &                  PPWC,KPWCFLG,LDBIASCVT)
 
 !**** SUBROUTINE GETPWC - GET PWC AND ITS FLAG
 
@@ -18,23 +19,25 @@
 !        CALL GETPWC(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
 !                    KFLPOS,KSBPOS,
 !                    KN,PVALUES,KDIM1,KDIM2,
-!                    LDQC,LDBIAS,KOFFSET,PPWC,KPWCFLG  )
+!                    LDQC,LDBIAS,KOFFSET,
+!                    PPWC,KPWCFLG,LDBIASCVT)
 !     WHERE:
-!            KBOBTYP = BUFR OBS. TYPE
-!            KBCDTYP = BUFR CODE TYPE
-!            KBOTSQNO= BUFR OBS. TYPE SQ. NO.
-!            KFLPOS  = FLAG POS. ARRAY
-!            KSBPOS  = SUB. VALUES POS. ARRAY
-!            KN      = BUFR REPORT SQ. NO.  
-!            KBCDSQNO= BUFR CODE TYPE SQ. NO.
-!            PVALUES = EXPANDED VALUES
-!            KDIM1   = DIMENSION 1
-!            KDIM2   = DIMENSION 2
-!            LDQC    = QC INDICATOR
-!            LDBIAS  = BIAS CORRECTION INDICATOR
-!            KOFFSET = LOOKUP TABLE OFFSET
-!            PPWC    = PWC
-!            KPWCFLG = PWC FLAG
+!            KBOBTYP  = BUFR OBS. TYPE
+!            KBCDTYP  = BUFR CODE TYPE
+!            KBOTSQNO = BUFR OBS. TYPE SQ. NO.
+!            KFLPOS   = FLAG POS. ARRAY
+!            KSBPOS   = SUB. VALUES POS. ARRAY
+!            KN       = BUFR REPORT SQ. NO.  
+!            KBCDSQNO = BUFR CODE TYPE SQ. NO.
+!            PVALUES  = EXPANDED VALUES
+!            KDIM1    = DIMENSION 1
+!            KDIM2    = DIMENSION 2
+!            LDQC     = QC INDICATOR
+!            LDBIAS   = BIAS CORRECTION INDICATOR
+!            KOFFSET  = LOOKUP TABLE OFFSET
+!            PPWC     = PWC
+!            KPWCFLG  = PWC FLAG
+!            LDBIASCVT= BIAS CORRECTED VALUE TAKEN
 
 !        GETPWC IS CALLED BY SUBROUTINES:
 
@@ -136,7 +139,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IPWC  ,
-     &   ZPWC  ,IPWCFLG)
+     &   ZPWC  ,IPWCFLG,LDBIASCVT)
         PPWC    = ZPWC
         KPWCFLG = IPWCFLG
 !*

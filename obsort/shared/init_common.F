@@ -34,7 +34,8 @@
       integer, parameter :: max_obstype    = JPMXOTP
 
       integer j, k, ilen, itmp
-      integer IBIGVALU,ISPEEDUP,INEWKEY
+      integer IBIGVALU,IBIGVALUE,ISPEEDUP,INEWKEY
+      integer IDUMMY1 ,IDUMMY2  ,IDUMMY3 ,IDUMMY4
       logical LL_allocate, LL_read_namelist
 
       character(len=len(CDNAME)) CLNAME
@@ -93,8 +94,11 @@ c**   General defaults
          TIMECLUSTER_CHECK = .FALSE.
 
 c--   Proper defaults to be passed to the SUCMA in the very first go
-         INCREMENTAL_RUN = .TRUE.
-         CANARI_RUN = .FALSE.
+c**   Note: These two lines have been made obsolete on 3/8/98 by Sami Saarinen
+c     because of apparent problems in ARPEGE/CANARI/OBSORT section
+c     Instead, the "factory defaults" in yomstdin.F have been introduced.
+c         INCREMENTAL_RUN = .TRUE.
+c         CANARI_RUN = .FALSE.
 c------------------------------------
 
          SHUFFLE_CMA = .TRUE.
@@ -246,6 +250,7 @@ c-----------------------------------------------------------------------
 c**   MATCHUP-specific stuff
 
          MATCHUP_DATA = .FALSE.
+         FINTRAJ_ECMA = .FALSE.
 
       else if (CLNAME == 'BUFRSORT') then
          
@@ -312,7 +317,14 @@ c     Initialize all the necessary internal tables used in OBSPROC
          IBIGVALU = 0
          ISPEEDUP = 0
          INEWKEY  = 0
-         call BUPRQ(IBIGVALU,ISPEEDUP,INEWKEY) ! From EMOSLIB
+         IBIGVALUE= 0
+         IDUMMY1  = 0
+         IDUMMY2  = 0
+         IDUMMY3  = 0
+         IDUMMY4  = 0
+!        call BUPRQ(IBIGVALU,ISPEEDUP,INEWKEY) ! From EMOSLIB
+         call BUSET(IBIGVALU,ISPEEDUP,INEWKEY,IBIGVALUE,
+     &              IDUMMY1 ,IDUMMY2 ,IDUMMY3,IDUMMY4   ) ! From EMOSLIB
 
          call SETCOMCM(log_io)                 ! From OBSPROC
 
@@ -476,6 +488,9 @@ c**   Initialize jp_key_*'s for Virtual MATCHUP (VMATCHUP)
          jp_key_owner_proc = 4
          jp_key_dest_proc  = 4
          jp_key_proc       = 5
+         jp_key_obstype    = 5
+
+         bypass_vproc_checking = .FALSE.
          
 #ifndef FUJITSU
          write(log_io,*)'!!! jp_key_maxkey     =',jp_key_maxkey     
@@ -485,6 +500,7 @@ c**   Initialize jp_key_*'s for Virtual MATCHUP (VMATCHUP)
          write(log_io,*)'!!! jp_key_owner_proc =',jp_key_owner_proc 
          write(log_io,*)'!!! jp_key_dest_proc  =',jp_key_dest_proc 
          write(log_io,*)'!!! jp_key_proc       =',jp_key_proc 
+         write(log_io,*)'!!! jp_key_obstype    =',jp_key_proc 
 #endif 
 
 c..   The following has to be set to maximum possible value because
@@ -573,6 +589,7 @@ c        NWTMETHOD = 0
          LWTMETH(103) = .TRUE.
          LWTMETH(104) = .TRUE.
          LWTMETH(105) = .TRUE.
+         LWTMETH(107) = .TRUE.
 
       else if (CLNAME == 'VPROC_PHASE#1') then
 

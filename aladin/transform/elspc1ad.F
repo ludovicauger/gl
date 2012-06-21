@@ -57,6 +57,7 @@
 !        Original : 96-08-12
 !        Modified : 98-11-21 R. El Khatib set BACK NCPLM, NPME as global adresses
 !        Modified : 98-03-31 R. El Khatib new calling sequence of EVDUVAD
+!        Modified : 98-09-04 C. Fischer add CDCONF='G' for e601
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -112,7 +113,7 @@
       IF (KM.EQ.0) THEN
         LLA = CDCONF.EQ.'A' .OR. CDCONF.EQ.'M' .OR. CDCONF.EQ.'1'
      &   .OR. CDCONF.EQ.'C' .OR. CDCONF.EQ.'F' .OR. CDCONF.EQ.'P'
-     &   .OR. CDCONF.EQ.'I'
+     &   .OR. CDCONF.EQ.'I' .OR. CDCONF.EQ.'G'
         LL5 = CDCONF.EQ.'E' .OR. CDCONF.EQ.'K'
         IF (LLA) THEN
           SPUB(1:NFLEVL) = ZUB(1:NFLEVL)

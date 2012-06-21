@@ -20,25 +20,14 @@
 !     Output:
 !     ------
 
-!      Explicit arguments:
-!      ------------------
-!        None
-
-!      Implicit arguments:
-!      ------------------
-!        COMMON
-!              /CPIDAT/NPIAT     : AGCM process id
-!                      NPICP     : COUPLER process id
-!                      NPIOC     : OGCM process id
-
 !     Method:
 !     ------
-!     Use named pipes(FIFO) to exchange process id between the
-!     3 programs
+!     Depends on value of NOACOMM
 
 !     Externals:
 !     ---------
-!     GETPID
+!     GETPID, PBOPEN, PBREAD, PBWRITE,
+!     SVIPC_OPEN, SVIPC_READ, SVIPC_WRITE
 
 !     Reference:
 !     ---------
@@ -50,60 +39,183 @@
 !     Modified 93-12-01 by L. Terray (compatibility with C90)
 !     T. Stockdale  14-02-95  Unformatted i/o and pipe open statements
 !     T. Stockdale  11-10-95  Proper unit numbers for pipes
+!     T. Stockdale  16-04-96  Re-written for OASIS2, with C i/o
+!     T. Stockdale  24-07-98  Add SVIPC option  (needs ifsaux routines)
 
 !     -----------------------------------------------------------
 
-      USE YOMCOU   , ONLY : NPIAT    ,NPICP
-      USE YOMLUN   , ONLY : NCMAFL
+      USE YOMMSC   , ONLY : NINTLEN
+      USE YOMCOU   , ONLY : NCULF    ,NPIAT    ,NCULMR   ,NCULMW
+      USE YOMMCC   , ONLY : NOACOMM
+      USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
+      USE YOMMP    , ONLY : MYPROC
 
-      INTEGER IMESS(2),ISTEP(4)
-!        SORRY DOCTOR, THE NEXT LINE INVOLVES CRAY FUNCTIONS
+      IMPLICIT LOGICAL(L)
+
+      INTEGER IMESS(4)
+      INTEGER ICSTEP
+!        SORRY DOCTOR, THE NEXT LINE IS A CRAY/FUJITSU FUNCTION
       INTEGER GETPID
+
 !     -----------------------------------------------------------
 
-!*    1. Initializations
-!        ---------------
 
-      IME=1
+      IF(MYPROC.EQ.1) THEN
 
-!*    1a open statements with correct read/write attributes
+
+!*    1. Open statements with correct read/write attributes
 !        --------------------------------------------------
 
-!     Use unit numbers reserved for atmosphere DA, for full
-!     Fortran 90 compatibility.
+!  With either pipe method, the pipes must be created by the script 
+!  before the coupled model is started, to guarantee their existence.
 
-      OPEN(UNIT=NCMAFL(1),FILE='wrtatcp',ACTION='WRITE',
-     &     FORM='UNFORMATTED')
-      OPEN(UNIT=NCMAFL(2),FILE='ridatcp',ACTION='READ',
-     &     FORM='UNFORMATTED')
+      IF(NOACOMM.EQ.1) THEN
 
-!*    2. Get and give AGCM pid to COUPLER
-!        ----------------
+!  Use unit numbers reserved for atmosphere DA, for full Fortran 90 
+!  compatibility.  Note that due to a FORTRAN i/o bug, this option
+!  does not work on Fujitsu machines (yet).
+        OPEN(UNIT=NCMAFL(1),FILE='Preadm01',ACTION='WRITE',
+     &       FORM='FORMATTED')
+        OPEN(UNIT=NCMAFL(2),FILE='Pwritm01',ACTION='READ',
+     &       FORM='FORMATTED')
+
+      ELSEIF(NOACOMM.EQ.2) THEN
+
+        CALL PBOPEN(NCULMR,'Preadm01','w',IRET1)
+        CALL PBOPEN(NCULMW,'Pwritm01','r',IRET2)
+        IF((IRET1.LT.0).OR.(IRET2.LT.0)) THEN
+          WRITE(NULOUT,*) 'Problems opening C pipes'
+          CALL ABOR1('ABORT in INICOU')
+        ENDIF
+
+      ELSEIF(NOACOMM.EQ.3) THEN
+
+!  Wait for OASIS to signal creation of shared memory pool before we 
+!  attempt to attach to it.
+        LLFILE = .FALSE.
+        ICOUNT = 0
+        DO WHILE (.NOT.LLFILE )
+          INQUIRE(FILE='DUMMY_SIPC',EXIST=LLFILE)
+          CALL sleep(2)
+          ICOUNT=ICOUNT+1
+          IF(ICOUNT .EQ. 120) THEN
+            WRITE(NULOUT,*) 'DUMMY_SIPC file not found'
+            WRITE(NULOUT,*) 'Time out after waiting 240 seconds'
+            CALL ABOR1('ABORT in INICOU')
+          ENDIF
+        END DO
+        CALL SVIPC_OPEN(NCULMR,'ifs   R',0,IRET1)
+        CALL SVIPC_OPEN(NCULMW,'ifs   W',0,IRET2)
+        IF((IRET1.LT.0).OR.(IRET2.LT.0)) THEN
+          WRITE(NULOUT,*) 'Problems attaching to memory pool'
+          CALL ABOR1('ABORT in INICOU')
+        ENDIF
+
+      ELSE
+        WRITE(NULOUT,*) 
+     &       'Ocean-atmosphere communication method not known'
+        WRITE(NULOUT,*) 'NOACOMM = ',NOACOMM
+        CALL ABOR1('ABORT in INICOU')
+      ENDIF
+
+
+!*    2. Send timestep and pid info to coupler
+!        -------------------------------------
 
       NPIAT = GETPID()
-      IMESS(1) = IME
-      IMESS(2) = NPIAT
-      WRITE(NCMAFL(1))IMESS
+      IMESS(1) = KASTP
+      IMESS(2) = KEXCH
+      IMESS(3) = KSTEP
+      IMESS(4) = NPIAT
 
-!*    3. Read OGCM and COUPLER pid's
-!        ---------------------------
+      IF(NOACOMM.EQ.1) THEN
+        WRITE(NCMAFL(1),*) IMESS
+        CALL FLUSH(NCMAFL(1))
+      ELSEIF(NOACOMM.EQ.2) THEN
+        CALL PBWRITE(NCULMR,IMESS,4*NINTLEN,IRET)
+        CALL PBFLUSH(NCULMR)
+      ELSEIF(NOACOMM.EQ.3) THEN
+        CALL SVIPC_WRITE(NCULMR,IMESS,4*NINTLEN,IRET)
+      ENDIF
+      IF(IRET.LT.0) THEN
+        WRITE(NULOUT,*) 'Problems sending timestep to coupler'
+        CALL ABOR1('ABORT in INICOU')
+      ENDIF
 
-      READ(NCMAFL(2)) IMESS
-      WRITE(0,*)'PROCESS ',IME,' : PID=',NPIAT,', From ',IMESS(1),
-     &  ' : its PID is: ',IMESS(2)
-      IF(IMESS(1).EQ.2) NPICP = IMESS(2)
 
-!*    4. Give timestep information to COUPLER
-!        ------------------------------------
+!*    3. Read timestep and pid info from coupler
+!        ---------------------------------------
 
-      ISTEP(1) = IME
-      ISTEP(2) = KASTP
-      ISTEP(3) = KEXCH
-      ISTEP(4) = KSTEP
-      WRITE(NCMAFL(1))ISTEP
+      IF(NOACOMM.EQ.1) THEN
+        READ(NCMAFL(2),*) IMESS
+      ELSEIF(NOACOMM.EQ.2) THEN
+        CALL PBREAD(NCULMW,IMESS,4*NINTLEN,IRET)
+      ELSEIF(NOACOMM.EQ.3) THEN
+        CALL SVIPC_READ(NCULMW,IMESS,4*NINTLEN,IRET)
+      ENDIF
+      IF(IRET.LT.0) THEN
+        WRITE(NULOUT,*) 'Problems receiving info from coupler'
+        CALL ABOR1('ABORT in INICOU')
+      ENDIF
 
-!*    6. End of program
-!        --------------
+      WRITE(NULOUT,FMT='('' INICOU printout: '')')
+      WRITE(NULOUT,FMT='('' Communication established with OASIS '')')
+      WRITE(NULOUT,FMT='('' OASIS pid is : '',I6)')  IMESS(4)
+      CALL FLUSH(NULOUT)
+
+
+!*    4. OPEN PIPES FOR SIGNALLING FIELD TRANSFERS
+!     --------------------------------------------
+
+!  In the case NOACOMM=2, the order of the open statements is
+!  important: it must match the order of the fields given in
+!  the OASIS namelist input.
+
+      IF(NOACOMM.EQ.1) THEN
+        OPEN(UNIT=NCMAFL(3),FILE='SSTATMOS',FORM='FORMATTED')
+        OPEN(UNIT=NCMAFL(4),FILE='ICEATMOS',FORM='FORMATTED')
+        OPEN(UNIT=NCMAFL(5),FILE='QNET_ATM',FORM='FORMATTED')
+        OPEN(UNIT=NCMAFL(6),FILE='QSOL_ATM',FORM='FORMATTED')
+        OPEN(UNIT=NCMAFL(7),FILE='TAUX_ATM',FORM='FORMATTED')
+        OPEN(UNIT=NCMAFL(8),FILE='TAUY_ATM',FORM='FORMATTED')
+        OPEN(UNIT=NCMAFL(9),FILE='PMEV_ATM',FORM='FORMATTED')
+      ELSEIF(NOACOMM.EQ.2) THEN
+        CALL PBOPEN(NCULF(1),'SSTATMOS','r',IRET)
+        CALL PBOPEN(NCULF(2),'ICEATMOS','r',IRET)
+        CALL PBOPEN(NCULF(3),'QNET_ATM','w',IRET)
+        CALL PBOPEN(NCULF(4),'QSOL_ATM','w',IRET)
+        CALL PBOPEN(NCULF(5),'TAUX_ATM','w',IRET)
+        CALL PBOPEN(NCULF(6),'TAUY_ATM','w',IRET)
+        CALL PBOPEN(NCULF(7),'PMEV_ATM','w',IRET)
+      ELSEIF(NOACOMM.EQ.3) THEN
+        CALL SVIPC_OPEN(NCULF(1),'PSSTATMOS',0,IRET)
+        CALL SVIPC_OPEN(NCULF(2),'PICEATMOS',0,IRET)
+        CALL SVIPC_OPEN(NCULF(3),'PQNET_ATM',0,IRET)
+        CALL SVIPC_OPEN(NCULF(4),'PQSOL_ATM',0,IRET)
+        CALL SVIPC_OPEN(NCULF(5),'PTAUX_ATM',0,IRET)
+        CALL SVIPC_OPEN(NCULF(6),'PTAUY_ATM',0,IRET)
+        CALL SVIPC_OPEN(NCULF(7),'PPMEV_ATM',0,IRET)
+      ENDIF
+      IF(IRET.LT.0) THEN
+        WRITE(NULOUT,*) 'Problems opening field communication'
+        CALL ABOR1('ABORT in INICOU')
+      ENDIF
+
+
+!*    5. Wait for OASIS2 signal that SST is ready
+!     -------------------------------------------
+
+      IF(NOACOMM.EQ.1) THEN
+        READ(NCMAFL(3),*) ICSTEP
+        READ(NCMAFL(4),*) ICSTEP
+      ELSEIF(NOACOMM.EQ.2) THEN
+        CALL PBREAD(NCULF(1),ICSTEP,NINTLEN,IRET)
+        CALL PBREAD(NCULF(2),ICSTEP,NINTLEN,IRET)
+      ELSEIF(NOACOMM.EQ.3) THEN
+!  Read of SST will be semaphored automatically
+      ENDIF
+
+      ENDIF
 
       RETURN
       END SUBROUTINE INICOU

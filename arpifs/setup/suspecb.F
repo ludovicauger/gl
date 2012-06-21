@@ -15,7 +15,7 @@
      &            NCVALUE  ,MYMS     ,NSPINDX  ,RLAPDI   ,RCAPIN   ,
      &            RTAPDI
       USE YOMCT0   , ONLY : NCONF    ,NQUAD    ,N2DINI   ,NPROC    ,
-     &            NPROCA   ,LARPEGEF ,LMESSP
+     &            NPRTRW   ,LARPEGEF ,LMESSP
       USE YOMCT3   , ONLY : NSTEP
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMRIP   , ONLY : NINDAT
@@ -26,7 +26,7 @@
       USE YOMLFI   , ONLY : LOPDIL   ,LOPROT
       USE YOMTAG   , ONLY : MTAGDISTSP
       USE YOMMPI   , ONLY : MREALT
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETA   ,NPROCM
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETW   ,NPROCM
       USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
 
 #ifdef DOC
@@ -182,8 +182,7 @@
             ZSPEC(JJ)=0.
             ZSPSP(JJ)=0.
           ENDDO
-
-          IF (MYSETA.EQ.NPROCM(IM)) THEN
+          IF (MYSETW.EQ.NPROCM(IM)) THEN
             ZSPVOR(1,NACM0(IM)+(IN-IM)*2)=8.E-6
             ZSPEC(NACM0(IM)+(IN-IM)*2)=8.E-6
           ENDIF
@@ -195,7 +194,7 @@
           DO JJ=1,NCPEC2
             ZSPSP(JJ)=ZSPSP(JJ)*RG
           ENDDO
-          IF (MYSETA.EQ.NPROCM(0)) THEN
+          IF (MYSETW.EQ.NPROCM(0)) THEN
             ZSPSP(NACM0(0))=REFGEO
           ENDIF
           DO JM=0,NCMAX
@@ -496,7 +495,7 @@
 ! Send spectral fields to processors
 
               IF (LL3D.OR.LL2D) THEN
-                DO JA=1,NPROCA
+                DO JA=1,NPRTRW
                   ILEN = NPOSSP(JA+1)-NPOSSP(JA)
                   IF(ILEN.GT.0) THEN
                     IF(JA.NE.IOMASTER) THEN
@@ -513,7 +512,7 @@
 ! Send tag to indicate no more fields
 
               IF(NPROC.GT.1.AND.JFLD.EQ.IFIELD) THEN
-                DO JA=1,NPROCA
+                DO JA=1,NPRTRW
                   IF(JA.NE.IOMASTER) THEN
                     CALL MPE_SEND(ZDUMMY,1,MREALT,NPRCIDS(JA),ITAILTAG,
      &                            0,0,0,IERR)
@@ -610,10 +609,10 @@
      &        'ANALYTIC WAVE'
           IN=4
           IM=3
-          IF (MYSETA.EQ.NPROCM(0)) THEN
+          IF (MYSETW.EQ.NPROCM(0)) THEN
             PSPSP(NASM0(0))=1.E5
           ENDIF
-          IF (MYSETA.EQ.NPROCM(IM)) THEN
+          IF (MYSETW.EQ.NPROCM(IM)) THEN
             PSPSP(NASM0(IM)+(IN-IM)*2)=1.E3
             PSPDIV(1,NASM0(IM)+(IN-IM)*2)=1.E-6
           ENDIF

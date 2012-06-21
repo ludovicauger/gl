@@ -1,4 +1,4 @@
-      SUBROUTINE PREINTSAD(KSET,
+      SUBROUTINE PREINTSAD(KDLEN,KSET,
      &                     PRESH,PRESF,
      &                     PUF,PVF,PTF,PQF,PQN,
      &                     PTS,
@@ -27,7 +27,7 @@
 !**   INTERFACE
 !     ---------
 
-!        CALL PREINTSAD(KSET,
+!        CALL PREINTSAD(KDLEN,KSET,
 !    1                  PRESH,PRESF,
 !    2                  PUF,PVF,PTF,PQF,PQN,
 !    3                  PTS,
@@ -43,7 +43,8 @@
 !    4                  PLNPR5,PALPH5,
 !    5                  PAPHI5,PWET5,PCP5,PRF5,PKAP5,
 !    6                  PRI5,PBN5,PBM5,PBH5)
-!      WHERE KSET    = NUMBER (NUMERO) OF THE OBS SET TO BE TREATED
+!      WHERE KDLEN   =  FIRST DIMENSION
+!            KSET    =  NUMBER (NUMERO) OF THE OBS SET TO BE TREATED
 !            PRESH   =  GRAD. WITH RESPECT TO PRESH5
 !            PRESF   =  ..................... PRESF5
 !            PUF     =  ..................... PUF5
@@ -129,38 +130,42 @@
       USE YOMCST   , ONLY : RG
       USE YOMCOCTP , ONLY : NSCATT
 
-      IMPLICIT LOGICAL(L)
+      IMPLICIT NONE
+      INTEGER, INTENT(IN) :: KSET,KDLEN
       REAL
-     & PRESH5  (NMXLEN,0:NFLEVG ),PRESF5  (NMXLEN,  NFLEVG )
-     & ,PALPH5  (NMXLEN,  NFLEVG ),PLNPR5  (NMXLEN,  NFLEVG )
-     & ,PUF5    (NMXLEN,0:NFLEVG ),PVF5    (NMXLEN,0:NFLEVG )
-     & ,PTF5    (NMXLEN,0:NFLEVG ),PQF5    (NMXLEN,0:NFLEVG )
-     & ,PQS5    (NMXLEN          ),PTS5    (NMXLEN          )
-     & ,PAPHI5  (NMXLEN,NFLEVG   ),PZ05    (NMXLEN          )
-     & ,PWET5   (NMXLEN          ),PRI5    (NMXLEN          )
-     & ,PBN5    (NMXLEN          ),PBM5    (NMXLEN          )
-     & ,PBH5    (NMXLEN          ),PCPTGZ5 (NMXLEN          )
-     & ,PWS5    (NMXLEN          ),PCPTS5  (NMXLEN          )
-     & ,PWL5    (NMXLEN          ),PVEG5   (NMXLEN          )
-     & ,PSN5    (NMXLEN          ),PSLM5   (NMXLEN          )
-     & ,PRF5    (NMXLEN,NFLEVG   ),PCP5    (NMXLEN,NFLEVG   )
-     & ,PKAP5   (NMXLEN,NFLEVG   ),PQN5    (NMXLEN,0:NFLEVG )
-     & ,PES5    (NMXLEN,2        ),ZAPHIH5 (NMXLEN,0:NFLEVG )
+     & PRESH5  (KDLEN,0:NFLEVG ),PRESF5  (KDLEN,  NFLEVG )
+     & ,PALPH5  (KDLEN,  NFLEVG ),PLNPR5  (KDLEN,  NFLEVG )
+     & ,PUF5    (KDLEN,0:NFLEVG ),PVF5    (KDLEN,0:NFLEVG )
+     & ,PTF5    (KDLEN,0:NFLEVG ),PQF5    (KDLEN,0:NFLEVG )
+     & ,PQS5    (KDLEN          ),PTS5    (KDLEN          )
+     & ,PAPHI5  (KDLEN,NFLEVG   ),PZ05    (KDLEN          )
+     & ,PWET5   (KDLEN          ),PRI5    (KDLEN          )
+     & ,PBN5    (KDLEN          ),PBM5    (KDLEN          )
+     & ,PBH5    (KDLEN          ),PCPTGZ5 (KDLEN          )
+     & ,PWS5    (KDLEN          ),PCPTS5  (KDLEN          )
+     & ,PWL5    (KDLEN          ),PVEG5   (KDLEN          )
+     & ,PSN5    (KDLEN          ),PSLM5   (KDLEN          )
+     & ,PRF5    (KDLEN,NFLEVG   ),PCP5    (KDLEN,NFLEVG   )
+     & ,PKAP5   (KDLEN,NFLEVG   ),PQN5    (KDLEN,0:NFLEVG )
+     & ,PES5    (KDLEN,2        ),ZAPHIH5 (KDLEN,0:NFLEVG )
       REAL
-     & PRESH   (NMXLEN,0:NFLEVG ),PRESF   (NMXLEN,  NFLEVG )
-     & ,PALPH   (NMXLEN,  NFLEVG ),PLNPR   (NMXLEN,  NFLEVG )
-     & ,PUF     (NMXLEN,  NFLEVG ),PVF     (NMXLEN,  NFLEVG )
-     & ,PTF     (NMXLEN,  NFLEVG ),PQF     (NMXLEN,  NFLEVG )
-     & ,ZQS     (NMXLEN          ),ZAPHIH  (NMXLEN,0:NFLEVG )
-     & ,PCPTGZ  (NMXLEN          ),PCPTS   (NMXLEN          )
-     & ,PWS     (NMXLEN          ),PZ0     (NMXLEN          )
-     & ,PWL     (NMXLEN          ),PVEG    (NMXLEN          )
-     & ,PSN     (NMXLEN          ),PAPHI   (NMXLEN,NFLEVG   )
-     & ,ZWET    (NMXLEN          ),PTS     (NMXLEN          )
-     & ,ZFLDH   (NMXLEN,0:NFLEVG ),PRF     (NMXLEN,NFLEVG   )
-     & ,PCP     (NMXLEN,NFLEVG   ),PKAP    (NMXLEN,NFLEVG   )
-     & ,PQN     (NMXLEN,  NFLEVG ),PBH     (NMXLEN          )
-     & ,PBN     (NMXLEN          ),PBM     (NMXLEN          )
+     & PRESH   (KDLEN,0:NFLEVG ),PRESF   (KDLEN,  NFLEVG )
+     & ,PALPH   (KDLEN,  NFLEVG ),PLNPR   (KDLEN,  NFLEVG )
+     & ,PUF     (KDLEN,  NFLEVG ),PVF     (KDLEN,  NFLEVG )
+     & ,PTF     (KDLEN,  NFLEVG ),PQF     (KDLEN,  NFLEVG )
+     & ,ZQS     (KDLEN          ),ZAPHIH  (KDLEN,0:NFLEVG )
+     & ,PCPTGZ  (KDLEN          ),PCPTS   (KDLEN          )
+     & ,PWS     (KDLEN          ),PZ0     (KDLEN          )
+     & ,PWL     (KDLEN          ),PVEG    (KDLEN          )
+     & ,PSN     (KDLEN          ),PAPHI   (KDLEN,NFLEVG   )
+     & ,ZWET    (KDLEN          ),PTS     (KDLEN          )
+     & ,ZFLDH   (KDLEN,0:NFLEVG ),PRF     (KDLEN,NFLEVG   )
+     & ,PCP     (KDLEN,NFLEVG   ),PKAP    (KDLEN,NFLEVG   )
+     & ,PQN     (KDLEN,  NFLEVG ),PBH     (KDLEN          )
+     & ,PBN     (KDLEN          ),PBM     (KDLEN          )
+
+      INTEGER IOBSTYPE,IABNOB,IPOSM,ILEN
+     &       ,JOBS,JLEV
 
 !     ------------------------------------------------------------------
 
@@ -183,13 +188,13 @@
         ENDDO
       ENDDO
 
-      CALL GPGEO(NMXLEN,1,ILEN,NFLEVG,ZAPHIH5,PAPHI5,PTF5(1,1),
+      CALL GPGEO(KDLEN,1,ILEN,NFLEVG,ZAPHIH5,PAPHI5,PTF5(1,1),
      &             PRF5,PLNPR5,PALPH5)
 
 !*         2. ADJOINT OF THE TANGENT LINEAR OF
 !             THE THERMODINAMIC VARIABLES AND DRAG COEFFICIENTS
       CALL EXCHCOAD    (
-     & NMXLEN,1,ILEN,NFLEVG,
+     & KDLEN,1,ILEN,NFLEVG,
      & PQN5(1,NFLEVG),PTF5(1,NFLEVG),
      & PAPHI5(1,NFLEVG),ZAPHIH5(1,NFLEVG),PRF5(1,NFLEVG),
      & PTS5,PQN(1,NFLEVG),PTF(1,NFLEVG),
@@ -201,7 +206,7 @@
      & PRI5,
      & PBN,PBM,PBH)
       CALL SURBOUNDAD  (
-     & NMXLEN,1,ILEN,NFLEVG,
+     & KDLEN,1,ILEN,NFLEVG,
      & PQN5(1,NFLEVG),PTF5(1,NFLEVG),PTS5,PRESH5(1,NFLEVG),
      & PQN(1,NFLEVG),PTF(1,NFLEVG),PTS,PRESH(1,NFLEVG),
      & PAPHI(1,NFLEVG),
@@ -211,7 +216,7 @@
      & ZWET,ZQS,
      & PCPTGZ,PCPTS)
 
-      CALL QNEGAD(NMXLEN,1,ILEN,NFLEVG,
+      CALL QNEGAD(KDLEN,1,ILEN,NFLEVG,
      &            PQF5(1,NFLEVG),PQF(1,NFLEVG),PQN(1,NFLEVG))
 
 !*          2.1  ADJOINT OF THE ROUGHNESS LENGTH OVER SEA
@@ -223,7 +228,7 @@
 
 !*          2.2  ADJOINT OF THE POST-PROCESSING OF THE GEOPOTENTIAL
 
-      CALL GPGEOAD(NMXLEN,1,ILEN,NFLEVG,ZAPHIH,PAPHI,PTF,PRF,
+      CALL GPGEOAD(KDLEN,1,ILEN,NFLEVG,ZAPHIH,PAPHI,PTF,PRF,
      &           PLNPR,PALPH,PTF5(1,1),PRF5,PLNPR5,PALPH5)
 
 !     ------------------------------------------------------------------

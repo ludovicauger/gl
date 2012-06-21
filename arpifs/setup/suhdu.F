@@ -10,7 +10,7 @@
      &            TDT      ,HDUTIME
       USE YOMLUN   , ONLY : NULOUT
       USE YOMLAP   , ONLY : NSE0
-      USE YOMMP    , ONLY : MYSETB   ,NPTRLL
+      USE YOMMP    , ONLY : MYSETV   ,NPTRLL
 
 #ifdef DOC
 
@@ -135,7 +135,7 @@
               DO JN=JM,NSMAX
                 ISE=IS0+JN+1-JM
                 ZD(JL+IL,JN)=1.+GMR(ISE,1)*RDUT(JL,JN)*ZDT
-     &                        +RDITG(NPTRLL(MYSETB)-1+JL,JN)*ZDT
+     &                        +RDITG(NPTRLL(MYSETV)-1+JL,JN)*ZDT
               ENDDO
 
               DO JN=JM,NSMAX-1

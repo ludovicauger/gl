@@ -447,7 +447,7 @@
       IF (LLTYP) THEN
         DO JMOIS=1,12
           IMF=(JMOIS-1)*IPNF
-          DO J=1,ILENT
+          DO J=1,ILENE
             ITP= NINT(ZITP(J))
 !  On land : snow fraction on ice-cap
             IF (ITP.EQ.NTPGLA) THEN

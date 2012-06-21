@@ -4,6 +4,7 @@
       USE YOMCST   , ONLY : RG
       USE YOMSTA   , ONLY : RDTDZ1
       USE YOMFPC   , ONLY : RFPMXZ
+      USE YOMMP    , ONLY : MYPROC   ,NSTRIN
       USE YOMLUN   , ONLY : NULOUT
       USE YOMXFU   , ONLY : LXFU     ,LXCLS    ,LREAXFU
       USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NFPASS   ,LSPQ     ,

@@ -1,0 +1,214 @@
+#include "cmaio.h"
+
+/* 
+   cma_flpcheck.c: Checks 64-bit IEEE flp validity.
+
+   Mainly for CMA-data checking
+
+   Author: Sami Saarinen, ECMWF, 3-Nov-1998
+
+ */
+
+/* Assumes big endian machine for the moment */
+
+#define SIGN(x)  ( ((x) & 0x80000000) >> 31 )
+#define EXPO(x)  ( ((x) & 0x7ff00000) >> 20 )
+#define M1(x)    ( ((x) & 0x000fffff) )
+#define M2(x)    (x)
+
+typedef unsigned int Uint;
+
+typedef union _Flp_t {
+  double d;
+  Uint   u[2];
+  struct {
+    Uint sign :  1;
+    Uint exp  : 11;
+    Uint m1   : 20;
+    Uint m2   : 32;
+  } s;
+} Flp_t;
+
+static void
+big_endian_version(const Uint  u[],
+		          int  flag[],
+		          int  n,
+		          int *rinf,
+		          int *rtiny,
+		          int *rnan)
+{
+  int i, j;
+  Uint expo, m1, m2;
+  int R1 = 0;
+  int R2 = 0;
+  int R3 = 0;
+
+  if (flag) {
+#ifdef VPP
+#pragma loop noalias
+#endif
+    for (j=0; j<n; j++) {
+      i = 2 * j;
+      expo = EXPO(u[i]);
+      m1   = M1(u[i]);
+      m2   = M2(u[i+1]);
+	
+      if (expo == 0x7ff && m1 == 0 && m2 == 0)  {
+	/* Infinite */
+	R1++;
+	flag[j] = 1;
+      }
+      else if (expo == 0 && (m1 > 0 || m2 > 0)) {
+	/* Too tiny */
+	R2++; 
+	flag[j] = 2;
+      }
+      else if (expo == 0x7ff) {
+	/* NaN */
+	R3++; 
+	flag[j] = 3;
+      }
+      else
+	flag[j] = 0;
+    }
+  }
+  else {
+    for (j=0; j<n; j++) {
+      i = 2 * j;
+      expo = EXPO(u[i]);
+      m1   = M1(u[i]);
+      m2   = M2(u[i+1]);
+	
+      if (expo == 0x7ff && m1 == 0 && m2 == 0)  {
+	/* Infinite */
+	R1++;
+      }
+      else if (expo == 0 && (m1 > 0 || m2 > 0)) {
+	/* Too tiny */
+	R2++; 
+      }
+      else if (expo == 0x7ff) {
+	/* NaN */
+	R3++; 
+      }
+    }
+  }
+
+  *rinf  = R1;
+  *rtiny = R2;
+  *rnan  = R3;
+}
+
+void
+cma_flpcheck_(const double d[],
+	      const   int *nd,
+	              int  flag[],
+	      const   int *nf,
+	              int *rinf,
+	              int *rtiny,
+	              int *rnan)
+{
+  int ND = *nd;
+  int NF = *nf;
+  big_endian_version((const Uint *)d,
+		     (flag && (NF >= ND)) ? flag : NULL,
+		     ND,
+		     rinf, rtiny, rnan);
+}
+
+#ifndef NFLAGLEN
+#define NFLAGLEN 2048
+#endif
+
+static int cmaflp_check = -1;
+static int cmaflp_iounit = 0;
+static int cmaflp_ignore_error = 0;
+static int cmaflp_dump_max = -1;
+static int cmaflp_dump_only_invalid = 0;
+
+void
+CMA_flpchecker(const char *name,
+	       int mode, /* 1=read, 2=write */
+	       const char *filename,
+	       const double pbuf[],
+	       int filepos,
+	       int *retcode,
+	       Boolean *check_it)
+{
+  int rc = *retcode;
+
+  if (cmaflp_check == -1) {
+    int ienv;
+    char *env = getenv("CMAFLP_CHECK");
+    if (env) {
+      ienv = atoi(env);
+      cmaflp_check = MAX(0,ienv);
+    }
+    else
+      cmaflp_check = 0;
+    
+    if (cmaflp_check > 0) {
+      env = getenv("CMAFLP_IOUNIT");
+      if (env) {
+	ienv = atoi(env);
+	cmaflp_iounit = MAX(0,ienv);
+      }
+      
+      env = getenv("CMAFLP_IGNORE_ERROR");
+      if (env) {
+	ienv = atoi(env);
+	cmaflp_ignore_error = (ienv != 0);
+      }
+      
+      env = getenv("CMAFLP_DUMP_MAX");
+      if (env) {
+	ienv = atoi(env);
+	cmaflp_dump_max = MAX(-1, ienv);
+      }
+
+      env = getenv("CMAFLP_DUMP_ONLY_INVALID");
+      if (env) {
+	ienv = atoi(env);
+	cmaflp_dump_only_invalid = MAX(0, ienv);
+      }
+    }
+
+    *check_it = (cmaflp_check & mode) > 0 ? 1 : 0;
+  }
+
+  if (rc > 0 && (cmaflp_check & mode) > 0) {
+    int flag[NFLAGLEN];
+    int nd = rc;
+    int nf = (NFLAGLEN >= nd) ? nd : 0;
+    int rinf, rtiny, rnan;
+    int NULOUT  = cmaflp_iounit;
+    int ONLYINV = cmaflp_dump_only_invalid;
+    int MAXDUMP = MIN(cmaflp_dump_max, nd);
+    if (MAXDUMP == -1) MAXDUMP = nd;
+    
+    cma_flpcheck_(pbuf, &nd, 
+		  flag, &nf,
+		  &rinf, &rtiny, &rnan);
+    
+    if (rnan > 0 || rinf > 0 || rtiny > 0) {
+      int word_offset = 
+	(filepos - nd * sizeof(*pbuf)) / sizeof(*pbuf);
+
+      cma_flperr_(&NULOUT, &ONLYINV, &MAXDUMP, &mode,
+		  name, filename,
+		  pbuf, &nd,
+		  flag, &nf,
+		  &word_offset,
+		  &rinf, &rtiny, &rnan,
+		  /* Hidden arguments to Fortran-program */
+		  strlen(name), strlen(filename));
+
+      if (!cmaflp_ignore_error) {
+	/* Error : Invalid floating point value(s) were detected */
+	rc = -7;
+      }
+    }
+  }
+
+  *retcode = rc;
+}

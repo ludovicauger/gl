@@ -1,5 +1,4 @@
       SUBROUTINE FACOCH ( KREP, KNUME1, KNUME2, CDPREF, KNIVAU, CDSUFF )
-CBIB * copy  FACOM0
 #include "facom0.h"
 C****
 C      Sous-programme de reCOpie d'un Champ Horizontal d'un fichier
@@ -12,10 +11,10 @@ C                CDPREF (Entree) ==> Prefixe eventuel du nom d'article;
 C                KNIVAU (Entree) ==> Niveau vertical eventuel;
 C                CDSUFF (Entree) ==> Suffixe eventuel du nom d'article.
 C
-CBIB * copy  FACOM1
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
-#include "precision.h"
 C
       INTEGER KREP, KNUME1, KNUME2, KNIVAU
 C
@@ -32,7 +31,6 @@ C
       CHARACTER CDPREF*(*), CDSUFF*(*)
       CHARACTER CLAUXI*(JPXNOM), CLPREF*(JPXNOM), CLSUFF*(JPXSUF)
 C
-CBIB * copy  FACOM2
 #include "facom2.h"
 C**
 C     1.  -  CONTROLES ET INITIALISATIONS.
@@ -260,7 +258,7 @@ C
       IF (.NOT.LLFATA.AND.INIMES.NE.2) RETURN
 C
       IF (ILPRFU.GE.1) THEN
-        ILPREF=MIN0 (ILPRFU,LEN (CLPREF))
+        ILPREF=MIN (ILPRFU,LEN (CLPREF))
         CLPREF(1:ILPREF)=CDPREF(1:ILPREF)
       ELSE
         ILPREF=8
@@ -268,7 +266,7 @@ C
       ENDIF
 C
       IF (ILSUFU.GE.1) THEN
-        ILSUFF=MIN0 (ILSUFU,LEN (CLSUFF))
+        ILSUFF=MIN (ILSUFU,LEN (CLSUFF))
         CLSUFF(1:ILSUFF)=CDSUFF(1:ILSUFF)
       ELSE
         ILSUFF=8
@@ -276,7 +274,7 @@ C
       ENDIF
 C
       IF (.NOT.LLNOMU) THEN
-        ILNOMU=MIN0 (ILPREF,NCPCAD)
+        ILNOMU=MIN (ILPREF,NCPCAD)
         CLNOMA(1:ILNOMU)=CLPREF(1:ILPREF)
       ENDIF
 C

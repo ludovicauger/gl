@@ -180,7 +180,6 @@
 
       INTERFACE
 #include "sc2rdg.h"
-#include "mfindbuf.h"
       END INTERFACE
 
 

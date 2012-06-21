@@ -27,26 +27,31 @@
 !     --------------
 !        Original   : 96-04-01
 !        M.Hamrud : 96-10-01 Modifications for 4-D var
+!     E.Andersson : 98-08-18 TOVS control variable
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR  ,LCANARI  ,
-     &            LELAM
+     &            NCONF    ,LELAM    ,LSCREEN
       USE YOMANCS  , ONLY : RMDI
       USE YOMCST   , ONLY : RPI
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDGENL   ,
      &            NDLUN    ,NDLUX    ,NDGUN    
-      USE YOMDIMO  , ONLY : NOBTOT   ,NOBTOTG  ,NACTIM   ,NOBTOTM
+      USE YOMDIMO  , ONLY : NOBTOT   ,NOBTOTG  ,NACTIM   ,NOBTOTM  ,
+     &            NOBTOVG
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETB   ,NSTA     ,
      &            NONL     ,MYLATS   ,NSLSTA   ,NSLONL   ,NFRSTLOFF,
      &            MYFRSTACTLAT,MYLSTACTLAT,NPTRFLOFF
       USE YOMMPI   , ONLY : MINTET   ,MREALT
+      USE YOMCOCTP , ONLY : NSATEM   ,NSSMI    ,NGTHR2   ,NGTHRB
       USE YOMGEM   , ONLY : NLOENG   ,NSTTYP
       USE YOMLEG   , ONLY : RLATIG
       USE YOMSC2   , ONLY : NSLWIDE
       USE YOMOBA   , ONLY : ROBSAR
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMONM   ,NCMOTP   ,NCMLAT   ,
-     &            NCMLON   ,NCMTLA   ,NCMTLO
+     &            NCMLON   ,NCMFHL   ,NCM1BCP1 ,NCM1BCP2 ,NCM1BCP3 ,
+     &            NCMOCH   ,NCDTBP   ,NCDTOC   ,NCMTLA   ,NCMTLO   ,
+     &            NCMSID
       USE YOMGLOBS , ONLY : MAXSENDOBS,MAXRECVOBS,MTOTSENDOBS,
      &            MAXSENDOBSAD,MAXRECVOBSAD,MTOTRECVOBSAD,NOBTOTP  ,
      &            NTSLTOBP ,NSTAGLOBS,RLATOBS  ,RLONOBS  ,NPROCOBS ,
@@ -58,13 +63,18 @@
      &            MAPRECVOBSAD,NUSEQIND
       USE YOMECTAB , ONLY : NTSLPT   ,NTSLTOBG
       USE YOMTAG   , ONLY : MTAGGLOBSI,MTAGGLOBSR
+      USE YOMTVRAD , ONLY : TOVSCVBG ,TOVSCVER ,TOVSCVX5 ,NVATOVINDX,
+     &            NVATOVOFF,MSATIDLIST
+      USE YOMVAR   , ONLY : LTOVSCV   ,LBGOBS
+      USE YOMANCS  , ONLY : RDEGREES  ,RMDI
+      USE YOMSCREE , ONLY : CA1DQS
 
       IMPLICIT NONE
 
       REAL    ZBUFS(2*NOBTOTM)      ! Real send buffer
       REAL    ZBUFR(2*NOBTOTM)      ! Real recieve buffer
-      INTEGER IBUFS(4*NOBTOTM+2)    ! Integer send buffer
-      INTEGER IBUFR(4*NOBTOTM+2)    ! Integer recieve buffer
+      INTEGER IBUFS(5*NOBTOTM+2)    ! Integer send buffer
+      INTEGER IBUFR(5*NOBTOTM+2)    ! Integer recieve buffer
       INTEGER ISORTTBLAD(NOBTOTG,3) ! Help array for sorting
       INTEGER IINDEX(NOBTOTG)       ! Index array for sorting
       LOGICAL LLMYAREA(NOBTOTG)     ! Indicating which obs. overlap with
@@ -75,19 +85,25 @@
       INTEGER IPROCOBS(NOBTOTG)     ! Proc.no. of obs. (global)
       INTEGER IUSEQOBS(NOBTOTG)     ! Unique seq.no. of obs (global)
       INTEGER ILOCNOBS(NOBTOTG)     ! Local observation no. (global) 
-      LOGICAL LLP
-      INTEGER IU,ILENSR,ILENSI,ILENRR,ILENRI,IOFF,ICURPNT,IOBS,IBTOT
+      INTEGER ITOVINDX(NOBTOTG)     ! TOVS number in global obs array
+      INTEGER ISIDCDTS(NOBTOTG)     ! TOVS bufr st id and cma code type
+      INTEGER IUSIDIND(NOBTOTG)     ! TOVS ISIDCDTS sorting index
+      LOGICAL LLP,LLTOVSCV
+      INTEGER IU,ILENSR,ILENSI,ILENRR,ILENRI,IOFF,ICURPO,IOBS,IBTOT
       INTEGER ISEND,ITAG,ILEN,IERR,IRECV,IBUFLEN,ILREC,IRECVID
       INTEGER IOBTOT,IFAIL,IGLG,IPTW,IPTE,IWRONG1,ILSB,ILFB,IWRONG2
       INTEGER IPROC,IOFFS,IOFFRAD,IOFFG,INOBS,IOFFTS,ISTA,INDEX
-      INTEGER ICOUNT,ICOUNTAD
-      INTEGER JTSLOT,JROC,JOBS,JGL,J
+      INTEGER ICOUNT,ICOUNTAD,ITOV,ITOVG,ITOVGS
+     &       ,ICMOCH,ICDTYPE,ITVLIST(200),IX,IXX,ICUR,ICMASID
+      INTEGER JTSLOT,JROC,JOBS,JGL,J,JSQN
       REAL    ZLATRN,Z,ZLATRS,ZDPISNL,ZLONW,ZLONE,ZLAT,ZLON
+      CHARACTER(LEN=8) CLSATNB
 
 #include "fcobs.h"
 
 !     ------------------------------------------------------------------
 
+      LLTOVSCV=LTOVSCV .AND. NCONF/100.EQ.1 .AND. NOBTOVG.NE.0
       LLP = NPRINTLEV.GE.1 .OR. LALLOPR
       IU = NULOUT
       WRITE(NULOUT,'(A)') ' ENTER MKGLOBSTAB ' 
@@ -155,9 +171,10 @@
 
 !*       1.1   CONTRIBUTION FROM MY PROCESSOR
 
+      ITOV=0
       DO JTSLOT=1,NACTIM
         IOFF = NSTAGLOBS(MYPROC,JTSLOT)
-        ICURPNT = NTSLPT(JTSLOT)
+        ICURPO = NTSLPT(JTSLOT)
         IBTOT = 0
         IF(LELAM) THEN
           ZLATOBS(:)=RMDI
@@ -166,37 +183,67 @@
           RLONOBS(:)=RMDI
         ENDIF
         DO JOBS=1,NTSLTOBP(MYPROC,JTSLOT)
-          IF(LELAM.AND.ROBSAR(ICURPNT+NCMTLA).NE.RMDI
-     &       .AND.ROBSAR(ICURPNT+NCMTLO).NE.RMDI) THEN
+          IF(LELAM.AND.ROBSAR(ICURPO+NCMTLA).NE.RMDI
+     &       .AND.ROBSAR(ICURPO+NCMTLO).NE.RMDI) THEN
             IBTOT=IBTOT+1
           ENDIF
           IF (LCANARI) THEN
-            IF (LELAM.AND.ROBSAR(ICURPNT+NCMTLA).NE.RMDI)THEN
-              RLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)+1.
-              RLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)+1.
-              ZLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)+1.
-              ZLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)+1.
+            IF (LELAM.AND.ROBSAR(ICURPO+NCMTLA).NE.RMDI)THEN
+              RLATOBS (IOFF+JOBS) = ROBSAR(ICURPO+NCMTLA)+1.
+              RLONOBS (IOFF+JOBS) = ROBSAR(ICURPO+NCMTLO)+1.
+              ZLATOBS (IOFF+JOBS) = ROBSAR(ICURPO+NCMTLA)+1.
+              ZLONOBS (IOFF+JOBS) = ROBSAR(ICURPO+NCMTLO)+1.
             ELSE
-              ZLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)
-              ZLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)
-              RLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)
-              RLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)
+              ZLATOBS (IOFF+JOBS) = ROBSAR(ICURPO+NCMTLA)
+              ZLONOBS (IOFF+JOBS) = ROBSAR(ICURPO+NCMTLO)
+              RLATOBS (IOFF+JOBS) = ROBSAR(ICURPO+NCMTLA)
+              RLONOBS (IOFF+JOBS) = ROBSAR(ICURPO+NCMTLO)
             ENDIF
             NPROCOBS(IOFF+JOBS) = MYPROC
           ELSE
             IF(NSTTYP.GT.1) THEN
-              ZLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)
-              ZLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)
+              ZLATOBS (IOFF+JOBS) = ROBSAR(ICURPO+NCMTLA)
+              ZLONOBS (IOFF+JOBS) = ROBSAR(ICURPO+NCMTLO)
             ELSE
-              ZLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMLAT)
-              ZLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMLON)
+              ZLATOBS (IOFF+JOBS) = ROBSAR(ICURPO+NCMLAT)
+              ZLONOBS (IOFF+JOBS) = ROBSAR(ICURPO+NCMLON)
             ENDIF
           ENDIF
           IPROCOBS(IOFF+JOBS) = MYPROC
-          IUSEQOBS(IOFF+JOBS) = INTREA(ROBSAR(ICURPNT+NCMONM))
+          IUSEQOBS(IOFF+JOBS) = INTREA(ROBSAR(ICURPO+NCMONM))
           ILOCNOBS(IOFF+JOBS) = JOBS
-          NTYPEOBS(IOFF+JOBS) = INTREA(ROBSAR(ICURPNT+NCMOTP))
-          ICURPNT = ICURPNT + INTREA(ROBSAR  (ICURPNT+NCMRLN))
+          NTYPEOBS(IOFF+JOBS) = INTREA(ROBSAR(ICURPO+NCMOTP))
+
+! A global list of satellite data is needed for the initialisation of
+! the RT-code, used later under surad.F.
+          IF(NTYPEOBS(IOFF+JOBS).EQ.NSATEM) THEN
+            ITOV=ITOV+1
+            CALL RTOC(ROBSAR(ICURPO+NCMSID),CLSATNB,8)
+            READ(CLSATNB,*) ICMASID
+            ICMOCH   = INTREA(ROBSAR(ICURPO+NCMOCH))
+            ICDTYPE  = IBITS(ICMOCH, NCDTBP , NCDTOC )
+            ISIDCDTS(IOFF+JOBS) = ICMASID*10000+ICDTYPE
+
+! Fill the constant arrays, related to the TOVS control variable.
+! They are BG=background, ER=std of error in bg and X5=trajectory in TL.
+! The order of elements in TOVSCVX must correspond to the order of GSMx
+! array elements (so SSMI are included, but not used).
+            IF(LLTOVSCV) THEN
+              IF(ICDTYPE.NE.NSSMI) THEN
+                TOVSCVBG(ITOV,1)=ROBSAR(ICURPO+NCMFHL+NCM1BCP1)
+                TOVSCVER(ITOV,1)=ROBSAR(ICURPO+NCMFHL+NCM1BCP2)
+                TOVSCVX5(ITOV,1)=ROBSAR(ICURPO+NCMFHL+NCM1BCP3)
+              ELSE
+                TOVSCVBG(ITOV,1)=RMDI
+                TOVSCVER(ITOV,1)=RMDI
+                TOVSCVX5(ITOV,1)=RMDI
+              ENDIF
+            ENDIF
+          ELSE
+            ISIDCDTS(IOFF+JOBS) = 0
+          ENDIF
+
+          ICURPO = ICURPO + INTREA(ROBSAR  (ICURPO+NCMRLN))
         ENDDO
       ENDDO
 
@@ -206,6 +253,7 @@
         IOBS = 0
         DO JTSLOT=1,NACTIM
           IOFF = NSTAGLOBS(MYPROC,JTSLOT)
+!OCL NOVREC
           DO JOBS=1,NTSLTOBP(MYPROC,JTSLOT)
             IOBS = IOBS+1
             ZBUFS(IOBS)          = ZLATOBS (IOFF+JOBS)
@@ -214,6 +262,7 @@
             IBUFS(IOBS+1*NOBTOT) = IUSEQOBS(IOFF+JOBS)
             IBUFS(IOBS+2*NOBTOT) = ILOCNOBS(IOFF+JOBS)
             IBUFS(IOBS+3*NOBTOT) = NTYPEOBS(IOFF+JOBS)
+            IBUFS(IOBS+4*NOBTOT) = ISIDCDTS(IOFF+JOBS)
           ENDDO
         ENDDO
 
@@ -226,7 +275,7 @@
      &                  IERR)
           IF (IERR.LT.0) CALL ABOR1(' MKGLOBSTAB: ERROR IN MPE_SEND 1')
           ITAG  = MTAGGLOBSI
-          ILEN  = 4*NOBTOT
+          ILEN  = 5*NOBTOT
           CALL MPE_SEND(IBUFS,ILEN,MINTET,NPRCIDS(ISEND),ITAG,0,0,0,
      &                  IERR)
           IF (IERR.LT.0) CALL ABOR1(' MKGLOBSTAB: ERROR IN MPE_SEND 2')
@@ -237,7 +286,6 @@
           CALL MPE_RECV(ZBUFR,IBUFLEN,MREALT,NPRCIDS(IRECV),
      &                  ITAG,0,0,0,ILREC,IRECVID,ITAG,IERR)
           IF (IERR.LT.0) CALL ABOR1(' MKGLOBSTAB: ERROR IN MPE_RECV 1')
-          IOBTOT = ILREC/2
           ITAG   = MTAGGLOBSI
           IBUFLEN = ILENRI
           CALL MPE_RECV(IBUFR,IBUFLEN,MINTET,NPRCIDS(IRECV),
@@ -256,6 +304,7 @@
               IUSEQOBS(IOFF+JOBS) = IBUFR(IOBS+1*IOBTOT)
               ILOCNOBS(IOFF+JOBS) = IBUFR(IOBS+2*IOBTOT)
               NTYPEOBS(IOFF+JOBS) = IBUFR(IOBS+3*IOBTOT)
+              ISIDCDTS(IOFF+JOBS) = IBUFR(IOBS+4*IOBTOT)
             ENDDO
           ENDDO
           IF (LCANARI) THEN
@@ -275,20 +324,122 @@
         ENDDO  
       ENDIF
 
+!*       1.3   FIND SORTING INDEX, BY CMA UNIQUE SEQUENCE NUMBER
+!              USE TO MAKE THE SUMMATION OF JO-CONTRIBUTIONS REPRODUCIBLE.
+!              ALSO DETERMINE ORDER OF TOVS CONTROL VECTOR.
+
       IF (NOBTOTG.GT.0) THEN
-        IFAIL=0
+        IFAIL=1
         CALL M01DBF(IUSEQOBS,1,NOBTOTG,'A',NUSEQIND,IFAIL)
         IF (IFAIL.NE.0) THEN
           WRITE(NULERR,'(1X,A,I8)')
      &          ' MKGLOBSTAB: ERROR IN SUBR. M01DAF!, IFAIL:',IFAIL
           CALL ABOR1('MKGLOBSTAB: ERROR IN M01DAF')
         ENDIF
-        IFAIL=0
+        IFAIL=1
         CALL M01ZAF(NUSEQIND,1,NOBTOTG,IFAIL)
         IF (IFAIL.NE.0) THEN
           WRITE(NULERR,'(1X,A,I8)')
      &          ' MKGLOBSTAB: ERROR IN SUBR. M01ZAF!, IFAIL:',IFAIL
           CALL ABOR1('MKGLOBSTAB: ERROR IN M01ZAF')
+        ENDIF
+
+! The TOVS control variable has to appear sorted by 'CMA global sequence
+! number' in the control vector (VAZX), for reproducible results.
+! NVATOVINDX is the sorting index, to be used in cain etc.
+        IF(LLTOVSCV) THEN
+          ITOVG=0
+          DO JROC=1,NPROC
+            DO JOBS=1,NOBTOTG
+              IF(IPROCOBS(JOBS).NE.JROC) CYCLE
+              IF(NTYPEOBS(JOBS).NE.NSATEM) CYCLE
+              ITOVG=ITOVG+1
+              ITOVINDX(JOBS)=ITOVG
+            ENDDO
+          ENDDO
+
+          ITOVGS=0
+          DO JSQN=1,NOBTOTG
+            IOBS=NUSEQIND(JSQN)
+            IF(NTYPEOBS(IOBS).EQ.NSATEM) THEN
+              ITOVGS=ITOVGS+1
+              ITOVG=ITOVINDX(IOBS)
+              NVATOVINDX(ITOVG)=ITOVGS
+            ENDIF
+          ENDDO
+        ENDIF
+
+      ENDIF
+
+!*       1.4   CREATE A (GLOBAL) LIST OF ALL BUFR STATION IDs AND
+!              CMA CODE TYPES THAT EXIST IN CMA
+
+      IF (NOBTOVG.GT.0 .OR. LBGOBS) THEN
+        IFAIL=1
+        CALL M01DBF(ISIDCDTS,1,NOBTOTG,'A',IUSIDIND,IFAIL)
+        IF (IFAIL.NE.0) THEN
+          WRITE(NULERR,'(1X,A,I8)')
+     &     ' MKGLOBSTAB: ERROR2 IN SUBR. M01DAF!, IFAIL:',IFAIL
+          CALL ABOR1('MKGLOBSTAB: ERROR IN M01DAF')
+        ENDIF
+        IFAIL=1
+        CALL M01ZAF(IUSIDIND,1,NOBTOTG,IFAIL)
+        IF (IFAIL.NE.0) THEN
+          WRITE(NULERR,'(1X,A,I8)')
+     &     ' MKGLOBSTAB: ERROR2 IN SUBR. M01ZAF!, IFAIL:',IFAIL
+          CALL ABOR1('MKGLOBSTAB: ERROR IN M01ZAF')
+        ENDIF
+
+        ICUR=1
+        IX=1
+        ITVLIST(IX)=ISIDCDTS(IUSIDIND(1))
+        SEARCH_LOOP: DO
+          DO J=ICUR+1,NOBTOTG
+            IOBS=IUSIDIND(J)
+            IF(ISIDCDTS(IOBS).NE.ITVLIST(IX)) EXIT
+          ENDDO
+          IF(J.LE.NOBTOTG) THEN
+            ICUR=J
+            IF(ITVLIST(IX).NE.0) IX=IX+1
+            IF(IX.GT.SIZE(ITVLIST))
+     &        CALL ABOR1('MKGLOBSTAB: ERROR IN SEARCH_LOOP')
+            ITVLIST(IX)=ISIDCDTS(IOBS)
+          ELSE
+            EXIT SEARCH_LOOP
+          ENDIF
+        ENDDO SEARCH_LOOP
+
+!*   LBGOBS requires NOAA-14 and NOAA-15.
+        IF(LBGOBS) THEN
+          IF(.NOT.ANY(ITVLIST(1:IX).EQ.206*10000+NGTHR2)) THEN
+            IF(ITVLIST(IX).NE.0) IX=IX+1
+            ITVLIST(IX)=206*10000+NGTHR2
+          ENDIF
+          IF(.NOT.ANY(ITVLIST(1:IX).EQ.205*10000+NGTHRB)) THEN
+            IF(ITVLIST(IX).NE.0) IX=IX+1
+            ITVLIST(IX)=205*10000+NGTHRB
+          ENDIF
+        ENDIF
+
+        WRITE(NULOUT,*) ' MKGLOBSTAB ITVLIST: ',IX,ITVLIST(1:IX)
+        ALLOCATE(MSATIDLIST(IX,2))
+        WRITE(IU,9) 'MSATIDLIST',SIZE(MSATIDLIST),SHAPE(MSATIDLIST)
+        MSATIDLIST(1:IX,1)=ITVLIST(1:IX)/10000
+        MSATIDLIST(1:IX,2)=MOD(ITVLIST(1:IX),10000)
+        WRITE(NULOUT,*) ' MKGLOBSTAB MSATIDLIST(:,1): ',MSATIDLIST(:,1)
+        WRITE(NULOUT,*) ' MKGLOBSTAB MSATIDLIST(:,2): ',MSATIDLIST(:,2)
+
+!*       1.5   STORE STATION IDs FOR PRINTOUT OF STATISTICS
+
+        IF(LSCREEN) THEN
+          WRITE(CA1DQS(1),'(I8)') MSATIDLIST(1,1)
+          IXX = 1
+          DO J = 2, IX
+            IF(MSATIDLIST(J,1).NE.MSATIDLIST(J-1,1)) THEN
+              IXX = IXX + 1
+              WRITE(CA1DQS(IXX),'(I8)') MSATIDLIST(J,1)
+            ENDIF
+          ENDDO
         ENDIF
       ENDIF
 
@@ -382,7 +533,7 @@
         IF(IWRONG1.NE.0) CALL ABOR1('MKGLOBSTAB :IWRONG1 NE 0')
       ENDIF
 
-!          ADJOINT (not ready??)
+!          ADJOINT
 
       LLMYAREAAD(:) = .FALSE.
       ILSB = MAX(NDGSAG,MYFRSTACTLAT-NSLWIDE)-NFRSTLOFF+1
@@ -585,14 +736,14 @@
           IOFFTS = NSTARECVAD(1,JTSLOT)
           ISTA  = IOFFTS+1
           IF (INOBS.GT.0) THEN
-            IFAIL=0
+            IFAIL=1
             CALL M01DBF(ISORTTBLAD(ISTA,3),1,INOBS,'A',IINDEX,IFAIL)
             IF (IFAIL.NE.0) THEN
               WRITE(NULERR,'(1X,A,I8)')
      &              ' MKGLOBSTAB: ERROR IN SUBR. M01DBF!, IFAIL:',IFAIL
               CALL ABOR1('MKGLOBSTAB: ERROR IN M01DBF')
             ENDIF
-            IFAIL=0
+            IFAIL=1
             CALL M01ZAF(IINDEX,1,INOBS,IFAIL)
             IF (IFAIL.NE.0) THEN
               WRITE(NULERR,'(1X,A,I8)')

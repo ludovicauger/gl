@@ -1,13 +1,10 @@
       SUBROUTINE FPVERT(CDCONF,KSTART,KPROF,KFPCT,PTSO,PTSI,PFISO,PIN)
 
 
-      USE YOMDIM   , ONLY : NDGSAL   ,NFLEVG   ,NFPASS   ,LGPQ     ,
-     &            LGPL     ,LGPI     ,LGPA     ,LSPQ     ,LSPL     ,
-     &            LSPI     ,LSPA     ,NFPDYNB
+      USE YOMDIM   , ONLY : NDGSAL   ,NFLEVG   ,NFPASS   ,NFPDYNB
       USE YOMGEM   , ONLY : VBH      ,VAH
       USE YOMFPC   , ONLY : RFP3H    ,NRFP3S   ,NFP3H    ,NFP3S    ,
-     &            LFPNHPD  ,LFPNHVD  ,LFPNHVW  ,NFPCLI   ,
-     &            FPBL     ,LFPQ     ,LSNOWI   ,LSNOWO
+     &            NFPCLI   ,FPBL     ,LFPQ     ,LSNOWI   ,LSNOWO
       USE YOMFPG   , ONLY : FPVALH   ,FPVBH    ,NFPLEV   ,LFPOSHOR
       USE YOMVPOS  , ONLY : NLEVSCVA ,NLEVUMOM ,NLEVTEMP ,NLEVGEOP ,
      &            NLEVWIND ,NLEVSHUM ,NLEVRHUM ,NLEVLWAT ,NLEVSNOW ,
@@ -88,6 +85,7 @@
 !        R. El Khatib : 97-06-02  3 NH fields
 !        R. El Khatib : 97-08-31 Adiabatic pp.
 !        R. El Khatib : 98-10-07 Simplified scanning
+!        R. El Khatib : 98-12-11 Clean up pp of liquid water
 !     ------------------------------------------------------------------
 #endif
 
@@ -191,28 +189,28 @@
           ZTT0(JGL,JL)=PIN(JGL,ITPP+JL-1)
         ENDDO
       ENDDO
-      IF (LSPQ.OR.LGPQ) THEN
+      IF (LLSHUM) THEN
         DO JL=1,NFLEVG
           DO JGL=KSTART,KPROF
             ZQT0(JGL,JL)=PIN(JGL,IQPP+JL-1)
           ENDDO
         ENDDO
       ENDIF
-      IF (LSPL.OR.LGPL) THEN
+      IF (LLLWAT) THEN
         DO JL=1,NFLEVG
           DO JGL=KSTART,KPROF
             ZWT0(JGL,JL)=PIN(JGL,IWPP+JL-1)
           ENDDO
         ENDDO
       ENDIF
-      IF (LSPI.OR.LGPI) THEN
+      IF (LLSNOW) THEN
         DO JL=1,NFLEVG
           DO JGL=KSTART,KPROF
             ZST0(JGL,JL)=PIN(JGL,ISPP+JL-1)
           ENDDO
         ENDDO
       ENDIF
-      IF (LSPA.OR.LGPA) THEN
+      IF (LLCLFR) THEN
         DO JL=1,NFLEVG
           DO JGL=KSTART,KPROF
             ZAT0(JGL,JL)=PIN(JGL,IAPP+JL-1)
@@ -331,11 +329,16 @@
 
 !*       5.    PERFORM VERTICAL POST-PROCESSING
 !              --------------------------------
-      IF (MFPFI2.GT.0.AND.CDCONF.EQ.'E') THEN
-        LLOBS=.TRUE.
-      ELSE
-        LLOBS=.FALSE.
-      ENDIF
+
+      LL2GEO = MFPFI2.GT.0.AND.CDCONF.EQ.'E'
+      LL2HUM = MFPQT2.GT.0 
+      LL2WAT = MFPWT2.GT.0
+      LL2ICE = MFPST2.GT.0
+      LL2CFR = MFPAPT2.GT.0
+      LLWHALF= MFPVDI2.GT.0.AND.CDCONF.EQ.'E'
+      LL2NHPD= MFPPDE2.GT.0
+      LLWFULL= MFPWVE2.GT.0
+      
       ZV00=RATM
       ZDTDZSG=RDTDZ1/RG
       DO JGL=KSTART,KPROF
@@ -343,18 +346,19 @@
       ENDDO
       ZMDTDZSG=-ZDTDZSG
       ALLOCATE(ZWVELH2(NFPROMAL,IOPLEV,0:1))
-      LLNHVD=LFPNHVD.AND.CDCONF.EQ.'E'
+
       CALL APACHE(LLNIVP,NFPROMAL,KSTART,KPROF,NFLEVG,IOPLEV,
      &            ZTT0,ZQT0,ZUT0,ZVT0,PIN(1,ISP),PIN(1,IORO),VAH,VBH,
-     &            ZWT0,ZST0,ZAT0,ZPDT0,ZWWT0,LFPNHPD,LLNHVD,LFPNHVW,
+     &            ZWT0,ZST0,ZAT0,ZPDT0,ZWWT0,LL2NHPD,LLWHALF,LLWFULL,
+     &            LL2HUM,LL2WAT,LL2ICE,LL2CFR,
      &            ZGT2(1,MFPTT2),ZGT2(1,MFPQT2),ZGT2(1,MFPUT2),
      &            ZGT2(1,MFPVT2),ZGT2(1,MFPSPT2),ZFISO,FPVALH,FPVBH,
      &            ZGT2(1,MFPWT2),ZGT2(1,MFPST2),ZGT2(1,MFPAPT2),
      &            ZGT2(1,MFPPDE2),ZWVELH2,ZGT2(1,MFPWVE2),
-     &            ZGT2(1,MFPFI2),ZRH,ZORG,LLOBS,ZGT2(1,MFPUPT2),
+     &            ZGT2(1,MFPFI2),ZRH,ZORG,LL2GEO,ZGT2(1,MFPUPT2),
      &            ZPRESH,ZTSI,ZTSO,ZTSC,FPBL,ZV00,LFPQ,
      &            LSNOWI,LSNOWO,ZMDTDZSG)
-      IF (LLNHVD) THEN
+      IF (LLWHALF) THEN
         DO JL=1,IOPLEV
           DO JGL=KSTART,KPROF
             ZGT2(JGL,MFPVDI2+JL-1)=-RG*(ZWVELH2(JGL,JL,1)

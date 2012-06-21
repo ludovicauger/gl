@@ -69,6 +69,9 @@
      &   ((KNSMAX  )*(KNSMAX+1)/2-(KNSMAX-KNSMIN)*(KNSMAX-KNSMIN+1)/2)
       CHARACTER*16 CLC,CLIC
 
+      INTEGER, PARAMETER :: JPKS=KIND(ZRC)
+      INTEGER, PARAMETER :: JPKD=KIND(DLC)
+
 !*       1. Zonal wave number m=0.
 !           ----------------------
 
@@ -83,10 +86,12 @@
 !           -------------------
 
       DO JM=1,KN
-        DLTEMP1=DSQRT(DBLE(KN-JM+1)/DBLE(KN+JM))*DDUCOST*(1.D0+DDSINTA)
-        DLTEMP2=DSQRT(DBLE(KN-JM+1)/DBLE(KN+JM))*DDUCOST*(1.D0-DDSINTA)
-        DLFACT1=(DDI(JM)-DDSINTA*DDI(KN))*DDUCOST*DSQRT(2.D0/DDI(KN))
-        DLFACT2=(DDI(JM)+DDSINTA*DDI(KN))*DDUCOST*DSQRT(2.D0/DDI(KN))
+        DLTEMP1=SQRT(REAL(KN-JM+1,JPKD)/REAL(KN+JM,JPKD))*DDUCOST*
+     &   (1.D0+DDSINTA)
+        DLTEMP2=SQRT(REAL(KN-JM+1,JPKD)/REAL(KN+JM,JPKD))*DDUCOST*
+     &   (1.D0-DDSINTA)
+        DLFACT1=(DDI(JM)-DDSINTA*DDI(KN))*DDUCOST*SQRT(2.D0/DDI(KN))
+        DLFACT2=(DDI(JM)+DDSINTA*DDI(KN))*DDUCOST*SQRT(2.D0/DDI(KN))
         DLC(KN,JM)=  -DLTEMP1*DLC(KN,JM-1)
         DLD(KN,JM)=   DLTEMP2*DLD(KN,JM-1)
         DLC(KN-1,JM)=-DLFACT1*DLC(KN,JM)
@@ -100,12 +105,12 @@
 
         DO JS=KN-1,2,-1
           DO JM=1,JS-1
-            DLTEMP1=DSQRT(DBLE((KN-JS)*(KN+JS+1))/
-     &       DBLE((KN+JS)*(KN-JS+1)))
+            DLTEMP1=SQRT(REAL((KN-JS)*(KN+JS+1),JPKD)/
+     &       REAL((KN+JS)*(KN-JS+1),JPKD))
             DLFACT1=2.D0*(DDI(JS)*DDSINTA-DDI(JM))*
-     &       DDUCOST/DSQRT(DBLE((KN+JS)*(KN-JS+1)))
+     &       DDUCOST/SQRT(REAL((KN+JS)*(KN-JS+1),JPKD))
             DLFACT2= 2.D0*(DDI(JS)*DDSINTA+DDI(JM))*
-     &       DDUCOST/DSQRT(DBLE((KN+JS)*(KN-JS+1)))
+     &       DDUCOST/SQRT(REAL((KN+JS)*(KN-JS+1),JPKD))
             DLC(JS-1,JM)=DLFACT1*DLC(JS,JM)-DLTEMP1*DLC(JS+1,JM)
             DLD(JS-1,JM)=DLFACT2*DLD(JS,JM)-DLTEMP1*DLD(JS+1,JM)
           ENDDO
@@ -124,14 +129,14 @@
 !           ------------------------
 
       DO JS=0,KN
-        ZRC(JS,0)=SNGL(DLC(JS,0))
+        ZRC(JS,0)=REAL(DLC(JS,0),JPKS)
         DO JM=1,KN
-          ZRC(JS,JM)=SNGL(DLC(JS,JM)+DLD(JS,JM))
+          ZRC(JS,JM)=REAL(DLC(JS,JM)+DLD(JS,JM),JPKS)
         ENDDO
       ENDDO
       DO JS=1,KN
         DO JM=1,KN
-          ZRIC(-JS,-JM)=SNGL(DLC(JS,JM)-DLD(JS,JM))
+          ZRIC(-JS,-JM)=REAL(DLC(JS,JM)-DLD(JS,JM),JPKS)
         ENDDO
       ENDDO
 

@@ -1,6 +1,7 @@
-      SUBROUTINE RTTOVK(PROF,PROF5,KNPF,KLENPF,PANGL,PANGS,KSURF,
-     *                 KCHAN,KPROF,KNCHPF,
-     *                 KINRAD,KSAT)
+      SUBROUTINE RTTOVK(KNPF,KLENPF,KNAV,KNSAV,KNSSV,KNCV,
+     * PPRES,PANGL,PANGA,PANGS,PANGSA,PGRODY,KSURF,KSAT,KNCHPF,KCHAN,
+     * KPROF,PAV,PSAV,PSSV,PCV,PEMIS,PAV5,PSAV5,PSSV5,PCV5,PEMIS5,
+     * PRAD5,PTB5,KINRAD,IFAIL)
 C
 C**** *RTTOVK* - K OF VECTORISED *RT* MODEL FOR TOVS.
 C
@@ -12,44 +13,76 @@ C          TEMPERATURES FOR MANY PROFILES.
 C
 C**   INTERFACE.
 C     ----------
-C          *CALL* *RTTOVK(PROF,PROF5,KNPF,KLENPF,PANGL,PANGS,KSURF,*
-C    *                 KCHAN,KPROF,KNCHPF,                  *
-C    *                 KINRAD,KSAT)          *
-C               *PROF*  - OUTPUT K OF PROF5
-C               *PROF5* - INPUT OF PROFILE VECTORS (*KLENPF,KNPF*)
-C                    EACH VECTOR:
-C                    1-40: TEMPERATURE IN *K* AT 40 STD PRESS LEVELS
-C                          (DEFINED IN ROUTINE *RTTVI*)
-C                    41-55: LN(SPECIFIC HUMIDITY IN G/KG) AT THE 15
-C                           LOWEST STD PRESS LEVELS
-C                    56: SURFACE AIR TEMPERATURE IN *K*
-C                    57: LN(SURFACE SPECIFIC HUMIDITY IN G/KG)
-C                    58: SURFACE SKIN TEMPERATURE IN *K*
-C                    59: SURFACE PRESSURE IN MB
-C                    60: TOTAL COLUMN OZONE AMOUNT IN *D*OBSON UNITS
-C                    61: CLOUD TOP PRESSURE IN MB
-C                    62: FRACTIONAL (*IR*) CLOUD COVER
-C                    63: MICROWAVE SURFACE EMISSIVITY (AT 50.3 *GH*Z)
-C                    64-66: NOT USED, RESERVED FOR MORE MICROWAVE
-C                           SURFACE EMISSIVITY PARAMETERS
-C                    67: TOTAL COLUMN CLOUD LIQUID WATER IN MM
-C                        (NOT CURRENTLY USED)
-C               *KNPF*  -  INPUT NUMBER OF PROFILE VECTORS
-C               *KLENPF* - INPUT LENGTH OF EACH PROFILE VECTOR
-C               *PANGL* -  INPUT SATELLITE NADIR ANGLES (*KNPF*)
-C               *PANGS* -  INPUT SOLAR ZENITH ANGLES (*KNPF*)
-C               *KSURF* -  INPUT SURFACE TYPE INDICES (*KNPF*)
-C               *KCHAN* -  INPUT ARRAY OF CHANNEL INDICES (*KNCHPF*)
-C                   INDEX 1-27 = HIRS 1-20, MSU 1-4, SSU 1-3
-C                   *** !!! NOTE *** CHANGE FOR VERSION 2
-C               *KPROF* -  INPUT ARRAY OF PROFILE INDICES (*KNCHPF*)
-C               *KNCHPF* - INPUT NUMBER OF RADIANCES (=CHANS*PROFS USED)
-C               *KINRAD* - INPUT SWITCH: 1=RADS 2=BR.TEMPS
-C               *KSAT* -   INPUT SATELLITE INDEX
+C          *CALL* *RTTOVK(KNPF,KLENPF,KNAV,KNSAV,KNSSV,KNCV,
+C    * PPRES,PANGL,PANGA,PANGS,PANGSA,PGRODY,KSURF,KSAT,KNCHPF,KCHAN,
+C    * KPROF,PAV,PSAV,PSSV,PCV,PEMIS,PAV5,PSAV5,PSSV5,PCV5,PEMIS5,
+C    * PRAD5,PTB5,KINRAD,IFAIL)
+C
+C  The terms "constant" and "variable" are employed here in the sense used in 
+C  variational analysis, i.e. an input variable is a parameter with respect to 
+C  which a gradient will be calculated in the associated
+C  tangent linear (TL) and adjoint (AD) routines. 
+C
+C     Input constants
+C          KNPF           number of profiles(no restriction affects memory requirements)
+C          KLENPF         length of atmospheric profile vectors 
+C          KNAV           number of atmospheric profile variables 
+C          KNSAV          number of surface air variables 
+C          KNSSV          number of surface skin variables
+C          KNCV           number of cloud variables 
+C          PPRES(KLENPF)  pressure levels (hPa) of atmospheric profile
+C          PANGL(KNPF)    satellite local zenith angle (deg) (in 1B dataset)
+C          PANGA(KNPF)    satellite local azimuth angle (deg) (in 1B dataset)
+C          PANGS(KNPF)    solar zenith angle at surface (deg) (in 1B dataset)
+C          PANGSA(KNPF)   relative satellite solar azimuth angle.
+C          PGRODY(6,KNPF) grody type microwave emissivity coeffs
+C          KSURF(KNPF)    surface type index
+C          KSAT           satellite index (see RTTVI)
+C          KNCHPF         number of output radiances (= channels used * profiles) 
+C          KCHAN(KNCHPF)  channel indices (for output vectors)
+C          KPROF(KNCHPF)  profile indices (for output vectors)
+C          KINRAD         Input switch: 1=RADS 2=BR.TEMPS
+C     
+C     Output K variables (ie gradients)
+C          PAV(KLENPF,KNAV,KNCHPF)       atmospheric profile variables
+C          PSAV(KNSAV,KNPF,KNCHPF)       surface air variables
+C          PSSV(KNSSV,KNPF,KNCHPF)       surface skin variables
+C          PCV(KNCV,KNPF,KNCHPF)         cloud variables 
+C          PEMIS(KNCHPF)                 surface emissivities
+C     Input variables 
+C          PAV5(KLENPF,KNAV,KNPF)        atmospheric profile variables
+C          PSAV5(KNSAV,KNPF)             surface air variables
+C          PSSV5(KNSSV,KNPF)             surface skin variables
+C          PCV5(KNCV,KNPF)               cloud variables 
+C          PEMIS5(KNCHPF)                surface emissivities
+C
+C     Output constants
+C          IFAIL(KNPF,KNSAT)       return flag 
+C                                  0 = input profile OK
+C                               11-19 = outside profile limits
+C                                  11 =  temp profile
+C                                  12 =  specific humidity profile
+C                                  13 =  ozone profile
+C                                  14 =  surface temp profile
+C                                  15 =  surface specific humidity profile
+C                                  16 =  surface wind 
+C                               20-29 = unphysical profile 
+C                                  20 =  input pressure levels wrong
+C                                  21 =  temp profile
+C                                  22 =  specific humidity profile
+C                                  23 =  ozone profile
+C                                  24 =  surface temp profile
+C                                  25 =  surface specific humidity profile
+C                                  26 =  surface wind 
+C                                  27 =  surface pressure
+C
+C     Output variables 
+C          PRAD5(KNCHPF)             radiances (mW/cm-1/ster/sq.m)
+C          PTB5(KNCHPF)              brightness temperatures (degK)
 C
 C     METHOD.
 C     -------
-C          SEE REFERENCE.
+C          SEE Saunders et al QJ 1999 (submitted)
 C
 C     EXTERNALS.
 C     ----------
@@ -78,7 +111,8 @@ C             KSAT ADDED TO ARGUMENT LIST; SSU INCLUDED;
 C             INTERNAL CHANGES TO MOVE BIG ARRAYS FROM COMMONS TO
 C             ARGUMENTS AND TO INTRODUCE TASKCOMMONS.
 C             ALSO, DIRECT CALC REPEATED AT BEGINNING OF K CODE.
-C
+C           8/7/97  ADDED OZONE AND EXTENDED WATER VAPOUR in CONTROL VECTOR
+C          29/6/98 RTTOV5 changes made R. Saunders
 C
       IMPLICIT LOGICAL(L),CHARACTER*8(C)
 C
@@ -91,53 +125,69 @@ C
 #include "optdepk.h"
 #include "transk.h"
 C
-      REAL EMS(NJPCHPF),EMS5(NJPCHPF)
-      REAL PROF(KLENPF,*),PROF5(KLENPF,*),PANGL(*),PANGS(*)
-      REAL PRAD(NJPCHPF),PTB(NJPCHPF),PRAD5(NJPCHPF),PTB5(NJPCHPF)
-      INTEGER KSURF(*),KCHAN(*),KPROF(*)
+      INTEGER, INTENT(IN) :: KNPF,KNCHPF
+      REAL PEMIS(KNCHPF),PEMIS5(KNCHPF)
+      REAL PANGL(KNPF),PANGS(KNPF),PANGA(KNPF),PANGSA(KNPF)
+      REAL PAV(NJPLEV,NJPNAV,KNCHPF),PSAV(NJPNSAV,KNCHPF)
+      REAL PCV(NJPNCV,KNCHPF),PSSV(NJPNSSV,KNCHPF)
+      REAL PRAD(KNCHPF),PTB(KNCHPF),PPRES(NJPLEV),PGRODY(6,KNPF)
+      REAL PAV5(NJPLEV,NJPNAV,KNPF),PSAV5(NJPNSAV,KNPF)
+      REAL PCV5(NJPNCV,KNPF),PSSV5(NJPNSSV,KNPF)
+      REAL PRAD5(KNCHPF),PTB5(KNCHPF)
+      INTEGER KSURF(KNPF),KCHAN(KNCHPF),KPROF(KNCHPF)
+      INTEGER IFAIL(KNPF,NJPNSAT)
+
 C
 C     -----------------------------------------------------------------
 C*         0.   REPEAT DIRECT CALCULATION AND INITIALISE ARRAYS.
 C               ------ ------ ----------- --- ---------- ------
-      CALL PRFIN(PROF5,KNPF,KLENPF,PANGL,PANGS,KSURF,KSAT,
-     *   SQWVA5,SQQ5,XXM5,XXW5,XXO5)
-      CALL OPDEP(KCHAN,KPROF,KNCHPF,KSAT,OPDP5,OPDPREF5,
-     *           SQQ5,XXM5,XXW5,XXO5)
+      CALL PRFIN(PPRES,PAV5,PSAV5,PSSV5,PCV5,PEMIS5,KNPF,KLENPF,KNAV,
+     * KNSAV,KNSSV,KNCV,KNCHPF,PANGL,PANGA,
+     * PANGS,PANGSA,PGRODY,KSURF,KSAT,SQWVA5,SQOZO5,SQQ5,SQQA5,SQQO5,
+     * XXM5,XXW5,XXO5,IFAIL)
+C      DO 10 J = 1 , KNPF
+C       IF(IFAIL(J,KSAT).GE.20)RETURN
+C 10   CONTINUE
+      CALL OPDEP(KNPF,KCHAN,KPROF,KNCHPF,KSAT,OPDP5,OPDPREF5,SQQ5,SQQA5,
+     * SQQO5,XXM5,XXW5,XXO5)
       CALL RTTAU(KPROF,KNCHPF,OPDP5,TAU5,TAUSF5)
-      CALL RTINT(KCHAN,KPROF,KNCHPF,PRAD5,PTB5,KSAT,
-     *   EMS5,TAU5,TAUSF5,B5,BA5,BS5,RADOV5,RADO5,BDT5,BDTR5,FCLD5,
-     *   RADCL5,TBCL5)
-C
-      XXM(:,:,1:KNCHPF)=0.
-      XXW(:,:,1:KNCHPF)=0.
-      XXO (:,1:KNCHPF)=0.
+      CALL RTINT(KNPF,KCHAN,KPROF,KNCHPF,PRAD5,PTB5,KSAT,
+     *PEMIS5,TAU5,TAUSF5,B5,BA5,BS5,RADOV5,RADO5,BDT5,BDTR5,FCLD5,
+     *RADCL5,TBCL5)
+C initialize K variables..........
+      XXM(:,1:KNCHPF,:)=0.
+      XXW(:,1:KNCHPF,:)=0.
+      XXO(:,1:KNCHPF,:)=0.
       SQQ (:,1:KNCHPF)=0.
+      SQQA(:,1:KNCHPF)=0.
+      SQQO(:,1:KNCHPF)=0.
       WMIX(:,1:KNCHPF)=0.
+      OZON(:,1:KNCHPF)=0.
       TEMP(:,1:KNCHPF)=0.
       FRACPS(1:KNCHPF)=0.
       FRACPC(1:KNCHPF)=0.
       CLDF  (1:KNCHPF)=0.
       TA    (1:KNCHPF)=0.
       TS    (1:KNCHPF)=0.
-      EMSMW(:,1:KNCHPF)=0.
       B   (1:KNCHPF,:)=0.
       BDT (1:KNCHPF,:)=0.
       BDTR(1:KNCHPF,:)=0.
       TAU (1:KNCHPF,:)=0.
+      SURFW(:)=0.
 C
 C          INITIALISE K-CALCULATION
-      DO 10 J=1,KNCHPF
+      DO 20 J=1,KNCHPF
            PRAD(J)=1.
            PTB(J)=1.
- 10   CONTINUE
+ 20   CONTINUE
 C
 C     -----------------------------------------------------------------
 C*         4.   INTEGRATE *RT* EQUATION.
 C               --------- ---- --------
  400  CONTINUE
-      CALL RTINTK(KCHAN,KPROF,KNCHPF,PRAD,PTB,PRAD5,PTB5,KINRAD,
-     *KSAT,EMS,TAU,TAUSFC,B,BA,BS,RADOV,RADO,BDT,BDTR,FCLD,RADCL,TBCL,
-     *EMS5,TAU5,TAUSF5,B5,BA5,BS5,RADOV5,RADO5,BDT5,BDTR5,FCLD5,
+      CALL RTINTK(KNPF,KCHAN,KPROF,KNCHPF,PRAD,PTB,PRAD5,PTB5,KINRAD,
+     *KSAT,PEMIS,TAU,TAUSFC,B,BA,BS,RADOV,RADO,BDT,BDTR,FCLD,RADCL,TBCL,
+     *PEMIS5,TAU5,TAUSF5,B5,BA5,BS5,RADOV5,RADO5,BDT5,BDTR5,FCLD5,
      *RADCL5,TBCL5)
 C
 C     -----------------------------------------------------------------
@@ -151,15 +201,18 @@ C     -----------------------------------------------------------------
 C*         2.   CALCULATE OPTICAL DEPTHS.
 C               --------- ------- ------
  200  CONTINUE
-      CALL OPDEPK(KCHAN,KPROF,KNCHPF,KSAT,OPDP,SQQ,XXM,XXW,XXO,
-     *                   OPDP5,OPDPREF5,SQQ5,XXM5,XXW5,XXO5)
+      CALL OPDEPK(KNPF,KCHAN,KPROF,KNCHPF,KSAT,OPDP,SQQ,SQQA,SQQO,XXM,
+     *XXW,XXO,OPDP5,OPDPREF5,SQQ5,SQQA5,SQQO5,XXM5,XXW5,XXO5)
 C
 C     -----------------------------------------------------------------
 C*         1.   SET UP PROFILE VARIABLES.
 C               --- -- ------- ---------
  100  CONTINUE
-      CALL PRFINK(PROF,KNPF,KLENPF,PANGL,PANGS,KSURF,KPROF,KNCHPF,
-     *           KSAT,SQWVAP,SQQ,XXM,XXW,XXO,SQWVA5,SQQ5,XXM5,XXW5,XXO5)
+      CALL PRFINK(PAV,PSAV,PSSV,PCV,PEMIS,KNPF,KLENPF,KNAV,
+     * KNSAV,KNSSV,KNCV,KNCHPF,PANGL,PANGA,
+     * PANGS,PANGSA,PGRODY,KSURF,KPROF,KSAT,SQWVAP,SQOZON,SQQ,SQQA,SQQO,
+     * XXM,XXW,XXO,PSAV5,SQWVA5,SQOZO5,
+     * SQQ5,SQQA5,SQQO5,XXM5,XXW5,XXO5) 
 C
 C     -----------------------------------------------------------------
 C

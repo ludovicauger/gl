@@ -51,7 +51,8 @@ C          SEE *COMMON* DECK.
 #include "surf.h"
 #include "trans.h"
 C
-      INTEGER KPROF(*)
+      INTEGER, INTENT(IN) :: KNCHPF
+      INTEGER KPROF(KNCHPF)
 C
 C     -----------------------------------------------------------------
 C*         1.   INTERPOLATE OPTICAL DEPTHS TO *RT* MODEL LEVELS.

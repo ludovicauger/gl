@@ -21,11 +21,16 @@ C                logiciel (FACINE). Le but est de pouvoir, sur machine
 C                a memoire distribuee, separer codage (via FACOND) et
 C                ecriture (via FAISAN) afin de paralleliser le codage.
 C
-#include "facomp.h"
-#include "facom1.h"
 #include "precision.h"
 C
+#include "facomp.h"
+#include "facom1.h"
+C
       INTEGER KREP, KNUMER, KNIVAU
+C
+      REAL (KIND=JPDBLR) PCHAMP (*)
+C
+      CHARACTER CDPREF*(*), CDSUFF*(*)
 C
       INTEGER IREP, ILPRFU, ILSUFU, ILNOMU, ILONGA, IRANG, INIMES
       INTEGER ILPREF, ILSUFF
@@ -33,11 +38,8 @@ C
       INTEGER (KIND=JPDBLE) IVALCO(JPXCHA+2)
       INTEGER IB1PAR (JPLB1P)
 C
-      REAL PCHAMP (*)
-C
       LOGICAL LLVERF, LLRLFI, LDCOSP, LLNOMU
 C
-      CHARACTER CDPREF*(*), CDSUFF*(*)
       CHARACTER CLPREF*(JPXNOM), CLSUFF*(JPXSUF)
 C
 #include "facom2.h"
@@ -111,7 +113,7 @@ C
       CLNSPR='FAIENC'
 C
       IF (ILPRFU.GE.1) THEN
-        ILPREF=MIN0 (ILPRFU,LEN (CLPREF))
+        ILPREF=MIN (ILPRFU,LEN (CLPREF))
         CLPREF(1:ILPREF)=CDPREF(1:ILPREF)
       ELSE
         ILPREF=8
@@ -119,7 +121,7 @@ C
       ENDIF
 C
       IF (ILSUFU.GE.1) THEN
-        ILSUFF=MIN0 (ILSUFU,LEN (CLSUFF))
+        ILSUFF=MIN (ILSUFU,LEN (CLSUFF))
         CLSUFF(1:ILSUFF)=CDSUFF(1:ILSUFF)
       ELSE
         ILSUFF=8
@@ -127,7 +129,7 @@ C
       ENDIF
 C
       IF (.NOT.LLNOMU) THEN
-        ILNOMU=MIN0 (ILPREF,NCPCAD)
+        ILNOMU=MIN (ILPREF,NCPCAD)
         CLNOMA(1:ILNOMU)=CLPREF(1:ILPREF)
       ENDIF
 C

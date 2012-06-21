@@ -4,7 +4,7 @@
       USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NCPEC    ,
      &            NCPEC2   ,NTMAX    ,NTPEC2
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
-      USE YOMCT0   , ONLY : NPROCB
+      USE YOMCT0   , ONLY : NPRTRV
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP
       USE YOMLAP   , ONLY : NSTREL
       USE YOMNMIA  , ONLY : NVMODF   ,NVMODM   ,LTIDEDG  ,LINITER  ,
@@ -71,7 +71,7 @@
 #endif
       IMPLICIT LOGICAL(L)
 
-      INTEGER KUMVMO(NPROCB)
+      INTEGER KUMVMO(NPRTRV)
 
 !*******************************************************
 !**  ARRAYS ON THE T"NTMAX" OF THE TRANSFORMED SPHERE **

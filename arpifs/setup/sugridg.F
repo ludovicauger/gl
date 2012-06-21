@@ -10,7 +10,7 @@
      &            NVSC     ,NVSG     ,NVRS     ,NVWV     ,NVXP     ,
      &            NVXP2    ,NCOC     ,NCSS     ,NCSV     ,NCSN     ,
      &            NCWV     ,NCXP     ,NVSF     ,NVCLIP
-      USE YOMCT0   , ONLY : LFPART2  ,NPROC    ,NPROCA   ,NPROCB   ,
+      USE YOMCT0   , ONLY : LFPART2  ,NPROC    ,NPRGPNS  ,NPRGPEW  ,
      &            LMESSP   ,LGPOROG
       USE YOMLUN   , ONLY : NULOUT   ,NINIGG
       USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NSTAGP   ,NHTYP    ,
@@ -330,9 +330,9 @@
               GOTO 990
             ENDIF
             IF( LMESSP )THEN
-              DO JB=1,NPROCB
-                DO JA=1,NPROCA
-                  ISND =(JB-1)*NPROCA + JA
+              DO JB=1,NPRGPEW
+                DO JA=1,NPRGPNS
+                  CALL SET2PE(ISND,JA,JB,0,0)
                   ITAG=MTAGDISTGP+JFLD
                   IF( NPROC.GT.1 )THEN
                     CALL MPE_SEND(IFLD,1,MINTET,NPRCIDS(ISND),

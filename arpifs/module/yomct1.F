@@ -27,6 +27,7 @@
 !     N1MASS :     "         "     "  MASS CONSERVATION
 !     N1RES  :     "         "     "  RESTART WRITE-UP
 !     LRFILAF: .T. = CALL LFILAF : CATALOG FILE LFI
+!     LTRAJGP: .T. = SAVE GRID-POINT TRAJECTORY
 
       INTEGER NTRAJE 
       INTEGER N1POS 
@@ -43,6 +44,7 @@
       INTEGER N1DHFD 
       INTEGER N1CFU 
       LOGICAL LRFILAF 
+      LOGICAL LTRAJGP
 
 !     ------------------------------------------------------------------
       END MODULE YOMCT1

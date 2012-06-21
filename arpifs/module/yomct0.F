@@ -19,7 +19,6 @@
 ! LMPLOT  : .T. = plotting requested
 ! LOUTPUT : .T. = diagnostic output requested on this PE
 ! LMPDIAG : .T. = extensive message passing diagnostic output requested
-! LMLTTH  : .T. = switches on the CRAY multi tasking trace history
 ! LRETC   : .T. = reading transmission coefficients on file
 !                 for simplified physics.
 ! LWRTC   : .T. = writing transmission coefficients on file.
@@ -103,7 +102,6 @@
 ! NCYCLE  : cycle identifier
 ! NFFTCR  : 1=USE OF ECLIB FFT (FFT991), 2=USE OF CRAY FFT (RFFTMLT).
 ! LNEWFFT : true = use new routine FFT992 instead of FFT991
-! LMULC2  : false=USE OF XMP or C98 mul., true=USE OF CRAY-2 mul.
 ! CNMEXP  : name of the experiment
 !           An experiment is identified by its name (16 characters)
 !           and its cycle (typically same experiment but without a bug)
@@ -258,6 +256,10 @@
 !DOC               (previously known as NPROCB)
 !DOC NPRTRNS       Number of processors used during transform phase in North-South direction
 !DOC               (previously the same as NPROCA and now implemented such that NPRTRNS=NPTRW)
+!DOC NPRTRM        Number of processors used during spectral computations in meridional wave direction
+!DOC               (previously the same as NPROCA and now implemented such that NPRTRM=NPTRW)
+!DOC NPRTRN        Number of processors used during spectral computations in total wave direction
+!DOC               (previously the same as NPROCA and now implemented such that NPRTRN=NPTRV)
 !DOC NPRTRW        Number of processors used during transform phase in wave space
 !DOC               (previously the same as NPROCA)
 !DOC NPRTRV        Number of processors used during transform phase in vertical direction
@@ -270,7 +272,7 @@
 !           2 = Diagnostic output from all PEs into separate files
 ! NINSTR1 : number of time steps instrumented
 ! NINSTR2 : number of time steps instrumented
-! LCOMTIM : .T. output communication times
+! LFAST   : .T. fastest possible run time (possibly at expense of extra memory)
 ! LREFOUT : .T. compare to reference run
 ! LREFGEN : .T. to generate reference file
 ! LGPOROG : .T. orography to be initialised from grid-point input
@@ -298,13 +300,12 @@
       CHARACTER*120 CNPPATH 
       CHARACTER*120 CFDIRLST 
       CHARACTER*120 CNDISPP 
-      LOGICAL:: LFPART2=.FALSE. 
       INTEGER NFRPLT 
       INTEGER NCONF 
       INTEGER NTASKS 
       INTEGER NSPACE 
       INTEGER NTRALO 
-      INTEGER :: NCYCLE=190 
+      INTEGER :: NCYCLE=191 
       INTEGER NFFTCR 
       INTEGER NSTART 
       INTEGER NSTOP 
@@ -327,8 +328,6 @@
       INTEGER NFRCO 
       INTEGER NOPGMR 
       INTEGER NPROC 
-      INTEGER NPROCA 
-      INTEGER NPROCB 
       INTEGER NOUTPUT 
       INTEGER NINSTR1 
       INTEGER NINSTR2 
@@ -342,6 +341,8 @@
       INTEGER NPRGPEW 
       INTEGER NPRTRW 
       INTEGER NPRTRNS 
+      INTEGER NPRTRM  
+      INTEGER NPRTRN 
       INTEGER NPRTRV 
       INTEGER NPROCK 
       INTEGER NSTEPINI
@@ -368,15 +369,14 @@
       LOGICAL LCOORD 
       LOGICAL LARPEGEF 
       LOGICAL LSMSSIG 
-      LOGICAL LMULC2 
       LOGICAL LSEPPH 
       LOGICAL LFROG 
       LOGICAL LSLAG 
       LOGICAL LAPRXPK 
-      LOGICAL LMLTTH 
       LOGICAL LTWOTL 
       LOGICAL LFPOS 
       LOGICAL LAGHIS 
+      LOGICAL LFPART2 
       LOGICAL LIOGAUX 
       LOGICAL LOPDIS 
       LOGICAL LVENIN 
@@ -414,7 +414,6 @@
       LOGICAL LMINIM 
       LOGICAL LSCREEN 
       LOGICAL LOUTPUT 
-      LOGICAL LCOMTIM 
       LOGICAL LREFOUT 
       LOGICAL LIOSSU 
       LOGICAL LIOSCF 
@@ -432,6 +431,7 @@
       LOGICAL LVSLWBC
       LOGICAL LREFGEN 
       LOGICAL LNEWFFT
+      LOGICAL LFAST
 
 !     ------------------------------------------------------------------
       END MODULE YOMCT0

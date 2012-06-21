@@ -78,10 +78,10 @@ c
      $ vnprocA, vnprocB
 
       if (min_obstype_used == max_obstype_used) then
-      write(log_io,'(1x,a,i3)')
+      write(log_io,'(1x,a,i12)')
      $'             Observation type in concern = ',min_obstype_used
       else
-      write(log_io,'(1x,a,i3,a,i3)')
+      write(log_io,'(1x,a,i12,a,i12)')
      $'             Observation type range from ',
      $min_obstype_used,' to ',max_obstype_used
       endif

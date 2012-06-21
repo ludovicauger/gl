@@ -20,7 +20,7 @@
 #include <string.h>
 
 /*
-#if defined(CRAY) || defined(FUJITSU) || defined(SGI)
+#if defined(CRAY) || defined(VPP) || defined(SGI)
 #include <string.h>
 #else
 #include <bstring.h>

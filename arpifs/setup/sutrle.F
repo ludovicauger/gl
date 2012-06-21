@@ -38,10 +38,10 @@
 
 
       USE YOMDIM   , ONLY : NTMAX    ,NSMAX    ,NUMP
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA
+      USE YOMCT0   , ONLY : NPROC    ,NPRTRW
       USE YOMIOS   , ONLY : NLEI3D   ,NSPOLEGD
       USE YOMLEG   , ONLY : RPNM     ,NPMT     ,NPMG
-      USE YOMMP    , ONLY : NPRCIDS  ,MYSETA   ,MYSETB   ,NPROCM   ,
+      USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,MYSETW   ,NPROCM   ,
      &            NLATLS   ,NLATLE   ,NCOMBFLEN
       USE YOMTAG   , ONLY : MTAGLETR
       USE YOMMPI   , ONLY : MREALT
@@ -70,7 +70,7 @@
 
       allocate (zcombuf(ncombflen))
 
-      do jroc=1,nproca-1
+      do jroc=1,nprtrw-1
 
         lladmsg = .false.
         itag = mtagletr
@@ -78,32 +78,32 @@
 !*     Define PE to which data have to be sent and PE from which
 !*     data have to be received
 
-        isend = myseta-jroc
-        irecv = myseta+jroc
-        if (isend.le.0) isend = isend+nproca
-        if (irecv.gt.nproca)     irecv = irecv-nproca
+        isend = mysetw-jroc
+        irecv = mysetw+jroc
+        if (isend.le.0) isend = isend+nprtrw
+        if (irecv.gt.nprtrw)     irecv = irecv-nprtrw
         irecset = irecv
         isendset = isend
-        isend = isend+(mysetb-1)*nproca
-        irecv = irecv+(mysetb-1)*nproca
+        call set2pe(isend,0,0,isend,mysetv)
+        call set2pe(irecv,0,0,irecv,mysetv)
 
 !*   copy data to be sent into zcombuf
 
         ipos=0
         do jm=0,nsmax
           if (isendset.eq.nprocm(jm)) then
-            inentr = (nlatle(myseta)-nlatls(myseta)+1)*(ntmax-jm+2)
+            inentr = (nlatle(mysetw)-nlatls(mysetw)+1)*(ntmax-jm+2)
             if (ipos + inentr.lt.ncombflen) then
-              do jgl=nlatls(myseta),nlatle(myseta)
-                jglloc = jgl - nlatls(myseta) + 1
+              do jgl=nlatls(mysetw),nlatle(mysetw)
+                jglloc = jgl - nlatls(mysetw) + 1
                 do jn=1,ntmax-jm+2
                   ipos = ipos + 1
                   zcombuf(ipos)=pnm(jglloc,npmg(jm)+jn)
                 enddo
               enddo
             else
-              do jgl=nlatls(myseta),nlatle(myseta)
-                jglloc = jgl - nlatls(myseta) + 1
+              do jgl=nlatls(mysetw),nlatle(mysetw)
+                jglloc = jgl - nlatls(mysetw) + 1
                 do jn=1,ntmax-jm+2
                   ipos = ipos + 1
                   zcombuf(ipos)=pnm(jglloc,npmg(jm)+jn)
@@ -112,7 +112,7 @@
      &               nprcids(isend),itag,0,0,0,ierr)
                     ipos = 0
                     itag = itag + 1
-                    llexact=jgl.eq.nlatle(myseta).and.jn.eq.ntmax-jm+2
+                    llexact=jgl.eq.nlatle(mysetw).and.jn.eq.ntmax-jm+2
                     if (.not.llexact) lladmsg = .true.
                   endif
                 enddo
@@ -188,8 +188,8 @@
 
       do jmloc=1,nump
         im = myms(jmloc)
-        do jgl=nlatls(myseta),nlatle(myseta)
-          iglloc = jgl-nlatls(myseta)+1
+        do jgl=nlatls(mysetw),nlatle(mysetw)
+          iglloc = jgl-nlatls(mysetw)+1
           do jn=1,ntmax-im+2
             rpnm(jgl,npmt(im)+jn) = pnm(iglloc,npmg(im)+jn)
           enddo

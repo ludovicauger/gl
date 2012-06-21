@@ -1,4 +1,4 @@
-      SUBROUTINE GETSATID(KOBFNUM,KMDI,KBUFID,KBUFOB,KBUFTYP)
+      SUBROUTINE GETSATID(KLEN,KBUFID,KBUFTYP)
 
 ! ROUTINE.
 ! --------
@@ -15,14 +15,12 @@
 
 ! INTERFACE.
 ! ----------
-!     CALL GETSATID(KOBFNUM,KBUFID,KBUFOB,KBUFTYP)
+!     CALL GETSATID(KLEN,KBUFID,KBUFTYP)
 
 ! INPUT.
 ! ------
-!   KOBFNUM - Number of time slots in CMA 
-!   KMDI    - Flag for missing data
+!   KLEN    - Length of inout arrays
 !   KBUFID  - Array of BUFR sat ids in CMA
-!   KBUFOB  - Array of number of observations for each satellite
 !   KBUFTYP - Satellite data type (1=sounder; 2=imager)
 
 ! VARIABLES DECLARED IN YOMTVRAD - OUTPUT
@@ -56,9 +54,8 @@
       USE YOMTVRAD , ONLY : MSATDIM   ,MSUBDIM   ,MIDDIM    ,
      &                      MNSERIES  ,MNSATID   ,MNSUBTYPE ,
      &                      MKSERIES  ,MKSATID   ,MKSUBTYPE , 
-     &                      MBSATID   ,MBSUBTYPE ,JPSATID  ,
-     &                      MID_LIST
-
+     &                      MBSATID   ,MBSUBTYPE ,MID_LIST
+      USE YOMCOCTP , ONLY : NGTHR1    ,NGTHR2    ,NGTHRB    ,NSSMI
       USE YOMDIMO  , ONLY : NMXAREA
 
       IMPLICIT NONE
@@ -72,23 +69,21 @@
 ! Input and output variables
 ! --------------------------
 
-      INTEGER, INTENT(IN)  :: KOBFNUM
-      INTEGER, INTENT(IN)  :: KMDI
-      INTEGER, INTENT(IN)  :: KBUFID(JPSATID,KOBFNUM)
-      INTEGER, INTENT(IN)  :: KBUFOB(JPSATID,KOBFNUM)
-      INTEGER, INTENT(IN)  :: KBUFTYP(JPSATID,KOBFNUM)
+      INTEGER, INTENT(IN)  :: KLEN
+      INTEGER, INTENT(IN)  :: KBUFID(KLEN)
+      INTEGER, INTENT(IN)  :: KBUFTYP(KLEN)
 
 ! Parameter statements
 ! --------------------
 
-      INTEGER, PARAMETER :: JPNNOAA_SATIDS = 15, JPNNOAA_SUBTYPES = 3
+      INTEGER, PARAMETER :: JPNNOAA_SATIDS = 16, JPNNOAA_SUBTYPES = 3
       INTEGER, PARAMETER :: JPNDMSP_SATIDS =  4, JPNDMSP_SUBTYPES = 1
-      INTEGER, PARAMETER :: JPNMETO_SATIDS =  2, JPNMETO_SUBTYPES = 1
+      INTEGER, PARAMETER :: JPNMETO_SATIDS =  3, JPNMETO_SUBTYPES = 1
       INTEGER, PARAMETER :: JPNGOES_SATIDS =  2, JPNGOES_SUBTYPES = 1
-      INTEGER, PARAMETER :: JPNGMS_SATIDS  =  1, JPNGMS_SUBTYPES  = 1
+      INTEGER, PARAMETER :: JPNGMS_SATIDS  =  2, JPNGMS_SUBTYPES  = 1
 
       INTEGER, PARAMETER :: JPMAXSERIES  = 5   ! Maximum values of above
-      INTEGER, PARAMETER :: JPMAXSATID   = 15
+      INTEGER, PARAMETER :: JPMAXSATID   = 16
       INTEGER, PARAMETER :: JPMAXSUBTYPE = 3
 
 ! Namelists
@@ -150,10 +145,11 @@
       ISATTV(13,1:2) = (/ 201,11 /)
       ISATTV(14,1:2) = (/ 202,12 /)
       ISATTV(15,1:2) = (/ 206,14 /)
+      ISATTV(16,1:2) = (/ 205,15 /)
 
-      ISUBTV(1,1:2)  = (/ 1,1 /)
-      ISUBTV(2,1:2)  = (/ 2,2 /)
-      ISUBTV(3,1:2)  = (/ 3,3 /)
+      ISUBTV(1,1:2)  = (/ NGTHR2,1 /)
+      ISUBTV(2,1:2)  = (/ NGTHR1,2 /)
+      ISUBTV(3,1:2)  = (/ NGTHRB,3 /)
 
       CALL POSNAM(NULNAM,'NAMTOVS')
       READ(NULNAM,NAMTOVS)
@@ -185,22 +181,13 @@
 
       JISERIES  = 0
 
-      DO JT=1,KOBFNUM    
-        DO JS=1,JPSATID
-          IF (KBUFOB(JS,JT) /= KMDI ) THEN
-          LLSATIDS_FOUND   = 
-     &    LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS,JT))
-          LLSUBTYPES_FOUND = 
-     &    LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS,JT))
-          END IF
-        ENDDO  
-      ENDDO
+      DO JS=1,KLEN
+        LLSATIDS_FOUND   = 
+     &  LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS))
+        LLSUBTYPES_FOUND = 
+     &  LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS))
+      ENDDO  
       
-      DO J = 2, 3
-        LLSUBTYPES_FOUND(J) = .TRUE.               ! Assign RTTOV indicator and other 
-      ENDDO                                        ! instrument types until they can 
-                                                   ! be identified in the DDR2 header
-
       JISERIES = JISERIES + 1                      ! Increment the series indicator 
       DO J=1,JPNNOAA_SATIDS
         IF (LLSATIDS_FOUND(J)) THEN
@@ -208,8 +195,8 @@
           ITMP_KSATID(JISERIES,ISATID_FOUND) = IRTTOV_SATIDS(J)  ! Pack required satellite id's
           ITMP_BSATID(JISERIES,ISATID_FOUND) = IBUFR_SATIDS(J)   ! Pack required satellite id's
           WRITE(NULOUT,1011)IBUFR_SATIDS(J),IRTTOV_SATIDS(J)
-        END IF
-      END DO
+        ENDIF
+      ENDDO
  1011 FORMAT(' GETSATID: NOAA ID FOUND, ',I3,'= NOAA-',I2)
                    
       IF (ISATID_FOUND /= 0) THEN                  ! If some satid's have been found ...
@@ -221,19 +208,19 @@
             ITMP_KSUBTYPE(JISERIES,ISUBTYPE_FOUND) = IRTTOV_SUBTYPES(J)
             ITMP_BSUBTYPE(JISERIES,ISUBTYPE_FOUND) = IBUFR_SUBTYPES(J)
             WRITE(NULOUT,1012)IBUFR_SUBTYPES(J),IRTTOV_SUBTYPES(J)
-          END IF
-        END DO
+          ENDIF
+        ENDDO
 1012    FORMAT(' GETSATID: NOAA SUBTYPE FOUND, ',I3,'= SUBTYPE-',I2)
 
         IF (ISUBTYPE_FOUND == 0) THEN               ! Stop if no subtypes found
           CALL ABOR1('GETSATID: NOAA SATIDS FOUND, SUBTYPES NOT FOUND') 
         ELSE
           ITMP_NSUBTYPE(JISERIES) = ISUBTYPE_FOUND  ! Assign number of subtypes found.
-        END IF
+        ENDIF
 
       ELSE
         JISERIES = JISERIES - 1                     ! If no NOAA satid's found then 
-      END IF                                        ! reset the series counter
+      ENDIF                                        ! reset the series counter
 
 ! Deallocate temporary arrays
 
@@ -254,7 +241,7 @@
       ISATDM( 3,1:2) = (/ 246,246 /)
       ISATDM( 4,1:2) = (/ 247,247 /)
 
-      ISUBDM(1,1:2)  = (/ 1,1 /)
+      ISUBDM(1,1:2)  = (/ NSSMI,1 /)
 
       CALL POSNAM(NULNAM,'NAMDMSP')
       READ(NULNAM,NAMDMSP)
@@ -283,16 +270,12 @@
 ! Assign logical arrays to indicate the position in ISATDM and ISUBDM of the 
 ! required satellite id's and subtypes.
 
-      DO JT=1,KOBFNUM    
-        DO JS=1,JPSATID
-          IF (KBUFOB(JS,JT) /= KMDI ) THEN
-          LLSATIDS_FOUND   = 
-     &    LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS,JT))
-          LLSUBTYPES_FOUND = 
-     &    LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS,JT))
-          END IF
-        ENDDO  
-      ENDDO
+      DO JS=1,KLEN
+        LLSATIDS_FOUND   = 
+     &  LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS))
+        LLSUBTYPES_FOUND = 
+     &  LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS))
+      ENDDO  
 
       JISERIES = JISERIES + 1                      ! Increment the series indicator 
       DO J=1,JPNDMSP_SATIDS
@@ -301,8 +284,8 @@
           ITMP_KSATID(JISERIES,ISATID_FOUND) = IRTTOV_SATIDS(J)  ! Pack required satellite id's
           ITMP_BSATID(JISERIES,ISATID_FOUND) = IBUFR_SATIDS(J)   ! Pack required satellite id's
           WRITE(NULOUT,1013)IBUFR_SATIDS(J),IRTTOV_SATIDS(J)
-        END IF
-      END DO
+        ENDIF
+      ENDDO
  1013 FORMAT(' GETSATID: DMSP ID FOUND, ',I3,'= DMSP-',I2)
                    
       IF (ISATID_FOUND /= 0) THEN                  ! If some satid's have been found ...
@@ -315,19 +298,19 @@
             ITMP_KSUBTYPE(JISERIES,ISUBTYPE_FOUND) = IRTTOV_SUBTYPES(J)
             ITMP_BSUBTYPE(JISERIES,ISUBTYPE_FOUND) = IBUFR_SUBTYPES(J)
             WRITE(NULOUT,1014)IBUFR_SUBTYPES(J),IRTTOV_SUBTYPES(J)
-          END IF
-        END DO
+          ENDIF
+        ENDDO
  1014   FORMAT(' GETSATID: DMSP SUBTYPE FOUND, ',I3,'= SUBTYPE-',I2)
 
         IF (ISUBTYPE_FOUND == 0) THEN               ! Stop if no subtypes found
           CALL ABOR1('GETSATID: DMSP SATIDS FOUND, SUBTYPES NOT FOUND') 
         ELSE
           ITMP_NSUBTYPE(JISERIES) = ISUBTYPE_FOUND  ! Assign number of subtypes found.
-        END IF
+        ENDIF
 
       ELSE
         JISERIES = JISERIES - 1                     ! If no DMSP satid's found then 
-      END IF                                        ! reset the series counter
+      ENDIF                                        ! reset the series counter
 
 ! Deallocate temporary arrays
 
@@ -345,8 +328,9 @@
 
       ISATME( 1,1:2) = (/ 52, 5 /)
       ISATME( 2,1:2) = (/ 53, 6 /)
+      ISATME( 3,1:2) = (/ 54, 7 /)
 
-      ISUBME(1,1:2)  = (/ 1,1 /)
+      ISUBME(1,1:2)  = (/ NGTHR1,1 /)
 
       CALL POSNAM(NULNAM,'NAMMETEOSAT')
       READ(NULNAM,NAMMETEOSAT)
@@ -375,16 +359,12 @@
 ! Assign logical arrays to indicate the position in ISATME and ISUBME of the 
 ! required satellite id's and subtypes.
 
-      DO JT=1,KOBFNUM    
-        DO JS=1,JPSATID
-          IF (KBUFOB(JS,JT) /= KMDI ) THEN
-          LLSATIDS_FOUND   = 
-     &    LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS,JT))
-          LLSUBTYPES_FOUND = 
-     &    LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS,JT))
-          END IF
-        ENDDO  
-      ENDDO
+      DO JS=1,KLEN
+        LLSATIDS_FOUND   = 
+     &  LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS))
+        LLSUBTYPES_FOUND = 
+     &  LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS))
+      ENDDO  
 
       JISERIES = JISERIES + 1                      ! Increment the series indicator 
       DO J=1,JPNMETO_SATIDS
@@ -393,8 +373,8 @@
           ITMP_KSATID(JISERIES,ISATID_FOUND) = IRTTOV_SATIDS(J)  ! Pack required satellite id's
           ITMP_BSATID(JISERIES,ISATID_FOUND) = IBUFR_SATIDS(J)   ! Pack required satellite id's
           WRITE(NULOUT,1015)IBUFR_SATIDS(J),IRTTOV_SATIDS(J)
-        END IF
-      END DO
+        ENDIF
+      ENDDO
  1015 FORMAT(' GETSATID: METEOSAT ID FOUND, ',I3,'= METEOSAT-',I2)
                    
       IF (ISATID_FOUND /= 0) THEN                  ! If some satid's have been found ...
@@ -407,8 +387,8 @@
             ITMP_KSUBTYPE(JISERIES,ISUBTYPE_FOUND) = IRTTOV_SUBTYPES(J)
             ITMP_BSUBTYPE(JISERIES,ISUBTYPE_FOUND) = IBUFR_SUBTYPES(J)
             WRITE(NULOUT,1016)IBUFR_SUBTYPES(J),IRTTOV_SUBTYPES(J)
-          END IF
-        END DO
+          ENDIF
+        ENDDO
  1016   FORMAT(' GETSATID: METEOSAT SUBTYPE FOUND, ',I3,'= SUBTYPE-',I2)
 
         IF (ISUBTYPE_FOUND == 0) THEN               ! Stop if no subtypes found
@@ -416,11 +396,11 @@
      &    ('GETSATID: METEOSAT SATIDS FOUND, SUBTYPES NOT FOUND') 
         ELSE
           ITMP_NSUBTYPE(JISERIES) = ISUBTYPE_FOUND  ! Assign number of subtypes found.
-        END IF
+        ENDIF
 
       ELSE
         JISERIES = JISERIES - 1                     ! If no METO satid's found then 
-      END IF                                        ! reset the series counter
+      ENDIF                                        ! reset the series counter
 
 ! Deallocate temporary arrays
 
@@ -468,16 +448,12 @@
 ! Assign logical arrays to indicate the position in ISATGO and ISUBGO of the 
 ! required satellite id's and subtypes.
 
-      DO JT=1,KOBFNUM    
-        DO JS=1,JPSATID
-          IF (KBUFOB(JS,JT) /= KMDI ) THEN
-          LLSATIDS_FOUND   = 
-     &    LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS,JT))
-          LLSUBTYPES_FOUND = 
-     &    LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS,JT))
-          END IF
-        ENDDO  
-      ENDDO
+      DO JS=1,KLEN
+        LLSATIDS_FOUND   = 
+     &  LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS))
+        LLSUBTYPES_FOUND = 
+     &  LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS))
+      ENDDO  
 
       JISERIES = JISERIES + 1                      ! Increment the series indicator 
       DO J=1,JPNGOES_SATIDS
@@ -486,8 +462,8 @@
           ITMP_KSATID(JISERIES,ISATID_FOUND) = IRTTOV_SATIDS(J)  ! Pack required satellite id's
           ITMP_BSATID(JISERIES,ISATID_FOUND) = IBUFR_SATIDS(J)   ! Pack required satellite id's
           WRITE(NULOUT,1017)IBUFR_SATIDS(J),IRTTOV_SATIDS(J)
-        END IF
-      END DO
+        ENDIF
+      ENDDO
  1017 FORMAT(' GETSATID: GOES ID FOUND, ',I3,'= GOES-',I2)
                    
       IF (ISATID_FOUND /= 0) THEN                  ! If some satid's have been found ...
@@ -500,19 +476,19 @@
             ITMP_KSUBTYPE(JISERIES,ISUBTYPE_FOUND) = IRTTOV_SUBTYPES(J)
             ITMP_BSUBTYPE(JISERIES,ISUBTYPE_FOUND) = IBUFR_SUBTYPES(J)
             WRITE(NULOUT,1018)IBUFR_SUBTYPES(J),IRTTOV_SUBTYPES(J)
-          END IF
-        END DO
+          ENDIF
+        ENDDO
  1018   FORMAT(' GETSATID: GOES SUBTYPE FOUND, ',I3,'= SUBTYPE-',I2)
 
         IF (ISUBTYPE_FOUND == 0) THEN               ! Stop if no subtypes found
           CALL ABOR1('GETSATID: GOES SATIDS FOUND, SUBTYPES NOT FOUND') 
         ELSE
           ITMP_NSUBTYPE(JISERIES) = ISUBTYPE_FOUND  ! Assign number of subtypes found.
-        END IF
+        ENDIF
 
       ELSE
         JISERIES = JISERIES - 1                    ! If no GOES satid's found then 
-      END IF                                       ! reset the series counter
+      ENDIF                                       ! reset the series counter
 
 ! Deallocate temporary arrays
 
@@ -560,16 +536,12 @@
 ! Assign logical arrays to indicate the position in ISATGM and ISUBGM of the 
 ! required satellite id's and subtypes.
 
-      DO JT=1,KOBFNUM    
-        DO JS=1,JPSATID
-          IF (KBUFOB(JS,JT) /= KMDI ) THEN
-          LLSATIDS_FOUND   = 
-     &    LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS,JT))
-          LLSUBTYPES_FOUND = 
-     &    LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS,JT))
-        END IF
-        ENDDO  
-      ENDDO
+      DO JS=1,KLEN
+        LLSATIDS_FOUND   = 
+     &  LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS))
+        LLSUBTYPES_FOUND = 
+     &  LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS))
+      ENDDO  
 
       JISERIES = JISERIES + 1                       ! Increment the series indicator 
       DO J=1,JPNGMS_SATIDS
@@ -578,8 +550,8 @@
           ITMP_KSATID(JISERIES,ISATID_FOUND) = IRTTOV_SATIDS(J)  ! Pack required satellite id's
           ITMP_BSATID(JISERIES,ISATID_FOUND) = IBUFR_SATIDS(J)   ! Pack required satellite id's
           WRITE(NULOUT,1019)IBUFR_SATIDS(J),IRTTOV_SATIDS(J)
-        END IF
-      END DO
+        ENDIF
+      ENDDO
  1019 FORMAT(' GETSATID: GMS ID FOUND, ',I3,'= GMS-',I2)
                    
       IF (ISATID_FOUND /= 0) THEN                   ! If some satid's have been found ...
@@ -592,19 +564,19 @@
             ITMP_KSUBTYPE(JISERIES,ISUBTYPE_FOUND) = IRTTOV_SUBTYPES(J)
             ITMP_BSUBTYPE(JISERIES,ISUBTYPE_FOUND) = IBUFR_SUBTYPES(J)
             WRITE(NULOUT,1020)IBUFR_SUBTYPES(J),IRTTOV_SUBTYPES(J)
-          END IF
-        END DO
+          ENDIF
+        ENDDO
  1020   FORMAT(' GETSATID: GMS SUBTYPE FOUND, ',I3,'= SUBTYPE-',I2)
 
         IF (ISUBTYPE_FOUND == 0) THEN                ! Stop if no subtypes found
           CALL ABOR1('GETSATID: GMS SATIDS FOUND, SUBTYPES NOT FOUND') 
         ELSE
           ITMP_NSUBTYPE(JISERIES) = ISUBTYPE_FOUND  ! Assign number of subtypes found.
-        END IF
+        ENDIF
 
       ELSE
         JISERIES = JISERIES - 1                     ! If no GMS satid's found then 
-      END IF                                        ! reset the series counter
+      ENDIF                                        ! reset the series counter
 
 ! Deallocate temporary arrays
 
@@ -615,6 +587,14 @@
 !-----------------------------------------------------------------------
 ! Allocate output arrays stored in YOMTVRAD and fill from tmp arrays
 !-----------------------------------------------------------------------
+      IF(ALLOCATED(MKSERIES))  DEALLOCATE(MKSERIES)
+      IF(ALLOCATED(MNSATID))   DEALLOCATE(MNSATID)
+      IF(ALLOCATED(MNSUBTYPE)) DEALLOCATE(MNSUBTYPE)
+      IF(ALLOCATED(MKSATID))   DEALLOCATE(MKSATID)
+      IF(ALLOCATED(MKSUBTYPE)) DEALLOCATE(MKSUBTYPE)
+      IF(ALLOCATED(MBSATID))   DEALLOCATE(MBSATID)
+      IF(ALLOCATED(MBSUBTYPE)) DEALLOCATE(MBSUBTYPE)
+      IF(ALLOCATED(MID_LIST))  DEALLOCATE(MID_LIST)
 
       MNSERIES = JISERIES
       IF (MNSERIES /= 0) THEN 
@@ -645,7 +625,7 @@
      &      ITMP_BSATID(JISERIES,1:MNSATID(JISERIES))
           MBSUBTYPE(JISERIES,1:MNSUBTYPE(JISERIES)) = 
      &      ITMP_BSUBTYPE(JISERIES,1:MNSUBTYPE(JISERIES))
-        END DO
+        ENDDO
 
 !-----------------------------------------------------------------------
 ! Calculate the array of pointers ISAT corresponding to the series, id's
@@ -667,7 +647,7 @@
             IF ((MKSERIES(JISERIES) == 1) .AND. 
      &          (JISUBTYPE /= 1)) THEN               ! For NOAA only load coefficients
               ICOEF = ICOEF - MNSATID(JISERIES)      ! for one subtype
-            END IF
+            ENDIF
 
             DO JISATID = 1, MNSATID(JISERIES)
 
@@ -679,34 +659,10 @@
               MID_LIST(ISAT,3) = MKSUBTYPE(JISERIES,JISUBTYPE)
               MID_LIST(ISAT,4) = ICOEF
 
-            END DO
-          END DO
-        END DO
-      END IF
+            ENDDO
+          ENDDO
+        ENDDO
+      ENDIF
 
       RETURN
       END SUBROUTINE GETSATID
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

@@ -60,7 +60,7 @@
       USE YOMJG    , ONLY : LVTPEC   ,LNOQ     ,LSTABAL  ,FGEDVNS  ,
      &            FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,FGEDVND  ,FGEGVND  ,
      &            FGEDVNQ  ,FGEGVNQ  ,FGEDVNO3 ,FGEGVNO3
-      USE YOMMP    , ONLY : MYSETB   ,NPTRSV
+      USE YOMMP    , ONLY : MYSETV   ,NPTRSV
       USE YOMLAP   , ONLY : NVALUE
 
       IMPLICIT LOGICAL(L)
@@ -80,7 +80,7 @@
 
       IF (LVTPEC) THEN
 
-        IOFF=NPTRSV(MYSETB)-1
+        IOFF=NPTRSV(MYSETV)-1
 
 !     ------------------------------------------------------------------
 

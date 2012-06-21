@@ -34,6 +34,7 @@
 !          - ZH2HIS does not contain polar values any longer, and non polar
 !            values are stored from its element 1.
 !          - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
+!    R. El Khatib 98-12-15 : break away from poles in INCGPF
 !****--------------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NPROMA   ,NDGSAL
@@ -97,30 +98,14 @@
             CALL DISGRID(1,1,NGPTOT,ZFIELD)
           ENDIF
 
-          ALLOCATE(ZGPP(NPROMA,NGP))
-          IPCT=NLATPBF(1)
-          IST=1
-          DO JSTGLO = 1 , NGPTOT , NPROMA
-            IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-            CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSAL,GPPBUF,
-     &                  NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
-     &                  IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
-            DO JL = IST , IEND
-              ZGPP(JL,IBUF)=ZFIELD(JSTGLO+JL-1)
-            ENDDO
-            CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSAL,GPPBUF,
-     &                  NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
-     &                  IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
-          ENDDO
-          DEALLOCATE(ZGPP)
-
         ELSE
-
-          CALL INCGPF(IFLD,NGP,NIOGPP,NIOBFGP,NBLIOGP,LIOGPP,
-     &                GPPBUF,NLENGPPB,NSTAGPPB,NFLDPTP,
-     &                IBUF,NPCKFGP,NEXPBGP,ZH2HIS)
+        
+          ZFIELD(1:NGPTOT)=ZH2HIS(1:NGPTOT)
 
         ENDIF
+
+        CALL INCGPF(IFLD,NGP,NIOGPP,NIOBFGP,NBLIOGP,LIOGPP,GPPBUF,
+     &   NLENGPPB,NSTAGPPB(NDGSAL),NFLDPTP,IBUF,NPCKFGP,NEXPBGP,ZFIELD)
 
         WRITE(NULOUT,'(''   lecture increments Hu2m terminee'',/)')
 

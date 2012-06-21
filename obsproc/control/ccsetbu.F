@@ -28,18 +28,15 @@
       USE PARBUFR  , ONLY : JPMXGIBL ,JPMXGRBL ,JPBFLI   ,JPMXBR   ,
      &            JPSUP    ,JPSEC0   ,JPSEC1   ,JPSEC2   ,JPSEC3   ,
      &            JPSEC4   ,JPKEY    ,JPELEM   ,JPVALS   ,JPCVALS  ,
-     &            JPDREP   ,JPTSELM  ,JPTSPKT  ,JPTSPFM  ,JPATSELM ,
-     &            JPATSPKT ,JPATSPFM ,JPSMELM  ,JPSMPKT  ,JPSMPFM  ,
-     &            JPSCELM  ,JPSCPKT  ,JPSCPFM  ,JPMXBEL  ,JPMXBOT  ,
-     &            JPMXBST  ,JPBUFRE
+     &            JPDREP   ,
+     &            JPMXBEL  ,JPMXBOT  ,
+     &            JPMXBST  ,JPBUFRE  ,JPMXBSTN
       USE COMBUFR  , ONLY : NMXBOT   ,NMXBST   ,NMXBUEL  ,NMXGIBUL ,
      &            NMXGRBUL ,NMXBR    ,NPBFLI   ,NPSUP    ,NPSEC0   ,
      &            NPSEC1   ,NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,
-     &            NPELEM   ,NPVALS   ,NPDREP   ,NPCVALS  ,NPPLELM  ,
-     &            NPPLPKT  ,NPPLPFM  ,NPTSELM  ,NPTSPKT  ,NPTSPFM  ,
-     &            NPSCELM  ,NPSCPKT  ,NPSCPFM  ,NPBUFRE  ,
-     &            NPATSELM ,NPATSPKT ,NPATSPFM ,NPSMELM  ,NPSMPKT  ,
-     &            NPSMPFM  ,NPSCELM  ,NPSCPKT  
+     &            NPELEM   ,NPVALS   ,NPDREP   ,NPCVALS  ,
+     &            NPPLELM  ,NPPLPKT  ,NPPLPFM  ,
+     &            NBUFCELM ,NBUFCPKT ,NBUFCPFM ,NMXBSTN  ,NPBUFRE
 
 #include "implic.h"
 !*
@@ -160,8 +157,16 @@
         WRITE(KOUT,'(''0WARNING IN SUBROUTINE CCSETBU'')')
         WRITE(KOUT,'('' MAX. NO. OF DELAYED REPL. FACTORS TOO BIG'')')
         WRITE(KOUT,'('' MAX. NO. SET                :'',I10)') NPDREP
-        WRITE(KOUT,'('' MAX. NO. EXPECTED           :'',I10)') JPDREP
+       WRITE(KOUT,'('' MAX. NO. EXPECTED           :'',I10)') JPDREP
 !        CALL ENDRUN
+      ENDIF
+
+      IF(NMXBSTN.NE.JPMXBSTN)    THEN
+        WRITE(KOUT,'(''0WARNING IN SUBROUTINE CCSETBU'')')
+        WRITE(KOUT,'('' MAX. (TOTAL) NO. OF BUFR SUBTYPES TOO BIG'')')
+        WRITE(KOUT,'('' MAX. NO. SET                :'',I10)') NMXBSTN
+        WRITE(KOUT,'('' MAX. NO. EXPECTED           :'',I10)') JPMXBSTN
+        CALL ENDRUN
       ENDIF
 
       IF(NMXGIBUL.GT.JPMXGIBL)     THEN
@@ -198,153 +203,21 @@
 !        CALL ENDRUN
       ENDIF
 
-      IF(NPTSELM.GT.JPTSELM)     THEN
-        WRITE(KOUT,'(''00WARNING IN SUBROUTINE CCSETBU'')')
-        WRITE(KOUT,'('' MAX. LEN. OF SATEM/TOVS BUFR VALUES'',
-     &   '' FOR COMPRESSION TOO BIG'')')
-        WRITE(KOUT,'('' MAX. LEN. SET:'',I10)') NPTSELM
-        WRITE(KOUT,'('' LEN. EXPECTED:'',I10)') JPTSELM
-!        CALL ENDRUN
-      ENDIF
-
-      IF(NPTSPKT.GT.JPTSPKT)     THEN
-        WRITE(KOUT,'(''00WARNING IN SUBROUTINE CCSETBU'')')
-        WRITE(KOUT,'('' MAX. NO. OF SATEM/TOVS PACKETS'',
-     &   '' FOR COMPRESSION TOO BIG'')')
-        WRITE(KOUT,'('' MAX. NO. SET:'',I10)') NPTSPKT
-        WRITE(KOUT,'('' NO. EXPECTED:'',I10)') JPTSPKT
-!        CALL ENDRUN
-      ENDIF
-
-      IF(NPTSPFM.GT.JPTSPFM)     THEN
-        WRITE(KOUT,'(''00WARNING IN SUBROUTINE CCSETBU'')')
-        WRITE(KOUT,'('' MAX. NO. OF SATEM/TOVS'',
-     &   '' PLATFORMS TOO BIG'')')
-        WRITE(KOUT,'('' MAX. NO. SET:'',I10)') NPTSPFM
-        WRITE(KOUT,'('' NO. EXPECTED:'',I10)') JPTSPFM
-!        CALL ENDRUN
-      ENDIF
-
-      IF(NPTSELM*NPTSPKT.NE.NPVALS)     THEN
-        WRITE(KOUT,'(''00ERROR IN SUBROUTINE CCSETBU'')')
-        WRITE(KOUT,'('' SATEM/TOVS'',
-     &   '' PLATFORMS COMPRESSION SET UP WRONG'')')
-        WRITE(KOUT,'('' MAX. NO. OF ELEMENTS SET:'',I10)') NPVALS
-        WRITE(KOUT,'('' MAX. LEN. OF A SUB-SET  :'',I10)') NPTSELM
-        WRITE(KOUT,'('' MAX. NO. OF SUB_SETS    :'',I10)') NPTSPKT
-        CALL ENDRUN
-      ENDIF
-
-      IF(NPATSELM.GT.JPATSELM)     THEN
-        WRITE(KOUT,'(''00WARNING IN SUBROUTINE CCSETBU'')')
-        WRITE(KOUT,'('' MAX. LEN. OF SATEM/ATOVS BUFR VALUES'',
-     &   '' FOR COMPRESSION TOO BIG'')')
-        WRITE(KOUT,'('' MAX. LEN. SET:'',I10)') NPATSELM
-        WRITE(KOUT,'('' LEN. EXPECTED:'',I10)') JPATSELM
-!        CALL ENDRUN
-      ENDIF
-
-      IF(NPATSPKT.GT.JPATSPKT)     THEN
-        WRITE(KOUT,'(''00WARNING IN SUBROUTINE CCSETBU'')')
-        WRITE(KOUT,'('' MAX. NO. OF SATEM/ATOVS PACKETS'',
-     &   '' FOR COMPRESSION TOO BIG'')')
-        WRITE(KOUT,'('' MAX. NO. SET:'',I10)') NPATSPKT
-        WRITE(KOUT,'('' NO. EXPECTED:'',I10)') JPATSPKT
-!        CALL ENDRUN
-      ENDIF
-
-      IF(NPATSPFM.GT.JPATSPFM)     THEN
-        WRITE(KOUT,'(''00WARNING IN SUBROUTINE CCSETBU'')')
-        WRITE(KOUT,'('' MAX. NO. OF SATEM/ATOVS'',
-     &   '' PLATFORMS TOO BIG'')')
-        WRITE(KOUT,'('' MAX. NO. SET:'',I10)') NPATSPFM
-        WRITE(KOUT,'('' NO. EXPECTED:'',I10)') JPATSPFM
-!        CALL ENDRUN
-      ENDIF
-
-      IF(NPATSELM*NPATSPKT.NE.NPVALS)     THEN
-        WRITE(KOUT,'(''00ERROR IN SUBROUTINE CCSETBU'')')
-        WRITE(KOUT,'('' SATEM/ATOVS'',
-     &   '' PLATFORMS COMPRESSION SET UP WRONG'')')
-        WRITE(KOUT,'('' MAX. NO. OF ELEMENTS SET:'',I10)') NPVALS
-        WRITE(KOUT,'('' MAX. LEN. OF A SUB-SET  :'',I10)') NPATSELM
-        WRITE(KOUT,'('' MAX. NO. OF SUB_SETS    :'',I10)') NPATSPKT
-        CALL ENDRUN
-      ENDIF
-
-      IF(NPSMELM.GT.JPSMELM)     THEN
-        WRITE(KOUT,'(''00WARNING IN SUBROUTINE CCSETBU'')')
-        WRITE(KOUT,'('' MAX. LEN. OF SSMI BUFR VALUES'',
-     &   '' FOR COMPRESSION TOO BIG'')')
-        WRITE(KOUT,'('' MAX. LEN. SET:'',I10)') NPSMELM
-        WRITE(KOUT,'('' LEN. EXPECTED:'',I10)') JPSMELM
-!        CALL ENDRUN
-      ENDIF
-
-      IF(NPSMPKT.GT.JPSMPKT)     THEN
-        WRITE(KOUT,'(''00WARNING IN SUBROUTINE CCSETBU'')')
-        WRITE(KOUT,'('' MAX. NO. OF SSMI PACKETS'',
-     &   '' FOR COMPRESSION TOO BIG'')')
-        WRITE(KOUT,'('' MAX. NO. SET:'',I10)') NPSMPKT
-        WRITE(KOUT,'('' NO. EXPECTED:'',I10)') JPSMPKT
-!        CALL ENDRUN
-      ENDIF
-
-      IF(NPSMPFM.GT.JPSMPFM)     THEN
-        WRITE(KOUT,'(''00WARNING IN SUBROUTINE CCSETBU'')')
-        WRITE(KOUT,'('' MAX. NO. OF SSMI'',
-     &   '' PLATFORMS TOO BIG'')')
-        WRITE(KOUT,'('' MAX. NO. SET:'',I10)') NPSMPFM
-        WRITE(KOUT,'('' NO. EXPECTED:'',I10)') JPSMPFM
-!        CALL ENDRUN
-      ENDIF
-
-      IF(NPSMELM*NPSMPKT.NE.NPVALS)     THEN
-        WRITE(KOUT,'(''00ERROR IN SUBROUTINE CCSETBU'')')
-        WRITE(KOUT,'('' SSMI'',
-     &   '' PLATFORMS COMPRESSION SET UP WRONG'')')
-        WRITE(KOUT,'('' MAX. NO. OF ELEMENTS SET:'',I10)') NPVALS
-        WRITE(KOUT,'('' MAX. LEN. OF A SUB-SET  :'',I10)') NPSMELM
-        WRITE(KOUT,'('' MAX. NO. OF SUB_SETS    :'',I10)') NPSMPKT
-        CALL ENDRUN
-      ENDIF
-
-      IF(NPSCELM.GT.JPSCELM)     THEN
-        WRITE(KOUT,'(''00WARNING IN SUBROUTINE CCSETBU'')')
-        WRITE(KOUT,'('' MAX. LEN. OF SCAT. BUFR VALUES'',
-     &   '' FOR COMPRESSION TOO BIG'')')
-        WRITE(KOUT,'('' MAX. LEN. SET:'',I10)') NPSCELM
-        WRITE(KOUT,'('' LEN. EXPECTED:'',I10)') JPSCELM
-!        CALL ENDRUN
-      ENDIF
-
-      IF(NPSCPKT.GT.JPSCPKT)     THEN
-        WRITE(KOUT,'(''00WARNING IN SUBROUTINE CCSETBU'')')
-        WRITE(KOUT,'('' MAX. NO. OF SCAT. PACKETS'',
-     &   '' FOR COMPRESSION TOO BIG'')')
-        WRITE(KOUT,'('' MAX. NO. SET:'',I10)') NPSCPKT
-        WRITE(KOUT,'('' NO. EXPECTED:'',I10)') JPSCPKT
-!        CALL ENDRUN
-      ENDIF
-
-      IF(NPSCPFM.GT.JPSCPFM)     THEN
-        WRITE(KOUT,'(''00WARNING IN SUBROUTINE CCSETBU'')')
-        WRITE(KOUT,'('' MAX. NO. OF SCAT.'',
-     &   '' PLATFORMS TOO BIG'')')
-        WRITE(KOUT,'('' MAX. NO. SET:'',I10)') NPSCPFM
-        WRITE(KOUT,'('' NO. EXPECTED:'',I10)') JPSCPFM
-!        CALL ENDRUN
-      ENDIF
-
-      IF(NPSCELM*NPSCPKT.NE.NPVALS)     THEN
-        WRITE(KOUT,'(''00ERROR IN SUBROUTINE CCSETBU'')')
-        WRITE(KOUT,'('' SCAT.'',
-     &   '' PLATFORMS COMPRESSION SET UP WRONG'')')
-        WRITE(KOUT,'('' MAX. NO. OF ELEMENTS SET:'',I10)') NPVALS
-        WRITE(KOUT,'('' MAX. LEN. OF A SUB-SET  :'',I10)') NPSCELM
-        WRITE(KOUT,'('' MAX. NO. OF SUB_SETS    :'',I10)') NPSCPKT
-        CALL ENDRUN
-      ENDIF
+      DO JC = 0,255
+        IF(NBUFCPKT(JC).GT.1)                   THEN
+          IF(NBUFCELM(JC)*NBUFCPKT(JC).NE.NPVALS)     THEN
+            WRITE(KOUT,'(''00ERROR IN SUBROUTINE CCSETBU'')')
+            WRITE(KOUT,'('' COMPRESSION SET UP WRONG FOR'',
+     &                   '' FOR BUFR SUBTUPE:'',I10)') JC
+            WRITE(KOUT,'('' MAX. NO. OF ELEMENTS SET:'',I10)') NPVALS
+            WRITE(KOUT,'('' MAX. LEN. OF A SUB-SET  :'',I10)')
+     &                      NBUFCELM(JC)
+            WRITE(KOUT,'('' MAX. NO. OF SUB_SETS    :'',I10)')
+     &                      NBUFCPKT(JC)
+            CALL ENDRUN
+          ENDIF
+        ENDIF
+      ENDDO
 
       IF(NPBUFRE.GT.JPBUFRE)     THEN
         WRITE(KOUT,'(''00ERROR IN SUBROUTINE CCSETBU'')')
@@ -356,40 +229,28 @@
 
       WRITE(KOUT,'(''0SUBROUTINE CCSETBU; BUFR SETUP RELATED'',
      &             '' VALUES:'')')
-      WRITE(KOUT,'('' MAX. NO. OF OBS. TYPES  :'',I10)') NMXBOT
-      WRITE(KOUT,'('' MAX. NO. OF SUBTYPES    :'',I10)') NMXBST
+      WRITE(KOUT,'('' MAX. NO. OF OBS. TYPES      :'',I10)') NMXBOT
+      WRITE(KOUT,'('' MAX. NO. OF SUBTYPES        :'',I10)') NMXBST
       WRITE(KOUT,'('' FORMAT CHECKING BUFR'')')
-      WRITE(KOUT,'('' STRING MAX LEN.         :'',I10)') NMXBUEL
-      WRITE(KOUT,'('' MAX. LEN. OF SUPP. ARR. :'',I10)') NPSUP
-      WRITE(KOUT,'('' MAX. LEN. OF SECTION 0  :'',I10)') NPSEC0
-      WRITE(KOUT,'('' MAX. LEN. OF SECTION 1  :'',I10)') NPSEC1
-      WRITE(KOUT,'('' MAX. LEN. OF SECTION 2  :'',I10)') NPSEC2
-      WRITE(KOUT,'('' MAX. LEN. OF SECTION 3  :'',I10)') NPSEC3
-      WRITE(KOUT,'('' MAX. LEN. OF SECTION 4  :'',I10)') NPSEC4
-      WRITE(KOUT,'('' MAX. LEN. OF KEY        :'',I10)') NPKEY
-      WRITE(KOUT,'('' MAX. LEN. FOR DESCRIP.  :'',I10)') NPELEM
-      WRITE(KOUT,'('' MAX. LEN. FOR VALUES    :'',I10)') NPVALS
-      WRITE(KOUT,'('' MAX. LEN. FOR CHAR.     :'',I10)') NPCVALS
-      WRITE(KOUT,'('' MAX. NO. OF D.R.F       :'',I10)') NPDREP
-      WRITE(KOUT,'('' MAX. LEN. FOR BUFR IO   :'',I10)') NPBFLI
-      WRITE(KOUT,'('' MAX. LEN. OF M.R. I.B.  :'',I10)') NMXGIBUL
-      WRITE(KOUT,'('' MAX. LEN. OF M.R. R.B.  :'',I10)') NMXGRBUL
-      WRITE(KOUT,'('' MAX. NO. OF BUFR MESS.  :'',I10)') NMXBR
-      WRITE(KOUT,'('' MAX. LEN. TOVS VALUES   :'',I10)') NPTSELM
-      WRITE(KOUT,'('' MAX. NO. TOVS PLATFORMS :'',I10)') NPTSPFM
-      WRITE(KOUT,'('' MAX. NO. TOVS PACKETS   :'',I10)') NPTSPKT
-      WRITE(KOUT,'('' MAX. LEN. ATOVS VALUES  :'',I10)') NPATSELM
-      WRITE(KOUT,'('' MAX. NO. ATOVS PLATFORMS:'',I10)') NPATSPFM
-      WRITE(KOUT,'('' MAX. NO. ATOVS PACKETS  :'',I10)') NPATSPKT
-      WRITE(KOUT,'('' MAX. LEN. SSMI VALUES   :'',I10)') NPSMELM
-      WRITE(KOUT,'('' MAX. NO. SSMI PLATFORMS :'',I10)') NPSMPFM
-      WRITE(KOUT,'('' MAX. NO. SSMI PACKETS   :'',I10)') NPSMPKT
-      WRITE(KOUT,'('' MAX. LEN. SCAT VALUES   :'',I10)') NPSCELM
-      WRITE(KOUT,'('' MAX. NO. SCAT PLATFORMS :'',I10)') NPSCPFM
-      WRITE(KOUT,'('' MAX. NO. SCAT PACKETS   :'',I10)') NPSCPKT
-      WRITE(KOUT,'('' MAX. LEN. PLTF VALUES   :'',I10)') NPPLELM
-      WRITE(KOUT,'('' MAX. NO. PLTF PLATFORMS :'',I10)') NPPLPFM
-      WRITE(KOUT,'('' MAX. NO. PLTF PACKETS   :'',I10)') NPPLPKT
+      WRITE(KOUT,'('' STRING MAX LEN.             :'',I10)') NMXBUEL
+      WRITE(KOUT,'('' MAX. LEN. OF SUPP. ARR.     :'',I10)') NPSUP
+      WRITE(KOUT,'('' MAX. LEN. OF SECTION 0      :'',I10)') NPSEC0
+      WRITE(KOUT,'('' MAX. LEN. OF SECTION 1      :'',I10)') NPSEC1
+      WRITE(KOUT,'('' MAX. LEN. OF SECTION 2      :'',I10)') NPSEC2
+      WRITE(KOUT,'('' MAX. LEN. OF SECTION 3      :'',I10)') NPSEC3
+      WRITE(KOUT,'('' MAX. LEN. OF SECTION 4      :'',I10)') NPSEC4
+      WRITE(KOUT,'('' MAX. LEN. OF KEY            :'',I10)') NPKEY
+      WRITE(KOUT,'('' MAX. LEN. FOR DESCRIP.      :'',I10)') NPELEM
+      WRITE(KOUT,'('' MAX. LEN. FOR VALUES        :'',I10)') NPVALS
+      WRITE(KOUT,'('' MAX. LEN. FOR CHAR.         :'',I10)') NPCVALS
+      WRITE(KOUT,'('' MAX. NO. OF D.R.F           :'',I10)') NPDREP
+      WRITE(KOUT,'('' MAX. LEN. FOR BUFR IO       :'',I10)') NPBFLI
+      WRITE(KOUT,'('' MAX. LEN. OF M.R. I.B.      :'',I10)') NMXGIBUL
+      WRITE(KOUT,'('' MAX. LEN. OF M.R. R.B.      :'',I10)') NMXGRBUL
+      WRITE(KOUT,'('' MAX. NO. OF BUFR MESS.      :'',I10)') NMXBR
+      WRITE(KOUT,'('' MAX. LEN. PLTF VALUES       :'',I10)') NPPLELM
+      WRITE(KOUT,'('' MAX. NO. PLTF PLATFORMS     :'',I10)') NPPLPFM
+      WRITE(KOUT,'('' MAX. NO. PLTF PACKETS       :'',I10)') NPPLPKT
 !*
 !-----------------------------------------------------------------------
 

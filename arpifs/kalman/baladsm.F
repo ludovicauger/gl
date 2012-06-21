@@ -109,8 +109,8 @@
         IN=JN
         ZA=SQRT(REAL((IN+KM)*(IN-KM))/REAL((2*IN+1)*(2*IN-1)))*
      &   (1.+1./REAL(IN))
-        ZB=SQRT(REAL((IN+1+KM)*(IN+1-KM))/REAL((2*IN+3)*
-     &   (2*IN+1)))*(1.-1./REAL(IN+1))
+        ZB=SQRT(REAL((IN+1+KM)*(IN+1-KM))
+     &         /REAL((2*IN+3)*(2*IN+1)))*(1.-1./REAL(IN+1))
         PZ(1,IN)=ZCC/(IN*(IN+1))*
      &   (ZA*PVOR(1,IN-1)+ZB*PVOR(1,IN+1))
         IF(KM.NE.0)THEN

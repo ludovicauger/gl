@@ -1,9 +1,9 @@
-      SUBROUTINE SCAN2MAD(CDCONF,KWORK,PSLBUF2,KBLOCKS,
+      SUBROUTINE SCAN2MAD(CDCONF,KWORK,PSLBUF1,PSLBUF2,KBLOCKS,
      &                    KSLB2,KOBB1,POBBUF1)
 
-!**** *SCAN2MAD* - Multi tasking interface to computaions in grid-point space
+!**** *SCAN2MAD* - Multi tasking interface to computations in grid-point space
 
-!     Purpose. Multi tasking interface to computaions in grid-point space
+!     Purpose. Multi tasking interface to computations in grid-point space
 !     --------
 
 !     Interface.
@@ -59,35 +59,46 @@
 !                                   for data assimilation
 !        Modified 98-03-04 C. Temperton : bugfix for adjoint of SWE
 !        Modified 98-01-21 K. YESSAD : add dummy arguments to SLEXTPOLAD.
+!        Modified 98-10-22 C. Temperton : adjoint of semi-Lagrangian SWE
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
+!        Modified 98-10-27 G. Mozdzynski : load grid-point trajectory
+!        Modified 99-01-26 C. Temperton : NTRSLTYPE=2
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NFLEVL   ,NFLEVG   ,
      &            NFTHER   ,NFPASS   ,NPROMA   ,NFGPUA   ,NGTC     ,
      &            NG2D5    ,NG3D5    ,NGT0     ,NGT1     ,LSPQ     ,
-     &            LSPO3
+     &            LSPO3    ,NG2D0    ,NG3D0
       USE YOMCT0   , ONLY : NCONF    ,NMESSP   ,LMLTSK   ,
-     &            LOBS     ,LMESSP   ,LRETC    ,LRUBC
+     &            LOBS     ,LMESSP   ,LRETC    ,LRUBC    ,LSLAG
+      USE YOMCT1   , ONLY : LTRAJGP
+      USE YOMCT3   , ONLY : NSTEP
       USE YOMSENS  , ONLY : LOROCTV
       USE YOMMUL   , ONLY : MLAT
       USE YOMJG    , ONLY : MAPMOCV
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NSC2EV   ,NSC2EVO  ,
-     &            NSLWIDE  ,NFLDSLB2 ,NFLDOBB1 ,NSLBR
+     &            NSLWIDE  ,NFLDSLB2 ,NFLDOBB1 ,NSLBR    ,NSLB1    ,
+     &            NFLDSLB1 ,NSLB2
       USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RATATH   ,RATATX   ,
-     &            NLOENG   ,NSTAGP   ,NGPTOT
+     &            NLOENG   ,NSTAGP   ,NGPTOT   ,RINDX    ,RINDY
       USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,
      &            GELAT    ,GECLO    ,GESLO    ,GM       ,GNORDL   ,
-     &            GNORDM   ,OROG     ,OROGL    ,OROGM
+     &            GNORDM   ,OROG     ,OROGL    ,OROGM    ,GOMVRL   ,
+     &            GOMVRM
       USE YOMGC5   , ONLY : OROG5    ,OROG5L   ,OROG5M
+      USE YOMGT5B  , ONLY : GPTRAJ   ,NGPSTROW ,NGPENDROW
       USE YOMRINC  , ONLY : LNEGHYP
       USE YOMMP    , ONLY : NASLB1   ,NSLSTA   ,NSLONL   ,NSLOFF   ,
      &            NPSP
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMTRSL  , ONLY : NTRSLTYPE
 
       IMPLICIT LOGICAL(L)
 
 
       CHARACTER*9 CDCONF
+      REAL PSLBUF1(NPROMA,NFLDSLB1,NSLB1)
       REAL PSLBUF2(NPROMA,NFLDSLB2,KSLB2)
       REAL POBBUF1(NPROMA,NFLDOBB1,KOBB1)
       REAL ZOBBUF1(NASLB1,NFLDOBB1,NMESSP)
@@ -143,8 +154,129 @@
  121  CONTINUE
 
       LLALT0=.FALSE.
-      IMLATLAG=INCINT(MLAT,1)
-      IF(CDCONF(6:6).NE.'0') THEN
+      IF(LMESSP) THEN
+        IMLATLAG=1
+      ELSE
+        IMLATLAG=INCINT(MLAT,1)
+      ENDIF
+
+!!!! ------ extra stuff ------ !!!!
+
+      IF (LL2D.AND.LSLAG) THEN
+        IF(LMESSP) THEN
+          IMLAT=1
+        ELSEIF(CDCONF(6:6).NE.'0') THEN
+          IF (CDCONF(6:6).EQ.'G' .OR.
+     &     CDCONF(6:6).EQ.'W' .OR. CDCONF(6:6).EQ.'X') THEN
+            IMLAT=IMLATLAG
+          ELSEIF (CDCONF(6:6).EQ.'C' . OR. CDCONF(6:6).EQ.'V' .OR.
+     &       CDCONF(6:6).EQ.'F') THEN
+            IMLAT=IMLATLAG+NSLWIDE
+          ELSE
+            IMLAT=0
+          ENDIF
+        ELSEIF (CDCONF(5:5).EQ.'L') THEN
+          IMLAT=IMLATLAG
+        ELSE
+          IMLAT=IMLATLAG+NSLWIDE
+        ENDIF
+
+!    -------------------------------------------------------------------
+!*       0.    TRAJECTORY HANDLING.
+!              --------------------
+
+      IF(IMLAT.GE.NDGSA.AND.IMLAT.LE.NSLBR) THEN
+        IF(NSLBCT(3,IMLAT).EQ.1) THEN
+          IF(CDCONF(4:4).NE.'0'.OR.
+     &      (CDCONF(6:6).EQ.'V'.AND.LNEGHYP)) THEN
+
+            IF(CDCONF(3:3).EQ.'A') THEN
+              CLCONF='C'
+            ELSE
+              CLCONF='D'
+            ENDIF
+            IF (NTRSLTYPE.LE.1) THEN
+              CALL FTINVH(CLCONF,IMLAT,LLDERR,LRETC,ZWORK,KWORK,ZGT5,
+     &                 ZGTC,ISTROW,IENDROW,
+     &                 NG3D5*NFLEVL+NG2D5*NPSP,NG3D5*NFLEVG+NG2D5,     
+     &                 KBLOCKS)
+            ELSEIF (NTRSLTYPE.EQ.2) THEN
+              ISTROW=MAX(1,NSLBCT(1,IMLAT))
+              IENDROW=MIN(NDGL,NSLBCT(2,IMLAT))
+            ENDIF
+          ENDIF
+        ENDIF
+      ENDIF
+
+!*       4.1   NON-LAGGED PART OF COMPUTATIONS
+
+      IF(IMLAT.GE.NDGSA.AND.IMLAT.LE.NSLBR) THEN
+        IF(NSLBCT(3,IMLAT).EQ.1) THEN
+          IF(CDCONF(4:4).NE.'0')THEN
+
+!*       4.2   POST EVENTS.
+
+            IF(.NOT.LLALT0) THEN
+
+              CALL SC2CGAP(IVORT0,IDIVT0,IUT0,IVT0,IUT0L,IVT0L
+     &         ,IHVT0,ITT0,IQT0,IO3T0,ILT0,IIT0,ISPD0,ISVD0
+     &         ,IHVT0L,ITT0L,IQT0L,IO3T0L,ILT0L,IIT0L,ISPD0L,ISVD0L
+     &         ,IHVT0M,ITT0M,IQT0M,IO3T0M,ILT0M,IIT0M,ISPD0M,ISVD0M
+     &         ,ISVT0,ISVT0L,ISVT0M,ISPT0,ISPT0L,ISPT0M,INUL,IAT0
+     &         ,IORT0,IORT0L,IORT0M
+     &         ,IFLDSGT0,IFLDSFLT,LLDERR,LOROCTV,LRUBC,1,NFLEVG)
+
+              ZGT0(:,:,:)=0.
+            ENDIF
+            IF(LMLTSK.AND.NSLWIDE.NE.0) THEN
+
+              DO JLAT=MAX(1,ISTROW-NSLWIDE),MIN(NDGL,IENDROW+NSLWIDE)
+                CALL EVWAIT(NSC2EV(JLAT))
+              ENDDO
+            ENDIF
+            CALL SC2CGAP(IVORT5,IDIVT5,IUT5,IVT5,IUT5L,IVT5L
+     &       ,IHVT5,ITT5,IQT5,IO3T5,ILT5,IIT5,ISPD5,ISVD5
+     &       ,IHVT5L,ITT5L,IQT5L,IO3T5L,ILT5L,IIT5L,ISPD5L,ISVD5L
+     &       ,IHVT5M,ITT5M,IQT5M,IO3T5M,ILT5M,IIT5M,ISPD5M,ISVD5M
+     &       ,ISVT5,ISVT5L,ISVT5M,ISPT5,ISPT5L,ISPT5M,INUL,IAT5,INUL
+     &       ,INUL,INUL,IFLDSGT5,IFLDSFLT,LLDERR,.FALSE.,LRUBC,1,NFLEVG)
+            IF (LMESSP) THEN
+              IOFFS=0
+              IGPTOT=NGPTOT
+            ELSE
+              IOFFS=NSTAGP(NSLBCT(1,IMLAT))-1
+              IGPTOT=NPROMA
+            ENDIF
+!           IF(LNEGHYP.AND..NOT.LL2D) THEN
+!             CALL COPPZ(ISTROW,IENDROW,QT5,TT5,ZQT5,ZTT5)
+!             CALL QNEGHYP(ISTROW,IENDROW,QT5,TT5,SPT5)
+!           ENDIF
+            DO JKGLO=1,IGPTOT,NPROMA
+              ICEND=MIN(NPROMA,IGPTOT-JKGLO+1)
+              IBL=(JKGLO-1)/NPROMA+1
+              IOFF=IOFFS+JKGLO
+              CALL CPG25(CDCONF(4:4),ISTROW,IENDROW,IDUM,1
+     &                 ,PSLBUF1,PSLBUF2
+     &                 ,RCORI(IOFF),GM(IOFF),RATATH(IOFF),RATATX(IOFF)
+     &                 ,GOMVRL(IOFF),GOMVRM(IOFF)
+     &                 ,OROG(IOFF),OROGL(IOFF),OROGM(IOFF)
+     &                 ,ZGT5(1,IUT0,IBL)  ,ZGT5(1,IVT0,IBL)
+     &                 ,ZGT5(1,IUT0L,IBL) ,ZGT5(1,IVT0L,IBL)
+     &                 ,ZGT5(1,IDIVT0,IBL),ZGT5(1,IVORT0,IBL)
+     &                 ,ZGT5(1,ISPT0,IBL) ,ZGT5(1,ISPT0L,IBL)
+     &                 ,ZGT5(1,ISPT0M,IBL))
+            ENDDO
+          ENDIF
+        ENDIF
+      ENDIF
+
+      ENDIF
+
+!!!! ------ end of extra stuff ----- !!!!
+
+      IF(LMESSP) THEN
+        IMLAT=1
+      ELSEIF(CDCONF(6:6).NE.'0') THEN
         IF (CDCONF(6:6).EQ.'G' .OR.
      &      CDCONF(6:6).EQ.'W' .OR. CDCONF(6:6).EQ.'X') THEN
           IMLAT=IMLATLAG
@@ -174,10 +306,25 @@
             ELSE
               CLCONF='D'
             ENDIF
-            CALL FTINVH(CLCONF,IMLAT,LLDERR,LRETC,ZWORK,KWORK,ZGT5,
-     &                 ZGTC,ISTROW,IENDROW,
-     &                 NG3D5*NFLEVL+NG2D5*NPSP,NG3D5*NFLEVG+NG2D5,
-     &                 KBLOCKS)
+            IF( LTRAJGP )THEN
+              IF( NG3D0.NE.NG3D5 .OR. NG2D0.NE.NG2D5 )THEN
+                WRITE(NULOUT,'("SCAN2MAD:FIELD NUMBER PROBLEM")')
+                WRITE(NULOUT,'("SCAN2MAD:NG3D0,NG3D5=",2(2X,I6))')
+     &            NG3D0,NG3D5
+                WRITE(NULOUT,'("SCAN2MAD:NG2D0,NG2D5=",2(2X,I6))')
+     &            NG2D0,NG2D5
+                CALL ABOR1('SCAN2MAD:FIELD NUMBER PROBLEM')
+              ENDIF
+              IGPTRAJ=NG3D5*NFLEVG+NG2D5
+              ZGT5(:,1:IGPTRAJ,:)=GPTRAJ(:,1:IGPTRAJ,:,NSTEP)
+              ISTROW=NGPSTROW
+              IENDROW=NGPENDROW
+            ELSE
+              CALL FTINVH(CLCONF,IMLAT,LLDERR,LRETC,ZWORK,KWORK,ZGT5,
+     &                   ZGTC,ISTROW,IENDROW,
+     &                   NG3D5*NFLEVL+NG2D5*NPSP,NG3D5*NFLEVG+NG2D5,
+     &                   KBLOCKS)
+            ENDIF
           ENDIF
         ENDIF
       ENDIF
@@ -251,10 +398,10 @@
                 IF (LMESSP) THEN
                   ZOBBUF1(:,:,:) = 0.0
                   CALL COBSLAGAD(ISTROWL,IENDROWL
-     &                          ,NASLB1,.FALSE.,ZOBBUF1)
+     &                          ,NASLB1,.FALSE.,NMESSP,ZOBBUF1)
                 ELSE
                   CALL COBSLAGAD(ISTROWL,IENDROWL
-     &                          ,NPROMA,.FALSE.,POBBUF1)
+     &                          ,NPROMA,.FALSE.,KOBB1,POBBUF1)
                 ENDIF
               ENDIF
 
@@ -276,7 +423,7 @@
               ENDIF
             ENDIF
           ENDIF
-
+          CALL GSTATS(35,0)
 !*       6.1.3 NON-LAGGED PART OF COMPUTATIONS
 
           IF(IMLAT.GE.NDGSA.AND.IMLAT.LE.NSLBR) THEN
@@ -299,7 +446,7 @@
                   ICEND=MIN(NPROMA,IGPTOT-JKGLO+1)
                   IBL=(JKGLO-1)/NPROMA+1
                   IOFF=IOFFS+JKGLO
-                  CALL COBSAD(ISTROW,IENDROW,1,ICEND,JKGLO,POBBUF1
+                  CALL COBSAD(ISTROW,IENDROW,1,ICEND,JKGLO,KOBB1,POBBUF1
      &                       ,GM(IOFF)
      &                       ,ZGT0(1,IUT0,IBL),ZGT0(1,IVT0,IBL)
      &                       ,ZGT0(1,ITT0,IBL),ZGT0(1,IQT0,IBL)
@@ -323,6 +470,7 @@
 
         IF (CDCONF(6:6).EQ.'G' .OR.
      &      CDCONF(6:6).EQ.'W' .OR. CDCONF(6:6).EQ.'X') THEN
+          CALL GSTATS(35,0)
 
           IF(IMLATLAG.GE.NDGSA.AND.IMLATLAG.LE.NSLBR) THEN
             IF(NSLBCT(4,IMLATLAG).EQ.1) THEN
@@ -383,6 +531,8 @@
             ENDIF
           ENDIF
         ENDIF
+      ELSE
+        CALL GSTATS(35,0)
       ENDIF
 
 !    -------------------------------------------------------------------
@@ -461,8 +611,13 @@
      &           ,ZGT1(1,ISPT1,IBL))
               ELSE
                 CALL CPG2LGAD(CDCONF(4:4),ISTROWL,IENDROWL,ICEND,JKGLO
-     &           ,PSLBUF2,GM(IOFF)
-     &           ,ZGT1(1,IUT1,IBL),ZGT1(1,IVT1,IBL),ZGT1(1,ISPT1,IBL))
+     &                       ,NSLB1,NSLB2,PSLBUF1,PSLBUF2,GM(IOFF)
+     &                       ,GEMU(IOFF),GSQM2(IOFF),GECLO(IOFF)
+     &                       ,GESLO(IOFF),OROG(IOFF),GNORDL(IOFF)
+     &                       ,GNORDM(IOFF),RCOLON(IOFF),RSILON(IOFF)
+     &                       ,RINDX(IOFF),RINDY(IOFF)
+     &                       ,ZGT1(1,IUT1,IBL),ZGT1(1,IVT1,IBL)
+     &                       ,ZGT1(1,ISPT1,IBL))
               ENDIF
             ENDDO
 
@@ -565,7 +720,7 @@
      &           ,ZGTC(1,ICOR,IBL),ZGTC(1,IAC,IBL))
               ELSE
                 CALL CPG2AD(CDCONF(4:4),ISTROW,IENDROW,ICEND,JKGLO
-     &           ,PSLBUF2
+     &           ,PSLBUF1,PSLBUF2
      &           ,RCORI(IOFF),GM(IOFF),RATATH(IOFF),RATATX(IOFF)
      &           ,OROG5(IOFF),OROG5L(IOFF),OROG5M(IOFF)
      &           ,OROG(IOFF),OROGL(IOFF),OROGM(IOFF)
@@ -594,6 +749,7 @@
 !             INVERSE FOURIER TRANSFORM, READ IN FOURIER DATA.
 !             ------------------------------------------------
 
+      CALL GSTATS(35,1)
       IF(CDCONF(3:3).NE.'0')THEN
         IF(IMLAT.GE.NDGSA.AND.IMLAT.LE.NSLBR) THEN
           IF(NSLBCT(3,IMLAT).EQ.1) THEN
@@ -607,7 +763,7 @@
 !*       9.    LOOP CONTROL
 !              ------------
 
-      IF(IMLAT.LT.NSLBR) GO TO 121
+      IF(.NOT.LMESSP.AND.IMLAT.LT.NSLBR) GO TO 121
 
 !    -------------------------------------------------------------------
       RETURN

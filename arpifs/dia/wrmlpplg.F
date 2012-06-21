@@ -51,7 +51,7 @@
 !       Modified : 97-10-14 G. Mozdzynski (support mpi-io)
 !     ------------------------------------------------------------------
 
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETB   ,NSTROUT  ,
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETV   ,NSTROUT  ,
      &            NFLDOUT  ,NOUTTYPE ,NPROCM   ,NUMLL    ,NPTRLL   ,
      &            NBSETLEV ,NCOMBFLEN
       USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
@@ -59,7 +59,8 @@
       USE YOMMPI   , ONLY : MREALT
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,NSTOP    ,NPROC    ,
-     &            NPROCA   ,LIOGPP   ,LSPRT    ,LOBSC1   ,LMESSP
+     &            NPRTRW   ,LIOGPP   ,LSPRT    ,LOBSC1   ,LMESSP   ,
+     &            NSTEPINI
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG   ,NPROMA   ,
      &            NSMAX    ,NSPEC2G  ,NSPEC2   ,NS3D     ,NS2D
@@ -168,6 +169,27 @@
           WRITE(CLTIME,'(I2.2)') IHOUR1
           ISTAT = ISETVALFDB(NFDBREF,'time',CLTIME)
         ENDIF   
+        IF(CTYPE.EQ.'fc'.AND.LOBSC1) THEN
+          IDD    = NDD(NINDAT)
+          IMM    = NMM(NINDAT)
+          IYYYY  = NCCAA(NINDAT)
+          IHOURS=NSSSSS/3600
+          IHOUR1=IHOURS-NSTEPINI
+          IHOUR=IHOUR+NSTEPINI
+          IF(IHOUR1.LT.0) THEN
+             IHOUR1=IHOUR1+24
+             CALL UPDCAL(IDD,IMM,IYYYY,-1,ID1,IM1,IYYYY1,ILMO,NULOUT)
+          ELSE
+             IYYYY1=IYYYY
+             IM1=IMM
+             ID1=IDD
+          ENDIF
+          IYYMMD = ID1+100*IM1+10000*IYYYY1
+          WRITE(CLDATE,'(I8.8)') IYYMMD
+          ISTAT = ISETVALFDB(NFDBREF,'date',CLDATE)
+          WRITE(CLTIME,'(I2.2)') IHOUR1
+          ISTAT = ISETVALFDB(NFDBREF,'time',CLTIME)
+        ENDIF
         WRITE(CLSTEP,'(I6.6)') IHOUR
         ISTAT = ISETVALFDB(NFDBREF,'step',CLSTEP)
       ENDIF
@@ -344,7 +366,7 @@
 ! For each of the spectral fields contained in my processor, send them
 ! to the respective output processor
 
-        ILEVLC = NUMLL(MYSETB)
+        ILEVLC = NUMLL(MYSETV)
 
         IF( NOUTTYPE.EQ.1 )THEN
           IFLDOUT = 1
@@ -369,7 +391,7 @@
             IBSET  = IGRIBIOSH(3,JF)
             ILOCLV = IGRIBIOSH(4,JF)
 
-            IF( IBSET.EQ.MYSETB )THEN
+            IF( IBSET.EQ.MYSETV )THEN
               IF    ( IPARAM.EQ.NGRBW )THEN
                 DO J=1,NSPEC2
                   ZFPDAT1(J) = SPAUX(ILOCLV,J,1)
@@ -409,10 +431,10 @@
 
 !      Receive spectral field
 
-              DO JA=1,NPROCA
+              DO JA=1,NPRTRW
                 ILEN = NPOSSP(JA+1)-NPOSSP(JA)
                 IF( ILEN.GT.0 )THEN
-                  IRCV = (IBSET-1) * NPROCA + JA
+                  CALL SET2PE(IRCV,0,0,JA,IBSET)
                   ITAG = MTAGDISTSP+(IPARAM*NFLEVG+ILEVEL)*NPROC+IRCV
                   IF( NPROC.GT.1 )THEN
                     CALL MPE_RECV(ZFPDAT1(NPOSSP(JA)),ILEN,MREALT,
@@ -601,7 +623,7 @@
                 CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
      &           GPPBUF,NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
      &           IST,IEND,NPCKFGP,NEXPBGP,ZGP)
-                DO J=JSTGLO,JSTGLO+IEND-IST+1
+                DO J=JSTGLO,JSTGLO+IEND-IST
                   ZREAL(J)=ZGP(J-JSTGLO+1,IFLDPT(JF))
                 ENDDO  
               ENDDO
@@ -816,7 +838,7 @@
                   CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
      &             GPPBUF,NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
      &             IST,IEND,NPCKFGP,NEXPBGP,ZGP)
-                  DO J=JSTGLO,JSTGLO+IEND-IST+1
+                  DO J=JSTGLO,JSTGLO+IEND-IST
                     ZREAL(J)=ZGP(J-JSTGLO+1,IFLDPT(JF))
                   ENDDO  
                 ENDDO

@@ -48,7 +48,7 @@
       USE YOMLAP   , ONLY : NVALUE
       USE YOMSP    , ONLY : SPT      ,SPSP
       USE YOMJG    , ONLY : FP2TPS
-      USE YOMMP    , ONLY : MYSETB   ,NPTRSV   ,NSPEC2V
+      USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
 
       IMPLICIT LOGICAL(L)
 
@@ -77,7 +77,7 @@
 !           ------------------------------
 
       DO JSP=1,NSPEC2V
-        IN=NVALUE(JSP+NPTRSV(MYSETB)-1)
+        IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
 
 
         ZTPS(1:NFLEVG) = ZSPTG(1:NFLEVG,JSP)

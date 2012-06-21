@@ -12,6 +12,8 @@ C       Arguments : KNUMER (Entree) ==> Numero d'unite logique cherche;
 C                   KRANG  (Sortie) ==> Rang dans la table des fichiers
 C                                       du logiciel FA (0 si absent).
 C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C

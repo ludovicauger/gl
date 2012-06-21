@@ -29,12 +29,10 @@
 !      Implicit output: eigenvalues and eigenvectors are written to
 !                       file CEVCGL
 !   Externals.   SIM4D
-!   ----------   F02AMF (NAG)
-!                X02AJF (NAG)
+!   ----------   F08JEF (NAG name for LAPACK routine SSTEQR)
 !                PRECOND
 !                WREVECS
 !                XFORMEV
-!                MIO routines
 !                ABOR1
 
 !   Reference.
@@ -72,8 +70,8 @@
 
       type (distributed_vector)  px,pgrad
       real zbeta(kmaxit+1),zdelta(kmaxit),zv(kmaxit,kmaxit),
-     &     zbnds(kmaxit),zwork(kmaxit+1,2),ztheta(kmaxit),
-     &     zq(NBLCGL,NNBCGL),zy(NBLCGL,NNBCGL)
+     &     zbnds(kmaxit),zritz(kmaxit),zwork(kmaxit),ztheta(kmaxit),
+     &     zq(NBLCGL,NNBCGL),zy(NBLCGL,NNBCGL),zsstwrk(2*(kmaxit-1))
       double precision dla,dlb
 
       type (distributed_vector) zg,zd,zx0,zgrad0,zw
@@ -100,10 +98,8 @@
       ENDDO
 
 
-!--- 'zeps' is relative machine precision, 'zeta' is an upper bound on
-!--- the relative error of the gradient.
+!--- 'zeta' is an upper bound on the relative error of the gradient.
 
-      zeps  = X02AJF()
       zeta  = 1e-4
 
       zreqrd = preduc
@@ -228,44 +224,33 @@
 
 !--- determine eigenvalues and eigenvectors of the tri-diagonal problem
 
-      zv(1:iter,1:iter) = 0.
-      do jj=1,iter
-        zv(jj,jj) = 1.
-      enddo
+      zritz(1:iter) = zdelta(1:iter)
+      zwork(1:iter) = zbeta(2:iter+1)
 
-      zwork(1:iter  ,1) = zdelta(1:iter)
-      zwork(2:iter+1,2) = zbeta(2:iter+1)
+      if (iter.ne.1) then
+        call F08JEF ('I',iter,zritz,zwork,zv,kmaxit,zsstwrk,info)
+      else
+        zv(1,1) = 1.0
+      endif
 
-!---  Note: F02AMF is scheduled for withdrawal from the NAG library at
-!---  Mark 18. It is superseded at mark 16 by the LAPACK routine,
-!---  SSTEQR. The following call is currently untested, but should work:
+      if (info.ne.0) then
+        write (NULOUT,*) 'Error in congrad: F08JEF returned info=',info
+        call ABOR1 ('CONGRAD: F08JEF returned non-zero info')
+      endif
 
-!---  if (iter.ne.1) call SSTEQR ('I',iter,zwork(1,1),zwork(2,2),zv,
-!--- +                             kmaxit,zsstwrk,info)
-
-!---  where zsstwrk is an array of at least 2*(kmaxit-1) elements.
-!---  Code an abort if 'info' is nonzero on return. Also, note that
-!---  zeps (and hence X02AJF) are no longer used.
-
-      ifail = 0
-      if (iter.ne.1) call F02AMF (iter,zeps,zwork(1,1),zwork(1,2),zv,
-     &                            kmaxit,ifail)
-
-      write (NULOUT,*) 'congrad: ritz values are: ',
-     &                 (zwork(jj,1),jj=1,iter)
+      write (NULOUT,*) 'congrad: ritz values are: ',zritz(1:iter)
 
 !--- estimate error bounds
 
-      zbndlm = zeta*zwork(iter,1)
+      zbndlm = zeta*zritz(iter)
 
       zbnds(1:iter) = abs(zbeta(iter+1)*zv(iter,1:iter))
-      write (NULOUT,*) 'congrad: error bounds are: ',
-     &                 (zbnds(jj),jj=1,iter)
+      write (NULOUT,*) 'congrad: error bounds are: ',zbnds(1:iter)
 
 !--- Check for exploding Ritz values
 
       if (ingood.gt.0) then
-        if (zwork(itheta1,1).gt.1.01*ztheta1) then
+        if (zritz(itheta1).gt.1.01*ztheta1) then
           iter = iter-1
           write (NULOUT,*) 'congrad stopping: ritz values exploding'
           GOTO 2200
@@ -288,7 +273,7 @@
       if (ingood.gt.0) then
         do jm=iter,1,-1
           if (zbnds(jm).le.zbndlm) then
-            ztheta1 = zwork(jm,1)
+            ztheta1 = zritz(jm)
             itheta1 = jm
             exit
           endif
@@ -338,9 +323,9 @@
 !--- preconditioned Hessian
 
       zbndlm = EVBCGL
-      zbnds(1:iter) = zbnds(1:iter)/zwork(1:iter,1)
+      zbnds(1:iter) = zbnds(1:iter)/zritz(1:iter)
 
-      call wrevecs (kdprob,iter,kmaxit,zwork(1,1),zbnds,zbndlm,zv,zy,zq,
+      call wrevecs (kdprob,iter,kmaxit,zritz,zbnds,zbndlm,zv,zy,zq,
      &              ingood,ztheta)
 
       if (ingood.eq.0) then

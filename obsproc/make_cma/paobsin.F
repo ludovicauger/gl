@@ -327,16 +327,17 @@
 
 !*          2.1         PRESSURE
 
-      ZPRES   = RMDI
-      IPFLG   = 0
-      IPRESCD = NMDI
-      ZGEOP   = RMDI
-      IGFLG   = 0
+      ZPRES     = RMDI
+      IPFLG     = 0
+      IPRESCD   = NMDI
+      ZGEOP     = RMDI
+      IGFLG     = 0
+      LLBIASCPT = .FALSE.
       IF(NBUFRVSE( 47,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 3
       CALL GETPRES(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &             KN,PVALUES,KDIM1,KDIM2,
      &             LLQC,LLBIAS,IOFFSET,
-     &             ZPRES,IPFLG,IPRESCD,ZGEOP,IGFLG                 )
+     &             ZPRES,IPFLG,IPRESCD,ZGEOP,IGFLG,LLBIASCPT)
 !*
 !-----------------------------------------------------------------------
 

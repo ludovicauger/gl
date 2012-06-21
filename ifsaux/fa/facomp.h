@@ -24,6 +24,7 @@ C              servant a calculer laplacien et inverse sont precalcules
 C     JPXNOM = Nombre maximum de caracteres par NOM d'article LFI.
 C     JPXPRF =   "       "    "      "      par PReFixe de champ.
 C     JPXSUF = JPXPRF+JPXNOM.
+C     JPTNIV = Nombre de types de niveaux verticaux (re)connus.
 C     CPDATE = Nom de l'article DATE
 C
 C         Noms des articles contenant les differentes parties du CADRE:
@@ -39,13 +40,35 @@ C
       INTEGER JPNXFA, JPNXCA, JPLDAT, JPNIIL, JPXNIV, JPXTRO, JPXLAT
       INTEGER JPUILA, JPXAU1, JPXLON, JPXAU2, JPXPAH, JPXIND, JPXGEO
       INTEGER JPXCSP, JPXCHA, JPLB1P, JPLB2P, JPCADI, JPCAFS, JPNVER
-      INTEGER JPXPDG, JPXNOM, JPXPRF, JPXSUF
+      INTEGER JPXPDG, JPXNOM, JPXPRF, JPXSUF, JPTNIV
 C
       CHARACTER CPCADI*(*), CPCAFS*(*), CPCARP*(*), CPCACH*(*)
       CHARACTER CPCASL*(*), CPDATE*(*)
 C
+C
+C Reglage de la troncature maximum gerable (JPXTRO)
+C
+#ifdef BIGTRUNC
+C
+C Selectionner l'identificateur BIGTRUNC si les champs spectraux
+C contenus dans les fichiers FA, sont volumineux.
+C 
+      PARAMETER ( JPXTRO=319 )
+#else
+C
+#if  defined ( DEC ) || defined ( RS6K ) || defined ( HPPA ) || defined ( SUN )
+      PARAMETER ( JPXTRO=215 )
+#else
+C     SX4, VPP and CRAY IS DEFAULT
+      PARAMETER ( JPXTRO=319 )
+#endif
+C
+#endif
+C
+C
       PARAMETER ( JPNXFA=20, JPNXCA=20, JPLDAT=11, JPNIIL=-999 )
-      PARAMETER ( JPXNIV=120, JPXTRO=319, JPXLAT=400, JPUILA=5 )
+      PARAMETER ( JPXNIV=120, JPXLAT=400, JPUILA=5 )
+      PARAMETER ( JPTNIV=9 )
       PARAMETER ( JPXAU1=(1+JPXLAT)/2, JPXLON=2*JPXLAT )
       PARAMETER ( JPXAU2=(2*JPXTRO)+4 )
       PARAMETER ( JPXPAH=(8*(8/JPXAU1)+JPXAU1*(JPXAU1/8))

@@ -38,14 +38,21 @@
 !        Original : 87-10-15
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
 !        Modified : 96-02-20 L. Isaksen - NFLEV --> NFLEVG
+!        Modified : 98-07-28 E.Andersson- TOVS control variable
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG   ,NS3D     ,NS2D
-      USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,NVA3D    ,NVA2D
+      USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,NVA3D    ,NVA2D    ,
+     &            NVATOV   ,NVATOVV
+      USE YOMVAR   , ONLY : LTOVSCV
       USE YOMLUN   , ONLY : NULOUT
+      USE YOMDIMO  , ONLY : NOBTOVG
 
-      IMPLICIT LOGICAL(L)
-      REAL PVAZG(KDPROB)
+      IMPLICIT NONE
+      INTEGER, INTENT(IN) :: KDPROB
+      REAL, INTENT(OUT) :: PVAZG(KDPROB)
+      INTEGER I
+     &       ,JFIE,JNM,JLEV,J
 !     ------------------------------------------------------------------
 
 !     1.    3-D FIELDS.
@@ -74,10 +81,18 @@
         ENDIF
       ENDDO
 
+      IF(LTOVSCV) THEN
+        DO JFIE=1,NVATOVV
+          DO J=1,NOBTOVG
+            I=I+1
+            PVAZG(I)=0.
+          ENDDO
+        ENDDO
+      ENDIF
+
       IF(I.NE.NVADIM)THEN
         WRITE(NULOUT,FMT='('' ERROR SUGTO0 '',2I6)')I,NVADIM
         CALL ABOR1('SUGTO0')
       ENDIF
       RETURN
       END SUBROUTINE SUGTO0
-

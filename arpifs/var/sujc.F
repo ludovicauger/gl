@@ -50,20 +50,14 @@
 !*       1.    RESET COST FUNCTION to 0.
 !              -------------------------
 
-      DO JMLOC=1,NUMP
-        DO JVAR=1,NF3D+NFD2D
-          FJCCOST(JVAR,JMLOC)=0.
-        ENDDO
-      ENDDO
+      FJCCOST(:,:)=0.
 
 !      -----------------------------------------------------------
 
 !*       2.    CONTROL OF THE COST FUNCTION
 !              ----------------------------
 
-      DO JVAR=1,NF3D+NFD2D
-        RINCLJC(JVAR)=0.
-      ENDDO
+      RINCLJC(:)=0.
 
 !      -----------------------------------------------------------
 

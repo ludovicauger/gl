@@ -32,6 +32,7 @@
 
 !**   MODIFICATIONS
 !     -------------
+!     Erik Andersson 980612: BgQC for radiances
 
 !     ------------------------------------------------------------------
 
@@ -111,12 +112,13 @@
      &            ICMVNM.EQ.NVNUMB(61)) THEN
             CONTINUE
 !*
-!           3.2   FIRST GUESS CHECK FOR Z/PS/DZ/T/T2M/Q/RH/RH2M
+!           3.2   FIRST GUESS CHECK FOR Z/PS/DZ/T/T2M/Q/RH/RH2M/RAD
 
           ELSEIF(ICMVNM.EQ.NVNUMB( 3) .OR. ICMVNM.EQ.NVNUMB(47)  .OR.
-     &            ICMVNM.EQ.NVNUMB( 4) .OR. ICMVNM.EQ.NVNUMB( 8)  .OR.
-     &            ICMVNM.EQ.NVNUMB(10) .OR. ICMVNM.EQ.NVNUMB(63)  .OR.
-     &            ICMVNM.EQ.NVNUMB( 5) .OR. ICMVNM.EQ.NVNUMB( 7)) THEN
+     &            ICMVNM.EQ.NVNUMB( 4) .OR. ICMVNM.EQ.NVNUMB( 8) .OR.
+     &            ICMVNM.EQ.NVNUMB(10) .OR. ICMVNM.EQ.NVNUMB(63) .OR.
+     &            ICMVNM.EQ.NVNUMB( 5) .OR. ICMVNM.EQ.NVNUMB( 7) .OR.
+     &            ICMVNM.EQ.NVNUMB(50)) THEN
             CALL FGCHK(ROBSAR(ICURPO+1),ICMRLN,ISQN)
 !*
 !           3.3   VARIABLE MISSING FROM FIRST GUESS CHECK

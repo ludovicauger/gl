@@ -19,7 +19,8 @@ int (*pack_func_list[])
   pcma_5_driver,  /* Method 5 : Same as 2, but also compresses small numbers [1..255] */
   pcma_6_driver,  /* Method 6 : Same as 2, but also compresses small numbers [1..65535] */
   pcma_7_driver,  /* Method 7 : Same as 2, but compresses via 3 most frequent numbers (excl. ZERO & RMDI) */
-  pcma_8_driver,  /* Method 0 : uint zero off packing */
+  pcma_8_driver,  /* Method 8 : uint zero off packing */
+  pcma_9_driver,  /* Method 9 : repeated word */
   NULL            /* End of function list */
 };
 
@@ -48,6 +49,7 @@ pcma(        FILE *fp_in,
   case 6:
   case 7:
   case 8:
+  case 9:
     if (sizeof(double)/sizeof(unsigned int) != 2) {
       /* Error : There ain't exactly two uint words per double word */
       rc = -2;

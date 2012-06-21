@@ -8,6 +8,7 @@
    Author:   Sami Saarinen, ECMWF, 12/12/1997
 
    Revised:  Sami Saarinen, ECMWF,  5/ 4/1998 : -D and -n flags added.
+             Sami Saarinen, ECMWF, 13/ 8/1998 : MBOX_DIV via getenv()
 
  */
 
@@ -134,11 +135,33 @@ pseudo_main_(int *argc,
   int debug = 0;
   unsigned char mr2dsk = 0;
   int rc = 0;
-
-  MPE_BARRIER(&rc);
+  int msg = 0;
+  int msglen = 1;
+  int msgtype = 1;
+  int root = 1;
 
   nproc = MPE_NPROC();
   myproc = MPE_MYRANK();
+
+  /* MPE_BARRIER(&rc); */
+  {
+    int msg = 0;
+    int msglen = 1;
+    int msgtype = 1;
+    int root = 1;
+    int comm = 0;
+    int sync = 0;
+    int block = 0;
+    int tag = 1998;
+    int recv_len, recv_from, recv_tag;
+
+    if (myproc == 1) {
+      BCAST(&msg, msglen, msgtype, root);
+    }
+    else {
+      RECV(&msg, msglen, msgtype, root);
+    }
+  }
 
   program = argv0;
   p = strrchr(program,'/');
@@ -168,6 +191,10 @@ pseudo_main_(int *argc,
 
   virtual_PEs();
 
+  p = getenv("MBOX_DIV");
+  if (p) MBOX_DIV = atoi(p);
+  if (MBOX_DIV < 2) MBOX_DIV = 2;
+
   p = getenv("VPP_MBX_SIZE");
   if (p) mailbox_size = atoi(p)/MBOX_DIV;
 
@@ -178,7 +205,7 @@ pseudo_main_(int *argc,
     printf("%d: readsize=%d, writesize=%d\n",myproc,readsize,writesize);
     printf("%d: prealloc=%d, extent=%d, vnproc=%d\n",myproc,prealloc,extent,vnproc);
     printf("%d: lockstep=%d\n",myproc,lockstep);
-    printf("%d: mailbox_size to be used=%d\n",myproc,mailbox_size);
+    printf("%d: mailbox_size to be used=%d, MBOX_DIV=%d\n",myproc,mailbox_size,MBOX_DIV);
   }
 
   mr2dsk = (strcmp(program,"mrfs2disk") == 0) ? 1 : 0;

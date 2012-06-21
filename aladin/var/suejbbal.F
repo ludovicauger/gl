@@ -76,7 +76,7 @@
         WRITE(NULOUT,*) ' Tides treatment in spectral space (ECOSTRAJG)'
       ELSEIF(CDJBTYPE=='STABAL96') THEN
         WRITE(NULOUT,*) ' Statistical linear balance (BALSTAT)'
-        CALL ABOR1('NOT YET IMPLEMENTED FOR ALADIN') 
+!        CALL ABOR1('NOT YET IMPLEMENTED FOR ALADIN') 
       ELSE
         CALL ABOR1('Unknown Jb balance config')
       ENDIF

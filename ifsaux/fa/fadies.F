@@ -9,6 +9,8 @@ C    Arguments : KREP   (Sortie) ==> Code-reponse du sous-programme;
 C                KNUMER (Entree) ==> Numero de l'unite logique;
 C     (Tableau)  KDATEF (Sortie) ==> Date elle-meme (JPLDAT mots).
 C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C

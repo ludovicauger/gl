@@ -46,7 +46,7 @@
  
 
       USE PARRINT  , ONLY : JPRADCT
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB
+      USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
       USE YOMDIM   , ONLY : NDGENL   ,NDLON
       USE YOMLUN   , ONLY : NULERR
       USE YOMTAG   , ONLY : MTAGRCBDY
@@ -95,9 +95,9 @@
 
 
         DO JA=MYSETA-1,MYSETA+1
-          IF( JA.LT.1.OR.JA.GT.NPROCA ) CYCLE
+          IF( JA.LT.1.OR.JA.GT.NPRGPNS ) CYCLE
           IF( JJPASS.EQ.2.AND.JA.NE.MYSETA ) CYCLE
-          DO JB=1,NPROCB
+          DO JB=1,NPRGPEW
             IF( JJPASS.EQ.2.AND.JB.NE.MYSETB) CYCLE
             IF( NRCSNDT(JB,JA-MYSETA).EQ.0 )THEN
               CYCLE
@@ -187,7 +187,7 @@
               ENDIF
 
               ITAG=mtagrcbdy+1
-              ISEND=(JB-1)*NPROCA+JA
+              CALL SET2PE(ISEND,JA,JB,0,0)
               IF( JJPASS.EQ.1.AND.IPOS.GT.0 )THEN
                 call mpe_send(ZBUF,ipos,mrealt,nprcids(isend),itag,0,0,
      &           0,ierr)
@@ -205,9 +205,9 @@
 
 
         DO JA=MYSETA-1,MYSETA+1
-          IF( JA.LT.1.OR.JA.GT.NPROCA ) CYCLE
+          IF( JA.LT.1.OR.JA.GT.NPRGPNS ) CYCLE
           IF( JJPASS.EQ.2.AND.JA.NE.MYSETA ) CYCLE
-          DO JB=1,NPROCB
+          DO JB=1,NPRGPEW
             IF( JJPASS.EQ.2.AND.JB.NE.MYSETB) CYCLE
             IF( NRCRCVT(JB,JA-MYSETA).EQ.0 )THEN
               CYCLE
@@ -222,7 +222,7 @@
      &       THEN
 
               ITAG=mtagrcbdy+1
-              IRECV=(JB-1)*NPROCA+JA
+              CALL SET2PE(IRECV,JA,JB,0,0)
               IF( JJPASS.EQ.1 )THEN
                 call mpe_recv(ZBUF,IBUFLEN,mrealt,nprcids(irecv),itag,0,
      &           0,0,ilrecv,ircvid,ircvtg,ierr)

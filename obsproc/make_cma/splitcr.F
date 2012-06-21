@@ -141,7 +141,8 @@
       USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
      &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
      &            EPSMAC
-      USE YOMBOCTP , ONLY : NBOTPAOB ,NBPAST01
+      USE YOMBOCTP , ONLY : NBOTSATO ,NBOTSATS ,NBOTERS1 ,NBOTPAOB ,
+     &            NBPAST01
       USE YOMCIOD  , ONLY : CTEMPBF  ,CBUGEN
       USE YOMIOD   , ONLY : NOUT     ,NTEMPBF  ,NBUGEN   ,NIORQTYP ,
      &            NFILETYP
@@ -272,16 +273,13 @@
 !                       KEY ARE NOT DEFINED IN THE SETUP YET, HENCE
 !                       HARDCODED
 
-!     IF(KEYI(NKYTYP).EQ.NBOTSATO.OR.
-!    1   KEYI(NKYTYP).EQ.NBOTSATS.OR.
-!    2   KEYI(NKYTYP).EQ.NBOTERS1    )      THEN
-        IF(KEYI(NKYTYP).EQ. 2.OR.
-     &   KEYI(NKYTYP).EQ. 3.OR.
-     &   KEYI(NKYTYP).EQ.12    ) THEN
+        IF(KSEC1I(NS1006).EQ.NBOTSATO.OR.
+     1     KSEC1I(NS1006).EQ.NBOTSATS.OR.
+     2     KSEC1I(NS1006).EQ.NBOTERS1    )      THEN
           KEYO(NKYSID) = NINT(PVALUES(IREP+KPSTID))
         ELSE
           IF(KSEC1I(NS1006).EQ.NBOTPAOB.AND.
-     &     KSEC1I(NS1007).EQ.NBPAST01     ) THEN
+     &       KSEC1I(NS1007).EQ.NBPAST01     ) THEN
             CLSTAT='PAOB     '
           ELSE
             CLSTAT='         '
@@ -294,7 +292,7 @@
               ISTID        = NINT(PVALUES(IREP+KPSTID ))
               WRITE(CLSTAT,'(I5.5)') ISTID
             ELSEIF(KSTY.EQ. 6.OR.
-     &              KSTY.EQ.11    ) THEN
+     &             KSTY.EQ.11    ) THEN
               ICH          = NINT(PVALUES(IREP+KPSTID ))
               ILEN         = MOD(ICH,1000)
               ICPOS        = ICH/1000
@@ -303,6 +301,7 @@
               WRITE(NOUT,'(''0ERROR IN SUBROUTINE SPLITCR'')')
               WRITE(NOUT,'('' UNKNOWN BUFR CLASS'')')
               WRITE(NOUT,'('' KTDEXPI(KPSTID)='',I10)') KTDEXPI(KPSTID)
+              WRITE(NOUT,'('' KSTY           ='',I10)') KSTY
               CALL ENDRUN
             ENDIF
           ENDIF

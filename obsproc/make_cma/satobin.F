@@ -424,39 +424,43 @@
 
 !*          2.1         PRESSURE AND ITS FLAG
 
-      ZPRES   = RMDI
-      IPFLG   = 0
-      IPRESCD = NMDI
-      ZGEOP   = RMDI
-      IGFLG   = 0
+      ZPRES     = RMDI
+      IPFLG     = 0
+      IPRESCD   = NMDI
+      ZGEOP     = RMDI
+      IGFLG     = 0
+      LLBIASCPT = .FALSE.
       IF(NBUFRVSE( 47,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 220
       CALL GETPRES(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &             KN,PVALUES,KDIM1,KDIM2,
      &             LLQC,LLBIAS,IOFFSET,
-     &             ZPRES,IPFLG,IPRESCD,ZGEOP,IGFLG                 )
+     &             ZPRES,IPFLG,IPRESCD,ZGEOP,IGFLG,LLBIASCPT)
 
 !*          2.2         WIND DIRECTION AND SPEED
 
  220  CONTINUE
-      ZDIR    = RMDI
-      ZSPD    = RMDI
-      IDIFLG  = 0
-      ISPFLG  = 0
+      ZDIR      = RMDI
+      ZSPD      = RMDI
+      IDIFLG    = 0
+      ISPFLG    = 0
+      LLBIASCWT = .FALSE.
       IF(NBUFRVSE( 48,KBCDSQNO,KBOTSQNO).EQ.0.AND.
      &   NBUFRVSE( 49,KBCDSQNO,KBOTSQNO).EQ.0     )        GO TO 230
       CALL GETWDF(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &            KN,PVALUES,KDIM1,KDIM2,
-     &            LLQC,LLBIAS,IOFFSET,ZDIR,ZSPD,IDIFLG,ISPFLG     )
+     &            LLQC,LLBIAS,IOFFSET,
+     &            ZDIR,ZSPD,IDIFLG,ISPFLG,LLBIASCWT)
 
 !*          2.3         AIR TEMPERATURE
 
  230  CONTINUE
-      ZTEMP   = RMDI
-      ITEMFLG = 0
+      ZTEMP     = RMDI
+      ITEMFLG   = 0
+      LLBIASCTT = .FALSE.
       IF(NBUFRVSE(  8,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 3
       CALL GETTEMP(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &             KN,PVALUES,KDIM1,KDIM2,
-     &             LLQC,LLBIAS,IOFFSET,ZTEMP,ITEMFLG               )
+     &             LLQC,LLBIAS,IOFFSET,ZTEMP,ITEMFLG,LLBIASCTT)
 !*
 !-----------------------------------------------------------------------
 

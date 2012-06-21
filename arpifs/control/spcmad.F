@@ -3,13 +3,12 @@
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSMAX    ,
      &            NSPEC2   ,NUMP
-      USE YOMCT0   , ONLY : NPROCB   ,NMESSP   ,LMLTTH   ,LSIDG    ,
-     &            LMESSP
+      USE YOMCT0   , ONLY : NMESSP   ,NPRTRV   ,LSIDG    ,LMESSP
       USE YOMMUL   , ONLY : M
       USE YOMLAP   , ONLY : MYMS
       USE YOMSP    , ONLY : SPAUX    ,SPVOR    ,SPDIV    ,SPT      ,
      &            SPQ      ,SPSV     ,SPSP
-      USE YOMMP    , ONLY : MYSETB   ,NPTRMF   ,NSPSTAF  ,NPSP     ,
+      USE YOMMP    , ONLY : MYSETN   ,NPTRMF   ,NSPSTAF  ,NPSP     ,
      &            NSPEC2V  ,NSPEC2VF
       USE YOMDYN   , ONLY : LIMPF
 
@@ -92,6 +91,8 @@
         ENDIF    
 
         IF (LMESSP) THEN
+          
+          CALL GSTATS(36,0)
 
 !         Transpose spectral data to vertical columns
 !         Vorticity is only required if LIMPF=.T.
@@ -101,7 +102,7 @@
 !           Copies of surface pressure and temperature are required 
 !           on all PE's
 
-            IF(NPROCB.GT.1) CALL BRPTOB(SPSP,SPT,ZSPTALLG)
+            IF(NPRTRV.GT.1) CALL BRPTOB(SPSP,SPT,ZSPTALLG)
             IM=-999
             CALL SPCHORAD(CDCONF,IM,1,NSPEC2,SPVOR,SPDIV,SPT,SPQ,SPSV,
      &                    SPSP,SPAUX,ZSPTALLG)
@@ -121,15 +122,19 @@
           IBUFLEN=MAX((I3DF*NFLSUR+NPSP)*NSPEC2,(I3DF*NFLEVG+1)*
      &      ISPEC2V)
 
+          CALL GSTATS(36,2)
+          CALL GSTATS(86,0)
           CALL TRMTOS(SPVOR,SPDIV,SPT,ZDUM,ZDUM,SPSP,
      &                ZSPVORG,ZSPDIVG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,
      &                IBUFLEN,ITYPE,LLONEM)
 
+          CALL GSTATS(86,2)
+          CALL GSTATS(36,3)
           IF (LLONEM) THEN
 
 !           Each zonal wave number has to be treated separately
 
-            DO JMLOCF=NPTRMF(MYSETB),NPTRMF(MYSETB+1)-1
+            DO JMLOCF=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
               IM=MYMS(JMLOCF)
               ISTA=NSPSTAF(IM)
               IEND=ISTA+2*(NSMAX+1-IM)-1
@@ -154,20 +159,19 @@
 
 !         Transpose spectral data back to level structure
 
+          CALL GSTATS(36,1)
+          CALL GSTATS(86,3)
           CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,
      &                SPVOR,SPDIV,SPT,ZDUM,ZDUM,SPSP,IBUFLEN,ITYPE,
      &                LLONEM,.FALSE.)
-
-        ELSE
+          CALL GSTATS(86,1)
+         ELSE
           DO
             ICOUNT=INCINT(M,1)
             IF(ICOUNT.GT.NUMP) EXIT
             IM=MYMS(ICOUNT)
             ISTA=NSPSTAF(IM)
             IEND=ISTA+2*(NSMAX+1-IM)-1
-            IF(LMLTTH) THEN
-              CALL BUFUSER(78,IM)
-            ENDIF
             IF (CDCONF.NE.'P') THEN
 !cli          CALL SPCHORAD(CDCONF,IM,ISTA,IEND,SPVOR,SPDIV,SPT,SPQ,
 !cli &                      SPSV,SPSP,SPAUX,ZSPTALLG)

@@ -30,9 +30,9 @@
      &                LDDER)
 
 
-      USE YOMDIM   , ONLY : NFPASS   ,LGPQ     ,LGPL     ,LGPI     ,
-     &            LGPA     ,LSPQ     ,LSPL     ,LSPI     ,LSPA
-      USE YOMFPC   , ONLY : NFPDOM   ,LFPUVKP
+      USE YOMDIM   , ONLY : NFPASS
+      USE YOMFPC   , ONLY : NFPDOM   ,LFPUVKP ,LFPGPQ   ,LFPGPL   ,
+     &            LFPGPI   ,LFPGPA
 
 #ifdef DOC
 
@@ -266,6 +266,7 @@
 !        Modified : 95-01-20 Thierry Bergot (spectral filtering for all
 !                   3D fields if LDDER=.TRUE., except wind component and Psi/Khi)
 !    R. El Khatib : 97-06-02  3 NH fields
+!    R. El Khatib : 98-12-11 Cleanup pp of liquid water
 !     ------------------------------------------------------------------
 #endif
 
@@ -390,19 +391,19 @@
           KTPP=IPTR
           IPTR=IPTR+KPROMA*KLEVTEMP
         ENDIF
-        IF (LDSHUM.AND.LSPQ) THEN
+        IF (LDSHUM.AND..NOT.LFPGPQ) THEN
           KQPP=IPTR
           IPTR=IPTR+KPROMA*KLEVSHUM
         ENDIF
-        IF (LDLWAT.AND.LSPL) THEN
+        IF (LDLWAT.AND..NOT.LFPGPL) THEN
           KWPP=IPTR
           IPTR=IPTR+KPROMA*KLEVLWAT
         ENDIF
-        IF (LDSNOW.AND.LSPI) THEN
+        IF (LDSNOW.AND..NOT.LFPGPI) THEN
           KSPP=IPTR
           IPTR=IPTR+KPROMA*KLEVSNOW
         ENDIF
-        IF (LDCLFR.AND.LSPA) THEN
+        IF (LDCLFR.AND..NOT.LFPGPA) THEN
           KAPP=IPTR
           IPTR=IPTR+KPROMA*KLEVCLFR
         ENDIF
@@ -489,19 +490,19 @@
           KTPP=IPTR
           IPTR=IPTR+KPROMA*KLEVTEMP
         ENDIF
-        IF (LDSHUM.AND.LSPQ) THEN
+        IF (LDSHUM.AND..NOT.LFPGPQ) THEN
           KQPP=IPTR
           IPTR=IPTR+KPROMA*KLEVSHUM
         ENDIF
-        IF (LDLWAT.AND.LSPL) THEN
+        IF (LDLWAT.AND..NOT.LFPGPL) THEN
           KWPP=IPTR
           IPTR=IPTR+KPROMA*KLEVLWAT
         ENDIF
-        IF (LDSNOW.AND.LSPI) THEN
+        IF (LDSNOW.AND..NOT.LFPGPI) THEN
           KSPP=IPTR
           IPTR=IPTR+KPROMA*KLEVSNOW
         ENDIF
-        IF (LDCLFR.AND.LSPA) THEN
+        IF (LDCLFR.AND..NOT.LFPGPA) THEN
           KAPP=IPTR
           IPTR=IPTR+KPROMA*KLEVCLFR
         ENDIF
@@ -655,19 +656,19 @@
 
       IPTR=IPDG
 
-      IF (LDSHUM.AND.LGPQ) THEN
+      IF (LDSHUM.AND.LFPGPQ) THEN
         KQPP=IPTR
         IPTR=IPTR+KPROMA*KLEVSHUM
       ENDIF
-      IF (LDLWAT.AND.LGPL) THEN
+      IF (LDLWAT.AND.LFPGPL) THEN
         KWPP=IPTR
         IPTR=IPTR+KPROMA*KLEVLWAT
       ENDIF
-      IF (LDSNOW.AND.LGPI) THEN
+      IF (LDSNOW.AND.LFPGPI) THEN
         KSPP=IPTR
         IPTR=IPTR+KPROMA*KLEVSNOW
       ENDIF
-      IF (LDCLFR.AND.LGPA) THEN
+      IF (LDCLFR.AND.LFPGPA) THEN
         KAPP=IPTR
         IPTR=IPTR+KPROMA*KLEVCLFR
       ENDIF

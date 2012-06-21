@@ -1,6 +1,6 @@
       SUBROUTINE OBSHORAD(
      & KGL1,KGL2,KIBUFP1,KSTOSQN,KENOSQN,KASLB1,KPROMB,KPROMBMP,
-     & POBB1)
+     & KOBB1,POBB1)
 
 !     *OBSHORAD* - Horizontal interpolation of the model variables
 !                  from grid points to observation points (adjoint part)
@@ -60,7 +60,7 @@
       IMPLICIT LOGICAL(L)
 
 
-      REAL POBB1 (KASLB1,NFLDOBB1,NOBB1)
+      REAL POBB1 (KASLB1,NFLDOBB1,KOBB1)
 
       INTEGER,INTENT(IN) :: KIBUFP1(NDGSA:NDGEN)
       INTEGER,INTENT(IN) :: KGL1,KGL2
@@ -106,6 +106,8 @@
 !    --------------------------------------------------------------------
 !*       1. PRESET
 !           ------
+
+      CALL GSTATS(44,0)
 
       ITS = NTSLOTNO
 
@@ -223,6 +225,8 @@
 !*      2.2  EXCHANGE OBS.EQ.
 
       IF (LMESSP) THEN
+        CALL GSTATS(44,2)
+        CALL GSTATS(94,0)
         CALL MPOBSEQAD(KPROMB  ,KPROMBMP,
      &                 ZSLU    ,ZSLV    ,ZSLT    ,ZSLQ    ,ZSLO3  ,
      &                 ZSLCLW  ,ZSLCIW  ,ZSLCC   ,
@@ -235,6 +239,8 @@
      &                 ZSLDLMP ,ZSLDMMP ,
      &                 ZSLTSMP ,ZSLWSMP ,ZSLSNMP ,ZSLZ0MP ,ZSLWLMP)
 
+        CALL GSTATS(94,1)
+        CALL GSTATS(44,3)
       ELSE
         ZSLU(:,:)  = ZSLUMP(:,:)
         ZSLV(:,:)  = ZSLVMP(:,:)
@@ -280,6 +286,8 @@
       CALL SLINTAD(
      & KSTOSQN,KENOSQN,KPROMB,KGL1,KGL2,KIBUFP1,KASLB1,
      & ZLAT    ,ZLON    ,POBB1   ,ZSL)
+
+      CALL GSTATS(44,1)
 
 !    -------------------------------------------------------------------
 

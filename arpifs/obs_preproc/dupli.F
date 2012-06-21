@@ -81,7 +81,7 @@
       USE YOMNMEV  , ONLY : ND1EVENT
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
       USE YOMMPI   , ONLY : MREALT
-      USE ecsort   , ONLY : keysort
+      USE ECSORT   , ONLY : KEYSORT
 
       IMPLICIT LOGICAL(L)
 

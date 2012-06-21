@@ -138,7 +138,7 @@
         ENDIF
       ENDIF
 
-!*          1.1.5       SSMI OBS. FILE
+!*          1.1.5       SSMI/TRMM OBS. FILE
 
       IF(KPASS.EQ.5)                        THEN
         IF(LSSMIF(KSLOT))                     THEN

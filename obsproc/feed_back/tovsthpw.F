@@ -199,6 +199,10 @@
         WRITE(NOUT,'('' EMPTY (NO BODY) CMA REPORT'')')
         WRITE(NOUT,'('' LATITUDE = '',F10.2)') ZLAT
         WRITE(NOUT,'('' LONGITUDE= '',F10.2)') ZLON
+        WRITE(NOUT,'('' BUFR/CMA TYPE: '',2I10)')
+     &                  KBOBTYP,KCOBTYP
+        WRITE(NOUT,'('' BUFR/CMA SUB/CODE TYPE: '',2I10)')
+     &                  KBCDTYP,KCCDTYP
       ENDIF
 
 !*          3.2.2       SEE IF THICKNESS/PWC PRESENT
@@ -362,8 +366,9 @@
       LLPSVAR =.FALSE.
       LLPSPRE =.FALSE.
       IPPOS   = 0
+      LLNWBITM=.TRUE.
       CALL DATESFD(ZCENTRE,ZAPLIC,
-     &             PCMAREP,KCMAREP,
+     &             PCMAREP,KCMAREP,LLNWBITM,
      &             KTDLSTO,NPELEM,KTDLENO,PVALUES,NPVALS,KVLENO,
      &             IPOS,ILVPOS,LLDELAY,KDATA,NPDREP,IDPOS,
      &             LLPSVAR,LLPSPRE,IPPOS)

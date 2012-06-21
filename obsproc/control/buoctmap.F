@@ -66,7 +66,9 @@
       USE YOMBOCTP , ONLY :
      &            NBERST01 ,NBERST02 ,NBERST03 ,NBOTERSQ ,NBER01SQ ,
      &            NBER02SQ ,NBER03SQ ,NBOTPAOB ,NBPAST01 ,NBOTPASQ ,
-     &            NBPA01SQ
+     &            NBPA01SQ ,NBUSSTTR ,NBUSTRSQ ,NBUSSTRS ,NBUSRSSQ ,
+     &            NBSSTHT5 ,NBSHT5SQ ,NBSSSTTR ,NBSSTRSQ ,NBSSSTTI ,
+     &            NBSSTISQ
 
 #include "implic.h"
       CHARACTER*(*)
@@ -214,7 +216,17 @@
           ELSEIF(KCDTYP.EQ.NBUSSTTE)               THEN
             KCDSQNO = NBUSTESQ
 
-!*          2.3.8  NOT KNOWN SUBTYPE
+!*          2.3.8  ROCOB TEMP
+
+          ELSEIF(KCDTYP.EQ.NBUSSTTR)               THEN
+            KCDSQNO = NBUSTRSQ
+
+!*          2.3.9  SHIP ROCOB TEMP
+
+          ELSEIF(KCDTYP.EQ.NBUSSTRS)               THEN
+            KCDSQNO = NBUSRSSQ
+
+!*          2.3.10 NOT KNOWN SUBTYPE
 
           ELSE
             WRITE(KOUT,'(''0ERROR IN SUBROUTINE BUOCTMAP'')')
@@ -231,14 +243,35 @@
 
 !*          2.4.1  HIGH RESOLUTION TOVS
 
+
+!*          2.4.1.1STANDARD TOVS
+
           IF(KCDTYP.EQ.NBSSTHT1)                    THEN
             KCDSQNO = NBSHT1SQ
           ELSEIF(KCDTYP.EQ.NBSSTHT2)               THEN
             KCDSQNO = NBSHT2SQ
+
+!*          2.4.1.2RTOVS
+
           ELSEIF(KCDTYP.EQ.NBSSTHT3)               THEN
             KCDSQNO = NBSHT3SQ
+
+!*          2.4.1.3ATOVS
+
           ELSEIF(KCDTYP.EQ.NBSSTHT4)               THEN
             KCDSQNO = NBSHT4SQ
+          ELSEIF(KCDTYP.EQ.NBSSTHT5)               THEN
+            KCDSQNO = NBSHT5SQ
+
+!*          2.4.1.4TRMM
+
+          ELSEIF(KCDTYP.EQ.NBSSSTTR)               THEN
+            KCDSQNO = NBSSTRSQ
+
+!*          2.4.1.5TMI
+
+          ELSEIF(KCDTYP.EQ.NBSSSTTI)               THEN
+            KCDSQNO = NBSSTISQ
 
 !*          2.4.2  PAOB
 
@@ -577,7 +610,17 @@
           ELSEIF(KCDSQNO.EQ.NBUSTESQ)              THEN
             KCDTYP = NBUSSTTE
 
-!*          4.3.8  NOT KNOWN SUBTYPE SEQUENCE NUMBER
+!*          4.3.8  ROCOB TEMP
+
+          ELSEIF(KCDSQNO.EQ.NBUSTRSQ)              THEN
+            KCDTYP = NBUSSTTR
+
+!*          4.3.9  SHIP ROCOB TEMP
+
+          ELSEIF(KCDSQNO.EQ.NBUSRSSQ)              THEN
+            KCDTYP = NBUSSTRS
+
+!*          4.3.10 NOT KNOWN SUBTYPE SEQUENCE NUMBER
 
           ELSE
             WRITE(KOUT,'(''0ERROR IN SUBROUTINE BUOCTMAP'')')
@@ -594,14 +637,35 @@
 
 !*          4.4.1  HIGH RESOLUTION TOVS
 
+
+!*          4.4.1.1STANDARD TOVS
+
           IF(KCDSQNO.EQ.NBSHT1SQ)                   THEN
             KCDTYP = NBSSTHT1
           ELSEIF(KCDSQNO.EQ.NBSHT2SQ)              THEN
             KCDTYP = NBSSTHT2
+
+!*          4.4.1.2RTOVS
+
           ELSEIF(KCDSQNO.EQ.NBSHT3SQ)              THEN
             KCDTYP = NBSSTHT3
+
+!*          4.4.3.3ATOVS
+
           ELSEIF(KCDSQNO.EQ.NBSHT4SQ)              THEN
             KCDTYP = NBSSTHT4
+          ELSEIF(KCDSQNO.EQ.NBSHT5SQ)              THEN
+            KCDTYP = NBSSTHT5
+
+!*          4.4.3.4TRMM
+
+          ELSEIF(KCDSQNO.EQ.NBSSTRSQ)              THEN
+            KCDTYP = NBSSSTTR
+
+!*          4.4.3.4TRMM
+
+          ELSEIF(KCDSQNO.EQ.NBSSTISQ)              THEN
+            KCDTYP = NBSSSTTI
 
 !*          4.4.2  PAOB
 

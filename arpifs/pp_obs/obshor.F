@@ -197,7 +197,7 @@
 !    --------------------------------------------------------------------
 !*       1. PRESET.
 !           ------
-
+      CALL GSTATS(43,0)
       ITS = NTSLOTNO
 
 !*       1.1   EXTRACT LAT., LON., OBS. TYPE AND OBS. NUMBERS
@@ -340,6 +340,7 @@
         ENDDO
       ENDIF
 
+      CALL GSTATS(43,1)
 !    -------------------------------------------------------------------
 !*        3. INSERT INTERPOLATED VARIABLES IN GOMU ETC.
 !            ------------------------------------------
@@ -349,6 +350,7 @@
 !*       3.1  EXCHANGE OBS.EQ.
 
       IF (LMESSP) THEN
+        CALL GSTATS(93,0)
         CALL MPOBSEQ(
      &    KPROMB,KPROMBMP,IOBTYP,IOBNUM,IOBNUMA,LDMVO5,
      &    ZSLU     ,ZSLV     ,ZSLT     ,ZSLQ     ,ZSLO3   ,
@@ -359,6 +361,7 @@
      &    ZSLVEGE  ,ZSLPRWA  ,ZSLPRSN  ,ZSLARG   ,ZSLSAB  ,
      &    ZSLHV    ,ZSLZ0H   ,ZSLOROG  ,ZSLDL    ,ZSLDM   ,
      &    ZSLXTS   ,ZSLXWS   ,ZSLXWP   ,ZSLXSN   ,ZSLXTP  )
+        CALL GSTATS(93,1)
 
 
 !*       3.2  INSERT OBS EQ. IN GOM..  ARRAYS.
@@ -377,5 +380,6 @@
       ENDIF
 
 !    -------------------------------------------------------------------
+
       RETURN
       END SUBROUTINE OBSHOR

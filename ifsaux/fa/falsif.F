@@ -1,5 +1,4 @@
       SUBROUTINE FALSIF ( KREP, KNUMER, CDIDEN )
-CBIB * copy  FACOM0
 #include "facom0.h"
 C****
 C        Sous-programme renvoyant le NOM de l'Identificateur
@@ -10,7 +9,8 @@ C    Arguments : KREP   (Sortie) ==> Code-reponse du sous-programme;
 C                KNUMER (Entree) ==> Numero de l'unite logique;
 C                CDIDEN (Sortie) ==> Nom de l'identificateur.
 C
-CBIB * copy  FACOM1
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
@@ -22,7 +22,6 @@ C
 C
       CHARACTER CDIDEN*(*)
 C
-CBIB * copy  FACOM2
 #include "facom2.h"
 C**
 C     1.  -  CONTROLES ET INITIALISATIONS.

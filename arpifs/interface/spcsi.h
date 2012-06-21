@@ -2,7 +2,7 @@
      &                 PSPDIVG,PSPTG,PSPSPG)
 
 
-      USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NPROCM   ,NPTRSV   ,
+      USE YOMMP    , ONLY : MYSETV   ,MYSETW   ,NPROCM   ,NPTRSV   ,
      &            NPTRSVF  ,NPSP
       USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
       USE YOMLUN   , ONLY : NULOUT

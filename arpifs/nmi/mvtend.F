@@ -5,7 +5,7 @@
      &            NTPEC2
       USE YOMSPTT  , ONLY : SPTVOR   ,SPTDIV   ,SPTT     ,SPTSP
       USE YOMLAP   , ONLY : NATM0
-      USE YOMMP    , ONLY : MYSETA   ,NPROCM
+      USE YOMMP    , ONLY : MYSETW   ,NPROCM
 
 #ifdef DOC
 
@@ -51,7 +51,7 @@
 
 !*  1. vor=div=0 for m=n=0
 
-      IF (MYSETA.EQ.NPROCM(0)) THEN 
+      IF (MYSETW.EQ.NPROCM(0)) THEN 
         DO JK=1,NFLEVL
           SPTVOR(JK,NATM0(0))= 0.
           SPTDIV(JK,NATM0(0))= 0.

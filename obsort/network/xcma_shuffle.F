@@ -25,7 +25,7 @@ c***  Date: 25/3/98
 
       integer, intent(in)  :: obs_vcma(dim1_obs, max_number_of_obs)
       integer, intent(in)  :: obs_cma(dim1_obs, max_number_of_obs)
-      integer, intent(in)  :: sendset(nproc+1), recvset(nproc+1)
+      integer, intent(in)  :: sendset(2,nproc), recvset(2,nproc)
 
       integer, intent(in)  :: cmalength, cmanobs
       real, intent(in)     :: CMA_INPUT_ARRAY(:)
@@ -137,7 +137,8 @@ c--   Copy outgoing data
          is = 0
          icnt = 0
          LL_break = .FALSE.
-         LOOP_SENDSET: do j=sendset(mypair),sendset(mypair+1)-1
+
+         LOOP_SENDSET: do j=sendset(1,mypair),sendset(2,mypair)
             if (obs_vcma(jp_key_proc,j) == mypair) then
                i_ptrcma = obs_vcma(jp_key_ptr,j)
                replen = obs_vcma(jp_key_len,j)
@@ -292,7 +293,7 @@ c
          ir = 0
          icnt = 0
          LL_break = .FALSE.
-         LOOP_RECVSET: do j=recvset(mypair),recvset(mypair+1)-1
+         LOOP_RECVSET: do j=recvset(1,mypair),recvset(2,mypair)
             if (obs_cma(jp_key_proc,j) == mypair) then
                i_ptrcma = obs_cma(jp_key_ptr,j)
                replen = obs_cma(jp_key_len,j)

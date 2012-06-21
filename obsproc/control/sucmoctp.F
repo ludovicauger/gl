@@ -30,6 +30,7 @@
 
 !**   MODIFICATIONS
 !     -------------
+!     10-9-1998 : JN Thepaut : initialisation of the french SYNOR
 
 !-----------------------------------------------------------------------
 
@@ -43,7 +44,7 @@
      &            NCOLBA   ,NCOLBASQ ,NAMDAR   ,NAMDARSQ ,NACARS   ,
      &            NACARSSQ ,NSIMAI   ,NSIMAISQ ,NSATOB   ,NSATOBSQ ,
      &            NSABCT   ,NSTBCD   ,NSTBCDSQ ,NSTB86   ,NSTB86SQ ,
-     &            NSTB87   ,NSTB87SQ ,
+     &            NSTB87   ,NSTB87SQ ,NSYRCD   ,NSYRCDSQ ,
      &            NSST     ,NSSTSQ   ,NDRIBU   ,NDRIBUSQ ,NDRICT   ,
      &            NDRBCD   ,NDRBCDSQ ,NBATHY   ,NBATHYSQ ,NTESAC   ,
      &            NTESACSQ ,NDERS1   ,NDERS1SQ ,NTEMP    ,NTEMPSQ  ,
@@ -101,7 +102,7 @@
 
       NSYNOP   =   1
       NSYNOPSQ =   1
-      NSYNCT   =   6
+      NSYNCT   =   7
 
 !*          1.1.1  SYNOP LAND REPORT
 
@@ -132,6 +133,11 @@
 
       NATSHS   =  24
       NATSHSSQ =   6
+
+!*          1.1.7  FRENCH SYNOP AUTOMATIC LAND REPORT
+
+      NSYRCD   =  15
+      NSYRCDSQ =  7
 
 !*          1.2    AIREP
 
@@ -185,15 +191,15 @@
       NSTB86   =  89
       NSTB86SQ =   2
 
-!*          1.3.3  AMV SATOB REPORT
-
-      NSTB87   =  90
-      NSTB87SQ =   3
-
-!*          1.3.4  SST REPORT
+!*          1.3.3  SST REPORT
 
       NSST     = 188
-      NSSTSQ   =   4
+      NSSTSQ   =   3
+
+!*          1.3.4  AMV SATOB REPORT
+
+      NSTB87   =  90
+      NSTB87SQ =   4
 
 !*          1.4    DRIBU
 
@@ -343,7 +349,7 @@
       NGTHR2   = 212
       NGTHR2SQ =  10
 
-!*          1.7.11 SSMI REPORT
+!*          1.7.11 SSMI/TRMM REPORT
 
       NSSMI    = 215
       NSSMISQ  =  11

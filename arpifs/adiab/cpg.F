@@ -47,6 +47,7 @@
       USE YOMNUD   , ONLY : NFNUDG   ,LNUDG
       USE YOMSNU   , ONLY : XPNUDG
       USE YOMIOP   , ONLY : NG3D95   ,NG2D95   ,NG2DS5
+      USE YOMIOPNH , ONLY : NG3NH95
       USE YOMMASS  , ONLY : XMSPT0   ,LMASCOR
       USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS   ,L2PHYS   ,LOZONE   ,
      &            LRAYFM   ,LRAYFM15 ,LSOLV
@@ -84,14 +85,14 @@
      &            MSLB1U0  ,MSLB1V0  ,
      &            MSLB1T0  ,MSLB1Q0  ,MSLB1PD0 ,MSLB1VD0 ,MSLB1C9  ,
      &            MSLB1SP9 ,MSLB1SP0 ,MSLB1C0  ,MSLB1UZ9 ,MSLB1VZ9 ,
-     &            MSLB1TZ9 ,MSLB1QZ9 ,MSLB1LZ9 ,MSLB1IZ9 ,MSLB1AZ9 ,
-     &            MSLB1O3Z9,MSLB1SVZ9,MSLB1DER
+     &            MSLB1TZ9 ,MSLB1QZ9 ,MSLB1O3Z9,MSLB1LZ9 ,MSLB1IZ9 ,
+     &            MSLB1AZ9 ,MSLB1SVZ9,MSLB1DER
       USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,
      &            MSLB2O31 ,MSLB2L1  ,MSLB2I1  ,MSLB2A1  ,MSLB2PD1 ,
      &            MSLB2VD1 ,MSLB2Y1  ,MSLB2SV1 ,MSLB2SP1 ,MSLB2U0  ,
      &            MSLB2V0  ,MSLB2T0  ,MSLB2SP0 ,MSLB2U9  ,MSLB2V9  ,
-     &            MSLB2T9  ,MSLB2Q9  ,MSLB2L9  ,MSLB2I9  ,MSLB2A9  ,
-     &            MSLB2O39 ,MSLB2SP9 ,MSLB2USI ,MSLB2VSI ,MSLB2TSI ,
+     &            MSLB2T9  ,MSLB2Q9  ,MSLB2O39 ,MSLB2L9  ,MSLB2I9  ,
+     &            MSLB2A9  ,MSLB2SP9 ,MSLB2USI ,MSLB2VSI ,MSLB2TSI ,
      &            MSLB2PDSI,MSLB2VDSI,MSLB2SPSI,MSLB2VVEL,MSLB2URL ,
      &            MSLB2VRL ,MSLB2WRL
 
@@ -294,7 +295,9 @@
 !      Modified 98-01-05 by E. Holm: Ozone in Eulerian model (for assimilation)
 !      Modified 97-11-19 By E. Bazile: Soil freezing (LFGEL IF LSOLV)
 !      Modified 97-11-07 by R. EL Khatib (RT+derivatives computed in GPRT)
+!      Modified 98-01-05 by E. Holm: Ozone in Eulerian model (for assimilation)
 !      Modified 98-01-07 by M. Deque : nudging and PRCORI to APLPAR   
+!      Modified 98-05-26 by E. Holm: Order of ozone in call to LACDYN changed
 !      Modified 98-07-31 by K. YESSAD: cleanings.
 !        - Bug correction in CALL CPUTQY for liquid water/ice in SL.
 !        - Removal of 2TLSL options requiring an anterior point.
@@ -302,7 +305,11 @@
 !        - No longer third dimension to 'NLT9' arrays (removal of VESLA).
 !      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !       - LRPOLE removed from YOMCT0 and 'CALL INIPEX'.
+!      Modified 98-09-01 by P. Le Moigne : LAM case, land sea mask value
+!                           in the extension zone (op only).
 !      Modified 98-10-21 by Z. Bencetic Klaic: control on NTOZ1D
+!      Modified 99-01-04 by P. Le Moigne : LAM case, land sea mask value
+!                           in the extension zone (op only).
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -421,10 +428,10 @@
       REAL ZVT9    (NPROMA,NFLEVG)
       REAL ZTT9    (NPROMA,NFLEVG)
       REAL ZQT9    (NPROMA,NFLEVG)
+      REAL ZO3T9   (NPROMA,NFLEVG)
       REAL ZLT9    (NPROMA,NFLEVG)
       REAL ZIT9    (NPROMA,NFLEVG)
       REAL ZAT9    (NPROMA,NFLEVG)
-      REAL ZO3T9   (NPROMA,NFLEVG)
       REAL ZSVT9   (NPROMA,NFLEVG,NFPASS)
       REAL ZZSPT9   (NPROMA)
       REAL ZTT9L   (NPROMA,NFLEVG)
@@ -722,7 +729,6 @@
       INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
-#include "mgetbuf.h"
       END INTERFACE
 
 !     ------------------------------------------------------------------
@@ -1017,7 +1023,7 @@
 
 !*    2.6.6 Compute max (real wind*map factor)
 
-      IF(LFREIN) THEN
+      IF(.NOT.LSLAG) THEN
         IF(LMESSP) THEN
           DO JLEV=1,NFLEVG
             DO JROF=IST,IEND
@@ -1081,6 +1087,8 @@
           IB1  = MGETBUF(IPCT,IUSE,NBFPSL1,NSLB1,NLOCKSL1,NSLB1EV,
      &     LMLTSK,LLNEWB)
         ENDIF
+      ELSE
+        IB1=1
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -1232,6 +1240,10 @@
 !                                      LTWOTL=.TRUE. and NDPSFI=1)
 
 !     CALL PARAMETERISATIONS
+
+        DO J=IST,IEND
+           ZGP(J,MVFITM)=REAL(NINT(ZGP(J,MVFITM)))
+        ENDDO
 
         IF (LTWOTL) THEN
 
@@ -1737,6 +1749,11 @@
         IFIELDS=NG3D95*NFLEVG+NG2D95
         CALL WRPHTRAJM(NSTEP,IST,IEND,KSTGLO,IPCT,IFIELDS,
      &   ZUT9,ZVT9,ZTT9,ZQT9,ZSPT9)
+        IF (LNHDYN) THEN
+          INHFIELDS=NG3NH95*NFLEVG
+          CALL WRNHTRAJM(NSTEP,IST,IEND,KSTGLO,IPCT,INHFIELDS,
+     &                   ZSPD9,ZSVD9,ZVORT9,ZDIVT9,ZUT9L,ZVT9L)
+        ENDIF
         CALL WRPHTRSF(NSTEP,IST,IEND,KSTGLO,IPCT,NG2DS5,
      &   ZQS,ZGP(1,MTRENU9),ZGP(1,MFSNNU9))
       ENDIF
@@ -1971,12 +1988,12 @@
 !*    7.1   Semi-lagrangian scheme
 
         CALL LACDYN (CDCONF, NPROMA, NPROMNH, IST, IEND, NFPASS, ZDT
-     &   ,ZUT9   ,ZVT9   ,ZTT9   ,ZQT9
-     &   ,ZLT9   ,ZIT9   ,ZAT9   ,ZO3T9
-     &   ,ZSVT9  ,ZSVD9  ,ZSPD9  ,ZDIVT9 ,ZZSPT9
-     &   ,ZTT9L  ,ZTT9M  ,ZSPD9L ,ZSPD9M ,ZSPT9L,ZSPT9M
-     &   ,ZPRE9  ,ZLHU9  ,ZLHV9
-     &   ,PUT0   ,PVT0   ,PTT0   ,PQT0   ,PLT0 ,PIT0 ,PAT0 ,PO3T0
+     &   ,ZUT9   ,ZVT9   ,ZTT9   ,ZQT9   ,ZO3T9  ,ZLT9
+     &   ,ZIT9   ,ZAT9   ,ZSVT9  ,ZSVD9  ,ZSPD9
+     &   ,ZDIVT9 ,ZZSPT9 ,ZTT9L  ,ZTT9M  ,ZSPD9L ,ZSPD9M
+     &   ,ZSPT9L ,ZSPT9M ,ZPRE9
+     &   ,ZLHU9  ,ZLHV9
+     &   ,PUT0   ,PVT0   ,PTT0   ,PQT0   ,PO3T0  ,PLT0 ,PIT0 ,PAT0
      &   ,PSVT0  ,PSVD0  ,PSPD0  ,PDIVT0 ,PSPT0
      &   ,PTT0L  ,PTT0M  ,PSPD0L ,PSPD0M ,ZSPT0L ,ZSPT0M 
      &   ,ZPRE0  ,ZPRE0F ,ZLHU0  ,ZLHV0
@@ -1992,8 +2009,8 @@
      &   ,ZEDOTT9,ZUNLT9 ,ZVNLT9 ,ZTNLT9 ,ZSPNLT9
      &   ,ZSVDNLT9,ZSPDNLT9,ZYNLT9
      &   ,PB1(1,MSLB1U9,IB1) ,PB1(1,MSLB1V9,IB1) ,PB1(1,MSLB1T9,IB1)
-     &   ,PB1(1,MSLB1Q9,IB1) ,PB1(1,MSLB1L9,IB1) ,PB1(1,MSLB1I9,IB1)
-     &   ,PB1(1,MSLB1A9,IB1) ,PB1(1,MSLB1O39,IB1)
+     &   ,PB1(1,MSLB1Q9,IB1) ,PB1(1,MSLB1O39,IB1),PB1(1,MSLB1L9,IB1)
+     &   ,PB1(1,MSLB1I9,IB1) ,PB1(1,MSLB1A9,IB1)
      &   ,PB1(1,MSLB1SV9,IB1),PB1(1,MSLB1C9,IB1)
      &   ,PB1(1,MSLB1VD9,IB1),PB1(1,MSLB1PD9,IB1)
      &   ,PB1(1,MSLB1U0,IB1) ,PB1(1,MSLB1V0,IB1) ,PB1(1,MSLB1T0,IB1)
@@ -2001,8 +2018,8 @@
      &   ,PB1(1,MSLB1VD0,IB1),PB1(1,MSLB1PD0,IB1),PB1(1,MSLB1Y9,IB1)
      &   ,PB1(1,MSLB1SP0,IB1)
      &   ,PB1(1,MSLB1UZ9,IB1),PB1(1,MSLB1VZ9,IB1)
-     &   ,PB1(1,MSLB1TZ9,IB1),PB1(1,MSLB1QZ9,IB1),PB1(1,MSLB1LZ9,IB1)
-     &   ,PB1(1,MSLB1IZ9,IB1),PB1(1,MSLB1AZ9,IB1),PB1(1,MSLB1O3Z9,IB1)
+     &   ,PB1(1,MSLB1TZ9,IB1),PB1(1,MSLB1QZ9,IB1),PB1(1,MSLB1O3Z9,IB1)
+     &   ,PB1(1,MSLB1LZ9,IB1),PB1(1,MSLB1IZ9,IB1),PB1(1,MSLB1AZ9,IB1)
      &   ,PB1(1,MSLB1SVZ9,IB1)
      &   ,PB2(1,MSLB2U1,IB2) ,PB2(1,MSLB2V1,IB2) ,PB2(1,MSLB2T1,IB2)
      &   ,PB2(1,MSLB2Q1,IB2) ,PB2(1,MSLB2L1,IB2) ,PB2(1,MSLB2I1,IB2)
@@ -2350,8 +2367,7 @@
      &   ZVORT9,ZUT9L,ZVT9L)      
       ENDIF
 
-      IF (.NOT.LLADNMI.AND.(LLDIAB.OR.
-     &     (LSIMPH.AND. .NOT.(LTRAJPS.OR.LIOTRPS)))) THEN
+      IF (.NOT.LLADNMI.AND.(LLDIAB.OR.LSIMPH)) THEN
         DO JLEV=0,NFLEVG
           DO JROF=IST,IEND
             ZSTRCU (JROF,JLEV)=ZSTRCU (JROF,JLEV)/PGM(JROF)

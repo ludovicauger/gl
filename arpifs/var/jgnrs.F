@@ -56,9 +56,9 @@
       USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   ,LSPO3
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
      &            SPO3     ,SPSP
-      USE YOMJG    , ONLY : LNOQ     ,LSTABAL  ,NFCEMVO  ,NFCEMZ   ,
-     &            NFCEMQ   ,NFCEMTU  ,NFCEMD   ,FCEMN    ,FCEMNPU  ,
-     &            NFCEMO3
+      USE YOMJG    , ONLY : LNOQ     ,LSTABAL  ,NFCEMVO  ,NFCEMD   ,
+     &            NFCEMTU  ,NFCEMQ   ,NFCEMO3  ,NFCEMZ   ,FCEMN    ,
+     &            FCEMNPU
 
       IMPLICIT LOGICAL (L)
 

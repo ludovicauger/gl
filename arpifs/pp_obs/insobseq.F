@@ -51,7 +51,7 @@
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG
-      USE YOMCT0   , ONLY : LCASIG
+      USE YOMCT0   , ONLY : LCANARI  ,LCASIG
       USE YOMMVO   , ONLY :
      &            GOMU     ,GOMV     ,GOMT     ,GOMQ     ,GOMO3    ,
      &            GOMCLW   ,GOMCIW   ,GOMCC    ,
@@ -282,13 +282,15 @@
         ENDIF
 
 !      Precipitations and surface climatology for Canari
-        ECPRWA(INUMA) = PSLPRWAMP(JOBS)
-        ECPRSN(INUMA) = PSLPRSNMP(JOBS)
-        ECCLITS(INUMA) = PSLXTSMP(JOBS)
-        ECCLIWS(INUMA) = PSLXWSMP(JOBS)
-        ECCLIWP(INUMA) = PSLXWPMP(JOBS)
-        ECCLISN(INUMA) = PSLXSNMP(JOBS)
-        ECCLITP(INUMA) = PSLXTPMP(JOBS)
+        IF (LCANARI) THEN
+          ECPRWA(INUMA) = PSLPRWAMP(JOBS)
+          ECPRSN(INUMA) = PSLPRSNMP(JOBS)
+          ECCLITS(INUMA) = PSLXTSMP(JOBS)
+!          ECCLIWS(INUMA) = PSLXWSMP(JOBS)
+!          ECCLIWP(INUMA) = PSLXWPMP(JOBS)
+          ECCLISN(INUMA) = PSLXSNMP(JOBS)
+!          ECCLITP(INUMA) = PSLXTPMP(JOBS)
+        ENDIF
         IF (LSOLV) THEN
           ECARG (INUMA) = PSLARGMP (JOBS)
           ECSAB (INUMA) = PSLSABMP (JOBS)

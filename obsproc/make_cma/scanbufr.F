@@ -12,8 +12,7 @@
      &                    PREPORT ,PHEADER ,PBODYE  ,
      &                    KREPORT ,KHEADER ,KBODYE  ,
      &                    POGLOCMA,KOGLOCMA,KOCMAARL,KOGLCMAP,KNOOCMAM,
-     &                    KMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL ,
-     &                    KSATIDS ,KNOSATOB                            )
+     &                    KMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL)
 
 !**** SUBROUTINE SCANBUFR - PROCESS INPUT BUFR DATA
 
@@ -40,8 +39,7 @@
 !                      PREPORT ,PHEADER ,PBODYE  ,
 !                      KREPORT ,KHEADER ,KBODYE  ,
 !                      POGLOCMA,KOGLOCMA,KOCMAARL,KOGLCMAP,KNOOCMAM,
-!                      KMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL ,
-!                      KSATIDS ,KNOSATOB                            )
+!                      KMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL  )
 !     WHERE:
 !           CDRUN    = RUN TYPE
 !           KBUFREP  = INPUT BUFR MESSAGE
@@ -93,8 +91,6 @@
 !           KCMREPE  = ACCUMULATION ARRAY FOR EXTRACTED CMA REPORTS
 !           KCMREPR  = ACCUMULATION ARRAY FOR RETREIVED CMA REPORTS
 !           KCMREPL  = ACCUMULATION ARRAY FOR CMA REPORTS LENGTHS
-!           KSATIDS  = SATELLITE IDs
-!           KNOSATOB = NO. OF SATELLITE OBS. PER ID
 
 !        SCANBUFR IS CALLED BY MAKECMA
 
@@ -121,7 +117,7 @@
 
 
       USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXOTP   ,NMXOCT   ,
-     &            NMXSATS  ,NMXBEL   ,NMXHEL   ,NMXCRL
+     &            NMXBEL   ,NMXHEL   ,NMXCRL
       USE COMBUFR  , ONLY : NMXBOT   ,NMXBST   ,NMXGIBUL ,NMXGRBUL ,
      &            NMXBR    ,NPBFLI   ,NPSUP    ,NPSEC0   ,NPSEC1   ,
      &            NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,
@@ -248,8 +244,6 @@
      & ,KIGLOBUF(NMXGIBUL       ) , KOGLOBUF(NMXGIBUL       )
 
      & ,KIBUFMEL(NMXBR          ) , KOBUFMEL(NMXBR          )
-
-     & ,KSATIDS (NMXSATS        ) , KNOSATOB(NMXSATS        )
 
       integer k_seqno_list(knum_seqno_list)                           
 
@@ -587,8 +581,7 @@
      &     PREPORT,PHEADER,PBODYE,KREPORT,KHEADER,KBODYE,
      &     POGLOCMA,KOGLOCMA,KOGLCMAP,KOCMAARL,KNOOCMAM,
      &     POGLOBUF,KOGLOBUF,KOGLBUFP,KOBUFARL,KNOOBUFM,
-     &     KOBUFMEL,
-     &     KSATIDS ,KNOSATOB                            )
+     &     KOBUFMEL)
 
 !*          3.3         STRAIGHT PROCESSING
 
@@ -611,8 +604,7 @@
      &     PREPORT,PHEADER,PBODYE,KREPORT,KHEADER,KBODYE,
      &     POGLOCMA,KOGLOCMA,KOGLCMAP,KOCMAARL,KNOOCMAM,
      &     POGLOBUF,KOGLOBUF,KOGLBUFP,KOBUFARL,KNOOBUFM,
-     &     KOBUFMEL,
-     &     KSATIDS ,KNOSATOB                            )
+     &     KOBUFMEL)
         ENDIF
 
 !*          3.4         CLOSE THE LOOP

@@ -3,14 +3,13 @@
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSMAX    ,
      &            NSPEC2   ,NUMP     ,NFPASS
-      USE YOMCT0   , ONLY : NMESSP   ,LMLTTH   ,LSIDG    ,LMESSP   ,
+      USE YOMCT0   , ONLY : NMESSP   ,LSIDG    ,LMESSP   ,
      &            LNHDYN
       USE YOMMUL   , ONLY : M
       USE YOMLAP   , ONLY : MYMS
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
      &            SPSPD    ,SPSVD     ,SPSP
-      USE YOMMP    , ONLY : MYSETB   ,NPTRMF   ,NSPSTAF  ,NPSP     ,
-     &            NSPEC2V  ,NSPEC2VF
+      USE YOMMP    , ONLY : NSPEC2V  ,NSPEC2VF
       USE YOMDYN   , ONLY : LIMPF
       USE YOMLUN   , ONLY : NULOUT
 
@@ -62,6 +61,8 @@
 !        K. YESSAD: 97-06-09 A-level parallelisation of FULL-POS spectral fit
 !                            (plug SPOS if DM).
 !        R. El Khatib : 98-01-13 (plug ESPOS if DM).
+!        Phasing by M. Zitouni (98-12-10) : Remove MYSETB,NPTRMF,NSPSTAF and
+!                   NPSP because they are not used
       ------------------------------------------------------------------
 #endif
 
@@ -135,17 +136,25 @@
             IBUFLEN=MAX((I3DF*NFLSUR+1)*NSPEC2,(I3DF*NFLEVG+1)*
      &       NSPEC2V)
 
+            CALL GSTATS(54,0)
             CALL ETRMTOS(SPVOR,SPDIV,SPT,SPQ,SPSP,SPSPD,SPSVD,
      &       ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSPG,ZSPSPDG,ZSPSVDG,IBUFLEN)
+            CALL GSTATS(54,2)
 
+            CALL GSTATS(9,0)
             IF (NSPEC2V.GT.0) THEN
               CALL ESPCDM(CDCONF,ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSPG,
      &         ZSPSVG,ZSPSPDG,ZSPSVDG,NSPEC2V)
             ENDIF
+            CALL GSTATS(9,2)
 
+            CALL GSTATS(54,3)
             CALL ETRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSPG,ZSPSPDG,
      &       ZSPSVDG,SPVOR,SPDIV,SPT,SPQ,SPSP,SPSPD,SPSVD,IBUFLEN) 
+            CALL GSTATS(54,1)
+            CALL GSTATS(9,3)
 
+            CALL GSTATS(9,1)
           ENDIF
 
         ELSE
@@ -154,16 +163,10 @@
             ICOUNT=INCINT(M,1)
             IF(ICOUNT.GT.NUMP) EXIT
             IM=MYMS(ICOUNT)
-            IF(LMLTTH) THEN
-              CALL BUFUSER(78,IM)
-            ENDIF
             IF (CDCONF.EQ.'P') THEN
               CALL ESPOS(IM) 
             ELSE
               CALL ESPCSM(CDCONF,IM)
-            ENDIF
-            IF(LMLTTH) THEN
-              CALL BUFUSER(79,IM)
             ENDIF
           ENDDO
 

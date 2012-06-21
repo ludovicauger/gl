@@ -13,7 +13,12 @@
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMOP    , ONLY : CFNPL    ,CFNISH
+      USE YEMOP    , ONLY : CEFNLSH
       USE YOMFPC   , ONLY : LFPMOIS
+      USE YOMCT3   , ONLY : NSTEP
+      USE YEMDYN   , ONLY : TEFRCL
+      USE YOMDYN   , ONLY : TSTEP
+      USE YOMINI   , ONLY : LBIAS
 
 #ifdef DOC
 
@@ -31,6 +36,17 @@
 !        ------------------
 !        INPUT:
 !         KFILE   - file identifier
+!                 0 = historical file
+!                 5 = preprocessing file
+!                 9 = coupling file
+!                
+!                10 = source climatological file 
+!                17 = climatological file
+!                18 = climatological file
+!                19 = climatological file
+!                30 = cumulated fluxes file
+!                40 = instantaneous fluxes file
+!                 
 !        OUTPUT:
 !         KUNTIN  - file unit number
 !         KDEB2   - first latitude to be read from file
@@ -69,6 +85,7 @@
 !          - removal of LRPOLE in YOMCT0.
 !          - removal of LLPOLE and code under LRPOLE, LLPOLE.
 !          - removal of LRPOLE in 'CALL CHIEN'.
+!        R. El Khatib : 98-12-16 : Coupling files
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -146,7 +163,15 @@
         KUNTIN=NINISH
         CLSTTU='OLD'
         WRITE(UNIT=NULOUT,FMT='(A)')
-     &   ' GRIDPOINT INPUT DATA TO BE READ FROM FILE  '
+     &   ' HISTORICAL INPUT DATA TO BE READ FROM FILE  '
+      ELSEIF(KFILE.EQ.1) THEN
+        CLFN=CEFNLSH
+        CLLEC='CADRE LECTURE   '
+        ITEST=0
+        KUNTIN=NINISH
+        CLSTTU='OLD'
+        WRITE(UNIT=NULOUT,FMT='(A)')
+     &   ' LATERAL BOUNDARY DATA TO BE READ FROM FILE  '
       ELSEIF(KFILE.EQ.40) THEN
         CLFN='ICMXF'//CNMEXP(1:4)//'INIT'
         CLLEC='CADRE LECTURE   '
@@ -203,7 +228,7 @@
             WRITE(NULOUT,*)
      &       'SOURCE CLIM. AND INITIAL FILE DISAGREE ON MONTH'
              CALL ABOR1('OPENFA : ABOR1 CALLED')
-           ENDIF
+          ENDIF
         ELSE
           WRITE(NULOUT,*) ' MONTH OF THE MODEL : ',IMOI
           IF (KDATE(2).NE.IMOI) THEN
@@ -219,7 +244,36 @@
      &     ' DIFFERENCE OF MONTH BETWEEN FILE AND MODEL'
           CALL ABOR1('OPENFA: ABOR1 CALLED')
         ENDIF
-      ELSEIF (KFILE.NE.17.AND.KFILE.NE.18) THEN
+      ELSEIF (KFILE.EQ.9) THEN
+!       Boundary data => test time range
+        ISTEP=MAX(NSTEP,0)
+        ISSS=KDATE(7)*3600+KDATE(4)*3600+KDATE(5)*60
+        ZFTIME=RTIME(KDATE(1),KDATE(2),KDATE(3),ISSS          )
+        IF (LBIAS) THEN
+          ZMTIME=RTIME(IAN,IMOI,IJOUR,NSSSSS)
+        ELSE
+          ZMTIME=RTIME(IAN,IMOI,IJOUR,NSSSSS)+ISTEP*TSTEP+TEFRCL
+        ENDIF
+        IF (NSTEP.GT.0) THEN
+          ZMTIME1=ZMTIME
+        ELSE
+          ZMTIME1=ZMTIME-TEFRCL
+        ENDIF
+        IF ((ZMTIME.GT.ZFTIME+1800..OR.ZMTIME.LE.ZFTIME-1800.).AND.
+     &      (ZMTIME1.GT.ZFTIME+1800..OR.ZMTIME1.LE.ZFTIME-1800.)) THEN
+          WRITE(NULOUT,*) 'DATE INCOHERENCE BETW. LBC FILE AND MODEL'
+          WRITE(NULOUT,*) 'DATE of LBC: ',KDATE(1),KDATE(2),KDATE(3)
+          WRITE(NULOUT,*) 'DATE of MODEL:',IAN,IMOI,IJOUR,NSSSSS,' +'
+          WRITE(NULOUT,*)  ISTEP,' steps'
+          WRITE(NULOUT,*) 'DIFFER. SHOULD BE 1 LBC RANGE!!!'
+          CALL ABOR1('DATE OF LBC AND MODEL ARE NOT THE SAME')
+        ENDIF
+      ELSEIF (KFILE.EQ.17.OR.KFILE.EQ.18) THEN
+!       "Canari" => no tests for climatology files here
+        WRITE(NULOUT,*)
+     &   ' YOU READ FIELDS FOR THE MONTH : ',KDATE(2)
+        WRITE(NULOUT,*) ' MONTH OF THE MODEL : ',IMOI
+      ELSE
 !       Normal cases
         IF (CLIDEN(1:3).EQ.'CLI') THEN
 !         This is for deadstart
@@ -259,15 +313,7 @@
             CALL ABOR1('OPENFA : ABOR1 CALLED')
           ENDIF
         ENDIF
-      ELSE
-!       "Canari" => no tests for climatology files here
-        WRITE(NULOUT,*)
-     &   ' YOU READ FIELDS FOR THE MONTH : ',KDATE(2)
-        WRITE(NULOUT,*) ' MONTH OF THE MODEL : ',IMOI
       ENDIF
-
-
-
 
 
 !*    2.3   READ AND TEST FRAME

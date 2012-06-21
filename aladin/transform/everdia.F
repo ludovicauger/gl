@@ -39,12 +39,14 @@
 !     --------------
 !        Original : 94-01-28
 !        Modified:  97-06-24 J.Boutahar (FULL-POS NH)
+!        Modified:  98-12-04 L. Gerard: unused args for GPHLUV
+!             requires to check LVSLWBC
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG
+      USE YOMCT0   , ONLY : LVSLWBC
 
       IMPLICIT LOGICAL (L)
-      CHARACTER*1 CDCONF
 
 
 !     ------------------------------------------------------------------
@@ -73,8 +75,14 @@
 
 !     ------------------------------------------------------------------
       CALL GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,ZWWW)
+!
+! Use of GPHLUV with limited to 8 first args:
+      IF (LVSLWBC) CALL ABOR1('EVERDIA - LVSLWBC=.TRUE. NOT SUPPORTED')
+      ZDUM=0.
       CALL GPHLUV(KPROMA,KSTART,KPROF,PUT0,PVT0,
-     &           ZLHU,ZLHV,ZWWW)
+     &           ZLHU,ZLHV,ZWWW,
+     &           ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,
+     &           ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
 
 !*       1.    X - Term
 !              -----------------------------

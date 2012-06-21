@@ -37,6 +37,8 @@
 !      M. Fisher  96-07-11 Modified error growth model for Q
 !      M. Fisher  96-10-08 Spatially varying asymptotic std deviations
 !      E. Holm    98-01-12 Included ozone
+!      E.Andersson98-06-18 Bg errors for radiances and tcw.
+!      E.Andersson98-08-10 Correct SQRT(2.0) factor on Ps, MESSP-loop
 !      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of argument .FALSE. in 'CALL SPEREESM'.
 
@@ -62,20 +64,25 @@
      &            NSLBR
       USE YOMANEB  , ONLY : NLENANEB ,NANEBU   ,NANEBV   ,NANEBZ   ,
      &            NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,
-     &            NANEVARS ,ANEBUF   ,NSTAANEB
+     &            NANEBRAD ,NANEBTCW ,NANEVARS ,ANEBUF   ,NSTAANEB ,
+     &            NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANEBTO3 ,
+     &            NANERADS
       USE YOMFCEB  , ONLY : NLENFCEB ,NFCEBQ   ,FCEBUF   ,NSTAFCEB
-      USE YOMLUN   , ONLY : NULOUT
+      USE YOMLUN   , ONLY : NULERR
       USE YOMMP    , ONLY : MYPROC
       USE YOMCST   , ONLY : RPI      ,RG
+      USE YOMGRB   , ONLY : NGRBLNSP ,NGRBSP   ,NGRBT    ,NGRBU    ,
+     &            NGRBVO   ,NGRBGH   ,NGRBQ    ,NGRBTBT  ,NGRBO3   ,
+     &            NGRBTCWV ,NGRBR    ,NGRB10U  ,NGRB10V  ,NGRBTCO3 ,
+     &            NGRB2T
 
-      implicit logical (l)
-      PARAMETER (JPMAXLAT=500,JPMAXLEV=100,JPMAXVAR=20)
+      IMPLICIT NONE
+      INTEGER, PARAMETER :: JPMAXLAT=500,JPMAXLEV=100,JPMAXVAR=20
 
       CHARACTER (16) :: climfile='stdev_of_climate'
       INTEGER IDATE, ITIME, INROWS, INVARS, ILEVTYP
       INTEGER ILONE(JPMAXLAT)
       INTEGER IFIELDS(JPMAXVAR), INLEVS(JPMAXVAR)
-      INTEGER, DIMENSION(NANEVARS) :: icodes
       REAL ZLATE(JPMAXLAT), ZLON0E(JPMAXLAT), ZPFIELD(NBDYSZ)
       REAL ZA(JPMAXLEV,JPMAXVAR), ZB(JPMAXLEV,JPMAXVAR)
       REAL, ALLOCATABLE :: ZEGRID(:,:), ZIGRID(:,:), ZPRSFI(:,:)
@@ -85,6 +92,16 @@
       REAL zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
       REAL ,DIMENSION(10) ::ZXT=(/
      &     0.667,0.714,0.833,1.00,1.00,1.00,1.00,1.00,1.00,1.00/)
+      INTEGER, PARAMETER :: JPVARS=15
+      INTEGER, DIMENSION(JPVARS) :: ioff_l,icodes
+      INTEGER imaxrecs,ireads,idum,imaxrexcs
+     &       ,IOMASTER,INPTE,INFLDS,IOFF,I,ILAT,IX,INPTM
+     &       ,ipct,istc,iendc,ilevx,IFLDOFF,IVAR
+     &       ,istrow,iendrow,ilon,irof
+     &       ,JVAR,JLEV,JLAT,JLON,J,jkglo,JJ,JK,jjpct
+      REAL zgrow,zdt,zlimfac,zmodfac,zdum
+     &    ,ZLAT,Z10DEG,ZDX,ZFACHR,zsigmod,zsigmodV,zsiglim,zsd
+      LOGICAL LLRAD,LLSLVAR,LLOBSV
 
       INTERFACE
 #include "sc2rdg.h"
@@ -103,34 +120,31 @@
       zlimfac   = 10.0
       zmodfac   =  0.1
 
-      icodes(1+ NANEBU /NFLEVG) = 131
-      icodes(1+ NANEBV /NFLEVG) = 131
-      icodes(1+ NANEBZ /NFLEVG) = 156
-      icodes(1+ NANEBQ /NFLEVG) = 133
-      icodes(1+ NANEBT /NFLEVG) = 130
-      icodes(1+ NANEBVO/NFLEVG) = 138
-      icodes(1+ NANEBO3/NFLEVG) = 203
-      if (NLOSP.eq.0) then
-        icodes(1+ NANEBSP/NFLEVG)=152
-      else
-        icodes(1+ NANEBSP/NFLEVG)=134
-      endif
+      ioff_l=(/NANEBSP,NANEBT,NANEBU,NANEBV,NANEBVO
+     &        ,NANEBZ,NANEBQ,NANEBO3,NANEBTO3,NANEBRAD,NANEBTCW
+     &        ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/)
+      icodes=(/NGRBSP,NGRBT,NGRBU,NGRBU,NGRBVO
+     &        ,NGRBGH,NGRBQ,NGRBO3,NGRBTCO3,NGRBTBT,NGRBTCWV
+     &        ,NGRBR,NGRB10U,NGRB10U,NGRB2T/)
+      IF (NLOSP.eq.0) THEN
+        icodes(1)=NGRBLNSP
+      ENDIF
 
-      if (LIOANE) then
+      IF (LIOANE) THEN
         imaxrecs=NDGEN-NDGSA+1
         ireads=0
         idum=1
-        call MIOBUFR (NIOANE,idum,zdum,zdum,idum)
-        call MIOSREC (NIOANE,ireads,0,imaxrexcs,0,0)
-      endif
+        CALL MIOBUFR (NIOANE,idum,zdum,zdum,idum)
+        CALL MIOSREC (NIOANE,ireads,0,imaxrexcs,0,0)
+      ENDIF
 
       IF(LIOFCE) THEN
         imaxrecs=NDGEN-NDGSA+1
         ireads=0
         idum=1
-        call MIOBUFR (NIOFCE,idum,zdum,zdum,idum)
-        call MIOSREC (NIOFCE,ireads,0,imaxrecs,0,0)
-      endif
+        CALL MIOBUFR (NIOFCE,idum,zdum,zdum,idum)
+        CALL MIOSREC (NIOFCE,ireads,0,imaxrecs,0,0)
+      ENDIF
 
 !--- read climatological variances
 
@@ -159,6 +173,9 @@
         ENDIF
         CALL COMMFCE2(ZEGRID,INPTE,INFLDS)
 
+!---   Construct std of difference of two fields.
+        ZEGRID(:,:)=SQRT(2.0)*ZEGRID(:,:)
+
 !---   Increase climatological errors in the tropics
 
         IF (LFACHRO) THEN
@@ -166,7 +183,7 @@
           DO JVAR=1,INVARS
             DO JLEV=1,INLEVS(JVAR)
               IOFF = IOFF+1
-              IF (IFIELDS(JVAR).NE.133) THEN
+              IF (IFIELDS(JVAR).NE.NGRBQ) THEN
                 I = 0
                 DO JLAT=1,INROWS
                   ZLAT=ABS(ZLATE(JLAT))
@@ -203,7 +220,7 @@
           ENDDO
         ELSE
           J=0
-          DO  JLAT=1,NDGL
+          DO JLAT=1,NDGL
             DO JLON=1,NLOEN(JLAT)
               J = J+1
               ZLONM(J) = REAL(JLON-1)*2.*RPI/REAL(NLOEN(JLAT))
@@ -224,38 +241,48 @@
 
 !--- apply error growth model to standard deviations of analysis error
 
-      if (LMESSP) then
+      IF (LMESSP) THEN
         ALLOCATE (ZVALM (NPROMA,NFLEVG))
         ALLOCATE (ZPRSFO(NPROMA,NFLEVG))
         ALLOCATE (ZPRSHO(NPROMA,0:NFLEVG))
 
         ipct=1
-        MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
+        MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
           istc=1
           iendc=min(NPROMA,NGPTOT-jkglo+1)
-          call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
+          CALL SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
      &                 NLENANEB,NSTAANEB(ipct),jkglo,LIOANE,
      &                 istc,iendc,NPCKFANE,NEXPBANE,zane)
           istc=1
           iendc=min(NPROMA,NGPTOT-jkglo+1)
-          call SC2RDG (NPROMA,ipct,NOFCEF,NIOFCE,NDGSA,FCEBUF,
+          CALL SC2RDG (NPROMA,ipct,NOFCEF,NIOFCE,NDGSA,FCEBUF,
      &                 NLENFCEB,NSTAFCEB(ipct),jkglo,LIOFCE,
      &                 istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
 
-          MESSP_VAR_LOOP : do jvar=1,NANEVARS-1
-            ioff = (jvar-1)*NFLEVG
+          MESSP_VAR_LOOP : DO jvar=1,JPVARS
+            ioff = ioff_l(jvar)
+!--- Not allocated variables are characterized by negative offset.
+            IF (ioff.lt.0) CYCLE MESSP_VAR_LOOP
 
-            if (ioff.ne.NANEBU .and. ioff.ne.NANEBV .and.
-     &          ioff.ne.NANEBZ .and. ioff.ne.NANEBQ .and.
-     &          ioff.ne.NANEBT .and. ioff.ne.NANEBVO.and.
-     &          ioff.ne.NANEBO3) then
-              write (NULOUT,*) 'ERROR: ioff.eq.',ioff,' in estsig'
-              call ABOR1 ('ESTSIG: unrecognized ioff')
-            endif
+!--- Single level variables, ps and tcw.
+            LLSLVAR=ANY(ioff.eq.(/NANEBSP,NANEBTCW,NANEBTO3
+     &              ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))
+            LLRAD=ioff.eq.NANEBRAD
+            LLOBSV=ANY(ioff.eq.(/NANEBRAD,NANEBTCW,NANEBTO3
+     &              ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))
+
+!--- Set number of levels/channels.
+            IF (LLRAD) THEN
+              ilevx=NANERADS
+            ELSE IF(LLSLVAR) THEN
+              ilevx=1
+            ELSE
+              ilevx=NFLEVG
+            ENDIF
 
             IFLDOFF = -1
             DO JJ=1,INVARS
-              IF (IFIELDS(JJ).eq.icodes(jvar)) then
+              IF (IFIELDS(JJ).eq.icodes(jvar)) THEN
                 IFLDOFF = SUM(INLEVS(1:JJ-1))
                 IVAR    = JJ
                 EXIT
@@ -263,95 +290,118 @@
             ENDDO
 
 !--- if the field has been provided, interpolate it in the vertical
+!--- Radiances and single level fields can just be copied.
 
             IF (IFLDOFF.GE.0) THEN
 
-              IF (NLOSP.EQ.1) THEN
-                DO JK=ISTC,IENDC
-                  ZPRSHO(JK,NFLEVG)=     ZPFIELD(JKGLO-1+JK)
+!--- Radiances and single lev fields without vertical interpolation.
+              IF(LLRAD .OR. LLSLVAR) THEN
+                IF(INLEVS(ivar).NE.ilevx) THEN
+                  WRITE(NULERR,*) ' ESTSIG: ioff,jvar,icodes(jvar)'
+     &                      ,ioff,jvar,icodes(jvar),INLEVS(ivar),ilevx
+                  CALL ABOR1('ESTSIG: INLEVS(IVAR).NE.ilevx')
+                ENDIF
+                DO JLEV=1,ilevx
+                  DO JK=istc,iendc
+                    zvalm(JK,JLEV) = ZIGRID(JKGLO-1+JK,JLEV+IFLDOFF)
+                  ENDDO
                 ENDDO
               ELSE
-                DO JK=ISTC,IENDC
-                  ZPRSHO(JK,NFLEVG)= EXP(ZPFIELD(JKGLO-1+JK))
+                DO JK=istc,iendc
+                  IF (NLOSP.EQ.1) THEN
+                    ZPRSHO(JK,NFLEVG)=     ZPFIELD(JKGLO-1+JK)
+                  ELSE
+                    ZPRSHO(JK,NFLEVG)= EXP(ZPFIELD(JKGLO-1+JK))
+                  ENDIF
                 ENDDO
-              ENDIF
 
-              CALL GPPRE(NPROMA,ISTC,IENDC,NFLEVG,VAH,VBH,
-     &                   ZPRSHO,ZPRSFO)
+                CALL GPPRE(NPROMA,istc,iendc,NFLEVG,VAH,VBH,
+     &                     ZPRSHO,ZPRSFO)
 
-              ALLOCATE (ZPRSFI(NPROMA,  INLEVS(IVAR)))
-              ALLOCATE (ZVALH (NPROMA,0:INLEVS(IVAR)))
-
-              DO JLEV=1,INLEVS(IVAR)
-                DO JK=ISTC,IENDC
-                  ZPRSFI(JK,JLEV) =  ZA(JLEV,IVAR)
-     &                       + ZPRSHO(JK,NFLEVG)*ZB(JLEV,IVAR)
-                  ZVALH (JK,JLEV) = ZIGRID(JKGLO-1+JK,JLEV+IFLDOFF)
+                ALLOCATE (ZPRSFI(NPROMA,  INLEVS(IVAR)))
+                ALLOCATE (ZVALH (NPROMA,0:INLEVS(IVAR)))
+  
+                DO JLEV=1,INLEVS(IVAR)
+                  DO JK=istc,iendc
+                    ZPRSFI(JK,JLEV) =  ZA(JLEV,IVAR)
+     &                         + ZPRSHO(JK,NFLEVG)*ZB(JLEV,IVAR)
+                    ZVALH (JK,JLEV) = ZIGRID(JKGLO-1+JK,JLEV+IFLDOFF)
+                  ENDDO
                 ENDDO
-              ENDDO
 
-              ZVALH(ISTC:IENDC,0) = ZVALH(ISTC:IENDC,1)
+                ZVALH(istc:iendc,0) = ZVALH(istc:iendc,1)
 
-              IF (ISTC.NE.1) THEN
-                WRITE (NULOUT,*) 'SUINFCE calls SUVIFCE with ISTC<>1'
-                CALL ABOR1 ('SUINFCE calls SUVIFCE with ISTC.ne.1')
+                IF (istc.NE.1) THEN
+                  WRITE (NULERR,*) 'SUINFCE calls SUVIFCE with istc<>1'
+                  CALL ABOR1 ('SUINFCE calls SUVIFCE with istc.ne.1')
+                ENDIF
+
+                CALL SUVIFCE (ZVALH,ZPRSFI,NPROMA,iendc-istc+1,
+     &                        INLEVS(IVAR),ZVALM,ZPRSFO,NFLEVG)
+
+                IF (icodes(jvar).eq.NGRBGH) THEN
+                  zvalm(istc:iendc,:) = RG*zvalm(istc:iendc,:)
+                ENDIF
+
+                DEALLOCATE (ZPRSFI)
+                DEALLOCATE (ZVALH)
               ENDIF
-
-              CALL SUVIFCE (ZVALH,ZPRSFI,NPROMA,IENDC-ISTC+1,
-     &                      INLEVS(IVAR),ZVALM,ZPRSFO,NFLEVG)
-
-              zvalm(ISTC:IENDC,:) = SQRT(2.0)*zvalm(ISTC:IENDC,:)
-
-              IF (icodes(jvar).eq.156) then
-                zvalm(ISTC:IENDC,:) = RG*zvalm(ISTC:IENDC,:)
-              ENDIF
-
-              DEALLOCATE (ZPRSFI)
-              DEALLOCATE (ZVALH)
 
 !--- if the field was not provided, use the default
 
             ELSE
-              DO jlev=1,NFLEVG
-                if (ioff.eq.NANEBU .or. ioff.eq.NANEBV) then
-                  zvalm(ISTC:IENDC,jlev) = zlimfac*FCEMN(jlev,NFCEMU)
-                else if (ioff.eq.NANEBZ) then
-                  zvalm(ISTC:IENDC,jlev) = zlimfac*FCEMN(jlev,NFCEMZ)
-                else if (ioff.eq.NANEBQ) then
-                  zvalm(ISTC:IENDC,jlev) = zlimfac
-     &                                    *zfce(ISTC:IENDC,jlev+NFCEBQ)
-                else if (ioff.eq.NANEBT) then
-                  zvalm(ISTC:IENDC,jlev) = zlimfac*FCEMN(jlev,NFCEMT)
-                else if (ioff.eq.NANEBVO) then
-                  zvalm(ISTC:IENDC,jlev) = zlimfac*FCEMN(jlev,NFCEMVO)
-                else if (ioff.eq.NANEBO3) then
-                  zvalm(ISTC:IENDC,jlev) = zlimfac*FCEMN(jlev,NFCEMO3)
-                endif
+              DO jlev=1,ilevx
+                IF (ioff.eq.NANEBU .or. ioff.eq.NANEBV) THEN
+                  zvalm(istc:iendc,jlev) = zlimfac*FCEMN(jlev,NFCEMU)
+                ELSEIF(ioff.eq.NANEBZ) THEN
+                  zvalm(istc:iendc,jlev) = zlimfac*FCEMN(jlev,NFCEMZ)
+                ELSEIF(ioff.eq.NANEBQ) THEN
+                  zvalm(istc:iendc,jlev) = zlimfac
+     &                                    *zfce(istc:iendc,jlev+NFCEBQ)
+                ELSEIF(ioff.eq.NANEBT) THEN
+                  zvalm(istc:iendc,jlev) = zlimfac*FCEMN(jlev,NFCEMT)
+                ELSEIF(ioff.eq.NANEBVO) THEN
+                  zvalm(istc:iendc,jlev) = zlimfac*FCEMN(jlev,NFCEMVO)
+                ELSEIF(ioff.eq.NANEBO3) THEN
+                  zvalm(istc:iendc,jlev) = zlimfac*FCEMN(jlev,NFCEMO3)
+                ELSEIF(LLOBSV) THEN
+! The climate variance is not known for some fields.
+! We then simply set it large compared to zane, i.e. no assymtote.
+                  WHERE(zane(istc:iendc,jlev+ioff).le.0.)
+                    zvalm(istc:iendc,jlev)=100.
+                  ELSEWHERE
+                    zvalm(istc:iendc,jlev)=
+     &                 100.*sqrt(zane(istc:iendc,jlev+ioff))
+                  ENDWHERE
+                ELSEIF(ioff.eq.NANEBSP) THEN
+                  zvalm(istc:iendc,jlev) = zlimfac*FCEMNP
+                ENDIF
               ENDDO
             ENDIF
 
-!OCL NOVREC,VI(jk)
-            do jk=istc,iendc
-              do jlev=1,NFLEVG
-                if (ioff.eq.NANEBU .or. ioff.eq.NANEBV) then
-                  zsigmod = zmodfac * FCEMN(jlev,NFCEMU)
-                else if (ioff.eq.NANEBZ) then
-                  zsigmod = zmodfac * FCEMN(jlev,NFCEMZ)
-                else if (ioff.eq.NANEBQ) then
-                  zsigmod = zmodfac * FCEMN(jlev,NFCEMQ)
-                else if (ioff.eq.NANEBT) then
-                  zsigmod = zmodfac * FCEMN(jlev,NFCEMT)
-                else if (ioff.eq.NANEBVO) then
-                  zsigmod = zmodfac * FCEMN(jlev,NFCEMVO)
-                else if (ioff.eq.NANEBO3) then
-                  zsigmod = zmodfac * FCEMN(jlev,NFCEMO3)
-                endif
+            DO jlev=1,ilevx
+              IF (ioff.eq.NANEBU .or. ioff.eq.NANEBV) THEN
+                zsigmodV = zmodfac * FCEMN(jlev,NFCEMU)
+              ELSEIF(ioff.eq.NANEBZ) THEN
+                zsigmodV = zmodfac * FCEMN(jlev,NFCEMZ)
+              ELSEIF(ioff.eq.NANEBQ) THEN
+                zsigmodV = zmodfac * FCEMN(jlev,NFCEMQ)
+              ELSEIF(ioff.eq.NANEBT) THEN
+                zsigmodV = zmodfac * FCEMN(jlev,NFCEMT)
+              ELSEIF(ioff.eq.NANEBVO) THEN
+                zsigmodV = zmodfac * FCEMN(jlev,NFCEMVO)
+              ELSEIF(ioff.eq.NANEBO3) THEN
+                zsigmodV = zmodfac * FCEMN(jlev,NFCEMO3)
+              ELSEIF(LLOBSV) THEN
+                zsigmodV = 0.
+              ELSEIF(ioff.eq.NANEBSP) THEN
+                zsigmodV = zmodfac * FCEMNP
+              ENDIF
 
+              DO jk=istc,iendc
                 zsiglim = zvalm(jk,jlev)
-                zsigmod = MIN (zsiglim/zdt,zsigmod)
+                zsigmod = MIN (zsiglim/zdt,zsigmodV)
 
-                zpres   = 0.5*( VAH(jlev-1) + SIPR*VBH(jlev-1)
-     &                         +VAH(jlev  ) + SIPR*VBH(jlev  ))
                 zsd = sqrt(max(0.0,zane(jk,jlev+ioff)))
                 zsd =  zsiglim
      &               - MAX(0. , (zsiglim  + zsigmod/zgrow)
@@ -360,55 +410,28 @@
      &                                /(zsd - zsiglim) ) )
 
                 zane(jk,jlev+ioff) = zsd*zsd
-              enddo
-            enddo
-          enddo MESSP_VAR_LOOP
+              ENDDO
+            ENDDO
+          ENDDO MESSP_VAR_LOOP
 
-          jvar=NANEVARS
-          IFLDOFF = -1
-          DO JJ=1,INVARS
-            IF (IFIELDS(JJ).eq.icodes(jvar)) then
-              IFLDOFF = SUM(INLEVS(1:JJ-1))
-              EXIT
-            ENDIF
-          ENDDO
-
-          do jk=istc,iendc
-            IF (IFLDOFF.GE.0) THEN
-              zsiglim = ZIGRID(JKGLO-1+JK,1+IFLDOFF)
-            ELSE
-              zsiglim = zlimfac * FCEMNP
-            ENDIF
-            zsigmod = zmodfac * FCEMNP
-            zsigmod = MIN (zsiglim/zdt,zsigmod)
-            zsd = sqrt(max(0.0,zane(jk,1+NANEBSP)))
-
-            zsd =  zsiglim
-     &           - MAX (0. , (zsiglim  + zsigmod/zgrow)
-     &                      /( 1. - (zsd + zsigmod/zgrow)
-     &                             *exp((zgrow+zsigmod/zsiglim)*zdt)
-     &                             /(zsd - zsiglim) ) )
-
-            zane(jk,1+NANEBSP) = zsd*zsd
-          enddo
-          call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
+          CALL SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
      &                 NLENANEB,NSTAANEB(ipct),jkglo,LIOANE,
      &                 istc,iendc,NPCKFANE,NEXPBANE,zane)
-        enddo MESSP_LOOP
+        ENDDO MESSP_LOOP
 
-      else
+      ELSE
         ALLOCATE (ZVALM (NDLON,NFLEVG))
         ALLOCATE (ZPRSFO(NDLON,NFLEVG))
         ALLOCATE (ZPRSHO(NDLON,0:NFLEVG))
 
-        SHMEM_LOOP : do jjpct=NDGSA,NSLBR
-          if (NSLBCT(3,jjpct).eq.1) then
+        SHMEM_LOOP : DO jjpct=NDGSA,NSLBR
+          IF (NSLBCT(3,jjpct).eq.1) THEN
             istrow  = max(1,NSLBCT(1,jjpct))
             iendrow = min(NDGL,NSLBCT(2,jjpct))
             ipct    = jjpct
             istc    = NCIST(istrow)
             iendc   = NCIEND(iendrow)
-            call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
+            CALL SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
      &                   NLENANEB,NSTAANEB(ipct),1,LIOANE,
      &                   istc,iendc,NPCKFANE,NEXPBANE,zane)
             istrow  = max(1,NSLBCT(1,jjpct))
@@ -416,122 +439,155 @@
             ipct    = jjpct
             istc    = NCIST(istrow)
             iendc   = NCIEND(iendrow)
-            call SC2RDG (NPROMA,ipct,NOFCEF,NIOFCE,NDGSA,FCEBUF,
+            CALL SC2RDG (NPROMA,ipct,NOFCEF,NIOFCE,NDGSA,FCEBUF,
      &                   NLENFCEB,NSTAFCEB(ipct),1,LIOFCE,
      &                   istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
 
-            SHMEM_VAR_LOOP : do jvar=1,NANEVARS-1
-              ioff = (jvar-1)*NFLEVG
+            SHMEM_VAR_LOOP : DO jvar=1,JPVARS
+              ioff = ioff_l(jvar)
+!--- Not allocated variables are characterized by negative offset.
+              IF (ioff.lt.0) CYCLE SHMEM_VAR_LOOP
 
-              if (ioff.ne.NANEBU .and. ioff.ne.NANEBV .and.
-     &            ioff.ne.NANEBZ .and. ioff.ne.NANEBQ .and.
-     &            ioff.ne.NANEBT .and. ioff.ne.NANEBVO.and.
-     &            ioff.ne.NANEBO3) then
-                write (NULOUT,*) 'ERROR: ioff.eq.',ioff,' in estsig'
-                call ABOR1 ('ESTSIG: unrecognized ioff')
-              endif
+!--- Single level variables, ps and tcw.
+              LLSLVAR=ANY(ioff.eq.(/NANEBSP,NANEBTCW,NANEBTO3
+     &                ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))
+              LLRAD=ioff.eq.NANEBRAD
+              LLOBSV=ANY(ioff.eq.(/NANEBRAD,NANEBTCW,NANEBTO3
+     &                ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))
+
+!--- Set number of levels/channels.
+              IF (LLRAD) THEN
+                ilevx=NANERADS
+              ELSE IF(LLSLVAR) THEN
+                ilevx=1
+              ELSE
+                ilevx=NFLEVG
+              ENDIF
 
               IFLDOFF=-1
               DO JJ=1,INVARS
-                IF (IFIELDS(JJ).eq.icodes(jvar)) then
+                IF (IFIELDS(JJ).eq.icodes(jvar)) THEN
                   IFLDOFF = SUM(INLEVS(1:JJ-1))
                   IVAR    = JJ
                   EXIT
                 ENDIF
               ENDDO
 
-              SHMEM_LAT_LOOP : do jlat=istrow,iendrow
+              SHMEM_LAT_LOOP : DO jlat=istrow,iendrow
                 ilon=NLOEN(jlat)
                 irof=NSTABUF(jlat)
 
 !--- if the field has been provided, interpolate it in the vertical
+!--- Radiances and single level fields can just be copied.
 
                 IF (IFLDOFF.GE.0) THEN
-                  IF (NLOSP.EQ.1) THEN
-                    DO JLON=1,ILON
-                      ZPRSHO(JLON,NFLEVG)=    ZPFIELD(JLON+NSTAGP(JLAT))
+
+!--- Radiances and single lev fields without vertical interpolation.
+                  IF(LLRAD .OR. LLSLVAR) THEN
+                    IF(INLEVS(ivar).NE.ilevx) THEN
+                      WRITE(NULERR,*) ' ESTSIG: ioff,jvar,icodes(jvar)'
+     &                      ,ioff,jvar,icodes(jvar),INLEVS(ivar),ilevx
+                      CALL ABOR1('ESTSIG: INLEVS(IVAR).NE.ilevx')
+                    ENDIF
+                    DO JLEV=1,ilevx
+                      DO JLON=1,ILON
+                        zvalm(JLON,JLEV)=ZIGRID(JLON+irof,JLEV+IFLDOFF)
+                      ENDDO
                     ENDDO
                   ELSE
-                    DO JLON=1,ILON
-                      ZPRSHO(JLON,NFLEVG)=EXP(ZPFIELD(JLON+
-     &                 NSTAGP(JLAT)))
+                    IF (NLOSP.EQ.1) THEN
+                      DO JLON=1,ILON
+                        ZPRSHO(JLON,NFLEVG)=ZPFIELD(JLON+NSTAGP(JLAT))
+                      ENDDO
+                    ELSE
+                      DO JLON=1,ILON
+                        ZPRSHO(JLON,NFLEVG)=EXP(ZPFIELD(JLON+
+     &                   NSTAGP(JLAT)))
+                      ENDDO
+                    ENDIF
+  
+                    CALL GPPRE(NDLON,1,ILON,NFLEVG
+     &                        ,VAH,VBH,ZPRSHO,ZPRSFO)
+
+                    ALLOCATE (ZPRSFI(NPROMA,  INLEVS(IVAR)))
+                    ALLOCATE (ZVALH (NPROMA,0:INLEVS(IVAR)))
+
+                    DO JLEV=1,INLEVS(IVAR)
+                      DO JLON=1,ILON
+                        ZPRSFI(JLON,JLEV) = ZA(JLEV,IVAR)
+     &                             + ZPRSHO(JLON,NFLEVG)*ZB(JLEV,IVAR)
+                        ZVALH(JLON,JLEV) =
+     &                               ZIGRID(JLON+irof,JLEV+IFLDOFF)
+                      ENDDO
                     ENDDO
+
+                    ZVALH(:,0) = ZVALH(:,1)
+                    CALL SUVIFCE (ZVALH,ZPRSFI,NDLON,ILON,INLEVS(IVAR),
+     &                            ZVALM,ZPRSFO,NFLEVG)
+
+                    IF (icodes(jvar).eq.NGRBGH) THEN
+                      zvalm(:,:) = RG*zvalm(:,:)
+                    ENDIF
+
+                    DEALLOCATE (ZPRSFI)
+                    DEALLOCATE (ZVALH)
                   ENDIF
-
-                  CALL GPPRE(NDLON,1,ILON,NFLEVG,VAH,VBH,ZPRSHO,ZPRSFO)
-
-                  ALLOCATE (ZPRSFI(NPROMA,  INLEVS(IVAR)))
-                  ALLOCATE (ZVALH (NPROMA,0:INLEVS(IVAR)))
-
-                  ILATOFF = SUM(NLOEN(1:JLAT-1))
-                  DO JLEV=1,INLEVS(IVAR)
-                    DO JLON=1,ILON
-                      ZPRSFI(JLON,JLEV) = ZA(JLEV,IVAR)
-     &                           + ZPRSHO(JLON,NFLEVG)*ZB(JLEV,IVAR)
-                      ZVALH(JLON,JLEV) =
-     &                             ZIGRID(JLON+ILATOFF,JLEV+IFLDOFF)
-                    ENDDO
-                  ENDDO
-
-                  ZVALH(:,0) = ZVALH(:,1)
-
-                  CALL SUVIFCE (ZVALH,ZPRSFI,NDLON,ILON,INLEVS(IVAR),
-     &                          ZVALM,ZPRSFO,NFLEVG)
-
-                  zvalm(:,:) = SQRT(2.0)*zvalm(:,:)
-
-                  IF (icodes(jvar).eq.156) then
-                    zvalm(:,:) = RG*zvalm(:,:)
-                  ENDIF
-
-                  DEALLOCATE (ZPRSFI)
-                  DEALLOCATE (ZVALH)
 
 !--- if the field was not provided, use the default
 
                 ELSE
-                  DO jlev=1,NFLEVG
-                    if (ioff.eq.NANEBU .or. ioff.eq.NANEBV) then
+                  DO jlev=1,ilevx
+                    IF (ioff.eq.NANEBU .or. ioff.eq.NANEBV) THEN
                       zvalm(:,jlev) = zlimfac*FCEMN(jlev,NFCEMU)
-                    else if (ioff.eq.NANEBZ) then
+                    ELSEIF(ioff.eq.NANEBZ) THEN
                       zvalm(:,jlev) = zlimfac*FCEMN(jlev,NFCEMZ)
-                    else if (ioff.eq.NANEBQ) then
+                    ELSEIF(ioff.eq.NANEBQ) THEN
                       zvalm(:,jlev) =
      &                  zlimfac*zfce(irof+1:irof+ilon,jlev+NFCEBQ)
-                    else if (ioff.eq.NANEBT) then
+                    ELSEIF(ioff.eq.NANEBT) THEN
                       zvalm(:,jlev) = zlimfac*FCEMN(jlev,NFCEMT)
-                    else if (ioff.eq.NANEBVO) then
+                    ELSEIF(ioff.eq.NANEBVO) THEN
                       zvalm(:,jlev) = zlimfac*FCEMN(jlev,NFCEMVO)
-                    else if (ioff.eq.NANEBO3) then
+                    ELSEIF(ioff.eq.NANEBO3) THEN
                       zvalm(:,jlev) = zlimfac*FCEMN(jlev,NFCEMO3)
-                    endif
+                    ELSEIF(LLOBSV) THEN
+! The climate variance is not known for some fields.
+! We then simply set it large compared to zane, i.e. no assymtote.
+                      WHERE(zane(:,jlev+ioff).le.0.)
+                        zvalm(:,jlev)=100.
+                      ELSEWHERE
+                        zvalm(:,jlev)=100.*sqrt(zane(:,jlev+ioff))
+                      ENDWHERE
+                    ELSEIF(ioff.eq.NANEBSP) THEN
+                      zvalm(:,jlev) = zlimfac*FCEMNP
+                    ENDIF
                   ENDDO
                 ENDIF
 
-!OCL NOVREC,VI(jlon)
-                do jlon=1,ilon
-                  irof = irof+1
-                  do jlev=1,NFLEVG
-                    if (ioff.eq.NANEBU .or. ioff.eq.NANEBV) then
-                      zsigmod = zmodfac * FCEMN(jlev,NFCEMU)
-                    else if (ioff.eq.NANEBZ) then
-                      zsigmod = zmodfac * FCEMN(jlev,NFCEMZ)
-                    else if (ioff.eq.NANEBQ) then
-                      zsigmod = zmodfac * FCEMN(jlev,NFCEMQ)
-                    else if (ioff.eq.NANEBT) then
-                      zsigmod = zmodfac * FCEMN(jlev,NFCEMT)
-                    else if (ioff.eq.NANEBVO) then
-                      zsigmod = zmodfac * FCEMN(jlev,NFCEMVO)
-                    else if (ioff.eq.NANEBO3) then
-                      zsigmod = zmodfac * FCEMN(jlev,NFCEMO3)
-                    endif
+                DO jlev=1,ilevx
+                  IF (ioff.eq.NANEBU .or. ioff.eq.NANEBV) THEN
+                    zsigmodV = zmodfac * FCEMN(jlev,NFCEMU)
+                  ELSEIF(ioff.eq.NANEBZ) THEN
+                    zsigmodV = zmodfac * FCEMN(jlev,NFCEMZ)
+                  ELSEIF(ioff.eq.NANEBQ) THEN
+                    zsigmodV = zmodfac * FCEMN(jlev,NFCEMQ)
+                  ELSEIF(ioff.eq.NANEBT) THEN
+                    zsigmodV = zmodfac * FCEMN(jlev,NFCEMT)
+                  ELSEIF(ioff.eq.NANEBVO) THEN
+                    zsigmodV = zmodfac * FCEMN(jlev,NFCEMVO)
+                  ELSEIF(ioff.eq.NANEBO3) THEN
+                    zsigmodV = zmodfac * FCEMN(jlev,NFCEMO3)
+                  ELSEIF(LLOBSV) THEN
+                    zsigmodV = 0.
+                  ELSEIF(ioff.eq.NANEBSP) THEN
+                    zsigmodV = zmodfac * FCEMNP
+                  ENDIF
 
-                    zsiglim = zvalm(irof,jlev)
-                    zsigmod = MIN (zsiglim/zdt,zsigmod)
+                  DO jlon=1,ilon
+                    zsiglim = zvalm(irof+jlon,jlev)
+                    zsigmod = MIN (zsiglim/zdt,zsigmodV)
 
-                    zpres   = 0.5*( VAH(jlev-1) + SIPR*VBH(jlev-1)
-     &                             +VAH(jlev  ) + SIPR*VBH(jlev  ))
-                    zsd = sqrt(max(0.0,zane(irof,jlev+ioff)))
+                    zsd = sqrt(max(0.0,zane(irof+jlon,jlev+ioff)))
                     zsd =  zsiglim
      &                   - MAX( 0. ,
      &                          (zsiglim  + zsigmod/zgrow)
@@ -539,58 +595,27 @@
      &                                *exp((zgrow+zsigmod/zsiglim)*zdt)
      &                                /(zsd - zsiglim) ) )
 
-                    zane(irof,jlev+ioff) = zsd*zsd
-                  enddo
-                enddo
-              enddo SHMEM_LAT_LOOP
-            enddo SHMEM_VAR_LOOP
+                    zane(irof+jlon,jlev+ioff) = zsd*zsd
+                  ENDDO
+                ENDDO
+              ENDDO SHMEM_LAT_LOOP
+            ENDDO SHMEM_VAR_LOOP
 
-            jvar = NANEVARS
-            IFLDOFF=-1
-            DO JJ=1,INVARS
-              IF (IFIELDS(JJ).eq.icodes(jvar)) then
-                IFLDOFF = SUM(INLEVS(1:JJ-1))
-                EXIT
-              ENDIF
-            ENDDO
-
-            ioff = (jvar-1)*NFLEVG
-
-            do jlat=istrow,iendrow
+            DO jlat=istrow,iendrow
               ilon=NLOEN(jlat)
               irof=NSTABUF(jlat)
-              do jlon=1,ilon
-                irof = irof+1
+              zane(irof       ,:)= zane(irof+ilon,:)
+              zane(irof+ilon+1,:)= zane(irof+   1,:)
+              zane(irof+ilon+2,:)= zane(irof+   2,:)
+            ENDDO
 
-                IF (IFLDOFF.GE.0) THEN
-                  zsiglim = SQRT(2.0)*ZIGRID(irof,1+IFLDOFF)
-                ELSE
-                  zsiglim = zlimfac * FCEMNP
-                ENDIF
-                zsigmod = zmodfac * FCEMNP
-                zsigmod = MIN (zsiglim/zdt,zsigmod)
-                zsd = sqrt(max(0.0,zane(irof,1+NANEBSP)))
-
-                zsd =  zsiglim
-     &               - MAX( 0. , (zsiglim  + zsigmod/zgrow)
-     &                          /( 1. - (zsd + zsigmod/zgrow)
-     &                                 *exp((zgrow+zsigmod/zsiglim)*zdt)
-     &                                 /(zsd - zsiglim) ) )
-
-                zane(irof,1+NANEBSP) = zsd*zsd
-              enddo
-              zane(NSTABUF(jlat)       ,:)= zane(NSTABUF(jlat)+ilon,:)
-              zane(NSTABUF(jlat)+ilon+1,:)= zane(NSTABUF(jlat)+   1,:)
-              zane(NSTABUF(jlat)+ilon+2,:)= zane(NSTABUF(jlat)+   2,:)
-            enddo
-
-            call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
+            CALL SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
      &                   NLENANEB,NSTAANEB(ipct),1,LIOANE,
      &                   istc,iendc,NPCKFANE,NEXPBANE,zane)
-          endif
-        enddo SHMEM_LOOP
+          ENDIF
+        ENDDO SHMEM_LOOP
 
-      endif
+      ENDIF
 
       return
       end

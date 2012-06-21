@@ -25,10 +25,11 @@
 !        after reading the ARPEGE files, but these polar values are removed
 !        before calling INCGPF (where the non polar values have to be stored
 !        from elements 1 to NGPTOTG).
+!    R. El Khatib 98-12-15 : break away from poles in INCGPF
 !****--------------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
-     &            NFLEV    ,NSMAX
+     &            NFLEV    ,NSMAX    ,NDGSAL
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM    ,
      &            LIOGPP
@@ -54,7 +55,7 @@
 !       - NGPTOTG s'il n'y a pas de poles dans le fichier lu.
       REAL ZREAL(NDLON*(NDGL+2),5)
 !     * ZREALTMP ne sert que s'il y a des poles dans le fichier de lecture.
-      REAL ZREALTMP(NGPTOTG)
+      REAL ZREALTMP(NGPTOTG,5)
 
 !**----------------------------------------------------------------------------
 !**   1.    Initialisations.
@@ -195,13 +196,12 @@
 !         et il faut y ranger les valeurs non polaires a partir de l'element 1.
         IF (LLFICP) THEN
           DO JF=1,IFLD
-           ZREALTMP(1:NGPTOTG)=ZREAL(NLOEN(1)+1:NLOEN(1)+NGPTOTG,JF)
-           ZREAL(1:NGPTOTG,JF)=ZREALTMP(1:NGPTOTG)
+           ZREALTMP(1:NGPTOTG,JF)=ZREAL(NLOEN(1)+1:NLOEN(1)+NGPTOTG,JF)
           ENDDO
         ENDIF
         CALL INCGPF(IFLD,NGP,NIOGPP,NIOBFGP,NBLIOGP,LIOGPP,
-     &              GPPBUF,NLENGPPB,NSTAGPPB,NFLDPTP,
-     &              IBUF,NPCKFGP,NEXPBGP,ZREAL)
+     &              GPPBUF,NLENGPPB,NSTAGPPB(NDGSAL),NFLDPTP,
+     &              IBUF,NPCKFGP,NEXPBGP,ZREALTMP)
       ENDIF
 
 !**----------------------------------------------------------------------------

@@ -46,7 +46,8 @@
       USE COMBUFR  , ONLY : LCONVF   ,LTOVSF   ,LATOVF   ,LSCATF   ,
      &            LSSMIF   ,LGEOSF   ,LAUXBF   ,LFDBBF   ,LTEMBF   ,
      &            LBUFRFC  ,LBIGVALU ,LSPEEDUP ,LBOPRPRO ,LIBUFMER ,
-     &            LOBUFMER ,LBSSPLIT ,LBSCOMPR ,LHATBUEN ,LBFCFAIL
+     &            LOBUFMER ,LBSSPLIT ,LBSCOMPR ,LHATBUEN ,LBFCFAIL ,
+     &            LBIGVALUE
       USE YOMSIM   , ONLY : LSIMULF  ,LISIMMER
       USE YOMGLP   , ONLY : L3DVAR   ,L3DFGAT  ,LINCREM  ,LCANARI  ,
      &            LSYNOP   ,LCD011   ,LCD014   ,LCD021   ,LCD022   ,
@@ -72,8 +73,10 @@
      &            LBSSTTHT ,LBSSTTME ,LBOTAIRE ,LBAISTAI ,LBAISTCO ,
      &            LBAISTAM ,LBAISTAC ,LBOTSATO ,LBSOSTTW ,LBSOSTWO ,
      &            LBSOSTT1 ,LBSOSTT2 ,LBSOST86 ,LBSOST87 ,LBOTERS1 ,
-     &            LBERST01 ,
-     &            LBERST02 ,LBERST03 ,LBOTPAOB ,LBPAST01 ,NANDAT   ,
+     &            LBERST01 ,LBSSTHT5 ,LBSSSTTR ,LBSSSTTI ,
+     &            LBERST02 ,LBERST03 ,LBOTPAOB ,LBPAST01 ,LBUSSTTR ,
+     &            LBUSSTRS ,
+     &            NANDAT   ,
      &            NANTIM   ,NANCDY   ,NANHOU   ,NANMIN   ,NTBMAR   ,
      &            NTFMAR   ,N4DMIN   ,NMX6HTSL ,NMXBFPTS ,NMXSFPTS ,
      &            NMXCFPTS ,NMXTSL   ,NMXCMA   ,NMXBF    ,NO6HTSL  ,
@@ -83,7 +86,9 @@
      &            EXWLON   ,EXELON
       USE YOMMKCMA , ONLY : LNOEDGES ,LSURPR   ,LZTCONS  ,LSPEHUM  ,
      &            LQERRFRH ,LQERRFT  ,LQERRFP  ,LTENDCOR ,LERRPERS ,
-     &            LIFDBACK ,LIFSCOMM ,LSCATINT ,LSINOSOL ,LSCATTHI ,
+     &            LBIASCV  ,LTBIASC  ,LHBIASC  ,LBIASCVO ,
+     &            LIFDBACK ,LIFSCOMM ,LAMRDBQC ,
+     &            LSCATINT ,LSINOSOL ,LSCATTHI ,
      &            LTOTSCTH ,NMKCMVSE ,NBUFRVSE ,NTHINSCA ,NOSORTSL
       USE PARDIA   , ONLY : JPMXSRLL
       USE COMDIA   , ONLY : LOPRCMA  ,LOPRBUFR ,LDATCO   ,LCONVER  ,
@@ -127,7 +132,7 @@
 
       LCONVF (  1)  =.TRUE.
       LTOVSF (  1)  =.TRUE.
-      LATOVF (  1)  =.FALSE.
+      LATOVF (  1)  =.TRUE. 
       LSCATF (  1)  =.TRUE.
       LSSMIF (  1)  =.TRUE.
       LGEOSF (  1)  =.FALSE.
@@ -191,6 +196,8 @@
       LBUSSTTD = .TRUE.
       LBUSSTTM = .TRUE.
       LBUSSTTE = .TRUE.
+      LBUSSTTR = .TRUE.
+      LBUSSTRS = .FALSE.
 
 !*          1.4.4  SATELLITE SOUNDINGS
 
@@ -199,6 +206,9 @@
       LBSSTHT2 = .TRUE.
       LBSSTHT3 = .TRUE.
       LBSSTHT4 = .TRUE.
+      LBSSTHT5 = .TRUE.
+      LBSSSTTR = .TRUE.
+      LBSSSTTI = .TRUE.
       LBSSTPAO = .TRUE.
       LBSSTSLT = .TRUE.
       LBSSTSPW = .TRUE.
@@ -377,12 +387,12 @@
 
       NODEPT   =  1
       NRESUPD  =  1
-      NO1DVLV  = 40
-      NO1DVVA  =  5
+      NO1DVLV  = 43
+      NO1DVVA  =  7
       NO1DVSLV = 16
 
-      NO1DVLVA = 40
-      NO1DVVAA =  5
+      NO1DVLVA = 43
+      NO1DVVAA =  7
       NO1DVSLVA= 16
 
       NO1DVLVS = 40
@@ -409,18 +419,18 @@
       LTO1DVA = .TRUE.
       LTO1DSL = .TRUE.
       LTO1DUL = .TRUE.
-      LTOBICO = .FALSE.
+      LTOBICO = .TRUE.
       LSSMIOH = .TRUE.
       LSSPASS = .TRUE.
       LSS1DVA = .TRUE.
       LSS1DSL = .TRUE.
       LSS1DUL = .TRUE.
-      LATOVOH = .TRUE.
+      LATOVOH = .TRUE. 
       LATPASS = .TRUE.
-      LAT1DVA = .TRUE.
-      LAT1DSL = .TRUE.
-      LAT1DUL = .TRUE.
-      LATBICO = .FALSE.
+      LAT1DVA = .FALSE.
+      LAT1DSL = .FALSE.
+      LAT1DUL = .FALSE.
+      LATBICO = .TRUE.
 
 !*          1.11   ANALYSIS DATE/TIME
 
@@ -443,17 +453,23 @@
 
       LTENDCOR = .FALSE.
       LERRPERS = .TRUE.
+      LBIASCV  = .FALSE.
+      LTBIASC  = .FALSE.
+      LHBIASC  = .FALSE.
+      LBIASCVO = .TRUE.
 
 !*          1.15   BUFR FORMAT CHECKING
 
-      LBUFRFC = .TRUE.
-      LBFCFAIL= .TRUE.
-      LBIGVALU= .FALSE.
-      LSPEEDUP= .TRUE.
-      LBSSPLIT= .FALSE.
-      LBSCOMPR= .FALSE.
-      LHATBUEN= .TRUE.
-      LBOPRPRO= .FALSE.
+      LBUFRFC  = .TRUE.
+      LBFCFAIL = .TRUE.
+      LBIGVALU = .FALSE.
+      LBIGVALUE= .FALSE.
+      LSPEEDUP = .TRUE.
+      LBSSPLIT = .FALSE.
+      LBSCOMPR = .FALSE.
+      LHATBUEN = .TRUE.
+      LBOPRPRO = .FALSE.
+      LAMRDBQC = .FALSE.
 
 !*          1.16   CMA/SIM./BUFR OBS. MEMORY RESIDENT
 
@@ -675,18 +691,21 @@
       DO JCT = 1 , JPMXOCT
         NMKCMVSE(  9,JCT,IOBTYP) = 1
       ENDDO
+      NMKCMVSE(  9,  4,IOBTYP) = 0
 
 !*          2.5.6  RH
 
       DO JCT = 1 , JPMXOCT
         NMKCMVSE(  5,JCT,IOBTYP) = 1
       ENDDO
+      NMKCMVSE(  5,  4,IOBTYP) = 0
 
 !*          2.5.7  Q
 
       DO JCT = 1 , JPMXOCT
         NMKCMVSE( 63,JCT,IOBTYP) = 1
       ENDDO
+      NMKCMVSE( 63,  4,IOBTYP) = 0
 
 !*          2.6    PILOT
 
@@ -951,6 +970,7 @@
       DO JCT = 1 , JPMXBST
         NBUFRVSE(  9,JCT,IOBTYP) = 1
       ENDDO
+      NBUFRVSE(  9,  8,IOBTYP) = 0
 
 !*          3.4    SATELLITE SOUNDINGS
 
@@ -962,13 +982,12 @@
       NBUFRVSE(  8,  1,IOBTYP) = 1
       NBUFRVSE(  8,  2,IOBTYP) = 1
       NBUFRVSE(  8,  3,IOBTYP) = 1
-      NBUFRVSE(  8,  4,IOBTYP) = 1
-      NBUFRVSE(  8,  6,IOBTYP) = 1
-      NBUFRVSE(  8,  8,IOBTYP) = 1
       NBUFRVSE(  8,  9,IOBTYP) = 1
-      NBUFRVSE(  8, 10,IOBTYP) = 1
+      NBUFRVSE(  8, 11,IOBTYP) = 1
       NBUFRVSE(  8, 12,IOBTYP) = 1
       NBUFRVSE(  8, 13,IOBTYP) = 1
+      NBUFRVSE(  8, 15,IOBTYP) = 1
+      NBUFRVSE(  8, 16,IOBTYP) = 1
 !3411 CONTINUE
 
 !*          3.4.2  PWC
@@ -977,11 +996,10 @@
       NBUFRVSE(  6,  1,IOBTYP) = 1
       NBUFRVSE(  6,  2,IOBTYP) = 1
       NBUFRVSE(  6,  3,IOBTYP) = 1
-      NBUFRVSE(  6,  4,IOBTYP) = 1
-      NBUFRVSE(  6,  7,IOBTYP) = 1
-      NBUFRVSE(  6,  9,IOBTYP) = 1
-      NBUFRVSE(  6, 11,IOBTYP) = 1
-      NBUFRVSE(  6, 13,IOBTYP) = 1
+      NBUFRVSE(  6, 10,IOBTYP) = 1
+      NBUFRVSE(  6, 12,IOBTYP) = 1
+      NBUFRVSE(  6, 14,IOBTYP) = 1
+      NBUFRVSE(  6, 16,IOBTYP) = 1
 !3421 CONTINUE
 
 !*          3.4.3  BRIGHTNESS TEMPERATURE
@@ -991,6 +1009,8 @@
       NBUFRVSE( 50,  2,IOBTYP) = 1
       NBUFRVSE( 50,  3,IOBTYP) = 1
       NBUFRVSE( 50,  4,IOBTYP) = 1
+      NBUFRVSE( 50,  5,IOBTYP) = 1
+      NBUFRVSE( 50,  6,IOBTYP) = 1
 !3431 CONTINUE
 
 !*          3.5    AIREPS
@@ -1138,7 +1158,13 @@
 
 !*          5.0.2  CENTURY DAY
 
-      NANCDY = IYMD2C(NANDAT)
+      IRET   = 0
+      NANCDY = IYMD2CD(NANDAT,IRET)
+      IF(IRET.NE.0)     THEN
+        WRITE(NOUT,'(''0DEFMKCMA ERROR: '',I10,
+     &               '' IN IYMD2CD'')') IRET
+        CALL ENDRUN
+      ENDIF
 
 !*          5.0.3  ANALYSIS HOUR AND MINUTE
 
@@ -1331,7 +1357,7 @@
       ENDIF
 
 !*          5.9    CHECK FOR VALID PRESENCE OF OPTIONAL HEADERS FOR
-!                  TOVS/SSMI/ATOVS
+!                  TOVS/SSMI/TRMM/LEVEL-1C DATA
 
       LLMPROF = LMODPRF.AND.LMPSATEM
 
@@ -1363,7 +1389,7 @@
         ENDIF
       ENDIF
 
-!*          5.9.2  SSMI
+!*          5.9.2  SSMI/TRMM
 
       IF(LSSMIOH)           THEN
         IF(.NOT.LSSPASS.AND.
@@ -1372,8 +1398,8 @@
      &   .NOT.LSS1DUL.AND.
      &   .NOT.LLMPROF     ) THEN
           WRITE(NOUT,'(''0INVALID REQUEST'')')
-          WRITE(NOUT,'('' SSMI EXTENDED OPTIONAL HEADER ASKED FOR'',
-     &     '' WITHOUT THE CONTENT'')')
+          WRITE(NOUT,'('' SSMI/TRMM EXTENDED OPTIONAL HEADER'',
+     &     '' ASKED FOR WITHOUT THE CONTENT'')')
           CALL ENDRUN
         ENDIF
       ELSE
@@ -1383,13 +1409,13 @@
      &   LSS1DUL.OR.
      &   LLMPROF    )       THEN
           WRITE(NOUT,'(''0INVALID REQUEST'')')
-          WRITE(NOUT,'('' SSMI EXTENDED OPTIONAL HEADER NOT ASKED'',
-     &     '' FOR, BUT THE CONTENT IS'')')
+          WRITE(NOUT,'('' SSMI/TRMM EXTENDED OPTIONAL HEADER'',
+     &     '' NOT ASKED FOR, BUT THE CONTENT IS'')')
           CALL ENDRUN
         ENDIF
       ENDIF
 
-!*          5.9.3  ATOVS
+!*          5.9.3  LEVEL-1C RADIANCE DATA
 
       IF(LATOVOH)           THEN
         IF(.NOT.LATPASS.AND.
@@ -1399,7 +1425,8 @@
      &   .NOT.LATBICO.AND.
      &   .NOT.LLMPROF     ) THEN
           WRITE(NOUT,'(''0INVALID REQUEST'')')
-          WRITE(NOUT,'('' ATOVS EXTENDED OPTIONAL HEADER ASKED FOR'',
+          WRITE(NOUT,'('' LEVEL-1C RADIANCES 
+     & EXTENDED OPTIONAL HEADER ASKED FOR'',
      &     '' WITHOUT THE CONTENT'')')
           CALL ENDRUN
         ENDIF
@@ -1411,7 +1438,8 @@
      &   LATBICO.OR.
      &   LLMPROF    )       THEN
           WRITE(NOUT,'(''0INVALID REQUEST'')')
-          WRITE(NOUT,'('' ATOVS EXTENDED OPTIONAL HEADER NOT ASKED'',
+          WRITE(NOUT,'(''LEVEL-1C RADIANCE 
+     & EXTENDED OPTIONAL HEADER NOT ASKED'',
      &     '' FOR, BUT THE CONTENT IS'')')
           CALL ENDRUN
         ENDIF

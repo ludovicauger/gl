@@ -9,8 +9,8 @@
 
 !**   Interface.
 !     ----------
-!        *call* ecollms(pvnorm,pdnorm,penorm,pspnorm,pspnormder,pthernder,
-!                       ktag1,klevx)
+!        *call* ecollms(pvnorm,pdnorm,penorm,pspnorm,pthern,prpassn,
+!                       pauxn,pspnormder,pthernder,ktag1,klevx,kfaux1)
 
 !        Explicit arguments :
 !        --------------------
@@ -19,11 +19,11 @@
 !  pdnorm   :  sums over n for norm calculation of divergence
 !  penorm   :  sums over n for norm calculation of energy
 !  pspnorm   :  sums over n for norm calculation of surface pressure
-!  pspnormder:  sums over n for norm calculation of surface pressure(deriva.)
 !  pthern   :  sums over n for norm calculation of thermodyn. variables
-!  pthernder:  sums over n for norm calculation of derivatives variables
 !  prpassn   :  sums over n for norm calculation of passive variables
 !  pauxn    :  sums over n for norm calculation of auxiliary variables
+!  pspnormder: sums over n for norm calculation of surface pressure derivatives
+!  pthernder:  sums over n for norm calculation of derivatives variables
 
 !  ktag1    :  tag for messages
 !  klevx    :  number of levels
@@ -49,11 +49,12 @@
 !     Modifications.
 !     --------------
 !        Original : 95-10-01 
+!        98-12-09 : C.Fischer phase with cy20 (remove nproca etc ...)
 !     ------------------------------------------------------------------
 
 
-      USE YOMCT0   , ONLY : NSPPR    ,NPROC    ,NPROCA   ,NPROCB
-      USE YOMMP    , ONLY : MYPROC   ,MYSETB   ,NUMLL    ,NPTRLL   ,
+      USE YOMCT0   , ONLY : NSPPR    ,NPROC    ,NPRTRW   ,NPRTRV
+      USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NUMLL    ,NPTRLL   ,
      &            NPSURF   ,NPSP
       USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NFPASS   ,NFPP3M   ,
      &            NMSMAX   ,NUMP
@@ -69,12 +70,12 @@
       real prpassn(0:nmsmax,nflevg,0:nfpass)
       real pauxn(0:nmsmax,nflevg,0:nfpp3m)
       real zbuf(
-     &  (nmsmax+1)*(8*nflevg+1)+(3+nmsmax/nproca)*(nproca*nprocb-1) )
+     &  (nmsmax+1)*(8*nflevg+1)+(3+nmsmax/nprtrw)*(nprtrw*nprtrv-1) )
 
       LLPRTAL=NSPPR.GE.2
 
       ibuflen=(nmsmax+1)*(8*nflevg+1)+
-     &           (3+nmsmax/nproca)*(nproca*nprocb-1)
+     &           (3+nmsmax/nprtrw)*(nprtrw*nprtrv-1)
       if (myproc.eq.1) then
         imyfather=-1
         insons=nproc-1
@@ -90,8 +91,8 @@
 !*       irblst : start address for real entries in real buffer
 
         ibfpos = 1
-        illev1 = nptrll(mysetb)
-        illev2 = illev1 + numll(mysetb) - 1
+        illev1 = nptrll(mysetv)
+        illev2 = illev1 + numll(mysetv) - 1
         ibflst = (ibfpos-1)
         zbuf(ibflst+1) = nump
         zbuf(ibflst+2) = myproc
@@ -142,18 +143,18 @@
           ibflen = ibuflen-ibfpos+1
           call mpe_recv(zbuf(ibfpos),ibflen,mrealt,-1,ktag1,0,0,0,
      &     imsgln,isendr,itagr,ierr)
-          if (ierr.lt.0) call abor1(' collms : Error in mpe_recv')
+          if (ierr.lt.0) call abor1(' ecollms : Error in mpe_recv')
           if (imsgln.gt.ibflen.or.imsgln.le.0)
-     &     call abor1('collms : zbuf too small')
+     &     call abor1('ecollms : zbuf too small')
           ibfpos = ibfpos + imsgln
         enddo
 
         if( ibfpos-1.gt.ibuflen )then
-          call abor1(' collms: send buffer too small')
+          call abor1(' ecollms: send buffer too small')
         endif
 
         call mpe_send(zbuf,ibfpos-1,mrealt,imyfather,ktag1,0,0,0,ierr)
-        if (ierr.lt.0) call abor1(' collms : Error in mpe_send')
+        if (ierr.lt.0) call abor1(' ecollms : Error in mpe_send')
       else
 
 !*  unpack data from buffer
@@ -163,14 +164,14 @@
           ibflen = ibuflen-ibfpos+1
           call mpe_recv(zbuf(ibfpos),ibflen,mrealt,-1,ktag1,0,0,0,
      &     imsgln,isendr,itagr,ierr)
-          if (ierr.lt.0) call abor1(' collms : Error in mpe_recv')
+          if (ierr.lt.0) call abor1(' ecollms : Error in mpe_recv')
           if (imsgln.gt.ibflen.or.imsgln.le.0)
-     &     call abor1('collms : zbuf too small')
+     &     call abor1('ecollms : zbuf too small')
           ibfpos = ibfpos + imsgln
         enddo
 
         if( ibfpos-1.gt.ibuflen )then
-          call abor1(' collms: receive buffer too small')
+          call abor1(' ecollms: receive buffer too small')
         endif
 
         ibflst = 0
@@ -178,7 +179,7 @@
         do jroc=1,nproc-1
           inofms = zbuf(ibflst+1)
           isproc = zbuf(ibflst+2)
-          isprocb = (isproc - 1) / nproca + 1
+          isprocb = (isproc - 1) / nprtrw + 1
           ilev1 = nptrll(isprocb)
           ilev2 = ilev1 + numll(isprocb) - 1
           ipos = 0
@@ -226,4 +227,4 @@
         enddo
       endif
 
-      end
+      end subroutine ecollms

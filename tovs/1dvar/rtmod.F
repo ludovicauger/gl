@@ -1,5 +1,5 @@
-       SUBROUTINE RTMOD(PROF,NCHAN,KCHAN,ISERIES,ISATID,
-     * ISUBTYPE,TB,BCOR,IFAIL)   
+       SUBROUTINE RTMOD(PAV,PSAV,PSSV,PCV,PEMIS,PPRES,NCHAN,KCHAN,
+     *                 ISERIES,ISATID,ISUBTYPE,TB,BCOR,IFAIL,IFAILPRF)   
 
 ! ROUTINE.
 ! --------
@@ -12,44 +12,62 @@
 
 ! INTERFACE.
 ! ----------
-!     CALL RTMOD(PROF,NCHAN,KCHAN,ISERIES,ISATID,ISUBTYPE,TB,BCOR,IFAIL)
+!      CALL RTMOD(PAV,PSAV,PSSV,PCV,PEMIS,PPRES,NCHAN,KCHAN,
+!                 ISERIES,ISATID,ISUBTYPE,TB,BCOR,IFAIL,IFAILPRF)   
 
 ! INPUT.
 ! ------
-!   PROF     - input RTTOV profile vector                           
-!   NCHAN    - number of TOVS channels to be processed
-!   KCHAN    - indices of TOVS channels 
-!   ISERIES  - index of satellite series in available list
-!   ISATID   - index of satellite id in available list
-!   ISUBTYPE - index of satellite subtype in available list 
+
+!   PAV      - Atmospheric profile variables (JPRTLEV,JPRTAV)
+!   PSAV     - Surface air variables (JPRTSAV)
+!   PSSV     - Surface skin variables (JPRTSSV)
+!   PCV      - Cloud variables (JPRTCV)
+!   PEMIS    - Emmissivity as a function of channel number (NCHAN)
+!   PPRES    - Pressure levels (hPa) of atmospheric profile vectors (JPRTLEV)
+!   NCHAN    - Number of channels to be processed
+!   KCHAN    - Array of channel indices (NCHAN)
+!   ISERIES  - Satellite series index in requested list
+!   ISATID   - Satellite id index in requested list
+!   ISUBTYPE - Satellite subtype index in requested list
 
 ! OUTPUT.
 ! -------
-!   TB     - array of computed brightness temperatures   
-!   BCOR   - array of computed bias corrections
-!   IFAIL  - Error code for bad sat id set to 999 if problem      
+!   TB     - Array of brightness temps (NCHAN)
+!   BCOR   - Bias corrections (NCHAN)                
+!   IFAIL  - RTTOV array flag
+!   IFAILPRF  - RTTOV bad profile flag
 
 ! EXTERNALS.
 ! ----------
-!       RTTOV - TOVS forward model                     
+!   RTTOVB - TOVS forward model                     
 
 ! AUTHOR.
 ! -------
 ! Tony McNally (July 95)
 ! Converted to F90 Brett Harris (Jun 97)
 ! Rose Munro (July 97) Modified to include multiple satellite series and subtypes 
+! Rose Munro (July 98) Modified for new interface
 
 #include "param_1dvar.h"
+#include "cparam.h"
 
 !  Dummy Variables
 
-      REAL,    INTENT(IN)  :: PROF(JPTLNPF)
       INTEGER, INTENT(IN)  :: NCHAN
       INTEGER, INTENT(IN)  :: KCHAN(NCHAN)
       INTEGER, INTENT(IN)  :: ISERIES, ISATID, ISUBTYPE
+
+      REAL,    INTENT(IN)  :: PAV(JPRTLEV,JPRTAV)
+      REAL,    INTENT(IN)  :: PSAV(JPRTSAV)
+      REAL,    INTENT(IN)  :: PCV(JPRTCV)
+      REAL,    INTENT(IN)  :: PSSV(JPRTSSV)
+      REAL,    INTENT(IN)  :: PPRES(JPRTLEV)
+      REAL,    INTENT(IN)  :: PEMIS(NCHAN)
+
       REAL,    INTENT(OUT) :: TB(NCHAN)
       REAL,    INTENT(OUT) :: BCOR(NCHAN)
-      INTEGER, INTENT(OUT) :: IFAIL
+
+      INTEGER, INTENT(OUT) :: IFAIL, IFAILPRF
 
 !  Common Blocks
 
@@ -59,12 +77,19 @@
 !  Local Variables
 
       INTEGER :: SERIES, SATID, SUBTYPE 
-
+      INTEGER :: KPCHPF1
+      PARAMETER (KPCHPF1=JPPF*JPCHUS)
+       
       INTEGER :: KPFID(NCHAN)
       INTEGER :: KCHID(NCHAN)
-      REAL    :: PRAD(NCHAN)
 
-      INTEGER :: KNPF, KNCHPF, KLENPF, ID, ICOEF
+      INTEGER :: KNPF, KNCHPF, KNLEV, ID, ICOEF
+
+      INTEGER :: RTFAIL(JPNSAT) 
+      REAL    :: PRAD(NCHAN)
+      
+      REAL    :: TAU(KPCHPF1,JPRTLEV),TAUSFC(KPCHPF1)
+      REAL    :: RADOV(KPCHPF1,JPRTLEV),RADO(KPCHPF1)      
 
 ! Start of Routine
 ! ----------------
@@ -90,14 +115,14 @@
 
       KNPF = 1  
       KNCHPF = NCHAN*1  
-      KLENPF = JPTLNPF
+      KNLEV = JPRTLEV
 
       KPFID(1:NCHAN) = 1                ! 1,1,1...
       KCHID(1:NCHAN) = KCHAN(1:NCHAN)   ! 1,2,3...
 
       ID    = 0
       ICOEF = 0
-
+      
       CALL TRANSLATE_ID(JPTSERIES_USED,NSERIES,NSATID,NSUBTYPE,
      *                  KSERIES,ISERIES,ISATID,ISUBTYPE,
      *                  ID,ICOEF)
@@ -111,11 +136,26 @@
         CALL ABOR1('TOVSCODE - RTMOD: ICOEF PROBLEM')
       ENDIF
 
-      CALL RTTOVB(PROF,KNPF,KLENPF,PANGL,PANGS,KSURF,KCHID,KPFID,
-     *            KNCHPF,PRAD,TB,BCOR,ICOEF,ISERIES,ISATID,ISUBTYPE)
+      CALL RTTOVB(PAV,PSAV,PSSV,PCV,KNPF,KNLEV,JPRTAV,JPRTSAV,
+     *   JPRTSSV,JPRTCV,PPRES,PANGL,PANGA,PANGS,PANGSA,PGRODY,
+     *   KSURF,KNCHPF,KCHID,KPFID,PEMIS,PRAD,TB,RADOV,RADO,
+     *   TAU,TAUSFC,BCOR,ICOEF,ISERIES,ISATID,ISUBTYPE,RTFAIL)
+
+       IF (RTFAIL(ICOEF) > 9 )IFAILPRF = 887
+       IF (RTFAIL(ICOEF) > 19 )IFAILPRF = 888
 
 ! End of Routine
 ! --------------
 
       RETURN
       END SUBROUTINE RTMOD
+
+
+
+
+
+
+
+
+
+

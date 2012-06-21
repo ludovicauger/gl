@@ -44,13 +44,15 @@
 !                                NH variables and cleaning.
 !        A. Horanyi   : 96-02-01 A. Horanyi, reordering of spectral arrays
 !        Modified : 98-11-21 R. El Khatib set BACK NCPLM, NPME as global adresses
+!        L. Gerard & D. Banciu: 98-11-30: 
+!            RPRESCR additional critical level for enhanced diffusion
 !     ------------------------------------------------------------------
 
 
       USE YOMDIM   , ONLY : NFLEVG   ,NMSMAX   ,NSMAX    ,NUMP
       USE YOMDYN   , ONLY : REXPDH   ,HDIRVOR  ,HDIRDIV  ,HDIRT    ,
      &            HDIRQ    ,HDIRPD   ,HDIRVD   ,HDIRSV   ,HDIRSP   ,
-     &            FRANDH   ,SLEVDH
+     &            FRANDH   ,SLEVDH   ,RPRESCR
       USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,RDIQE    ,
      &            RDIPDE   ,RDIVDE   ,RDISVE   ,RDISPE
       USE YOMLAP   , ONLY : MYMS
@@ -121,6 +123,7 @@
         ZEPS=1.E-6
 
         ZP1DH=MAX(2.*ZEPS,SLEVDH*VP00)
+        ZP1DHCR=MAX(ZEPS,RPRESCR)
 
         DO JLEV=1,NFLEVG
 
@@ -135,7 +138,12 @@
                 ZPKDH=BDISPE(IM,JN)
               ELSE
 !* High layer (above SLEVDH) :
-                ZPKDH=BDISPE(IM,JN)*ZP1DH/STPRE(JLEV)
+                IF(STPRE(JLEV).GE.ZP1DHCR) THEN
+                   ZPKDH=BDISPE(IM,JN)*ZP1DH/STPRE(JLEV)
+                ELSE
+                 ZPKDH=BDISPE(IM,JN)*0.5*(VP00/ZP1DHCR+ZP1DHCR/VP00
+     *               *(ZP1DH/STPRE(JLEV))*(ZP1DH/STPRE(JLEV)))
+                ENDIF
               ENDIF
 
 !*** functions:

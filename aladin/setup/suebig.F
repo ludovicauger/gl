@@ -37,6 +37,8 @@
 !          Modified  96-02-01 : A. Horanyi, reordering of spectral arrays
 !          Modified  97-06-20 : P. Le Moigne cleaning + lmessp
 !          Modified : 98-07-22 P. Le Moigne (use NDSUR1 for extra longitudes)
+!          Modified : 98-11-30 L. Gerard (REFLKUO, REFLCAPE, TEQK, TEQC)
+!          Modified : 98-12-10 P. Le Moigne (setup and checkinf of NTRUN)
 !      ------------------------------------------------------------------
 
 
@@ -45,8 +47,9 @@
      &            NDLSM    ,NMSMAX   ,NSMAX    ,NSEFRE   ,NDGUNL   ,
      &            NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDSUR1
       USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,NLOEN    ,NSTAGP   ,
-     &            NBDYSZG  ,RSTRET   ,TEQA     ,TEQREF
-      USE YEMGEO   , ONLY : ELX      ,ELY      ,LBIPX    ,LBIPY
+     &            NBDYSZG  ,RSTRET   ,REFLCAPE ,REFLKUO  ,TEQC     ,
+     &            TEQK  
+      USE YEMGEO   , ONLY : EDELX      ,EDELY      ,LBIPX    ,LBIPY
       USE YEMLAP   , ONLY : NESM0G
       USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
       USE YOMCT0   , ONLY : NCONF    ,LMESSP   ,LOUTPUT
@@ -85,8 +88,15 @@
 !      1.INITIALISATION OF TRUNCATION ORDER FOR MAP FACTOR :
 !      ---------------------------------------------------
 
+      ZEPS =1.E-10
+      ZEPST=1.E-1
 
-      NTRUN=NINT(MAX(REAL(NDLON),REAL(NDGL))/12.)
+      ISINF=MIN(NSMAX,NMSMAX)
+      ISSUP=MAX(NSMAX,NMSMAX)
+
+      NTRUN=INT((1.-ZEPST)*ISINF)
+      ITRUN=INT((1.-ZEPST)*ISINF)
+
       CALL POSNAM(NULNAM,'NEMDYN')
       READ(NULNAM,NEMDYN)
 
@@ -255,12 +265,20 @@
 
 !*        4.1 Truncation
 !         ---------------
+        
+        IF (NTRUN.GT.ITRUN) THEN
+           IF (NTRUN.GT.ISSUP) THEN
+              WRITE(NULOUT,*)'NTRUN=',NTRUN,' MAX(NSMAX,NMSMAX)=',ISSUP
+              CALL ABOR1(' NTRUN GREATER THAN MAX(NSMAX,NMSMAX) !')
+           ELSE
+              WRITE(NULOUT,*)'WARNING MAP FACTOR TRUNCATION'
+              WRITE(NULOUT,*)'NTRUN > 90% OF MIN(NSMAX,NMSMAX)'
+              WRITE(NULOUT,*)'NTRUN=',NTRUN,' MIN(NSMAX,NMSMAX)=',ISINF
+           ENDIF
+        ENDIF
 
-
-        ZEPS=1.E-10
-        NSBIG=MAX(NMSMAX,NSMAX)
-        NSTM=INT(ZEPS+REAL(NTRUN)*REAL(NSBIG)/REAL(NSMAX))
-        NSTN=INT(ZEPS+REAL(NTRUN)*REAL(NSBIG)/REAL(NMSMAX))
+        NSTM=INT(ZEPS+REAL(NTRUN)*REAL(ISSUP)/REAL(NSMAX))
+        NSTN=INT(ZEPS+REAL(NTRUN)*REAL(ISSUP)/REAL(NMSMAX))
 
         CALL ELLIPS(NSTN,NSTM,IKNTMP,IKMTMP)
         DO JM=0,NSTM
@@ -486,21 +504,21 @@
 
 
 ! *     8. Set correction factor for tendency of Q used in physics
-!         for inhibating convection: TEQA
+!         for inhibating convection: TEQK, TEQC
 !       -----------------------------------------------------------
 
 
-      TEQA = 2.*RPI*RA* MAX(REAL(NMSMAX)/ELX, REAL(NSMAX)/ELY) /
-     &       TEQREF
+      TEQK = REFLKUO / MIN(EDELX, EDELY)
+      TEQC = REFLCAPE / MIN(EDELX, EDELY)
 
-!     WARNING: THIS EXPRESSION OF TEQA IS INITIALIZED IN THE
+!     WARNING: THIS EXPRESSION OF TEQK/C IS INITIALIZED IN THE
 !     PRESENT ROUTINE FOR ALADIN AND IN SUGEM1 FOR ARPEGE-IFS.
 !     IN CASE OF MODIFICATION YOU HAVE TO CONTROL CONSISTENCY
 !     BETWEEN THE TWO EXPRESSIONS.
 
       IF (LOUTPUT) THEN
         WRITE (NULOUT,*) ' '
-        WRITE (NULOUT,*) ' coefficient TEQA = ',TEQA
+        WRITE (NULOUT,*) ' coefficient TEQK = ',TEQK,', TEQC = ',TEQC
         WRITE (NULOUT,*) ' '
       ENDIF
 

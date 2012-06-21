@@ -19,16 +19,19 @@ C*
 C       En mode multi-taches, il doit y avoir verrouillage du fichier
 C     concerne avant l'appel au sous-programme.
 C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
       INTEGER KREP, KRANG, KSTRON, KPUILA
 C
+      REAL (KIND=JPDBLR) PCHAMP (JPXCSP)
+C
       INTEGER IRANGC, ITRONC, INUMER, IDIMNC, ILCHAM, IMTRONC, IPUISX, J
       INTEGER INDICE, JN, JM, INDLAP, IMLIM, IOFF, IM, JIND, IPUIS2
-      INTEGER IRAPOR, IPUISR, INIMES
+      INTEGER IRAPOR, IPUISR, INIMES, IDEB, IFIN
 C
-      REAL PCHAMP (JPXCSP)
       LOGICAL LLMLAM
 C
 #include "facom2.h"
@@ -55,7 +58,7 @@ C
       ELSEIF (LLMLAM.AND.(IMTRONC.GT.2*ITRONC.
      S    OR.ITRONC.GT.2*IMTRONC)) THEN
         KREP=-114
-	GOTO 1001
+        GOTO 1001
       ELSE        
         KREP=0
       ENDIF
@@ -90,13 +93,14 @@ C
           IF (LLMLAM) THEN
             DO 2010 JN=1,ITRONC
             IMLIM=KSTRON-JN
-	    DO 2010 JIND=NOZPAR(2*JN+3,IRANGC)+4,NOZPAR(2*JN+4,IRANGC)
-	    IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
-	    IM=IOFF/4
-	    IF (IM.GT.IMLIM) THEN
-	       INDLAP=((JN-1)*JPXTRO)+IM
-               PCHAMP(JIND)=PCHAMP(JIND)*XLAP2DA(INDLAP,IPUISX,INDICE)
-            ENDIF   
+            IDEB=MAX(NOZPAR(2*JN+3,IRANGC)+4*(1+IMLIM),
+     S             NOZPAR(2*JN+3,IRANGC)+4)
+            IFIN=NOZPAR(2*JN+4,IRANGC)
+            DO 2010 JIND=IDEB,IFIN
+            IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
+            IM=IOFF/4
+            INDLAP=((JN-1)*JPXTRO)+IM
+            PCHAMP(JIND)=PCHAMP(JIND)*XLAP2DA(INDLAP,IPUISX,INDICE)
  2010       CONTINUE         
           ELSE
             DO 201 J=IDIMNC+1,ILCHAM
@@ -111,18 +115,19 @@ C
             IF (LLMLAM) THEN
               DO 2020 JN=1,ITRONC
               IMLIM=KSTRON-JN
-              DO 2020 JIND=NOZPAR(2*JN+3,IRANGC)+4,NOZPAR(2*JN+4,IRANGC)
-	      IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
-	      IM=IOFF/4
-	      IF (IM.GT.IMLIM) THEN
-	        INDLAP=((JN-1)*JPXTRO)+IM
-                PCHAMP(JIND)=PCHAMP(JIND)*
-     S           XLAP2DA(INDLAP,IPUIS2,INDICE)**2
-              ENDIF   
+              IDEB=MAX(NOZPAR(2*JN+3,IRANGC)+4*(1+IMLIM),
+     S               NOZPAR(2*JN+3,IRANGC)+4)
+              IFIN=NOZPAR(2*JN+4,IRANGC)
+              DO 2020 JIND=IDEB,IFIN
+              IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
+              IM=IOFF/4
+              INDLAP=((JN-1)*JPXTRO)+IM
+              PCHAMP(JIND)=PCHAMP(JIND)
+     S          *( XLAP2DA(INDLAP,IPUIS2,INDICE)**2 )
  2020         CONTINUE               
             ELSE
               DO 202 J=IDIMNC+1,ILCHAM
-              PCHAMP(J)=PCHAMP(J)*XLAP2D(J,IPUIS2,INDICE)**2
+              PCHAMP(J)=PCHAMP(J)*( XLAP2D(J,IPUIS2,INDICE)**2 )
   202         CONTINUE
             ENDIF
 C
@@ -131,20 +136,21 @@ C
             IF (LLMLAM) THEN
               DO 2030 JN=1,ITRONC
               IMLIM=KSTRON-JN
-              DO 2030 JIND=NOZPAR(2*JN+3,IRANGC)+4,NOZPAR(2*JN+4,IRANGC)
-	      IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
-	      IM=IOFF/4
-	      IF (IM.GT.IMLIM) THEN
-	        INDLAP=((JN-1)*JPXTRO)+IM
-                PCHAMP(JIND)=PCHAMP(JIND)*
-     S          *XLAP2DA(INDLAP,JPUILA,INDICE)
-     S                *XLAP2DA(INDLAP,IPUISX-JPUILA,INDICE) 
-              ENDIF   
+              IDEB=MAX(NOZPAR(2*JN+3,IRANGC)+4*(1+IMLIM),
+     S               NOZPAR(2*JN+3,IRANGC)+4)
+              IFIN=NOZPAR(2*JN+4,IRANGC)
+              DO 2030 JIND=IDEB,IFIN
+              IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
+              IM=IOFF/4
+              INDLAP=((JN-1)*JPXTRO)+IM
+              PCHAMP(JIND)=PCHAMP(JIND)
+     S          *( XLAP2DA(INDLAP,JPUILA,INDICE)
+     S            *XLAP2DA(INDLAP,IPUISX-JPUILA,INDICE) )
  2030         CONTINUE              
             ELSE
               DO 203 J=IDIMNC+1,ILCHAM
-              PCHAMP(J)=PCHAMP(J)*XLAP2D(J,JPUILA,INDICE)
-     S                *XLAP2D(J,IPUISX-JPUILA,INDICE)
+              PCHAMP(J)=PCHAMP(J)*( XLAP2D(J,JPUILA,INDICE)
+     S                             *XLAP2D(J,IPUISX-JPUILA,INDICE) )
   203         CONTINUE
             ENDIF
 C
@@ -159,18 +165,19 @@ C
             IF (LLMLAM) THEN
               DO 2040 JN=1,ITRONC
               IMLIM=KSTRON-JN
-              DO 2040 JIND=NOZPAR(2*JN+3,IRANGC)+4,NOZPAR(2*JN+4,IRANGC)
-	      IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
-	      IM=IOFF/4
-	      IF (IM.GT.IMLIM) THEN
-	        INDLAP=((JN-1)*JPXTRO)+IM
-                PCHAMP(JIND)=PCHAMP(JIND)*
-     S           XLAP2DA(INDLAP,IPUISR,INDICE)**IRAPOR
-              ENDIF   
+              IDEB=MAX(NOZPAR(2*JN+3,IRANGC)+4*(1+IMLIM),
+     S               NOZPAR(2*JN+3,IRANGC)+4)
+              IFIN=NOZPAR(2*JN+4,IRANGC)
+              DO 2040 JIND=IDEB,IFIN
+              IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
+              IM=IOFF/4
+              INDLAP=((JN-1)*JPXTRO)+IM
+              PCHAMP(JIND)=PCHAMP(JIND)
+     S           *( XLAP2DA(INDLAP,IPUISR,INDICE)**IRAPOR )
  2040         CONTINUE                
             ELSE
               DO 204 J=IDIMNC+1,ILCHAM
-              PCHAMP(J)=PCHAMP(J)*XLAP2D(J,IPUISR,INDICE)**IRAPOR
+              PCHAMP(J)=PCHAMP(J)*( XLAP2D(J,IPUISR,INDICE)**IRAPOR )
   204         CONTINUE
             ENDIF
 C
@@ -179,20 +186,21 @@ C
             IF (LLMLAM) THEN
               DO 2050 JN=1,ITRONC
               IMLIM=KSTRON-JN
-              DO 2050 JIND=NOZPAR(2*JN+3,IRANGC)+4,NOZPAR(2*JN+4,IRANGC)
-	      IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
-	      IM=IOFF/4
-	      IF (IM.GT.IMLIM) THEN
-	        INDLAP=((JN-1)*JPXTRO)+IM
-                PCHAMP(JIND)=PCHAMP(JIND)*
-     S          XLAP2DA(INDLAP,JPUILA,INDICE)**(IRAPOR-1)*
-     S          XLAP2DA(INDLAP,IPUISX-JPUILA*(IRAPOR-1),INDICE)
-              ENDIF   
+              IDEB=MAX(NOZPAR(2*JN+3,IRANGC)+4*(1+IMLIM),
+     S               NOZPAR(2*JN+3,IRANGC)+4)
+              IFIN=NOZPAR(2*JN+4,IRANGC)
+              DO 2050 JIND=IDEB,IFIN
+              IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
+              IM=IOFF/4
+              INDLAP=((JN-1)*JPXTRO)+IM
+              PCHAMP(JIND)=PCHAMP(JIND)
+     S          *( XLAP2DA(INDLAP,JPUILA,INDICE)**(IRAPOR-1)
+     S            *XLAP2DA(INDLAP,IPUISX-JPUILA*(IRAPOR-1),INDICE) )
  2050         CONTINUE             
             ELSE
               DO 205 J=IDIMNC+1,ILCHAM
-              PCHAMP(J)=PCHAMP(J)*XLAP2D(J,JPUILA,INDICE)**(IRAPOR-1)
-     S                *XLAP2D(J,IPUISX-JPUILA*(IRAPOR-1),INDICE)
+              PCHAMP(J)=PCHAMP(J)* (XLAP2D(J,JPUILA,INDICE)**(IRAPOR-1)
+     S                *XLAP2D(J,IPUISX-JPUILA*(IRAPOR-1),INDICE) )
   205         CONTINUE
             ENDIF
 C

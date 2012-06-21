@@ -30,6 +30,9 @@
 !        Modified : 95-12-22 M.Hamrud    Change of ZWRK layout
 !        Modified : 97-08-06 P. Lamboley format 4.2
 !        Modified : 97-12-15 D. Giard call to espeeresm
+!	 Modified : 98-11-26 P.Neytchev, Phasing call to *DIWRGRID*
+!        Phasing  : 98-12-13 M. Zitouni: Removed LMESSP,NSTAGP,NLOENG because
+!                                        they were not used.
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
@@ -38,9 +41,8 @@
       USE YOMPPC   , ONLY : MPLEV
       USE YOMDYN   , ONLY : TSTEP
       USE YOMCT3   , ONLY : NSTEP
-      USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NGPTOTG  ,NBDYSZ   ,
+      USE YOMGEM   , ONLY : NGPTOTG  ,NBDYSZ   ,
      &            NGPTOT
-      USE YOMCT0   , ONLY : LMESSP
       USE YOMMP    , ONLY : MYPROC
       USE YOMOP    , ONLY : MAXFIELD ,NAGDIO
 
@@ -76,7 +78,6 @@
             WRITE (NULOUT,100) CLCOMM(IFLD),ZTIME,ISEC,
      &             KGLEV(IFLD),MPLEV(KGLEV(IFLD))
             ELSE
-!        KLEV=-1 : SEA PRESSURE (NO LEVEL !)
             WRITE (NULOUT,100) CLCOMM(IFLD),ZTIME,ISEC
             ENDIF
           ENDIF
@@ -97,7 +98,7 @@
         CALL ESPEREEDM (1,1,PFPDAT,ZWRK)
         IF (MYPROC.NE.IOPROC) THEN
           KGLEV(KPARAM)=KLEV
-          CALL DIWRGRID(IOPROC,KPARAM,0,NGPTOT,ZWRK,.TRUE.)
+          CALL DIWRGRID(IOPROC,KPARAM,0,NGPTOT,ZWRK)
         ELSE
           DO J=1,NGPTOT
             ZWRKG(J,KPARAM)=ZWRK(J)
@@ -107,7 +108,7 @@
         DO IFLD=1,KPARAM
           IOPROC=NAGDIO(1,IFLD)
           IF (MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,KPARAM,1,IDIMG,ZWRKG(1,IFLD),.TRUE.)
+            CALL DIWRGRID(IOPROC,KPARAM,1,IDIMG,ZWRKG(1,IFLD))
             ZMIN=ZWRKG(NDLUNG,IFLD)
             ZMAX=ZMIN
             IROF=0

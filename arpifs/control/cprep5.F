@@ -16,6 +16,7 @@
       USE YOMPHY1  , ONLY : EWFC     ,EWWILT   ,GWFC     ,GWWILT   ,
      &            RD1      ,NTVGLA   ,NTVMER
       USE YOMPHY   , ONLY : LNEIGE
+      USE YOMNUD   , ONLY : LNUDG
 
 #ifdef DOC
 
@@ -85,7 +86,11 @@
 !  - in the new configuration the two ARPEGE files must be without poles,
 !    and the arrays dimensioned with NDLON*(NDGL+2) do not contain polar
 !    values and have their non polar values in elements 1 to NGPTOTG.
-! -----------------------------------------------------------------
+! Modified 98-02-12 by M. Deque: add solid water reservoir and STOP
+! Modified 98-08-12 by M. Deque: uses ECMWF orography
+! Modified 98-09-01 by M. Deque: homothetic temperature profile
+!                                in PBL interpolation
+! ---------------------------------------------------
 #endif
 
       IMPLICIT LOGICAL(L)
@@ -108,6 +113,8 @@
       REAL ZLPS1(NDLON*(NDGL+2)),ZLPS2(NDLON*(NDGL+2))
       REAL ZTS1(NDLON*(NDGL+2)),ZTS2(NDLON*(NDGL+2))
       REAL ZTL1(NDLON*(NDGL+2))
+      REAL ZALT(NDLON*(NDGL+2)),ZBET(NDLON*(NDGL+2))
+      REAL ZALP(NDLON*(NDGL+2)),ZBEP(NDLON*(NDGL+2))
       REAL ZTP1(NDLON*(NDGL+2)),ZTP2(NDLON*(NDGL+2))
       REAL ZVP1(NDLON*(NDGL+2),NFLEVG+1)
       REAL ZWP1(NDLON*(NDGL+2),NFLEVG+1)
@@ -207,13 +214,40 @@
         ZAF2(JLEV)=(ZAHYBR(JLEV)+ZAHYBR(JLEV-1))*0.5*ZPREFR
         ZBF2(JLEV)=(ZBHYBR(JLEV)+ZBHYBR(JLEV-1))*0.5
       ENDDO
-      DO J=1,NSPEC2G
-        ZOROG2S(J)=0.
-      ENDDO
 
 !     3. OROGRAPHY
 
+!      THE MODEL MAY BE FORCED TO USE THE SAME OROGRAPHY AS THE SOURCE
+!      (AFTER TRUNCATION)
+      LLECORO=.FALSE.
+! THE TEMPERATURE OF THE INBCLP LOWEST LEVELS MAY BE MODIFIED SO THAT
+! A HOMOTHETIC VERTICAL PROFILE IS OBTAINED
+! WARNING: THEN THE WATER PROFILE IS NO MORE CONSISTENT WITH
+! THE TEMPERATURE PROFILE IN THE PBL, BUT THE SURFACE TEMPERATURE IS
+! MORE CONSISTENT WITH THE ATMOSPHERE ONE WHEN THE ELEVATIONS ARE !=
+      INBCLP=0
+      IF(LNUDG) THEN
+        INBCLP=5
+        LLECORO=.TRUE.
+      ENDIF
       READ(NINISH)ILMX,(ZOROG1(J),J=1,ILMX)
+      IF(LLECORO)THEN
+        INDEX=0
+        DO JGL=1,NDGL
+          DO JLON=1,NLOEN(JGL)
+            ZFAGGS(JLON+NSTAGP(JGL))=ZOROG1(INDEX+JLON)
+          ENDDO
+          INDEX=INDEX+NLOEN(JGL)
+        ENDDO
+        CALL REESPESM(1,1,ZZ,ZFAGGS)
+        DO JSP=1,NSEFRE
+          ZOROG2S(JSP)=ZZ(NSPINDX(JSP))
+        ENDDO
+        CALL FAIENC(IREP,NULCL1,'SPEC',0,'SURFGEOPOTEN',ZOROG2S,.TRUE.)
+      ENDIF
+      DO J=1,NSEFRE
+        ZOROG2S(J)=0.
+      ENDDO
       CALL FACILE(IREP,NULCL1,'SPEC',0,'SURFGEOPOTEN',ZOROG2S,.TRUE.)
       CALL FAIENC(IREP,NPOSSH,'SPEC',0,'SURFGEOPOTEN',ZOROG2S,.TRUE.)
       CALL SPREORD(1,ZOROG2S,ZOROG2B,.TRUE.)
@@ -320,7 +354,8 @@
         ZVP1(J,NFLEVG+1)=ZTS1(J)+MAX(0.,+ZDTSDO*ZOROG2C(J))
         ZTL1(J)=ZVP1(J,NFLEVG)
       ENDDO
-      DO JLEV2=1,INIVER
+!      ABOVE THE PBL:      
+      DO JLEV2=1,INIVER-INBCLP
         INDEX=0
         DO JGL=1,NDGL
           DO JLON=1,NLOEN(JGL)
@@ -341,6 +376,50 @@
      &       ZPP1(JLON+INDEX,IBL)-ZPP1(JLON+INDEX,IAB))
             ZFAGGS(JLON+NSTAGP(JGL))=ZVP1(JLON+INDEX,IBL)*ZWBL
      &      +ZVP1(JLON+INDEX,IAB)*(1.-ZWBL)
+            ZBET(JLON+INDEX)=ZFAGGS(JLON+NSTAGP(JGL))
+          ENDDO
+          INDEX=INDEX+NLOEN(JGL)
+        ENDDO
+        CALL REESPESM(1,1,ZZ,ZFAGGS)
+        DO JSP=1,NSEFRE
+          ZV(JSP)=ZZ(NSPINDX(JSP))
+        ENDDO
+        CALL FAIENC(IREP,NPOSSH,'S',JLEV2,'TEMPERATURE ',ZV,.TRUE.)
+      ENDDO
+!      IN THE PBL:      
+      DO J=1,ITOGO1
+        ZPL1=ZPP1(J,NFLEVG-INBCLP)
+        ZPL2=ZAF2(INIVER-INBCLP)+ZBF2(INIVER-INBCLP)*ZPS2(J)
+        ZALT(J)=(ZDTSDO*ZOROG2C(J)-ZBET(J)+ZVP1(J,NFLEVG-INBCLP))
+     &  /(ZPS1(J)-ZPL1)
+        ZBET(J)=ZDTSDO*ZOROG2C(J)-ZALT(J)*ZPS1(J)
+        ZALP(J)=(ZPS1(J)-ZPL1)/(ZPS2(J)-ZPL2)
+        ZBEP(J)=ZPS1(J)-ZALP(J)*ZPS2(J)
+      ENDDO
+      DO JLEV2=INIVER-INBCLP+1,INIVER
+        INDEX=0
+        DO JGL=1,NDGL
+          DO JLON=1,NLOEN(JGL)
+            ZPP2(JLON)=ZALP(JLON+INDEX)*(ZAF2(JLEV2)+ZBF2(JLEV2)
+     &        *ZPS2(JLON+INDEX))+ZBEP(JLON+INDEX)
+            ILEVB(JLON)=NFLEVG+1
+          ENDDO
+          DO JLEV1=NFLEVG,1,-1
+            DO JLON=1,NLOEN(JGL)
+              IF (ZPP1(JLON+INDEX,JLEV1).GE.ZPP2(JLON))THEN
+                ILEVB(JLON)=JLEV1
+              ENDIF
+            ENDDO
+          ENDDO
+          DO JLON=1,NLOEN(JGL)
+            IBL=ILEVB(JLON)
+            IAB=MAX(1,IBL-1)
+            ZWBL=(ZPP2(JLON)-ZPP1(JLON+INDEX,IAB))/MAX(1.E-9,
+     &       ZPP1(JLON+INDEX,IBL)-ZPP1(JLON+INDEX,IAB))
+            ZFAGGS(JLON+NSTAGP(JGL))=
+     &       ZVP1(JLON+INDEX,IBL)*ZWBL
+     &       +ZVP1(JLON+INDEX,IAB)*(1.-ZWBL)
+     &       +ZALT(JLON+INDEX)*ZPP2(JLON)+ZBET(JLON+INDEX)
           ENDDO
           INDEX=INDEX+NLOEN(JGL)
         ENDDO

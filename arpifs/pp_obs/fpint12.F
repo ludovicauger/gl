@@ -232,19 +232,19 @@
           ENDIF
           IF (LDMISS(JF)) THEN
             ALLOCATE(ZBUF(KFPROMA,JPW))
-            DO JFP=KGPST,KGPEND
-              ZBUF(JFP, 1)=PBUF(IADD(JI)+KL0(JFP,2)+1)
-              ZBUF(JFP, 2)=PBUF(IADD(JI)+KL0(JFP,2)+2)
-              ZBUF(JFP, 3)=PBUF(IADD(JI)+KL0(JFP,3)+1)
-              ZBUF(JFP, 4)=PBUF(IADD(JI)+KL0(JFP,3)+2)
-              ZBUF(JFP, 5)=PBUF(IADD(JI)+KL0(JFP,1)+1)
-              ZBUF(JFP, 6)=PBUF(IADD(JI)+KL0(JFP,1)+2)
-              ZBUF(JFP, 7)=PBUF(IADD(JI)+KL0(JFP,2)  )
-              ZBUF(JFP, 8)=PBUF(IADD(JI)+KL0(JFP,2)+3)
-              ZBUF(JFP, 9)=PBUF(IADD(JI)+KL0(JFP,3)  )
-              ZBUF(JFP,10)=PBUF(IADD(JI)+KL0(JFP,3)+3)
-              ZBUF(JFP,11)=PBUF(IADD(JI)+KL0(JFP,4)+1)
-              ZBUF(JFP,12)=PBUF(IADD(JI)+KL0(JFP,4)+2)
+            DO JI=KGPST,KGPEND
+              ZBUF(JI, 1)=PBUF(IADD(JI)+KL0(JI,2)+1)
+              ZBUF(JI, 2)=PBUF(IADD(JI)+KL0(JI,2)+2)
+              ZBUF(JI, 3)=PBUF(IADD(JI)+KL0(JI,3)+1)
+              ZBUF(JI, 4)=PBUF(IADD(JI)+KL0(JI,3)+2)
+              ZBUF(JI, 5)=PBUF(IADD(JI)+KL0(JI,1)+1)
+              ZBUF(JI, 6)=PBUF(IADD(JI)+KL0(JI,1)+2)
+              ZBUF(JI, 7)=PBUF(IADD(JI)+KL0(JI,2)  )
+              ZBUF(JI, 8)=PBUF(IADD(JI)+KL0(JI,2)+3)
+              ZBUF(JI, 9)=PBUF(IADD(JI)+KL0(JI,3)  )
+              ZBUF(JI,10)=PBUF(IADD(JI)+KL0(JI,3)+3)
+              ZBUF(JI,11)=PBUF(IADD(JI)+KL0(JI,4)+1)
+              ZBUF(JI,12)=PBUF(IADD(JI)+KL0(JI,4)+2)
             ENDDO
             ALLOCATE(ZPROD(KFPROMA))
             ZPROD(:)=1.
@@ -253,10 +253,10 @@
               ZPROD(KGPST:KGPEND)=ZPROD(KGPST:KGPEND)
      &                           *ZBUF(KGPST:KGPEND,JW)
             ENDDO
-            DO JFP=KGPST,KGPEND
-              IF (ZPROD(JFP).LT.ZEPS) THEN
-                IMAX=MAXLOC(PW(JFP,1:JPW))
-                PROW(JFP,JF) = ZBUF(JFP,IMAX(1))
+            DO JI=KGPST,KGPEND
+              IF (ZPROD(JI).LT.ZEPS) THEN
+                IMAX=MAXLOC(PW(JI,1:JPW))
+                PROW(JI,JF) = ZBUF(JI,IMAX(1))
               ENDIF
             ENDDO
             DEALLOCATE(ZBUF)

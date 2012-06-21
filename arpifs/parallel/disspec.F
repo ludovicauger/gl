@@ -2,11 +2,11 @@
 
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETB   ,NPTRLL   ,
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETV   ,NPTRLL   ,
      &            NBSETLEV ,NBSETSP
       USE YOMMPG   , ONLY : NPOSSP
       USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2   ,NS3D     ,NS2D
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPRINTLEV
+      USE YOMCT0   , ONLY : NPROC    ,NPRTRW   ,NPRINTLEV
       USE YOMTAG   , ONLY : MTAGDISTSP
       USE YOMMPI   , ONLY : MREALT
 
@@ -72,10 +72,10 @@
 
 !     distribute field to nodes
 
-        DO JA=1,NPROCA
+        DO JA=1,NPRTRW
           ILEN = NPOSSP(JA+1)-NPOSSP(JA)
           IF ( ILEN.GT.0 ) THEN
-            ISND = (IBSET-1) * NPROCA + JA
+            CALL SET2PE(ISND,0,0,JA,IBSET)
             ITAG=MTAGDISTSP+(IPARAM*NFLEVG+ILEVEL)*NPROC+ISND
             IF((NPROC.GT.1).AND.(NPRCIDS(ISND).NE.MYPROC))THEN
               CALL MPE_SEND(PSPEC(NPOSSP(JA)),ILEN,MREALT,
@@ -93,7 +93,7 @@
 
 !     Receive field
 
-        IF (IBSET.EQ.MYSETB) THEN
+        IF (IBSET.EQ.MYSETV) THEN
           IF (NSPEC2.GT.0) THEN
             ISND=KASPIO
             ITAG=MTAGDISTSP+(IPARAM*NFLEVG+ILEVEL)*NPROC+MYPROC

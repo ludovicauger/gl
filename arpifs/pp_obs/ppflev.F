@@ -59,57 +59,56 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 89-01-25
-!     Mike O'Neill  98-03-16  Vectorised for Fujitsu VPP performance
 !     Erik Andersson 97-10-20 : Change to using F90 ANY-intrinsic
+!     Mike O'Neill  98-03-16  Vectorised for Fujitsu VPP performance
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NPPM
 
-      IMPLICIT LOGICAL (L)
+      IMPLICIT  NONE
 
-      REAL PRPRES(KPROMA,KLEVP)
-      REAL PRPRESH(KPROMA,0:KFLEV)
-      REAL PRPRESF(KPROMA,KFLEV)
-      INTEGER KLEVB(KPROMA,KLEVP,NPPM)
-      LOGICAL LDBELO(KPROMA,KLEVP)
-      LOGICAL LDBELS(KPROMA,KLEVP)
-      LOGICAL LDBLOW(KLEVP)
-      LOGICAL LDBLES(KLEVP)
-cmeon
-      logical leureka(kstart:kprof,klevp)
-cmeon
+      INTEGER, INTENT(IN) :: KPROMA,KLEVP,KFLEV,KSTART,KPROF
+      REAL, INTENT(IN), DIMENSION(KPROMA,KLEVP) :: PRPRES
+      REAL, INTENT(IN), DIMENSION(KPROMA,0:KFLEV) :: PRPRESH
+      REAL, INTENT(IN), DIMENSION(KPROMA,  KFLEV) :: PRPRESF
+      INTEGER, INTENT(OUT), DIMENSION(KPROMA,KLEVP,NPPM) :: KLEVB
+      LOGICAL, INTENT(OUT), DIMENSION(KPROMA,KLEVP) :: LDBELO,LDBELS
+      LOGICAL, INTENT(OUT), DIMENSION(KLEVP) :: LDBLOW,LDBLES
+
+      INTEGER ILB,JLEV,JLEVP,JL
+      LOGICAL LLEUREKA(KSTART:KPROF,KLEVP)
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    FIND INPUT GRID LEVELS BELOW OUTPUT GRID LEVELS.
 !              ------------------------------------------------
-cmeon
-cmeon    1.0   Initialise eureka array
-cmeon
-      do jlevp=1,klevp
-        do jl=kstart,kprof
-           leureka( jl,jlevp )=.false.
-        enddo
-      enddo
-cmeon
+
+!        1.0   INITIALISE EUREKA ARRAY
+
+      DO JLEVP=1,KLEVP
+        DO JL=KSTART,KPROF
+          LLEUREKA( JL,JLEVP )=.FALSE.
+        ENDDO
+      ENDDO
 
 !*       1.1   FIND HALF AND FULL LEVEL BELOW SPECIFIED PRESSURE.
 
-      do jlevp=1,klevp
-        do ilevp=1,kflev
-          do jl=kstart,kprof
-            if( (prpresh(jl,ilevp).gt.prpres(jl,jlevp))
-     &        .and.(.not.leureka(jl,jlevp)) ) then
-              leureka(jl,jlevp)=.true.
-              klevb(jl,jlevp,1)=ilevp
-            endif
-          enddo
-        enddo
-        do jl=kstart,kprof
-          if (.not.leureka(jl,jlevp)) klevb(jl,jlevp,1)=kflev+1
-        enddo
-      enddo
-cmeon
+      DO JLEVP=1,KLEVP
+        DO JLEV=1,KFLEV
+          DO JL=KSTART,KPROF
+            IF( (PRPRESH(JL,JLEV).GT.PRPRES(JL,JLEVP))
+     &        .AND.(.NOT.LLEUREKA(JL,JLEVP)) ) THEN
+              LLEUREKA(JL,JLEVP)=.TRUE.
+              KLEVB(JL,JLEVP,1)=JLEV
+            ENDIF
+          ENDDO
+        ENDDO
+        DO JL=KSTART,KPROF
+          IF (.NOT.LLEUREKA(JL,JLEVP)) KLEVB(JL,JLEVP,1)=KFLEV+1
+        ENDDO
+      ENDDO
+
       DO JLEVP=1,KLEVP
         DO JL=KSTART,KPROF
           KLEVB(JL,JLEVP,1)=MIN(KLEVB(JL,JLEVP,1),KFLEV)
@@ -125,7 +124,7 @@ cmeon
         ENDDO
       ENDDO
 
-!*       1.4   FLAG VALUES OUTSIDE RANGE OF MODEL LEVELS.
+!*       1.2   FLAG VALUES OUTSIDE RANGE OF MODEL LEVELS.
 
       DO JLEVP=1,KLEVP
         DO JL=KSTART,KPROF

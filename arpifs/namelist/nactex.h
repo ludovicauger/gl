@@ -31,7 +31,6 @@
 !  LAEFCQ  : .T. creation du fichier utilise pour la reecriture des
 !                codes qualite dans la BDM
 !  LAEKAL  : .T. ecriture des statistiques pour C351 (ICMSHANALSTA3)
-!  LCAPACH : .T. utilisation d'APACHE dans les operateurs d'obs.
 !  LSONLY  : .T. assimilation des champs de surface uniquement.
 !  RCLIMCA : coef. de rappel vers la climatologie des champs de surface
 !  RCLISST : coef. de rappel vers la climatologie de SST
@@ -43,5 +42,4 @@
      s                    LAESNM  , LAESST  , LAEICS  , LAECDS  ,
      s                    LAESTU  , LAESTA  , LAEWIO  , LAERFO  ,
      s                    LAEOCH  , LAEFCQ  , LAEKAL  , NAEINC  ,
-     s                    LCAPACH , LSONLY  , RCLIMCA , RCLISST ,
-     s                    RLISWS
+     s                    LSONLY  , RCLIMCA , RCLISST , RLISWS

@@ -26,9 +26,10 @@ C     champ represente en coefficients spectraux.
 C        Les arguments de sortie n'ayant pas de sens sont mis a
 C     0 pour les entiers, .FALSE. pour les logiques.
 C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
-#include "precision.h"
 C
       INTEGER KREP, KNUMER, KNIVAU, KNGRIB, KNBITS, KSTRON, KPUILA
 C
@@ -201,7 +202,7 @@ C
       CLNSPR='FANION'
 C
       IF (ILPRFU.GE.1) THEN
-        ILPREF=MIN0 (ILPRFU,LEN (CLPREF))
+        ILPREF=MIN (ILPRFU,LEN (CLPREF))
         CLPREF(1:ILPREF)=CDPREF(1:ILPREF)
       ELSE
         ILPREF=8
@@ -209,7 +210,7 @@ C
       ENDIF
 C
       IF (ILSUFU.GE.1) THEN
-        ILSUFF=MIN0 (ILSUFU,LEN (CLSUFF))
+        ILSUFF=MIN (ILSUFU,LEN (CLSUFF))
         CLSUFF(1:ILSUFF)=CDSUFF(1:ILSUFF)
       ELSE
         ILSUFF=8
@@ -217,7 +218,7 @@ C
       ENDIF
 C
       IF (.NOT.LLNOMU) THEN
-        ILNOMU=MIN0 (ILPREF,NCPCAD)
+        ILNOMU=MIN (ILPREF,NCPCAD)
         CLNOMA(1:ILNOMU)=CLPREF(1:ILPREF)
       ENDIF
 C

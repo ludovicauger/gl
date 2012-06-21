@@ -42,7 +42,7 @@
       USE YOMDIMO  , ONLY : NACTIM   ,NMXSOBT  ,NMXAREA  ,NOBTOT   ,
      &            NOBTOV
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR2  ,NULERR
-      USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,LMLTSK   ,LMLTTH   ,
+      USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,LMLTSK   ,
      &            LCANARI  ,LSCREEN  ,LMESSP   ,LOBSC1   ,LOBSREF  ,
      &            NSTOP
       USE YOMCT0B  , ONLY : LECMWF
@@ -65,13 +65,11 @@
       END INTERFACE
 
       REAL ZFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA,NTASKS)
-      CHARACTER*8 CLINFO
       CHARACTER*2,INTENT(IN) :: CDOBJOB
       EXTERNAL TASKOB
-      REAL ZTIME,ZSEC,ZTIME1,ZTIME2
+!     REAL ZTIME,ZTIME1,ZTIME2
       INTEGER JTASK,JAREA,JVARO,JSOTY,JOBTY,JSUM
      &       ,IOBTOT,IOBTOV,IOFFTOT,IOFFTOV
-     &       ,ISEC
 
 !*    ------------------------------------------------------------------
 
@@ -81,6 +79,7 @@
 
       WRITE(NULOUT,*) ' START JO COMPUTATIONS   config=',CDOBJOB
 !      CALL USER_CLOCK(PELAPSED_TIME=ZTIME1)
+      CALL GSTATS(40,0)
       DO JTASK = 1,NTASKS
         DO JAREA = 1,NMXAREA
           DO JVARO = 1,NMXVAR
@@ -170,21 +169,21 @@
         CALL TASKOB(CDOBJOB,ZFJO)
       ENDIF
 
+      CALL GSTATS(40,1)
 !*    ------------------------------------------------------------------
 
 !*    2. CORRELATED OBSERVATION ERRORS
 !        -----------------------------
 
 !*      2.1. TIME CORRELATED SYNOP/DRIBU
-      IF(NTSLOTNO.EQ.NACTIM .AND. NACTIM.GT.1
-     &   .AND. NCONF/100.EQ.1) THEN
-        IF(LTC) CALL COMTC(ZFJO(1,1,1,1,1,1))
-      ENDIF
+      IF(NTSLOTNO.EQ.NACTIM .AND. NCONF/100.EQ.1) THEN
+        IF((NACTIM.GT.1.AND.LTC).OR.LAUSC.OR.LATSC) CALL GSTATS(90,0)
+        IF(NACTIM.GT.1.AND.LTC) CALL COMTC(ZFJO(1,1,1,1,1,1))
 
 !*      2.2. SPACE CORRELATED AIREP WIND/TEMPERATURE
-      IF(NTSLOTNO.EQ.NACTIM .AND. NCONF/100.EQ.1) THEN
         IF(LAUSC) CALL COMAUSC(ZFJO(1,1,1,1,1,1))
         IF(LATSC) CALL COMATSC(ZFJO(1,1,1,1,1,1))
+        IF((NACTIM.GT.1.AND.LTC).OR.LAUSC.OR.LATSC) CALL GSTATS(90,1)
       ENDIF
 
 !*    ------------------------------------------------------------------

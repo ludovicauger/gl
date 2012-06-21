@@ -47,7 +47,7 @@
 !        G.Mozdzynski 95-06-20  Make more flexible to permit other
 !                               work configurations.
 
-      USE YOMCT0   , ONLY : NPROCB   ,LRUBC
+      USE YOMCT0   , ONLY : NPRTRV   ,LRUBC
       USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NFPASS   ,LVOR     ,
      &            LGRAQ    ,LADER    ,LUVDER
       USE YOMMP    , ONLY : NUMLL    ,NPTRLL   ,NPSURF
@@ -55,10 +55,10 @@
       IMPLICIT LOGICAL (L)
 
       CHARACTER*1 CDCONF
-      INTEGER KFIELD(2,KFLEN,NPROCB)
-      INTEGER KVAR(NPROCB)
+      INTEGER KFIELD(2,KFLEN,NPRTRV)
+      INTEGER KVAR(NPRTRV)
 
-      DO JROCB=1,NPROCB
+      DO JROCB=1,NPRTRV
 
 ! Initialize the tables to simplify transposition routines
         DO J=1,KFLEN

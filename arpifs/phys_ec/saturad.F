@@ -87,14 +87,19 @@
       DO JK=KTDIA,KLEV
         DO JL=KIDIA, KFDIA
           ZTARG5 = PT5(JL,JK)
-          ZOEALFA5 = 0.5*(TANH(RLPAL1*(ZTARG5-RLPTRC))+1.)
-          ZFOEEWL5=R2ES*EXP(R3LES*(ZTARG5-RTT)/(ZTARG5-R4LES))
-          ZFOEEWI5=R2ES*EXP(R3IES*(ZTARG5-RTT)/(ZTARG5-R4IES)) 
-          ZQS5     = (ZOEALFA5*ZFOEEWL5+(1.-ZOEALFA5)*ZFOEEWI5)/
-     &     PAPRSF5(JL,JK) 
-          ZQS55    = ZQS5
-          Z1S5=TANH(RLPAL2*(ZQS5-ZQMAX))
-          ZQS5=0.5*((1.-Z1S5)*ZQS5+(1.+Z1S5)*ZQMAX) 
+          IF (ZTARG5.GT.RTT) THEN
+            Z3ES=R3LES
+            Z4ES=R4LES
+          ELSE
+            Z3ES=R3IES
+            Z4ES=R4IES
+          ENDIF      
+          ZFOEEW5 = R2ES*EXP(Z3ES*(ZTARG5-RTT)/(ZTARG5-Z4ES))
+          ZQS5    = ZFOEEW5/PAPRSF5(JL,JK) 
+          ZQS55   = ZQS5
+          IF (ZQS5.GT.ZQMAX) THEN
+            ZQS5=ZQMAX
+          ENDIF    
           ZCOR5 = 1./(1.-RETV*ZQS5)
           PQSAT5(JL,JK)=ZQS5*ZCOR5
 
@@ -108,38 +113,28 @@
 !                          -----------------
 
 
-          ZQS     = 0.
-          ZCOR    = 0.
-          Z1S     = 0.
-          ZFOEEWL = 0.
-          ZFOEEWI = 0.
-          ZOEALFA = 0.
-          ZTARG   = 0.
+          ZQS    = 0.
+          ZCOR   = 0.
+          ZFOEEW = 0.
+          ZTARG  = 0.
 
 
 !*    2.           CALCULATE SATURATION SPECIFIC HUMIDITY
 !                  --------------------------------------
 
 
-          ZQS = ZQS + ZCOR5*PQSAT (JL,JK)
+          ZQS  = ZQS + ZCOR5*PQSAT (JL,JK)
           ZCOR = ZCOR + ZQS5*PQSAT (JL,JK)
-          PQSAT (JL,JK) = 0.
-          ZQS = ZQS + RETV*ZCOR/(1.-RETV*ZQS5)**2
-          Z1S = Z1S + 0.5*ZQS*(ZQMAX-ZQS55) 
-          ZQS = 0.5*ZQS*(1.-Z1S5) 
-          ZQS = ZQS + RLPAL2*Z1S/COSH(RLPAL2*(ZQS55-ZQMAX))**2
-          ZFOEEWL = ZFOEEWL + ZOEALFA5*ZQS/PAPRSF5(JL,JK)
-          ZFOEEWI = ZFOEEWI + (1.-ZOEALFA5)*ZQS/PAPRSF5(JL,JK)
-          ZOEALFA = ZOEALFA + (ZFOEEWL5-ZFOEEWI5)*ZQS/PAPRSF5(JL,JK)
-          PAPRSF(JL,JK) = PAPRSF(JL,JK) - 
-     &     (ZOEALFA5*ZFOEEWL5+(1.-ZOEALFA5)*ZFOEEWI5)*
-     &     ZQS/PAPRSF5(JL,JK)**2 
-          ZTARG = ZTARG + R3LES*(RTT-R4LES)*ZFOEEWL*ZFOEEWL5/ 
-     &     (ZTARG5-R4LES)**2
-          ZTARG = ZTARG + R3IES*(RTT-R4IES)*ZFOEEWI*ZFOEEWI5/ 
-     &     (ZTARG5-R4IES)**2
-          ZTARG = ZTARG + 0.5*RLPAL1*ZOEALFA/
-     &     COSH(RLPAL1*(ZTARG5-RLPTRC))**2
+          PQSAT(JL,JK) = 0.
+          ZQS  = ZQS + ZCOR*RETV/(1.-RETV*ZQS5)**2
+          IF (ZQS55.GT.ZQMAX) THEN
+            ZQS = 0.
+          ENDIF 
+          ZFOEEW = ZFOEEW + ZQS/PAPRSF5(JL,JK)
+          PAPRSF(JL,JK) = PAPRSF(JL,JK) - ZQS*   
+     &                    ZFOEEW5/PAPRSF5(JL,JK)**2
+          ZTARG = ZTARG + ZFOEEW*Z3ES*(RTT-Z4ES)*ZFOEEW5/
+     &           (ZTARG5-Z4ES)**2
           PT (JL,JK) = PT (JL,JK) + ZTARG
         ENDDO
       ENDDO       

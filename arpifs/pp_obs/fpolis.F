@@ -109,7 +109,7 @@
 
         ZVALX=MAX(ZVALN,ZVALS,ZVALW,ZVALE)
 
-        Z0=AMAX1(0.,-SIGN(1.,-ZVAL0))
+        Z0=MAX(0.,-SIGN(1.,-ZVAL0))
         PROW(JFP,KFLD) = Z0*ZVAL0 -(1.-Z0)*ZVALX
 
       ENDDO

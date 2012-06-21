@@ -49,9 +49,10 @@
 !--------------------------------------------------------------------
 #endif
 
-#include "fcobs.h"
 
       REAL      ZOUAVE(JPNVS-1), ZLOGP(JPNVS)
+
+#include "fcobs.h"
 !--------------------------------------------------------------------
       DO JO = 1 , JPNVS
         ZLOGP(JO) = LOG( REF_STAT(JO,1) )

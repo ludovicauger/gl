@@ -12,7 +12,7 @@
      &            NFLEVG   ,NFTHER   ,NFPASS   ,NFAUX    ,NF3D     ,
      &            NFD2D    ,NFC2D    ,NPROMA   ,NFGPUA   ,NFTHERG  ,
      &            NFPASSG  ,NFLSUR   ,NFGPNH   ,NFLSUL   ,NFLSA    ,
-     &            NFLEN    ,NFPP3M   ,NFLPFLPSUR,NFTC1   ,NFTC2    ,
+     &            NFLEN    ,NFPP3M   ,NFLPFLPSUR,NFTC1    ,NFTC2    ,
      &            NGTC     ,NPPM     ,NG2D0    ,NG2D1    ,NG2D9    ,
      &            NG3D0    ,NG3D1    ,NG3D9    ,NG2C     ,NG2D5    ,
      &            NG3D5    ,NG3D1N   ,NG3L0    ,NG3L9    ,NGT0     ,
@@ -36,14 +36,14 @@
      &            NFPSPA   ,NFPSPD   ,NFPSPB   ,NFPGT0B  ,NFPPHYB  ,
      &            NFPDYNB  ,NFPAVEC  ,NFPBVEC  ,NFPASCA  ,NFPBSCA  ,
      &            NFPLEI   ,NFPLED
+      USE YOMDIMT  , ONLY : NPROMT
       USE YOMDGC5  , ONLY : NG52C
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
-      USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,NOPGMR   ,
-     &            NPRTRV   ,LSLAG    ,LTWOTL   ,LFPOS    ,
-     &            LSPRT    ,LNHDYN   ,LCANARI  ,LGUESS   ,LOBS     ,
-     &            LOBSC1   ,LOBSREF  ,LSIMOB   ,LMDYPP   ,LELAM    ,
-     &            LCUD     ,LMESSP   ,LRETC    ,LWRTC    ,LRUBC    ,
-     &            LVSLWBC
+      USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NOPGMR   ,NPRTRV   ,
+     &            LSLAG    ,LTWOTL   ,LFPOS    ,LFPART2  ,LSPRT    ,
+     &            LNHDYN   ,LCANARI  ,LGUESS   ,LOBS     ,LOBSC1   ,
+     &            LOBSREF  ,LSIMOB   ,LMDYPP   ,LELAM    ,LCUD     ,
+     &            LMESSP   ,LRETC    ,LWRTC    ,LRUBC    ,LVSLWBC
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMNMIA  , ONLY : NLEX     ,NVMOD    ,NTIDL    ,NFILTN   ,
      &            NOPTDIA  ,NXTIDE   ,LNMIRQ   ,LNMIDB   ,LEXTIDE  ,
@@ -82,7 +82,7 @@
       USE YOMFPG   , ONLY : NFPMAX
       USE YOMVRTL  , ONLY : L131TL
       USE YOMVFP   , ONLY : LREFFP   ,LRFTLFP  ,LARCHFP
-      USE YOMMP    , ONLY : MYSETB   ,NUMLL    ,NPSURF   ,NPSP
+      USE YOMMP    , ONLY : MYSETV   ,NUMLL    ,NPSURF   ,NPSP
       USE YOMNUD   , ONLY : NFNUDG   ,LNUDG    ,LNUDRM   ,LNUDSD   ,
      &            LNUDSM   ,LNUDST
       USE YOMSIMPHL, ONLY : LSIMPH
@@ -91,6 +91,7 @@
      &            LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC   ,
      &            LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,
      &            LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC
+      USE YOPHLC   , ONLY : LSPHLC
 
 #ifdef DOC
 
@@ -99,13 +100,13 @@
 !     Purpose.
 !     --------
 !           Initialization of YOMDIM, and some prints
-
 !**   Interface.
 !     ----------
 !        *CALL* *SUDIM*
 
 !        Explicit arguments :
 !        --------------------
+
 
 !        Implicit arguments :
 !        --------------------
@@ -121,7 +122,6 @@
 !        SUDIMO - DIMENSIONS OF OBS. RELATED ARRAYS
 !        SUDIMG - DIMENSIONS OF JG. RELATED ARRAYS
 !        SUFPDIM- DIMENSIONS OF Full-POS RELATED ARRAYS
-
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
@@ -231,19 +231,21 @@
 !      Modified by J.M. Piriou  : 97-12-22 dimensioning NVCLIN after NAMDIM read.
 !      Modified by J.M. Piriou  : 97-12-23 dimensioning NVCLIN independent from LNOINI.
 !      Modified by M. Deque     : 98-02-20 NVCLIN when LNEBR AND LNEBCO
-!      Modified by Z. Bencetic Klaic: 98-10-20 switch for ozone coefficients (LOZSP);
+!      Modified by V. Lorant    : 98-08-05 NVCLIN whith mixing length  
 !                                 NVCLIS variables stored as 1d fields (NTOZ1D)
+!      Modified by T. Bergot  : 98-08 dimensioning for conf 601 MF.
+!      Modified by K. YESSAD    : 98-08-07 : rewrite the computation of NG3D9 and
 !      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !        - removal of LRPOLE in YOMCT0.
 !        - removal of code under LRPOLE.
-!      Modified by T. Bergot  : 98-08 dimensioning for conf 601 MF.
-!      Modified by K. YESSAD    : 98-08-07 : rewrite the computation of NG3D9 and
 !       NG2D9 in a more readable way for 3D and 2D models, make this part of
 !       code consistent with the number of t-dt variables read/written in 
 !       SC2RDT9/SC2WRT9 (and probably correct some bugs).
 !      Modified by R. El Khatib : 98-08-31 Adiabatic pp.
+!      Modified by Z. Bencetic Klaic: 98-10-20 switch for ozone coefficients (LOZSP);
 !      Modified by R. El Khatib : 98-11-03 IPROM2 in namelist replaces NPROMA if fullpos LFPART2
 !     ------------------------------------------------------------------
+
 #endif
 
       IMPLICIT LOGICAL (L)
@@ -256,8 +258,9 @@
       INTEGER IPROM2
 
 !     ------------------------------------------------------------------
+
 !*       1. SET DEFAULT VALUES AND MODIFY THEM.
-!           ----------------------------------
+!           -----------------------------------
 
 !*       1.1 SET DEFAULT VALUES.
 
@@ -301,6 +304,7 @@
       NSMIN = 21
       NXMAX = 1
       NPMAX = NSMAX
+
 
       NPH0=1
       NPH5=1
@@ -401,12 +405,14 @@
 !        1.1.2 Modify default values according to LECMWF
 
       IF (LECMWF) THEN
+        NVCLIV=0
+        NVSO=2
+        NVRS=2
         NPROMA=2047
         IF(NARGS.GT.0.OR.LFPART2) THEN
           IF (LFPART2) THEN
             NSMAX=NFPMAX(1)
             NPMAX=NFPMAX(1)
-            NPROMA=2047
           ELSE 
             NSMAX=NUSMAX
             NPMAX=NUSMAX
@@ -507,11 +513,11 @@
             NSMIN = NUSMAX+2
             NSMAX = NUCMAX
             IF (ABS(USTRET-1.).LE.ZEPS) THEN
-              NDGL = (NINT(REAL(3*NUCMAX+1)+0.5)
-     &             + MOD(NINT(REAL(3*NUCMAX+1)+0.5),2))/2
+              NDGL  = (NINT(REAL(3*NUCMAX+1)+0.5)
+     &         +MOD(NINT(REAL(3*NUCMAX+1)+0.5),2))/2
             ELSE
-              NDGL = (NINT(REAL(3*NUCMAX+1)+0.5)
-     &             + MOD(NINT(REAL(3*NUCMAX+3)+0.5),2))/2
+              NDGL  = (NINT(REAL(3*NUCMAX+1)+0.5)
+     &         +MOD(NINT(REAL(3*NUCMAX+3)+0.5),2))/2
             ENDIF
             NFLEVG = 1
             NUFLEV = 1
@@ -604,7 +610,7 @@
 !     PSEUDO-HISTORIQUES VCLIN (PNEBH DANS APLPAR):
 
 !     SI LNEBCO ET LNEBT VRAIS, NVCLIN DOIT VALOIR 3.
-!     SI LNEBCO ET LNEBR VRAIS, NVCLIN DOIT VALOIR NFLEVG+4.
+!     SI LNEBCO ET LNEBR VRAIS, NVCLIN DOIT VALOIR NFLEVG+5.
 !     SI LNEBN EST VRAI, NVCLIN DOIT VALOIR (NFLEVG+1).
 !     SINON NVCLIN PEUT VALOIR 0.
 !-----------------------------------------------------------------------
@@ -616,7 +622,7 @@
         ELSEIF(LNEBCO.AND.LNEBT) THEN
           NVCLIN=3
         ELSEIF(LNEBCO.AND.LNEBR) THEN
-          NVCLIN=NFLEVG+4
+          NVCLIN=NFLEVG+5
         ENDIF
       ENDIF
 
@@ -654,7 +660,6 @@
         ENDIF
 
 !        ALADIN SETTINGS
-
         IF (LELAM) THEN
           IF (NMSMAX.NE.NUSTTYP) THEN
             NMSMAX=NUSTTYP
@@ -680,6 +685,7 @@
       ENDIF
 !     KEEP TRACK OF THE NAMELIST WILL "NPROMA=NPROMB" BEFORE ADAPTING NPROMA
       LLAEQB=(NPROMA.EQ.NPROMB)
+
 
 !*       1.3 ADAPT DIMENSIONS TO THE CONFIGURATION.
 
@@ -909,6 +915,7 @@
         NCRADF=NFLEVG+1
       ENDIF
 
+
       IF (LFPART2) THEN
         NVCLIX=0
         NVSF=NVSF+1
@@ -920,7 +927,7 @@
       IF (NRLATX.LT.50000.AND.LCUD) THEN
         NRLATX=50001
         WRITE(NULOUT,*)
-     &     '###  Too small value of NRLATX => NRLATX is set to 50000  #'
+     &   '###  Too small value of NRLATX => NRLATX is set to 50000  #'
       ENDIF
       IF (NSMAX.GT.100) NRLATX=100001
       IF (.NOT.LSLAG.OR..NOT.LCUD) NRLATX=1
@@ -955,6 +962,12 @@
         WRITE(NULOUT,FMT='('' LNEBCO INCONSISTENT WITH YOMDPHY '')')
         CALL ABOR1('SUDIM: ABOR1 CALLED')
       ENDIF
+      IF (.NOT.LECMWF .AND. (NCONF.EQ.1.OR.NCONF.EQ.801) 
+     &    .AND. (LMPHYS.AND.LNEBR.AND.LNEBCO)
+     &    .AND. (NVCLIN.LT.NFLEVG+5)) THEN   
+        WRITE(NULOUT,FMT='('' LNEBCO INCONSISTENT WITH YOMDPHY '')')
+        CALL ABOR1('SUDIM: ABOR1 CALLED')
+      ENDIF
       IF (.NOT.LECMWF .AND. 
      &     (NCONF.EQ.1.OR.NCONF.EQ.801.OR.NCONF.EQ.601)
      &    .AND. (LMPHYS.AND.LNEBN)
@@ -965,7 +978,8 @@
       IF (LMPHYS.AND.(LNEBN.AND.(LNEBT.OR.LNEBCO.OR.LGWDC))) THEN
         WRITE(NULERR,
      &   FMT='('' LNEBN INCONSISTENT WITH OTHER CLOUDINESS SCHEMES '')')
-        WRITE(NULERR,*) 'LNEBN=',LNEBN,' LNEBCO='
+        WRITE(NULOUT,*) 'LNEBN=',LNEBN,' LNEBCO='
+     &   ,LNEBCO,' LNEBT=',LNEBT,' LGWDC=',LGWDC
         CALL ABOR1('SUDIM: ABOR1 CALLED')
       ENDIF
       IF (LSOLV.AND.NCONF.NE.923) THEN
@@ -996,13 +1010,13 @@
       IF (LEO3CH) THEN
         IF (NVCLIS*(NTOZ1D+NTOZ2D+NTOZ3D).LT.7) THEN
           WRITE(NULERR,FMT='('' LEO3CH=.T. BUT NTOZ2D=0 AND NTOZ3D=0 '',
-     &                       '' OR NVCLIS.NE.7 ! '')')
+     &                       '' OR NVCLIS.NE.7! '')')
           CALL ABOR1('SUDIM: ABOR1 CALLED')
         ENDIF
       ENDIF
       IF (LGPO3.AND.NVDIAG.LT.43) THEN
         WRITE(NULERR,FMT='('' NVDIAG.LT.43 => TOTAL COLUMN O3 '',
-     &                     '' NOT POST-PROCESSED!'')')
+     &                               '' NOT POST-PROCESSED!'')')
         CALL ABOR1('SUDIM: ABOR1 CALLED')
       ENDIF
 
@@ -1037,12 +1051,14 @@
       WRITE(NULOUT,*) ' NTSL = ',NTSL,' NTVG = ',NTVG
       WRITE(NULOUT,*) ' NLOA = ',NLOA,' NLOE = ',NLOE,' NVSF = ',NVSF
       WRITE(NULOUT,*) ' NVCLIP = ',NVCLIP,' NVCLIV = ',NVCLIV
-     &               ,' NVCLIN = ',NVCLIN,' NVCLIA = ',NVCLIA
-      WRITE(NULOUT,*) ' NVRADF = ',NVRADF,' NVCLIU = ',NVCLIU
-      WRITE(NULOUT,*) ' NVEXTR = ',NVEXTR,' NVXTR2 = ',NVXTR2
-     &               ,' NVCLIG = ',NVCLIG
+     &      ,' NVCLIN = ',NVCLIN,' NVCLIA = ',NVCLIA
+      WRITE(NULOUT,*)' NVRADF =',NVRADF,' NVCLIU =',NVCLIU
+      WRITE(NULOUT,*)
+     &       ' NVEXTR = ',NVEXTR,' NVXTR2 = ',NVXTR2,' NVCLIG =',NVCLIG
       WRITE(NULOUT,*) ' NVDIAG = ',NVDIAG,' NCRADF = ',NCRADF
-     &               ,' NCEXTR = ',NCEXTR,' NVCLIX = ',NVCLIX
+     &      ,' NCEXTR= ',NCEXTR,' NVCLIX = ',NVCLIX
+      WRITE(NULOUT,*)' NVCLIS = ',NVCLIS,' NTOZ2D = ',NTOZ2D
+     &      ,' NTOZ3D = ',NTOZ3D,' NTSSG = ',NTSSG
       WRITE(NULOUT,*) ' NVCLIS = ',NVCLIS,' NTOZ1D = ',NTOZ1D,
      &                ' NTOZ2D = ',NTOZ2D
       WRITE(NULOUT,*) ' NTOZ3D = ',NTOZ3D,' NTSSG = ',NTSSG
@@ -1056,6 +1072,7 @@
       NCMAX = MAX(NCMAX,NSMAX)
       IF (LELAM) NCMAX = MAX(NCMAX,NMSMAX)
       NTMAX = MAX(NTMAX,NSMAX)
+
 
       IF (LLNMI) THEN
 
@@ -1180,6 +1197,10 @@
         WRITE(NULERR,'(''BOTH LGPQ AND LSPQ TRUE'')')
         CALL ABOR1(' SUDIM ')
       ENDIF
+      IF(LGPO3.AND.LSPO3) THEN
+        WRITE(NULERR,'(''BOTH LGPO3 AND LSPO3 TRUE'')')
+        CALL ABOR1(' SUDIM ')
+      ENDIF
       IF(LGPL.AND.LSPL) THEN
         WRITE(NULERR,'(''BOTH LGPL AND LSPL TRUE'')')
         CALL ABOR1(' SUDIM ')
@@ -1204,9 +1225,12 @@
         ENDIF
       ENDIF
 
+
+
 !     ------------------------------------------------------------------
+
 !*       2. Initialize collocation grid dimensioning.
-!           ----------------------------------------
+!           -----------------------------------------
 
 !*       2.1 CHECK FOR ALIASING.
 
@@ -1214,11 +1238,11 @@
       IAL2=3*NSMAX+2-(NDLON-1)
       IF(IAL1.GT.0.OR.IAL2.GT.0)THEN
         WRITE(UNIT=NULOUT,FMT='('' ******* ALIASING IN THE STRETCHED ''
-     &                         ,'' COORDINATE MODEL ******** '')')
+     &   ,'' COORDINATE MODEL ******** '')')
       ENDIF
       IF(IAL1.GT.2.OR.IAL2.GT.2)THEN
         WRITE(UNIT=NULOUT,FMT='('' ******* ALIASING IN THE UNIFORM   ''
-     &                         ,'' COORDINATE MODEL ******** '')')
+     &   ,'' COORDINATE MODEL ******** '')')
       ENDIF
 
 !*       2.2 Initialize collocation grid dimensioning.
@@ -1288,13 +1312,19 @@
       ELSE
         NPROMP=0
       ENDIF
-      IF(LMPHYS.OR.(LEPHYS.AND..NOT.LAGPHY))THEN
+      IF(LMPHYS.OR.(LEPHYS.AND..NOT.LAGPHY)) THEN
         NPROMM=NPROMA
       ELSE
         NPROMM=0
       ENDIF
       IF(LSIMPH) THEN
         NPROMM=NPROMA
+      ENDIF
+      IF (LNHDYN.AND.LSPHLC.AND..NOT.LMPHYS.AND..NOT.LEPHYS.AND..NOT.
+     & LSIMPH) THEN
+        NPROMT=NPROMA
+      ELSE
+        NPROMT=NPROMM
       ENDIF
       IF(LEPHYS) THEN
         NPROME=NPROMA
@@ -1339,10 +1369,10 @@
       NDGUNG=NDGUN
       NDGUXG=NDGUX
       WRITE(NULOUT,'('' GLOBAL VERSIONS OF VARIABLES '')')
-      WRITE(UNIT=NULOUT,FMT='('' NDGLG='',I6,'' NDGSAG='',I6,
-     &        '' NDGENG='',I6,'' NDGUNG='',I6,'' NDGUXG='',I6,
-     &        '' NDLUNG='',I6,'' NDLUXG='',I6)')
-     &      NDGLG,NDGSAG,NDGENG,NDGUNG,NDGUXG,NDLUNG,NDLUXG
+      WRITE(UNIT=NULOUT,FMT='('' NDGLG ='',I6,'' NDGSAG='',I6,
+     &        '' NDGENG='',I6,'' NDGUNG ='',I6,'' NDGUXG ='',I6,
+     &        '' NDLUNG ='',I6,'' NDLUXG ='',I6)')
+     & NDGLG ,NDGSAG , NDGENG,NDGUNG,NDGUXG,NDLUNG,NDLUXG
 
 !     check that Eulerian scheme is not being used on linear grid
 
@@ -1352,10 +1382,10 @@
           CALL ABOR1('SUDIM:SEMI-LAG SHOULD BE USED ON LINEAR GRID')
         ENDIF
       ENDIF
-
 !     ------------------------------------------------------------------
-!*       3. Initialize the number of fields in model.
-!           ----------------------------------------
+
+!*       3. Initialize the number of fields in model
+!        -------------------------------------------
 
       NFTHER=0
       NFGPNH=0
@@ -1450,11 +1480,11 @@
           NUMLL(JROCB)=ILEVPP
         ENDIF
       ENDDO
-      NUMLL(IPRUSED+1:NPRTRV)=0
+      NUMLL(IPRUSED+1:NPRTRV+1)=0
 
 !     Define local definitions for this processor set
 
-      NFLEVL=NUMLL(MYSETB)
+      NFLEVL=NUMLL(MYSETV)
       NFLEVLMX=NUMLL(1)
 
       IF (LMESSP) THEN
@@ -1471,7 +1501,7 @@
         NPSURF(JROCB)=0
       ENDDO
       NPSURF(IPRUSED)=1
-      NPSP=NPSURF(MYSETB)
+      NPSP=NPSURF(MYSETV)
 !!li  NFLSUR =NFLEVL+1-MOD(NFLEVL,2)
 !!li  Fix until IFS works if NFLSUR>NFLEVL
       NFLSUR=NFLEVL
@@ -1490,22 +1520,23 @@
      &        '' NPSP='',I6,'' NFTHER='',I6,
      &        '' NFPASS='',I6,'' NFAUX ='',I6,'' NF3D  ='',I6,
      &        '' NFD2D ='',I6,'' NFC2D ='',I6)')
-     &      NFLEVG,NFLEVL,NPSP,NFTHER,NFPASS,NFAUX,NF3D,NFD2D,NFC2D
+     &  NFLEVG, NFLEVL,NPSP,NFTHER,NFPASS,NFAUX ,NF3D  ,NFD2D ,NFC2D
       WRITE(UNIT=NULOUT,FMT='('' NFTHERG='',I6,
-     &        '' NFPASSG='',I6,'' NFGPUA='',I6,'' NFGPNH='',I6)')
-     &      NFTHERG,NFPASSG,NFGPUA,NFGPNH
+     &        '' NFPASSG='',I6,'' NFGPUA ='',I6,'' NFGPNH ='',I6)')
+     &  NFTHERG,NFPASSG,NFGPUA,NFGPNH
       WRITE(UNIT=NULOUT,FMT='(
-     &        '' NFLSUR='',I6,'' NFPP3M='',I6,'' NPPM= '',I6,/,
-     &        '' NFLSUL='',I6,'' NFLSA='',I6,'' NFLEN='',I6)')
-     &      NFLSUR,NFPP3M,NPPM,NFLSUL,NFLSA,NFLEN
-      WRITE(UNIT=NULOUT,FMT='('' NFLPFLPSUR='',I6)') NFLPFLPSUR
+     &        '' NFLSUR ='',I6,'' NFPP3M='',I6,'' NPPM = '',I6,/,
+     &        '' NFLSUL='',I6,'' NFLSA ='',I6,'' NFLEN ='',I6)')
+     &  NFLSUR,NFPP3M,NPPM,NFLSUL,NFLSA,NFLEN
+      WRITE(UNIT=NULOUT,FMT='('' NFLPFLPSUR='',I6)')
+     &  NFLPFLPSUR
       WRITE(UNIT=NULOUT,FMT='('' NFPPYX='',I6,'' NFPPYE='',I6)')
-     &      NFPPYX,NFPPYE
-      WRITE(UNIT=NULOUT,FMT='('' NRLEVX='',I10,'' NRLATX='',I11)')
-     &      NRLEVX,NRLATX
-
+     &  NFPPYX,NFPPYE
+      WRITE(UNIT=NULOUT,FMT='('' NRLEVX='',I10,'' NRLATX ='',I11)')
+     &                  NRLEVX,NRLATX
 !     ------------------------------------------------------------------
-!*       4. Initialize the number of fields in Full Post-processing.
+
+!*       4. Initialize the number of fields in Full Post-processing
 !           -------------------------------------------------------
 
       IF (LFPOS.AND.NFPASS.GT.JPOSSCVA) THEN
@@ -1514,8 +1545,8 @@
       NFPXLEV=MAX(NFP3P,NFP3H,NFP3TH,NFP3PV,NFP3S,NFLEVG)
       NFPPHYB=NFPPHY+NFPCFU+NFPXFU
       CALL SUFPDIM(NFPGT1,NFPAUXB,NFPSPA,NFPSPD,NFPSPB,NFPGT0B,NFPDYNB,
-     &             NFPAVEC,NFPBVEC,NFPASCA,NFPBSCA,NFPLEI,NFPLED,
-     &             NFPXLEV)
+     &            NFPAVEC,NFPBVEC,NFPASCA,NFPBSCA,NFPLEI,NFPLED,
+     &            NFPXLEV)
 
       IF (.NOT.LFPOS) THEN
 ! ****   TEMPORARY FIX *****
@@ -1528,18 +1559,21 @@
       ENDIF
 
       WRITE(UNIT=NULOUT,FMT='('' FULL-POS DIMENSIONING'')')
-      WRITE(UNIT=NULOUT,FMT='('' NFPGT1='',I4,'' NFPAUXB='',I4
-     &     ,'' NFPSPA='',I4,'' NFPSPD='',I4,'' NFPSPB='',I4
-     &     ,'' NFPGT0B='',I4,'' NFPDYNB='',I4,'' NFPPHYB='',I4)')
-     &      NFPGT1,NFPAUXB,NFPSPA,NFPSPD,NFPSPB,NFPGT0B,NFPDYNB,NFPPHYB
-      WRITE(UNIT=NULOUT,FMT='('' NFPAVEC='',I4,'' NFPBVEC='',I4
-     &     ,'' NFPASCA='',I4,'' NFPBSCA='',I4,'' NFPLEI='',I4
-     &     ,'' NFPLED='',I4,'' NFPXLEV='',I4)')
-     &      NFPAVEC,NFPBVEC,NFPASCA,NFPBSCA,NFPLEI,NFPLED,NFPXLEV
+      WRITE(UNIT=NULOUT,FMT='('' NFPGT1 = '',I4
+     &     ,'' NFPAUXB = '',I4,'' NFPSPA = '',I4,'' NFPSPD = '',I4
+     &     ,'' NFPSPB = '',I4,'' NFPGT0B = '',I4,'' NFPDYNB = '',I4
+     &     ,'' NFPPHYB= '',I4)')
+     &   NFPGT1,NFPAUXB,NFPSPA,NFPSPD,NFPSPB,NFPGT0B,NFPDYNB,NFPPHYB
+      WRITE(UNIT=NULOUT,FMT='('' NFPAVEC = '',I4
+     &     ,'' NFPBVEC = '',I4,'' NFPASCA = '',I4
+     &     ,'' NFPBSCA = '',I4,'' NFPLEI = '',I4,'' NFPLED = '',I4,
+     &      '' NFPXLEV = '',I4)')
+     &   NFPAVEC,NFPBVEC,NFPASCA,NFPBSCA,NFPLEI,NFPLED,NFPXLEV
 
 !     ------------------------------------------------------------------
+
 !*       5. Initialize grid point array dimensioning.
-!           ----------------------------------------
+!        -------------------------------------------
 
       IFPP2T3=0
       IF(NCONF.EQ.701) THEN
@@ -1552,26 +1586,19 @@
         ENDIF
         NG52C=0
 
+        NG3D0=0
         NG3D1=NF3D+MAX(NFAUX,NFPP3M+IFPP2T3)
         NG3D1N=NF3D+NFAUX
         NG3D5=0
         NG3D9=0
 
+        NG2D0=0
         NG2D1=IFD2DD
         NG2D5=0
         NG2D9=0
 
+        NFLILT0=0
         NFLILT5=0
-
-        IF (.NOT.LMESSP) THEN
-          NFLILT0=0
-          NG3D0=0
-          NG2D0=0
-        ELSE
-          NFLILT0=NG3D1*NFLEVL+NG2D1
-          NG3D0=NG3D1
-          NG2D0=NG2D1
-        ENDIF
 
       ELSEIF(NCONF.EQ.911.OR.NCONF.EQ.912) THEN
 
@@ -1660,7 +1687,7 @@
      &        NCONF.EQ.423.OR.NCONF.EQ.523.OR.NCONF.EQ.623
         LL2D=LLSHW.OR.LLVEQ.OR.LLGRW
         IF((NCONF.EQ.151.OR.(NCONF.EQ.131.AND.NSTOP.EQ.0)
-     &     .OR.(LFPOS.AND.NSTOP.EQ.0)) .AND..NOT.LLNMI) THEN
+     &   .OR.(LFPOS.AND.NSTOP.EQ.0)) .AND..NOT.LLNMI) THEN
           NG3D9=0
         ELSEIF (LL2D) THEN
 !         * no t-dt 3D quantity is used in this case.
@@ -1702,7 +1729,7 @@
           ENDIF
         ENDIF
         IF((NCONF.EQ.151.OR.(NCONF.EQ.131.AND.NSTOP.EQ.0))
-     &     .AND..NOT.LLNMI)THEN
+     &   .AND..NOT.LLNMI)THEN
           NG2D9=0
         ELSEIF (LL2D) THEN
           IF (LTWOTL) THEN
@@ -1745,42 +1772,42 @@
         NFTC1=0
         NFTC2=0
       ENDIF
-      NGTC=NFTC1*NFLEVG+NFTC2*(NFLEVG+1)*(NFLEVG+1)
+!       max(1,...) to avoid array bounds problems
+      NGTC=MAX(1,NFTC1*NFLEVG+NFTC2*(NFLEVG+1)*(NFLEVG+1))
 
       WRITE(NULOUT,'('' GRID POINT ARRAY DIMENSIONING '')')
-      WRITE(UNIT=NULOUT,FMT='('' NG2D0='',I6,'' NG2D1='',I6,
-     &        '' NG2D9='',I6,'' NG3D0='',I6,'' NG3D1='',I6,
-     &        '' NG3D9='',I6,'' NG52C='',I6)')
-     &      NG2D0,NG2D1,NG2D9,NG3D0,NG3D1,NG3D9,NG52C
+      WRITE(UNIT=NULOUT,FMT='('' NG2D0 ='',I6,'' NG2D1 ='',I6,
+     &        '' NG2D9 ='',I6,'' NG3D0 ='',I6,'' NG3D1 ='',I6,
+     &        '' NG3D9 ='',I6,'' NG52C ='',I6)')
+     &  NG2D0 ,NG2D1 ,NG2D9 ,NG3D0 ,NG3D1 , NG3D9, NG52C
       WRITE(UNIT=NULOUT,FMT='(
-     &        '' NG2C='',I6,'' NG2D5='',I6,'' NG3D5='',I6,
+     &        '' NG2C  ='',I6,'' NG2D5 ='',I6,'' NG3D5 ='',I6,
      &        '' NG3D1N='',I6,'' NFLILT0='',I6,'' NFLILT5='',I6)')
-     &      NG2C,NG2D5,NG3D5,NG3D1N,NFLILT0,NFLILT5
+     &  NG2C  ,NG2D5 ,NG3D5 ,NG3D1N,NFLILT0,NFLILT5
       WRITE(UNIT=NULOUT,FMT='(
-     &        '' LVOR='',L2,'' LGRAQ='',L2,'' LADER='',L2,
-     &        '' LUVDER='',L2)')  LVOR,LGRAQ,LADER,LUVDER
+     &        '' LVOR  ='',L2,'' LGRAQ ='',L2,'' LADER ='',L2,
+     &        '' LUVDER='',L2)')
+     &  LVOR  ,LGRAQ ,LADER, LUVDER
       WRITE(UNIT=NULOUT,FMT='(
-     &        '' LGPUA='',L2,'' LGPQ='',L2,'' LGPL='',L2,
-     &        '' LGPI='',L2,'' LGPA='',L2)')
-     &      LGPUA,LGPQ,LGPL,LGPI,LGPA
-      WRITE(UNIT=NULOUT,FMT='('' LGPQIN='',L2,'' LCLDPIN='',L2)')
-     &      LGPQIN,LCLDPIN
-      WRITE(UNIT=NULOUT,FMT='('' LSPQ='',L2,'' LSPL='',L2,
-     &       '' LSPI='',L2,'' LSPA='',L2,'' LOZSP='',L2)')
-     &      LSPQ,LSPL,LSPI,LSPA,LOZSP
+     &        '' LGPUA ='',L2,'' LGPQ  ='',L2,'' LGPL  ='',L2,
+     &        '' LGPI  ='',L2,'' LGPA ='',L2,'' LGPO3 ='',L2)')
+     &  LGPUA,LGPQ,LGPL,LGPI,LGPA,LGPO3 
+      WRITE(UNIT=NULOUT,FMT='('' LGPQIN ='',L2,'' LCLDPIN  ='',L2)')
+     &  LGPQIN,LCLDPIN
       WRITE(UNIT=NULOUT,FMT='(
-     &        '' LGPUA ='',L2,'' LGPQ  ='',L2,'' LGPO3 ='',L2,
-     &        '' LGPL  ='',L2,'' LGPI ='',L2,'' LGPA  ='',L2)')
-     &  LGPUA,LGPQ,LGPO3,LGPL,LGPI,LGPA
+     &        '' LSPQ  ='',L2,'' LSPO3  ='',L2,'' LSPL  ='',L2,
+     &        '' LSPI  ='',L2,'' LSPA ='',L2,'' LOZSP ='',L2)')
+     &  LSPQ,LSPO3,LSPL,LSPI,LSPA,LOZSP
       WRITE(UNIT=NULOUT,FMT='('' NGT0 = '',I6,'' NGT1 = '',I6)')
-     &      NGT0,NGT1
+     &  NGT0,NGT1
       WRITE(UNIT=NULOUT,FMT='('' NFTC1 = '',I6,'' NFTC2 = '',I6,
      &                        '' NGTC = '',I6)')
-     &      NFTC1,NFTC2,NGTC
+     &  NFTC1,NFTC2,NGTC
 
 !     ------------------------------------------------------------------
+
 !*       6. Initialize Laplace space dimensioning.
-!           -------------------------------------
+!           --------------------------------------
 
 !     Local view versions of NSPEC, NCPEC2, .. are defined in sump.F
 
@@ -1832,25 +1859,25 @@
       ENDIF
 
       WRITE(NULOUT,'('' LAPLACE SPACE DIMENSIONING '')')
-      WRITE(NULOUT,'('' NSMAX='',I6,'' NMSMAX='',I6,'' NPMAX='',I6,
-     &               '' NSEFRE='',I6,'' NSPECG='',I6,
-     &               '' NSPEC2G='',I6,'' NS3D='',I6,'' NS2D='',I6,
-     &               '' NSA='',I6,'' NSS='',I6,'' NSAUX='',I6)')
-     &      NSMAX,NMSMAX,NPMAX,NSEFRE,NSPECG,NSPEC2G,NS3D,NS2D,NSA,
-     &      NSS,NSAUX
-      WRITE(NULOUT,'('' NTCMAX='',I6,'' NTCPEC2='',I6,
+      WRITE(NULOUT,'('' NSMAX ='',I6,'' NMSMAX='',I6,'' NPMAX ='',I6,
+     &               '' NSEFRE='',I6,'' NSPECG ='',I6,
+     &               '' NSPEC2G='',I6,'' NS3D  ='',I6,'' NS2D  ='',I6,
+     &               '' NSA   ='',I6,'' NSS   ='',I6,'' NSAUX ='',I6)')
+     & NSMAX ,NMSMAX,NPMAX,NSEFRE,NSPECG,NSPEC2G,NS3D,NS2D,NSA,NSS,
+     & NSAUX
+      WRITE(NULOUT,'('' NTCMAX ='',I6,'' NTCPEC2='',I6,
      &               '' NMTCMAX='',I6,'' NTCEFRE='',I6)')
-     &      NTCMAX,NTCPEC2,NMTCMAX,NTCEFRE
-      WRITE(NULOUT,'('' NSMIN='',I6,'' NSPOLEG='',I6)') NSMIN,NSPOLEG
-      WRITE(NULOUT,'('' NCMAX='',I6,
-     &               '' NXMAX='',I6,'' NXPECG='',I6,'' NTMAX='',I6)')
-     &      NCMAX,NXMAX,NXPECG,NTMAX
+     & NTCMAX,NTCPEC2,NMTCMAX,NTCEFRE
+      WRITE(NULOUT,'('' NSMIN ='',I6,'' NSPOLEG='',I6)') NSMIN ,NSPOLEG
+      WRITE(NULOUT,'('' NCMAX ='',I6,
+     &               '' NXMAX ='',I6,'' NXPECG='',I6,'' NTMAX ='',I6)')
+     & NCMAX ,NXMAX ,NXPECG ,NTMAX
       WRITE(NULOUT,'('' NPSURF '')')
       WRITE(UNIT=NULOUT,FMT='(20(1X,I4))')(NPSURF(JJ),JJ=1,NPRTRV)
-
 !     ------------------------------------------------------------------
+
 !*       7. Initialize Legendre transform dimensioning.
-!           ------------------------------------------
+!           -------------------------------------------
 
       NLEI1 =NSMAX+4+MOD(NSMAX+4+1,2)
       ILEI2 =2*NFLEVL*(4+2*NFPASS+2*NFTHER)+2*(2*IFD2DD+IFD2DU)*NPSP
@@ -1898,30 +1925,36 @@
       NLEDTC4=NTCMAX+3+MOD(NTCMAX+4,2)
 
       WRITE(NULOUT,'('' LEGENDRE TRANSFORM DIMENSIONING '')')
-      WRITE(UNIT=NULOUT,FMT='('' NLEI1='',I6,'' NLEI2='',I6,
-     &                        '' NLEI3='',I6,'' NLEI4='',I6)')
-     &      NLEI1,NLEI2,NLEI3,NLEI4
-      WRITE(UNIT=NULOUT,FMT='('' NLEI6='',I6,'' NLEI7='',I6)')
-     &      NLEI6,NLEI7
+      WRITE(UNIT=NULOUT,FMT='('' NLEI1 ='',I6,'' NLEI2='',I6,
+     & '' NLEI3 ='',I6,'' NLEI4 ='',I6)')
+     & NLEI1 ,NLEI2 ,NLEI3 ,NLEI4
+      WRITE(UNIT=NULOUT,FMT='('' NLEI6='',I6,
+     & '' NLEI7 ='',I6)')
+     & NLEI6 ,NLEI7
       WRITE(UNIT=NULOUT,FMT='(
-     &             '' NLED1='',I6,'' NLED2='',I6,'' NLED3='',I6,
-     &             '' NLED4='',I6,'' NLED5='',I6,'' NLTD1N='',I6)')
-     &      NLED1,NLED2,NLED3,NLED4,NLED5,NLTD1N
-      WRITE(UNIT=NULOUT,FMT='('' NLEITC1='',I6,'' NLEITC2='',I6,
-     &             '' NLEITC4='',I6)')  NLEITC1,NLEITC2,NLEITC4
-      WRITE(UNIT=NULOUT,FMT='('' NLEDTC2='',I6,'' NLEDTC3='',I6,
-     &             '' NLEDTC4='',I6)')  NLEDTC2,NLEDTC3,NLEDTC4
-
+     & '' NLED1 ='',I6,'' NLED2 ='',I6,'' NLED3 ='',I6,
+     & '' NLED4 ='',I6,'' NLED5 ='',I6,'' NLTD1N='',I6)')
+     & NLED1 ,NLED2 ,NLED3 , NLED4 , NLED5 , NLTD1N
+      WRITE(UNIT=NULOUT,FMT='('' NLEITC1 ='',I6,'' NLEITC2='',I6,
+     & '' NLEITC4 ='',I6)')
+     & NLEITC1 ,NLEITC2 ,NLEITC4
+      WRITE(UNIT=NULOUT,FMT='(
+     & '' NLEDTC2 ='',I6,'' NLEDTC3 ='',I6,
+     & '' NLEDTC4 ='',I6)')
+     & NLEDTC2 ,NLEDTC3 ,NLEDTC4
 !     ------------------------------------------------------------------
+
+
 !*       17. Initialize first guess dimensioning.
-!            -----------------------------------
+!           -------------------------------------
 
       CALL SUDIMG(NULOUT)
 
 !     ------------------------------------------------------------------
+
 !*       18. Initialize dimension variables for semi-implicit and
-!*           horizontal diffusion scheme.
-!            ----------------------------------------------------
+!            horizontal diffusion scheme.
+!           -----------------------------------------------------
 
       IF (NOPGMR.EQ.0) THEN
         NDIMDHU=1
@@ -1932,5 +1965,6 @@
       WRITE (NULOUT,'(A,I4)') ' NDIMDHU=',NDIMDHU
 
 !     ------------------------------------------------------------------
+
       RETURN
       END SUBROUTINE SUDIM

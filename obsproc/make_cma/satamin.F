@@ -122,7 +122,7 @@
      &            NCMSID3  ,NCMSID4  ,NCMSID5  ,NCMSID6  ,NCMSID7  ,
      &            NCMSID8  ,NCMLAT   ,NCMLON   ,NCMALT   ,NCMMOR   ,
      &            NCMTLA   ,NCMTLO   ,NCMREV2
-      USE YOMMKCMA , ONLY : LERRPERS ,NMKCMVSE ,NBUFRVSE
+      USE YOMMKCMA , ONLY : LERRPERS ,LAMRDBQC,NMKCMVSE ,NBUFRVSE
       USE YOMGLP   , ONLY : NTBMAR   ,NTFMAR
       USE YOMIOD   , ONLY : NOUT
 
@@ -345,15 +345,15 @@
 
 !*          1.2         SEE IF QC AND MAP FLAG POSITIONS
 
-      LLQC   = .TRUE.
+      LLMQC   = .TRUE.
       LLBIAS = .FALSE.
-      CALL QCCAMAP(LLQC,LLBIAS,KFLPOS,KSBPOS,
+      CALL QCCAMAP(LLMQC,LLBIAS,KFLPOS,KSBPOS,
      &             KBOBTYP,KBOTSQNO,KBCDTYP,KBCDSQNO,
      &             KN,KLIM,PVALUES,CDNAMES,KDIM1,KDIM2)
 
 !*          1.2.1       QC IS EXPECTED FOR ALL SATAMS
 
-      IF( (.NOT.LLQC) )        THEN
+      IF( (.NOT.LLMQC) )        THEN
         WRITE(NOUT,'(''0SATAMIN; QC NOT PRESENT, BUT EXPECTED'',
      &   '' FOR ALL SATAMS;'',
      &   '' HENCE REPORT NOT CREATED'')')
@@ -374,13 +374,13 @@
       ENDIF
       KQI = NBQISNUM(KBCDSQNO) 
 
-      CALL QCCMMAP(LLQC,KQIPOS,PQIVAL,KQI,KDATIN,
+      CALL QCCMMAP(LLMQC,KQIPOS,PQIVAL,KQI,KDATIN,
      &             KBOBTYP,KBOTSQNO,KBCDTYP,KBCDSQNO,
      &             KN,KLIM,PVALUES,CDNAMES,KDIM1,KDIM2)
 
 !*          1.2.3       MULTIPLE QI SECTIONS EXPECTED
 
-      IF( (.NOT.LLQC) )        THEN
+      IF( (.NOT.LLMQC) )        THEN
         WRITE(NOUT,'(''0SATAMIN; QC MULTIPLE QI NOT PRESENT'',
      &   '' HENCE REPORT NOT CREATED'')')
         LDMESAGE = .TRUE.
@@ -407,13 +407,20 @@
       ZAMQI2 = PQIVAL( KQIPOS( NBQD2POS(KBCDSQNO),KN) ,KN,2)
       ZAMQI3 = PQIVAL( KQIPOS( NBQD3POS(KBCDSQNO),KN) ,KN,3)
 
-!***TEST
-!      WRITE(NOUT,'(''******** TEST SATAMIN'')')
-!      WRITE(NOUT,'(''******** QUALITY INDICATOR VALUE'',3(F9.2) )')
-!     &     ZAMQI1,ZAMQI2,ZAMQI3
-!***TEST
+!*          1.2.4       POSITIVE QI VALUES EXPECTED
 
-!*          1.2.4       BIAS CORRECTION (SUB. VALUES) ARE NOT EXPECTED
+      IF( (ZAMQI1.LT. 0.) .OR. (ZAMQI1.GE.NMDI) .OR.
+     &    (ZAMQI2.LT. 0.) .OR. (ZAMQI2.GE.NMDI) .OR.
+     &    (ZAMQI3.LT. 0.) .OR. (ZAMQI3.GE.NMDI)      )  THEN
+        WRITE(NOUT,'(''0SATAMIN; QI VALUES NOT REASONABLE'',
+     &   '' HENCE REPORT NOT CREATED'')')
+        WRITE(NOUT,'('' ZAMQI1,-2,-3'',3(E11.4) )') ZAMQI1,ZAMQI2,
+     &     ZAMQI3
+        LDMESAGE = .TRUE.
+        GO TO 6
+      ENDIF
+
+!*          1.2.5       BIAS CORRECTION (SUB. VALUES) ARE NOT EXPECTED
 
       IF(LLBIAS)           THEN
         WRITE(NOUT,'(''0SATAMIN; BIAS CORR. (SUB. VAL.) PRESENT,'',
@@ -422,6 +429,14 @@
         LDMESAGE = .TRUE.
         GO TO 6
       ENDIF
+
+!*          1.2.6       SWITCH TO DERIVE FLAGS FROM RDB QC 
+
+      LLAQC   = .FALSE.
+      IF( LAMRDBQC ) THEN
+        LLAQC = LLMQC 
+      ENDIF
+       
 
 !*          1.3         REPORT FLAGS (ON LAT/LONG/DATE/TIME/ALT)
 
@@ -432,7 +447,7 @@
       IALFLG = 0
       CALL RDBRFLG(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &             KN,PVALUES,KDIM1,KDIM2,
-     &             LLQC,LLBIAS,IDTFLG,ITMFLG,ILTFLG,ILNFLG,IALFLG  )
+     &             LLAQC,LLBIAS,IDTFLG,ITMFLG,ILTFLG,ILNFLG,IALFLG  )
 !*
 !-----------------------------------------------------------------------
 
@@ -445,39 +460,43 @@
 
 !*          2.1         PRESSURE AND ITS FLAG
 
-      ZPRES   = RMDI
-      IPFLG   = 0
-      IPRESCD = NMDI
-      ZGEOP   = RMDI
-      IGFLG   = 0
+      ZPRES     = RMDI
+      IPFLG     = 0
+      IPRESCD   = NMDI
+      ZGEOP     = RMDI
+      IGFLG     = 0
+      LLBIASCPT = .FALSE.
       IF(NBUFRVSE( 47,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 220
       CALL GETPRES(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &             KN,PVALUES,KDIM1,KDIM2,
-     &             LLQC,LLBIAS,IOFFSET,
-     &             ZPRES,IPFLG,IPRESCD,ZGEOP,IGFLG                 )
+     &             LLAQC,LLBIAS,IOFFSET,
+     &             ZPRES,IPFLG,IPRESCD,ZGEOP,IGFLG,LLBIASCPT)
 
 !*          2.2         WIND DIRECTION AND SPEED
 
  220  CONTINUE
-      ZDIR    = RMDI
-      ZSPD    = RMDI
-      IDIFLG  = 0
-      ISPFLG  = 0
+      ZDIR      = RMDI
+      ZSPD      = RMDI
+      IDIFLG    = 0
+      ISPFLG    = 0
+      LLBIASCWT = .FALSE.
       IF(NBUFRVSE( 48,KBCDSQNO,KBOTSQNO).EQ.0.AND.
      &   NBUFRVSE( 49,KBCDSQNO,KBOTSQNO).EQ.0     )        GO TO 230
       CALL GETWDF(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &            KN,PVALUES,KDIM1,KDIM2,
-     &            LLQC,LLBIAS,IOFFSET,ZDIR,ZSPD,IDIFLG,ISPFLG     )
+     &            LLAQC,LLBIAS,IOFFSET,
+     &            ZDIR,ZSPD,IDIFLG,ISPFLG,LLBIASCWT)
 
 !*          2.3         AIR TEMPERATURE
 
  230  CONTINUE
-      ZTEMP   = RMDI
-      ITEMFLG = 0
+      ZTEMP     = RMDI
+      ITEMFLG   = 0
+      LLBIASCTT = .FALSE.
       IF(NBUFRVSE(  8,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 3
       CALL GETTEMP(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &             KN,PVALUES,KDIM1,KDIM2,
-     &             LLQC,LLBIAS,IOFFSET,ZTEMP,ITEMFLG               )
+     &             LLAQC,LLBIAS,IOFFSET,ZTEMP,ITEMFLG,LLBIASCTT)
 !*
 !-----------------------------------------------------------------------
 

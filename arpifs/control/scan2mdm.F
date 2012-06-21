@@ -63,6 +63,7 @@
 !        98-10-08 R.El Khatib remove useless ISTGLO while calling 
 !                 ENDVPOS or HPOSLAG ; fullpos communications only if
 !                 NFPWIDE >0
+!        G. Mozdzynski 98-10-27: save grid-point trajectory
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NFLEVL   ,NFLEVG   ,
@@ -74,6 +75,7 @@
      &            NMESSP   ,LIOGPUA  ,LSLAG    ,LFPOS    ,LSPRT    ,
      &            LOBS     ,LOBSC1   ,LOBSREF  ,LMESSP   ,LRETC    ,
      &            LWRTC    ,LIOGPP   ,LRUBC
+      USE YOMCT1   , ONLY : LTRAJGP
       USE YOMCT3   , ONLY : NSTEP
       USE YOMMUL   , ONLY : M
       USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU  ,NIOGPP   ,
@@ -95,6 +97,7 @@
       USE YOMFPG   , ONLY : FPVALH   ,FPVBH    ,NFPLEV
       USE YOMFP4   , ONLY : NGT1FP   ,NAUXFPB  ,NGT0FPB  ,NDYNFPB  ,
      &            NPHYFPB  ,NCFUFPB  ,NXFUFPB
+      USE YOMGT5B  , ONLY : GPTRAJ   ,NGPSTROW ,NGPENDROW
       USE YOMVPOS  , ONLY : XFPLEV   ,NLEVSCVA ,NLVPUMOM ,NLVPDIVE ,
      &            NLVPKHI  ,NLVPVMOM ,NLVPTEMP ,NLVPGEOP ,NLVPVVEL ,
      &            NLVPSHUM ,NLVPRHUM ,NLVPLWAT ,NLVPSNOW ,NLVPCLFR ,
@@ -132,9 +135,9 @@
      &           NRECVPTR  ,NFPRECVPTR,NSLCOMM   ,NFPCOMM   ,
      &           NSLSTA    ,NFPSTA    ,NSLONL    ,NFPONL    ,
      &           NSLOFF    ,NFPOFF    ,NPSP      ,NSLPAD
-      USE YOMMPAUX , ONLY : TIMARI   ,TIMCOM
       USE YOMSTOPH , ONLY : RSTOPHU  ,RSTOPHV  ,RSTOPHT  ,RSTOPHQ
       USE YOMPM3A  , ONLY : NKVERT
+      USE YOMLUN   , ONLY : NULOUT
       USE QASSET   , ONLY : ESIG
       USE QAGPSF   , ONLY : RSGPHI   ,RSGHUM   ,RCAPER
       USE QALORI   , ONLY : QCAGUE
@@ -271,11 +274,19 @@
      &              NG3D1*NFLEVL+NG2D1*NPSP,NGT1+NFGPUA,NGPBLKS)
       ENDIF
 
+!   store grid-point trajectory
+      IF (LTRAJGP .AND. CDCONF(1:1).EQ.'T') THEN
+        NGPSTROW=ISTROW
+        NGPENDROW=IENDROW
+        IGPTRAJ=NG3D0*NFLEVG+NG2D0
+        GPTRAJ(:,1:IGPTRAJ,:,NSTEP)=ZGP(:,1:IGPTRAJ,:)
+      ENDIF
+
 !     ------------------------------------------------------------------
 !*       3.    GRIDPOINT COMPUTATIONS.
 !              ----------------------
 
-      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
+      CALL GSTATS(8,0)
 
       IF (IMLAT.LE.NSLBR) THEN
 
@@ -379,7 +390,7 @@
               IBL=(JKGLO-1)/NPROMA+1
               IOFF=JKGLO
               IF (CDCONF(6:6) .EQ. 'C') THEN
-                CALL COBS(ISTROW,IENDROW,1,ICEND,JKGLO,.FALSE.
+                CALL COBS(ISTROW,IENDROW,1,ICEND,JKGLO,.FALSE.,1
      &                   ,ZOBBUF1AUX,GNORDL(IOFF),GNORDM(IOFF)
      &                   ,ESIG(1,IOFF),GM(IOFF)
      &                   ,OROG(IOFF),RCORI(IOFF)
@@ -400,7 +411,7 @@
      &                            ,ZGP(1,IQT0,IBL),ZGP(1,ITT0,IBL)
      &                            ,ZGP(1,ISPT0,IBL))
                     ENDIF
-                    CALL COBS(ISTROW,IENDROW,1,ICEND,JKGLO,.FALSE.
+                    CALL COBS(ISTROW,IENDROW,1,ICEND,JKGLO,.FALSE.,1
      &                       ,ZOBBUF1AUX,GNORDL(IOFF),GNORDM(IOFF)
      &                       ,ESIG(1,IOFF),GM(IOFF)
      &                       ,OROG(IOFF),RCORI(IOFF)
@@ -421,7 +432,7 @@
      &                            ,ZGT5(1,IQT5,IBL),ZGT5(1,ITT5,IBL)
      &                            ,ZGT5(1,ISPT5,IBL))
                     ENDIF
-                    CALL COBS(ISTROW,IENDROW,1,ICEND,JKGLO,.FALSE.
+                    CALL COBS(ISTROW,IENDROW,1,ICEND,JKGLO,.FALSE.,1
      &                       ,ZOBBUF1AUX,GNORDL(IOFF),GNORDM(IOFF)
      &                       ,ESIG(1,IOFF),GM(IOFF)
      &                       ,OROG(IOFF),RCORI(IOFF)
@@ -444,6 +455,7 @@
 
             IF (CDCONF(6:6) .EQ. 'C'.OR.LOBS) THEN
 
+              CALL GSTATS(8,2)
               IF (NPROC.GT.1) THEN
                 CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,
      &           NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,
@@ -471,7 +483,8 @@
 !*       3.3.4 LAGGED PART OF COMPUTATIONS.
 
             IF (LOBS) THEN
-              CALL COBSLAG(ISTROWL,IENDROWL,NASLB1,.FALSE.,ZOBBUF1)
+              CALL COBSLAG(ISTROWL,IENDROWL,NASLB1,.FALSE.,1,ZOBBUF1)
+              CALL GSTATS(8,3)
             ENDIF
           ENDIF
         ENDIF
@@ -485,13 +498,11 @@
 
           IF (CDCONF(4:4).NE.'0') THEN
             IFLDSIN=NGT0+NFGPUA
-            IF (LSLAG) THEN
-              IF (.NOT.ALLOCATED(ZSLBUF1))
-     &          ALLOCATE (ZSLBUF1(NASLB1,NFLDSLB1))
-              IF (.NOT.ALLOCATED(ZSLBUF1AUX))
-     &          ALLOCATE (ZSLBUF1AUX(NPROMA,NFLDSLB1))
-              IF (NSLPAD.GT.0) ZSLBUF1(:,:)=HUGE(ZZZ)
-            ENDIF
+            IF (.NOT.ALLOCATED(ZSLBUF1))
+     &        ALLOCATE (ZSLBUF1(NASLB1,NFLDSLB1))
+            IF (.NOT.ALLOCATED(ZSLBUF1AUX))
+     &        ALLOCATE (ZSLBUF1AUX(NPROMA,NFLDSLB1))
+            IF (NSLPAD.GT.0) ZSLBUF1(:,:)=HUGE(ZZZ)
 
             IF (.NOT.ALLOCATED(ZGPIN))
      &        ALLOCATE (ZGPIN(NPROMA,IFLDSIN))
@@ -579,9 +590,8 @@
 
             IF (LSLAG) THEN
               IF (ALLOCATED(ZSLBUF1AUX)) DEALLOCATE(ZSLBUF1AUX)
-              CALL USER_CLOCK(PELAPSED_TIME=ZCLOCKB)
-              TIMCOM(8) = TIMCOM(8)-ZCLOCKB
-
+              CALL GSTATS(8,2)
+              CALL GSTATS(51,0)
               IF (NPROC.GT.1) THEN
                 CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,
      &           NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,
@@ -590,8 +600,8 @@
 
               CALL SLEXTPOL(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,
      &         NFLDSLB1,ZSLBUF1,RPARSL1)
-              CALL USER_CLOCK(PELAPSED_TIME=ZCLOCKB)
-              TIMCOM(8)=TIMCOM(8)+ZCLOCKB
+              CALL GSTATS(51,1)
+              CALL GSTATS(8,3)
             ENDIF
 
           ENDIF
@@ -613,9 +623,13 @@
               LLADNMI= CDCONF(4:4).EQ.'E' .OR. CDCONF(4:4).EQ.'F'
               IF ( LEPHYS .AND. LAGPHY .AND. LLDIAB .AND. .NOT.LLADNMI
      &             .AND. LERADI .AND. MOD(NSTEP,NRADFR).EQ.0 ) THEN
+                CALL GSTATS(8,2)
+                CALL GSTATS(13,0)
                 CALL RADDRV(ISTROWL,IENDROWL,KWORK,ZWORK,1,NGPTOT
      &                     ,IMAXFLDS,NGPBLKS
      &                     ,GELAM(1),GEMU(1),GESLO(1),GECLO(1),ZGP)
+                CALL GSTATS(13,1)
+                CALL GSTATS(8,3)
               ENDIF
             ENDIF
 
@@ -650,7 +664,7 @@
                 IBL=(JKGLO-1)/NPROMA+1
                 IOFF=JKGLO
                 CALL CPG2LAG(CDCONF(4:4),ISTROWL,IENDROWL,ICEND,JKGLO
-     &                      ,NASLB1,ZSLBUF1,ZGP
+     &                      ,NASLB1,ZSLBUF1,ZGP(1,1,IBL)
      &                      ,GM(IOFF),GEMU(IOFF),GSQM2(IOFF),GECLO(IOFF)
      &                      ,GESLO(IOFF),OROG(IOFF),GNORDL(IOFF)
      &                      ,GNORDM(IOFF),RCOLON(IOFF)
@@ -991,10 +1005,8 @@
               IBL=(JKGLO-1)/NPROMA+1
               IOFF=JKGLO
               IF (CDCONF(6:6).EQ.'A' .OR. CDCONF(6:6).EQ.'B') THEN
-                CALL VEC2GP (CDCONF(6:6),ISTROWL,IENDROWL,ICEND,JKGLO
-     &                      ,ZGP(1,IUT0,IBL),ZGP(1,IVT0,IBL)
-     &                      ,ZGP(1,ITT0,IBL),ZGP(1,IQT0,IBL)
-     &                      ,ZGP(1,IVORT0,IBL),ZGP(1,ISPT0,IBL))
+                CALL ABOR1(
+     &           'SCAN2MDM: VEC2GP CONFIGURATION NOW IN SCAN2MTL')
               ELSEIF (CDCONF(6:6).EQ.'Y') THEN
                 CALL SUSEPFCE (ISTROWL,IENDROWL,ICEND,JKGLO,
      &                         GM(IOFF),FGMWNE(IOFF))
@@ -1120,9 +1132,7 @@
         ENDIF
       ENDIF
 
-      CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZCLOCK)
-      TIMARI(7) = TIMARI(7) + ZCLOCK
-
+      CALL GSTATS(8,1)
 !     ------------------------------------------------------------------
 !*       6.    DIRECT FOURIER TRANSFORMS AND WRITE OUT FOURIER DATA.
 !              ----------------------------------------------------

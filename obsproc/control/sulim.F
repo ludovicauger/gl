@@ -59,7 +59,7 @@
 
 !*          1.3   TIME LIMITS
 
-      NCENYEAL = 50
+      NCENYEAL = 25
 
 !*          1.4   PRESSURE LIMITS
 

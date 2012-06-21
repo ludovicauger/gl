@@ -23,8 +23,6 @@
 
 !     Externals.
 !     ----------
-!        IYMD2C (ECLIB routine)
-!        IC2YMD (ECLIB routine)
 
 !     Reference.
 !     ----------
@@ -66,6 +64,8 @@
      &            FPSTRET  ,RFPMU
 
       IMPLICIT LOGICAL(L)
+
+      INTEGER CLASS_GRIB
 
 #include "namgrib.h"
 
@@ -110,42 +110,33 @@
       MSEC1(5)=128
       MSEC1(22)=0
       MSEC1(23)=0
-      IYEAR=NAA(NINDAT)
-      ICENT=NCCAA(NINDAT)/100+1
-      IF(IYEAR.EQ.0) THEN
-        IYEAR=100
-        ICENT=ICENT-1
-      ENDIF
+      ICLASS=CLASS_GRIB(CFCLASS)
       IF(NLOCGRB.EQ.0) THEN
         MSEC1(1)=128
-        MSEC1(10)=IYEAR      
+        MSEC1(10)=NYEARC(NINDAT)      
         MSEC1(11)=NMM(NINDAT)
         MSEC1(12)=NDD(NINDAT)
         MSEC1(13)=NCTH(NSSSSS)
         MSEC1(14)=0
-        MSEC1(21)=ICENT              
+        MSEC1(21)=NCENT(NINDAT)              
 
         DO J=24,43
           MSEC1(J)=0
         ENDDO
       ELSEIF (MLOCGRB.EQ.7) THEN
         MSEC1(1) = 129
-        MSEC1(10)=IYEAR      
+        MSEC1(10)=NYEARC(NINDAT)      
         MSEC1(11)=NMM(NINDAT)
         MSEC1(12)=NDD(NINDAT)
         MSEC1(13)=NCTH(NSSSSS)
         MSEC1(14)=0
-        MSEC1(21)=ICENT              
+        MSEC1(21)=NCENT(NINDAT)              
         MSEC1(24)=1
         DO J=25,36
           MSEC1(J)=0
         ENDDO
         MSEC1(37)=NLOCGRB
-        IF(CFCLASS.EQ.'rd') THEN
-          MSEC1(38)=2
-        ELSE
-          MSEC1(38)=1
-        ENDIF
+        MSEC1(38)=ICLASS
         IF (IABS(NCONF)/100.EQ.8) THEN
           MSEC1(39)=50
         ELSE
@@ -163,22 +154,18 @@
 !     singular vectors (conf=601)
 
         MSEC1(1) = 128
-        MSEC1(10)=IYEAR      
+        MSEC1(10)=NYEARC(NINDAT)      
         MSEC1(11)=NMM(NINDAT)
         MSEC1(12)=NDD(NINDAT)
         MSEC1(13)=NCTH(NSSSSS)
         MSEC1(14)=0
-        MSEC1(21)=ICENT              
+        MSEC1(21)=NCENT(NINDAT)              
         MSEC1(24)=1
         DO J=25,36
           MSEC1(J)=0
         ENDDO
         MSEC1(37)=NLOCGRB
-        IF(CFCLASS.EQ.'rd') THEN
-          MSEC1(38)=2
-        ELSE
-          MSEC1(38)=1
-        ENDIF
+        MSEC1(38)=ICLASS
         MSEC1(39)=62
         MSEC1(40)=1035
         CLWORD='    '//CNMEXP(1:4)
@@ -214,22 +201,18 @@
 !                       Thus: RITZ=MSEC1(55)*EXP( LOG(10.)*MSEC1(54) )
       ELSE
         MSEC1(1)=128
-        MSEC1(10)=IYEAR      
+        MSEC1(10)=NYEARC(NINDAT)      
         MSEC1(11)=NMM(NINDAT)
         MSEC1(12)=NDD(NINDAT)
         MSEC1(13)=NCTH(NSSSSS)
         MSEC1(14)=0
-        MSEC1(21)=ICENT              
+        MSEC1(21)=NCENT(NINDAT)              
         MSEC1(24)=1
         DO J=25,36
           MSEC1(J)=0
         ENDDO
         MSEC1(37)=MLOCGRB
-        IF(CFCLASS.EQ.'rd') THEN
-          MSEC1(38)=2
-        ELSE
-          MSEC1(38)=1
-        ENDIF
+        MSEC1(38)=ICLASS
         IF(NTOTENS.EQ.0) THEN
           MSEC1(39)=9
         ELSE

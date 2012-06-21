@@ -5,7 +5,7 @@
 !     Purpose.
 !     --------
 ! receive this processors part of a distributed input grid point field 
-! as per the NPROCA/NPROCB distribution.
+! as per the NPRGPNS/NPRGPEW distribution.
 
 !**   Interface.
 !     ----------

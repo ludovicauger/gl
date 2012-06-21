@@ -1,5 +1,6 @@
       SUBROUTINE PREPLCOM(CDSTID,KOBTYP,KOBTSQ,KOBSTP,KSBTSQ,
      &                    KREPUQN,KN,KSLOT,
+     &                    KLOPFM,KLOCELM,
      &                    KNOPFM,KPTFELM,KPTFPACK,KNOF,
      &                    CDPLID,KPLTYP,KPLSTP,KPLPAKET,KPFMNUM,
      &                    KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY,
@@ -11,7 +12,7 @@
      &                    CDPLNAM,CDPLUNI,CDPLVAL,PPLVAL,KPLNOELN,
      &                    KBUFO,KLEN,KNOREPS,LDENCODE)
 
-!**** SUBROUTINE PREPLCOM - PREPARE BUFR SAT. DATA FOR COMPRESSION
+!**** SUBROUTINE PREPLCOM - PREPARE BUFR DATA FOR COMPRESSION
 
 !        D. VASILJEVIC   ECMWF     20/02/96
 
@@ -36,7 +37,7 @@
 
 !-----------------------------------------------------------------------
 
-
+      USE YOMBOCTP , ONLY : NBOTSATS ,NBOTSATO ,NBOTERS1
       USE COMBUFR  , ONLY : NPBFLI   ,NPSUP    ,NPSEC0   ,NPSEC1   ,
      &            NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,
      &            NPVALS   ,NPCVALS
@@ -103,30 +104,42 @@
 !        0.             CHECK IF COMPRESSION CAN BE DONE
 !                       --------------------------------
 
-      IF(KVLENO.GT.KPTFELM) THEN
+      IF(KVLENO.GT.KLOCELM) THEN
         WRITE(NOUT,'(''0WARNING IN SUBROUTINE PREPLCOM'')')
         WRITE(NOUT,'('' REQUESTED COMPRESSION CAN NOT'',
      &   '' BE DONE'' )')
         WRITE(NOUT,'('' KVLENO ='',I10)') KVLENO
-        WRITE(NOUT,'('' KPTFELM='',I10)') KPTFELM
+        WRITE(NOUT,'('' KLOCELM='',I10)') KLOCELM
         GO TO 3
       ENDIF
 
 !*
 !-----------------------------------------------------------------------
 
-!        1.             PREPARE SAT. BUFR REPORTS FOR COMPRESSION
-!                       -----------------------------------------
+!        1.             PREPARE BUFR REPORTS FOR COMPRESSION
+!                       ------------------------------------
 
 
-!*          1.0         SET DIMENSION 1
+!*          1.0         PRESET
 
-      IDIM1  = KPTFELM
+      IDIM1  = KLOCELM
+!
+      LLSAT  = .FALSE.
+      IF(KOBTYP.EQ.NBOTSATS.OR.
+     &   KOBTYP.EQ.NBOTSATO.OR.
+     &   KOBTYP.EQ.NBOTERS1    ) THEN
+        LLSAT= .TRUE.
+      ENDIF
 
-!*          1.1         IS DATA FROM THIS SATELLITE PLATFORM ALREADY
+
+!*          1.1         IS DATA FROM THIS PLATFORM ALREADY
 !                       BEING ACCUMULATED?
       DO J=1,KNOPFM 
-        IF(CDPLID(J,KSLOT).EQ.CDSTID.AND.
+        LLID = .TRUE.
+        IF(LLSAT) THEN
+          IF(CDPLID(J,KSLOT).NE.CDSTID) LLID = .FALSE.
+        ENDIF
+        IF(LLID                   .AND.
      &   KPLTYP(J,KSLOT).EQ.KOBTYP.AND.  
      &   KPLSTP(J,KSLOT).EQ.KOBSTP     ) THEN
           IPLTFM      = J
@@ -164,6 +177,8 @@
       ELSE
         WRITE(NOUT,'(''0ERROR IN SUBROUTINE PREPLCOM'')')
         WRITE(NOUT,'('' NO SPACE FOR NEW PLATFORM'')')
+        WRITE(NOUT,'('' BUFR TYPE   :'',I10)') KOBTYP
+        WRITE(NOUT,'('' BUFR SUBTYPE:'',I10)') KOBSTP
         CALL ENDRUN
       ENDIF
 
@@ -222,6 +237,8 @@
           WRITE(NOUT,'('' PLATFORM= '',I10)') IPLTFM
           WRITE(NOUT,'('' KTDLEN  = '',I10)') KTDLEN
           WRITE(NOUT,'('' KPLTDLEN= '',I10)') KPLTDLEN(IPLTFM,KSLOT)
+          WRITE(NOUT,'('' TYPE    = '',I10)') KOBTYP
+          WRITE(NOUT,'('' SUBTYPE = '',I10)') KOBSTP
           CALL ENDRUN
         ENDIF
         DO J=1,KTDLEN
@@ -234,6 +251,8 @@
             WRITE(NOUT,'('' J       = '',I10)') J
             WRITE(NOUT,'('' KTDLST  = '',I10)') KTDLST(J)
             WRITE(NOUT,'('' KPLTDLST= '',I10)') KPLTDLST(J,IPLTFM,KSLOT)
+            WRITE(NOUT,'('' TYPE    = '',I10)') KOBTYP
+            WRITE(NOUT,'('' SUBTYPE = '',I10)') KOBSTP
             CALL ENDRUN
           ENDIF
         ENDDO
@@ -246,6 +265,8 @@
           WRITE(NOUT,'('' PLATFORM= '',I10)') IPLTFM
           WRITE(NOUT,'('' KTDEXL  = '',I10)') KTDEXL
           WRITE(NOUT,'('' KPLTDEXL= '',I10)') KPLTDEXL(IPLTFM,KSLOT)
+          WRITE(NOUT,'('' TYPE    = '',I10)') KOBTYP
+          WRITE(NOUT,'('' SUBTYPE = '',I10)') KOBSTP
           CALL ENDRUN
         ENDIF
         DO J=1,KTDEXL
@@ -258,6 +279,8 @@
             WRITE(NOUT,'('' J       = '',I10)') J
             WRITE(NOUT,'('' KTDEXP  = '',I10)') KTDEXP(J)
             WRITE(NOUT,'('' KPLTDEXP= '',I10)') KPLTDEXP(J,IPLTFM,KSLOT)
+            WRITE(NOUT,'('' TYPE    = '',I10)') KOBTYP
+            WRITE(NOUT,'('' SUBTYPE = '',I10)') KOBSTP
             CALL ENDRUN
           ENDIF
         ENDDO
@@ -272,6 +295,8 @@
 !           WRITE(NOUT,'('' J       = '',I10)') J
 !           WRITE(NOUT,'('' CDVALS  = '',A)')   CDVALS(J)
 !           WRITE(NOUT,'('' CDPLVAL = '',A)')   CDPLVAL (J,IPLTFM,KSLOT)
+!           WRITE(NOUT,'('' TYPE    = '',I10)') KOBTYP
+!           WRITE(NOUT,'('' SUBTYPE = '',I10)') KOBSTP
 !           CALL ENDRUN
 !        ENDIF
 !4193    CONTINUE
@@ -286,6 +311,8 @@
           WRITE(NOUT,'('' J       = '',I10)') J
           WRITE(NOUT,'('' CDVALS  = '',A)')   CDVALS(J)
           WRITE(NOUT,'('' CDPLVAL = '',A)')   CDPLVAL (J,IPLTFM,KSLOT)
+          WRITE(NOUT,'('' TYPE    = '',I10)') KOBTYP
+          WRITE(NOUT,'('' SUBTYPE = '',I10)') KOBSTP
           CALL ENDRUN
         ENDIF
       ENDIF
@@ -307,24 +334,9 @@
 !*          2.2         IF CURRENT PACKET IS FULL, ENCODE OUTPUT
 !                       BUFR MESSAGE
       IF(IPAKET.EQ.KPTFPACK) THEN
-!        IFIRST   = 1
-!        ILAST    = IPAKET
-!        ILEN     = NPBFLI
-!        IERR     = 0
-!        IF(LBSCOMPR)             THEN
-!           CALL BUCOMP(IFIRST,ILAST,
-!    1                  KPLSUP (1,IPLTFM),KPLSEC0(1,IPLTFM),
-!    2                  KPLSEC1(1,IPLTFM),KPLSEC2(1,IPLTFM),
-!    3                  KPLSEC3(1,IPLTFM),KPLSEC4(1,IPLTFM),
-!    4                  IDIM1,CDPLNAM(1,IPLTFM),CDPLUNI(1,IPLTFM),
-!    5                  NPVALS,PPLVAL(1,IPLTFM),CDPLVAL(1,IPLTFM),
-!    6                  KPLTDLEN(IPLTFM),KPLTDLST(1,IPLTFM),
-!    7                  KPLTDEXL(IPLTFM),KPLTDEXP(1,IPLTFM),
-!    8                  ILEN,KBUFO,IERR)
-!        ELSE
         IVLENO = KPLSUP (NSP005,IPLTFM,KSLOT)
         KPLSUP (NSP005,IPLTFM,KSLOT) = KVLENO
-        CALL ENCPFM(KPTFELM,KPTFPACK,KNOPFM,IPAKET,IPLTFM,
+        CALL ENCPFM(KLOCELM,KPTFPACK,KNOPFM,IPAKET,IPLTFM,
      &   KSLOT,KNOF,
      &   KREPUQN,KN,KOBTYP,KOBTSQ,KOBSTP,KSBTSQ,
      &   KBUFO,ILEN,
@@ -344,14 +356,6 @@
      &   CDPLVAL (1,IPLTFM,KSLOT),
      &   PPLVAL                                )
         KPLSUP (NSP005,IPLTFM,KSLOT) = IVLENO
-!        ENDIF
-!        IF(IERR.NE.0)               THEN
-!           WRITE(NOUT,'(''0ERROR IN SUBROUTINE PREPLCOM'')')
-!           WRITE(NOUT,'('' ERROR ECODING COMPRESED'',
-!    1                   '' BUFR MESSAGE'')')
-!           WRITE(NOUT,'('' ERROR         :'',I10)') IERR
-!           CALL ENDRUN
-!        ENDIF
         KNOREPS                = IPAKET
         KPLPAKET(IPLTFM,KSLOT) =  0
         KLEN                  = ILEN

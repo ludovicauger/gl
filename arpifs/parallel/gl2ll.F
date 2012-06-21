@@ -43,7 +43,7 @@
 
       USE YOMMP    , ONLY : NSTA     ,NONL     ,NPTRFRSTLAT,NFRSTLAT ,
      &            NLSTLAT
-      USE YOMCT0   , ONLY : NPROCA   ,NPROCB
+      USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW
 
       implicit logical(l)
 
@@ -53,7 +53,7 @@
 ! find first a-set
 
       iaset=1
-      do ja=1,nproca
+      do ja=1,nprgpns
         igloff=nptrfrstlat(ja)
         if(ja.gt.1) then
           if(nlstlat(ja-1).eq.nfrstlat(ja)) then
@@ -61,7 +61,7 @@
             if(kglatno.gt.ifirst) then
               iaset=ja
             elseif (kglatno.eq.ifirst) then
-              do jb=1,nprocb
+              do jb=1,nprgpew
                 if(nonl(igloff,jb).gt.0.and.
      &           nsta(igloff,jb).le.kglonno) iaset=ja
               enddo
@@ -81,7 +81,7 @@
       igl2  =nlstlat(iaset)
       do jgl=igl1,igl2
         if(jgl.eq.kglatno) then
-          do jb=1,nprocb
+          do jb=1,nprgpew
             ist=nsta(igloff+jgl-igl1,jb)
             iend=nsta(igloff+jgl-igl1,jb)+nonl(igloff+jgl-igl1,jb)-1
             if(kglonno.ge.ist.and.kglonno.le.iend) then
@@ -92,13 +92,13 @@
         endif
       enddo
 
-      if(iaset.le.0.or.iaset.gt.nproca.or.ibset.le.0
-     & .or.ibset.gt.nprocb) call abor1('gl2ll : error')
+      if(iaset.le.0.or.iaset.gt.nprgpns.or.ibset.le.0
+     & .or.ibset.gt.nprgpew) call abor1('gl2ll : error')
       klolatno=kglatno-nfrstlat(iaset)+1
 
 !     find the PE that owns the grid point
 
-      kpe=(ibset-1)*nproca + iaset
+      call set2pe(kpe,iaset,ibset,0,0)
 
       return
       end

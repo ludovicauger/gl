@@ -39,12 +39,13 @@
 !     --------------
 !        Original: 97-08-08 
 !        C.FISCHER 97-12-10: adapt commspnorm1 to aladin communications
+!        C.FISCHER 98-12-09: phase with cy20
 !     ------------------------------------------------------------------
 #endif
 
 
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB
-      USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NUMP
+      USE YOMCT0   , ONLY : NPROC
+      USE YOMDIM   , ONLY : NMSMAX   ,NUMP
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NUMPP    ,NPTRMS   ,
      &            NALLMS
       USE YOMTAG   , ONLY : MTAGSPNO
@@ -101,11 +102,11 @@
      &         CALL ABOR1(' ECOMMSPNORM1 : ERROR IN MPE_RECV')
           ENDIF
 
-          IRECVSETA=MOD(IRECVID-1,NPROCA)+1
-          IRECVSETB=(IRECVID-1)/NPROCA+1
+          CALL PE2SET(IRECVID,IRECVSETA,IRECVSETB,IW,IV)
+
           IRECVNUMP=NUMPP(IRECVSETA)
           IF (IRECVSETB.GT.1) 
-     &       CALL ABOR1(' ECOMMSPNORM1 : NPROCB>1 NOT ' 
+     &       CALL ABOR1(' ECOMMSPNORM1 : NPRTRV>1 NOT ' 
      &      // ' IMPLEMENTED' )
 !C        IRECVLEV=NUMLL(IRECVSETB)
           IRECVLEV=KFIELDSL

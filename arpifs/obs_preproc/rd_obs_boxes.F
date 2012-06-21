@@ -22,10 +22,12 @@
 !        M. HAMRUD   96-04-20 : ORIGINAL (ECMWF)
 !        M. HAMRUD   15/10/96 : 4-D VAR
 !        M. HAMRUD   25/10/97 : Message passing 
+!        E.ANDERSSON   03/07/98 : Global number of TOVS data
 !     ------------------------------------------------------------------
 
       USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,NOBTOTG  ,NACTIM   ,
-     &            NOBTOTM  ,NOBTOV   ,NOBSCA   ,NOBNTV
+     &            NOBTOTM  ,NOBTOV   ,NOBSCA   ,NOBNTV   ,NOBTOVG  ,
+     &            NOBTOVBP ,NOBTOVMX
       USE YOMCT0   , ONLY : NSTOP    ,NPROC    ,NPRINTLEV,LALLOPR  ,
      &            LCANARI
       USE YOMMP    , ONLY : MYPROC   ,NPRCIDS
@@ -64,7 +66,13 @@
       INTEGER ITSLOT,IIPROC,IIPROCA,IIPROCB
       INTEGER I,ILEN,IERR,IBLEN,IMSGLEN,ISENDR,ITAGR,ILCAN,IMSGLEN2
       INTEGER ITOTOBS,IOFFOBS,IOFFTOT,IOFFTOV,IOFFNTV,IOFFSCA
+      INTEGER IGSUM(3)
       INTEGER JROC,JTS,J
+
+      INTERFACE GLOBAL
+#include "int_global.h"
+      END INTERFACE
+
 
 !     ------------------------------------------------------------------
 !*       1.    READ AND EXTRACT INFO FROM OBS_BOXES.
@@ -367,6 +375,10 @@
         NOBTOV  = NTSLTOV(1)
         IF (LCANARI) NTSLOTNO=1
       ENDIF
+
+      NOBTOVG = SUM(IOBSTYPAT(1:NPROC,NSATEM))
+      NOBTOVBP(:)=IOBSTYPAT(1:NPROC,NSATEM)
+      NOBTOVMX=MAXVAL(IOBSTYPAT(1:NPROC,NSATEM))
 
       IF (.NOT.ALLOCATED(ROBSAR)) THEN
         IF (NCMA_IO /= 1)

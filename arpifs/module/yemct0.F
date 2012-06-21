@@ -45,6 +45,25 @@
 !       NDD01 : Indikation of proper part of gt3buf for writing of lbc
 !               in 0*NEFRCL and 1*NEFRCL
 
+!  == SWITCHES APPLIED TO THE COUPLING IN THE TL/AD MODELS ==
+!  NECOAD : Controls the adjoint coupling in the adjoint model:
+!           0   - no coupling
+!           < 0 - coupling with the Davies relaxation
+!           -1  - adjoint of the linear time interpolation is switched on
+!           > 0 - coupling other than Davies relaxation (to be implemented)
+!  NECOTL : Controls the coupling in the tangent linear model:
+!           0   - no coupling
+!           < 0 - coupling with the Davies relaxation
+!           -1  - the linear time interpolation is switched on
+!           > 0 - coupling other than Davies relaxation (to be implemented)
+!  LE0COTA: TRUE if the relaxation in the I+E zone is towards
+!                nullified boundary conditions (assumed exact)
+!                le0cota has the same meaning in the TL and AD models
+!                (respectively, relaxation to 0 perturbation or sensitivity)
+!           FALSE if the relaxation is towards a predefined forcing
+!  LEREADINI: TRUE if initial historical file has to be read
+!             (used for E501, E801 - not a namelist parameter)
+
 #endif
 
 
@@ -61,6 +80,10 @@
       LOGICAL LEIOLS
       LOGICAL LQCPL
 
+      INTEGER NECOAD
+      INTEGER NECOTL
+      LOGICAL LE0COTA
+      LOGICAL LEREADINI
 
 !     ------------------------------------------------------------------
       END MODULE YEMCT0

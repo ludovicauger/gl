@@ -1,6 +1,6 @@
 #include "pcma.h"
 
-static char vers[]     = "4.3";
+static char vers[]     = "4.5";
 static char date_str[] = __DATE__;
 static char time_str[] = __TIME__;
 
@@ -24,7 +24,7 @@ static char time_str[] = __TIME__;
 #define SYSTEM_NAME "(IBM RS/6000)"
 #endif
 
-#ifdef FUJITSU
+#ifdef VPP
 #define SYSTEM_NAME "(Fujitsu VPP)"
 #endif
 
@@ -281,7 +281,7 @@ main(int argc, char *argv[])
   }
 
   if (!errflg) {
-#ifdef FUJITSU
+#ifdef VPP
     if (output && prealloc > 0) {
       fp_out = pcma_prealloc(output,
 			     prealloc, 

@@ -56,7 +56,7 @@
       integer indarr(NPCVECS)
       real zp(NVADIM),zq(NBLCGL,NNBCGL),zr(NBLCGL,NNBCGL),
      &     zlam(NPCVECS),zU(NPCVECS,NPCVECS),
-     &     zUUT(NPCVECS,NPCVECS),zwork(NPCVECS),
+     &     zUUT(NPCVECS,NPCVECS),zwork(3*NPCVECS),
      &     zave3d(NFLSUR,NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS3D),
      &     zave2d(NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS2D)
       character*16 clfile
@@ -257,9 +257,13 @@
         ENDDO
       ENDDO
 
-      ifail = 0
-      call F02ABF (zUUT,NPCVECS,NPCVECS,zlam,zU,NPCVECS,zwork,ifail)
-
+      ifail = 1
+      call F02FAF ('V','L',NPCVECS,zUUT,NPCVECS,zlam,zwork,
+     &             SIZE(zwork),ifail)
+      if (ifail.ne.0) then
+        write (NULOUT,*) 'preppcm: f02faf returned with ifail=',ifail
+        call ABOR1 ('preppcm: f02faf returned non-zero return code')
+      endif
 
 !--- convert to eigenvalues of the preconditioner
 

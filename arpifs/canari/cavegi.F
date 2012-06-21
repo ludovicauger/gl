@@ -147,7 +147,9 @@
 !**     ---------------------
 
       IF (.NOT.LELAM) THEN
-        IF (NTYPGU.NE.3) CALL ABOR1(' TYPE DE GUESS INCORRECT') 
+        IF (NTYPGU.NE.3) THEN
+          WRITE (NULOUT,*) ' WARNING : TYPE DE GUESS INCORRECT' 
+        ENDIF
         IF (NECHGU.NE.6) THEN
           WRITE (NULOUT,10)
           V10MX = 0.

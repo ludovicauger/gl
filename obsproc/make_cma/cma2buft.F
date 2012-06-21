@@ -46,7 +46,7 @@
      &            NLDPCD   ,NSHPCD   ,NWPPCD   ,NSATEM   ,NSTMCD   ,
      &            NSTOVS   ,NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,
      &            NPAOB    ,NPABCD   ,NSCATT   ,NSCAT1   ,NSCAT2   ,
-     &            NRARAD
+     &            NRARAD   ,NROCOB   ,NROCSH   ,NSYRCD
       USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTAS ,NBOTSSUR ,
      &            NBSSSTD1 ,NBSSSTAS ,NBSSSTRS ,NBSSSTS1 ,NBSSSTD2 ,
      &            NBSSSTD3 ,NBOTUPAS ,NBUSSTPI ,NBUSSTPS ,NBUSSTWP ,
@@ -54,7 +54,8 @@
      &            NBSSTHT2 ,NBSSTHT3 ,NBSSTHT4 ,NBSSTSME ,NBSSTTME ,
      &            NBOTAIRE ,NBAISTAI ,NBAISTCO ,NBAISTAM ,NBAISTAC ,
      &            NBOTSATO ,NBSOSTTW ,NBSOST86 ,NBSOST87 ,NBOTERS1 ,
-     &            NBERST01 ,NBERST02 ,NBERST03 ,NBOTPAOB ,NBPAST01
+     &            NBERST01 ,NBERST02 ,NBERST03 ,NBOTPAOB ,NBPAST01 ,
+     &            NBSSTHT5 ,NBUSSTTR ,NBUSSTRS ,NBSSSTTR ,NBSSSTTI
       USE YOMIOD   , ONLY : NOUT
 
 #include "implic.h"
@@ -92,6 +93,16 @@
         ELSEIF(KCDTYP.EQ.NSHSCD  )         THEN
           KBTYP  = NBOTSSUR
           KBSUBT = NBSSSTS1
+
+!*          1.5         (1,15)   - FRENCH SYNOP AUTOMATIC LAND REPORT
+
+        ELSEIF(KCDTYP.EQ.NSYRCD  )         THEN
+          WRITE(NOUT,'(''0ERROR IN SUBROUTINE CMA2BUFT'')')
+          WRITE(NOUT,'('' UNKNOWN BUFR SUBTYPE FOR FRENCH SYNOP'',
+     &                 '' AUTOMATIC LAND REPORT'')')
+          WRITE(NOUT,'('' CMA TYPE     = '',I10)') KOBTYP
+          WRITE(NOUT,'('' CMA CODE TYPE= '',I10)') KCDTYP
+          CALL ENDRUN
 
 !*          1.6                  - NOT KNOWN CMA CODE TYPE
 
@@ -235,7 +246,17 @@
         ELSEIF(KCDTYP.EQ.NLDTCD  )            THEN
           KBSUBT = NBUSSTTE
 
-!*          5.5                  - NOT KNOWN CMA CODE TYPE
+!*          5.5         (2,104)   - ROCOB TEMP
+
+        ELSEIF(KCDTYP.EQ.NROCOB  )            THEN
+          KBSUBT = NBUSSTTR
+
+!*          5.6         (2,105)   - SHIP ROCOB TEMP
+
+        ELSEIF(KCDTYP.EQ.NROCSH  )            THEN
+          KBSUBT = NBUSSTRS
+
+!*          5.7                  - NOT KNOWN CMA CODE TYPE
 
         ELSE  
           WRITE(NOUT,'(''0ERROR IN SUBROUTINE CMA2BUFT'')')
@@ -302,10 +323,23 @@
         ELSEIF(KCDTYP.EQ.NGTHR1  )            THEN
           KBSUBT = NBSSTHT3
 
-!*          7.1.4       (3,54)    - HIGH RESOLUTION TOVS (ATOVS)
+!*          7.1.4       (3,54,55) - LEVEL-1C RADIANCES:
+!                                   TOVB:
+!                                   1. HIRS,MSU,SSU        NOAA14
+!                                   2. HIRS,MSU            NOAA11
+!                                   ATOV:
+!                                   1. HIRS,AMSU-A,AMSU-B  NOAA15
 
         ELSEIF(KCDTYP.EQ.NGTHRB  )            THEN
           KBSUBT = NBSSTHT4
+!         KBSUBT = NBSSTHT5
+
+!*          7.1.5       (3,129)   - TRMM (SAME AS SSMI)
+
+          KBSUBT = NBSSSTTR
+
+!*          7.1.6       (3,129)   - TMI (NOT DEFINED YET)
+
 
 !*          7.2         (3,65)   - MERGED SATEM
 
@@ -318,9 +352,11 @@
           KBSUBT = NBSSTTME
 
 !*          7.4         (12,215) - SSMI
+!                       ( 3,129) - TRMM
 
         ELSEIF(KCDTYP.EQ.NSSMI   )            THEN
           KBSUBT = NBERST03
+          KBSUBT = NBSSSTTR
 
 !*          7.5                  - NOT KNOWN CMA CODE TYPE
 

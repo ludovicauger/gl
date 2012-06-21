@@ -49,7 +49,8 @@
       USE YOMSP    , ONLY : SPT      ,SPQ      ,SPW      ,SPS
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG   ,NFGPUA   ,
-     &            NFLSUR   ,LGPQ     ,LGPL     ,LGPI     ,LSPL     ,LSPI
+     &            NFLSUR   ,LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,
+     &            LSPL     ,LSPI
       USE YOMCST   , ONLY : RD
       USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU
       USE YOMGPUAB , ONLY : NLENGUB  ,GPUABUF  ,NSTAGUB
@@ -96,7 +97,10 @@
           IFLP=IFLP+NFLEVG
         ELSE
           CALL SPEREESM(NFLSUR,1,SPQ(JLEV,1),ZQ)
-        ENDIF   
+        ENDIF
+
+        IF(LGPO3) IFLP=IFLP+NFLEVG   
+
         IF(LGPL) THEN
           INF=1
           IBF=1

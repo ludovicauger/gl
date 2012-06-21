@@ -22,10 +22,17 @@
 
 #define MR2D 1297232452U /* 'MR2D' */
 
+#ifndef BIN_MKDIR
+#define BIN_MKDIR "mkdir -p"
+#endif
+
 #define MAXLINE    4096
 #define MAXFILELEN 1024
 
 #define strequ(s1,s2)   (strcmp(s1,s2) == 0)
+
+#define has_percent_sign(s)    (strchr(s,'%') != NULL)
+#define has_no_percent_sign(s) (strchr(s,'%') == NULL)
 
 #define   ALLOC(x,size)   x = valloc(sizeof(*x) * (size))
 #define REALLOC(x,size)   x = realloc(x, sizeof(*x) * (size))
@@ -83,7 +90,6 @@ typedef struct iostat_t {
   IOtime t;
 } IOstat;
 
-#define NRES 1
 
 typedef struct iobin_t {
   char *true_name;    /* True name after conversion */
@@ -101,8 +107,8 @@ typedef struct iobin_t {
   IObuf readbuf;      /* Read I/O-buffer */
   IObuf writebuf;     /* Write I/O-buffer */
   
-  integer4 prealloc;  /* Preallocation (primarily used on FUJITSU) */
-  integer4 extent;    /* Extent size (primarily used on FUJITSU) */
+  integer4 prealloc;  /* Preallocation (primarily used on VPP) */
+  integer4 extent;    /* Extent size (primarily used on VPP) */
 
   IOstat stat;        /* Gather I/O-statistics (if enabled) */
 
@@ -132,13 +138,13 @@ typedef struct iostuff_t {
   int blocksize;      /* Max. no. of words to pack in one go (specific to internal packing) */
 
   int concat;          /* Request for concatenation */
-  /* int reserved[NRES]; */ /* Reserved for future use */
 
   integer4 numbins;   /* No. of linked bins where data resides */
   IObin *bin;         /* Chained files */
 } IOstuff;
 
 extern int IOgetattr(IOstuff *iostuff);
+extern char *IOtruename(const char *name);
 extern int IOgetsize(const char *path, 
 		     int *filesize,
 		     int *blksize);
@@ -150,6 +156,8 @@ extern void IOtimes(IOtime *p);
 extern char *IOstrdup(const char *str);
 extern char *IOstrdup_int(const char *str, int binno);
 extern char *IOstrdup_fmt(const char *fmt, int nproc);
+extern int  IOstrequ(const char *fmt, int maxproc, const char *str, int *nproc);
+extern char *IOresolve_env(const char *str);
 extern void IOrcopy(real8 out[], const real8 in[], int len);
 extern void IOircopy(integer4 out[], const real8 in[], int len);
 extern void IOricopy(real8 out[], const integer4 in[], int len);
@@ -168,7 +176,7 @@ extern FILE *IOprealloc(const char *filename,
 			int        *blksize,
 			int        *retcode);
 extern int IOconcat_byname(const char *filename, int len_filename);
-
+extern int IOmkdir(const char *pathname);
 extern Boolean  iostuff_debug;
 extern Boolean  iostuff_stat;
 extern integer4 iostuff_stat_ftn_unit;

@@ -58,7 +58,9 @@ C          SEE *COMMON* DECK.
 #include "surftl.h"
 #include "transtl.h"
 C
-      INTEGER KPROF(*)
+      INTEGER, INTENT(IN) :: KNCHPF
+      INTEGER KPROF(KNCHPF),IPF,ISF
+      REAL ZA
 C
 C     -----------------------------------------------------------------
 C*         3.   CONVERT OPTICAL DEPTHS TO TRANSMITTANCES.

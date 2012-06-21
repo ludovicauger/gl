@@ -8,7 +8,6 @@
 
 !        D. PARADIS   METEO-FRANCE     10/10/97
 
-
 !     NAME       TYPE     MEANING
 !     ----       ----     -------
 

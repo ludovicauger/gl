@@ -30,6 +30,12 @@
 !     STDEN(NFLEV) : DENSITY
 !     STZ  (NFLEV) : GEOPOTENTIAL
 
+! === OTHER QUANTITIES ===
+
+! NLEXTRAP: LEVEL (CLOSE TO THE SURFACE) 
+!          FROM WHERE THE TEMPERATURE IS EXTRAPOLATED 
+! HEXTRAP : height from where the temperature is extrapolated.
+
       REAL,ALLOCATABLE:: STPRE(:) 
       REAL,ALLOCATABLE:: STPHI(:) 
       REAL,ALLOCATABLE:: STTEM(:) 
@@ -103,9 +109,8 @@
       REAL VDTDZ7 
       REAL VDTDZ8 
       REAL VDTDZ9 
-
-
-
+      REAL HEXTRAP 
+      INTEGER NLEXTRAP
 
 !     ------------------------------------------------------------------
       END MODULE YOMSTA

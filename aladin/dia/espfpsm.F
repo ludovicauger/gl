@@ -3,7 +3,8 @@
 
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : LIOGAUX
-      USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSPEC2   ,NFPAUXB
+      USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSPEC2   ,NFPAUXB  ,
+     &            NDGSAL
       USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNU      ,CNV      ,
      &            CNVOR    ,CNDIV    ,CNABS    ,CNSTD    ,CNSHD    ,
      &            CNSU1    ,CNSU2
@@ -14,7 +15,7 @@
       USE YOMAUXB  , ONLY : NLENAUXB ,GAUXBUF  ,NSTAAUXB
       USE YOMIOS   , ONLY : NIOGAUX  ,NBLIOGX  ,NIOBFGX  ,NPCKFGX  ,
      &            NEXPBGX
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZG
+      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZG  ,NGPTOT
       USE YOMGC    , ONLY : GM
 
 #ifdef DOC
@@ -57,6 +58,7 @@
 !     --------------
 !        ORIGINAL : 96-01-15 named espfp
 !        MODIFIED : 98-01-14 (C. Fischer) change size of ZREAL + make espfpsm
+!        R. El Khatib 98-12-15 : break away from poles in INCGPF
 !     ------------------------------------------------------------------
 #endif
 
@@ -64,6 +66,7 @@
 
 
       REAL ZREAL (NDLON*(NDGL+2),MIN(NFPXFLD,NFPAUXB))
+      REAL ZREELG(NGPTOT,MIN(NFPXFLD,NFPAUXB))
       REAL ZSGM(NBDYSZG),     ZSGM2(NBDYSZG) 
       REAL ZGGM(NDLON*NDGL), ZGGM2(NDLON*NDGL) 
       INTEGER IFLDPTP(NFPAUXB)
@@ -221,9 +224,11 @@
               ENDIF
             ENDIF
           ENDDO
-          CALL INCGPF(INF,NFPAUXB,NIOGAUX,NIOBFGX,NBLIOGX,LLIO,
-     &    GAUXBUF,NLENAUXB,NSTAAUXB,IFLDPTP,IBF,NPCKFGX,NEXPBGX,
-     &             ZREAL)
+          DO JF=1,INF
+            ZREELG(1:NGPTOT,JF)=ZREAL(1:NGPTOT,JF)
+          ENDDO
+          CALL INCGPF(INF,NFPAUXB,NIOGAUX,NIOBFGX,NBLIOGX,LLIO,GAUXBUF,
+     &     NLENAUXB,NSTAAUXB(NDGSAL),IFLDPTP,IBF,NPCKFGX,NEXPBGX,ZREELG)
         ENDDO
       ENDIF
 

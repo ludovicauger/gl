@@ -138,8 +138,9 @@
               PSPSP(ISP)=ZCC/(JN*(JN+1))*(
      &          SQRT(REAL((2*JN-1)*(JN+IM)*(JN-IM))/REAL(2*JN+1))*
      &          (1.+1./REAL(JN))*1./REAL(2*JN-1)*ZSPVORM1+
-     &          SQRT(REAL((2*JN+3)*(JN-IM+1))/REAL((2*JN+1)*
-     &          (JN+IM+1)))*REAL(JN+IM+1)/REAL(2*JN+3)*ZSPFACTOR)
+     &          SQRT(REAL((2*JN+3)*(JN-IM+1))/
+     &          REAL((2*JN+1)*(JN+IM+1)))*
+     &          REAL(JN+IM+1)/REAL(2*JN+3)*ZSPFACTOR)
      &          *(1.-1./REAL(JN+1))
             ENDDO
           ENDIF

@@ -4,9 +4,10 @@
       USE YOMDIM   , ONLY : NSMAX
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP
       USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LSLAG    ,LSIDG
+      USE YOMCST   , ONLY : ROMEGA
       USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDISP    ,RDHU     ,
      &            SCGMAP   ,SIVP     ,SIHEG    ,SIHEG2   ,TDT      ,
-     &            BETADT   ,VESL
+     &            BETADT   ,VESL     ,LIMPF
       USE YOMLAP   , ONLY : NASM0    ,NSE0     ,RLAPDI   ,RLAPIN
       USE YOMGEM   , ONLY : RSTRET
 
@@ -65,6 +66,7 @@
 !        Modified 95-06-06 L.Isaksen   Reordering of spectral arrays
 !        K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
 !        M. TOLSTYKH (10/1996): Fourier space horizontal diffusion.
+!        Modified 98-07-28 by C. Temperton: LIMPF option added
 
 !     ------------------------------------------------------------------
 #endif
@@ -82,6 +84,15 @@
 
       REAL ZSPX(3,KM:NSMAX,2)
       REAL ZSPY(3,KM:NSMAX,2)
+
+      REAL ZALPHA (KM:NSMAX+1)
+      REAL ZDENIM (KM:NSMAX+1)
+      REAL ZEPSI  (KM:NSMAX)
+      REAL ZFPLUS (KM:NSMAX+1)
+      REAL ZFMINUS(KM:NSMAX+1)
+
+      REAL ZY(2,KM:NSMAX)
+      REAL ZX(2,KM:NSMAX)
 
 
 !     II=1 if KM=0, II=2 if KM different from 0.
@@ -213,7 +224,7 @@
 
           IF (LLSHW) THEN
 
-!*      2.5  Preliminary initialisations.
+!*      2.6  Preliminary initialisations.
 
 
             IF (LSLAG) THEN
@@ -223,14 +234,85 @@
             ENDIF
             ZBDT2=(ZBDT*RSTRET)**2
 
-!*       2.4  Increment equivalent height.
+!            Set up helper arrays for implicit Coriolis case
 
+            IF (LIMPF) THEN
+              ZEM=REAL(KM)
+              ZAL=2.0*ZBDT*ROMEGA*ZEM
+              ILO=KM
+              IF (KM.EQ.0) THEN
+                ZALPHA(0)=0.0
+                ZDENIM(0)=0.0
+                ZEPSI(0)=0.0
+                ILO=1
+              ENDIF
+              DO JL=ILO,NSMAX
+                ZEN=REAL(JL)
+! !!! N.B. ZALPHA is set up with the negative of the value used in
+!     SPC2, in order to simplify the manipulations with complex numbers
+                ZALPHA(JL)=-ZAL/(ZEN*(ZEN+1.0))
+                ZDENIM(JL)=1.0/(1.0+ZALPHA(JL)**2)
+                ZEPSI(JL)=SQRT((ZEN*ZEN-ZEM*ZEM)/(4.0*ZEN*ZEN-1.0))
+              ENDDO
+              ZALPHA(NSMAX+1)=0.0
+              ZDENIM(NSMAX+1)=0.0
+
+              IF (KM.EQ.0) THEN
+                ZFPLUS(0)=0.0
+                ZFMINUS(0)=0.0
+              ENDIF
+              ZF=2.0*ZBDT*ROMEGA
+              DO JL=ILO,NSMAX-1
+                ZEN=REAL(JL)
+                ZFPLUS(JL)=ZF*ZEN*ZEPSI(JL+1)/(ZEN+1.0)
+                ZFMINUS(JL)=ZF*(ZEN+1.0)*ZEPSI(JL)/ZEN
+              ENDDO
+              ZEN=REAL(NSMAX)
+              ZFPLUS(NSMAX)=0.0
+              ZFMINUS(NSMAX)=ZF*(ZEN+1.0)*ZEPSI(NSMAX)/ZEN
+              ZFPLUS(NSMAX+1)=0.0
+              ZFMINUS(NSMAX+1)=0.0
+            ENDIF
+
+!*       2.4  Increment equivalent height.
 
             DO JI=1,II
               DO JN=KM,NSMAX
                 ZSPDIVG(JN,JI)=-ZBDT*SIVP(1)*ZSPSP(JN,JI)
               ENDDO
             ENDDO
+
+!*       2.5  Increment vorticity
+
+            IF (LIMPF) THEN
+              IF (KM.EQ.0) THEN
+                DO JN=2,NSMAX
+                  ZSPDIVG(JN,1)=ZSPDIVG(JN,1)
+     &               -ZDENIM(JN-1)*ZFPLUS(JN-1)*ZSPVOR(JN-1,1)
+                ENDDO
+                DO JN=1,NSMAX-1
+                  ZSPDIVG(JN,1)=ZSPDIVG(JN,1)
+     &               -ZDENIM(JN+1)*ZFMINUS(JN+1)*ZSPVOR(JN+1,1)
+                ENDDO
+              ELSE
+                DO JN=KM+1,NSMAX
+                  ZSPDIVG(JN,1)=ZSPDIVG(JN,1)
+     &               -ZDENIM(JN-1)*ZFPLUS(JN-1)*(ZSPVOR(JN-1,1)
+     &                   -ZALPHA(JN-1)*ZSPVOR(JN-1,2))
+                  ZSPDIVG(JN,2)=ZSPDIVG(JN,2)
+     &               -ZDENIM(JN-1)*ZFPLUS(JN-1)*(ZSPVOR(JN-1,2)
+     &                   +ZALPHA(JN-1)*ZSPVOR(JN-1,1))
+                ENDDO
+                DO JN=KM,NSMAX-1
+                  ZSPDIVG(JN,1)=ZSPDIVG(JN,1)
+     &               -ZDENIM(JN+1)*ZFMINUS(JN+1)*(ZSPVOR(JN+1,1)
+     &                   -ZALPHA(JN+1)*ZSPVOR(JN+1,2))
+                  ZSPDIVG(JN,2)=ZSPDIVG(JN,2)
+     &               -ZDENIM(JN+1)*ZFMINUS(JN+1)*(ZSPVOR(JN+1,2)
+     &                   +ZALPHA(JN+1)*ZSPVOR(JN+1,1))
+                ENDDO
+              ENDIF
+            ENDIF
 
 !*       2.3  Solve Helmholtz equation
 
@@ -273,6 +355,25 @@
      &           SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),
      &           ZSPDIV(KM,1),ZSDIV(KM,1))
               ENDIF
+            ELSEIF (LIMPF) THEN
+
+!                Solve complex pentadiagonal system
+
+!             (first have to transpose right-hand side)
+              DO JI=1,II
+                DO JN=KM,NSMAX
+                  ZX(JI,JN)=ZSPDIV(JN,JI)
+                ENDDO
+              ENDDO
+              CALL SIMPLICO(KM,NSMAX,1,1,ZALPHA(KM),ZDENIM(KM),
+     &             ZFMINUS(KM+1),ZFPLUS(KM-1),SIVP(1),RLAPDI(0),
+     &             ZBDT2,ZX,ZY)
+!             (now transpose result)
+              DO JI=1,II
+                DO JN=KM,NSMAX
+                  ZSDIV(JN,JI)=ZY(JI,JN)
+                ENDDO
+              ENDDO
             ELSE
 !               Adjoint of:
 !               [ Inversion of a diagonal system (Helmholtz equation)
@@ -287,6 +388,36 @@
 
 !*      2.2  Computes right-hand side of Helmholtz equation.
 
+
+!        For implicit Coriolis case, multiply rhs of vorticity equn by INV[J]
+!        Careful : LIMPF assumes all n-values are available !
+
+            IF (LIMPF) THEN
+!        Add [F] * result to rhs of Helmholtz equation
+!        (for adjoint, remember to use transpose of [F] !)
+
+              DO JI=1,II
+                DO JN=KM+1,NSMAX
+                  ZSPVOR(JN,JI)=ZSPVOR(JN,JI)
+     &                            +ZFPLUS(JN-1)*ZSDIV(JN-1,JI)
+                ENDDO
+                DO JN=KM,NSMAX-1
+                  ZSPVOR(JN,JI)=ZSPVOR(JN,JI)
+     &                            +ZFMINUS(JN+1)*ZSDIV(JN+1,JI)
+                ENDDO
+              ENDDO
+!        (for adjoint, remember to use INV[J*] !)
+              IF (KM.GT.0) THEN
+                DO JN=KM,NSMAX
+                  ZTEMP=ZDENIM(JN)*(ZSPVOR(JN,2)
+     &                     +ZALPHA(JN)*ZSPVOR(JN,1))
+                  ZSPVOR(JN,1)=ZDENIM(JN)*(ZSPVOR(JN,1)
+     &                     -ZALPHA(JN)*ZSPVOR(JN,2))
+                  ZSPVOR(JN,2)=ZTEMP
+                ENDDO
+              ENDIF
+
+            ENDIF
 
             IF (LSIDG) THEN
               DO JI=1,II

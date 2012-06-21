@@ -40,6 +40,7 @@
 !                   96-05-22 V.I & L.D  cleaning coupling
 !ms                 97-05-   M.Siroka: Incremental DFI for LELAM
 !                   97-05-09 D.Dvorak quadratic interpolation of LBC
+!                   98-12-02 C.Fischer read initial data only if desired
 !----------------------------------------------------------------------
 
 
@@ -50,7 +51,7 @@
       USE QACTEX   , ONLY : LSONLY
       USE YOMLUN   , ONLY : NULOUT   ,NEFLS    ,NEFLSS
       USE YOMINI   , ONLY : NEINI    ,LBIAS
-      USE YEMCT0   , ONLY : LQCPL    ,NDD01
+      USE YEMCT0   , ONLY : LQCPL    ,NDD01    ,LEREADINI
 
       IMPLICIT LOGICAL (L)
 
@@ -63,6 +64,12 @@
       IF (LECOBI) THEN
         IEFLS=NEFLSS
         NEFLSS=NEFLS
+      ENDIF
+
+      LLCOPY_3_TO_7=.FALSE.
+      IF ((NCONF.EQ.501).AND.(.NOT.LEREADINI)) THEN
+        CALL SP3TO7
+        LLCOPY_3_TO_7=.TRUE.
       ENDIF
 !----------------------------------------------------------------------
 !*    2. Compute the number of initial and boundary data files
@@ -143,8 +150,12 @@
 !    -------------------
 
       LLFIRST=.TRUE.
+      LLREAD_INITIAL_DATA=(NCONF.NE.501).OR.LEREADINI
 
-      CALL ELSIRF(1,LLFIRST)
+      IF (LLREAD_INITIAL_DATA) THEN
+        CALL ELSIRF(1,LLFIRST)
+        IF (NCONF.EQ.501) LEREADINI=.FALSE.
+      ENDIF
       IF (LCANARI.AND.LSONLY) CALL ELSIRF(8,LLFIRST)
 
 !*********** temporarly fix ************
@@ -165,6 +176,10 @@
 
       IF(LECOBI) THEN
         NEFLSS=IEFLS
+      ENDIF
+
+      IF ((NCONF.EQ.501).AND.LLCOPY_3_TO_7) THEN
+        CALL SP7TO3
       ENDIF
 
       RETURN

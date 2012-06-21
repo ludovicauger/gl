@@ -12,7 +12,7 @@
 !**   INTERFACE                                                                 
 !     ---------                                                                 
 
-!        CALL DT2BUTS(KNOSLTS,KDATE,KTIME,KSLOT)
+!        CALL DT2BUTS(KDATE,KTIME,KSLOT)
 !     WHERE:
 !           KNOSLTS = TOTAL NO. OF TIME SLOTS
 
@@ -35,16 +35,14 @@
       USE YOMGLP   , ONLY : NANCDY   ,NANMIN   ,NOBF
       USE YOMIOD   , ONLY : NOUT
 
-#include "implic.h"
 !*
 !-----------------------------------------------------------------------
 
 !        1.             FIND OUT BUFR TIME SLOT                               
 !                       -----------------------                               
 
- 1    CONTINUE
 
-!*          1.0         KEEP SOME PARAMETERS
+!*          1.0         
 
       IANCDY = NANCDY
       IANMIN = NANMIN
@@ -54,7 +52,13 @@
 
       ITMO100= KTIME / 100
       DO JT = 1 , NOBF
-        NANCDY = IYMD2C(NBFDATE(JT))
+        IRET   = 0
+        NANCDY = IYMD2CD(NBFDATE(JT),IRET)
+        IF(IRET.NE.0)     THEN
+          WRITE(NOUT,'(''0DT2BUTS; ERROR: '',I10,
+     &                 '' IN IYMD2CD'')') IRET
+          CALL ENDRUN
+        ENDIF
         IANHOU = NBFTIME(JT) / 10000
         NANMIN = IANHOU * 60
         CALL TIMDIF(KDATE,ITMO100,ZTIMDIF)

@@ -56,7 +56,7 @@
      &            NATSHS   ,NAIREP   ,
      &            NSATOB   ,NDRIBU   ,NTEMP    ,NPILOT   ,
      &            NSATEM   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,
-     &            NSTMCD
+     &            NGTHRB   ,NSTMCD
       USE YOMANCS  , ONLY : NMDI
       USE YOMSCC   , ONLY : LSCDPR
       USE YOMSCREE , ONLY : NGLSYN   ,NGLSHI   ,NGLAIR   ,NGLDRI   ,
@@ -181,8 +181,8 @@
 !*          1.11  SATEM REPORTS. 120KM SATEM AND CLEAR RADIANCE OBS.
 
           ELSEIF(IOBTYP.EQ.NSATEM .AND. 
-     &     (ICDTYP.EQ.NGTHR1.OR.ICDTYP.EQ.NGTHR2.
-     &                       OR.ICDTYP.EQ.NSTMCD)) THEN
+     &     (ICDTYP.EQ.NGTHR1.OR.ICDTYP.EQ.NGTHR2.OR.
+     &      ICDTYP.EQ.NGTHRB.OR.ICDTYP.EQ.NSTMCD)) THEN
 
 !*          1.11.1 GET SAT ID
 
@@ -190,8 +190,8 @@
 
 !*          1.11.2 EXCLUDE METEOSAT DATA FROM THINNING 
 
-            IF ((CLSTID == "      52").OR.(CLSTID == "      53")) 
-     &      CYCLE OBS_LOOP1
+            IF ((CLSTID == "      52").OR.(CLSTID == "      53")
+     &      .OR.(CLSTID == "      54"))    CYCLE OBS_LOOP1
 
             IGLTOV = IGLTOV + 1
 
@@ -668,8 +668,8 @@
 !*          3.10  SATEM REPORTS. 120KM SATEM AND CLEAR RADIANCE OBS.
 
           ELSEIF(IOBTYP.EQ.NSATEM .AND.
-     &           (ICDTYP.EQ.NGTHR1 .OR. ICDTYP.EQ.NGTHR2.
-     &                       OR.ICDTYP.EQ.NSTMCD)) THEN
+     &           (ICDTYP.EQ.NGTHR1 .OR. ICDTYP.EQ.NGTHR2 .OR. 
+     &            ICDTYP.EQ.NGTHRB .OR. ICDTYP.EQ.NSTMCD)) THEN
 !*
 !*             3.10.0.1 GET SAT ID
 
@@ -677,10 +677,10 @@
 
 !*             3.10.0.2 EXCLUDE METEOSAT DATA FROM THINNING 
 
-            IF ((CLSTID == "      52").OR.(CLSTID == "      53")) 
-     &      CYCLE OBS_LOOP2
+            IF ((CLSTID == "      52").OR.(CLSTID == "      53")
+     &      .OR.(CLSTID == "      54"))    CYCLE OBS_LOOP2
 
-!              3.10.0  UPDATE COUNTER
+!              3.10.0.3  UPDATE COUNTER
 
             IGLTOV = IGLTOV + 1
 !*

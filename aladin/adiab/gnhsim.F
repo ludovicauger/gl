@@ -10,13 +10,14 @@
      &                  PUT0L, PVT0L  )
       USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
       USE YOMCT0   , ONLY : LMLTSK   ,LSLAG    ,LTWOTL   ,LMESSP   ,
-     &                      LNHDYN
+     &                      LNHDYN   ,LRUBC
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDYN   , ONLY : SIDPHI   ,NLOSP    ,TDT      ,BETADT   ,
      &            VESL     ,XIDT
       USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
       USE YOMSC2   , ONLY : NSLBCT   ,NDIST    ,NDIEND   ,NBFPSL2  ,
-     &            NLATPBF  ,NLOCKSL2 ,NSLB2    ,NFLDSLB2 ,NSLB2EV
+     &            NLATPBF  ,NLOCKSL2 ,NSLB2    ,NFLDSLB2 ,NSLB2EV  ,
+     &            NCIST    ,NCIEND
       USE PTRSLB2  , ONLY : MSLB2PD1 ,MSLB2SP1
 
 #ifdef DOC
@@ -155,6 +156,10 @@
         IST =NDIST (KLAT1)
         IEND=NDIEND(KLAT2)
       ENDIF
+      if (LRUBC.AND..NOT.LMESSP) then
+        IST=NCIST(KLAT1)
+        IEND=NCIEND(KLAT2)
+      endif 
       ZBDT = 0.5 * TDT * BETADT
       IF(LSLAG) THEN
         IF(LTWOTL) THEN

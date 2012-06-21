@@ -243,9 +243,21 @@
               GO TO 6
             ELSE
               IPASSTM= IPASSTM + 1
-              ICNDAY = IYMD2C(IOBDATE)
+              IRET   = 0
+              ICNDAY = IYMD2CD(IOBDATE,IRET)
+              IF(IRET.NE.0)     THEN
+                WRITE(NOUT,'(''0OCMSCIN; ERROR: '',I10,
+     &                       '' IN IYMD2CD'')') IRET
+                CALL ENDRUN
+              ENDIF
               ICNDAY = ICNDAY - 1
-              IOBDATE= IC2YMD(ICNDAY )
+              IRET   = 0
+              IOBDATE= ICD2YMD(ICNDAY,IRET)
+              IF(IRET.NE.0)     THEN
+                WRITE(NOUT,'(''0OCMSCIN; ERROR: '',I10,
+     &                       '' IN ICD2YMD'')') IRET
+                CALL ENDRUN
+              ENDIF
               GO TO 1141
             ENDIF
           ELSE

@@ -29,6 +29,9 @@ C
 C              -Possibilite de modifier le facteur multiplicatif.
 C               (en ne tenant pas compte de celui du fichier d'entree)
 C
+C     20/01/99, D. PARADIS  - Introduction d'un facteur multiplicatif
+C                             pour le fichier d'entree.
+C
       IMPLICIT NONE
 #include "facomp.h"
 C
@@ -66,8 +69,8 @@ C
 #else
       INTEGER IFOURT (JPDFOU), IVALCO (JPXVLC)
 #endif
-      INTEGER IOPTIO, IREP, INUMEE, INUMES, INIMES, IFACTM, IRANG, J
-      INTEGER INBARP, INBART, INALDO, ILOTOT, IPOSFI, ILOREC
+      INTEGER IOPTIO, IREP, INUMEE, INUMES, INIMES, IFACTM, IFACTE
+      INTEGER IRANG, J, INBARP, INBART, INALDO, ILOTOT, IPOSFI, ILOREC
       INTEGER ILONGA, IPOSEX, ITYPCO, INTROU, INARES, INAMAX, ILONGX
       INTEGER IDATEF (JPLDAT), INATUR, ILDESC, ILUTEC, IAUXIL, INBIMO
       INTEGER ILNONC, ILGRIB, ISEC0 (JPISE0), ISEC1 (JPISE1)
@@ -95,7 +98,7 @@ C
       CLTYPL='cray'
 #endif
 C
-      READ (UNIT=*,FMT=*) CLTYPE, CLNOME, CLNOMS, INIMES, IFACTM
+      READ (UNIT=*,FMT=*) CLTYPE, CLNOME, CLNOMS, INIMES, IFACTM, IFACTE
 C
       INBIMO=JPNBIM
       LLBLOC=.FALSE.
@@ -143,6 +146,11 @@ C
 C
       ITYPCV=8
       IBITOF=0
+C
+C       Prise en compte du facteur multiplicatif du fichier d'entree
+C     "IFACTE" prealablement a l'ouverture de ce fichier.
+C
+      CALL LFIAFM (IREP, INUMEE, IFACTE)
 C
 C       Ouverture du fichier a importer via LFI, qui ne permet pas
 C       de controler, a ce niveau du moins, que le fichier est

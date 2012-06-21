@@ -59,7 +59,7 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : NSTART
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
-      USE YOMMP    , ONLY : MYSETA   ,NPROCM   ,NUMVMO   ,NPSP
+      USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
 
       IMPLICIT LOGICAL(L)
 
@@ -105,7 +105,7 @@
 !              -------------------
 
 
-      IF (MYSETA.EQ.NPROCM(0)) THEN
+      IF (MYSETW.EQ.NPROCM(0)) THEN
         SPVOR(:,NASM0(0))=0.
         SPDIV(:,NASM0(0))=0.
       ENDIF
@@ -120,7 +120,7 @@
 
 !*       2.   COPY TENDENCIES
 
-      IF (MYSETA.EQ.NPROCM(0)) THEN
+      IF (MYSETW.EQ.NPROCM(0)) THEN
         SPVOR(:,NASM0(0))=0.
         SPDIV(:,NASM0(0))=0.
       ENDIF
@@ -149,7 +149,7 @@
 !*       4.    COMPUTE JC(NMI CONTR.) COST FUNCTION AND ITS GRADIENT.
 !              ------------------------------------------------------
 
-      IF (MYSETA.EQ.NPROCM(0)) THEN
+      IF (MYSETW.EQ.NPROCM(0)) THEN
         ZVORDI(:,NASM0(0))=0.
         ZDIVDI(:,NASM0(0))=0.
       ENDIF
@@ -181,7 +181,7 @@
 !              -------------------------------------
 
 
-      IF (MYSETA.EQ.NPROCM(0)) THEN
+      IF (MYSETW.EQ.NPROCM(0)) THEN
         SPVOR(:,NASM0(0))=0.
         SPDIV(:,NASM0(0))=0.
       ENDIF
@@ -210,14 +210,14 @@
       SPVOR(:,:)=ZSPVOR(:,:)
       SPDIV(:,:)=ZSPDIV(:,:)
       SPT(:,:)=ZSPT(:,:)
-      IF (MYSETA.EQ.NPROCM(0)) THEN
+      IF (MYSETW.EQ.NPROCM(0)) THEN
         SPVOR(:,NASM0(0))=0.
         SPDIV(:,NASM0(0))=0.
       ENDIF
 
       CALL STEPOAD('0AAF00AAB')
 
-      IF (MYSETA.EQ.NPROCM(0)) THEN
+      IF (MYSETW.EQ.NPROCM(0)) THEN
         SPVOR(:,NASM0(0))=0.
         SPDIV(:,NASM0(0))=0.
       ENDIF

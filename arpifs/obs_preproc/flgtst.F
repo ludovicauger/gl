@@ -49,12 +49,13 @@
 
 
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
-      USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMOTP   ,
-     &            NCMOCH   ,NCMNLV   ,NCDTBP   ,NCDTOC
+      USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMBFL   ,
+     &                      NCMBRL   ,NCMOTP   ,NCMOCH   ,NCMNLV   ,
+     &                      NCDTBP   ,NCDTOC
       USE YOMCMBDY , ONLY : NCMFBL   ,NCMVNM   ,NCMESQN  ,NCMRBLN  ,
-     &            NCMTELID ,NCMPILID ,NTLIDBP  ,NTCPABP  ,NTCPAOC  ,
-     &            NTAPABP  ,NTAPAOC  ,NPLIDBP  ,NPCPABP  ,NPCPAOC  ,
-     &            NPAPABP  ,NPAPAOC
+     &                      NCMTELID ,NCMPILID ,NTLIDBP  ,NTCPABP  ,
+     &                      NTCPAOC  ,NTAPABP  ,NTAPAOC  ,NPLIDBP  ,
+     &                      NPCPABP  ,NPCPAOC  ,NPAPABP  ,NPAPAOC
       USE YOMOBSET , ONLY : MLNSET   ,MABNOB   ,NSETOT
       USE YOMCOCTP , ONLY : NTEMP    ,NPILOT
       USE YOMALIM  , ONLY : NFLLIM
@@ -67,12 +68,12 @@
       INTEGER IFLAGS(5)
 
 #include "fcobs.h"
-!*
+
 !     ------------------------------------------------------------------
 
 !        1.       INITIALIZE
 !                 ----------
-!*
+
 !     ------------------------------------------------------------------
 
 !        2.       START THE MAIN LOOPS
@@ -94,7 +95,7 @@
           ICMOCH = INTREA(ROBSAR(ICURPO+NCMOCH))
           ICDTYP = IBITS(ICMOCH, NCDTBP, NCDTOC)
           IRLN   = INTREA(ROBSAR(ICURPO+NCMRLN))
-!*
+
 !     ------------------------------------------------------------------
 
 !        3.       REPORT FLAGS
@@ -151,6 +152,8 @@
 
           IHLN = INTREA(ROBSAR(ICURPO+NCMHLN))
           IBLN = INTREA(ROBSAR(ICURPO+NCMBLN))
+          IBFL = INTREA(ROBSAR(ICURPO+NCMBFL))
+          IBRL = INTREA(ROBSAR(ICURPO+NCMBRL))
           DAT_LOOP: DO JNLV = 1, INLV
             IPOS = ICURPO + IHLN + (JNLV-1)*IBLN
             IVNM = INTREA(ROBSAR(IPOS+NCMVNM))
@@ -173,15 +176,15 @@
 !           4.5   GET THE TEMP/PILOT LEVEL IDENTIFIER (A/C PART)
 
             IF(IOBTYP.EQ.NTEMP) THEN
-              ILEVID = INTREA(ROBSAR(IPOS+NCMFBL+NCMRBLN+NCMTELID))
+              ILEVID = INTREA(ROBSAR(IPOS+IBFL+IBRL+NCMTELID))
               IAPART = IBITS(ILEVID,NTLIDBP+NTAPABP,NTAPAOC)
               ICPART = IBITS(ILEVID,NTLIDBP+NTCPABP,NTCPAOC)
             ELSEIF(IOBTYP.EQ.NPILOT) THEN
-              ILEVID = INTREA(ROBSAR(IPOS+NCMFBL+NCMRBLN+NCMPILID))
+              ILEVID = INTREA(ROBSAR(IPOS+IBFL+IBRL+NCMPILID))
               IAPART = IBITS(ILEVID,NPLIDBP+NPAPABP,NPAPAOC)
               ICPART = IBITS(ILEVID,NPLIDBP+NPCPABP,NPCPAOC)
             ENDIF
-!*
+
 !           4.6   GET DATUM STATUS FROM RDB-FLAG INFORMATION
 
 !*             4.6.1   MAX RDB-FLAG 3 :: ALL DATA REJECTED

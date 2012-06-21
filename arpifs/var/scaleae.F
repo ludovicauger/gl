@@ -43,7 +43,6 @@
 
       implicit logical (l)
 
-      CHARACTER*16 clfile
       REAL zane(NPROMA,NOANEF)
 
       INTERFACE

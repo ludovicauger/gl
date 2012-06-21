@@ -2,7 +2,7 @@
      &                   KN,PVALUES,KDIM1,KDIM2,
      &                   LDQC,LDBIAS,
      &                   KVALPN,
-     &                   PVALUE,KFLAG)
+     &                   PVALUE,KFLAG,LDBIASCVT)
 
 !**** SUBROUTINE GEVLFL - GET WIND DIRECTION/SPEED OR U/V COMP.
 !                         AND THEIR FLAGS
@@ -22,20 +22,21 @@
 !                    KN,PVALUES,KDIM1,KDIM2,
 !                    LDQC,LDBIAS,
 !                    KVALPN,
-!                    PVALUE,KFLAG)
+!                    PVALUE,KFLAG,LDBIASCVT)
 !     WHERE:
-!            KFLPOS  = FLAG POSITION ARRAY
-!            KSBPOS  = SUB. VALUES POSITION ARRAY
-!            KN      = BUFR REPORT SQ. NO.  
-!            KBCDSQNO= BUFR CODE TYPE SQ. NO.
-!            PVALUES = EXPANDED VALUES
-!            KDIM1   = DIMENSION 1
-!            KDIM2   = DIMENSION 2
-!            LDQC    = QC INDICATOR
-!            LDBIAS  = BIAS CORRECTION INDICATOR
-!            KVALPN  = VALUE/FLAG POINTER
-!            PVALUE  = VALUE
-!            KFLAG   = FLAG
+!            KFLPOS    = FLAG POSITION ARRAY
+!            KSBPOS    = SUB. VALUES POSITION ARRAY
+!            KN        = BUFR REPORT SQ. NO.  
+!            KBCDSQNO  = BUFR CODE TYPE SQ. NO.
+!            PVALUES   = EXPANDED VALUES
+!            KDIM1     = DIMENSION 1
+!            KDIM2     = DIMENSION 2
+!            LDQC      = QC INDICATOR
+!            LDBIAS    = BIAS CORRECTION INDICATOR
+!            KVALPN    = VALUE/FLAG POINTER
+!            PVALUE    = VALUE
+!            KFLAG     = FLAG
+!            LDBIASCVT = BIAS CORRECTED VALUE TAKEN SWITCH
 
 !        GETVLFL IS CALLED BY SUBROUTINES
 
@@ -58,6 +59,7 @@
       USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,
      &            R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,
      &            RTICE    ,RMDI     ,RUPMLIM  ,RDWMLIM  ,EPSMAC
+      USE YOMMKCMA , ONLY : LBIASCVO
 
 #include "implic.h"
       REAL
@@ -88,6 +90,10 @@
 
 !*          1.1         VALUE
 
+      LDBIASCVT = .FALSE.
+
+!*          1.1         VALUE
+
       IF(.NOT.(PVALUES(KVALPN,KN).GE.RDWMLIM.AND.
      &         PVALUES(KVALPN,KN).LE.RUPMLIM     )) THEN
         ZVALUE = PVALUES(KVALPN,KN)
@@ -115,13 +121,16 @@
 !*          1.3         IF BIAS CORRECTED TAKE THAT
 
  130  CONTINUE
-      IF(LDBIAS)       THEN
-        IPSUBV = KSBPOS(KVALPN,KN)
-        IF(IPSUBV.NE.NMDI)     THEN
-          IF(.NOT.(PVALUES(IPSUBV,KN).GE.RDWMLIM.AND.
-     &     PVALUES(IPSUBV,KN).LE.RUPMLIM     )) THEN
-            ZVALUE = PVALUES(IPSUBV,KN)
-            ZCONF  = 100.
+      IF(LBIASCVO)      THEN
+        IF(LDBIAS)        THEN
+          IPSUBV = KSBPOS(KVALPN,KN)
+          IF(IPSUBV.NE.NMDI)     THEN
+            IF(.NOT.(PVALUES(IPSUBV,KN).GE.RDWMLIM.AND.
+     &       PVALUES(IPSUBV,KN).LE.RUPMLIM     )) THEN
+              ZVALUE    = PVALUES(IPSUBV,KN)
+              ZCONF     = 100.
+              LDBIASCVT = .TRUE.
+            ENDIF
           ENDIF
         ENDIF
       ENDIF

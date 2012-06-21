@@ -16,8 +16,7 @@
       USE YOMPER   , ONLY : PER_TSLOT_OBSTYPE_LOCAL,TIME_SLOT_YYYYMMDD,
      &            TIME_SLOT_HHMMSS,TIME_SLOT_DATALEN,TIME_SLOT_NOBS,
      &            TIME_SLOT_WEIGHT,TIME_SLOT_PART_CORNERS
-      USE PARCMA   , ONLY : JPMXOTP  ,JPXSATS
-      USE YOMCMA   , ONLY : NMXSATS
+      USE PARCMA   , ONLY : JPMXOTP
       USE YOMCMDDR , ONLY : NLENCD1  ,NCD1CT   ,NCD1CD   ,NCD1OT   ,
      &            NCD1OD   ,NCD1DR   ,NCD1MR   ,NCD1RM   ,NCD1MOT  ,
      &            NCD1TO   ,NCD1NSY  ,NCD1NAI  ,NCD1NSA  ,NCD1NDB  ,
@@ -32,10 +31,7 @@
      &            NCD1TSL_SELON,NCD1TSL_OBSTYPE1,NCD1TSL_OBSTYPE2,
      &            NCD1TSL_OBSTYPE3,NCD1TSL_OBSTYPE4,NCD1TSL_OBSTYPE5,
      &            NCD1TSL_OBSTYPE6,NCD1TSL_OBSTYPE7,NCD1TSL_OBSTYPE8,
-     &            NCD1TSL_OBSTYPE9,NCD1TSL_OBSTYPE10,NCD2SAI1 ,
-     &            NCD2SAT1 ,NCD2SAI2 ,NCD2SAT2 ,NCD2SAI3 ,NCD2SAT3 ,
-     &            NCD2SAI4 ,NCD2SAT4 ,NCD2SAI5 ,NCD2SAT5 ,NCD2SAI6 ,
-     &            NCD2SAT6 ,NCD1NAT
+     &            NCD1TSL_OBSTYPE9,NCD1TSL_OBSTYPE10,NCD1NAT
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMOTP   ,NCMOCH   ,NCMSID   ,
      &            NCMSID2  ,NCMSID3  ,NCMSID4  ,NCMSID5  ,NCMSID6  ,
      &            NCMSID7  ,NCMSID8  ,NCDTBP   ,NCDTOC
@@ -72,20 +68,11 @@
       integer itime(8)
 
       integer, parameter :: max_obstype    = JPMXOTP
-      integer, parameter :: max_satellites = JPXSATS
-      integer               num_satellites
-      integer, parameter :: max_statid_len = 8
 
       integer, parameter :: real_datatype = 2  ! REAL in the MPE-lib
 
       integer nobs(max_obstype)
-      integer num_sat
-      integer  sat_id(max_satellites)
-      integer nsat   (max_satellites)
 
-      integer ICD2SAI(max_satellites)
-      integer ICD2SAT(max_satellites)
-      integer ICMSID(max_statid_len)
 
       integer ICD1TSL_TIMESLOT_NO(NUM_TIME_SLOTS)
       integer ICD1TSL_END_DATE(NUM_TIME_SLOTS)
@@ -133,34 +120,6 @@ c--   p_ddr1 = 0  ! A constant
       SATEM_RAD = 0
       SATEM_ARAD = 0
       SATEM_SSMI = 0
-      num_sat = 0
-      sat_id(:) = 0
-      nsat(:) = 0
-
-      num_satellites = max(0,min(max_satellites,NMXSATS))
-
-      ICD2SAI(1) = NCD2SAI1
-      ICD2SAI(2) = NCD2SAI2
-      ICD2SAI(3) = NCD2SAI3
-      ICD2SAI(4) = NCD2SAI4
-      ICD2SAI(5) = NCD2SAI5
-      ICD2SAI(6) = NCD2SAI6
-
-      ICD2SAT(1) = NCD2SAT1
-      ICD2SAT(2) = NCD2SAT2
-      ICD2SAT(3) = NCD2SAT3
-      ICD2SAT(4) = NCD2SAT4
-      ICD2SAT(5) = NCD2SAT5
-      ICD2SAT(6) = NCD2SAT6
-
-      ICMSID(1)  = NCMSID
-      ICMSID(2)  = NCMSID2
-      ICMSID(3)  = NCMSID3
-      ICMSID(4)  = NCMSID4
-      ICMSID(5)  = NCMSID5
-      ICMSID(6)  = NCMSID6
-      ICMSID(7)  = NCMSID7
-      ICMSID(8)  = NCMSID8
 
 c-----------------------------------------------------------------------
 c**   Get date & time
@@ -212,14 +171,7 @@ c**   Gather information for DDR
                exit                ! do j=1,cmanobs
             endif
 
-            CALL add_satellite(
-     $           log_io,
-     $           CMA_ARRAY(i_ptrcma + ICMSID(1):
-     $                     i_ptrcma + ICMSID(max_statid_len)),
-     $           num_sat,
-     $           sat_id(1:num_satellites), nsat)
 
-            if (num_sat > num_satellites) exit ! do j=1,cmanobs
          endif
 
          i_ptrcma = i_ptrcma + report_len
@@ -334,12 +286,8 @@ c--   Update timeslot records in DDR#1
 
       endif                     ! update_timeslot_section
 
-c--   Update satellite records in DDR#2
+c--   Update satellite records in DDR#2 (NOT ANYMORE)
 
-      do j=1,num_satellites
-         local_DDR(p_ddr2 + ICD2SAI(j)) = sat_id(j)
-         local_DDR(p_ddr2 + ICD2SAT(j)) = nsat(j)
-      enddo
 
 c--   Finally: copy the local_DDR back to the CMA_DDRS(:,1)
       CMA_DDRS(:,1) = local_DDR(:)

@@ -47,10 +47,6 @@
 
 !  Sequence d'appel     : CALL CARACO
 !  ----------------
-!  Arguments d'entree   : tout est dans les COMMON
-!  ------------------
-!  Arguments de sortie  : tout est dans les COMMON
-!  -------------------
 !  Sous-programme amont : CAMELO
 !  --------------------
 !  Sous-programmes aval : CABOTU - ORDERS
@@ -62,15 +58,15 @@
 !--------------------------------------------------------------------
 #endif
 
-#include "fcobs.h"
-#include "qabitu.h"
-
       INTEGER  IOBPNT(NOBTOT),INDEX1(NOBTOT)
       INTEGER(KIND=8)  ISUITE(1,NOBTOT),IWORK(65536)
       INTEGER(KIND=8)  IMAPOMM,IOTP,IVAL,ICOEF
       INTEGER(KIND=8), DIMENSION(:,:), ALLOCATABLE :: IGUANE
       INTEGER, DIMENSION(:), ALLOCATABLE :: INDEX2,IMORCA
       REAL,    DIMENSION(:), ALLOCATABLE :: ZOBS
+
+#include "fcobs.h"
+#include "qabitu.h"
 
 !--------------------------------------------------------------------
 !  - 1 -  Calcul des numeros de boite pour chaque observation

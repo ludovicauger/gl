@@ -82,6 +82,12 @@
       USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
      &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
      &            EPSMAC
+      USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
+     &            NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,
+     &            NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,
+     &            NSCATT   ,NRARAD
+      USE YOMCMHDR , ONLY : NCMOTP   ,NCMOCH   ,NCDTBP   ,NCDTOC 
+
 
 #include "implic.h"
       REAL
@@ -103,8 +109,12 @@
 !        1.             INITIALISE PROCESSING
 !                       ---------------------
 
+!       Establish observation type and CMA code type
+        ICOTYP = PCMAREP(NCMOTP)
+        ICCTYP = IBITS(KCMAREP(NCMOCH),NCDTBP,NCDTOC )         
 !*
 !-----------------------------------------------------------------------
+
 
 !        2.             BUFR DESCRIPTORS/VALUES FOR FINAL OBS. ERROR
 !                       --------------------------------------------
@@ -170,6 +180,18 @@
       ENDIF
 !*
 !-----------------------------------------------------------------------
+!        2.0  BUFR DESCRIPTORS/VALUES FOR BIAS (currently only for 1c data)
+!             -------------------------------------------------------------
+
+      IF(ICCTYP.EQ.NGTHRB)    THEN
+        PAPBIAS=39.0
+        CALL DATUMBIAS(PCENTRE,PAPLIC,PAPBIAS,LDNWBITM,
+     &   PCMAREP,KCMAREP,
+     &   KTDLSTO,KTDLEN,KTDPOS,PVALO,KVLEN,KVPOS,
+     &   KAPOS,KAVAR,LDDELAY,KDATA,KDLEN,KDPOS,
+     &   LDPSVAR,LDPSPRE,KPPOS)
+      ENDIF
+
 
 !        7.             RETURN
 !                       ------

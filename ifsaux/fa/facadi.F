@@ -3,7 +3,6 @@
      S                    KNOZPA, PSINLA, KNIVER, PREFER, PAHYBR,
      S                    PBHYBR, LDMODC, LDREDF, KPHASE, KRANGC,
      S                    KLNOMC, KGARDE )
-CBIB * copy  FACOM0
 #include "facom0.h"
 C****
 C        Sous-programme A USAGE INTERNE AU LOGICIEL. Fait la plupart
@@ -71,28 +70,34 @@ C     - le cadre defini a au moins un fichier qui s'y rattache, et les
 C       nouveaux parametres de definition sont identiques a ceux deja
 C       definis (a l'exception de l'option de conservation).
 C
-CBIB * copy  FACOM1
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
       INTEGER KTYPTR, KTRONC, KNLATI, KNXLON, KNIVER, KREP, KPHASE
       INTEGER KRANGC, KLNOMC, KGARDE
+C
       INTEGER KNLOPA (JPXPAH), KNOZPA (JPXIND)
+C
+      REAL (KIND=JPDBLR) PSLAPO, PCLOPO, PSLOPO, PCODIL, PREFER
+C
+      REAL (KIND=JPDBLR) PSINLA (JPXGEO), PAHYBR (0:KNIVER)
+      REAL (KIND=JPDBLR) PBHYBR (0:KNIVER)
+C
+      CHARACTER CDNOMC*(*)
+C
+      LOGICAL LDREDF, LDMODC
 C
       INTEGER INEXPL, INGEOM, INPAHE, ILCDNO, J, IPREC, ICOMPT, IMSMAX
       INTEGER ISFLAM, JL, IK, INIMES, INUMER, ILNOMC
+C
       INTEGER IESN0 (0:JPXTRO), ISUHIG (0:JPXTRO)
+      INTEGER IKNTMP(0:JPXTRO), IKMTMP(0:JPXTRO), ICPL4N(0:JPXTRO)
 C
-      INTEGER ICPL4N(0:JPXTRO)
+      REAL (KIND=JPDBLR) ZMIN, ZPMIN, ZPMAX, ZPMINP, ZPMAXP, ZMSMAX
 C
-      REAL PSLAPO, PCLOPO, PSLOPO, PCODIL, PREFER
-      REAL PSINLA (JPXGEO), PAHYBR (0:KNIVER), PBHYBR (0:KNIVER)
-      REAL ZMIN, ZPMIN, ZPMAX, ZPMINP, ZPMAXP, ZMSMAX
-C
-      LOGICAL LDREDF, LDMODC, LLMLAM
-C
-      CHARACTER CDNOMC*(*)
-      INTEGER IKNTMP(0:JPXTRO),IKMTMP(0:JPXTRO)
+      LOGICAL LLMLAM
 C**
 C     0.  -  AIGUILLAGE EN FONCTION DE *KPHASE*.
 C-----------------------------------------------------------------------
@@ -170,7 +175,7 @@ C
          ELSEIF (KTYPTR.LE.0.OR.KTYPTR.GT.NTYPTX) THEN
            KREP=-109
            GOTO 1001
-         ELSEIF (AMAX1 (ABS (PSLAPO),ABS (PCLOPO),ABS (PSLOPO)).GT.1.)
+         ELSEIF (MAX (ABS (PSLAPO),ABS (PCLOPO),ABS (PSLOPO)).GT.1.)
      S   THEN
            KREP=-100
            GOTO 1001
@@ -238,7 +243,7 @@ C
          ENDIF
 C
          DO 201 J=1,INPAHE
-         IPREC=MAX0 (1,J-1)
+         IPREC=MAX (1,J-1)
 C
          IF (KNLOPA(J).LE.0.OR.KNLOPA(J).GT.KNXLON) THEN
            KREP=-74
@@ -266,8 +271,8 @@ C
   201    CONTINUE
 C
          DO 202 J=0,KNIVER
-         IPREC=MAX0 (0,J-1)
-         ZMIN=AMIN1 (PAHYBR(J),PBHYBR(J))
+         IPREC=MAX (0,J-1)
+         ZMIN=MIN (PAHYBR(J),PBHYBR(J))
          ZPMIN=PREFER*PAHYBR(J)+SPSMIN*PBHYBR(J)
          ZPMAX=PREFER*PAHYBR(J)+SPSMAX*PBHYBR(J)
          ZPMINP=PREFER*PAHYBR(IPREC)+SPSMIN*PBHYBR(IPREC)
@@ -426,12 +431,15 @@ C
          IMSMAX = -KTYPTR
          ISFLAM = 0
          CALL ELLIPS(IMSMAX,KTRONC,IKNTMP,IKMTMP)
-	 DO 717 JL=0,KTRONC
-           IK=IKNTMP(JL)
+C
+         DO 717 JL=0,KTRONC
+            IK=IKNTMP(JL)
             ICPL4N(JL)=4*(IK+1)
             ISFLAM = ISFLAM + 4*(IK+1)
   717    CONTINUE
+C
          IESN0(0)=1
+C
          DO 771 J=1,KTRONC
             IESN0(J)=IESN0(J-1)+ICPL4N(J-1)
   771    CONTINUE
@@ -445,6 +453,7 @@ C -----  NOW SETTING OF TABLES  -----
   770    CONTINUE
          NOZPAR(1,KRANGC)=KTRONC
          NOZPAR(2,KRANGC)=IMSMAX
+C
          DO 700 J=0,KTRONC
             NOZPAR(2*J+3,KRANGC)=IESN0(J)
             NOZPAR(2*J+4,KRANGC)=IESN0(J)+ICPL4N(J)-1
@@ -539,7 +548,7 @@ C
           ILNOMC=8
           CLACTI(1:ILNOMC)=CHAINC(:ILNOMC)
         ELSE
-          ILNOMC=MIN0 (KLNOMC,NCPCAD,LEN (CLACTI))
+          ILNOMC=MIN (KLNOMC,NCPCAD,LEN (CLACTI))
           CLACTI(1:ILNOMC)=CDNOMC(1:ILNOMC)
         ENDIF
 C
@@ -554,7 +563,7 @@ C
         INIMES=1
         CLNSPR='FACADI'
         INUMER=JPNIIL
-        ILNOMC=MIN0 (KLNOMC,NCPCAD)
+        ILNOMC=MIN (KLNOMC,NCPCAD)
         WRITE (UNIT=CLMESS,FMT='(''TRONCATURE ('',I2,'') INFERIEURE '',
      S ''OU EGALE A LA SOUS-TRONCATURE "NON COMPACTEE" IMPLICITE ('',I2,
      S ''), CADRE '''''',A,'''''''')') KTRONC,NSTROI,CDNOMC(1:ILNOMC)

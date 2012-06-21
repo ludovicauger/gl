@@ -75,6 +75,7 @@
 !        Modified : 97-10-02 D. Dent      - replace SECOND with USER_CLOCK 
 !        Modified : 98-04-20 M. Siroka    - new JB => do not call EFLTRG
 !        Modified : 98-06-09 C. Fischer   - Read coupling data in E601
+!        Modified : 98-12-02 C. Fischer   - Read coupling data in E401 and E501
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -226,6 +227,7 @@
 !***********************************************
 
         IF (NCONF/100.EQ.0.OR.NCONF/100.EQ.2.OR.NCONF.EQ.801.OR.
+     &      NCONF.EQ.501.OR.NCONF.EQ.401.OR.
      &      NCONF.EQ.601) THEN
           IF(LTEST.AND.NCONF.EQ.801) CALL SWAP37
           CALL ELSAC

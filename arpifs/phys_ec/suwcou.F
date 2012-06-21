@@ -20,6 +20,7 @@
 !           NONE.
 
 !     Modified 97/06/13 J. Bidlot removal of nxcodc, nxcodu, nxcodv     
+!     Modified 98/08/11 J. Bidlot CBEGDAT is now 12 character long 
 
 
       USE YOEWCOU  , ONLY : NLONW    ,NLATW    ,NLON1W   ,NLAT1W   ,
@@ -46,8 +47,8 @@
 
       IHH=NCTH(NSSSSS)
       IMN=REAL((NSSSSS-IHH*3600))/60.
-      WRITE(CBEGDAT(1:6),'(I6)') NINDAT-19000000
-      WRITE(CBEGDAT(7:10),'(I4.4)') IHH*100+IMN
+      WRITE(CBEGDAT(1:8),'(I8)') NINDAT
+      WRITE(CBEGDAT(9:12),'(I4.4)') IHH*100+IMN
 
 !     DURATION IN MINUTES 
 

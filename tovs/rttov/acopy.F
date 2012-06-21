@@ -33,9 +33,8 @@ C     MODIFICATIONS.
 C     --------------
 C          NONE.
 C
-      IMPLICIT LOGICAL(L),CHARACTER*8(C)
-C
-      REAL PAIN(*),PAOUT(*)
+      REAL PAIN(KLEN),PAOUT(KLEN)
+      INTEGER KLEN
 C
 C     -----------------------------------------------------------------
 C*         1.   COPY ARRAY.

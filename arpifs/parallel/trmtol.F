@@ -52,8 +52,8 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA
-      USE YOMMP    , ONLY : NPRCIDS  ,MYSETA   ,NPHASE   ,MYSENDA  ,
+      USE YOMCT0   , ONLY : NPROC    ,NPRTRW   ,LFAST
+      USE YOMMP    , ONLY : NPRCIDS  ,NPHASE   ,MYSETW   ,MYSENDA  ,
      &            MYRECVA  ,MYMSGS   ,MYSENDSETA,MYRECVSETA,NCOMBFLEN
       USE YOMTAG   , ONLY : MTAGML
       USE YOMMPI   , ONLY : MREALT
@@ -62,19 +62,19 @@
       IMPLICIT LOGICAL (L)
 
       INTEGER,INTENT(IN)    :: KFBUF,KFIELD
-      INTEGER,INTENT(IN)    :: KLENL(1:NPROCA+1)
-      INTEGER,INTENT(IN)    :: KLENM(1:NPROCA+1)
-      INTEGER,INTENT(IN)    :: KSTA (1:NPROCA+1)
+      INTEGER,INTENT(IN)    :: KLENL(1:NPRTRW+1)
+      INTEGER,INTENT(IN)    :: KLENM(1:NPRTRW+1)
+      INTEGER,INTENT(IN)    :: KSTA (1:NPRTRW+1)
       REAL   ,INTENT(INOUT) :: PFBUF(:)
 ! === END OF INTERFACE BLOCK ===
-      INTEGER INFS(NPROCA)
+      INTEGER INFS(NPRTRW)
       REAL ZCOMBUF(KFBUF)
 
-      LOGICAL LWAITRECV(NPROCA-1)
-      INTEGER ISENT    (NPROCA-1)
-      INTEGER IRCVD    (NPROCA-1)
-      INTEGER ISENDTOT (NPROCA-1)
-      INTEGER IRECVTOT (NPROCA-1)
+      LOGICAL LWAITRECV(NPRTRW-1)
+      INTEGER ISENT    (NPRTRW-1)
+      INTEGER IRCVD    (NPRTRW-1)
+      INTEGER ISENDTOT (NPRTRW-1)
+      INTEGER IRECVTOT (NPRTRW-1)
 
 !     ------------------------------------------------------------------
 
@@ -88,14 +88,14 @@
 
 ! Set maximum transfer length 
 
-        IF( NPROCA.GT.1 )THEN
-          ICOMBFLENP=NCOMBFLEN/(3*NPROCA-4)
+        IF( NPRTRW.GT.1 )THEN
+          ICOMBFLENP=NCOMBFLEN/(3*NPRTRW-4)
         ENDIF
 
 ! Mark all processors as having no outstanding receives,
 ! nothing sent or received.
 
-        DO J=1,NPROCA-1
+        DO J=1,NPRTRW-1
           ISENDSET=MYSENDSETA(J)
           IRECVSET=MYRECVSETA(J)
           MSTABF(IRECVSET)=ISENDSET
@@ -105,7 +105,7 @@
           ISENDTOT(J)=KLENM(ISENDSET)*KFIELD
           IRECVTOT(J)=KLENL(ISENDSET)*KFIELD
         ENDDO
-        MSTABF(MYSETA)=MYSETA
+        MSTABF(MYSETW)=MYSETW
         LDONE=.FALSE.
 
 ! Avoid conflict of different send and receive KSTA locations by
@@ -125,7 +125,7 @@
 ! Send loop.............................................................
 
 
-          DO J=1,NPROCA-1
+          DO J=1,NPRTRW-1
 
 ! Check if there is no outstanding receive, and we have data to send
 
@@ -155,7 +155,7 @@
 !  Receive loop.........................................................
 
 
-          DO J=1,NPROCA-1
+          DO J=1,NPRTRW-1
 
 ! Check if there is data to receive
 
@@ -228,12 +228,12 @@
 !     ---------------------------------------------
 
         IFIRST=1
-        ILAST=NPROCA
+        ILAST=NPRTRW
         IFIRS1=1
-        ILAST1=NPROCA
-        ILEN=NPROCA/2
-        ILENOL=NPROCA
-        IF( MYSETA .GE. IFIRST+ILEN )THEN
+        ILAST1=NPRTRW
+        ILEN=NPRTRW/2
+        ILENOL=NPRTRW
+        IF( MYSETW .GE. IFIRST+ILEN )THEN
           IFIRST=IFIRST+ILEN
           ILAST1=ILAST-ILEN
         ELSE
@@ -244,8 +244,8 @@
 !     recursive phases of the transposition
 !     -------------------------------------
 
-        DO JROCA=1,NPROCA
-          INFS(JROCA)=MYSETA
+        DO JROCA=1,NPRTRW
+          INFS(JROCA)=MYSETW
         ENDDO
 
         DO JHASE=1,NPHASE-1
@@ -316,7 +316,7 @@
           ILENOL=ILEN
           IF( JHASE .LT. NPHASE-1 )THEN
             ILEN=ILEN/2
-            IF( MYSETA .GE. IFIRST+ILEN )THEN
+            IF( MYSETW .GE. IFIRST+ILEN )THEN
               IFIRS1=IFIRST
               IFIRST=IFIRST+ILEN
               ILAST1=ILAST-ILEN
@@ -329,7 +329,7 @@
 
         ENDDO
 
-        DO JROCA=1,NPROCA
+        DO JROCA=1,NPRTRW
           MSTABF(JROCA)=JROCA
         ENDDO
 
@@ -380,7 +380,7 @@
           IP=MOD(IRECSET-1,ILENOL)+1
           IPOSB=0
           DO JK=1,IK1
-            IPOS=NLENGB(MYMSGS(JK+IK2-1),MYSETA)*KFIELD
+            IPOS=NLENGB(MYMSGS(JK+IK2-1),MYSETW)*KFIELD
             ISTA=KSTA(IP1)*KFIELD
             MSTABF(IP)=IP1
             DO J1=1,IPOS
@@ -407,7 +407,7 @@
 ! Perform barrier synchronisation to guarantee all processors have
 ! completed communication
 
-      IF( NPROC.GT.1 )THEN
+      IF( NPROC.GT.1.AND..NOT.LFAST )THEN
         CALL MPE_BARRIER(IERR)
         IF( IERR.NE.0 )THEN
           CALL ABOR1('TRMTOL: ERROR IN MPE_BARRIER')

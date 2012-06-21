@@ -1,4 +1,4 @@
-      integer function ilogids(kid,kproc,kstart,kjump)
+      function ilogids(kid,kproc,kstart,kjump)
 
 !     function which gives the logical processor identification, given
 !     it's processor id. (when called with kstart=1 and kjump=1 )
@@ -9,6 +9,8 @@
 
 
       USE YOMMP    , ONLY : NPRCIDS
+
+      integer ilogids
 
       do i=kstart,kproc,kjump
         if (nprcids(i) .eq. kid) then

@@ -1,5 +1,5 @@
       SUBROUTINE DATESFD(PCENTRE,PAPLIC,
-     &                   PCMAREP,KCMAREP,
+     &                   PCMAREP,KCMAREP,LDNWBITM,
      &                   KTDLSTO,KTDLEN,KTDPOS,PVALO,KVLEN,KVPOS,
      &                   KAPOS,KAVAR,LDDELAY,KDATA,KDLEN,KDPOS,
      &                   LDPSVAR,LDPSPRE,KPPOS)
@@ -30,6 +30,7 @@
 !           PAPLIC          = GENERAL APPLICATION
 !           PCMAREP         = CMA REPORT
 !           KCMAREP         = CMA REPORT
+!           LDNWBITM        = NEW BIT MAP SWITCH
 !           KTDLSTO(KTDLEN) = ARRAY OF BUFR DESCRIPTORS
 !           KTDPOS          = CURRENT POSITION IN KTDLSTO
 !           PVALO(KVLEN)    = ARRAY OF BUFR VALUES
@@ -360,9 +361,12 @@
 !        6.             DIFFERENCE STATISTICS
 !                       ---------------------
 
+
+!*          6.1         ALL DIFFERENCES
+
       IF(LFBDDEPT)        THEN
 
-!*          6.0         CROSS-CHECK
+!*          6.1.0       CROSS-CHECK
 
         IF(.NOT.LFBDFGDE.AND.
      &   .NOT.LFBDANDE     )          THEN
@@ -373,11 +377,11 @@
           CALL ENDRUN
         ENDIF
 
-!*          6.1         FG DEPARTURE
+!*          6.2         FG DEPARTURE
 
         IF(LFBDFGDE)     THEN
 
-!*          6.1.1       APPLICATION
+!*          6.2.1       APPLICATION
 
           IF(PAPLIC.EQ.61)    THEN
             ZAPLDEPT = 32.
@@ -385,7 +389,7 @@
             ZAPLDEPT = 32.
           ENDIF
 
-!*          6.1.2       DEPARTURE FEEDBACK
+!*          6.2.2       DEPARTURE FEEDBACK
 
           CALL FGNSDEV(PCENTRE,PAPLIC,ZAPLDEPT,LLNWBITM,
      &     PCMAREP,KCMAREP,
@@ -394,11 +398,11 @@
      &     LDPSVAR,LDPSPRE,KPPOS)
         ENDIF  
 
-!*          6.2         OTHER DEPARTURE
+!*          6.3         OTHER DEPARTURE
 
         IF(LFBDANDE)        THEN
 
-!*          6.2.1       CROSS CHECK
+!*          6.3.1       CROSS CHECK
 
           IF(.NOT.LFBDUIDE.AND.
      &     .NOT.LFBDUHDE.AND.
@@ -413,7 +417,7 @@
             CALL ENDRUN
           ENDIF
 
-!*          6.2.2       APPLICATION
+!*          6.3.2       APPLICATION
 
           IF(PAPLIC.EQ.61)    THEN
             ZAPLDEPT = 33.
@@ -421,7 +425,7 @@
             ZAPLDEPT = 33.
           ENDIF
 
-!*          6.2.3       INCREMENTAL RUN
+!*          6.3.3       INCREMENTAL RUN
 
           IF(LINCREM)     THEN
             CALL INCNSDEV(PCENTRE,PAPLIC,ZAPLDEPT,LLNWBITM,
@@ -430,7 +434,7 @@
      &       KAPOS,KAVAR,LDDELAY,KDATA,KDLEN,KDPOS,
      &       LDPSVAR,LDPSPRE,KPPOS)
 
-!*          6.2.4       STANDARD RUN
+!*          6.3.4       STANDARD RUN
 
           ELSE
             CALL STDNSDEV(PCENTRE,PAPLIC,ZAPLDEPT,LLNWBITM,
@@ -441,14 +445,22 @@
           ENDIF
         ENDIF
 
-!*          6.3         SET NEW BIT MAP SWITCH TO FALSE
+!*          6.4         SET NEW BIT MAP SWITCH TO FALSE
 
         LLNWBITM = .FALSE.
       ENDIF
 !*
 !-----------------------------------------------------------------------
 
-!        7.             RETURN
+!        7.             REASSIGN BIT MAP SWITCH
+!                       -----------------------
+
+    
+      LDNWBITM = LLNWBITM
+!*
+!-----------------------------------------------------------------------
+
+!        8.             RETURN
 !                       ------
 
       RETURN

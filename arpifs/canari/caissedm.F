@@ -255,7 +255,7 @@
      &            ICALOE,ICAGLS,NCANLS,
      &            NULOUT,CLVAR,ZBID,LL)
 
-      ZALPHA=1.-FLOAT(KGUESS)*.05
+      ZALPHA=1.-REAL(KGUESS,KIND(ZALPHA))*.05
       Z1MALP=1.-ZALPHA
       DO JN = 1 , NFLEVG
         ILEVHU=NFLEVG+JN
@@ -536,7 +536,7 @@
 
         CALL REESPEDM(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
 
-        ZCST = -8.*ALOG(0.1)
+        ZCST = -8.*LOG(0.1)
         ZB   = -0.5*ZCST/(NSMAX*NSMAX)
         DO JMLOC = 1 , NUMP
           IM=MYMS(JMLOC)

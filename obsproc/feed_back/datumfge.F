@@ -365,7 +365,7 @@
 !              ENDIF
 !           ENDIF
 
-          IF(KCMAREP(KPPOS+NCMVNM).EQ.NVNUMB( 3))     THEN
+          IF(KCMAREP(KPPOS+NCMVNM).EQ.NVNUMB(53))     THEN
             IF(PCMAREP(KPPOS+NCMFGE).NE.RMDI)           THEN
               PVALO(KVPOS) = 10.*LOG10(PVALO(KVPOS))
             ENDIF
@@ -413,7 +413,7 @@
 !           ENDIF
 !        ENDIF
 
-          IF(KCMAREP(KAPOS(JVAR)+NCMVNM).EQ.NVNUMB( 3))     THEN
+          IF(KCMAREP(KAPOS(JVAR)+NCMVNM).EQ.NVNUMB(53))     THEN
             IF(PCMAREP(KAPOS(JVAR)+NCMFGE).NE.RMDI)           THEN
               PVALO(KVPOS) = 10.*LOG10(PVALO(KVPOS))
             ENDIF

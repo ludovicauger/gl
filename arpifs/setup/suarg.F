@@ -12,7 +12,7 @@
       USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NINIGG   ,NPPPSH   ,
      &            NULDILA  ,NULERR
       USE YOMCT0   , ONLY : LFPART2  ,LARPEGEF ,LELAM    ,LMESSP   ,
-     &            NPROC
+     &            NPROC    ,NSTEPINI
       USE YOMOP    , ONLY : CFNPL
       USE YOMFPC   , ONLY : CFPFMT
       USE YOMMPI   , ONLY : MINTET
@@ -398,7 +398,7 @@ C             using 'mpirun -np NPROC ifsMASTER -v .........'
      &       ZFPDAT,ILEN4,IGRIB,512,IWORD,'I',IERR)
 
             CALL TGBSEC1(ISEC1,ILEN1,IUDATE,IUSSSS,NUCONF,NUSTOP,
-     &       UTSTEP,NULOUT)
+     &       NSTEPINI,UTSTEP,NULOUT)
             CALL SUCST(NULOUT,IUDATE,IUSSSS,0)
             IF (.NOT.LLAM) THEN
               CALL TGBSEC2(ISEC2,ILEN2,ZSEC2,ILENR2,IUQUAD,IUDGL,
@@ -512,7 +512,7 @@ C             using 'mpirun -np NPROC ifsMASTER -v .........'
      &       ZFPDAT,ILEN4,IGRIB,512,IWORD,'I',IERR)
 
             CALL TGBSEC1(ISEC1,ILEN1,IUDATE,IUSSSS,NUCONF,NUSTOP,
-     &       UTSTEP,NULOUT)
+     &       NSTEPINI,UTSTEP,NULOUT)
             IF (.NOT.LLSPEXIST) THEN
               CALL SUCST(NULOUT,IUDATE,IUSSSS,0)
             ENDIF
@@ -674,6 +674,7 @@ C             using 'mpirun -np NPROC ifsMASTER -v .........'
         WRITE(UNIT=NULOUT,FMT='('' COMMON YOMARG3 '')')
         WRITE(UNIT=NULOUT,FMT='('' NUDATE = '',I8
      &   ,'' NUSSSS = '',I6)') NUDATE, NUSSSS
+        WRITE(UNIT=NULOUT,FMT='('' NSTEPINI = '',I5)') NSTEPINI
         WRITE(UNIT=NULOUT,FMT='('' NUSMAX = '',I5,'' NUDGL = ''
      &   ,I4,'' NUDLON = '',I5,'' NUFLEV = '',I3)')
      &   NUSMAX,NUDGL,NUDLON,NUFLEV

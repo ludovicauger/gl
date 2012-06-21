@@ -46,10 +46,15 @@ IOgetattr(IOstuff *iostuff)
       Ioassign *p = ioassign_start;
       
       while ( p ) {
-	if (strequ(p->filename,iostuff->logical_name)) {
+	int nproc = 0;
+	char *env = IOresolve_env(p->filename);
+
+	if (IOstrequ(env,p->maxproc,iostuff->logical_name,&nproc)) {
 	  int j;
 
-	  iostuff->leading_part = STRDUP(p->aliasname);
+	  FREE(env);
+	  env = (nproc > 0) ? IOstrdup_fmt(p->aliasname, nproc) : STRDUP(p->aliasname);
+	  iostuff->leading_part = IOresolve_env(env);
 	  
 	  if (mrfs) {
 	    char *lp = iostuff->leading_part;
@@ -67,14 +72,14 @@ IOgetattr(IOstuff *iostuff)
 
 	  if (iostuff_debug) {
 	    fprintf(stderr,
-		    " : assign '%s' to '%s%s' : attr=(%d,%d,%d,%d,%d,%d,%d,%d)\n : on MRFSDIR[%s]=%s",
+		    " : assign '%s' to '%s%s' : attr=(%d,%d,%d,%d,%d,%d,%d,%d,%d)\n : on MRFSDIR[%s]=%s",
 		    p->filename, p->aliasname,
 		    (p->numbins == 1) ? "\0" : ",*",
 		    p->numbins,
 		    p->readbufsize, p->writebufsize,
 		    p->prealloc, p->extent,
 		    p->compression, p->blocksize,
-		    p->concat,
+		    p->concat, p->maxproc,
 		    mrfs ? mrfs : "<not defined>",
 		    iostuff->on_mrfs ? "YES" : "NO");
 	    if (p->pipecmd) fprintf(stderr,"\n : pipe='%s'",p->pipecmd);
@@ -107,7 +112,9 @@ IOgetattr(IOstuff *iostuff)
 
 	  rc = i;
 	  break;
-	} /* if (strequ(p->filename,iostuff->logical_name)) */
+	} /* if (IOstrequ(p->filename,iostuff->logical_name,&nproc) */
+
+	FREE(env);
 	p = p->next;
 	i++;
       } /* while ( p ) */
@@ -122,7 +129,7 @@ IOgetattr(IOstuff *iostuff)
     
     ALLOC(iostuff->bin, numbins);
     iostuff->numbins = numbins;
-    iostuff->leading_part = IOstrdup(iostuff->logical_name);
+    iostuff->leading_part = IOresolve_env(iostuff->logical_name);
     
     pbin = iostuff->bin;
     IOstuff_bin_init(pbin);
@@ -133,3 +140,36 @@ IOgetattr(IOstuff *iostuff)
 
   return rc;
 }
+
+
+char *
+IOtruename(const char *name)
+{
+  char *truename = NULL;
+
+  if (name) {
+    IOstuff ios;
+    int j, numbins, rc;
+    
+    IOstuff_init(&ios);
+    ios.logical_name = IOstrdup(name);
+    
+    rc = IOgetattr(&ios);
+    
+    if (ios.leading_part) {
+      truename = STRDUP(ios.leading_part);
+    }
+    else {
+      truename = STRDUP(name);
+    }
+    
+    numbins = ios.numbins;
+    for (j=0; j<numbins; j++) {
+      IOstuff_bin_reset(&ios.bin[j]);
+    }
+    IOstuff_reset(&ios);
+  }
+
+  return truename;
+}
+

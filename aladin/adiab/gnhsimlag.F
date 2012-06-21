@@ -3,7 +3,8 @@
       USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
       USE YOMCT0   , ONLY : LMLTSK   ,LMESSP   ,LNHDYN   ,LRUBC
       USE YOMSC2   , ONLY : NDIST    ,NDIEND   ,NBFPSL2  ,NLATPBF  ,
-     &            NLOCKSL2 ,NSLB2    ,NFLDSLB2 ,NSLB2EV
+     &            NLOCKSL2 ,NSLB2    ,NFLDSLB2 ,NSLB2EV  ,NCIST    ,
+     &            NCIEND
       USE PTRSLB2  , ONLY : MSLB2PD1 ,MSLB2SP1
 
 #ifdef DOC
@@ -88,6 +89,10 @@
         IST = NDIST (KLAT1)
         IEND= NDIEND(KLAT2)
       ENDIF
+      if (lrubc.and..not.lmessp) then
+        ist =ncist (klat1)
+        iend=nciend(klat2)
+      endif
 !     ------------------------------------------------------------------
 !*       2.    Compute PSVD1 from PB2 buffer
 !             ------------------------------

@@ -50,7 +50,7 @@
 !     ------------------------------------------------------------------
  
 
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA
+      USE YOMCT0   , ONLY : NPROC
       USE YOMLUN   , ONLY : NULOUT
       USE YOMTAG   , ONLY : MTAGRCLB
       USE YOMMPI   , ONLY : MREALT
@@ -225,7 +225,7 @@
               CALL ABOR1(' **RADCLB** At 180 IPOS.GT.IBUFLEN')
             ENDIF
             ITAG=mtagrclb+1
-            ISEND=(NRIMAXLB(JJP)-1)*NPROCA+NRIMAXLA(JJP)
+            CALL SET2PE(ISEND,NRIMAXLA(JJP),NRIMAXLB(JJP),0,0)
             call mpe_send(ZBUF,ipos,mrealt,nprcids(isend),itag,0,0,
      &       0,ierr)
             if (ierr.lt.0) call abor1(' radclb : Error in mpe_send')
@@ -240,7 +240,7 @@
           IRLONI=NRIMAXT+1
           DO JJP=1,NRLPRCS
             ITAG=mtagrclb+1
-            IRECV=(NRIMAXLB(JJP)-1)*NPROCA+NRIMAXLA(JJP)
+            CALL SET2PE(IRECV,NRIMAXLA(JJP),NRIMAXLB(JJP),0,0)
             call mpe_recv(ZBUF,IBUFLEN,mrealt,nprcids(irecv),itag,0,
      &       0,0,ilrecv,ircvid,ircvtg,ierr)
             if (ierr.lt.0) call abor1(' radclb : Error in mpe_recv')
@@ -383,7 +383,7 @@
               CALL ABOR1(' **RADCLB** At 380 IPOS.GT.IBUFLEN')
             ENDIF
             ITAG=mtagrclb+2
-            ISEND=(NRIMAXLB(JJP)-1)*NPROCA+NRIMAXLA(JJP)
+            CALL SET2PE(ISEND,NRIMAXLA(JJP),NRIMAXLB(JJP),0,0)
             call mpe_send(ZBUF,ipos,mrealt,nprcids(isend),itag,0,0,
      &       0,ierr)
             if (ierr.lt.0) call abor1(' radclb : Error in mpe_send')
@@ -397,7 +397,7 @@
           IRLONI=NRIMAXLT+1
           DO JJP=1,NRLPRCS
             ITAG=mtagrclb+2
-            IRECV=(NRIMAXLB(JJP)-1)*NPROCA+NRIMAXLA(JJP)
+            CALL SET2PE(IRECV,NRIMAXLA(JJP),NRIMAXLB(JJP),0,0)
             call mpe_recv(ZBUF,IBUFLEN,mrealt,nprcids(irecv),itag,0,
      &       0,0,ilrecv,ircvid,ircvtg,ierr)
             if (ierr.lt.0) call abor1(' radclb : Error in mpe_recv')

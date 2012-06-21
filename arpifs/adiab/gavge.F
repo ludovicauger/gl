@@ -49,7 +49,7 @@
      &            NBSETSP
       USE YOMTAG   , ONLY : MTAGGPNORM
       USE YOMMPI   , ONLY : MREALT
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB
+      USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
       USE YOMDIM   , ONLY : NDGL
       USE YOMSC2   , ONLY : NSTABUF
       USE YOMLUN   , ONLY : NULOUT
@@ -82,7 +82,7 @@
 
 !     The global surface pressure average has to be available on the PE that owns
 !     wavenumber zero (a_set=NPROCM(0)) and the surface pressure (b_set=NBSETSP)
-      IGPNMASTER=NPROCM(0)+(NBSETSP-1)*NPROCA
+      CALL SET2PE(IGPNMASTER,0,0,NPROCM(0),NBSETSP)
       INMAX=KSTGLO+KDIM-1
 
       IF (.NOT.ASSOCIATED(ZGPNAUX)) ALLOCATE (ZGPNAUX(NGPTOTG))
@@ -139,10 +139,10 @@
           ENDIF
 
           IF (MYPROC.EQ.IGPNMASTER) THEN
-            DO JB=1,NPROCB
-              DO JA=1,NPROCA
+            DO JB=1,NPRGPEW
+              DO JA=1,NPRGPNS
 
-                IRCV = (JB-1)*NPROCA + JA
+                CALL SET2PE(IRCV,JA,JB,0,0)
                 ITAG = ITAGGPNORM+IRCV*200+JCOM
                 CALL MPE_RECV(ZCOMBUF,IBUFLEN,MREALT,NPRCIDS(IRCV),
      &                        ITAG,0,0,0,ILENR,ISENDER,ITAGR,IERR)

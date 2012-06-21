@@ -7,7 +7,7 @@
      &            HDFRSV
       USE YOMGEM   , ONLY : NDGLU
       USE YOMLEG   , ONLY : RACTHE
-      USE YOMMP    , ONLY : MYSETB   ,NPTRLL
+      USE YOMMP    , ONLY : MYSETV   ,NPTRLL
       USE YOMFHD   , ONLY : RKDMN    ,RKVMN    ,RKTMN    ,RKQMN    ,
      &            RKSMN    ,RPWEN1   ,RPWEN2   ,RPWES1   ,
      &            RPWES2   ,RFHDVR   ,RFHDDV   ,RFHDT    ,RFHDQ    ,

@@ -9,6 +9,8 @@ C  (tous d'Entree)   LDGARD ==> Vrai si le cadre doit etre conserve meme
 C                               apres la fermeture du dernier fichier
 C                               qui s'y rattache.
 C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
@@ -107,11 +109,11 @@ C
           ILNOMC=8
           CLACTI(1:ILNOMC)=CHAINC(:ILNOMC)
         ELSE
-          ILNOMC=MIN0 (LEN (CLACTI),ILNOMC)
+          ILNOMC=MIN (LEN (CLACTI),ILNOMC)
           CLACTI(1:ILNOMC)=CDNOMC(1:ILNOMC)
         ENDIF
 C
-        ILNOMC=MIN0 (ILNOMC,NCPCAD)
+        ILNOMC=MIN (ILNOMC,NCPCAD)
         WRITE (UNIT=CLMESS,FMT='(''CDNOMC= '''''',A,'''''', LDGARD= '',
      S         L1,'', CODE INTERNE='',I4)') CLACTI(1:ILNOMC),LDGARD,IREP
         INUMER=JPNIIL

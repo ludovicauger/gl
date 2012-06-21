@@ -2,10 +2,10 @@
      &                    PSPQ,PSPSV,PSPSP,PSPAUX,PSPTALLG)
 
 
-      USE YOMMP    , ONLY : MYSETB   ,NPTRLL
+      USE YOMMP    , ONLY : MYSETV   ,NPTRLL
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,
      &            NSMAX    ,NUMP     ,LGPQ
-      USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,NPROCB   ,LMESSP
+      USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,NPRTRV   ,LMESSP
       USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,
      &            RDISV    ,RDISP    ,RCORDIT  ,RDHU     ,TDT      ,
      &            LFREIN
@@ -45,8 +45,8 @@
 !     -------
 !      SPCHORAD  works in the "normal" spectral domain where a
 !                given processor owns NFLEVL levels and NSPEC2
-!                spectral coefficients. NSPEC2 depends on MYSETA only,
-!                and NFLEVL depends on MYSETB only
+!                spectral coefficients. NSPEC2 depends on MYSETW only,
+!                and NFLEVL depends on MYSETV only
 
 !     Externals.
 !     ----------
@@ -91,7 +91,7 @@
 !  ILEV0 is the ordinal of the first level for this processor
 !  in the interval 1:NFLEVG
 
-      ILEV0=NPTRLL(MYSETB) - 1
+      ILEV0=NPTRLL(MYSETV) - 1
 
 !  The use of NVALUE must match the definition in sulap.F
 !  NVALUE is the value of N for the index given (1:NSPEC2)
@@ -137,14 +137,14 @@
                 PSPSP(JSP)=PSPSP(JSP)/(1.+TDT*RDISP(NVALUE(JSP)))
               ENDDO
 
-!             In the case NPROCB.GT.1 we must have all the tempe-
+!             In the case NPRTRV.GT.1 we must have all the tempe-
 !             ratures from all levels for all NSPEC2 spectral 
 !             coefficients available (they are stored in PSPTALLG)
 
               DO JLEVG=1,NFLEVG
                 DO JSP=KSTA,KEND
                   IN=NVALUE(JSP)
-                  IF (NPROCB.GT.1) THEN
+                  IF (NPRTRV.GT.1) THEN
                     PSPSP(JSP)=PSPSP(JSP)
      &              +RCORDIT(JLEVG)*PSPTALLG(JLEVG,JSP)*TDT*
      &              RDITG(JLEVG,IN)/(1.+TDT*RDITG(JLEVG,IN))
@@ -174,7 +174,7 @@
 
             ELSEIF (NOPGMR.EQ.2) THEN
 
-              IF (NPROCB.GT.1) ALLOCATE (ZSPXTG(NFLEVG,0:NSMAX,2,NUMP))
+              IF (NPRTRV.GT.1) ALLOCATE (ZSPXTG(NFLEVG,0:NSMAX,2,NUMP))
 
               ILL=NFLEVL*(2+NFTHER+NFPASS)+1
 
@@ -235,11 +235,11 @@
                     ENDIF
                   ENDDO
 
-!                 Also in the case NPROCB.GT.1 we have to use the tempe-
+!                 Also in the case NPRTRV.GT.1 we have to use the tempe-
 !                 ratures from all levels for all coefficients (PSPTALLG)
 
                   DO JLEVG=1,NFLEVG
-                    IF (NPROCB.GT.1) THEN
+                    IF (NPRTRV.GT.1) THEN
                       ZSPY(ILL,JN,1)=ZSPY(ILL,JN,1)
      &                  +RCORDIT(JLEVG)*PSPTALLG(JLEVG,JSE  )
                       ZSPY(ILL,JN,2)=ZSPY(ILL,JN,2)
@@ -271,7 +271,7 @@
      &               ZSPY(1,IM,2),ZSPX(1,IM,2))
                 ENDIF
 
-                IF (NPROCB.GT.1) THEN
+                IF (NPRTRV.GT.1) THEN
 
 !                 Store local diffused temperature values. After the 
 !                 loop they are communicated to build up global version
@@ -300,7 +300,7 @@
                 DO JN=IM,NSMAX
                   JSE=NASM0(IM)+2*(JN-IM)
                   ZLAPIN=RLAPIN(JN)
-                  IF (NPROCB.EQ.1) THEN
+                  IF (NPRTRV.EQ.1) THEN
                     DO JLEVL=1,NFLEVL
                       PSPSP(JSE  )=PSPSP(JSE  )
      &                  -RCORDIT(JLEVL)*ZSPX(JLEVL+2*NFLEVL,JN,1)
@@ -324,7 +324,7 @@
 
               ENDDO
 
-              IF (NPROCB.GT.1) THEN
+              IF (NPRTRV.GT.1) THEN
 
 !               Surface Pressure temperature update has been delayed
 !               in order to reduce communication. First we gather all 

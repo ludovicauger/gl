@@ -32,6 +32,7 @@
 !        M. HAMRUD     16/09/95 : NEW CMA FORMAT
 !        M.HAMRUD      15/10/96 : 4-D VAR
 !        S. Saarinen   14/11/97 : Support for the new CMA I/O-library
+!        S. Saarinen    4/11/98 : Explicit CMA flp validity check added
 
 !     ------------------------------------------------------------------
 
@@ -65,6 +66,10 @@
       integer IS_PACKED, iplenmax, iplen(NPROC), J, II, IPKRET
       INTEGER,ALLOCATABLE :: IPKCMA(:)
       integer IBYTES_IN,IBYTES_OUT
+      integer inf, itiny, inan, iflag, ienv
+      character(len=20) chenv
+      logical, save :: LLflpcheck = .FALSE.
+      logical, save :: LLfirst_time = .TRUE.
 
 !     ------------------------------------------------------------------
 !*       1.       INITIAL DEFINITIONS
@@ -73,6 +78,17 @@
       IF (NCMA_IO == 1) THEN
         IOMODE = 1
       ELSE IF (NCMA_IO == 2) THEN
+        if (LLfirst_time) then
+          CALL getenv('CMAFLP_CHECK', chenv)
+          if (chenv == ' ') then
+             LLflpcheck = .FALSE.
+          else
+             read(chenv,*) ienv
+             LLflpcheck = (IAND(ienv,1) > 0)
+          endif
+          LLfirst_time = .FALSE.
+        endif
+
         CALL CMA_GET_CONCAT_BYNAME(CDUNIT,IRET)
         IF (IRET > 0) THEN
           IOMODE = 3
@@ -303,6 +319,26 @@ c234567890c234567890c234567890c234567890c234567890c234567890c234567890--
               CALL ABOR1(' READOBA : UNABLE TO UNPACK DDRs')
             endif
 
+!           Check for flp validity of the DDRs (if requested)
+
+            if (LLflpcheck) then
+               CALL cma_flpcheck(
+     &              ZDDRS, size(ZDDRS),
+     &              iflag, 0,
+     &              inf, itiny, inan)
+               
+               if (inf > 0 .or. itiny > 0 .or. inan > 0) then
+                  CALL cma_flperr(
+     &                 NULERR, 1, 100, 0,
+     &                 'READOBA:pcma2cma(DDRs)', CDUNIT,
+     &                 ZDDRS, size(ZDDRS),
+     &                 iflag, 0,
+     &                 0,
+     &                 inf, itiny, inan)
+                  CALL ABOR1('READOBA: Invalid flps in DDRs')
+               endif
+            endif
+
 !           Unpack CMA-data
 
             IPT = IPKRET
@@ -325,6 +361,27 @@ c234567890c234567890c234567890c234567890c234567890c234567890c234567890--
               endif
               WRITE(NULOUT,'(A,I8,A)')' READOBA : ',ILENBUF,
      &              ' DP WORDS UNPACKED INTO ROBSAR'
+
+!           Check for flp validity of the ROBSAR (if requested)
+
+              if (LLflpcheck) then
+                 CALL cma_flpcheck(
+     &                ROBSAR, size(ROBSAR),
+     &                iflag, 0,
+     &                inf, itiny, inan)
+                 
+                 if (inf > 0 .or. itiny > 0 .or. inan > 0) then
+                    CALL cma_flperr(
+     &                   NULERR, 1, 100, 0,
+     &                   'READOBA:pcma2cma(ROBSAR)', CDUNIT,
+     &                   ROBSAR, size(ROBSAR),
+     &                   iflag, 0,
+     &                   0,
+     &                   inf, itiny, inan)
+                    CALL ABOR1('READOBA: Invalid flps in ROBSAR')
+                 endif
+              endif
+
             ENDIF
           else
             CALL MPE_RECV(ZDDRS,ILENDDRS,MREALT,NPRCIDS(1),

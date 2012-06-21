@@ -42,13 +42,8 @@
       IMPLICIT NONE
 
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
-
       REAL ZFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA,NTASKS)
       EXTERNAL TASKOBAD
-      REAL ZTIME,ZTIME1,ZTIME2
       INTEGER JTASK,JAREA,JVARO,JSOTY,JOBTY
      &       ,IOBTOT,IOBTOV,IOFFTOT,IOFFTOV
 
@@ -58,7 +53,8 @@
 !*        FOR EACH SEPARATE TASK AND SOME ADDITONAL POINTERS
 !     ------------------------------------------------------------------
 
-      CALL USER_CLOCK(PELAPSED_TIME=ZTIME1)
+      
+      CALL GSTATS(42,0)
       ZFJO(1,:,:,:,:,:) = 0.0
       DO JTASK = 1,NTASKS
         DO JAREA = 1,NMXAREA
@@ -151,11 +147,8 @@
 !*       NDIAG.NE.0 avoids print during GRTEST
 !        ---------------------------------------------------------
 
-      CALL USER_CLOCK(PELAPSED_TIME=ZTIME2)
-      ZTIME=ZTIME2-ZTIME1
-!!mf  IF(MOD(NSIM4D,10).EQ.0) WRITE(NULERR,*) ' OBSV TIMING: '
-!!mf &         ,MYPROC,ZTIME,(NOOPOT(J),J=1,10)
 
+      CALL GSTATS(42,1)
       IF(LPRTGOM) THEN
         IF(NCONF/100.EQ.1 .AND. NDIAG.NE.0 .AND.
      &         (NSIM4D.EQ.0 .OR. NSIM4D.EQ.NSIM4DL) ) THEN

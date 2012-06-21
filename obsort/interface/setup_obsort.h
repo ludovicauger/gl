@@ -9,6 +9,7 @@
       logical, intent(in)    :: LD_lib_option, LD_parallel_proc
       integer, intent(inout) :: kprocA, kprocB, klog_io
       character*(*), intent(inout) :: CD_logfile
-      integer, intent(out)   :: kmyproc, kproc, kcommunicator
+      integer, intent(inout) :: kmyproc, kproc
+      integer, intent(out)   :: kcommunicator
       integer, intent(out)   :: kerror_code
       END SUBROUTINE setup_obsort

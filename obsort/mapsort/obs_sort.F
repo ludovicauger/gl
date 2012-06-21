@@ -24,7 +24,7 @@
      &            PER_TSLOT_OBSTYPE_LOCAL,TIME_SLOT_YYYYMMDD,
      &            TIME_SLOT_HHMMSS,TIME_SLOT_WEIGHT,
      &            TIME_SLOT_PART_CORNERS
-      USE YOMWT    , ONLY : LWTINDEP
+      USE YOMWT    , ONLY : LWTINDEP, NWTMETHOD
       use yomnumc  , only : NMDI 
       USE strhandler, only : expand_string
       USE yomvirt  , ONLY : vnproc, vnprocA, vnprocB, is_virtual
@@ -78,6 +78,9 @@ c**   Automatic arrays
       integer mkey(2)
       integer local_number_of_obs_per_box(vnprocA,vnprocB)
       real    local_box_weight(vnprocA,vnprocB)
+
+      integer psj, psjj, ps_grps
+      integer, allocatable :: ps_obstype(:), ps_len(:)
 
 #include "timerdefs.h"
 
@@ -395,18 +398,81 @@ c
                nn = PER_TSLOT_OBSTYPE(j,tslot)
 
                if (nn > 0) then
-                  CALL globe_split(log_io, 
-     I                 j,j,
-     B                 obs(1,k+jj), dim1_obs, nn,
-     O                 split_box(1,1,1,tslot), 
-     O                 local_number_of_obs_per_box,
-     O                 local_box_weight)
+                  if (j == 7 .and. NWTMETHOD == 107) then
+c     "ps" stands for "pseudo"
+                     allocate(ps_obstype(nn))
 
-                  number_of_obs_per_box(:,:,tslot) = 
-     $            number_of_obs_per_box(:,:,tslot) + 
-     $                 local_number_of_obs_per_box(:,:)
-                  box_weight(:,:,tslot) = 
-     $            box_weight(:,:,tslot) + local_box_weight(:,:)
+!                     write(log_io,*)
+!     $                    '$$$ ps_obstype allocated @ j=7, nn=',nn
+                     ps_obstype(:) = 
+     $               obs(jp_key_obstype,k+jj:k+jj+nn-1)
+
+!                     write(log_io,'((1x,i10,2x,i10))') 
+!     $                    (psj,ps_obstype(psj),psj=1,nn)
+                     ps_grps = 1
+                     do psj=2,nn
+                        if ( ps_obstype(psj) /= 
+     $                       ps_obstype(psj-1) ) then
+                           ps_grps = ps_grps + 1
+                        endif
+                     enddo
+
+                     allocate(ps_len(ps_grps))
+
+!                     write(log_io,*) 
+!     $                    '$$$ ps_len allocated, ps_grps=',ps_grps
+                     ps_len(:) = 0
+                     ps_len(1) = 1
+                     ps_grps = 1
+                     do psj=2,nn
+                        if ( ps_obstype(psj) /= 
+     $                       ps_obstype(psj-1) ) then
+                           ps_grps = ps_grps + 1
+                        endif
+                        ps_len(ps_grps) = ps_len(ps_grps) + 1
+                     enddo
+
+!                     write(log_io,'((1x,i10,2x,i10))') 
+!     $                    (psj,ps_len(psj),psj=1,ps_grps)
+                     psjj = 0
+                     do psj=1,ps_grps
+!                        write(log_io,'(1x,a,i10,2x,a,2x,2i10)')
+!     $                       'Group#',psj,', ps_len, psjj=',
+!     $                       ps_len(psj),psjj
+                        CALL globe_split(log_io, 
+     I                       ps_obstype(psjj+1), ps_obstype(psjj+1),
+     B                       obs(1,k+jj+psjj), dim1_obs, ps_len(psj),
+     O                       split_box(1,1,1,tslot), 
+     O                       local_number_of_obs_per_box,
+     O                       local_box_weight)
+
+                        number_of_obs_per_box(:,:,tslot) = 
+     $                  number_of_obs_per_box(:,:,tslot) + 
+     $                       local_number_of_obs_per_box(:,:)
+                        box_weight(:,:,tslot) = 
+     $                  box_weight(:,:,tslot) + local_box_weight(:,:)
+
+                        psjj = psjj + ps_len(psj)
+                     enddo
+
+!                     write(log_io,*)'>> psjj=',psjj
+!                     call flush(log_io)
+                     deallocate(ps_len)
+                     deallocate(ps_obstype)
+                  else
+                     CALL globe_split(log_io, 
+     I                    j,j,
+     B                    obs(1,k+jj), dim1_obs, nn,
+     O                    split_box(1,1,1,tslot), 
+     O                    local_number_of_obs_per_box,
+     O                    local_box_weight)
+                     
+                     number_of_obs_per_box(:,:,tslot) = 
+     $               number_of_obs_per_box(:,:,tslot) + 
+     $                    local_number_of_obs_per_box(:,:)
+                     box_weight(:,:,tslot) = 
+     $               box_weight(:,:,tslot) + local_box_weight(:,:)
+                  endif
                endif
 
                jj = jj + nn

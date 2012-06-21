@@ -227,8 +227,13 @@
 
         IK=JK
         ICALL=0
-        CALL CUADJTQ ( KIDIA, KFDIA, KLON, KTDIA, KLEV, IK
-     &   , ZPP  , ZTT  , ZQQ , LLFLAG, ICALL  )
+        IF (LPHYLIN) THEN
+          CALL CUADJTQS ( KIDIA, KFDIA, KLON, KTDIA, KLEV, IK
+     &     , ZPP  , ZTT  , ZQQ , LLFLAG, ICALL  )
+        ELSE
+          CALL CUADJTQ  ( KIDIA, KFDIA, KLON, KTDIA, KLEV, IK
+     &     , ZPP  , ZTT  , ZQQ , LLFLAG, ICALL  )
+        ENDIF
 
 
         DO JL=KIDIA,KFDIA

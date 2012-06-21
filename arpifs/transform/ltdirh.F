@@ -28,7 +28,6 @@
 !                  MIOCREC - MIO routine (see doc)
 !                  MIOPRTAB- MIO routine (see doc)
 !                  TRLTOM  - Transposition routine.
-!                  USER_CLOCK - timing
 !                  Is called by STEPO.
 
 !     Reference.
@@ -57,8 +56,8 @@
 
       USE YOMDIM   , ONLY : NDGL     ,NG2D1    ,NG3D1N   ,NSMAX    ,
      &            NLED1    ,NLED2    ,NLED3    ,NLED4    ,NLED5
-      USE YOMCT0   , ONLY : NTASKS   ,NPROCA   ,LMLTSK   ,LIOLPOL  ,
-     &            LIOFOU1  ,LMLTTH   ,LMESSP   ,LWRTC
+      USE YOMCT0   , ONLY : NTASKS   ,NPRTRW   ,LMLTSK   ,LIOLPOL  ,
+     &            LIOFOU1  ,LMESSP   ,LWRTC
       USE YOMMUL   , ONLY : NTSKCA   ,M
       USE YOMIOS   , ONLY : LTRACEIO ,NVBFDTCA ,NVBFDTCB ,NVBFDTCC ,
      &            NVBFDTCP ,NIOLPOL  ,NBLIOLP  ,NIOBFLP  ,NIOFOU1  ,
@@ -68,27 +67,22 @@
       USE YOMGT0B  , ONLY : NLENGT0B ,GT0BUF   ,NSTAGT1B ,NLTSGTB  ,
      &            NLTSFTB
       USE YOMPPW   , ONLY : NG3D1P   ,NG3D1M
-      USE YOMMP    , ONLY : MYSETB   ,NUMLL    ,NPSP
-      USE YOMMPAUX , ONLY : TIMCOM
+      USE YOMMP    , ONLY : MYSETV   ,NUMLL    ,NPSP
       USE YOMFP4   , ONLY : NGT1FP
 
       IMPLICIT LOGICAL(L)
 
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
 
 !     DUMMY:
       CHARACTER*1,INTENT(IN) :: CDCONF
 
 !     LOCAL:
-      CHARACTER*8 CLINFO
       INTEGER IVBUFR(NRECDTC)
       REAL ZMIOBUF(NBLMIO)
       EXTERNAL LTDIRM
-      INTERFACE
 
+      INTERFACE
 #include "trltom.h"
       END INTERFACE
 
@@ -158,17 +152,17 @@
 
 !*       1.2  TRANSPOSITION OF DATA BETWEEN FOURIER AND LEGENDRE SPACE
 
-      IF (NPROCA.GT.1) THEN
+      IF (NPRTRW.GT.1) THEN
 
 !       Determine number of fields to transpose
 !       (same number of fields as output by TRGTOL in ltinvh)
 
         IF (CDCONF.EQ.'A'.OR.CDCONF.EQ.'T'.OR.CDCONF.EQ.'G') THEN
-          ILATFLDS=NUMLL(MYSETB)*NG3D1N+NG2D1*NPSP
+          ILATFLDS=NUMLL(MYSETV)*NG3D1N+NG2D1*NPSP
         ELSEIF( CDCONF.EQ.'B' )THEN
-          ILATFLDS=NUMLL(MYSETB)*NG3D1P+NG2D1*NPSP
+          ILATFLDS=NUMLL(MYSETV)*NG3D1P+NG2D1*NPSP
         ELSEIF( CDCONF.EQ.'C' )THEN
-          ILATFLDS=NUMLL(MYSETB)*NG3D1M+NG2D1*NPSP
+          ILATFLDS=NUMLL(MYSETV)*NG3D1M+NG2D1*NPSP
         ELSEIF( CDCONF.EQ.'P' )THEN
           ILATFLDS=NGT1FP
         ELSE
@@ -178,20 +172,14 @@
           CALL ABOR1(' ltdirh : not implemented for rad.coef.')
         ENDIF
         IFLDSGT1=2*ILATFLDS
-        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
+        CALL GSTATS(53,0)
         CALL TRLTOM(GT0BUF,NLENGT0B,NLTSGTB,NLTSFTB,NSTAGT1B,IFLDSGT1)
-        CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZCLOCK)
-        TIMCOM(3) = TIMCOM(3) + ZCLOCK
+        CALL GSTATS(53,1)
       ENDIF
 
 !*       1.3   MULTI-TASKING.
 
-      IF(LMLTTH) THEN
-        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(68,CLINFO)
-      ENDIF
+      CALL GSTATS(3,0)
       IF(LMLTSK) THEN
         DO JROC=1,NTASKS-1
           NTSKCA(3,JROC)=JROC
@@ -211,23 +199,19 @@
       ELSE
         CALL LTDIRM(CDCONF,ZMIOBUF,ILENB,ILENTCB)
       ENDIF
+      CALL GSTATS(3,1)
 
 !*    1.4   DEALLOCATE FOURIER COEFFICIENT BUFFER (LMESSP=.T. CASE)
 !*            IT HAS BEEN ALLOCATED IN LTINVH
 
       IF (LMESSP.AND.ALLOCATED(GT0BUF)) DEALLOCATE(GT0BUF)
 
-!*    1.5   MULTI-TASKING/IO DIAGNOSTICS
+!*    1.5   IO DIAGNOSTICS
 
       IF(LTRACEIO.AND.(LIOLPOL.OR.LIOFOU1)) THEN
         CALL MIOPRTAB(0,0)
       ENDIF
-      IF(LMLTTH) THEN
-        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(69,CLINFO)
-      ENDIF
+
 
 !     ------------------------------------------------------------------
 

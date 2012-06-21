@@ -31,6 +31,7 @@
 !   Modifications.
 !   --------------
 !      Original   97-02-24
+!     E. Andersson 98-06-22 : Radiance and tcw Bg errors.
 
 !-----------------------------------------------------------------------
 
@@ -47,21 +48,29 @@
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
      &            NSLBR
       USE YOMANEB  , ONLY : NLENANEB ,NANEBU   ,NANEBV   ,NANEBZ   ,
-     &            NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBSP  ,NANEVARS ,
-     &            ANEBUF   ,NSTAANEB
+     &            NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,
+     &            NANEVARS ,ANEBUF   ,NSTAANEB
       USE YOMFCEB  , ONLY : NLENFCEB ,FCEBUF   ,NSTAFCEB
-      USE YOMLUN   , ONLY : NULOUT
+      USE YOMLUN   , ONLY : NULERR
       USE YOMGC    , ONLY : GEMU     ,GM
 
-      implicit logical (l)
+      IMPLICIT NONE
 
       REAL zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
       CHARACTER*2 CDTYPE
+      INTEGER, PARAMETER :: JPVARS=8
+      INTEGER ioff_l(JPVARS)
+      INTEGER imaxrecs,ireads,idum,imaxrexcs,ipct,istc,iendc
+     &       ,ioff,istrow,iendrow,ilon,irof
+     &       ,jkglo,jk,jvar,jlev,jjpct,jlat,jlon
+      REAL zgrow,zdt,zreduc,zdum
 
       INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
       END INTERFACE
+      ioff_l=(/NANEBU,NANEBV,NANEBZ,NANEBSP
+     &        ,NANEBT,NANEBVO,NANEBQ,NANEBO3/)
 
 !--- zgrow   = error growth rate time constant (per day) and
 !--- zdt     = time between analysis cycles (days)
@@ -108,25 +117,24 @@
      &                 NLENFCEB,NSTAFCEB(ipct),jkglo,LIOFCE,
      &                 istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
 
-          do jk=istc,iendc
-            do jvar=1,NANEVARS-1
-!OCL NOVREC
-              do jlev=1,NFLEVG
-                ioff = (jvar-1)*NFLEVG
+          do jvar=1,JPVARS
+            ioff=ioff_l(jvar)
+            do jlev=1,NFLEVG
+              do jk=istc,iendc
                 if (ioff.eq.NANEBU .or. ioff.eq.NANEBV) then
                   zane(jk,jlev+ioff) = zane(jk,jlev+NANEBVO)
      &                                *( GM(jkglo-1+jk)
      &                                  *FCEMN(jlev,NFCEMU)
      &                                  /FCEMN(jlev,NFCEMVO) )**2
                 else if (ioff.eq.NANEBZ) then
-                  zane(jk,jlev+NANEBZ) =
+                  zane(jk,jlev+ioff) =
      &               0.20*(zreduc*FCEMN(jlev,NFCEMZ))**2
      &              +0.80*2.*zane(jk,jlev+NANEBVO)
      &                      *( GEMU(jkglo-1+jk)
      &                        *FCEMN(jlev,NFCEMZ)
      &                        /FCEMN(jlev,NFCEMVO) )**2
                 else if (ioff.eq.NANEBT) then
-                  zane(jk,jlev+NANEBT) =
+                  zane(jk,jlev+ioff) =
      &               0.20*(zreduc*FCEMN(jlev,NFCEMT))**2
      &              +0.80*2.*zane(jk,jlev+NANEBVO)
      &                      *( GEMU(jkglo-1+jk)
@@ -136,16 +144,23 @@
                   continue
                 else if (ioff.eq.NANEBQ) then
                   continue
+                else if (ioff.eq.NANEBO3) then
+! Something is needed here if we are going to cycle O3-errors sensibly
+! in the case of NBGVECS=0. (=not randomization).
+! The zane computed here should reflect total o3 (bal+unbal), to be inflated
+! in estsig, and then used in BGQC-checks in subsequent screening.
+                  continue
                 else
-                  write (NULOUT,*) 'ERROR: jvar.eq.',jvar,
-     &                             ' in estsiga'
-                  call ABOR1 ('ESTSIGA: unrecognized jvar')
+                  continue
                 endif
               enddo
             enddo
-
-            zane(jk,1+NANEBSP) = zane(jk,NFLEVG+NANEBZ)
-     &                          *(FCEMNP/FCEMN(NFLEVG,NFCEMZ))**2
+            if (ioff.eq.NANEBSP) then
+              do jk=istc,iendc
+                zane(jk,1+ioff)=zane(jk,NFLEVG+NANEBZ)
+     &                         *(FCEMNP/FCEMN(NFLEVG,NFCEMZ))**2
+              enddo
+            endif
           enddo
           call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
      &                 NLENANEB,NSTAANEB(ipct),jkglo,LIOANE,
@@ -175,13 +190,11 @@
 
             do jlat=istrow,iendrow
               ilon=NLOEN(jlat)
-              irof=NSTABUF(jlat)
-              do jlon=1,ilon
-                irof = irof+1
-                do jvar=1,NANEVARS-1
-                  ioff = (jvar-1)*NFLEVG
-!OCL NOVREC
-                  do jlev=1,NFLEVG
+              do jvar=1,JPVARS
+                ioff=ioff_l(jvar)
+                do jlev=1,NFLEVG
+                  do jlon=1,ilon
+                    irof = NSTABUF(jlat)+jlon
                     if (ioff.eq.NANEBU .or. ioff.eq.NANEBV) then
                       zane(irof,jlev+ioff) = zane(irof,jlev+NANEBVO)
      &                               *( GM(jlon+NSTAGP(jlat))
@@ -205,16 +218,20 @@
                       continue
                     else if (ioff.eq.NANEBQ) then
                       continue
+                    else if (ioff.eq.NANEBO3) then
+                      continue
                     else
-                      write (NULOUT,*) 'ERROR: jvar.eq.',jvar,
-     &                                 ' in estsiga'
-                      call ABOR1 ('ESTSIGA: unrecognized jvar')
+                      continue
                     endif
                   enddo
                 enddo
-
-                zane(irof,1+NANEBSP) = zane(irof,NFLEVG+NANEBZ)
-     &                                *(FCEMNP/FCEMN(NFLEVG,NFCEMZ))**2
+                if (ioff.eq.NANEBSP) then
+                  do jlon=1,ilon
+                    irof = NSTABUF(jlat)+jlon
+                    zane(irof,1+ioff)=zane(irof,NFLEVG+NANEBZ)
+     &                         *(FCEMNP/FCEMN(NFLEVG,NFCEMZ))**2
+                  enddo
+                endif
               enddo
               zane(NSTABUF(jlat)       ,:) = zane(NSTABUF(jlat)+ilon,:)
               zane(NSTABUF(jlat)+ilon+1,:) = zane(NSTABUF(jlat)+   1,:)

@@ -61,8 +61,8 @@
       USE COMBUFR  , ONLY : NMXGIBUL ,NMXBR    ,NPBFLI   ,NPSUP    ,
      &            NPSEC0   ,NPSEC1   ,NPSEC2   ,NPSEC3   ,NPSEC4   ,
      &            NPKEY    ,NPELEM   ,NPVALS   ,NPCVALS  ,LBIGVALU ,
-     &            LSPEEDUP ,LIBUFMER ,LOBUFMER
-      USE PARCMA   , ONLY : JPMXGICL ,JPMXOTP  ,JPMXOCT  ,JPXSATS
+     &            LSPEEDUP ,LIBUFMER ,LOBUFMER ,LBIGVALUE
+      USE PARCMA   , ONLY : JPMXGICL ,JPMXOTP  ,JPMXOCT
       USE YOMCMA   , ONLY : NMXGRCML ,NMXBEL   ,NMXHEL   ,NMXCRL   ,
      &            NMXDCL   ,LOCMAMER
       USE PAROCMA  , ONLY : JPXROCML ,JPXOCMRL ,JPMXROWS
@@ -189,8 +189,6 @@
      & ,ICMREPL (JPMXOCT,JPMXOTP)
 
      & ,ITABLE  (JPMXROWS       )
-
-     & ,ISATIDS (JPXSATS        ) , INOSATOB(JPXSATS)
 
 !-----------------------------------------------------------------------
 
@@ -333,18 +331,26 @@
       CALL INISSMIP
 
 !*          1.20        INITIALISE BUFR SOFTWARE:
-!                       1. BIG VALUES TO BE PACKED AS BUFR MISSING
+!                     1-2. BIG VALUES TO BE PACKED AS BUFR MISSING
 !                          IND. MINUS 1
 !                       2. SOFTWARE SPEEDUP BY REMEBERING PREVIOUS
 !                          REPORT
 !                       3. NEW KEY OPTION (NOT USED BY US; SET TO 0)
 
       IBIGVALU = 0
-      IF(.NOT.LBIGVALU)   IBIGVALU = 1
+      IF(.NOT.LBIGVALU )   IBIGVALU = 1
+      IBIGVALUE= 0
+      IF(     LBIGVALUE)   IBIGVALUE= 1
       ISPEEDUP = 0
-      IF(.NOT.LSPEEDUP)   ISPEEDUP = 1
+      IF(.NOT.LSPEEDUP )   ISPEEDUP = 1
       INEWKEY  = 0
-      CALL BUPRQ(IBIGVALU,ISPEEDUP,INEWKEY)
+      IDUMMY1  = 0
+      IDUMMY2  = 0
+      IDUMMY3  = 0
+      IDUMMY4  = 0
+!     CALL BUPRQ(IBIGVALU,ISPEEDUP,INEWKEY)
+      CALL BUSET(IBIGVALU,ISPEEDUP,INEWKEY,IBIGVALUE,
+     &           IDUMMY1 ,IDUMMY2 ,IDUMMY3,IDUMMY4   )
 !*
 !-----------------------------------------------------------------------
 
@@ -379,8 +385,7 @@
      &   ZOREPORT,ZOHEADER,ZOBODYE ,
      &   IOREPORT,IOHEADER,IOBODYE ,
      &   ZOGLOCMA,IOGLOCMA,
-     &   ICMPROR ,ICMREPE ,ICMREPR ,ICMREPL ,
-     &   ISATIDS ,INOSATOB                            )
+     &   ICMPROR ,ICMREPE ,ICMREPR ,ICMREPL           )
 
 !*          3.2         NON-MPP RUN
 
@@ -402,8 +407,7 @@
      &   ZOREPORT,ZOHEADER,ZOBODYE ,
      &   IOREPORT,IOHEADER,IOBODYE ,
      &   ZOGLOCMA,IOGLOCMA,
-     &   ICMPROR ,ICMREPE ,ICMREPR ,ICMREPL ,
-     &   ISATIDS ,INOSATOB                            )
+     &   ICMPROR ,ICMREPE ,ICMREPR ,ICMREPL           )    
       ENDIF
 !*
 !-----------------------------------------------------------------------

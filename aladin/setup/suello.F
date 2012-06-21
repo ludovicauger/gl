@@ -50,10 +50,11 @@
 !        Modified : 98-11-21 R. El Khatib remove NCPL2MG, NCPL4MG ;
 !                      set NCPLM, NCPL2M, NCPL4M, NPME as global adresses
 !        Modified : 98-04-01 R. El Khatib replace SPUFP, SPBFP by SPUB, SPVB
+!        Modified : 98-12-11 C.Fischer allocate NESPZERO for yemecain
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NFFTCR   ,NPROCA   ,LFPOS    ,LNHDYN   ,
+      USE YOMCT0   , ONLY : NFFTCR   ,NPRGPNS  ,LFPOS    ,LNHDYN   ,
      &            LMESSP   ,LRUBC
       USE YOMDIM   , ONLY : NDGLG    ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NFLEVG   ,NPROMA   ,NMSMAX   ,NSMAX    ,NSTALB   ,
@@ -67,7 +68,7 @@
       USE YEMLAP   , ONLY : NCPL2M   ,NCPL4M   ,
      &            NCPLM    ,NCPL2N   ,NCPL4N   ,NCPLN    ,RLEPDIN  ,
      &            RLEPINN  ,RLEPDIM  ,RLEPINM  ,NESM0    ,NESRN    ,
-     &            NESM0G   ,NPME     ,NPNE     ,MVALUE
+     &            NESM0G   ,NPME     ,NPNE     ,MVALUE   ,NESPZERO
       USE YEMSP    , ONLY : SPA1     ,SPUB     ,SPVB
       USE YEMBICU  , ONLY : REPA     ,NFALFA   ,NEAL     ,NNAL     ,NMAL
       USE YEMIOS   , ONLY : GEIOLS
@@ -122,6 +123,8 @@
       WRITE(NULOUT,9990) 'NESM0G  ',SIZE(NESM0G  ),SHAPE(NESM0G  )
       ALLOCATE(NESRN  (0:NSMAX ))
       WRITE(NULOUT,9990) 'NESRN   ',SIZE(NESRN   ),SHAPE(NESRN   )
+      ALLOCATE(NESPZERO(0:2*(NMSMAX+NSMAX+1)))
+      WRITE(NULOUT,9990) 'NESPZERO  ',SIZE(NESPZERO),SHAPE(NESPZERO)
       ALLOCATE(NPME   (0:NMSMAX ))
       WRITE(NULOUT,9990) 'NPME    ',SIZE(NPME    ),SHAPE(NPME    )
       ALLOCATE(NPNE   (0:NSMAX ))
@@ -191,7 +194,7 @@
         ENDIF
       ELSE
         NSTALB=1
-        NSTAUB=NPROCA+1
+        NSTAUB=NPRGPNS+1
         IF (LNHDYN) THEN
           ALLOCATE(NSTAGNB(NSTALB:NSTAUB))
           WRITE(NULOUT,9990) 'NSTAGNB  ',SIZE(NSTAGNB  ),

@@ -1,7 +1,7 @@
       SUBROUTINE SUALMP0
 
 
-      USE YOMCT0   , ONLY : NPROC    ,NPROCB
+      USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,NPRTRV
       USE YOMMP    , ONLY : NPRCIDS  ,NUMLL    ,NPSURF
 
 #ifdef DOC
@@ -46,9 +46,9 @@
 #endif
       IMPLICIT LOGICAL (L)
 
-      ALLOCATE(NUMLL(NPROCB))
-      ALLOCATE(NPSURF(NPROCB))
-      ALLOCATE(NPRCIDS(NPROC))
+      ALLOCATE(NUMLL(NPRTRV+1))
+      ALLOCATE(NPSURF(NPRTRV))
+      ALLOCATE(NPRCIDS(NPRGPNS*NPRGPEW))
 
 !     ------------------------------------------------------------------
 

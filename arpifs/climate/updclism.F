@@ -72,6 +72,7 @@
 !        Modified 96-08-07 by J.Ph. Piedelievre (Message passing)             
 !        Modified 97-04-10 by M. Deque (sea-ice cleanings)            
 !        Modified 97-05-10 by M. Deque (frozen FMR)            
+!        Modified 98-02-03 by M. Deque (variable number of ozone fields)
 !        Modified 98-08-10 by K. YESSAD: 
 !         * removal of LRPOLE option.
 !           - removal of LRPOLE in YOMCT0 and 'CALL CHIEN'.
@@ -1156,7 +1157,7 @@
 !        THE NEXT BLOCK IS NOT INDENTED (LOOP 401)
         DO JFLEV=1,NFLEVG
           IFIELD=0
-          DO JVCLIS=1,7
+          DO JVCLIS=1,MAX(7,NVCLIS)
             WRITE(UNIT=CLSUO3,FMT='(''OZONE.A'',I1)')JVCLIS
 
 !*    4.1  Reads monthly values

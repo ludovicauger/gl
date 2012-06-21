@@ -248,10 +248,12 @@ c--         write(log_io, NML=NAM_SORT)
          elseif (j==3) then
 c--         write(log_io, NML=NAM_MATCHUP)
             write(log_io,3001)
-     $           MATCHUP_DATA
+     $           MATCHUP_DATA,
+     $           FINTRAJ_ECMA
 
  3001       format(
      $             10x,'PERFORM MATCHUP OF DATA (MATCHUP_DATA) : ',L5
+     $           ,/10x,'Ecma USED IN FINAL TRAJ (FINTRAJ_ECMA) : ',L5
      $           )
 
          elseif (j==4) then

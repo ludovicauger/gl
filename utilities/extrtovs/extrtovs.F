@@ -10,22 +10,10 @@
 !       interne : EXTR_TOVS
 !
 !  Auteur : Puech D.    CNRM/GMAP/AAD
-!  Derniere mise a jour : 12/97
-!---------------------------------------------------------------------
-!  References : archivage.f    J. B.
+!  Derniere mise a jour : 05/1999
 !---------------------------------------------------------------------
 !  Usage : fichier NAMELIST = NAMEEXTR
 !          procedures associees : 
-!---------------------------------------------------------------------
-!  Compilation :
-!     en local    sauf extr_module.f
-!        cpp -R *.f  --> extr_cray.af
-!        sed -f $HOME/bin/ote_dieze <extr_cray.af > extr_cray.f
-!     sur cray
-!        f90 -c -en -i64 extr_module.f
-!        f90 -c -en -i64 extr_cray.f
-!        bld r extrtovs.a *.o
-!     laisser extr_module.o disponible
 !=====================================================================
 
 
@@ -100,7 +88,8 @@
 !  - 2 -  Recherche des donnees a archiver
 
       CALL EXTR_LEC(KNUMSAT,REF_NEW,TOVS_NEW,ICRD)
-      IF(ICRD /= 0) STOP 1
+      IF(ICRD == 2) STOP 1
+      IF(ICRD == 1) RETURN
 
 !  - 3 -  Archivage des donnees
 

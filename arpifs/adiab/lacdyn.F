@@ -1,11 +1,11 @@
       SUBROUTINE LACDYN(CDCONF,KPROMA,KPROMNH,KSTART,KPROF,KFPASS,PDT
      &                 ,PUT9  ,PVT9  ,PTT9  ,PQT9
-     &                 ,PLT9  ,PIT9  ,PAT9  ,PO3T9
+     &                 ,PO3T9 ,PLT9  ,PIT9  ,PAT9
      &                 ,PSVT9 ,PSVDT9,PSPDT9,PDIVT9,PSPT9
      &                 ,PTT9L ,PTT9M ,PSPDT9L,PSPDT9M,PSPT9L,PSPT9M
      &                 ,PRES9 ,PLHU9 ,PLHV9
      &                 ,PUT0  ,PVT0  ,PTT0  ,PQT0
-     &                 ,PLT0  ,PIT0  ,PAT0  ,PO3T0
+     &                 ,PO3T0 ,PLT0  ,PIT0  ,PAT0
      &                 ,PSVT0 ,PSVDT0,PSPDT0,PDIVT0,PSPT0
      &                 ,PTT0L ,PTT0M ,PSPDT0L,PSPDT0M,PSPT0L,PSPT0M
      &                 ,PRES0 ,PRES0F,PLHU0 ,PLHV0
@@ -21,22 +21,23 @@
      &                 ,PEDOTT9, PUNLT9, PVNLT9, PTNLT9, PSPNLT9
      &                 ,PSVDNLT9,PSPDNLT9,PYNLT9
      &                 ,PUL9  ,PVL9  ,PTL9  ,PQL9
-     &                 ,PLL9  ,PIL9  ,PAL9  ,PO3L9 ,PSVL9 ,PCL9
+     &                 ,PO3L9 ,PLL9  ,PIL9  ,PAL9  ,PSVL9 ,PCL9
      &                 ,PSVDL9,PSPDL9
      &                 ,PUL0  ,PVL0  ,PTL0  ,PQL0  ,PCL0  ,PX9   
      &                 ,PSVDL0,PSPDL0,PYL9  ,PX0
      &                 ,PUZ9  ,PVZ9  ,PTZ9  ,PQZ9
-     &                 ,PLZ9  ,PIZ9  ,PAZ9  ,PO3Z9 ,PSVZ9
+     &                 ,PO3Z9 ,PLZ9  ,PIZ9  ,PAZ9  ,PSVZ9
      &                 ,PUT1  ,PVT1  ,PTT1  ,PQT1
-     &                 ,PLT1  ,PIT1  ,PAT1  ,PO3T1 ,PSVT1 ,PSPT1 
+     &                 ,PO3T1 ,PLT1  ,PIT1  ,PAT1  ,PSVT1 ,PSPT1 
      &                 ,PSVDT1,PSPDT1,PYT1 
      &                 ,PURL0 ,PVRL0 ,PWRL0 ,PURL9 ,PVRL9
      &                 ,PUSI  ,PVSI  ,PTSI  ,PSVDSI,PSPDSI,PSPSI
      &                 ,PURL  ,PVRL  ,PWRL)
 
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NFLSA    ,NFLEN    ,LGPL     ,
-     &            LGPI     ,LGPA     ,LGPO3    ,LSPL     ,LSPI     ,LSPA
+      USE YOMDIM   , ONLY : NFLEVG   ,NFLSA    ,NFLEN    ,LGPO3    ,
+     &            LGPL     ,LGPI     ,LGPA     ,LSPL     ,LSPI     ,
+     &            LSPA
       USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LVENIN   ,LSPRT    ,
      &            LNHDYN   ,LRPLANE  ,LSIDG    ,LRFRIC   ,LVSLWBC
       USE YOMCT3   , ONLY : NSTEP
@@ -48,7 +49,8 @@
      &            NSPDLAG  ,NSVDLAG  ,NVINTSL  ,BETADT   ,
      &            SITR     ,SIRPRG   ,SIRPRN   ,VESL     ,
      &            RCMSLP0  ,XIDT     ,LVADL    ,LVADRES  ,LADVAMV  ,
-     &            LADVF    ,LCORAN   ,LIMPF    ,L2TLFF   ,LSETTLS
+     &            LADVF    ,LCORAN   ,LIMPF    ,L2TLFF   ,LSETTLS  ,
+     &            LELTRA
       USE YOMSTA   , ONLY : RTSUR
       USE YOMGEM   , ONLY : VETAH    ,VDELB    ,VETAF    ,RSTRET   ,VP00
       USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
@@ -91,10 +93,10 @@
 !          PVT9    - V-component of the wind at t-dt.
 !          PTT9    - temperature at t-dt.
 !          PQT9    - humidity at t-dt.
+!          PO3T9   - ozone mixing ratio at t-dt (EC).
 !          PLT9    - liquid water at t-dt.
 !          PIT9    - ice at t-dt.
 !          PAT9    - cloud fraction at t-dt.
-!          PO3T9   - ozone mixing ratio at t-dt (EC).
 !          PSVT9   - passive scalars at t-dt.
 !          PSVDT9  - vertical divergence at t-dt.
 !          PSPDT9  - pressure departure at t-dt.
@@ -115,10 +117,10 @@
 !          PVT0    - V-component of the wind at t.
 !          PTT0    - temperature at t.
 !          PQT0    - humidity at t.
+!          PO3T0   - ozone mixing ratio at t (EC).
 !          PLT0    - cloud liquid water at t.
 !          PIT0    - cloud ice at t.
 !          PAT0    - cloud fraction at t.
-!          PO3T0   - ozone mixing ratio at t (EC).
 !          PSVT0   - passive scalars at t.
 !          PSVDT0  - vertical divergence at t.
 !          PSPDT0  - pressure departure at t.
@@ -193,6 +195,9 @@
 !          PQL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the humidity equation.
 !                    (as input contains only the t-dt physics).
+!          PO3L9   - semi-lagrangian quantity to be interpolated at the
+!                    origin point for the ozone mixing ratio (EC) equation.
+!                    (as input contains only the t-dt physics).
 !          PLL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the cloud liquid water equation.
 !                    (as input contains only the t-dt physics).
@@ -201,9 +206,6 @@
 !                    (as input contains only the t-dt physics).
 !          PAL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the cloud fraction equation.
-!                    (as input contains only the t-dt physics).
-!          PO3L9   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the ozone mixing ratio (EC) equation.
 !                    (as input contains only the t-dt physics).
 !          PSVL9   - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the passive scalar equations.
@@ -282,6 +284,12 @@
 !                    part containing the semi-lagrangian vertical advection
 !                    in the case of non interpolating vertical scheme.
 !                    (as input contains zero).
+!          PO3Z9   - semi-lagrangian quantity to be
+!                    interpolated at the origin point for
+!                    the ozone mixing ratio (ECMWF prognostic O3) equation.
+!                    part containing the semi-lagrangian vertical advection
+!                    in the case of non interpolating vertical scheme.
+!                    (as input contains zero).
 !          PLZ9    - semi-lagrangian quantity to be
 !                    interpolated at the origin point for
 !                    the cloud liquid water (ECMWF prog. cloud scheme) equation.
@@ -297,12 +305,6 @@
 !          PAZ9    - semi-lagrangian quantity to be
 !                    interpolated at the origin point for
 !                    the cloud fraction (ECMWF prog. cloud scheme) equation.
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!                    (as input contains zero).
-!          PO3Z9   - semi-lagrangian quantity to be
-!                    interpolated at the origin point for
-!                    the ozone mixing ratio (ECMWF prognostic O3) equation.
 !                    part containing the semi-lagrangian vertical advection
 !                    in the case of non interpolating vertical scheme.
 !                    (as input contains zero).
@@ -323,6 +325,9 @@
 !          PQT1    - t+dt term and other final point terms
 !                    for the humidity equation.
 !                    (as input contains zero).
+!          PO3T1   - t+dt term and other final point terms
+!                    for ozone mixing ratio (EC) equation.
+!                    (as input contains zero).
 !          PLT1    - t+dt term and other final point terms
 !                    for cloud liquid water equation.
 !                    (as input contains zero).
@@ -331,9 +336,6 @@
 !                    (as input contains zero).
 !          PAT1    - t+dt term and other final point terms
 !                    for cloud fraction equation.
-!                    (as input contains zero).
-!          PO3T1   - t+dt term and other final point terms
-!                    for ozone mixing ratio (EC) equation.
 !                    (as input contains zero).
 !          PSVT1   - t+dt term and other final point terms
 !                    for the passive scalars equation.
@@ -483,6 +485,9 @@
 !         - (PVIDT9,PVIDT0) renamed into (PDIVT9,PDIVT0).
 !         - complete declaration of dummy arguments.
 !         - correction of false comments.
+!        Modified 98-05-26 by E. Holm: Order of ozone changed in call,
+!            and in calls to LATTEX, LAVAUR, and LAVABO.
+!        I. GOSPODINOV and K. YESSAD 98-12-18: option LELTRA.
 !  ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -502,10 +507,10 @@
       REAL,INTENT(IN) ::  PVT9(KPROMA,NFLEVG)
       REAL,INTENT(IN) ::  PTT9(KPROMA,NFLEVG)
       REAL,INTENT(IN) ::  PQT9(KPROMA,NFLEVG)
+      REAL,INTENT(IN) ::  PO3T9(KPROMA,NFLEVG)
       REAL,INTENT(IN) ::  PLT9(KPROMA,NFLEVG)
       REAL,INTENT(IN) ::  PIT9(KPROMA,NFLEVG)
       REAL,INTENT(IN) ::  PAT9(KPROMA,NFLEVG)
-      REAL,INTENT(IN) ::  PO3T9(KPROMA,NFLEVG)
       REAL,INTENT(IN) ::  PSVT9(KPROMA,NFLEVG,KFPASS)
       REAL,INTENT(IN) ::  PSVDT9(KPROMNH,NFLEVG)
       REAL,INTENT(IN) ::  PSPDT9(KPROMNH,NFLEVG)
@@ -525,10 +530,10 @@
       REAL,INTENT(IN) ::  PVT0(KPROMA,NFLEVG)
       REAL,INTENT(IN) ::  PTT0(KPROMA,NFLEVG)
       REAL,INTENT(IN) ::  PQT0(KPROMA,NFLEVG)
+      REAL,INTENT(IN) ::  PO3T0(KPROMA,NFLEVG)
       REAL,INTENT(IN) ::  PLT0(KPROMA,NFLEVG)
       REAL,INTENT(IN) ::  PIT0(KPROMA,NFLEVG)
       REAL,INTENT(IN) ::  PAT0(KPROMA,NFLEVG)
-      REAL,INTENT(IN) ::  PO3T0(KPROMA,NFLEVG)
       REAL,INTENT(IN) ::  PSVT0(KPROMA,NFLEVG,KFPASS)
       REAL,INTENT(IN) ::  PSVDT0(KPROMNH,NFLEVG)
       REAL,INTENT(IN) ::  PSPDT0(KPROMNH,NFLEVG)
@@ -597,10 +602,10 @@
       REAL,INTENT(INOUT) ::  PVL9(KPROMA,NFLSA:NFLEN)
       REAL,INTENT(INOUT) ::  PTL9(KPROMA,NFLSA:NFLEN)
       REAL,INTENT(INOUT) ::  PQL9(KPROMA,NFLSA:NFLEN)
+      REAL,INTENT(INOUT) ::  PO3L9(KPROMA,NFLSA:NFLEN)
       REAL,INTENT(INOUT) ::  PLL9(KPROMA,NFLSA:NFLEN)
       REAL,INTENT(INOUT) ::  PIL9(KPROMA,NFLSA:NFLEN)
       REAL,INTENT(INOUT) ::  PAL9(KPROMA,NFLSA:NFLEN)
-      REAL,INTENT(INOUT) ::  PO3L9(KPROMA,NFLSA:NFLEN)
       REAL,INTENT(INOUT) ::  PSVL9(KPROMA,NFLSA:NFLEN,KFPASS)
       REAL,INTENT(INOUT) ::  PCL9(KPROMA,NFLSA:NFLEN)
       REAL,INTENT(INOUT) ::  PSVDL9(KPROMNH,NFLSA:NFLEN)
@@ -619,20 +624,20 @@
       REAL,INTENT(INOUT) ::  PVZ9(KPROMA,NFLSA:NFLEN)
       REAL,INTENT(INOUT) ::  PTZ9(KPROMA,NFLSA:NFLEN)
       REAL,INTENT(INOUT) ::  PQZ9(KPROMA,NFLSA:NFLEN)
+      REAL,INTENT(INOUT) ::  PO3Z9(KPROMA,NFLSA:NFLEN)
       REAL,INTENT(INOUT) ::  PLZ9(KPROMA,NFLSA:NFLEN)
       REAL,INTENT(INOUT) ::  PIZ9(KPROMA,NFLSA:NFLEN)
       REAL,INTENT(INOUT) ::  PAZ9(KPROMA,NFLSA:NFLEN)
-      REAL,INTENT(INOUT) ::  PO3Z9(KPROMA,NFLSA:NFLEN)
       REAL,INTENT(INOUT) ::  PSVZ9(KPROMA,NFLSA:NFLEN,KFPASS)
 !     * t+dt final point provisional quantities.
       REAL,INTENT(INOUT) ::  PUT1(KPROMA,NFLEVG)
       REAL,INTENT(INOUT) ::  PVT1(KPROMA,NFLEVG)
       REAL,INTENT(INOUT) ::  PTT1(KPROMA,NFLEVG)
       REAL,INTENT(INOUT) ::  PQT1(KPROMA,NFLEVG)
+      REAL,INTENT(INOUT) ::  PO3T1(KPROMA,NFLEVG)
       REAL,INTENT(INOUT) ::  PLT1(KPROMA,NFLEVG)
       REAL,INTENT(INOUT) ::  PIT1(KPROMA,NFLEVG)
       REAL,INTENT(INOUT) ::  PAT1(KPROMA,NFLEVG)
-      REAL,INTENT(INOUT) ::  PO3T1(KPROMA,NFLEVG)
       REAL,INTENT(INOUT) ::  PSVT1(KPROMA,NFLEVG,KFPASS)
       REAL,INTENT(INOUT) ::  PSPT1(KPROMA)
       REAL,INTENT(INOUT) ::  PSVDT1(KPROMNH,NFLEVG)
@@ -759,8 +764,10 @@
 !*       3.    COMPUTATION OF THE WIND COMPONENTS NECESSARY FOR SL TRAJECTORY.
 !              ---------------------------------------------------------------
 
+      LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
       CALL LAVENT(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN
-     &           ,NSTEP,LTWOTL,LL2TLFF1,LSETTLS
+     &           ,NSTEP,LTWOTL,LL2TLFF1,LLSETTLS,LELTRA
+     &           ,PSGRTL,PSGRTM,ZDT,PRCORI
      &           ,VETAH,PRDELP,PEVEL
      &           ,PUT0,PVT0,PUT9,PVT9
      &           ,PEDOTT9
@@ -774,7 +781,7 @@
 
       CALL LATTEX(KPROMA,KPROMNH,KSTART,KPROF,KFPASS,NFLEVG,NFLSA,NFLEN
      &           ,NWLAG,NTLAG,NSPDLAG,NSVDLAG
-     &           ,LLADVL,LLADVI,LLADVA,LGPO3,LNHDYN,LCORAN
+     &           ,LGPO3,LLADVL,LLADVI,LLADVA,LNHDYN,LCORAN
      &           ,ZDT,ZBT,ZBDT,XIDT
      &           ,NSTEP,LTWOTL,LSETTLS,LADVF,L2TLFF,LRFRIC
      &           ,ZESGP,ZESGM
@@ -785,13 +792,13 @@
      &           ,VETAH,PRATAX,PRATAH
      &           ,PKAP,PVVEL,PRDELP,PEVEL,RKRF
      &           ,Z3DIVG,ZTNDPD,ZTNDVD
-     &           ,PUT0,PVT0,PTT0,PQT0,PLT0,PIT0,PAT0,PO3T0,PSVT0
+     &           ,PUT0,PVT0,PTT0,PQT0,PO3T0,PLT0,PIT0,PAT0,PSVT0
      &           ,PSPDT0,PSVDT0
-     &           ,PUT9,PVT9,PTT9,PQT9,PLT9,PIT9,PAT9,PO3T9,PSVT9
+     &           ,PUT9,PVT9,PTT9,PQT9,PO3T9,PLT9,PIT9,PAT9,PO3T9
      &           ,PSPDT9,PSVDT9
      &           ,PUNLT9,PVNLT9,PTNLT9,PSPDNLT9,PSVDNLT9
      &           ,PUL0,PVL0,PTL0,PSPDL0,PSVDL0
-     &           ,PUL9,PVL9,PTL9,PQL9,PLL9,PIL9,PAL9,PO3L9,PSVL9
+     &           ,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PSVL9
      &           ,PSPDL9,PSVDL9
      &           ,PUT1,PVT1,PTT1,PSPDT1,PSVDT1
      &           ,PUSI,PVSI,PTSI,PSPDSI,PSVDSI
@@ -832,16 +839,16 @@
 
         CALL LAVAUR(CDCONF,KPROMA,KSTART,KPROF,KFPASS
      &   ,NFLEVG,NFLSA,NFLEN,NWLAG,NTLAG,NQLAG
-     &   ,LLADVL,LLADVI,LLADVA,LGPO3,LNHDYN,IDPSFI,LVADRES
+     &   ,LGPO3,LLADVL,LLADVI,LLADVA,LNHDYN,IDPSFI,LVADRES
      &   ,PDT
      &   ,RCMSLP0,POROG,RTSUR,RD,RCORDIH
      &   ,PEVEL,ZUSDP1,ZUSDP2,ZUSDE1,ZUSDE2,ZESGP,ZESGM
-     &   ,PUT0,PVT0,PTT0,PQT0,PLT0,PIT0,PAT0,PO3T0,PSVT0
+     &   ,PUT0,PVT0,PTT0,PQT0,PO3T0,PLT0,PIT0,PAT0,PSVT0
      &   ,PTSOL,PQSOL
-     &   ,PUL9,PVL9,PTL9,PQL9,PLL9,PIL9,PAL9,PO3L9,PSVL9
+     &   ,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PSVL9
      &   ,PUL0,PVL0,PTL0,PQL0
-     &   ,PUZ9,PVZ9,PTZ9,PQZ9,PLZ9,PIZ9,PAZ9,PO3Z9,PSVZ9
-     &   ,PUT1,PVT1,PTT1,PQT1,PLT1,PIT1,PAT1,PO3T1,PSVT1
+     &   ,PUZ9,PVZ9,PTZ9,PQZ9,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9
+     &   ,PUT1,PVT1,PTT1,PQT1,PO3T1,PLT1,PIT1,PAT1,PSVT1
      &   )
 
       ENDIF
@@ -854,11 +861,11 @@
       CALL LAVABO(KPROMA,KPROMNH,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,KFPASS
      &           ,NLOSP,NVLAG,NWLAG,NTLAG,NQLAG,NSVDLAG,NSPDLAG
      &           ,NVINTSL,LNHDYN,LVENIN,LL2TLFF1
-     &           ,LLADVL,LLADVI,LLADVA,LGPO3
-     &           ,PUL9,PVL9,PTL9,PQL9,PLL9,PIL9,PAL9,PO3L9,PCL9,PSVL9
+     &           ,LGPO3,LLADVL,LLADVI,LLADVA
+     &           ,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PCL9,PSVL9
      &           ,PSVDL9,PSPDL9,PYL9
      &           ,PUL0,PVL0,PTL0,PQL0,PCL0,PSVDL0,PSPDL0
-     &           ,PUZ9,PVZ9,PTZ9,PQZ9,PLZ9,PIZ9,PAZ9,PO3Z9,PSVZ9
+     &           ,PUZ9,PVZ9,PTZ9,PQZ9,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9
      &           ,PURL0,PVRL0,PWRL0,PURL9,PVRL9)
 
 !     ------------------------------------------------------------------

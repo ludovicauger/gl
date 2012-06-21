@@ -263,14 +263,14 @@
      &              +PVT0(JROF,KFLEV)*POROGMM(JROF))
 
           ZDIFFU = ZDELTU
-     &           * (POROGL(JROF)*PUT0L(JROF,KFLEV)
+     &           * (-POROGL(JROF)*(PDIVT0(JROF,KFLEV)-PUT0L(JROF,KFLEV))
      &             +POROGM(JROF)*PVT0L(JROF,KFLEV)
      &             +PUT0(JROF,KFLEV)*POROGLL(JROF)
      &             +PVT0(JROF,KFLEV)*POROGLM(JROF))
 
           ZDIFFV = ZDELTV
      &           * (POROGL(JROF)*(PVT0L(JROF,KFLEV)-PVORT0(JROF,KFLEV))
-     &             +POROGM(JROF)*(PDIVT0(JROF,KFLEV)-PUT0L(JROF,KFLEV))
+     &             -POROGM(JROF)*PUT0L(JROF,KFLEV)
      &             +PUT0(JROF,KFLEV)*POROGLM(JROF)
      &             +PVT0(JROF,KFLEV)*POROGMM(JROF))
 

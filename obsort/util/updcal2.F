@@ -51,7 +51,12 @@ C
          IF(JM.EQ.4.OR.JM.EQ.6.OR.JM.EQ.9.OR.JM.EQ.11)
      $         ILMO(JM)=30
          IF(JM.EQ.2)THEN
-            IF(MOD(KY0,4).EQ.0)THEN
+c-- non-Y2K compliant leap year check:
+c     IF(MOD(KY0,4).EQ.0)THEN  ---> removed by S.Saarinen 17-Sep-1998
+c-- Y2K compliant leap year check follows:
+            IF ( MOD(KY0,400).EQ.0 .or.
+     $          (MOD(KY0,  4).EQ.0 .and. 
+     $           MOD(KY0,100).NE.0) ) THEN
                ILMO(JM)=29
             ELSE
                ILMO(JM)=28
@@ -77,8 +82,14 @@ C
             IF(KM1.LE.12)GO TO 201
             KM1=1
             KY1=KY1+1
-            ILMO(2)=28
-            IF(MOD(KY1,4).EQ.0)ILMO(2)=29
+c-- Y2K compliant leap year check follows:
+            IF ( MOD(KY1,400).EQ.0 .or.
+     $          (MOD(KY1,  4).EQ.0 .and. 
+     $           MOD(KY1,100).NE.0) ) THEN
+               ILMO(2)=29
+            ELSE
+               ILMO(2)=28
+            ENDIF
  201     CONTINUE
       else                      ! Decrement
          DO 202 JD=KINC,-1,-1
@@ -90,8 +101,14 @@ C           IF(KM1.LT.0) THEN
                KM1=12
                KY1=KY1-1
             ENDIF
-            ILMO(2)=28
-            IF(MOD(KY1,4).EQ.0)ILMO(2)=29
+c-- Y2K compliant leap year check follows:
+            IF ( MOD(KY1,400).EQ.0 .or.
+     $          (MOD(KY1,  4).EQ.0 .and. 
+     $           MOD(KY1,100).NE.0) ) THEN
+               ILMO(2)=29
+            ELSE
+               ILMO(2)=28
+            ENDIF
             KD1=ILMO(KM1)
  202     CONTINUE
       endif

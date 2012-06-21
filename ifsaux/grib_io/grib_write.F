@@ -53,6 +53,7 @@ c-----------------------------------------------------------------------
       integer iret_pbio
       integer i_fields_written
       integer j, i_ngriblen, ioutlen, iword
+      integer iyycent, icentref
       character*1, parameter :: cloper = 'C'
 
 #include "grib_internal.h"      
@@ -78,7 +79,24 @@ c      write(0,*) 'cdexpid=',cdexpid
          if (kcode(j) >= 0) nsec1(6)  = kcode(j)
 
          if (kdate(j) >= 0) then
-            nsec1(10) = kdate(j)/10000          ! YY
+c--   Y2K fix for date done
+c     13/5/98: note there was an error in GRIB doc, where
+c     ksec1(10) and ksec1(21) indices where accidentally swapped
+c     in the footnote comment. Reported to John Chambers, ECMWF.
+            icentref = kdate(j)/1000000
+            if (icentref == 0) then
+c--   Possibly an old version ==> don't touch the NSEC1(21) at all
+               iyycent = kdate(j)/10000
+            else
+               iyycent = mod(kdate(j),1000000)/10000
+               if (iyycent == 0) then
+                  iyycent = 100 ! Note Year 2000 is still 20th, not 21st century
+               else
+                  icentref = icentref + 1
+               endif
+               nsec1(21) = icentref ! Century reference
+            endif
+            nsec1(10) = iyycent                 ! YY
             nsec1(11) = mod(kdate(j),10000)/100 ! MM
             nsec1(12) = mod(kdate(j),100)       ! DD
          endif

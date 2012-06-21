@@ -49,7 +49,7 @@
 
 
       USE YOMDIM   , ONLY : NSMAX    ,NUMP     ,LSPO3
-      USE YOMCT0   , ONLY : NPROCA
+      USE YOMCT0   , ONLY : NPRTRW
       USE YOMLAP   , ONLY : MYMS
       USE YOMMP    , ONLY : NPRCIDS  ,NUMPP    ,NPTRMS   ,NALLMS   ,
      &            MYSENDA  ,MYRECVA  ,NCOMBFLEN

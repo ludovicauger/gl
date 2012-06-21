@@ -1,5 +1,5 @@
-      SUBROUTINE GETBIAS(ISERIES,ISATID,ISUBTYPE,KSCPOS,P1DIN,PROF,
-     *                   NDVCH,KDVCH,BCOR,IFAIL)
+      SUBROUTINE GETBIAS(ISERIES,ISATID,ISUBTYPE,KSCPOS,P1DIN,PAV,
+     *                   PSSV,NDVCH,KDVCH,BCOR,PRED,IFAIL)
 
 !     ROUTINE.
 !     --------
@@ -12,8 +12,8 @@
 
 !     INTERFACE.
 !     ----------
-!     CALL GETBIAS(ISERIES,ISATID,ISUBTYPE,KSCPOS,P1DIN,PROF,
-!     NDVCH,KDVCH,BCOR,IFAIL)
+!     CALL GETBIAS(ISERIES,ISATID,ISUBTYPE,KSCPOS,P1DIN,PAV,
+!     PSSV,NDVCH,KDVCH,BCOR,PRED,IFAIL)
 
 !     INPUT.
 !     ------
@@ -21,21 +21,23 @@
 !     ISATID   - satellite id index from available list
 !     ISUBTYPE - satellite subtype index from available list
 !     P1DIN    - array of TOVS measurement data             
-!     PROF     - model profile
+!     PAV      - model air variables profile
+!     PSSV     - model surface skin variables
 !     KDVCH    - indices of TOVS channels used in 1DVAR 
 
 !     OUTPUT.
 !     -------
 !     BCOR    - bias corrections                 
-!     KSCPOS  - minibox (scan) number   
+!     KSCPOS  - minibox (scan) number 
+!     PRED    - bias predictors  
 !     IFAIL   - Error code set to 999 if bad scan angle or bias coeffs
 !               or no MSU data
 
 !     EXTERNALS.
 !     ----------
 !     FUNCTION SCORR(LAT,KCHAN,KSCPOS,ISERIES,ISATID,ISUBTYPE) ! returns scan correction
-!     FUNCTION IYMD2C(YYMMDD)                                  ! converts date (to Julian?)
-!     SUBROUTINE GETPRED(NX,PRED,PROF)                         ! gets bias predictors
+!     FUNCTION IYMD2CD(YYYYMMDD,IRET)                          ! converts date (to Julian?)
+!     SUBROUTINE GETPRED(NX,PAV,PSSV,PRED)                     ! gets bias predictors
 
 !     AUTHOR.
 !     -------
@@ -58,12 +60,14 @@
       INTEGER, INTENT(OUT) :: IFAIL
       INTEGER, INTENT(OUT) :: KSCPOS
       REAL,    INTENT(IN)  :: P1DIN(N1DIN)
-      REAL,    INTENT(IN)  :: PROF(JPTLNPF)
+      REAL,    INTENT(IN)  :: PAV(JPRTLEV,JPRTAV)
+      REAL,    INTENT(IN)  :: PSSV(JPRTSSV)
       REAL,    INTENT(OUT) :: BCOR(NDVCH)
+      REAL,    INTENT(OUT) :: PRED(JPRED,1)
 
 !  External Functions
 
-      INTEGER, EXTERNAL :: IYMD2C
+      INTEGER, EXTERNAL :: IYMD2CD
       REAL,    EXTERNAL :: SCORR
 
 !  Common Blocks
@@ -78,27 +82,39 @@
      *                        1,2,3,4,5,6,1,2,3,4,5,6/)
       INTEGER :: IND2(6)  = (/1,2,3,1,2,3/)
 
-      INTEGER :: ITVYMD, ITVDAT, ISCAN, I1, I2, JCH
+      INTEGER :: ITVYMD, ITVDAT, ISCAN, I1, I2, JCH, IRET
       REAL    :: BCHECK, LAT
-      INTEGER :: KNPF, KLENPF
+      INTEGER :: KNPF
 
-      REAL    :: PRED(JPRED)
 
 ! Start of Routine
 ! ----------------
 
 ! Calculate radiance bias for sounding
 ! ------------------------------------
-
-      ITVYMD = MOD(NINT(P1DIN(2)),100)*10000 + NINT(P1DIN(3))*100
+      ITVYMD = NINT(P1DIN(2))*10000 + NINT(P1DIN(3))*100
      *         + NINT(P1DIN(4))
-      ITVDAT = IYMD2C(ITVYMD)
-      IF (ABS(IBCDAT(ISERIES,ISATID,ISUBTYPE)-ITVDAT) > 90) THEN
-        WRITE(NULOUT,*) 'BIAS FILE DATES PROBLEM:ABORTING'
-        WRITE(NULOUT,*) 
+      ITVDAT = IYMD2CD(ITVYMD,IRET)
+      IF (IRET.NE.0 .OR.
+     & ABS(IBCDAT(ISERIES,ISATID,ISUBTYPE)-ITVDAT) > 90) THEN
+
+        WRITE(NULOUT,*)
      *  'COEFFICIENTS DATE:', IBCYMD(ISERIES,ISATID,ISUBTYPE)
         WRITE(NULOUT,*) 'DATA DATE:', ITVYMD
-        CALL ABOR1('TOVCODE: BIAS FILE DATE PROBLEM')
+ 
+        SELECT CASE(KSERIES(ISERIES))
+        CASE (1)
+          CALL ABOR1('GETBIAS: TOVS BIAS FILE DATES PROBLEM')
+        CASE (2)
+          CALL ABOR1('GETBIAS: DMSP BIAS FILE DATES PROBLEM')
+        CASE (3)
+          CALL ABOR1('GETBIAS: METEOSAT BIAS FILE DATES PROBLEM')
+        CASE (4)
+          CALL ABOR1('GETBIAS: GOES BIAS FILE DATES PROBLEM')
+        CASE DEFAULT
+          CALL ABOR1('GETBIAS: UNKNOWN BIAS FILE DATES PROBLEM')
+        END SELECT
+
       ENDIF
 
 !  Get scan position
@@ -108,7 +124,15 @@
 
       SELECT CASE(KSERIES(ISERIES))
       CASE (1)
-        IF (KSUBTYPE(ISERIES,ISUBTYPE) == 2) THEN  ! RTOVS
+        IF (KSUBTYPE(ISERIES,ISUBTYPE) == 3) THEN  ! level-1c
+          ISCAN = NINT(P1DIN(13))
+          KSCPOS = ISCAN
+          IF ((ISCAN > 90) .OR. (ISCAN < 1)) THEN
+            WRITE(NULOUT,*)
+     *      'UNRECOGNIZED LEVEL-1C SCAN POSITION: ISCAN ', ISCAN
+            CALL ABOR1('TOVCODE: LEVEL-1C SCAN PROBLEM')
+          ENDIF
+        ELSE IF (KSUBTYPE(ISERIES,ISUBTYPE) == 2) THEN  ! RTOVS
           ISCAN = MOD(ISCAN,100)
           IF ((ISCAN > 56) .OR. (ISCAN < 1)) THEN
             WRITE(NULOUT,*) 
@@ -153,11 +177,11 @@
       BCHECK  = 0.0
 
       IF (NX(ISERIES,ISATID,ISUBTYPE) == 0) THEN          ! Old MSU Predictors
-        PRED(1:3) = P1DIN(102:104)
+        PRED(1:3,1) = P1DIN(102:104)
 !       Check MSU data is valid
-        IF ((PRED(1) > 350.0) .OR. (PRED(1) < 150.0)) IFAIL = 999
-        IF ((PRED(2) > 350.0) .OR. (PRED(2) < 150.0)) IFAIL = 999
-        IF ((PRED(3) > 350.0) .OR. (PRED(3) < 150.0)) IFAIL = 999
+        IF ((PRED(1,1) > 350.0) .OR. (PRED(1,1) < 150.0)) IFAIL = 999
+        IF ((PRED(2,1) > 350.0) .OR. (PRED(2,1) < 150.0)) IFAIL = 999
+        IF ((PRED(3,1) > 350.0) .OR. (PRED(3,1) < 150.0)) IFAIL = 999
         IF (IFAIL == 999) THEN
           WRITE(NULOUT,*) ' *** MSU DATA MISSING ***'
           RETURN
@@ -166,7 +190,7 @@
           BCOR(JCH) = 
      *    SCORR(LAT,KDVCH(JCH),KSCPOS,ISERIES,ISATID,ISUBTYPE) +
      *    SUM(BCCOEF(KDVCH(JCH),1:3,ISERIES,ISATID,ISUBTYPE)
-     *    *PRED(1:3)) + BCCOEF(KDVCH(JCH),4,ISERIES,ISATID,
+     *    *PRED(1:3,1)) + BCCOEF(KDVCH(JCH),4,ISERIES,ISATID,
      *    ISUBTYPE)  
           BCHECK = BCHECK + ABS(BCOR(JCH))            
         ENDDO
@@ -174,15 +198,14 @@
       ELSE IF ((NX(ISERIES,ISATID,ISUBTYPE) >=   0) .AND. ! New Bias Predictors
      *         (NX(ISERIES,ISATID,ISUBTYPE) /= 999)) THEN
         KNPF = 1
-        KLENPF = JPTLNPF
         CALL GETPRED(NX(ISERIES,ISATID,ISUBTYPE),
-     *               KNPF,KLENPF,PROF,
-     *               PRED(1:NX(ISERIES,ISATID,ISUBTYPE)))
+     *               KNPF,PAV,PSSV,
+     *               PRED(1:NX(ISERIES,ISATID,ISUBTYPE),1))
         DO JCH=1, NDVCH
           BCOR(JCH) = 
      *    SCORR(LAT,KDVCH(JCH),KSCPOS,ISERIES,ISATID,ISUBTYPE) +
      *    SUM(BCCOEF(KDVCH(JCH),1:NX(ISERIES,ISATID,ISUBTYPE),ISERIES,
-     *    ISATID,ISUBTYPE)*PRED(1:NX(ISERIES,ISATID,ISUBTYPE))) + 
+     *    ISATID,ISUBTYPE)*PRED(1:NX(ISERIES,ISATID,ISUBTYPE),1)) + 
      *    BCCOEF(KDVCH(JCH),NX(ISERIES,ISATID,ISUBTYPE)+1,ISERIES,
      *    ISATID,ISUBTYPE)  
           BCHECK = BCHECK + ABS(BCOR(JCH))            

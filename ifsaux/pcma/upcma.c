@@ -19,7 +19,8 @@ int (*unpack_func_list[])
   upcma_5_driver, /* Method 5 : Same as 2, but also compresses small numbers [1..255] */
   upcma_6_driver, /* Method 6 : Same as 2, but also compresses small numbers [1..65535] */
   upcma_7_driver, /* Method 7 : Same as 2, but compresses via 3 most frequent numbers (excl. ZERO & RMDI) */
-  upcma_8_driver, /* Method 0 : uint zero off packing */
+  upcma_8_driver, /* Method 8 : uint zero off packing */
+  upcma_9_driver, /* Method 9 : repeated word */
   NULL            /* End of function list */
 };
 
@@ -130,6 +131,7 @@ upcma(        FILE *fp_in,
       case 6:
       case 7:
       case 8:
+      case 9:
 	if (sizeof(double)/sizeof(unsigned int) != 2) {
 	  /* Error : There ain't exactly two uint words per double word */
 	  rc = -2;
@@ -248,6 +250,7 @@ upcmaTOcma(const unsigned int  packed_hdr[],
 	|| method == 6
 	|| method == 7
 	|| method == 8
+	|| method == 9
 	) {
       rc = unpack_func_list[method](data,
 				    datalen,
@@ -370,6 +373,7 @@ pcma2cma_(const unsigned int  packed_data[],
 	  || method == 6
 	  || method == 7
 	  || method == 8
+	  || method == 9
 	  ) {
 	rc = unpack_func_list[method](data,
 				      datalen,

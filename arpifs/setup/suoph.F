@@ -90,6 +90,7 @@
 #include "namoph.h"
 
       CHARACTER CLDATE*8,CLTIME*2,CLFDB*3
+      INTEGER ILMO(12)
 
 #include "fcttim.h"
 
@@ -235,13 +236,14 @@
 
 !*       5.1   SET UP FDB
         IF (IABS(NCONF)/100.EQ.8) THEN
-          IYMD    = NAMD(NINDAT)
-          ICEN    = NINDAT - IYMD
-          ICD     = IYMD2C(IYMD)
           ISECRUN = NSTOP * TSTEP
           ISSSSS  = ISECRUN+NSSSSS
-          ICD     = ICD + ISSSSS/86400
-          IINDAT  = ICEN + IC2YMD(ICD)
+          IDAYINC = ISSSSS/86400
+          IDD     = NDD(NINDAT)
+          IMM     = NMM(NINDAT)
+          IYYYY   = NCCAA(NINDAT)
+          CALL UPDCAL(IDD,IMM,IYYYY,IDAYINC,ID1,IM1,IYYYY1,ILMO,-1)
+          IINDAT  = ID1+100*IM1+10000*IYYYY1
           ISSSSS  = MOD(ISSSSS,86400)
         ELSE
           IINDAT  = NINDAT

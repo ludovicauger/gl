@@ -1,6 +1,6 @@
 #include "pcma.h"
 
-#ifdef FUJITSU
+#ifdef VPP
 #pragma global noalias
 #endif
 
@@ -125,7 +125,7 @@ pcma_alloc(Packbuf *pbuf, int count)
 #include <sys/types.h>
 #include <sys/stat.h>
 
-#ifdef FUJITSU
+#ifdef VPP
 #include <sys/fs/vfl.h>
 #endif
 
@@ -174,7 +174,7 @@ pcma_prealloc(const char *filename,
   if (prealloc > 0) {
     blk_size = get_path_blocksize(filename);
 
-#ifdef FUJITSU
+#ifdef VPP
     if (blk_size > 0) {
       prealloc = RNDUP(prealloc,blk_size)/blk_size;
       if (extent <= 0) extent = blk_size;

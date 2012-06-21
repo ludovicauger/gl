@@ -59,7 +59,8 @@
      &            NPBFLI   ,NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2   ,
      &            NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,NPVALS   ,
      &            NPCVALS  ,LCONVF   ,LTOVSF   ,LATOVF   ,LSCATF   ,
-     &            LSSMIF   ,LGEOSF   ,LAUXBF   ,LBIGVALU ,LSPEEDUP
+     &            LSSMIF   ,LGEOSF   ,LAUXBF   ,LBIGVALU ,LSPEEDUP ,
+     &            LBIGVALUE
       USE PARCMA   , ONLY : JPMXGICL ,JPMXICDL ,JPMXOTP  ,JPMXOCT  ,
      &            JPMXUP   ,JPMXVAR  ,JPMXTOCH
       USE YOMCMA   , ONLY : NMXGRCML ,NMXOTP   ,NMXOCT   ,NMXBEL   ,
@@ -377,11 +378,19 @@
 !*          3.0.2       INITIALISE BUFR SOFTWARE/BRANCH OFF
 
         IBIGVALU = 0
-        IF(.NOT.LBIGVALU)   IBIGVALU = 1
+        IF(.NOT.LBIGVALU )   IBIGVALU = 1
+        IBIGVALUE= 0
+        IF(     LBIGVALUE)   IBIGVALUE= 1
         ISPEEDUP = 0
-        IF(.NOT.LSPEEDUP)   ISPEEDUP = 1
+        IF(.NOT.LSPEEDUP )   ISPEEDUP = 1
         INEWKEY  = 0
-        CALL BUPRQ(IBIGVALU,ISPEEDUP,INEWKEY)
+        IDUMMY1  = 0
+        IDUMMY2  = 0
+        IDUMMY3  = 0
+        IDUMMY4  = 0
+!       CALL BUPRQ(IBIGVALU,ISPEEDUP,INEWKEY)
+        CALL BUSET(IBIGVALU,ISPEEDUP,INEWKEY,IBIGVALUE,
+     &             IDUMMY1 ,IDUMMY2 ,IDUMMY3,IDUMMY4   )
 
 !*          3.0.3       BRANCH OFF
 
@@ -444,12 +453,12 @@
             IBUFMEEO = ITBUFMNE
           ENDIF
 
-!*          3.1.3       ATOVS FILE
+!*          3.1.3       LEVEL-1C FILE
 
           IATBUFMNS= IATBUFMNS + IBUFMESO
           IATBUFMNE= IATBUFMNE + IBUFMEEO
           IF(LATOVF(ISLOT))      THEN
-            CALL INIIBUFF(CLRUN,'ATOV OBS',
+            CALL INIIBUFF(CLRUN,'LEVEL-1C OBS',
      &       ISLOT,
      &       ZIGLOBUF,IIGLOBUF,IIGLBUFP ,
      &       IIBUFMEL,INOIBUFM,IATBUFMNS,IATBUFMNE)
@@ -470,7 +479,7 @@
             IBUFMEEO = IEBUFMNE
           ENDIF
 
-!*          3.1.5       SSMI FILE
+!*          3.1.5       SSMI/TRMM FILE
 
           ISBUFMNS = ISBUFMNS + IBUFMESO
           ISBUFMNE = ISBUFMNE + IBUFMEEO
@@ -664,10 +673,10 @@
             CALL FINIBUFF(CLRUN,'TOVS OBS',ISLOT)
           ENDIF
 
-!*          3.4.3       ATOVS FILE
+!*          3.4.3       LEVEL-1C FILE
 
           IF(LATOVF(ISLOT))               THEN
-            CALL FINIBUFF(CLRUN,'ATOV OBS',ISLOT)
+            CALL FINIBUFF(CLRUN,'LEVEL-1C OBS',ISLOT)
           ENDIF
 
 !*          3.4.4       SCAT. FILE
@@ -676,7 +685,7 @@
             CALL FINIBUFF(CLRUN,'SCAT OBS',ISLOT)
           ENDIF
 
-!*          3.4.5       SSMI FILE
+!*          3.4.5       SSMI/TRMM FILE
 
           IF(LSSMIF(ISLOT))               THEN
             CALL FINIBUFF(CLRUN,'SSMI OBS',ISLOT)

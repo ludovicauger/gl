@@ -60,7 +60,7 @@
      &            RATATH   ,RATATX   ,NLOEN    ,NMEN     ,NMENG    ,
      &            NDGLU    ,NSTAGP   ,NESTAGP  ,NSTTYP   ,NHTYP    ,
      &            NGPTOT   ,NBDYSZ   ,NBDYSZG  ,NBEEGP   ,NBNEGP   ,
-     &            RMUCEN   ,RLOCEN   ,RSTRET   ,TEQREF   ,RNLGINC
+     &            RMUCEN   ,RLOCEN   ,RSTRET   ,RNLGINC
       USE YEMGEO   , ONLY : NROTEQ   ,NSOTRP   ,NGIV0    ,ERPK     ,
      &            ELONR    ,ELATR    ,ELON1    ,ELAT1    ,ELON2    ,
      &            ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,
@@ -338,16 +338,17 @@
         IENDLAT=NDGENG
       ENDIF
 
+      ELATR=ELATR*RPI/180.
+      ELONR=ELONR*RPI/180.
+      ELAT1=ELAT1*RPI/180.
+      ELON1=ELON1*RPI/180.
+      ELAT2=ELAT2*RPI/180.
+      ELON2=ELON2*RPI/180.
+      ELAT0=ELAT0*RPI/180.
+      ELON0=ELON0*RPI/180.
+      EBETA=EBETA*RPI/180.
+
       IF (LMAP) THEN
-        ELATR=ELATR*RPI/180.
-        ELONR=ELONR*RPI/180.
-        ELAT1=ELAT1*RPI/180.
-        ELON1=ELON1*RPI/180.
-        ELAT2=ELAT2*RPI/180.
-        ELON2=ELON2*RPI/180.
-        ELAT0=ELAT0*RPI/180.
-        ELON0=ELON0*RPI/180.
-        EBETA=EBETA*RPI/180.
 
         CALL EGGX(RPI,RA,NROTEQ,ELONR,ELATR,EBETA,ELON1,ELAT1
      &   ,ELON2,ELAT2,ELON0,ELAT0,ERPK,NULOUT,NSOTRP,NGIV0

@@ -18,6 +18,7 @@
      &            NCIST    ,NCIEND   ,NBFPSL1  ,NBFPSL2  ,NLATPBF  ,
      &            NLOCKSL1 ,NLOCKSL2 ,NSLB1    ,NSLB2    ,NFLDSLB1 ,
      &            NFLDSLB2 ,NSLB1EV  ,NSLB2EV
+      USE YOMTRSL  , ONLY : NTRSLTYPE
       USE PTRSLB1  , ONLY : RPARSL1  ,MSLB1U9  ,MSLB1V9  ,MSLB1SP9 ,
      &            MSLB1U0  ,MSLB1V0  ,MSLB1SP0 ,MSLB1UR0 ,MSLB1VR0 ,
      &            MSLBUF1
@@ -75,6 +76,7 @@
 !     Externals.
 !     ----------
 !        Calls LACDYNSHD if SL scheme.
+!        Calls WRSLTRAJ if writing semi-Lagrangian trajectory.
 !        Calls INIPEX,EXTMERB,EXTPOLB,MGETBUF if shared memory.
 !        Is called by SCAN2MSM (if SM) or SCAN2MDM (if DM).
 
@@ -149,6 +151,8 @@
 !          - Correction of false comments.
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         - LRPOLE removed from YOMCT0 and 'CALL INIPEX'.
+!        Modified 99-01-21 by C.Temperton (semi-Lagrangian trajectory)  
+!        Modified 99-01-26 by C.Temperton (NTRSLTYPE=2)  
 !     ------------------------------------------------------------------
 #endif
 
@@ -197,10 +201,6 @@
 !     * other:
       REAL ZBDT(NPROMA)
       REAL ZDUM(NPROMA)
-
-      INTERFACE
-#include "mgetbuf.h"
-      END INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -264,7 +264,7 @@
       IFLDT9=NG3D9+NG2D9
 
       IF(LLREAD) THEN
-        CALL SC2RDT9(ISTC,IENDC,KSTGLO-1,IPCT,IFLDT9
+        CALL SC2RDT9(ISTC,IENDC,KSTGLO,IPCT,IFLDT9
      &   ,ZDIVT9,ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZSPT9
      &   ,ZDUM,ZDUM,ZSPT9L,ZSPT9M
      &   ,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM
@@ -278,7 +278,8 @@
      & PUT0,PVT0,ZDUM,ZDUM,ZDUM,PDIVT0,ZDUM,ZDUM,ZDUM,PSPT0,PSPT0L,
      & PSPT0M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,
      & ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDIVT9,ZDUM,ZDUM,ZDUM,ZSPT9,ZSPT9L,
-     & ZSPT9M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
+     & ZSPT9M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,
+     & ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
 
 !*       2.3   MAP FACTOR
 
@@ -390,6 +391,13 @@
 
 !*        3.2  SEMI-LAGRANGIAN SCHEME.
 
+!*          3.2.1   WRITE t-dt VARIABLES.
+
+          IF((NCONF.EQ.421.OR.NCONF.EQ.521).AND.(NTRSLTYPE.EQ.1)) THEN
+            CALL WRSLTRAJ(NSTEP,IST,IEND,0,IPCT,3,ZUT9,ZVT9,ZSPNLT9,
+     &          ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
+          ENDIF
+
 !         * Preliminary fill buffers with zero.
 
           PB1(IST:IEND,MSLBUF1:NFLDSLB1,IB1)=0.
@@ -407,8 +415,18 @@
      &     ,PB2(1,MSLB2U1,IB2),PB2(1,MSLB2V1,IB2),PB2(1,MSLB2SP1,IB2)
      &     ,PB1(1,MSLB1UR0,IB1),PB1(1,MSLB1VR0,IB1)
      &     ,PB2(1,MSLB2USI,IB2),PB2(1,MSLB2VSI,IB2)
-     &     ,PB2(1,MSLB2URL,IB2),PB2(1,MSLB2VRL,IB2)
-     &     )
+     &     ,PB2(1,MSLB2URL,IB2),PB2(1,MSLB2VRL,IB2) )
+
+!*          3.2.2   WRITE SL BUFFERS (saving trajectory)
+
+          IF((NCONF.EQ.421.OR.NCONF.EQ.521).AND.(NTRSLTYPE.EQ.2)) THEN
+            CALL WRSLTRAJ(NSTEP,IST,IEND,0,IPCT,10,ZDUM,ZDUM,ZDUM,
+     &          PB1(1,MSLB1U9,IB1),PB1(1,MSLB1V9,IB1),
+     &          PB1(1,MSLB1SP9,IB1),PB1(1,MSLB1U0,IB1),
+     &          PB1(1,MSLB1V0,IB1),PB1(1,MSLB1SP0,IB1),
+     &          PB1(1,MSLB1UR0,IB1),PB1(1,MSLB1VR0,IB1),
+     &          PB2(1,MSLB2URL,IB2),PB2(1,MSLB2VRL,IB2) )
+          ENDIF
 
         ENDIF
 
@@ -489,13 +507,14 @@
      & PUT0,PVT0,ZDUM,ZDUM,ZDUM,PDIVT0,ZDUM,ZDUM,ZDUM,PSPT0,PSPT0L,
      & PSPT0M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,
      & ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDIVT9,ZDUM,ZDUM,ZDUM,ZSPT9,ZSPT9L,
-     & ZSPT9M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
+     & ZSPT9M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,
+     & ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
 
 !*       7.2   WRITE THE FUTURE t-dt VARIABLES.
 
       LLWRITE=.NOT.LLLSTEP
       IF(LLWRITE) THEN
-        CALL SC2WRT9(ISTC,IENDC,KSTGLO-1,IPCT,IFLDT9
+        CALL SC2WRT9(ISTC,IENDC,KSTGLO,IPCT,IFLDT9
      &   ,ZDIVT9,ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZSPT9
      &   ,ZDUM,ZDUM,ZSPT9L,ZSPT9M
      &   ,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM
@@ -511,7 +530,10 @@
 
       IF(LSLAG.AND..NOT.LMESSP) THEN
 
-        IF (NCONF.EQ.521) THEN
+        IF (NCONF.EQ.421.OR.NCONF.EQ.521) THEN
+!         * The following is for the case in which the nonlinear model
+!           is being run inside a test of the adjoint or tangent-linear 
+!           code:
           IFLDSLB1 = NFLDSLB1/2
         ELSE
           IFLDSLB1 = NFLDSLB1

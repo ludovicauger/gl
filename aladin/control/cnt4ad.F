@@ -9,11 +9,12 @@
      &            NFRHIS   ,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,
      &            NFRDHFD  ,NFRDHP   ,NOPGMR   ,NFRMASSCON,LTWOTL   ,
      &            LFPOS    ,LOBS     ,LOBSIO   ,LSIMOB   ,LSIDG    ,
-     &            LMESSP   ,LSITRIC  ,NPRINTLEV,LELAM
+     &            LMESSP   ,LSITRIC  ,NPRINTLEV,LELAM    ,LNHDYN
+      USE YOMCT1   , ONLY : LTRAJGP
       USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
       USE YOMCOS   , ONLY : NGMCOS   ,NGSJOPNT
-      USE YOMDYN   , ONLY : TSTEP    ,TDT      ,RKROMA
+      USE YOMDYN   , ONLY : TSTEP    ,TDT      ,RKROMA   ,NSITER
       USE YOMCVA   , ONLY : NVADIM
       USE YOMRIP   , ONLY : RSTATI
       USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NFRREF   ,NFRANA   ,
@@ -26,12 +27,12 @@
       USE YOMRES   , ONLY : NFRRES
       USE YOMSKF   , ONLY : LTWSKFZ
       USE YOMPPC   , ONLY : LOPPCNT
-      USE YEMECAIN , ONLY : ECAIN, ECAINAD
+      USE YEMECAIN , ONLY : ECAIN, ECAININ, ECAINAD
       USE YOMMP    , ONLY : NOUTTYPE
       USE YOMIO    , ONLY : LPPTSF
       USE YOMCAIN  , ONLY : CAIN, CAININ, CAINAD
       USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-
+      USE YEMCT0   , ONLY : LE0COTA
 #ifdef DOC
 
 !**** *CNT4AD*  - Controls adjoint model at level 4
@@ -98,6 +99,9 @@
 !        Modified : 97-11-06 P. Le Moigne - Phasing with CY19 of Arpege/Ifs
 !        F. Rabier  : 98-01-06 call PPFLUSH in nconf 801
 !        Modified : 98-06-15 C. Soci- introduction of YOMCAIN/YEMECAIN  
+!        M. Charron: November 98 (nonhydrostatic dynamics, incomplet)
+!        C. Temperton 98-11-05: adjoint of two-time-level scheme
+!        C. Fischer: 98-11-20 - Nullify boundaries for aladin/AD if asked
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -163,6 +167,7 @@
 !*       2.    Prepare occurences of I/O and 3D/4D var events.
 !              ----------------------------------------------
 
+      CALL GSTATS(23,0)
       WRITE(NULOUT,'('' START CNT4AD '')')
       CALL MONIO(IPOSTS,IPISPS,IHISTS,IGDITS,ISDITS,IDHFGTS,IDHFZTS,
      &           IDHFDTS,IDHPTS,ICFUTS,IXFUTS,IRESTS,IMASSCONS )
@@ -270,7 +275,7 @@
       IF(ISDITS(NSTEP/NFRSDI).EQ.1.AND.MOD(NSTEP,NFRSDI).EQ.0) THEN
         WRITE(UNIT=NULOUT,FMT='('' NORMS AT START CNT4AD '')')
         IF (LELAM) THEN
-          CALL ESPNORM(0)
+          CALL ESPNORMSM(0)
         ELSE
           CALL SPNORM(0)
         ENDIF
@@ -447,7 +452,7 @@
 
 !*    3.2 Current value of the time step length
 
-        IF(JSTEP.EQ.0)THEN
+        IF(JSTEP.EQ.0.OR.LTWOTL)THEN
           TDT=TSTEP
         ELSE
           TDT=(1.+RKROMA)*TSTEP
@@ -488,6 +493,13 @@
           ELSE
             CALL SPNORM(0)
           ENDIF
+        ENDIF
+
+!*    3.5.1 Nullify GT3
+
+        IF (LELAM.AND.LE0COTA.AND.
+     &   (NSTOP.NE.0)) THEN
+          CALL ELSIN0TA
         ENDIF
 
 !*       3.6 Reset time dependent variables
@@ -540,7 +552,9 @@
               ENDIF
             ENDIF
           ENDDO
-          CALL STEPO(CLCONF)
+          IF(.NOT.LTRAJGP) THEN
+            CALL STEPO(CLCONF)
+          ENDIF
 
           IF(LLSLOT) THEN
             CLCON9(6:6)='V'
@@ -590,7 +604,9 @@
 ! Simulated observations
 
 !     Trajectory.
-          CALL STEPO(CLCONF)
+          IF(.NOT.LTRAJGP) THEN
+            CALL STEPO(CLCONF)
+          ENDIF
 !     Adjoint integration.
           CALL STEPOAD(CLCON9)
 
@@ -698,6 +714,7 @@
         ENDIF
       ENDIF
 
+      CALL GSTATS(23,1)
 !      -----------------------------------------------------------------
 
       RETURN

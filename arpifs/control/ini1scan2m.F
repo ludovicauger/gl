@@ -65,7 +65,8 @@
      &         CDCONF(6:6).EQ.'G' .OR. CDCONF(6:6).EQ.'W' .OR.
      &         CDCONF(6:6).EQ.'X' .OR. CDCONF(6:6).EQ.'Y' .OR.
      &         CDCONF(6:6).EQ.'Z'
-
+      
+      RETURN
       END SUBROUTINE INI1SCAN2M
 
 

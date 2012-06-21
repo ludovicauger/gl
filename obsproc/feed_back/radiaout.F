@@ -5,7 +5,7 @@
      &                    KTDLSTO,KTDLENO,KTDEXPO,KTDEXLO,
      &                    PVALUES,CDNAMES,CDUNITS,CDVALS,KDATA,
      &                    KDIM1,KDIM2,KVLENO,
-     &                    PCMAREP,KCMAREP                        )
+     &                    PCMAREP,KCMAREP,KMXCHA                 )
 
 !**** SUBROUTINE RADIAOUT- PROCESS TOVS (RADIANCE PART)
 
@@ -26,7 +26,7 @@
 !                      KTDLSTO,KTDLENO,KTDEXPO,KTDEXLO,
 !                      PVALUES,CDNAMES,CDUNITS,CDVALS,KDATA,
 !                      KDIM1,KDIM2,KVLENO,
-!                      PCMAREP,KCMAREP                        )
+!                      PCMAREP,KCMAREP,KMXCHA                 )
 !     WHERE:
 !            LDTAKEN = REPORT TAKEN SWITCH
 !            KBOBTYP = BUFR OBS. TYPE
@@ -57,8 +57,10 @@
 !            KVLENO  = VALUES ARRAY LEN.
 !            PCMAREP = CMA REPORT
 !            KCMAREP = CMA REPORT
+!            KMXCHA  = MAX. NO. OF CHANALS
 
-!        RADIAOUT IS CALLED BY SUBROUTINE HRTOVOUT
+!        RADIAOUT IS CALLED BY SUBROUTINES: HRTOVOUT,ARTOVOUT AND
+!     RAD1COUT                               
 
 !     METHOD
 !     ------
@@ -76,6 +78,7 @@
 
 !        ENDRUN  - ERROR EXIT ROUTINE
 !        DATESFD - VARIATIONAL ANALYSIS QC INFO. AND DIFFERENCESE
+!        PRESATDF- PRESAT DIFFERENCES
 
 !-----------------------------------------------------------------------
 
@@ -89,8 +92,12 @@
      &            R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,
      &            RTWAT    ,RTICE    ,RMDB     ,EPSMAC
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMLAT   ,
-     &            NCMLON
-      USE YOMCMBDY , ONLY : NCMVNM   ,NCMPPP   ,NCMVAR
+     &            NCMLON   ,NCMOTP   ,NCMOCH   ,NCDTBP   ,NCDTOC
+      USE YOMCMBDY , ONLY : NCMVNM   ,NCMPPP   ,NCMVAR   ,NCMOMF   ,
+     &            NCMFBL   ,NCMRBLN  ,NCMTORB  ,NCMOER
+      USE YOMCOCTP , ONLY : NSATEM   ,NGTHR1   ,NGTHR2
+      USE YOMFDBAC , ONLY : LNEWSTTPD,LPRESAFB ,LPRESABI ,LPRESASD ,
+     &            LPRESAFG
       USE YOMGLP   , ONLY : L3DVAR
       USE YOMIOD   , ONLY : NOUT
 
@@ -131,9 +138,9 @@
 
      & ,KCMAREP (NMXCRL       )
 
-     & ,IPOS    (           27)
+     & ,IPOS    (KMXCHA       )
 
-     & ,ICHPOS  (           27) , ICHTAB(            27)
+     & ,ICHPOS  (KMXCHA       ) , ICHTAB(KMXCHA        )
 
 !-----------------------------------------------------------------------
 
@@ -151,7 +158,7 @@
 !*          1.2         VARIOUS PRESETS
 
 
-!*          1.2.3       ORIGINATING CENTRE AND APPLICATION
+!*          1.2.1       ORIGINATING CENTRE AND APPLICATION
 
       ZCENTRE= 98.
       IF(L3DVAR)       THEN
@@ -159,6 +166,12 @@
       ELSE
         ZAPLIC = 65.
       ENDIF
+
+!*          1.2.2       CHANNEL NO.
+
+      WRITE(CLDESC1,'(''101'',I3.3)') KMXCHA
+      READ (CLDESC1,'(I6.6)')         IMXCHA
+
 !*
 !-----------------------------------------------------------------------
 
@@ -206,14 +219,29 @@
       KTDLSTO(KTDLENO+ 1) = 235000
       KTDLSTO(KTDLENO+ 2) = 001031
       KTDLSTO(KTDLENO+ 3) = 001032
-      KTDLSTO(KTDLENO+ 4) = 101019
-      KTDLSTO(KTDLENO+ 5) = 012062
-      KTDLSTO(KTDLENO+ 6) = 201132
-      KTDLSTO(KTDLENO+ 7) = 012062
-      KTDLSTO(KTDLENO+ 8) = 201000
-      KTDLSTO(KTDLENO+ 9) = 101007
-      KTDLSTO(KTDLENO+10) = 012062
-      KTDLENO=KTDLENO + 10
+      IF(KMXCHA.LT.20)  THEN
+!       KTDLSTO(KTDLENO+ 4) = 101019
+        KTDLSTO(KTDLENO+ 4) = IMXCHA
+        KTDLSTO(KTDLENO+ 5) = 012062
+        KTDLENO=KTDLENO +  5
+      ELSE
+        KTDLSTO(KTDLENO+ 4) = 101019
+        KTDLSTO(KTDLENO+ 5) = 012062
+        KTDLSTO(KTDLENO+ 6) = 201132
+        KTDLSTO(KTDLENO+ 7) = 012062
+        KTDLSTO(KTDLENO+ 8) = 201000
+        IF(KMXCHA.GT.20) THEN
+          ICHA20 = KMXCHA - 20
+          WRITE(CLDESC1,'(''101'',I3.3)') ICHA20
+          READ (CLDESC1,'(I6.6)')         ICHA20A
+!         KTDLSTO(KTDLENO+ 9) = 101007
+          KTDLSTO(KTDLENO+ 9) = ICHA20A
+          KTDLSTO(KTDLENO+10) = 012062
+          KTDLENO=KTDLENO + 10
+        ELSE
+          KTDLENO=KTDLENO +  8
+        ENDIF
+      ENDIF
 
 !*          3.2.4       CANCEL BACKWARD DATA REFERENCE, GENERATING
 !                       CENTRE AND APPLICATION
@@ -224,7 +252,7 @@
 
 !*          3.2.5       RADIANCE EXTRACTION
 
-      INOCHA  = 27
+      INOCHA  = KMXCHA
       ICCOUNT =  0
       DO J = 1,INOCHA
         ICHTAB(J) = 0
@@ -286,16 +314,87 @@
         ENDIF
       ENDDO
 
+      LLNWBITM= .TRUE.
+
+!*          3.3.2       ALL
+
       LLDELAY = .FALSE.
       IDPOS   = 1
       LLPSVAR =.FALSE.
       LLPSPRE =.FALSE.
       IPPOS   = 0
       CALL DATESFD(ZCENTRE,ZAPLIC,
-     &             PCMAREP,KCMAREP,
+     &             PCMAREP,KCMAREP,LLNWBITM,
      &             KTDLSTO,NPELEM,KTDLENO,PVALUES,NPVALS,KVLENO,
      &             IPOS,ILVPOS,LLDELAY,KDATA,NPDREP,IDPOS,
      &             LLPSVAR,LLPSPRE,IPPOS)
+
+!*          3.3.3       NEW STYLE PRESAT DIFFERENCES
+
+      IOBTYP = KCMAREP(NCMOTP)
+      IF(IOBTYP.EQ.NSATEM)      THEN
+        ICDTYP = IBITS(KCMAREP(NCMOCH),NCDTBP,NCDTOC)
+        IF(ICDTYP.EQ.NGTHR2.OR.ICDTYP.EQ.NGTHR1)  THEN
+          IF(LPRESAFB.AND.LNEWSTTPD)      THEN
+            IF(LPRESABI.OR.LPRESASD.OR.LPRESAFG)    THEN
+
+!*          3.3.2.1     DEVIATIONS
+
+              DO JPDIF = 1 , 3
+
+!*          3.3.2.1.1   DEVIATIONS FROM FG
+
+                IF(JPDIF.EQ.          1)     THEN
+                  IF(LPRESAFG)                  THEN
+                    ZPRESAPL = 80.
+                    IPOINTDE = NCMOMF
+                  ELSE
+                    GO TO 33215
+                  ENDIF
+
+!*          3.3.2.1.2   ESTIMATED BIAS
+
+                ELSEIF(JPDIF.EQ.     2)     THEN
+                  IF(LPRESABI)                 THEN
+                    ZPRESAPL = 82.
+                    IPOINTDE = NCMFBL + NCMRBLN + NCMTORB
+                  ELSE
+                    GO TO 33215
+                  ENDIF
+
+!*          3.3.2.1.3   ESTIMATED STD
+
+
+                ELSEIF(JPDIF.EQ.     3)     THEN
+                  IF(LPRESASD)                 THEN
+                     ZPRESAPL = 81.
+                     IPOINTDE = NCMOER
+                  ELSE
+                    GO TO 33215
+                  ENDIF
+                ENDIF
+
+!*          3.3.2.1.4   DO IT
+
+                ZAPLDEPT = 32.
+                LLDELAY  = .FALSE.
+                IDPOS    = 1
+                CALL PRESATDF(ZCENTRE,ZPRESAPL,ZAPLDEPT,LLNWBITM,
+     &           PCMAREP,KCMAREP,IPOINTDE,
+     &           KTDLSTO,NPELEM,KTDLENO,PVALUES,NPVALS,KVLENO,
+     &           IPOS,ILVPOS,LLDELAY,KDATA,NPDREP,IDPOS          )
+
+!*          3.3.2.1.5   CLOSE THE LOOP
+
+33215         CONTINUE
+              ENDDO
+            ENDIF
+          ENDIF
+        ENDIF
+      ENDIF
+
+!*          3.4         REPORT TAKEN
+
       LDTAKEN = .TRUE.
 !*
 !-----------------------------------------------------------------------

@@ -3,7 +3,7 @@
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D
       USE YOMCT0   , ONLY : LELAM
-      USE YOMMP    , ONLY : MYSETB   ,NBSETSP
+      USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 
 #ifdef DOC
 
@@ -53,7 +53,7 @@
         ENDDO
       ENDIF
 
-      IF (MYSETB .EQ. NBSETSP) THEN
+      IF (MYSETV .EQ. NBSETSP) THEN
         DO JF=1,NFD2D
           DO J=1,NSPEC2
             PSPA2(J,JF)= PSPB2(J,JF)

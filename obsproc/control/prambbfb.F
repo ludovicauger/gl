@@ -43,7 +43,9 @@
      &            LSS1DVA  ,LSS1DSL  ,LSS1DUL  ,LATOVOH  ,LATPASS  ,
      &            LAT1DVA  ,LAT1DSL  ,LAT1DUL  ,LATBICO
       USE COMBUFR  , ONLY : NBUFRED  ,NPBUFRE  ,LFDBBF   ,LBUFRFC  ,
-     &            LBSSPLIT ,LBSCOMPR ,LHATBUEN ,LBFCFAIL
+     &            LBSSPLIT ,LBSCOMPR ,LHATBUEN ,LBFCFAIL ,LBIGVALU ,
+     &            LBIGVALUE,LSPEEDUP ,
+     &            NMXBSTN  ,NBUFCELM ,NBUFCPKT ,NBUFCPFM
       USE YOMLVLY  , ONLY : LOBTHLAY ,LOBPWLAY ,NOTHLAY  ,NOPWLAY  ,
      &            TTHLAY   ,BTHLAY   ,TPWLAY   ,BPWLAY
       USE YOMGLP   , ONLY : L3DVAR   ,LINCREM  ,LSYNOP   ,LCD011   ,
@@ -67,12 +69,20 @@
      &            LFBDBLEV ,LFBDEVE2 ,LFBDSTAT ,LFBDQCCO ,LNEWQCCO ,
      &            LFBDDEPT ,LFBDFGDE ,LFBDANDE ,LFBDUIDE ,LFBDUHDE ,
      &            LFBDULID ,LFBDULFD ,LFBDSIDE ,LFBDFIDE ,LEMULDEP ,
-     &            LFEEDTPR ,LFEEDTP  ,LTHPWTOG ,LFEEDRA  ,LPRESAFB ,
-     &            LPREASFB ,LSTO1DVT ,LPRESSFB ,LPRESCFB ,LSINGFBF ,
+     &            LFEEDTPR ,LFEEDTP  ,LTHPWTOG ,LFEEDRA  ,
+     &            LPRESAFB ,LNEWSTTPD,LPRESABI ,LPRESASD ,LPRESAFG ,
+     &                      LTO1DVF  ,LTO1DSF  ,LTO1DUF  ,LTOBICF  ,
+     &            LPREASFB ,LPREASBI ,LPREASSD ,LPREASFG ,
+     &                      LAT1DVF  ,LAT1DSF  ,LAT1DUF  ,LATBICF  ,
+     &            LSTO1DVT ,
+     &            LPRESSFB ,LNEWSTSPD,LPRESSFD ,LPRESSBI ,LSS1DUF  ,
+     &                      LSS1DSF  ,LSS1DVCF ,LSS1DVF  ,
+     &            LPRESCFB ,LSINGFBF ,
      &            LNEWSFES ,LNEWFLST ,LNBUFRTB ,LBITSHIF ,LBUFRCOM ,
-     &            LTOVSCOM ,LSSMICOM ,LSCATCOM ,LFDBKMUP ,LFDBKOCC ,
+     &            LFDBKMUP ,LFDBKOCC ,
      &            LFDBKDTC ,LFDBKPOC ,LFDBKSIC ,LFBDERRS ,LFBDFIER ,
-     &            LFBDOBER ,LFBDPEER ,LFBDREER ,LFBDFGER
+     &            LFBDOBER ,LFBDPEER ,LFBDREER ,LFBDFGER ,
+     &            LAIREPSQ ,LSATOBSQ
       USE PARDIA   , ONLY : JPMXSRLL
       USE COMDIA   , ONLY : LOPRCMA  ,LOPRCMD  ,LOPRBUFR ,RDINLAT  ,
      &            RDISLAT  ,RDIWLON  ,RDIELON  ,NOCTRQ   ,NBURAN1  ,
@@ -148,27 +158,27 @@
 
       WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) RETRIEVED LEVELS :''
      &,               I5)') NO1DVLV
-      WRITE(NOUT,'(''0NO. OF 1D VAR (ATOVS) RETRIEVED LEVELS:''
+      WRITE(NOUT,'(''0NO. OF 1D VAR (LEVEL-1C) RETRIEVED LEVELS:''
      &,               I5)') NO1DVLVA
-      WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) RETRIEVED LEVELS :''
+      WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI/TRMM) RETRIEVED LEVELS :''
      &,               I5)') NO1DVLVS
 
 !*          2.1.7 NO. OF 1D VAR UPPERAIR RETRIEVED VARIABLES
 
       WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) UPPERAIR RETRIEVED''
      &,            '' VAR. :'',I5)') NO1DVVA
-      WRITE(NOUT,'(''0NO. OF 1D VAR (ATOVS) UPPERAIR RETRIEVED''
+      WRITE(NOUT,'(''0NO. OF 1D VAR (LEVEL-1C) UPPERAIR RETRIEVED''
      &,            '' VAR.:'',I5)')  NO1DVVAA
-      WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) UPPERAIR RETRIEVED''
+      WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI/TRMM) UPPERAIR RETRIEVED''
      &,            '' VAR. :'',I5)') NO1DVVAS
 
 !*          2.1.8 NO. OF 1D VAR SINGLE LEVEL RETRIEVED VARIABLES
 
       WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) SINGLE LEVEL RETRIEVED''
      &,            '' VAR. :'',I5)') NO1DVSLV
-      WRITE(NOUT,'(''0NO. OF 1D VAR (ATOVS) SINGLE LEVEL RETRIEVED''
+      WRITE(NOUT,'(''0NO. OF 1D VAR (LEVEL-1C) SINGLE LEVEL RETRIEVED''
      &,            '' VAR.:'',I5)')  NO1DVSLVA
-      WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) SINGLE LEVEL RETRIEVED''
+      WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI/TRMM) SINGLE LEVEL RETRIEVED''
      &,            '' VAR. :'',I5)') NO1DSLVS
 
 !*          2.1.9 MODEL PROFILE
@@ -209,7 +219,7 @@
         WRITE(NOUT,'(''0MODEL PROFILES AT OBS. POINTS NOT PRESENT'')')
       ENDIF
 
-!*          2.1.10 TOVS/SSMI/ATOVS EXTENDED OPTIONAL HEADER
+!*          2.1.10 TOVS/SSMI/TRMM/LEVEL-1C EXTENDED OPTIONAL HEADER
 
       IF(LTOVSOH)          THEN
         WRITE(NOUT,'(''0EXTENDED TOVS OPTIONAL HEADER PRESENT'',
@@ -233,8 +243,9 @@
         WRITE(NOUT,'(''0EXTENDED TOVS OPTIONAL HEADER NOT PRESENT'')')
       ENDIF
       IF(LSSMIOH)          THEN
-        WRITE(NOUT,'(''0EXTENDED SSMI OPTIONAL HEADER PRESENT'',
+        WRITE(NOUT,'(''0EXTENDED SSMI/TRMM OPTIONAL HEADER PRESENT'',
      &   '' WITH:   '')')
+        WRITE(NOUT,'(''    MANDATORY PART'')')
         IF(LSSPASS)          THEN
           WRITE(NOUT,'(''    PASS ON PARAMETERS'')')
         ENDIF
@@ -248,10 +259,11 @@
           WRITE(NOUT,'(''    1D VAR UPPER LEVEL PARAMETERS'')')
         ENDIF
       ELSE
-        WRITE(NOUT,'(''0EXTENDED SSMI OPTIONAL HEADER NOT PRESENT'')')
+        WRITE(NOUT,'(''0EXTENDED SSMI/TRMM OPTIONAL HEADER NOT'',
+     &               '' PRESENT'')')
       ENDIF
       IF(LATOVOH)          THEN
-        WRITE(NOUT,'(''0EXTENDED ATOVS OPTIONAL HEADER PRESENT'',
+        WRITE(NOUT,'(''0EXTENDED LEVEL-1C OPTIONAL HEADER PRESENT'',
      &   '' WITH:   '')')
         IF(LATPASS)          THEN
           WRITE(NOUT,'(''    PASS ON PARAMETERS'')')
@@ -269,7 +281,7 @@
           WRITE(NOUT,'(''    BIAS CORRECTION SECTION'')')
         ENDIF
       ELSE
-        WRITE(NOUT,'(''0EXTENDED ATOVS OPTIONAL HEADER NOT PRESENT'')')
+        WRITE(NOUT,'(''0EXTENDED LEVEL-1C OPT HEAD NOT PRESENT'')')
       ENDIF
 
 !*          2.2   INPUT OBS. FILES
@@ -521,7 +533,8 @@
       WRITE(NOUT,'('' NUMBER OF TIME SLOTS :'',I4)')      NOTSL
       WRITE(NOUT,'('' NUMBER OF CMA FILES :'',I4)')       NOCMA
 
-!*          2.7   BUFR FORMAT CHECKING
+!*          2.7   BUFR FORMAT CHECKING, BIG VALUE PACKING,
+!                 SPEEDUP ETC.
 
       IF(LBUFRFC)        THEN
         WRITE(NOUT,'(''0BUFR FORMAT CHECKING IS ON'')')
@@ -532,6 +545,25 @@
         ENDIF
       ELSE
         WRITE(NOUT,'(''0BUFR FORMAT CHECKING IS OFF'')')
+      ENDIF
+
+      IF(LBIGVALU)         THEN
+        WRITE(NOUT,'(''0BIG VALUES TO BE PACKED AS NON-MISSING'',
+     &   '' IND.'')')
+      ELSE
+        WRITE(NOUT,'(''0BIG VALUES TO BE PACKED AS MISSING'',
+     &   '' IND.'')')
+      ENDIF
+
+      IF(LBIGVALUE)         THEN
+        WRITE(NOUT,'(''0EXTRA BIG VALUES TO BE PACKED AS'',
+     &               '' NON-MISSING IND.'')')
+      ENDIF
+
+      IF(LSPEEDUP)         THEN
+        WRITE(NOUT,'(''0BUFR SOFTWARE SPEEDUP OPTION IS ON'')')
+      ELSE
+        WRITE(NOUT,'(''0BUFR SOFTWARE SPEEDUP OPTION IS OFF'')')
       ENDIF
 
 !*          2.8   PRINT PREPARED BUFR REPORT FOR ENCODING
@@ -727,6 +759,46 @@
 
       IF(LPRESAFB)        THEN
         WRITE(NOUT,'(''0TOVS PRESAT FEEDBACK IS ON '')')
+        IF(LNEWSTTPD)       THEN
+          WRITE(NOUT,'(''0NEW STYLE PRESAT DIFFERENCES FB IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''0NEW STYLE PRESAT DIFFERENCES FB IS OFF'')')
+        ENDIF
+        IF(LPRESABI)        THEN
+          WRITE(NOUT,'(''0PRESAT BIAS FB IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''0PRESAT BIAS FB IS OFF'')')
+        ENDIF
+        IF(LPRESASD)        THEN
+          WRITE(NOUT,'(''0PRESAT SD FB IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''0PRESAT SD FB IS OFF'')')
+        ENDIF
+        IF(LPRESAFG)        THEN
+          WRITE(NOUT,'(''0PRESAT FG DEPARTURE FB IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''0PRESAT FG DEPARTURE FB IS OFF'')')
+        ENDIF
+        IF(LTO1DVF )        THEN
+          WRITE(NOUT,'(''01D VAR RELATED PARAM. FB IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''01D VAR RELATED PARAM. FB IS OFF'')')
+        ENDIF
+        IF(LTO1DSF )        THEN
+          WRITE(NOUT,'(''01D VAR SINGLE LEVEL PARAM. FB IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''01D VAR SINGLE LEVEL PARAM. FB IS OFF'')')
+        ENDIF
+        IF(LTO1DUF )        THEN
+          WRITE(NOUT,'(''01D VAR UPPER LEVEL PARAM. FB IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''01D VAR UPPER LEVEL PARAM. FB IS OFF'')')
+        ENDIF
+        IF(LTOBICF )        THEN
+          WRITE(NOUT,'(''0BIAS CORRECTION PARAM. FB IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''0BIAS CORRECTION PARAM. FB IS OFF'')')
+        ENDIF
         IF(LSTO1DVT)        THEN
           WRITE(NOUT,'(''01D VAR RET. TEMPs FEEDBACK IS ON '')')
         ELSE
@@ -737,20 +809,98 @@
       ENDIF
 
       IF(LPREASFB)        THEN
-        WRITE(NOUT,'(''0ATOVS PRESAT FEEDBACK IS ON '')')
+        WRITE(NOUT,'(''0LEVEL-1C PRESAT FEEDBACK IS ON '')')
+        IF(LPREASBI)        THEN
+          WRITE(NOUT,'(''0PRESAT BIAS FB IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''0PRESAT BIAS FB IS OFF'')')
+        ENDIF
+        IF(LPREASSD)        THEN
+          WRITE(NOUT,'(''0PRESAT SD FB IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''0PRESAT SD FB IS OFF'')')
+        ENDIF
+        IF(LPREASFG)        THEN
+          WRITE(NOUT,'(''0PRESAT FG DEPARTURE FB IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''0PRESAT FG DEPARTURE FB IS OFF'')')
+        ENDIF
+        IF(LAT1DVF )        THEN
+          WRITE(NOUT,'(''01D VAR RELATED PARAM. FB IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''01D VAR RELATED PARAM. FB IS OFF'')')
+        ENDIF
+        IF(LAT1DSF )        THEN
+          WRITE(NOUT,'(''01D VAR SINGLE LEVEL PARAM. FB IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''01D VAR SINGLE LEVEL PARAM. FB IS OFF'')')
+        ENDIF
+        IF(LAT1DUF )        THEN
+          WRITE(NOUT,'(''01D VAR UPPER LEVEL PARAM. FB IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''01D VAR UPPER LEVEL PARAM. FB IS OFF'')')
+        ENDIF
+        IF(LATBICF )        THEN
+          WRITE(NOUT,'(''0BIAS CORRECTION PARAM. FB IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''0BIAS CORRECTION PARAM. FB IS OFF'')')
+        ENDIF
         IF(LSTO1DVT)        THEN
           WRITE(NOUT,'(''01D VAR RET. TEMPs FEEDBACK IS ON '')')
         ELSE
           WRITE(NOUT,'(''01D VAR RET. TEMPs FEEDBACK IS OFF'')')
         ENDIF
       ELSE
-        WRITE(NOUT,'(''0ATOVS PRESAT FEEDBACK IS OFF '')')
+        WRITE(NOUT,'(''0LEVEL-1C PRESAT FEEDBACK IS OFF '')')
       ENDIF
 
       IF(LPRESSFB)        THEN
-        WRITE(NOUT,'(''0PRESSMI FEEDBACK IS ON '')')
+        WRITE(NOUT,'(''0PRE SSMI/TRMM FEEDBACK IS ON '')')
+        IF(LNEWSTSPD)       THEN
+          WRITE(NOUT,'(''0NEW STYLE PRE SSMI/TRMM DIFFERENCES'',
+     &                 '' FB IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''0NEW STYLE PRE SSMI/TRMM DIFFERENCES'',
+     &                 '' FB IS OFF'')')
+        ENDIF
+        IF(LPRESSFD)        THEN
+          WRITE(NOUT,'(''0PRE SSMI/TRMM FINAL DEPARTURE'',
+     &                 '' FB IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''0PRE SSMI/TRMM FINAL DEPARTURE'',
+     &                 '' FB IS OFF'')')
+        ENDIF
+        IF(LPRESSBI)        THEN
+          WRITE(NOUT,'(''0PRE SSMI/TRMM BIAS FB IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''0PRE SSMI/TRMM BIAS IS OFF'')')
+        ENDIF
+        IF(LSS1DSF )        THEN
+          WRITE(NOUT,'(''0SSMI/TRMM 1D VAR SINGLE LEVEL PAR FB'',
+     &                 '' IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''0SSMI/TRMM 1D VAR SINGLE LEVEL PAR FB'',
+     &                 '' IS OFF'')')
+        ENDIF
+        IF(LSS1DUF )        THEN
+          WRITE(NOUT,'(''0SSMI/TRMM 1D VAR UPPER LEVEL PAR FB'',
+     &                 '' IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''0SSMI/TRMM 1D VAR UPPER LEVEL PAR FB'',
+     &                 '' IS OFF'')')
+        ENDIF
+        IF(LSS1DVCF)        THEN
+          WRITE(NOUT,'(''0SSMI/TRMM 1D VAR COST FB IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''0SSMI/TRMM 1D VAR COST FB IS OFF'')')
+        ENDIF
+        IF(LSS1DVF )        THEN
+          WRITE(NOUT,'(''0SSMI/TRMM 1D VAR RET. FEEDBACK IS ON '')')
+        ELSE
+          WRITE(NOUT,'(''0SSMI/TRMM 1D VAR RET. FEEDBACK IS OFF'')')
+        ENDIF
       ELSE
-        WRITE(NOUT,'(''0PRESSMI FEEDBACK IS OFF '')')
+        WRITE(NOUT,'(''0PRE SSMI/TRMM FEEDBACK IS OFF '')')
       ENDIF
 
       IF(LPRESCFB)        THEN
@@ -788,22 +938,15 @@
       ENDIF
 
       IF(LBUFRCOM)        THEN
-        WRITE(NOUT,'(''0BUFR COMPRESSION IS ON'')')
-        IF(LTOVSCOM)        THEN
-          WRITE(NOUT,'(''0BUFR TOVS/ATOVS COMPRESSION IS ON'')')
-        ELSE
-          WRITE(NOUT,'(''0BUFR TOVS/ATOVS COMPRESSION IS OFF'')')
-        ENDIF
-        IF(LSSMICOM)        THEN
-          WRITE(NOUT,'(''0BUFR SSMI COMPRESSION IS ON'')')
-        ELSE
-          WRITE(NOUT,'(''0BUFR SSMI COMPRESSION IS OFF'')')
-        ENDIF
-        IF(LSCATCOM)        THEN
-          WRITE(NOUT,'(''0BUFR SCAT COMPRESSION IS ON'')')
-        ELSE
-          WRITE(NOUT,'(''0BUFR SCAT COMPRESSION IS OFF'')')
-        ENDIF
+        WRITE(NOUT,'(''0BUFR COMPRESSION IS ON FOR:'')')
+        DO JBS = 0,NMXBSTN
+          IF(NBUFCPKT(JBS).GT.1)   THEN
+            WRITE(NOUT,'('' BUFR SUBTYPE:'',I10)') JBS
+            WRITE(NOUT,'('' NO. OF ELEM.:'',I10)') NBUFCELM(JBS)
+            WRITE(NOUT,'('' NO. OF PAKT.:'',I10)') NBUFCPKT(JBS)
+            WRITE(NOUT,'('' NO. OF PLTF.:'',I10)') NBUFCPFM(JBS)
+          ENDIF
+        ENDDO
       ELSE
         WRITE(NOUT,'(''0BUFR COMPRESSION IS OFF'')')
       ENDIF
@@ -830,6 +973,17 @@
         WRITE(NOUT,'(''0HAT BUFR ENCODER IS ON'')')
       ELSE
         WRITE(NOUT,'(''0BUFR LIB ENCODER IS ON'')')
+      ENDIF
+
+      IF(LAIREPSQ)         THEN
+        WRITE(NOUT,'(''0AIREPs TO BE ENCODED AS SQUARE REPORTS'')')
+      ELSE
+        WRITE(NOUT,'(''0AIREPs TO BE ENCODED AS NORMAL REPORTS'')')
+      ENDIF
+      IF(LSATOBSQ)         THEN
+        WRITE(NOUT,'(''0SATOBs TO BE ENCODED AS SQUARE REPORTS'')')
+      ELSE
+        WRITE(NOUT,'(''0SATOBs TO BE ENCODED AS NORMAL REPORTS'')')
       ENDIF
 
       IF(LFDBKMUP)         THEN

@@ -84,27 +84,26 @@
         DO JL=KIDIA, KFDIA
           ZTARG  = PT (JL,JK)
           ZTARG5 = PT5(JL,JK)
-          ZOEALFA  = 0.5*RLPAL1*ZTARG/COSH(RLPAL1*(ZTARG5-RLPTRC))**2
-          ZOEALFA5 = 0.5*(TANH(RLPAL1*(ZTARG5-RLPTRC))+1.)
-          ZFOEEWL5=R2ES*EXP(R3LES*(ZTARG5-RTT)/(ZTARG5-R4LES))
-          ZFOEEWI5=R2ES*EXP(R3IES*(ZTARG5-RTT)/(ZTARG5-R4IES)) 
-          ZFOEEWL=R3LES*(RTT-R4LES)*ZTARG*ZFOEEWL5/(ZTARG5-R4LES)**2
-          ZFOEEWI=R3IES*(RTT-R4IES)*ZTARG*ZFOEEWI5/(ZTARG5-R4IES)**2
-          ZQS      = (ZOEALFA5*ZFOEEWL+(1.-ZOEALFA5)*ZFOEEWI)/
-     &     PAPRSF5(JL,JK) +
-     &     (ZOEALFA*(ZFOEEWL5-ZFOEEWI5))/
-     &     PAPRSF5(JL,JK) -
-     &     (ZOEALFA5*ZFOEEWL5+(1.-ZOEALFA5)*ZFOEEWI5)*
-     &     PAPRSF(JL,JK)/PAPRSF5(JL,JK)**2
-          ZQS5     = (ZOEALFA5*ZFOEEWL5+(1.-ZOEALFA5)*ZFOEEWI5)/
-     &     PAPRSF5(JL,JK) 
-          Z1S =RLPAL2*ZQS/COSH(RLPAL2*(ZQS5-ZQMAX))**2
-          Z1S5=TANH(RLPAL2*(ZQS5-ZQMAX))
-          ZQS =0.5*(ZQS*(1.-Z1S5) + Z1S*(ZQMAX-ZQS5))
-          ZQS5=0.5*((1.-Z1S5)*ZQS5+(1.+Z1S5)*ZQMAX) 
+          IF (ZTARG5.GT.RTT) THEN
+            Z3ES=R3LES
+            Z4ES=R4LES
+          ELSE
+            Z3ES=R3IES
+            Z4ES=R4IES
+          ENDIF      
+          ZFOEEW5 = R2ES*EXP(Z3ES*(ZTARG5-RTT)/(ZTARG5-Z4ES))
+          ZFOEEW  = Z3ES*(RTT-Z4ES)*ZTARG*ZFOEEW5/
+     &             (ZTARG5-Z4ES)**2
+          ZQS     = ZFOEEW /PAPRSF5(JL,JK) - PAPRSF(JL,JK)/
+     &              ZFOEEW5/PAPRSF5(JL,JK)**2
+          ZQS5    = ZFOEEW5/PAPRSF5(JL,JK) 
+          IF (ZQS5.GT.ZQMAX) THEN
+            ZQS =0.
+            ZQS5=ZQMAX
+          ENDIF    
           ZCOR  = RETV*ZQS/(1.-RETV*ZQS5)**2
           ZCOR5 = 1./(1.-RETV*ZQS5)
-          PQSAT (JL,JK)=ZQS *ZCOR5 + ZQS5*ZCOR
+          PQSAT (JL,JK)=ZQS *ZCOR5  + ZQS5*ZCOR
           PQSAT5(JL,JK)=ZQS5*ZCOR5
         ENDDO
       ENDDO       

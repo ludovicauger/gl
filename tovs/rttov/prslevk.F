@@ -43,15 +43,14 @@ C     MODIFICATIONS.
 C     --------------
 C          NONE.
 C
-      IMPLICIT LOGICAL(L),CHARACTER*8(C)
-C
 C*    *COMMON*
 C          SEE *COMMON* DECK.
 #include "cparam.h"
 #include "prfcon.h"
 C
-      REAL PRES(*),PFRAC(*)
-      INTEGER KLEV(*),KPROF(*)
+      INTEGER, INTENT(IN) :: KNPF, KNCHPF
+      REAL PRES(KNCHPF),PFRAC(KNCHPF)
+      INTEGER KLEV(KNPF),KPROF(KNCHPF)
 C
 C     -----------------------------------------------------------------
 C*         1.   FIND NEAREST LEVEL AND CALCULATE FRACTIONAL PRESSURE.

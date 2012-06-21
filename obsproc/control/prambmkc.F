@@ -46,12 +46,13 @@
       USE COMBUFR  , ONLY : LCONVF   ,LTOVSF   ,LATOVF   ,LSCATF   ,
      &            LSSMIF   ,LGEOSF   ,LAUXBF   ,LBUFRFC  ,LBIGVALU ,
      &            LSPEEDUP ,LBOPRPRO ,LBSSPLIT ,LBSCOMPR ,LHATBUEN ,
-     &            NBUFRED  ,NPBUFRE  ,LBFCFAIL
+     &            NBUFRED  ,NPBUFRE  ,LBFCFAIL ,LBIGVALUE
       USE YOMSIM   , ONLY : LSIMULF
       USE YOMSSMI  , ONLY : NSSMISKI ,LSSMITHI
       USE YOMMKCMA , ONLY : LNOEDGES ,LTENDCOR ,LERRPERS ,LIFDBACK ,
      &            LIFSCOMM ,LSCATINT ,LSINOSOL ,LSCATTHI ,LTOTSCTH ,
-     &            NTHINSCA ,NOSORTSL
+     &            NTHINSCA ,NOSORTSL ,LBIASCV  ,LTBIASC  ,LHBIASC  ,
+     &            LBIASCVO
       USE YOMGLP   , ONLY : L3DVAR   ,L3DFGAT  ,LINCREM  ,LCANARI  ,
      &            LSYNOP   ,LCD011   ,LCD014   ,LCD021   ,LCD022   ,
      &            LCD023   ,LCD024   ,LAIREP   ,LCD041   ,LCD141   ,
@@ -77,6 +78,7 @@
      &            TTHLAY   ,BTHLAY   ,TPWLAY   ,BPWLAY
       USE YOMERR   , ONLY : LERRTHI  ,LERRPWC  ,LRHERRMO ,LPERERCO ,
      &            LFINERCO
+      USE YOMLIM   , ONLY : NCENYEAL
       USE YOMIOD   , ONLY : NOUT
 
 #include "implic.h"
@@ -157,28 +159,28 @@
 
       WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) RETRIEVED LEVELS :''
      &,               I5)') NO1DVLV
-      WRITE(NOUT,'(''0NO. OF 1D VAR (ATOVS) RETRIEVED LEVELS:''
+      WRITE(NOUT,'(''0NO. OF 1D VAR (LEVEL-1C) RETRIEVED LEVELS:''
      &,               I5)') NO1DVLVA
-      WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) RETRIEVED LEVELS :''
+      WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI/TRMM) RETRIEVED LEVELS :''
      &,               I5)') NO1DVLVS
 
 !*          2.1.7 NO. OF 1D VAR UPPERAIR RETRIEVED VARIABLES
 
       WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) UPPERAIR RETRIEVED VAR. :''
      &,               I5)') NO1DVVA
-      WRITE(NOUT,'(''0NO. OF 1D VAR (ATOVS) UPPERAIR RETRIEVED VAR.:''
+      WRITE(NOUT,'(''0NO. OF 1D VAR (LEVEL-1C) U.AIR RETRIEVED VAR.:''
      &,               I5)') NO1DVVAA
-      WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) UPPERAIR RETRIEVED VAR. :''
-     &,               I5)') NO1DVVAS
+      WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI/TRMM) UPPERAIR RETRIEVED''
+     &,            '' VAR. :''I5)') NO1DVVAS
 
-!*          2.1.8 NO. OF 1D VAR SINGLE LEVEL RETRIEVED VARIABLES
+!*          2.1.8 NO. OF 1D VAR SINGLE LEVEL RETRIEVED VARIABLES,
 
       WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) SINGLE LEVEL RETRIEVED''
      &,            '' VAR. :'',I5)') NO1DVSLV
-      WRITE(NOUT,'(''0NO. OF 1D VAR (ATOVS) SINGLE LEVEL RETRIEVED''
+      WRITE(NOUT,'(''0NO. OF 1D VAR (LEVEL-1C) SGL LEVEL RETRIEVED''
      &,            '' VAR.:'',I5)')  NO1DVSLVA
-      WRITE(NOUT,'(''0NO. OF 1D VAR SINGLE (SSMI) LEVEL RETRIEVED''
-     &,            '' VAR. :'',I5)') NO1DSLVS
+      WRITE(NOUT,'(''0NO. OF 1D VAR SINGLE (SSMI/TRMM) LEVEL''
+     &,            '' RETRIEVED VAR. :'',I5)') NO1DSLVS
 
 !*          2.1.9 MODEL PROFILE
 
@@ -224,7 +226,7 @@
      &   '' FOR'')')
       ENDIF
 
-!*          2.1.10 TOVS/SSMI/ATOVS EXTENDED OPTIONAL HEADER
+!*          2.1.10 TOVS/SSMI/TRMM/LEVEL-1C EXTENDED OPTIONAL HEADER
 
       IF(LTOVSOH)          THEN
         WRITE(NOUT,'(''0EXTENDED TOVS OPTIONAL HEADER TO BE'',
@@ -249,8 +251,9 @@
      &   '' INCLUDED'')')
       ENDIF
       IF(LSSMIOH)          THEN
-        WRITE(NOUT,'(''0EXTENDED SSMI OPTIONAL HEADER TO BE'',
+        WRITE(NOUT,'(''0EXTENDED SSMI/TRMM OPTIONAL HEADER TO BE'',
      &   '' INCLUDED WITH:'')')
+        WRITE(NOUT,'(''    MANDATORY PART'')')
         IF(LSSPASS)          THEN
           WRITE(NOUT,'(''    PASS ON PARAMETERS'')')
         ENDIF
@@ -268,7 +271,7 @@
      &   '' INCLUDED'')')
       ENDIF
       IF(LATOVOH)          THEN
-        WRITE(NOUT,'(''0EXTENDED ATOVS OPTIONAL HEADER TO BE'',
+        WRITE(NOUT,'(''0EXTENDED LEVEL-1C OPTIONAL HEADER TO BE'',
      &   '' INCLUDED WITH:'')')
         IF(LATPASS)          THEN
           WRITE(NOUT,'(''    PASS ON PARAMETERS'')')
@@ -286,7 +289,7 @@
           WRITE(NOUT,'(''    BIAS CORRECTION SECTION'')')
         ENDIF
       ELSE
-        WRITE(NOUT,'(''0EXTENDED ATOVS OPTIONAL HEADER NOT TO BE'',
+        WRITE(NOUT,'(''0EXTENDED LEVEL-1C OPTIONAL HEADER NOT TO BE'',
      &   '' INCLUDED'')')
       ENDIF
 
@@ -323,11 +326,11 @@
         ENDIF
       ENDDO
 
-!*          2.2.2.3 ATOVS OBS. FILE
+!*          2.2.2.3 LEVEL-1C OBS. FILE
 
       DO JBF = 1 , NO6HTSL
         IF(LATOVF(JBF)) THEN
-          WRITE(NOUT,'(''    ATOVS OBSERVATIONS FILE:'',I1,
+          WRITE(NOUT,'(''    LEVEL-1C OBSERVATIONS FILE:'',I1,
      &     '' TO BE USED'')') JBF
         ENDIF
       ENDDO
@@ -341,11 +344,11 @@
         ENDIF
       ENDDO
 
-!*          2.2.2.5 SSMI OBS. FILE
+!*          2.2.2.5 SSMI/TRMM OBS. FILE
 
       DO JBF = 1 , NO6HTSL
         IF(LSSMIF(JBF)) THEN
-          WRITE(NOUT,'(''   SSMI OBSERVATIONS FILE:'',I1,
+          WRITE(NOUT,'(''   SSMI/TRMM OBSERVATIONS FILE:'',I1,
      &     '' TO BE USED'')') JBF
         ENDIF
       ENDDO
@@ -635,6 +638,19 @@
       IF(LERRPERS)        THEN
         WRITE(NOUT,'(''0PERSISTENCE ERROR TO BE ASSIGNED'')')
       ENDIF
+      IF(LBIASCV )        THEN
+        WRITE(NOUT,'(''0BIAS CORRECTED VALUES TO BE USED FOR:'')')
+        IF(LTBIASC)         THEN
+          WRITE(NOUT,'(''     TEMPERATURE'')')
+        ENDIF
+        IF(LHBIASC)         THEN
+          WRITE(NOUT,'(''     HUMIDITY'')')
+        ENDIF
+      ENDIF
+      IF(LBIASCVO)        THEN
+        WRITE(NOUT,'(''0BIAS CORRECTED VALUES (OLD STYLE)'',
+     &               '' TO BE USED'')')
+      ENDIF
       IF(LTENDCOR)        THEN
         WRITE(NOUT,'(''0PRESSURE TENDENCY CORRECTION TO BE APPLIED'')')
       ENDIF
@@ -666,6 +682,11 @@
       ELSE
         WRITE(NOUT,'(''0BIG VALUES TO BE PACKED AS MISSING'',
      &   '' IND.'')')
+      ENDIF
+
+      IF(LBIGVALUE)        THEN
+        WRITE(NOUT,'(''0EXTRA BIG VALUES TO BE PACKED AS'',
+     &   '' NON-MISSING IND.'')')
       ENDIF
 
       IF(LSPEEDUP)         THEN
@@ -810,6 +831,10 @@
         WRITE(NOUT,'(''                                  '',I10)')
      &   NBUFRED(JBE)
       ENDDO
+
+!*          2.17  CHANGE OF CENTURY LIMIT
+
+      WRITE(NOUT,'(''0YEAR LIMIT TO CHANGE CENTURY: '',I10)') NCENYEAL
 
       WRITE(NOUT,'(''0'')')
 !*

@@ -1,13 +1,13 @@
-      SUBROUTINE PPOBSATL (CDPAR,KSET,KCOUNT,PRESO,
-     &                     POROG,
-     &                     PRESH,PRESF,PXP,PXPD,PUF,PVF,PTF,PQF,PO3F,
-     &                     PTSTAR,PT0,PLNPR,PALPH,
-     &                     PUPP,PVPP,PTPP,PHPP,PQPP,PZPP,PO3PP,
-     &                     PRESH5,PRESF5,PXP5,PXPD5,
-     &                     PUF5,PVF5,PTF5,PQF5,PO3F5,
-     &                     PTSTAR5,PT05,PLNPR5,PALPH5)
+      SUBROUTINE PPOBSATL(KDLEN,CDPAR,KSET,KCOUNT,PRESO,
+     &                    POROG,
+     &                    PRESH,PRESF,PXP,PXPD,PUF,PVF,PTF,PQF,PO3F,
+     &                    PTSTAR,PT0,PLNPR,PALPH,
+     &               PUPP,PVPP,PTPP,PRHPP,PPWCPP,PQPP,PZPP,PO3PP,PTO3PP,
+     &                    PRESH5,PRESF5,PXP5,PXPD5,
+     &                    PUF5,PVF5,PTF5,PQF5,PO3F5,
+     &                    PTSTAR5,PT05,PLNPR5,PALPH5)
 
-!**** PPOBSA - POST-PROCESSING
+!**** PPOBSATL - POST-PROCESSING
 
 !     D. VASILJEVIC          ECMWF           91-01-03
 !     (TANGENT LINEAR VERSION - MIKE FISHER ECMWF)
@@ -20,15 +20,16 @@
 !**   INTERFACE
 !     ---------
 
-!        CALL PPOBSATL (CDPAR,KSET,KCOUNT,PRESO,
-!    C                  POROG,
-!    I                  PRESH,PRESF,PXP,PXPD,PUF,PVF,PTF,PQF,PO3F,
-!    I                  PTSTAR,PT0,PLNPR,PALPH,
-!    O                  PUPP,PVPP,PHPP,PZPP,PO3PP,
-!    R                  PRESH5,PRESF5,PXP5,PXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,
-!    R                  PTSTAR5,PT05,PLNPR5,PALPH5)
+!        CALL PPOBSATL(KDLEN,CDPAR,KSET,KCOUNT,PRESO,
+!    C                 POROG,
+!    I                 PRESH,PRESF,PXP,PXPD,PUF,PVF,PTF,PQF,PO3F,
+!    I                 PTSTAR,PT0,PLNPR,PALPH,
+!    O                 PUPP,PVPP,PRHPP,PPWCPP,PZPP,PO3PP,PTO3PP,
+!    R                 PRESH5,PRESF5,PXP5,PXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,
+!    R                 PTSTAR5,PT05,PLNPR5,PALPH5)
 
-!     WHERE CDPAR    : PARAMETER FOR POST-PROCESSING
+!     WHERE KDLEN   : FIRST DIMENSION
+!           CDPAR   : PARAMETER FOR POST-PROCESSING
 !           KSET    : OBS. SET NUMBER
 !           KCOUNT  : COUNTER FOR THE PARTICULAR OBS. PARAMETER
 !           PRESO   : OBSERVED PRESSURES
@@ -62,10 +63,12 @@
 !           PUPP    : U (POST-PROCESSED)
 !           PVPP    : V        "
 !           PTPP    : T        "
-!           PHPP    : RH/PWC   "
+!           PRHPP   : RH       "
+!           PPWCPP  : PWC      "
 !           PQPP    : Q        "
 !           PZPP    : Z        "
 !           PO3PP   : OZON     "
+!           PTO3PP  : TOTAL OZON
 
 !        PPOBSATL IS CALLED FROM SURFACEO AND UPPERAIR.
 !     PILOT.
@@ -93,92 +96,112 @@
 !     E.Andersson 96-02-07 : Remove 'V'-option
 !     FV          97-04-27 :  Call to PPRHTL corrected
 !     E.Andersson 97-11-14 : GOM-variables more flexible
+!     E.Holm      98-05-08 : Introduce intrgrated ozone option (TO3)
+!     E.Andersson 98-06-11 : Pass dimension as argument
 
 !     ------------------------------------------------------------------
 !     FV971113 - Correct PXPD,PXPD5 dimensions
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NPPM
-      USE YOMDIMO  , ONLY : NMXLEN
+      USE YOMDIM   , ONLY : NFLEVG   ,NPPM     ,LSPO3
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET
-      USE YOMLUN   , ONLY : NULOUT
+      USE YOMLUN   , ONLY : NULERR
       USE YOMCMA   , ONLY : NMXNVO
       USE YOMMVO   , ONLY :
      &            LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,LGOMO3   ,
      &            LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,LGSMO3
       USE YOMCOCTP , ONLY : NSATEM
 
-      IMPLICIT LOGICAL(L)
+      IMPLICIT NONE
       CHARACTER*3 CDPAR
-      REAL
-     & PRESH5  (NMXLEN,0:NFLEVG  ),PRESF5  (NMXLEN,  NFLEVG  )
-     & ,PXP5    (NMXLEN,0:NFLEVG,NPPM),PXPD5(NMXLEN,0:NFLEVG,NPPM)
-      REAL, DIMENSION(NMXLEN,0:NFLEVG) ::
-     &      PUF5,PVF5,PTF5,PQF5,PO3F5
-      REAL, DIMENSION(NMXLEN,  NFLEVG) ::
-     &      PUF ,PVF ,PTF ,PQF ,PO3F
-      REAL, DIMENSION(NMXLEN,NMXNVO) ::
-     &      PUPP,PVPP,PTPP,PHPP,PQPP,PZPP,PO3PP
-      REAL POROG   (NMXLEN           )
-     & ,PTSTAR5 (NMXLEN           ),PT05    (NMXLEN           )
-     & ,PLNPR5  (NMXLEN,  NFLEVG  ),PALPH5  (NMXLEN,  NFLEVG  )
-      REAL
-     & PRESO   (NMXLEN,NMXNVO    ),ZLNPRESO(NMXLEN,NMXNVO    )
-     & ,PRESH   (NMXLEN,0:NFLEVG  ),PRESF   (NMXLEN,  NFLEVG  )
-     & ,PXP     (NMXLEN,0:NFLEVG,NPPM),PXPD (NMXLEN,0:NFLEVG,NPPM)
-      REAL PTSTAR  (NMXLEN           ),PT0     (NMXLEN           )
-     & ,PLNPR   (NMXLEN,  NFLEVG  ),PALPH   (NMXLEN,  NFLEVG  )
+      INTEGER, INTENT(IN) ::
+     &      KDLEN,KSET
+      INTEGER, INTENT(IN), DIMENSION(KDLEN) ::
+     &      KCOUNT
+      REAL, INTENT(IN), DIMENSION(KDLEN,0:NFLEVG ) ::
+     &      PRESH5,PUF5,PVF5,PTF5,PQF5,PO3F5
+     &     ,PRESH
+      REAL, INTENT(IN), DIMENSION(KDLEN,  NFLEVG ) ::
+     &             PUF ,PVF ,PTF ,PQF ,PO3F
+      REAL, INTENT(IN), DIMENSION(KDLEN,0:NFLEVG,NPPM) ::
+     &      PXP5,PXPD5
+     &     ,PXP ,PXPD
+      REAL, INTENT(IN), DIMENSION(KDLEN) ::
+     &      POROG,PTSTAR5,PT05
+     &           ,PTSTAR ,PT0
+      REAL, INTENT(IN), DIMENSION(KDLEN,NFLEVG) ::
+     &      PRESF5,PLNPR5,PALPH5
+     &     ,PRESF ,PLNPR ,PALPH
+      REAL, INTENT(IN), DIMENSION(KDLEN,NMXNVO) ::
+     &      PRESO
+      REAL, INTENT(OUT), DIMENSION(KDLEN,NMXNVO) ::
+     &      PUPP,PVPP,PTPP,PRHPP,PPWCPP,PQPP,PZPP,PO3PP,PTO3PP
 
-      INTEGER
-     & KCOUNT(NMXLEN),ILEVB (NMXLEN*NMXNVO*NPPM)
-      LOGICAL
-     & LLBELO(NMXLEN,NMXNVO),LLBELS(NMXLEN,NMXNVO)
-     & ,LLBLOW(NMXNVO)       ,LLBLES(NMXNVO)
-
-      REAL ZR0(NMXLEN,NFLEVG),ZCP0(NMXLEN,NFLEVG),ZKAP0(NMXLEN,NFLEVG)
-      REAL ZR05(NMXLEN,NFLEVG),ZCP05(NMXLEN,NFLEVG)
-      REAL ZKAP05(NMXLEN,NFLEVG)
-      REAL ZQI5(NMXLEN,NFLEVG),ZQL5(NMXLEN,NFLEVG)
-      REAL ZQI (NMXLEN,NFLEVG),ZQL (NMXLEN,NFLEVG)
-      REAL ZPERT1(NMXLEN,0:NFLEVG)
-     &    ,ZPERT2(NMXLEN,0:NFLEVG)
-!*
+      INTEGER, ALLOCATABLE :: ILEVB (:,:,:)
+      LOGICAL, ALLOCATABLE :: LLBELO(:,:),LLBLOW(:)
+     &                       ,LLBELS(:,:),LLBLES(:)
+      REAL, ALLOCATABLE :: ZLNPRESO(:,:)
+      REAL, DIMENSION(KDLEN,NFLEVG) ::
+     &      ZR05,ZCP05,ZKAP05,ZQI5,ZQL5
+     &     ,ZR0 ,ZCP0 ,ZKAP0 ,ZQI ,ZQL
+      REAL, DIMENSION(KDLEN,0:NFLEVG) ::
+     &      ZPERT1,ZPERT2
+      INTEGER ILEN,IMXCNT,IOBSTYPE
+     &       ,JLEVP,JLEV,JOBS
+      LOGICAL LLEXTR,LLU,LLT,LLQ,LLO3,LLH,LLZ,LLPWC,LLTO3
+      REAL ZRHMAX,ZRHMIN
 !     ------------------------------------------------------------------
-
-!        1.       POST-PROCESSING
-!                 ---------------
-
-!*          1.1   PREPARATION
-
-!*          1.1.1 MAX. NO. OF LEVELS
+!*    1.  PREPARATION
+!*    1.1 MAX. NO. OF LEVELS
 
       ILEN   = MLNSET(KSET)
       IMXCNT = MAXVAL(KCOUNT(1:ILEN))
-      IF(IMXCNT.EQ.0) GOTO 2
+      IF(IMXCNT.EQ.0) GOTO 9
       IOBSTYPE = MOD(MTYPOB(KSET),100)
 
-!*          1.1.2 FIND OUT PRESSURE LEVEL BELOW SPECIFIED (OBSERVED)
-!                 PRESSURES
+      LLU=  CDPAR.EQ.'U'   .OR. CDPAR.EQ.'BG1'
+      LLT=  CDPAR.EQ.'T'   .OR. CDPAR.EQ.'BG1' .OR. CDPAR.EQ.'TV1'
+      LLQ=  CDPAR.EQ.'Q'   .OR. CDPAR.EQ.'BG1' .OR. CDPAR.EQ.'TV1'
+      LLO3=LSPO3 .AND.
+     &     (CDPAR.EQ.'O3'  .OR. CDPAR.EQ.'BG1' .OR. CDPAR.EQ.'TV1')
+      LLTO3=LSPO3 .AND.
+     &     (CDPAR.EQ.'TO3' .OR. CDPAR.EQ.'BG1')
+      LLH=  CDPAR.EQ.'H'
+      LLZ=  CDPAR.EQ.'Z'   .OR. CDPAR.EQ.'BG1'
+      LLPWC=CDPAR.EQ.'PWC' .OR. CDPAR.EQ.'BG1'
 
-      CALL PPFLEV(NMXLEN,1,ILEN,NFLEVG,IMXCNT,
+      IF(.NOT.ANY((/LLU,LLT,LLQ,LLO3,LLH,LLZ,LLPWC,LLTO3/))) THEN
+        WRITE(NULERR,'('' *** REQUESTED PARAMETER='',A)') CDPAR
+        CALL ABOR1('ERROR PPOBSATL: WRONG REQUESTED PARAMETER')
+      ENDIF
+
+!*    1.2 FIND OUT PRESSURE LEVEL BELOW SPECIFIED (OBSERVED) PRESSURES
+
+      ALLOCATE(ILEVB(KDLEN,IMXCNT,NPPM))
+      ALLOCATE(LLBELO(KDLEN,IMXCNT))
+      ALLOCATE(LLBELS(KDLEN,IMXCNT))
+      ALLOCATE(LLBLOW(IMXCNT))
+      ALLOCATE(LLBLES(IMXCNT))
+      CALL PPFLEV(KDLEN,1,ILEN,NFLEVG,IMXCNT,
      &            PRESO,PRESH5,PRESF5,
      &            ILEVB,
      &            LLBELO,LLBELS,LLBLOW,LLBLES)
 
-!*          1.1.3 LN(P)
+!*    1.3 LN(P)
 
-      IF(CDPAR.EQ.'Z' .OR. CDPAR.EQ.'PWC' .OR.
-     &   CDPAR.EQ.'U' .OR. CDPAR.EQ.'V'   .OR.
-     &   CDPAR.EQ.'T'     ) THEN
+      IF(LLZ .OR. LLPWC .OR. LLU .OR. LLT .OR. LLTO3) THEN
+        ALLOCATE(ZLNPRESO(KDLEN,IMXCNT))
         DO JLEVP=1,IMXCNT
-          DO JL   =1,ILEN
-            ZLNPRESO(JL,JLEVP)=LOG(PRESO(JL,JLEVP))
-          ENDDO
+          IF(CDPAR.EQ.'TV1') THEN
+            ZLNPRESO(1:ILEN,JLEVP) = LOG(PRESO(1,JLEVP))
+          ELSE
+            ZLNPRESO(1:ILEN,JLEVP) = LOG(PRESO(1:ILEN,JLEVP))
+          ENDIF
         ENDDO
       ENDIF
 
-!*          1.1.4 ZERO LIQUID WATER AND ICE
+!*    1.4 ZERO LIQUID WATER AND ICE
 
-      IF (CDPAR.EQ.'Z' .OR. CDPAR.EQ.'T') THEN
+      IF (LLZ .OR. LLT) THEN
         DO JLEV=1,NFLEVG
           DO JOBS=1,ILEN
             ZQI5(JOBS,JLEV)=0.
@@ -189,50 +212,51 @@
         ENDDO
       ENDIF
 
-!*          1.1.5 ZERO OVERDIMENSIONED PART OF PERTURBATION ARRAYS
+!*    1.5 ZERO OVERDIMENSIONED PART OF PERTURBATION ARRAYS
 
       ZPERT1(1:ILEN,0)=0.
       ZPERT2(1:ILEN,0)=0.
 
-!*          1.2   U AND V COMPONENTS
+!*    2.  U AND V COMPONENTS
 
-      IF(CDPAR.EQ.'U') THEN
+      IF(LLU) THEN
           IF(IOBSTYPE.NE.NSATEM .AND. .NOT.(LGOMU.AND.LGOMV))
      &     CALL ABOR1('ERROR PPOBSATL: U REQUIRES LGOMU AND LGOMV')
           IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.(LGSMU.AND.LGSMV))
      &     CALL ABOR1('ERROR PPOBSATL: U REQUIRES LGSMU AND LGSMV')
         ZPERT1(1:ILEN,1:NFLEVG)=PUF(1:ILEN,1:NFLEVG)
         ZPERT2(1:ILEN,1:NFLEVG)=PVF(1:ILEN,1:NFLEVG)
-        CALL PPUVTL (NMXLEN,1,ILEN,NFLEVG,IMXCNT,1,ILEVB,LLBELO,
+        CALL PPUVTL (KDLEN,1,ILEN,NFLEVG,IMXCNT,1,ILEVB,LLBELO,
      &               LLBLOW,ZLNPRESO,
      &               PXP,PXPD,ZPERT1,ZPERT2,
      &               PUPP,PVPP,
      &               PXP5,PXPD5,PUF5,PVF5)
+      ENDIF
 
-!*          1.4   TEMPERATURE
+!*    4.  TEMPERATURE
 
-      ELSEIF(CDPAR.EQ.'T') THEN
+      IF(LLT) THEN
           IF(IOBSTYPE.NE.NSATEM .AND. .NOT.(LGOMT.AND.LGOMQ))
      &     CALL ABOR1('ERROR PPOBSATL: T REQUIRES LGOMT AND LGOMQ')
           IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.(LGSMT.AND.LGSMQ))
      &     CALL ABOR1('ERROR PPOBSATL: T REQUIRES LGSMT AND LGSMQ')
-        CALL GPRCP(NMXLEN,1,ILEN,NFLEVG,
+        CALL GPRCP(KDLEN,1,ILEN,NFLEVG,
      &             PQF5(1,1),ZQI5,ZQL5,ZCP05,ZR05,ZKAP05)
-        CALL GPRCPTL (NMXLEN,1,ILEN,NFLEVG,
+        CALL GPRCPTL (KDLEN,1,ILEN,NFLEVG,
      &                PQF (1,1),ZQI, ZQL, ZCP0 ,ZR0,
      &                ZKAP0 ,ZCP05, ZR05)
         ZPERT1(1:ILEN,1:NFLEVG)=PTF(1:ILEN,1:NFLEVG)
         LLEXTR = .TRUE.
-        CALL PPTTL (NMXLEN,1,ILEN,NFLEVG,IMXCNT,1,ILEVB,
+        CALL PPTTL (KDLEN,1,ILEN,NFLEVG,IMXCNT,1,ILEVB,
      &        PRESO,ZLNPRESO,LLBELO,LLBELS,LLBLOW,LLBLES,LLEXTR,POROG,
      &               PXP,PXPD,PTSTAR,PT0,ZR0,ZPERT1,PTPP,
      &               PXP5,PXPD5,PTSTAR5,PT05,ZR05,PTF5)
+      ENDIF
 
-!*          1.5   HUMIDITY
+!*    5.  HUMIDITY
+!*    5.1 REL. HUMIDITY
 
-!*          1.5.1 REL. HUMIDITY
-
-      ELSEIF(CDPAR.EQ.'H') THEN
+      IF(LLH) THEN
           IF(IOBSTYPE.NE.NSATEM .AND. .NOT.LGOMQ)
      &     CALL ABOR1('ERROR PPOBSATL: H REQUIRES LGOMQ')
           IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.LGSMQ)
@@ -241,88 +265,108 @@
         ZRHMIN=-0.2
         ZPERT1(1:ILEN,1:NFLEVG)=PTF(1:ILEN,1:NFLEVG)
         ZPERT2(1:ILEN,1:NFLEVG)=PQF(1:ILEN,1:NFLEVG)
-        CALL PPRHTL (NMXLEN,1,ILEN,NFLEVG,IMXCNT,1,ILEVB,
+        CALL PPRHTL (KDLEN,1,ILEN,NFLEVG,IMXCNT,1,ILEVB,
      &               PRESO,LLBELO,LLBLOW,ZRHMAX,ZRHMIN,
      &               PXP,PXPD,ZPERT2,ZPERT1,
-     &               PHPP,
+     &               PRHPP,
      &               PXP5,PXPD5,PTF5,PQF5)
+      ENDIF
 
-!*          1.5.2 Q
+!*    5.2 Q
 
-      ELSEIF(CDPAR.EQ.'Q') THEN
+      IF(LLQ) THEN
           IF(IOBSTYPE.NE.NSATEM .AND. .NOT.LGOMQ)
      &     CALL ABOR1('ERROR PPOBSATL: Q REQUIRES LGOMQ')
           IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.LGSMQ)
      &     CALL ABOR1('ERROR PPOBSATL: Q REQUIRES LGSMQ')
         ZPERT2(1:ILEN,1:NFLEVG)=PQF(1:ILEN,1:NFLEVG)
-        CALL PPQTL (NMXLEN,1,ILEN,NFLEVG,IMXCNT,1,ILEVB,
-     &              PRESO,LLBELO,LLBLOW,
-     &              PXP,PXPD,ZPERT2,
-     &              PQPP,
-     &              PXP5,PXPD5,PQF5)
+        CALL PPQTL(KDLEN,1,ILEN,NFLEVG,IMXCNT,1,ILEVB,
+     &             PRESO,LLBELO,LLBLOW,
+     &             PXP,PXPD,ZPERT2,
+     &             PQPP,
+     &             PXP5,PXPD5,PQF5)
+      ENDIF
 
-!*          1.5.3 HUMIDITY, PWC. GIVES PWC FROM P=PRESO TO P=0.
+!*    5.3 HUMIDITY, PWC. GIVES PWC FROM P=PRESO TO P=0.
 
-      ELSEIF(CDPAR.EQ.'PWC') THEN
+      IF(LLPWC) THEN
           IF(IOBSTYPE.NE.NSATEM .AND. .NOT.LGOMQ)
      &     CALL ABOR1('ERROR PPOBSATL: PWC REQUIRES LGOMQ')
           IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.LGSMQ)
      &     CALL ABOR1('ERROR PPOBSATL: PWC REQUIRES LGSMQ')
         ZPERT2(1:ILEN,1:NFLEVG)=PQF(1:ILEN,1:NFLEVG)
-        CALL PPPWCTL (NMXLEN,1,ILEN,NFLEVG,IMXCNT,1,ILEVB,
-     &                PRESO,ZLNPRESO,LLBELS,LLBLES,
-     &                PXP,PXPD,ZPERT2,
-     &                PHPP,
-     &                PXP5,PXPD5,PQF5)
+        CALL PPPWCTL(KDLEN,1,ILEN,NFLEVG,IMXCNT,1,ILEVB,
+     &               PRESO,ZLNPRESO,LLBELS,LLBLES,
+     &               PXP,PXPD,ZPERT2,
+     &               PPWCPP,
+     &               PXP5,PXPD5,PQF5)
+      ENDIF
 
-!*          1.6   GEOPOTENTIAL
+!*    6.  GEOPOTENTIAL
 
-      ELSEIF(CDPAR.EQ.'Z') THEN
+      IF(LLZ) THEN
           IF(IOBSTYPE.NE.NSATEM .AND. .NOT.(LGOMT.AND.LGOMQ))
      &     CALL ABOR1('ERROR PPOBSATL: Z REQUIRES LGOMT AND LGOMQ')
           IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.(LGSMT.AND.LGSMQ))
      &     CALL ABOR1('ERROR PPOBSATL: Z REQUIRES LGSMT AND LGSMQ')
 
-!*          1.6.2 POST-PROCESSING OF GEOPOTENTIAL
-
-        CALL GPRCP(NMXLEN,1,ILEN,NFLEVG,
+        CALL GPRCP(KDLEN,1,ILEN,NFLEVG,
      &             PQF5(1,1),ZQI5,ZQL5,ZCP05,ZR05,ZKAP05)
-        CALL GPRCPTL (NMXLEN,1,ILEN,NFLEVG,
+        CALL GPRCPTL (KDLEN,1,ILEN,NFLEVG,
      &                PQF (1,1),ZQI, ZQL, ZCP0 ,ZR0,
      &                ZKAP0 ,ZCP05, ZR05)
         LLEXTR = .TRUE.
         ZPERT1(1:ILEN,1:NFLEVG)=PTF(1:ILEN,1:NFLEVG)
-        CALL PPGEOPTL (NMXLEN,1,ILEN,NFLEVG,IMXCNT,1,ILEVB,
+        CALL PPGEOPTL (KDLEN,1,ILEN,NFLEVG,IMXCNT,1,ILEVB,
      &    PRESO,ZLNPRESO,LLBELO,LLBELS,LLBLOW,LLBLES,LLEXTR,POROG,
      &              PXP,PXPD,PTSTAR,PT0,ZR0,PLNPR,PALPH,ZPERT1,
      &              PZPP,
      &              PXP5,PXPD5,PTSTAR5,PT05,ZR05,PLNPR5,PALPH5,PTF5)
-
-!*          1.7   OZON For now, use PPQ awaiting a dedicated routine PPO3
-
-        ELSEIF(CDPAR.EQ.'O3')     THEN
-          IF(IOBSTYPE.NE.NSATEM .AND. .NOT.LGOMO3)
-     &     CALL ABOR1('ERROR PPOBSATL: O3 REQUIRES LGOMO3')
-          IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.LGSMO3)
-     &     CALL ABOR1('ERROR PPOBSATL: O3 REQUIRES LGSMO3')
-          CALL PPQTL(NMXLEN,1,MLNSET(KSET),NFLEVG,IMXCNT,1,ILEVB,
-     &               PRESO,LLBELO,LLBLOW,
-     &               PXP,PXPD,ZO3F,
-     &               PO3PP,
-     &               PXP5,PXPD5,PO3F5)
-!*          1.8   UNKNOWN PARAETER
-
-      ELSE
-        WRITE(NULOUT,'('' *** ERROR IN PPOBSATL'')')
-        WRITE(NULOUT,'('' *** REQUESTED PARAMETER='',A)') CDPAR
-        CALL ENDRUN
       ENDIF
-!*
-!     ------------------------------------------------------------------
 
-!        2.       RETURN
-!                 ------
+!*    7.  OZON
+!*    7.1 INTERPOLATED OZONE
+!*        For now, use PPQTL awaiting a dedicated routine PPO3TL
 
- 2    CONTINUE
+      IF(LLO3) THEN
+        IF(IOBSTYPE.NE.NSATEM .AND. .NOT.LGOMO3)
+     &     CALL ABOR1('ERROR PPOBSATL: O3 REQUIRES LGOMO3')
+        IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.LGSMO3)
+     &     CALL ABOR1('ERROR PPOBSATL: O3 REQUIRES LGSMO3')
+        ZPERT2(1:ILEN,1:NFLEVG)=PO3F(1:ILEN,1:NFLEVG)
+        CALL PPQTL(KDLEN,1,ILEN,NFLEVG,IMXCNT,1,ILEVB,
+     &             PRESO,LLBELO,LLBLOW,
+     &             PXP,PXPD,ZPERT2,
+     &             PO3PP,
+     &             PXP5,PXPD5,PO3F5)
+      ENDIF
+
+!*    7.2 INTEGRATED OZONE
+!*        For now, use PPPWCTL awaiting a dedicated routine PPTO3TL
+
+      IF(LLTO3) THEN
+        IF(IOBSTYPE.NE.NSATEM .AND. .NOT.LGOMO3)
+     &     CALL ABOR1('ERROR PPOBSATL: TO3 REQUIRES LGOMO3')
+        IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.LGSMO3)
+     &     CALL ABOR1('ERROR PPOBSATL: TO3 REQUIRES LGSMO3')
+        ZPERT2(1:ILEN,1:NFLEVG)=PO3F(1:ILEN,1:NFLEVG)
+        CALL PPPWCTL(KDLEN,1,ILEN,NFLEVG,IMXCNT,1,ILEVB,
+     &               PRESO,ZLNPRESO,LLBELS,LLBLES,
+     &               PXP,PXPD,ZPERT2,
+     &               PTO3PP,
+     &               PXP5,PXPD5,PO3F5)
+      ENDIF
+
+!*    9.  FINALLY, DEALLOCATE AND RETURN
+
+      DEALLOCATE(ILEVB)
+      DEALLOCATE(LLBELO)
+      DEALLOCATE(LLBELS)
+      DEALLOCATE(LLBLOW)
+      DEALLOCATE(LLBLES)
+      IF(ALLOCATED(ZLNPRESO)) DEALLOCATE(ZLNPRESO)
+
+ 9    CONTINUE
+
       RETURN
       END SUBROUTINE PPOBSATL

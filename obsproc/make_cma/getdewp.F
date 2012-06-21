@@ -1,7 +1,8 @@
       SUBROUTINE GETDEWP(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
      &                   KFLPOS,KSBPOS,
      &                   KN,PVALUES,KDIM1,KDIM2,
-     &                   LDQC,LDBIAS,KOFFSET,PDEWP,KDPFLG  )
+     &                   LDQC,LDBIAS,KOFFSET,
+     &                   PDEWP,KDPFLG,LDBIASCVT)
 
 !**** SUBROUTINE GETDEWP - GET DEW POINT AND ITS FLAG
 
@@ -18,25 +19,27 @@
 !        CALL GETDEWP(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
 !                     KFLPOS,KSBPOS,
 !                     KN,PVALUES,KDIM1,KDIM2,
-!                     LDQC,LDBIAS,KOFFSET,PDEWP,KDPFLG  )
+!                     LDQC,LDBIAS,KOFFSET,
+!                     PDEWP,KDPFLG,LDBIASCVT)
 !     WHERE:
-!            KBOBTYP = BUFR OBS. TYPE
-!            KBCDTYP = BUFR CODE TYPE
-!            KBOTSQNO= BUFR OBS. TYPE SQ. NO.
-!            KFLPOS  = FLAG POS.
-!            KSBPOS  = SUB. VALUES POS.  
-!            KN      = BUFR REPORT SQ. NO.  
-!            KBCDSQNO= BUFR CODE TYPE SQ. NO.
-!            PVALUES = EXPANDED VALUES
-!            KDIM1   = DIMENSION 1
-!            KDIM2   = DIMENSION 2
-!            LDQC    = QC INDICATOR
-!            LDBIAS  = BIAS CORRECTION INDICATOR
-!            KOFFSET = LOOKUP TABLE OFFSET
-!            PDEWP   = DEW POINT
-!            KDPFLG  = DEW POINT FLAG
+!            KBOBTYP  = BUFR OBS. TYPE
+!            KBCDTYP  = BUFR CODE TYPE
+!            KBOTSQNO = BUFR OBS. TYPE SQ. NO.
+!            KFLPOS   = FLAG POS.
+!            KSBPOS   = SUB. VALUES POS.  
+!            KN       = BUFR REPORT SQ. NO.  
+!            KBCDSQNO = BUFR CODE TYPE SQ. NO.
+!            PVALUES  = EXPANDED VALUES
+!            KDIM1    = DIMENSION 1
+!            KDIM2    = DIMENSION 2
+!            LDQC     = QC INDICATOR
+!            LDBIAS   = BIAS CORRECTION INDICATOR
+!            KOFFSET  = LOOKUP TABLE OFFSET
+!            PDEWP    = DEW POINT
+!            KDPFLG   = DEW POINT FLAG
+!            LDBIASCVT= DEW POINT FLAG
 
-!        GETDEWP IS CALLED BY SUBROUTINE
+!        GETDEWP IS CALLED BY SUBROUTINES:
 
 !     METHOD
 !     ------
@@ -109,7 +112,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IDEWP ,
-     &   ZDEWP ,IDPFLG)
+     &   ZDEWP ,IDPFLG,LDBIASCVT)
         PDEWP  = ZDEWP
         KDPFLG = IDPFLG
 !*
@@ -140,7 +143,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IDEWP ,
-     &   ZDEWP ,IDPFLG)
+     &   ZDEWP ,IDPFLG,LDBIASCVT)
         PDEWP  = ZDEWP
         KDPFLG = IDPFLG
 !*
@@ -164,7 +167,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IDEWP ,
-     &   ZDEWP ,IDPFLG)
+     &   ZDEWP ,IDPFLG,LDBIASCVT)
         PDEWP  = ZDEWP
         KDPFLG = IDPFLG
 !*

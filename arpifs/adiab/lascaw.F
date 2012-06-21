@@ -82,7 +82,7 @@
 !          PVCUICO - Denominators of the vertical cubic interpolation
 !                    coefficients
 !          KRLEVX  - Dimension of KVAUTF and KVAUTN.
-!          PVRLEVX - FLOAT(KRLEVX).
+!          PVRLEVX - REAL(KRLEVX).
 
 !        OUTPUT:
 !          PDLAT   - weight (distance) for horizontal interpolation

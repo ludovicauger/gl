@@ -6,7 +6,7 @@
      &           PU1,PV1,PU2,PV2,PFI2,PT1,PT2,PQ1,PQ2,PRH2,PR,PQL1,
      &           PQI1,PQA1,PSPD1,PWW1,PQL2,PQI2,PQA2,PSPD2,PWH2,PWF2,
      &           PCP,PKAPA,PV00,PDTDZSG,LDSPCH,LDNEIG1,LDNEIG2,LDOBS,
-     &           LDPDEP,LDWHALF,LDWFULL,PEPS2)
+     &           LDHUM,LDWAT,LDICE,LDCFR,LDPDEP,LDWHALF,LDWFULL,PEPS2)
 
 !**** *AVAL* - Arpege - Vertical - Arpege - Liasion.
 
@@ -76,6 +76,13 @@
 !                                         : .TRUE. : PFI2, PEORG outputs,
 !                                           .FALSE.: Standard output,
 !                                           PFI2, PEORG filled by 0.
+!                               LDHUM     : pp of specific moisture requested
+!                               LDWAT     : pp of liquid water requested
+!                               LDICE     : pp of ice requested
+!                               LDCFR     : pp of cloud fraction requested
+!                               LDPDEP    : pp of NH pressure departure requested
+!                               LDWHALF   : pp of NH vertic. velocity at half levels requested
+!                               LDWFULL   : pp of NH vertic. velocity at full levels requested
 ! -----------------------------------------------------------------------
 !                               PT2       : TEMPERATURE SYSTEM 2.
 !                               PQ2       : SPECIFIC. HUM. SYSTEM 2.
@@ -135,10 +142,9 @@
 !        Modified : 95-02-13 by Radmila Bubnova (NH variables)
 !    R. El Khatib : 97-06-02  3 NH fields
 !    R. El Khatib : 98-09-01 Remove unused arg. PTS00
+!    R. El Khatib : 98-12-11 Cleanup pp of liquid water
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : LGPL     ,LGPI     ,LGPA     ,LSPL     ,
-     &            LSPI     ,LSPA
       USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,
      &            RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,
      &            RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,
@@ -148,6 +154,8 @@
 
       IMPLICIT LOGICAL (L)
 
+      LOGICAL, INTENT(IN) :: LDHUM,   LDWAT,   LDICE,   LDCFR,   LDPDEP
+      LOGICAL, INTENT(IN) :: LDWHALF, LDWFULL
 
 ! INPUT - SYSTEM 1 :  DECLARATION.
 
@@ -342,10 +350,10 @@
           DO JROF = KSTART,KPROF
             ZUE(JROF,JLEV) = PU1(JROF,JLEV)
             ZVE(JROF,JLEV) = PV1(JROF,JLEV)
-            IF(LSPL.OR.LGPL) THEN
+            IF(LDWAT) THEN
               ZQLE(JROF,JLEV) = PQL1(JROF,JLEV)
             ENDIF
-            IF(LSPI.OR.LGPI) THEN
+            IF(LDICE) THEN
               ZQIE(JROF,JLEV) = PQI1(JROF,JLEV)
             ENDIF
             IF(LDPDEP) THEN
@@ -429,7 +437,7 @@
 
       ENDIF
 
-      IF(LSPL.OR.LGPL) THEN
+      IF (LDWAT) THEN
 
 !*          2.7   LIQUID WATER 1 ---> POST PROC. ---> 2
 
@@ -439,7 +447,7 @@
 
       ENDIF
 
-      IF(LSPI.OR.LGPI) THEN
+      IF (LDICE) THEN
 
 !*          2.8   ICE 1 ---> POST PROC. ---> 2
 
@@ -449,7 +457,7 @@
 
       ENDIF
 
-      IF(LSPA.OR.LGPA) THEN
+      IF (LDCFR) THEN
 
 !*          2.9   CLOUD COVER 1 ---> POST PROC. ---> 2    
         CALL PPQ(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,ILEVB,
@@ -666,7 +674,7 @@
 
         ENDIF
 
-        IF(LSPL.OR.LGPL) THEN
+        IF (LDWAT) THEN
 
 !*          3.9.3   LIQUID WATER E ---> POST PROC. ---> ZWORK
 
@@ -685,7 +693,7 @@
 
         ENDIF
 
-        IF(LSPI.OR.LGPI) THEN
+        IF (LDICE) THEN
 
 !*          3.9.5   ICE  E ---> POST PROC. ---> ZWORK
 

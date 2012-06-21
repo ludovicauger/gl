@@ -1,4 +1,4 @@
-      SUBROUTINE COBSAD(KGL1,KGL2,KSTART,KPROF,KSTGLO,PB1,PGM
+      SUBROUTINE COBSAD(KGL1,KGL2,KSTART,KPROF,KSTGLO,KOBB1,PB1,PGM
      &                 ,PUT,PVT,PTT,PQT,PO3T,PSPT
      &                 ,PLT,PIT,PAT)
 
@@ -45,6 +45,7 @@
       USE YOMDPHY  , ONLY : NGP      ,NVRADF
       USE YOMCT0   , ONLY : NCONF    ,LMLTSK   ,LOBSC1   ,
      &            LRPLANE  ,LMESSP
+!     USE YOMCT0B  , ONLY : LECMWF
       USE YOMECTAB , ONLY : NTSLOTNO
       USE YOEPHY   , ONLY : LEPHYS
       USE YOMSC2   , ONLY : NSTABUF  ,NDIST    ,NDIEND   ,NCIST    ,
@@ -55,20 +56,16 @@
       IMPLICIT LOGICAL (L)
 
       REAL PGM(NPROMA)
-      REAL PB1(NPROMA,NFLDOBB1,NOBB1)
+      REAL PB1(NPROMA,NFLDOBB1,KOBB1)
       REAL PSPT(NPROMA)
       REAL, DIMENSION(NPROMA,NFLEVG) ::
      &      PUT,PVT,PTT,PQT,PO3T,PLT,PIT,PAT
 
       REAL ZPARITY(NFLDOBB1), ZGM(NPROMA), ZGP(NPROMA,NGP)
 
-      INTERFACE
-#include "mfindbuf.h"
-#include "mdonebuf.h"
-      END INTERFACE
 !    -------------------------------------------------------------------
 !*       1.    SET-UP.
-!              -------
+!              ------
 
       IPCT = NLATPBF(KGL1)
       IF (LMESSP) THEN
@@ -85,7 +82,7 @@
 
 !    -------------------------------------------------------------------
 !*       2.    Interface to global arrays.
-!              ---------------------------
+!              --------------------------
 
 !*       2.1   PREPARE MAPPING FACTOR
 
@@ -123,21 +120,20 @@
 !      IOBB1EM = IOBB1AL  +1
 !      IOBB1LS = IOBB1EM  +1
 !      IOBB1VG = IOBB1LS  +1
-!      IOBB1PRW= IOBB1VG  +1
-!      IOBB1PRS= IOBB1PRW +1
 !      IF (LSOLV) THEN
-!        IOBB1ARG= IOBB1PRS +1
-!        IOBB1SAB= IOBB1ARG +1
-!        IOBB1HV = IOBB1SAB +1
-!        IOBB1Z0H= IOBB1HV  +1
+!        IOBB1ARG = IOBB1PRS +1
+!        IOBB1SAB = IOBB1ARG +1
+!        IOBB1HV  = IOBB1SAB +1
+!        IOBB1Z0H = IOBB1HV  +1
 !      ENDIF
 
 !        2.3.0 INITIALIZE SURFACE FIELDS
 
       ZGP(:,:)=0.
+
 !     ------------------------------------------------------------------
-!*       4.    LATERAL BOUNDARY EXTRAPOLATIONS.
-!              --------------------------------
+!*       3.    LATERAL BOUNDARY EXTRAPOLATIONS.
+!              -------------------------------
 
       IF (.NOT.LMESSP) THEN
 
@@ -174,7 +170,7 @@
 
 !    -------------------------------------------------------------------
 !*       4.    FILL OBBUFFERS.
-!              ---------------
+!              --------------
 
 !*       4.1   COPY
 !              WIND : MAP FACTOR (V.Casse)
@@ -235,12 +231,17 @@
 !       Orography & Coriolis factor are constants
 
 !        DO JROF = IST , IEND
-!          Note: there is no AD code for Canari obs, nor for LSOLV fields
-!          ZGP(JROF,MTSLNU0)=ZGP(JROF,MTSLNU0)+PB1(JROF,IOBB1TS,IB1)
-!          ZGP(JROF,MQLINU0)=ZGP(JROF,MQLINU0)+PB1(JROF,IOBB1WS,IB1)
+!          IF (LECMWF) THEN
+!            ZGP(JROF,MTSLNU0)=ZGP(JROF,MTSLNU0)+PB1(JROF,IOBB1TS,IB1)
+!            ZGP(JROF,MQLINU0)=ZGP(JROF,MQLINU0)+PB1(JROF,IOBB1WS,IB1)
+!          ELSE
+!            ZGP(JROF,MTRENU0)=ZGP(JROF,MTRENU0)+PB1(JROF,IOBB1TS,IB1)
+!            ZGP(JROF,MWRENU0)=ZGP(JROF,MWRENU0)+PB1(JROF,IOBB1WS,IB1)
+!          ENDIF
 !          ZGP(JROF,MFSNNU0)=ZGP(JROF,MFSNNU0)+PB1(JROF,IOBB1SN,IB1)
 !          ZGP(JROF,MVFZ0F )=ZGP(JROF,MVFZ0F )+PB1(JROF,IOBB1Z0,IB1)
-!C          Note: WL,ALBF,EMISF,FITM and FVEG are constants
+!          Note: there is no AD code for Canari obs, nor for LSOLV fields
+!          Note: WL,ALBF,EMISF,FITM and FVEG are constants
 !        ENDDO
 !      ENDIF
 
@@ -257,7 +258,7 @@
 
 !    -------------------------------------------------------------------
 !*       5.    READ SURFACE FIELDS.
-!              --------------------
+!              -------------------
 
 !               TL/AD note :
 !      The gridpoint fields are not yet part of the control variable.

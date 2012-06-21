@@ -1,4 +1,4 @@
-      SUBROUTINE GETPREDTL(NX,KNPF,KLENPF,PROF,PROF5,PRED)
+      SUBROUTINE GETPREDTL(NX,KNPF,PAV,PSSV,PAV5,PRED)
 
 ! ROUTINE.
 ! --------
@@ -12,15 +12,15 @@
 
 ! INTERFACE.
 ! ----------
-!     CALL GETPREDTL(NX,KNPF,KLENPF,PROF5,PRED)
+!     CALL GETPREDTL(NX,KNPF,PAV,PSSV,PAV5,PRED)
 
 ! INPUT.
 ! ------
 !   NX        - Number of bias predictors used
 !   KNPF      - Number of profile vectors
-!   KLENPF    - Length of each profile vector
-!   PROF      - TL array of profile vectors
-!   PROF5     - Array of profile vectors
+!   PAV       - TL array of air variable profiles
+!   PSSV      - TL of array of surface skin variables
+!   PAV5      - Array of air variable profiles
 
 ! OUTPUT.
 ! -------
@@ -37,9 +37,10 @@
 
 !  Dummy Variables
 
-      INTEGER, INTENT(IN)  :: NX, KNPF, KLENPF
-      REAL,    INTENT(IN)  :: PROF(KLENPF,KNPF)
-      REAL,    INTENT(IN)  :: PROF5(KLENPF,KNPF)
+      INTEGER, INTENT(IN)  :: NX, KNPF
+      REAL,    INTENT(IN)  :: PAV(JPRTLEV,JPRTAV,KNPF)
+      REAL,    INTENT(IN)  :: PSSV(JPRTSSV,KNPF)
+      REAL,    INTENT(IN)  :: PAV5(JPRTLEV,JPRTAV,KNPF)
       REAL,    INTENT(OUT) :: PRED(NX,KNPF)
 
 !  Common Blocks
@@ -70,21 +71,18 @@
 
 !    Get model profile variables
 
-        temp5(1:JPRTLEV,JPF) = PROF5(1:JPRTLEV,JPF)
-        hum5(JPRTLEV-JPHUMLV+1:JPRTLEV,JPF) =
-     *             EXP(PROF5(JPRTLEV+1:JPRTLEV+JPHUMLV,JPF))/1000.0
-        hum5(1:JPRTLEV-JPHUMLV,JPF) = 0.0
+        temp5(1:JPRTLEV,JPF) = PAV5(1:JPRTLEV,1,JPF)
+        hum5(1:JPRTLEV,JPF)  = PAV5(1:JPRTLEV,2,JPF)
 
         tv5(:,JPF) = temp5(:,JPF)/(1.0 - 0.6*hum5(:,JPF))
 
 !    Get model profile TL variables
 
-        temp(1:JPRTLEV,JPF) = PROF(1:JPRTLEV,JPF)
-        hum(JPRTLEV-JPHUMLV+1:JPRTLEV,JPF) =
-     *               hum5(JPRTLEV-JPHUMLV+1:JPRTLEV,JPF)
-     *             * PROF(JPRTLEV+1:JPRTLEV+JPHUMLV,JPF)
-        hum(1:JPRTLEV-JPHUMLV,JPF) = 0.0
-        T_skin(JPF) = PROF(IOFS+3,JPF)
+        temp(1:JPRTLEV,JPF) = PAV(1:JPRTLEV,1,JPF)
+        hum(1:JPRTLEV,JPF) =
+     *      hum5(1:JPRTLEV,JPF) * PAV(1:JPRTLEV,2,JPF)
+
+        T_skin(JPF) = PSSV(1,JPF)
 
 !    TL of temperatures to virtual temperatures
 

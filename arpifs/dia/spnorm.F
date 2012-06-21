@@ -142,7 +142,7 @@
 
 !*       1.    Initialisations.
 !              ----------------
-
+      CALL GSTATS(12,0)
 !     Determine level of output diagnostics
 
       LLPRTAV=NSPPR.GE.0
@@ -224,6 +224,8 @@
 !*       3.    Gather all local contributions on PE1 (Message Passing)
 !              -------------------------------------------------------
 
+      CALL GSTATS(12,2)
+      CALL GSTATS(56,0)
       CALL COMMSPNORM(IAUXVAR,LLPRTAL,LLCOROG,
      &                ZNVOR  ,ZNVORG  ,ZMVOR  ,ZMVORG,
      &                ZNDIV  ,ZNDIVG  ,ZMDIV  ,ZMDIVG,
@@ -235,6 +237,8 @@
      &                ZNAUX  ,ZNAUXG  ,ZMAUX  ,ZMAUXG,
      &                ZNTHEDE,ZNTHEDEG,ZMTHEDE,ZMTHEDEG,
      &                ZNSPDE ,ZNSPDEG ,ZMSPDE ,ZMSPDEG)
+      CALL GSTATS(56,1)
+      CALL GSTATS(12,3)
 
 !     ------------------------------------------------------------------
 
@@ -727,6 +731,7 @@
       IF (LLCOROG) CALL FLUSH(NULOUT)
 
       LLCOROG=.FALSE.
+      CALL GSTATS(12,1)
 
 !     ------------------------------------------------------------------
 

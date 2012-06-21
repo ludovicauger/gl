@@ -13,6 +13,8 @@ C     Arguments : KREP   (Sortie) ==> Code-reponse du sous-programme;
 C                 KNUMER (Entree) ==> Numero d'Unite Logique concernee;
 C                 LDERFA (Entree) ==> Option d'Erreur Fatale (Vrai=oui).
 C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C

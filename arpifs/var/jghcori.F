@@ -86,7 +86,7 @@
             PSPQ(JLV,JNM) = PSPQ(JLV,JNM)/FGSCNM(ILV+3*NFLEVG,IN)
           ENDIF  
           IF (LSPO3) THEN
-            PSPO3(JLV,JNM) = PSPO3(JLV,JNM)/FGSCNM(ILV+4*NFLEVG,IN)
+            PSPO3(JLV,JNM) = PSPO3(JLV,JNM)/FGSCNM(ILV+5*NFLEVG+1,IN)
           ENDIF
         ENDDO
       ENDDO

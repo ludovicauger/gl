@@ -233,7 +233,7 @@
         enddo
       enddo
 
-!       8. Solve for the elements of the covariance matrix
+!       8. Solve for the elements of the inverse covariance matrix
 
       do jj=1,NSKFVECS
         SKFMAT(jj) = zzvecs(jj)
@@ -249,10 +249,22 @@
 
       WRITE (NULOUT,*) 'Inverse covariance matrix for the subspace:'
       do jj=1,NSKFVECS
-        zwork1(:) = dvsection (SKFMAT(jj),1,NSKFVECS)
-        zU(1:jj,jj) = zwork1(1:jj)
+        zU(:,jj) = dvsection (SKFMAT(jj),1,NSKFVECS)
         WRITE (NULOUT,*) 'column ',jj,':'
-        WRITE (NULOUT,*) zwork1(:)
+        WRITE (NULOUT,*) zU(:,jj)
+        if (zU(jj,jj).le.0.) then
+          write (NULOUT,*) 'Error: non-positive diagonal element'
+          call ABOR1 ('SUSKF: non-positive diagonal element')
+        endif
+      enddo
+
+!       8.5 Explicitly symmetrize
+
+      do jj=1,NSKFVECS
+        do ji=1,jj-1
+          zU(ji,jj) = 0.5*(zU(ji,jj) + zU(jj,ji))
+          zU(jj,ji) = zU(ji,jj)
+        enddo
       enddo
 
       itries=4

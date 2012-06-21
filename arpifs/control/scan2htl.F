@@ -6,7 +6,7 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,NFFTCR   ,LMLTSK   ,
      &            LIOFOU1  ,LIOTMDT  ,LIODTND  ,LIOFOU15 ,LIOGPP   ,
-     &            LSLAG    ,LMLTTH   ,LMESSP   ,LALLOPR
+     &            LSLAG    ,LMESSP   ,LALLOPR
       USE YOMFFT   , ONLY : NFFTW
       USE YOMMUL   , ONLY : NTSKCA   ,MLAT     ,NSTKSZ   ,NSTKINC
       USE YOMIOS   , ONLY : LTRACEIO ,NIOFOU1  ,NIOFOU15 ,NBLIOIFB5,
@@ -52,7 +52,6 @@
 !                  MIOCREC - MIO routine (see doc)
 !                  MIOPRTAB- MIO routine (see doc)
 !                  MIOBLDIN- MIO routine (see doc)
-!                  USER_CLOCK - timing
 
 !     Reference.
 !     ----------
@@ -72,6 +71,7 @@
 !        Modified : 95-12-05 F. Bouttier (alloc trajectory obs arrays)
 !        Modified : 96-02-20 L.Isaksen (Message Passing option added)
 !        Modified : 97-10-02 D. Dent   (replace SECOND by USER_CLOCK)
+!        Modified : 98-06-16 C. Temperton (TL of semi-Lagrangian)
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
 !     ------------------------------------------------------------------
@@ -79,12 +79,7 @@
       IMPLICIT LOGICAL(L)
 
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
-
       CHARACTER*9 CDCONF
-      CHARACTER*8 CLINFO
       INTEGER IADDRESS(NDGL),IRECLEN(NDGL)
       REAL,ALLOCATABLE :: ZSLBUF1(:,:,:)
       REAL,ALLOCATABLE :: ZSLBUF2(:,:,:)
@@ -213,12 +208,6 @@
 
 !*    1.3   MULTI-TASKING
 
-      IF(LMLTTH) THEN
-        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(103,CLINFO)
-      ENDIF
       IWORK=NDLSUR*NFFTW*NFFTCR
       MLAT=NDGSA-1
       IF(LMLTSK) THEN
@@ -227,11 +216,11 @@
           NTSKCA(5,JROC)=NSTKSZ
           NTSKCA(7,JROC)=NSTKINC
           CALL TSKSTART(NTSKCA(1,JROC),SCAN2MTL,CDCONF,IWORK,
-     &     ZSLBUF2,IBLOCKS,ISLB2,IOBB1,ZOBBUF1,ZOBBUF5 )
+     &     ZSLBUF1,ZSLBUF2,IBLOCKS,ISLB1,ISLB2,IOBB1,ZOBBUF1,ZOBBUF5 )
         ENDDO
 
-        CALL SCAN2MTL(CDCONF,IWORK,ZSLBUF2,IBLOCKS,
-     &   ISLB2,IOBB1,ZOBBUF1,ZOBBUF5)
+        CALL SCAN2MTL(CDCONF,IWORK,ZSLBUF1,ZSLBUF2,IBLOCKS,
+     &   ISLB1,ISLB2,IOBB1,ZOBBUF1,ZOBBUF5)
 
         DO JROC=1,NTASKS-1
           CALL TSKWAIT(NTSKCA(1,JROC))
@@ -246,8 +235,8 @@
           ENDDO
         ENDIF
       ELSE
-        CALL SCAN2MTL(CDCONF,IWORK,ZSLBUF2,IBLOCKS,
-     &   ISLB2,IOBB1,ZOBBUF1,ZOBBUF5)
+        CALL SCAN2MTL(CDCONF,IWORK,ZSLBUF1,ZSLBUF2,IBLOCKS,
+     &   ISLB1,ISLB2,IOBB1,ZOBBUF1,ZOBBUF5)
       ENDIF
 
 !*    1.4   RELEASE SPACE
@@ -261,14 +250,8 @@
       IF(LALLOPR.AND.ALLOCATED(ZOBBUF5)) WRITE(NULOUT,9991) 'ZOBBUF5  '
       IF(ALLOCATED(ZOBBUF5)) DEALLOCATE(ZOBBUF5)
 
-!*    1.5   MULTI-TASKING/IO DIAGNOSTICS
+!*    1.5   IO DIAGNOSTICS
 
-      IF(LMLTTH) THEN
-        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(104,CLINFO)
-      ENDIF
       IF(LTRACEIO) THEN
         CALL MIOPRTAB(0,0)
       ENDIF

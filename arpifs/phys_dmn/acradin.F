@@ -36,7 +36,6 @@
 ! -   INPUT ARGUMENTS.
 !     -------------------
 
-
 !-----------------------------------------------------------------------
 ! NOTA:    LA DOCUMENTATION DES AUTRES VARIABLES EN ENTREE ET(OU) SORTIE
 !              EST DANS LE CODE D'APLPAR.
@@ -50,6 +49,7 @@
 !        CALL ABOR1 (en cas de variable non initialisee)
 !        CALL RADINT (calcul des flux physiques)
 !        CALL RADINT15 (calcul des flux physiques : cycle 15 fige)
+!        CALL RFMR     (calcul des flux physiques : cycle 15 fige DM)
 !        CALL RADDIAG (diagnostics FMR)
 !        CALL RADDIAG15 (diagnostics FMR : version figee cycle 15)
 
@@ -71,18 +71,16 @@
 !        96-08, Ph. Dandin - Les emissivites contiennent les flux LW
 !        97-05, M. Deque (d'apres Ph. Dandin) gel de FMR               
 !        98-01, M. Deque - mise en place du verrou                     
-
+!        98-07, JPh. Piedelievre - memoire distribuee
 !-----------------------------------------------------------------------
-
 
       USE YOMPHY   , ONLY : LRAYFM   ,LRAYFM15 
       USE YOMPRAD  , ONLY : NRIMAX
+      USE YOMCT0   , ONLY : LMESSP
 
       IMPLICIT LOGICAL (L)
 
-
       LOGICAL LDLAND(KLON)
-
       CHARACTER*7 CDLOCK
       REAL PEMIS(KLON),PALBD(KLON,2),PALBP(KLON,2)
       REAL PGEMU(KLON),PMU0(KLON)
@@ -101,7 +99,6 @@
       REAL PQO3(KLON,KLEV)
       REAL PAER(KLON,KLEV,5)
       REAL PWORK(KWORK)
-
 
 ! - 2D (0:KLEV) FLUXES .
 
@@ -137,17 +134,16 @@
       REAL  ZECPO3(KLON,KLEV)
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-      IF(CDLOCK.NE.'ACRADIN') CALL ABOR1('ACRADIN:BAD NUMB OF ARGS!')
-
+      IF (CDLOCK.NE.'ACRADIN') CALL ABOR1('ACRADIN:BAD NUMB OF ARGS!')
 
 !  FULL RADIATION COMPUTATIONS
 
       ISPROMA=0
       DO JGL=KGL1,KGL2
-        ISPROMA=ISPROMA+NRIMAX(JGL,1)
+       ISPROMA=ISPROMA+NRIMAX(JGL,1)
       ENDDO
 
-      IF(LRAYFM)THEN
+      IF (LRAYFM) THEN
         CALL RADINT
      &   ( KIDIA  , KFDIA , KGL1   , KGL2   , KLON
      &   , KTDIA  , KLEV  , KRPROMA, ISPROMA, KMODE , KFLUX , KRAD
@@ -161,8 +157,20 @@
      &   , PTS    , PWORK , KWORK
      &   , PEMTD  , PEMTU , PTRSO
      &   , ZTH    , ZCTRSO, ZCEMTR, ZTRSOD)
-      ELSEIF(LRAYFM15)THEN
-        CALL RADINT15
+      ELSEIF (LRAYFM15) THEN
+        IF (LMESSP) THEN
+         CALL RFMR
+     &   ( KIDIA  , KFDIA  , KLON , KTDIA, KLEV
+     &   , KMODE  , KFLUX , KRAD
+     &   , PALBD  , PALBP , PAPRS , PAPRSF, PCCO2, PNEB
+     &   , PQO3   , PAER
+     &   , PDELP  , PEMIS , PGEMU , PMU0  , PQ   , PQSAT
+     &   , PQICE  , PQLI  , PITM  , PT    , PTS
+     &   , PEMTD  , PEMTU , PTRSO
+     &   , ZTH    , ZCTRSO, ZCEMTR, ZTRSOD
+     &   , PFRTHC , PFRTH , PFRSOC, PFRSO)
+        ELSE
+         CALL RADINT15
      &   ( KIDIA , KFDIA  , KGL1  , KGL2  , KLON , KTDIA, KLEV
      &   , KRPROMA, ISPROMA
      &   , KMODE  , KFLUX , KRAD
@@ -174,13 +182,12 @@
      &   , PQICE  , PQLI  , PITM  , PT    , PTS  , PWORK, KWORK
      &   , PEMTD  , PEMTU , PTRSO
      &   , ZTH    , ZCTRSO, ZCEMTR, ZTRSOD)
+        ENDIF
       ENDIF
-
 
 !  PERFORM RADIATION DIAGNOSTICS
 
-
-      IF(LRAYFM)THEN
+      IF (LRAYFM) THEN
         CALL RADDIAG
      &   ( KIDIA , KFDIA , KGL1  , KGL2  , KLON  , KLEV
      &   , LDLAND
@@ -191,7 +198,7 @@
      &   , PEMTD , PEMTU , PTRSO
      &   , PFRTHC, PFRTH , PFRSOC, PFRSO
      &   , ZTH   , ZCTRSO, ZCEMTR  )
-      ELSEIF(LRAYFM15)THEN
+      ELSEIF (LRAYFM15.AND.(.NOT.LMESSP)) THEN
         CALL RADDIAG15
      &   ( KIDIA , KFDIA , KGL1  , KGL2  , KLON  , KLEV
      &   , LDLAND

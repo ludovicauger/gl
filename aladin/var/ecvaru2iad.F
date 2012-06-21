@@ -40,6 +40,7 @@
 !        Original: 97:05:15
 !        Modified: 97:11:13  A. Horanyi : phasing with ARPEGE
 !        Modified: 98:07:08  C. Soci    : phasing with cy19 of ARPEGE
+!        Modified: 98:12:10  C.Fischer - phasing with cy20 (mysetb -> mysetn)
 !     ------------------------------------------------------------------
 #endif
       USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   ,NSMAX    ,
@@ -48,7 +49,7 @@
       USE YEMLAP   , ONLY : MVALUE
       USE YOMSP    , ONLY : SPT      ,SPSP     ,SPO3
       USE YOMJG    , ONLY : FP2TPS
-      USE YOMMP    , ONLY : MYSETB   ,NPTRSV   ,NSPEC2V
+      USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
 
       IMPLICIT LOGICAL(L)
 
@@ -77,8 +78,8 @@
 !           ------------------------------
 
       DO JSP=1,NSPEC2V
-        IN=NVALUE(JSP+NPTRSV(MYSETB)-1)
-        IM=MVALUE(JSP+NPTRSV(MYSETB)-1)
+        IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
+        IM=MVALUE(JSP+NPTRSV(MYSETN)-1)
         IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
 
         ZTPS(1:NFLEVG) = ZSPTG(1:NFLEVG,JSP)

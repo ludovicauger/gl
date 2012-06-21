@@ -44,18 +44,24 @@
 !        Modified ; 95-06-06 L.Isaksen : Reordering of spectral arrays
 !        Modified : 96-02-02 L.Isaksen : Message passing option added
 !        Modified : 97-12-12 M.Fisher  : Collected routines into a module
+!        Modified : 98-07-03 E.Andersson TOVS control variable
 !     ------------------------------------------------------------------
 
+      USE YOMDIMO  , ONLY : NOBTOVG  ,NOBTOV
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NSPEC2G  ,
      &            NSPEC2   ,NS3D     ,NS2D
       USE YOMCT0   , ONLY : NCONF    ,NPROC
-      USE YOMMP    , ONLY : MYLEVS   ,NPSP     ,MYSETA   ,NPROCM
+      USE YOMMP    , ONLY : MYLEVS   ,NPSP     ,MYSETA   ,NPROCM   ,
+     &            MYPROC
       USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,NVA3D    ,NVA2D    ,
-     &                      NVATRU   ,SCALP    ,SCALP_DV
+     &                      NVATRU   ,SCALP    ,SCALP_DV ,
+     &                      NVATOV   ,NVATOVV
       USE YOMLAP   , ONLY : NSPINDXG ,NVAINDX  ,NSPZERO,NASM0
       USE YOMLUN   , ONLY : NULOUT
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR  ,SPDIV
+      USE YOMTVRAD , ONLY : TOVSCVX  ,NVATOVINDX,NVATOVOFF
       USE YOM_DISTRIBUTED_VECTORS
+      USE YOMVAR   , ONLY : LTOVSCV
 
       IMPLICIT NONE
 
@@ -121,11 +127,14 @@
           REAL, INTENT(IN) :: PVAZX(NVADIM)
           REAL ZSPA3(NFLEVG,NSPEC2G,NS3D)
           REAL ZSPA2(NSPEC2G,NS2D)
+          REAL, ALLOCATABLE :: ZTOVSCVX(:,:)
           INTEGER J, IOFF, JFIE, IST, JLEV, JNM, JN, I, JLLOC, ILEV,
      &            JSP
           LOGICAL LL2DIMO
 !     ------------------------------------------------------------------
 
+
+          IF(LTOVSCV) ALLOCATE(ZTOVSCVX(NOBTOVG,NVATOVV))
 
 !     2.2   PARTICULAR CASE FOR 2D MODELS
 !           -----------------------------
@@ -147,7 +156,6 @@
               IOFF  = IOFF+NFLEVG*NVAFRE
               DO JLEV=1,NFLEVG
                 IST = IST+1
-!DIR$ IVDEP
                 DO JNM=1,NVAFRE
                   ZSPA3(JLEV,NSPINDXG(JNM),JFIE)=
      &               PVAZX(IST+(JNM-1)*NFLEVG)
@@ -174,16 +182,12 @@
           I=IOFF
           DO JFIE=1,NS2D
             IF (NVA2D(JFIE).EQ.1) THEN
-!DIR$ IVDEP
-!OCL NOVREC
               DO JNM=1,NVAFRE
                 I=I+1
                 ZSPA2(NSPINDXG(JNM),JFIE)=PVAZX(I)
               ENDDO
             ELSE
               IF (LL2DIMO) THEN
-!DIR$ IVDEP
-!OCL NOVREC
                 DO JNM=1,NVAFRE
                   ZSPA2(NSPINDXG(JNM),JFIE)=0.
                 ENDDO
@@ -197,6 +201,18 @@
             ENDDO
           ENDDO
 
+!     4.1   TOVS CONTROL VARIABLE
+          IF(LTOVSCV) THEN
+            DO JFIE=1,NVATOVV
+              IOFF=I
+              DO J=1,NOBTOVG
+                I=I+1
+                ZTOVSCVX(J,JFIE)=PVAZX(IOFF+NVATOVINDX(J))
+              ENDDO
+            ENDDO
+          ENDIF
+
+!     4.2   CHECK NVADIM
           IF(I.NE.NVADIM)THEN
             WRITE(NULOUT,FMT='('' ERROR CAIN '',2I6)')I,NVADIM
             CALL ABOR1('CAIN: ABOR1 CALLED')
@@ -210,7 +226,6 @@
               IF(NVA3D(JFIE).EQ.1)THEN
                 DO JLLOC=1,NFLEVL
                   ILEV=MYLEVS(JLLOC)
-!OCL NOALIAS
                   DO JSP=1,NSPEC2
                     SPA3(JLLOC,JSP,JFIE)=ZSPA3(ILEV,NVAINDX(JSP),JFIE)
                   ENDDO
@@ -227,11 +242,18 @@
             IF (NPSP.EQ.1) THEN
               DO JFIE=1,NS2D
                 IF (NVA2D(JFIE).EQ.1) THEN
-!OCL NOALIAS
                   DO JSP=1,NSPEC2
                     SPA2(JSP,JFIE)=ZSPA2(NVAINDX(JSP),JFIE)
                   ENDDO
                 ENDIF
+              ENDDO
+            ENDIF
+
+            IF(LTOVSCV) THEN
+              DO JFIE=1,NVATOVV
+                DO J=1,NOBTOV
+                  TOVSCVX(J,JFIE)=ZTOVSCVX(J+NVATOVOFF(MYPROC),JFIE)
+                ENDDO
               ENDDO
             ENDIF
           ENDIF
@@ -241,6 +263,7 @@
             SPVOR(1:NFLEVL,NASM0(0))=0.
             SPDIV(1:NFLEVL,NASM0(0))=0.
           ENDIF
+          IF(LTOVSCV) DEALLOCATE(ZTOVSCVX)
 
           RETURN
         END SUBROUTINE CAIN_HELPER
@@ -264,16 +287,25 @@
           INTEGER, INTENT(IN)  :: KSTART,KEND
           REAL ZSPA3(NFLEVG,NSPEC2G,NS3D)
           REAL ZSPA2(NSPEC2G,NS2D)
-          INTEGER IOFF, JFIE, IST, JLEV, JNM, I
+          REAL, ALLOCATABLE :: ZTOVSCVX(:,:)
+          INTEGER IOFF,JFIE,IST,JLEV,JNM,I,J,IT
+          REAL ZDUM
 !     ------------------------------------------------------------------
 
 !     1.    GATHER GLOBAL SPECTRAL FIELDS ON EACH PE
 !           ----------------------------------------
+          IF(LTOVSCV) ALLOCATE(ZTOVSCVX(NOBTOVG,NVATOVV))
+
           IF (NPROC.GT.1) THEN
-            CALL GATHERSPA(ZSPA3,ZSPA2)
+            IF(LTOVSCV) THEN
+              CALL GATHERSPA(ZSPA3,ZSPA2,ZTOVSCVX)
+            ELSE
+              CALL GATHERSPA(ZSPA3,ZSPA2,ZDUM)
+            ENDIF
           ELSE
             ZSPA3(:,:,:)=SPA3(:,:,:)
             ZSPA2(:,:)=SPA2(:,:)
+            IF(LTOVSCV) ZTOVSCVX(:,:)=TOVSCVX(:,:)
           ENDIF
 !     ------------------------------------------------------------------
 
@@ -311,10 +343,26 @@
             ENDIF
           ENDDO
 
+!     3.1   TOVS CONTROL VARIABLE
+          IF(LTOVSCV) THEN
+            DO JFIE=1,NVATOVV
+              IOFF=I
+              DO J=1,NOBTOVG
+                I=I+1
+                IT=IOFF+NVATOVINDX(J)
+                IF (IT.GE.KSTART .AND. IT.LE.KEND)
+     &            PVAZX(IT)=ZTOVSCVX(J,JFIE)
+              ENDDO
+            ENDDO
+          ENDIF
+
+!     3.2   CHECK NVADIM
+
           IF(I.NE.NVADIM)THEN
             WRITE(NULOUT,FMT='('' ERROR CAININ '',2I6)')I,NVADIM
             CALL ABOR1('CAININ: ABOR1 CALLED')
           ENDIF
+          IF(LTOVSCV) DEALLOCATE(ZTOVSCVX)
 
           RETURN
         END SUBROUTINE CAININ_HELPER
@@ -339,17 +387,25 @@
           REAL ZMULM(NVAFRE)
           REAL ZSPA3(NFLEVG,NSPEC2G,NS3D), ZSPA2(NSPEC2G,NS2D)
           REAL ZVAZG(KSTART:KEND)
-          INTEGER I, JN, JM, IOFF, JFIE, IST, JLEV, JNM,J
-          REAL Z
+          REAL, ALLOCATABLE :: ZTOVSCVX(:,:)
+          INTEGER I,JN,JM,IOFF,JFIE,IST,JLEV,JNM,J,IT
+          REAL Z,ZDUM
 !     ------------------------------------------------------------------
 
 !     1.    GATHER GLOBAL SPECTRAL FIELDS ON EACH PE
 !           ----------------------------------------
+          IF(LTOVSCV) ALLOCATE(ZTOVSCVX(NOBTOVG,NVATOVV))
+
           IF (NPROC.GT.1) THEN
-            CALL GATHERSPA(ZSPA3,ZSPA2)
+            IF(LTOVSCV) THEN
+              CALL GATHERSPA(ZSPA3,ZSPA2,ZTOVSCVX)
+            ELSE
+              CALL GATHERSPA(ZSPA3,ZSPA2,ZDUM)
+            ENDIF
           ELSE
             ZSPA3(:,:,:)=SPA3(:,:,:)
             ZSPA2(:,:)=SPA2(:,:)
+            IF(LTOVSCV) ZTOVSCVX(:,:)=TOVSCVX(:,:)
           ENDIF
 !     ------------------------------------------------------------------
 
@@ -399,18 +455,35 @@
             ENDIF
           ENDDO
 
+!     3.1   TOVS CONTROL VARIABLE
+          IF(LTOVSCV) THEN
+            DO JFIE=1,NVATOVV
+              IOFF=I
+              DO J=1,NOBTOVG
+                I=I+1
+                IT=IOFF+NVATOVINDX(J)
+                IF (IT.GE.KSTART .AND. IT.LE.KEND) THEN
+                  ZVAZG(IT)=ZTOVSCVX(J,JFIE)
+                ENDIF
+              ENDDO
+            ENDDO
+          ENDIF
+
+!     3.2   CHECK NVADIM
+
           IF(I.NE.NVADIM)THEN
             WRITE(NULOUT,FMT='('' ERROR CAINAD '',2I6)')I,NVADIM
             CALL ABOR1('CAINAD: ABOR1 CALLED')
           ENDIF
 
-!      APPLY CONTROL VARIABLE SPECE INNER PRODUCT
+!      APPLY CONTROL VARIABLE SPACE INNER PRODUCT
 
           DO J=KSTART,KEND
             IF(SCALP(J).NE.0.0) THEN
               PVAZG(J)=PVAZG(J)+ZVAZG(J)/SCALP(J)
             ENDIF
           ENDDO
+          IF(LTOVSCV) DEALLOCATE(ZTOVSCVX)
 
           RETURN
         END SUBROUTINE CAINAD_HELPER
@@ -429,10 +502,13 @@
           REAL,    INTENT(IN) :: PVAZG(NVADIM)
           REAL ZMULM(NVAFRE)
           REAL ZSPA3(NFLEVG,NSPEC2G,NS3D), ZSPA2(NSPEC2G,NS2D)
+          REAL, ALLOCATABLE :: ZTOVSCVX(:,:)
           LOGICAL LL2DIMO
-          INTEGER I, JN, JM, JFIE, JNM, JLEV, JLLOC, ILEV, JSP
+          INTEGER I,JN,JM,JFIE,JNM,JLEV,JLLOC,ILEV,JSP,J,IOFF
           REAL Z
 !     ------------------------------------------------------------------
+
+          IF(LTOVSCV) ALLOCATE(ZTOVSCVX(NOBTOVG,NVATOVV))
 
 !     0.2   PARTICULAR CASE FOR 2D MODELS
 !           -----------------------------
@@ -509,6 +585,19 @@
             ENDDO
           ENDDO
 
+!     4.1   TOVS CONTROL VARIABLE
+          IF(LTOVSCV) THEN
+            DO JFIE=1,NVATOVV
+              IOFF=I
+              DO J=1,NOBTOVG
+                I=I+1
+                ZTOVSCVX(J,JFIE)=PVAZG(IOFF+NVATOVINDX(J))
+              ENDDO
+            ENDDO
+          ENDIF
+
+!     4.2   CHECK NVADIM
+
           IF(I.NE.NVADIM)THEN
             WRITE(NULOUT,FMT='('' ERROR CAININAD '',2I6)')I,NVADIM
             CALL ABOR1('CAININAD: ABOR1 CALLED')
@@ -523,7 +612,6 @@
               IF(NVA3D(JFIE).EQ.1)THEN
                 DO JLLOC=1,NFLEVL
                   ILEV=MYLEVS(JLLOC)
-!OCL NOALIAS
                   DO JSP=1,NSPEC2
                     SPA3(JLLOC,JSP,JFIE)=ZSPA3(ILEV,NVAINDX(JSP),JFIE)
                   ENDDO
@@ -534,11 +622,18 @@
             IF (NPSP.EQ.1) THEN
               DO JFIE=1,NS2D
                 IF(NVA2D(JFIE).EQ.1)THEN
-!OCL NOALIAS
                   DO JSP=1,NSPEC2
                     SPA2(JSP,JFIE)=ZSPA2(NVAINDX(JSP),JFIE)
                   ENDDO
                 ENDIF
+              ENDDO
+            ENDIF
+
+            IF(LTOVSCV) THEN
+              DO JFIE=1,NVATOVV
+                DO J=1,NOBTOV
+                  TOVSCVX(J,JFIE)=ZTOVSCVX(J+NVATOVOFF(MYPROC),JFIE)
+                ENDDO
               ENDDO
             ENDIF
           ENDIF
@@ -548,6 +643,8 @@
             SPVOR(1:NFLEVL,NASM0(0))=0.
             SPDIV(1:NFLEVL,NASM0(0))=0.
           ENDIF
+
+          IF(LTOVSCV) DEALLOCATE(ZTOVSCVX)
 
           RETURN
         END SUBROUTINE CAININAD_ARRAY

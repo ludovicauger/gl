@@ -40,16 +40,17 @@
 !        Original : 96-05-15
 !        Modified : 
 !     Erik Andersson - 971007 - To be called from 4D-Var with time corr.
+!     Sami Saarinen  - 980803 - Fix the French CANARI problem with OBSORT
 !     ------------------------------------------------------------------
 
 
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,LMESSP   ,
+      USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,LMESSP   ,
      &            LSCREEN  ,LCANARI
+      USE YOMOBS   , ONLY : LINCREM
       USE YOMMP    , ONLY : MYPROC   ,NLAGA    ,NLAGB
 
       IMPLICIT LOGICAL(L)
-
 
       CHARACTER (LEN = 80) CLOUT
 
@@ -69,8 +70,8 @@
 
 !           1.1   INITIALIZE
 
-      IPROCA = NPROCA
-      IPROCB = NPROCB
+      IPROCA = NPRGPNS
+      IPROCB = NPRGPEW
       IMYPROC = MYPROC
       IPROC = NPROC
       ICOMMUNICATOR = 0
@@ -78,6 +79,12 @@
       LL_USE_LIB_OPTION = .TRUE.
       LL_PARALLEL_PROC = .FALSE.
       IOUT = NULOUT
+
+!     Pass consistent defaults to OBSORT and bail out
+!     from subsequent problems in SUCMA under SETUP_OBSORT
+
+      CALL setparam_obsort(NULOUT,'INCREMENTAL_RUN', LINCREM, IRET)
+      CALL setparam_obsort(NULOUT,'CANARI_RUN', LCANARI, IRET)
 
 !           1.2   SETUP OBSORT
 

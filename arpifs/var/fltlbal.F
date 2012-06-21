@@ -12,7 +12,7 @@
       USE YEMLAP   , ONLY : NESM0
       USE YOMJG    , ONLY : NGEOBAL
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP
-      USE YOMMP    , ONLY : MYSETA   ,NPROCM
+      USE YOMMP    , ONLY : MYSETW   ,NPROCM
 
 #ifdef DOC
 
@@ -83,7 +83,7 @@
 !          ----------------------------------------
 
       DO JLEV=1,NFLEVL
-        IF (MYSETA.EQ.NPROCM(0)) THEN
+        IF (MYSETW.EQ.NPROCM(0)) THEN
           IF (LELAM) THEN
             SPVOR(JLEV,NESM0(0)) = 0.
           ELSE
@@ -162,7 +162,7 @@
 !     6. Restore the SPT mean.
 !        ---------------------
 
-      IF (MYSETA.EQ.NPROCM(0)) THEN
+      IF (MYSETW.EQ.NPROCM(0)) THEN
         DO JLEV=1,NFLEVL
 !         Here SPT mean comes back into the control variable.
           IF (LELAM) THEN

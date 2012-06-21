@@ -1,4 +1,5 @@
-      SUBROUTINE STOCHADIATEN (KIDIA,KFDIA,KLON,KLEV,
+      SUBROUTINE STOCHADIATEN (KIDIA,KFDIA,KLON,KLEV,  ptsphy,
+     &                         PT,     PQ,     PAP,
      &                         PTENUIN,PTENVIN,PTENTIN,PTENQIN,
      &                         PSTOPHU,PSTOPHV,PSTOPHT,PSTOPHQ,
      &                         PTENU  ,PTENV  ,PTENT  ,PTENQ  )
@@ -38,21 +39,32 @@
 
 !     AUTHOR.
 !     -------
-
 !     98-01-01 R Buizza-L Isaksen-M Miller
+
+!     MODIFICATIONS.
+!     --------------
+!     98-06-01 R Buizza-C Jakob: supersaturation check
 
 !-----------------------------------------------------------------------
 
       USE YOMSTOPH   , ONLY : AMAGSTOPH
+      USE YOMCST   , ONLY : RETV     ,RTT   
+      USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
+     &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
+     &            RALVDCP  ,RALSDCP  ,RALFDCP  ,RTWAT    ,RTBER    ,
+     &            RTICE    ,RTICECU
 
       IMPLICIT LOGICAL (L)
 
+      REAL,INTENT(IN),DIMENSION(KLON,KLEV) :: PT, PQ, PAP
       REAL,INTENT(IN),DIMENSION(KLON,KLEV) :: PTENUIN, PTENVIN, PTENTIN,
      &      PTENQIN
       REAL,INTENT(INOUT),DIMENSION(KLON,KLEV) :: PTENU, PTENV, PTENT,
      &      PTENQ
       REAL,INTENT(IN),DIMENSION(KLON) :: PSTOPHU, PSTOPHV, PSTOPHT, 
      &      PSTOPHQ
+
+#include "fcttre.h"
 
 !-----------------------------------------------------------------------
 
@@ -86,6 +98,21 @@
      &                (1.+AMAGSTOPH-2.*AMAGSTOPH*PSTOPHT(JL))*ZDZPT
           PTENQ(JL,JK)=PTENQIN(JL,JK)+
      &                (1.+AMAGSTOPH-2.*AMAGSTOPH*PSTOPHQ(JL))*ZDZPQ
+
+!     Supersaturation check
+
+          ZTP1=PT(JL,JK)+PTENT(JL,JK)*PTSPHY
+          ZQP1=PQ(JL,JK)+PTENQ(JL,JK)*PTSPHY
+
+          ZQS=FOEEWM(ZTP1)/PAP(JL,JK)
+          ZQS=MIN(0.5,ZQS)
+          ZQS=ZQS/(1.-RETV*ZQS)
+
+          IF (ZQP1.GT.ZQS) THEN
+            PTENQ(JL,JK)=PTENQIN(JL,JK)+ZDZPQ
+            PTENT(JL,JK)=PTENTIN(JL,JK)+ZDZPT
+          ENDIF
+          
         ENDDO
       ENDDO
 

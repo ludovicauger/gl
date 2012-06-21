@@ -79,15 +79,22 @@
       CALL POSNAM(NULNAM,'NEMDYN')
       READ(NULNAM,NEMDYN)
 
-      ZDIV = TEFRCL/TSTEP
-      ZREM = ZDIV - REAL(NINT(ZDIV))
-      IF(ABS(ZREM).GE.1.E-8) THEN
-        WRITE(UNIT=NULOUT,FMT='('' TEFRCL MUST BE A MULTIPLE '',
-     &   ''OF TSTEP'')')
-        CALL ABOR1
+      ZEPS=1.E-12
+
+      IF (TSTEP.GT.ZEPS) THEN
+        ZDIV = TEFRCL/TSTEP
+        ZREM = ZDIV - REAL(NINT(ZDIV))
+        IF(ABS(ZREM).GE.1.E-8) THEN
+          WRITE(UNIT=NULOUT,FMT='('' TEFRCL MUST BE A MULTIPLE '',
+     &     ''OF TSTEP'')')
+          CALL ABOR1
+        ELSE
+          NEFRCL=NINT(TEFRCL/TSTEP)
+        ENDIF
       ELSE
-        NEFRCL=NINT(TEFRCL/TSTEP)
+        NEFRCL=1
       ENDIF
+
       WRITE(UNIT=NULOUT,FMT='(''TEFRCL = '',F15.1,'' RBELL1 = '',
      &  E15.2,'' RBELL2 = '',E15.2)') TEFRCL, RBELL1, RBELL2
 !     ------------------------------------------------------------------
@@ -111,7 +118,6 @@
 !              ------------------------------------------------
 
       IF (LRUBC) THEN
-        ZEPS=1.E-12
         IF ((ABS(VBH(0)).GT.ZEPS).OR.(ABS(VBH(1)).GT.ZEPS)) THEN
           WRITE(NULOUT,*) 'VBH(0).NE.0..OR.VBH(1).NE.0 IS IN ',
      &     'CONTRADICTION WITH UPPER BOUNDARY CONDITION (LRUBC)'

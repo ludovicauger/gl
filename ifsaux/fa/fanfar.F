@@ -1,6 +1,5 @@
       SUBROUTINE FANFAR ( KREP, KRANG, CDPREF, KNIVAU, CDSUFF, CDNOMA,
      S                    KB1PAR, KLPRFU, KLSUFU, KLNOMU )
-CBIB * copy  FACOM0
 #include "facom0.h"
 C****
 C        Sous-programme INTERNE du logiciel de Fichiers ARPEGE:
@@ -23,7 +22,8 @@ C*
 C       En mode multi-taches, il doit y avoir verrouillage du fichier
 C     concerne avant l'appel au sous-programme.
 C
-CBIB * copy  FACOM1
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
@@ -33,9 +33,8 @@ C
       CHARACTER CDPREF*(*), CDSUFF*(*), CDNOMA*(*), CLAUXI*(JPXNOM)
 C
       INTEGER ILPREF, ILSUFF, ILCDNO, ILPRFU, ILSUFU, J, INCHIF, INIMES
-      INTEGER INUMER, ILACTI, ILNOMA, ILAUXI
+      INTEGER INUMER, ILACTI, ILNOMA, ILAUXI, ITYNIV, INIVAU
 C
-CBIB * copy  FACOM2
 #include "facom2.h"
 C**
 C     1.  -  CONTROLES DES PARAMETRES D'APPEL, INITIALISATIONS.
@@ -44,9 +43,9 @@ C
       ILPREF=LEN (CDPREF)
       ILSUFF=LEN (CDSUFF)
       ILCDNO=LEN (CDNOMA)
-      ILPRFU=MAX0 (0,ILPREF)
-      ILSUFU=MAX0 (0,ILSUFF)
-      KLNOMU=MAX0 (0,ILCDNO)
+      ILPRFU=MAX (0,ILPREF)
+      ILSUFU=MAX (0,ILSUFF)
+      KLNOMU=MAX (0,ILCDNO)
 C
       IF (KRANG.LE.0.OR.KRANG.GT.JPNXFA) THEN
         KREP=-66
@@ -56,7 +55,7 @@ C
       IF (ILCDNO.LE.0.OR.ILCDNO.GT.NCPCAD) THEN
         KREP=-66
         GOTO 1001
-      ELSEIF (MIN0 (ILPREF,ILSUFF).LE.0) THEN
+      ELSEIF (MIN (ILPREF,ILSUFF).LE.0) THEN
         KREP=-65
         GOTO 1001
       ELSEIF (CDPREF.EQ.' '.OR.CDSUFF.EQ.' ') THEN
@@ -102,103 +101,47 @@ C**
 C     2.  -  DIFFERENTS CAS, SELON LE PREFIXE.
 C-----------------------------------------------------------------------
 C
-      IF (CDPREF.EQ.'S') THEN
+      DO 201 J=1,JPTNIV
 C
-C        Champ sur un niveau hybride.
+      IF (CDPREF.EQ.CTNPRF(J)) THEN
+        ITYNIV=J
+        GOTO 202
+      ENDIF
 C
-        IF (KNIVAU.LT.0.OR.KNIVAU.GT.NNIVER(NUCADR(KRANG))) THEN
-          KREP=-64
-          GOTO 1001
-        ELSE
-          KB1PAR(1)=109
-          KB1PAR(2)=0
-          KB1PAR(3)=KNIVAU
-          INCHIF=3
-          WRITE (UNIT=CDNOMA(ILPRFU+1:),FMT='(I3.3)') KNIVAU
-        ENDIF
+  201 CONTINUE
 C
-      ELSEIF (CDPREF.EQ.'P') THEN
+      ITYNIV=0
 C
-C        Champ sur un niveau isobare.
+  202 CONTINUE
 C
-        IF (KNIVAU.LE.0.OR.KNIVAU.GT.MPRESX) THEN
-          KREP=-64
-          GOTO 1001
-        ELSE
-          KB1PAR(1)=100
-          KB1PAR(2)=0
-          KB1PAR(3)=MOD (KNIVAU,MPRESX)
-          INCHIF=5
-          WRITE (UNIT=CDNOMA(ILPRFU+1:),FMT='(I5.5)') KNIVAU
-        ENDIF
+      INCHIF=NIVDSC(0,ITYNIV)
 C
-      ELSEIF (CDPREF.EQ.'H') THEN
+      IF (INCHIF.EQ.0) THEN
 C
-C        Champ sur un niveau iso-altitude (au-dessus du relief)
+        INIVAU=0
 C
-        IF (KNIVAU.LT.0.OR.KNIVAU.GE.MALTIX) THEN
-          KREP=-64
-          GOTO 1001
-        ELSE
-          KB1PAR(1)=105
-          KB1PAR(2)=0
-          KB1PAR(3)=KNIVAU
-          INCHIF=5
-          WRITE (UNIT=CDNOMA(ILPRFU+1:),FMT='(I5.5)') KNIVAU
-        ENDIF
+      ELSEIF (KNIVAU.LT.NIVDSC(1,ITYNIV).OR.
+     S        KNIVAU.GT.NIVDSC(2,ITYNIV)) THEN
 C
-      ELSEIF (CDPREF.EQ.'V') THEN
+        KREP=-64
+        GOTO 1001
 C
-C        Champ sur un niveau iso-tourbillon potentiel
+      ELSEIF (CDPREF.EQ.'S'.AND.KNIVAU.GT.NNIVER(NUCADR(KRANG))) THEN
 C
-        IF (KNIVAU.LT.0.OR.KNIVAU.GE.MPOTVX) THEN
-          KREP=-64
-          GOTO 1001
-        ELSE
-          KB1PAR(1)=100
-          KB1PAR(2)=0
-          KB1PAR(3)=KNIVAU
-          INCHIF=3
-          WRITE (UNIT=CDNOMA(ILPRFU+1:),FMT='(I3.3)') KNIVAU
-        ENDIF
-C
-      ELSEIF (CDPREF.EQ.'T') THEN
-C
-C        Champ sur un niveau iso-temperature potentielle
-C
-        IF (KNIVAU.LT.0.OR.KNIVAU.GE.MTETAX) THEN
-          KREP=-64
-          GOTO 1001
-        ELSE
-          KB1PAR(1)=100
-          KB1PAR(2)=0
-          KB1PAR(3)=KNIVAU
-          INCHIF=3
-          WRITE (UNIT=CDNOMA(ILPRFU+1:),FMT='(I3.3)') KNIVAU
-        ENDIF
+        KREP=-64
+        GOTO 1001
 C
       ELSE
 C
-C        Autre categorie de champ que ceux ci-dessus... niveau ignore.
+        INIVAU=KNIVAU
 C
-        IF (CDPREF.EQ.'SURF') THEN
-          KB1PAR(1)=1
-        ELSEIF (CDPREF.EQ.'JET') THEN
-          KB1PAR(1)=6
-        ELSEIF (CDPREF.EQ.'TROPO') THEN
-          KB1PAR(1)=7
-        ELSEIF (CDPREF.EQ.'MER') THEN
-          KB1PAR(1)=102
-        ELSE
-          KB1PAR(1)=200
-        ENDIF
-C
-        KB1PAR(2)=0
-        KB1PAR(3)=0
-        INCHIF=0
       ENDIF
 C
-      ILSUFU=MIN0 (ILCDNO-ILPRFU-INCHIF,ILSUFU)
+      KB1PAR(1)=NIVDSC(3,ITYNIV)
+      KB1PAR(2)=NIVDSC(4,ITYNIV)
+      KB1PAR(3)=INIVAU
+C
+      ILSUFU=MIN (ILCDNO-ILPRFU-INCHIF,ILSUFU)
       KLNOMU=ILPRFU+INCHIF+ILSUFU
 C
       IF (INCHIF.NE.0) THEN
@@ -232,7 +175,7 @@ C
         INUMER=JPNIIL
 C
         IF (ILPRFU.GE.1) THEN
-          ILACTI=MIN0 (ILPRFU,NCPCAD)
+          ILACTI=MIN (ILPRFU,NCPCAD)
           CLACTI(1:ILACTI)=CDPREF(1:ILACTI)
         ELSE
           ILACTI=8
@@ -240,7 +183,7 @@ C
         ENDIF
 C
         IF (ILSUFU.GE.1) THEN
-          ILNOMA=MIN0 (ILSUFU,NCPCAD)
+          ILNOMA=MIN (ILSUFU,NCPCAD)
           CLNOMA(1:ILNOMA)=CDSUFF(1:ILNOMA)
         ELSE
           ILNOMA=8
@@ -248,7 +191,7 @@ C
         ENDIF
 C
         IF (KLNOMU.GE.1) THEN
-          ILAUXI=MIN0 (KLNOMU,LEN(CLAUXI))
+          ILAUXI=MIN (KLNOMU,LEN(CLAUXI))
           CLAUXI(1:ILAUXI)=CDNOMA(1:ILAUXI)
         ELSE
           ILAUXI=8

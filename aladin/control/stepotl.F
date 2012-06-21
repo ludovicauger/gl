@@ -4,11 +4,12 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
       USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LCRAYPVP ,
-     &            LOPDIS   ,LOBS     ,LMESSP   ,LELAM
+     &            LOPDIS   ,LOBS     ,LMESSP   ,LELAM    ,LNHDYN
       USE YOMCT3   , ONLY : NSTEP
       USE YOMECTAB , ONLY : NTSLOTNO
       USE YOMCUN   , ONLY : CMAFILES
       USE YOMVRTL  , ONLY : LOBSTL
+      USE YOMDYN   , ONLY : NSITER
 
 #ifdef DOC
 
@@ -196,6 +197,15 @@
         IF(.NOT.LELAM) THEN
           CALL SPCH(CDCONF(9:9))
         ELSE
+!*      iteration of S.-I. solver if required
+          IF (LNHDYN.AND.(NSITER.GT.0)) THEN
+            IF (CDCONF(9:9).EQ.'N') THEN
+              CALL ESPAWR
+            ELSEIF (CDCONF(4:4).EQ.'N') THEN
+              CALL ESPAY(CDCONF(9:9))
+            ENDIF
+          ENDIF
+!*      standard spectral computations
           CALL ESPCH(CDCONF(9:9))
         ENDIF
 

@@ -6,13 +6,13 @@
      &            NPPPSH   ,NULASE   ,NULASS   ,NBIAS
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NFLEV    ,NFLEVG   ,NFPASS   ,NFLSUR   ,NMSMAX   ,
-     &            NSMAX    ,NSEFRE   ,NSPEC2   ,LSPL     ,LSPI
+     &            NSMAX    ,NSEFRE   ,NSPEC2   ,LSPL     ,LSPI     ,
+     &            LSPQ
       USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,
      &            VBH      ,VETAH    ,NSTTYP   ,NHTYP    ,NBDYSZ   ,
      &            RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
       USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,NSPINDX  ,RLAPDI
       USE YOMCST   , ONLY : RDAY
-      USE YOMPHY0  , ONLY : LRDSPIL
       USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NQUAD    ,N3DINI   ,
      &            LNHDYN   ,LELAM    ,LMESSP   ,LBLEND
       USE YOMCT1   , ONLY : LRFILAF
@@ -26,7 +26,7 @@
       USE YEMLAP   , ONLY : NESM0
       USE YEMOP    , ONLY : CEFNLSH
       USE YEMDYN   , ONLY : TEFRCL
-      USE YOMAFN   , ONLY : CNSCVA
+      USE YOMAFN   , ONLY : CNSCVA   ,CNQ      ,CNW      ,CNS
 
 #ifdef DOC
 
@@ -186,7 +186,8 @@
         CLBL='CADRE.STANDARD.E'
 
         IF (.NOT.LELAM) THEN
-
+          LBLEND=.FALSE.
+          LLBLEND=.FALSE.
           IF (KFILE.EQ.0) THEN
             IUNTIN = NINISH 
             CLFNISH=CFNISH
@@ -631,18 +632,17 @@
               ENDDO
             ENDIF                   
 
-            CALL FACILE(IREP,IUNTIN,'S',JLEV,'HUMI.SPECIFIQUE',ZSPEC,
-     &       .TRUE.)
-            DO JSE=1,MIN(NSEFRE,ISEFRE)
-              PSPQ(JLEV,NSPINDX(JSE)) = ZSPEC(JSE)
-            ENDDO
-            IF (LLREADBL) THEN
-              CALL FACILE(IREP,IUNGIN,'S',JLEV,'HUMI.SPECIFIQUE',
-     &         ZSPECBL,
-     &         .TRUE.)          
+            IF (LSPQ) THEN
+              CALL FACILE(IREP,IUNTIN,'S',JLEV,CNQ,ZSPEC,.TRUE.)
               DO JSE=1,MIN(NSEFRE,ISEFRE)
-                ZSPQBL(JLEV,NSPINDX(JSE)) = ZSPECBL(JSE)
+                PSPQ(JLEV,NSPINDX(JSE)) = ZSPEC(JSE)
               ENDDO
+              IF (LLREADBL) THEN
+                CALL FACILE(IREP,IUNGIN,'S',JLEV,CNQ,ZSPECBL,.TRUE.)
+                DO JSE=1,MIN(NSEFRE,ISEFRE)
+                  ZSPQBL(JLEV,NSPINDX(JSE)) = ZSPECBL(JSE)
+                ENDDO
+              ENDIF 
             ENDIF 
 
             IF(LNHDYN) THEN
@@ -722,49 +722,23 @@
 !*       1.7   LIQUID WATER
 
         IF (LSPL) THEN
-          CALL LFINFO(IREP,IUNTIN,'S001EAU.LIQUIDE ',
-     &     ILENG,IPOSEX)
-          IF(LRDSPIL.AND.ILENG.GT.0)THEN
-            DO JLEV=1,NFLEVG
-              CALL FACILE(IREP,IUNTIN,'S',JLEV,'EAU.LIQUIDE    ',ZSPEC,
-     &         .TRUE.)
-              DO JSE=1,MIN(NSEFRE,ISEFRE)
-                PSPW(JLEV,JSE) = ZSPEC(JSE)
-              ENDDO
+          DO JLEV=1,NFLEVG
+            CALL FACILE(IREP,IUNTIN,'S',JLEV,CNW,ZSPEC,.TRUE.)
+            DO JSE=1,MIN(NSEFRE,ISEFRE)
+              PSPW(JLEV,JSE) = ZSPEC(JSE)
             ENDDO
-          ELSE
-            IF(LRDSPIL) WRITE(NULOUT,*) ' THE FILE DOES NOT CONTAIN ',
-     &       ' LIQUID WATER : THE FIELD IS SET TO ZERO'
-            DO JLEV=1,NFLEVG
-              DO JNM=1,NSPEC2
-                PSPW(JLEV,JNM)=0.0
-              ENDDO
-            ENDDO
-          ENDIF
+          ENDDO
         ENDIF
 
 !*       1.8   ICE
 
         IF (LSPI) THEN
-          CALL LFINFO(IREP,IUNTIN,'S001EAU.SOLIDE  ',
-     &     ILENG,IPOSEX)
-          IF(LRDSPIL.AND.ILENG.GT.0)THEN
-            DO JLEV=1,NFLEVG
-              CALL FACILE(IREP,IUNTIN,'S',JLEV,'EAU.SOLIDE     ',ZSPEC,
-     &         .TRUE.)
-              DO JSE=1,MIN(NSEFRE,ISEFRE)
-                PSPS(JLEV,JSE) = ZSPEC(JSE)
-              ENDDO
+          DO JLEV=1,NFLEVG
+            CALL FACILE(IREP,IUNTIN,'S',JLEV,CNS,ZSPEC,.TRUE.)
+            DO JSE=1,MIN(NSEFRE,ISEFRE)
+              PSPS(JLEV,JSE) = ZSPEC(JSE)
             ENDDO
-          ELSE
-            IF(LRDSPIL) WRITE(NULOUT,*) ' THE FILE DOES NOT CONTAIN ',
-     &       '  SOLID WATER : THE FIELD IS SET TO ZERO'
-            DO JLEV=1,NFLEVG
-              DO JNM=1,NSPEC2
-                PSPS(JLEV,JNM)=0.0
-              ENDDO
-            ENDDO
-          ENDIF
+          ENDDO
         ENDIF
 
 !*       1.9   CLOSE FILE

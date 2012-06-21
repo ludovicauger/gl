@@ -8,7 +8,7 @@ C
       CHARACTER CLNOMA*(JPXCNA)
 C
       INTEGER IULLEC, IULECR, IREPON, INBART, INBARI, INIMES, INATRT
-      INTEGER INBDON, ILONGA, IPOSEX, IFACTM, IFACTL
+      INTEGER INBDON, ILONGA, IPOSEX, IFACTM, IFACTL, IFACTE
 C
       LOGICAL LLOUVR
 C
@@ -19,7 +19,12 @@ C
       IULLEC=88
       IULECR=89
 C      
-      READ (UNIT=*,FMT=*) CLFLEC, CLFECR, INIMES, IFACTM
+      READ (UNIT=*,FMT=*) CLFLEC, CLFECR, INIMES, IFACTM, IFACTE
+C
+C       Prise en compte du facteur multiplicatif du fichier d'entree
+C     "IFACTE" prealablement a l'ouverture de ce fichier.
+C
+      CALL LFIAFM (IREPON, IULLEC, IFACTE)
 C
       CALL LFIOUV (IREPON,IULLEC,.TRUE.,CLFLEC,'OLD',.TRUE.,.FALSE.,
      S             INIMES,1,INBART)

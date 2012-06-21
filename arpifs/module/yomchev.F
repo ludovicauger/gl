@@ -58,6 +58,9 @@
 
 !     NAME            TYPE                   MEANING
 !     ----            ----                   -------
+!     CR2EVENT( 1, 5)   C     ' 1=OLD STYLE Z BIAS CORRECTION APPLIED'
+!     CR2EVENT( 2, 5)   C     ' 2=NEW STYLE T BIAS CORRECTION APPLIED'
+!     CR2EVENT( 3, 5)   C     ' 2=H BIAS CORRECTION APPLIED'
 
 !     PILOT EVENTS:
 
@@ -143,6 +146,7 @@
 
 !     NAME            TYPE                   MEANING
 !     ----            ----                   -------
+!     CD2EVENT( 1, 5)   C    ' 1=BIAS CORRECTED VALUE USED'
 
 !     PILOT EVENTS:
 

@@ -10,10 +10,12 @@
      &            NFRHIS   ,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,
      &            NFRDHFD  ,NFRDHP   ,NOPGMR   ,NPRINTLEV,NFRMASSCON,
      &            LFDBOP   ,LFROG    ,LTWOTL   ,LFPOS    ,LOBSIO   ,
-     &            LSIDG    ,LSITRIC  ,LOBS     ,LMESSP   ,LELAM
+     &            LSIDG    ,LSITRIC  ,LOBS     ,LMESSP   ,LELAM    ,
+     &            LNHDYN
+      USE YOMCT1   , ONLY : LTRAJGP
       USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
-      USE YOMDYN   , ONLY : TSTEP    ,TDT      ,RKROMA
+      USE YOMDYN   , ONLY : TSTEP    ,TDT      ,RKROMA   ,NSITER
       USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
       USE YOMCFU   , ONLY : NFRCFU
       USE YOMXFU   , ONLY : NFRXFU
@@ -26,6 +28,7 @@
       USE YOMMP    , ONLY : NOUTTYPE
       USE YOMIO    , ONLY : LPPTSF
       USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+      USE YEMCT0   , ONLY : LE0COTA
 
 #ifdef DOC
 
@@ -81,6 +84,8 @@
 !        M. TOLSTYKH  (OCT 1996): Fourier space horizontal diffusion
 !        C. Temperton 97-02-24: modified first timestep when XIDT>0
 !        Modified : 97-11-06 P. Le Moigne - Phasing with CY19 of Arpege/Ifs
+!        C. Temperton 98-07-16: two-time-level scheme
+!        C. Fischer: 98-11-20 - Nullify boundaries for aladin/TL if asked
 
 !     ------------------------------------------------------------------
 #endif
@@ -134,6 +139,7 @@
 
 !*       1.    Initialize.
 !              -----------
+      CALL GSTATS(22,0)
       WRITE(NULOUT,'('' START CNT4TL '')')
 
       LLCONF=NCONF.EQ.151.OR.(NCONF.EQ.131.AND.NSTOP.EQ.0)
@@ -192,7 +198,7 @@
 
 !*    3.2 Current value of the time step length
 
-        IF(JSTEP.EQ.0)THEN
+        IF(JSTEP.EQ.0.OR.LTWOTL)THEN
           TDT=TSTEP
         ELSE
           TDT=(1.+RKROMA)*TSTEP
@@ -226,6 +232,13 @@
 
         NSTEP=JSTEP
         NSPLI=1
+
+!*    3.5.1 Nullify GT3
+
+        IF (LELAM.AND.LE0COTA.AND.
+     &   (NSTOP.NE.0)) THEN
+          CALL ELSIN0TA
+        ENDIF
 
 !*       3.6 Reset time dependent variables
 
@@ -286,20 +299,22 @@
 
 !* 53.7 Manage trajectory
 
-        CLCONF(1:1)='B'
-        IF(LLCONF) THEN
-          CLCONF(2:2)='K'
-        ELSE
-          CLCONF(2:2)='E'
+        IF(.NOT.LTRAJGP) THEN
+          CLCONF(1:1)='B'
+          IF(LLCONF) THEN
+            CLCONF(2:2)='K'
+          ELSE
+            CLCONF(2:2)='E'
+          ENDIF
+          CLCONF(3:3)='0'
+          CLCONF(4:4)='0'
+          CLCONF(5:5)='0'
+          CLCONF(6:6)='0'
+          CLCONF(7:7)='0'
+          CLCONF(8:8)='0'
+          CLCONF(9:9)='0'
+          CALL STEPO(CLCONF)
         ENDIF
-        CLCONF(3:3)='0'
-        CLCONF(4:4)='0'
-        CLCONF(5:5)='0'
-        CLCONF(6:6)='0'
-        CLCONF(7:7)='0'
-        CLCONF(8:8)='0'
-        CLCONF(9:9)='0'
-        CALL STEPO(CLCONF)
 
 !* 3.7 POST-PROCESSING TIME STEP
 
@@ -462,10 +477,33 @@
             LFGPHD = .FALSE.
           ENDIF
 
+          IF(LNHDYN.AND.NSITER.GT.0.AND.JSTEP.LT.NSTOP) THEN
+            CLCONF(9:9)='N'
+          ENDIF
+
           IF(.NOT.LLDONE) THEN
             CALL STEPOTL(CLCONF)
           ENDIF
 
+!*       3.8.6 Iteration of the S.-I. solver in non hydrostatic.
+
+          IF(LNHDYN.AND.JSTEP.LT.NSTOP) THEN
+
+            DO JSITER = 1, NSITER
+              IF (JSITER.LT.NSITER) THEN
+                WRITE(NULOUT,*) 'Ordinary Iteration of S-I: JSITER = ',
+     &           JSITER,' NSITER = ',NSITER
+                CLCONF(1:9)='0AAN00AAY'
+                CALL STEPOTL(CLCONF)
+              ELSE
+                WRITE(NULOUT,*) 'Last     Iteration of S-I: JSITER = ',
+     &           JSITER,' NSITER = ',NSITER
+                CLCONF(1:9)='0AAN00AAA'
+                CALL STEPOTL(CLCONF)
+              ENDIF
+            ENDDO
+
+          ENDIF
 
         ENDIF
 
@@ -545,6 +583,7 @@
         ENDIF
       ENDIF
 
+      CALL GSTATS(22,1)
 !     ------------------------------------------------------------------
 
       RETURN

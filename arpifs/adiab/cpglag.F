@@ -179,6 +179,7 @@
 !      Modified 97-05-29 by M. Deque : Frozen FMR                   
 !      Modified 97-06-13 by J. Bidlot : add wave specific fields
 !      Modified 98-01-08 by E. Holm : Included ozone in Eulerian model
+!      Modified 98-05-27 by E. Holm : Reorder ozone in calls to LAPINE and CALLPAR
 !      Modified 98-07-31 by K. YESSAD: cleaning
 !      Modified 98-10-21 by Z. Bencetic Klaic: control on NTOZ1D
 !        - removal of options requiring an anterior point in the 2TLSL
@@ -316,8 +317,6 @@
       INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
-#include "mfindbuf.h"
-#include "mdonebuf.h"
       END INTERFACE
 
 !     ------------------------------------------------------------------
@@ -475,29 +474,29 @@
      &   ,PB2(1,MSLB2URL,IB2),PB2(1,MSLB2VRL,IB2) ,PB2(1,MSLB2WRL,IB2)
      &   ,PB1(1,MSLB1SP0,1)  ,PB1(1,MSLB1SP9,1)   ,PB1(1,MSLB1U9,1)
      &   ,PB1(1,MSLB1V9,1)   ,PB1(1,MSLB1T9,1)    ,PB1(1,MSLB1Q9,1)
-     &   ,PB1(1,MSLB1L9,1)   ,PB1(1,MSLB1I9,1)    ,PB1(1,MSLB1A9,1)
-     &   ,PB1(1,MSLB1O39,1)
+     &   ,PB1(1,MSLB1O39,1)  ,PB1(1,MSLB1L9,1)    ,PB1(1,MSLB1I9,1)
+     &   ,PB1(1,MSLB1A9,1)
      &   ,PB1(1,MSLB1SV9,1)  ,PB1(1,MSLB1C9,1)    ,PB1(1,MSLB1VD9,1)
      &   ,PB1(1,MSLB1PD9,1)  ,PB1(1,MSLB1Y9,1)    ,PB1(1,MSLB1UZ9,1)
      &   ,PB1(1,MSLB1VZ9,1)  ,PB1(1,MSLB1TZ9,1)   ,PB1(1,MSLB1QZ9,1)
-     &   ,PB1(1,MSLB1LZ9,1)  ,PB1(1,MSLB1IZ9,1)   ,PB1(1,MSLB1AZ9,1)
-     &   ,PB1(1,MSLB1O3Z9,1)
+     &   ,PB1(1,MSLB1O3Z9,1) ,PB1(1,MSLB1LZ9,1)   ,PB1(1,MSLB1IZ9,1)
+     &   ,PB1(1,MSLB1AZ9,1)
      &   ,PB1(1,MSLB1SVZ9,1) ,PB1(1,MSLB1U0,1)    ,PB1(1,MSLB1V0,1)
      &   ,PB1(1,MSLB1T0,1)   ,PB1(1,MSLB1Q0,1)    ,PB1(1,MSLB1C0,1)
      &   ,PB1(1,MSLB1VD0,1)  ,PB1(1,MSLB1PD0,1)
      &   ,PB1(1,MSLB1UZ0,IB1),PB1(1,MSLB1VZ0,IB1) ,PB1(1,MSLB1TZ0,IB1)
-     &   ,PB1(1,MSLB1QZ0,IB1),PB1(1,MSLB1LZ0,IB1) ,PB1(1,MSLB1IZ0,IB1)
-     &   ,PB1(1,MSLB1AZ0,IB1),PB1(1,MSLB1O3Z0,IB1)
+     &   ,PB1(1,MSLB1QZ0,IB1),PB1(1,MSLB1O3Z0,IB1),PB1(1,MSLB1LZ0,IB1)
+     &   ,PB1(1,MSLB1IZ0,IB1),PB1(1,MSLB1AZ0,IB1)
      &   ,PB1(1,MSLB1SVZ0,IB1),PB1(1,MSLB1DER,1)
      &   ,PB2(1,MSLB2U1,IB2) ,PB2(1,MSLB2V1,IB2)  ,PB2(1,MSLB2T1,IB2)
-     &   ,PB2(1,MSLB2Q1,IB2) ,PB2(1,MSLB2L1,IB2)  ,PB2(1,MSLB2I1,IB2)
-     &   ,PB2(1,MSLB2A1,IB2) ,PB2(1,MSLB2O31,IB2)
+     &   ,PB2(1,MSLB2Q1,IB2) ,PB2(1,MSLB2O31,IB2) ,PB2(1,MSLB2L1,IB2)
+     &   ,PB2(1,MSLB2I1,IB2) ,PB2(1,MSLB2A1,IB2) 
      &   ,PB2(1,MSLB2SV1,IB2),PB2(1,MSLB2VD1,IB2)
      &   ,PB2(1,MSLB2PD1,IB2),PB2(1,MSLB2Y1,IB2)  ,PB2(1,MSLB2SP1,IB2)
      &   ,ZDIFCQ ,ZDIFCS ,ZDIFTQ ,ZDIFTS ,ZDIFTQN
      &   ,ZDIFTQL,ZFCCQN ,ZFCCQL ,ZFCSQN ,ZFCSQL
      &   ,ZFCQLNG,ZFCQNNG,ZFCQNG ,ZFPLCL ,ZFPLCN
-     &   ,ZFPLSL ,ZFPLSN ,ZFRSO  ,ZFHPSL ,ZFRTH  ,ZSTRCU
+     &   ,ZFHPSL ,ZFPLSL ,ZFPLSN ,ZFRSO  ,ZFRTH  ,ZSTRCU
      &   ,ZSTRCV ,ZSTRDU ,ZSTRDV ,ZSTRTU ,ZSTRTV)
 
 
@@ -681,8 +680,8 @@
 ! - INPUT
      &  ,ZPHI9   ,ZPRE9  ,ZPHIF9 ,ZPRE9F ,ZDELP9(1,1)
      &  ,PB2(1,MSLB2U9,IB2) ,PB2(1,MSLB2V9,IB2) ,PB2(1,MSLB2T9,IB2)
-     &  ,PB2(1,MSLB2Q9,IB2) ,PB2(1,MSLB2L9,IB2) ,PB2(1,MSLB2I9,IB2)
-     &  ,PB2(1,MSLB2A9,IB2) ,PB2(1,MSLB2O39,IB2),ZCP9
+     &  ,PB2(1,MSLB2Q9,IB2) ,PB2(1,MSLB2O39,IB2),PB2(1,MSLB2L9,IB2) 
+     &  ,PB2(1,MSLB2I9,IB2) ,PB2(1,MSLB2A9,IB2) ,ZCP9
      &  ,ZGP(1,MFSNNU9),ZGP(1,MTSLNU9),ZGP(1,MWRENU9),ZGP(1,MTRENU9)
      &  ,ZGP(1,MQLINU9),ZGP(1,MEXTRP9),ZGP(1,MXTRP29)
      &  ,PB2(1,MSLB2VVEL,IB2),ZPRS1
@@ -695,9 +694,9 @@
      &  ,ZGP(1,MVFASQ ) ,ZGP(1,MVFLZ0H) ,PGEMU,ZKOZO
      &  ,PSTOPHU,PSTOPHV,PSTOPHT,PSTOPHQ
 ! - UPDATED
-     &  ,PB2(1,MSLB2Q1,IB2) ,PB2(1,MSLB2T1,IB2) ,PB2(1,MSLB2U1,IB2)
-     &  ,PB2(1,MSLB2V1,IB2) ,PB2(1,MSLB2L1,IB2) ,PB2(1,MSLB2I1,IB2)
-     &  ,PB2(1,MSLB2A1,IB2) ,PB2(1,MSLB2O31,IB2)
+     &  ,PB2(1,MSLB2U1,IB2) ,PB2(1,MSLB2V1,IB2) ,PB2(1,MSLB2T1,IB2)
+     &  ,PB2(1,MSLB2Q1,IB2) ,PB2(1,MSLB2O31,IB2),PB2(1,MSLB2L1,IB2)
+     &  ,PB2(1,MSLB2I1,IB2) ,PB2(1,MSLB2A1,IB2) 
      &  ,ZGP(1,MVREMTD),ZGP(1,MVREMTU),ZGP(1,MVRTRSW)
      &  ,ZGP(1,MVNTOP) ,ZGP(1,MVNBAS) ,ZGP(1,MVNACPR)
 ! - OUTPUT
@@ -773,15 +772,15 @@
 !*    4.3  Accumulation of coupled fields
 
       IF(NFRCO.NE.0.AND.LAGPHY) THEN
-        CALL CUMCOE (NPROMA,KGL1,KGL2,
-     &   ZSTRDU(1,NFLEVG),ZSTRTU(1,NFLEVG),
-     &   ZSTRDV(1,NFLEVG),ZSTRTV(1,NFLEVG),
-     &   ZFRTH (1,NFLEVG),ZFRSO (1,NFLEVG),
-     &   ZFCLL,ZFCLN,ZDIFTS(1,NFLEVG),
-     &   ZDIFTQ(1,NFLEVG),
-     &   ZFPLCL(1,NFLEVG),ZFPLCN(1,NFLEVG),
-     &   ZFPLSL(1,NFLEVG),ZFPLSN(1,NFLEVG),
-     &   ZRUISS,ZRUISP)
+        CALL CUMCOE (NPROMA ,IST ,IEND ,KSTGLO ,KGL1 ,KGL2,
+     &   ZSTRDU(1,NFLEVG) ,ZSTRTU(1,NFLEVG),
+     &   ZSTRDV(1,NFLEVG) ,ZSTRTV(1,NFLEVG),
+     &   ZFRTH (1,NFLEVG) ,ZFRSO (1,NFLEVG), 
+     &   ZFCLL            ,ZFCLN,
+     &   ZDIFTS(1,NFLEVG) ,ZDIFTQ(1,NFLEVG),
+     &   ZFPLCL(1,NFLEVG) ,ZFPLCN(1,NFLEVG),
+     &   ZFPLSL(1,NFLEVG) ,ZFPLSN(1,NFLEVG),
+     &   ZRUISS           ,ZRUISP)
       ENDIF
 
 !     ------------------------------------------------------------------

@@ -22,8 +22,7 @@
 !     -------
 
 !     Externals.   ELINVM  - Perform inverse meridional FFT
-!     ----------   BUFUSER - Multi tasking trace history (Cray libs)
-!                  MIOBUFR - MIO routine (see doc)
+!     ----------   MIOBUFR - MIO routine (see doc)
 !                  MIOSREC - MIO routine (see doc)
 !                  MIOCREC - MIO routine (see doc)
 !                  MIOPRTAB- MIO routine (see doc)
@@ -46,13 +45,14 @@
 !        Modified  : 96-12-20  R. Ajjaji for implementing canari case
 !        Modified  : 97-06-10  R. Bubnova for phasing with CY16T1
 !        C. FISCHER: 97-11-26  allocate GT0BUF and call TRMTOL for fullpos
+!        L. Gerard:  98-12-04 NPRTRW instead of NPROCA
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NSMAX    ,NLEI1    ,
      &            NLEI2    ,NLEI3    ,NLEI4
       USE YEMDIM   , ONLY : NDGLSUR
-      USE YOMCT0   , ONLY : NTASKS   ,NFFTCR   ,NPROCA   ,LMLTSK   ,
-     &            LIOLPOL  ,LIOFOU1  ,LIOFOU15 ,LMLTTH   ,LMESSP   ,
+      USE YOMCT0   , ONLY : NTASKS   ,NFFTCR   ,NPRTRW   ,LMLTSK   ,
+     &            LIOLPOL  ,LIOFOU1  ,LIOFOU15 ,LMESSP   ,
      &            NPRINTLEV,LALLOPR
       USE YOMMUL   , ONLY : NTSKCA   ,M
       USE YOMGEM   , ONLY : NMEN
@@ -64,7 +64,6 @@
      &            NUBLITP  ,NIOFOU15 ,NIOBFIT5 ,NRECITB5 ,NRECITD5 ,
      &            NUBLITB5 ,NUBLITD5 ,NDSTRFOU5,NUBLDTCA ,NDSTRFOU ,
      &            NBLMIO
-      USE YOMMPAUX , ONLY : TIMCOM
       USE YOMGT0B  , ONLY : NLENGT0B ,GT0BUF   ,NSTAGT0B ,NLTSGTB  ,
      &            NLTSFTB
       USE YOMGT5B  , ONLY : NLENGT5B ,GT5BUF   ,NSTAGT5B
@@ -75,7 +74,6 @@
 
 
       CHARACTER*1 CDCONF
-      CHARACTER*8 CLINFO
       INTEGER IVBUFR(NRECIT)
       INTEGER IADDRESS(NDGL),IRECLEN(NDGL)
       REAL ZMIOBUF(NBLMIO)
@@ -83,7 +81,6 @@
 
       INTERFACE
 #include "trmtol.h"
-#include "user_clock.h"
       END INTERFACE 
 
 !     ------------------------------------------------------------------
@@ -256,12 +253,7 @@
 
 !*       1.3   MULTI-TASKING.
 
-        IF(LMLTTH) THEN
-          ZSEC=SECOND()
-          ISEC=ZSEC*1000
-          WRITE(CLINFO,'(I8.8)') ISEC
-          CALL BUFUSER(64,CLINFO)
-        ENDIF
+        CALL GSTATS(2,0)
         IF(LMLTSK) THEN
           DO JROC=1,NTASKS-1
             NTSKCA(3,JROC)=JROC
@@ -285,9 +277,10 @@
         ELSE
           CALL ELINVM(CDCONF,ZMIOBUF,ILENB,IIWORK)
         ENDIF
+        CALL GSTATS(2,1)
 
-        IF (NPROCA.GT.1) THEN
-          CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
+        IF (NPRTRW.GT.1) THEN
+          CALL GSTATS(52,0)
           IF (LLABC.OR.LLGHI) THEN
             CALL TRMTOL(GT0BUF,NLENGT0B,
      &       NLTSGTB,NLTSFTB,NSTAGT0B,IFLDSGT0)
@@ -301,20 +294,13 @@
           ELSE
             CALL ABOR1('ELINVH: CDCONF NOT SUPPORTED WITH LMESSP')
           ENDIF
-          CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZCLOCK)
-          TIMCOM(2)=TIMCOM(2)+ZCLOCK
+          CALL GSTATS(52,1)
         ENDIF
 
-!*    1.4   MULTI-TASKING/IO DIAGNOSTICS
+!*    1.4   IO DIAGNOSTICS
 
         IF(LTRACEIO.AND.(LIOLPOL.OR.LIOFOU1)) THEN
           CALL MIOPRTAB(0,0)
-        ENDIF
-        IF(LMLTTH) THEN
-          ZSEC=SECOND()
-          ISEC=ZSEC*1000
-          WRITE(CLINFO,'(I8.8)') ISEC
-          CALL BUFUSER(65,CLINFO)
         ENDIF
       ENDIF
 

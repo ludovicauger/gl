@@ -51,8 +51,11 @@
      &       .OR.NCONF/100.EQ.6 )  THEN
 
 !         1.1 Inverse of diagonal horizontal correlation spectrum
-
-        ALLOCATE(FGSCNM(5*NFLEVG+1,0:NCMAX))
+        IF (LSPO3) THEN
+          ALLOCATE(FGSCNM(6*NFLEVG+1,0:NCMAX))
+        ELSE
+          ALLOCATE(FGSCNM(5*NFLEVG+1,0:NCMAX))
+        ENDIF
         WRITE(NULOUT,9990) 'FGSCNM   ',SIZE(FGSCNM),SHAPE(FGSCNM)
 
 !         1.2 Inverse square root of non-separable vertical error correls

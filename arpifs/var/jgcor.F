@@ -60,7 +60,7 @@
      &            SPO3     ,SPSP
       USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
       USE YOMJG    , ONLY : LNOQ     ,NGEOCOR   
-      USE YOMCT0   , ONLY : NPROCB   ,LELAM
+      USE YOMCT0   , ONLY : NPRTRV   ,LELAM
       USE YOMMUL   , ONLY : M
       USE YOMMP    , ONLY : NSPEC2V
 
@@ -98,7 +98,7 @@
           CALL JGHCOR(LDTOUQ,SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,KSPSTA,
      &              KSPEND,NVALUE)
         ENDIF
-        IF (NPROCB.GT.1) THEN
+        IF (NPRTRV.GT.1) THEN
  
 !           1.2  Transpose spectral data to vertical columns
  

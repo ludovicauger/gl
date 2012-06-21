@@ -50,8 +50,8 @@
 !                                            (NCOMBFLEN) for nphase.eq.1
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA
-      USE YOMMP    , ONLY : NPRCIDS  ,MYSETA   ,NPHASE   ,MYSENDA  ,
+      USE YOMCT0   , ONLY : NPROC    ,NPRTRW   ,LFAST
+      USE YOMMP    , ONLY : NPRCIDS  ,NPHASE   ,MYSETW   ,MYSENDA  ,
      &            MYRECVA  ,MYMSGS   ,MYSENDSETA,MYRECVSETA,NCOMBFLEN
       USE YOMTAG   , ONLY : MTAGLM
       USE YOMMPI   , ONLY : MREALT
@@ -60,8 +60,8 @@
       IMPLICIT LOGICAL (L)
 
       INTEGER,INTENT(IN)  :: KFBUFL,KFIELD
-      INTEGER,INTENT(IN)  :: KLENL(1:NPROCA+1)
-      INTEGER,INTENT(IN)  :: KLENM(1:NPROCA+1)
-      INTEGER,INTENT(IN)  :: KSTA (1:NPROCA+1)
+      INTEGER,INTENT(IN)  :: KLENL(1:NPRTRW+1)
+      INTEGER,INTENT(IN)  :: KLENM(1:NPRTRW+1)
+      INTEGER,INTENT(IN)  :: KSTA (1:NPRTRW+1)
       REAL   ,INTENT(INOUT)  :: PFBUF(:)
       END SUBROUTINE TRLTOM

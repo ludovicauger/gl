@@ -51,6 +51,7 @@
       USE YOMGLP   , ONLY : LINCREM  ,NANDAT   ,NANTIM   ,NOTSL    ,
      &            NOCMA    ,NTIMSL   ,NCENHO
       USE YOMNUMC  , ONLY : NMDIOCM
+      USE YOMIOD   , ONLY : NOUT
 
 #include "implic.h"
       REAL
@@ -124,7 +125,13 @@
 !*          1.9   OBSERVATION TIME (TIME OF MIDDLE OF OBSERVATION
 !                 PERIOD IN OBSERVATION TIME UNITS)
 
-      ICNDAY = IYMD2C(NANDAT)
+      IRET   = 0
+      ICNDAY = IYMD2CD(NANDAT,IRET)
+      IF(IRET.NE.0)     THEN
+        WRITE(NOUT,'(''0OCMDDR1; ERROR: '',I10,
+     &               '' IN IYMD2CD'')') IRET
+        CALL ENDRUN
+      ENDIF
       IMULT  = 100*100
       IF(NTIMSL.LE.NCENHO)     THEN
         ITIME = NANTIM + (KSLOT-1)*NTIMSL*IMULT - (NCENHO-1)*IMULT
@@ -144,7 +151,13 @@
           GO TO 1901
         ENDIF
       ENDIF
-      IDATE = IC2YMD(ICNDAY)
+      IRET   = 0
+      IDATE = ICD2YMD(ICNDAY,IRET)
+      IF(IRET.NE.0)     THEN
+         WRITE(NOUT,'(''0OCMDDR1; ERROR: '',I10,
+     &                '' IN ICD2YMD'')') IRET
+         CALL ENDRUN
+      ENDIF
       ITIME = (ITIME/(100*100))*60
       KCMDDR1(NOCM1OT)   =   ITIME
 

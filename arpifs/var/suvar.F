@@ -48,6 +48,8 @@
 !        Modified by F. Bouttier  : 96-01-12 replace .not.LOBSDIF by LOBSTL
 !        Modified by Mike Fisher  : 95-09-20 setup for RCVGE
 !        Modified by J.N. Thepaut : 95-01-10 Full-Pos parameters in variational.
+!        Modified by E. Andersson : 98-06-18 Bg errors for radiances
+!        Modified by E. Andersson : 98-08-05 TOVS control variable
 !     -------------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULNAM
@@ -66,13 +68,14 @@
      &            LGRASCAL ,LWRIBVEC ,LWRIEVEC ,LWRISIGB ,LWRISIGA ,
      &            LWRISIGF ,LIOANE   ,LIOPCCGL ,LIOWKCGL ,LIOEVCGL ,
      &            L_CHECK_CONVERGENCE,NBGTRUNC ,LBGTRUNC ,LADVSIGA ,
-     &            LEKF     ,LWREINI
+     &            LTOVSCV  ,LBGOBS   ,LBGM     ,LEKF     ,LWREINI
       USE YOMSENS  , ONLY : LGRVOL   ,NPSCAL   ,NGNMI    ,NJROPT   ,
      &            RPLON    ,RPLAT    ,SIGOR    ,ESIGOR   ,SCALOR   ,
      &            LOROCTV  ,LSTEP    ,LMINI
       USE YOMVRTL  , ONLY : L131TL   ,L801TL   ,LTLINT   ,LTRJPR   ,
      &            LOBSTL
-      USE YOMVFP   , ONLY : LREFFP   ,LRFTLFP  ,LANAFP   ,LARCHFP
+      USE YOMVFP   , ONLY : LREFFP   ,LRFTLFP  ,LANAFP   ,LARCHFP  ,
+     &            LSPINT
       USE YOMCT0   , ONLY : NCONF    ,LOBSC1
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMTNEWT , ONLY : LTNEWT   ,NITERIN  ,GREDTN   ,MEMTN
@@ -174,6 +177,9 @@
       NBGVECS=0
       LBGTRUNC=.TRUE.
       NBGTRUNC=1000
+      LBGOBS=.FALSE.
+      LBGM=.FALSE.
+      LTOVSCV=.FALSE.
       CFNSIGB='sigma_b'
       CFNSIGA='sigma_a'
       CFNSIGF='sigma_f'
@@ -196,6 +202,7 @@
       NJROPT=1
 
       LARCHFP=.FALSE.
+      LSPINT=.FALSE.
 
       LTNEWT =.FALSE.
       NITERIN=10
@@ -268,6 +275,12 @@
       IF ( (LOBSC1.OR.(NCONF==131)) .AND. (NUPTRA==99999) )
      &  CALL ABOR1('NUPTRA must be specified in NAMVAR (e.g.-1)')
 
+!*    check: LBGOBS and LBGM require randomisation
+      IF(LBGOBS .AND. NBGVECS.EQ.0)
+     &  CALL ABOR1('LBGOBS requires randomisation, but NBGVECS=0')
+      IF(LBGM .AND. NBGVECS.EQ.0)
+     &  CALL ABOR1('LBGM requires randomisation, but NBGVECS=0')
+
 !      -----------------------------------------------------------
 
 !*       3.    Print final values.
@@ -277,7 +290,7 @@
       WRITE(KULOUT,'('' LINDES = '',L2,'' LTEST = '',L2
      &    ,'' LTRREF = '',L2,'' LOBSNMI = '',L2,'' LZOWA = '',L2
      &    ,'' LWREINI = '',L2)')
-     & LINDES,LTEST,LTRREF,LOBSNMI,LZOWA
+     & LINDES,LTEST,LTRREF,LOBSNMI,LZOWA,LWREINI
       WRITE(KULOUT,'('' LJC = '',L2,'' LJCNMI = '',L2
      &    ,'' LJCNMTL= '',L2,'' ALPHAG = '',E13.7,/
      &    ,'' LANDIA = '',L2,'' LMADIA = '',L2
@@ -305,8 +318,11 @@
      & ,NGRATS(0),(NGRATS(J),J=1,ABS(NGRATS(0)))
       WRITE(KULOUT,*)' NCANTS = '
      & ,NCANTS(0),(NCANTS(J),J=1,ABS(NCANTS(0)))
-      WRITE(KULOUT,'('' NUPTRA = '',I6,'' NBGVECS= '',I6)')
-     & NUPTRA,NBGVECS
+      WRITE(KULOUT,'('' NUPTRA = '',I6,'' NBGVECS= '',I6
+     &    ,'' LBGTRUNC= '',L2,'' NBGTRUNC= '',I6
+     &    ,'' LBGOBS= '',L2,'' LBGM= '',L2)')
+     & NUPTRA,NBGVECS,LBGTRUNC,NBGTRUNC,LBGOBS,LBGM
+      WRITE(KULOUT,*) ' LTOVSCV=',LTOVSCV
       WRITE(KULOUT,*) ' LEKF=',LEKF
       WRITE(KULOUT,*) ' L_CHECK_CONVERGENCE = ',L_CHECK_CONVERGENCE
       WRITE(KULOUT,*) ' R_NORM_REDUCTION_ABORT_LEVEL = ',
@@ -329,8 +345,8 @@
 
       WRITE(KULOUT,'('' COMMON YOMVFP '')')
       WRITE(KULOUT,'('' LARCHFP = '',L2,'' LREFFP = '',L2
-     &   ,'' LRFTLFP = '',L2,'' LANAFP = '',L2)')
-     & LARCHFP,LREFFP,LRFTLFP,LANAFP
+     &   ,'' LRFTLFP = '',L2,'' LANAFP = '',L2,'' LSPINT = '',L2)')
+     & LARCHFP,LREFFP,LRFTLFP,LANAFP,LSPINT
 
 !     ------------------------------------------------------------------
 

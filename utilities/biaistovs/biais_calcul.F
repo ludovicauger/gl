@@ -45,7 +45,6 @@
       WRITE(NULOUT,1000)
 
 !  - 1 -  Lecture des donnees
-!   avec eliminations preliminaires - cf biais_seldata_0 
 
       CALL BIAIS_LECDATA_1(KOBS,KNBTOT,TOVS)
 
@@ -115,7 +114,7 @@
 
       REAL ZTMOY(NBCANO,NBSCAN,NBBAND), ZTMROG(NBCANO), ZTSROG(NBCANO)
       REAL ZTMOY1(NBCANO,NBSCAN,NBBAND), ZTMOY0(NBCANO,NBBAND)
-      INTEGER  ITNB1(NBCANO,NBSCAN,NBBAND)
+      INTEGER  ITNB1(NBCANO,NBSCAN,NBBAND),ITSEL(KNBTOT)
 
       ZTMOY(:,:,:) = 0.
       ZTMOY1(:,:,:) = 0.
@@ -129,11 +128,17 @@
 
 !  - 1 -  Controle de qualite avec moyenne et sigma
 
-      CALL BIAIS_CONTROL_2(KNBTOT,PTOVS,ZTMROG,ZTSROG)
+      CALL BIAIS_SELDATA_2(KNBTOT,PTOVS,ITSEL)
+      CALL BIAIS_CONTROL_2(KNBTOT,PTOVS,ITSEL,ZTMROG,ZTSROG)
 
-!  - 2 -  Calcul des sommes en fonction des angles
+!  - 2 -  Selection des donnees pour scan
+
+      CALL BIAIS_SELDATA_1(KNBTOT,PTOVS,ITSEL)
+
+!  - 3 -  Calcul des sommes en fonction des angles
 
       doobs : DO JO=1,KNBTOT
+	IF( ITSEL(JO) == 0 ) CYCLE doobs
         IS=PTOVS(JO)%NSCAN
         IB = FLOOR(PTOVS(JO)%VLAT/VBDIV) + NBOFF
 	IF( .NOT.LBIAIS_QC_RC(PTOVS(JO),ZTMROG,ZTSROG,ZFAC) )
@@ -323,7 +328,7 @@ C  - 4 -  Fin du sous-programme
       REAL ZTMROG(NBCANO), ZTSROG(NBCANO)
       REAL ZTYMOY(NBCANO), ZTXMOY(NBCANO,NBPRED), ZTYCOV(NBCANO)
       REAL ZTXYCOV(NBCANO,NBPRED), ZTXCOV(NBCANO,NBPRED,NBPRED)
-      INTEGER ITFAC(5), ITHIN(3), ITNB(NBCANO)
+      INTEGER ITFAC(5), ITHIN(3), ITNB(NBCANO), ITSEL(KNBTOT)
       REAL ZTXYC2(NBPRED), ZTVAP(NBPRED), ZTVEP(NBPRED,NBPRED)
       REAL ZTW(4900), ZTD(NBPRED)
 
@@ -339,16 +344,20 @@ C  - 4 -  Fin du sous-programme
 
       WRITE(NULOUT,1001)
 
-!  - 1 -  Controle de qualite avec moyenne et sigma
+!  - 1 -  Selection des donnees
 
-      CALL BIAIS_CONTROL_3(KNBTOT,PTOVS,ZTMROG,ZTSROG)
+      CALL BIAIS_SELDATA_2(KNBTOT,PTOVS,ITSEL)
 
-!  - 2 -  Calcul des sommes 
+!  - 2 -  Controle de qualite avec moyenne et sigma
+
+      CALL BIAIS_CONTROL_3(KNBTOT,PTOVS,ITSEL,ZTMROG,ZTSROG)
+
+!  - 3 -  Calcul des sommes 
 
       WRITE(NULOUT,1002)
 
       doobs : DO JO=1,KNBTOT
-
+        IF( ITSEL(JO) == 0 ) CYCLE doobs
         IS=PTOVS(JO)%NSCAN
         IF ((IS <=2).OR.(IS >= NBSCAN-1)) CYCLE doobs
         IF( .NOT.LBIAIS_MASKRS(PTOVS(JO)%VLAT,PTOVS(JO)%VLON) ) 
@@ -470,21 +479,14 @@ C  - 4 -  Fin du sous-programme
       READ(NULSCAN,'(A100)',ERR=902) CLIGNE
       READ(NULSCAN,'(A100)',ERR=902) CTLIGNE(1)
       READ(CTLIGNE(1),'(7X,I3)',ERR=903) ISAT
-      print *,CTLIGNE(1)
-      print *,ISAT
       READ(NULSCAN,'(A100)',ERR=902) CTLIGNE(2)
       READ(CTLIGNE(2),'(11X,I10,39X,I2)',ERR=903) ID0,IBR
-      print *,CTLIGNE(2)
-      print *,ID0,IBR
       READ(NULSCAN,'(A100)',ERR=902) CTLIGNE(3)
       READ(CTLIGNE(3),'(9X,I2,3(15X,I2))',ERR=903) 
      &     ISURF,IBCAN,IBSCAN,IBBAN
-      print *,CTLIGNE(3)
-      print *,ISURF,IBCAN,IBSCAN,IBBAN
       READ(NULSCAN,'(A100)',ERR=902) CLIGNE
       DO IL=4,8
         READ(NULSCAN,'(A100)',ERR=902) CTLIGNE(IL)
-	print *,IL,CTLIGNE(IL)
       ENDDO
 
 !  - 2 -  Controles de base - erreurs fatales

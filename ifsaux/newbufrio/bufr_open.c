@@ -125,7 +125,7 @@ bufr_open_(integer4       *unit,
 	
 	time(&pbin->stat.open_time);	
 	if (iostuff_stat) IOtimes(NULL);      
-#ifdef FUJITSU
+#ifdef VPP
 	if (!pbufrio->io.read_only && !pbufrio->io.on_mrfs && pbin->prealloc > 0) {
 	  fp = IOprealloc(pbin->true_name,
 			  pbin->prealloc,

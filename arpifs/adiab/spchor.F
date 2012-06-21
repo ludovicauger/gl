@@ -2,7 +2,7 @@
      &                  PSPQ,PSPSV,PSPSP,PSPAUX)
 
 
-      USE YOMMP    , ONLY : MYPROC   ,MYSETB   ,NPTRLL   ,MYLEVS   ,NPSP
+      USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP
       USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NSMAX    ,
      &            NUMP     ,LGPQ
       USE YOMLUN   , ONLY : NULOUT
@@ -52,8 +52,8 @@
 !     -------
 !        SPCHOR  works in the "normal" spectral domain where a
 !                given processor owns NFLEVL levels and NSPEC2
-!                spectral coefficients. NSPEC2 depends on MYSETA only,
-!                and NFLEVL depends on MYSETB only
+!                spectral coefficients. NSPEC2 depends on MYSETW only,
+!                and NFLEVL depends on MYSETV only
 
 !     Externals.
 !     ----------
@@ -112,7 +112,7 @@
 !  ILEV0 is the ordinal of the first level for this processor
 !  in the interval 1:NFLEVG
 
-      ILEV0=NPTRLL(MYSETB) - 1
+      ILEV0=NPTRLL(MYSETV) - 1
 
 !  The use of NVALUE must match the definition in sulap.F
 !  NVALUE is the value of N for the index given (1:NSPEC2)

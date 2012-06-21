@@ -56,7 +56,7 @@
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NULRCF
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,LCRAYPVP ,
+      USE YOMCT0   , ONLY : NPROC    ,NPRTRW   ,NPRTRV   ,LCRAYPVP ,
      &            LIOTMDT  ,LIOGPP   ,LIOCFU   ,LIOXFU   ,LIOGPUA  ,
      &            LMESSP
       USE YOMCT3   , ONLY : NSTEP
@@ -91,7 +91,7 @@
       USE YOMTDDH  , ONLY : HDCVB0   ,HDCVB1   ,HDCS0    ,HDCS1
       USE YOMGRB   , ONLY : NSTEPLPP
       USE YOMGPUAB , ONLY : NLENGUB  ,GPUABUF  ,NSTAGUB
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETB   ,NPTRLL   ,
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETV   ,NPTRLL   ,
      &            NBSETLEV ,NBSETSP
       USE YOMMPG   , ONLY : NPOSSP
       USE YOMMPI   , ONLY : MREALT
@@ -181,7 +181,7 @@
 
 ! Send spectral field to processor 1
 
-            IF( NBSETLEV(JLEV).EQ.MYSETB )THEN
+            IF( NBSETLEV(JLEV).EQ.MYSETV )THEN
               IF( NSPEC2.GT.0 )THEN
                 ILOCLV=JLEV-NPTRLL(NBSETLEV(JLEV))+1
                 ZSP(1:NSPEC2)=SPA3(ILOCLV,1:NSPEC2,JVAR)
@@ -200,10 +200,10 @@
 ! Receive spectral field
 
             IF( MYPROC.EQ.1 )THEN
-              DO JA=1,NPROCA
+              DO JA=1,NPRTRW
                 ILEN = NPOSSP(JA+1)-NPOSSP(JA)
                 IF( ILEN.GT.0 )THEN
-                  IRCV = (NBSETLEV(JLEV)-1) * NPROCA + JA
+                  CALL SET2PE(IRCV,0,0,JA,NBSETLEV(JLEV))
                   ITAG = MTAGDISTSP+((JVAR-1)*NFLEVG+JLEV)*NPROC+IRCV
                   IF( NPROC.GT.1 )THEN
                     CALL MPE_RECV(ZSP(NPOSSP(JA)),ILEN,MREALT,
@@ -242,7 +242,7 @@
 
 ! Send spectral field to processor 1
 
-          IF( NBSETSP.EQ.MYSETB )THEN
+          IF( NBSETSP.EQ.MYSETV )THEN
             IF( NSPEC2.GT.0 )THEN
               ZSP(1:NSPEC2)=SPA2(1:NSPEC2,JVAR)
               ISND=1
@@ -260,10 +260,10 @@
 ! Receive spectral field
 
           IF( MYPROC.EQ.1 )THEN
-            DO JA=1,NPROCA
+            DO JA=1,NPRTRW
               ILEN = NPOSSP(JA+1)-NPOSSP(JA)
               IF( ILEN.GT.0 )THEN
-                IRCV = (NBSETSP-1) * NPROCA + JA
+                CALL SET2PE(IRCV,0,0,JA,NBSETSP)
                 ITAG = MTAGDISTSP+(JVAR-1)*NPROC+IRCV
                 IF( NPROC.GT.1 )THEN
                   CALL MPE_RECV(ZSP(NPOSSP(JA)),ILEN,MREALT,
@@ -1019,13 +1019,13 @@
               CALL ABOR1('WRRESF: PROBLEM IN PBOPEN - DDH')
             ENDIF
 
-            CALL PBWRITE(IUNIT,NPROCA,NINTLEN,IRET)
+            CALL PBWRITE(IUNIT,NPRTRW,NINTLEN,IRET)
             IF( IRET.LT.0 )THEN
-              CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - DDH/NPROCA')
+              CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - DDH/NPRTRW')
             ENDIF
-            CALL PBWRITE(IUNIT,NPROCB,NINTLEN,IRET)
+            CALL PBWRITE(IUNIT,NPRTRV,NINTLEN,IRET)
             IF( IRET.LT.0 )THEN
-              CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - DDH/NPROCB')
+              CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - DDH/NPRTRV')
             ENDIF
           ENDIF
 

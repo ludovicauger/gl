@@ -46,6 +46,8 @@
 !        Original : 92-12-18
 !     ------------------------------------------------------------------
       DOUBLEPRECISION DDL,DLX,DLXN
+
+      INTEGER, PARAMETER :: JPKD=KIND(DLX)
 !     ------------------------------------------------------------------
 
 !*       1. Initialization.
@@ -53,7 +55,7 @@
 
       ITEMAX=20
       ZX=PL
-      DLX=DBLE(ZX)
+      DLX=REAL(ZX,JPKD)
       IDBLE=1
       IFLAG=0
 

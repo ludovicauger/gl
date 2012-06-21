@@ -1,7 +1,8 @@
       SUBROUTINE GETTEMP(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
      &                   KFLPOS,KSBPOS,
      &                   KN,PVALUES,KDIM1,KDIM2,
-     &                   LDQC,LDBIAS,KOFFSET,PTEMP,KTMFLG  )
+     &                   LDQC,LDBIAS,KOFFSET,
+     &                   PTEMP,KTMFLG,LDBIASCVT)
 
 !**** SUBROUTINE GETTEMP - GET TEMPERATURE AND ITS FLAG
 
@@ -18,7 +19,8 @@
 !        CALL GETTEMP(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
 !                     KFLPOS,KSBPOS,
 !                     KN,PVALUES,KDIM1,KDIM2,
-!                     LDQC,LDBIAS,KOFFSET,PTEMP,KTMFLG  )
+!                     LDQC,LDBIAS,KOFFSET,
+!                     PTEMP,KTMFLG,LDBIASCVT)
 !     WHERE:
 !            KBOBTYP = BUFR OBS. TYPE
 !            KBCDTYP = BUFR CODE TYPE
@@ -35,8 +37,9 @@
 !            KOFFSET = LOOKUP TABLE OFFSET
 !            PTEMP   = TEMPERATURE
 !            KTMFLG  = TEMPERATURE FLAG
+!            LDBIASCVT= BIAS CORRECTED VALUE TAKEN SWITCH
 
-!        GETTEMP IS CALLED BY SUBROUTINE
+!        GETTEMP IS CALLED BY SUBROUTINES:
 
 !     METHOD
 !     ------
@@ -109,7 +112,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   ITEMP ,
-     &   ZTEMP ,ITMFLG)
+     &   ZTEMP ,ITMFLG,LDBIASCVT)
         PTEMP  = ZTEMP
         KTMFLG = ITMFLG
 !*
@@ -126,7 +129,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   ITEMP ,
-     &   ZTEMP ,ITMFLG)
+     &   ZTEMP ,ITMFLG,LDBIASCVT)
         PTEMP  = ZTEMP
         KTMFLG = ITMFLG
 !*
@@ -143,7 +146,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   ITEMP ,
-     &   ZTEMP ,ITMFLG)
+     &   ZTEMP ,ITMFLG,LDBIASCVT)
         PTEMP  = ZTEMP
         KTMFLG = ITMFLG
 !*
@@ -160,7 +163,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   ITEMP ,
-     &   ZTEMP ,ITMFLG)
+     &   ZTEMP ,ITMFLG,LDBIASCVT)
         PTEMP  = ZTEMP
         KTMFLG = ITMFLG
 !*
@@ -177,7 +180,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   ITEMP ,
-     &   ZTEMP ,ITMFLG)
+     &   ZTEMP ,ITMFLG,LDBIASCVT)
         PTEMP  = ZTEMP
         KTMFLG = ITMFLG
 !*
@@ -194,7 +197,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   ITEMP ,
-     &   ZTEMP ,ITMFLG)
+     &   ZTEMP ,ITMFLG,LDBIASCVT)
         PTEMP  = ZTEMP
         KTMFLG = ITMFLG
 !*

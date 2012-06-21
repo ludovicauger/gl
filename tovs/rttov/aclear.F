@@ -32,9 +32,7 @@ C     MODIFICATIONS.
 C     --------------
 C          NONE.
 C
-      IMPLICIT LOGICAL(L),CHARACTER*8(C)
-C
-      REAL PARRAY(*)
+      REAL PARRAY(KLEN)
 C
 C     -----------------------------------------------------------------
 C*         1.   CLEAR ARRAY.

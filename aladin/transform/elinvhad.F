@@ -22,8 +22,7 @@
 !     -------
 
 !     Externals.   ELINVMAD- Perform inverse FFT tranform step - adjoint
-!     ----------   BUFUSER - Multi tasking trace history (Cray libs)
-!                  MIOBUFR - MIO routine (see doc)
+!     ----------   MIOBUFR - MIO routine (see doc)
 !                  MIOSREC - MIO routine (see doc)
 !                  MIOCREC - MIO routine (see doc)
 !                  MIOPRTAB- MIO routine (see doc)
@@ -43,6 +42,7 @@
 !        Modified : 96-08-12 A. Horanyi: rewrite transforms 
 !                            according to ARPEGE (based on ELINVH)
 !        Modified : 97-06-10 R. Bubnova: phasing with CY16T1
+!                   98-12-04 L. Gerard: NPRTRW MYSETV
 
 !     ------------------------------------------------------------------
 
@@ -50,8 +50,8 @@
      &            NG3D5    ,NG3D1N   ,NFLILT0  ,NSMAX    ,NLEI1    ,
      &            NLEI2    ,NLEI3    ,NLEI4
       USE YEMDIM   , ONLY : NDGLSUR
-      USE YOMCT0   , ONLY : NTASKS   ,NFFTCR   ,NPROCA   ,LMLTSK   ,
-     &            LIOLPOL  ,LIOFOU1  ,LIOFOU15 ,LMLTTH
+      USE YOMCT0   , ONLY : NTASKS   ,NFFTCR   ,NPRTRW   ,LMLTSK   ,
+     &            LIOLPOL  ,LIOFOU1  ,LIOFOU15
       USE YOMMUL   , ONLY : NTSKCA   ,M
       USE YOMGEM   , ONLY : NMEN
       USE YOMFFT   , ONLY : NFFTW
@@ -63,20 +63,15 @@
      &            NUBLITB5 ,NUBLITD5 ,NDSTRFOU5,NUBLDTCA ,NDSTRFOU ,
      &            NBLMIO
       USE YOMPPW   , ONLY : NG3D1P   ,NG3D1M
-      USE YOMMP    , ONLY : MYSETB   ,NUMLL    ,NPSP
-      USE YOMMPAUX , ONLY : TIMCOM
+      USE YOMMP    , ONLY : MYSETV   ,NUMLL    ,NPSP
       USE YOMGT0B  , ONLY : NLENGT0B ,GT0BUF   ,NSTAGT1B ,NLTSGTB  ,
      &            NLTSFTB
       USE YOMGT5B  , ONLY : NLENGT5B ,GT5BUF   ,NSTAGT5B
 
       IMPLICIT LOGICAL(L)
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
 
       CHARACTER*1 CDCONF
-      CHARACTER*8 CLINFO
       INTEGER IVBUFR(NRECIT)
       INTEGER IADDRESS(NDGL),IRECLEN(NDGL)
       REAL ZMIOBUF(NBLMIO)
@@ -224,12 +219,7 @@
 
 !*       1.2   MULTI-TASKING.
 
-        IF(LMLTTH) THEN
-          ZSEC=SECOND()
-          ISEC=ZSEC*1000
-          WRITE(CLINFO,'(I8.8)') ISEC
-          CALL BUFUSER(64,CLINFO)
-        ENDIF
+        CALL GSTATS(30,0)
         IF(LMLTSK) THEN
           DO JROC=1,NTASKS-1
             NTSKCA(3,JROC)=JROC
@@ -253,22 +243,23 @@
         ELSE
           CALL ELINVMAD(CDCONF,ZMIOBUF,ILENB,IIWORK)
         ENDIF
+        CALL GSTATS(30,1)
 
-        IF (NPROCA.GT.1) THEN
-          CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
+        IF (NPRTRW.GT.1) THEN
+          CALL GSTATS(80,0)
           IF (CDCONF.EQ.'C'.OR.CDCONF.EQ.'D'.OR.CDCONF.EQ.'E') THEN
-            IFLDSGT5=2*(NUMLL(MYSETB)*NG3D5+NG2D5*NPSP)
+            IFLDSGT5=2*(NUMLL(MYSETV)*NG3D5+NG2D5*NPSP)
             CALL TRLTOM(GT5BUF,NLENGT5B,NLTSGTB,NLTSFTB,NSTAGT5B,
      &       IFLDSGT5)
           ELSE
             IF ( CDCONF.EQ.'A'.OR.CDCONF.EQ.'T' )THEN
               ILATFLDS=NFLILT0
             ELSEIF (CDCONF.EQ.'G') THEN
-              ILATFLDS=NUMLL(MYSETB)*NG3D1N+NG2D1*NPSP
+              ILATFLDS=NUMLL(MYSETV)*NG3D1N+NG2D1*NPSP
             ELSEIF (CDCONF.EQ.'B') THEN
-              ILATFLDS=NUMLL(MYSETB)*NG3D1P+NG2D1*NPSP
+              ILATFLDS=NUMLL(MYSETV)*NG3D1P+NG2D1*NPSP
             ELSEIF (CDCONF.EQ.'C') THEN
-              ILATFLDS=NUMLL(MYSETB)*NG3D1M+NG2D1*NPSP
+              ILATFLDS=NUMLL(MYSETV)*NG3D1M+NG2D1*NPSP
             ELSE
               CALL ABOR1(' elinvhad : invalid cdconf config')
             ENDIF
@@ -276,19 +267,12 @@
             CALL TRLTOM(GT0BUF,NLENGT0B,NLTSGTB,NLTSFTB,NSTAGT1B,
      &       IFLDSGT1)
           ENDIF
-          CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZCLOCK)
-          TIMCOM(2) = TIMCOM(2)+ZCLOCK
+          CALL GSTATS(80,1)
         ENDIF
 
 !*    1.3   MULTI-TASKING/IO DIAGNOSTICS
         IF(LTRACEIO.AND.(LIOLPOL.OR.LIOFOU1)) THEN
           CALL MIOPRTAB(0,0)
-        ENDIF
-        IF(LMLTTH) THEN
-          ZSEC=SECOND()
-          ISEC=ZSEC*1000
-          WRITE(CLINFO,'(I8.8)') ISEC
-          CALL BUFUSER(65,CLINFO)
         ENDIF
       ENDIF
 

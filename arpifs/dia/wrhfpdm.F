@@ -13,7 +13,7 @@
      &            CNAMXDS
       USE YOMFPC   , ONLY : CFPFMT   ,CFPIDEN  ,NFPDOM   ,NFPPHY   ,
      &            NFPCFU   ,NFPXFU   ,NFPGRIB  ,LFPSPEC  ,
-     &            LFPNORM
+     &            LFPNORM  ,NFPINCR
       USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPSIZEG ,NFPLUN   ,
      &            NFPLUX   ,NFPGUN   ,NFPGUX   ,NFPD1
       USE YOMFPG   , ONLY : NFPRGRI  ,NFPRGPG  ,NFPRGPL  ,NFPRGPLX ,
@@ -36,6 +36,7 @@
       USE YOMMP    , ONLY : MYPROC ,NSTROUT ,NUMPROCFP
       USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
       USE YOMFPEZO , ONLY : NSTREFP
+      USE YEMFPG   , ONLY : NFPLOC
 
 #ifdef DOC
 
@@ -104,6 +105,7 @@
 !        Modified : 98-08-20 R. El Khatib (cleanups)
 !        Modified : 98-10-14 G. Radnoti (fusion with ezone through EXBIP)
 !                                  "  diminish superfluous overdimensioning of ZREAL 
+!        Modified : 98-12-17 R. El Khatib (NFPINCR for aladin to arpege)
 !     ------------------------------------------------------------------
 #endif
 
@@ -122,16 +124,20 @@
 !     CHARACTER*(JPOSDIR) CLFIC(NFPDOM)                    
       CHARACTER CLFNISH*13,CLLEC*16
       CHARACTER CLPROC*3,  CLINC*4
+      LOGICAL LLOLD(NFPDOM)
 !
       CHARACTER :: CLNOMA*(16)
       INTEGER :: ILNOMA, ILONGD
 
       REAL :: ZZVALCO(NFPD1+2)
 
+      REAL ZBKGRDG(NFPD1*ABS(NFPINCR))
+
       REAL, ALLOCATABLE :: ZREAL(:,:)
 
       INTEGER IDFLDPTR(NDYNFPL), IPFLDPTR(NPHYFPB+NCFUFPB+NXFUFPB)
       INTEGER IULFP(JPOSDOM), IDATEF(11), IPTR(NFPDOM), IREC(NFPDOM)
+      INTEGER IDATEF0(11)
       INTEGER INGRIB(NFPDOM),INBPDG(NFPDOM),INBCSP(NFPDOM)
       INTEGER ISTRON(NFPDOM),IPUILA(NFPDOM),IDMOPL(NFPDOM)
 
@@ -155,6 +161,7 @@
 !     IULFP    : logical unit number of output files
 !     IPTR     : pointer of each subdomain in the general output array
 !     IREC     : number of fields to be written out on file
+!     LLOLD    : .TRUE. if output file already exists.
 
 !     ------------------------------------------------------------------
 
@@ -284,44 +291,45 @@
       INIMES = 0
       INBARI = 0
 
-!   Parallel code
-
-      IF (MYPROC.EQ.1) THEN
-        DO JD=1,NFPDOM
-          ILN2=LEN_TRIM(CLFPFN(JD))
-          ILN3=LEN(CLFPFN(JD))
-          CLFIC(JD)(1:ILN3) = ' '
-          CLFIC(JD)(1:ILN2) = CLFPFN(JD)(1:ILN2)
-        ENDDO
-      ELSEIF (MYPROC.GT.1 .AND. MYPROC.LE.NSTROUT) THEN
-        WRITE(CLPROC,'(I3.3)') MYPROC
-        DO JD=1,NFPDOM
-          ILN2=LEN_TRIM(CLFPFN(JD))
-          ILN3=LEN(CLFPFN(JD))
-          CLFIC(JD)(1:ILN3) = ' '
-          CLFIC(JD)(1:ILN2+4)=CLPROC(1:3)//'_'//CLFPFN(JD)(1:ILN2)
-        ENDDO
-      ENDIF
-!
       IF (MYPROC.LE.NSTROUT) THEN
+
+        IF (MYPROC.EQ.1) THEN
+          DO JD=1,NFPDOM
+            ILN2=LEN_TRIM(CLFPFN(JD))
+            ILN3=LEN(CLFPFN(JD))
+            CLFIC(JD)(1:ILN3) = ' '
+            CLFIC(JD)(1:ILN2) = CLFPFN(JD)(1:ILN2)
+          ENDDO
+        ELSE
+          WRITE(CLPROC,'(I3.3)') MYPROC
+          DO JD=1,NFPDOM
+            ILN2=LEN_TRIM(CLFPFN(JD))
+            ILN3=LEN(CLFPFN(JD))
+            CLFIC(JD)(1:ILN3) = ' '
+            CLFIC(JD)(1:ILN2+4)=CLPROC(1:3)//'_'//CLFPFN(JD)(1:ILN2)
+          ENDDO
+        ENDIF
+
         DO JD=1,NFPDOM
           IF (IREC(JD).GT.0) THEN
+
+            INQUIRE(FILE=CLFIC(JD),EXIST=LLOLD(JD))
+            IF (MYPROC.EQ.1) THEN
+              IF (NFPINCR.NE.0.AND..NOT.LLOLD(JD)) THEN
+                WRITE(NULOUT,*) 'FILE SHOULD ALREADY EXIST : ',CLFIC(JD)
+                CALL ABOR1(' WRHFPDM : MISSING BACKGROUND FILE')
+              ENDIF
+            ENDIF
             CALL FAITOU(IREP,IULFP(JD),.TRUE.,CLFIC(JD),'UNKNOWN',
      &       .TRUE.,.TRUE.,INIMES,INBARP,INBARI,CFPCA(JD))
             CALL LFIMST(IREP,IULFP(JD),.FALSE.)
             CALL FAUTIF(IREP,IULFP(JD),CFPIDEN)
             CALL FAVEUR(IREP,IULFP(JD),INGRIB(JD),INBPDG(JD),
      &       INBCSP(JD),ISTRON(JD),IPUILA(JD),IDMOPL(JD))
+
           ENDIF
         ENDDO
-      ENDIF
-         
-!     ------------------------------------------------------------------
 
-!*       3. UPDATE
-!           ------
-
-      IF (MYPROC .LE. NSTROUT) THEN
         CLFNISH='ICMSH'//CNMEXP(1:4)//'INIT'
         INQUIRE(FILE=CLFNISH,EXIST=LLEXIST)
         IF (LLEXIST) THEN
@@ -374,9 +382,24 @@
         IDATEF(11) = 0
         DO JD=1,NFPDOM
           IF (IREC(JD).GT.0) THEN
-            CALL FANDAR(IREP,IULFP(JD),IDATEF)
+            IF (LLOLD(JD)) THEN
+!             Test the existing date
+              CALL FADIES(IREP,IULFP(JD),IDATEF0)
+              DO J=1,11
+                IF (IDATEF0(J).NE.IDATEF(J)) THEN
+                  WRITE(NULOUT,*) 'DATES ARE DIFFERENT !!'
+                  WRITE(NULOUT,*) 'DATE IN FILE  : ',IDATEF0
+                  WRITE(NULOUT,*) 'DATE COMPUTED : ',IDATEF
+                  CALL ABOR1(' WRHFPDM : ERROR IN DATE')
+                ENDIF
+              ENDDO
+            ELSE
+!             Write the date
+              CALL FANDAR(IREP,IULFP(JD),IDATEF)
+            ENDIF
           ENDIF
         ENDDO
+
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -413,7 +436,7 @@
      &   ZREAL,NFPD1,NSTROUT,.TRUE.)
       ENDIF
 
-!*    4.2.3 Biperiodicization if extension zone is required
+!       * extracts extension zone
 
       IF (LFPEZO) THEN
         IF (MYPROC.LE.MAX(NSTREFP,NSTROUT)) THEN

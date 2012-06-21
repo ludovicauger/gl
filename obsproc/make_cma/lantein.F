@@ -122,14 +122,18 @@
      &            NCMSID8  ,NCMLAT   ,NCMLON   ,NCMALT   ,NCMMOR   ,
      &            NCMTLA   ,NCMTLO   ,NCMREV2
       USE YOMCMBDY , ONLY : NTMWLBP  ,NTTROBP  ,NTDPABP  ,NTCPABP  ,
-     &            NTBPABP  ,NTAPABP  ,NTSURBP  ,NTSWLBP  ,NTSTLBP
+     &            NTBPABP  ,NTAPABP  ,NTSURBP  ,NTSWLBP  ,NTSTLBP  ,
+     &            NCMVAR   ,NCMPPP   ,NCMVNM   ,NCMDEV2  ,NCMFBL   ,
+     &            NCMRBLN
       USE YOMMKCMA , ONLY : LQERRFRH ,LQERRFT  ,LQERRFP  ,LERRPERS ,
-     &            NMKCMVSE ,NBUFRVSE
+     &            NMKCMVSE ,NBUFRVSE ,LBIASCV  ,LTBIASC  ,LHBIASC  ,
+     &            LBIASCVO
       USE YOMGLP   , ONLY : NTBMAR   ,NTFMAR
       USE YOMOERR  , ONLY : RHERR1   ,RHERR2   ,RHERR3
       USE YOMLIM   , ONLY : RRHLIM   ,RRHTLIM
       USE YOMLVLY  , ONLY : STPRELV
       USE YOMERR   , ONLY : LRHERRMO
+      USE YOMNMEV  , ONLY : NR2EVENT ,ND2EVENT
       USE YOMIOD   , ONLY : NOUT
 
 #include "implic.h"
@@ -153,18 +157,22 @@
 !-----------------------------------------------------------------------
 
       REAL
-     & PVALUES(KDIM1,KDIM2)
+     & PVALUES  (KDIM1,KDIM2)
 
-     & ,PREPORT(NMXCRL     ) , PHEADER(NMXHEL     ) , PBODYE(NMXBEL)
+     & ,PREPORT (NMXCRL     ) , PHEADER (NMXHEL     ) , PBODYE  (NMXBEL)
+
+     & ,ZBIASCP (NMXNVO     ) , ZBIASCTO(NMXNVO     ) , ZBIASCTB(NMXNVO)
 
 !-----------------------------------------------------------------------
 
       INTEGER
-     & KREPORT(NMXCRL     ) , KHEADER(NMXHEL     ) , KBODYE(NMXBEL)
+     & KREPORT  (NMXCRL     ) , KHEADER(NMXHEL     ) , KBODYE(NMXBEL)
 
-     & ,KFLPOS (KDIM1,KDIM2) , KSBPOS (KDIM1,KDIM2)
+     & ,KFLPOS  (KDIM1,KDIM2) , KSBPOS (KDIM1,KDIM2)
 
-     & ,ISTIDST(          8)
+     & ,ISTIDST (          8)
+
+     & ,IBENTRYP(NMXNVO     )
 
 !-----------------------------------------------------------------------
 
@@ -209,7 +217,7 @@
         WRITE(NOUT,'(''0LANTEIN; LAT. OR LON. MISSING,'',
      &   '' HENCE REPORT NOT CREATED'')')
         LDMESAGE = .TRUE.
-        GO TO 6
+        GO TO 7
       ENDIF
 
       IF(ZLAT.GT.RNLATLIM.OR.
@@ -219,7 +227,7 @@
         WRITE(NOUT,'('' N. LAT. LIM.: '',F10.2)') RNLATLIM
         WRITE(NOUT,'('' S. LAT. LIM.: '',F10.2)') RSLATLIM
         LDMESAGE = .TRUE.
-        GO TO 6
+        GO TO 7
       ENDIF
 
       IF(ZLON.LT.RWLONLIM.OR.
@@ -229,7 +237,7 @@
         WRITE(NOUT,'('' W. LON. LIM.: '',F10.2)') RWLONLIM
         WRITE(NOUT,'('' E. LON. LIM.: '',F10.2)') RELONLIM
         LDMESAGE = .TRUE.
-        GO TO 6
+        GO TO 7
       ENDIF
 
 !*          1.1.2       CHECK IF DATE/TIME PRESENT AND WITHIN LIMITS
@@ -248,14 +256,14 @@
         WRITE(NOUT,'('' BUFR MINUTE : '',I10)')   IMIN
         WRITE(NOUT,'('' BUFR SECONDE: '',I10)')   ISEC
         LDMESAGE = .TRUE.
-        GO TO 6
+        GO TO 7
       ENDIF
 
 !*          1.1.3       CHECK IF OBS. WANTED
 
       LLREMOVE = .FALSE.
       CALL REPSEL(LLREMOVE,KCOBTYP,KCCDTYP,ZLAT,ZLON)
-      IF(LLREMOVE)                                     GO TO 6
+      IF(LLREMOVE)                                     GO TO 7
 
 !*          1.1.4       SYNOPTIC DATE/TIME AND EXACT TIME
 
@@ -279,14 +287,22 @@
      &   '' HENCE REPORT NOT CREATED'')')
         WRITE(NOUT,'('' TIME DIFF.  : '',F10.2)') ZTIMDIF
         LDMESAGE = .TRUE.
-        GO TO 6
+        GO TO 7
       ENDIF
 
 !*          1.1.6       CONVERT STATION ID.
 
       CALL CHAR2INT(CLSTID,ISTIDST,1,8,8)
 
-!*          1.1.7       GET ?
+!*          1.1.7       GET SONDE TYPE
+
+      ISONDETP  = 3
+      ITYPESOND = NMDI
+      IF(.NOT.(PVALUES(ISONDETP          ,KN).GE.RDWMLIM.AND.
+     &         PVALUES(ISONDETP          ,KN).LE.RUPMLIM     )) THEN
+         ITYPESOND = NINT(PVALUES(ISONDETP,KN))
+      ENDIF
+
 
 
 !*          1.2         SEE IF QC AND MAP FLAG POSITIONS
@@ -303,7 +319,7 @@
         WRITE(NOUT,'(''0LANTEIN; QC NOT PRESENT, BUT EXPECTED;'',
      &   '' HENCE REPORT NOT CREATED'')')
         LDMESAGE = .TRUE.
-        GO TO 6
+        GO TO 7
       ENDIF
 
 !*          1.2.2       BIAS CORRECTION (SUB. VALUES) MAY BE PRESENT
@@ -475,16 +491,17 @@
 
 !*          3.1         PRESSURE AND ITS FLAG
 
-        ZPRES   = RMDI
-        IPFLG   = 0
-        IPRESCD = NMDI
-        ZGEOPAUX= RMDI
-        IGAUXFLG= 0
+        ZPRES     = RMDI
+        IPFLG     = 0
+        IPRESCD   = NMDI
+        ZGEOPAUX  = RMDI
+        IGAUXFLG  = 0
+        LLBIASCPT = .FALSE.
         IF(NBUFRVSE( 47,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 311
         CALL GETPRES(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LLQC,LLBIAS,IOFFSET,
-     &   ZPRES,IPFLG,IPRESCD,ZGEOPAUX,IGAUXFLG           )
+     &   ZPRES,IPFLG,IPRESCD,ZGEOPAUX,IGAUXFLG,LLBIASCPT)
 
 !*          3.1.1       GET LEVEL INFO.
 
@@ -515,11 +532,12 @@
         ZSPD    = RMDI
         IDIFLG  = 0
         ISPFLG  = 0
+        LLBIASCWT = .FALSE.
         IF(NBUFRVSE( 48,KBCDSQNO,KBOTSQNO).EQ.0.AND.
      &   NBUFRVSE( 49,KBCDSQNO,KBOTSQNO).EQ.0     )        GO TO 330
         CALL GETWDF (KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &   KN,PVALUES,KDIM1,KDIM2,
-     &   LLQC,LLBIAS,IOFFSET,ZDIR,ZSPD,IDIFLG,ISPFLG     )
+     &   LLQC,LLBIAS,IOFFSET,ZDIR,ZSPD,IDIFLG,ISPFLG,LLBIASCWT)
         IF(NBUFRVSE( 48,KBCDSQNO,KBOTSQNO).EQ.0) THEN
           ZDIR    = RMDI
           IDIFLG  = 0
@@ -532,32 +550,35 @@
 !*          3.3         GET HEIGHT
 
  330    CONTINUE
-        ZHEIG   = RMDI
-        IHEIFLG = 0
+        ZHEIG     = RMDI
+        IHEIFLG   = 0
+        LLBIASCHT = .FALSE.
         IF(NBUFRVSE(  3,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 340
         CALL GETHEIG(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &   KN,PVALUES,KDIM1,KDIM2,
-     &   LLQC,LLBIAS,IOFFSET,ZHEIG,IHEIFLG               )
+     &   LLQC,LLBIAS,IOFFSET,ZHEIG,IHEIFLG,LLBIASCHT)
 
 !*          3.4         AIR TEMPERATURE
 
  340    CONTINUE
-        ZTEMP   = RMDI
-        ITEMFLG = 0
+        ZTEMP     = RMDI
+        ITEMFLG   = 0
+        LLBIASCTT = .FALSE.
         IF(NBUFRVSE(  8,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 350
         CALL GETTEMP(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &   KN,PVALUES,KDIM1,KDIM2,
-     &   LLQC,LLBIAS,IOFFSET,ZTEMP,ITEMFLG               )
+     &   LLQC,LLBIAS,IOFFSET,ZTEMP,ITEMFLG,LLBIASCTT)
 
 !*          3.5         DEW POINT
 
  350    CONTINUE
-        ZDEWP   = RMDI
-        IDPFLG  = 0
+        ZDEWP     = RMDI
+        IDPFLG    = 0
+        LLBIASCDT = .FALSE.
         IF(NBUFRVSE(  9,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 4
         CALL GETDEWP(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &   KN,PVALUES,KDIM1,KDIM2,
-     &   LLQC,LLBIAS,IOFFSET,ZDEWP,IDPFLG                )
+     &   LLQC,LLBIAS,IOFFSET,ZDEWP,IDPFLG,LLBIASCDT)
 !*
 !-----------------------------------------------------------------------
 
@@ -681,6 +702,11 @@
 !*          4.1.4       CREATE BODY ENTRY
 
           IDATEV2 = 0
+          IF(LLBIASCWT)    THEN
+            IEVENTNO = ND2EVENT( 1,KCOBSQNO)
+            IEVENTVL = 1
+            CALL SRGEVENT('SET E',IDATEV2,IEVENTNO,IEVENTVL)
+          ENDIF
           CALL TEMPBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE,
      &     PREPORT ,KREPORT ,IREPLEN ,KHEADERL,
      &     PBODYE  ,KBODYE  ,KBODYEL ,
@@ -750,6 +776,11 @@
 !*          4.2.4       CREATE BODY ENTRY
 
           IDATEV2 = 0
+          IF(LLBIASCWT)    THEN
+            IEVENTNO = ND2EVENT( 1,KCOBSQNO)
+            IEVENTVL = 1
+            CALL SRGEVENT('SET E',IDATEV2,IEVENTNO,IEVENTVL)
+          ENDIF
           CALL TEMPBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE,
      &     PREPORT ,KREPORT ,IREPLEN ,KHEADERL,
      &     PBODYE  ,KBODYE  ,KBODYEL ,
@@ -817,6 +848,11 @@
 
           IF(NMKCMVSE(  3,KCCDSQNO,KCOBSQNO).EQ.0)       GO TO 440
           IDATEV2 = 0
+          IF(LLBIASCHT)    THEN
+            IEVENTNO = ND2EVENT( 1,KCOBSQNO)
+            IEVENTVL = 1
+            CALL SRGEVENT('SET E',IDATEV2,IEVENTNO,IEVENTVL)
+          ENDIF
           CALL TEMPBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE,
      &     PREPORT ,KREPORT ,IREPLEN ,KHEADERL,
      &     PBODYE  ,KBODYE  ,KBODYEL ,
@@ -883,6 +919,11 @@
 
           IF(NMKCMVSE(  8,KCCDSQNO,KCOBSQNO).EQ.0)       GO TO 450
           IDATEV2 = 0
+          IF(LLBIASCTT)    THEN
+            IEVENTNO = ND2EVENT( 1,KCOBSQNO)
+            IEVENTVL = 1
+            CALL SRGEVENT('SET E',IDATEV2,IEVENTNO,IEVENTVL)
+          ENDIF
           CALL TEMPBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE,
      &     PREPORT ,KREPORT ,IREPLEN ,KHEADERL,
      &     PBODYE  ,KBODYE  ,KBODYEL ,
@@ -922,6 +963,11 @@
 !*          4.5.4       CREATE BODY ENTRY
 
           IDATEV2 = 0
+          IF(LLBIASCDT)    THEN
+            IEVENTNO = ND2EVENT( 1,KCOBSQNO)
+            IEVENTVL = 1
+            CALL SRGEVENT('SET E',IDATEV2,IEVENTNO,IEVENTVL)
+          ENDIF
           CALL TEMPBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE,
      &     PREPORT ,KREPORT ,IREPLEN ,KHEADERL,
      &     PBODYE  ,KBODYE  ,KBODYEL ,
@@ -939,10 +985,8 @@
         ZRHPERR = RMDI
         ZRHOERR = RMDI
         ZRHFERR = RMDI
+        LLDONEBC= .FALSE.
         IF(ZTEMP.NE.RMDI.AND.ZDEWP.NE.RMDI)           THEN
-
-          ZRH    = FOEEWM ( ZDEWP ) / FOEEWM ( ZTEMP )
-
           IVFLG  = MAX(ITEMFLG,IDPFLG)
           IF(ISURF.EQ.0)               THEN
             IVNM   = NVNUMB(  5)
@@ -950,11 +994,26 @@
             IVNM   = NVNUMB(  7)
           ENDIF
 
-!*          4.6.1       PERESISTENCE ERROR
+!*          4.6.1       CALCULATE REL. HUMIFDITY, AND MAYBE BIAS
+!                       CORRECTED
+
+          ZRH    = FOEEWM ( ZDEWP ) / FOEEWM ( ZTEMP )
+
+!*          4.6.1.1     BIAS CORRECTION OF Vaisala RS80A SONDES
+
+          IF(LHBIASC)   THEN
+            INOBIASCL= 0
+            CALL BIASCOR('HUMID',
+     &                   LLDONEBC,INOBIASCL,ZBIASCP,ZBIASCTO,ZBIASCTB,
+     &                   CLSTID,IMONTH,IDAY,IHOUR,ZLAT,ZLON,ITYPESOND,
+     &                   ZTEMP ,ZRH)
+          ENDIF
+
+!*          4.6.2       PERESISTENCE ERROR
 !                       (THERE IS NOT ONE)
 
 
-!*          4.6.2       OBSERVATION ERROR
+!*          4.6.3       OBSERVATION ERROR
 
           IF(LRHERRMO)       THEN
             ZRHOERR = -0.0015 * ZTEMP + 0.54
@@ -965,14 +1024,20 @@
             IF(ZTEMP.LT.RRHTLIM)  ZRHOERR = RHERR3
           ENDIF
 
-!*          4.6.3       FINAL OBSERVATION ERROR
+!*          4.6.4       FINAL OBSERVATION ERROR
 
           ZRHFERR = ZRHOERR
 
-!*          4.6.4       CREATE BODY ENTRY
+!*          4.6.5       CREATE BODY ENTRY
 
           IF(NMKCMVSE(  5,KCCDSQNO,KCOBSQNO).EQ.0)       GO TO 470
           IDATEV2 = 0
+          IF(LLDONEBC) THEN
+            IEVENTNO = ND2EVENT( 1,KCOBSQNO)
+            IEVENTVL = 1
+            CALL SRGEVENT('SET E',IDATEV2              ,
+     &                         IEVENTNO,IEVENTVL)
+          ENDIF
           CALL TEMPBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE,
      &     PREPORT ,KREPORT ,IREPLEN ,KHEADERL,
      &     PBODYE  ,KBODYE  ,KBODYEL ,
@@ -1043,6 +1108,12 @@
 !*          4.7.5       CREATE BODY ENTRY
 
         IDATEV2 = 0
+        IF(LLDONEBC) THEN
+          IEVENTNO = ND2EVENT( 1,KCOBSQNO)
+          IEVENTVL = 1
+          CALL SRGEVENT('SET E',IDATEV2              ,
+     &                       IEVENTNO,IEVENTVL)
+        ENDIF
         CALL TEMPBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE,
      &   PREPORT ,KREPORT ,IREPLEN ,KHEADERL,
      &   PBODYE  ,KBODYE  ,KBODYEL ,
@@ -1099,6 +1170,30 @@
      &             KHEADER(NCMBOX  ),
      &             PHEADER(NCMTLA  ),PHEADER(NCMTLO  )                 )
 
+!*          5.1.3       UPDATE REPORT EVENT 2 (FOR OLD STYLE Z BIAS
+!                       CORRECTEION)
+
+        IF(LLBIAS.AND.LBIASCVO) THEN
+          IEVENTNO = NR2EVENT( 1,KCOBSQNO)
+          IEVENTVL = 1
+          CALL SRGEVENT('SET E',KHEADER(IEV2WR ),IEVENTNO,IEVENTVL)
+        ENDIF
+
+!*          5.1.4       UPDATE REPORT EVENT 2 (FOR HUMIDITY BIAS
+!                       CORRECTEION)
+
+        IF(LHBIASC)             THEN
+          IEVENTNO = NR2EVENT( 3,KCOBSQNO)
+          IEVENTVL = 1
+          CALL SRGEVENT('SET E',KHEADER(IEV2WR ),IEVENTNO,IEVENTVL)
+        ENDIF
+
+!*          5.1.5       REPLACE OPTIONAL PART OF HEADER
+
+        CALL TEMPOHD(KCOBTYP ,KCCDTYP         ,KCOBSQNO,KCCDSQNO,
+     &               KHEADER ,PHEADER         ,KHEADERL,
+     &               INSSPEC ,KHEADER(IEV2WR )                   )
+
 !*          5.2         RE-STORE HEADER INTO THE REPORT'S ARRAY
 
       CALL ADDHEAD(PREPORT,KREPORT,IREPLEN,PHEADER,KHEADER,KHEADERL)
@@ -1113,10 +1208,94 @@
 !*
 !-----------------------------------------------------------------------
 
-!        6.             IF OUTPUT MESSAGE; PRINT LAT/LON
-!                       --------------------------------
+!        6.             BIAS CORRECTION
+!                       ---------------
 
  6    CONTINUE
+      IF(LBIASCV)   THEN
+
+!*          6.1         TEMPERATURE BIAS CORRECTION
+
+        IF(LTBIASC)   THEN
+
+!*          6.1.0       PREPARE
+
+          DO JSLEV = 1 , NMXNVO
+            IBENTRYP(JSLEV) = RMDI
+            ZBIASCP (JSLEV) = RMDI
+            ZBIASCTO(JSLEV) = RMDI
+            ZBIASCTB(JSLEV) = RMDI
+          ENDDO
+
+!*          6.1.1       EXTRACT NECESSSARY PARAMETERS:
+!                       1. PRESSURES
+!                       2. TEMPERARTURES
+
+          INOBIASCL = 0
+          ISTART    = KREPORT(NCMHLN)
+          IEND      = KREPORT(NCMRLN) - 1
+          ISKIP     = MAX(1,KREPORT(NCMBLN))
+          ICMAPO    = KREPORT(NCMHLN)
+          DO JBODE  = ISTART,IEND,ISKIP
+            IF(KREPORT(ICMAPO+NCMVNM).EQ.NVNUMB( 8))  THEN
+              INOBIASCL = INOBIASCL + 1
+              IBENTRYP(INOBIASCL) = ICMAPO
+              ZBIASCTO(INOBIASCL) = PREPORT(ICMAPO+NCMVAR)
+              ZBIASCP (INOBIASCL) = PREPORT(ICMAPO+NCMPPP)
+            ENDIF
+            ICMAPO=ICMAPO+KREPORT(NCMBLN)
+          ENDDO
+
+!*          6.1.2       BIAS CORRECTION (MET. OPS. INTERFACE)
+
+          LLDONEBC = .FALSE.
+          CALL BIASCOR('TEMPR',
+     &                 LLDONEBC,INOBIASCL,ZBIASCP,ZBIASCTO,ZBIASCTB,
+     &                 CLSTID,IMONTH,IDAY,IHOUR,ZLAT,ZLON,ITYPESOND,
+     &                 ZDUMMY,ZDUMMY)
+
+!*          6.1.3       SPREAD BIAS CORRECTED VALUES BACK
+
+          IF(LLDONEBC) THEN
+            DO JBODR = 1 , INOBIASCL 
+              IBODP = IBENTRYP(JBODR)
+              IF(ZBIASCTB(JBODR).NE.RMDI)     THEN
+                 PREPORT(IBODP+NCMVAR) = ZBIASCTB(JBODR)
+                 IEVENTNO = ND2EVENT( 1,KCOBSQNO)
+                 IEVENTVL = 1
+                 IEV2WD   = NCMFBL + NCMRBLN +
+     &                      NCMDEV2(KCCDSQNO,KCOBSQNO)
+                 CALL SRGEVENT('SET E',KREPORT(IBODP+IEV2WD),
+     &                         IEVENTNO,IEVENTVL)
+              ENDIF
+            ENDDO
+          ENDIF
+
+!*          6.1.4       UPDATE REPORT EVENT 2 (FOR BIAS CORRECTED
+!                       VALUES)
+
+          IEVENTNO = NR2EVENT( 2,KCOBSQNO)
+          IEVENTVL = 1
+          CALL SRGEVENT('SET E',KHEADER(IEV2WR ),IEVENTNO,IEVENTVL)
+
+!*          6.1.5       REPLACE OPTIONAL PART OF HEADER
+
+          CALL TEMPOHD(KCOBTYP ,KCCDTYP         ,KCOBSQNO,KCCDSQNO,
+     &                 KHEADER ,PHEADER         ,KHEADERL,
+     &                 INSSPEC ,KHEADER(IEV2WR )                   )
+
+!*          6.1.6       RE-STORE HEADER INTO THE REPORT'S ARRAY
+
+          CALL ADDHEAD(PREPORT,KREPORT,IREPLEN,PHEADER,KHEADER,KHEADERL)
+        ENDIF
+      ENDIF
+!*
+!-----------------------------------------------------------------------
+
+!        7.             IF OUTPUT MESSAGE; PRINT LAT/LON
+!                       --------------------------------
+
+ 7    CONTINUE
       IF(LDMESAGE)           THEN
         WRITE(NOUT,'('' BUFR LAT.     :'',F10.2)') ZLAT
         WRITE(NOUT,'('' BUFR LON.     :'',F10.2)') ZLON
@@ -1124,7 +1303,7 @@
 !*
 !-----------------------------------------------------------------------
 
-!        7.             RETURN
+!        8.             RETURN
 !                       ------
 
       RETURN

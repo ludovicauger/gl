@@ -262,7 +262,7 @@
           ZR22(JL) = PTAU(JL,KNU,JKM1) / ZR21(JL)
           ZGG(JL) = ZR22(JL) * PCG(JL,KNU,JKM1)
      &     + (1. - ZR22(JL)) * PCGAZ(JL,JKM1)
-          IF (ZW(JL).EQ.1. AND. PPIZAZ(JL,JKM1).EQ.1.) THEN
+          IF (ZW(JL).EQ.1. .AND. PPIZAZ(JL,JKM1).EQ.1.) THEN
             ZW(JL)=1.
           ELSE   
             ZW(JL) = ZR21(JL) / ZTO1(JL)

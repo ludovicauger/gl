@@ -30,22 +30,23 @@ C      "tous terrains" est (2+JPXCHA), qui permet le cas echeant de
 C      stocker un champ a pleine resolution sans codage effectif.
 C
 C    - CDNOMA doit avoir au moins JPXNOM caracteres.
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
-#include "precision.h"
 C
       INTEGER KREP, KNUMER, KNIVAU, KLNOMA, KLONGD
 C
+      REAL (KIND=JPDBLR) PCHAMP (*), PVALCO (*)
+C
+      CHARACTER CDPREF*(*), CDSUFF*(*), CDNOMA*(*)
 C
       INTEGER IREP, ILPRFU, ILSUFU, ILNOMU, ILONGA, IRANG, INIMES
       INTEGER ILPREF, ILSUFF, ILCDNO
       INTEGER IB1PAR (JPLB1P)
 C
-      REAL PCHAMP (*), PVALCO (*)
-C
       LOGICAL LLVERF, LLRLFI, LDCOSP, LLNOMU
 C
-      CHARACTER CDPREF*(*), CDSUFF*(*), CDNOMA*(*)
       CHARACTER CLPREF*(JPXNOM), CLSUFF*(JPXSUF)
 C
 #include "facom2.h"
@@ -121,7 +122,7 @@ C
       CLNSPR='FACOND'
 C
       IF (ILPRFU.GE.1) THEN
-        ILPREF=MIN0 (ILPRFU,LEN (CLPREF))
+        ILPREF=MIN (ILPRFU,LEN (CLPREF))
         CLPREF(1:ILPREF)=CDPREF(1:ILPREF)
       ELSE
         ILPREF=8
@@ -129,7 +130,7 @@ C
       ENDIF
 C
       IF (ILSUFU.GE.1) THEN
-        ILSUFF=MIN0 (ILSUFU,LEN (CLSUFF))
+        ILSUFF=MIN (ILSUFU,LEN (CLSUFF))
         CLSUFF(1:ILSUFF)=CDSUFF(1:ILSUFF)
       ELSE
         ILSUFF=8
@@ -137,7 +138,7 @@ C
       ENDIF
 C
       IF (.NOT.LLNOMU) THEN
-        ILNOMU=MIN0 (ILPREF,NCPCAD)
+        ILNOMU=MIN (ILPREF,NCPCAD)
         CDNOMA(1:ILNOMU)=CLPREF(1:ILPREF)
       ENDIF
 C

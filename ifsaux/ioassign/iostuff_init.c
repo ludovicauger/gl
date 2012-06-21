@@ -8,6 +8,7 @@ void
 IOstuff_init(IOstuff *p)
 {
   p->logical_name = NULL;
+  p->leading_part = NULL;
 
   p->is_inuse     = false;
   p->read_only    = true;

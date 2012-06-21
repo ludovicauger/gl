@@ -8,7 +8,8 @@
      &                     OBSMAP_INPUT, NULOUT
       USE yomobsmap
       USE yomkeys, only : jp_key_seqno, jp_key_dest_proc,
-     &                    jp_key_ptr  , jp_key_len
+     &                    jp_key_ptr  , jp_key_len,
+     &                    jp_key_obstype
 
       implicit none
       integer, intent(in)              :: log_io
@@ -24,6 +25,7 @@
       integer max_number_of_obs
       logical omap_file_ok
       integer, allocatable :: tmp(:)
+      integer icols
 
       retcode = 0
       max_number_of_obs = 0
@@ -78,6 +80,7 @@ c--   3. Substitute header() to the local variables
       i_vnprocA         = header( 7) 
       i_vnprocB         = header( 8)
       max_number_of_obs = header( 9)
+      icols             = header(10)
 
 c--   4. Check for file validity. If OBS-table not present, then return
 
@@ -99,9 +102,10 @@ c--   4. Check for file validity. If OBS-table not present, then return
          omap_file_ok =  (
      $        rc == size(header) .and.
      $        magic_word == magic_omap .and.
-     $        i_vnproc   == vnproc .and.
-     $        i_vnprocA  == vnprocA .and.
-     $        i_vnprocB  == vnprocB )
+     $        ( bypass_vproc_checking .or. ( 
+     $          i_vnproc   == vnproc .and.
+     $          i_vnprocA  == vnprocA .and.
+     $          i_vnprocB  == vnprocB ) ) )
          
          if (.not. omap_file_ok) then
             write(log_io,*)
@@ -156,6 +160,13 @@ c**   #3: CMA-report length
 c**   #4: DESTINATION PE
          CALL cma_readi(io, tmp, size(tmp), rc)
          obs(jp_key_dest_proc,:) = tmp(:)
+
+c---  Optional block for tracing the OBSMAP
+         if (icols > 4 .and. size(obs, dim=1) >= icols) then
+c**   #5: OBSTYPE/CODETYPE combination (10000 * obstype + codetype)
+            CALL cma_readi(io, tmp, size(tmp), rc)
+            obs(jp_key_obstype,:) = tmp(:)
+         endif
 
          deallocate(tmp)
 

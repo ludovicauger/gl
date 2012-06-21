@@ -7,13 +7,13 @@
       USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,NFFTCR   ,NSTOP    ,
      &            NPROC    ,LMLTSK   ,LIOFOU1  ,LIOTMDT  ,LIODTND  ,
      &            LIOFOU15 ,LIOGPP   ,LIOCFU   ,LIOXFU   ,LIOGPUA  ,
-     &            LSLAG    ,LMLTTH   ,LFPOS    ,LIOGAUX  ,
+     &            LSLAG    ,LFPOS    ,LIOGAUX  ,
      &            LOBSC1   ,LMESSP   ,LALLOPR
       USE YOMJG    , ONLY : LIOFCE   ,NIOFCE
       USE YOMFFT   , ONLY : NFFTW
       USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
       USE YOMMUL   , ONLY : NTSKCA   ,MLAT     ,NSTKSZ   ,NSTKINC
-      USE YOMIOS   , ONLY : LTRACEIO ,NIOFOU1  ,NIOFOU15 ,NBLIOIFB5,
+      USE YOMIOS   , ONLY : NIOFOU1  ,NIOFOU15 ,NBLIOIFB5,
      &            NBLIOIFD5,NIOBFIF5 ,NIOBFF   ,NBLIOF   ,NIOTMDT  ,
      &            NBLIOT9  ,NIOBFT9  ,NIOGPUA  ,NIODTND  ,NBLIOAT  ,
      &            NIOBFAT  ,NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NIOCFU   ,
@@ -27,7 +27,7 @@
       USE YOMCFU   , ONLY : LCUMFU
       USE YOMXFU   , ONLY : LXFU
       USE YOMDYN   , ONLY : TSTEP    ,LFREIN
-      USE YOMVX    , ONLY : NVXTSK   ,VMAX     ,VMOXM
+      USE YOMVX    , ONLY : NVXTSK   ,VMAX     ,VMOXM   ,VCFL
       USE YOMCST   , ONLY : R1SA
       USE YOMLUN   , ONLY : NULOUT
       USE YOMFP4   , ONLY : NAUXFPB  ,NGT0FPB  ,NPHYFPB  ,NCFUFPB  ,
@@ -99,12 +99,7 @@
       IMPLICIT LOGICAL(L)
 
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
-
       CHARACTER*9 CDCONF
-      CHARACTER*8 CLINFO
       REAL,ALLOCATABLE :: ZSLBUF1(:,:,:), ZSLBUF2(:,:,:), ZOBBUF1(:,:,:)
       REAL,ALLOCATABLE :: ZFPBUF1(:,:,:), ZFPBUF2(:,:,:)
       EXTERNAL SCAN2MSM
@@ -116,9 +111,10 @@
       IF (NCONF.EQ.1) THEN
         IF (LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP) CALL ZERODDH
       ENDIF
-      IF (LFREIN.AND.(CDCONF(4:4).NE.'0')) THEN
+      IF (.NOT.LSLAG.AND.(CDCONF(4:4).NE.'0')) THEN
 !       Reset max wind*map factor
         VMAX(:)=0.0
+        VCFL(:)=0.0
         IF (.NOT.LMESSP) THEN
           VMOXM(:,:)=0.0
         ENDIF
@@ -243,9 +239,6 @@
         CALL MIOSREC(NIOANE,IREADS,0,IMAXRECS,0,0)
       ENDIF
 
-      IF (LTRACEIO) THEN
-        CALL MIOPRTAB(0,0)
-      ENDIF
 
 !*    1.2   ALLOCATE BUFFERS,RESET BUFFER POINTERS
 
@@ -344,12 +337,6 @@
 
 !*    1.3   MULTI-TASKING
 
-      IF (LMLTTH) THEN
-        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(66,CLINFO)
-      ENDIF
       IWORK=NDLSUR*NFFTW*NFFTCR
       MLAT=NDGSA-1
       IF (LMLTSK) THEN
@@ -415,26 +402,15 @@
         IF (ALLOCATED(ZFPBUF2)) DEALLOCATE(ZFPBUF2)
       ENDIF
 
-!*    1.5   MULTI-TASKING/IO DIAGNOSTICS
-
-      IF (LTRACEIO) THEN
-        CALL MIOPRTAB(0,0)
-      ENDIF
-      IF (LMLTTH) THEN
-        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(67,CLINFO)
-      ENDIF
-
 !*    1.6   MAX WIND DIAGNOSTIC
 
-      IF (LFREIN.AND.CDCONF(4:4).NE.'0') THEN
+      IF (.NOT.LSLAG.AND.CDCONF(4:4).NE.'0') THEN
 
 !  Compute and communicate global VMAX for DM version
 
         IF (NPROC.GT.1) THEN
           CALL BROMAX(VMAX)
+          CALL BROMAX(VCFL)
         ENDIF
         IF (.NOT.LMESSP) THEN
           DO JLEV=1,NFLEVG
@@ -443,14 +419,20 @@
             ENDDO
           ENDDO
         ENDIF
+        ZVCFL=0.
         DO JLEV=1,NFLEVG
           VMAX(JLEV)=SQRT(2.*VMAX(JLEV))
+          IF(VCFL(JLEV).GT.ZVCFL) THEN
+            ZVCFL=VCFL(JLEV)
+            ICFL=JLEV
+          ENDIF
         ENDDO
         ZVMAX=MAXVAL(VMAX)
 !        Compute max cfl criterion
         ZCFLX=TSTEP*SQRT(REAL(NSMAX*(NSMAX+1)))*R1SA*ZVMAX
         WRITE(NULOUT,FMT='('' CFL CRITERION = '',F6.3,
-     &   '' MAX WIND*MAP FACTOR = '',F4.0)')ZCFLX,ZVMAX
+     &   '' MAX WIND*MAP FACTOR = '',F4.0,'' VERTICAL CFL = '',
+     &   F6.3,'' AT LEVEL '',I3)')ZCFLX,ZVMAX,ZVCFL,ICFL
       ENDIF
 
  8    FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

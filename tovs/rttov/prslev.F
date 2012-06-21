@@ -16,7 +16,7 @@ C                          LEVELS .GE. GIVEN PRESSURES)
 C               *PFRAC* -  OUTPUT ARRAY OF FRACTIONS BY WHICH GIVEN
 C                          PRESSURES ARE BETWEEN LEVEL KLEV AND
 C                          ADJACENT LEVEL OF LOWER PRESSURE
-C               *KNPF*  -  NO. OF PRESSURES TO BE PROCESSED.
+C               *KNPF*  -  NO. OF PRESSURES TO BE PROCESSED .
 C          EXCEPTION: IF PRESSURE GREATER THAN HIGHEST VALUE IN FIXED,
 C          LEVELS, SET *KLEV*=LAST LEVEL, AND THEN *PFRAC* IS NEGATIVE.
 C
@@ -40,15 +40,14 @@ C     MODIFICATIONS.
 C     --------------
 C          NONE.
 C
-      IMPLICIT LOGICAL(L),CHARACTER*8(C)
-C
 C*    *COMMON*
 C          SEE *COMMON* DECK.
 #include "cparam.h"
 #include "prfcon.h"
 C
-      REAL PRES(*),PFRAC(*)
-      INTEGER KLEV(*)
+      INTEGER, INTENT(IN) :: KNPF
+      REAL PRES(KNPF),PFRAC(KNPF)
+      INTEGER KLEV(KNPF),ILEV
 C
 C     -----------------------------------------------------------------
 C*         1.   FIND NEAREST LEVEL AND CALCULATE FRACTIONAL PRESSURE.

@@ -5,7 +5,7 @@
       USE YOMCT0   , ONLY : LELAM
       USE YOMSP    , ONLY : SPA3     ,SPD2D
       USE YOMDFI   , ONLY : HWOPF    ,HWOPFA   ,LRECURS
-      USE YOMMP    , ONLY : MYSETB   ,NBSETSP
+      USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 
 #ifdef DOC
 
@@ -84,7 +84,7 @@
         ENDDO
       ENDIF
 
-      IF(MYSETB .EQ. NBSETSP) THEN
+      IF(MYSETV .EQ. NBSETSP) THEN
 
         DO JF=1,NFD2D
           DO J=1,NSPEC2

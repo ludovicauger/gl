@@ -11,9 +11,10 @@ C*
 C        En cas de modification effective (si le fichier etait deja muni
 C     d'une date), il y a messagerie de niveau 1.
 C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
-#include "precision.h"
 C
       INTEGER KREP, KNUMER
       INTEGER KDATEF (JPLDAT)

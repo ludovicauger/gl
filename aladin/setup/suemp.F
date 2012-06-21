@@ -37,24 +37,30 @@
 !        Original : 95-12-01
 !        Modified by J.Boutahar 98-07-06 Phasing with CY19
 !        Modified : ??-??-?? J.Latour optimised computation of NPROCGP
+!        Modified : 98-10-06 R. El Khatib move SUPROCGP etc to SUPROCFP
+!        Modified : 98-12-04 C.Fischer Phasing with CY20
 !     ------------------------------------------------------------------
 
-      USE YOMMP    , ONLY : LSPLIT   ,MYPROC   ,MYSETA   ,MYSETB   ,
-     &            NPHASE   ,NLAGA    ,NVALAG   ,NCOSTLAG ,NLAGB    ,
-     &            NLAGBDY  ,MYSETAF  ,NUMPP    ,NPROCM   ,NUMPROCGP,
-     &            NPTRMS   ,NALLMS   ,NLATLS   ,NLATLE   ,NULTPP   ,
-     &            NULTPPF  ,NPTRLS   ,NPTRLSF  ,NPTRSV   ,NPTRCV   ,
-     &            NPTRTV   ,NPTRSVF  ,NPTRMF   ,NSPSTAF  ,NUMLL    ,
-     &            NPTRLL   ,NUMVMO   ,NUMVMOJB ,MYLEVS   ,NPROCL   ,
-     &            NPROCLF  ,MYSENDA  ,MYRECVA  ,MYSENDG  ,MYRECVG  ,
-     &            MYMSGS   ,MYSENDB  ,MYRECVB  ,MYSENDSETA,MYRECVSETA,
-     &            MYSENDSETB,MYRECVSETB,NONL     ,NPTRFRSTLAT,
-     &            NPTRFRSTLATF,NPTRLSTLAT,NPTRLSTLATF,   NGPSET,
-     &            NFRSTLAT ,NFRSTLATF,NLSTLAT  ,NLSTLATF ,NBSETLEV ,
-     &            LSPLITLAT,MYLATS   ,NVMODIST ,LBIDIR   ,NUMXP    ,
-     &            NSPEC2V  ,NCPEC2V  ,NTPEC2V  ,NSPEC2VF ,NBSETSP  ,
-     &            NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,NPTRFLOFF,
-     &            NFRSTLOFFF,NPTRFLOFFF
+      USE YOMMP    , ONLY : LSPLIT   ,MYPROC   ,
+     &            MYSETA   ,MYSETB   ,MYSETW   ,MYSETV   ,MYSETM   ,
+     &            MYSETN   ,NPHASE   ,NLAGA    ,NVALAG   ,NCOSTLAG ,
+     &            NLAGB    ,NLAGBDY  ,NUMPP    ,NPROCM   ,
+     &            NPTRMS   ,NALLMS   ,NLATLS   ,NLATLE   ,
+     &            NULTPP   ,NPTRLS   ,NPTRSV   ,NPTRCV   ,NPTRTV   ,
+     &            NPTRSVF  ,NPTRMF   ,NSPSTAF  ,NUMLL    ,NPTRLL   ,
+     &            NUMVMO   ,NUMVMOJB ,MYLEVS   ,NPROCL   ,NPROCG   ,
+     &            MYSENDG  ,MYRECVG  ,MYMSGS   ,
+     &            MYSENDA  ,MYRECVA  ,MYSENDSETA,MYRECVSETA,
+     &            MYSENDV  ,MYRECVV  ,MYSENDSETV,MYRECVSETV,
+     &            MYSENDN  ,MYRECVN  ,MYSENDSETN,MYRECVSETN,
+     &            NSTA     ,NONL     ,NPTRFRSTLAT,NPTRLSTLAT,
+     &            NPTRLAT  ,NGPSET   ,NFRSTLAT ,NLSTLAT  ,NBSETLEV ,
+     &            LSPLITLAT,MYLATS   ,NVMODIST ,NGPTRSEND,NGPTRRECV,
+     &            NPTRFRSTLATF       ,NPTRLSTLATF,
+     &            NFRSTLATF,NLSTLATF ,LBIDIR   ,NUMXP    ,NSPEC2V  ,
+     &            NCPEC2V  ,NTPEC2V  ,NSPEC2VF ,NBSETSP  ,NFRSTLOFF,
+     &            MYFRSTACTLAT,MYLSTACTLAT,NPTRFLOFF
+      USE YOMSC2   , ONLY : NSTABUF
       USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
       USE YOMDIM   , ONLY : NDLUNL   ,NDLUXL   ,NDGL     ,NDGLG    ,
      &            NDGLL    ,NDGNH    ,NDGSAG   ,NDGSAL   ,NDGENG   ,
@@ -69,10 +75,10 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,NGPTOT   ,
      &            NGPTOTG  ,NGPTOTMX ,NBDYSZG  ,RMUCEN   ,RLOCEN   ,
-     &            RSTRET   ,TEQREF   ,RNLGINC
-      USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPROCA   ,NPROCB   ,
+     &            RSTRET   ,RNLGINC
+      USE YOMCT0   , ONLY : NCONF    ,NPROC    ,
      &            NPROCNPH ,NPRINTLEV,NPRGPNS  ,NPRGPEW  ,NPRTRW   ,
-     &            NPRTRNS  ,NPRTRV   ,LFPOS    ,LELAM    ,LMESSP   ,
+     &            NPRTRNS  ,NPRTRV   ,NPRTRN   ,LELAM    ,LMESSP   ,
      &            LOUTPUT  ,LALLOPR
       USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,NVMODJB  ,NVMODJBPP
       USE YOMINI   , ONLY : NEINI
@@ -81,14 +87,16 @@
 #include "namgem.h"
 
       INTERFACE
-#include "suemplat.h"
+#include "sumplat.h"
       END INTERFACE
 
-      INTEGER IC(NPROCA), ISPEC(NPROCA), IMYMS(NMSMAX+1), IIC(NPRTRV)
+      INTEGER IC(NPRTRW), ISPEC(NPRTRW), IMYMS(NMSMAX+1), IIC(NPRTRV)
       INTEGER, ALLOCATABLE :: INVMODIST(:,:)
       INTEGER INUMSVF(NPRTRV+1)
-      INTEGER IGPTOTL(NPROCA,NPROCB)
-      LOGICAL,POINTER :: LLSPLITLAT(:)
+      INTEGER IGPTOTL(NPRTRW,NPRTRV)
+      INTEGER IPTRLAT(NDGL)
+      LOGICAL LLSPLITLAT(NDGL)
+
       INTEGER ISMAX(0:NSMAX),ISNAX(0:NMSMAX)
 
 !      -----------------------------------------------------------------
@@ -116,8 +124,8 @@
       IPOS = 1
       DO JM=0,NMSMAX
         IK = IK + IND
-        IF (IK.GT.NPROCA) THEN
-          IK = NPROCA
+        IF (IK.GT.NPRTRW) THEN
+          IK = NPRTRW
           IND = -1
         ELSEIF (IK.LT.1) THEN
           IK = 1
@@ -127,7 +135,7 @@
         NPROCM(JM) = IK
         ISPEC(IK) = ISPEC(IK)+IKM+1
         NUMPP(IK) = NUMPP(IK)+1
-        IF (IK.EQ.MYSETA) THEN
+        IF (IK.EQ.MYSETW) THEN
           IMDIM = IMDIM + IKM+1
           IMYMS(IL) = JM
           NESM0(JM) = IPOS
@@ -135,7 +143,7 @@
           IL = IL+1
         ENDIF
       ENDDO
-      NUMP = NUMPP(MYSETA)
+      NUMP = NUMPP(MYSETW)
       NUMCP = NUMP
       NUMTP = NUMP
       NUMXP = NUMP
@@ -144,13 +152,13 @@
       NPOSSP(1) = 1
       ISPEC2P = 4*ISPEC(1)
       NSPEC2MX = ISPEC2P
-      DO JA=2,NPROCA
+      DO JA=2,NPRTRW
         NPTRMS(JA) = NPTRMS(JA-1)+NUMPP(JA-1)
         NPOSSP(JA) = NPOSSP(JA-1)+ISPEC2P
         ISPEC2P = 4*ISPEC(JA)
         NSPEC2MX=MAX(NSPEC2MX,ISPEC2P)
       ENDDO
-      NPOSSP(NPROCA+1) = NPOSSP(NPROCA)+ISPEC2P
+      NPOSSP(NPRTRW+1) = NPOSSP(NPRTRW)+ISPEC2P
 
       IF (LMESSP) THEN
         NSPEC2 = 4*IMDIM
@@ -169,7 +177,7 @@
       ENDDO
 
       IPOS = 1
-      DO JA=1,NPROCA
+      DO JA=1,NPRTRW
         DO JMLOC=1,NUMPP(JA)
           IM = NALLMS(NPTRMS(JA)+JMLOC-1)
           NDIM0G(IM) = IPOS
@@ -184,9 +192,9 @@
       NLATLS(:) = 999
       NLATLE(:) = -1
 
-      ILATPP = (NDGLG-NDGSAG+1)/NPROCA
-      IRESTL  = (NDGLG-NDGSAG+1)-NPROCA*ILATPP
-      DO JA=1,NPROCA
+      ILATPP = (NDGLG-NDGSAG+1)/NPRTRW
+      IRESTL  = (NDGLG-NDGSAG+1)-NPRTRW*ILATPP
+      DO JA=1,NPRTRW
         IF (JA.GT.IRESTL) THEN
           NLATLS(JA) = IRESTL*(ILATPP+1)+(JA-IRESTL-1)*ILATPP+1
           NLATLE(JA) = NLATLS(JA)+ILATPP-1
@@ -197,18 +205,18 @@
       ENDDO
 
       IF( NPHASE.GT.1 )THEN
-        NPROCNPH=NPROCA
+        NPROCNPH=NPRTRW
       ELSE
         NPROCNPH=1
       ENDIF
 
       IF (LOUTPUT) THEN
-        WRITE(NULOUT,'('' OUTPUT FROM ROUTINE SUEMP - PART 1'')')
+        WRITE(NULOUT,'(/'' OUTPUT FROM ROUTINE SUEMP - PART 1''/)')
         WRITE(NULOUT,'('' NPROC     NPRGPNS NPRGPEW NPRTRW  NPRTRV '')')
         WRITE(NULOUT,'(1X,I4,4(1X,I7))')
-     &   NPROC,NPRGPNS,NPRGPEW,NPRTRW,NPRTRV
-        WRITE(NULOUT,'('' MYPROC MYSETA MYSETB '')')
-        WRITE(NULOUT,'(3(1X,I4))') MYPROC, MYSETA, MYSETB
+     &               NPROC,NPRGPNS,NPRGPEW,NPRTRW,NPRTRV
+        WRITE(NULOUT,'('' MYPROC MYSETA MYSETB MYSETW MYSETV '')')
+        WRITE(NULOUT,'(5(1X,I6))') MYPROC,MYSETA,MYSETB,MYSETW,MYSETV
         WRITE(NULOUT,'('' LSPLIT NLAGA NLAGB '')')
         WRITE(NULOUT,'(1X,L4,2(1X,I4))') LSPLIT,NLAGA,NLAGB
         WRITE(NULOUT,'('' NVALAG NCOSTLAG NLAGBDY '')')
@@ -218,7 +226,7 @@
         WRITE(NULOUT,'('' NUMP NUMXP NUMTP NUMCP'')')
         WRITE(NULOUT,'(4(1X,I4))') NUMP, NUMXP, NUMTP, NUMCP
         WRITE(NULOUT,'('' NUMPP '')')
-        WRITE(NULOUT,'(20(1X,I4))')(NUMPP(JJ),JJ=1,NPROCA)
+        WRITE(NULOUT,'(20(1X,I4))')(NUMPP(JJ),JJ=1,NPRTRW)
         IF (NPRINTLEV.GE.1) THEN
           WRITE(NULOUT,'('' NPROCM '')')
           WRITE(NULOUT,'(20(1X,I4))')(NPROCM(JJ),JJ=0,NMSMAX)
@@ -229,25 +237,48 @@
 
       IDGSA=1
       IDGL=NDGLG
-      CALL SUEMPLAT(IMEDIAP,IRESTM,IDGSA,IDGL,NPRGPNS,MYSETA,
-     &             NFRSTLAT,NLSTLAT,NFRSTLOFF,
+      CALL SUMPLAT(IMEDIAP,IRESTM,IDGSA,IDGL,NPRGPNS,MYSETA,
+     &             NFRSTLAT,NLSTLAT,NFRSTLOFF,NPTRLAT,
      &             NPTRFRSTLAT,NPTRLSTLAT,NPTRFLOFF,
-     &             NULTPP,NPROCL,NPTRLS,LSPLIT,LSPLITLAT)
+     &             NULTPP,NPROCG,NPTRLS,LSPLIT,LSPLITLAT)
 
 !       recalculate in case the distribution of latitudes and levels is
 !       different in Fourier space
 
-      ALLOCATE (LLSPLITLAT(NDGL))
-      CALL SUEMPLAT(IMEDIAP,IRESTM,IDGSA,IDGL,NPRTRNS,MYSETAF,
-     &             NFRSTLATF,NLSTLATF,NFRSTLOFFF,
-     &             NPTRFRSTLATF,NPTRLSTLATF,NPTRFLOFFF,
-     &             NULTPPF,NPROCLF,NPTRLSF,.FALSE.,LLSPLITLAT)
-      DEALLOCATE (LLSPLITLAT)
+      CALL SUMPLAT(IMEDIAPF,IRESTMF,IDGSA,IDGL,NPRTRNS,MYSETW,
+     &             NFRSTLATF,NLSTLATF,IFRSTLOFF,IPTRLAT,
+     &             NPTRFRSTLATF,NPTRLSTLATF,IPTRFLOFF,
+     &             NULTPP,NPROCL,NPTRLS,LSPLIT,LLSPLITLAT)
 
-!        number of latitudes owned by each A-set member in Grid-point space
-      NDGLL  = NULTPP(MYSETA)
+      IF (LOUTPUT.AND.NPRINTLEV.GE.1) THEN
+        WRITE(UNIT=NULOUT,FMT='(/'' OUTPUT FROM ROUTINE SUMPLAT: ''/)')
+        WRITE(UNIT=NULOUT,FMT='('' NULTPP '')')
+        WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') NULTPP(1:NPRTRNS)
+        WRITE(UNIT=NULOUT,FMT='('' NPROCL '')')
+        WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') NPROCL(IDGSA:IDGL)
+        WRITE(UNIT=NULOUT,FMT='('' NFRSTLAT '')')
+        WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') NFRSTLAT(1:NPRGPNS)
+        WRITE(UNIT=NULOUT,FMT='('' NFRSTLATF'')')
+        WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') NFRSTLATF(1:NPRTRNS)
+        WRITE(UNIT=NULOUT,FMT='('' NLSTLAT '')')
+        WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') NLSTLAT(1:NPRGPNS)
+        WRITE(UNIT=NULOUT,FMT='('' NLSTLATF'')')
+        WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') NLSTLATF(1:NPRTRNS)
+        WRITE(UNIT=NULOUT,FMT='('' NFRSTLOFF  NPTRFLOFF '')')
+        WRITE(UNIT=NULOUT,FMT='(2(1X,I6))') NFRSTLOFF, NPTRFLOFF
+        WRITE(UNIT=NULOUT,FMT='('' NPTRLAT '')')
+        WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') NPTRLAT(IDGSA:IDGL)
+        WRITE(UNIT=NULOUT,FMT='('' LSPLITLAT '')')
+        WRITE(UNIT=NULOUT,FMT='(50(1X,L1))') LSPLITLAT(IDGSA:IDGL)
+        WRITE(UNIT=NULOUT,FMT='('' NPTRFRSTLAT '')')
+        WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') NPTRFRSTLAT(1:NPRGPNS)
+        WRITE(UNIT=NULOUT,FMT='('' NPTRLSTLAT '')')
+        WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') NPTRLSTLAT(1:NPRGPNS)
+        WRITE(UNIT=NULOUT,FMT='(/)')
+      ENDIF
+
 !        number of latitudes owned by each A-set member in Fourier    space
-      NDGLLF = NULTPPF(MYSETAF)
+      NDGLL  = NULTPP(MYSETW)
       IF (LMESSP) THEN
         NDGSAL = 1
         NDGENL = NLSTLAT(MYSETA)-NFRSTLOFF
@@ -259,7 +290,7 @@
 ! Calculation of distribution of grid points to processors
 ! Splitting of grid in b direction
 
-      CALL SUESTAONL(IMEDIAP,IRESTM)
+      CALL SUSTAONL(IMEDIAP,IRESTM)
 
       IF (LMESSP) THEN
         IF (NFRSTLAT(MYSETA)+NULTPP(MYSETA).LE.NDGUXG) THEN
@@ -288,11 +319,19 @@
 !     the set which intersects with its set distribution in Fourier
 !     ---------------------------- space ----------------------------
 
-      IGL=NPTRLS(MYSETA)-NFRSTLAT(MYSETA)
-      DO JB=1,NPROCB
-        NGPSET(JB) = 0
-        DO JGL=IGL+1,NDGLL+IGL
-          NGPSET(JB) = NGPSET(JB)+NONL(NPTRFLOFF+JGL,JB)
+      DO JA=1,NPRGPNS
+        IGL1=NFRSTLAT(JA)
+        IGL2=NLSTLAT(JA)
+        DO JB=1,NPRGPEW
+          CALL SET2PE(IPE,JA,JB,0,0)
+          IGPSET=0
+          DO JGL=IGL1,IGL2
+            IGL = NPTRFRSTLAT(JA)+JGL-IGL1
+            IF(NPROCL(JGL).EQ.MYSETW) THEN
+              IGPSET = IGPSET+NONL(IGL,JB)
+            ENDIF
+          ENDDO
+          NGPSET(IPE,1)=IGPSET
         ENDDO
       ENDDO
 
@@ -324,8 +363,8 @@
 
 !     set up communication structure for recursive transposition
 
-      IF (NPROCA.GT.1) THEN
-        CALL SUMPRETR(NPROCA,MYSETA,NPHASE,MYSENDA,MYRECVA)
+      IF (NPRTRW.GT.1) THEN
+        CALL SUMPRETR(NPRTRW,MYSETW,NPHASE,MYSENDA,MYRECVA)
       ENDIF
 
 !     set up communication structure for global communication
@@ -338,7 +377,7 @@
 ! Bi-directional transposition. Make sure it is possible to call it.
 
       IF (LBIDIR) THEN
-        IF(MOD(NPROCA,2).EQ.1) THEN
+        IF(MOD(NPRTRW,2).EQ.1) THEN
           IF (LOUTPUT) THEN
             WRITE(NULOUT,*) ' Bi-directional transposition',
      &      ' requested. it is not implemented for odd number of PEs'
@@ -352,7 +391,7 @@
           WRITE(NULOUT,*) ' lbidir reset to default value .false.'
           LBIDIR=.FALSE.
         ELSE
-          IF (NPROCA.GT.1) CALL SUBIDIR(NPROCA,MYSETA,LOUTPUT,NULOUT,
+          IF (NPRTRW.GT.1) CALL SUBIDIR(NPRTRW,MYSETW,LOUTPUT,NULOUT,
      &      MYSENDA,MYRECVA)
           IF (NPROC.GT.1) CALL SUBIDIR(NPROC,MYPROC,LOUTPUT,NULOUT,
      &      MYSENDG,MYRECVG)
@@ -361,21 +400,35 @@
 
 ! Reset communication tables to represent the a- and b-set of this PE
 
-      IPROFFSET=(MYSETB-1)*NPROCA
-      DO JA=1,NPROCA-1
+      DO JA=1,NPRTRW-1
         MYSENDSETA(JA)=MYSENDA(JA)
         MYRECVSETA(JA)=MYRECVA(JA)
-        MYSENDA(JA)=MYSENDA(JA)+IPROFFSET
-        MYRECVA(JA)=MYRECVA(JA)+IPROFFSET
+        CALL SET2PE(IPE,0,0,MYSENDA(JA),MYSETV)
+        MYSENDA(JA)=IPE
+        CALL SET2PE(IPE,0,0,MYRECVA(JA),MYSETV)
+        MYRECVA(JA)=IPE
       ENDDO
 
       DO JB=1,NPRTRV-1
-        JSEND=MOD(JB-1+MYSETB,NPRTRV)+1
-        JRECV=MOD(-JB-1+MYSETB+NPRTRV,NPRTRV)+1
-        MYSENDSETB(JB)=JSEND
-        MYRECVSETB(JB)=JRECV
-        MYSENDB(JB)=MYSETA+(JSEND-1)*NPROCA
-        MYRECVB(JB)=MYSETA+(JRECV-1)*NPROCA
+        JSEND=MOD(JB-1+MYSETV,NPRTRV)+1
+        JRECV=MOD(-JB-1+MYSETV+NPRTRV,NPRTRV)+1
+        MYSENDSETV(JB)=JSEND
+        MYRECVSETV(JB)=JRECV
+        CALL SET2PE(IPE,0,0,MYSETW,JSEND)
+        MYSENDV(JB)=IPE
+        CALL SET2PE(IPE,0,0,MYSETW,JRECV)
+        MYRECVV(JB)=IPE
+      ENDDO
+
+      DO JB=1,NPRTRN-1
+        JSEND=MOD(JB-1+MYSETN,NPRTRN)+1
+        JRECV=MOD(-JB-1+MYSETN+NPRTRN,NPRTRN)+1
+        MYSENDSETN(JB)=JSEND
+        MYRECVSETN(JB)=JRECV
+        CALL SET2PE(IPE,0,0,MYSETM,JSEND)
+        MYSENDN(JB)=IPE
+        CALL SET2PE(IPE,0,0,MYSETM,JRECV)
+        MYRECVN(JB)=IPE
       ENDDO
 
 ! Code that handles control of 3D-transposition
@@ -402,41 +455,49 @@
 !  Partitioning of spectral coefficients in semi-implicit calculations
 !  for the case where complete m-columns are required.
 
-      NPTRMF(:)=-999
-      INUMSVF(:)=0
-      IBSET=MIN(NPRTRV,NUMP)
-      NPTRMF(1)=1
-      NPTRMF(IBSET+1:NPRTRV+1)=NUMP+1
-      ISPEC2REM=NSPEC2
-      IAVE=(ISPEC2REM-1)/IBSET+1
-      DO JMLOC=NUMP,1,-1
-        IM=IMYMS(JMLOC)
-        INM=4*(ISNAX(IM)-IM+1)
-        IF (INUMSVF(IBSET).LT.IAVE) THEN
-          INUMSVF(IBSET)=INUMSVF(IBSET)+INM
-        ELSE
-          NPTRMF(IBSET)=JMLOC+1
-          ISPEC2REM=ISPEC2REM-INUMSVF(IBSET)
-          IBSET=IBSET-1
-          IAVE=(ISPEC2REM-1)/IBSET+1
-          IF (IBSET.EQ.0) CALL ABOR1('SUMP : IBSET=0 !! ')
-          INUMSVF(IBSET)=INUMSVF(IBSET)+INM
-        ENDIF
+      IITER=0
+      DO
+        LLBAL=.TRUE.
+        IBSET=MIN(NPRTRV,NUMP)
+        LLBAL=IITER.NE.0
+        DO JB=MIN(2,NPRTRV),IBSET
+          IF( NPTRMF(JB).EQ.-999 ) LLBAL=.FALSE.
+        ENDDO
+        IF( LLBAL ) EXIT
+        IITER=IITER+1
+        NPTRMF(:)=-999
+        INUMSVF(:)=0
+        IBSET=MIN(NPRTRV,NUMP)
+        NPTRMF(1)=1
+        NPTRMF(IBSET+1:NPRTRV+1)=NUMP+1
+        ISPEC2REM=NSPEC2
+        IAVE=(ISPEC2REM-1)/IBSET+1-IITER
+        DO JMLOC=NUMP,1,-1
+          IM=IMYMS(JMLOC)
+          INM=4*(ISNAX(IM)-IM+1)
+          IF (INUMSVF(IBSET).LT.IAVE) THEN
+            INUMSVF(IBSET)=INUMSVF(IBSET)+INM
+          ELSE
+            NPTRMF(IBSET)=JMLOC+1
+            ISPEC2REM=ISPEC2REM-INUMSVF(IBSET)
+            IBSET=IBSET-1
+            IF (IBSET.EQ.0) THEN
+              CALL ABOR1('SUEMP : PROBLEM PARTITIONING SPECTRAL SPACE')
+            ENDIF
+            IAVE=(ISPEC2REM-1)/IBSET+1-IITER
+            INUMSVF(IBSET)=INUMSVF(IBSET)+INM
+          ENDIF
+        ENDDO
       ENDDO
+
       NPTRSVF(1)=1
       DO JB=2,NPRTRV+1
         NPTRSVF(JB)=NPTRSVF(JB-1)+INUMSVF(JB-1)
       ENDDO
  
-      DO JB=MIN(NPRTRV,NUMP),2,-1
-        IF (NPTRMF(JB).EQ.-999) THEN
-          NPTRMF(JB)=NPTRMF(JB+1)
-        ENDIF
-      ENDDO
-
       NSPSTAF(:)=-999
       III=1
-      DO JMLOC=NPTRMF(MYSETB),NPTRMF(MYSETB+1)-1
+      DO JMLOC=NPTRMF(MYSETV),NPTRMF(MYSETV+1)-1
         NSPSTAF(IMYMS(JMLOC))=III
         III=III+4*(ISNAX(IMYMS(JMLOC))-IMYMS(JMLOC)+1)
       ENDDO
@@ -458,7 +519,7 @@
       ENDDO
 
       DO JLEV=1,NFLEVL
-        MYLEVS(JLEV) = NPTRLL(MYSETB)+JLEV-1
+        MYLEVS(JLEV) = NPTRLL(MYSETV)+JLEV-1
       ENDDO
 
 !  Define distribution of vertical normal modes
@@ -500,16 +561,16 @@
           INVMODIST(IIC(IK),IK) = JNMODE
           IIC(IK) = IIC(IK)+1
         ENDDO
-        IF (LLVAR) NVMODJBPP = NUMVMOJB(MYSETB)
-        NVMODPP = NUMVMO(MYSETB)
+        IF (LLVAR) NVMODJBPP = NUMVMOJB(MYSETV)
+        NVMODPP = NUMVMO(MYSETV)
       ENDIF
 
 ! Define local definitions for this processor set
 
-      NSPEC2V=NPTRSV(MYSETB+1)-NPTRSV(MYSETB)
+      NSPEC2V=NPTRSV(MYSETV+1)-NPTRSV(MYSETV)
       NCPEC2V=NSPEC2V
       NTPEC2V=NSPEC2V
-      NSPEC2VF=NPTRSVF(MYSETB+1)-NPTRSVF(MYSETB)
+      NSPEC2VF=NPTRSVF(MYSETV+1)-NPTRSVF(MYSETV)
 
       NGPTOT=0
       DO JGL=1,MIN(NDGENL,NDGLG)
@@ -528,8 +589,8 @@
 
 !  IGPTOTL is the number of grid points in each individual processor
 
-      DO JA=1,NPROCA
-        DO JB=1,NPROCB
+      DO JA=1,NPRGPNS
+        DO JB=1,NPRGPEW
           IGPTOT=0
           DO JGL=NPTRFRSTLAT(JA),NPTRLSTLAT(JA)
             IGPTOT=IGPTOT+NONL(JGL,JB)
@@ -566,40 +627,64 @@
         ENDDO
       ENDIF
 
-!     * Compute NUMPROCGP if distributed memory: for each model grid point,
-!       processor which treats this point.
+!     Compute tables to assist GP to/from Fourier space transpositions
 
-      IF (LMESSP.AND.LFPOS) THEN
-        IF (NPROCB.EQ.1) THEN
-!         check that sum(IGPTOTL) = NGPTOTG
-          IGPTOTT = 0
-          DO JA=1,NPROCA
-            DO JB=1,NPROCB
-              IGPTOTT=IGPTOTT + IGPTOTL(JA,JB)
-            ENDDO
-          ENDDO
-          WRITE(NULOUT,*)'SUMP : IGPTOTL = ',IGPTOTL
-          IF (IGPTOTT .NE. NGPTOTG) THEN
-            WRITE(NULOUT,*)'SUMP : NGPTOTG = ',NGPTOTG
-            WRITE(NULOUT,*)'SUMP : IGPTOTT = ',IGPTOTT
-            CALL ABOR1('SUMP : IGPTOTT .NE. NGPTOTG ! ')
+      IF(LMESSP) THEN
+        NGPTRSEND(:,:,:)=0
+        IBLOCK=1
+        IROF=1
+        IBFIRST=1
+        IPROCLAST=NPROCL(NFRSTLOFF+1)
+        DO JGL=1,NDGENL
+!     find processor which deals with this latitude in Fourier distribution
+          IPROC=NPROCL(NFRSTLOFF+JGL)
+          IF(IPROC.GT.NPRTRNS) THEN
+            WRITE(NULOUT,'(A,I8)')
+     &        ' SUEMP ERROR : exceeding processor limit ',NPRTRNS
+            CALL ABOR1(' SUEMP ERROR : exceeding processor limit ')
           ENDIF
-!         Optimised initialization of array NUMPROCGP :
-          IMIN=1
-          DO JA=1,NPROCA
-            DO JB=1,NPROCB
-              IPROC=(JB-1)*NPROCA + JA
-              IMAX=IMIN + IGPTOTL(JA,JB) - 1
-              DO KPROC=IMIN,IMAX
-                NUMPROCGP(KPROC)=IPROC
-              ENDDO
-              IMIN=IMAX+1
-            ENDDO
+
+!           for each latitude on this processor, find first and last points
+!           for each NPROMA chunk, for each destination processor
+          IF(IPROC.NE.IPROCLAST) THEN
+            IF(IROF.GT.1) THEN
+              NGPTRSEND(1,IBLOCK,IPROCLAST)=IBFIRST
+              NGPTRSEND(2,IBLOCK,IPROCLAST)=IROF-1
+            ENDIF
+            IF(IROF.LE.NPROMA) IBFIRST=IROF
+            IPROCLAST=IPROC
+          ENDIF
+          IFIRST=NSTA(NPTRFLOFF+JGL,MYSETB)
+          ILAST =IFIRST + NONL(NPTRFLOFF+JGL,MYSETB) -1
+          DO IBL=IFIRST,ILAST
+            IF(IROF.EQ.NPROMA) THEN
+              IBLAST=IROF
+              NGPTRSEND(1,IBLOCK,IPROC)=IBFIRST
+              NGPTRSEND(2,IBLOCK,IPROC)=IBLAST
+              IF(IBLOCK.LT.NGPBLKS) IBLOCK=IBLOCK+1
+              IROF=0
+              IBFIRST=1
+            ENDIF
+            IROF=IROF+1
           ENDDO
-        ELSE      ! NPROCB test
-!         General case when NPROCB > 1
-          CALL SUPROCGP
+        ENDDO
+        IF(IROF.NE.1.AND.IROF.NE.IBFIRST) THEN
+!           non-empty residual block after last latitude line
+          IBLAST=IROF-1
+          NGPTRSEND(1,IBLOCK,IPROC)=IBFIRST
+          NGPTRSEND(2,IBLOCK,IPROC)=IBLAST
         ENDIF
+!         sum up over blocks
+        NGPTRRECV(:)=0
+        DO JPRTRNS=1,NPRTRNS
+          DO JBLKS=1,NGPBLKS
+            IF(NGPTRSEND(1,JBLKS,JPRTRNS).GT.0) THEN
+              NGPTRRECV(JPRTRNS)=NGPTRRECV(JPRTRNS)+
+     &           NGPTRSEND(2,JBLKS,JPRTRNS)-NGPTRSEND(1,JBLKS,JPRTRNS)+1
+            ENDIF
+          ENDDO
+        ENDDO
+
       ENDIF
 
       IF (LLDONMI) THEN
@@ -615,15 +700,15 @@
       ENDIF
 
       IF (LOUTPUT.AND.NPRINTLEV.GE.1) THEN
-        WRITE(NULOUT,'('' OUTPUT FROM ROUTINE SUEMP - PART 2'')')
+        WRITE(NULOUT,'(/'' OUTPUT FROM ROUTINE SUEMP - PART 2''/)')
         WRITE(NULOUT,'('' MYMS '')')
         WRITE(NULOUT,'(30(1X,I3))')(MYMS(JJ),JJ=1,NUMP)
         WRITE(NULOUT,'('' NALLMS '')')
         WRITE(NULOUT,'(30(1X,I3))')(NALLMS(JJ),JJ=1,NSMAX+1)
         WRITE(NULOUT,'('' NPTRMS '')')
-        WRITE(NULOUT,'(20(1X,I4))')(NPTRMS(JJ),JJ=1,NPROCA)
+        WRITE(NULOUT,'(20(1X,I4))')(NPTRMS(JJ),JJ=1,NPRTRW)
         WRITE(NULOUT,'('' NPOSSP '')')
-        WRITE(NULOUT,'(20(1X,I4))')(NPOSSP(JJ),JJ=1,NPROCA+1)
+        WRITE(NULOUT,'(20(1X,I4))')(NPOSSP(JJ),JJ=1,NPRTRW+1)
         WRITE(NULOUT,'('' NESM0 '')')
         WRITE(NULOUT,'(16(1X,I6))')(NESM0(JJ),JJ=0,NMSMAX)
         WRITE(NULOUT,'('' NDIM0G '')')
@@ -633,9 +718,9 @@
         WRITE(NULOUT,'('' NTPEC2, NTPEC2V, NCPEC2, NCPEC2V'')')
         WRITE(NULOUT,'(5(1X,I6))')NTPEC2, NTPEC2V, NCPEC2, NCPEC2V
         WRITE(NULOUT,'('' NLATLS '')')
-        WRITE(NULOUT,'(20(1X,I4))')(NLATLS(JJ),JJ=1,NPROCA)
+        WRITE(NULOUT,'(20(1X,I4))')(NLATLS(JJ),JJ=1,NPRTRW)
         WRITE(NULOUT,'('' NLATLE '')')
-        WRITE(NULOUT,'(20(1X,I4))')(NLATLE(JJ),JJ=1,NPROCA)
+        WRITE(NULOUT,'(20(1X,I4))')(NLATLE(JJ),JJ=1,NPRTRW)
         WRITE(NULOUT,'('' NDGLL,NDGSAL,NDGENL '')')
         WRITE(NULOUT,'(1X,3I4)') NDGLL, NDGSAL, NDGENL
         WRITE(NULOUT,'('' NDGUNL,NDGUXL '')')
@@ -645,53 +730,73 @@
         WRITE(NULOUT,'('' MYFRSTACTLAT, MYLSTACTLAT '')')
         WRITE(NULOUT,'(1X,2I4)') MYFRSTACTLAT, MYLSTACTLAT
         WRITE(NULOUT,'('' NPTRLS '')')
-        WRITE(NULOUT,'(20(1X,I4))')(NPTRLS(JJ),JJ=1,NPROCA)
+        WRITE(NULOUT,'(20(1X,I4))')(NPTRLS(JJ),JJ=1,NPRTRW)
         WRITE(NULOUT,'('' NGPBLKS ='',I8)') NGPBLKS
-        IF (NPROCA.GT.1) THEN
+        IF (NPRGPNS.GT.1) THEN
           WRITE(NULOUT,'('' MYSENDA '')')
-          WRITE(NULOUT,'(20(1X,I4))') (MYSENDA(JJ),JJ=1,NPROCA-1)
+          WRITE(NULOUT,'(20(1X,I4))') (MYSENDA(JJ),JJ=1,NPRTRNS-1)
           WRITE(NULOUT,'('' MYRECVA '')')
-          WRITE(NULOUT,'(20(1X,I4))') (MYRECVA(JJ),JJ=1,NPROCA-1)
+          WRITE(NULOUT,'(20(1X,I4))') (MYRECVA(JJ),JJ=1,NPRTRNS-1)
           WRITE(NULOUT,'('' MYSENDSETA '')')
-          WRITE(NULOUT,'(20(1X,I4))')(MYSENDSETA(JJ),JJ=1,NPROCA-1)
+          WRITE(NULOUT,'(20(1X,I4))')(MYSENDSETA(JJ),JJ=1,NPRTRNS-1)
           WRITE(NULOUT,'('' MYRECVSETA '')')
-          WRITE(NULOUT,'(20(1X,I4))')(MYRECVSETA(JJ),JJ=1,NPROCA-1)
+          WRITE(NULOUT,'(20(1X,I4))')(MYRECVSETA(JJ),JJ=1,NPRTRNS-1)
           WRITE(NULOUT,'('' MYMSGS '')')
-          WRITE(NULOUT,'(20(1X,I4))') (MYMSGS(JJ),JJ=1,NPROCA-1)
+          WRITE(NULOUT,'(20(1X,I4))') (MYMSGS(JJ),JJ=1,NPRTRNS-1)
+        ENDIF
+        IF(LMESSP.AND.NPRINTLEV.GE.2) THEN
+          WRITE(NULOUT,'('' NGPTRSEND '')')
+          WRITE(NULOUT,'('' Processor Group='',i4,'' Block='',i4,2I8)')
+     &          ((IP,IBL,NGPTRSEND(1,IBL,IP),NGPTRSEND(2,IBL,IP),
+     &          IBL=1,NGPBLKS),IP=1,NPRTRNS)
+          WRITE(NULOUT,'('' NGPTRRECV '')')
+          WRITE(NULOUT,'(20(1X,I6))')(NGPTRRECV(IP),IP=1,NPRTRNS)
         ENDIF
         IF (NPRTRV.GT.1) THEN
-          WRITE(NULOUT,'('' MYSENDB '')')
-          WRITE(NULOUT,'(20(1X,I4))') (MYSENDB(JJ),JJ=1,NPRTRV-1)
-          WRITE(NULOUT,'('' MYRECVB '')')
-          WRITE(NULOUT,'(20(1X,I4))') (MYRECVB(JJ),JJ=1,NPRTRV-1)
-          WRITE(NULOUT,'('' MYSENDSETB '')')
-          WRITE(NULOUT,'(20(1X,I4))')(MYSENDSETB(JJ),JJ=1,NPRTRV-1)
-          WRITE(NULOUT,'('' MYRECVSETB '')')
-          WRITE(NULOUT,'(20(1X,I4))')(MYRECVSETB(JJ),JJ=1,NPRTRV-1)
+          WRITE(NULOUT,'('' MYSENDV '')')
+          WRITE(NULOUT,'(20(1X,I4))') (MYSENDV(JJ),JJ=1,NPRTRV-1)
+          WRITE(NULOUT,'('' MYRECVV '')')
+          WRITE(NULOUT,'(20(1X,I4))') (MYRECVV(JJ),JJ=1,NPRTRV-1)
+          WRITE(NULOUT,'('' MYSENDSETV '')')
+          WRITE(NULOUT,'(20(1X,I4))')(MYSENDSETV(JJ),JJ=1,NPRTRV-1)
+          WRITE(NULOUT,'('' MYRECVSETV '')')
+          WRITE(NULOUT,'(20(1X,I4))')(MYRECVSETV(JJ),JJ=1,NPRTRV-1)
         ENDIF
-        WRITE(NULOUT,'('' MYSENDG '')')
-        WRITE(NULOUT,'(20(1X,I4))') (MYSENDG(JJ),JJ=1,NPROC-1)
-        WRITE(NULOUT,'('' MYRECVG '')')
-        WRITE(NULOUT,'(20(1X,I4))') (MYRECVG(JJ),JJ=1,NPROC-1)
-        WRITE(NULOUT,'('' NGPSET '')')
-        WRITE(NULOUT,'(16(1X,I6))') (NGPSET(JJ),JJ=1,NPROCB)
-        WRITE(NULOUT,'('' NPTRSV '')')
-        WRITE(NULOUT,'(16(1X,I6))')(NPTRCV(JJ),JJ=1,NPRTRV+1)
-        WRITE(NULOUT,'('' NPTRCV '')')
-        WRITE(NULOUT,'(16(1X,I6))')(NPTRSV(JJ),JJ=1,NPRTRV+1)
-        WRITE(NULOUT,'('' NPTRTV '')')
-        WRITE(NULOUT,'(16(1X,I6))')(NPTRTV(JJ),JJ=1,NPRTRV+1)
-        WRITE(NULOUT,'('' NPTRSVF '')')
-        WRITE(NULOUT,'(16(1X,I6))')(NPTRSVF(JJ),JJ=1,NPRTRV+1)
-        WRITE(NULOUT,'('' NPTRMF '')')
-        WRITE(NULOUT,'(16(1X,I6))')(NPTRMF(JJ),JJ=1,NPRTRV+1)
-        WRITE(NULOUT,'('' NSPSTAF-VALUES FOR THE M-WAVES USED '')')
-        WRITE(NULOUT,'(6(1x,''('',I4,I6,'')''))') (MYMS(JMLOC),
-     &   NSPSTAF(MYMS(JMLOC)),JMLOC=NPTRMF(MYSETB),NPTRMF(MYSETB+1)-1)
-        WRITE(NULOUT,'('' MYLEVS '')')
-        WRITE(NULOUT,'(20(1X,I4))') (MYLEVS(JJ),JJ=1,NFLEVL)
-        WRITE(NULOUT,'('' NUMLL '')')
-        WRITE(NULOUT,'(20(1X,I4))')(NUMLL(JJ),JJ=1,NPRTRV)
+        IF (NPRTRN.GT.1) THEN
+          WRITE(NULOUT,'('' MYSENDN '')')
+          WRITE(NULOUT,'(20(1X,I4))') (MYSENDN(JJ),JJ=1,NPRTRN-1)
+          WRITE(NULOUT,'('' MYRECVN '')')
+          WRITE(NULOUT,'(20(1X,I4))') (MYRECVN(JJ),JJ=1,NPRTRN-1)
+          WRITE(NULOUT,'('' MYSENDSETN '')')
+          WRITE(NULOUT,'(20(1X,I4))')(MYSENDSETN(JJ),JJ=1,NPRTRN-1)
+          WRITE(NULOUT,'('' MYRECVSETN '')')
+          WRITE(NULOUT,'(20(1X,I4))')(MYRECVSETN(JJ),JJ=1,NPRTRN-1)
+        ENDIF
+        IF(LMESSP) THEN
+          WRITE(NULOUT,'('' MYSENDG '')')
+          WRITE(NULOUT,'(20(1X,I4))') (MYSENDG(JJ),JJ=1,NPROC-1)
+          WRITE(NULOUT,'('' MYRECVG '')')
+          WRITE(NULOUT,'(20(1X,I4))') (MYRECVG(JJ),JJ=1,NPROC-1)
+          WRITE(NULOUT,'('' NGPSET '')')
+          WRITE(NULOUT,'(16(1X,I6))') (NGPSET(IP,1),IP=1,NPROC)
+          WRITE(NULOUT,'('' NPTRCV '')')
+          WRITE(NULOUT,'(16(1X,I6))')(NPTRCV(JJ),JJ=1,NPRTRV+1)
+          WRITE(NULOUT,'('' NPTRSV '')')
+          WRITE(NULOUT,'(16(1X,I6))')(NPTRSV(JJ),JJ=1,NPRTRV+1)
+          WRITE(NULOUT,'('' NPTRTV '')')
+          WRITE(NULOUT,'(16(1X,I6))')(NPTRTV(JJ),JJ=1,NPRTRV+1)
+          WRITE(NULOUT,'('' NPTRSVF '')')
+          WRITE(NULOUT,'(16(1X,I6))')(NPTRSVF(JJ),JJ=1,NPRTRV+1)
+          WRITE(NULOUT,'('' NPTRMF '')')
+          WRITE(NULOUT,'(16(1X,I6))')(NPTRMF(JJ),JJ=1,NPRTRV+1)
+          WRITE(NULOUT,'('' NSPSTAF-VALUES FOR THE M-WAVES USED '')')
+          WRITE(NULOUT,'(6(1x,''('',I4,I6,'')''))') (MYMS(JMLOC),
+     &     NSPSTAF(MYMS(JMLOC)),JMLOC=NPTRMF(MYSETV),NPTRMF(MYSETV+1)-1)
+          WRITE(NULOUT,'('' MYLEVS '')')
+          WRITE(NULOUT,'(20(1X,I4))') (MYLEVS(JJ),JJ=1,NFLEVL)
+          WRITE(NULOUT,'('' NUMLL '')')
+          WRITE(NULOUT,'(20(1X,I4))')(NUMLL(JJ),JJ=1,NPRTRV)
+        ENDIF
         IF (LLDONMI) THEN
           WRITE(NULOUT,'('' NUMVMO '')')
           WRITE(NULOUT,'(20(1X,I4))')(NUMVMO(JJ),JJ=1,NPRTRV)

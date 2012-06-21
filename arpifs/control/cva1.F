@@ -9,14 +9,16 @@
      &            SPSV     ,SPSP     ,SPOR
       USE YOMVAR   , ONLY : CFNSIGF  ,NITER    ,NSIMU    ,NINFRA   ,
      &            NMIMP    ,NSIM4D   ,NDIAG    ,NSIM4DL  ,NUPTRA   ,
-     &            NBGVECS  ,RDX      ,RXMIN    ,RCVGE    ,
-     &            R_NORM_REDUCTION_ABORT_LEVEL,LTEST    ,LTRREF   ,
+     &            NBGVECS  ,RDX      ,RXMIN    ,RCVGE    ,CFNSIGA  ,
+     &            R_NORM_REDUCTION_ABORT_LEVEL ,LTEST    ,LTRREF   ,
      &            LWRIFI   ,LAVCGL   ,LMOSCARQ ,LWRISIGA ,LWRISIGF ,
-     &            L_CHECK_CONVERGENCE,LADVSIGA
+     &            L_CHECK_CONVERGENCE,LADVSIGA ,LWRISIGB ,CFNSIGB  ,
+     &            LBGM
       USE YOMVFP   , ONLY : LARCHFP
       USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG
       USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LGUESS   ,LOBS     ,
-     &            LOBSREF  ,LOBSIO   ,LSIMOB   ,LELAM    ,LSLAG
+     &            LOBSREF  ,LOBSIO   ,LSIMOB   ,LELAM    ,LSLAG    ,
+     &            LBACKG   ,LFDBOP
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI    ,LRFILAF
       USE YOMLUN   , ONLY : NULOUT   ,NCMAFL   ,NULERR
@@ -142,6 +144,7 @@
 !        1.1   Initialize level 1 commons.
 !              ---------------------------
 
+      CALL GSTATS(20,0)
       WRITE(NULOUT,*) '--- Variational job : setup initial fields ',
      &                '----------------------------'
 
@@ -156,6 +159,7 @@
          WRITE(NULOUT,*) '--- Variational job : setup simulated ',
      &                'spectral observations ------------'
         CALL SUALLT7
+        IF (LELAM) CALL SUELLT7
         LLINOR=.FALSE.
         LLFIRST=.TRUE.
         CALL SUSPEC(LLFIRST,2,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,SPSPD,
@@ -278,6 +282,15 @@
 !              --------------------------------
 
       IF(LMOSCARQ) CALL MOSCA(20)
+
+!        5.1 Diagnose background error setup
+      IF (LBACKG .AND. (LAVCGL .OR. NBGVECS>0) ) THEN
+        WRITE(NULOUT,*) '--- Variational job : Diagnose background ',
+     &                  'error setup ----------------------------'
+        CALL BGVECS
+        IF (LWRISIGB .and. .not.LFDBOP)  CALL WRITESD (CFNSIGB,'eb')
+      ENDIF
+
 !     ------------------------------------------------------------------
 
 !        6.    Test of the quality of the gradient.
@@ -511,6 +524,7 @@
 
       IF ((.NOT.LSIMOB) .AND. LOBS .AND. (.NOT.LOBSIO) .AND.
      &    (.NOT.LAVCGL)) THEN
+        CALL GSTATS(47,0)
         WRITE(NULOUT,*) '--- Variational job : write final obs ',
      &                  'files -------------------------------'
         DO JCMNUM=1,NOBFNUM
@@ -520,6 +534,7 @@
           IADDRC=NTSLPT(JCMNUM)+1
           CALL WRITEOBA(NCMAFL(JCMNUM),CMAFILES(JCMNUM),JCMNUM,IADDRC)
         ENDDO
+        CALL GSTATS(47,1)
       ENDIF
  
 !         9.3  Diagnose SATEM usage
@@ -532,7 +547,7 @@
         WRITE(NULOUT,*) '--- Variational job : write estimates of ',
      1                      'analysis/forecast errors-----------------'
         IF (NBGVECS==0) CALL ESTSIGA ('an')
-        IF (LWRISIGA) CALL WRITESD (CFNSIGF,'ea')
+        IF (LWRISIGA) CALL WRITESD (CFNSIGA,'ea')
 
         IF (LWRISIGF) THEN
           IF (LADVSIGA) THEN
@@ -545,13 +560,14 @@
             CALL ADVSIGA
             CALL ESTSIGA ('an')
           ENDIF
-          CALL ESTSIG
-          CALL WRITESD (CFNSIGF,'ef')
+          IF(.NOT.LBGM) CALL ESTSIG
+          CALL WRITESD(CFNSIGF,'ef')
         ENDIF
       ENDIF
 C
 C     ------------------------------------------------------------------
 C
       WRITE(NULOUT,*) '--- End of variational job.-------------------'
+      CALL GSTATS(20,1)
       RETURN
       END SUBROUTINE CVA1

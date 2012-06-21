@@ -1,11 +1,13 @@
 /* ioassign.c (main program) */
 
+/* Written by Sami Saarinen 1997-98 (ECMWF) */
+
 #include "iostuff.h"
 #include "ioassign.h"
 
 #define ioassign main
 
-static char vers[]     = "1.7";
+static char vers[]     = "1.9";
 static char date_str[] = __DATE__;
 static char time_str[] = __TIME__;
 
@@ -29,7 +31,7 @@ static char time_str[] = __TIME__;
 #define SYSTEM_NAME "(IBM RS/6000)"
 #endif
 
-#ifdef FUJITSU
+#ifdef VPP
 #define SYSTEM_NAME "(Fujitsu VPP)"
 #endif
 
@@ -46,6 +48,7 @@ static char system_name[] = SYSTEM_NAME;
   "                [-Incore] [-r readbufsize] [-w writebufsize]\n" ## \
   "                [-p prealloc] [-e extent]\n" ## \
   "                [-linkonly] [-a alias_name] [-c 'unix_pipe_filter']\n" ## \
+  "                [-x (to expand file names according to nproc)]\n" ## \
   "                [-k [-]concatenate_processor_number]\n" ## \
   "                [-f] logical_file_name\n" ## \
   "For example:\n" ## \
@@ -69,11 +72,9 @@ static char system_name[] = SYSTEM_NAME;
   "NOTE: The two first are general purpose and do NOT need any special OPEN/READ/WRITE/CLOSE."
 
 #define APPLIED  \
-  "+ ioassign %s%s-n %d -b %d -r %d -w %d -p %d -e %d -m %d -B %d -k %d %s%s%s%s%s%s%s%s\n"
+  "+ ioassign %s%s-n %d -b %d -r %d -w %d -p %d -e %d -m %d -B %d -k %d %s%s%s%s%s%s%s%s%s\n"
 
-#define FLAGS "a:b:B:c:de:f:hI:k:l:m:n:p:r:vVw:"
-
-#define has_no_percent_sign(s) (strchr(s,'%')==NULL)
+#define FLAGS "a:b:B:c:de:f:hI:k:l:m:n:p:r:vVw:x"
 
 static char *
 KiloMegaGiga(char *s)
@@ -128,7 +129,8 @@ static int pbcount       = 0;
 static Ioassign *
 IOassign_scan(Ioassign *p,
 	      const char *file,
-	      const char *alias)
+	      const char *alias,
+	      int nproc)
 {
   Ioassign *empty_slot = NULL;
   Boolean found = false;
@@ -140,7 +142,7 @@ IOassign_scan(Ioassign *p,
       empty_slot = p;
     }
     else if (strequ(file, p->filename)) {
-      p->aliasname    = strdup(alias);
+      p->aliasname    = STRDUP(alias);
       p->numbins      = numbins;
       p->readbufsize  = readbufsize;
       p->writebufsize = writebufsize;
@@ -149,7 +151,8 @@ IOassign_scan(Ioassign *p,
       p->compression  = compression;
       p->blocksize    = blocksize;
       p->concat       = concat;
-      p->pipecmd      = pipecmd ? strdup(pipecmd) : NULL;
+      p->pipecmd      = pipecmd ? STRDUP(pipecmd) : NULL;
+      p->maxproc      = nproc;
 
       found = true;
       break;
@@ -175,8 +178,8 @@ IOassign_scan(Ioassign *p,
 
     p = tmp;
 
-    p->filename     = strdup(file);
-    p->aliasname    = strdup(alias);
+    p->filename     = STRDUP(file);
+    p->aliasname    = STRDUP(alias);
     p->numbins      = numbins;
     p->readbufsize  = readbufsize;
     p->writebufsize = writebufsize;
@@ -185,7 +188,8 @@ IOassign_scan(Ioassign *p,
     p->compression  = compression;
     p->blocksize    = blocksize;
     p->concat       = concat;
-    p->pipecmd      = pipecmd ? strdup(pipecmd) : NULL;
+    p->pipecmd      = pipecmd ? STRDUP(pipecmd) : NULL;
+    p->maxproc      = nproc;
     
     if (!empty_slot) {
       p->next = NULL;
@@ -211,6 +215,7 @@ ioassign(int argc, char *argv[])
   int print_version = 0;
   int incore        = 0;
   int linkonly      = 0;
+  int expand        = 0;
   
   Ioassign *ioassign_start = NULL;
   
@@ -235,7 +240,7 @@ ioassign(int argc, char *argv[])
   while ((c = getopt(argc, argv, FLAGS)) != -1) {
     switch (c) {
     case 'a':
-      aliasname = strdup(optarg);
+      aliasname = STRDUP(optarg);
       break;
     case 'b':
       numbins = atoi(optarg);
@@ -246,7 +251,7 @@ ioassign(int argc, char *argv[])
       blocksize = MAX(0, blocksize);
       break;
     case 'c':
-      pipecmd = strdup(optarg);
+      pipecmd = STRDUP(optarg);
       break;
     case 'd':
       debug = true;
@@ -256,7 +261,7 @@ ioassign(int argc, char *argv[])
       extent = MAX(0,extent);
       break;
     case 'f':
-      filename = strdup(optarg);
+      filename = STRDUP(optarg);
       break;
     case 'h':
       errflg++;
@@ -269,6 +274,7 @@ ioassign(int argc, char *argv[])
       break;
     case 'l':
       linkonly = 1;
+      expand   = 1;
       break;
     case 'm':
       compression = atoi(optarg);
@@ -296,6 +302,9 @@ ioassign(int argc, char *argv[])
       writebufsize = atoi(KiloMegaGiga(optarg));
       writebufsize = MAX(0,writebufsize);
       break;
+    case 'x':
+      expand = 1;
+      break;
     default:
     case '?':
       errflg++;
@@ -306,7 +315,7 @@ ioassign(int argc, char *argv[])
   if (print_version) {
     fprintf(stderr,"%s: Version %s, on %s %s   %s\n", 
 	    program, vers, time_str, date_str, system_name);
-    fprintf(stderr,"Copyright (c) 1997 ECMWF. All Rights Reserved.\n");
+    fprintf(stderr,"Copyright (c) 1997-98 ECMWF. All Rights Reserved.\n");
   }
 
   if (!errflg) {
@@ -316,7 +325,7 @@ ioassign(int argc, char *argv[])
     if (incore)            readbufsize = -1;
 
     if (argc - 1 == optind) {
-      filename = strdup(argv[argc-1]);
+      filename = STRDUP(argv[argc-1]);
     }
     else if (argc > optind) {
       errflg++;
@@ -324,7 +333,7 @@ ioassign(int argc, char *argv[])
   }
 
   if (!errflg && !filename && aliasname) {
-    filename = strdup(aliasname);
+    filename = STRDUP(aliasname);
   }
 
   if (!errflg && !filename) {
@@ -351,7 +360,7 @@ ioassign(int argc, char *argv[])
   }
 
   if (!errflg && !aliasname && filename) {
-    aliasname = strdup(filename);
+    aliasname = STRDUP(filename);
   }
 
   if (!errflg && extent == 0) {
@@ -366,6 +375,7 @@ ioassign(int argc, char *argv[])
 	    prealloc, extent,
 	    compression, blocksize,
 	    concat,
+	    expand ? "-x " : "\0",
 	    linkonly ? "-link " : "\0",
 	    aliasname ? "-a "     : "\0",
 	    aliasname ? aliasname : "\0",
@@ -391,7 +401,7 @@ ioassign(int argc, char *argv[])
 	  char file[255], alias[255];
 	  sprintf(file,filename,j);
 	  sprintf(alias,aliasname,j);
-	  sprintf(cmd,"ln -s %s %s\n",alias,file);
+	  sprintf(cmd,"\\ln -s %s %s\n",alias,file);
 	  if (verbose) fprintf(stderr,"+ %s",cmd);
 	  system(cmd);
 	}
@@ -428,20 +438,35 @@ ioassign(int argc, char *argv[])
 	  pbcount = 1;
 	}
 	
-	if (has_no_percent_sign(filename)) {
-	  nproc = 1;
-	}
-	
-	for (j=1; j<=nproc; j++) {
-	  char *file  = IOstrdup_fmt(filename, j);
-	  char *alias = IOstrdup_fmt(aliasname, j);
-	  
-	  Ioassign *p = IOassign_scan(ioassign_start, file, alias);
-	  
-	  FREE(file);
-	  FREE(alias);
-	  
-	  if (verbose && p) IOassign_write(NULL, 1, p);
+
+	{ /* Update IOASSIGN-file */
+	  Ioassign *p;
+
+	  if (has_no_percent_sign(filename)) {
+	    nproc = 1;
+	  }
+
+	  if (expand) {
+	    for (j=1; j<=nproc; j++) {
+	      char *file  = IOstrdup_fmt(filename, j);
+	      char *alias = IOstrdup_fmt(aliasname, j);
+	      
+	      p = IOassign_scan(ioassign_start, file, alias, 0);
+	      
+	      FREE(file);
+	      FREE(alias);
+	      
+	      if (verbose && p) IOassign_write(NULL, 1, p);
+	    }
+	  }
+	  else {
+	    if (has_no_percent_sign(filename) &&
+		has_no_percent_sign(aliasname)) nproc = 0;
+
+	    p = IOassign_scan(ioassign_start, filename, aliasname, nproc);
+
+	    if (verbose && p) IOassign_write(NULL, 1, p);
+	  }
 	}
 	
 	errflg = IOassign_write(IOASSIGN, pbcount, ioassign_start);

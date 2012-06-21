@@ -44,17 +44,18 @@
 
 !        Original:  97:05:15
 !        Modified:  97:11:13  A. Horanyi phasing with ARPEGE
+!                   98-12-14 C.Fischer add reset to 0 for m=0 or n=0
 
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NUMP
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT
-      USE YOMLAP   , ONLY : NASM0    ,MYMS     ,NSPZERO
-      USE YEMLAP   , ONLY : NESM0    ,NCPL4M
+      USE YOMLAP   , ONLY : NASM0    ,MYMS
+      USE YEMLAP   , ONLY : NESM0    ,NCPL4M   ,NESM0G   ,NESPZERO
       USE YOMJG    , ONLY : LSUBFG   ,NFGGRAV  ,EPSBALM  ,EPSBALW
       USE YOMNMIA  , ONLY : NVMODJB  ,NVMODJBPP,LTIDEDG  ,LINITER  ,
      &            LNPROJ   ,LRPROJ   ,LGPROJ   ,LFLTBAL  ,LIFILT
-      USE YOMMP    , ONLY : MYSETA   ,NPROCM   ,NUMVMOJB
+      USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMOJB
 
       IMPLICIT LOGICAL(L)
 
@@ -96,6 +97,42 @@
       DO JN=0,NSMAX
         ZBALGM(JN)  = SQRT(EPSBALM(JN)/(1.-EPSBALM(JN)))
         ZBALGW(JN)  = SQRT(EPSBALW(JN)/(1.-EPSBALW(JN)))
+      ENDDO
+
+! Reset 'imaginary m=0 or n=0' components to 0
+
+      DO JMLOC=1,NUMP
+        IM=MYMS(JMLOC)
+        IF (IM.EQ.0) THEN
+          DO JN=0,2*(NSMAX+1)
+            INM=NESPZERO(JN)-NESM0G(0)+1
+            DO JLEV=1,NFLEVL
+              ZRT  (JLEV,INM)=0.0
+              ZGT  (JLEV,INM)=0.0
+              ZRDIV(JLEV,INM)=0.0
+              ZGDIV(JLEV,INM)=0.0
+              ZRVOR(JLEV,INM)=0.0
+              ZGVOR(JLEV,INM)=0.0
+            ENDDO
+          ENDDO
+        ELSE
+          INM2=NESM0(IM)+1
+          INM4=NESM0(IM)+3
+          DO JLEV=1,NFLEVL
+            ZRT  (JLEV,INM2)=0.0
+            ZGT  (JLEV,INM2)=0.0
+            ZRDIV(JLEV,INM2)=0.0
+            ZGDIV(JLEV,INM2)=0.0
+            ZRVOR(JLEV,INM2)=0.0
+            ZGVOR(JLEV,INM2)=0.0
+            ZRT  (JLEV,INM4)=0.0
+            ZGT  (JLEV,INM4)=0.0
+            ZRDIV(JLEV,INM4)=0.0
+            ZGDIV(JLEV,INM4)=0.0
+            ZRVOR(JLEV,INM4)=0.0
+            ZGVOR(JLEV,INM4)=0.0
+          ENDDO
+        ENDIF
       ENDDO
 
       DO JMLOC=1,NUMP

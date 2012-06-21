@@ -42,7 +42,7 @@
       USE YOMGT0B  , ONLY : NLENGT0B ,GT0BUF   ,NSTAGT0B
       USE YOMLUN   , ONLY : NULOUT
       USE YOMFFT   , ONLY : NFFTW
-      USE YOMMP    , ONLY : MYSETB   ,NUMLL    ,NPSP
+      USE YOMMP    , ONLY : MYSETV   ,NUMLL    ,NPSP
 
       IMPLICIT LOGICAL (L)
 
@@ -58,6 +58,7 @@
       INTERFACE
 #include "sc2wrfad.h"
       END INTERFACE
+
 
       LOGICAL  ::  LLFIRST=.TRUE.
 
@@ -90,6 +91,7 @@
 !     ------------------------------------------------------------------
 
 !*       1.2   ZERO T1 ARRAY
+      CALL GSTATS(33,0)
 
       ZGT1F(:,1:NG3D1*NFLEVL+NG2D1*NPSP)=0.
 
@@ -114,14 +116,14 @@
 !*       2.    DIRECT FOURIER TRANSFORMS.
 !              --------------------------
 
-
       CALL FTDIRAD(KSTROWL,KENDROWL,ZGT1F,PWORK,KWORK,IFLDST1)
+      CALL GSTATS(33,1)
 
 !  Transpose grid column data to longitudinal data for the FFT
 
       IF (LMESSP) THEN
         IF ( CDCONF(7:7).EQ.'A'.OR.CDCONF(7:7).EQ.'T' )THEN
-          ILATFLDS=NUMLL(MYSETB)*NG3D1N+NG2D1*NPSP
+          ILATFLDS=NUMLL(MYSETV)*NG3D1N+NG2D1*NPSP
           ICOLFLDS=NFLEVG*NG3D1N+NG2D1
         ELSE
           CALL ABOR1(' FTDIRHAD : invalid CDCONF(7:7) config')
@@ -130,8 +132,10 @@
           CALL ABOR1(' FTDIRHAD : KFLDSGT1.NE.ICOLFLDS')
         ENDIF
         IBUFLEN=MAX(NPROMAG*ILATFLDS,NPROMA*IFLDS*NGPBLKS)
+        CALL GSTATS(83,0)
         CALL TRLTOG(ZGT1F,PGT1,ILATFLDS,IFLDS,IBUFLEN,
      &              IVAR1,ITABLE1,IFLEN1)
+        CALL GSTATS(83,1)
 
 ! Be careful : We have transposed, so now we have nflevl levels locally
 

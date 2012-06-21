@@ -55,7 +55,9 @@
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
-      EXTERNAL FSPAND
+
+      REAL, EXTERNAL :: FSPAND
+
 #include "namdfi.h"
 
 !       1. SET UP DEFAULT VALUES FOR NAMDFI

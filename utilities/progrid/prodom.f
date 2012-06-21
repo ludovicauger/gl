@@ -1,0 +1,151 @@
+	SUBROUTINE PRODOM(KNLATI,KNXLON,PGEOM4,PGEOM5,PGEOM6,PGEOM7,
+     &                     PLONW,PLATS,PLONE,PLATN,CDOMT,LLBAVE)
+!
+!       CETTE SUBROUTINE A PARTIR DES DONNEES LUES SUR LES ENTETES FA
+!       DETERMINE LE DOMAINE LAT/LON REFERENCEE POUR DIAPASON/BDAP
+!
+!
+!       EN ENTREE
+!                KNLATI nombre de latitudes
+!                KNXLON nombre de longitudes
+!                PGEOM4...6 les latitudes longitudes du domaines en RADIAN
+!                LLBAVE version bavarde
+!
+!       EN SORTIE
+!                PLONW  longitude ouest
+!                PLATS  latitude sud
+!                PLONE  longitude est
+!                PLATN  latitude sud
+!                CDOMT  nom du domaine traite
+!                LLBAVE en sortie =.TRUE. si probleme
+!
+!      AUTEUR : JM AUDOIN CNRM/GMAP/EXT
+!
+!      MODIFICATION : JMA 1/02/96
+!                       ajout du domaine France01 pour Aladin
+!                      JMA 7/6/96
+!                        ajout des deux domaines LACE
+!                      JMA 29/5/97
+!                         ajout du domaine FRANP01 (france-portugal)
+!                         et preparation de la Reunion (?)
+!                      JMA 14/1/98 
+! -----------------------------------------------------------------------------
+!
+        IMPLICIT NONE
+        INTEGER ::  KNLATI 
+        INTEGER ::  KNXLON 
+        REAL    ::  PGEOM4,PGEOM5,PGEOM6,PGEOM7
+        LOGICAL ::  LLBAVE 
+	LOGICAL ::  LLDOM=.FALSE.
+	REAL    ::  PLONW,PLATS,PLONE,PLATN
+	CHARACTER (LEN=8) :: CDOMT
+!
+        INTEGER ::  KULOUT=6
+	INTEGER ::  JD	
+	REAL    ::  ZPI
+!		
+	INTEGER,PARAMETER ::  JPDOM=20
+	INTEGER,PARAMETER ::  JELIM= 18
+!                              NOMBRE DE DOMAINES POSSIBLES et actuels
+!
+!      CARACTERISTIQUES DES DOMAINES REFERENCES
+!
+!       			nom des domaines
+
+	CHARACTER (LEN=8),DIMENSION (JPDOM) :: CDOM = (/  
+     &	"HENORD  ","HESUDA  ","HESUDC  ","FRANCE  ","ZONCOT  ",
+     & 	 "EURSUD  ","EUREST  ","GLOB15  ","EURAT5  ","GRID25  ",
+     &   "ATOUR10 ","EUROC25 ","GLOB25  ","FRANCE01","LACE040 ",
+     &   "LACE015 ","FRANP01 ","REUNION ","--------","--------"/)
+   
+!      			        nombre de latitudes des domaines	
+       INTEGER,DIMENSION (JPDOM) :: KLAT = ( / 
+     &    60   ,30     ,60   , 61    , 81   ,
+     &    41   ,  39   ,  121,   105,  21  , 81,
+     &    105  ,  73   ,  171,  55  ,  145 , 201 , 135, 
+     &    9999 ,   9999/)
+!      			               nombre de longitudes des domaines     
+	INTEGER,DIMENSION (JPDOM) :: KLON = ( /
+     & 	 180,  90  , 180,   61 ,      81 ,
+     &    54,   73  , 240, 149  , 41 , 166,
+     &   129, 144 , 231,  79   ,  209 , 251 , 151 ,
+     &   9999, 9999/)
+!      			                      latitude nord des domaines    
+        REAL,DIMENSION (JPDOM)    :: PRLATN = ( /
+     &   89.25,  -1.5 , -0.75, 53.25 , 63.75 ,
+     &   48.25, 60.25  ,90.0 , 72.0, 75.0, 80.0,
+     &    61.0,  90.0, 55.0, 56.4, 56.4 , 55.0, 16.0,
+     &   999.9, 999.9/)
+!      			                      latitude sud  des domaines
+	REAL,DIMENSION (JPDOM)    :: PRLATS = (/
+     &    0.75,-88.5, -89.25, 38.25, 33.75,
+     &    28.25, 41.25, -90.0, 20.0, 25.0,0.0,
+     &    35.0, -90.0, 38.0, 34.8 , 34.8 , 35.0, -51.0,
+     &   999.9, 999.9/)  
+!      			                  longitude Ouest  des domaines
+        REAL,DIMENSION (JPDOM)    :: PRLONW = (/
+     &    0.0,   0.0,     0.0, -8.0, -20.0,
+     &   -11.330,-18.670,0.0,-32.0,-50.0,-100.0,
+     &   -15.0,  0.0,-9.00, 1.2 , 1.2 , -11.0, 18.0,
+     &   999.9, 999.9/) 
+!      			                      longitude Est des domaines	
+        REAL,DIMENSION (JPDOM)    :: PRLONE = (/
+     &	358.0, 356.0 , 358.0,12.0 , 20.0 ,
+     &   24.0, 29.330 , 358.5, 42.0, 50.0,65.0,
+     &   17.0, 357.5, 14.0, 32.4,  32.4 , 14.0, 93.0,
+     &   999.9, 999.9/)
+!     
+!         1.0 initialisation du domaine 
+!
+        CDOMT='BIZARRE'
+!
+!         2.0 conversion en degres pour faire joli
+!
+        ZPI=2.*ASIN(1.)
+        PLONW=PGEOM4*180./ZPI
+!                          ceci est une peTite verrue de plus
+        IF(PLONW.GT.180.) PLONW=PLONW -360.0
+	PLATS=PGEOM5*180./ZPI
+        PLONE=PGEOM6*180./ZPI
+        PLATN=PGEOM7*180./ZPI
+!
+!       3.0 Recherche des coordonnees pour donner le domaine
+!           ce qui permet de faire une reelle verification
+!
+!
+        DO JD=1,JELIM
+	IF(KNLATI.EQ.KLAT(JD).AND.KNXLON.EQ.KLON(JD)
+     &    .AND.(PLATN.GE.PRLATN(JD)-1.E-12   
+     &	  .AND.PLATN.LE.PRLATN(JD)+ 1.E-12)
+     &    .AND.(PLATS.GE.PRLATS(JD)-1.E-12
+     &    .AND.PLATS.LE.PRLATS(JD)+ 1.E-12)) THEN
+!                      Domaine trouve JD le numero en cours
+          LLDOM=.TRUE.
+          EXIT  
+          ENDIF
+!
+        ENDDO
+!
+        IF (LLDOM) THEN 
+!                                     on met les vrais valeurs
+            PLATN=PRLATN(JD)
+            PLATS=PRLATS(JD)
+            PLONE=PRLONE(JD)
+            PLONW=PRLONW(JD)
+            CDOMT=CDOM(JD)
+	 ELSE    
+           WRITE(KULOUT,*) ' DOMAINE NON REFERENCE POUR BDAP '
+!                           ON PEUT CONTINUER  SI ON VEUT ?????
+!-------------------------- DANS CE CAS ON FORCE A ETRE BAVARD
+          LLBAVE=.TRUE.
+	 ENDIF
+!
+!
+       WRITE(KULOUT,*) ' NOM DU DOMAINE ',CDOMT
+       WRITE(KULOUT,*) ' NOMBRE DE LATITUDE ',KNLATI
+       WRITE(KULOUT,*) ' NOMBRE DE LONGITUDE ',KNXLON
+       WRITE(KULOUT,*) ' LATITUDE NORD  ',PLATN, ' LATITUDE SUD ',PLATS
+       WRITE(KULOUT,*) ' LONGITUDE OUEST ',PLONW,' LONGITUDE EST ',PLONE
+!
+       RETURN
+       END

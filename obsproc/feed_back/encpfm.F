@@ -17,21 +17,43 @@
 !**   INTERFACE
 !     ---------
 
-!        CALL ENCPFM(PVALS,KMXELM,KMXPKT,KMXPFM,KPAKET,KPLTFM,KLSTO,
-!                    KLSTLN,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KUNIT)
+!        CALL ENCPFM(KMXELM,KMXPKT,KMXPFM,KPAKET,KPLTFM,KSLOT,KOBF,
+!                    KREPUQN,KN,KBOBTYP,KBOBTSQ,KBSUTYP,KBSBTSQ,
+!                    KBUFO,KLENO,
+!                    KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY,
+!                    KTDLST,KTDLEN,KTDEXP,KTDEXL,
+!                    CDNAMES,CDUNITS,CDVALS,PVALS)
 
-!     WHERE PVALS(KMXELM,KMXPKT,KMXPFM) = INPUT VALUES ARRAY
-!           KPAKET        = INPUT NUMBER OF ITEMS IN DATA PACKET
-!           KPLTFM        = INPUT PLATFORM NUMBER
-!           KLSTO(KLSTLN) = INPUT BUFR DESCRIPTORS
-!           KSEC0(JPSEC0) = INPUT BUFR SECTION 0 ARRAY
-!           KSEC1(JPSEC1) = INPUT BUFR SECTION 1 ARRAY
-!           KSEC2(JPSEC2) = INPUT BUFR SECTION 2 ARRAY
-!           KSEC3(JPSEC3) = INPUT BUFR SECTION 3 ARRAY
-!           KSEC4(JPSEC4) = INPUT BUFR SECTION 4 ARRAY
-!           KUNIT         = INPUT UNIT NUMBER TO WHICH DATA IS WRITTEN
-!           KPLAT         = INPUT POINTER TO LATITUDE FIELD IN PVALS
-!           KPLON         = INPUT POINTER TO LONGITUDE FIELD IN PVALS
+!     WHERE: KMXELM  = 
+!            KMXPKT  =
+!            KMXPFM  =
+!            KPAKET  = INPUT NUMBER OF ITEMS IN DATA PACKET
+!            KPLTFM  = INPUT PLATFORM NUMBER
+!            KSLOT   =
+!            KOBF    =
+!            KREPUQN =
+!            KN      =
+!            KBOBTYP =
+!            KBOBTSQ =
+!            KBSUTYP =
+!            KBSBTSQ =
+!            KBUFO   =
+!            KLENO   =
+!            KSUP    =
+!            KSEC0   = INPUT BUFR SECTION 0 ARRAY
+!            KSEC1   = INPUT BUFR SECTION 1 ARRAY
+!            KSEC2   = INPUT BUFR SECTION 2 ARRAY
+!            KSEC3   = INPUT BUFR SECTION 3 ARRAY
+!            KSEC4   = INPUT BUFR SECTION 4 ARRAY
+!            KKEY    = INPUT BUFR KEY ARRAY
+!            KTDLST  =
+!            KTDLEN  =
+!            KTDEXP  =
+!            KTDEXL  =
+!            CDNAMES =
+!            CDUNITS =
+!            CDVALS  =
+!            PVALS = INPUT VALUES ARRAY
 
 !     ENCPFM IS CALLED BY SUBROUTINES:
 
@@ -243,6 +265,8 @@
           WRITE(NOUT,'('' PLATFORM = '',I10)') KPLTFM
           WRITE(NOUT,'('' TIME SLOT= '',I10)') KSLOT
           WRITE(NOUT,'('' PAKET    = '',I10)') KPAKET
+          WRITE(NOUT,'('' TYPE     = '',I10)') KBOBTYP
+          WRITE(NOUT,'('' SUBTYPE  = '',I10)') KBSUTYP
           WRITE(NOUT,'('' LIST OF UNEXPANDED DESCRIPTORS'',
      &     '' FOLLOWS:'')')
           DO JPR=1,KTDLEN
@@ -270,6 +294,7 @@
             WRITE(NOUT,'('' PLATFORM = '',I10)') KPLTFM
             WRITE(NOUT,'('' TIME SLOT= '',I10)') KSLOT
             WRITE(NOUT,'('' PAKET    = '',I10)') KPAKET
+            WRITE(NOUT,'('' SUBTYPE  = '',I10)') KBSUTYP
           ELSE
             WRITE(NOUT,'(''0NON-FATAL ERROR IN SUBROUTINE ENCPFM'',
      &       '' HAS BECOME FATAL ONE'')')
@@ -278,6 +303,8 @@
             WRITE(NOUT,'('' PLATFORM = '',I10)') KPLTFM
             WRITE(NOUT,'('' TIME SLOT= '',I10)') KSLOT
             WRITE(NOUT,'('' PAKET    = '',I10)') KPAKET
+            WRITE(NOUT,'('' TYPE     = '',I10)') KBOBTYP
+            WRITE(NOUT,'('' SUBTYPE  = '',I10)') KBSUTYP
             WRITE(NOUT,'('' LIST OF UNEXPANDED DESCRIPTORS'',
      &       '' FOLLOWS:'')')
             DO JPR=1,KTDLEN
@@ -335,6 +362,8 @@
         WRITE(NOUT,'('' PLATFORM = '',I10)') KPLTFM
         WRITE(NOUT,'('' TIME SLOT= '',I10)') KSLOT
         WRITE(NOUT,'('' PAKET    = '',I10)') KPAKET
+        WRITE(NOUT,'('' TYPE     = '',I10)') KBOBTYP
+        WRITE(NOUT,'('' SUBTYPE  = '',I10)') KBSUTYP
         WRITE(NOUT,'('' LIST OF UNEXPANDED DESCRIPTORS'',
      &   '' FOLLOWS:'')')
         DO JPR=1,KTDLEN
@@ -361,6 +390,8 @@
           WRITE(NOUT,'('' IERR = '',I10)') IERR
           WRITE(NOUT,'('' PLATFORM = '',I10)') KPLTFM
           WRITE(NOUT,'('' PAKET    = '',I10)') KPAKET
+          WRITE(NOUT,'('' TYPE     = '',I10)') KBOBTYP
+          WRITE(NOUT,'('' SUBTYPE  = '',I10)') KBSUTYP
         ELSE
           WRITE(NOUT,'(''0NON-FATAL ERROR IN SUBROUTINE ENCPFM'',
      &     '' HAS BECOME FATAL ONE'')')
@@ -369,6 +400,8 @@
           WRITE(NOUT,'('' PLATFORM = '',I10)') KPLTFM
           WRITE(NOUT,'('' TIME SLOT= '',I10)') KSLOT
           WRITE(NOUT,'('' PAKET    = '',I10)') KPAKET
+          WRITE(NOUT,'('' TYPE     = '',I10)') KBOBTYP
+          WRITE(NOUT,'('' SUBTYPE  = '',I10)') KBSUTYP
           WRITE(NOUT,'('' LIST OF UNEXPANDED DESCRIPTORS'',
      &     '' FOLLOWS:'')')
           DO JPR=1,KTDLEN

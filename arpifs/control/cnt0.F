@@ -3,11 +3,11 @@
 
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCT0   , ONLY : NCONF    ,NPROC    ,LCRAYPVP ,LELAM    ,
-     &            LFPART2  ,LOPDIS   ,LMESSP   ,LOUTPUT  ,LCOMTIM
+     &            LFPART2  ,LOPDIS   ,LMESSP   ,LOUTPUT
       USE YOMCT3   , ONLY : NSTEP
       USE YOMLUN   , ONLY : NULOUT
       USE YOMOP    , ONLY : NFDBREF
-      USE YOMMP    , ONLY : NOUTTYPE
+      USE YOMMP    , ONLY : LPARALLEL,NOUTTYPE
       USE YOMIO    , ONLY : LPPTSF
       USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
       USE YOMLCZ   , ONLY : LJACDAV
@@ -62,6 +62,7 @@
 #endif
 
       IMPLICIT LOGICAL(L)
+      LOGICAL :: LLFIRSTCALL=.TRUE.
 
       INTERFACE
 #include "user_clock.h"
@@ -75,6 +76,13 @@
 
 !*       1.    Initialize level 0 commons.
 !              ---------------------------
+
+!*       1.0   Statistics gathering
+
+      IF(LLFIRSTCALL) THEN
+        CALL GSTATS(0,0)
+        LLFIRSTCALL = .FALSE.
+      ENDIF
 
 !*       1.1   Setups up to and including main array allocations
 
@@ -214,11 +222,7 @@
         CALL MATCLOSE(2)
       ENDIF
 
-!*       3.6   COMPUTE AND COMMUNICATION TIME DIAGNOSTICS
-
-      IF (LCOMTIM) THEN
-        CALL COMTIM
-      ENDIF
+!*       3.6 STATISTICS
 
       CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
       ZCT=ZCT-RSTART
@@ -241,9 +245,14 @@
      &   RVSTART,RTIMEF)
       ENDIF
 
+      LLEND=.NOT.LFPART2
+      IF (LLEND) THEN
+        CALL GSTATS(0,1)
+        CALL STATS_OUTPUT
+      ENDIF
+
       WRITE(NULOUT,*) ' *** END CNT0 *** '
 
-      LLEND=.NOT.LFPART2
       IF(LLEND) THEN
         IF (NPROC.GT.1) THEN
           IF(LOUTPUT) THEN
@@ -251,7 +260,7 @@
           ENDIF
           CALL MPE_BARRIER(IERR)
         ENDIF
-        IF (LMESSP) THEN
+        IF (LPARALLEL) THEN
           CALL MPE_END(IERR)
         ENDIF
       ENDIF

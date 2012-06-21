@@ -18,24 +18,29 @@
 ! NVAFIE             : SUM(NVA3D)*NFLEVG+NVA2D
 ! NVAFRE             : NUMBER OF DEGREES OF FREEDOM FOR 1 2-D FIELD
 ! NVADIM             : DIMENSION OF THE CONTROL VARIABLE
+!
+! NVATOV             : DIMENSION OF TOVS CONTOL VARIABLE (part of NVADIM)
+! NVATOVV            : NUMBER OF TOVS CONTOL VARIABLES 
 
-!CC
-!CC -----------------------------------
+!
+! -----------------------------------
 !*    Arrays and parameters needed for the Kalman filter
-!CC -----------------------------------
-!CC     NOBPAC: max size of one observation pack
-!CC
-!CC     VKAH  : Observation operator matrix H for one pack
-!CC     VKAR  : Obs error covariance matrix R within one pack
-!CC     VKAZ  : Pack of observation values
-!CC     VKWEI : Gain matrix=Innovation matrix=Weight matrix for analysis
-!CC _________________________________________________________________
+! -----------------------------------
+!     NOBPAC: max size of one observation pack
+!
+!     VKAH  : Observation operator matrix H for one pack
+!     VKAR  : Obs error covariance matrix R within one pack
+!     VKAZ  : Pack of observation values
+!     VKWEI : Gain matrix=Innovation matrix=Weight matrix for analysis
+! _________________________________________________________________
 
       INTEGER NVATRU 
       INTEGER NVAFIE 
       INTEGER NVAFRE 
       INTEGER NVADIM 
       INTEGER NOBPAC 
+      INTEGER NVATOV
+      INTEGER NVATOVV 
 
       INTEGER,ALLOCATABLE:: NVA3D(:) 
       INTEGER,ALLOCATABLE:: NVA2D(:) 
@@ -58,9 +63,6 @@
       REAL,ALLOCATABLE :: SCALPSQRT(:)
 
       TYPE (DISTRIBUTED_VECTOR) :: WORK_CVS
-
-
-
 
 !     ------------------------------------------------------------------
       END MODULE YOMCVA

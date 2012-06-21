@@ -106,9 +106,9 @@
               IN=JN
               ZA=SQRT(REAL((IN+JM)*(IN-JM))/REAL((2*IN+1)*(2*IN-1)))*
      &         (1.+1./REAL(IN))
-              ZB=SQRT(REAL((IN+1+JM)*(IN+1-JM))/REAL((2*IN+3)*(2*IN+
-     &         1)))*
-     &         (1.-1./REAL(IN+1))
+              ZB=SQRT(REAL((IN+1+JM)*(IN+1-JM))
+     &               /REAL((2*IN+3)*(2*IN+1)))
+     &           *(1.-1./REAL(IN+1))
               PZ(JF,KASN0(IN)+JM)=PZ(JF,KASN0(IN)+JM)+ZCC/(IN*(IN+1))*
      &         (ZA*PVOR(JF,KASN0(IN-1)+JM)+ZB*PVOR(JF,KASN0(IN+1)+JM))
             ENDDO

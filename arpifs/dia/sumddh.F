@@ -107,7 +107,7 @@
       USE YOMDIM   , ONLY : NDGL     ,NDGLL    ,NDGSA    ,NDGSAG   ,
      &            NDGEN    ,NDGENG   ,NDGENL   ,NDLON    ,NDGUN    ,
      &            NDGUX    ,NDLUN    ,NDLUX    ,NFLEVG
-      USE YOMCT0   , ONLY : NPROCB   ,NPRINTLEV,LELAM    ,LMESSP
+      USE YOMCT0   , ONLY : NPRGPEW  ,NPRINTLEV,LELAM    ,LMESSP
       USE YOMCST   , ONLY : RPI      ,RD
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMGC    , ONLY : GEMU     ,GELAM    ,GM       ,GAW
@@ -612,7 +612,7 @@
                     CALL ABOR1("SUMDDH: INTERNAL ERROR, ILAT.NE.1")
                   ENDIF
                   IGLOFFM = NPTRLSTLAT(IA-1)
-                  DO JB=1,NPROCB
+                  DO JB=1,NPRGPEW
                     ILONG=ILONG+NONL(IGLOFFM,JB)
                   ENDDO
                   DO JB=1,IB-1
@@ -1538,10 +1538,10 @@
           DO JLON = ILUN, ILOEN(JGL)
             IGL=MYLATS(JGL)
 !           IF(LMESSP) THEN
-!             HDSF(JLON+NSTAGP(JGL)-1) = RW(JGL)/( FLOAT(NLOENG(IGL))*
+!             HDSF(JLON+NSTAGP(JGL)-1) = RW(JGL)/( REAL(NLOENG(IGL))*
 !     W        GM(JLON+NSTAGP(JGL)-1)**2 )
 !           ELSE
-!             HDSF(JLON+NSTAGP(JGL)) = RW(JGL)/( FLOAT(NLOENG(IGL))*
+!             HDSF(JLON+NSTAGP(JGL)) = RW(JGL)/( REAL(NLOENG(IGL))*
 !     W        GM(JLON+NSTAGP(JGL))**2 )
 !           ENDIF
 

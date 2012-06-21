@@ -162,8 +162,8 @@ c-----------------------------------------------------------------------
          enddo
       enddo
 
-      write(log_io,*)'SEND_TRAFFIC(1,:,:)=',
-     $     SEND_TRAFFIC(1,:,:)
+c      write(log_io,*)'SEND_TRAFFIC(1,:,:)=',
+c     $     SEND_TRAFFIC(1,:,:)
 
       CMA_TOTAL_LEN(2)  = sum(RECV_TRAFFIC(1,:,:,:))
       CMA_TOTAL_NOBS(2) = sum(RECV_TRAFFIC(2,:,:,:))

@@ -163,6 +163,7 @@
         IPROCX=1
         ISLBRX=NDGSAG
         IBIG=-999
+
         DO JROC=1,NPROC
           DO JSLBR=NDGSAG,NDGENG
             IF (IFPLENRG(JSLBR,JROC).GE.0) THEN

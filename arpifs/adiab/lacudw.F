@@ -69,7 +69,7 @@
 !          PVCUICO - Denominators of the vertical cubic interpolation
 !                    coefficients
 !          KRLEVX  - Dimension of KVAUTF and KVAUTN.
-!          PVRLEVX - FLOAT(KRLEVX).
+!          PVRLEVX - REAL(KRLEVX).
 !          KINDLAT - Help table for horizontal box search: gives the number
 !                    of the latitude immediately north of the interpolation
 !                    point.

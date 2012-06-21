@@ -70,6 +70,8 @@
       REAL ZVARVO(NFLEVG),ZVARU(NFLEVG)
       REAL ZLENP(NFLEVG),ZLENVO(NFLEVG)
       REAL ZPRESF(NFLEVG+1),ZPRESH(0:NFLEVG+1)
+      REAL ZFUDGE
+      INTEGER, PARAMETER :: JPKZ = KIND(ZFUDGE)
 !     -----------------------------------------------------------------
 
 !        0. Preliminary checks
@@ -210,7 +212,6 @@
         WRITE(NULOUT,*) ' Total mass profile is given by ',
      &                  ' scaled streamfunction above 950hPa'
 !       Find lowest level above 950hPa in std atm (alt 630m)
-        NFCEMO3=8
         ZPRESH(NFLEVG)=VP00
         CALL GPPRE(1,1,1,NFLEVG,VAH,VBH,ZPRESH,ZPRESF)
         ILV950=-HUGE(ILV950)
@@ -221,7 +222,7 @@
         DO J1=1,NFLEVG
           IL=MIN(J1,ILV950)
 !         Do not try to understand this formula
-          ZFUDGE=(1.6+FLOAT(IL)/FLOAT(NFLEVG)*(1.3-1.6))*0.00005
+          ZFUDGE=(1.6+REAL(IL,JPKZ)/REAL(NFLEVG,JPKZ)*(1.3-1.6))*0.00005
           ZVARP(J1)  = SUM( (RLAPIN(0:NSMAX)**2)*PCOVP(IL,IL,0:NSMAX) )
      &                 * (ZFUDGE**2)
         ENDDO
@@ -238,6 +239,7 @@
         NFCEMT =5
         NFCEMTU=6
         NFCEMQ =7
+        NFCEMO3=8
         DO JJ=1,NFLEVG
           FCEMN(JJ,NFCEMVO)=REDNMC*SQRT(ZVARVO(JJ))
           FCEMN(JJ,NFCEMD )=REDNMC*SQRT(ZVARD(JJ))

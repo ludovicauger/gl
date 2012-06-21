@@ -32,7 +32,8 @@
 !*       1.1.2 ARRAY HOLDING AREA POINTERS
 
       INTEGER , DIMENSION(JPXAREA) :: NAREA=(/
-     &          1, 2, 3, 4, 5, -99 , -99 , -99 , -99 , -99 /)
+     &           1,  2,  3,  4,  5, -99 , -99 , -99 , -99 , -99
+     &,        -99,-99,-99,-99,-99, -99 , -99 , -99 , -99 , -99 /)
 
 !
 !*       1.1.3 STRUCTURE OF AREAS PER OBS. TYPES
@@ -40,24 +41,34 @@
       INTEGER , DIMENSION(JPXAREA,JPNOTP) :: NOTAREA=RESHAPE((/ 
 !    SYNOP (NH,TROP,SH,N/A,N/A)
      &           0, 0, 0,-1,-1, 0, 0, 0, 0, 0
+     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 !    AIREP (NH,TROP,SH,N/A,N/A)
      &,          0, 0, 0,-1,-1, 0, 0, 0, 0, 0
+     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 !    SATOB (METSAT,INDSAT,HIMW,GOESW,GOESE)
      &,          0,-1, 0, 0, 0, 0, 0, 0, 0, 0
+     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 !    DRIBU (NH,TROP,SH,N/A,N/A)
      &,          0, 0, 0,-1,-1, 0, 0, 0, 0, 0
+     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 !    TEMP  (NH,TROP,SH,N/A,N/A)
      &,          0, 0, 0,-1,-1, 0, 0, 0, 0, 0
+     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 !    PILOT (NH,TROP,SH,N/A,N/A)
      &,          0, 0, 0,-1,-1, 0, 0, 0, 0, 0
+     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 !    SATEM (NoaaEven Sea/Land,NoaaOdd Sea/Land)
+     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
      &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 !    PAOB  (NH,TROP,SH,N/A,N/A)
      &,          0, 0, 0,-1,-1, 0, 0, 0, 0, 0
+     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 !    SCATT (NH,TROP,SH,G,N/A)
      &,          0, 0, 0,-1,-1, 0, 0, 0, 0, 0
+     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 !    R.RAD (NOAA10 S/L,NOAA11 S/L)
-     &,          0, 0, 0, 0,-1, 0, 0, 0, 0, 0/)
+     &,          0, 0, 0, 0,-1, 0, 0, 0, 0, 0
+     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0/)
      &,SHAPE=(/JPXAREA,JPNOTP/))
 
 
@@ -84,8 +95,9 @@
      &       1, 2, 3, 4, 5, 6, 7, 8, 9,10,11,12,13,14,15,16,17,18,19,
 !           UU VV DD FF DU DV TT ZP DZ RH WC TD CR S0 RR Ps CC LW QQ
      &      20, 21, 22, 23, 24, 25/)
-!           uv , X,  X,   X,  X,  X
+!           uv , X,  X,TCW,TO3,  X
 !         uv: ambigous scat wind
+!        TO3: ozone thickness
 !
 
       INTEGER , DIMENSION(JPXVAR  ,JPNOTP  ) :: NOTVAR=RESHAPE((/
@@ -109,7 +121,7 @@
      &,     -1,-1,-1,-1,-1
 !    SATEM
      &,     -1,-1,-1,-1,-1,-1,-1,-1, 0,-1, 0,-1, 0,-1,-1,-1,-1,-1,-1,-1
-     &,     -1,-1, 0,-1,-1
+     &,     -1,-1, 0, 0,-1
 !    PAOB
      &,     -1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1
      &,     -1,-1,-1,-1,-1
@@ -179,6 +191,7 @@
 !     NQCPRTF     I    QC PRINT FREQUENCY
 !     RAQC        R    VAR QC, PROB. FOR GROSS ERROR BY VAR. AND OBS-TYPE
 !     RLQC        R    VAR QC, RANGE BY VARIABLE AND OBS-TYPE
+!     RBGQC       R    BACKGROUND CHECK LIMITS
 !     RQCPRTL     R    QC PRINT LIMIT
 !     LVARQCG     L    SWITCH VARIATIONAL QC ON/OFF GLOBALLY
 !     LVARQC      L    SWITCH VARIATIONAL QC ON/OFF BY VAR. AND OBS-TYPE
@@ -188,6 +201,7 @@
       INTEGER NQCPRTF 
       REAL RAQC(JPXVAR,JPNOTP) 
       REAL RLQC(JPXVAR,JPNOTP) 
+      REAL RBGQC(JPXVAR,JPNOTP,3) 
       REAL RQCPRTL 
       LOGICAL LVARQCG 
       LOGICAL LVARQC(JPXVAR,JPNOTP) 

@@ -39,7 +39,7 @@
 !        CALL SETBUPPA - BUFR UPPERAIR DEFINITION
 !        CALL SETBSATS - BUFR SATELLITE SOUNDING DEFINITION
 !        CALL SETBSCAT - BUFR SCAT. DEFINITION
-!        CALL SETBSSMI - BUFR SSMI DEFINITION
+!        CALL SETBSSMI - BUFR SSMI
 !        CALL SETBPAOB - BUFR PAOB DEFINITION
 
 !     MODIFICATIONS
@@ -64,7 +64,8 @@
      &            NBINSPOS ,NBTOVTSP ,NBTONOVS ,NBTOVTSL ,NBTPTPOS ,
      &            NBRPTPOS ,NBVTEPOS ,NBTOPWSP ,NBTONOWS ,NBTOPWSL ,
      &            NBTPWPOS ,NBRPWPOS ,NBPWPOS  ,NBTORASP ,NBTONORS ,
-     &            NBTORASL ,NBEBTPOS ,NBCCMPOS ,NBSIPPOS ,NBSPTPOS
+     &            NBTORASL ,NBEBTPOS ,NBCCMPOS ,NBSIPPOS ,NBSPTPOS ,
+     &            NSCLINOP ,NPONOASP ,NTYOSURP
       USE COMBUFRN , ONLY : NBDESCR
       USE COMBUFRC , ONLY : CBNAMES  ,CBUNITS
       USE YOMNUMC  , ONLY : NMDI
@@ -89,7 +90,7 @@
 
 !*          1.2         LEN. OF EXPECTED BUFR STRING
 
-      NBUFRSL = 110
+      NBUFRSL = 156
       IF(NBUFRSL.GT.NMXBUEL)          THEN
         WRITE(KOUT,'(''0ERROR IN SUBROUTINE SETBUFRD'')')
         WRITE(KOUT,'('' MAX. NO. OF BUFR ELEMENTS'',
@@ -144,6 +145,11 @@
           NBTONORS(JSTSET,JOTSET) = NMDI
           NBTORASL(JSTSET,JOTSET) = NMDI
           NBEBTPOS(JSTSET,JOTSET) = NMDI
+
+          NSCLINOP(JSTSET,JOTSET) = NMDI
+          NPONOASP(JSTSET,JOTSET) = NMDI
+          NTYOSURP(JSTSET,JOTSET) = NMDI
+
         ENDDO
       ENDDO
 
@@ -263,7 +269,7 @@
 !-----------------------------------------------------------------------
 
 !        8.             DEFINE EXPANDED BUFR FORMAT FOR SCAT./SSMI
-!                       ------------------------------------------
+!                       -----------------------------------------------
 
       CALL SETBSCAT(KOUT)
       CALL SETBSSMI(KOUT)

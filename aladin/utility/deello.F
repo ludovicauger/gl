@@ -8,7 +8,7 @@
       USE YEMLAP   , ONLY : NCPL2M   ,NCPL4M   ,NCPLM    ,NCPL2N   ,
      &            NCPL4N   ,NCPLN    ,RLEPDIN  ,RLEPINN  ,RLEPDIM  ,
      &            RLEPINM  ,NESM0    ,NESRN    ,NPME     ,NPNE     ,
-     &            NCPL2MG  ,NCPL4MG  ,NESM0G   ,MVALUE
+     &            NCPL2MG  ,NCPL4MG  ,NESM0G   ,MVALUE   ,NESPZERO
       USE YEMMUL   , ONLY : NFFTIME  ,NFFTDME  ,NSPCE
       USE YEMSP    , ONLY : SPA1     ,SP5A1
       USE YEMSPBC  , ONLY : SPEVELT9 ,SPEVELT0
@@ -65,6 +65,7 @@
 !        Original : 96-01-09
 !        Modified : 98-11-21 R. El Khatib remove NCPL2MG, NCPL4MG ;
 !        Modified : 98-04-01 R. El Khatib remove YEMFPSP
+!        Modified : 98-12-11 C.Fischer deallocate NESPZERO
 !     ------------------------------------------------------------------
 
 #endif
@@ -96,6 +97,7 @@
       IF (ALLOCATED(NESM0  )) DEALLOCATE(NESM0  )
       IF (ALLOCATED(NESM0G )) DEALLOCATE(NESM0G )
       IF (ALLOCATED(NESRN  )) DEALLOCATE(NESRN  )
+      IF (ALLOCATED(NESPZERO)) DEALLOCATE(NESPZERO)
       IF (ALLOCATED(NPME   )) DEALLOCATE(NPME   )
       IF (ALLOCATED(NPNE   )) DEALLOCATE(NPNE   )
       IF (ALLOCATED(MVALUE )) DEALLOCATE(MVALUE )

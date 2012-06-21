@@ -123,6 +123,7 @@
 
       NG3D3 = 0
       NG2D3 = 0
+      IFTHER= 0
 
       IF((NBZONL.NE.0).OR.(NBZONG.NE.0).OR.(NDLUX.NE.NDLON).OR.
      &  (NDGUX.NE.NDGL)) THEN

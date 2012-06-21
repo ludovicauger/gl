@@ -1,4 +1,4 @@
-      SUBROUTINE CUMCOE(KPROMA,KGL1,KGL2,
+      SUBROUTINE CUMCOE(KPROMA,KSTA,KEND,KSTGLO,KGL1,KGL2,
      &    PSTRDU,PSTRTU,PSTRDV,PSTRTV,
      &    PFRTH ,PFRSO ,PFCLL ,PFCLN ,PFCS,
      &    PDIFTQ,
@@ -18,8 +18,10 @@
 !        Explicit arguments :
 !        --------------------
 
-!       KPROMA                 - HORIZONTAL DIMENSION                 (INPUT)
-!       KGL1,KGL2              - KGL1 TO KGL2 LATITUDES OF WORK.      (INPUT)
+!       KPROMA         - HORIZONTAL DIMENSION                 (INPUT)
+!       KSTA,KEND      - START AND END INDEX OF NPROMA CHUNK  (INPUT)
+!       KSTGLO         - START ADDRESS OF CHUNK               (INPUT)
+!       KGL1,KGL2      - KGL1 TO KGL2 LATITUDES OF WORK.      (INPUT)
 !       PSTRDU(KPROMA) - FLUX "GRAVITY WAVE DRAG" "U".        (INPUT)
 !       PSTRTU(KPROMA) - FLUX TURBULENT DE QTE DE MVT "U".    (INPUT)
 !       PSTRDV(KPROMA) - FLUX "GRAVITY WAVE DRAG" "V".        (INPUT)
@@ -57,12 +59,14 @@
 
 !     Modifications.
 !     --------------
-!   Modified 22.02.96  T Stockdale:  Introduce NSTABUF to allow S-Lagrangian
+!   22.02.96  T Stockdale:  Introduce NSTABUF to allow S-Lagrangian
+!   18.09.96  T.Stockdale:  Corrected version of Cy15r2 changes
+!   08.09.98  T.Stockdale:  Working version for LMESSP=true
 !     ------------------------------------------------------------------
 
 
       USE YOMDYN   , ONLY : TSTEP
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
+      USE YOMGEM   , ONLY : NSTAGP
       USE YOMGCO   , ONLY : STRSU    ,STRSV    ,FCHAS    ,FRSOS    ,
      &            FHUMS    ,RUIST    ,FCHLL    ,FCHLN    ,FCHSS    ,
      &            FHUML    ,FHUMN
@@ -90,20 +94,53 @@
       REAL PRUISS(KPROMA)
       REAL PRUISP(KPROMA)
 
-!     CUMUL
 
+! ********
+      IF(LMESSP) THEN
+! ********
+
+      IBEG=KSTGLO-1
+      DO JROF=KSTA,KEND
+         IL=IBEG+JROF
+         STRSU(IL)  =STRSU(IL)  + PSTRTU(JROF)*TSTEP
+         STRSV(IL)  =STRSV(IL)  + PSTRTV(JROF)*TSTEP
+         RUIST(IL)  =RUIST(IL)  +(PRUISS(JROF)+PRUISP(JROF))*TSTEP
+         FHUML(IL)  =FHUML(IL)  +(PFPLCL(JROF)+PFPLSL(JROF))*TSTEP
+         FHUMN(IL)  =FHUMN(IL)  +(PFPLCN(JROF)+PFPLSN(JROF))*TSTEP
+         FRSOS(IL,1)=FRSOS(IL,1)+ PFRSO(JROF,1)*TSTEP
+         FCHLL(IL,1)=FCHLL(IL,1)+ PFCLL(JROF,1)*TSTEP
+         FCHLN(IL,1)=FCHLN(IL,1)+ PFCLN(JROF,1)*TSTEP
+         FCHSS(IL,1)=FCHSS(IL,1)+ PFCS (JROF,1)*TSTEP
+         FCHAS(IL,1)=FCHAS(IL,1)
+     &       +(PFRTH(JROF,1)+PFCLL(JROF,1)+PFCLN(JROF,1)
+     &       +PFCS(JROF,1))*TSTEP
+         FHUMS(IL,1)=FHUMS(IL,1)
+     &       +(PFPLCL(JROF)+PFPLCN(JROF)+PFPLSL(JROF)+PFPLSN(JROF)
+     &       + PDIFTQ(JROF))*TSTEP
+      ENDDO
+
+! ********
+      ELSE
+! ********
+
+!     IF( LMESSP )THEN
+!       IOFF=0
+!     ELSE
+        IOFF=1
+!     ENDIF
+
+!     write(nulout,*) 'ioff,kgl1,kgl2: ',ioff,kgl1,kgl2
 
       DO JGL=KGL1,KGL2
         IF( NSTAGP(JGL).EQ.0 ) GOTO 1001
-        IF( LMESSP )THEN
-          IBEG=NSTAGP(JGL)
-          IEND=NSTAGP(JGL)+NONL(NPTRFLOFF+JGL,MYSETB)-1
-        ELSE
-          IBEG=NSTABUF(JGL)+1
-          IEND=NSTABUF(JGL)+NLOEN(JGL)
-        ENDIF
+        IBEG=NSTAGP(JGL)+IOFF
+        IEND=NSTAGP(JGL)+IOFF+NONL(NPTRFLOFF+JGL,MYSETB)-1
+!       write(nulout,*) 'ibeg,iend: ',ibeg,iend
+!       write(nulout,*) 'irof(1)  : ',IOFF+NSTABUF(JGL)
+!       write(nulout,*) 'irof(end): ',iend-ibeg+IOFF+NSTABUF(JGL)
+!       call flush(nulout)
         DO JL=IBEG,IEND
-          IROF=IBEG-JL+1
+          IROF=JL-IBEG+IOFF+NSTABUF(JGL)
           STRSU(JL)=STRSU(JL)+PSTRTU(IROF)*TSTEP
           STRSV(JL)=STRSV(JL)+PSTRTV(IROF)*TSTEP
           RUIST(JL)=RUIST(JL)+(PRUISS(IROF)+PRUISP(IROF))*TSTEP
@@ -120,15 +157,10 @@
       DO JTS=1,1
         DO JGL=KGL1,KGL2
           IF( NSTAGP(JGL).EQ.0 ) GOTO 2001
-          IF( LMESSP )THEN
-            IBEG=NSTAGP(JGL)
-            IEND=NSTAGP(JGL)+NONL(NPTRFLOFF+JGL,MYSETB)-1
-          ELSE
-            IBEG=NSTABUF(JGL)+1
-            IEND=NSTABUF(JGL)+NLOEN(JGL)
-          ENDIF
+          IBEG=NSTAGP(JGL)+IOFF
+          IEND=NSTAGP(JGL)+IOFF+NONL(NPTRFLOFF+JGL,MYSETB)-1
           DO JL=IBEG,IEND
-            IROF=IBEG-JL+1
+            IROF=JL-IBEG+IOFF+NSTABUF(JGL)
             FCHAS(JL,JTS)=FCHAS(JL,JTS)
      &          +(PFRTH(IROF,JTS)+PFCLL(IROF,JTS)+PFCLN(IROF,JTS)
      &          +PFCS(IROF,JTS))*TSTEP
@@ -144,6 +176,10 @@
  2001     CONTINUE
         ENDDO
       ENDDO
+
+! ********
+      ENDIF
+! ********
 
       RETURN
       END SUBROUTINE CUMCOE

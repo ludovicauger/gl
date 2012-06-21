@@ -47,7 +47,7 @@
      &            LAEOMN   ,LAECHK   ,LAEPDS   ,LAEUVT   ,LAEHUM   ,
      &            LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,
      &            LAEICS   ,LAECDS   ,LAESTU   ,LAESTA   ,LAEWIO   ,
-     &            LAERFO   ,LAEOCH   ,LAEFCQ   ,LAEKAL   ,LCAPACH  ,
+     &            LAERFO   ,LAEOCH   ,LAEFCQ   ,LAEKAL   ,
      &            LSONLY   ,NAEINC   ,RCLIMCA  ,RCLISST  ,RLISWS
       USE YOMOBS   , ONLY : NOBSHOR  ,NSUSDO
       USE YOMDPHY  , ONLY : NVCAN
@@ -137,7 +137,6 @@
       LAERFO  = .FALSE.
       LAEOCH  = .FALSE.
       LAEFCQ  = .FALSE.
-      LCAPACH = .FALSE.
       LSONLY  = .FALSE.
       NAEINC  = 0
       RCLIMCA = 0.0
@@ -156,7 +155,7 @@
      &                   LAEH2M , LAEV1M , LAESNM
       WRITE (NULOUT,803) LAESST , LAEICS , LAECDS , LAESTU , 
      &                   LAESTA , LAEKAL , LAEWIO , LAERFO ,
-     &                   LAEOCH , LAEFCQ , LCAPACH, LSONLY ,
+     &                   LAEOCH , LAEFCQ , LSONLY ,
      &                   NAEINC , RCLIMCA, RCLISST, RLISWS
 
 !  - 2.4 -  Initialisation de ce qu'il faut pour extraire des
@@ -634,7 +633,6 @@
      &' LAERFO  = recopie du fichier CMAFOC            :   .',L1,'.',/,
      &' LAEOCH  = recopie des obs. retenues            :   .',L1,'.',/,
      &' LAEFCQ  = creation fichier pour codes qualite  :   .',L1,'.',/,
-     &' LCAPACH = util. APACHE pour operateurs d''obs.  :   .',L1,'.',/,
      &' LSONLY =  assimilation de surface uniquement   :   .',L1,'.',/,
      &' NAEINC  = 0-->OMF, 1-->OMF+FC1, 2-->OMN        :   ',I1,/,
      &' RCLIMCA = rappel clim. champs de surface       :   ',F10.5,/,

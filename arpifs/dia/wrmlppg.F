@@ -48,10 +48,11 @@
 !       Modified : 96-10-09 F. Rabier (add timestep in PP of increments)
 !       Modified : 97-01-31 M. Fisher write vectors for the SKF
 !       Modified : 97-10-14 G. Mozdzynski support mpi-io
+!       Modified : 98-06-03 E. Holm (spectral prognostic ozone (EC))
 !     ------------------------------------------------------------------
 
       USE YOMMSC   , ONLY : NINTLEN
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETA   ,MYSETB   ,
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETW   ,MYSETV   ,
      &            NSTROUT  ,NFLDOUT  ,NOUTTYPE ,NPROCM   ,NUMLL    ,
      &            NPTRLL   ,NBSETLEV ,NVMODIST ,NBSETSP  ,NCOMBFLEN
       USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
@@ -59,17 +60,17 @@
       USE YOMMPI   , ONLY : MREALT
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,NSTOP    ,NPROC    ,
-     &            NPROCA   ,LIOGPP   ,LIOGPUA  ,LSPRT    ,LOBSC1   ,
-     &            LMESSP
+     &            NPRTRW   ,LIOGPP   ,LIOGPUA  ,LSPRT    ,LOBSC1   ,
+     &            LMESSP   ,NSTEPINI
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG   ,NFTHER   ,
      &            NPROMA   ,NFGPUA   ,NSMAX    ,NSPEC2G  ,NSPEC2   ,
-     &            NS3D     ,NS2D     ,LGPUA    ,LGPQ     ,LGPL     ,
-     &            LGPI     ,LGPA     ,LGPO3
+     &            NS3D     ,NS2D     ,LGPUA    ,LGPQ     ,LGPO3    ,
+     &            LGPL     ,LGPI     ,LGPA     ,LSPO3
       USE YOMGC    , ONLY : OROG
       USE YOMDPHY  , ONLY : NGP
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
-     &            SPSP     ,SPOR
+     &            SPO3     ,SPSP     ,SPOR
       USE YOMDYN   , ONLY : TSTEP
       USE YOMPHY   , ONLY : LMPHYS
       USE YOEPHY   , ONLY : LEPHYS
@@ -182,6 +183,27 @@
           WRITE(CLTIME,'(I2.2)') IHOUR1
           ISTAT = ISETVALFDB(NFDBREF,'time',CLTIME)
         ENDIF   
+        IF(CTYPE.EQ.'fc'.AND.LOBSC1) THEN
+          IDD    = NDD(NINDAT)
+          IMM    = NMM(NINDAT)
+          IYYYY  = NCCAA(NINDAT)
+          IHOURS=NSSSSS/3600
+          IHOUR1=IHOURS-NSTEPINI
+          IHOUR=IHOUR+NSTEPINI
+          IF(IHOUR1.LT.0) THEN
+             IHOUR1=IHOUR1+24
+             CALL UPDCAL(IDD,IMM,IYYYY,-1,ID1,IM1,IYYYY1,ILMO,NULOUT)
+          ELSE
+             IYYYY1=IYYYY
+             IM1=IMM
+             ID1=IDD
+          ENDIF
+          IYYMMD = ID1+100*IM1+10000*IYYYY1
+          WRITE(CLDATE,'(I8.8)') IYYMMD
+          ISTAT = ISETVALFDB(NFDBREF,'date',CLDATE)
+          WRITE(CLTIME,'(I2.2)') IHOUR1
+          ISTAT = ISETVALFDB(NFDBREF,'time',CLTIME)
+        ENDIF
         WRITE(CLSTEP,'(I6.6)') IHOUR
         ISTAT = ISETVALFDB(NFDBREF,'step',CLSTEP)
       ENDIF
@@ -250,6 +272,8 @@
             IPAR = NGRBT
           ELSEIF (JVAR.EQ.2) THEN
             IPAR = NGRBQ
+          ELSEIF (JVAR.EQ.3 .AND. LSPO3) THEN
+            IPAR = NGRBO3
           ELSE
             IPAR = 999
           ENDIF
@@ -423,7 +447,7 @@
 ! For each of the spectral fields contained in my processor, send them
 ! to the respective output processor
 
-        ILEVLC = NUMLL(MYSETB)
+        ILEVLC = NUMLL(MYSETV)
 
         IF( NOUTTYPE.EQ.1 )THEN
           IFLDOUT = 1
@@ -446,7 +470,7 @@
             ILEVEL = IGRIBIOSH(2,JF)
             IBSET  = IGRIBIOSH(3,JF)
             ILOCLV = IGRIBIOSH(4,JF)
-            IF( IBSET.EQ.MYSETB )THEN
+            IF( IBSET.EQ.MYSETV )THEN
               IF    ( IPARAM.EQ.NGRBZ )THEN
                 DO J=1,NSPEC2
                   ZFPDAT1(J) = SPOR(J)
@@ -458,6 +482,10 @@
               ELSEIF( IPARAM.EQ.NGRBQ )THEN
                 DO J=1,NSPEC2
                   ZFPDAT1(J) = SPQ(ILOCLV,J)
+                ENDDO
+              ELSEIF( IPARAM.EQ.NGRBO3 )THEN
+                DO J=1,NSPEC2
+                  ZFPDAT1(J) = SPO3(ILOCLV,J)
                 ENDDO
               ELSEIF( IPARAM.EQ.NGRBVO )THEN
                 DO J=1,NSPEC2
@@ -510,10 +538,10 @@
 
 !      Receive spectral field
 
-              DO JA=1,NPROCA
+              DO JA=1,NPRTRW
                 ILEN = NPOSSP(JA+1)-NPOSSP(JA)
                 IF( ILEN.GT.0 )THEN
-                  IRCV = (IBSET-1) * NPROCA + JA
+                  CALL SET2PE(IRCV,0,0,JA,IBSET)
                   ITAG = MTAGDISTSP+(IPARAMO*NFLEVG+ILEVELO)
      &                  *NPROC+IRCV
                   IF( NPROC.GT.1 )THEN
@@ -601,7 +629,7 @@
           CALL COMTIDE(TIDE,-1)
         ENDIF
         LLWRITETIDAL=.NOT.LMESSP.OR.
-     &   (LMESSP.AND.NPROCM(1).EQ.MYSETA.AND.NVMODIST(1,MYSETB).EQ.1)
+     &   (LMESSP.AND.NPROCM(1).EQ.MYSETW.AND.NVMODIST(1,MYSETV).EQ.1)
         IF(LNMIRQ.AND.LEXTIDE.AND.LLWRITETIDAL) THEN
 
           CLBL0 = 'TIDE'
@@ -802,7 +830,7 @@
                   CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
      &             GPPBUF,NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
      &             IST,IEND,NPCKFGP,NEXPBGP,ZGP)
-                  DO J=JSTGLO,JSTGLO+IEND-IST+1
+                  DO J=JSTGLO,JSTGLO+IEND-IST
                     ZREAL(J)=ZGP(J-JSTGLO+1,IFLDPT(JF))
                   ENDDO  
                 ENDDO
@@ -962,15 +990,19 @@
         ENDIF  
 
         IPTQ  = -99999
+        IPTO3 = -99999
         IPTL  = -99999
         IPTI  = -99999
         IPTA  = -99999
-        IPTO3 = -99999
         IPT = 1
         IF (LGPQ) THEN
           IPTQ = IPT
           IPT  = IPT+NFLEVG
         ENDIF   
+        IF (LGPO3) THEN
+          IPTO3 = IPT
+          IPT  = IPT+NFLEVG
+        ENDIF  
         IF (LGPL) THEN
           IPTL = IPT
           IPT  = IPT+NFLEVG
@@ -983,23 +1015,19 @@
           IPTA = IPT
           IPT  = IPT+NFLEVG
         ENDIF  
-        IF (LGPO3) THEN
-          IPTO3 = IPT
-          IPT  = IPT+NFLEVG
-        ENDIF  
         ICOUNT = 0         
         DO JCODE=1,NO3DGGM
           ICODE = M3DGGM(JCODE)
           IF    (ICODE.EQ.NGRBQ   ) THEN
             IPT = IPTQ-1
+          ELSEIF(ICODE.EQ.NGRBO3 ) THEN
+            IPT = IPTO3-1
           ELSEIF(ICODE.EQ.NGRBCLWC) THEN
             IPT = IPTL-1
           ELSEIF(ICODE.EQ.NGRBCIWC) THEN
             IPT = IPTI-1
           ELSEIF(ICODE.EQ.NGRBCC  ) THEN
             IPT = IPTA-1
-          ELSEIF(ICODE.EQ.NGRBO3 ) THEN
-            IPT = IPTO3-1
           ELSE
             WRITE(NULERR,'('' WRMLPPG - GRIB CODE UNKNOWN '')')   
             WRITE(NULERR,'('' GRIB CODE = '',I3.3)') ICODE
@@ -1075,7 +1103,7 @@
      &           GPUABUF,NLENGUB,NSTAGUB(IPCT),JSTGLO,LIOGPUA,
      &           IST,IEND,NPCKFGU,NEXPBGU,ZGP)
 
-                DO J=JSTGLO,JSTGLO+IEND-IST+1
+                DO J=JSTGLO,JSTGLO+IEND-IST
                   ZREAL(J) = ZGP(J-JSTGLO+1,IFLDPTU(JF))
                 ENDDO  
               ENDDO

@@ -61,7 +61,6 @@
 !        95-01-20 T.Bergot    additive argument to VPOS
 !        95-12-07 F.Bouttier  change COBSLAG interface
 !        95-12-13 R.EL Khatib No poles rows in post-processing
-!        96-03-25 M. Fisher   Added call to VEC2GP
 !        96-02-20 L. Isaksen  Trajectory handling in MP version
 !        96-03    A. Untch    grid-point prognostic ozone (EC)
 !        96-12-18 M. Fisher   Calls to SUSHFCE and SUSEPFCE
@@ -90,7 +89,7 @@
      &            NPROMV   ,LGPUA    ,LSPQ     ,LSPO3    ,NFPGT0B  ,
      &            NDSUR1
       USE YOMCT0   , ONLY : NCONF    ,LMLTSK   ,LIOGPUA  ,LSLAG    ,
-     &            LMLTTH   ,LFPOS    ,LSPRT    ,LOBS     ,
+     &            LFPOS    ,LSPRT    ,LOBS     ,
      &            LOBSC1   ,LOBSREF  ,LMESSP   ,LRETC    ,LWRTC    ,
      &            LIOGPP   ,LRUBC
       USE YOMCT3   , ONLY : NSTEP
@@ -146,7 +145,6 @@
       USE YOEPHY   , ONLY : LEPHYS   ,LERADI   ,LAGPHY
       USE YOMPHY   , ONLY : LMPHYS
       USE YOMMP    , ONLY : NPSP
-      USE YOMMPAUX , ONLY : TIMARI
       USE YOMSTOPH , ONLY : RSTOPHU  ,RSTOPHV  ,RSTOPHT  ,RSTOPHQ
       USE YOMPM3A  , ONLY : NKVERT
       USE QASSET   , ONLY : ESIG
@@ -179,7 +177,6 @@
       INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
-#include "user_clock.h"
       END INTERFACE
 
       IF (LMESSP) CALL ABOR1('SCAN2MSM: ERROR !! LMESSP=.TRUE.')
@@ -245,11 +242,6 @@
  130  CONTINUE
       IMLAT=INCINT(MLAT,1)
 
-!*       1.4   MULTI TASKING TRACE HISTORY
-
-      IF (LMLTTH) THEN
-        CALL BUFUSER(74,IMLAT)
-      ENDIF
 
 !    -------------------------------------------------------------------
 !*       2.    READ IN FOURIER DATA, PERFORM INVERSE FOURIER TRANSFORM.
@@ -277,7 +269,6 @@
 !*       3.    GRIDPOINT COMPUTATIONS.
 !              ----------------------
 
-      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
 
       IF (IMLAT.LE.NSLBR) THEN
 
@@ -802,10 +793,8 @@
 
             IOFF=NSTAGP(NSLBCT(1,IMLATLAG))
             IF (CDCONF(6:6).EQ.'A' .OR. CDCONF(6:6).EQ.'B') THEN
-              CALL VEC2GP (CDCONF(6:6),ISTROWL,IENDROWL,IDUM,1
-     &                    ,ZGT0(1,IUT0),ZGT0(1,IVT0)
-     &                    ,ZGT0(1,ITT0),ZGT0(1,IQT0)
-     &                    ,ZGT0(1,IVORT0),ZGT0(1,ISPT0))
+              CALL ABOR1(
+     &         'SCAN2MSM: VEC2GP CONFIGURATION NOW IN SCAN2MTL')
             ELSEIF (CDCONF(6:6).EQ.'Y') THEN
               CALL SUSEPFCE (ISTROWL,IENDROWL,IDUM,1,
      &                       GM(IOFF),FGMWNE(IOFF))
@@ -932,8 +921,6 @@
         ENDIF
       ENDIF
 
-      CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZCLOCK)
-      TIMARI(7) = TIMARI(7) + ZCLOCK
 
 !    -------------------------------------------------------------------
 !*       6.    DIRECT FOURIER TRANSFORMS AND WRITE OUT FOURIER DATA.
@@ -989,11 +976,6 @@
 !*       7.    LOOP CONTROL.
 !              ------------
 
-!*       7.1   MULTI-TASKING TRACE HISTORY
-
-      IF (LMLTTH) THEN
-        CALL BUFUSER(75,IMLAT)
-      ENDIF
 
 !*       7.2   LOOP BACK
 

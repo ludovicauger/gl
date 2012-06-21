@@ -10,7 +10,7 @@
      &            NVSC     ,NVSG     ,NVRS     ,NVWV     ,NVXP     ,
      &            NVXP2    ,NCOC     ,NCSS     ,NCSV     ,NCSN     ,
      &            NCWV     ,NCXP     ,NVSF     ,NVCLIP
-      USE YOMCT0   , ONLY : LFPART2  ,NPROC    ,NPROCA   ,NPROCB   ,
+      USE YOMCT0   , ONLY : LFPART2  ,NPROC    ,NPRGPNS  ,NPRGPEW  ,
      &            LMESSP   ,LGPOROG
       USE YOMLUN   , ONLY : NULOUT   ,NINIGG
       USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NSTAGP   ,NHTYP    ,

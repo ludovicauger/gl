@@ -1,4 +1,4 @@
-      SUBROUTINE CPGTL(CDCONF,KGL1,KGL2,KNUMB,KSTGLO,PB2,
+      SUBROUTINE CPGTL(CDCONF,KGL1,KGL2,KNUMB,KSTGLO,KSLB2,PB2,
      & PRCORI,PGM,PGEMU,PGELAM,PRATATH,PRATATX,POROG,
      & PVORT0,PDIVT0,PUT0,PVT0,PTT0,PQT0,PO3T0,PSVT0,PSPT0,
      & PUT0L,PVT0L,PTT0L,PQT0L,PO3T0L,PSVT0L,PSPT0L,
@@ -193,7 +193,7 @@
 !     ----------------------
 !     Surface fields and geographical constants
 
-      REAL PB2  (NPROMA,NFLDSLB2,NSLB2)
+      REAL PB2  (NPROMA,NFLDSLB2,KSLB2)
       REAL PRCORI (NPROMA )
       REAL PGEMU  (NPROMA)
       REAL PGELAM (NPROMA)
@@ -513,7 +513,6 @@
 
       INTERFACE
 #include "sc2rdg.h"
-#include "mgetbuf.h"
       END INTERFACE
 !     ------------------------------------------------------------------
 

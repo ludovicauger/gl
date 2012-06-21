@@ -1,7 +1,8 @@
       SUBROUTINE GETWDF(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
      &                  KFLPOS,KSBPOS,
      &                  KN,PVALUES,KDIM1,KDIM2,
-     &                  LDQC,LDBIAS,KOFFSET,PDIR,PSPD,KDIFLG,KSPFLG)
+     &                  LDQC,LDBIAS,KOFFSET,
+     &                  PDIR,PSPD,KDIFLG,KSPFLG,LDBIASCVT)
 
 !**** SUBROUTINE GETWDF - GET WIND DIRECTION/SPEED OR U/V COMP.
 !                         AND THEIR FLAGS
@@ -18,30 +19,32 @@
 !     ---------
 
 !        CALL GETWDF(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
-!    1               KFLPOS,KSBPOS,
+!                    KFLPOS,KSBPOS,
 !                    KN,PVALUES,KDIM1,KDIM2,
-!                    LDQC,LDBIAS,KOFFSET,PDIR,PSPD,KDIFLG,KSPFLG)
+!                    LDQC,LDBIAS,KOFFSET,
+!                    PDIR,PSPD,KDIFLG,KSPFLG,LDBIASCVT)
 !     WHERE:
-!            KBOBTYP = BUFR OBS. TYPE
-!            KBCDTYP = BUFR CODE TYPE
-!            KBOTSQNO= BUFR OBS. TYPE SQ. NO.
-!            KBCDSQNO= BUFR SUBTYPE SQ. NO.
-!            KFLPOS  = FLAG POSITION ARRAY
-!            KSBPOS  = SUB. VALUES POSITION ARRAY
-!            KN      = BUFR REPORT SQ. NO.  
-!            KBCDSQNO= BUFR CODE TYPE SQ. NO.
-!            PVALUES = EXPANDED VALUES
-!            KDIM1   = DIMENSION 1
-!            KDIM2   = DIMENSION 2
-!            LDQC    = QC INDICATOR
-!            LDBIAS  = BIAS CORRECTION INDICATOR
-!            KOFFSET = LOOKUP TABLE OFFSET
-!            PDIR    = WIND DIRECTION
-!            PSPD    = WIND SPEED
-!            KDIFLG  = WIND DIRECTION FLAG
-!            KSPFLG  = WIND SPEED FLAG
+!            KBOBTYP  = BUFR OBS. TYPE
+!            KBCDTYP  = BUFR CODE TYPE
+!            KBOTSQNO = BUFR OBS. TYPE SQ. NO.
+!            KBCDSQNO = BUFR SUBTYPE SQ. NO.
+!            KFLPOS   = FLAG POSITION ARRAY
+!            KSBPOS   = SUB. VALUES POSITION ARRAY
+!            KN       = BUFR REPORT SQ. NO.  
+!            KBCDSQNO = BUFR CODE TYPE SQ. NO.
+!            PVALUES  = EXPANDED VALUES
+!            KDIM1    = DIMENSION 1
+!            KDIM2    = DIMENSION 2
+!            LDQC     = QC INDICATOR
+!            LDBIAS   = BIAS CORRECTION INDICATOR
+!            KOFFSET  = LOOKUP TABLE OFFSET
+!            PDIR     = WIND DIRECTION
+!            PSPD     = WIND SPEED
+!            KDIFLG   = WIND DIRECTION FLAG
+!            KSPFLG   = WIND SPEED FLAG
+!            LDBIASCVT= WIND SPEED FLAG
 
-!        GETWDF IS CALLED BY SUBROUTINE
+!        GETWDF IS CALLED BY SUBROUTINES:
 
 !     METHOD
 !     ------
@@ -127,7 +130,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IDIR  ,
-     &   ZDIR  ,IDIFLG)
+     &   ZDIR  ,IDIFLG,LDBIASCVT)
         PDIR   = ZDIR
         KDIFLG = IDIFLG
 
@@ -137,7 +140,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   ISPD  ,
-     &   ZSPD  ,ISPFLG)
+     &   ZSPD  ,ISPFLG,LDBIASCVT)
         PSPD   = ZSPD
         KSPFLG = ISPFLG
 !*
@@ -154,7 +157,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IDIR  ,
-     &   ZDIR  ,IDIFLG)
+     &   ZDIR  ,IDIFLG,LDBIASCVT)
         PDIR   = ZDIR
         KDIFLG = IDIFLG
 
@@ -164,7 +167,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   ISPD  ,
-     &   ZSPD  ,ISPFLG)
+     &   ZSPD  ,ISPFLG,LDBIASCVT)
         PSPD   = ZSPD
         KSPFLG = ISPFLG
 !*
@@ -181,7 +184,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IDIR  ,
-     &   ZDIR  ,IDIFLG)
+     &   ZDIR  ,IDIFLG,LDBIASCVT)
         PDIR   = ZDIR
         KDIFLG = IDIFLG
 
@@ -191,7 +194,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   ISPD  ,
-     &   ZSPD  ,ISPFLG)
+     &   ZSPD  ,ISPFLG,LDBIASCVT)
         PSPD   = ZSPD
         KSPFLG = ISPFLG
 !*
@@ -208,7 +211,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IDIR  ,
-     &   ZDIR  ,IDIFLG)
+     &   ZDIR  ,IDIFLG,LDBIASCVT)
         PDIR   = ZDIR
         KDIFLG = IDIFLG
 
@@ -218,7 +221,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   ISPD  ,
-     &   ZSPD  ,ISPFLG)
+     &   ZSPD  ,ISPFLG,LDBIASCVT)
         PSPD   = ZSPD
         KSPFLG = ISPFLG
 !*
@@ -242,7 +245,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IDIR  ,
-     &   ZDIR  ,IDIFLG)
+     &   ZDIR  ,IDIFLG,LDBIASCVT)
         PDIR   = ZDIR
         KDIFLG = IDIFLG
 
@@ -252,7 +255,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   ISPD  ,
-     &   ZSPD  ,ISPFLG)
+     &   ZSPD  ,ISPFLG,LDBIASCVT)
         PSPD   = ZSPD
         KSPFLG = ISPFLG
 !*
@@ -276,7 +279,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IDIR  ,
-     &   ZDIR  ,IDIFLG)
+     &   ZDIR  ,IDIFLG,LDBIASCVT)
         PDIR   = ZDIR
         KDIFLG = IDIFLG
 
@@ -286,7 +289,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   ISPD  ,
-     &   ZSPD  ,ISPFLG)
+     &   ZSPD  ,ISPFLG,LDBIASCVT)
         PSPD   = ZSPD
         KSPFLG = ISPFLG
 !*

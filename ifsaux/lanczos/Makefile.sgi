@@ -1,0 +1,25 @@
+IFS	=	lanczos.a
+
+include ../config.$(ARCH)
+
+CP_OPT = 
+
+FSOURCE	=\
+angles.F datx.F dsort2.F gcr.F i2x.F landr.F lanso.F loadev.F machar.F \
+mortho.F ortbnd.F prangl.F prrule.F purge.F pythag.F random.F ritvec.F \
+stpone.F tql2.F tqlb.F
+
+FOBJECTS	=	$(FSOURCE:.F=.o)
+
+
+.SUFFIXES:
+.SUFFIXES:	.o .F .c
+
+.F.o :
+	$(FC) $(CP_OPT) $(FFLAGS) $*.F
+
+all:	$(FOBJECTS)
+	touch lanczos.a
+
+clean:
+	 \rm -f $(FOBJECTS)

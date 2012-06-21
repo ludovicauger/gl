@@ -62,7 +62,7 @@
 
 !:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-      LOGICAL FUNCTION LBIAIS_QC_1(PTOVS,KTBD)
+      LOGICAL FUNCTION LBIAIS_QC_1(PTOVS,KTBD,KTSELBD)
 
 !=====================================================================
 !  Objet : Controles de qualite 
@@ -70,6 +70,7 @@
 !         - garder donnees cote ou absente
 !         - controle NSURF
 !         - selection par bandes
+!         - controle altitude
 !  Arguments =
 !     Entree  : PTOVS = donnees tovs
 !               KTBD = compteur de donnees par bande
@@ -78,6 +79,7 @@
 !  modifications
 !     14/10/1998 : ITSELBD 1,3,4,1,1 -> 1,1,4,1,1
 !     04/02/1999 : altitude 2000 -> 1500
+!     26/03/1999 : passage version 7
 !=====================================================================
 
       USE BIAIS_MODULE
@@ -85,10 +87,11 @@
 
       INTEGER, INTENT(INOUT) :: KTBD(5)  ! entree/sortie
       TYPE (DATA_TOVS), INTENT(IN) :: PTOVS
+      INTEGER, INTENT(IN) :: KTSELBD(5)  ! entree/sortie
 
-      INTEGER ITSELBD(5)
-      DATA ITSELBD/1,1,4,1,1/
       LBIAIS_QC_1 = .TRUE.
+      vla=PTOVS%VLAT
+      vlo=PTOVS%VLON
 
 !  - 1 - indicateur de terrain - rejet absent et cote
       IF (PTOVS%NPOS  >= 2)  THEN
@@ -114,12 +117,12 @@
 
       ILAT=INT(PTOVS%VLAT/30.00001)+3
       KTBD(ILAT)=KTBD(ILAT)+1
-      IF( MOD(KTBD(ILAT),ITSELBD(ILAT)) /= 0 ) LBIAIS_QC_1=.FALSE.
+      IF( MOD(KTBD(ILAT),KTSELBD(ILAT)) /= 0 ) LBIAIS_QC_1=.FALSE.
 
 !  - 5 - controle Zsurf - sur terre
 
       IF ((PTOVS%NPOS == 0).AND.(PTOVS%VZSURF > 1500)) 
-     &     LBIAIS_QC_1=.FALSE.
+     &     LBIAIS_QC_1 = .FALSE.
 
       RETURN
 

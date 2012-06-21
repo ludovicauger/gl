@@ -4,7 +4,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 
-static char vers[]     = "1.0";
+static char vers[]     = "1.1";
 static char date_str[] = __DATE__;
 static char time_str[] = __TIME__;
 
@@ -28,7 +28,7 @@ static char time_str[] = __TIME__;
 #define SYSTEM_NAME "(IBM RS/6000)"
 #endif
 
-#ifdef FUJITSU
+#ifdef VPP
 #define SYSTEM_NAME "(Fujitsu VPP)"
 #endif
 
@@ -41,7 +41,7 @@ static char system_name[] = SYSTEM_NAME;
 
 #define MR2D 1297232452U /* 'MR2D' */
 
-#define ALLOC(x,size)   x = valloc(sizeof(*x) * (size))
+#define ALLOC(x,size)   x = valloc(sizeof(*x) * MAX(1,(size)))
 #define FREE(x)         if (x) { free(x);  x = NULL; }
 #define STRDUP(s)       strdup(s)
 

@@ -92,8 +92,8 @@
 !                   98-08-10  K. YESSAD: removal of LRPOLE option.
 !                             - removal of LRPOLE in YOMCT0.
 !                             - removal of LLPOLE and code under LRPOLE, LLPOLE.
-!                             - one can read ARPEGE files with or without
-!                               poles, but polar values are never copied
+!                             - one can read ARPEGE files with or without 
+!                               poles, but polar values are never copied 
 !                               in arrays ZFIELD, ZGPP, GPPBUF from now on.
 !     ----------------------------------------------------------------------
 #endif

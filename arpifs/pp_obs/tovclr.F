@@ -64,44 +64,61 @@
 !     E.Andersson 97/11/17 - GOM-variables more flexible. Add O3.
 !     Rose Munro  97/11/26 - Modify to accomodate multiple satellite 
 !                            series, id's and subtypes in a general way
+!     E. Gerard   98/08/11 - Call to DVSSMI vectorized
+!                            Use of more than one DMSP satellite in DVSSMI 
+!     E.Andersson 98/08/03 - TOVS control variable
+!     R. Saunders 98/08/15 - Modified for RTTOV5 interface
+!     H. Jarvinen 98/09/30 - Allow running the last trajectory with ECMA
+!     A. McNally  98/11/11 - TOVS level-1c radiances
 
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG   ,NPPM     ,LGPL     ,LGPA
       USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA  ,NMXLEN   ,NLSAT    ,
      &            NMXTCH   ,NMXTCHU
-      USE YOMCMA   , ONLY : NMXNVO   ,NMXVAR   ,NMXOTP   ,NO1DVVA
+      USE YOMCMA   , ONLY : NMXNVO   ,NMXVAR   ,NMXOTP   ,NO1DVVA  ,
+     &            NRESUPD
       USE YOMCST   , ONLY : RPI      ,RG
-      USE YOMSTA   , ONLY : RDTDZ1
+      USE YOMSTA   , ONLY : RDTDZ1   ,STPRE
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
-      USE YOMCT0   , ONLY : LOBSREF  ,LSCREEN
+      USE YOMCT0   , ONLY : LOBSREF  ,LSCREEN  ,LOBSC1
       USE YOMCOSJO , ONLY : NVAR     ,NITERQC  ,LVARQCG  ,LVARQC
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MAPOMM
-      USE YOMCOCTP , ONLY : NSATEM   ,NSSMI
+      USE YOMCOCTP , ONLY : NSATEM   ,NSSMI    ,NGTHRB   ,NGTHR1   ,
+     &            NGTHR2
       USE YOMCMHDR , ONLY : NCMFHL   ,NCMRLN   ,NCMOCH   ,NCMDAT   ,
      &            NCMETM   ,NCMLAT   ,NCMLON   ,NCMALT   ,NRETTBP  ,
      &            NRETTOC  ,NARETBP  ,NARETOC  ,NCM11DS  ,NCM1DAST ,
      &            NCM1DAME ,NCM1DATO ,NCM1DACP ,NCM1DACA ,NCM11DL  ,
-     &            NCM1DVT2 ,NCMFHL   ,NCMSLC
+     &            NCM1DVT2 ,NCMFHL   ,NCMSLC   ,
+     &            NCMFOVA  ,NCMSSIA  ,NCMSAZA  ,
+     &            NCM1BCP1A,NCM1BCP2A,NCM1BCP3A,NCM1BCP4A,NCM1BCP5A,
+     &            NCM1BCP6A,NCM1BCP7A,NCM1BCP8A,NCM1BCP9A,NCM1BCP10A,
+     &            NCM1BCP11A,NCM1BCP12A,NCM1BCP13A,NCM1BCP14A,
+     &            NCM1DVT2 ,NCMSLC
+      USE YOMCMBDY , ONLY : NCMPER
       USE YOMVNMB  , ONLY : NVNUMB
       USE YOMCTOBS , ONLY : ECALBE   ,ECLSMA
       USE YOMMVO   , ONLY : GSSTS    ,GSSWS    ,GSSSN    ,LGSMO3
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
-      USE YOMTVRAD , ONLY : RADPRE   ,MNRCH    ,MCHNUM   ,
-     &                      O3CLRT   ,MID_LIST
-
-      USE YOMVAR   , ONLY : NITER    ,NITER4D
+      USE YOMTVRAD , ONLY : RADPRE   ,MNRCH    ,MCHNUM   ,O3CLRT   ,
+     &            MID_LIST ,TOVSCVX  ,
+     &            TVTSBGE_LAND,TVTSBGE_SEA,TVTSBGE_ICE
+      USE YOMVAR   , ONLY : NITER    ,NITER4D  ,NUPTRA   ,LTOVSCV
       USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RDEGREES
+      USE YOMCT0B  , ONLY : LECMWF
+      USE YOEVDF   , ONLY : RTFREEZ
 
       IMPLICIT NONE
 
       REAL PFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA)
 
-!   LOCAL ARRAYS FOR LATITUDE,LONGITUDE,DATE,TIME,CHANNEL NUMBERS.
+!   LOCAL ARRAYS FOR LATITUDE,LONGITUDE,DATE,TIME,SATID,CHANNEL NUMBERS.
       REAL, DIMENSION(NMXLEN) ::
-     &      ZLASAT,ZLOSAT,ZANGL,ZORSAT,ZORDIF
+     &      ZLASAT,ZLOSAT,ZANG1,ZANG2,ZORSAT,ZORDIF
       INTEGER, DIMENSION(NMXLEN) ::
-     &         IDATOB,ITIMOB
+     &         IDATOB,ITIMOB,ISSIOB,IFOVOB,
+     &         ICURPOS
       INTEGER ICH(NMXTCHU)
 
 !   ARRAYS DESCRIBING THE CONSTANT SURFACE FIELDS...
@@ -110,7 +127,7 @@
 
 !   ARRAYS DESCRIBING THE PHYSICAL SURFACE FIELDS
       REAL, DIMENSION(NMXLEN) ::
-     &      ZSN5,ZWS5,ZTS5,ZEM5,ZOZON5,ZCLDP5,ZCLDA5
+     &      ZSN5,ZWS5,ZTS5,ZOZON5,ZCLDP5,ZCLDA5
      &     ,ZTSTAR5,ZT05,ZPS5
 
 !   ZUF5   :   MODEL U-COMPONENT
@@ -147,6 +164,7 @@
       INTEGER, DIMENSION(NMXLEN) ::
      &         ICOUNTTC,ICOUNTR,ICOUNTX
       REAL ZRCH(NMXLEN,NMXTCH)
+      REAL ZEM5(NMXLEN,NMXTCH)
       REAL ZPPC(NMXLEN,NMXNVO)
 
 !   ZPRES:  PRESSURE VALUES OF THE TOVS RAD TR MODEL FOR EACH TOVS.
@@ -156,8 +174,8 @@
 !   ZTCCPP5: TCC  POST-PROCESSED
 !   ZT2M5 AND ZQ2M5: 2M TEMPERATURE AND Q.
       REAL, DIMENSION(NMXLEN,NMXNVO) ::
-     &      ZPRES
-     &     ,ZTPP5,ZQPP5,ZO3PP5,ZTCCPP5
+     &      ZPRES,ZTPP5,ZQPP5,ZO3PP5,
+     &      ZTCCPP5
       REAL, DIMENSION(NMXLEN) ::
      &      ZT2M5,ZQ2M5
 
@@ -177,13 +195,13 @@
 !     JP1DIN       I    LENGTH OF THE INPUT  ARRAY TO ADVAR
 !     JP1DOUT      I    LENGTH OF THE OUTPUT ARRAY OF ADVAR
 
-      INTEGER, PARAMETER :: JPMXCH=27
+      INTEGER, PARAMETER :: JPMXCH=47
       INTEGER, PARAMETER :: JP1DIN=110
-      INTEGER, PARAMETER :: JP1DOUT=250
+      INTEGER, PARAMETER :: JP1DOUT=450
 
       INTEGER ICHOUT(JPMXCH),ICH1D(JPMXCH)
       REAL ZIN(JP1DIN)
-      REAL ZTIN  (NLSAT), ZQIN  (NLSAT)
+      REAL ZTIN(NLSAT), ZQIN(NLSAT), ZO3IN(NLSAT)
       REAL ZCLAIN(NLSAT), ZCLQIN(NLSAT)
       REAL ZU10IN, ZV10IN, ZPSIN, ZTSIN
       REAL ZORIN,  ZLSIN,  ZT2IN, ZQ2IN
@@ -191,43 +209,51 @@
       REAL ZOUTM(JPMXCH), ZOUTB(JPMXCH), ZOUTS(JPMXCH)
       REAL ZOUTDZ(15)
 
-!   ARRAYS OF THE INTERFACE TO SSMI:
+!   PARAMETERS/ARRAYS OF THE INTERFACE TO SSMI:
 
       INTEGER, PARAMETER :: JPBUFLEN=60
       INTEGER, PARAMETER :: JPSSMCH=7
       INTEGER, PARAMETER :: JPL1DOUT=500
 
-      REAL ZSTIN   (NFLEVG)
-      REAL ZSQIN   (NFLEVG)
-      REAL ZSCLAIN (NFLEVG)
-      REAL ZSCLQIN (NFLEVG)
-      REAL ZSP     (NFLEVG)
-      REAL ZBUFSAT (JPBUFLEN)
-      INTEGER ISSMCH(JPSSMCH)
-      REAL ZLAT,ZLON
-      REAL ZTBMOD(JPSSMCH) ,ZTBMOD0(JPSSMCH)
+      REAL, DIMENSION(NMXLEN,NFLEVG) ::
+     &      ZSTIN,ZSQIN,ZSCLQIN
+      REAL, DIMENSION(NMXLEN) ::
+     &      ZSU10IN,ZSV10IN,ZSPSIN
+      INTEGER ISSMCH(NMXLEN,JPSSMCH)
+      REAL ZBUFSAT (NMXLEN,JPBUFLEN)
+      REAL ZLAT(NMXLEN),ZLON(NMXLEN)
       REAL ZTBBIAS(JPSSMCH),ZTBSD(JPSSMCH)
-      REAL Z1DOUT(JPL1DOUT)
+      REAL ZTBMOD(NMXLEN,JPSSMCH),ZTBMOD0(NMXLEN,JPSSMCH)
+      REAL Z1DOUT(NMXLEN,JPL1DOUT)
+      REAL PRED(8,1)
 
       INTEGER, INTENT(IN) :: KSET
       INTEGER ILGSET,IABNOB1,ICURPO1,ICMOCH,IAREA1,ISOBT1,ISAT,ICDTYPE
      &       ,IBUFLEN,ISSMNCH,IL1DOUT,IABNOB,ICURPO,INRCH
      &       ,IPOSM,IOBS,INLAMTOP,IAREA,ISOBT,IUSERAD,IC,ISRCHEQ,IX
      &       ,IUSECC,IREPLN,IMXCH,IS,IFIL,INCH1D,IBOTLV,IDEBUG
-     &       ,ILASTL,IMODEDV,IOCHANNEL,IRTLEV,ITOPLV,IPO,ICOUNT
-     &       ,IADDR
+     &       ,IMODEDV,IOCHANNEL,IRTLEV,ITOPLV,IPO,ICOUNT
+     &       ,IADDR,I,IRCH,ISOBTL(0:4)
       INTEGER JCH,JLEV,JOBS,J
       REAL ZBID,ZDTDFI,ZPSINFL,ZDP5,ZA5,ZZ,ZAQCC,ZDEPC,ZLQCC,ZSTDEVC
-      LOGICAL LLVARIAT,LLSSMI,LLTOVS,LLITERQC,LLVARQCR,LLPRINT,LLRMDI
-     &       ,LLVCORR
-
+     &    ,ZTSER
+      LOGICAL LLSSMI,LLTOVS,LLITERQC,LLVARQCR,LL1DPRINT,LLRMDI
+     &       ,LLVCORR,LLRAD1C,LL1DVEXT,LLFAIL
+      
+!
 ! Add pointers to accomodate transition between multiple satellite series, 
 ! id's and subtypes to ISAT.
 
       INTEGER :: IDESCRIPTOR(3),ISERIES,ISATID,ISUBTYPE,ICOEF
+      
+      REAL ZREARTH,ZDTR,ZRTD,ZSATALT,ZRATOE
+      DATA ZREARTH/6371.03/ ! radius of earth
+      DATA ZDTR/0.0175/,ZRTD/57.2958/ !degres to radians conversion
+C     DATA ZSATALT/870.00/ !nominal satellite altitude
+      DATA ZSATALT/825.00/ !nominal satellite altitude N15
 
 #include "fcobs.h"
-
+      
 !     ------------------------------------------------------------------
 
 !*       1. PREPARATION OF THE LOGISTIC PARAMETERS
@@ -236,8 +262,6 @@
 !           1.1   ILGSET = ACTUAL NUMBER IN SET
 
       ILGSET = MLNSET(KSET)
-      LLVARIAT=.TRUE.
-
 !           1.2   SATELLITE NUMBER, AREA, SUB-TYPE
 
       IABNOB1= MABNOB(1,KSET)
@@ -248,13 +272,11 @@
       ISAT   = IAREA1
       ICDTYPE = MOD(MTYPOB(KSET)/100,1000)
       LLSSMI = ICDTYPE.EQ.NSSMI
-      LLTOVS = .NOT.LLSSMI
+      LLRAD1C= ICDTYPE.EQ.NGTHRB
+      LLTOVS = ICDTYPE.EQ.NGTHR1 .OR. ICDTYPE.EQ.NGTHR2
 
-      IBUFLEN = JPBUFLEN
-      ISSMNCH = JPSSMCH
-      IL1DOUT = JPL1DOUT
 
-!           1.2.1 GET ACTUAL SERIES AND SATID NUMBER
+!           1.3   GET ACTUAL SERIES AND SATID NUMBER
 
       IDESCRIPTOR(1) = MID_LIST(ISAT,1)
       IDESCRIPTOR(2) = MID_LIST(ISAT,2)
@@ -264,20 +286,21 @@
       ISATID   = IDESCRIPTOR(2)
       ISUBTYPE = IDESCRIPTOR(3)
 
-!*          1.3.2 VARQC ON?
+!*          1.4   VARQC ON?
 
       LLITERQC=NITER4D.GE.NITERQC .AND. NITERQC.LE.NITER
      &       .AND. .NOT.LOBSREF .AND. LVARQCG
       LLVARQCR = LVARQC(NVAR(13),NSATEM) .AND. LLITERQC
 
-!*          1.3.3 SSMI REQUIRES CLOUDS
+!*          1.5   SSMI REQUIRES CLOUDS
 
       IF(LLSSMI .AND. (.NOT.LGPL .OR. .NOT.LGPA)) THEN
         CALL ABOR1(' TOVCLR: CLOUD FIELDS FOR SSMI ARE MISSING ')
       ENDIF
 
-!           1.4   LAT, LONG, TIME and VIEW ANGLE
+!           1.6   LAT, LONG, TIME and VIEW ANGLE
 
+      LLFAIL=.FALSE.
       DO J = 1,ILGSET
         IABNOB = MABNOB(J,KSET)
         ICURPO = MOBPNT(IABNOB)
@@ -287,19 +310,41 @@
 !*      Get view angle for Meteosat and Goes
         SELECT CASE(ISERIES)
         CASE(1)
+ 
+          IF (ISUBTYPE == 3) THEN !generic level-1c radiance data
 
-!*        IF (ISUBTYPE = 3) THEN !generic level-1c radiance data
-!*           ZANGL for 1c to go here
-!*        ELSE
-            ZANGL(J)= 0.0
-!*        END IF
+            IFOVOB(J) = INTREA(ROBSAR(ICURPO+NCMFHL+NCMFOVA))
+            ISSIOB(J) = INTREA(ROBSAR(ICURPO+NCMFHL+NCMSSIA))
+            ZANG2(J) =  ROBSAR(ICURPO+NCMFHL+NCMSAZA) !with new data
+
+            ZRATOE=(ZSATALT+ZREARTH)/ZREARTH
+            IF(ISSIOB(J).EQ.0) THEN ! hirs
+              ZANG1(J) = -49.50 + (IFOVOB(J)-1)*1.800
+              ZANG2(J) = ABS(ASIN( SIN(ZANG1(J)*ZDTR)*ZRATOE)*ZRTD)
+            ELSEIF(ISSIOB(J).EQ.1) THEN !msu
+              ZANG1(J) = -47.37 + (IFOVOB(J)-1)*9.474
+              ZANG2(J) = ABS(ASIN( SIN(ZANG1(J)*ZDTR)*ZRATOE)*ZRTD)
+            ELSEIF(ISSIOB(J).EQ.3) THEN !amsu-a
+              ZANG1(J) = -48.333333 + (IFOVOB(J)-1)*3.333333
+C             ZANG2(J) = ABS(ASIN( SIN(ZANG1(J)*ZDTR)*ZRATOE)*ZRTD)
+            ELSEIF(ISSIOB(J).EQ.4) THEN !amsu-b
+              ZANG1(J) = -48.95 + (IFOVOB(J)-1)*1.100
+C             ZANG2(J) = ABS(ASIN( SIN(ZANG1(J)*ZDTR)*ZRATOE)*ZRTD)
+            ELSE
+              LLFAIL=.TRUE.
+           ENDIF
+
+          ELSE  
+            ZANG1(J)= 0.0
+            ZANG2(J)= 0.0
+          ENDIF 
 
         CASE(3)
-          ZANGL(J) = ROBSAR(ICURPO+NCMFHL+NCMSLC)/100.0
+          ZANG2(J) = ROBSAR(ICURPO+NCMFHL+NCMSLC)/100.0
         CASE(4)
-          ZANGL(J) = ROBSAR(ICURPO+NCMFHL+NCMSLC)/100.0
+          ZANG2(J) = ROBSAR(ICURPO+NCMFHL+NCMSLC)/100.0
         CASE DEFAULT
-          ZANGL(J) = 0.0
+          ZANG2(J) = 0.0
         END SELECT
         
         IDATOB(J) = INTREA(ROBSAR(ICURPO+NCMDAT))
@@ -313,6 +358,8 @@
           ZORSAT(J) = ROBSAR(ICURPO+NCMALT) * RG
         ENDIF
       ENDDO
+      IF(LLFAIL) CALL ABOR1
+     &    ('TOVCLR: UNRECOGNIZED SATELLITE SENSOR INDICATOR')
 
 !*          1.5   NUMBER OF TOVS CHANNELS AND CHANNEL NUMBERS
 
@@ -329,18 +376,38 @@
 
 !*          2.1   GET SOME MODEL SURFACE FIELDS
 
+!OCL NOVREC
       DO J = 1,ILGSET
         IABNOB  = MABNOB(J,KSET)
+        ICURPO  = MOBPNT(IABNOB)
+        IPO     = ICURPO+NCMFHL
         ZLS5(J) = ECLSMA(IABNOB)
         ZAL5(J) = ECALBE(IABNOB)
         IPOSM   = MAPOMM(IABNOB)
         ZTS5(J) = GSSTS(IPOSM)
         ZWS5(J) = GSSWS(IPOSM)
         ZSN5(J) = GSSSN(IPOSM)
+
+        IF(LTOVSCV .AND. LLRAD1C) THEN
+          IF(LSCREEN) THEN
+            IF(ZTS5(J).LT.RTFREEZ) THEN
+              ZTSER=TVTSBGE_ICE
+            ELSE
+              ZTSER=TVTSBGE_SEA+ZLS5(J)*(TVTSBGE_LAND-TVTSBGE_SEA)
+            ENDIF
+            ROBSAR(IPO+NCM1BCP13A)=ZTSER
+          ELSEIF(LOBSC1 .OR. LOBSREF) THEN
+            ZTS5(J) = ROBSAR(IPO+NCM1BCP14A)
+          ELSE
+            ZTS5(J) = TOVSCVX(IPOSM,1)
+          ENDIF
+          ROBSAR(IPO+NCM1BCP14A)=ZTS5(J)
+        ENDIF
+
       ENDDO
 
 !*          2.2   INTERPOLATION PREPARATION
-      CALL PREINT(KSET,
+      CALL PREINT(NMXLEN,KSET,
      &            ZOROG5,
      &            ZPRESH5,ZPRESF5,ZGEOPH5,ZGEOPF5,
      &            ZPXP5,ZPXPD5,ZPXZ5,ZPXZD5,ZCP5,ZRF5,ZKAP5,
@@ -351,7 +418,7 @@
 
 !*          2.3   CLOUD COVER AND LIQUID WATER CONTENT
 
-      CALL PREINTC(KSET,NMXLEN,ZCLWF5,ZCIWF5,ZCCF5)
+      CALL PREINTC(NMXLEN,KSET,ZCLWF5,ZCIWF5,ZCCF5)
 
 !           2.4   COPE WITH Q NEGATIVE
 
@@ -362,56 +429,37 @@
 !*                RADPRE.
 !*                REMEMBER WHICH LEVELS ARE ABOVE MODEL TOP
 
-      IF(NLSAT.GT.NMXNVO) THEN
-        WRITE(NULERR,*) ' NLSAT: ',NLSAT,' NMXNVO: ',NMXNVO
-        CALL ABOR1('TOVCLR: INCORRECT DIMENSION, NLSAT>NMXNVO')
-      ENDIF
-      IOBS=1
-      INLAMTOP=0
-      DO JLEV = 1,NLSAT
-        IF(RADPRE(JLEV).LT.ZPRESF5(IOBS,1)) INLAMTOP=JLEV
-        ZPRES(:,JLEV) = RADPRE(JLEV)
-      ENDDO
+      IF( .NOT. LLSSMI) THEN
+        IF(NLSAT.GT.NMXNVO) THEN
+          WRITE(NULERR,*) ' NLSAT: ',NLSAT,' NMXNVO: ',NMXNVO
+          CALL ABOR1('TOVCLR: INCORRECT DIMENSION, NLSAT>NMXNVO')
+        ENDIF
+        IOBS=1
+        INLAMTOP=0
+        DO JLEV = 1,NLSAT
+          IF(RADPRE(JLEV).LT.ZPRESF5(IOBS,1)) INLAMTOP=JLEV
+          ZPRES(:,JLEV) = RADPRE(JLEV)
+        ENDDO
 
 !*          2.7   PERFORM THE INTERPOLATION OF TEMPERATURE FROM THE
 !*                NFLEVG MODEL LEVELS TO THE NLSAT SATELLITE LEVELS.
+!*                'TV1' means T, Q and O3.
 
-      ICOUNTX(:)=NLSAT
-      CALL PPOBSA('T',KSET,ICOUNTX,ZPRES,
-     &            ZOROG5,
-     &            ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,
-     &            ZBID,ZBID,ZTF5,ZQF5,ZO3F5,
-     &            ZTSTAR5,ZT05,ZLNPR5,ZALPH5,
-     &            ZBID,ZBID,ZTPP5,ZBID,ZBID,ZBID,ZBID)
+        ICOUNTX(:)=NLSAT
+        CALL PPOBSA(NMXLEN,'TV1',KSET,ICOUNTX,ZPRES,
+     &   ZOROG5,
+     &   ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,
+     &   ZBID,ZBID,ZTF5,ZQF5,ZO3F5,
+     &   ZTSTAR5,ZT05,ZLNPR5,ZALPH5,
+     &   ZBID,ZBID,ZTPP5,ZBID,ZBID,ZQPP5,ZBID,ZO3PP5,ZBID)
 
-!*          2.8   PERFORM THE POST-PROCESSING OF HUMIDITY
-!*                FROM THE NFLEVG MODEL LEVELS TO THE NLSAT SATELLITE LEVELS.
-
-      CALL PPOBSA('Q',KSET,ICOUNTX,ZPRES,
-     &            ZOROG5,
-     &            ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,
-     &            ZBID,ZBID,ZTF5,ZQF5,ZO3F5,
-     &            ZTSTAR5,ZT05,ZLNPR5,ZALPH5,
-     &            ZBID,ZBID,ZBID,ZBID,ZQPP5,ZBID,ZBID)
-
-!*          2.9   PERFORM THE POST-PROCESSING OF OZON
-!*                FROM THE NFLEVG MODEL LEVELS TO THE NLSAT SATELLITE LEVELS.
-!*                IF MODEL VALUES NOT AVAILABLE, FILL WITH CLIMATOLOGY.
-
-      IF(LGSMO3) THEN
-        CALL PPOBSA('O3',KSET,ICOUNTX,ZPRES,
-     &              ZOROG5,
-     &              ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,
-     &              ZBID,ZBID,ZTF5,ZQF5,ZO3F5,
-     &              ZTSTAR5,ZT05,ZLNPR5,ZALPH5,
-     &              ZBID,ZBID,ZBID,ZBID,ZBID,ZBID,ZO3PP5)
-      ELSE
-        DO JLEV = 1,NLSAT
-          DO JOBS = 1,ILGSET
-            ZO3PP5(JOBS,JLEV)=O3CLRT(JLEV)
+        IF(.NOT.LGSMO3) THEN
+          DO JLEV = 1,NLSAT
+            DO JOBS = 1,ILGSET
+              ZO3PP5(JOBS,JLEV)=O3CLRT(JLEV)
+            ENDDO
           ENDDO
-        ENDDO
-      ENDIF
+        ENDIF
 
 
 !*          2.10  PERFORM THE POST-PROCESSING OF 2M TEMPERATURE AND HUMIDITY.
@@ -419,28 +467,28 @@
 !                 A)  T2M IS TAKEN EQUAL TO T(NFLEVG): LOWEST MODEL LEVEL,
 !                 B) HU2M IS TAKEN EQUAL TO HU(NLSAT): LOWEST TOVS LEVEL.
 
-      DO JOBS = 1,ILGSET
-        ZT2M5(JOBS) = ZTF5(JOBS,NFLEVG)
-        ZQ2M5(JOBS) = ZQPP5(JOBS,NLSAT)
-      ENDDO
+        DO JOBS = 1,ILGSET
+          ZT2M5(JOBS) = ZTF5(JOBS,NFLEVG)
+          ZQ2M5(JOBS) = ZQPP5(JOBS,NLSAT)
+        ENDDO
 
 !*          2.10b FIND OUT PRESSURE AT THE 'STATION HEIGHT' OF EACH
 !                 TOVS LOCATION. THE POST PROCESSING ROUTINE FOR MEAN
 !                 SEA LEVEL PRESSURE IS USED. FIRST ADJUST T2M AND TS
 !                 TO NEW HEIGHT (-6.5 K/KM).
 
-      ZDTDFI=RDTDZ1/RG
-      DO JOBS = 1,ILGSET
-        IF(ZORSAT(JOBS).EQ.RMDI) THEN
-          ZORDIF(JOBS) = 0.
-        ELSE
-          ZORDIF(JOBS) = ZOROG5(JOBS)-ZORSAT(JOBS)
-        ENDIF
-      ENDDO
-      CALL PPPMER(NMXLEN,1,ILGSET,ZPRESH5(1,NFLEVG)
-     &           ,ZORDIF,ZTSTAR5,ZT05,ZPS5)
+        ZDTDFI=RDTDZ1/RG
+        DO JOBS = 1,ILGSET
+          IF(ZORSAT(JOBS).EQ.RMDI) THEN
+            ZORDIF(JOBS) = 0.
+          ELSE
+            ZORDIF(JOBS) = ZOROG5(JOBS)-ZORSAT(JOBS)
+          ENDIF
+        ENDDO
+        CALL PPPMER(NMXLEN,1,ILGSET,ZPRESH5(1,NFLEVG)
+     &             ,ZORDIF,ZTSTAR5,ZT05,ZPS5)
 
-!*          2.11  IF ANY OF THE 40 LEVELS ARE WITHIN 20 MBAR OF THE
+!*          2.11  IF ANY OF THE 43 LEVELS ARE WITHIN 20 MBAR OF THE
 !                 SURFACE, ADD A CORRECTION TO THE TEMPERATURE AT THAT
 !                 LEVEL TO MAKE SURE THAT THE LEVEL TEMPERATURE
 !                 APPROACHES (SINUOUSLY) THE NEAR-SURFACE (2M)
@@ -450,25 +498,28 @@
 !                 ON LEVEL TEMP. LINEAR WEIGHT (ZA5) IS A FUNCTION OF
 !                 PS (AND P)
 
-      ZPSINFL=2000.
-      DO JLEV = 1,NLSAT
-        DO JOBS = 1,ILGSET
-          ZDP5=ZPS5(JOBS)-ZPRES(JOBS,JLEV)
-          IF(ABS(ZDP5).LT.ZPSINFL) THEN
-            ZA5=0.5*(1.+SIN(RPI/ZPSINFL*(ZDP5-ZPSINFL*0.5)))
-            ZA5=MAX(ZA5,0.0001)
-            ZTPP5(JOBS,JLEV)=ZA5*ZTPP5(JOBS,JLEV)
-     &                       +(1.-ZA5)*ZT2M5(JOBS)
-            ZQPP5(JOBS,JLEV)=ZA5*ZQPP5(JOBS,JLEV)
-     &                       +(1.-ZA5)*ZQ2M5(JOBS)
-          ENDIF
+        ZPSINFL=2000.
+        DO JLEV = 1,NLSAT
+          DO JOBS = 1,ILGSET
+            ZDP5=ZPS5(JOBS)-ZPRES(JOBS,JLEV)
+            IF(ABS(ZDP5).LT.ZPSINFL) THEN
+              ZA5=0.5*(1.+SIN(RPI/ZPSINFL*(ZDP5-ZPSINFL*0.5)))
+              ZA5=MAX(ZA5,0.0001)
+              ZTPP5(JOBS,JLEV)=ZA5*ZTPP5(JOBS,JLEV)
+     &         +(1.-ZA5)*ZT2M5(JOBS)
+              ZQPP5(JOBS,JLEV)=ZA5*ZQPP5(JOBS,JLEV)
+     &         +(1.-ZA5)*ZQ2M5(JOBS)
+            ENDIF
+          ENDDO
         ENDDO
-      ENDDO
+      ENDIF
 
 !*          2.12  SEARCH CMA FOR RADIANCES AND TCC
 
       ICOUNTR(:)=0
       ICOUNTTC(:)=0
+!     1=hirs, 2=msu, 3=amsu-a/b,  For the Jo-table only.
+      ISOBTL(0:4)=(/1,2,1,3,3/)
       OBS_LOOP1: DO JOBS = 1,ILGSET
         IF(LLSSMI) EXIT OBS_LOOP1
 
@@ -476,20 +527,34 @@
         ICURPO = MOBPNT(IABNOB)
         ICMOCH = INTREA(ROBSAR(ICURPO+NCMOCH))
         IAREA  = IBITS(ICMOCH, NARETBP, NARETOC)
-        ISOBT  = IBITS(ICMOCH, NRETTBP, NRETTOC)
+
+C       ISOBT for level-1c depends on sensor type
+        IF(LLRAD1C) THEN
+          ISOBT=ISOBTL(ISSIOB(JOBS))
+        ELSE
+          ISOBT=IBITS(ICMOCH, NRETTBP, NRETTOC)
+        ENDIF
 
 !*          2.12.1  Extract radiances from CMA
 !*                  ZRCH is radiance channel number
-
         IUSERAD= NINT(PFJO(2,NSATEM,ISOBT,NVAR(13),IAREA))
         IF(IUSERAD.NE.-1) THEN
           CALL EXTPRES(NMXLEN,NMXTCH,JOBS,KSET,NVNUMB(50),ICOUNTR
      &                ,IPOSR,ZRCH)
         ENDIF
 
+C       Modify level-1c channel indices based on sensor type
+        IF(LLRAD1C) THEN
+          DO J=1,ICOUNTR(JOBS)
+            IF(ISSIOB(JOBS).EQ.1) ZRCH(JOBS,J)=ZRCH(JOBS,J)+20. !msu
+            IF(ISSIOB(JOBS).EQ.3) ZRCH(JOBS,J)=ZRCH(JOBS,J)+27. !amsua
+            IF(ISSIOB(JOBS).EQ.4) ZRCH(JOBS,J)=ZRCH(JOBS,J)+42. !amsub
+          ENDDO
+        ENDIF
+
 !*          2.12.2  Cross check against ICH-list of wanted radiances
 
-        IF(LSCREEN) THEN
+        IF(LSCREEN .OR. NUPTRA.EQ.NRESUPD) THEN
           IC=0
           DO J=1,ICOUNTR(JOBS)
             IX=ISRCHEQ(INRCH,ICH,1,NINT(ZRCH(JOBS,J)))
@@ -507,6 +572,7 @@
      &                       ,' TARGET: ',NINT(ZRCH(JOBS,J))
      &                       ,ROBSAR(ICURPO+NCMLAT)*RDEGREES
      &                       ,ROBSAR(ICURPO+NCMLON)*RDEGREES
+     &                       ,' MODE: ',LSCREEN,NUPTRA,NRESUPD
               CALL ABOR1
      &           ('ERROR TOVCLR: UNEXPECTED RAD CHAN NUMBER IN CCMA')
             ENDIF
@@ -525,47 +591,49 @@
       ENDDO OBS_LOOP1
 
 !*          2.13  POST-PROCESSING OF TOTAL CLOUD COVER
-
-      CALL PPOBSAA('TCC',KSET,NMXLEN,ICOUNTTC,ZPPC,
-     &             ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZCLWF5,ZCIWF5,ZCCF5,
-     &             ZBID,ZBID,ZBID,ZTCCPP5)
+      IF(.NOT.LLSSMI) THEN
+        CALL PPOBSAA(NMXLEN,'TCC',KSET,ICOUNTTC,ZPPC,
+     &   ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZCLWF5,ZCIWF5,ZCCF5,
+     &   ZBID,ZBID,ZBID,ZTCCPP5)
+      ENDIF
 
 !*          2.20  INTERFACE TO ADVAR IN OBSERVATION SCREENING RUN
 
       IF (LSCREEN) THEN
 
-        OBS_LOOP_S: DO JOBS= 1, ILGSET
-          IABNOB = MABNOB(JOBS,KSET)
-          ICURPO = MOBPNT(IABNOB)
-          IREPLN = INTREA(ROBSAR(ICURPO+NCMRLN))
+        IF(LLTOVS) THEN
+          OBS_LOOP_S: DO JOBS= 1, ILGSET
+            IABNOB = MABNOB(JOBS,KSET)
+            ICURPO = MOBPNT(IABNOB)
+            IREPLN = INTREA(ROBSAR(ICURPO+NCMRLN))
 
 !*          2.21  SELECTION BASED ON SATELLITE IDENTIFIER
-!*          2.21  INITIALIZE SOME ARRAYS/COUNTERS
+!*                INITIALIZE SOME ARRAYS/COUNTERS
 
-          IMXCH = JPMXCH
-          IS    = 1
-          ICHOUT(:) = 0
-          ICH1D (:) = 0
-          ZIN(:)  = RMDI
-          ZOUT(:) = RMDI
+            IMXCH = JPMXCH
+            IS    = 1
+            ICHOUT(:) = 0
+            ICH1D (:) = 0
+            ZIN(:)  = RMDI
+            ZOUT(:) = RMDI
 
 !*          2.22  FILL THE INPUT ARRAYS WITH MODEL VALUES
 
-          ZU10IN = ZUF5(JOBS,NFLEVG)          ! 10m u-component
-          ZV10IN = ZVF5(JOBS,NFLEVG)          ! 10m v-component
-          ZPSIN  = ZPRESH5(JOBS,NFLEVG)       ! sfc pressure
-          ZTSIN  = ZTS5(JOBS)                 ! sfc temperature
-          ZORIN  = ZOROG5(JOBS)/RG            ! orography (in metres)
-          ZLSIN  = ZLS5(JOBS)                 ! land/sea mask
-          ZT2IN  = ZT2M5(JOBS)                ! T2m
-          ZQ2IN  = ZQ2M5(JOBS)                ! Spec.hum. at 2m
+            ZU10IN = ZUF5(JOBS,NFLEVG)          ! 10m u-component
+            ZV10IN = ZVF5(JOBS,NFLEVG)          ! 10m v-component
+            ZPSIN  = ZPRESH5(JOBS,NFLEVG)       ! sfc pressure
+            ZTSIN  = ZTS5(JOBS)                 ! sfc temperature
+            ZORIN  = ZOROG5(JOBS)/RG            ! orography (in metres)
+            ZLSIN  = ZLS5(JOBS)                 ! land/sea mask
+            ZT2IN  = ZT2M5(JOBS)                ! T2m
+            ZQ2IN  = ZQ2M5(JOBS)                ! Spec.hum. at 2m
 
 !*          2.23  FILL THE ADVAR INPUT ARRAYS WITH OBS. VALUES
 
-          IF(LLTOVS) THEN
             DO JLEV = 1,NLSAT   
               ZTIN  (JLEV) = ZTPP5(JOBS,JLEV)   ! temperature prof
-              ZQIN  (JLEV) = ZQPP5(JOBS,JLEV)  ! spec.hum. prof
+              ZQIN  (JLEV) = ZQPP5(JOBS,JLEV)   ! spec.hum. prof
+              ZO3IN (JLEV) = ZO3PP5(JOBS,JLEV)  ! ozone prof
               ZCLAIN(JLEV) = RMDI               ! cloud amount prof
               ZCLQIN(JLEV) = RMDI               ! cloud liq.water prof
             ENDDO
@@ -574,15 +642,17 @@
             CALL ADVFL(IDESCRIPTOR,IFIL,JOBS,ZIN,ISATID,IDATOB,ITIMOB,
      &       ZLASAT,ZLOSAT,ICURPO,INCH1D,ICH1D,ZOUT,ZOUTB,ZOUTM,
      &       ZOUTS,ZOUTDZ,INRCH,ICH,ICHOUT)
-            LLPRINT = .FALSE.
 
 !*          2.24   INTERFACE FOR ADVAR
 
-            CALL ADVAR(IS,IDESCRIPTOR,ZIN,NLSAT,RADPRE,ZTIN,ZQIN  
-     &       ,ZCLAIN ,ZCLQIN ,ZU10IN ,ZV10IN  ,ZPSIN  ,ZTSIN
-     &       ,ZT2IN  ,ZQ2IN  ,ZORIN  ,ZLSIN   ,IMXCH  ,ICHOUT
-     &       ,ZOUTM  ,ZOUTB  ,ZOUTS  ,INCH1D  ,ICH1D  ,ZOUT
-     &       ,ZOUTDZ ,LLPRINT)
+            LL1DPRINT = .FALSE.
+            LL1DVEXT = STPRE(1) > 100.
+            CALL ADVAR(IS,IDESCRIPTOR,ZIN,NLSAT,RADPRE
+     &       ,ZTIN   ,ZQIN   ,ZO3IN  ,ZCLAIN ,ZCLQIN
+     &       ,ZU10IN ,ZV10IN ,ZPSIN  ,ZTSIN  ,ZT2IN   ,ZQ2IN
+     &       ,ZORIN  ,ZLSIN  ,IMXCH  ,ICHOUT ,ZOUTM   ,ZOUTB  
+     &       ,ZOUTS  ,INCH1D ,ICH1D  ,ZOUT   ,ZOUTDZ  ,LL1DPRINT
+     &       ,LL1DVEXT )
 
 !*          2.25   FEEDBACK ROBSAR WITH (ADVAR) RETRIEVED VALUES
 
@@ -591,55 +661,141 @@
      &       ZLASAT,ZLOSAT,ICURPO,INCH1D,ICH1D,ZOUT,ZOUTB,ZOUTM,
      &       ZOUTS,ZOUTDZ,INRCH,ICH,ICHOUT)
 
-          ELSEIF(LLSSMI) THEN
+!*          2.26   CLOSE THE LOOP OVER THE SET OF OBSERVATIONS
+
+          ENDDO OBS_LOOP_S
+        ENDIF
+
+!*      2.3    RUN SSMI 1DVAR
+
+        IF(LLSSMI) THEN
+          IBUFLEN = JPBUFLEN
+          ISSMNCH = JPSSMCH
+          IL1DOUT = JPL1DOUT
+
+          DO JOBS= 1, ILGSET
+            IABNOB        = MABNOB(JOBS,KSET)
+            ICURPO        = MOBPNT(IABNOB)
+            ICURPOS(JOBS) = ICURPO
+            ZLAT(JOBS)    = ZLASAT(JOBS)*RDEGREES  ! latitude in degrees
+            ZLON(JOBS)    = ZLOSAT(JOBS)*RDEGREES  ! longitude in degrees
+            ZSU10IN(JOBS) = ZUF5(JOBS,NFLEVG)      ! 10m u-component
+            ZSV10IN(JOBS) = ZVF5(JOBS,NFLEVG)      ! 10m v-component
+            ZSPSIN(JOBS)  = ZPRESH5(JOBS,NFLEVG)   ! sfc pressure
+            ZT2M5(JOBS)   = ZTF5(JOBS,NFLEVG)
+            ZQ2M5(JOBS)   = ZQF5(JOBS,NFLEVG)
             DO JLEV = 1,NFLEVG
-              ZSTIN  (JLEV) = ZTF5(JOBS,JLEV)    ! temperature prof
-              ZSQIN  (JLEV) = ZQF5(JOBS,JLEV)    ! spec.hum. prof
-              ZSCLAIN(JLEV) = ZCCF5(JOBS,JLEV)   ! cloud amount prof
-              ZSCLQIN(JLEV) = ZCLWF5(JOBS,JLEV)  ! cloud liq.water prof
-              ZSP    (JLEV) = ZPRESF5(JOBS,JLEV) ! model full level pressure
+              ZSTIN  (JOBS,JLEV) = ZTF5(JOBS,JLEV)    ! temperature prof
+              ZSQIN  (JOBS,JLEV) = ZQF5(JOBS,JLEV)    ! spec.hum. prof
+              ZSCLQIN(JOBS,JLEV) = ZCLWF5(JOBS,JLEV)  ! cloud liq.water prof
+            ENDDO
+          ENDDO
+
+          IFIL = 1
+          CALL DVSFL(IFIL,ILGSET,ICURPOS,ISATID,IDATOB,ITIMOB,
+     &     ZLASAT,ZLOSAT,IMODEDV,IOCHANNEL,
+     &     IBUFLEN,ZBUFSAT,IDEBUG,
+     &     ISSMNCH,ISSMCH,
+     &     IRTLEV,ITOPLV,IBOTLV,
+     &     ZTBMOD0,ZTBMOD,ZTBBIAS,ZTBSD,
+     &     IL1DOUT,Z1DOUT,ZPRESF5)
+
+!*        2.31   INTERFACE FOR SSM/I
+
+          CALL DVSSMI(NMXLEN,ILGSET,ZLAT,ZLON,
+     &     ISATID,IMODEDV,IOCHANNEL,IBUFLEN,ZBUFSAT,
+     &     NFLEVG,ZPRESF5,ZSTIN,ZSQIN,ZSCLQIN,
+     &     ZSU10IN,ZSV10IN,ZSPSIN,ZTS5,ZT2M5,ZQ2M5,
+     &     ZLS5,
+     &     IDEBUG,RMDI,
+     &     ISSMNCH,ISSMCH,
+     &     IRTLEV,ITOPLV,IBOTLV,
+     &     ZTBMOD0,ZTBMOD,ZTBBIAS,ZTBSD,
+     &     IL1DOUT,Z1DOUT)
+
+!*        2.32   FEEDBACK ROBSAR WITH (SSM/I) RETRIEVED VALUES
+
+          IFIL = 2
+          CALL DVSFL(IFIL,ILGSET,ICURPOS,ISATID,IDATOB,ITIMOB,
+     &     ZLASAT,ZLOSAT,IMODEDV,IOCHANNEL,
+     &     IBUFLEN,ZBUFSAT,IDEBUG,
+     &     ISSMNCH,ISSMCH,
+     &     IRTLEV,ITOPLV,IBOTLV,
+     &     ZTBMOD0,ZTBMOD,ZTBBIAS,ZTBSD,
+     &     IL1DOUT,Z1DOUT,ZPRESF5)
+
+        ENDIF
+
+        IF(LLRAD1C) THEN
+          OBS_LOOP_S1: DO JOBS= 1, ILGSET
+            IABNOB = MABNOB(JOBS,KSET)
+            ICURPO = MOBPNT(IABNOB)
+            IREPLN = INTREA(ROBSAR(ICURPO+NCMRLN))
+
+!*          2.21  SELECTION BASED ON SATELLITE IDENTIFIER
+!*          2.21  INITIALIZE SOME ARRAYS/COUNTERS
+
+            IMXCH = JPMXCH
+            IS    = 1
+            ICHOUT(:) = 0
+            ICH1D (:) = 0
+            ZIN(:)  = RMDI
+            ZOUT(:) = RMDI
+
+!*          2.22  FILL THE INPUT ARRAYS WITH MODEL VALUES
+
+            ZU10IN = ZUF5(JOBS,NFLEVG)          ! 10m u-component
+            ZV10IN = ZVF5(JOBS,NFLEVG)          ! 10m v-component
+            ZPSIN  = ZPRESH5(JOBS,NFLEVG)       ! sfc pressure
+            ZTSIN  = ZTS5(JOBS)                 ! sfc temperature
+            ZORIN  = ZOROG5(JOBS)/RG            ! orography (in metres)
+            ZLSIN  = ZLS5(JOBS)                 ! land/sea mask
+            ZT2IN  = ZT2M5(JOBS)                ! T2m
+            ZQ2IN  = ZQ2M5(JOBS)                ! Spec.hum. at 2m
+
+            DO JLEV = 1,NLSAT   
+              ZTIN  (JLEV) = ZTPP5(JOBS,JLEV)   ! temperature prof
+              ZQIN  (JLEV) = ZQPP5(JOBS,JLEV)   ! spec.hum. prof
             ENDDO
 
-            IFIL = 1
-            CALL DVSFL(IFIL,JOBS,ICURPO,ISATID,IDATOB,ITIMOB,
-     &       ZLASAT,ZLOSAT,IMODEDV,IOCHANNEL,
-     &       IBUFLEN,ZBUFSAT,IDEBUG,
-     &       ISSMNCH,ISSMCH,
-     &       IRTLEV,ITOPLV,IBOTLV,ILASTL,
-     &       ZTBMOD0,ZTBMOD,ZTBBIAS,ZTBSD,
-     &       IL1DOUT,Z1DOUT,ZSP)
+C            Estimate (and load into ROBSAR) bias/sdev 
+C            -----------------------------------------
+             ZLAT=ZLASAT(JOBS)*RDEGREES
+             ZLON=ZLOSAT(JOBS)*RDEGREES
+             CALL RAD1COBE(ICURPO,ISERIES,ISATID,ISUBTYPE,
+     &           IDATOB(JOBS),ZLAT,ISSIOB(JOBS),IFOVOB(JOBS),
+     &           ZTIN  ,ZQIN  ,ZTSIN  ,PRED)
 
-!*          2.26   INTERFACE FOR SSM/I
+C            Estimate (and load into ROBSAR) surface emissivity values
+C            ---------------------------------------------------------
+             CALL RAD1CEMIS(ICURPO,ISSIOB(JOBS),ZANG1(JOBS),ZANG2(JOBS),
+     &            ZUF5(JOBS,NFLEVG),ZVF5(JOBS,NFLEVG),ZLS5(JOBS),
+     &            ZTS5(JOBS),ZSN5(JOBS),ZWS5(JOBS))
 
-            ZLAT=ZLASAT(JOBS)*RDEGREES
-            ZLON=ZLOSAT(JOBS)*RDEGREES
-            CALL DVSSMI(ZLAT,ZLON,
-     &       IMODEDV,IOCHANNEL,IBUFLEN,ZBUFSAT,
-     &       NFLEVG,ZSP,ZSTIN,ZSQIN,ZSCLAIN,ZSCLQIN,
-     &       ZU10IN,ZV10IN,ZPSIN,ZTSIN,ZT2IN,ZQ2IN,
-     &       ZORIN,ZLSIN,
-     &       IDEBUG,NMDI,RMDI,
-     &       ISSMNCH,ISSMCH,
-     &       IRTLEV,ITOPLV,IBOTLV,ILASTL,
-     &       ZTBMOD0,ZTBMOD,ZTBBIAS,ZTBSD,
-     &       IL1DOUT,Z1DOUT)
+C            Load into ROBSAR other (non observed) variables for FEEDBACK
+C            ------------------------------------------------------------
+             IPO = ICURPO+NCMFHL
+             ROBSAR(IPO+NCM1BCP1A) = ZLS5(JOBS)     
+             IF(ZORIN.LT.10000.)THEN     
+               ROBSAR(IPO+NCM1BCP2A) = MAX(ZORIN,0.0)          
+             ENDIF
+             ROBSAR(IPO+NCM1BCP3A) = ZTS5(JOBS)          
+             ROBSAR(IPO+NCM1BCP4A) = MIN(ZSN5(JOBS),10.)          
+             ROBSAR(IPO+NCM1BCP5A) = 0.0                                   
+             ROBSAR(IPO+NCM1BCP6A) = ZT2M5(JOBS)          
+             ROBSAR(IPO+NCM1BCP7A) = ZAL5(JOBS)         
+             ROBSAR(IPO+NCM1BCP8A) = SQRT(ZUF5(JOBS,NFLEVG)**2+
+     &                   ZVF5(JOBS,NFLEVG)**2)         
+             ROBSAR(IPO+NCM1BCP9A) = PRED(1,1)            
+             ROBSAR(IPO+NCM1BCP10A)= PRED(2,1)            
+             ROBSAR(IPO+NCM1BCP11A)= PRED(3,1)            
+             ROBSAR(IPO+NCM1BCP12A)= PRED(4,1)            
+          
+          ENDDO OBS_LOOP_S1
+        ENDIF
 
-!*          2.27   FEEDBACK ROBSAR WITH (SSM/I) RETRIEVED VALUES
+!*        2.33   END OF SCREENING PART
 
-            IFIL = 2
-            CALL DVSFL(IFIL,JOBS,ICURPO,ISATID,IDATOB,ITIMOB,
-     &       ZLASAT,ZLOSAT,IMODEDV,IOCHANNEL,
-     &       IBUFLEN,ZBUFSAT,IDEBUG,
-     &       ISSMNCH,ISSMCH,
-     &       IRTLEV,ITOPLV,IBOTLV,ILASTL,
-     &       ZTBMOD0,ZTBMOD,ZTBBIAS,ZTBSD,
-     &       IL1DOUT,Z1DOUT,ZSP)
-          ENDIF
-
-!*          2.28   CLOSE THE LOOP OVER THE SET OF OBSERVATIONS
-!                  END OF SCREENING PART
-
-        ENDDO OBS_LOOP_S
       ENDIF
 !*
 ! -----------------------------------------------------------------
@@ -648,40 +804,74 @@
 !*          RADIATIVE TRANSFER MODEL COMPUTING THE RADIANCES ZRADM5
 !           -------------------------------------------------------
 
-
 !           3.1   EXTRACT 1D-VAR TS AND STRATOSPHERIC TEMPERATURE
 !                 FROM OPTIONAL PART OF CMA HEADER
 
-      IF(LLTOVS) THEN
-        LLRMDI=.FALSE.
-        DO JOBS = 1,ILGSET
-          IABNOB = MABNOB(JOBS,KSET)
-          ICURPO = MOBPNT(IABNOB)
-          IPO = ICURPO+NCMFHL
-          DO JLEV = 1,INLAMTOP
-            ZTPP5(JOBS,JLEV)=
-     &        ROBSAR(IPO+NCM11DL+(JLEV-1)*NO1DVVA+NCM1DVT2-1)
-            LLRMDI=LLRMDI .OR. ZTPP5(JOBS,JLEV).EQ.RMDI
+      IF(LLTOVS .OR. LLRAD1C) THEN
+
+        IF(LLRAD1C) THEN
+
+          ZEM5(1:ILGSET,:)=1.
+          LLRMDI =.FALSE.
+          DO JOBS = 1,ILGSET
+            IABNOB = MABNOB(JOBS,KSET)
+            ICURPO = MOBPNT(IABNOB)
+            IPO = ICURPO+NCMFHL
+            DO JLEV = 1,INLAMTOP
+              ZTPP5(JOBS,JLEV)=273.0 !dummy strat, if needed
+            ENDDO
+            DO J=1,ICOUNTR(JOBS)
+              ZEM5(JOBS,J)=ROBSAR(IPOSR(JOBS,J)+NCMPER) !use NCMPER slot
+              LLRMDI=LLRMDI .OR. ZEM5(JOBS,J).EQ.RMDI
+            ENDDO
+            ZOZON5(JOBS)= 347.0
+            ZCLDP5(JOBS)= 500.0
+            ZCLDA5(JOBS)= 0.0
           ENDDO
-          ZTS5(JOBS)  = ROBSAR(IPO+NCM11DS+NCM1DAST-1)
-          ZEM5(JOBS)  = ROBSAR(IPO+NCM11DS+NCM1DAME-1)
-          ZOZON5(JOBS)= ROBSAR(IPO+NCM11DS+NCM1DATO-1)
-          ZCLDP5(JOBS)= ROBSAR(IPO+NCM11DS+NCM1DACP-1)
-          ZCLDA5(JOBS)= ROBSAR(IPO+NCM11DS+NCM1DACA-1)
-          LLRMDI=LLRMDI               .OR. ZTS5(JOBS)  .EQ.RMDI
-     &      .OR. ZEM5(JOBS)  .EQ.RMDI .OR. ZOZON5(JOBS).EQ.RMDI
-     &      .OR. ZCLDP5(JOBS).EQ.RMDI .OR. ZCLDA5(JOBS).EQ.RMDI
-        ENDDO
-        IF(LLRMDI) CALL ABOR1('TOVCLR: 1D-VAR INFO MISSING')
+          IF(LLRMDI) CALL ABOR1('TOVCLR: LEVEL-1C PRESET INFO MISSING')
+
+        ELSEIF(LLTOVS) THEN
+
+          ZEM5(1:ILGSET,:)=1.
+          LLRMDI=.FALSE.
+          DO JOBS = 1,ILGSET
+            IABNOB = MABNOB(JOBS,KSET)
+            ICURPO = MOBPNT(IABNOB)
+            IPO = ICURPO+NCMFHL
+            DO JLEV = 1,INLAMTOP
+              ZTPP5(JOBS,JLEV)=
+     &         ROBSAR(IPO+NCM11DL+(JLEV-1)*NO1DVVA+NCM1DVT2-1)
+              LLRMDI=LLRMDI .OR. ZTPP5(JOBS,JLEV).EQ.RMDI
+            ENDDO
+            ZTS5(JOBS)=ROBSAR(IPO+NCM11DS+NCM1DAST-1)
+            DO J = 1 , ICOUNTR(JOBS)
+              IRCH=NINT(ZRCH(JOBS,J))
+              IF(ANY(IRCH.EQ.(/21,22,23,24/))) THEN
+                ZEM5(JOBS,J)  = ROBSAR(IPO+NCM11DS+NCM1DAME-1)
+                LLRMDI=LLRMDI .OR. ZEM5(JOBS,J).EQ.RMDI
+              ENDIF
+            ENDDO
+            ZOZON5(JOBS)= ROBSAR(IPO+NCM11DS+NCM1DATO-1)
+            ZCLDP5(JOBS)= ROBSAR(IPO+NCM11DS+NCM1DACP-1)
+            ZCLDA5(JOBS)= ROBSAR(IPO+NCM11DS+NCM1DACA-1)
+
+            LLRMDI=LLRMDI              .OR. ZTS5(JOBS)  .EQ.RMDI
+     &       .OR. ZOZON5(JOBS).EQ.RMDI
+     &       .OR. ZCLDP5(JOBS).EQ.RMDI .OR. ZCLDA5(JOBS).EQ.RMDI
+          ENDDO
+          IF(LLRMDI) CALL ABOR1('TOVCLR: 1D-VAR INFO MISSING')
+ 
+        ENDIF
 
         CALL RADTR(
-     &             ZLASAT,ZLOSAT,ZANGL,ITIMOB,
+     &             ZLASAT,ZLOSAT,ZANG2,ITIMOB,
      &             ICOEF,ICOUNTR,ZRCH,
      &             NMXLEN,ILGSET,
      &             ZTPP5,ZQPP5,ZO3PP5,ZPS5,ZTS5,ZOROG5,ZLS5,
      &             ZAL5,ZSN5,ZWS5,ZT2M5,ZQ2M5,
      &             ZEM5,ZOZON5,ZCLDP5,ZCLDA5,
      &             ZRADM5)
+
       ENDIF
 !*
 ! -----------------------------------------------------------------
@@ -701,7 +891,13 @@
         ICURPO = MOBPNT(IABNOB)
         ICMOCH = INTREA(ROBSAR(ICURPO+NCMOCH))
         IAREA  = IBITS(ICMOCH, NARETBP, NARETOC)
-        ISOBT  = IBITS(ICMOCH, NRETTBP, NRETTOC)
+
+C       ISOBT for level-1c depends on sensor type
+        IF(LLRAD1C) THEN
+          ISOBT=ISOBTL(ISSIOB(JOBS))
+        ELSE
+          ISOBT=IBITS(ICMOCH, NRETTBP, NRETTOC)
+        ENDIF
 
 !*             4.1.3  Calculate departures
 !*                    ZOM1DEP=ZDEP, i.e. no inter-channel correlation
@@ -709,7 +905,7 @@
         IUSERAD= NINT(PFJO(2,NSATEM,ISOBT,NVAR(13),IAREA))
         ICOUNT=0
         CALL DEPART(NMXLEN,NMXTCH,NMXTCHU,
-     &              IUSERAD,JOBS,KSET,LLVARIAT,ICOUNT,ICOUNTR,IPOSR,
+     &              IUSERAD,JOBS,KSET,ICOUNT,ICOUNTR,IPOSR,
      &              NVAR(13),ZDEP,ZSTDEV,ZAQC,ZLQC,ZRCH,ZRCH,
      &              ZRADM5,ZRADM5,ZPRESH5,ISIMTY)
 
@@ -742,7 +938,7 @@
           ICOUNT=0
           IUSECC = NINT(PFJO(2,NSATEM,ISOBT,NVAR(17),IAREA))
           CALL DEPART(NMXLEN,NMXNVO,1,
-     &                IUSECC,JOBS,KSET,LLVARIAT,ICOUNT,ICOUNTTC,IPOSCC,
+     &                IUSECC,JOBS,KSET,ICOUNT,ICOUNTTC,IPOSCC,
      &                NVAR(17),ZDEPC,ZSTDEVC,ZAQCC,ZLQCC,ZPPC,ZPPC,
      &                ZTCCPP5,ZTCCPP5,ZPRESH5,ISIMTY)
         ELSEIF(ICOUNTTC(JOBS).NE.0) THEN
@@ -755,11 +951,10 @@
 
 !*       5. TOVS DATA MAY CONTAIN THICKNESS AND PWC DATA, TOO.
 
-      CALL SATEM(KSET,PFJO)
+      IF (LECMWF) CALL SATEM(KSET,PFJO)
 
 !     ------------------------------------------------------------------
 
-!*       9.  RETURN
 
       RETURN
       END SUBROUTINE TOVCLR

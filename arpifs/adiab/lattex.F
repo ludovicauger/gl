@@ -1,6 +1,6 @@
       SUBROUTINE LATTEX(KPROMA,KPROMNH,KSTART,KPROF,KFPASS,KFLEV,KFLSA      
      &                 ,KFLEN,KWLAG,KTLAG,KSPDLAG,KSVDLAG
-     &                 ,LDADVL,LDADVI,LDADVA,LDGPO3,LDNHDYN,LDCORAN
+     &                 ,LDGPO3,LDADVL,LDADVI,LDADVA,LDNHDYN,LDCORAN
      &                 ,PDTS2,PBT,PBDT,PXI
      &                 ,KSTEP,LDTWOTL,LDSETTLS
      &                 ,LDADVF,LD2TLFF,LDRFRIC
@@ -12,13 +12,13 @@
      &                 ,PVETAH,PRATAX,PRATAH
      &                 ,PKAP,PVVEL,PRDELP,PEVEL,PKRF
      &                 ,P3DIVG,PTNDPD,PTNDVD
-     &                 ,PUT0,PVT0,PTT0,PQT0,PLT0,PIT0,PAT0,PO3T0,PSVT0
+     &                 ,PUT0,PVT0,PTT0,PQT0,PO3T0,PLT0,PIT0,PAT0,PSVT0
      &                 ,PSPDT0,PSVDT0
-     &                 ,PUT9,PVT9,PTT9,PQT9,PLT9,PIT9,PAT9,PO3T9,PSVT9
+     &                 ,PUT9,PVT9,PTT9,PQT9,PO3T9,PLT9,PIT9,PAT9,PSVT9
      &                 ,PSPDT9,PSVDT9
      &                 ,PUNLT9,PVNLT9,PTNLT9,PSPDNLT9,PSVDNLT9
      &                 ,PUL0,PVL0,PTL0,PSPDL0,PSVDL0
-     &                 ,PUL9,PVL9,PTL9,PQL9,PLL9,PIL9,PAL9,PO3L9,PSVL9
+     &                 ,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PSVL9
      &                 ,PSPDL9,PSVDL9
      &                 ,PUT1,PVT1,PTT1,PSPDT1,PSVDT1
      &                 ,PUSI,PVSI,PTSI,PSPDSI,PSVDSI
@@ -77,10 +77,10 @@
 !          KTLAG   - type of SL discretisation for temperature equation.
 !          KSPDLAG - type of SL discretisation for "P-hat" equation.
 !          KSVDLAG - type of SL discretisation for "d" equation.
+!          LDGPO3  - prognostic ozone (grid-point) (EC).
 !          LDADVL  - advection of liquid water activated.
 !          LDADVI  - advection of ice activated.
 !          LDADVA  - advection of cloudiness activated.
-!          LDGPO3  - prognostic ozone (grid-point) (EC).
 !          LDNHDYN - .T.: non hydrostatic model; .F.: hydrostatic model.
 !          LDCORAN - .T.: analytical computation of 2*Omega*Vec*r if LDADVF=.T.
 !          PDTS2   - 0.5*time step for the first time-integration step of
@@ -140,10 +140,10 @@
 !          PVT0    - V-component of the wind at t.
 !          PTT0    - temperature at t.
 !          PQT0    - humidity at t.
+!          PO3T0   - ozone mixing ratio at t (EC).
 !          PLT0    - cloud liquid water at t.
 !          PIT0    - cloud ice at t.
 !          PAT0    - cloud fraction at t.
-!          PO3T0   - ozone mixing ratio at t (EC).
 !          PSVT0   - passive scalars at t.
 !          PSPDT0  - "P-hat" at t.
 !          PSVDT0  - "d" at t.
@@ -151,10 +151,10 @@
 !          PVT9    - V-component of the wind at t-dt.
 !          PTT9    - temperature at t-dt.
 !          PQT9    - humidity at t-dt.
+!          PO3T9   - ozone mixing ratio at t-dt (EC).
 !          PLT9    - cloud liquid water at t-dt.
 !          PIT9    - cloud ice at t-dt.
 !          PAT9    - cloud fraction at t-dt.
-!          PO3T9   - ozone mixing ratio at t-dt (EC).
 !          PSVT9   - passive scalars at t-dt.
 !          PSPDT9  - "P-hat" at t-dt.
 !          PSVDT9  - "d" at t-dt.
@@ -193,14 +193,14 @@
 !                    origin point for the temperature equation.
 !          PQL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the humidity equation.
+!          PO3L9   - semi-lagrangian quantity to be interpolated at the
+!                    origin point for the ozone mixing ratio (EC).
 !          PLL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the cloud liquid water.
 !          PIL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the cloud ice water.
 !          PAL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the cloud fraction.
-!          PO3L9   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the ozone mixing ratio (EC).
 !          PSVL9   - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the passive scalar equations.
 !          PSPDL9  - semi-lagrangian quantity to be interpolated at the
@@ -275,6 +275,7 @@
 !         - add uncentering in the stable extrapolation (under LDSETTLS)
 !           when VESL>0 to avoid instability in the momentum equation.
 !         - rewrite code in a more vectorisable way.
+!        E. Holm 98-05-26: Order of ozone changed in call. 
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -292,10 +293,10 @@
       INTEGER,INTENT(IN) ::  KTLAG
       INTEGER,INTENT(IN) ::  KSPDLAG
       INTEGER,INTENT(IN) ::  KSVDLAG
+      LOGICAL,INTENT(IN) ::  LDGPO3
       LOGICAL,INTENT(IN) ::  LDADVL
       LOGICAL,INTENT(IN) ::  LDADVI
       LOGICAL,INTENT(IN) ::  LDADVA
-      LOGICAL,INTENT(IN) ::  LDGPO3
       LOGICAL,INTENT(IN) ::  LDNHDYN
       LOGICAL,INTENT(IN) ::  LDCORAN
       REAL,INTENT(IN) ::  PDTS2
@@ -346,10 +347,10 @@
       REAL,INTENT(IN) ::  PVT0(KPROMA,KFLEV)
       REAL,INTENT(IN) ::  PTT0(KPROMA,KFLEV)
       REAL,INTENT(IN) ::  PQT0(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PO3T0(KPROMA,KFLEV)
       REAL,INTENT(IN) ::  PLT0(KPROMA,KFLEV)
       REAL,INTENT(IN) ::  PIT0(KPROMA,KFLEV)
       REAL,INTENT(IN) ::  PAT0(KPROMA,KFLEV)
-      REAL,INTENT(IN) ::  PO3T0(KPROMA,KFLEV)
       REAL,INTENT(IN) ::  PSVT0(KPROMA,KFLEV,KFPASS)
       REAL,INTENT(IN) ::  PSPDT0(KPROMNH,KFLEV)
       REAL,INTENT(IN) ::  PSVDT0(KPROMNH,KFLEV)
@@ -357,10 +358,10 @@
       REAL,INTENT(IN) ::  PVT9(KPROMA,KFLEV)
       REAL,INTENT(IN) ::  PTT9(KPROMA,KFLEV)
       REAL,INTENT(IN) ::  PQT9(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PO3T9(KPROMA,KFLEV)
       REAL,INTENT(IN) ::  PLT9(KPROMA,KFLEV)
       REAL,INTENT(IN) ::  PIT9(KPROMA,KFLEV)
       REAL,INTENT(IN) ::  PAT9(KPROMA,KFLEV)
-      REAL,INTENT(IN) ::  PO3T9(KPROMA,KFLEV)
       REAL,INTENT(IN) ::  PSVT9(KPROMA,KFLEV,KFPASS)
       REAL,INTENT(IN) ::  PSPDT9(KPROMNH,KFLEV)
       REAL,INTENT(IN) ::  PSVDT9(KPROMNH,KFLEV)
@@ -379,10 +380,10 @@
       REAL,INTENT(INOUT) ::  PVL9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PTL9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PQL9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PO3L9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PLL9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PIL9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PAL9(KPROMA,KFLSA:KFLEN)
-      REAL,INTENT(INOUT) ::  PO3L9(KPROMA,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PSVL9(KPROMA,KFLSA:KFLEN,KFPASS)
       REAL,INTENT(INOUT) ::  PSPDL9(KPROMNH,KFLSA:KFLEN)
       REAL,INTENT(INOUT) ::  PSVDL9(KPROMNH,KFLSA:KFLEN)

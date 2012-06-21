@@ -19,7 +19,7 @@
 
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NPROCM   ,MYSENDA  ,
      &            MYRECVA
-      USE YOMCT0   , ONLY : NPROCA
+      USE YOMCT0   , ONLY : NPRTRW
       USE YOMMPI   , ONLY : MREALT
       USE YOMLAP   , ONLY : NACM0
       USE YOMTAG   , ONLY : MTAGMN
@@ -31,7 +31,7 @@
 
       IBFLEN = KFLDSUR+KSEFRE
 
-      DO JJPROC=1,NPROCA-1
+      DO JJPROC=1,NPRTRW-1
 
         ISEND = MYSENDA(JJPROC)
 

@@ -9,7 +9,7 @@
 
 !**   Interface.
 !     ----------
-!        *CALL* *ESPVDUV(CDCONF,KFLSUR,KFLEV,PVOR,PDIV,PU,PV,PUM,PVM)
+!        *CALL* *ESPVDUV(CDCONF,KFLSUR,KFLEV,PVOR,PDIV,PU,PV)
 
 !        Explicit arguments :
 !        --------------------
@@ -20,8 +20,6 @@
 !                      PDIV  : DIVERGENCE(INPUT)
 !                      PU    : U COMPONENT(OUTPUT)
 !                      PV    : V COMPONENT(OUTPUT)
-!                      PUM   : THE MEAN OF U (INPUT)
-!                      PVM   : THE MEAN OF V (INPUT)
 
 
 !        Implicit arguments :

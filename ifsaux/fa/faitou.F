@@ -46,23 +46,25 @@ C             Pour un fichier ARPEGE preexistant, le cadre est lu sur le
 C          fichier; s'il etait deja defini auparavant, il y a controle
 C          de coherence entre les deux versions du cadre.
 C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
-#include "precision.h"
 C
       INTEGER KREP, KNUMER, KNIMES, KNBARP, KNBARI
 C
       INTEGER IRANG, INUMER, IRANMS, IREPOU, ILNOMC, ILOMIN, IREP, J
       INTEGER INBARP, IRANER, IRANGC, INPAHE, INLATI, ISULEI, INPIND
       INTEGER INPGEO, INIVER, ILONGA, ITRONC, ILACTI, INIMES, INXLON
-      INTEGER ITYPTR, IPHASE, IGARDE, IPOSEX
+      INTEGER ITYPTR, IPHASE, IGARDE, IPOSEX, IPUILA
 C
       INTEGER IDIMEN (JPCADI), IRDPOL (JPXPAH+JPXIND)
       INTEGER IDATEF (JPLDAT)
       INTEGER (KIND=JPDBLE) ILDIMEN(JPCADI),ILRDPOL(JPXPAH+JPXIND)
       INTEGER (KIND=JPDBLE) ILPNVER, ILDATEF(JPLDAT)
 C
-      REAL ZCHMID (JPCAFS), ZSINLA (JPXGEO), ZHYBRI (0:(1+JPXNIV)*2)
+      REAL (KIND=JPDBLR) ZCHMID (JPCAFS), ZSINLA (JPXGEO)
+      REAL (KIND=JPDBLR) ZHYBRI (0:(1+JPXNIV)*2)
 C
       LOGICAL LDNOMM, LDERFA, LDIMST, LLVERG, LLNOUF, LLNOUC, LLRLFI
       LOGICAL LLMODC, LLREDF, LLMODA, LLMLAM
@@ -84,7 +86,7 @@ C
       LLRLFI=.FALSE.
       LLVERG=.FALSE.
       ILNOMC=LEN (CDNOMC)
-      ILOMIN=MIN0 ( LEN (CDNOMF), LEN (CDSTTU), ILNOMC)
+      ILOMIN=MIN ( LEN (CDNOMF), LEN (CDSTTU), ILNOMC)
 C
 C        L'appel ci-dessous est legerement anticipe, de maniere a
 C     initialiser les variables globales du logiciel s'il s'agit
@@ -493,26 +495,40 @@ C
       NFGRIB(IRANG)=NIGRIB
       CIDENT(IRANG)=CLNOMA
       ITRONC=MTRONC(IRANGC)
-      NSTROF(IRANG)=MIN0 (NSTROI,ITRONC-1)
+      ITYPTR=NTYPTR(IRANGC)
+C
+      IF (ITYPTR.LT.0) THEN
+        NSTROF(IRANG)=MIN (NSTROI,ITRONC-1,-ITYPTR-1)
+      ELSE
+        NSTROF(IRANG)=MIN (NSTROI,ITRONC-1)
+      ENDIF
+C
+C Appel a FAINOC pour interpreter les eventuels defauts
+C de -1 pris par NBFPDG, NBFCSP, NSTROF et NPUFLA en
+C IRANG-ieme position.
+C
+      CALL FAINOC ( IRANG )
+C
       IRANER=IRANG
       IRANMS=IRANG
+      IPUILA=NPUFLA(IRANG)
 C
-      IF (NPUILA.GT.0) THEN
+      IF (IPUILA.GT.0) THEN
 C
         DO 301 J=1,ITRONC
-        FLAP1D(J,IRANG)=XLAP1D(J,0)**NPUILA
+        FLAP1D(J,IRANG)=XLAP1D(J,0)**IPUILA
   301   CONTINUE
         DO 3010 J=1,JPXTRO*JPXTRO
-        FLAP1DA(J,IRANG)=XLAP1DA(J,0)**NPUILA
+        FLAP1DA(J,IRANG)=XLAP1DA(J,0)**IPUILA
  3010   CONTINUE        
 C
-      ELSEIF (NPUILA.LT.0) THEN
+      ELSEIF (IPUILA.LT.0) THEN
 C
         DO 302 J=1,ITRONC
-        FLAP1D(J,IRANG)=XLAP1D(J,1)**(-NPUILA)
+        FLAP1D(J,IRANG)=XLAP1D(J,1)**(-IPUILA)
   302   CONTINUE
         DO 3020 J=1,JPXTRO*JPXTRO
-        FLAP1DA(J,IRANG)=XLAP1DA(J,1)**(-NPUILA)
+        FLAP1DA(J,IRANG)=XLAP1DA(J,1)**(-IPUILA)
  3020   CONTINUE        
 C
       ENDIF
@@ -560,7 +576,7 @@ C
       IF (INIMES.EQ.2) THEN
 C
         IF (ILNOMC.GT.0) THEN
-          ILACTI=MIN0 (LEN (CLACTI),ILNOMC)
+          ILACTI=MIN (LEN (CLACTI),ILNOMC)
           CLACTI(1:ILACTI)=CDNOMC(1:ILNOMC)
         ELSE
           ILACTI=8

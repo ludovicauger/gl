@@ -78,6 +78,7 @@
 !      D. Giard 97-03-12 : cleaning, calls to GEO923 and RELNEW
 !               97-04-29 : urbanization fraction
 !      P. Le Moigne 98-06-04 : new argument to RELNEW (only Aladin)
+!      N.Pristov & M.El Abed : 30-11-98 Modify CALL GTOPTX2 GTOPTY2 GTOPTXY
 !      Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
 !       - Call to POLADD and write poles on FA files is still made.
 !      D. Giard 98-08-24 : suppression of pole points (no pole written on file).
@@ -225,7 +226,7 @@
           ZVA(J,JJ)=REAL(IARRAY16(J))
         ENDDO
       ENDDO
-      CALL GTOPTX2(NDATY,NDATX,ZVA)
+      CALL GTOPTX2(NDATY,NDATX,1,ZVA)
       CALL INTER1(NDGL,NDLON,NDATY,NDATX,IFLD,NPINT,ILENE,ILEND
      & ,ICO,INJQ,INIQ,NLOEN(1),ILENT,ZS(1,8),ZVA,ZSLA,ZSLO,ZCLO)
 
@@ -249,7 +250,7 @@
           ZVA(J,JJ)=REAL(IARRAY16(J))
         ENDDO
       ENDDO
-      CALL GTOPTXY(NDATY,NDATX,ZVA)
+      CALL GTOPTXY(NDATY,NDATX,1,NDATY,ZVA)
       CALL INTER1(NDGL,NDLON,NDATY,NDATX,IFLD,NPINT,ILENE,ILEND
      & ,ICO,INJQ,INIQ,NLOEN(1),ILENT,ZS(1,10),ZVA,ZSLA,ZSLO,ZCLO)
 
@@ -330,7 +331,7 @@
       DO JJ=1,NDATY
         READ(39,REC=JJ) IARRAY32
         DO J=1,NDATX
-          ZVA(J,JJ)=REAL(IARRAY32(J))
+          ZVA(J,JJ)=MAX(REAL(IARRAY32(J)),0.)
         ENDDO
       ENDDO
       CALL INTER1(NDGL,NDLON,NDATY,NDATX,IFLD,NPINT,ILENE,ILEND

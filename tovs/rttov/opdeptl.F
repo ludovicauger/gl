@@ -1,5 +1,5 @@
-      SUBROUTINE OPDEPTL(KCHAN,KPROF,KNCHPF,KSAT,OPDP,SQQ,XXM,XXW,XXO,
-     *                   OPDP5,OPDPREF5,SQQ5,XXM5,XXW5,XXO5)
+      SUBROUTINE OPDEPTL(KNPF,KCHAN,KPROF,KNCHPF,KSAT,OPDP,SQQ,SQQA,
+     * SQQO,XXM,XXW,XXO,OPDP5,OPDPREF5,SQQ5,SQQA5,SQQO5,XXM5,XXW5,XXO5)
 C
 C**** *OPDEPTL* - TL OF CALCULATION OF OPTICAL DEPTHS.
 C
@@ -11,8 +11,9 @@ C          AND PROFILES FROM EVERY PRESSURE LEVEL TO SPACE.
 C
 C**   INTERFACE.
 C     ----------
-C          *CALL* *OPDEPTL(KCHAN,KPROF,KNCHPF,KSAT,OPDP,SQQ,XXM,XXW,XXO,*
-C                       *OPDP5,SQQ5,XXM5,XXW5,XXO5)*
+C          *CALL* *OPDEPTL(KNPF,KCHAN,KPROF,KNCHPF,KSAT,OPDP,SQQ,SQQA,SQQO,XXM,
+C                         XXW,XXO,OPDP5,SQQ5,SQQA5,SQQO5,XXM5,XXW5,XXO5)*
+C               *KNPF*  -  INPUT NUMBER OF CHANNELS
 C               *KCHAN* -  INPUT ARRAY OF CHANNEL INDICES FOR EACH RAD
 C               *KPROF* -  INPUT ARRAY OF PROFILE INDICES FOR EACH RAD
 C               *KNCHPF* - INPUT NUMBER OF RADIANCES (CHANS * PROFS).
@@ -20,12 +21,19 @@ C               *KSAT*  - INPUT SATELLITE INDEX.
 C               *OPDP*  - OUTPUT TL OF OPTICAL DEPTHS.
 C               *SQQ*   - INPUT TL OF SQRT OF (SECANT(VIEW PATH AT SURFACE) *
 C                         TOTAL COLUMN WATER VAPOUR ABOVE EACH LEVEL)
+C               *SQQA*  -INPUT TL OF PATH*(TOTAL COLUMN WV ABOVE EACH LEVEL)
+C               *SQQO*  - INPUT TL OF SQRT OF (SECANT(VIEW PATH AT SURFACE) *
+C                         TOTAL COLUMN OZONE ABOVE EACH LEVEL)
 C               *XXM*   - INPUT TL OF FUNCTIONS OF PROFILE FOR MIXED GAS CALC
 C               *XXW*   - INPUT TL OF FUNCTIONS OF PROFILE FOR WATER VAP CALC
 C               *XXO*   - INPUT TL OF FUNCTIONS OF PROFILE FOR OZONE CALC
 C               *OPDP5* - INPUT OPTICAL DEPTHS.
+C               *OPDPREF5* - INPUT OPTICAL DEPTHS KEPT.
 C               *SQQ5*  - INPUT SQRT OF (SECANT(VIEW PATH AT SURFACE) *
 C                         TOTAL COLUMN WATER VAPOUR ABOVE EACH LEVEL)
+C               *SQQA5* - PATH*(TOTAL COLUMN WV ABOVE EACH LEVEL)
+C               *SQQO5* - INPUT SQRT OF (SECANT(VIEW PATH AT SURFACE) *
+C                         TOTAL COLUMN OZONE ABOVE EACH LEVEL)
 C               *XXM5*  - INPUT FUNCTIONS OF PROFILE FOR MIXED GAS CALC
 C               *XXW5*  - INPUT FUNCTIONS OF PROFILE FOR WATER VAP CALC
 C               *XXO5*  - INPUT FUNCTIONS OF PROFILE FOR OZONE CALC
@@ -55,6 +63,8 @@ C          04/03/92. JRE. CHANGE TO +VE OPT DEPTH AND ADD TRAPS
 C          04/09/92. FOR VERSION 2. MOVE IO TO ARGUMENTS, ADD SAT INDEX,
 C          15/08/97  CORRECT BUG IN CHECK OF +VE OPT DEP, K, TL, AD (ERIK)
 C                    CHANGE INNER LOOPS (FASTER).
+C          08/07/97  ADDED OZONE AND EXTENDED WATER VAPOUR
+C         6/7/98    Improved vectorisation of routines (Roger)
 C
       IMPLICIT LOGICAL(L),CHARACTER*8(C)
 C
@@ -67,119 +77,129 @@ C          SEE *COMMON* DECK.
 #include "taucfn.h"
 #include "xxtautl.h"
 C
-      REAL ZOPDP(NJPCHPF,NJPLEV)
-      INTEGER KCHAN(*),KPROF(*)
+      INTEGER, INTENT(IN) :: KNCHPF
+      INTEGER, INTENT(IN) :: KCHAN(KNCHPF),KPROF(KNCHPF)
+      REAL ZOPDP(KNCHPF,NJPLEV)
+
+      OPDPA(:) = 0.
+      OPDP(:,:) = 0.
 C
 C     -----------------------------------------------------------------
 C*         1.   CALCULATE GASEOUS OPTICAL DEPTHS (* -1).
 C               --------- ------- ------- ------ -------
- 100  CONTINUE
-C
 C*         1.1  UNIFORMLY MIXED GASES
 C
-      DO 111 J=1,KNCHPF
-           OPDPA(J)=0.
- 111  CONTINUE
-      DO 113 J=1,KNCHPF
-           ICH=KCHAN(J)
-           IPF=KPROF(J)
-           DO 112 JL=1,NJPLEV
-                ZOPDP(J,JL)=
-     *               CFM(1,JL,ICH,KSAT)*XXM(1,JL,IPF)+
-     *               CFM(2,JL,ICH,KSAT)*XXM(2,JL,IPF)+
-     *               CFM(3,JL,ICH,KSAT)*XXM(3,JL,IPF)+
-     *               CFM(4,JL,ICH,KSAT)*XXM(4,JL,IPF)+
-     *               CFM(5,JL,ICH,KSAT)*XXM(5,JL,IPF)+
-     *               CFM(6,JL,ICH,KSAT)*XXM(6,JL,IPF)+
-     *               CFM(7,JL,ICH,KSAT)*XXM(7,JL,IPF)+
-     *               CFM(8,JL,ICH,KSAT)*XXM(8,JL,IPF)+
-     *               CFM(9,JL,ICH,KSAT)*XXM(9,JL,IPF)
- 112       CONTINUE
- 113  CONTINUE
-      DO 116 JL=1,NJPLEV
-           DO 114 J=1,KNCHPF
-                OPDPA(J)=OPDPA(J)+ZOPDP(J,JL)
-                OPDP(J,JL)=OPDPA(J)
- 114       CONTINUE
- 116  CONTINUE
+      DO J=1,KNCHPF
+        ICH=KCHAN(J)
+        IPF=KPROF(J)
+        DO JL=1,NJPLEV
+          IF(ICH.LE.JPHIR+JPMSU+JPSSU)THEN
+            SQQQ5 = SQQ5(JL,IPF)             ! HIRS PREDICTORS
+            ZXW55 = XXW5(JL,IPF,5)
+            ZXW65 = XXW5(JL,IPF,6)
+            ZXW75 = XXW5(JL,IPF,7)
+            SQQQ  = SQQ(JL,IPF)              ! TL OF HIRS PREDICTORS
+            ZXW5  = XXW(JL,IPF,5)
+            ZXW6  = XXW(JL,IPF,6)
+            ZXW7  = XXW(JL,IPF,7)
+          ELSE
+            SQQQ5 = SQQA5(JL,IPF)            ! AMSU PREDICTORS
+            ZXW55 = XXW5(JL,IPF,5)/SQTPTH(IPF)
+            ZXW65 = XXW5(JL,IPF,6)/SQTPTH(IPF)
+            ZXW75 = XXW5(JL,IPF,7)/SQTPTH(IPF)
+            SQQQ  = SQQA(JL,IPF)            ! TL of AMSU PREDICTORS
+            ZXW5  = XXW(JL,IPF,5)/SQTPTH(IPF)
+            ZXW6  = XXW(JL,IPF,6)/SQTPTH(IPF)
+            ZXW7  = XXW(JL,IPF,7)/SQTPTH(IPF)
+          ENDIF
+          ZOPDP(J,JL)=CFM(JL,ICH,KSAT,1)*XXM(JL,IPF,1)+
+     *                CFM(JL,ICH,KSAT,2)*XXM(JL,IPF,2)+
+     *                CFM(JL,ICH,KSAT,3)*XXM(JL,IPF,3)+
+     *                CFM(JL,ICH,KSAT,4)*XXM(JL,IPF,4)+
+     *                CFM(JL,ICH,KSAT,5)*XXM(JL,IPF,5)+
+     *                CFM(JL,ICH,KSAT,6)*XXM(JL,IPF,6)+
+     *                CFM(JL,ICH,KSAT,7)*XXM(JL,IPF,7)+
+     *                CFM(JL,ICH,KSAT,8)*XXM(JL,IPF,8)+
+     *                CFM(JL,ICH,KSAT,9)*XXM(JL,IPF,9)
 C
 C*         1.2  WATER VAPOUR
 C
-      DO 121 J=1,KNCHPF
-           OPDPA(J)=0.
- 121  CONTINUE
-      DO 123 J=1,KNCHPF
-           ICH=KCHAN(J)
-           IPF=KPROF(J)
-           DO 122 JL=NLEVW,NJPLEV         !    NOTE START LEVEL
-                ZOPDP(J,JL)=SQQ(JL,IPF)*(
-     *               CFW(1,JL,ICH,KSAT)*XXW5(1,JL,IPF)+
-     *               CFW(2,JL,ICH,KSAT)*XXW5(2,JL,IPF)+
-     *               CFW(3,JL,ICH,KSAT)*XXW5(3,JL,IPF)+
-     *               CFW(4,JL,ICH,KSAT)*XXW5(4,JL,IPF)+
-     *               CFW(5,JL,ICH,KSAT)*XXW5(5,JL,IPF)+
-     *               CFW(6,JL,ICH,KSAT)*XXW5(6,JL,IPF)+
-     *               CFW(7,JL,ICH,KSAT)*XXW5(7,JL,IPF)+
-     *               CFW(8,JL,ICH,KSAT)*XXW5(8,JL,IPF)+
-     *               CFW(9,JL,ICH,KSAT)*XXW5(9,JL,IPF)+
-     *               CFW(10,JL,ICH,KSAT)) + SQQ5(JL,IPF)*(
-     *               CFW(1,JL,ICH,KSAT)*XXW(1,JL,IPF)+
-     *               CFW(2,JL,ICH,KSAT)*XXW(2,JL,IPF)+
-     *               CFW(3,JL,ICH,KSAT)*XXW(3,JL,IPF)+
-     *               CFW(4,JL,ICH,KSAT)*XXW(4,JL,IPF)+
-     *               CFW(5,JL,ICH,KSAT)*XXW(5,JL,IPF)+
-     *               CFW(6,JL,ICH,KSAT)*XXW(6,JL,IPF)+
-     *               CFW(7,JL,ICH,KSAT)*XXW(7,JL,IPF)+
-     *               CFW(8,JL,ICH,KSAT)*XXW(8,JL,IPF)+
-     *               CFW(9,JL,ICH,KSAT)*XXW(9,JL,IPF))
- 122       CONTINUE
- 123  CONTINUE
-      DO 126 JL=NLEVW,NJPLEV         !    NOTE START LEVEL
-           DO 124 J=1,KNCHPF
-                OPDPA(J)=OPDPA(J) + ZOPDP(J,JL)
-                OPDP(J,JL)=OPDP(J,JL)+OPDPA(J)
- 124       CONTINUE
- 126  CONTINUE
+          ZOPDP(J,JL) = ZOPDP(J,JL) + SQQQ*(
+     *               CFW(JL,ICH,KSAT,1)*XXW5(JL,IPF,1)+
+     *               CFW(JL,ICH,KSAT,2)*XXW5(JL,IPF,2)+
+     *               CFW(JL,ICH,KSAT,3)*XXW5(JL,IPF,3)+
+     *               CFW(JL,ICH,KSAT,4)*XXW5(JL,IPF,4)+
+     *               CFW(JL,ICH,KSAT,5)*ZXW55+
+     *               CFW(JL,ICH,KSAT,6)*ZXW65+
+     *               CFW(JL,ICH,KSAT,7)*ZXW75+
+     *               CFW(JL,ICH,KSAT,8)*XXW5(JL,IPF,8)+
+     *               CFW(JL,ICH,KSAT,9)*XXW5(JL,IPF,9)+
+     *               CFW(JL,ICH,KSAT,10)) + SQQQ5*(
+     *               CFW(JL,ICH,KSAT,1)*XXW(JL,IPF,1)+
+     *               CFW(JL,ICH,KSAT,2)*XXW(JL,IPF,2)+
+     *               CFW(JL,ICH,KSAT,3)*XXW(JL,IPF,3)+
+     *               CFW(JL,ICH,KSAT,4)*XXW(JL,IPF,4)+
+     *               CFW(JL,ICH,KSAT,5)*ZXW5+
+     *               CFW(JL,ICH,KSAT,6)*ZXW6+
+     *               CFW(JL,ICH,KSAT,7)*ZXW7+
+     *               CFW(JL,ICH,KSAT,8)*XXW(JL,IPF,8)+
+     *               CFW(JL,ICH,KSAT,9)*XXW(JL,IPF,9))
 C
-C*         1.3  OZONE
+C*         1.3  OZONE (only for HIRS)
 C
-      DO 136 J=1,KNCHPF
-           ICH=KCHAN(J)
-           IPF=KPROF(J)
-           DO 134 JL=1,NJPLEV
-                OPDP(J,JL)=OPDP(J,JL)+
-     *         XXO(1,IPF)*(1.+XPATH1(IPF)*
-     *         CFO(3,JL,ICH,KSAT))*CFO(1,JL,ICH,KSAT)+
-     *         XXO(2,IPF)*(1.+XPATH1(IPF)*
-     *         CFO(4,JL,ICH,KSAT))*CFO(2,JL,ICH,KSAT)
- 134       CONTINUE
- 136  CONTINUE
-C
+          IF(ICH.LT.JPHIR) THEN
+            ZOPDP(J,JL) = ZOPDP(J,JL) + SQQO(JL,IPF)*(
+     *               CFO(JL,ICH,KSAT,1)*XXO5(JL,IPF,1)+
+     *               CFO(JL,ICH,KSAT,2)*XXO5(JL,IPF,2)+
+     *               CFO(JL,ICH,KSAT,3)*XXO5(JL,IPF,3)+
+     *               CFO(JL,ICH,KSAT,4)*XXO5(JL,IPF,4)+
+     *               CFO(JL,ICH,KSAT,5)*XXO5(JL,IPF,5)+
+     *               CFO(JL,ICH,KSAT,6)*XXO5(JL,IPF,6)+
+     *               CFO(JL,ICH,KSAT,7)*XXO5(JL,IPF,7)+
+     *               CFO(JL,ICH,KSAT,8)*XXO5(JL,IPF,8)+
+     *               CFO(JL,ICH,KSAT,9)*XXO5(JL,IPF,9)+
+     *               CFO(JL,ICH,KSAT,10)) + SQQO5(JL,IPF)*(
+     *               CFO(JL,ICH,KSAT,1)*XXO(JL,IPF,1)+
+     *               CFO(JL,ICH,KSAT,2)*XXO(JL,IPF,2)+
+     *               CFO(JL,ICH,KSAT,3)*XXO(JL,IPF,3)+
+     *               CFO(JL,ICH,KSAT,4)*XXO(JL,IPF,4)+
+     *               CFO(JL,ICH,KSAT,5)*XXO(JL,IPF,5)+
+     *               CFO(JL,ICH,KSAT,6)*XXO(JL,IPF,6)+
+     *               CFO(JL,ICH,KSAT,7)*XXO(JL,IPF,7)+
+     *               CFO(JL,ICH,KSAT,8)*XXO(JL,IPF,8)+
+     *               CFO(JL,ICH,KSAT,9)*XXO(JL,IPF,9))
+          ENDIF
+        ENDDO
+      ENDDO
+ 
+      DO JL=1,NJPLEV
+        DO J=1,KNCHPF
+          ICH=KCHAN(J)
 C     -----------------------------------------------------------------
-C*         2.   APPLY GAMMA CORRECTIONS AND CHANGE TO +VE OPT DEPTH.
+C          2.   COMPUTE LAYER TO SPACE OPTICAL DEPTHS
+C               ------- ----- -- ----- ------- ------
+          OPDPA(J) = OPDPA(J) + ZOPDP(J,JL)
+          OPDP(J,JL) = OPDP(J,JL) + OPDPA(J)
+C     -----------------------------------------------------------------
+C*         3.   APPLY GAMMA CORRECTIONS AND CHANGE TO +VE OPT DEPTH.
 C               ----- ----- ----------- --- ------ -- --- --- ------
- 200  CONTINUE
-      DO 220 J=1,KNCHPF
-           ICH=KCHAN(J)
-           DO 210 JL=1,NJPLEV
-                OPDP(J,JL)=-OPDP(J,JL)*GAMMA(ICH,KSAT)
- 210       CONTINUE
- 220  CONTINUE
-C                    CHECK FOR REASONABLE VALUE
-      DO 240 JL=1,NJPLEV
-           DO 230 J=1,KNCHPF
-                IF (JL.EQ.1) THEN
-                     IF (OPDPREF5(J,JL).LT.0.) OPDP(J,JL)=0.
-                ELSE
-                     IF (OPDPREF5(J,JL).LT.OPDP5(J,JL)) THEN
-                           OPDP(J,JL)=OPDP(J,JL-1)
-                     ENDIF
-                ENDIF
- 230       CONTINUE
- 240  CONTINUE
+          OPDP(J,JL)=-OPDP(J,JL)*GAMMA(ICH,KSAT)
+C     ------------------------------------------------------------------
+C          4.  CHECK FOR REASONABLE VALUE
+C              ----- --- ---------- -----
+          IF(JL.EQ.1) THEN
+            IF(OPDPREF5(J,JL).LT.0.) OPDP(J,JL)=0.
+          ELSE
+            IF(OPDPREF5(J,JL).LT.OPDP5(J,JL)) THEN
+              OPDP(J,JL)=OPDP(J,JL-1)
+            ENDIF
+          ENDIF
+C
+        ENDDO    ! End of channel/profile loop
+      ENDDO      ! End of level loop
 C
 C     -----------------------------------------------------------------
-C*         3.   LIQUID WATER (MICROWAVE CHANNELS).
+C*         5.   LIQUID WATER (MICROWAVE CHANNELS).
 C               ------ ----- ---------- ---------
 C               NOT YET CODED.
 C
@@ -187,6 +207,3 @@ C     -----------------------------------------------------------------
 C
       RETURN
       END
-
-
-

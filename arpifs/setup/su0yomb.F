@@ -323,11 +323,11 @@
       ENDIF
 
 !     Diagnose background error setup
-      IF (LBACKG .AND. (LAVCGL .OR. NBGVECS>0) ) THEN
-        WRITE(NULOUT,*) '-- Set up Jb : diagnose variances ---',CLINE
-        CALL BGVECS
-        IF (LWRISIGB .and. .not.LFDBOP)  CALL WRITESD (CFNSIGB,'eb')
-      ENDIF
+!EA   IF (LBACKG .AND. (LAVCGL .OR. NBGVECS>0) ) THEN
+!EA     WRITE(NULOUT,*) '-- Set up Jb : diagnose variances ---',CLINE
+!EA     CALL BGVECS
+!EA     IF (LWRISIGB .and. .not.LFDBOP)  CALL WRITESD (CFNSIGB,'eb')
+!EA   ENDIF
 
 !     Set up Stochastic Physics
       IF (.NOT.LFPART2) CALL SURAND1

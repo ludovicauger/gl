@@ -1,5 +1,4 @@
       SUBROUTINE FAISAN ( KREP, KNUMER, CDNOMA, PDONNE, KLONGD )
-CBIB * copy  FACOM0
 #include "facom0.h"
 C****
 C      Sous-programme d'ecriture d'un article de donnees non assimila-
@@ -12,7 +11,8 @@ C                CDNOMA (Entree) ==> Nom de l'article;
 C    ( Tableau ) PDONNE (Entree) ==> Donnees a ecrire;
 C                KLONGD (Entree) ==> Nombre de mots a ecrire.
 C
-CBIB * copy  FACOM1
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
@@ -20,13 +20,12 @@ C
 C
       INTEGER ILCDNO, IRANG, IREP, ILNOMA, INIMES, ILACTI
 C
-      REAL PDONNE (KLONGD)
+      REAL (KIND=JPDBLR) PDONNE (KLONGD)
 C
       LOGICAL LLVERF, LLRLFI
 C
       CHARACTER CDNOMA*(*)
 C
-CBIB * copy  FACOM2
 #include "facom2.h"
 C**
 C     1.  -  CONTROLES ET INITIALISATIONS.
@@ -66,7 +65,7 @@ C**
 C     2.  -  ECRITURE DE L'ARTICLE DE DONNEES SUR LE FICHIER.
 C-----------------------------------------------------------------------
 C
-      ILNOMA=MIN0 ( NCPCAD, LEN (CDNOMA) )
+      ILNOMA=MIN ( NCPCAD, LEN (CDNOMA) )
       CLNOMA(1:ILNOMA)=CDNOMA(1:ILNOMA)
 C
       CALL LFIECR (IREP,KNUMER,CLNOMA(1:ILNOMA),PDONNE,KLONGD)
@@ -95,7 +94,7 @@ C
       CLNSPR='FAISAN'
 C
       IF (IREP.NE.-65) THEN
-        ILACTI=MIN0 (ILCDNO,NCPCAD)
+        ILACTI=MIN (ILCDNO,NCPCAD)
         CLACTI(1:ILACTI)=CDNOMA(:ILACTI)
       ELSE
         ILACTI=8

@@ -1,7 +1,8 @@
       SUBROUTINE GETSNOW(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
      &                   KFLPOS,KSBPOS,
      &                   KN,PVALUES,KDIM1,KDIM2,
-     &                   LDQC,LDBIAS,KOFFSET,PSNOW,KSNFLG  )
+     &                   LDQC,LDBIAS,KOFFSET,
+     &                   PSNOW,KSNFLG,LDBIASCVT)
 
 !**** SUBROUTINE GETSNOW - GET SNOW AND ITS FLAG
 
@@ -18,7 +19,8 @@
 !        CALL GETSNOW(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
 !                     KFLPOS,KSBPOS,
 !                     KN,PVALUES,KDIM1,KDIM2,
-!                     LDQC,LDBIAS,KOFFSET,PSNOW,KSNFLG  )
+!                     LDQC,LDBIAS,KOFFSET,
+!                     PSNOW,KSNFLG,LDBIASCVT)
 !     WHERE:
 !            KBOBTYP = BUFR OBS. TYPE
 !            KBCDTYP = BUFR CODE TYPE
@@ -35,6 +37,7 @@
 !            KOFFSET = LOOKUP TABLE OFFSET
 !            PSNOW   = SNOW
 !            KSNFLG  = SNOW FLAG
+!            LDBIASCVT= BIAS CORRECTED VALUE TAKEN
 
 !        GETSNOW IS CALLED BY SUBROUTINE LANSUIN
 
@@ -107,7 +110,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   ISNOW ,
-     &   ZSNOW ,ISNFLG)
+     &   ZSNOW ,ISNFLG,LDBIASCVT)
         PSNOW  = ZSNOW
         KSNFLG = ISNFLG
 !*

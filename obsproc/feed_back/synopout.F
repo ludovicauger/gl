@@ -260,8 +260,9 @@
       LLDELAY = .FALSE.
       IDPOS   = 1
       LLPSVAR =.TRUE.
+      LLNWBITM = .TRUE.
       CALL DATESFD(ZCENTRE,ZAPLIC,
-     &             PCMAREP,KCMAREP,
+     &             PCMAREP,KCMAREP,LLNWBITM,
      &             KTDLSTO,NPELEM,KTDLENO,PVALUES,NPVALS,KVLENO,
      &             IPOS,IAVAR,LLDELAY,KDATA,NPDREP,IDPOS,
      &             LLPSVAR,LLPSPRE,IPPOS)

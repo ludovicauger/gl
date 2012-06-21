@@ -436,7 +436,7 @@
           IF(LLSWAPST)        THEN
             WRITE(NOUT,'(''0SUBROUTINE ISPLITR; BUFR SUBTYPE'',
      &       '' CHANGE DID NOT HELP'')')
-            IF(LFBCFAIL)         THEN
+            IF(LBFCFAIL)         THEN
                CALL ENDRUN
             ENDIF
           ENDIF
@@ -448,7 +448,7 @@
             ELSEIF(IBSTYP.EQ.NBLSSTAS)     THEN
               IBSTYP = NBLSSTH3
             ELSE
-              IF(LFBCFAIL)         THEN
+              IF(LBFCFAIL)         THEN
                 CALL ENDRUN
               ENDIF
             ENDIF
@@ -462,7 +462,7 @@
             LLPRINT = .TRUE.
             GO TO 284
           ELSE
-            IF(LFBCFAIL)         THEN
+            IF(LBFCFAIL)         THEN
               CALL ENDRUN
             ENDIF
           ENDIF

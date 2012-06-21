@@ -58,6 +58,7 @@
       USE YOMGEM   , ONLY : VBH      ,VAH
       USE YOMDYN   , ONLY : SIPR
       USE YOMCT0   , ONLY : LALLOPR
+      USE YOMGRB   , ONLY : NGRBTBT
 
       IMPLICIT LOGICAL(L)
 

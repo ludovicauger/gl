@@ -1,4 +1,4 @@
-      SUBROUTINE ELARMES2(KASLB1,KPROMA,KSTART,KPROF,KSTGLO,KGLN
+      SUBROUTINE ELARMES2(KASLB1,KPROMA,KSTART,KPROF,KGLN
      &          ,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX
      &          ,KULOUT,KBUF,KSTABUF,KBUFP
      &          ,KVLAG,KWLAG
@@ -7,10 +7,9 @@
      &          ,PURL0,PVRL0,PURL,PVRL
      &          ,PCL0
      &          ,PINDX,PINDY,PGMDTX,PGMDTY
-     &          ,KINDLAT,PDLLAT,KRLATX
      &          ,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2
      &          ,PDTSA,PDTS62,PDTS22,PDT
-     &          ,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM
+     &          ,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2
      &          ,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO
      &          ,PNORDL,PNORDM
      &          ,PLON,PLAT
@@ -47,7 +46,6 @@
 !          KSTART  - first element of arrays where
 !                    computations are performed.
 !          KPROF   - depth of work.
-!          KSTGLO  - global offset into nproma buffer.
 !          KGLN    - lower dimension for latitude.
 !          KGLX    - upper dimension for latitude.
 !          KFLDN   - number of the first field.
@@ -56,7 +54,6 @@
 !          KDLUX   - last  column on the cartesian plane grid.
 !          KDGUN   - first row    on the cartesian plane grid.
 !          KDGUX   - last  row    on the cartesian plane grid.
-!          KCUD    - switch for CUD interpolation at departure points,1->ON.
 !          KULOUT  - Output logical unity.
 !          KBUF    - number of buffers.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
@@ -81,13 +78,6 @@
 !          PVRL    - V-component of the wind.
 !          PCL0    - Quantity to interpolate at the medium point in the
 !                    continuity equation.
-!          KINDLAT - Help table for horizontal box search: gives the number
-!                    of the latitude immediately north of the interpolation
-!                    point.
-!          PDLLAT  - Help table to find the normalised distance (linear weight)
-!                    between the interpolation point and the latitude
-!                    immediately north.
-!          KRLATX  - Dimension of KINDLAT and PDLLAT.
 !          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
 !          PDSTRET - 2*c (where c is the stretching factor).
 !          PC2M1   - c*c-1.
@@ -110,7 +100,6 @@
 !          PIPI0   - coefficients for the bicubic interpolations.
 !          PIPI1   -      "
 !          PIPI2   -      "
-!          PCUDWM  - weights for CUD-5 meridian derivatives.
 !          PCOLON  - cosinus of the grid-point longitude on the
 !                    work sphere.
 !          PSILON  - sinus of the grid-point longitude on the
@@ -183,14 +172,11 @@
       REAL PINDY(KPROMA)
       REAL PGMDTX(KPROMA)
       REAL PGMDTY(KPROMA)
-      INTEGER KINDLAT(KRLATX)
-      REAL PDLLAT(KRLATX)
       REAL PLSDEPI(KGLN:KGLX)
       REAL PLATI(KGLN:KGLX)
       REAL PIPI0(KGLN:KGLX)
       REAL PIPI1(KGLN:KGLX)
       REAL PIPI2(KGLN:KGLX)
-      REAL PCUDWM(-3:6,2)
       REAL PCOLON(KPROMA)
       REAL PSILON(KPROMA)
       REAL PGEMU (KPROMA)
@@ -296,20 +282,6 @@
       IXLAG(1)=KVLAG
       IXLAG(4)=KWLAG
 
-      IF((LDSETTLS.OR.LDELTRA).AND.(KITER.GT.1)) THEN
-        ZDTS22=PDTS22*4
-        ZDTSA=PDTSA*2
-        ZDTS62=PDTS62*4
-        ZDT=PDT*2
-        ZCOEDT=2.
-      ELSE
-        ZDTS22=PDTS22
-        ZDTSA=PDTSA
-        ZDTS62=PDTS62
-        ZDT=PDT
-        ZCOEDT=1.
-      ENDIF
-
 !     ------------------------------------------------------------------
 
 !*       2.    ITERATIONS.
@@ -349,10 +321,17 @@
 !    Set the middle point to the arrival point if it is left or right
 !    out of C+I zone
 
-            PCOSCO(JROF) = 0.5*(ZTXO+ZINDX)*ZINEZ+
+            IF((LDSETTLS.OR.LDELTRA).AND.(KITER.NE.1)) THEN
+              PCOSCO(JROF) = ZTXO*ZINEZ+
      &                        ZINDX*(1.-ZINEZ)
-            PSINCO(JROF) = 0.5*(ZTYO+ZINDY)*ZINEZ+
+              PSINCO(JROF) = ZTYO*ZINEZ+
      &                        ZINDY*(1.-ZINEZ)
+            ELSE
+              PCOSCO(JROF) = 0.5*(ZTXO+ZINDX)*ZINEZ+
+     &                        ZINDX*(1.-ZINEZ)
+              PSINCO(JROF) = 0.5*(ZTYO+ZINDY)*ZINEZ+
+     &                        ZINDY*(1.-ZINEZ)
+            ENDIF
 
           ENDDO
 
@@ -363,11 +342,20 @@
             ZINDX=PINDX(JROF)
             ZINDY=PINDY(JROF)
             ZINEZ=ZINEZV(JROF)
+            
+            IF(LDSETTLS) THEN
+              ZPU=0.5*(ZUF(JROF)+PURL(JROF))
+              ZPV=0.5*(ZVF(JROF)+PVRL(JROF))
+            ELSE
+              ZPU=ZUF(JROF)
+              ZPV=ZVF(JROF)
+            ENDIF
+
 
 !     Compute the relative coordinates of departure point of trajectory
 
-            ZTXO = ZINDX-2.*ZUF(JROF)*PGMDTX(JROF)
-            ZTYO = ZINDY-2.*ZVF(JROF)*PGMDTY(JROF)
+            ZTXO = ZINDX-2.*ZPU*PGMDTX(JROF)
+            ZTYO = ZINDY-2.*ZPV*PGMDTY(JROF)
             PLON(JROF) = ZTXO*ZINEZ +
      &                        ZINDX*(1.-ZINEZ)
             PLAT(JROF) = ZTYO*ZINEZ +
@@ -382,10 +370,17 @@
 !    Set the middle point to the arrival point if it is left or right
 !    out of C+I zone
 
-            PCOSCO(JROF) = 0.5*(ZTXO+ZINDX)*ZINEZ+
+            IF((LDSETTLS.OR.LDELTRA).AND.(JITER.NE.KITER)) THEN
+              PCOSCO(JROF) = ZTXO*ZINEZ+
      &                        ZINDX*(1.-ZINEZ)
-            PSINCO(JROF) = 0.5*(ZTYO+ZINDY)*ZINEZ+
+              PSINCO(JROF) = ZTYO*ZINEZ+
      &                        ZINDY*(1.-ZINEZ)
+            ELSE
+              PCOSCO(JROF) = 0.5*(ZTXO+ZINDX)*ZINEZ+
+     &                        ZINDX*(1.-ZINEZ)
+              PSINCO(JROF) = 0.5*(ZTYO+ZINDY)*ZINEZ+
+     &                        ZINDY*(1.-ZINEZ)
+            ENDIF
 
           ENDDO
 
@@ -409,17 +404,15 @@
 
           CALL LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN
      &     ,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX
-     &     ,KCUD,KULOUT,KBUF,KSTABUF,KBUFP
-     &     ,IWISA,IXLAG,IROT,0,0,LDPLANE
+     &     ,KBUF,KSTABUF,KBUFP
+     &     ,IWISA,IXLAG,IROT,LDPLANE
      &     ,LLQMHW,LLQMHP
      &     ,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2
-     &     ,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM
+     &     ,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2
      &     ,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO
      &     ,PCOSCO,PSINCO,PSINLA,PCOPHI
-     &     ,KINDLAT,PDLLAT,KRLATX
      &     ,PURL0,PVRL0
      &     ,ZUL0,ZVL0,ZCL0,ZUL0,ZVL0,ZCL0
-     &     ,ZDUR,IPTX
      &     ,PLON,PLAT
      &     ,PR,PS
      &     ,ZUF,ZVF
@@ -445,17 +438,15 @@
           IF (IWIS0.NE.-999) CALL LARCIN2(
      &      KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN
      &     ,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX
-     &     ,KCUD,KULOUT,KBUF,KSTABUF,KBUFP
-     &     ,IWISA,IXLAG,IROT,0,0,LDPLANE
+     &     ,KBUF,KSTABUF,KBUFP
+     &     ,IWISA,IXLAG,IROT,LDPLANE
      &     ,LLQMHW,LLQMHP
      &     ,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2
-     &     ,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM
+     &     ,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2
      &     ,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO
      &     ,PCOSCO,PSINCO,PSINLA,PCOPHI
-     &     ,KINDLAT,PDLLAT,KRLATX
      &     ,ZURL0,ZVRL0
      &     ,ZUL0,ZVL0,PCL0,ZUL0,ZVL0,ZCL0
-     &     ,ZDUR,IPTX
      &     ,PLON,PLAT
      &     ,PR,PS
      &     ,ZUF0,ZVF0

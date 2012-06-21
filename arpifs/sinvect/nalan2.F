@@ -64,7 +64,6 @@
 
       TYPE (distributed_vector), DIMENSION(KWEIG) :: ZV,ZAV,ZBV
 
-      INTEGER          IEIG
       INTEGER          KDIM,KITER,KWEIG,KINNER
       REAL             PKAPA
 

@@ -26,8 +26,7 @@
 !                      PREPORT ,PHEADER ,PBODYE  ,
 !                      KREPORT ,KHEADER ,KBODYE  ,
 !                      POGLOCMA,KOGLOCMA,KOCMAARL,KOGLCMAP,KNOOCMAM,
-!                      KMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL ,
-!                      KSATIDS ,KNOSATOB                            )
+!                      KMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL )
 !     WHERE:
 !           CDRUN    = RUN TYPE
 !           KSIMREPI = INPUT SIM. OBS. MESSAGE
@@ -53,8 +52,6 @@
 !           KCMREPE  = ACCUMULATION ARRAY FOR EXTRACTED CMA REPORTS
 !           KCMREPR  = ACCUMULATION ARRAY FOR RETREIVED CMA REPORTS
 !           KCMREPL  = ACCUMULATION ARRAY FOR CMA REPORTS LENGTHS
-!           KSATIDS  =
-!           KNOSATOB =
 
 !        SIMCONV  IS CALLED BY TOOLS
 

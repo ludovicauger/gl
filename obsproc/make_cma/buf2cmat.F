@@ -43,7 +43,7 @@
       USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,
      &            NSHRED   ,NATSHS   ,NAIREP   ,NAIRCD   ,NCOLBA   ,
      &            NAMDAR   ,NACARS   ,NSATOB   ,NSTBCD   ,NSTB86   ,
-     &            NSTB87   ,
+     &            NSTB87   ,NROCOB   ,NROCSH   ,
      &            NDRIBU   ,NDRBCD   ,NBATHY   ,NTESAC   ,NTEMP    ,
      &            NLDTCD   ,NSHTCD   ,NTDROP   ,NMBTMP   ,NPILOT   ,
      &            NLDPCD   ,NSHPCD   ,NWPPCD   ,NSATEM   ,NSTMCD   ,
@@ -59,8 +59,9 @@
      &            NBSSTTPW ,NBSSTTHT ,NBSSTTME ,NBOTAIRE ,NBAISTAI ,
      &            NBAISTCO ,NBAISTAM ,NBAISTAC ,NBOTSATO ,NBSOSTTW ,
      &            NBSOSTWO ,NBSOSTT1 ,NBSOSTT2 ,NBSOST86 ,NBSOST87 ,
-     &            NBOTERS1 ,
-     &            NBERST01 ,NBERST02 ,NBERST03 ,NBOTPAOB ,NBPAST01
+     &            NBOTERS1 ,NBSSTHT5 ,NBUSSTTR ,NBUSSTRS ,
+     &            NBERST01 ,NBERST02 ,NBERST03 ,NBOTPAOB ,NBPAST01 ,
+     &            NBSSSTTR ,NBSSSTTI
       USE YOMIOD   , ONLY : NOUT
 
 #include "implic.h"
@@ -219,7 +220,19 @@
           KOBTYP = NTEMP
           KCDTYP = NLDTCD
 
-!*          2.8                   - NOT KNOWN BUFR SUBTYPE
+!*          2.8         (2,104)   - ROCOB TEMP
+
+        ELSEIF(KBSUBT.EQ.NBUSSTTR)        THEN
+          KOBTYP = NTEMP
+          KCDTYP = NROCOB
+
+!*          2.9         (2,105)   - SHIP ROCOB TEMP
+
+        ELSEIF(KBSUBT.EQ.NBUSSTRS)        THEN
+          KOBTYP = NTEMP
+          KCDTYP = NROCSH
+
+!*          2.10                  - NOT KNOWN BUFR SUBTYPE
 
         ELSE  
           WRITE(NOUT,'(''0ERROR IN SUBROUTINE BUF2CMAT'')')
@@ -254,11 +267,38 @@
           KOBTYP = NSATEM
           KCDTYP = NGTHR1
 
-!*          3.2.2       (3,54)   - HIGH RESOLUTION TOVS (ATOVS)
+!*          3.2.2       (3,54)   - LEVEL-1C RADIANCE DATA:
+!                                  TOVB:
+!                                  1. HIRS,MSU,SSU (NOAA14)
+!                                  2. HIRS,MSU     (NOAA11)
 
         ELSEIF(KBSUBT.EQ.NBSSTHT4)        THEN
           KOBTYP = NSATEM
           KCDTYP = NGTHRB
+
+!*          3.2.3       (3,55)   - LEVEL-1C RADIANCE DATA:
+!                                  ATOV:
+!                                  1. HIRS,AMSU-A,AMSU-B (NOAA15)
+
+        ELSEIF(KBSUBT.EQ.NBSSTHT5)        THEN
+          KOBTYP = NSATEM
+          KCDTYP = NGTHRB
+
+!*          3.2.4       (3,129)  - TRMM
+
+        ELSEIF(KBSUBT.EQ.NBSSSTTR)        THEN
+          KOBTYP = NSATEM
+          KCDTYP = NSSMI
+
+!*          3.2.5       (3,130)  - TMI
+
+        ELSEIF(KBSUBT.EQ.NBSSSTTI)        THEN
+          KOBTYP = NSATEM
+          WRITE(NOUT,'(''0ERROR IN SUBROUTINE BUF2CMAT'')')
+          WRITE(NOUT,'('' UNKNOWN CMA CODE TYPE'')')
+          WRITE(NOUT,'('' BUFR TYPE    = '',I10)') KBTYP
+          WRITE(NOUT,'('' BUFR SUBTYPE = '',I10)') KBSUBT
+          CALL ENDRUN
 
 !*          3.3         (3,161)  - PAOB
 
@@ -417,7 +457,7 @@
 
       ELSEIF(KBTYP.EQ.NBOTERS1)            THEN
         KOBTYP = NSCATT
-        IF(KBSUBT.EQ.NBERST03)                THEN  
+        IF(KBSUBT.EQ.NBERST03)               THEN
           KOBTYP = NSATEM
         ENDIF
 
@@ -436,7 +476,7 @@
         ELSEIF(KBSUBT.EQ.NBERST03)        THEN
           KCDTYP = NSSMI
 
-!*          6.4                  - NOT KNOWN BUFR SUBTYPE
+!*          6.5                  - NOT KNOWN BUFR SUBTYPE
 
         ELSE  
           WRITE(NOUT,'(''0ERROR IN SUBROUTINE BUF2CMAT'')')

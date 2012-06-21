@@ -42,6 +42,7 @@
 !        R. El Khatib : 98-04-02 - Cleanup ALADIN
 !        E. Holm    : 97-11-28 - Ozone included
 !        M.Hamrud   : 98-03-01 - Attempt at making understandable
+!        E.Andersson: 98-07-06 - TOVS control variable
 
 !     ------------------------------------------------------------------
 
@@ -51,7 +52,7 @@
      &            SPSPD    ,SPSVD    ,SPSV     ,SPSP     ,SPOR
       USE YEMSP    , ONLY : SPUB     ,SPVB
       USE YOMCT0   , ONLY : NCONF    ,LGUESS   ,LSIMOB   ,LELAM
-      USE YOMVAR   , ONLY : NUPTRA   ,LAVCGL
+      USE YOMVAR   , ONLY : NUPTRA   ,LAVCGL   ,LTOVSCV
       USE YOMPHY   , ONLY : LREASUR
       USE YOMCVA   , ONLY : NVADIM   ,VAZX
       USE YOMMP    , ONLY : NPSP
@@ -61,13 +62,18 @@
       USE YEMECAIN , ONLY : ECAIN    ,ECAININ
       USE YOMIOMI  , ONLY : LWARM
       USE YOMSENS  , ONLY : LOROCTV
-      IMPLICIT LOGICAL(L)
+      USE YOMTVRAD , ONLY : TOVSCVX
+
+      IMPLICIT NONE
+      INTEGER, INTENT(IN) :: KULOUT
 
       INTERFACE
 #include "suspec.h"
 #include "sugridf.h"
       END INTERFACE
 
+      LOGICAL LLINOR,LLSPOR,LLFIRST
+      INTEGER JLEV
 !      ----------------------------------------------------------------
 
 !*       1.    Set spectral arrays and control variable to 0
@@ -84,6 +90,7 @@
       ELSE
         SPA2(:,:)=-99999.
       ENDIF
+      IF(LTOVSCV) TOVSCVX(:,:)=0.
 
       VAZX%LOCAL(:)=0.
 
@@ -164,6 +171,10 @@
           CALL CAININ (VAZX)
         ENDIF
       ELSEIF(NCONF.EQ.131.AND..NOT.LSIMOB.AND.NUPTRA.NE.0) THEN
+! These calls will not produce correct values for TOVSCVX (TOVS control
+! variable) but it does not matter. The table to un-sort VAZX to form
+! TOVSCVX has not been set yet, it requires mkglobstab to be called first. 
+! Proper TOVSCVX will be created in sim4d.
         IF (LELAM) THEN
           CALL ECAIN(VAZX)
         ELSE

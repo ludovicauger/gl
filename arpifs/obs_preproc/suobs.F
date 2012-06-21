@@ -25,7 +25,7 @@
 !        SUOBSORT- SET UP ROBSERVATION SORTING
 !        DEPERERR- DEFINE OBS. PERSISTENCE ERRORS (COH-Lib)
 !        PREAMB  - RUN DESCRIPTION
-!        IYMD2C  - YYYYMMDD to Centurey Date (ECLIB)
+!        IYMD2CD - YYYYMMDD to Centurey Date (ECLIB)
 !        SUOBA   - READ OBSERVATIONS INTO MEMORY
 !        OBATABS - OBSERVATION TABLES
 !        SUSTDO  - SET OBS SDT ERRORS
@@ -54,6 +54,7 @@
       USE YOMCT0   , ONLY : LCANARI  ,NCONF    ,LMESSP
       USE YOMANA   , ONLY : NANDAT
       USE YOMCST   , ONLY : RPI      ,RG
+      USE YOMVAR   , ONLY : LBGOBS
       USE YOMCOSJO , ONLY : LTC      ,LAUSC    ,LATSC    ,LRSVCZ
       USE YOMECTAB , ONLY : NTSLPT   ,NTSLTOB  ,NTSLTOBOFF,NTSLTOV  ,
      &            NTSLTOVOFF,NTSLNTV  ,NTSLNTVOFF,NTSLSCA  ,NTSLSCAOFF,
@@ -66,7 +67,7 @@
      &       ,IOBNTV,IOFFNTV,IOBSCA,IOFFSCA
      &       ,JTSLOT
       REAL ZHOUPDAY,ZDAYPYEA
-      INTEGER IYMD2C
+      INTEGER IYMD2CD,IRET
 
 !     ------------------------------------------------------------------
 !*       1.       PRE-SET OBSERVATION PROCESSING
@@ -105,7 +106,8 @@
 !*       1.3   define obs. persistence errors
 
       ZHOUPDAY=24.
-      IANCDY=IYMD2C(NANDAT)
+      IANCDY=IYMD2CD(NANDAT,IRET)
+      IF(IRET.NE.0) CALL ABOR1('SUOBS:CALL TO IYMD2CD FAILED')
       ZDAYPYEA=365.25
       CALL DEPERERR(ZHOUPDAY,RPI,IANCDY,ZDAYPYEA,RG)
 
@@ -143,7 +145,7 @@
 
 !*       2.2   CREATE GLOBAL OBSERVATION TABLES
 
-      IF (LMESSP.AND.LECFIO) CALL MKGLOBSTAB
+      IF ( LMESSP .AND. LECFIO ) CALL MKGLOBSTAB
 
 !*       2.3   MODIFICATION OF THE OBS. ERROR VARIANCES
 
@@ -153,7 +155,7 @@
 !*       3.       SPECIAL SET UPS FOR RADIANCES
 !                 -----------------------------
 
-      IF(NOBTOV.NE.0 ) CALL SURAD
+      IF(NOBTOV.NE.0 .OR. LBGOBS) CALL SURAD
 
 !     ------------------------------------------------------------------
 !*       4.       SET UPS FOR OBSERVATION ERROR CORRELATION

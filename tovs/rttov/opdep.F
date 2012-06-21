@@ -1,5 +1,5 @@
-      SUBROUTINE OPDEP(KCHAN,KPROF,KNCHPF,KSAT,OPDP,OPDPREF,
-     *                 SQQ,XXM,XXW,XXO)
+      SUBROUTINE OPDEP(KNPF,KCHAN,KPROF,KNCHPF,KSAT,OPDP,OPDPREF,SQQ,
+     * SQQA,SQQO,XXM,XXW,XXO)
 C
 C**** *OPDEP* - CALCULATE OPTICAL DEPTHS.
 C
@@ -10,14 +10,19 @@ C          AND PROFILES FROM EVERY PRESSURE LEVEL TO SPACE.
 C
 C**   INTERFACE.
 C     ----------
-C          *CALL* *OPDEP(KCHAN,KPROF,KNCHPF,KSAT,OPDP,SQQ,XXM,XXW,XXO)*
+C *CALL* *OPDEP(KNPF,KCHAN,KPROF,KNCHPF,KSAT,OPDP,SQQ,SQQA,SQQO,XXM,XXW,XXO)*
+C               *KNPF*  -  INPUT NUMBER OF PROFILES
 C               *KCHAN* -  INPUT ARRAY OF CHANNEL INDICES FOR EACH RAD
 C               *KPROF* -  INPUT ARRAY OF PROFILE INDICES FOR EACH RAD
 C               *KNCHPF* - INPUT NUMBER OF RADIANCES (CHANS * PROFS).
 C               *KSAT*   - INPUT SATELLITE INDEX.
 C               *OPDP*   - OUTPUT OPTICAL DEPTHS.
+C               *OPDPREF*- RETAINS OLD OPDEP VALUES FOR TL/AD/K
 C               *SQQ*    - SQRT OF (SECANT(VIEW PATH AT SURFACE) *
 C                          TOTAL COLUMN WV ABOVE EACH LEVEL)
+C               *SQQA*   - PATH*(TOTAL COLUMN WV ABOVE EACH LEVEL)
+C               *SQQO*   - SQRT OF (SECANT(VIEW PATH AT SURFACE) *
+C                          TOTAL COLUMN OZONE ABOVE EACH LEVEL)
 C               *XXM*    - FUNCTIONS OF PROFILE FOR MIXED GAS CALC.
 C               *XXW*    - FUNCTIONS OF PROFILE FOR WATER VAP CALC.
 C               *XXO*    - FUNCTIONS OF PROFILE FOR OZONE CALC.
@@ -46,7 +51,9 @@ C     --------------
 C          04/03/92. CHANGE TO +VE OPT DEP AND ADD TRAPS
 C          04/09/92. FOR VERSION 2. MOVE IO TO ARGUMENTS, ADD SAT INDEX,
 C                    CHANGE INNER LOOPS (FASTER).
-C          15/08/97  CORRECT BUG IN CHECK OF +VE OPT DEP, K, TL, AD (ERIK)
+C          7/7/97   ADDED OZONE, EXTENDED WATER VAPOUR 
+C         15/8/97   Correct bug in adjoint of OPDEP (Erik)
+C         6/7/98    Improved vectorisation of routines (Roger)
 C
       IMPLICIT LOGICAL(L),CHARACTER*8(C)
 C
@@ -59,116 +66,109 @@ C          SEE *COMMON* DECK.
 #include "taucfn.h"
 #include "xxtau.h"
 C
-      REAL ZOPDP(NJPCHPF,NJPLEV)
-      INTEGER KCHAN(*),KPROF(*)
+      INTEGER, INTENT(IN) :: KNCHPF
+      INTEGER, INTENT(IN) :: KCHAN(KNCHPF),KPROF(KNCHPF)
+      REAL ZOPDP(KNCHPF,NJPLEV)
+      OPDP(:,:) = 0.0
+      OPDPA(:) = 0.0
 C
 C     -----------------------------------------------------------------
-C*         1.   CALCULATE GASEOUS OPTICAL DEPTHS (* -1).
-C               --------- ------- ------- ------ -------
- 100  CONTINUE
-      OPDP(:,:)=0.
+C*         1.   CALCULATE LAYER GASEOUS OPTICAL DEPTHS (* -1).
+C               --------- ----- ------- ------- ------ -------
+      DO J=1,KNCHPF
+        ICH=KCHAN(J)
+        IPF=KPROF(J)
+        DO JL=1,JPLEV
+          IF(ICH.LE.JPHIR+JPMSU+JPSSU)THEN
+            SQQQ = SQQ(JL,IPF)             ! HIRS PREDICTORS
+            ZXW5 = XXW(JL,IPF,5)
+            ZXW6 = XXW(JL,IPF,6)
+            ZXW7 = XXW(JL,IPF,7)
+          ELSE
+            SQQQ = SQQA(JL,IPF)            ! AMSU PREDICTORS
+            ZXW5 = XXW(JL,IPF,5)/SQTPTH(IPF)
+            ZXW6 = XXW(JL,IPF,6)/SQTPTH(IPF)
+            ZXW7 = XXW(JL,IPF,7)/SQTPTH(IPF)
+          ENDIF
 C
 C*         1.1  UNIFORMLY MIXED GASES
 C
-      DO 111 J=1,KNCHPF
-           OPDPA(J)=0.
- 111  CONTINUE
-      DO 113 J=1,KNCHPF
-           ICH=KCHAN(J)
-           IPF=KPROF(J)
-           DO 112 JL=1,JPLEV
-                ZOPDP(J,JL)=
-     *               CFM(1,JL,ICH,KSAT)*XXM(1,JL,IPF)+
-     *               CFM(2,JL,ICH,KSAT)*XXM(2,JL,IPF)+
-     *               CFM(3,JL,ICH,KSAT)*XXM(3,JL,IPF)+
-     *               CFM(4,JL,ICH,KSAT)*XXM(4,JL,IPF)+
-     *               CFM(5,JL,ICH,KSAT)*XXM(5,JL,IPF)+
-     *               CFM(6,JL,ICH,KSAT)*XXM(6,JL,IPF)+
-     *               CFM(7,JL,ICH,KSAT)*XXM(7,JL,IPF)+
-     *               CFM(8,JL,ICH,KSAT)*XXM(8,JL,IPF)+
-     *               CFM(9,JL,ICH,KSAT)*XXM(9,JL,IPF)+
-     *               CFM(10,JL,ICH,KSAT)
- 112       CONTINUE
- 113  CONTINUE
-      DO 116 JL=1,JPLEV
-           DO 114 J=1,KNCHPF
-                OPDPA(J)=OPDPA(J)+ZOPDP(J,JL)
-                OPDP(J,JL)=OPDPA(J)
- 114       CONTINUE
- 116  CONTINUE
+          ZOPDP(J,JL)=
+     *               CFM(JL,ICH,KSAT,1)*XXM(JL,IPF,1)+
+     *               CFM(JL,ICH,KSAT,2)*XXM(JL,IPF,2)+
+     *               CFM(JL,ICH,KSAT,3)*XXM(JL,IPF,3)+
+     *               CFM(JL,ICH,KSAT,4)*XXM(JL,IPF,4)+
+     *               CFM(JL,ICH,KSAT,5)*XXM(JL,IPF,5)+
+     *               CFM(JL,ICH,KSAT,6)*XXM(JL,IPF,6)+
+     *               CFM(JL,ICH,KSAT,7)*XXM(JL,IPF,7)+
+     *               CFM(JL,ICH,KSAT,8)*XXM(JL,IPF,8)+
+     *               CFM(JL,ICH,KSAT,9)*XXM(JL,IPF,9)+
+     *               CFM(JL,ICH,KSAT,10)
 C
 C*         1.2  WATER VAPOUR
 C
-      DO 121 J=1,KNCHPF
-           OPDPA(J)=0.
- 121  CONTINUE
-      DO 123 J=1,KNCHPF
-           ICH=KCHAN(J)
-           IPF=KPROF(J)
-           DO 122 JL=NLEVW,JPLEV             ! NOTE START LEVEL
-                ZOPDP(J,JL)=SQQ(JL,IPF)*(
-     *               CFW(1,JL,ICH,KSAT)*XXW(1,JL,IPF)+
-     *               CFW(2,JL,ICH,KSAT)*XXW(2,JL,IPF)+
-     *               CFW(3,JL,ICH,KSAT)*XXW(3,JL,IPF)+
-     *               CFW(4,JL,ICH,KSAT)*XXW(4,JL,IPF)+
-     *               CFW(5,JL,ICH,KSAT)*XXW(5,JL,IPF)+
-     *               CFW(6,JL,ICH,KSAT)*XXW(6,JL,IPF)+
-     *               CFW(7,JL,ICH,KSAT)*XXW(7,JL,IPF)+
-     *               CFW(8,JL,ICH,KSAT)*XXW(8,JL,IPF)+
-     *               CFW(9,JL,ICH,KSAT)*XXW(9,JL,IPF)+
-     *               CFW(10,JL,ICH,KSAT) )
- 122       CONTINUE
- 123  CONTINUE
-      DO 126 JL=NLEVW,JPLEV             ! NOTE START LEVEL
-           DO 124 J=1,KNCHPF
-                OPDPA(J)=OPDPA(J)+ZOPDP(J,JL)
-                OPDP(J,JL)=OPDP(J,JL)+OPDPA(J)
- 124       CONTINUE
- 126  CONTINUE
+          ZOPDP(J,JL)=ZOPDP(J,JL)+SQQQ*(
+     *               CFW(JL,ICH,KSAT,1)*XXW(JL,IPF,1)+
+     *               CFW(JL,ICH,KSAT,2)*XXW(JL,IPF,2)+
+     *               CFW(JL,ICH,KSAT,3)*XXW(JL,IPF,3)+
+     *               CFW(JL,ICH,KSAT,4)*XXW(JL,IPF,4)+
+     *               CFW(JL,ICH,KSAT,5)*ZXW5+
+     *               CFW(JL,ICH,KSAT,6)*ZXW6+
+     *               CFW(JL,ICH,KSAT,7)*ZXW7+
+     *               CFW(JL,ICH,KSAT,8)*XXW(JL,IPF,8)+
+     *               CFW(JL,ICH,KSAT,9)*XXW(JL,IPF,9)+
+     *               CFW(JL,ICH,KSAT,10) )
 C
-C*         1.3  OZONE
+C*         1.3  OZONE  (only for HIRS channels)
 C
-      DO 136 J=1,KNCHPF
-           ICH=KCHAN(J)
-           IPF=KPROF(J)
-           DO 134 JL=1,JPLEV
-               OPDP(J,JL)=OPDP(J,JL)+
-     *         XXO(1,IPF)*(1.+XPATH1(IPF)*
-     *         CFO(3,JL,ICH,KSAT))*CFO(1,JL,ICH,KSAT)+
-     *         XXO(2,IPF)*(1.+XPATH1(IPF)*
-     *         CFO(4,JL,ICH,KSAT))*CFO(2,JL,ICH,KSAT)
- 134       CONTINUE
- 136  CONTINUE
-C
+          IF(ICH.LT.JPHIR) THEN
+            ZOPDP(J,JL)=ZOPDP(J,JL)+SQQO(JL,IPF)*(
+     *               CFO(JL,ICH,KSAT,1)*XXO(JL,IPF,1)+
+     *               CFO(JL,ICH,KSAT,2)*XXO(JL,IPF,2)+
+     *               CFO(JL,ICH,KSAT,3)*XXO(JL,IPF,3)+
+     *               CFO(JL,ICH,KSAT,4)*XXO(JL,IPF,4)+
+     *               CFO(JL,ICH,KSAT,5)*XXO(JL,IPF,5)+
+     *               CFO(JL,ICH,KSAT,6)*XXO(JL,IPF,6)+
+     *               CFO(JL,ICH,KSAT,7)*XXO(JL,IPF,7)+
+     *               CFO(JL,ICH,KSAT,8)*XXO(JL,IPF,8)+
+     *               CFO(JL,ICH,KSAT,9)*XXO(JL,IPF,9)+
+     *               CFO(JL,ICH,KSAT,10) )
+          ENDIF
+        ENDDO      ! End of level loop
+      ENDDO    ! End of channel/profile loop
+
+      DO JL=1,JPLEV
+        DO J=1,KNCHPF
+          ICH=KCHAN(J)
 C     -----------------------------------------------------------------
-C*         2.   APPLY GAMMA CORRECTIONS AND CHANGE TO +VE OPT DEPTH.
+C          2.   COMPUTE LAYER TO SPACE OPTICAL DEPTHS
+C               ------- ----- -- ----- ------- ------
+          OPDPA(J) = OPDPA(J) + ZOPDP(J,JL)
+          OPDP(J,JL) = OPDP(J,JL) + OPDPA(J)
+C     -----------------------------------------------------------------
+C*         3.   APPLY GAMMA CORRECTIONS AND CHANGE TO +VE OPT DEPTH.
 C               ----- ----- ----------- --- ------ -- --- --- ------
- 200  CONTINUE
-      DO 220 J=1,KNCHPF
-           ICH=KCHAN(J)
-           DO 210 JL=1,JPLEV
-                OPDP(J,JL)=-OPDP(J,JL)*GAMMA(ICH,KSAT)
- 210       CONTINUE
- 220  CONTINUE
-C                    CHECK FOR REASONABLE VALUE
-C                    SAVE OLD OPDP-VALUE IN OPDPREF FOR USE IN AD,K,TL
-      OPDPREF(:,:)=OPDP(:,:)
-      DO 240 JL=1,JPLEV
-           DO 230 J=1,KNCHPF
-                IF (JL.EQ.1) THEN
-                     IF(OPDP(J,JL).LT.0.) THEN
-                       OPDP(J,JL)=0.
-                     ENDIF
-                ELSE
-                     IF(OPDP(J,JL).LT.OPDP(J,JL-1)) THEN
-                       OPDP(J,JL)=OPDP(J,JL-1)
-                     ENDIF
-                ENDIF
- 230       CONTINUE
- 240  CONTINUE
+          OPDP(J,JL)=-OPDP(J,JL)*GAMMA(ICH,KSAT)
+C               save old opdp-value in opdpref for use in ad,k,tl
+          OPDPREF(J,JL) = OPDP(J,JL)
+C     ------------------------------------------------------------------
+C          4.  CHECK FOR REASONABLE VALUE
+C              ----- --- ---------- -----
+          IF(JL.EQ.1) THEN
+            IF(OPDP(J,JL).LT.0.) THEN
+              OPDP(J,JL)=0.
+            ENDIF
+          ELSE
+            IF(OPDP(J,JL).LT.OPDP(J,JL-1)) THEN
+              OPDP(J,JL)=OPDP(J,JL-1)
+            ENDIF
+          ENDIF
 C
+        ENDDO    ! End of channel/profile loop
+      ENDDO      ! End of level loop
+C 
 C     -----------------------------------------------------------------
-C*         3.   LIQUID WATER (MICROWAVE CHANNELS).
+C*         4.   LIQUID WATER (MICROWAVE CHANNELS).
 C               ------ ----- ---------- ---------
 C               NOT YET CODED.
 C
@@ -176,6 +176,3 @@ C     -----------------------------------------------------------------
 C
       RETURN
       END
-
-
-

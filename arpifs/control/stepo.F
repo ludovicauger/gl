@@ -23,7 +23,6 @@
       USE YOMFPSP  , ONLY : SPAFP    ,SPBFP    ,SPDFP
       USE YOMAUXB  , ONLY : NLENAUXB ,GAUXBUF
       USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
-      USE YOMMPAUX , ONLY : TIMARI
       USE YOMTEND  , ONLY : NTNDPNT
 
 #ifdef DOC
@@ -189,10 +188,7 @@
 !              ----------------------------------
 
       IF(CDCONF(1:1).NE.'0')THEN
-        CALL USER_CLOCK(PELAPSED_TIME=ZWT)
         CALL IOPACK(CDCONF(1:1))
-        CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZWT)
-        TIMARI(9)=TIMARI(9)+ZWT
       ENDIF
 
       IF (ALLOCATED(SPAUX)) THEN
@@ -228,10 +224,7 @@
       ENDIF
 
       IF(CDCONF(2:2).NE.'0') THEN
-        CALL USER_CLOCK(PELAPSED_TIME=ZWT)
         CALL LTINVH(CDCONF(2:2))
-        CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZWT)
-        TIMARI(2)=TIMARI(2)+ZWT
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -241,8 +234,6 @@
 
       IF(CDCONF(3:7).NE.'00000') THEN
 
-        CALL USER_CLOCK(PELAPSED_TIME=ZWT)
-        TIMARI(3)=TIMARI(3)-ZWT
         NTNDPNT=0
 
         IF(ALLOCATED(SPBFP)) THEN
@@ -306,8 +297,6 @@
             IF (LALLOPR) WRITE(NULOUT,9991) 'AFPBUF  '
           ENDIF
         ENDIF
-        CALL USER_CLOCK(PELAPSED_TIME=ZWT)
-        TIMARI(3)=TIMARI(3)+ZWT
 
       ENDIF
 
@@ -366,7 +355,6 @@
         IF (NCONF.EQ.1.AND.CDCONF(4:4).NE.'E'.AND.CDCONF(4:4).NE.'M'
      &       .AND.CDCONF(4:4).NE.'X')
      &    THEN
-          CALL USER_CLOCK(PELAPSED_TIME=ZWT)
           CALL ZODIA
           IF (LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP) THEN
             CALL POSDDH
@@ -374,8 +362,6 @@
           IF ( LSDDH .AND. LHDVRF ) THEN
             CALL CPCUVDH
           ENDIF
-          CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZWT)
-          TIMARI(8)=TIMARI(8)+ZWT
         ENDIF
 
       ENDIF
@@ -410,10 +396,7 @@
           ENDIF
         ENDIF
 
-        CALL USER_CLOCK(PELAPSED_TIME=ZWT)
         CALL LTDIRH(CDCONF(8:8))
-        CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZWT)
-        TIMARI(4)=TIMARI(4)+ZWT
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -435,10 +418,7 @@
           ENDIF
         ENDIF
 
-        CALL USER_CLOCK(PELAPSED_TIME=ZWT)
         CALL SPCH(CDCONF(9:9))
-        CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZWT)
-        TIMARI(5) = TIMARI(5) + ZWT
 
         IF (ALLOCATED(SPDFP).AND.CFPFMT.NE.'MODEL') THEN
           DEALLOCATE (SPDFP)

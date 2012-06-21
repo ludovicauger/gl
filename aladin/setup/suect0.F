@@ -40,13 +40,16 @@
 !        Modified : 97-01-02 by P. Le Moigne: setup of NGRSP (level of
 !                   packing for history files)
 !        Modified : 97-05-09 D. Dvorak: quadratic interpolation of LBC
+!        Modified : 98-11-20 C. Fischer: coupling in TL/AD models
+!        Modified : 99-03-17 C. Fischer: initialize switch lwrelsg
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULNAM
       USE YOMCT0   , ONLY : NCONF    ,LNHDYN
       USE YEMCT0   , ONLY : NLAM     ,NBICOU   ,NBICOT   ,NBICOQ   ,
      &            NBICOP   ,NBICPD   ,NBICVD   ,NECRIPL  ,NGRSP    ,
-     &            LEIOLS   ,LQCPL
+     &            LEIOLS   ,LQCPL    ,NECOAD   ,NECOTL   ,LE0COTA  ,
+     &            LEREADINI,LWRELSG
 
       IMPLICIT LOGICAL(L)
 #include "nemct0.h"
@@ -67,6 +70,12 @@
       NECRIPL= 1
       NGRSP  = 0
       LQCPL  = .FALSE.
+
+      NECOAD = 0
+      NECOTL = 0
+      LE0COTA = .FALSE.
+      LEREADINI = .TRUE.
+      LWRELSG = .FALSE.
 
       IF (LNHDYN) THEN
         NBICPD = 1
@@ -104,6 +113,9 @@
       ENDIF
       WRITE(UNIT=KULOUT,FMT='('' NECRIPL = '',I2)') NECRIPL
       WRITE(UNIT=KULOUT,FMT='('' NGRSP   = '',I2)') NGRSP
+      WRITE(KULOUT,*) ' == COUPLING SWITCHES IN TL/AD MODELS == '
+      WRITE(KULOUT,*) ' NECOAD = ',NECOAD,' NECOTL = ',NECOTL,
+     & ' LE0COTA = ',LE0COTA,' LWRELSG = ',LWRELSG
 !     ------------------------------------------------------------------
 
       RETURN

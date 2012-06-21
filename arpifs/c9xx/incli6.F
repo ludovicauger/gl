@@ -269,7 +269,7 @@
       INIV=0
 !  Land-sea mask
       CALL FACILE(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZLS,LLCOSP)
-      DO J=1,ILENT
+      DO J=1,ILENE
         ZLSR(J)=1.-ZLS(J)
       ENDDO
 !  Orography*g (if required for temperature)

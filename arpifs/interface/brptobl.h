@@ -12,7 +12,7 @@
 !               with NPSP.eq.1 has this 2D field in its memory.
 !               We then
 !               need to broadcast the pressure field coefficients to
-!               all processors within a B-set. (and NPROCA broadcasts
+!               all processors within a B-set. (and NPRTRV broadcasts
 !               occur simultaneously)
 
 
@@ -50,11 +50,10 @@
 
 
 
-      USE YOMCT0   , ONLY : NPROCB
-      USE YOMMP    , ONLY : NPRCIDS  ,MYSETB   ,MYSENDB  ,MYRECVB  ,NPSP
+      USE YOMCT0   , ONLY : NPRTRV
+      USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,MYSENDV  ,MYRECVV  ,NPSP
       USE YOMTAG   , ONLY : MTAGLM
       USE YOMMPI   , ONLY : MREALT
-      USE YOMMPAUX , ONLY : TIMCOM
 
 
       IMPLICIT LOGICAL (L)

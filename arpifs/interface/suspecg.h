@@ -7,8 +7,8 @@
       USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NFLEVL   ,NFLEVG   ,
      &            NSMAX    ,NSPECG   ,NSPEC2G  ,NSPEC2   ,NS3D     ,
      &            NS2D     ,LGPQ     ,LSPQ     ,LSPO3    ,LSPL     ,
-     &            LSPI     ,LGPQIN
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,NPRINTLEV,
+     &            LSPI     ,LGPQIN   ,NFPASS
+      USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,NPRTRW   ,
      &            LMESSP   ,LGPOROG
       USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
      &            CFNFGI   ,CFNANI
@@ -16,10 +16,11 @@
      &            NGRBLNSP ,NGRBD    ,NGRBO3
       USE YOMTAG   , ONLY : MTAGDISTSP
       USE YOMMPI   , ONLY : MINTET   ,MREALT
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETB   ,NSTRIN   ,
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETV   ,NSTRIN   ,
      &            NFLDIN   ,NINTYPE  ,NPROCM   ,NPTRLL   ,NBSETLEV ,
      &            NBSETSP  ,NCOMBFLEN
       USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
+      USE YOMVFP   , ONLY : LSPINT
 
 #ifdef DOC
 
@@ -77,8 +78,10 @@
 !        Modified 95-10-01 by M.Hamrud (F90 style passing of args.)
 !        Modified : 95-12-22 M.Hamrud    Change of ZREEL layout
 !        J.N Thepaut : 96-01-31 new option KFILE=6,7
-!        Modified 97-11-28 by E.Holm (Ozone included)
 !        M. Fisher : 97-05-01 Set PSPSV to zero
+!        Modified 97-11-28 by E.Holm (Ozone included)
+!        M. Hamrud : 98-05-20 Distribute GRIB decoding
+!        M.Hamrud  : 98-08-10 Internal int. from low to high resolution
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)

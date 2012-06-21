@@ -47,10 +47,6 @@
       IMPLICIT NONE
 
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
-
       REAL ZFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA,NTASKS)
       EXTERNAL TASKOBTL
       REAL ZTIME,ZTIME1,ZTIME2
@@ -63,7 +59,8 @@
 !*        FOR EACH SEPARATE TASK AND SOME ADDITONAL POINTERS
 !     ------------------------------------------------------------------
 
-      CALL USER_CLOCK(PELAPSED_TIME=ZTIME1)
+      CALL GSTATS(41,0)
+      
       ZFJO(1,:,:,:,:,:) = 0.0
       DO JTASK = 1,NTASKS
         DO JAREA = 1,NMXAREA
@@ -139,21 +136,22 @@
         CALL TASKOBTL(ZFJO)
       ENDIF
 
+      CALL GSTATS(41,1)
 !*    ------------------------------------------------------------------
 
 !*    2. CORRELATED OBSERVATION ERRORS
 !        -----------------------------
 
 !*      2.1. TIME CORRELATED SYNOP/DRIBU
-      IF(NTSLOTNO.EQ.NACTIM .AND. NACTIM.GT.1
-     &   .AND. NCONF/100.EQ.1) THEN
-        IF(LTC) CALL COMTC(ZFJO(1,1,1,1,1,1))
-      ENDIF
+      IF(NTSLOTNO.EQ.NACTIM .AND. NCONF/100.EQ.1) THEN
+        IF((NACTIM.GT.1.AND.LTC).OR.LAUSC.OR.LATSC) CALL GSTATS(91,0)
+        IF(NACTIM.GT.1.AND.LTC) CALL COMTC(ZFJO(1,1,1,1,1,1))
 
 !*      2.2. SPACE CORRELATED AIREP WIND/TEMPERATURE
-      IF(NTSLOTNO.EQ.NACTIM .AND. NCONF/100.EQ.1) THEN
+
         IF(LAUSC) CALL COMAUSC(ZFJO(1,1,1,1,1,1))
         IF(LATSC) CALL COMATSC(ZFJO(1,1,1,1,1,1))
+        IF((NACTIM.GT.1.AND.LTC).OR.LAUSC.OR.LATSC) CALL GSTATS(91,1)
       ENDIF
 
 !*    ------------------------------------------------------------------
@@ -206,10 +204,6 @@
 !*       NDIAG.NE.0 avoids print during GRTEST
 !        ---------------------------------------------------------
 
-      CALL USER_CLOCK(PELAPSED_TIME=ZTIME2)
-      ZTIME=ZTIME2-ZTIME1
-!!mf  IF(MOD(NSIM4D,10).EQ.0) WRITE(NULERR,*) ' OBSV TIMING: '
-!!mf &         ,MYPROC,ZTIME,(NOOPOT(J),J=1,10)
 
       IF(LPRTGOM) THEN
         IF(NCONF/100.EQ.1 .AND. NDIAG.NE.0 .AND.

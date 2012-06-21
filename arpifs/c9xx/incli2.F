@@ -206,7 +206,7 @@
       DO J=-1,0 
         CALL FACILE(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),LLCOSP)
       ENDDO
-      DO J=1,ILENT
+      DO J=1,ILENE
          ZLSR(J)=1.-ZRES(J,0)
       ENDDO
       IF (.NOT. LSOLV) THEN

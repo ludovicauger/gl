@@ -1,14 +1,13 @@
       SUBROUTINE ESPNORM1DM(PXLOC,KLEV,PS,PAVE,PMET,KFLEV,KFLSUR,
      &                      KLEVG,KFLEVG)
       
-      USE YOMMP    , ONLY : MYSETB   ,NPTRLL   ,MYPROC
+      USE YOMMP    , ONLY : MYSETV   ,NPTRLL   ,MYPROC
       USE YOMCT0   , ONLY : NPROC
       USE YOMDIM   , ONLY : NFLEVL   ,NMSMAX   ,NSMAX    ,
      &            NSPEC2   ,NUMP
       USE YEMDIM   , ONLY : NSECPL
       USE YOMLAP   , ONLY : MYMS
       USE YEMLAP   , ONLY : NESM0    ,NPME
-      USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
 !**** *ESPNORM1DM* - Compute norms in spectral space, for full-pos
@@ -58,7 +57,7 @@
 !     Modifications.
 !     --------------
 !        Original : 97-12-11
-!        Modified : 
+!        Modified : 98-12-09 C.Fischer phase with cy20 (mysetb -> mysetv)
 !     ------------------------------------------------------------------
 #endif
 
@@ -76,8 +75,8 @@
 !*      1. SET LOCAL VARIABLES
 !
       ILEVXL = NFLEVL
-      ILEV1 = NPTRLL(MYSETB)
-      ILEV2 = NPTRLL(MYSETB) + ILEVXL - 1
+      ILEV1 = NPTRLL(MYSETV)
+      ILEV2 = NPTRLL(MYSETV) + ILEVXL - 1
       ISNAX(:) = 0
       ISMAX(:) = 0
       ZSPL(:,:) = 0.

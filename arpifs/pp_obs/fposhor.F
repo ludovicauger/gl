@@ -171,7 +171,7 @@
       LOGICAL, ALLOCATABLE :: LL3D(:)
       INTEGER, ALLOCATABLE :: IHINTS(:), IDER(:)
 
-      CHARACTER, ALLOCATABLE :: CLP*16(:), CLD*12(:)
+      CHARACTER, ALLOCATABLE :: CLP(:)*16, CLD(:)*12
 
       INTERFACE
 #include "sc2rdg.h"

@@ -19,13 +19,22 @@ C                 KSTRON (Entree) ==> Sous-troncature non compactee;
 C                 KPUILA (Entree) ==> Puissance de laplacien;
 C                 KDMOPL (Entree) ==> Degre de modulation de KPUILA.
 C
+C     Remarque:  KSTRON egal a -1 est accepte; dans ce cas on indexera
+C                (pour chaque champ spectral ecrit) la sous-troncature
+C                effective sur la troncature et sur le nombre de bits
+C                par valeur compactee.
+C                 
+C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
       INTEGER KREP, KNUMER, KNGRIB, KNBPDG, KNBCSP, KSTRON, KPUILA
       INTEGER KDMOPL
 C
-      INTEGER IMINIM, IREP, IRANGC, ITRONC, J, INIMES, IRANG
+      INTEGER IMINIM, IREP, IRANGC, ITRONC, J, INIMES, IRANG, ITYPTR
+      INTEGER IPUILA
 C
       LOGICAL LLVERF
 C
@@ -35,7 +44,7 @@ C     1.  -  CONTROLES ET INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
       LLVERF=.FALSE.
-      IMINIM=MIN0 (1+KNGRIB,KNBPDG,KNBCSP,1+KSTRON,1+KDMOPL)
+      IMINIM=MIN (1+KNGRIB,2+KNBPDG,2+KNBCSP,2+KSTRON,1+KDMOPL)
       CALL FANUMU (KNUMER,IRANG)
 C
       IF (IRANG.EQ.0) THEN
@@ -44,10 +53,13 @@ C
       ELSEIF (IMINIM.LE.0) THEN
         IREP=-64
         GOTO 1001
+      ELSEIF (KNBPDG*KNBCSP.EQ.0) THEN
+        IREP=-64
+        GOTO 1001
       ELSEIF (KNGRIB.GT.2) THEN
         IREP=-96
         GOTO 1001
-      ELSEIF (MAX0 (KNBPDG,KNBCSP).GT.NBIMAX) THEN
+      ELSEIF (MAX (KNBPDG,KNBCSP).GT.NBIMAX) THEN
         IREP=-97
         GOTO 1001
       ELSEIF (IABS (KPUILA).GT.2**15-1) THEN
@@ -62,8 +74,12 @@ C
 C
       IRANGC=NUCADR(IRANG)
       ITRONC=MTRONC(IRANGC)
+      ITYPTR=NTYPTR(IRANGC)
 C
       IF (KSTRON.GE.ITRONC) THEN
+        IREP=-99
+        GOTO 1001
+      ELSEIF (ITYPTR.LT.0.AND.KSTRON.GE.(-ITYPTR)) THEN
         IREP=-99
         GOTO 1001
       ENDIF
@@ -71,23 +87,7 @@ C**
 C     2.  -  STOCKAGE DES NOUVEAUX PARAMETRES.
 C-----------------------------------------------------------------------
 C
-      IF (KPUILA.NE.NPUFLA(IRANG)) THEN
-C
-        IF (KPUILA.GT.0) THEN
-C
-          DO 201 J=1,ITRONC
-          FLAP1D(J,IRANG)=XLAP1D(J,0)**KPUILA
-  201     CONTINUE
-C
-        ELSEIF (KPUILA.LT.0) THEN
-C
-          DO 202 J=1,ITRONC
-          FLAP1D(J,IRANG)=XLAP1D(J,1)**(-KPUILA)
-  202     CONTINUE
-C
-        ENDIF
-C
-      ENDIF
+      IPUILA=NPUFLA(IRANG)
 C
       NFGRIB(IRANG)=KNGRIB
       NBFPDG(IRANG)=KNBPDG
@@ -96,6 +96,32 @@ C
       NPUFLA(IRANG)=KPUILA
       NMFDPL(IRANG)=KDMOPL
       IREP=0
+C
+C Appel a FAINOC pour interpreter les eventuels defauts
+C de -1 pris par NBFPDG, NBFCSP, NSTROF et NPUFLA en
+C IRANG-ieme position.
+C
+      CALL FAINOC ( IRANG )
+C
+      IF (KPUILA.NE.IPUILA) THEN
+        IPUILA=NPUFLA(IRANG)
+C
+        IF (IPUILA.GT.0) THEN
+C
+          DO 201 J=1,ITRONC
+          FLAP1D(J,IRANG)=XLAP1D(J,0)**IPUILA
+  201     CONTINUE
+C
+        ELSEIF (IPUILA.LT.0) THEN
+C
+          DO 202 J=1,ITRONC
+          FLAP1D(J,IRANG)=XLAP1D(J,1)**(-IPUILA)
+  202     CONTINUE
+C
+        ENDIF
+C
+      ENDIF
+C
 C**
 C    10.  -  PHASE TERMINALE : MESSAGERIE, AVEC "ABORT" EVENTUEL,
 C            VIA LE SOUS-PROGRAMME "FAIPAR" .

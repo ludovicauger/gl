@@ -65,7 +65,7 @@
       USE YOMANA   , ONLY : NANDAT   ,NANTIM
       USE YOMOBS   , ONLY : LINCREM
       USE YOMOBF   , ONLY : CCPREOBVN
-      USE YOMVAR   , ONLY : NUPTRA
+      USE YOMVAR   , ONLY : NUPTRA   ,LTOVSCV
       USE YOMLUN   , ONLY : NULOUT   ,NCMAFL   ,NULERR
       USE YOMCUN   , ONLY : CMAFILES ,NCMA_IO
       USE YOMANCS  , ONLY : NMDI
@@ -338,7 +338,7 @@
      &     .NOT.LTO1DVA.OR.
      &     .NOT.LTO1DSL.OR.
      &     .NOT.LTO1DUL.OR.
-     &          LTOBICO    )     THEN
+     &    (.NOT.LTOBICO .AND. LTOVSCV)    )     THEN
           CALL ABOR1('OBADAT: PROBLEM WITH TOVS OPTIONAL HEADER ')
         ENDIF
 

@@ -37,8 +37,10 @@
       USE YOMCMBDY , ONLY : NCMTBLN  ,NCMTBLNI ,NCMDEV2  ,NCMSYPC  ,
      &            NCMTELID ,NCMTETII ,NCMTELTI ,NCMTELNI ,NCMPILID ,
      &            NCMPITII ,NCMPILTI ,NCMPILNI ,NCMTORB  ,NCM1DVC  ,
-     &            NCMTORDE ,NCMTORBA ,NCM1DVCA ,NCMTORDEA,NCMSSRB  ,
-     &            NCMS1DVC ,NCMSSRDE ,NCMSCBAA ,NCMSCBIA ,NCMSCKP  ,
+     &            NCMTORDE ,NCMTORBA ,NCM1DVCA ,NCMTORDEA,
+     &            NCMSSRB  ,NCMS1DVC ,NCMSSRDE ,NCMSSCCF ,NCMSSCBW ,
+     &            NCMSSANP ,
+     &            NCMSCBAA ,NCMSCBIA ,NCMSCKP  ,
      &            NCMSCIRF ,NCMSCIRS ,NCMSCDIS
       USE YOMCOCTP , ONLY : NSYNOP   ,NSYNCT   ,NAIREP   ,NAIRCT   ,
      &            NSATOB   ,NSABCT   ,NDRIBU   ,NDRICT   ,NTEMP    ,
@@ -277,11 +279,18 @@
 !                 AT THE MOMENT THERE IS 1 ENTRY:
 !                 1. DATUM EVENTS (PART 2)
 !                 HOWEVER:
-!                   - IN CASE OF TOVS RADIANCE THERE ARE 3 MORE ENTRIES:
-!                 2. RADIANCE BIAS CORRECTION
-!                 3. 1D VAR RADIANCE COST
-!                 4. RADIANCE DEPARTURE
-!                   - IN CASE OF SSMI THERE ARE 3 MORE ENTRIES:
+!                   - IN CASE OF TOVS/ATOVS RADIANCE THERE ARE 3
+!                     MORE ENTRIES:
+!                     2. RADIANCE BIAS CORRECTION
+!                     3. 1D VAR RADIANCE COST
+!                     4. RADIANCE DEPARTURE
+!                   - IN CASE OF SSMI/TRMM THERE ARE 6 MORE ENTRIES:
+!                     2. RADIANCE BIAS CORRECTION
+!                     3. 1D VAR RADIANCE COST
+!                     4. RADIANCE DEPARTURE
+!                     5. CHANNEL CENTRE FREQUENCY
+!                     6. CHANNEL BAND WIDTH
+!                     7. ANTENNA POLARISATION
 
 
 !*          7.1.1 BODY LEN.
@@ -341,7 +350,7 @@
 
       NCMTORDE = 4
 
-!*          7.3   SATEM (ATOVS RADIANCE)
+!*          7.3   SATEM (LEVEL-1C RADIANCE)
 !                 AT THE MOMENT THERE ARE 4 ENTRIES:
 !                 1. DATUM EVENTS (PART 2)
 !                 2. RADIANCE BIAS CORRECTION
@@ -376,17 +385,20 @@
 
       NCMTORDEA= 4
 
-!*          7.4   SATEM (SSMI)
+!*          7.4   SATEM (SSMI/TRMM)
 !                 AT THE MOMENT THERE ARE 4 ENTRIES:
 !                 1. DATUM EVENTS (PART 2)
 !                 2. RADIANCE BIAS CORRECTION
 !                 3. 1D VAR RADIANCE COST
 !                 4. RADIANCE DEPARTURE
+!                 5. CHANNEL CENTRE FREQUENCY
+!                 6. CHANNEL BAND WIDTH
+!                 7. ANTENNA POLARISATION
 
 
 !*          7.4.1 BODY LEN.
 
-      NCMTBLN (  11,NSATEM) = 4
+      NCMTBLN (  11,NSATEM) = 7
       NCMTBLNI(  11,NSATEM) = 1
 
 !*          7.4.2 INTEGER PART
@@ -410,6 +422,18 @@
 !*          7.4.3.3 RADIANCE DEPARTURE
 
       NCMSSRDE = 4
+
+!*          7.4.3.4 CHANNEL CENTRE FREQUENCY
+
+      NCMSSCCF = 5
+
+!*          7.4.3.5 CHANNEL BAND WIDTH
+
+      NCMSSCBW = 6
+
+!*          7.4.3.6 ANTENNA POLARISATION
+
+      NCMSSANP = 7
 !*
 !-----------------------------------------------------------------------
 

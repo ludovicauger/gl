@@ -204,7 +204,7 @@
         IF(JK.GE.KLEV-1) CYCLE
         IK=JK
         ICALL=0
-        CALL CUADJTQ
+        CALL CUADJTQS
      &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
      &   , IK
      &   , ZPH5,     PTENH5,   PQSENH5,   LLFLAG,   ICALL)
@@ -400,7 +400,7 @@
             ZPH5(JL)=PAPH5(JL,JK)
           ENDDO
 
-          CALL CUADJTQAD
+          CALL CUADJTQSAD
      &     ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
      &     , IK
      &     , ZPH5,     ZTENH55,  ZQSENH55 

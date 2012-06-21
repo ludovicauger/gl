@@ -15,8 +15,7 @@
      &                    POREPORT,POHEADER,POBODYE ,
      &                    KOREPORT,KOHEADER,KOBODYE ,
      &                    POGLOCMA,KOGLOCMA,
-     &                    KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL ,
-     &                    KSATIDS ,KNOSATOB                          )
+     &                    KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL         )
 
 !**** SUBROUTINE MKCMASIN- SINGLE TASK (NON-MPP) MAKE CMA
 
@@ -83,7 +82,7 @@
      &            LSCATF   ,LSSMIF   ,LGEOSF   ,LAUXBF
       USE PARCMA   , ONLY : JPMXOCDL
       USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXOTP   ,NMXOCT   ,
-     &            NMXSATS  ,NMXBEL   ,NMXHEL   ,NMXCRL   ,NMXDCL
+     &            NMXBEL   ,NMXHEL   ,NMXCRL   ,NMXDCL
       USE YOMOCMA  , ONLY : LOCMAF   ,NMXROCML ,NMXOCMRL ,NMXROWS
       USE YOMSIM   , ONLY : LSIMULF  ,NMXGISML ,NMXGRSML ,NMXSRL
       USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
@@ -95,6 +94,7 @@
       USE YOMCIOD  , ONLY : CCMAIO
       USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NCMAIO   ,NIORQTYP ,
      &            NFILETYP
+      USE YOMNUMC  , ONLY : NMDI
 
 #include "implic.h"
       CHARACTER*14 CLUNIT
@@ -173,8 +173,6 @@
      & ,KCMREPL (NMXOCT ,NMXOTP )
 
      & ,KTABLE  (NMXROWS        )
-
-     & ,KSATIDS (NMXSATS        ) , KNOSATOB(NMXSATS)
 
 !-----------------------------------------------------------------------
 
@@ -301,12 +299,12 @@
           IBUFMEEO = ITBUFMNE 
         ENDIF
 
-!*          2.1.4       ATOVS DATA
+!*          2.1.4       LEVEL-1C RADIANCE DATA
 
         IATBUFMNS= IATBUFMNS + IBUFMESO
         IATBUFMNE= IATBUFMNE + IBUFMEEO
         IF(LATOVF(JSLOT))      THEN
-          CALL INIIBUFF(CDRUN,'ATOV OBS',
+          CALL INIIBUFF(CDRUN,'LEVEL-1C OBS',
      &     ISLOT,  
      &     PIGLOBUF,KIGLOBUF,IIGLBUFP ,
      &     KIBUFMEL,INOIBUFM,IATBUFMNS,IATBUFMNE)
@@ -327,7 +325,7 @@
           IBUFMEEO = IEBUFMNE 
         ENDIF
 
-!*          2.1.6       SSMI DATA
+!*          2.1.6       SSMI/TRMM DATA
 
         ISBUFMNS = ISBUFMNS + IBUFMESO
         ISBUFMNE = ISBUFMNE + IBUFMEEO
@@ -549,20 +547,12 @@
 
       INOSOLUT = 0
 
-!*          3.1.13      SAT. IDs AND NO.
-
-      DO J0 = 1 , NMXSATS
-        KSATIDS (J0) = 0
-        KNOSATOB(J0) = 0
-      ENDDO
-
 !*          3.1.14      INITIALISE CMA DDRS
 
       IF(.NOT.LBUFERIO)       THEN
         CALL CMADDR(ISLOT   ,
      &   POCMDDR1,KOCMDDR1,POCMDDR2,KOCMDDR2,
-     &   KCMPROR ,KCMREPE ,KCMREPL ,IMXCMARL, 
-     &   KSATIDS ,KNOSATOB                   )
+     &   KCMPROR ,KCMREPE ,KCMREPL ,IMXCMARL )
       ENDIF
 
 !*          3.2         SCAN BUFR MESSAGES
@@ -584,8 +574,7 @@
      &   POREPORT,POHEADER,POBODYE ,
      &   KOREPORT,KOHEADER,KOBODYE ,
      &   POGLOCMA,KOGLOCMA,IOCMAARL,IOGLCMAP,INOOCMAM,
-     &   IMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL ,
-     &   KSATIDS ,KNOSATOB                            )
+     &   IMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL  )
       ENDIF
 
 !*          3.3         SCAN SIMULATED OBS. MESSAGES
@@ -600,8 +589,7 @@
      &   POREPORT,POHEADER,POBODYE ,
      &   KOREPORT,KOHEADER,KOBODYE ,
      &   POGLOCMA,KOGLOCMA,IOCMAARL,IOGLCMAP,INOOCMAM,
-     &   IMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL ,
-     &   KSATIDS ,KNOSATOB                            )
+     &   IMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL  )
       ENDIF
 
 !*          3.4         SCAN OLD CMA OBS. MESSAGES
@@ -615,8 +603,7 @@
      &   POREPORT,POHEADER,POBODYE ,
      &   KOREPORT,KOHEADER,KOBODYE ,
      &   POGLOCMA,KOGLOCMA,IOCMAARL,IOGLCMAP,INOOCMAM,
-     &   IMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL ,
-     &   KSATIDS ,KNOSATOB                            )
+     &   IMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL  )
       ENDIF
 
 !*          3.5         OUTPUTS/STATISTICS
@@ -641,8 +628,7 @@
         ENDIF
         CALL CMADDR(ISLOT   ,
      &   POCMDDR1,KOCMDDR1,POCMDDR2,KOCMDDR2,
-     &   KCMPROR ,KCMREPE ,KCMREPL ,IMXCMARL, 
-     &   KSATIDS ,KNOSATOB                   )
+     &   KCMPROR ,KCMREPE ,KCMREPL ,IMXCMARL )
         IF(LOPRCMD)     THEN
           CALL PRTDDR('DDR 1',POCMDDR1,KOCMDDR1)
           CALL PRTDDR('DDR 2',POCMDDR2,KOCMDDR2)
@@ -725,10 +711,10 @@
           CALL FINIBUFF(CDRUN,'TOVS OBS',ISLOT)
         ENDIF
 
-!*          4.1.4       INPUT ATOVS BUFR FILE
+!*          4.1.4       INPUT LEVEL-1C BUFR FILE
 
         IF(LATOVF(JSLOT))      THEN
-          CALL FINIBUFF(CDRUN,'ATOV OBS',ISLOT)
+          CALL FINIBUFF(CDRUN,'LEVEL-1C OBS',ISLOT)
         ENDIF
 
 !*          4.1.5       INPUT ERS BUFR FILE
@@ -737,7 +723,7 @@
           CALL FINIBUFF(CDRUN,'SCAT OBS',ISLOT)
         ENDIF
 
-!*          4.1.6       INPUT SSMI BUFR FILE
+!*          4.1.6       INPUT SSMI/TRMM BUFR FILE
 
         IF(LSSMIF(JSLOT))      THEN
           CALL FINIBUFF(CDRUN,'SSMI OBS',ISLOT)

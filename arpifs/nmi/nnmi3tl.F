@@ -12,7 +12,7 @@
       USE YOMCT1   , ONLY : N1SDI
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
       USE YOMLAP   , ONLY : NASM0    ,NSTREL   ,NSPZERO
-      USE YOMMP    , ONLY : MYSETA   ,NPROCM   ,NUMVMO   ,NPSP
+      USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
 
 #ifdef DOC
 
@@ -166,7 +166,7 @@
 !*       1.    SAVE STATE VARIABLES.
 !              ---------------------
 
-        IF (MYSETA.EQ.NPROCM(0)) THEN
+        IF (MYSETW.EQ.NPROCM(0)) THEN
           SPVOR(1:NFLEVL,NASM0(0))= 0.
           SPDIV(1:NFLEVL,NASM0(0))= 0.
         ENDIF
@@ -176,7 +176,7 @@
         ZQ  (1:NFLEVL,:)= SPQ  (1:NFLEVL,:)
 
         IF (NPSP.EQ.1) THEN
-          IF (MYSETA.EQ.NPROCM(0)) THEN
+          IF (MYSETW.EQ.NPROCM(0)) THEN
             DO JN=0,NSMAX
               SPSP(NSPZERO(JN))=0. 
             ENDDO
@@ -197,7 +197,7 @@
         CALL STEPOTL(CLCONA)
 
         IF (NTMAX.EQ.NSMAX) THEN
-          IF (MYSETA.EQ.NPROCM(0)) THEN
+          IF (MYSETW.EQ.NPROCM(0)) THEN
             SPVOR(1:NFLEVL,NASM0(0))= 0.
             SPDIV(1:NFLEVL,NASM0(0))= 0.
           ENDIF
@@ -265,7 +265,7 @@
             ENDIF
           ENDIF
         ENDIF
-        IF (MYSETA.EQ.NPROCM(0)) THEN
+        IF (MYSETW.EQ.NPROCM(0)) THEN
           SPVOR(1:NFLEVL,NASM0(0))= 0.
           SPDIV(1:NFLEVL,NASM0(0))= 0.
         ENDIF

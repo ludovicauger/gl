@@ -83,7 +83,7 @@
 
 !           3.1   ARRAY LENGTH
 
-        ND1DQI = 10
+        ND1DQI = 20
         ND1DQS = 1000
 
 !           3.2   ALLOCATE THE ARRAYS

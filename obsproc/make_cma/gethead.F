@@ -51,10 +51,12 @@
       USE YOMCMA   , ONLY : NMXHEL   ,NO1DVLV  ,NO1DVVA  ,NO1DVLVA ,
      &            NO1DVLVS ,NO1DVVAS ,NOMODUV  ,NOMODSV  ,LMODPRF  ,
      &            LMPSYNOP ,LMPAIREP ,LMPSATOB ,LMPDRIBU ,LMPTEMP  ,
-     &            LMPPILOT ,LMPSATEM ,LMPPAOB  ,LMPSCAT  ,LTOVSOH  ,
-     &            LTOPASS  ,LTO1DVA  ,LTO1DSL  ,LTO1DUL  ,LTOBICO  ,
-     &            LSSMIOH  ,LSSPASS  ,LSS1DVA  ,LATOVOH  ,LATPASS  ,
-     &            LAT1DSL  ,LAT1DUL  ,LATBICO
+     &            LMPPILOT ,LMPSATEM ,LMPPAOB  ,LMPSCAT  ,
+     &            LTOVSOH  ,LTOPASS  ,LTO1DVA  ,LTO1DSL  ,LTO1DUL  ,
+     &                      LTOBICO  ,
+     &            LSSMIOH  ,LSSPASS  ,LSS1DVA  ,LSS1DSL  ,LSS1DUL  ,
+     &            LATOVOH  ,LATPASS  ,LAT1DVA  ,LAT1DSL  ,LAT1DUL  ,
+     &                      LATBICO
       USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,
      &            R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,
      &            RTICE    ,RMDI     ,EPSMAC
@@ -82,9 +84,11 @@
      &            NCM1DAME ,NCM1DBTO ,NCM1DATO ,NCM1DBCP ,NCM1DACP ,
      &            NCM1DBCA ,NCM1DACA ,NCM11DL  ,NCM1BCP1 ,NCM1BCP2 ,
      &            NCM1BCP3 ,NCM1BCP4 ,NCM1BCP5 ,NCM1BCP6 ,NCM1BCP7 ,
-     &            NCM1BCP8 ,NCMSOEA  ,
-     &            NCMCHUA  ,NCMDPTA  ,NCMSLCA  ,NCMVS1A  ,NCMOZOA  ,
-     &            NCMVS2A  ,NCMPP1A  ,NCMCLCA  ,NCMVS3A  ,NCMLSQA  ,
+     &            NCM1BCP8 ,NCM1BCP9 ,NCM1BCP10,NCM1BCP11,NCM1BCP12,
+     &            NCM1BCP13,NCM1BCP14,NCM1BCP15,NCM1BCP16,
+     &            NCMSSIA  ,
+     &            NCMSCLA  ,NCMFOVA  ,NCMSTHA  ,NCMSAZA  ,NCMSABA  ,
+     &            NCMSOZA  ,NCMSOBA  ,NCMCLCA  ,NCMVS3A  ,NCMLSQA  ,
      &            NCMHLSA  ,NCMSKTA  ,NCMPP2A  ,NCMVS4A  ,NCM1DITA ,
      &            NCM1DERA ,NCM1DCUA ,NCM1DCU1A,NCM1DPFA ,NCM11DINA,
      &            NCM11DFIA,NCM11DSA ,NCM1DBPA ,NCM1DAPA ,NCM1DBSTA,
@@ -92,7 +96,9 @@
      &            NCM1DBMEA,NCM1DAMEA,NCM1DBTOA,NCM1DATOA,NCM1DBCPA,
      &            NCM1DACPA,NCM1DBCAA,NCM1DACAA,NCM11DLA ,NCM1BCP1A,
      &            NCM1BCP2A,NCM1BCP3A,NCM1BCP4A,NCM1BCP5A,NCM1BCP6A,
-     &            NCM1BCP7A,NCM1BCP8A
+     &            NCM1BCP7A,NCM1BCP8A,
+     &            NCM1BCP9A,NCM1BCP10A,NCM1BCP11A,NCM1BCP12A,
+     &            NCM1BCP13A,NCM1BCP14A,NCM1BCP15A,NCM1BCP16A
        USE YOMCMHDR , ONLY :
      &            NCMSCSAT ,NCMSCCNO ,NCMSCPFL ,NCMORNO  ,NCMSLNO  ,
      &            NCMPNAS  ,NCMTOS   ,NCMVSG   ,NCME1LA  ,NCME1LO  ,
@@ -107,7 +113,7 @@
      &            NCMIEREC ,NCM1BPS  ,NCM1BSTS ,NCM1B2TS ,NCM1B2QS ,
      &            NCM1BPWS ,NCM1BCLS ,NCM1BSUS ,NCM1BSVS ,NCM1A2QS ,
      &            NCM1APWS ,NCM1ACLS ,NCM1ASWS ,NCMSIPWS ,NCMSICLS ,
-     &            NCMSISWS
+     &            NCMSISWS ,NCMZAN
       USE YOMCMBDY , ONLY : NCMFBL   ,NCMFIBL  ,NCMRBLN  ,NCMRBIN  ,
      &            NCMTBLN  ,NCMTBLNI
       USE YOMIOD   , ONLY : NOUT
@@ -361,7 +367,8 @@
 
       ELSEIF(KOBTYP.EQ.NPILOT)       THEN
 
-!*          2.1.7       SATEM (SATEM/LOW RES.TOVS/HIGH RES.TOVS/SSMI)
+!*          2.1.7       SATEM (SATEM/LOW RES.TOVS/HIGH RES.TOVS/SSMI/
+!                              TRMM)
 
       ELSEIF(KOBTYP.EQ.NSATEM)       THEN
 
@@ -370,11 +377,11 @@
         IF(KCDTYP.EQ.NGTHR2.OR.
      &   KCDTYP.EQ.NGTHR1    )       THEN
 
-!*          2.1.7.2     HIGH RES. ATOVS
+!*          2.1.7.2     LEVEL-1C RADIANCES
 
         ELSEIF(KCDTYP.EQ.NGTHRB)      THEN
 
-!*          2.1.7.3     SSMI
+!*          2.1.7.3     SSMI/TRMM
 
         ELSEIF(KCDTYP.EQ.NSSMI )      THEN
 
@@ -491,10 +498,25 @@
 
       ELSEIF(KOBTYP.EQ.NSATEM)       THEN
 
-!*          2.2.7.1     SSMI
+!*          2.2.7.1     SSMI/TRMM
 
         IF(KCDTYP.EQ.NSSMI      )        THEN
           IF(LSSMIOH)                      THEN
+
+!*          2.2.7.1.0   MANDATORY PARAMETERS
+!                        1.     ORBIT NO.
+!                        2.     SCAN LINE NO.
+!                        3.     POSITION NUMBER ALONG SCAN
+!                        4.     TYPE OF SURFACE
+!                        5.     VERTICAL SIGNIFICANCE
+!                        6.     VERTICAL SIGNIFICANCE
+
+            PHEADER(IOFFSET+NCMORNO) = RMDI
+            PHEADER(IOFFSET+NCMSLNO) = RMDI
+            PHEADER(IOFFSET+NCMPNAS) = RMDI
+            PHEADER(IOFFSET+NCMTOS ) = RMDI
+            PHEADER(IOFFSET+NCMVSG ) = RMDI
+            PHEADER(IOFFSET+NCMZAN ) = RMDI
 
 !*          2.2.7.1.1   PASSED ON PARAMETERS
 !                        1.     ORBIT NO.
@@ -506,12 +528,7 @@
 !                       15.-23. SECOND EXTRA POINT/TIME PARAMETERS
 !                       23.-32. THIRD EXTRA POINT/TIME PARAMETERS
 
-            IF(LSSPASS)                         THEN
-              PHEADER(IOFFSET+NCMORNO) = RMDI
-              PHEADER(IOFFSET+NCMSLNO) = RMDI
-              PHEADER(IOFFSET+NCMPNAS) = RMDI
-              PHEADER(IOFFSET+NCMTOS ) = RMDI
-              PHEADER(IOFFSET+NCMVSG ) = RMDI
+            IF(LSSPASS)                 THEN
               PHEADER(IOFFSET+NCME1LA) = RMDI
               PHEADER(IOFFSET+NCME1LO) = RMDI
               PHEADER(IOFFSET+NCME1TQ) = RMDI
@@ -541,15 +558,15 @@
               PHEADER(IOFFSET+NCME3BT2)= RMDI
             ENDIF
 
-!*          2.2.7.1.2   1D VAR/SSMI RELATED PARAMETERS
-!                        1. SSMI SURFACE TYPE
+!*          2.2.7.1.2   1D VAR SSMI/TRMM RELATED PARAMETERS
+!                        1. SSMI/TRMM SURFACE TYPE
 !                        2. 1D VAR SURFACE TYPE QC
 !                        3. 1D VAR NO. OF ITERATIONS FOR CONVERGENCE
 !                        4. 1D VAR FAILURE INDICATOR
 !                        5. 1D VAR ESTIMATE OF SCATTERING
-!                        6. SSMI INDEPENDENT SCATTERING INDEX
+!                        6. SSMI/TRMM INDEPENDENT SCATTERING INDEX
 !                        7. 1D VAR ESTIMATE OF RAIN RATE      
-!                        8. SSMI INDEPENDENT ESTIMATE OF RAIN RATE
+!                        8. SSMI/TRMM INDEPENDENT ESTIMATE OF RAIN RATE
 !                        9. 1D VAR RETRIEVED ERROR FOR TPW
 !                       10. 1D VAR RETRIEVED ERROR FOR WIND SPEED
 !                       11. 1D VAR RETRIEVED ERROR FOR CLOUD LIQUIED
@@ -560,7 +577,7 @@
 !                       14. INDEPENDENT ESTIMATE OF ERROR FOR CLOUD
 !                           LIQUIED WATER PATH
 
-            IF(LSS1DVA)                         THEN
+            IF(LSS1DVA)               THEN
               PHEADER(IOFFSET+NCMSSMST)= RMDI
               PHEADER(IOFFSET+NCM1DSTQ)= RMDI
               PHEADER(IOFFSET+NCM1DNIT)= RMDI
@@ -595,7 +612,7 @@
 !                       - SSM/I INDEPENDENT ESTIMATED CL. LIQ. WATER
 !                       - SSM/I INDEPENDENT ESTIMATED 10M WIND SPEED
 
-            IF(LTO1DSL)                         THEN
+            IF(LSS1DSL)               THEN
               IPONIT1D = IOFFSET + NCM11DSS - 1
               PHEADER(IPONIT1D+NCM1BPS )= RMDI
               PHEADER(IPONIT1D+NCM1BSTS)= RMDI
@@ -623,7 +640,7 @@
 !                       6. CLOUD LIQUIED WATER (BACKGROUND)
 !                       7. CLOUD LIQUIED WATER (1D VAR ADJUSTED)
 
-            IF(LTO1DUL)                         THEN
+            IF(LSS1DUL)               THEN
               IPONIT1D = IOFFSET + NCM11DLS - 1
               DO JLEV = 1 , NO1DVLVS
                 ILEV = JLEV - 1
@@ -797,6 +814,14 @@
               PHEADER(IOFFSET+NCM1BCP6) = RMDI
               PHEADER(IOFFSET+NCM1BCP7) = RMDI
               PHEADER(IOFFSET+NCM1BCP8) = RMDI
+              PHEADER(IOFFSET+NCM1BCP9) = RMDI
+              PHEADER(IOFFSET+NCM1BCP10) = RMDI
+              PHEADER(IOFFSET+NCM1BCP11) = RMDI
+              PHEADER(IOFFSET+NCM1BCP12) = RMDI
+              PHEADER(IOFFSET+NCM1BCP13) = RMDI
+              PHEADER(IOFFSET+NCM1BCP14) = RMDI
+              PHEADER(IOFFSET+NCM1BCP15) = RMDI
+              PHEADER(IOFFSET+NCM1BCP16) = RMDI
             ENDIF
 
 !*          2.2.7.2.7   MODEL PROFILE
@@ -807,20 +832,20 @@
             ENDIF
           ENDIF
 
-!*          2.2.9       SATEM (HIGH RES. ATOVS)
+!*          2.2.9       SATEM (LEVEL-1C RADIANCES)
 
         ELSEIF(KCDTYP.EQ.NGTHRB)           THEN
           IF(LATOVOH)                         THEN
 
 !*          2.2.9.1     PASSED ON PAREMETERS
-!                        1. SOLAR ELEVATION
-!                        2. SATELLITE CHANNEL(S) USED IN COMPUTATION
-!                        3. SATELLITE DATA PROCESSING TECHNIQUE USED
-!                        4. SATELLITE LOCATION COUNTER
-!                        5. VERTICAL SIGNIFICANCE 1
-!                        6. OZON
-!                        7. VERTICAL SIGNIFICANCE 2
-!                        8. PRESSURE 1
+!                        1. SATELLITE SENSOR INDICATOR
+!                        2. SCAN LINE NUMBER                        
+!                        3. FIELD OF VIEW                             
+!                        4. STATION HEIGHT            
+!                        5. SATELLITE ZENITH ANGLE 
+!                        6. SATELLITE BEARING
+!                        7. SOLAR ZENITH ANGLE     
+!                        8. SOLAR BEARING 
 !                        9. CLOUD COVER
 !                       10. VERTICAL SIGNIFICANCE 3
 !                       11. LAND/SEA QUALIFIER
@@ -830,14 +855,14 @@
 !                       15. VERTICAL SIGNIFICANCE 4
 
             IF(LATPASS)                         THEN
-              PHEADER(IOFFSET+NCMSOEA ) = RMDI
-              PHEADER(IOFFSET+NCMCHUA ) = RMDI
-              PHEADER(IOFFSET+NCMDPTA ) = RMDI
-              PHEADER(IOFFSET+NCMSLCA ) = RMDI
-              PHEADER(IOFFSET+NCMVS1A ) = RMDI
-              PHEADER(IOFFSET+NCMOZOA ) = RMDI
-              PHEADER(IOFFSET+NCMVS2A ) = RMDI
-              PHEADER(IOFFSET+NCMPP1A ) = RMDI
+              PHEADER(IOFFSET+NCMSSIA ) = RMDI
+              PHEADER(IOFFSET+NCMSCLA ) = RMDI
+              PHEADER(IOFFSET+NCMFOVA ) = RMDI
+              PHEADER(IOFFSET+NCMSTHA ) = RMDI
+              PHEADER(IOFFSET+NCMSAZA ) = RMDI
+              PHEADER(IOFFSET+NCMSABA ) = RMDI
+              PHEADER(IOFFSET+NCMSOZA ) = RMDI
+              PHEADER(IOFFSET+NCMSOBA ) = RMDI
               PHEADER(IOFFSET+NCMCLCA ) = RMDI
               PHEADER(IOFFSET+NCMVS3A ) = RMDI
               PHEADER(IOFFSET+NCMLSQA ) = RMDI
@@ -855,7 +880,7 @@
 !                        6.     1D VAR NO. OF ITERATIONS FOR CONVERGENCE
 !                        7.     1D VAR FAILURE INDICATOR
 
-            IF(LTO1DVA)                         THEN
+            IF(LAT1DVA)                         THEN
               PHEADER(IOFFSET+NCM1DITA) = RMDI
               PHEADER(IOFFSET+NCM1DERA) = RMDI
               PHEADER(IOFFSET+NCM1DCUA )= RMDI
@@ -953,6 +978,14 @@
               PHEADER(IOFFSET+NCM1BCP6A) = RMDI
               PHEADER(IOFFSET+NCM1BCP7A) = RMDI
               PHEADER(IOFFSET+NCM1BCP8A) = RMDI
+              PHEADER(IOFFSET+NCM1BCP9A) = RMDI
+              PHEADER(IOFFSET+NCM1BCP10A) = RMDI
+              PHEADER(IOFFSET+NCM1BCP11A) = RMDI
+              PHEADER(IOFFSET+NCM1BCP12A) = RMDI
+              PHEADER(IOFFSET+NCM1BCP13A) = RMDI
+              PHEADER(IOFFSET+NCM1BCP14A) = RMDI
+              PHEADER(IOFFSET+NCM1BCP15A) = RMDI
+              PHEADER(IOFFSET+NCM1BCP16A) = RMDI
             ENDIF
 
 !*          2.2.9.6     MODEL PROFILE

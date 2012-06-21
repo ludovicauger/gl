@@ -54,6 +54,7 @@
 !     J.-N. Thepaut  : 97-03-12  No humidity increment above 375 hPa
 !     F. Taillefer   : 98-03-28  Message Passing for MF
 !     F.Bouttier/M.Hortal 98-01-23 Shrink LADJORO constructs to ease maintenance
+!     E.Holm         : 98-06-28  Included grid-point ozone
 !     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of argument .FALSE. in 'CALL SPEREESM/DM'.
 !     ------------------------------------------------------------------
@@ -64,7 +65,7 @@
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMDIM   , ONLY : NDGL     ,NFLEVL   ,NFLEVG   ,NFGPUA   ,
      &            NFLSUR   ,NSPEC2   ,NS3D     ,NS2D     ,LGPQ     ,
-     &            LCLDPIN
+     &            LGPO3    , LCLDPIN
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPT      ,SPQ      ,SPSP
       USE YOMNMIA  , ONLY : NITNMI
       USE YOMPHY   , ONLY : LREASUR
@@ -73,6 +74,7 @@
       USE YOMAUXB  , ONLY : GAUXBUF  ,NLENAUXB
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH      ,
      &            NBDYSZ
+      USE YOMMP    , ONLY : NPSP
 
       IMPLICIT LOGICAL(L)
       REAL ZPA3(NFLSUR,NSPEC2,NS3D)
@@ -114,15 +116,15 @@
 
       IF (LLINMEM) THEN
         ZZPA3(:,:,:,1)=SPA3(:,:,:)
-        ZZPA2(:,:,1)=SPA2(:,:)
+        IF (NPSP.EQ.1) ZZPA2(:,:,1)=SPA2(:,:)
       ELSE
         CALL WRSPBUF(SPA3,SPA2,1)
       ENDIF
 
-!*    1.4   IF LGPQ, SAVE GRID-POINT Q (BG-HR)
+!*    1.4   IF LGPQ/LGPO3, SAVE GRID-POINT Q/O3 (BG-HR)
 !*          ELSE,    SAVE SPECTRAL Q
 
-      IF(LGPQ) THEN
+      IF(LGPQ.OR.LGPO3) THEN
         IF (NLENAUXB.GT.0.AND..NOT.ALLOCATED(GAUXBUF)) THEN
           ALLOCATE(GAUXBUF(NLENAUXB))
           IF (LALLOPR) WRITE(NULOUT,9990) 'GAUXBUF  ',
@@ -136,7 +138,7 @@
      &               NLENGUB,NSTAGUB,LIOGPUA,LIOGAUX,NPCKFGU,NEXPBGU)
       ELSEIF(LLCOR) THEN
         ILEVI=0
-        ZPTEST=37500.
+        ZPTEST=30000.
         ZPREF=100000.
 
         ALLOCATE(ZSQREF(NSPEC2))
@@ -177,7 +179,7 @@
 
       IF (LLINMEM) THEN
         ZZPA3(:,:,:,2)=SPA3(:,:,:)
-        ZZPA2(:,:,2)=SPA2(:,:)
+        IF (NPSP.EQ.1) ZZPA2(:,:,2)=SPA2(:,:)
       ELSE
         CALL WRSPBUF(SPA3,SPA2,2)
       ENDIF
@@ -186,7 +188,7 @@
 
       IF (LLINMEM) THEN
         SPA3(:,:,:)=ZZPA3(:,:,:,1)
-        SPA2(:,:)=ZZPA2(:,:,1)
+        IF (NPSP.EQ.1) SPA2(:,:)=ZZPA2(:,:,1)
       ELSE
         CALL RDSPBUF(SPA3,SPA2,1)
       ENDIF
@@ -206,7 +208,7 @@
 !*    2.4   Copy BG-HR
 
       ZPA3(:,:,:)=SPA3(:,:,:)
-      ZPA2(:,:)  =SPA2(:,:)
+      IF (NPSP.EQ.1) ZPA2(:,:)  =SPA2(:,:)
 
 !     ------------------------------------------------------------------
 !*    3.    READ AN AND BG-LR AND CONSTITUTE (BG-HR + deltaX)
@@ -231,15 +233,18 @@
 !*    3.1.2 Subtract BG-LR from BG-HR 
 
       ZPA3(:,:,:)=ZPA3(:,:,:)-SPA3(:,:,:)
-      ZPA2(:,:)  =ZPA2(:,:)  -SPA2(:,:)
+      IF (NPSP.EQ.1) ZPA2(:,:)  =ZPA2(:,:)  -SPA2(:,:)
 
-!*    3.1.3 GP-Q, COMPUTE AUX(BG-HR) - UA(BG-LR). Result in AUX.
+!*    3.1.3 GP-Q/O3, COMPUTE AUX(BG-HR) - UA(BG-LR). Result in AUX.
 !           LOGICAL IS SET TO FORCE INCREMENT TO ZERO IF BG-HR IS DRY
 
       IF(LGPQ) THEN
         LLIMDRYQ=.TRUE.
+        KFIRST = 1
+        KLAST  = NFLEVG
+        IF (LGPO3) KLAST = KLAST + NFLEVG
         CALL CHGRIDF('SUB',LLIMDRYQ,NIOGAUX,NIOGPUA,1
-     &              ,NFGPUA,1,NFLEVG,GAUXBUF,GPUABUF
+     &              ,NFGPUA,KFIRST,KLAST,GAUXBUF,GPUABUF
      &              ,NLENGUB,NSTAGUB,LIOGAUX,LIOGPUA,NPCKFGU,NEXPBGU)
       ENDIF
 
@@ -254,13 +259,16 @@
 !*    3.2.2 Add AN to (BG-HR - BG-LR)
 
       SPA3(:,:,:)=SPA3(:,:,:)+ZPA3(:,:,:)
-      SPA2(:,:)  =SPA2(:,:)  +ZPA2(:,:)
+      IF (NPSP.EQ.1) SPA2(:,:)  =SPA2(:,:)  +ZPA2(:,:)
 
-!*    3.2.3 GP-Q, COMPUTE AUX(BG-HR - BG-LR) + UA(AN). Result in UA.
+!*    3.2.3 GP-Q/O3, COMPUTE AUX(BG-HR - BG-LR) + UA(AN). Result in UA.
 
       IF(LGPQ) THEN
+        KFIRST = 1
+        KLAST  = NFLEVG
+        IF (LGPO3) KLAST = KLAST + NFLEVG
         CALL CHGRIDF('ADD',LLIMDRYQ,NIOGAUX,NIOGPUA,2
-     &              ,NFGPUA,1,NFLEVG,GAUXBUF,GPUABUF
+     &              ,NFGPUA,KFIRST,KLAST,GAUXBUF,GPUABUF
      &              ,NLENGUB,NSTAGUB,LIOGAUX,LIOGPUA,NPCKFGU,NEXPBGU)
         DEALLOCATE(GAUXBUF)
         IF (LALLOPR) THEN
@@ -369,7 +377,7 @@
 
       IF (LLINMEM) THEN
         ZPA3(:,:,:)=ZZPA3(:,:,:,2)
-        ZPA2(:,:)  =ZZPA2(:,:,2)
+        IF (NPSP.EQ.1) ZPA2(:,:)  =ZZPA2(:,:,2)
       ELSE
         CALL RDSPBUF(ZPA3,ZPA2,2)
       ENDIF
@@ -377,19 +385,19 @@
 !*    6.2   COMPUTE NMI(BG-HR + delta X)-NMI(BG-HR)
 
       ZPA3(:,:,:)=SPA3(:,:,:)-ZPA3(:,:,:)
-      ZPA2(:,:)  =SPA2(:,:)  -ZPA2(:,:)
+      IF (NPSP.EQ.1) ZPA2(:,:)  =SPA2(:,:)  -ZPA2(:,:)
 
 !*    6.3   COMPUTE Xa = BG-HR + NMI(BG-HR + delta X)-NMI(BG-HR)
 
       IF (LLINMEM) THEN
         SPA3(:,:,:)=ZZPA3(:,:,:,1)
-        SPA2(:,:)  =ZZPA2(:,:,1)
+        IF (NPSP.EQ.1) SPA2(:,:)  =ZZPA2(:,:,1)
       ELSE
         CALL RDSPBUF(SPA3,SPA2,1)
       ENDIF
       
       SPA3(:,:,:)=SPA3(:,:,:)+ZPA3(:,:,:)
-      SPA2(:,:)  =SPA2(:,:)  +ZPA2(:,:)
+      IF (NPSP.EQ.1) SPA2(:,:)  =SPA2(:,:)  +ZPA2(:,:)
 
 
 !     ------------------------------------------------------------------
@@ -398,8 +406,8 @@
 
       WRITE(NULOUT,*) ' RDFPINC: NORMS OF HIGH-RES AN'
       CALL SPNORM(0)
-      IF (LGPQ) THEN
-        CALL GPNORM2(4*NFLEVG,1,NFGPUA,NIOGPUA,GPUABUF,NLENGUB,NSTAGUB
+      IF (LGPQ.OR.LGPO3) THEN
+        CALL GPNORM2(NFGPUA,1,NFGPUA,NIOGPUA,GPUABUF,NLENGUB,NSTAGUB
      &              ,LIOGPUA,NPCKFGU,NEXPBGU)
       ENDIF
 

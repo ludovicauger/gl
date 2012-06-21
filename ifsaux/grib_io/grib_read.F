@@ -58,6 +58,7 @@ c-----------------------------------------------------------------------
       integer i_fields, i_fields_read, i_field_len
       integer j, i_ptr, i_ngriblen, ioutlen, iword, icode
       integer idate, itime
+      integer iyycent, icentref
 
 #include "grib_internal.h"
 
@@ -108,10 +109,32 @@ c
      $        iword, cdoper, iret_pbio)
 
          icode = nsec1(6)
-         idate = nsec1(10)*10000 + nsec1(11)*100 + nsec1(12)
+
+c--   Y2K fix for date done
+c     13/5/98: note there was an error in GRIB doc, where
+c     ksec1(10) and ksec1(21) indices where accidentally swapped
+c     in the footnote comment. Reported to John Chambers, ECMWF.
+         
+c     nsec1(21) = 20; nsec1(10)=100 ! Year 2000 --> OK
+c     nsec1(21) = 21; nsec1(10)=1   ! Year 2001 --> OK
+         
+         iyycent = nsec1(10)
+         icentref = nsec1(21)
+
+         if (icentref == 100) then
+c--   Years 1900, 2000, 2100, ...
+            icentref = 0
+         else
+c--   Any other year
+            icentref = icentref - 1
+         endif
+         
+         idate = 
+     $   icentref*1000000 + iyycent*10000 + nsec1(11)*100 + nsec1(12)
+
          itime = nsec1(13)*100 + nsec1(14)
 
-         i_field_len = max(0,nsec4(1))
+         i_field_len = max(0,abs(nsec4(1)))
          kbuflen(j) = i_field_len
          kcode(j) = icode
          kdate(j) = idate

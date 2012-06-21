@@ -39,14 +39,18 @@
 !        Original : 90-03-16
 !        L.Isaksen: 94-04-04  Simplified, and adapted for Message Passing
 !        E.Holm   : 97-12-15  Ozone included
+!        E.Andersson98-07-11  TOVS control variable
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NF3D
+      USE YOMDIM   , ONLY : NF3D     ,NFD2D
       USE YOMCOS   , ONLY : NGMCOS   ,NGSJGPNT ,NGSVRPNT ,NGSDVPNT ,
      &            NGSTTPNT ,NGSQQPNT ,NGSO3PNT ,NGSPSPNT
       USE YOMCOSJB , ONLY : FJBCOST  ,RINCLJB
+      USE YOMCVA   , ONLY : NVATOVV
+      USE YOMVAR   , ONLY : LTOVSCV
 
-      IMPLICIT LOGICAL(L)
+      IMPLICIT NONE
+      INTEGER J
 !      -----------------------------------------------------------
 
 !*       1.    RESET COST FUNCTION to 0.
@@ -96,6 +100,13 @@
 !     4.6   SURFACE PRESSURE
       IF(NGMCOS(NGSJGPNT,NGSPSPNT).EQ.2) THEN
         RINCLJB(NF3D+1)=1.
+      ENDIF
+
+!     4.7   TOVS CONTROL VARIABLE
+      IF(LTOVSCV) THEN
+        DO J=1,NVATOVV
+          RINCLJB(NF3D+NFD2D+J)=1.
+        ENDDO
       ENDIF
 
 !      -----------------------------------------------------------

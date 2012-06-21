@@ -66,7 +66,10 @@
       IMPLICIT LOGICAL(L)
 
       TYPE (DISTRIBUTED_VECTOR) ZVATRA
-      REAL ZWORK(NVADIM)
+      REAL Z, ZWORK(NVADIM)
+
+      INTEGER, PARAMETER :: JPKS=KIND(Z)
+
 !     ------------------------------------------------------------------
 
 !*       1.    Initializations.
@@ -168,7 +171,7 @@
       ENDIF
       WRITE(UNIT=NULOUT,FMT='('' THE DIFFERENCE IS '',F9.3,
      & '' TIMES THE ZERO OF THE MACHINE '')')
-     & ABS(SNGL(DBLE(ZPS01)-DBLE(ZPS02))/EPSILON(Z)/Z)
+     & ABS(REAL(REAL(ZPS01,JPKS)-REAL(ZPS02,JPKS),JPKS)/EPSILON(Z)/Z)
 
       CALL DEALLOCATE_VECTOR(ZVATRA)
 !     ------------------------------------------------------------------

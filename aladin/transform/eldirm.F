@@ -47,7 +47,6 @@
       USE YOMDIM   , ONLY : NDGL     ,NUMP
       USE YOMLAP   , ONLY : MYMS
       USE YOMMUL   , ONLY : M
-      USE YOMCT0   , ONLY : LMLTTH
       USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
 
       IMPLICIT LOGICAL (L)
@@ -62,19 +61,12 @@
 !*       1.    LOOP OVER MERIDIONAL WAVENUMBER M
 !              ---------------------------------
 
- 100  CONTINUE
-      ICOUNT=INCINT(M,1)
-      IF(ICOUNT.LE.NUMP) THEN
+      DO
+        ICOUNT=INCINT(M,1)
+        IF(ICOUNT > NUMP) EXIT
         IM=MYMS(ICOUNT)
-        IF (LMLTTH) THEN
-          CALL BUFUSER(76,IM)
-        ENDIF
         CALL ELDIR(CDCONF,KWORK,IM,ICOUNT,PLPBUF,KLENB,ZBUF)
-        IF (LMLTTH) THEN
-          CALL BUFUSER(77,IM)
-        ENDIF
-        GO TO 100
-      ENDIF
+      ENDDO
 
 !     ------------------------------------------------------------------
 

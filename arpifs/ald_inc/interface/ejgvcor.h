@@ -50,7 +50,7 @@
       USE YOMJG    , ONLY : LVTPEC   ,LNOQ     ,LSTABAL  ,FGEDVNS  ,
      &            FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,FGEDVND  ,FGEGVND  ,
      &            FGEDVNQ  ,FGEGVNQ
-      USE YOMMP    , ONLY : MYSETB   ,NPTRSV
+      USE YOMMP    , ONLY : MYSETV   ,NPTRSV
       USE YOMLAP   , ONLY : NVALUE
       USE YEMLAP   , ONLY : MVALUE
 

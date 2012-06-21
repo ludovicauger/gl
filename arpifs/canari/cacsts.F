@@ -99,6 +99,8 @@
       ZEPS   = 1.E-13
       ZEPW   = 1.E-3
       ZECHGU = REAL(NECHGU) * 3600.
+!*    Seuil d'evaporation min. pour analyse de W (0.01 mm/jour)
+      ZEPEV  = -0.01 / 86400.
 
 !*   1.2  Initialisation des variables intermediaires
 
@@ -168,7 +170,7 @@
               LLLACW =      NINT(ZIVEG(JROF)).NE.NTVGLA
      &                .AND. IH.GT.0 .AND. IDJ.GE.MINDJ 
      &                .AND. ZV10M.LT.V10MX .AND. ZPRECIP.LE.SPRECIP
-     &                .AND. PGP(JROF,MXTRP20+5).LT.0.
+     &                .AND. PGP(JROF,MXTRP20+5).LT.ZEPEV
             ELSE
               LLLACW = .TRUE.
             ENDIF
@@ -329,8 +331,12 @@
               IF ( LISSEW ) THEN
                 ZWPDX = ZWPD
                 IF ( NLISSEW.GE.3 ) THEN
-                  ZWPD = .25*(PGP(JROF,MCANRI0+10)+PGP(JROF,MCANRI0+9)+
+                  IF (LLLACW) THEN
+                    ZWPD =.25*(PGP(JROF,MCANRI0+10)+PGP(JROF,MCANRI0+9)+
      &                        PGP(JROF,MCANRI0+8)+ZWPDX)
+                  ELSE
+                    ZWPD=0.
+                  ENDIF
                 ELSE
                   ZWPD = 0.
                 ENDIF   

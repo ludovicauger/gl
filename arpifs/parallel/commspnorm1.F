@@ -40,7 +40,7 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB
+      USE YOMCT0   , ONLY : NPROC
       USE YOMDIM   , ONLY : NSMAX    ,NUMP
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NUMPP    ,NPTRMS   ,
      &            NALLMS
@@ -97,10 +97,9 @@
             IF (IERR.LT.0) CALL ABOR1(' COMMSPNORM : ERROR IN MPE_RECV')
           ENDIF
 
-          IRECVSETA=MOD(IRECVID-1,NPROCA)+1
-          IRECVSETB=(IRECVID-1)/NPROCA+1
+          CALL PE2SET(IRECVID,IRECVSETA,IRECVSETB,IW,IV)
           IRECVNUMP=NUMPP(IRECVSETA)
-          IF (IRECVSETB.GT.1) CALL ABOR1(' COMMSPNORM : NPROCB>1 NOT ' 
+          IF (IRECVSETB.GT.1) CALL ABOR1(' COMMSPNORM : NPRTRV>1 NOT ' 
      &      // ' IMPLEMENTED' )
 !C        IRECVLEV=NUMLL(IRECVSETB)
           IRECVLEV=KFIELDSL

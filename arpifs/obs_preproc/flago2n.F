@@ -13,7 +13,7 @@
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   
       USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMREV1  ,NCMRBLE  ,
      &                      NCMNLV
-      USE YOMCMBDY , ONLY : NCMFLG   ,NCMDEV1  ,NCMDBLE
+      USE YOMCMBDY , ONLY : NCMDSTA  ,NCMFLG   ,NCMDEV1  ,NCMDBLE
 
       INTEGER   I84210(0:8)
 
@@ -65,24 +65,41 @@
 !  - 2.1 -  analysis flag (NCMFLG)
 !           ----------------------
 
-          IFLG  = INT(ROBSAR(IADW+NCMFLG))
-          ICQF  = KBITLU(IFLG,ICQFCO,4)
-          ICQE  = KBITLU(IFLG,ICQECO,4)
-          ICQK  = KBITLU(IFLG,ICQKCO,4)
-          ICQV  = KBITLU(IFLG,ICQVCO,4)
-          ICLN  = KBITLU(IFLG,ICLNCO,4)
-          INCQF = I84210( ICQF )
-          INCQE = I84210( ICQE )
-          INCQK = I84210( ICQK )
-          INCQV = I84210( ICQV )
-          INCLN = I84210( ICLN )
-          IFLG  = 0
-          IFLG  = KBITEC(IFLG,INCQF,ICQFCO)
-          IFLG  = KBITEC(IFLG,INCQE,ICQECO)
-          IFLG  = KBITEC(IFLG,INCQK,ICQKCO)
-          IFLG  = KBITEC(IFLG,INCQV,ICQVCO)
-          IFLG  = KBITEC(IFLG,INCLN,ICLNCO)
-          ROBSAR(IADW+NCMFLG) = REAINT(IFLG)
+          IF ( KO2N.EQ.1 ) THEN
+            IFLG  = INT(ROBSAR(IADW+NCMFLG))
+            ICQF  = KBITLU(IFLG,ICQFCO,4)
+            ICQE  = KBITLU(IFLG,ICQECO,4)
+            ICQK  = KBITLU(IFLG,ICQKCO,4)
+            ICQV  = KBITLU(IFLG,ICQVCO,4)
+            ICLN  = KBITLU(IFLG,ICLNCO,4)
+            INCQF = I84210( ICQF )
+            INCQE = I84210( ICQE )
+            INCQK = I84210( ICQK )
+            INCQV = I84210( ICQV )
+            INCLN = I84210( ICLN )
+            IFLG  = 0
+            IFLG  = KBITEC(IFLG,INCQF,ICQFCO)
+            IFLG  = KBITEC(IFLG,INCQE,ICQECO)
+            IFLG  = KBITEC(IFLG,INCQK,ICQKCO)
+            IFLG  = KBITEC(IFLG,INCQV,ICQVCO)
+            IFLG  = KBITEC(IFLG,INCLN,ICLNCO)
+            ROBSAR(IADW+NCMFLG) = REAINT(IFLG)
+          ELSE
+            IDSTA  = INT(ROBSAR(IADW+NCMDSTA))
+            IDSTA1 = KBITLU(IDSTA,1,1)
+            IDSTA2 = KBITLU(IDSTA,2,1)
+            IDSTA3 = KBITLU(IDSTA,3,1)
+            IDSTA4 = KBITLU(IDSTA,4,1)
+            IFLG   = 0
+            IF ( IDSTA1.EQ.1 ) THEN
+              IFLG = KBITEC(IFLG,1,1)
+            ELSE IF ( IDSTA4.EQ.1 ) THEN
+              IFLG = KBITEC(IFLG,1,4)
+            ELSE
+              IFLG = KBITEC(IFLG,1,3)
+            ENDIF
+            ROBSAR(IADW+NCMFLG) = REAINT(IFLG)
+          ENDIF
 
 !  - 2.2 -  data event first part flag (NCMDEV1)
 !           ------------------------------------

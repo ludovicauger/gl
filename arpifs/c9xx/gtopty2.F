@@ -2,6 +2,7 @@
 
 
       USE YOMCST   , ONLY : RPI      ,RA
+      USE YOMCLI   , ONLY : LGLOBE   ,NGLOBY
 
 #ifdef DOC
 !     PURPOSE
@@ -31,21 +32,30 @@
 !     -------
 
 !     E. Cordoneanu 96-12-15 from GTOPT
+!     MODIFICATIONS
+!     ------------
+!     N.Pristov & M.El Abed : 30-11-98 Support not global grid (from E. Cordoneanu gtopty2la)
 
 #endif
       IMPLICIT LOGICAL(L)
       REAL PREL(KLON,KLAT),ZPY2(KLON,2)
 
-      ZC=RPI/REAL(KLAT)
+      ZC=RPI/REAL(NGLOBY)
       ZY=2.*RA*ZC
 
 !  First latitude circle
-
-      DO J=1,KLON
-        IL=1+MOD(J-1+KLON/2,KLON)     
-        ZPY2(J,1)=(PREL(IL,1)-PREL(J,2))/ZY
-        ZPY2(J,1)=ZPY2(J,1)**2
-      ENDDO
+      IF (LGLOBE) THEN
+        DO J=1,KLON
+          IL=1+MOD(J-1+KLON/2,KLON)     
+          ZPY2(J,1)=(PREL(IL,1)-PREL(J,2))/ZY
+          ZPY2(J,1)=ZPY2(J,1)**2
+        ENDDO
+      ELSE
+        DO JI=1,KLON
+          ZPY2(JI,1)=(PREL(JI,1)-PREL(JI,2))/ZY/2.
+          ZPY2(JI,1)=ZPY2(JI,1)**2
+        ENDDO
+      ENDIF
 
 !  Internal latitude circles
 
@@ -61,12 +71,20 @@
       ENDDO
 
 !  Last latitude circle
+      IF (LGLOBE) THEN
+        DO J=1,KLON
+          IL=1+MOD(J-1+KLON/2,KLON)
+          ZPY2(J,2)=(PREL(J,KLAT-1)-PREL(IL,KLAT))/ZY
+          ZPY2(J,2)=ZPY2(J,2)**2
+        ENDDO
+      ELSE
+        DO J=1,KLON
+          ZPY2(J,2)=(PREL(J,KLAT-1)-PREL(J,KLAT))/ZY/2.
+          ZPY2(J,2)=ZPY2(J,2)**2
+        ENDDO
+      ENDIF
 
-      DO J=1,KLON
-        IL=1+MOD(J-1+KLON/2,KLON)
-        ZPY2(J,2)=(PREL(J,KLAT-1)-PREL(IL,KLAT))/ZY
-        ZPY2(J,2)=ZPY2(J,2)**2
-      ENDDO
+
       DO J=1,KLON
         PREL(J,KLAT-1)=ZPY2(J,1)
         PREL(J,KLAT  )=ZPY2(J,2)

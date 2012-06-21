@@ -1,6 +1,7 @@
       SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,
      &           PT1,PQ1,PU1,PV1,PEPS1,PORO1,PVAH1,PVBH1,
      &           PQL1,PQI1,PQA1,PSPD1,PWW1,LDPDEP,LDWHALF,LDWFULL,
+     &           LDHUM,LDWAT,LDICE,LDCFR,
      &           PT2,PQ2,PU2,PV2,PEPS2,PORO2,PVAH2,PVBH2,
      &           PQL2,PQI2,PQA2,PSPD2,PWH2,PWF2,
      &           PFI2,PRH2,PEORG,LDOBS,
@@ -64,6 +65,13 @@
 !                    .FALSE.: Standard output.
 !         !!!        NECESSARY: IF(LDOBS): ALSO LDNIVP       !!!
 !         !!!        NECESSARY: IF(LDOBS): ALSO .NOT. LDSPCH !!!
+!        LDHUM     : pp of specific moisture requested
+!        LDWAT     : pp of liquid water requested
+!        LDICE     : pp of ice requested
+!        LDCFR     : pp of cloud fraction requested
+!        LDPDEP    : pp of NH pressure departure requested
+!        LDWHALF   : pp of NH vertic. velocity at half levels requested
+!        LDWFULL   : pp of NH vertic. velocity at full levels requested
 
 !  output:
 
@@ -121,13 +129,15 @@
 !           95-02-13:   by Radmila Bubnova (NH variables)
 !    R. El Khatib : 97-06-02  3 NH fields
 !    R. El Khatib : 98-09-01 Remove unused arg. PTS00 from AVAL
+!!    R. El Khatib : 98-12-11 Cleanup pp of liquid water
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : LGPL     ,LGPI     ,LSPL     ,LSPI
       USE YOMLUN   , ONLY : NULOUT
 
       IMPLICIT LOGICAL (L)
 
+      LOGICAL, INTENT(IN) :: LDHUM,   LDWAT,   LDICE,   LDCFR,   LDPDEP
+      LOGICAL, INTENT(IN) :: LDWHALF, LDWFULL
 
       REAL    PT1  (KPROMA,0:KLEV),    PQ1  (KPROMA,0:KLEV)
       REAL    PU1  (KPROMA,0:KLEV),    PV1  (KPROMA,0:KLEV)
@@ -199,24 +209,6 @@
       ENDIF
       ISTART = KSTART
       IPROF = KPROF
-
-!*    1.2  INITIALIZATION OF OUTPUT ARRAYS TO ZERO.
-
-      DO JLEVP= 1,KOPLEV
-        DO JLON = ISTART,IPROF
-          PT2  (JLON,JLEVP)=0.
-          PU2  (JLON,JLEVP)=0.
-          PV2  (JLON,JLEVP)=0.
-          PQ2  (JLON,JLEVP)=0.
-          PRH2 (JLON,JLEVP)=0.
-          IF(LSPL.OR.LGPL) THEN
-            PQL2 (JLON,JLEVP)=0.
-          ENDIF
-          IF(LSPI.OR.LGPI) THEN
-            PQI2 (JLON,JLEVP)=0.
-          ENDIF
-        ENDDO
-      ENDDO
 
 
 !*       1.3   COMPUTE MODEL LEVEL PRESSURES - SYSTEM 1.
@@ -298,7 +290,8 @@
      &          PU1,PV1,PU2,PV2,PFI2,PT1,PT2,PQ1,PQ2,PRH2,ZR,
      &          PQL1,PQI1,PQA1,PSPD1,PWW1,PQL2,PQI2,PQA2,PSPD2,PWH2,
      &          PWF2,ZCP,ZKAPA,PV00,PDTDZSG,LDSPCH,LDNEIG1,LDNEIG2,
-     &          LDOBS,LDPDEP,LDWHALF,LDWFULL,PEPS2)
+     &          LDOBS,LDHUM,LDWAT,LDICE,LDCFR,LDPDEP,LDWHALF,LDWFULL,
+     &          PEPS2)
 
 
 

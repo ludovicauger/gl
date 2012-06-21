@@ -64,19 +64,19 @@
 
 
 
-      USE YOMCT0   , ONLY : NPROCB
-      USE YOMMP    , ONLY : NPRCIDS  ,MYSETB   ,NLAGB    ,MYSENDB  ,
-     &            MYRECVB  ,MYSENDSETB,MYRECVSETB,NVMODIST
+      USE YOMCT0   , ONLY : NPRTRV
+      USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,NLAGB    ,MYSENDV  ,
+     &            MYRECVV  ,MYSENDSETV,MYRECVSETV,NVMODIST
       USE YOMTAG   , ONLY : MTAGVH
       USE YOMMPI   , ONLY : MREALT
-      USE YOMMPAUX , ONLY : TIMCOM
       USE YOMNMIA  , ONLY : NITNMI
       USE YOMCT3   , ONLY : NSTEP
+      USE YOMLUN   , ONLY : NULOUT
 
       IMPLICIT LOGICAL (L)
 
 
-      INTEGER,INTENT(IN) :: KPTRCV(NPROCB+1), KUMVMO(NPROCB)
+      INTEGER,INTENT(IN) :: KPTRCV(NPRTRV+1), KUMVMO(NPRTRV)
       INTEGER,INTENT(IN) :: KCPEC2,KCPEC2V,KVMOD,KVMODPP,KBUFLEN,
      &                      KSIGN
 ! Fields are INput or OUTput depending on KSIGN
@@ -87,9 +87,6 @@
 
       REAL ZCOMBUF(KBUFLEN)
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
 !     ------------------------------------------------------------------
 
 !*       1.    GATHER VERTICAL COLUMNS OF NORMAL MODE COEFFICIENTS
@@ -100,10 +97,10 @@
 !  Transpose data treated on local processor
 
         ITAG=MTAGVH+NITNMI+NSTEP
-        IOFF=KPTRCV(MYSETB)-1
+        IOFF=KPTRCV(MYSETV)-1
         DO JSP=1,KCPEC2V
           DO JLOC=1,KVMODPP
-            IL=NVMODIST(JLOC,MYSETB)
+            IL=NVMODIST(JLOC,MYSETV)
             PSPVORG(JSP,IL)=PSPVOR(JSP+IOFF,JLOC)
             PSPDIVG(JSP,IL)=PSPDIV(JSP+IOFF,JLOC)
             PSPTG(JSP,IL)=PSPT(JSP+IOFF,JLOC)
@@ -112,16 +109,15 @@
 
 !   Communicate with other processors
 
-        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
 
-        DO JROC=1,NPROCB-1+NLAGB
+        DO JROC=1,NPRTRV-1+NLAGB
 
 !   copy data to be sent into communication buffer
 
-          IF( JROC.LT.NPROCB )THEN
+          IF( JROC.LT.NPRTRV )THEN
 
-            ISEND=MYSENDB(JROC)
-            ISENDSET=MYSENDSETB(JROC)
+            ISEND=MYSENDV(JROC)
+            ISENDSET=MYSENDSETV(JROC)
             IPOS=0
             DO JSP=KPTRCV(ISENDSET),KPTRCV(ISENDSET+1)-1
               DO JLOC=1,KVMODPP
@@ -144,8 +140,8 @@
           ENDIF
 
           IF( JROC.GT.NLAGB )THEN
-            IRECV=MYRECVB(JROC-NLAGB)
-            IRECVSET=MYRECVSETB(JROC-NLAGB)
+            IRECV=MYRECVV(JROC-NLAGB)
+            IRECVSET=MYRECVSETV(JROC-NLAGB)
             IF( KUMVMO(IRECVSET).GT.0.AND.KCPEC2V.GT.0 )THEN
 
 !*   receive message (if not empty)
@@ -170,7 +166,8 @@
               ENDDO
 
               IF( ILRECV.NE.IPOS )THEN
-                write(6,*) mysetb,' receiving ',ilrecv,'expected',ipos
+                write(NULOUT,*) mysetv,' receiving ',
+     &                          ilrecv,'expected',ipos
                 CALL ABOR1(
      &            'TRVTOH: RECEIVED MESSAGE NOT CORRECT LENGTH')
               ENDIF
@@ -180,8 +177,6 @@
 
         ENDDO
 
-        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK2)
-        TIMCOM(12)=TIMCOM(12)+ZCLOCK2-ZCLOCK
 
 !     ------------------------------------------------------------------
 
@@ -195,10 +190,10 @@
 !  Transpose data treated on local processor
 
         ITAG=MTAGVH+100+NITNMI+NSTEP
-        IOFF=KPTRCV(MYSETB)-1
+        IOFF=KPTRCV(MYSETV)-1
         DO JSP=1,KCPEC2V
           DO JLOC=1,KVMODPP
-            IL=NVMODIST(JLOC,MYSETB)
+            IL=NVMODIST(JLOC,MYSETV)
             PSPVOR(JSP+IOFF,JLOC)=PSPVORG(JSP,IL)
             PSPDIV(JSP+IOFF,JLOC)=PSPDIVG(JSP,IL)
             PSPT(JSP+IOFF,JLOC)=PSPTG(JSP,IL)
@@ -207,16 +202,15 @@
 
 !   Communicate with other processors
 
-        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
 
-        DO JROC=1,NPROCB-1+NLAGB
+        DO JROC=1,NPRTRV-1+NLAGB
 
 !   copy data to be sent into ZCOMBUF
 
-          IF( JROC.LT.NPROCB )THEN
+          IF( JROC.LT.NPRTRV )THEN
 
-            ISEND=MYSENDB(JROC)
-            ISENDSET=MYSENDSETB(JROC)
+            ISEND=MYSENDV(JROC)
+            ISENDSET=MYSENDSETV(JROC)
 
 !   fill buffer
 
@@ -244,10 +238,10 @@
 
           IF( JROC.GT.NLAGB )THEN
 
-            IRECV=MYRECVB(JROC-NLAGB)
-            IRECVSET=MYRECVSETB(JROC-NLAGB)
+            IRECV=MYRECVV(JROC-NLAGB)
+            IRECVSET=MYRECVSETV(JROC-NLAGB)
             INSFREC=KPTRCV(IRECVSET+1)-KPTRCV(IRECVSET)
-            IF( KUMVMO(MYSETB).GT.0.AND.INSFREC.GT.0 )THEN
+            IF( KUMVMO(MYSETV).GT.0.AND.INSFREC.GT.0 )THEN
 
 !*   receive message (if not empty)
 
@@ -279,8 +273,6 @@
 
         ENDDO
 
-        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK2)
-        TIMCOM(13)=TIMCOM(13)+ZCLOCK2-ZCLOCK
 
 !     ------------------------------------------------------------------
 

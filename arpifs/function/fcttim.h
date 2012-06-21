@@ -10,12 +10,17 @@
 ! NAA   : extract aa from ccaammdd
 ! NCCAA : extract ccaa from ccaammdd
 ! NAMD  : extract aammdd from ccaammdd
+! NCENT : return centuary of ccaammdd
+! NYEARC: returns year of the centuary from ccaammdd
+! NCONSTRUCT_DATE : returns ccaammdd given centuary,year,month and day
 ! NCTH  : turn seconds into hours
 ! RTIME : returns the time of the model (in seconds of course!)
       
-      INTEGER NDD,NMM,NCCAA,NAA,NAMD,NCTH,NZZAA,NZZMM
+      INTEGER NDD,NMM,NCCAA,NAA,NAMD,NCTH,NZZAA,NZZMM,NCENT,NYEARC,
+     & NCONSTRUCT_DATE
       REAL RJUDAT,RTIME
       INTEGER KGRDAT,KSEC,KAAAA,KMM,KDD,KSS
+      INTEGER KCENT,KYEARC,KMONTH,KDAY
 
       NDD(KGRDAT)  =MOD(KGRDAT,100)
       NMM(KGRDAT)  =MOD((KGRDAT-NDD(KGRDAT))/100,100)
@@ -23,6 +28,10 @@
       NAA(KGRDAT)=MOD(NCCAA(KGRDAT),100)
       NAMD(KGRDAT)=MOD(KGRDAT,1000000)
       NCTH(KSEC)=KSEC/3600
+      NCENT(KGRDAT)=NCCAA(KGRDAT)/100+MIN(NAA(KGRDAT),1)
+      NYEARC(KGRDAT)=NAA(KGRDAT)+100*(1-MIN(NAA(KGRDAT),1))
+      NCONSTRUCT_DATE(KCENT,KYEARC,KMONTH,KDAY)=
+     & (KCENT-1)*10**6+KYEARC*10**4+KMONTH*10**2+KDAY
 
       NZZAA(KAAAA,KMM)=KAAAA-( (1-ISIGN(1,KMM-3))/2 )
       NZZMM(KMM)=KMM+6*(1-ISIGN(1,KMM-3))

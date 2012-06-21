@@ -36,10 +36,9 @@
 !        Original : 90-01-08
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
 !        Modified : 96-02-20 L. Isaksen - Adapted for Message Passing
+!        Modified : 98-07-06 E.Andersson- TOVS control variable
 
-
-
-      IMPLICIT LOGICAL (L)
+      IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
@@ -61,6 +60,8 @@
 !     DO 110 JNM=1,NSPEC2
 !     SPA3(JLEV,JNM,JVAR) = SPA3(JLEV,JNM,JVAR)
 !110  CONTINUE
+
+!     IF(LTOVSCV) TOVSCVX(:,:)=TOVSCVX(:,:)-TOVSCVBG(:,:)
 
 !     ------------------------------------------------------------------
 

@@ -34,21 +34,24 @@ C
 C     Modifications.
 C-------------------------------------------------------------
 C
+#include "precision.h"
+C
       INTEGER KSMAX, KMSMAX
       INTEGER KNTMP(0:KMSMAX),KMTMP(0:KSMAX)
 C
       INTEGER JM, JN
 C
-      REAL ZEPS, ZKN, ZKM
+      REAL (KIND=JPDBLR) ZEPS, ZKN, ZKM, ZAUXIL
 C
        ZEPS=1.E-10
+       ZAUXIL=0.
 C
 C 1. Computing meridional limit wavenumbers along zonal wavenumbers
 C
  100  CONTINUE
       DO 110 JM=1,KMSMAX-1
-      ZKN = REAL(KSMAX)/REAL(KMSMAX)*
-     1 SQRT(AMAX1(0.,REAL(KMSMAX**2-JM**2)))
+      ZKN = REAL(KSMAX,JPDBLR)/REAL(KMSMAX,JPDBLR)*
+     1 SQRT(MAX(ZAUXIL,REAL(KMSMAX**2-JM**2,JPDBLR)))
         KNTMP(JM)=INT(ZKN+ZEPS)
  110  CONTINUE
       KNTMP(0)=KSMAX
@@ -58,8 +61,8 @@ C 2. Computing zonal limit wavenumbers along meridional wavenumbers
 C             
  200  CONTINUE
       DO 210 JN=1,KSMAX-1
-       ZKM = REAL(KMSMAX)/REAL(KSMAX)*
-     1 SQRT(AMAX1(0.,REAL(KSMAX**2-JN**2)))
+       ZKM = REAL(KMSMAX,JPDBLR)/REAL(KSMAX,JPDBLR)*
+     1 SQRT(MAX(ZAUXIL,REAL(KSMAX**2-JN**2,JPDBLR)))
         KMTMP(JN)=INT(ZKM+ZEPS)
  210  CONTINUE
       KMTMP(0)=KMSMAX
@@ -67,6 +70,3 @@ C
 C
       RETURN
       END      
-            
-
-

@@ -55,7 +55,7 @@
 !        E.Andersson : 08:07:96 - Fujitsu vectorisation
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NPROCB
+      USE YOMCT0   , ONLY : NPRTRV
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSPEC2
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT
       USE YOMNMIA  , ONLY : NVMODF1  ,LRPROJ   ,LGPROJ
@@ -67,7 +67,7 @@
       REAL PRT(NFLEVL,NSPEC2)
       REAL PGVOR(NFLEVL,NSPEC2),PGDIV(NFLEVL,NSPEC2)
       REAL PGT(NFLEVL,NSPEC2)
-      INTEGER KUMVMOJB(NPROCB)
+      INTEGER KUMVMOJB(NPRTRV)
 
       REAL ZSPEC(NSPEC2,3)
 

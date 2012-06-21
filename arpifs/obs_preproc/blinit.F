@@ -54,7 +54,7 @@
 
 !*          1.1   NUMBER OF HEADER AND BODY VARIABLES IN THE INTERFACE
 
-      NBHEAD = 20
+      NBHEAD = 21
       NBBODY =  9
       NBDATA = NBHEAD + NBBODY
 
@@ -91,6 +91,7 @@
       CLDATA_NAME(18) = 'MODPS'   ! model surface pressure
       CLDATA_NAME(19) = 'MODTS'   ! model surface temperature
       CLDATA_NAME(20) = 'MODT2M'  ! model 2 metre temperature
+      CLDATA_NAME(21) = 'MODTOP'  ! model top level pressure
 
 !*             1.3.3   RELATED TO OBSERVATION BODY ENTRY
 
@@ -107,9 +108,9 @@
 !*          1.4   INITIALIZE
 
       CALL BLACKBOX_INIT(NULOUT,CLDATA_NAME,NBDATA
-     &                  ,NMDI                   ! Pass in the M.D.I.
-     &                  ,IANDAT_BL, IANTIM_BL   ! Analysis date & time for BL
-     &                  ,ICOMPDAT, ICOMPTIM     ! Compilation   -"-    for BL
+     &                  ,NMDI                 !Pass in the M.D.I.
+     &                  ,IANDAT_BL, IANTIM_BL !Analysis date and time for BL
+     &                  ,ICOMPDAT, ICOMPTIM   !Compilation date and time for BL
      &                  ,NFEEDBACK,IRET)
 
 !*          1.4.1 PRINT DATE & TIME INFO

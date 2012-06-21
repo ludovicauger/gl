@@ -30,20 +30,21 @@
       USE COMRUN   , ONLY : LMPP     ,LCOLLECT ,LSPREAD  ,LMATCHUP ,
      &            LADJMER  ,LCMASORT ,LFREACMA ,LFWRICMA ,LMKCMA   ,
      &            LCMAMERG ,LFEEDBAC ,LBFDBACK ,LCFDBACK ,LTOOLS   ,
-     &            LOBSSTAT ,LOBSPLOT ,LVMATCHUP
+     &            LOBSSTAT ,LOBSPLOT ,LVMATCHUP,LECMAFINT
       USE YOMCIOD  , ONLY : COUT
       USE YOMIOD   , ONLY : NOUT     ,lnewcmaio, lnewbufrio
 
       USE YOMMPP   , ONLY : MYPROC   ,NPROC    ,COMMUNICATOR,NPROCA   ,
      &            NPROCB   ,L_SUIOD_CALLED, nonparallel
 
-#include "implic.h"
-#include "namrun.h"
-
+      implicit logical(l)
       logical LL_open_logfile, LL_use_lib_option
       logical LL_parallel_proc, LL_close_logfile
       character*80 filename(1)
+      character*8 clrun
+      double precision zdummy
 
+#include "namrun.h"
 #include "timerdefs.h"
 
 !*
@@ -64,14 +65,16 @@
       if (LMPP) then
          LMATCHUP = .TRUE.
          LVMATCHUP = .FALSE.
+         LECMAFINT = .FALSE.
          LADJMER  = .TRUE.
          LFWRICMA = .FALSE.
          LFREACMA = .FALSE.
          LCMASORT = .TRUE.
       else
-!--   The following are NOT even applicable for non-PARAL runs!
+!--   The following are NOT even applicable to non-PARAL runs!
          LMATCHUP = .FALSE.
          LVMATCHUP = .FALSE.
+         LECMAFINT = .FALSE.
          LADJMER  = .FALSE.
          LFWRICMA = .FALSE. 
          LFREACMA = .FALSE.
@@ -101,6 +104,8 @@
 
          NPROCA = 1
          NPROCB = 1
+         myproc = 0
+         nproc  = 0
 
          CALL setup_obsort(
      &        LL_open_logfile, LL_use_lib_option, LL_parallel_proc,

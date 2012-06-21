@@ -1,5 +1,4 @@
       SUBROUTINE FARINE ( KOPTIO )
-CBIB * copy  FACOM0
 #include "facom0.h"
 C****
 C        Ce sous-programme est charge des INITIALISATIONS du logiciel
@@ -13,21 +12,21 @@ C                         2 ==> Utilisation du mode par defaut si c'est
 C                               le premier appel; sinon on garde le mode
 C                               prescrit anterieurement .
 C
-CBIB * copy  FACOM1
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
       INTEGER KOPTIO
 C
       INTEGER IREP, J, JN, IDEBUT, IFIN, INDM, INDN, INIMES, INUMER
-      INTEGER JJPUIS
+      INTEGER JJPUIS, INCHIF
 C
       LOGICAL LLPREA, LLDEFM, LLNMUL, LLASGN, LLREL
       SAVE LLPREA, LLDEFM
 C
       DATA LLPREA /.TRUE./, LLDEFM /.FALSE./
 C
-CBIB * copy  FACOM2
 #include "facom2.h"
 C
       IF (KOPTIO.LT.0.OR.KOPTIO.GT.2) THEN
@@ -56,9 +55,6 @@ C
         SPSMIN=45000.
         SPSMAX=110000.
         MPRESX=100000
-	MALTIX=100000
-	MPOTVX=1000
-	MTETAX=1000
         NBIMAC=64
         NBIMAX=31
         LIGARD=.FALSE.
@@ -84,10 +80,11 @@ C
         XLAP1D(JN,0)=REAL (JN*(JN+1))
         XLAP1D(JN,1)=1./XLAP1D(JN,0)
   103   CONTINUE
-	DO 1030 JN=1,JPXTRO*JPXTRO
-	INDN=1+(JN-1)/JPXTRO
-	INDM=JN-(INDN-1)*JPXTRO
-	XLAP1DA(JN,0)=REAL (INDN**2+INDM**2)
+C
+        DO 1030 JN=1,JPXTRO*JPXTRO
+        INDN=1+(JN-1)/JPXTRO
+        INDM=JN-(INDN-1)*JPXTRO
+        XLAP1DA(JN,0)=REAL (INDN**2+INDM**2)
         XLAP1DA(JN,1)=1./XLAP1DA(JN,0)
  1030   CONTINUE
 C
@@ -105,11 +102,93 @@ C
   105   CONTINUE
 C
   106   CONTINUE
-        DO 1040 JN=1,JPXTRO*JPXTRO 
-        DO 1040 JJPUIS=1,JPUILA
-	XLAP2DA(JN,JJPUIS,0)=XLAP1DA(JN,0)**JJPUIS
-	XLAP2DA(JN,JJPUIS,1)=1./XLAP2DA(JN,JJPUIS,0)
- 1040   CONTINUE
+C
+        DO 108 JJPUIS=1,JPUILA
+C
+        DO 107 JN=1,JPXTRO**2 
+        XLAP2DA(JN,JJPUIS,0)=XLAP1DA(JN,0)**JJPUIS
+        XLAP2DA(JN,JJPUIS,1)=1./XLAP2DA(JN,JJPUIS,0)
+  107   CONTINUE
+C
+  108   CONTINUE
+C
+C        Descripteurs lies aux types de niveaux verticaux:
+C        prefixes reconnus, extrema possibles du niveau dans le cas
+C        d'une coordonnee verticale, premiers elements de xB1PAR.
+C
+        DO 111 J=0,JPTNIV
+C
+C       Initialisation par defaut pour la serie d'affectations qui suit.
+C
+        NIVDSC(0,J)=0
+        NIVDSC(1,J)=0
+        NIVDSC(2,J)=0
+C
+C        Tous les cas sont reputes "niveau vrai" (pas des couches).
+C
+        NIVDSC(4,J)=0
+  111   CONTINUE
+C
+C           Cas du type non reconnu.
+C
+        NIVDSC(0,0)=0
+        NIVDSC(3,0)=200
+C
+C           Niveau hybride.
+C
+        CTNPRF(1)='S'
+        NIVDSC(0,1)=3
+        NIVDSC(2,1)=JPXNIV
+        NIVDSC(3,1)=109
+C
+C           Niveau isobare.
+C
+        CTNPRF(2)='P'
+        NIVDSC(0,2)=5
+        NIVDSC(1,2)=1
+        NIVDSC(2,2)=10**5
+        NIVDSC(3,2)=100
+C
+C           Niveau iso-hauteur (au-dessus d'un relief de reference).
+C
+        CTNPRF(3)='H'
+        NIVDSC(0,3)=5
+        NIVDSC(2,3)=10**5-1
+        NIVDSC(3,3)=105
+C
+C           Niveau iso-tourbillon_potentiel.
+C
+        CTNPRF(4)='V'
+        NIVDSC(0,4)=3
+        NIVDSC(2,4)=10**3-1
+        NIVDSC(3,4)=117
+C
+C           Niveau iso-temperature_potentielle.
+C
+        CTNPRF(5)='T'
+        NIVDSC(0,5)=3
+        NIVDSC(2,5)=10**3-1
+        NIVDSC(3,5)=113
+C
+C           Niveau surface.
+C
+        CTNPRF(6)='SURF'
+        NIVDSC(3,6)=1
+C
+C           Niveau de vent max (jet).
+C
+        CTNPRF(7)='JET'
+        NIVDSC(3,7)=6
+C
+C           Niveau surface.
+C
+        CTNPRF(8)='TROPO'
+        NIVDSC(3,8)=7
+C
+C           Niveau moyen de la mer.
+C
+        CTNPRF(9)='MER'
+        NIVDSC(3,9)=102
 C
         LLPREA=.FALSE.
         LLNMUL=(KOPTIO.EQ.1).OR.(KOPTIO.EQ.2.AND.LLDEFM)
@@ -170,7 +249,7 @@ C
       CLNSPR='FARINE'
       INUMER=JPNIIL
 C
-      IF (MAX0 (INIMES,NIMSGA).EQ.2) THEN
+      IF (MAX (INIMES,NIMSGA).EQ.2) THEN
         WRITE (UNIT=CLMESS,FMT='(''KOPTIO='',I5,'', CODE INTERNE='',I4)'
      S         ) KOPTIO,IREP
         IF (INIMES.NE.2) CALL FAIPAR (INUMER,NIMSGA,IREP,.FALSE.,CLMESS,

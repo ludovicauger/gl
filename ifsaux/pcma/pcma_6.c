@@ -3,7 +3,7 @@
 
 #include "pcma.h"
 
-#ifdef FUJITSU
+#ifdef VPP
 #pragma global noalias
 
 /* Alters vectorization pattern to prevent flp exception in certain loops */
@@ -95,7 +95,7 @@ pcma_6(const double cma[],
 
   /* Copy small data to tmpbuf[] */
 
-#ifdef FUJITSU
+#ifdef VPP
   kdummy = 0;
 #endif
 
@@ -109,7 +109,7 @@ pcma_6(const double cma[],
       tmpbuf[k] = cma[i];
       k++;
     }
-#ifdef FUJITSU
+#ifdef VPP
     else {
       /* A real trick: Prevents flp exception by disabling
 	 any attempts to copy too large doubles to the VECTOR REGISTER

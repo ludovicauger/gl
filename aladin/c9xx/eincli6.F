@@ -2,6 +2,7 @@
 
 
       USE YOMDIM   , ONLY : NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
+     &                     ,NDGL     ,NDLON  
       USE YOMDPHY  , ONLY : NCSS
       USE YOMLUN   , ONLY : NULOUT
       USE YOMPHY   , ONLY : LSOLV
@@ -65,6 +66,8 @@
 !                            in EINTER10 and some corrections.
 !     P. Le Moigne 98-04-02 : Modify intersection between mask and domain.
 !     P. Le Moigne 98-05-14 : new way of reading binary data.
+!     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to 
+!                     the new EBICLI subroutine for biperiodicisation & writing
 
 #endif
 
@@ -97,8 +100,14 @@
      &    ,ZWS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
      &    ,ZWP((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
      &    ,ZSN((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
-!  Geometry
+!  Writing array (C+I+E)
+      REAL ZEXT(NDLON*NDGL,0:9)
+      REAL ZZEXT(NDLON*NDGL)
+  
       CHARACTER CLNOMC*16,CLNOMF*16,CLFORM*12
+      CHARACTER CLPREF(0:9)*8,CLSUFF(0:9)*12
+      LOGICAL LLBIP(0:9),LLWRI(0:9)
+      INTEGER INIVL(0:9)
 
 !     ------------------------------------------------------------------
 
@@ -150,6 +159,27 @@
 !     1.4 Geometry : initialize YEMCLI and YOMDIL
 
       CALL EGEO923
+
+!     1.5 Arrays for final biperiodization and writing
+
+      DO J=1,9
+        LLBIP(J)=.TRUE.
+        LLWRI(J)=.TRUE.
+        INIVL(J)= 1
+      ENDDO
+      LLBIP(0)=.FALSE.
+      LLWRI(0)=.FALSE.
+      INIVL(0)= 0
+
+      DO JC=0,9
+        DO J=1,NDGL*NDLON
+          ZEXT(J,JC)= 0.
+        ENDDO
+      ENDDO
+
+      DO J=1,NDGL*NDLON
+          ZZEXT(J)= 0.
+      ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -271,8 +301,11 @@
 !  Land-sea mask
       CALL ELECI(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZLS,NULOUT)
       DO J=1,ITFING
-         ZLSR(J)=1.-ZLS(J)
+        ZLSR(J)=1.-ZLS(J)
       ENDDO
+!  Land-sea mask on C+I+E zone
+      CALL FACILE(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZZEXT(1),.FALSE.)
+      ZEXT(:,0)=ZZEXT(:)
 !  Orography*g (if required for temperature)
       IF (LLRE.OR.LLST) THEN
         CALL ELECI(IREP,INUM,'SURF',INIV,'GEOPOTENTIEL',ZGO,NULOUT)
@@ -894,28 +927,91 @@
 !     5. WRITE.
 !        ------
 
+!     5.1 Setup
 
-!     5.1 Albedo and emissivity (if modified according to SST)
-
-      INIV=0 
+! Land-sea mask
+      CLPREF(0)= 'SURF'
+      CLSUFF(0)= 'IND.TERREMER'
+! Climatological surface fields
+      CLPREF(1)= 'SURF'
+      CLPREF(2)= 'PROF'
+      CLPREF(3)= 'SURF'
+      CLPREF(4)= 'PROF'
+      CLPREF(5)= 'SURF'
+      CLSUFF(1)= 'TEMPERATURE '
+      CLSUFF(2)= 'TEMPERATURE '
+      CLSUFF(3)= 'PROP.RMAX.EA'
+      CLSUFF(4)= 'PROP.RMAX.EA'
+      CLSUFF(5)= 'RESERV.NEIGE'
+      DO J=1,ITFING
+        ZEXT(J,1)= ZTS(J)
+        ZEXT(J,2)= ZTP(J)
+        ZEXT(J,3)= ZWS(J)
+        ZEXT(J,4)= ZWP(J)
+        ZEXT(J,5)= ZSN(J)
+      ENDDO
+      IFLD=5
+      I=IFLD
+! Relaxation fields
+      IF (LLTP) THEN
+        I=I+1
+        CLPREF(I)= 'RELA'
+        CLSUFF(I)= 'TEMPERATURE '
+        DO J=1,ITFING
+          ZEXT(J,I)= ZTP(J)
+        ENDDO
+      ENDIF
+      IF (LLWP) THEN
+        I=I+1
+        CLPREF(I)= 'RELA'
+        CLSUFF(I)= 'PROP.RMAX.EA'
+        DO J=1,ITFING
+          ZEXT(J,I)= ZWP(J)
+        ENDDO
+      ENDIF
+      IFLD=I
+! Albedo and emissivity
       IF (LLST.AND.LSOLV) THEN
-        CALL EBIEN(IREP,INUM,'SURF',INIV,'ALBEDO      ',ZAL,NULOUT)
-        CALL EBIEN(IREP,INUM,'SURF',INIV,'EMISSIVITE  ',ZEM,NULOUT)
+        CLPREF(I+1)= 'SURF'
+        CLPREF(I+2)= 'SURF'
+        CLSUFF(I+1)= 'ALBEDO      '
+        CLSUFF(I+2)= 'EMISSIVITE  '
+        INIVL(I+1)= 0
+        INIVL(I+2)= 0
+        DO J=1,ITFING
+          ZEXT(J,I+1)= ZAL(J)
+          ZEXT(J,I+2)= ZEM(J)
+        ENDDO
+        IFLD=IFLD+2
       ENDIF
 
-!     5.2 Climatological surface fields
+!     5.2 Biperiodization and writing
 
-      INIV=1
-      CALL EBIEN(IREP,INUM,'SURF',INIV,'TEMPERATURE ',ZTS,NULOUT)
-      CALL EBIEN(IREP,INUM,'PROF',INIV,'TEMPERATURE ',ZTP,NULOUT)
-      CALL EBIEN(IREP,INUM,'SURF',INIV,'PROP.RMAX.EA',ZWS,NULOUT)
-      CALL EBIEN(IREP,INUM,'PROF',INIV,'PROP.RMAX.EA',ZWP,NULOUT)
-      CALL EBIEN(IREP,INUM,'SURF',INIV,'RESERV.NEIGE',ZSN,NULOUT)
-      IF (LLTP)
-     &  CALL EBIEN(IREP,INUM,'RELA',INIV,'TEMPERATURE ',ZTP,NULOUT)
-      IF (LLWP)
-     &  CALL EBIEN(IREP,INUM,'RELA',INIV,'PROP.RMAX.EA',ZWP,NULOUT)
+      CALL EBICLI(IFLD+1,INIVL(0),CLPREF(0),CLSUFF(0),INUM,ZEXT(1,0),
+     &            LLBIP(0),LLWRI(0))
 
+!*!     5.1 Albedo and emissivity (if modified according to SST)
+!*
+!*      INIV=0 
+!*      IF (LLST.AND.LSOLV) THEN
+!*        CALL EBIEN(IREP,INUM,'SURF',INIV,'ALBEDO      ',ZAL,NULOUT)
+!*        CALL EBIEN(IREP,INUM,'SURF',INIV,'EMISSIVITE  ',ZEM,NULOUT)
+!*      ENDIF
+!*
+!*!     5.2 Climatological surface fields
+!*
+!*      INIV=1
+!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'TEMPERATURE ',ZTS,NULOUT)
+!*      CALL EBIEN(IREP,INUM,'PROF',INIV,'TEMPERATURE ',ZTP,NULOUT)
+!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'PROP.RMAX.EA',ZWS,NULOUT)
+!*      CALL EBIEN(IREP,INUM,'PROF',INIV,'PROP.RMAX.EA',ZWP,NULOUT)
+!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'RESERV.NEIGE',ZSN,NULOUT)
+!*      IF (LLTP)
+!*     &  CALL EBIEN(IREP,INUM,'RELA',INIV,'TEMPERATURE ',ZTP,NULOUT)
+!*      IF (LLWP)
+!*     &  CALL EBIEN(IREP,INUM,'RELA',INIV,'PROP.RMAX.EA',ZWP,NULOUT)
+!*
+!*!
 !     5.3 Control and close ARPEGE file
 
       CALL ECHK923(INUM)

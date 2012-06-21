@@ -87,15 +87,14 @@
 !           model total column water vapour
 !
 ! niveaux de pression : cf extr_init.f
-!     .1, .2, .5, 1., 1.5, 2., 3., 4., 5., 7., 10., 15., 20., 25., 30.,
-!    50., 60., 70., 85., 100., 115., 135., 150., 200., 250., 300., 350.,
-!    400., 430., 475., 500., 570., 620., 670., 700., 780., 850., 920.,
-!    950., 1000.
-
+!
 !  Arguments =
 !     Entree  : PMODEL = profiles modeles
 !     Sortie  : PTPRED = predicteurs 
 !               KCRD = 0:remplacement    1:ajout
+!
+!  Mises a jour
+!    06/05/1999 : V03 : modif niveaux predicteurs
 !=====================================================================
 
       USE EXTR_MODULE
@@ -113,18 +112,18 @@
       ZCT2 = 100.*.5/9.80665
 
 !  Calcul des Tv
-      ZTHU(1:NBNIMOD-NBNIHU) = 0.
-      ZTHU(NBNIMOD-NBNIHU+1:NBNIMOD) = PMODEL%HU(1:NBNIHU)
+!--DP--      ZTHU(1:NBNIMOD-NBNIMOD) = 0.
+      ZTHU(1:NBNIMOD) = PMODEL%HU(1:NBNIMOD)
       ZTTV = PMODEL%T / (1. - .6*ZTHU)
 
 !  Calcul des predicteurs
       PTPRED(1) = 
-     &   ZCT1 * SUM((ZTTV(27:40) + ZTTV(26:39))*QTDLOGP(26:39))
+     &   ZCT1 * SUM((ZTTV(26:42) + ZTTV(25:41))*QTDLOGP(25:41))
       PTPRED(2) = 
-     &   ZCT1 * SUM((ZTTV(17:24) + ZTTV(16:23))*QTDLOGP(16:23))
+     &   ZCT1 * SUM((ZTTV(14:21) + ZTTV(13:20))*QTDLOGP(13:20))
       PTPRED(3) = PMODEL%TS
       PTPRED(4) = 
-     &   ZCT2 * SUM((ZTHU(2:40) + ZTHU(1:39))*QTDP(1:39))
+     &   ZCT2 * SUM((ZTHU(2:43) + ZTHU(1:42))*QTDP(1:42))
       RETURN
 
       END SUBROUTINE EXTR_CALPRED

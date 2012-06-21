@@ -42,8 +42,7 @@
 !                   98-07_10 J. Boutahar Phasing with cy19 of arpege IFS
 !     ------------------------------------------------------------------
 
-      USE YOMMP    , ONLY : MYSETB   ,NPTRLL   ,NPSP     ,MYPROC
-      USE YOMMPAUX , ONLY : TIMCOM
+      USE YOMMP    , ONLY : MYSETV   ,NPTRLL   ,NPSP     ,MYPROC
       USE YOMTAG   , ONLY : MTAGSPNO
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,
      &            NFAUX    ,NFD2D    ,NFPP3M   ,NMSMAX   ,NSMAX    ,
@@ -85,9 +84,7 @@
       REAL ZYT(0:NMSMAX,NFLEVG),ZYQ(0:NMSMAX,NFLEVG)
       INTEGER ISMAX(0:NSMAX),ISNAX(0:NMSMAX)
 
-      INTERFACE
-#include "user_clock.h"
-      END INTERFACE
+      CALL GSTATS(12,0)
 
       ZTHERA(0)=-.9999999
       ZTHERADER(0)=-.9999999
@@ -105,8 +102,8 @@
         ILEVXG=NFLEVG
         ILEVXL=NFLEVL
         ZUSLEVXG=1./REAL(NFLEVG)
-        ILEV1 = NPTRLL(MYSETB)
-        ILEV2 = NPTRLL(MYSETB) + ILEVXL - 1
+        ILEV1 = NPTRLL(MYSETV)
+        ILEV2 = NPTRLL(MYSETV) + ILEVXL - 1
       ELSEIF (KINDPP.EQ.1) THEN
         IF (NOPLEV.EQ.0) THEN
           CALL ABOR1('ERROR IN ROUTINE SPNORM: NOPLEV=0')
@@ -116,8 +113,8 @@
 !    -------------------------------------------
           ILEVXG=MIN(NFLEVG,NOPLEV)
           ILEVXL=NFLEVL
-          ILEV1 = NPTRLL(MYSETB)
-          ILEV2 = NPTRLL(MYSETB) + ILEVXL - 1
+          ILEV1 = NPTRLL(MYSETV)
+          ILEV2 = NPTRLL(MYSETV) + ILEVXL - 1
           ZUSLEVXG=1./REAL(ILEVXG)
         ENDIF
       ENDIF
@@ -301,13 +298,14 @@
 
       MTAGSPNO = MTAGSPNO+1
       ITAG=MTAGSPNO
-      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
-!!    TIMCOM(1) = TIMCOM(1) + ZCLOCK
-      IF (NPROC.GT.1)
-     &  CALL ECOLLMS(ZVNORM,ZDNORM,ZENORM,ZPNORM,ZTHERN,ZPASSN,ZAUXN,
+      IF (NPROC.GT.1) THEN
+        CALL GSTATS(12,2)
+        CALL GSTATS(56,0)
+        CALL ECOLLMS(ZVNORM,ZDNORM,ZENORM,ZPNORM,ZTHERN,ZPASSN,ZAUXN,
      &               ZPNORMDER,ZTHERNDER,ITAG,ILEVXG,IFAUX1)
-      CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZCLOCK)
-      TIMCOM(1) = TIMCOM(1) + ZCLOCK
+        CALL GSTATS(56,1)
+        CALL GSTATS(12,3)
+      ENDIF
 
       IF (MYPROC.EQ.1) THEN
         DO JLEV = 1,ILEVXG
@@ -515,6 +513,7 @@
         ENDIF
       ENDIF
 
+      CALL GSTATS(12,1)
 !     ------------------------------------------------------------------
 
       RETURN

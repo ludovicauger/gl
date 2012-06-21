@@ -36,10 +36,8 @@
 !     ----------
 !           OPENFA
 !        Processor communication routines
-!           DISGRID
+!           DISGRID_C
 !        DM environment setup routine
-!           SUARPIO
-!        Is called by SPECFITADM
 
 !     Reference.
 !     ----------
@@ -55,14 +53,15 @@
 !     --------------
 !        ORIGINAL : 97-12-29
 !        R. El Khatib : 98-02-25 (simplification since LRPOLE=.F. in DM)
+!        R. El Khatib : 98-12-16 (break away from SUARPIO)
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT
       USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG    ,NLOENG
-      USE YOMOP    , ONLY : NAGDIO   ,MAXFIELD
       USE YOMMP    , ONLY : MYPROC   ,NSTRIN
       USE YOMDIM   , ONLY : NDGLG    ,NDLON
       USE YOMCT1   , ONLY : LRFILAF
+      USE YOMCT0   , ONLY : LOUTPUT
 
       INTEGER,       INTENT(IN)  :: KFIELDS, KFILE, KLEV(KFIELDS) 
       CHARACTER*(*), INTENT(IN)  :: CDPREF(KFIELDS), CDSUFF(KFIELDS) 
@@ -70,17 +69,26 @@
 
       INTEGER IDATEF(11)
       REAL ZREALG(NDLON*(NDGLG+2))
+      INTEGER IASPIO(KFIELDS)
 
 !      -----------------------------------------------------------
 
 !*    1.    PREPARATIONS
 !           ------------
 
-      IF (KFIELDS.GT.MAXFIELD) THEN
-        WRITE(NULOUT,*) ' INCOMING OVERFLOW !'
-        CALL ABOR1('RDPXFA : ABOR1 CALLED')
+      DO JF=1,KFIELDS
+        IASPIO(JF)=MOD(JF-1,NSTRIN)+1
+      ENDDO
+      IFIELDS=0
+      DO JF=1,KFIELDS
+        IF (IASPIO(JF).EQ.MYPROC) THEN
+          IFIELDS=IFIELDS+1
+        ENDIF
+      ENDDO
+      IF (LOUTPUT) THEN
+        WRITE(NULOUT,*) 'RDPXFA : IFIELDS = ',IFIELDS, ' IASPIO = '
+        WRITE(NULOUT,'(15(1X,I4))') IASPIO
       ENDIF
-      CALL SUARPIO(1)
 
 
 !*    2.    OPEN AND CHECK FILE.
@@ -95,10 +103,10 @@
 !           ------------------
 
       DO JNUM=1,KFIELDS
-        IF (NAGDIO(1,JNUM).EQ.MYPROC) THEN
+        IF (IASPIO(JNUM).EQ.MYPROC) THEN
           CALL FACILE(IREP,IUNTIN,CDPREF(JNUM),KLEV(JNUM),CDSUFF(JNUM),
      &     ZREALG,.FALSE.)
-          CALL DISGRID(JNUM,0,NGPTOTG,ZREALG(IINDEX+1))
+          CALL DISGRID_C(IASPIO(JNUM),JNUM,0,NGPTOTG,ZREALG(IINDEX+1))
           PFIELDS(1:NGPTOT,JNUM)=ZREALG(IINDEX+1:IINDEX+NGPTOT)
         ENDIF
       ENDDO
@@ -108,8 +116,8 @@
 !           --------------
 
       DO JNUM=1,KFIELDS
-        IF (NAGDIO(1,JNUM).NE.MYPROC) THEN
-          CALL DISGRID(JNUM,1,NGPTOT,PFIELDS(1,JNUM))
+        IF (IASPIO(JNUM).NE.MYPROC) THEN
+          CALL DISGRID_C(IASPIO(JNUM),JNUM,1,NGPTOT,PFIELDS(1,JNUM))
         ENDIF
       ENDDO
 

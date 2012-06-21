@@ -100,9 +100,9 @@ c..   Construct the end dates and times
                dayinc = hour/24
                hour = mod(hour,24)
                CALL updcal2(
-     $              day, month, year,  ! Input
-     $              dayinc,            ! Increment "dayinc" days
-     $              day, month, year)  ! Output
+     $              day, month, year, 
+     $              dayinc,
+     $              day, month, year)
             endif
          endif
 

@@ -50,6 +50,7 @@
       USE YOMIOP   , ONLY : LIOTRPH  ,NPCKFT95 ,NEXPBT95 ,NPCKFTS5 ,
      &            NEXPBTS5 ,NG3D95   ,NG3P95   ,NG3S95   ,NG2D95   ,
      &            NG2DS5
+      USE YOMIOPNH , ONLY : NG3NH95
       USE YOMSIMPHL, ONLY : LTRAJPS  ,LIOTRPS
 
       IMPLICIT LOGICAL(L)
@@ -86,6 +87,7 @@
       NG3S95 = 2
       NG2D95 = 15
       NG2DS5 = 0
+      NG3NH95 = 6
 
       IF (LTRAJPS.OR.LIOTRPS) THEN
         NG3D95 = 4

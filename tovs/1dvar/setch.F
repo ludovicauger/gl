@@ -64,7 +64,7 @@
         IF ((SATID < 5) .OR. (SATID > 14))
      *    CALL ABOR1('TOVSCODE - SETCH: TOVS ID ERROR')
       CASE(3)
-        IF ((SATID < 5) .OR. (SATID > 6))
+        IF ((SATID < 5) .OR. (SATID > 7))
      *    CALL ABOR1('TOVSCODE - SETCH: METEOSAT ID ERROR')
       CASE(4)      
         IF ((SATID < 8) .OR. (SATID > 9))

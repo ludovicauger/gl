@@ -40,7 +40,7 @@
 !        Original  : 96-05-05
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,LMESSP
+      USE YOMCT0   , ONLY : NPROC    ,LMESSP
       USE YOMMP    , ONLY : NPRCIDS  ,MYSETA   ,MYSETB   ,NLAGBDY  ,
      &            MYSENDG  ,MYRECVG  ,NSTA     ,NONL     ,NPTRFRSTLAT,
      &            NFRSTLAT ,NLSTLAT
@@ -87,8 +87,7 @@
 
 !   Determine A-set and B-set for the PE sending data
 
-            IAPROC=MOD(IRECVID-1,NPROCA)+1
-            IBPROC=(IRECVID-1)/NPROCA+1
+            CALL PE2SET(IRECVID,IAPROC,IBPROC,IW,IV)
           ELSE
 
 !   Store local data in the proper place in the global array

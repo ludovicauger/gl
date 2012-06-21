@@ -8,7 +8,7 @@
      &            lnewcmaio, lnewbufrio, lsyncwrite, lsyncread
       USE YOMGLP   , ONLY : LINCREM  ,LCANARI  ,NANDAT   ,NANTIM   ,
      &            NTBMAR   ,NTFMAR   ,NO6HTSL  ,NOBF
-      USE COMRUN   , ONLY : LCOLLECT ,LSPREAD, LVMATCHUP
+      USE COMRUN   , ONLY : LCOLLECT ,LSPREAD, LVMATCHUP ,LECMAFINT
       USE COMBUFR  , ONLY : NMXGIBUL ,NMXBR
       USE PARCMA   , ONLY : JPXTSL
       USE YOMCMA   , ONLY : NMXGRCML ,NMXCRL
@@ -45,6 +45,7 @@
       WRITE(NOUT,'(''0*** PREPROC_MPP_BUFDBACK'')')
 
       CALL setparam_obsort(NOUT,'MATCHUP_DATA',.TRUE.,iret)
+      CALL setparam_obsort(NOUT,'FINTRAJ_ECMA',LECMAFINT,iret)
       CALL setparam_obsort(NOUT,'LBARRIER',.TRUE.,iret)
       CALL setparam_obsort(NOUT,'MAX_MSGLEN',4 * 1024 * 1024, iret)
       CALL setparam_obsort(NOUT,'MAX_MSGLAG',0,iret)

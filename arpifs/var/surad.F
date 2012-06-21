@@ -53,81 +53,71 @@
 !     Roger Saunders : 97-09-10 Added HIRS chan 8 for RTOVS
 !     Rose Munro     : 97-11-26 Modified to accept multiple satellite
 !                               series, id's and subtypes
+!     Erik Andersson : 98-08-18 Moved TOVS allocations to SURAD
+!     Erik Andersson : 98-08-18 TOVS control variable
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA  ,NOBFNUM  ,NLSAT    ,
      &            NMXTCH   ,NMXTCHU  ,NDZLAY
       USE YOMOBA   , ONLY : MOBDD2
-      USE YOMCT0   , ONLY : LCANARI  ,LSCREEN
+      USE YOMCT0   , ONLY : LCANARI  ,LSCREEN  ,NPRINTLEV,LALLOPR
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCMDDR , ONLY : NCD2SAI1 ,NCD2SAT1 ,NCD2SAI2 ,NCD2SAT2 ,
      &            NCD2SAI3 ,NCD2SAT3 ,NCD2SAI4 ,NCD2SAT4 ,NCD2SAI5 ,
      &            NCD2SAT5 ,NCD2SAI6 ,NCD2SAT6
-      USE YOMTVRAD , ONLY : RADPRE   ,MNRCH    ,MCHNUM   ,VCOINV   ,
+      USE YOMTVRAD , ONLY : RADPRE   ,MNRCH    ,MCHNUM   ,
      &            MNDZL    ,MDZLNH   ,MDZLNL   ,VDZCOR   ,OERRDZ   ,
      &            MNPWCL   ,MPWCLNH  ,MPWCLNL  ,JPSATID  ,NIDSAT   ,
      &            NIDSATS  ,CIDSAT   ,CIDSATS  ,NJPPF    ,OERRPWCREL,
      &            ORERPWC  ,JPFLAY   ,JPSLAY   ,JPSRET   ,JPSATL   ,
-     &            MSATDIM   ,MSUBDIM   ,
-     &            MNSERIES  ,MNSATID   ,MNSUBTYPE ,
-     &            MKSERIES  ,MKSATID   ,MKSUBTYPE ,
-     &            MBSATID
-
+     &            MSATIDLIST,MSATDIM ,MSUBDIM  ,MBSATID  ,
+     &            MNSERIES ,MNSATID  ,MNSUBTYPE,
+     &            MKSERIES ,MKSATID  ,MKSUBTYPE,
+     &            TVTSBGE_LAND,TVTSBGE_SEA,TVTSBGE_ICE
+      USE YOMOBS   , ONLY : LMFSCREEN
       USE YOMCST   , ONLY : RG
       USE YOMANCS  , ONLY : NMDI
 
-      IMPLICIT LOGICAL (L)
+      IMPLICIT NONE
 
-      REAL ZPRTV(NLSAT)
-     &    ,ZVCOR(NMXTCH,NMXTCH)
-     &    ,ZVCODZ(JPSLAY,JPSLAY,JPSRET)
+      REAL ZVCODZ(JPSLAY,JPSLAY,JPSRET)
      &    ,ZERRDZ(JPSLAY,2*JPSRET)
      &    ,ZFCODZ(JPFLAY,JPFLAY)
+     &    ,ZPRTV(NLSAT)
       SAVE ZVCODZ
-      CHARACTER*9  CLMETHOD
-      INTEGER IDD2SAT(JPSATID,NOBFNUM)    ! No. of observations for satellite
-      INTEGER IDD2SAI(JPSATID,NOBFNUM)    ! sat id in CMA
-      INTEGER IDD2TYP(JPSATID,NOBFNUM)    ! sat data type in CMA 
-      INTEGER ISAT(JPSATL,2),IFOUND(JPSATID)
+      INTEGER INLEV,ISAT(JPSATL,2),IFOUND(JPSATID)
 
       INTEGER         :: JISERIES,JISATID,JISUBTYPE  ! Counter variables
       INTEGER         :: ISERIES   ! Satellite series number
       CHARACTER(LEN=6):: CLSAT     ! Character string for printing
+      LOGICAL LLP
+      INTEGER IPRT,I,ILAY,ILAYB,IDUM,ILEN
+     &       ,IU,INSATEM,ISRCHEQ,IX,IXF
+     &       ,J,JAREA,JCH,JL1,JL2,JLAY,JLAYB,JN,JRET,JS
+      REAL ZM1,ZM12,ZM2,ZRR,ZDUM(200)
 
 !     ------------------------------------------------------------------
 
 !*       1. SET UP LOGISTIC PARAMETRES FOR TOVS RAD COMPUTATIONS.
 !           -----------------------------------------------------
-      MNRCH(:,:)=0
-!*          1.1 CMA DDR-2 TELLS YOU WHICH SATELLITES EXIST
-!*              IN A GIVEN CMA FILE. LOOP TIME SLOTS.
-!*              IN FUTURE NEED TO ADD DATA TYPE FROM BUFR MESSAGE
-      DO JT=1,NOBFNUM
-        IDD2SAI(1,JT)=MOBDD2(NCD2SAI1,JT)    ! BUFR id numbers
-        IDD2SAT(1,JT)=MOBDD2(NCD2SAT1,JT)    ! No. of observations
-        IDD2TYP(1,JT)=1                      ! Type of sat data (Drasko
-        IDD2SAI(2,JT)=MOBDD2(NCD2SAI2,JT)    ! to add this)
-        IDD2SAT(2,JT)=MOBDD2(NCD2SAT2,JT)
-        IDD2TYP(2,JT)=1
-        IDD2SAI(3,JT)=MOBDD2(NCD2SAI3,JT)
-        IDD2SAT(3,JT)=MOBDD2(NCD2SAT3,JT)
-        IDD2TYP(3,JT)=1
-        IDD2SAI(4,JT)=MOBDD2(NCD2SAI4,JT)
-        IDD2SAT(4,JT)=MOBDD2(NCD2SAT4,JT)
-        IDD2TYP(4,JT)=1
-        IDD2SAI(5,JT)=MOBDD2(NCD2SAI5,JT)
-        IDD2SAT(5,JT)=MOBDD2(NCD2SAT5,JT)
-        IDD2TYP(5,JT)=1
-        IDD2SAI(6,JT)=MOBDD2(NCD2SAI6,JT)
-        IDD2SAT(6,JT)=MOBDD2(NCD2SAT6,JT)
-        IDD2TYP(6,JT)=1
-      ENDDO
-!*    1.2 Call of GETSATID which is the routine setting up the
+!     Background errors for Ts retrieval at TOVS points,
+!     used when having TOVS Ts as part of control variable.
+      TVTSBGE_LAND=5.0         ! 1D-Var used 4.5 K
+      TVTSBGE_SEA =1.64        ! Same as was used in 1D-Var
+      TVTSBGE_ICE =5.0         ! 1D-Var used 4.5 K
+
+      LLP = NPRINTLEV.GE.1 .OR. LALLOPR
+      IU = NULOUT
+
+!*    1.1 Call of GETSATID which is the routine setting up the
 !*        satellite series, id's and subtypes which are in CMA
 !*        Variables stored in ifs/module/YOMTVRAD
 
-      CALL GETSATID(NOBFNUM,NMDI,IDD2SAI,IDD2SAT,IDD2TYP) 
+      ILEN=SIZE(MSATIDLIST,1)
+      CALL GETSATID(ILEN,MSATIDLIST(1,1),MSATIDLIST(1,2))
+
+!*    1.2 PRINT
 
       DO JISERIES = 1,MNSERIES
         ISERIES = MKSERIES(JISERIES)
@@ -156,45 +146,57 @@
      &   MNSUBTYPE(JISERIES))
       END DO
 
-!*          1.3 Call of suadvar which is the routine setting up the
-!*              constants for the radiative transfer code and calls
-!*              to routines to set satellite specific parameters
-!*              will handle multiple satellite series, satid's and
-!*              subtypes etc 
+!*    1.3 Call of suadvar which is the routine setting up the
+!*        constants for the radiative transfer code and calls
+!*        to routines to set satellite specific parameters
+!*        will handle multiple satellite series, satid's and
+!*        subtypes etc 
 
-      IF (MNSERIES /= 0) THEN
-        IF (LSCREEN) 
-     &    CALL SUADVAR(INLEV,ZPRTV,MSATDIM,MSUBDIM,MNSERIES,MNSATID,
-     &                 MNSUBTYPE,MKSERIES,MKSATID,MKSUBTYPE,NJPPF)
-        CALL RTSETUP(INLEV,ZPRTV)
-        IF ( INLEV.NE.NLSAT ) THEN
-          WRITE(NULERR,'('' INLEV = '',I10,2X
-     &       ,''IS INCONSISTENT WITH NLSAT = '',I10)') INLEV,NLSAT
-          CALL ABOR1('SURAD: INLEV IS INCONSISTENT WITH NLSAT')
+      IF (LECMWF) THEN
+
+        IF (MNSERIES /= 0) THEN
+
+! The first two arguments should be removed from SUADVAR.
+! Also the last one can be removed.
+         IF (LSCREEN) 
+     &    CALL SUADVAR(IDUM,ZDUM,MSATDIM,MSUBDIM,MNSERIES,
+     &    MNSATID,MNSUBTYPE,MKSERIES,MKSATID,MKSUBTYPE,NJPPF)
+
+         CALL RTSETUP
+
         ELSE
-          RADPRE(1:NLSAT) = ZPRTV(1:NLSAT)
-        ENDIF
-      ELSE
-        WRITE(NULOUT,*)'SURAD: NO SATEMS IN CMA'
-      END IF
-      WRITE(NULOUT,*) ' SURAD NJPPF= ',NJPPF
+          WRITE(NULOUT,*)'SURAD: NO SATEMS IN CMA'
+        END IF
 
-!*          1.4 REPEAT FOR OLD-STYLE SATEM SAT ID
+      ELSE
+        NJPPF=0
+        NLSAT=0
+        NMXTCH=0
+        NMXTCHU=0
+      ENDIF
+
+      IF(.NOT.ALLOCATED(MNRCH)) THEN
+        ALLOCATE(MNRCH(NMXSOBT,NMXAREA))
+        IF(LLP)WRITE(IU,9) 'MNRCH    ',SIZE(MNRCH    ),SHAPE(MNRCH    )
+      ENDIF
+      MNRCH(1,1)=NMXTCHU
+
+      WRITE(NULOUT,*) ' SURAD NJPPF = ',NJPPF ,' NLSAT  = ',NLSAT
+      WRITE(NULOUT,*) ' SURAD NMXTCH= ',NMXTCH,' NMXTCHU= ',NMXTCHU
+
+!*          1.4 FIND OLD-STYLE SATEM SAT ID
       ISAT(1:6,1)=(/235,236,237,239,037,038/)
       ISAT(1:6,2)=(/ 10, 11, 12, 14, 12, 14/)
       INSATEM=0
       IFOUND(:)=0
-      DO JT=1,NOBFNUM
-        DO JS=1,6
-          IX=ISRCHEQ(JPSATL,ISAT(1,1),1,IDD2SAI(JS,JT))
-          IXF=ISRCHEQ(JPSATID,IFOUND,1,IX)
-          IN=IDD2SAT(JS,JT)
-          IF(IX.LE.JPSATL .AND. IN.NE.NMDI .AND. IN.GT.0
-     &      .AND. INSATEM.LT.JPSATID .AND. IXF.GT.JPSATID) THEN
-            INSATEM=INSATEM+1
-            IFOUND(INSATEM)=IX
-          ENDIF
-        ENDDO
+      DO JS=1,SIZE(MSATIDLIST,1)
+        IX=ISRCHEQ(JPSATL,ISAT(1,1),1,MSATIDLIST(JS,1))
+        IXF=ISRCHEQ(JPSATID,IFOUND,1,IX)
+        IF(IX.LE.JPSATL
+     &    .AND. INSATEM.LT.JPSATID .AND. IXF.GT.JPSATID) THEN
+          INSATEM=INSATEM+1
+          IFOUND(INSATEM)=IX
+        ENDIF
       ENDDO
       WRITE(CIDSATS(1),'(I8)') ISAT(1,1)
       WRITE(CIDSATS(2),'(I8)') ISAT(2,1)
@@ -206,14 +208,35 @@
       WRITE(NULOUT,*) ' INITIALISING ',INSATEM
      &  ,' NOAA SATEM SATELLITES: ',
      & (NIDSATS(JN),CIDSATS(JN),' ',JN=1,INSATEM)
+
       IF ( LCANARI ) RETURN
 !     ------------------------------------------------------------------
 !*       2. SET UP LOGISTIC PARAMETRES FOR TOVS RAD COST FUNCTIONS
 !           ------------------------------------------------------
-!*          2.1. LIST OF TOVS CHANNELS (NOT ALL WILL BE USED)
-      MNRCH(1,1)=20
-      MCHNUM(1:MNRCH(1,1),1,1)=
-     &   (/1,2,3,4,5,6,7,8,10,11,12,13,14,15,22,23,24,25,26,27/)
+!       If allocation has been done already, it means that this routine
+!       has been called for a second time. RETURN.
+
+      IF(ALLOCATED(MNDZL)) RETURN
+
+!*          2.0. TOVS ALLOCATIONS
+      IF(LLP) WRITE(NULOUT,'('' SURAD ALLOCATION PRINTOUTS '')')
+
+      ALLOCATE(MNDZL  (NMXSOBT,NMXAREA))
+      IF(LLP)WRITE(IU,9) 'MNDZL    ',SIZE(MNDZL    ),SHAPE(MNDZL    )
+      ALLOCATE(MDZLNH (NDZLAY,NMXSOBT,NMXAREA))
+      IF(LLP)WRITE(IU,9) 'MDZLNH   ',SIZE(MDZLNH   ),SHAPE(MDZLNH   )
+      ALLOCATE(MDZLNL (NDZLAY,NMXSOBT,NMXAREA))
+      IF(LLP)WRITE(IU,9) 'MDZLNL   ',SIZE(MDZLNL   ),SHAPE(MDZLNL   )
+      ALLOCATE(VDZCOR (NDZLAY,NDZLAY,NMXSOBT,NMXAREA))
+      IF(LLP)WRITE(IU,9) 'VDZCOR   ',SIZE(VDZCOR   ),SHAPE(VDZCOR   )
+      ALLOCATE(OERRDZ (NDZLAY,2*JPSRET))
+      IF(LLP)WRITE(IU,9) 'OERRDZ   ',SIZE(OERRDZ   ),SHAPE(OERRDZ   )
+      ALLOCATE(MNPWCL (NMXSOBT,NMXAREA))
+      IF(LLP)WRITE(IU,9) 'MNPWCL   ',SIZE(MNPWCL   ),SHAPE(MNPWCL   )
+      ALLOCATE(MPWCLNH(NDZLAY,NMXSOBT,NMXAREA))
+      IF(LLP)WRITE(IU,9) 'MPWCLNH  ',SIZE(MPWCLNH  ),SHAPE(MPWCLNH  )
+      ALLOCATE(MPWCLNL(NDZLAY,NMXSOBT,NMXAREA))
+      IF(LLP)WRITE(IU,9) 'MPWCLNL  ',SIZE(MPWCLNL  ),SHAPE(MPWCLNL  )
 
 !*  All other areas, same as first area.
 
@@ -227,9 +250,11 @@
         ENDDO
       ENDDO
 
+      IPRT=1000
+      IF(LECMWF) IPRT=1
       WRITE(NULOUT,*) ' LIST OF TOVS CHANNELS: '
-      DO JAREA = 1,NMXAREA
-        DO JS= 1,NMXSOBT
+      DO JAREA = 1,MIN(NMXAREA,IPRT)
+        DO JS= 1,MIN(NMXSOBT,IPRT)
           WRITE(NULOUT,'(1x,3(A,I3),A,25I3)')
      &     ' NO: ',MNRCH(JS,JAREA)
      &    ,' AREA: ',JAREA,' SUB-TYPE: ',JS
@@ -239,35 +264,7 @@
         ENDDO
       ENDDO
 
-!*          2.2  INTERCHANNEL CORRELATION MATRICES FOR
-!*               RAD OBS ERRORS (BRIGHTNESS TEMPERATURES).
-
-!   IDENTITY MATRIX FOR INTERCHANNEL CORRELATION MATRIX (FOR ALL
-!   TOVS CATEGORIES) TO START WITH.
-      ZVCOR(:,:)=0.
-      DO JCH = 1,NMXTCH
-        ZVCOR(JCH,JCH) = 1.
-      ENDDO
-
-      CLMETHOD = 'CHOLESKI'
-      LLCHECK  = .FALSE.
-      DO JAREA = 1,NMXAREA
-        DO JS= 1,NMXSOBT
-          DO JCH = 1,MNRCH(JS,JAREA)
-            ICH=MCHNUM(JCH,JS,JAREA)
-            DO JCHB= 1,MNRCH(JS,JAREA)
-              ICHB=MCHNUM(JCHB,JS,JAREA)
-              VCOINV(JCH,JCHB,JS,JAREA) = ZVCOR(ICH,ICHB)
-            ENDDO
-          ENDDO
-
-          IF(MNRCH(JS,JAREA).NE.0) THEN
-            CALL MATRIXIN(CLMETHOD,LLCHECK,VCOINV(1,1,JS,JAREA)
-     &       ,MNRCH(JS,JAREA),NMXTCHU,0.00000001)
-          ENDIF
-        ENDDO
-      ENDDO
-!*    ------------------------------------------------------------------
+!*          2.2  INTERCHANNEL CORRELATION MATRICES ARE NO LONGER SET
 !*       3. SET UP LOGISTIC PARAMETRES FOR SATEM DZ COST FUNCTIONS
 !           ------------------------------------------------------
 !*          3.1. WHAT LAYERS TO USE.
@@ -302,9 +299,8 @@
           ENDDO
         ENDDO
       ELSE
-        DO JAREA = 1,NMXAREA
-          IF(MOD(JAREA,2).NE.0) THEN
-!*  SATEM over sea, all layers, French 3D-Var
+        IF ( LMFSCREEN ) THEN
+          DO JAREA = 1,NMXAREA
             DO JS = 1,NMXSOBT
               MNDZL(JS,JAREA) = JPSLAY
               MDZLNH(1:JPSLAY,JS,JAREA)=
@@ -312,20 +308,33 @@
               MDZLNL(1:JPSLAY,JS,JAREA)=
      &          (/ 3000, 5000,10000,30000,50000,70000,100000/)
             ENDDO
-          ELSE
+          ENDDO
+        ELSE
+          DO JAREA = 1,NMXAREA
+            IF(MOD(JAREA,2).NE.0) THEN
+!*  SATEM over sea, all layers, French 3D-Var
+              DO JS = 1,NMXSOBT
+                MNDZL(JS,JAREA) = JPSLAY
+                MDZLNH(1:JPSLAY,JS,JAREA)=
+     &            (/ 1000, 3000, 5000,10000,30000,50000, 70000/)
+                MDZLNL(1:JPSLAY,JS,JAREA)=
+     &            (/ 3000, 5000,10000,30000,50000,70000,100000/)
+              ENDDO
+            ELSE
 !*  SATEM over land, three layers, French 3D-Var
-            DO JS = 1,NMXSOBT
-              MNDZL(JS,JAREA) = 3
-              MDZLNH(1:3,JS,JAREA)=(/ 1000, 3000, 5000/)
-              MDZLNL(1:3,JS,JAREA)=(/ 3000, 5000,10000/)
-            ENDDO
-          ENDIF
-        ENDDO
+              DO JS = 1,NMXSOBT
+                MNDZL(JS,JAREA) = 3
+                MDZLNH(1:3,JS,JAREA)=(/ 1000, 3000, 5000/)
+                MDZLNL(1:3,JS,JAREA)=(/ 3000, 5000,10000/)
+              ENDDO
+            ENDIF
+          ENDDO
+        ENDIF
       ENDIF
 
       WRITE(NULOUT,*) ' NO. OF SATEM THICKNESS LAYERS TO BE USED: '
-      DO JS= 1,NMXSOBT
-        DO JAREA = 1,NMXAREA
+      DO JS= 1,MIN(NMXSOBT,IPRT)
+        DO JAREA = 1,MIN(NMXAREA,IPRT)
           WRITE(NULOUT,'(1x,3(A,I3),A,7(I4,A,I4,A))')
      &       ' NO: ',MNDZL(JS,JAREA)
      &      ,' AREA: ',JAREA,' SUB-TYPE: ',JS
@@ -488,8 +497,8 @@
       ENDDO
 
       WRITE(NULOUT,*) ' NO. OF SATEM PWC LAYERS TO BE USED: '
-      DO JS= 1,NMXSOBT
-        DO JAREA = 1,NMXAREA
+      DO JS= 1,MIN(NMXSOBT,IPRT)
+        DO JAREA = 1,MIN(NMXAREA,IPRT)
           WRITE(NULOUT,'(1x,3(A,I3),A,7(I4,A,I4,A))')
      &       ' NO: ',MNPWCL(JS,JAREA)
      &      ,' AREA: ',JAREA,' SUB-TYPE: ',JS
@@ -502,5 +511,6 @@
         ENDDO
       ENDDO
 !     ------------------------------------------------------------------
+ 9    FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
       RETURN
       END SUBROUTINE SURAD

@@ -16,6 +16,15 @@
       REAL,ALLOCATABLE:: GT5BUF(:) 
       INTEGER,ALLOCATABLE:: NSTAGT5B(:) 
 
+! NGPSTROW              : grid-point start row
+! NGPENDROW             : grid-point end row
+! GPTRAJ                : grid point trajectory
+
+      INTEGER NGPSTROW
+      INTEGER NGPENDROW
+
+      REAL,ALLOCATABLE:: GPTRAJ(:,:,:,:)
+
 !      containing pointers
 
 

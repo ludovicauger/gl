@@ -37,7 +37,7 @@
 !        Modified : 96-05-05 L. Isaksen - Adapted for Message Passing
 !        Modified : 97-11-13 JN.Thepaut - introducing NFD2D 
 !        Modified : 97-05-23 L. Dragulanescu -- 3DVAR ALADIN
-
+!        Modified : 98-07-06 E.Andersson- TOVS control variable
 
       USE YOMCT0   , ONLY : NSTART   ,NCNTVAR  ,LELAM
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
@@ -47,13 +47,17 @@
       USE YOMJG    , ONLY : LJGBAL
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2
       USE YEMSP    , ONLY : SPA1     ,SP5A1
+      USE YOMVAR   , ONLY : LTOVSCV
+      USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVX5
+      USE YOMANCS  , ONLY : RMDI
 
-      IMPLICIT LOGICAL(L)
+      IMPLICIT NONE
 
+      INTEGER ISTEP,ISPLI
 
 !     ------------------------------------------------------------------
 
-!*    1.    SUBSTRACT THE FIRST GUESS (INITIAL POINT) TO THE SP3 ARRAYS
+!*    1.    SUBSTRACT THE TRAJECTORY at initial time FROM THE SP3 ARRAYS
 !           ------------------------------------------------------------
 
       ISTEP = NSTEP
@@ -80,6 +84,12 @@
 
       IF (LELAM) THEN
         SPA1(:,:) = SPA1(:,:) - SP5A1(:,:)
+      ENDIF
+
+!     TOVS CONTROL VARIABLE
+      IF(LTOVSCV) THEN
+        WHERE(TOVSCVX5(:,:).NE.RMDI)
+     &     TOVSCVX(:,:)=TOVSCVX(:,:)-TOVSCVX5(:,:)
       ENDIF
 
 !     ------------------------------------------------------------------

@@ -5,12 +5,12 @@
      &          ,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG,LDVENIN,LDPLANE
      &          ,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP
      &          ,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD
-     &          ,LDADVL,LDADVI,LDADVA,LD2TLFF1,LDGPO3
+     &          ,LDGPO3,LDADVL,LDADVI,LDADVA,LD2TLFF1
      &          ,PURL,PVRL,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9
-     &          ,PLL9,PIL9,PAL9,PO3L9,PSVL9,PCL9,PX,PX0
+     &          ,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9,PX,PX0
      &          ,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9
      &          ,PUZ9,PVZ9,PTZ9,PQZ9
-     &          ,PLZ9,PIZ9,PAZ9,PO3Z9,PSVZ9,PDUR,PINDX,PINDY
+     &          ,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9,PDUR,PINDX,PINDY
      &          ,PVETAF,PVETAH,PVETAON,PVETAOX
      &          ,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX
      &          ,KINDLAT,PDLLAT,KRLATX
@@ -21,9 +21,9 @@
      &          ,PLON,PLAT
      &          ,PO,PQ
      &          ,PDP9,PDP0,PU9,PV9,PT9,PQ9
-     &          ,PL9,PI9,PA9,PO39,PSV9,PC9,PSVD9,PSPD9,PY9
+     &          ,PO39,PL9,PI9,PA9,PSV9,PC9,PSVD9,PSPD9,PY9
      &          ,PZUZ9,PZVZ9,PZTZ9,PZQZ9
-     &          ,PZLZ9,PZIZ9,PZAZ9,PZO3Z9,PZSVZ9)
+     &          ,PZO3Z9,PZLZ9,PZIZ9,PZAZ9,PZSVZ9)
 
 #ifdef DOC
 !**** *LAINOR- semi-LAgrangian scheme:
@@ -85,13 +85,13 @@
 !                    for field X (Wind,Temp,Press,q,passive var, NH var).
 !          LDQMH[X]- use quasi-monotone interpolation in the horizontal
 !                    for field X (Wind,Temp,Press,q,passive var, NH var).
+!          LDGPO3  - Grid-point prognostic ozone (EC).
 !          LDADVL  - Advect cloud liquid water.
 !          LDADVI  - Advect cloud ice.
 !          LDADVA  - Advect cloud fraction.
 !          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
 !                    the origin point when there is t-dt (or t in SL2TL)
 !                    physics / Other cases.
-!          LDGPO3  - Grid-point prognostic ozone (EC).
 !          PURL    - U-component of the wind to be interpolated at the
 !                    origin point (if LD2TLFF1=.T. only).
 !          PVRL    - V-component of the wind to be interpolated at the
@@ -110,14 +110,14 @@
 !                    in the temperature equation (if NTLAG=3).
 !          PQL9    - Quantity to interpolate at the origin point in the
 !                    humidity equation.
+!          PO3L9   - Quantity to interpolate at the origin point for
+!                    grid-point prognostic ozone.
 !          PLL9    - Quantity to interpolate at the origin point for
 !                    cloud liquid water.
 !          PIL9    - Quantity to interpolate at the origin point for
 !                    cloud ice.
 !          PAL9    - Quantity to interpolate at the origin point for
 !                    cloud fraction.
-!          PO3L9   - Quantity to interpolate at the origin point for
-!                    grid-point prognostic ozone.
 !          PSVL9   - Quantity to interpolate at the origin point in the
 !                    passive scalars equations.
 !          PCL9    - 3D quantity to interpolate at the origin point
@@ -153,6 +153,10 @@
 !                    specific humidity equation: part containing
 !                    the semi-lagrangian vertical advection in the case
 !                    of non interpolating vertical scheme.
+!          PO3Z9   - Quantity to interpolate at the origin point for
+!                    grid-point prognostic ozone: part containing
+!                    the semi-lagrangian vertical advection in the case
+!                    of non interpolating vertical scheme.
 !          PLZ9    - Quantity to interpolate at the origin point for
 !                    cloud liquid water: part containing
 !                    the semi-lagrangian vertical advection in the case
@@ -163,10 +167,6 @@
 !                    of non interpolating vertical scheme.
 !          PAZ9    - Quantity to interpolate at the origin point for
 !                    cloud fraction: part containing
-!                    the semi-lagrangian vertical advection in the case
-!                    of non interpolating vertical scheme.
-!          PO3Z9   - Quantity to interpolate at the origin point for
-!                    grid-point prognostic ozone: part containing
 !                    the semi-lagrangian vertical advection in the case
 !                    of non interpolating vertical scheme.
 !          PSVZ9   - Quantity to interpolate at the origin point in the
@@ -190,7 +190,7 @@
 !          PVCUICO - Contains denominators of the weights of cubic
 !                    vertical interpolations.
 !          KRLEVX  - Dimension of KVAUTF and KVAUTN.
-!          PVRLEVX - FLOAT(KRLEVX).
+!          PVRLEVX - REAL(KRLEVX).
 !          KINDLAT - Help table for horizontal box search: gives the number
 !                    of the latitude immediately north of the interpolation
 !                    point.
@@ -256,14 +256,14 @@
 !                    temperature equation.
 !          PQ9     - Interpolated quantity at the origin point for the
 !                    humidity equation.
+!          PO39    - Interpolated quantity at the origin point for
+!                    grid-point prognostic ozone.
 !          PL9     - Interpolated quantity at the origin point for
 !                    cloud liquid water.
 !          PI9     - Interpolated quantity at the origin point for
 !                    cloud ice.
 !          PA9     - Interpolated quantity at the origin point for
 !                    cloud fraction.
-!          PO39    - Interpolated quantity at the origin point for
-!                    grid-point prognostic ozone.
 !          PSV9    - Interpolated quantity at the origin point for the
 !                    passive scalar equations.
 !          PC9     - Interpolated 3D quantity at the origin point
@@ -288,6 +288,9 @@
 !          PZQZ9   - Interpolated quantity at the origin point for the
 !                    humidity equation,
 !                    containing the vertical derivative.
+!          PZO3Z9  - Interpolated quantity at the origin point for
+!                    grid-point prognostic ozone,
+!                    containing the vertical derivative.
 !          PZLZ9   - Interpolated quantity at the origin point for
 !                    cloud liquid water,
 !                    containing the vertical derivative.
@@ -296,9 +299,6 @@
 !                    containing the vertical derivative.
 !          PZAZ9   - Interpolated quantity at the origin point for
 !                    cloud fraction,
-!                    containing the vertical derivative.
-!          PZO3Z9  - Interpolated quantity at the origin point for
-!                    grid-point prognostic ozone,
 !                    containing the vertical derivative.
 !          PZSVZ9  - Interpolated quantity at the origin point for
 !                    passive scalars,
@@ -371,6 +371,8 @@
 !             - removal of useless dummy arguments.
 !             - complete declaration of dummy arguments.
 !             - correction of false comments.
+!        Modified 98-05-27 by E. Holm:
+!             - Order of ozoner changed in call and call to LARCIN.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -419,11 +421,11 @@
       LOGICAL,INTENT(IN) ::  LDQMHVD
       LOGICAL,INTENT(IN) ::  LDQMPD
       LOGICAL,INTENT(IN) ::  LDQMHPD
+      LOGICAL,INTENT(IN) ::  LDGPO3
       LOGICAL,INTENT(IN) ::  LDADVL
       LOGICAL,INTENT(IN) ::  LDADVI
       LOGICAL,INTENT(IN) ::  LDADVA
       LOGICAL,INTENT(IN) ::  LD2TLFF1
-      LOGICAL,INTENT(IN) ::  LDGPO3
       REAL,INTENT(IN) ::  PURL (KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PVRL (KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PUL9 (KASLB1,KFLDN:KFLDX,KBUF)
@@ -433,10 +435,10 @@
       REAL,INTENT(IN) ::  PTL9 (KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PTL0 (KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PQL9 (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PO3L9(KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PLL9 (KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PIL9 (KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PAL9 (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL,INTENT(IN) ::  PO3L9(KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PSVL9(KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PCL9 (KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PX   (KASLB1,KFLDN:KFLDX,KBUF)
@@ -450,10 +452,10 @@
       REAL,INTENT(IN) ::  PVZ9 (KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PTZ9 (KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PQZ9 (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PO3Z9(KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PLZ9 (KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PIZ9 (KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PAZ9 (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL,INTENT(IN) ::  PO3Z9(KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PSVZ9(KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PDUR (KASLB1,KFLDN:KFLDX,KBUF)
       REAL,INTENT(IN) ::  PINDX(KPROMA)
@@ -513,10 +515,10 @@
       REAL,INTENT(OUT) ::  PV9 (KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PT9 (KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PQ9 (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PO39(KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PL9 (KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PI9 (KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PA9 (KPROMA,KFLEV)
-      REAL,INTENT(OUT) ::  PO39(KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PSV9(KPROMA,KFLEV,KFPASS)
       REAL,INTENT(OUT) ::  PC9 (KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PSVD9 (KPROMA,KFLEV)
@@ -526,10 +528,10 @@
       REAL,INTENT(OUT) ::  PZVZ9 (KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PZTZ9 (KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PZQZ9 (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PZO3Z9(KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PZLZ9 (KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PZIZ9 (KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PZAZ9 (KPROMA,KFLEV)
-      REAL,INTENT(OUT) ::  PZO3Z9(KPROMA,KFLEV)
       REAL,INTENT(OUT) ::  PZSVZ9(KPROMA,KFLEV,KFPASS)
 
 !     LOCAL:
@@ -624,7 +626,7 @@
      &           ,KFPASS,KBUF,KSTABUF,KBUFP,IWISA,IXLAG,IROT
      &           ,LDPLANE,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP
      &           ,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD
-     &           ,LDQMHPD,LDADVL,LDADVI,LDADVA,LD2TLFF1,LDGPO3
+     &           ,LDQMHPD,LDGPO3,LDADVL,LDADVI,LDADVA,LD2TLFF1
      &           ,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2
      &           ,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM
      &           ,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO
@@ -633,17 +635,17 @@
      &           ,KINDLAT,PDLLAT,KRLATX
      &           ,PURL,PVRL,ZWRL0,PX,PX0
      &           ,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9
-     &           ,PLL9,PIL9,PAL9,PO3L9,PSVL9,PCL9
+     &           ,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9
      &           ,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9
      &           ,PUZ9,PVZ9,PTZ9,PQZ9
-     &           ,PLZ9,PIZ9,PAZ9,PO3Z9,PSVZ9,PDUR,KPTX
+     &           ,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9,PDUR,KPTX
      &           ,PLON,PLAT
      &           ,PO,PQ
      &           ,ZUF0,ZVF0,ZWF0,PDP9,PDP0
      &           ,PU9,PV9,PT9,PQ9
-     &           ,PL9,PI9,PA9,PO39,PSV9,PC9,PSVD9,PSPD9,PY9
+     &           ,PO39,PL9,PI9,PA9,PSV9,PC9,PSVD9,PSPD9,PY9
      &           ,PZUZ9,PZVZ9,PZTZ9,PZQZ9
-     &           ,PZLZ9,PZIZ9,PZAZ9,PZO3Z9,PZSVZ9)
+     &           ,PZO3Z9,PZLZ9,PZIZ9,PZAZ9,PZSVZ9)
 
 !     ------------------------------------------------------------------
 

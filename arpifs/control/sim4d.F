@@ -7,22 +7,24 @@
       USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,NCNTVAR  ,
      &            LTRAJ    ,LGUESS   ,LSIMOB   ,LELAM
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
-      USE YOMCVA   , ONLY : NVADIM   ,NVA3D    ,NVA2D    ,SCALP    ,
-     &            NVAFRE
+      USE YOMCVA   , ONLY : NVADIM   ,NVA3D    ,NVA2D    ,SCALP_DV ,
+     &            NVAFRE   ,NVATOVV
       USE YOMJG    , ONLY : LJGBAL   ,LJGFLT   ,LBEQLTL  ,LSTABAL
       USE YOMCOSJB , ONLY : FJBCOST  ,RINCLJB
       USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ   ,LNPROJ
       USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NSIM4D   ,NDIAG    ,
      &            NFRREF   ,NFRANA   ,NFRCAN   ,NFRGRA   ,NSIM4DL  ,
      &            NITER4D  ,LJC      ,LTWANA   ,LTWGRA   ,LTWINC   ,
-     &            LGRASCAL
+     &            LGRASCAL ,LTOVSCV
       USE YOMSP    , ONLY : SPQPRIME ,SPVOR    ,SPDIV    ,SPT      ,
      &            SPQ      ,SPO3     ,SPW      ,SPS      ,SPSPD    ,
      &            SPSVD    ,SPSV     ,SPSP     ,SPOR     ,SP5Q     
       USE YOMVRTL  , ONLY : L131TL   ,L801TL   ,LTLINT
       USE YEMSP    , ONLY : SPUB     ,SPVB
       USE YOMLAP   , ONLY : MYMS
+      USE YEMLAP   , ONLY : NCPL4N
       USE YOMTNEWT , ONLY : LSIMPLE  ,GFULL    ,GFIRST   ,XFIRST
+      USE YOMDIMO  , ONLY : NOBTOVG
       USE YOM_DISTRIBUTED_VECTORS
       USE SUB_SCAAS
 
@@ -108,6 +110,8 @@
 !        L. Dragulanescu97-05-23: 3DVAR ALADIN
 !        C. Fischer& C. Soci 98-03-25: modify call to ecain/cain in section 7
 !        R. El Khatib  98-04-02 : Cleanup 3DVAR ALADIN
+!        E. Andersson  98-08-18 : TOVS control variable
+!        C. Fischer& M. Siroka 98-12-16: aladin weights for metric term
 !     ----------------------------------------------------------------------
 
 #endif
@@ -126,7 +130,7 @@
       INTEGER IANATS(0:NSIM4DL/NFRANA),IGRATS(0:NSIM4DL/NFRGRA)
       INTEGER IREFTS(0:NSTOP/NFRREF),ICANTS(0:NSTOP/NFRCAN)
 
-      REAL ZFJBCOSTG(NF3D+NFD2D,0:NSMAX)
+      REAL ZFJBCOSTG(NF3D+NFD2D+NVATOVV,0:NSMAX)
       REAL ZMETRIC(NVAFRE)
       REAL,ALLOCATABLE :: ZVAZX(:),ZVAZG(:)
       TYPE (DISTRIBUTED_VECTOR) :: ZWORK1_DV, ZWORK2_DV
@@ -138,6 +142,7 @@
 
 !     ------------------------------------------------------------------
       IF(NVADIM.NE.KDPROB) CALL ABOR1('SIM4D ERROR: NVADIM.NE.KDPROB')
+      CALL GSTATS(21,0)
 !           Dummy use of KINDIC to avoid compiler complaints
       IINDIC=KINDIC
       IF (.NOT.LSIMPLE) NITER4D=KITER
@@ -167,28 +172,33 @@
       ENDIF
 
 !        1.3   RESET GRADIENT (PVAZG) TO ZERO.
-!              OR TO GRADIENT OF Jg
 !*             OR TO GRADIENT OF Jb
 
       IF (LBEQLTL .OR. LSTABAL) THEN
 !       Warning - here Jb is not stratified according to m
         WRITE(NULOUT,*) '-------Simulator : cost-function Jb --------',
      &                '-------------------------------'
-        FJBCOST(1:NF3D+NFD2D,:) = 0.
+        FJBCOST(1:NF3D+NFD2D+NVATOVV,:) = 0.
         ZFJBCOSTG(:,:) = 0.
         ALLOCATE(ZVAZX(KDPROB))
         ALLOCATE(ZVAZG(KDPROB))
         ZVAZG(PVAZG%LOCAL_START:PVAZG%LOCAL_END)=0.0
         ZVAZX(:)=PVAZX
 
+!     Define Spectral Metric
         III=0
-        DO JN=0,NSMAX
-          DO JM=-JN,JN
-            III=III+1
-            ZMETRIC(III)=1.+MIN(1.,ABS(REAL(JM)))
+        IF (LELAM) THEN
+          ZMETRIC(:)=1.
+        ELSE
+          DO JN=0,NSMAX
+            DO JM=-JN,JN
+              III=III+1
+              ZMETRIC(III)=1.+MIN(1.,ABS(REAL(JM)))
+            ENDDO
           ENDDO
-        ENDDO
+        ENDIF
 
+!     Jb for 3D-fields
         IOFF=0
         DO JFIE=1,NF3D
           IF (NVA3D(JFIE)==1) THEN
@@ -206,6 +216,7 @@
           ENDIF
         ENDDO
 
+!     Jb for 2D-fields
         I=IOFF
         DO JFIE=1,NFD2D
           IFIE=NF3D+JFIE
@@ -218,6 +229,20 @@
             ENDDO
           ENDIF
         ENDDO
+
+!     Jb for TOVS control variable
+        IF(LTOVSCV) THEN
+          DO JFIE=1,NVATOVV
+            IFIE=NF3D+NFD2D+JFIE
+            DO J=1,NOBTOVG
+              I=I+1
+              ZVAZG(I) = 2.*ZVAZX(I)
+              ZFJBCOSTG(IFIE,1)=ZFJBCOSTG(IFIE,1)
+     &                          +ZVAZX(I)*ZVAZX(I)
+            ENDDO
+          ENDDO
+        ENDIF
+            
         IF(I.NE.NVADIM)THEN
           WRITE(NULERR,FMT='('' ERROR SIM4D '',2I6)')I,NVADIM
           CALL ABOR1('SIM4D: I NE NVADIM in 1.3')
@@ -227,7 +252,7 @@
 
         DO JMLOC=1,NUMP
           IM=MYMS(JMLOC)
-          FJBCOST(1:NF3D+NFD2D,JMLOC)=ZFJBCOSTG(1:NF3D+NFD2D,IM)
+          FJBCOST(1:IFIE,JMLOC)=ZFJBCOSTG(1:IFIE,IM)
         ENDDO
         PVAZG%LOCAL(:)=ZVAZG(PVAZG%LOCAL_START:PVAZG%LOCAL_END)
         DEALLOCATE(ZVAZX)
@@ -242,7 +267,6 @@
          CALL SUALLT
          IF(LELAM) CALL SUELLT
        ENDIF
-
 !     ------------------------------------------------------------------
 
 !        2.  Fill SPA3 by the control variable and come back to physical
@@ -429,7 +453,7 @@
       ELSE
         CALL CAINAD (PVAZG)
       ENDIF
-
+!
 !     ------------------------------------------------------------------
 
 !*       6.    SUM UP COST FUNCTION, RELEASE SPACE FOR TRAJECTORY.
@@ -438,9 +462,11 @@
       IF(NCONF.EQ.801.AND..NOT.L131TL.AND..NOT.L801TL) THEN
         CALL SUUNLT
       ENDIF
-
+      
+      CALL GSTATS(48,0)
       CALL EVCOST(PZF)
       CALL SCAAS(NVADIM,PVAZG,PVAZG,ZPSC)
+      CALL GSTATS(48,1)
       WRITE(NULOUT,'('' GREPGRAD - LSIMPLE,ITER,SIM,GRAD,J   '',
      &              L1,2(1X,I3),2(1X,E22.16))')
      &              LSIMPLE,NITER4D,NSIM4D,ZPSC,PZF
@@ -448,7 +474,7 @@
         WRITE(NULOUT,'('' GREPGRAD_hex - LSIMPLE,ITER,SIM,GRAD,J   '',
      &                L1,2(1X,I3),2(1X,Z17))')
      &                LSIMPLE,NITER4D,NSIM4D,ZPSC,PZF
-      ENDIF 
+      ENDIF
 !     ------------------------------------------------------------------
 
 !        7.    DIAGNOSTIC WRITE OUT OF GRADIENT
@@ -514,18 +540,20 @@
         CALL ALLOCATE_VECTOR (ZWORK2_DV,NVADIM)
 
         ZWORK1_DV%local(:) = GFULL%local(:)-GFIRST%local(:)
-        ZWORK1_DV%local(:) = PVAZX%local(:)-XFIRST%local(:)
+        ZWORK2_DV%local(:) = PVAZX%local(:)-XFIRST%local(:)
+
         CALL SCAAS(NVADIM,ZWORK1_DV,ZWORK2_DV,ZPSC)
         PZF = PZF + ZPSC
 
         CALL DEALLOCATE_VECTOR (ZWORK1_DV)
         CALL DEALLOCATE_VECTOR (ZWORK2_DV)
 
-        WHERE (SCALP(:) .NE. 0.)
+        WHERE (SCALP_DV%local(:) .NE. 0.)
           PVAZG%local(:)= PVAZG%local(:) +GFULL%local(:)-GFIRST%local(:)
         ENDWHERE
       ENDIF
 
+      CALL GSTATS(21,1)
 !     ------------------------------------------------------------------
 
       RETURN

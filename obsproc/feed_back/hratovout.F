@@ -84,7 +84,7 @@
       USE COMBUFR  , ONLY : NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2   ,
      &            NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,NPVALS   ,
      &            NPDREP
-      USE YOMCMA   , ONLY : NMXCRL
+      USE YOMCMA   , ONLY : NMXCRL   ,NMXATOCH
       USE YOMNUMC  , ONLY : RADIANS  ,RDEGREE  ,RTT      ,R2ES     ,
      &            R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,
      &            RTICE    ,EPSMAC
@@ -254,6 +254,7 @@
 !*          3.4         RADIANCE FEEDBACK
 
       IF(LFEEDRA)       THEN
+        IMXATOCH = NMXATOCH
         CALL RADIAOUT(LDTAKEN,
      &   KBOBTYP,KBCDTYP,KCOBTYP,KCCDTYP,
      &   KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KEY,
@@ -261,7 +262,7 @@
      &   KTDLSTO,KTDLENO,KTDEXPO,KTDEXLO,
      &   PVALUES,CDNAMES,CDUNITS,CDVALS,KDATA,
      &   KDIM1,KDIM2,KVLENO,
-     &   PCMAREP,KCMAREP                        )
+     &   PCMAREP,KCMAREP,IMXATOCH               )
       ENDIF
 !*
 !-----------------------------------------------------------------------

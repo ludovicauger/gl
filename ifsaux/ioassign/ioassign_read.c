@@ -59,17 +59,18 @@ IOassign_read(const char  *IOASSIGN,
       ioassign->compression = 0;
       ioassign->blocksize = 0;
       ioassign->concat    = 0;
+      ioassign->maxproc   = 0;
       ioassign->pipecmd   = NULL;
       
-      nitems = sscanf(oneline,"%s %s %d %d %d %d %d %d %d %d",
+      nitems = sscanf(oneline,"%s %s %d %d %d %d %d %d %d %d %d",
 		      file, alias,
 		      &ioassign->numbins,
 		      &ioassign->readbufsize, &ioassign->writebufsize,
 		      &ioassign->prealloc, &ioassign->extent,
 		      &ioassign->compression, &ioassign->blocksize,
-		      &ioassign->concat);
+		      &ioassign->concat, &ioassign->maxproc);
       
-      if (nitems != 10) {
+      if (nitems != 11) {
 	/* Error : Possibly an invalid IOASSIGN-file format encountered */
 	pbcount = -abs(pbcount);
 	rc = -3;
@@ -84,12 +85,12 @@ IOassign_read(const char  *IOASSIGN,
       
       if (iostuff_debug) {
 	fprintf(stderr,
-		"\n==> file='%s', alias='%s', bins=%d, blksizes=(%d,%d), prealloc=(%d,%d), compr=(%d,%d), concat=%d",
+		"\n==> file='%s', alias='%s', bins=%d, bufsizes=(%d,%d), prealloc=(%d,%d), compr=(%d,%d), concat=%d, maxproc=%d",
 		ioassign->filename, ioassign->aliasname, ioassign->numbins,
 		ioassign->readbufsize, ioassign->writebufsize,
 		ioassign->prealloc, ioassign->extent,
 		ioassign->compression, ioassign->blocksize,
-		ioassign->concat);
+		ioassign->concat, ioassign->maxproc);
 	fprintf(stderr,
 		"\n    pipe='%s'",TRIM(ioassign->pipecmd));
       }

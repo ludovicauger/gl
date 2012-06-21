@@ -9,6 +9,7 @@
      &            LGWDC    ,LHMTO    ,LNEBCO   ,LNEBN    ,LNEBR    ,
      &            LNEBT    ,LOZONE   ,LRAY     ,LRAYFM   ,LRAYFM15 ,
      &            LRRMES   ,LSFHYD   ,LSNV     ,LSOLV    ,LFGEL    ,
+     &            LSRCON   ,
      &            LSTRA    ,LSTRAS   ,LSUCV    ,LSUST    ,LTHERMO  ,
      &            LVDIF    ,
      &            LTCOEFK  ,LTCVIMP  ,LTDIFUS  ,LTDRAC   ,LTDRAG   ,
@@ -24,7 +25,7 @@
      &            LTECUMF  ,LTEDCLD  ,LTEEVAP  ,LTEGWDG  ,LTEOZOC  ,
      &            LTEQNGT  ,LTERADI  ,LTERADS  ,LTESATU  ,LTESHCV  ,
      &            LTESICE  ,LTESURF  ,LTEVDIF  ,LAGPHY   ,LEPCLD   ,
-     &            LEO3CH
+     &            LEO3CH   ,LBUD23   ,LEMETHOX
       USE YOEWCOU  , ONLY : NSTPW    ,RSOUTW   ,RNORTW   ,RDEGREW  ,
      &            LWCOU    ,LWCOU2W
       USE YOPHLC   , ONLY : NVDFLC   ,ALPHA    ,AH0      ,USTARL   ,
@@ -103,7 +104,9 @@
 !        Modified by M. Deque     : 97-05-25 Frozen FMR
 !        Modified by E.Bazile     : 97-11-18 Soil freezing (LFGEL)
 !        Modified by M. Deque     : 98-01-05 Cleaning of NDPSFI
+!        Modified by C. Jakob     : 98-04    Methane oxidation
 !        Modified by T. Bergot    : 98-08  Full MF physics set-up for 601
+!        Modified by L. Gerard    : 98-12-07 LSRCON
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -153,6 +156,7 @@
       LSNV=.FALSE.
       LSOLV=.FALSE.
       LFGEL=.FALSE.
+      LSRCON=.FALSE.
       LSTRA=.FALSE.
       LSTRAS=.FALSE.
       LSUCV=.FALSE.
@@ -228,6 +232,7 @@
       LESICE=.TRUE.
       LESURF=.FALSE.
       LEVDIF=.FALSE.
+      LEMETHOX=.FALSE.
 
 !*     1.2.2  Set-up linearized physical parametrization of ECMWF
 !             ---------------------------------------------------
@@ -322,6 +327,7 @@
           LEZERO=.FALSE.
           LESATU=.TRUE.
           LEO3CH=.FALSE.
+          LEMETHOX=.TRUE.
         ENDIF
         IF(NCONF.EQ.131) THEN
           IF(L131TL) THEN
@@ -374,6 +380,7 @@
           LEZERO=.FALSE.
           LESATU=.TRUE.
           LEO3CH=.FALSE.
+          LEMETHOX=.TRUE.
 
 !      Simple scheme for TL and ADJ
 
@@ -473,10 +480,10 @@
       WRITE(UNIT=KULOUT,FMT='('' LCONDWT='',L5,'' LCVPP = '',L5,
      &      '' LNEIGE = '',L5,'' LRNUMX = '',L5,'' LHUNEG = '',L5,
      &      '' LNECPP = '',L5/'' L2PHYS = '',L5,'' LCVEVAP = '',L5,
-     &      '' LCVDD = '',L5,'' LCAPE= '',L5
+     &      '' LCVDD = '',L5,'' LCAPE= '',L5,'' LSRCON = '',L5
      &     )')
      & LCONDWT,LCVPP,LNEIGE,LRNUMX,LHUNEG,LNECPP,L2PHYS,LCVEVAP,LCVDD,
-     & LCAPE
+     & LCAPE, LSRCON
       WRITE(UNIT=KULOUT,FMT='('' LANALYS = '',L5,'' LCVRA = '',L5
      &     ,'' LGWD = '',L5,'' LHMTO = '',L5,'' LRAY = '',L5
      &     ,'' LSFHYD = '',L5,'' LSTRA = '',L5,'' LTHERMO = '',L5,/
@@ -572,8 +579,9 @@
      &     ,'' LESHCV = '',L5,'' LESURF = '',L5,'' LEVDIF = '',L5
      &     )')
      & LERADI,LESATU,LESHCV,LESURF,LEVDIF
-      WRITE(UNIT=KULOUT,FMT='('' LEPCLD = '',L5)')
-     & LEPCLD
+      WRITE(UNIT=KULOUT,FMT='('' LEPCLD = '',L5,'' LEMETHOX= '',L5
+     &     )')
+     & LEPCLD,LEMETHOX
 
       IF (LETRAJP) THEN
         WRITE(UNIT=KULOUT,FMT='('' ======================== '')')

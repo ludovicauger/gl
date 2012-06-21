@@ -304,7 +304,7 @@
 
       CHARACTER*16 CNAMXDS(JPOSXFU) 
       CHARACTER*(16*JPOSXFU) C1NAMX 
-      INTEGER NBITXDS(JPOSXFU), INTEGER MNAMXDS(JPOSXFU)       
+      INTEGER NBITXDS(JPOSXFU), MNAMXDS(JPOSXFU)       
 
       CHARACTER*16 CNXTCC  ; INTEGER :: NBXTCC  !Total Cloud cover                                             
       CHARACTER*16 CNX10U  ; INTEGER :: NBX10U  !10 meters U                                                   

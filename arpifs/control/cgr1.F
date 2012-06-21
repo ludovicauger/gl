@@ -112,6 +112,7 @@
 !             --------------------------------
       IF(.NOT.LTRAJ.AND.L801TL) THEN
         CALL SUALLT7
+        IF (LELAM) CALL SUELLT7
         CALL CNT2
         IF (LECMWF) THEN
           LEPHYS=.FALSE.

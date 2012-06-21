@@ -51,14 +51,13 @@
 
 
       USE YOMCT0   , ONLY : LFPART2
-      USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,LGPQ     ,LGPL     ,
-     &            LGPI     ,LGPA     ,LSPQ     ,LSPL     ,LSPI     ,
-     &            LSPA     ,NFPXLEV
+      USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NFPXLEV
       USE YOMFPC   , ONLY : CFPFMT   ,RFP3P    ,RFP3H    ,RFP3TH   ,
      &            RFP3PV   ,NRFP3S   ,NFPDOM   ,NFP3DF   ,NFP2DF   ,
      &            NFP3P    ,NFP3H    ,NFP3TH   ,NFP3PV   ,NFP3S    ,
      &            NFPSPLIT ,MFP3DYN  ,NFPTRSPLIT,LFPSPLIT,
-     &            LFPNHPD  ,LFPNHVD  ,LFPNHVW
+     &            LFPNHPD  ,LFPNHVD  ,LFPNHVW  ,LFPHUM   ,LFPWAT   ,
+     &            LFPICE   ,LFPCFR
 
 #ifdef DOC
 
@@ -364,6 +363,7 @@
 !        ORIGINAL : 94-04-08
 !    R. El Khatib : 97-06-02  3 NH fields
 !        R. El Khatib 98-08-14 Simplify scan controls
+!    R. El Khatib : 98-12-11 Clean up pp of liquid water
 !     ------------------------------------------------------------------
 #endif
 
@@ -834,7 +834,7 @@
             KSDPVMOM(1,JLEV)=1
             KSDPTEMP(1,JLEV)=1
           ENDDO
-          IF (LSPQ.OR.LGPQ) THEN
+          IF (LFPHUM) THEN
             KLEVSHUM=NFLEVG
             DO JLEV=1,NFLEVG
               KLVPSHUM(JLEV)=JLEV
@@ -844,7 +844,7 @@
           ELSE
             KLEVSHUM=0
           ENDIF
-          IF (LSPL.OR.LGPL) THEN
+          IF (LFPWAT) THEN
             KLEVLWAT=NFLEVG
             DO JLEV=1,NFLEVG
               KLVPLWAT(JLEV)=JLEV
@@ -854,7 +854,7 @@
           ELSE
             KLEVLWAT=0
           ENDIF
-          IF (LSPI.OR.LGPI) THEN
+          IF (LFPICE) THEN
             KLEVSNOW=NFLEVG
             DO JLEV=1,NFLEVG
               KLVPSNOW(JLEV)=JLEV
@@ -864,7 +864,7 @@
           ELSE
             KLEVSNOW=0
           ENDIF
-          IF (LSPA.OR.LGPA) THEN
+          IF (LFPCFR) THEN
             KLEVCLFR=NFLEVG
             DO JLEV=1,NFLEVG
               KLVPCLFR(JLEV)=JLEV
@@ -949,7 +949,7 @@
               KSDPTEMP(1,JLEV)=1
             ENDDO
           ENDIF
-          IF ( (LSPQ.OR.LGPQ).AND.
+          IF ( (LFPHUM).AND.
      &     ((ILOOPTR.EQ.4).AND.(ILOOPTR.LE.IMAXLOOP)) ) THEN
             KLEVSHUM=NFLEVG
             ILOOPTR=ILOOPTR + 1 
@@ -959,7 +959,7 @@
               KSDPSHUM(1,JLEV)=1
             ENDDO
           ENDIF
-          IF ( (LSPL.OR.LGPL).AND.
+          IF ( (LFPWAT).AND.
      &     ((ILOOPTR.EQ.5).AND.(ILOOPTR.LE.IMAXLOOP)) ) THEN
             KLEVLWAT=NFLEVG
             ILOOPTR=ILOOPTR + 1 
@@ -969,7 +969,7 @@
               KSDPLWAT(1,JLEV)=1
             ENDDO
           ENDIF
-          IF ( (LSPI.OR.LGPI).AND.
+          IF ( (LFPICE).AND.
      &     ((ILOOPTR.EQ.6).AND.(ILOOPTR.LE.IMAXLOOP)) ) THEN
             KLEVSNOW=NFLEVG
             ILOOPTR=ILOOPTR + 1 
@@ -979,7 +979,7 @@
               KSDPSNOW(1,JLEV)=1
             ENDDO
           ENDIF
-          IF ( (LSPA.OR.LGPA).AND.
+          IF ( (LFPCFR).AND.
      &     ((ILOOPTR.EQ.7).AND.(ILOOPTR.LE.IMAXLOOP)) ) THEN
             KLEVCLFR=NFLEVG
             ILOOPTR=ILOOPTR + 1 

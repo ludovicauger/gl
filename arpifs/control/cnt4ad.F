@@ -9,6 +9,7 @@
      &            NFRDHFD  ,NFRDHP   ,NOPGMR   ,NFRMASSCON,LTWOTL   ,
      &            LFPOS    ,LOBS     ,LOBSIO   ,LSIMOB   ,LSIDG    ,
      &            LMESSP   ,LSITRIC  ,NPRINTLEV
+      USE YOMCT1   , ONLY : LTRAJGP
       USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
       USE YOMCOS   , ONLY : NGMCOS   ,NGSJOPNT
@@ -94,6 +95,7 @@
 !                               + read RFfile only if NJROPT=1
 !        G. Hello   : 97-08-05 Write gradient with implicit inner product
 !        F. Rabier  : 98-01-06 call PPFLUSH in nconf 801
+!        C. Temperton 98-11-05: adjoint of two-time-level scheme
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -159,6 +161,7 @@
 !*       2.    Prepare occurences of I/O and 3D/4D var events.
 !              ----------------------------------------------
 
+      CALL GSTATS(23,0)
       WRITE(NULOUT,'('' START CNT4AD '')')
       CALL MONIO(IPOSTS,IPISPS,IHISTS,IGDITS,ISDITS,IDHFGTS,IDHFZTS,
      &           IDHFDTS,IDHPTS,ICFUTS,IXFUTS,IRESTS,IMASSCONS )
@@ -414,7 +417,7 @@
 
 !*    3.2 Current value of the time step length
 
-        IF(JSTEP.EQ.0)THEN
+        IF(JSTEP.EQ.0.OR.LTWOTL)THEN
           TDT=TSTEP
         ELSE
           TDT=(1.+RKROMA)*TSTEP
@@ -497,7 +500,9 @@
               ENDIF
             ENDIF
           ENDDO
-          CALL STEPO(CLCONF)
+          IF(.NOT.LTRAJGP) THEN
+            CALL STEPO(CLCONF)
+          ENDIF
 
           IF(LLSLOT) THEN
             CLCON9(6:6)='V'
@@ -539,7 +544,9 @@
 ! Simulated observations
 
 !     Trajectory.
-          CALL STEPO(CLCONF)
+          IF(.NOT.LTRAJGP) THEN
+            CALL STEPO(CLCONF)
+          ENDIF
 !     Adjoint integration.
           CALL STEPOAD(CLCON9)
 
@@ -630,6 +637,7 @@
         CALL SPNORM(0)
       ENDIF
 
+      CALL GSTATS(23,1)
 !      -----------------------------------------------------------------
 
       RETURN

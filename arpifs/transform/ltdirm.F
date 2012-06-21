@@ -4,7 +4,6 @@
       USE YOMDIM   , ONLY : NDGL     ,NTMAX    ,NLED1    ,NLED2    ,
      &            NLED3    ,NLEDTC2  ,NLEDTC3  ,NLEDTC4  ,NLED4    ,
      &            NLED5    ,NUMP
-      USE YOMCT0   , ONLY : LMLTTH
       USE YOMMUL   , ONLY : M
       USE YOMLAP   , ONLY : MYMS
       USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
@@ -73,21 +72,14 @@
 !*       1.    LOOP OVER ZONAL WAVENUMBER M.
 !              -----------------------------
 
- 100  CONTINUE
-      ICOUNT=INCINT(M,1)
-      IF(ICOUNT.LE.NUMP) THEN
+      DO
+        ICOUNT=INCINT(M,1)
+        IF(ICOUNT > NUMP) EXIT
         IM=MYMS(ICOUNT) 
-        IF(LMLTTH) THEN
-          CALL BUFUSER(76,IM)
-        ENDIF
         CALL LTDIR(CDCONF,IM,ICOUNT,ZSIA,ZAIA,ZSIATC,ZAIATC,
      &              ZLEPO,ZLEPOTC,ZEPSNM,
      &              ZOA1,ZOATC1,ZOA2,PLPBUF,KLENB,KLENTCB,ZBUF)
-        IF(LMLTTH) THEN
-          CALL BUFUSER(77,IM)
-        ENDIF
-        GO TO 100
-      ENDIF
+      ENDDO
 
 !     ------------------------------------------------------------------
 

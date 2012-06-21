@@ -51,17 +51,18 @@
 !     M.Fisher     95-09-20 : Output vectors in GRIB format
 !     L.Isaksen    96-05-05 : Adapted for Message Passing
 !     E.Andersson  96-08-01 : Precalculated SQRT(SCALP)
+!     E.Andersson  98-02-04 : Sigma_b and BgQC for radiances
 
 !-----------------------------------------------------------------------
 
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,
      &            NPROMA
-      USE YOMCT0   , ONLY : LFDBOP   ,LMESSP
+      USE YOMCT0   , ONLY : LFDBOP   ,LMESSP   ,LOBS
       USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT
       USE YOMVAR   , ONLY : NBGVECS  ,MBGVEC   ,NOANEF   ,NIOANE   ,
      &            NPCKFANE ,NEXPBANE ,LTWBGV   ,LWRIBVEC ,LIOANE   ,
-     &            LBGTRUNC
+     &            LBGTRUNC ,LBGM
       USE YOMJG    , ONLY : LIOFCE   ,LSUBFG   ,NIOFCE   ,NOFCEF   ,
      &            NPCKFFCE ,NEXPBFCE
       USE YOMGEM   , ONLY : NLOEN    ,NGPTOT
@@ -74,6 +75,7 @@
       USE YOMMP    , ONLY : NOUTTYPE
       USE YOMIO    , ONLY : LPPTSF
       USE YOMCAIN  , ONLY : CAIN
+      USE YOMVRTL  , ONLY : L131TL
       USE YOM_DISTRIBUTED_VECTORS
 
       implicit logical (l)
@@ -106,7 +108,7 @@
 !              -------------------------
 
       IF (NBGVECS.gt.0) THEN
-        call setran
+        CALL SETRAN
 
         if (LWRIBVEC) then
           LTWBGV = .true.
@@ -126,15 +128,20 @@
           endif
         enddo
 
-!--- loop over random vectors
+!--- Take bg to Fourier space.
+        IF(.NOT.LBGM) call STEPO('BE0000000')
 
+!--- loop over random vectors
+        LL131TL=L131TL
+        LLOBS=LOBS
+        L131TL=.FALSE.
+        LOBS=.FALSE.
         do jn=1,NBGVECS
           MBGVEC = jn
 
 !--- generate random vector in 'chi' space
 
           call gasdev (zchi,NVADIM)
-
           zchi(:) = zmult(:)*zchi(:)
 
 !--- transform to model variable space
@@ -145,9 +152,13 @@
           call CHAVARIN
           LSUBFG = .true.
 
-!--- transform to grid space and accumulate
+!--- Integrate TL model
+          IF(LBGM) call CNT3TL
 
-          call STEPO ('0AA00A000')
+!--- transform to grid space and accumulate variances
+!--- radiance computation needs trajectory, so use TL routines.
+
+          call STEPOTL('0AA00A000')
 
 !--- write out vector
 
@@ -157,6 +168,8 @@
             call PPCLOSE
           endif
         enddo
+        L131TL=LL131TL
+        LOBS=LLOBS
 
         if (LWRIBVEC) then
           LTWBGV = .false.

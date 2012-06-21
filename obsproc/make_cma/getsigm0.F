@@ -6,7 +6,8 @@
      &                    PRIA,KRIAFLG,
      &                    PRBA,KRBAFLG,
      &                    PNF,KNFFLG,
-     &                    PMPC,KMPCFLG)
+     &                    PMPC,KMPCFLG,
+     &                    LDBIASCVT)
 
 !**** SUBROUTINE GETSIGM0 - GET SIGMA 0, ITS RELATED PARAMETERS AND
 !                           FLAG
@@ -29,31 +30,33 @@
 !                      PRIA,KRIAFLG,
 !                      PRBA,KRBAFLG,
 !                      PNF,KNFFLG,
-!                      PMPC,KMPCFLG)
+!                      PMPC,KMPCFLG,
+!                      LDBIASCVT)
 !     WHERE:
-!            KBOBTYP = BUFR OBS. TYPE
-!            KBCDTYP = BUFR CODE TYPE
-!            KBOTSQNO= BUFR OBS. TYPE SQ. NO.
-!            KFLPOS  = FLAG POS. ARRAY
-!            KSBPOS  = SUB. VALUES POS. ARRAY
-!            KN      = BUFR REPORT SQ. NO.  
-!            KBCDSQNO= BUFR CODE TYPE SQ. NO.
-!            PVALUES = EXPANDED VALUES
-!            KDIM1   = DIMENSION 1
-!            KDIM2   = DIMENSION 2
-!            LDQC    = QC INDICATOR
-!            LDBIAS  = BIAS CORRECTION INDICATOR
-!            KOFFSET = LOOKUP TABLE OFFSET
-!            PSIGMA0 = SIGMA 0
-!            KSG0FLG = SIGMA 0 FLAG
-!            PRIA    = RADAR INCIDENCE ANGLE
-!            KRIAFLG = RADAR INCIDENCE ANGLE FLAG
-!            PRBA    = RADAR BEAM AZIMUTH
-!            KRBAFLG = RADAR BEAM AZIMUTH FLAG
-!            PNF     = NOISE FIGURE
-!            KNFFLG  = NOISE FIGURE FLAG
-!            PMPC    = MISSING PACKET COUNTER
-!            KMPCFLG = MISSING PACKET COUNTER FLAG
+!            KBOBTYP  = BUFR OBS. TYPE
+!            KBCDTYP  = BUFR CODE TYPE
+!            KBOTSQNO = BUFR OBS. TYPE SQ. NO.
+!            KFLPOS   = FLAG POS. ARRAY
+!            KSBPOS   = SUB. VALUES POS. ARRAY
+!            KN       = BUFR REPORT SQ. NO.  
+!            KBCDSQNO = BUFR CODE TYPE SQ. NO.
+!            PVALUES  = EXPANDED VALUES
+!            KDIM1    = DIMENSION 1
+!            KDIM2    = DIMENSION 2
+!            LDQC     = QC INDICATOR
+!            LDBIAS   = BIAS CORRECTION INDICATOR
+!            KOFFSET  = LOOKUP TABLE OFFSET
+!            PSIGMA0  = SIGMA 0
+!            KSG0FLG  = SIGMA 0 FLAG
+!            PRIA     = RADAR INCIDENCE ANGLE
+!            KRIAFLG  = RADAR INCIDENCE ANGLE FLAG
+!            PRBA     = RADAR BEAM AZIMUTH
+!            KRBAFLG  = RADAR BEAM AZIMUTH FLAG
+!            PNF      = NOISE FIGURE
+!            KNFFLG   = NOISE FIGURE FLAG
+!            PMPC     = MISSING PACKET COUNTER
+!            KMPCFLG  = MISSING PACKET COUNTER FLAG
+!            LDBIASCVT= BIAS CORRECTED VALUE TAKEN SWITCH
 
 !        GETSIGM0 IS CALLED BY SUBROUTINE SCATSIN
 
@@ -209,7 +212,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   ISIGM0,
-     &   ZSIGMA0,ISG0FLG)
+     &   ZSIGMA0,ISG0FLG,LDBIASCVT)
         
         PSIGMA0 = ZSIGMA0
         KSG0FLG = ISG0FLG
@@ -220,7 +223,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IRIA  ,
-     &   ZRIA   ,IRIAFLG)
+     &   ZRIA   ,IRIAFLG,LDBIASCVT)
         PRIA    = ZRIA
         KRIAFLG = IRIAFLG
 
@@ -230,7 +233,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IRBA  ,
-     &   ZRBA   ,IRBAFLG)
+     &   ZRBA   ,IRBAFLG,LDBIASCVT)
         PRBA    = ZRBA
         KRBAFLG = IRBAFLG
 
@@ -240,7 +243,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   INF   ,
-     &   ZNF    ,INFFLG )
+     &   ZNF    ,INFFLG ,LDBIASCVT)
         PNF     = ZNF
         KNFFLG  = INFFLG
 
@@ -250,7 +253,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IMPC  ,
-     &   ZMPC   ,IMPCFLG)
+     &   ZMPC   ,IMPCFLG,LDBIASCVT)
         PMPC    = ZMPC
         KMPCFLG = IMPCFLG
 !*

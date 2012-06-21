@@ -10,6 +10,10 @@
 !
 !  Auteur : Puech D.   CNRM/GMAP/AAD
 !
+!=====================================================================
+!
+!  21/05/1999 : V03 : passage a 43 niveaux
+!
 !#####################################################################
 
 
@@ -53,7 +57,7 @@
       INTEGER IOBPNT(NBMOCMA)
       CHARACTER CLSAT*3
 
-      KCRD=1
+      KCRD=0
       INBMES=0
 
 !  - 1 -  Lecture et impression des donnees generales
@@ -121,14 +125,13 @@
 ! recuperation des donnees predicteurs - calcul des predicteurs
         MODEL%TS=ROBSAR(IADOP-1+NCM11DS+3)
         NCM11DL=41
-        DO JL=1,40
-          JLL=NCM1DVP+(JL-1)*5
+	IOFF=7
+        DO JL=1,NBNIMOD
+          JLL=NCM1DVP+(JL-1)*IOFF
           MODEL%P(JL)=ROBSAR(IADOP-1+NCM11DL+JLL)
-          JLL=NCM1DVT1+(JL-1)*5
+          JLL=NCM1DVT1+(JL-1)*IOFF
           MODEL%T(JL)=ROBSAR(IADOP-1+NCM11DL+JLL)
-        ENDDO
-        DO JL=1,15
-          JLL=NCM1DVQ1+125+(JL-1)*5       ! a partir obs 26
+          JLL=NCM1DVQ1+(JL-1)*IOFF  
           MODEL%HU(JL)=ROBSAR(IADOP-1+NCM11DL+JLL)
         ENDDO
         CALL EXTR_CALPRED(MODEL,PTOVS_NEW(JO)%PREDE(1:NBPRED))
@@ -149,7 +152,6 @@
         ENDDO lecwagon
       ENDDO lecreseau
 
-      KCRD=0
       RETURN
 
 !------------------ FORMATS et ERREURS -------------------------------
@@ -162,8 +164,10 @@
 !  - 5 -  Erreurs
 
  901  WRITE(NULOUT,9001) KNUMSAT
+      KCRD=1
       RETURN
  902  WRITE(NULOUT,9002) 
+      KCRD=2
       RETURN
 
       END SUBROUTINE EXTR_LEC

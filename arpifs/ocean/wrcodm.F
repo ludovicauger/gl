@@ -49,6 +49,7 @@
 !        Modified 96-09-18 by P. Marquet : Unsigned modifs (15R2) of G.
 !                                Mosdzynski : 2D arrays -> 1D arrays
 !        Modified 97-05-05 by JPh. Piedelievre (Distributed Memory)
+!        Modified 98-03-15 by M. Deque : correction of suffixes    
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
 !-----------------------------------------------------------------------
@@ -84,7 +85,7 @@
       INTEGER      ILEV(MAXFIELD)
       REAL ZVALCO(2+NDLON*(NDGLG+2),MAXFIELD)
       REAL ZZVALCO(2+NDLON*(NDGLG+2))
-      CHARACTER CLNOMA*(16) (MAXFIELD)
+      CHARACTER CLNOMA(MAXFIELD)*16
       CHARACTER CLLNOM*(16)
       INTEGER ILNOMA (MAXFIELD)
       INTEGER ILONGD (MAXFIELD)
@@ -503,6 +504,7 @@
         DO J=1,NGPTOT
           ZREALG(J,IFLD)=QWPRO(J)
         ENDDO
+        CALL FAIENC(IREP,NULCO,'PROF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
       ENDIF
 
       IFLW=14
@@ -518,6 +520,7 @@
         DO J=1,NGPTOT
           ZREALG(J,IFLD)=TMAX2(J)
         ENDDO
+        CALL FAIENC(IREP,NULCO,'CLS',0,CLNCHP(IFLW),ZREALG,.FALSE.)
       ENDIF
 
       IFLW=15
@@ -533,6 +536,7 @@
         DO J=1,NGPTOT
           ZREALG(J,IFLD)=TMIN2(J)
         ENDDO
+        CALL FAIENC(IREP,NULCO,'CLS',0,CLNCHP(IFLW),ZREALG,.FALSE.)
       ENDIF
 
       IFLW=16

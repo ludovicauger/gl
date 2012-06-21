@@ -41,9 +41,9 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA
+      USE YOMCT0   , ONLY : NPROC
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFTHER   ,NSMAX    ,NUMP
-      USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NUMPP    ,NPTRMS   ,
+      USE YOMMP    , ONLY : MYSETV   ,MYSETW   ,NUMPP    ,NPTRMS   ,
      &            NALLMS   ,NUMLL    ,NPTRLL   ,NPSURF
       USE YOMTAG   , ONLY : MTAGNORMS
       USE YOMMPI   , ONLY : MREALT
@@ -68,16 +68,15 @@
      &                  ITAGR,IERR)
           IF (IERR.LT.0) CALL ABOR1('RECVNORMS: ERROR IN MPE_RECV')
 
-          IRECVSETA=MOD(IRECVID-1,NPROCA)+1
-          IRECVSETB=(IRECVID-1)/NPROCA+1
+          CALL PE2SET(IRECVID,IA,IB,IRECVSETA,IRECVSETB)
           IRECVNUMP=NUMPP(IRECVSETA)
           IRECVLEV=NUMLL(IRECVSETB)
         ELSE
 
 !   Copy local contribution from local to global array
 
-          IRECVSETA=MYSETA
-          IRECVSETB=MYSETB
+          IRECVSETA=MYSETW
+          IRECVSETB=MYSETV
           IRECVNUMP=NUMP
           IRECVLEV=NFLEVL
         ENDIF

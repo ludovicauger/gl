@@ -37,7 +37,7 @@
 
 !                  Original : 98-02-15 
 !     ------------------------------------------------------------------
-      USE YOMCT0    , ONLY : LMESSP,NPROCB
+      USE YOMCT0    , ONLY : LMESSP,NPRGPEW
       USE YOMDIM    , ONLY : NFLEVL,NDGENL,NDGSAG,NDGENG
       USE YOMDYN    , ONLY : SIDELP
       USE YOMLUN    , ONLY : NULOUT
@@ -75,7 +75,7 @@
       ENDDO
       WRITE(NULOUT,*)"COSSMQ ZDPL",ZDPL
       WRITE(*,*)"COSSMQ ZDPL",ZDPL
-      IF(NPROCB.GT.1) THEN
+      IF(NPRGPEW.GT.1) THEN
         CALL GATHERSUM(ZDPL,PCOL,1)
       ELSE
         PCOL=ZDPL

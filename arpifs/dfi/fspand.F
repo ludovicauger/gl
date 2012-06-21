@@ -1,4 +1,4 @@
-      REAL FUNCTION FSPAND(PTAUS,PRIPPLE,LDOUBLE,PTSTEP)
+      FUNCTION FSPAND(PTAUS,PRIPPLE,LDOUBLE,PTSTEP)
 
 ! Computing the minimum length/order for a Dolph-Chebyshev filter
 !     PTAUS   : stop-band edge period
@@ -8,6 +8,8 @@
 ! (result = time-span / time-step)
 
       IMPLICIT LOGICAL(L)
+
+      REAL FSPAND
 
       ACOSH(Z)= LOG(Z+SQRT(Z*Z-1))
 

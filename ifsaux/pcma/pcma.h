@@ -13,7 +13,7 @@
 
 #include "pcma_extern.h"
 
-#ifdef FUJITSU
+#ifdef VPP
 
 static const unsigned int pwr2[32+1] = 
 { 
@@ -69,6 +69,7 @@ static const unsigned int pwr2[32+1] =
 
 #define  ALLOC(x,size)    \
  { int bytes = sizeof(*x) * (size); \
+   bytes = MAX(bytes, 1); \
    x = valloc(bytes); \
    if (!x) { pcma_error("valloc()", bytes, #x, __FILE__, __LINE__, 1); } }
 #define REALLOC(x,size)   \
@@ -132,6 +133,12 @@ pcma_8_driver(        FILE *fp_out,
 	           Packbuf *pbuf);
 
 extern int
+pcma_9_driver(        FILE *fp_out,
+	      const double  cma[],
+                       int  lencma,
+	           Packbuf *pbuf);
+
+extern int
 upcma_1_driver(const unsigned int  packed_data[],
 	                      int  len_packed_data,	
 	                      int  msgbytes,
@@ -183,6 +190,13 @@ upcma_7_driver(const unsigned int  packed_data[],
 
 extern int
 upcma_8_driver(const unsigned int  packed_data[],
+	                      int  len_packed_data,	
+	                      int  msgbytes,
+                	     FILE *fp_out, 
+	                   double  cma[], int lencma);
+
+extern int
+upcma_9_driver(const unsigned int  packed_data[],
 	                      int  len_packed_data,	
 	                      int  msgbytes,
                 	     FILE *fp_out, 

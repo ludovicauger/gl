@@ -144,7 +144,7 @@
 
 !cc        ZLO=MOD(ZLO,2.*RPI)
 !cc        DO 211 JLON=1,NDLON
-!cc        IF (GELAM(JLON,1,1)+2.*RPI/FLOAT(NDLON).GT.ZLO) THEN
+!cc        IF (GELAM(JLON,1,1)+2.*RPI/REAL(NDLON).GT.ZLO) THEN
 !cc          JILO=JLON
 !cc          GOTO 212
 !cc        ENDIF
@@ -154,7 +154,7 @@
 !         2.2 Find closest JGL
 
 !cc        DO 221 JGL=1,NDGL
-!cc        IF (GELAT(1,1,JGL)+RPI/FLOAT(NDGL).GT.ZLA) THEN
+!cc        IF (GELAT(1,1,JGL)+RPI/REAL(NDGL).GT.ZLA) THEN
 !cc          JIGL=JGL
 !cc          GOTO 222
 !cc        ENDIF

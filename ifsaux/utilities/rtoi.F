@@ -20,6 +20,7 @@ C
 C                                                                               
 C-----------------------------------------------------------------------        
 C                                                                               
+#ifndef SGI
       implicit none
       integer n
 c-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
@@ -34,4 +35,5 @@ C#endif
       do i=1,n
          int_v(i) = min(max(-2147483648,int(real_v(i))),2147483647)
       enddo
+#endif
       END

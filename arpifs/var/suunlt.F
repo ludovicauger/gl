@@ -37,14 +37,17 @@
 !        Original : 88-05-19
 !        Modified : 93-04-13 L.Labbe - Unloc trajectory boundaries array -
 !        Modified : 97-12-01 E. Holm - Ozone included
+!        Modified : 98-27-10 G. Mozdzynski - grid-point trajectory added
 !     ------------------------------------------------------------------
 
+      USE YOMCT1   , ONLY : LTRAJGP
       USE YOMSP    , ONLY : SP5A3    ,SP5A2    ,SP5VOR   ,SP5DIV   ,
      &            SP5HV    ,SP5T     ,SP5Q     ,SP5O3    ,SP5W     ,
      &            SP5S     ,SP5SV    ,SP5SP    ,SP5C2D   ,SP5OR
       USE YOMSPT   , ONLY : SPECTRAJ
       USE YOMGC5   , ONLY : OROG5    ,OROG5L   ,OROG5M
       USE YOMVRTL  , ONLY : L131TL
+      USE YOMGT5B  , ONLY : GPTRAJ
 
       IMPLICIT LOGICAL (L)
 
@@ -74,6 +77,8 @@
       IF(ALLOCATED(OROG5 )) DEALLOCATE(OROG5)
       IF(ALLOCATED(OROG5L)) DEALLOCATE(OROG5L)
       IF(ALLOCATED(OROG5M)) DEALLOCATE(OROG5M)
+
+      IF(LTRAJGP .AND. ALLOCATED(GPTRAJ)) DEALLOCATE(GPTRAJ)
 
 !     ------------------------------------------------------------------
 

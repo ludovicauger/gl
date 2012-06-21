@@ -59,7 +59,7 @@
       USE YOMJG    , ONLY : LSUBFG   ,NFGGRAV  ,EPSBALM  ,EPSBALW
       USE YOMNMIA  , ONLY : NVMODJB  ,NVMODJBPP,LTIDEDG  ,LINITER  ,
      &            LNPROJ   ,LRPROJ   ,LGPROJ   ,LFLTBAL  ,LIFILT
-      USE YOMMP    , ONLY : MYSETA   ,NPROCM   ,NUMVMOJB
+      USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMOJB
 
       IMPLICIT LOGICAL(L)
 
@@ -105,7 +105,7 @@
 
 !  Reset 'imaginary m=0' components
 
-      IF (MYSETA.EQ.NPROCM(0)) THEN
+      IF (MYSETW.EQ.NPROCM(0)) THEN
         DO JN=0,NSMAX
           INM=NSPZERO(JN)
           DO JLEV=1,NFLEVL

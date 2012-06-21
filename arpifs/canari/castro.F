@@ -6,7 +6,6 @@
 !  modifications : Ph. Caille  03/96
 !                : R. AJJAJI   06/98 Canari/Aladin(LMESSP=.T.)
 !--------------------------------------------------------------------
-
 !  But : selection des obs. effectivement utilisees dans CANARI
 !  ---    
 !  Sequence d'appel     : CALL CASTRO

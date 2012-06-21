@@ -146,7 +146,9 @@
 !*       2.4 READ FIELDS
 
         ILENBYT=NLON(1)*NLAT(1)*NINTLEN
+
         FIELD_LOOP: DO JFLD=1,KFIELDS
+
           CALL PBGRIB(IUNITGG,IGRIG,ILENBYT,ILONG,IRET)
           IF(IRET.EQ.0) THEN
             ILONG=ILONG/NINTLEN
@@ -162,10 +164,19 @@
          
           IPARAM=ISEC1(6)
 
-          IF ( ( (IPARAM.EQ.NGRBZ).AND.(CDNAME(JFLD).EQ.CNGFIS) ).OR.
-     &     ( (IPARAM.EQ.NGRBLSM).AND.(CDNAME(JFLD).EQ.CNLSM) ) ) THEN
+          IF (IPARAM.EQ.NGRBZ) THEN
+            DO JJ=1,KFIELDS
+              IF( CDNAME(JJ).EQ.CNGFIS ) IFLD=JJ
+            ENDDO
+          ENDIF
+          IF (IPARAM.EQ.NGRBLSM) THEN
+            DO JJ=1,KFIELDS
+              IF( CDNAME(JJ).EQ.CNLSM ) IFLD=JJ
+            ENDDO
+          ENDIF
 
-            IF (LDMASK(JFLD)) THEN
+          IF (IPARAM.EQ.NGRBZ.OR.IPARAM.EQ.NGRBLSM) THEN
+            IF (LDMASK(IFLD)) THEN
               WRITE(NULOUT,*) 'PARAMETER ',IPARAM,' SKIPPED BY MYPROC'
               CYCLE
             ELSE
@@ -186,23 +197,20 @@
               ENDDO
             ENDIF
 
-            IF ( (IPARAM.EQ.NGRBLSM).AND.(CDNAME(JFLD).EQ.CNLSM) ) THEN
+            IF (IPARAM.EQ.NGRBLSM) THEN
               DO J=1,ISEC4(1)
                 ZREAL(J)=MAX(0.,SIGN(1.0,ZREAL(J)-0.5)) 
               ENDDO
             ENDIF 
 
-            PFIELD(:,JFLD)=ZREAL(:)
+            PFIELD(:,IFLD)=ZREAL(:)
 
             WRITE(NULOUT,FMT='('' OUTPUT '',A16,
      &       '' READ FROM PREPCLIM/GRIB CLIMATE FILE '',A7)')
-     &       CDNAME(JFLD), CFPDOM(JD)
+     &       CDNAME(IFLD), CFPDOM(JD)
 
           ELSE 
-
-            WRITE(NULOUT,*) 'CLIMATE FIELDS NOT IN CORRECT ORDER'
-            WRITE(NULOUT,*) 'CORRECT IS ...172,129'
-
+            WRITE(NULOUT,*) 'CLIMATE FIELD NOT USED ... ',IPARAM
           ENDIF
 
         ENDDO FIELD_LOOP

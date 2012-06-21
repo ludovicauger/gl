@@ -1,5 +1,5 @@
       SUBROUTINE CPGLAGTL (CDCONF,KGL1,KGL2,KNUMB,KSTGLO,
-     & PB2,
+     & KSLB2,PB2,
      & PRCORI,PGEMU,PGELAM,PGESLO,PGECLO,PGM,POROG,
      & PGNORDL,PGNORDM,PGSQM2,PCOLON,PSILON,
      & PUT1,PVT1,PTT1,PQT1,PO3T1,PSVT1,PSPT1)
@@ -104,7 +104,7 @@
 
 
       CHARACTER*1 CDCONF
-      REAL PB2  (NPROMA,NFLDSLB2,NSLB2)
+      REAL PB2  (NPROMA,NFLDSLB2,KSLB2)
       REAL PRCORI (NPROMA)
       REAL PGEMU  (NPROMA)
       REAL PGELAM (NPROMA)
@@ -239,8 +239,6 @@
       INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
-#include "mfindbuf.h"
-#include "mdonebuf.h"
       END INTERFACE
 
 !     ------------------------------------------------------------------

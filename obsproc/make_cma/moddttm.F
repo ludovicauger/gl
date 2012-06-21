@@ -15,7 +15,7 @@
 !        CALL SUBROUTINE MODDTTM(KDTANA,KTMANA)
 
 !     WHERE KDTANA  = ANALYSIS DATE
-!           KTMANA  = ANALYSIS DATE
+!           KTMANA  = ANALYSIS TIME
 
 !        MODDTTM IS CALLED BY SUBROUTINES BUFRDDR
 
@@ -26,8 +26,8 @@
 !     EXTERNALS
 !     ---------
 
-!        IYMD2C  - CONVERT DATE FROM YYMMDD TO CENTURY DAY (ECLIB)
-!        I2CYMD  - CONVERT CENTURY DAY TO DATE FROM YYMMDD (ECLIB)
+!        IYMD2CD - CONVERT DATE FROM YYMMDD TO CENTURY DAY (NEW ECLIB)
+!        ICD2YMD - CONVERT CENTURY DAY TO DATE FROM YYMMDD (NEW ECLIB)
 
 !-----------------------------------------------------------------------
 
@@ -40,7 +40,11 @@
 !*       1.             MODIFY ANALYSIS DATE/TIME
 !                       -------------------------
 
-      ICENDAY = IYMD2C(KDTANA)
+      IRET    = 0
+      ICENDAY = IYMD2CD(KDTANA,IRET)
+      IF(IRET.NE.0)    THEN
+        CALL ENDRUN
+      ENDIF
 
 !*          1.1         CHECK TIME
 
@@ -48,7 +52,11 @@
       IF(KTMANA.GE.240000)     THEN
         KTMANA = KTMANA - 240000
         ICENDAY= ICENDAY + 1
-        KDTANA = IC2YMD(ICENDAY)
+        IRET    = 0
+        KDTANA = ICD2YMD(ICENDAY,IRET)
+        IF(IRET.NE.0)    THEN
+          CALL ENDRUN
+        ENDIF
         GO TO 110
       ENDIF
 

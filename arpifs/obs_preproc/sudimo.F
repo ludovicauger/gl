@@ -34,20 +34,22 @@
 !        Ph. Caille    : 96-03-11 : CANARI adaptation to CMAfile new format
 !        R. Saunders   : 97-09-19  Add 1 more TOVS channel
 !        Per Unden     : 97-10-23  Use TEMP significant levels
+!        Erik Andersson: 98-08-18  Moved TOVS levels/chans to SURAD
+!        Erik Andersson: 98-08-18  TOVS control variable
 !     ------------------------------------------------------------------
 
       USE PARCMA   , ONLY : JPMXDEPL ,JPMXOTP  ,JPMXOCT
+      USE PARDIMO  , ONLY : JPXAREA
       USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,NLNDD1   ,NLNDD2   ,
      &            NLATM    ,NOBTOTG  ,NACTIM   ,NMXSOBT  ,NMXAREA  ,
      &            NMXOBS   ,NMXTOV   ,NOBTOTM  ,NMXNTV   ,NMXSCA   ,
      &            NMXTIM   ,NMXOBF   ,NOBSML   ,NMXSET   ,NMXLEN   ,
      &            NOBTOV   ,NOBSCA   ,NOBNTV   ,NOBFNUM  ,NCSTO    ,
-     &            NLSAT    ,NMXTCH   ,NMXTCHU
-      USE YOMVAR   , ONLY : NSIMU
+     &            NOBTOVG  ,NOBTOVBP ,NOBTOVMX
+      USE YOMVAR   , ONLY : NSIMU    ,NUPTRA
       USE YOMEROB  , ONLY : NMXXENT  ,NZA1     ,NZA2
-      USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : NCONF    ,LCANARI  ,LOBS     ,LSIMOB   ,
-     &            LSIMUL   ,LMESSP   ,LSCREEN
+     &            LSIMUL   ,LMESSP   ,NPROC
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMPHY   , ONLY : LSOLV
       USE YOMCMA   , ONLY : NMXDEP   ,NMXNVO   ,NMXVAR   ,NMXOTP   ,
@@ -60,6 +62,9 @@
 !           -----------------------------------------------------------
 !           number of obs types,sub-ob types,variable types, areas.
 !           -------------------------------------------------------
+
+      ALLOCATE(NOBTOVBP(NPROC))
+      WRITE(KULOUT,9) 'NOBTOVBP',SIZE(NOBTOVBP),SHAPE(NOBTOVBP)
 
       NMXOTP = JPMXOTP
       NMXOCT = JPMXOCT
@@ -74,11 +79,11 @@
 
 !*          1.3   MAX. NO. OF VARIABLES + 1
 
-      NMXVAR   = 23
+      NMXVAR   = 24
 
 !*          1.4   MAX. NO. OF AREAS
 
-      NMXAREA  =  20
+      NMXAREA  =  JPXAREA
 
 !*          1.5   MAX. NO. OF EXTRA OBS. DEP./UPDATES
 
@@ -103,11 +108,7 @@
       IF (LCANARI) THEN
         NMXOBS = 60000
       ELSEIF (.NOT.LSIMOB .AND. LOBS) THEN
-        IF(LSCREEN) THEN
-          NMXOBS = 135000
-        ELSE
-          NMXOBS = 60000
-        ENDIF
+        NMXOBS = 135000
       ELSE
         NMXOBS = 2
       ENDIF
@@ -115,21 +116,16 @@
 !*          2.2   MAX. NO. OF TOVS  AND SCATTEROM. OBSERVATIONS
 
       IF (LCANARI) THEN
-        NMXTOV = 5000
+        NMXTOV = 10000
         NMXSCA = 1
         NOBSCA = 1
       ELSEIF (.NOT.LSIMOB .AND. LOBS) THEN
-        IF(LSCREEN) THEN
-          IF (LECMWF) THEN
-            NMXSCA = 50000
-          ELSE
-            NMXSCA = 1
-          ENDIF
-          NMXTOV = 30000
+        IF (LECMWF) THEN
+          NMXSCA = 50000
         ELSE
-          NMXSCA = 20000
-          NMXTOV = 15000
+          NMXSCA = 1
         ENDIF
+        NMXTOV = 30000
       ELSE
         NMXTOV = 1
         NMXSCA = 1
@@ -194,11 +190,7 @@
           NMXNVO = 70
         ELSE
           IF (LECMWF) THEN
-            IF(LSCREEN) THEN
-              NMXNVO = 300
-            ELSE
-              NMXNVO = 300
-            ENDIF
+            NMXNVO = 300
           ELSE
             NMXNVO = 150
           ENDIF
@@ -239,7 +231,7 @@
           CALL CHAOBSIO
           CALL SUCMAD1
           CALL SUCMAD2
-          CALL SUCMOCTP(NULOUT)
+          CALL SUCMOCTP(KULOUT)
           ICMAUNIT = 1
           NOBTOT   = 0
           NOBSLN   = 0
@@ -250,12 +242,18 @@
           CALL OBADAT(ICMAUNIT)
           IF (.NOT.LMESSP) THEN
             NOBTOTG = NOBTOT
+            NOBTOVG = NOBTOV
+            NOBTOVBP(1)=NOBTOV
+            NOBTOVMX= NOBTOV
             NOBTOTM = NOBTOT
           ENDIF
         ELSE
           NOBTOT   = NMXOBS
           NOBTOV   = NMXTOV
           NOBNTV   = NMXNTV
+          NOBTOVG = NOBTOV
+          NOBTOVBP(1)=NOBTOV
+          NOBTOVMX= NOBTOV
           NOBSCA   = NMXSCA
           NACTIM   = NMXTIM
           NOBSLN   = NOBSML
@@ -266,6 +264,9 @@
       ELSE
         NOBTOT   = NMXOBS
         NOBTOV   = NMXTOV
+        NOBTOVG  = NOBTOV
+        NOBTOVBP(1)=NOBTOV
+        NOBTOVMX = NOBTOV
         NOBNTV   = NMXNTV
         NOBSCA   = NMXSCA
         NACTIM   = NMXTIM
@@ -367,21 +368,6 @@
       ENDIF
 
 !*    ------------------------------------------------------------------
-!        4.   Set up dimensions for special TOVS computations
-!             -----------------------------------------------
-
-      NLSAT    = 1
-      NMXTCH   = 1
-      NMXTCHU  = 1
-      IF(.NOT.LSIMOB) THEN
-        IF(LOBS)        THEN
-          NLSAT    = 40
-          NMXTCH   = 27
-          NMXTCHU  = 20
-          NMXTCHU  = MIN(NMXTCHU,NMXTCH)
-        ENDIF
-      ENDIF
-!*    ------------------------------------------------------------------
 !        5.        CONSTANT FIELD AT OBS. POINTS SET-UP
 !                  ------------------------------------
 
@@ -403,24 +389,26 @@
      &                           NMXOTP,NMXSOBT,NMXVAR,NMXAREA
       WRITE(UNIT=KULOUT,FMT='('' NMXOBS  ='',I7,'' NMXTOV  ='',I7,
      &                        '' NMXNTV  ='',I7,'' NMXSCA  ='',I7,/,
-     &                        '' NMXTIM  ='',I7,'' NOBSML  ='',I8,
-     &                        '' NMXTCH  ='',I7,'' NMXTCHU ='',I7)')
-     &        NMXOBS,NMXTOV,NMXNTV,NMXSCA,NMXTIM,NOBSML,NMXTCH,NMXTCHU
+     &                        '' NMXTIM  ='',I7,'' NOBSML  ='',I8)')
+     &        NMXOBS,NMXTOV,NMXNTV,NMXSCA,NMXTIM,NOBSML
       WRITE(UNIT=KULOUT,FMT='('' NMXOBF  ='',I7,
      &                        '' NMXNVO  ='',I7,'' NLATM   ='',I7,
      &                        '' NLNDD1  ='',I7,'' NLNDD2  ='',I7)')
      &        NMXOBF,NMXNVO,NLATM ,NLNDD1,NLNDD2
       WRITE(UNIT=KULOUT,FMT='('' NOBTOT  ='',I7,'' NOBTOV  ='',I7,
-     &                        '' NOBNTV  ='',I7,'' NOBSCA  ='',I7,
-     &                        '' NACTIM  ='',I7,/,
-     &                        '' NOBSLN  ='',I8,'' NOBFNUM ='',I7)')
+     &                        '' NOBNTV  ='',I7,'' NOBSCA  ='',I7,/,
+     &                        '' NACTIM  ='',I7,
+     &                        '' NOBSLN  ='',I8,'' NOBFNUM ='',I7,
+     &                        '' NOBTOVG ='',I7,'' NOBTOVMX='',I7,/,
+     &                        '' NOBTOVBP='',50(2X,10I8,/))')
      &        NOBTOT,NOBTOV,NOBNTV,NOBSCA,NACTIM,NOBSLN,NOBFNUM
+     &       ,NOBTOVG,NOBTOVMX,NOBTOVBP
       WRITE(UNIT=KULOUT,FMT='('' NDEPLISL='',I7,'' NMXDEP  ='',I7)')
      &        NDEPLISL,NMXDEP
       WRITE(UNIT=KULOUT,FMT='('' NMXSET  ='',I7,'' NMXLEN  ='',I7)')
      &        NMXSET,NMXLEN
 
- 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+ 9    FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !----------------------------------------------------------------------
       RETURN
       END SUBROUTINE SUDIMO

@@ -227,7 +227,7 @@
       REAL,INTENT(OUT) ::  PZVZ9 (KPROMA)
 
 !     LOCAL:
-      INTEGER IWISA(3)
+      INTEGER IWISA(4)
       INTEGER IXLAG(6)
 
 !     ------------------------------------------------------------------

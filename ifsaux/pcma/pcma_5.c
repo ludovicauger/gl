@@ -5,7 +5,7 @@
 
 #include <math.h>
 
-#ifdef FUJITSU
+#ifdef VPP
 #pragma global noalias
 
 /* Alters vectorization pattern to prevent flp exception in certain loops */
@@ -101,7 +101,7 @@ pcma_5(const double cma[],
 
   /* Copy small data to tmpbuf[] */
 
-#ifdef FUJITSU
+#ifdef VPP
   kdummy = 0;
 #endif
 
@@ -115,7 +115,7 @@ pcma_5(const double cma[],
       tmpbuf[k] = cma[i];
       k++;
     }
-#ifdef FUJITSU
+#ifdef VPP
     else {
       /* A real trick: Prevents flp exception by disabling
 	 any attempts to copy too large doubles to the VECTOR REGISTER
@@ -222,9 +222,9 @@ pcma_5_driver(        FILE *fp_out,
     packed_data[2] = (1 + lenbitmap + lenactive) * sizeof(*packed_data); /* bitmap + packed_data */
     packed_data[HDRLEN] = numsmall;
 
-    /* Handle smallish numbers */
-
     {
+      /* Handle smallish numbers */
+      
       unsigned int *tmpbuf;
       int len_tmpbuf = numsmall_packed * b4;
       ALLOC(tmpbuf, len_tmpbuf);
@@ -369,18 +369,19 @@ upcma_5_driver(const unsigned int packed_data[],
     }
 
     /* Handle the first level here */
-
+    
     ALLOC(tmpbuf, len_tmpbuf);
-
+    
     rc = 1 + upcma_5(&cma[1],
 		     chunk,
 		     bitmap,
 		     &auxcma[1],
 		     small_data,
 		     tmpbuf, len_tmpbuf);
+    
+    FREE(tmpbuf);
 
     FREE(auxcma);
-    FREE(tmpbuf);
   }
 
   if (fp_out) nwrt = fwrite(cma, sizeof(double), lencma, fp_out);

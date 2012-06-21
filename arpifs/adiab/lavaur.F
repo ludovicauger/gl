@@ -1,16 +1,16 @@
       SUBROUTINE LAVAUR(CDCONF,KPROMA,KSTART,KPROF,KFPASS
      &                 ,KFLEV,KFLSA,KFLEN,KWLAG,KTLAG,KQLAG
-     &                 ,LDADVL,LDADVI,LDADVA,LDGPO3,LDNHDYN,KDPSFI
+     &                 ,LDGPO3,LDADVL,LDADVI,LDADVA,LDNHDYN,KDPSFI
      &                 ,LDVADRES
      &                 ,PDT
      &                 ,PCMSLP0,POROG,PTSUR,PRD,PCORDIH
      &                 ,PEVEL,PUSDP1,PUSDP2,PUSDE1,PUSDE2,PESAP,PESAM
-     &                 ,PUT0,PVT0,PTT0,PQT0,PLT0,PIT0,PAT0,PO3T0,PSVT0 
+     &                 ,PUT0,PVT0,PTT0,PQT0,PO3T0,PLT0,PIT0,PAT0,PSVT0 
      &                 ,PTSOL,PQSOL
-     &                 ,PUL9,PVL9,PTL9,PQL9,PLL9,PIL9,PAL9,PO3L9,PSVL9
+     &                 ,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PSVL9
      &                 ,PUL0,PVL0,PTL0,PQL0
-     &                 ,PUZ9,PVZ9,PTZ9,PQZ9,PLZ9,PIZ9,PAZ9,PO3Z9,PSVZ9
-     &                 ,PUT1,PVT1,PTT1,PQT1,PLT1,PIT1,PAT1,PO3T1,PSVT1
+     &                 ,PUZ9,PVZ9,PTZ9,PQZ9,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9
+     &                 ,PUT1,PVT1,PTT1,PQT1,PO3T1,PLT1,PIT1,PAT1,PSVT1
      &                 )
 
 #ifdef DOC
@@ -72,10 +72,10 @@
 !          PVT0    - V-component of the wind at t.
 !          PTT0    - temperature at t.
 !          PQT0    - humidity at t.
+!          PO3T0   - ozone mixing ratio at t (EC).
 !          PLT0    - cloud liquid water at t.
 !          PIT0    - cloud ice at t.
 !          PAT0    - cloud fraction at t.
-!          PO3T0   - ozone mixing ratio at t (EC).
 !          PSVT0   - passive scalars at t.
 !          PTSOL   - surface temperature.
 !          PQSOL   - surface specific humidity.
@@ -89,14 +89,14 @@
 !                    origin point for the temperature equation.
 !          PQL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the humidity equation.
+!          PO3L9   - semi-lagrangian quantity to be interpolated at the
+!                    origin point for the ozone mixing ratio (EC).
 !          PLL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the cloud liquid water.
 !          PIL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the cloud ice water.
 !          PAL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the cloud fraction.
-!          PO3L9   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the ozone mixing ratio (EC).
 !          PSVL9   - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the passive scalar equations.
 !          PUL0    - semi-lagrangian quantity to be interpolated at the
@@ -137,6 +137,12 @@
 !                    part containing the semi-lagrangian vertical advection
 !                    in the case of non interpolating vertical scheme.
 !                    (as input contains zero).
+!          PO3Z9   - semi-lagrangian quantity to be
+!                    interpolated at the origin point for
+!                    the ozone mixing ratio (ECMWF prog. ozone)
+!                    part containing the semi-lagrangian vertical advection
+!                    in the case of non interpolating vertical scheme.
+!                    (as input contains zero).
 !          PLZ9    - semi-lagrangian quantity to be
 !                    interpolated at the origin point for
 !                    the cloud liquid water (ECMWF prog. cloud scheme)
@@ -155,12 +161,6 @@
 !                    part containing the semi-lagrangian vertical advection
 !                    in the case of non interpolating vertical scheme.
 !                    (as input contains zero).
-!          PO3Z9   - semi-lagrangian quantity to be
-!                    interpolated at the origin point for
-!                    the ozone mixing ratio (ECMWF prog. ozone)
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!                    (as input contains zero).
 !          PSVZ9   - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the passive scalar equations.
 !                    part containing the semi-lagrangian vertical advection
@@ -174,14 +174,14 @@
 !                    for the temperature equation.
 !          PQT1    - t+dt term and other final point terms
 !                    for the humidity equation.
+!          PO3T1   - t+dt term and other final point terms
+!                    for ozone mixing ratio (EC).
 !          PLT1    - t+dt term and other final point terms
 !                    for cloud liquid water.
 !          PIT1    - t+dt term and other final point terms
 !                    for cloud ice.
 !          PAT1    - t+dt term and other final point terms
 !                    for cloud fraction.
-!          PO3T1   - t+dt term and other final point terms
-!                    for ozone mixing ratio (EC).
 !          PSVT1   - t+dt term and other final point terms
 !                    for the passive scalars equation.
 
@@ -216,6 +216,8 @@
 !          - Eulerian treatment of orography for T eqn: SLNI scheme.
 !          - Removal of variable uncentering,
 !            arrays PESAP, PESAM become scalar.
+!        Modified 98-05-26 by E. Holm : Order of ozone changed in call 
+!            and inside routine
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -236,10 +238,10 @@
       REAL PVT0(KPROMA,KFLEV)
       REAL PTT0(KPROMA,KFLEV)
       REAL PQT0(KPROMA,KFLEV)
+      REAL PO3T0(KPROMA,KFLEV)
       REAL PLT0(KPROMA,KFLEV)
       REAL PIT0(KPROMA,KFLEV)
       REAL PAT0(KPROMA,KFLEV)
-      REAL PO3T0(KPROMA,KFLEV)
       REAL PSVT0(KPROMA,KFLEV,KFPASS)
 !     surface quantities.
       REAL PTSOL(KPROMA)
@@ -250,10 +252,10 @@
       REAL PVL9(KPROMA,KFLSA:KFLEN)
       REAL PTL9(KPROMA,KFLSA:KFLEN)
       REAL PQL9(KPROMA,KFLSA:KFLEN)
+      REAL PO3L9(KPROMA,KFLSA:KFLEN)
       REAL PLL9(KPROMA,KFLSA:KFLEN)
       REAL PIL9(KPROMA,KFLSA:KFLEN)
       REAL PAL9(KPROMA,KFLSA:KFLEN)
-      REAL PO3L9(KPROMA,KFLSA:KFLEN)
       REAL PSVL9(KPROMA,KFLSA:KFLEN,KFPASS)
       REAL PUL0(KPROMA,KFLSA:KFLEN)
       REAL PVL0(KPROMA,KFLSA:KFLEN)
@@ -263,20 +265,20 @@
       REAL PVZ9(KPROMA,KFLSA:KFLEN)
       REAL PTZ9(KPROMA,KFLSA:KFLEN)
       REAL PQZ9(KPROMA,KFLSA:KFLEN)
+      REAL PO3Z9(KPROMA,KFLSA:KFLEN)
       REAL PLZ9(KPROMA,KFLSA:KFLEN)
       REAL PIZ9(KPROMA,KFLSA:KFLEN)
       REAL PAZ9(KPROMA,KFLSA:KFLEN)
-      REAL PO3Z9(KPROMA,KFLSA:KFLEN)
       REAL PSVZ9(KPROMA,KFLSA:KFLEN,KFPASS)
 !     t+dt final point provisional quantities.
       REAL PUT1(KPROMA,KFLEV)
       REAL PVT1(KPROMA,KFLEV)
       REAL PTT1(KPROMA,KFLEV)
       REAL PQT1(KPROMA,KFLEV)
+      REAL PO3T1(KPROMA,KFLEV)
       REAL PLT1(KPROMA,KFLEV)
       REAL PIT1(KPROMA,KFLEV)
       REAL PAT1(KPROMA,KFLEV)
-      REAL PO3T1(KPROMA,KFLEV)
       REAL PSVT1(KPROMA,KFLEV,KFPASS)
 
 ! -----------------------------------------------------------------------------
@@ -514,12 +516,6 @@
         ENDDO
       ENDIF
 
-!        * Anhydrostatic variables, layers 1 to KFLEV-1:
-
-!     IF (LDNHDYN) THEN
-!       Not yet coded.
-!     ENDIF
-
 !        * Passive scalars, layers 1 to KFLEV-1:
 
       DO JVAR=1,KFPASS
@@ -545,6 +541,12 @@
           ENDDO
         ENDDO
       ENDDO
+
+!        * Anhydrostatic variables, layers 1 to KFLEV-1:
+
+!     IF (LDNHDYN) THEN
+!       Not yet coded.
+!     ENDIF
 
       IF (KDPSFI.EQ.1) THEN
 
@@ -651,6 +653,10 @@
 
         ENDDO
 
+!        * Prognostic ozone equation, layer KFLEV:
+!          ZO3SOL is assumed to be equal to PO3T0(.,KFLEV), so
+!          vertical advection is zero.
+
 !        * Liquid water, ice and cloudiness equations, layer KFLEV:
 
         DO JROF=KSTART,KPROF
@@ -689,20 +695,15 @@
 
         ENDDO
 
-!        * Prognostic ozone equation, layer KFLEV:
-!          ZO3SOL is assumed to be equal to PO3T0(.,KFLEV), so
+!        * Passive scalars, layer KFLEV:
+!          ZSVSOL is assumed to be equal to PSVT0(.,KFLEV), so
 !          vertical advection is zero.
-
 
 !        * Anhydrostatic variables, layer KFLEV:
 
 !        IF (LDNHDYN) THEN
 !          Not yet coded.
 !        ENDIF
-
-!        * Passive scalars, layer KFLEV:
-!          ZSVSOL is assumed to be equal to PSVT0(.,KFLEV), so
-!          vertical advection is zero.
 
       ENDIF
 
@@ -747,6 +748,25 @@
           ENDDO
         ENDDO
 
+!        * Prognostic ozone equation, layers 1 to KFLEV-1:
+
+        IF(LDGPO3) THEN
+          DO JLEV=1,KFLEV-1
+            DO JROF=KSTART,KPROF
+
+              ZAD = 0.5 * PEVEL(JROF,JLEV)
+
+              PO3Z9(JROF,JLEV  ) = PO3Z9(JROF,JLEV)
+     &         +(PO3T0(JROF,JLEV+1)-PO3T0(JROF,JLEV))
+     &         *ZAD*PUSDP2(JROF,JLEV)
+              PO3Z9(JROF,JLEV+1) = PO3Z9(JROF,JLEV+1)
+     &         +(PO3T0(JROF,JLEV+1)-PO3T0(JROF,JLEV))
+     &         *ZAD*PUSDP1(JROF,JLEV+1)
+
+            ENDDO
+          ENDDO
+        ENDIF
+
 !        * Liquid water, ice and cloudiness equations, layers 1 to KFLEV-1:
 
         DO JLEV=1,KFLEV-1
@@ -778,31 +798,6 @@
           ENDDO
         ENDDO
 
-!        * Prognostic ozone equation, layers 1 to KFLEV-1:
-
-        IF(LDGPO3) THEN
-          DO JLEV=1,KFLEV-1
-            DO JROF=KSTART,KPROF
-
-              ZAD = 0.5 * PEVEL(JROF,JLEV)
-
-              PO3Z9(JROF,JLEV  ) = PO3Z9(JROF,JLEV)
-     &         +(PO3T0(JROF,JLEV+1)-PO3T0(JROF,JLEV))
-     &         *ZAD*PUSDP2(JROF,JLEV)
-              PO3Z9(JROF,JLEV+1) = PO3Z9(JROF,JLEV+1)
-     &         +(PO3T0(JROF,JLEV+1)-PO3T0(JROF,JLEV))
-     &         *ZAD*PUSDP1(JROF,JLEV+1)
-
-            ENDDO
-          ENDDO
-        ENDIF
-
-!        * Anhydrostatic variables, layers 1 to KFLEV-1:
-
-!        IF (LDNHDYN) THEN
-!          Not yet coded.
-!        ENDIF
-
 !        * Passive scalars, layers 1 to KFLEV-1:
 
         DO JVAR=1,KFPASS
@@ -821,6 +816,12 @@
             ENDDO
           ENDDO
         ENDDO
+
+!        * Anhydrostatic variables, layers 1 to KFLEV-1:
+
+!        IF (LDNHDYN) THEN
+!          Not yet coded.
+!        ENDIF
 
         IF (KDPSFI.EQ.1) THEN
 
@@ -850,6 +851,10 @@
 
           ENDDO
 
+!           * Prognostic ozone, layer KFLEV:
+!             ZO3SOL is assumed to be equal to PO3T0(.,KFLEV), so
+!             vertical advection is zero.
+
 !           * Liquid water, ice and cloudiness equations, layer KFLEV:
 
           DO JROF=KSTART,KPROF
@@ -876,20 +881,15 @@
 
           ENDDO
 
-!           * Prognostic ozone, layer KFLEV:
-!             ZO3SOL is assumed to be equal to PO3T0(.,KFLEV), so
+!           * Passive scalars, layer KFLEV:
+!             ZSVSOL is assumed to be equal to PSVT0(.,KFLEV), so
 !             vertical advection is zero.
-
 
 !           * Anhydrostatic variables, layer KFLEV:
 
 !           IF (LDNHDYN) THEN
 !             Not yet coded.
 !           ENDIF
-
-!           * Passive scalars, layer KFLEV:
-!             ZSVSOL is assumed to be equal to PSVT0(.,KFLEV), so
-!             vertical advection is zero.
 
         ENDIF
 
@@ -929,6 +929,21 @@
           ENDDO
         ENDDO
 
+!        * Prognostic ozone, layers 1 to KFLEV-1:
+
+        IF (LDGPO3) THEN
+          DO JLEV=1,KFLEV-1
+            DO JROF=KSTART,KPROF
+
+              PO3Z9(JROF,JLEV  ) = PO3Z9(JROF,JLEV)+
+     &         (PO3T0(JROF,JLEV+1)-PO3T0(JROF,JLEV))*PUSDE2(JLEV)
+              PO3Z9(JROF,JLEV+1) = PO3Z9(JROF,JLEV+1)+
+     &         (PO3T0(JROF,JLEV+1)-PO3T0(JROF,JLEV))*PUSDE1(JLEV+1)
+
+            ENDDO
+          ENDDO
+        ENDIF
+
 !        * Liquid water, ice and cloudiness equations, layers 1 to KFLEV-1:
 
         DO JLEV=1,KFLEV-1
@@ -958,27 +973,6 @@
           ENDDO
         ENDDO
 
-!        * Prognostic ozone, layers 1 to KFLEV-1:
-
-        IF (LDGPO3) THEN
-          DO JLEV=1,KFLEV-1
-            DO JROF=KSTART,KPROF
-
-              PO3Z9(JROF,JLEV  ) = PO3Z9(JROF,JLEV)+
-     &         (PO3T0(JROF,JLEV+1)-PO3T0(JROF,JLEV))*PUSDE2(JLEV)
-              PO3Z9(JROF,JLEV+1) = PO3Z9(JROF,JLEV+1)+
-     &         (PO3T0(JROF,JLEV+1)-PO3T0(JROF,JLEV))*PUSDE1(JLEV+1)
-
-            ENDDO
-          ENDDO
-        ENDIF
-
-!        * Anhydrostatic variables, layers 1 to KFLEV-1:
-
-!        IF (LDNHDYN) THEN
-!          Not yet coded.
-!        ENDIF
-
 !        * Passive scalars, layers 1 to KFLEV-1:
 
         DO JVAR=1,KFPASS
@@ -995,6 +989,12 @@
             ENDDO
           ENDDO
         ENDDO
+
+!        * Anhydrostatic variables, layers 1 to KFLEV-1:
+
+!        IF (LDNHDYN) THEN
+!          Not yet coded.
+!        ENDIF
 
         IF (KDPSFI.EQ.1) THEN
 
@@ -1024,6 +1024,10 @@
 
           ENDDO
 
+!           * Prognostic ozone, layer KFLEV:
+!             ZO3SOL is assumed to be equal to PO3T0(.,KFLEV), so
+!             vertical advection is zero.
+
 !           * Liquid water, ice and cloudiness equations, layer KFLEV:
 
           DO JROF=KSTART,KPROF
@@ -1049,8 +1053,8 @@
 
           ENDDO
 
-!           * Prognostic ozone, layer KFLEV:
-!             ZO3SOL is assumed to be equal to PO3T0(.,KFLEV), so
+!           * Passive scalars, layer KFLEV:
+!             ZSVSOL is assumed to be equal to PSVT0(.,KFLEV), so
 !             vertical advection is zero.
 
 !           * Anhydrostatic variables, layer KFLEV:
@@ -1058,10 +1062,6 @@
 !           IF (LDNHDYN) THEN
 !             Not yet coded.
 !           ENDIF
-
-!           * Passive scalars, layer KFLEV:
-!             ZSVSOL is assumed to be equal to PSVT0(.,KFLEV), so
-!             vertical advection is zero.
 
         ENDIF
 

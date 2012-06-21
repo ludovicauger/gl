@@ -13,7 +13,6 @@
      &            RSTRET   ,VP00
       USE YOMLAP   , ONLY : NVALUE   ,RLAPDI
       USE YOMCST   , ONLY : RDAY
-      USE YOMPHY0  , ONLY : LRDSPIL
       USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NQUAD    ,N3DINI   ,
      &            NPROC    ,LNHDYN   ,LELAM    ,LBLEND
       USE YOMCT1   , ONLY : LRFILAF
@@ -23,13 +22,14 @@
       USE YEMOP    , ONLY : CEFNLSH
       USE YOMDYN   , ONLY : SITLAF   ,SIDPHI   ,NLOSP    ,TSTEP
       USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
-      USE YOMMP    , ONLY : MYPROC   ,MYSETB   ,NSTRIN   ,NPTRLL   ,
+      USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NSTRIN   ,NPTRLL   ,
      &            NBSETLEV ,NBSETSP
       USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
       USE YEMSP    , ONLY : SPUB     ,SPVB
       USE YOMCT3   , ONLY : NSTEP
       USE YOMINI   , ONLY : LBIAS
       USE YEMDYN   , ONLY : TEFRCL
+      USE YOMAFN   , ONLY : CNSCVA   ,CNQ      ,CNW      ,CNS
 
 #ifdef DOC
 
@@ -124,6 +124,9 @@
 !        Modified 98-01-12 P.Le Moigne : test of consistency of the date.
 !        Modified : 98-02-13 R. El Khatib SPREORD
 !        Modified : 98-04-01 R. El Khatib EUVGEOVD
+!        Modified : 98-09-08 C. Fischer: read passive tracers in Aladin
+!        Modified : 98-09-24 C. Fischer+C. Soci: bypass the conflict file versus
+!                            model date for Aladin conf 801
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of LRPOLE in YOMCT0.
 !          - removal of LLPOLE and code under LRPOLE, LLPOLE.

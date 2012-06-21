@@ -5,7 +5,7 @@
      &               ,LIOGPUA,LCOORD,LECMWF ,LARPEGEF,LSMSSIG,LOPDIS
      &               ,CNMEXP,CFCLASS,CTYPE,CNPPATH,CFDIRLST,CNDISPP
      &               ,NFRPLT,NCONF ,NTASKS,NSPACE,NCYCLE,NFFTCR
-     &               ,LMULC2,LSEPPH,LFROG,LSLAG,LAPRXPK,LMLTTH
+     &               ,LSEPPH,LFROG,LSLAG,LAPRXPK
      &               ,LTWOTL,LSITRIC,LFPOS,CFPNCF,LAGHIS,LIOGAUX
      &               ,NSTART,NSTOP ,NTSPL ,NQUAD ,N2DINI
      &               ,NSPPR, N3DINI,LIOSPEC,LIOSPBUF
@@ -22,7 +22,7 @@
      &               ,LMDYPP,LSPRT,LRFRIC,LNHDYN,LRUBC
      &               ,LELAM ,LRPLANE,LALLOPR
      &               ,LVENIN,LREGETA,LSIDG
-     &               ,NOPGMR,LSIMUL,LCUD,LCOMTIM,LREFOUT
+     &               ,NOPGMR,LSIMUL,LCUD,LREFOUT,LFAST
      &               ,LIOSSU,LIOSCF,LIOSXF,LIOSUA,LGPOROG,LOLDPP
      &               ,LBLEND,NI0,NI1
      &               ,LREFGEN,LRETC,LWRTC,LNEWFFT,LVSLWBC

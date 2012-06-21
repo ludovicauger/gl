@@ -109,6 +109,8 @@
 !              97-12-12 call to ECHK923
 !     P. Le Moigne 98-04-24 : calling sequence to FAIENC.
 !     P. Le Moigne 98-05-14 : new way of reading binary data.
+!     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to 
+!                     the new EBICLI subroutine for biperiodicisation & writing
 
 #endif
       IMPLICIT LOGICAL(L)
@@ -131,7 +133,7 @@
      &    ,ZRSM0(NDATX,NDATY),ZSAB0(NDATX,NDATY),ZVEG0(NDATX,NDATY)
      &    ,ZVGX0(NDATX,NDATY),ZZ0V0(NDATX,NDATY)
       REAL ,ALLOCATABLE :: ZAUX1(:), ZAUX2(:)
-! output grid arrays (C+I):
+! Output grid arrays (C+I):
       REAL ZALB1((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
      &    ,ZALS1((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
      &    ,ZARG1((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
@@ -151,11 +153,14 @@
      &    ,ZURB1((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
      &    ,ZVEG1((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
      &    ,ZVGX1((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
-! C+E array
-      REAL ZEXT(NDGL*NDLON)
-
+! Writing arrays (C+I+E)
+      REAL ZEXT(NDGL*NDLON,0:15)
       REAL ZITP(JPTYVE)
+
       CHARACTER CLFORM*12,CLNOMC*16,CLNOMF*10
+      CHARACTER CLPREF(0:15)*8,CLSUFF(0:15)*12    
+      LOGICAL LLBIP(0:15),LLWRI(0:15)
+      INTEGER INIVL(0:15)
 
 !------------------------------------------------------------------------
 
@@ -231,6 +236,43 @@
           ZDPR0(J,JJ)= SMANQ - 1.
         ENDDO
       ENDDO
+
+!     1.4 Final biperiodization and writing
+
+      DO J=0,15
+        LLBIP(J)=.TRUE.
+        LLWRI(J)=.TRUE.
+        INIVL(J)=0
+      ENDDO
+      LLBIP(0)=.FALSE.
+      LLBIP(1)=.FALSE.
+      LLWRI(0)=.FALSE.
+
+      DO JC=0,15
+        DO J=1,NDGL*NDLON
+          ZEXT(J,JC)=0.
+        ENDDO
+      ENDDO
+
+      DO J=0,15
+        CLPREF(J)='SURF'
+      ENDDO
+      CLSUFF( 0)='IND.TERREMER'
+      CLSUFF( 1)='IND.VEG.DOMI'
+      CLSUFF( 2)='PROP.VEGETAT'
+      CLSUFF( 3)='PROP.VEG.MAX'
+      CLSUFF( 4)='IND.FOLIAIRE'
+      CLSUFF( 5)='RESI.STO.MIN'
+      CLSUFF( 6)='EPAIS.SOL   '
+      CLSUFF( 7)='Z0.FOIS.G   '
+      CLSUFF( 8)='Z0VEG.FOIS.G'
+      CLSUFF( 9)='GZ0.THERM   '
+      CLSUFF(10)='ALBEDO      '
+      CLSUFF(11)='ALBEDO.COMPL'
+      CLSUFF(12)='EMISSIVITE  '
+      CLSUFF(13)='PROP.ARGILE '
+      CLSUFF(14)='PROP.SABLE  '
+      CLSUFF(15)='EPAI.SOL.MAX'
 
 !     ------------------------------------------------------------------
 
@@ -611,6 +653,8 @@
       CALL ELECI(IREP,INUM,'SURF',INIV,'PROP.SABLE  ',ZSAB1,NULOUT)
       CALL ELECI(IREP,INUM,'SURF',INIV,'EPAI.SOL.MAX',ZDPS1,NULOUT)
 
+      CALL FACILE(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),ZEXT(1,0),LLCOSP)
+
 !     ------------------------------------------------------------------
 
 !     4. LOOP ON THE ALADIN GRID.
@@ -855,8 +899,8 @@
 
 !     5. BIPER + WRITING THE CLIM FILE.
 !        ------------------------------
-! Special case for Land use type: no biperiodicisation by etibihi
 
+! Special case for land-use type: no biperiodization
 ! Find out the Globally dominant type:
       DO JT=1,JPTYVE
         ZITP(JT)=0.
@@ -878,38 +922,57 @@
       INDEX2=0
       DO JY=1,IYFING
         DO JX=1,IXFING
-          ZEXT(JX+INDEX2)=ZITP1(JX+INDEX1)
+          ZEXT(JX+INDEX2,1)=ZITP1(JX+INDEX1)
         ENDDO
         DO JX=IXFING+1,NDLON
-          ZEXT(JX+INDEX2)=IT
+          ZEXT(JX+INDEX2,1)=IT
         ENDDO
         INDEX1=INDEX1+IXFING
         INDEX2=INDEX2+NDLON
       ENDDO
       DO JY=IYFING+1,NDGL
         DO JX=1,NDLON
-          ZEXT(JX+INDEX2)=IT
+          ZEXT(JX+INDEX2,1)=IT
         ENDDO
         INDEX2=INDEX2+NDLON
       ENDDO
-      CALL FAIENC(IREP,INUM,'SURF',INIV,'IND.VEG.DOMI',ZEXT,LLCOSP)
+!*      CALL FAIENC(IREP,INUM,'SURF',INIV,'IND.VEG.DOMI',ZEXT,LLCOSP)
 
-! Biperiocdicize and store other fields:
+! Biperiodization and storing for other fields:
 
-      CALL EBIEN(IREP,INUM,'SURF',INIV,'PROP.VEGETAT',ZVEG1,NULOUT)
-      CALL EBIEN(IREP,INUM,'SURF',INIV,'PROP.VEG.MAX',ZVGX1,NULOUT)
-      CALL EBIEN(IREP,INUM,'SURF',INIV,'IND.FOLIAIRE',ZLAI1,NULOUT)
-      CALL EBIEN(IREP,INUM,'SURF',INIV,'RESI.STO.MIN',ZRSM1,NULOUT)
-      CALL EBIEN(IREP,INUM,'SURF',INIV,'EPAIS.SOL   ',ZDEP1,NULOUT)
-      CALL EBIEN(IREP,INUM,'SURF',INIV,'Z0.FOIS.G   ',ZGZ01,NULOUT)
-      CALL EBIEN(IREP,INUM,'SURF',INIV,'Z0VEG.FOIS.G',ZGZV1,NULOUT)
-      CALL EBIEN(IREP,INUM,'SURF',INIV,'GZ0.THERM   ',ZGZT1,NULOUT)
-      CALL EBIEN(IREP,INUM,'SURF',INIV,'ALBEDO      ',ZALB1,NULOUT)
-      CALL EBIEN(IREP,INUM,'SURF',INIV,'ALBEDO.COMPL',ZALS1,NULOUT)
-      CALL EBIEN(IREP,INUM,'SURF',INIV,'EMISSIVITE  ',ZEMI1,NULOUT)
-      CALL EBIEN(IREP,INUM,'SURF',INIV,'PROP.ARGILE ',ZARG1,NULOUT)
-      CALL EBIEN(IREP,INUM,'SURF',INIV,'PROP.SABLE  ',ZSAB1,NULOUT)
-      CALL EBIEN(IREP,INUM,'SURF',INIV,'EPAI.SOL.MAX',ZDPS1,NULOUT)
+!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'PROP.VEGETAT',ZVEG1,NULOUT)
+!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'PROP.VEG.MAX',ZVGX1,NULOUT)
+!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'IND.FOLIAIRE',ZLAI1,NULOUT)
+!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'RESI.STO.MIN',ZRSM1,NULOUT)
+!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'EPAIS.SOL   ',ZDEP1,NULOUT)
+!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'Z0.FOIS.G   ',ZGZ01,NULOUT)
+!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'Z0VEG.FOIS.G',ZGZV1,NULOUT)
+!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'GZ0.THERM   ',ZGZT1,NULOUT)
+!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'ALBEDO      ',ZALB1,NULOUT)
+!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'ALBEDO.COMPL',ZALS1,NULOUT)
+!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'EMISSIVITE  ',ZEMI1,NULOUT)
+!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'PROP.ARGILE ',ZARG1,NULOUT)
+!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'PROP.SABLE  ',ZSAB1,NULOUT)
+!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'EPAI.SOL.MAX',ZDPS1,NULOUT)
+
+      DO J=1,ITFING
+        ZEXT(J, 2)= ZVEG1(J)  
+        ZEXT(J, 3)= ZVGX1(J)  
+        ZEXT(J, 4)= ZLAI1(J)  
+        ZEXT(J, 5)= ZRSM1(J)  
+        ZEXT(J, 6)= ZDEP1(J)  
+        ZEXT(J, 7)= ZGZ01(J)  
+        ZEXT(J, 8)= ZGZV1(J)  
+        ZEXT(J, 9)= ZGZT1(J)  
+        ZEXT(J,10)= ZALB1(J)  
+        ZEXT(J,11)= ZALS1(J)  
+        ZEXT(J,12)= ZEMI1(J)  
+        ZEXT(J,13)= ZARG1(J)  
+        ZEXT(J,14)= ZSAB1(J)  
+        ZEXT(J,15)= ZDPS1(J)  
+      ENDDO
+      IFLD=15+1 
+      CALL EBICLI(IFLD,INIVL,CLPREF,CLSUFF,INUM,ZEXT,LLBIP,LLWRI)
 
       CALL ECHK923(INUM)
 

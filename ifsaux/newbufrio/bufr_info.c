@@ -17,7 +17,7 @@
 
 */
 
-#ifdef FUJITSU
+#ifdef VPP
 #pragma global noalias
 #pragma global novrec
 #endif

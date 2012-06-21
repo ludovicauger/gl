@@ -555,6 +555,12 @@
 !     97-11, E. Bazile - Soil freezing (LFGEL) 
 !     98-01, M. Deque  - nettoyage ACRADIN
 !     98-02, M. Deque  - new convective clouds (LNEBCO+LNEBR)
+!     98-08, V. Lorant - new mixing length     (LNEBCO+LNEBR)
+!     98-12  L. Gerard / E. Bazile / J.M. Piriou
+!       -call Stratiform Precipitation before the Convective
+!       -LSRCON key to substract LSP from CVGQ feeding conv scheme
+!       -move LCAPE key test outside loop
+!       -introduce GCOMOD exponent in PCVGQ modulation
 !-----------------------------------------------------------------------
 !     ******************************************************************
 !     ****** IDIOSYNCRASIES *** IDIOSYNCRASIES *** IDIOSYNCRASIES ******
@@ -571,14 +577,14 @@
 !     ***    STRAIGHTENED OUT IN THE "NEAR" FUTURE                   ***
 !     ******************************************************************
 
-      USE YOMGEM   , ONLY : VALH     ,VBH      ,TEQA
+      USE YOMGEM   , ONLY : VALH     ,VBH      ,TEQC     ,TEQK
       USE YOMPHY   , ONLY : LMPHYS   ,LCAPE    ,LCONDWT  ,LHUNEG   ,
      &            LANALYS  ,
      &            LCVRA    ,LGWD     ,LGWDC    ,LHMTO    ,LNEBCO   ,
      &            LNEBN    ,LNEBR    ,LNEBT    ,LOZONE   ,LRAY     ,
      &            LRAYFM   ,LRAYFM15 ,LRRMES   ,LSFHYD   ,LSNV     ,
-     &            LSOLV    ,LSTRA    ,LSTRAS   ,LSUCV    ,LSUST    ,
-     &            LTHERMO  ,LVDIF    ,LTDRME
+     &            LSOLV    ,LSRCON   ,LSTRA    ,LSTRAS   ,LSUCV    ,
+     &            LSUST    ,LTHERMO  ,LVDIF    ,LTDRME
       USE YOERAD   , ONLY : NAER     ,NMODE    ,
      &            NRADFR   ,NRPROMA
       USE YOMRAD15 , ONLY : NAER15   ,NFLUX15  ,NMODE15  ,NRAD15   ,
@@ -591,8 +597,8 @@
      &            RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,
      &            RGAMD
       USE YOMPHY0  , ONLY : NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,
-     &            AERCS5   ,HUCOE    ,HUCOE2   ,HUTIL    ,RTCAPE   ,
-     &            SSCTOP
+     &            AERCS5   ,GCOMOD   ,HUCOE    ,HUCOE2   ,HUTIL    ,
+     &            RTCAPE   ,SSCTOP   ,XMINLM   ,XMAXLM
       USE YOMPHY1  , ONLY : ALCRIN   ,EMCRIN   ,HSOL     ,HSOLIWR  ,
      &            HSOLIT0  ,WPMX     ,WSMX
       USE YOMPHY2  , ONLY : TSPHY    ,HCLP     ,HTCLS    ,HVCLS
@@ -715,6 +721,18 @@
 !     ------------------------------------------------------------------
       REAL ZNEBS(KLON,KLEV),ZQLIS(KLON,KLEV)
       REAL ZFPLC(KLON,0:KLEV)
+      REAL ZFHP(KLON,0:KLEV)
+      REAL ZTMP1(KLON,0:KLEV)
+      REAL ZTMP2(KLON,0:KLEV)
+      REAL ZTMP3(KLON,0:KLEV)
+      REAL ZTMP4(KLON,0:KLEV)
+      REAL ZTMP5(KLON,0:KLEV)
+      REAL ZTMP6(KLON,0:KLEV)
+      REAL ZTMP7(KLON,0:KLEV)
+      REAL ZTMP8(KLON,0:KLEV)
+      REAL ZTMP9(KLON,0:KLEV)
+      REAL ZFP(KLON,0:KLEV)
+      REAL ZERO(KLON,0:KLEV)
 
 ! - 2D (0:KLEV) .
 
@@ -744,6 +762,7 @@
      & ZWSMX(KLON),ZWWILT(KLON),
      & ZC3(KLON),ZCG(KLON),ZCN(KLON),
      & ZNEIJG(KLON),ZNEIJV(KLON)
+      REAL ZXT0(KLON),ZPCLS(KLON)
 
 ! - 1D (DIAGNOSTIQUE) .
 
@@ -882,7 +901,7 @@
           DO JLON=KIDIA,KFDIA
             ZQO3(JLON,0)=1.E-9
           ENDDO
-          DO JLEV=1,KLEV
+          DO JLEV=KTDIA,KLEV
             DO JLON=KIDIA,KFDIA
               ZQO3(JLON,JLEV) = MAX(ZEPSO3,PSV(JLON,JLEV,IO3))
             ENDDO
@@ -897,7 +916,7 @@
 
 !     GAZ CARBONIQUE.
 
-        DO JLEV=1,KLEV
+        DO JLEV=KTDIA,KLEV
           DO JLON=KIDIA,KFDIA
             ZQCO2(JLON,JLEV)=QCO2
           ENDDO
@@ -906,7 +925,7 @@
         ! INITIALISATION DE LA COORDONNEE ETA.
         !
         ZVETAH(0)=VALH(0)+VBH(0)
-        DO JLEV=1,KLEV
+        DO JLEV=KTDIA,KLEV
           ZVETAH(JLEV)=VALH(JLEV)+VBH(JLEV)
           ZVETAF(JLEV)=0.5*(ZVETAH(JLEV)+ZVETAH(JLEV-1))
         ENDDO
@@ -938,6 +957,14 @@
       LLDZ0H=LLZ0H.AND.LSOLV
 !     NOUVELLE NEBUL CONVECTIVE      
       LLNEBN=(LNEBR.AND.LNEBCO)
+!     INDICE DE RANG DE L'ANCIENNE NEBUL CONVECTIVE
+      IF(LLNEBN.OR.LNEBN) THEN
+        ILEVNH=KLEV+2
+      ELSE
+        ILEVNH=1
+      ENDIF
+      
+        
 !**
 !     ------------------------------------------------------------------
 !     2.- MISES A ZERO DE SECURITE EN CAS DE NON-APPEL DES PARAMETRIS.
@@ -975,6 +1002,7 @@
           PSTRMV(JLON,JLEV) = 0.
           PFRMH (JLON,JLEV) = 0.
           PFCHOZ(JLON,JLEV) = 0.
+          ZERO(JLON,JLEV) = 0.
 !     ------------------------------------------------------------------
 !     MISE A UN DE SECURITE.
 !     ------------------------------------------------------------------
@@ -1009,7 +1037,7 @@
       ENDDO
 
       DO JCHA = 1, 5
-        DO JLEV = 1, KLEV
+        DO JLEV = KTDIA, KLEV
           DO JLON = 1, KLON
             ZAER(JLON,JLEV,JCHA)=0.
           ENDDO
@@ -1146,7 +1174,7 @@
      &     ZNBVNO,
      &     PCD, PCDN, ZCDROV, PCH, ZCHROV, PCPS, ZDQSTS, ZGWDCS,
      &     PGZ0, ZHQ, ZHU, PNEIJ, PQCLS, PQS, PQSATS, PRHCLS,
-     &     PRS, ZSTAB, PTCLS, PUCLS, PVCLS, PVEG,
+     &     PRS, ZSTAB, PTCLS, PUCLS, PVCLS, ZPCLS, PVEG,
      &     ZXDROV, ZXHROV,'ACHMT  ')
         ENDIF
 
@@ -1238,7 +1266,7 @@
           CALL ACNEBT ( KIDIA,KFDIA,KLON,NTNEBU,KLEV,KNEBH,
      &                  PAPHI,PAPHIF,PAPRSF,PCP,PLSCPE,PQ,PQSAT,
      &                   PR,PT,PVERVEL,
-     &                  PCPS,PNEBH(1,KNEBH-2),PTS,
+     &                  PCPS,PNEBH(1,ILEVNH),PTS,
      &                  PNEB,PQICE,PQLI,
      &                  PCLCC,PCLCH,PCLCL,PCLCM,PCLCT,
      &                  ZHUC,ZHUC2,'ACNEBT ')
@@ -1251,7 +1279,7 @@
 !         qui sert en entree a ACNEBN, est pris egal a 0.
 
           DO JLON=KIDIA,KFDIA
-            DO JLEV=0,KLEV
+            DO JLEV=KTDIA-1,KLEV
 ! ZFPLC      : PRECIPITATIONS CONVECTIVES.
               ZFPLC(JLON,JLEV)=0.
             ENDDO
@@ -1263,7 +1291,7 @@
           ! est lu sur la variable historique PNEBH.
           !
           DO JLON=KIDIA,KFDIA
-            DO JLEV=0,KLEV
+            DO JLEV=KTDIA-1,KLEV
               ZFPLC(JLON,JLEV)=PNEBH(JLON,JLEV+1)
             ENDDO
           ENDDO
@@ -1280,6 +1308,13 @@
         ENDIF
 
         IF ( LNEBR ) THEN
+          IF(LNEBCO.AND.KSTEP.EQ.0) THEN
+!            Au premier pas de temps, la hauteur de la CLP n'est pas encore
+!            connue
+            DO JLON=KIDIA,KFDIA
+              PNEBH(JLON,KLEV+5)=(XMINLM+XMAXLM)/2.
+            ENDDO
+          ENDIF
           ITURB=NTCOEF
           DO JLEV=NTCOEF,KLEV
             IPHI=INT(MAX(0.,SIGN(1.,STPHI(JLEV)-(STPHI(KLEV)+
@@ -1288,11 +1323,11 @@
           ENDDO
           CALL ACNEBR ( ITURB,KIDIA,KFDIA,KLON,NTCOEF,NTNEBU,KLEV,
      &     KNEBH,PAPHI,PAPHIF,PAPRS,PAPRSF,PCP,PLSCPE,PQ,
-     &     PQSAT,PR,PT,PU,PV,PRDELP,
+     &     PQSAT,PR,PT,PU,PV,PRDELP,PDELP,
      &     PCPS,PGZ0,PNEBH,PQS,PTS,
      &     ZKTROV,ZKUROV,ZNBVNO,PNEB,ZNEBS,PQICE,PQLI,
      &     ZQLIS,
-     &     PCLCC,PCLCH,PCLCL,PCLCM,PCLCT,'ACNEBR ')
+     &     PCLCC,PCLCH,PCLCL,PCLCM,PCLCT,ZXT0,'ACNEBR ')
         ENDIF
 
 !     7.3.5 Computation of the equivalent coefficients for simplified
@@ -1388,9 +1423,9 @@
             IF (LRAYFM) THEN
               ZCARDI=RCARDI
               IRPROMA=NRPROMA
-              IFLUX=1
+              IFLUX=NFLUX15
               IMODE=NMODE
-              IRAD=1
+              IRAD=NRAD15
             ELSEIF (LRAYFM15) THEN
               ZCARDI=RCARDI15
               IRPROMA=NRPROMA15
@@ -1412,17 +1447,6 @@
      &       , PQICE , PQLI , PITM     , PT    , PTS  , PWORK
      &       , PEMTD , PEMTU, PTRSO
      &       , PFRTHC, PFRTH, PFRSOC   , PFRSO ,'ACRADIN')
-
-! On passe provisoirement le flux thermique dans EMTD.
-! Consistant avec ce qui est fait dans RADHEAT.
-! Plus forcement utile dans la mesure ou cela est fait dans RADINT
-! depuis le cycle 15
-
-!              DO 755  JSG  = 1, KSGST+1
-!              DO 755  JLEV = 0, KLEV
-!              DO 755  JLON = KIDIA,KFDIA
-!                 PEMTD(JLON,JLEV) = PFRTH(JLON,JLEV,JSG)
-!755           CONTINUE
           ENDIF
 
 ! Radiative fluxes at every time-step
@@ -1519,6 +1543,14 @@
               ENDDO
             ENDDO
           ENDIF
+          IF(LNEBCO.AND.LNEBR)THEN
+            CALL ACPBLH ( KIDIA,KFDIA,KLON,NTDIFU,KLEV,
+     &       PAPHI, PAPHIF, PCP,
+     &       PQ, PT, PU, PV,PAPRSF,PR,
+     &       PSTRTU, PSTRTV,
+     &       ZPCLS, PTCLS,PQCLS,
+     &       PFCS,PFCLL,PFCLN,PLHS,ZXT0,PNEBH(1,KLEV+5),'ACPBLH' )
+          ENDIF
         ENDIF
 
 !     DIAGNOSTIC SUPPLEMENTAIRE FLUX DE RAYONNEMENT (PFRTHDS ET PFRSOPT)
@@ -1552,25 +1584,69 @@
         ENDIF
 
 !     ------------------------------------------------------------------
-!     10.- SCHEMAS DE PRECIPITATIONS.
-!     -------------------------------
-        IF (LVDIF.AND.(LCVRA.OR.LSUCV.OR.LSUST)) THEN
+!     10.- PRECIPITATIONS STRATIFORMES.
+!     ---------------------------------
+!
+         IF ( LSTRA ) THEN
+          CALL ACPLUIE ( KIDIA,KFDIA,KLON,NTPLUI,KLEV,
+     &     PAPRS, PDELP,
+     &     PQ, PQW, PT,
+     &     PFPLSL, PFPLSN, 'ACPLUIE' )
+         ENDIF
+         IF ( LSTRAS ) THEN
+          CALL ACPLUIS ( KIDIA,KFDIA,KLON,NTPLUI,KLEV,
+     &     PAPRSF,PDELP,ZNEBS,PQ,ZQLIS,PQW,PR,PT,
+     &     PFPLSL,PFPLSN,'ACPLUIS' )
+         ENDIF
+!
+!     11.- PRECIPITATIONS SOUS-MAILLES.
+!     ---------------------------------
+        IF (LSRCON) THEN
+!
+!         LA CONVECTION VA UTILISER EN ENTREE LES FLUX D'HUMIDITE 
+!         ET DE CHALEUR PROVENANT NON SEULEMENT DE LA DIFFUSION VERTICALE
+!         TURBULENTE MAIS AUSSI DES PRECIPITATIONS STRATIFORMES.
+!
+!         THE CONVECTION SCHEME WILL USE IN INPUT HUMIDITY
+!         AND HEAT FLUXES COMING FROM VERTICAL DIFFUSION
+!         BUT ALSO THOSE FROM STRATIFORM PRECIPITATION.
+!
+          CALL CPFHPFS( KLON, KIDIA, KFDIA, KLEV,
+     &           ZERO  ,ZERO  ,PFPLSL,PFPLSN,
+     &           ZERO  ,ZERO  ,PFPLSL,PFPLSN,
+     &           PCP,PT,
+     &           PCPS,PTS,
+     &           ZTMP1 ,ZTMP2 ,ZTMP3 ,ZTMP4 ,
+     &           ZTMP5 ,ZTMP6 ,ZTMP7 ,ZTMP8 ,
+     &           ZFHP  ,ZFP   ,ZTMP9  )
+         DO JLEV = KTDIA-1, KLEV
+          DO JLON = KIDIA, KFDIA
+           PDIFTQ(JLON,JLEV)=PDIFTQ(JLON,JLEV)+ZFP(JLON,JLEV)
+           PDIFTS(JLON,JLEV)=PDIFTS(JLON,JLEV)+ZFHP(JLON,JLEV)
+          ENDDO
+         ENDDO
+        ENDIF
 
+        IF (LVDIF.AND.(LCVRA.OR.LSUCV.OR.LSUST)) THEN
 !           LA TENDANCE DYNAMIQUE DE Q EST MULTIPLIEE PAR UN
 !           FACTEUR CORRECTIF FONCTION DE LA RESOLUTION LOCALE
 !           DU MODELE PUIS AUGMENTEE DE LA CONTRIBUTION
 !           DE L EVAPORATION DU SOL.
-
-          DO JLEV = KTDIA, KLEV
-            DO JLON = KIDIA, KFDIA
-              IF (LCAPE) THEN
-                ZTAUX(JLON)=RTCAPE*PGM(JLON)*TEQA
-              END IF
-              PCVGQ(JLON,JLEV) = PCVGQ(JLON,JLEV)/(1.+PGM(JLON)*TEQA)
-     &         -RG*PRDELP(JLON,JLEV)
-     &         *(PDIFTQ(JLON,JLEV)-PDIFTQ(JLON,JLEV-1))
-            ENDDO
-          ENDDO
+          IF (LCAPE) THEN
+             DO JLON = KIDIA, KFDIA
+                ZTAUX(JLON)=RTCAPE*(PGM(JLON)*TEQC)**GCOMOD
+             ENDDO
+             PCVGQ=0.
+           ELSE
+             DO JLEV = KTDIA, KLEV
+               DO JLON = KIDIA, KFDIA
+                PCVGQ(JLON,JLEV) = PCVGQ(JLON,JLEV)
+     &           /(1.+PGM(JLON)*TEQK)**GCOMOD
+     &           -RG*PRDELP(JLON,JLEV)
+     &           *(PDIFTQ(JLON,JLEV)-PDIFTQ(JLON,JLEV-1))
+                ENDDO
+              ENDDO
+          ENDIF
         ENDIF
 
         IF ( LCVRA ) THEN
@@ -1581,6 +1657,7 @@
      &     PDIFCQ, PDIFCS, PFPLCL, PFPLCN,
      &     PSTRCU, PSTRCV, INLAB, INND,
      &     PDIFTQ, PDIFTS, 'ACCVIMP' )
+!
         ENDIF
 
         IF ( LSUCV.OR.LSUST ) THEN
@@ -1594,40 +1671,43 @@
      &     INND, 'ACSUP  ' )
         ENDIF
 
+        IF (LSRCON) THEN
+!
+!     ON RESTAURE PDIFTQ ET PDIFTS A LA VALEUR QU'ILS AVAIENT
+!     AVANT LE CALCUL CONVECTIF.
+!
+!     PDIFTQ AND PDIFTS ARE RESTORED TO THEIR VALUE
+!     BEFORE THE CALL TO CONVECTION SCHEME.
+!
+         DO JLEV = KTDIA-1, KLEV
+          DO JLON = KIDIA, KFDIA
+           PDIFTQ(JLON,JLEV)=PDIFTQ(JLON,JLEV)-ZFP(JLON,JLEV)
+           PDIFTS(JLON,JLEV)=PDIFTS(JLON,JLEV)-ZFHP(JLON,JLEV)
+          ENDDO
+         ENDDO
+        ENDIF
+
         IF ( LNEBCO ) THEN
           CALL ACNEBC ( KIDIA,KFDIA,KLON,NTNEBU,KLEV,KNEBH,
      &     PFPLCL,PFPLCN,INLAB,
      &     INND,
-     &     PNEBH(1,KNEBH-2),'ACNEBC ')
+     &     PNEBH(1,ILEVNH),'ACNEBC ')
         ENDIF
         IF ( LGWDC ) THEN
           CALL ACDRAC ( KIDIA,KFDIA,KLON,NTDRAG,KLEV,KNEBH,
      &     PAPRS, PDELP, ZNBVNO, PRDELP, PU, PV,
-     &     PFPLCL, PFPLCN, PNEBH(1,KNEBH-2),
+     &     PFPLCL, PFPLCN, PNEBH(1,ILEVNH),
      &     PSTRCU, PSTRCV, 'ACDRAC ' )
         ENDIF
 
 !*
 !     ------------------------------------------------------------------
-!     11.- PRECIPITATIONS STRATIFORMES
-!     --------------------------------
-        IF ( LSTRA ) THEN
-          CALL ACPLUIE ( KIDIA,KFDIA,KLON,NTPLUI,KLEV,
-     &     PAPRS, PDELP,
-     &     PQ, PQW, PT,
-     &     PFPLSL, PFPLSN, 'ACPLUIE' )
-        ENDIF
-        IF ( LSTRAS ) THEN
-          CALL ACPLUIS ( KIDIA,KFDIA,KLON,NTPLUI,KLEV,
-     &     PAPRSF,PDELP,ZNEBS,PQ,ZQLIS,PQW,PR,PT,
-     &     PFPLSL,PFPLSN,'ACPLUIS' )
-        ENDIF
         IF(LNEBN.OR.LLNEBN) THEN
 
 !         SAUVEGARDE DU FLUX DE PRECIPITATION CONVECTIVE.
 
           DO JLON=KIDIA,KFDIA
-            DO JLEV=0,KLEV
+            DO JLEV=KTDIA-1,KLEV
               PNEBH(JLON,JLEV+1)=PFPLCL(JLON,JLEV)+PFPLCN(JLON,JLEV)
             ENDDO
           ENDDO

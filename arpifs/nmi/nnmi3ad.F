@@ -12,7 +12,7 @@
       USE YOMCT0   , ONLY : NSTART
       USE YOMCT1   , ONLY : N1SDI
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
-      USE YOMMP    , ONLY : MYSETA   ,NPROCM   ,NUMVMO   ,NPSP
+      USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
 
 #ifdef DOC
 
@@ -182,7 +182,7 @@
 !*       4.    UPDATE STATE VARIABLES.
 !              -----------------------
 
-        IF (MYSETA.EQ.NPROCM(0)) THEN
+        IF (MYSETW.EQ.NPROCM(0)) THEN
           SPVOR(1:NFLEVL,NASM0(0))= 0.
           SPDIV(1:NFLEVL,NASM0(0))= 0.
         ENDIF
@@ -265,7 +265,7 @@
           ZDIVDI(1:NFLEVL,:)= 0.
           ZTDI  (1:NFLEVL,:)= 0.
 
-          IF (MYSETA.EQ.NPROCM(0)) THEN
+          IF (MYSETW.EQ.NPROCM(0)) THEN
             SPVOR(1:NFLEVL,NASM0(0))= 0.
             SPDIV(1:NFLEVL,NASM0(0))= 0.
           ENDIF
@@ -295,7 +295,7 @@
         ZT  (1:NFLEVL,:)= 0.
         ZQ  (1:NFLEVL,:)= 0.
 
-        IF (MYSETA.EQ.NPROCM(0)) THEN
+        IF (MYSETW.EQ.NPROCM(0)) THEN
           SPVOR(1:NFLEVL,NASM0(0))= 0.
           SPDIV(1:NFLEVL,NASM0(0))= 0.
         ENDIF

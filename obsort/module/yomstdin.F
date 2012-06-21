@@ -25,10 +25,18 @@ c--   The following are in NAMELIST /namstdin/
       logical    SHUFFLE_BUFR      ! .TRUE. [def.] if BUFR-data will be shuffled
       logical    SORT_DATA         ! .TRUE. [def.] if sorting is to be performed
       logical    MATCHUP_DATA      ! .TRUE. [def.] if matchup is to be performed
-      logical    INCREMENTAL_RUN   ! .TRUE. [def.] if incremental run (for IFS/OBSPROC SUCMA)
-                                   !               (has to be updated upon DDR-read)
-      logical    CANARI_RUN        ! .FALSE. [def.] if (French) canari run (for IFS/OBSPROC SUCMA)
-                                   !               (has to be updated upon DDR-read)
+      logical    FINTRAJ_ECMA      ! .FALSE. [def.] if ECMA (rather than CCMA) was used in the final traj.
+c--   "The factory defaults" by Sami Saarinen 3/8/1998
+c     Solves some serious "traps" in APREGE/CANARI/OBSORT section
+c     As a consequence:
+c     1) These two values are not updated in init_common('STDIN') anymore
+c     2) Must be altered only via setparam_obsort (or via OBSORT NAMELIST)
+c     3) Can be altered BEFORE calling setup_obsort
+      logical :: INCREMENTAL_RUN = .TRUE. ! .TRUE. [def.] if incremental run (for IFS/OBSPROC SUCMA)
+                                          !              (has to be updated upon DDR-read)
+      logical :: CANARI_RUN = .FALSE.     ! .FALSE. [def.] if (French) canari run (for IFS/OBSPROC SUCMA)
+                                          !               (has to be updated upon DDR-read)
+c--   End of "factory defaults" -changes
 
       logical    USE_NEWCMAIO      ! .TRUE.  [def.] if using re-written CMA etc. I/O libraries
       logical    USE_NEWBUFRIO     ! .FALSE. [def.] if using re-written BUFR etc. I/O libraries (N/A yet)

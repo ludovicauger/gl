@@ -279,12 +279,12 @@
           DO JL=KIDIA,KFDIA,KRINT
             IL=IL+1
             ZGRTH(IL)= PTH(JL,JK)/PTH(JL,JK+1)
-          END DO
+          ENDDO
         ELSEIF (KCF.EQ.1) THEN
           DO JL=KIDIA,KFDIA,KRINT
             IL=IL+1
             ZGRTH(IL)= PTH(IL,JK)/PTH(IL,JK+1)
-          END DO
+          ENDDO
         ENDIF
         
         IL=KSHIFT
@@ -304,8 +304,16 @@
           ZAEQDN(IL)=RCAEOPD*ZAED(IL)*CVDAED(JK+1)
 !         ZAETRN(IL)=
 !                ZAETRO(IL)*(MIN(1.,PTH(JL,JK)/PTH(JL,JK+1)))**RCTRPT
-          ZAETRN(IL)=
+
+          IF (0.5*(PAPRS(JL,JK)+PAPRS(JL,JK+1)).LT.999.) THEN
+! for models with top above 10hPa
+            ZAETRN(IL)=1.
+            ZAETRO(IL)=1.
+          ELSE   
+            ZAETRN(IL)=
      &           ZAETRO(IL)*(MIN(1.,     ZGRTH(IL)         ))**RCTRPT
+          ENDIF
+          
           ZAETR=SQRT  (ZAETRN(IL)*ZAETRO(IL))
           ZQOFN(IL)=ZOZQ(IL)*ZSDPN3/(ZSDPN3+ZOZH(IL))
           ZDPNMO    =ZDPN(IL)-ZDPO(IL)

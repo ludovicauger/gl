@@ -54,7 +54,13 @@
 
 !*          1.1.1 OBS. CENTURY DATE
 
-      ICNDAY = IYMD2C(IDATE)
+      IRET   = 0
+      ICNDAY = IYMD2CD(IDATE,IRET)
+      IF(IRET.NE.0)     THEN
+        WRITE(NOUT,'(''0TIMDIF; ERROR: '',I10,
+     &               '' IN IYMD2CD'')') IRET
+        CALL ENDRUN
+      ENDIF
 
 !*          1.2   TIME DIFFERENCE
 

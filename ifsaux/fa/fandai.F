@@ -13,6 +13,8 @@ C*
 C       En mode multi-taches, il doit y avoir verrouillage du fichier
 C     concerne avant l'appel au sous-programme.
 C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
@@ -37,12 +39,12 @@ C
 C
 C         Controle de la Date proprement dite.
 C
-      IMI123=MIN0 (KDATEF(1),KDATEF(2),KDATEF(3))
-      IMAX69=MAX0 (KDATEF(6),KDATEF(9))
+      IMI123=MIN (KDATEF(1),KDATEF(2),KDATEF(3))
+      IMAX69=MAX (KDATEF(6),KDATEF(9))
       IMINIM=KDATEF(1)
 C
       DO 103 J=2,JPLDAT
-      IMINIM=MIN0 (IMINIM,KDATEF(J))
+      IMINIM=MIN (IMINIM,KDATEF(J))
   103 CONTINUE
 C
       IF (IMINIM.LT.0.OR.IMI123.LE.0.OR.KDATEF(2).GT.12.OR.
@@ -60,7 +62,7 @@ C
 C        Controle de coherence (annee,mois,jour).
 C
         IF (KDATEF(2).EQ.2) THEN
-          ILMOIS=28+MAX0 (0,1-MOD (KDATEF(1),4))
+          ILMOIS=28+MAX (0,1-MOD (KDATEF(1),4))
         ELSE
           ILMOIS=30
         ENDIF

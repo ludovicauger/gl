@@ -3,7 +3,7 @@
 
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-      USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LMLTTH   ,LOBS     ,
+      USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,
      &            LMINIM   ,NPROC
 
 #ifdef DOC
@@ -140,12 +140,6 @@
 !*    Initialize control of variational assimilation
       WRITE(NULOUT,*) '---- Set up variational assimilation ',CLINE
       CALL SUVAR(NULOUT)
-
-!*    Enable multitasking trace history
-      IF(LMLTTH)THEN
-        WRITE(NULOUT,*) '------ Set up multitasking trace --',CLINE
-        CALL SUMTTH
-      ENDIF
 
 !*    Initialize Arpege field names and descriptors
       WRITE(NULOUT,*) '--- Set up Arpege file descriptors ',CLINE

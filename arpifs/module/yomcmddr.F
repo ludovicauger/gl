@@ -208,130 +208,130 @@
       INTEGER NLEND1I 
       INTEGER NLEND1R 
       INTEGER NLEND1C 
-      INTEGER NCD1LN 
-      INTEGER NCD1NIS 
-      INTEGER NCD1TF 
-      INTEGER NCD1TS 
-      INTEGER NCD1IL 
-      INTEGER NCD1LFS 
-      INTEGER NCD1LSS 
-      INTEGER NCD1NL 
-      INTEGER NCD1CT 
-      INTEGER NCD1CD 
-      INTEGER NCD1OT 
-      INTEGER NCD1OD 
-      INTEGER NCD1NS 
-      INTEGER NCD1OP 
-      INTEGER NCD1NPU 
-      INTEGER NCD1NUP 
-      INTEGER NCD1AD 
-      INTEGER NCD1ND 
-      INTEGER NCD1DR 
-      INTEGER NCD1LD 
-      INTEGER NCD1MR 
-      INTEGER NCD1RM 
-      INTEGER NCD1NF 
-      INTEGER NCD1SQ 
-      INTEGER NCD1TM 
-      INTEGER NCD1MOT 
-      INTEGER NCD1TO 
-      INTEGER NCD1NSY 
-      INTEGER NCD1NAI 
-      INTEGER NCD1NSA 
-      INTEGER NCD1NDB 
-      INTEGER NCD1NTE 
-      INTEGER NCD1NPI 
-      INTEGER NCD1NSM 
-      INTEGER NCD1NT 
-      INTEGER NCD1NPA 
-      INTEGER NCD1SC 
-      INTEGER NCD1NRR 
-      INTEGER NCD1NSSM 
-      INTEGER NCD1NAT 
-      INTEGER NCD1AL 
-      INTEGER NCD1TVA 
-      INTEGER NCD1CON 
-      INTEGER NCD1NST 
-      INTEGER NCD1NC 
-      INTEGER NCD1BLB 
-      INTEGER NCD11DL 
-      INTEGER NCD11DV 
-      INTEGER NCD11DS 
-      INTEGER NCD1MPF 
-      INTEGER NCD1MSV 
-      INTEGER NCD1MLV 
-      INTEGER NCD1MUV 
-      INTEGER NCD1NBS 
-      INTEGER NCD11BSD 
-      INTEGER NCD11BST 
-      INTEGER NCD12BSD 
-      INTEGER NCD12BST 
-      INTEGER NCD13BSD 
-      INTEGER NCD13BST 
-      INTEGER NCD14BSD 
-      INTEGER NCD14BST 
-      INTEGER NCD15BSD 
-      INTEGER NCD15BST 
-      INTEGER NCD11DLS 
-      INTEGER NCD11DVS 
-      INTEGER NCD11DSS 
-      INTEGER NCD11DLA 
-      INTEGER NCD11DVA 
-      INTEGER NCD11DSA 
-      INTEGER NCD1SOH 
-      INTEGER NCD1PV1 
-      INTEGER NCD1PV2 
-      INTEGER NCD1PV3 
-      INTEGER NCD1PV4 
-      INTEGER NCD1PV5 
-      INTEGER NCD1PV6 
-      INTEGER NCD1PV7 
-      INTEGER NCD1PV8 
-      INTEGER NCD1EN1 
-      INTEGER NCD1EN2 
-      INTEGER NCD1EN3 
-      INTEGER NCD1EN4 
-      INTEGER NCD1EN5 
-      INTEGER NCD1EN6 
-      INTEGER NCD1EN7 
-      INTEGER NCD1EN8 
-      INTEGER NCD1EN9 
-      INTEGER NCD1EN10 
-      INTEGER NCD1EN11 
-      INTEGER NCD1EN12 
-      INTEGER NCD1EN13 
-      INTEGER NCD1EN14 
-      INTEGER NCD1EN15 
-      INTEGER NCD1EN16 
-      INTEGER NCD1VAT 
+      INTEGER NCD1LN            ! L
+      INTEGER NCD1NIS           ! I
+      INTEGER NCD1TF            ! I
+      INTEGER NCD1TS            ! I
+      INTEGER NCD1IL            ! L
+      INTEGER NCD1LFS           ! L
+      INTEGER NCD1LSS           ! L
+      INTEGER NCD1NL            ! L
+      INTEGER NCD1CT            ! I
+      INTEGER NCD1CD            ! I
+      INTEGER NCD1OT            ! I
+      INTEGER NCD1OD            ! I
+      INTEGER NCD1NS            ! I
+      INTEGER NCD1OP            ! I
+      INTEGER NCD1NPU           ! I
+      INTEGER NCD1NUP           ! I
+      INTEGER NCD1AD            ! I
+      INTEGER NCD1ND            ! I
+      INTEGER NCD1DR            ! I
+      INTEGER NCD1LD            ! I
+      INTEGER NCD1MR            ! I
+      INTEGER NCD1RM            ! I
+      INTEGER NCD1NF            ! I
+      INTEGER NCD1SQ            ! I
+      INTEGER NCD1TM            ! I
+      INTEGER NCD1MOT           ! I
+      INTEGER NCD1TO            ! I
+      INTEGER NCD1NSY           ! I
+      INTEGER NCD1NAI           ! I
+      INTEGER NCD1NSA           ! I
+      INTEGER NCD1NDB           ! I
+      INTEGER NCD1NTE           ! I
+      INTEGER NCD1NPI           ! I
+      INTEGER NCD1NSM           ! I
+      INTEGER NCD1NT            ! I
+      INTEGER NCD1NPA           ! I
+      INTEGER NCD1SC            ! I
+      INTEGER NCD1NRR           ! I
+      INTEGER NCD1NSSM          ! I
+      INTEGER NCD1NAT           ! I
+      INTEGER NCD1AL            ! I
+      INTEGER NCD1TVA           ! I
+      INTEGER NCD1CON           ! I
+      INTEGER NCD1NST           ! I
+      INTEGER NCD1NC            ! I
+      INTEGER NCD1BLB           ! I
+      INTEGER NCD11DL           ! I
+      INTEGER NCD11DV           ! I
+      INTEGER NCD11DS           ! I
+      INTEGER NCD1MPF           ! I
+      INTEGER NCD1MSV           ! I
+      INTEGER NCD1MLV           ! I
+      INTEGER NCD1MUV           ! I
+      INTEGER NCD1NBS           ! I
+      INTEGER NCD11BSD          ! I
+      INTEGER NCD11BST          ! I
+      INTEGER NCD12BSD          ! I
+      INTEGER NCD12BST          ! I
+      INTEGER NCD13BSD          ! I
+      INTEGER NCD13BST          ! I
+      INTEGER NCD14BSD          ! I
+      INTEGER NCD14BST          ! I
+      INTEGER NCD15BSD          ! I
+      INTEGER NCD15BST          ! I
+      INTEGER NCD11DLS          ! I
+      INTEGER NCD11DVS          ! I
+      INTEGER NCD11DSS          ! I
+      INTEGER NCD11DLA          ! I
+      INTEGER NCD11DVA          ! I
+      INTEGER NCD11DSA          ! I
+      INTEGER NCD1SOH           ! I
+      INTEGER NCD1PV1           ! C
+      INTEGER NCD1PV2           ! C
+      INTEGER NCD1PV3           ! C
+      INTEGER NCD1PV4           ! C
+      INTEGER NCD1PV5           ! C
+      INTEGER NCD1PV6           ! C
+      INTEGER NCD1PV7           ! C
+      INTEGER NCD1PV8           ! C
+      INTEGER NCD1EN1           ! C
+      INTEGER NCD1EN2           ! C
+      INTEGER NCD1EN3           ! C
+      INTEGER NCD1EN4           ! C
+      INTEGER NCD1EN5           ! C
+      INTEGER NCD1EN6           ! C
+      INTEGER NCD1EN7           ! C
+      INTEGER NCD1EN8           ! C
+      INTEGER NCD1EN9           ! C
+      INTEGER NCD1EN10          ! C
+      INTEGER NCD1EN11          ! C
+      INTEGER NCD1EN12          ! C
+      INTEGER NCD1EN13          ! C
+      INTEGER NCD1EN14          ! C
+      INTEGER NCD1EN15          ! C
+      INTEGER NCD1EN16          ! C
+      INTEGER NCD1VAT           ! C
       INTEGER NTSL_STEPSIZE 
-      INTEGER NCD1TSL_WORDS 
-      INTEGER NCD1TSL_INIT_DATE 
-      INTEGER NCD1TSL_INIT_TIME 
-      INTEGER NCD1TSL_BACKWARD_TIME 
-      INTEGER NCD1TSL_FORWARD_TIME 
-      INTEGER NCD1TSL_TIME_DELTA 
-      INTEGER NCD1TSL_NUMSLOTS 
-      INTEGER NCD1TSL_TIMESLOT_NO 
-      INTEGER NCD1TSL_END_DATE 
-      INTEGER NCD1TSL_END_TIME 
-      INTEGER NCD1TSL_DATALEN 
-      INTEGER NCD1TSL_NOBS 
-      INTEGER NCD1TSL_WEIGHT 
-      INTEGER NCD1TSL_NWLAT 
-      INTEGER NCD1TSL_NWLON 
-      INTEGER NCD1TSL_SELAT 
-      INTEGER NCD1TSL_SELON 
-      INTEGER NCD1TSL_OBSTYPE1 
-      INTEGER NCD1TSL_OBSTYPE2 
-      INTEGER NCD1TSL_OBSTYPE3 
-      INTEGER NCD1TSL_OBSTYPE4 
-      INTEGER NCD1TSL_OBSTYPE5 
-      INTEGER NCD1TSL_OBSTYPE6 
-      INTEGER NCD1TSL_OBSTYPE7 
-      INTEGER NCD1TSL_OBSTYPE8 
-      INTEGER NCD1TSL_OBSTYPE9 
-      INTEGER NCD1TSL_OBSTYPE10 
+      INTEGER NCD1TSL_WORDS         ! I
+      INTEGER NCD1TSL_INIT_DATE     ! I
+      INTEGER NCD1TSL_INIT_TIME     ! I
+      INTEGER NCD1TSL_BACKWARD_TIME ! I
+      INTEGER NCD1TSL_FORWARD_TIME  ! I
+      INTEGER NCD1TSL_TIME_DELTA    ! I
+      INTEGER NCD1TSL_NUMSLOTS      ! I
+      INTEGER NCD1TSL_TIMESLOT_NO   ! I
+      INTEGER NCD1TSL_END_DATE      ! I
+      INTEGER NCD1TSL_END_TIME      ! I
+      INTEGER NCD1TSL_DATALEN       ! I
+      INTEGER NCD1TSL_NOBS          ! I
+      INTEGER NCD1TSL_WEIGHT        ! I
+      INTEGER NCD1TSL_NWLAT         ! I
+      INTEGER NCD1TSL_NWLON         ! I
+      INTEGER NCD1TSL_SELAT         ! I
+      INTEGER NCD1TSL_SELON         ! I
+      INTEGER NCD1TSL_OBSTYPE1      ! I
+      INTEGER NCD1TSL_OBSTYPE2      ! I
+      INTEGER NCD1TSL_OBSTYPE3      ! I
+      INTEGER NCD1TSL_OBSTYPE4      ! I
+      INTEGER NCD1TSL_OBSTYPE5      ! I
+      INTEGER NCD1TSL_OBSTYPE6      ! I
+      INTEGER NCD1TSL_OBSTYPE7      ! I
+      INTEGER NCD1TSL_OBSTYPE8      ! I
+      INTEGER NCD1TSL_OBSTYPE9      ! I
+      INTEGER NCD1TSL_OBSTYPE10     ! I
 
 
 
@@ -354,12 +354,12 @@
 !     NCD1OD    NCMD1MOO     I     MONTH OFFSET
 !               NCMD1DO      I     DAY OFFSET
 
-      INTEGER NCMD1HO 
-      INTEGER NCMD1MIO 
-      INTEGER NCMD1SO 
-      INTEGER NCMD1YO 
-      INTEGER NCMD1MOO 
-      INTEGER NCMD1DO 
+      INTEGER NCMD1HO           ! I
+      INTEGER NCMD1MIO          ! I
+      INTEGER NCMD1SO           ! I
+      INTEGER NCMD1YO           ! I
+      INTEGER NCMD1MOO          ! I 
+      INTEGER NCMD1DO           ! I
 
 !-----------------------------------------------------------------------
 
@@ -421,31 +421,31 @@
       INTEGER NLEND2I 
       INTEGER NLEND2R 
       INTEGER NLEND2C 
-      INTEGER NCD2LN 
-      INTEGER NCD2NI 
-      INTEGER NCD2T1 
-      INTEGER NCD2T2 
-      INTEGER NCD2IL 
-      INTEGER NCD2LFS 
-      INTEGER NCD2LSS 
-      INTEGER NCD2LND 
-      INTEGER NCD2TL 
-      INTEGER NCD2TY 
-      INTEGER NCD2TM 
-      INTEGER NCD2SAI1 
-      INTEGER NCD2SAT1 
-      INTEGER NCD2SAI2 
-      INTEGER NCD2SAT2 
-      INTEGER NCD2SAI3 
-      INTEGER NCD2SAT3 
-      INTEGER NCD2SAI4 
-      INTEGER NCD2SAT4 
-      INTEGER NCD2SAI5 
-      INTEGER NCD2SAT5 
-      INTEGER NCD2SAI6 
-      INTEGER NCD2SAT6 
-      INTEGER NCD2NS 
-      INTEGER NCD2SD 
+      INTEGER NCD2LN            ! L
+      INTEGER NCD2NI            ! I
+      INTEGER NCD2T1            ! I
+      INTEGER NCD2T2            ! I
+      INTEGER NCD2IL            ! L
+      INTEGER NCD2LFS           ! L
+      INTEGER NCD2LSS           ! L
+      INTEGER NCD2LND           ! L
+      INTEGER NCD2TL            ! I
+      INTEGER NCD2TY            ! I
+      INTEGER NCD2TM            ! I
+      INTEGER NCD2SAI1          ! I
+      INTEGER NCD2SAT1          ! I
+      INTEGER NCD2SAI2          ! I
+      INTEGER NCD2SAT2          ! I
+      INTEGER NCD2SAI3          ! I
+      INTEGER NCD2SAT3          ! I
+      INTEGER NCD2SAI4          ! I
+      INTEGER NCD2SAT4          ! I
+      INTEGER NCD2SAI5          ! I
+      INTEGER NCD2SAT5          ! I
+      INTEGER NCD2SAI6          ! I
+      INTEGER NCD2SAT6          ! I
+      INTEGER NCD2NS            ! I
+      INTEGER NCD2SD            ! I
 
 !-----------------------------------------------------------------------
 

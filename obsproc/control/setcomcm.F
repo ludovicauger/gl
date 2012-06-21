@@ -27,10 +27,10 @@
       USE PARCMA   , ONLY : JPMXGRCL
       USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXDEP   ,NMXUPD   ,
      &            NMXNVO   ,NMXVAR   ,NMXVPL   ,NMXOTP   ,NMXOCT   ,
-     &            NMXSATS  ,NMXTOCH  ,NMXATOCH ,NMXSSMCH ,NMXMSUCH ,
+     &            NMXTOCH  ,NMXATOCH ,NMXSSMCH ,NMXMSUCH ,
      &            NMXSSUCH ,NMXAMSUCH,NMXASSUCH,NMXBEL   ,NMXBFL   ,
      &            NMXBREL  ,NMXTDBL  ,NMXHEL   ,NMXFHL   ,NMXTDHL  ,
-     &            NMXCRL   ,NMXDDRS  ,NMXDCL
+     &            NMXCRL   ,NMXDDRS  ,NMXDCL   ,NMXTRMCH
 
 #include "implic.h"
 !*
@@ -68,7 +68,7 @@
 
       NMXOCT  =       11
 
-!*          1.7   MAX. NO. TOVS/ATOVS/SSMI CHANNELS
+!*          1.7   MAX. NO. TOVS/ATOVS/SSMI/TRMM CHANNELS
 
 
 !*          1.7.1   TOVS CHANNELS
@@ -104,6 +104,10 @@
 !*          1.7.3   SSMI CHANNELS
 
       NMXSSMCH=        7
+
+!*          1.7.4   TRMM CHANNELS
+
+      NMXTRMCH=        9
 
 !*          1.8   MAX. LENGTH OF CMA REPORT BODY ENTRY
 
@@ -157,10 +161,6 @@
 
       NMXDDRS =        2
       NMXDCL  =     3072
-
-!*          1.12  MAX. NO. OF SATELLITES
-
-      NMXSATS  =       6
 !*
 !-----------------------------------------------------------------------
 

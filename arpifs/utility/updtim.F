@@ -16,7 +16,8 @@
      &            RGAMS    ,RALPD    ,RBETD    ,RGAMD
       USE YOMDPHY  , ONLY : NVSF     ,NVCLIP   ,NVCLIV   ,NVCLIA   ,
      &            NVCLIG   ,NVCLIU   ,NTSSG
-      USE YOMPHY   , ONLY : LMPHYS   ,LOZONE   ,LRAYFM   ,LSOLV
+      USE YOMPHY   , ONLY : LMPHYS   ,LOZONE   ,LRAYFM   ,LSOLV    ,
+     &            LRAYFM15
       USE YOMMCC   , ONLY : LMCC01   ,LMCC03   ,LMCCEC
       USE YOMNMIA  , ONLY : LACUMTND
       USE YOMNUD   , ONLY : NFNUDG   ,LNUDG
@@ -25,8 +26,12 @@
       USE YOEPHY   , ONLY : LEPHYS   ,LEO3CH
       USE YOERAD   , ONLY : NOZOCL   ,NRADFR   ,NRADNFR  ,NRADSFR  ,
      &            LERAD6H
+      USE YOMRAD15 , ONLY :           NRADFR15 ,NRADNFR15,NRADSFR15,
+     &            LERAD6H15
       USE YOERIP   , ONLY : RIP0M    ,RCODECM  ,RSIDECM  ,RCOVSRM  ,
      &            RSIVSRM
+      USE YOMRIP15 , ONLY : RIP0M15  ,RCODECM15,RSIDECM15,RCOVSRM15,
+     &            RSIVSRM15
 
 #ifdef DOC
 
@@ -80,6 +85,7 @@
 !        Modified J.-J. Morcrette: 96-03-08 intermittent EC radiation
 !        Modified by A. Untch: 96-04 Update of O3 chemistry (ECMWF style)
 !        Modified M. Deque: 96-07-02 nudging fields (UPDNUD)
+!        Modified M. Deque: 98-03-04 nudging fields (UPDNUDSM) and frozen FMR
 !        Modified by Pedro Viterbo: 97-10 Add LDCLUPD, to help update of
 !                                        SST for ECMWF long runs
 !     ------------------------------------------------------------------
@@ -201,8 +207,59 @@
 
         CALL SUECOZO (ZANGOZC)
 ! NEW O3 CLIMATOLOGY:
-        IF (NOZOCL.EQ.1) THEN
+        IF (NOZOCL.EQ.1 .AND. .NOT. LRAYFM15) THEN
           IF(MOD(KSTEP,NRADFR).EQ.0) THEN
+            IMINUT=NINT((ZSTATI + REAL(NSSSSS))/60.)
+            CALL SUECOZC ( NINDAT, IMINUT )
+          ENDIF
+        ENDIF
+
+      ELSE IF (LRAYFM15) THEN
+
+        IOZOCL15=1
+        IF (NSMAX.GE.63 .AND. LERAD6H15) THEN
+          IF (KSTEP*TSTEP .LT. 6.*3600.) THEN
+            NRADFR15=NRADSFR15
+          ELSE
+            NRADFR15=NRADNFR15
+          ENDIF
+        ENDIF
+
+        ITIME=NINT( TSTEP)
+        IF (LTWOTL) THEN
+          IZT=NINT( TSTEP*(REAL(KSTEP)+0.5))
+        ELSE
+          IZT=ITIME*KSTEP
+        ENDIF
+
+        ZSTATI=REAL(IZT)+0.5*NRADFR15*ITIME
+        ISTADD=IZT/NINT(RDAY)
+        ISTASS=MOD(IZT,NINT(RDAY))
+        ZTIMTR=RTIMST+ZSTATI
+        ZHGMT=REAL(MOD(NINT(ZSTATI)+NSSSSS,NINT(RDAY)))
+
+        ZTETA=RTETA(ZTIMTR)
+        ZDEASOM=RRS(ZTETA)
+        ZDECLIM=RDS(ZTETA)
+        ZEQTIMM=RET(ZTETA)
+        ZSOVRM =ZEQTIMM+ZHGMT                                       
+        ZWSOVRM=ZSOVRM*2.*RPI/RDAY
+        RIP0M15=RI0*REA*REA/(ZDEASOM*ZDEASOM)
+
+        RCODECM15=COS(ZDECLIM)
+        RSIDECM15=SIN(ZDECLIM)
+
+        RCOVSRM15=COS(ZWSOVRM)
+        RSIVSRM15=SIN(ZWSOVRM)
+        ZTHETOZ=RTETA(RTIMTR)
+        ZANGOZC=REL(ZTHETOZ)-1.7535
+        ZCOTHOZ=COS(ZANGOZC)
+        ZSITHOZ=SIN(ZANGOZC)
+
+        CALL SUECOZO (ZANGOZC)
+! NEW O3 CLIMATOLOGY:
+        IF (NOZOCL.EQ.1) THEN
+          IF(MOD(KSTEP,NRADFR15).EQ.0) THEN
             IMINUT=NINT((ZSTATI + REAL(NSSSSS))/60.)
             CALL SUECOZC ( NINDAT, IMINUT )
           ENDIF
@@ -244,7 +301,11 @@
         ENDIF
         IF(LNUDG)THEN
           IGP=NVCLIU/NFNUDG
-          CALL UPDNUD(IGP)
+          IF (LMESSP) THEN
+            CALL UPDNUDDM(IGP)
+          ELSE
+            CALL UPDNUDSM(IGP)
+          ENDIF
         ENDIF
       ENDIF
       IF(ISTASS.LT.ITIME)THEN
@@ -257,11 +318,7 @@
 !            ACCUMULATION OF TENDENCIES OF NMI
 
         IF (LMCCEC.AND.LDCLUPD.AND..NOT.LACUMTND) THEN
-          IF( LMESSP )THEN
-            CALL UPDCLIEDM(PTSTEP)
-          ELSE
-            CALL UPDCLIESM
-          ENDIF
+          CALL UPDCLIE(PTSTEP)
         ENDIF
 
 !        Updates ozone chemistry

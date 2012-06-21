@@ -70,7 +70,7 @@
 !                       2. TOVS
 !                       3. ATOVS
 !                       4. SCATTEROMETER
-!                       5. SSMI
+!                       5. SSMI/TRMM
 !                       6. GEOSTATIONARY SAT.
 !                       7. AUX.1
 !                       8. AUX.5

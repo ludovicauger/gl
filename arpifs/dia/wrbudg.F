@@ -103,9 +103,8 @@
       IBLO1(6) = 1
       IBLO1(7) = 0
       IBLO1(8) = 0
-      DO J=9,18
-        IBLO1(J) = NSEC1(J+1)
-      ENDDO
+      IBLO1(9) = NSEC1(10)+100*(NSEC1(21)-1)
+      IBLO1(10:18) = NSEC1(11:19)
 
 !*       2.3   BLOCK 4, CHARACTER SECTION.
 

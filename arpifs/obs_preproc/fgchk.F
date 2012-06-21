@@ -33,6 +33,8 @@
 !**   MODIFICATIONS
 !     -------------
 !        H. Jarvinen 12 Dec 1996 : A modified subroutine call
+!     98-05-15 Erik Andersson - Changed BgQC limits (in namelist)
+
 !      J.N. Thepaut 26 august 98 : use geographical coordinate for diagnostics.
 !     -------------------------------------------------------------------------
 
@@ -49,8 +51,7 @@
       USE YOMVNMB  , ONLY : NVNUMB
       USE YOMSCC   , ONLY : LSCDPR
       USE YOMNMEV  , ONLY : ND1EVENT
-      USE YOMFGLIM , ONLY : RMULZF   ,RMULPS   ,RMULDZ   ,RMULTF   ,
-     &            RMULRH   ,RMULQF
+      USE YOMCOSJO , ONLY : RBGQC
 
       IMPLICIT LOGICAL(L)
 
@@ -136,9 +137,9 @@
 !*
 !           3.1   SETUP EQUATION WITH NORMALIZED ERRORS AND DEPARTURES
 
-      ZLEFT  = (ZDEP/ZFGE)**2
-      ZRIGHT = (ZFOE/ZFGE)**2 + 1.
-      ZREJMOD = 1.0
+      ZLEFT  = ZDEP*ZDEP
+      ZRIGHT = ZFOE*ZFOE + ZFGE*ZFGE
+      ZFAC=1.
 !*
 !           3.2   FIND FLAG VALUE FOR DIFFERENT VARIABLES
 
@@ -147,44 +148,41 @@
 !              3.2.1   GEOPOTENTIAL
 
         IF(ICMVNM.EQ.NVNUMB( 3)) THEN
-          ZRHSIDE = ZRIGHT*RMULZF(JFLAG)
+          IVAR=8
 !*
 !              3.2.2   SURFACE PRESSURE
 
         ELSEIF(ICMVNM.EQ.NVNUMB(47)) THEN
-          ZRHSIDE = ZRIGHT*RMULPS(JFLAG)
-          IF(IOBTYP.EQ.NDRIBU) THEN
-            ZREJMOD = 0.9
-          ELSEIF(IOBTYP.EQ.NPAOB) THEN
-            ZREJMOD = 0.7
-          ENDIF
+          IVAR=16
 !*
 !              3.2.3   THICKNESS
 !                      - MODIFY REJECTION LIMITS BY ZFAC
 
         ELSEIF(ICMVNM.EQ.NVNUMB( 4)) THEN
+          IVAR=9
           CALL MODRL(PREPORT,KRLN,KSQN,ZFAC)
-          ZRHSIDE = ZRIGHT*RMULDZ(JFLAG)*ZFAC
 !*
 !              3.2.4   TEMPERATURE
 
         ELSEIF(ICMVNM.EQ.NVNUMB( 8) .OR. ICMVNM.EQ.NVNUMB(10)) THEN
-          ZRHSIDE = ZRIGHT*RMULTF(JFLAG)
-          IF(IOBTYP.EQ.NAIREP) THEN
-            ZREJMOD = 1.6/1.3
-          ENDIF
+          IVAR=7
 !*
 !              3.2.5   SPECIFIC HUMIDITY
 
         ELSEIF(ICMVNM.EQ.NVNUMB(63)) THEN
-          ZRHSIDE = ZRIGHT*RMULQF(JFLAG)
+          IVAR=19
 !*
 !              3.2.6   RELATIVE HUMIDITY
 
         ELSEIF(ICMVNM.EQ.NVNUMB( 5) .OR. ICMVNM.EQ.NVNUMB( 7)) THEN
-          ZRHSIDE = ZRIGHT*RMULRH(JFLAG)
+          IVAR=10
 !*
-!              3.2.7   VARIABLE MISSING FROM F.G. TEST
+!              3.2.7   RADIANCE
+
+        ELSEIF(ICMVNM.EQ.NVNUMB(50)) THEN
+          IVAR=13
+!*
+!              3.2.8   VARIABLE MISSING FROM F.G. TEST
 
         ELSE
           WRITE(NULOUT,'('' IN FGCHK: NO FG. DEFINITION FOR '',
@@ -194,7 +192,7 @@
 !*
 !           3.3   MODIFY FLAG LIMITS
 
-        ZRHSIDE = ZRHSIDE*ZREJMOD
+        ZRHSIDE = ZRIGHT*RBGQC(IVAR,IOBTYP,JFLAG)*ZFAC
 !*
 !           3.4   EVALUATE EQUATION
 

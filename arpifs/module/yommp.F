@@ -9,8 +9,12 @@
 ! ---------------------------------------
 
 !  myproc      :  logical processor id (is in the range 1 to nproc)
-!  myseta      :  own processor set a (is in the range 1 to nproca)
-!  mysetb      :  own processor set b (is in the range 1 to nprocb)
+!  myseta      :  own processor set a (is in the range 1 to nprgpns)
+!  mysetb      :  own processor set b (is in the range 1 to nprgpew)
+!  mysetw      :  own processor set a in wave space (1..nprtrw)   
+!  mysetv      :  own processor set b in wave space (1..nprtrv)    
+!  mysetm      :  own processor set a in spectral space (1..nprtrm)    
+!  mysetn      :  own processor set b in spectral space (1..nprtrn)    
 !  mysetaf     :  own processor set a in Fourier space (is in the range
 !                   1 to nprocc)
 !  nphase      :  number of phases in the recursive transposition
@@ -52,7 +56,7 @@
 
 !  lapple      :  defines apple or orange grid point decomposition
 !                 Default is .false., so a 2D like decomposition is
-!                 used. This only matters if NPROCB > 1.
+!                 used. This only matters if nprgpew > 1.
 !  lsplit      :  true - latitudes are shared between a-sets
 !                 false - a latitude belongs to only one a-set
 !  lslsync     :  true - sl communication reads/writes in sync.
@@ -69,11 +73,15 @@
       LOGICAL LSPLITIN 
       LOGICAL LSPLITOUT 
       LOGICAL LOCKIO 
-      LOGICAL LPARALLEL
+      LOGICAL LPARALLEL 
 
       INTEGER MYPROC 
       INTEGER MYSETA 
       INTEGER MYSETB 
+      INTEGER MYSETW 
+      INTEGER MYSETV 
+      INTEGER MYSETM 
+      INTEGER MYSETN 
       INTEGER NPHASE 
       INTEGER NLAGA 
       INTEGER NVALAG 
@@ -87,7 +95,6 @@
       INTEGER NLAGBDY 
       INTEGER NINTYPE 
       INTEGER NOUTTYPE 
-      INTEGER MYSETAF 
 
 
 ! ----------------------------------------------------------------------
@@ -103,52 +110,53 @@
 !  numprocfp(nfprgpg) : gives process which is responsible for FULL-POS
 !             horizontal interpolation point. This is only used in
 !             FULL-POS.
-!  numpp(nproca) : the number of wave numbers each a-set is responsible
+!  numpp(nprgpns) : the number of wave numbers each a-set is responsible
 !             for. As aspecial case NUMP = NUMPP(MYSETA).
-!  numxpp(nproca) : Similar to NUMPP() but for NXMAX.
+!  numxpp(nprgpns) : Similar to NUMPP() but for NXMAX.
 !  nallms(0:max(nsmax,nmsmax)) :  wave numbers for all a-set concate-
 !             nated together to give all wave numbers in a-set order.
 !             Used when global spectral norms have to be gathered.
-!  nptrms(nproca)  :  pointer to the first wave number of a given a-set
+!  nptrms(nprgpns)  :  pointer to the first wave number of a given a-set
 !             in nallms array.
-!  nlatls(nproca) :  first latitude for which each a-set calculates
+!  nlatls(nprgpns) :  first latitude for which each a-set calculates
 !             Legendre polynomials
-!  nlatle(nproca) :  last latitude for which each a-set calculates
+!  nlatle(nprgpns) :  last latitude for which each a-set calculates
 !             Legendre polynomials
 !  nprocl(ndgsa:ndgen) :  gives process which is responsible for
 !             FFT calculations for each latitude
 !  nproclf(ndgsa:ndgen) :  gives process which is responsible for
 !             FFT calculations for each latitude
-!  nultpp(nproca) :  number of latitudes for which each a-set is
+!  nultpp(nprgpns) :  number of latitudes for which each a-set is
 !             calculating the FFT's.
 !             (will become obsolete : nultppf should be used instead)
-!  nultppf(nproca) :  number of latitudes for which each a-set is
+!  nultppf(nprgpns) :  number of latitudes for which each a-set is
 !             calculating the FFT's.
 !  mylats(1:ndgenl) if LMESSP else mylats(ndgsag:ndgeng) : mapping
 !             between physical latitude number and local latitude number
 !             in grid point space on this process. This is identical
 !             for all processes within an a-set
-!  nptrls(nproca) : pointer to first global latitude of each a-set
+!  nptrls(nprgpns) : pointer to first global latitude of each a-set
 !             for which it performs the Fourier calculations
-!  nptrlsf(nproca) : pointer to first global latitude of each a-set
+!  nptrlsf(nprgpns) : pointer to first global latitude of each a-set
 !             for which it performs the Fourier calculations
-!  nfrstlat(nproca) : first lat of each a-set in grid-point space
-!  nfrstlatf(nproca) : first lat of each a-set in Fourier space
+!  nfrstlat(nprgpns) : first lat of each a-set in grid-point space
+!  nfrstlatf(nprgpns) : first lat of each a-set in Fourier space
 !  nfrstloff: offset for first lat of own a-set in grid-point space,
 !             i.e. nfrstloff=nfrstlat(myseta)-1
 !  nfrstlofff: offset for first lat of own set in Fourier space,
 !             i.e. nfrstlofff=nfrstlatf(myseta)-1
-!  nlstlat(nproca) : last lat of each a-set in grid-point space
-!  nlstlatf(nproca) : last lat of each a-set in Fourier space
-!  nptrfrstlat(nproca) : pointer to the first latitude of each a-set in
+!  nlstlat(nprgpns) : last lat of each a-set in grid-point space
+!  nlstlatf(nprgpns) : last lat of each a-set in Fourier space
+!  nptrfrstlat(nprgpns) : pointer to the first latitude of each a-set in
 !             NSTA and NONL arrays
-!  nptrfrstlatf(nproca) : as nptrfrstlat(nproca) -- Is not needed.
-!  nptrlstlat(nproca) : pointer to the last latitude of each a-set in
+!  nptrfrstlatf(nprgpns) : as nptrfrstlat(nprgpns) -- Is not needed.
+!  nptrlstlat(nprgpns) : pointer to the last latitude of each a-set in
 !             NSTA and NONL arrays
-!  nptrlstlatf(nproca) : as nptrlstlat(nproca) --  Is not needed.
+!  nptrlstlatf(nprgpns) : as nptrlstlat(nprgpns) --  Is not needed.
 !  nptrfloff    : offset for pointer to the first latitude of own a-set
 !               NSTA and NONL arrays, i.e. nptrfrstlatf(myseta)-1
 !  nptrflofff   : as nptrfloff   --  Is not needed.
+!  nptrlat      : pointer to start of latitude in grid-point space
 !  lsplitlat(ndgl) : true if latitude is split in grid point space
 !              over two a-sets
 !  myfrstactlat : first actual lat on this PE in grid-point space,
@@ -156,24 +164,32 @@
 !  mylstactlat  : last actual lat on this PE in grid-point space,
 !                 it is nlstlat(myseta)
 ! ------------------------------------------------------------------
-!  mysenda(nproca-1) : processors to which current processor will send
+!  mysenda(nprgpns-1) : processors to which current processor will send
 !              messages during the (recursive) a-transposition. The
 !              ordering is dependent on the communication strategy.
-!  myrecva(nproca-1) :  processors from which current processor will
+!  myrecva(nprgpns-1) :  processors from which current processor will
 !             receive messages during the (recursive) a-transposition.
 !             The ordering is dependent on the communication strategy.
-!  mysendb(nprocb-1) :  processors to which current processor will send
-!             messages during the b-transposition.
-!  myrecvb(nprocb-1) :  processors from which current processor will
-!             receive messages during the b-transposition.
-!  mysendseta(nproca-1) : a-set number for the each of the mysenda
+!  mysendv(nprtrv-1) :  processors to which current processor will send
+!             messages during the b-transposition in wave space.
+!  myrecvv(nprtrv-1) :  processors from which current processor will
+!             receive messages during the b-transposition in wave space.
+!  mysendn(nprtrn-1) :  processors to which current processor will send
+!             messages during the b-transposition in spectral space.
+!  myrecvn(nprtrn-1) :  processors from which current processor will
+!             receive messages during the b-transposition in spectral space.
+!  mysendseta(nprgpns-1) : a-set number for the each of the mysenda
 !               processors involved in (recursive) a-transposition
-!  myrecvseta(nproca-1) : a-set number for the each of the myrecva
+!  myrecvseta(nprgpns-1) : a-set number for the each of the myrecva
 !               processors involved in (recursive) a-transposition
-!  mysendsetb(nprocb-1) : b-set number for the each of the mysendb
+!  mysendsetv(nprtrv-1) : b-set number for the each of the mysendv
 !               processors involved in b-transposition
-!  myrecvsetb(nprocb-1) : b-set number for the each of the myrecvb
+!  myrecvsetv(nprtrv-1) : b-set number for the each of the myrecvb
 !               processors involved in b-transposition
+!  mysendsetn(nprtrn-1) : b-set number for the each of the mysendv
+!               processors involved in b-transposition in spectral space.
+!  myrecvsetn(nprtrn-1) : b-set number for the each of the myrecvb
+!               processors involved in b-transposition in spectral space.
 !  mysendg(nproc-1) : processors to which current processor will send
 !             messages during global communication. This will be all
 !             other processors ordered according to the communication
@@ -181,40 +197,40 @@
 !  myrecvg(nproc-1) :  processors from which current processor will
 !             receive messages during global communication. Ordered
 !             to match mysendg definition.
-!  mymsgs(nproca-1) :  identification of the origin of the messages
+!  mymsgs(nprtrns-1) :  identification of the origin of the messages
 !             during recursive transposition
 ! ------------------------------------------------------------------
-!  nptrsv(nprocb+1) :  pointer to first spectral wave column to be
+!  nptrsv(nprtrw+1) :  pointer to first spectral wave column to be
 !             handled by each b-set. Used for semi-implicit calculations
-!             and Jb vertical transforms, and only really if NPROCB>1.
-!  nptrcv(nprocb+1) :  As nptrsv but for ncmax arrays
-!  nptrtv(nprocb+1) :  As nptrsv but for ntmax arrays
-!  nptrsvf(nprocb+1) :  As nptrsv but for the case where full m-columns
+!             and Jb vertical transforms, and only really if nprtrv>1.
+!  nptrcv(nprtrv+1) :  As nptrsv but for ncmax arrays
+!  nptrtv(nprtrv+1) :  As nptrsv but for ntmax arrays
+!  nptrsvf(nprtrv+1) :  As nptrsv but for the case where full m-columns
 !             have to be treated by one processor for the vertical
 !             spectral calculations. This is the case if implicit
 !             treatment of Coriolis terms is used and in other cases.
-!  nptrmf(nprocb+1)  :  Distribution of m-columns among b-sets used for
+!  nptrmf(nprtrv+1)  :  Distribution of m-columns among b-sets used for
 !             the full m-column cases where nptrsvf() is used.
 !  nspstaf(0:nsmax) : pointer to where each m-column starts (used for
 !             the full m-column cases where nptrsvf() is used.
-!  numll(nprocb+1) :  distribution of levels among b-sets for Legendre
+!  numll(nprtrv+1) :  distribution of levels among b-sets for Legendre
 !             transforms, FFT and horizontal diffusion.
-!             To simplify coding numll(nprocb+1) is defined to zero.
-!  numvmo(nprocb) :  number of vertical normal modes on each b-set
-!  numvmojb(nprocb) : number of vertical normal modes on each b-set for
+!             To simplify coding numll(nprtrv+1) is defined to zero.
+!  numvmo(nprtrv) :  number of vertical normal modes on each b-set
+!  numvmojb(nprtrv) : number of vertical normal modes on each b-set for
 !             Jb computations
-!  nptrll(nprocb+1) :  defines the first level treated on each b-set
-!             To simplify coding nptrll(nprocb+1)=nptrll(nprocb)
+!  nptrll(nprtrv+1) :  defines the first level treated on each b-set
+!             To simplify coding nptrll(nprtrv+1)=nptrll(nprtrv)
 !  npsp    :  =1 if surface pressure is handled by this processor for
 !             the Legendre Trasforms and FFT calculations. npsp is
 !             the same for all processors within a b-set.
-!  npsurf(nprocb)  :  contains the npsp-values for each b-set
+!  npsurf(nprtrv)  :  contains the npsp-values for each b-set
 !  nbsetlev(nflevg) :  the b-set on which a level belongs. Please use
 !              global indexing.
 !  nbsetsp :  the b-set on which the surface pressure belongs.
 !  mylevs(nflevl) :  mapping between local and global numbering for the
 !             levels handled by this process.
-!  nvmodist(nvmodmxpp,nprocb) : normal modes mapped to the different
+!  nvmodist(nvmodmxpp,nprtrv) : normal modes mapped to the different
 !             b-sets. The same distribution strategy is used for NMI and
 !             Jb calculations. The number of modes is usually larger
 !             for Jb caluclations.
@@ -225,7 +241,7 @@
 !  nspec2vf:  number of spectral columns treated by this process for
 !             semi-implicit calculations for the full m-column cases.
 !             See nptrsvf().
-!  nsta(ndgsag:ndgeng+nproca-1,nprocb) :  Position of first grid column
+!  nsta(ndgsag:ndgeng+nprgpns-1,nprgpew) :  Position of first grid column
 !             for the latitudes on a processor. The information is
 !             available for all processors. The b-sets are distinguished
 !             by the last dimension of nsta(). The latitude band for
@@ -234,12 +250,12 @@
 !             this processors a-set. Each split latitude has two entries
 !             in nsta(,:) which necessitates the rather complex
 !             addressing of nsta(,:) and the overdimensioning of nsta by
-!             nproca.
-!  nonl(ndgsag:ndgeng+nproca-1,nprocb)  :  number of grid columns for
+!             nprgpns.
+!  nonl(ndgsag:ndgeng+nprgpns-1,nprgpew)  :  number of grid columns for
 !             the latitudes on a processor. Similar to nsta() in data
 !             structure.
-!  ngpset(nprocb)  :  number of grid points on a processor which also
-!             belong to it in fourier space. Available for all nprocb
+!  ngpset(nprgpew)  :  number of grid points on a processor which also
+!             belong to it in fourier space. Available for all nprgpew
 !             processors within this processors a-set.
 !  naplat  :  number of apple latitudes at the poles. Default is zero.
 !  ngptrsend(2,ngpblks,nprtrns) : defines grid columns to be sent to
@@ -286,11 +302,11 @@
 !  nrecvptr  : pointer to the first point for each of the PE's that are sending
 !            semi-Lagrangian halo-data to this PE. 
 !            Used for addressing nslrecvpos().
-!  nsendnum(nproca*nprocb+1) : Pointing at the first semi-Lagrangian
+!  nsendnum(nprgpns*nprgpew+1) : Pointing at the first semi-Lagrangian
 !            halo data entry this processor is sending to each of the
 !            other processors. The number of columns sent is equal to
 !            nsendnum(irecver+1)-nsendnum(irecver), and might be zero.
-!  nrecvnum(nproca*nprocb+1) : Pointing at the first semi-Lagrangian
+!  nrecvnum(nprgpns*nprgpew+1) : Pointing at the first semi-Lagrangian
 !            halo data entry this processor is receiving from each of
 !            the other processors. The number of columns received is
 !            equal to nrecvnum(isender+1)-nrecvnum(isender), it might
@@ -350,9 +366,7 @@
       INTEGER,ALLOCATABLE:: NLATLS(:) 
       INTEGER,ALLOCATABLE:: NLATLE(:) 
       INTEGER,ALLOCATABLE:: NULTPP(:) 
-      INTEGER,ALLOCATABLE:: NULTPPF(:) 
       INTEGER,ALLOCATABLE:: NPTRLS(:) 
-      INTEGER,ALLOCATABLE:: NPTRLSF(:) 
       INTEGER,ALLOCATABLE:: NPTRSV(:) 
       INTEGER,ALLOCATABLE:: NPTRCV(:) 
       INTEGER,ALLOCATABLE:: NPTRTV(:) 
@@ -365,30 +379,35 @@
       INTEGER,ALLOCATABLE:: NUMVMOJB(:) 
       INTEGER,ALLOCATABLE:: MYLEVS(:) 
       INTEGER,ALLOCATABLE:: NPROCL(:) 
-      INTEGER,ALLOCATABLE:: NPROCLF(:) 
+      INTEGER,ALLOCATABLE:: NPROCG(:) 
       INTEGER,ALLOCATABLE:: MYSENDA(:) 
       INTEGER,ALLOCATABLE:: MYRECVA(:) 
       INTEGER,ALLOCATABLE:: MYSENDG(:) 
       INTEGER,ALLOCATABLE:: MYRECVG(:) 
       INTEGER,ALLOCATABLE:: MYMSGS(:) 
-      INTEGER,ALLOCATABLE:: MYSENDB(:) 
-      INTEGER,ALLOCATABLE:: MYRECVB(:) 
+      INTEGER,ALLOCATABLE:: MYSENDV(:) 
+      INTEGER,ALLOCATABLE:: MYRECVV(:) 
+      INTEGER,ALLOCATABLE:: MYSENDN(:) 
+      INTEGER,ALLOCATABLE:: MYRECVN(:) 
       INTEGER,ALLOCATABLE:: MYSENDSETA(:) 
       INTEGER,ALLOCATABLE:: MYRECVSETA(:) 
-      INTEGER,ALLOCATABLE:: MYSENDSETB(:) 
-      INTEGER,ALLOCATABLE:: MYRECVSETB(:) 
+      INTEGER,ALLOCATABLE:: MYSENDSETV(:) 
+      INTEGER,ALLOCATABLE:: MYRECVSETV(:) 
+      INTEGER,ALLOCATABLE:: MYSENDSETN(:) 
+      INTEGER,ALLOCATABLE:: MYRECVSETN(:) 
       INTEGER,ALLOCATABLE:: NPSURF(:) 
       INTEGER,ALLOCATABLE:: NSTA(:,:) 
       INTEGER,ALLOCATABLE:: NONL(:,:) 
       INTEGER,ALLOCATABLE:: NPTRFRSTLAT(:) 
-      INTEGER,ALLOCATABLE:: NPTRFRSTLATF(:) 
       INTEGER,ALLOCATABLE:: NPTRLSTLAT(:) 
-      INTEGER,ALLOCATABLE:: NPTRLSTLATF(:) 
-      INTEGER,ALLOCATABLE:: NGPSET(:) 
+      INTEGER,ALLOCATABLE:: NPTRLAT(:) 
       INTEGER,ALLOCATABLE:: NFRSTLAT(:) 
-      INTEGER,ALLOCATABLE:: NFRSTLATF(:) 
       INTEGER,ALLOCATABLE:: NLSTLAT(:) 
+      INTEGER,ALLOCATABLE:: NFRSTLATF(:) 
       INTEGER,ALLOCATABLE:: NLSTLATF(:) 
+      INTEGER,ALLOCATABLE:: NPTRFRSTLATF(:) 
+      INTEGER,ALLOCATABLE:: NPTRLSTLATF(:) 
+      INTEGER,ALLOCATABLE:: NGPSET(:,:)
       INTEGER,ALLOCATABLE:: NBSETLEV(:) 
       LOGICAL,ALLOCATABLE:: LSPLITLAT(:) 
 
@@ -446,8 +465,6 @@
       INTEGER NAPLAT 
       INTEGER NPTRFLOFF 
       INTEGER NCOMBFLEN 
-      INTEGER NFRSTLOFFF 
-      INTEGER NPTRFLOFFF 
 
 !     -- scalar integers depending on NSLWIDE.
 

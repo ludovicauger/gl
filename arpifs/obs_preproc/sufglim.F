@@ -21,14 +21,13 @@
 
 !**   MODIFICATIONS
 !     -------------
+!     98-05-15 Erik Andersson - Move BgQC limits in defrun + namelist.
 
 !     ------------------------------------------------------------------
 
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMFGLIM , ONLY : RMULWF   ,RMULZF   ,RMULPS   ,RMULDZ   ,
-     &            RMULTF   ,RMULRH   ,RMULQF   ,RAVRWS   ,RDF060   ,
-     &            RDF090   ,RDF120
+      USE YOMFGLIM , ONLY : RAVRWS   ,RDF060   ,RDF090   ,RDF120
       USE YOMRPLIM , ONLY : RH300    ,RH800    ,RH1700   ,RH2300   ,
      &            RH3700   ,RP500    ,RP700    ,RP850    ,RP1000
       USE YOMTHLIM , ONLY : RSCAWLI  ,RSCATLI  ,RREDTSL  ,RSHIDIS  ,
@@ -43,49 +42,7 @@
 !*       1.       FLAG LIMITS FOR FIRST GUESS CHECKS
 !                 ----------------------------------
 
-!*          1.1   WIND
-
-      RMULWF( 1) =  8.00
-      RMULWF( 2) = 18.00
-      RMULWF( 3) = 20.00
-
-!*          1.2   GEOPOTENTIAL
-
-      RMULZF( 1) = 12.25
-      RMULZF( 2) = 25.00
-      RMULZF( 3) = 36.00
-
-!*          1.3   SURFACE PRESSURE
-
-      RMULPS( 1) = 12.25
-      RMULPS( 2) = 25.00
-      RMULPS( 3) = 36.00
-
-!*          1.4   THICKNESS
-
-      RMULDZ( 1) =  2.25
-      RMULDZ( 2) =  5.06
-      RMULDZ( 3) =  7.56
-
-!*          1.5   TEMPERATURE
-
-      RMULTF( 1) =  6.50
-      RMULTF( 2) = 13.00
-      RMULTF( 3) = 15.60
-
-!*          1.6   RELATIVE HUMIDITY
-
-      RMULRH( 1) =  9.00
-      RMULRH( 2) = 16.00
-      RMULRH( 3) = 25.00
-
-!*          1.7   SPECIFIC HUMIDITY
-
-      RMULQF( 1) =  9.00
-      RMULQF( 2) = 16.00
-      RMULQF( 3) = 25.00
-
-!*          1.8   WIND DIRECTION CHECK LIMITS
+!*          1.1   WIND DIRECTION CHECK LIMITS
 
       RAVRWS =  15.
       RDF060 =  60.
@@ -132,7 +89,7 @@
       ALLOCATE(RSCADIS(NSCADIS))
       WRITE(NULOUT,9990) 'RSCADIS  ',SIZE(RSCADIS  ),SHAPE(RSCADIS  )
 
-      NSCAMIN     = 500
+      NSCAMIN     = 100
       RSCAFAC     = 1.5
       RSCADIS( 1) = 0.53
       RSCADIS( 2) = 0.55

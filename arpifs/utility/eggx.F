@@ -997,9 +997,9 @@
         WRITE (KULOUT,*) ' EQUATOR LOCATION ON GRID IE = ',XIPORE,
      &   ' JE = ',XJPORE
 
-!        ZIEV = FLOAT( KDLUX ) - PRA*COS( XLAT0R )*( ZLON2U-XLON0U )
+!        ZIEV = REAL( KDLUX ) - PRA*COS( XLAT0R )*( ZLON2U-XLON0U )
 !    W      /PDELX
-!        ZJEV = FLOAT( KDGUX ) + PRA*COS( XLAT0R )*ALOG(
+!        ZJEV = REAL( KDGUX ) + PRA*COS( XLAT0R )*LOG(
 !    W      TAN( ZDCLA2 ) )/PDELY
 
 !        WRITE (KULOUT,*) ' '

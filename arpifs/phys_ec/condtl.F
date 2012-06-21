@@ -295,7 +295,7 @@
 
         IK=JK
         ICALL=0
-        CALL CUADJTQTL ( KIDIA, KFDIA, KLON, KTDIA, KLEV, IK
+        CALL CUADJTQSTL ( KIDIA, KFDIA, KLON, KTDIA, KLEV, IK
      &   ,   ZPP5 , ZTT5 , ZQQ5 
      &   ,   ZPP  , ZTT  , ZQQ , LLFLAG, ICALL  )
 

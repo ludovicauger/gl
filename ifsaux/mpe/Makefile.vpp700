@@ -1,0 +1,156 @@
+##############################################################################
+##############################################################################
+##                                                                          ##
+##              Message passing envirinment for VPP700                      ##
+##                                                                          ##
+##############################################################################
+## Makefile for MPE library
+
+##
+## The library name of MPE
+##
+MPELIB =   libmpe3.a
+
+##
+## Where to install the MPE library
+##
+MPEINSTALL = .
+
+##
+## Where is the root directory of MPE
+##
+MPEDIR = ..
+
+
+##
+## For makes that don't do this automatically
+##
+MAKE = gmake
+
+##
+## Main directories
+##
+SRCDIR  = ${MPEDIR}
+LIBDIR  = ${MPEDIR}
+
+##
+## The C compiler
+##
+CC  = vccpx -I./include -c 
+CCO = vccpx -I./include -c -O 
+FRT = frtpx -c -Wp,-DVPP
+
+
+SRCS =    mpe_init.c      \
+          mpe_myrank.c    \
+          mpe_nproc.c     \
+          mpe_barrier.c   \
+          mpe_send.c      \
+          mpe_recv.c      \
+          mpe_broadcast.c \
+          mpei_abort.F    \
+          mpe_probe.c     \
+          mpe_lock.c      \
+          mpe_unlock.c    \
+          mpe_end.c
+
+OBJS =    mpe_init.o      \
+          mpe_myrank.o    \
+          mpe_nproc.o     \
+          mpe_barrier.o   \
+          mpe_send.o      \
+          mpe_recv.o      \
+          mpe_broadcast.o \
+          mpei_abort.o    \
+          mpe_probe.o     \
+          mpe_lock.o      \
+          mpe_unlock.o    \
+          mpe_end.o
+
+
+MPElib : ${OBJS}  
+	/bin/rm -f ${LIBDIR}/${MPELIB}
+	ar -cr ${LIBDIR}/${MPELIB} ${OBJS}
+
+.c.o :
+	@echo "** Compiling "$*" unit with optimization"
+	@${CCO} $*.c
+
+mpei_abort.o : mpei_abort.F
+	@echo "** Compiling mpei_abort unit "
+	@${FRT}  mpei_abort.F
+
+install: 
+
+clean:
+	@- /bin/rm -f ${OBJS}
+
+############################################################################
+# MAKE DEPEND: regenerate .c:.h, .ol:.c, .ol:.asm dependencies automatically
+#
+depend:
+		rm -f mkdep.rule.tmp
+		if test '$(SRCS)' ;\
+		then (grep '^#include' $(SRCS) \
+		| sed   -e 's?:[^<]*<\([^>]*\)>.*?: /usr/include/\1?'\
+			-e 's?:[^"]*"\([^"]*\)".*?: \1?'\
+			-e 's?\(.*\)\.c?\1.o?'\
+		 >> mkdep.rule.tmp) ;\
+		fi
+
+		echo 1 >mkdep.ex.tmp
+		echo '/^# DO NOT DELETE THIS LINE' >>mkdep.ex.tmp
+		echo '.+1,$$d' >>mkdep.ex.tmp
+		echo 'r mkdep.rule.tmp' >> mkdep.ex.tmp
+		echo 'w' >> mkdep.ex.tmp
+		cp makefile makefile.new
+		ex makefile.new < mkdep.ex.tmp
+		rm mkdep.ex.tmp mkdep.rule.tmp
+		echo '#	DEPENDENCIES MUST END AT END OF	FILE' >>makefile.new
+		echo '#	IF YOU PUT STUFF HERE IT WILL GO AWAY'>>makefile.new
+		echo '#	see make depend	above'>>makefile.new
+		mv makefile makefile.bak
+		mv makefile.new makefile
+
+# DO NOT DELETE THIS LINE
+mpe_init.o: ./include/vpp_mplib.h
+mpe_init.o: ./include/Header.h
+mpe_init.o: ./include/mpe.h
+mpe_init.o: ./include/mpetrace.h
+mpe_myrank.o: ./include/vpp_mplib.h
+mpe_myrank.o: ./include/Header.h
+mpe_myrank.o: ./include/mpe.h
+mpe_nproc.o: ./include/vpp_mplib.h
+mpe_nproc.o: ./include/Header.h
+mpe_nproc.o: ./include/mpe.h
+mpe_barrier.o: ./include/vpp_mplib.h
+mpe_barrier.o: ./include/Header.h
+mpe_barrier.o: ./include/mpe.h
+mpe_barrier.o: ./include/mpetrace.h
+mpe_send.o: ./include/vpp_mplib.h
+mpe_send.o: ./include/Header.h
+mpe_send.o: ./include/mpe.h
+mpe_send.o: ./include/mpetrace.h
+mpe_recv.o: ./include/vpp_mplib.h
+mpe_recv.o: ./include/Header.h
+mpe_recv.o: ./include/mpe.h
+mpe_recv.o: ./include/mpetrace.h
+mpe_broadcast.o: ./include/vpp_mplib.h
+mpe_broadcast.o: ./include/Header.h
+mpe_broadcast.o: ./include/mpe.h
+mpe_broadcast.o: ./include/mpetrace.h
+mpe_probe.o: ./include/vpp_mplib.h
+mpe_probe.o: ./include/Header.h
+mpe_probe.o: ./include/mpe.h
+mpe_probe.o: ./include/mpetrace.h
+mpe_lock.o: ./include/vpp_mplib.h
+mpe_lock.o: ./include/Header.h
+mpe_unlock.o: ./include/vpp_mplib.h
+mpe_unlock.o: ./include/Header.h
+mpe_end.o: ./include/vpp_mplib.h
+mpe_end.o: ./include/Header.h
+mpe_end.o: ./include/mpe.h
+mpe_end.o: ./include/mpetrace.h
+#	DEPENDENCIES MUST END AT END OF	FILE
+#	IF YOU PUT STUFF HERE IT WILL GO AWAY
+#	see make depend	above

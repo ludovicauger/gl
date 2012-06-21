@@ -51,7 +51,7 @@
       USE YOMCOSJO , ONLY : NVAR     ,NTCOBS   ,NTCLOC   ,LTC      ,
      &            NTCOFF   ,NTCABN_L ,NTCOPT_L ,NTCDPT_L ,
      &            NTCOWN   ,NTCTIM   ,NTCVOI   ,RTCNDP   ,RTCAQC   ,
-     &            RTCLQC   ,NTCONM_L ,NTCIXG_L ,NTCOBS_L
+     &            RTCLQC   ,NTCONM_L ,NTCIXG_L ,NTCOBS_L ,LVARQCG
       USE YOMCOSJO1, ONLY : FJO
       USE ecsort   , ONLY : keysort
 
@@ -362,6 +362,7 @@
       WRITE(NULOUT,'('' *** SETTC: TIME CORR COUNTERS '')')
       WRITE(NULOUT,'(''     - NTCLOC '',I6)') NTCLOC
       WRITE(NULOUT,'(''     - NTCOBS '',I6)') NTCOBS
+      IF(NTCLOC.EQ.0) GOTO 500
 
 !*          3.2    ALLOCATE TIME CORR ARRAYS
 
@@ -440,10 +441,17 @@
 
 !*          4.2   CHECK NOTHING IS MISSING
 
-      IF(ANY(RTCAQC(:).EQ.RMDI) .OR. ANY(RTCLQC(:).EQ.RMDI)) THEN
-        WRITE(NULERR,*) ' SETTC: A MISSING OR L MISSING: '
-     S      ,COUNT(RTCAQC(:).EQ.RMDI),COUNT(RTCLQC(:).EQ.RMDI)
-        CALL ABOR1('SETTC: A-MISSING OR L-MISSING')
+      IF(LVARQCG) THEN
+        IF(ANY(RTCAQC(:).EQ.RMDI) .OR. ANY(RTCLQC(:).EQ.RMDI)) THEN
+          WRITE(NULERR,*) ' SETTC: A MISSING OR L MISSING: '
+     S        ,COUNT(RTCAQC(:).EQ.RMDI),COUNT(RTCLQC(:).EQ.RMDI)
+          CALL ABOR1('SETTC: A-MISSING OR L-MISSING')
+        ENDIF
+      ENDIF
+      IF(ANY(NTCOWN(:).EQ.NMDI)) THEN
+        WRITE(NULERR,*) ' SETTC: Some NTCOWN MISSING: '
+     S      ,COUNT(NTCOWN(:).EQ.NMDI)
+        CALL ABOR1('SETTC: Some NTCOWN MISSING')
       ENDIF
 
 !*          4.3   ARRAYS LOCAL TO EACH PE
@@ -506,6 +514,7 @@
 
 !*       5.    TERMINATE
 !              ---------
+ 500  CONTINUE
 
 !*          5.1   DEALLOCATE THE LOCAL ARRAYS
 

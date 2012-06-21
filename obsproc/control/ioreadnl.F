@@ -53,6 +53,9 @@
       USE YOMLVLY
       USE YOMERR
 
+      CHARACTER*(*)
+     & CDNAMELI,CDUNIT
+
 #include "implic.h"
 #include "namrun.h"
 #include "nammkcma.h"
@@ -69,8 +72,6 @@
 #include "namlvly.h"
 #include "namerr.h"
 #include "namssmi.h"
-      CHARACTER*(*)
-     & CDNAMELI,CDUNIT
 !*
 !-----------------------------------------------------------------------
 

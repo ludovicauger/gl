@@ -63,19 +63,20 @@
 !                              interface block, change data structure
 !        L. Isaksen : 96-12-12 New KTYPE added
 !        E. Holm    : 97-08-20 Ozone included
+!        C. Fischer : 98-12-09 Remove doubly-used arrays npsurf, npsp for cy20
 !     ------------------------------------------------------------------
 
 
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,LGPQ     ,LSPO3
-      USE YOMCT0   , ONLY : NPROCB
-      USE YOMMP    , ONLY : NPRCIDS  ,MYSETB   ,NLAGB    ,NPTRSV   ,
-     &            NPTRSVF  ,NUMLL    ,NPTRLL   ,MYSENDB  ,MYRECVB  ,
-     &            MYSENDSETB,MYRECVSETB,NPSURF   ,NPSP     ,NSPEC2V  ,
-     &            NSPEC2VF
+      USE YOMCT0   , ONLY : NPRTRN
+      USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,
+     &            NPTRSVF  ,NUMLL    ,NPTRLL   ,
+     &            MYSENDN  ,MYRECVV  ,MYSENDSETN,MYRECVSETV,
+     &            NPSURF   ,NPSP     ,MYSETV    ,MYSETN    ,
+     &            NSPEC2V   ,NSPEC2VF
       USE YOMTAG   , ONLY : MTAGSM
       USE YOMMPI   , ONLY : MREALT
-      USE YOMMPAUX , ONLY : TIMCOM
       USE YOMLUN   , ONLY : NULOUT
 
       IMPLICIT LOGICAL (L)

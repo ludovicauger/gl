@@ -40,15 +40,14 @@ C     --------------
 C          12/8/92.  FOR VERSION 2.  INPUT SATELLITE INDEX AND TEMPS
 C                    AS VECTOR OF (CHANS*PROFS).
 C
-      IMPLICIT LOGICAL(L),CHARACTER*8(C)
-C
 C*    *COMMON*
 C          SEE *COMMON* DECK.
 #include "cparam.h"
 #include "tovchn.h"
 C
-      REAL PRAD(*),PTEMP(*),PRAD5(*),PTEMP5(*)
-      INTEGER KCHAN(*)
+      INTEGER, INTENT(IN) :: KNCHPF, KSAT
+      REAL PRAD(KNCHPF),PTEMP(KNCHPF),PRAD5(KNCHPF),PTEMP5(KNCHPF),ZT5
+      INTEGER KCHAN(KNCHPF),ICHAN
 C
 C     -----------------------------------------------------------------
 C*         1.   CALCULATE PLANCK FUNCTIONS.

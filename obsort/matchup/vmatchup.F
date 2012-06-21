@@ -58,7 +58,7 @@
       integer jr_start, jr_end, jr
       integer idummy, proposed_len, old_len
       integer sendmax, recvmax, kmax_msglen
-      integer sendset(nproc+1), recvset(nproc+1)
+      integer sendset(2,nproc), recvset(2,nproc)
       integer mkey(3)
       logical LL_INPUT_PTR, LL_PER_PROC, LL_PRINT_REFTIMES
       logical LL_error
@@ -178,7 +178,7 @@ c**   Allocate memory for OBS_CMA (read from OBSMAP)
      $     size(OBS_CMA), shape(OBS_CMA))
 
       obs_cma(:,:) = 0
-      CALL read_obsmap(log_io, rc, obs_cma)
+      CALL read_obsmap(log_io, rc, obs_cma(1:4,:))
       obs_cma(jp_key_proc,:) = NMDI
 
 c-----------------------------------------------------------------------
@@ -373,8 +373,8 @@ c--   Find my recv set's start & end
       enddo
       jr_end   = jr_start + sum(RECV_TRAFFIC(2,:)) - 1
 
-      sendset(:) = 0
-      recvset(:) = 0
+      sendset(:,:) = 0
+      recvset(:,:) = 0
 
       js = js_start
       jr = jr_start
@@ -387,7 +387,8 @@ c--   Find my recv set's start & end
             endif
          enddo
 
-         sendset(k) = js
+         sendset(1,k) = js
+         sendset(2,k) = js + SEND_TRAFFIC(2,k) - 1
 
          do j=jr,jr_end
             if (obs_cma(jp_key_proc,j) == k) then
@@ -396,19 +397,18 @@ c--   Find my recv set's start & end
             endif
          enddo
 
-         recvset(k) = jr
+         recvset(1,k) = jr
+         recvset(2,k) = jr + RECV_TRAFFIC(2,k) - 1
       enddo
 
-      sendset(nproc+1) = js_end + 1
-      recvset(nproc+1) = jr_end + 1
 
       write(log_io,*)'VMATCHUP: SENDSET for PE#',myproc
-      write(log_io,'((1x,i5," : ",i12))') 
-     $     (j, sendset(j),j=1,size(sendset))
+      write(log_io,'((1x,i5," : ",2i12))') 
+     $     (j, sendset(:,j),j=1,nproc)
 
       write(log_io,*)'VMATCHUP: RECVSET for PE#',myproc
-      write(log_io,'((1x,i5," : ",i12))') 
-     $     (j, recvset(j),j=1,size(recvset))
+      write(log_io,'((1x,i5," : ",2i12))') 
+     $     (j, recvset(:,j),j=1,nproc)
 
 c-----------------------------------------------------------------------
 c**   Shuffle CMA-data

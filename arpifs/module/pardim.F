@@ -21,6 +21,5 @@
       INTEGER, PARAMETER :: JPFPPYX=17 
       INTEGER, PARAMETER :: JPNULNAM=4 
 
-      INTEGER, PARAMETER :: JPCOMTIM=20 
 !     ------------------------------------------------------------------
       END MODULE PARDIM

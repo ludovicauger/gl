@@ -193,10 +193,6 @@
 
         DO JLOOP = 1  ,   KDATIN
           PQIVAL(JLOOP,KN,JSET) = PVALUES(IPOS+JLOOP ,KN)
-!***TEST 
-!          WRITE(NOUT,'('' QI:'',I10,F9.2)')
-!     &         JLOOP, PQIVAL(JLOOP,KN,JSET)
-!***TEST 
         ENDDO
 
       ENDDO

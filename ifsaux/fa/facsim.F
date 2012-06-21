@@ -1,5 +1,4 @@
-      SUBROUTINE FACSIM ( KREP, KRANG, PCHAME, PCHAMS, KPULAS )
-CBIB * copy  FACOM0
+      SUBROUTINE FACSIM ( KREP, KRANG, PCHAME, PCHAMS, KPULAS, KSTRON )
 #include "facom0.h"
 C****
 C        Sous-programme INTERNE du logiciel de Fichiers ARPEGE:
@@ -12,6 +11,8 @@ C                KRANG  (Entree) ==> Rang de l'unite logique;
 C    ( Tableau ) PCHAME (Entree) ==> Champ en coef. spectraux en entree;
 C    ( Tableau ) PCHAMS (Sortie) ==> Champ en sortie, partie a coder;
 C                KPULAS (Sortie) ==> Puissance de laplacien utilisee.
+C                KSTRON (Entree) ==> Niveau de sous-troncature non
+C                                    compactee.
 C*
 C       En mode multi-taches, il doit y avoir verrouillage du fichier
 C     concerne avant l'appel au sous-programme.
@@ -26,29 +27,39 @@ C     au changement de sens de balayage.
 C    -Plus de "IF" pour le calcul d'extrema dans le cas ALADIN.
 C    -Diagnostic plus precis en mode "mise au point".
 C
+C  Octobre 1998, J. Clochard, SCEM/TTI/DAO:
+C
+C    -Ajout de l'argument d'appel KSTRON pour compatibilite avec
+C     evaluation dynamique (eventuelle) de la sous-troncature en
+C     fonction de la troncature et du nombre de bits par valeur
+C     compactee.
+C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
-      INTEGER KREP, KRANG, KPULAS
+      INTEGER KREP, KRANG, KPULAS, KSTRON
 C
-      INTEGER IDIMNC, ISTRON, IRANGC, ITRONC, IPUFLA, IDMOPL, JN, JM, J
+      REAL (KIND=JPDBLR) PCHAME (JPXCSP), PCHAMS (JPXCSP)
+C
+      INTEGER IDIMNC, IRANGC, ITRONC, IPUFLA, IDMOPL, JN, JM, J
       INTEGER IMLIM, IOFF, IM, IMOD, INDLAP, INDZ, ILONG, IDECAL, IMINI
       INTEGER IMAXI, IERRXI, ILCHAM, INBITS, IMTRONC, IMODPL, JIND
       INTEGER IMEILL, JSENS, INDICE, IPUISS, IPOSEX, JMODPL, IECART
       INTEGER IPLUS, IMOINS, IPUISX, IPUIS2, IRAPOR, IPUISR, INIMES
-      INTEGER INUMER
+      INTEGER INUMER, IDEB, IFIN
       INTEGER IPULAS (0:1), IERRXF (0:1)
 C
-      REAL PCHAME (JPXCSP), PCHAMS (JPXCSP)
-      REAL ZMIN, ZMAX, ZEPSIL, ZERRXI, ZERRXF, ZBIGVA
-      REAL ZMINI (JPXTRO,0:2),ZMAXI (JPXTRO,0:2), ZECART (2,0:1)
-      REAL Z(4*JPXTRO*JPXTRO,2)
+      REAL (KIND=JPDBLR) ZMIN, ZMAX, ZEPSIL, ZERRXI, ZERRXF, ZBIGVA
+      REAL (KIND=JPDBLR) ZMINI (JPXTRO,0:2),ZMAXI (JPXTRO,0:2)
+      REAL (KIND=JPDBLR) Z(4*JPXTRO*JPXTRO,2), ZECART (2,0:1)
+C
       LOGICAL LLARPE,LLMLAM
 C
       INTEGER ISMIN, ISMAX
       EXTERNAL ISMIN, ISMAX
 C
-CBIB * copy  FACOM2
 #include "facom2.h"
 C**
 C     1.  -  CONTROLES DES PARAMETRES D'APPEL, INITIALISATIONS.
@@ -63,34 +74,34 @@ C
         GOTO 1001
       ENDIF
 C
-      ISTRON=NSTROF(KRANG)
       IRANGC=NUCADR(KRANG)
       ITRONC=MTRONC(IRANGC)
       LLMLAM=LIMLAM(IRANGC)
 C
       IF (LLMLAM) IMTRONC=NOZPAR(2,IRANGC)
-      IF (ITRONC.LE.ISTRON) THEN
+      IF (ITRONC.LE.KSTRON) THEN
         KREP=-88
         GOTO 1001
-      ELSEIF (LLMLAM.AND.IMTRONC.LE.ISTRON) THEN
+      ELSEIF (LLMLAM.AND.IMTRONC.LE.KSTRON) THEN
         KREP=-88
         GOTO 1001
       ELSEIF (LLMLAM.AND.(IMTRONC.GT.2*ITRONC.OR.
      S    ITRONC.GT.2*IMTRONC)) THEN
-	KREP=-114
-	GOTO 1001
+        KREP=-114
+        GOTO 1001
       ELSE       
         KREP=0
       ENDIF
 C
       IPUFLA=NPUFLA(KRANG)
       IMODPL=NMFDPL(KRANG)
-      IDIMNC=(1+ISTRON)**2
 C
       IF (LLMLAM) THEN
-	 ILCHAM=NSFLAM(IRANGC)
+         ILCHAM=NSFLAM(IRANGC)
+         IDIMNC=NOZPAR(5,IRANGC)+4*KSTRON-1
       ELSE
          ILCHAM=(1+ITRONC)**2
+         IDIMNC=(1+KSTRON)**2
       ENDIF
 C**
 C     2.  -  DETERMINATION DE LA "MEILLEURE" PUISSANCE DE LAPLACIEN
@@ -115,24 +126,27 @@ C       Calcul des extrema du champ d'entree (partie a compacter),
 C     pour chaque nombre d'onde "n".
 C
       IF (LLMLAM) THEN
-	ZMIN=ZBIGVA
-	ZMAX=-ZBIGVA
+        ZMIN=ZBIGVA
+        ZMAX=-ZBIGVA
         DO 2110 JN=1,ITRONC
-	 IMLIM=ISTRON-JN
-        DO 2110 JIND=NOZPAR(2*JN+3,IRANGC)+4,NOZPAR(2*JN+4,IRANGC)
-	 IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
-	 IM=IOFF/4
-	 IMOD=MOD(IOFF,4)
-	 IF (IM.GT.IMLIM) THEN
-             INDLAP=((JN-1)*JPXTRO)+IM
-             INDZ=IMOD*JPXTRO*JPXTRO+INDLAP
-	     Z(INDZ,1)=PCHAME(JIND)*FLAP1DA(INDLAP,KRANG)
-	     ZMAX=AMAX1 (ZMAX,Z(INDZ,1))
-	     ZMIN=AMIN1 (ZMIN,Z(INDZ,1))
-         ENDIF
- 2110    CONTINUE
+         IMLIM=KSTRON-JN
+         IDEB=MAX(NOZPAR(2*JN+3,IRANGC)+4*(1+IMLIM),
+     S          NOZPAR(2*JN+3,IRANGC)+4)
+         IFIN=NOZPAR(2*JN+4,IRANGC)
+        DO 2110 JIND=IDEB,IFIN
+          IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
+          IM=IOFF/4
+          IMOD=MOD(IOFF,4)
+C
+          INDLAP=((JN-1)*JPXTRO)+IM
+          INDZ=IMOD*JPXTRO*JPXTRO+INDLAP
+          Z(INDZ,1)=PCHAME(JIND)*FLAP1DA(INDLAP,KRANG)
+          ZMAX=MAX (ZMAX,Z(INDZ,1))
+          ZMIN=MIN (ZMIN,Z(INDZ,1))
+C
+ 2110   CONTINUE
       ELSE
-        DO 211 JN=ISTRON+1,ITRONC
+        DO 211 JN=KSTRON+1,ITRONC
         ILONG=2*JN+1
         IDECAL=JN**2
         IMAXI=ISMAX (ILONG,PCHAME(IDECAL+1),1)
@@ -143,14 +157,14 @@ C
 C
 C
 C
-        DO 212 JN=ISTRON+1,ITRONC
+        DO 212 JN=KSTRON+1,ITRONC
         ZMAXI(JN,1)=ZMAXI(JN,0)*FLAP1D(JN,KRANG)
         ZMINI(JN,1)=ZMINI(JN,0)*FLAP1D(JN,KRANG)
   212   CONTINUE
 C
 C
-        IMAXI=ISTRON+ISMAX (ITRONC-ISTRON,ZMAXI(ISTRON+1,1),1)
-        IMINI=ISTRON+ISMIN (ITRONC-ISTRON,ZMINI(ISTRON+1,1),1)
+        IMAXI=KSTRON+ISMAX (ITRONC-KSTRON,ZMAXI(KSTRON+1,1),1)
+        IMINI=KSTRON+ISMIN (ITRONC-KSTRON,ZMINI(KSTRON+1,1),1)
         ZMIN=ZMINI(IMINI,1)
         ZMAX=ZMAXI(IMAXI,1)
       ENDIF
@@ -171,7 +185,7 @@ C        Calcul de l'erreur de compactage initiale.
 C
       CALL FAXION (PCHAME,IPUFLA,IDIMNC,ILCHAM,ZMIN,ZMAX,INBITS,LLARPE,
      S             ZEPSIL,PCHAMS,ZERRXI,IERRXI,LLMLAM,NOZPAR(1,IRANGC),
-     S             ISTRON)
+     S             KSTRON)
       IMEILL=0
       IERRXF(IMEILL)=IERRXI
       ZECART(2,IMEILL)=ZERRXI
@@ -199,21 +213,24 @@ C
           ZMIN=ZBIGVA
           ZMAX=-ZBIGVA
           DO 2311 JN=1,ITRONC
-          IMLIM=ISTRON-JN
-          DO 2311 JIND=NOZPAR(2*JN+3,IRANGC)+4,NOZPAR(2*JN+4,IRANGC)
+          IMLIM=KSTRON-JN
+          IDEB=MAX(NOZPAR(2*JN+3,IRANGC)+4*(1+IMLIM),
+     S           NOZPAR(2*JN+3,IRANGC)+4)
+          IFIN=NOZPAR(2*JN+4,IRANGC)
+          DO 2311 JIND=IDEB,IFIN
           IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
           IM=IOFF/4
           IMOD=MOD(IOFF,4)
-          IF (IM.GT.IMLIM) THEN
+C
              INDLAP=((JN-1)*JPXTRO)+IM
              INDZ=IMOD*JPXTRO*JPXTRO+INDLAP
              Z(INDZ,1)=PCHAME(JIND)*FLAP1DA(INDLAP,KRANG)
-          ENDIF
+C
  2311     CONTINUE
 C
         ELSE
 C
-          DO 2312 JN=ISTRON+1,ITRONC
+          DO 2312 JN=KSTRON+1,ITRONC
           ZMAXI(JN,1)=ZMAXI(JN,0)*FLAP1D(JN,KRANG)
           ZMINI(JN,1)=ZMINI(JN,0)*FLAP1D(JN,KRANG)
  2312     CONTINUE
@@ -226,31 +243,36 @@ C
       IPUISS=IPUISS+JSENS
 C
       IF (LLMLAM) THEN
-	ZMIN=ZBIGVA
-	ZMAX=-ZBIGVA
+        ZMIN=ZBIGVA
+        ZMAX=-ZBIGVA
         DO 2310 JN=1,ITRONC
-        IMLIM=ISTRON-JN
-	DO 2310 JIND=NOZPAR(2*JN+3,IRANGC)+4,NOZPAR(2*JN+4,IRANGC)
-	IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
-	IM=IOFF/4
-	IMOD=MOD(IOFF,4)
-	IF (IM.GT.IMLIM) THEN
+        IMLIM=KSTRON-JN
+        IDEB=MAX(NOZPAR(2*JN+3,IRANGC)+4*(1+IMLIM),
+     S         NOZPAR(2*JN+3,IRANGC)+4)
+        IFIN=NOZPAR(2*JN+4,IRANGC)
+!ocl novrec
+        DO 2313 JIND=IDEB,IFIN
+        IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
+        IM=IOFF/4
+        IMOD=MOD(IOFF,4)
+C
            INDLAP=((JN-1)*JPXTRO)+IM
-	   INDZ=IMOD*JPXTRO*JPXTRO+INDLAP
-	   Z(INDZ,IPOSEX)=Z(INDZ,3-IPOSEX)*
+           INDZ=IMOD*JPXTRO*JPXTRO+INDLAP
+           Z(INDZ,IPOSEX)=Z(INDZ,3-IPOSEX)*
      S     XLAP1DA(INDLAP,INDICE)
-	   ZMAX=AMAX1 (ZMAX,Z(INDZ,1))
-	   ZMIN=AMIN1 (ZMIN,Z(INDZ,1))
-        ENDIF
+           ZMAX=MAX (ZMAX,Z(INDZ,IPOSEX))
+           ZMIN=MIN (ZMIN,Z(INDZ,IPOSEX))
+C
+ 2313   CONTINUE
  2310   CONTINUE
       ELSE 
-        DO 231 JN=ISTRON+1,ITRONC
+        DO 231 JN=KSTRON+1,ITRONC
         ZMAXI(JN,IPOSEX)=ZMAXI(JN,3-IPOSEX)*XLAP1D(JN,INDICE)
         ZMINI(JN,IPOSEX)=ZMINI(JN,3-IPOSEX)*XLAP1D(JN,INDICE)
   231   CONTINUE
 C
-        IMAXI=ISTRON+ISMAX (ITRONC-ISTRON,ZMAXI(ISTRON+1,IPOSEX),1)
-        IMINI=ISTRON+ISMIN (ITRONC-ISTRON,ZMINI(ISTRON+1,IPOSEX),1)
+        IMAXI=KSTRON+ISMAX (ITRONC-KSTRON,ZMAXI(KSTRON+1,IPOSEX),1)
+        IMINI=KSTRON+ISMIN (ITRONC-KSTRON,ZMINI(KSTRON+1,IPOSEX),1)
         ZMIN=ZMINI(IMINI,IPOSEX)
         ZMAX=ZMAXI(IMAXI,IPOSEX)
       ENDIF
@@ -267,7 +289,7 @@ C        Calcul de la nouvelle erreur de compactage.
 C
       CALL FAXION (PCHAME,IPUISS,IDIMNC,ILCHAM,ZMIN,ZMAX,INBITS,LLARPE,
      S             ZEPSIL,PCHAMS,ZECART(IPOSEX,INDICE),IECART,LLMLAM,
-     S             NOZPAR(1,IRANGC),ISTRON)
+     S             NOZPAR(1,IRANGC),KSTRON)
 C
       IF (ZECART(IPOSEX,INDICE).GE.ZECART(3-IPOSEX,INDICE)) THEN
 C
@@ -306,9 +328,9 @@ C     2.4 -  DIAGNOSTICS EVENTUELS, EN MODE MISE AU POINT SEULEMENT.
 C-----------------------------------------------------------------------
 C
       IF (LFAMOP) THEN
-        ZERRXF=AMIN1 (ZECART(1,IMEILL),ZECART(2,IMEILL))
+        ZERRXF=MIN (ZECART(1,IMEILL),ZECART(2,IMEILL))
         PRINT *,'FACSIM - Erreur relative*absolue Initiale (P=',IPUFLA,
-     S          ') : ',ZERRXI,' (',IERRXI,'), Finale (P=',KPULAS,') : ',
+     S          ') ',ZERRXI,' (',IERRXI,'), Finale (P=',KPULAS,') ',
      S          ZERRXF,' (',IERRXF(IMEILL),')'
       ENDIF
 C**
@@ -324,14 +346,14 @@ C
 C
         IF (LLMLAM) THEN
           DO 3010 JN=0,ITRONC
-	  DO 3010 JIND=NOZPAR(2*JN+3,IRANGC),NOZPAR(2*JN+4,IRANGC)
+          DO 3010 JIND=NOZPAR(2*JN+3,IRANGC),NOZPAR(2*JN+4,IRANGC)
           PCHAMS(JIND)=PCHAME(JIND)
  3010     CONTINUE
-	ELSE
+        ELSE
           DO 301 J=IDIMNC+1,ILCHAM
           PCHAMS(J)=PCHAME(J)
   301     CONTINUE
-	ENDIF
+        ENDIF
 C
       ELSE
         IPUISX=IABS (KPULAS)
@@ -344,34 +366,34 @@ C
 C
         IF (IPUISX.LE.JPUILA) THEN
 C
-	  IF (LLMLAM) THEN
+          IF (LLMLAM) THEN
             DO 3020 JN=1,ITRONC
-	    DO 3020 JIND=NOZPAR(2*JN+3,IRANGC)+4,NOZPAR(2*JN+4,IRANGC)
-	    IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
-	    IM=IOFF/4
-	    INDLAP=((JN-1)*JPXTRO)+IM
+            DO 3020 JIND=NOZPAR(2*JN+3,IRANGC)+4,NOZPAR(2*JN+4,IRANGC)
+            IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
+            IM=IOFF/4
+            INDLAP=((JN-1)*JPXTRO)+IM
             PCHAMS(JIND)=PCHAME(JIND)*XLAP2DA(INDLAP,IPUISX,INDICE)
  3020       CONTINUE
-	  ELSE
+          ELSE
             DO 302 J=IDIMNC+1,ILCHAM
             PCHAMS(J)=PCHAME(J)*XLAP2D(J,IPUISX,INDICE)
   302       CONTINUE
-	  ENDIF
+          ENDIF
 C
         ELSEIF (IPUISX.LE.2*JPUILA) THEN
           IPUIS2=IPUISX/2
 C
           IF (IPUISX.EQ.2*IPUIS2) THEN
 C
-	    IF (LLMLAM) THEN
+            IF (LLMLAM) THEN
               DO 3030 JN=1,ITRONC
-	      DO 3030 JIND=NOZPAR(2*JN+3,IRANGC)+4,NOZPAR(2*JN+4,IRANGC)
-	      IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
+              DO 3030 JIND=NOZPAR(2*JN+3,IRANGC)+4,NOZPAR(2*JN+4,IRANGC)
+              IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
               IM=IOFF/4
-	      INDLAP=((JN-1)*JPXTRO)+IM
-	      PCHAMS(JIND)=PCHAME(JIND)*XLAP2DA(INDLAP,IPUIS2,INDICE)**2
+              INDLAP=((JN-1)*JPXTRO)+IM
+              PCHAMS(JIND)=PCHAME(JIND)*XLAP2DA(INDLAP,IPUIS2,INDICE)**2
  3030         CONTINUE
-	    ELSE
+            ELSE
               DO 303 J=IDIMNC+1,ILCHAM
               PCHAMS(J)=PCHAME(J)*XLAP2D(J,IPUIS2,INDICE)**2
   303         CONTINUE
@@ -382,14 +404,14 @@ C
             IF (LLMLAM) THEN
               DO 3040 JN=1,ITRONC
               DO 3040 JIND=NOZPAR(2*JN+3,IRANGC)+4,NOZPAR(2*JN+4,IRANGC)     
-	      IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
+              IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
               IM=IOFF/4
               INDLAP=((JN-1)*JPXTRO)+IM
               PCHAMS(JIND)=PCHAME(JIND)*XLAP2DA(INDLAP,JPUILA,INDICE)
      S                *XLAP2DA(INDLAP,IPUISX-JPUILA,INDICE)
  3040         CONTINUE
-	    ELSE
-	      DO 304 J=IDIMNC+1,ILCHAM
+            ELSE
+              DO 304 J=IDIMNC+1,ILCHAM
               PCHAMS(J)=PCHAME(J)*XLAP2D(J,JPUILA,INDICE)
      S                *XLAP2D(J,IPUISX-JPUILA,INDICE)
   304         CONTINUE
@@ -402,16 +424,16 @@ C
 C
           IF (IPUISX.EQ.IRAPOR*IPUISR) THEN
 C 
-	    IF (LLMLAM) THEN
+            IF (LLMLAM) THEN
               DO 3050 JN=1,ITRONC
               DO 3050 JIND=NOZPAR(2*JN+3,IRANGC)+4,NOZPAR(2*JN+4,IRANGC)
-	      IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
+              IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
               IM=IOFF/4
               INDLAP=((JN-1)*JPXTRO)+IM
               PCHAMS(JIND)=PCHAME(JIND)*
      S            XLAP2DA(INDLAP,IPUISR,INDICE)**IRAPOR
  3050         CONTINUE
-	    ELSE
+            ELSE
               DO 305 J=IDIMNC+1,ILCHAM
               PCHAMS(J)=PCHAME(J)*XLAP2D(J,IPUISR,INDICE)**IRAPOR
   305         CONTINUE
@@ -419,21 +441,21 @@ C
 C 
           ELSE
 C
-	    IF (LLMLAM) THEN
+            IF (LLMLAM) THEN
               DO 3060 JN=1,ITRONC
-	      DO 3060 JIND=NOZPAR(2*JN+3,IRANGC)+4,NOZPAR(2*JN+4,IRANGC)
-	      IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
+              DO 3060 JIND=NOZPAR(2*JN+3,IRANGC)+4,NOZPAR(2*JN+4,IRANGC)
+              IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
               IM=IOFF/4
               INDLAP=((JN-1)*JPXTRO)+IM
               PCHAMS(JIND)=PCHAME(JIND)*
      S                   XLAP2DA(INDLAP,IPUISX-JPUILA*(IRAPOR-1),INDICE)
- 3060	       CONTINUE 
-	    ELSE
+ 3060         CONTINUE 
+            ELSE
               DO 306 J=IDIMNC+1,ILCHAM
               PCHAMS(J)=PCHAME(J)*XLAP2D(J,JPUILA,INDICE)**(IRAPOR-1)
      S                *XLAP2D(J,IPUISX-JPUILA*(IRAPOR-1),INDICE)
   306         CONTINUE
-	    ENDIF
+            ENDIF
 C
           ENDIF
 C

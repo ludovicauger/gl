@@ -124,11 +124,11 @@
         WRITE(NOUT,'(10x,a,L5)') 
      &   'Including TOVS-obs ?  LTOVSF  = ',LTOVSF(JSLOT)
         WRITE(NOUT,'(10x,a,L5)') 
-     &   'Including ATOVS-obs ? LATOVF  = ',LATOVF(JSLOT)
+     &   'Including LEVEL-1C obs ? LATOVF  = ',LATOVF(JSLOT)
         WRITE(NOUT,'(10x,a,L5)') 
      &   'Including SCAT-obs ?  LSCATF  = ',LSCATF(JSLOT)
         WRITE(NOUT,'(10x,a,L5)') 
-     &   'Including SSMI-obs ?  LSSMIF  = ',LSSMIF(JSLOT)
+     &   'Including SSMI/TRMM-obs ?  LSSMIF  = ',LSSMIF(JSLOT)
         WRITE(NOUT,'(10x,a,L5)') 
      &   'Including GEOS-obs ?  LGEOSF  = ',LGEOSF(JSLOT)
         WRITE(NOUT,'(10x,a,L5)') 
@@ -171,7 +171,7 @@
           endif
         endif
 
-!*          1.1.3       ATOVS OBS.
+!*          1.1.3       LEVEL-1C OBS.
 
         IF(LATOVF(JSLOT)) then
           inquire(file=CATOVIO(JSLOT),exist=LL_file_exist)
@@ -205,7 +205,7 @@
           endif
         endif
 
-!*          1.1.5       SSMI OBS.
+!*          1.1.5       SSMI/TRMM OBS.
 
         IF(LSSMIF(JSLOT)) then
           inquire(file=CSSMIIO(JSLOT),exist=LL_file_exist)
@@ -215,6 +215,10 @@
             CL_bufrfile_in(i_nfiles) = CSSMIIO(JSLOT)
             CALL makeseqno_obsort(NOUT,ISSMI_OFFSET,
      &           bufrfile_in=CSSMIIO(JSLOT:JSLOT))
+          else
+            WRITE(NOUT,'(10x,''File '',a,
+     &           '' was not found on this processor'')') 
+     &           trim(CSSMIIO(JSLOT))
           endif
         endif
 
@@ -340,7 +344,7 @@
           endif
           if (LL_which_fails(3)) then
             WRITE(NOUT,*)
-     &           'ATOVS-obs : # of files found = ',i_cross_check(3)
+     &           'LEVEL-1C obs : # of files found = ',i_cross_check(3)
           endif
           if (LL_which_fails(4)) then
             WRITE(NOUT,*)
@@ -348,7 +352,7 @@
           endif
           if (LL_which_fails(5)) then
             WRITE(NOUT,*)
-     &           'SSMI-obs : # of files found  = ',i_cross_check(5)
+     &           'SSMI/TRMM-obs : # of files found  = ',i_cross_check(5)
           endif
           if (LL_which_fails(6)) then
             WRITE(NOUT,*)

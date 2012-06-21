@@ -86,18 +86,18 @@
             IN=IN1+2*JJ
             ZA=SQRT(REAL((IN+JM)*(IN-JM))/REAL((2*IN+1)*(2*IN-1)))*
      &       (1.+1./REAL(IN))
-            ZB=SQRT(REAL((IN+1+JM)*(IN+1-JM))/REAL((2*IN+3)*(2*IN+
-     &       1)))*
-     &       (1.-1./REAL(IN+1))
+            ZB=SQRT(REAL((IN+1+JM)*(IN+1-JM))
+     &             /REAL((2*IN+3)*(2*IN+1)))
+     &         *(1.-1./REAL(IN+1))
             PVOR(NASN0(IN+1)+JM)=-ZA/ZB*PVOR(NASN0(IN-1)+JM)+
      &       IN*(IN+1)/ZCC/ZB*PZ(NASN0(IN)+JM)
 !      downward recurrence
             IN=IN2-2*JJ
             ZA=SQRT(REAL((IN+JM)*(IN-JM))/REAL((2*IN+1)*(2*IN-1)))*
      &       (1.+1./REAL(IN))
-            ZB=SQRT(REAL((IN+1+JM)*(IN+1-JM))/REAL((2*IN+3)*(2*IN+
-     &       1)))*
-     &       (1.-1./REAL(IN+1))
+            ZB=SQRT(REAL((IN+1+JM)*(IN+1-JM))
+     &             /REAL((2*IN+3)*(2*IN+1)))
+     &         *(1.-1./REAL(IN+1))
             PVOR(NASN0(IN-1)+JM)=-ZB/ZA*PVOR(NASN0(IN+1)+JM)+
      &       IN*(IN+1)/ZCC/ZA*PZ(NASN0(IN)+JM)
           ENDDO

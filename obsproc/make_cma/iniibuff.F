@@ -138,8 +138,8 @@
         WRITE(NOUT,'('' TOVS OBSERVATIONS'')')
         IUNIT  = NTOVSIO(KSLOT)
         CLUNIT = CTOVSIO(KSLOT)
-      ELSEIF(CDFILE.EQ.'ATOV OBS') THEN
-        WRITE(NOUT,'('' ATOVS OBSERVATIONS'')')
+      ELSEIF(CDFILE.EQ.'LEVEL-1C OBS') THEN
+        WRITE(NOUT,'('' LEVEL-1C OBSERVATIONS'')')
         IUNIT  = NATOVIO(KSLOT)
         CLUNIT = CATOVIO(KSLOT)
       ELSEIF(CDFILE.EQ.'SCAT OBS') THEN
@@ -147,7 +147,7 @@
         IUNIT  = NSCATIO(KSLOT)
         CLUNIT = CSCATIO(KSLOT)
       ELSEIF(CDFILE.EQ.'SSMI OBS') THEN
-        WRITE(NOUT,'('' SSMI OBSERVATIONS'')')
+        WRITE(NOUT,'('' SSMI/TRMM OBSERVATIONS'')')
         IUNIT  = NSSMIIO(KSLOT)
         CLUNIT = CSSMIIO(KSLOT)
       ELSEIF(CDFILE.EQ.'GEOS OBS') THEN
@@ -196,7 +196,7 @@
         NCONVIO(KSLOT) = IUNIT
       ELSEIF(CDFILE.EQ.'TOVS OBS') THEN
         NTOVSIO(KSLOT) = IUNIT
-      ELSEIF(CDFILE.EQ.'ATOV OBS') THEN
+      ELSEIF(CDFILE.EQ.'LEVEL-1C OBS') THEN
         NATOVIO(KSLOT) = IUNIT
       ELSEIF(CDFILE.EQ.'SCAT OBS') THEN
         NSCATIO(KSLOT) = IUNIT
@@ -232,7 +232,7 @@
           LCONVF(KSLOT)  = .FALSE.
         ELSEIF(CDFILE.EQ.'TOVS OBS') THEN
           LTOVSF(KSLOT) =.FALSE.
-        ELSEIF(CDFILE.EQ.'ATOV OBS') THEN
+        ELSEIF(CDFILE.EQ.'LEVEL-1C OBS') THEN
           LATOVF(KSLOT) =.FALSE.
         ELSEIF(CDFILE.EQ.'SCAT OBS') THEN
           LSCATF(KSLOT)  = .FALSE.
@@ -264,7 +264,7 @@
           LCONVF(KSLOT)  = .TRUE.
         ELSEIF(CDFILE.EQ.'TOVS OBS') THEN
           LTOVSF(KSLOT) =.TRUE.
-        ELSEIF(CDFILE.EQ.'ATOV OBS') THEN
+        ELSEIF(CDFILE.EQ.'LEVEL-1C OBS') THEN
           LATOVF(KSLOT) =.TRUE.
         ELSEIF(CDFILE.EQ.'SCAT OBS') THEN
           LSCATF(KSLOT)  = .TRUE.
@@ -285,8 +285,8 @@
 
       ILEN = ILENOUT
       LLDDR= .FALSE.
-      CALL BUFRDDR(CDRUN,ZREC,IREC,ILEN,
-     &             LLDDR,IDATE,ITIME    )
+      CALL BUFRDDR(CDRUN,ZREC ,IREC ,ILEN,
+     &             LLDDR,IDATE,ITIME      )
 
       IF(LLDDR)           THEN
         WRITE(NOUT,'('' DDR PRESENT'')')
@@ -298,7 +298,7 @@
         LCODDR(KSLOT) = LLDDR
       ELSEIF(CDFILE.EQ.'TOVS OBS') THEN
         LTVDDR(KSLOT) = LLDDR
-      ELSEIF(CDFILE.EQ.'ATOV OBS') THEN
+      ELSEIF(CDFILE.EQ.'LEVEL-1C OBS') THEN
         LATDDR(KSLOT) = LLDDR
       ELSEIF(CDFILE.EQ.'SCAT OBS') THEN
         LSCDDR(KSLOT) = LLDDR
@@ -326,9 +326,16 @@
       ENDIF
 
 !*          1.3         DATE/TIME CHECKING
+!
+!                       NOTE: NOT TO BE DONE ANYMORE DUE TO
+!                             YEAR 2000 PROBLEMS, AND ALSO
+!                             IT IS NOT THAT IMPORTANT SINCE 
+!                             EVERY BUFR REPORT DATE/TIME IS CHECKED
+!                             LATER ON
+!
 
-      IDTANA =MOD(NANDAT,1000000)
-      ITMANA =NANTIM
+!     IDTANA =MOD(NANDAT,1000000)
+!     ITMANA =NANTIM
 
 !*          1.3.1       DDR PRESENT
 
@@ -338,169 +345,169 @@
 !                       AGREE WITH ANALYSIS DATE TIME, AND
 !                       MODIFY DATE AND TIME (IMPORATNT FOR 4D)
 
-        DO JTIM = 0 , NO6HTSL*IFREQ , IFREQ
-          ITMANA = NANTIM + JTIM*10000
-          CALL MODDTTM(IDTANA,ITMANA)
-          IF(IDATE.EQ.IDTANA.AND.ITIME.EQ.ITMANA/100)   THEN
-            CALL RESETDT(IDTANA,ITMANA)
+!       DO JTIM = 0 , NO6HTSL*IFREQ , IFREQ
+!         ITMANA = NANTIM + JTIM*10000
+!         CALL MODDTTM(IDTANA,ITMANA)
+!         IF(IDATE.EQ.IDTANA.AND.ITIME.EQ.ITMANA/100)   THEN
+!           CALL RESETDT(IDTANA,ITMANA)
             IF(LBUFERIO)        THEN
               GO TO 150
             ELSE
               GO TO 140
             ENDIF
-          ENDIF
-        ENDDO
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIIBUFF'')')
-        WRITE(NOUT,'('' DATE AND TIME IN BUFR FILE DDR'',
-     &   '' DO NOT AGREE WITH ANALYSIS'',
-     &   '' DATE AND TIME'')')
-        WRITE(NOUT,'('' FILE NAME     = '',A)')   CLUNIT
-        WRITE(NOUT,'('' BUFR DATE     = '',I10)') IDATE
-        WRITE(NOUT,'('' ANALYSIS DATE = '',I10)') NANDAT
-        WRITE(NOUT,'('' BUFR TIME     = '',I10)') ITIME
-        WRITE(NOUT,'('' ANALYSIS TIME = '',I10)') NANTIM
-        CALL ENDRUN
+!         ENDIF
+!       ENDDO
+!       WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIIBUFF'')')
+!       WRITE(NOUT,'('' DATE AND TIME IN BUFR FILE DDR'',
+!    &   '' DO NOT AGREE WITH ANALYSIS'',
+!    &   '' DATE AND TIME'')')
+!       WRITE(NOUT,'('' FILE NAME     = '',A)')   CLUNIT
+!       WRITE(NOUT,'('' BUFR DATE     = '',I10)') IDATE
+!       WRITE(NOUT,'('' ANALYSIS DATE = '',I10)') NANDAT
+!       WRITE(NOUT,'('' BUFR TIME     = '',I10)') ITIME
+!       WRITE(NOUT,'('' ANALYSIS TIME = '',I10)') NANTIM
+!       CALL ENDRUN
 
 !*          1.3.2       DDR NOT PRESENT
 
-      ELSE
+!     ELSE
 
 !*          1.3.2.1     REWIND THE FILE
 
-        ILENIN   = NBUCDL
-        ILENOUT  = ILENIN
-        IUNITS   = 0
-        IORQTYP  = NIORQTYP(41)
-        CLFILEN  = 'BUFR'
-        IFILETYP = NFILETYP( 3)
-        CALL IOREQI(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &   IREC,ILENIN,ILENOUT,IUNITS)
+!       ILENIN   = NBUCDL
+!       ILENOUT  = ILENIN
+!       IUNITS   = 0
+!       IORQTYP  = NIORQTYP(41)
+!       CLFILEN  = 'BUFR'
+!       IFILETYP = NFILETYP( 3)
+!       CALL IOREQI(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
+!    &   IREC,ILENIN,ILENOUT,IUNITS)
 !    1              ZREC,ILENIN,ILENOUT,IUNITS)
 
 !*          1.3.2.2     READ UNIT (ASSUME THAT IT IS BUFR FILE)
 
- 1322   CONTINUE
-        ILENIN   = NPBFLI
-        ILENOUT  = ILENIN
-        IUNITS   = 0
-        IORQTYP  = NIORQTYP(11)
-        CLFILEN  = 'BUFR'
-        IFILETYP = NFILETYP( 3)
-        CALL IOREQI(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &   IREC,ILENIN,ILENOUT,IUNITS)
+!1322   CONTINUE
+!       ILENIN   = NPBFLI
+!       ILENOUT  = ILENIN
+!       IUNITS   = 0
+!       IORQTYP  = NIORQTYP(11)
+!       CLFILEN  = 'BUFR'
+!       IFILETYP = NFILETYP( 3)
+!       CALL IOREQI(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
+!    &   IREC,ILENIN,ILENOUT,IUNITS)
 !    1              ZREC,ILENIN,ILENOUT,IUNITS)
 
 !*          1.3.3.3     UNIT STATUS
 
-        IF(IUNITS.NE.-1)           THEN
-          WRITE(NOUT,'(''0SUBROUTINE INIIBUFF'')')
-          IF(CDFILE.EQ.'CONV OBS')      THEN
-            LCONVF(KSLOT)  = .FALSE.
-            WRITE(NOUT,'('' CONVENTIONAL OBS. FILE'',
-     &       '' HAS NO BUFR MESSAGE'')')
-          ELSEIF(CDFILE.EQ.'TOVS OBS') THEN
-            LTOVSF(KSLOT) =.FALSE.
-            WRITE(NOUT,'('' TOVS OBS. FILE '',
-     &       '' HAS NO BUFR MESSAGE'')')
-          ELSEIF(CDFILE.EQ.'ATOV OBS') THEN
-            LATOVF(KSLOT) =.FALSE.
-            WRITE(NOUT,'('' ATOVS OBS. FILE '',
-     &       '' HAS NO BUFR MESSAGE'')')
-          ELSEIF(CDFILE.EQ.'SCAT OBS') THEN
-            LSCATF(KSLOT)  = .FALSE.
-            WRITE(NOUT,'('' SCAT OBS. FILE '',
-     &       '' HAS NO BUFR MESSAGE'')')
-          ELSEIF(CDFILE.EQ.'SSMI OBS') THEN
-            LSSMIF(KSLOT)  = .FALSE.
-            WRITE(NOUT,'('' SSMI OBS. FILE '',
-     &       '' HAS NO BUFR MESSAGE'')')
-          ELSEIF(CDFILE.EQ.'GEOS OBS') THEN
-            LGEOSF(KSLOT)  = .FALSE.
-            WRITE(NOUT,'('' GEOS OBS. FILE '',
-     &       '' HAS NO BUFR MESSAGE'')')
-          ELSEIF(CDFILE.EQ.'AUX1 OBS') THEN
-            LAUXBF(KSLOT)  = .FALSE.
-            WRITE(NOUT,'('' AUX. OBS. FILE '',
-     &       '' HAS NO BUFR MESSAGE'')')
-          ELSEIF(CDFILE.EQ.'F.B. OBS') THEN
-            LFDBBF  = .FALSE.
-            WRITE(NOUT,'('' FEEDBACK AUX. OBS. FILE '',
-     &       '' HAS NO BUFR MESSAGE'')')
-          ELSEIF(CDFILE.EQ.'TEMP. BF') THEN
-            LTEMBF  = .FALSE.
-            WRITE(NOUT,'('' TEMPORARY BUFR FILE '',
-     &       '' HAS NO BUFR MESSAGE'')')
-          ENDIF
-          WRITE(NOUT,'('' UNIT STATUS: '',I10)')    IUNITS
-          ILENIN   = NPBFLI
-          ILENOUT  = ILENIN
-          IUNITS   = 0
-          IORQTYP  = NIORQTYP(31)
-          CLFILEN  = 'BUFR'
-          IFILETYP = NFILETYP( 3)
-          CALL IOREQI(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &     IREC,ILENIN,ILENOUT,IUNITS)
+!       IF(IUNITS.NE.-1)           THEN
+!         WRITE(NOUT,'(''0SUBROUTINE INIIBUFF'')')
+!         IF(CDFILE.EQ.'CONV OBS')      THEN
+!           LCONVF(KSLOT)  = .FALSE.
+!           WRITE(NOUT,'('' CONVENTIONAL OBS. FILE'',
+!    &       '' HAS NO BUFR MESSAGE'')')
+!         ELSEIF(CDFILE.EQ.'TOVS OBS') THEN
+!           LTOVSF(KSLOT) =.FALSE.
+!           WRITE(NOUT,'('' TOVS OBS. FILE '',
+!    &       '' HAS NO BUFR MESSAGE'')')
+!         ELSEIF(CDFILE.EQ.'ATOV OBS') THEN
+!           LATOVF(KSLOT) =.FALSE.
+!           WRITE(NOUT,'('' ATOVS OBS. FILE '',
+!    &       '' HAS NO BUFR MESSAGE'')')
+!         ELSEIF(CDFILE.EQ.'SCAT OBS') THEN
+!           LSCATF(KSLOT)  = .FALSE.
+!           WRITE(NOUT,'('' SCAT OBS. FILE '',
+!    &       '' HAS NO BUFR MESSAGE'')')
+!         ELSEIF(CDFILE.EQ.'SSMI OBS') THEN
+!           LSSMIF(KSLOT)  = .FALSE.
+!           WRITE(NOUT,'('' SSMI/TRMM OBS. FILE '',
+!    &       '' HAS NO BUFR MESSAGE'')')
+!         ELSEIF(CDFILE.EQ.'GEOS OBS') THEN
+!           LGEOSF(KSLOT)  = .FALSE.
+!           WRITE(NOUT,'('' GEOS OBS. FILE '',
+!    &       '' HAS NO BUFR MESSAGE'')')
+!         ELSEIF(CDFILE.EQ.'AUX1 OBS') THEN
+!           LAUXBF(KSLOT)  = .FALSE.
+!           WRITE(NOUT,'('' AUX. OBS. FILE '',
+!    &       '' HAS NO BUFR MESSAGE'')')
+!         ELSEIF(CDFILE.EQ.'F.B. OBS') THEN
+!           LFDBBF  = .FALSE.
+!           WRITE(NOUT,'('' FEEDBACK AUX. OBS. FILE '',
+!    &       '' HAS NO BUFR MESSAGE'')')
+!         ELSEIF(CDFILE.EQ.'TEMP. BF') THEN
+!           LTEMBF  = .FALSE.
+!           WRITE(NOUT,'('' TEMPORARY BUFR FILE '',
+!    &       '' HAS NO BUFR MESSAGE'')')
+!         ENDIF
+!         WRITE(NOUT,'('' UNIT STATUS: '',I10)')    IUNITS
+!         ILENIN   = NPBFLI
+!         ILENOUT  = ILENIN
+!         IUNITS   = 0
+!         IORQTYP  = NIORQTYP(31)
+!         CLFILEN  = 'BUFR'
+!         IFILETYP = NFILETYP( 3)
+!         CALL IOREQI(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
+!    &     IREC,ILENIN,ILENOUT,IUNITS)
 !    1                 ZREC,ILENIN,ILENOUT,IUNITS)
-          GO TO 2
-        ENDIF
+!         GO TO 2
+!       ENDIF
 
 !*          1.3.2.4     CRACK BUFR SECTIONS AND GET TIME PARAM.
 
-        IERR=0
-        LLFAIL = .FALSE.
-        CALL EXPBUFSC(IREPUQN,IREC,ZREC,ILENOUT,
-     &   ISUP,ISEC0,ISEC1,ISEC2,
-     &   LLFAIL,IERR               )
-        IF(IERR.NE.0)       THEN
-          IF(IREPUQN.LE.ILIM) THEN
-            WRITE(NOUT,'(''0WARNING IN SUBROUTINE INIIBUFF'')')
-            WRITE(NOUT,'('' CAN NOT CRACK BUFR SECTIONS'')')
-            WRITE(NOUT,'('' WILL TRY NEXT ONE'')')
-            GO TO 1322
-          ELSE
-            WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIIBUFF'')')
-            WRITE(NOUT,'('' '',I2,'' BUFR REPORTS TRIED'',
-     &       '' AND GAVE UP'')') ILIM
-            CALL ENDRUN
-          ENDIF
-        ENDIF
+!       IERR=0
+!       LLFAIL = .FALSE.
+!       CALL EXPBUFSC(IREPUQN,IREC,ZREC,ILENOUT,
+!    &   ISUP,ISEC0,ISEC1,ISEC2,
+!    &   LLFAIL,IERR               )
+!       IF(IERR.NE.0)       THEN
+!         IF(IREPUQN.LE.ILIM) THEN
+!           WRITE(NOUT,'(''0WARNING IN SUBROUTINE INIIBUFF'')')
+!           WRITE(NOUT,'('' CAN NOT CRACK BUFR SECTIONS'')')
+!           WRITE(NOUT,'('' WILL TRY NEXT ONE'')')
+!           GO TO 1322
+!         ELSE
+!           WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIIBUFF'')')
+!           WRITE(NOUT,'('' '',I2,'' BUFR REPORTS TRIED'',
+!    &       '' AND GAVE UP'')') ILIM
+!           CALL ENDRUN
+!         ENDIF
+!       ENDIF
 
-        IDATE  =ISEC1(NS1011)+ISEC1(NS1010)*100+ISEC1(NS1009)*10000
-        IHRBF  =ISEC1(NS1012)+IYMD2C(IDATE)*NHOUPDAY
-        IDTANA =MOD(NANDAT,1000000)
-        ITMANA =NANTIM
+!       IDATE  =ISEC1(NS1011)+ISEC1(NS1010)*100+ISEC1(NS1009)*10000
+!       IHRBF  =ISEC1(NS1012)+IYMD2C(IDATE)*NHOUPDAY
+!       IDTANA =MOD(NANDAT,1000000)
+!       ITMANA =NANTIM
 
 !*          1.3.2.5     MODIFY DATE AND TIME (IMPORTANT FOR 4D)
 
-        DO JTIM = 0 , NO6HTSL*IFREQ , IFREQ
-          ITMANA = NANTIM + JTIM*10000
-          CALL MODDTTM(IDTANA,ITMANA)
-          IHRANA =ITMANA/10000+IYMD2C(IDTANA)*NHOUPDAY
-          IF(IABS(IHRANA-IHRBF).LE.IFREQ)          THEN
-            CALL RESETDT(IDTANA,ITMANA)
-            GO TO 140
-          ENDIF
-        ENDDO
-        IF(LCANARI.OR.L3DVAR.OR..NOT.LMPP)          THEN
-          WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIIBUFF'')')
-          WRITE(NOUT,'('' BUFR DATE AND TIME ARE MORE THAN ''
-     &     ,I2,/,'' HOURS DIFFERENT FROM ANALYSIS DATE AND TIME'')')
-     &     IFREQ
-          WRITE(NOUT,'('' FILE NAME    = '',A)')   CLUNIT
-          WRITE(NOUT,'('' BUFR DATE    = '',I10)') IDATE
-          WRITE(NOUT,'('' ANALYSIS DATE= '',I10)') NANDAT
-          WRITE(NOUT,'('' BUFR HOUR    = '',I10)') ISEC1(NS1012)
-          WRITE(NOUT,'('' ANALYSIS TIME= '',I10)') NANTIM
-          CALL ENDRUN
-        ELSE
-          WRITE(NOUT,'('' BUFR AND ANALYSIS DATE AND TIME ARE'',
-     &     '' NOT COMPARED'')')
-          WRITE(NOUT,'('' FILE NAME    = '',A)')   CLUNIT
-          WRITE(NOUT,'('' BUFR DATE    = '',I10)') IDATE
-          WRITE(NOUT,'('' ANALYSIS DATE= '',I10)') NANDAT
-          WRITE(NOUT,'('' BUFR HOUR    = '',I10)') ISEC1(NS1012)
-          WRITE(NOUT,'('' ANALYSIS TIME= '',I10)') NANTIM
-        ENDIF
+!       DO JTIM = 0 , NO6HTSL*IFREQ , IFREQ
+!         ITMANA = NANTIM + JTIM*10000
+!         CALL MODDTTM(IDTANA,ITMANA)
+!         IHRANA =ITMANA/10000+IYMD2C(IDTANA)*NHOUPDAY
+!         IF(IABS(IHRANA-IHRBF).LE.IFREQ)          THEN
+!           CALL RESETDT(IDTANA,ITMANA)
+!           GO TO 140
+!         ENDIF
+!       ENDDO
+!       IF(LCANARI.OR.L3DVAR.OR..NOT.LMPP)          THEN
+!         WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIIBUFF'')')
+!         WRITE(NOUT,'('' BUFR DATE AND TIME ARE MORE THAN ''
+!    &     ,I2,/,'' HOURS DIFFERENT FROM ANALYSIS DATE AND TIME'')')
+!    &     IFREQ
+!         WRITE(NOUT,'('' FILE NAME    = '',A)')   CLUNIT
+!         WRITE(NOUT,'('' BUFR DATE    = '',I10)') IDATE
+!         WRITE(NOUT,'('' ANALYSIS DATE= '',I10)') NANDAT
+!         WRITE(NOUT,'('' BUFR HOUR    = '',I10)') ISEC1(NS1012)
+!         WRITE(NOUT,'('' ANALYSIS TIME= '',I10)') NANTIM
+!         CALL ENDRUN
+!       ELSE
+!         WRITE(NOUT,'('' BUFR AND ANALYSIS DATE AND TIME ARE'',
+!    &     '' NOT COMPARED'')')
+!         WRITE(NOUT,'('' FILE NAME    = '',A)')   CLUNIT
+!         WRITE(NOUT,'('' BUFR DATE    = '',I10)') IDATE
+!         WRITE(NOUT,'('' ANALYSIS DATE= '',I10)') NANDAT
+!         WRITE(NOUT,'('' BUFR HOUR    = '',I10)') ISEC1(NS1012)
+!         WRITE(NOUT,'('' ANALYSIS TIME= '',I10)') NANTIM
+!       ENDIF
       ENDIF
 
 !*          1.4         REWIND THE FILE

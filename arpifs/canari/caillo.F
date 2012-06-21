@@ -13,9 +13,9 @@
      &            NDRIBU   ,NDRBCD   ,NBATHY   ,NTESAC   ,NTEMP    ,
      &            NLDTCD   ,NSHTCD   ,NTDROP   ,NMBTMP   ,NSIMTE   ,
      &            NPILOT   ,NLDPCD   ,NSHPCD   ,NWPPCD   ,NSATEM   ,
-     &            NSTMCD   ,NSTOVS   ,NGTSTB   ,NPAOB    ,NPABCD   ,
-     &            NSCATT   ,NSCAT1   ,NSCAT2   ,NSCAT3   ,NRARAD   ,
-     &            NRARA1
+     &            NSTMCD   ,NGTHR1   ,NGTHR2   ,NGTHRB   ,NPAOB    ,
+     &            NPABCD   ,NSCATT   ,NSCAT1   ,NSCAT2   ,NSCAT3   ,
+     &            NRARAD   ,NRARA1
       USE QACOBS   , ONLY : OBNLAT   ,OBSLAT   ,OBWLON   ,OBELON
       USE QACTDO   , ONLY : LADSY1   ,LADSY2   ,LADSY3   ,LADSY4   ,
      &            LADAI1   ,LADAI2   ,LADAI3   ,LADSB1   ,LADSB2   ,
@@ -111,8 +111,8 @@
       ELSEIF ( KTYPO.EQ.NSATEM ) THEN
 
         IF ( ( KTYPM.EQ.NSTMCD.AND.LADST1 ) .OR.
-     &   ( KTYPM.EQ.NGTSTB.AND.LADST2 ) .OR.
-     &   ( KTYPM.EQ.NSTOVS.AND.LADST3 )      ) IMES = 1
+     &       ( (KTYPM.EQ.NGTHR1.OR.KTYPM.EQ.NGTHR2).AND.LADST2 ) .OR.
+     &       ( KTYPM.EQ.NGTHRB.AND.LADST3 )      ) IMES = 1
 
 !  - 1.8 -  Categorie NPAOB
 !           ---------------

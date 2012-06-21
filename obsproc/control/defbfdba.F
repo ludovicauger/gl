@@ -45,7 +45,8 @@
       USE COMBUFR  , ONLY : LCONVF   ,LTOVSF   ,LATOVF   ,LSCATF   ,
      &            LSSMIF   ,LGEOSF   ,LAUXBF   ,LFDBBF   ,LTEMBF   ,
      &            LBUFRFC  ,LBIGVALU ,LSPEEDUP ,LBOPRPRO ,LIBUFMER ,
-     &            LOBUFMER ,LBSSPLIT ,LBSCOMPR ,LBFCFAIL
+     &            LOBUFMER ,LBSSPLIT ,LBSCOMPR ,LBFCFAIL ,LBIGVALUE,
+     &            NBUFCPKT ,NMXBSTN
       USE YOMSIM   , ONLY : LSIMULF
       USE YOMMKCMA , ONLY : LNOEDGES ,LSURPR   ,LZTCONS  ,LSPEHUM  ,
      &            LQERRFRH ,LQERRFT  ,LQERRFP  ,LSINOSOL
@@ -73,12 +74,20 @@
      &            LFBDBLEV ,LFBDEVE2 ,LFBDSTAT ,LFBDQCCO ,LNEWQCCO ,
      &            LFBDDEPT ,LFBDFGDE ,LFBDANDE ,LFBDUIDE ,LFBDUHDE ,
      &            LFBDULID ,LFBDULFD ,LFBDSIDE ,LFBDFIDE ,LEMULDEP ,
-     &            LFEEDTPR ,LFEEDTP  ,LTHPWTOG ,LFEEDRA  ,LPRESAFB ,
-     &            LPREASFB ,LSTO1DVT ,LPRESSFB ,LPRESCFB ,LSINGFBF ,
+     &            LFEEDTPR ,LFEEDTP  ,LTHPWTOG ,LFEEDRA  ,
+     &            LPRESAFB ,LNEWSTTPD,LPRESABI ,LPRESASD ,LPRESAFG ,
+     &                      LTO1DVF  ,LTO1DSF  ,LTO1DUF  ,LTOBICF  ,
+     &            LPREASFB ,LPREASBI ,LPREASSD ,LPREASFG ,
+     &                      LAT1DVF  ,LAT1DSF  ,LAT1DUF  ,LATBICF  ,
+     &            LSTO1DVT ,
+     &            LPRESSFB ,LNEWSTSPD,LPRESSFD ,LPRESSBI ,LSS1DUF  ,
+     &                      LSS1DSF  , LSS1DVCF ,LSS1DVF  ,
+     &            LPRESCFB ,LSINGFBF ,
      &            LNEWSFES ,LNEWFLST ,LNBUFRTB ,LBITSHIF ,LBUFRCOM ,
-     &            LTOVSCOM ,LSSMICOM ,LSCATCOM ,LFDBKMUP ,LFDBKOCC ,
+     &            LFDBKMUP ,LFDBKOCC ,
      &            LFDBKDTC ,LFDBKPOC ,LFDBKSIC ,LFBDERRS ,LFBDFIER ,
-     &            LFBDOBER ,LFBDPEER ,LFBDREER ,LFBDFGER
+     &            LFBDOBER ,LFBDPEER ,LFBDREER ,LFBDFGER ,
+     &            LAIREPSQ ,LSATOBSQ
       USE PARDIA   , ONLY : JPMXSRLL
       USE COMDIA   , ONLY : LOPRCMA  ,LOPRBUFR ,LDATCO   ,LCONVER  ,
      &            LCONTEP  ,LRMS     ,RDINLAT  ,RDISLAT  ,RDIWLON  ,
@@ -271,10 +280,12 @@
 
       NO1DVLV  = 40
       NO1DVVA  =  5
+      IO1DVVA  =  NO1DVVA
       NO1DVSLV = 16
 
       NO1DVLVA = 40
       NO1DVVAA =  5
+      IO1DVVAA =  NO1DVVAA
       NO1DVSLVA= 16
 
       NO1DVLVS = 40
@@ -295,13 +306,14 @@
 
 !*          1.12   BUFR FORMAT CHECKING
 
-      LBUFRFC = .TRUE.
-      LBFCFAIL= .TRUE.
-      LBIGVALU= .FALSE.
-      LSPEEDUP= .TRUE.
-      LBSSPLIT= .FALSE.
-      LBSCOMPR= .FALSE.
-      LBOPRPRO= .FALSE.
+      LBUFRFC  = .TRUE.
+      LBFCFAIL = .TRUE.
+      LBIGVALU = .FALSE.
+      LBIGVALUE= .TRUE.
+      LSPEEDUP = .TRUE.
+      LBSSPLIT = .FALSE.
+      LBSCOMPR = .FALSE.
+      LBOPRPRO = .FALSE.
 
 !*          1.13   CMA/BUFR OBS. MEMORY RESIDENT
 
@@ -356,10 +368,34 @@
       LFEEDRA  = .TRUE.
 
       LPRESAFB = .TRUE.
+      LNEWSTTPD= .FALSE.
+      LPRESABI = .TRUE.
+      LPRESASD = .TRUE.
+      LPRESAFG = .TRUE.
+      LTO1DVF  = .TRUE.
+      LTO1DSF  = .TRUE.
+      LTO1DUF  = .TRUE.
+      LTOBICF  = .TRUE.
+
       LPREASFB = .TRUE.
+      LPREASBI = .FALSE.
+      LPREASSD = .FALSE.
+      LPREASFG = .FALSE.
+      LAT1DVF  = .FALSE.
+      LAT1DSF  = .FALSE.
+      LAT1DUF  = .FALSE.
+      LATBICF  = .TRUE.
+
       LSTO1DVT = .FALSE.
 
       LPRESSFB = .FALSE.
+      LNEWSTSPD= .FALSE.
+      LPRESSFD = .TRUE.
+      LPRESSBI = .TRUE.
+      LSS1DUF  = .TRUE.
+      LSS1DSF  = .TRUE.
+      LSS1DVCF = .TRUE.
+      LSS1DVF  = .TRUE.
 
       LPRESCFB = .TRUE.
 
@@ -371,9 +407,6 @@
       LBITSHIF = .TRUE.
 
       LBUFRCOM = .FALSE.
-      LTOVSCOM = .FALSE.
-      LSSMICOM = .FALSE.
-      LSCATCOM = .FALSE.
 
       LFDBKMUP = .TRUE.
       LFDBKOCC = .TRUE.
@@ -387,6 +420,9 @@
       LFBDPEER = .TRUE.
       LFBDREER = .TRUE.
       LFBDFGER = .TRUE.
+
+      LAIREPSQ = .FALSE.
+      LSATOBSQ = .FALSE.
 !*
 !-----------------------------------------------------------------------
 
@@ -462,7 +498,13 @@
 
 !*          5.0.2.1CENTURY DAY
 
-      NANCDY = IYMD2C(NANDAT)
+      IRET   = 0
+      NANCDY = IYMD2CD(NANDAT,IRET)
+      IF(IRET.NE.0)     THEN
+        WRITE(NOUT,'(''0DEFBFDBA; ERROR: '',I10,
+     &               '' IN IYMD2CD'')') IRET
+        CALL ENDRUN
+      ENDIF
 
 !*          5.0.2.2ANALYSIS HOUR AND MINUTE
 
@@ -592,12 +634,34 @@
         CALL ENDRUN
       ENDIF
 
-!*          5.8    CHECK FOR VALID PRESENCE OF OPTIONAL HEADERS FOR
-!                  TOVS/SSMI/ATOVS
+!*          5.8    CHECK FOR (TOVS/ATOVS) NO. OF 1D VAR
+!                  UPPERAIR VARIABLES
+
+      IF(NO1DVVA.GT.IO1DVVA) THEN
+        WRITE(NOUT,'(''0WARNING IN DEFBFDBA'')')
+        WRITE(NOUT,'('' NO. OF TOVS 1D VAR VARIABLES         :'',I5)')
+     &                  NO1DVVA
+        WRITE(NOUT,'('' EXPECTED NO. OF TOVS 1D VAR VARIABLES:'',I5)')
+     &                  IO1DVVA
+        WRITE(NOUT,'('' THEREFORE IT MAY NOT DO IT CORRECTLY'')')
+        WRITE(NOUT,'('' OZONE NOT ACCOUNTED FOR CORRECTLY'')')
+      ENDIF
+      IF(NO1DVVAA.GT.IO1DVVAA) THEN
+        WRITE(NOUT,'(''0WARNING IN DEFBFDBA'')')
+        WRITE(NOUT,'('' NO. OF ATOVS 1D VAR VARIABLES         :'',I5)')
+     &                  NO1DVVAA
+        WRITE(NOUT,'('' EXPECTED NO. OF ATOVS 1D VAR VARIABLES:'',I5)')
+     &                  IO1DVVAA
+        WRITE(NOUT,'('' THEREFORE IT MAY NOT DO IT CORRECTLY'')')
+        WRITE(NOUT,'('' OZONE NOT ACCOUNTED FOR CORRECTLY'')')
+      ENDIF
+
+!*          5.9    CHECK FOR VALID PRESENCE OF OPTIONAL HEADERS FOR
+!                  TOVS/SSMI/TRMM/LEVEL-1C
 
       LLMPROF = LMODPRF.AND.LMPSATEM
 
-!*          5.8.1  TOVS
+!*          5.9.1  TOVS
 
       IF(LTOVSOH)           THEN
         IF(.NOT.LTOPASS.AND.
@@ -625,7 +689,7 @@
         ENDIF
       ENDIF
 
-!*          5.8.2  SSMI
+!*          5.9.2  SSMI/TRMM
 
       IF(LSSMIOH)           THEN
         IF(.NOT.LSSPASS.AND.
@@ -634,8 +698,8 @@
      &   .NOT.LSS1DUL.AND.
      &   .NOT.LLMPROF     ) THEN
           WRITE(NOUT,'(''0INVALID REQUEST'')')
-          WRITE(NOUT,'('' SSMI EXTENDED OPTIONAL HEADER ASKED FOR'',
-     &     '' WITHOUT THE CONTENT'')')
+          WRITE(NOUT,'('' SSMI/TRMM EXTENDED OPTIONAL HEADER'',
+     &     '' ASKED FOR WITHOUT THE CONTENT'')')
           CALL ENDRUN
         ENDIF
       ELSE
@@ -645,13 +709,13 @@
      &   LSS1DUL.OR.
      &   LLMPROF    )       THEN
           WRITE(NOUT,'(''0INVALID REQUEST'')')
-          WRITE(NOUT,'('' SSMI EXTENDED OPTIONAL HEADER NOT ASKED'',
-     &     '' FOR, BUT THE CONTENT IS'')')
+          WRITE(NOUT,'('' SSMI EXTENDED OPTIONAL HEADER'',
+     &     '' NOT ASKED FOR, BUT THE CONTENT IS'')')
           CALL ENDRUN
         ENDIF
       ENDIF
 
-!*          5.8.3  ATOVS
+!*          5.9.3  LEVEL-1C
 
       IF(LATOVOH)           THEN
         IF(.NOT.LATPASS.AND.
@@ -661,7 +725,7 @@
      &   .NOT.LATBICO.AND.
      &   .NOT.LLMPROF     ) THEN
           WRITE(NOUT,'(''0INVALID REQUEST'')')
-          WRITE(NOUT,'('' ATOVS EXTENDED OPTIONAL HEADER ASKED FOR'',
+          WRITE(NOUT,'('' LEVEL-1C EXTENDED OPTIONAL HEADER ASKED FOR'',
      &     '' WITHOUT THE CONTENT'')')
           CALL ENDRUN
         ENDIF
@@ -673,10 +737,70 @@
      &   LATBICO.OR.
      &   LLMPROF    )       THEN
           WRITE(NOUT,'(''0INVALID REQUEST'')')
-          WRITE(NOUT,'('' ATOVS EXTENDED OPTIONAL HEADER NOT ASKED'',
+          WRITE(NOUT,'('' LEVEL-1C EXTENDED OPTIONAL HEADER NOT ASKED'',
      &     '' FOR, BUT THE CONTENT IS'')')
           CALL ENDRUN
         ENDIF
+      ENDIF
+
+!*          5.9.4  BUFR COMPRESSION (ONLY SATELLITE AND AIRCRAFT ARE
+!                  FULLY PREPARED FOR COMPRESSION); PRIMITIVE CHECK
+
+      IF(LBUFRCOM)    THEN
+        DO JC = 0 , NMXBSTN
+          IF(NBUFCPKT(JC).GT.1)   THEN
+            LLAIREP = .FALSE.
+            LLSATOB = .FALSE.
+            LLSATEM = .FALSE.
+            LLERSSM = .FALSE.
+!
+            IF(JC.EQ.  0.OR.JC.EQ. 51.OR.JC.EQ. 53.OR.
+     &         JC.EQ. 54.OR.JC.EQ. 55             .OR.
+     &         JC.EQ. 61.OR.JC.EQ. 62.OR.JC.EQ. 65.OR.
+     &         JC.EQ. 71.OR.JC.EQ. 72.OR.JC.EQ. 75.OR.
+     &         JC.EQ.129                              ) LLSATEM= .TRUE.
+!
+            IF(JC.EQ. 82.OR.JC.EQ. 87                ) THEN
+              IF(LSATOBSQ) THEN
+                                                       LLSATOB = .TRUE.
+              ELSE
+                NBUFCPKT(JC) = 1
+                WRITE(NOUT,'(''0INVALID REQUEST'')')
+                WRITE(NOUT,'('' BUFR COMPRESSION ASKED SATOB'',
+     &                       '' BUT NOT FOR SQUARE REPORTS,'',
+     &                       '' HENCE SWITCHED OFF'')')
+                GO TO 5941
+              ENDIF
+            ENDIF
+!
+            IF(JC.GE.142.AND.JC.LE.145.AND.LAIREPSQ  ) THEN
+              IF(LAIREPSQ) THEN
+                                                       LLAIREP = .TRUE.
+              ELSE
+                NBUFCPKT(JC) = 1
+                WRITE(NOUT,'(''0INVALID REQUEST'')')
+                WRITE(NOUT,'('' BUFR COMPRESSION ASKED AIREP'',
+     &                       '' BUT NOT FOR SQUARE REPORTS,'',
+     &                       '' HENCE SWITCHED OFF'')')
+                GO TO 5941
+              ENDIF
+            ENDIF
+!
+            IF(JC.EQ.  8.OR.(JC.GE.122.AND.JC.LE.127)) LLERSSM = .TRUE.
+!
+            IF(LLSATEM.OR.LLAIREP.OR.LLSATOB.OR.LLERSSM) THEN
+              GO TO 5941
+            ELSE
+              NBUFCPKT(JC) = 1
+              WRITE(NOUT,'(''0INVALID REQUEST'')')
+              WRITE(NOUT,'('' BUFR COMPRESSION ASKED FOR'')')
+              WRITE(NOUT,'('' BUFR SUBTYPE: '',I10)') JC
+              WRITE(NOUT,'('' AND IT IS NOT PREPARED FOR,'',
+     &                     '' HENCE SWITCHED OFF'')')
+            ENDIF
+          ENDIF
+ 5941     CONTINUE
+        ENDDO
       ENDIF
 !*
 !-----------------------------------------------------------------------

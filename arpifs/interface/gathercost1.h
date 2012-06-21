@@ -46,10 +46,10 @@
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NSMAX    ,NUMP
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA
+      USE YOMCT0   , ONLY : NPRTRW
       USE YOMLAP   , ONLY : MYMS
       USE YOMMP    , ONLY : NPRCIDS  ,NCOSTLAG ,NUMPP    ,NPTRMS   ,
-     &            NALLMS   ,MYSENDG  ,MYRECVG
+     &            NALLMS   ,MYSENDA  ,MYRECVA  ,MYRECVSETA
       USE YOMMPI   , ONLY : MREALT
       USE YOMTAG   , ONLY : MTAGCOST
 

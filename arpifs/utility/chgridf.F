@@ -56,13 +56,14 @@
 !        Original   : 96-04-25
 !        L. Isaksen : 96-05-05  Adapted for Message Passing
 !        A. Simmons : 96-11-25  No increment for low humidity values
+!        E. Holm    : 98-06-28  Included ozone
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of LRPOLE in YOMCT0.
 !          - removal code under LRPOLE.
 !     ------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : LMESSP
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NPROMA
+      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NPROMA   ,NFLEVG
       USE YOMSC2   , ONLY : NSLBCT   ,NCIST    ,NCIEND   ,NLATPBF  ,
      &            NSLBR
       USE YOMGEM   , ONLY : NGPTOT
@@ -107,27 +108,49 @@
           CALL SC2RDG(NPROMA,IPCT,KGP,KIO2,NDGSA,PB2,KLENBUF,
      &                KSTABUF(IPCT),JKGLO,LDIO2,IST,IEND,
      &                KPCKFGP,KEXPBGP,ZGP2)
+
           DO JGP=1,KGP
+
+!*          Fields which are not touched
+
             IF(JGP.LT.KFIRST .OR. JGP.GT.KLAST) THEN
               DO J=IST,IEND
                 ZGPOUT(J,JGP)=ZGP1(J,JGP)
               ENDDO
-            ELSEIF(CDFN.EQ.'ADD') THEN
-              DO J=IST,IEND
-                IF((ZGP1(J,JGP).LE.-1.).AND.LDLIMDRYQ)THEN
-                  ZGPOUT(J,JGP)=-1.E-6*(1.+ZGP1(J,JGP))
-                ELSE
+ 
+!*          Humidity
+
+            ELSEIF(JGP.GE.KFIRST .AND. JGP.LE.(KFIRST+NFLEVG)) THEN
+              IF(CDFN.EQ.'ADD') THEN
+                DO J=IST,IEND
+                  IF((ZGP1(J,JGP).LE.-1.).AND.LDLIMDRYQ)THEN
+                    ZGPOUT(J,JGP)=-1.E-6*(1.+ZGP1(J,JGP))
+                  ELSE
+                    ZGPOUT(J,JGP)=ZGP1(J,JGP)+ZGP2(J,JGP)
+                  ENDIF
+                ENDDO
+              ELSEIF(CDFN.EQ.'SUB') THEN
+                DO J=IST,IEND
+                  IF((ZGP1(J,JGP).LT.5.E-6).AND.LDLIMDRYQ)THEN
+                    ZGPOUT(J,JGP)=MIN(-1.,-1.-1.E6*ZGP1(J,JGP))
+                  ELSE
+                    ZGPOUT(J,JGP)=ZGP1(J,JGP)-ZGP2(J,JGP)
+                  ENDIF
+                ENDDO
+              ENDIF
+
+!*          Ozone (assumed to come directly after humidity)
+
+            ELSEIF(JGP.GE.(KFIRST+NFLEVG+1) .AND. JGP.LE.KLAST) THEN
+              IF(CDFN.EQ.'ADD') THEN
+                DO J=IST,IEND
                   ZGPOUT(J,JGP)=ZGP1(J,JGP)+ZGP2(J,JGP)
-                ENDIF
-              ENDDO
-            ELSEIF(CDFN.EQ.'SUB') THEN
-              DO J=IST,IEND
-                IF((ZGP1(J,JGP).LT.5.E-6).AND.LDLIMDRYQ)THEN
-                  ZGPOUT(J,JGP)=MIN(-1.,-1.-1.E6*ZGP1(J,JGP))
-                ELSE
+                ENDDO
+              ELSEIF(CDFN.EQ.'SUB') THEN
+                DO J=IST,IEND
                   ZGPOUT(J,JGP)=ZGP1(J,JGP)-ZGP2(J,JGP)
-                ENDIF
-              ENDDO
+                ENDDO
+              ENDIF
             ENDIF
           ENDDO
 
@@ -177,27 +200,49 @@
             CALL SC2RDG(NPROMA,IPCT,KGP,KIO2,NDGSA,PB2,KLENBUF,
      &                  KSTABUF(IPCT),1,LDIO2,IST,IEND,KPCKFGP,
      &                  KEXPBGP,ZGP2)
+
             DO JGP=1,KGP
+
+!*            Fields which are not touched
+
               IF(JGP.LT.KFIRST .OR. JGP.GT.KLAST) THEN
                 DO J=IST,IEND
                   ZGPOUT(J,JGP)=ZGP1(J,JGP)
                 ENDDO
-              ELSEIF(CDFN.EQ.'ADD') THEN
-                DO J=IST,IEND
-                  IF((ZGP1(J,JGP).LE.-1.).AND.LDLIMDRYQ)THEN
-                    ZGPOUT(J,JGP)=-1.E-6*(1.+ZGP1(J,JGP))
-                  ELSE
+
+!*            Humidity
+
+              ELSEIF(JGP.GE.KFIRST .AND. JGP.LE.(KFIRST+NFLEVG)) THEN
+                IF(CDFN.EQ.'ADD') THEN
+                  DO J=IST,IEND
+                    IF((ZGP1(J,JGP).LE.-1.).AND.LDLIMDRYQ)THEN
+                      ZGPOUT(J,JGP)=-1.E-6*(1.+ZGP1(J,JGP))
+                    ELSE
+                      ZGPOUT(J,JGP)=ZGP1(J,JGP)+ZGP2(J,JGP)
+                    ENDIF  
+                  ENDDO
+                ELSEIF(CDFN.EQ.'SUB') THEN
+                  DO J=IST,IEND
+                    IF((ZGP1(J,JGP).LT.5.E-6).AND.LDLIMDRYQ)THEN
+                      ZGPOUT(J,JGP)=MIN(-1.,-1.-1.E6*ZGP1(J,JGP))
+                    ELSE
+                      ZGPOUT(J,JGP)=ZGP1(J,JGP)-ZGP2(J,JGP)
+                    ENDIF  
+                  ENDDO
+                ENDIF
+
+!*            Ozone (assumed to come directly after humidity)
+
+              ELSEIF(JGP.GE.(KFIRST+NFLEVG+1) .AND. JGP.LE.KLAST) THEN
+                IF(CDFN.EQ.'ADD') THEN
+                  DO J=IST,IEND
                     ZGPOUT(J,JGP)=ZGP1(J,JGP)+ZGP2(J,JGP)
-                  ENDIF  
-                ENDDO
-              ELSEIF(CDFN.EQ.'SUB') THEN
-                DO J=IST,IEND
-                  IF((ZGP1(J,JGP).LT.5.E-6).AND.LDLIMDRYQ)THEN
-                    ZGPOUT(J,JGP)=MIN(-1.,-1.-1.E6*ZGP1(J,JGP))
-                  ELSE
+                  ENDDO
+                ELSEIF(CDFN.EQ.'SUB') THEN
+                  DO J=IST,IEND
                     ZGPOUT(J,JGP)=ZGP1(J,JGP)-ZGP2(J,JGP)
-                  ENDIF  
-                ENDDO
+                  ENDDO
+                ENDIF
               ENDIF
             ENDDO
 

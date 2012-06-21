@@ -42,9 +42,9 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPRTRNS  ,LMESSP
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETA   ,MYSETB   ,
-     &            MYSETAF  ,LPARALLEL
+      USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,LMESSP
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETA   ,MYSETB
+     &             ,LPARALLEL,MYSETV   ,MYSETW ,MYSETM   ,MYSETN
 
       IMPLICIT LOGICAL (L)
 
@@ -73,9 +73,9 @@
 
 !     a-set and b-set for the actual PE is determined
 
-      myseta=mod(myproc-1,nproca)+1
-      mysetb=(myproc-1)/nproca+1
-      mysetaf=mod(myproc-1,nprtrns)+1
+      call pe2set(myproc,myseta,mysetb,mysetw,mysetv)
+      mysetm=mysetw
+      mysetn=mysetv
 
       return
       end

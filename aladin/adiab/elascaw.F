@@ -9,7 +9,7 @@
      &                  ,PVETAF,PVETAH,KVAUTF,KVAUTN
      &                  ,PVCUICO,KRLEVX,PVRLEVX
      &                  ,PDLAT,PCLA,PDLO,KL0,KLH0,KLEV,PDVER,PVINTW
-     &                  ,PVDERW,PHVW,PIL)
+     &                  ,PVDERW,PHVW)
 
 
       USE YOMCT0   , ONLY : LMESSP
@@ -36,7 +36,7 @@
 !                       ,KFLDN,KFLDX,KSTABUF,KBUFP,KWIS,KHOR
 !                       ,PLON,PLAT,PLEV
 !                       ,PVETAF,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX
-!                       ,PDLAT,PCLA,PDLO,KL0,KLH0,KLEV,PDVER,PVINTW,PIL
+!                       ,PDLAT,PCLA,PDLO,KL0,KLH0,KLEV,PDVER,PVINTW
 !                       )
 
 !        Explicit arguments :
@@ -99,7 +99,6 @@
 !          PDVER   - weights (distances) for vertical linear interpolation
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights
-!          PIL     - needed for cubic Hermite interpolations.
 
 !        Implicit arguments :
 !        --------------------
@@ -155,7 +154,6 @@
       REAL PVINTW(KPROMB,KFLEV,2:4)
       REAL PVDERW(KPROMB,KFLEV,2*KHVI,2*KHVI)
       REAL PHVW(KPROMB,KFLEV,4*KHVI)
-      REAL PIL  (KPROMB,KFLEV,4)
 
 !     LOCAL:
       INTEGER IADDR(KGLN:KGLX)

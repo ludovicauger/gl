@@ -62,6 +62,18 @@
 !      
       LLOK=.TRUE.
       ZEPS=0.001
+
+!  convert degrees to radians
+
+      ZRAD=180./(ATAN(1.)*4.)
+
+      PLON0=PLON0/ZRAD
+      PLON1=PLON1/ZRAD
+      PLON2=PLON2/ZRAD
+      PLAT0=PLAT0/ZRAD
+      PLAT1=PLAT1/ZRAD
+      PLAT2=PLAT2/ZRAD
+
       LLOK=( (ABS(ELON0-PLON0).LT.ZEPS).AND.
      &       (ABS(ELON1-PLON1).LT.ZEPS).AND.
      &       (ABS(ELON2-PLON2).LT.ZEPS).AND.

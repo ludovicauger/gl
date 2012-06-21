@@ -77,7 +77,6 @@
 
       CHARACTER*9 CDCONF
       CHARACTER*65 CLDAYF
-      CHARACTER*8 CLINFO
 
 !     ------------------------------------------------------------------
 

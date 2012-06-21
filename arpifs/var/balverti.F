@@ -48,7 +48,7 @@
       USE YOMLAP   , ONLY : NVALUE
       USE YOMSP    , ONLY : SPDIV    ,SPT      ,SPO3     ,SPSP
       USE YOMJG    , ONLY : STPS     ,SDIV     ,SO3
-      USE YOMMP    , ONLY : MYSETB   ,NPTRSV   ,NSPEC2V
+      USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
 
       IMPLICIT LOGICAL(L)
 
@@ -85,7 +85,7 @@
 !           ---------------------------------------------------
  
       DO JSP=1,NSPEC2V
-        IN=NVALUE(JSP+NPTRSV(MYSETB)-1)
+        IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
  
 !           2.1 Divergence
  
@@ -111,7 +111,7 @@
  
       IF (LSPO3) THEN
         DO JSP=1,NSPEC2V
-          IN=NVALUE(JSP+NPTRSV(MYSETB)-1)
+          IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
           ZBUF(1:NFLEVG)=ZSZPG(1:NFLEVG,JSP)
           CALL MXMAOP(SO3(1,1,IN),1,NFLEVG,
      &                ZBUF,1,NFLEVG,ZO3,1,NFLEVG,

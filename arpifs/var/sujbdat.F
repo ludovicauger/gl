@@ -86,6 +86,7 @@
       REAL ZVARTPS(NFLEVG+1,0:NSMAX),ZCORTPS(NFLEVG+1,NFLEVG+1)
       REAL ZSUM,ZFAC,Z2LNPS
       INTEGER ILV100
+      INTEGER, PARAMETER :: JPKZ = KIND(ZFAC)
 
 !       Specific data for (T,Ps)->(P) conversion and vertical interpolation
       REAL ZSIG(NFLEVG,NFLEVG+1), ZTM(NFLEVG+1,NFLEVG)
@@ -287,7 +288,7 @@
           IF (LSPO3) THEN
             READ(NULTMP)
             READ(NULTMP) IDIM1,IDIM2,IPAR1,IPAR2,ITYPDI1,ITYPDI2
-            IF(IPAR1/=17) CALL ABOR1('Not unbal ozone in GSA set 5')
+            IF(IPAR1/=18) CALL ABOR1('Not unbal ozone in GSA set 5')
             READ(NULTMP)
             READ(NULTMP)
             DO JN=0,INMAXF
@@ -368,7 +369,7 @@
         ZTEPCOVTPS(:,:,:)=0.0 
         DO JLEV=1,NFLEVG
           DO JN=1,NSMAX
-            ZFAC=FLOAT(2*JN+1)/(RSCENER*(REDNMC**2))
+            ZFAC=REAL(2*JN+1,JPKZ)/(RSCENER*(REDNMC**2))
             ZTEPCOVP  (JLEV,JLEV,JN)=-ZFAC/(RLAPIN(JN)*SIDELP(JLEV)/2.)
             ZTEPCOVD  (JLEV,JLEV,JN)=-ZFAC/(RLAPIN(JN)*SIDELP(JLEV)/2.)
             ZTEPCOVQ  (JLEV,JLEV,JN)= ZFAC
@@ -378,7 +379,7 @@
      &         (COEQTERM*( (RLVTT**2)/(RCPD*SITR) )*SIDELP(JLEV)/2.)
         ENDDO
         DO JN=0,NSMAX
-          ZFAC=FLOAT(2*JN+1)/(RSCENER*(REDNMC**2))
+          ZFAC=REAL(2*JN+1,JPKZ)/(RSCENER*(REDNMC**2))
           ZTEPCOVTPS(NFLEVG+1,NFLEVG+1,:)=ZFAC/(SIRPRG/SIRPRN/2.)
         ENDDO
       ENDIF

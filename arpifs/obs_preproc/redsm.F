@@ -61,7 +61,7 @@
 
 
       INTEGER IRSTA(4),JSTA(NGLSYN),JEND(NGLSYN)
-      CHARACTER (LEN=8) CLRFID, CLSTID
+      CHARACTER (LEN=8) CLRFID
       CHARACTER (LEN=5) CLRFTYP,CLOBTYP
 
 #include "fcobs.h"
@@ -76,7 +76,9 @@
       INSQ = 0
       ISTA = 1
       IEND = 1
-      ST = RGLSYN(10,1)
+      IF( NGLSYN.GE.1 )THEN
+        ST = RGLSYN(10,1)
+      ENDIF
 !*
 !           1.1   LOOP OVER THE GLOBAL "SYNOPTIC" ARRAY
 !                 - RGLSYN SORTED WITH STATION ID IN A UNIQUE WAY
@@ -209,10 +211,10 @@
               CALL REFTIM(IOBDAT,IOBETM,ICU)
               CALL REFTIM(NANDAT,NANTIM,IAN)
               WRITE(NULOUT,'('' REDUNDANT(2) '',A5,''/'',A5,
-     &         '' PAIR. ID '',A8,'' AT '',2(F7.2,1X),
+     &         '' AT '',2(F7.2,1X),
      &         '' AN-TIME '',I8,1X,I6,'' REF: DT '',I4,
      &         '' OBS: DT '',I4)')
-     &         CLRFTYP,CLOBTYP,CLSTID,ZOBLAT*RDEGREES,
+     &         CLRFTYP,CLOBTYP,ZOBLAT*RDEGREES,
      &         ZOBLON*RDEGREES,NANDAT,NANTIM,(IRF-IAN),(ICU-IAN)
             ENDIF
 

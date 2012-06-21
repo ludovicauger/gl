@@ -1,7 +1,7 @@
-      SUBROUTINE PPOBSAZ(CDPAR,KSET,KCOUNT,PZO,
+      SUBROUTINE PPOBSAZ(KDLEN,CDPAR,KSET,KCOUNT,PZO,
      &                   POROG,KSLCT,LDEXTLI,
      &                   PXZ5,PXZD5,PGEOPH5,PGEOPF5,PRESH5,PRESF5,
-     &                   PTSTAR,
+     &                   PTSTAR5,
      &                   PPPP)
 
 !**** PPOBSAZ - POST-PROCESSING
@@ -12,15 +12,17 @@
 !     -------
 
 !        FIND OUT AN EQUIVALENT MODEL PARAMETER FOR A GIVEN OBSERVED.
+!        HEIGHT VERTICAL COORDINATE
 
 !**   INTERFACE
 !     ---------
 
-!        CALL PPOBSAZ(CDPAR,KSET,KCOUNT,PZO,
-!    C               POROG,KSLCT,LDEXTLI,
-!    I               PXZ5,PXZD5,PGEOPH5,PGEOPF5,
-!    O               PPPP)
-!     WHERE CDPAR    : PARAMETER FOR POST-PROCESSING
+!        CALL PPOBSAZ(KDLEN,CDPAR,KSET,KCOUNT,PZO,
+!    C                POROG,KSLCT,LDEXTLI,
+!    I                PXZ5,PXZD5,PGEOPH5,PGEOPF5,
+!    O                PPPP)
+!     WHERE KDLEN   : FIRST DIMENSION
+!           CDPAR   : PARAMETER FOR POST-PROCESSING
 !           KSET    : OBS. SET NUMBER
 !           KCOUNT  : COUNTER FOR THE PARTICULAR OBS. PARAMETER
 !           PZO     : OBSERVED HEIGHTS
@@ -37,7 +39,6 @@
 
 !        PPOBSAZ IS CALLED FROM SURFACEO
 
-
 !**   METHOD
 !     ------
 
@@ -53,12 +54,12 @@
 !     -------------
 !     L. Isaksen  96-02-20 : NFLEV --> NFLEVG
 !     E.Andersson 97-11-14 : GOM-variables more flexible
+!     E.Andersson 98-06-11 : Pass dimension as argument
 
 !     ------------------------------------------------------------------
 
 
       USE YOMDIM   , ONLY : NFLEVG   ,NPPM
-      USE YOMDIMO  , ONLY : NMXLEN
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET
       USE YOMLUN   , ONLY : NULERR
       USE YOMCMA   , ONLY : NMXNVO
@@ -66,47 +67,53 @@
      &            LGOMT    ,LGOMQ    ,LGSMT    ,LGSMQ
       USE YOMCOCTP , ONLY : NSATEM
 
-      IMPLICIT LOGICAL(L)
+      IMPLICIT NONE
       CHARACTER*3 CDPAR
-      REAL
-     & PZO     (NMXLEN,NMXNVO       )
-     & ,PXZ5    (NMXLEN,0:NFLEVG,NPPM),PXZD5   (NMXLEN,0:NFLEVG,NPPM)
-     & ,PGEOPH5 (NMXLEN,0:NFLEVG     ),PGEOPF5 (NMXLEN,  NFLEVG     )
-     & ,PRESH5  (NMXLEN,0:NFLEVG     ),PRESF5  (NMXLEN,  NFLEVG     )
-     & ,PPPP    (NMXLEN, NMXNVO      ),POROG   (NMXLEN              )
-     & ,PTSTAR  (NMXLEN              )
-      INTEGER
-     & KCOUNT  (NMXLEN              ),ILEVB   (NMXLEN*NMXNVO*NPPM)
-      LOGICAL
-     & LLBELO(NMXLEN,   NMXNVO      ),LLBELS  (NMXLEN, NMXNVO     )
-     & ,LLBLOW(          NMXNVO      ),LLBLES  (        NMXNVO     )
+      INTEGER, INTENT(IN) :: KSET,KSLCT,KDLEN
+      LOGICAL, INTENT(IN) :: LDEXTLI
+      INTEGER, INTENT(IN), DIMENSION(KDLEN) ::
+     &      KCOUNT
+      REAL, INTENT(IN), DIMENSION(KDLEN,0:NFLEVG ) ::
+     &      PGEOPH5,PRESH5
+      REAL, INTENT(IN), DIMENSION(KDLEN,0:NFLEVG,NPPM) ::
+     &      PXZ5,PXZD5
+      REAL, INTENT(IN), DIMENSION(KDLEN) ::
+     &      POROG,PTSTAR5
+      REAL, INTENT(IN), DIMENSION(KDLEN,NFLEVG) ::
+     &      PGEOPF5,PRESF5
+      REAL, INTENT(IN), DIMENSION(KDLEN,NMXNVO) ::
+     &      PZO
+      REAL, INTENT(OUT), DIMENSION(KDLEN,NMXNVO) ::
+     &      PPPP
 
-!*
+      INTEGER, ALLOCATABLE :: ILEVB (:,:,:)
+      LOGICAL, ALLOCATABLE :: LLBELO(:,:),LLBLOW(:)
+     &                       ,LLBELS(:,:),LLBLES(:)
+      INTEGER ILEN,IMXCNT,IOBSTYPE
+      LOGICAL LLEXTR
+
 !     ------------------------------------------------------------------
-
-!        1.       POST-PROCESSING
-!                 ---------------
-
-
-!*          1.1   PREPARATION
-
-
-!*          1.1.1 MAX. NO. OF LEVELS
+!*    1.  PREPARATION
+!*    1.1 MAX. NO. OF LEVELS
 
       ILEN   = MLNSET(KSET)
       IMXCNT = MAXVAL(KCOUNT(1:ILEN))
-      IF(IMXCNT.EQ.0) GOTO 2
+      IF(IMXCNT.EQ.0) GOTO 9
       IOBSTYPE = MOD(MTYPOB(KSET),100)
 
-!*          1.1.2 FIND OUT HEIGHT LEVEL BELOW SPECIFIED (OBSERVED)
-!                 HEIGHTS
+!*    1.2 FIND OUT HEIGHT LEVEL BELOW SPECIFIED (OBSERVED) HEIGHTS
 
-      CALL PPZHLEV(NMXLEN,1,ILEN,NFLEVG,IMXCNT,
+      ALLOCATE(ILEVB(KDLEN,IMXCNT,NPPM))
+      ALLOCATE(LLBELO(KDLEN,IMXCNT))
+      ALLOCATE(LLBELS(KDLEN,IMXCNT))
+      ALLOCATE(LLBLOW(IMXCNT))
+      ALLOCATE(LLBLES(IMXCNT))
+      CALL PPZHLEV(KDLEN,1,ILEN,NFLEVG,IMXCNT,
      &             PZO  ,PGEOPH5,PGEOPF5,
      &             ILEVB,
      &             LLBELO,LLBELS,LLBLOW,LLBLES)
 
-!*          1.2   Ps COMPONENT
+!*    2.  Ps COMPONENT
 
       IF(CDPAR.EQ.'PS')     THEN
         IF(IOBSTYPE.NE.NSATEM .AND. .NOT.(LGOMT.AND.LGOMQ))
@@ -115,25 +122,28 @@
      &   CALL ABOR1('ERROR PPOBSAZ: PS REQUIRES LGSMT AND LGSMQ')
 
         LLEXTR = .TRUE.
-        CALL PPPS(NMXLEN,1,ILEN,NFLEVG,IMXCNT,1,ILEVB,KSLCT,
+        CALL PPPS(KDLEN,1,ILEN,NFLEVG,IMXCNT,1,ILEVB,KSLCT,
      &   LDEXTLI,PZO,LLBELO,LLBELS,LLBLOW,LLBLES,LLEXTR,
      &   POROG,
-     &   PGEOPH5,PGEOPF5,PXZ5,PXZD5,PRESH5,PRESF5,PTSTAR,
+     &   PGEOPH5,PGEOPF5,PXZ5,PXZD5,PRESH5,PRESF5,PTSTAR5,
      &   PPPP)
 
-!*          1.3   UNKNOWN PARAETER
+!*    3.  UNKNOWN PARAETER
 
       ELSE
         WRITE(NULERR,'('' *** REQUESTED PARAMETER='',A)') CDPAR
         CALL ABOR1('ERROR PPOBSAZ: REQUESTED PARAMETER')
       ENDIF
-!*
-!     ------------------------------------------------------------------
 
-!        2.       RETURN
-!                 ------
+!*    9.  FINALLY, DEALLOCATE AND RETURN
 
- 2    CONTINUE
+      DEALLOCATE(ILEVB)
+      DEALLOCATE(LLBELO)
+      DEALLOCATE(LLBELS)
+      DEALLOCATE(LLBLOW)
+      DEALLOCATE(LLBLES)
+
+ 9    CONTINUE
       RETURN
       END SUBROUTINE PPOBSAZ
 

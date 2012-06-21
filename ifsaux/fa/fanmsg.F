@@ -17,6 +17,8 @@ C         niveau de la messagerie pour ce fichier (Mode par defaut) .
 C     2 : Emettre tous les messages possibles, meme s'ils ne correspon-
 C         dent pas a un fichier ouvert avec le niveau de Messagerie 2 .
 C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
@@ -35,7 +37,7 @@ C
       ENDIF
 C
       IF (KNIVAU.GE.0.AND.KNIVAU.LE.2) THEN
-        INIMES=MAX0 (NIMSGA,KNIVAU)
+        INIMES=MAX (NIMSGA,KNIVAU)
         NIMSGA=KNIVAU
         CALL LFINMG (KNIVAU)
         IREP=0
@@ -57,7 +59,7 @@ C
       INUMER=JPNIIL
       CLNSPR='FANMSG'
 C
-      IF (MAX0 (INIMES,NIMSGA).EQ.2) THEN
+      IF (MAX (INIMES,NIMSGA).EQ.2) THEN
         WRITE (UNIT=CLMESS,FMT='(''KNIVAU='',I5,'', CODE INTERNE='',I4)'
      S         ) KNIVAU,IREP
         IF (INIMES.NE.2) CALL FAIPAR (INUMER,NIMSGA,IREP,.FALSE.,CLMESS,

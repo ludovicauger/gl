@@ -57,7 +57,7 @@
      &            FGEDVNQ  ,FGEGVNQ
       USE YOMLAP   , ONLY : NVALUE
       USE YEMLAP   , ONLY : MVALUE
-      USE YOMMP    , ONLY : MYSETB   ,NPTRSV
+      USE YOMMP    , ONLY : MYSETV   ,NPTRSV
 
       IMPLICIT LOGICAL(L)
 

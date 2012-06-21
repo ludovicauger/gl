@@ -257,6 +257,33 @@
 
       LLKEEP = .FALSE.
       IERR   = 0
+      IF(NPONOASP(KBCDSQNO,KBOTSQNO).EQ.NMDI) THEN
+        WRITE(NOUT,'(''0ERROR IN SUBROUTINE SSMISIN'')')
+        WRITE(NOUT,'('' POSITION ALONG SCAN POSITION NOT DEFINED:'')')
+        WRITE(NOUT,'('' BUFR OBS. TYPE:'',I10)')   KBOBTYP
+        WRITE(NOUT,'('' BUFR SUBTYPE  :'',I10)')   KBCDTYP
+        WRITE(NOUT,'('' NPONOASP      :'',I10)')
+     &   NPONOASP(KBCDSQNO,KBOTSQNO)
+        CALL ENDRUN
+      ENDIF
+      IF(NSCLINOP(KBCDSQNO,KBOTSQNO).EQ.NMDI) THEN
+        WRITE(NOUT,'(''0ERROR IN SUBROUTINE SSMISIN'')')
+        WRITE(NOUT,'('' SCAN LINE NO. POSITION NOT DEFINED:'')')
+        WRITE(NOUT,'('' BUFR OBS. TYPE:'',I10)')   KBOBTYP
+        WRITE(NOUT,'('' BUFR SUBTYPE  :'',I10)')   KBCDTYP
+        WRITE(NOUT,'('' NSCLINOP      :'',I10)')
+     &   NSCLINOP(KBCDSQNO,KBOTSQNO)
+        CALL ENDRUN
+      ENDIF
+      IF(NTYOSURP(KBCDSQNO,KBOTSQNO).EQ.NMDI) THEN
+        WRITE(NOUT,'(''0ERROR IN SUBROUTINE SSMISIN'')')
+        WRITE(NOUT,'('' TYPE OF SURFACE POSITION NOT DEFINED:'')')
+        WRITE(NOUT,'('' BUFR OBS. TYPE:'',I10)')   KBOBTYP
+        WRITE(NOUT,'('' BUFR SUBTYPE  :'',I10)')   KBCDTYP
+        WRITE(NOUT,'('' NTYOSURP      :'',I10)')
+     &   NTYOSURP(KBCDSQNO,KBOTSQNO)
+        CALL ENDRUN
+      ENDIF
       IF(.NOT.LSSMITHI)                                GO TO 1132
       CALL SSMITHI(KDIM1   ,PVALUES(1,KN),CDNAMES ,NMXSMLI,LSSMILMA
      &,            NMXSMEL ,LSSMIEMA
@@ -323,7 +350,8 @@
 
 !*          1.1.7.2     SCAN LINE NO.
 
-      ISCANLNP=  3
+!     ISCANLNP=  3
+      ISCANLNP=NSCLINOP(KBCDSQNO,KBOTSQNO)
       ZSCANLN = RMDI
       IF(.NOT.(PVALUES(ISCANLNP          ,KN).GE.RDWMLIM.AND.
      &         PVALUES(ISCANLNP          ,KN).LE.RUPMLIM     )) THEN
@@ -332,7 +360,8 @@
 
 !*          1.1.7.3     POSITION NUMBER ALONG SCAN
 
-      IPNASCAP=  4
+!     IPNASCAP=  4
+      IPNASCAP= NPONOASP(KBCDSQNO,KBOTSQNO)
       ZPNASCA = RMDI
       IF(.NOT.(PVALUES(IPNASCAP          ,KN).GE.RDWMLIM.AND.
      &         PVALUES(IPNASCAP          ,KN).LE.RUPMLIM     )) THEN
@@ -341,7 +370,8 @@
 
 !*          1.1.7.4     TYPE OF SURFACE
 
-      ITOSURP = 13
+!     ITOSURP = 13
+      ITOSURP = NTYOSURP(KBCDSQNO,KBOTSQNO)
       ZTOSUR  = RMDI
       IF(.NOT.(PVALUES(ITOSURP           ,KN).GE.RDWMLIM.AND.
      &         PVALUES(ITOSURP           ,KN).LE.RUPMLIM     )) THEN
@@ -357,7 +387,13 @@
         ZVERSG = PVALUES(IVERSGP           ,KN)
       ENDIF
 
-!*          1.1.7.6     FIRST EXTRA POINT
+!*          1.1.7.6     ZENITH ANGLE
+
+      ZENITHA = RMDI
+
+!*          1.1.7.7     PASS ON PARAMETERS
+
+!*          1.1.7.7.1   FIRST EXTRA POINT
 
       ILATP1  = 22
       ZLAT1   = RMDI
@@ -399,7 +435,7 @@
       ZDATE1  = REAL(IDATE1)
       ZTIME1  = REAL(ITIME1)
 
-!*          1.1.7.7     SECOND EXTRA POINT
+!*          1.1.7.7.2   SECOND EXTRA POINT
 
       ILATP2  = 28
       ZLAT2   = RMDI
@@ -441,7 +477,7 @@
       ZDATE2  = REAL(IDATE2)
       ZTIME2  = REAL(ITIME2)
 
-!*          1.1.7.8     THIRD EXTRA POINT
+!*          1.1.7.7.3   THIRD EXTRA POINT
 
       ILATP3  = 34
       ZLAT3   = RMDI
@@ -622,13 +658,13 @@
       CALL SSMIOHD(KCOBTYP ,KCCDTYP,KCOBSQNO,KCCDSQNO,
      &             KHEADER ,PHEADER,KHEADERL,
      &             INSSPEC ,IREPEV2,
-     &             ZORBNO  ,ZSCANLN,ZPNASCA ,ZTOSUR  ,ZVERSG ,
+     &             ZORBNO  ,ZSCANLN,ZPNASCA ,ZTOSUR  ,ZVERSG ,ZENITHA,
      &             ZLAT1   ,ZLON1  ,ZTIMQ1  ,ZDATE1  ,ZTIME1 ,
      &             ZTOSUR1 ,ZVERSG1,ZBRT11  ,ZBRT12  ,
      &             ZLAT2   ,ZLON2  ,ZTIMQ2  ,ZDATE2  ,ZTIME2 ,
      &             ZTOSUR2 ,ZVERSG2,ZBRT21  ,ZBRT22  ,
      &             ZLAT3   ,ZLON3  ,ZTIMQ3  ,ZDATE3  ,ZTIME3 ,
-     &             ZTOSUR3 ,ZVERSG3,ZBRT31  ,ZBRT32           )
+     &             ZTOSUR3 ,ZVERSG3,ZBRT31  ,ZBRT32                   )
 
 !*          2.6         STORE HEADER INTO THE REPORT'S ARRAY
 
@@ -646,9 +682,17 @@
 !                       EXTRACTION FROM REPORT AND CMA BODY CREATION
 !                       --------------------------------------------
 
-      ZWEIGHT = 1.
+!*          3.0         CHECK/PRESET
 
-!*          3.0         CHECK IF BUFR BRIGHTNESS TEMPERATURES SECTION
+
+!*          3.0.1       CHECK/PRESET
+
+      ZWEIGHT = 1.
+      ZCHCEFR = RMDI
+      ZCHBAWI = RMDI
+      ZANTPO  = RMDI
+
+!*          3.0.2       CHECK IF BUFR BRIGHTNESS TEMPERATURES SECTION
 !                       DEFINED
 
       IF(NBTORASP(KBCDSQNO,KBOTSQNO).EQ.NMDI.OR.
@@ -691,12 +735,13 @@
 
 !*          3.2.3       GET BRIGHTNESS TEMPERATURES
 
-        ZRAD   = RMDI
-        IRADFLG= 0
+        ZRAD      = RMDI
+        IRADFLG   = 0
+        LLBIASCRT = .FALSE.
         IF(NBUFRVSE( 50,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 330
         CALL GETRADI(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
      &   KN,PVALUES,KDIM1,KDIM2,
-     &   LLQC,LLBIAS,IOFFSET,ZRAD,IRADFLG                )
+     &   LLQC,LLBIAS,IOFFSET,ZRAD,IRADFLG,LLBIASCRT)
 
 !*          3.3         BRIGHTNESS TEMPERATURES CMA BODY CREATION
 
@@ -760,7 +805,7 @@
      &     KBODYEFL,KBODYERL,KBODYETL,
      &     IVNM    ,NTOVCVC ,ZVERCO  ,RMDI    ,ZRAD    ,
      &     ZRADOERR,ZRADPERR,ZRADFERR,IVERFL  ,IVFLG   ,
-     &     IDATEV2                                      )
+     &     IDATEV2 ,ZCHCEFR ,ZCHBAWI ,ZANTPO            )
         ENDIF
 
 !*          3.4         CLOSE THE LOOP
@@ -794,7 +839,7 @@
      &            KBODYEFL,KBODYERL,KBODYETL,
      &            IVNM    ,NPRESVC ,ZTPRES  ,ZRPRES  ,ZPWC    ,
      &            ZPWCOERR,ZPWCPERR,ZPWCFERR,IVERFL  ,IVFLG   ,
-     &            IDATEV2                                      )
+     &            IDATEV2 ,ZCHCEFR ,ZCHBAWI ,ZANTPO            )
 
 !*          3.5.2       WIND FORCE
 
@@ -820,7 +865,7 @@
      &            KBODYEFL,KBODYERL,KBODYETL,
      &            IVNM    ,NPRESVC ,ZTPRES  ,ZRPRES  ,ZWFO    ,
      &            ZWFOOERR,ZWFOPERR,ZWFOFERR,IVERFL  ,IVFLG   ,
-     &            IDATEV2                                      )
+     &            IDATEV2 ,ZCHCEFR ,ZCHBAWI ,ZANTPO            )
 
 !*          3.5.3       CLOUD LIQUIED WATER PATH
 
@@ -846,7 +891,7 @@
      &            KBODYEFL,KBODYERL,KBODYETL,
      &            IVNM    ,NPRESVC ,ZTPRES  ,ZRPRES  ,ZCLW    ,
      &            ZCLWOERR,ZCLWPERR,ZCLWFERR,IVERFL  ,IVFLG   ,
-     &            IDATEV2                                      )
+     &            IDATEV2 ,ZCHCEFR ,ZCHBAWI ,ZANTPO            )
 !*
 !-----------------------------------------------------------------------
 

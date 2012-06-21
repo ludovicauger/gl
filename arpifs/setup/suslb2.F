@@ -2,7 +2,7 @@
 
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NPRINTLEV,LSLAG    ,LALLOPR 
+      USE YOMCT0   , ONLY : NPRINTLEV,LSLAG    ,LALLOPR  ,NCONF
       USE YOMDYN   , ONLY : NVLAG    ,NWLAG
       USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2 ,NBFLDA
       USE PTRSLB1  , ONLY : RPARSL1  ,MSLBUF1  ,MSLB1U9  ,MSLB1V9  ,
@@ -16,7 +16,9 @@
      &            MSLB1TZ9 ,MSLB1QZ9 ,MSLB1O3Z9,MSLB1LZ9 ,MSLB1IZ9 ,
      &            MSLB1AZ9 ,MSLB1SVZ9,MSLB1UZ0 ,MSLB1VZ0 ,MSLB1TZ0 ,
      &            MSLB1QZ0 ,MSLB1O3Z0,MSLB1LZ0 ,MSLB1IZ0 ,MSLB1AZ0 ,
-     &            MSLB1SVZ0,MSLB1URL ,MSLB1VRL ,MSLB1WRL ,MSLB1DER
+     &            MSLB1SVZ0,MSLB1URL ,MSLB1VRL ,MSLB1WRL ,MSLB1DER ,
+     &            MSLB1UR05,MSLB1VR05,MSLB1U05 ,MSLB1V05 ,MSLB1SP05,
+     &            MSLB1U95 ,MSLB1V95 ,MSLB1SP95
       USE PTRSLB2  , ONLY : MSLBUF2  ,MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,
      &            MSLB2Q1  ,MSLB2O31 ,MSLB2L1  ,MSLB2I1  ,MSLB2A1  ,
      &            MSLB2PD1 ,MSLB2VD1 ,MSLB2Y1  ,MSLB2SV1 ,MSLB2SP1 ,
@@ -25,7 +27,7 @@
      &            MSLB2I9  ,MSLB2A9  ,MSLB2PD9 ,MSLB2VD9 ,MSLB2SV9 ,
      &            MSLB2SP9 ,MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2PDSI,
      &            MSLB2VDSI,MSLB2SPSI,MSLB2VVEL,MSLB2URL ,MSLB2VRL ,
-     &            MSLB2WRL ,MSLB2E1  ,MSLB2E9
+     &            MSLB2WRL ,MSLB2E1  ,MSLB2E9  ,MSLB2URL5,MSLB2VRL5
 
 #ifdef DOC
 
@@ -70,6 +72,7 @@
 !     Modifications.
 !     --------------
 !        Original : 98-08-04
+!        Modified 98-12-15 by C.Temperton (new pointers for TL/AD)
 !     ------------------------------------------------------------------
 
 #endif
@@ -132,6 +135,8 @@
       MSLB2WRL =1
       MSLB2E1  =1
       MSLB2E9  =1
+      MSLB2URL5=1
+      MSLB2VRL5=1
 
 !*       Definite computation of useful pointers.
 
@@ -162,6 +167,14 @@
         MSLB2VRL  = IPTX
         IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2VRL  = ',IPTX,1
         IPTX      = IPTX + 1
+        IF (NCONF.EQ.421.OR.NCONF.EQ.521) THEN
+          MSLB2URL5 = IPTX
+          IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2URL5 = ',IPTX,1
+          IPTX      = IPTX + 1
+          MSLB2VRL5 = IPTX
+          IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2VRL5 = ',IPTX,1
+          IPTX      = IPTX + 1
+        ENDIF
       ENDIF
 
       IFLDSLB2 = IPTX-1
@@ -221,6 +234,14 @@
       MSLB1URL =1
       MSLB1VRL =1
       MSLB1WRL =1
+      MSLB1UR05=1
+      MSLB1VR05=1
+      MSLB1U05 =1
+      MSLB1V05 =1
+      MSLB1SP05=1
+      MSLB1U95 =1
+      MSLB1V95 =1
+      MSLB1SP95=1
       MSLB1DER =1
 
 !*       Definite computation of useful pointers.
@@ -228,6 +249,7 @@
 !        Order is:
 !         - first: high-order interpolated quantities.
 !         - second: linearly interpolated quantities.
+!         - then repeat for trajectory variables in case of TL/AD
 
       IF(LSLAG) THEN
 
@@ -273,6 +295,47 @@
      &     WRITE(IU,'(1X,A14,2I4)') 'MSLB1SP0    = ',IPTX,1
           IPTX     = IPTX + 1
         ENDIF
+    
+        IF (NCONF.EQ.421.OR.NCONF.EQ.521) THEN
+
+!          * Buffers for high order interpolations.
+
+          MSLB1U95 = IPTX
+          IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1U95    = ',IPTX,1
+          IPTX     = IPTX + 1
+          MSLB1V95 = IPTX
+          IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1V95    = ',IPTX,1
+          IPTX     = IPTX + 1
+          MSLB1SP95= IPTX
+          IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1SP95   = ',IPTX,1
+          IPTX     = IPTX + 1
+
+!          * Buffers for linear interpolations.
+
+          MSLB1UR05= IPTX
+          IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1UR05   = ',IPTX,1
+          IPTX     = IPTX + 1
+          MSLB1VR05= IPTX
+          IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1VR05   = ',IPTX,1
+          IPTX     = IPTX + 1
+          IF(NWLAG.EQ.3) THEN
+            MSLB1U05 = IPTX
+            IF (LLP)
+     &       WRITE(IU,'(1X,A14,2I4)') 'MSLB1U05    = ',IPTX,1
+            IPTX     = IPTX + 1
+            MSLB1V05 = IPTX
+            IF (LLP)
+     &       WRITE(IU,'(1X,A14,2I4)') 'MSLB1V05    = ',IPTX,1
+            IPTX     = IPTX + 1
+          ENDIF
+          IF ((NVLAG.EQ.1).OR.(NVLAG.EQ.3)) THEN
+            MSLB1SP05= IPTX
+            IF (LLP)
+     &       WRITE(IU,'(1X,A14,2I4)') 'MSLB1SP05   = ',IPTX,1
+            IPTX     = IPTX + 1
+          ENDIF
+
+        ENDIF
 
 !        * Variables linked to CUD-5 interpolations 
 !          (no CUD-5 interpolations for 2D model).
@@ -282,6 +345,7 @@
         MSLB1DER = IPTX
 
 !        * Additional pointers equivalencing some other pointers.
+!        * (Are these still useful ? -- C.T. )
 
         MSLB1URL = MSLB1UR0
         IF (LLP)
@@ -325,6 +389,20 @@
         ENDIF
         IF ((NVLAG.EQ.1).OR.(NVLAG.EQ.3)) THEN
           RPARSL1(MSLB1SP0)=+1.0
+        ENDIF
+        IF (NCONF.EQ.421.OR.NCONF.EQ.521) THEN
+          RPARSL1(MSLB1U95)=-1.0
+          RPARSL1(MSLB1V95)=-1.0
+          RPARSL1(MSLB1SP95)=+1.0
+          RPARSL1(MSLB1UR05)=-1.0
+          RPARSL1(MSLB1VR05)=-1.0
+          IF(NWLAG.EQ.3) THEN
+            RPARSL1(MSLB1U05)=-1.0
+            RPARSL1(MSLB1V05)=-1.0
+          ENDIF
+          IF ((NVLAG.EQ.1).OR.(NVLAG.EQ.3)) THEN
+            RPARSL1(MSLB1SP05)=+1.0
+          ENDIF
         ENDIF
       ENDIF
 

@@ -42,7 +42,7 @@
 
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
       USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
-      USE YOMCT0   , ONLY : NTASKS   ,LMLTSK   ,LMULC2
+      USE YOMCT0   , ONLY : NTASKS   ,LMLTSK
       USE YOMMUL   , ONLY : NTSKCA   ,NVEROU   ,NTSKCAP  ,NSTKSZ   ,
      &            NSTKINC
 
@@ -61,20 +61,8 @@
         CALL LOCKASGN(NVEROU)
       ENDIF
 
-!*       1.2  TASK TUNING
-      IF(LMLTSK) THEN
-        IF(LMULC2) THEN
-          CALL TSKTUNE('MAXCPU',MIN(5,NTASKS))
-          CALL TSKTUNE('EVENTERR',1)
-        ENDIF   
-      ENDIF
-
 !*       1.3  STACK SIZES AND INCREMENTS FOR SLAVE TASKS
-      IF(LMULC2) THEN
-        NTSKCAP=3
-      ELSE
-        NTSKCAP=7
-      ENDIF
+      NTSKCAP=7
       NSTKINC=0      
       NSTKSZ =385*NFLEVG*NSMAX 
       IF(NSMAX.LE.319) THEN
@@ -105,7 +93,11 @@
         ENDIF   
       ENDIF   
       IF(NSMAX.LE.42) THEN
-        NSTKSZ=470000
+        IF(NFLEVG.EQ.19) THEN
+          NSTKSZ=500000
+        ELSEIF(NFLEVG.EQ.31) THEN
+          NSTKSZ=700000
+        ENDIF
       ENDIF   
       IF(NSMAX.LE.21) THEN
         NSTKSZ=400000

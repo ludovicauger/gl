@@ -26,12 +26,27 @@ FUNC_NAME(const integer4 *unit,
 
       if (bin >= 0 && bin < pcmaio->io.numbins) {
 	IObin *pbin = &pcmaio->io.bin[bin];
+	char *filename = pbin->true_name;
 	FILE *fp = pbin->fp;
 	int bufsize = *kbufsize;
 	
 	/* fwrite() */
 	if (iostuff_stat) IOtimes(NULL);
 #if TYPE_ID == real_8
+	{
+	  static Boolean check_it = 1;
+	  if (check_it) {
+	    rc = bufsize;
+	    CMA_flpchecker(FUNC_STR, 2, filename,
+			   pbuf, pbin->filepos, &rc,
+			   &check_it);
+	    if (rc == -7) {
+	      /* Error : Invalid flp values were detected */
+	      goto finish;
+	    }
+	  }
+	}
+
 	if (pcmaio->io.scheme == internal) {
 	  int bytes_in, bytes_out;
 

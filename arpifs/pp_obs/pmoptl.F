@@ -60,9 +60,10 @@
 
 
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NPPM
+      USE YOMDIM   , ONLY : NFLEVG   ,NPPM     
+      USE YOMSTA   , ONLY : NLEXTRAP
       USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
-
+      
       IMPLICIT LOGICAL(L)
 
 
@@ -92,7 +93,7 @@
      &                 ,ZALPH5,ZPRESH5,ZPRESF5)
       CALL PPINIT(1,1,1,NFLEVG,ZPRESH5,ZPRESF5,
      &                  ZRXP5,ZRXPD5)
-      CALL CTSTAR(1,1,1,PTF5(NFLEVG-1),ZPRESH5(NFLEVG),ZPRESF5(NFLEVG-1)
+      CALL CTSTAR(1,1,1,PTF5(NLEXTRAP),ZPRESH5(NFLEVG),ZPRESF5(NLEXTRAP)
      &           ,POROG,ZTSURF5,ZT05)
 
 !       Puis lineaire tangent
@@ -113,9 +114,9 @@
      &                  ZRXP,ZRXPD
      &              ,ZPRESH5,ZPRESF5,ZRXP5)
 
-      CALL CTSTARTL(1,1,1,PTF(NFLEVG-1),ZPRESH(NFLEVG),ZPRESF(NFLEVG-1)
+      CALL CTSTARTL(1,1,1,PTF(NLEXTRAP),ZPRESH(NFLEVG),ZPRESF(NLEXTRAP)
      &           ,POROG,ZTSURF,ZT0
-     &           ,PTF5(NFLEVG-1),ZPRESH5(NFLEVG),ZPRESF5(NFLEVG-1))
+     &           ,PTF5(NLEXTRAP),ZPRESH5(NFLEVG),ZPRESF5(NLEXTRAP))
 
 
 !       On cherche le niveau immediatement dessous

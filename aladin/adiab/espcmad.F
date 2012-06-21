@@ -51,11 +51,13 @@
 
  100  CONTINUE
       ICOUNT   =INCINT(M,1)
+      CALL GSTATS(36,0)
       IF(ICOUNT .LE.NUMP) THEN
         IM=MYMS(ICOUNT)
         CALL ESPCAD(CDCONF,IM)
         GO TO 100
       ENDIF
+      CALL GSTATS(36,1)
 
 !     ------------------------------------------------------------------
 

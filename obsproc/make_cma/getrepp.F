@@ -67,7 +67,8 @@
       USE YOMBOCTP , ONLY : NBOTLSUR ,NBOTSSUR ,NBSSSTD1 ,NBOTUPAS ,
      &            NBUSSTPI ,NBUSSTPS ,NBUSSTWP ,NBUSSTTS ,NBUSSTTD ,
      &            NBUSSTTM ,NBUSSTTE ,NBOTSATS ,NBSSTHT1 ,NBSSTHT2 ,
-     &            NBSSTHT3 ,NBOTAIRE ,NBOTSATO ,NBOTERS1 ,NBOTPAOB
+     &            NBSSTHT3 ,NBOTAIRE ,NBOTSATO ,NBOTERS1 ,NBOTPAOB ,
+     &            NBUSSTTR
       USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,
      &            R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,
      &            RTICE    ,RMDI     ,RUPMLIM  ,RDWMLIM  ,EPSMAC
@@ -150,7 +151,8 @@
       IMIN  = NBMINPOS(KBCDSQNO,KBOTSQNO)
       ISEC  = NBSECPOS(KBCDSQNO,KBOTSQNO)
 
-!*          2.2.1       YEAR
+!*          2.2.1       YEAR: 4 DIGIT NUMBER IS EXPECTED, IF NOT
+!                             IT ABORTS
 
       IF(IYEAR.EQ.NMDI)                      THEN
         WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETREPP'')')
@@ -163,7 +165,14 @@
       IF(.NOT.(PVALUES(IYEAR,KN).GE.RDWMLIM.AND.
      &         PVALUES(IYEAR,KN).LE.RUPMLIM     )) THEN
         KY  = NINT(PVALUES(IYEAR,KN))
-        KY  = MOD(KY,100)
+!       KY  = MOD(KY,100)
+        IF(KY.LT.1000)     THEN
+          WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETREPP'')')
+          WRITE(NOUT,'('' YEAR NOT 4 DIGIT NUMBER'')')
+          WRITE(NOUT,'('' BUFR OBS. TYPE:'',I10)') KBOBTYP
+          WRITE(NOUT,'('' BUFR SUB TYPE :'',I10)') KBCDTYP
+          CALL ENDRUN
+        ENDIF
       ENDIF
 
 !*          2.2.2       MONTH
@@ -561,6 +570,41 @@
             ENDIF
           ENDIF
         ENDIF
+
+!*          2.3.3.8     ROCOB TEMP
+
+        ELSEIF(KBCDTYP.EQ.NBUSSTTR)             THEN  
+          IF(ISTID .NE.NMDI.AND.
+     &     ISTWBL.NE.NMDI     )                      THEN
+!
+            IBL=NMDI
+            IF(.NOT.(PVALUES(ISTWBL,KN).GE.RDWMLIM.AND.
+     &       PVALUES(ISTWBL,KN).LE.RUPMLIM     )) THEN
+              IBL    = NINT(PVALUES(ISTWBL,KN))
+            ENDIF
+!
+            IST=NMDI
+            IF(.NOT.(PVALUES(ISTID ,KN).GE.RDWMLIM.AND.
+     &       PVALUES(ISTID ,KN).LE.RUPMLIM     )) THEN
+              IST    = NINT(PVALUES(ISTID ,KN))
+            ENDIF
+!
+            IF(IBL.NE.NMDI.AND.IST.NE.NMDI)   THEN
+               KSTID  = IBL*1000 + IST
+               WRITE(CDSTID,'(3X,I5.5)') KSTID
+            ELSE
+               WRITE(NOUT,'(''0WARNING IN GETREPP'')')
+               WRITE(NOUT,'('' BUFR ROCOB TEMP HAS'',
+     &                      '' MISSING STATION ID'')')
+               WRITE(NOUT,'('' LAT.= '',F10.2)') PLAT
+               WRITE(NOUT,'('' LON.= '',F10.2)') PLON
+            ENDIF
+          ELSE
+            WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETREPP'')')
+            WRITE(NOUT,'('' STATION ID POSITION NOT DEFINED'',
+     &       '' FOR ROCOB TEMP OBS.'')')
+            CALL ENDRUN
+          ENDIF
       ENDIF
 
 !*          2.3.6       AIREP
@@ -705,7 +749,7 @@
      &     '' FOR LAND UPPERAIR OBS.'')')
           CALL ENDRUN
 
-!*          2.4.3.2     IF SEE PILOT SET IT TO 0
+!*          2.4.3.2     IF PILOT SET IT TO 0
 
         ELSEIF(KBCDTYP.EQ.NBUSSTPS)                  THEN  
           PALT  = 0.
@@ -715,7 +759,7 @@
         ELSEIF(KBCDTYP.EQ.NBUSSTTE)                  THEN  
           WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETREPP'')')
           WRITE(NOUT,'('' ALTITUDE POSITION NOT DEFINED'',
-     &     '' FOR LAND UPPERAIR OBS.'')')
+     &     '' FOR LAND TEMP OBS.'')')
           CALL ENDRUN
 
 !*          2.4.3.4     IF SHIP/DROP/MOBILE TEMP ABORT IT
@@ -725,8 +769,13 @@
      &   KBCDTYP.EQ.NBUSSTTM    )              THEN
           WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETREPP'')')
           WRITE(NOUT,'('' ALTITUDE POSITION NOT DEFINED'',
-     &     '' FOR LAND UPPERAIR OBS.'')')
+     &     '' FOR SHIP/DROP/MOBILE TEMP OBS.'')')
           CALL ENDRUN
+
+!*          2.4.3.5     IF ROCOB TEMP SET IT TO 0
+
+        ELSEIF(KBCDTYP.EQ.NBUSSTTR)                  THEN  
+          PALT  = 0.
         ENDIF
 
 !*          2.4.4       IF SATELLITE SOUDING SEE IF HIGH RES. TOVS

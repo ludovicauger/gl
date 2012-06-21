@@ -1,13 +1,8 @@
       MODULE QACTEX
-
       IMPLICIT NONE
-
 !--------------------------------------------------------------------
 !  CD QACTEX : Contient les variables logiques controlant les
 !  ---------   differentes phases de CANARI
-
-!  auteur        : CB 03/90
-!  modifications : PhC 01/92, PM 01/93, PhC 04/94, FT 06/94, PhC 03/96
 !--------------------------------------------------------------------
       LOGICAL LAEINC 
       LOGICAL LAEOBS 
@@ -32,7 +27,6 @@
       LOGICAL LAEOCH 
       LOGICAL LAEFCQ 
       LOGICAL LAEKAL 
-      LOGICAL LCAPACH 
       LOGICAL LSONLY 
       INTEGER NAEINC 
       REAL RCLIMCA 

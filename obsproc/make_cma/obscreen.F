@@ -16,8 +16,7 @@
      &,                   PREPORT,PHEADER,PBODYE,KREPORT,KHEADER,KBODYE
      &,                   PGLOBCMA,KGLOBCMA,KGLCMAP,KCMAARL,KNOCMAM
      &,                   PGLOBBUF,KGLOBBUF,KGLBUFP,KBUFARL,KNOBUFM
-     &,                   KBUFMEL
-     &,                   KSATIDS ,KNOSATOB                            )
+     &,                   KBUFMEL)
 
 
 !**** SUBROUTINE OBSCREEN - SCREEN INPUT BUFR DATA
@@ -49,8 +48,7 @@
 !                      PREPORT,PHEADER,PBODYE,KREPORT,KHEADER,KBODYE,
 !                      PGLOBCMA,KGLOBCMA,KGLCMAP,KCMAARL,KNOCMAM,
 !                      PGLOBBUF,KGLOBBUF,KGLBUFP,KBUFARL,KNOBUFM,
-!                      KBUFMEL ,
-!                      KSATIDS ,KNOSATOB                            )
+!                      KBUFMEL)
 !     WHERE :
 !            KBUFREP = BUFR REPORT(S)
 !            PBUFREP = BUFR REPORT(S)
@@ -128,8 +126,6 @@
 !            KBUFARL = LENGTH OF BUFR OUTPUT ARRAY
 !            KNOBUFM = NO. OF OUTPUT BUFR REPORTS
 !            KBUFMEL = LENGTHS OF BUFR REPORTS
-!            KSATIDS = SAT. IDs
-!            KNOSATOB= NO. OF SAT. OBS.
 
 !        OBSCREEN IS CALLED BY SUBROUTINE SCANBUFR
 
@@ -184,7 +180,7 @@
      &            NBUFRED  ,NPBUFRE  ,LBUFRFC  ,LBOPRPRO ,LBSSPLIT ,
      &            LBFCFAIL
       USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXOTP   ,NMXOCT   ,
-     &            NMXSATS  ,NMXBEL   ,NMXHEL   ,NMXCRL
+     &            NMXBEL   ,NMXHEL   ,NMXCRL
       USE COMSUP   , ONLY : NSP005   ,NSP006
       USE COMSEC0  , ONLY : NS0003
       USE COMSEC1  , ONLY : NS1006   ,NS1007
@@ -199,8 +195,9 @@
      &            NBSSTTPW ,NBSSTTHT ,NBSSTTME ,NBOTAIRE ,NBAISTAI ,
      &            NBAISTCO ,NBAISTAM ,NBAISTAC ,NBOTSATO ,NBSOSTTW ,
      &            NBSOSTWO ,NBSOSTT1 ,NBSOSTT2 ,NBSOST86 ,NBSOST87,
-     &            NBOTERS1 ,
-     &            NBERST01 ,NBERST02 ,NBERST03 ,NBOTPAOB ,NBPAST01
+     &            NBOTERS1 ,NBSSTHT5 ,NBUSSTTR ,NBUSSTRS ,
+     &            NBERST01 ,NBERST02 ,NBERST03 ,NBOTPAOB ,NBPAST01 ,
+     &            NBSSSTTR ,NBSSSTTI
       USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
      &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
      &            EPSMAC
@@ -216,7 +213,8 @@
      &            LBSSTTHT ,LBSSTTME ,LBOTAIRE ,LBAISTAI ,LBAISTCO ,
      &            LBAISTAM ,LBAISTAC ,LBOTSATO ,LBSOSTTW ,LBSOSTWO ,
      &            LBSOSTT1 ,LBSOSTT2 ,LBSOST86 ,LBSOST87 ,LBOTERS1 ,
-     &            LBERST01 ,LBERST02 ,LBERST03 ,LBOTPAOB ,LBPAST01
+     &            LBERST01 ,LBERST02 ,LBERST03 ,LBOTPAOB ,LBPAST01 ,
+     &            LBSSTHT5 ,LBUSSTTR ,LBUSSTRS ,LBSSSTTR ,LBSSSTTI
       USE COMDIA   , ONLY : LOPRCMA  ,LOPRBUFR
       USE YOMCIOD  , ONLY : CTEMPBF
       USE YOMIOD   , ONLY : NOUT     ,NTEMPBF
@@ -298,8 +296,6 @@
      & ,KGLOBBUF(NMXGRBUL     )
 
      & ,KBUFMEL (NMXBR        )
-
-     & ,KSATIDS (NMXSATS      ) , KNOSATOB(NMXSATS     )
 
       integer k_seqno_list(knum_seqno_list)                           
 
@@ -450,6 +446,22 @@
 !           WRITE(NOUT,'(''0****************************'')')
 !           CALL ENDRUN
 !        ENDIF  
+!        IF(IBCDTYP.EQ.NBUSSTTR)          THEN
+!           WRITE(NOUT,'(''0****************************'')')
+!           WRITE(NOUT,'('' SUBROUTINE OBSCREEN'')')
+!           WRITE(NOUT,'('' ROCOB TEMP FOUND'')')
+!           WRITE(NOUT,'('' NOT SEEN BEFORE'')')
+!           WRITE(NOUT,'(''0****************************'')')
+!           CALL ENDRUN
+!        ENDIF
+         IF(IBCDTYP.EQ.NBUSSTRS)          THEN
+            WRITE(NOUT,'(''0****************************'')')
+            WRITE(NOUT,'('' SUBROUTINE OBSCREEN'')')
+            WRITE(NOUT,'('' SHIP ROCOB TEMP FOUND'')')
+            WRITE(NOUT,'('' NOT SEEN BEFORE'')')
+            WRITE(NOUT,'(''0****************************'')')
+            CALL ENDRUN
+         ENDIF
 
         IF(.NOT.LBOTUPAS                          .OR.
      &   (IBCDTYP.EQ.NBUSSTPI.AND..NOT.LBUSSTPI).OR.
@@ -458,7 +470,9 @@
      &   (IBCDTYP.EQ.NBUSSTTS.AND..NOT.LBUSSTTS).OR.
      &   (IBCDTYP.EQ.NBUSSTTD.AND..NOT.LBUSSTTD).OR.
      &   (IBCDTYP.EQ.NBUSSTTM.AND..NOT.LBUSSTTM).OR.
-     &   (IBCDTYP.EQ.NBUSSTTE.AND..NOT.LBUSSTTE)    ) THEN
+     &   (IBCDTYP.EQ.NBUSSTTE.AND..NOT.LBUSSTTE).OR.
+     &   (IBCDTYP.EQ.NBUSSTRS.AND..NOT.LBUSSTRS).OR.
+     &   (IBCDTYP.EQ.NBUSSTTR.AND..NOT.LBUSSTTR)    ) THEN
           KREPSQN  = KREPSQN + INOREPS
           GO TO 8
         ENDIF  
@@ -479,6 +493,9 @@
      &   (IBCDTYP.EQ.NBSSTHT2.AND..NOT.LBSSTHT2).OR.
      &   (IBCDTYP.EQ.NBSSTHT3.AND..NOT.LBSSTHT3).OR.
      &   (IBCDTYP.EQ.NBSSTHT4.AND..NOT.LBSSTHT4).OR.
+     &   (IBCDTYP.EQ.NBSSTHT5.AND..NOT.LBSSTHT5).OR.
+     &   (IBCDTYP.EQ.NBSSSTTR.AND..NOT.LBSSSTTR).OR.
+     &   (IBCDTYP.EQ.NBSSSTTI.AND..NOT.LBSSSTTI).OR.
      &   (IBCDTYP.EQ.NBSSTSLT.AND..NOT.LBSSTSLT).OR.
      &   (IBCDTYP.EQ.NBSSTSPW.AND..NOT.LBSSTSPW).OR.
      &   (IBCDTYP.EQ.NBSSTSHT.AND..NOT.LBSSTSHT).OR.
@@ -868,6 +885,9 @@
      &                   PHEADER,KHEADER,IHEADERL,IHEADFL ,IHEADOL ,
      &                   PBODYE ,KBODYE ,IBODYEL ,IBODYEFL,IBODYERL,
      &                                                     IBODYETL )
+
+!*          5.7.2       SSMI
+
           ELSEIF(IBCDTYP.EQ.NBERST03)     THEN
             CALL SSMISIN(IN,
      &                   IBOBTYP,IBCDTYP,IBOTSQNO,IBCDSQNO,
@@ -879,7 +899,7 @@
      &                   PHEADER,KHEADER,IHEADERL,IHEADFL ,IHEADOL ,
      &                   PBODYE ,KBODYE ,IBODYEL ,IBODYEFL,IBODYERL,
      &                                                     IBODYETL )
-          ENDIF  
+          ENDIF
 
 !*          5.8         PAOB
 
@@ -926,54 +946,6 @@
 
         IF(.NOT.LLTAKEN)                               GO TO 7
 
-!*          6.0         FIND OUT/CHECK SLOT NO.
-
-
-!*          6.0.1       SLOT NO.
-
-!     IOBSCDAT = IYMD2C(KREPORT(NCMDAT))
-!     IOBSSTIM = KREPORT(NCMETM)
-!     IOBSETIM = KREPORT(NCMETM)
-!     CALL CHKDATE(IOBSCDAT,IOBSSTIM,IOBSETIM)
-!     IDAY=IOBSCDAT - IANCDAY + NCENDA
-!     IHOUR=KREPORT(NCMETM)/100
-!     IMIN =KREPORT(NCMETM)-(KREPORT(NCMETM)/100)*100
-!     IHOUR=MIN0(IMIN+29,60)/60 + IHOUR
-!     ITIME=(IHOUR+IDAY*24) - NANTIM/(100*100) +
-!    1          NCENHO
-!     ITIME=(ITIME-1)/NTIMSL + 1
-
-!*          6.0.2       CHECK SLOT NO.
-
-!     IF(ITIME.LT.1 .OR. ITIME.GT.NUMTIM) THEN
-!        WRITE(NOUT,'('' TIME SLOT OUT OF RANGE'',
-!    1                '';OBS. T.='',I4,'';AN. T.='',I4,
-!    2                '';SLOT NO.='',I6)')
-!    3   KREPORT(NCMETM),NANTIM/100,ITIME
-!        GO TO 7
-!     ENDIF
-
-!     IF(.NOT.L3DVAR.AND.LNOEDGES)   THEN
-!        LLEDGE = .FALSE.
-!        IF(ITIME.EQ.1)                 THEN
-!           IF(IMIN.GE.30.OR.IMIN.LE.0)    THEN
-!              LLEDGE = .TRUE.
-!           ENDIF
-!        ELSE IF(ITIME.EQ.NUMTIM)       THEN
-!           IF(IMIN.LT.30.AND.IMIN.GT.0)   THEN
-!              LLEDGE = .TRUE.
-!           ENDIF
-!        ENDIF
-!        IF(LLEDGE)    THEN
-!           WRITE(NOUT,'('' TIME EDGE CHECK:'',
-!           WRITE(NOUT,'('' TIME SLOT OUT OF RANGE'',
-!    1                   '';OBS. T.='',I4,'';AN. T.='',I4,
-!    2                   '';SLOT NO.='',I6)')
-!    3         KREPORT(NCMETM),NANTIM/100,ITIME
-!           GO TO 7
-!        ENDIF
-!     ENDIF
-
 !*          6.1         STATISTICS ON EXTRACTED REPORTS
 
 
@@ -989,38 +961,6 @@
 
         KCMREPL(ICCDSQNO,ICOBSQNO) = KCMREPL(ICCDSQNO,ICOBSQNO) +
      &   IREPLEN
-
-!*          6.1.3       UPDATE SAT. ID./COUNTERS
-
-        IF(ICOBTYP.EQ.NSATEM)      THEN
-          CALL INT2CHAR(CLSATID,KREPORT(NCMSID ),1,8,8)
-          READ (CLSATID,'(I8)') ISATID
-          DO JSAT = 1 , NMXSATS
-            IF(KSATIDS(JSAT).NE.0)           THEN
-              IF(ISATID.EQ.KSATIDS(JSAT))      THEN
-                KNOSATOB(JSAT) = KNOSATOB(JSAT) + 1
-                GO TO 620
-              ENDIF
-            ENDIF
-          ENDDO
-
-          DO JSAT = 1 , NMXSATS
-            IF(     KSATIDS(JSAT).EQ.0)      THEN
-              KSATIDS (JSAT) = ISATID
-              KNOSATOB(JSAT) = KNOSATOB(JSAT) + 1
-              GO TO 620
-            ENDIF
-          ENDDO
-
-          WRITE(NOUT,'(''0ERROR IN SUBROUTINE OBSCREEN'')')
-          WRITE(NOUT,'('' TOO MANY SATELLITES'')')
-          DO JSAT = 1 , NMXSATS
-            WRITE(NOUT,'('' SATELLITE: '',I2,'' ID: '',I4)') 
-     &       JSAT,KSATIDS(JSAT)
-          ENDDO
-          WRITE(NOUT,'('' UNEXPECTED ID : '',I4)') ISATID
-          CALL ENDRUN
-        ENDIF
 
 !*          6.2         ADD A CMA REPORT
 

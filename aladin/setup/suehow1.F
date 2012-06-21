@@ -277,13 +277,15 @@
 !*      1.4. CHANGE KLON,KLONN,KLOS,KLOSS TO THE WESTERN EDGE
 !            thus, they concern points 9,15,7,13
 !            while the weights PDLO(i) concern the inner points 3,11,1,5
+!*********** do not set between kdlun/kdlux because
+!*********** it is a starting adress
 
-        KLON(JLEN)=MAX(KLON(JLEN)-1,KDLUN)
-        KLOS(JLEN)=MAX(KLOS(JLEN)-1,KDLUN)
+        KLON(JLEN)=KLON(JLEN)-1
+        KLOS(JLEN)=KLOS(JLEN)-1
 
         IF (KBINL.EQ.0) THEN
-          KLONN(JLEN)=MAX(KLONN(JLEN)-1,KDLUN)
-          KLOSS(JLEN)=MAX(KLOSS(JLEN)-1,KDLUN)
+          KLONN(JLEN)=KLONN(JLEN)-1
+          KLOSS(JLEN)=KLOSS(JLEN)-1
         ENDIF
 
       ENDDO

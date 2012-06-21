@@ -36,15 +36,13 @@ C     MODIFICATIONS.
 C     --------------
 C          8/12/92.  FOR VERSION 2.  ADD SAT INDEX.
 C
-      IMPLICIT LOGICAL(L),CHARACTER*8(C)
-C
 C*    *COMMON*
 C          SEE *COMMON* DECK.
 #include "cparam.h"
 #include "tovchn.h"
 C
-      REAL PRAD(*),PTB(*)
-      INTEGER KCHAN(*)
+      REAL PRAD(KNCHPF),PTB(KNCHPF),ZTEFF
+      INTEGER KCHAN(KNCHPF),KSAT,ICHAN
 C
 C     -----------------------------------------------------------------
 C*         1.   CALCULATE BRIGHTNESS TEMPERATURES.

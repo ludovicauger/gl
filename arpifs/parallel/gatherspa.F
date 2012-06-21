@@ -1,19 +1,21 @@
-      SUBROUTINE GATHERSPA(PGSPA3,PGSPA2)
+      SUBROUTINE GATHERSPA(PGSPA3,PGSPA2,PGTOVSCV)
 
 !**** *GATHERSPA*  - Gather partitioned spectral arrays to global form
 
 !     Purpose.
 !     --------
-!           Gather global versions of SPA3 and SPA2 arrays on each PE
+!           Gather global versions of SPA3, SPA2 and TOVSCVX arrays
+!           on each PE
 
 !**   Interface.
 !     ----------
-!        *CALL* *GATHERSPA(PSPA3,PSPA2)
+!        *CALL* *GATHERSPA(PSPA3,PSPA2,PGTOVSCV)
 
 !        Explicit arguments :
 !        --------------------
 !        PGSPA3(NFLEVG,NSPEC2G,NS3D) : Global version of SPA3 (output)
 !        PGSPA2(NSPEC2G,NS2D)        : Global version of SPA2 (output)
+!        PGTOVSCV(NOBTOVG,NVVATOVV)  : Global version of TOVSCVX (output)
 
 !        Implicit arguments :
 !        --------------------
@@ -38,11 +40,13 @@
 !     Modifications.
 !     --------------
 !        Original  : 96-02-02
+!     Erik Andersson 98-07-06 : TOVS control variable
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVLMX ,NFLEVG   ,NSMAX    ,
      &            NSPEC2G  ,NSPEC2   ,NSPEC2MX ,NS3D     ,NS2D     ,NUMP
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA
+      USE YOMDIMO  , ONLY : NOBTOVG  ,NOBTOV   ,NOBTOVBP ,NOBTOVMX
+      USE YOMCT0   , ONLY : NPROC
       USE YOMSP    , ONLY : SPA3     ,SPA2
       USE YOMLAP   , ONLY : NASM0    ,NASM0G   ,MYMS
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NVALAG   ,NUMPP    ,
@@ -50,14 +54,23 @@
      &            NPSURF   ,NPSP
       USE YOMMPI   , ONLY : MREALT
       USE YOMTAG   , ONLY : MTAGCAIN
+      USE YOMTVRAD , ONLY : TOVSCVX  ,NVATOVOFF
+      USE YOMCVA   , ONLY : NVATOVV
+      USE YOMVAR   , ONLY : LTOVSCV
+      USE YOMLUN   , ONLY : NULERR
 
-      IMPLICIT LOGICAL(L)
+      IMPLICIT NONE
       REAL,INTENT(OUT) :: PGSPA2(NSPEC2G,NS2D)
       REAL,INTENT(OUT) :: PGSPA3(NFLEVG,NSPEC2G,NS3D)
+      REAL,INTENT(OUT) :: PGTOVSCV(NOBTOVG,NVATOVV)
 
-      REAL ZSPAS((NFLEVL*NS3D+NS2D*NPSP)*NSPEC2)
-      REAL ZSPAR((NFLEVLMX*NS3D+NS2D)*NSPEC2MX)
+      REAL ZSPAS((NFLEVL*NS3D+NS2D*NPSP)*NSPEC2+NVATOVV*NOBTOV)
+      REAL ZSPAR((NFLEVLMX*NS3D+NS2D)*NSPEC2MX+NVATOVV*NOBTOVMX)
       INTEGER ISPINDX(NSPEC2MX)
+      INTEGER ILEN,IBUFLEN,I,IM,ISP,ITAG,IERR,IRECV,ILREC
+     &       ,IRECVID,IRECVSETA,IRECVSETB,IRECVLEV,IRECVNUMP,ISPEC2RCV
+     &       ,ILEV,ISPG,ISEND,IA,IB
+     &       ,JFIE,JMLOC,JIR,JLEV,J,JROC,JN,JMN
 !     ------------------------------------------------------------------
 
       ILEN=SIZE(ZSPAS)
@@ -96,6 +109,16 @@
           ENDDO
         ENDDO
       ENDIF
+
+      IF(LTOVSCV) THEN
+        DO JFIE=1,NVATOVV
+          DO J=1,NOBTOV
+            I=I+1
+            ZSPAS(I)=TOVSCVX(J,JFIE)
+          ENDDO
+        ENDDO
+      ENDIF
+      IF (I.NE.ILEN) CALL ABOR1(' GATHERSPA : ERROR IN ILEN')
 !     ------------------------------------------------------------------
 
 !     2.    Send local spectral arrays to all PEs
@@ -116,8 +139,7 @@
      &                   ITAG,0,0,0,ILREC,IRECVID,ITAG,IERR)
           IF (IERR.LT.0) CALL ABOR1(' GATHERSPA : ERROR IN MPE_RECV')
 
-          IRECVSETA=MOD(IRECVID-1,NPROCA)+1
-          IRECVSETB=(IRECVID-1)/NPROCA+1
+          CALL PE2SET(IRECVID,IA,IB,IRECVSETA,IRECVSETB)
           IRECVLEV=NUMLL(IRECVSETB)
           IRECVNUMP=NUMPP(IRECVSETA)
 
@@ -131,8 +153,13 @@
               ENDDO
             ENDDO
           ENDDO
-          IF (ILREC.NE.(IRECVLEV*NS3D+NS2D*NPSURF(IRECVSETB))*ISPEC2RCV)
-     &      CALL ABOR1(' GATHERSPA : RECEIVED MESSAGE WRONG LENGTH')
+          IF (ILREC.NE.(IRECVLEV*NS3D+NS2D*NPSURF(IRECVSETB))*ISPEC2RCV
+     &                 +NOBTOVBP(IRECV)*NVATOVV) THEN
+            WRITE(NULERR,*) ' Lengths: ',ILREC
+     &         ,(IRECVLEV*NS3D+NS2D*NPSURF(IRECVSETB))*ISPEC2RCV
+     &         ,NOBTOVBP(IRECV)*NVATOVV,IRECV
+            CALL ABOR1(' GATHERSPA : RECEIVED MESSAGE WRONG LENGTH')
+          ENDIF
 
           I=0
           DO JFIE=1,NS3D
@@ -152,6 +179,16 @@
               ENDDO
             ENDDO
           ENDIF
+
+          IF(LTOVSCV) THEN
+            DO JFIE=1,NVATOVV
+              DO J=1,NOBTOVBP(IRECV)
+                I=I+1
+                PGTOVSCV(J+NVATOVOFF(IRECV),JFIE)=ZSPAR(I)
+              ENDDO
+            ENDDO
+          ENDIF
+
         ENDIF
       ENDDO
 !     ------------------------------------------------------------------
@@ -186,6 +223,14 @@
                 PGSPA2(ISPG,JFIE)=SPA2(ISP,JFIE)
               ENDDO
             ENDDO
+          ENDDO
+        ENDDO
+      ENDIF
+
+      IF(LTOVSCV) THEN
+        DO JFIE=1,NVATOVV
+          DO J=1,NOBTOV
+            PGTOVSCV(J+NVATOVOFF(MYPROC),JFIE)=TOVSCVX(J,JFIE)
           ENDDO
         ENDDO
       ENDIF

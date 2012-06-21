@@ -2,7 +2,7 @@
      &                     KLENGPB,KSTAGPB,KFLDPTP,KPCKF,KEXPB,KFLD)
 
 
-      USE YOMCT0   , ONLY : NPROC    ,LELAM    ,LMESSP
+      USE YOMCT0   , ONLY : NPROC    ,LMESSP
       USE YOMDIM   , ONLY : NDGLG    ,NDGSUR   ,NDGSAG   ,
      &            NDGSAL   ,NDGENG   ,NDGENL   ,NDLON    ,NDGUNG   ,
      &            NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGSAFPH ,NDGENFPH ,
@@ -94,6 +94,7 @@
 !         - for SM INCR is now zero: of course ZREAL does not contain any
 !           polar value and non polar values are stored in the elements
 !           1 to NGPTOTG.
+!        R. El Khatib 98-12-15 : cleanups
 !     ------------------------------------------------------------------
 #endif
 
@@ -119,7 +120,9 @@
       REAL,ALLOCATABLE :: ZDATAI2(:,:)
       REAL,ALLOCATABLE :: ZDATAO(:,:)
       INTEGER,ALLOCATABLE :: IL0(:,:)
-      REAL,ALLOCATABLE :: ZREAL(:,:)
+      REAL,ALLOCATABLE :: ZREAL(:,:),ZREEL(:,:)
+
+      INTEGER, PARAMETER :: JPKZ = KIND(ZLON)
 
 !     INBTOPG: number of neighbour points on top for each latitude (global array)
 !     INBBOTG: number of neighbour points on bottom for each latitude(global array)  
@@ -179,12 +182,13 @@
             ZWTOP (IROF)=1.
           ENDDO
         ELSE
-          ZRATIO=FLOAT(NLOENG(MAX(IGLG-1,1)))/FLOAT(NLOENG(IGLG))
+          ZRATIO=REAL(NLOENG(MAX(IGLG-1,1)),JPKZ)/
+     &     REAL(NLOENG(IGLG),JPKZ)
           DO JLON=NSTA(IGLO,IB),NSTA(IGLO,IB)+ILEN-1
             IROF=IROF+1
-            ZLON  (IROF)=FLOAT(JLON-1)*ZRATIO + 1.
+            ZLON  (IROF)=REAL(JLON-1,JPKZ)*ZRATIO + 1.
             ILOTOP(IROF)=INT(ZLON(IROF))
-            ZWTOP (IROF)=1.-(ZLON(IROF)-FLOAT(ILOTOP(IROF)))
+            ZWTOP (IROF)=1.-(ZLON(IROF)-REAL(ILOTOP(IROF),JPKZ))
           ENDDO
         ENDIF
         IROF=IROF0
@@ -195,12 +199,13 @@
             ZWBOT (IROF)=1.
           ENDDO
         ELSE
-          ZRATIO=FLOAT(NLOENG(MIN(IGLG+1,NDGLG)))/FLOAT(NLOENG(IGLG))
+          ZRATIO=REAL(NLOENG(MIN(IGLG+1,NDGLG)),JPKZ)/
+     &     REAL(NLOENG(IGLG),JPKZ)
           DO JLON=NSTA(IGLO,IB),NSTA(IGLO,IB)+ILEN-1
             IROF=IROF+1
-            ZLON  (IROF)=FLOAT(JLON-1)*ZRATIO + 1.
+            ZLON  (IROF)=REAL(JLON-1,JPKZ)*ZRATIO + 1.
             ILOBOT(IROF)=INT(ZLON(IROF))
-            ZWBOT (IROF)=1.-(ZLON(IROF)-FLOAT(ILOBOT(IROF)))
+            ZWBOT (IROF)=1.-(ZLON(IROF)-REAL(ILOBOT(IROF),JPKZ))
           ENDDO
         ENDIF
         IROF0=IROF0+ILEN
@@ -346,17 +351,17 @@
 !          *** Extraction by EXTGPF, then transfer data in a buffer ZDATAI.
 
 !         * ZREAL is allocated with NDLON*(NDGLG+2) for consistency with 
-!           EXTGPF/INCGPF, but the actual useful dimension is NGPTOTG.
+!           EXTGPF, but the actual useful dimension is NGPTOTG.
           ALLOCATE(ZREAL(NDLON*(NDGLG+2),INF))
+          ALLOCATE(ZREEL(NGPTOT,INF))
 
           CALL EXTGPF(INF,KFLD,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,PGPBUF,
      &     KLENGPB,KSTAGPB,KFLDPTP,IBF,KPCKF,KEXPB,ZREAL)
 
           ALLOCATE(ZDATAI(NPROMA,INF,IFPB1))
 
-          INCR=0
           DO JF=1,INF
-            IROF=INCR
+            IROF=0
             DO JSLBR=NDGSAG,NSLBR
               ISTROW =MAX(1,NSLBCT(1,JSLBR))
               IENDROW=MIN(NDGLG,NSLBCT(2,JSLBR))
@@ -447,7 +452,7 @@
           DO JF=1,INF
 
             DO JGPTOT=1,NGPTOT
-              ZREAL(JGPTOT+INCR,JF)=ZDATAO(JGPTOT,JF)
+              ZREEL(JGPTOT,JF)=ZDATAO(JGPTOT,JF)
             ENDDO
 
           ENDDO
@@ -455,9 +460,10 @@
           DEALLOCATE(ZDATAO)
 
           CALL INCGPF(INF,KFLD,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,PGPBUF,
-     &     KLENGPB,KSTAGPB,KFLDPTP,IBF,KPCKF,KEXPB,ZREAL)
+     &     KLENGPB,KSTAGPB(NDGSAL),KFLDPTP,IBF,KPCKF,KEXPB,ZREEL)
 
           DEALLOCATE(ZREAL)
+          DEALLOCATE(ZREEL)
 
         ENDDO
 

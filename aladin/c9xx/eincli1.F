@@ -3,10 +3,11 @@
 
       USE YEMDIM   , ONLY : NBZONG   ,NBZONL
       USE YOMCST   , ONLY : RPI      ,RA       ,RG
-      USE YOMCLA   , ONLY : NFLIS    ,FACZ0    ,FENVN    ,LNORO    ,
-     &            LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF
+      USE YOMCLA   , ONLY : NFLIS    ,NLISSR   ,FACZ0    ,FENVN    ,
+     &            LNORO    ,LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF
       USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,SMASK    ,
-     &            SZZ0N    ,SZZ0M
+     &              SZZ0N    ,SZZ0M    ,NGLOBX   ,NGLOBY
+      USE YEMCLI   , ONLY : NILCLI1  ,NILCLI2  ,NJLCLI1  ,NJLCLI2
       USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDGSA    ,NDGEN    ,
      &            NDLON    ,NDLSM    ,NDGUN    ,NDGUX    ,NDLUN    ,
      &            NDLUX    ,NFLEV    ,NMSMAX   ,NSMAX    ,NSEFRE   ,
@@ -91,7 +92,10 @@
 !     D. Giard 97-11-07 : call to EGEO923
 !     D. Giard 98-01-22 : correction for spectral fit
 !     P. Le Moigne 98-06-04 : no spectral fit if spectral orography
-!                             is read from external file.
+!                             is read from external file. 
+!     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to 
+!                     the new EBICLI subroutine for biperiodicisation & writing
+!     N.Pristvo & M.EL ABED 98-11-30: Support Not Global Grid (From  E. Cordoneanu's Version) 
 
 #endif
       IMPLICIT LOGICAL (L)
@@ -104,13 +108,14 @@
 ! Output geometry (C+I):
       REAL ZS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),14)
 ! Output array (C+I+E)
-      REAL ZWR(NDLON*NDGL),ZWP(0:NDLSM,NDGSA:NDGEN)
+      REAL ZWP(0:NDLSM,NDGSA:NDGEN),ZWR(NDLON*NDGL),ZEXT(NDLON*NDGL,8)
 ! Spectral array
       REAL ZRNM(NSPEC2)
-! Cadre Setup
+! Cadre and Writing Setup
       REAL ZSINLA(NDGNH+1)
-      INTEGER INIP(NDGL+2), INOZPA(NDGNH+1), IDATEF(11)
-      CHARACTER CLNOMC*16, CLNOMF*10, CLPREF (0:9)*8, CLSUFF (0:9)*12
+      INTEGER INIP(NDGL+2),INOZPA(NDGNH+1),IDATEF(11),INIVL(8)
+      CHARACTER CLNOMC*16,CLNOMF*10,CLPREF(0:9)*8,CLSUFF(0:9)*12
+      LOGICAL LLBIP(8),LLWRI(8)
 
 !----------------------------------------------------------------------
 
@@ -125,8 +130,10 @@
         XREV(J) = 0.
       ENDDO
 
-      DO J=1,NDGL*NDLON
-        ZWR(J)= 0.
+      DO JC=1,8
+        DO J=1,NDGL*NDLON
+          ZEXT(J,JC)= 0.
+        ENDDO
       ENDDO
 
       DO JJ=NDGSA,NDGEN
@@ -153,6 +160,48 @@
 !     1.3 Geometry : initialize YEMCLI and YOMDIL
 
       CALL EGEO923
+
+!     1.4 Fields description for biperiodization and writing
+
+      IJJ1=NJLCLI1
+      IJJ2=NJLCLI2
+      IJI1=NILCLI1
+      IJI2=NILCLI2
+! Smoothing of orography
+      DO JLOOP = 1,NLISSR
+        CALL ELISLAP(ZS(1,2),IYFING,IXFING,ITFING,ZS(1,1),SMASK)
+      ENDDO
+
+      CLPREF( 0)='SPECSURF'
+      CLPREF( 1)='SURF    '
+      CLPREF( 2)='SURF    '
+      CLPREF( 3)='SURF    '
+      CLPREF( 4)='SURF    '
+      CLPREF( 5)='SURF    '
+      CLPREF( 6)='SURF    '
+      CLPREF( 7)='SURF    '
+      CLPREF( 8)='SURF    '
+      CLPREF( 9)='SURF    '
+      CLSUFF( 0)='GEOPOTEN    '
+      CLSUFF( 1)='IND.TERREMER'
+      CLSUFF( 2)='ET.GEOPOTENT'
+      CLSUFF( 3)='VAR.GEOP.ANI'
+      CLSUFF( 4)='VAR.GEOP.DIR'
+      CLSUFF( 5)='Z0REL.FOIS.G'
+      CLSUFF( 6)='PROP.TERRE  '
+      CLSUFF( 7)='PROP.URBANIS'
+      CLSUFF( 8)='Z0.FOIS.G   '
+      CLSUFF( 9)='GEOPOTENTIEL'
+
+!* Previous ordering for CLSUFF(0-9) (as for ZS)
+!* 'GEOPOTEN    ','IND.TERREMER','GEOPOTENTIEL','ET.GEOPOTENT','VAR.GEOP.ANI'
+!* 'VAR.GEOP.DIR','Z0REL.FOIS.G','PROP.TERRE  ','PROP.URBANIS','Z0.FOIS.G   '
+
+      DO J=1,8
+        LLBIP(J)=.TRUE.
+        LLWRI(J)=.TRUE.
+        INIVL(J)=0
+      ENDDO
 
 !     ------------------------------------------------------------------
 !*
@@ -274,13 +323,13 @@
       CALL LOCMAXI(IDATY,IDATX,ZVA)
 !     CALL LOCMAXP(IDATY,IDATX,ZVA)
 
-      ZCV=RPI/REAL(NDATY)
-      ZCM=2*RPI*RA**2/REAL(NDATX)
-      DO JJ=1,NDATY
+      ZCV=RPI/REAL(NGLOBY)
+      ZCM=2*RPI*RA**2/REAL(NGLOBX)
+      DO JJ=IJJ1,IJJ2
 ! ZSURF is the surface of a mesh in the original (long-lat) grid:
         ZSURF=ZCM*(COS(ZCV*(JJ-1))-COS(ZCV*JJ))
         DO JI=1,NDATX
-          ZVA(JI,JJ)=ZVA(JI,JJ)/ZSURF
+          ZVA(JI,JJ-IJJ1+1)=ZVA(JI,JJ-IJJ1+1)/ZSURF
         ENDDO
       ENDDO
 
@@ -304,11 +353,12 @@
 
 !   6 n=nb_peaks: ZS6=z01r= sqrt(n/s) * sigma
 
-      ZCV=RPI/REAL(NDATY)
-      ZCM=2*RPI*RA**2/REAL(NDATX)
+      ZCV=RPI/REAL(NGLOBY)
+      ZCM=2*RPI*RA**2/REAL(NGLOBX)
       DO JJ=NDATY,1,-1
         JA=NDATY-JJ+1
-        ZSURF=ZCM*(COS(ZCV*(JJ-1))-COS(ZCV*JJ))
+        JS=JJ+IJJ1-1
+        ZSURF=ZCM*(COS(ZCV*(JS-1))-COS(ZCV*JS))
         READ(34,REC=JA)CARRAY
         DO JI=1,NDATX
           I8=ICHAR(CARRAY(JI))
@@ -357,7 +407,7 @@
         ENDDO
       ENDDO
 
-      CALL GTOPTX2(IDATY,IDATX,ZVA)
+      CALL GTOPTX2(IDATY,IDATX,IJJ1,ZVA)
       CALL EINTER1(ZVA,IDATY,IDATX,ITN,IFLD,ZS(1,9),
      &             IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
 
@@ -385,7 +435,7 @@
         ENDDO
       ENDDO
 
-      CALL GTOPTXY(IDATY,IDATX,ZVA)
+      CALL GTOPTXY(IDATY,IDATX,IJJ1,IJJ2,ZVA)
       CALL EINTER1(ZVA,IDATY,IDATX,ITN,IFLD,ZS(1,11),
      &             IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
 
@@ -451,9 +501,13 @@
 !        -------------------------------
 
       DO J=1,ITFING
-! 5.1 ZS3= V=mo2-mo^2 resolved orography variance
+
+!     5.1 ZS3= V=mo2-mo^2 resolved orography variance
+
         ZS(J,3)=ZS(J,3) - ZS(J,2)**2
-! 5.2 Calculate TGC Tensor Main dir and anisotropy
+
+!     5.2 Calculate TGC Tensor Main dir and anisotropy
+
 ! Z1=V11+V22, Z2=nu11+nu22
         Z1=ZS(J, 9)+ZS(J, 10)
         Z2=ZS(J,12)+ZS(J,13)
@@ -474,10 +528,9 @@
           ZS(J,11)=ZS(J,11)+ZS(J,4)*ZS(J,14)/Z2
         ENDIF
       ENDDO
-
 ! See 5.4 for putting PGAMMA in ZS4, PTHETA in ZS5: too early now !
 
-! 5.3 Calculate the rest
+!     5.3 Calculate the rest
 
       DO J=1,ITFING
 ! ZS6= Z0R = z01r + sqrt(N/s) * V 
@@ -496,17 +549,17 @@
         ENDIF
       ENDDO
 
-! 5.4 Now can put  PGAMMA in ZS4, PTHETA in ZS5:
+!     5.4 Now can put  PGAMMA in ZS4, PTHETA in ZS5:
 
       CALL EGANISO(ITFING,ZS(1,9),ZS(1,10),ZS(1,11),ZS(1,4),ZS(1,5))
 
-! 5.5 Fit of the orography
+!     5.5 Fit of the orography
 
       LLFIT=.TRUE.
 
       IF (LNLSM.AND..NOT.LNORO) THEN
-        WRITE (NULOUT,*)' IF YOU WANT TO IMPORT A NEW LAND-SEA MASK,'
-        WRITE (NULOUT,*)' ASK FOR A NEW OROGRAPHY !!!'
+        WRITE(NULOUT,*) ' IF YOU WANT TO IMPORT A NEW LAND-SEA MASK,'
+        WRITE(NULOUT,*) ' ASK FOR A NEW OROGRAPHY !!!'
         CALL ABOR1
       ENDIF
 
@@ -524,34 +577,45 @@
 
       IF (LLFIT) THEN
 !* Biperiodization.
+!*
+!*        ZMAXI= -1E30
+!*        ZMINI=  1E30
+!*        INDEX=0
+!*        DO JY=1,IYFING
+!*          DO JX=1,IXFING
+!*            ZWP(JX+NDLUN-1,JY+NDGUN-1)=ZS(INDEX+JX,2)
+!*            IF(ZMAXI.LT.ZS(INDEX+JX,2)) ZMAXI=ZS(INDEX+JX,2)
+!*            IF(ZMINI.GT.ZS(INDEX+JX,2)) ZMINI=ZS(INDEX+JX,2)
+!*          ENDDO
+!*          INDEX=INDEX+IXFING
+!*        ENDDO
+!*        WRITE(NULOUT,*) 'ARRAY: OROGRAPHY *'
+!*        WRITE(NULOUT,*) ' MAXIMUM VALUE: ',ZMAXI
+!*        WRITE(NULOUT,*) ' MINIMUM VALUE: ',ZMINI
+!*        CALL ETIBIHI(NDLUN,NDLON,NDGUN,NDGL,1,NDLUX,NDGUX,0,NDLSM,
+!*     &               NDGSA,NDGEN,ZWP,LBIPX,LBIPY,NULOUT)
+!*        DO JY=1,NDGL
+!*          DO JX=1,NDLON
+!*            XREV(JX+NSTAGP(JY))=ZWP(JX+NDLUN-1,JY+NDGUN-1)
+!*          ENDDO
+!*        ENDDO
 
-        ZMAXI= -1E30
-        ZMINI=  1E30
-
-        INDEX=0
-        DO JY=1,IYFING
-          DO JX=1,IXFING
-            ZWP(JX+NDLUN-1,JY+NDGUN-1)=ZS(INDEX+JX,2)
-            IF(ZMAXI.LT.ZS(INDEX+JX,2)) ZMAXI=ZS(INDEX+JX,2)
-            IF(ZMINI.GT.ZS(INDEX+JX,2)) ZMINI=ZS(INDEX+JX,2)
-          ENDDO
-          INDEX=INDEX+IXFING
+        DO J=1,ITFING
+          ZWR(J)=ZS(J,2)
         ENDDO
-
-        WRITE(NULOUT,*) 'ARRAY: OROGRAPHY *'
-        WRITE(NULOUT,*) ' MAXIMUM VALUE: ',ZMAXI
-        WRITE(NULOUT,*) ' MINIMUM VALUE: ',ZMINI
-
-        CALL ETIBIHI(NDLUN,NDLON,NDGUN,NDGL,1,NDLUX,NDGUX,0,NDLSM,
-     &               NDGSA,NDGEN,ZWP,LBIPX,LBIPY,NULOUT)
-
-!* Spectral fit.
+	      
+        LLBI=.TRUE.
+        LLWR=.FALSE.
+        INIV= 0
+        CALL EBICLI(1,INIV,CLPREF(9),CLSUFF(9),INUM,ZWR,LLBI,LLWR)
 
         DO JY=1,NDGL
           DO JX=1,NDLON
-            XREV(JX+NSTAGP(JY))=ZWP(JX+NDLUN-1,JY+NDGUN-1)
+            XREV(JX+NSTAGP(JY))=ZWR((JY-1)*NDLON+JX)
           ENDDO
         ENDDO
+
+!* Spectral fit.
 
         IF (LKEYF) THEN
           IF (.NOT.LNEWORO2.AND..NOT.LNEWORO) THEN
@@ -589,7 +653,7 @@
         CALL ELISLAP(ZS(1,6),IYFING,IXFING,ITFING,ZS(1,1),SMASK)
       ENDDO
 
-! 5.6 Translation into final units.
+!     5.6 Translation into final units.
 
       DO J=1,ITFING
 ! Land-Sea mask:
@@ -611,29 +675,6 @@
       ENDDO
 
 !     5.7 Final writing on ARPEGE files as results.
-
-!  Field identifiers
-
-      CLPREF( 1)='SURF    '
-      CLPREF( 2)='SURF    '
-      CLPREF( 3)='SURF    '
-      CLPREF( 4)='SURF    '
-      CLPREF( 5)='SURF    '
-      CLPREF( 6)='SURF    '
-      CLPREF( 7)='SURF    '
-      CLPREF( 8)='SURF    '
-      CLPREF( 9)='SURF    '
-      CLPREF( 0)='SPECSURF'
-      CLSUFF( 1)='IND.TERREMER'
-      CLSUFF( 2)='GEOPOTENTIEL'
-      CLSUFF( 3)='ET.GEOPOTENT'
-      CLSUFF( 4)='VAR.GEOP.ANI'
-      CLSUFF( 5)='VAR.GEOP.DIR'
-      CLSUFF( 6)='Z0REL.FOIS.G'
-      CLSUFF( 7)='PROP.TERRE  '
-      CLSUFF( 8)='PROP.URBANIS'
-      CLSUFF( 9)='Z0.FOIS.G   '
-      CLSUFF( 0)='GEOPOTEN    '
 
 !  Set-up for ARPEGE files
 
@@ -725,36 +766,70 @@
 
       CALL FAVEUR(IREP,INUM,IGRIB,IBPDG,IBCSP,ITRON,ILAP,IDMO)
 
-! Write (10 fields)
-      INIV=0
-      DO J=1,8
-! Orography is not packed at all, in order to keep the 2 representations
-! of this field in spectral agreement.
-        IF (CLPREF(J).EQ.'SURF'.AND.CLSUFF(J).EQ.'GEOPOTENTIEL') THEN
-! Change GRIB level of coding to "none"
-          CALL FAGOTE(IREP,INUM,IGRIG,IBPDG,IBCSP,ITRON,ILAP,IDMO)
-! Grid-point orography
-          INDEX=0
-          DO JY=1,NDGL
-            DO JX=1,NDLON
-              ZWR(INDEX + JX) = XREV(JX+NSTAGP(JY))
-            ENDDO
-            INDEX = INDEX + NDLON
-          ENDDO
-          LLCOSP=.FALSE.
-          CALL FAIENC(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZWR ,LLCOSP)
-! Spectral orography
-          LLCOSP=.TRUE.
-          CALL FAIENC(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),XRNM,LLCOSP)
-! Reset previous GRIB options
-          CALL FAGOTE(IREP,INUM,IGRIB,IBPDG,IBCSP,ITRON,ILAP,IDMO)
-        ELSE
-          CALL EBIEN(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZS(1,J),NULOUT)
-        ENDIF
+! Write spectral and gridpoint orography (2 fields)
 
+! Change GRIB level of coding to "none"
+      CALL FAGOTE(IREP,INUM,IGRIG,IBPDG,IBCSP,ITRON,ILAP,IDMO)
+! Grid-point orography
+      DO JY=1,NDGL
+        DO JX=1,NDLON
+          ZWR((JY-1)*NDLON+JX)=XREV(JX+NSTAGP(JY))
+        ENDDO
       ENDDO
-! At this stage, store field 'Z0REL.FOIS.G' into 'Z0.FOIS.G'
-      CALL EBIEN(IREP,INUM,CLPREF(9),INIV,CLSUFF(9),ZS(1,6),NULOUT)
+      LLBI=.FALSE.
+      LLWR=.TRUE.
+      INIV= 0
+      CALL EBICLI(1,INIV,CLPREF(9),CLSUFF(9),INUM,ZWR,LLBI,LLWR)
+! Spectral orography
+      LLCOSP=.TRUE.
+      CALL FAIENC(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),XRNM,LLCOSP)
+! Reset previous GRIB options
+      CALL FAGOTE(IREP,INUM,IGRIB,IBPDG,IBCSP,ITRON,ILAP,IDMO)
+
+! Write other gridpoint fields (8)
+
+! Transfer to C+I+E arrays
+      DO JC=1,8
+        IC=JC+1
+        IF (JC.EQ.1) IC=1
+        IF (JC.EQ.8) IC=6
+        DO J=1,ITFING
+          ZEXT(J,JC)=ZS(J,IC)
+        ENDDO
+      ENDDO
+! Biperiodization and writing
+      CALL EBICLI(8,INIVL,CLPREF(1),CLSUFF(1),INUM,ZEXT,LLBIP,LLWRI)
+
+!*! Write (10 fields)
+!*      INIV=0
+!*      DO J=1,8
+!*! Orography is not packed at all, in order to keep the 2 representations
+!*! of this field in spectral agreement.
+!*        IF (CLPREF(J).EQ.'SURF'.AND.CLSUFF(J).EQ.'GEOPOTENTIEL') THEN
+!*! Change GRIB level of coding to "none"
+!*          CALL FAGOTE(IREP,INUM,IGRIG,IBPDG,IBCSP,ITRON,ILAP,IDMO)
+!*! Grid-point orography
+!*          INDEX=0
+!*          DO JY=1,NDGL
+!*            DO JX=1,NDLON
+!*              ZWR(INDEX + JX) = XREV(JX+NSTAGP(JY))
+!*            ENDDO
+!*            INDEX = INDEX + NDLON
+!*          ENDDO
+!*          LLCOSP=.FALSE.
+!*          CALL FAIENC(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZWR ,LLCOSP)
+!*! Spectral orography
+!*          LLCOSP=.TRUE.
+!*          CALL FAIENC(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),XRNM,LLCOSP)
+!*! Reset previous GRIB options
+!*          CALL FAGOTE(IREP,INUM,IGRIB,IBPDG,IBCSP,ITRON,ILAP,IDMO)
+!*        ELSE
+!*          CALL EBIEN(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZS(1,J),NULOUT)
+!*        ENDIF
+!*
+!*      ENDDO
+!*! At this stage, store field 'Z0REL.FOIS.G' into 'Z0.FOIS.G'
+!*      CALL EBIEN(IREP,INUM,CLPREF(9),INIV,CLSUFF(9),ZS(1,6),NULOUT)
 
       CALL LFILAF(IREP,INUM,.TRUE.)
       CALL FAIRME(IREP,INUM,'KEEP')

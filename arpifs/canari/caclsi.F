@@ -192,7 +192,8 @@
      &           ZTS,ZVEG,ZWFC,ZWS,LLDCLS,LLDHMT,LLDZ0H,ZNBVNO,
      &           ZCD,ZCDN,ZCDROV,ZCH,ZCHROV,ZCPS,ZDQSTS,ZGWDCS,
      &           ZGZ0,ZHQ,ZHU,ZNEIJ,ZQCLS,ZQS,ZQSATS,ZRHCLS,ZRS,ZSTAB,
-     &           ZTCLS,ZUCLS,ZVCLS,ZVEG0,ZXDROV,ZXHROV,'ACHMT  ')
+     &           ZTCLS,ZUCLS,ZVCLS,ZPCLS,ZVEG0,ZXDROV,ZXHROV,
+     &           'ACHMT  ')
 
 ! Initialisation et stockage des champs diagnostics necessaires a l'analyse
       ZRHMAX = 1.

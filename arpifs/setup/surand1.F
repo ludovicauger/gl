@@ -86,8 +86,8 @@
 
       LSTOPH=.FALSE.
       NSTOCPHY=0
-      NFRSTOPH=1
-      AMAGSTOPH=1.
+      NFRSTOPH=6
+      AMAGSTOPH=0.5
       ADLATSTOPH=10.
       ADLONSTOPH=10.
 
@@ -156,7 +156,7 @@
 !       number (NENSFNB from yomgrb.h), as done in ../var/setran.F
 
         ZTIM = RJUDAT(NCCAA(NINDAT),NMM(NINDAT),NDD(NINDAT))
-     &        -1720994.5 + float(NSSSSS)/86400.+1234567.*NENSFNB
+     &   -1720994.5 + REAL(NSSSSS,KIND(ZTIM))/86400.+1234567.*NENSFNB
 
 !       Multiply by an irrational number to randmoise the bits and scale
 !       to between 0 and 1.

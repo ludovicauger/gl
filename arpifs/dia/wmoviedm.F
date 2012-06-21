@@ -33,6 +33,8 @@
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         - removal of argument .FALSE. in 'CALL SPEREEDM'.
 !         - removal of the last argument (.TRUE.) in 'CALL DIWRGRID'.
+!        Phasing  :  98-12-13 M. Zitouni:Removed LMESSP,NSTAGP,NLOENG because
+!                                        they were not used.
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
@@ -41,9 +43,8 @@
       USE YOMPPC   , ONLY : MPLEV
       USE YOMDYN   , ONLY : TSTEP
       USE YOMCT3   , ONLY : NSTEP
-      USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NGPTOTG  ,NBDYSZ   ,
+      USE YOMGEM   , ONLY : NGPTOTG  ,NBDYSZ   ,
      &            NGPTOT
-      USE YOMCT0   , ONLY : LMESSP
       USE YOMMP    , ONLY : MYPROC
       USE YOMOP    , ONLY : MAXFIELD ,NAGDIO
 

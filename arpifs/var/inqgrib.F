@@ -78,6 +78,7 @@
       USE YOMGEM   , ONLY : VBH      ,VAH
       USE YOMDYN   , ONLY : SIPR
       USE YOMCT0   , ONLY : LALLOPR  ,NPRINTLEV
+      USE YOMGRB   , ONLY : NGRBTBT
 
       IMPLICIT LOGICAL(L)
 
@@ -326,8 +327,10 @@
 
 !   ASSIGN THE FIELD A NOMINAL PRESSURE FOR SORTING
 
-        IF (KLEVTYP.EQ.100) THEN
-          ZELEV = ISEC1(8)*100.
+        IF(IPAR.EQ.NGRBTBT) THEN
+          ZELEV = ISEC1(8)               ! TOVS channel number
+        ELSEIF (KLEVTYP.EQ.100) THEN
+          ZELEV = ISEC1(8)*100.          ! Pressure in Pa
         ELSEIF (KLEVTYP.EQ.109) THEN
           IF (IB2PAR(12).EQ.0) THEN
             ZPM = VAH(ISEC1(8)-1) + SIPR*VBH(ISEC1(8)-1)
@@ -394,7 +397,10 @@
 
 !        EXTRACT LEVEL INFORMATION
 
-        IF (KLEVTYP.EQ.100) THEN
+        IF(IPAR.EQ.NGRBTBT) THEN
+          PA(IL,IF) = ISEC1(8)               ! TOVS channel number
+          PB(IL,IF) = 0.
+        ELSEIF (KLEVTYP.EQ.100) THEN
           PA(IL,IF) = ISEC1(8)*100.
           PB(IL,IF) = 0.
         ELSEIF (KLEVTYP.EQ.109) THEN
@@ -433,8 +439,12 @@
         ENDIF
         ZPRES(:) = PA(1:KNLEVS(JVAR),JVAR)+SIPR*PB(1:KNLEVS(JVAR),JVAR)
 
-        IFAIL=0
+        IFAIL=1
         CALL M01DAF (ZPRES, 1, KNLEVS(JVAR), 'A', IRANK, IFAIL)
+        IF (IFAIL.NE.0) THEN
+          WRITE(NULOUT,9990) 'INQGRIB: M01DAF RETURNED IFAIL=',IFAIL
+          CALL ABOR1 ('INQGRIB: M01DAF RETURNED NON-ZERO RETURN CODE')
+        ENDIF
 
         DO JLEV=1,KNLEVS(JVAR)
           ZPRES(JLEV) = PA(IRANK(JLEV),JVAR)

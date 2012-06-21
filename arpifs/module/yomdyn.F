@@ -36,6 +36,7 @@
 ! REXPDH   : order of the numerical diffusion 
 !            (exponent for the wavenumber dependency).
 ! FRANDH   : threshold for the wavenumber dependency.
+! RPRESCR  : Pressure Lvl above which horizontal diffusion reinforced in ALADIN
 ! SLEVDH   : first threshold for the pressure dependency scaled by VP00.
 ! SLEVDH2  : second threshold for the pressure dependency scaled by VP00.
 ! NSREFDH  : threshold for the truncation dependency.
@@ -330,6 +331,7 @@
       REAL HDIRSP
       REAL REXPDH
       REAL FRANDH
+      REAL RPRESCR
       REAL SLEVDH
       REAL SLEVDH2
       INTEGER NSREFDH

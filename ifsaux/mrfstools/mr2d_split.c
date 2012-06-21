@@ -10,7 +10,7 @@ static char program[]="mr2d_split";
 	       input file's M2RD-header.
 
    Notes: Works only in a single processor mode i.e.
-          no parallel $MRFSDIR access is available on FUJITSU
+          no parallel $MRFSDIR access is available on VPP
 
 
 */	       
@@ -20,8 +20,8 @@ static char program[]="mr2d_split";
   "            -o output_file[.%d]\n" ## \
   "            -r read_buf_size\n" ## \
   "            -w write_buf_size\n" ## \
-  "            -p preallocation_size (FUJITSU only)\n" ## \
-  "            -e extent_size (FUJITSU only)\n" ## \
+  "            -p preallocation_size (VPP only)\n" ## \
+  "            -e extent_size (VPP only)\n" ## \
   "            -v [verbose output]\n" ## \
   "            -V [print version number of the software]\n" ## \
   "            -help"
@@ -133,7 +133,6 @@ mr2d_split(int argc, char *argv[])
   if (readbufsize == -1) readbufsize = fs;
   if (readbufsize > 0) {
     in.len = MIN(readbufsize,fs);
-    ALLOC(in.p, in.len);
     SETBUF(fp_in, in);
   }
   else {
@@ -237,7 +236,6 @@ mr2d_split(int argc, char *argv[])
       if (writebufsize > 0 || writebufsize == -1) {
 	out.len = (writebufsize == -1) ? datasize : writebufsize;
 	out.len = MIN(out.len, datasize);
-	ALLOC(out.p, out.len);
 	SETBUF(fp_out, out);
       }
       else {

@@ -41,8 +41,10 @@
 !        Modified : R. ElKhatib 96-01-08 (dirty tempo trick LFPART2)
 !ms      Modified : M. Siroka 97-05-?? (incremental DFI => special LBC)
 !        Modified : P. LeMoigne 98-04-16 (call to sugridf with KFIC)
+!        Modified : R. ElKhatib 98-04-01 (Remove useless communications)
 !        Modified : P. Neytchev 98-06-26 (add Ozone in call to SUSPEC)
-!        Modified : R. ElKhatib 98-04-01 (Remove unuseful communications)
+!        Modified : R. ElKhatib 98-12-16 (emulate SUGRIDU)
+!        Modified : anonymous   99-02-11 (for canari, do not read 3D fields)
 !-----------------------------------------------------------------------
 
       USE YEMOP    , ONLY : CEFNLSH
@@ -53,9 +55,11 @@
       USE YEMSP    , ONLY : SPUB     ,SPVB
       USE YOMPHY   , ONLY : LREASUR
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : LFPART2  ,LSPRT    ,LFBDAP   ,LMESSP
+      USE YOMCT0   , ONLY : NCONF    ,LFPART2  ,LSPRT    ,LFBDAP   ,
+     &            LMESSP
       USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
       USE YOMXFU   , ONLY : LXFU     ,LREAXFU
+      USE YOMDIM   , ONLY : LGPUA
 
       IMPLICIT LOGICAL(L)
 
@@ -63,6 +67,7 @@
 
 !     PROVISIONAL SPECTRAL STATE VARIABLE
       CHARACTER*3 CLE
+      LOGICAL LLEXIST
 
       INTERFACE
 #include "suspec.h"
@@ -71,8 +76,19 @@
 
 !----------------------------------------------------------------------
 
+      INQUIRE(FILE="atcp.alad",EXIST=LLEXIST)
+      IF (LLEXIST) THEN
+         IT=ISHELL("./atcp.alad")
+      ENDIF
+
 !*    1. Read the spectral fields :
 !        ------------------------
+
+      IF (LDFIRST) THEN
+        IFILE=0
+      ELSE
+        IFILE=9
+      ENDIF
 
       IF (.NOT.(LDFIRST)) THEN
         IEFLS=KFIC-1
@@ -85,7 +101,7 @@
         CEFNLSH=CEFNLSH(1:13)//CLE
       ENDIF
 
-      IF (KFIC.NE.8) THEN
+      IF (KFIC.NE.8.OR.NCONF.NE.701) THEN
         IF (LFPART2) THEN
           IF (LMESSP) THEN
             CALL SPECFITADM
@@ -128,7 +144,14 @@
         ENDIF
       ENDIF
 
-!*    3. Compute spectral coefficients of 'TV'
+!*    3. Read gridpoint upper air fields
+!        -------------------------------
+
+      IF (LGPUA) THEN
+        CALL SUGRIDU(IFILE)
+      ENDIF
+
+!*    4. Compute spectral coefficients of 'TV'
 !        -------------------------------------
 
       IF (LSPRT) THEN

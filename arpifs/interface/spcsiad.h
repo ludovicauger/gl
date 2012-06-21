@@ -2,7 +2,7 @@
      &                   PSPDIVG,PSPTG,PSPSPG)
 
 
-      USE YOMMP    , ONLY : MYSETB   ,NPTRSV   ,NPTRSVF
+      USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF
       USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
       USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSIDG    ,
      &            LSITRIC

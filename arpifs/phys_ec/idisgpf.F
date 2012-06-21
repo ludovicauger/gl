@@ -5,7 +5,7 @@
 !     Purpose.
 !     --------
 ! distribute an input global grid point field to the current processor, 
-! as per the NPROCA/NPROCB distribution.
+! as per the NPRGPNS/NPRGPEW distribution.
 
 !**   Interface.
 !     ----------

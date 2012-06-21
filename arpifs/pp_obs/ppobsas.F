@@ -1,8 +1,8 @@
-      SUBROUTINE PPOBSAS(CDPAR,KSET,KCOUNT,PZ0SC,
-     &                  PRESH5,PRESF5,PUF5,PVF5,PTF5,PQF5,
-     &                  PCPTGZ5,PCPTS5,PAPHI5,PES5,
-     &                  PRI5,PBN5,PBM5,PBH5,
-     &                  PRH2M,PU10M,PV10M,PT2M)
+      SUBROUTINE PPOBSAS(KDLEN,CDPAR,KSET,KCOUNT,PZ0SC,
+     &                   PRESH5,PRESF5,PUF5,PVF5,PTF5,PQF5,
+     &                   PCPTGZ5,PCPTS5,PAPHI5,PES5,
+     &                   PRI5,PBN5,PBM5,PBH5,
+     &                   PRH2M,PU10M,PV10M,PT2M)
 
 !**** PPOBSAS - POST-PROCESSING SURFACE VARIABLES
 
@@ -11,18 +11,19 @@
 !     PURPOSE
 !     -------
 
-!        FIND OUT AN EQUIVALENT MODEL PARAMETER FOR A GIVEN OBSERVED.
+!        FIND OUT AN EQUIVALENT MODEL SURFACE PARAMETER FOR A GIVEN OBSERVED.
 
 !**   INTERFACE
 !     ---------
 
-!     CALL PPOBSAS(CDPAR,KSET,KCOUNT,PZ0SC,
+!     CALL PPOBSAS(KDLEN,CDPAR,KSET,KCOUNT,PZ0SC,
 !    I             PRESH5,PRESF5,PUF5,PVF5,PTF5,PQF5,
 !    I             PCPTGZ5,PCPTS5,PAPHI5,PES5,
 !    I             PRI5,PBN5,PBM5,PBH5,
 !    O             PRH2M,PU10M,PV10M,PT2M)
 
-!     WHERE CDPAR   : PARAMETER FOR POST-PROCESSING
+!     WHERE KDLEN   : FIRST DIMENSION
+!           CDPAR   : PARAMETER FOR POST-PROCESSING
 !           KSET    : OBS. SET NUMBER
 !           KCOUNT  : COUNTER OF DATA PER OBS
 !           PZ0SC   : ROUGHNESS LENGHT COMPUTED FROM SCAT WIND SPEED
@@ -49,7 +50,6 @@
 !**   METHOD
 !     ------
 
-
 !**   EXTERNALS
 !     ---------
 !          PPRH2M  : COMPUTE THE POST-PROCESSED 2M RELATIVE HUMIDITY
@@ -57,18 +57,16 @@
 !          PPUV10M : COMPUTE THE POST-PROCESSED 10M V-WIND COMPONENT
 !          PPT2M   : COMPUTE THE POST-PROCESSED 2M TEMPERATURE
 
-
 !**   MODIFICATIONS
 !     -------------
 !     E.Andersson 960201 : Incorporating Scat in SURFACEO
 !     E.Andersson 961015 : Add KCOUNT, useful in screening .OR. Scat
 !     E.Andersson 971117 : GOM-variables more flexible
+!     E.Andersson 980611 : Pass dimension as argument
 
 !     ------------------------------------------------------------------
 
-
       USE YOMDIM   , ONLY : NFLEVG
-      USE YOMDIMO  , ONLY : NMXLEN
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET
       USE YOMLUN   , ONLY : NULERR
       USE YOMCMA   , ONLY : NMXNVO
@@ -77,34 +75,48 @@
      &            LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ
       USE YOMCOCTP , ONLY : NSATEM    ,NSCATT
 
-      IMPLICIT LOGICAL(L)
+      IMPLICIT NONE
       CHARACTER*3 CDPAR
-      INTEGER
-     & KCOUNT  (NMXLEN           )
-      REAL
-     & PZ0SC   (NMXLEN           )
-     & ,PRESH5  (NMXLEN,0:NFLEVG  ),PRESF5  (NMXLEN,  NFLEVG  )
-     & ,PUF5    (NMXLEN,0:NFLEVG  ),PVF5    (NMXLEN,0:NFLEVG  )
-     & ,PTF5    (NMXLEN,0:NFLEVG  ),PQF5    (NMXLEN,0:NFLEVG  )
-     & ,PCPTGZ5 (NMXLEN           ),PRH2M   (NMXLEN,NMXNVO    )
-     & ,PCPTS5  (NMXLEN           ),PU10M   (NMXLEN,NMXNVO    )
-     & ,PAPHI5  (NMXLEN,  NFLEVG  ),PV10M   (NMXLEN,NMXNVO    )
-     & ,PRI5    (NMXLEN           ),PT2M    (NMXLEN,NMXNVO    )
-     & ,PBN5    (NMXLEN           )
-     & ,PBM5    (NMXLEN           ),PBH5    (NMXLEN           )
-     & ,PES5    (NMXLEN,2         )
-!     ------------------------------------------------------------------
+      INTEGER, INTENT(IN) ::
+     &      KDLEN,KSET
+      INTEGER, INTENT(IN), DIMENSION(KDLEN) ::
+     &      KCOUNT
+      REAL, INTENT(IN), DIMENSION(KDLEN,0:NFLEVG ) ::
+     &      PRESH5,PUF5,PVF5,PTF5,PQF5
+      REAL, INTENT(IN), DIMENSION(KDLEN,NFLEVG) ::
+     &      PRESF5,PAPHI5
+      REAL, INTENT(IN), DIMENSION(KDLEN) ::
+     &      PZ0SC,PCPTGZ5,PCPTS5,PRI5,PBN5,PBM5,PBH5
+      REAL, INTENT(IN), DIMENSION(KDLEN,2) ::
+     &      PES5
+      REAL, INTENT(OUT), DIMENSION(KDLEN,NMXNVO) ::
+     &      PRH2M,PU10M,PV10M,PT2M
 
-!*       1.       POST-PROCESSING
-!                 ---------------
+      INTEGER ILEN,IMXCNT,IOBSTYPE,JOBS,J
+      REAL ZRHMAX,ZRHMIN,Z10,ZLLH,ZLOGC
+      LOGICAL LLH2,LLU10,LLT2,LLAUV
+!     ------------------------------------------------------------------
+!*    1.  PREPARATION
+!*    1.1 MAX. NO. OF DATA
+
       ILEN=MLNSET(KSET)
       IMXCNT = MAXVAL(KCOUNT(1:ILEN))
-      IF(IMXCNT.EQ.0) GOTO 2
+      IF(IMXCNT.EQ.0) GOTO 9
       IOBSTYPE = MOD(MTYPOB(KSET),100)
 
-!*          1.1   2M RELATIVE HUMIDITY
+      LLH2= CDPAR.EQ.'H2'  .OR. CDPAR.EQ.'BG1'
+      LLU10=CDPAR.EQ.'U10' .OR. CDPAR.EQ.'BG1'
+      LLT2= CDPAR.EQ.'T2'  .OR. CDPAR.EQ.'BG1'
+      LLAUV=CDPAR.EQ.'AUV'
 
-      IF(CDPAR.EQ.'H2')     THEN
+      IF(.NOT.ANY((/LLH2,LLU10,LLT2,LLAUV/))) THEN
+        WRITE(NULERR,'('' *** REQUESTED PARAMETER='',A)') CDPAR
+        CALL ABOR1('ERROR PPOBSAS: WRONG REQUESTED PARAMETER')
+      ENDIF
+
+!*    2.  2M RELATIVE HUMIDITY
+
+      IF(LLH2) THEN
         IF(IOBSTYPE.NE.NSATEM .AND. .NOT.LGOMQ)
      &   CALL ABOR1('ERROR PPOBSAS: H2 REQUIRES LGOMQ')
         IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.LGSMQ)
@@ -112,68 +124,66 @@
 
         ZRHMAX=1.2
         ZRHMIN=-0.2
-        CALL PPRH2M(
-     &              NMXLEN,1,ILEN,NFLEVG,ZRHMAX,ZRHMIN,
+        CALL PPRH2M(KDLEN,1,ILEN,NFLEVG,ZRHMAX,ZRHMIN,
      &              PRESF5(1,NFLEVG),PQF5(1,NFLEVG),PTF5(1,NFLEVG),
      &              PES5(1,2),
      &              PRH2M)
-        DO JOBS=1,ILEN
-          IF(KCOUNT(JOBS).GT.1) THEN
-            DO J=2,KCOUNT(JOBS)
-              PRH2M(JOBS,J)=PRH2M(JOBS,1)
-            ENDDO
-          ENDIF
-        ENDDO
+        IF(IMXCNT.GT.1) THEN
+          DO JOBS=1,ILEN
+            IF(KCOUNT(JOBS).GT.1)
+     &        PRH2M(JOBS,1:KCOUNT(JOBS))=PRH2M(JOBS,1)
+          ENDDO
+        ENDIF
+      ENDIF
 
-!*          1.2  10M U-V COMPONENTS
+!*    3. 10M U-V COMPONENTS
 
-      ELSEIF(CDPAR.EQ.'U10')     THEN
+      IF(LLU10) THEN
         IF(IOBSTYPE.NE.NSATEM .AND. .NOT.(LGOMU.AND.LGOMV))
      &   CALL ABOR1('ERROR PPOBSAS: U10 REQUIRES LGOMU AND LGOMV')
         IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.(LGSMU.AND.LGSMV))
      &   CALL ABOR1('ERROR PPOBSAS: U10 REQUIRES LGSMU AND LGSMV')
 
-        CALL PPUV10M(
-     &               NMXLEN,1,ILEN,NFLEVG,
+        CALL PPUV10M(KDLEN,1,ILEN,NFLEVG,
      &               PUF5(1,NFLEVG),PVF5(1,NFLEVG),PAPHI5(1,NFLEVG),
      &               PRI5,PBN5,PBM5,
      &               PU10M,PV10M)
-        DO JOBS=1,ILEN
-          IF(KCOUNT(JOBS).GT.1) THEN
-            DO J=2,KCOUNT(JOBS)
-              PU10M(JOBS,J)=PU10M(JOBS,1)
-              PV10M(JOBS,J)=PV10M(JOBS,1)
-            ENDDO
-          ENDIF
-        ENDDO
+        IF(IMXCNT.GT.1) THEN
+          DO JOBS=1,ILEN
+            IF(KCOUNT(JOBS).GT.1) THEN
+              PU10M(JOBS,1:KCOUNT(JOBS))=PU10M(JOBS,1)
+              PV10M(JOBS,1:KCOUNT(JOBS))=PV10M(JOBS,1)
+            ENDIF
+          ENDDO
+        ENDIF
+      ENDIF
 
-!*          1.4  2M TEMPERATURE
+!*    4. 2M TEMPERATURE
 
-      ELSEIF(CDPAR.EQ.'T2')     THEN
+      IF(LLT2) THEN
         IF(IOBSTYPE.NE.NSATEM .AND. .NOT.(LGOMT.AND.LGOMQ))
      &   CALL ABOR1('ERROR PPOBSAS: T2 REQUIRES LGOMT AND LGOMQ')
         IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.(LGSMT.AND.LGSMQ))
      &   CALL ABOR1('ERROR PPOBSAS: T2 REQUIRES LGSMT AND LGSMQ')
 
-        CALL PPT2M(
-     &             NMXLEN,1,ILEN,NFLEVG,
+        CALL PPT2M(KDLEN,1,ILEN,NFLEVG,
      &             PQF5(1,NFLEVG),PAPHI5(1,NFLEVG),
      &             PCPTGZ5,PCPTS5,
      &             PRI5,PBN5,PBH5,
      &             PT2M)
-        DO JOBS=1,ILEN
-          IF(KCOUNT(JOBS).GT.1) THEN
-            DO J=2,KCOUNT(JOBS)
-              PT2M(JOBS,J)=PT2M(JOBS,1)
-            ENDDO
-          ENDIF
-        ENDDO
+        IF(IMXCNT.GT.1) THEN
+          DO JOBS=1,ILEN
+            IF(KCOUNT(JOBS).GT.1)
+     &        PT2M(JOBS,1:KCOUNT(JOBS))=PT2M(JOBS,1)
+          ENDDO
+        ENDIF
+      ENDIF
 
-!*          1.5  AMBIGUOUS SCAT WINDS LOGARITMIC CORRECTION
-!*               ZLLH=ICAO height of lowest model level. Truncated
-!                in order to have agreement with earlier code (=32m)
+!*    5. AMBIGUOUS SCAT WINDS LOGARITMIC CORRECTION
+!*       ZLLH=ICAO height of lowest model level. Truncated
+!        in order to have agreement with earlier code (=32m)
 
-      ELSEIF(CDPAR.EQ.'AUV') THEN
+      IF(LLAUV) THEN
         IF(IOBSTYPE.NE.NSCATT)
      &   CALL ABOR1('ERROR PPOBSAS: AUV REQUIRES NSCATT')
 
@@ -188,26 +198,18 @@
             PV10M(JOBS,2)=PV10M(JOBS,1)
           ENDIF
         ENDDO
-        DO JOBS=1,ILEN
-          IF(KCOUNT(JOBS).GT.2) THEN
-            DO J=2,KCOUNT(JOBS)
-              PU10M(JOBS,J)=PU10M(JOBS,1)
-              PV10M(JOBS,J)=PV10M(JOBS,1)
-            ENDDO
-          ENDIF
-        ENDDO
-
-!*          1.6  UNKNOWN PARAMETER
-
-      ELSE
-        WRITE(NULERR,'('' *** REQUESTED PARAMETER='',A)') CDPAR
-        CALL ABOR1('ERROR PPOBSAS: REQUESTED PARAMETER')
+        IF(IMXCNT.GT.2) THEN
+          DO JOBS=1,ILEN
+            IF(KCOUNT(JOBS).GT.2) THEN
+              PU10M(JOBS,1:KCOUNT(JOBS))=PU10M(JOBS,1)
+              PV10M(JOBS,1:KCOUNT(JOBS))=PV10M(JOBS,1)
+            ENDIF
+          ENDDO
+        ENDIF
       ENDIF
-!*
-!     ------------------------------------------------------------------
 
-!        2.       RETURN
-!                 ------
- 2    CONTINUE
+!     9.  RETURN
+
+ 9    CONTINUE
       RETURN
       END SUBROUTINE PPOBSAS

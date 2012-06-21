@@ -61,7 +61,7 @@
       USE YOMVAR   , ONLY : NSIM4D   
       USE YOMLCZ   , ONLY : LOCNORM
       USE YOMGEM   , ONLY : NBDYSZ ,VP00
-      USE YOMMP    , ONLY : MYSETA ,NPROCM ,MYLEVS ,NPSP
+      USE YOMMP    , ONLY : MYSETW ,NPROCM ,MYLEVS ,NPSP
 
       IMPLICIT LOGICAL(L)
 !     ----------------------------------------
@@ -115,12 +115,12 @@
 
 !*
 
-      IF (MYSETA.EQ.NPROCM(0)) THEN
+      IF (MYSETW.EQ.NPROCM(0)) THEN
         SPT(:,NASM0(0))=SPT(:,NASM0(0))-STTEM(:)
       ENDIF
 
       IF(NLOSP.EQ.1) THEN
-        IF(MYSETA.EQ.NPROCM(0).AND.NPSP.EQ.1) THEN
+        IF(MYSETW.EQ.NPROCM(0).AND.NPSP.EQ.1) THEN
           SPSP(NASM0(0))=SPSP(NASM0(0))-VP00
         ENDIF
       ELSE
@@ -167,7 +167,7 @@
               ZO3=ZO3*ZRAP
            ENDIF
 
-           IF (MYSETA.EQ.NPROCM(0)) THEN
+           IF (MYSETW.EQ.NPROCM(0)) THEN
               FSPALT(ILEV,1,1)=SPVOR(JLEV,NASM0(0))*ZVOR
               FSPALT(ILEV,2,1)=SPDIV(JLEV,NASM0(0))*ZDIV
               FSPALT(ILEV,3,1)=SPT (JLEV,NASM0(0))*ZT
@@ -188,7 +188,7 @@
            SPT(JLEV,:)=0.
            SPQ(JLEV,:)=0.
            SPO3(JLEV,:)=0.
-           IF(MYSETA.EQ.NPROCM(0)) THEN
+           IF(MYSETW.EQ.NPROCM(0)) THEN
              SPVOR(JLEV,NASM0(0))=ZVOR
              SPDIV(JLEV,NASM0(0))=ZDIV
              SPT(JLEV,NASM0(0))=ZT
@@ -211,7 +211,7 @@
 
 !* 2DCost function *!
 
-          IF (MYSETA.EQ.NPROCM(0)) THEN
+          IF (MYSETW.EQ.NPROCM(0)) THEN
               FSPSUR(1,1)=SPSP(NASM0(0))*ZSP
           ELSE
               DO JMLOC=1,NUMP
@@ -221,7 +221,7 @@
 !* 2DGradients *!
           IF(NLOSP.EQ.1) THEN
              SPSP(:)=0.
-             IF (MYSETA.EQ.NPROCM(0)) SPSP(NASM0(0))=ZSP
+             IF (MYSETW.EQ.NPROCM(0)) SPSP(NASM0(0))=ZSP
           ELSE
              SPSP(:)=0.
              ZGDSP(:)=0.
@@ -233,7 +233,7 @@
              ENDDO
              CALL REESPESM(1,1,SPSP,ZGDSP2)
  
-             IF(MYSETA.EQ.NPROCM(0)) THEN
+             IF(MYSETW.EQ.NPROCM(0)) THEN
                 SPSP(2*(NSMAX+1):NSPEC2)=SPSP(2*(NSMAX+1):NSPEC2)*2.
              ELSE
                 SPSP(:)=SPSP(:)*2.

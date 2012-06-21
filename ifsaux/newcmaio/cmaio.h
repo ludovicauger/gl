@@ -170,16 +170,37 @@ FORTRAN_CALL void
 cma_get_concat_(const integer4 *unit,
 		integer4 *retcode);
 
-void 
+FORTRAN_CALL void 
 cma_get_concat_byname_(const char *filename,
 		       integer4 *retcode,
 		       /* Hidden arguments to Fortran-program */
 		       int len_filename);
+
+FORTRAN_CALL void
+cma_flpcheck_(const double d[],
+	      const   int *nd,
+	              int  flag[],
+	      const   int *nf,
+	              int *rinf,
+	              int *rtiny,
+	              int *rnan);
 
 /* Not Fortran accessible */
 
 int
 CMA_fetch_ddrs(const integer4 *unit,
 	       IOcma *pcmaio);
+
+FILE *
+CMA_get_fp(const integer4 *unit);
+
+void
+CMA_flpchecker(const char *name,
+	       int mode, /* 1=read, 2=write */
+	       const char *filename,
+	       const double d[], 
+	       int filepos, 
+	       int *retcode,
+	       Boolean *check_it);
 
 #endif

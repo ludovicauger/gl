@@ -1,7 +1,7 @@
       SUBROUTINE SUPROCGP(KPROCGP)
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NPROCA   ,NPROCB
+      USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW
       USE YOMDIM   , ONLY : NDGLG
       USE YOMGEM   , ONLY : NLOENG   ,NGPTOTG
       USE YOMMP    , ONLY : NSTA     ,NONL     ,NFRSTLAT ,NLSTLAT  ,
@@ -59,7 +59,7 @@
 
 !     IGPTOTL : Number of model points in each processor
 
-      INTEGER IGPTOTL(NPROCA,NPROCB)
+      INTEGER IGPTOTL(NPRGPNS,NPRGPEW)
 
 !-----------------------------------------------------------------------
 
@@ -68,8 +68,8 @@
 !        ----------------------------------------
 
       IGPTOTT = 0
-      DO JA=1,NPROCA
-        DO JB=1,NPROCB
+      DO JA=1,NPRGPNS
+        DO JB=1,NPRGPEW
           IGPTOT=0
           DO JGL=NPTRFRSTLAT(JA),NPTRLSTLAT(JA)
             IGPTOT=IGPTOT+NONL(JGL,JB)
@@ -88,13 +88,13 @@
 !     2. Processor number each model point belongs
 !        -----------------------------------------
 
-      IF (NPROCB.EQ.1) THEN
+      IF (NPRGPEW.EQ.1) THEN
 
 !       Optimised initialization of array KPROCGP :
         IFRSTGP=1
-        DO JA=1,NPROCA
-          DO JB=1,NPROCB
-            IPROC=(JB-1)*NPROCA + JA
+        DO JA=1,NPRGPNS
+          DO JB=1,NPRGPEW
+            CALL SET2PE(IPROC,JA,JB,0,0)
             ILASTGP=IFRSTGP + IGPTOTL(JA,JB) - 1
             DO JGP=IFRSTGP,ILASTGP
               KPROCGP(JGP)=IPROC
@@ -103,16 +103,16 @@
           ENDDO
         ENDDO
 
-      ELSE      ! NPROCB test
+      ELSE      ! NPRGPEW test
 
-!       General case when NPROCB > 1
+!       General case when NPRGPEW > 1
         IROF = 1
         DO JGLG = 1,NDGLG
           DO JLONG = 1,NLOENG(JGLG)
 
 !           find first a-set
             IASET=1
-            DO JA=1,NPROCA
+            DO JA=1,NPRGPNS
               IGLOFF=NPTRFRSTLAT(JA)
               IF (JA.GT.1) THEN
                 IF (NLSTLAT(JA-1).EQ.NFRSTLAT(JA)) THEN
@@ -120,7 +120,7 @@
                   IF (JGLG.GT.IFIRST) THEN
                     IASET=JA
                   ELSEIF (JGLG.EQ.IFIRST) THEN
-                    DO JB=1,NPROCB
+                    DO JB=1,NPRGPEW
                       IF (NONL(IGLOFF,JB).GT.0.AND.
      &                    NSTA(IGLOFF,JB).LE.JLONG) THEN
                         IASET=JA
@@ -144,7 +144,7 @@
             DO JGLA=IGL1,IGL2
               IF (JGLA.EQ.JGLG) THEN
                 IGLL=JGLA-IGL1+IGLOFF
-                DO JB=1,NPROCB
+                DO JB=1,NPRGPEW
                   IST=NSTA(IGLL,JB)
                   IEND=NSTA(IGLL,JB)+NONL(IGLL,JB)-1
                   IF (JLONG.GE.IST.AND.JLONG.LE.IEND) THEN
@@ -155,12 +155,13 @@
             ENDDO
 
 !           Test the validity and setup
-            IF (IASET.LE.0.OR.IASET.GT.NPROCA.OR.
-     &          IBSET.LE.0.OR.IBSET.GT.NPROCB) THEN
+            IF (IASET.LE.0.OR.IASET.GT.NPRGPNS.OR.
+     &          IBSET.LE.0.OR.IBSET.GT.NPRGPEW) THEN
               WRITE(NULOUT,*) 'ERROR COMPUTING KPROCGP'
               CALL ABOR1('SUPROCGP : ABOR1 CALLED')
             ELSE
-              KPROCGP(IROF) = IASET + (IBSET-1)*NPROCA
+              CALL SET2PE(IPROC,IASET,IBSET,0,0)
+              KPROCGP(IROF) = IPROC
               IROF = IROF+1
             ENDIF
 

@@ -19,6 +19,8 @@ C     repondantes du logiciel, elles sont ecretees, avec un message.
 C        Une messagerie de niveau 1 est emise dans le cas normal ou
 C     ci-dessus.
 C
+#include "precision.h"
+C
 #include "facomp.h"
 #include "facom1.h"
 C
@@ -46,7 +48,7 @@ C**
 C     2.  -  CONTROLES.
 C-----------------------------------------------------------------------
 C
-      IMINIM=MIN0 (KXNIVV,KXTRON,KXLATI,KXLONG)
+      IMINIM=MIN (KXNIVV,KXTRON,KXLATI,KXLONG)
 C
       IF (IMINIM.LE.0) THEN
         LLVERG=.FALSE.
@@ -56,10 +58,10 @@ C
       ELSE
         LLDEPA=KXNIVV.GT.JPXNIV.OR.KXTRON.GT.JPXTRO.OR.
      S         KXLATI.GT.JPXLAT.OR.KXLONG.GT.JPXLON
-        IXNIVV=MIN0 (KXNIVV,JPXNIV)
-        IXTRON=MIN0 (KXTRON,JPXTRO)
-        IXLATI=MIN0 (KXLATI,JPXLAT)
-        IXLONG=MIN0 (KXLONG,JPXLON)
+        IXNIVV=MIN (KXNIVV,JPXNIV)
+        IXTRON=MIN (KXTRON,JPXTRO)
+        IXLATI=MIN (KXLATI,JPXLAT)
+        IXLONG=MIN (KXLONG,JPXLON)
       ENDIF
 C
 C             Verrouillage global, si necessaire.

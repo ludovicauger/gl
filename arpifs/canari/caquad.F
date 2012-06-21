@@ -1,4 +1,4 @@
-      REAL FUNCTION CAQUAD (PLA1,PLO1,PLA2,PLO2)
+      FUNCTION CAQUAD (PLA1,PLO1,PLA2,PLO2)
 !****--------------------------------------------------------------------
 !****  *CAQUAD* : Determination du quadrant
 !****   ------
@@ -25,7 +25,7 @@
 
       USE YOMCST   , ONLY : RA
 
-
+      REAL CAQUAD
       REAL PLA1, PLO1, PLA2, PLO2
 
 #include "qadits.h"

@@ -196,7 +196,7 @@
         IF(JK.GE.KLEV-1) CYCLE
         IK=JK
         ICALL=0
-        CALL CUADJTQTL
+        CALL CUADJTQSTL
      &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
      &   , IK
      &   , ZPH5,     PTENH5,   PQSENH5 

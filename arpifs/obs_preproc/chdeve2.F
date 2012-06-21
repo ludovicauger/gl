@@ -26,16 +26,16 @@
 !*    EXTERNALS
 !     ---------
 
-!**   MODIFICATIONS
-!     -------------
+!**   MODIFICATIONS  Ph. Caille 11/98  modif. getting body obs.dependant
+!     -------------                    section
 
 !     ------------------------------------------------------------------
 
 
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCMBDY , ONLY : NCMFBL   ,NCMESQN  ,NCMRBLN  ,NCMDEV2
-      USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMOTP   ,NCMOCH   ,
-     &            NCMNLV   ,NCDTBP   ,NCDTOC
+      USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMBFL   ,NCMBRL   ,
+     &            NCMOTP   ,NCMOCH   ,NCMNLV   ,NCDTBP   ,NCDTOC
       USE YOMNMEV  , ONLY : ND2EVENT
 
       IMPLICIT LOGICAL(L)
@@ -55,6 +55,8 @@
 
       IHLN = INTREA(PREPORT(NCMHLN))
       IBLN = INTREA(PREPORT(NCMBLN))
+      IBFL = INTREA(PREPORT(NCMBFL))
+      IBRL = INTREA(PREPORT(NCMBRL))
       INLV = INTREA(PREPORT(NCMNLV))
 
 !*          1.1   FOR EXTENDED CMA
@@ -92,7 +94,7 @@
 
 !*          2.2   GET DATUM EVENT WORD NO. 2
 
-      IOFSET = IPOS + NCMFBL + NCMRBLN + NCMDEV2(ICDSQNO,IOBSQNO)
+      IOFSET = IPOS + IBFL + IBRL + NCMDEV2(ICDSQNO,IOBSQNO)
       IDEVEN2 = INTREA(PREPORT(IOFSET))
 
 !*          2.3   CHANGE DATUM EVENT

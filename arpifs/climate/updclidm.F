@@ -70,6 +70,8 @@
 !        Modified 96-07-29 by JPh. Piedelievre (Message passing)
 !        Modified 97-04-10 by M. Deque (sea-ice cleanings)            
 !        Modified 97-05-10 by M. Deque (frozen FMR)            
+!        Modified 98-02-03 by M. Deque (variable number of ozone fields)
+!        Modified 98-07-?? by JPh. Piedelievre (Message passing ++)
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         - removal of LRPOLE in YOMCT0 and 'CALL CHIEN'.
 !         - removal of LLPOLE and code under LRPOLE, LLPOLE.
@@ -109,8 +111,8 @@
       USE YOERAD   , ONLY : NAER
       USE YOMRAD15 , ONLY : NAER15
       USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,MYSETB   ,NONL     ,
-     &            NFRSTLAT ,NLSTLAT  ,NPTRFLOFF
-      USE YOMOP    , ONLY : MAXFIELD
+     &            NSTRIN,   NFRSTLAT ,NLSTLAT  ,NPTRFLOFF
+      USE YOMOP    , ONLY : MAXFIELD ,NAGDIO
       USE PTRGP0   , ONLY : MTSLNU0  ,MQLINU0  ,MFSNNU0  ,MTRENU0  ,
      &            MWRENU0
       USE PTRGPD   , ONLY : MVFZ0F   ,MVFZ0RLF ,MVFALBF  ,MVFALBSF ,
@@ -127,38 +129,30 @@
       PARAMETER(JPCCL=20)
 !     * Dimension of ZREALG is currently let to NDLON*(NDGLG+2) for consistency
 !       with DISGRID_C, but the actually useful dimension is NGPTOTG.
-      REAL ZREALG(NDLON*(NDGLG+2))
-      REAL ZREAL(NGPTOT)
-      REAL ZFIELD(NGPTOT,KGP)
-      REAL ZFIELDBUF(NGPTOTG)
-      REAL ZGP (NPROMA,NGP)
-      INTEGER ILMOIS(12),IDATEF(11)
+      REAL      ZREALG(NDLON*(NDGLG+2))
+      REAL      ZFIELDBUF(NGPTOTG)
+      REAL      ZREAL(NGPTOT)
+      REAL      ZFIELD(NGPTOT,KGP)
+      REAL      ZGP(NPROMA,NGP)
+      INTEGER   IFLD(KGP)
+      INTEGER   ILMOIS(12),IDATEF(11)
       CHARACTER CLNOMC*16, CLNOMM*16, CLNOMF*20, CLSTTO*7, CLSTTF*6
       CHARACTER CLNOMS*16, CLCH*16  , CLSUO3*20, CLSUFF*4
       CHARACTER CLVSF(JPCCL)*20,CLVCP(JPCCL)*20,CLVCV(JPCCL)*20
      &         ,CLVCA(JPCCL)*20,CLOST(JPCCL)*20,CLCST(JPCCL)*20
      &         ,CLVCG(JPCCL)*20
-!  Local variables needed for coupling + include file for albedo
-      CHARACTER*8 CLPIPE, CLFIELD
-      REAL ZTEMP(NDLON*NDGL)
       
-      INTEGER ILEV(MAXFIELD)
-      CHARACTER*16 CLPARA(MAXFIELD)
-      CHARACTER*8  CLTYP(MAXFIELD)
-      CHARACTER*30 CLSPLT
-      CHARACTER*4  CFLEV
-
       INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
       END INTERFACE
 
+      CALL SUARPIO(1)
 !*
 !     1. SETTING CONSTANT VALUES.
 !     ---------------------------
 
 !*    1.1 Arpege files
-
 
       CLVSF(1)   =  'SURFZ0.FOIS.G   '
       CLVSF(2)   =  'SURFALBEDO      '
@@ -212,7 +206,6 @@
       INULCL1=0
       INULCL2=0
       INULCL3=0
-      IOPROC3=0
       LLOP=.FALSE.
 
 !*    1.2 Positions in ZFIELD
@@ -321,7 +314,7 @@
 !       Soil depth
       ZD2BAN=RD2GLA
 !       Reservoirs
-      IF(LSOLV) THEN
+      IF (LSOLV) THEN
         ZWXMER=1000.*RD2MER
         ZWXGLA=1000.*RD2GLA
         ZWXBAN=1000.*ZD2BAN
@@ -345,40 +338,40 @@
 
       INUMLAT=NLSTLAT(MYSETA)-NFRSTLAT(MYSETA)+1
 
-!*    2.1 Opening Arpege files : month 1/PROC 1
+      IF (MYPROC.LE.NSTRIN) THEN
 
-      IOPROC1=1
-      IF (MYPROC.EQ.IOPROC1) THEN
+!*    2.1 Opening Arpege files : month 1
+
         WRITE(UNIT=CLNOMF,FMT='(''Const.Clim.'',I2.2)') IMT1
         DO JNULCL=1,99
-          INQUIRE(UNIT=JNULCL,OPENED=LLOP)
-          IF (.NOT.LLOP) EXIT
+         INQUIRE(UNIT=JNULCL,OPENED=LLOP)
+         IF (.NOT.LLOP) EXIT
         ENDDO
         INULCL1=JNULCL
         CALL FAITOU (IREP,INULCL1,LLNOMM,CLNOMF,CLSTTO,
-     &   LLERFA,LLIMST,INIMES,INBARP,INBARI,CLNOMC)
+     &  LLERFA,LLIMST,INIMES,INBARP,INBARI,CLNOMC)
         ZEPS=1.E-10
         IINF=0
         CALL CHIEN (CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET
      &   ,NSMAX,NDGLG,NDLON,NLOENG,NMENG,RMU,NHTYP,NFLEVG
      &   ,VP00,VALH,VBH,NQUAD,IINF,NDGSAG,NDGENG
      &   ,ZEPS,LLFICP,NULOUT)
+        IF (.NOT.LLFICP) THEN
+          CALL ABOR1 ('UPDCLIDM: ABOR1 CALLED: LLFICP=.F.')
+        ENDIF
         CALL FADIES (IREP,INULCL1,IDATEF)
         IF (IDATEF(2).NE.IMT1) THEN
           WRITE(NULOUT,'('' ERROR IDATEF '',11I6/'' IMT1 '',I4)')
-     &     IDATEF,IMT1
+     &    IDATEF,IMT1
           CALL ABOR1 ('UPDCLIDM: ABOR1 CALLED')
         ENDIF
-      ENDIF
 
-!*    2.2 Opening Arpege files : month 2/PROC 2
+!*    2.2 Opening Arpege files : month 2
 
-      IOPROC2=MIN(2,NPROC)
-      IF (MYPROC.EQ.IOPROC2) THEN
         WRITE(UNIT=CLNOMF,FMT='(''Const.Clim.'',I2.2)') IMT2
         DO JNULCL=1,99
-          INQUIRE(UNIT=JNULCL,OPENED=LLOP)
-          IF (.NOT.LLOP) EXIT
+         INQUIRE(UNIT=JNULCL,OPENED=LLOP)
+         IF (.NOT.LLOP) EXIT
         ENDDO
         INULCL2=JNULCL
         CALL FAITOU (IREP,INULCL2,LLNOMM,CLNOMF,CLSTTO,
@@ -386,87 +379,70 @@
         CALL FADIES (IREP,INULCL2,IDATEF)
         IF (IDATEF(2).NE.IMT2) THEN
           WRITE(NULOUT,'('' ERROR IDATEF '',11I6/'' IMT2 '',I4)')
-     &     IDATEF,IMT2
+     &    IDATEF,IMT2
           CALL ABOR1 ('UPDCLIDM: ABOR1 CALLED')
         ENDIF
         IF (LMCC03) THEN
 
-!*    2.3 Opening Arpege files : coupler/PROC 3
+!*    2.3 Opening Arpege files : coupler
 
-          IOPROC3=MIN(3,NPROC)
-          IF (MYPROC.EQ.IOPROC3) THEN
-            ISTEP=MAX(0,NSTEP+1)
-            WRITE(CLNOMS,'(''ICMSST+'',I4.4)')ISTEP
-            DO JNULCL=1,99
-              INQUIRE(UNIT=JNULCL,OPENED=LLOP)
-              IF (.NOT.LLOP) EXIT
-            ENDDO
-            INULCL3=JNULCL
-            CALL FAITOU (IREP,INULCL3,LLNOMM,CLNOMS,CLSTTO,LLERFA,
-     &       LLIMST,INIMES,INBARP,INBARI,CLNOMM)
-            CALL CHIEN  (CLNOMM,NSTTYP,RMUCEN,RLOCEN,RSTRET,
-     &       NSMAX,NDGLG,NDLON,NLOENG,NMENG,RMU,NHTYP,
-     &       NFLEVG,VP00,VALH,VBH,NQUAD,IINF,
-     &       NDGSAG,NDGENG,ZEPS,LLFICQ,NULOUT)
-            IF ((LLFICQ.AND..NOT.LLFICP).OR.
-     &       (.NOT.LLFICQ.AND.LLFICP)) THEN
-              WRITE(NULOUT,FMT='(A)')
-     &         ' SST AND CLIM FILES HAVE NOT THE SAME FRAME '
-              CALL ABOR1 ('UPDCLIDM: ABOR1 CALLED')
-            ENDIF
+          ISTEP=MAX(0,NSTEP+1)
+          WRITE(CLNOMS,'(''ICMSST+'',I4.4)')ISTEP
+          DO JNULCL=1,99
+           INQUIRE(UNIT=JNULCL,OPENED=LLOP)
+           IF (.NOT.LLOP) EXIT
+          ENDDO
+          INULCL3=JNULCL
+          CALL FAITOU (IREP,INULCL3,LLNOMM,CLNOMS,CLSTTO,LLERFA,
+     &     LLIMST,INIMES,INBARP,INBARI,CLNOMM)
+          CALL CHIEN  (CLNOMM,NSTTYP,RMUCEN,RLOCEN,RSTRET,
+     &     NSMAX,NDGLG,NDLON,NLOENG,NMENG,RMU,NHTYP,
+     &     NFLEVG,VP00,VALH,VBH,LRPOLE,NQUAD,IINF,
+     &     NDGSAG,NDGENG,ZEPS,LLFICQ,NULOUT)
+          IF (LLFICQ.NEQV.LLFICP) THEN
+            WRITE(NULOUT,FMT='(A)')
+     &      ' SST AND CLIM FILES HAVE NOT THE SAME FRAME '
+            CALL ABOR1 ('UPDCLIDM: ABOR1 CALLED')
           ENDIF
         ENDIF
-      ENDIF
 
+      ENDIF   ! MYPROC.LE.NSTRIN
+ 
 !*    2.4 Indices for horizontal loops
 
       IDEB2=1
       IFIN=NDGLG
-      IF (LLFICP) THEN
-        IINDEX=NLOENG(1)
+      LLFICP=.TRUE.
+      IF(LLFICP)THEN
+        INDEX=NLOENG(1)+1
       ELSE
-        IINDEX=0
+        INDEX=1
       ENDIF
 
+! Reading and Sending fields
+      
+      INULCL=INULCL1
       IFIELD=0
       INUM=0
 
 !*    2.5 Reading VARSF
 
-      INULCL=INULCL1
-      IOPROC=IOPROC1
       DO JV=1,NVSF
-        IFIELD=IFIELD+1
-        INUM=INUM+1
-        INDEX=IINDEX
-        IF (CLVSF(JV).NE.'-RESERVED-') THEN 
-          IF (MYPROC.EQ.IOPROC) THEN
-            CALL FACILE (IREP,INULCL,CLVSF(JV)(1:4),1,
-     &       CLVSF(JV)(5:),ZREALG,.FALSE.)
-            IROF=1
-            DO JGL=IDEB2,IFIN
-              DO JLON=1,NLOENG(JGL)
-                ZFIELDBUF(IROF)=ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGL)
-            ENDDO
-            WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &       '' FIELD:'',I3)') CLVSF(JV),IFIELD
-            CALL DISGRID_C (IOPROC,INUM,0,NGPTOTG,ZFIELDBUF)
-            DO JROF=1,NGPTOT
-              ZFIELD(JROF,IFIELD)=ZFIELDBUF(JROF)
-            ENDDO
-          ELSE
-            WRITE(NULOUT,'(2X,A,'' recv ... '',
-     &       '' INTO VARSF '',I2.2,'' FIELD: '',I3.3)')
-     &       CLVSF(JV),JV,IFIELD
-            CALL DISGRID_C (IOPROC,INUM,1,NGPTOT,ZREAL)
-            DO JROF=1,NGPTOT
-              ZFIELD(JROF,IFIELD)=ZREAL(JROF)
-            ENDDO
-          ENDIF
-        ENDIF
+       IFIELD=IFIELD+1
+       IF (CLVSF(JV).NE.'-RESERVED-') THEN 
+         INUM=INUM+1
+         IF (INUM.GT.KGP) CALL ABOR1('UPDCLIDM: INUM.GT.KGP') 
+         IFLD(INUM)=IFIELD
+         IF (MYPROC.EQ.NAGDIO(1,INUM)) THEN
+           CALL FACILE (IREP,INULCL,CLVSF(JV)(1:4),1,
+     &      CLVSF(JV)(5:),ZREALG,.FALSE.)
+           ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+           WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
+     &     '' FIELD:'',I3)') CLVSF(JV),IFIELD
+           CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+           ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
+         ENDIF
+       ENDIF
       ENDDO    
 
 !*    2.6 Reading VCLIP 
@@ -476,44 +452,26 @@
       IZPWPC1=IFIELD+1+(IZPWPC1-1)*2
       IZPWPC2=IZPWPC1+1
       DO JV=1,2 !(NVCLIP=2)      
-        DO JM=1,2 !(two months)
-          INUM=INUM+1
-          IFIELD=IFIELD+1
-          IF (JM.EQ.1) THEN
-            INULCL=INULCL1
-            IOPROC=IOPROC1
-          ELSE
-            INULCL=INULCL2
-            IOPROC=IOPROC2
-          ENDIF
-          INDEX=IINDEX
-          IF (MYPROC.EQ.IOPROC) THEN
-            CALL FACILE (IREP,INULCL,CLVCP(JV)(1:4),1,
-     &                  CLVCP(JV)(5:),ZREALG,.FALSE.)
-            IROF=1
-            DO JGL=IDEB2,IFIN
-              DO JLON=1,NLOENG(JGL)
-                ZFIELDBUF(IROF)=ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGL)
-            ENDDO
-            WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &       '' FIELD:'',I3)') CLVCP(JV),IFIELD
-            CALL DISGRID_C (IOPROC,INUM,0,NGPTOTG,ZFIELDBUF)
-            DO JROF=1,NGPTOT
-              ZFIELD(JROF,IFIELD)=ZFIELDBUF(JROF)
-            ENDDO
-          ELSE
-            WRITE(NULOUT,'(2X,A,'' recv ... '',
-     &       '' INTO VCLIP '',I2.2,'' FIELD: '',I3.3)')
-     &       CLVCP(JV),JV,IFIELD
-            CALL DISGRID_C (IOPROC,INUM,1,NGPTOT,ZREAL)
-            DO JROF=1,NGPTOT
-              ZFIELD(JROF,IFIELD)=ZREAL(JROF)
-            ENDDO
-          ENDIF
-        ENDDO   ! JM=1,2
+       DO JM=1,2 !(two months)
+         IFIELD=IFIELD+1
+         INUM=INUM+1
+         IF (INUM.GT.KGP) CALL ABOR1('UPDCLIDM: INUM.GT.KGP') 
+         IF (JM.EQ.1) THEN
+           INULCL=INULCL1
+         ELSE
+           INULCL=INULCL2
+         ENDIF
+         IFLD(INUM)=IFIELD
+         IF (MYPROC.EQ.NAGDIO(1,INUM)) THEN
+           CALL FACILE (IREP,INULCL,CLVCP(JV)(1:4),1,
+     &      CLVCP(JV)(5:),ZREALG,.FALSE.)
+           ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+           WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
+     &     '' FIELD:'',I3)') CLVCP(JV),IFIELD
+           CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+           ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
+         ENDIF
+       ENDDO   ! JM=1,2
       ENDDO   ! JV=1,2
 
       IF (LSOLV) THEN
@@ -532,108 +490,57 @@
         IZVZ0H=IFIELD+IZVZ0H
 
         INULCL=INULCL1
-        IOPROC=IOPROC1
         DO JV=1,6
-          INUM=INUM+1
-          IFIELD=IFIELD+1
-          INDEX=IINDEX
-          IF (MYPROC.EQ.IOPROC) THEN
-            CALL FACILE (IREP,INULCL,CLVCV(JV)(1:4),1,
-     &       CLVCV(JV)(5:),ZREALG,.FALSE.)
-            IROF=1
-            DO JGL=IDEB2,IFIN
-              DO JLON=1,NLOENG(JGL)
-                ZFIELDBUF(IROF)=ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGL)
-            ENDDO
-            WRITE(NULOUT,'(2X,'' READ FROM ARPEGE FILE '',A,
-     &       '' INTO VCLIV '',I2.2,'' FIELD: '',I3.3)') 
-     &       CLVCV(JV),JV,IFIELD
-            CALL DISGRID_C (IOPROC,INUM,0,NGPTOTG,ZFIELDBUF)
-            DO JROF=1,NGPTOT
-              ZFIELD(JROF,IFIELD)=ZFIELDBUF(JROF)
-            ENDDO
-          ELSE
-            WRITE(NULOUT,'(2X,A,'' recv ... '',
-     &       '' INTO VCLIV '',I2.2,'' FIELD: '',I3.3)')
-     &       CLVCV(JV),JV,IFIELD
-            CALL DISGRID_C (IOPROC,INUM,1,NGPTOT,ZREAL)
-            DO JROF=1,NGPTOT
-              ZFIELD(JROF,IFIELD)=ZREAL(JROF)
-            ENDDO
-          ENDIF
+         IFIELD=IFIELD+1
+         INUM=INUM+1
+         IF (INUM.GT.KGP) CALL ABOR1('UPDCLIDM: INUM.GT.KGP')
+         IFLD(INUM)=IFIELD
+         IF (MYPROC.EQ.NAGDIO(1,INUM)) THEN
+           CALL FACILE (IREP,INULCL,CLVCV(JV)(1:4),1,
+     &      CLVCV(JV)(5:),ZREALG,.FALSE.)
+           ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+           WRITE(NULOUT,'(2X,'' READ FROM ARPEGE FILE '',A,
+     &     '' INTO VCLIV '',I2.2,'' FIELD: '',I3.3)') 
+     &     CLVCV(JV),JV,IFIELD
+           CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+           ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
+         ENDIF
         ENDDO   !JV=1,6
 
         INULCL=INULCL2
-        IOPROC=IOPROC2
         IFIELD=IFIELD+1
         INUM=INUM+1
-        INDEX=IINDEX
-        IF (MYPROC.EQ.IOPROC) THEN
+        IF (INUM.GT.KGP) CALL ABOR1('UPDCLIDM: INUM.GT.KGP')
+        IFLD(INUM)=IFIELD
+        IF (MYPROC.EQ.NAGDIO(1,INUM)) THEN
           CALL FACILE (IREP,INULCL,CLVCV(6)(1:4),1,
      &     CLVCV(6)(5:),ZREALG,.FALSE.)
-          IROF=1
-          DO  JGL=IDEB2,IFIN
-            DO  JLON=1,NLOENG(JGL)
-              ZFIELDBUF(IROF)=ZREALG(INDEX+JLON)
-              IROF=IROF+1
-            ENDDO
-            INDEX=INDEX+NLOENG(JGL)
-          ENDDO
+          ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
           WRITE(NULOUT,'(2X,'' READ FROM ARPEGE FILE '',A,
-     &     '' INTO VCLIV JV=7 , FIELD: '',I3.3)') 
-     &     CLVCV(6),IFIELD
-          CALL DISGRID_C (IOPROC,INUM,0,NGPTOTG,ZFIELDBUF)
-          DO JROF=1,NGPTOT
-            ZFIELD(JROF,IFIELD)=ZFIELDBUF(JROF)
-          ENDDO
-        ELSE
-          WRITE(NULOUT,'(2X,A,'' recv ... '',
-     &     '' INTO VCLIV JV=7 , FIELD: '',I3.3)') 
-     &     CLVCV(6),IFIELD
-          CALL DISGRID_C (IOPROC,INUM,1,NGPTOT,ZREAL)
-          DO JROF=1,NGPTOT
-            ZFIELD(JROF,IFIELD)=ZREAL(JROF)
-          ENDDO
+     &    '' INTO VCLIV JV=7 , FIELD: '',I3.3)') 
+     &    CLVCV(6),IFIELD
+          CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+          ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
         ENDIF
 
         INULCL=INULCL1
-        IOPROC=IOPROC1
         DO JV=8,NVCLIV
-          IFIELD=IFIELD+1
-          INUM=INUM+1
-          INDEX=IINDEX
-          IF (MYPROC.EQ.IOPROC) THEN
-            WRITE(NULOUT,'('' CONTENU DU FICHIER ARPEGE '',A)') CLNOMF
-            CALL FACILE (IREP,INULCL,CLVCV(7)(1:4),1,
-     &       CLVCV(7)(5:),ZREALG,.FALSE.)
-            IROF=1
-            DO  JGL=IDEB2,IFIN
-              DO  JLON=1,NLOENG(JGL)
-                ZFIELDBUF(IROF)=ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGL)
-            ENDDO
-            WRITE(NULOUT,'(2X,'' READ FROM ARPEGE FILE '',A,
-     &       '' INTO VCLIV '',I2.2,'' FIELD: '',I3.3)') 
-     &       CLVCV(7),JV,IFIELD
-            CALL DISGRID_C (IOPROC,INUM,0,NGPTOTG,ZFIELDBUF)
-            DO JROF=1,NGPTOT
-              ZFIELD(JROF,IFIELD)=ZFIELDBUF(JROF)
-            ENDDO
-          ELSE
-            WRITE(NULOUT,'(2X,A,'' recv ... '',
-     &       '' INTO VCLIV '',I2.2,'' FIELD: '',I3.3)') 
-     &       CLVCV(7),JV,IFIELD
-            CALL DISGRID_C (IOPROC,INUM,1,NGPTOT,ZREAL)
-            DO JROF=1,NGPTOT
-              ZFIELD(JROF,IFIELD)=ZREAL(JROF)
-            ENDDO
-          ENDIF
-        ENDDO !JV=8,ETC...
+         IFIELD=IFIELD+1
+         INUM=INUM+1
+         IF (INUM.GT.KGP) CALL ABOR1('UPDCLIDM: INUM.GT.KGP')
+         IFLD(INUM)=IFIELD
+         IF (MYPROC.EQ.NAGDIO(1,INUM)) THEN
+           CALL FACILE (IREP,INULCL,CLVCV(7)(1:4),1,
+     &      CLVCV(7)(5:),ZREALG,.FALSE.)
+           ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+           WRITE(NULOUT,'(2X,'' READ FROM ARPEGE FILE '',A,
+     &     '' INTO VCLIV '',I2.2,'' FIELD: '',I3.3)') 
+     &     CLVCV(7),JV,IFIELD
+           CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+           ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
+         ENDIF
+        ENDDO     !JV=8,ETC...
+
       ENDIF    !IF (LSOLV)
 
 !*    2.78 Reading VCLIA
@@ -646,47 +553,30 @@
         WRITE(NULOUT,'('' ERROR LRAYFM REQUIRES AEROSOLS '')')
         CALL ABOR1 ('UPDCLIDM: ABOR1 CALLED')
       ENDIF   
-      IF(LRAYFM15.AND.NAER15.NE.0.AND.NVCLIA.LT.4)THEN
+      IF (LRAYFM15.AND.NAER15.NE.0.AND.NVCLIA.LT.4)THEN
         WRITE(NULOUT,'('' ERROR WITH FMR15 & AEROSOLS '')')
         CALL ABOR1('UPDCLIDM: ABOR1 CALLED')
       ENDIF   
       INULCL=INULCL1
-      IOPROC=IOPROC1
       DO JV=1,NVCLIA
-        IFIELD=IFIELD+1
-        INUM=INUM+1
-        INDEX=IINDEX
-        IF (MYPROC.EQ.IOPROC) THEN
-          CALL FACILE(IREP,INULCL,CLVCA(JV)(1:4),1,
-     &                CLVCA(JV)(5:),ZREALG,.FALSE.)
-          IROF=1
-          DO JGL=IDEB2,IFIN
-            DO JLON=1,NLOENG(JGL)
-              ZFIELDBUF(IROF)=ZREALG(INDEX+JLON)
-              IROF=IROF+1
-            ENDDO
-            INDEX=INDEX+NLOENG(JGL)
-          ENDDO
-          WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &    '' FIELD:'',I3)') CLVCA(JV),IFIELD
-          CALL DISGRID_C (IOPROC,INUM,0,NGPTOTG,ZFIELDBUF)
-          DO JROF=1,NGPTOT
-            ZFIELD(JROF,IFIELD)=ZFIELDBUF(JROF)
-          ENDDO
-        ELSE
-          WRITE(NULOUT,'(2X,A,'' recv ... '',
-     &   '' INTO VCLIA '',I2.2,'' FIELD: '',I3.3)')
-     &    CLVCA(JV),JV,IFIELD
-          CALL DISGRID_C (IOPROC,INUM,1,NGPTOT,ZREAL)
-          DO JROF=1,NGPTOT
-            ZFIELD(JROF,IFIELD)=ZREAL(JROF)
-          ENDDO
-        ENDIF
+       IFIELD=IFIELD+1
+       INUM=INUM+1
+       IF (INUM.GT.KGP) CALL ABOR1('UPDCLIDM: INUM.GT.KGP')
+       IFLD(INUM)=IFIELD
+       IF (MYPROC.EQ.NAGDIO(1,INUM)) THEN
+         CALL FACILE(IREP,INULCL,CLVCA(JV)(1:4),1,
+     &    CLVCA(JV)(5:),ZREALG,.FALSE.)
+         ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+         WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
+     &   '' FIELD:'',I3)') CLVCA(JV),IFIELD
+         CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+         ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
+       ENDIF
       ENDDO   !JV=1,NVCLIA
 
       IF (LMCC03) THEN
 
-!*       2.8 Reading surface temperature and sea-ice mask from coupler
+!*    2.8 Reading surface temperature and sea-ice mask from coupler
 
         ISTEP=MAX(0,NSTEP+1)
         IZOT=IFIELD+IZOT
@@ -695,108 +585,61 @@
         IZOSSG=IFIELD+IZOSSG
 
         INULCL=INULCL3
-        IOPROC=IOPROC3
         DO JV=1,2
-          IFIELD=IFIELD+1
-          INUM=INUM+1
-          INDEX=IINDEX
-          IF (MYPROC.EQ.IOPROC) THEN
-            CALL FACILE (IREP,INULCL,CLOST(JV)(1:4),1,
-     &       CLOST(JV)(5:),ZREALG,.FALSE.)
-            IROF=1
-            DO JGL=IDEB2,IFIN
-              DO JLON=1,NLOENG(JGL)
-                ZFIELDBUF(IROF)=ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGL)
-            ENDDO
-            WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &       '' FIELD:'',I3)') CLOST(JV),IFIELD
-            CALL DISGRID_C (IOPROC,INUM,0,NGPTOTG,ZFIELDBUF)
-            DO JROF=1,NGPTOT
-              ZFIELD(JROF,IFIELD)=ZFIELDBUF(JROF)
-            ENDDO
-          ELSE
-            WRITE(NULOUT,'(2X,A,'' recv ... '',
-     &       '' INTO OSST '',I2.2,'' FIELD: '',I3.3)') CLOST(JV),JV,
-     &       IFIELD
-            CALL DISGRID_C (IOPROC,INUM,1,NGPTOT,ZREAL)
-            DO JROF=1,NGPTOT
-              ZFIELD(JROF,IFIELD)=ZREAL(JROF)
-            ENDDO
-          ENDIF
+         IFIELD=IFIELD+1
+         INUM=INUM+1
+         IF (INUM.GT.KGP) CALL ABOR1('UPDCLIDM: INUM.GT.KGP')
+         IFLD(INUM)=IFIELD
+         IF (MYPROC.EQ.NAGDIO(1,INUM)) THEN
+           CALL FACILE (IREP,INULCL,CLOST(JV)(1:4),1,
+     &      CLOST(JV)(5:),ZREALG,.FALSE.)
+           ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+           WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
+     &      '' FIELD:'',I3)') CLOST(JV),IFIELD
+           CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+           ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
+         ENDIF
         ENDDO   !JV=1,2
         DO JS=1,NTSSG
-          WRITE(CLSUFF,'(''SU'',I2.2)')JS
-          IFIELD=IFIELD+1
-          INUM=INUM+1
-          INDEX=IINDEX
-          IF (MYPROC.EQ.IOPROC) THEN
-            CALL FACILE (IREP,INULCL,CLSUFF(1:4),1,
-     &       CLOST(1)(5:),ZREALG,.FALSE.)
-            IROF=1
-            DO JGL=IDEB2,IFIN
-              DO JLON=1,NLOENG(JGL)
-                ZFIELDBUF(IROF)=ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGL)
-            ENDDO
-            WRITE(NULOUT,'(2X,A4,A,'' READ FROM ARPEGE FILE'',
-     &       '' FIELD:'',I3)') CLSUFF(1:4),CLOST(1)(5:),IFIELD
-            CALL DISGRID_C (IOPROC,INUM,0,NGPTOTG,ZFIELDBUF)
-            DO JROF=1,NGPTOT
-              ZFIELD(JROF,IFIELD)=ZFIELDBUF(JROF)
-            ENDDO
-          ELSE
-            WRITE(NULOUT,'(2X,A,'' recv ... '',
-     &       '' INTO SUFF '','' FIELD: '',I3.3)') CLSUFF,IFIELD
-            CALL DISGRID_C (IOPROC,INUM,1,NGPTOT,ZREAL)
-            DO JROF=1,NGPTOT
-              ZFIELD(JROF,IFIELD)=ZREAL(JROF)
-            ENDDO
-          ENDIF
+         WRITE(CLSUFF,'(''SU'',I2.2)')JS
+         IFIELD=IFIELD+1
+         INUM=INUM+1
+         IF (INUM.GT.KGP) CALL ABOR1('UPDCLIDM: INUM.GT.KGP')
+         IFLD(INUM)=IFIELD
+         IF (MYPROC.EQ.NAGDIO(1,INUM)) THEN
+           CALL FACILE (IREP,INULCL,CLSUFF(1:4),1,
+     &      CLOST(1)(5:),ZREALG,.FALSE.)
+           ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+           WRITE(NULOUT,'(2X,A4,A,'' READ FROM ARPEGE FILE'',
+     &      '' FIELD:'',I3)') CLSUFF(1:4),CLOST(1)(5:),IFIELD
+           CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+           ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
+         ENDIF
         ENDDO !NTSSG
 
 !*       CORRECTION OF SURFACE TEMPERATURE BY GIBBS OROGRAPHY
 
         INULCL=INULCL1
-        IOPROC=IOPROC1
-        INDEX=IINDEX
         INUM=INUM+1
-        IF (MYPROC.EQ.IOPROC) THEN
+        IF (INUM.GT.KGP) CALL ABOR1('UPDCLIDM: INUM.GT.KGP')
+        IF (MYPROC.EQ.NAGDIO(1,INUM)) THEN
           CALL FACILE (IREP,INULCL,'SURF',1,'GEOPOTENTIEL',
      &     ZREALG,.FALSE.)
-          IROF=1
-          DO JGL=IDEB2,IFIN
-            DO JLON=1,NLOENG(JGL)
-              ZFIELDBUF(IROF)=ZREALG(INDEX+JLON)
-              IROF=IROF+1
-            ENDDO
-            INDEX=INDEX+NLOENG(JGL)
-          ENDDO
+          ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
           WRITE(NULOUT,'(2X,'' SURF GEOPOTENTIEL READ FROM '',
      &     ''ARPEGE FILE '')')
-          CALL DISGRID_C (IOPROC,INUM,0,NGPTOTG,ZFIELDBUF)
-          DO JROF=1,NGPTOT
-            ZREAL(JROF)=ZFIELDBUF(JROF)
-          ENDDO
-        ELSE
-          WRITE(NULOUT,'(2X,'' recv ... SURF GEOPOTENTIEL '')')
-          CALL DISGRID_C (IOPROC,INUM,1,NGPTOT,ZREAL)
+          CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+          ZREAL=ZFIELDBUF(:NGPTOT)
         ENDIF
-        IFFF=IFIELD-NTSSG-1
-        DO JROF=1,NGPTOT
-          ZFIELD(JROF,IFFF)=ZFIELD(JROF,IFFF)+RDTDZ1/RG*ZREAL(JROF)
-        ENDDO
+        IFFF=IFIELD-NTSSG+1
+        IFLD(INUM)=IFFF
+        ZFIELD(:,IFFF)=ZFIELD(:,IFFF)+RDTDZ1/RG*ZREAL
+
         IF (L2PHYS) THEN
 
 !*  DUPLICATION OF CORRECTED COUPLER SST ON VFSST
 
-          DO JROF=1,NGPTOT
-            ZFIELD(JROF,IZFSST)=ZFIELD(JROF,IZOT)
-          ENDDO
+          ZFIELD(:,IZFSST)=ZFIELD(:,IZOT)
         ENDIF
 
 !*    2.81 Reading fluxes over sea-ice (VCLIG)
@@ -809,37 +652,20 @@
         IZGTAUX=IFIELD+IZGTAUX
         IZGTAUY=IFIELD+IZGTAUY
         INULCL=INULCL3
-        IOPROC=IOPROC3
         DO JV=1,NVCLIG
-          IFIELD=IFIELD+1
-          INUM=INUM+1
-          INDEX=IINDEX
-          IF (MYPROC.EQ.IOPROC) THEN
-            CALL FACILE (IREP,INULCL,CLVCG(JV)(1:4),1,
-     &       CLVCG(JV)(5:),ZREALG,.FALSE.)
-            IROF=1
-            DO JGL=IDEB2,IFIN
-              DO JLON=1,NLOENG(JGL)
-                ZFIELDBUF(IROF)=ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGL)
-            ENDDO
-            WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &       '' FIELD:'',I3)') CLVCG(JV),IFIELD
-            CALL DISGRID_C (IOPROC,INUM,0,NGPTOTG,ZFIELDBUF)
-            DO JROF=1,NGPTOT
-              ZFIELD(JROF,IFIELD)=ZFIELDBUF(JROF)
-            ENDDO
-          ELSE
-            WRITE(NULOUT,'(2X,A,'' recv ... '',
-     &       '' INTO VCG '',I2.2,'' FIELD: '',I3.3)')
-     &       CLVCG(JV),JV,IFIELD
-            CALL DISGRID_C (IOPROC,INUM,1,NGPTOT,ZREAL)
-            DO JROF=1,NGPTOT
-              ZFIELD(JROF,IFIELD)=ZREAL(JROF)
-            ENDDO
-          ENDIF
+         IFIELD=IFIELD+1
+         INUM=INUM+1
+         IF (INUM.GT.KGP) CALL ABOR1('UPDCLIDM: INUM.GT.KGP')
+         IFLD(INUM)=IFIELD
+         IF (MYPROC.EQ.NAGDIO(1,INUM)) THEN
+           CALL FACILE (IREP,INULCL,CLVCG(JV)(1:4),1,
+     &      CLVCG(JV)(5:),ZREALG,.FALSE.)
+           ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+           WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
+     &      '' FIELD:'',I3)') CLVCG(JV),IFIELD
+           CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+           ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
+         ENDIF
         ENDDO
 
       ELSE   ! LMCC03
@@ -847,59 +673,51 @@
 !*       2.9 Reading surface temperature from climatology (2 months)
 
         DO JV=1,1
-          DO JM=1,2
-            INUM=INUM+1
-            IF (JM.EQ.1) THEN
-              INULCL=INULCL1
-              IOPROC=IOPROC1
-              IZCT1=IFIELD+IZCT1
-            ELSE
-              INULCL=INULCL2
-              IOPROC=IOPROC2
-              IZCT2=IZCT1+1
-            ENDIF
-            IFIELD=IFIELD+1
-            INDEX=IINDEX
-            IF (MYPROC.EQ.IOPROC) THEN
-              CALL FACILE (IREP,INULCL,CLCST(JV)(1:4),1,
-     &                     CLCST(JV)(5:),ZREALG,.FALSE.)
-              IROF=1
-              DO JGL=IDEB2,IFIN
-                DO JLON=1,NLOENG(JGL)
-                  ZFIELDBUF(IROF)=ZREALG(INDEX+JLON)
-                  IROF=IROF+1
-                ENDDO
-                INDEX=INDEX+NLOENG(JGL)
-              ENDDO
-              WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &        '' FIELD:'',I3)') CLCST(JV),IFIELD
-              CALL DISGRID_C (IOPROC,INUM,0,NGPTOTG,ZFIELDBUF)
-              DO JROF=1,NGPTOT
-                ZFIELD(JROF,IFIELD)=ZFIELDBUF(JROF)
-              ENDDO
-            ELSE
-              WRITE(NULOUT,'(2X,A,'' recv ... '',
-     &        '' INTO SST '',I2.2,'' FIELD: '',I3.3)')
-     &        CLCST(JV),JV,IFIELD
-              CALL DISGRID_C (IOPROC,INUM,1,NGPTOT,ZREAL)
-              DO JROF=1,NGPTOT
-                ZFIELD(JROF,IFIELD)=ZREAL(JROF)
-              ENDDO
-            ENDIF
-          ENDDO   ! JM=1,2
+         DO JM=1,2
+          IF (JM.EQ.1) THEN
+            INULCL=INULCL1
+            IZCT1=IFIELD+IZCT1
+          ELSE
+            INULCL=INULCL2
+            IZCT2=IZCT1+1
+          ENDIF
+          IFIELD=IFIELD+1
+          INUM=INUM+1
+          IF (INUM.GT.KGP) CALL ABOR1('UPDCLIDM: INUM.GT.KGP')
+          IFLD(INUM)=IFIELD
+          IF (MYPROC.EQ.NAGDIO(1,INUM)) THEN
+            CALL FACILE (IREP,INULCL,CLCST(JV)(1:4),1,
+     &       CLCST(JV)(5:),ZREALG,.FALSE.)
+            ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+            WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
+     &      '' FIELD:'',I3)') CLCST(JV),IFIELD
+            CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+            ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
+          ENDIF
+         ENDDO   ! JM=1,2
 
-          IF (L2PHYS) THEN
+         IF (L2PHYS) THEN
 
 !*  DUPLICATION OF CLIMATOLOGICAL SST ON VFSST
 
-            DO JROF=1,NGPTOT
-              ZFIELD(JROF,IZFSST)=.5*(ZFIELD(JROF,IZCT1)+
-     &                                ZFIELD(JROF,IZCT2))
-            ENDDO
-          ENDIF
+            ZFIELD(:,IZFSST)=.5*(ZFIELD(:,IZCT1)+
+     &                           ZFIELD(:,IZCT2))
+         ENDIF
         ENDDO   ! JV=1,1
 
       ENDIF   ! LMCC03
+
+
+!* Receiving the first part set of fields
+
+      CALL FLUSH(NULOUT)
+
+      DO JNUM=1,INUM
+        IF (MYPROC.NE.NAGDIO(1,JNUM)) THEN 
+          IFIELD=IFLD(JNUM)
+          CALL DISGRID (JNUM,1,NGPTOT,ZFIELD(1,IFIELD))
+        ENDIF
+      ENDDO
 
 !*    3. TIME INTERPOLATION.
 
@@ -1286,7 +1104,6 @@
               ENDIF       ! ZGP(JROF,MVFITM).EQ.1.
             ENDDO       ! END OF JROF=IST,IEND
 
-
 !*    3.5   Writes the buffers
 
             CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSAL
@@ -1307,84 +1124,82 @@
           IF (.NOT.ALLOCATED(TOZ3DBDM)) THEN
             ALLOCATE(TOZ3DBDM(0:NBDYSZ,NFLEVG*NVCLIS*NTOZ3D))
             WRITE(NULOUT,9990) 'TOZ3DBDM ',
-     &       SIZE(TOZ3DBDM),SHAPE(TOZ3DBDM)
+     &      SIZE(TOZ3DBDM),SHAPE(TOZ3DBDM)
           ENDIF
         ENDIF
         IF (NVCLIS*NTOZ2D.GT.0) THEN
           IF (.NOT.ALLOCATED(TOZ2DDM)) THEN
             ALLOCATE(TOZ2DDM(NDGSAL:NDGENL,NFLEVG*NVCLIS*NTOZ2D))
             WRITE(NULOUT,9990) 'TOZ2DDM  ',
-     &       SIZE(TOZ2DDM),SHAPE(TOZ2DDM)
+     &      SIZE(TOZ2DDM),SHAPE(TOZ2DDM)
           ENDIF
         ENDIF
+
+!* Sending data
+
         DO JFLEV=1,NFLEVG
+           
+          INUM=0
           IFIELD=0
-          DO JV=1,7
+          DO JV=1,MAX(7,NVCLIS)
             WRITE(UNIT=CLSUO3,FMT='(''OZONE.A'',I1)')JV
             DO JM=1,2
-              INUM=INUM+1
-              INDEX=IINDEX
               IFIELD=IFIELD+1
               IF (JM.EQ.1)  THEN
 
 !*         2.1 Opening Arpege files : month 1
 
                 INULCL=INULCL1
-                IOPROC=IOPROC1
                 IMT=IMT1
               ELSE
 
 !*         2.2 Opening Arpege files : month 2
 
                 INULCL=INULCL2
-                IOPROC=IOPROC2
                 IMT=IMT2
               ENDIF
-              IF (MYPROC.EQ.IOPROC) THEN
+              INUM=INUM+1
+              IF (INUM.GT.KGP) CALL ABOR1('UPDCLIDM: INUM.GT.KGP')
+              IFLD(INUM)=IFIELD
+              IF (MYPROC.EQ.NAGDIO(1,INUM)) THEN
                 CALL FACILE(IREP,INULCL,'S',JFLEV,CLSUO3,ZREALG,.FALSE.)
-                IROF=1
-                DO JGL=IDEB2,IFIN
-                  DO JLON=1,NLOENG(JGL)
-                    ZFIELDBUF(IROF)=ZREALG(INDEX+JLON)
-                    IROF=IROF+1
-                  ENDDO
-                  INDEX=INDEX+NLOENG(JGL)
-                ENDDO
+                ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+
                 WRITE(NULOUT,'('' OZONE.A'',I1,'' LEVEL '',I3,
-     &           '' READ FROM ARPEGE FILE''/
-     &           '' FOR 2 CONSECUTIVE MONTHS'')') JV,JFLEV
-                CALL DISGRID_C (IOPROC,INUM,0,NGPTOTG,ZFIELDBUF)
-                DO JROF=1,NGPTOT
-                  ZFIELD(JROF,IFIELD)=ZFIELDBUF(JROF)
-                ENDDO
-              ELSE
-                WRITE(NULOUT,'(2X,A,'' recv ... '',
-     &           '' INTO '',1X,I3.3,1X,I2.2)') CLSUO3,JFLEV,JM
-                CALL DISGRID_C (IOPROC,INUM,1,NGPTOT,ZREAL)
-                DO JROF=1,NGPTOT
-                  ZFIELD(JROF,IFIELD)=ZREAL(JROF)
-                ENDDO
+     &       '' RECEIVE     FROM ARPEGE FILE''/
+     &       '' FOR 2 CONSECUTIVE MONTHS'')') IFIELD,JFLEV
+
+                CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+
+                ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
               ENDIF
             ENDDO   ! JM=1,2
           ENDDO   ! JV=1,7
 
+!* Receiving data
+
+          DO JNUM=1,INUM
+           IF (MYPROC.NE.NAGDIO(1,JNUM)) THEN 
+             IFIELD=IFLD(JNUM)
+             CALL DISGRID(JNUM,1,NGPTOT,ZFIELD(1,IFIELD))
+           ENDIF
+          ENDDO
+
           IF (NVCLIS.EQ.4) THEN
-            DO JROF=1,NGPTOT
-              ZFIELD(JROF,1)=ZFIELD(JROF,3)
-     &        -ZFIELD(JROF,5)*ZFIELD(JROF,1)
-     &        -ZFIELD(JROF,7)*ZFIELD(JROF,9)
-     &        -ZFIELD(JROF,11)*ZFIELD(JROF,13)
-              ZFIELD(JROF,3)=ZFIELD(JROF,5)
-              ZFIELD(JROF,5)=ZFIELD(JROF,9)
-              ZFIELD(JROF,7)=ZFIELD(JROF,13)
-              ZFIELD(JROF,2)=ZFIELD(JROF,4)
-     &        -ZFIELD(JROF,6)*ZFIELD(JROF,2)
-     &        -ZFIELD(JROF,8)*ZFIELD(JROF,10)
-     &        -ZFIELD(JROF,12)*ZFIELD(JROF,14)
-              ZFIELD(JROF,4)=ZFIELD(JROF,6)
-              ZFIELD(JROF,6)=ZFIELD(JROF,10)
-              ZFIELD(JROF,8)=ZFIELD(JROF,14)
-            ENDDO
+            ZFIELD(:,1) = ZFIELD(:,3)
+     &                   -ZFIELD(:,5)*ZFIELD(:,1)
+     &                   -ZFIELD(:,7)*ZFIELD(:,9)
+     &                   -ZFIELD(:,11)*ZFIELD(:,13)
+            ZFIELD(:,3) = ZFIELD(:,5)
+            ZFIELD(:,5) = ZFIELD(:,9)
+            ZFIELD(:,7) = ZFIELD(:,13)
+            ZFIELD(:,2) = ZFIELD(:,4)
+     &                   -ZFIELD(:,6)*ZFIELD(:,2)
+     &                   -ZFIELD(:,8)*ZFIELD(:,10)
+     &                   -ZFIELD(:,12)*ZFIELD(:,14)
+            ZFIELD(:,4) = ZFIELD(:,6)
+            ZFIELD(:,6) = ZFIELD(:,10)
+            ZFIELD(:,8) = ZFIELD(:,14)
           ENDIF
 
 !*    4.3 Fills the common
@@ -1395,41 +1210,41 @@
 !             FULL 3D COMMON
               DO JROF=1,NGPTOT
                 TOZ3DBDM(JROF,ICH)=ZFIELD(JROF,2*JV-1)*ZPOID1
-     &           +ZFIELD(JROF,2*JV)*ZPOID2
+     &          +ZFIELD(JROF,2*JV)*ZPOID2
               ENDDO
             ENDIF
             IF (NTOZ2D.EQ.1) THEN
-!             LATITUDExLEVEL COMMON
+!             LatitudexLevel COMMON
               IF (NSTTYP.NE.1) THEN
                 WRITE(NULOUT,
-     &           FMT='('' OZONE INCONSISTENCY : NTOZ2D='',I4
-     &           ,'' NSTTYP='',I4)')NTOZ2D,NSTTYP
+     &          FMT='('' OZONE INCONSISTENCY : NTOZ2D='',I4
+     &          ,'' NSTTYP='',I4)')NTOZ2D,NSTTYP
                 CALL ABOR1('UPDCLIDM: ABOR1 CALLED')
               ENDIF
               IROF=1
               DO JGL=1,INUMLAT
                 TOZ2DDM(JGL,ICH)=ZFIELD(IROF,2*JV-1)*ZPOID1
-     &           +ZFIELD(IROF,2*JV)*ZPOID2
+     &          +ZFIELD(IROF,2*JV)*ZPOID2
                 IROF=IROF+NONL(NPTRFLOFF+JGL,MYSETB)
               ENDDO
             ENDIF
           ENDDO
+
         ENDDO   ! JLEV=1,NFLEVG
+
       ENDIF   ! LOZONE=.T.
 
 9990  FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-      IF(MYPROC.EQ.IOPROC1) THEN
+      IF (MYPROC.LE.NSTRIN) THEN
         INQUIRE(UNIT=INULCL1,OPENED=LLOP)
         IF (LLOP) CALL FAIRME (IREG,INULCL1,CLSTTF)
-      ENDIF
-      IF(MYPROC.EQ.IOPROC2) THEN
         INQUIRE(UNIT=INULCL2,OPENED=LLOP)
         IF (LLOP) CALL FAIRME (IREG,INULCL2,CLSTTF)
-      ENDIF
-      IF(LMCC03.AND.MYPROC.EQ.IOPROC3) THEN
-        INQUIRE(UNIT=INULCL3,OPENED=LLOP)
-        IF (LLOP) CALL FAIRME (IREG,INULCL3,CLSTTF)
+        IF (INULCL3.NE.0) THEN
+          INQUIRE(UNIT=INULCL3,OPENED=LLOP)
+          IF (LLOP) CALL FAIRME (IREG,INULCL3,CLSTTF)
+        ENDIF
       ENDIF
 
       RETURN

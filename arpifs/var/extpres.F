@@ -176,14 +176,14 @@
                IREJECT=9999999999
                ZREJECT=IREJECT
                IF (NCONF.EQ.1.AND.NUPTRA.GT.0.AND.
-     &            NINT(ROBSAR(IPOSRD+NCMOMN)).EQ.IREJECT)
+     &            NINT(ROBSAR(J+NCMOMN)).EQ.IREJECT)
      &         CYCLE BODY_LOOP_C
 
                IF (ZPRES.GT.RPREG(KSET,KOBS).AND.
      &            (LECMWF.OR.NUPTRA.EQ.0)) THEN
                   IF (.NOT.LECMWF) THEN
                      ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                     ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                     ROBSAR(J+NCMOMN)=ZREJECT
                   ENDIF
                   CYCLE BODY_LOOP_C
                ENDIF
@@ -199,7 +199,7 @@
           ENDIF
 
           IF ( ( IVNM.EQ.NVNUMB(5) .OR. IVNM.EQ.NVNUMB(63) )
-     &       .AND. ZPRES.LE.37500. )
+     &       .AND. ZPRES.LE.30000. )
      &       CYCLE BODY_LOOP_C
 
           IF( IVNM.EQ.KVNM ) THEN
@@ -231,6 +231,7 @@ cvj           WRITE(NULOUT,'('' * WARNING: ZERO PRESSURE IN EXTPRES'')')
             IMEON=IMEON+1
             KPOS(KOBS,IMEON) = J
             PRESO(KOBS,IMEON)= ROBSAR(J+NCMPPP)
+            IF(PRESO(KOBS,IMEON) .LE. 0.0) PRESO(KOBS,IMEON)=50000.
           ENDIF
         ENDDO BODY_LOOP_V
         KCOUNT(KOBS)=IMEON

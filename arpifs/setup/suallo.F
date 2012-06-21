@@ -3,7 +3,7 @@
 
 
       USE PARDIM   , ONLY : JPMXLE
-      USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPROCA   ,NPRINTLEV,
+      USE YOMCT0   , ONLY : NCONF    ,NPRTRNS  ,NPRINTLEV,
      &            LIOFOU1  ,LIOTMDT  ,LIODTND  ,LIOFOU15 ,LIOGPP   ,
      &            LIOGP5   ,LIOCFU   ,LIOXFU   ,LIOHOU   ,LIOPIN   ,
      &            LIOGPUA  ,LSLAG    ,LFPOS    ,LIOGAUX  ,
@@ -14,7 +14,7 @@
      &            NDGENG   ,NDLSM    ,NFLEV    ,NFLEVL   ,NFLEVG   ,
      &            NFTHER   ,NFPASS   ,NFLSUR   ,NFLPFLPSUR,NG2D0   ,
      &            NG2D1    ,NG3D0    ,NG3D1    ,NG3D9    ,NG2D5    ,
-     &            NG3D5    ,NMSMAX   ,NSMAX    ,NSPEC2   ,NCMAX    ,
+     &            NG3D5    ,NMSMAX   ,NSMAX    ,NSPEC2G  ,NCMAX    ,
      &            NTCMAX   ,NTCPEC2  ,NXMAX    ,NXPECG   ,NTMAX    ,
      &            NRLEVX   ,NRLATX   ,NSTALB   ,NSTAUB   ,LGPUA    ,
      &            NFPGT1   ,NFPAUXB  ,NFPGT0B  ,NG2D9
@@ -81,7 +81,8 @@
       USE YOMSSG   , ONLY : TSSGB
       USE YOMJG    , ONLY : LJGBAL   ,LFGNMI
       USE YOMGPUAB , ONLY : NSTAGUB
-      USE YOMTPHY  , ONLY : NSTAGT95B,NSTAGTS5B
+      USE yOMTPHY  , ONLY : NSTAGT95B,NSTAGTS5B
+      USE YOMTRSL  , ONLY : NSTAGTSLB
       USE YOMSIMPHL, ONLY : LTRAJPS  ,LIOTRPS
       USE YOMSPTC  , ONLY : SPRAB3C  ,SPRAB4C  ,SPRAB6C  ,SPRAB3N  ,
      &            SPRAB4N  ,SPRAB6N  ,SPRAT1C  ,SPRAT2C  ,SPRAT3C  ,
@@ -200,7 +201,10 @@
 !          to avoid memory overwriting in some configurations of FULL-POS). 
 !      Modified 97-06-27 by P. Le Moigne (remove call to suelctv ALADIN)
 !      C. FISCHER 97-12-01: allocation of NSE0, NDGLU, test before NFPSENDNUM
+!      Modified 98-03-06 by M. Deque (nudging and distrib. memory)
 !      K. YESSAD (JAN 1998): removal of arrays NFPSENDNUM and NFPRECVNUM.
+!      Modified 95-10-19 by C. Temperton (trajectory storage for
+!          tangent-linear and adjoint of semi-Lagrangian)
 !      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !        - removal of LRPOLE in YOMCT0.
 !        - removal of YOMPOLE and of the allocation of all arrays of YOMPOLE.
@@ -485,7 +489,7 @@
         ENDIF
       ELSE
         NSTALB=1
-        NSTAUB=NPROCA+1
+        NSTAUB=NPRTRNS+1
         ALLOCATE(NSTAGT0B(NSTALB:NSTAUB))
         IF(LLP)WRITE(IU,9) 'NSTAGT0B ',SIZE(NSTAGT0B),SHAPE(NSTAGT0B)
         ALLOCATE(NSTAGT1B(NSTALB:NSTAUB))
@@ -554,6 +558,11 @@
       IF (.NOT.LIOTRPS.AND.LTRAJPS) THEN
         ALLOCATE(NSTAGTS5B(NDGSA:NDGEN))
         IF(LLP)WRITE(IU,9) 'NSTAGTS5B ',SIZE(NSTAGTS5B),SHAPE(NSTAGTS5B)
+      ENDIF
+
+      IF((NCONF.EQ.421.OR.NCONF.EQ.521).AND.LSLAG) THEN
+        ALLOCATE(NSTAGTSLB(NDGSA:NDGEN))
+        IF(LLP)WRITE(IU,9) 'NSTAGTSLB ',SIZE(NSTAGTSLB),SHAPE(NSTAGTSLB)
       ENDIF
 
       IF (LRETC.OR.LWRTC) THEN
@@ -691,30 +700,35 @@
 !*       1.22  NUDGING (SPECTRAL FIELDS + TIME WEIGHTS)
 
       IF(LNUDG) THEN
+        IF(LMESSP) THEN
+          IFLEV=NFLEVL
+        ELSE
+          IFLEV=NFLEVG
+        ENDIF
         ALLOCATE(XPNUDG(NFNUDG))
         IF(LLP)WRITE(IU,9) 'XPNUDG   ',SIZE(XPNUDG),SHAPE(XPNUDG)
         IF(LNUDTE) THEN
-          ALLOCATE(TNUDTE(NSPEC2,NFLEVL,NFNUDG))
+          ALLOCATE(TNUDTE(NSPEC2G,IFLEV,NFNUDG))
           IF(LLP)WRITE(IU,9) 'TNUDTE   ',SIZE(TNUDTE),SHAPE(TNUDTE)
         ENDIF
         IF(LNUDSH) THEN
-          ALLOCATE(TNUDSH(NSPEC2,NFLEVL,NFNUDG))
+          ALLOCATE(TNUDSH(NSPEC2G,IFLEV,NFNUDG))
           IF(LLP)WRITE(IU,9) 'TNUDSH   ',SIZE(TNUDSH),SHAPE(TNUDSH)
         ENDIF
         IF(LNUDDI) THEN
-          ALLOCATE(TNUDDI(NSPEC2,NFLEVL,NFNUDG))
+          ALLOCATE(TNUDDI(NSPEC2G,IFLEV,NFNUDG))
           IF(LLP)WRITE(IU,9) 'TNUDDI   ',SIZE(TNUDDI),SHAPE(TNUDDI)
         ENDIF
         IF(LNUDVO) THEN
-          ALLOCATE(TNUDVO(NSPEC2,NFLEVL,NFNUDG))
+          ALLOCATE(TNUDVO(NSPEC2G,IFLEV,NFNUDG))
           IF(LLP)WRITE(IU,9) 'TNUDVO   ',SIZE(TNUDVO),SHAPE(TNUDVO)
         ENDIF
         IF(LNUDSV) THEN
-          ALLOCATE(TNUDSV(NSPEC2,NFLEVL,NFPASS,NFNUDG))
+          ALLOCATE(TNUDSV(NSPEC2G,IFLEV,NFPASS,NFNUDG))
           IF(LLP)WRITE(IU,9) 'TNUDSV   ',SIZE(TNUDSV),SHAPE(TNUDSV)
         ENDIF
         IF(LNUDLP) THEN
-          ALLOCATE(TNUDLP(NSPEC2,NFNUDG))
+          ALLOCATE(TNUDLP(NSPEC2G,NFNUDG))
           IF(LLP)WRITE(IU,9) 'TNUDLP   ',SIZE(TNUDLP),SHAPE(TNUDLP)
         ENDIF
       ENDIF  

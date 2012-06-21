@@ -1,21 +1,11 @@
       SUBROUTINE SCANCMA (CDRUN   ,KBUFI   ,PBUFI   ,
-     &  KTSPAKET,KTSTYP   ,KTSSTP   ,KATSPAKET,KATSTYP  ,KATSSTP ,
-     &  KSCPAKET,KSCTYP   ,KSCSTP   ,KSMPAKET ,KSMTYP   ,KSMSTP  ,
+     &  KPLPAKET,KPLTYP   ,KPLSTP   ,
      &  KSUP    ,KSEC0    ,KSEC1    ,KSEC2    ,KSEC3    ,KSEC4   ,
      &  KKEY    ,KTDLST   ,KTDEXP   ,
-     &  KTSSUP  ,KTSSEC0  ,KTSSEC1  ,KTSSEC2  ,KTSSEC3  ,KTSSEC4 ,
-     &  KTSKEY  ,KTSTDLST ,KTSTDEXP ,KTSTDLEN ,KTSTDEXL ,
-     &  KATSSUP ,KATSSEC0 ,KATSSEC1 ,KATSSEC2 ,KATSSEC3 ,KATSSEC4,
-     &  KATSKEY ,KATSTDLST,KATSTDEXP,KATSTDLEN,KATSTDEXL,
-     &  KSMSUP  ,KSMSEC0  ,KSMSEC1  ,KSMSEC2  ,KSMSEC3  ,KSMSEC4 ,
-     &  KSMKEY  ,KSMTDLST ,KSMTDEXP ,KSMTDLEN ,KSMTDEXL ,
-     &  KSCSUP  ,KSCSEC0  ,KSCSEC1  ,KSCSEC2  ,KSCSEC3  ,KSCSEC4 ,
-     &  KSCKEY  ,KSCTDLST ,KSCTDEXP ,KSCTDLEN ,KSCTDEXL ,
+     &  KPLSUP  ,KPLSEC0  ,KPLSEC1  ,KPLSEC2  ,KPLSEC3  ,KPLSEC4 ,
+     &  KPLKEY  ,KPLTDLST ,KPLTDEXP ,KPLTDLEN ,KPLTDEXL ,
      &  PVALUES ,CDNAMES  ,CDUNITS  ,CDVALS   ,
-     &  PTSVAL  ,CDTSNAM  ,CDTSUNI  ,CDTSVAL  ,
-     &  PATSVAL ,CDATSNAM ,CDATSUNI ,CDATSVAL ,
-     &  PSMVAL  ,CDSMNAM  ,CDSMUNI  ,CDSMVAL  ,
-     &  PSCVAL  ,CDSCNAM  ,CDSCUNI  ,CDSCVAL  ,
+     &  PPLVAL  ,CDPLNAM  ,CDPLUNI  ,CDPLVAL  ,
      &  PIGLOBUF,KIGLOBUF ,KIBUFARL ,KIGLBUFP ,KIBUFMEL ,
      &  KNOIBUFM,KBURUQNF ,KBURUQNT ,
      &  POGLOBUF,KOGLOBUF ,KOBUFARL ,KOGLBUFP ,KOBUFMEL ,KNOOBUFM,
@@ -38,23 +28,13 @@
 !     ---------
 
 !        CALL SCANCMA (CDRUN   ,KBUFI   ,PBUFI   ,
-!          KTSPAKET,KTSTYP   ,KTSSTP   ,KATSPAKET,KATSTYP  ,KATSSTP ,
-!          KSCPAKET,KSCTYP   ,KSCSTP   ,KSMPAKET ,KSMTYP   ,KSMSTP  ,
+!          KPLPAKET,KPLTYP   ,KPLSTP   ,
 !          KSUP    ,KSEC0    ,KSEC1    ,KSEC2    ,KSEC3    ,KSEC4   ,
 !          KKEY    ,KTDLST   ,KTDEXP   ,
-!          KTSSUP  ,KTSSEC0  ,KTSSEC1  ,KTSSEC2  ,KTSSEC3  ,KTSSEC4 ,
-!          KTSKEY  ,KTSTDLST ,KTSTDEXP ,KTSTDLEN ,KTSTDEXL ,
-!          KATSSUP ,KATSSEC0 ,KATSSEC1 ,KATSSEC2 ,KATSSEC3 ,KATSSEC4,
-!          KATSKEY ,KATSTDLST,KATSTDEXP,KATSTDLEN,KATSTDEXL,
-!          KSMSUP  ,KSMSEC0  ,KSMSEC1  ,KSMSEC2  ,KSMSEC3  ,KSMSEC4 ,
-!          KSMKEY  ,KSMTDLST ,KSMTDEXP ,KSMTDLEN ,KSMTDEXL ,
-!          KSCSUP  ,KSCSEC0  ,KSCSEC1  ,KSCSEC2  ,KSCSEC3  ,KSCSEC4 ,
-!          KSCKEY  ,KSCTDLST ,KSCTDEXP ,KSCTDLEN ,KSCTDEXL ,
+!          KPLSUP  ,KPLSEC0  ,KPLSEC1  ,KPLSEC2  ,KPLSEC3  ,KPLSEC4 ,
+!          KPLKEY  ,KPLTDLST ,KPLTDEXP ,KPLTDLEN ,KPLTDEXL ,
 !          PVALUES ,CDNAMES  ,CDUNITS  ,CDVALS   ,
-!          PTSVAL  ,CDTSNAM  ,CDTSUNI  ,CDTSVAL  ,
-!          PATSVAL ,CDATSNAM ,CDATSUNI ,CDATSVAL ,
-!          PSMVAL  ,CDSMNAM  ,CDSMUNI  ,CDSMVAL  ,
-!          PSCVAL  ,CDSCNAM  ,CDSCUNI  ,CDSCVAL  ,
+!          PPLVAL  ,CDPLNAM  ,CDPLUNI  ,CDPLVAL  ,
 !          PIGLOBUF,KIGLOBUF ,KIBUFARL ,KIGLBUFP ,KIBUFMEL ,
 !          KNOIBUFM,KBURUQNF ,KBURUQNT ,
 !          POGLOBUF,KOGLOBUF ,KOBUFARL ,KOGLBUFP ,KOBUFMEL ,KNOOBUFM,
@@ -67,9 +47,9 @@
 !           CDRUN    = RUN TYPE
 !           KBUFI    = BUFR REPORT(S)
 !           PBUFI    = BUFR REPORT(S)
-!           KTSPAKET =
-!           KTSTYP   =
-!           KTSSTP   =
+!           KPLPAKET =
+!           KPLTYP   =
+!           KPLSTP   =
 !           KSUP     = BUFR SUP. ARRAY
 !           KSEC0    = BUFR SEC. 0
 !           KSEC1    = BUFR SEC. 1
@@ -79,72 +59,24 @@
 !           KKEY     = BUFR KEY
 !           KTDLST   = BUFR DESCRIPTORS (UNEXPANDED)
 !           KTDEXP   = BUFR DESCRIPTORS (EXPANDED)
-!           KTSSUP   =
-!           KTSSEC0  =
-!           KTSSEC1  =
-!           KTSSEC2  =
-!           KTSSEC3  =
-!           KTSSEC4  =
-!           KTSTDLST =
-!           KTSTDEXP =
-!           KTSTDLEN =
-!           KTSTDEXL =
-!           KATDLST  = BUFR DESCRIPTORS (UNEXPANDED)
-!           KATDEXP  = BUFR DESCRIPTORS (EXPANDED)
-!           KATSSUP  =
-!           KATSSEC0 =
-!           KATSSEC1 =
-!           KATSSEC2 =
-!           KATSSEC3 =
-!           KATSSEC4 =
-!           KATSTDLST=
-!           KATSTDEXP=
-!           KATSTDLEN=
-!           KATSTDEXL=
-!           KSCLST   = BUFR DESCRIPTORS (UNEXPANDED)
-!           KSCEXP   = BUFR DESCRIPTORS (EXPANDED)
-!           KSCSUP   =
-!           KSCSEC0  =
-!           KSCSEC1  =
-!           KSCSEC2  =
-!           KSCSEC3  =
-!           KSCSEC4  =
-!           KSCTDLST =
-!           KSCTDEXP =
-!           KSCTDLEN =
-!           KSCTDEXL =
-!           KSMLST   = BUFR DESCRIPTORS (UNEXPANDED)
-!           KSMEXP   = BUFR DESCRIPTORS (EXPANDED)
-!           KSMSUP   =
-!           KSMSEC0  =
-!           KSMSEC1  =
-!           KSMSEC2  =
-!           KSMSEC3  =
-!           KSMSEC4  =
-!           KSMTDLST =
-!           KSMTDEXP =
-!           KSMTDLEN =
-!           KSMTDEXL =
+!           KPLSUP   =
+!           KPLSEC0  =
+!           KPLSEC1  =
+!           KPLSEC2  =
+!           KPLSEC3  =
+!           KPLSEC4  =
+!           KPLTDLST =
+!           KPLTDEXP =
+!           KPLTDLEN =
+!           KPLTDEXL =
 !           PVALUES  = BUFR VALUES
 !           CDNAMES  = BUFR NAMES
 !           CDUNITS  = BUFR UNITS
 !           CDVALS   = BUFR CHARACTER VALUES
-!           PTSVAL   =
-!           CDTSNAM  =
-!           CDTSUNI  =
-!           CDTSVAL  =
-!           PATSVAL  =
-!           CDATSNAM =
-!           CDATSUNI =
-!           CDATSVAL =
-!           PSCVAL   =
-!           CDSCNAM  =
-!           CDSCUNI  =
-!           CDSCVAL  =
-!           PTSMAL   =
-!           CDSMNAM  =
-!           CDSMUNI  =
-!           CDSMVAL  =
+!           PPLVAL   =
+!           CDPLNAM  =
+!           CDPLUNI  =
+!           CDPLVAL  =
 !           PIGLOBUF = INPUT GLOBAL BUFR ARRAY
 !           KIGLOBUF = INPUT GLOBAL BUFR ARRAY
 !           KIGLBUFP = INPUT GLOBAL BUFR ARRAY CURRENT POINTER
@@ -219,16 +151,14 @@
      &            NMXCRL   ,LICMAMER
       USE YOMGLP   , ONLY : NOCMA    ,NOBF
       USE YOMFDBAC , ONLY : LFDBKPR  ,LFEEDTPR ,LFEEDTP  ,LFEEDRA  ,
-     &            LSINGFBF ,LBUFRCOM ,LTOVSCOM ,LSSMICOM ,LSCATCOM ,
+     &            LSINGFBF ,LBUFRCOM ,
      &            LFDBKMUP ,LFDBKOCC ,LFDBKDTC ,LFDBKPOC ,LFDBKSIC
       USE COMBUFR  , ONLY : NMXBOT   ,NMXBST   ,NMXGIBUL ,NMXGRBUL ,
      &            NMXBR    ,NPBFLI   ,NPSUP    ,NPSEC0   ,NPSEC1   ,
      &            NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,
      &            NPVALS   ,NPDREP   ,NPCVALS  ,
-     &            NPTSELM  ,NPTSPKT  ,NPTSPFM  ,
-     &            NPATSELM ,NPATSPKT ,NPATSPFM ,
-     &            NPSCELM  ,NPSCPKT  ,NPSCPFM  ,
-     &            NPSMELM  ,NPSMPKT  ,NPSMPFM  ,
+     &            NPPLELM  ,NPPLPKT  ,NPPLPFM  ,
+     &            NBUFCELM ,NBUFCPKT ,NBUFCPFM ,
      &            NBUFRED  ,LBUFRFC  ,LIBUFMER ,
      &            LOBUFMER ,NPBUFRE  ,LBFCFAIL
       USE COMSUP   , ONLY : NSP005   ,NSP006
@@ -243,7 +173,11 @@
      &            NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,
      &            NSCATT   ,NRARAD
       USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTH1 ,NBLSSTSA ,
-     &            NBLSSTH2 ,NBLSSTAS ,NBLSSTH3
+     &            NBLSSTH2 ,NBLSSTAS ,NBLSSTH3 ,
+     &            NBOTERS1 ,NBERST01 ,NBERST02 ,NBERST03 ,
+     &            NBOTSATS ,NBSSTHT1 ,NBSSTHT2 ,NBSSTHT3 ,NBSSTHT4 ,
+     &                      NBSSTHT5 ,NBSSSTTR ,
+     &           NBOTSSUR  ,NBOTUPAS ,NBOTAIRE ,NBOTSATO ,NBOTPAOB
       USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RDEGREE  ,RTT      ,
      &            R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,
      &            RTWAT    ,RTICE    ,RMDB     ,RMDI     ,EPSMAC
@@ -266,54 +200,38 @@
 
       CHARACTER*(*)
      & CDNAMES (NPELEM )
-     & ,CDTSNAM(NPTSELM,NPTSPFM,NOBF),CDATSNAM(NPATSELM,NPATSPFM,NOBF)
-     & ,CDSCNAM(NPSCELM,NPSCPFM,NOBF),CDSMNAM (NPSMELM ,NPSMPFM ,NOBF)
+     & ,CDPLNAM(NPPLELM,NPPLPFM,NOBF)
 
 !-----------------------------------------------------------------------
 
       CHARACTER*(*)
      & CDUNITS (NPELEM )
-     & ,CDTSUNI(NPTSELM,NPTSPFM,NOBF),CDATSUNI(NPATSELM,NPATSPFM,NOBF)
-     & ,CDSCUNI(NPSCELM,NPSCPFM,NOBF),CDSMUNI (NPSMELM ,NPSMPFM ,NOBF)
+     & ,CDPLUNI(NPPLELM,NPPLPFM,NOBF)
 
 !-----------------------------------------------------------------------
 
       CHARACTER*(*)
      & CDVALS  (NPCVALS)
-     & ,CDTSVAL(NPTSELM,NPTSPFM,NOBF),CDATSVAL(NPATSELM,NPATSPFM,NOBF)
-     & ,CDSCVAL(NPSCELM,NPSCPFM,NOBF),CDSMVAL (NPSMELM ,NPSMPFM ,NOBF)
+     & ,CDPLVAL(NPPLELM,NPPLPFM,NOBF)
 
 !-----------------------------------------------------------------------
 
       CHARACTER*8
-     & CLTSID  (NPTSPFM,NOBF)   ,  CLATSID  (NPATSPFM,NOBF)
-     & ,CLSCID  (NPSCPFM,NOBF)   ,  CLSMID   (NPSMPFM ,NOBF)
+     & CLPLID  (        NPPLPFM,NOBF)
 
 !-----------------------------------------------------------------------
 
       REAL
-!    1 PBUFI   (NPBFLI  )  ,  ZBUFO   (JPBFLI  )
-!-   change it to automatic array
      & PBUFI   (NPBFLI  )  ,  ZBUFO   (NPBFLI  )
 
-!    1,PVALUES (NPVALS  )  ,  ZVALUES (JPVALS  )
-!-   change it to automatic array
      & ,PVALUES (NPVALS  )  ,  ZVALUES (NPVALS  )
 
-!    1,ZSUP    (JPSUP   )  ,  ZSEC0   (JPSEC0  ) , ZSEC1 (JPSEC1)
-!    2,ZSEC2   (JPSEC2  )  ,  ZSEC3   (JPSEC3  ) , ZSEC4 (JPSEC4)
-!    3,ZKEY    (JPKEY   )
-!-   change it to automatic arrays
      & ,ZSUP    (NPSUP   )  ,  ZSEC0   (NPSEC0  ) , ZSEC1 (NPSEC1)
      & ,ZSEC2   (NPSEC2  )  ,  ZSEC3   (NPSEC3  ) , ZSEC4 (NPSEC4)
      & ,ZKEY    (NPKEY   )
 
-!    1,ZTDLST  (JPELEM  )  ,  ZTDEXP  (JPELEM)
-!-   change it to automatic array
      & ,ZTDLST  (NPELEM  )  ,  ZTDEXP  (NPELEM)
 
-!    1,ZDATA   (JPDREP  )
-!-   change it to automatic array
      & ,ZDATA   (NPDREP  )
 
      & ,PREPORT (NMXCRL  )
@@ -325,36 +243,24 @@
 !-----------------------------------------------------------------------
 
       REAL
-     & PTSVAL  (NPVALS,NPTSPFM,NOBF)  ,  PATSVAL  (NPVALS,NPATSPFM,NOBF)
-     & ,PSCVAL  (NPVALS,NPSCPFM,NOBF)  ,  PSMVAL   (NPVALS,NPSMPFM ,
-     &  NOBF)
+     & PPLVAL  (NPVALS,NPPLPFM,NOBF)
 
 !-----------------------------------------------------------------------
 
       INTEGER
-!    1 KBUFI   (NPBFLI         ) , IBUFO  (JPBFLI)
-!-   change it to automatic array
      & KBUFI   (NPBFLI         ) , IBUFO  (NPBFLI)
 
      & ,KSUP    (NPSUP          ) , KSEC0  (NPSEC0) , KSEC1 (NPSEC1)
      & ,KSEC2   (NPSEC2         ) , KSEC3  (NPSEC3) , KSEC4 (NPSEC4)
      & ,KKEY    (NPKEY          )
 
-!    1,ISUP    (JPSUP          ) , ISEC0  (JPSEC0) , ISEC1 (JPSEC1)
-!    2,ISEC2   (JPSEC2         ) , ISEC3  (JPSEC3) , ISEC4 (JPSEC4)
-!    3,IKEY    (JPKEY          )
-!-   change it to automatic arrays
      & ,ISUP    (NPSUP          ) , ISEC0  (NPSEC0) , ISEC1 (NPSEC1)
      & ,ISEC2   (NPSEC2         ) , ISEC3  (NPSEC3) , ISEC4 (NPSEC4)
      & ,IKEY    (NPKEY          )
 
-!    1,ITDLST  (JPELEM         ) , ITDEXP (JPELEM)
-!-   change it to automatic arrays
      & ,ITDLST  (NPELEM         ) , ITDEXP (NPELEM)
      & ,KTDLST  (NPELEM         ) , KTDEXP (NPELEM)
 
-!    1,IDATA   (JPDREP       )
-!-   change it to automatic arrays
      & ,IDATA   (NPDREP       )
 
      & ,KREPORT (NMXCRL         )
@@ -376,61 +282,22 @@
 !-----------------------------------------------------------------------
 
       INTEGER
-     & KTSSUP  (NPSUP ,NPTSPFM ,NOBF),KTSSEC0(NPSEC0,NPTSPFM ,NOBF)
-     & ,KTSSEC1 (NPSEC1,NPTSPFM ,NOBF),KTSSEC2(NPSEC2,NPTSPFM ,NOBF)
-     & ,KTSSEC3 (NPSEC3,NPTSPFM ,NOBF),KTSSEC4(NPSEC4,NPTSPFM ,NOBF)
-     & ,KTSKEY  (NPKEY ,NPTSPFM ,NOBF)
-     & ,KATSSUP (NPSUP ,NPATSPFM,NOBF),KATSSEC0(NPSEC0,NPATSPFM,NOBF)
-     & ,KATSSEC1(NPSEC1,NPATSPFM,NOBF),KATSSEC2(NPSEC2,NPATSPFM,NOBF)
-     & ,KATSSEC3(NPSEC3,NPATSPFM,NOBF),KATSSEC4(NPSEC4,NPATSPFM,NOBF)
-     & ,KATSKEY (NPKEY ,NPATSPFM,NOBF)
-     & ,KSCSUP  (NPSUP ,NPSCPFM ,NOBF),KSCSEC0(NPSEC0,NPSCPFM ,NOBF)
-     & ,KSCSEC1 (NPSEC1,NPSCPFM ,NOBF),KSCSEC2(NPSEC2,NPSCPFM ,NOBF)
-     & ,KSCSEC3 (NPSEC3,NPSCPFM ,NOBF),KSCSEC4(NPSEC4,NPSCPFM ,NOBF)
-     & ,KSCKEY  (NPKEY ,NPSCPFM ,NOBF)
-     & ,KSMSUP  (NPSUP ,NPSMPFM ,NOBF),KSMSEC0(NPSEC0,NPSMPFM ,NOBF)
-     & ,KSMSEC1 (NPSEC1,NPSMPFM ,NOBF),KSMSEC2(NPSEC2,NPSMPFM ,NOBF)
-     & ,KSMSEC3 (NPSEC3,NPSMPFM ,NOBF),KSMSEC4(NPSEC4,NPSMPFM ,NOBF)
-     & ,KSMKEY  (NPKEY ,NPSMPFM ,NOBF)
+     & KPLSUP  (NPSUP ,NPPLPFM ,NOBF),KPLSEC0(NPSEC0,NPPLPFM ,NOBF)
+     & ,KPLSEC1 (NPSEC1,NPPLPFM ,NOBF),KPLSEC2(NPSEC2,NPPLPFM ,NOBF)
+     & ,KPLSEC3 (NPSEC3,NPPLPFM ,NOBF),KPLSEC4(NPSEC4,NPPLPFM ,NOBF)
+     & ,KPLKEY  (NPKEY ,NPPLPFM ,NOBF)
 
       INTEGER
-     & KTSTDLEN (       NPTSPFM ,NOBF),KTSTDEXL (       NPTSPFM ,NOBF)
-     & ,KTSTDLST (NPELEM,NPTSPFM ,NOBF),KTSTDEXP (NPELEM,NPTSPFM ,NOBF)
-     & ,KATSTDLEN(       NPATSPFM,NOBF),KATSTDEXL(       NPATSPFM,NOBF)
-     & ,KATSTDLST(NPELEM,NPATSPFM,NOBF),KATSTDEXP(NPELEM,NPATSPFM,NOBF)
-     & ,KSCTDLEN (       NPSCPFM ,NOBF),KSCTDEXL (       NPSCPFM ,NOBF)
-     & ,KSCTDLST (NPELEM,NPSCPFM ,NOBF),KSCTDEXP (NPELEM,NPSCPFM ,NOBF)
-     & ,KSMTDLEN (       NPSMPFM ,NOBF),KSMTDEXL (       NPSMPFM ,NOBF)
-     & ,KSMTDLST (NPELEM,NPSMPFM ,NOBF),KSMTDEXP (NPELEM,NPSMPFM ,NOBF)
+     & KPLTDLEN (       NPPLPFM ,NOBF),KPLTDEXL (       NPPLPFM ,NOBF)
+     & ,KPLTDLST (NPELEM,NPPLPFM ,NOBF),KPLTDEXP (NPELEM,NPPLPFM ,NOBF)
 
-     & ,KTSPAKET (NPTSPFM ,NOBF),KTSTYP (NPTSPFM ,NOBF)
-     & ,KTSSTP   (NPTSPFM ,NOBF)
-     & ,KATSPAKET(NPATSPFM,NOBF),KATSTYP(NPATSPFM,NOBF)
-     & ,KATSSTP  (NPATSPFM,NOBF)
-     & ,KSCPAKET (NPSCPFM ,NOBF),KSCTYP (NPSCPFM ,NOBF)
-     & ,KSCSTP   (NPSCPFM ,NOBF)
-     & ,KSMPAKET (NPSMPFM ,NOBF),KSMTYP (NPSMPFM ,NOBF)
-     & ,KSMSTP   (NPSMPFM ,NOBF)
+     & ,KPLPAKET (NPPLPFM ,NOBF),KPLTYP (NPPLPFM ,NOBF)
+     & ,KPLSTP   (NPPLPFM ,NOBF)
 
       INTEGER
-     & ITSNOELN(NPTSPFM,NOBF),IATSNOELN(NPATSPFM,NOBF)
-     & ,ISCNOELN(NPSCPFM,NOBF),ISMNOELN (NPSMPFM ,NOBF)
+     & IPLNOELN(NPPLPFM,NOBF)
 
-     & ,IPFMNUMS(        NOBF),IPFMNUMA(        NOBF)
-     & ,IPFMNUMT(        NOBF),IPFMNUMM(        NOBF)
-
-!-----------------------------------------------------------------------
-
-!                            EQUIVALENCE
-!    1 (ZBUFO  (1),IBUFO  (1))
-
-!    1,(ZSUP (1),ISUP (1)),(ZSEC0(1),ISEC0(1)),(ZSEC1(1),ISEC1(1))
-!    2,(ZSEC2(1),ISEC2(1)),(ZSEC3(1),ISEC3(1)),(ZSEC4(1),ISEC4(1))
-!    3,(ZKEY (1),IKEY (1))
-
-!    1,(ZDATA(1),IDATA(1))
-
-!    1,(ZTDLST (1),ITDLST (1)),(ZTDEXP (1),ITDEXP (1))
+     & ,IPFMNUM (        NOBF)
 
 !-----------------------------------------------------------------------
 
@@ -446,42 +313,14 @@
       LLTAKEN = .FALSE.
       IPASSTO = 0
       IPASSATO= 0
-      IENCODET= 0
-      IENCODEA= 0
-      IENCODEC= 0
-      IENCODEM= 0
       DO JOBF= 1 , NOBF
-        IPFMNUMS(JOBF)     =  0
-        IPFMNUMA(JOBF)     =  0
-        IPFMNUMT(JOBF)     =  0
-        IPFMNUMM(JOBF)     =  0
-        DO JTS = 1 , NPTSPFM
-          CLTSID  (JTS,JOBF) = '        '
-          KTSPAKET(JTS,JOBF) =  0
-          KTSTYP  (JTS,JOBF) = -1
-          KTSSTP  (JTS,JOBF) = -1
-          ITSNOELN(JTS,JOBF) =  0
-        ENDDO
-        DO JAT = 1 , NPATSPFM
-          CLATSID  (JAT,JOBF)= '        '
-          KATSPAKET(JAT,JOBF)=  0
-          KATSTYP  (JAT,JOBF)= -1
-          KATSSTP  (JAT,JOBF)= -1
-          IATSNOELN(JAT,JOBF)=  0
-        ENDDO
-        DO JSS = 1 , NPSMPFM
-          CLSMID  (JSS,JOBF) = '        '
-          KSMPAKET(JSS,JOBF) =  0
-          KSMTYP  (JSS,JOBF) = -1
-          KSMSTP  (JSS,JOBF) = -1
-          ISMNOELN(JSS,JOBF) =  0
-        ENDDO
-        DO JSC = 1 , NPSCPFM
-          CLSCID  (JSC,JOBF) = '        '
-          KSCPAKET(JSC,JOBF) =  0
-          KSCTYP  (JSC,JOBF) = -1
-          KSCSTP  (JSC,JOBF) = -1
-          ISCNOELN(JSC,JOBF) =  0
+        IPFMNUM (JOBF)     =  0
+        DO JPL = 1 , NPPLPFM
+          CLPLID  (JPL,JOBF) = '        '
+          KPLPAKET(JPL,JOBF) =  0
+          KPLTYP  (JPL,JOBF) = -1
+          KPLSTP  (JPL,JOBF) = -1
+          IPLNOELN(JPL,JOBF) =  0
         ENDDO
       ENDDO
 
@@ -1208,7 +1047,7 @@
 !*          3.7.2.1     THIC./PWC AND RAD. TO FORM ONE FEEDBACK REP.
 
             IF(LFEEDTPR)                  THEN
-              CALL HRATOVOUT(LLTAKEN,IBOTYP,IBSTYP,ICOTYP,ICCTYP,
+              CALL RAD1COUT (LLTAKEN,IBOTYP,IBSTYP,ICOTYP,ICCTYP,
      &         ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY, 
      &         KTDLST,ITDLENI,KTDEXP,ITDEXLI,
      &         ITDLST,ITDLENO,ITDEXP,ITDEXLO,
@@ -1237,7 +1076,7 @@
                   CLUNIT  = CA2BUIO(ISLOTOUT)
                 ENDIF
               ENDIF
-              CALL HRATOVOUT(LLTAKEN,IBOTYP,IBSTYP,ICOTYP,ICCTYP,
+              CALL RAD1COUT (LLTAKEN,IBOTYP,IBSTYP,ICOTYP,ICCTYP,
      &         ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY, 
      &         KTDLST,ITDLENI,KTDEXP,ITDEXLI,
      &         ITDLST,ITDLENO,ITDEXP,ITDEXLO,
@@ -1253,7 +1092,7 @@
 !*          3.7.2.3     EITHER THIC./PWC OR RAD. TO FORM FEEDBACK REP.
 
             ELSE
-              CALL HRATOVOUT(LLTAKEN,IBOTYP,IBSTYP,ICOTYP,ICCTYP,
+              CALL RAD1COUT (LLTAKEN,IBOTYP,IBSTYP,ICOTYP,ICCTYP,
      &         ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY, 
      &         KTDLST,ITDLENI,KTDEXP,ITDEXLI,
      &         ITDLST,ITDLENO,ITDEXP,ITDEXLO,
@@ -1296,16 +1135,26 @@
               CLUNIT  = CCONVIO(ISLOTOUT)
             ENDIF
 
-!*          3.7.4       SSMI
+!*          3.7.4       SSMI/TRMM
 
           ELSEIF(ICCTYP.EQ.NSSMI )     THEN
-            CALL SSMISOUT(LLTAKEN,IBOTYP,IBSTYP,ICOTYP,ICCTYP,
-     &                    ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY, 
-     &                    KTDLST,ITDLENI,KTDEXP,ITDEXLI,
-     &                    ITDLST,ITDLENO,ITDEXP,ITDEXLO,
-     &                    ZVALUES,CDNAMES,CDUNITS,CDVALS,IDATA,
-     &                    IDIM1,IDIM2,IVLENO,
-     &                    PREPORT,KREPORT                          )
+            IF(IBOTYP.EQ.NBOTSATS.AND.IBSTYP.EQ.NBSSSTTR)   THEN
+              CALL TRMMSOUT(LLTAKEN,IBOTYP,IBSTYP,ICOTYP,ICCTYP,
+     &                      ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY, 
+     &                      KTDLST,ITDLENI,KTDEXP,ITDEXLI,
+     &                      ITDLST,ITDLENO,ITDEXP,ITDEXLO,
+     &                      ZVALUES,CDNAMES,CDUNITS,CDVALS,IDATA,
+     &                      IDIM1,IDIM2,IVLENO,
+     &                      PREPORT,KREPORT                          )
+            ELSE
+              CALL SSMISOUT(LLTAKEN,IBOTYP,IBSTYP,ICOTYP,ICCTYP,
+     &                      ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY, 
+     &                      KTDLST,ITDLENI,KTDEXP,ITDEXLI,
+     &                      ITDLST,ITDLENO,ITDEXP,ITDEXLO,
+     &                      ZVALUES,CDNAMES,CDUNITS,CDVALS,IDATA,
+     &                      IDIM1,IDIM2,IVLENO,
+     &                      PREPORT,KREPORT                          )
+            ENDIF
             IF(.NOT.LSINGFBF)             THEN
               IUNIT   = NSSMIIO(ISLOTOUT)
               CLUNIT  = CSSMIIO(ISLOTOUT)
@@ -1396,6 +1245,8 @@
 
 !*          4.1.1       CONVERT CMA MISSING DATA INDICATORS TO THE
 !                       BUFR VALUE
+
+!OCL SCALAR
         DO J=KSUP(NSP005)+1,IVLENO
           IF(ZVALUES(J).EQ.RMDI) THEN
             ZVALUES(J)=RMDB
@@ -1423,109 +1274,47 @@
         LLENCOMP = .FALSE.
         INOREPS  = 1
         IBUFOL   = NPBFLI
-        IF(.NOT.LBUFRCOM)                   GO TO 4139
+        IPLPAKET = 0
+        IPPLELM  = 0
+        IPPLPFM  = 0
 
-!*          4.1.3.1     IF SCAT. SEE IF FOR COMPRESSSION
+!*          4.1.3.1     BUFR COMPRESSSION
 
-        IF(LSCATCOM.AND.
-     &   ICOTYP.EQ.NSCATT)   THEN
+        IF(LBUFRCOM.AND.NBUFCPKT(IBSTYP).GT.1)       THEN
+          IPLPAKET  = NBUFCPKT(IBSTYP)
+          IPPLELM   = NBUFCELM(IBSTYP)
+          IPPLPFM   = NBUFCPFM(IBSTYP)
+
+!*          4.1.3.1.9   COMPRESSS IT
+
           CALL PREPLCOM(CLBUSTID,IBOTYP,IBOTSQNO,IBSTYP,IBSTSQNO,
      &     INEXTBML,1,ISLOTOUT,
-     &     NPSCPFM,NPSCELM,NPSCPKT,NOBF,
-     &     CLSCID,KSCTYP,KSCSTP,KSCPAKET,IPFMNUMS,
+     &     IPPLPFM,IPPLELM,
+     &     NPPLPFM,NPPLELM,IPLPAKET,NOBF,
+     &     CLPLID,KPLTYP,KPLSTP,KPLPAKET,IPFMNUM ,
      &     ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY,
      &     ITDLST,ITDLENO,ITDEXP,ITDEXLO,
      &     CDNAMES,CDUNITS,CDVALS,ZVALUES,IVLENO,
-     &     KSCSUP ,KSCSEC0,KSCSEC1,KSCSEC2,
-     &     KSCSEC3,KSCSEC4,KSCKEY,
-     &     KSCTDLST,KSCTDLEN,KSCTDEXP,KSCTDEXL,
-     &     CDSCNAM,CDSCUNI,CDSCVAL,PSCVAL,ISCNOELN,
+     &     KPLSUP ,KPLSEC0,KPLSEC1,KPLSEC2,
+     &     KPLSEC3,KPLSEC4,KPLKEY,
+     &     KPLTDLST,KPLTDLEN,KPLTDEXP,KPLTDEXL,
+     &     CDPLNAM,CDPLUNI,CDPLVAL,PPLVAL,IPLNOELN,
      &     IBUFO,IBUFOL,INOREPS,LLENCOMP)
-          IF(LLENCOMP) IENCODEC = IENCODEC + 1
           GO TO 420
-        ELSE
-          GO TO 4132
         ENDIF
 
-!*          4.1.3.2     IF TOVS/RTOVS SEE IF FOR COMPRESSSION
+!*          4.1.3.2     ENCODE IT AS A SINGLE BUFR REPORT
 
- 4132   CONTINUE
-        IF(LTOVSCOM.AND.
-     &   ICOTYP.EQ.NSATEM.AND.
-     &   (ICCTYP.EQ.NGTHR2.OR.ICCTYP.EQ.NGTHR1)) THEN
-          CALL PREPLCOM(CLBUSTID,IBOTYP,IBOTSQNO,IBSTYP,IBSTSQNO,
-     &     INEXTBML,1,ISLOTOUT,
-     &     NPTSPFM,NPTSELM,NPTSPKT,NOBF,
-     &     CLTSID,KTSTYP,KTSSTP,KTSPAKET,IPFMNUMT,
-     &     ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY,
-     &     ITDLST,ITDLENO,ITDEXP,ITDEXLO,
-     &     CDNAMES,CDUNITS,CDVALS,ZVALUES,IVLENO,
-     &     KTSSUP ,KTSSEC0,KTSSEC1,KTSSEC2,
-     &     KTSSEC3,KTSSEC4,KTSKEY,
-     &     KTSTDLST,KTSTDLEN,KTSTDEXP,KTSTDEXL,
-     &     CDTSNAM,CDTSUNI,CDTSVAL,PTSVAL,ITSNOELN,
-     &     IBUFO,IBUFOL,INOREPS,LLENCOMP)
-          IF(LLENCOMP) IENCODET = IENCODET + 1
-          GO TO 420
-        ELSEIF(LTOVSCOM.AND.
-     &   (ICOTYP.EQ.NSATEM.AND.
-     &   ICCTYP.EQ.NGTHRB            )) THEN
-          CALL PREPLCOM(CLBUSTID,IBOTYP,IBOTSQNO,IBSTYP,IBSTSQNO,
-     &     INEXTBML,1,ISLOTOUT,
-     &     NPATSPFM,NPATSELM,NPATSPKT,NOBF,
-     &     CLATSID,KATSTYP,KATSSTP,KATSPAKET,IPFMNUMA,
-     &     ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY,
-     &     ITDLST,ITDLENO,ITDEXP,ITDEXLO,
-     &     CDNAMES,CDUNITS,CDVALS,ZVALUES,IVLENO,
-     &     KATSSUP,KATSSEC0,KATSSEC1,KATSSEC2,
-     &     KATSSEC3,KATSSEC4,KATSKEY,
-     &     KATSTDLST,KATSTDLEN,KATSTDEXP,KATSTDEXL,
-     &     CDATSNAM,CDATSUNI,CDATSVAL,PATSVAL,IATSNOELN,
-     &     IBUFO,IBUFOL,INOREPS,LLENCOMP)
-          IF(LLENCOMP) IENCODEA = IENCODEA + 1
-          GO TO 420
-        ELSE
-          GO TO 4133
-        ENDIF
-
-!*          4.1.3.3     IF SSMI SEE IF FOR COMPRESSSION
-
- 4133   CONTINUE
-        IF(LSSMICOM.AND.
-     &   ICOTYP.EQ.NSATEM.AND.ICCTYP.EQ.NSSMI ) THEN
-          CALL PREPLCOM(CLBUSTID,IBOTYP,IBOTSQNO,IBSTYP,IBSTSQNO,
-     &     INEXTBML,1,ISLOTOUT,
-     &     NPSMPFM,NPSMELM,NPSMPKT,NOBF,
-     &     CLSMID,KSMTYP,KSMSTP,KSMPAKET,IPFMNUMM,
-     &     ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY,
-     &     ITDLST,ITDLENO,ITDEXP,ITDEXLO,
-     &     CDNAMES,CDUNITS,CDVALS,ZVALUES,IVLENO,
-     &     KSMSUP ,KSMSEC0,KSMSEC1,KSMSEC2,
-     &     KSMSEC3,KSMSEC4,KSMKEY,
-     &     KSMTDLST,KSMTDLEN,KSMTDEXP,KSMTDEXL,
-     &     CDSMNAM,CDSMUNI,CDSMVAL,PSMVAL,ISMNOELN,
-     &     IBUFO,IBUFOL,INOREPS,LLENCOMP)
-          IF(LLENCOMP) IENCODEM = IENCODEM + 1
-          GO TO 420
-        ELSE
-          GO TO 4139
-        ENDIF
-
-!*          4.1.3.9     ENCODE IT AS A SINGLE BUFR REPORT
-
- 4139   CONTINUE
-!       LLDEBUG = .TRUE.
         LLDEBUG = LODEBEN
         IDIM1   = IVLENO
-!     IDIM2   = 1
         IDIM2   = IVLENO
         CALL ENCBUFR(INEXTBML,1,LLDEBUG,
-     &   IBUFO,ZBUFO,IBUFOL,IDATA,ZDATA,
-     &   ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY,
-     &   ZSUP,ZSEC0,ZSEC1,ZSEC2,ZSEC3,ZSEC4,ZKEY,
-     &   ITDLST,ZTDLST,ITDLENO,
-     &   ITDEXP,ZTDEXP,ITDEXLO,
-     &   ZVALUES,CDNAMES,CDUNITS,CDVALS,IDIM1,IDIM2)
+     &               IBUFO,ZBUFO,IBUFOL,IDATA,ZDATA,
+     &               ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY,
+     &               ZSUP,ZSEC0,ZSEC1,ZSEC2,ZSEC3,ZSEC4,ZKEY,
+     &               ITDLST,ZTDLST,ITDLENO,
+     &               ITDEXP,ZTDEXP,ITDEXLO,
+     &               ZVALUES,CDNAMES,CDUNITS,CDVALS,IDIM1,IDIM2)
         LLENSING = .TRUE.
 
 !*          4.2         ADD OR WRITE OUT BUFR FEEDBACK REPORT
@@ -1653,59 +1442,135 @@
 
         DO JOBF = 1 , NOBF
           ISLOTOUT = JOBF
-          IUNIT    = NTEMPBF(ISLOTOUT)
-          CLUNIT   = CTEMPBF(ISLOTOUT)
 
 !*          7.1         CHECK FOR NON EMPTY PACKETS
 
-
-!*          7.1.1       TOVS
-
-          DO JCP = 1 , NPTSPFM
-            IF(KTSPAKET(JCP,ISLOTOUT).NE.0)     THEN
-              INOREPS = KTSPAKET(JCP,ISLOTOUT)
-
-!*          7.1.1.1     ENCODE REMAINING PACKETS
-
-              IBOTYP = KTSSEC1(NS1006,   JCP,ISLOTOUT)
-              IBSTYP = KTSSEC1(NS1007,   JCP,ISLOTOUT)
+          DO JCP = 1 , NPPLPFM
+            IF(KPLPAKET(JCP,ISLOTOUT).NE.0)     THEN
+              INOREPS = KPLPAKET(JCP,ISLOTOUT)
+              IBOTYP = KPLSEC1(NS1006,   JCP,ISLOTOUT)
+              IBSTYP = KPLSEC1(NS1007,   JCP,ISLOTOUT)
               CALL BUOCTMAP(NOUT,
      &         'CODETOSQ',IBOTYP,IBSTYP,IBOTSQNO,IBSTSQNO)
               CALL BUF2CMAT(IBOTYP ,IBSTYP  ,ICOTYP ,ICCTYP )
-              ITSNOELO              = KTSSUP  (NSP005,JCP,ISLOTOUT)
-              KTSSUP  (NSP005,JCP,ISLOTOUT)  = ITSNOELN(JCP,ISLOTOUT)
-              DO JO = ITSNOELO+1 , ITSNOELN(JCP,ISLOTOUT)
-                KTSTDEXP(JO,JCP,ISLOTOUT) = 0
+
+!*          7.1.0       BASIC OUTPUT UNIT, PACKET SIZE
+
+              IUNIT    = NTEMPBF (ISLOTOUT)
+              CLUNIT   = CTEMPBF (ISLOTOUT)
+              IPTFPACK = NBUFCPKT(  IBSTYP)
+              IPPLPFM  = NBUFCPFM(  IBSTYP)
+              IPPLELM  = NBUFCELM(  IBSTYP)
+
+!*          7.1.1       OUTPUT UNIT, PACKET SIZE
+
+
+!*          7.1.1.0     CONVENTIONAL OBS.
+
+              IF(IBOTYP.EQ.NBOTLSUR.OR.
+     &           IBOTYP.EQ.NBOTSSUR.OR.
+     &           IBOTYP.EQ.NBOTUPAS.OR.
+     &           IBOTYP.EQ.NBOTAIRE.OR.
+     &           IBOTYP.EQ.NBOTSATO.OR.
+     &           IBOTYP.EQ.NBOTPAOB    ) THEN
+                IF(.NOT.LSINGFBF)             THEN
+                  IUNIT   = NCONVIO(ISLOTOUT)
+                  CLUNIT  = CCONVIO(ISLOTOUT)
+                ENDIF
+
+!*          7.1.1.1     SAT. SOUNDINGS
+
+              ELSE IF(IBOTYP.EQ.NBOTSATS) THEN
+
+!*          7.1.1.1.1   TOVS/RTOVS
+
+                IF(IBSTYP.EQ.NBSSTHT1.OR.
+     &             IBSTYP.EQ.NBSSTHT2.OR.
+     &             IBSTYP.EQ.NBSSTHT3    ) THEN
+                  IF(.NOT.LSINGFBF)          THEN
+                    IUNIT   = NTOVSIO(ISLOTOUT)
+                    CLUNIT  = CTOVSIO(ISLOTOUT)
+                  ENDIF
+
+!*          7.1.1.1.2   ATOVS
+
+                ELSE IF(IBSTYP.EQ.NBSSTHT4.OR.
+     &                  IBSTYP.EQ.NBSSTHT5    ) THEN
+                  IF(.NOT.LSINGFBF)               THEN
+                    IUNIT   = NATOVIO(ISLOTOUT)
+                    CLUNIT  = CATOVIO(ISLOTOUT)
+                  ENDIF
+
+!*          7.1.1.1.3   TRMM
+                ELSE IF(IBSTYP.EQ.NBSSSTTR)     THEN
+                  IF(.NOT.LSINGFBF)               THEN
+                    IUNIT   = NSSMIIO(ISLOTOUT)
+                    CLUNIT  = CSSMIIO(ISLOTOUT)
+                  ENDIF
+
+!*          7.1.1.1.4   CONVENTIONAL
+
+                ELSE
+                  IF(.NOT.LSINGFBF)             THEN
+                    IUNIT   = NCONVIO(ISLOTOUT)
+                    CLUNIT  = CCONVIO(ISLOTOUT)
+                  ENDIF
+                ENDIF
+
+!*          7.1.1.2     SCAT.
+
+              ELSE IF(IBOTYP.EQ.NBOTERS1)  THEN
+
+!*          7.1.1.2.1   ERS
+
+                IF(IBSTYP.EQ.NBERST01.OR.
+     &             IBSTYP.EQ.NBERST02    )   THEN
+                  IF(.NOT.LSINGFBF)             THEN
+                    IUNIT   = NSCATIO(ISLOTOUT)
+                    CLUNIT  = CSCATIO(ISLOTOUT)
+                  ENDIF
+
+!*          7.1.1.1.2   SSMI
+
+                ELSE IF(IBSTYP.EQ.NBERST03)  THEN
+                  IF(.NOT.LSINGFBF)             THEN
+                    IUNIT   = NSSMIIO(ISLOTOUT)
+                    CLUNIT  = CSSMIIO(ISLOTOUT)
+                  ENDIF
+                ENDIF
+              ENDIF
+
+!*          7.1.2       ENCODE REMAINING PACKETS
+
+              IPLNOELO              = KPLSUP  (NSP005,JCP,ISLOTOUT)
+              KPLSUP  (NSP005,JCP,ISLOTOUT)  = IPLNOELN(JCP,ISLOTOUT)
+              DO JO = IPLNOELO+1 , IPLNOELN(JCP,ISLOTOUT)
+                KPLTDEXP(JO,JCP,ISLOTOUT) = 0
               ENDDO
-              CALL ENCPFM(NPTSELM,NPTSPKT,NPTSPFM,KTSPAKET(JCP,
-     &         ISLOTOUT),
+              CALL ENCPFM(IPPLELM,IPTFPACK,NPPLPFM,
+     &         KPLPAKET(JCP,ISLOTOUT),
      &         JCP,ISLOTOUT,NOBF,
      &         -1,-1,IBOTYP,IBOTSQNO,IBSTYP,IBSTSQNO,
      &         IBUFO,IBUFOL,
-     &         KTSSUP  (1,JCP,ISLOTOUT),
-     &         KTSSEC0 (1,JCP,ISLOTOUT),
-     &         KTSSEC1 (1,JCP,ISLOTOUT),
-     &         KTSSEC2 (1,JCP,ISLOTOUT),
-     &         KTSSEC3 (1,JCP,ISLOTOUT),
-     &         KTSSEC4 (1,JCP,ISLOTOUT),
-     &         KTSKEY  (1,JCP,ISLOTOUT),
-     &         KTSTDLST(1,JCP,ISLOTOUT),
-     &         KTSTDLEN(  JCP,ISLOTOUT),
-     &         KTSTDEXP(1,JCP,ISLOTOUT),
-     &         KTSTDEXL(  JCP,ISLOTOUT),
-     &         CDTSNAM (1,JCP,ISLOTOUT),
-     &         CDTSUNI (1,JCP,ISLOTOUT),
-     &         CDTSVAL (1,JCP,ISLOTOUT),
-     &         PTSVAL                                  )
-              KTSSUP  (NSP005,JCP,ISLOTOUT) = ITSNOELO
+     &         KPLSUP  (1,JCP,ISLOTOUT),
+     &         KPLSEC0 (1,JCP,ISLOTOUT),
+     &         KPLSEC1 (1,JCP,ISLOTOUT),
+     &         KPLSEC2 (1,JCP,ISLOTOUT),
+     &         KPLSEC3 (1,JCP,ISLOTOUT),
+     &         KPLSEC4 (1,JCP,ISLOTOUT),
+     &         KPLKEY  (1,JCP,ISLOTOUT),
+     &         KPLTDLST(1,JCP,ISLOTOUT),
+     &         KPLTDLEN(  JCP,ISLOTOUT),
+     &         KPLTDEXP(1,JCP,ISLOTOUT),
+     &         KPLTDEXL(  JCP,ISLOTOUT),
+     &         CDPLNAM (1,JCP,ISLOTOUT),
+     &         CDPLUNI (1,JCP,ISLOTOUT),
+     &         CDPLVAL (1,JCP,ISLOTOUT),
+     &         PPLVAL                                  )
+              KPLSUP  (NSP005,JCP,ISLOTOUT) = IPLNOELO
 
-!*          7.1.1.2     ADD THEM (LFEEDTPR=.T. OPTION IS SUPPORTED
-!                       FOR NOW)
+!*          7.1.3       ADD IT
 
-              IF(.NOT.LSINGFBF)             THEN
-                IUNIT   = NTOVSIO(ISLOTOUT)
-                CLUNIT  = CTOVSIO(ISLOTOUT)
-              ENDIF
               CALL ADDBUFRR(ZBUFO   ,IBUFO   ,IBUFOL ,
      &         ISLOTOUT,IUNIT   ,CLUNIT ,
      &         POGLOBUF,KOGLOBUF,KOGLBUFP,
@@ -1713,7 +1578,7 @@
               KBUREPE(IBSTSQNO,IBOTSQNO) = KBUREPE(IBSTSQNO,IBOTSQNO) +
      &         INOREPS
 
-!*          7.1.1.3     PRINT, IF ANY, BUFR FEEDBACK REPORT
+!*          7.1.4       PRINT, IF ANY, BUFR FEEDBACK REPORT
 
               IF(LOPRBUFR)            THEN
                 IERR   = 0
@@ -1741,264 +1606,7 @@
               ENDIF
             ENDIF
 
-!*          7.1.1.4     CLOSE THE LOOP
-
-          ENDDO
-
-!*          7.1.2       ATOVS
-
-          DO JCP = 1 , NPATSPFM
-            IF(KATSPAKET(JCP,ISLOTOUT).NE.0)     THEN
-              INOREPS = KATSPAKET(JCP,ISLOTOUT)
-
-!*          7.1.2.1     ENCODE REMAINING PACKETS
-
-              IBOTYP = KATSSEC1(NS1006,   JCP,ISLOTOUT)
-              IBSTYP = KATSSEC1(NS1007,   JCP,ISLOTOUT)
-              CALL BUOCTMAP(NOUT,
-     &         'CODETOSQ',IBOTYP,IBSTYP,IBOTSQNO,IBSTSQNO)
-              CALL BUF2CMAT(IBOTYP ,IBSTYP  ,ICOTYP ,ICCTYP )
-              IATSNOELO              = KATSSUP  (NSP005,JCP,ISLOTOUT)
-              KATSSUP  (NSP005,JCP,ISLOTOUT)  = IATSNOELN(JCP,ISLOTOUT)
-              DO JO = IATSNOELO+1 , IATSNOELN(JCP,ISLOTOUT)
-                KATSTDEXP(JO,JCP,ISLOTOUT) = 0
-              ENDDO
-              CALL ENCPFM(NPATSELM,NPATSPKT,NPATSPFM,
-     &         KATSPAKET(JCP,ISLOTOUT),
-     &         JCP,ISLOTOUT,NOBF,
-     &         -1,-1,IBOTYP,IBOTSQNO,IBSTYP,IBSTSQNO,
-     &         IBUFO,IBUFOL,
-     &         KATSSUP  (1,JCP,ISLOTOUT),
-     &         KATSSEC0 (1,JCP,ISLOTOUT),
-     &         KATSSEC1 (1,JCP,ISLOTOUT),
-     &         KATSSEC2 (1,JCP,ISLOTOUT),
-     &         KATSSEC3 (1,JCP,ISLOTOUT),
-     &         KATSSEC4 (1,JCP,ISLOTOUT),
-     &         KATSKEY  (1,JCP,ISLOTOUT),
-     &         KATSTDLST(1,JCP,ISLOTOUT),
-     &         KATSTDLEN(  JCP,ISLOTOUT),
-     &         KATSTDEXP(1,JCP,ISLOTOUT),
-     &         KATSTDEXL(  JCP,ISLOTOUT),
-     &         CDATSNAM (1,JCP,ISLOTOUT),
-     &         CDATSUNI (1,JCP,ISLOTOUT),
-     &         CDATSVAL (1,JCP,ISLOTOUT),
-     &         PATSVAL                                  )
-              KATSSUP  (NSP005,JCP,ISLOTOUT) = IATSNOELO
-
-!*          7.1.2.2     ADD THEM (LFEEDTPR=.T. OPTION IS SUPPORTED
-!                       FOR NOW)
-
-              IF(.NOT.LSINGFBF)             THEN
-                IUNIT   = NATOVIO(ISLOTOUT)
-                CLUNIT  = CATOVIO(ISLOTOUT)
-              ENDIF
-              CALL ADDBUFRR(ZBUFO   ,IBUFO   ,IBUFOL ,
-     &         ISLOTOUT,IUNIT   ,CLUNIT ,
-     &         POGLOBUF,KOGLOBUF,KOGLBUFP,
-     &         KOBUFMEL,KOBUFARL,KNOOBUFM)
-              KBUREPE(IBSTSQNO,IBOTSQNO) = KBUREPE(IBSTSQNO,IBOTSQNO) +
-     &         INOREPS
-
-!*          7.1.2.3     PRINT, IF ANY, BUFR FEEDBACK REPORT
-
-              IF(LOPRBUFR)            THEN
-                IERR   = 0
-                LLFAIL = .TRUE.
-                CALL EXPBUFSC(INEXTBML,IBUFO,ZBUFO,IBUFOL,
-     &           ISUP,ISEC0,ISEC1,ISEC2,
-     &           LLFAIL,IERR                )
-                IDIM2    = ISUP    (NSP006)
-                IDIM1    = NPVALS/IDIM2
-                ITDLEN   = NPELEM
-                ITDEXL   = NPELEM
-                LLWDEBUG = .TRUE.
-                CALL EXPBUFR(IBUFO,ZBUFO,IBUFOL,LLWDEBUG,INEXTBML,
-     &           ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY,
-     &           ITDLST,ITDLEN,ITDEXP,ITDEXL,
-     &           ZVALUES,CDNAMES,CDUNITS,CDVALS,IDIM1,IDIM2)
-                ISTART = 1
-                IEND   = INOREPS
-                CALL RETBUFR(ISTART,IEND,
-     &           KBUREPR,IBUFO  ,ZBUFO  ,IBUFOL,
-     &           IBOTYP ,IBSTYP ,INEXTBML,
-     &           ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY,
-     &           ITDLST,ITDLEN,ITDEXP,ITDEXL,
-     &           ZVALUES,CDNAMES,CDUNITS,CDVALS,IDIM1,IDIM2)
-              ENDIF
-            ENDIF
-
-!*          7.1.2.4     CLOSE THE LOOP
-
-          ENDDO
-
-!*          7.1.3       SCAT
-
-          DO JCP = 1 , NPSCPFM
-            IF(KSCPAKET(JCP,ISLOTOUT).NE.0)     THEN
-              INOREPS = KSCPAKET(JCP,ISLOTOUT)
-
-!*          7.1.3.1     ENCODE REMAINING PACKETS
-
-              IBOTYP = KSCSEC1(NS1006,   JCP,ISLOTOUT)
-              IBSTYP = KSCSEC1(NS1007,   JCP,ISLOTOUT)
-              CALL BUOCTMAP(NOUT,
-     &         'CODETOSQ',IBOTYP,IBSTYP,IBOTSQNO,IBSTSQNO)
-              CALL BUF2CMAT(IBOTYP ,IBSTYP  ,ICOTYP ,ICCTYP )
-              ISCNOELO             = KSCSUP  (NSP005,JCP,ISLOTOUT)
-              KSCSUP  (NSP005,JCP,ISLOTOUT) = ISCNOELN(JCP,ISLOTOUT)
-              DO J0 = ISCNOELO+1 , ISCNOELN(JCP,ISLOTOUT)
-                KSCTDEXP(J0,JCP,ISLOTOUT) = 0
-              ENDDO
-              CALL ENCPFM(NPSCELM,NPSCPKT,NPSCPFM,KSCPAKET(JCP,
-     &         ISLOTOUT),
-     &         JCP,ISLOTOUT,NOBF,
-     &         -1,-1,IBOTYP,IBOTSQNO,IBSTYP,IBSTSQNO,
-     &         IBUFO,IBUFOL,
-     &         KSCSUP  (1,JCP,ISLOTOUT),
-     &         KSCSEC0 (1,JCP,ISLOTOUT),
-     &         KSCSEC1 (1,JCP,ISLOTOUT),
-     &         KSCSEC2 (1,JCP,ISLOTOUT),
-     &         KSCSEC3 (1,JCP,ISLOTOUT),
-     &         KSCSEC4 (1,JCP,ISLOTOUT),
-     &         KSCKEY  (1,JCP,ISLOTOUT),
-     &         KSCTDLST(1,JCP,ISLOTOUT),
-     &         KSCTDLEN(  JCP,ISLOTOUT),
-     &         KSCTDEXP(1,JCP,ISLOTOUT),
-     &         KSCTDEXL(  JCP,ISLOTOUT),
-     &         CDSCNAM (1,JCP,ISLOTOUT),
-     &         CDSCUNI (1,JCP,ISLOTOUT),
-     &         CDSCVAL (1,JCP,ISLOTOUT),
-     &         PSCVAL                                       )
-              KSCSUP  (NSP005,JCP,ISLOTOUT) = ISCNOELO
-
-!*          7.1.3.2     ADD THEM (LFEEDTPR=.T. OPTION IS SUPPORTED
-!                       FOR NOW)
-
-              IF(.NOT.LSINGFBF)             THEN
-                IUNIT   = NSCATIO(ISLOTOUT)
-                CLUNIT  = CSCATIO(ISLOTOUT)
-              ENDIF
-              CALL ADDBUFRR(ZBUFO   ,IBUFO   ,IBUFOL ,
-     &         ISLOTOUT,IUNIT   ,CLUNIT ,
-     &         POGLOBUF,KOGLOBUF,KOGLBUFP,
-     &         KOBUFMEL,KOBUFARL,KNOOBUFM)
-              KBUREPE(IBSTSQNO,IBOTSQNO) = KBUREPE(IBSTSQNO,IBOTSQNO) +
-     &         INOREPS
-
-!*          7.1.3.3     PRINT, IF ANY, BUFR FEEDBACK REPORT
-
-              IF(LOPRBUFR)            THEN
-                IERR   = 0
-                LLFAIL = .TRUE.
-                CALL EXPBUFSC(INEXTBML,IBUFO,ZBUFO,IBUFOL,
-     &           ISUP,ISEC0,ISEC1,ISEC2,
-     &           LLFAIL,IERR                )
-                IDIM2    = ISUP    (NSP006)
-                IDIM1    = NPVALS/IDIM2
-                ITDLEN   = NPELEM
-                ITDEXL   = NPELEM
-                LLWDEBUG = .TRUE.
-                CALL EXPBUFR(IBUFO,ZBUFO,IBUFOL,LLWDEBUG,INEXTBML,
-     &           ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY,
-     &           ITDLST,ITDLEN,ITDEXP,ITDEXL,
-     &           ZVALUES,CDNAMES,CDUNITS,CDVALS,IDIM1,IDIM2)
-                ISTART = 1
-                IEND   = INOREPS
-                CALL RETBUFR(ISTART,IEND,
-     &           KBUREPR,IBUFO  ,ZBUFO  ,IBUFOL,
-     &           IBOTYP ,IBSTYP ,INEXTBML,
-     &           ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY,
-     &           ITDLST,ITDLEN,ITDEXP,ITDEXL,
-     &           ZVALUES,CDNAMES,CDUNITS,CDVALS,IDIM1,IDIM2)
-              ENDIF
-            ENDIF
-
-!*          7.1.3.4     CLOSE THE LOOP
-
-          ENDDO
-
-!*          7.1.4       SSMI
-
-          DO JCP = 1 , NPSMPFM
-            IF(KSMPAKET(JCP,ISLOTOUT).NE.0)     THEN
-              INOREPS = KSMPAKET(JCP,ISLOTOUT)
-
-!*          7.1.4.1     ENCODE REMAINING PACKETS
-
-              IBOTYP = KSMSEC1(NS1006,   JCP,ISLOTOUT)
-              IBSTYP = KSMSEC1(NS1007,   JCP,ISLOTOUT)
-              CALL BUOCTMAP(NOUT,
-     &         'CODETOSQ',IBOTYP,IBSTYP,IBOTSQNO,IBSTSQNO)
-              CALL BUF2CMAT(IBOTYP ,IBSTYP  ,ICOTYP ,ICCTYP )
-              ISMNOELO             = KSMSUP  (NSP005,JCP,ISLOTOUT)
-              KSMSUP  (NSP005,JCP,ISLOTOUT) = ISMNOELN(JCP,ISLOTOUT)
-              DO J0 = ISMNOELO+1 , ISMNOELN(JCP,ISLOTOUT)
-                KSMTDEXP(J0,JCP,ISLOTOUT) = 0
-              ENDDO
-              CALL ENCPFM(NPSMELM,NPSMPKT,NPSMPFM,KSMPAKET(JCP,
-     &         ISLOTOUT),
-     &         JCP,ISLOTOUT,NOBF,
-     &         -1,-1,IBOTYP,IBOTSQNO,IBSTYP,IBSTSQNO,
-     &         IBUFO,IBUFOL,
-     &         KSMSUP  (1,JCP,ISLOTOUT),
-     &         KSMSEC0 (1,JCP,ISLOTOUT),
-     &         KSMSEC1 (1,JCP,ISLOTOUT),
-     &         KSMSEC2 (1,JCP,ISLOTOUT),
-     &         KSMSEC3 (1,JCP,ISLOTOUT),
-     &         KSMSEC4 (1,JCP,ISLOTOUT),
-     &         KSMKEY  (1,JCP,ISLOTOUT),
-     &         KSMTDLST(1,JCP,ISLOTOUT),
-     &         KSMTDLEN(  JCP,ISLOTOUT),
-     &         KSMTDEXP(1,JCP,ISLOTOUT),
-     &         KSMTDEXL(  JCP,ISLOTOUT),
-     &         CDSMNAM (1,JCP,ISLOTOUT),
-     &         CDSMUNI (1,JCP,ISLOTOUT),
-     &         CDSMVAL (1,JCP,ISLOTOUT),
-     &         PSMVAL                                        )
-              KSMSUP  (NSP005,JCP,ISLOTOUT) = ISMNOELO
-
-!*          7.1.4.2     ADD THEM
-
-              IF(.NOT.LSINGFBF)             THEN
-                IUNIT   = NSSMIIO(ISLOTOUT)
-                CLUNIT  = CSSMIIO(ISLOTOUT)
-              ENDIF
-              CALL ADDBUFRR(ZBUFO   ,IBUFO   ,IBUFOL ,
-     &         ISLOTOUT,IUNIT   ,CLUNIT ,
-     &         POGLOBUF,KOGLOBUF,KOGLBUFP,
-     &         KOBUFMEL,KOBUFARL,KNOOBUFM)
-              KBUREPE(IBSTSQNO,IBOTSQNO) = KBUREPE(IBSTSQNO,IBOTSQNO) +
-     &         INOREPS
-
-!*          7.1.4.3     PRINT, IF ANY, BUFR FEEDBACK REPORT
-
-              IF(LOPRBUFR)            THEN
-                IERR   = 0
-                LLFAIL = .TRUE.
-                CALL EXPBUFSC(INEXTBML,IBUFO,ZBUFO,IBUFOL,
-     &           ISUP,ISEC0,ISEC1,ISEC2,
-     &           LLFAIL,IERR                )
-                IDIM2    = ISUP    (NSP006)
-                IDIM1    = NPVALS/IDIM2
-                ITDLEN   = NPELEM
-                ITDEXL   = NPELEM
-                LLWDEBUG = .TRUE.
-                CALL EXPBUFR(IBUFO,ZBUFO,IBUFOL,LLWDEBUG,INEXTBML,
-     &           ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY,
-     &           ITDLST,ITDLEN,ITDEXP,ITDEXL,
-     &           ZVALUES,CDNAMES,CDUNITS,CDVALS,IDIM1,IDIM2)
-                ISTART = 1
-                IEND   = INOREPS
-                CALL RETBUFR(ISTART,IEND,
-     &           KBUREPR,IBUFO  ,ZBUFO  ,IBUFOL,
-     &           IBOTYP ,IBSTYP ,INEXTBML,
-     &           ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY,
-     &           ITDLST,ITDLEN,ITDEXP,ITDEXL,
-     &           ZVALUES,CDNAMES,CDUNITS,CDVALS,IDIM1,IDIM2)
-              ENDIF
-            ENDIF
-
-!*          7.1.4.4     CLOSE THE LOOP
+!*          7.1.5       CLOSE THE LOOP
 
           ENDDO
 

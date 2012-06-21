@@ -79,7 +79,9 @@
 !             1-30 - NOT DEFINED YET
 !        TEMP  (TABLE 033225)
 !        BIT  
-!             1-30 - NOT DEFINED YET
+!             1-28 - NOT DEFINED YET
+!               29 - NEW STYLE T BIAS CORRECTION APPLIED
+!               30 - OLD STYLE Z BIAS CORRECTION APPLIED
 !        PILOT (TABLE 033226)
 !        BIT  
 !             1-30 - NOT DEFINED YET

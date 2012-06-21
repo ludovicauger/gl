@@ -244,6 +244,14 @@ c--   Weight calculation (bypass it if LL_wtfunc == .FALSE.)
             wtfactor = 1
             rweight = wtfactor
 
+         case (107)
+            if (obs_type == 7) then
+               wtfactor = max(2,nbodies) ! If nbodies = 1 or 2, then no performance diffs
+            else
+               wtfactor = 1
+            endif
+            rweight = wtfactor
+
          case (1:5)
             wtfactor = 1
             if (NWT1 >= 1 .and. NWT2 >= 1) then

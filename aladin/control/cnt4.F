@@ -35,11 +35,10 @@
       USE YOMFPC   , ONLY : CFPFMT   ,LFPBACK  ,LFPSPEC
       USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB
       USE YOMVFP   , ONLY : LARCHFP
-      USE YOMMCC   , ONLY : LMCC04
+      USE YOMMCC   , ONLY : LMCC03   ,LMCC04
       USE YOMFP4L  , ONLY : NDYNFPL
       USE YOMMP    , ONLY : MYPROC   ,NOUTTYPE
       USE YOMIO    , ONLY : LPPTSF
-      USE YOMMPAUX , ONLY : TIMARI
       USE YOMOP    , ONLY : LINC     ,NFDBREF
       USE YOEWCOU  , ONLY : NSTPW    ,LWCOU
       USE YOMFHD   , ONLY : LFGPHD
@@ -111,6 +110,7 @@
 !        Modified by M. HAMRUD 95-02-06: New form of CLCONF
 !        K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
 !        96-03-08 JJ Morcrette Reorganization call intermittent radiation
+!        96-04-26 T Stockdale: Moved call to WRCOE for OASIS2
 !        96-05-16 M. Hortal: Filtering of post-proc. geopot. in linear grid
 !        Modified by C. Temperton 96-05-16: new semi-implicit solver
 !        D. GIARD  (MAY 1996): initial instantaneous fluxes
@@ -123,6 +123,10 @@
 !        R. El Khatib : 98-04-22 call to SUALSPA moved inside RDSPEC
 !        R Buizza and L Isaksen 97-11-20:  Stochastic diabatic forcing
 !        R. El Khatib : 98-07-02 Write model time and program clock on stderr
+!        T. Bergot    98-08   : conf 601 and HISTS
+!        C. Fischer : 98-09-01 Conf 601 and HISTS
+!        C. Fischer : 98-12-02 Coupling in E401 and E501
+!        M. Zitouni : 99-02-15 ECHKEVOSM/ECHKEVODM
 #endif
 !     ------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
@@ -293,7 +297,7 @@
         WRITE(NULOUT,'('' AN WRITE-OUT EVENTS, IANATS '')')
         WRITE(NULOUT,'(40I2)') (IANATS(J),J=0,NSIMU/NFRANA)
       ENDIF
-      LLWRTRA=NG3D5.NE.0.
+      LLWRTRA=NG3D5.NE.0
       LLDONE=.FALSE.
       IACTIM=1
 
@@ -309,8 +313,7 @@
         CALL MPE_BARRIER(IERR)
         IF (IERR.LT.0) CALL ABOR1('cnt4 : MPE_BARRIER error')
       ENDIF
-      CALL USER_CLOCK(PELAPSED_TIME=ZREAL)
-      TIMARI(1) = TIMARI(1) - ZREAL
+      CALL GSTATS(1,0)
 
       IF(NSTOP2.EQ.NSTOP)THEN
 ! For final time step (diagnostics, post-processing)
@@ -346,13 +349,7 @@
 
         IF(NFRCO.NE.0) THEN
           IF(MOD(JSTEP,NFRCO).EQ.0) THEN
-            IF(LMCC04) THEN
-              IF( LMESSP )THEN
-                CALL WRCOEDM
-              ELSE
-                CALL WRCOESM
-              ENDIF
-            ELSE
+            IF(LMCC03) THEN
               IF(LMESSP) THEN
                 CALL WRCODM
               ELSE
@@ -406,6 +403,7 @@
         IF(LECOBI.AND.LELAM.
      &   AND.(NSTOP.NE.0.OR.NEINI.NE.0)) THEN
           IF (NCONF/100.EQ.0.OR.NCONF/100.EQ.2.OR.NCONF.EQ.801.OR.
+     &     NCONF.EQ.501.OR.NCONF.EQ.401.OR.
      &     NCONF.EQ.601) THEN
             CALL ELSRW(.FALSE.)
           ENDIF
@@ -481,7 +479,13 @@
 !*       3.64  Gridpoint evolution diagnostics
 
         LLECH= MOD( NINT(JSTEP*TSTEP) , NFRQCHK ) .EQ.0
-        IF (LECHKEVO.AND.LLECH) CALL ECHKEVO(JSTEP,TSTEP)
+        IF (LECHKEVO.AND.LLECH) THEN
+          IF (LMESSP) THEN
+            CALL ECHKEVODM(JSTEP,TSTEP)
+          ELSE
+            CALL ECHKEVOSM(JSTEP,TSTEP)
+          ENDIF
+        ENDIF
 
 !*       3.65  Not-lagged Full-post-processing on physics and fluxes
 
@@ -708,8 +712,14 @@
 
 !*       3.8   Ordinary time step
 
+!*       3.8.1 fic HIST
 
-!*       3.8.1 Traj will be written first
+          IF (NCONF.EQ.601 .AND. LLMLPP .AND. LLWRTRA) THEN
+            CLCONF(1:9)='A00000000'
+            CALL STEPO(CLCONF)
+          ENDIF
+
+!*       3.8.2 Traj will be written first
 
 
           IF(LTRAJ.OR.LLFGAT) THEN
@@ -978,6 +988,20 @@
 
 !*       3.11  Terminate run if STOP signal has been receievd.
 
+!*      3.11  Write accumulated fluxes for OASIS2
+
+        IF(NFRCO.NE.0) THEN
+          IF((MOD(NSTEP+1,NFRCO).EQ.0).AND.(NSTEP.GT.0)) THEN
+            IF(LMCC04) THEN
+!obsolete     IF( LMESSP )THEN
+                CALL WRCOEDM
+!obsolete     ELSE
+!obsolete       CALL WRCOESM
+!obsolete     ENDIF
+            ENDIF
+          ENDIF
+        ENDIF
+
         LLWRRE = .FALSE.
         IF (LSMSSIG .AND. LLSTOP .AND. LLSTRC) THEN
           IF(MYPROC.EQ.1) THEN
@@ -1003,8 +1027,9 @@
         ENDIF
 
 !*       3.13  Check for incoming signals.
+!        for ocean-atmosphere runs, this is handled by oasis
 
-        IF(LSMSSIG.AND.NCONF.EQ.1) THEN
+        IF(LSMSSIG.AND.(NCONF.EQ.1).AND.(.NOT.LMCC04)) THEN
           CALL SIGCHECK(LLSTOP,LLWRRC)
           IF ((LLSTOP.OR.LLWRRC) .AND. MYPROC.EQ.1 ) THEN
             WRITE(NULOUT,*)" CNT4 - SIGNALS: JSTEP=",JSTEP," NFRRES=",
@@ -1073,8 +1098,7 @@
       ENDIF
 !     ------------------------------------------------------------------
 
-      CALL USER_CLOCK(PELAPSED_TIME=ZREAL)
-      TIMARI(1) = TIMARI(1) + ZREAL
+      CALL GSTATS(1,1)
 
       RETURN
       END SUBROUTINE CNT4

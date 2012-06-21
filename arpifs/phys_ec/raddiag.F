@@ -91,7 +91,7 @@
 !-----------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGNH
-      USE YOMCT0   , ONLY : NPROCA   ,NPROCB   ,LMESSP
+      USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,LMESSP
       USE YOMCT3   , ONLY : NSTEP
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
       USE YOMSC2   , ONLY : NSTABUF
@@ -250,7 +250,7 @@
 
 ! DETERMINE WHETHER FULL LATITUDES ARE AVAILABLE FOR FOLLOWING DIAGNOSTICS
 
-          IF( LSPLIT.AND.NPROCA.GT.1 .OR. NPROCB.GT.1 )THEN
+          IF( LSPLIT.AND.NPRGPNS.GT.1 .OR. NPRGPEW.GT.1 )THEN
             CYCLE
           ENDIF
         ENDIF

@@ -239,7 +239,6 @@
       INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
-#include "mgetbuf.h"
       END INTERFACE
 
 !     ------------------------------------------------------------------

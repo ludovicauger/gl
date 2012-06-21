@@ -50,19 +50,22 @@
 !     Erik Andersson  21/10/96 : Manage TOVS data usage through blacklist
 !     Ph. Caille      04/04/96 : new CMA/CMAFOC file format
 !     Erik Andersson  17/11/97 : GOM-variables more flexible
+!     Elias Holm      08/05/98 : Introduce ozone thickness data
+!     Erik Andersson  09/10/98 : Compute screening dep's for all TOVS DZ
 !-----------------------------------------------------------------------
 
       USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
-      USE YOMOBS   , ONLY : LOBCLN
+      USE YOMOBS   , ONLY : LOBCLN   ,LMFSCREEN
       USE YOMDIM   , ONLY : NFLEVG   ,NPPM
       USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA  ,NMXLEN   ,NDZLAY
       USE YOMLUN   , ONLY : NULERR
       USE YOMCT0   , ONLY : LCANARI  ,LOBSREF  ,LSCREEN
       USE YOMCT0B  , ONLY : LECMWF
+      USE YOMSCC   , ONLY : LSUMUPTOVS
       USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,
      &            RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,
      &            RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,
-     &            RALPD    ,RBETD    ,RGAMD
+     &            RALPD    ,RBETD    ,RGAMD    ,RD
       USE YOMANCS  , ONLY : NMDI     ,RMDI
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
       USE YOMOBSET , ONLY : MLNSET   ,MABNOB
@@ -74,12 +77,13 @@
      &            NCMSID   ,NCDTBP   ,NCDTOC   ,NRETTBP  ,NRETTOC  ,
      &            NARETBP  ,NARETOC
       USE YOMCMBDY , ONLY : NCMVNM   ,NCMPPP   ,NCMPRL   ,NCMVAR   ,
-     &            NCMFGE   ,NCMRBOE
+     &            NCMFGE   ,NCMRBOE  ,NCMFOE   ,NCMESQN
       USE YOMVNMB  , ONLY : NVNUMB
-      USE YOMCOCTP , ONLY : NSATEM   ,NSSMI
+      USE YOMCOCTP , ONLY : NSATEM   ,NSSMI    ,NGTHR1   ,NGTHR2
       USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
      &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
      &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
+      USE YOMNMEV  , ONLY : ND1EVENT
 
       IMPLICIT  NONE
 
@@ -132,32 +136,38 @@
 !   ZHPPL  :   RH/PWC LOW LEVEL
 !   ZZPPH  :   Z HIGH LEVEL
 !   ZZPPL  :   Z LOW LEVEL
+!   ZO3PPH :   O3 HIGH LEVEL
+!   ZO3PPL :   O3 LOW LEVEL
 
       REAL, DIMENSION(NMXLEN,NDZLAY) ::
-     &      ZHPPH,ZZPPH,ZHPPL,ZZPPL
+     &      ZHPPH,ZZPPH,ZO3PPH,ZHPPL,ZZPPL,ZO3PPL
 
 !   ZPHOH  :  RH/PWC HIGH LEVEL PRESSURE.............................
 !   ZPZOH  :  Z HIGH LEVEL PRESSURE..................................
+!   ZPO3OH :  O3 HIGH LEVEL PRESSURE.................................
 !   ZPHOL  :  RH/PWC LOW LEVEL PRESSURE..............................
 !   ZPZOL  :  Z LOW LEVEL PRESSURE...................................
+!   ZPO3OL :  O3 LOW LEVEL PRESSURE..................................
 
       REAL, DIMENSION(NMXLEN,NDZLAY) ::
-     &      ZPHOH,ZPZOH,ZPHOL,ZPZOL
+     &      ZPHOH,ZPZOH,ZPO3OH,ZPHOL,ZPZOL,ZPO3OL
 
 !   IPOSH :  RH/PWC POSITION IN CMA..................................
 !   IPOSZ :  Z POSITION IN CMA.......................................
+!   IPOSO3:  O3 POSITION IN CMA......................................
 
       INTEGER, DIMENSION(NMXLEN,NDZLAY) ::
-     &         IPOSZ,IPOSH
+     &         IPOSZ,IPOSH,IPOSO3
 
 !   ICOUNTH :  RH/PWC NUMBER OF DATA IN OBS..........................
 !   ICOUNTZ :  Z NUMBER OF DATA IN OBS...............................
+!   ICOUNTO3:  O3 NUMBER OF DATA IN OBS..............................
 !   ISIMTY  :  ==> SIMULATION OBSERVATION TYPE,
 !              0  = ANY OBSERVATION SIMULATION,, BUT
 !              1  = DOPPLER WIND LIDAR OBSERVATION SIMULATION
 
       INTEGER, DIMENSION(NMXLEN) ::
-     &         ICOUNTH,ICOUNTZ,ISIMTY
+     &         ICOUNTH,ICOUNTZ,ICOUNTO3,ISIMTY
 
 !   ZDEP    : (OBS-MODEL) FOR A GIVEN OBSERVATION....................
 !   ZSTDEV  : OBSERVATION ERROR STANDARD DEVIATION FOR A GIVEN OBS...
@@ -187,13 +197,14 @@
 
       INTEGER, INTENT(IN) :: KSET
       INTEGER ILGSET,IABNOB1,ICURPO1,ICMOCH,IAREA1,ISOBT1,ICDTYPE
-     &       ,INDZL,INPWCL,IPWCVAR,IDZVAR,IABNOB,ICURPO,ICMRLN
-     &       ,ICMHLN,ICMBLN,IAREA,ISOBT,ICHZ,ICHH,IVNM,ICOUCHE
-     &       ,ICOUNT,IADDZ,INFO,IADDP
-      INTEGER JL,JOBS,JLEV,J01,J02,JWAG,J2,J1
-      REAL ZESOP,ZBID,ZZ
-      LOGICAL LLVARIAT,LLITERQC,LLVARQCDZ,LLVARQCPWC,LLOK,LLJO
-     &       ,LLVCORR
+     &       ,INDZL,INPWCL,INO3L,IDZVAR,IPWCVAR,IO3VAR,IABNOB,ICURPO
+     &       ,ICMRLN,ICMHLN,ICMBLN,IAREA,ISOBT,ICHZ,ICHH,ICHO3,IVNM
+     &       ,ICOUCHE,ICOUNT,IADDZ,IADDP,IADDO3,INFO,ISQN,IL
+      INTEGER JL,JOBS,JLEV,JWAG,J2,J1
+      REAL ZESOP,ZBID,ZZ,ZTVE
+      LOGICAL LLITERQC,LLVARQCDZ,LLVARQCPWC,LLVARQCO3
+     &       ,LLOK,LLJO,LLVCORRDZ,LLVCORRPWC,LLVCORRO3
+     &       ,LLSUMUPDZ,LLSUMUPPWC,LLFOUND
 
 #include "fcobs.h"
 #include "fcttrm.h"
@@ -204,12 +215,6 @@
 !*                ----------
 
 !*          1.1   CANARI OR NOT CANARI
-
-      IF (LCANARI) THEN
-        LLVARIAT=.FALSE.
-      ELSE
-        LLVARIAT=.TRUE.
-      ENDIF
 
 !*          1.2   SIZE OF SET: ILGSET (ACTUAL NUMBER IN SET),
 !*                AND NMXLEN (DIMENSION OF SET)
@@ -231,7 +236,7 @@
         ICDTYPE=1
       ENDIF
 
-!*          1.4   NUMBER OF PWC LAYERS AND NUMBER OF DZ LAYERS
+!*          1.4   NUMBER OF PWC, DZ, AND O3 LAYERS
 
       IF (.NOT.LCANARI) THEN
         IF (ICDTYPE.EQ.NSSMI) THEN
@@ -244,11 +249,15 @@
           IPWCVAR=NVAR(11)
         ENDIF
         IDZVAR=NVAR(9)
+        INO3L=1
+        IO3VAR=NVAR(24)
       ELSE
         INDZL=0
         INPWCL=1
         IDZVAR=0
         IPWCVAR=0
+        INO3L=0
+        IO3VAR=0
       ENDIF
 
 !*          1.5   VARQC ON OR OFF?
@@ -257,10 +266,11 @@
      &           .AND. .NOT.LOBSREF .AND. LVARQCG
       LLVARQCDZ = LVARQC(IDZVAR ,NSATEM) .AND. LLITERQC
       LLVARQCPWC= LVARQC(IPWCVAR,NSATEM) .AND. LLITERQC
+      LLVARQCO3 = LVARQC(IO3VAR ,NSATEM) .AND. LLITERQC
 
 !*          1.6   INTERPOLATION PREPARATION
 
-      CALL PREINT(KSET,
+      CALL PREINT(NMXLEN,KSET,
      &            ZOROG,
      &            ZPRESH5,ZPRESF5,ZGEOPH5,ZGEOPF5,
      &            ZPXP5,ZPXPD5,ZPXZ5,ZPXZD5,ZCP5,ZRF5,ZKAP5,
@@ -269,9 +279,20 @@
      &            ZDELP5,ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5,
      &            ZRPRE5,ZRPP5)
 
-!*          1.7   SCREENING
+!*          1.7   SCREENING AND/OR SUMUP
 
-      IF (LSCREEN .AND. ICDTYPE.NE.NSSMI) THEN
+      IF(LECMWF .AND. (ICDTYPE.EQ.NGTHR1 .OR. ICDTYPE.EQ.NGTHR2)) THEN
+        LLSUMUPDZ=LSUMUPTOVS
+        LLSUMUPPWC=.TRUE.
+      ELSEIF(ICDTYPE.EQ.NSSMI) THEN
+        LLSUMUPDZ=.FALSE.
+        LLSUMUPPWC=.FALSE.
+      ELSE
+        LLSUMUPDZ=.TRUE.
+        LLSUMUPPWC=.TRUE.
+      ENDIF
+
+      IF(LSCREEN .AND. (LLSUMUPDZ.OR.LLSUMUPPWC)) THEN
 
 !*          1.7.1 FIND PRESSURE BOUNDS
 
@@ -286,49 +307,53 @@
 
 !*          1.7.2 COMPUTE BACKGROUND SATURATED PWC
 
-        DO JOBS=1,ILGSET
-          ICOUNTH(JOBS)=INPWCL
-        ENDDO
-        DO JL=1,INPWCL
+        IF(LLSUMUPPWC) THEN
           DO JOBS=1,ILGSET
-            ZPHOH(JOBS,JL) = ZTOPPWCS(JL)
-            ZPHOL(JOBS,JL) = ZBOTPWCS(JL)
+            ICOUNTH(JOBS)=INPWCL
           ENDDO
-        ENDDO
-        DO JLEV=1,NFLEVG
-          DO JOBS=1,ILGSET
-            ZESOP=(RETV+1.)*FOEEWM(ZTF5(JOBS,JLEV))/ZPRESH5(JOBS,JLEV)
-            ZQSF5(JOBS,JLEV)=FOQS(ZESOP)
+          DO JL=1,INPWCL
+            DO JOBS=1,ILGSET
+              ZPHOH(JOBS,JL) = ZTOPPWCS(JL)
+              ZPHOL(JOBS,JL) = ZBOTPWCS(JL)
+            ENDDO
           ENDDO
-        ENDDO
-        CLHUM='PWC'
-        CALL PPOBSA(CLHUM,KSET,ICOUNTH,ZPHOH,
-     &              ZOROG,
-     &              ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,
-     &              ZBID,ZBID,ZTF5,ZQSF5,ZBID,
-     &              ZTSTAR5,ZT05,ZLNPR5,ZALPH5,
-     &              ZBID,ZBID,ZBID,ZHPPH,ZBID,ZBID,ZBID)
-        CALL PPOBSA(CLHUM,KSET,ICOUNTH,ZPHOL,
-     &              ZOROG,
-     &              ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,
-     &              ZBID,ZBID,ZTF5,ZQSF5,ZBID,
-     &              ZTSTAR5,ZT05,ZLNPR5,ZALPH5,
-     &              ZBID,ZBID,ZBID,ZHPPL,ZBID,ZBID,ZBID)
+          DO JLEV=1,NFLEVG
+            DO JOBS=1,ILGSET
+              ZESOP=(RETV+1.)*FOEEWM(ZTF5(JOBS,JLEV))/ZPRESH5(JOBS,JLEV)
+              ZQSF5(JOBS,JLEV)=FOQS(ZESOP)
+            ENDDO
+          ENDDO
+          CLHUM='PWC'
+          CALL PPOBSA(NMXLEN,CLHUM,KSET,ICOUNTH,ZPHOH,
+     &                ZOROG,
+     &                ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,
+     &                ZBID,ZBID,ZTF5,ZQSF5,ZBID,
+     &                ZTSTAR5,ZT05,ZLNPR5,ZALPH5,
+     &                ZBID,ZBID,ZBID,ZBID,ZHPPH,ZBID,ZBID,ZBID,ZBID)
+          CALL PPOBSA(NMXLEN,CLHUM,KSET,ICOUNTH,ZPHOL,
+     &                ZOROG,
+     &                ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,
+     &                ZBID,ZBID,ZTF5,ZQSF5,ZBID,
+     &                ZTSTAR5,ZT05,ZLNPR5,ZALPH5,
+     &                ZBID,ZBID,ZBID,ZBID,ZHPPL,ZBID,ZBID,ZBID,ZBID)
+        ENDIF
 
 !*          1.7.3 SUM UP THICKNESS AND PWC LAYERS
 
-        DO JOBS = 1,ILGSET
-          DO JL=1,INPWCL
-            ZSPWC(JL)=ZHPPL(JOBS,JL)-ZHPPH(JOBS,JL)
+        IF ( .NOT.LMFSCREEN ) THEN
+          DO JOBS = 1,ILGSET
+            DO JL=1,INPWCL
+              ZSPWC(JL)=ZHPPL(JOBS,JL)-ZHPPH(JOBS,JL)
+            ENDDO
+            IABNOB = MABNOB(JOBS,KSET)
+            ICURPO = MOBPNT(IABNOB)
+            ICMRLN = INTREA(ROBSAR(ICURPO+NCMRLN))
+            IF(LLSUMUPDZ) CALL THICKPWC(ROBSAR(ICURPO+1),ICMRLN
+     &                   ,NVNUMB(4),INDZL,ZTOPDZS,ZBOTDZS,ZSPWC)
+            IF(LLSUMUPPWC) CALL THICKPWC(ROBSAR(ICURPO+1),ICMRLN
+     &                   ,NVNUMB(6),INPWCL,ZTOPPWCS,ZBOTPWCS,ZSPWC)
           ENDDO
-          IABNOB = MABNOB(JOBS,KSET)
-          ICURPO = MOBPNT(IABNOB)
-          ICMRLN = INTREA(ROBSAR(ICURPO+NCMRLN))
-          CALL THICKPWC(ROBSAR(ICURPO+1),ICMRLN
-     &                 ,NVNUMB(4),INDZL,ZTOPDZS,ZBOTDZS,ZSPWC)
-          CALL THICKPWC(ROBSAR(ICURPO+1),ICMRLN
-     &                 ,NVNUMB(6),INPWCL,ZTOPPWCS,ZBOTPWCS,ZSPWC)
-        ENDDO
+        ENDIF
       ENDIF
 
 !*    ------------------------------------------------------------------
@@ -337,16 +362,19 @@
 
 !*          2.1   PRESET VARIOUS COUNTERS AND ARRAYS
 
-      DO J01 =1,ILGSET
-        ICOUNTZ(J01)=0
-        ICOUNTH(J01)=0
+      DO JOBS =1,ILGSET
+        ICOUNTZ(JOBS) =0
+        ICOUNTH(JOBS) =0
+        ICOUNTO3(JOBS)=0
       ENDDO
-      DO J02 =1,NDZLAY
-        DO J01 =1,ILGSET
-          ZPZOH (J01,J02)=50000.
-          ZPZOL (J01,J02)=50000.
-          ZPHOH (J01,J02)=50000.
-          ZPHOL (J01,J02)=50000.
+      DO JL =1,NDZLAY
+        DO JOBS =1,ILGSET
+          ZPZOH (JOBS,JL)=50000.
+          ZPZOL (JOBS,JL)=50000.
+          ZPHOH (JOBS,JL)=50000.
+          ZPHOL (JOBS,JL)=50000.
+          ZPO3OH(JOBS,JL)=50000.
+          ZPO3OL(JOBS,JL)=50000.
         ENDDO
       ENDDO
 
@@ -361,12 +389,14 @@
         ICMOCH = INTREA(ROBSAR(ICURPO+NCMOCH))
         IAREA  = IBITS(ICMOCH,NARETBP,NARETOC)
         ISOBT  = IBITS(ICMOCH,NRETTBP,NRETTOC)
-        IF (LCANARI) THEN
-          ICHZ=0
-          ICHH=0
+        IF(LCANARI.OR.LMFSCREEN) THEN
+          ICHZ =0
+          ICHH =0
+          ICHO3=0
         ELSE
-          ICHZ=INT(PFJO(2,NSATEM,ISOBT,IDZVAR,IAREA))
-          ICHH=INT(PFJO(2,NSATEM,ISOBT,IPWCVAR,IAREA))
+          ICHZ =INT(PFJO(2,NSATEM,ISOBT,IDZVAR,IAREA))
+          ICHH =INT(PFJO(2,NSATEM,ISOBT,IPWCVAR,IAREA))
+          ICHO3=INT(PFJO(2,NSATEM,ISOBT,IO3VAR,IAREA))
         ENDIF
 
 !*          2.3.1   LOOP OVER THE REPORT BODY
@@ -375,13 +405,13 @@
           IF(ROBSAR(JWAG+NCMVAR).EQ.RMDI) CYCLE REP_LOOP
           IF (LOBCLN) THEN
             CALL FLGOBA(JWAG,LLOK)
-            IF(.NOT.LLOK)CYCLE REP_LOOP
+            IF(.NOT.LLOK) CYCLE REP_LOOP
           ENDIF
           IVNM=INTREA(ROBSAR(JWAG+NCMVNM))
 
 !*          2.3.2   EPAISSEURS CANARI
 
-          IF (IVNM.EQ.NVNUMB(4) .AND. LCANARI) THEN
+          IF ( IVNM.EQ.NVNUMB(4) .AND. (LCANARI.OR.LMFSCREEN) ) THEN
             ICOUNTZ(JOBS)=ICOUNTZ(JOBS)+1
             IF (ICOUNTZ(JOBS).GT.NDZLAY) THEN
               WRITE(NULERR,'('' *** Error in SATEM/EXTPRES DZ'')')
@@ -390,29 +420,58 @@
             ENDIF
             IPOSZ(JOBS,ICOUNTZ(JOBS))   = JWAG
             ZPZOH(JOBS,ICOUNTZ(JOBS)) = ROBSAR(JWAG+NCMPPP)
-            ZPZOL(JOBS,ICOUNTZ(JOBS)) = EXP(ROBSAR(JWAG+NCMPRL))
+            IF ( LMFSCREEN ) THEN
+              ZPZOL(JOBS,ICOUNTZ(JOBS)) = ROBSAR(JWAG+NCMPRL)
+            ELSE
+              ZPZOL(JOBS,ICOUNTZ(JOBS)) = EXP(ROBSAR(JWAG+NCMPRL))
+            ENDIF
+
 
 !*          2.3.3   THICKNESS 3D-VAR
+!*          Check obs pressure against model top, or list of pressures.
  
           ELSEIF (IVNM.EQ.NVNUMB(4) .AND. .NOT.LCANARI) THEN
             IF (ICHZ.NE.-1) THEN
-              DO JL=1,INDZL
-                IF (NINT(ROBSAR(JWAG+NCMPPP)).EQ.
-     &              MDZLNH(JL,ISOBT1,IAREA1) .AND.
-     &              NINT(ROBSAR(JWAG+NCMPRL)).EQ.
-     &              MDZLNL(JL,ISOBT1,IAREA1)      ) THEN
-                  ICOUNTZ(JOBS)=ICOUNTZ(JOBS)+1
-                  IPOSZ(JOBS,ICOUNTZ(JOBS)) = JWAG
-                  ZPZOH(JOBS,ICOUNTZ(JOBS)) = ROBSAR(JWAG+NCMPPP)
-                  ZPZOL(JOBS,ICOUNTZ(JOBS)) = ROBSAR(JWAG+NCMPRL)
-                  ILAYX(JOBS,ICOUNTZ(JOBS)) = JL
+              LLFOUND=.FALSE.
+              IF(ROBSAR(JWAG+NCMPPP).LT.ZPRESF5(JOBS,1)) CYCLE REP_LOOP
+              IF(.NOT.LLSUMUPDZ) THEN
+                LLFOUND=.TRUE.
+                IL=1
+!*          Set dummy observation error = 1.0 K layer mean virtual temp.
+!*          For diagnostic use only. Reject (12=invalid obs error)
+!*          as these data must not be used in analysis.
+                IF(LSCREEN) THEN
+                  ZTVE=1.
+                  ROBSAR(JWAG+NCMFOE)=-ZTVE*RD
+     &              *LOG(ROBSAR(JWAG+NCMPPP)/ROBSAR(JWAG+NCMPRL))
+                  ISQN=INTREA(ROBSAR(JWAG+NCMESQN))
+                  CALL CHDSTA(ROBSAR(ICURPO+1),ICMRLN,ISQN,'  REJECT')
+                  CALL CHDEVE(ROBSAR(ICURPO+1),ICMRLN,ISQN,ND1EVENT(12))
                 ENDIF
-              ENDDO
+              ELSE
+                LAYER_LOOP: DO JL=1,INDZL
+                  IF (NINT(ROBSAR(JWAG+NCMPPP)).EQ.
+     &                MDZLNH(JL,ISOBT1,IAREA1) .AND.
+     &                NINT(ROBSAR(JWAG+NCMPRL)).EQ.
+     &                MDZLNL(JL,ISOBT1,IAREA1)      ) THEN
+                    LLFOUND=.TRUE.
+                    EXIT LAYER_LOOP
+                  ENDIF
+                ENDDO LAYER_LOOP
+                IL=JL
+              ENDIF
+              IF(LLFOUND) THEN
+                ICOUNTZ(JOBS)=ICOUNTZ(JOBS)+1
+                IPOSZ(JOBS,ICOUNTZ(JOBS)) = JWAG
+                ZPZOH(JOBS,ICOUNTZ(JOBS)) = ROBSAR(JWAG+NCMPPP)
+                ZPZOL(JOBS,ICOUNTZ(JOBS)) = ROBSAR(JWAG+NCMPRL)
+                ILAYX(JOBS,ICOUNTZ(JOBS)) = IL
+               ENDIF
             ENDIF
 
 !*          2.3.4   REL. HUM CANARI
 
-          ELSEIF (IVNM.EQ.NVNUMB(58) .AND.LCANARI) THEN
+          ELSEIF (IVNM.EQ.NVNUMB(58) .AND.  (LCANARI.OR.LMFSCREEN)) THEN
             ICOUNTH(JOBS)=ICOUNTH(JOBS)+1
             IF (ICOUNTH(JOBS).GT.NDZLAY) THEN
               WRITE(NULERR,'('' *** Error in SATEM/EXTPRES RH'')')
@@ -420,8 +479,12 @@
               CALL ABOR1('SATEM: ABOR1 CALLED')
             ENDIF
             IPOSH(JOBS,ICOUNTH(JOBS)) = JWAG
-            ZPHOL(JOBS,ICOUNTH(JOBS)) = EXP(ROBSAR(JWAG+NCMPRL))
             ZPHOH(JOBS,ICOUNTH(JOBS)) = ROBSAR(JWAG+NCMPPP)
+            IF ( LMFSCREEN ) THEN
+              ZPHOL(JOBS,ICOUNTH(JOBS)) = ROBSAR(JWAG+NCMPRL)
+            ELSE
+              ZPHOL(JOBS,ICOUNTH(JOBS)) = EXP(ROBSAR(JWAG+NCMPRL))
+            ENDIF
 
 !*          2.3.5   TOTAL PWC, 3D-VAR
 
@@ -450,6 +513,29 @@
                 ENDIF
               ENDDO
             ENDIF
+
+!*          2.3.7   OZONE THICKNESS, 3D-VAR
+
+          ELSEIF(IVNM.EQ.NVNUMB(68) .AND..NOT.LCANARI) THEN
+            IF(ICHO3.NE.-1) THEN
+              DO JL=1,INO3L
+CEH Temporarily only treat total ozone, should change so that pressure
+CEH uppe/lower level comes from CMA together with ozone data.
+CEH                IF(NINT(ROBSAR(JWAG+NCMPPP)).EQ.
+CEH     &             MO3LNH(JL,ISOBT1,IAREA1) .AND.
+CEH     &             NINT(ROBSAR(JWAG+NCMPRL)).EQ.
+CEH     &             MO3LNL(JL,ISOBT1,IAREA1)      ) THEN
+                  IF(LSCREEN) THEN
+                    ROBSAR(JWAG+NCMPPP) = 0.
+                    ROBSAR(JWAG+NCMPRL) = ZPRESH5(JOBS,NFLEVG)
+                  ENDIF
+                  ICOUNTO3(JOBS)=ICOUNTO3(JOBS)+1
+                  IPOSO3(JOBS,ICOUNTO3(JOBS)) = JWAG
+                  ZPO3OH(JOBS,ICOUNTO3(JOBS)) = ROBSAR(JWAG+NCMPPP)
+                  ZPO3OL(JOBS,ICOUNTO3(JOBS)) = ROBSAR(JWAG+NCMPRL)
+CEH                ENDIF
+              ENDDO
+            ENDIF
           ENDIF
 
 !*          2.3.9 END OF LOOPS
@@ -474,30 +560,44 @@
       ELSE
         CLHUM='PWC'
       ENDIF
-      CALL PPOBSA(CLHUM,KSET,ICOUNTH,ZPHOH,
+      CALL PPOBSA(NMXLEN,CLHUM,KSET,ICOUNTH,ZPHOH,
      &            ZOROG,
      &            ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZBID,ZBID,ZTF5,ZQF5,ZBID,
      &            ZTSTAR5,ZT05,ZLNPR5,ZALPH5,
-     &            ZBID,ZBID,ZBID,ZHPPH,ZBID,ZBID,ZBID)
-      CALL PPOBSA(CLHUM,KSET,ICOUNTH,ZPHOL,
+     &            ZBID,ZBID,ZBID,ZHPPH,ZHPPH,ZBID,ZBID,ZBID,ZBID)
+      CALL PPOBSA(NMXLEN,CLHUM,KSET,ICOUNTH,ZPHOL,
      &            ZOROG,
      &            ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZBID,ZBID,ZTF5,ZQF5,ZBID,
      &            ZTSTAR5,ZT05,ZLNPR5,ZALPH5,
-     &            ZBID,ZBID,ZBID,ZHPPL,ZBID,ZBID,ZBID)
+     &            ZBID,ZBID,ZBID,ZHPPL,ZHPPL,ZBID,ZBID,ZBID,ZBID)
 
 !*          3.2   GEOPOTENTIAL
 
-      CALL PPOBSA('Z',KSET,ICOUNTZ,ZPZOH,
+      CALL PPOBSA(NMXLEN,'Z',KSET,ICOUNTZ,ZPZOH,
      &            ZOROG,
      &            ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZBID,ZBID,ZTF5,ZQF5,ZBID,
      &            ZTSTAR5,ZT05,ZLNPR5,ZALPH5,
-     &            ZBID,ZBID,ZBID,ZBID,ZBID,ZZPPH,ZBID)
-      CALL PPOBSA('Z',KSET,ICOUNTZ,ZPZOL,
+     &            ZBID,ZBID,ZBID,ZBID,ZBID,ZBID,ZZPPH,ZBID,ZBID)
+      CALL PPOBSA(NMXLEN,'Z',KSET,ICOUNTZ,ZPZOL,
      &            ZOROG,
      &            ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZBID,ZBID,ZTF5,ZQF5,ZBID,
      &            ZTSTAR5,ZT05,ZLNPR5,ZALPH5,
-     &            ZBID,ZBID,ZBID,ZBID,ZBID,ZZPPL,ZBID)
+     &            ZBID,ZBID,ZBID,ZBID,ZBID,ZBID,ZZPPL,ZBID,ZBID)
 
+!*          3.3   TOTAL OZONE
+
+      CALL PPOBSA(NMXLEN,'TO3',KSET,ICOUNTO3,ZPO3OH,
+     &            ZOROG,
+     &            ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,
+     &            ZBID,ZBID,ZBID,ZBID,ZO3F5,
+     &            ZTSTAR5,ZT05,ZLNPR5,ZALPH5,
+     &            ZBID,ZBID,ZBID,ZBID,ZBID,ZBID,ZBID,ZBID,ZO3PPH)
+      CALL PPOBSA(NMXLEN,'TO3',KSET,ICOUNTO3,ZPO3OL,
+     &            ZOROG,
+     &            ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,
+     &            ZBID,ZBID,ZBID,ZBID,ZO3F5,
+     &            ZTSTAR5,ZT05,ZLNPR5,ZALPH5,
+     &            ZBID,ZBID,ZBID,ZBID,ZBID,ZBID,ZBID,ZBID,ZO3PPL)
 !*    ------------------------------------------------------------------
 !*       4.       COMPUTATION OF THE DEPARTURES (OBS-MODEL), THE COST
 !*                FUNCTION AND GRADIENTS WITH RESPECT TO THE POST-
@@ -507,7 +607,7 @@
 !*          4.1   OPTIONAL COMPUTATION OF THE MODEL ERRORS AT OBS POINTS
 !                 (NOT IMPLEMENTED YET)
 
-      IF (LCANARI) THEN
+      IF ( LCANARI .OR. LMFSCREEN ) THEN
         ICOUCHE = 0
         CALL CALVER(KSET,IPOSZ,ZPZOH,ICOUNTZ,ZPRESF5,NCMFGE,ICOUCHE)
         CALL CALVER(KSET,IPOSH,ZPHOH,ICOUNTH,ZPRESF5,NCMFGE,ICOUCHE)
@@ -518,8 +618,9 @@
 
 !*          4.1.1 JO NOT DONE FOR CANARI
 
-      LLJO=.NOT.LCANARI
-      IF (LLJO) THEN
+      LLJO=.NOT.(LCANARI.OR.LMFSCREEN)
+      LLVCORRDZ=LLSUMUPDZ .AND. LLJO
+      IF(LLJO) THEN
         ALLOCATE(ZCORV(NDZLAY,NDZLAY))
         ALLOCATE(ZCORI(NDZLAY,NDZLAY))
       ENDIF
@@ -532,12 +633,14 @@
         ICMOCH = INTREA(ROBSAR(ICURPO+NCMOCH))
         IAREA  = IBITS(ICMOCH,NARETBP,NARETOC)
         ISOBT  = IBITS(ICMOCH,NRETTBP,NRETTOC)
-        IF (LCANARI) THEN
+        IF ( LCANARI .OR. LMFSCREEN ) THEN
           ICHZ=0
           ICHH=0
+          ICHO3=0
         ELSE
-          ICHZ=INT(PFJO(2,NSATEM,ISOBT,IDZVAR,IAREA))
-          ICHH=INT(PFJO(2,NSATEM,ISOBT,IPWCVAR,IAREA))
+          ICHZ =INT(PFJO(2,NSATEM,ISOBT,IDZVAR,IAREA))
+          ICHH =INT(PFJO(2,NSATEM,ISOBT,IPWCVAR,IAREA))
+          ICHO3=INT(PFJO(2,NSATEM,ISOBT,IO3VAR,IAREA))
         ENDIF
 
 !*          4.2.1 DZ DEPARTURE
@@ -545,7 +648,7 @@
         ICOUNT=0
         ISIMTY(JOBS)=NMDI
         CALL DEPART(NMXLEN,NDZLAY,NDZLAY,
-     &              ICHZ,JOBS,KSET,LLVARIAT,ICOUNT,ICOUNTZ,IPOSZ,
+     &              ICHZ,JOBS,KSET,ICOUNT,ICOUNTZ,IPOSZ,
      &              IDZVAR,ZDEP,ZSTDEV,ZAQC,ZLQC,ZPZOH,ZPZOL,
      &              ZZPPH,ZZPPL,ZPRESH5,ISIMTY)
 
@@ -553,30 +656,34 @@
 !*                 IADDZ is retained to stay close to UPPERAIR code.
 
         IF (LLJO .AND. ICOUNT.NE.0) THEN
-!                  Contract vertical correlation matrix
           IADDZ=1
-          DO J2=1,ICOUNT
-            DO J1=1,ICOUNT
-              ZCORV(J1,J2)=VDZCOR(ILAYX(JOBS,J1),ILAYX(JOBS,J2)
-     &                           ,ISOBT,IAREA)
-              ZCORI(J1,J2)=ZCORV(J1,J2)
+          IF(LLVCORRDZ) THEN
+!                  Contract vertical correlation matrix
+            DO J2=1,ICOUNT
+              DO J1=1,ICOUNT
+                ZCORV(J1,J2)=VDZCOR(ILAYX(JOBS,J1),ILAYX(JOBS,J2)
+     &                             ,ISOBT,IAREA)
+                ZCORI(J1,J2)=ZCORV(J1,J2)
+              ENDDO
+              ZOM1DEP(IADDZ-1+J2)=ZDEP(IADDZ-1+J2)
             ENDDO
-            ZOM1DEP(IADDZ-1+J2)=ZDEP(IADDZ-1+J2)
-          ENDDO
 !                  Compute ZOM1DEP (NAG linear equation solver)
-          INFO=0
-          CALL F07FDF('L',ICOUNT,ZCORI,NDZLAY,INFO)
-          IF(INFO.NE.0) CALL ABOR1('SATEM: CHOLESKI ERROR')
-          CALL F07FEF('L',ICOUNT,1,ZCORI,NDZLAY,ZOM1DEP,NDZLAY,INFO)
-          IF(INFO.NE.0) CALL ABOR1('SATEM: INVERSION ERROR')
-          LLVCORR=.TRUE.
+            INFO=0
+            CALL F07FDF('L',ICOUNT,ZCORI,NDZLAY,INFO)
+            IF(INFO.NE.0) CALL ABOR1('SATEM: CHOLESKI ERROR')
+            CALL F07FEF('L',ICOUNT,1,ZCORI,NDZLAY,ZOM1DEP,NDZLAY,INFO)
+            IF(INFO.NE.0) CALL ABOR1('SATEM: INVERSION ERROR')
+          ELSE
+            ZOM1DEP(1:ICOUNT)=ZDEP(1:ICOUNT)
+          ENDIF
 !                  JO and VarQC
           CALL JOCOST(0,NSATEM,IABNOB,
      &                ZDEP(IADDZ),ZOM1DEP(IADDZ),ICOUNTZ(JOBS),
      &                ZAQC(IADDZ),ZLQC(IADDZ),LLVARQCDZ,
      &                PFJO(1,NSATEM,ISOBT,IDZVAR,IAREA),
      &                PFJO(2,NSATEM,ISOBT,IDZVAR,IAREA),
-     &                ZQCW(IADDZ),ZOM1DEPQC(IADDZ),LLVCORR,ZCORV,NDZLAY)
+     &                ZQCW(IADDZ),ZOM1DEPQC(IADDZ),LLVCORRDZ,
+     &                ZCORV,NDZLAY)
           CALL SETQCCMA(NMXLEN,NDZLAY,NDZLAY,LLVARQCDZ
      &                 ,JOBS,ICURPO,ICOUNTZ,IPOSZ
      &                 ,ZOM1DEPQC(IADDZ),ZQCW(IADDZ))
@@ -591,7 +698,7 @@
  
         ICOUNT=0
         CALL DEPART(NMXLEN,NDZLAY,NDZLAY,
-     &              ICHH,JOBS,KSET,LLVARIAT,ICOUNT,ICOUNTH,IPOSH,
+     &              ICHH,JOBS,KSET,ICOUNT,ICOUNTH,IPOSH,
      &              IPWCVAR,ZDEP,ZSTDEV,ZAQC,ZLQC,ZPHOH,ZPHOL,
      &              ZHPPH,ZHPPL,ZPRESH5,ISIMTY)
  
@@ -600,14 +707,14 @@
         IF (LLJO .AND. ICOUNT.NE.0) THEN
           ZOM1DEP(1:ICOUNT)=ZDEP(1:ICOUNT)
           IADDP=1
-          LLVCORR=.FALSE.
+          LLVCORRPWC=.FALSE.
 
           CALL JOCOST(0,NSATEM,IABNOB,
      &                ZDEP(IADDP),ZOM1DEP(IADDP),ICOUNTH(JOBS),
      &                ZAQC(IADDP),ZLQC(IADDP),LLVARQCPWC,
      &                PFJO(1,NSATEM,ISOBT,IPWCVAR,IAREA),
      &                PFJO(2,NSATEM,ISOBT,IPWCVAR,IAREA),
-     &                ZQCW(IADDP),ZOM1DEPQC(IADDP),LLVCORR,ZZ,1)
+     &                ZQCW(IADDP),ZOM1DEPQC(IADDP),LLVCORRPWC,ZZ,1)
           CALL SETQCCMA(NMXLEN,NDZLAY,NDZLAY,LLVARQCPWC
      &                 ,JOBS,ICURPO,ICOUNTH,IPOSH
      &                 ,ZOM1DEPQC(IADDP),ZQCW(IADDP))
@@ -616,6 +723,37 @@
      &               ,JOBS,ICURPO,ICOUNTH,'PWC'
      &               ,ZDEP(IADDP),ZOM1DEP(IADDP),ZOM1DEPQC(IADDP)
      &               ,ZSTDEV(IADDP),ZPHOL,ZQCW(IADDP))
+        ENDIF
+
+!*          4.2.5 O3 DEPARTURE
+
+        ICOUNT=0
+        CALL DEPART(NMXLEN,NDZLAY,NDZLAY,
+     &   ICHO3,JOBS,KSET,ICOUNT,ICOUNTO3,IPOSO3,
+     &   IO3VAR,ZDEP,ZSTDEV,ZAQC,ZLQC,ZPO3OH,ZPO3OL,
+     &   ZO3PPH,ZO3PPL,ZPRESH5,ISIMTY)
+
+!*          4.2.6  O3 COST-FUNCTION COMPUTATION AND VARQC
+
+        IF(LLJO .AND. ICOUNT.NE.0) THEN
+          ZOM1DEP(1:ICOUNT)=ZDEP(1:ICOUNT)
+          IADDO3=1
+          LLVCORRO3=.FALSE.
+
+          CALL JOCOST(0,NSATEM,IABNOB,
+     &     ZDEP(IADDO3),ZOM1DEP(IADDO3),ICOUNTO3(JOBS),
+     &     ZAQC(IADDP),ZLQC(IADDP),LLVARQCO3,
+     &     PFJO(1,NSATEM,ISOBT,IO3VAR,IAREA),
+     &     PFJO(2,NSATEM,ISOBT,IO3VAR,IAREA),
+     &     ZQCW(IADDO3),ZOM1DEPQC(IADDO3),LLVCORRO3,ZZ,1)
+          CALL SETQCCMA(NMXLEN,NDZLAY,NDZLAY,LLVARQCO3
+     &     ,JOBS,ICURPO,ICOUNTO3,IPOSO3
+     &     ,ZOM1DEPQC(IADDO3),ZQCW(IADDO3))
+          IF(LLVARQCO3)
+     &     CALL PRTQC(NMXLEN,NDZLAY,NDZLAY
+     &     ,JOBS,ICURPO,ICOUNTO3,'TO3'
+     &     ,ZDEP(IADDO3),ZOM1DEP(IADDO3),ZOM1DEPQC(IADDO3)
+     &     ,ZSTDEV(IADDO3),ZPO3OL,ZQCW(IADDO3))
         ENDIF
 
 !*          4.2.9 CLOSE THE OBS. SET LOOP

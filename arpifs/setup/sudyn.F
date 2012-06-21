@@ -4,7 +4,7 @@
 
       USE YOMARG   , ONLY : UTSTEP
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG   ,NFPASS   ,
-     &            NSMAX    ,LGPL     ,LGPI     ,LGPA     ,LGPO3
+     &            NSMAX    ,LGPO3    ,LGPL     ,LGPI     ,LGPA     
       USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,
      &            NSTTYP   ,RSTRET   ,NGPTOT
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
@@ -29,6 +29,7 @@
      &            BETADT   ,BETAZQ   ,REFGEO   ,SIPR     ,SITR     ,
      &            SIQR     ,SITIME   ,SIRPRG   ,SIRPRN   ,FRANDH   ,
      &            SLEVDH   ,SLEVDH2  ,VMXPLA   ,VNORM    ,VMAX1    ,
+     &            RPRESCR  ,
      &            VMAX2    ,VESL     ,RHYDR0   ,FLCCRI   ,
      &            RFREIN   ,REPSM1   ,REPSM2   ,RCMSLP0  ,XIDT     ,
      &            VETAON   ,VETAOX   ,HDFRVOR  ,HDFRDIV  ,HDFRT    ,
@@ -206,6 +207,11 @@
 !            - Add LCUTRA in YOMDYN and NAMDYN.
 !            - Removal of VESLA.
 !            - LEVGO set to F by default for EUL model (if LECMWF=F).
+!        L. Gerard   : 98-12-07 : RPRESCR (Lvl from which horiz diff >)
+!        K. YESSAD (98-12-18): LELTRA also for:
+!            - 3D model (LSETTLS = T or F for RHS equations).
+!            - 2D model with LSETTLS = T for RHS equations.
+!        C. Temperton : 99-01-05 : NVLAG=2 for SWE model
 ! 
 !     ------------------------------------------------------------------
 
@@ -448,6 +454,7 @@
         HDFRSV = 0.8*HDURSV
       ENDIF
 
+      RPRESCR=0.0
       SLEVDH=1.0
       SLEVDH2=0.01
       NSREFDH=NSMAX
@@ -531,7 +538,11 @@
         LVADL =.TRUE.
         LVADRES =.FALSE.
         LCORAN=.TRUE.
-        LEVGO=.TRUE.
+        IF (LSLAG) THEN
+          LEVGO=.TRUE.
+        ELSE
+          LEVGO=.FALSE.
+        ENDIF
       ELSE
         LIMPF=.FALSE.
         XIDT=0.0
@@ -615,8 +626,15 @@
       IF (LECMWF) THEN
 !       defaults consistent with XIDT > 0.
         IF (LSLAG.AND.LTWOTL) THEN
-          SITR=300.
-          SIPR=100000.
+! for models with top in the mesosphere (above 1hPa)
+          IF (0.5*VAH(1).LT.100.0) THEN
+            SITR=350.
+            SIPR=100000.
+            XIDT=0.0
+          ELSE
+            SITR=300.
+            SIPR=100000.
+          ENDIF
         ELSE
           SITR=300.
           SIPR=80000.
@@ -652,6 +670,12 @@
       ELSE
         VMAX1=110.
         VMAX2=150.
+      ENDIF
+
+      IF (LECMWF.AND.0.5*VAH(1).LT.100.0) THEN
+! for models with top in the mesosphere (above 1hPa)
+        VMAX1=110.           
+        VMAX2=280.
       ENDIF
 
 !     For SLI scheme, VETAON=VETAOX=0 highly desirable for ozon.
@@ -731,8 +755,9 @@
       IF (LL2D) THEN
 
 !       * N[X]LAG out of bounds?
-        IF ((NVLAG.NE.1).AND.(NVLAG.NE.3).AND.(NVLAG.NE.-2)) THEN
-          WRITE(KULOUT,*) '2D MODEL. NVLAG MUST BE -2 OR 1 OR 3.'
+        IF ((NVLAG.NE.1).AND.(NVLAG.NE.2)
+     &       .AND.(NVLAG.NE.3).AND.(NVLAG.NE.-2)) THEN
+          WRITE(KULOUT,*) '2D MODEL. NVLAG MUST BE -2 OR 1 OR 2 OR 3.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
         IF ((NVLAG.EQ.-2).AND.LTWOTL) THEN
@@ -744,10 +769,6 @@
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
 !       * Use LSETTLS=T when not coded?
-        IF (LSETTLS.AND.LELTRA) THEN
-          WRITE(NULOUT,*) 'LSETTLS and LELTRA CANNOT BOTH BE TRUE.'
-          CALL ABOR1('SUDYN: ABOR1 CALLED')
-        ENDIF
         IF (LSETTLS.AND..NOT.(NWLAG.EQ.3.AND.NVLAG.EQ.3
      &   .AND.LTWOTL)) THEN
           WRITE(NULOUT,*) 'LSETTLS ONLY WORKS WITH NWLAG=NVLAG=3'
@@ -891,11 +912,6 @@
 !       * Use unavailable LCUTRA option?
         IF (LCUTRA) THEN
           WRITE(NULOUT,*) ' LCUTRA=T NOT AVAILABLE FOR 3D MODEL '
-          CALL ABOR1('SUDYN: ABOR1 CALLED')
-        ENDIF
-!       * Use unavailable LELTRA option?
-        IF (LELTRA) THEN
-          WRITE(NULOUT,*) ' LELTRA=T NOT AVAILABLE FOR 3D MODEL '
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
 !       * Use LEVGO=T when not available?
@@ -1074,8 +1090,9 @@
      &      REXPDH,FRANDH
       WRITE(UNIT=KULOUT,FMT='(
      &      '' SLEVDH = '',E14.8,'' SLEVDH2 = '',E14.8
+     &     ,'' RPRESCR = '',E14.8
      &     ,'' NSREFDH = '',I3,/,'' VMXPLA = '',E14.8)')
-     &      SLEVDH,SLEVDH2,NSREFDH,VMXPLA
+     &      SLEVDH,SLEVDH2,RPRESCR,NSREFDH,VMXPLA
       WRITE(UNIT=KULOUT,FMT='('' BETADT = '',E14.8,'' XIDT = '',E14.8
      &     ,'' BETAZQ = '',E14.8,'' SITR   = '',E14.8
      &     ,'' SIPR   = '',E14.8,'' SIQR   = '',E14.8
@@ -1470,15 +1487,3 @@
  9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)     
       RETURN
       END SUBROUTINE SUDYN
-      SUBROUTINE EIGSOL(KFLEVG,KNFLEVG,PA,PFR,PFI,K,PMO,KWO,PWO,KER)
-
-!**** EIGSOL - Routine to avoid calling a routine named RG( compiler problem)
-
-!     ------------------------------------------------------------------
-      REAL PA(*),PFR(*),PFI(*),PMO(*),PWO(*)
-      INTEGER KWO(*)
-
-      CALL RG(KFLEVG,KNFLEVG,PA,PFR,PFI,K,PMO,KWO,PWO,KER)
-
-      RETURN
-      END SUBROUTINE EIGSOL

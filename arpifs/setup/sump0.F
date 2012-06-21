@@ -39,7 +39,6 @@
 
 !     ------------------------------------------------------------------
 
-      USE PARDIM   , ONLY : JPCOMTIM
       USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NINSTR1  ,NINSTR2  ,
      &            NPRINTLEV,LFDBOP   ,LMESSP   ,LALLOPR
       USE YOMCT0B  , ONLY : LECMWF
@@ -50,7 +49,6 @@
      &            NLAGBDY  ,NUMLL    ,NPSURF   ,LBIDIR   ,NAPLAT   ,
      &            NCOMBFLEN,LOCKIO
       USE YOMIO    , ONLY : NPPBUFLEN,NPPFILES ,LPPTSF
-      USE YOMMPAUX , ONLY : TIMARI   ,TIMCOM
 
       implicit logical (l)
 #include "nampar1.h"
@@ -148,12 +146,6 @@
 
       write(iu,'('' NCOMBFLEN  '',I12)') ncombflen
 
-!     Initialize timers
-!     -----------------
-      do ji=1,jpcomtim
-        timari(ji) = 0.0
-        timcom(ji) = 0.0
-      enddo
 
       return
       end

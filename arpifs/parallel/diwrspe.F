@@ -7,7 +7,7 @@
       USE YOMMPG   , ONLY : NPOSSP
       USE YOMTAG   , ONLY : MTAGDISTSP
       USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPRINTLEV
+      USE YOMCT0   , ONLY : NPROC    ,NPRTRW   ,NPRINTLEV
       USE YOMMPI   , ONLY : MREALT
 
 #ifdef DOC
@@ -92,10 +92,10 @@
 
 !     receive spectral field
 
-        DO JA=1,NPROCA
+        DO JA=1,NPRTRW
           ILEN = NPOSSP(JA+1)-NPOSSP(JA)
           IF ( ILEN.GT.0 ) THEN
-            ISND = (IBSET-1)*NPROCA + JA
+            CALL SET2PE(ISND,0,0,JA,IBSET)
             ITAG=MTAGDISTSP+(IPARAM*NFLEVG+ILEVEL)*NPROC+ISND
             IF (ISND.NE.MYPROC) THEN
               CALL MPE_RECV(PSPEC(NPOSSP(JA)),ILEN,MREALT,

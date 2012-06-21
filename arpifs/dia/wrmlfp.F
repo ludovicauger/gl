@@ -43,19 +43,19 @@
 !     ------------------------------------------------------------------
 
       USE YOMMSC   , ONLY : NINTLEN
-      USE YOMMP    , ONLY : NPRCIDS  ,LSPLITOUT,MYPROC   ,MYSETA   ,
-     &            MYSETB   ,NSTROUT  ,NFLDOUT  ,NPROCM   ,NUMLL    ,
-     &            NPTRLL   ,NVMODIST ,NBSETSP
+      USE YOMMP    , ONLY : NPRCIDS  ,LSPLITOUT,MYPROC   ,MYSETV   ,
+     &            NSTROUT  ,NFLDOUT  ,MYSETW   ,NPROCM   ,NUMLL    ,
+     &            NPTRLL   ,NBSETLEV ,NVMODIST ,NBSETSP
       USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
       USE YOMTAG   , ONLY : MTAGDISTSP
       USE YOMMPI   , ONLY : MREALT
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMCT0   , ONLY : CTYPE    ,LFPART2  ,NCONF    ,NSTOP    ,
-     &            NPROC    ,NPROCA   ,LFDBOP   ,LIOGAUX  ,LOBSC1   ,
+     &            NPROC    ,NPRTRW   ,LFDBOP   ,LIOGAUX  ,LOBSC1   ,
      &            LMESSP
       USE YOMCT3   , ONLY : NSTEP
-      USE YOMDIM   , ONLY : NPROMA   ,NSPEC2   ,NUMP     ,LGPL     ,
-     &            LGPI     ,LGPA     ,LGPO3    ,LSPQ     ,NFPAUXB  ,
+      USE YOMDIM   , ONLY : NPROMA   ,NSPEC2   ,NUMP     ,LGPO3    ,
+     &            LGPL     ,LGPI     ,LGPA     ,LSPQ     ,NFPAUXB  ,
      &            NFPSPA   ,NFPSPD   ,NFPPHYB  ,NFPDYNB
       USE YOMDYN   , ONLY : NLOSP    ,TSTEP
       USE YOMPHY   , ONLY : LMPHYS
@@ -64,7 +64,7 @@
      &            CFNAN    ,CFNGR    ,CFNIN    ,CFNDEP   ,CFNBGV   ,
      &            CFNCGL   ,LINC     ,NFDBREF  ,NLPATH
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-      USE YOMGEM   , ONLY : NLOEN    ,NGPTOT
+      USE YOMGEM   , ONLY : NGPTOT
       USE YOMVAR   , ONLY : NSIM4D   ,MCGLVEC  ,MBGVEC   ,LTRREF   ,
      &            LMADIA   ,LTWANA   ,LTWGRA   ,LTWINC   ,LTWBGV   ,
      &            LTWCGL
@@ -89,7 +89,7 @@
      &            NGRBSWL4 ,NGRBCSF  ,NGRBLSF  ,NGRBFAL  ,NGRBFSR  ,
      &            NGRBFLSR ,NGRBCLWC ,NGRBCIWC ,NGRBCC   ,
      &            NGRB149  ,NGRB150  ,NGRB153  ,NGRB154  ,NGRB159  ,
-     &            NGRB189  ,NGRB194  ,NGRB241  ,NGRB242  ,NGRB249
+     &            NGRB189  ,NGRB241  ,NGRB242  ,NGRB249
       USE YOMCST   , ONLY : RDAY     ,RG
       USE YOMNMIA  , ONLY : NVMODT   ,NTIDL    ,NTIDMAX  ,LNMIRQ   ,
      &            LEXTIDE
@@ -313,10 +313,10 @@
       LLWWND = .FALSE.
       LLSHUM = .FALSE.
       LLRHUM = .FALSE.
+      LLO3   = .FALSE.
       LLIWC  = .FALSE.
       LLCLWC = .FALSE.
       LLCC   = .FALSE.
-      LLO3   = .FALSE.
       LLSP   = .FALSE.
       LLEXT207 = .FALSE.
       LLEXT208 = .FALSE.
@@ -1235,7 +1235,7 @@
 ! For each of the spectral fields contained in my processor, send them
 ! to the respective output processor
 
-      ILEVLC = NUMLL(MYSETB)
+      ILEVLC = NUMLL(MYSETV)
       
       IF( LSPLITOUT )THEN
         IF( NFLDOUT.EQ.0 )THEN
@@ -1291,7 +1291,7 @@
 
 !     Fill send buffer
 
-          IF( IBSET.EQ.MYSETB )THEN
+          IF( IBSET.EQ.MYSETV )THEN
             DO J=1,ISPEC2
               ZFPDAT1(J)=ZPTRFLD(J)
             ENDDO
@@ -1349,10 +1349,10 @@
 
 !      Receive spectral field
 
-            DO JA=1,NPROCA
+            DO JA=1,NPRTRW
               ILEN = NPOSSP(JA+1)-NPOSSP(JA)
               IF( ILEN.GT.0 .AND. NPROC.GT.1 ) THEN
-                IRCV = (IBSET-1) * NPROCA + JA
+                CALL SET2PE(IRCV,0,0,JA,IBSET)
                 ITAG = MTAGDISTSP+(IPARAMO*NFPLEV+ILEVELO)*NPROC+IRCV
                 CALL MPE_RECV(ZFPDAT1(NPOSSP(JA)),ILEN,MREALT,
      &           NPRCIDS(IRCV),ITAG,0,0,
@@ -1457,7 +1457,7 @@
           CALL COMTIDE(TIDE,-1)
         ENDIF
         LLWRITETIDAL=.NOT.LMESSP.OR.
-     &   (LMESSP.AND.NPROCM(1).EQ.MYSETA.AND.NVMODIST(1,MYSETB).EQ.1)
+     &   (LMESSP.AND.NPROCM(1).EQ.MYSETW.AND.NVMODIST(1,MYSETV).EQ.1)
         IF(LNMIRQ.AND.LEXTIDE.AND.LLWRITETIDAL) THEN
 
           CLBL0 = 'TIDE'
@@ -1677,7 +1677,7 @@
      &         (ICODE.EQ.NGRBTCWV).OR.(ICODE.EQ.NGRBTCO3).OR.
      &         (ICODE.EQ.NGRB149).OR.(ICODE.EQ.NGRB150).OR.
      &         (ICODE.EQ.NGRB153).OR.(ICODE.EQ.NGRB154).OR.
-     &         (ICODE.EQ.NGRB159).OR.(ICODE.EQ.NGRB194).OR.
+     &         (ICODE.EQ.NGRB159).OR.(ICODE.EQ.194).OR.
      &         (ICODE.EQ.NGRB241).OR.(ICODE.EQ.NGRB242).OR.
      &         (ICODE.EQ.NGRB249).OR.(ICODE.EQ.NGRB189).OR.
      &         (ICODE.LE.119)) THEN

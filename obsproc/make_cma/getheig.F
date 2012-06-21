@@ -1,7 +1,8 @@
       SUBROUTINE GETHEIG(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
      &                   KFLPOS,KSBPOS,
      &                   KN,PVALUES,KDIM1,KDIM2,
-     &                   LDQC,LDBIAS,KOFFSET,PHEIG,KHEFLG  )
+     &                   LDQC,LDBIAS,KOFFSET,
+     &                   PHEIG,KHEFLG,LDBIASCVT)
 
 !**** SUBROUTINE GETHEIG - GET HEIGHT AND ITS FLAG
 
@@ -18,23 +19,25 @@
 !        CALL GETHEIG(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
 !                     KFLPOS,KSBPOS,
 !                     KN,PVALUES,KDIM1,KDIM2,
-!                     LDQC,LDBIAS,KOFFSET,PHEIG,KHEFLG  )
+!                     LDQC,LDBIAS,KOFFSET,
+!                     PHEIG,KHEFLG,LDBIASCVT)
 !     WHERE:
-!            KBOBTYP = BUFR OBS. TYPE
-!            KBCDTYP = BUFR CODE TYPE
-!            KBOTSQNO= BUFR OBS. TYPE SQ. NO.
-!            KFLPOS  = FLAG POS.
-!            KSBPOS  = SUB. VALUES POS.
-!            KN      = BUFR REPORT SQ. NO.  
-!            KBCDSQNO= BUFR CODE TYPE SQ. NO.
-!            PVALUES = EXPANDED VALUES
-!            KDIM1   = DIMENSION 1
-!            KDIM2   = DIMENSION 2
-!            LDQC    = QC INDICATOR
-!            LDBIAS  = BIAS CORRECTION IND.
-!            KOFFSET = LOOKUP TABLE OFFSET
-!            PHEIG   = HEIGHT
-!            KHEFLG  = HEIGHT FLAG
+!            KBOBTYP  = BUFR OBS. TYPE
+!            KBCDTYP  = BUFR CODE TYPE
+!            KBOTSQNO = BUFR OBS. TYPE SQ. NO.
+!            KFLPOS   = FLAG POS.
+!            KSBPOS   = SUB. VALUES POS.
+!            KN       = BUFR REPORT SQ. NO.  
+!            KBCDSQNO = BUFR CODE TYPE SQ. NO.
+!            PVALUES  = EXPANDED VALUES
+!            KDIM1    = DIMENSION 1
+!            KDIM2    = DIMENSION 2
+!            LDQC     = QC INDICATOR
+!            LDBIAS   = BIAS CORRECTION IND.
+!            KOFFSET  = LOOKUP TABLE OFFSET
+!            PHEIG    = HEIGHT
+!            KHEFLG   = HEIGHT FLAG
+!            LDBIASCVT= HEIGHT FLAG
 
 !        GETHEIG IS CALLED BY SUBROUTINE
 
@@ -129,7 +132,7 @@
      &   KN,PVALUES,KDIM1,KDIM2,
      &   LDQC,LDBIAS,
      &   IHEIP ,
-     &   ZHEIG ,IHEFLG)
+     &   ZHEIG ,IHEFLG,LDBIASCVT)
         PHEIG  = ZHEIG
         KHEFLG = IHEFLG
 !*

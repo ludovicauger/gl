@@ -8,7 +8,8 @@
      &            INCREMENTAL_RUN,CANARI_RUN,WRITE_IFS,WRITE_MAP,
      &            USE_NEWCMAIO, USE_NEWBUFRIO, SYNC_WRITE, SYNC_READ,
      &            OBSMAP_WRITE, OBSMAP_READ,
-     &            SYNC_TIMESLOTS, WRITE_ZERO_BUFR
+     &            SYNC_TIMESLOTS, WRITE_ZERO_BUFR,
+     &            FINTRAJ_ECMA
       USE YOMPARALLEL, ONLY : LBARRIER ,LMERGE
       USE YOMSEQNO , ONLY : L_CMP_SEQNO_LIST
       USE strhandler, only : toupper
@@ -78,6 +79,8 @@
          SYNC_TIMESLOTS = boolean_value
       case ('WRITE_ZERO_BUFR')
          WRITE_ZERO_BUFR = boolean_value
+      case ('FINTRAJ_ECMA')
+         FINTRAJ_ECMA = boolean_value
       case default
          write(log_io,*)
      $        'BOOL_SETPARAM_OBSORT: Unrecognized variable "'//

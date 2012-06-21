@@ -107,7 +107,7 @@
 !        ZE(1)=1.
 !        DO 125 J1=2,KN
 !        IN=J1-1
-!        ZE(J1)=FLOAT(IN)/SQRT(FLOAT((2*IN-1)*(2*IN+1)))
+!        ZE(J1)=REAL(IN)/SQRT(REAL((2*IN-1)*(2*IN+1)))
 !125     CONTINUE
 !        CALL IMTQL2(KN,KN,ZD,ZE,ZZ,IER)
 !        IF(IER.NE.0)THEN
