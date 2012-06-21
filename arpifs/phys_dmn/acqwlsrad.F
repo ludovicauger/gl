@@ -176,7 +176,7 @@
 !     Snow option dependent computations.
 
           IF (LNEIGE) THEN
-            ZDELTA=CVMGT(0.,1.,(RTT-PT5(JLON,JLEV)).LT.0.)
+            ZDELTA=MAX(0.,SIGN(1.,RTT-PT5(JLON,JLEV) ))
           ELSE
             ZDELTA=0.
           ENDIF
@@ -232,7 +232,7 @@
 !     Snow option dependent computations.
 
             IF (LNEIGE) THEN
-              ZDELTA=CVMGT(0.,1.,(RTT-ZTW5(JLON,JLEV,JIT-JJ)).LT.0.)
+              ZDELTA=MAX(0.,SIGN(1.,RTT-ZTW5(JLON,JLEV,JIT-JJ) ))
             ELSE
               ZDELTA=0.
             ENDIF
@@ -412,8 +412,10 @@
         ZQWI(JLON)=0.
         ZZLH(JLON)=0.
         ZCP(JLON)=0.
+      ENDDO  
 
-        DO JLEV=KTDIA,KLEV
+      DO JLEV=KTDIA,KLEV
+        DO JLON=KIDIA,KFDIA
           ZPOID(JLON,JLEV)=0.
           ZTW(JLON,JLEV)=0.
           ZPQW(JLON,JLEV)=0.
@@ -559,9 +561,9 @@
 
             IF (LNEIGE) THEN
               IF (JIT.EQ.1) THEN
-                ZDELTA=CVMGT(0.,1.,(RTT-ZTW15(JLON,JLEV)).LT.0.)
+                ZDELTA=MAX(0.,SIGN(1.,RTT-ZTW15(JLON,JLEV) ))
               ELSE
-                ZDELTA=CVMGT(0.,1.,(RTT-ZTW5(JLON,JLEV,JIT-JJ)).LT.0.)
+                ZDELTA=MAX(0.,SIGN(1.,RTT-ZTW5(JLON,JLEV,JIT-JJ) ))
               ENDIF
             ELSE
               ZDELTA=0.
@@ -792,7 +794,7 @@
 !     SNOW OPTION DEPENDENT COMPUTATIONS.
 
           IF (LNEIGE) THEN
-            ZDELTA=CVMGT(0.,1.,(RTT-PT5(JLON,JLEV)).LT.0.)
+            ZDELTA=MAX(0.,SIGN(1.,RTT-PT5(JLON,JLEV) ))
           ELSE
             ZDELTA=0.
           ENDIF

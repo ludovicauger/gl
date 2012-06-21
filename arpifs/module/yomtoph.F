@@ -10,9 +10,9 @@
 !              NTXXXX : Corresponding level in standard atmosphere
 
 !       ETQSAT,ETDIFU,ETCOEF,ETDRAG,ETCVIM,ETPLUI,ETRADI,ETNEBU
-!       ETOZON,ETDRME
+!       ETOZON,ETDRME,ETCOEFE
 !       NTQSAT,NTDIFU,NTCOEF,NTDRAG,NTCVIM,NTPLUI,NTRADI,NTNEBU
-!       NTOZON,NTDRME
+!       NTOZON,NTDRME,NTCOEFE
 
 !     Constants for Mesospheric drag parameterization
 
@@ -38,6 +38,7 @@
       INTEGER NTNEBU 
       INTEGER NTOZON 
       INTEGER NTDRME 
+      INTEGER NTCOEFE
       REAL ETQSAT 
       REAL ETDIFU 
       REAL ETCOEF 
@@ -48,6 +49,7 @@
       REAL ETNEBU 
       REAL ETOZON 
       REAL ETDRME 
+      REAL ETCOEFE
       REAL XDRMUK 
       REAL XDRMUP 
       REAL XDRMTK 

@@ -6,10 +6,11 @@
 !****   QACVEG : Contient les variables controlant l'analyse de
 !****   ------   surface associee a ISBA
 !****
-!****   Auteur : D. Giard  03/94
-!****      Mod : E. Bazile 01/97 Retrait du biais moyen de temperature
-!****                            et/ou d'humidite
-!****            D. Giard  06/97 Differents rappels clim.
+!****   Auteur : D. Giard    03/94
+!****      Mod : E. Bazile   01/97 Retrait du biais moyen de temperature
+!****                               et/ou d'humidite
+!****            D. Giard    06/97 Differents rappels clim.
+!****            F.Taillefer 02/98 Transfert RINCW et RBIAx dans GPPBUF
 !****--------------------------------------------------------------------------
 
 ! coefficients definissant la dependance des coefficients d'interpolation
@@ -55,13 +56,13 @@
 ! coefficients pour le retrait du biais de T2m et Hu2m
 !     SCOEFT , SCOEFH : =0. pas de retrait / =1. increment mis a zero
 
-! champs d'increments pour le lissage
+! champs d'increments pour le lissage (transfert dans GPPBUF de RINCW)
 !     RINCW(jrof,j)  j=1/2/3 pour reseau courant - 06h/12h/18h
 !     CINCW(j) : nom des champs d'increments dans les fichiers ARPEGE
 
 ! biais moyen
-!     RBIAT(jrof) : biais moyen de temperature
-!     RBIAH(jrof) : biais moyen d'humidite
+!     RBIAT(jrof) : biais moyen de temperature }  tableaux supprimes et mis dans
+!     RBIAH(jrof) : biais moyen d'humidite     }   GPPBUF (adresse: MCANRI0)
 
 ! reglage du rappel clim
 !     RCLIMTS : coef. multiplicateur de RCLIMCA pour Ts
@@ -72,10 +73,6 @@
 !     RCLIMV  : coef. multiplicateur sur desert pour Ws, Wp
 
 !****--------------------------------------------------------------------------
-      CHARACTER*16 CINCW(3) 
-      REAL,ALLOCATABLE:: RINCW(:,:) 
-      REAL,ALLOCATABLE:: RBIAT(:) 
-      REAL,ALLOCATABLE:: RBIAH(:) 
       REAL VGAT1(24) 
       REAL VGAT2(24) 
       REAL VGAT3(24) 

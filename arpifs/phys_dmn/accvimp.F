@@ -4,7 +4,7 @@
      &                    PALPH,PAPHI,PAPHIF,PAPRS,PAPRSF,PCP,PCVGQ,
      &                    PDELP,PLNPR,PQ,PQW,PR,PRDELP,PT,PTW,PU,PV,
 ! - INPUT  1D .
-     &                    PQS,PTS,
+     &                    PQS,PTS,PTAUX,
 ! - OUTPUT 2D .
      &                    PDIFCQ,PDIFCS,PFPLCL,PFPLCN,PSTRCU,PSTRCV,
      &                    KNLAB,
@@ -85,6 +85,7 @@
 ! - 1D (DIAGNOSTIQUE) .
 
 ! PQS        : HUMIDITE SPECIFIQUE DE SURFACE.
+! PTAUX      : TEMPS CARACTERISTIQUE DE LA CAPE.
 
 !-----------------------------------------------------------------------
 
@@ -156,11 +157,16 @@
 !        96-12, Entrainement de la qte de mvt horizontale - L. Gerard
 !        96-09, Seuil (SCO) pour schema stat. nuages -  J.L. Ricard
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
-
+!        97-12, Entr. qte mvt horiz (avec grad p vertical) - L. Gerard
+!        98-01, Evaporation sous cle LCVEVAP - J.M. Piriou.
+!        98-01, Interface d'appel aux downdrafts - J.M. Piriou.
+!        98-03, Decommente appel dndraft + arg manquant CDLOCK - L.G.
+!        98-03, Fermeture en CAPE (LCAPE) - E. Bazile.
 !-----------------------------------------------------------------------
 
 
-      USE YOMPHY   , ONLY : NBITER   ,NDPSFI   ,LNEIGE
+      USE YOMPHY   , ONLY : NBITER   ,NDPSFI   ,LNEIGE   ,LCVDD    ,
+     &            LCVEVAP  ,LCAPE
       USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,
      &            RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,
      &            RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,
@@ -182,6 +188,7 @@
      &    ,PQS(KLON),PTS(KLON),PDIFCQ(KLON,0:KLEV),PDIFCS(KLON,0:KLEV)
      &    ,PFPLCL(KLON,0:KLEV),PFPLCN(KLON,0:KLEV),PSTRCU(KLON,0:KLEV)
      &    ,PSTRCV(KLON,0:KLEV),PDIFTQ(KLON,0:KLEV),PDIFTS(KLON,0:KLEV)
+     &    ,PTAUX(KLON)
       INTEGER KNLAB(KLON,KLEV),KNND(KLON)
       REAL ZBET(KLON,KLEV)
      &    ,ZDSE(KLON,KLEV),ZFORM(KLON,0:KLEV),ZFQSC(KLON,KLEV)
@@ -197,6 +204,7 @@
      &    ,ZS1(KLON),ZS2(KLON),ZS3(KLON),ZS4(KLON),ZS5(KLON)
      &    ,ZS6(KLON),ZS7(KLON),ZS8(KLON),ZS9(KLON),ZS10(KLON)
      &    ,ZS11(KLON),ZS12(KLON),ZS13(KLON),ZS14(KLON)
+     &    ,ZS15(KLON),ZS16(KLON)
      &    ,ZTB(KLON),ZTN(KLON)
 
 #include "fcttrm.h"
@@ -239,6 +247,7 @@
       ZEPS2=1.E+01
       ZEPS3=1.E-01
       ZEPS4=1.E-06
+      ZEPSO=1.E-11
 
       ZARLII=0.004
 
@@ -466,6 +475,7 @@
         ZHCMH(JLON)=0.
         ZFORM(JLON,KLEV)=0.
         ZFMDQ(JLON)=0.
+        ZFMDS(JLON)=0.
         ZICVG(JLON)=PDELP(JLON,KLEV)*PCVGQ(JLON,KLEV)*ZLHE(JLON,KLEV)
 
 ! -TEMPORAIRES 2D: VALEUR A LA SURFACE:
@@ -510,6 +520,12 @@
 !            : WEIGHTED INTEGRAL OF (1-BETA)*Uaverage then K*UC0
 ! ZS14      : INTEGRALE PONDEREE DE (1-BETA)*Vmoyenne puis K*VC0
 !            : WEIGHTED INTEGRAL OF (1-BETA)*Vaverage then K*VC0
+! ZS15      : LA CAPE.
+!            : CONDITIONAL AVAILABLE POTENTIAL ENERGY
+! ZS16      : TRANSPORT VERTICAL DE "S" DANS LA PARTIE CLAIRE 
+!            CREE PAR LE NUAGE (LCAPE)
+!             : VERTICAL TRANSPORT OF "S" IN THE ENVIRONMENT CREATED
+!            BY THE CLOUD (LCAPE)
 
         ZS1(JLON)=0.
         ZS2(JLON)=0.
@@ -525,6 +541,8 @@
         ZS12(JLON)=0.
         ZS13(JLON)=0.
         ZS14(JLON)=0.
+        ZS15(JLON)=0.
+        ZS16(JLON)=0.
       ENDDO
 
 !*
@@ -574,19 +592,19 @@
           ZLB(JLON)=ZLN(JLON)*(1.-ZMIX)
 
 ! ENTRAINEMENT DE LA VITESSE HORIZONTALE:
-! ZMIXV SERA POSITIF PAR SA DEFINITION:
-! AUSSI GARANTIR QU'IL SOIT <1 
+! NOUVELLE PARAMETRISATION (KERSHAW & GREGORY).
+! MOMENTUM ENTRAINMENT:
+! NEW PARAMETERIZATION (KERSHAW & GREGORY).
 
-          ZMIXV=MAX(ZEPS4,TRENTRV)*ZENTR
-     &     *(PAPHIF(JLON,JLEV)-PAPHIF(JLON,JLEV+1))
-          ZMIXV=ZMIXV/(1.+ZMIXV)
-          ZBET(JLON,JLEV)=ZBET(JLON,JLEV+1)*(1.-ZMIXV)
+          ZBET(JLON,JLEV)=ZBET(JLON,JLEV+1)*(1.-ZMIX)
           ZUM(JLON,JLEV)=ZUM(JLON,JLEV+1)
-     &     +ZMIXV*(PU(JLON,JLEV+1)-ZUM(JLON,JLEV+1))/(1.-ZBET(JLON,
-     &  JLEV))
+     &         +(ZMIX*(PU(JLON,JLEV+1)-ZUM(JLON,JLEV+1))
+     &         +TRENTRV*(PU(JLON,JLEV)-PU(JLON,JLEV+1)))
+     &         / (1.-ZBET(JLON,JLEV))
           ZVM(JLON,JLEV)=ZVM(JLON,JLEV+1)
-     &     +ZMIXV*(PV(JLON,JLEV+1)-ZVM(JLON,JLEV+1))/(1.-ZBET(JLON,
-     &  JLEV))
+     &         +(ZMIX*(PV(JLON,JLEV+1)-ZVM(JLON,JLEV+1))
+     &         +TRENTRV*(PV(JLON,JLEV)-PV(JLON,JLEV+1)))
+     &         /(1.-ZBET(JLON,JLEV))
 
 !     COEFFICIENTS DE L'HYDROSTATIQUE DU PROFIL NUAGEUX.
 !     HYDROSTATIC COEFFICIENTS FOR THE CLOUD PROFILE.
@@ -710,8 +728,11 @@
      &     -PR(JLON,JLEV)*PT(JLON,JLEV)
           ZICVGL=PDELP(JLON,JLEV)*PCVGQ(JLON,JLEV)*ZLHE(JLON,JLEV)
           ZKUO2=ZS1(JLON)+ZICVGL+ZICVG(JLON)
-          KNLAB(JLON,JLEV)=NINT(MAX(0.,-SIGN(1.,-ZKUO1))
-     &     *MAX(0.,-SIGN(1.,-ZKUO2)))
+          KNLAB(JLON,JLEV)=NINT(MAX(0.,-SIGN(1.,-ZKUO1)))
+          IF (.NOT.LCAPE) THEN
+             KNLAB(JLON,JLEV) = KNLAB(JLON,JLEV) *
+     &                          NINT(MAX(0.,-SIGN(1.,-ZKUO2)))
+          END IF
           KNLAB(JLON,JLEV+1)=MAX(KNLAB(JLON,JLEV+1),KNLAB(JLON,JLEV))
 
 !     EN CAS DE NUAGE PLUS "FROID" QUE L'ENVIRONEMENT ON REEGALISE
@@ -760,10 +781,21 @@
 !     SOMMATIONS.
 !     SUMMATIONS.
 
+          ZS15(JLON)=ZS15(JLON)+KNLAB(JLON,JLEV+1)*PLNPR(JLON,JLEV+1)
+     &      *( ZTB(JLON)*(1.-ZLB(JLON)+RETV*ZQB(JLON))
+     &      -  PT(JLON,JLEV+1)*(1.+RETV*PQ(JLON,JLEV+1)) )
           ZFMDQL=0.5*ZFORM(JLON,JLEV)*(PQ(JLON,JLEV+1)-PQ(JLON,JLEV))
+          ZFMDSL=0.5*ZFORM(JLON,JLEV)*
+     &               (ZDSE(JLON,JLEV+1)-ZDSE(JLON,JLEV))
           ZS6(JLON)=ZS6(JLON)+KNLAB(JLON,JLEV+1)*(ZFMDQL+ZFMDQ(JLON))
      &     *ZLHE(JLON,JLEV+1)
+          ZS16(JLON)= ZS16(JLON) - KNLAB(JLON,JLEV+1) * (
+     &     (1.+RETV*PQ(JLON,JLEV+1))/PCP(JLON,JLEV+1)*
+     &     (ZFMDSL+ZFMDS(JLON)) + RETV * PT(JLON,JLEV+1) *
+     &     (ZFMDQL+ZFMDQ(JLON)) ) *
+     &     PRDELP(JLON,JLEV+1) * PLNPR(JLON,JLEV+1)
           ZFMDQ(JLON)=ZFMDQL
+          ZFMDS(JLON)=ZFMDSL
           ZS1(JLON)=ZS1(JLON)+KNLAB(JLON,JLEV+1)*ZICVG(JLON)
           ZICVG(JLON)=ZICVGL
           ZS5(JLON)=ZS5(JLON)+KNLAB(JLON,JLEV)*(PAPHIF(JLON,JLEV)
@@ -817,10 +849,18 @@
 
 
         DO JLON=KIDIA,KFDIA
-          ZALF(JLON)=(TSPHY*MAX(0.,ZS1(JLON))/MAX(ZEPS1,ZS6(JLON)))
-     &     *MAX(0.,SIGN(1.,ZS6(JLON)-ZEPS1))
+          IF (LCAPE) THEN
+            ZALF(JLON)=TSPHY*MAX(0.,ZS15(JLON))/MAX(ZEPS4,ZS16(JLON))
+     &            *MAX(0.,SIGN(1.,ZS16(JLON)-ZEPS4))
+     &            /MAX(PTAUX(JLON),ZEPSO)
+          ELSE
+            ZALF(JLON)=(TSPHY*MAX(0.,ZS1(JLON))/MAX(ZEPS1,ZS6(JLON)))
+     &            *MAX(0.,SIGN(1.,ZS6(JLON)-ZEPS1))
+          ENDIF
           ZS6(JLON)=0.
           ZS5(JLON)=0.
+          ZS15(JLON)=0.
+          ZS16(JLON)=0.
         ENDDO
 
 !*
@@ -1177,13 +1217,14 @@
 !     EVAPORATION DES PRECIPITATIONS DANS LES COUCHES SOUS-NUAGEUSES.
 !     EVAPORATION OF PRECIPITATIONS IN SUB-CLOUD LAYERS.
 
-            ZECORQ=(1-KNLAB(JLON,JLEV))*ZALFS(JLON)*MAX(0.,ZQDN(JLON,
-     &       JLEV)
-     &       -PQ(JLON,JLEV))
-            PFPLCL(JLON,JLEV)=MAX(0.,PFPLCL(JLON,JLEV)-ZPOID(JLON,JLEV)
-     &       *ZECORQ*(1.-ZSNP(JLON,JLEV)))
-            PFPLCN(JLON,JLEV)=MAX(0.,PFPLCN(JLON,JLEV)-ZPOID(JLON,JLEV)
-     &       *ZECORQ*ZSNP(JLON,JLEV))
+            IF(LCVEVAP) THEN
+              ZECORQ=(1-KNLAB(JLON,JLEV))*ZALFS(JLON)
+     &         *MAX(0.,ZQDN(JLON,JLEV)-PQ(JLON,JLEV))
+              PFPLCL(JLON,JLEV)=MAX(0.,PFPLCL(JLON,JLEV)
+     &         -ZPOID(JLON,JLEV)*ZECORQ*(1.-ZSNP(JLON,JLEV)))
+              PFPLCN(JLON,JLEV)=MAX(0.,PFPLCN(JLON,JLEV)
+     &         -ZPOID(JLON,JLEV)*ZECORQ*ZSNP(JLON,JLEV))
+            ENDIF
           ENDDO
         ENDDO
 
@@ -1209,7 +1250,23 @@
 
 !*
 !     ------------------------------------------------------------------
-!     X - DANS LE CAS OU NDPSFI EST EGAL A UN ON VA MODIFIER A
+!     X - APPEL DES DOWNDRAFTS.
+!         CALL TO DOWNDRAFT COMPUTATION.
+!
+
+        IF(LCVDD) THEN
+          CALL ACCVIMPD( KIDIA,KFDIA,KLON,ITOP,KLEV,
+     &         KNLAB,
+     &         PALPH,PAPHIF,PAPRS,PAPRSF,PCP,
+     &         PDELP,PLNPR,PQ,PQW,PR,PRDELP,PT,PTW,PU,PV,
+     &         ZDSE,ZLHE,ZPOID,ZSNP,ZZLHP,ZLHSB,
+     &         PDIFCQ,PDIFCS,PFPLCL,PFPLCN,PSTRCU,PSTRCV,
+     &         'ACCVIMPD')
+        ENDIF
+
+!*
+!     ------------------------------------------------------------------
+!     XI - DANS LE CAS OU NDPSFI EST EGAL A UN ON VA MODIFIER A
 !     POSTERIORI LES FLUX DIFFUSIFS TURBULENTS Q ET S POUR RESPECTER ET
 !     LA CONDITION A LA LIMITE EN SURFACE ET UNE REPARTITION RAISONNABLE
 !     SUR LA VERTICALE DE LA CORRECTION, CETTE DERNIERE ETANT PRISE

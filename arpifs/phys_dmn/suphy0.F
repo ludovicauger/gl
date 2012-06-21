@@ -53,6 +53,10 @@
 !        Modified by J.L. Ricard : seuil (SCO) sur les precip. conv. 
 !                                  modif de la turbulence residuelle
 !        Modified by J.M. Piriou: 97-08-21 (introduce Xu-Randall cloudiness).
+!        Modified by J.M. Piriou: 98-02-11 (introduce downdrafts tuning parameters).
+!        Modified by M. Deque   : 97-10-21 (introduce GWD lift).
+!        Modified by M. Deque   : 98-02-21 (new mixing length profile).
+!        Modified by J.M. Piriou: 98-03-10 (introduce GRCVPP)
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULNAM
@@ -60,11 +64,14 @@
       USE YOMPHY0  , ONLY : TYM      ,LRDSPIL  ,NPCLO1   ,NPCLO2   ,
      &            AERCS1   ,AERCS3   ,AERCS5   ,ALMAV    ,BEDIFV   ,
      &            EADPHC   ,ECMNP    ,EDB      ,EDC      ,EDD      ,
-     &            EVAP     ,FONT     ,GALP     ,GCCSV    ,GWDAMP   ,
-     &            GWDBC    ,GWDCCO   ,GWDCD    ,GWDSE    ,HOBST    ,
+     &            EVAP     ,FONT     ,GALP     ,GCCSV    ,GDDEVA   ,
+     &            GDDSDE   ,GRCVPP   ,GWDAMP   ,
+     &            GWDBC    ,GWDCCO   ,GWDCD    ,GWDLT    ,AHCLPV   ,
+     &            GWDSE    ,HOBST    ,
      &            HUCOE    ,HUCOE2   ,HUTIL    ,QSMIN    ,QSNEBC   ,
      &            QSNEBS   ,QSSUSC   ,QSSUSS   ,QXRAL    ,QXRDEL   ,
-     &            QXRR     ,REVGSL   ,SCDW     ,SCFF     ,SCO      ,
+     &            QXRR     ,REVGSL   ,RTCAPE   ,SCDW     ,SCFF     ,
+     &            SCO      ,
      &            SECHC    ,SENSL    ,SEXPC    ,SGAMMA   ,SKDET    ,
      &            SMC0     ,SNNBCO   ,SPNBCO   ,SPNCPP   ,SSCTOP   ,
      &            SSEVV    ,SXNBCO   ,TCA      ,TCT      ,TCW      ,
@@ -96,10 +103,14 @@
       FONT=2.4E+04
       GALP=0.53
       GCCSV=1.
+      GDDEVA=0.5
+      GDDSDE=0.5
+      GRCVPP=1.
       GWDAMP=0.6
       GWDBC=2.
       GWDCCO=1.
       GWDCD=8.5
+      GWDLT=0.
       GWDSE=3.5E-03
       HOBST=3.
       HUCOE=2.3
@@ -118,6 +129,7 @@
       QXRDEL=0.49
       QXRR=0.25
       REVGSL=80.
+      RTCAPE=10800.
       SCDW=.4
       SCFF=100.
       SCO=0.
@@ -138,7 +150,7 @@
       TCW=8.E-4
       TENTR=5.E-06
       TENTRX=4.E-05
-      TRENTRV=1.
+      TRENTRV=0.
       TURB=1.
       TVF=1.
       TYM(1)=0.92
@@ -155,6 +167,7 @@
       VZ0CM=1.5E-04
       XNBMAX=1.
       LRDSPIL=.FALSE.
+      AHCLPV=1000.
 
 !        1.2 Modify default values according to LECMWF
 
@@ -187,6 +200,7 @@
      & ,'' SNNBCO = '',E10.4,/,'' SPNBCO = '',E10.4
      & ,'' SXNBCO = '',E10.4,'' HOBST = '',E10.4,'' NPCLO1 = '',I4
      & ,'' NPCLO2 = '',I4,'' REVGSL = '',E10.4,/
+     & ,'' RTCAPE= '',E10.4,/
      & ,'' UHDIFV = '',E10.4,'' VZ0CM = '',E10.4
      & ,'' XNBMAX = '',E10.4,'' GALP = '',E10.4,'' SENSL = '',E10.4
      & ,'' TCA = '',E10.4,/,'' TCT = '',E10.4,'' TCW = '',E10.4
@@ -196,30 +210,34 @@
      & ,'' USDMLT = '',E10.4,'' SCDW = '',E10.4
      & ,'' SCFF = '',E10.4,'' SECHC = '',E10.4,/
      & ,'' SEXPC = '',E10.4,'' SGAMMA = '',E10.4
-     & ,'' SKDET = '',E10.4,/
+     & ,'' SKDET = '',E10.4,'' GDDEVA = '',E10.4,'' GDDSDE = '',E10.4,/
      & ,'' SMC0 = '',E10.4,'' SSEVV = '',E10.4
      & ,'' LSUDW = '',L5,'' LSUPR = '',L5,/
      & ,'' GWDCCO = '',E10.4,'' EADPHC = '',E10.4
-     & ,'' HUCOE2 = '',E10.4,'' SPNCPP = '',E10.4
+     & ,'' HUCOE2 = '',E10.4,'' SPNCPP = '',E10.4,/
      & ,'' SSCTOP = '',E10.4,'' TENTR = '',E10.4,'' TENTRX = '',E10.4
-     & ,'' TRENTRV = '',E10.4,'' LRDSPIL = '',L1
+     & ,'' TRENTRV = '',E10.4,'' LRDSPIL = '',L1,'' GRCVPP = '',E10.4
      & )')
      & AERCS1,AERCS3,AERCS5,ALMAV,ECMNP,EDB,EDC,EDD,EVAP,FONT,GWDAMP,
      & GWDSE,GWDBC,GWDCD,
      & HUCOE,HUTIL,VCHRNK,VKARMN,SNNBCO,SPNBCO,SXNBCO,HOBST,
-     & NPCLO1,NPCLO2,REVGSL,UHDIFV,VZ0CM,XNBMAX,GALP,SENSL,TCA,TCT,TCW,
+     & NPCLO1,NPCLO2,REVGSL,RTCAPE,
+     & UHDIFV,VZ0CM,XNBMAX,GALP,SENSL,TCA,TCT,TCW,
      & TURB,TVF,TYM,QSMIN,BEDIFV,SCO,USDMLT,
      & SCDW,SCFF,SECHC,SEXPC,SGAMMA,
-     & SKDET,SMC0,SSEVV,LSUDW,LSUPR,GWDCCO,EADPHC,HUCOE2,SPNCPP,SSCTOP,
-     & TENTR,TENTRX,TRENTRV,LRDSPIL
+     & SKDET,GDDEVA,GDDSDE,SMC0,SSEVV,LSUDW,LSUPR,GWDCCO,EADPHC,
+     & HUCOE2,SPNCPP,SSCTOP,
+     & TENTR,TENTRX,TRENTRV,LRDSPIL,GRCVPP
       WRITE(UNIT=KULOUT,FMT='('' USUPRC = '',E10.4,'' USURIC = '',E10.4
      & ,'' QSNEBC = '',E10.4,'' QSNEBS = '',E10.4
      & ,'' QSSUSC = '',E10.4,'' QSSUSS = '',E10.4
      & ,'' GCCSV  = '',E10.4,/
      & ,'' QXRAL  = '',E10.4
-     & ,'' QXRDEL = '',E10.4,'' QXRR   = '',E10.4
+     & ,'' QXRDEL = '',E10.4,'' QXRR   = '',E10.4,/
+     & ,'' GWDLT  = '',E10.4,'' AHCLPV = '',E10.4
      &     )')
      & USUPRC,USURIC,QSNEBC,QSNEBS,QSSUSC,QSSUSS,GCCSV,QXRAL,QXRDEL,QXRR
+     & ,GWDLT,AHCLPV
 
 !     ------------------------------------------------------------------
 

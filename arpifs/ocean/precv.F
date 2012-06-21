@@ -53,7 +53,7 @@
 !*    1. Receive message
 !        ---------------
 
-      READ (cdpname) iter
+      READ (cdpname,*) iter
 
 !*    4. End of routine
 !        --------------

@@ -38,6 +38,8 @@
 !        M. HAMRUD     20/09/95 : NEW CMA- FILE FORMAT
 !        Ph. Caille    10/03/96 : CANARI adaptation to CMA file new format
 !        H. JARVINEN   15/07/96 : INTRODUCE SSM/I DATA
+!        F. VEERSE     13/11/97 : gestion speciale de NUPTRA (a ne pas 
+!                                 rentrer dans un cycle operationnel!)
 
 !     ------------------------------------------------------------------
 
@@ -144,16 +146,18 @@
 
       IF(LOBSC1.OR.NCONF.EQ.131) THEN
         IUPTRA = IDDR1(NCD1NUP)
-        IF(NUPTRA.NE.IUPTRA) THEN
+        IF(NUPTRA.NE.IUPTRA.and.nconf.eq.131) THEN
           WRITE(NULOUT,FMT='('' NUPTRA FROM NAMELIST = '',I2)') NUPTRA
           WRITE(NULOUT,FMT='('' NUPTRA FROM CMA      = '',I2)') IUPTRA
           NUPTRA=IUPTRA
           WRITE(NULOUT,FMT='('' THEN NUPTRA IS RESET = '',I2)') NUPTRA
         ENDIF
         IF(LOBSC1) THEN
-          NUPTRA=NUPTRA+1
-          WRITE(NULOUT,FMT='('' NUPTRA UPDATED -> NUPTRA : '',I2)')
-     &     NUPTRA
+!         NUPTRA=NUPTRA+1
+!         WRITE(NULOUT,FMT='('' NUPTRA UPDATED -> NUPTRA : '',I2)')
+!    &     NUPTRA
+          write(nulout,fmt='('' NUPTRA SET FROM NAMELIST : NUPTRA = '',
+     &                       I2)') NUPTRA
         ENDIF
       ENDIF
 

@@ -92,7 +92,9 @@
      &            MAPMOCV
       USE YOMGPUAB , ONLY : NSTAGUB
       USE YOMFHD   , ONLY : RFHDVR   ,RFHDDV   ,RFHDT    ,RFHDQ    ,
-     &            RFHDSV   ,RSCR     ,RFDAL
+     &            RSCR     ,RSCRV    ,RSCRT    ,RSCRQ    ,RSCRS    ,
+     &            RFDAL    ,RFVAL    ,RFTAL    ,RFQAL    ,RFSAL    ,
+     &            RFHDSV
       USE YOMMP    , ONLY : NUMPP    ,NUMXPP   ,NUMCPP   ,
      &            NUMTPP   ,NPROCM   ,NUMPROCGP,NPTRMS   ,NALLMS   ,
      &            NLATLS   ,NLATLE   ,NULTPP   ,NPTRLS   ,NPTRSV   ,
@@ -206,6 +208,7 @@
 !        Modified OCT 1996 by K. YESSAD: removal of variable uncentering.
 !        Modified OCT 1996 by K. TOLSTYKH: Fourier space horizontal diffusion
 !        Modified JUN 1997 by K. YESSAD: add missing deallocations.
+!        M.Tolstykh 11/12/97 : Bug correction
 
 !     ------------------------------------------------------------------
 
@@ -401,9 +404,17 @@
       IF (ALLOCATED(RDUVD)) DEALLOCATE(RDUVD)
       IF (ALLOCATED(RCORDIT)) DEALLOCATE(RCORDIT)
       IF (ALLOCATED(RFDAL)) DEALLOCATE(RFDAL)
+      IF (ALLOCATED(RFVAL)) DEALLOCATE(RFVAL)
+      IF (ALLOCATED(RFTAL)) DEALLOCATE(RFTAL)
+      IF (ALLOCATED(RFQAL)) DEALLOCATE(RFQAL)
+      IF (ALLOCATED(RFSAL)) DEALLOCATE(RFSAL)
       IF (ALLOCATED(RFHDVR)) DEALLOCATE(RFHDVR)
       IF (ALLOCATED(RFHDDV)) DEALLOCATE(RFHDDV)
       IF (ALLOCATED(RSCR)) DEALLOCATE(RSCR)
+      IF (ALLOCATED(RSCRV)) DEALLOCATE(RSCRV)
+      IF (ALLOCATED(RSCRT)) DEALLOCATE(RSCRT)
+      IF (ALLOCATED(RSCRQ)) DEALLOCATE(RSCRQ)
+      IF (ALLOCATED(RSCRS)) DEALLOCATE(RSCRS)
       IF (ALLOCATED(RFHDT)) DEALLOCATE(RFHDT)
       IF (ALLOCATED(RFHDQ)) DEALLOCATE(RFHDQ)
       IF (ALLOCATED(RFHDSV)) DEALLOCATE(RFHDSV)

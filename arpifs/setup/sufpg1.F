@@ -7,7 +7,7 @@
      &            LOUTPUT
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMDIM   , ONLY : NDGLG    ,NFLEVG   ,NSMAX    ,LGPQ     ,
-     &            NDLON    ,NDLUXG   ,NDGUXG   ,
+     &            NDLON    ,NDLUXG   ,NDGUXG   ,NMSMAX   ,
      &            LGPL     ,LGPI     ,LGPA     ,LGPQIN   ,LCLDPIN
       USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NRFP3S   ,NFPDOM   ,
      &            NFP3S    ,LFPSPEC
@@ -67,6 +67,7 @@
 !        9703   K.YESSAD: parallelisation of FULL-POS.
 !        970717 R. El Khatib (compute LFPOSHOR)
 !        Modified : 97-31-10 R. El Khatib (Modify default values)
+!        Modified : 98-03-17 P. Le Moigne (Non linear grid truncation)
 #endif
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
@@ -447,10 +448,8 @@
         ENDDO
         FPNLGINC = 1.         
 
-        Z1=(REAL(NLAT(1))-1.)/3.+ZEPS
-        Z2=(REAL(NLON(1))-1.)/3.+ZEPS
-        NFPMAX(1) = INT(Z1)
-        NMFPMAX   = INT(Z2)
+        NFPMAX(1) = NSMAX
+        NMFPMAX   = NMSMAX
 
         NFPROTEQ = NROTEQ
         FPLONR=ELONR*ZRDTODG
@@ -574,10 +573,10 @@
         IERR = IERR+1
         WRITE(NULERR,*)  ' NFPLEV BIGGER THAN PARAMETER JPMXLE'
       ENDIF
-      ZATOP=SNGL(FPVALH(0))
-      ZABOT=SNGL(FPVALH(NFPLEV))
-      ZBTOP=SNGL(FPVBH(0))
-      ZBBOT=SNGL(FPVBH(NFPLEV))
+      ZATOP=REAL(FPVALH(0))
+      ZABOT=REAL(FPVALH(NFPLEV))
+      ZBTOP=REAL(FPVBH(0))
+      ZBBOT=REAL(FPVBH(NFPLEV))
       IF ((ABS(ZABOT).GT.ZEPS).OR.
      &    (ABS(ZBTOP).GT.ZEPS).OR.(ABS(ZBBOT-1.).GT.ZEPS)) THEN
         IERR=IERR+1
@@ -720,8 +719,6 @@
      &      '' FPLON0 = '',E13.7,'' FPLAT0 = '',E13.7,'' FPRPK = '',
      &      E13.7,'' FPBETA = '',E13.7)')
      &      FPLX, FPLY, FPLONR,FPLATR,FPLON0,FPLAT0,FPRPK,FPBETA
-
-      WRITE(UNIT=NULOUT,FMT='('' LFPOSHOR = '',L2)') LFPOSHOR
 
       WRITE(UNIT=NULOUT,FMT='('' (J, NFPMAX) '')')
       WRITE(UNIT=NULOUT,FMT='(10('' ('',I2,I5,'')''))')

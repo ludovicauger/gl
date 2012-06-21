@@ -243,6 +243,7 @@
 !        97-11-17 calling radiation at the end (since it is adjoint
 !                 then at the beginning) due to changed cloudiness
 !                 parametrization - M. Janiskova
+!        98-01, code optimalization and cleaning - M. Janiskova
 
 !-----------------------------------------------------------------------
 
@@ -395,10 +396,16 @@
         DO JLON = KIDIA,KFDIA
           PDIFCQ5(JLON,JLEV) = 0.
           PDIFCS5(JLON,JLEV) = 0.
-          PDIFTQ5(JLON,JLEV) = 0.
           PDIFTS5(JLON,JLEV) = 0.
-          PFPLCL5(JLON,JLEV) = 0.
-          PFPLCN5(JLON,JLEV) = 0.
+
+          IF (.NOT.(LVDIFSP.AND.LCVRASP )) THEN
+            PDIFTQ5(JLON,JLEV) = 0.
+          ENDIF
+          IF (.NOT.(LRAYSP.AND.LCVRASP)) THEN
+            PFPLCL5(JLON,JLEV) = 0.
+            PFPLCN5(JLON,JLEV) = 0.
+          ENDIF
+
           PFPLSL5(JLON,JLEV) = 0.
           PFPLSN5(JLON,JLEV) = 0.
           PFCCQN5(JLON,JLEV) = 0.
@@ -465,8 +472,8 @@
 !     -------------------------------------------------------------------
 
       IF (LRAYSP) THEN
-        DO JLON=KIDIA,KFDIA
-          DO JLEV=KTDIA-1,KLEV
+        DO JLEV=KTDIA-1,KLEV
+          DO JLON=KIDIA,KFDIA
             ZFPLC5(JLON,JLEV)=PFPLCL5(JLON,JLEV)+PFPLCN5(JLON,JLEV)
           ENDDO
         ENDDO    
@@ -544,12 +551,9 @@
 !        COMPUTATION OF THE FLUXES
 
         CALL ACRADSAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,IJN,
-     &   PT5,PAPHI5,PAPHIF5,PAPRSF5,PQ5,PDELP5,
-     &   PRDELP5,ZFPLC5,
-     &   PT,PAPHI,PAPHIF,PAPRSF,PQ,PDELP,
-     &   PRDELP,ZFPLC,
-     &   ZALB,ZEMIS,PMU0,
-     &   PTS,PQS,
+     &   PT5,PAPRSF5,PQ5,PDELP5,PRDELP5,ZFPLC5,
+     &   PT,PAPRSF,PQ,PDELP,PRDELP,ZFPLC,
+     &   ZALB,ZEMIS,PMU0,PTS,
      &   PAC,PCOR,
      &   PRAB3C,PRAB3N,PRAB4C,PRAB4N,PRAB6C,PRAB6N,
      &   PRAT1C,PRAT1N,PRAT2C,PRAT2N,PRAT3C,PRAT3N,
@@ -557,8 +561,8 @@
      &   PFRSO5,PFRTH5,
      &   PFRSO,PFRTH,'RADSAD ')
 
-        DO JLON=KIDIA,KFDIA 
-          DO JLEV=KTDIA-1,KLEV
+        DO JLEV=KTDIA-1,KLEV
+          DO JLON=KIDIA,KFDIA
             PFPLCL(JLON,JLEV)=PFPLCL(JLON,JLEV)+ZFPLC(JLON,JLEV)
             PFPLCN(JLON,JLEV)=PFPLCN(JLON,JLEV)+ZFPLC(JLON,JLEV)
             ZFPLC(JLON,JLEV)=0.
@@ -603,7 +607,7 @@
 !        OF LOCAL RESOLUTION OF THE MODEL AND BY ARGUMENT OF THE
 !        EVAPORATION OF THE SURFACE
 
-        DO JLEV=KTDIA,KLEV
+        DO JLEV=KLEV,KTDIA,-1
           DO JLON=KIDIA,KFDIA
             PRDELP(JLON,JLEV)=PRDELP(JLON,JLEV)-RG*(PDIFTQ5(JLON,JLEV)
      &       -PDIFTQ5(JLON,JLEV-1))*PCVGQ(JLON,JLEV)

@@ -1,9 +1,9 @@
       SUBROUTINE CAVISO( KSY , KAI , KSB , KDR , KTP , KPL , KST , KOD )
 !-----------------------------------------------------------------------
-!  DK CAVISO : Visualisation des observations
-!  ---------
-!  auteur       : Ph. Caille   01/92
-!  modification : Ph. Caille   04/96  passage du CMAFOC au CMAFOC
+!     CAVISO : Visualisation des observations
+!     ------
+!   auteur       : Ph. Caille   01/92
+!   modification : Ph. Caille   04/96  passage du CMAFOC au CMAFOC
 !-----------------------------------------------------------------------
 
       USE PARDIMO  , ONLY : JPNOTP
@@ -310,7 +310,7 @@
               DO JCQ=1,4
                 ID  = (JCQ-1)*5
                 ICQ = (JCQ-1)*4
-                CLWAG3(ID:ID) = ' '
+                IF (ID.GT.0) CLWAG3(ID:ID) = ' '
                 WRITE (CLWAG3(ID+1:ID+1),'(I1)') ICQW(ICQ+1)
                 WRITE (CLWAG3(ID+2:ID+2),'(I1)') ICQW(ICQ+2)
                 WRITE (CLWAG3(ID+3:ID+3),'(I1)') ICQW(ICQ+3)

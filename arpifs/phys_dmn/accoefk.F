@@ -91,6 +91,7 @@
 ! COMMON/YOMPHY /
 ! COMMON/YOMCST /
 ! COMMON/YOMPHY0/
+! COMMON/YOMPHY2/
 
 !-----------------------------------------------------------------------
 
@@ -113,6 +114,9 @@
 !        97-03, critere de stabilite de la convection peu profonde - J.F. Geleyn.
 !        97-04, introduction de GCCSV (choix du critère de stabilité verticale) - J.M. Piriou.
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
+!        98-03, Nouvelle anti-fibrillation (XMULAF<0) P. Benard + A. Marki
+!        98-03, Coeff. reglable de CVPP (GRCVPP) - J.M. Piriou.
+!        98-03, Coeff. reglable de CVPP pour anti-fibrillation (XMUCVPP)E. Bazile.
 
 !-----------------------------------------------------------------------
 
@@ -120,8 +124,9 @@
       USE YOMPHY   , ONLY : LCVPP
       USE YOMCST   , ONLY : RG       ,RD       ,RKAPPA
       USE YOMPHY0  , ONLY : ALMAV    ,BEDIFV   ,EDB      ,EDC      ,
-     &            EDD      ,GCCSV    ,UHDIFV   ,USURIC   ,VKARMN
-      USE YOMPHY2  , ONLY : XMULAF
+     &            EDD      ,GCCSV    ,UHDIFV   ,USURIC   ,VKARMN   ,
+     &            GRCVPP
+      USE YOMPHY2  , ONLY : TSPHY    ,XMUCVPP  ,XMULAF
 
       IMPLICIT LOGICAL (L)
 
@@ -151,6 +156,7 @@
       Z3BCF=EDB*EDC*VKARMN**2/SQRT(3.)
       ZRLTLU=SQRT(1.5*EDD)
       ZDIFV=UHDIFV/(RG*VKARMN)
+      ZRCVPP=1./GRCVPP
 
       LLAFGD=XMULAF.NE.0.
 
@@ -211,15 +217,15 @@
 !     PRECALCUL DE STABILITE.
 !     PRELIMINARY STABILITY COMPUTATION.
 
-          ZDTETA=PR(JLON,JLEV)*PT(JLON,JLEV)-PR(JLON,JLEV+1)*PT(JLON,
-     &     JLEV+1)
-     &     +RKAPPA*ZDPHI
+          ZDTETA=PR(JLON,JLEV)*PT(JLON,JLEV)-PR(JLON,JLEV+1)*
+     &     PT(JLON,JLEV+1)+RKAPPA*ZDPHI
 
 !     CORRECTION DE CONVECTION PEU PROFONDE (OPTIONNELLE).
 !     CORRECTION FOR SHALLOW CONVECTION (OPTIONAL).
 
           IF (LCVPP) THEN
-            ZAUX=MIN(0.,PQ(JLON,JLEV)-PQSAT(JLON,JLEV)-PQ(JLON,JLEV+1)
+            ZAUX=ZRCVPP * 
+     &       MIN(0.,PQ(JLON,JLEV)-PQSAT(JLON,JLEV)-PQ(JLON,JLEV+1)
      &       +PQSAT(JLON,JLEV+1))*(0.5*(PLSCPE(JLON,JLEV)
      &       +PLSCPE(JLON,JLEV+1)))*MAX(0.,SIGN(1.,RD
      &       *(PQ(JLON,JLEV+1)-PQ(JLON,JLEV)
@@ -237,8 +243,11 @@
           ZRTI=2./(PR(JLON,JLEV)*PT(JLON,JLEV)+PR(JLON,JLEV+1)
      &     *PT(JLON,JLEV+1))
           ZSTA=ZDPHI*(ZDTETA+RD*ZAUX)*ZRTI
+          ZSTAD=ZDPHI*(ZDTETA+XMUCVPP*RD*ZAUX)*ZRTI
           ZSTA=ZSTA/(1.+MAX(0.,ZSTA)*USURIC/ZCIS)
+          ZSTAD=ZSTAD/(1.+MAX(0.,ZSTAD)*USURIC/ZCIS)
           ZIS=MAX(0.,SIGN(1.,ZSTA))
+          ZISD=MAX(0.,SIGN(1.,ZSTAD))
 
 !     CALCULS COMMUNS POUR QUANTITE DE MOUVEMENT ET ENERGIE.
 !     COMMON COMPUTATIONS FOR MOMENTUM AND ENERGY.
@@ -251,18 +260,16 @@
 
           ZLOS=ZCIS*ZDS/(ZU*ZDS+Z2B*ABS(ZSTA))
           ZLOI=ZU-Z2B*ZSTA*ZDI
-          PKUROV(JLON,JLEV)=(ZLOI+ZIS*(ZLOS-ZLOI))*ZGLMU2*PAPRS(JLON,
-     &     JLEV)
-     &     *ZRTI/ZDPHI**2
+          PKUROV(JLON,JLEV)=(ZLOI+ZIS*(ZLOS-ZLOI))*ZGLMU2*
+     &       PAPRS(JLON,JLEV)*ZRTI/ZDPHI**2
 
 !     CALCULS POUR LA TEMPERATURE ET L'HUMIDITE.
 !     COMPUTATIONS FOR TEMPERATURE AND HUMIDITY.
 
           ZLOS=ZCIS**2/(ZU*ZCIS+Z3B*ABS(ZSTA)*ZDS)
           ZLOI=ZU-Z3B*ZSTA*ZDI
-          PKTROV(JLON,JLEV)=(ZLOI+ZIS*(ZLOS-ZLOI))*ZGLMT2*PAPRS(JLON,
-     &     JLEV)
-     &     *ZRTI/ZDPHI**2
+          PKTROV(JLON,JLEV)=(ZLOI+ZIS*(ZLOS-ZLOI))*ZGLMT2*
+     &       PAPRS(JLON,JLEV)*ZRTI/ZDPHI**2
 
 !     CALCUL DE UN SUR G FOIS LA FREQUENCE DE BRUNT-VAISALA DIVISEE PAR
 !     LA DENSITE LE TOUT AU CARRE.
@@ -278,28 +285,49 @@
 !     ANTI-FIBRILLATION "GIRARD-DELAGE" COMPUTATION.
 
           IF (LLAFGD) THEN
-            ZRI=ABS(ZSTA)/ZCIS
+            ZRI=ABS(ZSTAD)/ZCIS
             ZST=-3.*EDB*ZRI*(1.+1.5*EDD*ZRI)/(SQRT(1.+EDD*ZRI)+3.*EDB*
-     &       ZRI
-     &       *(1.+EDD*ZRI))*(1.-ZRI*USURIC)
+     &       ZRI *(1.+EDD*ZRI))*(1.-ZRI*USURIC)
             ZSU=-2.*EDB*ZRI*(1.+0.5*EDD*ZRI)/((SQRT(1.+EDD*ZRI)+2.*EDB*
-     &       ZRI)
-     &       *(1.+EDD*ZRI))*(1.-ZRI*USURIC)
+     &       ZRI)*(1.+EDD*ZRI))*(1.-ZRI*USURIC)
             ZIT=3.*EDB*ZRI*(1.+0.5*ZCK*SQRT(ZRI))/((1.+ZCK*
-     &       SQRT(ZRI))*(1.
-     &       +ZCK*SQRT(ZRI)+3.*EDB*ZRI))
+     &       SQRT(ZRI))*(1.+ZCK*SQRT(ZRI)+3.*EDB*ZRI))
             ZIU=2.*EDB*ZRI*(1.+0.5*ZCK*SQRT(ZRI))/((1.+ZCK*
-     &       SQRT(ZRI))*(1.
-     &       +ZCK*SQRT(ZRI)+2.*EDB*ZRI))
-            ZAT=ZIT+ZIS*(ZST-ZIT)
-            ZAU=ZIU+ZIS*(ZSU-ZIU)
+     &       SQRT(ZRI))*(1.+ZCK*SQRT(ZRI)+2.*EDB*ZRI))
+            ZAT=ZIT+ZISD*(ZST-ZIT)
+            ZAU=ZIU+ZISD*(ZSU-ZIU)
             ZBE=3.+ZAT-2.*ZAU
             ZGA=2.+2.*ZAT-3.*ZAU
-            ZD1=0.5*ZBE+SQRT(ABS(0.25*ZBE*ZBE-ZGA))
-            ZD2=2.*ZGA/ZBE
-            ZDE=ZD2+(ZD1-ZD2)*MAX(0.,SIGN(1.,0.25*ZBE*ZBE-ZGA))
-            PXUROV(JLON,JLEV)=MAX(PXUROV(JLON,JLEV),XMULAF*0.5*ZDE)
-            PXTROV(JLON,JLEV)=MAX(PXTROV(JLON,JLEV),XMULAF*0.5*ZDE)
+            IF(XMULAF.GT.0.0) THEN
+              ZD1=0.5*ZBE+SQRT(ABS(0.25*ZBE*ZBE-ZGA))
+              ZD2=2.*ZGA/ZBE
+              ZDE=ZD2+(ZD1-ZD2)*MAX(0.,SIGN(1.,0.25*ZBE*ZBE-ZGA))
+              PXUROV(JLON,JLEV)=MAX(PXUROV(JLON,JLEV),XMULAF*0.5*ZDE)
+              PXTROV(JLON,JLEV)=MAX(PXTROV(JLON,JLEV),XMULAF*0.5*ZDE)
+            ELSE
+              ZGAMDZ=4.*TSPHY*(RG/ZDPHI)
+              ZRHOH=PAPRS(JLON,JLEV)*ZRTI
+              ZGKU=ZGAMDZ*PKUROV(JLON,JLEV)/ZRHOH
+              ZGKT=ZGAMDZ*PKTROV(JLON,JLEV)/ZRHOH
+              ZMULA2=XMULAF**2
+              ZDENUM=ZGKU*ZGKT
+              ZA1=(1.+ZGKU)*(1.+ZGKT)
+              ZB1=(1.+ZGKU)*ZGKT*(1.+ZAT)+2.*(1.+ZGKT)*ZGKU*(1.-ZAU)
+              ZC1=ZDENUM*ZGA
+              ZDELTA1=ZB1**2-4.*ZA1*ZC1
+	      ZCRIT1=MAX(SIGN(1.,ZDELTA1),0.)
+              ZTAU=-0.5 * ZCRIT1*(ZB1+SQRT(ABS(ZDELTA1)))/ZA1
+              ZCRIT2=MAX(SIGN(1.,XMULAF-ZTAU),0.)
+              ZAPRIM=ZMULA2*ZDENUM
+              ZBPRIM=ZMULA2*(ZGKU+ZGKT)+XMULAF*ZDENUM*ZBE
+              ZCPRIM=ZMULA2+XMULAF*(ZGKT*(1.+ZAT)+2.*ZGKU*(1.-ZAU))
+     &          +ZDENUM*ZGA
+              ZSDPRIM=SQRT(ABS(ZBPRIM**2-4.*ZAPRIM*ZCPRIM))
+	      ZBETAP= 0.5*(-ZBPRIM +ZSDPRIM)/ZAPRIM
+	      ZBETA=1.+ZCRIT2*(ZBETAP-1.)
+	      PXUROV(JLON,JLEV)=MAX(PXUROV(JLON,JLEV),ZBETA)
+              PXTROV(JLON,JLEV)=MAX(PXTROV(JLON,JLEV),ZBETA)
+            ENDIF
           ENDIF
 
         ENDDO

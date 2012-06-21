@@ -11,7 +11,7 @@
       USE YOMIOS   , ONLY : NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,
      &            NEXPBGP
       USE YOMDPHY  , ONLY : NGP
-      USE YOMPHYDS , ONLY : NFLDPTP  ,NFLDGB
+      USE YOMPHYDS , ONLY : NFLDPTP  ,NFLDGB   ,NMAXGCOD
       USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETA   ,MYSETB
       USE YOMMPI   , ONLY : MREALT
@@ -92,12 +92,14 @@
 !         ---------------------------------------
 
       ISTAF=0
-      DO JF=1,NGP
-        IF(NFLDPTP(JF).EQ.KFLDPTP) ISTAF=JF
+      DO JF=1,NMAXGCOD
+        IF (NFLDPTP(JF).EQ.KFLDPTP) THEN
+          ISTAF=JF
+          IPARAM=NFLDGB(ISTAF)
+          IFLDPTR=NFLDPTP(ISTAF)
+          EXIT
+        ENDIF 
       ENDDO
-
-      IPARAM=NFLDGB(ISTAF)
-      IFLDPTR=NFLDPTP(ISTAF)
 
 !     * Define "main" processor IPROC1.
 

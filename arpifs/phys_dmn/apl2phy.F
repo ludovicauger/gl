@@ -9,12 +9,13 @@
 ! - APLPAR INPUTS
      &  PAPHI  , PAPRS  , PAPHIF , PAPRSF , PALPH  , PARG   , PD2    ,
      &  PDELP  , PIVEG  , PLAI   , PLNPR  , PRDELP , PRSMIN , PSAB   ,
-     &  PGZ0H  , PAESEA , PAELAN , PAEURB , PAEDES ,
+     &  PGZ0H  , PAESEA , PAELAN , PAEURB , PAEDES , PRCORI ,
      &  PGCHSS , PGEVAP , PGICFR , PGIRUP , PGSOUP , PGTAUX , PGTAUY ,
      &  PU     , PV     , PT     , PQ     , PQI    , PQL    , PSV    ,
      &  PCP    , PCVGQ  , PR     , PKOZO  , PSGST  , PNEBH  ,
      &  PSNS   , PALBNS , PRHONS ,
-     &  PTP    , PTS    , PWL    , PWP    , PWS    , PHV    , PTC    ,
+     &  PTP    , PTS    , PWL    , PWP    , PWPI   , PWS    , PHV    , 
+     &  PTC    ,
      &  PWC    , PVERVEL, PEMTD  , PEMTU  , PTRSO  , PCLON  , PSLON  ,
      &  PALBF  , PALBSF , PEMISF , PGETRL , PITM   , PVEG0  ,
      &  PGZ0F  , PGZ0RLF, PVRLAN ,
@@ -34,7 +35,8 @@
      &  PRS    , PLH    , PLSCPE , PNEB   , PQICE  , PQLI   , PQSAT  ,
      &  PQW    , PRH    , PTW    , PALB   , PCD    , PCDN   , PCH    ,
      &  PC1    , PC2    , PCT    , PEMIS  , PFCHSP , PFCLL  , PFCLN  ,
-     &  PFCS   , PFEVL  , PFEVN  , PFEVV  , PFTR   , PFLWSP , PFONTE ,
+     &  PFCS   , PFEVL  , PFEVN  , PFEVV  , PFTR   , PFLWSP , 
+     &  PFONTE , PFGEL  ,
      &  PFRSODS, PFRSOPS, PFRSOPT, PFRTHDS, PGZ0   , PNEIJ  , PVEG   ,
      &  PQS    ,
      &  PQSATS , PRUISL , PRUISP , PRUISS , PUCLS  , PVCLS  , PTCLS  ,
@@ -52,8 +54,11 @@
 !   OUTPUTS (LAND SURFACE VARIABLES)
      & P1FPLCL ,P1FPLCN ,P1FPLSL ,P1FPLSN ,P1FRSO  ,P1FRTH  ,
      & P1C1    ,P1C2    ,P1CT    ,P1FCHSP ,P1FCLL  ,P1FCLN  ,P1FCS   ,
-     & P1FEVL  ,P1FEVN  ,P1FEVV  ,P1FTR   ,P1FLWSP ,P1FONTE ,P1VEG   ,
-     & P1RUISL ,P1RUISP ,P1RUISS )  
+     & P1FEVL  ,P1FEVN  ,P1FEVV  ,P1FTR   ,P1FLWSP ,P1FONTE ,P1FGEL  ,
+     & P1VEG   ,
+     & P1RUISL ,P1RUISP ,P1RUISS ,  
+! - LOCK ARGUMENTS .
+     & CDLOCK)
 
 
 !**** *APL2PHY *
@@ -193,6 +198,8 @@
 ! PWL        : SKIN RESERVOIR WATER CONTENT
 ! PWP        : CONTENU EN EAU DU RESERVOIR EN PROFONDEUR.
 ! PWP        : DEEP-LAYER WATER CONTENT.
+! PWPI       : CONTENU EN GLACE DU RESERVOIR EN PROFONDEUR.
+! PWPI       : DEEP-LAYER ICE CONTENT.
 ! PWS        : CONTENU EN EAU DU RESERVOIR DE SURFACE.
 ! PWS        : SURFACE LAYER WATER CONTENT.
 ! PTC        : TEMPERATURE DE RAPPEL CLIMATOLOGIQUE
@@ -245,6 +252,8 @@
 ! PLAI       : FOLIAIRE INDICE.
 ! PRSMIN     : RESISTANCE STOMATIQUE MINIMALE.
 ! PRSMIN     : STOMATAL MINIMAL RESISTANCE.
+! PRCORI     : FACTEUR DE CORIOLIS.             
+! PRCORI     : CORIOLIS FACTOR.             
 ! PSAB       : POURCENTAGE DE SABLE DANS LE SOL.
 ! PSAB       : PERCENTAGE OF SAND WITHIN THE SOIL.
 ! PVEG0      : PROPORTION DE SOL COUVERTE DE VEGETATION.
@@ -444,6 +453,8 @@
 ! PFLWSP     : WATER FLUX FROM SURFACE TO DEEP SOIL.
 ! PFONTE     : FLUX D'EAU CORRESPONDANT A LA FONTE DE NEIGE EN SURFACE.
 ! PFONTE     : WATER FLUX CORRESPONDING TO SURFACE SNOW MELT.
+! PFGEL      : FLUX D'EAU CORRESPONDANT A LA FONTE DE GLACE DANS LE SOL
+! PFGEL      : WATER FLUX CORRESPONDING TO SURFACE ICE MELT.
 ! PFRSODS    : FLUX SOLAIRE DIFFUS VERS LE BAS EN SURFACE
 ! PFRSODS    : SURFACE DOWNWARDS DIFF. SOLAR FLUX
 ! PFRSOPS    : FLUX SOLAIRE PARALLELE EN SURFACE
@@ -531,6 +542,7 @@
 !     11-05-97: rayt FMR gele         (M. Deque)
 !     03-12-97: Appel a APLPAR modifie pour le gel 
 !               de l'eau du sol (E. Bazile)
+!     04-12-97: adapation pour gel  de l'eau du sol (Deque)
 
 
 
@@ -550,8 +562,8 @@
 
 !      DECLARATION DES TABLEAUX D'ENTREE D'APLPAR
 
-      REAL PAPHI(KLON,0:KLEV)
-      REAL PAPRS(KLON,0:KLEV)
+      CHARACTER*7 CDLOCK
+      REAL PAPHI(KLON,0:KLEV),PAPRS(KLON,0:KLEV)
       REAL PAPHIF(KLON,KLEV)
       REAL PAPRSF(KLON,KLEV)
       REAL PALPH(KLON,KLEV)
@@ -596,8 +608,9 @@
       REAL PTS(KLON)
       REAL PWL(KLON)
       REAL PWP(KLON)
-      REAL ZWPI(KLON)
+      REAL PWPI(KLON)
       REAL PWS(KLON)
+      REAL PFGEL(KLON)
       REAL PHV(KLON)
       REAL PTC(KLON)
       REAL PWC(KLON)
@@ -633,6 +646,7 @@
      &    ,PRAT2N(KLON,KLEV),PRAT3C(KLON,KLEV),PRAT3N(KLON,KLEV)
      &    ,PRAT4C(KLON,KLEV),PRAT4N(KLON,KLEV),PRAT5C(KLON,KLEV)
      &    ,PRAT5N(KLON,KLEV)
+      REAL PRCORI(KLON)
 
 !     DECLARATION DES TABLEAUX DE SORTIE D'APLPAR 
 
@@ -675,7 +689,6 @@
       REAL PFEVV(KLON)
       REAL PFLWSP(KLON)
       REAL PFONTE(KLON)
-      REAL ZFGEL(KLON)
       REAL PFPLCL(KLON,0:KLEV)
       REAL PFPLCN(KLON,0:KLEV)
       REAL PFPLSL(KLON,0:KLEV)
@@ -766,6 +779,7 @@
       REAL P1FTR(NPROMB)
       REAL P1FLWSP(NPROMB)
       REAL P1FONTE(NPROMB)
+      REAL P1FGEL(NPROMB)
       REAL P1VEG(NPROMB)
       REAL P1RUISL(NPROMB)
       REAL P1RUISP(NPROMB)
@@ -828,6 +842,7 @@
       REAL Z_TP(NPROMC,KCSS)
       REAL Z_TS(NPROMC)
       REAL Z_WL(NPROMC)
+      REAL Z_WI(NPROMC)
       REAL Z_WP(NPROMC)
       REAL Z_WS(NPROMC)
       REAL Z_HV(NPROMC)
@@ -896,6 +911,7 @@
       REAL Z_FEVV(NPROMC)
       REAL Z_FLWSP(NPROMC)
       REAL Z_FONTE(NPROMC)
+      REAL Z_FGEL(NPROMC)
       REAL Z_FPLCL(NPROMC,0:KLEV)
       REAL Z_FPLCN(NPROMC,0:KLEV)
       REAL Z_FPLSL(NPROMC,0:KLEV)
@@ -943,6 +959,10 @@
       REAL Z_VCLS(NPROMC)
       REAL Z_VEG(NPROMC)
 
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+      IF(CDLOCK.NE.'APL2PHY ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !***************************************************************
 !       CONSTANTES DE LA PROCEDURE
@@ -1080,6 +1100,8 @@
             Z_TS(J_LON)=PTSOC(JLON)
             Z_WS(J_LON)=ZWXSUR
             Z_WP(J_LON)=ZWXMER
+            Z_WI(J_LON)=0.
+            Z_FGEL(J_LON)=0.
             Z_SNS(J_LON)=0.
             Z_TC(J_LON)=PTSOC(JLON)
             Z_WC(J_LON)=WPMX
@@ -1104,6 +1126,7 @@
             Z_TS(J_LON)=PTSOC(JLON)
             Z_WS(J_LON)=ZWXSUR
             Z_WP(J_LON)=ZWXGLA
+            Z_WI(J_LON)=ZWXGLA
             Z_SNS(J_LON)=PSNS(JLON)
             Z_TC(J_LON)=TMERGL
             Z_WC(J_LON)=WPMX
@@ -1140,12 +1163,13 @@
      &   KSGST  , KCSS    , KWORK  , 
      &   Z_APHI , Z_APRS  , Z_APHIF, Z_APRSF, Z_ALPH , Z_ARG  , Z_D2   ,
      &   Z_DELP , Z_IVEG  , Z_LAI  , Z_LNPR , Z_RDELP, Z_RSMIN, Z_SAB  ,
-     &   Z_GZ0H , Z_AESEA , Z_AELAN, Z_AEURB, Z_AEDES,
+     &   Z_GZ0H , Z_AESEA , Z_AELAN, Z_AEURB, Z_AEDES, PRCORI ,
      &   Z_GCHSS, Z_GEVAP , Z_GICFR, Z_GIRUP, Z_GSOUP, Z_GTAUX, Z_GTAUY,
      &   Z_U    , Z_V     , Z_T    , Z_Q    , Z_QI   , Z_QL   , Z_SV   ,
      &   Z_CP   , Z_CVGQ  , Z_R    , Z_KOZO , Z_SGST , Z_NEBH ,
      &   Z_SNS  , Z_ALBNS , Z_RHONS,
-     &   Z_TP   , Z_TS    , Z_WL   , Z_WP   , ZWPI, Z_WS, Z_HV, Z_TC   ,
+     &   Z_TP   , Z_TS    , Z_WL   , Z_WP   , Z_WI   ,Z_WS   , Z_HV    ,
+     &   Z_TC   ,
      &   Z_WC   , Z_VERVEL, Z_EMTD , Z_EMTU , Z_TRSO , Z_CLON , Z_SLON ,
      &   Z_ALBF , Z_ALBSF , Z_EMISF, Z_GETRL, Z_ITM  , Z_VEG0 ,
      &   Z_GZ0F , Z_GZ0RLF, Z_VRLAN,
@@ -1171,7 +1195,7 @@
      &   Z_C1    ,Z_C2     ,Z_CT    ,Z_EMIS  ,Z_FCHSP ,Z_FCLL  ,
      &  Z_FCLN  ,
      &   Z_FCS   ,Z_FEVL   ,Z_FEVN  ,Z_FEVV  ,Z_FTR   ,Z_FLWSP ,
-     &  Z_FONTE , ZFGEL,
+     &  Z_FONTE , Z_FGEL   ,
      &   Z_FRSODS,Z_FRSOPS ,Z_FRSOPT,Z_FRTHDS,Z_GZ0   ,Z_NEIJ  ,
      &  Z_VEG   ,
      &   Z_QS    ,
@@ -1188,12 +1212,13 @@
      & KSGST  , KCSS    , KWORK  , 
      & PAPHI , PAPRS  , PAPHIF, PAPRSF, PALPH , PARG  , PD2   ,
      & PDELP , PIVEG  , PLAI  , PLNPR , PRDELP, PRSMIN, PSAB  ,
-     & PGZ0H , PAESEA , PAELAN, PAEURB, PAEDES,
+     & PGZ0H , PAESEA , PAELAN, PAEURB, PAEDES, PRCORI,
      & PGCHSS, PGEVAP , PGICFR, PGIRUP, PGSOUP, PGTAUX, PGTAUY,
      & PU    , PV     , PT    , PQ    , PQI   , PQL   , PSV   ,
      & PCP   , PCVGQ  , PR    , PKOZO , PSGST , PNEBH ,
      & PSNS  , PALBNS , PRHONS,
-     & PTP   , PTS    , PWL   , PWP   , ZWPI, PWS   , PHV   , PTC   ,
+     & PTP   , PTS    , PWL   , PWP   , PWPI  ,PWS   , PHV   , 
+     & PTC   ,
      & PWC   , PVERVEL, PEMTD , PEMTU , PTRSO , PCLON , PSLON ,
      & PALBF , PALBSF , PEMISF, PGETRL, PITM  , PVEG0 ,
      & PGZ0F , PGZ0RLF, PVRLAN,
@@ -1211,7 +1236,7 @@
      & PQW    ,PRH     ,PTW    ,PALB   ,PCD    ,PCDN   ,PCH    ,
      & PC1    ,PC2     ,PCT    ,PEMIS  ,PFCHSP ,PFCLL  ,PFCLN  ,
      & PFCS   ,PFEVL   ,PFEVN  ,PFEVV  ,PFTR   ,PFLWSP ,PFONTE ,
-     & ZFGEL  ,
+     & PFGEL  ,
      & PFRSODS,PFRSOPS ,PFRSOPT,PFRTHDS,PGZ0   ,PNEIJ  ,PVEG   ,
      & PQS    ,
      & PQSATS ,PRUISL  ,PRUISP ,PRUISS ,PUCLS  ,PVCLS  ,PTCLS  ,
@@ -1273,6 +1298,7 @@
         P1FTR(JK)=PFTR(JK)
         P1FLWSP(JK)=PFLWSP(JK)
         P1FONTE(JK)=PFONTE(JK)
+        P1FGEL(JK)=PFGEL(JK)
         P1VEG(JK)=PVEG(JK)
         P1RUISL(JK)=PRUISL(JK)
         P1RUISP(JK)=PRUISP(JK)
@@ -1418,6 +1444,7 @@
         PFEVV(JK)=Z1*PFEVV(JK)+Z2*Z_FEVV(JF)
         PFLWSP(JK)=Z1*PFLWSP(JK)+Z2*Z_FLWSP(JF)
         PFONTE(JK)=Z1*PFONTE(JK)+Z2*Z_FONTE(JF)
+        PFGEL(JK)=Z1*PFGEL(JK)+Z2*Z_FGEL(JF)
         PFRSODS(JK)=Z1*PFRSODS(JK)+Z2*Z_FRSODS(JF)
         PFRSOPS(JK)=Z1*PFRSOPS(JK)+Z2*Z_FRSOPS(JF)
         PFRSOPT(JK)=Z1*PFRSOPT(JK)+Z2*Z_FRSOPT(JF)

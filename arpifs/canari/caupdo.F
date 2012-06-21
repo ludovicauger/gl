@@ -1,6 +1,6 @@
       SUBROUTINE CAUPDO(KWORK)
 !****-------------------------------------------------------------------
-!**** *CAEXCO* - update the distributed observations
+!**** *CAUPDO* - update the distributed observations
 !****-------------------------------------------------------------------
 !     Interface.
 !     ----------
@@ -21,7 +21,6 @@
 
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR
-      USE YOMDIMO  , ONLY : NOBTOT   ,NOBTOTM
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
       USE YOMMPI   , ONLY : MINTET   ,MREALT
       USE YOMOBA   , ONLY : ROBSAR
@@ -29,18 +28,21 @@
       USE YOMGLOBS1, ONLY : NOBSUSE  ,NADDROBS ,NLENGOBS
       USE YOMTAG   , ONLY : MTAGGLOBSI,MTAGGLOBSR
       USE YOMDIMHA , ONLY : NOBSTOTHA,NOBSLENHA
-      USE YOMCMBDY , ONLY : NCMFLG   ,NCMOMF   ,NCMFOE   ,NCMFGE   ,
-     &            NCMFGC1  ,NCMFGC2  ,NCMOER
-      USE YOMCMHDR , ONLY : NCMHLN   ,NCMRLN   ,NCMBLN   ,NCMNLV
+      USE YOMCMBDY , ONLY : NCMFLG   ,NCMOER   ,NCMFOE   ,NCMFGE   ,
+     &            NCMFGC1  ,NCMRBOE  ,NCMRBPIO
+      USE YOMCMHDR , ONLY : NCMHLN   ,NCMRLN   ,NCMBLN   ,NCMNLV   ,
+     &            NCMBFL   ,NCMBRIL  ,NCMBRL   ,NCMALT
+      USE YOMCOCTP , ONLY : NSATEM
+      USE QALBAR   , ONLY : NRESECR
 
       IMPLICIT LOGICAL(L)
 
-      REAL, ALLOCATABLE :: ZBUFR(:)     ! recv buffer (real)
-      INTEGER, ALLOCATABLE :: IBUFR(:)  ! recv buffer (integer)
-      REAL, ALLOCATABLE :: ZFIELDS(:)   ! Fields of ROBSAR to be sent (real)
-      INTEGER, ALLOCATABLE :: IFIELDS(:)! Fields of ROBSAR to be sent (integer)
-      INTEGER, ALLOCATABLE :: IADROBS(:)! Address of fields in ROBSAR
-!                                         to be received
+      REAL, ALLOCATABLE :: ZBUFR(:)       ! recv buffer (real)
+      INTEGER, ALLOCATABLE :: IBUFR(:)    ! recv buffer (integer)
+      REAL, ALLOCATABLE :: ZFIELDS(:)     ! Fields of ROBSAR to be sent (real)
+      INTEGER, ALLOCATABLE :: IFIELDS(:)  ! Fields of ROBSAR to be sent (int.)
+      INTEGER, ALLOCATABLE :: IADROBS(:,:)! Address of fields in ROBSAR
+!                                                  to be received
 #include "fcobs.h"
 #include "qabitu.h"
 
@@ -78,7 +80,7 @@
 
 !  ZFIELDS : buffer of the fields of the halo to be sent to ISEND
           ISIZE = 0
-          DO JOBS = IOFF+1 , IOFF+NOBTOT-NOBSTOTHA(MYPROC)
+          DO JOBS = IOFF+1 , IOFF+NOBTOTP(MYPROC)-NOBSTOTHA(MYPROC)
             IUSE = NOBSUSE(JOBS,ISEND)
             IF (IUSE.EQ.2.OR.IUSE.EQ.4) THEN
               ICURPNT = NADDROBS(JOBS)
@@ -87,25 +89,30 @@
           ENDDO
           INBSEND = 0
           IF (ISIZE.EQ.0) GOTO 200
-          ALLOCATE(ZFIELDS(ISIZE*6))
+          ALLOCATE(ZFIELDS(ISIZE*8))
 
 !*    1.1.1  Computation of the fields te be sent to ISEND
 
-          DO JOBS = IOFF+1 , IOFF+NOBTOT-NOBSTOTHA(MYPROC)
+          DO JOBS = IOFF+1 , IOFF+NOBTOTP(MYPROC)-NOBSTOTHA(MYPROC)
             IUSE = NOBSUSE(JOBS,ISEND)
             IF (IUSE.EQ.2.OR.IUSE.EQ.4) THEN
               ICURPNT = NADDROBS(JOBS)
               ICMHLN  = INTREA(ROBSAR(ICURPNT+NCMHLN))
               IRLN    = INTREA(ROBSAR(ICURPNT+NCMRLN))
               ICMBLN  = INTREA(ROBSAR(ICURPNT+NCMBLN))
+              ICMBFL  = INTREA(ROBSAR(ICURPNT+NCMBFL))
+              ICMBRIL = INTREA(ROBSAR(ICURPNT+NCMBRIL))
+              IADP    = ICMBFL + ICMBRIL
               DO JW = ICURPNT+ICMHLN , ICURPNT+IRLN-1 , ICMBLN
                 ZFIELDS(INBSEND+1) = ROBSAR(JW+NCMFLG)
-                ZFIELDS(INBSEND+2) = ROBSAR(JW+NCMOMF)
+                ZFIELDS(INBSEND+2) = ROBSAR(JW+NRESECR)
                 ZFIELDS(INBSEND+3) = ROBSAR(JW+NCMFOE)
                 ZFIELDS(INBSEND+4) = ROBSAR(JW+NCMFGE)
                 ZFIELDS(INBSEND+5) = ROBSAR(JW+NCMFGC1)
-                ZFIELDS(INBSEND+6) = ROBSAR(JW+NCMFGC2)
-                INBSEND = INBSEND + 6
+                ZFIELDS(INBSEND+6) = ROBSAR(ICURPNT+NCMALT)
+                ZFIELDS(INBSEND+7) = ROBSAR(JW+IADP+NCMRBPIO)
+                ZFIELDS(INBSEND+8) = ROBSAR(JW+IADP+NCMRBOE)
+                INBSEND = INBSEND + 8
               ENDDO
             ENDIF
           ENDDO
@@ -132,7 +139,7 @@
           ENDDO
           INBRECV = 0
           IF (ISIZE.EQ.0) GOTO 300
-          ALLOCATE(IADROBS(ISIZE))
+          ALLOCATE(IADROBS(ISIZE,2))
 
 !*    1.2.1  Computation of IADROBS
 
@@ -144,7 +151,8 @@
               ICMBLN = INTREA(ROBSAR(ICOUNT+NCMBLN))
               DO JW = ICOUNT+ICMHLN , ICOUNT+IRLN-1 , ICMBLN
                 INBRECV = INBRECV + 1
-                IADROBS(INBRECV) = JW
+                IADROBS(INBRECV,1) = ICOUNT
+                IADROBS(INBRECV,2) = JW
               ENDDO
               ICOUNT = ICOUNT + NLENGOBS(JOBS)
             ENDIF
@@ -162,7 +170,7 @@
 
  350      IF (INBRECV.EQ.0) CYCLE
           ITAG   = MTAGGLOBSR+IRECV
-          IBUFLEN = INBRECV*6
+          IBUFLEN = INBRECV*8
           ALLOCATE (ZBUFR(IBUFLEN))
           CALL MPE_RECV(ZBUFR,IBUFLEN,MREALT,NPRCIDS(IRECV),
      &                  ITAG,0,0,0,ILREC,IRECVID,ITAG,IERR)
@@ -175,14 +183,23 @@
 
 ! fill the concerned fields of ROBSAR
           DO JW = 1 , INBRECV
-            IOFF = 6*(JW-1)
-            ICURPNT = IADROBS(JW)
+            IOFF = 8*(JW-1)
+            ICUR = IADROBS(JW,1)
+            ICMBRL = INTREA(ROBSAR(ICUR+NCMBRL))
+            ICMBRIL = INTREA(ROBSAR(ICUR+NCMBRIL))
+            ICURPNT = IADROBS(JW,2)
             ROBSAR(ICURPNT+NCMFLG) = ZBUFR(IOFF+1)
-            ROBSAR(ICURPNT+NCMOMF) = ZBUFR(IOFF+2)
+            ROBSAR(ICURPNT+NRESECR) = ZBUFR(IOFF+2)
             ROBSAR(ICURPNT+NCMFOE) = ZBUFR(IOFF+3)
             ROBSAR(ICURPNT+NCMFGE) = ZBUFR(IOFF+4)
             ROBSAR(ICURPNT+NCMFGC1) = ZBUFR(IOFF+5)
-            ROBSAR(ICURPNT+NCMFGC2) = ZBUFR(IOFF+6)
+            ROBSAR(ICUR   +NCMALT) = ZBUFR(IOFF+6)
+            IF ((ICMBRL-ICMBRIL).GT.0) THEN
+              ICMBFL  = INTREA(ROBSAR(ICUR+NCMBFL))
+              IADP    = ICMBFL + ICMBRIL
+              ROBSAR(ICURPNT+IADP+NCMRBPIO) = ZBUFR(IOFF+7)
+              ROBSAR(ICURPNT+IADP+NCMRBOE)  = ZBUFR(IOFF+8)
+            ENDIF
             ROBSAR(ICURPNT+NCMOER) = ROBSAR(ICURPNT+NCMFOE)
           ENDDO
 
@@ -259,7 +276,7 @@
 !*    2.2.0  Dimension computation of IADROBS size
 
           ISIZE = 0
-          DO JOBS = IOFF+1 , IOFF+NOBTOT-NOBSTOTHA(MYPROC)
+          DO JOBS = IOFF+1 , IOFF+NOBTOTP(MYPROC)-NOBSTOTHA(MYPROC)
             IUSE = NOBSUSE(JOBS,IRECV)
             IF (IUSE.EQ.3.OR.IUSE.EQ.4) THEN
               ICURPNT = NADDROBS(JOBS)
@@ -268,11 +285,11 @@
           ENDDO
           INBRECV = 0
           IF (ISIZE.EQ.0) GOTO 320
-          ALLOCATE(IADROBS(ISIZE))
+          ALLOCATE(IADROBS(ISIZE,1))
 
 !*    2.2.1  Computation of IADROBS
 
-          DO JOBS = IOFF+1 , IOFF+NOBTOT-NOBSTOTHA(MYPROC)
+          DO JOBS = IOFF+1 , IOFF+NOBTOTP(MYPROC)-NOBSTOTHA(MYPROC)
             IUSE = NOBSUSE(JOBS,IRECV)
             IF (IUSE.EQ.3.OR.IUSE.EQ.4) THEN
               ICURPNT = NADDROBS(JOBS)
@@ -281,7 +298,7 @@
               ICMBLN  = INTREA(ROBSAR(ICURPNT+NCMBLN))
               DO JW = ICURPNT+ICMHLN , ICURPNT+IRLN-1 , ICMBLN
                 INBRECV = INBRECV + 1
-                IADROBS(INBRECV) = NADDROBS(JOBS)
+                IADROBS(INBRECV,1) = NADDROBS(JOBS)
               ENDDO
             ENDIF
           ENDDO
@@ -311,7 +328,7 @@
 
 ! fill the concerned fields of ROBSAR
           DO JO = 1 ,INBRECV
-            ICURPNT = IADROBS(JO)
+            ICURPNT = IADROBS(JO,1)
 
 ! IFLG  est le code qualite initial
 ! IFLGR est le code qualite recu de IRECV

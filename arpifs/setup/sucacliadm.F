@@ -16,12 +16,12 @@
 #ifdef DOC
 
 !**** *SUCACLIADM*  - Initialize the clim. gridpoint fields from *FA*
-!                       for CANARI        
+!                      for CANARI        
 
 !     Purpose.
 !     --------
 !           Initialize the clim. gridpoint fields from *FA*
-!                       for CANARI by temporal interpolation.
+!            for CANARI by temporal interpolation.
 
 !**   Interface.
 !     ----------
@@ -58,15 +58,13 @@
 !        ORIGINAL : 94-04-08 from SUGRIDA
 !        Modified : R. El Khatib 95-09-12 (LELAM case)
 !        Modified : B. Urban 97-02-20 (merging with CALCLI)
-!        Modified : R. El Khatib 97-12-02 from SUGRCLIASM)
+!        Modified : R. El Khatib 97-12-02 (from SUGRCLIASM)
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
 
-!     OUTPUT:
       REAL,INTENT(OUT) :: PFIELD(NGPTOT,KGP)
 
-!     LOCAL:
       REAL ZFIELDBUF(NGPTOTG)
 
       INTEGER IDATE(11,2),ILONMOI(12),IFILE(2), IDENT(2)
@@ -76,19 +74,14 @@
 
 #include "fcttim.h"
 
-
 !     ------------------------------------------------------------------
+!*      1.  INITIALISATIIONS.
+!           ----------------
 
       INUM=0
       IFIELD=KFIRST-1
 
-
-
-!*    1.  INITIALISATIIONS.
-!         ----------------
-
-
-!     1.1 Noms et descripteurs de fichier des fichiers clim
+!*      1.1   Noms et descripteurs de fichier des fichiers clim
 
       IDENT(1)=17
       IDENT(2)=18
@@ -97,13 +90,13 @@
       IDATE(2,1)=0
       IDATE(2,2)=0
 
-!     1.2 Date modele
+!*      1.2   Date modele
 
       IAN=NCCAA(NINDAT)
       IMOI=NMM(NINDAT)
       IJOU=NDD(NINDAT)
 
-!     1.3 Longueur des mois
+!*      1.3   Longueur des mois
 
       ILONMOI( 1)=31
       ILONMOI( 2)=28
@@ -118,13 +111,13 @@
       ILONMOI(11)=30
       ILONMOI(12)=31
 
-!     1.4 Les annees bissextiles et le passage a l'an 2000 sont prevus
+!*      1.4   Les annees bissextiles et le passage a l'an 2000 sont prevus
 
       IF (MOD(IAN,4).EQ.0) ILONMOI(2)=29
       IF (MOD(IAN,100).EQ.0.AND.MOD(IAN,400).NE.0) ILONMOI(2)=28
 
-!     1.5 On determine le milieu du mois courant pour savoir si on
-!         lit le mois precedent ou le mois suivant
+!*      1.5   On determine le milieu du mois courant pour savoir si on
+!              lit le mois precedent ou le mois suivant
 
       IMIL=(ILONMOI(IMOI)+1)/2
       IF (IJOU.LT.IMIL) THEN
@@ -138,59 +131,52 @@
         IMOI2=1
       ENDIF
 
+!     ------------------------------------------------------------------
+!*      2.  TEST FILES PRESENCE AND OPEN.
+!           ----------------------------
 
+!*      2.0   Inquire files
 
-!*    2.  TEST FILES PRESENCE AND OPEN
-!         ----------------------------
-
-!     2.0    INQUIRE FILES
-
-      WRITE(NULOUT,'(/,'' DEBUT LECTURE CLIMATOLOGIES DE 
-     &  SURFACE'',/)')
-      WRITE(NULOUT,*) ' DATE DEMANDEE: ',IJOU,' ',IMOI
+      WRITE(NULOUT,'(/,'' DEBUT LECTURE CLIMATOLOGIES DE SURFACE'')')
+      WRITE(NULOUT,*) '  DATE DEMANDEE: ',IJOU,' ',IMOI
       INQUIRE(FILE=CLCLIM(1),EXIST=LLEX(1))
       INQUIRE(FILE=CLCLIM(2),EXIST=LLEX(2))
 
-
       IF (LLEX(1).OR.LLEX(2)) THEN   ! LLEX(1).OR.LLEX(2)
 
-!       At least one file
-
+!   at least one file
         IF (.NOT.LLEX(1).OR..NOT.LLEX(2)) THEN
-!         Un seul fichier clim present, ce n'est pas fatal.
+!            un seul fichier clim present, ce n'est pas fatal.
           IF (.NOT.LLEX(1)) THEN
-            WRITE(NULOUT,'('' SEUL SECONDE CLIM DE SURFACE PRESENTE'',
-     &       /)')
+            WRITE(NULOUT,
+     &            '(''   SEUL SECONDE CLIM DE SURFACE PRESENTE'')')
             IDENT(1)=IDENT(2)
           ENDIF
           IF (.NOT.LLEX(2)) THEN
-            WRITE(NULOUT,'('' SEUL PREMIERE CLIM DE SURFACE 
-     &       PRESENTE'',/)')
+            WRITE(NULOUT,
+     &            '(''   SEUL PREMIERE CLIM DE SURFACE PRESENTE'')')
           ENDIF
           ICL=1
         ELSE
-!         2 files present
+!            2 files present
           ICL=2
         ENDIF
 
+!*      2.1   Open files
+
         DO JF = 1, ICL
-
-!         2.1    OPEN AND CHECK FILES.
-
-          CALL OPENFA(IDENT(JF),IFILE(JF),KDEB2,KFIN,IINDEX,
-     &                IDATE(1,JF))
-
+          CALL OPENFA(IDENT(JF),IFILE(JF),KDEB2,KFIN,IINDEX,IDATE(1,JF))
         ENDDO
 
-!       2.5    TEST MONTHES, READ & SEND
+!*      2.2   Test dates
 
         IF (IDATE(2,1).EQ.IMOI.OR.IDATE(2,2).EQ.IMOI) THEN
           IF (IDATE(2,1).EQ.IMOI .AND. IDATE(2,2).EQ.IMOI2) THEN
             WRITE(NULOUT,
-     &       '('' --> INTERPOLATION TEMPORELLE CLIMATOLOGIES'',/)')
+     &         '(''   --> INTERPOLATION TEMPORELLE CLIMATOLOGIES'',/)')
             ICL=2
           ELSEIF (IDATE(2,2).EQ.IMOI .AND. IDATE(2,1).EQ.IMOI2) THEN
-!           CLI2 correspond au mois courant et CLIM au mois le plus proche : echange
+!     CLI2 correspond au mois courant et CLIM au mois le plus proche : echange
             IFILEX  =IFILE(1)
             IFILE(1)=IFILE(2)
             IFILE(2)=IFILEX   
@@ -199,30 +185,29 @@
               IDATE(J,1)=IDATE(J,2)
               IDATE(J,2)=IDATEX
             ENDDO
-            WRITE(NULOUT,'('' --> INTERPOLATION TEMPORELLE 
-     &       CLIMATOLOGIES;''
-     &       ,'' ATTENTION FICHIERS CLIM INVERSES'',/)')
+            WRITE(NULOUT,
+     &            '(''   --> INTERPOLATION TEMPORELLE CLIMATOLOGIES;'',
+     &              '' ATTENTION FICHIERS CLIM INVERSES'',/)')
 
             ICL=2
           ELSE
-!           Une clim correspond a un bon mois, l'autre est erronee
+!             une clim correspond a un bon mois, l'autre est erronee
             IF (IDATE(2,1).NE.IMOI .AND. IDATE(2,1).NE.IMOI2) THEN
               IFILEX  =IFILE(1)
               IFILE(1)=IFILE(2)
               IFILE(2)=IFILEX   
             ENDIF
-            WRITE(NULOUT,'('' --> PAS D INTERPOLATION TEMPORELLE'',
-     &       /)')
+            WRITE(NULOUT,'(''   --> NO TEMPORAL INTERPOLATION '',/)')
             ICL=1
-!           Close "second" file
+!             close "second" file
             CALL FAIRME(IREP,IFILE(2),'UNKNOWN')
           ENDIF
           LCLIM=.TRUE.
 
-!*        3.  READ DATA and SEND
+!*      2.3   Read data and send
 
           IF (ICL.EQ.1) THEN
-!           No interpolations
+!              no interpolation
             DO JV=1,NVCLIX
               IFIELD=IFIELD+1
               INDEX=IINDEX
@@ -230,9 +215,9 @@
                 INUM=INUM+1
                 IF (INUM.LE.MAXFIELD) THEN
                   IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
-                    CALL RDGPFA(IFILE(1),CVCLIX(JV),KDEB2,KFIN,INDEX,
-     &               ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'CLIMATE',
-     &               'VCLIX',.TRUE.)           
+                    CALL RDGPFA(IFILE(1),CVCLIX(JV),KDEB2,KFIN,INDEX
+     &                         ,ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'CLIMATE'
+     &                         ,'VCLIX',.TRUE.)           
                     CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
                     PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
                   ENDIF
@@ -243,7 +228,7 @@
               ENDIF
             ENDDO
           ELSE
-!           Calcul du coefficient d'interpolation
+!              calcul du coefficient d'interpolation
             ID=ABS(IMIL-IJOU)
             IF (IJOU.GT.IMIL) THEN
               IL=ILONMOI(IDATE(2,1))
@@ -260,22 +245,22 @@
                 IF (INUM.LE.MAXFIELD) THEN
                   IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
                     CALL FACILE(IREP,IFILE(1),CVCLIX(JV)(1:4),0,
-     &               CVCLIX(JV)(5:),ZRREF (1,JV),.FALSE.)
+     &                          CVCLIX(JV)(5:),ZRREF (1,JV),.FALSE.)
                     CALL FACILE(IREP,IFILE(2),CVCLIX(JV)(1:4),0,
-     &               CVCLIX(JV)(5:),ZRREF2(1,JV),.FALSE.)
+     &                          CVCLIX(JV)(5:),ZRREF2(1,JV),.FALSE.)
                     IROF=1
                     DO JGL=KDEB2,KFIN
                       DO JLON=1,NLOENG(JGL)
-                        ZFIELDBUF=
-     &                   (REAL(IL-ID)*ZRREF(INDEX+JLON,JV) +
-     &                       REAL(ID)*ZRREF2(INDEX+JLON,JV) )*ZRSIL
-
+                        ZFIELDBUF(IROF)=
+     &                       (REAL(IL-ID)*ZRREF(INDEX+JLON,JV)+
+     &                        REAL(ID)*ZRREF2(INDEX+JLON,JV))*ZRSIL
+                        IROF=IROF+1
                       ENDDO
                       INDEX=INDEX+NLOENG(JGL)
                     ENDDO
                     WRITE(NULOUT,'(2X,A,'' READ FROM CLIMATE FILE'',
-     &               '' INTO VCLIX '',I2.2,1X,I3.3)') CVCLIX(JV),JV,
-     &               NFLDPTP(IFIELD)
+     &                    '' INTO VCLIX '',I2.2,1X,I3.3)')
+     &                    CVCLIX(JV),JV,NFLDPTP(IFIELD)
                     CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
                     PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
                   ENDIF
@@ -289,9 +274,9 @@
 
         ELSE
 
-!         Aucune clim ne correspond au mois courant => send null arrays
+!           aucune clim ne correspond au mois courant => send null arrays
           WRITE(NULOUT,
-     &     '('' CLIM NON VALABLE --> PAS DE RAPPEL CLIM'',/)')
+     &          '(''   CLIM NON VALABLE --> PAS DE RAPPEL CLIM'',/)')
           DO JV=1,NVCLIX
             IFIELD=IFIELD+1
             IF(CVCLIX(JV).NE.'                ') THEN
@@ -313,18 +298,18 @@
 
         ENDIF   !  IDATE(2,1).EQ.IMOI.OR.IDATE(2,2).EQ.IMOI
 
-
-
-!*      4.  CLOSE FILE(S)
+!     ------------------------------------------------------------------
+!*      3.  CLOSE FILE(S).
+!           -------------
 
         DO JF=1,ICL
           CALL FAIRME(IREP,IFILE(JF),'UNKNOWN')
         ENDDO
-        WRITE(NULOUT,'(/,'' FIN LECTURE CLIMATOLOGIES DE SURFACE'',
-     &   /)')
+        WRITE(NULOUT,'('' FIN LECTURE CLIMATOLOGIES DE SURFACE'',/)')
 
-
-!*     5.  RECEIVE FIELDS
+!     ------------------------------------------------------------------
+!*      4.  RECEIVE FIELDS.
+!           --------------
 
         INUM=0
         IFIELD=KFIRST-1
@@ -343,21 +328,15 @@
           ENDIF
         ENDDO
 
-
       ELSE
 
-!       Pas de fichier clim present
-
-        WRITE(NULOUT,'('' ATTENTION: PAS DE CLIM DE SURFACE !!!'',/)')
+!   pas de fichier clim present
+        WRITE(NULOUT,'(''   ATTENTION: PAS DE CLIM DE SURFACE !!!'',/)')
         ICL=0
         LCLIM=.FALSE.
 
-
-
       ENDIF   ! LLEX(1).OR.LLEX(2)
 
-
-
-
+!     ------------------------------------------------------------------
       RETURN
       END SUBROUTINE SUCACLIADM

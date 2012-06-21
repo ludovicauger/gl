@@ -82,6 +82,7 @@
 !     97-02-20 B. Urban : Add surface climatology for Canari
 !     97-05-23 F. Taillefer: Add geog. North direction interpolation
 !     97-10-10 F. Taillefer: Add model errors (for CANARI only)
+!     98-03-05 D. Paradis : Add CANARI with LMESSP=.T. case
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NFLEVG
@@ -100,8 +101,8 @@
       USE YOMECTAB , ONLY : NTSLTOBOFF,NTSLOTNO
       USE YOMMP    , ONLY : MYPROC
       USE YOMGLOBS , ONLY : NSTAGLOBS,NTYPEOBS ,NSTASEND ,RLATSEND ,
-     &            RLONSEND
-      USE YOMDIMHA , ONLY : NOBSTOTHA
+     &            RLONSEND ,NOBTOTP
+      USE YOMGLOBS2, ONLY : NSELOBS
 
       IMPLICIT LOGICAL(L)
 
@@ -245,23 +246,34 @@
         IOFFTOT = NTSLTOBOFF(ITS)
 
         IF (LCANARI) THEN
+
 ! For CANARI with LMESSP=T, the obs order in IOBTYP is imposed by MPOBSEQ.
-! In INSOBSEQ, IOBTYP will not be used (ITYP calculated in insobseq)
+! In INSOBSEQ, IOBTYP will not be used: ITYP will be calculated again
           IOBTYP (1:KPROMBMP) = NTYPEOBS (IOFF+1:IOFF+KPROMBMP)
-          IHALO = NOBSTOTHA(MYPROC)
           INOBS = 0
+
           DO JOBS=1,NOBTOT
+
+! Halo's obs withdrawal
             IF (MAPOMM(JOBS).EQ.0) CYCLE
+
             INOBS = INOBS + 1
             IOBNUM (INOBS) = MAPOMM(JOBS)
             IOBNUMA(INOBS) = JOBS
           ENDDO
-          IF (INOBS.NE.KPROMBMP) THEN
-            WRITE(NULOUT,FMT='('' INOBS AND KPROMBMP DO NOT AGREE'')')
+
+! INOBS must equal the number of selected obs (without halo's obs)
+          INBSELOBS = 0
+          DO JOBS=1,KPROMBMP
+            INBSELOBS = INBSELOBS + NSELOBS(IOFF+JOBS)
+          ENDDO
+          IF (INOBS.NE.INBSELOBS) THEN
+            WRITE(NULOUT,FMT='('' INOBS AND INBSELOBS DO NOT AGREE'')')
             WRITE(NULOUT,FMT='(''    INOBS='',I10)') INOBS
-            WRITE(NULOUT,FMT='('' KPROMBMP='',I10)') KPROMBMP
+            WRITE(NULOUT,FMT='('' INBSELOBS='',I10)') INBSELOBS
             CALL ABOR1('OBSHOR')
           ENDIF
+
           IOBS = KPROMB
         ELSE
           DO JOBS=1,KPROMBMP

@@ -1,4 +1,4 @@
-      SUBROUTINE EDFI2MOD(KSTDFI,PSTEP,KSTDFIA,PSTEPA)
+      SUBROUTINE EDFI2MOD(KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D
@@ -29,6 +29,7 @@
 !        PSTEP  : time step for dfi
 !        KSTDFIA: number of adiab. integration steps in one direction
 !        PSTEPA : adiabatic time step for dfi
+!        LDIFH  : controls horizontal diffusion for adiabatic integrations
 
 !        Implicit arguments :
 !        --------------------
@@ -65,6 +66,7 @@
 !        D. Giard : 95-02-23 adiabatic timestep
 !        L.Isaksen: 95-06-06 reordering of spectral arrays
 !        D. Giard : 97-02-10 call to ECORSP
+!        D. Giard : 98-01-29 LDIFH as argument
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -110,7 +112,7 @@
 
       IDFI=1
       LLDIAB=.FALSE.
-      CALL EDFI3(LLDIAB,KSTDFIA,IDFI,PSTEPA,LLMPHYS,LLEPHYS,
+      CALL EDFI3(LLDIAB,KSTDFIA,IDFI,LDIFH,PSTEPA,LLMPHYS,LLEPHYS,
      &           ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)
 
       IF (LELAM)  CALL EINTFAC(ZUVAVG,1)
@@ -123,7 +125,7 @@
 !                           *********************************
       IDFI=3
       LLDIAB=.FALSE.
-      CALL EDFI3(LLDIAB,KSTDFIA,IDFI,PSTEPA,LLMPHYS,LLEPHYS,
+      CALL EDFI3(LLDIAB,KSTDFIA,IDFI,LDIFH,PSTEPA,LLMPHYS,LLEPHYS,
      &           ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)
 
       CALL ECOPSP(ZCSPA3,ZCSPD2D,ZCSPA1,ZDSPA3,ZDSPD2D,ZDSPA1)
@@ -136,11 +138,11 @@
 !                           *********************************
       IDFI=5
       LLDIAB=.FALSE.
-      CALL EDFI3(LLDIAB,KSTDFIA,IDFI,PSTEPA,LLMPHYS,LLEPHYS,
+      CALL EDFI3(LLDIAB,KSTDFIA,IDFI,LDIFH,PSTEPA,LLMPHYS,LLEPHYS,
      &           ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)
       IDFI=2
       LLDIAB=.TRUE.
-      CALL EDFI3(LLDIAB,KSTDFI ,IDFI,PSTEP ,LLMPHYS,LLEPHYS,
+      CALL EDFI3(LLDIAB,KSTDFI ,IDFI,LDIFH,PSTEP ,LLMPHYS,LLEPHYS,
      &           ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)
 
       IF (LELAM)  CALL EINTFAC(ZUVAVG,1)
@@ -151,7 +153,7 @@
 !                           *********************************
       IDFI=3
       LLDIAB=.TRUE.
-      CALL EDFI3(LLDIAB,KSTDFI ,IDFI,PSTEP ,LLMPHYS,LLEPHYS,
+      CALL EDFI3(LLDIAB,KSTDFI ,IDFI,LDIFH,PSTEP ,LLMPHYS,LLEPHYS,
      &           ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)
 
       CALL ECOPSP(ZASPA3,ZASPD2D,ZASPA1,ZDSPA3,ZDSPD2D,ZDSPA1)
@@ -165,7 +167,7 @@
 
       IDFI=1
       LLDIAB=.FALSE.
-      CALL EDFI3(LLDIAB,KSTDFIA,IDFI,PSTEPA,LLMPHYS,LLEPHYS,
+      CALL EDFI3(LLDIAB,KSTDFIA,IDFI,LDIFH,PSTEPA,LLMPHYS,LLEPHYS,
      &           ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)
 
       CALL ECOPSP(SPA3,SPD2D,ZUVAVG,ZBSPA3,ZBSPD2D,ZBSPA1)
@@ -176,7 +178,7 @@
 !                           *********************************
       IDFI=3
       LLDIAB=.FALSE.
-      CALL EDFI3(LLDIAB,KSTDFIA,IDFI,PSTEPA,LLMPHYS,LLEPHYS,
+      CALL EDFI3(LLDIAB,KSTDFIA,IDFI,LDIFH,PSTEPA,LLMPHYS,LLEPHYS,
      &           ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)
 
       CALL ECOPSP(SPA3,SPD2D,ZUVAVG,ZDSPA3,ZDSPD2D,ZDSPA1)

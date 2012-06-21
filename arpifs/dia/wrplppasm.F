@@ -24,7 +24,7 @@
 
 !     EXTERNALS.
 !     ----------
-!        WMOVIE translates from spec to gd pt and writes out result
+!        WMOVIESM translates from spec to gd pt and writes out result
 
 !     REFERENCE.
 !     ----------
@@ -38,6 +38,7 @@
 !     --------------
 !        ORIGINAL : 94-06-20 (From WRPLPP)
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
+!        Modified : 98-02-13 J.P. Piedelievre - bug in indices
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
@@ -193,10 +194,10 @@
             DO JSP=1,NSPEC2
               ZFPDAT(JSP)=SPAUX(JLEV,JSP,1)
             ENDDO
-            CALL WMOVIE ('GEOPOTENTIAL',JLEV,ZFPDAT)
+            CALL WMOVIESM ('GEOPOTENTIAL',JLEV,ZFPDAT)
           ELSE
             DO JSP=1,NSEFRE
-              ZFPDAT(JSP)=SPAUX(JLEV,NSPINDXG(JSP),1)
+              ZFPDAT(JSP)=SPAUX(JLEV,NSPINDX(JSP),1)
             ENDDO
             CALL FAIENC(IREP,NPPPSH,'P',MPLEV(JLEV),
      &               'GEOPOTENTIEL',ZFPDAT,.TRUE.)
@@ -211,7 +212,7 @@
             DO JSP=1,NSPEC2
               ZFPDAT(JSP)=SPT(JLEV,JSP)
             ENDDO
-            CALL WMOVIE ('TEMPERATURE',JLEV,ZFPDAT)
+            CALL WMOVIESM ('TEMPERATURE',JLEV,ZFPDAT)
           ELSE
 
             DO JSP=1,NSEFRE
@@ -230,7 +231,7 @@
             DO JSP=1,NSPEC2
               ZFPDAT(JSP)=SPQ(JLEV,JSP)
             ENDDO
-            CALL WMOVIE ('SPECIFIC HUMIDITY',JLEV,ZFPDAT)
+            CALL WMOVIESM ('SPECIFIC HUMIDITY',JLEV,ZFPDAT)
           ELSE
 
             DO JSP=1,NSEFRE
@@ -250,7 +251,7 @@
             DO JSP=1,NSPEC2
               ZFPDAT(JSP)=SPAUX(JLEV,JSP,3)
             ENDDO
-            CALL WMOVIE ('VERTICAL VELOCITY',JLEV,ZFPDAT)
+            CALL WMOVIESM ('VERTICAL VELOCITY',JLEV,ZFPDAT)
           ELSE
 
             DO JSP=1,NSEFRE
@@ -270,7 +271,7 @@
           ENDDO
 
           IF (LMOVIE) THEN
-            CALL WMOVIE('STREAM FUNCTION',JLEV,ZSPTMP)
+            CALL WMOVIESM('STREAM FUNCTION',JLEV,ZSPTMP)
           ELSE
             DO JSP=1,NSEFRE
               ZFPDAT(JSP)=ZSPTMP(NSPINDX(JSP))
@@ -290,7 +291,7 @@
           ENDDO
 
           IF (LMOVIE) THEN
-            CALL WMOVIE('POT. VITESSE',JLEV,ZSPTMP)
+            CALL WMOVIESM('POT. VITESSE',JLEV,ZSPTMP)
           ELSE
             DO JSP=1,NSEFRE
               ZFPDAT(JSP)=ZSPTMP(NSPINDX(JSP))
@@ -309,7 +310,7 @@
             DO JSP=1,NSPEC2
               ZFPDAT(JSP)=SPAUX(JLEV,JSP,2)
             ENDDO
-            CALL WMOVIE ('RELATIVE HUMIDITY',JLEV,ZFPDAT)
+            CALL WMOVIESM ('RELATIVE HUMIDITY',JLEV,ZFPDAT)
           ELSE
 
             DO JSP=1,NSEFRE
@@ -327,7 +328,7 @@
           DO JSP=1,NSPEC2
             ZFPDAT(JSP)=SPSP(JSP)
           ENDDO
-          CALL WMOVIE ('SEA PRESSURE',-1,ZFPDAT)
+          CALL WMOVIESM ('SEA PRESSURE',-1,ZFPDAT)
         ELSE
 
           DO JSP=1,NSEFRE

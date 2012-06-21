@@ -153,13 +153,11 @@
           WRITE(NULOUT,'(/,'' PAS DE LISSAGE SUR Ws '',/)')
         ENDIF
         IF ( LISSEW ) THEN
-! --> non implemente encore
-          CALL CALINCW
-!          IF ( LMESSP ) THEN
-!            CALL CALINCWDM
-!          ELSE
-!            CALL CALINCWSM
-!          ENDIF
+          IF ( LMESSP ) THEN
+            CALL CALINCWDM
+          ELSE
+            CALL CALINCWSM
+          ENDIF
         ENDIF
       ENDIF
 
@@ -249,6 +247,10 @@
         WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A22)') CLTIM(1:2),':',
      &        CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,
      &        ' Fin controle qualite '
+
+! mise a jour des obs si necessaire
+        IF (LMESSP.AND.NPROC.GT.1.AND.LLANA) CALL CAUPDO(2)
+
       ELSE
         WRITE (NULOUT,601)
       ENDIF
@@ -395,13 +397,11 @@
         CALL CALHIS(.FALSE.)
       ENDIF
       IF ( LAEICS .AND. LISSEW ) THEN
-! --> implementer DM et SM
-        CALL CAEINCW
-!        IF (LMESSP) THEN
-!          CALL CAEINCWDM
-!        ELSE
-!          CALL CAEINCWSM
-!        ENDIF
+        IF (LMESSP) THEN
+          CALL CAEINCWDM
+        ELSE
+          CALL CAEINCWSM
+        ENDIF
       ENDIF
       IF (IREPN.EQ.1) THEN
         WRITE(NULOUT,'(''    '')')

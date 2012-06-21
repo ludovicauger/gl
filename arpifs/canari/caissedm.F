@@ -84,15 +84,15 @@
 !**         (en attendant la refonte de CAPDGU selon le masque d'analyse).
 !**         -------------------------------------------------------------
 
-      ICALOW=NDLUN
-      ICALOE=NDLUX
-      IF ( .NOT.LELAM ) THEN
-        ICAGLN = 1
-        ICAGLS = NDGL
-      ELSE
-        ICAGLN = NDGUN
-        ICAGLS = NDGUX
-      ENDIF
+!      ICALOW=NDLUN
+!      ICALOE=NDLUX
+!      IF ( .NOT.LELAM ) THEN
+!        ICAGLN = 1
+!        ICAGLS = NDGL
+!      ELSE
+!        ICAGLN = NDGUN
+!        ICAGLS = NDGUX
+!      ENDIF
 
 !**--------------------------------------------------------------------------
 !**   1.    Initialisation des champs d'ecart-types d'erreur d'analyse.
@@ -524,25 +524,25 @@
 !******  doubly-periodicisation of sigma phi file
 
         CALL ABOR1(" THIS PART IS NOT YET IMPEMENTED")
-        DO JN = 1 , NFLEVG
-          DO JLA = 1 , NDGL
-            DO JLON = 1 , NLOEN(JLA)
-              ZZEPHI(JLON,JN,JLA)=ESIG(JN,JLON+NSTAGP(JLA))
-            ENDDO
-          ENDDO
-        ENDDO
+!        DO JN = 1 , NFLEVG
+!          DO JLA = 1 , NDGL
+!            DO JLON = 1 , NLOEN(JLA)
+!              ZZEPHI(JLON,JN,JLA)=ESIG(JN,JLON+NSTAGP(JLA))
+!            ENDDO
+!          ENDDO
+!        ENDDO
 
-        CALL ETIBIHI(NDLUN,NDLON,NDGUN,NDGL,NFLEV,NDLUX,NDGUX,0,
-     &               NDLSM,NDGSA,NDGEN,ZZEPHI,.TRUE.,.TRUE.,NULOUT)
+!        CALL ETIBIHI(NDLUN,NDLON,NDGUN,NDGL,NFLEV,NDLUX,NDGUX,0,
+!     &               NDLSM,NDGSA,NDGEN,ZZEPHI,.TRUE.,.TRUE.,NULOUT)
 
-        DO JN = 1 , NFLEVG
-          DO JLA = 1 , NDGL
-            DO JLON = 1 , NLOEN(JLA)
-              ESIG(JN,JLON+NSTAGP(JLA))=ZZEPHI(JLON,JN,JLA)
-              ZAEPHI(JLON+NSTAGP(JLA),JN) = ZZEPHI(JLON,JN,JLA)
-            ENDDO
-          ENDDO
-        ENDDO
+!        DO JN = 1 , NFLEVG
+!          DO JLA = 1 , NDGL
+!            DO JLON = 1 , NLOEN(JLA)
+!              ESIG(JN,JLON+NSTAGP(JLA))=ZZEPHI(JLON,JN,JLA)
+!              ZAEPHI(JLON+NSTAGP(JLA),JN) = ZZEPHI(JLON,JN,JLA)
+!            ENDDO
+!          ENDDO
+!        ENDDO
 
       ENDIF
 

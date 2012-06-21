@@ -1,10 +1,12 @@
       SUBROUTINE CAEINCWDM
 !****--------------------------------------------------------------------------
 !****  CAEINCWDM : ECRITURE DES INCREMENTS DE CONTENU EN EAU DU SOL
-!****  ---------
-!****   Auteur :      D. GIARD 09/96
-!****      Mod :      E. BAZILE 01/97 Ecriture du biais moyen de temperature
-!****                                 et d'humidite
+!****  --------- 
+!****   Auteur :      D. GIARD    09/96
+!****      Mod :      E. BAZILE   01/97 Ecriture du biais moyen de temperature
+!****                                    et d'humidite
+!****                 F.Taillefer 02/98 Utilisation GPPBUF
+!****                 F.Taillefer 02/98 Codage cas LMESSP=.T.
 !****--------------------------------------------------------------------------
 !  BUT : ECRITURE DES INCREMENTS PRECEDENTS DE CONTENU EN EAU DU SOL
 !  ---   
@@ -13,194 +15,159 @@
 !  -----------------
 
 !  SOUS-PROGRAMME APPELE : routines d'utilisation des fichiers LFI
-!  ---------------------
+!  ---------------------   SC2RDG  DIWRGRID
 
 !  ARGUMENT D'ENTREE :
 !  -----------------
 !  ARGUMENT DE SORTIE :
 !  ------------------
-
 !****--------------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDLON
+      USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NPROMA
+      USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
       USE YOMLUN   , ONLY : NULOUT
+      USE YOMSC2   , ONLY : NLATPBF
+      USE YOMMP    , ONLY : MYPROC
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-      USE YOMCT0   , ONLY : CNMEXP   ,LRPOLE
-      USE YOMGEM   , ONLY : NLOEN
+      USE YOMCT0   , ONLY : CNMEXP   ,LIOGPP
       USE YOMOP    , ONLY : CNMCA
-      USE QACVEG   , ONLY : CINCW    ,RINCW    ,RBIAT    ,RBIAH    ,
-     &            NLISSEW
+      USE YOMDPHY  , ONLY : NGP      ,NVCAN
+      USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
+      USE YOMIOS   , ONLY : NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,
+     &            NEXPBGP
+      USE YOMPHYDS , ONLY : CCANRI   ,NFLDPTP
+      USE QACVEG   , ONLY : NLISSEW
+      USE PTRGP0   , ONLY : MCANRI0
 
       IMPLICIT LOGICAL (L)
 
       INTEGER IDATEF(11)
-      CHARACTER CLNOMF*16,CLSUFF*4,CLNOM*12,CLMESS(3)*40
-      REAL ZREAL(NDLON*(NDGL+2))
+      CHARACTER CLNOMF*16,CLMESS(3)*40
+      REAL ZREAL(NDLON*(NDGLG+2),5),ZFIELD(NGPTOT,5)
+      REAL,ALLOCATABLE :: ZGPP(:,:)
 
 #include "fcttim.h"
+
+      INTERFACE
+#include "sc2rdg.h"
+      END INTERFACE
 
 !**----------------------------------------------------------------------------
 !**   1.    Initialisations.
 !**         ---------------
 
-      IREP = 0
-      IARP = 3
-      ILEN = 0
-      IPOS = 0
-      IUNIT= 65 
-
-      CLNOMF= 'ICMSH'//CNMEXP(1:4)//'LISSEF '
-      CLSUFF= CINCW(1)(1:4)
-      CLMESS(1)= ' INCREMENTS A  00h ECRITS'
-      CLMESS(2)= ' INCREMENTS A -06h ECRITS'
-      CLMESS(3)= ' INCREMENTS A -12h ECRITS'
-
+      IFLD=5
+      ISBA=NVCAN-IFLD+1
+      IBUF=MCANRI0+ISBA-1
 
       NLISSEW = MIN(NLISSEW+1,3)
+
       WRITE(NULOUT,*) 'ECRITURE DES INCREMENTS DE CONTENU EN EAU DU SOL'
       WRITE(NULOUT,*) ' NOMBRE DE RESEAUX : ',NLISSEW
 
 !**----------------------------------------------------------------------------
-!**   2.    Ouverture du fichier.
-!**         --------------------
+!**   2.    Recuperation des champs a ecrire.
+!**         --------------------------------
 
-!*    2.1.  Ouverture du fichier 
-
-      CALL FAITOU(IREP,IUNIT,.TRUE.,CLNOMF,'UNKNOWN',
-     &           .TRUE.,.TRUE.,1,IARP,IARI,CNMCA)
-
-!*    2.2.  Ecriture de la date
-
-      IDATEF(1)= NCCAA(NINDAT)
-      IDATEF(2)= NMM(NINDAT)
-      IDATEF(3)= NDD(NINDAT)
-      IDATEF(4)= NCTH(NSSSSS)
-      IDATEF(5)= (NSSSSS-IDATEF(4)*3600)/60
-      IDATEF(6)= 1
-      DO JD = 7 , 11
-        IDATEF(JD)= 0
+      ALLOCATE(ZGPP(NPROMA,NGP))
+      DO JSTGLO = 1 , NGPTOT , NPROMA
+        IPCT=NLATPBF(1)
+        IST=1
+        IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+        CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSAL,GPPBUF,
+     &              NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-IST)*NGP,LIOGPP,
+     &              IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
+        DO JFLD = 1 , IFLD
+          DO JL = IST , IEND
+            ZFIELD(JSTGLO+JL-1,JFLD)=ZGPP(JL,IBUF+JFLD-1)
+          ENDDO
+        ENDDO
       ENDDO
-      CALL FANDAR(IREP,IUNIT,IDATEF)
+      DEALLOCATE(ZGPP)
+
+      IF ( MYPROC.NE.1 ) THEN
+        DO JFLD = 1 , IFLD
+          CALL DIWRGRID(1,0,NGPTOT,ZFIELD(1,JFLD))
+        ENDDO
+      ELSE
+        ZREAL(1:NGPTOT,:)=ZFIELD(1:NGPTOT,:)
+      ENDIF
+        
+!**----------------------------------------------------------------------------
+!**   2.    Ecriture dans le fichier par le processeur 1.
+!**         --------------------------------------------
+
+      IF ( MYPROC.EQ.1 ) THEN
+
+!*    2.1.  initialisations
+
+        IREP = 0
+        IARP = 3
+        IUNIT= 65 
+
+        CLNOMF= 'ICMSH'//CNMEXP(1:4)//'LISSEF '
+        CLMESS(1)= ' INCREMENTS A  00h ECRITS'
+        CLMESS(2)= ' INCREMENTS A -06h ECRITS'
+        CLMESS(3)= ' INCREMENTS A -12h ECRITS'
+
+        IDIMG=NDLON*(NDGLG+2)
+
+!*    2.2.  ouverture du fichier 
+
+        CALL FAITOU(IREP,IUNIT,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.TRUE.,1,
+     &              IARP,IARI,CNMCA)
+
+!*    2.3.  ecriture de la date
+
+        IDATEF(1)= NCCAA(NINDAT)
+        IDATEF(2)= NMM(NINDAT)
+        IDATEF(3)= NDD(NINDAT)
+        IDATEF(4)= NCTH(NSSSSS)
+        IDATEF(5)= (NSSSSS-IDATEF(4)*3600)/60
+        IDATEF(6)= 1
+        DO JD = 7 , 11
+          IDATEF(JD)= 0
+        ENDDO
+        CALL FANDAR(IREP,IUNIT,IDATEF)
+
+!*    2.4.  attente champs globaux
+
+        DO JFLD = 1 , IFLD
+          CALL DIWRGRID(1,1,IDIMG,ZREAL(1,JFLD))
+        ENDDO
+        
+!*    2.5.  boucle sur les reseaux
+
+        DO J = 1 , NLISSEW
+          ILEC=ISBA-1+J
+          CALL FAIENC(IREP,IUNIT,CCANRI(ILEC)(1:4),0,CCANRI(ILEC)(5:),
+     &                ZREAL(1,J),.FALSE.)
+          WRITE(NULOUT,*) CLMESS(J)
+        ENDDO
+
+!*    2.6.  increments de temperature utiles pour l'eau du sol
+
+        IND=4
+        ILEC=ISBA-1+IND
+        CALL FAIENC(IREP,IUNIT,CCANRI(ILEC)(1:4),0,CCANRI(ILEC)(5:),
+     &              ZREAL(1,IND),.FALSE.)
+        WRITE(NULOUT,*) CCANRI(ILEC),' ECRIT DANS LE FICHIER'
+
+!*    2.7.  increments d'humidite utiles pour l'eau du sol
+
+        IND=5
+        ILEC=ISBA-1+IND
+        CALL FAIENC(IREP,IUNIT,CCANRI(ILEC)(1:4),0,CCANRI(ILEC)(5:),
+     &              ZREAL(1,IND),.FALSE.)
+        WRITE(NULOUT,*) CCANRI(ILEC),' ECRIT DANS LE FICHIER'
+
+!*    2.8.  fin
+
+        CALL FAIRME(IREP,IUNIT,'KEEP')
+
+      ENDIF
 
 !**----------------------------------------------------------------------------
-!**   3.    Ecriture des increments.
-!**         -----------------------
-
-!*    2.1.  Traitement des points aux poles
-
-      LLPOLE= LRPOLE .AND. NDGSA.LE.0
-      IF ( LLPOLE ) THEN
-        WRITE(NULOUT,*) ' POINTS AUX POLES DEJA CALCULES'
-        IDEB= 0
-        IFIN= NDGL + 1
-      ELSE
-        WRITE(NULOUT,*) ' CALCUL DES POINTS AUX POLES'
-        IDEB= 1
-        IFIN= NDGL
-      ENDIF
-
-!*    2.2.  Boucle sur les reseaux
-
-      DO J=1,NLISSEW
-
-        Z1= 0.
-        Z2= 0.
-        IF ( LLPOLE ) THEN
-          INDX=0
-        ELSE
-          INDX=NLOEN(1)
-          DO JLON=1,NLOEN(1)
-            Z1= Z1 + RINCW(JLON,1   ,J)/NLOEN(1)
-            Z2= Z2 + RINCW(JLON,NDGL,J)/NLOEN(1)
-          ENDDO
-        ENDIF
-
-        DO JGL=IDEB,IFIN
-          DO JLON=1,NLOEN(JGL)
-            ZREAL(INDX+JLON)= RINCW(JLON,JGL,J)
-          ENDDO
-          INDX= INDX + NLOEN(JGL)
-        ENDDO
-
-        IF ( .NOT.LLPOLE ) THEN
-          DO JLON=1,NLOEN(1)
-            ZREAL(     JLON)= Z1
-            ZREAL(INDX+JLON)= Z2           
-          ENDDO
-        ENDIF
-
-        CALL FAIENC(IREP,IUNIT,CLSUFF,0,CINCW(J)(5:16),ZREAL,.FALSE.)
-        WRITE(NULOUT,*) CLMESS(J)
-      ENDDO
-
-!     Ecriture des increments de temperature utiles pour l'eau du sol
-
-      Z1= 0.
-      Z2= 0.
-      IF ( LLPOLE ) THEN
-        INDX=0
-      ELSE
-        INDX=NLOEN(1)
-        DO JLON=1,NLOEN(1)
-          Z1= Z1 + RBIAT(JLON,1)/NLOEN(1)
-          Z2= Z2 + RBIAT(JLON,NDGL)/NLOEN(1)
-        ENDDO
-      ENDIF
-
-      DO JGL=IDEB,IFIN
-        DO JLON=1,NLOEN(JGL)
-          ZREAL(INDX+JLON)= RBIAT(JLON,JGL)
-        ENDDO
-        INDX= INDX + NLOEN(JGL)
-      ENDDO
-
-      IF ( .NOT.LLPOLE ) THEN
-        DO JLON=1,NLOEN(1)
-          ZREAL(     JLON)= Z1
-          ZREAL(INDX+JLON)= Z2
-        ENDDO
-      ENDIF
-
-      CLSUFF='SURF'
-      CLNOM='INC.TEMPERAT'
-      CALL FAIENC(IREP,IUNIT,CLSUFF,0,CLNOM,ZREAL,.FALSE.)
-      WRITE(NULOUT,*) 'SURFINC.TEMPERAT ECRIT DANS LE FICHIER'
-
-!     Ecriture des increments d'humidite utiles pour l'eau du sol
-
-      Z1= 0.
-      Z2= 0.
-      IF ( LLPOLE ) THEN
-        INDX=0
-      ELSE
-        INDX=NLOEN(1)
-        DO JLON=1,NLOEN(1)
-          Z1= Z1 + RBIAH(JLON,1)/NLOEN(1)
-          Z2= Z2 + RBIAH(JLON,NDGL)/NLOEN(1)
-        ENDDO
-      ENDIF
-
-      DO JGL=IDEB,IFIN
-        DO JLON=1,NLOEN(JGL)
-          ZREAL(INDX+JLON)= RBIAH(JLON,JGL)
-        ENDDO
-        INDX= INDX + NLOEN(JGL)
-      ENDDO
-
-      IF ( .NOT.LLPOLE ) THEN
-        DO JLON=1,NLOEN(1)
-          ZREAL(     JLON)= Z1
-          ZREAL(INDX+JLON)= Z2
-        ENDDO
-      ENDIF
-
-      CLSUFF='SURF'
-      CLNOM='INC.HUMIDITE'
-      CALL FAIENC(IREP,IUNIT,CLSUFF,0,CLNOM,ZREAL,.FALSE.)
-      WRITE(NULOUT,*) 'SURFINC.HUMIDITE ECRIT DANS LE FICHIER'
-
-!**----------------------------------------------------------------------------
-      CALL FAIRME(IREP,IUNIT,'KEEP')
 
       RETURN
       END SUBROUTINE CAEINCWDM

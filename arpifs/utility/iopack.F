@@ -56,7 +56,7 @@
 
       USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LCRAYPVP ,
      &            LFDBOP   ,LGRBOP   ,LOBSC1   ,LOBSREF  ,LELAM    ,
-     &            LRPLANE  ,LWRTC    ,LTRAJ
+     &            LRPLANE  ,LWRTC    ,LTRAJ    ,LMESSP
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCT1   , ONLY : NTRAJE
       USE YOMCT3   , ONLY : NSTEP
@@ -178,7 +178,11 @@
 
       IF (LLC) THEN
         IF (LELAM) THEN
-          CALL EWRPLPP(CDCONF)
+          IF (LMESSP) THEN
+            CALL EWRPLPPDM(CDCONF)
+          ELSE
+            CALL EWRPLPPSM(CDCONF)
+          ENDIF
         ELSE
           CALL WRPLPP(CDCONF)
         ENDIF
@@ -193,7 +197,11 @@
 
       IF (LLA) THEN
         IF (LELAM) THEN
-          CALL EWRMLPPSM(CDCONF)
+          IF (LMESSP) THEN
+            CALL EWRMLPPDM(CDCONF)
+          ELSE
+            CALL EWRMLPPSM(CDCONF)
+          ENDIF
         ELSE
           CALL WRMLPP(CDCONF)
         ENDIF

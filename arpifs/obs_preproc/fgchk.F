@@ -195,7 +195,7 @@
         CALL CHDEVE(PREPORT,KRLN,KSQN,ND1EVENT(10))
         IF(LSCDPR) THEN
           WRITE(NULOUT,'('' - F.G. CHECK FLAG '',I2,
-     &          '' FOR OBSTYP '',I2,'' AT '',2(F7.2,1X)
+     &          '' FOR OBSTYP '',I2,'' AT '',2(F7.2,1X),
      &          '' OBS. VARIABLE '',I3,'' OBS./F.G. '',2(F9.2,1X))')
      &          IFLAG,IOBTYP,ZOBLAT,ZOBLON,ICMVNM,Z,ZFG
         ENDIF

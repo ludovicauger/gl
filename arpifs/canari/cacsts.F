@@ -60,11 +60,11 @@
       USE QACLIM   , ONLY : LCLIM
       USE QACTEX   , ONLY : LAESNM   ,LAEICS   ,RCLIMCA  ,RCLISST  ,
      &            RLISWS
-      USE QACVEG   , ONLY : RINCW    ,RBIAT    ,RBIAH    ,VGAT1    ,
-     &            VGAT2    ,VGAT3    ,VGAH1    ,VGAH2    ,VGAH3    ,
-     &            VGBT1    ,VGBT2    ,VGBT3    ,VGBH1    ,VGBH2    ,
-     &            VGBH3    ,VGCT1    ,VGCT2    ,VGCH1    ,VGCH2    ,
-     &            SIGT2MP  ,SIGHP1   ,SIGHP2   ,SIGT2MR  ,SIGH2MR  ,
+      USE QACVEG   , ONLY : VGAT1    ,VGAT2    ,VGAT3    ,VGAH1    ,
+     &            VGAH2    ,VGAH3    ,VGBT1    ,VGBT2    ,VGBT3    ,
+     &            VGBH1    ,VGBH2    ,VGBH3    ,VGCT1    ,VGCT2    ,
+     &            VGCH1    ,VGCH2    ,SIGT2MP  ,SIGHP1   ,SIGHP2   ,
+     &            SIGT2MR  ,SIGH2MR  ,
      &            ADWR     ,NLISSEW  ,LSGOBS   ,LIMVEG   ,MINDJ    ,
      &            V10MX    ,SPRECIP  ,SWFC     ,LHUMID   ,LISSEW   ,
      &            SIGT2MO  ,SIGH2MO  ,ANEBUL   ,NNEBUL   ,SNEIGT   ,
@@ -136,6 +136,7 @@
 !**  - 2 - Calcul des champs analyses.
 !**        --------------------------
 
+!ocl nopreex
       DO JROF = 1 , KNBPT
 
 ! stockage des champs prevus
@@ -254,13 +255,15 @@
                 IF (SIGH2MO.LT.0.) ZH2D=MAX(SIGH2MO,MIN(-SIGH2MO,ZH2D))
 ! retrait du biais moyen
 ! soustraction du biais moyen si SCOEF(T/H) <> 1
-                RBIAT(JROF)=RBIAT(JROF)*(1.-SCOEFT)+ZT2D*SCOEFT
-                RBIAH(JROF)=RBIAH(JROF)*(1.-SCOEFH)+ZH2D*SCOEFH
-                ZTEFF = ZT2D - RBIAT(JROF)
-                ZHEFF = ZH2D - RBIAH(JROF)
+                PGP(JROF,MCANRI0+11)=
+     &                PGP(JROF,MCANRI0+11)*(1.-SCOEFT)+ZT2D*SCOEFT
+                PGP(JROF,MCANRI0+12)=
+     &                PGP(JROF,MCANRI0+12)*(1.-SCOEFH)+ZH2D*SCOEFH
+                ZTEFF = ZT2D - PGP(JROF,MCANRI0+11)
+                ZHEFF = ZH2D - PGP(JROF,MCANRI0+12)
 ! si le biais courant est inferieur au biais moyen on le met a zero
-!                IF (ABS(ZT2D).LT.ABS(RBIAT(JROF))) ZTEFF = 0.
-!                IF (ABS(ZH2D).LT.ABS(RBIAH(JROF))) ZHEFF = 0.
+!                IF (ABS(ZT2D).LT.ABS(PGP(JROF,MCANRI0+11))) ZTEFF = 0.
+!                IF (ABS(ZH2D).LT.ABS(PGP(JROF,MCANRI0+12))) ZHEFF = 0.
 ! si le biais courant est inferieur au biais effectif on le garde
                 IF (ABS(ZT2D).LT.ABS(ZTEFF)) ZTEFF = ZT2D
                 IF (ABS(ZH2D).LT.ABS(ZHEFF)) ZHEFF = ZH2D
@@ -326,18 +329,18 @@
               IF ( LISSEW ) THEN
                 ZWPDX = ZWPD
                 IF ( NLISSEW.GE.3 ) THEN
-                  ZWPD = .25*(RINCW(JROF,3)+RINCW(JROF,2)+RINCW(JROF,1)
-     &                        +ZWPDX)
+                  ZWPD = .25*(PGP(JROF,MCANRI0+10)+PGP(JROF,MCANRI0+9)+
+     &                        PGP(JROF,MCANRI0+8)+ZWPDX)
                 ELSE
                   ZWPD = 0.
                 ENDIF   
                 IF ( NLISSEW.GE.2 ) THEN
-                  RINCW(JROF,3) = RINCW(JROF,2)
+                  PGP(JROF,MCANRI0+10)=PGP(JROF,MCANRI0+9)
                 ENDIF   
                 IF ( NLISSEW.GE.1 ) THEN
-                  RINCW(JROF,2) = RINCW(JROF,1)
+                  PGP(JROF,MCANRI0+9)=PGP(JROF,MCANRI0+8)
                 ENDIF   
-                RINCW(JROF,1) = ZWPDX
+                PGP(JROF,MCANRI0+8)=ZWPDX
               ENDIF   
 
 ! report des increments sur Ws, Wp
@@ -407,15 +410,15 @@
 ! Rappel de Wp
           ZCLIMCA = RCLIMWP * ZCLIM
           ZCLIMCA = ZCLIMCA* ZVEG + MIN(1.,RCLIMV*ZCLIMCA)* (1.-ZVEG)
+          IF ( LSOLV .AND. LFGEL ) THEN
+            ZWPI(JROF) = PGP(JROF,MQLINU0+NCSS)            
+            ZWP = PGP(JROF,MQLINU0)            
+            ZGEL = ZWPI(JROF) / MAX(ZWP+ZWPI(JROF),ZEPS)
+            ZWPC = ZWPC * (1. - MAX(0.,MIN(1.,ZGEL))) 
+            ZWPC=MAX(ZWPMIN,ZWPC)
+          ENDIF
           PGP(JROF,MQLINU0) = (1.-ZCLIMCA)*PGP(JROF,MQLINU0)
      &                      +    ZCLIMCA  *ZWPC
-            IF ( LSOLV .AND. LFGEL ) THEN
-              ZWPI(IROF) = PGP(IROF,MQLINU0+NCSS)            
-              ZWP = PGP(IROF,MQLINU0)            
-              ZGEL = ZWPI(IROF) / MAX(ZWP+ZWPI(IROF),ZEPS)
-              ZWPC = ZWPC * (1. - MAX(0.,MIN(1.,ZGEL))) 
-              ZWPC=MAX(ZWPMIN,ZWPC)
-            ENDIF
 
 ! rappel de Sn avec correction eventuelle pour fonte
           IF ( .NOT. LAESNM ) THEN
@@ -428,7 +431,7 @@
 !*   2.5  Rappel de SST, sur mer
 
         ELSEIF ( PGP(JROF,MVFITM).LE.0.5 .AND.
-     &           RCLISST.NE.0. .AND. LCLIM ) THEN
+     &           RCLISST.NE.0.           .AND. LCLIM ) THEN
           PGP(JROF,MTRENU0) = (1.-RCLISST)*PGP(JROF,MTRENU0)
      &                      +   RCLISST   *PGP(JROF,MVXTSC)
           PGP(JROF,MTSLNU0) = PGP(JROF,MTRENU0)

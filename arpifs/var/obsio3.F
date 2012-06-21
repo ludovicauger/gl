@@ -38,6 +38,7 @@
 !        ORIGINAL : 93-01-25  (inspired from feu OBSIO3D WRITTEN BY DRASKO)
 !        J.N. Thepaut : 94-11-25  (cleaning)
 !        M.Hamrud     : 95-10-30 (Changed format of CLCONF)
+!        F. Veerse    : 98-01-21 (Remove RSTATI)
 !     ---------------------------------------------------------------------
 
       USE YOMDIMO  , ONLY : NACTIM
@@ -45,7 +46,7 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : LOBS
       USE YOMCT3   , ONLY : NSTEP
-      USE YOMRIP   , ONLY : RSTATI
+      USE YOMDYN   , ONLY : TSTEP
 
       IMPLICIT LOGICAL(L)
       CHARACTER*9 CLCONF
@@ -87,7 +88,7 @@
         WRITE(UNIT=NULOUT,FMT='('' TIME SLOT NO : '',I3
      &   ,'' NSTEP : '',I3
      &   ,'' MODEL TIME (SINCE START) : '',F6.0)')
-     &   NTSLOTNO,NSTEP,RSTATI
+     &   NTSLOTNO,NSTEP,REAL(NINT(NSTEP*TSTEP))
         CLCONF(6:6)='V'
         IF(LOBS)        THEN
           CALL OBSPREP(CLCONF(6:6))

@@ -35,9 +35,9 @@
      &            MVXTSC   ,MVXWSC   ,MVXSNO   ,MVXPWS   ,MVXPWP   ,
      &            MVXORO   ,MVXTPC   ,MVVARG   ,MVVD2    ,MVFZ0RLF ,
      &            MVVIVEG  ,MVVSAB   ,MVVRSMIN ,MVVLAI   ,MVVZ0H   ,
-     &            MVFALBSF ,MVXSAB   ,MVXD2
+     &            MVFALBSF ,MVXSAB   ,MVXD2    ,MVVHV
       USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LHMTO    ,LOZONE   ,
-     &            LSOLV    ,LFGEL
+     &            LSOLV
       USE YOEPHY   , ONLY : LEPHYS
       USE YOMCFU   , ONLY : NFDCFU   ,LTSTRD   ,LTSTRC   ,LTSTRT   ,
      &            LTFPLC   ,LTFPLS   ,LTFR     ,LTNEB
@@ -108,7 +108,7 @@
      &            CNALSN   ,CNIC     ,CNZ0H    ,CNHV     ,CNLAI    ,
      &            CND2     ,CNSAB    ,CNARG    ,CNRSMIN  ,CNIVEG   ,
      &            CNFDSW
-      USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,NFPCLI   ,NKORR2   ,
+      USE YOMFPC   , ONLY : NFPDOM   ,NFPCLI   ,NKORR2   ,
      &            WSXI     ,WDXI     ,RFPCORR  ,RFPCSAB  ,RFPCD2
       USE YOMFP4   , ONLY : NAUX3FP  ,NGT03FP
       USE PTRFP4   , ONLY : NFLDFPP
@@ -120,6 +120,7 @@
       USE YOMCST   , ONLY : RPI      ,RG
       USE YOMSTA   , ONLY : RDTDZ1
       USE YOMDYN   , ONLY : NLOSP
+      USE YOMFPG   , ONLY : LFPOSHOR
 
 #ifdef DOC
 
@@ -760,35 +761,11 @@
      &           /ZWPMX(JROF)-ZGPP(JROF,MVXPWP)
               ENDDO
             ENDIF
-          ELSEIF (CL2FIELD.EQ.CNFDSW.AND.LSOLV.AND.LFGEL) THEN
-            Z1SWDX=1./WDXI
-            IF (NFPCLI.LE.1) THEN
-!              Interpolation of Wdf
-              DO JROF=IST,IEND
-                PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MQLINU0+NCSS)
-              ENDDO
-            ELSEIF (NFPCLI.EQ.2) THEN
-              WRITE(NULOUT,*) 
-     &         'NFPCLI=2 INCOMPATIBLE WITH FROZEN DEEP SOIL WETNESS'
-              CALL ABOR1('HPOS : ABOR1 CALLED')
-            ELSE
-!              ISBA option
-              LLHMT=.FALSE.
-              CLLOCK='ACSOL  '
-              CALL ACSOL(IST,IEND,NPROMA,
-     &         ZGPP(1,MVVARG),ZGPP(1,MVVD2),ZGPP(1,MVFZ0F),
-     &         ZGPP(1,MVFZ0RLF),ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),
-     &         ZGPP(1,MFSNNU0+2),ZGPP(1,MVVSAB),ZGPP(1,MFSNNU0),
-     &         ZGPP(1,MTRENU0),ZGPP(1,MVFVEG),
-     &         ZGPP(1,MQLINU0),ZGPP(1,MQLINU0+NCSS),ZGPP(1,MWRENU0),
-     &         LLHMT,
-     &         ZC1,ZC2,ZC3,ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,
-     &         ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,CLLOCK)
-!              Interpolation of Wdf/Wdmax
-              DO JROF=IST,IEND
-                 PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MQLINU0+NCSS)
-              ENDDO
-            ENDIF
+          ELSEIF (CL2FIELD.EQ.CNFDSW) THEN
+!           Interpolation of Wdf
+            DO JROF=IST,IEND
+              PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MQLINU0+NCSS)
+            ENDDO
           ELSEIF (CL2FIELD.EQ.CNCSSW) THEN
             DO JROF=IST,IEND
               PFPBUF1(JROF,IFLD,IB1)=ZGPP  (JROF,MVXWSC)
@@ -854,11 +831,11 @@
             DO JROF=IST,IEND
               PFPBUF1(JROF,IFLD,IB1)=POROG(JROF)
             ENDDO
-          ELSEIF (CL2FIELD.EQ.CNACOT.AND.CFPFMT.EQ.'MODEL') THEN
+          ELSEIF (CL2FIELD.EQ.CNACOT.AND..NOT.LFPOSHOR) THEN
             DO JROF=IST,IEND
               PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MVFVRLAN)
             ENDDO
-          ELSEIF (CL2FIELD.EQ.CNDPAT.AND.CFPFMT.EQ.'MODEL') THEN
+          ELSEIF (CL2FIELD.EQ.CNDPAT.AND..NOT.LFPOSHOR) THEN
             DO JROF=IST,IEND
               PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MVFVRLDI)
             ENDDO
@@ -887,17 +864,29 @@
               PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MVVLAI)
             ENDDO
           ELSEIF (CL2FIELD.EQ.CNHV) THEN
-            DO JROF=IST,IEND
-              PFPBUF1(JROF,IFLD,IB1)=1.
-            ENDDO
+            IF (LFPOSHOR) THEN
+              DO JROF=IST,IEND
+                PFPBUF1(JROF,IFLD,IB1)=1.
+              ENDDO
+            ELSE
+              DO JROF=IST,IEND
+                PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MVVHV)
+              ENDDO
+            ENDIF
           ELSEIF (CL2FIELD.EQ.CNZ0H) THEN
             DO JROF=IST,IEND
               PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MVVZ0H)
             ENDDO
           ELSEIF (CL2FIELD.EQ.CNIC)  THEN
-            DO JROF=IST,IEND
-              PFPBUF1(JROF,IFLD,IB1)=0.
-            ENDDO
+            IF (LFPOSHOR) THEN
+              DO JROF=IST,IEND
+                PFPBUF1(JROF,IFLD,IB1)=0.
+              ENDDO
+            ELSE
+              DO JROF=IST,IEND
+                PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MWRENU0+1)
+              ENDDO
+            ENDIF 
           ELSEIF (CL2FIELD.EQ.CNALSN) THEN
             DO JROF=IST,IEND
               PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MFSNNU0+1)

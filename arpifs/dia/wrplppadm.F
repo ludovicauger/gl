@@ -1,10 +1,6 @@
       SUBROUTINE WRPLPPADM(CDCONF)
 
-! ======================================================================
-! Attention !!!!! Ceci est la version "CLIMAT" --> Fichiers non splittes
-! ======================================================================
-
-!**** *WRPLPP*  - WRITES OUT THE PRESSURE LEVEL POST-PROCESSED FIELDS
+!**** *WRPLPPADM*  - WRITES OUT THE PRESSURE LEVEL POST-PROCESSED FIELDS
 
 !     PURPOSE.
 !     --------
@@ -28,7 +24,7 @@
 
 !     EXTERNALS.
 !     ----------
-!        WMOVIE translates from spec to gd pt and writes out result
+!        WMOVIEDM translates from spec to gd pt and writes out result
 
 !     REFERENCE.
 !     ----------
@@ -46,23 +42,24 @@
 !     -----------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
-      USE YOMCT0   , ONLY : NCONF
+      USE YOMCT0   , ONLY : NCONF    ,LOUTPUT
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDIM   , ONLY : NFLEV    ,NFPASS   ,NSPEC2G  ,NSPEC2   ,
-     &            NS3D     ,NS2D
+     &            NS3D     ,NS2D     ,NFLEVG
       USE YOMLAP   , ONLY : NVALUE   ,RLAPIN
       USE YOMSP    , ONLY : SPAUX    ,SPVOR    ,SPDIV    ,SPT      ,
      &            SPQ      ,SPSV     ,SPSP
       USE YOMDYN   , ONLY : TSTEP
       USE YOMGRB   , ONLY : NGRBZ    ,NGRBT    ,NGRBQ    ,NGRBW    ,
      &            NGRBVO   ,NGRBD    ,NGRBR
-      USE YOMOP    , ONLY : CFNPL    ,CNMCA    ,LINC
+      USE YOMOP    , ONLY : CFNPL    ,CNMCA    ,LINC     ,MAXFIELD ,
+     &            NASPIO
       USE YOMPPC   , ONLY : M3DSPP   ,MPLEV    ,NO3DSP   ,NOPLEV   ,
      &            LMSLP    ,LMOVIE
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMVAR   , ONLY : NSIM4D
-      USE YOMMP    , ONLY : MYPROC   ,MYSETA
+      USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NSTROUT
       USE YOMMPG   , ONLY : NPOSSP
 
       IMPLICIT LOGICAL(L)
@@ -71,6 +68,9 @@
       CHARACTER*1  CDCONF
       CHARACTER*4  CLPREF
       CHARACTER*16 CLFNSH,CLFLNAM,CLPAS
+      CHARACTER*16 CLPARA(MAXFIELD)
+      CHARACTER*8  CLTYP(MAXFIELD)
+      INTEGER      KLEV(MAXFIELD)
       INTEGER IDATEF(11)
       INTEGER ILMO(12)
       LOGICAL LLSCVA(NFPASS+1)
@@ -91,18 +91,10 @@
       WRITE(NULOUT,*)' ------------'
       WRITE(NULOUT,*)
 
-      IOPROC=1
-
 !*       1.1   OPEN FILES.
-      IF (LMOVIE) THEN
-!     IF (LMOVIE) GOTO 130
-!JPH NOT IMPLEMENTED
-        WRITE(NULOUT,*)' SORRY, LMOVIE IS NOT IMPLEMENTED ',
-     &   'AT THIS STAGE. MAY BE A NEXT DAY (?.....)'
-        CALL ABOR1('WRPLPPADM, LMOVIE : ABOR1 CALLED')
-      ENDIF
 
-      IF (MYPROC.EQ.IOPROC) THEN
+      IF (MYPROC.LE.NSTROUT) THEN
+        IF (LMOVIE) GOTO 130
         IREP=0
         CLFNSH=CFNPL
         IF (NSTEP.LT.0) THEN
@@ -120,7 +112,7 @@
         WRITE(CLFNSH(11:14),'(I4.4)') IINC
         WRITE(UNIT=NULOUT,FMT=
      &   '('' WRITE P-L. DATA ON FILE '',A16)') CLFNSH
-        INBARP = NFLEV * NS3D + NS2D
+        INBARP = NFLEVG * NS3D + NS2D
         INIMES = 1
         INBARI = 0
         CALL FAITOU(IREP,NPPPSH,.TRUE.,CLFNSH,'UNKNOWN',.TRUE.,
@@ -164,34 +156,34 @@
         IDATEF(10) = 0
         IDATEF(11) = 0
         CALL FANDAR(IREP,NPPPSH,IDATEF)
-      ENDIF
 
 !*       1.3   CHECK WHICH PARAMETRS REQUESTED.
- 130  CONTINUE
-      LLMSLP=.FALSE.
-      LLVOR=.FALSE.
-      LLDIV=.FALSE.
-      LLTEMP=.FALSE.
-      LLGEOP=.FALSE.
-      LLVWND=.FALSE.
-      LLSHUM=.FALSE.
-      LLRHUM=.FALSE.
-      DO JVAR=1,NFPASS
-        LLSCVA(JVAR)=.FALSE.
-      ENDDO
-      IF(LMSLP) LLMSLP=.TRUE.
-      DO J=1,NO3DSP
-        IF (M3DSPP(J).EQ.NGRBZ)  LLGEOP=.TRUE.
-        IF (M3DSPP(J).EQ.NGRBT)  LLTEMP=.TRUE.
-        IF (M3DSPP(J).EQ.NGRBQ)  LLSHUM=.TRUE.
-        IF (M3DSPP(J).EQ.NGRBW)  LLVWND=.TRUE.
-        IF (M3DSPP(J).EQ.NGRBVO) LLVOR=.TRUE.
-        IF (M3DSPP(J).EQ.NGRBD)  LLDIV=.TRUE.
-        IF (M3DSPP(J).EQ.NGRBR)  LLRHUM=.TRUE.
+ 130    CONTINUE
+        LLMSLP=.FALSE.
+        LLVOR=.FALSE.
+        LLDIV=.FALSE.
+        LLTEMP=.FALSE.
+        LLGEOP=.FALSE.
+        LLVWND=.FALSE.
+        LLSHUM=.FALSE.
+        LLRHUM=.FALSE.
         DO JVAR=1,NFPASS
-          IF (M3DSPP(J).EQ.(300+JVAR)) LLSCVA(JVAR)=.TRUE.
+          LLSCVA(JVAR)=.FALSE.
         ENDDO
-      ENDDO
+        IF(LMSLP) LLMSLP=.TRUE.
+        DO J=1,NO3DSP
+          IF (M3DSPP(J).EQ.NGRBZ)  LLGEOP=.TRUE.
+          IF (M3DSPP(J).EQ.NGRBT)  LLTEMP=.TRUE.
+          IF (M3DSPP(J).EQ.NGRBQ)  LLSHUM=.TRUE.
+          IF (M3DSPP(J).EQ.NGRBW)  LLVWND=.TRUE.
+          IF (M3DSPP(J).EQ.NGRBVO) LLVOR=.TRUE.
+          IF (M3DSPP(J).EQ.NGRBD)  LLDIV=.TRUE.
+          IF (M3DSPP(J).EQ.NGRBR)  LLRHUM=.TRUE.
+          DO JVAR=1,NFPASS
+            IF (M3DSPP(J).EQ.(300+JVAR)) LLSCVA(JVAR)=.TRUE.
+          ENDDO
+        ENDDO
+      ENDIF
 
 !      -----------------------------------------------------------
 
@@ -199,6 +191,7 @@
 !              ---------------------------------------
 
       IPARAM=0
+      IMOVIE=0
 ! up to now post-processed pressure levels are not level distributed 
 ! Need NPROCB=1 NAMPAR0 -> YOMMPP etc...
 ! SO, AT THAT STAGE,  NOPLEVG=NOPLEVL=NOPLEV AND JLEVG=JLEVL=JLEV
@@ -207,17 +200,21 @@
 !*       2.1   CODE AND WRITE OUT GEOPOTENTIAL.
       IF (LLGEOP) THEN
         IPARAM=IPARAM+1
+        IMOVIE=IMOVIE+1
         DO JLEV=1,NOPLEV
           JLEVG=JLEV
           DO JSP=1,NSPEC2
             ZFPDAT(JSP)=SPAUX(JLEV,JSP,1)
           ENDDO
           IF (LMOVIE) THEN
-!JPH NOT IMPLEMENTED
-!            CALL WMOVIE ('GEOPOTENTIAL',JLEV,ZFPDAT)
+             CALL WMOVIEDM ('GEOPOTENTIAL',JLEV,ZFPDAT,IMOVIE,0)
           ELSE
+            IOPROC=NASPIO(1,IPARAM)
             IF (MYPROC.NE.IOPROC) THEN
-              CALL DIWRSPE_C(IOPROC,IPARAM,0,JLEVG,NSPEC2,ZFPDAT)
+              CLTYP(IPARAM)='P'
+              KLEV(IPARAM)=MPLEV(JLEV)
+              CLPARA(IPARAM)='GEOPOTENTIEL'
+              CALL DIWRSPE(IOPROC,IPARAM,0,JLEVG,NSPEC2,ZFPDAT)
               WRITE(NULOUT,*) ' GEOPOTENTIAL PLEV ',JLEVG,
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
@@ -229,34 +226,26 @@
             ENDIF
           ENDIF
         ENDDO
-        IF (.NOT.LMOVIE) THEN
-          IF (MYPROC.EQ.IOPROC) THEN
-            DO JLEV=1,NOPLEVG
-              CALL DIWRSPE_C(IOPROC,IPARAM,1,JLEV,
-     &         NSPEC2G,ZSPECG(:,JLEV))
-              WRITE(NULOUT,*) ' GEOPOTENTIAL PLEV ',JLEV,
-     &         ' RECV AND WRITE BY IOPROC ',IOPROC
-              CALL FAIENC(IREP,NPPPSH,'P',MPLEV(JLEV),'GEOPOTENTIEL',
-     &         ZSPECG(:,JLEV),.TRUE.)
-            ENDDO
-          ENDIF
-        ENDIF
       ENDIF
 
 !*       2.2   CODE AND WRITE OUT TEMPERATURE.
       IF (LLTEMP) THEN
         IPARAM=IPARAM+1
+        IMOVIE=IMOVIE+1
         DO JLEV=1,NOPLEV
           JLEVG=JLEV
           DO JSP=1,NSPEC2
             ZFPDAT(JSP)=SPT(JLEV,JSP)
           ENDDO
           IF (LMOVIE) THEN
-!JPH NOT IMPLEMENTED
-!            CALL WMOVIE ('TEMPERATURE',JLEV,ZFPDAT)
+             CALL WMOVIEDM ('TEMPERATURE',JLEV,ZFPDAT,IMOVIE,0)
           ELSE
+            IOPROC=NASPIO(1,IPARAM)
             IF (MYPROC.NE.IOPROC) THEN
-              CALL DIWRSPE_C(IOPROC,IPARAM,0,JLEVG,NSPEC2,ZFPDAT)
+              CLTYP(IPARAM)='P'
+              KLEV(IPARAM)=MPLEV(JLEV)
+              CLPARA(IPARAM)='TEMPERATURE'
+              CALL DIWRSPE(IOPROC,IPARAM,0,JLEVG,NSPEC2,ZFPDAT)
               WRITE(NULOUT,*) ' TEMPERATURE PLEV ',JLEVG,
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
@@ -268,34 +257,26 @@
             ENDIF
           ENDIF
         ENDDO
-        IF (.NOT.LMOVIE) THEN
-          IF (MYPROC.EQ.IOPROC) THEN
-            DO JLEV=1,NOPLEVG
-              CALL DIWRSPE_C(IOPROC,IPARAM,1,JLEV,
-     &         NSPEC2G,ZSPECG(:,JLEV))
-              WRITE(NULOUT,*) ' TEMPERATURE PLEV ',JLEV,
-     &         ' RECV AND WRITE BY IOPROC ',IOPROC
-              CALL FAIENC(IREP,NPPPSH,'P',MPLEV(JLEV),'TEMPERATURE',
-     &         ZSPECG(:,JLEV),.TRUE.)
-            ENDDO
-          ENDIF
-        ENDIF
       ENDIF
 
 !*       2.3   CODE AND WRITE OUT SPECIFIC HUMIDITY.
       IF (LLSHUM) THEN
         IPARAM=IPARAM+1
+        IMOVIE=IMOVIE+1
         DO JLEV=1,NOPLEV
           JLEVG=JLEV
           DO JSP=1,NSPEC2
             ZFPDAT(JSP)=SPQ(JLEV,JSP)
           ENDDO
           IF (LMOVIE) THEN
-!JPH NOT IMPLEMENTED
-!            CALL WMOVIE ('SPECIFIC HUMIDITY',JLEV,ZFPDAT)
+             CALL WMOVIEDM ('SPECIFIC HUMIDITY',JLEV,ZFPDAT,IMOVIE,0)
           ELSE
+            IOPROC=NASPIO(1,IPARAM)
             IF (MYPROC.NE.IOPROC) THEN
-              CALL DIWRSPE_C(IOPROC,IPARAM,0,JLEVG,NSPEC2,ZFPDAT)
+              CLTYP(IPARAM)='P'
+              KLEV(IPARAM)=MPLEV(JLEV)
+              CLPARA(IPARAM)='HUMI_SPECIFIQUE'
+              CALL DIWRSPE(IOPROC,IPARAM,0,JLEVG,NSPEC2,ZFPDAT)
               WRITE(NULOUT,*) ' SPECIFIC HUMIDITY PLEV ',JLEVG,
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
@@ -307,35 +288,26 @@
             ENDIF
           ENDIF
         ENDDO
-        IF (.NOT.LMOVIE) THEN
-          IF (MYPROC.EQ.IOPROC) THEN
-            DO JLEV=1,NOPLEVG
-              CALL DIWRSPE_C(IOPROC,IPARAM,1,JLEV,
-     &         NSPEC2G,ZSPECG(:,JLEV))
-              WRITE(NULOUT,*) ' SPECIFIC HUMIDITY PLEV ',JLEV,
-     &         ' RECV AND WRITE BY IOPROC ',IOPROC
-              CALL FAIENC(IREP,NPPPSH,'P',MPLEV(JLEV),
-     &         'HUMI_SPECIFIQUE',
-     &         ZSPECG(:,JLEV),.TRUE.)
-            ENDDO
-          ENDIF
-        ENDIF
       ENDIF
 
 !*       2.4   CODE AND WRITE OUT VERTICAL VELOCITY.
       IF (LLVWND) THEN
         IPARAM=IPARAM+1
+        IMOVIE=IMOVIE+1
         DO JLEV=1,NOPLEV
           JLEVG=JLEV
           DO JSP=1,NSPEC2
             ZFPDAT(JSP)=SPAUX(JLEV,JSP,3)
           ENDDO
           IF (LMOVIE) THEN
-!JPH NOT IMPLEMENTED
-!            CALL WMOVIE ('VERTICAL VELOCITY',JLEV,ZFPDAT)
+             CALL WMOVIEDM ('VERTICAL VELOCITY',JLEV,ZFPDAT,IMOVIE,0)
           ELSE
+            IOPROC=NASPIO(1,IPARAM)
             IF (MYPROC.NE.IOPROC) THEN
-              CALL DIWRSPE_C(IOPROC,IPARAM,0,JLEVG,NSPEC2,ZFPDAT)
+              CLTYP(IPARAM)='P'
+              KLEV(IPARAM)=MPLEV(JLEV)
+              CLPARA(IPARAM)='VITESSE_VERTICALE'
+              CALL DIWRSPE(IOPROC,IPARAM,0,JLEVG,NSPEC2,ZFPDAT)
               WRITE(NULOUT,*) ' VERTICAL VELOCITY PLEV ',JLEVG,
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
@@ -347,35 +319,26 @@
             ENDIF
           ENDIF
         ENDDO
-        IF (.NOT.LMOVIE) THEN
-          IF (MYPROC.EQ.IOPROC) THEN
-            DO JLEV=1,NOPLEVG
-              CALL DIWRSPE_C(IOPROC,IPARAM,1,JLEV,
-     &         NSPEC2G,ZSPECG(:,JLEV))
-              WRITE(NULOUT,*) ' VERTICAL VELOCITY PLEV ',JLEV,
-     &         ' RECV AND WRITE BY IOPROC ',IOPROC
-              CALL FAIENC(IREP,NPPPSH,'P',MPLEV(JLEV),
-     &         'VITESSE_VERTICALE',
-     &         ZSPECG(:,JLEV),.TRUE.)
-            ENDDO
-          ENDIF
-        ENDIF
       ENDIF
 
 !*       2.5   CODE AND WRITE OUT STREAM FUNCTION
       IF (LLVOR) THEN
         IPARAM=IPARAM+1
+        IMOVIE=IMOVIE+1
         DO JLEV=1,NOPLEV
           JLEVG=JLEV
           DO JSP=1,NSPEC2
             ZFPDAT(JSP)=SPVOR(JLEV,JSP)*RLAPIN(NVALUE(JSP))
           ENDDO
           IF (LMOVIE) THEN
-!JPH NOT IMPLEMENTED
-!            CALL WMOVIE ('STREAM FUNCTION',JLEV,ZFPDAT)
+             CALL WMOVIEDM ('STREAM FUNCTION',JLEV,ZFPDAT,IMOVIE,0)
           ELSE
+            IOPROC=NASPIO(1,IPARAM)
             IF (MYPROC.NE.IOPROC) THEN
-              CALL DIWRSPE_C(IOPROC,IPARAM,0,JLEVG,NSPEC2,ZFPDAT)
+              CLTYP(IPARAM)='P'
+              KLEV(IPARAM)=MPLEV(JLEV)
+              CLPARA(IPARAM)='FONC.COURANT'
+              CALL DIWRSPE(IOPROC,IPARAM,0,JLEVG,NSPEC2,ZFPDAT)
               WRITE(NULOUT,*) ' STREAM FUNCTION PLEV ',JLEVG,
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
@@ -387,34 +350,26 @@
             ENDIF
           ENDIF
         ENDDO
-        IF (.NOT.LMOVIE) THEN
-          IF (MYPROC.EQ.IOPROC) THEN
-            DO JLEV=1,NOPLEVG
-              CALL DIWRSPE_C(IOPROC,IPARAM,1,JLEV,
-     &         NSPEC2G,ZSPECG(:,JLEV))
-              WRITE(NULOUT,*) ' STREAM FUNCTION PLEV ',JLEV,
-     &         ' RECV AND WRITE BY IOPROC ',IOPROC
-              CALL FAIENC(IREP,NPPPSH,'P',MPLEV(JLEV),'FONC.COURANT',
-     &         ZSPECG(:,JLEV),.TRUE.)
-            ENDDO
-          ENDIF
-        ENDIF
       ENDIF
 
 !*       2.6   CODE AND WRITE OUT POTENTIAL VELOCITY
       IF (LLDIV) THEN
         IPARAM=IPARAM+1
+        IMOVIE=IMOVIE+1
         DO JLEV=1,NOPLEV
           JLEVG=JLEV
           DO JSP=1,NSPEC2
             ZFPDAT(JSP)=SPDIV(JLEV,JSP)*RLAPIN(NVALUE(JSP))
           ENDDO
           IF (LMOVIE) THEN
-!JPH NOT IMPLEMENTED
-!            CALL WMOVIE ('POT. VITESSE',JLEV,ZFPDAT)
+             CALL WMOVIEDM ('POT. VITESSE',JLEV,ZFPDAT,IMOVIE,0)
           ELSE
+            IOPROC=NASPIO(1,IPARAM)
             IF (MYPROC.NE.IOPROC) THEN
-              CALL DIWRSPE_C(IOPROC,IPARAM,0,JLEVG,NSPEC2,ZFPDAT)
+              CLTYP(IPARAM)='P'
+              KLEV(IPARAM)=MPLEV(JLEV)
+              CLPARA(IPARAM)='POT.VITESSE'
+              CALL DIWRSPE(IOPROC,IPARAM,0,JLEVG,NSPEC2,ZFPDAT)
               WRITE(NULOUT,*) ' POT. VITESSE    PLEV ',JLEVG,
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
@@ -426,34 +381,26 @@
             ENDIF
           ENDIF
         ENDDO
-        IF (.NOT.LMOVIE) THEN
-          IF (MYPROC.EQ.IOPROC) THEN
-            DO JLEV=1,NOPLEVG
-              CALL DIWRSPE_C(IOPROC,IPARAM,1,JLEV,
-     &         NSPEC2G,ZSPECG(:,JLEV))
-              WRITE(NULOUT,*) ' POT. VITESSE    PLEV ',JLEV,
-     &         ' RECV AND WRITE BY IOPROC ',IOPROC
-              CALL FAIENC(IREP,NPPPSH,'P',MPLEV(JLEV),'POT.VITESSE',
-     &         ZSPECG(:,JLEV),.TRUE.)
-            ENDDO
-          ENDIF
-        ENDIF
       ENDIF
 
 !*       2.7   CODE AND WRITE OUT RELATIVE HUMIDITY.
       IF (LLRHUM) THEN
         IPARAM=IPARAM+1
+        IMOVIE=IMOVIE+1
         DO JLEV=1,NOPLEV
           JLEVG=JLEV
           DO JSP=1,NSPEC2
             ZFPDAT(JSP)=SPAUX(JLEV,JSP,2)
           ENDDO
           IF (LMOVIE) THEN
-!JPH NOT IMPLEMENTED
-!            CALL WMOVIE ('RELATIVE HUMIDITY',JLEV,ZFPDAT)
+             CALL WMOVIEDM ('RELATIVE HUMIDITY',JLEV,ZFPDAT,IMOVIE,0)
           ELSE
+            IOPROC=NASPIO(1,IPARAM)
             IF (MYPROC.NE.IOPROC) THEN
-              CALL DIWRSPE_C(IOPROC,IPARAM,0,JLEVG,NSPEC2,ZFPDAT)
+              CLTYP(IPARAM)='P'
+              KLEV(IPARAM)=MPLEV(JLEV)
+              CLPARA(IPARAM)='HUMI_RELATIVE'
+              CALL DIWRSPE(IOPROC,IPARAM,0,JLEVG,NSPEC2,ZFPDAT)
               WRITE(NULOUT,*) ' RELATIVE HUMIDITY PLEV ',JLEVG,
      &         ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
             ELSE
@@ -465,33 +412,24 @@
             ENDIF
           ENDIF
         ENDDO
-        IF (.NOT.LMOVIE) THEN
-          IF (MYPROC.EQ.IOPROC) THEN
-            DO JLEV=1,NOPLEVG
-              CALL DIWRSPE_C(IOPROC,IPARAM,1,JLEV,
-     &         NSPEC2G,ZSPECG(:,JLEV))
-              WRITE(NULOUT,*) ' RELATIVE HUMIDITY PLEV ',JLEV,
-     &         ' RECV AND WRITE BY IOPROC ',IOPROC
-              CALL FAIENC(IREP,NPPPSH,'P',MPLEV(JLEV),
-     &         'HUMI_RELATIVE',
-     &         ZSPECG(:,JLEV),.TRUE.)
-            ENDDO
-          ENDIF
-        ENDIF
       ENDIF
 
 !*       2.8   CODE AND WRITE SEA PRESSURE.
       IF (LLMSLP) THEN
         IPARAM=IPARAM+1
+        IMOVIE=IMOVIE+1
         DO JSP=1,NSPEC2
           ZFPDAT(JSP)=SPSP(JSP)
         ENDDO
         IF (LMOVIE) THEN
-!JPH NOT IMPLEMENTED
-!           CALL WMOVIE ('SEA PRESSURE',-1,ZFPDAT)
+            CALL WMOVIEDM ('SEA PRESSURE',-1,ZFPDAT,IMOVIE,0)
         ELSE 
+          IOPROC=NASPIO(1,IPARAM)
           IF (MYPROC.NE.IOPROC) THEN
-            CALL DIWRSPE_C(IOPROC,IPARAM,0,0,NSPEC2,ZFPDAT)
+            CLTYP(IPARAM)='MSL'
+            KLEV(IPARAM)=1
+            CLPARA(IPARAM)='PRESSURE'
+            CALL DIWRSPE(IOPROC,IPARAM,0,0,NSPEC2,ZFPDAT)
             WRITE(NULOUT,*) ' SEA PRESSURE ',
      &       ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
           ELSE
@@ -500,12 +438,6 @@
               ZSPECG(JSP,1)=ZFPDAT(IND)
               IND=IND+1
             ENDDO
-            CALL DIWRSPE_C(IOPROC,IPARAM,1,0,
-     &       NSPEC2G,ZSPECG(:,1))
-            WRITE(NULOUT,*) ' SEA PRESSURE ',
-     &       ' RECV AND WRITE BY IOPROC ',IOPROC
-            CALL FAIENC(IREP,NPPPSH,'MSL',1,'PRESSURE',
-     &       ZSPECG(:,1),.TRUE.)
           ENDIF
         ENDIF
       ENDIF
@@ -523,8 +455,12 @@
             IF (LMOVIE) THEN
 !JPH NOT IMPLEMENTED
             ELSE
+              IOPROC=NASPIO(1,IPARAM)
               IF (MYPROC.NE.IOPROC) THEN
-                CALL DIWRSPE_C(IOPROC,IPARAM,0,JLEVG,NSPEC2,
+                CLTYP(IPARAM)='P'
+                KLEV(IPARAM)=MPLEV(JLEV)
+                CLPARA(IPARAM)='CLPAS'
+                CALL DIWRSPE(IOPROC,IPARAM,0,JLEVG,NSPEC2,
      &           ZFPDAT)
                 WRITE(NULOUT,*) '  '//CLPAS//' PLEV ',JLEVG,
      &           ' SEND BY ', MYPROC,' TO IOPROC ',IOPROC
@@ -537,18 +473,6 @@
               ENDIF
             ENDIF
           ENDDO
-          IF (.NOT.LMOVIE) THEN
-            IF (MYPROC.EQ.IOPROC) THEN
-              DO JLEV=1,NOPLEVG
-                CALL DIWRSPE_C(IOPROC,IPARAM,1,JLEV,
-     &           NSPEC2G,ZSPECG(:,JLEV))
-                WRITE(NULOUT,*) ' '//CLPAS//' PLEV ',JLEV,
-     &           ' RECV AND WRITE BY IOPROC ',IOPROC
-                CALL FAIENC(IREP,NPPPSH,'P',MPLEV(JLEV),CLPAS,
-     &           ZSPECG(:,JLEV),.TRUE.)
-              ENDDO
-            ENDIF
-          ENDIF
         ENDIF
       ENDDO
 
@@ -632,6 +556,26 @@
 
 !JPH      END IF
 
+!     ------------------------------------------------------------------
+      NGMOV=IMOVIE
+      NGPAR=IPARAM
+
+      IF (LMOVIE) THEN
+         CALL WMOVIEDM (' ',JLEV,ZDUM,NGMOV,1)
+      ELSE
+        DO IFLD=1,NGPAR
+          IOPROC=NASPIO(1,IFLD)
+          IF (MYPROC.EQ.IOPROC) THEN
+             CALL DIWRSPE(IOPROC,IFLD,1,KLEV(IFLD),
+     &         NSPEC2G,ZSPECG(1,IFLD))
+             CALL FAIENC(IREP,NPPPSH,CLTYP(IFLD),KLEV(IFLD),CLPARA(IFLD)
+     &         ,ZSPECG(1,IFLD),.TRUE.)
+          IF(LOUTPUT)
+     &      WRITE(NULOUT,'(2X,A,A,I3.3,'' WRITTEN TO ARPEGE FILE '')')
+     &      CLTYP(IFLD),CLPARA(IFLD),KLEV(IFLD)
+          ENDIF
+        ENDDO
+      ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -641,7 +585,7 @@
       IF (LMOVIE) THEN
 ! NOTHING TO DO
       ELSE
-        IF(MYPROC.EQ.IOPROC) THEN
+        IF(MYPROC.LE.NSTROUT) THEN
           IF (LRFILAF) THEN
             CALL LFILAF(IREP,NPPPSH,.FALSE.)
           ENDIF

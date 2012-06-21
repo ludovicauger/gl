@@ -27,7 +27,7 @@ C
 C     FUNCTION FOR SATURATED SPECIFIC HUMIDITY (tangent linear)
 C        INPUT : PESPFAR = FOEW DIVIDED BY PRESSURE
 C              : PESPFAR5 = TRAJECTORY FOR THE SAME
-      FOQSTL(PESPFAR,PESPFAR5) = CVMGT((1.+RETV)/
+      FOQSTL(PESPFAR,PESPFAR5) = MERGE((1.+RETV)/
      S                                 (1.+RETV*(1.-PESPFAR5))**2
      S                                ,1.
      S                                ,(1.-PESPFAR5).GT.0)

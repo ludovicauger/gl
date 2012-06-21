@@ -84,6 +84,7 @@
 !     MODIFICATIONS
 !     -------------
 !     D. Giard 97-10-16 roughness length from vegetation and urbanisation
+!     E. Bazile 98-03-04 : Use the final land-sea mask in EINTER10
  
 #endif
       IMPLICIT LOGICAL(L)
@@ -98,6 +99,7 @@
       REAL ZVEG(NDATX,NDATY),ZZ0V(NDATX,NDATY),ZALV(NDATX,NDATY)
      &    ,ZLAI(NDATX,NDATY),ZRSM(NDATX,NDATY)
       REAL ZRES((NDGL+2)*NDLON,-2:JPNVAR+2)
+      REAL ZLSR((NDGL+2)*NDLON)
       REAL ZFLD(NDATX+2*JPBX,NDATY+2*JPBY,JPNVAR,2)
      &    ,ZCMP((NDGL+2)*NDLON,JPNVAR,2),ZCMS((NDGL+2)*NDLON,JPNVAR,2)
      &    ,ZBO(NDGL+1),ZLONG(NDGL),ZMU((NDGL+2)*NDLON),ZSLA(NDGL*NPINT)
@@ -123,6 +125,7 @@
       IDATY=NDATY+2*JPBY
       ILEND=IDATX*IDATY
       IFSL = 0
+      IPPO=NLOEN(1)
 
 !     1.2 Type of data files.
 
@@ -230,6 +233,10 @@
         CLPREF(J)='SURF    '
         CALL FACILE(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),LLCOSP)
       ENDDO
+      CALL FACILE(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZLSR,LLCOSP)
+      DO J=1,ILENT
+         ZLSR(J)=1.-ZLSR(J)
+      ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -297,7 +304,7 @@
         CALL INTER10(NDGL,NDLON,IDATY,IDATX,IFLD,NPINT,ILENE,ICO,IJQ,
      &   IIQ,
      &   NLOEN(1),ILENT,ZCMP(1,J,2),ZCMS(1,J,2),ZFLD(1,1,J,2),
-     &   ZSLA,ZSLO,ZCLO,ZFLD(1,1,J,1),ZCMP(1,J,1),ZCMP(1,J,1),
+     &   ZSLA,ZSLO,ZCLO,ZFLD(1,1,J,1),ZCMP(1,J,1),ZLSR(IPPO+1),
      &   ZCMS(1,J,1),SMASK)
       ENDDO
 

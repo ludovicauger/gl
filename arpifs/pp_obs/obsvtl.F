@@ -22,11 +22,14 @@
 
 !     MODIFICATIONS
 !     -------------
+!     F. Veerse 97-12-04 : No call to SUOBAREA at low-resolution
+!                          for DMN 4D-Var
 !-----------------------------------------------------------------------
 
       USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR2  ,NULERR
-      USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,LMLTSK
+      USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,LMLTSK   ,NSTOP
+      USE YOMCT0B  , ONLY : LECMWF
       USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP   ,NDEPLIST
       USE YOMCOSJO1, ONLY : FJO
       USE YOMMUL   , ONLY : NTSKCA   ,MCSET    ,NSTKSZ   ,NSTKINC
@@ -73,7 +76,8 @@
 !*    0.1  SET UP CMA 'AREA' PARAMETER
 !*        'AREA' COULD DEPEND ON Ts, SO THIS HAS TO BE DONE AFTER HOR4
 
-      IF(NSIM4D.EQ.0) THEN
+      IF(NSIM4D.EQ.0
+     &  .AND.(LECMWF.OR.NCONF.NE.131.OR.NSTOP.EQ.0)) THEN
         CALL SUOBAREA
       ENDIF
 

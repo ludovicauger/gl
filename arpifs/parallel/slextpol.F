@@ -50,6 +50,7 @@
 ! 1) pole mimics from core data
 ! 2) end of latitude star copies (extmerb equivalent operations)
 
+!ocl scalar
       DO JL=ILSB,ILFB
 
         ILG=JL+NFRSTLOFF

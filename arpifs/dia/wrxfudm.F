@@ -20,6 +20,7 @@
       USE YOMXFUB  , ONLY : NLENXFUB ,XFUBUF   ,NSTAXFUB
       USE YOMGC    , ONLY : GM
       USE YOMMP    , ONLY : MYPROC
+      USE YOMOP    , ONLY : NAGDIO   ,MAXFIELD
 
 #ifdef doc
 
@@ -69,9 +70,13 @@
 !-----------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
-      REAL ZREALG(NDLON*(NDGLG+2))
+      REAL ZREALG(NDLON*(NDGLG+2),NFDXFU)
       REAL ZREAL(NGPTOT,NFDXFU)
       REAL ZGP(NPROMA,NFDXFU)
+      CHARACTER*16 CLPARA(MAXFIELD)
+      CHARACTER*8  CLTYP(MAXFIELD)
+      INTEGER      ILEV(MAXFIELD)
+
       INTERFACE
 #include "sc2rdg.h"
       END INTERFACE
@@ -80,9 +85,6 @@
 
 !*       1.    PREPARATIONS.
 !              --------------
-
-      IOPROC=1
-
 
 ! LAST LAYER PRESSURE SUPERIOR TO 850 HPA, 550 HPA
       CALL SEAPRE(85000.,INF850,STPRE,NFLEVG)
@@ -118,6 +120,7 @@
 
       IDIMG=NDLON*(NDGLG+2)
       IFLD=0
+      IFLDM=0
 !     ---------------------------------------------------------------
 
 !*       3.0   WRITE GRID POINT FIELDS ON *FA* FILE :
@@ -133,6 +136,7 @@
         ENDIF
         DO JLEV=0,INFLEV
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
           IF(LTXTRD)THEN
             IJLEV=JLEV
           ELSE
@@ -143,23 +147,21 @@
               ZREAL(J,IFLD)=ZREAL(J,IFLD)*GM(J)
             ENDDO
           ENDIF
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(51)
+          ILEV(IFLD)=IJLEV
+          CLPARA(IFLD)=CFIELD(51)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(51),IJLEV,CFIELD(51),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(51),IJLEV,CFIELD(51),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
         DO JLEV=0,INFLEV
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
           IF(LTXTRD)THEN
             IJLEV=JLEV
           ELSE
@@ -170,19 +172,16 @@
               ZREAL(J,IFLD)=ZREAL(J,IFLD)*GM(J)
             ENDDO
           ENDIF
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(52)
+          ILEV(IFLD)=IJLEV
+          CLPARA(IFLD)=CFIELD(52)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(52),IJLEV,CFIELD(52),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(52),IJLEV,CFIELD(52),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
       ENDIF
@@ -196,6 +195,7 @@
         ENDIF
         DO JLEV=0,INFLEV
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
           IF(LTXTRC)THEN
             IJLEV1=JLEV
           ELSE
@@ -206,23 +206,21 @@
               ZREAL(J,IFLD)=ZREAL(J,IFLD)*GM(J)
             ENDDO
           ENDIF
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(53)
+          ILEV(IFLD)=IJLEV1
+          CLPARA(IFLD)=CFIELD(53)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(53),IJLEV1,CFIELD(53),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(53),IJLEV,CFIELD(53),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
         DO JLEV=0,INFLEV
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
           IF(LTXTRC)THEN
             IJLEV1=JLEV
           ELSE
@@ -233,63 +231,56 @@
               ZREAL(J,IFLD)=ZREAL(J,IFLD)*GM(J)
             ENDDO
           ENDIF
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(54)
+          ILEV(IFLD)=IJLEV1
+          CLPARA(IFLD)=CFIELD(54)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(54),IJLEV1,CFIELD(54),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(54),IJLEV1,CFIELD(54),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
         DO JLEV=0,INFLEV
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
           IF(LTXTRC)THEN
             IJLEV2=JLEV
           ELSE
             IJLEV2=INF850
           ENDIF
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(55)
+          ILEV(IFLD)=IJLEV2
+          CLPARA(IFLD)=CFIELD(55)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(55),IJLEV2,CFIELD(55),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(55),IJLEV2,CFIELD(55),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
         DO JLEV=0,INFLEV
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
           IF(LTXTRC)THEN
             IJLEV2=JLEV
           ELSE
             IJLEV2=INF850
           ENDIF
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(56)
+          ILEV(IFLD)=IJLEV2
+          CLPARA(IFLD)=CFIELD(56)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(56),IJLEV2,CFIELD(56),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(56),IJLEV2,CFIELD(56),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
       ENDIF
@@ -303,6 +294,7 @@
         ENDIF
         DO JLEV=0,INFLEV
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
           IF(LTXTRT)THEN
             IJLEV=JLEV
           ELSE
@@ -313,23 +305,21 @@
               ZREAL(J,IFLD)=ZREAL(J,IFLD)*GM(J)
             ENDDO
           ENDIF
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(57)
+          ILEV(IFLD)=IJLEV
+          CLPARA(IFLD)=CFIELD(57)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(57),IJLEV,CFIELD(57),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(57),IJLEV,CFIELD(57),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
         DO JLEV=0,INFLEV
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
           IF(LTXTRT)THEN
             IJLEV=JLEV
           ELSE
@@ -340,63 +330,56 @@
               ZREAL(J,IFLD)=ZREAL(J,IFLD)*GM(J)
             ENDDO
           ENDIF
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(58)
+          ILEV(IFLD)=IJLEV
+          CLPARA(IFLD)=CFIELD(58)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(58),IJLEV,CFIELD(58),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(58),IJLEV,CFIELD(58),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
         DO JLEV=0,INFLEV
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
           IF(LTXTRT)THEN
             IJLEV=JLEV
           ELSE
             IJLEV=NFLEVG
           ENDIF
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(59)
+          ILEV(IFLD)=IJLEV
+          CLPARA(IFLD)=CFIELD(59)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(59),IJLEV,CFIELD(59),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(59),IJLEV,CFIELD(59),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
         DO JLEV=0,INFLEV
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
           IF(LTXTRT)THEN
             IJLEV=JLEV
           ELSE
             IJLEV=NFLEVG
           ENDIF
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(60)
+          ILEV(IFLD)=IJLEV
+          CLPARA(IFLD)=CFIELD(60)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(60),IJLEV,CFIELD(60),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(60),IJLEV,CFIELD(60),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
       ENDIF
@@ -410,48 +393,44 @@
         ENDIF
         DO JLEV=0,INFLEV
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
           IF(LTXPLC)THEN
             IJLEV=JLEV
           ELSE
             IJLEV=NFLEVG
           ENDIF
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(61)
+          ILEV(IFLD)=IJLEV
+          CLPARA(IFLD)=CFIELD(61)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(61),IJLEV,CFIELD(61),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(61),IJLEV,CFIELD(61),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
 
         IF(LNEIGE) THEN
           DO JLEV=0,INFLEV
             IFLD=IFLD+1
+          IFLDM=IFLDM+1
             IF(LTXPLC)THEN
               IJLEV=JLEV
             ELSE
               IJLEV=NFLEVG
             ENDIF
+            IOPROC=NAGDIO(1,IFLD)
+            CLTYP(IFLD)=CXREF(63)
+            ILEV(IFLD)=IJLEV
+            CLPARA(IFLD)=CFIELD(63)
             IF(MYPROC.NE.IOPROC) THEN
-              CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+              CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
             ELSE
               DO J=1,NGPTOT
-                ZREALG(J)=ZREAL(J,IFLD)
+                ZREALG(J,IFLD)=ZREAL(J,IFLDM)
               ENDDO
-            ENDIF
-            IF(MYPROC.EQ.IOPROC) THEN
-              CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-              CALL FAIENC(IREP,KNUMER,CXREF(63),IJLEV,CFIELD(63),
-     &         ZREALG,.FALSE.)
-              CALL GRNORMA(CXREF(63),IJLEV,CFIELD(63),
-     &         ZREALG,NGPTOTG,NULOUT)
             ENDIF
           ENDDO
         ENDIF
@@ -466,48 +445,44 @@
         ENDIF
         DO JLEV=0,INFLEV
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
           IF(LTXPLS)THEN
             IJLEV=JLEV
           ELSE
             IJLEV=NFLEVG
           ENDIF
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(62)
+          ILEV(IFLD)=IJLEV
+          CLPARA(IFLD)=CFIELD(62)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(62),IJLEV,CFIELD(62),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(62),IJLEV,CFIELD(62),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
 
         IF(LNEIGE) THEN
           DO JLEV=0,INFLEV
             IFLD=IFLD+1
+            IFLDM=IFLDM+1
             IF(LTXPLS)THEN
               IJLEV=JLEV
             ELSE
               IJLEV=NFLEVG
             ENDIF
+            IOPROC=NAGDIO(1,IFLD)
+            CLTYP(IFLD)=CXREF(64)
+            ILEV(IFLD)=IJLEV
+            CLPARA(IFLD)=CFIELD(64)
             IF(MYPROC.NE.IOPROC) THEN
-              CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+              CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
             ELSE
               DO J=1,NGPTOT
-                ZREALG(J)=ZREAL(J,IFLD)
+                ZREALG(J,IFLD)=ZREAL(J,IFLDM)
               ENDDO
-            ENDIF
-            IF(MYPROC.EQ.IOPROC) THEN
-              CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-              CALL FAIENC(IREP,KNUMER,CXREF(64),IJLEV,CFIELD(64),
-     &         ZREALG,.FALSE.)
-              CALL GRNORMA(CXREF(64),IJLEV,CFIELD(64),
-     &         ZREALG,NGPTOTG,NULOUT)
             ENDIF
           ENDDO
         ENDIF
@@ -522,46 +497,42 @@
         ENDIF
         DO JLEV=0,INFLEV
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
           IF(LTXR)THEN
             IJLEV=JLEV
           ELSE
             IJLEV=NFLEVG*JLEV
           ENDIF
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(65)
+          ILEV(IFLD)=IJLEV
+          CLPARA(IFLD)=CFIELD(65)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(65),IJLEV,CFIELD(65),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(65),IJLEV,CFIELD(65),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
         DO JLEV=0,INFLEV
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
           IF(LTXR)THEN
             IJLEV=JLEV
           ELSE
             IJLEV=NFLEVG*JLEV
           ENDIF
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(66)
+          ILEV(IFLD)=IJLEV
+          CLPARA(IFLD)=CFIELD(66)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(66),IJLEV,CFIELD(66),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(66),IJLEV,CFIELD(66),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
       ENDIF
@@ -575,43 +546,39 @@
         ENDIF
         DO JLEV=1,INFLEV
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
           IF(LTXNEB)THEN
             IJLEV=JLEV
           ELSE
             IJLEV=INF550
           ENDIF
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(67)
+          ILEV(IFLD)=IJLEV
+          CLPARA(IFLD)=CFIELD(67)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(67),IJLEV,CFIELD(67),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(67),IJLEV,CFIELD(67),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
       ENDIF
 
       IF(LXNEBTT) THEN
         IFLD=IFLD+1
+        IFLDM=IFLDM+1
+        IOPROC=NAGDIO(1,IFLD)
+        CLTYP(IFLD)=CXREF(68)
+        ILEV(IFLD)=0
+        CLPARA(IFLD)=CFIELD(68)
         IF(MYPROC.NE.IOPROC) THEN
-          CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+          CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
         ELSE
           DO J=1,NGPTOT
-            ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
           ENDDO
-        ENDIF
-        IF(MYPROC.EQ.IOPROC) THEN
-          CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-          CALL FAIENC(IREP,KNUMER,CXREF(68),0,CFIELD(68),
-     &     ZREALG,.FALSE.)
-          CALL GRNORMA(CXREF(68),0,CFIELD(68),
-     &     ZREALG,NGPTOTG,NULOUT)
         ENDIF
       ENDIF
 
@@ -619,19 +586,17 @@
       IF(LXSF  ) THEN
         DO JART=69,70
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(JART)
+          ILEV(IFLD)=0
+          CLPARA(IFLD)=CFIELD(JART)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(JART),0,CFIELD(JART),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(JART),0,CFIELD(JART),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
       ENDIF
@@ -639,77 +604,69 @@
       IF(LXRES ) THEN
         DO JART=71,73
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(JART)
+          ILEV(IFLD)=0
+          CLPARA(IFLD)=CFIELD(JART)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(JART),0,CFIELD(JART),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(JART),0,CFIELD(JART),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
       ENDIF
 
       IF(LXCLS ) THEN
         IFLD=IFLD+1
+        IFLDM=IFLDM+1
         IF (LRPLANE) THEN
           DO J=1,NGPTOT
             ZREAL(J,IFLD)=ZREAL(J,IFLD)*GM(J)
           ENDDO
         ENDIF
+        IOPROC=NAGDIO(1,IFLD)
+        CLTYP(IFLD)=CXREF(74)
+        ILEV(IFLD)=0
+        CLPARA(IFLD)=CFIELD(74)
         IF(MYPROC.NE.IOPROC) THEN
-          CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+          CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
         ELSE
           DO J=1,NGPTOT
-            ZREALG(J)=ZREAL(J,IFLD)
+            ZREALG(J,IFLD)=ZREAL(J,IFLDM)
           ENDDO
-        ENDIF
-        IF(MYPROC.EQ.IOPROC) THEN
-          CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-          CALL FAIENC(IREP,KNUMER,CXREF(74),0,CFIELD(74),
-     &     ZREALG,.FALSE.)
-          CALL GRNORMA(CXREF(74),0,CFIELD(74),
-     &     ZREALG,NGPTOTG,NULOUT)
         ENDIF
         DO JART=75,78
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(JART)
+          ILEV(IFLD)=0
+          CLPARA(IFLD)=CFIELD(JART)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(JART),0,CFIELD(JART),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(JART),0,CFIELD(JART),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
         DO JART=84,85
-          IFLD=IFLD+1
+          IFLDM=IFLDM+1
           IF (NSTEP.GT.0) THEN
+            IFLD=IFLD+1
+            IOPROC=NAGDIO(1,IFLD)
+            CLTYP(IFLD)=CXREF(JART)
+            ILEV(IFLD)=0
+            CLPARA(IFLD)=CFIELD(JART)
             IF(MYPROC.NE.IOPROC) THEN
-              CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+              CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
             ELSE
               DO J=1,NGPTOT
-                ZREALG(J)=ZREAL(J,IFLD)
+                ZREALG(J,IFLD)=ZREAL(J,IFLDM)
               ENDDO
-            ENDIF
-            IF(MYPROC.EQ.IOPROC) THEN
-              CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-              CALL FAIENC(IREP,KNUMER,CXREF(JART),0,CFIELD(JART),
-     &        ZREALG,.FALSE.)
-              CALL GRNORMA(CXREF(JART),0,CFIELD(JART),
-     &        ZREALG,NGPTOTG,NULOUT)
             ENDIF
           ENDIF
         ENDDO
@@ -717,76 +674,68 @@
 
       IF(LXBAS ) THEN
         IFLD=IFLD+1
+        IFLDM=IFLDM+1
+        IOPROC=NAGDIO(1,IFLD)
+        CLTYP(IFLD)=CXREF(79)
+        ILEV(IFLD)=0
+        CLPARA(IFLD)=CFIELD(79)
         IF(MYPROC.NE.IOPROC) THEN
-          CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+          CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
         ELSE
           DO J=1,NGPTOT
-            ZREALG(J)=ZREAL(J,IFLD)
+            ZREALG(J,IFLD)=ZREAL(J,IFLDM)
           ENDDO
-        ENDIF
-        IF(MYPROC.EQ.IOPROC) THEN
-          CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-          CALL FAIENC(IREP,KNUMER,CXREF(79),0,CFIELD(79),
-     &     ZREALG,.FALSE.)
-          CALL GRNORMA(CXREF(79),0,CFIELD(79),
-     &     ZREALG,NGPTOTG,NULOUT)
         ENDIF
         DO JART=80,81
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
           IF (LRPLANE) THEN
             DO J=1,NGPTOT
               ZREAL(J,IFLD)=ZREAL(J,IFLD)*GM(J)
             ENDDO
           ENDIF
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(JART)
+          ILEV(IFLD)=0
+          CLPARA(IFLD)=CFIELD(JART)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(JART),0,CFIELD(JART),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(JART),0,CFIELD(JART),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
         DO JART=82,83
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(JART)
+          ILEV(IFLD)=0
+          CLPARA(IFLD)=CFIELD(JART)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(JART),0,CFIELD(JART),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(JART),0,CFIELD(JART),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
       ENDIF
       IF(LXNEBPA) THEN
         DO JART=86,89
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(JART)
+          ILEV(IFLD)=0
+          CLPARA(IFLD)=CFIELD(JART)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(JART),0,CFIELD(JART),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(JART),0,CFIELD(JART),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
       ENDIF
@@ -794,45 +743,52 @@
       IF(LXSOIL) THEN
         DO JART=100,105
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(JART)
+          ILEV(IFLD)=0
+          CLPARA(IFLD)=CFIELD(JART)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(JART),0,CFIELD(JART),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(JART),0,CFIELD(JART),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
       ENDIF
       IF(LXSOIL.AND.LSOLV) THEN
         DO JART=106,108
           IFLD=IFLD+1
+          IFLDM=IFLDM+1
+          IOPROC=NAGDIO(1,IFLD)
+          CLTYP(IFLD)=CXREF(JART)
+          ILEV(IFLD)=0
+          CLPARA(IFLD)=CFIELD(JART)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,ZREAL(:,IFLD))
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLDM),.FALSE.)
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J)=ZREAL(J,IFLD)
+              ZREALG(J,IFLD)=ZREAL(J,IFLDM)
             ENDDO
-          ENDIF
-          IF(MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
-            CALL FAIENC(IREP,KNUMER,CXREF(JART),0,CFIELD(JART),
-     &       ZREALG,.FALSE.)
-            CALL GRNORMA(CXREF(JART),0,CFIELD(JART),
-     &       ZREALG,NGPTOTG,NULOUT)
           ENDIF
         ENDDO
       ENDIF
 
+      NBXFU=IFLD
+
 !     ------------------------------------------------------------------
 
-      CALL FLUSH(NULOUT)
+      DO IFLD=1,NBXFU
+        IF (NAGDIO(1,IFLD).EQ.MYPROC) THEN
+           IOPROC=NAGDIO(1,IFLD)
+           CALL DIWRGRID(IOPROC,IFLD,1,IDIMG,ZREALG(1,IFLD),.FALSE.)
+           CALL FAIENC(IREP,KNUMER,CLTYP(IFLD),ILEV(IFLD),CLPARA(IFLD),
+     &       ZREALG(1,IFLD),.FALSE.)
+            CALL GRNORMA(CLTYP(IFLD),ILEV(IFLD),CLPARA(IFLD),
+     &       ZREALG(1,IFLD),NGPTOTG,NULOUT)
+        ENDIF
+      ENDDO
 
       RETURN
       END SUBROUTINE WRXFUDM

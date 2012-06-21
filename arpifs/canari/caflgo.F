@@ -1,7 +1,7 @@
       SUBROUTINE CAFLGO
 !-----------------------------------------------------------------------
-!  DK CAFLGO : Creation des fichiers utilises pour la
-!     ------   reecriture des codes qualite et des increments dans la BDM
+!    CAFLGO : Creation des fichiers utilises pour la
+!    ------   reecriture des codes qualite et des increments dans la BDM
 !  auteur        : Ph. Caille   09/92
 !  modifications : Ph. Caille   09/96  passage du CMAFOC au CMAFOC
 !-----------------------------------------------------------------------
@@ -23,7 +23,6 @@
       USE YOMOBA   , ONLY : ROBSAR   ,MOBDD1   ,MOBPNT   ,MNBOTP
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCMA   , ONLY : LECFIO
-      USE QAFICO   , ONLY : NUNICQ
       USE QAKEKI   , ONLY : NCQFCO   ,NCQECO   ,NCQKCO   ,NCQVCO
 
 #ifdef DOC
@@ -36,7 +35,6 @@
 !-----------------------------------------------------------------------
 #endif
       IMPLICIT  LOGICAL(L)
-
 
       PARAMETER ( JPNMCQ  = 30 , JPDIMCQ = 30 , JPNNCZ  = 7 )
 
@@ -189,13 +187,14 @@
         ENDIF
       ENDIF
 
+      INUNICQ = 18
+
 !-----------------------------------------------------------------------
 !  - 1 -  Tri des observations
 !         --------------------
 
 ! Le tri est fait par types croissants d'obs. (NCMOTP) et par types
 ! de messages (NCMITY)
-
 
       DO JO = 1 , NOBTOT
         IADO  = MOBPNT(JO)
@@ -418,12 +417,11 @@
 !  - 2 -  Ouverture du fichier de sortie et preparation entetes
 !         -----------------------------------------------------
 
-
-      OPEN (UNIT=NUNICQ,FILE='OBSCQ',STATUS='NEW',FORM='FORMATTED',
+      OPEN (UNIT=INUNICQ,FILE='OBSCQ',STATUS='NEW',FORM='FORMATTED',
      &      IOSTAT=IRENE)
 
       IF ( IRENE.NE.0 ) THEN
-!        WRITE (NULOUT,504) NUNICQ,IRENE
+!        WRITE (NULOUT,504) INUNICQ,IRENE
         GOTO 402
       ENDIF
 
@@ -440,7 +438,6 @@
 !-----------------------------------------------------------------------
 !  - 3 -  Copie des codes qualite par type de messages
 !         --------------------------------------------
-
 
       DO JTM = 1 , INBTM
         IF ( INBMT(JTM).EQ.0 ) CYCLE
@@ -583,13 +580,13 @@
                 ICQU1 = 0
               ENDIF
               ICQ(IPOS1(IOTP,IVNM))   = ICQF1*1000 + ICQF2*100 +
-     &         ICQF3*10   + ICQF4 
+     &                                  ICQF3*10   + ICQF4 
               ILELA(IPOS1(IOTP,IVNM)) = 0
               ICQ(IPOS2(IOTP,IVNM))   = ICQU2*10 + ICQU1
               ILELA(IPOS2(IOTP,IVNM)) = 0
 
-              IF ( IVNM.EQ.NVNUMB(34) .AND. IOTP.EQ.NSYNOP
-     &         .AND. ILELA(16).EQ.0 ) THEN
+              IF ( IVNM.EQ.NVNUMB(34) .AND. IOTP.EQ.NSYNOP .AND.
+     &             ILELA(16).EQ.0 ) THEN
                 ICQ(15)   = NINT(ROBSAR(ID+NCMPRL)) / 3600
                 ILELA(15) = 0
               ELSEIF ( IOTP.EQ.NSATOB .AND. ZNIVP.EQ.RMDI ) THEN
@@ -635,12 +632,12 @@
 
             IF ( ICECR(JTM).EQ.0 ) THEN
               ICECR(JTM) = 1
-              WRITE (NUNICQ,*) CLFLAG,CLMESB,CLDATE,INBART
+              WRITE (INUNICQ,*) CLFLAG,CLMESB,CLDATE,INBART
             ENDIF
 
             INBECR(JTM) = INBECR(JTM) + 1
-            IF ( INBECR(JTM).LE.INBART )  WRITE (NUNICQ,*)
-     &       CLLAT,CLLON,CLETM,CLINDIC,IAMEND,ICQ,ILELA
+            IF ( INBECR(JTM).LE.INBART )  WRITE (INUNICQ,*)
+     &              CLLAT,CLLON,CLETM,CLINDIC,IAMEND,ICQ,ILELA
 
 !  - 3.2 -  traitement de la categorie NTEMP
 
@@ -681,12 +678,12 @@
 
                   IF ( ICECR(JTM).EQ.0 ) THEN
                     ICECR(JTM) = 1
-                    WRITE (NUNICQ,*) CLFLAG,CLMESB,CLDATE,INBART
+                    WRITE (INUNICQ,*) CLFLAG,CLMESB,CLDATE,INBART
                   ENDIF
 
                   INBECR(JTM) = INBECR(JTM) + 1
-                  IF ( INBECR(JTM).LE.INBART )  WRITE (NUNICQ,*)
-     &             CLLAT,CLLON,CLETM,CLINDIC,IAMEND,ICQ,ILELA
+                  IF ( INBECR(JTM).LE.INBART )  WRITE (INUNICQ,*)
+     &                    CLLAT,CLLON,CLETM,CLINDIC,IAMEND,ICQ,ILELA
                 ENDIF
 
                 ICQ   = 99
@@ -758,7 +755,7 @@
                 ICQU1 = 0
               ENDIF
               ICQ(IPOS1(IOTP,IVNM))   = ICQF1*1000 + ICQF2*100 +
-     &         ICQF3*10   + ICQF4 
+     &                                  ICQF3*10   + ICQF4 
               ILELA(IPOS1(IOTP,IVNM)) = 0
               ICQ(IPOS2(IOTP,IVNM))   = ICQU2*10 + ICQU1
               ILELA(IPOS2(IOTP,IVNM)) = 0
@@ -790,12 +787,12 @@
 
               IF ( ICECR(JTM).EQ.0 ) THEN
                 ICECR(JTM) = 1
-                WRITE (NUNICQ,*) CLFLAG,CLMESB,CLDATE,INBART
+                WRITE (INUNICQ,*) CLFLAG,CLMESB,CLDATE,INBART
               ENDIF
 
               INBECR(JTM) = INBECR(JTM) + 1
-              IF ( INBECR(JTM).LE.INBART ) WRITE (NUNICQ,*)
-     &         CLLAT,CLLON,CLETM,CLINDIC,IAMEND,ICQ,ILELA
+              IF ( INBECR(JTM).LE.INBART ) WRITE (INUNICQ,*)
+     &                CLLAT,CLLON,CLETM,CLINDIC,IAMEND,ICQ,ILELA
               ILEPLIN = 0
             ENDIF
 
@@ -848,12 +845,12 @@
 
                   IF ( ICECR(JTM).EQ.0 ) THEN
                     ICECR(JTM) = 1
-                    WRITE (NUNICQ,*) CLFLAG,CLMESB,CLDATE,INBART
+                    WRITE (INUNICQ,*) CLFLAG,CLMESB,CLDATE,INBART
                   ENDIF
 
                   INBECR(JTM) = INBECR(JTM) + 1
-                  IF ( INBECR(JTM).LE.INBART )  WRITE (NUNICQ,*)
-     &             CLLAT,CLLON,CLETM,CLINDIC,IAMEND,ICQ,ILELA
+                  IF ( INBECR(JTM).LE.INBART )  WRITE (INUNICQ,*)
+     &                    CLLAT,CLLON,CLETM,CLINDIC,IAMEND,ICQ,ILELA
                 ENDIF
 
                 ICQ   = 99
@@ -926,7 +923,7 @@
                 ICQU1 = 0
               ENDIF
               ICQ(IPOS1(IOTP,IVNM))   = ICQF1*1000 + ICQF2*100 +
-     &         ICQF3*10   + ICQF4 
+     &                                  ICQF3*10   + ICQF4 
               ILELA(IPOS1(IOTP,IVNM)) = 0
               ICQ(IPOS2(IOTP,IVNM))   = ICQU2*10 + ICQU1
               ILELA(IPOS2(IOTP,IVNM)) = 0
@@ -966,12 +963,12 @@
 
               IF ( ICECR(JTM).EQ.0 ) THEN
                 ICECR(JTM) = 1
-                WRITE (NUNICQ,*) CLFLAG,CLMESB,CLDATE,INBART
+                WRITE (INUNICQ,*) CLFLAG,CLMESB,CLDATE,INBART
               ENDIF
 
               INBECR(JTM) = INBECR(JTM) + 1
-              IF ( INBECR(JTM).LE.INBART ) WRITE (NUNICQ,*)
-     &         CLLAT,CLLON,CLETM,CLINDIC,IAMEND,ICQ,ILELA
+              IF ( INBECR(JTM).LE.INBART ) WRITE (INUNICQ,*)
+     &                CLLAT,CLLON,CLETM,CLINDIC,IAMEND,ICQ,ILELA
               ILEPLIN = 0
             ENDIF
 
@@ -1186,7 +1183,7 @@
                 ICQU1 = 0
               ENDIF
               ICQ(IPOS1(IOTP,IVNM))   = ICQF1*1000 + ICQF2*100 +
-     &         ICQF3*10   + ICQF4 
+     &                                  ICQF3*10   + ICQF4 
               ILELA(IPOS1(IOTP,IVNM)) = 0
               ICQ(IPOS2(IOTP,IVNM))   = ICQU2*10 + ICQU1
               ILELA(IPOS2(IOTP,IVNM)) = 0
@@ -1263,7 +1260,7 @@
                     ICQU1 = 0
                   ENDIF
                   ICQ(IPOS1(IOTP,IDVNM))   = ICQF1*1000 + ICQF2*100 +
-     &             ICQF3*10   + ICQF4
+     &                                       ICQF3*10   + ICQF4
                   ILELA(IPOS1(IOTP,IDVNM)) = 0
                   ICQ(IPOS2(IOTP,IDVNM))   = ICQU2*10 + ICQU1
                   ILELA(IPOS2(IOTP,IDVNM)) = 0
@@ -1274,12 +1271,12 @@
 
               IF ( ICECR(JTM).EQ.0 ) THEN
                 ICECR(JTM) = 1
-                WRITE (NUNICQ,*) CLFLAG,CLMESB,CLDATE,INBART
+                WRITE (INUNICQ,*) CLFLAG,CLMESB,CLDATE,INBART
               ENDIF
 
               INBECR(JTM) = INBECR(JTM) + 1
-              IF ( INBECR(JTM).LE.INBART ) WRITE (NUNICQ,*)
-     &         CLLAT,CLLON,CLETM,CLINDIC,IAMEND,ICQ,ILELA
+              IF ( INBECR(JTM).LE.INBART ) WRITE (INUNICQ,*)
+     &                CLLAT,CLLON,CLETM,CLINDIC,IAMEND,ICQ,ILELA
               IWSTM(JW) = 1
             ENDDO
 
@@ -1295,7 +1292,6 @@
 !  - 4 -  Fermeture du fichier et impressions recapitulatives
 !         ---------------------------------------------------
 
-
       WRITE (NULOUT,505) IDATE,IHEURE
 
       DO JTM = 1 , INBTM
@@ -1310,12 +1306,11 @@
 
       WRITE (NULOUT,507)
 
- 402  CLOSE(NUNICQ)
+ 402  CLOSE(INUNICQ)
 
 !-----------------------------------------------------------------------
 !  - 5 -  Formats
 !         -------
-
 
  501  FORMAT(//,'  *************************************************',
      &       '****************************************',/,'  *  Cons',

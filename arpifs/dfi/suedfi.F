@@ -6,7 +6,8 @@
       USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR
       USE YOMDFI   , ONLY : HWOPF    ,HWOPFA   ,HWREC    ,NTPDFI   ,
      &            NORDFI   ,NEDFI    ,NSTDFI   ,NSTDFIA  ,TAUS     ,
-     &            TAUP     ,TAUC     ,RTDFI    ,RTDFIA   ,LRECURS
+     &            TAUP     ,TAUC     ,RTDFI    ,RTDFIA   ,LRECURS  ,
+     &            LADIFH
       USE YOMARG   , ONLY : NARGS
 
 #ifdef DOC
@@ -48,6 +49,7 @@
 !     D. Giard     : 96-01-18 Dolph-Chebyshev filters
 !                             filter type defined by NTPDFI
 !                             initialization of boundary fields suppressed
+!     D. Giard     : 98-01-29 key LADIFH
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -64,6 +66,7 @@
 
       ZH= 3600.
       LRECURS = .FALSE.
+      LADIFH  = .FALSE.
       NTPDFI  = 1
       NORDFI  = 2
       TAUS    =  3.*ZH
@@ -206,6 +209,8 @@
      &  '('' NUMBER OF DFI TIMESTEPS IN ONE DIRECTION ( DIABATIC) :'',
      &    I3,'' TIME-STEP:'',F7.2)') NSTDFI,RTDFI
       ENDIF
+      IF (NEDFI.GT.0.AND.LADIFH)
+     &  WRITE(NULOUT,'('' HORIZONTAL DIFFUSION FOR ADIAB. TIMESTEPS'')')
       WRITE(NULOUT,'('' '')')
 
       IF (LRECURS) THEN

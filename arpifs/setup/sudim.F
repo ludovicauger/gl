@@ -65,7 +65,7 @@
      &            LMCC17   ,LMCC18   ,LMCC19   ,LMCC20   ,LN923
       USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LGWDC    ,LNEBCO   ,
      &            LNEBN    ,LNEBT    ,LOZONE   ,LRAYFM   ,LRAYFM15 ,
-     &            LSNV     ,LSOLV    ,LFGEL
+     &            LSNV     ,LSOLV    ,LFGEL    ,LNEBR
       USE YOMPHYDS , ONLY : JPVOC    ,JPVSO    ,JPVEG    ,JPVSC    ,
      &            JPVSG    ,JPVRS    ,JPVXP    ,JPCOC    ,JPCSV    ,
      &            JPCSN    ,JPCXP    ,JPVSF    ,JPVCLIP  ,JPVDIAG  ,
@@ -217,7 +217,7 @@
 !      Modified by M. Janiskova : 97-11-14 dimensioning NVCLIN for conf.131 MF
 !      Modified by J.M. Piriou  : 97-12-22 dimensioning NVCLIN after NAMDIM read.
 !      Modified by J.M. Piriou  : 97-12-23 dimensioning NVCLIN independent from LNOINI.
-!      Modified by F. Taillefer : 98-01-26 add NVCAN for specific CANARI fields
+!      Modified by M. Deque     : 98-02-20 NVCLIN when LNEBR AND LNEBCO
 !     ------------------------------------------------------------------
 #endif
 
@@ -497,6 +497,7 @@
           NVCAN=8
           IF (LSOLV) THEN
             NVXP2=7
+            NVCAN=NVCAN+5
           ELSE
             NVXP2=4
           ENDIF
@@ -541,14 +542,21 @@
 !     CHOIX DE LA VALEUR DE NVCLIN, DIMENSION DU TABLEAU DE VALEURS
 !     PSEUDO-HISTORIQUES VCLIN (PNEBH DANS APLPAR):
 
-!     SI LNEBCO EST VRAI, NVCLIN DOIT VALOIR 3.
+!     SI LNEBCO ET LNEBT VRAIS, NVCLIN DOIT VALOIR 3.
+!     SI LNEBCO ET LNEBR VRAIS, NVCLIN DOIT VALOIR NFLEVG+4.
 !     SI LNEBN EST VRAI, NVCLIN DOIT VALOIR (NFLEVG+1).
 !     SINON NVCLIN PEUT VALOIR 0.
 !-----------------------------------------------------------------------
 
       IF (.NOT.LECMWF .AND. ((NCONF.EQ.1).OR.(NCONF.EQ.801) 
-     &    .OR.(NCONF.EQ.131)).AND.(LMPHYS.AND.LNEBN)) THEN
-        NVCLIN=NFLEVG+1
+     &    .OR.(NCONF.EQ.131)).AND.LMPHYS) THEN
+        IF(LNEBN) THEN
+          NVCLIN=NFLEVG+1
+        ELSEIF(LNEBCO.AND.LNEBT) THEN
+          NVCLIN=3
+        ELSEIF(LNEBCO.AND.LNEBR) THEN
+          NVCLIN=NFLEVG+4
+        ENDIF
       ENDIF
 
 !     READ NAMELISTS.
@@ -874,7 +882,15 @@
           CALL ABOR1('SUDIM: ABOR1 CALLED')
         ENDIF
       ENDIF
-      IF (LNEBCO.AND.NVCLIN.LT.3) THEN
+      IF (.NOT.LECMWF .AND. (NCONF.EQ.1.OR.NCONF.EQ.801) 
+     &    .AND. (LMPHYS.AND.LNEBT.AND.LNEBCO)
+     &    .AND. (NVCLIN.LT.3)) THEN   
+        WRITE(NULOUT,FMT='('' LNEBCO INCONSISTENT WITH YOMDPHY '')')
+        CALL ABOR1('SUDIM: ABOR1 CALLED')
+      ENDIF
+      IF (.NOT.LECMWF .AND. (NCONF.EQ.1.OR.NCONF.EQ.801) 
+     &    .AND. (LMPHYS.AND.LNEBR.AND.LNEBCO)
+     &    .AND. (NVCLIN.LT.NFLEVG+4)) THEN   
         WRITE(NULOUT,FMT='('' LNEBCO INCONSISTENT WITH YOMDPHY '')')
         CALL ABOR1('SUDIM: ABOR1 CALLED')
       ENDIF

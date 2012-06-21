@@ -6,7 +6,7 @@
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG   ,NFPASS   ,
      &            NSMAX    ,LGPL     ,LGPI     ,LGPA     ,LGPO3
       USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,
-     &            NSTTYP   ,RSTRET
+     &            NSTTYP   ,RSTRET   ,NGPTOT
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
       USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LFROG    ,LSLAG    ,
      &            LAPRXPK  ,LTWOTL   ,LVENIN   ,LNHDYN   ,LSIMOB   ,
@@ -633,8 +633,9 @@
 !*       1.7 Physical fields for animation.
 
       IF (LMOVPH) THEN
-        ALLOCATE(FTHSOR(NDLON,NDGL))
+        ALLOCATE(FTHSOR(NGPTOT))
         WRITE(NULOUT,9990) 'FTHSOR   ',SIZE(FTHSOR   ),SHAPE(FTHSOR   )
+        FTHSOR=0.
       ENDIF
 
 

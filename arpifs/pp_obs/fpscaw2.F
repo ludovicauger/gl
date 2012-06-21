@@ -1,6 +1,6 @@
 !ocl list_copy(32,IADDR)
 !ocl list_copy(32,KFPEXT)
-      SUBROUTINE FPSCAW2(LDPOLMODEL,LDPOLFPOS,KDGLG,KFRSTLOFF,
+      SUBROUTINE FPSCAW2(KFRSTLOFF,
      &                   LDMESSP,KAFPB1,KLEN,KSTART,KEND,KGLN,KGLX,
      &                   KDIM1N,KDIM1X,KDIM2N,KDIM2X,
      &                   KDLUN,KDLUX,KDGUN,KDGUX,
@@ -30,13 +30,6 @@
 !                 i.e. resp. points numbered 13, 7
 !                 and 9 (for consistency with routine LASCAW).
 
-!                 If LDPOLMODEL is .true. and LDPOLFPOS is .false. 
-!                 latitudes 0 and KDGLG+1 are not used for FULL-POS 
-!                 interpolations, a latitude jump can occur if latitude 0 
-!                 or KDGLG+1 is between latitude of points 5 and 6 and
-!                 latitude of points 11 and 12. Case LDPOLFPOS=.TRUE. and
-!                 LDPOLMODEL=.FALSE. is not coded.
-
 !                 Special version of FPSCAW used under FPMODPREC in a 
 !                 particular case where location of the point I is the
 !                 model point numbered 1.
@@ -49,16 +42,12 @@
 
 !        Explicit arguments :
 !        --------------------
-!        LDPOLMODEL,LDPOLFPOS,KDGLG,LDMESSP,KDIM1N,KDIM1X are DM-global.
+!        LDMESSP,KDIM1N,KDIM1X are DM-global.
 !        KDLUN,KDLUX,KDGUN,KDGUX are DM-global.
 !        All the other following quantities involved in DM computations 
 !         are DM-local.
 
 !        INPUT:
-!          LDPOLMODEL - Use of points at the poles in the model integration.
-!          LDPOLFPOS  - Use of points at the poles in FULL-POS interpolations.
-!          KDGLG      - Global numbering of latitudes is between 1 and KDGLG,
-!                       poles are latitudes 0 and KDGLG+1 if LDPOLMODEL=.TRUE..
 !          KFRSTLOFF  - Difference 'DM-global numbering of latitudes' -
 !                       'DM-local numbering of latitudes'
 !                       KFRSTLOFF=0 if not distributed memory.
@@ -125,8 +114,7 @@
 #endif
       IMPLICIT LOGICAL (L)
 !     INPUT:
-      LOGICAL,INTENT(IN) :: LDPOLMODEL,LDPOLFPOS
-      INTEGER,INTENT(IN) :: KDGLG,KFRSTLOFF
+      INTEGER,INTENT(IN) :: KFRSTLOFF
       LOGICAL,INTENT(IN) :: LDMESSP
       INTEGER,INTENT(IN) :: KAFPB1,KLEN,KSTART,KEND,KGLN,KGLX
       INTEGER,INTENT(IN) :: KDIM1N,KDIM1X,KDIM2N,KDIM2X
@@ -147,13 +135,6 @@
 !*       0.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
-      IF((.NOT.LDPOLMODEL).AND.LDPOLFPOS) THEN
-        CALL ABOR1
-     &   (' FPSCAW2 : LDPOLMODEL=.F. and LDPOLFPOS=.T. not coded ')
-      ENDIF
-
-      LLCONTIG=.NOT.(LDPOLMODEL.AND.(.NOT.LDPOLFPOS))
-
       DO JGLLOC=KGLN,KGLX
         IF (LDMESSP) THEN
           IADDR(JGLLOC)=KSTALAT(JGLLOC)-KAFPB1
@@ -168,70 +149,29 @@
 !*       1.    2D INTERPOLATIONS.
 !              ------------------
 
-      IF (.NOT.LLCONTIG) THEN
-
-!       Latitudes of points 5,1,3,11 are not always contiguous.
-!       their DM-global number is never 0 or KDGLG+1.
-!       KLA,KLONN,KLON,KLOS are already corrected.
-
         DO JLEN=KSTART,KEND
 
-!         * Latitude of point 1:
+!         * Latitude of current row:
           ILA1G=KLA(JLEN)+KFRSTLOFF
           ILA1=MIN(MAX(ILA1G,KDGUN),KDGUX)-KFRSTLOFF
 
-!         * Latitude of point 3:
+!         * Latitude of southern row:
           ILA2G =ILA1G+1
-!         * Add 1 to ILA2G if ILA2G=0 or ILA2G=KDGLG+1:
-          ILA2G =ILA2G+MAX(0,1-ABS(ILA2G))
-          ILA2G =ILA2G+MAX(0,1-ABS(ILA2G-(KDGLG+1)))
           ILA2=MIN(MAX(ILA2G,KDGUN),KDGUX)-KFRSTLOFF
 
-!         * Latitude of point 5:
-          ILAG  =ILA1G-1
-!         * Substract 1 to ILAG if ILAG=0:
-          ILAG  =ILAG-MAX(0,1-ABS(ILAG))
-          ILA0=MIN(MAX(ILAG,KDGUN),KDGUX)-KFRSTLOFF
+!         * Latitude of northern row:
+          ILA0G =ILA1G-1
+          ILA0=MIN(MAX(ILA0G,KDGUN),KDGUX)-KFRSTLOFF
 
-          ILO =MIN(MAX(KLONN(JLEN),KDLUN-1),KDLUX-1)
-          ILO1=MIN(MAX(KLON (JLEN),KDLUN-1),KDLUX-1)
-          ILO2=MIN(MAX(KLOS (JLEN),KDLUN-1),KDLUX-1)
+          ILO =MIN(MAX(KLONN(JLEN),KDLUN),KDLUX)-1
+          ILO1=MIN(MAX(KLON (JLEN),KDLUN),KDLUX)-1
+          ILO2=MIN(MAX(KLOS (JLEN),KDLUN),KDLUX)-1
 
           KL0(JLEN,0)=IADDR(ILA0)+KFPEXT(ILO ,ILA0)+KAFPB1
           KL0(JLEN,1)=IADDR(ILA1)+KFPEXT(ILO1,ILA1)+KAFPB1
           KL0(JLEN,2)=IADDR(ILA2)+KFPEXT(ILO2,ILA2)+KAFPB1
 
         ENDDO
-
-      ELSE
-
-!       Latitudes of points 5,1,3,11 are always contiguous.
-
-        DO JLEN=KSTART,KEND
-
-!         * Latitude of point 1:
-          ILA1G=KLA(JLEN)+KFRSTLOFF
-          ILA1=MIN(MAX(ILA1G,KDGUN),KDGUX)-KFRSTLOFF
-
-!         * Latitude of point 3:
-          ILA2G =ILA1G+1
-          ILA2=MIN(MAX(ILA2G,KDGUN),KDGUX)-KFRSTLOFF
-
-!         * Latitude of point 5:
-          ILAG  =ILA1G-1
-          ILA0=MIN(MAX(ILAG,KDGUN),KDGUX)-KFRSTLOFF
-
-          ILO =MIN(MAX(KLONN(JLEN),KDLUN-1),KDLUX-1)
-          ILO1=MIN(MAX(KLON (JLEN),KDLUN-1),KDLUX-1)
-          ILO2=MIN(MAX(KLOS (JLEN),KDLUN-1),KDLUX-1)
-
-          KL0(JLEN,0)=IADDR(ILA0)+KFPEXT(ILO ,ILA0)+KAFPB1
-          KL0(JLEN,1)=IADDR(ILA1)+KFPEXT(ILO1,ILA1)+KAFPB1
-          KL0(JLEN,2)=IADDR(ILA2)+KFPEXT(ILO2,ILA2)+KAFPB1
-
-        ENDDO
-
-      ENDIF
 
 !     ----------------------------------------------------------------
 

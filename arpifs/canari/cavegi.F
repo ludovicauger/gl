@@ -1,7 +1,7 @@
       SUBROUTINE CAVEGI
 !****-------------------------------------------------------------------
-!****  DK CAVEGI : initialisation de QACVEG
-!****     ------   (controle de l'analyse de surface associee a ISBA)
+!****   CAVEGI : initialisation de QACVEG
+!****   ------   (controle de l'analyse de surface associee a ISBA)
 !****
 !****   Auteur :       D. Giard    03/94  05/96
 !****      Mod :       E. Bazile   01/97 Retrait du biais moyen de T2m/Hu2m
@@ -26,17 +26,16 @@
       USE YOMPHY1  , ONLY : EWFC     ,EWWILT   ,GWFC     ,GWWILT
       USE YOMDAG   , ONLY : NECHGU   ,NTYPGU
       USE QACTEX   , ONLY : RCLIMCA
-      USE QACVEG   , ONLY : CINCW    ,RINCW    ,RBIAT    ,RBIAH    ,
-     &            VGAT1    ,VGAT2    ,VGAT3    ,VGAH1    ,VGAH2    ,
-     &            VGAH3    ,VGBT1    ,VGBT2    ,VGBT3    ,VGBH1    ,
-     &            VGBH2    ,VGBH3    ,VGCT1    ,VGCT2    ,VGCH1    ,
-     &            VGCH2    ,SIGT2MP  ,SIGHP1   ,SIGHP2   ,SIGT2MR  ,
-     &            SIGH2MR  ,ADWR     ,NLISSEW  ,LSGOBS   ,LIMVEG   ,
-     &            MINDJ    ,V10MX    ,SPRECIP  ,SWFC     ,LHUMID   ,
-     &            LISSEW   ,SIGT2MO  ,SIGH2MO  ,ANEBUL   ,NNEBUL   ,
-     &            SNEIGT   ,NNEIGT   ,SNEIGW   ,NNEIGW   ,SCOEFT   ,
-     &            SCOEFH   ,RCLIMTS  ,RCLIMTP  ,RCLIMWS  ,RCLIMWP  ,
-     &            RCLIMN   ,RCLIMV
+      USE QACVEG   , ONLY : VGAT1    ,VGAT2    ,VGAT3    ,VGAH1    ,
+     &            VGAH2    ,VGAH3    ,VGBT1    ,VGBT2    ,VGBT3    ,
+     &            VGBH1    ,VGBH2    ,VGBH3    ,VGCT1    ,VGCT2    ,
+     &            VGCH1    ,VGCH2    ,SIGT2MP  ,SIGHP1   ,SIGHP2   ,
+     &            SIGT2MR  ,SIGH2MR  ,ADWR     ,NLISSEW  ,LSGOBS   ,
+     &            LIMVEG   ,MINDJ    ,V10MX    ,SPRECIP  ,SWFC     ,
+     &            LHUMID   ,LISSEW   ,SIGT2MO  ,SIGH2MO  ,ANEBUL   ,
+     &            NNEBUL   ,SNEIGT   ,NNEIGT   ,SNEIGW   ,NNEIGW   ,
+     &            SCOEFT   ,SCOEFH   ,RCLIMTS  ,RCLIMTP  ,RCLIMWS  ,
+     &            RCLIMWP  ,RCLIMN   ,RCLIMV
 
       IMPLICIT LOGICAL (L)
 
@@ -141,18 +140,6 @@
       LSGOBS = SIGT2MO.GT.0. .AND. SIGH2MO.GT.0. .AND.
      & (ABS(SIGH2MO-SIGH2MR).GT.ZEPS .OR. ABS(SIGT2MO-SIGT2MR).GT.ZEPS)
       NLISSEW= 0
-      CINCW(1)= 'PROFINC.RESERV.1'
-      CINCW(2)= 'PROFINC.RESERV.2'
-      CINCW(3)= 'PROFINC.RESERV.3'
-
-      IF (LISSEW) THEN
-        ALLOCATE(RBIAT(NPROMA))
-        ALLOCATE(RBIAH(NPROMA))
-        RBIAT(:) = 0.
-        RBIAH(:) = 0.
-        ALLOCATE(RINCW(NPROMA,3))
-        RINCW(:,:) = 0.
-      ENDIF
 
 !**---------------------------------------------------------------------
 !**  4. Controle de l'ebauche.

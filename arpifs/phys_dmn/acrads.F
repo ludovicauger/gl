@@ -1,11 +1,9 @@
       SUBROUTINE ACRADS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,
 !-----------------------------------------------------------------------
 ! - INPUT  2D .
-     &                 PT,PAPHI,PAPHIF,PAPRSF,PQ,PDELP,
-     &                 PRDELP,PFPLC,
+     &                 PT,PAPRSF,PQ,PDELP,PRDELP,PFPLC,
 ! - INPUT  1D .
-     &                 PALB,PEMIS,PMU0,
-     &                 PTS,PQS,
+     &                 PALB,PEMIS,PMU0,PTS,
 ! - CONSTANTES.
      &                 PAC,PCOR,
      &                 PRAB3C,PRAB3N,PRAB4C,PRAB4N,PRAB6C,PRAB6N,
@@ -46,7 +44,6 @@
 ! - 2D (1:KLEV) .
 
 ! PT         : TEMPERATURE.
-! PAPHIF     : GEOPOTENTIAL ON FULL LEVELS.
 ! PDELP      : LAYER THICKNESS IN PRESSURE UNITS.
 ! PRDELP     : INVERSE OF LAYER THICKNESS IN PRESSURE UNITS.
 ! PQ         : SPECIFIC HUMIDITY OF WATER VAPOR.
@@ -54,7 +51,6 @@
 
 ! - 2D (0:KLEV) .
 
-! PAPHI      : GEOPOTENTIAL ON HALF LEVELS.
 ! PFPLC      : SUM OF CONVECTIVE PRECIPITATION AS RAIN AND AS SNOW.
 
 ! - 1D
@@ -133,6 +129,7 @@
 !        97-08, introduce CDLOCK - J.M. Piriou.
 !        97-11, new cloudiness parametrization, correction of 
 !               computation B-matrix - M. Janiskova
+!        98-01, code optimalization and cleaning - M. Janiskova
 
 !-----------------------------------------------------------------------
 
@@ -146,7 +143,7 @@
       USE YOMPHY0  , ONLY : NPCLO1   ,NPCLO2   ,HUCOE    ,HUTIL    ,
      &            QSNEBC   ,QSNEBS   ,QSSUSC   ,QSSUSS
       USE YOMPHY2  , ONLY : TSPHY
-      USE YOMPHY3  , ONLY : EARRT    ,QSUSX    ,RII0
+      USE YOMPHY3  , ONLY : QSUSX    ,RII0
       USE YOMGEM   , ONLY : VALH     ,VBH
       USE YOMSIMPHL, ONLY : LCLOUDS 
 
@@ -156,11 +153,10 @@
 !     ------------------------------------------------------------------
 
       CHARACTER*7 CDLOCK
-      REAL PT(KLON,KLEV),PAPHI(KLON,0:KLEV),PAPHIF(KLON,KLEV)
-     &    ,PAPRSF(KLON,KLEV),PQ(KLON,KLEV)
+      REAL PT(KLON,KLEV),PAPRSF(KLON,KLEV),PQ(KLON,KLEV)
      &    ,PDELP(KLON,KLEV),PRDELP(KLON,KLEV),PFPLC(KLON,0:KLEV)  
      &    ,PFRSO(KLON,0:KLEV),PFRTH(KLON,0:KLEV)
-      REAL PTS(KLON),PALB(KLON),PMU0(KLON),PEMIS(KLON),PQS(KLON)
+      REAL PTS(KLON),PALB(KLON),PMU0(KLON),PEMIS(KLON)
       REAL PAC(KLON,(KLEV+1)*(KLEV+1))
       REAL PCOR(KLON,KLEV)
 
@@ -180,16 +176,17 @@
      &    ,ZBC(KLON,0:KLEV,0:KLEV)
       REAL ZFLS(KLON,0:KLEV),ZFLF(KLON,0:KLEV)
      &    ,ZFLM(KLON,0:KLEV),ZZBB(KLON,0:KLEV),ZZNEB(KLON,0:KLEV)
-      REAL ZNEB(KLON,KLEV),ZCP(KLON,KLEV)
+      REAL ZNEB(KLON,KLEV)
      &    ,ZQSAT(KLON,KLEV),ZNBSB(KLON,KLEV),ZNBST(KLON,KLEV)  
       REAL ZHUC(KLEV) 
-      REAL ZMU0(KLON),ZDM0I(KLON),ZMU0I(KLON),ZCPS(KLON)
-     &    ,ZALP(KLON)
+      REAL ZALP(KLON)
+      REAL ZSUM1(KLON),ZSUM2(KLON),ZSUM3(KLON),ZSUM4(KLON)
+     &    ,ZZSUM(KLON),ZBX1(KLON),ZBX2(KLON),ZBX3(KLON)
       REAL ZVETAF(KLEV),ZVETAH(0:KLEV)
 
       INTEGER KIFDIA(KJN),KIIDIA(KJN)
 
-#include "fcttrm.h"
+#include"fcttrm.h"
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
@@ -200,36 +197,21 @@
 !     I. 1 - COMPUTATION OF DERIVED PARAMETERS, SECURITY CONSTANTS 
 
 
-
       ZEPS1=1.E-12
       ZEPSNEB=1.E-10
-
-      ZARGLI=-250.
       ZALPHA=2./3.
 
-      ZCPVMD=RCPV-RCPD
 !*
 !     -------------------------------------------------------------------
-!     I. 2 - COMPUTATION OF SPECIFIC HEAT AT CONSTANT PRESSURE FOR AIR
-!            Cp AND AT THE SURFACE Cps
-!            COMPUTATION OF GASS CONSTANT FOR AIR AND SPECIFIC HUMIDITY
-!            OF SATURATION
-
+!     I. 2 - COMPUTATION OF SPECIFIC HUMIDITY OF SATURATION
+!            
 ! - TEMPORARY 2D.
 
-! ZCP      : VALUE OF ATMOSPHERIC Cp
 ! ZQSAT    : SPECIFIC HUMIDITY OF SATURATION
 
-! - TEMPORARY 1D.
-
-! ZCPS     : VALUE OF Cp AT THE SURFACE
-
-
       IF (LCLOUDS) THEN
-        DO JLON=KIDIA,KFDIA
-          ZCPS(JLON)=RCPD+ZCPVMD*PQS(JLON)
-
-          DO JLEV=KTDIA,KLEV
+        DO JLEV=KTDIA,KLEV
+          DO JLON=KIDIA,KFDIA
 
 !        SNOW OPTION DEPENDENT COMPUTATIONS.
 
@@ -244,8 +226,6 @@
             ZEW1= FOEW (PT(JLON,JLEV),ZDELTA)
             ZESP1=ZEW1/PAPRSF(JLON,JLEV)
             ZQSAT(JLON,JLEV)= FOQS (ZESP1)
-
-            ZCP(JLON,JLEV)=RCPD*(1.-PQ(JLON,JLEV))+RCPV*PQ(JLON,JLEV)
           ENDDO
         ENDDO
       ENDIF
@@ -294,24 +274,7 @@
 
 !*
 !     ------------------------------------------------------------------
-!     III.  RADIATIVE GEOMETRY.
-
-! - TEMPORARY(S) 1D .
-
-! ZDM0I      : HALF INVERSE OF THE MODIFIED COSINE OF THE ZENITH ANGLE.
-
-
-      ZMD=0.5*EXP(0.5)
-      ZEARRT=EARRT*(EARRT+2.)
-      ZIEART=1./EARRT
-      DO JLON=KIDIA,KFDIA
-        ZDM0I(JLON)=0.5*(SQRT(PMU0(JLON)*PMU0(JLON)+ZEARRT)-PMU0(JLON))
-     &   *ZIEART
-      ENDDO
-
-!*
-!     ------------------------------------------------------------------
-!     IV - COMPUTATION OF THE CLOUDINES OF EACH LAYER 
+!     III - COMPUTATION OF THE CLOUDINES OF EACH LAYER 
 
 ! - TEMPORARY 2D
 
@@ -337,8 +300,8 @@
         DO JLEV=KTDIA,KLEV
           DO JLON=KIDIA,KFDIA
 
-!           IV. 1 - STRATIFORM PART
-!                 ---------------
+!           III. 1 - STRATIFORM PART
+!                  ---------------
 
             ZQSS=QSSUSS*AMAX1(0.,PQ(JLON,JLEV)
      &          -ZHUC(JLEV)*ZQSAT(JLON,JLEV))
@@ -346,23 +309,22 @@
             ZNEBS=MAX(ZEPSNEB,MIN(1.-ZEPSNEB,QSNEBS
      &           *SQRT(MAX(0.,ZQSS/ZQSAT(JLON,JLEV)))))
 
-!           IV. 2 - CONVECTIVE PART
-!                   ---------------
+!           III. 2 - CONVECTIVE PART
+!                    ---------------
 
             ZQSC=AMAX1(0.,PFPLC(JLON,JLEV)-PFPLC(JLON,JLEV-1))
      &          *PRDELP(JLON,JLEV)*RG*QSSUSC*TSPHY
             ZQSC=QSUSX*(1.-EXP(-ZQSC/QSUSX))
             ZNEBC=MAX(ZEPSNEB,MIN(1.-ZEPSNEB,QSNEBC*ZQSC))
 
-!           IV. 3 - TOTAL
-!                   -----
-
+!           III. 3 - TOTAL
+!                    -----
             ZNEB(JLON,JLEV)=ZNEBS+(1.-ZNEBS)*ZNEBC
           ENDDO
         ENDDO  
       ELSE
-        DO JLON=KIDIA,KFDIA
-          DO JLEV=KTDIA,KLEV
+        DO JLEV=KTDIA,KLEV
+          DO JLON=KIDIA,KFDIA
             ZNEB(JLON,JLEV)=0.
           ENDDO
         ENDDO
@@ -370,17 +332,17 @@
 
 !*
 !    -------------------------------------------------------------------
-!     V - COMPUTATION OF THERMAL RADIATION
+!     IV - COMPUTATION OF THERMAL RADIATION
 
 !*
 !    -------------------------------------------------------------------
-!    V. 0 - RE-ORDERING THE COEFFICIENTS OF CURTIS MATRIX FROM THE ARRAY
-!           OF TYPE (KLON,(KLEV+1)*(KLEV+1)) TO THE ARRAY OF TYPE
-!           (KLON,0:KLEV,0:KLEV)
+!    IV. 0 - RE-ORDERING THE COEFFICIENTS OF CURTIS MATRIX FROM THE ARRAY
+!            OF TYPE (KLON,(KLEV+1)*(KLEV+1)) TO THE ARRAY OF TYPE
+!            (KLON,0:KLEV,0:KLEV)
 
-      DO JLON=KIDIA,KFDIA
-        DO JJ=1,KLEV+1
-          DO JK=1,KLEV+1
+      DO JJ=1,KLEV+1
+        DO JK=1,KLEV+1
+          DO JLON=KIDIA,KFDIA
             ZPAC(JLON,JJ-1,JK-1)=PAC(JLON,JK+(KLEV+1)*(JJ-1))
           ENDDO
         ENDDO
@@ -388,8 +350,8 @@
 
 !*
 !    -------------------------------------------------------------------
-!    V. 1 - COMPUTATION OF EQUIVALENT CLOUDINESS FOR THERMAL
-!           RADIATION
+!    IV. 1 - COMPUTATION OF EQUIVALENT CLOUDINESS FOR THERMAL
+!            RADIATION
 
 ! - TEMPORARY(S) 3D (0:KLEV,0:KLEV)
 
@@ -399,39 +361,42 @@
       IF (LCLOUDS) THEN
         DO JLON=KIDIA,KFDIA
           ZZNEB(JLON,KLEV)=0.
+        ENDDO  
 
-          DO JLEV=KTDIA-1,KLEV-1
+        DO JLEV=KTDIA-1,KLEV-1
+          DO JLON=KIDIA,KFDIA
             ZZNEB(JLON,JLEV)=ZNEB(JLON,JLEV+1)*PCOR(JLON,JLEV+1)
           ENDDO
         ENDDO
 
-        DO JLON=KIDIA,KFDIA
-          DO JLEV=KTDIA-1,KLEV
+        DO JLEV=KTDIA-1,KLEV
+          DO JLON=KIDIA,KFDIA
+            ZSUM1(JLON)=1.-ZZNEB(JLON,JLEV)
+            ZNEBEQ(JLON,JLEV,JLEV)=ZSUM1(JLON)
+            ZSUM2(JLON)=1.-ZZNEB(JLON,JLEV)
+          ENDDO  
 
-            ZSUM1=1.-ZZNEB(JLON,JLEV)
-            ZNEBEQ(JLON,JLEV,JLEV)=ZSUM1
-            IF (JLEV.LT.KLEV) THEN
-              DO JJ=JLEV+1,KLEV
-                ZSUM1=ZSUM1*(1.-ZZNEB(JLON,JJ))
-                ZNEBEQ(JLON,JLEV,JJ)=ZSUM1
-              ENDDO
-            ENDIF
+          DO JJ=JLEV+1,KLEV
+            DO JLON=KIDIA,KFDIA
+               ZSUM1(JLON)=ZSUM1(JLON)*(1.-ZZNEB(JLON,JJ))
+                ZNEBEQ(JLON,JLEV,JJ)=ZSUM1(JLON)
+            ENDDO
+          ENDDO  
 
-            ZSUM2=1.-ZZNEB(JLON,JLEV)
-            IF (JLEV.GT.(KTDIA-1)) THEN
-              DO JJ=JLEV-1,KTDIA-1,-1
-                ZSUM2=ZSUM2*(1.-ZZNEB(JLON,JJ))
-                ZNEBEQ(JLON,JLEV,JJ)=ZSUM2
-              ENDDO
-            ENDIF
-
+          DO JJ=JLEV-1,KTDIA-1,-1
+            DO JLON=KIDIA,KFDIA
+              ZSUM2(JLON)=ZSUM2(JLON)*(1.-ZZNEB(JLON,JJ))
+              ZNEBEQ(JLON,JLEV,JJ)=ZSUM2(JLON)
+            ENDDO
           ENDDO
         ENDDO
       ELSE
-        DO JLON=KIDIA,KFDIA
-          DO JLEV=KTDIA-1,KLEV
+        DO JLEV=KTDIA-1,KLEV
+          DO JLON=KIDIA,KFDIA
             ZZNEB(JLON,JLEV)=0.
-            DO JJ=KTDIA-1,KLEV
+          ENDDO  
+          DO JJ=KTDIA-1,KLEV
+            DO JLON=KIDIA,KFDIA
               ZNEBEQ(JLON,JLEV,JJ)=1.
             ENDDO
           ENDDO
@@ -440,55 +405,59 @@
 
 !*
 !     -------------------------------------------------------------------
-!     V. 2 - COMPUTATION OF COEFFICIENTS OF MATRIX Bc 
+!     IV. 2 - COMPUTATION OF COEFFICIENTS OF MATRIX Bc 
 
 ! - TEMPORARY(S) 2D (0:KLEV,0:KLEV)
 
 ! ZBC    : MATRIX Bc     
 
-
-      DO JLON=KIDIA,KFDIA
-
-        DO JJ=KTDIA-1,KLEV
-          DO JK=KTDIA-1,KLEV
+      DO JJ=KTDIA-1,KLEV
+        DO JK=KTDIA-1,KLEV
+          DO JLON=KIDIA,KFDIA
             ZBC(JLON,JJ,JK)=0.
           ENDDO
         ENDDO
+      ENDDO  
 
-        DO JLEV=KTDIA,KLEV
-          ZSUM3=0.
+      DO JLEV=KTDIA,KLEV
+        DO JLON=KIDIA,KFDIA
+          ZSUM3(JLON)=0.
+        ENDDO  
 
-          DO JJ=JLEV-1,KTDIA-1,-1
-            ZSUM3=ZSUM3+ZPAC(JLON,JLEV,JJ)
-            ZBC(JLON,JLEV,JJ)=1.-ZSUM3
+        DO JJ=JLEV-1,KTDIA-1,-1
+          DO JLON=KIDIA,KFDIA
+            ZSUM3(JLON)=ZSUM3(JLON)+ZPAC(JLON,JLEV,JJ)
+            ZBC(JLON,JLEV,JJ)=1.-ZSUM3(JLON)
           ENDDO
         ENDDO
+      ENDDO  
 
-        DO JLEV=KTDIA-1,KLEV
-          ZSUM4=0.
-
-          DO JJ=JLEV,KLEV
-            ZSUM4=ZSUM4+ZPAC(JLON,JLEV,JJ)
-            ZBC(JLON,JLEV,JJ)=-(1.+ZSUM4)
-          ENDDO
+      DO JLEV=KTDIA-1,KLEV
+        DO JLON=KIDIA,KFDIA
+          ZSUM4(JLON)=0.
         ENDDO
 
+        DO JJ=JLEV,KLEV
+          DO JLON=KIDIA,KFDIA
+            ZSUM4(JLON)=ZSUM4(JLON)+ZPAC(JLON,JLEV,JJ)
+            ZBC(JLON,JLEV,JJ)=-(1.+ZSUM4(JLON))
+          ENDDO
+        ENDDO
       ENDDO
 
 !*
 !     -------------------------------------------------------------------
-!     V. 3 - COMPUTATION OF COEFFICIENTS OF MATRIX An AS A FUNCTION
-!            OF MATRIX Ac (FOR CLEAR AIR) AND CLOUDINESS
+!     IV. 3 - COMPUTATION OF COEFFICIENTS OF MATRIX An AS A FUNCTION
+!             OF MATRIX Ac (FOR CLEAR AIR) AND CLOUDINESS
 
 ! - TEMPORARY(S) 3D (0:KLEV,0:KLEV)
 
 ! ZAN      : COURTIS MATRIX FOR THERMAL RADIATION FOR CLOUDY ATMOSPHERE
 
 
-      DO JLON=KIDIA,KFDIA
-        DO JLEV=KTDIA-1,KLEV
-          DO JK=KTDIA-1,KLEV
-
+      DO JLEV=KTDIA-1,KLEV
+        DO JK=KTDIA-1,KLEV
+          DO JLON=KIDIA,KFDIA
             ZAN(JLON,JLEV,JK)=ZNEBEQ(JLON,JLEV,JK)*(ZPAC(JLON,JLEV,JK)
      &       +ZZNEB(JLON,JK)*ZBC(JLON,JLEV,JK)) 
           ENDDO
@@ -497,7 +466,7 @@
 
 !*
 !     ------------------------------------------------------------------
-!     V. 4 - COMPUTATION OF THE BLACK-BODY FLUXES AT THE TOP OF LAYERS
+!     IV. 4 - COMPUTATION OF THE BLACK-BODY FLUXES AT THE TOP OF LAYERS
 !     (ASSUMED ISOTHERMAL) BLACK-BODY FLUXES ARE IN A (0:KLEV) ARRAY
 !     SINCE THE SOIL IS CONSIDERED TO BE A LAYER OF INFINITE
 !     OPTICAL DEPTH.
@@ -505,7 +474,6 @@
 ! - TEMPORARY(S) 2D (0:KLEV) .
 
 ! ZZBB      : BLACK-BODY FLUX AT THE TOP OF THE LAYERS.
-
 
 
 !     BLACK-BODY FLUX.
@@ -523,28 +491,29 @@
 
 !*
 !     ------------------------------------------------------------------
-!     V.5    COMPUTATION OF THE FINAL LONG-WAVE RADIATIVE FLUXES.
+!     IV.5    COMPUTATION OF THE FINAL LONG-WAVE RADIATIVE FLUXES.
 
-
-
-      DO JLON=KIDIA,KFDIA
-        DO JLEV=KTDIA-1,KLEV
-
-          ZZSUM=0.
-          DO JJ=KTDIA-1,KLEV
-            ZZSUM=ZZSUM+ZAN(JLON,JLEV,JJ)*ZZBB(JLON,JJ)
+      DO JLEV=KTDIA-1,KLEV
+        DO JLON=KIDIA,KFDIA
+          ZZSUM(JLON)=0.
+        ENDDO  
+          
+        DO JJ=KTDIA-1,KLEV
+          DO JLON=KIDIA,KFDIA
+            ZZSUM(JLON)=ZZSUM(JLON)+ZAN(JLON,JLEV,JJ)*ZZBB(JLON,JJ)
           ENDDO
-
-          PFRTH(JLON,JLEV)=ZZSUM
+        ENDDO
+        
+        DO JLON=KIDIA,KFDIA 
+          PFRTH(JLON,JLEV)=ZZSUM(JLON)
         ENDDO
       ENDDO
 
 !*
 !     ------------------------------------------------------------------
 
-!     VI - COMPUTATION OF THE SOLAR ANGLE DEPENDENT ARRAYS AND OF THE
+!     V - COMPUTATION OF THE SOLAR ANGLE DEPENDENT ARRAYS AND OF THE
 !     EFFECTIVE SURFACE ALBEDO.
-
 
 
 !     INVERSE OF THE COSINE OF THE ZENITH ANGLE AND UPSCATTERED
@@ -552,15 +521,11 @@
 
 ! - TEMPORARY(S) 1D .
 
-! ZMU0I     : INVERSE OF THE MODIFIED COSINE OF THE ZENITH ANGLE.
 ! ZALP      : ALBEDO OF THE SURFACE FOR PARALLEL FLUX
 
 
       DO JN=1,IAUCR
         DO JLON=KIIDIA(JN),KIFDIA(JN)
-          ZMU0I(JLON)=2.*ZDM0I(JLON)
-          ZMU0(JLON)=1./ZMU0I(JLON)
-
           ZALP(JLON)=(1.+0.5*(PMU0(JLON)*(1./PALB(JLON)-1.)))
      &     /(1.+(PMU0(JLON)*(1./PALB(JLON)-1.)))**2
         ENDDO
@@ -568,13 +533,13 @@
 
 !*
 !     ------------------------------------------------------------------
-!     VII - SOLAR FLUXES' CALCULATION.
+!     VI - SOLAR FLUXES' CALCULATION.
 
 
 !*
 !     -------------------------------------------------------------------
-!     VII. 1 - COMPUTATION OF EQUIVALENT CLOUDINESS FOR SOLAR
-!              RADIATION
+!     VI. 1 - COMPUTATION OF EQUIVALENT CLOUDINESS FOR SOLAR
+!             RADIATION
 
 ! - TEMPORARY(S) 2D (1:KLEV)
 
@@ -582,40 +547,52 @@
 !    ZNBSB    : THE EQUIVALENT CLOUDINESS OF THE LAYERS JK,...,NK
 
       IF (LCLOUDS) THEN
+        DO JLEV=KTDIA,KLEV
+          DO JLON=KIDIA,KFDIA
+            ZBX1(JLON)=1.-ZNEB(JLON,KTDIA)
+            ZBX2(JLON)=ZNEB(JLON,KTDIA)*PDELP(JLON,KTDIA)
+            ZBX3(JLON)=PDELP(JLON,KTDIA)
+          ENDDO
+            
+          DO JJ=KTDIA+1,JLEV 
+            DO JLON=KIDIA,KFDIA                 
+               ZBX1(JLON)=ZBX1(JLON)*(1.-ZNEB(JLON,JJ))
+               ZBX2(JLON)=ZBX2(JLON)+ZNEB(JLON,JJ)*PDELP(JLON,JJ)
+               ZBX3(JLON)=ZBX3(JLON)+PDELP(JLON,JJ)
+            ENDDO
+          ENDDO
+          DO JLON=KIDIA,KFDIA  
+            ZNBST(JLON,JLEV)=ZALPHA*(1.-ZBX1(JLON))
+     &           +(1.-ZALPHA)*ZBX2(JLON)/ZBX3(JLON)
+          ENDDO
+        ENDDO  
+
+        DO JLEV=KTDIA,KLEV-1
+          DO JLON=KIDIA,KFDIA 
+            ZBX1(JLON)=1.-ZNEB(JLON,JLEV+1)
+            ZBX2(JLON)=ZNEB(JLON,JLEV+1)*PDELP(JLON,JLEV+1)
+            ZBX3(JLON)=PDELP(JLON,JLEV+1)
+          ENDDO  
+          
+          DO JJ=JLEV+2,KLEV 
+            DO JLON=KIDIA,KFDIA                  
+              ZBX1(JLON)=ZBX1(JLON)*(1.-ZNEB(JLON,JJ))
+              ZBX2(JLON)=ZBX2(JLON)+ZNEB(JLON,JJ)*PDELP(JLON,JJ)
+              ZBX3(JLON)=ZBX3(JLON)+PDELP(JLON,JJ)
+            ENDDO
+          ENDDO
+          DO JLON=KIDIA,KFDIA  
+            ZNBSB(JLON,JLEV)=ZALPHA*(1.-ZBX1(JLON))
+     &           +(1.-ZALPHA)*ZBX2(JLON)/ZBX3(JLON) 
+          ENDDO
+        ENDDO  
+
         DO JLON=KIDIA,KFDIA
-          DO JLEV=KTDIA,KLEV
-            ZBX1=1.-ZNEB(JLON,KTDIA)
-            ZBX2=ZNEB(JLON,KTDIA)*PDELP(JLON,KTDIA)
-            ZBX3=PDELP(JLON,KTDIA)
-            IF (JLEV.GT.KTDIA) THEN
-              DO JJ=KTDIA+1,JLEV                  
-                ZBX1=ZBX1*(1.-ZNEB(JLON,JJ))
-                ZBX2=ZBX2+ZNEB(JLON,JJ)*PDELP(JLON,JJ)
-                ZBX3=ZBX3+PDELP(JLON,JJ)
-              ENDDO
-            ENDIF
-            ZNBST(JLON,JLEV)=ZALPHA*(1.-ZBX1)+(1.-ZALPHA)*ZBX2/ZBX3 
-          ENDDO
-
-          DO JLEV=KTDIA,KLEV-1
-            ZBX1=1.-ZNEB(JLON,JLEV+1)
-            ZBX2=ZNEB(JLON,JLEV+1)*PDELP(JLON,JLEV+1)
-            ZBX3=PDELP(JLON,JLEV+1)
-            IF (JLEV.LT.(KLEV-1)) THEN
-              DO JJ=JLEV+2,KLEV                  
-                ZBX1=ZBX1*(1.-ZNEB(JLON,JJ))
-                ZBX2=ZBX2+ZNEB(JLON,JJ)*PDELP(JLON,JJ)
-                ZBX3=ZBX3+PDELP(JLON,JJ)
-              ENDDO
-            ENDIF
-            ZNBSB(JLON,JLEV)=ZALPHA*(1.-ZBX1)+(1.-ZALPHA)*ZBX2/ZBX3 
-          ENDDO
-
           ZNBSB(JLON,KLEV)=ZNEB(JLON,KLEV)
         ENDDO
       ELSE
-        DO JLON=KIDIA,KFDIA
-          DO JLEV=KTDIA,KLEV
+        DO JLEV=KTDIA,KLEV
+          DO JLON=KIDIA,KFDIA
             ZNBST(JLON,JLEV)=0.
             ZNBSB(JLON,JLEV)=0.
           ENDDO
@@ -624,9 +601,9 @@
 
 !*
 !     --------------------------------------------------------------------
-!     VII. 2 - COMPUTATION OF EQUIVALENT COEFFICIENTS a1c,...,a6c (FOR
-!              CLEAR AIR) AND a1n,...,a6n (FOR CLOUD ~ LIQUID WATER) AS
-!              A FUNCTION OF CLOUDINESS 
+!     VI. 2 - COMPUTATION OF EQUIVALENT COEFFICIENTS a1c,...,a6c (FOR
+!             CLEAR AIR) AND a1n,...,a6n (FOR CLOUD ~ LIQUID WATER) AS
+!             A FUNCTION OF CLOUDINESS 
 
 ! - TEMPORARY(S) 2D (1:KLEV)
 !                                            ---
@@ -641,9 +618,8 @@
 ! ZAT5     : DIFFUSE REFLECTIVITY.           ---  level
 
 
-
-      DO JLON=KIDIA,KFDIA
-        DO JLEV=KTDIA,KLEV
+      DO JLEV=KTDIA,KLEV
+        DO JLON=KIDIA,KFDIA
 
           ZAB3(JLON,JLEV)=(1.-ZNBSB(JLON,JLEV))*PRAB3C(JLON,JLEV)
      &     +ZNBSB(JLON,JLEV)*PRAB3N(JLON,JLEV)
@@ -668,7 +644,7 @@
 
 !*
 !    --------------------------------------------------------------------
-!     VII. 3 - TOP OF THE ATMOSPHERE.
+!     VI. 3 - TOP OF THE ATMOSPHERE.
 
 
 ! - TEMPORARY(S) 2D (0:KLEV)
@@ -686,9 +662,8 @@
       ENDDO
 
 !     -------------------------------------------------------------------
-!     VII.4   SURFACE TREATMENT AND DIFFUSE UPWARD FLUX AT THE TOP
+!     VI.4   SURFACE TREATMENT AND DIFFUSE UPWARD FLUX AT THE TOP
 !             OF ATMOSPHERE 
-
 
       DO JN=1,IAUCR
         DO JLON=KIIDIA(JN),KIFDIA(JN)
@@ -707,8 +682,7 @@
 
 !*
 !     --------------------------------------------------------------------
-!     VII.5   LOOP OVER THE LAYERS
-
+!     VI.5   LOOP OVER THE LAYERS
 
       DO JLEV=KTDIA,KLEV-1
         DO JN=1,IAUCR
@@ -729,8 +703,7 @@
 
 !*
 !     --------------------------------------------------------------------
-!     VII.6   FINAL COMPUTATIONS OF SHORTWAVE RADIATIVE FLUX.
-
+!     VI.6   FINAL COMPUTATIONS OF SHORTWAVE RADIATIVE FLUX.
 
       DO JLEV=KTDIA-1,KLEV
         DO JN=1,IAUCR

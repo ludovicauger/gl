@@ -6,6 +6,7 @@
       USE YOMLCZ   , ONLY : NLANTYPE ,LANCZOS  ,LNEWNORMT0
       USE YOMGRB   , ONLY : NSEC1
       USE YOMMP    , ONLY : MYPROC
+      USE YOMCT0B  , ONLY : LECMWF
 
 #ifdef DOC
 
@@ -47,6 +48,7 @@
 !        F. Bouttier    : 94-10-07 New interface to CVARU3I
 !        L. Isaksen     : 96-02-20 PVATRA passed as argument
 !        R. Buizza      : 96-06-05 Output in GRIB format    
+!        T. Bergot      : 98-02    Output in FA format
 !     -----------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -274,9 +276,13 @@
 !     Define the SVs number and the 
 
 !     5.2 Write the results in the output file IEV99 changing the output
-!         format (from IFS format to mars format)
+!         format (from IFS format to mars or FA format)
 
-        CALL WRTLLCZ (IINSV,ZVEIG)
+        if (LECMWF) then
+          call WRTLLCZ (IINSV,ZVEIG)
+        else
+          call WRTSV(ZVEIG,KDIM,JEIG)
+        endif
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
       ENDDO

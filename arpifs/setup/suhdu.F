@@ -69,11 +69,12 @@
 !*       1.    INITIALIZE UNIFIED HORIZONTAL DIFFUSION OPERATOR.
 !              -------------------------------------------------
 
-      IF(HDUTIME.NE.TDT.AND.NOPGMR.EQ.2)THEN
+      ZDT=ABS(TDT)
+      IF(HDUTIME.NE.ZDT.AND.NOPGMR.EQ.2)THEN
 
         WRITE(NULOUT,'(A)')
      &    ' SUHDU: COMPUTES UNIFIED HORIZONTAL DIFFUSION OPERATOR.'
-        HDUTIME=TDT
+        HDUTIME=ZDT
 
         WAVE_LOOP : DO JM=0,NSMAX
           IS0=NSE0(JM)
@@ -84,26 +85,26 @@
 
             DO JN=JM,NSMAX
               ISE=IS0+JN+1-JM
-              ZD(JL       ,JN)=1.+GMR(ISE,1)*RDUVOR(JL,JN)*TDT
-     &                          +RDIVOR(JL,JN)*TDT
-              ZD(JL+NFLEVL,JN)=1.+GMR(ISE,1)*RDUDIV(JL,JN)*TDT
-     &                          +RDIDIV(JL,JN)*TDT
+              ZD(JL       ,JN)=1.+GMR(ISE,1)*RDUVOR(JL,JN)*ZDT
+     &                          +RDIVOR(JL,JN)*ZDT
+              ZD(JL+NFLEVL,JN)=1.+GMR(ISE,1)*RDUDIV(JL,JN)*ZDT
+     &                          +RDIDIV(JL,JN)*ZDT
             ENDDO
 
             DO JN=JM,NSMAX-1
               ISE=IS0+JN+1-JM
-              ZES(JL       ,JN)=GMR(ISE,2)*RDUVOR(JL,JN+1)*TDT
-              ZES(JL+NFLEVL,JN)=GMR(ISE,2)*RDUDIV(JL,JN+1)*TDT
-              ZE(JL       ,JN)=GMR(ISE,2)*RDUVOR(JL,JN)*TDT
-              ZE(JL+NFLEVL,JN)=GMR(ISE,2)*RDUDIV(JL,JN)*TDT
+              ZES(JL       ,JN)=GMR(ISE,2)*RDUVOR(JL,JN+1)*ZDT
+              ZES(JL+NFLEVL,JN)=GMR(ISE,2)*RDUDIV(JL,JN+1)*ZDT
+              ZE(JL       ,JN)=GMR(ISE,2)*RDUVOR(JL,JN)*ZDT
+              ZE(JL+NFLEVL,JN)=GMR(ISE,2)*RDUDIV(JL,JN)*ZDT
             ENDDO
 
             DO JN=JM,NSMAX-2
               ISE=IS0+JN+1-JM
-              ZFS(JL       ,JN)=GMR(ISE,3)*RDUVOR(JL,JN+2)*TDT
-              ZFS(JL+NFLEVL,JN)=GMR(ISE,3)*RDUDIV(JL,JN+2)*TDT
-              ZF(JL       ,JN)=GMR(ISE,3)*RDUVOR(JL,JN)*TDT
-              ZF(JL+NFLEVL,JN)=GMR(ISE,3)*RDUDIV(JL,JN)*TDT
+              ZFS(JL       ,JN)=GMR(ISE,3)*RDUVOR(JL,JN+2)*ZDT
+              ZFS(JL+NFLEVL,JN)=GMR(ISE,3)*RDUDIV(JL,JN+2)*ZDT
+              ZF(JL       ,JN)=GMR(ISE,3)*RDUVOR(JL,JN)*ZDT
+              ZF(JL+NFLEVL,JN)=GMR(ISE,3)*RDUDIV(JL,JN)*ZDT
             ENDDO
           ENDDO
 
@@ -133,20 +134,20 @@
 
               DO JN=JM,NSMAX
                 ISE=IS0+JN+1-JM
-                ZD(JL+IL,JN)=1.+GMR(ISE,1)*RDUT(JL,JN)*TDT
-     &                        +RDITG(NPTRLL(MYSETB)-1+JL,JN)*TDT
+                ZD(JL+IL,JN)=1.+GMR(ISE,1)*RDUT(JL,JN)*ZDT
+     &                        +RDITG(NPTRLL(MYSETB)-1+JL,JN)*ZDT
               ENDDO
 
               DO JN=JM,NSMAX-1
                 ISE=IS0+JN+1-JM
-                ZES(JL+IL,JN)=GMR(ISE,2)*RDUT(JL,JN+1)*TDT
-                ZE(JL+IL,JN)=GMR(ISE,2)*RDUT(JL,JN)*TDT
+                ZES(JL+IL,JN)=GMR(ISE,2)*RDUT(JL,JN+1)*ZDT
+                ZE(JL+IL,JN)=GMR(ISE,2)*RDUT(JL,JN)*ZDT
               ENDDO
 
               DO JN=JM,NSMAX-2
                 ISE=IS0+JN+1-JM
-                ZFS(JL+IL,JN)=GMR(ISE,3)*RDUT(JL,JN+2)*TDT
-                ZF(JL+IL,JN)=GMR(ISE,3)*RDUT(JL,JN)*TDT
+                ZFS(JL+IL,JN)=GMR(ISE,3)*RDUT(JL,JN+2)*ZDT
+                ZF(JL+IL,JN)=GMR(ISE,3)*RDUT(JL,JN)*ZDT
               ENDDO
 
             ENDDO
@@ -164,20 +165,20 @@
 
               DO JN=JM,NSMAX
                 ISE=IS0+JN+1-JM
-                ZD(JL+IL,JN)=1.+GMR(ISE,1)*RDUQ(JL,JN)*TDT
-     &                        +RDIQ(JL,JN)*TDT
+                ZD(JL+IL,JN)=1.+GMR(ISE,1)*RDUQ(JL,JN)*ZDT
+     &                        +RDIQ(JL,JN)*ZDT
               ENDDO
 
               DO JN=JM,NSMAX-1
                 ISE=IS0+JN+1-JM
-                ZES(JL+IL,JN)=GMR(ISE,2)*RDUQ(JL,JN+1)*TDT
-                ZE(JL+IL,JN)=GMR(ISE,2)*RDUQ(JL,JN)*TDT
+                ZES(JL+IL,JN)=GMR(ISE,2)*RDUQ(JL,JN+1)*ZDT
+                ZE(JL+IL,JN)=GMR(ISE,2)*RDUQ(JL,JN)*ZDT
               ENDDO
 
               DO JN=JM,NSMAX-2
                 ISE=IS0+JN+1-JM
-                ZFS(JL+IL,JN)=GMR(ISE,3)*RDUQ(JL,JN+2)*TDT
-                ZF(JL+IL,JN)=GMR(ISE,3)*RDUQ(JL,JN)*TDT
+                ZFS(JL+IL,JN)=GMR(ISE,3)*RDUQ(JL,JN+2)*ZDT
+                ZF(JL+IL,JN)=GMR(ISE,3)*RDUQ(JL,JN)*ZDT
               ENDDO
 
             ENDDO
@@ -201,20 +202,20 @@
 
               DO JN=JM,NSMAX
                 ISE=IS0+JN+1-JM
-                ZD(JL+IL,JN)=1.+GMR(ISE,1)*RDUSV (JL,JN)*TDT
-     &                       +RDISV (JL,JN)*TDT
+                ZD(JL+IL,JN)=1.+GMR(ISE,1)*RDUSV (JL,JN)*ZDT
+     &                       +RDISV (JL,JN)*ZDT
               ENDDO
 
               DO JN=JM,NSMAX-1
                 ISE=IS0+JN+1-JM
-                ZES(JL+IL,JN)=GMR(ISE,2)*RDUSV (JL,JN+1)*TDT
-                ZE(JL+IL,JN)=GMR(ISE,2)*RDUSV (JL,JN)*TDT
+                ZES(JL+IL,JN)=GMR(ISE,2)*RDUSV (JL,JN+1)*ZDT
+                ZE(JL+IL,JN)=GMR(ISE,2)*RDUSV (JL,JN)*ZDT
               ENDDO
 
               DO JN=JM,NSMAX-2
                 ISE=IS0+JN+1-JM
-                ZFS(JL+IL,JN)=GMR(ISE,3)*RDUSV (JL,JN+2)*TDT
-                ZF(JL+IL,JN)=GMR(ISE,3)*RDUSV (JL,JN)*TDT
+                ZFS(JL+IL,JN)=GMR(ISE,3)*RDUSV (JL,JN+2)*ZDT
+                ZF(JL+IL,JN)=GMR(ISE,3)*RDUSV (JL,JN)*ZDT
               ENDDO
 
             ENDDO
@@ -228,19 +229,19 @@
 
           DO JN=JM,NSMAX
             ISE=IS0+JN+1-JM
-            ZD(IL,JN)=1.+GMR(ISE,1)*RDUSP(JN)*TDT+RDISP(JN)*TDT
+            ZD(IL,JN)=1.+GMR(ISE,1)*RDUSP(JN)*ZDT+RDISP(JN)*ZDT
           ENDDO
 
           DO JN=JM,NSMAX-1
             ISE=IS0+JN+1-JM
-            ZES(IL,JN)=GMR(ISE,2)*RDUSP(JN+1)*TDT
-            ZE(IL,JN)=GMR(ISE,2)*RDUSP(JN)*TDT
+            ZES(IL,JN)=GMR(ISE,2)*RDUSP(JN+1)*ZDT
+            ZE(IL,JN)=GMR(ISE,2)*RDUSP(JN)*ZDT
           ENDDO
 
           DO JN=JM,NSMAX-2
             ISE=IS0+JN+1-JM
-            ZFS(IL,JN)=GMR(ISE,3)*RDUSP(JN+2)*TDT
-            ZF(IL,JN)=GMR(ISE,3)*RDUSP(JN)*TDT
+            ZFS(IL,JN)=GMR(ISE,3)*RDUSP(JN+2)*ZDT
+            ZF(IL,JN)=GMR(ISE,3)*RDUSP(JN)*ZDT
           ENDDO
 
 !         1.5   LU FACTORISATION OF PENTADIAGONAL MATRIX.

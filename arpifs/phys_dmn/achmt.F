@@ -196,10 +196,11 @@
 !        95-03, Limitation du nombre de Richardson - M. Deque.
 !        95-04, int. de l'anti-fibrillation Girard-Delage - J.F. Geleyn.
 !        97-05, liberation de Z0H sur mer/banquise - M. Deque.
-!        96-05, modification des fractions de neige pour Z0 - M. Deque.                  
+!        96-05, modification des fractions de neige pour Z0 - M. Deque.
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
 !        97-08, PGZ0H becomes local ZGZ0H - J.M. Piriou.
 !        97-09/97-11, correction Z0H sur mer/banquise - DG + EB + MD
+!        98-03, Nouvelle anti-fibrillation (XMULAF<0) P. Benard + A. Marki
 !-----------------------------------------------------------------------
 
 
@@ -213,7 +214,7 @@
      &            VKARMN
       USE YOMPHY1  , ONLY : GCZ0H    ,ALRCN1   ,ALRCN2   ,GCONV    ,
      &            RD1      ,WCRIN    ,WSMX     ,RZHMER   ,RZ0MER
-      USE YOMPHY2  , ONLY : XMULAF
+      USE YOMPHY2  , ONLY : TSPHY    , XMULAF
 
       IMPLICIT LOGICAL (L)
 
@@ -536,26 +537,47 @@
           ZST=-3.*EDB*ZRI*(1.+1.5*EDD*ZRI)/(SQRT(1.+EDD*ZRI)+3.*EDB*ZRI
      &     *(1.+EDD*ZRI))*(1.-ZRI*USURIC)
           ZSU=-2.*EDB*ZRI*(1.+0.5*EDD*ZRI)/((SQRT(1.+EDD*ZRI)+2.*EDB*
-     &     ZRI)
-     &     *(1.+EDD*ZRI))*(1.-ZRI*USURIC)
+     &     ZRI)*(1.+EDD*ZRI))*(1.-ZRI*USURIC)
           ZCKD=ZCD*Z3BC*PCDN(JLON)*SQRT(ZRZD)
           ZCKH=ZCH*Z3BC*ZCDNH(JLON)*SQRT(ZRZH)
           ZIT=3.*EDB*ZRI*(1.+0.5*ZCKH*SQRT(ZRI))/((1.+ZCKH*
-     &     SQRT(ZRI))*(1.
-     &     +ZCKH*SQRT(ZRI)+3.*EDB*ZRI))
+     &     SQRT(ZRI))*(1.+ZCKH*SQRT(ZRI)+3.*EDB*ZRI))
           ZIU=2.*EDB*ZRI*(1.+0.5*ZCKD*SQRT(ZRI))/((1.+ZCKD*
-     &     SQRT(ZRI))*(1.
-     &     +ZCKD*SQRT(ZRI)+2.*EDB*ZRI))
+     &     SQRT(ZRI))*(1.+ZCKD*SQRT(ZRI)+2.*EDB*ZRI))
           ZAT=ZIT+PSTAB(JLON)*(ZST-ZIT)
           ZAU=ZIU+PSTAB(JLON)*(ZSU-ZIU)
           ZBE=3.+ZAT-2.*ZAU
           ZGA=2.+2.*ZAT-3.*ZAU
-          ZD1=0.5*ZBE+SQRT(ABS(0.25*ZBE*ZBE-ZGA))
-          ZD2=2.*ZGA/ZBE
-          ZDE=ZD2+(ZD1-ZD2)*MAX(0.,SIGN(1.,0.25*ZBE*ZBE-ZGA))
-          PXDROV(JLON)=MAX(PXDROV(JLON),XMULAF*0.5*ZDE)
-          PXHROV(JLON)=MAX(PXHROV(JLON),XMULAF*0.5*ZDE)
-        ENDIF
+          IF(XMULAF.GT.0.0) THEN 
+            ZD1=0.5*ZBE+SQRT(ABS(0.25*ZBE*ZBE-ZGA))
+            ZD2=2.*ZGA/ZBE
+            ZDE=ZD2+(ZD1-ZD2)*MAX(0.,SIGN(1.,0.25*ZBE*ZBE-ZGA))
+            PXDROV(JLON)=MAX(PXDROV(JLON),XMULAF*0.5*ZDE)
+            PXHROV(JLON)=MAX(PXHROV(JLON),XMULAF*0.5*ZDE)
+          ELSE
+            ZGAMDZ=4.*TSPHY*(RG/ZDPHI(JLON))
+            ZGKU=ZGAMDZ*PCD(JLON)*ZU(JLON)
+            ZGKT=ZGAMDZ*PCH(JLON)*ZU(JLON)
+            ZMULA2=XMULAF**2
+            ZDENUM=ZGKU*ZGKT
+            ZA1=(1.+ZGKU)*(1.+ZGKT)
+            ZB1=(1.+ZGKU)*ZGKT*(1.+ZAT)+2.*(1.+ZGKT)*ZGKU*(1.-ZAU)
+            ZC1=ZDENUM*ZGA
+            ZDELTA1=ZB1**2-4.*ZA1*ZC1
+            ZCRIT1=MAX(SIGN(1.,ZDELTA1),0.)
+            ZTAU=-0.5 * ZCRIT1*(ZB1+SQRT(ABS(ZDELTA1)))/ZA1
+            ZCRIT2=MAX(SIGN(1.,XMULAF-ZTAU),0.)
+            ZAPRIM=ZMULA2*ZDENUM
+            ZBPRIM=ZMULA2*(ZGKU+ZGKT)+XMULAF*ZDENUM*ZBE
+            ZCPRIM=ZMULA2+XMULAF*(ZGKT*(1.+ZAT)+2.*ZGKU*(1.-ZAU))
+     &          +ZDENUM*ZGA
+            ZSDPRIM=SQRT(ABS(ZBPRIM**2-4.*ZAPRIM*ZCPRIM))
+            ZBETAP= 0.5*(-ZBPRIM +ZSDPRIM)/ZAPRIM
+            ZBETA=1.+ZCRIT2*(ZBETAP-1.)
+            PXDROV(JLON)=MAX(PXDROV(JLON),ZBETA)
+            PXHROV(JLON)=MAX(PXHROV(JLON),ZBETA)
+          ENDIF
+	ENDIF
 
       ENDDO
 

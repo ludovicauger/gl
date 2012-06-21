@@ -38,6 +38,7 @@
 !        ORIGINAL     : 92-05-11
 !        J.N. Thepaut : 93-01-25  (OBSIO3D ---> OBSIO3AD)
 !        M.HAMRUD     : 95-10-30 Removed CLCONF
+!        F. Veerse    : 98-01-21 Remove RSTATI
 !     ------------------------------------------------------------------
 
       USE YOMDIMO  , ONLY : NACTIM
@@ -45,7 +46,7 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : LOBS
       USE YOMCT3   , ONLY : NSTEP
-      USE YOMRIP   , ONLY : RSTATI
+      USE YOMDYN   , ONLY : TSTEP
 
       IMPLICIT LOGICAL(L)
 
@@ -63,7 +64,7 @@
         WRITE(UNIT=NULOUT,FMT='('' TIME SLOT NO : '',I3
      &   ,'' NSTEP : '',I3
      &   ,'' MODEL TIME (SINCE START) : '',F6.0)')
-     &   NTSLOTNO,NSTEP,RSTATI
+     &   NTSLOTNO,NSTEP,REAL(NINT(NSTEP*TSTEP))
         IF(LOBS)        THEN
           CALL OBSPREP('V')
         ENDIF

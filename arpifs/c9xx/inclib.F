@@ -46,6 +46,7 @@
 !        Modified by R. EL Khatib : 94-03-08 comdeck YOMCLB
 !        modified by M. Deque 95-10-30 (new input fields)
 !        modified by M. Deque 96-05-02 (new input fields)
+!        modified by M. Deque 98-02-09 (close fields)
 
 
       USE YOMDIL   , ONLY : NPOTYP   ,SLAPO    ,GLAPO    ,SLOPO    ,
@@ -218,6 +219,7 @@
 
 
         INSOUR=10+JMOIS
+        OPEN(INSOUR,FORM='UNFORMATTED')
         INUMER=40+JMOIS
         WRITE (UNIT=CLNOMF,FMT='(''Const.Clim.'',I2.2)') JMOIS
         CALL FAITOU (IREP,INUMER,LLNOMM,CLNOMF,CLSTTO,LLERFA,LLIMST,
@@ -233,10 +235,6 @@
 
         ILCOM=0
 311     CLCOM=' '
-!      READ(INSOUR)CLCOM
-!      ILCOM=ILCOM+1
-!      WRITE(NULOUT,FMT='(A80)')CLCOM
-!      IF(CLCOM.NE.'**')GO TO 311
         READ(INSOUR)IPNCH
         WRITE(NULOUT,FMT='('' IPNCH '',I3)')IPNCH
 
@@ -254,19 +252,15 @@
             WRITE(NULOUT,FMT='('' ERROR: BAD SIZE OF INPUT FIELDS'')')
             CALL ABOR1('INCLIB: ABOR1 CALLED')
           ENDIF
-!     READ(INSOUR)ZP0
           READ (INSOUR)((ZP1(3,JJ,JL),JJ=3,IPLAT+2),JL=1,JPNIV)
           IF(JCH.EQ.1.AND.JMOIS.EQ.1)THEN
             WRITE(NULOUT,FMT='('' PRESSURE LEVELS'')')
-!        WRITE(NULOUT,FMT='(10F8.0)')(ZP0(JL),JL=1,JPNIV)
             WRITE(NULOUT,FMT='(10F8.0)')(ZP1(3,3,JL),JL=1,JPNIV)
           ENDIF
           DO JL=1,IPNIV
-!        READ (INSOUR)((ZFLD(JI,JJ,JL),JJ=2,IPLAT+1),JI=3,IPLON+2)
             READ (INSOUR)((ZFLD(JI,JJ,JL),JJ=3,IPLAT+2),JI=3,IPLON+2)
 
             DO JI=3,IPLON+2
-!        DO 325 JJ=2,IPLAT+1
               DO JJ=3,IPLAT+2
                 IF(JCH.EQ.1.OR.JCH.EQ.2.OR.JCH.EQ.5)THEN
                   ZFLD(JI,JJ,JL)=ZFLD(JI,JJ,JL)*RMO3/RMD
@@ -288,7 +282,6 @@
           ILEN1=(NDGL+2)*NDLON
           IINT=JPINT
           IJNT=JPJNT
-!     CALL INTER5 (NDGL,NDLON,IJNT,IINT,IPNIV,NPNPPB,ITOGOS
           CALL INTER8 (NDGL,NDLON,IJNT,IINT,IPNIV,NPNPPB,ITOGOS
      &     ,ICO,INJQ,INIQ,NLOEN(1),ILEN,ZCMP,ZFLD,ZSLAC,ZSLOC,ZCLOC)
           IF(JCH.EQ.1.AND.JMOIS.EQ.1)THEN
@@ -298,7 +291,6 @@
 
 !        Vertical interpolation (linear in pressure)
 
-!     CALL INTRV1(ZCMP,ZS,ITOGOS,IPNIV,NFLEV,ZP0,STPRE,ILEN,ILEN1)
           CALL INTRV2(ZCMP,ZS,ITOGOS,IPNIV,NFLEV,ZP, STPRE,ILEN,ILEN1)
 
 !         Addition of "polar" values
@@ -324,6 +316,7 @@
           LLIMST=.FALSE.
         ENDIF
         CALL FAIRME (IREP,INUMER,CLSTTF)
+        CLOSE(INSOUR)
 
       ENDDO
 

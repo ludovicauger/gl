@@ -24,7 +24,7 @@
 !     Purpose.
 !     --------
 !           Initialize the clim. gridpoint fields from *FA*
-!                       for CANARI by temporal interpolation.
+!            for CANARI by temporal interpolation.
 
 !**   Interface.
 !     ----------
@@ -66,7 +66,6 @@
 #endif
       IMPLICIT LOGICAL (L)
 
-
       REAL ZREAL(NDLON*(NDGL+2))
       REAL PFIELD(NBDYSZ,KGP)
       REAL ZGEMU(NDGSA:NDGEN)
@@ -83,16 +82,11 @@
 
 #include "fcttim.h"
 
-
 !     ------------------------------------------------------------------
-
 !*       1.    OPEN AND CHECK FILE.
-!              --------------------
+!              -------------------
 
-
-!*       4.  Initialisations.
-!            ---------------
-
+!*       1.1   Initialisations
 
 !     Noms et descripteurs de fichier des fichiers clim
 
@@ -142,21 +136,16 @@
       IF (IMOI2.EQ.0) IMOI2=12
       IF (IMOI2.EQ.13) IMOI2=1
 
-!*     5.   Lecture fichiers.
-!           ----------------
+!*       1.2   Test presence fichiers
 
-
-!*     5.1   Test presence fichiers
-
-      WRITE(NULOUT,'(/,'' DEBUT LECTURE CLIMATOLOGIES DE 
-     & SURFACE'',/)')
+      WRITE(NULOUT,'(/,'' DEBUT LECTURE CLIMATOLOGIES DE SURFACE'')')
       INQUIRE(FILE=CLCLIM(1),EXIST=LLEX(1))
       INQUIRE(FILE=CLCLIM(2),EXIST=LLEX(2))
 
 !     Pas de fichier clim present
 
       IF (.NOT.LLEX(1).AND..NOT.LLEX(2)) THEN
-        WRITE(NULOUT,'('' ATTENTION: PAS DE CLIM DE SURFACE !!!'',/)')
+        WRITE(NULOUT,'(''   ATTENTION: PAS DE CLIM DE SURFACE !!!'',/)')
         LCLIM=.FALSE.
         RETURN
       ENDIF
@@ -165,33 +154,30 @@
 
       IF (.NOT.LLEX(1).OR..NOT.LLEX(2)) ICL=1
       IF (.NOT.LLEX(1)) THEN
-        WRITE(NULOUT,'('' SEUL SECONDE CLIM DE SURFACE PRESENTE'',/)')
+        WRITE(NULOUT,'(''   SEUL SECONDE CLIM DE SURFACE PRESENTE'')')
         IFILE(1)=IFILE(2)
         CLCLIM(1)=CLCLIM(2)
       ENDIF
       IF (.NOT.LLEX(2)) THEN
-        WRITE(NULOUT,'('' SEUL PREMIERE CLIM DE SURFACE 
-     &   PRESENTE'',/)')
+        WRITE(NULOUT,'(''   SEUL PREMIERE CLIM DE SURFACE PRESENTE'')')
       ENDIF
 
-!*     5.2   Test date fichiers
+!*       1.3   Test date fichiers
 
-      WRITE(NULOUT,*) ' DATE DEMANDEE: ',IJOU,' ',IMOI
-
-!     Ouverture des fichiers presents et lecture de la date
+      WRITE(NULOUT,*) '  DATE DEMANDEE: ',IJOU,' ',IMOI
 
       DO JF = 1, ICL
         CALL FAITOU(IREP,IFILE(JF),.TRUE.,CLCLIM(JF),'UNKNOWN',.TRUE.,
-     &   .FALSE.,0,INMAX,INMAX,'CADRE LECTURE   ')
+     &              .FALSE.,0,INMAX,INMAX,'CADRE LECTURE   ')
         CALL FADIES(IREP,IFILE(JF),IDATE(1,JF))
-        WRITE(NULOUT,*) ' MOIS LU: ',IDATE(2,JF)
+        WRITE(NULOUT,*) '   MOIS LU: ',IDATE(2,JF)
       ENDDO
 
 !     Aucune clim ne correspond au mois courant
 
       IF (IDATE(2,1).NE.IMOI .AND. IDATE(2,2).NE.IMOI) THEN
         WRITE(NULOUT,
-     &   '('' CLIM NON VALABLE --> PAS DE RAPPEL CLIM'',/)')
+     &         '(''   CLIM NON VALABLE --> PAS DE RAPPEL CLIM'',/)')
         LCLIM=.FALSE.
         DO JF = 1, ICL
           CALL FAIRME(IREP,IFILE(JF),'UNKNOWN')
@@ -203,7 +189,7 @@
 
       IF (IDATE(2,1).EQ.IMOI .AND. IDATE(2,2).EQ.IMOI2) THEN
         WRITE(NULOUT,
-     &   '('' --> INTERPOLATION TEMPORELLE CLIMATOLOGIES'',/)')
+     &         '(''  --> INTERPOLATION TEMPORELLE CLIMATOLOGIES'',/)')
 
 !     CLI2 correspond au mois courant et CLIM au mois le plus proche : echange
 
@@ -219,9 +205,8 @@
           IDATE(J,1)=IDATE(J,2)
           IDATE(J,2)=IDATEX
         ENDDO
-        WRITE(NULOUT,'('' --> INTERPOLATION TEMPORELLE 
-     &   CLIMATOLOGIES;''
-     &   ,'' ATTENTION FICHIERS CLIM INVERSES'',/)')
+        WRITE(NULOUT,'(''  --> INTERPOLATION TEMPORELLE CLIMATOLOGIES;''
+     &                ,'' ATTENTION FICHIERS CLIM INVERSES'',/)')
 
 !     Une clim correspond a un bon mois, l'autre est erronee
 
@@ -234,16 +219,16 @@
         ENDIF
         IF (ICL.EQ.2) CALL FAIRME(IREP,IFILE(2),'UNKNOWN')
         ICL=1
-        WRITE(NULOUT,'('' --> PAS D INTERPOLATION TEMPORELLE'',/)')
+        WRITE(NULOUT,'(''  --> PAS D INTERPOLATION TEMPORELLE'',/)')
       ENDIF
 
-!*     5.3   Test geometrie fichiers
+!*       1.4   Test geometrie fichiers
 
       IF ( .NOT.LELAM ) THEN
         CALL CHIEN('CADRE LECTURE   ',NSTTYP,RMUCEN,RLOCEN,RSTRET,
-     &   NSMAX,NDGL,NDLON,NLOEN,NMEN,ZGAUSS,NHTYP,NFLEV,
-     &   VP00,VALH,VBH,LRPOLE,NQUAD,-1,NDGSA,NDGEN,1.0E-7,
-     &   LLEX(1),NULOUT)
+     &             NSMAX,NDGL,NDLON,NLOEN,NMEN,ZGAUSS,NHTYP,NFLEV,
+     &             VP00,VALH,VBH,LRPOLE,NQUAD,-1,NDGSA,NDGEN,1.0E-7,
+     &             LLEX(1),NULOUT)
         LLPOLE=LRPOLE.AND.NDGSA.LT.0
       ELSE
         CALL CCHIEN('CADRE LECTURE   ',IFILE(1),-1)
@@ -256,26 +241,26 @@
         INDEX=NLOEN(1)
       ENDIF
 
-!*     6.  Elaboration champ climatologique.
-!          --------------------------------
+!     ------------------------------------------------------------------
+!*       2.  ELABORATION CHAMP CLIMATOLOGIQUE.
+!            --------------------------------
 
-
-!*     6.1   Lecture des champs pour le mois courant
+!*       2.1   Lecture des champs pour le mois courant
 
       IF (LLEX(1)) THEN
-        WRITE(NULOUT,FMT='(A)') ' FILE CONTAINS POLES '
+        WRITE(NULOUT,FMT='(A)') '  FILE CONTAINS POLES '
         IDEB1=0
         IF (LLPOLE) THEN
-          WRITE(NULOUT,FMT='(A)') ' MODEL CONTAINS POLES '
+          WRITE(NULOUT,FMT='(A)') '  MODEL CONTAINS POLES '
           KDEB2=0
           KFIN=NDGL+1
         ELSE
-          WRITE(NULOUT,FMT='(A)') ' MODEL DOES NOT CONTAINS POLES '
+          WRITE(NULOUT,FMT='(A)') '  MODEL DOES NOT CONTAINS POLES '
           KDEB2=1
           KFIN=NDGL
         ENDIF
       ELSE
-        WRITE(NULOUT,FMT='(A)') ' FILE DOES NOT CONTAIN POLES '
+        WRITE(NULOUT,FMT='(A)') '  FILE DOES NOT CONTAIN POLES '
         IDEB1=1
         KDEB2=1
         KFIN=NDGL
@@ -292,7 +277,7 @@
         INDEX=IINDEX
         IF(CVCLIX(JV).NE.'                ') THEN
           CALL FACILE(IREP,IFILE(1),CVCLIX(JV)(1:4),0,
-     &     CVCLIX(JV)(5:),ZRREF(1,JV),.FALSE.)
+     &                CVCLIX(JV)(5:),ZRREF(1,JV),.FALSE.)
 
           DO JGL=KDEB2,KFIN
             DO JLON=1,NLOEN(JGL)
@@ -301,12 +286,12 @@
             INDEX=INDEX+NLOEN(JGL)
           ENDDO
           WRITE(NULOUT,'(2X,A,'' READ FROM CLIMATE FILE'',
-     &     '' INTO VCLIX '',I2.2,1X,I3.3)') CVCLIX(JV),JV,
-     &     NFLDPTP(IFIELD)
+     &          '' INTO VCLIX '',I2.2,1X,I3.3)') CVCLIX(JV),JV,
+     &          NFLDPTP(IFIELD)
         ENDIF
       ENDDO
 
-!*     6.2   Lecture des champs pour le mois le plus proche, si disponible
+!*       2.2   Lecture des champs pour le mois le plus proche, si disponible
 
       IF (ICL.EQ.2) THEN
 
@@ -326,31 +311,31 @@
           INDEX=IINDEX
           IF(CVCLIX(JV).NE.'                ') THEN
             CALL FACILE(IREP,IFILE(2),CVCLIX(JV)(1:4),0,
-     &       CVCLIX(JV)(5:),ZRREF2(1,JV),.FALSE.)
+     &                  CVCLIX(JV)(5:),ZRREF2(1,JV),.FALSE.)
 
             DO JGL=KDEB2,KFIN
               DO JLON=1,NLOEN(JGL)
                 PFIELD(NSTAGP(JGL)+JLON,IFIELD) = 
-     &           (REAL(IL-ID)*PFIELD(NSTAGP(JGL)+JLON,IFIELD) +
-     &           REAL(ID)*ZRREF2(INDEX+JLON,JV) )*ZRSIL
+     &             (REAL(IL-ID)*PFIELD(NSTAGP(JGL)+JLON,IFIELD) +
+     &                 REAL(ID)*ZRREF2(INDEX+JLON,JV) )*ZRSIL
               ENDDO
               INDEX=INDEX+NLOEN(JGL)
             ENDDO
             WRITE(NULOUT,'(2X,A,'' READ FROM CLIMATE FILE'',
-     &       '' INTO VCLIX '',I2.2,1X,I3.3)') CVCLIX(JV),JV,
-     &       NFLDPTP(IFIELD)
+     &            '' INTO VCLIX '',I2.2,1X,I3.3)') CVCLIX(JV),JV,
+     &            NFLDPTP(IFIELD)
           ENDIF
         ENDDO
       ENDIF
 
-!*     6.3   Fermeture des fichiers clim utilises
+!*       2.3   Fermeture des fichiers clim utilises
 
       DO JF = 1 , ICL
         CALL FAIRME(IREP,IFILE(JF),'UNKNOWN')
       ENDDO
       LCLIM=.TRUE.
-      WRITE(NULOUT,'(/,'' FIN LECTURE CLIMATOLOGIES DE SURFACE'',/)')
+      WRITE(NULOUT,'('' FIN LECTURE CLIMATOLOGIES DE SURFACE'',/)')
 
-
+!     ------------------------------------------------------------------
       RETURN
       END SUBROUTINE SUCACLIASM

@@ -3,10 +3,11 @@
 
       USE YOMLUN   , ONLY : NULOUT   ,NULFP01  ,NULFP02  ,NULFP03  ,
      &            NULFP04  ,NULFP05  ,NULFP06  ,NULFP07  ,NULFP08  ,
-     &            NULFP09  ,NULFP10
+     &            NULFP09  ,NULFP10  ,NINISH
       USE PARFPOS  , ONLY : JPOSDOM  ,JPOSLEN  ,JPOSGL
-      USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,NDOMFP
-      USE YOMCT0   , ONLY : LELAM
+      USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,NDOMFP   ,
+     &            LFPMOIS
+      USE YOMCT0   , ONLY : LELAM    ,CNMEXP
       USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,
      &            RLONW    ,RLONE    ,NFPSIZEG ,NFPLUN   ,NFPLUX   ,
      &            NFPGUN   ,NFPGUX   ,NFPZONL  ,NFPZONG
@@ -67,6 +68,7 @@
 !        g radnoti : 95-02-28: aladin case
 !        K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
 !    R. El Khatib : 97-11-07 : cleanups
+!    R. El Khatib : 98-02-26 : LFPMOIS
 !     ------------------------------------------------------------------
 #endif
 
@@ -87,15 +89,17 @@
       INTEGER INLOPA(JPMXXLAT),INOZPA(JPMXXLAT)
       INTEGER INLOP((JPOSGL+1)/2), INOZP((JPOSGL+1)/2)
       INTEGER IPTR(NFPDOM), IDATEF(11), IULFP(JPOSDOM)
+      INTEGER IDATES(11)
 
       REAL    ZVALH(0:JPMXXLEV), ZVBH(0:JPMXXLEV)
       REAL    ZSINLA(JPMXXLAT), ZSIN((JPOSGL+1)/2)
 
       REAL, ALLOCATABLE :: ZREAL(:)
 
-      CHARACTER*16 CLLEC
+      CHARACTER*16 CLLEC, CLLEC2
       CHARACTER*(15+JPOSLEN) CLFPFN(2)
       CHARACTER*2 CLMONTH(2)
+      CHARACTER CLFNISH*13
 
 #include "fcttim.h"
 
@@ -153,15 +157,34 @@
 
         IF (KLI.GE.2) THEN
           CALL FADIES(IREP,IULFP(JD),IDATEF)
-          IMOI=NMM(NINDAT)
           WRITE(NULOUT,*)
      &     ' YOU READ TARGET CLIMATOLOGIC FIELDS FOR THE MONTH : ',
      &     IDATEF(2)
-          WRITE(NULOUT,*) ' MONTH OF THE MODEL : ',IMOI
-          IF (IDATEF(2).NE.IMOI) THEN
-            CALL ABOR1
-     &      (' TARGET CLIMATOLOGY AND MODEL FILES DISAGREE ON MONTH')
-          ENDIF
+          IF (LFPMOIS) THEN
+              CLFNISH='ICMSH'//CNMEXP(1:4)//'INIT'
+              IUNTIN=NINISH
+              CLLEC2='CADRE LECTURE   '
+              INBARI=0
+              CALL FAITOU(IREP,IUNTIN,.TRUE.,CLFNISH,'OLD',.TRUE.,
+     &         .TRUE.,1,1,INBARI,CLLEC2)
+              CALL LFIMST(IREP,IUNTIN,.FALSE.)
+              CALL FADIES(IREP,IUNTIN,IDATES)
+              CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
+              WRITE(NULOUT,*) ' MONTH OF THE FILE : ',IDATEF(2)
+              IF (IDATEF(2).NE.IDATES(2)) THEN
+                WRITE(NULOUT,*)
+     &          'TARGET CLIM. AND INITIAL FILE DISAGREE ON MONTH'
+                CALL ABOR1('RDCLIMO : ABOR1 CALLED')
+              ENDIF
+          ELSE 
+            IMOI=NMM(NINDAT)
+            WRITE(NULOUT,*) ' MONTH OF THE MODEL : ',IMOI
+            IF (IDATEF(2).NE.IMOI) THEN
+              WRITE(NULOUT,*) 
+     &        'TARGET CLIMATOLOGY AND MODEL DISAGREE ON MONTH'
+              CALL ABOR1('RDCLIMO : ABOR1 CALLED')
+            ENDIF
+          ENDIF 
         ENDIF
 
         IF (CFPFMT.EQ.'GAUSS'.OR.(.NOT.LELAM.AND.CFPFMT.EQ.'MODEL')) 

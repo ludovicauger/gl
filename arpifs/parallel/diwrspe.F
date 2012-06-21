@@ -1,15 +1,14 @@
-      SUBROUTINE DIWRSPE(KNUM,KIND,KLEV,KSPEC2,PSPEC)
+      SUBROUTINE DIWRSPE(KIOPROC,KNUM,KIND,KLEV,KSPEC2,PSPEC)
 
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NPTRLL   ,NBSETLEV ,
+      USE YOMMP    , ONLY : MYPROC   ,NPTRLL   ,NBSETLEV ,
      &            NBSETSP
       USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
       USE YOMTAG   , ONLY : MTAGDISTSP
       USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC2G  ,NSPEC2   ,
-     &            NMSMAX
+     &            NMSMAX   ,NSEFRE
       USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,LELAM    ,NPRINTLEV
-      USE YOMOP    , ONLY : NASPIO
       USE YOMMPI   , ONLY : MREALT
 
 #ifdef DOC
@@ -26,6 +25,7 @@
 
 !        Explicit arguments :
 !        --------------------
+!           - KIOPROC      : number of the IO node
 !           - KNUM (INPUT) : ARPEGE file number
 !           - KIND (INPUT) : 0 -> SEND
 !                            1 -> RECV
@@ -50,6 +50,7 @@
 !     --------------
 !        Original : 96-01-01
 !        Modified : 97-12-08 R. El Khatib NPRINTLEV
+!        Modified : 98-03-13 VALPARAISO team
 
 !     ------------------------------------------------------------------
 #endif
@@ -60,14 +61,21 @@
       REAL ZSPTMPG(NSPEC2G)
       INTEGER ISMAX(0:NSMAX),ISNAX(0:NMSMAX)
 
+      IF (KSPEC2.GT.NSPEC2G) THEN
+        WRITE(NULOUT,*)
+     &   ' ERROR IN DIWRSPE : KSPEC2=',KSPEC2,' >NSPEC2G=',NSPEC2G
+        CALL ABOR1('DIWRSPE : ERROR IN DIWRSPE')
+      ENDIF
+
       IF (KLEV.EQ.0) THEN
         IBSET=NBSETSP
+        ILEVEL=1
       ELSE
         IBSET=NBSETLEV(KLEV)
         ILOCLV=KLEV-NPTRLL(NBSETLEV(KLEV))+1
+        ILEVEL=KLEV
       ENDIF
       IPARAM=KNUM
-      ILEVEL=KLEV
 
       IF (LELAM) CALL ELLIPS(NSMAX,NMSMAX,ISNAX,ISMAX)
 
@@ -76,15 +84,14 @@
 !     distribute field to output node
 
         IF (NSPEC2.GT.0) THEN
-          ISND=NASPIO(1,KNUM)
           ITAG=MTAGDISTSP+(IPARAM*NFLEVG+ILEVEL)*NPROC+MYPROC
-          IF(NPRCIDS(ISND).NE.MYPROC)THEN
-            CALL MPE_SEND(PSPEC,NSPEC2,MREALT,NPRCIDS(ISND),
+          IF(KIOPROC.NE.MYPROC)THEN
+            CALL MPE_SEND(PSPEC,NSPEC2,MREALT,KIOPROC,
      &           ITAG,0,0,0,IERR)
             IF (IERR.LT.0) CALL ABOR1('DIWRSPE : ERROR IN MPE_SEND')
             IF (NPRINTLEV.EQ.2) THEN
               WRITE(NULOUT,*) 'DIWRSPE : send spectral field',
-     &                        ' to ',NPRCIDS(ISND),' with tag ',ITAG
+     &                        ' to ',KIOPROC,' with tag ',ITAG
             ENDIF
           ENDIF
         ENDIF
@@ -99,9 +106,9 @@
           IF ( ILEN.GT.0 ) THEN
             ISND = (IBSET-1)*NPROCA + JA
             ITAG=MTAGDISTSP+(IPARAM*NFLEVG+ILEVEL)*NPROC+ISND
-            IF (NPRCIDS(ISND).NE.MYPROC) THEN
+            IF (ISND.NE.MYPROC) THEN
               CALL MPE_RECV(PSPEC(NPOSSP(JA)),ILEN,MREALT,
-     &          NPRCIDS(ISND),ITAG,0,0,0,ILENR,ISENDER,ITAGR,IERR)
+     &          ISND,ITAG,0,0,0,ILENR,ISENDER,ITAGR,IERR)
               IF (IERR.LT.0) CALL ABOR1('DIWRSPE : ERROR IN MPE_RECV')
               IF (NPRINTLEV.EQ.2) THEN
                 WRITE(NULOUT,*) 'DIWRSPE : recv spectral field',
@@ -138,7 +145,7 @@
             ENDDO
        ENDIF
 
-        DO JSP=1,NSPEC2G
+        DO JSP=1,NSEFRE
           PSPEC(JSP)=ZSPTMPG(JSP)
         ENDDO
 

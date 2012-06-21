@@ -150,10 +150,6 @@
             CALL CORMASS
           ELSEIF (NCONF.EQ.923) THEN
             CALL INCLI0
-          ELSEIF (NCONF.EQ.926.AND.(.NOT.LELAM)) THEN
-            CALL NOEUD
-          ELSEIF (NCONF.EQ.926.AND.LELAM) THEN
-            CALL ENOEUD
           ELSEIF (NCONF.EQ.903) THEN
             CALL CPREP5
           ELSE

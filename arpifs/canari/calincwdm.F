@@ -2,7 +2,7 @@
 !****--------------------------------------------------------------------------
 !****   CALINCWDM : LECTURE DES INCREMENTS DE CONTENU EN EAU DU SOL
 !****   ---------   
-!****   Auteur :       D. GIARD 09/96
+!****     Auteur :      D. GIARD 09/96
 !****--------------------------------------------------------------------------
 
 !  BUT : LECTURE DES INCREMENTS PRECEDENTS DE CONTENU EN EAU DU SOL
@@ -12,53 +12,78 @@
 !  -----------------
 
 !  SOUS-PROGRAMME APPELE :  CHIEN et routines d'utilisation des fichiers LFI
-!  ---------------------
+!  ---------------------    SC2RDG  SC2WRG  DISGRID
 
 !  MODIFICATIONS :
 !  -------------
-!     E. Bazile    01/97  Lecture du biais moyen de temperature et d'humidite
-!     JF. Estrade  12/97  CALINCW --> CALINCWSM et CALINCWDM
+!     E. BAZILE   01/97  Lecture du biais moyen de temperature et d'humidite
+!     F.Taillefer 02/98  Utilisation GPPBUF pour stocker les champs lus
+!     F.Taillefer 02/98  Codage cas LMESSP=.T.
 !****--------------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,
-     &            NFLEVG   ,NSMAX    ,NDGENL
+     &            NFLEVG   ,NSMAX    ,NPROMA
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LRPOLE   ,LELAM
+      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LRPOLE   ,LELAM    ,
+     &            LIOGPP
+      USE YOMSC2   , ONLY : NLATPBF
+      USE YOMDPHY  , ONLY : NGP      ,NVCAN
       USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,
      &            NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,
      &            VP00     ,NGPTOT   ,NGPTOTG
-      USE YOMMP    , ONLY : NSTA     ,NONL     ,NBSETSP  ,MYSETB   ,
-     &            MYPROC   ,NPTRFLOFF,NSTRIN
-      USE YOMOP    , ONLY : CNMCA    ,NAGDIO
+      USE YOMOP    , ONLY : CNMCA
       USE YOMDAG   , ONLY : NDATGU   ,NRESGU
-      USE QACVEG   , ONLY : CINCW    ,RINCW    ,RBIAT    ,RBIAH    ,
-     &            NLISSEW
+      USE YOMMP    , ONLY : MYPROC
+      USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
+      USE YOMIOS   , ONLY : NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,
+     &            NEXPBGP
+      USE YOMPHYDS , ONLY : CCANRI   ,NFLDPTP
+      USE QACVEG   , ONLY : NLISSEW
+      USE PTRGP0   , ONLY : MCANRI0
 
       IMPLICIT LOGICAL (L)
 
       INTEGER IDATEF(11)
-      LOGICAL LLPRESENT(9)
-      CHARACTER CLNOMF*16,CLSUFF*4,CLNOM*12,CLMESS(3)*40
-      REAL ZREALG(NDLON*(NDGLG+2)), ZFIELDBUF(NGPTOTG)
+      CHARACTER CLNOMF*16,CLMESS(3)*40
+      REAL ZREAL(NDLON*(NDGLG+2),5),ZFIELD(NGPTOT,5),ZFIELDBUF(NGPTOTG)
+      REAL,ALLOCATABLE :: ZGPP(:,:)
+
+      INTERFACE
+#include "sc2rdg.h"
+#include "sc2wrg.h"
+      END INTERFACE
+
+!**----------------------------------------------------------------------------
+!**   0.    Test sur le processeur de lecture.
+!**         ---------------------------------
+
+!            nombre de champs pour ISBA
+      IFLD=5
+!            position dans le buffer GPPBUF parmi les champs speciaux CANARI
+      ISBA=NVCAN-IFLD+1
+!            adresse dans GPPBUF
+      IBUF=MCANRI0+ISBA-1
+
+      IF (MYPROC.EQ.1) THEN
 
 !**----------------------------------------------------------------------------
 !**   1.    Initialisations.
 !**         ---------------
 
-      IREP = 0
-      IARP = 3
-      ILEN = 0
-      IPOS = 0
-      IUNIT= 64 
+        IREP = 0
+        IARP = 3
+        ILEN = 0
+        IPOS = 0
+        IUNIT= 64 
+        ZREAL(:,:)=0.
 
-      LLFILE=.FALSE.
-      LLPOLE=.FALSE.
+        LLFILE=.FALSE.
+        LLPOLE=.FALSE.
 
-      CLNOMF='ICMSH'//CNMEXP(1:4)//'LISSE  '
-      CLSUFF=CINCW(1)(1:4)
-      CLMESS(1)=' CHAMP 1 MANQUANT - PAS DE LISSAGE'
-      CLMESS(2)=' CHAMP 2 MANQUANT - PAS DE LISSAGE'
-      CLMESS(3)=' CHAMP 3 MANQUANT - PAS DE LISSAGE'
+        CLNOMF='ICMSH'//CNMEXP(1:4)//'LISSE  '
+        CLMESS(1)=' CHAMP 1 MANQUANT - PAS DE LISSAGE'
+        CLMESS(2)=' CHAMP 2 MANQUANT - PAS DE LISSAGE'
+        CLMESS(3)=' CHAMP 3 MANQUANT - PAS DE LISSAGE'
 
 !**----------------------------------------------------------------------------
 !**   2.    Ouverture du fichier.
@@ -66,34 +91,32 @@
 
 !*    2.1.  Ouverture du fichier 
 
-      IF (MYPROC.LE.NSTRIN) THEN
-
-        WRITE(NULOUT,*)
+        WRITE(NULOUT,*) 
      &        ' LISSAGE DES INCREMENTS DE CONTENU EN EAU DU SOL'
         INQUIRE(FILE=CLNOMF,EXIST=LLFILE)
         IF ( .NOT. LLFILE ) THEN
-          WRITE(NULOUT,*)
-     &          ' FICHIER D INCREMENTS ABSENT - PAS DE LISSAGE'
+          WRITE(NULOUT,*) ' FICHIER INCREMENTS ABSENT - PAS DE LISSAGE'
           RETURN
         ENDIF
         WRITE(NULOUT,*) ' OUVERTURE DU FICHIER D INCREMENTS'
  
 !   dans le cas Aladin on lit le fichier avec CNMCA='CADRE ISBA'
  
-      IF (LELAM) THEN
-        CALL FAITOU(IREP,IUNIT,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.TRUE.,1,
-     &              IARP,IARI,'CADRE ISBA      ')
-      ELSE
-        CALL FAITOU(IREP,IUNIT,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.TRUE.,1,
-     &              IARP,IARI,CNMCA)
-      ENDIF
+        IF (LELAM) THEN
+          CALL FAITOU(IREP,IUNIT,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.TRUE.,
+     &                1,IARP,IARI,'CADRE ISBA      ')
+        ELSE
+          CALL FAITOU(IREP,IUNIT,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.TRUE.,
+     &                1,IARP,IARI,CNMCA)
+        ENDIF
 
 !*    2.2.  Test de la geometrie 
 
         IF ( .NOT.LELAM )  THEN
-          CALL CHIEN(CNMCA,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGLG,NDLON,
-     &               NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG,VP00,VALH,VBH,
-     &               LRPOLE,NQUAD,-1,NDGSAG,NDGENG,1.E-7,LLPOLE,NULOUT)
+          CALL CHIEN(CNMCA,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGLG,
+     &               NDLON,NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG,VP00,VALH,
+     &               VBH,LRPOLE,NQUAD,-1,NDGSAG,NDGENG,1.E-7,LLPOLE,
+     &               NULOUT)
         ELSE
           CALL CCHIEN('CADRE ISBA      ',IUNIT,-1)
           LLPOLE= .FALSE.
@@ -101,8 +124,10 @@
 
         IF ( LLPOLE ) THEN
           WRITE(NULOUT,*) ' POINTS AUX POLES PRESENTS DANS LE FICHIER '
+          INDEX1=NLOENG(1)
         ELSE
           WRITE(NULOUT,*) ' POINTS AUX POLES ABSENTS DANS LE FICHIER !'
+          INDEX1=0
         ENDIF
 
 !*    2.3.  Test date
@@ -119,153 +144,114 @@
           RETURN  
         ENDIF 
 
-      ENDIF
-
 !**----------------------------------------------------------------------------
 !**   3.    Lecture des increments.
 !**         ----------------------
 
-      WRITE(NULOUT,*) ' LECTURE DES INCREMENTS DE CONTENU EN EAU DU SOL'
-      NLISSEW=0
-      INUM=0
-      IFLD=0
-      IF (LLPOLE) WRITE(NULOUT,*) 'BE CAREFUL WITH OPTION LLPOLE '
+        WRITE(NULOUT,*) 
+     &        ' LECTURE DES INCREMENTS DE CONTENU EN EAU DU SOL'
 
-      DO J = 1 , 3
-        INUM=INUM+1
-        IFLD=IFLD+1
-        IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
-          CALL LFINFO(IREP,IUNIT,CINCW(J),ILEN,IPOS)
+        NLISSEW=0
+
+        DO J = 1 , 3
+          ILEC=ISBA-1+J
+          CALL LFINFO(IREP,IUNIT,CCANRI(ILEC),ILEN,IPOS)
           IF ( ILEN.GT.0 ) THEN
             NLISSEW= NLISSEW + 1
-            CALL FACILE(IREP,IUNIT,CLSUFF,0,CINCW(J)(5:16),ZREALG,
-     &                  .FALSE.)
-            LLPRESENT(IFLD)=.TRUE.
-            INDX=0
-            IF ( LLPOLE ) INDX=NLOENG(1)
-            DO JGL = 1 , NDGLG
-              DO JLON = 1 , NLOENG(JGL)
-                ZFIELDBUF(IROF) = ZREALG(INDX+JLON)
-              ENDDO
-              INDX=INDX + NLOENG(JGL)
-            ENDDO
-            CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
-            IROF=1
-            DO JGL = 1 , NDGENL
-              DO JLON =  NSTA(NPTRFLOFF+JGL,MYSETB) ,
-     &                   NSTA(NPTRFLOFF+JGL,MYSETB)
-     &                    +NONL(NPTRFLOFF+JGL,MYSETB)-1
-                RINCW(JLON,JGL,J)=ZFIELDBUF(IROF)
-                IROF=IROF+1
-              ENDDO
-            ENDDO
+            CALL FACILE(IREP,IUNIT,CCANRI(ILEC)(1:4),0,CCANRI(ILEC)(5:),
+     &                  ZREAL(1,J),.FALSE.)
           ELSE
+            IFLD=MAX(1,J-1)
             WRITE(NULOUT,*) CLMESS(J)
-            LLPRESENT(IFLD)=.FALSE.
-            INUM=INUM-1
-            GOTO  888
+            GOTO 500
           ENDIF
-        ENDIF
-      ENDDO
+        ENDDO
 
 !**----------------------------------------------------------------------------
 !**   4.    Lecture de l'increment moyen de temperature.
 !**         -------------------------------------------
 
-      WRITE(NULOUT,*) ' LECTURE DE INCREMENT MOYEN DE T2M'
+        WRITE(NULOUT,*) ' LECTURE DE INCREMENT MOYEN DE T2M'
 
-      CLSUFF='SURF'
-      CLNOM='INC.TEMPERAT'
-      CLNOMF='SURFINC.TEMPERAT'
-      INUM=INUM+1
-      IFLD=IFLD+1
-      IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
-        CALL LFINFO(IREP,IUNIT,CLNOMF,ILEN,IPOS)
+        ILEC=ILEC+1
+        IND=J+1
+        CALL LFINFO(IREP,IUNIT,CCANRI(ILEC),ILEN,IPOS)
         IF ( ILEN.GT.0 ) THEN
-          CALL FACILE(IREP,IUNIT,CLSUFF,0,CLNOM,ZREALG,.FALSE.)
-          LLPRESENT(IFLD)=.TRUE.
-          INDX=0
-          IF ( LLPOLE ) INDX=NLOENG(1)
-          DO JGL = 1 , NDGLG
-            DO JLON = 1 , NLOENG(JGL)
-              ZFIELDBUF(IROF) = ZREALG(INDX+JLON)
-            ENDDO
-            INDX=INDX + NLOENG(JGL)
-          ENDDO
-          CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
-          IROF=1
-          DO JGL = 1 , NDGENL
-            DO JLON =  NSTA(NPTRFLOFF+JGL,MYSETB),
-     &           NSTA(NPTRFLOFF+JGL,MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
-              RBIAT(JLON,JGL)=ZFIELDBUF(IROF)
-              IROF=IROF+1
-            ENDDO
-          ENDDO
+          CALL FACILE(IREP,IUNIT,CCANRI(ILEC)(1:4),0,CCANRI(ILEC)(5:),
+     &                ZREAL(1,IND),.FALSE.)
         ELSE
+          IFLD=IND-1
           WRITE(NULOUT,*) 'PAS INCREMENT DE TEMPERATURE'
-          INUM=INUM-1
-          LLPRESENT(IFLD)=.FALSE.
-          GOTO  888
+          GOTO 500
         ENDIF
-      ENDIF
 
 !**----------------------------------------------------------------------------
-!**   5.    Lecture de l'increment moyen d'humidite
+!**   4.    Lecture de l'increment moyen d'humidite.
 !**         ---------------------------------------
 
-      WRITE(NULOUT,*) ' LECTURE DE INCREMENT MOYEN DE Hu2M'
+        WRITE(NULOUT,*) ' LECTURE DE INCREMENT MOYEN DE Hu2M'
 
-      CLSUFF='SURF'
-      CLNOM='INC.HUMIDITE'
-      CLNOMF='SURFINC.HUMIDITE'
-      INUM=INUM+1
-      IFLD=IFLD+1
-      IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
-        CALL LFINFO(IREP,IUNIT,CLNOMF,ILEN,IPOS)
+        ILEC=ILEC+1
+        IND=J+1
+        CALL LFINFO(IREP,IUNIT,CCANRI(ILEC),ILEN,IPOS)
         IF ( ILEN.GT.0 ) THEN
-          CALL FACILE(IREP,IUNIT,CLSUFF,0,CLNOM,ZREALG,.FALSE.)
-          LLPRESENT(IFLD)=.TRUE.
-          INDX=0
-          IF ( LLPOLE ) INDX=NLOENG(1)
-          DO JGL = 1 , NDGLG
-            DO JLON = 1 , NLOENG(JGL)
-              ZFIELDBUF(IROF) = ZREALG(INDX+JLON)
-            ENDDO
-            INDX=INDX + NLOENG(JGL)
-          ENDDO
-          CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
-          IROF=1
-          DO JGL = 1 , NDGENL
-            DO JLON =  NSTA(NPTRFLOFF+JGL,MYSETB) ,
-     &           NSTA(NPTRFLOFF+JGL,MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
-              RBIAH(JLON,JGL)=ZFIELDBUF(IROF)
-              IROF=IROF+1
-            ENDDO
-          ENDDO
+          CALL FACILE(IREP,IUNIT,CCANRI(ILEC)(1:4),0,CCANRI(ILEC)(5:),
+     &                ZREAL(1,IND),.FALSE.)
         ELSE
+          IFLD=IND-1
           WRITE(NULOUT,*) 'PAS INCREMENT D HUMIDITE'
-          INUM=INUM-1
-          LLPRESENT(IFLD)=.FALSE.
-          GOTO  888
+          GOTO 500
         ENDIF
-      ENDIF
 
 !**----------------------------------------------------------------------------
-      IF (MYPROC.LE.NSTRIN) CALL FAIRME(IREP,IUNIT,'UNKNOWN')
+!**   5.    Fin lecture physique du fichier.
+!**         -------------------------------
 
- 888  IF (INUM.EQ.0) RETURN
-      IFLDMAX=IFLD
-      DO JFL = 1 , IFLDMAX
-        IF (NAGDIO(1,INUM).NE.MYPROC) THEN
-          IF (LLPRESENT(JFL)) THEN
-            IF (JFL.EQ.1) CALL DISGRID(INUM,1,NGPTOT,RINCW(:,:,1))
-            IF (JFL.EQ.2) CALL DISGRID(INUM,1,NGPTOT,RINCW(:,:,2))
-            IF (JFL.EQ.3) CALL DISGRID(INUM,1,NGPTOT,RINCW(:,:,3))
-            IF (JFL.EQ.4) CALL DISGRID(INUM,1,NGPTOT,RBIAT)
-            IF (JFL.EQ.5) CALL DISGRID(INUM,1,NGPTOT,RBIAH)
-          ENDIF
+      ENDIF
+
+ 500  CALL FAIRME(IREP,IUNIT,'UNKNOWN')
+
+!**----------------------------------------------------------------------------
+!**   6.    Ecriture dans le buffer des champs point de grille.
+!**         --------------------------------------------------
+
+      DO JFLD = 1 , IFLD
+        IF ( MYPROC.EQ.1 ) THEN
+          INDEX=INDEX1
+          IROF=1
+          DO JGL = 1 , NDGLG
+            DO JLON = 1 , NLOENG(JGL)
+              ZFIELDBUF(IROF)=ZREAL(INDEX+JLON,JFLD)
+              IROF=IROF+1
+            ENDDO
+            INDEX=INDEX+NLOENG(JGL)
+          ENDDO
+          CALL DISGRID(1,0,NGPTOTG,ZFIELDBUF)
+          ZFIELD(1:NGPTOT,JFLD)=ZFIELDBUF(1:NGPTOT)
+        ELSE
+          CALL DISGRID(1,1,NGPTOT,ZFIELD(1,JFLD))
         ENDIF
       ENDDO
 
+      ALLOCATE(ZGPP(NPROMA,NGP))
+      DO JSTGLO = 1 , NGPTOT , NPROMA
+        IPCT=NLATPBF(1)
+        IST=1
+        IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+        CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSAL,GPPBUF,
+     &              NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-IST)*NGP,LIOGPP,
+     &              IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
+        DO JFLD = 1 , IFLD
+          DO JL = IST , IEND
+            ZGPP(JL,IBUF+JFLD-1)=ZFIELD(JSTGLO+JL-1,JFLD)
+          ENDDO
+        ENDDO
+        CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSAL,GPPBUF,
+     &              NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-IST)*NGP,LIOGPP,
+     &              IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
+      ENDDO
+      DEALLOCATE(ZGPP)
+
+!**----------------------------------------------------------------------------
       RETURN
       END SUBROUTINE CALINCWDM

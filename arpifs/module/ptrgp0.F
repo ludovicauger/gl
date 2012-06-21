@@ -40,9 +40,5 @@
       INTEGER MTRENU0 
       INTEGER MWRENU0 
       INTEGER MCANRI0
-!        MCANRI0, dans le cas CANARI (NCONF=701) pointe sur 8 champs
-!           ranges dans l'ordre suivant:
-!         1. ETPZSOL   2. ETAZSOL   3. masque analyse   4. T 2m
-!         5. Hu 2m     6. U 10m     7. V 10m            8. increment Hu
 
       END MODULE PTRGP0

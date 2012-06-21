@@ -117,6 +117,7 @@
 ! LGPL  : .TRUE. if liquid water as upper air grid-point field
 ! LGPI  : .TRUE. if ice water as upper air grid-point field
 ! LGPA  : .TRUE. if cloud fraction as upper air grid-point field
+! LGPE  : .TRUE. if TKE as upper air grid-point field
 
 ! LGPO3 : .TRUE. for ozone as prognostic variable (only grid-point field) (ECMWF)
 
@@ -435,6 +436,7 @@
       LOGICAL LGPL 
       LOGICAL LGPI 
       LOGICAL LGPA 
+      LOGICAL LGPE 
       LOGICAL LGPO3 
       LOGICAL LSPT 
       LOGICAL LSPQ 

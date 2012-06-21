@@ -62,8 +62,7 @@
 !     ------------------------------------------------------------------
 ! -------------------------------------------------------------------
 
-      REAL ZSDOM,ZSGLOB
-      REAL ZGELAT,ZGELAM,ZGM
+      REAL ZSDOM,ZSGLOB,ZVERT
       REAL ZFSPALT(NFLEVL,NF3D)
 
 ! -------------------------------------------------------------------
@@ -79,9 +78,7 @@
       ZFSPALT(:,:)=0.
       ZSDOM=0.
       ZSGLOB=0.
-      ZGELAT=0.
-      ZGELAM=0.
-      ZGM=0.
+      ZVERT=0.
 
 
 !         1.3 Calcul de la surface du domaine et de la surface globale
@@ -89,37 +86,7 @@
 
       if (LOCNORM) THEN
 
-        DO JGL=1,NDGL
-          DO JLON=1,NLOEN(JGL)
-
-            ZGELAT=GELAT(JLON+NSTAGP(JGL))
-            ZGELAM=GELAM(JLON+NSTAGP(JGL))
-            ZGM=GM(JLON+NSTAGP(JGL))
-
-            ZSGLOB=ZSGLOB+RW(JGL)/(ZGM**2*NLOEN(JGL))
-
-            IF(ALON1.LT.ALON3) THEN
-              IF (ZGELAT.GE.ALAT3.AND.
-     &           ZGELAT.LE.ALAT1.AND.
-     &           (ZGELAM.GE.ALON1.AND.
-     &           ZGELAM.LE.ALON3)    ) THEN
-
-                ZSDOM=ZSDOM+RW(JGL)/(ZGM**2*NLOEN(JGL))
-
-              ENDIF
-            ELSE
-              IF (ZGELAT.GE.ALAT3.AND.
-     &           ZGELAT.LE.ALAT1.AND.
-     &           ((ZGELAM.GE.ALON1.AND.
-     &           ZGELAM.LE.2.*RPI).OR.
-     &           (ZGELAM.GE.0.0  .AND.
-     &           ZGELAM.LE.ALON3))  ) THEN
-
-                ZSDOM=ZSDOM+RW(JGL)/(ZGM**2*NLOEN(JGL))
-              ENDIF
-            ENDIF
-          ENDDO
-        ENDDO
+        CALL COSSMQ(ZSGLOB,ZSDOM,ZVERT)
         WRITE(NULOUT,*)'COSENS : SURFACE GLOBALE SGLOB= ', ZSGLOB
         WRITE(NULOUT,*)'COSENS : SURFACE DOMAINE SDOM= ', ZSDOM
       ELSE
@@ -215,11 +182,15 @@
       WRITE(NULOUT,*)'COSENS : contribution par niveaux'
       ZZJ=0.
       DO JLEV=1,NFLEVL
-        WRITE(NULOUT,301) 'COSENS : ',JLEV,ZFSPALT(JLEV,1)
+        ZZTOT=0.
+        CALL GATHERSUM(ZFSPALT(JLEV,1),ZZTOT,1)
+        WRITE(NULOUT,301) 'COSENS : ',JLEV,ZZTOT
 301     FORMAT(A9,'LEV',I3,' J=',G13.3)
         ZZJ=ZZJ+ZFSPALT(JLEV,1)
       ENDDO
-      WRITE(NULOUT,*) 'COSENS : fonction cout = ',ZZJ
+      ZZTOT=0.
+      CALL GATHERSUM(ZZJ,ZZTOT,1)
+      WRITE(NULOUT,*) 'COSENS : fonction cout = ',ZZTOT
       WRITE(NULOUT,*)'COSENS : SORTIE DE COSENS'
 !     ------------------------------------------------------------------
 

@@ -177,28 +177,29 @@
 !           3.1  Horizontal diffusion on work sphere.
 
 
+              ZDT=ABS(TDT)
               DO JLEV=1,NFLEVL
                 ILEVG=ILEV0+JLEV
 !OCL NOVREC
                 DO JSP=KSTA,KEND
                   IN=NVALUE(JSP)
                   PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)
-     &            /(1.+TDT*RDIVOR(JLEV,IN))
+     &            /(1.+ZDT*RDIVOR(JLEV,IN))
                   PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)
-     &            /(1.+TDT*RDIDIV(JLEV,IN))
+     &            /(1.+ZDT*RDIDIV(JLEV,IN))
                   PSPT  (JLEV,JSP)=(PSPT  (JLEV,JSP)
-     &            +RCORDIT(ILEVG)*PSPSP(JSP)*TDT*RDITG(ILEVG,IN))
-     &            /(1.+TDT*RDITG(ILEVG,IN))
+     &            +RCORDIT(ILEVG)*PSPSP(JSP)*ZDT*RDITG(ILEVG,IN))
+     &            /(1.+ZDT*RDITG(ILEVG,IN))
                   IF(.NOT.LGPQ) THEN
                     PSPQ(JLEV,JSP)=PSPQ(JLEV,JSP)
-     &              /(1.+TDT*RDIQ(JLEV,IN))
+     &              /(1.+ZDT*RDIQ(JLEV,IN))
                   ENDIF
                 ENDDO
               ENDDO
 
 !OCL NOVREC
               DO JSP=KSTA,KEND
-                PSPSP(JSP)=PSPSP(JSP)/(1.+TDT*RDISP(NVALUE(JSP)))
+                PSPSP(JSP)=PSPSP(JSP)/(1.+ZDT*RDISP(NVALUE(JSP)))
               ENDDO
 
               DO JVAR=1,NFPASS
@@ -206,7 +207,7 @@
 !OCL NOVREC
                   DO JSP=KSTA,KEND
                     PSPSV (JLEV,JSP,JVAR)=PSPSV (JLEV,JSP,JVAR)
-     &               /(1.+TDT*RDISV(JLEV,NVALUE(JSP)))
+     &               /(1.+ZDT*RDISV(JLEV,NVALUE(JSP)))
                   ENDDO
                 ENDDO
               ENDDO

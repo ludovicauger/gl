@@ -1,13 +1,15 @@
-      SUBROUTINE DIWRGRID(KNUM,KIND,KDIM,PREAL)
+      SUBROUTINE DIWRGRID(KIOPROC,KNUM,KIND,KDIM,PREAL,LLWRMO)
 
 
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NSTA     ,NONL     ,
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMMP    , ONLY : MYPROC   ,NSTA     ,NONL     ,
      &            NPTRFRSTLAT,NFRSTLAT ,NLSTLAT
       USE YOMTAG   , ONLY : MTAGDISTGP
       USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,LELAM
+      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,LELAM   ,
+     &            NPRINTLEV
       USE YOMMPI   , ONLY : MREALT
-      USE YOMOP    , ONLY : NAGDIO   ,NBSOUT
+      USE YOMPPC   , ONLY : LMOVIE
 
 #ifdef DOC
 
@@ -40,7 +42,8 @@
 
 !     Modifications.
 !     --------------
-
+!        Modified : 97-12-08 R. El Khatib NPRINTLEV
+!        Modified : 98-03-13 VALPARAISO team
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -50,37 +53,52 @@
       REAL ZREALTOT(NGPTOTG)
       REAL ZFLD(NGPTOTMX)
 
-      JF= KNUM-NBSOUT
-
       IF (KIND.EQ.0) THEN
 
-!     send fields to output node
+!     send fields to output node  :  KIOPROC
 
         IF (NGPTOT.GT.0) THEN
-          ISND=NAGDIO(1,JF)
           ILEN=NGPTOT
-          ITAG=MTAGDISTGP+KNUM*ISND*NPROC+MYPROC
-          IF(NPRCIDS(ISND).NE.MYPROC)THEN
-            CALL MPE_SEND(PREAL,ILEN,MREALT,NPRCIDS(ISND),
+          IF (LMOVIE) THEN
+            ITAG=MTAGDISTGP*10+KNUM*KIOPROC*NPROC+MYPROC
+          ELSE
+            ITAG=MTAGDISTGP+KNUM*KIOPROC*NPROC+MYPROC
+          ENDIF
+          IF(KIOPROC.NE.MYPROC)THEN
+            CALL MPE_SEND(PREAL,ILEN,MREALT,KIOPROC,
      &           ITAG,0,0,0,IERR)
             IF (IERR.LT.0) CALL ABOR1('DIWRGRID: ERROR IN MPE_SEND')
+            IF (NPRINTLEV.EQ.2) THEN
+              WRITE(NULOUT,*) 'DIWRGRID : send gridpoint field',
+     &       ' num ',KNUM,' from ',MYPROC,' to ',KIOPROC,
+     &       ' with tag ',ITAG
+            ENDIF
           ENDIF
         ENDIF
       ENDIF
 
       IF (KIND.EQ.1) THEN
 
-!     receive gridpoint field
+!     KIOPROC receives gridpoint field
 
         DO JB=1,NPROCB
           DO JA=1,NPROCA
             IRCV=(JB-1)*NPROCA+JA
-            ITAG=MTAGDISTGP+KNUM*NAGDIO(1,JF)*NPROC+IRCV
+            IF (LMOVIE) THEN
+              ITAG=MTAGDISTGP*10+KNUM*KIOPROC*NPROC+IRCV
+            ELSE
+              ITAG=MTAGDISTGP+KNUM*KIOPROC*NPROC+IRCV
+            ENDIF
             ILENB=NGPTOTMX
-            IF (NPRCIDS(IRCV).NE.MYPROC) THEN
-              CALL MPE_RECV(ZFLD,ILENB,MREALT,NPRCIDS(IRCV),ITAG,0,0,
+            IF (IRCV.NE.KIOPROC) THEN
+              CALL MPE_RECV(ZFLD,ILENB,MREALT,IRCV,ITAG,0,0,
      &             0,ILENR,ISENDER,ITAGR,IERR)
               IF (IERR.LT.0) CALL ABOR1('DIWRGRID: ERROR IN MPE_RECV')
+              IF (NPRINTLEV.EQ.2) THEN
+                WRITE(NULOUT,*) 'DIWRGRID : recv gridpoint field',
+     &         ' num ',KNUM,' from ',ISENDER,' to ',KIOPROC,
+     &         ' with tag ',ITAGR
+              ENDIF
             ELSE
               DO J=1,NGPTOT
                 ZFLD(J)=PREAL(J)
@@ -111,11 +129,10 @@
               ILEN=ILEN+NONL(IGLOFF+JGL-IGL1,JB)
               ILOFF=ILOFF + NLOENG(JGL)
             ENDDO
-
           ENDDO
         ENDDO
 
-        IF (.NOT.LELAM) THEN
+        IF (.NOT.LELAM.AND..NOT.LLWRMO) THEN
           IDEB1=1
           IFIN1=NLOENG(1)
           IDEB2=IFIN1+1

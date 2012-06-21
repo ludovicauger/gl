@@ -4,7 +4,7 @@
       USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NFGISH   ,
      &            NPPPSH   ,NBIAS
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,
-     &            NFLEVG   ,NSMAX
+     &            NFLEVG   ,NSMAX    ,NDGUXG   ,NDLUXG
       USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,
      &            NVSG     ,NVRS     ,NVWV     ,NVXP     ,NVXP2    ,
      &            NCOC     ,NCSS     ,NCSV     ,NCSN     ,NCWV     ,
@@ -23,7 +23,7 @@
       USE YEMOP    , ONLY : CEFNLSH
       USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,
      &            CSNOWG   ,CRESVR   ,CWAVES   ,CEXTRP   ,CXTRP2   ,
-     &            CVARSF   ,CVCLIP   ,CVCLIV   ,NFLDPTP
+     &            CVARSF   ,CVCLIP   ,CVCLIV   ,NFLDPTP  ,CCANRI
       USE YOMMCC   , ONLY : LMCC01
       USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NSTRIN   ,NFRSTLAT ,
      &            NLSTLAT
@@ -79,7 +79,6 @@
       IMPLICIT LOGICAL (L)
 
       REAL PFIELD(NGPTOT,KGP)
-      REAL ZREAL(NDLON*(NDGLG+2))
       REAL ZFIELDBUF(NGPTOTG)
       REAL ZGEMU(NDGSAG:NDGENG)
       INTEGER IFLD(MAXFIELD)
@@ -533,6 +532,26 @@
           IFLD(INUM)=IFIELD
           IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
             ZFIELDBUF=ZVAL
+            IF (JC.EQ.3 .AND. LELAM) THEN
+! we won't want to deal with the E-domain ALADIN in CANARI
+              IROF=0
+              DO JGL=KDEB,NDGUXG
+                IROF=IROF+NDLUXG
+                DO JLON=NDLUXG+1,NLOENG(JGL)
+                  IROF=IROF+1
+                  ZFIELDBUF(IROF)=0.
+                ENDDO
+              ENDDO
+              DO JGL=NDGUXG+1,KFIN
+                DO JLON=1,NLOENG(JGL)
+                  IROF=IROF+1
+                  ZFIELDBUF(IROF)=0.
+                ENDDO
+              ENDDO
+            ENDIF
+            WRITE(NULOUT,'(2X,A,'' INITIALIZED AT '',F3.1,
+     &            '' INTO CANRI '',I2.2,1X,I3.3)')
+     &            CCANRI(JC),ZVAL,JC,NFLDPTP(IFIELD)
             CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
             PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
           ENDIF

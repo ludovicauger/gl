@@ -1,16 +1,19 @@
       SUBROUTINE FGPHD(KFIELD,KFLD2,KM,PFBUF)
 
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGNH    ,NFLEVL   ,
+      USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NFLEVL   ,
      &            NFTHER   ,NFPASS   ,LVOR     ,LGPQ
       USE YOMDYN   , ONLY : RCORDIT  ,HDFRVOR  ,HDFRT    ,HDFRQ    ,
      &            HDFRSV
       USE YOMGEM   , ONLY : NDGLU
       USE YOMLEG   , ONLY : RACTHE
       USE YOMMP    , ONLY : MYSETB   ,NPTRLL
-      USE YOMFHD   , ONLY : RKDMN    ,RPWEN1   ,RPWEN2   ,RPWES1   ,
+      USE YOMFHD   , ONLY : RKDMN    ,RKVMN    ,RKTMN    ,RKQMN    ,
+     &            RKSMN    ,RPWEN1   ,RPWEN2   ,RPWES1   ,
      &            RPWES2   ,RFHDVR   ,RFHDDV   ,RFHDT    ,RFHDQ    ,
-     &            RFHDSV   ,RSCR     ,RFDAL
+     &            RFHDSV   ,RSCR     ,RSCRV    ,RSCRT    ,RSCRQ    ,
+     &            RSCRS    ,RFDAL    ,RFVAL    ,RFTAL    ,
+     &            RFQAL    ,RFSAL
 
 #ifdef DOC
 
@@ -24,7 +27,7 @@
 !     ----------
 !       *CALL* *FGPHD(...)
 
-!        Explicit arguments :  KFIELD -number of fields 
+!        Explicit arguments :  KFIELD -number of fields
 !        --------------------  KFLD2 - maximum number of fields
 !                              KM - zonal wavenumber
 !                              PFBUF - arrays to be processed
@@ -47,6 +50,7 @@
 !     --------------
 !        Original  :  14/10/96
 !        L.Isaksen  12/12/96 : RCORDIT global
+!        M.Tolstykh 11/12/97 : Bug correction
 
 ! -----------------------------------------------------------------------
 
@@ -56,5 +60,5 @@
 
 
       INTEGER,INTENT(IN)    :: KFIELD, KFLD2, KM
-      REAL,INTENT(INOUT)    :: PFBUF(0:NDGL+1,2*KFLD2)
+      REAL,INTENT(INOUT)    :: PFBUF(0:NDGLG+1,2*KFLD2)
       END SUBROUTINE FGPHD

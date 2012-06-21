@@ -1,4 +1,4 @@
-      SUBROUTINE EDFI3(LDIAB,KDIGLST,KDFI,PTSTEP,LDMPHYS,LDEPHYS,
+      SUBROUTINE EDFI3(LDIAB,KDIGLST,KDFI,LDIFH,PTSTEP,LDMPHYS,LDEPHYS,
      &                 KNINDAT,KNSSSSS,PSPA3,PSPA2,PSPA1)
 
 
@@ -6,10 +6,10 @@
      &            NFLSUR   ,NSPEC2   ,NS3D
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMCT0   , ONLY : NOPGMR   ,LFROG    ,LTWOTL   ,LELAM    ,
-     &            LSIDG
+     &            LSIDG    ,LNHDYN   ,LRUBC
       USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
-      USE YOMDYN   , ONLY : TSTEP    ,TDT      ,RKROMA
+      USE YOMDYN   , ONLY : TSTEP    ,TDT      ,RKROMA   ,NSITER
       USE YOMPHY   , ONLY : LMPHYS
       USE YOEPHY   , ONLY : LEPHYS
       USE YOMZDI   , ONLY : LZDIFF
@@ -34,7 +34,9 @@
 !        KDIGLST: number of integration steps in one direction
 !        KDFI   : indicates type of integration session (backw.,
 !                   forw./1 , forw./2 , forw./1+2 )
+!        LDIFH: controls horizontal diffusion backwards
 !        KNINDAT,KNSSSSS: original starting model time (date,second)
+!        PSTEP  : time-step
 !        LDMPHYS,LDEPHYS: original values of physics switches
 !        PSPA3...: accumulation arrays of spectral state variables
 
@@ -75,12 +77,14 @@
 !        K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
 !        M.Hamrud : 95-10-20 Changed CLCONF
 !        M. TOLSTYKH (OCT 1996) Fourier space horizontal diffusion
+!        D. Giard : 98-01-29 : non-hydrostatic
+!        D. Giard : 98-01-29 : horizontal diffusion for adiabatic time-steps
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
 
       REAL PSPA3(NFLSUR,NSPEC2,NS3D),PSPA2(NSPEC2,NFD2D),PSPA1(NFLEVL,2)
-      CHARACTER CLCONF*9, CLDAYF*39, CLTIMEOD*10
+      CHARACTER CLCONF*9, CLDAYF*39, CLTIMEOD*10, CL4*1, CL9*1
 
 !* 1.  Set up for different DFI sessions
 !      ---------------------------------
@@ -104,7 +108,6 @@
         LMPHYS=.FALSE.
         LEPHYS=.FALSE.
         CLCONF(9:9)='I'
-        LFGPHD = .FALSE.
         IF (LDIAB) THEN
           ISTOP= KDIGLST-1
         ELSE
@@ -119,7 +122,6 @@
         LMPHYS=LDMPHYS
         LEPHYS=LDEPHYS
         CLCONF(9:9)='A'
-        LFGPHD = .TRUE.
         IF (LDIAB) THEN
           ISTOP= KDIGLST-1
         ELSE
@@ -136,12 +138,10 @@
           LMPHYS=LDMPHYS
           LEPHYS=LDEPHYS
           CLCONF(9:9)='A'
-          LFGPHD = .TRUE.
         ELSE
           LMPHYS=.FALSE.
           LEPHYS=.FALSE.
           CLCONF(9:9)='I'
-          LFGPHD = .FALSE.
         ENDIF
 !                              *********************************
 !        1.4   DFI session:    *        FORWARD/1 & 2:         *
@@ -154,12 +154,10 @@
           LMPHYS=LDMPHYS
           LEPHYS=LDEPHYS
           CLCONF(9:9)='A'
-          LFGPHD = .TRUE.
         ELSE
           LMPHYS=.FALSE.
           LEPHYS=.FALSE.
           CLCONF(9:9)='I'
-          LFGPHD = .FALSE.
         ENDIF
 !                              *********************************
 !        1.5   DFI session:    *   ONE STEP FORWARD FOR MDDFI  *
@@ -171,7 +169,6 @@
         LMPHYS=.FALSE.
         LEPHYS=.FALSE.
         CLCONF(9:9)='I'
-        LFGPHD = .FALSE.
 !                              *********************************
 !        1.6   DFI session:    *   BACKWARD AND FORWARD        *
 !                              *********************************
@@ -184,18 +181,27 @@
           LEPHYS=LDEPHYS
           ISIGN=1
           CLCONF(9:9)='A'
-          LFGPHD = .TRUE.
         ELSE
           TSTEP=-PTSTEP
           LMPHYS=.FALSE.
           LEPHYS=.FALSE.
           ISIGN=-1
           CLCONF(9:9)='I'
-          LFGPHD = .FALSE.
         ENDIF
 
       ELSE
         CALL ABOR1(' UNKNOWN OPTION FOR EDFI3')
+      ENDIF
+      IF (LDIFH) CLCONF(9:9)='A'
+
+      CL4=CLCONF(4:4)
+      CL9=CLCONF(9:9)
+      IF (CL9.EQ.'A') THEN
+        LFGPHD = .TRUE.
+      ELSEIF (CL9.EQ.'I') THEN
+        LFGPHD = .FALSE.
+      ELSE
+        CALL ABOR1(' UNKNOWN CHOICE FOR SPECTRAL COMPUT. IN EDFI3 !')
       ENDIF
 
       CALL EREAST(KDFI,KDIGLST,KNINDAT,KNSSSSS,IDEC)
@@ -256,11 +262,10 @@
           IF (NFLEVG.GT.1) CALL SUEHEL(JSTEP)
         ELSE
           IF (LSIDG) CALL SUHEG
-        ENDIF
-        IF (.NOT.LELAM .AND. CLCONF(9:9).EQ.'A') THEN
-          IF (NOPGMR.EQ.2) CALL SUHDU
-          IF (NOPGMR.EQ.4) CALL SUFGPHD
-          LFGPHD = .TRUE.
+          IF (CL9.EQ.'A') THEN
+            IF (NOPGMR.EQ.2) CALL SUHDU
+            IF (NOPGMR.EQ.4) CALL SUFGPHD
+          ENDIF
         ENDIF
 
 !        2.5  Time step
@@ -268,9 +273,25 @@
 !       Reset YOMCT3
         NSTEP=JSTEP
         NSPLI=1
-        IF (LEPHYS.AND.JSTEP.EQ.0) CALL ECRADFR
+!       Non-hydrostatic time-step
+        IF ((LNHDYN.OR.LRUBC) .AND. NSITER.GT.0) THEN
+          CLCONF(9:9)='N'
+          CALL STEPO(CLCONF)
+          DO JSITER=1,NSITER
+            CLCONF(4:4)='N'
+            IF (JSITER.LT.NSITER) THEN
+              CLCONF(9:9)='Y'
+            ELSE
+              CLCONF(9:9)=CL9
+            ENDIF
+            CALL STEPO(CLCONF)
+          ENDDO
+          CLCONF(4:4)=CL4
+          CLCONF(9:9)=CL9
+        ELSE
 !       Ordinary time step
-        CALL STEPO(CLCONF)
+          CALL STEPO(CLCONF)
+        ENDIF
 !       Second part of Matsuno scheme.
         IF (.NOT.LFROG) THEN
           NSPLI=2

@@ -64,6 +64,10 @@
 
 !          M. DEQUE  19 JUL 95.
 
+!     MODIFICATION
+!     ------------
+!     E. Bazile  98-03-03: Some more tests and corrections in the
+!                          alternate research !!!
 
 
       USE YOMDIL   , ONLY : NPOTYP   ,SLAPO    ,GLAPO    ,SLOPO    ,
@@ -200,21 +204,23 @@
       ZCONO2=1./REAL(KNCO)
 
 !  securities
-      ICONF=0
       ISMAS=0
+      IDIF=0
       DO J=1,KNPT
-        IF((PSEA2(J).LE.PSPCM.AND.PSEA1(J).GT..999).OR.
-     &   (PSEA2(J).GT.PSPCM.AND.PSEA1(J).LT..001))THEN
-          WRITE(6,'('' CONFLICT BETWEEN PSEA1 AND PSEA2 : J='',I7)')J
-          ICONF=ICONF+1
+        IF((PSEA2(J).LE.PSPCM.AND.PSEA1(J).GT.0.9).OR.
+     &   (PSEA2(J).GT.PSPCM.AND.PSEA1(J).LT.0.1))THEN
+          IDIF=IDIF+1
         ENDIF
         IF(PSEA2(J).LE.PSPCM)ISMAS=ISMAS+1
       ENDDO
+      WRITE(6,'('' NUMBER OF CONFLICT POINT BETWEEN '',
+     &      ''PSEA1 (Int. Mask) AND PSEA2 (Final Mask): I=''
+     &        ,I7)')IDIF
+      WRITE(6,'('' ISMAS='',I6,'' KNPT='',I6,'' PSPCM='',F5.2)')
+     &  ISMAS,KNPT,PSPCM
+
       IF(ISMAS.EQ.0.OR.ISMAS.EQ.KNPT)THEN
         WRITE(6,'('' SORRY : NEVER SECONDARY TYPE'')')
-        CALL ABOR1('INTER10: ABOR1 CALLED')
-      ENDIF
-      IF(ICONF.GT.0)THEN         
         CALL ABOR1('INTER10: ABOR1 CALLED')
       ENDIF
 
@@ -222,40 +228,94 @@
         DO J=1,KNPT
           PZS(J,JFL)=-9999.
           IF(PSEA2(J).LE.PSPCM) THEN
-            PZI(J,JFL)=(PZI(J,JFL)-ZZQ(J,JFL))*ZCONO2/(1.-PSEA1(J))
+!           Land on the final grid
+            IF (PSEA1(J).LE.0.9) THEN
+               PZI(J,JFL)=(PZI(J,JFL)-ZZQ(J,JFL))*ZCONO2/(1.-PSEA1(J))
+            ELSE
+               PZI(J,JFL)=-9999.
+            ENDIF
             IF (PSEA1(J).GE.0.1) THEN
-              PZS(J,JFL)=ZZQ(J,JFL)*ZCONO2/PSEA1(J)
+               PZS(J,JFL)=ZZQ(J,JFL)*ZCONO2/PSEA1(J)
+            ELSE
+               PZS(J,JFL)=-9999.
             ENDIF
           ELSE
+c           Sea on the final grid
             IF (PSEA1(J).LE.0.9) THEN
               PZS(J,JFL)=(PZI(J,JFL)-ZZQ(J,JFL))*ZCONO2/(1.-PSEA1(J))
+            ELSE
+              PZS(J,JFL)=-9999.
             ENDIF
-            PZI(J,JFL)=ZZQ(J,JFL)*ZCONO2/PSEA1(J)
+            IF (PSEA1(J).GE.0.1) THEN
+               PZI(J,JFL)=ZZQ(J,JFL)*ZCONO2/PSEA1(J)
+            ELSE
+               PZI(J,JFL)=-9999.
+            ENDIF
           ENDIF
         ENDDO
+!
         DO J=1,KNPT
-          IF(PZS(J,JFL).EQ.-9999.)THEN      
+          IF ((PZI(J,JFL).LE.-9998).AND.(PSEA2(J).LE.PSPCM)) THEN
+!            Land on the final grid
+             JY=J+1
+             JY=MAX(1,MIN(KNPT,JY))
+             IF (PSEA2(JY).LE.PSPCM) THEN
+                PZI(J,JFL)=PZI(JY,JFL)
+             ELSE
+                JY=J-1
+                JY=MAX(1,MIN(KNPT,JY))
+                IF (PSEA2(JY).LE.PSPCM) THEN
+                   PZI(J,JFL)=PZI(JY,JFL)
+                ENDIF
+             ENDIF
+          ENDIF
+        ENDDO
+!
+        DO J=KNPT,1,-1
+          IF ((PZI(J,JFL).LE.-9998).AND.(PSEA2(J).LE.PSPCM)) THEN
+!            Land on the final grid
+             JY=J-1
+             JY=MAX(1,MIN(KNPT,JY))
+             IF ((PSEA2(JY).LE.PSPCM).AND.(PZI(JY,JFL).GT.-9998)) THEN
+                PZI(J,JFL)=PZI(JY,JFL)
+             ELSE
+                JY=J+1
+                JY=MAX(1,MIN(KNPT,JY))
+                IF ((PSEA2(JY).LE.PSPCM).AND.
+     &              (PZI(JY,JFL).GT.-9998)) THEN
+                   PZI(J,JFL)=PZI(JY,JFL)
+                ENDIF
+             ENDIF
+          ENDIF
+        ENDDO
+!
+        DO J=1,KNPT
+          IF (PZS(J,JFL).LE.-9998) THEN
 !             Alternate research of a neighbour for the secondary average
             JX=1
             JY=J+1
             JK=MAX(1,MIN(KNPT,JY))
 !               beginning of the test
-135         IF((PSEA2(J).LE.PSPCM.AND.PSEA2(JK).GT.PSPCM).OR.
-     &         (PSEA2(J).GT.PSPCM.AND.PSEA2(JK).LE.PSPCM))GO TO 137
-            IF (PZS(JK,JFL).NE.-9999.) GO TO 136
+135         IF(((PSEA2(J).LE.PSPCM.AND.PSEA2(JK).GT.PSPCM).OR.
+     &         (PSEA2(J).GT.PSPCM.AND.PSEA2(JK).LE.PSPCM)).AND.
+     &         (PZI(JK,JFL).GE.-9998.)) GO TO 137
+!
+            IF (PZS(JK,JFL).GE.-9998) GO TO 136
 !               next point to test
-            JX=SIGN(IABS(JX)+1,-JX)   
+            JX=SIGN(IABS(JX)+1,-JX)
             JY=JY+JX
             JK=MAX(1,MIN(KNPT,JY))
             GOTO 135
 !                The point is of the same category and PZS <> -9999
-136         PZS(J,JFL)=PZS(JK,JFL)
+136         IF (PZS(J,JFL).LE.-9998.) PZS(J,JFL)=PZS(JK,JFL)
+            IF (PZI(J,JFL).LE.-9998.) PZI(J,JFL)=PZI(JK,JFL)
             GO TO 138
 !                The point is of the opposite category
-137         PZS(J,JFL)=PZI(JK,JFL)            
+137         PZS(J,JFL)=PZI(JK,JFL)
 138         CONTINUE
           ENDIF
         ENDDO
+
       ENDDO
 
       DO J=1,KNPT

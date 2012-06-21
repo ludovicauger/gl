@@ -105,7 +105,7 @@
       REAL, INTENT(OUT) :: PDYN(KFPROMA,KFPDYNB)
 !     LOCAL:
       CHARACTER*16 CLP, CLD*12
-      REAL ZNULL(KFPROMA)
+      REAL ZNULL(KFPROMA), ZMIN(KFPROMA), ZMAX(KFPROMA)
 
 !     ------------------------------------------------------------------
 
@@ -128,10 +128,12 @@
         CLD=CNAM3DS(NFLDFPD(JFLD))
         IF (CLD.EQ.CNR) THEN
 !          Relative moisture         
+          ZMIN(KST:KEND)=0.
+          ZMAX(KST:KEND)=1.
           CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PDYN,PWSTD,PBUF,
      &     KL0,KFPDYNB,KFPROMA,
      &     KFLDFPB,KFPB1,.FALSE.,6,KORR2,ZNULL,ZNULL,ZNULL,
-     &     0.,1.,ZDUM,ZDUM)
+     &     ZMIN,ZMAX,ZDUM,ZDUM)
         ELSE
           CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PDYN,PWSTD,PBUF,
      &     KL0,KFPDYNB,KFPROMA,
@@ -173,10 +175,12 @@
         IADD=KAFPB*(JFLD-1+ISPD*(NFPDOM-1))
         CLD=CNAM3DS(NFLDFPD(JFLD))
         IF (CLD.EQ.CNR) THEN
+          ZMIN(KST:KEND)=0.
+          ZMAX(KST:KEND)=1.
           CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PDYN,PWSTD,PBUF,
      &     KL0,KFPDYNB,KFPROMA,
      &     KFLDFPB,KFPB1,.FALSE.,6,KORR2,ZNULL,ZNULL,ZNULL,
-     &     0.,1.,ZDUM,ZDUM)
+     &     ZMIN,ZMAX,ZDUM,ZDUM)
         ELSE
           CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PDYN,PWSTD,PBUF,
      &     KL0,KFPDYNB,KFPROMA,

@@ -43,13 +43,15 @@
 !      Modified     95-06-06  L. Isaksen (Reordering of spectral arrays)
 !      Modified     96-01-29  M.Fisher (Use NSMAX rather than NTLMAX)
 !      Modified     96-02-20  L. Isaksen (Adapted for Message Passing)
+!      Modified     98-01     T. Bergot (traj. at lower trunc. : NTLMAX)
 !     ------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LIOGPP   ,
      &            LIOGP5   ,LRPOLE   ,LTRAJGG  ,LOBSREF
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFPASS   ,
-     &            NPROMA   ,NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
+     &            NPROMA   ,NFLSUR   ,NS3D     ,NS2D     ,NSMAX    ,
+     &            NFLEVL
       USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,NGP5     ,
      &            NPH0     ,NPH5
       USE YOMSP    , ONLY : SPA3     ,SPA2
@@ -65,18 +67,23 @@
       USE PTRGPD   , ONLY : MGPD     ,MVFZ0F   ,MVFALBF  ,MVFEMISF ,
      &            MVFITM   ,MVFVEG
       USE PTRGPD5  , ONLY : MGPD5
-      USE YOMRINC  , ONLY : NTLPLEN
+      USE YOMRINC  , ONLY : NTLPLEN  ,NTLPEC2  ,NTLMAX   ,NTLEFRE
       USE YOMVRTL  , ONLY : LTRJPR
+      USE YOMLAP   , ONLY : NATLM0   ,NSPINDX
+      USE YOMLUN   , ONLY : NULOUT
 
       IMPLICIT LOGICAL(L)
       CHARACTER CLTIME*8
       CHARACTER CLUPTRA*2
       CHARACTER CLFN*128
       CHARACTER CDCONF*1
-      REAL ZBUF(((NS3D*NSPEC2*NFLSUR+NS2D*NSPEC2+
+      REAL ZBUF(((NS3D*NTLPEC2*NFLSUR+NS2D*NTLPEC2+
      &           NTLPLEN-1)/512+1)*512)
       REAL ZGP(NPROMA,NGP)
       REAL ZGP5(NPROMA,NGP5)
+      REAL ZSPA3(NFLSUR,NTLPEC2,NS3D)
+      REAL ZSPA2(NTLPEC2,NS2D)
+      INTEGER ITLPINDX(NTLEFRE)
       INTEGER LOC
 
       INTERFACE
@@ -90,7 +97,7 @@
 !*       0.1   DEFINE LENGTH OF BUFFER.
 !              ------------------------
 
-      IBLEN=((NS3D*NSPEC2*NFLSUR+NS2D*NSPEC2+
+      IBLEN=((NS3D*NTLPEC2*NFLSUR+NS2D*NTLPEC2+
      &           NTLPLEN-1)/512+1)*512
 
 !     ------------------------------------------------------------------
@@ -114,10 +121,67 @@
       IPACK=NPCKFTR
       IEXPB=NEXPBTR
       ISTA=1
-      IWRDS=(NS3D-NFPASS)*NSPEC2*NFLSUR
-      CALL FILLB(IWRDS,SPA3,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
-      IWRDS=NS2D*NSPEC2
-      CALL FILLB(IWRDS,SPA2,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
+
+      IF (NTLMAX.EQ.NSMAX) THEN
+
+!  cas non troncque
+
+	WRITE(NULOUT,*) 'WRTRA : TRAJ NON TRONCQUE'
+        IWRDS=(NS3D-NFPASS)*NTLPEC2*NFLSUR
+        CALL FILLB(IWRDS,SPA3,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
+        IWRDS=NS2D*NTLPEC2
+        CALL FILLB(IWRDS,SPA2,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
+
+      ELSEIF (NTLMAX.LT.NSMAX) THEN
+
+!  cas troncque
+
+	WRITE(NULOUT,*) 'WRTRA : TRAJ TRONCQUE :',NTLMAX
+
+        I=0
+        DO JN=0,NTLMAX
+          DO JM=-JN,JN
+            I=I+1
+            IF (JM.LT.0) THEN
+              ITLPINDX(I)=NATLM0(ABS(JM))+(JN-ABS(JM))*2+1
+            ELSE
+              ITLPINDX(I)=NATLM0(JM)+(JN-JM)*2
+            ENDIF
+          ENDDO
+        ENDDO
+
+        DO JVAR=1,NS3D-NFPASS
+          DO JLEV=1,NFLEVL
+            DO JNM=1,NTLEFRE
+              ITL=ITLPINDX(JNM)
+              INM=NSPINDX(JNM)
+              ZSPA3(JLEV,ITL,JVAR)=SPA3(JLEV,INM,JVAR)
+            ENDDO
+          ENDDO
+        ENDDO
+
+        DO JVAR=1,NS2D
+          DO JNM=1,NTLEFRE
+            ITL=ITLPINDX(JNM)
+            INM=NSPINDX(JNM)
+            ZSPA2(ITL,JVAR)=SPA2(INM,JVAR)
+          ENDDO
+        ENDDO
+
+        IWRDS=(NS3D-NFPASS)*NTLPEC2*NFLSUR
+        CALL FILLB(IWRDS,ZSPA3,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
+        IWRDS=NS2D*NTLPEC2
+        CALL FILLB(IWRDS,ZSPA2,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
+
+      ELSE
+
+!  erreur
+
+        WRITE(NULOUT,*) 'WRTRA : ABORT!! TRUNC MODEL < TRUNC TRAJ'
+        WRITE(NULOUT,*) 'CAS NON PREVU! NSMAX=',NSMAX,'  NTLMAX=',NTLMAX
+        CALL FLUSH(NULOUT)
+        CALL ABOR1('WRTRA')
+      ENDIF
 
 !     ------------------------------------------------------------------
 

@@ -5,9 +5,8 @@
       USE YOMCT0   , ONLY : CNMEXP   ,NPROCA   ,NPROCB   ,LRPOLE   ,
      &            NPROC    ,LIOGAUX  ,LELAM    ,LMESSP
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGSAL   ,NDGENG   ,
-     &            NDLON    ,NPROMA   ,NSMAX    ,NSEFRE   ,NSPECG   ,
-     &            NSPEC2G  ,NSPEC2   ,NFPAUXB  ,NFPSPA   ,NFPSPD   ,
-     &            NUMP
+     &            NDLON    ,NPROMA   ,NSMAX    ,NSEFRE   ,NSPEC2G  ,
+     &            NSPEC2   ,NFPAUXB  ,NFPSPA   ,NFPSPD   ,NUMP
       USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
       USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS
       USE YOMFPC   , ONLY : CFPIDEN  ,NFPPHY   ,NFPCFU   ,NFPXFU   ,
@@ -30,6 +29,7 @@
      &            NGPTOTMX
       USE YOMMP    , ONLY : MYSETA   ,MYSETB
       USE YOMMPG   , ONLY : NPOSSP
+      USE YEMDIM   , ONLY : NSECPL
 
 #ifdef DOC
 
@@ -114,11 +114,11 @@
       REAL ZSMAL(NSPAFPL,NUMP), ZSMAG(NSPAFPL,0:NSMAX), ZSA(NSPAFPL)
       REAL ZSNDL(NSPDFPL,NUMP)
       REAL ZSMDL(NSPDFPL,NUMP), ZSMDG(NSPDFPL,0:NSMAX), ZSD(NSPDFPL)
-      REAL ZMET(0:NSMAX),ZMETAL(NSPECG)
       REAL ZSPEC(NSEFRE)
 
       REAL,ALLOCATABLE :: ZSP1D(:)
       REAL,ALLOCATABLE :: ZSP1DG(:)
+      REAL,ALLOCATABLE :: ZMET(:) 
 
 !     IFIELDST : total number of unfitted fields to be extracted
 !     IFLDSCH  : number of unfitted fields to be extracted once at a time
@@ -137,7 +137,6 @@
 !     ZSMAG,ZSMDG : spectrum at constant m (DM-global)
 !     ZSA,ZSD   : norm of the fields
 !     ZMET      : Metric
-!     ZMETAL    : Metric
 
 
       INTERFACE
@@ -315,21 +314,21 @@
 
 !*       4.1 CALL TO SPNORMBL.
 
+      IF (LELAM) THEN
+        ALLOCATE(ZMET(NSECPL))
+      ELSE
+        ALLOCATE(ZMET(0:NSMAX))
+      ENDIF
+      ZMET(:)=1.
       IF (LFPNORM.AND.NSPAFPL+NSPDFPL.GT.0) THEN
         WRITE(NULOUT,FMT='(''FULL-POS SPNORMS'')')
-        DO JN=0,NSMAX
-          ZMET(JN)=1.
-        ENDDO
         IF (NSPAFPL.GT.0) THEN
           IF (LELAM) THEN
-            DO JSPEC=1,NSPECG
-              ZMETAL(JSPEC)=1.
-            ENDDO
             IF (LMESSP) THEN
-              CALL ESPNORM1DM(SPAFP,NSPAFPL,ZSA,ZAVE,ZMETAL,
+              CALL ESPNORM1DM(SPAFP,NSPAFPL,ZSA,ZAVE,ZMET,
      &                       NSPAFPL,NFPSPA,NSPAFPL,NSPAFPL)
             ELSE
-              CALL ESPNORMBL(SPAFP,NSPAFPL,ZSA,ZAVE,ZMETAL,
+              CALL ESPNORMBL(SPAFP,NSPAFPL,ZSA,ZAVE,ZMET,
      &                       NSPAFPL,NFPSPA)
             ENDIF
           ELSE
@@ -346,14 +345,11 @@
         ENDIF
         IF (NSPDFPL.GT.0) THEN
           IF (LELAM) THEN
-            DO JSPEC=1,NSPECG
-              ZMETAL(JSPEC)=1.
-            ENDDO
             IF (LMESSP) THEN
-              CALL ESPNORM1DM(SPDFP,NSPDFPL,ZSD,ZDVE,ZMETAL,
+              CALL ESPNORM1DM(SPDFP,NSPDFPL,ZSD,ZDVE,ZMET,
      &                       NSPDFPL,NFPSPD,NSPDFPL,NSPDFPL)
             ELSE
-              CALL ESPNORMBL(SPDFP,NSPDFPL,ZSD,ZDVE,ZMETAL,
+              CALL ESPNORMBL(SPDFP,NSPDFPL,ZSD,ZDVE,ZMET,
      &                       NSPDFPL,NFPSPD)
             ENDIF
           ELSE
@@ -407,11 +403,13 @@
             ENDDO
           ELSE
             IFLDTAG=IFLDTAG+1
-            CALL DIWRSPE(IFLDTAG,0,0,NSPEC2,ZSP1D)
+            IOPROC=1
+            CALL DIWRSPE(IOPROC,IFLDTAG,0,0,NSPEC2,ZSP1D)
           ENDIF
           IF (LLPROC1) THEN
             IFLDTAG=IFLDTAG+1
-            CALL DIWRSPE(IFLDTAG,1,0,NSPEC2G,ZSP1DG)
+            IOPROC=1
+            CALL DIWRSPE(IOPROC,IFLDTAG,1,0,NSPEC2G,ZSP1DG)
             ZSPEC(1:NSEFRE)=ZSP1DG(1:NSEFRE)
           ENDIF
         ELSE
@@ -473,11 +471,13 @@
             ENDDO
           ELSE
             IFLDTAG=IFLDTAG+1
-            CALL DIWRSPE(IFLDTAG,0,0,NSPEC2,ZSP1D)
+            IOPROC=1
+            CALL DIWRSPE(IOPROC,IFLDTAG,0,0,NSPEC2,ZSP1D)
           ENDIF
           IF (LLPROC1) THEN
             IFLDTAG=IFLDTAG+1 
-            CALL DIWRSPE(IFLDTAG,1,0,NSPEC2G,ZSP1DG)
+            IOPROC=1
+            CALL DIWRSPE(IOPROC,IFLDTAG,1,0,NSPEC2G,ZSP1DG)
             ZSPEC(1:NSEFRE)=ZSP1DG(1:NSEFRE)
           ENDIF
         ELSE
@@ -734,6 +734,7 @@
         ENDIF
       ENDIF
 
+      DEALLOCATE(ZMET)
 !     ------------------------------------------------------------------
 
       RETURN

@@ -925,7 +925,7 @@
               IMBUF=MCANRI0+2
               INDEX=0
               IOFF=JKGLO-1
-              DO JROF = 1 , NPROMA
+              DO JROF = 1 , IEND
                 IOFF=IOFF+1
                 IF (ZGPD(JROF,IMBUF).GT.0.5) THEN
                   INDEX=INDEX+1
@@ -957,7 +957,8 @@
      &                      ZGEMU,ZCAGUE,ZESIG,ZSGPHI,ZSGHUM,ZCAPER)
 ! results saving
                 IOFF=JKGLO-1
-                DO JROF = 1 , NPROMA
+                INDEX=0
+                DO JROF = 1 , IEND
                   IOFF=IOFF+1
                   IF (ZGPD(JROF,IMBUF).GT.0.5) THEN
                     INDEX=INDEX+1
@@ -1014,9 +1015,15 @@
           IIFLDSGTC=1
           IIFLDSFLTTC=1
         ENDIF
-        CALL FTDIRH(CDCONF,IMLATLAG,LLWRTC0,ISTROWL,IENDROWL,
-     &              IIFLDSGT1,IIFLDSGTC,IIFLDSFLTTC,
-     &              IMAXFLDS,NGPBLKS,KWORK,ZGP,ZGTC)
+        IF (CDCONF(3:3).EQ.'1') THEN
+          CALL FTDIRH(CDCONF,IMLATLAG,LLWRTC0,ISTROWL,IENDROWL,
+     &                IIFLDSGT1,IIFLDSGTC,IIFLDSFLTTC,
+     &                NGT1+NFGPUA,NGPBLKS,KWORK,ZGT1,ZGTC)
+        ELSE
+          CALL FTDIRH(CDCONF,IMLATLAG,LLWRTC0,ISTROWL,IENDROWL,
+     &                IIFLDSGT1,IIFLDSGTC,IIFLDSFLTTC,
+     &                IMAXFLDS,NGPBLKS,KWORK,ZGP,ZGTC)
+        ENDIF
 
 !*       6.2  WRITE OUT UPPER AIR GRID-POINT DATA
 

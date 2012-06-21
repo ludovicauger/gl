@@ -37,6 +37,8 @@
 !     Modifications.
 !     --------------
 !        Original : 92-07-20
+!        Modified : 98-01-21 F.Veerse Remove RSTATI which is exclusively
+!                                     dedicated to the radiation scheme
 !     ------------------------------------------------------------------
 
       USE YOMDIMO  , ONLY : NOBTOTG
@@ -45,7 +47,6 @@
       USE YOMECTAB , ONLY : NTSLOTNO
       USE YOMLUN   , ONLY : NULOUT
       USE YOMDYN   , ONLY : TSTEP
-      USE YOMRIP   , ONLY : RSTATI
 
       IMPLICIT LOGICAL(L)
 
@@ -54,20 +55,21 @@
 !*       1.    Check observation time.
 !              -----------------------
 
-      ZHOUR = RSTATI/3600.
+      ZSTATI=REAL(NINT(NSTEP*TSTEP))
+      ZHOUR = ZSTATI/3600.
       IHOUR = NINT(ZHOUR)
       DO JHSLOT=0,IHOUR
         ZTISL=REAL(JHSLOT)*3600.
         ZINTMIN=ZTISL-TSTEP/2.
         ZINTMAX=ZTISL+TSTEP/2.
 
-        IF(RSTATI.GT.ZINTMIN.AND.RSTATI.LE.ZINTMAX) THEN
+        IF(ZSTATI.GT.ZINTMIN.AND.ZSTATI.LE.ZINTMAX) THEN
           NTSLOTNO=KACTIM
           KACTIM=KACTIM+1
           WRITE(UNIT=NULOUT,FMT='('' TIME SLOT NO : '',I3
      &     ,'' NSTEP : '',I3
      &     ,'' MODEL TIME (SINCE START) : '',F6.0)')
-     &     NTSLOTNO,NSTEP,RSTATI
+     &     NTSLOTNO,NSTEP,ZSTATI
           IF(LOBS)      THEN
             CALL OBSPREP('V')
           ENDIF

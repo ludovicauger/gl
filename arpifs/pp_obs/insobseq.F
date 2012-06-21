@@ -44,6 +44,8 @@
 !                              (surface climatology for Canari)
 !       F.Taillefer 97-06-02  Adds DL and DM arrays
 !       F.Taillefer 97-10-10  Adds model errors arrays
+!       D. Paradis  98-03-05  Add CANARI with LMESSP=.T. case
+!       J.N Thepaut 98-03-03  avoid filling LS mask with 0 if .lobstl.
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG
@@ -63,6 +65,7 @@
      &            GSCU5    ,GSCV5    ,GSCT5    ,GSCQ5    ,GSCPS5   ,
      &            GSCTS5
       USE YOMPHY   , ONLY : LSOLV
+      USE YOMVRTL  , ONLY : LOBSTL
       USE YOMCTOBS , ONLY : ECALBE   ,ECCORI   ,ECEMIS   ,ECLSMA   ,
      &            ECOROG   ,ECVEGE   ,ECPRWA   ,ECPRSN   ,ECARG    ,
      &            ECSAB    ,ECHV     ,ECZ0H    ,ECDL     ,ECDM     ,
@@ -72,6 +75,9 @@
       USE QARBUR   , ONLY : EMMZ     ,EMMH     ,EMMST
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
       USE YOMCMHDR , ONLY : NCMSTD   ,NCMOTP
+      USE YOMMP    , ONLY : MYPROC
+      USE YOMGLOBS , ONLY : NSTAGLOBS
+      USE YOMGLOBS2, ONLY : NSELOBS
 
       IMPLICIT LOGICAL(L)
 
@@ -120,7 +126,16 @@
 !    -------------------------------------------------------------------
 
       IF (LCANARI.AND.LMESSP) THEN
-        DO JJOBS = 1,KPROMBMP
+
+! ISELOBS = number of selected obs on MYPROC (without halo)
+! The non-selected obs are useless (and their eq. obs. too...).
+        ISELOBS = 0
+        IOFF = NSTAGLOBS(MYPROC,1)
+        DO JOBS = 1,KPROMBMP
+          ISELOBS = ISELOBS + NSELOBS(IOFF+JOBS)
+        ENDDO
+
+        DO JJOBS = 1,ISELOBS
           IAD = MOBPNT(KOBNUMA(JJOBS))
           ISTD = INTREA(ROBSAR(IAD+NCMSTD))
           JOBS = IBITS(ISTD,9,18)
@@ -219,7 +234,7 @@
 !OCL NOVREC
 !OCL NOALIAS
       IF (LCANARI.AND.LMESSP) THEN
-        DO JJOBS = 1,KPROMBMP
+        DO JJOBS = 1,ISELOBS
           IAD = MOBPNT(KOBNUMA(JJOBS))
           ISTD = INTREA(ROBSAR(IAD+NCMSTD))
           JOBS = IBITS(ISTD,9,18)
@@ -432,20 +447,21 @@
           ENDIF
         ENDIF
 
-        DO JJOBS = 1,KPROMBMP
+        DO JJOBS = 1,ISELOBS
           IAD = MOBPNT(KOBNUMA(JJOBS))
           ISTD = INTREA(ROBSAR(IAD+NCMSTD))
           JOBS = IBITS(ISTD,9,18)
           INUMA = KOBNUMA(JJOBS)
-          ECOROG(INUMA) = PSLOROGMP(JOBS)
-          ECCORI(INUMA) = PSLCORIMP(JOBS)
-          ECALBE(INUMA) = PSLALBEMP(JOBS)
-          ECEMIS(INUMA) = PSLEMISMP(JOBS)
-          ECLSMA(INUMA) = PSLLSMAMP(JOBS)
-          ECVEGE(INUMA) = PSLVEGEMP(JOBS)
-          ECDL  (INUMA) = PSLDLMP  (JOBS)
-          ECDM  (INUMA) = PSLDMMP  (JOBS)
-  
+          IF((.NOT.LOBSTL).OR.LDMVO5) THEN
+            ECOROG(INUMA) = PSLOROGMP(JOBS)
+            ECCORI(INUMA) = PSLCORIMP(JOBS)
+            ECALBE(INUMA) = PSLALBEMP(JOBS)
+            ECEMIS(INUMA) = PSLEMISMP(JOBS)
+            ECLSMA(INUMA) = PSLLSMAMP(JOBS)
+            ECVEGE(INUMA) = PSLVEGEMP(JOBS)
+            ECDL  (INUMA) = PSLDLMP  (JOBS)
+            ECDM  (INUMA) = PSLDMMP  (JOBS)
+          ENDIF
           IF (LCASIG) THEN
             DO JLEV=1,NFLEVG
               EMMZ(JLEV,INUMA) = PSLEZMP(JOBS,JLEV)

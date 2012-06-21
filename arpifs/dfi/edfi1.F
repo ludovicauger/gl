@@ -1,4 +1,4 @@
-      SUBROUTINE EDFI1(KDFITYP,KSTDFI,PSTEP,KSTDFIA,PSTEPA)
+      SUBROUTINE EDFI1(KDFITYP,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 
 #ifdef DOC
 
@@ -19,6 +19,7 @@
 !        PSTEP   : diabatic time step for dfi
 !        KSTDFIA : number of adiab. DFI integration steps in one direction
 !        PSTEPA  : adiabatic time step for dfi
+!        LDIFH  : controls horizontal diffusion for adiabatic integrations
 
 !        Implicit arguments :
 !        --------------------
@@ -49,6 +50,7 @@
 !        D. Giard : 94-10-18 adiabatic time-step
 !        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
 !        D.Giard, J.Latour : 96-09-20 spectral arrays are no longer arguments 
+!        D. Giard : 98-01-29 LDIFH as argument
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -59,7 +61,8 @@
         IF (KDFITYP.EQ.1) LLDIAB=.FALSE.
         LLDCOR=.TRUE.
         IF (KDFITYP.EQ.2) LLDCOR=.FALSE.
-        CALL EDFI2(KDFITYP,LLDIAB,LLDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA)
+        CALL EDFI2(KDFITYP,LLDIAB,LLDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA,
+     &             LDIFH)
       ENDIF
 
 !  ADFI + DDFI (KDFITYP=4)
@@ -67,21 +70,24 @@
       IF (KDFITYP.EQ.4) THEN
         LLDCOR=.TRUE.
         LLDIAB=.FALSE.
-        CALL EDFI2(KDFITYP,LLDIAB,LLDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA)
+        CALL EDFI2(KDFITYP,LLDIAB,LLDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA,
+     &             LDIFH)
         LLDIAB=.TRUE.
-        CALL EDFI2(KDFITYP,LLDIAB,LLDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA)
+        CALL EDFI2(KDFITYP,LLDIAB,LLDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA,
+     &             LDIFH)
       ENDIF
 
 !  Modified DFI (KDFITYP=5)
 
-      IF (KDFITYP.EQ.5) CALL EDFI2MOD(KSTDFI,PSTEP,KSTDFIA,PSTEPA)
+      IF (KDFITYP.EQ.5) CALL EDFI2MOD(KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 
 !  Forward or Backward+Forward DDFI (KDFITYP=6)
 
       IF (KDFITYP.GE.6) THEN
         LLDCOR=.FALSE.
         LLDIAB=.TRUE.
-        CALL EDFI2(KDFITYP,LLDIAB,LLDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA)
+        CALL EDFI2(KDFITYP,LLDIAB,LLDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA,
+     &             LDIFH)
       ENDIF
 
       RETURN

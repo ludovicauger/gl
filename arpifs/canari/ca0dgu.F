@@ -10,24 +10,21 @@
 
 !****------------------------------------------------------------------------
 
-
-      USE YOMDIM   , ONLY : NFLEV
+      USE YOMDIM   , ONLY : NFLEVG
       USE YOMCT0   , ONLY : NTASKS
       USE QAPDGU   , ONLY : JPNUMAX  ,NBPOINT  ,RMOY1    ,RMOY2    ,
      &            RMIN     ,RMAX     ,RPLACE   ,NBNIV
 
-
 !**--------------------------------------------------------------------------
 !**  1.  Allocation et initialisations diverses.
 !**      --------------------------------------
-!**
 
       ALLOCATE(NBPOINT(JPNUMAX,NTASKS))
-      ALLOCATE(RMOY1  (NFLEV,JPNUMAX,NTASKS))
-      ALLOCATE(RMOY2  (NFLEV,JPNUMAX,NTASKS))
-      ALLOCATE(RMIN   (NFLEV,JPNUMAX,NTASKS))
-      ALLOCATE(RMAX   (NFLEV,JPNUMAX,NTASKS))
-      ALLOCATE(RPLACE (NFLEV,4,JPNUMAX,NTASKS))
+      ALLOCATE(RMOY1  (NFLEVG,JPNUMAX,NTASKS))
+      ALLOCATE(RMOY2  (NFLEVG,JPNUMAX,NTASKS))
+      ALLOCATE(RMIN   (NFLEVG,JPNUMAX,NTASKS))
+      ALLOCATE(RMAX   (NFLEVG,JPNUMAX,NTASKS))
+      ALLOCATE(RPLACE (NFLEVG,4,JPNUMAX,NTASKS))
 
       NBPOINT = 0
       RMOY1   = 0.
@@ -38,10 +35,9 @@
 !**--------------------------------------------------------------------------
 !**  2.  Mise a jour des parametres statistiques.
 !**      ---------------------------------------
-!**
 
       DO JIP = 6 , 19
-        NBNIV(JIP)=NFLEV
+        NBNIV(JIP)=NFLEVG
       ENDDO
 
 !**---------------------------------------------------------------------

@@ -124,8 +124,6 @@
         ZSTRET(2) = QCAOBS(2,JOBS)
         INOW      = 0
 
-        LLTYP(ITY) = .TRUE.
-
 !  - 2.2 -  Boucle sur les wagons
 
         DO JW = IADO+ICMHLN , IADO+IRLN-1 , ICMBLN
@@ -270,9 +268,6 @@
       CALL CASNDR1(ZMREL,ZMREG,IDIM,11)
 
       DO JTY = 1 , JPNOTP
-        IF ( .NOT. LLTYP(JTY) ) CYCLE
-        LLTYP(JTY) = .FALSE.
-
         DO JNM = 1 , JPMXVAR
           DO JJ = 0 , 22
             ITOT(JNM,JTY) = ITOT(JNM,JTY) + INBCLG(JNM,JTY,JJ)
@@ -280,7 +275,6 @@
           ENDDO
           IF (ITOT(JNM,JTY).NE.0) LLTYP(JTY) = .TRUE.
         ENDDO
-
       ENDDO
 
       IF ( .NOT.LRESCPL ) GOTO 400

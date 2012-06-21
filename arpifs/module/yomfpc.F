@@ -125,6 +125,10 @@
 !     NFPLNPR : 0 => conventional formulation of (delta P), i.e. ln(P(l)/P(l-1))
 !               1 => formulation of (delta P) used in non hydrostatic model,
 !                    i.e. (P(l)-P(l-1))/SQRT(P(l)*P(l-1))
+!     LFPMOIS: Month allowed for climatology usage : 
+!               .F. => month of the model (forecast)
+!               .T. => month of the file
+!     NFPMOIS: Unused variable at this time
 
 !     NKORR2: control variable for correction of interpolated fields
 !             after interpolations.
@@ -177,6 +181,7 @@
       INTEGER MFP2DYN 
       INTEGER NFPTRSPLIT 
       INTEGER NFPLNPR
+      INTEGER NFPMOIS
       INTEGER NKORR2 
       REAL WSXI 
       REAL WDXI 
@@ -209,5 +214,6 @@
       LOGICAL LFPNHPD
       LOGICAL LFPNHVD
       LOGICAL LFPNHVW
+      LOGICAL LFPMOIS
 !     ------------------------------------------------------------------
       END MODULE YOMFPC

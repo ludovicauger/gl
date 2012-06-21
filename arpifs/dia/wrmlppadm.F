@@ -1,13 +1,15 @@
       SUBROUTINE WRMLPPADM(CDCONF)
 
 
-      USE YOMLUN   , ONLY : NULOUT   ,NTRJSH
+      USE YOMLUN   , ONLY : NULOUT   ,NTRJSH   ,NULHWF
       USE YOMCT0   , ONLY : NCONF    ,LCOORD   ,LNHDYN   ,LOBSC1   ,
      &            LFBDAP   ,LOUTPUT  ,LRPLANE
+      USE YOMCT1   , ONLY : LRFILAF
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAL   ,NDGENL   ,NDLON    ,
      &            NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,NPROMA   ,
      &            NSPEC2G  ,NSPEC2   ,LGPUA    ,LSPQ     ,LSPL     ,LSPI
+      USE YOMGC    , ONLY : GM
       USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVOC     ,NVSO     ,
      &            NVEG     ,NVSC     ,NVSG     ,NVRS     ,NVXP2    ,
      &            NCOC     ,NCSS     ,NCSV     ,NCSN     ,NVSF     ,
@@ -23,7 +25,7 @@
       USE YOMPHY   , ONLY : LMPHYS
       USE YOEPHY   , ONLY : LEPHYS
       USE YOMOP    , ONLY : NASPIO   ,NAGDIO   ,MAXFIELD ,NBGOUT   ,
-     &            NBSOUT
+     &            NBSOUT   ,CFNHWF
       USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT   ,NBDYSZ
       USE YOMVAR   , ONLY : LTWGRA
       USE YOMGPPB  , ONLY : GPPBUF
@@ -99,6 +101,8 @@
 
       IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM NSTEP=',NSTEP
 
+      CALL INIFAOUT(IINC,CDCONF)
+
       CALL SUARPIO(2)
 
       INUML=0
@@ -133,7 +137,8 @@
           ENDIF
 !  Send spectral fields
           IF (NASPIO(1,INUML).NE.MYPROC) THEN
-            CALL DIWRSPE(INUML,0,JLEVG,NSPEC2,ZSPECBUF)
+            IOPROC=NASPIO(1,INUML)
+            CALL DIWRSPE(IOPROC,INUML,0,JLEVG,NSPEC2,ZSPECBUF)
           ELSE
             IND=1
             DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
@@ -171,7 +176,8 @@
           ENDIF
 !  Send spectral fields
           IF (NASPIO(1,INUML).NE.MYPROC) THEN
-            CALL DIWRSPE(INUML,0,JLEVG,NSPEC2,ZSPECBUF)
+            IOPROC=NASPIO(1,INUML)
+            CALL DIWRSPE(IOPROC,INUML,0,JLEVG,NSPEC2,ZSPECBUF)
           ELSE
             IND=1
             DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
@@ -253,7 +259,8 @@
             ENDDO
 !  Send spectral fields
             IF (NASPIO(1,INUML).NE.MYPROC) THEN
-              CALL DIWRSPE(INUML,0,JLEVG,NSPEC2,ZSPECBUF)
+              IOPROC=NASPIO(1,INUML)
+              CALL DIWRSPE(IOPROC,INUML,0,JLEVG,NSPEC2,ZSPECBUF)
             ELSE
               IND=1
               DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
@@ -310,7 +317,8 @@
 !  Send spectral fields
           INUML=INUML+1
           IF (NASPIO(1,INUML).NE.MYPROC) THEN
-            CALL DIWRSPE(INUML,0,0,NSPEC2,SPSP)
+            IOPROC=NASPIO(1,INUML)
+            CALL DIWRSPE(IOPROC,INUML,0,0,NSPEC2,SPSP)
           ELSE
             IND=1
             DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
@@ -332,7 +340,8 @@
         INUML=INUMG+1
 !  Send spectral fields
         IF (NASPIO(1,INUML).NE.MYPROC) THEN
-          CALL DIWRSPE(INUML,0,0,NSPEC2,SPOR)
+          IOPROC=NASPIO(1,INUML)
+          CALL DIWRSPE(IOPROC,INUML,0,0,NSPEC2,SPOR)
         ELSE
           IND=1
           DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
@@ -363,7 +372,8 @@
             ENDDO
 !  Send spectral fields
             IF (NASPIO(1,INUML).NE.MYPROC) THEN
-              CALL DIWRSPE(INUML,0,JLEVG,NSPEC2,ZSPECBUF)
+              IOPROC=NASPIO(1,INUML)
+              CALL DIWRSPE(IOPROC,INUML,0,JLEVG,NSPEC2,ZSPECBUF)
             ELSE
               IND=1
               DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
@@ -434,6 +444,7 @@
 !*       4.3   SEND PROGNOSTIC FIELDS
 
           IFIELD=0
+          IFIELM1=0
 
           DO JC=1,NCOC
             DO JV=1,NVOC
@@ -448,7 +459,9 @@
                   JNUMG=INUMG-NBSOUT
 !  Send grid point field
                   IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
-                    CALL DIWRGRID(INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
+                    IOPROC=NAGDIO(1,JNUMG)
+                    CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
+     &                            ZREALBUF(1,IFIELM),.FALSE.)
                   ELSE
                     DO J=1,NGPTOT
                       ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -472,7 +485,9 @@
                   JNUMG=INUMG-NBSOUT
 !  Send grid point field
                   IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
-                    CALL DIWRGRID(INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
+                    IOPROC=NAGDIO(1,JNUMG)
+                    CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
+     &                            ZREALBUF(1,IFIELM),.FALSE.)
                   ELSE
                     DO J=1,NGPTOT
                       ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -496,7 +511,9 @@
                   JNUMG=INUMG-NBSOUT
 !  Send grid point field
                   IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
-                    CALL DIWRGRID(INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
+                    IOPROC=NAGDIO(1,JNUMG)
+                    CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
+     &                            ZREALBUF(1,IFIELM),.FALSE.)
                   ELSE
                     DO J=1,NGPTOT
                       ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -520,7 +537,9 @@
                   JNUMG=INUMG-NBSOUT
 !  Send grid point field
                   IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
-                    CALL DIWRGRID(INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
+                    IOPROC=NAGDIO(1,JNUMG)
+                    CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
+     &                            ZREALBUF(1,IFIELM),.FALSE.)
                   ELSE
                     DO J=1,NGPTOT
                       ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -543,7 +562,9 @@
                 JNUMG=INUMG-NBSOUT
 !  Send grid point field
                 IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
-                  CALL DIWRGRID(INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
+                    IOPROC=NAGDIO(1,JNUMG)
+                  CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
+     &                          ZREALBUF(1,IFIELM),.FALSE.)
                 ELSE
                   DO J=1,NGPTOT
                     ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -565,7 +586,9 @@
                 JNUMG=INUMG-NBSOUT
 !  Send grid point field
                 IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
-                  CALL DIWRGRID(INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
+                  IOPROC=NAGDIO(1,JNUMG)
+                  CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
+     &                          ZREALBUF(1,IFIELM),.FALSE.)
                 ELSE
                   DO J=1,NGPTOT
                     ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -574,27 +597,37 @@
               ENDIF
             ENDIF
           ENDDO
-          IFIELD=IFIELD+NVXP2
+          IFIELM1=IFIELM1+NVXP2
 
           DO JC=1,NVCAN
-            IFIELD=IFIELD+1
             IF(IFIELD.GE.IBF.AND.IFIELD.LE.IEF) THEN
-              IFIELM=IFIELD-IBF+1
-              IF(CCANRI(JC).NE.'                '.AND.
-     &           CCANRI(JC).NE.'SURFANALYSISMASK'.AND.
-     &           CCANRI(JC).NE.'CLS INCR.HUMI2M '     ) THEN
-                INUMG=INUMG+1
-                CLTYP(INUMG)=CCANRI(JC)(1:4)
-                CLPARA(INUMG)=CCANRI(JC)(5:)
-                ILEV(INUMG)=0
-                JNUMG=INUMG-NBSOUT
+              IF(CCANRI(JC).NE.'                ') THEN
+                IF(CCANRI(JC).NE.'SURFANALYSISMASK'.AND.
+     &             CCANRI(JC).NE.'CLSINCR.HUMI2M  '     ) THEN
+                  INUMG=INUMG+1
+                  IFIELD=IFIELD+1
+                  IFIELM=IFIELD-IBF+1+IFIELM1
+                  CLTYP(INUMG)=CCANRI(JC)(1:4)
+                  CLPARA(INUMG)=CCANRI(JC)(5:)
+                  ILEV(INUMG)=0
+                  JNUMG=INUMG-NBSOUT
+                  IF (LRPLANE) THEN
+                    IF (CCANRI(JC).EQ.'CLSVENT.ZONAL   '.OR.
+     &                  CCANRI(JC).EQ.'CLSVENT.MERIDIEN'    ) 
+     &                    ZREALBUF(:,IFIELM)=ZREALBUF(:,IFIELM)*GM(:)
+                  ENDIF
 !  Send grid point field
-                IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
-                  CALL DIWRGRID(INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
+                  IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
+                    IOPROC=NAGDIO(1,JNUMG)
+                    CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
+     &                            ZREALBUF(1,IFIELM),.FALSE.)
+                  ELSE
+                    DO J=1,NGPTOT
+                      ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
+                    ENDDO
+                  ENDIF
                 ELSE
-                  DO J=1,NGPTOT
-                    ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
-                  ENDDO
+                  IFIELM1=IFIELM1+1
                 ENDIF
               ENDIF
             ENDIF
@@ -605,7 +638,7 @@
           DO JV=1,NVSF
             IFIELD=IFIELD+1
             IF(IFIELD.GE.IBF.AND.IFIELD.LE.IEF) THEN
-              IFIELM=IFIELD-IBF+1
+              IFIELM=IFIELD-IBF+1+IFIELM1
               IF(CVARSF(JV).NE.'                '.AND..NOT.LMCC01) THEN
                 INUMG=INUMG+1
                 CLTYP(INUMG)=CVARSF(JV)(1:4)
@@ -614,7 +647,9 @@
                 JNUMG=INUMG-NBSOUT
 !  Send grid point field
                 IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
-                  CALL DIWRGRID(INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
+                  IOPROC=NAGDIO(1,JNUMG)
+                  CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
+     &                          ZREALBUF(1,IFIELM),.FALSE.)
                 ELSE
                   DO J=1,NGPTOT
                     ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -627,7 +662,7 @@
           DO JV=1,NVCLIP
             IFIELD=IFIELD+1
             IF(IFIELD.GE.IBF.AND.IFIELD.LE.IEF) THEN
-              IFIELM=IFIELD-IBF+1
+              IFIELM=IFIELD-IBF+1+IFIELM1
               IF(CVCLIP(JV).NE.'                '.AND..NOT.LMCC01) THEN
                 INUMG=INUMG+1
                 CLTYP(INUMG)=CVCLIP(JV)(1:4)
@@ -636,7 +671,9 @@
                 JNUMG=INUMG-NBSOUT
 !  Send grid point field
                 IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
-                  CALL DIWRGRID(INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
+                  IOPROC=NAGDIO(1,JNUMG)
+                  CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
+     &                          ZREALBUF(1,IFIELM),.FALSE.)
                 ELSE
                   DO J=1,NGPTOT
                     ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -649,7 +686,7 @@
           DO JV=1,NVCLIV
             IFIELD=IFIELD+1
             IF(IFIELD.GE.IBF.AND.IFIELD.LE.IEF) THEN
-              IFIELM=IFIELD-IBF+1
+              IFIELM=IFIELD-IBF+1+IFIELM1
               IF(CVCLIV(JV).NE.'                '.AND..NOT.LMCC01) THEN
                 INUMG=INUMG+1
                 CLTYP(INUMG)=CVCLIV(JV)(1:4)
@@ -658,7 +695,9 @@
                 JNUMG=INUMG-NBSOUT
 !  Send grid point field
                 IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
-                  CALL DIWRGRID(INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
+                  IOPROC=NAGDIO(1,JNUMG)
+                  CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
+     &                          ZREALBUF(1,IFIELM),.FALSE.)
                 ELSE
                   DO J=1,NGPTOT
                     ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -671,7 +710,7 @@
           DO JV=1,NVDIAG
             IFIELD=IFIELD+1
             IF(IFIELD.GE.IBF.AND.IFIELD.LE.IEF) THEN
-              IFIELM=IFIELD-IBF+1
+              IFIELM=IFIELD-IBF+1+IFIELM1
               IF(CVDIAG(JV).NE.'                ') THEN
                 INUMG=INUMG+1
                 CLTYP(INUMG)=CVDIAG(JV)(1:4)
@@ -680,7 +719,9 @@
                 JNUMG=INUMG-NBSOUT
 !  Send grid point field
                 IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
-                  CALL DIWRGRID(INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
+                  IOPROC=NAGDIO(1,JNUMG)
+                  CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
+     &                          ZREALBUF(1,IFIELM),.FALSE.)
                 ELSE
                   DO J=1,NGPTOT
                     ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -706,26 +747,24 @@
       DO IFLD=1,NBSOUT
         IF (NASPIO(1,IFLD).EQ.MYPROC) THEN
 !  Recv spectral field and write it
-          CALL DIWRSPE(IFLD,1,ILEV(IFLD),NSPEC2G,ZSPECG(1,IFLD))
-          CALL WRDISFA(CDCONF,IFLD,CLPARA(IFLD),CLTYP(IFLD),
-     &                 ILEV(IFLD),NSPEC2G,ZSPECG(1,IFLD),0)
+          IOPROC=NASPIO(1,IFLD)
+          CALL DIWRSPE(IOPROC,IFLD,1,ILEV(IFLD),NSPEC2G,ZSPECG(1,IFLD))
+          CALL FAIENC(IREP,NTRJSH,CLTYP(IFLD),ILEV(IFLD),CLPARA(IFLD)
+     &                ,ZSPECG(1,IFLD),.TRUE.)
           IF(LOUTPUT) 
      &      WRITE(NULOUT,'(2X,A,A,I3.3,'' WRITTEN TO ARPEGE FILE '')')
      &      CLTYP(IFLD),CLPARA(IFLD),ILEV(IFLD)
         ENDIF
       ENDDO
 
-      IF (NCONF.EQ.701.AND.LRPLANE) THEN
-         WRITE(NULOUT,*) ' vents CLS non multiplies par GM --> a coder'
-      ENDIF
-
       DO IFLD=1,NBGOUT
         JFLD=NBSOUT+IFLD
         IF (NAGDIO(1,IFLD).EQ.MYPROC) THEN
 !  Recv grid point field and write it
-          CALL DIWRGRID(JFLD,1,IDIMG,ZREALG(1,IFLD))
-          CALL WRDISFA(CDCONF,JFLD,CLPARA(JFLD),CLTYP(JFLD),1,
-     &                 IDIMG,ZREALG(1,IFLD),1)
+          IOPROC=NAGDIO(1,JFLD-NBSOUT)
+          CALL DIWRGRID(IOPROC,JFLD,1,IDIMG,ZREALG(1,IFLD),.FALSE.)
+          CALL FAIENC(IREP,NTRJSH,CLTYP(JFLD),1,CLPARA(JFLD)
+     &                ,ZREALG(1,IFLD),.FALSE.)
           IF(LOUTPUT)
      &      WRITE(NULOUT,'(2X,A,A,I3.3,'' WRITTEN TO ARPEGE FILE '')')
      &      CLTYP(JFLD),CLPARA(JFLD),ILEV(JFLD)
@@ -768,5 +807,29 @@
       ENDIF
 
 !     ------------------------------------------------------------------
+!*       10.    CLOSE FILES
+!              ------------
+      IF (MYPROC.EQ.1) THEN      ! le processeur 1 ecrit CFNHWF
+
+        IF (LRFILAF) THEN
+          CALL LFILAF(IREP,NTRJSH,.FALSE.)
+        ENDIF
+        CALL FAIRME(IREP,NTRJSH,'UNKNOWN')
+
+!*      Fichier increment
+ 
+
+        IF ((NSTEP.GE.0).AND.(CDCONF.EQ.'A'.OR.CDCONF.EQ.'F'.OR.
+     &          CDCONF.EQ.'P'.OR.CDCONF.EQ.'X')) THEN
+          OPEN (UNIT=NULHWF,FILE=CFNHWF,FORM='FORMATTED')
+          REWIND(NULHWF)
+          WRITE(CLINC,'(I4.4)') IINC
+          WRITE(NULHWF,'(A4)') CLINC
+          CLOSE(UNIT=NULHWF,STATUS='KEEP')
+        ENDIF
+      ENDIF
+
+!     ------------------------------------------------------------------
+
       RETURN
       END SUBROUTINE WRMLPPADM

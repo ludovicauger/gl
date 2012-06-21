@@ -24,14 +24,15 @@
 !     --------------
 !        Original : 92-10-08
 !        Modified : 97-08-06 P. Lamboley : Harpe format 4.2
-
+!        Modified : 98-03-13 VALPARAISO
 !     ------------------------------------------------------------------
 
 
       USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
-      USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUN    ,NDGUX    ,
-     &            NDLUN    ,NDLUX    ,NFLEV    ,NFLEVG   ,NSMAX
-      USE YOMCT0   , ONLY : LELAM
+      USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUNG   ,NDGUXG   ,
+     &            NDLUNG   ,NDLUXG   ,NFLEVG   ,NSMAX    ,
+     &            NDGSAG   ,NDGENG
+      USE YOMCT0   , ONLY : LELAM    ,LCRAYPVP
       USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,
      &            RSTRET
       USE YOMLEG   , ONLY : RLATIG
@@ -42,39 +43,36 @@
       USE YOMCST   , ONLY : RA
 
       IMPLICIT LOGICAL (L)
-      INTEGER IWSTEP,IWLEV
-      REAL ZWSTEP
       CHARACTER CLCOMM*30, CLMOD*4, CLSHELL*37
 
-      Write (CLSHELL,'(''assign -a fort.'',I2,
+      IF (LCRAYPVP) THEN
+        Write (CLSHELL,'(''assign -a fort.'',I2,
      &                 '' -F f77 -N ieee u:'',I2)') npppsh,npppsh
-      IC=ISHELL(CLSHELL)
-      Write (NulOut,*) 'WMOVIEH : ', CLSHELL
+        IC=ISHELL(CLSHELL)
+        Write (NulOut,*) 'WMOVIEH : ', CLSHELL
+      ENDIF
+
       Write (NulOut,*) 'WMOVIEH : Writing header, unit=',npppsh
 
       IF (.NOT.LELAM) THEN
         CLMOD='ARP '
         IUSED=1
         IVERS=42
-        Write (NpppSh) IVERS, CLMOD, IUSED
-        Write (NpppSh) NINDAT,NSSSSS,
-     &                 NSTTYP,RSTRET,RLOCEN,RMUCEN,
-     &                 NDLON,NDGLG,NSMAX,NFLEVG
-!     * Latitudes of gaussian grid
-        Write (NpppSh) (RLATIG(JLat),JLat=1,Ndglg)
-!     * Number of points par latitude
-        Write (NpppSh) (NLOENG(JLat),JLat=1,Ndglg)
+        CALL WRIMOVARP(IVERS, CLMOD, IUSED,NINDAT,NSSSSS,NSTTYP,RSTRET,
+     &              RLOCEN,RMUCEN,NDLON,NDGLG,NSMAX,NFLEVG,
+     &              RLATIG,NLOENG,NDGSAG,NDGENG,NpppSh)
       ELSE
         CLMOD='ALA '
         IUSED=0
         IVERS=42
-        Write (NpppSh) IVERS, CLMOD, IUSED
-        Write (NpppSh) NINDAT,NSSSSS,
-     &                 NSTTYP,NSMAX,NFLEV,
-     &                 NDLUX-NDLUN+1,NDGUX-NDGUN+1,
-     &                 LMAP,NROTEQ,NSOTRP,NGIV0,ERPK,
-     &                 ELONR,ELATR,EBETA,ELON0,ELAT0,
-     &                 ELON1,ELAT1,ELON2,ELAT2,RA
+        IDEB=NDLUXG-NDLUNG+1
+        IFIN=NDGUXG-NDGUNG+1
+
+        CALL WRIMOVALD(IVERS, CLMOD, IUSED,NINDAT,NSSSSS,NSTTYP,
+     &           NSMAX,NFLEVG,IDEB,IFIN,LMAP,NROTEQ,NSOTRP,NGIV0,
+     &           ERPK,ELONR,ELATR,EBETA,ELON0,ELAT0,
+     &           ELON1,ELAT1,ELON2,ELAT2,RA,NpppSh)
+
       ENDIF
 
       RETURN

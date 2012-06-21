@@ -2,7 +2,7 @@
 
 
       USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NSMAX    ,
-     &            NS3D     ,NS2D     ,NTCMAX
+     &            NS3D     ,NS2D     ,NTCMAX   ,NFGPUA
       USE YOMCT0   , ONLY : CNMEXP   ,CFCLASS  ,CTYPE    ,NCONF    ,
      &            NSTOP    ,LFDBOP   ,LARPEGEF ,LMESSP   ,LRETC    ,
      &            LWRTC
@@ -23,8 +23,12 @@
       USE YOMLUN   , ONLY : NULNAM   ,NULERR
       USE YOMGRB   , ONLY : NTOTENS
       USE YOMDYN   , ONLY : TSTEP
-      USE YOMDPHY  , ONLY : NGPP     ,NVSF     ,NVCLIP   ,NVCLIV   ,
-     &            NVCLIX
+      USE YOMDPHY  , ONLY : NGP
+      USE YOMCFU   , ONLY : NFDCFU
+      USE YOMXFU   , ONLY : NFDXFU
+      USE YOMFPC   , ONLY : NFP3DF   ,NFP2DF  ,NFPPHY   ,NFPCFU   ,
+     &            NFPXFU
+      USE YOMFPG   , ONLY : NFPLEV
 
 #ifdef DOC
 
@@ -77,6 +81,7 @@
 !        Modified by M. Janiskova : 96-11-13 added CFNTC for transmission
 !                                            coef. for simpl.rad.scheme
 !        Modified by M.Fisher     : 97-01-28 added CFNSKFY and CFNSKFZ
+!        R. El Khatib : 98-01-30  : "exact" majoration for MAXFIELD
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -95,11 +100,9 @@
         IF (.NOT.LMESSP) THEN
           MAXFIELD=1
         ELSE
-!VJ   MAXFIELD : number of fields in file.
-!VJ   we hope that the number of fields in file is less than
-!VJ   3*(number of usefull fields for the model).
-          MAXFIELD=NS3D*NFLEVG+NS2D+NGPP+NVSF+NVCLIP+NVCLIV+NVCLIX
-          MAXFIELD=3*MAXFIELD
+          MAXFIELD=MAX(NS3D+NFGPUA,NFP3DF)*MAX(NFLEVG,NFPLEV)
+     &            +MAX(NS2D,NFP2DF)  +MAX(NGP,NFPPHY)
+     &            +MAX(NFDCFU,NFPCFU)+MAX(NFDXFU,NFPXFU)
           CALL SUARPIO(1)
         ENDIF
       ENDIF

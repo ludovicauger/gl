@@ -1,5 +1,5 @@
 !-----------------------------------------------------------------------
-      SUBROUTINE ACRADIN(KIDIA,KFDIA,KLON,KGL1,KGL2,KTDIA,KLEV,KPOSI
+      SUBROUTINE ACRADIN(KIDIA,KFDIA,KLON,KGL1,KGL2,KTDIA,KLEV
 !-----------------------------------------------------------------------
 !        ENTREES
      &         , KRPROMA
@@ -13,7 +13,9 @@
      &         , PQICE , PQLI  , PITM  , PT    , PTS   , PWORK
 !        SORTIES
      &         , PEMTD , PEMTU , PTRSO
-     &         , PFRTHC, PFRTH , PFRSOC, PFRSO )
+     &         , PFRTHC, PFRTH , PFRSOC, PFRSO 
+! - LOCK ARGUMENTS .
+     &         ,         CDLOCK)
 
 !**** *ACRADIN* - GESTION MEMOIRE POUR COMPATIBILITE AVEC FTN STANDARD.
 
@@ -34,8 +36,6 @@
 ! -   INPUT ARGUMENTS.
 !     -------------------
 
-! KPOSI      : INDICE DE POSITIONNEMENT DANS LA LISTE DES "TASKS".
-! KPOSI      : POSITION IN "TASKS" LIST.
 
 !-----------------------------------------------------------------------
 ! NOTA:    LA DOCUMENTATION DES AUTRES VARIABLES EN ENTREE ET(OU) SORTIE
@@ -70,11 +70,12 @@
 !        96-06, Th. Lagarde - KIDIA et KFDIA
 !        96-08, Ph. Dandin - Les emissivites contiennent les flux LW
 !        97-05, M. Deque (d'apres Ph. Dandin) gel de FMR               
+!        98-01, M. Deque - mise en place du verrou                     
 
 !-----------------------------------------------------------------------
 
 
-      USE YOMPHY   , ONLY : LRAYFM   ,LRAYFM15 ,LTRADIN
+      USE YOMPHY   , ONLY : LRAYFM   ,LRAYFM15 
       USE YOMPRAD  , ONLY : NRIMAX
 
       IMPLICIT LOGICAL (L)
@@ -82,6 +83,7 @@
 
       LOGICAL LDLAND(KLON)
 
+      CHARACTER*7 CDLOCK
       REAL PEMIS(KLON),PALBD(KLON,2),PALBP(KLON,2)
       REAL PGEMU(KLON),PMU0(KLON)
       REAL PCCO2
@@ -133,26 +135,9 @@
 ! ZECPO3    : FULL LEVEL PROGNOSTIC OZONE MIXING RATIO 
 
       REAL  ZECPO3(KLON,KLEV)
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-!     SUIVI DU FLUX D'ENTREES/SORTIES DE RADINT SI LTRADIN EST
-!     POSITIONNEE A ( .T. ) ET KPOSI EGAL A UN.
-
-!     FOLLOW-UP OF THE FLUX OF INPUT/OUTPUT OF RADINT IF LTRADIN IS
-!     POSITIONED TO ( .T. ) AND KPOSI EQUAL TO ONE.
-
-      IERR=1
-      IF (LTRADIN.AND.KPOSI.EQ.1) THEN
-        CALL ATRADIN ( IERR )
-        IF ( IERR.EQ.1 ) CALL ABOR1 ('VAR. NON INIT. DANS RADINT')
-      ENDIF
-
-!     ON EVITE TOUT NOUVEL APPEL DE LA ROUTINE TEST.
-
-!     ONE AVOIDS ANY NEW CALL TO THE TEST ROUTINE.
-
-      IF (KPOSI.EQ.1) THEN
-        LTRADIN=.FALSE.
-      ENDIF
+      IF(CDLOCK.NE.'ACRADIN') CALL ABOR1('ACRADIN:BAD NUMB OF ARGS!')
 
 
 !  FULL RADIATION COMPUTATIONS

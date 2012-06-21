@@ -4,7 +4,7 @@
       USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NFGISH   ,
      &            NPPPSH
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
-     &            NFLEVG   ,NSMAX
+     &            NFLEVG   ,NSMAX    ,NDLUX    ,NDGUX
       USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,
      &            NVSG     ,NVRS     ,NVWV     ,NVXP     ,NVXP2    ,
      &            NCOC     ,NCSS     ,NCSV     ,NCSN     ,NCWV     ,
@@ -488,6 +488,19 @@
             PFIELD(NSTAGP(JGL)+JLON,IFIELD) = ZVAL
           ENDDO
         ENDDO
+! we won't want to deal with the E-domain ALADIN in CANARI
+        IF (JC.EQ.3 .AND. LELAM) THEN
+          DO JGL=KDEB,NDGUX
+            DO JLON=NDLUX+1,NLOEN(JGL)
+              PFIELD(NSTAGP(JGL)+JLON,IFIELD) = 0.
+            ENDDO
+          ENDDO
+          DO JGL=NDGUX+1,KFIN
+            DO JLON=1,NLOEN(JGL)
+              PFIELD(NSTAGP(JGL)+JLON,IFIELD) = 0.
+            ENDDO
+          ENDDO
+        ENDIF
         WRITE(NULOUT,'(2X,A,'' INITIALIZED AT '',F3.1,'' INTO CANRI '',
      &        I2.2,1X,I3.3)') CCANRI(JC),ZVAL,JC,NFLDPTP(IFIELD)
       ENDDO

@@ -30,11 +30,14 @@
 !     Heikki Jarvinen 95/09/15 - New CMA- file structure
 !     Heikki Jarvinen 96/01/10 - Protect against zero pressure
 !     Erik Andersson  96/11/25 - Dimensions passed as arguments
+!     F. Veerse       97/11/13 - Modify TEMP rejection test wrt orography
 !    -------------------------------------------------------------------
 
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MAPOMM
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMOCH
-      USE YOMCMBDY , ONLY : NCMVNM   ,NCMESQN  ,NCMPPP
+     &                     ,NCMBFL   ,NCMBRIL
+      USE YOMCMBDY , ONLY : NCMVNM   ,NCMESQN  ,NCMPPP   ,NCMIFC1
+     &                     ,NCMOMN
       USE YOMCOCTP , ONLY : NTEMP    ,NTDROP
       USE YOMOBSET , ONLY : MTYPOB   ,MABNOB
       USE YOMOBCLN , ONLY : RPREG
@@ -43,6 +46,9 @@
       USE YOMNMEV  , ONLY : ND1EVENT
       USE YOMCT0   , ONLY : NCONF    ,LSCREEN
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
+      USE YOMVAR   , ONLY : NUPTRA
+      USE YOMANCS  , ONLY : RMDI
+      USE YOMCT0B  , ONLY : LECMWF
 
       IMPLICIT LOGICAL(L)
 
@@ -86,6 +92,8 @@
       ICMHLN = INTREA(ROBSAR(ICURPO+NCMHLN))
       ICMBLN = INTREA(ROBSAR(ICURPO+NCMBLN))
       ICMOCH = INTREA(ROBSAR(ICURPO+NCMOCH))
+      ICMBFL = INTREA(ROBSAR(ICURPO+NCMBFL))
+      ICMBRIL= INTREA(ROBSAR(ICURPO+NCMBRIL))
       IMSTYP = KBITLU(ICMOCH,1,10)
 
 !*    1.2   LOOP OVER THE REPORT, SCREENING
@@ -158,11 +166,29 @@
 
           IF ( IOBSTYPE .EQ. NTEMP ) THEN
 
-            IF( NCONF .EQ. 131 ) THEN
+            IF(NCONF.EQ.131.OR.(NCONF.EQ.1.AND..NOT.LECMWF)) THEN
               DO JPP=1,19
                 IF ( INTREA(ZPRES) .EQ. IPROK(JPP) ) GOTO 1202
               ENDDO
-              IF(ZPRES.GT.RPREG(KSET,KOBS)) CYCLE BODY_LOOP_C
+              IPOSRD=J+ICMBFL+ICMBRIL
+              IF (NCONF.EQ.131.AND..NOT.LECMWF.AND.
+     &            ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1)).EQ.RMDI)
+     &          CYCLE BODY_LOOP_C
+!I do not use RMDI because OMN is not written in 
+!conf 001 for some observations (FV)
+              IREJECT=9999999999
+              ZREJECT=IREJECT
+              IF (NCONF.EQ.1.AND.NUPTRA.GT.0.AND.
+     &            NINT(ROBSAR(IPOSRD+NCMOMN)).EQ.IREJECT) 
+     &          CYCLE BODY_LOOP_C
+              IF(ZPRES.GT.RPREG(KSET,KOBS).AND.
+     &           (LECMWF.OR.NUPTRA.EQ.0)) THEN 
+                IF (.NOT.LECMWF) THEN
+                 ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                 ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                ENDIF
+                CYCLE BODY_LOOP_C
+              ENDIF
  1202         CONTINUE
             ENDIF
 

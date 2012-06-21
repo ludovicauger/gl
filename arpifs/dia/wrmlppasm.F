@@ -28,7 +28,7 @@
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ
       USE YOMVAR   , ONLY : NSIM4D   ,LTRREF   ,LMADIA   ,LTWANA   ,
-     &            LTWGRA
+     &            LTWGRA   ,LTWLCZ
       USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
       USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU  ,NIOGPP   ,
      &            NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,NEXPBGP
@@ -94,6 +94,7 @@
 !       Modified  95-10-20  M.Hamrud (Interface block for EXTGPF)
 !       Modified  96-01-08  M.F. MPP group Distribu. env.
 !       Modified  97-08     T. Bergot : clean gradient processing
+!       Modified  98-02     T. Bergot : SV processing
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -106,6 +107,7 @@
       CHARACTER CLFNGG*16,CLR2*4,CLHERGP(NFGPUA)*16
       CHARACTER CLASS*16
       CHARACTER CLFGRA*16
+       CHARACTER CLFSV*16
       CHARACTER CLFDEP*20
       CHARACTER CLINC*4
       REAL ZGELA(NDLON*(NDGL+2))
@@ -214,6 +216,27 @@
         INBARI = 0
         CALL FAITOU(IREP,NTRJSH,.TRUE.,CLFDEP,'UNKNOWN',
      &              .TRUE.,.TRUE.,INIMES,INBARP,INBARI,CNMCA)
+
+      ELSEIF (LTWLCZ) THEN
+        CLFSV="SVARPE000+0000"
+        IF (NSTEP.LT.0) THEN
+          CLFSV(10:10)='-'
+          IINC=ABS(NSTEP)
+        ELSEIF (NCONF/100.EQ.6) THEN
+          IMTS=NINT(REAL(NSTEP)*TSTEP/60.)
+          IINC=(IMTS/60)*100+MOD(IMTS,60)
+        ELSE
+          IINC=NSTEP
+        ENDIF
+        WRITE(CLFSV(7:9),'(I3.3)') NSIM4D
+        WRITE(CLFSV(11:14),'(I4.4)') IINC
+        WRITE(NULOUT,'('' WRITE SV '',I2, '' ON FILE '',A16)')
+     &   NSIM4D,CLFSV
+        INBARP = NFLEV * NS3D + NS2D
+        INIMES = 0
+        INBARI = 0
+        CALL FAITOU(IREP,NTRJSH,.TRUE.,CLFSV,'UNKNOWN',
+     &   .TRUE.,.TRUE.,INIMES,INBARP,INBARI,CNMCA)
 
       ELSE
 
@@ -600,10 +623,10 @@
               IFIELM=IFIELD-IBF+1
               IF(CCANRI(JC).NE.'                '.AND.
      &           CCANRI(JC).NE.'SURFANALYSISMASK'.AND.
-     &           CCANRI(JC).NE.'CLS INCR.HUMI2M '     ) THEN
+     &           CCANRI(JC).NE.'CLSINCR.HUMI2M  '     ) THEN
                 IF (LRPLANE) THEN
-                  IF (CCANRI(JC).EQ.'CLS VENT.ZONAL  '.OR.
-     &                CCANRI(JC).EQ.'CLS VENT.MERIDIE'    ) THEN
+                  IF (CCANRI(JC).EQ.'CLSVENT.ZONAL   '.OR.
+     &                CCANRI(JC).EQ.'CLSVENT.MERIDIEN'    ) THEN
                     IND=NLOEN(1)
                     DO JGL = 1 , NDGL
                       DO JLON = 1 , NLOEN(JGL)

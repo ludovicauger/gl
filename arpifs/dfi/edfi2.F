@@ -1,4 +1,5 @@
-      SUBROUTINE EDFI2(KDFITYP,LDIAB,LDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA)
+      SUBROUTINE EDFI2(KDFITYP,LDIAB,LDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA,
+     &                 LDIFH)
 
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D
@@ -35,6 +36,7 @@
 !        PSTEP  : diabatic time step for dfi
 !        KSTDFIA: number of adiab. integration steps in one direction
 !        PSTEPA : adiabatic time step for dfi
+!        LDIFH  : controls horizontal diffusion for adiabatic integrations
 
 !        Implicit arguments :
 !        --------------------
@@ -75,6 +77,7 @@
 !        L.Isaksen: 95-06-06 reordering of spectral arrays
 !        D.Giard  : 97-02-10 call to ECORSP
 !        M.Siroka : 97-05-26 incremental DFI for LELAM
+!        D. Giard : 98-01-29 LDIFH as argument
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -128,7 +131,7 @@
 
 
         IDFI=1
-        CALL EDFI3(LDIAB,KSTDFIA,IDFI,PSTEPA,LLMPHYS,LLEPHYS,
+        CALL EDFI3(LDIAB,KSTDFIA,IDFI,LDIFH,PSTEPA,LLMPHYS,LLEPHYS,
      &             ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)
         IF (.NOT.LDIAB) THEN
           CALL ECOPSP(SPA3,SPD2D,ZUVAVG,ZCSPA3,ZCSPD2D,ZCSPA1)
@@ -140,7 +143,7 @@
 !                              *********************************
         IDFI=2
         IF (LDIAB)
-     &    CALL EDFI3(LDIAB,KSTDFI,IDFI,PSTEP,LLMPHYS,LLEPHYS,
+     &    CALL EDFI3(LDIAB,KSTDFI,IDFI,LDIFH,PSTEP,LLMPHYS,LLEPHYS,
      &               ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)
         IF (LDIAB.AND.LDCOR) THEN
           IF (LELAM)  CALL EINTFAC(ZUVAVG,1)
@@ -152,7 +155,7 @@
 !                              *********************************
 
         IDFI=3
-        CALL EDFI3(LDIAB,KSTDFI,IDFI,PSTEP,LLMPHYS,LLEPHYS,
+        CALL EDFI3(LDIAB,KSTDFI,IDFI,LDIFH,PSTEP,LLMPHYS,LLEPHYS,
      &             ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)
         IF (.NOT.LDIAB .AND. PSTEP.GT.PSTEPA+ZEPS)
      &    CALL ABOR1('EDFI2 :  DIAB. AND ADIAB. TIMESTEPS DIFFER')
@@ -164,7 +167,7 @@
 !                              *********************************
 
         IDFI=4
-        CALL EDFI3(LDIAB,KSTDFI,IDFI,PSTEP,LLMPHYS,LLEPHYS,
+        CALL EDFI3(LDIAB,KSTDFI,IDFI,LDIFH,PSTEP,LLMPHYS,LLEPHYS,
      &             ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)
 
       ELSEIF (KDFITYP.EQ.7) THEN
@@ -175,12 +178,12 @@
 
 
         IDFI=6
-        CALL EDFI3(.FALSE.,KSTDFIA,IDFI,PSTEPA,LLMPHYS,LLEPHYS,
+        CALL EDFI3(.FALSE.,KSTDFIA,IDFI,LDIFH,PSTEPA,LLMPHYS,LLEPHYS,
      &             ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)
         CALL ECOPSP(SPA3,SPD2D,ZUVAVG,ZDSPA3,ZDSPD2D,ZDSPA1)
         IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
         CALL EZEROACU(ZDSPA3,ZDSPD2D,ZDSPA1)
-        CALL EDFI3( LDIAB ,KSTDFI ,IDFI,PSTEP ,LLMPHYS,LLEPHYS,
+        CALL EDFI3( LDIAB ,KSTDFI ,IDFI,LDIFH,PSTEP ,LLMPHYS,LLEPHYS,
      &             ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)
       ENDIF
 

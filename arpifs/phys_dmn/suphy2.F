@@ -43,14 +43,16 @@
 !        Modified by J.-F. Geleyn : 95-04-10 Anti-fibril. Girard-Delage.
 !        Modified by P. Marquet   : 97-02-18 Value of VETAF=VAH/VP00+VBH.
 !        Modified by J.M. Piriou  : 97-04-17 XMULAF default value.
+!        Modified by E. Bazile    : 98-03-10 Introduce XMUCVPP.
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULNAM
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMGEM   , ONLY : VALH     ,VBH
       USE YOMDIM   , ONLY : NFLEVG
-      USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,XMULAF   ,HCLP     ,
-     &            HTCLS    ,HVCLS    ,HTSHM    ,HTSML
+      USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,XMUCVPP  ,
+     &                      XMULAF   ,HCLP     ,HTCLS    ,
+     &                      HVCLS    ,HTSHM    ,HTSML
 
       IMPLICIT LOGICAL(L)
 #include "namphy2.h"
@@ -64,6 +66,7 @@
 
 
       XMULAF=1.
+      XMUCVPP=1.
       HCLP=1500.
       HTCLS=2.
       HVCLS=10.
@@ -111,12 +114,13 @@
 !              -------------------
 
       WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY2 '')')
-      WRITE(UNIT=KULOUT,FMT='('' XMULAF = '',E10.4,/,'' HTCLS = '',E10.4
+      WRITE(UNIT=KULOUT,FMT='('' XMUCVPP = '',E10.4,'' XMULAF = '',E10.4
+     &     ,/,'' HTCLS = '',E10.4
      &     ,'' HVCLS = '',E10.4,'' HCLP = '',E10.4,/
      &     ,'' HTSHM = '',F8.4,'' NTSHM = '',I3,'' HTSML = '',F8.4
      &     ,'' NTSML = '',I3
      &     )')
-     & XMULAF,
+     & XMUCVPP,XMULAF,
      & HTCLS,HVCLS,HCLP,
      & HTSHM,NTSHM,HTSML,NTSML
 

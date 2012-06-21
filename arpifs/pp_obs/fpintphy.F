@@ -22,12 +22,13 @@
      &            CNXTSR   ,CNBSR    ,CNIVEG   ,CNRSMIN  ,CNARG    ,
      &            CNSAB    ,CND2     ,CNLAI    ,CNHV     ,CNZ0H    ,
      &            CNIC     ,CNBAAL   ,CNALSN   ,CNSNDE   ,CNFDSW 
-      USE YOMFPC   , ONLY : CFPFMT   ,NFPCLI   ,WSXO     ,WDXO
+      USE YOMFPC   , ONLY : NFPCLI   ,WSXO     ,WDXO
       USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB
       USE PTRFP4   , ONLY : NFLDFPP
       USE YOMCST   , ONLY : RPI      ,RG       ,RTT
       USE YOMPHY1  , ONLY : ALBMAX   ,ALBMIN   ,RHOMAX   ,RHOMIN   ,
      &            GWPIMX
+      USE YOMFPG   , ONLY : LFPOSHOR
 
 #ifdef DOC
 
@@ -184,24 +185,22 @@
       CHARACTER*16 CLP
       CHARACTER*7 CLLOCK
       REAL ZNULL(KFPROMA), ZDT  (KFPROMA)
-      REAL ZSCAL (KFPROMA), ZWSCAL (KFPROMA)
+      REAL ZSCAL(KFPROMA), ZWSCAL(KFPROMA)
+      REAL ZMIN (KFPROMA), ZMAX  (KFPROMA)
       REAL ZX   (KFPROMA), Z2ALPHA(KFPROMA)
       REAL ZC1(KFPROMA),ZC2(KFPROMA),ZC3(KFPROMA),ZCG(KFPROMA),
      &     ZCN(KFPROMA),ZCT(KFPROMA),ZNEIJG(KFPROMA),ZNEIJV(KFPROMA),
      &     ZWFC(KFPROMA),ZWPMX(KFPROMA),ZWSEQ(KFPROMA),
-     &     ZWSMX(KFPROMA),ZWWILT(KFPROMA)
+     &     ZWSMX(KFPROMA),ZWWILT(KFPROMA),ZSNDE(KFPROMA)
 
 !     ------------------------------------------------------------------
 
 !*       1. PHYSICS
 !           -------
 
-      DO JI=KST,KEND
-        ZNULL(JI)=0.
-      ENDDO
-      DO JI=KST,KEND
-        ZSCAL(JI)=1.
-      ENDDO
+      ZNULL(KST:KEND)=0.
+      ZSCAL(KST:KEND)=1.
+
       DO JFLD=1,KPHY
 
         IADD=KAFPB*(JFLD-1)
@@ -299,125 +298,88 @@
      &         ZDUM,ZDUM,ZSCAL,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNSSW) THEN
-            IF(NFPCLI.LE.2) THEN
-              DO JI=KST,KEND
-                ZWSCAL(JI)=WSXO
-              ENDDO
-            ELSE
-              DO JI=KST,KEND
-                ZWSCAL(JI)=RHOMAX
-              ENDDO
-            ENDIF        
+            ZMIN(KST:KEND)=0.
+            ZMAX(KST:KEND)=1.
             IF (NFPCLI.LE.1) THEN
-!                Interpolate Ws/Wsmax
-              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
-     &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,3,KORR2,ZNULL,ZNULL,PLSMO,
-     &         0.,1.,ZWSCAL,ZDUM)
+!             Interpolate Ws/Wsmax
+              ZWSCAL(KST:KEND)=WSXO
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.FALSE.,3,KORR2,ZNULL,
+     &         ZNULL,PLSMO,ZMIN,ZMAX,ZWSCAL,ZDUM)
             ELSEIF(NFPCLI.LE.2)THEN
-!                Interpolate anomaly of Ws/Wsmax
-              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
-     &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.TRUE.,3,KORR2,PCSWO,ZNULL,PLSMO,
-     &         0.,1.,ZWSCAL,ZDUM)
+!             Interpolate anomaly of Ws/Wsmax
+              ZWSCAL(KST:KEND)=WSXO
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.TRUE.,3,KORR2,PCSWO,
+     &         ZNULL,PLSMO,ZMIN,ZMAX,ZWSCAL,ZDUM)
             ELSE
-!              ISBA option
+!             Interpolate anomaly of Ws/Wsmax, Wsmax computed by ACSOL (ISBA scheme)
               LLHMT=.FALSE.
               CLLOCK='ACSOL  '
-              CALL ACSOL(KST,KEND,KFPROMA,
-     &         PARGO,PD2O,PGZ0O,PBSRO,PLSMO,PIVEGO,
-     &         ZWSCAL,PSABO,PSDO,PFTS,PVEGO,PDSWO,ZNULL,PCSWO,
-     &         LLHMT,
-     &         ZC1,ZC2,ZC3,ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,
-     &         ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,CLLOCK)
-!              Interpolate anomaly of Ws/Wsmax
+              ZSNDE(KST:KEND)=RHOMAX
+              CALL ACSOL(KST,KEND,KFPROMA,PARGO,PD2O,PGZ0O,PBSRO,PLSMO,
+     &         PIVEGO,ZSNDE,PSABO,PSDO,PFTS,PVEGO,PDSWO,ZNULL,PCSWO,
+     &         LLHMT,ZC1,ZC2,ZC3,ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,ZWFC,ZWPMX,
+     &         ZWSEQ,ZWSMX,ZWWILT,CLLOCK)
+              ZWSCAL(KST:KEND)=ZWSMX(KST:KEND)
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
-     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.TRUE.,3,KORR2,PCSWO,ZNULL,PLSMO,0.,1.,
-     &         ZWSMX,ZDUM)
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.TRUE.,3,KORR2,PCSWO,
+     &         ZNULL,PLSMO,ZMIN,ZMAX,ZWSCAL,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNSRC) THEN
 !             ECMWF extra fields
             IF (NFPCLI.LE.1) THEN
 !                Interpolate soil reservoir contents 
+              ZMIN(KST:KEND)=0.
+              ZMAX(KST:KEND)=1.
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,1,KORR2,ZNULL,ZNULL,PLSMO,
-     &         0.,1.,ZSCAL,ZDUM)
+     &         ZMIN,ZMAX,ZSCAL,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNDSW) THEN
-            IF(NFPCLI.LE.2) THEN
-              DO JI=KST,KEND
-                ZWSCAL(JI)=WDXO
-              ENDDO
-            ELSE
-              DO JI=KST,KEND
-                ZWSCAL(JI)=RHOMAX
-              ENDDO
-            ENDIF
+            ZMIN(KST:KEND)=0.
+            ZMAX(KST:KEND)=1.
             IF (NFPCLI.LE.1) THEN
-!                Interpolate Wd/Wdmax
-              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
-     &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,3,KORR2,ZNULL,ZNULL,PLSMO,
-     &         0.,1.,ZWSCAL,ZDUM)
+!             Interpolate Wd/Wdmax
+              ZWSCAL(KST:KEND)=WDXO
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.FALSE.,3,KORR2,
+     &         ZNULL,ZNULL,PLSMO,ZMIN,ZMAX,ZWSCAL,ZDUM)
             ELSEIF(NFPCLI.LE.2)THEN
-!                Interpolate anomaly of Wd/Wdmax
-              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
-     &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.TRUE.,3,KORR2,PDSWO,ZNULL,PLSMO,
-     &         0.,1.,ZWSCAL,ZDUM)
+!             Interpolate anomaly of Wd/Wdmax
+              ZWSCAL(KST:KEND)=WDXO
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.TRUE.,3,KORR2,PDSWO,
+     &         ZNULL,PLSMO,ZMIN,ZMAX,ZWSCAL,ZDUM)
             ELSE
-!              ISBA option
+!             Interpolate anomaly of Wd/Wdmax, Wdmax computed by ACSOL (ISBA scheme)
               LLHMT=.FALSE.
               CLLOCK='ACSOL  '
-              CALL ACSOL(KST,KEND,KFPROMA,
-     &         PARGO,PD2O,PGZ0O,PBSRO,PLSMO,PIVEGO,
-     &         ZWSCAL,PSABO,PSDO,PFTS,PVEGO,PDSWO,ZNULL,PCSWO,
-     &         LLHMT,
-     &         ZC1,ZC2,ZC3,ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,
-     &         ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,CLLOCK)
-!              Interpolate anomaly of Wd/Wdmax
+              ZSNDE(KST:KEND)=RHOMAX
+              CALL ACSOL(KST,KEND,KFPROMA,PARGO,PD2O,PGZ0O,PBSRO,
+     &         PLSMO,PIVEGO,ZSNDE,PSABO,PSDO,PFTS,PVEGO,PDSWO,ZNULL,
+     &         PCSWO,LLHMT,ZC1,ZC2,ZC3,ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,ZWFC,
+     &         ZWPMX,ZWSEQ,ZWSMX,ZWWILT,CLLOCK)
+              ZWSCAL(KST:KEND)=ZWPMX(KST:KEND)
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
-     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.TRUE.,3,KORR2,PDSWO,ZNULL,PLSMO,
-     &         0.,1.,ZWPMX,ZDUM)
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.TRUE.,3,KORR2,PDSWO,
+     &         ZNULL,PLSMO,ZMIN,ZMAX,ZWSCAL,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNFDSW) THEN
-            IF (NFPCLI.LE.1) THEN
-!                Interpolate Wfd
-              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
-     &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,6,KORR2,ZNULL,ZNULL,PLSMO,
-     &         0.,GWPIMX,ZWSCAL,ZDUM)
-            ELSEIF(NFPCLI.EQ.2) THEN
-              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
-            ELSE
-!              ISBA option
-              DO JI=KST,KEND
-                ZWSCAL(JI)=RHOMAX
-              ENDDO
-              LLHMT=.FALSE.
-              CLLOCK='ACSOL  '
-              CALL ACSOL(KST,KEND,KFPROMA,
-     &         PARGO,PD2O,PGZ0O,PBSRO,PLSMO,PIVEGO,
-     &         ZWSCAL,PSABO,PSDO,PFTS,PVEGO,PDSWO,ZNULL,PCSWO,
-     &         LLHMT,
-     &         ZC1,ZC2,ZC3,ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,
-     &         ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,CLLOCK)
-!              Interpolate Wdf
-              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
-     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,6,KORR2,ZNULL,ZNULL,PLSMO,
-     &         0.,GWPIMX,ZWPMX,ZDUM)
-            ENDIF
+!           Interpolate Wfd
+            ZMIN(KST:KEND)=0.
+            ZMAX(KST:KEND)=GWPIMX
+            CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &       KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.FALSE.,6,KORR2,ZNULL,
+     &       ZNULL,PLSMO,ZMIN,ZMAX,ZSCAL,ZDUM)
           ELSEIF (CLP.EQ.CNSWL1) THEN
 !             ECMWF extra fields
             IF (NFPCLI.LE.1) THEN
 !                Interpolate SWL1
-              ZMIN=0.
               ZD=0.07
-              ZMAX=0.472*ZD*1000.
+              ZMIN(KST:KEND)=0.
+              ZMAX(KST:KEND)=0.472*ZD*1000.
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,2,KORR2,ZNULL,ZNULL,PLSMO,
@@ -426,9 +388,9 @@
           ELSEIF (CLP.EQ.CNSWL2) THEN
             IF (NFPCLI.LE.1) THEN
 !                Interpolate SWL2
-              ZMIN=0.
               ZD=0.21
-              ZMAX=0.472*ZD*1000.
+              ZMIN(KST:KEND)=0.
+              ZMAX(KST:KEND)=0.472*ZD*1000.
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,2,KORR2,ZNULL,ZNULL,PLSMO,
@@ -437,9 +399,9 @@
           ELSEIF (CLP.EQ.CNSWL3) THEN
             IF (NFPCLI.LE.1) THEN
 !                Interpolate SWL3
-              ZMIN=0.
               ZD=0.72
-              ZMAX=0.472*ZD*1000.
+              ZMIN(KST:KEND)=0.
+              ZMAX(KST:KEND)=0.472*ZD*1000.
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,2,KORR2,ZNULL,ZNULL,PLSMO,
@@ -448,9 +410,9 @@
           ELSEIF (CLP.EQ.CNSWL4) THEN
             IF (NFPCLI.LE.1) THEN
 !                Interpolate SWL4
-              ZMIN=0.
               ZD=1.89
-              ZMAX=0.472*ZD*1000.
+              ZMIN(KST:KEND)=0.
+              ZMAX(KST:KEND)=0.472*ZD*1000.
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,2,KORR2,ZNULL,ZNULL,PLSMO,
@@ -459,10 +421,12 @@
           ELSEIF (CLP.EQ.CNASQ) THEN
             IF (NFPCLI.LE.1) THEN
 !                Interpolate apparent surface humidity
+              ZMIN(KST:KEND)=0.
+              ZMAX(KST:KEND)=1.
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,PLSMO,
-     &         0.,1.,ZSCAL,ZDUM)
+     &         ZMIN,ZMAX,ZSCAL,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNSD) THEN
             IF (NFPCLI.LE.1) THEN
@@ -497,12 +461,12 @@
               ENDDO
             ELSE
 !                interpolate
-              ZALBMIN=0.07
-              ZALBMAX=0.8
+              ZMIN(KST:KEND)=0.07
+              ZMAX(KST:KEND)=0.8
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,6,KORR2,ZNULL,ZNULL,ZNULL,
-     &         ZALBMIN,ZALBMAX,ZDUM,ZDUM)
+     &         ZMIN,ZMAX,ZDUM,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNEMIS) THEN
             IF (NFPCLI.GE.2) THEN
@@ -512,10 +476,12 @@
               ENDDO
             ELSE
 !                interpolate
+              ZMIN(KST:KEND)=0.
+              ZMAX(KST:KEND)=1.
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,6,KORR2,ZNULL,ZNULL,ZNULL,
-     &         0.,1.,ZDUM,ZDUM)
+     &         ZMIN,ZMAX,ZDUM,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNSDOG) THEN
             IF (NFPCLI.GE.2) THEN
@@ -525,10 +491,11 @@
               ENDDO
             ELSE
 !                interpolate
+              ZMIN(KST:KEND)=0.
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWSTD,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,4,KORR2,ZNULL,ZNULL,ZNULL,
-     &         0.,ZDUM,ZDUM,ZDUM)
+     &         ZMIN,ZMAX,ZDUM,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNVEG) THEN
             IF (NFPCLI.GE.2) THEN
@@ -538,10 +505,12 @@
               ENDDO
             ELSE
 !                interpolate
+              ZMIN(KST:KEND)=0.
+              ZMAX(KST:KEND)=1.
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,6,KORR2,ZNULL,ZNULL,ZNULL,
-     &         0.,1.,ZDUM,ZDUM)
+     &         ZMIN,ZMAX,ZDUM,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNSR) THEN
             IF (NFPCLI.GE.2) THEN
@@ -551,23 +520,25 @@
               ENDDO
             ELSE
 !                interpolate
-              ZLIMIN= 0.001*RG
+              ZMIN(KST:KEND)=0.001*RG
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,4,KORR2,ZNULL,ZNULL,ZNULL,
-     &         ZLIMIN,ZDUM,ZDUM,ZDUM)
+     &         ZMIN,ZMAX,ZDUM,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNACOT) THEN
             IF (NFPCLI.GE.2) THEN
               DO JI=KST,KEND
                 PRPHY(JI,JFLD)=PANIO(JI)
               ENDDO
-            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+            ELSEIF (.NOT.LFPOSHOR) THEN
 !                No "interpolation" ==> no convolution/deconvolution
+              ZMIN(KST:KEND)=0.
+              ZMAX(KST:KEND)=1.
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,6,KORR2,ZNULL,ZNULL,ZNULL,
-     &         0.,1.,ZDUM,ZDUM)
+     &         ZMIN,ZMAX,ZDUM,ZDUM)
             ELSE
 !                Deconvolution of vector (sigma**2)*(1-gamma)/(1+gamma)
 !                When the tensor is isotropic, the anisotropy is 1.
@@ -586,7 +557,7 @@
               DO JI=KST,KEND
                 PRPHY(JI,JFLD)=PDIRO(JI)
               ENDDO
-            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+            ELSEIF (.NOT.LFPOSHOR) THEN
 !                No "interpolation" ==> no convolution/deconvolution
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
@@ -620,177 +591,207 @@
               DO JI=KST,KEND
                 PRPHY(JI,JFLD)=PIVEGO(JI)
               ENDDO
-            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+            ELSEIF (NFPCLI.EQ.2) THEN
+              CALL ABOR1
+     &         ('FPINTPHY : FOR ISBA FIELDS NFPCLI SHOULD BE 3')
+            ELSEIF(.NOT.LFPOSHOR) THEN
 !             No "interpolation" 
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
-     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,ZDUM,
-     &         ZDUM,ZDUM,ZDUM)
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.FALSE.,0,KORR2,
+     &         ZNULL,ZNULL,ZNULL,ZDUM,ZDUM,ZDUM,ZDUM)
+!             Security :
+              DO JI=KST,KEND
+                PRPHY(JI,JFLD)=NINT(PRPHY(JI,JFLD))
+              ENDDO
             ELSE
-              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+              CALL ABOR1
+     &         ('FPINTPHY : INTERPOLATION NOT ALLOWED ON ISBA FIELDS')
             ENDIF
           ELSEIF (CLP.EQ.CNRSMIN) THEN
             IF (NFPCLI.GE.3) THEN
               DO JI=KST,KEND
                 PRPHY(JI,JFLD)=PRSMINO(JI)
               ENDDO
-            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+            ELSEIF (NFPCLI.EQ.2) THEN
+              CALL ABOR1
+     &         ('FPINTPHY : FOR ISBA FIELDS NFPCLI SHOULD BE 3')
+            ELSEIF(.NOT.LFPOSHOR) THEN
 !             No "interpolation" 
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
-     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,ZDUM,
-     &         ZDUM,ZDUM,ZDUM)
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.FALSE.,0,KORR2,
+     &         ZNULL,ZNULL,ZNULL,ZDUM,ZDUM,ZDUM,ZDUM)
             ELSE
-              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+              CALL ABOR1
+     &         ('FPINTPHY : INTERPOLATION NOT ALLOWED ON ISBA FIELDS')
             ENDIF
           ELSEIF (CLP.EQ.CNARG) THEN
             IF (NFPCLI.GE.3) THEN
               DO JI=KST,KEND
                 PRPHY(JI,JFLD)=PARGO(JI)
               ENDDO
-            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+            ELSEIF (NFPCLI.EQ.2) THEN
+              CALL ABOR1
+     &         ('FPINTPHY : FOR ISBA FIELDS NFPCLI SHOULD BE 3')
+            ELSEIF(.NOT.LFPOSHOR) THEN
 !             No "interpolation" 
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
-     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,ZDUM,
-     &         ZDUM,ZDUM,ZDUM)
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.FALSE.,0,KORR2,
+     &         ZNULL,ZNULL,ZNULL,ZDUM,ZDUM,ZDUM,ZDUM)
             ELSE
-              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+              CALL ABOR1
+     &         ('FPINTPHY : INTERPOLATION NOT ALLOWED ON ISBA FIELDS')
             ENDIF
           ELSEIF (CLP.EQ.CNSAB) THEN
             IF (NFPCLI.GE.3) THEN
               DO JI=KST,KEND
                 PRPHY(JI,JFLD)=PSABO(JI)
               ENDDO
-            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+            ELSEIF (NFPCLI.EQ.2) THEN
+              CALL ABOR1
+     &         ('FPINTPHY : FOR ISBA FIELDS NFPCLI SHOULD BE 3')
+            ELSEIF(.NOT.LFPOSHOR) THEN
 !             No "interpolation"
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
-     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,ZDUM,
-     &         ZDUM,ZDUM,ZDUM)
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.FALSE.,0,KORR2,
+     &         ZNULL,ZNULL,ZNULL,ZDUM,ZDUM,ZDUM,ZDUM)
             ELSE
-              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+              CALL ABOR1
+     &         ('FPINTPHY : INTERPOLATION NOT ALLOWED ON ISBA FIELDS')
             ENDIF
           ELSEIF (CLP.EQ.CND2) THEN
             IF (NFPCLI.GE.3) THEN
               DO JI=KST,KEND
                 PRPHY(JI,JFLD)=PD2O(JI)
               ENDDO
-            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+            ELSEIF (NFPCLI.EQ.2) THEN
+              CALL ABOR1
+     &         ('FPINTPHY : FOR ISBA FIELDS NFPCLI SHOULD BE 3')
+            ELSEIF(.NOT.LFPOSHOR)  THEN
 !             No "interpolation"
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
-     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,ZDUM,
-     &         ZDUM,ZDUM,ZDUM)
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.FALSE.,0,KORR2,
+     &         ZNULL,ZNULL,ZNULL,ZDUM,ZDUM,ZDUM,ZDUM)
             ELSE
-              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+              CALL ABOR1
+     &         ('FPINTPHY : INTERPOLATION NOT ALLOWED ON ISBA FIELDS')
             ENDIF
           ELSEIF (CLP.EQ.CNLAI) THEN
             IF (NFPCLI.GE.3) THEN
               DO JI=KST,KEND
                 PRPHY(JI,JFLD)=PLAIO(JI)
               ENDDO
-            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+            ELSEIF (NFPCLI.EQ.2) THEN
+              CALL ABOR1
+     &         ('FPINTPHY : FOR ISBA FIELDS NFPCLI SHOULD BE 3')
+            ELSEIF(.NOT.LFPOSHOR)  THEN
 !             No "interpolation" 
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
-     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,ZDUM,
-     &         ZDUM,ZDUM,ZDUM)
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.FALSE.,0,KORR2,
+     &         ZNULL,ZNULL,ZNULL,ZDUM,ZDUM,ZDUM,ZDUM)
             ELSE
-              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+              CALL ABOR1
+     &         ('FPINTPHY : INTERPOLATION NOT ALLOWED ON ISBA FIELDS')
             ENDIF
           ELSEIF (CLP.EQ.CNHV) THEN
-            IF (NFPCLI.GE.3) THEN
-              DO JI=KST,KEND
-                PRPHY(JI,JFLD)=1.
-              ENDDO
-            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+            IF (LFPOSHOR) THEN
+!             Actual interpolation without object
               DO JI=KST,KEND
                 PRPHY(JI,JFLD)=1.
               ENDDO
             ELSE
-              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
-            ENDIF 
+!             Buffer transfer
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.FALSE.,0,KORR2,
+     &         ZNULL,ZNULL,ZNULL,ZDUM,ZDUM,ZDUM,ZDUM)
+            ENDIF
           ELSEIF (CLP.EQ.CNZ0H) THEN
             IF (NFPCLI.GE.3) THEN
               DO JI=KST,KEND
                 PRPHY(JI,JFLD)=PZ0HO(JI)
               ENDDO
-            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+            ELSEIF (NFPCLI.EQ.2) THEN
+              CALL ABOR1
+     &         ('FPINTPHY : FOR ISBA FIELDS NFPCLI SHOULD BE 3')
+            ELSEIF(.NOT.LFPOSHOR)  THEN
 !             No "interpolation" 
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
-     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,ZDUM,
-     &         ZDUM,ZDUM,ZDUM)
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.FALSE.,0,KORR2,
+     &         ZNULL,ZNULL,ZNULL,ZDUM,ZDUM,ZDUM,ZDUM)
             ELSE
-              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+              CALL ABOR1
+     &         ('FPINTPHY : INTERPOLATION NOT ALLOWED ON ISBA FIELDS')
             ENDIF
           ELSEIF (CLP.EQ.CNIC) THEN
-            IF (NFPCLI.GE.3) THEN
-              DO JI=KST,KEND
-                PRPHY(JI,JFLD)=0.
-              ENDDO
-            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+            IF (LFPOSHOR) THEN
+!             Actual interpolation without object
               DO JI=KST,KEND
                 PRPHY(JI,JFLD)=0.
               ENDDO
             ELSE
-              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+!             Buffer transfer
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.FALSE.,0,KORR2,
+     &         ZNULL,ZNULL,ZNULL,ZDUM,ZDUM,ZDUM,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNBSR) THEN
             IF (NFPCLI.GE.3) THEN
               DO JI=KST,KEND
                 PRPHY(JI,JFLD)=PBSRO(JI)
               ENDDO
-            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+            ELSEIF (NFPCLI.EQ.2) THEN
+              CALL ABOR1
+     &         ('FPINTPHY : FOR ISBA FIELDS NFPCLI SHOULD BE 3')
+            ELSEIF(.NOT.LFPOSHOR) THEN
 !             No "interpolation" 
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
-     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,ZDUM,
-     &         ZDUM,ZDUM,ZDUM)
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.FALSE.,0,KORR2,
+     &         ZNULL,ZNULL,ZNULL,ZDUM,ZDUM,ZDUM,ZDUM)
             ELSE
-              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+              CALL ABOR1
+     &         ('FPINTPHY : INTERPOLATION NOT ALLOWED ON ISBA FIELDS')
             ENDIF
           ELSEIF (CLP.EQ.CNBAAL) THEN
             IF (NFPCLI.GE.3) THEN
               DO JI=KST,KEND
                 PRPHY(JI,JFLD)=PBAALO(JI)
               ENDDO
-            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+            ELSEIF (NFPCLI.EQ.2) THEN
+              CALL ABOR1
+     &         ('FPINTPHY : FOR ISBA FIELDS NFPCLI SHOULD BE 3')
+            ELSEIF(.NOT.LFPOSHOR) THEN
 !             No "interpolation"
-              ZALBMIN=0.05
-              ZALBMAX=0.80 
+              ZMIN(KST:KEND)=0.05
+              ZMAX(KST:KEND)=0.80 
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
-     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,ZALBMIN,
-     &         ZALBMAX,ZDUM,ZDUM)
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.FALSE.,0,KORR2,
+     &         ZNULL,ZNULL,ZNULL,ZMIN,ZMAX,ZDUM,ZDUM)
             ELSE
-              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+              CALL ABOR1
+     &         ('FPINTPHY : INTERPOLATION NOT ALLOWED ON ISBA FIELDS')
             ENDIF
           ELSEIF (CLP.EQ.CNALSN) THEN
-!              interpolate
+            ZMIN(KST:KEND)=ALBMIN
+            ZMAX(KST:KEND)=ALBMAX
             CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
-     &       KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &       KFPB1,.FALSE.,6,KORR2,ZNULL,ZNULL,ZNULL,ALBMIN,
-     &       ALBMAX,ZDUM,ZDUM)
+     &       KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.FALSE.,6,KORR2,
+     &       ZNULL,ZNULL,ZNULL,ZMIN,ZMAX,ZDUM,ZDUM)
           ELSEIF (CLP.EQ.CNSNDE) THEN
-!              interpolate
+            ZMIN(KST:KEND)=RHOMIN
+            ZMAX(KST:KEND)=RHOMAX
             CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
-     &       KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &       KFPB1,.FALSE.,6,KORR2,ZNULL,ZNULL,ZNULL,RHOMIN,
-     &       RHOMAX,ZDUM,ZDUM)
+     &       KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.FALSE.,6,KORR2,
+     &       ZNULL,ZNULL,ZNULL,ZMIN,ZMAX,ZDUM,ZDUM)
           ELSEIF (CLP.EQ.CNLSM) THEN
             IF (NFPCLI.GE.1) THEN
-!                Copy Land-sea mask from climatology
+!             Copy Land-sea mask from climatology
               DO JI=KST,KEND
                 PRPHY(JI,JFLD)=PLSMO(JI)
               ENDDO
             ELSE
-!                interpolate
-              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
-     &         PWSTD,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,5,KORR2,ZNULL,ZNULL,ZNULL,
-     &         ZDUM,ZDUM,ZDUM,ZDUM)
+!             interpolate
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWSTD,PBUF,
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,KFPB1,.FALSE.,5,KORR2,
+     &         ZNULL,ZNULL,ZNULL,ZDUM,ZDUM,ZDUM,ZDUM)
             ENDIF              
           ELSEIF (CLP.EQ.CNGFIS) THEN
             IF (NFPCLI.GE.1) THEN
@@ -825,16 +826,18 @@
           CLP=CNAMCDS(NFLDFPP(JFLD))
           IF (CLP.EQ.CNCLSP.OR.CLP.EQ.CNCCP.OR.
      &     CLP.EQ.CNCLSS.OR.CLP.EQ.CNCCSF) THEN
+            ZMIN(KST:KEND)=0.
             CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &       PWSTD,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &       KFPB1,.FALSE.,7,KORR2,ZNULL,ZNULL,ZNULL,
-     &       0.,ZDUM,ZDUM,ZDUM)
+     &       ZMIN,ZDUM,ZDUM,ZDUM)
           ELSEIF (CLP.EQ.CNCSSR.OR.CLP.EQ.CNCTSR) THEN
 !             solar flux
+            ZMIN(KST:KEND)=0.
             CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &       PWSTD,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &       KFPB1,.FALSE.,4,KORR2,ZNULL,ZNULL,ZNULL,
-     &       0.,ZDUM,ZDUM,ZDUM)
+     &       ZMIN,ZDUM,ZDUM,ZDUM)
           ELSE
             IF (KITM(JFLD).EQ.0) THEN
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
@@ -863,10 +866,11 @@
             ENDIF
           ELSEIF (CLP.EQ.CNXLSP.OR.CLP.EQ.CNXCP.OR.
      &     CLP.EQ.CNXLSS.OR.CLP.EQ.CNXCSF) THEN
+            ZMIN(KST:KEND)=0.
             CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &       PWSTD,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &       KFPB1,.FALSE.,7,KORR2,ZNULL,ZNULL,ZNULL,
-     &       0.,ZDUM,ZDUM,ZDUM)
+     &       ZMIN,ZDUM,ZDUM,ZDUM)
           ELSEIF (CLP.EQ.CNX2T) THEN
 !             Interpolate anomaly T2m-Ts
             CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
@@ -875,23 +879,28 @@
      &       ZDUM,ZDUM,ZDUM,ZDUM)
           ELSEIF (CLP.EQ.CNX2RH) THEN
 !             Interpolate anomaly HU2m-HUs
+            ZMIN(KST:KEND)=0.
+            ZMAX(KST:KEND)=1. 
             CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &       PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &       KFPB1,.TRUE.,6,KORR2,PFHS,ZNULL,ZNULL,
-     &       0.,1.,ZDUM,ZDUM)
+     &       ZMIN,ZMAX,ZDUM,ZDUM)
           ELSEIF (CLP.EQ.CNXTCC.OR.CLP.EQ.CNXCCC.OR.
      &     CLP.EQ.CNXHCC.OR.CLP.EQ.CNXMCC.OR.CLP.EQ.CNXLCC) THEN
 !             Interpolate cloudiness
+            ZMIN(KST:KEND)=0.
+            ZMAX(KST:KEND)=1.
             CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &       PWSTD,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &       KFPB1,.FALSE.,6,KORR2,ZNULL,ZNULL,ZNULL,
-     &       0.,1.,ZDUM,ZDUM)
+     &       ZMIN,ZMAX,ZDUM,ZDUM)
           ELSEIF (CLP.EQ.CNXSSR.OR.CLP.EQ.CNXTSR) THEN
 !             solar flux
+            ZMIN(KST:KEND)=0.
             CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &       PWSTD,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &       KFPB1,.FALSE.,4,KORR2,ZNULL,ZNULL,ZNULL,
-     &       0.,ZDUM,ZDUM,ZDUM)
+     &       ZMIN,ZDUM,ZDUM,ZDUM)
           ELSE
             IF (KITM(JFLD).EQ.0) THEN
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,

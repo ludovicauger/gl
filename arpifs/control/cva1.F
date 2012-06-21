@@ -32,8 +32,9 @@
       USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,
      &            LHMTO    ,LNEBCO   ,LNEBT    ,LRAY     ,LSFHYD   ,
      &            LSTRA    ,LTHERMO  ,LVDIF    ,LNEBN    ,LCVPP
-      USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LIOTRPS  ,LSMOOTHA ,
-     &            LGWDSP   ,LSTRASP  ,LVDIFSP
+      USE YOMPHY0  , ONLY : USURIC
+      USE YOMPHY2  , ONLY : XMULAF
+      USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LIOTRPS  
       USE YOMLCZ   , ONLY : LJACDAV
       USE YEMSP    , ONLY : SPUB     ,SPVB
       USE YOMDYN   , ONLY : LFREIN
@@ -283,14 +284,14 @@
             LNEBN=.FALSE.
             LNEIGE=.FALSE.
             LHMTO=.FALSE.
+            LFREIN=LLFREIN
 
             IF (LTRAJPS.OR.LIOTRPS) THEN
               LSIMPH=.TRUE.
-              LSMOOTHA=.TRUE.
               LNEIGE=.TRUE.
-              LGWDSP=.TRUE.
-              LSTRASP=.TRUE.
-              LVDIFSP=.TRUE.
+              LSPHLC=.FALSE.
+              USURIC=0.
+              XMULAF=0.
             ELSE             
               LSPHLC=.TRUE.
               LVDFLC=.TRUE.

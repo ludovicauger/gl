@@ -289,6 +289,7 @@
 !      Modified 97-08    by J.M. Piriou: APLPAR's arguments lock.
 !      Modified 97-11-19 By E. Bazile: Soil freezing (LFGEL IF LSOLV)
 !      Modified 97-11-07 by R. EL Khatib (RT+derivatives computed in GPRT)
+!      Modified 98-01-07 by M. Deque : nudging and PRCORI to APLPAR   
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -819,9 +820,6 @@
         ENDIF
       ENDIF
 !
-!     Initialize Z1FGEL
-      Z1FGEL(:)=0.
-!
 !     Semi-Lagrangian mass fix
       IF (LMASCOR.AND.NLOSP.EQ.0) THEN
         DO JROF=IST,IEND
@@ -869,6 +867,19 @@
      &   PUT0L,PVT0L,PVORT0,PQT0L,PQT0M,PLT0L,PLT0M,PIT0L,PIT0M,
      &   PSVT0L,PSVT0M)
       ENDIF
+
+!*       1.7 NUDGING 
+      IF(LNUDG)THEN
+        CALL UPDSST ( NPROMA, IST,IEND, NFNUDG, NCSS,
+     &        XPNUDG,
+     &        ZGP(1,MVUST),
+     &        ZGP(1,MTRENU0),ZGP(1,MTSLNU0),ZGP(1,MWRENU0),
+     &        ZGP(1,MQLINU0),ZGP(1,MFSNNU0),
+     &        ZGP(1,MVFITM) ,ZGP(1,MVFALBF),ZGP(1,MVFEMISF),
+     &        ZGP(1,MVFZ0F) ,ZGP(1,MVVZ0H) ,ZGP(1,MVVD2),
+     &        ZGP(1,MVVIVEG))
+      ENDIF                     
+
 !     ------------------------------------------------------------------
 
 !*       2.    Initialize auxiliary variables
@@ -1213,7 +1224,7 @@
      &  ZRDELP0,
      &     ZGP(1,MVVRSMIN) , ZGP(1,MVVSAB  ) ,
      &     ZGP(1,MVVZ0H  ) , ZGP(1,MVAESEA ) , ZGP(1,MVAELAN ) ,
-     &     ZGP(1,MVAEURB ) , ZGP(1,MVAEDES ) ,
+     &     ZGP(1,MVAEURB ) , ZGP(1,MVAEDES ) , PRCORI          ,
      &     ZGP(1,MVGCHSS ) , ZGP(1,MVGEVAP ) , ZGP(1,MVGICFR ) ,
      &     ZGP(1,MVGIRUP ) , ZGP(1,MVGSOUP ) , ZGP(1,MVGTAUX ) ,
      &     ZGP(1,MVGTAUY ) , 
@@ -1286,7 +1297,7 @@
      &  ZRDELP9,
      &       ZGP(1,MVVRSMIN) , ZGP(1,MVVSAB  ) ,
      &       ZGP(1,MVVZ0H )  , ZGP(1,MVAESEA ) , ZGP(1,MVAELAN ) ,
-     &       ZGP(1,MVAEURB ) , ZGP(1,MVAEDES ) ,
+     &       ZGP(1,MVAEURB ) , ZGP(1,MVAEDES ) , PRCORI          ,
      &       ZGP(1,MVGCHSS ) , ZGP(1,MVGEVAP ) , ZGP(1,MVGICFR ) ,
      &       ZGP(1,MVGIRUP ) , ZGP(1,MVGSOUP ) , ZGP(1,MVGTAUX ) ,
      &       ZGP(1,MVGTAUY ) ,
@@ -1296,8 +1307,8 @@
      &       ZGP(1,MVNNEBH)  , ZGP(1,MFSNNU9)  ,
      &       ZGP(1,MFSNNU9+1), ZGP(1,MFSNNU9+2),
      &       ZGP(1,MTSLNU9)  , ZGP(1,MTRENU9)  ,ZGP(1,MWRENU9+1),
-     &       ZGP(1,MQLINU9)  , ZGP(1,MWRENU9)  ,ZGP(1,MVVHV),ZGP(1,
-     &  MVPTPC) ,
+     &       ZGP(1,MQLINU9)  , ZGP(1,MQLINU9+NCSS), ZGP(1,MWRENU9)  ,
+     &       ZGP(1,MVVHV),ZGP(1,MVPTPC) ,
      &       ZGP(1,MVPWPC)   , PB2(1,MSLB2VVEL,IB2),
      &       ZGP(1,MVREMTD)  , ZGP(1,MVREMTU)  , ZGP(1,MVRTRSW)  ,
      &       PGECLO , PGESLO ,
@@ -1328,7 +1339,7 @@
      &       ZC1    , ZC2    , ZCT    , ZEMIS  , ZFCHSP , ZFCLL  , 
      &  ZFCLN  ,
      &       ZFCS   , ZFEVL  , ZFEVN  , ZFEVV  , ZFTR   , ZFLWSP , 
-     &  ZFONTE ,
+     &  ZFONTE , ZFGEL ,
      &       ZFRSODS, ZFRSOPS, ZFRSOPT, ZFRTHDS, ZGZ0   , ZNEIJ  , 
      &  ZVEG   ,
      &       ZQS    ,
@@ -1351,8 +1362,8 @@
      &       Z1C1    ,Z1C2    ,Z1CT    ,Z1FCHSP ,Z1FCLL  ,Z1FCLN  ,
      &  Z1FCS   ,
      &       Z1FEVL  ,Z1FEVN  ,Z1FEVV  ,Z1FTR   ,Z1FLWSP ,Z1FONTE ,
-     &  Z1VEG   ,
-     &       Z1RUISL ,Z1RUISP ,Z1RUISS )  
+     &  Z1FGEL  ,Z1VEG   ,
+     &       Z1RUISL ,Z1RUISP ,Z1RUISS ,'APL2PHY')  
 
           ELSE
 
@@ -1367,7 +1378,7 @@
      &  ZDELP9(1,1),ZGP(1,MVVIVEG),ZGP(1,MVVLAI)   , ZLNPR9 , ZRDELP9,
      &  ZGP(1,MVVRSMIN) , ZGP(1,MVVSAB  ) ,
      &  ZGP(1,MVVZ0H )  , ZGP(1,MVAESEA ) , ZGP(1,MVAELAN ) ,
-     &  ZGP(1,MVAEURB ) , ZGP(1,MVAEDES ) ,
+     &  ZGP(1,MVAEURB ) , ZGP(1,MVAEDES ) , PRCORI          ,
      &  ZGP(1,MVGCHSS ) , ZGP(1,MVGEVAP ) , ZGP(1,MVGICFR ) ,
      &  ZGP(1,MVGIRUP ) , ZGP(1,MVGSOUP ) , ZGP(1,MVGTAUX ) ,
      &  ZGP(1,MVGTAUY ) , 
@@ -2304,11 +2315,11 @@
 
 !*    9.5.1 CUMUL OF COUPLED FIELDS
 
-      IF (LMOVPH.AND.CDCONF.NE.'X'.AND..NOT.LMESSP) THEN
-        CALL WMCUM(NPROMA,KGL1,KGL2,NSTABUF(KGL1),ZFRTH(1,1,1))
-      ELSEIF(LMOVPH.AND.CDCONF.NE.'X'.AND.LMESSP) THEN
-        CALL ABOR1('MOVIE+LMESSP NOT YET READY')
+      IF (LMOVPH.AND.CDCONF.NE.'X') THEN
+        CALL WMCUM(NPROMA,KGL1,KGL2,IST,IEND,NSTABUF(KGL1),
+     &             ZFRTH(1,1,1),KSTGLO)
       ENDIF
+
       IF(NFRCO.NE.0.AND.CDCONF.NE.'X'.AND..NOT.LAGPHY) THEN
         IF (L2PHYS)THEN
           IF(NPROMB.NE.NPROMA)THEN

@@ -194,6 +194,7 @@
 !        97-11, call ACDIFSP instead of ACDIFSPADT, 
 !               calling radiation at the end due to changed cloudiness
 !               parametrization - M. Janiskova
+!        98-01, code optimalization and cleaning - M. Janiskova
 
 !-----------------------------------------------------------------------
 
@@ -464,7 +465,10 @@
           ZALB(JLON)=PALBF(JLON)-ZNEIJ(JLON)*(PALBF(JLON)
      &     -MAX(PALBF(JLON),ALCRIN))
           ZEMIS(JLON)=PEMISF(JLON)-ZNEIJ(JLON)*(PEMISF(JLON)-EMCRIN)
-          DO JLEV=KTDIA-1,KLEV
+        ENDDO
+        
+        DO JLEV=KTDIA-1,KLEV
+          DO JLON=KIDIA,KFDIA
             ZFPLC5(JLON,JLEV)=PFPLCL5(JLON,JLEV)+PFPLCN5(JLON,JLEV)
           ENDDO  
         ENDDO
@@ -472,10 +476,8 @@
 !        COMPUTATION OF THE FLUXES
 
         CALL ACRADS (KIDIA,KFDIA,KLON,KTDIA,KLEV,IJN,
-     &   PT5,PAPHI5,PAPHIF5,PAPRSF5,PQ5,PDELP5,
-     &   PRDELP5,ZFPLC5,
-     &   ZALB,ZEMIS,PMU0,
-     &   PTS,PQS,
+     &   PT5,PAPRSF5,PQ5,PDELP5,PRDELP5,ZFPLC5,
+     &   ZALB,ZEMIS,PMU0,PTS,
      &   PAC,PCOR,
      &   PRAB3C,PRAB3N,PRAB4C,PRAB4N,PRAB6C,PRAB6N,
      &   PRAT1C,PRAT1N,PRAT2C,PRAT2N,PRAT3C,PRAT3N,

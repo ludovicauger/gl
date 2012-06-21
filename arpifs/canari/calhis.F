@@ -16,7 +16,8 @@
 !  -----------------
 
 !  SOUS-PROGRAMMES APPELES :  routines d'utilisation des fichiers LFI
-!  -----------------------    EXTGPF  INCGPF
+!  -----------------------    EXTGPF INCGPF
+!                             SC2RDG SC2WRG DISGRID DIWRGRID (version MP)
 
 !  ARGUMENT D'ENTREE :
 !  -----------------
@@ -26,11 +27,11 @@
 !  ------------------
 !****--------------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGENL
-      USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NSTAGP
+      USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NPROMA   ,NDGSAL
+      USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG
       USE YOMLUN   , ONLY : NULOUT   ,NULASE   ,NULASS
-      USE YOMMP    , ONLY : MYPROC   ,NSTA     ,NONL     ,NPTRFLOFF,
-     &            MYSETB
+      USE YOMSC2   , ONLY : NLATPBF
+      USE YOMMP    , ONLY : MYPROC
       USE YOMCT0   , ONLY : LMESSP   ,LIOGPP
       USE YOMDPHY  , ONLY : NGP
       USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
@@ -41,17 +42,20 @@
 
       IMPLICIT LOGICAL (L)
 
-      REAL ZH2HIS(NDLON*(NDGLG+2)), ZH2HISL(NGPTOT), ZFIELDBUF(NGPTOTG)
-      REAL ZRH2HIS(NDLON,NDGLG)
+      REAL ZH2HIS(NDLON*(NDGLG+2)), ZFIELD(NGPTOT), ZFIELDBUF(NGPTOTG)
+      REAL,ALLOCATABLE :: ZGPP(:,:)
 
       INTERFACE
 #include "extgpf.h"
+#include "sc2rdg.h"
+#include "sc2wrg.h"
       END INTERFACE 
 
 !**----------------------------------------------------------------------------
 !**   1.    Initialisations.
 !**         ---------------
 
+      IDIMG=NDLON*(NDGLG+2)
       IREP=0
       INIV=0
 ! position du champ d'Increments Hu2m dans le buffer
@@ -73,7 +77,7 @@
         IF ( LMESSP ) THEN
 
           IF ( MYPROC.EQ.1 ) THEN
-            INDEX=0
+            INDEX=NLOENG(1)
             IROF=1
             DO JGL = 1 , NDGLG
               DO JLON = 1 , NLOENG(JGL)
@@ -83,27 +87,27 @@
               INDEX=INDEX+NLOENG(JGL)
             ENDDO
             CALL DISGRID(1,0,NGPTOTG,ZFIELDBUF)
-            IROF=1
-            DO JGL = 1 , NDGENL
-              DO JLON = NSTA(NPTRFLOFF+JGL,MYSETB) ,
-     &                  NSTA(NPTRFLOFF+JGL,MYSETB)
-     &                    + NONL(NPTRFLOFF+JGL,MYSETB)-1
-                ZRH2HIS(JLON,JGL)=ZFIELDBUF(IROF)
-                IROF=IROF+1
-              ENDDO
-            ENDDO
+            ZFIELD(1:NGPTOT)=ZFIELDBUF(1:NGPTOT)
           ELSE
-            CALL DISGRID(1,1,NGPTOT,ZH2HISL)
-            IROF=1
-            DO JGL = 1 , NDGENL
-              DO JLON = NSTA(NPTRFLOFF+JGL,MYSETB) ,
-     &                  NSTA(NPTRFLOFF+JGL,MYSETB)
-     &                    + NONL(NPTRFLOFF+JGL,MYSETB)-1
-                ZRH2HIS(JLON,JGL)=ZH2HISL(IROF)
-                IROF=IROF+1
-              ENDDO
-            ENDDO
+            CALL DISGRID(1,1,NGPTOT,ZFIELD)
           ENDIF
+
+          ALLOCATE(ZGPP(NPROMA,NGP))
+          DO JSTGLO = 1 , NGPTOT , NPROMA
+            IPCT=NLATPBF(1)
+            IST=1
+            IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+            CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSAL,GPPBUF,
+     &                  NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-IST)*NGP,LIOGPP,
+     &                  IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
+            DO JL = IST , IEND
+              ZGPP(JL,IBUF)=ZFIELD(JSTGLO+JL-1)
+            ENDDO
+            CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSAL,GPPBUF,
+     &                  NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-IST)*NGP,LIOGPP,
+     &                  IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
+          ENDDO
+          DEALLOCATE(ZGPP)
 
         ELSE
 
@@ -124,19 +128,25 @@
 
         IF ( LMESSP ) THEN
 
-          IF ( MYPROC.NE.1 ) THEN
-            DO JGL = 1 , NDGENL
-              IROF=NSTAGP(JGL)
-              DO JLON = NSTA(NPTRFLOFF+JGL,MYSETB) ,
-     &                  NSTA(NPTRFLOFF+JGL,MYSETB)
-     &                    + NONL(NPTRFLOFF+JGL,MYSETB)-1
-                ZH2HISL(IROF)=ZRH2HIS(JLON,JGL)
-                IROF=IROF+1
-              ENDDO
+          ALLOCATE(ZGPP(NPROMA,NGP))
+          DO JSTGLO = 1 , NGPTOT , NPROMA
+            IPCT=NLATPBF(1)
+            IST=1
+            IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+            CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSAL,GPPBUF,
+     &                  NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-IST)*NGP,LIOGPP,
+     &                  IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
+            DO JL = IST , IEND
+              ZFIELD(JSTGLO+JL-1)=ZGPP(JL,IBUF)
             ENDDO
-            CALL DIWRGRID(1,0,NGPTOT,ZH2HISL)
+          ENDDO
+          DEALLOCATE(ZGPP)
+
+          IF ( MYPROC.NE.1 ) THEN
+            CALL DIWRGRID(1,0,NGPTOT,ZFIELD)
           ELSE
-            CALL DIWRGRID(1,1,NGPTOTG,ZH2HIS)
+            ZH2HIS(1:NGPTOT)=ZFIELD(:)
+            CALL DIWRGRID(1,1,IDIMG,ZH2HIS)
             CALL FAIENC(IREP,NULASS,CCANRI(IHIS)(1:4),INIV,
      &                  CCANRI(IHIS)(5:),ZH2HIS,.FALSE.)
           ENDIF

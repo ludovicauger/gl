@@ -799,8 +799,10 @@
         ZVSUR(JLON)=0.
         ZAA(JLON)=0.
         ZBB(JLON)=0.
+      ENDDO
 
-        DO JLEV=KTDIA,KLEV
+      DO JLEV=KTDIA,KLEV
+        DO JLON=KIDIA,KFDIA
           ZLSCPE(JLON,JLEV)=0.
           ZQSAT(JLON,JLEV)=0.
           ZR(JLON,JLEV)=0.
@@ -812,14 +814,13 @@
         ENDDO
       ENDDO
 
-      DO JLON=KIDIA,KFDIA
-        DO JLEV=0,KLEV
+      DO JLEV=0,KLEV
+        DO JLON=KIDIA,KFDIA
           ZNBVNO(JLON,JLEV)=0.
           ZRAPP(JLON,JLEV)=0.
           ZNFNO(JLON,JLEV)=0.
           ZWGHT(JLON,JLEV)=0.
           ZRAPPH(JLON,JLEV)=0.
-
         ENDDO
       ENDDO
 

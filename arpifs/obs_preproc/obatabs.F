@@ -230,6 +230,7 @@
           MPROMOBS(JJPCT) = 0
         ENDDO
 
+!ocl scalar
         DO JJPCT = NDGSA,NSLBR
           IF (NSLBCT(3,JJPCT) .EQ. 1) THEN
             IF (.NOT. LELAM .AND. LRPOLE) THEN

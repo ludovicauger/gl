@@ -718,8 +718,10 @@
         ZWSMX(JLON)=0.
         ZSTAC(JLON)=0.
         ZSTAO(JLON)=0.
+      ENDDO
 
-        DO JLEV=KTDIA,KLEV
+      DO JLEV=KTDIA,KLEV
+        DO JLON=KIDIA,KFDIA
           ZLSCPE(JLON,JLEV)=0.
           ZQSAT(JLON,JLEV)=0.
           ZLH(JLON,JLEV)=0.

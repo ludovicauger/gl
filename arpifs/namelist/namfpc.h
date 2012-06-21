@@ -6,7 +6,7 @@ C     ------------------------------------------------------------------
      S                LFIT2D,LFITP,LFITT,LFITV,LFITS,RFPCORR,
      S                LFPUVDZ,LFPUVKP,NFPCLI,LFPQ,WSXO,WDXO,WCXO,
      S                LSNOWI,LSNOWO,LFPNORM,LTRACEFP,FPBL,RFPMXZ,
-     S                LASQ,
+     S                LASQ,LFPMOIS,
      S                MFP3DF,MFP2DF,MFPPHY,NFP3DF,NFP2DF,NFPPHY,
      S                MFPCFU,MFPXFU,NFPCFU,NFPXFU,
      S                LFPSPLIT,NFPSPLIT

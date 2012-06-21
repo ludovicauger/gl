@@ -38,13 +38,15 @@
 !        Modified : 93-04-13 L.Labbe (call of SUOROG)
 !        Modified : 94-07-28 J.N. Thepaut (read of surface fields)
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
+!        Modified : 98-01    T.Bergot (traj. at lower trunc. : NTLMAX)
 !     ------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : NSTART   ,NSTOP    ,LIOGP5   ,LRPOLE   ,
      &            LTRAJGG  ,LOBSC1
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFPASS   ,
-     &            NPROMA   ,NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
+     &            NPROMA   ,NFLSUR   ,NS3D     ,NS2D     ,NSMAX    ,
+     &            NFLEVL   
       USE YOMDPHY  , ONLY : NGPP     ,NVPD     ,NGP5
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2    ,
      &            SP7A3    ,SP7A2    ,SP5OR
@@ -58,10 +60,12 @@
      &            NSLBR
       USE YOMVRTL  , ONLY : LTRJPR
       USE YOMGP5B  , ONLY : NLENGP5B ,GP5BUF   ,NSTAGP5B
-      USE YOMRINC  , ONLY : NTLPLEN
+      USE YOMRINC  , ONLY : NTLPLEN  ,NTLPEC2  ,NTLMAX   ,NTLEFRE
       USE PTRGP5   , ONLY : MGP5
       USE PTRGPD5  , ONLY : MGPD5    ,MVFZ0F5  ,MVFALBF5 ,MVFEMISF5,
      &            MVFITM5  ,MVFVEG5
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMLAP   , ONLY : NATLM0   ,NSPINDX
 
       IMPLICIT LOGICAL(L)
       CHARACTER CDCONF*1
@@ -69,8 +73,11 @@
       CHARACTER CLUPTRA*2
       CHARACTER CLFN*128
       REAL ZGP5(NPROMA,NGP5)
-      REAL ZBUF(((NS3D*NSPEC2*NFLSUR+NS2D*NSPEC2+
+      REAL ZBUF(((NS3D*NTLPEC2*NFLSUR+NS2D*NTLPEC2+
      &           NTLPLEN-1)/512+1)*512)
+      REAL ZSPA3(NFLSUR,NTLPEC2,NS3D)
+      REAL ZSPA2(NTLPEC2,NS2D)
+      INTEGER ITLPINDX(NTLEFRE)
       INTEGER LOC
 
       INTERFACE
@@ -84,7 +91,7 @@
 !*       0.1   DEFINE LENGTH OF BUFFER.
 !              ------------------------
 
-      IBLEN=((NS3D*NSPEC2*NFLSUR+NS2D*NSPEC2+
+      IBLEN=((NS3D*NTLPEC2*NFLSUR+NS2D*NTLPEC2+
      &           NTLPLEN-1)/512+1)*512
 
 !     ------------------------------------------------------------------
@@ -114,27 +121,107 @@
 !*       3.    COPY AND UNPACK SPECTRAL DATA
 !              -----------------------------
 
+!  3.1 init
+
+      IF (LTRREF) THEN 
+        SP7A3(:,:,:)=0.
+	SP7A2(:,:)=0.
+      ELSEIF(LOBSC1) THEN
+        SPA3(:,:,:)=0.
+	SPA2(:,:)=0
+      ELSE
+        SP5A3(:,:,:)=0.
+        SP5A2(:,:)=0.
+      ENDIF
+
+!  3.2 copy / unpack
 
       IPACK=NPCKFTR
       IEXPB=NEXPBTR
       ISTA=1
-      IWRDS=(NS3D-NFPASS)*NSPEC2*NFLSUR
-      IF(LTRREF) THEN
-        CALL EMPTB(IWRDS,SP7A3,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
-      ELSEIF(LOBSC1) THEN
-        CALL EMPTB(IWRDS,SPA3,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
-      ELSE
-        CALL EMPTB(IWRDS,SP5A3,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
-      ENDIF
-      IWRDS=NS2D*NSPEC2
-      IF(LTRREF) THEN
-        CALL EMPTB(IWRDS,SP7A2,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
-      ELSEIF(LOBSC1) THEN
-        CALL EMPTB(IWRDS,SPA2,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
-      ELSE
-        CALL EMPTB(IWRDS,SP5A2,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
-      ENDIF
+      IF (NTLMAX.EQ.NSMAX) THEN
 
+!  cas non troncque
+
+        WRITE(NULOUT,*) 'RDTRA : TRAJ NON TRONCQUE'
+        IWRDS=(NS3D-NFPASS)*NTLPEC2*NFLSUR
+        IF(LTRREF) THEN
+          CALL EMPTB(IWRDS,SP7A3,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
+        ELSEIF(LOBSC1) THEN
+          CALL EMPTB(IWRDS,SPA3,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
+        ELSE
+          CALL EMPTB(IWRDS,SP5A3,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
+        ENDIF
+        IWRDS=NS2D*NTLPEC2
+        IF(LTRREF) THEN
+          CALL EMPTB(IWRDS,SP7A2,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
+        ELSEIF(LOBSC1) THEN
+          CALL EMPTB(IWRDS,SPA2,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
+        ELSE
+          CALL EMPTB(IWRDS,SP5A2,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
+        ENDIF
+
+      ELSEIF (NTLMAX.LT.NSMAX) THEN
+
+!  cas troncque
+
+        WRITE(NULOUT,*) 'RDTRA : TRAJ TRONCQUE  :',NTLMAX
+	IWRDS=(NS3D-NFPASS)*NTLPEC2*NFLSUR
+	CALL EMPTB(IWRDS,ZSPA3,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
+	IWRDS=NS2D*NTLPEC2
+	CALL EMPTB(IWRDS,ZSPA2,ZBUF,IBLEN,ISTA,IPACK,IEXPB)     
+
+	I=0
+	DO JN=0,NTLMAX
+	  DO JM=-JN,JN
+	    I=I+1
+	    IF (JM.LT.0) THEN
+              ITLPINDX(I)=NATLM0(ABS(JM))+(JN-ABS(JM))*2+1
+            ELSE
+	       ITLPINDX(I)=NATLM0(JM)+(JN-JM)*2
+            ENDIF
+          ENDDO
+        ENDDO
+
+        DO JVAR=1,NS3D-NFPASS
+	  DO JLEV=1,NFLEVL
+            DO JNM=1,NTLEFRE
+              ITL=ITLPINDX(JNM)
+              INM=NSPINDX(JNM)
+              IF (LTRREF) THEN
+                SP7A3(JLEV,INM,JVAR)=ZSPA3(JLEV,ITL,JVAR)
+              ELSEIF (LOBSC1) THEN
+                SPA3(JLEV,INM,JVAR)=ZSPA3(JLEV,ITL,JVAR)
+              ELSE
+                SP5A3(JLEV,INM,JVAR)=ZSPA3(JLEV,ITL,JVAR)
+              ENDIF
+            ENDDO
+          ENDDO
+        ENDDO
+
+	 DO JVAR=1,NS2D
+           DO JNM=1,NTLEFRE
+             ITL=ITLPINDX(JNM)
+             INM=NSPINDX(JNM)
+             IF (LTRREF) THEN
+               SP7A2(INM,JVAR)=ZSPA2(ITL,JVAR)
+             ELSEIF (LOBSC1) THEN
+               SPA2(INM,JVAR)=ZSPA2(ITL,JVAR)
+             ELSE
+               SP5A2(INM,JVAR)=ZSPA2(ITL,JVAR)
+             ENDIF
+           ENDDO
+         ENDDO
+
+       ELSE
+
+!  erreur
+
+	WRITE(NULOUT,*) 'RDTRA : ABORT!! TRUNC MODEL < TRUNC TRAJ'
+	WRITE(NULOUT,*) 'CAS NON PREVU! NSMAX=',NSMAX,'  NTLMAX=',NTLMAX
+	CALL FLUSH(NULOUT)
+	CALL ABOR1('RDTRA')
+      ENDIF
 !     ------------------------------------------------------------------
 
 !*       4.    COPY AND PACK SURFACE DATA

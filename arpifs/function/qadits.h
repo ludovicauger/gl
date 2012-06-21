@@ -46,9 +46,9 @@ C     ---------------------------------
      s                               + SIN(PLA2+PLA1)*(1.-PCOLO))
 c fonctions mises en FUNCTION (f90 - cy13r6 - 06/95), puis (cy14 - 08/95)
 c integrees dans le code (CATRMA et CACOVA) pour en diminuer le cout :
-c     CACO1T(PLA1,PLO1,PLA2,PLO2,PSINUS) = CVMGT
+c     CACO1T(PLA1,PLO1,PLA2,PLO2,PSINUS) = MERGE
 c    s    ( CACON(PLA2,SIN(PLO2-PLO1))/PSINUS , 1. , PSINUS.GE.1.E-10 )
-c     CASI1T(PLA1,PLO1,PLA2,PLO2,PSINUS) = CVMGT
+c     CASI1T(PLA1,PLO1,PLA2,PLO2,PSINUS) = MERGE
 c    s ( CASI1N(PLA1,PLA2,COS(PLO2-PLO1))/PSINUS ,
 c    s    0. , PSINUS.GE.1.E-10 )
 c fonctions non reconstruites (f90) car inutilisees :
@@ -63,9 +63,9 @@ C ---------------------------------
      s                               + SIN(PLA2+PLA1)*(PCOLO-1.))
 c fonctions mises en FUNCTION (f90 - cy13r6 - 06/95), puis (cy14 - 08/95)
 c integrees dans le code (CATRMA et CACOVA) pour en diminuer le cout :
-c     CACO2T(PLA1,PLO1,PLA2,PLO2,PSINUS) = CVMGT
+c     CACO2T(PLA1,PLO1,PLA2,PLO2,PSINUS) = MERGE
 c    s    ( CACON(PLA1,SIN(PLO2-PLO1))/PSINUS , 1. , PSINUS.GE.1.E-10 )
-c     CASI2T(PLA1,PLO1,PLA2,PLO2,PSINUS) = CVMGT
+c     CASI2T(PLA1,PLO1,PLA2,PLO2,PSINUS) = MERGE
 c    s ( CASI2N(PLA1,PLA2,COS(PLO2-PLO1))/PSINUS ,
 c    s    0. , PSINUS.GE.1.E-10 )
 c fonctions non reconstruites (f90) car inutilisees :

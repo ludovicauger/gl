@@ -7,7 +7,6 @@
       USE QAGPSF   , ONLY : RSGHUM   ,RCAPER   ,RSGPHI   ,RSGSST
       USE QAPDGU   , ONLY : NBPOINT  ,RMOY1    ,RMOY2    ,RMIN     ,
      &            RMAX     ,RPLACE
-      USE QACVEG   , ONLY : RINCW    ,RBIAT    ,RBIAH
 
 #ifdef DOC
 
@@ -72,9 +71,6 @@
       IF (ALLOCATED(NVERT  )) DEALLOCATE(NVERT  )
       IF (ALLOCATED(QVALH  )) DEALLOCATE(QVALH  )
       IF (ALLOCATED(QVBH   )) DEALLOCATE(QVBH   )
-      IF (ALLOCATED(RBIAT  )) DEALLOCATE(RBIAT  )
-      IF (ALLOCATED(RBIAH  )) DEALLOCATE(RBIAH  )
-      IF (ALLOCATED(RINCW  )) DEALLOCATE(RINCW  )
 
 !     ------------------------------------------------------------------
       RETURN

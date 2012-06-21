@@ -36,7 +36,7 @@
       USE YOMDIM   , ONLY : NFLEVG   ,NFLSA    ,NFLEN    ,LGPL     ,
      &            LGPI     ,LGPA     ,LGPO3    ,LSPL     ,LSPI     ,LSPA
       USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LVENIN   ,LSPRT    ,
-     &            LNHDYN   ,LRPLANE  ,LSIDG    ,LRFRIC
+     &            LNHDYN   ,LRPLANE  ,LSIDG    ,LRFRIC   ,LRUBC
       USE YOMCT3   , ONLY : NSTEP
       USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD     ,
      &            RKAPPA
@@ -774,12 +774,12 @@
 !              ------------------------------------------------------
 
       CALL LATTES(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN
-     &           ,NLOSP,NVLAG,LNHDYN,PDT,ZDT,ZBDT,XIDT
+     &           ,NLOSP,NVLAG,LNHDYN,LRUBC,PDT,ZDT,ZBDT,XIDT
      &           ,RCMSLP0,RTSUR,VP00,RD
      &           ,NSTEP,LTWOTL,LVENIN
      &           ,NODEC,ZESGP,ZESGM,ZESGA,ZESAP,ZESAM,ZESAA
      &           ,VDELB,POROG,POROGL,POROGM
-     &           ,ZSDIV0,ZSDIV9,PEVEL,PDELP0,PRES0,PRES9
+     &           ,ZSDIV0,ZSDIV9,PEVEL,PEVT,PDELP0,PRES0,PRES9
      &           ,PUT0,PVT0,PVIDT0,PSPT0,PSPT0L,PSPT0M,PSPT9
      &           ,PSPNLT9,PCL0,PX0,PCL9,PX9,PCL99,PX99,PSPT1,PSPSI
      &           )

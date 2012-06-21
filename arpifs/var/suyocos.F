@@ -27,12 +27,14 @@
 !        Modified by D. Vasiljevic: 90-11-21
 !        Modified by W. HECKLEY   : 91-02-20
 !        Modified by J.N Thepaut  : 91-02-15
+!        Modified by F. Veerse    : 97-12-10 Setup for LGUESS=.F.
 !     ------------------------------------------------------------------
 
       USE YOMCOS   , ONLY : NGMCOS   ,NJSPACE  ,NGSJCPNT ,NGSJGPNT ,
      &            NGSJOPNT ,NGSVRPNT ,NGSDVPNT ,NGSTTPNT ,NGSQQPNT ,
      &            NGSPSPNT ,NGSUUPNT ,NGSVVPNT ,NGSX1PNT ,NGSX2PNT ,
      &            NGSX3PNT
+      USE YOMCT0   , ONLY : LGUESS
 
       IMPLICIT LOGICAL(L)
 #include "namcos.h"
@@ -97,11 +99,19 @@
 
 !*       4.2   JG NGMCOS ENTRIES
 
-      NGMCOS  (NGSJGPNT,NGSVRPNT) = NJSPACE  ( 3)
-      NGMCOS  (NGSJGPNT,NGSDVPNT) = NJSPACE  ( 3)
-      NGMCOS  (NGSJGPNT,NGSTTPNT) = NJSPACE  ( 3)
-      NGMCOS  (NGSJGPNT,NGSQQPNT) = NJSPACE  ( 3)
-      NGMCOS  (NGSJGPNT,NGSPSPNT) = NJSPACE  ( 3)
+      IF (LGUESS) THEN
+        NGMCOS  (NGSJGPNT,NGSVRPNT) = NJSPACE  ( 3)
+        NGMCOS  (NGSJGPNT,NGSDVPNT) = NJSPACE  ( 3)
+        NGMCOS  (NGSJGPNT,NGSTTPNT) = NJSPACE  ( 3)
+        NGMCOS  (NGSJGPNT,NGSQQPNT) = NJSPACE  ( 3)
+        NGMCOS  (NGSJGPNT,NGSPSPNT) = NJSPACE  ( 3)
+      ELSE
+        NGMCOS  (NGSJGPNT,NGSVRPNT) = NJSPACE  ( 1)
+        NGMCOS  (NGSJGPNT,NGSDVPNT) = NJSPACE  ( 1)
+        NGMCOS  (NGSJGPNT,NGSTTPNT) = NJSPACE  ( 1)
+        NGMCOS  (NGSJGPNT,NGSQQPNT) = NJSPACE  ( 1)
+        NGMCOS  (NGSJGPNT,NGSPSPNT) = NJSPACE  ( 1)
+      ENDIF
       NGMCOS  (NGSJGPNT,NGSUUPNT) = NJSPACE  ( 1)
       NGMCOS  (NGSJGPNT,NGSVVPNT) = NJSPACE  ( 1)
       NGMCOS  (NGSJGPNT,NGSX1PNT) = NJSPACE  ( 1)

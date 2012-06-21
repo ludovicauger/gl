@@ -48,6 +48,7 @@
 !         M. DEQUE  JAN 95 .
 !        Modified : 95-12-22 M.Hamrud    Change of ZPR etc. layout
 !        Modified : 96-06-13 M. Deque    reordering of spectral arrays
+!        Modified : 98-02-13 M. Deque    adding ice in the soil and NDGSA>0
 
 
 
@@ -64,7 +65,7 @@
 
       IMPLICIT LOGICAL(L)
 
-      PARAMETER (JPNCS=5,JPNCP=12,JPLDAT=11)
+      PARAMETER (JPNCS=5,JPNCP=13,JPLDAT=11)
 
 !     JPNCS : Number of fields in the stratospheric climatology
 !     JPNCP : Number of surface fields in the restart
@@ -89,7 +90,9 @@
 !     1. SET FA VALUES.
 !        --------------
 
-
+      IF(NDGSA.LT.0)THEN
+        CALL ABOR1('ERROR: NDGSA<0 IN INRESS2 ; USE LSLAG=.F.')
+      ENDIF
       ZO3MIN=1.E-9
       IREP=0
       INBARI=0
@@ -117,6 +120,7 @@
       CLPRER(10)='SURF'
       CLPRER(11)='LEV3'
       CLPRER(12)='LEV4'
+      CLPRER(13)='PROF'
 
       CLSUFR(1)='PRESSION'
       CLSUFR(2)='SURFGEOPOTEN'
@@ -130,6 +134,7 @@
       CLSUFR(10)='DENSIT.NEIGE'
       CLSUFR(11)='TEMPERATURE'
       CLSUFR(12)='TEMPERATURE'
+      CLSUFR(13)='RESERV.GLACE'
 
       CLSUFR(JPNCP+1)='FONC.COURANT'
       CLSUFR(JPNCP+2)='POT.VITESSE'

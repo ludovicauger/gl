@@ -13,6 +13,7 @@
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMOP    , ONLY : CFNPL    ,CFNISH
+      USE YOMFPC   , ONLY : LFPMOIS
 
 #ifdef DOC
 
@@ -63,6 +64,7 @@
 !     Modifications.
 !     --------------
 !        ORIGINAL : 97-11-17
+!    R. El Khatib : 98-02-26 : NFPMOIS
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -73,6 +75,8 @@
 
       REAL ZGEMU(NDGSAG:NDGENG)
       CHARACTER CLSTTU*7, CLFN*200, CLLEC*16, CLIDEN*16  
+      CHARACTER CLLEC2*16
+      INTEGER IDATES(11)
 
 
 #include "fcttim.h"
@@ -177,7 +181,34 @@
       IAN=NCCAA(NINDAT)
       IJOUR=NDD(NINDAT)
 
-      IF (KFILE.EQ.10.OR.KFILE.EQ.19) THEN
+      IF (KFILE.EQ.10) THEN
+!       Tests for climatology files of post-processing
+        WRITE(NULOUT,*)
+     &   ' YOU READ CLIMATOLOGY FOR THE MONTH : ',KDATE(2)
+        IF (LFPMOIS) THEN
+          IUNTIN=NINISH
+          CLLEC2='CADRE LECTURE   '
+          INBARI=0
+          CALL FAITOU(IREP,IUNTIN,.TRUE.,CFNISH,'OLD',.TRUE.,
+     &     .TRUE.,1,1,INBARI,CLLEC2)
+          CALL LFIMST(IREP,IUNTIN,.FALSE.)
+          CALL FADIES(IREP,IUNTIN,IDATES)
+          CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
+          WRITE(NULOUT,*) ' MONTH OF THE FILE : ',IDATES(2)
+          IF (KDATE(2).NE.IDATES(2)) THEN
+            WRITE(NULOUT,*)
+     &       'SOURCE CLIM. AND INITIAL FILE DISAGREE ON MONTH'
+             CALL ABOR1('OPENFA : ABOR1 CALLED')
+           ENDIF
+        ELSE
+          WRITE(NULOUT,*) ' MONTH OF THE MODEL : ',IMOI
+          IF (KDATE(2).NE.IMOI) THEN
+              WRITE(NULOUT,*)
+     &        'SOURCE CLIMATOLOGY AND MODEL DISAGREE ON MONTH'
+              CALL ABOR1('OPENFA : ABOR1 CALLED')
+          ENDIF
+        ENDIF   
+      ELSEIF (KFILE.EQ.19) THEN
 !       Minimum tests for climatology files
         IF (KDATE(2).NE.IMOI) THEN
           WRITE(NULOUT,*)

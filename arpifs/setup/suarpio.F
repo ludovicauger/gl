@@ -73,7 +73,7 @@
       ELSEIF (KIND.EQ.2 .AND. LLFRSTOUT) THEN   ! OUTPUT
 
         IF (LSPLITOUT) THEN
-          NSTROUT = NPROC
+           CALL ABOR1('LSPLITOUT NOT IMPLEMENTED')
         ELSE
           NSTROUT = 1
         ENDIF

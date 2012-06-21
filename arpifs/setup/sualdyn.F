@@ -16,7 +16,9 @@
      &            SIHEG    ,SIHEG2   ,SITRICA  ,SITRICB  ,SITRICC  ,
      &            SIRUB    ,S2ETA    ,RCUDWL   ,RCUDWM
       USE YOMFHD   , ONLY : RFHDVR   ,RFHDDV   ,RFHDT    ,RFHDQ    ,
-     &            RFHDSV   ,RSCR     ,RFDAL
+     &            RFHDSV   ,RSCR     ,RSCRV    ,RSCRT    ,
+     &            RSCRQ    ,RSCRS    ,RFDAL    ,RFVAL    ,
+     &            RFTAL    ,RFQAL    ,RFSAL
 
 #ifdef DOC
 
@@ -58,7 +60,8 @@
 !        M. Hortal: 96-05-16 Terms for new thermodynamic equation
 !        C. TEMPERTON (MAY 1996): new semi-implicit solver
 !        Modified OCT 1996 by K. YESSAD: removal of variable uncentering.
-!        M. TOLSTYKH (OCTOBER 1996): Fourier space horizontal fiddusion
+!        M. TOLSTYKH (OCTOBER 1996): Fourier space horizontal diffusion
+!        M. TOLSTYKH (December 1997): Bug correction for Fourier diffusion
 !     ------------------------------------------------------------------
 
 #endif
@@ -144,15 +147,33 @@
         IF(LLP)WRITE(IU,9) 'RFHDDV ',SIZE(RFHDDV),SHAPE(RFHDDV)
         ALLOCATE(RSCR(0:NDGL+1))
         IF(LLP)WRITE(IU,9) 'RSCR   ',SIZE(RSCR),SHAPE(RSCR)
+        ALLOCATE(RSCRV(0:NDGL+1))
+        IF(LLP)WRITE(IU,9) 'RSCRV  ',SIZE(RSCRV),SHAPE(RSCRV)
         ALLOCATE(RFDAL(9,0:NDGL+1,0:NSMAX))
         IF(LLP)WRITE(IU,9) 'RFDAL  ',SIZE(RFDAL),SHAPE(RFDAL)
+        ALLOCATE(RFVAL(9,0:NDGL+1,0:NSMAX))
+        IF(LLP)WRITE(IU,9) 'RFVAL  ',SIZE(RFVAL),SHAPE(RFVAL)
+        ALLOCATE(RSCRT(0:NDGL+1))
+        IF(LLP)WRITE(IU,9) 'RSCRT  ',SIZE(RSCRT),SHAPE(RSCRT)
+        ALLOCATE(RSCRQ(0:NDGL+1))
+        IF(LLP)WRITE(IU,9) 'RSCRQ  ',SIZE(RSCRQ),SHAPE(RSCRQ)
+        ALLOCATE(RSCRS(0:NDGL+1))
+        IF(LLP)WRITE(IU,9) 'RSCRS  ',SIZE(RSCRS),SHAPE(RSCRS)
+        ALLOCATE(RFHDT(NFLEVL))
+        IF(LLP)WRITE(IU,9) 'RFHDT  ',SIZE(RFHDT),SHAPE(RFHDT)
+        ALLOCATE(RFHDQ(NFLEVL))
+        IF(LLP)WRITE(IU,9) 'RFHDQ  ',SIZE(RFHDQ),SHAPE(RFHDQ)
+        ALLOCATE(RFHDSV(NFLEVL))
+        IF(LLP)WRITE(IU,9) 'RFHDSV ',SIZE(RFHDSV),SHAPE(RFHDSV)
         IF (NFLEVG.GT.1) THEN
-          ALLOCATE(RFHDT(NFLEVL))
-          IF(LLP)WRITE(IU,9) 'RFHDT  ',SIZE(RFHDT),SHAPE(RFHDT)
-          ALLOCATE(RFHDQ(NFLEVL))
-          IF(LLP)WRITE(IU,9) 'RFHDQ  ',SIZE(RFHDQ),SHAPE(RFHDQ)
-          ALLOCATE(RFHDSV(NFLEVL))
-          IF(LLP)WRITE(IU,9) 'RFHDSV ',SIZE(RFHDSV),SHAPE(RFHDSV)
+          ALLOCATE(RFTAL(9,0:NDGL+1,0:NSMAX))
+          IF(LLP)WRITE(IU,9) 'RFTAL  ',SIZE(RFTAL),SHAPE(RFTAL)
+          ALLOCATE(RFQAL(9,0:NDGL+1,0:NSMAX))
+          IF(LLP)WRITE(IU,9) 'RFQAL  ',SIZE(RFQAL),SHAPE(RFQAL)
+          IF (NFPASS.GT.0) THEN
+            ALLOCATE(RFSAL(9,0:NDGL+1,0:NSMAX))
+            IF(LLP)WRITE(IU,9) 'RFSAL  ',SIZE(RFSAL),SHAPE(RFSAL)
+          ENDIF
         ENDIF
       ENDIF
       ALLOCATE(RDIVOR(NFLEVL,0:NSMAX))
@@ -177,7 +198,7 @@
           IF(LLP)WRITE(IU,9) 'RDUPD    ',SIZE(RDUPD),SHAPE(RDUPD)
           ALLOCATE(RDUVD(NFLEVL,0:NSMAX))
           IF(LLP)WRITE(IU,9) 'RDUVD    ',SIZE(RDUVD),SHAPE(RDUVD)
-        ENDIF  
+        ENDIF
       ENDIF
       ALLOCATE(RCORDIT(NFLEVG))
       IF(LLP)WRITE(IU,9) 'RCORDIT  ',SIZE(RCORDIT),SHAPE(RCORDIT)
@@ -186,11 +207,11 @@
       ALLOCATE(RCORDIF(NFLEVG))
       IF(LLP)WRITE(IU,9) 'RCORDIF  ',SIZE(RCORDIF),SHAPE(RCORDIF)
 
-! RAYLEIGH FRICTION:
+!     RAYLEIGH FRICTION:
       IF(LRFRIC) THEN
         ALLOCATE(RKRF(NFLEVG))
         IF(LLP)WRITE(IU,9) 'RKRF   ',SIZE(RKRF),SHAPE(RKRF)
-      ENDIF         
+      ENDIF
 
 !     Weights for CUD-5 derivatives.
       IF (LSLAG.AND.LCUD) THEN
@@ -202,7 +223,7 @@
 
 
 !     ------------------------------------------------------------------
- 9    FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)     
+ 9    FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
       RETURN
       END SUBROUTINE SUALDYN

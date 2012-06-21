@@ -81,6 +81,8 @@
 
       IMPLICIT LOGICAL (L)
 
+      INTEGER (KIND=8) :: IVAR=1
+
 !        1. COMPUTATION OF ORDERS.
 !        -------------------------
 
@@ -138,7 +140,8 @@
       PHDIRPD =ZHDIRVOR
 
       IF ((PSTRET-1.).GE.1.E-14) THEN
-        ZHDURDIV=REAL(MAX(1,NINT(1./(ZCODIV*ZSHU*ZRADU))))
+cvj     ZHDURDIV=REAL(MAX(1,NINT(1./(ZCODIV*ZSHU*ZRADU))))
+        ZHDURDIV=REAL(MAX(IVAR,NINT(1./(ZCODIV*ZSHU*ZRADU),8)))
         ZHDURVOR=ZCODIV*ZHDURDIV
       ELSE
         ZHDURDIV=0.

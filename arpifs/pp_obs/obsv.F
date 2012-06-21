@@ -32,13 +32,16 @@
 !     ERIK ANDERSSON:  96-02-01 Incorporating Scat in SURFACEO
 !     ERIK ANDERSSON:  96-02-13 Diagnostic print of GOM arrays
 !     Mike Fisher:     96-05-10 Leave FJO untouched if config == 'AD'
+!     F. Veerse :      97-12-04 No call to SUOBAREA at low-resolution
+!                               for DMN 4D-Var
 !-----------------------------------------------------------------------
 
       USE PARDIMO  , ONLY : JPXVAR
       USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR2  ,NULERR
       USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,LMLTSK   ,LMLTTH   ,
-     &            LCANARI
+     &            LCANARI, NSTOP
+      USE YOMCT0B  , ONLY : LECMWF
       USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP   ,NDEPLIST
       USE YOMCOSJO , ONLY : NVAR
       USE YOMCOSJO1, ONLY : FJO
@@ -99,7 +102,8 @@
 !*    0.1  SET UP CMA 'AREA' PARAMETER
 !*        'AREA' COULD DEPEND ON Ts, SO THIS HAS TO BE DONE AFTER HOR4
 
-      IF(NSIM4D.EQ.0.AND..NOT.LCANARI) THEN
+      IF(NSIM4D.EQ.0.AND..NOT.LCANARI
+     &  .AND.(LECMWF.OR.NCONF.NE.131.OR.NSTOP.EQ.0)) THEN
         CALL SUOBAREA
       ENDIF
 

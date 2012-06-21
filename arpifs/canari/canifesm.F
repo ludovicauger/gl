@@ -32,7 +32,7 @@
 
       WRITE(NULOUT,'(/,'' REMPLISSAGE FICHIER STATISTIQUE ANALYSE'')')
       WRITE(NULOUT,'('' --> alimentation par ecart-types'',
-     &              '' d erreur du guess'')')
+     &               '' d erreur du guess'')')
 
 !*    1.1.  Passage des champs d'ecart-type dans l'espace spectral
 

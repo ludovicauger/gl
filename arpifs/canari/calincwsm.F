@@ -2,7 +2,7 @@
 !****--------------------------------------------------------------------------
 !****   CALINCWSM : LECTURE DES INCREMENTS DE CONTENU EN EAU DU SOL
 !****   ---------   
-!****   Auteur :       D. GIARD 09/96
+!****     Auteur :      D. GIARD 09/96
 !****--------------------------------------------------------------------------
 
 !  BUT : LECTURE DES INCREMENTS PRECEDENTS DE CONTENU EN EAU DU SOL
@@ -16,26 +16,33 @@
 
 !  MODIFICATIONS :
 !  -------------
-!     E. BAZILE  01/97  Lecture du biais moyen de temperature et d'humidite
+!     E. BAZILE   01/97  Lecture du biais moyen de temperature et d'humidite
+!     F.Taillefer 02/98  utilisation GPPBUF pour stocker les champs lus
 !****--------------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NFLEV    ,NSMAX
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LRPOLE   ,LELAM
+      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LRPOLE   ,LELAM    ,
+     &            LIOGPP
+      USE YOMDPHY  , ONLY : NGP      ,NVCAN
       USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,
-     &            NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
+     &            NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,
+     &            VP00
       USE YOMOP    , ONLY : CNMCA
       USE YOMDAG   , ONLY : NDATGU   ,NRESGU
-      USE QACVEG   , ONLY : CINCW    ,RINCW    ,RBIAT    ,RBIAH    ,
-     &            NLISSEW
+      USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
+      USE YOMIOS   , ONLY : NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,
+     &            NEXPBGP
+      USE YOMPHYDS , ONLY : CCANRI   ,NFLDPTP
+      USE QACVEG   , ONLY : NLISSEW
+      USE PTRGP0   , ONLY : MCANRI0
 
       IMPLICIT LOGICAL (L)
 
-
       INTEGER IDATEF(11)
-      CHARACTER CLNOMF*16,CLSUFF*4,CLNOM*12,CLMESS(3)*40
-      REAL ZREAL(NDLON*(NDGL+2))
+      CHARACTER CLNOMF*16,CLMESS(3)*40
+      REAL ZREAL(NDLON*(NDGL+2),5)
 
 !**----------------------------------------------------------------------------
 !**   1.    Initialisations.
@@ -46,15 +53,22 @@
       ILEN = 0
       IPOS = 0
       IUNIT= 64 
+      ZREAL(:,:)=0.
 
       LLFILE=.FALSE.
       LLPOLE=.FALSE.
 
       CLNOMF='ICMSH'//CNMEXP(1:4)//'LISSE  '
-      CLSUFF=CINCW(1)(1:4)
       CLMESS(1)=' CHAMP 1 MANQUANT - PAS DE LISSAGE'
       CLMESS(2)=' CHAMP 2 MANQUANT - PAS DE LISSAGE'
       CLMESS(3)=' CHAMP 3 MANQUANT - PAS DE LISSAGE'
+
+! nombre de champs pour ISBA
+      IFLD=5
+! position dans le buffer GPPBUF parmi les champs speciaux pour CANARI
+      ISBA=NVCAN-IFLD+1
+! adresse dans GPPBUF
+      IBUF=MCANRI0+ISBA-1
 
 !**----------------------------------------------------------------------------
 !**   2.    Ouverture du fichier.
@@ -119,121 +133,65 @@
       NLISSEW=0
 
       DO J = 1 , 3
-        CALL LFINFO(IREP,IUNIT,CINCW(J),ILEN,IPOS)
+        ILEC=ISBA-1+J
+        CALL LFINFO(IREP,IUNIT,CCANRI(ILEC),ILEN,IPOS)
         IF ( ILEN.GT.0 ) THEN
-
           NLISSEW= NLISSEW + 1
-          CALL FACILE(IREP,IUNIT,CLSUFF,0,CINCW(J)(5:16),ZREAL,.FALSE.)
-
-          INDX=0
-          IF ( LLPOLE ) THEN
-            DO JLON = 1 , NLOEN(1)
-              RINCW(JLON,0,J)=ZREAL(JLON)
-            ENDDO
-            INDX=NLOEN(1)
-          ENDIF
-
-          DO JGL = 1 , NDGL
-            DO JLON = 1 , NLOEN(JGL)
-              RINCW(JLON,JGL,J)=ZREAL(INDX+JLON)
-            ENDDO
-            INDX=INDX + NLOEN(JGL)
-          ENDDO
-
-          IF ( LLPOLE ) THEN
-            DO JLON = 1 , NLOEN(NDGL)
-              RINCW(JLON,NDGL+1,J)=ZREAL(INDX+JLON)
-            ENDDO
-          ENDIF
-
+          CALL FACILE(IREP,IUNIT,CCANRI(ILEC)(1:4),0,CCANRI(ILEC)(5:),
+     &                ZREAL(1,J),.FALSE.)
         ELSE
+          IFLD=MAX(1,J-1)
           WRITE(NULOUT,*) CLMESS(J)
-          RETURN
+          GOTO 500
         ENDIF
       ENDDO
 
 !**----------------------------------------------------------------------------
-!**   4.    Lecture de l'increment moyen de temperature
+!**   4.    Lecture de l'increment moyen de temperature.
 !**         -------------------------------------------
 
       WRITE(NULOUT,*) ' LECTURE DE INCREMENT MOYEN DE T2M'
 
-      CLSUFF='SURF'
-      CLNOM='INC.TEMPERAT'
-      CLNOMF='SURFINC.TEMPERAT'
-      CALL LFINFO(IREP,IUNIT,CLNOMF,ILEN,IPOS)
+      ILEC=ILEC+1
+      IND=J+1
+      CALL LFINFO(IREP,IUNIT,CCANRI(ILEC),ILEN,IPOS)
       IF ( ILEN.GT.0 ) THEN
-
-        CALL FACILE(IREP,IUNIT,CLSUFF,0,CLNOM,ZREAL,.FALSE.)
-
-        INDX=0
-        IF ( LLPOLE ) THEN
-          DO JLON = 1 , NLOEN(1)
-            RBIAT(JLON,0)=ZREAL(JLON)
-          ENDDO
-          INDX=NLOEN(1)
-        ENDIF
-
-        DO JGL = 1 , NDGL
-          DO JLON = 1 , NLOEN(JGL)
-            RBIAT(JLON,JGL)=ZREAL(INDX+JLON)
-          ENDDO
-          INDX=INDX + NLOEN(JGL)
-        ENDDO
-
-        IF ( LLPOLE ) THEN
-          DO JLON = 1 , NLOEN(NDGL)
-            RBIAT(JLON,NDGL+1)=ZREAL(INDX+JLON)
-          ENDDO
-        ENDIF
-
+        CALL FACILE(IREP,IUNIT,CCANRI(ILEC)(1:4),0,CCANRI(ILEC)(5:),
+     &              ZREAL(1,IND),.FALSE.)
       ELSE
+        IFLD=IND-1
         WRITE(NULOUT,*) 'PAS INCREMENT DE TEMPERATURE'
-        RETURN
+        GOTO 500
       ENDIF
 
 !**----------------------------------------------------------------------------
-!**   4.    Lecture de l'increment moyen d'humidite
-!**         -------------------------------------------
+!**   4.    Lecture de l'increment moyen d'humidite.
+!**         ---------------------------------------
 
       WRITE(NULOUT,*) ' LECTURE DE INCREMENT MOYEN DE Hu2M'
 
-      CLSUFF='SURF'
-      CLNOM='INC.HUMIDITE'
-      CLNOMF='SURFINC.HUMIDITE'
-      CALL LFINFO(IREP,IUNIT,CLNOMF,ILEN,IPOS)
+      ILEC=ILEC+1
+      IND=J+1
+      CALL LFINFO(IREP,IUNIT,CCANRI(ILEC),ILEN,IPOS)
       IF ( ILEN.GT.0 ) THEN
-
-        CALL FACILE(IREP,IUNIT,CLSUFF,0,CLNOM,ZREAL,.FALSE.)
-
-        INDX=0
-        IF ( LLPOLE ) THEN
-          DO JLON = 1 , NLOEN(1)
-            RBIAH(JLON,0)=ZREAL(JLON)
-          ENDDO
-          INDX=NLOEN(1)
-        ENDIF
-
-        DO JGL = 1 , NDGL
-          DO JLON = 1 , NLOEN(JGL)
-            RBIAH(JLON,JGL)=ZREAL(INDX+JLON)
-          ENDDO
-          INDX=INDX + NLOEN(JGL)
-        ENDDO
-
-        IF ( LLPOLE ) THEN
-          DO JLON = 1 , NLOEN(NDGL)
-            RBIAH(JLON,NDGL+1)=ZREAL(INDX+JLON)
-          ENDDO
-        ENDIF
-
+        CALL FACILE(IREP,IUNIT,CCANRI(ILEC)(1:4),0,CCANRI(ILEC)(5:),
+     &              ZREAL(1,IND),.FALSE.)
       ELSE
+        IFLD=IND-1
         WRITE(NULOUT,*) 'PAS INCREMENT D HUMIDITE'
-        RETURN
+        GOTO 500
       ENDIF
 
 !**----------------------------------------------------------------------------
-      CALL FAIRME(IREP,IUNIT,'UNKNOWN')
+!**   5.    Ecriture dans le buffer des champs point de grille.
+!**         --------------------------------------------------
 
+ 500  CALL FAIRME(IREP,IUNIT,'UNKNOWN')
+
+      CALL INCGPF(IFLD,NGP,NIOGPP,NIOBFGP,NBLIOGP,LIOGPP,
+     &            GPPBUF,NLENGPPB,NSTAGPPB,NFLDPTP,
+     &            IBUF,NPCKFGP,NEXPBGP,ZREAL)
+
+!**----------------------------------------------------------------------------
       RETURN
       END SUBROUTINE CALINCWSM

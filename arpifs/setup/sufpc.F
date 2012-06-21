@@ -19,6 +19,7 @@
      &            LFITP    ,LFITH    ,LFITT    ,LFITV    ,LFITS    ,
      &            LFPUVDZ  ,LFPUVKP  ,LFPQ     ,LSNOWI   ,LSNOWO   ,
      &            LFPNHPD  ,LFPNHVD  ,LFPNHVW  ,RFPCSAB  ,RFPCD2   ,
+     &            NFPMOIS  ,LFPMOIS  ,
      &            LFPNORM  ,LTRACEFP ,LFPCNT   ,LASQ     ,LFPSPLIT
       USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNAMPDS  ,CNAMCDS  ,
      &            CNAMXDS  ,C1NAM3   ,C1NAM2   ,CNFIS    ,CNGFIS   ,
@@ -100,6 +101,7 @@
 !          due to the removal of the 'EQUIVALENCE' instructions in YOMFPC,
 !          removal of the useless variables M1FP3DF,M1FP2DF,M1FPPHY,M1FPCFU,
 !          M1FPXFU. 
+!    R. El Khatib : 98-02-26  NFPMOIS
 !     ------------------------------------------------------------------
 #endif
 
@@ -119,6 +121,8 @@
       LTRACEFP=.FALSE.
       NFPGRIB=2
       NFPGRSP=2
+      NFPMOIS=0
+      LFPMOIS=.FALSE.
       NDOMFP=0
       IF (LFPART2) THEN
         CFPFMT='MODEL'
@@ -628,46 +632,6 @@
         ENDIF
       ENDIF
 !
-      IF (.NOT.LFPART2.AND.NFPCLI.LE.2) THEN  
-        DO J=1,NFPPHY
-          IF(CFPPHY(J).EQ.CNIVEG)THEN
-            IERR=IERR+1
-            WRITE(UNIT=NULOUT,FMT=
-     &          '(''Computation of CNIVEG needs NFPCLI.GE.3'')')
-          ENDIF
-          IF (CFPPHY(J).EQ.CNRSMIN)THEN
-            IERR=IERR+1
-            WRITE(UNIT=NULOUT,FMT=
-     &          '(''Computation of CNRSMIN needs NFPCLI.GE.3'')')
-          ENDIF
-          IF (CFPPHY(J).EQ.CNARG)THEN
-            IERR=IERR+1
-            WRITE(UNIT=NULOUT,FMT=
-     &          '(''Computation of CNARG needs NFPCLI.GE.3'')')
-          ENDIF
-          IF (CFPPHY(J).EQ.CNSAB)THEN
-            IERR=IERR+1
-            WRITE(UNIT=NULOUT,FMT=
-     &          '(''Computation of CNSAB needs NFPCLI.GE.3'')')
-          ENDIF
-          IF (CFPPHY(J).EQ.CND2)THEN
-            IERR=IERR+1
-            WRITE(UNIT=NULOUT,FMT=
-     &          '(''Computation of CND2 needs NFPCLI.GE.3'')')
-          ENDIF
-          IF (CFPPHY(J).EQ.CNLAI)THEN
-            IERR=IERR+1
-            WRITE(UNIT=NULOUT,FMT=
-     &          '(''Computation of CNLAI needs NFPCLI.GE.3'')')
-          ENDIF
-          IF (CFPPHY(J).EQ.CNZ0H)THEN
-            IERR=IERR+1
-            WRITE(UNIT=NULOUT,FMT=
-     &          '(''Computation of CNZ0H needs NFPCLI.GE.3'')')
-          ENDIF
-        ENDDO                        
-      ENDIF
-
       IF (LFPOS.AND..NOT.LFPART2.AND.LARPEGEF) THEN
         CLLEC='CADRE LECTURE   '
         INBARI=0
@@ -790,11 +754,11 @@
       WRITE(UNIT=NULOUT,FMT='('' CFPIDEN = '',A8,'' CFPFMT = '',A7)')
      &    CFPIDEN, CFPFMT
       WRITE(UNIT=NULOUT,FMT='('' LFPNORM = '',L2,'' LTRACEFP = '',L2,
-     &  '' LFPCNT = '',L2,'' LFPBACK = '',L2,
+     &  '' LFPCNT = '',L2,'' LFPBACK = '',L2,'' LFPMOIS = '',L2,
      &  '' NFPGRIB = '',I2,'' LFPSPLIT = '',L2,'' NFPSPLIT = '',I2,
      &  '' LFPNHPD = '',L2,'' LFPNHVD = '',L2,'' LFPNHVW = '',L2)')
-     &     LFPNORM,LTRACEFP,LFPCNT,LFPBACK,NFPGRIB,LFPSPLIT,NFPSPLIT,
-     &     LFPNHPD,LFPNHVD,LFPNHVW
+     &     LFPNORM,LTRACEFP,LFPCNT,LFPBACK,LFPMOIS,NFPGRIB,LFPSPLIT,
+     &     NFPSPLIT,LFPNHPD,LFPNHVD,LFPNHVW
       WRITE(UNIT=NULOUT,FMT='('' LFPSPEC = '',L2,'' LFIT2D = '',L2
      &     ,'' LFITP = '',L2,'' LFITH = '',L2,'' LFITT = '',L2
      &     ,'' LFITV = '',L2,'' LFITS = '',L2,'' NFPCLI = '',I1

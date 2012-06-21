@@ -62,6 +62,7 @@
 !      D. Giard  22/10/1997 : call to INTER6 for SST (one argument suppressed)
 !                             no more interpolation of land-sea mask (for SST)
 !      D. Giard  21/11/1997 : relaxation fields equal to deep ones
+!      E. Bazile 98-03-03 : Use the final land sea mask in INTER10
 
 #endif
  
@@ -83,6 +84,7 @@
      &    ,ZAL((NDGL+2)*NDLON),ZEM((NDGL+2)*NDLON)
      &    ,ZTS((NDGL+2)*NDLON),ZTP((NDGL+2)*NDLON)
      &    ,ZWS((NDGL+2)*NDLON),ZWP((NDGL+2)*NDLON),ZSN((NDGL+2)*NDLON)
+     &    ,ZLSR((NDGL+2)*NDLON)
 !  Geometry
       REAL ZBO(NDGL+1),ZLONG(NDGL),ZMU((NDGL+2)*NDLON),ZSLA(NDGL*NPINT)
      &    ,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL)
@@ -264,6 +266,9 @@
       INIV=0
 !  Land-sea mask
       CALL FACILE(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZLS,LLCOSP)
+      DO J=1,ILENT
+         ZLSR(J)=1.-ZLS(J)
+      END DO
 !  Orography*g (if required for temperature)
       IF (LLRE.OR.LLST) THEN
         CALL FACILE(IREP,INUM,'SURF',INIV,'GEOPOTENTIEL',ZGO,LLCOSP)
@@ -398,7 +403,7 @@
  
       CALL INTER10(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,INJQ,INIQ,
      &             NLOEN(1),ILEN,ZCMP(1,2),ZCMS,ZFLD,ZSLA,ZSLO,ZCLO,
-     &             ZMSK,ZXMP,ZXMP,ZXMS,SMASK)
+     &             ZMSK,ZXMP,ZLSR(IPPO+1),ZXMS,SMASK)
  
       DO J=1,ILENE
         IF (ZLS(IPPO+J).LE.SMASK) THEN
@@ -464,7 +469,7 @@
  
       CALL INTER10(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,INJQ,INIQ,
      &             NLOEN(1),ILEN,ZCMP(1,3),ZCMS,ZFLD,ZSLA,ZSLO,ZCLO,
-     &             ZMSK,ZXMP,ZXMP,ZXMS,SMASK)
+     &             ZMSK,ZXMP,ZLSR(IPPO+1),ZXMS,SMASK)
  
       DO J=1,ILENE
         IF (ZLS(IPPO+J).LE.SMASK) THEN
@@ -530,7 +535,7 @@
  
       CALL INTER10(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,INJQ,INIQ,
      &             NLOEN(1),ILEN,ZCMP(1,4),ZCMS,ZFLD,ZSLA,ZSLO,ZCLO,
-     &             ZMSK,ZXMP,ZXMP,ZXMS,SMASK)
+     &             ZMSK,ZXMP,ZLSR(IPPO+1),ZXMS,SMASK)
  
       DO J=1,ILENE
         IF (ZLS(IPPO+J).LE.SMASK) THEN
@@ -589,7 +594,7 @@
  
       CALL INTER10(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,INJQ,INIQ,
      &             NLOEN(1),ILEN,ZCMP(1,5),ZCMS,ZFLD,ZSLA,ZSLO,ZCLO,
-     &             ZMSK,ZXMP,ZXMP,ZXMS,SMASK)
+     &             ZMSK,ZXMP,ZLSR(IPPO+1),ZXMS,SMASK)
  
       DO J=1,ILENE
         IF (ZLS(IPPO+J).LE.SMASK) THEN
@@ -648,7 +653,7 @@
  
       CALL INTER10(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,INJQ,INIQ,
      &             NLOEN(1),ILEN,ZCMP(1,6),ZCMS,ZFLD,ZSLA,ZSLO,ZCLO,
-     &             ZMSK,ZXMP,ZXMP,ZXMS,SMASK)
+     &             ZMSK,ZXMP,ZLSR(IPPO+1),ZXMS,SMASK)
  
       DO J=1,ILENE
         IF (ZLS(IPPO+J).LE.SMASK) THEN

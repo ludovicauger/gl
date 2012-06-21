@@ -9,18 +9,18 @@
 !**         F. TAILLEFER : le fichier des statistiques assimilees est
 !**            12/10/95    desormais en coordonnees spectrales (et non plus
 !**                        en points de grille).
-!**         D. Giard    : 97-12-15 , call to EREESPESM
-!**         JF. Estrade : 97-11      CANIFE --> CANIFESM et CANIFEDM
+!**         D. Giard     : 97-12-15  call to EREESPE
+!**         JF. Estrade  : 97-11     CANIFE --> CANIFESM et CANIFEDM
+!**         F. Taillefer : 98-02     debugging pour le MP
 !****-----------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSEFRE   ,NSPEC2   ,
-     &            NSPEC2G  ,NFLEVL   ,NDGENL
+      USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   ,NSPEC2G  ,
+     &            NFLEVL
       USE YOMCT0   , ONLY : LELAM
       USE YOMGEM   , ONLY : NBDYSZ
       USE YOMLUN   , ONLY : NULOUT   ,NULASS
-      USE YOMLAP   , ONLY : NSPINDX
-      USE YOMMP    , ONLY : NSTA     ,NONL     ,NBSETSP  ,MYSETB   ,
-     &            MYPROC   ,MYSETA   ,NPTRFLOFF
+      USE YOMMP    , ONLY : NBSETSP  ,MYSETB   ,MYPROC   ,MYSETA   ,
+     &            NPTRLL
       USE YOMOP    , ONLY : NASPIO
       USE YOMMPG   , ONLY : NPOSSP
       USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
@@ -29,9 +29,7 @@
 
       CHARACTER *8 CLTYP(2*NFLEVG)
       INTEGER ILEV(2*NFLEVG)
-      REAL ZCH1(NBDYSZ,NFLEVG), ZECH1(NSPEC2)
-      REAL ZCH2(NBDYSZ,NFLEVG), ZECH2(NSPEC2)
-      REAL ZSCH1(NFLSUR,NSPEC2), ZSCH2(NFLSUR,NSPEC2)
+      REAL ZCH1(NBDYSZ,NFLEVL), ZCH2(NBDYSZ,NFLEVL), ZECH(NSPEC2)
       REAL ZICH1(NFLSUR,NSPEC2), ZICH2(NFLSUR,NSPEC2)
       REAL ZSPECG(NSPEC2G,2*NFLEVG)
 
@@ -41,13 +39,13 @@
 
       WRITE(NULOUT,'(/,'' REMPLISSAGE FICHIER STATISTIQUE ANALYSE'')')
       WRITE(NULOUT,'('' --> alimentation par ecart-types'',
-     &              '' d erreur du guess'')')
+     &               '' d erreur du guess'')')
 
 !*    1.1.  Passage des champs d'ecart-type dans l'espace spectral
 
       IF (MYSETB.EQ.NBSETSP) THEN
 
-        DO JN = 1 , NFLEVG
+        DO JN = 1 , NFLEVL
           DO JPG = 1 , NBDYSZ
             ZCH1(JPG,JN)=RSGPHI(JN,JPG)
             ZCH2(JPG,JN)=RSGHUM(JN,JPG)
@@ -56,68 +54,41 @@
 
         INUML=0
         IF ( .NOT. LELAM ) THEN
-          CALL REESPESM(NFLSUR,NFLEVL,ZICH1,ZCH1)
-          CALL REESPESM(NFLSUR,NFLEVL,ZICH2,ZCH2)
-          DO JLEV = 1 , NFLEVG
-            INUML=INUML+1
-            CLTYP(INUML)='ETPPHI'
-            ILEV(INUML)=JLEV
-            ZECH1(:)=ZICH1(JLEV,:)
-            IF (NASPIO(1,INUML).NE.MYPROC) THEN
-              CALL DIWRSPE(INUML,0,JLEV,NSPEC2,ZECH1)
-            ELSE
-              IND=1
-              DO JSP = NPOSSP(MYSETA) , NPOSSP(MYSETA+1)-1
-                ZSPECG(JSP,INUML)=ZECH1(IND)
-                IND=IND+1
-              ENDDO
-            ENDIF
-            INUML=INUML+1
-            ZECH2(:)=ZICH2(JLEV,:)
-            CLTYP(INUML)='ETPHU'
-            ILEV(INUML)=JLEV
-            IF (NASPIO(1,INUML).NE.MYPROC) THEN
-              CALL DIWRSPE(INUML,0,JLEV,NSPEC2,ZECH2)
-            ELSE
-              IND=1
-              DO JSP = NPOSSP(MYSETA) , NPOSSP(MYSETA+1)-1
-                ZSPECG(JSP,INUML)=ZECH2(IND)
-                IND=IND+1
-              ENDDO
-            ENDIF
-          ENDDO
+          CALL REESPEDM(NFLSUR,NFLEVL,ZICH1,ZCH1)
+          CALL REESPEDM(NFLSUR,NFLEVL,ZICH2,ZCH2)
         ELSE
-          CALL EREESPESM(NFLSUR,NFLEVL,ZSCH1,ZCH1)
-          CALL EREESPESM(NFLSUR,NFLEVL,ZSCH2,ZCH2)
-          DO JLEV = 1 , NFLEVG
-            INUML=INUML+1
-            ZECH1(:)=ZSCH1(JLEV,:)
-            CLTYP(INUML)='ETPPHI'
-            ILEV(INUML)=JLEV
-            IF (NASPIO(1,INUML).NE.MYPROC) THEN
-              CALL DIWRSPE(INUML,0,JLEV,NSPEC2,ZECH1)
-            ELSE
-              IND=1
-              DO JSP = NPOSSP(MYSETA) , NPOSSP(MYSETA+1)-1
-                ZSPECG(JSP,INUML)=ZECH1(IND)
-                IND=IND+1
-              ENDDO
-            ENDIF
-            INUML=INUML+1
-            ZECH2(:)=ZSCH2(JLEV,:)
-            CLTYP(INUML)='ETPHU'
-            ILEV(INUML)=JLEV
-            IF (NASPIO(1,INUML).NE.MYPROC) THEN
-              CALL DIWRSPE(INUML,0,JLEV,NSPEC2,ZECH2)
-            ELSE
-              IND=1
-              DO JSP = NPOSSP(MYSETA) , NPOSSP(MYSETA+1)-1
-                ZSPECG(JSP,INUML)=ZECH2(IND)
-                IND=IND+1
-              ENDDO
-            ENDIF
-          ENDDO
+          CALL EREESPEDM(NFLSUR,NFLEVL,ZICH1,ZCH1)
+          CALL EREESPEDM(NFLSUR,NFLEVL,ZICH2,ZCH2)
         ENDIF
+        DO JLEV = 1 , NFLEVL
+          IJLEVG=NPTRLL(MYSETB)+JLEV-1
+          INUML=INUML+1
+          CLTYP(INUML)='ETPPHI'
+          ILEV(INUML)=IJLEVG
+          ZECH(:)=ZICH1(JLEV,:)
+          IF (NASPIO(1,INUML).NE.MYPROC) THEN
+            CALL DIWRSPE(INUML,0,IJLEVG,NSPEC2,ZECH)
+          ELSE
+            IND=1
+            DO JSP = NPOSSP(MYSETA) , NPOSSP(MYSETA+1)-1
+              ZSPECG(JSP,INUML)=ZECH(IND)
+              IND=IND+1
+            ENDDO
+          ENDIF
+          INUML=INUML+1
+          ZECH(:)=ZICH2(JLEV,:)
+          CLTYP(INUML)='ETPHU'
+          ILEV(INUML)=IJLEVG
+          IF (NASPIO(1,INUML).NE.MYPROC) THEN
+            CALL DIWRSPE(INUML,0,IJLEVG,NSPEC2,ZECH)
+          ELSE
+            IND=1
+            DO JSP = NPOSSP(MYSETA) , NPOSSP(MYSETA+1)-1
+              ZSPECG(JSP,INUML)=ZECH(IND)
+              IND=IND+1
+            ENDDO
+          ENDIF
+        ENDDO
 
       ENDIF
 
@@ -125,11 +96,11 @@
 
 !*    1.2.  Alimentation fichier apres reception des champs
 
-      DO IFLD = 1 , KBSOUT
-        IF (NASPIO(1,IFLD).EQ.MYPROC) THEN
-          CALL DIWRSPE(IFLD,1,ILEV(IFLD),NSPEC2G,ZSPECG(1,IFLD))
-          CALL FAIENC(IREP,NULASS,'S',ILEV(IFLD),CLTYP(IFLD),
-     &                ZSPECG(1,IFLD),.TRUE.)
+      DO JFLD = 1 , KBSOUT
+        IF (NASPIO(1,JFLD).EQ.MYPROC) THEN
+          CALL DIWRSPE(JFLD,1,ILEV(JFLD),NSPEC2G,ZSPECG(1,JFLD))
+          CALL FAIENC(IREP,NULASS,'S',ILEV(JFLD),CLTYP(JFLD),
+     &                ZSPECG(1,JFLD),.TRUE.)
         ENDIF
       ENDDO
 

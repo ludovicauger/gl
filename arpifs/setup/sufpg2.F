@@ -4,7 +4,7 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : LELAM    ,LRPLANE
       USE YOMDIM   , ONLY : NDGSAG   ,NDGENG   ,NDLSUR   ,NDGUN    ,
-     &            NDGUX    ,NDLUN    ,NDLUX
+     &            NDGUX    ,NDLUN    ,NDLUX    ,NDGLG
       USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM
       USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,
      &            RLONW    ,RLONE    ,NFPLUN   ,NFPLUX   ,NFPGUN   ,
@@ -13,12 +13,14 @@
      &            NFPTTYP  ,NFPROTEQ ,NFPSOTRP ,NFPGIV0  ,FPMUCEN  ,
      &            FPLOCEN  ,FPSTRET  ,FPBETA   ,FPLONR   ,FPLATR   ,
      &            FPLON0   ,FPLAT0   ,FPRPK    ,LFPOSHOR
-      USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET
+      USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,
+     &            NLOENG   ,NGPTOTG
       USE YOMCST   , ONLY : RPI      ,RA
       USE YEMGEO   , ONLY : NROTEQ   ,NSOTRP   ,NGIV0    ,ERPK     ,
      &            ELONR    ,ELATR    ,ELON1    ,ELAT1    ,ELON2    ,
      &            ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,
      &            EBETA
+      USE YOMLEG   , ONLY : RMU
 
 #ifdef DOC
 !**** *SUFPG2*  - INITIALIZE OUTPUT GEOMETRY ARRAYS (Full-POS)
@@ -112,6 +114,7 @@
       REAL, ALLOCATABLE :: ZFPNX2(:), ZFPNY2(:), ZFPNX1(:), ZFPNY1(:)
       REAL, ALLOCATABLE :: ZMGELAM(:,:), ZMGELAT(:,:), ZMGM(:,:) 
       REAL, ALLOCATABLE :: ZMGENORX(:,:), ZMGENORY(:,:), ZWORK(:)
+      REAL, ALLOCATABLE :: ZZLA(:), ZZLO(:)
 
 !-----------------------------------------------------------------------
 
@@ -614,13 +617,67 @@
 !*       5. COMPOSE ROTATION AND OUTPUT MAP FACTOR IF GAUSSIAN GRID IN OUTPUT
 !           -----------------------------------------------------------------
 
-        IF ((CFPFMT.EQ.'GAUSS').OR.
-     &      (CFPFMT.EQ.'MODEL'.AND..NOT.LELAM)) THEN
-          DO J = 1, KFPRGP
-            PFPNORX(J)=PFPNORX(J)/PFPGM(J)
-            PFPNORY(J)=PFPNORY(J)/PFPGM(J)
+      IF((CFPFMT.EQ.'GAUSS').OR.(CFPFMT.EQ.'MODEL'.AND..NOT.LELAM))THEN
+        DO J = 1, KFPRGP
+          PFPNORX(J)=PFPNORX(J)/PFPGM(J)
+          PFPNORY(J)=PFPNORY(J)/PFPGM(J)
+        ENDDO
+      ENDIF
+
+!*       6. FINAL VALUE FOR LFPOSHOR
+!           ------------------------         
+
+      IF (LFPOSHOR) THEN
+!       Check if the output grid is a sub-set of the input grid
+        LLSUBSET=.TRUE.
+        ZEPS=1.E-4
+        IPTR=0
+        ALLOCATE(ZZLA(NGPTOTG))
+        ALLOCATE(ZZLO(NGPTOTG))
+        IF (LELAM) THEN
+          ZRELA=1./EDELY
+          ZRELO=1./EDELX
+          DO JLAT = NDGUN, NDGUX
+            DO JLON = NDLUN, NDLUX
+              IPTR=IPTR+1
+              ZZLO(IPTR) = REAL(JLON-NDLUN)*EDELX
+              ZZLA(IPTR) = REAL(JLAT-NDGUN)*EDELY
+            ENDDO
+          ENDDO
+        ELSE
+          ZRELA=1./RPI
+          ZRELO=1./Z2PI
+          DO JGL = 1,NDGLG
+            ZPISNL = Z2PI / NLOENG(JGL)
+            DO JLON = 1, NLOENG(JGL)
+              IPTR = IPTR+1
+              ZZLA(IPTR)=ASIN(MAX(-1.,MIN(1.,RMU(JGL))))
+              ZLON=REAL(JLON-1)
+              ZZLO(IPTR) = ZPISNL * ZLON
+            ENDDO
           ENDDO
         ENDIF
+        DO JOUT=1,KFPRGP
+          ZDLA=2.*ZEPS
+          ZDLO=2.*ZEPS
+          DO JIN=1,IPTR
+            ZDLA=MIN(ZDLA,(ABS(PFPLA(JOUT)-ZZLA(JIN)))*ZRELA)
+            ZDLO=MIN(ZDLO,(ABS(PFPLO(JOUT)-ZZLO(JIN)))*ZRELO)
+          ENDDO
+          IF (ZDLA.GT.ZEPS.OR.ZDLO.GT.ZEPS) THEN
+            LLSUBSET=.FALSE.
+            EXIT
+          ENDIF
+        ENDDO
+        DEALLOCATE(ZZLA)
+        DEALLOCATE(ZZLO)
+        IF (LLSUBSET) THEN
+          WRITE(NULOUT,*) 
+     &     'THE OUTPUT GRID IS A SUB-SET OF THE INPUT ONE'
+          LFPOSHOR=.FALSE.
+        ENDIF
+      ENDIF
+      WRITE(UNIT=NULOUT,FMT='('' LFPOSHOR = '',L2)') LFPOSHOR
 
 !-----------------------------------------------------------------------
       RETURN

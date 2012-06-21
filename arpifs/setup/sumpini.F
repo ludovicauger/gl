@@ -38,6 +38,7 @@
 !     ------------------------------------------------------------------
 
       USE PARDIM   , ONLY : JPNULNAM
+      USE YOMOP    , ONLY : CFPATH      !cvj otherwise ca chie dans namct0
       USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,
      &            NSDITS   ,NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   ,
      &            NMASSCONS,CNMEXP   ,CFPNCF   ,CFCLASS  ,CTYPE    ,

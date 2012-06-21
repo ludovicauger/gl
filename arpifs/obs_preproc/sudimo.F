@@ -110,7 +110,7 @@
 !*          2.1   MAX. NO. OF OBSERVATIONS
 
       IF (LCANARI) THEN
-        NMXOBS = 35000
+        NMXOBS = 60000
       ELSEIF (.NOT.LSIMOB .AND. LOBS) THEN
         IF(LSCREEN) THEN
           NMXOBS = 135000
@@ -129,7 +129,11 @@
         NOBSCA = 1
       ELSEIF (.NOT.LSIMOB .AND. LOBS) THEN
         IF(LSCREEN) THEN
-          NMXSCA = 50000
+          IF (LECMWF) THEN
+            NMXSCA = 50000
+          ELSE
+            NMXSCA = 1
+          ENDIF
           NMXTOV = 30000
         ELSE
           NMXSCA = 20000

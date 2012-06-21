@@ -96,6 +96,7 @@
 !      D. Giard 97-04-29 : sea-ice defined in INCLI3 now (monthly fields)
 !               97-05-26 : old-fashioned fields
 !               97-12-01 : maximum soil depth
+!     E. Bazile 98-03-03 : Use the final land sea mask in INTER10
 
 #endif
       IMPLICIT LOGICAL(L)
@@ -111,6 +112,7 @@
 
       REAL,ALLOCATABLE :: ZFLD (:,:,:),ZITP(:)
       REAL ZRES((NDGL+2)*NDLON,-1:JPNFIX)
+      REAL ZLSR((NDGL+2)*NDLON)
       REAL ZCMP((NDGL+2)*NDLON,JPNF),ZCMS((NDGL+2)*NDLON,JPNF)
      &    ,ZIVD(NDLON*NDGL),ZIVS(NDLON*NDGL)
      &    ,ZBO(NDGL+1),ZLONG(NDGL),ZMU((NDGL+2)*NDLON),ZSLA(NDGL*NPINT)
@@ -136,6 +138,7 @@
       IDATY=NDATY+2*JPBY
       ILEND=IDATX*IDATY
       IFSL = 0
+      IPPO=NLOEN(1)
 
 !     1.2 Type of data files.
 
@@ -199,6 +202,9 @@
 
       DO J=-1,0 
         CALL FACILE(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),LLCOSP)
+      ENDDO
+      DO J=1,ILENT
+         ZLSR(J)=1.-ZRES(J,0)
       ENDDO
       IF (.NOT. LSOLV) THEN
         DO J=5,6
@@ -285,7 +291,7 @@
       DO J=1,ILENE
         IVD=NINT(ZIVD(J))
         IVS=NINT(ZIVS(J))
-        ITM=NINT(ZRES(J+NLOEN(1),0))
+        ITM=NINT(ZRES(J+IPPO,0))
 ! Water -> Dominant type must be 1 (sea or lake)
         IF (ITM.EQ.0) IVD=NTPMER
 ! Land / Dominant type is 1 -> take secondary type
@@ -320,7 +326,7 @@
       DO JT=1,JPTYVE
         IPTS(JT)=0.
       ENDDO
-      DO J=1,NLOEN(1)
+      DO J=1,IPPO    
         IPTS(NINT(ZIVD(J)))=IPTS(NINT(ZIVD(J)))+1
       ENDDO
       IPMAX=0.
@@ -344,13 +350,13 @@
 
 !     2.8 ARPEGE field
 
-      DO J=1,NLOEN(1)
+      DO J=1,IPPO
         ZRES(J,1)=REAL(IVN)
       ENDDO
-      DO J=NLOEN(1)+1,NLOEN(1)+ILENE
-        ZRES(J,1)=ZIVD(J-NLOEN(1))
+      DO J=IPPO+1,IPPO+ILENE
+        ZRES(J,1)=ZIVD(J-IPPO)
       ENDDO
-      DO J=NLOEN(1)+ILENE+1,NLOEN(1)+ILENE+NLOEN(NDGL)
+      DO J=IPPO+ILENE+1,IPPO+ILENE+NLOEN(NDGL)
         ZRES(J,1)=REAL(IVS)
       ENDDO
 
@@ -415,9 +421,9 @@
      &              ZSLA,ZSLO,ZCLO)
         IFLD=2
         CALL INTER10(NDGL,NDLON,IDATY,IDATX,IFLD,NPINT,ILENE,
-     &               ICO,INJQ,INIQ,NLOEN(1),ILENT,ZCMP(1,2),ZCMS(1,2),
-     &               ZFLD(1,1,2),ZSLA,ZSLO,ZCLO,
-     &               ZFLD(1,1,1),ZCMP(1,1),ZCMP(1,1),ZCMS(1,1),SMASK)
+     &             ICO,INJQ,INIQ,NLOEN(1),ILENT,ZCMP(1,2),ZCMS(1,2),
+     &             ZFLD(1,1,2),ZSLA,ZSLO,ZCLO,
+     &             ZFLD(1,1,1),ZCMP(1,1),ZLSR(IPPO+1),ZCMS(1,1),SMASK)
       ENDIF
 
 !     3.5 Deallocate temporary space
@@ -499,9 +505,9 @@
 
       IFLD=3
       CALL INTER10(NDGL,NDLON,IDATY,IDATX,IFLD,NPINT,ILENE,
-     &             ICO,INJQ,INIQ,NLOEN(1),ILENT,ZCMP(1,2),ZCMS(1,2),
-     &             ZFLD(1,1,2),ZSLA,ZSLO,ZCLO,
-     &             ZFLD(1,1,1),ZCMP(1,1),ZCMP(1,1),ZCMS(1,1),SMASK)
+     &           ICO,INJQ,INIQ,NLOEN(1),ILENT,ZCMP(1,2),ZCMS(1,2),
+     &           ZFLD(1,1,2),ZSLA,ZSLO,ZCLO,
+     &           ZFLD(1,1,1),ZCMP(1,1),ZLSR(IPPO+1),ZCMS(1,1),SMASK)
 
 !     4.5 Deallocate temporary space
 
@@ -587,9 +593,9 @@
 
       IFLD=1
       CALL INTER10(NDGL,NDLON,IDATY,IDATX,IFLD,NPINT,ILENE,
-     &             ICO,INJQ,INIQ,NLOEN(1),ILENT,ZCMP(1,2),ZCMS(1,2),
-     &             ZFLD(1,1,2),ZSLA,ZSLO,ZCLO,
-     &             ZFLD(1,1,1),ZCMP(1,1),ZCMP(1,1),ZCMS(1,1),SMASK)
+     &           ICO,INJQ,INIQ,NLOEN(1),ILENT,ZCMP(1,2),ZCMS(1,2),
+     &           ZFLD(1,1,2),ZSLA,ZSLO,ZCLO,
+     &           ZFLD(1,1,1),ZCMP(1,1),ZLSR(IPPO+1),ZCMS(1,1),SMASK)
 
       IFLD=1
       CALL INTER8(NDGL,NDLON,IDATY,IDATX,IFLD,NPINT,ILENE,
@@ -598,9 +604,9 @@
 
       IFLD=1
       CALL INTER10(NDGL,NDLON,IDATY,IDATX,IFLD,NPINT,ILENE,
-     &             ICO,INJQ,INIQ,NLOEN(1),ILENT,ZCMP(1,4),ZCMS(1,4),
-     &             ZFLD(1,1,4),ZSLA,ZSLO,ZCLO,
-     &             ZFLD(1,1,3),ZCMP(1,3),ZCMP(1,3),ZCMS(1,3),SMASK)
+     &           ICO,INJQ,INIQ,NLOEN(1),ILENT,ZCMP(1,4),ZCMS(1,4),
+     &           ZFLD(1,1,4),ZSLA,ZSLO,ZCLO,
+     &           ZFLD(1,1,3),ZCMP(1,3),ZLSR(IPPO+1),ZCMS(1,3),SMASK)
 
 !     5.5 Deallocate temporary space
 

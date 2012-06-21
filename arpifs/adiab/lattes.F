@@ -1,10 +1,10 @@
       SUBROUTINE LATTES(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN
-     &                 ,KLOSP,KVLAG,LDNHDYN,PDT,PDTS2,PBDT,PXI
+     &                 ,KLOSP,KVLAG,LDNHDYN,LDRUBC,PDT,PDTS2,PBDT,PXI
      &                 ,PCMSLP0,PTSUR,PVP00,PRD
      &                 ,KSTEP,LDTWOTL,LDVENIN
      &                 ,KNODEC,PESGP,PESGM,PESGA,PESAP,PESAM,PESAA
      &                 ,PVDELB,POROG,POROGL,POROGM
-     &                 ,PSDIV0,PSDIV9,PEVEL,PDELP0,PRES0,PRES9
+     &                 ,PSDIV0,PSDIV9,PEVEL,PEVT,PDELP0,PRES0,PRES9
      &                 ,PUT0,PVT0,PVIDT0,PSPT0,PSPT0L,PSPT0M,PSPT9
      &                 ,PSPNLT9,PCL0,PX0,PCL9,PX9,PCL99,PX99,PSPT1,PSPSI
      &                 )
@@ -81,6 +81,7 @@
 !          PSDIV9  - semi-implicit term at time t-dt for continuity equation
 !                    (Nu*D).
 !          PEVEL   - w=(etadot*dp/deta) at t.
+!          PEVT    - w=(etadot*dp/deta) top  
 !          PDELP0  - pressure depths (Delta p) on layers at t.
 !          PRES0   - pressure on an interlayer at t.
 !          PRES9   - pressure on an interlayer at t-dt.
@@ -147,6 +148,7 @@
 !        Modified OCT 1996 by K. YESSAD: removal of variable uncentering,
 !          arrays PESGP, PESGM, PESGA, PESAP, PESAM, PESAA become scalar.
 !        C. Temperton 97-02-24: modified first timestep when XIDT>0
+!        D. Dvorak    98-03-12: radiative upper boundary condition.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -167,6 +169,7 @@
       REAL PSDIV0(KPROMA,0:KFLEV)
       REAL PSDIV9(KPROMA,0:KFLEV)
       REAL PEVEL(KPROMA,0:KFLEV)
+      REAL PEVT (KPROMA)
       REAL PDELP0(KPROMA,0:KFLEV+1)
       REAL PRES0(KPROMA,0:KFLEV)
       REAL PRES9(KPROMA,0:KFLEV)
@@ -229,6 +232,12 @@
      &       +PVT0(JROF,JLEV)*PVDELB(JLEV)*PSPT0M(JROF) )
           ENDDO
         ENDDO
+
+        IF (LDRUBC) THEN
+          DO JROF=KSTART,KPROF
+            ZSPTB(JROF)=ZSPTB(JROF)+PDTS2*PEVT(JROF)*ZUSPS0(JROF)
+          ENDDO
+        ENDIF
 
         DO JROF=KSTART,KPROF
           PSPSI(JROF)=PBDT(JROF)*PSDIV0(JROF,KFLEV)
@@ -407,6 +416,12 @@
             ENDDO
           ENDDO
 
+          IF (LDRUBC) THEN
+            DO JROF=KSTART,KPROF
+              ZSPTB(JROF)=ZSPTB(JROF)+PDT*PEVT(JROF)*ZUSPS0(JROF)
+            ENDDO
+          ENDIF
+
           DO JROF=KSTART,KPROF
             PSPSI(JROF)=PBDT(JROF)*PSDIV0(JROF,KFLEV)
             ZSPTC=PSPSI(JROF)-PBDT(JROF)*PSDIV9(JROF,KFLEV)
@@ -435,6 +450,13 @@
               ZSPTB(JROF)=ZSPTB(JROF)+ZMOYS3
             ENDDO
           ENDDO
+
+          IF (LDRUBC) THEN
+            DO JROF=KSTART,KPROF
+              ZSPTB(JROF)=ZSPTB(JROF)+PDTS2*PEVT(JROF)*ZUSPS0(JROF)
+              PSPT1(JROF)=PSPT1(JROF)+PDTS2*PEVT(JROF)*ZUSPS0(JROF)
+            ENDDO
+          ENDIF
 
           DO JROF=KSTART,KPROF
             PSPSI(JROF)=PBDT(JROF)*PSDIV0(JROF,KFLEV)
@@ -474,6 +496,13 @@
               ZSPTB(JROF)=ZSPTB(JROF)+ZMOYS3
             ENDDO
           ENDDO
+
+          IF (LDRUBC) THEN
+            DO JROF=KSTART,KPROF
+              ZSPTB(JROF)=ZSPTB(JROF)+PDTS2*PEVT(JROF)*ZUSPS0(JROF)
+              PSPT1(JROF)=PSPT1(JROF)+PDTS2*PEVT(JROF)*ZUSPS0(JROF)
+            ENDDO
+          ENDIF
 
           DO JROF=KSTART,KPROF
             PSPSI(JROF)=PBDT(JROF)*PSDIV0(JROF,KFLEV)

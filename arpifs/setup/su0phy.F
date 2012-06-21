@@ -3,7 +3,8 @@
 
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
       USE YOMPHY   , ONLY : NBITER   ,NDPSFI   ,LMPHYS   ,LREASUR  ,
-     &            LCONDWT  ,LCVPP    ,LHUNEG   ,LNECPP   ,LNEIGE   ,
+     &            LCAPE    ,LCONDWT  ,LCVPP    ,LCVDD    ,LCVEVAP  ,
+     &            LHUNEG   ,LNECPP   ,LNEIGE   ,
      &            LRNUMX   ,L2PHYS   ,LANALYS  ,LCVRA    ,LGWD     ,
      &            LGWDC    ,LHMTO    ,LNEBCO   ,LNEBN    ,LNEBR    ,
      &            LNEBT    ,LOZONE   ,LRAY     ,LRAYFM   ,LRAYFM15 ,
@@ -95,7 +96,6 @@
 !        Modified 93-10-28 by Ph. Dandin : FMR scheme with MF physics
 !        Modified 93-08-24 by D. Giard (test of consistency with digital filter)
 !        Modified by M. Hamrud    : 93-06-05 Make use of LECMWF for ECMWF
-!        Modified 95-03-30 by D. Giard (test of consistency NDPSFI,LTWOTL)
 !        Modified 95-11-27 by M. Deque (2nd call to APLPAR)
 !        Modified 96-01-10 by M. Janiskova (logical switches for simpl.ph.par.)
 !        Modified 97-02-28 by J.M. Piriou (cloudiness scheme switch LNEBN)
@@ -104,6 +104,7 @@
 !        Modified by G. Hello     : 97-07-31 Full MF physics set-up for 801
 !        Modified by M. Deque     : 97-05-25 Frozen FMR
 !        Modified by E.Bazile     : 97-11-18 Soil freezing (LFGEL)
+!        Modified by M. Deque     : 98-01-05 Cleaning of NDPSFI
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -124,8 +125,11 @@
       LMPHYS=.FALSE.
       LREASUR=.TRUE.
 
+      LCAPE=.FALSE.
       LCONDWT=.FALSE.
       LCVPP=.TRUE.
+      LCVDD=.FALSE.
+      LCVEVAP=.TRUE.
       LHUNEG=.TRUE.
       LNECPP=.FALSE.
       LNEIGE=.TRUE.
@@ -466,9 +470,11 @@
      & LMPHYS,LREASUR
       WRITE(UNIT=KULOUT,FMT='('' LCONDWT='',L5,'' LCVPP = '',L5,
      &      '' LNEIGE = '',L5,'' LRNUMX = '',L5,'' LHUNEG = '',L5,
-     &      '' LNECPP = '',L5/'' L2PHYS = '',L5
+     &      '' LNECPP = '',L5/'' L2PHYS = '',L5,'' LCVEVAP = '',L5,
+     &      '' LCVDD = '',L5,'' LCAPE= '',L5
      &     )')
-     & LCONDWT,LCVPP,LNEIGE,LRNUMX,LHUNEG,LNECPP,L2PHYS
+     & LCONDWT,LCVPP,LNEIGE,LRNUMX,LHUNEG,LNECPP,L2PHYS,LCVEVAP,LCVDD,
+     & LCAPE
       WRITE(UNIT=KULOUT,FMT='('' LANALYS = '',L5,'' LCVRA = '',L5
      &     ,'' LGWD = '',L5,'' LHMTO = '',L5,'' LRAY = '',L5
      &     ,'' LSFHYD = '',L5,'' LSTRA = '',L5,'' LTHERMO = '',L5,/
@@ -527,12 +533,6 @@
      &   ,''      FOR THE MOMENT'')')
         CALL ABOR1('SU0PHY: ABOR1 CALLED')
       ENDIF
-
-!     TESTS OF CONSISTENCY BETWEEN LTWOTL AND NDPSFI
-
-      IF (LSLAG.AND.LTWOTL.AND.NDPSFI.NE.0)
-     &  CALL ABOR1(' 2-TIME-LEVEL SEMI-LAG. SCHEME IMPLIES DELTAM=0')
-
 
 !     TESTS OF CONSISTENCY BETWEEN YOMPHY AND INITIALIZATION
 

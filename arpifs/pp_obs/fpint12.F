@@ -138,6 +138,7 @@
 !           using array KL0, prior to parallelisation.
 !         - parallelisation of FULL-POS.
 !         - some cleaning. 
+!        R. El Khatib 98-02-13 PMIN and PMAX as arrays
 !     ------------------------------------------------------------------
 #endif
 
@@ -148,7 +149,7 @@
       INTEGER,INTENT(IN) :: KFLDMAX,KFPROMA,KFLDBUF,KPKTBUF
       INTEGER,INTENT(IN) :: KORR,KORR2
       INTEGER,INTENT(IN) :: KL0(KFPROMA,0:3)
-      REAL,INTENT(IN) :: PMIN,PMAX,PTT
+      REAL,INTENT(IN) :: PMIN(KFPROMA),PMAX(KFPROMA),PTT
       REAL,INTENT(IN) :: PW(KFPROMA,12)
       REAL,INTENT(IN) :: PBUF(KAFPB*KFLDBUF*KPKTBUF), PSCAL(KFPROMA)
       REAL,INTENT(IN) :: PLSM(KFPROMA), PTS(KFPROMA), PVAL(KFPROMA)
@@ -200,7 +201,8 @@
           ENDDO
         ELSEIF( KORR.EQ.2 ) THEN
           DO JFP=KST,KEND
-            PROW(JFP,KFLD)=PLSM(JFP)*MIN(PMAX,MAX(PMIN,PROW(JFP,KFLD)))
+            PROW(JFP,KFLD)=PLSM(JFP)*
+     &                     MIN(PMAX(JFP),MAX(PMIN(JFP),PROW(JFP,KFLD)))
           ENDDO         
         ELSEIF( KORR.LT.0 ) THEN
           CALL ABOR1(' FPINT12 : UNKNOWN OPTION KORR')
@@ -223,13 +225,15 @@
           ENDDO
         ELSEIF (KORR.EQ.3) THEN
           DO JFP=KST,KEND
-            PROW(JFP,KFLD) = MIN(PMAX,MAX(PMIN,PROW(JFP,KFLD)))
+            PROW(JFP,KFLD) = MIN(PMAX(JFP),
+     &                       MAX(PMIN(JFP),PROW(JFP,KFLD)))
             PROW(JFP,KFLD) = PSCAL(JFP)*
-     &                (PLSM(JFP)*PROW(JFP,KFLD) + (1.-PLSM(JFP))*PMAX)
+     &                (PLSM(JFP)*PROW(JFP,KFLD)
+     &              + (1.-PLSM(JFP))*PMAX(JFP))
           ENDDO
         ELSEIF (KORR.EQ.4) THEN
           DO JFP=KST,KEND
-            PROW(JFP,KFLD) = MAX(PMIN,PROW(JFP,KFLD))
+            PROW(JFP,KFLD) = MAX(PMIN(JFP),PROW(JFP,KFLD))
           ENDDO
         ELSEIF (KORR.EQ.5) THEN
           DO JFP=KST,KEND
@@ -237,7 +241,8 @@
           ENDDO
         ELSEIF (KORR.EQ.6) THEN
           DO JFP=KST,KEND
-            PROW(JFP,KFLD) = MIN(PMAX,MAX(PMIN,PROW(JFP,KFLD)))
+            PROW(JFP,KFLD) = MIN(PMAX(JFP),
+     &                       MAX(PMIN(JFP),PROW(JFP,KFLD)))
           ENDDO
         ELSEIF (KORR.EQ.7) THEN
 !         monotonic interpolation, cf. routine LAIDQM.
@@ -251,7 +256,7 @@
      &                 PBUF(KADFLD+KL0(JFP,2)+1),
      &                 PBUF(KADFLD+KL0(JFP,2)+2))
             PROW(JFP,KFLD) = MIN(ZMAX,MAX(ZMIN,PROW(JFP,KFLD)))
-            PROW(JFP,KFLD) = MAX(PMIN,PROW(JFP,KFLD))
+            PROW(JFP,KFLD) = MAX(PMIN(JFP),PROW(JFP,KFLD))
           ENDDO
         ELSEIF( KORR.LT.0 ) THEN
           CALL ABOR1(' FPINT12 : UNKNOWN OPTION KORR')

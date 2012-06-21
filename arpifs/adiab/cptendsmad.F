@@ -505,14 +505,16 @@
 !*
 !     INITIALIZATION OF THE LOCAL VARIABLES
 
-      DO JROF = KSTART, KPROF
-        DO JLEV = 1, KFLEV
+      DO JLEV = 1, KFLEV
+        DO JROF = KSTART, KPROF
           ZCP(JROF,JLEV)=0.
           ZGSDP(JROF,JLEV)=0.
           ZH(JROF,JLEV)=0.
         ENDDO
+      ENDDO  
 
-        DO JLEV = 0, KFLEV
+      DO JLEV = 0, KFLEV
+        DO JROF = KSTART, KPROF
           ZFHSCL(JROF,JLEV)=0.
           ZFHSCN(JROF,JLEV)=0.
           ZFHSSL(JROF,JLEV)=0.
@@ -530,8 +532,6 @@
       ZTI=0.
       ZCPI=0.
       ZFPDP=0.
-
-
 
 !*
 !------------------------------------------------------------------------

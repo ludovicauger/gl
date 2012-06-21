@@ -187,7 +187,7 @@
 !     ... DU RESERVOIR PROFOND :
 !     -------------------------
 
-	  IF (LFGEL) PTDWPI(JROF) = PITM(JROF) *  PFGEL(JROF)
+          IF (LFGEL) PTDWPI(JROF) = PITM(JROF) *  PFGEL(JROF)
 
         ENDDO
       ELSE

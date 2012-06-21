@@ -2,7 +2,7 @@
 
 
       USE YOMDFI   , ONLY : NEDFI    ,NSTDFI   ,NSTDFIA  ,RTDFI    ,
-     &            RTDFIA
+     &            RTDFIA   ,LADIFH
       USE YOMNMIA  , ONLY : LINITER
 
 #ifdef DOC
@@ -49,6 +49,7 @@
 !        D. Giard : 94-10-18 adiabatic time-step
 !        D. Giard : 96-01-18 no more filtering of boundary fields
 !        D.Giard, J.Latour : 96-09-20 call to EDFI1 changed (spectral arrays)
+!        D. Giard : 98-01-29 horizontal diffusion for adiabatic integrations
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -62,12 +63,13 @@
       ZSTEP  = RTDFI
       ISTDFIA= NSTDFIA
       ZSTEPA = RTDFIA
+      LLDIFH = LADIFH
 
 !* Call EDFI1
 !  ----------
 
       LINITER=.TRUE.
-      CALL EDFI1(IDFITYP,ISTDFI,ZSTEP,ISTDFIA,ZSTEPA)
+      CALL EDFI1(IDFITYP,ISTDFI,ZSTEP,ISTDFIA,ZSTEPA,LLDIFH)
       LINITER=.FALSE.
 
       RETURN

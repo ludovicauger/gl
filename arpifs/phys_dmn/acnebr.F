@@ -1,8 +1,8 @@
       SUBROUTINE ACNEBR ( KTURB,KIDIA,KFDIA,KLON,KTDIAT,KTDIAN,KLEV,
 !-----------------------------------------------------------------------
 ! - INPUT  2D .
-     &                   KNEBH,PAPHI,PAPHIF,PAPRSF,PCP,PLSCPE,PQ,
-     &                   PQSAT,PR,PT,PU,PV,
+     &                   KNEBH,PAPHI,PAPHIF,PAPRS,PAPRSF,PCP,PLSCPE,PQ,
+     &                   PQSAT,PR,PT,PU,PV,PRDELP,
 ! - INPUT 1D .
      &                   PCPS,PGZ0,PNEBH,PQS,PTS,
 ! - OUTPUT 2D .
@@ -55,6 +55,7 @@
 ! - 2D (0:KLEV) .
 
 ! PAPHI      : GEOPOTENTIEL AUX DEMI-NIVEAUX.
+! PAPRS      : PRESSION AUX DEMI-NIVEAUX.
 
 ! - 2D (1:KLEV) .
 
@@ -65,6 +66,7 @@
 ! PQ         : HUMIDITE SPECIFIQUE DE LA VAPEUR D'EAU.
 ! PQSAT      : HUMIDITE SPECIFIQUE DE SATURATION.
 ! PR         : CONSTANTE DES GAZ POUR L'AIR.
+! PRDELP     : INVERSE DE L'EPAISSEUR EN PRESSION DE LA COUCHE.
 ! PT         : TEMPERATURE.
 ! PU         : COMPOSANTE EN X DU VENT.
 ! PV         : COMPOSANTE EN Y DU VENT.
@@ -72,9 +74,10 @@
 ! - 1D (PROGNOSTIQUE) .
 
 ! PNEBH(-,KNEBH) : NEBULOSITE PSEUDO-HISTORIQUE.
-!                1. NEBULOSITE CONVECTIVE TOTALE.
-!                2. SOMMET DU NUAGE CONVECTIF.
-!                3. BASE DU NUAGE CONVECTIF.
+!                1...KLEV+1 : PLUIE CONVECTIVE
+!                KLEV+2. NEBULOSITE CONVECTIVE TOTALE.
+!                KLEV+3. SOMMET DU NUAGE CONVECTIF.
+!                KLEV+4. BASE DU NUAGE CONVECTIF.
 
 ! - 1D (PROGNOSTIQUE) .
 
@@ -141,31 +144,42 @@
 !        96-09, Plus d'annulation de la nebulosite -  J.L. Ricard
 !        97-05, diagnostics - J.L. Ricard
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
+!        98-02, Valeurs correctes pour PNBVNO     - I. Beau ; P. Marquet
+!        98-02, Valeurs correctes pour ZCTO,ZDD => ZTV,ZRIx - P. Marquet
+!        98-02, Correction pour ZDTL : "/PCP -> RKAPPA/PR" - J.L. Ricard
+!        98-02, La clef LRAYFM15 + NOVLP15                  - P. Marquet
+!        98-02, Utilise ACCOEFK au dessus de KTDIAN         - M. Deque
+!        98-02, Utilise un nouveau profil de long. de mlg.  - M. Deque
+!        98-02, Nouvelle nebulosite convective (extr ACNEBN)- M. Deque
 
 !-----------------------------------------------------------------------
 
 
       USE YOMPHY   , ONLY : LNEIGE   ,LRNUMX   ,LNEBCO   ,LRAY     ,
-     &            LRAYFM
-      USE YOMPHY0  , ONLY : TYM      ,ALMAV    ,BEDIFV   ,GALP     ,
-     &            SENSL    ,TURB     ,UHDIFV   ,VKARMN   ,XNBMAX
-      USE YOMPHY2  , ONLY : NTSHM    ,NTSML
-      USE YOMPHY3  , ONLY : QLIP0
+     &            LRAYFM, LRAYFM15
+      USE YOMPHY0  , ONLY : TYM      ,ALMAV    ,GALP     ,
+     &            SENSL    ,TURB     ,VKARMN   ,XNBMAX   ,
+     &            EDB      ,EDC      ,EDD      ,USURIC   ,AHCLPV   ,
+     &            QSSUSC   ,QSNEBC
+      USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,TSPHY
+      USE YOMPHY3  , ONLY : QLIP0    ,QSUSX
       USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPV     ,
      &            RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,
      &            RTT      ,RDT      ,RALPW    ,RBETW    ,RGAMW    ,
      &            RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,
-     &            RGAMD
+     &            RGAMD    ,RKAPPA
       USE YOERAD   , ONLY : NOVLP
+      USE YOMRAD15 , ONLY : NOVLP15
 
       IMPLICIT LOGICAL (L)
 
 
       CHARACTER*7 CDLOCK
       REAL PAPHI(KLON,0:KLEV),PAPHIF(KLON,KLEV),PAPRSF(KLON,KLEV)
+      REAL PAPRS(KLON,0:KLEV)
       REAL PCP(KLON,KLEV),PLSCPE(KLON,KLEV),PNEBH(KLON,KNEBH)
      &    ,PQ(KLON,KLEV),PQSAT(KLON,KLEV),PR(KLON,KLEV)
-     &    ,PT(KLON,KLEV),PU(KLON,KLEV),PV(KLON,KLEV)
+     &    ,PT(KLON,KLEV),PU(KLON,KLEV),PV(KLON,KLEV),PRDELP(KLON,KLEV)
       REAL PKTROV(KLON,0:KLEV),PKUROV(KLON,0:KLEV),PNBVNO(KLON,0:KLEV)
      &    ,PNEB(KLON,KLEV),PNEBS(KLON,KLEV),PQICE(KLON,KLEV)
      &    ,PQLI(KLON,KLEV),PQLIS(KLON,KLEV)
@@ -176,7 +190,7 @@
      &    ,ZGKT(KLON,KLEV),ZGKU(KLON,KLEV),ZIGMAS(KLON,KLEV)
      &    ,ZQ11(KLON,KLEV),ZRI(KLON,KLEV),ZTV(KLON,KLEV)
       REAL ZDIFF(KLON),ZDPHI(KLON),ZDVENT(KLON)
-     &    ,ZINDN(KLON),ZLE(KLON),ZQ1MAX(KLON)
+     &    ,ZLE(KLON),ZQ1MAX(KLON)
      &    ,ZQ1MIN(KLON),ZRIC(KLON),ZRIH(KLON)
      &    ,ZSTABS(KLON),ZTTB(KLON)
 
@@ -214,9 +228,6 @@
      &           *FOGAMMA(PRF))*FOSH(PRF)
       FOSM(PRF)=MAX(FOSM0(PRF),ZSMCRIT)
 
-!     FUNCTION LE(Z)
-      FOLE(Z)=SENSL*VKARMN*Z/(1.+VKARMN*Z/ALMAV)
-     &          *MAX(0.,BEDIFV+(1.-BEDIFV)/(1.+(Z*UHDIFV)**2))
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
@@ -242,6 +253,13 @@
       ENDIF
       IF(LRAYFM) THEN
         IF(NOVLP.EQ.1.OR.NOVLP.EQ.2) THEN
+          LRNUMX=.TRUE.
+        ELSE
+          LRNUMX=.FALSE.
+        ENDIF
+      ENDIF
+      IF(LRAYFM15) THEN
+        IF(NOVLP15.EQ.1.OR.NOVLP15.EQ.2) THEN
           LRNUMX=.TRUE.
         ELSE
           LRNUMX=.FALSE.
@@ -285,6 +303,7 @@
       ZEPNEBS=1.E-12
       ZEPDELT=1.E-12
       ZRIEPS=1.E-3
+      ZEPS1=1.E-04
 
 !   ASYMETRIE
 !   ASYMETRY
@@ -295,6 +314,137 @@
 !   NUMBER OF SUCCESSIVE ITERATIONS.
 
       ITER=2
+
+!*
+!     ------------------------------------------------------------------
+!     I bis ACCOEFK SIMPLIFIE AU DESSUS DE KTDIAN.
+
+!     I bis ACCOEFK ABOVE KTDIAN .
+
+!         COMPUTATION OF DERIVED PARAMETERS AND SECURITY CONSTANTS (FOR
+!     THE SQUARE OF THE WIND SHEAR).
+
+
+      Z2B=2.*EDB
+      Z3B=3.*EDB
+      Z3BCF=EDB*EDC*VKARMN**2/SQRT(3.)
+      ZRLTLU=SQRT(1.5*EDD)
+
+
+      ZGLU=RG*ALMAV
+      ZGLT=ZGLU*ZRLTLU
+
+!      HAUTEURS CRITIQUES Z1 ET Z2 POUR LA LONGUEUR DE MELANGE     
+!      CRITICAL HEIGHTS FOR MIXING LENGTH
+      ZGHU2=RG*AHCLPV
+      ZGHT2=ZGHU2*ZRLTLU
+      ZGHU1=ZGHU2**2/(3.*ZGHU2-6.*ZGLU/VKARMN)
+      ZGHT1=ZGHT2**2/(3.*ZGHT2-6.*ZGLT/VKARMN)
+!      COEFFICIENTS DE LA FORMULE CUBIQUE POUR LA LONGUEUR DE MELANGE 
+!      COEFFICIENTS FOR MIXING LENGTH
+      ZC2U=-(ZGHU1+ZGHU2)/(2.*ZGHU1*ZGHU2)
+      ZC2T=-(ZGHT1+ZGHT2)/(2.*ZGHT1*ZGHT2)
+      ZC3U=1./(3.*ZGHU1*ZGHU2)
+      ZC3T=1./(3.*ZGHT1*ZGHT2)
+!
+!     ------------------------------------------------------------------
+!     BOUCLE PASSIVE SUR LES NIVEAUX VERTICAUX.
+
+!           PASSIVE LOOP ON VERTICAL LEVELS.
+
+
+      DO JLEV=KTDIAT,KTDIAN-1
+
+!
+!     ------------------------------------------------------------------
+!     CALCULS PROPREMENT DITS.
+
+!          EFFECTIVE CALCULATIONS.
+
+
+        DO JLON=KIDIA,KFDIA
+
+!     CALCUL DU PROFIL DE DIFFUSION
+!     LA LONGUEUR DE MELANGE A UN PROFIL CUBIQUE JUSQU'A Z2 PUIS
+!     CONSTANT AU DESSUS.
+!     COMPUTATION OF THE VERTICAL DIFFUSION PROFILE
+!     3RD DEGREE POLYNOMIAL, THEN CONSTANT ABOVE
+          ZGZ=0.5*(PAPHIF(JLON,JLEV)+PAPHIF(JLON,JLEV+1))
+     &     -PAPHI(JLON,KLEV)+PGZ0(JLON)
+          IF(ZGZ.GT.ZGHU2)THEN
+            ZGLUZ=ZGLU
+          ELSE
+            ZGLUZ=VKARMN*ZGZ*(1+ZGZ*(ZC2U+ZGZ*ZC3U))
+          ENDIF
+          ZGLMU2=ZGLUZ**2
+          IF(ZGZ.GT.ZGHT2)THEN
+            ZGLTZ=ZGLT
+          ELSE
+            ZGLTZ=VKARMN*ZGZ*(1+ZGZ*(ZC2T+ZGZ*ZC3T))
+          ENDIF
+          ZGLMT2=ZGLTZ**2
+          ZCK=Z3BCF*(ZGLTZ/(VKARMN*ZGZ))**2
+          ZDPHI0=PAPHIF(JLON,JLEV)-PAPHIF(JLON,JLEV+1)
+
+!     CISAILLEMENT DE VENT.
+!     WIND SHEAR.
+
+          ZCIS=MAX(ZEPS1,(PU(JLON,JLEV)-PU(JLON,JLEV+1))**2+(PV(JLON,
+     &     JLEV)
+     &     -PV(JLON,JLEV+1))**2)
+          ZU=SQRT(ZCIS)
+
+!     PRECALCUL DE STABILITE.
+!     PRELIMINARY STABILITY COMPUTATION.
+
+          ZDTETA=PR(JLON,JLEV)*PT(JLON,JLEV)-PR(JLON,JLEV+1)*PT(JLON,
+     &     JLEV+1)
+     &     +RKAPPA*ZDPHI0
+
+
+!     CALCUL DE STABILITE.
+!     STABILITY COMPUTATION.
+
+          ZRTI=2./(PR(JLON,JLEV)*PT(JLON,JLEV)+PR(JLON,JLEV+1)
+     &     *PT(JLON,JLEV+1))
+          ZSTA=ZDPHI0*ZDTETA*ZRTI
+          ZSTA=ZSTA/(1.+MAX(0.,ZSTA)*USURIC/ZCIS)
+          ZIS=MAX(0.,SIGN(1.,ZSTA))
+
+!     CALCULS COMMUNS POUR QUANTITE DE MOUVEMENT ET ENERGIE.
+!     COMMON COMPUTATIONS FOR MOMENTUM AND ENERGY.
+
+          ZDS=SQRT(ZCIS+EDD*ABS(ZSTA))
+          ZDI=1./(ZU+ZCK*SQRT(ABS(ZSTA)))
+
+!     CALCULS POUR LES COMPOSANTES DU VENT.
+!     COMPUTATIONS FOR THE WIND COMPONENTS.
+
+          ZLOS=ZCIS*ZDS/(ZU*ZDS+Z2B*ABS(ZSTA))
+          ZLOI=ZU-Z2B*ZSTA*ZDI
+          PKUROV(JLON,JLEV)=(ZLOI+ZIS*(ZLOS-ZLOI))*ZGLMU2*PAPRS(JLON,
+     &     JLEV)
+     &     *ZRTI/ZDPHI0**2
+
+!     CALCULS POUR LA TEMPERATURE ET L'HUMIDITE.
+!     COMPUTATIONS FOR TEMPERATURE AND HUMIDITY.
+
+          ZLOS=ZCIS**2/(ZU*ZCIS+Z3B*ABS(ZSTA)*ZDS)
+          ZLOI=ZU-Z3B*ZSTA*ZDI
+          PKTROV(JLON,JLEV)=(ZLOI+ZIS*(ZLOS-ZLOI))*ZGLMT2*PAPRS(JLON,
+     &     JLEV)
+     &     *ZRTI/ZDPHI0**2
+
+!     CALCUL DE UN SUR G FOIS LA FREQUENCE DE BRUNT-VAISALA DIVISEE PAR
+!     LA DENSITE LE TOUT AU CARRE.
+!     COMPUTATION OF ONE OVER G TIME THE BRUNT-VAISALA FREQUENCY DIVIDED
+!     BY DENSITY THE WHOLE BEING SQUARED.
+
+          PNBVNO(JLON,JLEV)=ZSTA/(PAPRS(JLON,JLEV)*ZRTI*ZDPHI0)**2
+        ENDDO
+      ENDDO
+
+!       FIN DE ACCOEFK SIMPLIFIE
 
 !*
 !     ------------------------------------------------------------------
@@ -341,8 +491,6 @@
 !              LEVELS.
 ! ZDVENT    : CISAILLEMENT DE VENT.
 !            : WIND SHEAR.
-! ZINDN     : INDICE DE COUCHE "BIEN MELANGEE".
-!            : INDEX OF "WELL MIXED" LAYER.
 ! ZLE       : LONGUEUR DE MELANGE.
 !            : MIXING LENGTH.
 ! ZQ1MAX    : VALEUR MAXIMALE DE ZQ11.
@@ -365,11 +513,10 @@
 
       DO JLON=KIDIA,KFDIA
         ZSTABS(JLON)=PCPS(JLON)*PTS(JLON)+PAPHI(JLON,KLEV)
-        ZINDN(JLON)=1.
       ENDDO
-
-      DO JLEV=KLEV,KTDIAT,-1
+      DO JLEV=KLEV,KTDIAN,-1
 !   INDICE INIVN TESTANT SI LE CALCUL DES PROPRIETES OPYTIQUES EST ACTIVE
+!   MAINTENANT INIVN=1 TOUJOURS
 !     KTDIAT <= JLEV <= KTDIAN-1 ---> INIVN=0 
 !     JLEV >= KTDIAN             ---> INIVN=1
         INIVN=1-MAX(0,SIGN(1,KTDIAN-JLEV-1))
@@ -385,8 +532,8 @@
           ZEW=FOEW(ZTL,ZH)/PAPRSF(JLON,JLEV)
           ZQSLT=FODQS(FOQS(ZEW),ZEW,FODLEW(ZTL,ZH))
           ZA(JLON,JLEV)=1./(1.+PLSCPE(JLON,JLEV)*ZQSLT)
-          ZDD=PLSCPE(JLON,JLEV)-(1.+RD/RV)*ZTL
-          ZCTO=RD/RV*ZTL
+          ZDD=PLSCPE(JLON,JLEV)-(1.+RETV)*ZTL
+          ZCTO=RETV*ZTL
           ZTV(JLON,JLEV)=ZTL+ZCTO*ZQW
           ZDELTQ(JLON,JLEV)=ZQW-PQSAT(JLON,JLEV)
           ZDELTQ(JLON,JLEV)=SIGN(MAX(ABS(ZDELTQ(JLON,JLEV)),ZEPDELT)
@@ -396,7 +543,7 @@
 !   COMPUTATION OF VERTICAL GRADIENTS.
 
 !     DA         DA
-!     --- = GG * ---
+!     --- = RG * ---
 !     DZ         DPHI
 
 
@@ -414,7 +561,7 @@
      &     -PQS(JLON)*REAL(1-INIV)
           ZDT=PT(JLON,IJLEVM1)-PT(JLON,IJLEVP1)*REAL(INIV)
      &     -PTS(JLON)*REAL(1-INIV)
-          ZDTL(JLON,JLEV)=ZDT+ZDPHI(JLON)/PCP(JLON,JLEV)
+          ZDTL(JLON,JLEV)=ZDT+ZDPHI(JLON)*RKAPPA/PR(JLON,JLEV)
           ZDVENT(JLON)=(PU(JLON,IJLEVM1)-PU(JLON,IJLEVP1)*REAL(INIV))**
      &     2
      &     +(PV(JLON,IJLEVM1)-PV(JLON,IJLEVP1)*REAL(INIV))**2
@@ -453,9 +600,14 @@
 !   CALCUL DE LE ET DE TTB.
 !   COMPUTATION OF LE AND TTB.
 
-          ZZ=(.5*(PAPHIF(JLON,JLEV)+PAPHIF(JLON,IJLEVP1))
-     &     -PAPHI(JLON,KLEV)+PGZ0(JLON))/RG
-          ZLE(JLON)=FOLE(ZZ)
+          ZGZ=0.5*(PAPHIF(JLON,JLEV)+PAPHIF(JLON,IJLEVP1))
+     &     -PAPHI(JLON,KLEV)+PGZ0(JLON)
+          IF(ZGZ.GT.ZGHU2)THEN
+            ZGLUZ=ZGLU
+          ELSE
+            ZGLUZ=VKARMN*ZGZ*(1+ZGZ*(ZC2U+ZGZ*ZC3U))
+          ENDIF
+          ZLE(JLON)=SENSL*ZGLUZ/RG
           ZLE(JLON)=MIN(ZLE(JLON),ZLEMAX)
 
           ZTTB(JLON)=ZDELTQ(JLON,JLEV)*ZDPHI(JLON)
@@ -550,10 +702,8 @@
             ZGKU(JLON,JLEV)=ZKM*RG*PAPRSF(JLON,JLEV)
      &       /(PR(JLON,JLEV)*PT(JLON,JLEV)*ZDPHI(JLON))
           ENDIF
-          PNBVNO(JLON,JLEV)=RG*ABS(ZDTL(JLON,JLEV)
-     &     /(ZTV(JLON,JLEV)*ZDPHI(JLON)))
-     &     *PR(JLON,JLEV)*PT(JLON,JLEV)/PAPRSF(JLON,JLEV)
-
+          PNBVNO(JLON,JLEV)=ZDTL(JLON,JLEV)/ZDPHI(JLON)
+     &     *PT(JLON,JLEV)*(PR(JLON,JLEV)/PAPRSF(JLON,JLEV))**2
         ENDDO
       ENDDO
 
@@ -578,9 +728,6 @@
      &     * MAX(0.,SIGN(1.,ZDELTQ(JLON,JLEV))) *(1.-ZRESUL)
 
           ZSTAB=PCP(JLON,JLEV)*PT(JLON,JLEV)+PAPHIF(JLON,JLEV)
-!     ZINDN(JLON)=ZINDN(JLON)*MAX(0.,SIGN(1.,ZSTABS(JLON)-ZSTAB))
-          ZINDN(JLON)=0.
-          PNEBS(JLON,JLEV)=PNEBS(JLON,JLEV)*(1.-ZINDN(JLON))
           PNEBS(JLON,JLEV)=MAX(ZEPNEBS,MIN(1.-ZEPNEBS,PNEBS(JLON,JLEV)))
 
           PQLIS(JLON,JLEV)=PQLIS(JLON,JLEV)
@@ -594,8 +741,8 @@
 !     AMOUNT.
 
 
-
-          IF(LNEBCO)THEN
+      LLNEBN=.TRUE.
+          IF(LNEBCO.AND..NOT.LLNEBN)THEN
             ZNEBH=.5-SIGN(.5,(JLEV+.5-PNEBH(JLON,2))
      &       *(JLEV-.5-PNEBH(JLON,3)))
             IF (LRNUMX) THEN
@@ -619,12 +766,27 @@
 
             ZQLI=(1.-ZCNCP*ZNEBH)*PQLIS(JLON,JLEV)
      &       +    ZCNCP*ZNEBH*ZQLIC
+          ELSE IF(LNEBCO.AND.LLNEBN)THEN
+            ZQLIC=MAX(0.,PNEBH(JLON,JLEV+1)-PNEBH(JLON,JLEV))
+     &        *PRDELP(JLON,JLEV)*RG*QSSUSC*TSPHY
+            ZQLIC=QSUSX*(1.-EXP(-ZQLIC/QSUSX))
+            ZCNCP=MAX(ZEPNEBS,MIN(1.-ZEPNEBS,QSNEBC*ZQLIC))
+            IF (LRNUMX) THEN
+              PNEB(JLON,JLEV)=MAX(PNEBS(JLON,JLEV),
+     &         ZCNCP)
+              ZQLI=MAX(PQLIS(JLON,JLEV),ZQLIC)
+            ELSE
+              PNEB(JLON,JLEV)=PNEBS(JLON,JLEV)+(1.-PNEBS(JLON,JLEV))*
+     &         ZCNCP
+              ZQLI=PQLIS(JLON,JLEV)+ZQLIC
+            ENDIF
           ELSE
             ZQLI=PQLIS(JLON,JLEV)
             PNEB(JLON,JLEV)=PNEBS(JLON,JLEV)
           ENDIF
 
           PNEB(JLON,JLEV)=MIN(XNBMAX,PNEB(JLON,JLEV))
+!         ZQLI=ZQLI/PNEB(JLON,JLEV)
 
           IF (LNEIGE) THEN
             ZGAUSS=1./(2.*RDT**2)
@@ -648,7 +810,7 @@
 !     AND BRUNT-VAISSALA FREQUENCY ON HALF-LEVELS.
 
 
-      DO JLEV=KTDIAT,KLEV-1
+      DO JLEV=KTDIAN,KLEV-1
         DO JLON=KIDIA,KFDIA
 
           PKTROV(JLON,JLEV)=(ZGKT(JLON,JLEV)+ZGKT(JLON,JLEV+1))/2.

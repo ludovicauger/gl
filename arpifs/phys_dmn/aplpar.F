@@ -6,7 +6,7 @@
 ! - INPUT .
      & PAPHI  , PAPRS  , PAPHIF , PAPRSF , PALPH  , PARG   , PD2    ,
      & PDELP  , PIVEG  , PLAI   , PLNPR  , PRDELP , PRSMIN , PSAB   ,
-     & PGZ0H  , PAESEA , PAELAN , PAEURB , PAEDES ,
+     & PGZ0H  , PAESEA , PAELAN , PAEURB , PAEDES , PRCORI ,
      & PGCHSS , PGEVAP , PGICFR , PGIRUP , PGSOUP , PGTAUX , PGTAUY ,
      & PU     , PV     , PT     , PQ     , PQI    , PQL    , PSV    ,
      & PCP    , PCVGQ  , PR     , PKOZO  , PSGST  , PNEBH  ,
@@ -208,6 +208,8 @@
 ! PIVEG      : TYPE OF VEGETATION.
 ! PLAI       : INDICE FOLIAIRE.
 ! PLAI       : FOLIAIRE INDICE.
+! PRCORI     : FACTEUR DE CORIOLIS.             
+! PRCORI     : CORIOLIS FACTOR.             
 ! PRSMIN     : RESISTANCE STOMATIQUE MINIMALE.
 ! PRSMIN     : STOMATAL MINIMAL RESISTANCE.
 ! PSAB       : POURCENTAGE DE SABLE DANS LE SOL.
@@ -549,7 +551,10 @@
 !     97-05, M. Deque   - Gel de FMR                                  
 !     97-08, J.M. Piriou - Replace AMx routines by ACx ones, introduce CDLOCK.
 !     97-09, J.M. Piriou - Move ZXTROV and ZXUROV initialization to a 0:KLEV loop.
+!     97-10, M. Deque  - soulevement GWD 
 !     97-11, E. Bazile - Soil freezing (LFGEL) 
+!     98-01, M. Deque  - nettoyage ACRADIN
+!     98-02, M. Deque  - new convective clouds (LNEBCO+LNEBR)
 !-----------------------------------------------------------------------
 !     ******************************************************************
 !     ****** IDIOSYNCRASIES *** IDIOSYNCRASIES *** IDIOSYNCRASIES ******
@@ -567,7 +572,8 @@
 !     ******************************************************************
 
       USE YOMGEM   , ONLY : VALH     ,VBH      ,TEQA
-      USE YOMPHY   , ONLY : LMPHYS   ,LCONDWT  ,LHUNEG   ,LANALYS  ,
+      USE YOMPHY   , ONLY : LMPHYS   ,LCAPE    ,LCONDWT  ,LHUNEG   ,
+     &            LANALYS  ,
      &            LCVRA    ,LGWD     ,LGWDC    ,LHMTO    ,LNEBCO   ,
      &            LNEBN    ,LNEBR    ,LNEBT    ,LOZONE   ,LRAY     ,
      &            LRAYFM   ,LRAYFM15 ,LRRMES   ,LSFHYD   ,LSNV     ,
@@ -585,7 +591,8 @@
      &            RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,
      &            RGAMD
       USE YOMPHY0  , ONLY : NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,
-     &            AERCS5   ,HUCOE    ,HUCOE2   ,HUTIL    ,SSCTOP
+     &            AERCS5   ,HUCOE    ,HUCOE2   ,HUTIL    ,RTCAPE   ,
+     &            SSCTOP
       USE YOMPHY1  , ONLY : ALCRIN   ,EMCRIN   ,HSOL     ,HSOLIWR  ,
      &            HSOLIT0  ,WPMX     ,WSMX
       USE YOMPHY2  , ONLY : TSPHY    ,HCLP     ,HTCLS    ,HVCLS
@@ -634,6 +641,7 @@
 !        PAS REELLEMENT ALLOUES EN MEMOIRE.
       REAL  PGCHSS(KLON), PGEVAP(KLON), PGICFR(KLON), PGIRUP(KLON),
      &      PGSOUP(KLON), PGTAUX(KLON), PGTAUY(KLON)
+      REAL PRCORI(KLON)
 
       REAL PDIFCS(KLON,0:KLEV),PDIFTS(KLON,0:KLEV),
      & PDIFCQ(KLON,0:KLEV),PDIFCQN(KLON,0:KLEV),PDIFCQL(KLON,0:KLEV),
@@ -731,7 +739,7 @@
       REAL ZXDROV(KLON),ZXHROV(KLON)
       REAL ZCDROV(KLON),ZCHROV(KLON),ZDQSTS(KLON),ZGWDCS(KLON),
      & ZHQ(KLON),ZHU(KLON),ZHTR(KLON),
-     & ZSTAB(KLON)
+     & ZSTAB(KLON),ZTAUX(KLON)
       REAL ZWFC(KLON),ZWPMX(KLON),ZWLMX(KLON),ZWSEQ(KLON),
      & ZWSMX(KLON),ZWWILT(KLON),
      & ZC3(KLON),ZCG(KLON),ZCN(KLON),
@@ -796,7 +804,7 @@
 !              IJN AU PLUSL A KLON
 
 
-!* INPUT ARGUMENTS FOR AMRADIN ( RAYT ECMWF POUR CLIMAT )
+!* INPUT ARGUMENTS FOR ACRADIN ( RAYT ECMWF POUR CLIMAT )
 
 !            1-D ARRAYS
 !            ----------
@@ -928,6 +936,8 @@
 !     Z0 THERMIQUE DISPONIBLE --> LLZ0H = .TRUE.
       LLZ0H=(KVCLIV.GE.8)
       LLDZ0H=LLZ0H.AND.LSOLV
+!     NOUVELLE NEBUL CONVECTIVE      
+      LLNEBN=(LNEBR.AND.LNEBCO)
 !**
 !     ------------------------------------------------------------------
 !     2.- MISES A ZERO DE SECURITE EN CAS DE NON-APPEL DES PARAMETRIS.
@@ -1028,6 +1038,7 @@
         PRUISP(JLON) = 0.
         PRUISL(JLON) = 0.
         PRUISS(JLON) = 0.
+        ZTAUX(JLON) = ZEPS0
         PFGEL(JLON) = 0.
         PUCLS(JLON) = 0.
         PVCLS(JLON) = 0.
@@ -1227,13 +1238,13 @@
           CALL ACNEBT ( KIDIA,KFDIA,KLON,NTNEBU,KLEV,KNEBH,
      &                  PAPHI,PAPHIF,PAPRSF,PCP,PLSCPE,PQ,PQSAT,
      &                   PR,PT,PVERVEL,
-     &                  PCPS,PNEBH,PTS,
+     &                  PCPS,PNEBH(1,KNEBH-2),PTS,
      &                  PNEB,PQICE,PQLI,
      &                  PCLCC,PCLCH,PCLCL,PCLCM,PCLCT,
      &                  ZHUC,ZHUC2,'ACNEBT ')
         ENDIF
 
-        IF(LNEBN.AND.KSTEP.EQ.0) THEN
+        IF((LNEBN.OR.LLNEBN).AND.KSTEP.EQ.0) THEN
 
 !         Schema de nebulosite ACNEBN, premier pas de temps.
 !         Le flux de precipitation du pas de temps "precedent",
@@ -1245,7 +1256,7 @@
               ZFPLC(JLON,JLEV)=0.
             ENDDO
           ENDDO
-        ELSEIF(LNEBN) THEN
+        ELSEIF(LNEBN.OR.LLNEBN) THEN
           !
           ! Schema de nebulosite ACNEBN, pas de temps suivants.
           ! le flux de precipitation du pas de temps precedent
@@ -1276,8 +1287,8 @@
             ITURB=JLEV*IPHI+ITURB*(1-IPHI)
           ENDDO
           CALL ACNEBR ( ITURB,KIDIA,KFDIA,KLON,NTCOEF,NTNEBU,KLEV,
-     &     KNEBH,PAPHI,PAPHIF,PAPRSF,PCP,PLSCPE,PQ,
-     &     PQSAT,PR,PT,PU,PV,
+     &     KNEBH,PAPHI,PAPHIF,PAPRS,PAPRSF,PCP,PLSCPE,PQ,
+     &     PQSAT,PR,PT,PU,PV,PRDELP,
      &     PCPS,PGZ0,PNEBH,PQS,PTS,
      &     ZKTROV,ZKUROV,ZNBVNO,PNEB,ZNEBS,PQICE,PQLI,
      &     ZQLIS,
@@ -1400,7 +1411,7 @@
      &       , PDELP , PEMIS, PGEMU    , PMU0M , PQ   , PQSAT
      &       , PQICE , PQLI , PITM     , PT    , PTS  , PWORK
      &       , PEMTD , PEMTU, PTRSO
-     &       , PFRTHC, PFRTH, PFRSOC   , PFRSO )
+     &       , PFRTHC, PFRTH, PFRSOC   , PFRSO ,'ACRADIN')
 
 ! On passe provisoirement le flux thermique dans EMTD.
 ! Consistant avec ce qui est fait dans RADHEAT.
@@ -1534,7 +1545,8 @@
         IF ( LGWD ) THEN
           CALL ACDRAG ( KIDIA,KFDIA,KLON,NTDRAG,KLEV,
      &     PAPRS, PAPRSF,
-     &     PDELP, ZNBVNO, PRDELP, PU, PV, PGETRL, ZGWDCS,
+     &     PDELP, ZNBVNO, PRDELP, PU, PV, 
+     &     PRCORI,PGETRL, ZGWDCS,
      &     PVRLAN , PVRLDI,
      &     PSTRDU, PSTRDV, 'ACDRAG ' )
         ENDIF
@@ -1551,6 +1563,9 @@
 
           DO JLEV = KTDIA, KLEV
             DO JLON = KIDIA, KFDIA
+              IF (LCAPE) THEN
+                ZTAUX(JLON)=RTCAPE*PGM(JLON)*TEQA
+              END IF
               PCVGQ(JLON,JLEV) = PCVGQ(JLON,JLEV)/(1.+PGM(JLON)*TEQA)
      &         -RG*PRDELP(JLON,JLEV)
      &         *(PDIFTQ(JLON,JLEV)-PDIFTQ(JLON,JLEV-1))
@@ -1562,7 +1577,7 @@
           CALL ACCVIMP ( KIDIA,KFDIA,KLON,NTCVIM,KLEV,
      &     PALPH, PAPHI, PAPHIF, PAPRS, PAPRSF, PCP, PCVGQ, PDELP,
      &     PLNPR, PQ, PQW, PR, PRDELP, PT, PTW, PU, PV,
-     &     PQS, PTS,
+     &     PQS, PTS, ZTAUX,
      &     PDIFCQ, PDIFCS, PFPLCL, PFPLCN,
      &     PSTRCU, PSTRCV, INLAB, INND,
      &     PDIFTQ, PDIFTS, 'ACCVIMP' )
@@ -1583,12 +1598,12 @@
           CALL ACNEBC ( KIDIA,KFDIA,KLON,NTNEBU,KLEV,KNEBH,
      &     PFPLCL,PFPLCN,INLAB,
      &     INND,
-     &     PNEBH,'ACNEBC ')
+     &     PNEBH(1,KNEBH-2),'ACNEBC ')
         ENDIF
         IF ( LGWDC ) THEN
           CALL ACDRAC ( KIDIA,KFDIA,KLON,NTDRAG,KLEV,KNEBH,
      &     PAPRS, PDELP, ZNBVNO, PRDELP, PU, PV,
-     &     PFPLCL, PFPLCN, PNEBH,
+     &     PFPLCL, PFPLCN, PNEBH(1,KNEBH-2),
      &     PSTRCU, PSTRCV, 'ACDRAC ' )
         ENDIF
 
@@ -1607,7 +1622,7 @@
      &     PAPRSF,PDELP,ZNEBS,PQ,ZQLIS,PQW,PR,PT,
      &     PFPLSL,PFPLSN,'ACPLUIS' )
         ENDIF
-        IF(LNEBN) THEN
+        IF(LNEBN.OR.LLNEBN) THEN
 
 !         SAUVEGARDE DU FLUX DE PRECIPITATION CONVECTIVE.
 

@@ -49,18 +49,22 @@
 !     Heikki Jarvinen 96/01/10 - Protect against zero pressure
 !     E.Andersson 960201 : Incorporating Scat in SURFACEO
 !     E.Andersson 960201 : Dimensions passed as arguments
+!     F.Veerse    971204 : Modify rejection tests wrt orography and
+!                          land-sea mask
 
 !     ------------------------------------------------------------------
 
 
-      USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LCANARI  ,LSIMUL
+      USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LCANARI  ,LSIMUL   ,
+     &            NSTOP
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCST   , ONLY : RG
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMBFL   ,
      &            NCMBRIL  ,NCMOTP   ,NCMOCH   ,NCMALT   ,NCDTBP   ,
      &            NCDTOC
-      USE YOMCMBDY , ONLY : NCMVNM   ,NCMESQN  ,NCMPPP   ,NCMIFC1
+      USE YOMCMBDY , ONLY : NCMVNM   ,NCMESQN  ,NCMPPP   ,NCMIFC1  ,
+     &            NCMOMN
       USE YOMOBSET , ONLY : MABNOB
       USE YOMVNMB  , ONLY : NVNUMB
       USE YOMNMEV  , ONLY : NR1EVENT ,ND1EVENT
@@ -141,6 +145,14 @@
      &      CYCLE BODY_LOOP
           IF (LECMWF) GO TO 126
         ENDIF
+!do not use RMDI because OMN is usually not set in conf 001
+!for SYNOP
+        IREJECT=9999999999
+        ZREJECT=IREJECT
+        IF(NCONF.EQ.1.AND.NUPTRA.GT.0.AND..NOT.LECMWF) THEN
+          IPOSRD=J+ICMBFL+ICMBRIL
+          IF(NINT(ROBSAR(IPOSRD+NCMOMN)).EQ.IREJECT) CYCLE BODY_LOOP
+        ENDIF
 
 !*          1.2.1 CHECK IF U10M COMPONENT IF V10M COMPONENT FOLLOWS,
 !                 AND IF IT DOES SEE IF PRESSURE LEVEL IS SAME
@@ -180,44 +192,114 @@
         IF(LSLREJ) THEN
           IF(LSLRW10) THEN
             IF(IVNM.EQ.NVNUMB(56) .OR. IVNM.EQ.NVNUMB(57)) THEN
-              IF(PSLM5.NE.0.0)           CYCLE BODY_LOOP
+              IF(PSLM5.NE.0.0)  THEN
+                IF (.NOT.LECMWF) THEN
+                 IPOSRD=J+ICMBFL+ICMBRIL
+                 ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                 ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                ENDIF
+                CYCLE BODY_LOOP
+              ENDIF
               IF(IOBTYP.EQ.NSYNOP) THEN
                 IF(ICDTYP.EQ.NSRSCD.OR.
-     &             ICDTYP.EQ.NATSCD    ) CYCLE BODY_LOOP
+     &             ICDTYP.EQ.NATSCD    ) THEN
+                  IF (.NOT.LECMWF) THEN
+                    IPOSRD=J+ICMBFL+ICMBRIL
+                    ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                    ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                  ENDIF
+                  CYCLE BODY_LOOP
+                ENDIF
               ELSEIF(IOBTYP.EQ.NTEMP ) THEN
                 IF(ICDTYP.EQ.NLDTCD.OR.
      &             ICDTYP.EQ.NTDROP.OR.
-     &             ICDTYP.EQ.NROCOB    ) CYCLE BODY_LOOP
+     &             ICDTYP.EQ.NROCOB    ) THEN
+                  IF (.NOT.LECMWF) THEN
+                    IPOSRD=J+ICMBFL+ICMBRIL
+                    ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                    ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                  ENDIF
+                  CYCLE BODY_LOOP
+                ENDIF
               ELSEIF(IOBTYP.EQ.NPILOT) THEN
-                IF(ICDTYP.EQ.NLDPCD    ) CYCLE BODY_LOOP
+                IF(ICDTYP.EQ.NLDPCD    ) THEN
+                  IF (.NOT.LECMWF) THEN
+                    IPOSRD=J+ICMBFL+ICMBRIL
+                    ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                    ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                  ENDIF
+                  CYCLE BODY_LOOP
+                ENDIF
               ENDIF
             ENDIF
           ENDIF
 
           IF(LSLRT2) THEN
             IF(IVNM.EQ.NVNUMB(10)) THEN
-              IF(PSLM5.NE.0.0)           CYCLE BODY_LOOP
+              IF(PSLM5.NE.0.0) THEN
+                IF (.NOT.LECMWF) THEN
+                  IPOSRD=J+ICMBFL+ICMBRIL
+                  ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                  ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                ENDIF
+                CYCLE BODY_LOOP
+              ENDIF
               IF(IOBTYP.EQ.NSYNOP)  THEN
                 IF(ICDTYP.EQ.NSRSCD.OR.
-     &             ICDTYP.EQ.NATSCD    ) CYCLE BODY_LOOP
+     &             ICDTYP.EQ.NATSCD    ) THEN
+                  IF (.NOT.LECMWF) THEN
+                    IPOSRD=J+ICMBFL+ICMBRIL
+                    ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                    ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                  ENDIF
+                  CYCLE BODY_LOOP
+                ENDIF
               ELSEIF(IOBTYP.EQ.NTEMP )  THEN
                 IF(ICDTYP.EQ.NLDTCD.OR.
      &             ICDTYP.EQ.NTDROP.OR.
-     &             ICDTYP.EQ.NROCOB    ) CYCLE BODY_LOOP
+     &             ICDTYP.EQ.NROCOB    ) THEN
+                  IF (.NOT.LECMWF) THEN
+                    IPOSRD=J+ICMBFL+ICMBRIL
+                    ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                    ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                  ENDIF
+                  CYCLE BODY_LOOP
+                ENDIF
               ENDIF
             ENDIF
           ENDIF
 
           IF(LSLRRH2) THEN
             IF(IVNM.EQ.NVNUMB( 7))   THEN
-              IF(PSLM5.NE.0.0)           CYCLE BODY_LOOP
+              IF(PSLM5.NE.0.0) THEN
+                IF (.NOT.LECMWF) THEN
+                  IPOSRD=J+ICMBFL+ICMBRIL
+                  ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                  ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                ENDIF
+                CYCLE BODY_LOOP
+              ENDIF
               IF(IOBTYP.EQ.NSYNOP)  THEN
                 IF(ICDTYP.EQ.NSRSCD.OR.
-     &             ICDTYP.EQ.NATSCD    ) CYCLE BODY_LOOP
+     &             ICDTYP.EQ.NATSCD    ) THEN
+                  IF (.NOT.LECMWF) THEN
+                    IPOSRD=J+ICMBFL+ICMBRIL
+                    ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                    ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                  ENDIF
+                  CYCLE BODY_LOOP
+                ENDIF
               ELSEIF(IOBTYP.EQ.NTEMP )  THEN
                 IF(ICDTYP.EQ.NLDTCD.OR.
      &             ICDTYP.EQ.NTDROP.OR.
-     &             ICDTYP.EQ.NROCOB    ) CYCLE BODY_LOOP
+     &             ICDTYP.EQ.NROCOB    ) THEN
+                  IF (.NOT.LECMWF) THEN
+                    IPOSRD=J+ICMBFL+ICMBRIL
+                    ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                    ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                  ENDIF
+                  CYCLE BODY_LOOP
+                ENDIF
               ENDIF
             ENDIF
           ENDIF
@@ -229,22 +311,38 @@
 !                 2. TEMPERATURE LIMIT ZTLIM
 !                 3. HUMIDITY LIMIT ZRHLIM
 
-        IF(LHDREJ)       THEN
+        IF(LHDREJ.AND.(LECMWF.OR.NCONF.NE.131.OR.NSTOP.EQ.0)) THEN
           IF(LHDRW10)      THEN
-            IF(IVNM.EQ.NVNUMB(56).OR.IVNM.EQ.NVNUMB(57)) THEN
-              IF(ZDIF.GT.ZUVLIM) CYCLE BODY_LOOP
+            IF((IVNM.EQ.NVNUMB(56).OR.IVNM.EQ.NVNUMB(57)) 
+     &         .AND.(ZDIF.GT.ZUVLIM)) THEN
+              IF (.NOT.LECMWF) THEN
+                IPOSRD=J+ICMBFL+ICMBRIL
+                ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+              ENDIF
+              CYCLE BODY_LOOP
             ENDIF
           ENDIF
 
           IF(LHDRT2 )      THEN
-            IF(IVNM.EQ.NVNUMB(10))   THEN
-              IF(ZDIF.GT.ZTLIM ) CYCLE BODY_LOOP
+            IF(IVNM.EQ.NVNUMB(10).AND.ZDIF.GT.ZTLIM)   THEN
+              IF (.NOT.LECMWF) THEN
+                IPOSRD=J+ICMBFL+ICMBRIL
+                ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+              ENDIF
+              CYCLE BODY_LOOP
             ENDIF
           ENDIF
 
           IF(LHDRRH2)      THEN
-            IF(IVNM.EQ.NVNUMB( 7))   THEN
-              IF(ZDIF.GT.ZRHLIM) CYCLE BODY_LOOP
+            IF(IVNM.EQ.NVNUMB( 7).AND.ZDIF.GT.ZRHLIM)   THEN
+              IF (.NOT.LECMWF) THEN
+                IPOSRD=J+ICMBFL+ICMBRIL
+                ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+              ENDIF
+              CYCLE BODY_LOOP
             ENDIF
           ENDIF
         ENDIF

@@ -38,6 +38,11 @@
 #include "fcobs.h"
 
       REAL    , DIMENSION(:),   ALLOCATABLE :: ZROBSAR
+!-----------------------------------------------------------------------
+
+      WRITE (NULOUT,101)
+
+ 101  FORMAT(//,6X,23('*'),/,6X,'*   Debut de CARCFO   *',/,6X,23('*'))
 
 !-----------------------------------------------------------------------
 !  - 1 -  Conversion des pressions ( Log P en P ).
@@ -133,17 +138,19 @@
 !         ---------------------------------
 
       IF (.NOT.LMESSP) THEN
+        WRITE (NULOUT,401)
         CALL WRITEOBA(20,'CMAFOCF',1,1)
       ELSE
+        WRITE (NULOUT,402)
         CALL SUOBSORT
         CALL RESCCMA
       ENDIF
 
-      WRITE (NULOUT,401)
+      WRITE (NULOUT,403)
 
- 401  FORMAT(//,6X,23('*'),/,6X,'*   Debut de CARCFO   *',/,6X,23('*'),
-     &       //,' Creation du fichier CMAFOCF ',//,6X,21('*'),/,6X,
-     &       '*   Fin de CARCFO   *',/,6X,21('*'),//)
+ 401  FORMAT(/,' Creation du fichier CMAFOCF ')
+ 402  FORMAT(/,' Creation du fichier CMAFOCF --> passage OBSORT !')
+ 403  FORMAT(/,6X,21('*'),/,6X,'*   Fin de CARCFO   *',/,6X,21('*'),//)
 
 !-----------------------------------------------------------------------
       RETURN

@@ -59,9 +59,7 @@
 !**  2.  Calcul des elements statistiques.
 !**      --------------------------------
 
-      DO JX = 1 , KLEN
-        NBPOINT(KNUM,KTASK) = NBPOINT(KNUM,KTASK) + 1
-      ENDDO
+      NBPOINT(KNUM,KTASK) = NBPOINT(KNUM,KTASK) + KLEN
 
       DO JZ = KZD , KZF
         IZ = JZ-KZD+1
