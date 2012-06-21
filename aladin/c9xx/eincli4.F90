@@ -144,7 +144,7 @@ INTEGER_M :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF,&
 LOGICAL :: LLIMST, LLNOVEG
 
 !     LOCAL REAL SCALARS
-REAL_B :: Z0, ZA, ZEPS, ZL, ZR, ZU, ZV, ZVI
+REAL_B :: Z0, ZA, ZEPS, ZEPX, ZL, ZR, ZU, ZV, ZVI
 
 
 !------------------------------------------------------------------------
@@ -165,6 +165,7 @@ IYFING=NDGUX-NDGUN+1
 ITFING=IXFING*IYFING
 
 ZEPS=0.1_JPRB
+ZEPX=1.E-10_JPRB
 
 !     1.2 Type of data files.
 
@@ -304,8 +305,6 @@ CLNOMC='Const.Clim.Surfa'
 LLIMST=.TRUE.
 
 IINF=-1
-ZEPS=1.E-10_JPRB
-
 INIV=0
 
 CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
@@ -356,7 +355,7 @@ DO JJ=JPBY+1,JPBY+NDATY
     LLNOVEG= ZVEG(IX,IY) < SVEG
 
 !  Roughness length
-    IF ( LLNOVEG .OR. (ZZ0V(IX,IY) < ZEPS) ) THEN
+    IF ( LLNOVEG .OR. (ZZ0V(IX,IY) < ZEPX) ) THEN
       ZFLD(J,JJ,2,1)= _ONE_
       ZFLD(J,JJ,2,2)= SMANQ -_ONE_
     ELSE
@@ -373,7 +372,7 @@ DO JJ=JPBY+1,JPBY+NDATY
     ZFLD(J,JJ,3,2)= ZALV(IX,IY)
 
 !  Leaf area index and minimum surface resistance
-    IF ( LLNOVEG .OR.(ZLAI(IX,IY) <= SMANQ) .OR. (ZRSM(IX,IY) < ZEPS) ) THEN
+    IF ( LLNOVEG .OR.(ZLAI(IX,IY) <= SMANQ) .OR. (ZRSM(IX,IY) < ZEPX) ) THEN
       ZFLD(J,JJ,4,1)= _ONE_
       ZFLD(J,JJ,5,1)= _ONE_
       ZFLD(J,JJ,4,2)= SMANQ -_ONE_
@@ -474,7 +473,7 @@ DO J=1,ITFING
   ELSE
     ZR= ZCMP(J,5,2)
   ENDIF
-  ZR= ZL/MAX(ZR,ZEPS)
+  ZR= ZL/MAX(ZR,ZEPX)
 
 !  Then correct according to land-use type
 

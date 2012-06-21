@@ -52,6 +52,7 @@ USE PTRSPOR  , ONLY : XRNM     ,XREV
 !     FAIENC
 !     LFILAF
 !     FAIRME
+!     EREESPE
 
 !     AUTHORS.
 !     --------
@@ -296,7 +297,7 @@ DO JMOIS=1,JPNMOI
           ENDDO
         ENDDO
 
-        CALL EREESPESM(1,1,ZRNM,XREV)
+        CALL EREESPE(1,1,ZRNM,XREV)
 
         DO JS=1,NSEFRE
           XRNM(JS)=ZRNM(NSPINDX(JS))

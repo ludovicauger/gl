@@ -58,6 +58,10 @@ SAVE
 !     NDGLU(0:MAX(NSMAX,NMSMAX)) : number of active points in an hemisphere
 !                          for a given wave number m
 !     NSTAGP(NBDYSZ)     : start position of latitude data for boundary fields
+!     NESTAGP(NBDYSZ)    : start position of latitude data for boundary fields
+!                          in extension zone (ALADIN).
+!     NTSTAGP(NBDYSZ)    : start position of latitude data for boundary fields
+!                          in C+I+E zone (ALADIN).
 
 !*  DEFINING THE VERTICAL COORDINATE
 
@@ -74,9 +78,6 @@ SAVE
 !                            IMMEDIATELY ABOVE ETA.
 !     NVAUTN: (0:NRLEVX)  ;  NVAUTN(VRLEVX*ETA) IS THE NUMBER OF THE CLOSEST
 !                            LAYER.
-!     NINDLAT(NRLATX) - Closest latitude number
-!     RDLLAT(NRLATX)  - Relative position of a point with respect to the grid
-!      point ( >-0.5 and <0.5). NINDLAT and RDLLAT are mutually corresponding.
 !     VAH   : (0:NFLEVG) ;  =VALH*VP00
 !     VC    : (NFLEVG)   ;  =VA(J)*VB(J-1)-VA(J-1)*VB(J)
 !     VDELB : (NFLEVG)   ;  =VB(J)-VB(J-1)
@@ -115,6 +116,7 @@ INTEGER_M,ALLOCATABLE:: NMENG(:)
 INTEGER_M,ALLOCATABLE:: NDGLU(:)
 INTEGER_M,ALLOCATABLE:: NSTAGP(:)
 INTEGER_M,ALLOCATABLE:: NESTAGP(:)
+INTEGER_M,ALLOCATABLE:: NTSTAGP(:)
 
 REAL_B,ALLOCATABLE:: VALH(:)
 REAL_B,ALLOCATABLE:: VBH(:)
@@ -126,8 +128,6 @@ REAL_B,ALLOCATABLE:: VETAF(:)
 REAL_B,ALLOCATABLE:: VCUICO(:,:)
 INTEGER_M,ALLOCATABLE:: NVAUTF(:)
 INTEGER_M,ALLOCATABLE:: NVAUTN(:)
-INTEGER_M,ALLOCATABLE:: NINDLAT(:)
-REAL_B,ALLOCATABLE:: RDLLAT(:)
 
 INTEGER_M :: NSTTYP
 INTEGER_M :: NHTYP

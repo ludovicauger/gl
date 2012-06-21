@@ -32,7 +32,7 @@ SUBROUTINE SIMREL(KINDIC,KN,PX,PF,PG,KITER)
 !           REESPE
 !           SPEREE
 !           ESPERAD
-!           ESPEREESM
+!           ESPEREE
 
 !     AUTHOR.
 !     -------
@@ -57,18 +57,20 @@ SUBROUTINE SIMREL(KINDIC,KN,PX,PF,PG,KITER)
 !         Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of one dummy argument in 'CALL SPEREESM'.
 !         Modified : 99-06-22 P.Marguinaud,Y.Moudden, modified envelope 
-
+!         Modified : 99-09-21 V. Ivanovici, modified envelope for ALADIN
+!         Modified : 99-11-17 D. Giard, new spectral transforms
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NSEFRE   ,NSPEC2   ,NSMAX
-USE PTRSPOR  , ONLY : XREV     ,XPDS     ,XENM     ,XPDE    
+USE YOMDIM   , ONLY : NDGL     ,NSEFRE   ,NSPEC2   ,NSMAX    ,NMSMAX
+USE PTRSPOR  , ONLY : XREV     ,XPDS	  ,XENM	   ,XPDE      
 USE YOMCLA   , ONLY : HDIM     ,QPOWER   ,QCONST   ,LNEWORO  ,&
            &LNEWORO2 ,LNEWORO3 
 USE YOMLEG   , ONLY : RW
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ
 USE YOMCT0   , ONLY : LELAM
 USE YOMLAP   , ONLY : NSPINDX  ,NASN0
+USE YEMLAP   , ONLY : NESM0    ,NCPL4M  ,NCPLN
 USE YOM_DISTRIBUTED_VECTORS
 
 
@@ -107,7 +109,7 @@ IF (LELAM) THEN
   DO J=1,NSEFRE
     ZX1(NSPINDX(J))=ZPX(J)
   ENDDO
-  CALL ESPEREESM(1,1,ZX1,ZS)
+  CALL ESPEREE(1,1,ZX1,ZS)
 ELSE
   CALL SPREORD(1,ZPX,ZX1,.TRUE.)
   CALL SPEREE(1,1,ZX1,ZS)
@@ -186,6 +188,15 @@ ENDDO
 !        ------------------------------------------------------------
 
 IF (LNEWORO3) THEN
+ IF (LELAM) THEN
+  DO JN=0,NMSMAX
+    DO JM=0,NCPL4M(JN)-1
+      PF=PF+2*XPDE(NESM0(JN)+JM)*((ZPX(NESM0(JN)+JM)-XENM(NESM0(JN)+JM))**2)
+      ZPG(NESM0(JN)+JM)=ZPG(NESM0(JN)+JM) &
+      & +4*XPDE(NESM0(JN)+JM)*(ZPX(NESM0(JN)+JM)-XENM(NESM0(JN)+JM))
+    ENDDO
+  ENDDO
+ ELSE
   DO JN=0,NSMAX
     DO JM=-JN,JN
       IF (JM==0) THEN
@@ -199,6 +210,7 @@ IF (LNEWORO3) THEN
       ENDIF
     ENDDO
   ENDDO
+ ENDIF 
 ENDIF
 
 

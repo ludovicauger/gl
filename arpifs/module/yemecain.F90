@@ -40,11 +40,15 @@ MODULE YEMECAIN
 !     Modifications.
 !     --------------
 !      Original :    95-08-03
-!      Modification: 96-02-16 A. Horanyi: reordering of spectral arrays
-!                    97-06-05 M. Janiskova: Message passing option added
-!                    98-06-13 C. Soci: collected routines into a module
-!                    98-09-03 C. Fischer: AL09
-!                    98-12-11 C.Fischer: for AL10, some convergence to yomcain
+!      96-02-16 A. Horanyi: reordering of spectral arrays
+!      97-06-05 M. Janiskova: Message passing option added
+!      98-06-13 C. Soci: collected routines into a module
+!      98-09-03 C. Fischer: AL09
+!      98-12-11 C.Fischer: for AL10, some convergence to yomcain
+!      99-06-01 C. Fischer: make message passing work (call egatherspa)
+!      99-11-05 C. Fischer:for AL12, minimum convergence with arp
+!               in particular the wavelet injections (CAIN_SCALE_DISTVEC etc...)
+!               are not introduced in Aladin for the sake of clarity.
 !     ------------------------------------------------------------------
 #endif
 #include "tsmbkind.h"
@@ -92,11 +96,17 @@ SUBROUTINE ECAIN_DISTVEC(PVAZX)
 TYPE (distributed_vector), INTENT(INOUT) :: PVAZX
 REAL_B :: ZVAZX(NVADIM)
 
+IF (PVAZX%global_length  /=  NVADIM) THEN
+  WRITE (NULOUT,*) 'PVAZX%global_length=',PVAZX%global_length,&
+   &' NVADIM=',NVADIM
+  CALL ABOR1 ('ECAIN CALLED WITH VECTOR OF WRONG LENGTH')
+ENDIF
+
 !     2.1   ADJOINT OF CAINAD IF SCALP=0.
 !           -----------------------------
 
-IF (NCONF/100 /= 1.AND.NCONF /= 801) THEN
-  WHERE(SCALP_DV%LOCAL(:) == _ZERO_) PVAZX%LOCAL(:)=0
+IF (NCONF /= 801) THEN
+  WHERE(SCALP_DV%LOCAL(:) == _ZERO_) PVAZX%LOCAL(:)=_ZERO_
   ENDIF
 
   ZVAZX(:) = PVAZX
@@ -112,12 +122,8 @@ IF (NCONF/100 /= 1.AND.NCONF /= 801) THEN
 !     2.1   ADJOINT OF CAINAD IF SCALP=0.
 !           -----------------------------
 
-  IF (NCONF/100 /= 1.AND.NCONF /= 801) THEN
-    DO J=1,NVADIM
-      IF(SCALP(J) == _ZERO_) THEN
-        PVAZX(J)=_ZERO_
-      ENDIF
-    ENDDO
+  IF (NCONF /= 801) THEN
+    WHERE (SCALP(:) == _ZERO_) PVAZX(:)=_ZERO_
   ENDIF
 
   CALL ECAIN_HELPER (PVAZX)
@@ -280,6 +286,13 @@ IF (NCONF/100 /= 1.AND.NCONF /= 801) THEN
 
   SUBROUTINE ECAININ_DISTVEC (PVAZX)
   TYPE (distributed_vector), INTENT(OUT) :: PVAZX
+
+  IF (PVAZX%global_length  /=  NVADIM) THEN
+    WRITE (NULOUT,*) 'PVAZX%global_length=',PVAZX%global_length,&
+     &' NVADIM=',NVADIM
+    CALL ABOR1 ('ECAININ CALLED WITH VECTOR OF WRONG LENGTH')
+  ENDIF
+
   CALL ECAININ_HELPER (PVAZX%local,PVAZX%local_start,PVAZX%local_end)
   RETURN
   END SUBROUTINE ECAININ_DISTVEC
@@ -371,6 +384,13 @@ IF (NCONF/100 /= 1.AND.NCONF /= 801) THEN
 
   SUBROUTINE ECAINAD_DISTVEC (PVAZG)
   TYPE (distributed_vector), INTENT(INOUT) :: PVAZG
+
+  IF (PVAZG%global_length  /=  NVADIM) THEN
+    WRITE (NULOUT,*) 'PVAZG%global_length=',PVAZG%global_length,&
+     &' NVADIM=',NVADIM
+    CALL ABOR1 ('ECAINAD CALLED WITH VECTOR OF WRONG LENGTH')
+  ENDIF
+
   CALL ECAINAD_HELPER (PVAZG%local,PVAZG%local_start,PVAZG%local_end)
   RETURN
   END SUBROUTINE ECAINAD_DISTVEC
@@ -479,6 +499,12 @@ IF (NCONF/100 /= 1.AND.NCONF /= 801) THEN
   SUBROUTINE ECAININAD_DISTVEC (PVAZG)
   TYPE (distributed_vector), INTENT(IN) :: PVAZG
   REAL_B :: ZVAZG(NVADIM)
+
+  IF (PVAZG%global_length  /=  NVADIM) THEN
+    WRITE (NULOUT,*) 'PVAZG%global_length=',PVAZG%global_length,&
+     &' NVADIM=',NVADIM
+    CALL ABOR1 ('ECAININAD CALLED WITH VECTOR OF WRONG LENGTH')
+  ENDIF
 
   ZVAZG(:) = PVAZG
   CALL ECAININAD_ARRAY (ZVAZG)

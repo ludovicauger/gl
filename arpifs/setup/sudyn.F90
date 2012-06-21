@@ -6,7 +6,7 @@ SUBROUTINE SUDYN(KULOUT)
 
 USE YOMARG   , ONLY : UTSTEP
 USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG   ,NFPASS   ,&
-            &NSMAX    ,LGPO3    ,LGPL     ,LGPI     ,LGPA
+            &NSMAX    ,NMSMAX  ,LGPO3    ,LGPL     ,LGPI     ,LGPA
 USE YOMGC    , ONLY : GM
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,&
             &NSTTYP   ,RSTRET   ,NGPTOT   ,NBDYSZ
@@ -45,7 +45,7 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
             &LQMHVD   ,LEVGO    ,L2TLFF   ,LFREINF  ,NRUBC    ,&
             &LHVSV    ,LSETTLS  ,LELTRA   ,LCUTRA   ,RTEMRB   ,&
             &VMAXTORO ,VCFLTORO ,RWTORO
-USE YOMCST   , ONLY : RG       ,R        ,RD       ,RA
+USE YOMCST   , ONLY : RG       ,R        ,RD       ,RA       ,RPI
 USE YOMJG    , ONLY : LJBENER  ,SIBI
 USE YOMNMIA  , ONLY : LCONMO
 USE YOMMCC   , ONLY : LMCC01
@@ -58,6 +58,7 @@ USE YOMMASS  , ONLY : GMASSI   ,GMASS0   ,GMASS9   ,LMASCOR  ,LMASPRT
 USE YOMINI   , ONLY : NEINI
 USE YOMDFI   , ONLY : RTDFI, NSTDFI
 USE YOMVAR   , ONLY : LJCDFI
+USE YEMGEO   , ONLY : ELX      ,ELY
 
 #ifdef DOC
 
@@ -228,6 +229,7 @@ USE YOMVAR   , ONLY : LJCDFI
 !        P. Gauthier  : 99-07-xx additional controls for Jc-dfi
 !        C. Temperton : 99-08-16 : Removed redundant NVINTSL,RKROMA,LVADL;
 !            check value of NQLAG only if LVENIN is true
+!        K. YESSAD : 99-11-17: VMAXTORO expression for ALADIN.
 
 !     ------------------------------------------------------------------
 
@@ -273,7 +275,7 @@ LOGICAL :: LLP
 LOGICAL :: LLRADVTOROX
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZC, ZDET, ZDGMRPC, ZEPS, ZGMRA0, ZGMRA1,&
+REAL_B :: ZC, ZDET, ZDGMRPC, ZEPS, ZEX, ZEY, ZGMRA0, ZGMRA1,&
           &ZGMRA2, ZLSSL, ZNEXPDHV, ZSTEP, ZSTRETEN, ZSTRETEX, &
           &ZSUM, ZTES, ZZS
 
@@ -1451,16 +1453,20 @@ ENDIF
 !              ------------------------------------
 
 IF (LRADVTORO) THEN
-! ??? VMAXTORO: Formula at least valid for spherical geometry.
-!     Correct formula of CFL to be provided for ALADIN by ALADIN staff
-!     in this routine or in SUEDYN.
   LLP = NPRINTLEV >= 1.OR. LALLOPR
   IU = NULOUT
   ALLOCATE(VMAXTORO(NBDYSZ))
   IF(LLP)WRITE(IU,9990) 'VMAXTORO ',SIZE(VMAXTORO),SHAPE(VMAXTORO)
   ZSTEP=MAX(1.E-12_JPRB,ABS(TSTEP))
-  VMAXTORO(1:NBDYSZ)=&
-   &(VCFLTORO*RA)/(GM(1:NBDYSZ)*ZSTEP*SQRT(REAL(NSMAX*(NSMAX+1),JPRB)))
+  IF (LELAM) THEN
+    ZEX=ELX/(RA*REAL(NSMAX,JPRB))
+    ZEY=ELY/(RA*REAL(NMSMAX,JPRB))
+    VMAXTORO(1:NBDYSZ)=&
+     &(VCFLTORO*RA)/(GM(1:NBDYSZ)*ZSTEP*_TWO_*RPI*SQRT(_ONE_/(ZEX*ZEX+ZEY*ZEY)))
+  ELSE
+    VMAXTORO(1:NBDYSZ)=&
+     &(VCFLTORO*RA)/(GM(1:NBDYSZ)*ZSTEP*SQRT(REAL(NSMAX*(NSMAX+1),JPRB)))
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

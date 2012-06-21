@@ -50,6 +50,7 @@ SUBROUTINE EJGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,&
 
 !        ORIGINAL 97-05-09
 !        Modified: 97-11-12 A. Horanyi   phasing with ARPEGE
+!        C. Fischer 99-11-04 Phase with CY21T2_r5 (remove lstabal)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"

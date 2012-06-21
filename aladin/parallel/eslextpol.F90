@@ -28,6 +28,7 @@ SUBROUTINE ESLEXTPOL(KASLB1,KFLDSLB1,PB1A)
 !     Modifications.
 !     --------------
 !        Original : 96-06-28
+!        C. Fischer - 99-11-03 - add OpenMP directives
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -61,6 +62,10 @@ ILFB=MIN(NDGUXG,MYLSTACTLAT +NSLWIDE)-NFRSTLOFF
 ! domain by one column to the left and by two column to the
 ! right as does EXTX in vectorial version.
 
+!$OMP PARALLEL&
+!$OMP&PRIVATE(JL,IST,IEND,JFLD)
+
+!$OMP DO
 DO JL=ILSB,ILFB
   IF (NDLON == NSLONL(JL)) THEN
     IST =NSLOFF(JL)-1
@@ -72,6 +77,9 @@ DO JL=ILSB,ILFB
     ENDDO
   ENDIF
 ENDDO
+!$OMP END DO
+
+!$OMP END PARALLEL
 
 RETURN
 END SUBROUTINE ESLEXTPOL

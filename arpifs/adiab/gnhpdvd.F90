@@ -8,7 +8,7 @@ SUBROUTINE GNHPDVD(KPROMA,KPROMNH,KSTART,KPROF,KFLEV &
                   &,PRTR0,PRRED0,PSPDT0,PSVDT0,PTT9,PSVDT9 &
                   &,PKAP,PSGRTL,PSGRTM,PGPHL,PGPHM,PGRAWL,PGRAWM &
                   &,PVORT0,PUT0L,PVT0L &
-                  &,PALPH0,PUL9,PVL9 &
+                  &,PALPH0 &
                   &,PTNDPD,PTNDVD,P3DIVG,PD3Y0,PD3Y9)
 
 #ifdef DOC
@@ -89,8 +89,6 @@ SUBROUTINE GNHPDVD(KPROMA,KPROMNH,KSTART,KPROF,KFLEV &
 !          PUT0L    - zonal derivative of U-wind at time t.
 !          PVT0L    - zonal derivative of V-wind at time t.
 !          PALPH0   - logarithmic pressure depth of half-layers at t.
-!          PUL9     - physics at t-dt for U-wind equation.
-!          PVL9     - physics at t-dt for V-wind equation.
 
 !        OUTPUT:
 !          PTNDPD   - explicit adiabatic contribution in RHS of "P-hat" eqn.
@@ -135,6 +133,9 @@ SUBROUTINE GNHPDVD(KPROMA,KPROMNH,KSTART,KPROF,KFLEV &
 !         - LVSLWBC changed into dummy argument LDVSLWBC.
 !         - complete declaration of dummy arguments.
 !         - correction of false comments.
+!        Modified : NOV 1999 by K. YESSAD: some cleaning.
+!         - bug correction under "ldvslwbc"
+!         - remove useless dummy arguments "pul9" and "pvl9".
 #endif
 
 
@@ -198,8 +199,6 @@ REAL_B,INTENT(IN) ::  PVORT0(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PUT0L(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PVT0L(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PALPH0(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PUL9(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PVL9(KPROMA,KFLEV)
 !     OUTPUT:
 REAL_B,INTENT(OUT) ::  PTNDPD(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PTNDVD(KPROMA,KFLEV)
@@ -280,14 +279,14 @@ IF (LDVSLWBC) THEN
      &+PVT0(JROF,KFLEV)*POROGMM(JROF))
 
     ZDIFFU = ZDELTU &
-     &* (-POROGL(JROF)*(PDIVT0(JROF,KFLEV)-PUT0L(JROF,KFLEV))&
+     &* (POROGL(JROF)*PUT0L(JROF,KFLEV)&
      &+POROGM(JROF)*PVT0L(JROF,KFLEV)&
      &+PUT0(JROF,KFLEV)*POROGLL(JROF)&
      &+PVT0(JROF,KFLEV)*POROGLM(JROF))
 
     ZDIFFV = ZDELTV &
      &* (POROGL(JROF)*(PVT0L(JROF,KFLEV)-PVORT0(JROF,KFLEV))&
-     &-POROGM(JROF)*PUT0L(JROF,KFLEV)&
+     &+POROGM(JROF)*(PDIVT0(JROF,KFLEV)-PUT0L(JROF,KFLEV))&
      &+PUT0(JROF,KFLEV)*POROGLM(JROF)&
      &+PVT0(JROF,KFLEV)*POROGMM(JROF))
 

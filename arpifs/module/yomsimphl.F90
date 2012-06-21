@@ -19,6 +19,8 @@ SAVE
 !               t-dt for simplified physical computations in-core
 !    LSMOOTHD : smoothing some functions in direct computation
 !    LSMOOTHA : smoothing some functions in TL and AD computations
+!    LSMOOTHB : modifications in simplified physical parametrizations
+!               to stabilize the TL and AD codes
 
 !    LCVRASP  : key for calling deep convection of simplified
 !               phys. parametrization (ACCONV)
@@ -38,6 +40,7 @@ LOGICAL LTRAJPS
 LOGICAL LIOTRPS
 LOGICAL LSMOOTHD
 LOGICAL LSMOOTHA
+LOGICAL LSMOOTHB
 LOGICAL LCVRASP
 LOGICAL LGWDSP
 LOGICAL LRAYSP

@@ -3,14 +3,14 @@ SUBROUTINE VAL923(LDNEW)
 
 #include "tsmbkind.h"
 
-USE YOMCLI   , ONLY : NTPMER   ,NTPGLA   ,NTPDES   ,SMASK    ,&
-           &SMANQ    ,STHER    ,SALBN    ,SALBX    ,SALBM    ,&
-           &SALBG    ,SALBB    ,SALBD    ,SEMIN    ,SEMIX    ,&
-           &SEMIM    ,SEMIG    ,SEMIB    ,SEMID    ,SDEPN    ,&
-           &SDEPX    ,SDEPD    ,SARGN    ,SARGX    ,SARGD    ,&
-           &SSABN    ,SSABX    ,SSABD    ,SRSMN    ,SRSMX    ,&
-           &SRSMD    ,SZZ0N    ,SZZ0M    ,SZZ0B    ,SZZ0U    ,&
-           &SZZ0D
+USE YOMCLI   , ONLY : NTPMER   ,NTPGLA   ,NTPDES   ,NTPLAC   ,&
+           &SMASK    ,SMANQ    ,STHER    ,SALBN    ,SALBX    ,&
+           &SALBM    ,SALBG    ,SALBB    ,SALBD    ,SEMIN    ,&
+           &SEMIX    ,SEMIM    ,SEMIG    ,SEMIB    ,SEMID    ,&
+           &SDEPN    ,SDEPX    ,SDEPD    ,SARGN    ,SARGX    ,&
+           &SARGD    ,SSABN    ,SSABX    ,SSABD    ,SRSMN    ,&
+           &SRSMX    ,SRSMD    ,SZZ0N    ,SZZ0M    ,SZZ0B    ,&
+           &SZZ0U    ,SZZ0D
 USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
@@ -32,7 +32,8 @@ USE YOMLUN   , ONLY : NULOUT
 
 !     MODIFICATIONS.
 !     --------------
-!      D. Giard 99-07-02 add values for desert and prints
+!      D. Giard   99-07-02 add values for desert and prints
+!      S. Kertesz 99-12-16 new type for lakes
 
 #endif
 
@@ -51,6 +52,7 @@ SMANQ=-9998._JPRB
 NTPMER= 1
 NTPGLA= 2
 NTPDES= 3
+NTPLAC= 5
 !  Roughness length : minimum, sea, sea-ice, urban areas, desert
 SZZ0N= 0.001_JPRB
 SZZ0M= 0.001_JPRB
@@ -95,7 +97,8 @@ SRSMX=5000._JPRB
 SRSMN=   _ONE_
 SRSMD=5000._JPRB
 
-WRITE(UNIT=NULOUT,FMT=111) SMASK,SMANQ,STHER,NTPMER,NTPGLA,NTPDES
+WRITE(UNIT=NULOUT,FMT=111) SMASK,SMANQ,STHER,&
+                          &NTPMER,NTPGLA,NTPDES,NTPLAC
 WRITE(UNIT=NULOUT,FMT=112) SZZ0N,SZZ0M,SZZ0B,SZZ0U,SZZ0D
 WRITE(UNIT=NULOUT,FMT=113) SALBN,SALBX,SALBM,SALBG,SALBB,SALBD,&
                           &SEMIN,SEMIX,SEMIM,SEMIG,SEMIB,SEMID
@@ -103,7 +106,7 @@ WRITE(UNIT=NULOUT,FMT=114) SDEPN,SDEPX,SDEPD,SARGN,SARGX,SARGD,&
                           &SSABN,SSABX,SSABD,SRSMN,SRSMX,SRSMD
 111 FORMAT(' COMMON YOMCLI',/,&
           &' SMASK=',F4.2,' SMANQ=',F6.0,' STHER=',F4.2,/&
-          &' NTPMER=',I2,' NTPGLA=',I2,' NTPDES=',I2)
+          &' NTPMER=',I2,' NTPGLA=',I2,' NTPDES=',I2,' NTPLAC=',I2)
 112 FORMAT(' LONGUEUR DE RUGOSITE :',/,&
           &' minimum    mer    banquise  villes   desert ',&
           &/,5F9.3)

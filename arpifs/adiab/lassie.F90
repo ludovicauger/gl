@@ -1,15 +1,13 @@
 SUBROUTINE LASSIE(KPROMA,KSTART,KPROF,KFLEV &
-                 &,LDTWOTL,LDSPRT,LDIMPF &
-                 &,PRD,PRKAPPA,PSIRPRN,PSITR,PSIRPRG &
-                 &,PSIDELP,PSILNPR,PSIALPH,PSIRDEL &
-                 &,PUT0,PVT0,PVIDT0,PQT0,PLT0,PIT0 &
-                 &,PUT9,PVT9,PVIDT9,PQT9,PLT9,PIT9 &
-                 &,PTT0L,PTT0M,PSPT0L,PSPT0M &
-                 &,PTT9L,PTT9M,PSPT9L,PSPT9M &
-                 &,PRCORI &
-                 &,PSDIV0,PSDIV9,PTOD0,PTOD9 &
-                 &,PGAGT0L,PGAGT0M,PGAGT9L,PGAGT9M &
-                 &)
+ &,LDTWOTL,LDSPRT,LDIMPF,PRD &
+ &,PUT0,PVT0,PDIVT0,PQT0,PLT0,PIT0 &
+ &,PUT9,PVT9,PDIVT9,PQT9,PLT9,PIT9 &
+ &,PTT0L,PTT0M,PSPT0L,PSPT0M &
+ &,PTT9L,PTT9M,PSPT9L,PSPT9M &
+ &,PRCORI &
+ &,PSDIV0,PSDIV9,PTOD0,PTOD9 &
+ &,PGAGT0L,PGAGT0M,PGAGT9L,PGAGT9M &
+ &)
 
 #ifdef DOC
 !**** *LASSIE*   Semi-Lagrangian scheme.
@@ -35,28 +33,16 @@ SUBROUTINE LASSIE(KPROMA,KSTART,KPROF,KFLEV &
 !          LDTWOTL  - .T./.F.: two-time/three-time level semi-lag. scheme.
 !          LDSPRT   - .T./.F.: RT / T in spectral space.
 !          LDIMPF   - .T./.F.: Coriolis term/no Coriolis term in the SI scheme.
-!          PSIRPRN  - 1/psref (resp. 1) if surface pressure 
-!                     (resp. log(surf pressure))
-!                     is the prognostic variable in continuity equation.
-!                     psref is a reference surface pressure for SI scheme.
-!          PSITR    - reference temperature Tref for SI scheme.
-!          PSIRPRG  - Ra*Tref/psref (resp. Ra*Tref) if surface pressure
-!                     (resp. log(surf pressure))
-!                     is the prognostic variable in continuity equation.
-!          PSIDELP  - reference pressure depths on layers for SI scheme.
-!          PSILNPR  - reference log(pressure) depths on layers for SI scheme.
-!          PSIALPH  - reference value of coefficient alpha (used for vertical
-!                     integration of continuity equation) for SI scheme.
-!          PSIRDEL  - 1/PSIDELP.
+!          PRD      - dry air constant.
 !          PUT0     - U-component of the wind at t.
 !          PVT0     - V-component of the wind at t.
-!          PVIDT0   - divergence at t.
+!          PDIVT0   - divergence at t.
 !          PQT0     - humidity at t.
 !          PLT0     - cloud liquid water at t.
 !          PIT0     - cloud ice at t.
 !          PUT9     - U-component of the wind at t-dt.
 !          PVT9     - V-component of the wind at t-dt.
-!          PVIDT9   - divergence at t-dt.
+!          PDIVT9   - divergence at t-dt.
 !          PQT9     - humidity at t-dt.
 !          PLT9     - liquid water at t-dt.
 !          PIT9     - ice at t-dt.
@@ -102,7 +88,7 @@ SUBROUTINE LASSIE(KPROMA,KSTART,KPROF,KFLEV &
 
 !     Externals.
 !     ----------
-!           Calls GPRCP.
+!           Calls GPRCP, SITNU, SIGAM.
 !           Called by LACDYN.
 
 !     Reference.
@@ -118,6 +104,9 @@ SUBROUTINE LASSIE(KPROMA,KSTART,KPROF,KFLEV &
 !     Modifications.
 !     --------------
 !        Original : AUGUST 1995.
+!        Modified NOV 1999 by K. YESSAD:
+!         - rewrite according the Eulerian code using SITNU and SIGAM.
+!         - additional cleaning.
 !     ------------------------------------------------------------------
 #endif
 
@@ -125,137 +114,80 @@ SUBROUTINE LASSIE(KPROMA,KSTART,KPROF,KFLEV &
 
 IMPLICIT NONE
 
+! * INPUT:
+INTEGER_M,INTENT(IN) :: KPROMA
+INTEGER_M,INTENT(IN) :: KSTART
+INTEGER_M,INTENT(IN) :: KPROF
+INTEGER_M,INTENT(IN) :: KFLEV
+LOGICAL,INTENT(IN)   :: LDTWOTL
+LOGICAL,INTENT(IN)   :: LDSPRT
+LOGICAL,INTENT(IN)   :: LDIMPF
+REAL_B,INTENT(IN)    :: PRD
+REAL_B,INTENT(IN)    :: PUT0(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PVT0(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PDIVT0(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PQT0(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PLT0(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PIT0(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PUT9(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PVT9(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PDIVT9(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PQT9(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PLT9(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PIT9(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PTT0L(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PTT0M(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PSPT0L(KPROMA)
+REAL_B,INTENT(IN)    :: PSPT0M(KPROMA)
+REAL_B,INTENT(IN)    :: PTT9L(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PTT9M(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PSPT9L(KPROMA)
+REAL_B,INTENT(IN)    :: PSPT9M(KPROMA)
+REAL_B,INTENT(IN)    :: PRCORI(KPROMA)
+! * OUTPUT:
+REAL_B,INTENT(OUT)   :: PSDIV0(KPROMA)
+REAL_B,INTENT(OUT)   :: PSDIV9(KPROMA)
+REAL_B,INTENT(OUT)   :: PTOD0  (KPROMA,KFLEV)
+REAL_B,INTENT(OUT)   :: PTOD9  (KPROMA,KFLEV)
+REAL_B,INTENT(OUT)   :: PGAGT0L(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)   :: PGAGT0M(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)   :: PGAGT9L(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)   :: PGAGT9M(KPROMA,KFLEV)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KSTART
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDIMPF
-LOGICAL LDSPRT
-LOGICAL LDTWOTL
-
-!     DUMMY REAL SCALARS
-REAL_B :: PRD
-REAL_B :: PRKAPPA
-REAL_B :: PSIRPRG
-REAL_B :: PSIRPRN
-REAL_B :: PSITR
-
-
-CHARACTER*1 CDCONF
-
-!     INPUT:
-REAL_B :: PSIDELP(KFLEV)
-REAL_B :: PSILNPR(KFLEV)
-REAL_B :: PSIALPH(KFLEV)
-REAL_B :: PSIRDEL(KFLEV)
-REAL_B :: PUT0(KPROMA,KFLEV)
-REAL_B :: PVT0(KPROMA,KFLEV)
-REAL_B :: PVIDT0(KPROMA,KFLEV)
-REAL_B :: PQT0(KPROMA,KFLEV)
-REAL_B :: PLT0(KPROMA,KFLEV)
-REAL_B :: PIT0(KPROMA,KFLEV)
-REAL_B :: PUT9(KPROMA,KFLEV)
-REAL_B :: PVT9(KPROMA,KFLEV)
-REAL_B :: PVIDT9(KPROMA,KFLEV)
-REAL_B :: PQT9(KPROMA,KFLEV)
-REAL_B :: PLT9(KPROMA,KFLEV)
-REAL_B :: PIT9(KPROMA,KFLEV)
-REAL_B :: PTT0L(KPROMA,KFLEV)
-REAL_B :: PTT0M(KPROMA,KFLEV)
-REAL_B :: PSPT0L(KPROMA)
-REAL_B :: PSPT0M(KPROMA)
-REAL_B :: PTT9L(KPROMA,KFLEV)
-REAL_B :: PTT9M(KPROMA,KFLEV)
-REAL_B :: PSPT9L(KPROMA)
-REAL_B :: PSPT9M(KPROMA)
-REAL_B :: PRCORI(KPROMA)
-!     OUTPUT:
-REAL_B :: PSDIV0(KPROMA,0:KFLEV)
-REAL_B :: PSDIV9(KPROMA,0:KFLEV)
-REAL_B :: PTOD0  (KPROMA,KFLEV)
-REAL_B :: PTOD9  (KPROMA,KFLEV)
-REAL_B :: PGAGT0L(KPROMA,KFLEV)
-REAL_B :: PGAGT0M(KPROMA,KFLEV)
-REAL_B :: PGAGT9L(KPROMA,KFLEV)
-REAL_B :: PGAGT9M(KPROMA,KFLEV)
-!     LOCAL:
+! * LOCAL REAL ARRAYS:
 REAL_B :: ZCP9 (KPROMA,KFLEV)
 REAL_B :: ZR9  (KPROMA,KFLEV)
 REAL_B :: ZKAP9(KPROMA,KFLEV)
-REAL_B :: ZSP0L(KPROMA,0:KFLEV)
-REAL_B :: ZSP0M(KPROMA,0:KFLEV)
-REAL_B :: ZSP9L(KPROMA,0:KFLEV)
-REAL_B :: ZSP9M(KPROMA,0:KFLEV)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV, JROF
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IPROFS, JLEV, JROF
 
+!     ------------------------------------------------------------------
 
-!     * Set-up to zero.
+IPROFS=KPROF-KSTART+1
 
-DO JROF=KSTART,KPROF
-  PSDIV0(JROF,0    ) = _ZERO_
-  ZSP0L (JROF,KFLEV) = _ZERO_
-  ZSP0M (JROF,KFLEV) = _ZERO_
-  IF (.NOT.LDTWOTL) THEN
-    PSDIV9(JROF,0    )=_ZERO_
-    ZSP9L (JROF,KFLEV)=_ZERO_
-    ZSP9M (JROF,KFLEV)=_ZERO_
-  ENDIF
-ENDDO
+! * Variables at time 0 (SL3TL and SL2TL).
 
-!     * Computation of Sum (jlev=1 to l) (Delta pbar(jlev) Div(jlev)).
+!   - Computation of Nu*D (SI term for continuity equation)
+!     and Tau*D (SI term for temperature equation).
+CALL SITNU(KPROMA,1,PDIVT0(KSTART,1),PTOD0(KSTART,1),PSDIV0(KSTART),IPROFS)
+!   - Computation of Nabla(Gamma*T+Mu*Pi) (SI term for momentum equation).
+CALL SIGAM(KPROMA,1,PGAGT0L(KSTART,1),PTT0L(KSTART,1),PSPT0L(KSTART),IPROFS)
+CALL SIGAM(KPROMA,1,PGAGT0M(KSTART,1),PTT0M(KSTART,1),PSPT0M(KSTART),IPROFS)
 
-DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
-    PSDIV0(JROF,JLEV) = PSDIV0(JROF,JLEV-1)+PVIDT0(JROF,JLEV)*PSIDELP(JLEV)
-    IF (.NOT.LDTWOTL) THEN
-      PSDIV9(JROF,JLEV)= PSDIV9(JROF,JLEV-1)+PVIDT9(JROF,JLEV)*PSIDELP(JLEV)
-    ENDIF
-  ENDDO
-ENDDO
+! * Variables at time 9 (SL3TL only).
 
-!     * Computation of Tau*D (SI term for temperature equation) 
-!       and Nabla(Gamma*T+Mu*Pi) (SI term for momentum equation).
+IF (.NOT.LDTWOTL) THEN
+!   - Computation of Nu*D (SI term for continuity equation)
+!     and Tau*D (SI term for temperature equation).
+  CALL SITNU(KPROMA,1,PDIVT9(KSTART,1),PTOD9(KSTART,1),PSDIV9(KSTART),IPROFS)
+!   - Computation of Nabla(Gamma*T+Mu*Pi) (SI term for momentum equation).
+  CALL SIGAM(KPROMA,1,PGAGT9L(KSTART,1),PTT9L(KSTART,1),PSPT9L(KSTART),IPROFS)
+  CALL SIGAM(KPROMA,1,PGAGT9M(KSTART,1),PTT9M(KSTART,1),PSPT9M(KSTART),IPROFS)
+ENDIF
 
-DO JLEV=KFLEV,1,-1
-  DO JROF=KSTART,KPROF
-    ZSP0L(JROF,JLEV-1)=ZSP0L(JROF,JLEV)+PRD*PTT0L(JROF,JLEV)*PSILNPR(JLEV)
-    ZSP0M(JROF,JLEV-1)=ZSP0M(JROF,JLEV)+PRD*PTT0M(JROF,JLEV)*PSILNPR(JLEV)
-    IF (.NOT.LDTWOTL) THEN
-      ZSP9L(JROF,JLEV-1)=ZSP9L(JROF,JLEV)+PRD*PTT9L(JROF,JLEV)*PSILNPR(JLEV)
-      ZSP9M(JROF,JLEV-1)=ZSP9M(JROF,JLEV)+PRD*PTT9M(JROF,JLEV)*PSILNPR(JLEV)
-    ENDIF
-  ENDDO
-ENDDO
-
-DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
-    PTOD0(JROF,JLEV)&
-     &=PRKAPPA*PSITR*(PSIALPH(JLEV)*PVIDT0(JROF,JLEV)&
-     &+PSIRDEL(JLEV)*PSILNPR(JLEV)*PSDIV0(JROF,JLEV-1))
-    PGAGT0L(JROF,JLEV)=ZSP0L(JROF,JLEV)+PSIALPH(JLEV)*PRD &
-     &*PTT0L(JROF,JLEV)+PSIRPRG*PSPT0L(JROF)
-    PGAGT0M(JROF,JLEV)=ZSP0M(JROF,JLEV)+PSIALPH(JLEV)*PRD &
-     &*PTT0M(JROF,JLEV)+PSIRPRG*PSPT0M(JROF)
-    IF (.NOT.LDTWOTL) THEN
-      PTOD9(JROF,JLEV)&
-       &=PRKAPPA*PSITR*(PSIALPH(JLEV)*PVIDT9(JROF,JLEV)&
-       &+PSIRDEL(JLEV)*PSILNPR(JLEV)*PSDIV9(JROF,JLEV-1))
-      PGAGT9L(JROF,JLEV)=ZSP9L(JROF,JLEV)+PSIALPH(JLEV)*PRD &
-       &*PTT9L(JROF,JLEV)+PSIRPRG*PSPT9L(JROF)
-      PGAGT9M(JROF,JLEV)=ZSP9M(JROF,JLEV)+PSIALPH(JLEV)*PRD &
-       &*PTT9M(JROF,JLEV)+PSIRPRG*PSPT9M(JROF)
-    ENDIF
-  ENDDO
-ENDDO
-
-!     * Modify (Tau*D) if (LDSPRT=.T.) in temperature equation to compensate
-!       for later multiplication by R/Rd:
+! * For "spectral RT" option, adjust semi-implicit term (Tau*D) in
+!   T-equation to compensate for later multiplication by R/Rd
 
 IF (LDSPRT) THEN
   IF (LDTWOTL) THEN
@@ -276,8 +208,8 @@ IF (LDSPRT) THEN
   ENDIF
 ENDIF
 
-!     * Add semi-implicit Coriolis terms to Nabla(Gamma*T+Mu*Pi)
-!       if required (LDIMPF=.T.).
+! * Add semi-implicit Coriolis terms to Nabla(Gamma*T+Mu*Pi)
+!   if required (LDIMPF=.T.).
 
 IF (LDIMPF) THEN
   DO JLEV=1,KFLEV
@@ -292,21 +224,8 @@ IF (LDIMPF) THEN
   ENDDO
 ENDIF
 
-!     * Computation of Nu*D (SI term for continuity equation).
-
-DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
-    PSDIV0(JROF,JLEV) = PSDIV0(JROF,JLEV)*PSIRPRN
-    IF (.NOT.LDTWOTL) THEN
-      PSDIV9(JROF,JLEV)= PSDIV9(JROF,JLEV)*PSIRPRN
-    ENDIF
-  ENDDO
-ENDDO
-
 !     ------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE LASSIE
-
-
 

@@ -288,11 +288,14 @@ SUBROUTINE POS(CDCONF,KSTART,KEND,PXLEV,KOPLEV,KXPLEV,&
 !        Modified 96-02-08 R. El Khatib (Model variable Ps or Log(Ps) instead of Ps)
 !        Modified 97-02-25 R. El Khatib (call PP2DINT for pp of T on PV levels)
 !        Modified 97-06-10 N.Wedi extended the upper air fields used in FPOS
-!    R. El Khatib : 97-06-02  3 NH fields
+!        R. El Khatib : 97-06-02  3 NH fields
 !        R. El Khatib : 97-12-23 ZEVT0 ,LRUBC in GPCTY
 !        R. El Khatib : 98_12-10 cleanup liquid water & ice
 !        D.Dent       : 99-05-06 Support for log surface pressure 
-!    R. El Khatib : 99-10-25 More flexibility for Ps/Log(Ps), LFPRH100
+!        R. El Khatib : 99-10-25 More flexibility for Ps/Log(Ps), LFPRH100
+!        K. YESSAD    : 99-11-15 Add dummy "zpsdvbc" in "gpcty".
+!        R. El Khatib : 99-12-09 Vertical velocity at the bottom of the 
+!                   atmosphere computed from the wind at the lowest full level
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -590,7 +593,9 @@ REAL_B ::    ZSU05  (NPROMA),          ZPPSP  (NPROMA)
 
 REAL_B ::    ZWORK(NPROMA), ZLNWORK(NPROMA)
 REAL_B ::    ZEVEL (NPROMA,0:NFLEVG), ZVVEL (NPROMA,NFLEVG)
-REAL_B ::    ZPSDIV(NPROMA,0:NFLEVG), ZDIVDP(NPROMA,NFLEVG)
+REAL_B ::    ZPSDIV(NPROMA,0:NFLEVG)
+REAL_B ::    ZPSDVBC(NPROMA,0:NFLEVG)
+REAL_B ::    ZDIVDP(NPROMA,NFLEVG)
 REAL_B ::    ZES   (NPROMA,NFLEVG), ZRHF (NPROMA,NFLEVG)
 
 !     ZPPWVELH : true vertical velocity post-processed at half-levels of pp.
@@ -600,9 +605,7 @@ REAL_B ::    ZES   (NPROMA,NFLEVG), ZRHF (NPROMA,NFLEVG)
 REAL_B ::    ZPPWVELH(NPROMA,KOPLEV,0:1)
 REAL_B ::    ZPH     (NPROMA,KOPLEV,0:1)
 
-REAL_B :: ZLHU  (NPROMA,0:NFLEVG), ZLHV  (NPROMA,0:NFLEVG)
 REAL_B :: ZGPHL (NPROMA,0:NFLEVG), ZGPHM (NPROMA,0:NFLEVG)
-REAL_B :: ZWWW  (NPROMA,NFLEVG)
 REAL_B :: ZRT(NPROMA,NFLEVG)
 REAL_B :: ZRTL(NPROMA,NFLEVG)
 REAL_B :: ZRTM(NPROMA,NFLEVG)
@@ -776,11 +779,9 @@ ENDIF
 
 IF (LDWWS.OR.LDVDIV.OR.LDWVEL) THEN
   Z1SRG=_ONE_/RG
-  CALL GPHLWI(NPROMA,KSTART,KEND,ZLNPR,ZALPH,ZWWW)
-  CALL GPHLUV(NPROMA,KSTART,KEND,ZUT0(1,1),ZVT0(1,1),ZLHU,ZLHV,ZWWW)
   DO JROF = KSTART , KEND
-    ZWWT0(JROF,NFLEVG)=(ZLHU(JROF,NFLEVG)*ZGPHL(JROF,NFLEVG)+&
-     &ZLHV(JROF,NFLEVG)*ZGPHM(JROF,NFLEVG))&
+    ZWWT0(JROF,NFLEVG)=(ZUT0(JROF,NFLEVG)*ZGPHL(JROF,NFLEVG)+&
+     &ZVT0(JROF,NFLEVG)*ZGPHM(JROF,NFLEVG))&
      &*Z1SRG
   ENDDO
 ENDIF
@@ -791,7 +792,7 @@ ENDIF
 IF (LDVDIV.OR.LDWVEL.OR.(LDVVEL.AND.(CDCONF == 'M'))) THEN
   CALL GPCTY (NPROMA,KSTART,KEND,NFLEVG,VDELB,VBH,ZUT0(1,1),&
    &ZVT0(1,1),ZVIDT0(1,1),PEVT0,LFPRUBC,ZDELP,ZRDELP,ZLNPR,ZALPH,&
-   &ZRTGR,ZSPL,ZSPM,ZEVEL,ZVVEL,ZPSDIV,ZDIVDP)
+   &ZRTGR,ZSPL,ZSPM,ZEVEL,ZVVEL,ZPSDIV,ZPSDVBC,ZDIVDP)
 ENDIF
 
 

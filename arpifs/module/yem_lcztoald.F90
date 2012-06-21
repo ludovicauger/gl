@@ -9,6 +9,8 @@ MODULE YEM_LCZTOALD
 !           Coordinate transformation from Lanczos space to Aladin space.
 !           KTYPE=1: from Lanczos to Aladin space
 !           KTYPE=2: inverse
+!           KTYPE=3: square of KTYPE=1
+!           KTYPE=4: square of KTYPE=2
 
 !**   Interface.
 !     ----------
@@ -41,13 +43,15 @@ MODULE YEM_LCZTOALD
 !     Modifications.
 !     --------------
 !        Original  : 98-05-12
+!        C. Fischer  99-11-05 correction of ZFACTOR (transpose of spectral
+!                             array reordering)
 !     ------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSEFRE   ,NS3D     ,NS2D,NMSMAX
-USE YEMLAP   , ONLY : NCPL4M
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSEFRE   ,NS3D     ,NS2D
+USE YEMLAP   , ONLY : NCPLN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCVA   , ONLY : NVADIM   ,NVA3D    ,NVA2D
 USE YOM_DISTRIBUTED_VECTORS
@@ -108,15 +112,15 @@ RETURN
 END SUBROUTINE LCZTOALD_DV_DV
 
 SUBROUTINE LCZTOALD_HELPER (KTYPE,PVIN,PVOUT,KSTART,KEND)
+INTEGER_M, INTENT(IN)  :: KTYPE,KSTART,KEND
 REAL_B,    INTENT(IN)  :: PVIN(KSTART:KEND)
 REAL_B,    INTENT(OUT) :: PVOUT(KSTART:KEND)
-INTEGER_M, INTENT(IN)  :: KTYPE,KSTART,KEND
-INTEGER_M :: III,INN,JN,JM,IDIME,JFIE,JNM,JLEV
+INTEGER_M :: III,JN,JM,IDIME,JFIE,JNM,JLEV
 REAL_B :: ZZ
 REAL_B :: ZFACTOR(NSEFRE)
 
-IF(.NOT.(KTYPE == 1.OR.KTYPE == 2)) THEN
-  WRITE(NULOUT,'('' >> ERROR LCZTOALD KTYPE /= 1.OR.2'')')
+IF(KTYPE < 1.OR.KTYPE > 4) THEN
+  WRITE(NULOUT,'('' >> ERROR IN LCZTOALD BAD KTYPE '')')
   CALL ABOR1('LCZTOALD: ABOR1 CALLED')
 ENDIF
 
@@ -126,15 +130,18 @@ ENDIF
 !     ----------------------------------
 
 III=0
-DO JM=0,NMSMAX
-  DO JN=0,NCPL4M(JM)-1
+DO JN=0,NSMAX
+  DO JM=0,NCPLN(JN)-1
     III=III+1
-    INN=INT(JN/4)
-    ZZ=REAL(2**MIN(1,JM),JPRB)*REAL(2**MIN(1,INN),JPRB)
+    ZZ=REAL(2**MIN(1,JM),JPRB)*REAL(2**MIN(1,JN),JPRB)
     IF(KTYPE == 1) THEN
       ZFACTOR(III)=SQRT( _ONE_/ZZ)
     ELSEIF(KTYPE == 2) THEN
       ZFACTOR(III)=SQRT(ZZ)
+    ELSEIF(KTYPE == 3) THEN
+      ZFACTOR(III)=_ONE_/ZZ
+    ELSEIF(KTYPE == 4) THEN
+      ZFACTOR(III)=ZZ
     ENDIF
   ENDDO
 ENDDO

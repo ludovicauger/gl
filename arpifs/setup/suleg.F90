@@ -6,11 +6,11 @@ SUBROUTINE SULEG(PNM)
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULLEG
 USE YOMCT0   , ONLY : NTASKS   ,NQUAD    ,LMLTSK   ,LIOLPOL  ,&
-            &LSLAG    ,LCUD     ,LMESSP
+            &LMESSP
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCST   , ONLY : RPI      ,RA
-USE YOMDIM   , ONLY : NDGL     ,NDGSUR   ,NDGSA    ,NDGEN    ,&
-            &NSMAX    ,NSPOLEGL ,NTMAX    ,NLEI3    ,NRLATX   ,&
+USE YOMDIM   , ONLY : NDGLG    ,NDGSUR   ,NDGSAG   ,NDGENG   ,&
+            &NSMAX    ,NSPOLEGL ,NTMAX    ,NLEI3    ,&
             &NUMP     ,NSPOLEG
 USE YOMLEG   , ONLY : RPNM     ,RW       ,RMU      ,R1MU2    ,&
             &R1MUI    ,R1MUA    ,RSQM2    ,R1QM2    ,RACTHE   ,&
@@ -18,7 +18,6 @@ USE YOMLEG   , ONLY : RPNM     ,RW       ,RMU      ,R1MU2    ,&
             &LWRLEG
 USE YOMLAP   , ONLY : MYMS
 USE YOMIOS   , ONLY : NLEI3D   ,NSPOLEGD
-USE YOMGEM   , ONLY : NINDLAT  ,RDLLAT
 USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
 USE YOMMP    , ONLY : MYSETA   ,NLATLS   ,NLATLE
 
@@ -81,7 +80,7 @@ USE YOMMP    , ONLY : MYSETA   ,NLATLS   ,NLATLE
 !        MODIFICATION : 92-12-17 P.Courtier multitask computations
 !        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
 !        MODIFICATION : 93-03-19 D.Giard : n <= NTMAX
-!        K. YESSAD    : 93-05-11 : DLMU --> global array DRMU(NDGSA:NDGEN).
+!        K. YESSAD    : 93-05-11 : DLMU --> global array DRMU(NDGSAG:NDGENG).
 !                       (not stored currently on LFI files).
 !        MODIFICATION : 94-02-03 R. El Khatib : subroutine SULEG2 to write out
 !                       the Leg. polynomials on workfile or LFI file
@@ -92,6 +91,12 @@ USE YOMMP    , ONLY : MYSETA   ,NLATLS   ,NLATLE
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of LRPOLE in YOMCT0.
 !          - removal of code under LRPOLE.
+!        Modified NOV 1999 by K. YESSAD:
+!         - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
+!           'nrlatx', 'nindlat' and 'rdllat' become useless.
+!         - 'ndgl' becomes 'ndglg'.
+!         - 'ndgsa' becomes 'ndgsag'.
+!         - 'ndgen' becomes 'ndgeng'.
 !     ------------------------------------------------------------------
 
 #endif
@@ -104,7 +109,7 @@ IMPLICIT NONE
 !     ------------------------------------------------------------------
 EXTERNAL SUPOLM
 REAL_H :: DLSTRET
-REAL_H :: DLRMU(NDGSA:NDGEN)
+REAL_H :: DLRMU(NDGSAG:NDGENG)
 REAL_H :: DLC(0:NTMAX+1,0:NTMAX+1)
 REAL_H :: DLD(0:NTMAX+1,0:NTMAX+1)
 REAL_H :: DLE(0:NTMAX+1,0:NTMAX+1)
@@ -223,7 +228,7 @@ IF (LRELEG.AND.NQUAD == 1) THEN
 
 !*       2.1   Gaussian latitudes, weights and related quantities
   CALL LFIOUV(IREP,NULLEG,.TRUE.,CLLFI,'OLD',.TRUE.,.FALSE.,0,31,INBARI)
-  ILONG=NDGL
+  ILONG=NDGLG
   CLART='LATITUDES       '
   CALL LFILEC(IREP,NULLEG,CLART,RLATIG(1),ILONG)
   CLART='POIDS.QUADRATURE'
@@ -277,10 +282,10 @@ ELSE
   WRITE(UNIT=NULOUT,FMT='('' LEGENDRE POLYNOMIALS COMPUTED '')')
 
 !*       3.1   Gaussian latitudes and weights
-  CALL SUGAW(NULOUT,NQUAD,NDGL,RMU(1),DLRMU(1),RW)
+  CALL SUGAW(NULOUT,NQUAD,NDGLG,RMU(1),DLRMU(1),RW)
 
 !*       3.2   Computes related arrays
-  DO JGL=1,NDGL
+  DO JGL=1,NDGLG
     R1MU2(JGL)=REAL(_ONE_-DLRMU(JGL)*DLRMU(JGL),JPKS)
     R1MUI(JGL)=REAL(_ONE_/(_ONE_-DLRMU(JGL)*DLRMU(JGL)),JPKS)
     R1MUA(JGL)=REAL(_ONE_/(_ONE_-DLRMU(JGL)*DLRMU(JGL))/REAL(RA,JPKD),JPKS)
@@ -315,7 +320,11 @@ ELSE
       NTSKCA(3,JROC)=JROC
       NTSKCA(5,JROC)=NSTKSZ
       NTSKCA(7,JROC)=NSTKINC
+#ifdef SX4
+      CALL PTFORK(NTSKCA(2,JROC),NTSKCA(3,JROC),&
+#else
       CALL TSKSTART(NTSKCA(1,JROC),&
+#endif
        &SUPOLM,PNM,DLRMU(1),DLA,DLB,DLC,DLD,DLE &
        &,DLF,DLG,DLH,DLI)
     ENDDO
@@ -355,35 +364,16 @@ IF(NDGSUR >= 1)THEN
 !DIR$ IVDEP
 !OCL NOVREC
   DO JGLSUR=1,NDGSUR
-    RMU(NDGL+JGLSUR)=RMU(NDGL+1-JGLSUR)
-    DLRMU(NDGL+JGLSUR)=DLRMU(NDGL+1-JGLSUR)
-    R1MU2(NDGL+JGLSUR)=R1MU2(NDGL+1-JGLSUR)
-    R1MUI(NDGL+JGLSUR)=R1MUI(NDGL+1-JGLSUR)
-    R1MUA(NDGL+JGLSUR)=R1MUA(NDGL+1-JGLSUR)
-    RSQM2(NDGL+JGLSUR)=RSQM2(NDGL+1-JGLSUR)
-    R1QM2(NDGL+JGLSUR)=R1QM2(NDGL+1-JGLSUR)
-    RACTHE(NDGL+JGLSUR)=RACTHE(NDGL+1-JGLSUR)
-    RLATIG(NDGL+JGLSUR)=-RPI-RLATIG(NDGL+1-JGLSUR)
+    RMU(NDGLG+JGLSUR)=RMU(NDGLG+1-JGLSUR)
+    DLRMU(NDGLG+JGLSUR)=DLRMU(NDGLG+1-JGLSUR)
+    R1MU2(NDGLG+JGLSUR)=R1MU2(NDGLG+1-JGLSUR)
+    R1MUI(NDGLG+JGLSUR)=R1MUI(NDGLG+1-JGLSUR)
+    R1MUA(NDGLG+JGLSUR)=R1MUA(NDGLG+1-JGLSUR)
+    RSQM2(NDGLG+JGLSUR)=RSQM2(NDGLG+1-JGLSUR)
+    R1QM2(NDGLG+JGLSUR)=R1QM2(NDGLG+1-JGLSUR)
+    RACTHE(NDGLG+JGLSUR)=RACTHE(NDGLG+1-JGLSUR)
+    RLATIG(NDGLG+JGLSUR)=-RPI-RLATIG(NDGLG+1-JGLSUR)
   ENDDO
-
-ENDIF
-
-IF(LSLAG)THEN
-
-  IF (LCUD) THEN
-    ZINVLAT = _ONE_/REAL(NRLATX-1,JPRB)
-    DO JJ = 1, NRLATX
-      ZLAT = _HALF_*RPI-REAL(JJ-1,JPRB)*ZINVLAT*RPI
-      DO JGL = 0, NDGL
-        ZSC = _ONE_/(RLATIG(JGL+1)-RLATIG(JGL))
-        IF (ZLAT < RLATIG(JGL).AND.ZLAT >= RLATIG(JGL+1)) THEN
-          ZLATD = REAL(JGL,JPRB) + ZSC * (ZLAT - RLATIG(JGL))
-          NINDLAT(JJ) = INT(ZLATD)
-          RDLLAT(JJ) = ZLATD-REAL(NINDLAT(JJ),JPRB)
-        ENDIF
-      ENDDO
-    ENDDO
-  ENDIF
 
 ENDIF
 

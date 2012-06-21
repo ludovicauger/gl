@@ -37,14 +37,15 @@ SUBROUTINE ECOPTRA(CDCONF)
 !     --------------
 !        Original : 95-07-19
 !        Modified : 97-05-23 L.Dragulanescu  -for conf. 801 with L801TL
+!        Modified : 99-11-05 C.Fischer - remove Matsuno
 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NTRALO   ,NSTART   ,NSTOP
-USE YOMCT3   , ONLY : NSTEP    ,NSPLI
+USE YOMCT0   , ONLY : NSTART   ,NSTOP
+USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLEV
 USE YEMSP    , ONLY : SPA1     ,SP5A1    ,SP7A1
 USE YEMSPT   , ONLY : SPA1T
@@ -72,38 +73,26 @@ END INTERFACE
 !              -------------------------
 
 IF(.NOT.LTRREF)THEN
-  IF(NTRALO == 1)THEN
-    IF(CDCONF == 'T')THEN
-      WRITE(UNIT=NULOUT,FMT='('' WRITE THE TRAJECTORY IN CORE''&
-       &,'' NSTEP= '',I5,'' NSPLI = '',I5,2X,2I5)')&
-       &NSTEP,NSPLI,NSTART,NSTOP
+  IF(CDCONF == 'T')THEN
 
 !*       1.1   COPY SPECTRAL MEAN FIELDS
-      DO JVAR=1,2
-        DO JLEV=1,NFLEV
-          SPA1T(JLEV,JVAR,NSTEP,NSPLI)=SPA1(JLEV,JVAR)
-        ENDDO
+    DO JVAR=1,2
+      DO JLEV=1,NFLEV
+        SPA1T(JLEV,JVAR,NSTEP)=SPA1(JLEV,JVAR)
       ENDDO
+    ENDDO
 
 !     ------------------------------------------------------------------
 
 !*       2.    READ TRAJECTORY IN CORE.
 !              ------------------------
 
-    ELSEIF(CDCONF == 'B'.OR.CDCONF == 'V')THEN
-      WRITE(UNIT=NULOUT,FMT='('' READ  THE TRAJECTORY IN CORE''&
-       &,'' NSTEP= '',I5,'' NSPLI = '',I5,2X,2I5)')&
-       &NSTEP,NSPLI,NSTART,NSTOP
-      DO JVAR=1,2
-        DO JLEV=1,NFLEV
-          SP5A1(JLEV,JVAR)=SPA1T(JLEV,JVAR,NSTEP,NSPLI)
-        ENDDO
+  ELSEIF(CDCONF == 'B'.OR.CDCONF == 'V')THEN
+    DO JVAR=1,2
+      DO JLEV=1,NFLEV
+        SP5A1(JLEV,JVAR)=SPA1T(JLEV,JVAR,NSTEP)
       ENDDO
-    ENDIF
-  ELSEIF(NTRALO == 0)THEN
-    WRITE(UNIT=NULOUT,FMT='('' ERROR NTRALO, COPY NOT MADE'')')
-  ELSE
-    CALL ABOR1('COPTRA')
+    ENDDO
   ENDIF
 !     ------------------------------------------------------------------
 
@@ -112,9 +101,6 @@ ELSE
 !              ----------------------------------------
 
   IF(CDCONF == 'T')THEN
-    WRITE(UNIT=NULOUT,FMT='('' WRITE THE Reference IN CORE''&
-     &,'' NSTEP= '',I5,2X,2I5)')&
-     &NSTEP,NSTART,NSTOP
     DO JVAR=1,2
       DO JLEV=1,NFLEV
         SPA1T7(JLEV,JVAR,NSTEP)=SPA1(JLEV,JVAR)
@@ -127,9 +113,6 @@ ELSE
 !              ----------------------------------------
 
   ELSEIF(CDCONF == 'B')THEN
-    WRITE(UNIT=NULOUT,FMT='('' READ  THE Reference IN CORE''&
-     &,'' NSTEP= '',I5,2X,2I5)')&
-     &NSTEP,NSTART,NSTOP
 !C
     DO JVAR=1,2
       DO JLEV=1,NFLEV

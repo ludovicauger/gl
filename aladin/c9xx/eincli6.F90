@@ -119,7 +119,7 @@ INTEGER_M :: INIVL(0:9)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: I, IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF,&
-             &IMES, IMSKI, IMSKR, INIV, INUM, IOS, IREP, &
+             &IMER, IMES, IMSKI, IMSKR, INIV, INUM, IOS, IREP, &
              &ITFING, IXFING, IYFING, IZ, J, JC, JJ
 
 !     LOCAL LOGICAL SCALARS
@@ -127,7 +127,7 @@ LOGICAL :: LLIMST, LLLST, LLOP, LLRE, LLSN, LLST, LLTM,&
            &LLTP, LLTS, LLWP, LLWS
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZEPS, ZEPS1, ZGST, ZNEI4, ZNEI5, ZTR
+REAL_B :: ZEPX, ZEPS, ZGST, ZNEI4, ZNEI5, ZTR
 
 
 !     ------------------------------------------------------------------
@@ -138,8 +138,8 @@ REAL_B :: ZEPS, ZEPS1, ZGST, ZNEI4, ZNEI5, ZTR
 
 !     1.1 Constants
 
-ZEPS=1.E-6_JPRB
-ZEPS1=0.1_JPRB
+ZEPX=1.E-6_JPRB
+ZEPS=0.1_JPRB
 !  Maximum non-permanent snow value.
 ZNEI4=1000._JPRB
 !  Permanent snow value on ice cap.
@@ -290,8 +290,10 @@ IF (LLTP.AND.NCSS > 1) THEN
   WRITE(NULOUT,'('' SEVERAL TEMP. LAYERS IN SOIL : NOT CODED'')')
   LLTP=.FALSE.
 ENDIF
-IF (.NOT.(LLST.OR.LLTS.OR.LLTP.OR.LLWS.OR.LLWP.OR.LLSN))&
-  &CALL ABOR1(' EINCLI6 : NEW SURFACE FIELDS MISSING !')
+IF (.NOT.(LLST.OR.LLTS.OR.LLTP.OR.LLWS.OR.LLWP.OR.LLSN)) THEN
+  WRITE(NULOUT,'('' EINCLI6 : NEW SURFACE FIELDS MISSING !'')')
+  RETURN
+ENDIF
 
 WRITE(NULOUT,'('' NEW FIELDS TO BE USED BY EINCLI6 :'')')
 IF (LLST) WRITE(NULOUT,'('' SEA SURFACE TEMPERATURE'')')
@@ -329,9 +331,32 @@ INIV=0
 
 !  Land-sea mask
 CALL ELECI(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZLS,NULOUT)
+IMER=0
 DO J=1,ITFING
   ZLSR(J)=_ONE_-ZLS(J)
+  IF (ZLS(J) <= SMASK ) IMER=IMER+1
 ENDDO
+
+! Case of no real update
+IF (IMER == ITFING) THEN
+  WRITE(NULOUT,&
+       &'('' PURE SEA DOMAIN, CORRECTION OF Ts,Tp,Ws,Wp,Sn USELESS'')')
+  LLTS=.FALSE.
+  LLTP=.FALSE.
+  LLWS=.FALSE.
+  LLWP=.FALSE.
+  LLSN=.FALSE.
+ENDIF
+IF (IMER == 0) THEN
+  WRITE(NULOUT,&
+       &'('' PURE LAND DOMAIN, CORRECTION OF SST USELESS'')')
+  LLST=.FALSE.
+ENDIF
+IF (.NOT.(LLST.OR.LLTS.OR.LLTP.OR.LLWS.OR.LLWP.OR.LLSN)) THEN
+  WRITE(NULOUT,'('' EINCLI6 : NO REAL UPDATE OF SURFACE FIELDS !'')')
+  CALL FAIRME(IREP,INUM,'KEEP')
+  RETURN
+ENDIF
 
 !  Land-sea mask on C+I+E zone
 CALL FACILE(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZZEXT(1),.FALSE.)
@@ -492,7 +517,7 @@ IMSKR=0
 IMSKI=0
 DO J=1,ITFING
   IF (ZXMP(J) > _ZERO_) IMSKR=IMSKR+1
-  IF (ZXMP(J) > _ONE_-ZEPS1) IMSKI=IMSKI+1
+  IF (ZXMP(J) > _ONE_-ZEPS) IMSKI=IMSKI+1
 ENDDO
 
 !  No mask over the ALADIN domain : interpolation of data without mask
@@ -577,7 +602,7 @@ IMSKR=0
 IMSKI=0
 DO J=1,ITFING
   IF (ZXMP(J) > _ZERO_) IMSKR=IMSKR+1
-  IF (ZXMP(J) > _ONE_-ZEPS1) IMSKI=IMSKI+1
+  IF (ZXMP(J) > _ONE_-ZEPS) IMSKI=IMSKI+1
 ENDDO
 
 !  No mask over the ALADIN domain : interpolation of data without mask
@@ -663,7 +688,7 @@ IMSKR=0
 IMSKI=0
 DO J=1,ITFING
   IF (ZXMP(J) > _ZERO_) IMSKR=IMSKR+1
-  IF (ZXMP(J) > _ONE_-ZEPS1) IMSKI=IMSKI+1
+  IF (ZXMP(J) > _ONE_-ZEPS) IMSKI=IMSKI+1
 ENDDO
 
 !  No mask over the ALADIN domain : interpolation of data without mask
@@ -740,7 +765,7 @@ IMSKR=0
 IMSKI=0
 DO J=1,ITFING
   IF (ZXMP(J) > _ZERO_) IMSKR=IMSKR+1
-  IF (ZXMP(J) > _ONE_-ZEPS1) IMSKI=IMSKI+1
+  IF (ZXMP(J) > _ONE_-ZEPS) IMSKI=IMSKI+1
 ENDDO
 
 !  No mask over the ALADIN domain : interpolation of data without mask
@@ -817,7 +842,7 @@ IMSKR=0
 IMSKI=0
 DO J=1,ITFING
   IF (ZXMP(J) > _ZERO_) IMSKR=IMSKR+1
-  IF (ZXMP(J) > _ONE_-ZEPS1) IMSKI=IMSKI+1
+  IF (ZXMP(J) > _ONE_-ZEPS) IMSKI=IMSKI+1
 ENDDO
 
 !  No mask over the ALADIN domain : interpolation of data without mask
@@ -890,8 +915,8 @@ IF (LLTS.OR.LLTP.OR.LLWS.OR.LLWP.OR.LLSN) THEN
 
 !  Control of snow against temperature and moisture
       IF (LLSN) THEN
-        IF ((ZSN(J) > ZEPS).AND..NOT.LLTS) ZTS(J)=MIN(ZTS(J),ZTR)
-        IF ((ZSN(J) > ZEPS).AND..NOT.LLTP) ZTP(J)=MIN(ZTP(J),ZTR)
+        IF ((ZSN(J) > ZEPX).AND..NOT.LLTS) ZTS(J)=MIN(ZTS(J),ZTR)
+        IF ((ZSN(J) > ZEPX).AND..NOT.LLTP) ZTP(J)=MIN(ZTP(J),ZTR)
       ELSE
         IF ((ZTS(J) > ZTR).AND.LLTS) ZSN(J)=_ZERO_
         IF ((ZTP(J) > ZTR).AND.LLTP) ZSN(J)=_ZERO_

@@ -54,6 +54,7 @@ USE YEMECAIN , ONLY : ECAININ
 !     Modifications.
 !     --------------
 !        Original : 98-05-04
+!        Modified : 99-10-18 C. Fischer newnorm=3 (enstrophy)
 !     ------------------------------------------------------------------
 #endif
 
@@ -82,9 +83,12 @@ REAL_B :: ZFACT, ZMFACT
 
 SPA3(:,:,:) = _ONE_
 SPA2(:,:)   = _ONE_
+SPUB(:)=_ONE_
+SPVB(:)=_ONE_
 
 !     - if NEWNORMT0=1 norm=total energy with q-term
 !     - if NEWNORMT0=2 norm=kinetic energy
+!     - if NEWNORMT0=3 norm=squared vorticity
 
 !*       1.1  SCALAR PRODUCT ENERGY 3D
 
@@ -95,11 +99,16 @@ DO JMLOC=1,NUMP
     IN=INT(JN/4)
     ZMFACT=REAL(2**(MIN(1,IM)),JPRB)*REAL(2**(MIN(1,IN)),JPRB)
     DO JLEV=1,NFLEVG
-      SPVOR(JLEV,INM)=-ZMFACT*(RLEPINM(NPME(IM)+JN/4)*SIDELP(JLEV)/_TWO_)
-      SPDIV(JLEV,INM)=-ZMFACT*(RLEPINM(NPME(IM)+JN/4)*SIDELP(JLEV)/_TWO_)
+      IF(NEWNORMT0 == 1 .OR. NEWNORMT0 == 2)THEN
+        SPVOR(JLEV,INM)=-ZMFACT*(RLEPINM(NPME(IM)+JN/4)*SIDELP(JLEV)/_TWO_)
+        SPDIV(JLEV,INM)=-ZMFACT*(RLEPINM(NPME(IM)+JN/4)*SIDELP(JLEV)/_TWO_)
+      ELSEIF(NEWNORMT0 == 3)THEN
+        SPVOR(JLEV,INM)=ZMFACT*SIDELP(JLEV)/_TWO_
+        SPDIV(JLEV,INM)=_ZERO_
+      ENDIF
       IF(NEWNORMT0 == 1) THEN
         SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(JLEV)/SITR/_TWO_
-      ELSEIF(NEWNORMT0 == 2) THEN
+      ELSEIF(NEWNORMT0 == 2 .OR. NEWNORMT0 == 3) THEN
         SPT(JLEV,INM)=_ZERO_
       ENDIF
       SPQ(JLEV,INM)=_ZERO_
@@ -115,17 +124,22 @@ DO JMLOC=1,NUMP
     ZMFACT=REAL(2**(MIN(1,IM)),JPRB)*REAL(2**(MIN(1,IN)),JPRB)
     IF(NEWNORMT0 == 1) THEN
       SPSP(INM)=ZMFACT*SIRPRG/SIRPRN/_TWO_
-    ELSEIF(NEWNORMT0 == 2) THEN
+    ELSEIF(NEWNORMT0 == 2 .OR. NEWNORMT0 == 3) THEN
       SPSP(INM)=_ZERO_
     ENDIF
   ENDDO
 ENDDO
 
 
-DO JLEV=1,NFLEVG
-  SPUB(JLEV)=SIDELP(JLEV)/_TWO_
-  SPVB(JLEV)=SIDELP(JLEV)/_TWO_
-ENDDO
+IF(NEWNORMT0 == 1 .OR. NEWNORMT0 == 2)THEN
+  DO JLEV=1,NFLEVG
+    SPUB(JLEV)=SIDELP(JLEV)/_TWO_
+    SPVB(JLEV)=SIDELP(JLEV)/_TWO_
+  ENDDO
+ELSEIF(NEWNORMT0 == 3)THEN
+  SPUB(:)=_ZERO_
+  SPVB(:)=_ZERO_
+ENDIF
 
 !     ------------------------------------------------------------
 

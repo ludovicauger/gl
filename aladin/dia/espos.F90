@@ -28,9 +28,8 @@ USE YEMLAP   , ONLY : NCPL4M   ,NESM0
 !     ----------
 !       *CALL* *ESPOS*
 
-!        EXPLICIT ARGUMENTS
+!        EXPLICIT ARGUMENTS  :   KM (input)
 !        --------------------
-!           KN1,KN2 : limit wavenumbers for multitasking (input)
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -55,6 +54,7 @@ USE YEMLAP   , ONLY : NCPL4M   ,NESM0
 !        ORIGINAL : 95-02-13
 !        Checked  : 95-06-11  F90-LD
 !        Modified : 96-02-16 Andras Horanyi, reordering of spectral arrays
+!      R. El Khatib 99-12-06 Protections for 2D model
 !     ------------------------------------------------------------------
 #endif
 
@@ -74,7 +74,7 @@ INTEGER_M :: IADR, IEWRT, IN, JDOM, JF, JFLD, JM, JMPLUS
 LOGICAL :: LLBEL
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZARG, ZB
+REAL_B :: ZARG, ZB, ZARGM
 
 
 !     ------------------------------------------------------------------
@@ -84,6 +84,11 @@ REAL_B :: ZARG, ZB
 
 
 IEWRT=NCPL4M(KM)
+IF (NMSMAX.NE.0) THEN
+  ZARGM=REAL(KM,JPRB)**2/REAL(NMSMAX,JPRB)**2
+ELSE
+  ZARGM=_ZERO_
+ENDIF
 
 
 !*       3.    BELL-SHAPED FILTER
@@ -118,8 +123,7 @@ DO JFLD=1,NSPAFP
     DO JMPLUS=0,NCPL4M(KM)-1
       IADR=NESM0(KM)+JMPLUS
       IN=JMPLUS/4
-      ZARG=REAL(KM,JPRB)**2/REAL(NMSMAX,JPRB)**2 +&
-       &REAL(IN,JPRB)**2/REAL(NSMAX,JPRB)**2
+      ZARG=ZARGM + REAL(IN,JPRB)**2/REAL(NSMAX,JPRB)**2
       SPAFP(JFLD,IADR)=SPAFP(JFLD,IADR)*EXP(ZB*ZARG)
     ENDDO
   ENDIF
@@ -131,8 +135,7 @@ IF (LFPBED) THEN
     DO JMPLUS=0,NCPL4M(KM)-1
       IADR=NESM0(KM)+JMPLUS
       IN=JMPLUS/4
-      ZARG=REAL(KM,JPRB)**2/REAL(NMSMAX,JPRB)**2 +&
-       &REAL(IN,JPRB)**2/REAL(NSMAX,JPRB)**2
+      ZARG=ZARGM + REAL(IN,JPRB)**2/REAL(NSMAX,JPRB)**2
       SPDFP(JFLD,IADR)=SPDFP(JFLD,IADR)*EXP(ZB*ZARG)
     ENDDO
   ENDDO

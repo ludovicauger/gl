@@ -30,7 +30,7 @@ USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 !* ROUTINE APPELANTE :    *CANARI*
 !* -----------------
 
-!* SOUS-PROGRAMME APPELE :  REESPE - EREESPEDM
+!* SOUS-PROGRAMME APPELE :  REESPE - EREESPE
 !* ---------------------
 
 !* ARGUMENT D'ENTREE :
@@ -50,7 +50,7 @@ USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 !*                             desormais en coordonnees spectrales (et non plus
 !*                             en points de grille).
 !*     95-12-25 Y. Bouteloup : Recuperation d'ecarts types utiles en previsibilite
-!*     97-12-15 D. Giard     : call to EREESPESM
+!*     97-12-15 D. Giard     : call to EREESPE
 !*     98-02-13 R. El Khatib : DIWRSPE -> DIWRSPE+SPREORD
 !****--------------------------------------------------------------------------
 #endif
@@ -101,8 +101,8 @@ IF ( .NOT. LELAM ) THEN
   CALL REESPE(NFLSUR,NFLEVG,ZICH1,ZCH1)
   CALL REESPE(NFLSUR,NFLEVG,ZICH2,ZCH2)
 ELSE
-  CALL EREESPEDM(NFLSUR,NFLEVG,ZICH1,ZCH1)
-  CALL EREESPEDM(NFLSUR,NFLEVG,ZICH2,ZCH2)
+  CALL EREESPE(NFLSUR,NFLEVG,ZICH1,ZCH1)
+  CALL EREESPE(NFLSUR,NFLEVG,ZICH2,ZCH2)
 ENDIF
 
 !*    3.2.  Envoi des champs aux processeurs concernes

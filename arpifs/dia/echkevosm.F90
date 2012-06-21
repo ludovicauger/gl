@@ -45,7 +45,7 @@ USE YOMCHK   , ONLY : LECHKTND ,LECHKPS  ,NXCHK    ,NYCHK    ,&
 
 !     Externals.
 !     ----------
-!       SPEREESM/ESPEREEDM, SPEUVSM/ESPVDDUV : inverse spectral transforms
+!       SPEREESM/ESPEREE, SPEUVSM/ESPVDDUV : inverse spectral transforms
 !       EINTFAC : Aladin interface routine
 
 !     Reference.
@@ -276,7 +276,7 @@ DO JF=1,NFLDCHK
 
   IF (LLSPR) THEN
     IF (LELAM) THEN
-      CALL ESPEREESM(1,1,ZSPEC,ZREEL)
+      CALL ESPEREE(1,1,ZSPEC,ZREEL)
     ELSE
       CALL SPEREE(1,1,ZSPEC,ZREEL)
     ENDIF

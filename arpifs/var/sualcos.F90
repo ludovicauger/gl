@@ -27,7 +27,8 @@ SUBROUTINE SUALCOS
 !             L.Labbe : 94-03-10 (allocate space in case of NCONF=8xx Jb)
 !     E.Andersson     : 94-03-28 (Make Jo reproducible)
 !     L.Isaksen       : 96-04-04 (Adapted for Message Passing)
-!     L. Drgaulanescu : 97-05-24 3DVAR ALADIN
+!     L. Dragulanescu : 97-05-24 3DVAR ALADIN
+!     C. Fischer      : 99-12-16 allocate fjbcost for 801
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -77,7 +78,7 @@ ENDIF
 !*          1.2   ALLOCATION OF GUESS COST FUNCTION
 
 IF(LJC.OR.(.NOT.LSIMOB.AND.NCONF/100 == 1).OR.&
-   &(LSIMOB.AND.LGUESS.AND.NCONF == 821))THEN
+   &(LSIMOB.AND.LGUESS.AND.NCONF == 821).OR.(NCONF == 801))THEN
   ILEN=NF3D+NFD2D+NVATOVV
   ALLOCATE(FJBCOST(ILEN,NUMP))
   IF(LLP)WRITE(IU,9) 'FJBCOST  ',SIZE(FJBCOST  ),SHAPE(FJBCOST  )

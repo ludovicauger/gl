@@ -43,6 +43,7 @@ USE YOMCLI   , ONLY : SVEG
 !     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !      - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN'.
 !     D. Giard 98-08-24 suppression of pole points (no pole written on files).
+!     D. Giard 99-12-21 more surface types allowed
 
 #endif
 
@@ -54,7 +55,9 @@ INTEGER_M :: KNUM
 
 
 #ifdef DOC
-! JPTYVE : number of land-use types, at least 2 : 1 -> sea or lake, 2 -> ice
+! JPTYVE : number of land-use types, at least 3 :
+!   1 -> sea , 2 -> ice , 3 -> desert or low vegetation
+!    (forests are 4, lakes are 1 or 5)
 ! JPNFIX : number of fixed climatological fields to check
 ! JPNCLI : number of monthly climatological fields (relaxation values)
 ! JPNVAR : number of monthly climatological fields (surface characteristics)
@@ -67,7 +70,7 @@ INTEGER_M :: JPNTOT
 INTEGER_M :: JPNVAR
 INTEGER_M :: JPTYVE
 
-PARAMETER(JPTYVE=4,JPNFIX=9,JPNCLI=7,JPNVAR=7)
+PARAMETER(JPTYVE=5,JPNFIX=9,JPNCLI=7,JPNVAR=7)
 PARAMETER(JPNTOT=JPNFIX+JPNCLI+JPNVAR)
 
 !#include "yomleg.h"

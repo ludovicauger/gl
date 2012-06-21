@@ -241,6 +241,7 @@ ENDIF
 
 !       Note: OR,CO,AL,EM,LS,VG,PRW,PRS,ARG,SAB,HV,Z0H are constants,
 !             thus neither included in TL nor AD code.
+IF (LMESSP .OR. IPROMB /= 0) THEN
   CALL OBSHOR(&
    &ISTART,IEND,LDMVO5,IBUFP1,ISTOSQN,IENOSQN,KASLB1,&
    &IPROMB,IPROMBMP,&
@@ -260,12 +261,13 @@ ENDIF
    &PB1(1,IOBB1XWP,1),PB1(1,IOBB1XSN,1),PB1(1,IOBB1XTP,1),&
    &PB1(1,IOBB1ESN,1),PB1(1,IOBB1ET2,1),PB1(1,IOBB1EH2,1),&
    &PB1(1,IOBB1EV1,1))
+ENDIF
 
 !*       2.3  SIGNAL BUFFER HAS BEEN USED
 
 !       Don't release yet if LDMVO5=.T. i.e. we are in trajectory COBSLAG
 !       COBSLAG(.T.) must be called before COBSLAG(.F.) in TL
-
+200 CONTINUE
 IF (.NOT.LMESSP) THEN
   IF (.NOT.LDMVO5)THEN
 !         NB:NDGUN>=NDGSA and NDGUX=<NDGEN

@@ -50,14 +50,16 @@ SUBROUTINE ESPDXDYAD(KFLSUR,KFLEV,PSPR,PSPDX,PSPDY)
 !        Modified : 96-08-13 A. Horanyi: rewrite transforms
 !                            according to ARPEGE (based on ESPDXDY)
 !        Modified : 98-11-21 R. El Khatib Replace NCPL2MG by NCPL2M
+!        Modified : 99-12-03 G. Radnoti and C. Fischer DM local
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NMSMAX   ,NSPEC2G
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NMSMAX   ,NUMP ,NSPEC2
 USE YEMDIM   , ONLY : NDGLSUR
 USE YEMGEO   , ONLY : EXWN
+USE YOMLAP   , ONLY : MYMS
 
 
 IMPLICIT NONE
@@ -70,18 +72,18 @@ INTEGER_M :: KFLSUR
 
 
 
-REAL_B :: PSPR (KFLSUR,NSPEC2G)
-REAL_B :: PSPDX(KFLSUR,NSPEC2G)
-REAL_B :: PSPDY(KFLSUR,NSPEC2G)
+REAL_B :: PSPR (KFLSUR,NSPEC2)
+REAL_B :: PSPDX(KFLSUR,NSPEC2)
+REAL_B :: PSPDY(KFLSUR,NSPEC2)
 
-REAL_B :: ZFFR(NDGLSUR,KFLEV*2)
-REAL_B :: ZFFDX(NDGLSUR,KFLEV*2)
-REAL_B :: ZFFDY(NDGLSUR,KFLEV*2)
+REAL_B :: ZFFR(KFLEV*2,NDGLSUR)
+REAL_B :: ZFFDX(KFLEV*2,NDGLSUR)
+REAL_B :: ZFFDY(KFLEV*2,NDGLSUR)
 
 INTEGER_M :: IGTAGP(NDGSAG:NDGENG)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IJI, IJR, ISTA, JF, JL, JM
+INTEGER_M :: IJI, IJR, ISTA, JF, JL, JMLOC, IM
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZIM
@@ -98,14 +100,15 @@ END INTERFACE
 
 
 
-DO JM=0,NMSMAX
+DO JMLOC=1,NUMP
+  IM=MYMS(JMLOC)
 
   ZFFR =_ZERO_
   ZFFDX=_ZERO_
   ZFFDY=_ZERO_
 
-  CALL EUPDSPB0AD(JM,1,KFLEV,ZFFDX,PSPDX)
-  CALL EUPDSPB0AD(JM,1,KFLEV,ZFFDY,PSPDY)
+  CALL EUPDSPB0AD(IM,1,KFLEV,ZFFDX,2*KFLEV,PSPDX)
+  CALL EUPDSPB0AD(IM,1,KFLEV,ZFFDY,2*KFLEV,PSPDY)
 
 !     ------------------------------------------------------------------
 
@@ -113,7 +116,7 @@ DO JM=0,NMSMAX
 !              --------------
 
 
-  CALL ESPNSDAD(JM,KFLEV,ZFFR,ZFFDY)
+  CALL ESPNSDAD(IM,KFLEV,ZFFR,1,2*KFLEV,ZFFDY,1,2*KFLEV)
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
 
@@ -122,13 +125,13 @@ DO JM=0,NMSMAX
 
   ISTA=0
 
-  ZIM=REAL(JM,JPRB)*EXWN
+  ZIM=REAL(IM,JPRB)*EXWN
   DO JF=1,KFLEV
     IJR=2*(JF-1)+1
     IJI=IJR+1
     DO JL=1,NDGLG
-      ZFFR(JL,ISTA+IJI)=-ZIM*ZFFDX(JL,ISTA+IJR)
-      ZFFR(JL,ISTA+IJR)= ZIM*ZFFDX(JL,ISTA+IJI)
+      ZFFR(ISTA+IJI,JL)=-ZIM*ZFFDX(ISTA+IJR,JL)
+      ZFFR(ISTA+IJR,JL)= ZIM*ZFFDX(ISTA+IJI,JL)
     ENDDO
   ENDDO
 !     ------------------------------------------------------------------
@@ -137,7 +140,7 @@ DO JM=0,NMSMAX
 !              ----------------------------------
 
 
-  CALL EPRFI1B0AD(JM,ZFFR,PSPR,1,KFLEV)
+  CALL EPRFI1B0AD(IM,ZFFR,1,KFLEV*2,PSPR,1,KFLEV)
 
 ENDDO
 !     ------------------------------------------------------------------

@@ -188,7 +188,11 @@ IF (LAEKAL) THEN
   WRITE(NULOUT,9990)'NVERT     ',SIZE(NVERT     ),SHAPE(NVERT     )
   WRITE(NULOUT,9990)'QVALH     ',SIZE(QVALH     ),SHAPE(QVALH     )
   WRITE(NULOUT,9990)'QVBH      ',SIZE(QVBH      ),SHAPE(QVBH      )
-
+ELSE
+!   Il faut initialiser NKVERT dans le cas LAEKAL=.F.
+!   sinon allocation de ZCAPER par une memoire indefinie dans scan2mdm/sm
+  NKVERT=1
+  ALLOCATE(RCAPER(3,NKVERT,NBDYSZ))
 ENDIF
 
 9900 FORMAT(/,' ALLOCATION TABLEAUX SPECIAUX POUR C351 : ',/)

@@ -1336,8 +1336,8 @@ IF(LMPHYS) THEN
 !         Le flux de precipitation du pas de temps "precedent",
 !         qui sert en entree a ACNEBN, est pris egal a 0.
 
-    DO JLON=KIDIA,KFDIA
-      DO JLEV=KTDIA-1,KLEV
+    DO JLEV=KTDIA-1,KLEV
+      DO JLON=KIDIA,KFDIA
 ! ZFPLC      : PRECIPITATIONS CONVECTIVES.
         ZFPLC(JLON,JLEV)=_ZERO_
       ENDDO
@@ -1353,8 +1353,8 @@ IF(LMPHYS) THEN
     ! est lu sur la variable historique PNEBH.
     !
     !
-    DO JLON=KIDIA,KFDIA
-      DO JLEV=KTDIA-1,KLEV
+    DO JLEV=KTDIA-1,KLEV
+      DO JLON=KIDIA,KFDIA
         ZFPLC(JLON,JLEV)=PNEBH(JLON,JLEV+1)
       ENDDO
     ENDDO
@@ -1766,8 +1766,8 @@ IF(LMPHYS) THEN
 
 !         SAUVEGARDE DU FLUX DE PRECIPITATION CONVECTIVE.
 
-    DO JLON=KIDIA,KFDIA
-      DO JLEV=KTDIA-1,KLEV
+    DO JLEV=KTDIA-1,KLEV
+      DO JLON=KIDIA,KFDIA
         PNEBH(JLON,JLEV+1)=PFPLCL(JLON,JLEV)+PFPLCN(JLON,JLEV)
       ENDDO
     ENDDO

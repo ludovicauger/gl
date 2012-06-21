@@ -3,7 +3,7 @@ SUBROUTINE LACDYN(CDCONF,KPROMA,KPROMNH,KSTART,KPROF,KFPASS,PDT &
  &,PO3T9 ,PLT9  ,PIT9  ,PAT9 &
  &,PSVT9 ,PSVDT9,PSPDT9,PDIVT9,PSPT9 &
  &,PTT9L ,PTT9M ,PSPDT9L,PSPDT9M,PSPT9L,PSPT9M &
- &,PRES9 ,PLHU9 ,PLHV9 &
+ &,PLHU9 ,PLHV9 &
  &,PUT0  ,PVT0  ,PTT0  ,PQT0 &
  &,PO3T0 ,PLT0  ,PIT0  ,PAT0 &
  &,PSVT0 ,PSVDT0,PSPDT0,PSPT0 &
@@ -14,7 +14,7 @@ SUBROUTINE LACDYN(CDCONF,KPROMA,KPROMNH,KSTART,KPROF,KFPASS,PDT &
  &,PRES0 ,PRES0F,PLHU0 ,PLHV0 &
  &,PKAP  ,PDELP9 &
  &,PLNPR0,PLNPR9,PALPH0,PRRED0,PRTR0 &
- &,PDELP0,PRDELP,PEVEL ,PVVEL ,PSGRTL,PSGRTM &
+ &,PDELP0,PRDELP,PEVEL ,PVVEL ,PSDVBC,PSGRTL,PSGRTM &
  &,PGPHL ,PGPHM ,PGRAWL,PGRAWM &
  &,PGM   ,PRCORI,POMVRL,POMVRM &
  &,PRATAX,PRATAH,POROG ,POROGL,POROGM &
@@ -54,15 +54,13 @@ USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LVENIN   ,LSPRT    ,&
             &LNHDYN   ,LRPLANE  ,LSIDG    ,LRFRIC   ,LVSLWBC  ,&
             &LRADVTORO,LRDAORG
 USE YOMCT3   , ONLY : NSTEP
-USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD     ,RKAPPA
-USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,RKRF     ,SIALPH   ,&
-            &SILNPR   ,SIDELP   ,SIRDEL   ,SITLAF   ,SIDPHI   ,&
-            &NLOSP    ,NVLAG    ,NWLAG    ,NTLAG    ,NQLAG    ,&
-            &NSPDLAG  ,NSVDLAG  ,BETADT   ,&
-            &SITR     ,SIRPRG   ,SIRPRN   ,VESL     ,&
-            &RCMSLP0  ,XIDT     ,LVADRES  ,LADVAMV  ,&
-            &LADVF    ,LCORAN   ,LIMPF    ,L2TLFF   ,LSETTLS  ,&
-            &LELTRA
+USE YOMCST   , ONLY : RG       ,RD
+USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,RKRF     ,SIDELP   ,&
+            &SIRDEL   ,SITLAF   ,SIDPHI   ,NLOSP    ,NVLAG    ,&
+            &NWLAG    ,NTLAG    ,NQLAG    ,NSPDLAG  ,NSVDLAG  ,&
+            &BETADT   ,SITR     ,VESL     ,RCMSLP0  ,XIDT     ,&
+            &LVADRES  ,LADVAMV  ,LADVF    ,LCORAN   ,LIMPF    ,&
+            &L2TLFF   ,LSETTLS  ,LELTRA
 USE YOMSTA   , ONLY : RTSUR
 USE YOMGEM   , ONLY : VETAH    ,VDELB    ,VETAF    ,RSTRET   ,VP00
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
@@ -122,7 +120,6 @@ USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 !                    prognostic variable at t-dt (ps or ln(ps)).
 !          PSPT9M  - meridian derivative of the pressure
 !                    prognostic variable at t-dt (ps or ln(ps)).
-!          PRES9   - pressure on an interlayer at t-dt.
 !          PLHU9   - half-level u-wind at t-dt.
 !          PLHV9   - half-level v-wind at t-dt.
 !          PUT0    - U-component of the wind at t.
@@ -174,6 +171,9 @@ USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 !          PRDELP  - 1/PDELP0 at t.
 !          PEVEL   - ETADOT dP/dETA at t.
 !          PVVEL   - w/P a t.
+!          PSDVBC  - vertical integral of divergence computed in "gpcty",
+!                    including the "lrubc" and "delta m=1" contributions
+!                    of (ETADOT dP/dETA).
 !          PSGRTL  - zonal component of the pressure force
 !                    (grad(phi)+RT grad(p)).
 !          PSGRTM  - meridian component of the pressure force.
@@ -565,6 +565,11 @@ USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !        Modified 99-06-07 by I. GOSPODINOV and K. YESSAD: physics for LELTRA.
 !        Modified 99-08-16 by C. Temperton: removal of NVINTSL, LVADL
+!        Modified Nov 1999 by K. YESSAD: cleaning
+!         - LASSIE and LANHSI rewritten using SI.. routines => less arguments.
+!         - removal of useless dummy arguments in "gnhpdvd"
+!         - replace "pevel" by "psdvbc" in "lattes" to avoid the re-computation
+!           of a vertical integral of divergence already computed in "gpcty".
 !  ------------------------------------------------------------------
 #endif
 
@@ -601,7 +606,6 @@ REAL_B,INTENT(IN) ::  PSPDT9L(KPROMNH,NFLEVG)
 REAL_B,INTENT(IN) ::  PSPDT9M(KPROMNH,NFLEVG)
 REAL_B,INTENT(IN) ::  PSPT9L(KPROMA)
 REAL_B,INTENT(IN) ::  PSPT9M(KPROMA)
-REAL_B,INTENT(IN) ::  PRES9(KPROMA,0:NFLEVG)
 REAL_B,INTENT(IN) ::  PLHU9(KPROMNH,0:NFLEVG)
 REAL_B,INTENT(IN) ::  PLHV9(KPROMNH,0:NFLEVG)
 ! * t quantities.
@@ -655,6 +659,7 @@ REAL_B,INTENT(IN) ::  PDELP0(KPROMA,0:NFLEVG+1)
 REAL_B,INTENT(IN) ::  PRDELP(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PEVEL(KPROMA,0:NFLEVG)
 REAL_B,INTENT(IN) ::  PVVEL(KPROMA,NFLEVG)
+REAL_B,INTENT(IN) ::  PSDVBC(KPROMA,0:NFLEVG)
 REAL_B,INTENT(IN) ::  PSGRTL(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PSGRTM(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PGPHL(KPROMNH,0:NFLEVG)
@@ -809,7 +814,7 @@ REAL_B :: ZBDT(KPROMA)
 REAL_B :: ZGAGT0L(KPROMA,NFLEVG),ZGAGT0M(KPROMA,NFLEVG)
 REAL_B :: ZGAGT9L(KPROMA,NFLEVG),ZGAGT9M(KPROMA,NFLEVG)
 REAL_B :: ZLPD0(KPROMNH,NFLEVG),ZLPD9(KPROMNH,NFLEVG)
-REAL_B :: ZSDIV0(KPROMA,0:NFLEVG),ZSDIV9(KPROMA,0:NFLEVG)
+REAL_B :: ZSDIV0(KPROMA),ZSDIV9(KPROMA)
 REAL_B :: ZSPDS0 (KPROMNH,NFLEVG),ZSPDS9(KPROMNH,NFLEVG)
 REAL_B :: ZSPTB(KPROMA)
 REAL_B :: ZTOD0(KPROMA,NFLEVG),ZTOD9(KPROMA,NFLEVG)
@@ -833,7 +838,7 @@ IF (LNHDYN) THEN
    &,PRTR0,PRRED0,PSPDT0,PSVDT0,PTT9,PSVDT9 &
    &,PKAP,PSGRTL,PSGRTM,PGPHL,PGPHM,PGRAWL,PGRAWM &
    &,PVORT0,PUT0L,PVT0L &
-   &,PALPH0,PUL9,PVL9 &
+   &,PALPH0 &
    &,ZTNDPD,ZTNDVD,Z3DIVG,ZD3Y0,ZD3Y9)
 
 ENDIF
@@ -843,7 +848,7 @@ CALL LASURE(CDCONF,BETADT,LSIDG &
  &,LSPL,LSPI,LSPA,LGPL,LGPI,LGPA,LADVAMV &
  &,LVENIN,LVADRES &
  &,LEPHYS,LMPHYS,LAGPHY,NDPSFI,L2TLFF &
- &,PGM,VETAH,VETAF,PRDELP,PRES0,PRES0F &
+ &,PGM,VETAH,VETAF,PRDELP &
  &,ZDT,ZBETA,ZBT &
  &,LLADVL,LLADVI,LLADVA,IDPSFI,LL2TLFF1 &
  &,ZBDT,ZREDIV,ZESGP,ZESGM &
@@ -859,9 +864,7 @@ IF (LNHDYN) THEN
 
   CALL LANHSI(KPROMA,KSTART,KPROF,NFLEVG &
    &,LTWOTL,LSPRT,LIMPF &
-   &,RD,SIRPRN,SITR,SIRPRG &
-   &,RG,RCPD,RCVD            &
-   &,SIDELP,SILNPR,SIALPH,SIRDEL &
+   &,RD,RG,SITR &
    &,PUT0,PVT0,PDIVT0,PQT0,PLT0,PIT0,PSVDT0,PSPDT0 &
    &,PUT9,PVT9,PDIVT9,PQT9,PLT9,PIT9,PSVDT9,PSPDT9 &
    &,PTT0L,PTT0M,PSPT0L,PSPT0M,PSPDT0L,PSPDT0M &
@@ -874,9 +877,7 @@ IF (LNHDYN) THEN
 ELSE
 
   CALL LASSIE(KPROMA,KSTART,KPROF,NFLEVG &
-   &,LTWOTL,LSPRT,LIMPF &
-   &,RD,RKAPPA,SIRPRN,SITR,SIRPRG &
-   &,SIDELP,SILNPR,SIALPH,SIRDEL &
+   &,LTWOTL,LSPRT,LIMPF,RD &
    &,PUT0,PVT0,PDIVT0,PQT0,PLT0,PIT0 &
    &,PUT9,PVT9,PDIVT9,PQT9,PLT9,PIT9 &
    &,PTT0L,PTT0M,PSPT0L,PSPT0M &
@@ -946,7 +947,7 @@ CALL LATTES(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN &
  &,NSTEP,LTWOTL,LRDAORG,LVENIN,LSETTLS &
  &,ZESGP,ZESGM &
  &,VDELB,POROG,POROGL,POROGM &
- &,ZSDIV0,ZSDIV9,PEVEL,PDELP0,PRES0,PRES9 &
+ &,ZSDIV0,ZSDIV9,PSDVBC,PDELP0,PRES0 &
  &,PUT0,PVT0,PDIVT0,PSPT0,PSPT0L,PSPT0M,PSPT9 &
  &,PSPNLT9,PDACT99,PCL0,PX0,PCL9,PDACL9,PX9,PSPT1,PSPSI &
  &)

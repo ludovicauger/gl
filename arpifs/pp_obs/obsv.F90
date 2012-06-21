@@ -36,6 +36,7 @@ SUBROUTINE OBSV(CDOBJOB)
 !     D.   Dent  :     97-10-02 replace SECOND and TIMEF with USER_CLOCK
 !     F. Veerse :      97-12-04 No call to SUOBAREA at low-resolution
 !                               for DMN 4D-Var
+!     E. Gerard :    2000-01-04 Call to ECSET instead of CASTOR if LCANARI
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -133,7 +134,10 @@ ENDIF
 !*      1.1. COMPUTATION OF THE OBSERVATION SETS
 
 IF(LCANARI)THEN
-  CALL CASTOR
+! print*,'BEG ECSET'
+  CALL ECSET(NOBTOT,NOBTOV,0,0)
+! print*,'END ECSET'
+  WRITE(NULOUT,*) ' Total number of observation sets: ',NSETOT
 ELSEIF(LOBSC1.OR.((NCONF == 131).AND.(LOBSREF)).AND.LMESSP) THEN
   CALL ECSET(NOBTOT,NOBTOV,0,0)
   WRITE(NULOUT,*) ' Total number of observation sets: ',NSETOT
@@ -158,7 +162,11 @@ IF(LMLTSK) THEN
     NTSKCA(3,JTASK)=JTASK
     NTSKCA(5,JTASK)=NSTKSZ
     NTSKCA(7,JTASK)=NSTKINC
+#ifdef SX4
+    CALL PTFORK(NTSKCA(2,JTASK),NTSKCA(3,JTASK),TASKOB,CDOBJOB,ZFJO(1,1,1,1,1,JTASK+1))   
+#else
     CALL TSKSTART(NTSKCA(1,JTASK),TASKOB,CDOBJOB,ZFJO(1,1,1,1,1,JTASK+1))
+#endif
   ENDDO
 
   CALL TASKOB(CDOBJOB,ZFJO(1,1,1,1,1,1))
@@ -167,7 +175,9 @@ IF(LMLTSK) THEN
     CALL TSKWAIT(NTSKCA(1,JTASK))
   ENDDO
 ELSE
+! print*,'BEG TASKOB'
   CALL TASKOB(CDOBJOB,ZFJO)
+! print*,'END TASKOB'
 ENDIF
 
 CALL GSTATS(40,1)

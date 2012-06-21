@@ -134,6 +134,10 @@ SUBROUTINE ACCONVAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        97-12, modifications in stability criterium and
 !               Newton loop - M. Janiskova.
 !        99-01, code optimization - M. Janiskova
+!        99-12, modification in the condition related to negative
+!               precipitations at the surface -  F. Bouyssel.
+!        99-12, perturbations of mass, entrainment and detrainment fluxes
+!               are set to zero (if LSMOOTHB=.T.) - F. Bouyssel.
 
 !-----------------------------------------------------------------------
 
@@ -148,6 +152,7 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
             &RGAMD
 USE YOMPHY0  , ONLY : ECMNP    ,USDMLT
 USE YOMPHY2  , ONLY : TSPHY
+USE YOMSIMPHL, ONLY : LSMOOTHB
 
 
 IMPLICIT NONE
@@ -775,7 +780,7 @@ DO JLEV=KLEV-1,KTDIA,-1
      &-(ZMSEPR5(JLON,JLEV)-ZMSEC5(JLON,JLEV))))&
      &*MAX(MAX(_ZERO_,SIGN(_ONE_,&
      &ZDSE5(JLON,JLEV)-ZDSE5(JLON,JLEV+1))),&
-     &MAX(_ZERO_,-SIGN(_ONE_,-ZMFC5(JLON,JLEV+1)))))
+     &MAX(_ZERO_,-SIGN(_ONE_,_ZERO_-ZMFC5(JLON,JLEV+1)))))
     KNLAB(JLON,JLEV+1)=MAX(KNLAB(JLON,JLEV+1),KNLAB(JLON,JLEV))
     KNND(JLON)=MAX(KNND(JLON),KNLAB(JLON,JLEV))
 
@@ -1116,7 +1121,7 @@ IF (ITOP < KLEV+1) THEN
 !     the surface .
 
   DO JLON=KIDIA,KFDIA
-    KNND(JLON)=KNND(JLON)*MAX(_ZERO_,-SIGN(_ONE_,-(ZFPLCL5(JLON,KLEV)&
+    KNND(JLON)=KNND(JLON)*MAX(_ZERO_,SIGN(_ONE_,(ZFPLCL5(JLON,KLEV)&
      &+ZFPLCN5(JLON,KLEV))))
   ENDDO
   DO JLEV=ITOP,KLEV
@@ -1651,7 +1656,7 @@ DO JLEV=KTDIA,KLEV-1
      &-(ZMSEPR5(JLON,JLEV)-ZMSEC5(JLON,JLEV))))&
      &*MAX(MAX(_ZERO_,SIGN(_ONE_,&
      &ZDSE5(JLON,JLEV)-ZDSE5(JLON,JLEV+1))),&
-     &MAX(_ZERO_,-SIGN(_ONE_,-ZMFC5(JLON,JLEV+1)))))
+     &MAX(_ZERO_,-SIGN(_ONE_,_ZERO_-ZMFC5(JLON,JLEV+1)))))
 
     ZTW(JLON,JLEV)=ZTW(JLON,JLEV)+ZTN(JLON)
     ZTN(JLON)=_ZERO_
@@ -1957,6 +1962,12 @@ DO JLEV=KTDIA,KLEV-1
     ELSE
       ZENTR(JLON)=ZENTR(JLON)+ZPOIL(JLON)/ZEPS4
       ZPOIL(JLON)=_ZERO_
+    ENDIF
+
+    IF (LSMOOTHB) THEN
+      ZMFC(JLON,JLEV)=_ZERO_
+      ZENTR(JLON)=_ZERO_
+      ZDETR(JLON)=_ZERO_
     ENDIF
 
     ZENTR(JLON)=ZENTR(JLON)+ZDETR(JLON)

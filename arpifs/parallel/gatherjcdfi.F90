@@ -72,7 +72,7 @@ INTEGER_M :: IBUFRECV, IBUFSEND, IERR, ILREC, IM, IRECV,&
 
 IBUFSEND=SIZE(ZCOMSEND)
 IBUFRECV=SIZE(ZCOMRECV)
-WRITE(NULOUT,*)'GATHERJCDFI- Collecting pieces of the Jc-DFI'
+!WRITE(NULOUT,*)'GATHERJCDFI- Collecting pieces of the Jc-DFI'
 
 !     1.    Store this PE's cost function contributions in global array
 !           -----------------------------------------------------------
@@ -82,7 +82,7 @@ DO JMLOC=1,NUMP
   PFJCCOSTG(IM)=PJCCOST(JMLOC)
 ENDDO
 
-WRITE(NULOUT,*)'Jc-DFI Global:', (PFJCCOSTG(J),J=0,NVARMAX)
+!WRITE(NULOUT,*)'Jc-DFI Global:', (PFJCCOSTG(J),J=0,NVARMAX)
 
 !     2.    Send local spectral arrays to all other PEs
 !           -------------------------------------------

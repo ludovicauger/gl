@@ -399,6 +399,7 @@ DEALLOCATE ( ZVA  )
 !   6 Roughness length of topography (times g, idem)    
 !   7 Fraction of land
 !   8 Fraction of urbanization (at the end of the routine)
+!   9 Mean orography (without envelope)
 
 DO J=1,ILENE
   Z=ZS(J,3)

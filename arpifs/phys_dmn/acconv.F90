@@ -103,6 +103,8 @@ SUBROUTINE ACCONV ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        97-07, modifications in stability criterium 
 !               and Newton loop - M. Janiskova.
 !        97-08, introduce CDLOCK - J.M. Piriou.
+!        99-12, modification in the condition related to negative
+!               precipitations at the surface -  F. Bouyssel.
 
 !-----------------------------------------------------------------------
 
@@ -610,7 +612,7 @@ DO JLEV=KLEV-1,KTDIA,-1
      &-(ZMSEPR-ZMSEC(JLON,JLEV))))&
      &*MAX(MAX(_ZERO_,SIGN(_ONE_,&
      &ZDSE(JLON,JLEV)-ZDSE(JLON,JLEV+1))),&
-     &MAX(_ZERO_,-SIGN(_ONE_,-ZMFC(JLON,JLEV+1)))))      
+     &MAX(_ZERO_,-SIGN(_ONE_,_ZERO_-ZMFC(JLON,JLEV+1)))))      
 
     KNLAB(JLON,JLEV+1)=MAX(KNLAB(JLON,JLEV+1),KNLAB(JLON,JLEV))
     KNND(JLON)=MAX(KNND(JLON),KNLAB(JLON,JLEV))
@@ -905,7 +907,7 @@ IF (ITOP < KLEV+1) THEN
 !     THE SURFACE .
 
   DO JLON=KIDIA,KFDIA
-    KNND(JLON)=KNND(JLON)*MAX(_ZERO_,-SIGN(_ONE_,-(PFPLCL(JLON,KLEV)&
+    KNND(JLON)=KNND(JLON)*MAX(_ZERO_,SIGN(_ONE_,(PFPLCL(JLON,KLEV)&
      &+PFPLCN(JLON,KLEV))))
   ENDDO
   DO JLEV=ITOP,KLEV

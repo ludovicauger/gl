@@ -15,7 +15,6 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,PINDX,PINDY &
           &,PVETAF,PVETAH,PVETAON,PVETAOX &
           &,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
-          &,KINDLAT,PDLLAT,KRLATX &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
           &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM &
           &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,KDLX &
@@ -217,13 +216,6 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !                    vertical interpolations.
 !          KRLEVX  - Dimension of KVAUTF and KVAUTN.
 !          PVRLEVX - REAL(KRLEVX).
-!          KINDLAT - Help table for horizontal box search: gives the number
-!                    of the latitude immediately north of the interpolation
-!                    point.
-!          PDLLAT  - Help table to find the normalised distance (linear weight)
-!                    between the interpolation point and the latitude
-!                    immediately north.
-!          KRLATX  - Dimension of KINDLAT and PDLLAT.
 !          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
 !          PDSTRET - 2*c (where c is the stretching factor).
 !          PC2M1   - c*c-1.
@@ -422,6 +414,9 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !        Modified 98-05-27 by E. Holm:
 !             - Order of ozoner changed in call and call to LARCIN.
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!        Modified NOV 1999 by K. YESSAD:
+!         - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
+!           'krlatx', 'kindlat' and 'pdllat' become useless.
 !     ------------------------------------------------------------------
 #endif
 
@@ -529,14 +524,11 @@ REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
 REAL_B,INTENT(IN) ::  PVETAON
 REAL_B,INTENT(IN) ::  PVETAOX
+INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
 INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
 REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
-INTEGER_M,INTENT(IN) ::  KRLEVX
 REAL_B,INTENT(IN) ::  PVRLEVX
-INTEGER_M,INTENT(IN) ::  KINDLAT(KRLATX)
-REAL_B,INTENT(IN) ::  PDLLAT(KRLATX)
-INTEGER_M,INTENT(IN) ::  KRLATX
 INTEGER_M,INTENT(IN) ::  KSTTYP
 REAL_B,INTENT(IN) ::  PDSTRET
 REAL_B,INTENT(IN) ::  PC2M1
@@ -711,7 +703,6 @@ CALL LARCIN(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX &
            &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
            &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,KDLX &
            &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
-           &,KINDLAT,PDLLAT,KRLATX &
            &,PURL,PVRL,ZWRL0,PX,PX0 &
            &,PUL9,PVL9,PUL0,PVL0,PTL9,PDATL9,PTL0,PQL9 &
            &,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9,PDACL9 &

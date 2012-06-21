@@ -61,11 +61,13 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
             &SPO3     ,SPSP     ,SPA3     ,SPA2
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
 USE YOMJG    , ONLY : LNOQ     ,NGEOCOR
-USE YOMCT0   , ONLY : NPRTRV   ,LELAM
+USE YOMCT0   , ONLY : NCONF     ,NPRTRV   ,LELAM
 USE YOMMUL   , ONLY : M
 USE YOMMP    , ONLY : NSPEC2V
 USE YOMWAVELET,ONLY : LJBWAVELET, N_WAVELET_SCALES, MSCALE
+USE YEMSP    , ONLY : SPA1
 USE YOMCAIN  , ONLY : CAINAD
+USE YEMECAIN , ONLY : ECAINAD
 USE YOM_DISTRIBUTED_VECTORS
 
 
@@ -93,7 +95,7 @@ INTERFACE
 #include "jghcori.h"
 #include "jgvcori.h"
 #include "ejghcori.h"
-#include "ejgvcoriad.h"
+#include "ejgvcori.h"
 #include "trmtos.h"
 #include "trstom.h"
 END INTERFACE
@@ -156,8 +158,11 @@ ELSEIF(NGEOCOR == 1)THEN
      &IBUFLEN,1,.FALSE.)
 
 !         1.2  Multiply by vertical correlations
+
     IF (LELAM) THEN
-      CALL EJGVCORIAD(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,1,NSPEC2V)
+!              EJGVCORI is self-adjoint too
+
+      CALL EJGVCORI(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,1,NSPEC2V)
     ELSE
 !              JGVCORI is self-adjoint
 
@@ -171,13 +176,18 @@ ELSEIF(NGEOCOR == 1)THEN
      &IBUFLEN,1,.FALSE.,.FALSE.)
   ELSE
     IF (LELAM) THEN
-      CALL EJGVCORIAD(SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND)
+      CALL EJGVCORI(SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND)
     ELSE
       CALL JGVCORI(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,KSPSTA,KSPEND)
     ENDIF
   ENDIF
 
-  CALL CAINAD (PVAZG)
+  IF (LELAM) THEN
+    IF (NCONF/100 == 1) SPA1(:,:) = _ZERO_
+    CALL ECAINAD (PVAZG)
+  ELSE
+    CALL CAINAD (PVAZG)
+  ENDIF
 
 !*    2.    HOMOGENEOUS ISOTROPIC CORRELS ON DESTRETCHED SPHERE
 !           ---------------------------------------------------

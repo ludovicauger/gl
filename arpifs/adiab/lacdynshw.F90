@@ -142,6 +142,9 @@ USE YOMGEM   , ONLY : RSTRET
 !     --------------
 !        Original : 98-08-05
 !        Modified 99-01-05 by C.Temperton (option NVLAG=2 added)
+!        K. YESSAD 15-11-1999:
+!         - rewrite SL3TL like SL2TL.
+!         - Eulerian treatment of orography for NVLAG=-2 also.
 !     ------------------------------------------------------------------
 #endif
 
@@ -149,29 +152,29 @@ USE YOMGEM   , ONLY : RSTRET
 IMPLICIT NONE
 
 
-!     INPUT:
+! * INPUT:
 CHARACTER*1,INTENT(IN) ::  CDCONF
-!     * dimensions.
+!   - dimensions.
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KSTART
 INTEGER_M,INTENT(IN) ::  KPROF
-!     * quantities linked with timestep
+!   - quantities linked with timestep
 REAL_B,INTENT(IN) ::  PDT
-!     * t-dt quantities.
+!   - t-dt quantities.
 REAL_B,INTENT(IN) ::  PUT9(KPROMA)
 REAL_B,INTENT(IN) ::  PVT9(KPROMA)
 REAL_B,INTENT(IN) ::  PSPT9(KPROMA)
 REAL_B,INTENT(IN) ::  PDIVT9(KPROMA)
 REAL_B,INTENT(IN) ::  PSPT9L(KPROMA)
 REAL_B,INTENT(IN) ::  PSPT9M(KPROMA)
-!     * t quantities.
+!   - t quantities.
 REAL_B,INTENT(IN) ::  PUT0(KPROMA)
 REAL_B,INTENT(IN) ::  PVT0(KPROMA)
 REAL_B,INTENT(IN) ::  PSPT0(KPROMA)
 REAL_B,INTENT(IN) ::  PDIVT0(KPROMA)
 REAL_B,INTENT(IN) ::  PSPT0L(KPROMA)
 REAL_B,INTENT(IN) ::  PSPT0M(KPROMA)
-!     * geographical quantities.
+!   - geographical quantities.
 REAL_B,INTENT(IN) ::  PGM   (KPROMA)
 REAL_B,INTENT(IN) ::  PRCORI(KPROMA)
 REAL_B,INTENT(IN) ::  POMVRL(KPROMA)
@@ -180,22 +183,22 @@ REAL_B,INTENT(IN) ::  POROG (KPROMA)
 REAL_B,INTENT(IN) ::  POROGL(KPROMA)
 REAL_B,INTENT(IN) ::  POROGM(KPROMA)
 
-!     INPUT/OUTPUT.
-!     * Quantities for extrapolations in 2TLSL scheme.
+! * INPUT/OUTPUT.
+!   - Quantities for extrapolations in 2TLSL scheme.
 REAL_B,INTENT(INOUT) ::  PSPNLT9(KPROMA)
-!     * Quantities for interpolations.
+!   - Quantities for interpolations.
 REAL_B,INTENT(INOUT) ::  PUL9(KPROMA)
 REAL_B,INTENT(INOUT) ::  PVL9(KPROMA)
 REAL_B,INTENT(INOUT) ::  PSPL9(KPROMA)
 REAL_B,INTENT(INOUT) ::  PUL0(KPROMA)
 REAL_B,INTENT(INOUT) ::  PVL0(KPROMA)
 REAL_B,INTENT(INOUT) ::  PSPL0(KPROMA)
-!     * t+dt final point provisional quantities.
+!   - t+dt final point provisional quantities.
 REAL_B,INTENT(INOUT) ::  PUT1(KPROMA)
 REAL_B,INTENT(INOUT) ::  PVT1(KPROMA)
 REAL_B,INTENT(INOUT) ::  PSPT1(KPROMA)
 
-!     OUTPUT:
+! * OUTPUT:
 REAL_B,INTENT(OUT) ::  PURL0(KPROMA)
 REAL_B,INTENT(OUT) ::  PVRL0(KPROMA)
 REAL_B,INTENT(OUT) ::  PUSI(KPROMA)
@@ -203,7 +206,7 @@ REAL_B,INTENT(OUT) ::  PVSI(KPROMA)
 REAL_B,INTENT(OUT) ::  PURL(KPROMA)
 REAL_B,INTENT(OUT) ::  PVRL(KPROMA)
 
-!     LOCAL:
+! * LOCAL REAL ARRAYS:
 REAL_B :: ZBDT(KPROMA)
 REAL_B :: ZGAGT9L(KPROMA),ZGAGT9M(KPROMA)
 REAL_B :: ZGAGT0L(KPROMA),ZGAGT0M(KPROMA)
@@ -218,7 +221,7 @@ REAL_B :: ZSPSI(KPROMA)
 REAL_B :: ZJM(KPROMA)
 REAL_B :: ZJ0(KPROMA)
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZBETA, ZBT, ZCMSLP, ZDTS2, ZESGM, ZESGP
 
 
@@ -302,7 +305,7 @@ ENDIF
 
 IF (LTWOTL) THEN
 
-!       * 2TL SL scheme.
+! * 2TL SL scheme.
   IF (LELTRA) THEN
     PURL0(KSTART:KPROF) = PUT0(KSTART:KPROF)&
      &+_HALF_*PDT*(PRCORI(KSTART:KPROF)*PVT0(KSTART:KPROF)&
@@ -336,7 +339,7 @@ IF (LTWOTL) THEN
 
 ELSE
 
-!       * 3TL SL scheme.
+! * 3TL SL scheme.
   PURL0(KSTART:KPROF)=PUT0(KSTART:KPROF)
   PVRL0(KSTART:KPROF)=PVT0(KSTART:KPROF)
   PURL(KSTART:KPROF)=PUT0(KSTART:KPROF)
@@ -351,10 +354,10 @@ ENDIF
 
 IF (LTWOTL) THEN
 
-!       * Two-time-level scheme:
-!         The non linear terms ZMOY1U+PUSI, ZMOY1V+PVSI are assumed to be
-!         zero in this case (BETADT=1, LADVF=T or LIMPF=T), so simplifications 
-!         are already made. 
+! * Two-time-level scheme:
+!   The non linear terms ZMOY1U+PUSI, ZMOY1V+PVSI are assumed to be
+!   zero in this case (BETADT=1, LADVF=T or LIMPF=T), so simplifications 
+!   are already made. 
 
   PUSI(KSTART:KPROF)=ZBT*ZGAGT0L(KSTART:KPROF)
   PVSI(KSTART:KPROF)=ZBT*ZGAGT0M(KSTART:KPROF)
@@ -376,9 +379,9 @@ IF (LTWOTL) THEN
 
 ELSE
 
-!       * Three-time-level scheme:
-!         ZMOYUNL and ZMOYVNL can be non zero. Note that when BETADT=1,
-!         and (LADVF=T or LIMPF=T) these two quantities are zero.
+! * Three-time-level scheme:
+!   ZMOYUNL and ZMOYVNL can be non zero. Note that when BETADT=1,
+!   and (LADVF=T or LIMPF=T) these two quantities are zero.
 
   IF (LADVF) THEN
     ZMOY1U(KSTART:KPROF)=-ZDTS2*PSPT0L(KSTART:KPROF)
@@ -438,8 +441,8 @@ ENDIF
 
 IF (LTWOTL) THEN
 
-!       * Two-time-level scheme:
-!         Is coded only for conventional formulation of continuity eqn (NVLAG>0)
+! * Two-time-level scheme:
+!   Is coded only for conventional formulation of continuity eqn (NVLAG>0)
 
   ZMOY1SP(KSTART:KPROF)=-ZDTS2*PDIVT0(KSTART:KPROF)&
    &*(PSPT0(KSTART:KPROF)-POROG(KSTART:KPROF))&
@@ -496,11 +499,11 @@ IF (LTWOTL) THEN
 
 ELSE
 
-!       * Three-time-level scheme: 
+! * Three-time-level scheme: 
 
   IF (NVLAG > 0) THEN
 
-!         * Conventional formulation of continuity equation:
+!   * Conventional formulation of continuity equation:
 
     ZMOY1SP(KSTART:KPROF)=-ZDTS2*PDIVT0(KSTART:KPROF)&
      &*(PSPT0(KSTART:KPROF)-POROG(KSTART:KPROF))&
@@ -509,36 +512,34 @@ ELSE
     ZSPSI(KSTART:KPROF)=ZBDT(KSTART:KPROF)*PDIVT0(KSTART:KPROF)
     ZMOYSPNL(KSTART:KPROF)=ZMOY1SP(KSTART:KPROF)+ZSPSI(KSTART:KPROF)
     IF (NVLAG == 1) THEN
-      PSPL0(KSTART:KPROF)=PSPL0(KSTART:KPROF)+_TWO_*ZMOY1SP(KSTART:KPROF)
+      PSPL0(KSTART:KPROF)=PSPL0(KSTART:KPROF)+_TWO_*ZMOYSPNL(KSTART:KPROF)
+      PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
+       &+(_ONE_-ZCMSLP)*POROG(KSTART:KPROF)
       PSPL9(KSTART:KPROF)=PSPL9(KSTART:KPROF)&
        &+(PSPT9(KSTART:KPROF)-(_ONE_-ZCMSLP)*POROG(KSTART:KPROF))&
-       &+ZESGM*ZSPSI(KSTART:KPROF)&
        &+ZESGM*(-ZBDT(KSTART:KPROF)*PDIVT9(KSTART:KPROF))
-      PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
-       &+ZESGP*ZSPSI(KSTART:KPROF)&
-       &+(_ONE_-ZCMSLP)*POROG(KSTART:KPROF)
     ELSEIF (NVLAG == 2) THEN
+      PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
+       &+ZESGP*ZMOYSPNL(KSTART:KPROF)&
+       &+(_ONE_-ZCMSLP)*POROG(KSTART:KPROF)
       PSPL9(KSTART:KPROF)=PSPL9(KSTART:KPROF)&
        &+(PSPT9(KSTART:KPROF)-(_ONE_-ZCMSLP)*POROG(KSTART:KPROF))&
        &+ZESGM*ZMOYSPNL(KSTART:KPROF)&
        &+ZESGM*(-ZBDT(KSTART:KPROF)*PDIVT9(KSTART:KPROF))
-      PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
-       &+ZESGP*ZMOYSPNL(KSTART:KPROF)&
-       &+(_ONE_-ZCMSLP)*POROG(KSTART:KPROF)
     ELSEIF (NVLAG == 3) THEN
-      PSPL9(KSTART:KPROF)=PSPL9(KSTART:KPROF)&
-       &+(PSPT9(KSTART:KPROF)-(_ONE_-ZCMSLP)*POROG(KSTART:KPROF))
       PSPL0(KSTART:KPROF)=PSPL0(KSTART:KPROF)&
        &+ZESGM*ZMOYSPNL(KSTART:KPROF)&
        &+ZESGM*(-ZBDT(KSTART:KPROF)*PDIVT9(KSTART:KPROF))
       PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
        &+ZESGP*ZMOYSPNL(KSTART:KPROF)&
        &+(_ONE_-ZCMSLP)*POROG(KSTART:KPROF)
+      PSPL9(KSTART:KPROF)=PSPL9(KSTART:KPROF)&
+       &+(PSPT9(KSTART:KPROF)-(_ONE_-ZCMSLP)*POROG(KSTART:KPROF))
     ENDIF
 
   ELSE
 
-!         * Lagrangian formulation of continuity equation:
+!   * Lagrangian formulation of continuity equation:
 
     ZMOY1SP(KSTART:KPROF)=_ZERO_
     ZJM(KSTART:KPROF)=(_ONE_-_HALF_*PDT*PDIVT0(KSTART:KPROF))&
@@ -548,13 +549,13 @@ ELSE
      &*ZJ0(KSTART:KPROF)
     ZMOYSPNL(KSTART:KPROF)=ZMOY1SP(KSTART:KPROF)+ZSPSI(KSTART:KPROF)
     IF (NVLAG == -2) THEN
+      PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
+       &+ZESGP*ZMOYSPNL(KSTART:KPROF)+(_ONE_-ZCMSLP)*POROG(KSTART:KPROF)
       PSPL9(KSTART:KPROF)=PSPL9(KSTART:KPROF)&
-       &+(PSPT9(KSTART:KPROF)-POROG(KSTART:KPROF))&
+       &+(PSPT9(KSTART:KPROF)-(_ONE_-ZCMSLP)*POROG(KSTART:KPROF))&
        &*ZJM(KSTART:KPROF)+ZESGM*ZMOYSPNL(KSTART:KPROF)&
        &+ZESGM*(-ZBDT(KSTART:KPROF)*PDIVT9(KSTART:KPROF)&
        &*ZJM(KSTART:KPROF))
-      PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
-       &+ZESGP*ZMOYSPNL(KSTART:KPROF)+POROG(KSTART:KPROF)
     ENDIF
 
   ENDIF

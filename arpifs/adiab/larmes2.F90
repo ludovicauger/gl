@@ -110,8 +110,6 @@ USE YOMMP    , ONLY : NSLCORE
 !                    towards the geographical north pole.
 !          PNORDM  - meridian component of the normalized vector directed
 !                    towards the geographical north pole.
-!          PR      - first element of the wind displacement matrix.
-!          PS      - second element of the wind displacement matrix.
 
 !        OUTPUT:
 !          PLON    - computational sphere longitude of interpolation point.
@@ -125,6 +123,8 @@ USE YOMMP    , ONLY : NSLCORE
 !          PSINLA  - sinus of the interpolation point geographical latitude.
 !          PCOPHI  - cosinus of the geographical angle between the
 !                    interpolation point and the grid-point.
+!          PR      - first element of the wind displacement matrix.
+!          PS      - second element of the wind displacement matrix.
 !          PC0     - Interpolated quantity at the medium point for the
 !                    continuity equation.
 
@@ -224,15 +224,16 @@ REAL_B,INTENT(IN) ::  PNORDL(KPROMA)
 REAL_B,INTENT(IN) ::  PNORDM(KPROMA)
 
 !     OUTPUT:
+!     (apparent "INOUT" but actually "output" for PR and PS).
 REAL_B,INTENT(OUT) ::  PLON(KPROMA)
 REAL_B,INTENT(OUT) ::  PLAT(KPROMA)
 REAL_B,INTENT(OUT) ::  PCOSCO(KPROMA)
 REAL_B,INTENT(OUT) ::  PSINCO(KPROMA)
 REAL_B,INTENT(OUT) ::  PSINLA(KPROMA)
 REAL_B,INTENT(OUT) ::  PCOPHI(KPROMA)
-REAL_B,INTENT(OUT) ::  PC0 (KPROMA)
 REAL_B,INTENT(INOUT)  ::  PR (KPROMA)
 REAL_B,INTENT(INOUT)  ::  PS (KPROMA)
+REAL_B,INTENT(OUT) ::  PC0 (KPROMA)
 
 !     LOCAL:
 REAL_B :: ZUF(KPROMA)

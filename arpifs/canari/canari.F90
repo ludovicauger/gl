@@ -166,15 +166,24 @@ IF ( LAEOMF ) THEN
   LRESCPL = .TRUE.
   LCASIG  = .TRUE.
 
+! print*,'BEG CADAVR'
+
   CALL CADAVR
+! print*,'END CADAVR'
 
 ! mise a jour des obs en copie sur d'autres processeurs et des obs de
 ! mon halo
-  IF ( LMESSP .AND. NPROC > 1.AND. LECFIO ) CALL CAUPDO(1)
+  IF ( LMESSP .AND. NPROC > 1.AND. LECFIO ) THEN
+! print*,'BEG CAUPDO'
+   CALL CAUPDO(1)
+! print*,'END CAUPDO'
+  ENDIF
 
   IF ( NAEINC == 1 ) THEN
     MOBDD1(NCD1NUP) = 0
+!   print*,'BEG CAIFC1'
     CALL CAIFC1
+!   print*,'END CAIFC1'
   ENDIF
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
@@ -182,8 +191,10 @@ IF ( LAEOMF ) THEN
        &CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin 1er calcul residus '
 
   IF ( LAVORO ) THEN
+!   print*,'BEG CAVISO'
     CALL CAVISO ( NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO , &
                 & NBPLVO , NBSTVO , NINDVO )
+!   print*,'END CAVISO'
   ENDIF
 
   CALL FLUSH(NULOUT)
@@ -285,11 +296,13 @@ IF ( LLANA ) THEN
   WRITE(NULOUT,9990) 'RCASIG    ', SIZE(RCASIG ), SHAPE(RCASIG )
   WRITE(NULOUT,*) '   '
 
+  PRINT*,'BEG STEPO ANA'
   IF (.NOT.LELAM) THEN
     CALL STEPO('0M1001AA0')
   ELSE
     CALL STEPO('0M2001AA0')
   ENDIF
+  PRINT*,'END STEPO ANA'
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A18)') CLTIM(1:2),':', &
@@ -404,15 +417,7 @@ IF ( LAEOMN ) THEN
 ENDIF
 
 !---------------------------------------------------------------------------
-!  - 12 -  Recopie des tableaux d'observations
-!          -----------------------------------
-
-NCMOMF=ICMOMF
-IF ( LAERFO .AND. LAEOBS .AND. LECFIO ) CALL CARCFO
-CALL FLUSH(NULOUT)
-
-!---------------------------------------------------------------------------
-!  - 13 -  Visualisation des obs. en fin d'analyse
+!  - 12 -  Visualisation des obs. en fin d'analyse
 !          ---------------------------------------
 
 IF ( LAVISO ) THEN
@@ -420,6 +425,14 @@ IF ( LAVISO ) THEN
               & NBPLVO , NBSTVO , NINDVO )
   CALL FLUSH(NULOUT)
 ENDIF
+
+!---------------------------------------------------------------------------
+!  - 13 -  Recopie des tableaux d'observations
+!          -----------------------------------
+
+NCMOMF=ICMOMF
+IF ( LAERFO .AND. LAEOBS .AND. LECFIO ) CALL CARCFO
+CALL FLUSH(NULOUT)
 
 !---------------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

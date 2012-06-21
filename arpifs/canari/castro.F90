@@ -49,6 +49,7 @@ IMPLICIT NONE
 
 INTEGER_M ::   ILEPRI(NOBTOT)
 INTEGER_M ::   INUMOB(NOBTOT)
+INTEGER_M ::   IOXPNT(NOBTOT)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IADO, ICDT, INBO, IOBSMP, IOCH, IOFF, IOTP, ISELECT, ISTD, JO
@@ -77,6 +78,7 @@ IF ( NOBTOT >= 1 ) THEN
     MOBPNT(JO) = MOBPNT(JO-1) +INTREA( ROBSAR(MOBPNT(JO-1)+NCMRLN) )
   ENDDO
 ENDIF
+MOXPNT=MOBPNT
 
 !--------------------------------------------------------------------
 !  - 1 -  Boucle sur les observations lues
@@ -114,7 +116,7 @@ DO JO = 1 , NOBTOT
 !  Initialisation des pointeurs
 !  ----------------------------
   ILEPRI(JO) = ISELECT
-  MOXPNT(JO) = MOBPNT(JO)
+  IOXPNT(JO) = MOBPNT(JO)
 
 ENDDO
 
@@ -150,7 +152,7 @@ INBO = 0
 DO JO = 1 , NOBTOT
   IF ( ILEPRI(JO) == 1 ) THEN
     INBO = INBO + 1
-    MOBPNT(INBO) = MOXPNT(JO)
+    MOBPNT(INBO) = IOXPNT(JO)
   ENDIF
 ENDDO
 

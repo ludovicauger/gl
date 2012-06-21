@@ -133,6 +133,10 @@ SUBROUTINE ACCONVTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        97-01, modifications in stability criterium
 !               and Newton loop - M. Janiskova.
 !        97-08, introduce CDLOCK - J.M. Piriou.
+!        99-12, modification in the condition related to negative
+!               precipitations at the surface -  F. Bouyssel.
+!        99-12, perturbations of mass, entrainment and detrainment fluxes
+!               are set to zero (if LSMOOTHB=.T.) - F. Bouyssel.
 
 !-----------------------------------------------------------------------
 
@@ -147,6 +151,7 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
             &RGAMD
 USE YOMPHY0  , ONLY : ECMNP    ,USDMLT
 USE YOMPHY2  , ONLY : TSPHY
+USE YOMSIMPHL, ONLY : LSMOOTHB
 
 
 IMPLICIT NONE
@@ -1026,6 +1031,12 @@ DO JLEV=KLEV-1,KTDIA,-1
     ZDETR5(JLON)=ZENTR5(JLON)+ZMFC5(JLON,JLEV+1)-ZMFC5(JLON,JLEV)
     ZDETR(JLON)=ZENTR(JLON)+ZMFC(JLON,JLEV+1)-ZMFC(JLON,JLEV)
 
+    IF (LSMOOTHB) THEN
+      ZMFC(JLON,JLEV)=_ZERO_
+      ZENTR(JLON)=_ZERO_
+      ZDETR(JLON)=_ZERO_
+    ENDIF
+
     ZPOIL5(JLON)=ZENTR5(JLON)/MAX(ZEPS4,ZMFC5(JLON,JLEV))
     IF (ZMFC5(JLON,JLEV) > ZEPS4) THEN
       ZPOIL(JLON)=ZENTR(JLON)/ZMFC5(JLON,JLEV)&
@@ -1046,7 +1057,7 @@ DO JLEV=KLEV-1,KTDIA,-1
      &-(ZMSEPR5-ZMSEC5(JLON,JLEV))))&
      &*MAX(MAX(_ZERO_,SIGN(_ONE_,&
      &ZDSE5(JLON,JLEV)-ZDSE5(JLON,JLEV+1))),&
-     &MAX(_ZERO_,-SIGN(_ONE_,-ZMFC5(JLON,JLEV+1)))))
+     &MAX(_ZERO_,-SIGN(_ONE_,_ZERO_-ZMFC5(JLON,JLEV+1)))))
 
     KNLAB(JLON,JLEV+1)=MAX(KNLAB(JLON,JLEV+1),KNLAB(JLON,JLEV))
     KNND(JLON)=MAX(KNND(JLON),KNLAB(JLON,JLEV))
@@ -1678,7 +1689,7 @@ IF (ITOP < KLEV+1) THEN
 !     THE SURFACE .
 
   DO JLON=KIDIA,KFDIA
-    KNND(JLON)=KNND(JLON)*MAX(_ZERO_,-SIGN(_ONE_,-(PFPLCL5(JLON,KLEV)&
+    KNND(JLON)=KNND(JLON)*MAX(_ZERO_,SIGN(_ONE_,(PFPLCL5(JLON,KLEV)&
      &+PFPLCN5(JLON,KLEV))))
   ENDDO
   DO JLEV=ITOP,KLEV

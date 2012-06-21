@@ -276,6 +276,7 @@ USE YOMFPC   , ONLY : NFPDOM   ,LFPUVKP ,LFPGPQ   ,LFPGPL   ,LFPGPI   ,LFPGPA&
 !    R. El Khatib : 97-06-02  3 NH fields
 !    R. El Khatib : 98-12-11 Cleanup pp of liquid water
 !    D.Dent       : 99-05-06 Support for log surface pressure
+!    R. El Khatib : 99-12-01 Enable processing of spectral ozone
 !     ------------------------------------------------------------------
 #endif
 
@@ -602,6 +603,10 @@ IF (.NOT.LDDER) THEN
     KQPP=IPTR
     IPTR=IPTR+KPROMA*KLEVSHUM
   ENDIF
+  IF (LDO3.AND..NOT.LFPGPO3) THEN
+    KO3PP=IPTR
+    IPTR=IPTR+KPROMA*KLEVO3MX
+  ENDIF
   IF (LDLWAT.AND..NOT.LFPGPL) THEN
     KWPP=IPTR
     IPTR=IPTR+KPROMA*KLEVLWAT
@@ -700,6 +705,10 @@ IF (LDDER) THEN
   IF (LDSHUM.AND..NOT.LFPGPQ) THEN
     KQPP=IPTR
     IPTR=IPTR+KPROMA*KLEVSHUM
+  ENDIF
+  IF (LDO3.AND..NOT.LFPGPO3) THEN
+    KO3PP=IPTR
+    IPTR=IPTR+KPROMA*KLEVO3MX
   ENDIF
   IF (LDLWAT.AND..NOT.LFPGPL) THEN
     KWPP=IPTR

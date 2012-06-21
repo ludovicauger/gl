@@ -1,5 +1,4 @@
-SUBROUTINE EJGVCOR(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
-                 &KSPSTA,KSPEND)
+SUBROUTINE EJGVCOR(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,KSPSTA,KSPEND)
 
 !**** *JGVCOR*    - TRANSFORMATION OF MODEL FIELDS
 
@@ -45,6 +44,8 @@ SUBROUTINE EJGVCOR(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
 !     --------------
 !     Original: 97-05-09
 !     Modified: 97-11-12 A. Horanyi phasing with ARPEGE
+!     C. Fischer 99-11-04 Phase with CY21T2_r5 (remove lstabal,lvtpec)
+!                         and make it self-adjoint (direct+transpose mxva)
 
 !     ------------------------------------------------------------------
 

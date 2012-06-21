@@ -59,6 +59,7 @@ USE YOMFPCT0 , ONLY : NFPCT0
 !     --------------
 !        ORIGINAL : 98-08-03 R. El Khatib
 !        Modified : 99-01-06 Substantial rewrite from wrsfpsm/dm
+!    R. El Khatib : 99-12-23 Change arg. to PREPACKA and GATHFLNM
 !     --------------------------------------------------------------------------
 #endif
 
@@ -76,7 +77,6 @@ CHARACTER*1,INTENT(IN) :: CDCONF
 !     INBIT   : Number of bits for coding
 !     IFIELDST: total number of fields to be extracted
 !     IPTR    : pointer of each subdomain in the global overdimensionned output array
-!     IPTR0   : pointer of each subdomain in the global overdimensionned output array before packing
 !     ISIZEG  : global size of a field for each subdomain (including Ezone)
 !     ISIZPK  : overdimensionned value of ISIZEG for safety while packing
 !     IREC    : number of fields to be written out on file
@@ -110,7 +110,7 @@ CHARACTER*1,INTENT(IN) :: CDCONF
 
 !     ZAVEG  : global norms of the fields
 
-INTEGER_M :: IPTR(1), IREC(1), ISIZEG(1), ISIZPK(1), IPTR0(1)
+INTEGER_M :: IPTR(1), IREC(1), ISIZEG(1), ISIZPK(1)
 
 CHARACTER*(JPOSDIR+4+JPOSLEN+5) CLFPFN(1)
 CHARACTER*16 CLPRINT, CLFPCA(1)
@@ -122,12 +122,14 @@ REAL_B,     ALLOCATABLE :: ZSPECFL(:,:), ZDATAFL(:,:), ZDATAFD(:,:)
 REAL_B,     ALLOCATABLE :: ZSPAD(:,:),ZAVEG(:)
 INTEGER_M,  ALLOCATABLE :: INOMAL(:), ILOGAL(:,:)
 INTEGER_M,  ALLOCATABLE :: INOMAD(:), ILOGAD(:,:)
-INTEGER_M,  ALLOCATABLE :: ILEV(:), INBIT(:), IMASKL(:,:)
-CHARACTER,ALLOCATABLE :: CLNMAL(:)*16, CLNMAD(:)*16
-CHARACTER,ALLOCATABLE :: CLP(:)*8, CLSUFF(:)*12
+INTEGER_M,  ALLOCATABLE :: IMASKL(:,:), IMASKD(:,:)
+INTEGER_M,  ALLOCATABLE :: ILEV(:), INBIT(:)
+CHARACTER(LEN=16),ALLOCATABLE :: CLNMAL(:), CLNMAD(:)
+CHARACTER(LEN=8),ALLOCATABLE :: CLP(:)
+CHARACTER(LEN=12),ALLOCATABLE :: CLSUFF(:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDOM, IFIELDST, IMASKD, INBARP, INFG, INFL,&
+INTEGER_M :: IDOM, IFIELDST, INBARP, INFG, INFL,&
              &INIMES, IOFFL, IOUTPROC, IREP, ITAG, JFLD, &
              &JNM, JROC, IDTIME, IFILE, ILEN
 
@@ -144,7 +146,7 @@ REAL_B :: ZAVED, ZAVEL, ZMAXD, ZMAXL, ZMIND, ZMINL
 !        ------------
 
 LLCOSP=.TRUE.
-CALL INI1WRFP(CDCONF,LLCOSP,IFIELDST,IPTR,IREC,LLDYN,ISIZEG,ISIZPK,IPTR0)
+CALL INI1WRFP(CDCONF,LLCOSP,IFIELDST,IPTR,IREC,LLDYN,ISIZEG,ISIZPK)
 
 IDOM=1
 
@@ -219,9 +221,8 @@ IF (IFIELDST > 0) THEN
     ALLOCATE(CLNMAL(INFL))
     ALLOCATE(INOMAL(INFL))
 
-    CALL PREPACKA(ZDATAFL,CLP,ILEV,CLSUFF,INFL,ISIZPK(1),IMASKL,&
-     &LLCOSP,NFPGRIB,INBIT,CFPCA(1),INOMAL,ILOGAL,CLNMAL,&
-     &IPTR0(1),IPTR(1),ISIZEG(1),ISIZPK(1))
+    CALL PREPACKA(1,ZDATAFL,CLP,ILEV,CLSUFF,INFL,ISIZPK(1),IMASKL,LLCOSP,&
+     &NFPGRIB,INBIT,CFPCA,INOMAL,ILOGAL,CLNMAL,IPTR,ISIZEG,ISIZPK)
 
 !*        2.5.5 Send packed data & names in a single message
 
@@ -229,7 +230,7 @@ IF (IFIELDST > 0) THEN
       LLNORM=.FALSE.
       ITAG=MYPROC
       CALL GATHFLNM(0,ITAG,INFL,IDOM,CLNMAL,INOMAL,ZDATAFL,&
-       &ILOGAL,IMASKL,ISIZPK,ZAVEL,ZMINL,ZMAXL,LLNORM)
+       &ILOGAL,IMASKL,ISIZPK,ZAVEL,ZMINL,ZMAXL,LLNORM,IPTR)
       DEALLOCATE(ZDATAFL)
       DEALLOCATE(IMASKL)
       DEALLOCATE(ILOGAL)
@@ -304,11 +305,12 @@ IF (IFIELDST > 0) THEN
           ALLOCATE(ILOGAD(INFD(JROC),IDOM))
           ALLOCATE(INOMAD(INFD(JROC)))
           ALLOCATE(CLNMAD(INFD(JROC)))
+          ALLOCATE(IMASKD(INFD(JROC),IDOM))
           LLNORM=.FALSE.
           ITAG=JROC
           CALL GATHFLNM(1,ITAG,INFD(JROC),IDOM,CLNMAD,INOMAD,&
            &ZDATAFD,ILOGAD,IMASKD,ISIZPK(1),ZAVED,ZMIND,ZMAXD,&
-           &LLNORM)
+           &LLNORM,IPTR)
           DO JFLD=1,INFD(JROC)
             CALL FAISAN(IREP,IULFP(1),&
              &CLNMAD(JFLD)(1:INOMAD(JFLD)),ZDATAFD(1,JFLD),&
@@ -323,6 +325,7 @@ IF (IFIELDST > 0) THEN
           DEALLOCATE(CLNMAD)
           DEALLOCATE(ILOGAD)
           DEALLOCATE(INOMAD)
+          DEALLOCATE(IMASKD)
         ENDIF
 
       ENDIF

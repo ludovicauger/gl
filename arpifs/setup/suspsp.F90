@@ -36,8 +36,8 @@ USE YOMGEM   , ONLY : NBDYSZ   ,NLOENG   ,NSTAGP   ,NGPTOT
 
 !     Externals.
 !     ----------
-!        (E)SPEREESM/DM
-!        (E)REESPESM/DM
+!        (E)SPEREE
+!        (E)REESPE
 !        DISSPEC0
 !     Reference.
 !     ----------
@@ -118,7 +118,7 @@ IF (NBSETSP == MYSETV) THEN
     IF (LMESSP) THEN
 
       IF (LELAM) THEN
-        CALL ESPEREEDM(1,1,PSPSP,ZREEL)
+        CALL ESPEREE(1,1,PSPSP,ZREEL)
       ELSE
         CALL SPEREE(1,1,PSPSP,ZREEL)
       ENDIF
@@ -130,7 +130,7 @@ IF (NBSETSP == MYSETV) THEN
         ENDIF
       ENDDO
       IF (LELAM) THEN
-        CALL EREESPEDM(1,1,PSPSP,ZREEL) 
+        CALL EREESPE(1,1,PSPSP,ZREEL) 
       ELSE
         CALL REESPE(1,1,PSPSP,ZREEL) 
       ENDIF
@@ -138,7 +138,7 @@ IF (NBSETSP == MYSETV) THEN
     ELSE
 
       IF (LELAM) THEN
-        CALL ESPEREESM(1,1,PSPSP,ZREEL)
+        CALL ESPEREE(1,1,PSPSP,ZREEL)
       ELSE
         CALL SPEREE(1,1,PSPSP,ZREEL)
       ENDIF
@@ -152,7 +152,7 @@ IF (NBSETSP == MYSETV) THEN
         ENDDO
       ENDDO
       IF (LELAM) THEN
-        CALL EREESPESM(1,1,PSPSP,ZREEL) 
+        CALL EREESPE(1,1,PSPSP,ZREEL) 
       ELSE
         CALL REESPE(1,1,PSPSP,ZREEL) 
       ENDIF

@@ -55,13 +55,14 @@ SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
 !        Original: 96-05-17
 !        98-07_10 J. Boutahar Phasing with cy19 of arpege IFS
 !        98-12-09 C.Fischer Phasing with CY20 (removal of NPROCB etc ...)
+!        99-11-03 C.Fischer Phasing with CY21T2_r5 (OpenMP + barrier)
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL   ,LGPQ
-USE YOMCT0   , ONLY : NPRTRN   ,LNHDYN
+USE YOMCT0   , ONLY : NPROC    ,NPRTRN   ,LNHDYN
 USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,&
             &NUMLL    ,NPTRLL   ,&
             &MYSENDN  ,MYRECVV  ,MYSENDSETN,MYRECVSETV,&
@@ -120,6 +121,7 @@ ELSE
 
 !  Transpose data used on local processor
 
+!$OMP PARALLEL DO PRIVATE(JVERSP,ISP,JL,IVERLL)
   DO JVERSP=1,NSPEC2V
     ISP=NPTRSV(MYSETN)-1+JVERSP
     DO JL=1,NFLEVL
@@ -136,6 +138,7 @@ ELSE
       ENDIF
     ENDDO
   ENDDO
+!$OMP END PARALLEL DO
   IF (NPSP == 1) THEN
     DO JVERSP=1,NSPEC2V
       ISP=NPTRSV(MYSETN)-1+JVERSP
@@ -248,6 +251,15 @@ DO JROCB=1,NPRTRN-1+NLAGB
 
 ENDDO
 
+! Perform barrier synchronisation to guarantee all processors have
+! completed communication
+
+IF ( NPRTRN > 1 .AND. NPROC > 1 ) THEN
+  CALL MPE_BARRIER(IERR)
+  IF( IERR /= 0 )THEN
+    CALL ABOR1('ETRSTOM: ERROR IN MPE_BARRIER')
+  ENDIF
+ENDIF
 
 RETURN
 END SUBROUTINE ETRSTOM

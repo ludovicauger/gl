@@ -30,7 +30,7 @@ USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGNH    ,NDGSUR   ,&
             &NLED1    ,NLED2    ,NLED3    ,NLEITC1  ,NLEITC2  ,&
             &NLEITC4  ,NLEDTC2  ,NLEDTC3  ,NLEDTC4  ,NLED4    ,&
             &NLED5    ,NLTD1N   ,NFPPYX   ,NFPPYE   ,NRLEVX   ,&
-            &NRLATX   ,NDIMDHU  ,NUMP     ,NPROMNH  ,LVOR     ,&
+            &NDIMDHU  ,NUMP     ,NPROMNH  ,LVOR     ,&
             &LGRAQ    ,LADER    ,LUVDER   ,LGPUA    ,LGPQ     ,&
             &LGPO3    ,LGPL     ,LGPI     ,LGPA     ,LSPT     ,&
             &LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA     ,&
@@ -71,7 +71,8 @@ USE YOMVAR   , ONLY : LJC      ,LAVCGL
 USE YOMMCC   , ONLY : N923     ,LMCC01   ,LMCC02   ,LMCC03   ,&
             &LMCC04   ,LMCCEC   ,LMCCIEC  ,LMCC11   ,LMCC12   ,&
             &LMCC13   ,LMCC13M  ,LMCC14   ,LMCC15   ,LMCC16   ,&
-            &LMCC17   ,LMCC18   ,LMCC19   ,LMCC20   ,LN923
+            &LMCC17   ,LMCC18   ,LMCC19   ,LMCC20   ,LN923    ,&
+            &NOACOMM
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LGWDC    ,LNEBCO   ,&
             &LNEBN    ,LNEBT    ,LOZONE   ,LRAYFM   ,LRAYFM15 ,&
             &LSNV     ,LSOLV    ,LFGEL    ,LNEBR    ,LFGELS
@@ -268,12 +269,17 @@ USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,&
 !        - if not command line, allow options letting SUDIM to compute
 !          some adequate default values for NSMAX, NDGL.
 !      Modified by C. Fischer   : 99-06-30 nvarmax for cost-functions
+!      Modified NOV 1999 by K. YESSAD:
+!       - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
+!         'nrlatx', 'nindlat' and 'rdllat' become useless.
+!    R. El Khatib : 00-01-28 Fix to enable in-line fullpos + any initialisation witout integration.
 !     ------------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
 
+INTEGER_M,SAVE :: IPROM2
 
 #include "namdim.h"
 #include "namdphy.h"
@@ -281,14 +287,12 @@ IMPLICIT NONE
 #include "namgem.h"
 
 INTEGER_M :: IKNTMP(0:500),IKMTMP(0:500)
-INTEGER_M,SAVE :: IPROM2
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IAL1, IAL2, IDERI, IDGSUR, IDGSURFPOS, IDGSUROBS,&
              &IDGSURSL, IDLSUR, IFD2DD, IFD2DU, IFPP2T3,&
              &IG3D9, IGRAQ, IKN, ILEI2, ILEVPP, IPRUSED,&
-             &IREST, IUNDGL, IUVDER, IVOR, IWIND, JJ, JM, JN, JROCB,&
-             &NOACOMM
+             &IREST, IUNDGL, IUVDER, IVOR, IWIND, JJ, JM, JN, JROCB
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LL2D, LLAEQB, LLCON, LLGRID, LLGRW, LLNMI, LLSHW, LLVEQ
@@ -334,7 +338,6 @@ NDLUX = NDLON
 IWIND =1
 
 NRLEVX=100000
-NRLATX=50001
 NFPASS=0
 NFAUX =0
 NFPP3M=3
@@ -346,6 +349,7 @@ NPPM=4
 
 NFC2D=1
 
+NMSMAX = NSMAX
 NSMIN = 21
 NXMAX = 1
 NPMAX = NSMAX
@@ -975,7 +979,6 @@ ELSEIF(ANY(SPREAD(NCONF,1,3) == (/900,911,912/))) THEN
   NPHS=0
   NFLEVG=1
   NRLEVX=1
-  NRLATX=1
   NDLON =1
   NCMAX=NSMAX
   NTMAX=NSMAX
@@ -1095,13 +1098,6 @@ IF( LSLPHY ) THEN
   IF(LSPO3.OR.LGPO3) NVTEND=NVTEND+1
 ENDIF
 
-IF (NRLATX < 50000.AND.LCUD) THEN
-  NRLATX=50001
-  WRITE(NULOUT,*)&
-   &'###  Too small value of NRLATX => NRLATX is set to 50000  #'
-ENDIF
-IF (NSMAX > 100) NRLATX=100001
-IF (.NOT.LSLAG.OR..NOT.LCUD) NRLATX=1
 NGPP=NVOC*NCOC+NVSO*NCSS+NVEG*NCSV+NVSC*NCSN+NVSG+NVRS+&
      &NVWV*NCWV+NVXP*NCXP+NVXP2+NVCAN
 NVPD=NVSF+NVCLIP+NVCLIN+NVCLIV+NVCLIA+NVCLIG+NVRADF*NCRADF+&
@@ -1693,7 +1689,7 @@ WRITE(UNIT=NULOUT,FMT='(&
   &NFLSUR,NFPP3M,NPPM,NFLSUL,NFLSA,NFLEN
 WRITE(UNIT=NULOUT,FMT='('' NFLPFLPSUR='',I6)')NFLPFLPSUR
 WRITE(UNIT=NULOUT,FMT='('' NFPPYX='',I6,'' NFPPYE='',I6)')NFPPYX,NFPPYE
-WRITE(UNIT=NULOUT,FMT='('' NRLEVX='',I10,'' NRLATX ='',I11)')NRLEVX,NRLATX
+WRITE(UNIT=NULOUT,FMT='('' NRLEVX='',I10)')NRLEVX
 
 !     ------------------------------------------------------------------
 !*       4. Initialize the number of fields in Full Post-processing
@@ -1841,11 +1837,9 @@ ELSE
   LLGRW=NCONF == 203.OR.NCONF == 123.OR.NCONF == 323.OR.&
    &NCONF == 423.OR.NCONF == 523.OR.NCONF == 623
   LL2D=LLSHW.OR.LLVEQ.OR.LLGRW
-  IF((NCONF == 151.OR.(NCONF == 131.AND.NSTOP == 0)&
-   &.OR.(LFPOS.AND.NSTOP == 0)) .AND..NOT.LLNMI) THEN
-    NG3D9=0
-  ELSEIF (LL2D) THEN
-!         * no t-dt 3D quantity is used in this case.
+  IF ( (NSTOP == 0.AND.NEINI == 0) .OR. LL2D .OR. &
+   &((NCONF == 151.OR.(NCONF == 131.AND.NSTOP == 0)) .AND..NOT.LLNMI)) THEN
+!   * no t-dt 3D quantity is used in this case.
     NG3D9=0
   ELSE
     IF (LTWOTL) THEN
@@ -2086,7 +2080,7 @@ NLED4=NTMAX+3+MOD(NTMAX+4,2)
 NLED5=4*NFLEVL
 
 NLED2=MAX(NLED2,2*NFPGT1)
-NLED2=MAX(NLED2,2)
+NLED2=MAX(2,NLED2)
 
 NLED5=MAX(NLED5,NFPLED)
 

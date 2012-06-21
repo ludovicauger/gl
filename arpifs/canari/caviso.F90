@@ -87,7 +87,7 @@ INTEGER_M :: IAD, IADW, IADWB, IBOX, ICMLBO, ICMLET, ICQ,&
              &IVNM, IZON, J, J1, J2, J3, JCQ, JSID, JVAL
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZLAT, ZLON, ZRG
+REAL_B :: ZLAT, ZLON, ZRG, ZMULTI, ZONM
 
 
 #include "fcobs.h"
@@ -108,6 +108,7 @@ IOBS( 8) = 0
 IOBS( 9) = 0
 IOBS(10) = 0
 
+ZMULTI = 100000.
 ZRG    = _ONE_
 IF ( KOD == 1 ) ZRG = RG
 
@@ -130,6 +131,8 @@ DO J1=1,JPNOTP
   DO J2=1,IOBS(J1)
     CLINDIC       = '99999999'
     IAD           = MOBPNT(MPROTP(J1)+J2)
+!   print*,'CAVISO SIZE(ROBSAR)= ',SIZE(ROBSAR)
+!   print*,'J1 J2 MPROTP IAD SIZE(ROBSAR) ',J1,J2,MPROTP(J1),IAD,SIZE(ROBSAR)
     IF (LELAM.AND.ROBSAR(IAD+NCMTLA) == RMDI) CYCLE
 ! Dans le cas du distribue avec plus de 1 proc, on fait attention
 ! a ne pas prendre en compte les obs du halo:
@@ -161,11 +164,14 @@ DO J1=1,JPNOTP
 !  impression de la locomotive
     CLOCOT(1:5)  = 'Loco '
 
-    IONM = INT(ROBSAR(IAD+NCMONM))
+!   IONM = INT(ROBSAR(IAD+NCMONM))
 
-    IF ( IONM == NMDI ) THEN
+    IF ( ROBSAR(IAD+NCMONM).EQ.RMDI .OR. &
+       & ROBSAR(IAD+NCMONM).EQ.FLOAT(NMDI) ) THEN
       CLOCOT(6:16) = '     ---   '
     ELSE
+      ZONM = MOD( ROBSAR(IAD+NCMONM) , ZMULTI )
+      IONM = INT(ZONM)
       WRITE (CLOCOT(6:16),'(I11)') IONM
     ENDIF
 

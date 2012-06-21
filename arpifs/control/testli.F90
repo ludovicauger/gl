@@ -213,7 +213,7 @@ DO JLAMDA=10,0,-1
 ! END WHERE
 ! *** ... so I replaced it by the following:  (C.T.)
 
-  DO JJ=1,NVADIM
+  DO JJ=ZVATRA(8)%LOCAL_START,ZVATRA(8)%LOCAL_END
     IF (ZVATRA(3)%LOCAL(JJ) == _ZERO_) THEN
       ZVATRA(8)%LOCAL(JJ)=-5555555555._JPRB
     ELSE

@@ -5,7 +5,7 @@ SUBROUTINE SUEJBCOV
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMCT0   , ONLY : LELAM
-USE YOMJG    , ONLY : LNONSEP  ,LSTABAL  ,NJBVERB   ,LJBTEST 
+USE YOMJG    , ONLY : LNONSEP  ,NJBVERB   ,LJBTEST 
 USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
@@ -64,13 +64,13 @@ REAL_B,ALLOCATABLE :: ZCOVQ(:,:,:)      ! Specific humidity
 
 !           1.1 Select and describe type of Jb configuration
 
-IF (LNONSEP .AND. LSTABAL) THEN
+IF (LNONSEP) THEN
   CLJBTYPE='STABAL96'
   WRITE(NULOUT,*) ' Using stat balance formulation ',CLJBTYPE
   WRITE(NULOUT,*) ' developed at ECMWF in 1996 ','by J. Derber'
   WRITE (NULOUT,*)&
-   &' REMARK: THIS WILL BE THE ONLY VALID OPTION FOR Jb IN &
-   &IN THE FUTURE ALADIN'
+   &' REMARK: THIS WILL BE THE ONLY VALID OPTION FOR Jb IN ',&
+   &'THE FUTURE ALADIN'
 ELSE
   CALL ABOR1('SUEJBCOV: other Jb option than STABAL96 not implemented')
 ENDIF
@@ -120,8 +120,6 @@ CALL SUEJBMOD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,SIZE(ZCOVP,1),SIZE(ZCOVP,3))
 
 !        3. Postprocessing
 
-!     Diagnose implied variances and correlations
-!ms      CALL SUEJBDIAG(CLJBTYPE,NJBVERB)
 !     Statistics to update the covariances
 !ms      CALL SUEJBSTAT
 !     Rewrite useful data files

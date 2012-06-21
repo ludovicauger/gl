@@ -63,10 +63,10 @@ USE YOM_DISTRIBUTED_VECTORS
 IMPLICIT NONE
 
 
+INTEGER_M, INTENT(in)                    :: kmaxiter,keq
 REAL_B,    INTENT(in)                    :: pgreduc
 REAL_B,    INTENT(inout), DIMENSION(keq) :: prhs
 REAL_B,    INTENT(out),   DIMENSION(keq) :: px
-INTEGER_M, INTENT(in)                    :: kmaxiter,keq
 
 INTEGER_M                              :: iter
 REAL_B                                 :: zalpha,zeps,zdelta,zrok

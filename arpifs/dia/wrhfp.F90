@@ -70,6 +70,7 @@ USE YOMFPCT0 , ONLY : NFPCT0
 !        ORIGINAL : 98-07-07
 !        Modified : 98-12-31 R. El Khatib Substantial rewrite from 
 !                   wrhfpsm/dm & wrsfpsm/dm
+!    R. El Khatib : change arg. to PREPACKA and GATHFLNM +Fix.
 !     ------------------------------------------------------------------
 #endif
 
@@ -77,15 +78,15 @@ USE YOMFPCT0 , ONLY : NFPCT0
 IMPLICIT NONE
 
 
-CHARACTER,INTENT(IN) :: CDCONF*1
+CHARACTER*1,INTENT(IN) :: CDCONF
 
 !     CLP     : prefix of field names
 !     CLSUFF  : suffix of field names
 !     ILEV    : field level to be written out on file
 !     INBIT   : Number of bits for coding
 !     IFIELDST: total number of fields to be extracted
-!     IPTR    : pointer of each subdomain in the global overdimensionned output array
-!     IPTR0   : pointer of each subdomain in the global overdimensionned output array before packing
+!     IPTR    : pointer of each subdomain in the global output array
+!     IPTR0   : pointer of each subdomain in the global output array before packing
 !     ISIZEG  : global size of a field for each subdomain (including Ezone)
 !     ISIZPK  : overdimensionned value of ISIZEG for safety while packing
 !     IREC    : number of fields to be written out on file
@@ -138,7 +139,7 @@ CHARACTER,INTENT(IN) :: CDCONF*1
 
 !     IOUTPROC: processor number writing out to files
 
-INTEGER_M :: IPTR(NFPDOM), IREC(NFPDOM), IPTR0(NFPDOM)
+INTEGER_M :: IPTR(NFPDOM), IPTR0(NFPDOM),IREC(NFPDOM)
 INTEGER_M :: ISIZEG(NFPDOM), ISIZPK(NFPDOM)
 
 INTEGER_M :: INFD(NPROC), IFLDOFF(NPROC)
@@ -153,8 +154,9 @@ REAL_B     ,ALLOCATABLE :: ZAVED(:,:), ZMIND(:,:), ZMAXD(:,:)
 INTEGER_M  ,ALLOCATABLE :: IMASKL(:,:), IMASKD(:,:)
 INTEGER_M,  ALLOCATABLE :: INOMAL(:,:), ILOGAL(:,:)
 INTEGER_M,  ALLOCATABLE :: INOMAD(:,:), ILOGAD(:,:)
-CHARACTER,ALLOCATABLE :: CLNMAL(:,:)*16, CLNMAD(:,:)*16
-CHARACTER,ALLOCATABLE :: CLP(:)*8,CLSUFF(:)*12
+CHARACTER(LEN=16),ALLOCATABLE :: CLNMAL(:,:), CLNMAD(:,:)
+CHARACTER(LEN=8),ALLOCATABLE :: CLP(:)
+CHARACTER(LEN=12),ALLOCATABLE :: CLSUFF(:)
 INTEGER_M,  ALLOCATABLE :: ILEV(:), INBIT(:)
 
 INTEGER_M :: ISTAAUXB(NFPTBSRL)
@@ -178,7 +180,7 @@ LOGICAL :: LLCOSP, LLDYN, LLIMST, LLFICP
 
 LLBOGUS=NFPINCR /= 0.AND.NFPCT0 /= 0
 LLCOSP=.FALSE.
-CALL INI1WRFP(CDCONF,LLCOSP,IFIELDST,IPTR,IREC,LLDYN,ISIZEG,ISIZPK,IPTR0)
+CALL INI1WRFP(CDCONF,LLCOSP,IFIELDST,IPTR0,IREC,LLDYN,ISIZEG,ISIZPK)
 
 IZVAL=0
 DO JD=1,NFPDOM
@@ -208,6 +210,7 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
 
   LLFIRST=JCH == 1
   LLLAST=JCH == ICHUNKS
+  IPTR(:)=IPTR0(:)
 
 !*       2.1 SETUP DISTRIBUTION AMONG "I/O" PROCS (<=> INFL>0)
 
@@ -287,7 +290,7 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
     IF (LFPNORM) THEN
       DO JD=1,NFPDOM
         CALL FPGPNORM(ZREAL,INFL,IZVAL,IMASKL(1,JD),ZAVEL(1,JD),ZMINL(1,JD),&
-         &ZMAXL(1,JD),IPTR0(JD),ISIZEG(JD))
+         &ZMAXL(1,JD),IPTR(JD),ISIZEG(JD))
       ENDDO
     ENDIF
 
@@ -297,18 +300,15 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
     ALLOCATE(CLNMAL(INFL,NFPDOM))
     ALLOCATE(INOMAL(INFL,NFPDOM))
 
-    DO JD=1,NFPDOM
-      CALL PREPACKA(ZREAL,CLP,ILEV,CLSUFF,INFL,IZVAL,IMASKL(1,JD),LLCOSP,&
-       &NFPGRIB,INBIT,CFPCA(JD),INOMAL(1,JD),ILOGAL(1,JD),CLNMAL(1,JD),&
-       &IPTR0(JD),IPTR(JD),ISIZEG(JD),ISIZPK(JD))
-    ENDDO
+    CALL PREPACKA(NFPDOM,ZREAL,CLP,ILEV,CLSUFF,INFL,IZVAL,IMASKL,LLCOSP,&
+     &NFPGRIB,INBIT,CFPCA,INOMAL,ILOGAL,CLNMAL,IPTR,ISIZEG,ISIZPK)
 
 !*        2.3.5 Send packed data, names & norms in a single message
 
     IF (MYPROC /= IOUTPROC) THEN
       ITAG=MYPROC+(JCH-1)*NPROC
       CALL GATHFLNM(0,ITAG,INFL,NFPDOM,CLNMAL,INOMAL,ZREAL,&
-       &ILOGAL,IMASKL,IZVAL,ZAVEL,ZMINL,ZMAXL,LFPNORM)
+       &ILOGAL,IMASKL,IZVAL,ZAVEL,ZMINL,ZMAXL,LFPNORM,IPTR)
       DEALLOCATE(IMASKL)
       DEALLOCATE(ZAVEL)
       DEALLOCATE(ZMINL)
@@ -402,7 +402,7 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
           ALLOCATE(INOMAD(INFD(JROC),NFPDOM))
           ITAG=JROC+(JCH-1)*NPROC
           CALL GATHFLNM(1,ITAG,INFD(JROC),NFPDOM,CLNMAD,INOMAD,&
-           &ZREAD,ILOGAD,IMASKD,IZVAL,ZAVED,ZMIND,ZMAXD,LFPNORM)
+           &ZREAD,ILOGAD,IMASKD,IZVAL,ZAVED,ZMIND,ZMAXD,LFPNORM,IPTR)
           DO JFLD=1,INFD(JROC)
             DO JD=1,NFPDOM
               IP=IPTR(JD)

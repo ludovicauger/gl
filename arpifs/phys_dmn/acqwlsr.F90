@@ -80,6 +80,7 @@ SUBROUTINE ACQWLSR ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     Modifications.
 !     --------------
 !        97-08, introduce CDLOCK - J.M. Piriou.
+!        99-12, no evaporation under rain (if LSMOOTHB=.T.) - F. Bouyssel.
 
 
 !-----------------------------------------------------------------------
@@ -93,7 +94,7 @@ USE YOMCST   , ONLY : RG       ,RV       ,RCPD     ,RCPV     ,&
             &RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
             &RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
             &RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
-USE YOMSIMPHL, ONLY : LSMOOTHD
+USE YOMSIMPHL, ONLY : LSMOOTHD ,LSMOOTHB
 
 
 IMPLICIT NONE
@@ -300,8 +301,13 @@ DO JLEV=KTDIA,KLEV
     ELSE
       ZPOID(JLON,JLEV)=PDELP(JLON,JLEV)*ZGDTI
       ZDQ(JLON)=ZPQW(JLON,JLEV)-PQ(JLON,JLEV)
-      ZFPT(JLON,JLEV)=&
-       &MAX(_ZERO_,ZFPT(JLON,JLEV-1)-ZPOID(JLON,JLEV)*ZDQ(JLON))
+      IF (LSMOOTHB) THEN
+        ZFPT(JLON,JLEV)=ZFPT(JLON,JLEV-1)+&
+         &MAX(_ZERO_,-ZPOID(JLON,JLEV)*ZDQ(JLON))
+      ELSE
+        ZFPT(JLON,JLEV)=&
+         &MAX(_ZERO_,ZFPT(JLON,JLEV-1)-ZPOID(JLON,JLEV)*ZDQ(JLON))
+      ENDIF
     ENDIF
   ENDDO
 ENDDO

@@ -1,5 +1,5 @@
 SUBROUTINE ESC2XDAD(KGL1,KGL2,LDDERR,PU,PV,PHV,PSV,PSP,&
-                  &PUL,PVL,PHVL,PSVL,PSPL)
+                  &PUL,PVL,PHVL,PSVL,PSPL,KFFIELDS)
 
 !**** *ESC2XDAD* - East-west derivatives - adjoint
 
@@ -23,6 +23,7 @@ SUBROUTINE ESC2XDAD(KGL1,KGL2,LDDERR,PU,PV,PHV,PSV,PSP,&
 !                              PSV    - passive scalar variables (input)
 !                              PSP    - surface pressure variable (input)
 !                              ...L   - east/west deirivatives  (output)
+!                              KFFIELDS -  dimension for max number of fields
 
 !        Implicit arguments :  EXWN (YEMGEO) : (2*PI)/OLX
 !        --------------------
@@ -44,6 +45,7 @@ SUBROUTINE ESC2XDAD(KGL1,KGL2,LDDERR,PU,PV,PHV,PSV,PSP,&
 !     Modifications.
 !     --------------
 !        Original : 95-07-27
+!        Modified : 99-11-09 P. Le Moigne reordering of arrays
 
 !     ------------------------------------------------------------------
 
@@ -62,21 +64,22 @@ IMPLICIT NONE
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KGL1
 INTEGER_M :: KGL2
+INTEGER_M :: KFFIELDS
 
 !     DUMMY LOGICAL SCALARS
 LOGICAL LDDERR
 
 
-REAL_B :: PU  (NPROMAG,NFLEVL)
-REAL_B :: PV  (NPROMAG,NFLEVL)
-REAL_B :: PSV (NPROMAG,NFLEVL,NFPASS)
-REAL_B :: PHV (NPROMAG,NFLEVL,NFTHER)
-REAL_B :: PSP (NPROMAG)
-REAL_B :: PUL (NPROMAG,NFLEVL)
-REAL_B :: PVL (NPROMAG,NFLEVL)
-REAL_B :: PSVL(NPROMAG,NFLEVL,NFPASS)
-REAL_B :: PHVL(NPROMAG,NFLEVL,NFTHER)
-REAL_B :: PSPL(NPROMAG)
+REAL_B :: PU  (KFFIELDS,NPROMAG)
+REAL_B :: PV  (KFFIELDS,NPROMAG)
+REAL_B :: PSV (KFFIELDS,NPROMAG)
+REAL_B :: PHV (KFFIELDS,NPROMAG)
+REAL_B :: PSP (KFFIELDS,NPROMAG)
+REAL_B :: PUL (KFFIELDS,NPROMAG)
+REAL_B :: PVL (KFFIELDS,NPROMAG)
+REAL_B :: PSVL(KFFIELDS,NPROMAG)
+REAL_B :: PHVL(KFFIELDS,NPROMAG)
+REAL_B :: PSPL(KFFIELDS,NPROMAG)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IFTHER, II, IR, JGL, JLEV, JM, JV
@@ -100,17 +103,16 @@ DO JGL=KGL1,KGL2
 !        -----------------
 
 
-    DO JLEV=1,NFLEVL
-      DO JM=0,NMEN(JGL)
-        IR  = NSTABUF(JGL)+2*JM+1
-        II  = IR+1
-        ZIM = REAL(JM,JPRB)*EXWN
-        PU(II,JLEV)=PU(II,JLEV)-ZIM*PUL(IR,JLEV)
-        PU(IR,JLEV)=PU(IR,JLEV)+ZIM*PUL(II,JLEV)
-        PV(II,JLEV)=PV(II,JLEV)-ZIM*PVL(IR,JLEV)
-        PV(IR,JLEV)=PV(IR,JLEV)+ZIM*PVL(II,JLEV)
+    DO JM=0,NMEN(JGL)
+      IR  = NSTABUF(JGL)+2*JM+1
+      II  = IR+1
+      ZIM = REAL(JM,JPRB)*EXWN
+      DO JLEV=1,NFLEVL*2
+        PU(JLEV,II)=PU(JLEV,II)-ZIM*PUL(JLEV,IR)
+        PU(JLEV,IR)=PU(JLEV,IR)+ZIM*PUL(JLEV,II)
       ENDDO
     ENDDO
+
   ENDIF
 
   IF (LADER.AND.LDDERR) THEN
@@ -123,23 +125,21 @@ DO JGL=KGL1,KGL2
       IR  = NSTABUF(JGL)+2*JM+1
       II  = IR+1
       ZIM = REAL(JM,JPRB)*EXWN
-      PSP(II)=PSP(II)-ZIM*PSPL(IR)
-      PSP(IR)=PSP(IR)+ZIM*PSPL(II)
+      PSP(1,II)=PSP(1,II)-ZIM*PSPL(1,IR)
+      PSP(1,IR)=PSP(1,IR)+ZIM*PSPL(1,II)
     ENDDO
 
 !*       1.3   PASSIV SCALAR VARIABLES.
 !        ------------------------------
 
 
-    DO JV=1,NFPASS
-      DO JLEV=1,NFLEVL
-        DO JM=0,NMEN(JGL)
-          IR  = NSTABUF(JGL)+2*JM+1
-          II  = IR+1
-          ZIM = REAL(JM,JPRB)*EXWN
-          PSV(II,JLEV,JV)=PSV(II,JLEV,JV)-ZIM*PSVL(IR,JLEV,JV)
-          PSV(IR,JLEV,JV)=PSV(IR,JLEV,JV)+ZIM*PSVL(II,JLEV,JV)
-        ENDDO
+    DO JM=0,NMEN(JGL)
+      IR  = NSTABUF(JGL)+2*JM+1
+      II  = IR+1
+      ZIM = REAL(JM,JPRB)*EXWN
+      DO JLEV=1,NFLEVL*NFPASS
+        PSV(JLEV,II)=PSV(JLEV,II)-ZIM*PSVL(JLEV,IR)
+        PSV(JLEV,IR)=PSV(JLEV,IR)+ZIM*PSVL(JLEV,II)
       ENDDO
     ENDDO
 
@@ -152,15 +152,14 @@ DO JGL=KGL1,KGL2
     ELSE
       IFTHER=MIN(1,NFTHER)
     ENDIF
-    DO JV=1,IFTHER
-      DO JLEV=1,NFLEVL
-        DO JM=0,NMEN(JGL)
-          IR  = NSTABUF(JGL)+2*JM+1
-          II  = IR+1
-          ZIM = REAL(JM,JPRB)*EXWN
-          PHV(II,JLEV,JV)=PHV(II,JLEV,JV)-ZIM*PHVL(IR,JLEV,JV)
-          PHV(IR,JLEV,JV)=PHV(IR,JLEV,JV)+ZIM*PHVL(II,JLEV,JV)
-        ENDDO
+
+    DO JM=0,NMEN(JGL)
+      IR  = NSTABUF(JGL)+2*JM+1
+      II  = IR+1
+      ZIM = REAL(JM,JPRB)*EXWN
+      DO JLEV=1,NFLEVL*IFTHER
+        PHV(JLEV,II)=PHV(JLEV,II)-ZIM*PHVL(JLEV,IR)
+        PHV(JLEV,IR)=PHV(JLEV,IR)+ZIM*PHVL(JLEV,II)
       ENDDO
     ENDDO
   ENDIF

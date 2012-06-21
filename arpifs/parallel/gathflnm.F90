@@ -1,5 +1,5 @@
 SUBROUTINE GATHFLNM(KIND,KTAG,KNFL,KDOM,CDNOMA,KNOMA,KVALCO,&
-                    &KLONGA,KMASK,KDIM,KAVE,KMIN,KMAX,LDNORM)
+                    &KLONGA,KMASK,KDIM,KAVE,KMIN,KMAX,LDNORM,KPTR)
 
 
 !**** *GATHFLNM*  Communicate arrays of packed fields, Arpege fields names and norms 
@@ -28,6 +28,7 @@ SUBROUTINE GATHFLNM(KIND,KTAG,KNFL,KDOM,CDNOMA,KNOMA,KVALCO,&
 !         KMIN   : min of field
 !         KMAX   : max of field
 !         LDNORM : .TRUE. to communicate norms
+!         KPTR   : subdomains first point adress
 
 !        Implicit arguments :
 !        --------------------
@@ -54,6 +55,7 @@ SUBROUTINE GATHFLNM(KIND,KTAG,KNFL,KDOM,CDNOMA,KNOMA,KVALCO,&
 !                             Introduce scatmsg and gathmsg
 !                             Add norms parameters to message (8 integers)
 !        Modified : 98-12-30 R. El Khatib several fields at once + simplifications
+!    R. El Khatib : 99-12-27 KPTR necessary if more than 1 subdomain
 !     ---------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -67,8 +69,9 @@ IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M, INTENT(IN)    :: KDIM, KIND, KTAG, KNFL, KDOM
+INTEGER_M, INTENT(IN)    :: KPTR(KDOM)
 LOGICAL,   INTENT(IN)    :: LDNORM
-CHARACTER, INTENT(INOUT) :: CDNOMA(KNFL,KDOM)*16
+CHARACTER(LEN=16), INTENT(INOUT) :: CDNOMA(KNFL,KDOM)
 INTEGER_M, INTENT(INOUT) :: KVALCO(2*KDIM,KNFL), KAVE(2,KNFL,KDOM)
 INTEGER_M, INTENT(INOUT) :: KMIN(2,KNFL,KDOM), KMAX(2,KNFL,KDOM)
 INTEGER_M, INTENT(INOUT) :: KLONGA(KNFL,KDOM), KMASK(KNFL,KDOM)
@@ -83,6 +86,8 @@ INTEGER_M, ALLOCATABLE :: IMESS(:)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IERR, ILEN, ILENMAX, ILONGA, ILONGNOM, INOMAX, INORM, IMASK, &
              &ISENDR, ITAG, ITAGR, IWORD, JCHAR, JDOM, JFLD, JW, ILENFLD
+
+INTEGER_M :: IOFF(KDOM)
 
 !     ------------------------------------------------------------------
 
@@ -99,6 +104,10 @@ ILENFLD=2*KDIM
 ILENMAX = KNFL*KDOM*(IMASK+ILONGNOM+INOMAX+INORM+ILONGA+ILENFLD)
 ALLOCATE(IMESS(ILENMAX))
 ITAG=MTAGPART+KTAG
+! Offset to current subdomain in KVALCO : 
+DO JDOM=1,KDOM
+  IOFF(JDOM)=(KPTR(JDOM)-1)*2
+ENDDO
 
 !*     2. CONCATENATE & SEND, OR RECIEVE & SPLIT
 !         --------------------------------------
@@ -139,7 +148,7 @@ IF (KIND == 0) THEN
         IWORD=IWORD+1
 !       write field        
         DO JW=1,2*KLONGA(JFLD,JDOM)
-          IMESS(IWORD+JW) = KVALCO(JW,JFLD)
+          IMESS(IWORD+JW) = KVALCO(IOFF(JDOM)+JW,JFLD)
         ENDDO
         IWORD=IWORD+(2*KLONGA(JFLD,JDOM))
       ENDIF
@@ -197,7 +206,7 @@ ELSE
         IWORD=IWORD+1
 !       Read field 
         DO JW=1,2*KLONGA(JFLD,JDOM)
-          KVALCO(JW,JFLD) = IMESS(IWORD+JW)
+          KVALCO(IOFF(JDOM)+JW,JFLD) = IMESS(IWORD+JW)
         ENDDO
         IWORD=IWORD+(2*KLONGA(JFLD,JDOM))
       ENDIF 

@@ -128,6 +128,7 @@ REAL_B ,      ALLOCATABLE :: ZSPBUF(:,:), ZSPU(:,:), ZSPV(:,:), ZDATA(:)
 
 INTERFACE
 #include "euvgeovd.h"
+#include "suspecg1.h"
 END INTERFACE
 
 !      -----------------------------------------------------------

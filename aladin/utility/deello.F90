@@ -24,7 +24,7 @@ USE YOMCVA   , ONLY : NVA3D    ,NVA2D    ,VAZX     ,VAZG     ,&
             &SCALP
 USE YEMCVA   , ONLY : NVA1D
 USE YEMSPT   , ONLY : SPA1T
-USE YOMGEM   , ONLY : NESTAGP
+USE YOMGEM   , ONLY : NESTAGP  ,NTSTAGP
 USE YOM_DISTRIBUTED_VECTORS
 
 #ifdef DOC
@@ -68,6 +68,7 @@ USE YOM_DISTRIBUTED_VECTORS
 !        Modified : 98-04-01 R. El Khatib remove YEMFPSP
 !        Modified : 98-12-11 C.Fischer deallocate NESPZERO
 !        Modified : 99-03-30 R. El Khatib SP3UBC
+!        Modified : 98-12-11 H.HADDOUCH deallocate NTSTAGP
 !     ------------------------------------------------------------------
 
 #endif
@@ -84,6 +85,7 @@ IMPLICIT NONE
 !               ----------------------------
 
 IF (ALLOCATED(NESTAGP)) DEALLOCATE(NESTAGP)
+IF (ALLOCATED(NTSTAGP)) DEALLOCATE(NTSTAGP)
 IF (ALLOCATED(TRIGSE))  DEALLOCATE(TRIGSE)
 IF (ALLOCATED(NFAXE ))  DEALLOCATE(NFAXE)
 IF (ALLOCATED(TRIGSG))  DEALLOCATE(TRIGSG)

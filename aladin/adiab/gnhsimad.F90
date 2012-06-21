@@ -10,7 +10,8 @@ SUBROUTINE GNHSIMAD(KLAT1,KLAT2,KSTART,KPROF,KSTGLO,&
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMCT0   , ONLY : LMLTSK   ,LSLAG    ,LTWOTL   ,LMESSP
+USE YOMCT0   , ONLY : LMLTSK   ,LSLAG    ,LTWOTL   ,LMESSP   ,LNHDYN
+USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : SIDPHI   ,NLOSP    ,TDT      ,BETADT   ,VESL     ,XIDT
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
@@ -118,6 +119,7 @@ USE PTRSLB2  , ONLY : MSLB2PD1 ,MSLB2SP1
 !     Modifications.
 !     --------------
 !      Original : November 1998
+!      Modified 99-12-27 by C. Fischer: add call to rdittrajm for nsiter>0
 !     ----------------------------------------------------------------------
 #endif
 
@@ -205,7 +207,7 @@ REAL_B :: ZYY        (NPROMA,  NFLEVG),    ZKAP   (NPROMA,NFLEVG)
 REAL_B :: ZCP        (NPROMA,  NFLEVG),    ZR     (NPROMA,NFLEVG)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IB2, IDONE, IEND, ILEV, IPCT, IST, JGL, JLEV, JROF
+INTEGER_M :: IB2, IDONE, IEND, IITFIELDS, ILEV, IPCT, IST, JGL, JLEV, JROF
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZBDT, ZDELF, ZDELF5, ZLVG1, ZLVG15
@@ -237,6 +239,7 @@ IF(LSLAG) THEN
   WRITE(NULOUT,'(A)') ' ADJOINT OF SEMILAGRANGIAN NOT CODED'
   CALL ABOR1('GNHSIMAD')
 ENDIF
+
 !     ------------------------------------------------------------------
 ZLHU   = _ZERO_
 ZLHV   = _ZERO_
@@ -264,6 +267,16 @@ DO JROF=IST,IEND
   ZGPHL5(JROF,NFLEVG) = POROGL(JROF) * PGM(JROF)
   ZGPHM5(JROF,NFLEVG) = POROGM(JROF) * PGM(JROF)
 ENDDO
+!     ------------------------------------------------------------------
+!*          1.1   Read trajectory
+!                 ---------------
+IF (LNHDYN.AND.LTRAJNH) THEN
+  IITFIELDS=13*NFLEVG+1
+  CALL RDITTRAJM(NSTEP,IST,IEND,KSTGLO,IPCT,IITFIELDS,&
+   &PUT15  ,PVT15  ,PTT15  ,PSVD15 ,PE3Y5,&
+   &PERR5  ,PEGHL5 ,PEGHM5 ,PEWW5  ,&
+   &PVORT5 ,PDIVT5 ,PUT5L  ,PVT5L  ,PSPT15)
+ENDIF
 
 !*          2.    Compute pressures and half-level winds (trajectory).
 !                 ----------------------------------------------------

@@ -29,8 +29,7 @@ USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
             &RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,NMEN     ,&
             &NMENTC   ,NMENG    ,NDGLU    ,VALH     ,VBH      ,&
             &VETAH    ,VAH      ,VC       ,VDELB    ,VETAF    ,&
-            &VCUICO   ,NVAUTF   ,NVAUTN   ,NINDLAT  ,RDLLAT   ,&
-            &NSTAGP
+            &VCUICO   ,NVAUTF   ,NVAUTN   ,NSTAGP
 USE YOMSTA   , ONLY : STPRE    ,STPHI    ,STTEM    ,STDEN    ,STZ
 USE YOMZDI   , ONLY : AZIVO    ,AZIDI    ,AZIU     ,AZIV     ,&
             &AZICPT   ,AZIQ     ,AZILQ    ,AZIDELP  ,AZIFSPS  ,&
@@ -237,6 +236,9 @@ USE YOM_DISTRIBUTED_VECTORS, ONLY : DEALLOCATE_VECTOR
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         - removal of YOMPOLE and desallocations of the arrays of YOMPOLE.
 !        Modified : 98-10-06 R. El Khatib - Remove NUMPROCGP
+!        Modified NOV 1999 by K. YESSAD:
+!         - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
+!           'nrlatx', 'nindlat' and 'rdllat' become useless.
 
 !     ------------------------------------------------------------------
 
@@ -346,8 +348,6 @@ IF (ALLOCATED(NVAUTN )) DEALLOCATE(NVAUTN )
 IF (ALLOCATED(VAH    )) DEALLOCATE(VAH    )
 IF (ALLOCATED(VC     )) DEALLOCATE(VC     )
 IF (ALLOCATED(VDELB  )) DEALLOCATE(VDELB  )
-IF (ALLOCATED(NINDLAT)) DEALLOCATE(NINDLAT)
-IF (ALLOCATED(RDLLAT )) DEALLOCATE(RDLLAT )
 IF (ALLOCATED(AZIVO  )) DEALLOCATE(AZIVO  )
 IF (ALLOCATED(AZIDI  )) DEALLOCATE(AZIDI  )
 IF (ALLOCATED(AZIU   )) DEALLOCATE(AZIU   )

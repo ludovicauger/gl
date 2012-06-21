@@ -52,6 +52,7 @@ SUBROUTINE SAVHESS (KTBMIN,PDIAG,PYBAR,PSBAR,KDPROB,KMUPD,&
 !        Modified 97-05    by R. Randriamampianina 3DVAR ALADIN
 !        Modified : 99-08-02 M.Fisher    Separate SAVMINI and SAVHESS
 !        Modified : 99-04-16 M. Torki    Save informations from N1CG1
+!        Modified : 99-11-09 C. Fischer  Clean out calls to (E)CAIN
 !     ------------------------------------------------------------------
 
 
@@ -59,7 +60,7 @@ SUBROUTINE SAVHESS (KTBMIN,PDIAG,PYBAR,PSBAR,KDPROB,KMUPD,&
 
 USE YOMDIM   , ONLY : NDGSA    ,NFLEVL   ,NFPASS   ,NPROMA   ,&
             &NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,NPROC    ,LCRAYPVP ,LELAM
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,NPROC    ,LCRAYPVP
 USE YOMCT1   , ONLY : NTRAJE
 USE YOMDPHY  , ONLY : NGPP     ,NVPD
 USE YOMSP    , ONLY : SPA3     ,SPA2
@@ -75,8 +76,6 @@ USE YOMMP    , ONLY : MYPROC
 USE YOMMSC   , ONLY : NREALEN,NINTLEN
 USE YOMJG    , ONLY : LSUBFG
 USE YOM_DISTRIBUTED_VECTORS
-USE YOMCAIN  , ONLY : CAIN
-USE YEMECAIN , ONLY : ECAIN
 
 
 IMPLICIT NONE

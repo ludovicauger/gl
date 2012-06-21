@@ -76,7 +76,8 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !      SUMCC  - INITIALIZE SPECIAL KEYS FOR THE CLIMATE VERSION
 !      SUPHY  - INITIALISE PHYSICS
 !      SURES  - Initialize restart
-!      SUSC2  - INITIALIZE Multitasking.
+!      SUSC2A  - INITIALIZE Multitasking.
+!      SUSC2B  - INITIALIZE Multitasking.
 !      SUBFPOS- INITIALIZE FULL POST-PROCESSING (2nd part)
 !      SUALTDH- MEMORY ALLOCATION FOR CUMULATED DDH ARRAYS
 !      SUMODE3 - INITIALIZE HORIZONTAL NORMAL MODES
@@ -149,6 +150,7 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !        K. YESSAD     : 99-04-13, adequate initialisation of granul. factors 
 !        R. El Khatib  : 99-04-22 NFPVT0 moved inside SUBFPOS ; SUFPG after SUOPH
 !        R. El Khatib  : 99-08-06 SUFPG moved inside SUBFPOS
+!        J. Jerman     : split of SUSC2 to SUSC2A and SUSC2B
 !     ------------------------------------------------------------------
 #endif
 
@@ -160,7 +162,6 @@ REAL_B :: ZGNORX(0:NDLSUR,NDGSAG:NDGENG)
 REAL_B :: ZGNORY(0:NDLSUR,NDGSAG:NDGENG)
 REAL_B :: ZGELAM(0:NDLSUR,NDGSAG:NDGENG)
 REAL_B :: ZGELAT(0:NDLSUR,NDGSAG:NDGENG)
-REAL_B :: ZRCORI(0:NDLSUR,NDGSAG:NDGENG)
 
 CHARACTER*35 CLINE
 
@@ -237,7 +238,7 @@ ENDIF
 !*    Initialize Aladin geometry (second part)
 IF (LELAM) THEN
   WRITE(NULOUT,*) '---- Set up Aladin geometry, part 2 -',CLINE
-  CALL SUEGEO2(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT,ZRCORI)
+  CALL SUEGEO2(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
 ENDIF
 
 !     Initialize Laplace space constants commons
@@ -301,10 +302,16 @@ WRITE(NULOUT,*) '---- Set up Fast Fourier Transforms -',CLINE
 CALL SUFFT
 IF (LELAM) CALL SUEFFT
 
+!*    Initialize buffers for gridpoint scanning, part1
+IF (NCONF /= 926.AND.NCONF /= 923.AND.NCONF /= 951.AND.NCONF /= 952) THEN
+  WRITE(NULOUT,*) '---- Set up gridpoint scanning----',CLINE
+  CALL SUSC2A
+ENDIF
+
 !*    Initialize biper. and spectral fit of yomgc in Aladin
-IF (LELAM.AND.LMAP) THEN
+IF (LELAM) THEN
   WRITE(NULOUT,*) '---- Set up biper. and fit of gm ----',CLINE
-  CALL SUEBIG(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT,ZRCORI)
+  CALL SUEBIG(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
 ENDIF
 
 !*    Initialize vertical geometry in Aladin
@@ -315,7 +322,7 @@ ENDIF
 !*    Initialize curvature terms in Aladin
 IF (LELAM) THEN
   WRITE(NULOUT,*) '-- Set up curvature terms in Aladin -',CLINE
-  CALL SUECUV(ZGM)
+  CALL SUECUV
 ENDIF
 
 !*    Initialize relaxation coefficients for coupling in Aladin
@@ -371,10 +378,10 @@ CALL SUDIF
 WRITE(NULOUT,*) '---- Set up restart mechanism ------',CLINE
 CALL SURES(NULOUT)
 
-!*    Initialize buffers for gridpoint scanning
+!*    Initialize buffers for gridpoint scanning, part2
 IF (NCONF /= 926.AND.NCONF /= 923.AND.NCONF /= 951.AND.NCONF /= 952) THEN
   WRITE(NULOUT,*) '---- Set up gridpoint scanning----',CLINE
-  CALL SUSC2
+  CALL SUSC2B
   IF (LELAM) CALL SUESC2
 ENDIF
 

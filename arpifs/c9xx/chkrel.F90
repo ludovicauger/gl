@@ -2,7 +2,6 @@ SUBROUTINE CHKREL(KSTEP)
 
 #include "tsmbkind.h"
 
-USE YOMCLA   , ONLY : LNEWORO3
 USE YOMDIM   , ONLY : NSEFRE   ,NSMAX
 USE YOMLAP   , ONLY : NASN0
 USE PTRSPOR  , ONLY : XRNM     ,XENM     ,XDIA
@@ -45,7 +44,6 @@ REAL_B :: ZSUM, ZEPS
 
 !     ------------------------------------------------------------------
 
-IF (.NOT.LNEWORO3) RETURN
 ZEPS=1.E-12_JPRB
 
 IF (KSTEP.EQ.1) THEN
@@ -71,11 +69,7 @@ ELSE IF (KSTEP.EQ.2) THEN
   WRITE(NULOUT,'('' RELATIVE DEVIATION TO MEAN OROGRAPHY'',&
    &             ''  AS A FUNCTION OF TOTAL WAVENUMBER'',/,&
    &             '' (N,D=(Rf-Rm)/(Ri-Rm))'')')
-  WRITE(NULOUT,'(10(I6,F3.2))') (JN,XDIA(JN),JN=0,MIN(9,NSMAX))
-  IF (NSMAX.GE.10) &
-   &WRITE(NULOUT,'(10(I6,F3.2))') (JN,XDIA(JN),JN=10,MIN(19,NSMAX))
-  IF (NSMAX.GE.20) &
-   &WRITE(NULOUT,'(10(I6,F3.2))') (JN,XDIA(JN),JN=20,NSMAX,10)
+  WRITE(NULOUT,'(I6,F12.2)') (JN,XDIA(JN),JN=0,NSMAX)
 
 ENDIF
 

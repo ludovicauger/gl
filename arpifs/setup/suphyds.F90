@@ -27,8 +27,7 @@ USE YOMGRB   , ONLY : NGRBZ    ,NGRBTCW  ,NGRBTCWV ,NGRBSTL1 ,          &
                     & NGRBMN2T ,NGRBRO   ,NGRBTCO3 ,NGRBIEWS ,NGRBINSS ,&
                     & NGRBISHF ,NGRBIE   ,NGRBASQ  ,NGRBLSRH ,NGRBSKT  ,&
                     & NGRBSTL4 ,NGRBSWL4 ,NGRBCSF  ,NGRBLSF  ,NGRBFAL  ,&
-                    & NGRBFSR  ,NGRBFLSR ,NGRBCLWC ,NGRBCC   ,NGRB10U  ,&
-                    & NGRB10V  ,NGRB2T
+                    & NGRBFSR  ,NGRBFLSR ,NGRBCLWC ,NGRBCC   
 USE YOMPHYDS , ONLY : JPVOC    ,JPVSO    ,JPVEG    ,JPVSC    ,          &
                     & JPVSG    ,JPVRS    ,JPVWV    ,JPVXP    ,JPVXP2   ,&
                     & JPCOC    ,JPCSV    ,JPCSN    ,JPCWV    ,JPCXP    ,&

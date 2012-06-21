@@ -29,7 +29,7 @@ USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 !* -----------------
 
 !* SOUS-PROGRAMME APPELE :  FAIENC
-!* ---------------------    REESPE - EREESPESM
+!* ---------------------    REESPE - EREESPE
 
 !* ARGUMENT D'ENTREE :
 !* -----------------
@@ -49,7 +49,7 @@ USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 !*                        en points de grille).
 !*         Y.Bouteloup : 25/12/95 Recuperation d'ecarts types utiles
 !*                       en previsibilite
-!*         D. Giard    : 97-12-15 , call to EREESPESM
+!*         D. Giard    : 97-12-15 , call to EREESPE
 !****--------------------------------------------------------------------------
 #endif
 
@@ -98,8 +98,8 @@ IF ( .NOT. LELAM ) THEN
   CALL REESPE(NFLSUR,NFLEVG,ZICH1,ZCH1)
   CALL REESPE(NFLSUR,NFLEVG,ZICH2,ZCH2)
 ELSE
-  CALL EREESPESM(NFLSUR,NFLEVG,ZICH1,ZCH1)
-  CALL EREESPESM(NFLSUR,NFLEVG,ZICH2,ZCH2)
+  CALL EREESPE(NFLSUR,NFLEVG,ZICH1,ZCH1)
+  CALL EREESPE(NFLSUR,NFLEVG,ZICH2,ZCH2)
 ENDIF
 DO JN = 1 , NFLEVG
   DO JNSP = 1 , NSEFRE

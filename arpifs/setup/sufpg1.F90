@@ -10,26 +10,27 @@ USE YOMCT0   , ONLY : NQUAD    ,NPRINTLEV,LELAM    ,LOUTPUT
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMDIM   , ONLY : NDGLG    ,NFLEVG   ,NSMAX    ,LGPQ     ,&
-            &NDLON    ,NDLUXG   ,NDGUXG   ,NMSMAX   ,&
-            &LGPL     ,LGPI     ,LGPA     ,LGPQIN   ,LCLDPIN
+           &NDLON    ,NDLUXG   ,NDGUXG   ,NMSMAX   ,&
+           &LGPL     ,LGPI     ,LGPA     ,LGPQIN   ,LCLDPIN
 USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NRFP3S   ,NFPDOM   ,&
-            &NFP3S    ,NDOMFP
+           &NFP3S    ,NDOMFP
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,&
-            &NFPLUX   ,NFPGUX   ,      &
-            &RLONW    ,RLONE    ,NFPSIZEG ,NFPSIZEL
+           &NFPLUX   ,NFPGUX   ,      &
+           &RLONW    ,RLONE    ,NFPSIZEG ,NFPSIZEL
 USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,&
-            &RFPMU    ,NFPMEN   ,NFPLEV   ,NFPHTYP  ,NFPTTYP  ,&
-            &NFPQUAD  ,NMFPMAX  ,NFPROTEQ ,NFPSOTRP ,NFPGIV0  ,&
-            &FPMUCEN  ,FPLOCEN  ,FPSTRET  ,FPBETA   ,FPVP00   ,&
-            &FPLX     ,FPLY     ,FPLONR   ,FPLATR   ,FPLON0   ,&
-            &FPLAT0   ,FPRPK    ,FPNLGINC ,LFPMAP
-USE YOMGEM   , ONLY : NLOENG   ,VBH      ,VAH      ,NSTTYP   ,&
-            &NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
+           &RFPMU    ,NFPMEN   ,NFPLEV   ,NFPHTYP  ,NFPTTYP  ,&
+           &NFPQUAD  ,NMFPMAX  ,NFPROTEQ ,NFPSOTRP ,NFPGIV0  ,&
+           &FPMUCEN  ,FPLOCEN  ,FPSTRET  ,FPBETA   ,FPVP00   ,&
+           &FPLX     ,FPLY     ,FPLONR   ,FPLATR   ,FPLON0   ,&
+           &FPLAT0   ,FPRPK    ,FPNLGINC ,LFPMAP
+USE YOMGEM   , ONLY : NLOENG   ,VBH      ,VAH      ,NSTTYP   ,NMENG    ,&
+           &NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
+USE YOMLEG   , ONLY : RMU
 USE YOMCST   , ONLY : RPI
 USE YEMGEO   , ONLY : NROTEQ   ,NSOTRP   ,NGIV0    ,ERPK     ,&
-            &ELON1    ,ELAT1    ,ELON2    ,ELAT2    ,&
-            &ELONR    ,ELATR    ,ELON0    ,ELAT0    ,ELX      ,&
-            &ELY      ,EBETA    ,LMAP
+           &ELON1    ,ELAT1    ,ELON2    ,ELAT2    ,&
+           &ELONR    ,ELATR    ,ELON0    ,ELAT0    ,ELX      ,&
+           &ELY      ,EBETA    ,LMAP
 USE YOMFPEZO , ONLY : NFPEG
 
 #ifdef DOC
@@ -81,6 +82,7 @@ USE YOMFPEZO , ONLY : NFPEG
 !                  from SUFPD to SUFPG1 ; compute LDEZO ;  LFPOSHOR=> LDSAME
 !        R. El Khatib : 99-03-09 Simplify fullpos control ; NFPSIZEL
 !        99-04-15 R. El Khatib translation in Aladin
+!        R. El Khatib : 00-01-31 Correct default computation for FPNLGINC/NFPMEN
 
 #endif
 !-----------------------------------------------------------------------
@@ -102,7 +104,7 @@ REAL_H :: DLFPMU(NLAT(1))
 INTEGER_M :: IERR, J, JGL, JLEV
 
 !     LOCAL REAL SCALARS
-REAL_B :: Z, Z1, Z2, ZDGTORD, ZEPS, ZNFMAX, ZNFPMAX, ZRDTODG
+REAL_B :: Z, Z1, Z2, ZEPS, ZNFMAX, ZNFPMAX, ZRDTODG
 
 !-----------------------------------------------------------------------
 
@@ -111,7 +113,6 @@ REAL_B :: Z, Z1, Z2, ZDGTORD, ZEPS, ZNFMAX, ZNFPMAX, ZRDTODG
 
 ZEPS = EPSILON(_ONE_)*10000._JPRB
 ZRDTODG=180._JPRB/RPI
-ZDGTORD=RPI/180._JPRB
 
 NFPLEV = NFLEVG
 FPVP00 = VP00
@@ -390,9 +391,7 @@ IF (CFPFMT == 'MODEL'.AND..NOT.LELAM) THEN
   DO JGL = 1,NDGLG
     NFPRGRI(JGL) = NLOENG(JGL)
   ENDDO
-  IF (NFPCT0 /= 0) THEN
-    FPNLGINC = 1._JPRB
-  ENDIF
+  FPNLGINC = 999._JPRB
   NFPMAX(1) = NSMAX
   NMFPMAX   = 1
 
@@ -459,7 +458,7 @@ ELSEIF (CFPFMT == 'MODEL'.AND.LELAM) THEN
   DO JGL = 1,NLAT(1)
     NFPRGRI(JGL) = NLON(1)
   ENDDO
-  FPNLGINC = 1._JPRB
+  FPNLGINC = 999._JPRB
 
   NFPMAX(1) = NSMAX
   NMFPMAX   = NMSMAX
@@ -482,6 +481,11 @@ ELSEIF (CFPFMT == 'GAUSS') THEN
   IF (NFPHTYP == 0) THEN
     DO JGL = 1,NLAT(1)
       NFPRGRI(JGL) = NLON(1)
+    ENDDO
+  ELSE
+!   Ensure symetry of the grid
+    DO JGL = 1, NLAT(1)/2
+      NFPRGRI(NLAT(1)+1-JGL) = NFPRGRI(JGL)
     ENDDO
   ENDIF
 
@@ -683,19 +687,22 @@ LDEZO=(NDOMFP /= 0).AND.( (.NOT.LDSAME).OR.&
                   &(NDLON-NDLUXG /= NLON(1)-NFPLUX).OR.&
                   &(NDGLG-NDGUXG /= NLAT(1)-NFPGUX) )
 
-!*       4. COMPUTE POSSIBLY REDUCED OUTPUT GAUSSIAN GRID
-!           ---------------------------------------------
 
-IF (CFPFMT == 'GAUSS'.OR.(CFPFMT == 'MODEL'.AND..NOT.LELAM)) THEN
-  DO JGL = 1, NLAT(1)/2
-    NFPRGRI(NLAT(1)+1-JGL) = NFPRGRI(JGL)
-  ENDDO
+!*       4. COMPUTE LINEAR TO QUADRATIC GLOBAL GRID & SINES OF LATITUDES
+!           ------------------------------------------------------------
+
+IF (CFPFMT == 'GAUSS') THEN
   CALL SUGAW(NULOUT,NFPQUAD,NLAT(1),RFPMU,DLFPMU,ZW)
   DO JGL = 1, NLAT(1)
     ZSQM2(JGL) = SQRT(_ONE_-RFPMU(JGL)*RFPMU(JGL))
   ENDDO
   CALL SUNMEN(NFPMAX(1),NFPHTYP,NLAT(1),NFPRGRI,ZSQM2,1,NLAT(1),&
    &NFPMEN,FPNLGINC)
+ELSEIF (CFPFMT == 'MODEL'.AND..NOT.LELAM) THEN
+  DO JGL = 1,NDGLG
+    RFPMU (JGL) = RMU  (JGL)
+    NFPMEN(JGL) = NMENG(JGL)
+  ENDDO
 ENDIF
 
 

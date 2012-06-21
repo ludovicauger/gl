@@ -5,21 +5,20 @@ SUBROUTINE CNT4
 
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NG3D5    ,NSMAX    ,LADER
 USE YEMDIM   , ONLY : LECOBI
-USE YOMDIMO  , ONLY : NOBFNUM
 USE YOMLUN   , ONLY : NULOUT   ,NULFPOS  ,NULERR
 USE YOMCT0   , ONLY : CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
             &NFRPOS   ,NFRISP   ,NFRHIS   ,NFRGDI   ,NFRSDI   ,&
             &NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   ,NFRCO    ,&
             &NOPGMR   ,NPROC    ,NPRINTLEV,NFRMASSCON,LFDBOP   ,&
-            &LSMSSIG  ,LFROG    ,LTWOTL   ,LFPOS    ,LAGHIS   ,&
-            &LTRAJ    ,LOBSC1   ,LOBSREF  ,LOBSIO   ,LELAM    ,&
+            &LSMSSIG  ,LTWOTL   ,LFPOS    ,LAGHIS   ,&
+            &LTRAJ    ,LOBSC1   ,LOBSREF  ,LELAM    ,&
             &LFBDAP   ,LSIDG    ,LMESSP   ,LSITRIC  ,LWRTC    ,&
             &LWRTCFOU
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
-USE YOMCT3   , ONLY : NSTEP    ,NSPLI
+USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
             &NFRCAN   ,NFRGRA   ,NSIM4DL  ,LTWANA
-USE YOMDYN   , ONLY : NSITER   ,TSTEP    ,TDT      ,RKROMA
+USE YOMDYN   , ONLY : NSITER   ,TSTEP    ,TDT
 USE YOMZDI   , ONLY : NFRZFI   ,NFRZDY   ,NFRZGI   ,LZDIFI   ,&
             &LZDIDY   ,LZDIGI   ,LZDIFF
 USE YOMLDDH  , ONLY : LSDDH    ,LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
@@ -35,7 +34,6 @@ USE YOMINI   , ONLY : NEINI
 USE YOMFPC   , ONLY : LFPBACK  ,NFPINCR
 USE YOMFPCT0 , ONLY : NFPCT0   ,FPINCR
 USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB
-USE YOMVFP   , ONLY : LARCHFP
 USE YOMMCC   , ONLY : LMCC03   ,LMCC04
 USE YOMFP4L  , ONLY : NDYNFPL
 USE YOMMP    , ONLY : MYPROC   ,NOUTTYPE
@@ -48,6 +46,9 @@ USE YOMSTOPH , ONLY : LSTOPH   ,NFRSTOPH
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 USE YOMSP    , ONLY : SPA3
+USE YOMOMPDIST , ONLY : LOMPDIST, GPP, GTF, GT1F, SLBUF1
+USE YOMGT0B  , ONLY : GT0BUF
+USE YOMGTXB  , ONLY : GTXBUF
 
 #ifdef DOC
 
@@ -120,15 +121,12 @@ USE YOMSP    , ONLY : SPA3
 !        96-12-09 M.Janiskova: Transmission coefficients for simpl.rad.sch.
 !        B. HANSEN    (APR 1997): Restart behaviour and wam coupling.
 !        C. Temperton 97-02-24: modified first timestep when XIDT>0
-!        Modified : 97-11-06 P. Le Moigne - Phasing with CY19 of Arpege/Ifs
 !        R. El Khatib : 98-04-22 call to SUALSPA moved inside RDSPEC
 !        R Buizza and L Isaksen 97-11-20:  Stochastic diabatic forcing
 !        R. El Khatib : 98-07-02 Write model time and program clock on stderr
 !        T. Bergot    98-08   : conf 601 and HISTS
-!        C. Fischer : 98-09-01 Conf 601 and HISTS
-!        C. Fischer : 98-12-02 Coupling in E401 and E501
+!        C. Temperton 99-08-16: removed redundant RKROMA
 !        M. Zitouni : 99-02-15 ECHKEVOSM/ECHKEVODM
-!        99-01-26 R. El Khatib LAM domain to global model ("bogussing")
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !        R. El Khatib : 99-03-09 Simplify fullpos control
 #endif
@@ -150,13 +148,13 @@ INTEGER_M :: IACTIM, ICPLEN, IERR, IFILE, IHOUR, IINC,&
              &JSTEP
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LL2D, LLAGHIS, LLAGPHY, LLCFU, LLCOLA, LLCONF,&
-           &LLDONE, LLECH, LLECRAD, LLFDBOP, LLFGAT, &
+LOGICAL :: LL2D, LLAGHIS, LLAGPHY, LLCFU, LLCOLA,&
+           &LLECH, LLECRAD, LLFDBOP, &
            &LLGPNRM, LLGRID, LLMLPP, LLMLPP9, LLMLPPL, &
            &LLMLPPLG, LLMLPPLO, LLNOPPFIL, LLOVER, LLPISP, &
            &LLPLPP, LLPLPP9, LLRQCFU, LLRQXFU, LLSLOT, &
            &LLSPNRM, LLSTOP, LLSTRC, LLWRRC, LLWRRE, &
-           &LLWRRW, LLWRTRA, LLWVTIME, LLXFU
+           &LLWRRW, LLWRTRA, LLWVTIME, LLXFU, LLFPOS
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCT, ZSEC, ZT1, ZT2, ZVT, ZWT
@@ -232,8 +230,6 @@ PARAMETER ( CPENV = "SMSNAME" )
 !*    1.    Initialize
 !           ----------
 WRITE(NULOUT,'('' START CNT4 '')')
-LLCONF=NCONF == 151.OR.(NCONF == 131.AND.NSTOP == 0)&
-                   &.OR.(NCONF == 1.AND.LOBSC1.AND.NSTOP <= 1)
 IF(NCONF/100 == 2.OR. NCONF/10 == 12.OR.&
    &NCONF/10  == 32.OR. NCONF/10 == 42.OR.&
    &NCONF/10  == 52.OR. NCONF/10 == 62.OR.&
@@ -327,7 +323,6 @@ IF (NPRINTLEV >= 1) THEN
   WRITE(NULOUT,'(40I2)') (IANATS(J),J=0,NSIMU/NFRANA)
 ENDIF
 LLWRTRA=NG3D5 /= 0
-LLDONE=.FALSE.
 IACTIM=1
 
 !      -----------------------------------------------------------
@@ -367,7 +362,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
   IF(JSTEP == 0.OR.LTWOTL)THEN
     TDT=TSTEP
   ELSE
-    TDT=(_ONE_+RKROMA)*TSTEP
+    TDT=_TWO_*TSTEP
   ENDIF
 
 
@@ -421,7 +416,6 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
   IF (.NOT.LFPART2) THEN
     NSTEP=JSTEP
   ENDIF
-  NSPLI=1
 
 !*       3.5.1 Control of time events for lateral boundary fields
 
@@ -436,8 +430,6 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
 !*       3.6 Reset time dependent variables
 
   LRESET=.FALSE.
-  LLFGAT=LOBSC1.AND.NINT(REAL(NSTOP,JPRB)*TSTEP/60._JPRB) == 360 &
-   &.AND.NINT(REAL(JSTEP,JPRB)*TSTEP/60._JPRB) == 180
   LLSPNRM=ISDITS(JSTEP/MAX(1,NFRSDI)) == 1.AND.MOD(JSTEP,MAX(1,NFRSDI)) == 0
   LLCFU  =ICFUTS(JSTEP/NFRCFU) == 1.AND.MOD(JSTEP,NFRCFU) == 0
   LLXFU  =IXFUTS(JSTEP/NFRXFU) == 1.AND.MOD(JSTEP,NFRXFU) == 0
@@ -481,13 +473,8 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
 !*       3.62  Diagnostics
 
 
-  IF(LLSPNRM) THEN
-    CALL SPNORM(0)
-  ENDIF
-
-  IF(JSTEP >= 1) THEN
+  IF(LLSPNRM) CALL SPNORM(0)
 !        IF(LLGPNRM) CALL GPNORM(0)
-  ENDIF
 
 !*       3.63  Fluxes outputs
 
@@ -566,6 +553,11 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
   ELSE
     LLMLPPLG=.FALSE.
   ENDIF
+  IF(LLPLPP.AND.LFPOS ) THEN
+    LLFPOS=.TRUE.
+  ELSE
+    LLFPOS=.FALSE.
+  ENDIF
   IF(LLMLPPL.OR.LLMLPPLG) THEN
     LLMLPPLO=.TRUE.
   ELSE
@@ -586,7 +578,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
 
 !*       3.7.1 Variational analysis on model levels will be written first
 
-    IF(NCONF/100 == 1.AND. LARCHFP) THEN
+    IF(NCONF/100 == 1) THEN
       CLCONF(1:9)='A00000000'
       LTWANA=.TRUE.
       LLFDBOP=LFDBOP
@@ -599,7 +591,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
       LTWANA=.FALSE.
     ENDIF
 
-    IF(LTRAJ.OR.LLFGAT) THEN
+    IF(LTRAJ) THEN
       CLCONF(1:9)='T00000000'
       CALL STEPO(CLCONF)
     ENDIF
@@ -652,8 +644,8 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
           CLCONF(1:1)='T'
         ELSE
           CALL STEPO(CLCONF)
-!               Provisional, but it works !
-!               CALL SPNORM(1)
+!                 Provisional, but it works !
+!                 CALL SPNORM(1)
           CLCONF(1:1)='C'
         ENDIF
       ENDIF
@@ -700,7 +692,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     IF(JSTEP < ISTOPL.OR.(JSTEP == ISTOPL.AND.LLCOLA))THEN
       CLCONF(2:2)='A'
       CLCONF(3:3)='A'
-      IF(LLMLPPLG) THEN
+      IF(LLMLPPLG.OR.LLFPOS) THEN
         CLCONF(4:4)='B'
       ELSE
         CLCONF(4:4)='A'
@@ -717,19 +709,11 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
 
     IF(LOBSC1.OR.LOBSREF) THEN
       LLSLOT=.FALSE.
-      LLDONE=.FALSE.
-      IF(LLCONF.AND.(LOBSIO.OR.(NOBFNUM > 1))) THEN
-        IF(JSTEP < 1) THEN
-          CALL OBSIO3(CLCONF(1:1))
-        ENDIF
-        LLDONE = .TRUE.
-      ELSE
-        CALL CHKOBTIM(LLSLOT,IACTIM)
-        IF(LLSLOT) THEN
-          CLCONF(2:2)='A'
-          CLCONF(3:3)='A'
-          CLCONF(6:6)='V'
-        ENDIF
+      CALL CHKOBTIM(LLSLOT,IACTIM)
+      IF(LLSLOT) THEN
+        CLCONF(2:2)='A'
+        CLCONF(3:3)='A'
+        CLCONF(6:6)='V'
       ENDIF
     ENDIF
     IF(JSTEP < ISTOPL)THEN
@@ -769,71 +753,47 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
       CLCONF(9:9)='A'
       LFGPHD = .TRUE.
     ENDIF
-    IF(.NOT.LLDONE) THEN
-      IF (CLCONF /= '000000000') CALL STEPO(CLCONF)
-    ENDIF
+    IF (CLCONF /= '000000000') CALL STEPO(CLCONF)
 
   ELSE
 
 
-!*       Trajectory to be written first
+!*       3.8   Ordinary time step
 
-    IF(LTRAJ.OR.LLFGAT) THEN
-!           Trajectory :
-      CLCONF(1:1)='T'
-    ELSEIF (NCONF == 601.AND. LLMLPP .AND. LLWRTRA) THEN
-!           Historical file :
-      CLCONF(1:1)='A'
-    ELSE
-!           Nothing :
-      CLCONF(1:1)='0'
-    ENDIF
-!         Nothing else :
-    CLCONF(2:2)='0'
-    CLCONF(3:3)='0'
-    CLCONF(4:4)='0'
-    CLCONF(5:5)='0'
-    CLCONF(6:6)='0'
-    CLCONF(7:7)='0'
-    CLCONF(8:8)='0'
-    CLCONF(9:9)='0'
-    LFGPHD = .FALSE.
-    IF (CLCONF /= '000000000') THEN
+!*       3.8.1 fic HIST
+
+    IF (NCONF == 601.AND. LLMLPP .AND. LLWRTRA) THEN
+      CLCONF(1:9)='A00000000'
       CALL STEPO(CLCONF)
     ENDIF
 
+!*       3.8.2 Traj will be written first
 
-!*       3.8   Ordinary time step
 
-!         3.8.1 IOPACK configuration :
-
-    IF(NCONF == 1 .AND. JSTEP == 2 .AND. (LWRTC.OR.LWRTCFOU)) THEN
-      CLCONF(1:1)='K'
-    ELSE
-      IF(LLWRTRA) THEN
-!             Trajectory :
-        CLCONF(1:1)='T'
-      ELSEIF(LLMLPP.AND.LLWRRE) THEN
-!             Historical file + Restart files :
-        CLCONF(1:1)='F'
-      ELSEIF(LLMLPP.AND..NOT.LLWRRE) THEN
-!             Historical file only :
-        CLCONF(1:1)='A'
-      ELSEIF(.NOT.LLMLPP.AND.LLWRRE) THEN
-!             Restart files only :
-        CLCONF(1:1)='R'
-      ELSE
-!             Nothing :
-        CLCONF(1:1)='0'
-      ENDIF
+    IF(LTRAJ) THEN
+      CLCONF(1:9)='T00000000'
+      LFGPHD = .FALSE.
+      CALL STEPO(CLCONF)
     ENDIF
 
-!         3.8.2 Other parts :
+    IF(LLWRTRA) THEN
+      CLCONF(1:1)='T'
+    ELSEIF(LLMLPP) THEN
+      IF(LLWRRE) THEN
+        CLCONF(1:1)='F'
+      ELSE
+        CLCONF(1:1)='A'
+      ENDIF
+    ELSEIF(LLWRRE) THEN
+      CLCONF(1:1)='R'
+    ELSE
+      CLCONF(1:1)='0'
+    ENDIF
 
     IF(JSTEP < ISTOPL.OR.(JSTEP == ISTOPL.AND.LLCOLA))THEN
       CLCONF(2:2)='A'
       CLCONF(3:3)='A'
-      IF(LLMLPPLG.AND..NOT.LL2D) THEN
+      IF(LLMLPPLG.OR.LLFPOS.AND..NOT.LL2D) THEN
         CLCONF(4:4)='B'
       ELSE
         CLCONF(4:4)='A'
@@ -856,19 +816,11 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
 
     IF(LOBSC1.OR.LOBSREF) THEN
       LLSLOT=.FALSE.
-      LLDONE=.FALSE.
-      IF(LLCONF.AND.(LOBSIO.OR.(NOBFNUM > 1))) THEN
-        IF(JSTEP < 1) THEN
-          CALL OBSIO3(CLCONF(1:1))
-        ENDIF
-        LLDONE = .TRUE.
-      ELSE
-        CALL CHKOBTIM(LLSLOT,IACTIM)
-        IF(LLSLOT) THEN
-          CLCONF(2:2)='A'
-          CLCONF(3:3)='A'
-          CLCONF(6:6)='V'
-        ENDIF
+      CALL CHKOBTIM(LLSLOT,IACTIM)
+      IF(LLSLOT) THEN
+        CLCONF(2:2)='A'
+        CLCONF(3:3)='A'
+        CLCONF(6:6)='V'
       ENDIF
     ENDIF
 
@@ -898,11 +850,10 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
       LFGPHD = .FALSE.
     ENDIF
 
-    IF(.NOT.LLDONE) THEN
-      IF (CLCONF /= '000000000') THEN
-        CALL STEPO(CLCONF)
-      ENDIF
+    IF(NCONF == 1 .AND. JSTEP == 2 .AND. (LWRTC.OR.LWRTCFOU)) THEN
+      CLCONF(1:1)='K'
     ENDIF
+    IF (CLCONF /= '000000000') CALL STEPO(CLCONF)
 
   ENDIF
 
@@ -924,28 +875,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     ENDDO
   ENDIF
 
-!*       3.10 Second part of Matsuno scheme.
-
-  IF (.NOT.LFROG.AND.JSTEP < ISTOPL) THEN
-    NSPLI=2
-    IF(LLMLPP)THEN
-      CLCONF(1:1)='A'
-    ELSE
-      CLCONF(1:1)='0'
-    ENDIF
-    CLCONF(2:2)='A'
-    CLCONF(3:3)='A'
-    CLCONF(4:4)='A'
-    CLCONF(5:5)='0'
-    CLCONF(6:6)='0'
-    CLCONF(7:7)='A'
-    CLCONF(8:8)='A'
-    CLCONF(9:9)='A'
-    LFGPHD = .TRUE.
-    CALL STEPO(CLCONF)
-  ENDIF
-
-!*       3.11  Lagged model-level PP. output
+!*       3.10  Lagged model-level PP. output
 
   IF(LLMLPPLO.AND..NOT.LLWRTRA.AND..NOT.LFPOS) THEN
     CLCONF(1:9)='L00000000'
@@ -977,12 +907,12 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     NOUTTYPE=IOUTTYPE
   ENDIF
 
-!*       3.11.1 Lagged Full-post-processing on physics and fluxes
+!*       3.10.1 Lagged Full-post-processing on physics and fluxes
 
 
   IF (LFPOS.AND.NFPCT0 >= 1) THEN
     IF( ((LLPLPP.OR.LLPLPP9).AND.LLAGHIS).OR.&
-     &(      LLPLPP       .AND.LLAGPHY)    ) THEN
+     &(      LLPLPP       .AND.LLAGPHY)    ) THEN 
       IF(NPHYFPB+NCFUFPB+NXFUFPB > 0) THEN
         NDYNFPL=0
         IF( LAGPHY ) THEN
@@ -1081,9 +1011,9 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     ENDIF
   ENDIF
 
-!*       3.12  Terminate run if STOP signal has been receievd.
+!*       3.11  Terminate run if STOP signal has been receievd.
 
-!*      3.12  Write accumulated fluxes for OASIS2
+!*      3.11  Write accumulated fluxes for OASIS2
 
   IF(NFRCO /= 0) THEN
     IF((MOD(NSTEP+1,NFRCO) == 0).AND.(NSTEP > 0)) THEN
@@ -1103,7 +1033,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     EXIT
   ENDIF
 
-!*       3.13  Set switch to write restart files and if coupled with WAM
+!*       3.12  Set switch to write restart files and if coupled with WAM
 !*             delay writing until WAM has been called.
 
   IF (JSTEP  <  ISTOPL) THEN
@@ -1117,7 +1047,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     ENDIF
   ENDIF
 
-!*       3.14  Check for incoming signals.
+!*       3.13  Check for incoming signals.
 !        for ocean-atmosphere runs, this is handled by oasis
 
   IF(LSMSSIG.AND.(NCONF == 1).AND.(.NOT.LMCC04)) THEN
@@ -1132,7 +1062,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     ENDIF
   ENDIF
 
-!*       3.15  Call the wave coupling
+!*       3.14  Call the wave coupling
 
   IF (LLWVTIME) THEN
     LLWRRW = LWCOU .AND.(LLSTOP .OR. LLWRRC)
@@ -1170,7 +1100,8 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
   ENDIF
   WRITE (UNIT=NULOUT, FMT='(A42)') CLDAYF
 
-ENDDO
+
+ENDDO        ! End of main loop over time steps
 
 IF(LOBSC1.OR.((NCONF == 131).AND.(LOBSREF)).AND.LMESSP &
  &.AND..NOT.(LOBSREF.AND.L131TL.AND.LOBSTL)) THEN
@@ -1186,6 +1117,16 @@ IF(LOBSC1.OR.((NCONF == 131).AND.(LOBSREF)).AND.LMESSP &
   CALL OBSV('DI')
   CALL UPDOBS(1)
 ENDIF
+
+IF (LOMPDIST) THEN
+  IF (ALLOCATED(GPP)    ) DEALLOCATE(GPP)
+  IF (ALLOCATED(GTF)    ) DEALLOCATE(GTF)
+  IF (ALLOCATED(GT1F)   ) DEALLOCATE(GT1F)
+  IF (ALLOCATED(SLBUF1) ) DEALLOCATE(SLBUF1)
+  IF (ALLOCATED(GT0BUF) ) DEALLOCATE(GT0BUF)
+  IF (ALLOCATED(GTXBUF) ) DEALLOCATE(GTXBUF)
+ENDIF
+
 !     ------------------------------------------------------------------
 
 CALL GSTATS(1,1)

@@ -1,5 +1,4 @@
-SUBROUTINE EJGVCORI(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
-                  &KSPSTA,KSPEND)
+SUBROUTINE EJGVCORI(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,KSPSTA,KSPEND)
 
 !**** *EJGVCORI*    - TRANSFORMATION OF MODEL FIELDS
 
@@ -47,6 +46,8 @@ SUBROUTINE EJGVCORI(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
 !     --------------
 !     Original: 97-05-20
 !     Modified  97-11-13 A. Horanyi: phasing with ARPEGE
+!     C. Fischer 99-11-04 Phase with CY21T2_r5 (remove lstabal,lvtpec)
+!                         and make it self-adjoint (direct+transpose mxva)
 
 !     ------------------------------------------------------------------
 

@@ -17,7 +17,7 @@ SUBROUTINE CAISSEDM (KGUESS)
 !  SOUS-PROGRAMME APPELE :  FACILE
 !  ---------------------    CAPDGU CAINSU
 !                           GPPRE  SPEREE REESPE SPREORD
-!                           ETIBIHI EREESPEDM ESPEREEDM
+!                           ETIBIHI EREESPE ESPEREE
 
 !  ARGUMENT D'ENTREE :
 !  -----------------
@@ -37,7 +37,7 @@ SUBROUTINE CAISSEDM (KGUESS)
 !     12/10/95  F. TAILLEFER
 !     95-12-22  M. Hamrud       Change of ZEPHI layout
 !     96-12-20  M. Hamrud       Bug in Aladin call to EBECHFI
-!     97-12-15  D. Giard        Call to espereesm
+!     97-12-15  D. Giard        Call to esperee
 !     98-02-13  R. El Khatib    SPREORD
 !     98-08-10  K. YESSAD       removal of LRPOLE option
 !        - removal of LRPOLE in YOMCT0.
@@ -202,8 +202,8 @@ IF ( .NOT. LELAM ) THEN
   CALL SPEREE(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
   CALL SPEREE(NFLSUR,NFLEVG,ZIHU,ZEHU)
 ELSE
-  CALL ESPEREEDM(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
-  CALL ESPEREEDM(NFLSUR,NFLEVG,ZIHU,ZEHU)
+  CALL ESPEREE(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
+  CALL ESPEREE(NFLSUR,NFLEVG,ZIHU,ZEHU)
 ENDIF
 
 !**--------------------------------------------------------------------------
@@ -573,7 +573,7 @@ IF ( .NOT.LELAM ) THEN
 
 ELSE
 
-  CALL EREESPEDM(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
+  CALL EREESPE(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
 
   ZRBELL = -_TWO_*LOG(0.1_JPRB)
   DO JM = 1 , NUMP
@@ -592,7 +592,7 @@ ELSE
     ENDDO
   ENDDO
 
-  CALL ESPEREEDM(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
+  CALL ESPEREE(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
 
 ENDIF
 

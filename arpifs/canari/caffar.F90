@@ -73,8 +73,8 @@ DO JOBS = 1 , NOBTOT
     ZGM    = ZMUDEN * ZUS2C
   ENDIF
 
-  QCAOBS(1,JOBS) = EXP( RCALPH * (_ONE_/ZGM - ZGM) )
-  QCAOBS(2,JOBS) = _ONE_ / SQRT(QCAOBS(1,JOBS))
+  QCAOBS(2,JOBS) = EXP( RCALPH * (_ONE_/ZGM - ZGM) )
+  QCAOBS(1,JOBS) = QCAOBS(2,JOBS)**2
 
 !---------------------------------------------------------------------------
 !  - 2 -  Boucle sur les wagons

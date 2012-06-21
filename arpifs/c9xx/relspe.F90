@@ -52,6 +52,8 @@ SUBROUTINE RELSPE(KPDG,POCE,PREL,PSPCM)
 !         Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of one dummy argument in 'CALL SPEREESM'.
 !         Modified 99-07-21 by D. Giard : diagnostics for modified envelope
+!         Modified 99-09-27 by V. Ivanovici : two way diagnostics for modified envelope
+!         Modified 99-11-17 by D. Giard : new spectral transforms
 
 #include "tsmbkind.h"
 
@@ -60,6 +62,7 @@ USE YOMDIM   , ONLY : NDGL     ,NSEFRE   ,NSPEC2
 USE PTRSPOR  , ONLY : XRNM     ,XSNM     ,XREV
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
 USE YOMLAP   , ONLY : NSPINDX
+USE YOMCLA   , ONLY : LNEWORO3 ,NDIAOR 
 USE YOM_DISTRIBUTED_VECTORS
 
 
@@ -72,17 +75,19 @@ INTEGER_M :: KPDG
 !     DUMMY REAL SCALARS
 REAL_B :: PSPCM
 
-
-
-REAL_B :: ZRNM(NSPEC2)
+!     DUMMY ARRAYS
 REAL_B :: POCE(KPDG),PREL(KPDG)
+
+
+!     LOCAL ARRAYS
+REAL_B :: ZRNM(NSPEC2)
 TYPE (DISTRIBUTED_VECTOR) :: ZXRNM,ZXSNM
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBID, IMODE, INDIC, INDIK, IRZ, ITERMAX, JI, JK, JSP
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZDF1, ZRXMIN, ZSJ
+REAL_B :: ZDF1, ZRXMIN, ZSJ, ZF
 
 
 !     ------------------------------------------------------------------
@@ -122,8 +127,7 @@ DO JSP=1,NSEFRE
   XRNM(JSP)=ZRNM(NSPINDX(JSP))
 ENDDO
 
-CALL CHKREL(1)
-
+!     Renew grid-point orography
 INDIK=0
 DO JK=1,NDGL
   DO JI=1,NLOEN(JK)
@@ -132,6 +136,67 @@ DO JK=1,NDGL
   ENDDO
   INDIK=INDIK+NLOEN(JK)
 ENDDO
+
+!     Compute the usual envelope orography if required
+
+IF (LNEWORO3 .AND. NDIAOR == 2) THEN
+  LNEWORO3=.FALSE.
+
+!*    Calculation of the function for the initial argument
+
+  ZF  = _ZERO_
+  IBID= 0
+  CALL ALLOCATE_VECTOR(ZXRNM,NSEFRE)
+  CALL ALLOCATE_VECTOR(ZXSNM,NSEFRE)
+  ZXRNM%LOCAL(:)=XRNM(ZXRNM%LOCAL_START:ZXRNM%LOCAL_END)
+  ZXSNM%LOCAL(:)=XSNM(ZXSNM%LOCAL_START:ZXSNM%LOCAL_END)
+  
+  CALL SIMREL(IBID,NSEFRE,ZXRNM,ZF,ZXSNM,0)
+  
+  XRNM(:)=ZXRNM
+  XSNM(:)=ZXSNM
+  CALL DEALLOCATE_VECTOR(ZXRNM)
+  CALL DEALLOCATE_VECTOR(ZXSNM)
+  
+  WRITE(NULOUT,9002 ) ZF
+  
+!*    Minimisation
+
+  ZRXMIN = 3.E-5_JPRB
+  ZDF1   = ZF
+  IMODE  = 0
+  ITERMAX= 600
+  IRZ= 4*NSEFRE + NSEFRE*(NSEFRE+1)/2 + 1000
+  IF (IRZ > 1000000 ) IRZ= 6*NSEFRE + 1000
+  
+  CALL APLM1G(ZF,ZRXMIN,ZDF1,IMODE,ITERMAX,IRZ)
+  
+!*    Distance between mean and (fitted) initial orographies
+
+  CALL CHKREL(1)
+
+!*    Reorder from model state form to control variable form
+
+  DO JSP=1,NSEFRE
+    XRNM(JSP)=ZRNM(NSPINDX(JSP))
+  ENDDO
+
+!*    Renew grid-point orography
+  INDIK=0
+  DO JK=1,NDGL
+    DO JI=1,NLOEN(JK)
+      INDIC=INDIK+JI
+      XREV(JI+NSTAGP(JK))=PREL(INDIC)
+    ENDDO
+    INDIK=INDIK+NLOEN(JK)
+  ENDDO
+
+  LNEWORO3=.TRUE.
+ENDIF 
+
+!     Distance between mean and (raw) initial orographies
+
+IF (NDIAOR == 1) CALL CHKREL(1) 
 
 !     Calculation of the function for the initial argument
 
@@ -147,7 +212,6 @@ XSNM(:)=ZXSNM
 CALL DEALLOCATE_VECTOR(ZXRNM)
 CALL DEALLOCATE_VECTOR(ZXSNM)
 WRITE(NULOUT,9001)ZSJ
-9001 FORMAT(' INITIAL VALUE ',E12.5)
 
 !     Minimisation
 
@@ -164,8 +228,6 @@ CALL APLM1G(ZSJ,ZRXMIN,ZDF1,IMODE,ITERMAX,IRZ)
 
 CALL SPREORD(1,XRNM,ZRNM,.TRUE.)
 
-CALL CHKREL(2)
-
 CALL SPEREE(1,1,ZRNM,XREV)
 INDIK=0
 DO JK=1,NDGL
@@ -175,6 +237,13 @@ DO JK=1,NDGL
   ENDDO
   INDIK=INDIK+NLOEN(JK)
 ENDDO
+
+!     Distance between mean and final orographies
+
+IF (NDIAOR >= 1) CALL CHKREL(2)
+
+9001 FORMAT(' INITIAL VALUE ',E12.5)
+9002 FORMAT(' INITIAL VALUE FOR STD ENVELOPE ',E12.5)
 
 RETURN
 END SUBROUTINE RELSPE

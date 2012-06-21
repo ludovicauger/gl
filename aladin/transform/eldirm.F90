@@ -42,11 +42,14 @@ SUBROUTINE ELDIRM(CDCONF,PLPBUF,KLENB,KWORK)
 !        Checked  : 95-06-06  F90-LD
 !        Modified  : 96-05-20  Patrick Le Moigne: rewrite transforms
 !                              according to Arpege.
+!        Modified  : 99-11-15  Hassan HADDOUCH: rewrite transforms
+!                              according to Arpege.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGL     ,NUMP
+USE YOMCT0   , ONLY : LMLTSK
 USE YOMLAP   , ONLY : MYMS
 USE YOMMUL   , ONLY : M
 USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
@@ -70,7 +73,7 @@ REAL_B :: ZBUF(KLENB,NDGL)
 CHARACTER*1 CDCONF
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICOUNT, IM
+INTEGER_M :: ICOUNT, IM, JM
 
 
 
@@ -78,14 +81,21 @@ INTEGER_M :: ICOUNT, IM
 
 !*       1.    LOOP OVER MERIDIONAL WAVENUMBER M
 !              ---------------------------------
-
-DO
-  ICOUNT=INCINT(M,1)
-  IF(ICOUNT > NUMP) EXIT
-  IM=MYMS(ICOUNT)
-  CALL ELDIR(CDCONF,KWORK,IM,ICOUNT,PLPBUF,KLENB,ZBUF)
-ENDDO
-
+IF (LMLTSK) THEN
+  DO
+    ICOUNT=INCINT(M,1)
+    IF(ICOUNT > NUMP) EXIT
+    IM=MYMS(ICOUNT)
+    CALL ELDIR(CDCONF,KWORK,IM,ICOUNT,PLPBUF,KLENB,ZBUF)
+  ENDDO
+ELSE
+!$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JM,IM,PLPBUF,ZBUF)
+  DO JM=1,NUMP
+    IM=MYMS(JM)
+    CALL ELDIR(CDCONF,KWORK,IM,JM,PLPBUF,KLENB,ZBUF)
+  ENDDO
+!$OMP END PARALLEL DO
+ENDIF
 !     ------------------------------------------------------------------
 
 RETURN

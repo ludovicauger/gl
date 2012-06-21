@@ -7,6 +7,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,NPRGPEW  ,NPRGPNS
 USE YOMMP    , ONLY : MYPROC   ,NFRSTLAT ,NLSTLAT
 USE YOMMPI   , ONLY : MREALT
+USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG
 
 #ifdef DOC
 
@@ -64,6 +65,7 @@ USE YOMMPI   , ONLY : MREALT
 !     Modifications.
 !     --------------
 !        Original : FEB 1999
+!        Modified by G> Radnoti 99/11/07  ALADIN geometry
 
 !     ------------------------------------------------------------------
 #endif
@@ -164,8 +166,8 @@ IF (KIND == 1) THEN
         ZFLD(1:IFOTOT*KNUMF)=PFO(1:IFOTOT*KNUMF)
       ENDIF
 
-      IGL1=NFRSTLAT(JA)
-      IGL2=NLSTLAT(JA)
+      IGL1=MAX(NFRSTLAT(JA),NDGUNG)
+      IGL2=MIN(NLSTLAT(JA),NDGUXG)
       IF (JA > 1) THEN
         IOFF=(NLSTLAT(JA-1)+1-NFRSTLAT(1))*(1+2*KNMAX)*KNUMF
       ELSE

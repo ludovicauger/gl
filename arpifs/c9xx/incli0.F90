@@ -19,7 +19,7 @@ USE YOMCLA   , ONLY : NPNPP    ,NFLIS    ,NLISSR   ,FACZ0    ,&
            &FENVN    ,FENVS    ,FACE     ,QMAX     ,QMIN     ,&
            &HDIM     ,HMIN     ,XINCOC   ,QPOWER   ,QCONST   ,&
            &LNORO    ,LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF    ,&
-           &LNEWORO3 ,FENVA    ,FENVP
+           &LNEWORO3 ,FENVA    ,FENVP    ,NDIAOR
 USE YOMCLB   , ONLY : NPNPPB
 USE YOMCLC   , ONLY : NPNPPC
 USE YOMCLS   , ONLY : NPNPPS   ,NUVERS   ,XPCRIT
@@ -75,6 +75,7 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !      INCLI4 , EINCLI4
 !      INCLI5 , EINCLI5
 !      INCLI6 , EINCLI6
+!      INCLI7 , EINCLI7
 
 !     AUTHORS.
 !     --------
@@ -109,6 +110,7 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !      D. Giard     : 99-07-02 VAL923 called in SUPHY/SUPHMF now
 !      P.Marguinaud,Y.Moudden : 99-06-22 modified envelope 
 !      D. Giard     : 99-07-21 controls for modified envelope
+!      S. Kertesz   : 99-12-16 (E)INCLI7
 
 #endif
 
@@ -162,10 +164,10 @@ NLISSR = 0
 !           This factor allows to increase the weight in the area of interest
 !           to fit the spectral orography (See INIPZ)
 !  XINCOC : Weight multiplicator over ocean in the orography optimization
-FACZ0 = _ONE_
-FENVN = _ZERO_
-FENVS = _ZERO_
-FACE  = _ONE_
+FACZ0 = 1._JPRB
+FENVN = 0._JPRB
+FENVS = 0._JPRB
+FACE  = 1._JPRB
 XINCOC= 5._JPRB
 !  LNORO  : Key for reading a new orography on a separate file
 LNORO = .FALSE.
@@ -181,8 +183,8 @@ LKEYF = .TRUE.
 !  HMIN    : Land/Sea Hight factor
 LNEWORO = .FALSE.
 QMAX    = 4._JPRB
-QMIN    = _TWO_
-HDIM    = _ONE_
+QMIN    = 2._JPRB
+HDIM    = 1._JPRB
 HMIN    = 150._JPRB
 !  Parameters for second new fitted orography
 !  LNEWORO2: Switch to the new cost function
@@ -192,11 +194,14 @@ LNEWORO2= .FALSE.
 QPOWER  = 3.5_JPRB
 QCONST  = 0.3_JPRB
 !  Parameters for modified envelope
-!  LNEWORO3: Switch to the new envelope
+!  LNEWORO3 : Switch to the new envelope
 !  FENVA, FENVP : for the definition of weights
-LNEWORO3=.FALSE.
-FENVP=0._JPRB
-FENVA=0._JPRB
+LNEWORO3= .FALSE.
+FENVP   = 0._JPRB
+FENVA   = 0._JPRB
+!  Diagnostics for orography
+!  NDIAOR : 0 none, 1 simple, 2 expensive 
+NDIAOR  = 0
 
 !*** Set values for *COMMON* *YOMCLB*
 !  NPNPPB: Size of the box for interpolation (odd, at least RSTRET*JPLAT/NDGL)
@@ -255,7 +260,7 @@ LGLOBE = .TRUE.
 NPINT = 1
 NDATX = 1
 NDATY = 1
-ELONSW =   _ZERO_
+ELONSW =   0._JPRB
 ELATSW = -90._JPRB
 ELONNE = 360._JPRB
 ELATNE =  90._JPRB
@@ -264,11 +269,11 @@ EDLAT = 180._JPRB
 NGLOBX= 1
 NGLOBY= 1
 SVEG = 0.02_JPRB
-SFCZ0= _ONE_
+SFCZ0= 1._JPRB
 STR=5.00_JPRB
 SWR=0.02_JPRB
 NSLICE=1
-IF (.NOT.LSOLV) SVEG = _ZERO_
+IF (.NOT.LSOLV) SVEG = 0._JPRB
 
 !        1.2 Modify default values according to LECMWF and YOMMCC
 
@@ -439,17 +444,23 @@ IF (LN923.OR. LMCC12) THEN
     NGLOBY = NINT(180._JPRB/EDLAT)
   ENDIF
 
-!*** Size of interpolation box
-!  Minimum size, as a function of model geometry and data resolution
-  IPINT = 1
-  IF (LELAM) THEN
-    CALL EINTER0(NGLOBX,NGLOBY,IPINT)
+!*** Interpolation box
+  IF (N923 == 5 .OR. N923 == 7) THEN
+! Control in parts 5 or 7
+    NPINT = MIN(2,MAX(1,NPINT))
   ELSE
-    CALL INTER0(NDGL,NDLON,NGLOBY,NGLOBX,RSTRET,IPINT)
-  ENDIF
+! Size for parts 1, 2, 3, 4, 6
+!  Minimum size, as a function of model geometry and data resolution
+    IPINT = 1
+    IF (LELAM) THEN
+      CALL EINTER0(NGLOBX,NGLOBY,IPINT)
+    ELSE
+      CALL INTER0(NDGL,NDLON,NGLOBY,NGLOBX,RSTRET,IPINT)
+    ENDIF
 !  Control (NPINT must be odd and at least IPINT)
-  NPINT = (NPINT/2)*2+1
-  NPINT = MAX(IPINT,NPINT)
+    NPINT = (NPINT/2)*2+1
+    NPINT = MAX(IPINT,NPINT)
+  ENDIF
 
 !*** Control of boundaries
 !  ALADIN
@@ -465,7 +476,7 @@ IF (LN923.OR. LMCC12) THEN
     ENDDO
     ZLATN = ZLATN*ZCV + (IDINT+1)*EDLAT
     ZLATS = ZLATS*ZCV - (IDINT+1)*EDLAT
-    IF (N923 == 5) THEN
+    IF (N923 == 5 .OR. N923 == 7) THEN
       IF (ELATSW  >=  ZLATN) THEN
         WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',&
          &'' ELATSW ='',F8.2,'' >'',F8.2,'' (dg)'')') ELATSW,ZLATN
@@ -497,7 +508,7 @@ IF (LN923.OR. LMCC12) THEN
     ZLONE = ZLONE-(_ONE_-SIGN(_ONE_,180._JPRB-ZLONE))*180._JPRB
     ZLONW = ZLONW - (IX+IDINT)*EDLON
     ZLONE = ZLONE + (IX+IDINT)*EDLON
-    IF (N923 == 5) THEN
+    IF (N923 == 5 .OR. N923 == 7) THEN
       IF (ELONSW  >=  ZLONE) THEN
         WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',&
          &'' ELONSW ='',F8.2,'' >'',F8.2,'' (dg)'')') ELONSW,ZLONE
@@ -522,7 +533,7 @@ IF (LN923.OR. LMCC12) THEN
     ENDIF
   ENDIF
 !  ARPEGE
-  IF (.NOT.LELAM .AND. .NOT.LGLOBE .AND. N923 /= 5) THEN
+  IF (.NOT.LELAM .AND. .NOT.LGLOBE .AND. N923 /= 5 .AND. N923 /= 7) THEN
     CALL ABOR1(' GLOBAL DATASETS REQUIRED')
   ENDIF
 
@@ -559,11 +570,11 @@ IF (LN923.OR. LMCC12) THEN
      &'' HDIM'',F6.2,'' HMIN'',F6.0/&
      &'' LNEWORO2 '',L2,'' QPOWER '',F6.3,'' QCONST '',F6.3/&
      &'' LNEWORO3 '',L2,'' FENVA '',F6.3,'' FENVP '',F6.3/&
-     &'' LKEYF '',L2//)')&
+     &'' NDIAOR'',I2,'' LKEYF '',L2//)')&
      &NPNPP,FACZ0,FENVN,FENVS,FACE,NFLIS,LNORO,LNLSM,XINCOC,&
      &LNEWORO,QMAX,QMIN,HDIM,HMIN,LNEWORO2,QPOWER,QCONST,&
-     &LNEWORO3,FENVA,FENVP,LKEYF
-    IF (LNEWORO3 .AND. FENVN.LE.ZEPS .AND. FENVS.LE.ZEPS) THEN
+     &LNEWORO3,FENVA,FENVP,NDIAOR,LKEYF
+    IF (LNEWORO3 .AND. (FENVN+FENVS) <= ZEPS) THEN
       CALL ABOR1(' MODIFIED ENVELOPE REQUIRES AN ENVELOPE !')
     ENDIF
   ENDIF
@@ -615,7 +626,7 @@ IF (LN923) THEN
       CALL INCLI4
     ENDIF
   ENDIF
-!  LOCAL MODIFICATION OF FIELDS
+!  LOCAL MODIFICATION OF FIELDS ON LAND
   IF (N923 == 5) THEN
     IF (LELAM) THEN
       CALL EINCLI5
@@ -629,6 +640,14 @@ IF (LN923) THEN
       CALL EINCLI6
     ELSE
       CALL INCLI6
+    ENDIF
+  ENDIF
+!  LOCAL MODIFICATION OF FIELDS ON SEA/LAKES
+  IF (N923 == 7) THEN
+    IF (LELAM) THEN
+      CALL EINCLI7
+    ELSE
+      CALL INCLI7
     ENDIF
   ENDIF
 

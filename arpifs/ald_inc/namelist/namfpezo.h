@@ -1,4 +1,4 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMFPEZO/ NSTREFP, NFPROMEL, LMLEZO
+NAMELIST/NAMFPEZO/ NSTREFP, NFPROMEL
 !     ------------------------------------------------------------------
 

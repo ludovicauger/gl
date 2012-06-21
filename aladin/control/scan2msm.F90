@@ -20,8 +20,7 @@ SUBROUTINE SCAN2MSM (CDCONF,KWORK,KDIM2FP1,PSLBUF1,PSLBUF2,&
 !     -------
 
 !     Externals.   SC2CGAP - compute pointers for gridpoint array
-!     ----------
-!                  SC2CGAPTC - compute pointers for gridpoint array
+!     ----------   SC2CGAPTC - compute pointers for gridpoint array
 !                              corresponding to radiation coefficients
 !                  FTINVH  - inverse Fourier tranform
 !                  CPG     - non-lagged part of grid point computations
@@ -83,13 +82,14 @@ SUBROUTINE SCAN2MSM (CDCONF,KWORK,KDIM2FP1,PSLBUF1,PSLBUF2,&
 !        98-06-09 P. LeMoigne  - Phasing with CY19 of Arpege/Ifs
 !        98-07-31 K. YESSAD   Removal of useless RSQM2 in 'CALL CPG'.
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
-!        - removal of false comments about calls to SC2GTP.
+!          - removal of LRPOLE in YOMCT0 and code under LRPOLE.
+!          - removal of false comments about calls to SC2GTP.
 !        98-08-27 R.El Khatib cleanup adiabatic pp
 !        98-10-08 R.El Khatib remove useless ISTGLO while calling ENDVPOS or HPOSLAG
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !        Modified 98-12-02 by K. YESSAD: new option LRADVTORO.
 !        99-04-01 R.El Khatib use ZGT0(1,IEVT0) in fullpos
+!        99-05-06 D.Dent      support for log surface pressure in FULL-POS
 !    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -110,10 +110,9 @@ USE YOMMUL   , ONLY : M        ,MLAT
 USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU  ,NIOGPP   ,&
             &NPCKFGP  ,NEXPBGP
 USE YEMIOS   , ONLY : NIOGPNH  ,NPCKFGN  ,NEXPBGN
-USE YOMDYN   , ONLY : NSITER
+USE YOMDYN   , ONLY : NSITER   ,VMAXTORO
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
-            &RATATH   ,RATATX   ,NSTAGP   ,NLOEN
-USE YOMDYN   , ONLY : VMAXTORO
+            &RATATH   ,RATATX   ,NSTAGP   ,NLOEN    ,NGPTOTG  ,NGPTOTMX
 USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,&
             &GECLO    ,GESLO    ,GM       ,GOMVRL   ,GOMVRM   ,&
             &GNORDL   ,GNORDM   ,OROG     ,OROGL    ,OROGM    ,&
@@ -142,7 +141,7 @@ USE YOMVPOS  , ONLY : XFPLEV   ,NLEVSCVA ,NLVPUMOM ,NLVPDIVE ,&
             &NLVPUA03 ,NLVPUA04 ,NLVPUA05 ,NLVPUA06 ,NLVPUA07 ,&
             &NLVPUA08 ,NLVPUA09 ,NLVPUA10 ,NLVPUA11 ,NLVPUA12 ,&
             &NLVPUA13 ,NLVPUA14 ,NLVPUA15 ,NLVPUA16 ,NLVPPDEP ,&
-            &NLVPVDIV ,NLVPWVEL ,&
+            &NLVPVDIV ,NLVPWVEL ,NLVPO3MX ,&
             &NLEVUMOM ,&
             &NLEVTEMP ,NLEVGEOP ,NLEVWIND ,NLEVSHUM ,NLEVRHUM ,&
             &NLEVLWAT ,NLEVSNOW ,NLEVCLFR ,NLEVDIVE ,NLEVPSI  ,&
@@ -152,11 +151,12 @@ USE YOMVPOS  , ONLY : XFPLEV   ,NLEVSCVA ,NLVPUMOM ,NLVPDIVE ,&
             &NLEVUA04 ,NLEVUA05 ,NLEVUA06 ,NLEVUA07 ,NLEVUA08 ,&
             &NLEVUA09 ,NLEVUA10 ,NLEVUA11 ,NLEVUA12 ,NLEVUA13 ,&
             &NLEVUA14 ,NLEVUA15 ,NLEVUA16 ,NLEVPDEP ,NLEVVDIV ,&
-            &NLEVWVEL ,&
+            &NLEVWVEL ,NLEVO3MX ,&
             &NXFPLEV  ,LFPMSLP  ,LFPWWS   ,&
             &LFPSP    ,LFPORO   ,LFPGM    ,LFPFOL   ,LFPSU1   ,&
             &LFPSU2   ,LFPSU3   ,LFPSU4   ,LFPSU5   ,LFIT2    ,&
-            &LFIT3
+            &LFIT3    ,LFPLNSP
+USE YOMVX    , ONLY : VMOXM
 USE YOMRINC  , ONLY : LNEGHYP
 USE PTRFPB2  , ONLY : NFPVT0
 USE YOERAD   , ONLY : NRADFR
@@ -205,6 +205,8 @@ REAL_B :: ZGT1(NPROMA,NGT1+NFGPUA)
 REAL_B :: ZGT5(NPROMA,NG3D5*NFLEVG+NG2D5)
 REAL_B :: ZGTC(NPROMA,NGTC)
 REAL_B :: ZPARFP1(KDIM2FP1), ZPARFP2(NFPVT0)
+REAL_B :: ZVMX(NFLEVG)
+REAL_B :: ZGPNAUX(NGPTOTG), ZSTOBUF(NGPTOTMX)
 REAL_B ,ALLOCATABLE :: ZGPNH(:,:)
 
 REAL_B,DIMENSION(:,:),ALLOCATABLE :: ZUT,ZVT,ZTT,ZQT,ZZGP,ZGP
@@ -228,7 +230,7 @@ INTEGER_M :: IAC, IAT0, IAT1, IAT5, ICOR, IDIVT0, IDIVT1,&
              &ILT1M, ILT5, ILT5L, ILT5M, IMBUF, IMLAT, &
              &IMLATLAG, IMLATLAGR, INBPT, INDEX, INHD, &
              &INUL, IO3T0, IO3T0L, IO3T0M, IO3T1, IO3T1L, &
-             &IO3T1M, IO3T5, IO3T5L, IO3T5M, IOFF, IPCT, &
+             &IO3T1M, IO3T5, IO3T5L, IO3T5M, IOFF, IPCT, IPROC, &
              &IPTX, IQT0, IQT0L, IQT0M, IQT1, IQT1L, IQT1M, &
              &IQT5, IQT5L, IQT5M, IRAB3C, IRAB3N, IRAB4C, &
              &IRAB4N, IRAB6C, IRAB6N, IRAT1C, IRAT1N, IRAT2C, &
@@ -244,7 +246,7 @@ INTEGER_M :: IAC, IAT0, IAT1, IAT5, ICOR, IDIVT0, IDIVT1,&
              &ITT5, ITT5L, ITT5M, IUT0, IUT0L, IUT1, IUT1L, &
              &IUT5, IUT5L, IVORT0, IVORT1, IVORT5, IVT0, &
              &IVT0L, IVT1, IVT1L, IVT5, IVT5L, IVVELPP, &
-             &J, JGL, JLAT, JROF
+             &J, JGL, JLAT, JLEV, JROF
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LL2D, LLADNMI, LLDERR, LLDIAB, LLHFP, LLIOGPN, LLIORC, LLJGNR,&
@@ -561,9 +563,11 @@ IF (IMLAT <= NSLBR) THEN
       IF (.NOT.LL2D) THEN
         IF ((IENDROW >= NDGUNL.AND.ISTROW <= NDGUXL.AND.&
          &CDCONF(4:4) /= 'N').OR.&
-         &NCONF == 401.OR.(NCONF == 501.AND.CDCONF(4:4) /= 'N')&
+         &(CDCONF(4:4) /= 'N'.AND.(&
+         &NCONF == 401.OR.NCONF == 501&
          &.OR.NCONF == 601.OR.&
-         &(NCONF == 801.AND..NOT.L801TL)) THEN
+         &(NCONF == 801.AND..NOT.L801TL))) ) THEN
+          ZVMX(:)=-999999._JPRB
           CALL CPG(CDCONF(4:4),LLRETCFOU,LLWRTCFOU0,LLRETC&
            &,ISTROW,IENDROW,ISTROW,IENDROW,IOFF&
            &,IDUM,1,IDUM,KWORK&
@@ -606,7 +610,15 @@ IF (IMLAT <= NSLBR) THEN
            &,ZGTC(1,IRAT5C),ZGTC(1,IRAT1N)&
            &,ZGTC(1,IRAT2N),ZGTC(1,IRAT3N)&
            &,ZGTC(1,IRAT4N),ZGTC(1,IRAT5N)&
-           &,ZGTC(1,ICOR),ZGTC(1,IAC))
+           &,ZGTC(1,ICOR),ZGTC(1,IAC)&
+           &,ZVMX,ZGPNAUX,ZSTOBUF(IOFF))
+
+          IF(.NOT.LSLAG) THEN
+            IPROC=IMLAT+(1-NDGSA)
+            DO JLEV=1,NFLEVG
+              VMOXM(JLEV,IPROC)=MAX(VMOXM(JLEV,IPROC),ZVMX(JLEV))
+            ENDDO
+          ENDIF
 
 
           IF (LELAM.AND.LSLAG) THEN
@@ -706,9 +718,10 @@ IF (CDCONF(4:4) /= '0') THEN
       IF (.NOT.LL2D) THEN
         IF ((IENDROWL >= NDGUNL.AND.ISTROWL <= NDGUXL.AND.&
          &CDCONF(4:4) /= 'N').OR.&
-         &NCONF == 401.OR.(NCONF == 501.AND.CDCONF(4:4) /= 'N')&
+         &(CDCONF(4:4) /= 'N'.AND.(&
+         &NCONF == 401.OR.NCONF == 501&
          &.OR.NCONF == 601.OR.&
-         &(NCONF == 801.AND..NOT.L801TL))  THEN
+         &(NCONF == 801.AND..NOT.L801TL))) )  THEN
 
           LLDIAB= (LMPHYS.OR.LEPHYS) .AND. LAGPHY
           LLADNMI= CDCONF(4:4) == 'E' .OR. CDCONF(4:4) == 'F'
@@ -780,8 +793,8 @@ IF (CDCONF(5:5) /= '0') THEN
            &,ZGT0(1,ILT0  ),ZGT0(1,ILT0L ),ZGT0(1,ILT0M )&
            &,ZGT0(1,IIT0  ),ZGT0(1,IIT0L ),ZGT0(1,IIT0M )&
            &,ZGT0(1,ISPT0 ),ZGT0(1,ISPT0L),ZGT0(1,ISPT0M)&
-           &,ZGT0(1,ISVT0 ),ZGT0(1,IAT0  ),ZGT0(1,ISPD0 )&
-           &,ZGT0(1,ISVD0 )&
+           &,ZGT0(1,ISVT0 ),ZGT0(1,IAT0  ),ZGT0(1,IO3T0 )&
+           &,ZGT0(1,ISPD0 ),ZGT0(1,ISVD0 )&
            &,OROG(IOFF),RCORI(IOFF),OROGL(IOFF),OROGM(IOFF)&
            &,GM(IOFF)&
            &,ZGT1,IFLDSGT1)
@@ -801,14 +814,14 @@ IF (CDCONF(5:5) /= '0') THEN
              &,ZGT0(1,ILT0  ),ZGT0(1,ILT0L ),ZGT0(1,ILT0M )&
              &,ZGT0(1,IIT0  ),ZGT0(1,IIT0L ),ZGT0(1,IIT0M )&
              &,ZGT0(1,ISPT0 ),ZGT0(1,ISPT0L),ZGT0(1,ISPT0M)&
-             &,ZGT0(1,ISVT0 ),ZGT0(1,IAT0  ),ZGT0(1,ISPD0 )&
-             &,ZGT0(1,ISVD0 ),ZGT0(1,IEVT0 )&
+             &,ZGT0(1,ISVT0 ),ZGT0(1,IAT0  ),ZGT0(1,IO3T0 )&
+             &,ZGT0(1,ISPD0 ),ZGT0(1,ISVD0 ),ZGT0(1,IEVT0 )&
              &,OROG(IOFF)  ,RCORI(IOFF) ,GM(IOFF)&
              &,OROGL(IOFF) ,OROGM(IOFF)&
-             &,LFPMSLP,LFPORO,LFPGM ,LFPSP ,LFPFOL &
+             &,LFPMSLP,LFPORO,LFPGM ,LFPSP ,LFPLNSP,LFPFOL &
              &,LFPSU1 ,LFPSU2,LFPSU3,LFPSU4,LFPSU5,LFPWWS &
              &,NLEVUMOM,NLEVTEMP,NLEVGEOP,NLEVWIND,NLEVSHUM &
-             &,NLEVRHUM,NLEVSCVA,NLEVLWAT,NLEVSNOW,NLEVCLFR &
+             &,NLEVRHUM,NLEVSCVA,NLEVLWAT,NLEVSNOW,NLEVCLFR,NLEVO3MX &
              &,NLEVDIVE,NLEVPSI ,NLEVTETA,NLEVTHPW,NLEVVVEL &
              &,NLEVEPTH,NLEVABSV,NLEVSTDF,NLEVSHDF,NLEVPOTV &
              &,NLEVWEPV,NLEVUMOM,NLEVVORT,NLEVKHI ,NLEVPRES &
@@ -817,7 +830,7 @@ IF (CDCONF(5:5) /= '0') THEN
              &,NLEVUA11,NLEVUA12,NLEVUA13,NLEVUA14,NLEVUA15 &
              &,NLEVUA16,NLEVPDEP,NLEVVDIV,NLEVWVEL &
              &,NLVPUMOM,NLVPTEMP,NLVPGEOP,NLVPWIND,NLVPSHUM &
-             &,NLVPRHUM,NLVPSCVA,NLVPLWAT,NLVPSNOW,NLVPCLFR &
+             &,NLVPRHUM,NLVPSCVA,NLVPLWAT,NLVPSNOW,NLVPCLFR,NLVPO3MX &
              &,NLVPDIVE,NLVPPSI ,NLVPTETA,NLVPTHPW,NLVPVVEL &
              &,NLVPEPTH,NLVPABSV,NLVPSTDF,NLVPSHDF,NLVPPOTV &
              &,NLVPWEPV,NLVPVMOM,NLVPVORT,NLVPKHI ,NLVPPRES &
@@ -829,10 +842,10 @@ IF (CDCONF(5:5) /= '0') THEN
           ELSE
             IPCT=IMLATLAG
             CALL ENDVPOS(CDCONF(5:5),IPCT,&
-             &LFPMSLP,LFPORO,LFPGM,LFPSP,LFPFOL,&
+             &LFPMSLP,LFPORO,LFPGM,LFPSP,LFPLNSP,LFPFOL,&
              &LFPSU1,LFPSU2,LFPSU3,LFPSU4,LFPSU5,LFPWWS,&
              &NLEVUMOM,NLEVTEMP,NLEVGEOP,NLEVWIND,NLEVSHUM,&
-             &NLEVRHUM,NLEVSCVA,NLEVLWAT,NLEVSNOW,NLEVCLFR,&
+             &NLEVRHUM,NLEVSCVA,NLEVLWAT,NLEVSNOW,NLEVCLFR,NLEVO3MX,&
              &NLEVDIVE,NLEVPSI ,NLEVTETA,NLEVTHPW,NLEVVVEL,&
              &NLEVEPTH,NLEVABSV,NLEVSTDF,NLEVSHDF,NLEVPOTV,&
              &NLEVWEPV,NLEVUMOM,NLEVVORT,NLEVKHI ,NLEVPRES,&
@@ -841,7 +854,7 @@ IF (CDCONF(5:5) /= '0') THEN
              &NLEVUA11,NLEVUA12,NLEVUA13,NLEVUA14,NLEVUA15,&
              &NLEVUA16,NLEVPDEP,NLEVVDIV,NLEVWVEL,&
              &NLVPUMOM,NLVPTEMP,NLVPGEOP,NLVPWIND,NLVPSHUM,&
-             &NLVPRHUM,NLVPSCVA,NLVPLWAT,NLVPSNOW,NLVPCLFR,&
+             &NLVPRHUM,NLVPSCVA,NLVPLWAT,NLVPSNOW,NLVPCLFR,NLVPO3MX,&
              &NLVPDIVE,NLVPPSI ,NLVPTETA,NLVPTHPW,NLVPVVEL,&
              &NLVPEPTH,NLVPABSV,NLVPSTDF,NLVPSHDF,NLVPPOTV,&
              &NLVPWEPV,NLVPVMOM,NLVPVORT,NLVPKHI ,NLVPPRES,&
@@ -978,6 +991,11 @@ IF (LLJGNR) THEN
       IOFF=NSTAGP(NSLBCT(1,IMLATLAG))
       IF (CDCONF(6:6) == 'A' .OR. CDCONF(6:6) == 'B') THEN
         CALL ABOR1('SCAN2MSM: VEC2GP CONFIGURATION NOW IN SCAN2MTL')
+      ELSEIF (CDCONF(6:6) == 'S') THEN
+        CALL VEC2GPFE (ISTROWL,IENDROWL,IDUM,1 &
+         &,ZGT0(1,IVORT0),ZGT0(1,IDIVT0)&
+         &,ZGT0(1,ITT0),ZGT0(1,IQT0)&
+         &,ZGT0(1,IO3T0),ZGT0(1,ISPT0))
       ELSEIF (CDCONF(6:6) == 'Y') THEN
         CALL SUSEPFCE (ISTROWL,IENDROWL,IDUM,1,GM(IOFF),FGMWNE(IOFF))
       ELSEIF (CDCONF(6:6) == 'Z') THEN
@@ -1006,6 +1024,24 @@ IF (LLJGNR) THEN
          &,ZGT1(1,ITT1),ZGT1(1,IQT1)&
          &,ZGT1(1,IO3T1),ZGT1(1,ISVT1)&
          &,ZGT1(1,ISPT1))
+      ELSEIF (CDCONF(6:6) == 'P' .OR. CDCONF(6:6) == 'Q') THEN
+        CALL JBVCORG (CDCONF(6:6),ISTROWL,IENDROWL,IDUM &
+         &,GELAM(IOFF),GELAT(IOFF)&
+         &,ZGT0(1,IVORT0),ZGT0(1,IDIVT0)&
+         &,ZGT0(1,ITT0),ZGT0(1,IQT0)&
+         &,ZGT0(1,IO3T0),ZGT0(1,ISVT0)&
+         &,ZGT0(1,ISPT0)&
+         &,ZGT1(1,IVORT1),ZGT1(1,IDIVT1)&
+         &,ZGT1(1,ITT1),ZGT1(1,IQT1)&
+         &,ZGT1(1,IO3T1),ZGT1(1,ISVT1)&
+         &,ZGT1(1,ISPT1)) 
+      ELSEIF (CDCONF(6:6) == 'R') THEN
+        CALL SUJBWAVVC (ISTROWL,IENDROWL,IDUM &
+         &,GELAM(IOFF),GELAT(IOFF)&
+         &,ZGT0(1,IVORT0),ZGT0(1,IDIVT0)&
+         &,ZGT0(1,ITT0),ZGT0(1,IQT0)&
+         &,ZGT0(1,IO3T0),ZGT0(1,ISVT0)&
+         &,ZGT0(1,ISPT0))
       ELSE
         CALL ABOR1 ('SCAN2MSM: INVALID VALUE FOR CDCONF(6:6)')
       ENDIF

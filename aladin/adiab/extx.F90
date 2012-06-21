@@ -1,4 +1,4 @@
-SUBROUTINE EXTX(KGL1,KGL2,KSLB1,KFLDSLB1,KBFPSL1,SLB1)
+SUBROUTINE EXTX(KGL1,KGL2,KSLB1,KFLDSLB1,KBFPSL1,PSLB1)
 
 !**** *EXTX* - Extend fields in x-direction on the C+I boundary
 
@@ -13,7 +13,7 @@ SUBROUTINE EXTX(KGL1,KGL2,KSLB1,KFLDSLB1,KBFPSL1,SLB1)
 !                              KSLB1  : number of buffers for
 !                                       semi-lagrangian buffer 1.
 !                              KFLDSLB1 : number of fields in
-!                                         semi-lagrangian byffer 1.
+!                                         semi-lagrangian buffer 1.
 !                              KBFPSL1 : Pointer contained in each buffer.
 
 !        Implicit arguments :  none.
@@ -65,9 +65,13 @@ INTEGER_M :: KGL2
 INTEGER_M :: KSLB1
 
 
-
+!     DUMMY INTEGER ARRAYS
 INTEGER_M :: KBFPSL1(2,NDGL)
-REAL_B :: SLB1(NPROMA,KFLDSLB1,KSLB1)
+
+
+!     DUMMY REAL ARRAYS
+REAL_B :: PSLB1(NPROMA,KFLDSLB1,KSLB1)
+
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IB1, IPCT, ISTA, JGL
@@ -90,9 +94,9 @@ IB1=MFINDBUF(IPCT,KBFPSL1,KSLB1)
 
 DO JGL=KGL1,KGL2
   ISTA=NSTABUF(JGL)
-  SLB1(ISTA+NDLUNG-1,:,IB1)=SLB1(ISTA+NDLUNG,:,IB1)
-  SLB1(ISTA+NDLUXG+1,:,IB1)=SLB1(ISTA+NDLUXG,:,IB1)
-  SLB1(ISTA+NDLUXG+2,:,IB1)=SLB1(ISTA+NDLUXG,:,IB1)
+  PSLB1(ISTA+NDLUNG-1,:,IB1)=PSLB1(ISTA+NDLUNG,:,IB1)
+  PSLB1(ISTA+NDLUXG+1,:,IB1)=PSLB1(ISTA+NDLUXG,:,IB1)
+  PSLB1(ISTA+NDLUXG+2,:,IB1)=PSLB1(ISTA+NDLUXG,:,IB1)
 ENDDO
 
 !     ------------------------------------------------------------------

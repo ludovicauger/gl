@@ -50,9 +50,9 @@ USE YEMECAIN , ONLY : ECAIN
 IMPLICIT NONE
 
 !     ------------------------------------------------------------------
+INTEGER_M :: KDIM,KEIG
 REAL_B :: PVEIG(KDIM)
 REAL_B :: ZNORM
-INTEGER_M :: KDIM,KEIG
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLTWGRA

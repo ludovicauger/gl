@@ -98,6 +98,7 @@ SUBROUTINE ACQWLSRTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     Modifications.
 !     --------------
 !        97-08, introduce CDLOCK - J.M. Piriou.
+!        99-12, no evaporation under rain (if LSMOOTHB=.T.) - F. Bouyssel.
 
 !-----------------------------------------------------------------------
 
@@ -110,7 +111,7 @@ USE YOMCST   , ONLY : RG       ,RV       ,RCPD     ,RCPV     ,&
             &RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
             &RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
             &RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
-USE YOMSIMPHL, ONLY : LSMOOTHA
+USE YOMSIMPHL, ONLY : LSMOOTHA ,LSMOOTHB
 
 
 IMPLICIT NONE
@@ -406,14 +407,25 @@ DO JLEV=KTDIA,KLEV
       ZDQ5(JLON)=ZPQW5(JLON,JLEV)-PQ5(JLON,JLEV)
       ZDQ(JLON)=ZPQW(JLON,JLEV)-PQ(JLON,JLEV)
 
-      ZFPT5(JLON,JLEV)=MAX(_ZERO_ &
-       &,ZFPT5(JLON,JLEV-1)-ZPOID5(JLON,JLEV)&
-       &*ZDQ5(JLON))
-      IF ((ZFPT5(JLON,JLEV-1)-ZPOID5(JLON,JLEV)*ZDQ5(JLON)) > _ZERO_)THEN
-        ZFPT(JLON,JLEV)=ZFPT(JLON,JLEV-1)-ZPOID5(JLON,JLEV)&
-         &*ZDQ(JLON)-ZPOID(JLON,JLEV)*ZDQ5(JLON)
+      IF (LSMOOTHB) THEN
+        ZFPT5(JLON,JLEV)=ZFPT5(JLON,JLEV-1)+&
+         &MAX(_ZERO_,-ZPOID5(JLON,JLEV)*ZDQ5(JLON))
+        IF ((-ZPOID5(JLON,JLEV)*ZDQ5(JLON)) > _ZERO_) THEN
+          ZFPT(JLON,JLEV)=ZFPT(JLON,JLEV-1)-ZPOID5(JLON,JLEV)&
+           &*ZDQ(JLON)-ZPOID(JLON,JLEV)*ZDQ5(JLON)
+        ELSE
+          ZFPT(JLON,JLEV)=ZFPT(JLON,JLEV-1)
+        ENDIF
       ELSE
-        ZFPT(JLON,JLEV)=_ZERO_
+        ZFPT5(JLON,JLEV)=MAX(_ZERO_ &
+         &,ZFPT5(JLON,JLEV-1)-ZPOID5(JLON,JLEV)&
+         &*ZDQ5(JLON))
+        IF ((ZFPT5(JLON,JLEV-1)-ZPOID5(JLON,JLEV)*ZDQ5(JLON)) > _ZERO_)THEN
+          ZFPT(JLON,JLEV)=ZFPT(JLON,JLEV-1)-ZPOID5(JLON,JLEV)&
+           &*ZDQ(JLON)-ZPOID(JLON,JLEV)*ZDQ5(JLON)
+        ELSE
+          ZFPT(JLON,JLEV)=_ZERO_
+        ENDIF
       ENDIF
     ENDIF
   ENDDO

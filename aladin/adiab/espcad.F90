@@ -51,6 +51,7 @@ SUBROUTINE ESPCAD(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
 !        Modified : 98-11-21 R. El Khatib set BACK NCPLM, NPME as global adresses
 !        Modified : 99-04-20 C. Fischer recode a DM/SM transparent routine
 !                            and code non-hydrostatic first draft (not tested !)
+!        Modified : 99-11-10 C. Fischer debug NHS/AD
 
 !     ------------------------------------------------------------------
 
@@ -125,9 +126,12 @@ ISPCOL=KEND-KSTA+1
 IF (CDCONF == 'A') THEN
 
   ZDT=ABS(TDT)
+!$OMP PARALLEL&
+!$OMP&PRIVATE(JLEV,JSP,IN,IM,ISP,JVAR)
 
+!$OMP DO
 #ifdef SX4
-*vdir nodep
+!cdir nodep
 #endif
   DO JSP=KSTA,KEND
     IN=NVALUE(JSP+IOFF)
@@ -135,10 +139,12 @@ IF (CDCONF == 'A') THEN
     ISP=NPME(IM)+IN
     PSPSPG (JSP)=PSPSPG (JSP)/(_ONE_+ZDT*RDISPE(ISP))
   ENDDO
+!$OMP END DO
 
+!$OMP DO
   DO JLEV=1,NFLEVG
 #ifdef SX4
-*vdir nodep
+!cdir nodep
 #endif
     DO JSP=KSTA,KEND
       IN=NVALUE(JSP+IOFF)
@@ -163,13 +169,15 @@ IF (CDCONF == 'A') THEN
       ENDIF
     ENDDO
   ENDDO
+!$OMP END DO
 
 !*            3.1.1     SCALAR VARIABLES DIFFUSION
 
+!$OMP DO
   DO JVAR=1,NFPASS
     DO JLEV=1,NFLEVG
 #ifdef SX4
-*vdir nodep
+!cdir nodep
 #endif
       DO JSP=KSTA,KEND
         IN=NVALUE(JSP+IOFF)
@@ -180,6 +188,9 @@ IF (CDCONF == 'A') THEN
       ENDDO
     ENDDO
   ENDDO
+!$OMP END DO
+
+!$OMP END PARALLEL
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -254,7 +265,7 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I'.OR.&
   IF(LNHDYN) THEN
     DO JLEV=1,NFLEVG
 #ifdef SX4
-*vdir nodep
+!cdir nodep
 #endif
       DO JSP=KSTA,KEND
         ZST(JLEV,JSP)=ZST(JLEV,JSP)-ZBDT*PSPTG(JLEV,JSP)
@@ -262,7 +273,7 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I'.OR.&
       ENDDO
     ENDDO
 #ifdef SX4
-*vdir nodep
+!cdir nodep
 #endif
     DO JSP=KSTA,KEND
       ZSP(JSP)=ZSP(JSP)-ZBDT*PSPSPG(JSP)
@@ -271,14 +282,14 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I'.OR.&
   ELSE
     DO JLEV=1,NFLEVG
 #ifdef SX4
-*vdir nodep
+!cdir nodep
 #endif
       DO JSP=KSTA,KEND
         ZST(JLEV,JSP)=ZST(JLEV,JSP)-ZBDT*PSPTG(JLEV,JSP)*(RSTRET*RSTRET)
       ENDDO
     ENDDO
 #ifdef SX4
-*vdir nodep
+!cdir nodep
 #endif
     DO JSP=KSTA,KEND
       ZSP(JSP)=ZSP(JSP)-ZBDT*PSPSPG(JSP)*(RSTRET*RSTRET)
@@ -288,20 +299,22 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I'.OR.&
 !*       1.2  Solve Helmholtz equation
 
   IF(LNHDYN) THEN
-    DO JLEV=1,NFLEVG
-#ifdef SX4
-*vdir nodep
-#endif
-      DO JSP=KSTA,KEND
-        ZWORK(JLEV,JSP)=ZWORK(JLEV,JSP)+PSPDIVG(JLEV,JSP)*RSTRET*RSTRET
-      ENDDO
-    ENDDO
 
     CALL SIPTPAD(1,NFLEVG,ZWORK,PSPSVDG,ZSNHP,ZST,ZSP,ISPCOL)
 
     DO JLEV=1,NFLEVG
 #ifdef SX4
-*vdir nodep
+!cdir nodep
+#endif
+      DO JSP=KSTA,KEND
+        PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP)+ZWORK(JLEV,JSP)*RSTRET*RSTRET
+        ZWORK(JLEV,JSP)=_ZERO_
+      ENDDO
+    ENDDO
+
+    DO JLEV=1,NFLEVG
+#ifdef SX4
+!cdir nodep
 #endif
       DO JSP=KSTA,KEND
         IN=NVALUE(JSP+IOFF)
@@ -310,14 +323,13 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I'.OR.&
         ZSRHS(JLEV,JSP)=ZSRHS(JLEV,JSP)+&
          &PSPDIVG(JLEV,JSP) /&
          &(_ONE_- ZBTCM*RLEPDIM(ISP))
+        PSPDIVG(JLEV,JSP)=_ZERO_
       ENDDO
     ENDDO
 
-    ZWORK(:,:)=_ZERO_
-
     DO JLEV=1,NFLEVG
 #ifdef SX4
-*vdir nodep
+!cdir nodep
 #endif
       DO JSP=KSTA,KEND
         IN=NVALUE(JSP+IOFF)
@@ -325,13 +337,17 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I'.OR.&
         ISP=NPME(IM)+IN
         PSPSVDG(JLEV,JSP)=PSPSVDG(JLEV,JSP)+ZSRHS(JLEV,JSP)&
          &*RD*ZCC*SITR*ZBDT*ZBDT*RLEPDIM(ISP)
-        ZWORK(JLEV,JSP)=ZWORK(JLEV,JSP)+ZSRHS(JLEV,JSP)&
+        ZWORK(JLEV,JSP)=ZWORK(JLEV,JSP)-ZSRHS(JLEV,JSP)&
          &*SITR*ZBDT*ZBDT*RLEPDIM(ISP)
         ZR1D(JLEV,JSP)=ZR1D(JLEV,JSP)+ZSRHS(JLEV,JSP)
+        ZSRHS(JLEV,JSP)=_ZERO_
       ENDDO
     ENDDO
 
     CALL SIGAMAD(1,NFLEVG,ZWORK,PSPSVDG,ZSP,ISPCOL)
+    DO JSP=KSTA,KEND
+      ZSP(JSP) = _ZERO_
+    ENDDO
 
   ELSE
 
@@ -357,12 +373,18 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I'.OR.&
     ENDIF
   ENDDO
 
+  IF(LNHDYN) THEN
+    PSPSVDG(:,:)=_ZERO_
+  ELSE
+    PSPDIVG(:,:)=_ZERO_
+  ENDIF
+
 !*      1.1  Computes right-hand side of Helmholtz equation
 
   IF(LNHDYN) THEN
     DO JLEV=1,NFLEVG
 #ifdef SX4
-*vdir nodep
+!cdir nodep
 #endif
       DO JSP=KSTA,KEND
         ZWORK(JLEV,JSP)=ZWORK(JLEV,JSP)-ZSRHS(JLEV,JSP)*ZBTCMH
@@ -372,7 +394,7 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I'.OR.&
     ENDDO
     DO JLEV=1,NFLEVG
 #ifdef SX4
-*vdir nodep
+!cdir nodep
 #endif
       DO JSP=KSTA,KEND
         IN=NVALUE(JSP+IOFF)
@@ -381,6 +403,7 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I'.OR.&
         ZWORK(JLEV,JSP)=ZWORK(JLEV,JSP)*RCVD*ZRRT
         ZR2D(JLEV,JSP)=ZR2D(JLEV,JSP)+ZSVED(JLEV,JSP)*&
          &(_ONE_-ZBTCM*RLEPDIM(ISP))
+        ZSVED(JLEV,JSP)=_ZERO_
       ENDDO
     ENDDO
     CALL SEVEAD (1,NFLEVG,ZST,ZWORK,ISPCOL)
@@ -388,25 +411,27 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I'.OR.&
     CALL SEVEAD (1,NFLEVG,ZR1D,ZSRHS,ISPCOL)
     DO JLEV=1,NFLEVG
 #ifdef SX4
-*vdir nodep
+!cdir nodep
 #endif
       DO JSP=KSTA,KEND
         PSPSVDG(JLEV,JSP)=PSPSVDG(JLEV,JSP)+ZR2D(JLEV,JSP)
         ZSVED(JLEV,JSP)=ZSVED(JLEV,JSP)-ZR2D(JLEV,JSP)*ZBDT
         ZSDIV(JLEV,JSP)=ZSDIV(JLEV,JSP)+ZR1D(JLEV,JSP)
+        ZR2D(JLEV,JSP)=_ZERO_
+        ZR1D(JLEV,JSP)=_ZERO_
       ENDDO
     ENDDO
   ENDIF
 
   DO JLEV=1,NFLEVG
 #ifdef SX4
-*vdir nodep
+!cdir nodep
 #endif
     DO JSP=KSTA,KEND
       IN=NVALUE(JSP+IOFF)
       IM=MVALUE(JSP+IOFF)
       ISP=NPME(IM)+IN
-      PSPDIVG(JLEV,JSP)=ZSDIV(JLEV,JSP)
+      PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP)+ZSDIV(JLEV,JSP)
       ZSDIV(JLEV,JSP)=-ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
     ENDDO
   ENDDO

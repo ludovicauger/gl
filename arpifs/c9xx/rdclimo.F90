@@ -71,6 +71,7 @@ USE YOMFPG   , ONLY : NFPRGRI  ,LFPOSBUF
 !    R. El Khatib : 98-10-16 : LDMASK (for DM efficiency) ; LFPOSBUF
 !    R. El Khatib : 98-12-31 use INI1WRFP
 !    R. El Khatib : 99-07-20 use OPENFPFA + SUPPDATE + INI3WRFP
+!    R. El Khatib : 99-12-27 remove IPTR0 from INI1WRFP
 !     ------------------------------------------------------------------
 #endif
 
@@ -85,7 +86,7 @@ REAL_B, INTENT(OUT) :: PFIELDE(KGPE,KFIELDS)
 
 
 ! IULFP    : logical unit number of output files
-! IPTR0    : pointer of each subdomain in the general output array
+! IPTR     : pointer of each subdomain in the general output array
 ! ZREAL    : field read on a file ARPEGE(/ALADIN), 
 !            including poles(/possible extension zone)
 ! CLLEC    : name of the frame of an output climate file
@@ -100,11 +101,11 @@ CHARACTER*(15+JPOSLEN) CLFPFN(NFPDOM)
 CHARACTER CLCONF*1
 
 LOGICAL LLCOSP
-INTEGER_M :: IPTR0(NFPDOM)
+INTEGER_M :: IPTR(NFPDOM)
 
 !     Useless :
 LOGICAL LLDYN
-INTEGER_M :: IPTR(NFPDOM), IREC(NFPDOM), ISIZEG(NFPDOM), ISIZPK(NFPDOM)
+INTEGER_M :: IREC(NFPDOM), ISIZEG(NFPDOM), ISIZPK(NFPDOM)
 INTEGER_M :: IFIELDST, IBARP
 
 !     LOCAL INTEGER SCALARS
@@ -121,7 +122,7 @@ LOGICAL :: LLFICP
 
 LLCOSP=.FALSE.
 CLCONF='0'
-CALL INI1WRFP(CLCONF,LLCOSP,IFIELDST,IPTR,IREC,LLDYN,ISIZEG,ISIZPK,IPTR0)
+CALL INI1WRFP(CLCONF,LLCOSP,IFIELDST,IPTR,IREC,LLDYN,ISIZEG,ISIZPK)
 
 IFPCT0=-9
 CALL INI3WRFP(CLFPFN,CLLEC,IULFP,IBARP,IFPCT0)
@@ -196,7 +197,7 @@ DO JD=1,NFPDOM
       ISTAE=0
       DO JFPGL=1,IXLAT
         DO JFPLON=1,IXLON
-          PFIELD(ISTCI+JFPLON+IPTR0(JD)-1,JFLD)=ZREAL(ISTAE+JFPLON)
+          PFIELD(ISTCI+JFPLON+IPTR(JD)-1,JFLD)=ZREAL(ISTAE+JFPLON)
         ENDDO
         ISTAE=ISTAE+NLON(JD)
         ISTCI=ISTCI+IXLON

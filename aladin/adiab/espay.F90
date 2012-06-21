@@ -121,7 +121,7 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I' .OR. CDCONF == 'Y') THEN
             SPEVELT1(JA+JB)=&
              &SIGN(_ONE_,TDT)*(ZGPT(JA+JB)-ZSPGPT3(JA+JB))*XKCOEF(IN)
             ZEVITER (JA+JB)=ZBDT*(SPEVELT1(JA+JB)-&
-             &2*SPEVELT0(JA+JB)+SPEVELT9(JA+JB))
+             &_TWO_*SPEVELT0(JA+JB)+SPEVELT9(JA+JB))
           ENDDO
           JA=JA+4
         ENDDO

@@ -1,4 +1,4 @@
-SUBROUTINE ESC2XD(KGL1,KGL2,LDDERR,PU,PV,PHV,PSV,PSP,PUL,PVL,PHVL,PSVL,PSPL)
+SUBROUTINE ESC2XD(KGL1,KGL2,LDDERR,PU,PV,PHV,PSV,PSP,PUL,PVL,PHVL,PSVL,PSPL,KFFIELDS)
 
 !**** *ESC2XD* - East-west derivatives
 
@@ -22,6 +22,7 @@ SUBROUTINE ESC2XD(KGL1,KGL2,LDDERR,PU,PV,PHV,PSV,PSP,PUL,PVL,PHVL,PSVL,PSPL)
 !                              PSV    - passive scalar variables (input)
 !                              PSP    - surface pressure variable (input)
 !                              ...L   - east/west deirivatives  (output)
+!                              KFFIELDS -  dimension for max number of fields
 
 !        Implicit arguments :  EXWN (YEMGEO) : (2*PI)/OLX
 !        --------------------
@@ -44,6 +45,7 @@ SUBROUTINE ESC2XD(KGL1,KGL2,LDDERR,PU,PV,PHV,PSV,PSP,PUL,PVL,PHVL,PSVL,PSPL)
 !     --------------
 !        Original : 93-03-15
 !        Checked  : 95-06-06  F90-LD
+!        Modified : 99-11-09  P. Le Moigne reordering of arrays
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -61,24 +63,25 @@ IMPLICIT NONE
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KGL1
 INTEGER_M :: KGL2
+INTEGER_M :: KFFIELDS
 
 !     DUMMY LOGICAL SCALARS
 LOGICAL LDDERR
 
 
-REAL_B :: PU  (NPROMAG,NFLEVL)
-REAL_B :: PV  (NPROMAG,NFLEVL)
-REAL_B :: PSV (NPROMAG,NFLEVL,NFPASS)
-REAL_B :: PHV (NPROMAG,NFLEVL,NFTHER)
-REAL_B :: PSP (NPROMAG)
-REAL_B :: PUL (NPROMAG,NFLEVL)
-REAL_B :: PVL (NPROMAG,NFLEVL)
-REAL_B :: PSVL(NPROMAG,NFLEVL,NFPASS)
-REAL_B :: PHVL(NPROMAG,NFLEVL,NFTHER)
-REAL_B :: PSPL(NPROMAG)
+REAL_B :: PU  (KFFIELDS,NPROMAG)
+REAL_B :: PV  (KFFIELDS,NPROMAG)
+REAL_B :: PSV (KFFIELDS,NPROMAG)
+REAL_B :: PHV (KFFIELDS,NPROMAG)
+REAL_B :: PSP (KFFIELDS,NPROMAG)
+REAL_B :: PUL (KFFIELDS,NPROMAG)
+REAL_B :: PVL (KFFIELDS,NPROMAG)
+REAL_B :: PSVL(KFFIELDS,NPROMAG)
+REAL_B :: PHVL(KFFIELDS,NPROMAG)
+REAL_B :: PSPL(KFFIELDS,NPROMAG)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IFTHER, II, IR, JGL, JLEV, JM, JV
+INTEGER_M :: IFTHER, II, IR, JGL, JLEV, JM
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZIM
@@ -90,7 +93,7 @@ REAL_B :: ZIM
 !              ---------------------
 
 
-
+!$OMP PARALLEL DO PRIVATE(JGL,JLEV,JLON,IFTHER,JM,IR,II)
 DO JGL=KGL1,KGL2
 
   IF (LUVDER.AND.LDDERR) THEN
@@ -99,15 +102,13 @@ DO JGL=KGL1,KGL2
 !        -----------------
 
 
-    DO JLEV=1,NFLEVL
-      DO JM=0,NMEN(JGL)
-        IR  = NSTABUF(JGL)+2*JM+1
-        II  = IR+1
-        ZIM = REAL(JM,JPRB)*EXWN
-        PUL(IR,JLEV) = -PU(II,JLEV)*ZIM
-        PUL(II,JLEV) =  PU(IR,JLEV)*ZIM
-        PVL(IR,JLEV) = -PV(II,JLEV)*ZIM
-        PVL(II,JLEV) =  PV(IR,JLEV)*ZIM
+    DO JM=0,NMEN(JGL)
+      IR  = NSTABUF(JGL)+2*JM+1
+      II  = IR+1
+      ZIM = REAL(JM,JPRB)*EXWN
+      DO JLEV=1,NFLEVL*2
+        PUL(JLEV,IR) = -PU(JLEV,II)*ZIM
+        PUL(JLEV,II) =  PU(JLEV,IR)*ZIM
       ENDDO
     ENDDO
   ENDIF
@@ -122,23 +123,21 @@ DO JGL=KGL1,KGL2
       IR  = NSTABUF(JGL)+2*JM+1
       II  = IR+1
       ZIM = REAL(JM,JPRB)*EXWN
-      PSPL(IR) = -PSP(II)*ZIM
-      PSPL(II) =  PSP(IR)*ZIM
+      PSPL(1,IR) = -PSP(1,II)*ZIM
+      PSPL(1,II) =  PSP(1,IR)*ZIM
     ENDDO
 
 !*       1.3   PASSIV SCALAR VARIABLES.
 !        ------------------------------
 
 
-    DO JV=1,NFPASS
-      DO JLEV=1,NFLEVL
-        DO JM=0,NMEN(JGL)
-          IR  = NSTABUF(JGL)+2*JM+1
-          II  = IR+1
-          ZIM = REAL(JM,JPRB)*EXWN
-          PSVL(IR,JLEV,JV) = -PSV(II,JLEV,JV)*ZIM
-          PSVL(II,JLEV,JV) =  PSV(IR,JLEV,JV)*ZIM
-        ENDDO
+    DO JM=0,NMEN(JGL)
+      IR  = NSTABUF(JGL)+2*JM+1
+      II  = IR+1
+      ZIM = REAL(JM,JPRB)*EXWN
+      DO JLEV=1,NFLEVL*NFPASS
+        PSVL(JLEV,IR) = -PSV(JLEV,II)*ZIM
+        PSVL(JLEV,II) =  PSV(JLEV,IR)*ZIM
       ENDDO
     ENDDO
 
@@ -151,15 +150,14 @@ DO JGL=KGL1,KGL2
     ELSE
       IFTHER=MIN(1,NFTHER)
     ENDIF
-    DO JV=1,IFTHER
-      DO JLEV=1,NFLEVL
-        DO JM=0,NMEN(JGL)
-          IR  = NSTABUF(JGL)+2*JM+1
-          II  = IR+1
-          ZIM = REAL(JM,JPRB)*EXWN
-          PHVL(IR,JLEV,JV) = -PHV(II,JLEV,JV)*ZIM
-          PHVL(II,JLEV,JV) =  PHV(IR,JLEV,JV)*ZIM
-        ENDDO
+
+    DO JM=0,NMEN(JGL)
+      IR  = NSTABUF(JGL)+2*JM+1
+      II  = IR+1
+      ZIM = REAL(JM,JPRB)*EXWN
+      DO JLEV=1,NFLEVL*IFTHER
+        PHVL(JLEV,IR) = -PHV(JLEV,II)*ZIM
+        PHVL(JLEV,II) =  PHV(JLEV,IR)*ZIM
       ENDDO
     ENDDO
   ENDIF
@@ -167,7 +165,7 @@ DO JGL=KGL1,KGL2
 !*       1.5   END OF MAIN LOOP OVER LATITUDES
 !        -------------------------------------
 ENDDO
-
+!$OMP END PARALLEL DO
 !     ------------------------------------------------------------------
 
 RETURN

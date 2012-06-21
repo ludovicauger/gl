@@ -1,4 +1,4 @@
-SUBROUTINE SUECUV(PGM)
+SUBROUTINE SUECUV
 
 !**** *SUECUV * - initialize the curvature terms for the CPG
 
@@ -42,6 +42,8 @@ SUBROUTINE SUECUV(PGM)
 !        Modified : 97-07-10  P. Le Moigne compute gaussian weights
 !        Modified : 98-02-26  D. Giard (E923)
 !        Modified : 98-07-22 P. Le Moigne (use NDSUR1 for extra longitudes)
+!        Modified : 99-11-28 G. Radnoti (cleaning), no need of DM-global treatment 
+!        Modified : 00-02-02 D. Giard (cleaning for e923)
 !     ------------------------------------------------------------------
 
 
@@ -50,31 +52,24 @@ SUBROUTINE SUECUV(PGM)
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LMESSP   ,LOUTPUT  ,NCONF
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDGENL   ,&
-            &NDLSUR   ,NDLSM    ,NSEFRE   ,NDSUR1
+            &NDLSUR   ,NDLSM    ,NSPEC2   , NDLON,  NDSUR1
 USE YOMLEG   , ONLY : RW       ,RSQM2
-USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOENG   ,NSTAGP   ,NBDYSZG
+USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOENG   ,NSTAGP   ,NBDYSZ
 USE YEMGEO   , ONLY : LMAP
 USE YOMGC    , ONLY : GM       ,GAW
 USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF
-USE YOMMCC   , ONLY : N923     ,LMCC11   ,LN923
-USE YOMCLA   , ONLY : LKEYF
 
 
 IMPLICIT NONE
 
 
 
-REAL_B :: ZRM(NBDYSZG),ZRMDX(NBDYSZG),ZRMDY(NBDYSZG)
-REAL_B :: ZSPM(NSEFRE),ZSPMDX(NSEFRE),ZSPMDY(NSEFRE)
-REAL_B :: PGM (0:NDLSUR,NDGSAG:NDGENG)
-REAL_B :: ZRATATH (0:NDLSM,NDGSAG:NDGENG)
-REAL_B :: ZRATATX (0:NDLSM,NDGSAG:NDGENG)
+REAL_B :: ZRM(NBDYSZ),ZRMDX(NBDYSZ),ZRMDY(NBDYSZ)
+REAL_B :: ZSPM(NSPEC2),ZSPMDX(NSPEC2),ZSPMDY(NSPEC2)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IENDLAT, IENDLON, IGLG, IROF, ISTLAT, ISTLON, JGL, JLON
-
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LL923
 
 
 !     ------------------------------------------------------------------
@@ -85,35 +80,21 @@ LOGICAL :: LL923
 
 !    Just to prevent from aborting in spectral transforms in 923
 
-LL923= (LMCC11.OR.(LN923.AND.N923 == 1)) .AND. LKEYF
-
-IF (NCONF /= 923.OR. LL923) THEN
-  ZRM(:)=_ZERO_
+IF (NCONF /= 923) THEN
+  ZRM(:)=GM(:)
   IROF=1
-  DO JGL=NDGSAG,NDGENG
-    DO JLON=0,NDLSM
-      ZRM(IROF)=PGM(JLON,JGL)
-      IROF=IROF+1
-    ENDDO
-  ENDDO
-
-!    This is one case where we need to call ESPEREESM and EREESPESM
-!    both with LMESSP = false and true.
-
-  CALL EREESPESM(1,1,ZSPM,ZRM)
+  CALL EREESPE(1,1,ZSPM,ZRM)
   CALL ESPDXDY(1,1,ZSPM,ZSPMDX,ZSPMDY)
-  CALL ESPEREESM(1,1,ZSPMDX,ZRMDX)
-  CALL ESPEREESM(1,1,ZSPMDY,ZRMDY)
+  RATATX=_ZERO_
+  RATATH=_ZERO_
+  CALL ESPEREE(1,1,ZSPMDX,RATATX)
+  CALL ESPEREE(1,1,ZSPMDY,RATATH)
 ENDIF
 !     ------------------------------------------------------------------
 
 !*       2.    Initialize RSQM2,RATATH, RATATHX, RW
 !              ------------------------------------
 
-RATATX=_ZERO_
-RATATH=_ZERO_
-ZRATATX=_ZERO_
-ZRATATH=_ZERO_
 
 
 !     REMARK:   RW, RSQM2      COME FROM YOMLEG
@@ -123,27 +104,17 @@ DO JGL=1,NDGLG
   RW(JGL)=_ONE_/REAL(NDGLG,JPRB)
 ENDDO
 
-IF (NCONF /= 923.OR. LL923) THEN
-  IROF=1
-  DO JGL=NDGSAG,NDGENG
-    IF (LMAP) THEN
-      DO JLON=1,NLOENG(JGL)
-        IROF=IROF+1
-        ZRATATH(JLON,JGL)= _TWO_*ZRMDY(IROF)
-        ZRATATX(JLON,JGL)=-_TWO_*ZRMDX(IROF)
-      ENDDO
-      IROF=IROF+NDSUR1
-    ELSE
-      DO JLON=1,NLOENG(JGL)
-        ZRATATH(JLON,JGL)=_ZERO_
-        ZRATATX(JLON,JGL)=_ZERO_
-      ENDDO
-    ENDIF
-  ENDDO
+IF (NCONF /= 923) THEN
+  IF (LMAP) THEN
+    DO JLON=1,NBDYSZ
+      RATATH(JLON)= _TWO_*RATATH(JLON)
+      RATATX(JLON)=-_TWO_*RATATX(JLON)
+    ENDDO
+  ELSE
+      RATATH=_ZERO_
+      RATATX=_ZERO_
+  ENDIF
 ENDIF
-
-
-!     Redefine GM,RATATH, RATATX
 
 IF (LMESSP) THEN
   ISTLAT=1
@@ -166,9 +137,6 @@ DO JGL=ISTLAT,IENDLAT
     IENDLON=NDLSM
   ENDIF
   DO JLON=ISTLON,IENDLON
-    GM(IROF)=PGM(JLON,IGLG)
-    RATATH(IROF)=ZRATATH(JLON,IGLG)
-    RATATX(IROF)=ZRATATX(JLON,IGLG)
     RSQM2 (IROF)=_ONE_
     GAW(IROF)=RW(IGLG)/REAL(NLOENG(IGLG),JPRB)
     IROF=IROF+1

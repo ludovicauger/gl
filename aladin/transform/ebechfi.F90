@@ -1,4 +1,4 @@
-SUBROUTINE EBECHFI(PPEPHI,PEPHI)
+SUBROUTINE EBECHFI(PPEPHI,PEPHI) 
 !****--------------------------------------------------------------------------
 !****   EBECHFI : A BELL SHAPE FILTER (LISSAGE SUR L'HORIZONTALE)
 !****   -------
@@ -12,7 +12,7 @@ SUBROUTINE EBECHFI(PPEPHI,PEPHI)
 
 !  ROUTINE APPELANTE :    *CAISSE*
 !  -----------------
-!  SOUS-PROGRAMME APPELE :  EREESPESM, ESPEREESM
+!  SOUS-PROGRAMME APPELE :  EREESPE
 !  ---------------------
 !  ARGUMENT D'ENTREE :
 !  -----------------
@@ -63,7 +63,7 @@ REAL_B :: ZARG, ZRBELL, ZTLUM
 
 !******  passing from grid point space to spectral space
 
-CALL EREESPESM(NFLSUR,NFLEVG,ZZSPEC,PPEPHI)
+CALL EREESPE(NFLSUR,NFLEVG,ZZSPEC,PPEPHI)
 
 !******  Multiply by gaussian fonction to tronc the spectre
 
@@ -87,7 +87,7 @@ ENDDO
 
 !******  return to grid point space
 
-CALL ESPEREESM(NFLSUR,NFLEVG,ZZSPEC,PPEPHI)
+CALL ESPEREE(NFLSUR,NFLEVG,ZZSPEC,PPEPHI)
 
 DO JN = 1 , NFLEVG
   DO JPG = 1 , NBDYSZ

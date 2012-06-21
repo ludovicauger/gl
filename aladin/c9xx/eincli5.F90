@@ -5,12 +5,12 @@ SUBROUTINE EINCLI5
 
 USE YOMGEM   , ONLY : NSTAGP
 USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NTPMER   ,&
-            &NTPGLA   ,ELONSW   ,ELATSW   ,EDLON    ,EDLAT    ,&
-            &SMASK    ,SMANQ    ,SVEG     ,SFCZ0    ,STHER    ,&
-            &SALBN    ,SALBX    ,SALBG    ,SEMIN    ,SEMIX    ,&
-            &SEMIG    ,SDEPN    ,SDEPX    ,SARGN    ,SARGX    ,&
-            &SSABN    ,SSABX    ,SRSMN    ,SRSMX    ,SZZ0U    ,&
-            &SZZ0D
+           &NTPGLA   ,NTPLAC   ,NPINT    ,ELONSW   ,ELATSW   ,&
+           &EDLON    ,EDLAT    ,SMASK    ,SMANQ    ,SVEG     ,&
+           &SFCZ0    ,STHER    ,SALBN    ,SALBX    ,SALBG    ,&
+           &SEMIN    ,SEMIX    ,SEMIG    ,SDEPN    ,SDEPX    ,&
+           &SARGN    ,SARGX    ,SSABN    ,SSABX    ,SRSMN    ,&
+           &SRSMX    ,SZZ0U    ,SZZ0D
 USE YOMCST   , ONLY : RPI      ,RG
 USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
 USE YOMGC    , ONLY : GELAM    ,GELAT
@@ -91,12 +91,11 @@ USE YOMLUN   , ONLY : NULOUT
 !     EXTERNALS
 !     ---------
 !     ABOR1
-!     EBIEN
 !     CCHIEN
-!     ECHK923
-!     EBIEN
 !     ELECI
-!     FA-LFI package (FAITOU,LFILAF,FAIRME)
+!     EBICLI (previously EBIEN)
+!     ECHK923
+!     FA-LFI package (FAITOU,LFILAF,FACILE,FAIRME)
 
 !     AUTHORS
 !     -------
@@ -112,6 +111,8 @@ USE YOMLUN   , ONLY : NULOUT
 !     P. Le Moigne 98-05-14 : new way of reading binary data.
 !     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to
 !                     the new EBICLI subroutine for biperiodicisation & writing
+!     D. Giard 99-12-15 control of smoothing using NPINT
+!     D. Giard 99-12-21 more surface types allowed
 
 #endif
 
@@ -128,7 +129,7 @@ INTEGER_M :: JPTYVE
 !     LOCAL REAL PARAMETERS
 REAL_B :: PONDER
 
-PARAMETER (PONDER=.25_JPRB,JPTYVE=4)
+PARAMETER (PONDER=.25_JPRB,JPTYVE=5)
 
 !------------------------------------------------------------------------
 ! INCLUDES
@@ -193,7 +194,7 @@ REAL_B :: ZALS, ZALV, ZALVO, ZARG, ZCV, ZD, ZDLA, ZDLO,&
           &ZITPN, ZLAI, ZLAT, ZLON, ZLSR, ZMSK, ZPTL, &
           &ZRSM, ZSAB, ZSUM, ZURB, ZURBO, ZVEG, ZVEGO, &
           &ZVGX, ZVGXO, ZW1, ZW2, ZZ0R, ZZ0V, ZZ0VO, &
-          &ZZARG, ZZDL, ZZSAB
+          &ZZARG, ZZDL, ZZSAB, ZLISSE
 
 
 !------------------------------------------------------------------------
@@ -213,6 +214,7 @@ ITFING=IXFING*IYFING
 ZCV= 180._JPRB/RPI
 ZEPS= 1.E-10_JPRB
 ZFZ0= SFCZ0*RG
+ZLISSE= _ONE_/REAL(NPINT,JPRB)
 
 !     1.2 Type of data files
 
@@ -410,7 +412,7 @@ IF (LLDPR.AND..NOT.LLITP) WRITE(NULOUT,'('' CAUTION :'',&
   &'' ROOT DEPTH MODIFIED BY EINCLI5 BUT NOT VEGETATION TYPE'')')
 
 IF (.NOT.(LLALS.OR.LLEMI.OR.LLARG.OR.LLDPS.OR.LLITP.OR.&
-          &LLVEG.OR.LLLAI.OR.LLZ0V.OR.LLALV.OR.LLDPR))&
+         &LLVEG.OR.LLLAI.OR.LLZ0V.OR.LLALV.OR.LLDPR))&
   &CALL ABOR1('ERROR IN EINCLI5 : NO FIELDS TO MODIFY !')
 
 !     2.3 Read and check the mask (missing)
@@ -437,8 +439,7 @@ ENDIF
 CLOSE(10)
 DO JJ=1,NDATY
   DO J=1,NDATX
-    IF ((ZMSK0(J,JJ) > SMANQ) .AND. (ABS(ZMSK0(J,JJ)-&
-     &_ONE_) > ZEPS))&
+    IF ((ZMSK0(J,JJ) > SMANQ) .AND. (ABS(ZMSK0(J,JJ)-_ONE_) > ZEPS))&
      &CALL ABOR1(' ERROR IN EINCLI5 : UNEXPECTED MASK VALUE !')
   ENDDO
 ENDDO
@@ -643,7 +644,7 @@ IF (LIEEE) THEN
 ENDIF
 
 IC= IALS + IEMI + IARG + ISAB + IDPS + IITP + IVGX &
-  &+ IVEG + ILAI + IRSM + IZ0V + IALV + IDPR
+ &+ IVEG + ILAI + IRSM + IZ0V + IALV + IDPR
 
 !     ------------------------------------------------------------------
 
@@ -664,7 +665,7 @@ INIV=0
 LLCOSP=.FALSE.
 
 CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
-            &IMES,IARP,IARI,CLNOMC)
+           &IMES,IARP,IARI,CLNOMC)
 CALL CCHIEN(CLNOMC,INUM,IINF)
 
 CALL ELECI(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZITM1,NULOUT)
@@ -711,14 +712,18 @@ DO JJ=1,IYFING
 !  Check the position of the point relative to the dataset and define the
 !  interpolation box if required. Only points inside the domain or close to
 !  its boundary are considered here.
-!C   ILAT/ILON : latitude/longitude of the nearest point in the input grid
-!C   IDLA/IDLO : latitude/longitude radius of the box
-!C   I1LA/I2LA/I1LO/I2LO : north/south/west/east edges of the box
+!   ILAT/ILON : latitude/longitude of the nearest point in the input grid
+!   IDLA/IDLO : latitude/longitude radius of the box
+!   I1LA/I2LA/I1LO/I2LO : north/south/west/east edges of the box
+!  The size of the box inside which input data are considered and averaged 
+!  is by default twice the model mesh-size if each direction. This can be 
+!  reduced (to keep sharp gradients) by increasing the namelist variable 
+!  NPINT (1 by default), i.e. decreasing ZLISSE.
 
-!C  Check the latitude
+!  Check the latitude
     ZLAT= GELAT(J+NSTAGP(JJ))*ZCV
     ILAT= NINT(_HALF_+(ZLAT-ELATSW)/EDLAT)
-! Latitude mesh size evaluation (including projected grids) (in degrees):
+!  Latitude mesh size evaluation (including projected grids) (in degrees):
     IF (JJ < IYFING.AND.JJ > 1) THEN
       ZZDL= (GELAT(J+NSTAGP(JJ+1))-GELAT(J+NSTAGP(JJ-1)))*ZCV/_TWO_
     ELSEIF(JJ < IYFING) THEN
@@ -726,36 +731,37 @@ DO JJ=1,IYFING
     ELSE
       ZZDL= (GELAT(J+NSTAGP(JJ))-GELAT(J+NSTAGP(JJ-1)))*ZCV
     ENDIF
-    ZDLA= ZZDL/EDLAT
+    ZDLA= ZLISSE*ZZDL/EDLAT
     IDLA= INT(ZDLA)
     IF (ILAT < (1-IDLA) .OR. ILAT > (NDATY+IDLA)) GO TO 410
     I1LA= MAX(1    ,ILAT-IDLA)
     I2LA= MIN(NDATY,ILAT+IDLA)
-!C  Check the longitude
+!  Check the longitude
     ZLON= GELAM(J+NSTAGP(JJ))*ZCV
     ZZDL=MOD(ZLON-ELONSW,360._JPRB)
-    if (ZZDL < 0) ZZDL=ZZDL+360._JPRB
+    IF (ZZDL < 0) ZZDL=ZZDL+360._JPRB
     ILON= NINT(_HALF_+(ZZDL)/EDLON)
 
-    if (ILON <= _ZERO_.OR.ILON > NDATX) GOTO 410
-! Longitude mesh size evaluation (including projected grids) (in degrees):
+    IF (ILON <= _ZERO_.OR.ILON > NDATX) GOTO 410
+!  Longitude mesh size evaluation (including projected grids) (in degrees):
     IF (J < IXFING.AND.J > 1) THEN
       ZZDL= (GELAM(J+1+NSTAGP(JJ))-GELAM(J-1+NSTAGP(JJ)))*ZCV/_TWO_
-      if (ZZDL < _ZERO_) ZZDL=ZZDL+180._JPRB
+      IF (ZZDL < _ZERO_) ZZDL=ZZDL+180._JPRB
     ELSE
       IF(J < IXFING) THEN
         ZZDL= (GELAM(J+1+NSTAGP(JJ))-GELAM(J+NSTAGP(JJ)))*ZCV
       ELSE
         ZZDL= (GELAM(J+NSTAGP(JJ))-GELAM(J-1+NSTAGP(JJ)))*ZCV
       ENDIF
-! ZZDL MUST be >0:
+!  ZZDL MUST be >0:
       ZZDL=MOD(ZZDL,360._JPRB)
-      if (ZZDL < _ZERO_) ZZDL=ZZDL+360._JPRB
+      IF (ZZDL < _ZERO_) ZZDL=ZZDL+360._JPRB
     ENDIF
-    ZDLO= ZZDL/EDLON
+    ZDLO= ZLISSE*ZZDL/EDLON
     IDLO= MIN(INT(ZDLO),NDATX/4)
     I1LO=MAX(ILON-IDLO,1)
     I2LO=MIN(ILON+IDLO,NDATX)
+
 !  Initialize new fields
     ZMSK= _ZERO_
     ZALS= _ZERO_
@@ -773,6 +779,7 @@ DO JJ=1,IYFING
     DO JT=1,JPTYVE
       ZITP(JT)= _ZERO_
     ENDDO
+
 !  Save previous fields
     ZVEGO= ZVEG1(I)
     ZVGXO= ZVGX1(I)
@@ -787,43 +794,44 @@ DO JJ=1,IYFING
     IF (ZVGXO >= SVEG) THEN
       ZDPRO= (ZDEP1(I)-(_ONE_-ZVGXO)*ZDPS1(I))/ZVGXO
     ENDIF
+
 !  Compute new values
     IPTL=0
     DO JLA=I1LA,I2LA
       DO JLO=I1LO,I2LO
-!C  Mask
+!  Mask
         ZMSK= ZMSK + MAX(_ZERO_,ZMSK0(JLO,JLA))
-!C  Land use type
+!  Land use type
         DO JT=1,JPTYVE
           IF (NINT(ZITP0(JLO,JLA)) == JT) ZITP(JT)= ZITP(JT) + _ONE_
         ENDDO
-!C  Bare ground albedo, emissivity
+!  Bare ground albedo, emissivity
         ZALS= ZALS + MAX(_ZERO_,ZALS0(JLO,JLA))
         ZEMI= ZEMI + MAX(_ZERO_,ZEMI0(JLO,JLA))
-!C  Soil texture and depth
+!  Soil texture and depth
         ZARG= ZARG + MAX(_ZERO_,ZARG0(JLO,JLA))
         ZSAB= ZSAB + MAX(_ZERO_,ZSAB0(JLO,JLA))
         ZDPS= ZDPS + MAX(_ZERO_,ZDPS0(JLO,JLA))
-!C  Vegetation cover
+!  Vegetation cover
         ZVGX= ZVGX + MAX(_ZERO_,ZVGX0(JLO,JLA))
         ZVEG= ZVEG + MAX(_ZERO_,ZVEG0(JLO,JLA))
-!C  Leaf area index and minimum surface resistance
+!  Leaf area index and minimum surface resistance
         ZLAI= ZLAI + MAX(_ZERO_,ZLAI0(JLO,JLA))
         IF (ZRSM0(JLO,JLA) > ZEPS) THEN
           ZLSR= ZLSR + MAX(_ZERO_,ZLAI0(JLO,JLA))/ZRSM0(JLO,JLA)
         ENDIF
-!C  Roughness length and albedo of vegetation
+!  Roughness length and albedo of vegetation
         ZZ0V= ZZ0V + MAX(_ZERO_,ZZ0V0(JLO,JLA))
         ZALV= ZALV + MAX(_ZERO_,ZALV0(JLO,JLA))
         ZDPR= ZDPR + MAX(_ZERO_,ZDPR0(JLO,JLA))
-!C Number of points in the box:
+!  Number of points in the box:
         IPTL=IPTL+1
       ENDDO
     ENDDO
 !  End of the two loops in the rectangular latitude x longitude box
-!C  ZMSK : Number of non-missing data in the box
-!C  ZPTL : Maximum number of land points in the box
-!C         (including the part of the box outside the domain)
+!  ZMSK : Number of non-missing data in the box
+!  ZPTL : Maximum number of land points in the box
+!         (including the part of the box outside the domain)
     IF (ZMSK < ZEPS) GO TO 410
     IM=IM+1
 !c This cannot work with the borders' cut
@@ -832,35 +840,35 @@ DO JJ=1,IYFING
     ZPTL=MAX(ZMSK,ZPTL)
 
 !  Compute new fields
-!C  Choice of the dominant type of vegetation. The dominant vegetation must
-!C  exceed 25% x, otherwise, the old type is kept.
+!  Choice of the dominant type of vegetation. The dominant vegetation must
+!  exceed 25% x, otherwise, the old type is kept.
     ZITPN= ZITP1(I)
     ZITPM= PONDER*ZPTL
     DO JT=1,JPTYVE
-      IF ((JT /= NTPMER) .AND. (ZITP(JT) >= ZITPM)) THEN
+      IF ((JT /= NTPMER).AND.(JT /= NTPLAC).AND.(ZITP(JT) >= ZITPM)) THEN
         ZITPN= REAL(JT,JPRB)
         ZITPM= ZITP(JT)
       ENDIF
     ENDDO
     ZITP1(I)= ZITPN*IITP + ZITP1(I)*(1-IITP)
-!C  For the other parameters, a linear combination is done with the weights
-!C  ZW1 for the input data and ZW2 for the initial data, provided data are not
-!C  missing (Ixxx=1). Else (Ixxx=0), the previous value is kept.
+!  For the other parameters, a linear combination is done with the weights
+!  ZW1 for the input data and ZW2 for the initial data, provided data are not
+!  missing (Ixxx=1). Else (Ixxx=0), the previous value is kept.
     ZW1=_ONE_/ZPTL
     ZW2=_ONE_-ZMSK*ZW1
-!C  Bare ground albedo, emissivity
+!  Bare ground albedo, emissivity
     ZALS1(I)= (ZW1*ZALS + ZW2*ZALS1(I))*IALS + ZALS1(I)*(1-IALS)
     ZEMI1(I)= (ZW1*ZEMI + ZW2*ZEMI1(I))*IEMI + ZEMI1(I)*(1-IEMI)
-!C  Soil texture and depth
+!  Soil texture and depth
     ZARG1(I)= (ZW1*ZARG + ZW2*ZARG1(I))*IARG + ZARG1(I)*(1-IARG)
     ZSAB1(I)= (ZW1*ZSAB + ZW2*ZSAB1(I))*ISAB + ZSAB1(I)*(1-ISAB)
     ZDPS1(I)= (ZW1*ZDPS + ZW2*ZDPS1(I))*IDPS + ZDPS1(I)*(1-IDPS)
-!C  Vegetation cover
+!  Vegetation cover
     ZVGX= MAX(_ZERO_,MIN(ZMSK,ZVGX*ZLND1(I)))
     ZVEG= MAX(_ZERO_,MIN(ZVGX,ZVEG*ZLND1(I)))
     ZVGX1(I)= (ZW1*ZVGX + ZW2*ZVGX1(I))*IVGX + ZVGX1(I)*(1-IVGX)
     ZVEG1(I)= (ZW1*ZVEG + ZW2*ZVEG1(I))*IVEG + ZVEG1(I)*(1-IVEG)
-!C  Leaf area index and minimum surface resistance
+!  Leaf area index and minimum surface resistance
     ZLSR= ZW1*ZLSR + ZW2*ZLAI1(I)/MAX(ZEPS,ZRSM1(I))
     ZLAI= MAX(_ZERO_,ZLAI)
     ZLAI1(I)= (ZW1*ZLAI + ZW2*ZLAI1(I))*ILAI + ZLAI1(I)*(1-ILAI)
@@ -870,7 +878,7 @@ DO JJ=1,IYFING
       ZRSM= SRSMX
     ENDIF
     ZRSM1(I)= ZRSM*IRSM + ZRSM1(I)*(1-IRSM)
-!C  Global roughness length, albedo and useful soil depth
+!  Global roughness length, albedo and useful soil depth
     ZZ0V= (ZW1*ZZ0V + ZW2*ZZ0VO)*IZ0V + ZZ0VO*(1-IZ0V)
     ZURB= MAX(_ZERO_,MIN(_ONE_-ZVEG1(I),ZURB1(I)))
     ZZ0R= ZVEG1(I)*ZZ0V + ZURB*SZZ0U + (_ONE_-ZURB-ZVEG1(I))*SZZ0D
@@ -883,7 +891,7 @@ DO JJ=1,IYFING
     ZDEP1(I)= ZVGX1(I)*ZDPR + (_ONE_-ZVGX1(I))*ZDPS1(I)
 
 ! Corrections according to land use type
-!C  Ice
+!  Ice
     IF (NINT(ZITP1(I)) == NTPGLA) THEN
       ZALS1(I)= SALBG
       ZEMI1(I)= SEMIG
@@ -894,7 +902,7 @@ DO JJ=1,IYFING
       ZVGX1(I)= _ZERO_
       ZVEG1(I)= _ZERO_
     ENDIF
-!C  Desert
+!  Desert
     IF (ZVGX1(I) < SVEG*ZLND1(I)) THEN
       ZVGX1(I)= _ZERO_
       ZDEP1(I)= ZDPS1(I)
@@ -908,7 +916,7 @@ DO JJ=1,IYFING
       ZGZ01(I)= SQRT( ZGZR1(I)**2 + ZGZV1(I)**2 )
       ZGZT1(I)= ZGZ01(I)*STHER
     ENDIF
-!C  Extrema
+!  Extrema
     ZALS1(I)= MIN(SALBX,MAX(SALBN,ZALS1(I)))
     ZALB1(I)= MIN(SALBX,MAX(SALBN,ZALB1(I)))
     ZEMI1(I)= MIN(SEMIX,MAX(SEMIN,ZEMI1(I)))
@@ -921,7 +929,7 @@ DO JJ=1,IYFING
     ZARG1(I)= ZZARG/ZSUM
     ZSAB1(I)= ZZSAB/ZSUM
 
-    410 continue
+    410 CONTINUE
   ENDDO
 ENDDO
 
@@ -970,24 +978,8 @@ DO JY=IYFING+1,NDGL
   ENDDO
   INDEX2=INDEX2+NDLON
 ENDDO
-!*      CALL FAIENC(IREP,INUM,'SURF',INIV,'IND.VEG.DOMI',ZEXT,LLCOSP)
 
 ! Biperiodization and storing for other fields:
-
-!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'PROP.VEGETAT',ZVEG1,NULOUT)
-!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'PROP.VEG.MAX',ZVGX1,NULOUT)
-!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'IND.FOLIAIRE',ZLAI1,NULOUT)
-!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'RESI.STO.MIN',ZRSM1,NULOUT)
-!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'EPAIS.SOL   ',ZDEP1,NULOUT)
-!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'Z0.FOIS.G   ',ZGZ01,NULOUT)
-!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'Z0VEG.FOIS.G',ZGZV1,NULOUT)
-!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'GZ0.THERM   ',ZGZT1,NULOUT)
-!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'ALBEDO      ',ZALB1,NULOUT)
-!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'ALBEDO.COMPL',ZALS1,NULOUT)
-!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'EMISSIVITE  ',ZEMI1,NULOUT)
-!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'PROP.ARGILE ',ZARG1,NULOUT)
-!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'PROP.SABLE  ',ZSAB1,NULOUT)
-!*      CALL EBIEN(IREP,INUM,'SURF',INIV,'EPAI.SOL.MAX',ZDPS1,NULOUT)
 
 DO J=1,ITFING
   ZEXT(J, 2)= ZVEG1(J)

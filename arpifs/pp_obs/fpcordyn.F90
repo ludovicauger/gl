@@ -3,7 +3,7 @@ SUBROUTINE FPCORDYN(KFIELDS,KGPST,KGPEND,PROW,KFLDROW,KFPROMA,LD3D,CD3,CD2)
 
 #include "tsmbkind.h"
 
-USE YOMAFN   , ONLY : CNR      ,CNSP     ,CNSU3    ,CNLNSP
+USE YOMAFN   , ONLY : CNR      ,CNSP     ,CNSU3    ,CNLNSP   ,CNO3MX
 USE YOMFPC   , ONLY : LFPLOSP  ,LFPRH100
 USE YOMDYN   , ONLY : NLOSP
 
@@ -61,6 +61,7 @@ USE YOMDYN   , ONLY : NLOSP
 !     --------------
 !        ORIGINAL : 98-09-02 from FPINTDYN
 !    R. El Khatib : 99-10-25 More flexibility for Ps/Log(Ps), LFPRH100
+!    R. El Khatib : 99-12-02 Control of O3
 !     ------------------------------------------------------------------
 #endif
 
@@ -96,6 +97,10 @@ DO JFLD=1,KFIELDS
         ZMAX(KGPST:KGPEND)=_ONE_
       ENDIF 
       ICOR=6
+    ELSEIF (CD3(JFLD) == CNO3MX) THEN
+!     Ozone > 0.
+      ZMIN(KGPST:KGPEND)=_ZERO_
+      ICOR=4
     ELSE
       ICOR=0
     ENDIF

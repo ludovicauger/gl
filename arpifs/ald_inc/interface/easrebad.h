@@ -1,5 +1,5 @@
 SUBROUTINE EASREBAD(LDIO,KFIELD,KSTAB,KLENB,KLENGPB,KM,KMLOC,&
-                                    &PFFT,PGPB,PBUF)
+                                    &PFFT,KSTART,KDIM,PGPB,PBUF)
 
 !**** *EASREBAD* - Interface between the Fourier buffers and the temporary
 !                         working array of FFT - adjoint
@@ -67,7 +67,7 @@ IMPLICIT NONE
 INTEGER_M :: KFIELD
 INTEGER_M :: KLENB
 INTEGER_M :: KLENGPB
-INTEGER_M :: KM
+INTEGER_M :: KSTART,KDIM,KM
 INTEGER_M :: KMLOC
 
 !     DUMMY LOGICAL SCALARS
@@ -77,7 +77,7 @@ LOGICAL LDIO
 
 
 REAL_B :: PGPB(:)
-REAL_B :: PFFT(NDGLSUR,2*KFIELD)
+REAL_B :: PFFT(2*KFIELD,NDGLSUR)
 REAL_B :: PBUF(KLENB,NDGLG)
 INTEGER_M :: KSTAB(:)
 END SUBROUTINE EASREBAD

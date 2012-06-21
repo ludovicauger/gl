@@ -7,6 +7,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,NPRGPEW  ,NPRGPNS
 USE YOMMP    , ONLY : MYPROC   ,NFRSTLAT ,NLSTLAT
 USE YOMMPI   , ONLY : MREALT
+USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG
 
 #ifdef DOC
 
@@ -63,6 +64,7 @@ USE YOMMPI   , ONLY : MREALT
 !     Modifications.
 !     --------------
 !        Original : FEB 1999
+!        Modified by G> Radnoti 99/11/07  ALADIN geometry
 
 !     ------------------------------------------------------------------
 #endif
@@ -121,8 +123,8 @@ IF (KIND == 0) THEN
   DO JB=1,NPRGPEW
     DO JA=1,NPRGPNS
 
-      IGL1=NFRSTLAT(JA)
-      IGL2=NLSTLAT(JA)
+      IGL1=MAX(NDGUNG,NFRSTLAT(JA))
+      IGL2=MIN(NDGUXG,NLSTLAT(JA))
       IF (JA > 1) THEN
         IF ( NLSTLAT(JA-1) == NFRSTLAT(JA) ) THEN
           ILAST=NLSTLAT(JA-1)-1

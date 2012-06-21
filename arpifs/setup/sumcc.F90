@@ -60,6 +60,7 @@ USE YOMGEM   , ONLY : NBDYSZ
 !                                       NCLIM,NCLIGC,NDIFC,NJDCR,NP1,NP2
 !                                       and allocate of array CLIMR
 !        Modified by T. Stockdale : 98-07-16 New updcliedm for OASIS coupling
+!        Modified by S. Kertesz   : 99-12-16 N923=7 allowed
 !-----------------------------------------------------------------------
 #endif
 
@@ -121,7 +122,7 @@ ENDIF
 CALL POSNAM(NULNAM,'NAMMCC')
 READ(NULNAM,NAMMCC)
 
-N923 = MAX(0,MIN(6,N923))
+N923 = MAX(0,MIN(7,N923))
 IF (N923  ==  0) LN923 = .FALSE.
 IF (LN923) THEN
   LMCC11 = .FALSE.

@@ -214,7 +214,7 @@ DO JOBS = 1 , NOBTOT
       IDIST(IVVNM,ITYP)    = IDIST(IVVNM,ITYP) + 1
       IDISTT(ITYP)         = IDISTT(ITYP) + 1
       IDISTTT              = IDISTTT + 1
-      ZINU2                = REAL(INUT**2,JPRB)
+      ZINU2                = REAL(INUT,JPRB)**2
       ZVARL(IVVNM,ITYP,IPP) = ZVARL(IVVNM,ITYP,IPP) + ZINU2
       ZVARTL(IVVNM,ITYP)    = ZVARTL(IVVNM,ITYP)    + ZINU2
       ZVARTTL(ITYP)         = ZVARTTL(ITYP)         + ZINU2
@@ -300,6 +300,7 @@ DO JT=1,10
     IF ( IDIST(JJ,JT) == 0 ) CYCLE
     ZMOYT = REAL(IACUT(JJ,JT),JPRB)/REAL(IDIST(JJ,JT),JPRB)
     ZVAR = ZVARTL(JJ,JT)/REAL(IDIST(JJ,JT),JPRB) - ZMOYT**2
+       
     WRITE (NULOUT,403) CLNOM(JJ),&
      &IACUT(JJ,JT),IDIST(JJ,JT),ITOTT(JJ,JT),&
      &ZMOYT,SQRT(ZVAR)
@@ -325,15 +326,15 @@ ENDDO
        &'    -------------------              ',&
        &'  util. total  autorises  total     moy.     ec.-type')
 402 FORMAT(' tous parametres confondus      :    ',&
-       &I12,3X,I7,2X,I7,3X,F7.2,3X,F7.2)
-403 FORMAT(A34,3X,I12,3X,I7,2X,I7,3X,F7.2,3X,F7.2)
+       &I12,3X,I7,2X,I7,3X,F10.2,3X,F10.2)
+403 FORMAT(A34,3X,I12,3X,I7,2X,I7,3X,F10.2,3X,F14.2)
 404 FORMAT(//,'     *********************************************',&
        &'***********************',/,'     *  Impression des di',&
        &'agnostics d''utilisation numerique (s/p CAAPAR) *',/,&
        &'     ************************************************',&
        &'********************',//)
 408 FORMAT(' tous messages confondus        :    ',&
-       &I12,3X,I7,2X,I7,3X,F7.2,3X,F7.2)
+       &I12,3X,I7,2X,I7,3X,F10.2,3X,F10.2)
 
 !--------------------------------------------------------------------
 500 RETURN

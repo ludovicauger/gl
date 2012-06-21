@@ -1,4 +1,4 @@
-SUBROUTINE INI1WRFP(CDCONF,LDCOSP,KFIELDS,KPTR,KREC,LDYN,KSIZEG,KSIZPK,KPTR0)
+SUBROUTINE INI1WRFP(CDCONF,LDCOSP,KFIELDS,KPTR,KREC,LDYN,KSIZEG,KSIZPK)
 
 
 #include "tsmbkind.h"
@@ -39,8 +39,6 @@ USE YOMDIM   , ONLY : NSEFRE
 !                  zone + 2 words for packing
 !        KSIZEG  : global size reserved for each subdomain (including extension 
 !                  zone
-!        KPTR0   : pointer of each subdomain in the general output array BEFORE PACKING
-
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -74,10 +72,9 @@ IMPLICIT NONE
 
 CHARACTER, INTENT(IN)   :: CDCONF*1
 LOGICAL,   INTENT(IN)   :: LDCOSP
-INTEGER_M,   INTENT(OUT)  :: KFIELDS
-INTEGER_M,   INTENT(OUT)  :: KPTR(NFPDOM), KREC(NFPDOM)
-INTEGER_M,   INTENT(OUT)  :: KPTR0(NFPDOM)
-INTEGER_M,   INTENT(OUT)  :: KSIZEG(NFPDOM), KSIZPK(NFPDOM)
+INTEGER_M, INTENT(OUT)  :: KFIELDS
+INTEGER_M, INTENT(OUT)  :: KPTR(NFPDOM), KREC(NFPDOM)
+INTEGER_M, INTENT(OUT)  :: KSIZEG(NFPDOM), KSIZPK(NFPDOM)
 LOGICAL,   INTENT(OUT)  :: LDYN
 
 !     LOCAL INTEGER SCALARS
@@ -108,10 +105,8 @@ ENDIF
 !           ----------------------------------------
 
 KPTR(1)=1
-KPTR0(1)=1
 DO JD=2,NFPDOM
-  KPTR(JD)=KPTR(JD-1)+KSIZPK(JD-1)
-  KPTR0(JD)=KPTR0(JD-1)+KSIZEG(JD-1)
+  KPTR(JD)=KPTR(JD-1)+KSIZEG(JD-1)
 ENDDO
 
 !*       4. COMPUTE NUMBER OF FIELDS IN BUFFER

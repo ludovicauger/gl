@@ -54,7 +54,7 @@ USE YOMMPI   , ONLY : MREALT
 
 !     Externals.
 !     ----------
-!       SPEREESM/ESPEREEDM, PEUVSM/ESPVDDUV : inverse spectral transforms
+!       SPEREESM/ESPEREE, PEUVSM/ESPVDDUV : inverse spectral transforms
 !       EINTFAC : Aladin interface routine
 
 !     Reference.
@@ -435,7 +435,7 @@ DO JF=1,NFLDCHK
 
   IF (LLSPR) THEN
     IF (LELAM) THEN
-      CALL ESPEREEDM(1,1,ZSPEC,ZREEL)
+      CALL ESPEREE(1,1,ZSPEC,ZREEL)
     ELSE
       CALL SPEREE(1,1,ZSPEC,ZREEL)
     ENDIF

@@ -9,17 +9,16 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY   , ONLY : LSOLV
 USE YOMCT0   , ONLY : NQUAD
 USE YOMCST   , ONLY : RPI      ,RG       ,RV       ,RCPV     ,&
-            &RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
-            &RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
-            &RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
+           &RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
+           &RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
+           &RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
 USE YOMLEG   , ONLY : RMU
 USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,&
-            &NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
-            &VP00
+           &NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
 USE YOMPHY1  , ONLY : SODELX   ,TMERGL
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
-            &NTPMER   ,NTPGLA   ,SMASK    ,SALBB    ,SEMIB
+           &NTPMER   ,NTPGLA   ,NTPLAC   ,SMASK    ,SALBB    ,SEMIB
 
 #ifdef DOC
 !**** *INCLI3*
@@ -106,6 +105,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !       - The climatology read is still assumed to have poles.
 !       - Call to POLADD and write poles on FA files is still made.
 !       D. Giard  24/08/1998 : suppression of pole points (no pole written).
+!       D. Giard  21/12/1999 : case of lakes
 
 #endif
 
@@ -494,8 +494,9 @@ IF (LLTYP) THEN
       ELSE
         ZS(J,IMF+ISN)= MIN(ZNEI4,ZS(J,IMF+ISN))
       ENDIF
-!  On sea: albedo and emissivity for sea-ice
-      IF ((ITP == NTPMER).AND.(ZS(J,IMF+1) <= TMERGL)) THEN
+!  On water : albedo and emissivity for sea-ice
+      IF ((ITP == NTPMER .OR. ITP == NTPLAC)&
+          &.AND.(ZS(J,IMF+1) <= TMERGL)) THEN
         ZS(J,IMF+IPNF-1)= SALBB
         ZS(J,IMF+IPNF  )= SEMIB
       ELSE

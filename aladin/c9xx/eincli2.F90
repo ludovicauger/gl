@@ -4,13 +4,13 @@ SUBROUTINE EINCLI2
 #include "tsmbkind.h"
 
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
-           &NTPMER   ,NTPGLA   ,NTPDES   ,SMASK    ,SMANQ    ,&
-           &SVEG     ,SFCZ0    ,SALBN    ,SALBX    ,SALBM    ,&
-           &SALBG    ,SALBB    ,SALBD    ,SEMIN    ,SEMIX    ,&
-           &SEMIM    ,SEMIG    ,SEMIB    ,SEMID    ,SDEPN    ,&
-           &SDEPX    ,SDEPD    ,SARGN    ,SARGX    ,SARGD    ,&
-           &SSABN    ,SSABX    ,SSABD    ,SZZ0M    ,SZZ0B    ,&
-           &SZZ0U    ,SZZ0D
+           &NTPMER   ,NTPGLA   ,NTPDES   ,NTPLAC   ,SMASK    ,&
+           &SMANQ    ,SVEG     ,SFCZ0    ,SALBN    ,SALBX    ,&
+           &SALBM    ,SALBG    ,SALBB    ,SALBD    ,SEMIN    ,&
+           &SEMIX    ,SEMIM    ,SEMIG    ,SEMIB    ,SEMID    ,&
+           &SDEPN    ,SDEPX    ,SDEPD    ,SARGN    ,SARGX    ,&
+           &SARGD    ,SSABN    ,SSABX    ,SSABD    ,SZZ0M    ,&
+           &SZZ0B    ,SZZ0U    ,SZZ0D
 USE YOMCST   , ONLY : RG
 USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
 USE YEMGEO   , ONLY : EDELX    ,EDELY
@@ -106,13 +106,15 @@ USE YOMPHY   , ONLY : LSOLV
 !     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to
 !                     the new EBICLI subroutine for biperiodicisation & writing
 !     D. Giard 99-07-02 case of hardly any land
+!     D. Giard 99-12-21 more surface types allowed
 
 #endif
 
 IMPLICIT NONE
 
 #ifdef DOC
-! JPTYVE : number of land-use types, at least 2 : 1 -> sea or lake, 2 -> ice
+! JPTYVE : number of land-use types, at least 3 :
+!   1 -> sea , 2 -> ice , 3 -> desert or low vegetation (lakes are 1 or 5)
 ! JPNFIX : number of fixed fields to be derived
 ! JPNF   : maximum number of fields to be interpolated together
 ! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
@@ -126,7 +128,7 @@ INTEGER_M :: JPNF
 INTEGER_M :: JPNFIX
 INTEGER_M :: JPTYVE
 
-PARAMETER(JPTYVE=4,JPNFIX=8,JPNF=MAX(JPTYVE,4),JPBX=2,JPBY=2)
+PARAMETER(JPTYVE=5,JPNFIX=8,JPNF=MAX(JPTYVE,4),JPBX=2,JPBY=2)
 
 !     LOCALS ARRAYS
 REAL_B,ALLOCATABLE :: ZFLD (:,:,:),ZITP(:)
@@ -246,7 +248,7 @@ INIV=0
 LLCOSP=.FALSE.
 
 CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
-            &IMES,IARP,IARI,CLNOMC)
+           &IMES,IARP,IARI,CLNOMC)
 
 ! Control CADRE compatibility:
 CALL CCHIEN(CLNOMC,INUM,IINF)
@@ -361,10 +363,10 @@ DO J=1,ITFING
   IVD=NINT(ZIVD(J))
   IVS=NINT(ZIVS(J))
   ITM=NINT(ZRES(J,0))
-! Water -> Dominant type must be 1 (sea or lake)
-  IF (ITM == 0) IVD=NTPMER
-! Land / Dominant type is 1 -> take secondary type
-  IF ((IVD == NTPMER).AND.(ITM == 1)) THEN
+! Water -> Dominant type must be 1 (sea) or 5  (lake)
+  IF (ITM == 0 .AND. IVD /= NTPLAC) IVD=NTPMER
+! Land / Dominant type is 1 or 5 -> take secondary type
+  IF ((IVD == NTPMER .OR. IVD == NTPLAC) .AND. (ITM == 1)) THEN
     IVD=IVS
   ENDIF
 ! Land / -> research of a neighbour if
@@ -375,7 +377,7 @@ DO J=1,ITFING
     IY=J+1
     IK=MAX(1,MIN(ITFING,IY))
     IVN=NINT(ZIVD(IK))
-    262 IF ((IVN /= NTPMER).AND.(IVN /= 0)) GO TO 263
+262 IF ((IVN /= NTPMER).AND.(IVN /= NTPLAC).AND.(IVN /= 0)) GO TO 263
     IC=IC+1
     IF (IC > ITFING) GO TO 264
     IX=SIGN(IABS(IX)+1,-IX)
@@ -383,9 +385,9 @@ DO J=1,ITFING
     IK=MAX(1,MIN(ITFING,IY))
     IVN=NINT(ZIVD(IK))
     GOTO 262
-    263 IVD=IVN
+263 IVD=IVN
 ! Desert taken as default value if the search is unsuccessful
-    264 IF (IVD == 0) IVD=NTPDES
+264 IF (IVD == 0) IVD=NTPDES
     WRITE(NULOUT,FMT=&
      &'('' DOMINANT TYPE OF VEGET. FORCED TO'',I2,'', J='',I6)')&
      &IVD,J
@@ -412,10 +414,10 @@ ENDDO
 IVD=0
 ZD=_ZERO_
 DO JT=1,JPTYVE
-  if (ZD < ZIVD(JT)) Then
+  IF (ZD < ZIVD(JT)) THEN
     IVD=JT
     ZD=ZIVD(JT)
-  Endif
+  ENDIF
 ENDDO
 WRITE(NULOUT,*) 'GLOBALLY DOMINANT LAND USE IS ',IVD
 
@@ -870,7 +872,7 @@ IF (LSOLV) THEN
     IV=NINT(ZRES(J,1))
 
 !  Sea or lake
-    IF (IV == NTPMER) THEN
+    IF (IV == NTPMER .OR. IV == NTPLAC) THEN
       ZRES(J,2)=SALBM
       ZRES(J,3)=SEMIM
       ZRES(J,4)=SDEPX
@@ -933,7 +935,7 @@ ELSE
       ZZ0R=ZRES(J,7)*ZRES(J,4)**2 + ZRES(J,6)*SZZ0U**2
       ZRES(J,5)=SQRT(ZRES(J,5)**2 + ZFZ0*ZZ0R)
     ELSE
-      CALL ABOR1(' EINCLI2 : INVALID LAND USE TYPE ! -2-')
+      CALL ABOR1(' EINCLI2 : INVALID LAND SEA MASK !')
     ENDIF
   ENDDO
 ENDIF

@@ -58,6 +58,8 @@ USE YOMCST   , ONLY : RDAY
 !     --------------
 !        ORIGINAL : 99-07-20 from NEWFA
 !    R. El Khatib : 99-10-20 model forecast range rounded to the nearest hour as the file stamp
+!    R. El Khatib : 99-12-21 Fix : If the initial file is initialized,
+!                            then the output files are necessarily initialized.
 !     ------------------------------------------------------------------
 #endif
 
@@ -144,7 +146,7 @@ ENDIF
 
 
 
-IF (NCONF == 701) THEN
+IF (NCONF == 701 .OR. NCONF == 131) THEN
 
 ! Uninitialised analysis :
   KPPDATE(6) = 1
@@ -167,12 +169,17 @@ ELSE
       KPPDATE(8) = IDATEF(8)
     ENDIF
     IF (NEINI == 0) THEN
-      IF (KDTIME == 0) THEN
-!       Uninitialised analysis :
-        KPPDATE(9) = 0
-      ELSE
-        KPPDATE(9) = IDATEF(9)
-      ENDIF
+!     If the initial file is initialized, then the output file is 
+!     necessarily initialized (we cannot remove the initialization of 
+!     initialized data !)
+      CLLEC='CADRE LECTURE   '
+      INBARI=0
+      CALL FAITOU(IREP,NINISH,.TRUE.,CFNISH,'OLD',.TRUE.,.TRUE.,1,1,INBARI,&
+       &CLLEC)
+      CALL LFIMST(IREP,NINISH,.FALSE.)
+      CALL FADIES(IREP,NINISH,IDATEF)
+      CALL FAIRME(IREP,NINISH,'UNKNOWN')
+      KPPDATE(9) = IDATEF(9)
     ELSE
 !     Initialised analysis in any case : 
       KPPDATE(9) = 1

@@ -55,13 +55,14 @@ SUBROUTINE ETRMTOS(PPVOR,PPDIV,PPT,PPQ,PPSP,PPSPD,PPSVD,&
 !        Original: 96-05-17
 !        98-07_10 J. Boutahar Phasing with cy19 of arpege IFS
 !        98-12-09 C.Fischer Phasing with CY20 (removal of NPROCB etc ...)
+!        99-11-03 C.Fischer Phasing with CY21T2_r5 (OpenMP + barrier)
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL   ,LGPQ
-USE YOMCT0   , ONLY : NPRTRV   ,LNHDYN
+USE YOMCT0   , ONLY : NPROC    ,NPRTRV   ,LNHDYN
 USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,&
            &NPTRLL   ,MYSETV   ,MYSETN   ,&
            &MYSENDV  ,MYRECVV  ,MYSENDSETV,MYRECVSETV,&

@@ -3,7 +3,7 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
                  &,LDSPL,LDSPI,LDSPA,LDGPL,LDGPI,LDGPA,LDADVAMV &
                  &,LDVENIN,LDVADRES &
                  &,LDEPHYS,LDMPHYS,LDAGPHY,KNDPSFI,LD2TLFF &
-                 &,PGM,PVETAH,PVETAF,PRDELP,PRES0,PRES0F &
+                 &,PGM,PVETAH,PVETAF,PRDELP &
                  &,PDTS2,PBETA,PBT &
                  &,LDADVL,LDADVI,LDADVA,KDPSFI,LD2TLFF1 &
                  &,PBDT,PREDIV,PESGP,PESGM &
@@ -68,8 +68,6 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
 !          PVETAH  - hybrid vertical coordinate eta on half layers.
 !          PVETAF  - hybrid vertical coordinate eta on full layers.
 !          PRDELP  - 1/(delta p) on full layers.
-!          PRES0   - pressure at time t on half layers.
-!          PRES0F  - pressure at time t on full layers.
 
 !        OUTPUT:
 !          PDTS2   - 0.5*PDT.
@@ -123,6 +121,7 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
 !         - merge of VESLA and VESL into VESL
 !         - declare all dummy arguments
 !        Clive Temperton 99-08-16 : remove redundant LVADL
+!        K. YESSAD 99-11-18: remove useless dummy arguments.
 !     ------------------------------------------------------------------
 #endif
 
@@ -160,8 +159,6 @@ REAL_B,INTENT(IN) ::  PGM   (KPROMA)
 REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
 REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN) ::  PRDELP(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PRES0(KPROMA,0:KFLEV)
-REAL_B,INTENT(IN) ::  PRES0F(KPROMA,KFLEV)
 
 !     OUTPUT:
 REAL_B,INTENT(OUT) ::  PDTS2

@@ -91,7 +91,6 @@ END INTERFACE
 
 CHARACTER*9 CDCONF
 CHARACTER*65 CLDAYF
-CHARACTER*8 CLINFO
 
 !     ------------------------------------------------------------------
 
@@ -141,6 +140,8 @@ IF(CDCONF(9:9) /= '0')THEN
   IF (.NOT.LELAM) THEN
     CALL SPCHAD(CDCONF(9:9))
   ELSE
+!*      standard spectral computations
+    CALL ESPCHAD(CDCONF(9:9))
 !*      iteration of S.-I. solver if required
     IF (LNHDYN.AND.(NSITER > 0)) THEN
       IF (CDCONF(9:9) == 'N') THEN
@@ -149,8 +150,6 @@ IF(CDCONF(9:9) /= '0')THEN
         CALL ESPAYAD(CDCONF(9:9))
       ENDIF
     ENDIF
-!*      standard spectral computations
-    CALL ESPCHAD(CDCONF(9:9))
   ENDIF
 ENDIF
 !     ------------------------------------------------------------------

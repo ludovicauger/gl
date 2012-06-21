@@ -9,7 +9,7 @@ USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,SIQR     ,&
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR3
 USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LNHDYN
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMSENS  , ONLY : NPSCAL   ,LOROCTV
+USE YOMSENS  , ONLY : NPSCAL
 USE YOMCST   , ONLY : RCPD     ,RLVTT    ,RD       ,RG
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPL4M   ,RLEPINM  ,NESM0    ,NPME     ,RLEPDIM
@@ -67,6 +67,7 @@ USE YOMVAR   , ONLY : LJCDFI
 !        Modified : 98-09-01 C. Fischer write SCALP in FA format (601)
 !        Modified : 99-05-31 C. Fischer non-hydrostatic norms
 !        Modified : 99-08-02 C. Fischer Jc-DFI scalar product setup
+!        Modified : 99-10-12 C. Fischer correct call to ewrtsv+new norm "3"
 !     ------------------------------------------------------------------
 #endif
 
@@ -89,20 +90,21 @@ REAL_B :: ZMFACT, ZRGEO
 
 SPA3(:,:,:)=_ONE_
 SPA2(:,:)=_ONE_
+SPUB(:)=_ONE_
+SPVB(:)=_ONE_
 
 
 !     Energy in configuration 601 - Modification Roberto Buizza
 !     - if NLANNORM=1 norm=totall energy
 !     - if NLANNORM=2 norm=kinetic energy
-!     25/02/92
+!     - if NLANNORM=3 norm=squared vorticity
+!     12/10/99
 
 !*       1.1  SCALAR PRODUCT ENERGY 3D
 
-IF(NCONF == 1.OR.(NCONF == 101.AND..NOT.LGUESS).OR.&
-                 &(NCONF == 131.AND..NOT.LGUESS).OR.&
-   &NCONF == 301.OR.NCONF == 351 &
-   &.OR.NCONF == 401.OR.NCONF == 501 &
-   &.OR.NCONF == 601.OR.NCONF == 801) THEN
+IF((NCONF == 101.AND..NOT.LGUESS).OR.&
+   &(NCONF == 131.AND..NOT.LGUESS).OR.&
+ &ANY(SPREAD(NCONF,1,7) == (/1,301,351,401,501,601,801/))) THEN
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
     DO JN=0,NCPL4M(IM)-1
@@ -127,6 +129,14 @@ IF(NCONF == 1.OR.(NCONF == 101.AND..NOT.LGUESS).OR.&
           ELSEIF(NLANNORM == 2) THEN
             SPT(JLEV,INM)=_ZERO_
             IF (LNHDYN) THEN
+              SPSPD(JLEV,INM)=_ZERO_
+            ENDIF
+          ELSEIF(NLANNORM == 3) THEN
+            SPVOR(JLEV,INM)=ZMFACT*SIDELP(JLEV)/_TWO_
+            SPDIV(JLEV,INM)=_ZERO_
+            SPT(JLEV,INM)=_ZERO_
+            IF (LNHDYN) THEN
+              SPSVD(JLEV,INM)=_ZERO_
               SPSPD(JLEV,INM)=_ZERO_
             ENDIF
           ENDIF
@@ -156,7 +166,7 @@ IF(NCONF == 1.OR.(NCONF == 101.AND..NOT.LGUESS).OR.&
       IF(NCONF == 601) THEN
         IF(NLANNORM == 1) THEN
           SPSP(INM)=ZMFACT*SIRPRG/SIRPRN/_TWO_
-        ELSEIF(NLANNORM == 2) THEN
+        ELSEIF(NLANNORM == 2 .OR. NLANNORM == 3) THEN
           SPSP(INM)=_ZERO_
         ENDIF
       ELSE
@@ -167,19 +177,22 @@ IF(NCONF == 1.OR.(NCONF == 101.AND..NOT.LGUESS).OR.&
 ENDIF
 
 
-DO JLEV=1,NFLEVG
-  SPUB(JLEV)=SIDELP(JLEV)/_TWO_
-  SPVB(JLEV)=SIDELP(JLEV)/_TWO_
-ENDDO
+IF(NCONF == 601 .AND. NLANNORM == 3) THEN
+  SPUB(:)=_ZERO_
+  SPVB(:)=_ZERO_
+ELSE
+  DO JLEV=1,NFLEVG
+    SPUB(JLEV)=SIDELP(JLEV)/_TWO_
+    SPVB(JLEV)=SIDELP(JLEV)/_TWO_
+  ENDDO
+ENDIF
 
 
 
 !*       1.2   VORTICITY EQUATION MODEL
 !           (SCALAR PRODUCT ENSTROPHY OR ENERGY)
 
-IF(NCONF == 122.OR.NCONF == 202 &
-  &.OR.NCONF == 322.OR.NCONF == 422.OR.NCONF == 522 &
-  &.OR.NCONF == 622)THEN
+IF(ANY(SPREAD(NCONF,1,6) == (/122,202,322,422,522,622/)))THEN
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
     DO JN=0,NCPL4M(IM)-1
@@ -195,9 +208,7 @@ ENDIF
 
 !*       1.3   SHALLOW-WATER
 
-IF(NCONF == 121.OR.NCONF == 201 &
-  &.OR.NCONF == 321.OR.NCONF == 421.OR.NCONF == 521 &
-  &.OR.NCONF == 621.OR.NCONF == 821)THEN
+IF(ANY(SPREAD(NCONF,1,7) == (/121,201,321,421,521,621,821/)))THEN
   IF(NPSCAL == 1)THEN
 !        --- SCALAR PRODUCT ENERGY ---
     ZRGEO=REFGEO
@@ -210,9 +221,6 @@ IF(NCONF == 121.OR.NCONF == 201 &
         SPVOR(1,INM)=-ZMFACT*(RLEPINM(NPME(JN)+IM/4)*ZRGEO/_TWO_)
         SPDIV(1,INM)=-ZMFACT*(RLEPINM(NPME(JN)+IM/4)*ZRGEO/_TWO_)
         SPSP (  INM)= ZMFACT/_TWO_
-        IF(LOROCTV)THEN
-          SPOR( INM)= ZMFACT/_TWO_
-        ENDIF
       ENDDO
     ENDDO
   ELSEIF(NPSCAL == 2)THEN
@@ -225,9 +233,6 @@ IF(NCONF == 121.OR.NCONF == 201 &
         SPVOR(1,INM)= ZMFACT
         SPDIV(1,INM)= ZMFACT
         SPSP (  INM)= ZMFACT
-        IF(LOROCTV)THEN
-          SPOR( INM)= ZMFACT
-        ENDIF
       ENDDO
     ENDDO
   ENDIF
@@ -236,9 +241,7 @@ ENDIF
 !*       1.4   LINEAR GRAVITY WAVE
 !           (SCALAR PRODUCT ENERGY)
 
-IF(NCONF == 123.OR.NCONF == 203 &
-  &.OR.NCONF == 323.OR.NCONF == 423.OR.NCONF == 523 &
-  &.OR.NCONF == 623)THEN
+IF(ANY(SPREAD(NCONF,1,6) == (/123,203,323,423,523,623/)))THEN
   ZRGEO=1.E+5_JPRB
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
@@ -274,7 +277,6 @@ ENDIF
 
 !*       2.    Initialize scalar product array.
 !              --------------------------------
-
 
 CALL ECAININ(SCALP)
 
@@ -330,22 +332,6 @@ IF(NCONF == 601) THEN
 ! FA Format
 
       WRITE(NULOUT,'('' >> Sub SUESCAL: ecriture fic FA'')')
-      DO JMLOC=1,NUMP
-        IM=MYMS(JMLOC)
-        DO JN=0,NCPL4M(IM)-1
-          INM=NESM0(IM)+JN
-          IN =INT(JN/4)
-          ZMFACT=REAL(2**(MIN(1,IM)),JPRB)*REAL(2**(MIN(1,IN)),JPRB)
-          DO JLEV=1,NFLEVG
-            SPVOR(JLEV,INM)=SPVOR(JLEV,INM)&
-             &*RLEPDIM(NPME(IM)+IN)&
-             &*RLEPDIM(NPME(IM)+IN)*RLEPDIM(NPME(IM)+IN)
-            SPDIV(JLEV,INM)=SPDIV(JLEV,INM)&
-             &*RLEPDIM(NPME(IM)+IN)&
-             &*RLEPDIM(NPME(IM)+IN)*RLEPDIM(NPME(IM)+IN)
-          ENDDO
-        ENDDO
-      ENDDO
       CALL ECAININ(ZSCAL)
       CALL EWRTSV(ZSCAL,NVADIM,0)
     ENDIF

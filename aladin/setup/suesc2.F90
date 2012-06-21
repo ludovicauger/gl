@@ -33,6 +33,7 @@ SUBROUTINE SUESC2
 !     --------------
 !        Original : 92-07-02
 !        Modified : 99-03-30 R. El Khatib SP3UBC
+!        Modified : 00-01-05 C. Fischer modify default initialization for NSTAGNB
 !     ------------------------------------------------------------------
 
 
@@ -236,11 +237,15 @@ ENDIF
 
 !     4. NON HYDROSTATIC GRID POINT BUFFER
 !        ---------------------------------
+!cf nota bene: the NSTAGNB pointer is set from NDGSAG to NDGUXG in shared memory
+!   but only for NDGSAL = 1 in distributed memory. and this is general for all
+!   these pointer arrays (see suallo for NSTAGT0B etc...). it works because
+!   scan2mdm successively writes and reads chuncks of NPROMA size into the
+!   corresponding gridpoint buffers, so only one
+!   starting address is needed for each processor.
 
 IF (LNHDYN.AND.(NSTOP > 0.OR.NEINI /= 0)) THEN
-  DO JGL = NDGSAL,NDGENL
-    NSTAGNB(JGL) = -999
-  ENDDO
+  NSTAGNB(:) = -999
   IF (LMESSP) THEN
     ISUMMEN=NGPTOT
     DO JJPCT = NDGSAL,NSLBR

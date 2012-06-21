@@ -46,11 +46,12 @@ SUBROUTINE SUALLT
 !      Modified 98-03-25 by C. Fischer and C. Soci - add test for allocations -
 !      Modified 97-12-01 by E. Holm - ozone included
 !      Modified 98-10-27 by G. Mozdzynski - allocate grid-point trajectory
+!      Modified 99-12-06 by C. Fischer - allocate sp5velt1 pointer
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NSTART   ,NSTOP
+USE YOMCT0   , ONLY : NSTART   ,NSTOP    ,LRUBC
 USE YOMCT1   , ONLY : NTRAJE   ,LTRAJGP
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMLUN   , ONLY : NULOUT
@@ -61,7 +62,7 @@ USE YOMDIM   , ONLY : NFTHER   ,NFPASS   ,NFD2D    ,NFC2D    ,&
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2    ,&
             &SP5VOR   ,SP5DIV   ,SP5HV    ,SP5T     ,SP5Q     ,&
             &SP5O3    ,SP5W     ,SP5S     ,SP5SV    ,SP5D2D   ,&
-            &SP5SP    ,SP5C2D   ,SP5OR
+            &SP5SP    ,SP5C2D   ,SP5OR    ,SP5VELT1
 USE YOMNMIA  , ONLY : NITNMI
 USE YOMSPT   , ONLY : SPECTRAJ
 USE YOMGC5   , ONLY : OROG5    ,OROG5L   ,OROG5M
@@ -117,6 +118,8 @@ IF(LSPI) THEN
 ENDIF
 IF(NFPASS > 0) THEN
   SP5SV => SP5A3(1:NFLSUR,1:NSPEC2,2+NFTHER+1:2+NFTHER+NFPASS)
+ELSE
+  SP5SV => SP5A3(1:1,1:1,1:1)
 ENDIF
 IF (.NOT.ALLOCATED(SP5A2)) THEN
   ALLOCATE(SP5A2(NSPEC2,NS2D))
@@ -125,6 +128,11 @@ WRITE(NULOUT,9990) 'SP5A2    ',SIZE(SP5A2    ),SHAPE(SP5A2    )
 IF(NFD2D > 0) THEN
   SP5D2D => SP5A2(1:NSPEC2,1:NFD2D)
   SP5SP  => SP5A2(1:NSPEC2,1)
+  IF (LRUBC) THEN
+    SP5VELT1 => SP5A2(1:NSPEC2,2)
+  ELSE
+    SP5VELT1 => SP5A2(1:NSPEC2,1)
+  ENDIF
 ENDIF
 IF(NFC2D > 0) THEN
   SP5C2D  => SP5A2(1:NSPEC2,NFD2D+1:NFD2D+NFC2D)

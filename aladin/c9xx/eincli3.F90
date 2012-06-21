@@ -5,11 +5,11 @@ SUBROUTINE EINCLI3
 
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
-            &NTPMER   ,NTPGLA   ,SMASK    ,SALBB    ,SEMIB
+           &NTPMER   ,NTPGLA   ,NTPLAC   ,SMASK    ,SALBB    ,SEMIB
 USE YOMCST   , ONLY : RPI      ,RG       ,RV       ,RCPV     ,&
-            &RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
-            &RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
-            &RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
+           &RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
+           &RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
+           &RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
 USE YOMDIM   , ONLY : NDGUN    ,NDGUX    ,NDLUN    ,NDLUX,NDGL    ,NDLON
 USE YOMDPHY  , ONLY : NCSS
 USE YOMLUN   , ONLY : NULOUT
@@ -82,7 +82,7 @@ USE YOMSTA   , ONLY : RDTDZ1
 !     EINTER6
 !     EINTER8
 !     INCLAG
-!     EBIEN
+!     EBICLI (previously EBIEN)
 !     ELECI
 !     FA-LFI package (FAITOU,LFILAF,FAIRME)
 
@@ -99,6 +99,7 @@ USE YOMSTA   , ONLY : RDTDZ1
 !     P. LeMoigne 98-04-24 : calling sequence of FANION corrected.
 !     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to
 !                     the new EBICLI subroutine for biperiodicisation & writing
+!     D. Giard 99-12-21 : case of lakes
 
 #endif
 
@@ -357,7 +358,7 @@ ENDDO
 
 CLNOMF='Const.Clim'
 CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
-            &IMES,IARP,IARI,CLNOMC)
+           &IMES,IARP,IARI,CLNOMC)
 CALL CCHIEN(CLNOMC,INUM,IINF)
 
 !  Read land-sea mask and height
@@ -407,17 +408,17 @@ CALL FAIRME(IREP,INUM,'KEEP')
 
 !  Interpolation of mask ( no mask on sea)
 CALL EINTER8(ZFLD(1,1,1),IDATY,IDATX,1,ZCMP(1,1),&
-             &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
+            &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
 
 !  Interpolation of glacier fraction (4 points - no mask on sea)
 CALL EINTER8(ZFLD(1,1,3),IDATY,IDATX,1,ZCMP(1,3),&
-             &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
+            &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
 
 !  Interpolation of T and Td (12/4 points - mask on sea)
 INFL=JPNFLD-JPNFIX
 CALL EINTER6(ZFLD(1,1,JPNFIX+1),IDATY,IDATX,INFL,ZCMP(1,JPNFIX+1),&
-             &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT,&
-             &ZFLD(1,1,1),ZLSM(1),SMASK)
+            &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT,&
+            &ZFLD(1,1,1),ZLSM(1),SMASK)
 
 !     ------------------------------------------------------------------
 
@@ -517,8 +518,9 @@ IF (LLTYP) THEN
       ELSE
         ZS(J,IMF+ISN)= MIN(ZNEI4,ZS(J,IMF+ISN))
       ENDIF
-!  On sea: albedo and emissivity for sea-ice
-      IF ((NINT(ZITP(J)) == NTPMER).AND.(ZS(J,IMF+1) <= TMERGL))THEN
+!  On water : albedo and emissivity for sea-ice
+      IF ((NINT(ZITP(J)) == NTPMER .OR. NINT(ZITP(J)) == NTPLAC)&
+         &.AND.(ZS(J,IMF+1) <= TMERGL)) THEN
         ZS(J,IMF+IPNF-1)= SALBB
         ZS(J,IMF+IPNF  )= SEMIB
       ELSE
@@ -595,14 +597,8 @@ DO JM=1,12
   WRITE(UNIT=CLNOMF,FMT='(''Const.Clim.'',I2.2)') JM
   IDATEF(2)=JM
   CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
-   &IMES,IARP,IARI,CLNOMC)
+             &IMES,IARP,IARI,CLNOMC)
   CALL FANDAR(IREP,INUM,IDATEF)
-
-!*        DO JF=1,IFLD
-!*          IFL=IFL+1
-!*          CALL EBIEN(IREP,INUM,CLPREF(JF),INIV,CLSUFF(JF),ZS(1,IFL),
-!*     &               NULOUT)
-!*        ENDDO
 
   DO JC=1,IFLD
     IFL=IFL+1
@@ -613,7 +609,7 @@ DO JM=1,12
   IFL=IFL+IPNF-IFLD
 
   CALL EBICLI(IFLD+1,INIVL(0),CLPREF(0),CLSUFF(0),INUM,ZEXT(1,0),&
-   &LLBIP(0),LLWRI(0))
+             &LLBIP(0),LLWRI(0))
 
   IF (JM == 1) THEN
     CALL LFILAF(IREP,INUM,.TRUE.)

@@ -6,7 +6,7 @@ SUBROUTINE EASREB0(KFLEV,KM,PREEL,PFFT,KSTAGP)
 !     --------
 !        To do the interface between a gridpoint array and the
 !        temporary working array of the meridional FFT
-!                (called from ESPEREESM)
+!                (called from ESPEREE)
 
 !**   Interface.
 !     ----------
@@ -62,7 +62,7 @@ INTEGER_M :: KM
 
 
 REAL_B :: PREEL(NBDYSZG,KFLEV)
-REAL_B :: PFFT((NDGLSUR),2*KFLEV)
+REAL_B :: PFFT(2*KFLEV,NDGLSUR)
 INTEGER_M :: KSTAGP(NDGSAG:NDGENG)
 
 !     LOCAL INTEGER SCALARS
@@ -77,8 +77,8 @@ INTEGER_M :: JF, JGL, JLEV
 DO JLEV  =1,KFLEV
   JF=2*(JLEV-1)+1
   DO JGL   =1,NDGLG
-    PREEL(1+2*KM+KSTAGP(JGL),JLEV)=PFFT(JGL,JF  )
-    PREEL(2+2*KM+KSTAGP(JGL),JLEV)=PFFT(JGL,JF+1)
+    PREEL(1+2*KM+KSTAGP(JGL),JLEV)=PFFT(JF,JGL)
+    PREEL(2+2*KM+KSTAGP(JGL),JLEV)=PFFT(JF+1,JGL)
   ENDDO
 ENDDO
 

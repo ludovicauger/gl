@@ -13,13 +13,11 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN &
  &,PUZ0,PVZ0,PTZ0,PQZ0,PO3Z0,PLZ0,PIZ0,PAZ0 &
  &,PDUR &
  &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
- &,KINDLAT,PDLLAT,KRLATX &
  &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
  &,PDTSA,PDTS62,PDTS22,PDT &
  &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM &
  &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
- &,PNORDL,PNORDM &
- &,PLON,PLAT &
+ &,PNORDL,PNORDM,PLON,PLAT &
  &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,KDLX &
  &,PR,PS,PDP0,PU0,PV0,PT0,PQ0,PSV0 &
  &,PC0,PSVD0,PSPD0,PUF,PVF,PWF &
@@ -176,13 +174,6 @@ USE YOMMP    , ONLY : NSLCORE
 !                    vertical interpolations.
 !          KRLEVX  - Dimension of KVAUTF and KVAUTN.
 !          PVRLEVX - REAL(KRLEVX).
-!          KINDLAT - Help table for horizontal box search: gives the number
-!                    of the latitude immediately north of the interpolation
-!                    point.
-!          PDLLAT  - Help table to find the normalised distance (linear weight)
-!                    between the interpolation point and the latitude
-!                    immediately north.
-!          KRLATX  - Dimension of KINDLAT and PDLLAT.
 !          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
 !          PDSTRET - 2*c (where c is the stretching factor).
 !          PC2M1   - c*c-1.
@@ -199,7 +190,7 @@ USE YOMMP    , ONLY : NSLCORE
 !                      2 * Delta t otherwise.
 !                    For a 2TLSL scheme, PDT is always the timestep Delta t.
 !          PLOCEN  - geographical longitude of the stretching pole.
-!          PMUCEN  - sinus of the geographical latitude of the stratching pole.
+!          PMUCEN  - sinus of the geographical latitude of the stretching pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
 !          PLATI   - latitude on the computational sphere.
 !          PIPI0   - coefficients for the bicubic interpolations.
@@ -375,6 +366,9 @@ USE YOMMP    , ONLY : NSLCORE
 !             - option LDELTRA.
 !             - simplification and optimisation of code to compute PLEV.
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!        Modified 99-11-16 by K. YESSAD:
+!             - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
+!               'krlatx', 'kindlat' and 'pdllat' become useless.
 !     ------------------------------------------------------------------
 #endif
 
@@ -463,14 +457,11 @@ REAL_B,INTENT(IN) ::  PAZ0 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PDUR (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
+INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
 INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
 REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
-INTEGER_M,INTENT(IN) ::  KRLEVX
 REAL_B,INTENT(IN) ::  PVRLEVX
-INTEGER_M,INTENT(IN) ::  KINDLAT(KRLATX)
-REAL_B,INTENT(IN) ::  PDLLAT(KRLATX)
-INTEGER_M,INTENT(IN) ::  KRLATX
 INTEGER_M,INTENT(IN) ::  KSTTYP
 REAL_B,INTENT(IN) ::  PDSTRET
 REAL_B,INTENT(IN) ::  PC2M1
@@ -501,6 +492,7 @@ REAL_B,INTENT(IN) ::  PNORDL(KPROMA)
 REAL_B,INTENT(IN) ::  PNORDM(KPROMA)
 
 ! OUTPUT:
+! (apparent "INOUT" but actually "output" for PR and PS).
 REAL_B,INTENT(OUT) ::  PLON(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PLAT(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PCOSCO(KPROMA,KFLEV)
@@ -509,8 +501,8 @@ REAL_B,INTENT(OUT) ::  PSINLA(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PCOPHI(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PLEV  (KPROMA,KFLEV)
 INTEGER_M,INTENT(OUT) ::  KDLX(KFLEV)
-REAL_B,INTENT(INOUT)  ::  PR (KPROMA,KFLEV)
-REAL_B,INTENT(INOUT)  ::  PS (KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) ::  PR (KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) ::  PS (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PDP0(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PU0 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PV0 (KPROMA,KFLEV)
@@ -861,19 +853,18 @@ DO JITER=1,KITER
 !            are not used in this call of LARCIN.
 
 
-    CALL LARCIN(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
-     &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
+    CALL LARCIN(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
+     &,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
      &,KCUD,KHVI,LDHVSV,KFPASS,KBUF,KSTABUF,KBUFP &
      &,IWISA,IXLAG,IROT,LDDAORG,LDPLANE,LDNHDYN &
      &,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
-     &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD &
-     &,LDQMHPD,.FALSE.,LDGPO3,LDADVL,LDADVI,LDADVA,LL2TLFFM &
+     &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD &
+     &,LDQMPD,LDQMHPD,.FALSE.,LDGPO3,LDADVL,LDADVI,LDADVA,LL2TLFFM &
      &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
      &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM &
      &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
      &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,KDLX &
      &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
-     &,KINDLAT,PDLLAT,KRLATX &
      &,PURL0,PVRL0,PWRL0,ZX,ZX0 &
      &,ZUL0,ZVL0,ZUL0,ZVL0,ZTL0,ZDUM,ZTL0,ZQL0 &
      &,ZO3L0,ZLL0,ZIL0,ZAL0,ZSVL0,ZCL0,ZDUM &
@@ -925,14 +916,13 @@ DO JITER=1,KITER
      &,KCUD,KHVI,LDHVSV,KFPASS,KBUF,KSTABUF,KBUFP &
      &,IWISA,IXLAG,IROT,LDDAORG,LDPLANE,LDNHDYN &
      &,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
-     &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD &
-     &,LDQMHPD,.FALSE.,LDGPO3,LDADVL,LDADVI,LDADVA,LL2TLFFM &
+     &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD &
+     &,LDQMPD,LDQMHPD,.FALSE.,LDGPO3,LDADVL,LDADVI,LDADVA,LL2TLFFM &
      &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
      &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM &
      &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
      &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,KDLX &
      &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
-     &,KINDLAT,PDLLAT,KRLATX &
      &,ZURL0,ZVRL0,ZWRL0,PX,ZX0 &
      &,PUL0,PVL0,ZUL0,ZVL0,PTL0,ZDUM,ZTL0,PQL0 &
      &,ZO3L0,ZLL0,ZIL0,ZAL0,PSVL0,PCL0,ZDUM &

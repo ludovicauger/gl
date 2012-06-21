@@ -1,4 +1,4 @@
-SUBROUTINE EFINV(KM,KFC,PWORK,KWORK,PFFT)
+SUBROUTINE EFINV(KM,KFC,PWORK,KWORK,PFFT,KDIM,KSTART)
 
 !**** *EFINV* - Inverse Fourier transform
 
@@ -44,6 +44,8 @@ SUBROUTINE EFINV(KM,KFC,PWORK,KWORK,PFFT)
 !        Original : 91-12-05
 !        Modified  : 96-05-20  Patrick Le Moigne: rewrite transforms
 !                              according to Arpege.
+!        Modified  :99-11-12   Hassan HADDOUCH : add of KFFIELDS
+!	  KFFIELDS -  dimension for max number of fields 
 !     ------------------------------------------------------------------
 
 
@@ -59,22 +61,23 @@ IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KFC
-INTEGER_M :: KM
+INTEGER_M :: KSTART,KDIM,KM
 INTEGER_M :: KWORK
 
 
 
-
 REAL_B :: PWORK(KWORK)
-REAL_B :: PFFT(NDGLSUR,KFC)
+REAL_B :: PFFT(KDIM,NDGLSUR)
 
+! LOCAL INTEGERS:
+INTEGER_M :: IJUMP
 !     ------------------------------------------------------------------
 
 !*     1. CALL FFT-S
 !      -------------
 
-
-CALL FFT99(PFFT,PWORK,TRIGSE,NFAXE,1,NDGLSUR,NDGLG,KFC,1)
+IJUMP=1
+CALL FFT99(PFFT(KSTART,1),PWORK,TRIGSE,NFAXE,KDIM,IJUMP,NDGLG,KFC,1)
 
 !     ------------------------------------------------------------------
 

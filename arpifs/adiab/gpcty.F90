@@ -1,7 +1,7 @@
 SUBROUTINE GPCTY(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVBH &
   &,PU,PV,PD,PEVT,LDRUBC &
   &,PDELP,PRDELP,PLNPR,PALPH,PRTGR,PSPL,PSPM &
-  &,PEVEL,PVVEL,PSDIV,PDIVDP)
+  &,PEVEL,PVVEL,PSDIV,PSDVBC,PDIVDP)
 
 !**** *GPCTY* - Computes vertical velocities.
 
@@ -15,27 +15,34 @@ SUBROUTINE GPCTY(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVBH &
 
 !        Explicit arguments :
 !        --------------------
-!     KPROMA :  dimensioning
-!     KSTART :  start of work
-!     KPROF  :  depth of work
-!     KFLEV     : vert. dimensioning
-!     PVDELB(KFLEV)     :  delta B's
-!     PVBH(0:KFLEV)     :        B's
-!     PU(KPROMA,KFLEV)     :  U COMPONENT OF THE WIND
-!     PV(KPROMA,KFLEV)     :  V COMPONENT OF THE WIND
-!     PD(KPROMA,KFLEV)     :  DIVERGENCE OF THE WIND
-!     PEVT(KPROMA)         :  ETA DOT D P/D ETA AT THE TOP
-!     PDELP(KPROMA,KFLEV)   :  PRESSURE DIFFERENCE ACROSS LAYERS
-!     PRDELP(KPROMA,KFLEV)  :  THEIR INVERSE
-!     PLNPR(KPROMA,KFLEV)   :  LOG OF RATIO OF PRESSURE
-!     PALPH(KPROMA,KFLEV)   :  FOR HYDROSTATICS
-!     PRTGR(KPROMA,KFLEV)   :  FOR PRES. GRAD. TERM AND ENE. CONV.
-!     PSPL(KPROMA)          :  PRESSURE  E-O DERIVATIVE
-!     PSPM(KPROMA)          :  PRESSURE  N-S DERIVATIVE
-!     PEVEL(KPROMA,0:KFLEV) :  ETADOT DP/DETA
-!     PVVEL(KPROMA,KFLEV)   :  (W/P)
-!     PSDIV(KPROMA,0:KFLEV) :  SUM OF DIVERGENCE
-!     PDIVDP(KPROMA,KFLEV)  : DIVERGENCE.( V X DELTA P )
+!        * INPUT:
+!          KPROMA                : horizontal dimensioning
+!          KSTART                : start of work
+!          KPROF                 : depth of work
+!          KFLEV                 : number of layers
+!          PVDELB(KFLEV)         : delta B's
+!          PVBH(0:KFLEV)         : B's
+!          PU(KPROMA,KFLEV)      : U component of the wind
+!          PV(KPROMA,KFLEV)      : V component of the wind
+!          PD(KPROMA,KFLEV)      : divergence of the wind
+!          PEVT(KPROMA)          : (ETA DOT (D P)/(D ETA)) at the top
+!          LDRUBC                : Upper boundary condition switch
+!          PDELP(KPROMA,KFLEV)   : pressure difference across layers
+!          PRDELP(KPROMA,KFLEV)  : inverse of PDELP
+!          PLNPR(KPROMA,KFLEV)   : logarithm of ratio of pressure
+!          PALPH(KPROMA,KFLEV)   : term 'alpha' for hydrostatic model
+!          PRTGR(KPROMA,KFLEV)   : pressure gradient term
+!          PSPL(KPROMA)          : pressure  zonal derivative
+!          PSPM(KPROMA)          : pressure meridian derivative
+
+!        * OUTPUT:
+!          PEVEL(KPROMA,0:KFLEV) : (ETA DOT (D P)/(D ETA))
+!          PVVEL(KPROMA,KFLEV)   : (omega/pressure)
+!          PSDIV(KPROMA,0:KFLEV) : vertical integral of divergence
+!                                  without the "lrubc" contribution.
+!          PSDVBC(KPROMA,0:KFLEV): vertical integral of divergence
+!                                  with the "lrubc" contribution.
+!          PDIVDP(KPROMA,KFLEV)  : DIVERGENCE.( V X DELTA P )
 
 !        Implicit arguments :   None.
 !        --------------------
@@ -60,6 +67,9 @@ SUBROUTINE GPCTY(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVBH &
 !        Original : 88-02-04
 !        Modification : 89-11 (Yves Bouteloup *EERM/CRMD*)
 !                       Variable mesh
+!        Modification by K. YESSAD (NOV 1999):
+!         - additional dummy argument 'PSDVBC'.
+!         - cleaning in comments and declarations.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -67,41 +77,37 @@ SUBROUTINE GPCTY(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVBH &
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KSTART
+! * INPUT:
+INTEGER_M,INTENT(IN)  :: KPROMA
+INTEGER_M,INTENT(IN)  :: KSTART
+INTEGER_M,INTENT(IN)  :: KPROF
+INTEGER_M,INTENT(IN)  :: KFLEV
+REAL_B,INTENT(IN)     :: PVDELB(KFLEV)
+REAL_B,INTENT(IN)     :: PVBH(0:KFLEV)
+REAL_B,INTENT(IN)     :: PU(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PV(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PD(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PEVT(KPROMA)
+LOGICAL,INTENT(IN)    :: LDRUBC
+REAL_B,INTENT(IN)     :: PDELP(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PRDELP(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PLNPR(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PALPH(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PRTGR(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PSPL(KPROMA)
+REAL_B,INTENT(IN)     :: PSPM(KPROMA)
 
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDRUBC
+! * OUTPUT:
+REAL_B,INTENT(OUT)    :: PEVEL(KPROMA,0:KFLEV)
+REAL_B,INTENT(OUT)    :: PVVEL(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)    :: PSDIV(KPROMA,0:KFLEV)
+REAL_B,INTENT(OUT)    :: PSDVBC(KPROMA,0:KFLEV)
+REAL_B,INTENT(OUT)    :: PDIVDP(KPROMA,KFLEV)
 
-
-!     ------------------------------------------------------------------
-REAL_B :: PVDELB(KFLEV)
-REAL_B :: PVBH(0:KFLEV)
-REAL_B :: PU(KPROMA,KFLEV)
-REAL_B :: PV(KPROMA,KFLEV)
-REAL_B :: PD(KPROMA,KFLEV)
-REAL_B :: PDELP(KPROMA,KFLEV)
-REAL_B :: PRDELP(KPROMA,KFLEV)
-REAL_B :: PLNPR(KPROMA,KFLEV)
-REAL_B :: PALPH(KPROMA,KFLEV)
-REAL_B :: PRTGR(KPROMA,KFLEV)
-REAL_B :: PSPL(KPROMA)
-REAL_B :: PSPM(KPROMA)
-REAL_B :: PEVEL(KPROMA,0:KFLEV)
-REAL_B :: PVVEL(KPROMA,KFLEV)
-REAL_B :: PEVT(KPROMA)
-REAL_B :: PSDIV(KPROMA,0:KFLEV)
-REAL_B :: PDIVDP(KPROMA,KFLEV)
-
-!     ------------------------------------------------------------------
-!     === LOCAL ARRAYS ===
-!          ZVP(KPROMA,KFLEV)     : V.GRAD(PS)
+! * LOCAL REAL ARRAYS
 REAL_B :: ZVP(KPROMA,KFLEV)
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS
 INTEGER_M :: JLEV, JROF
 
 !     ------------------------------------------------------------------
@@ -130,6 +136,14 @@ DO JLEV=1,KFLEV
     PSDIV(JROF,JLEV)=PSDIV(JROF,JLEV-1) + PDIVDP(JROF,JLEV)
   ENDDO
 ENDDO
+IF (LDRUBC) THEN
+  DO JLEV=0,KFLEV
+    PSDVBC(KSTART:KPROF,JLEV)=PSDIV(KSTART:KPROF,JLEV) &
+     & -PEVT(KSTART:KPROF)*PVBH(JLEV)
+  ENDDO
+ELSE
+  PSDVBC(KSTART:KPROF,0:KFLEV)=PSDIV(KSTART:KPROF,0:KFLEV)
+ENDIF
 !     ------------------------------------------------------------------
 
 !*       3.    ETADOT DP/DETA.
@@ -181,6 +195,4 @@ ENDDO
 
 RETURN
 END SUBROUTINE GPCTY
-
-
 

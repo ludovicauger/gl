@@ -67,12 +67,12 @@ INTEGER_M :: KMTRA
 !  EXTRA ARRAYS
 
 INTEGER_M ::          INEIG, INNER, ISTART
+INTEGER_M ::          KDIM,KITER,KWEIG,KINNER
 REAL_B ::             ZEPS
 REAL_B ::             ZRITZ(KITER)
 
 TYPE (distributed_vector), DIMENSION(KITER) :: ZV,ZAV,ZBV
 
-INTEGER_M ::          KDIM,KITER,KWEIG,KINNER
 REAL_B ::             PKAPA
 
 !     -----------------------------------------------------------------

@@ -6,7 +6,7 @@ SUBROUTINE EPRFIB0(KFLEV,KM,PREEL,PFFT,KSTAGP)
 !     Purpose.
 !     --------
 !        To do an interface between the temporary working arrays of the
-!        meridional FFT and the grid point arrays (called from EREESPESM)
+!        meridional FFT and the grid point arrays (called from EREESPE)
 
 !**   Interface.
 !     ----------
@@ -56,7 +56,7 @@ IMPLICIT NONE
 INTEGER_M :: KFLEV
 
 REAL_B :: PREEL(NBDYSZG,KFLEV)
-REAL_B :: PFFT(NDGLSUR,2*KFLEV)
+REAL_B :: PFFT(2*KFLEV,NDGLSUR)
 INTEGER_M :: KM, KSTAGP(NDGSAG:NDGENG)
 
 ! === END OF INTERFACE BLOCK ===
@@ -74,8 +74,8 @@ INTEGER_M :: JF, JGL, JLEV
 DO JLEV  =1,KFLEV
   JF=2*(JLEV-1)+1
   DO JGL   =1,NDGLG
-    PFFT(JGL,JF)=PREEL(1+2*KM+KSTAGP(JGL),JLEV)
-    PFFT(JGL,JF+1)=PREEL(2+2*KM+KSTAGP(JGL),JLEV)
+    PFFT(JF,JGL)=PREEL(1+2*KM+KSTAGP(JGL),JLEV)
+    PFFT(JF+1,JGL)=PREEL(2+2*KM+KSTAGP(JGL),JLEV)
   ENDDO
 ENDDO
 

@@ -38,6 +38,7 @@ USE YOMCLI   , ONLY : SVEG
 
 !     MODIFICATIONS
 !     -------------
+!     D. Giard 99-12-21 more surface types allowed
 
 #endif
 
@@ -49,7 +50,9 @@ INTEGER_M :: KNUM
 
 
 #ifdef DOC
-! JPTYVE : number of land-use types, at least 2 : 1 -> sea or lake, 2 -> ice
+! JPTYVE : number of land-use types, at least 3 :
+!   1 -> sea , 2 -> ice , 3 -> desert or low vegetation
+!    (forests are 4, lakes are 1 or 5)
 ! JPNFIX : number of fixed climatological fields to check
 ! JPNCLI : number of monthly climatological fields (relaxation values)
 ! JPNVAR : number of monthly climatological fields (surface characteristics)
@@ -62,7 +65,7 @@ INTEGER_M :: JPNTOT
 INTEGER_M :: JPNVAR
 INTEGER_M :: JPTYVE
 
-PARAMETER(JPTYVE=4,JPNFIX=9,JPNCLI=7,JPNVAR=7)
+PARAMETER(JPTYVE=5,JPNFIX=9,JPNCLI=7,JPNVAR=7)
 PARAMETER(JPNTOT=JPNFIX+JPNCLI+JPNVAR)
 
 REAL_B :: ZRES((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNTOT)
@@ -122,9 +125,9 @@ DO J=2,4,2
   CLPREF(JPNFIX+J  )='PROF'
   CLPREF(JPNFIX+J+1)='RELA'
 ENDDO
-! computed by INCLI1
+! computed by EINCLI1
 CLSUFF(1)='PROP.TERRE  '
-! computed by INCLI2
+! computed by EINCLI2
 CLSUFF(2)='IND.VEG.DOMI'
 CLSUFF(3)='ALBEDO.COMPL'
 CLSUFF(4)='EMISSIVITE  '
@@ -133,7 +136,7 @@ CLSUFF(6)='PROP.ARGILE '
 CLSUFF(7)='PROP.SABLE  '
 CLSUFF(8)='PROP.VEG.MAX'
 CLSUFF(9)='EPAIS.SOL   '
-! computed by INCLI3
+! computed by EINCLI3
 CLSUFF(JPNFIX+1)='TEMPERATURE '
 CLSUFF(JPNFIX+2)='TEMPERATURE '
 CLSUFF(JPNFIX+3)='TEMPERATURE '
@@ -141,7 +144,7 @@ CLSUFF(JPNFIX+4)='PROP.RMAX.EA'
 CLSUFF(JPNFIX+5)='PROP.RMAX.EA'
 CLSUFF(JPNFIX+6)='PROP.RMAX.EA'
 CLSUFF(JPNFIX+7)='RESERV.NEIGE'
-! computed by INCLI4
+! computed by EINCLI4
 CLSUFF(JPNFIX+JPNCLI+1)='PROP.VEGETAT'
 CLSUFF(JPNFIX+JPNCLI+2)='Z0.FOIS.G   '
 CLSUFF(JPNFIX+JPNCLI+3)='ALBEDO      '

@@ -31,7 +31,7 @@ USE PTRFPB2  , ONLY : MATS0    ,MAHS0    ,MAFIS    ,MAACT    ,MASDO
 USE YOMCLI   , ONLY : SMASK    ,SZZ0N    ,SALBN    ,SALBX    ,&
             &SALBM    ,SEMIN    ,SEMIX    ,SEMIM    ,SDEPN    ,&
             &SDEPX    ,SARGN    ,SARGX    ,SSABN    ,SSABX    ,&
-            &SRSMN    ,SRSMX    ,SZZ0M    ,SZZ0N    ,STHER
+            &SRSMN    ,SRSMX    ,SZZ0M    ,STHER
 
 #ifdef DOC
 
@@ -96,6 +96,9 @@ USE YOMCLI   , ONLY : SMASK    ,SZZ0N    ,SALBN    ,SALBX    ,&
 !        R. El Khatib : hierarchic corrections to preserve from strange
 !                       data from climatology row
 !        1999-04-19, J.M. Piriou: Moon radiation.
+!      R. El Khatib 99-11-23 Fix after extrapolation of index of vegetation
+!      R. El Khatib 00-01-28 Fix : fields from auxilary row are already corrected
+!                            because FPSURF calls FPCORPHY 
 !     ------------------------------------------------------------------
 #endif
 
@@ -149,7 +152,7 @@ INTEGER_M :: IAACT, IAARG, IAD2, IADSW, IAFIS, IAHS0,&
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLALT, LLARG, LLCDSW, LLCSN, LLCSSW, LLD2,&
            &LLHMT, LLIVG, LLRHS, LLSAB, LLSM, LLSTDV, &
-           &LLTS, LLWX
+           &LLTS, LLWX, LLDONE
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZD, ZDTSGDZ
@@ -222,16 +225,18 @@ ENDDO
 !     2.1 Land-sea mask
 
 LLSM=.TRUE.
+LLDONE=.FALSE.
 IF (MFPLSMO > 0) THEN
   ZLSM(KST:KEND)=PCLI(KST:KEND,MFPLSMO)
 ELSEIF (IAACT > 0) THEN
   ZLSM(KST:KEND)=PROW(KST:KEND,IAACT)
 ELSEIF(LDUSE.AND.MAACT > 0) THEN
   ZLSM(KST:KEND)=PAUX(KST:KEND,MAACT)
+  LLDONE=.TRUE.
 ELSE
   LLSM=.FALSE.
 ENDIF
-IF (LLSM) THEN
+IF (LLSM.AND..NOT.LLDONE) THEN
   IF (LMPHYS) THEN
     ICOR=5
     ZTT(KST:KEND)=SMASK
@@ -246,16 +251,18 @@ ENDIF
 !     2.2 Standard deviation of orography
 
 LLSTDV=.TRUE.
+LLDONE=.FALSE.
 IF (MFPDEVO > 0) THEN
   ZSTDV(KST:KEND)=PCLI(KST:KEND,MFPDEVO)
 ELSEIF (IASDO > 0) THEN
   ZSTDV(KST:KEND)=PROW(KST:KEND,IASDO)
 ELSEIF(LDUSE.AND.MASDO > 0) THEN
   ZSTDV(KST:KEND)=PAUX(KST:KEND,MASDO)
+  LLDONE=.TRUE.
 ELSE
   LLSTDV=.FALSE.
 ENDIF
-IF (LLSTDV) THEN
+IF (LLSTDV.AND..NOT.LLDONE) THEN
   IF (LMPHYS) THEN
     ICOR=4
     ZMIN(KST:KEND)=_ZERO_
@@ -350,9 +357,9 @@ ELSE
   LLIVG=.FALSE.
 ENDIF
 IF (LLIVG) THEN
-!       Security to pseudo-interpolations :
+!       Security to pseudo-interpolations/extrapolations :
   DO JI=KST,KEND
-    ZIVG(JI)=NINT(ZIVG(JI))
+    ZIVG(JI)=MAX(1,MIN(5,NINT(ZIVG(JI))))
   ENDDO
   IF (IAIVG > 0) THEN
     PROW(KST:KEND,IAIVG)=ZIVG(KST:KEND)
@@ -384,14 +391,16 @@ ENDIF
 !     3.2 Relative surface moisture
 
 LLRHS=.TRUE.
+LLDONE=.FALSE.
 IF (IAHS0 > 0) THEN
   ZRHS(KST:KEND)=PROW(KST:KEND,IAHS0)
 ELSEIF(LDUSE.AND.MAHS0 > 0) THEN
   ZRHS(KST:KEND)=PAUX(KST:KEND,MAHS0)
+  LLDONE=.TRUE.
 ELSE
   LLRHS=.FALSE.
 ENDIF
-IF (LLRHS) THEN
+IF (LLRHS.AND..NOT.LLDONE) THEN
   ZMIN(KST:KEND)=_ZERO_
   ZMAX(KST:KEND)=_ONE_
   ZSCAL(KST:KEND)=_ONE_
@@ -430,14 +439,16 @@ ENDIF
 !     3.4 Surface temperature
 
 LLTS=.TRUE.
+LLDONE=.FALSE.
 IF (IATS0 > 0) THEN
   ZTS(KST:KEND)=PROW(KST:KEND,IATS0)
 ELSEIF(LDUSE.AND.MATS0 > 0) THEN
   ZTS(KST:KEND)=PAUX(KST:KEND,MATS0)
+  LLDONE=.TRUE.
 ELSE
   LLTS=.FALSE.
 ENDIF
-IF (LLTS) THEN
+IF (LLTS.AND..NOT.LLDONE) THEN
   IF (NFPCLI <= 1) THEN
     IF (NFPCLI == 1) THEN
 !           Don't do altitude correction if ECMWF

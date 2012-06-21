@@ -41,6 +41,7 @@ SUBROUTINE ECOSJR
 !       Modified : 98-11-21 R. El Khatib set BACK NCPLM, NPME as global adresses
 !       Modified : 98-11-19 C.F.+C.S.+M.S. add missing SP5VB and SP7VB
 !       Modified : 99-06-21 C. Fischer update for cy21t2
+!       Modified : 99-11-05 C. Fischer phase with CY21T2_r5
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -59,7 +60,7 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
 USE YEMSP    , ONLY : SPUB     ,SPVB     ,SP5UB    ,SP7UB    ,SP5VB    ,SP7VB
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPL4M   ,RLEPINM  ,NESM0    ,NPME
-USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,LNORT0   ,LWRIFI
+USE YOMVAR   , ONLY : NSIM4D   ,NDIAG
 USE YOMOP    , ONLY : CFNPT0
 USE YOMLCZ   , ONLY : LOCNORM
 USE YOMMP    , ONLY : NPSP
@@ -195,7 +196,7 @@ ENDIF
 !*       3. Writes diagnostics.
 !           -------------------
 
-IF (NDIAG /= 0.AND..NOT.LNORT0) THEN
+IF (NDIAG /= 0) THEN
   ZFSPALT(:,:,:)=FSPALT(:,:,:)-ZFSPALT(:,:,:)
   ZZF=_ZERO_
   DO JMLOC=1,NUMP
@@ -221,25 +222,6 @@ IF (NDIAG /= 0.AND..NOT.LNORT0) THEN
    &,I3,2X,''CONTRIBUTION = '',E13.7)') NSIM4D, NSTEP, ZZFTOT
 ENDIF
 
-IF (LNORT0.AND.LWRIFI) THEN
-  ZFSPALT(:,:,:)=FSPALT(:,:,:)-ZFSPALT(:,:,:)
-  ILONGA=NFLEVL*NF3D*NUMP
-  ILONGS=NFD2D*NUMP
-  CLAR1=CFNPT0(1:5)
-  WRITE(CLSPT0,'(A5,A5,I4.4)') CLAR1,'ALTIT',NSIM4D
-  WRITE(UNIT=NULOUT,&
-   &FMT='(1X,'' DIST. AT T0  BY  WAVE NUMBER''&
-   &,'' ON FILE '',A16)') CLSPT0
-  CALL LFIECR(IREP,NFSPT0,CLSPT0,ZFSPALT,ILONGA)
-  IF (NPSP == 1) THEN
-    ZFSPSUR(:,:)=FSPSUR(:,:)-ZFSPSUR(:,:)
-    WRITE(UNIT=NULOUT,&
-     &FMT='(1X,'' DIST. AT T0  BY  WAVE NUMBER''&
-     &,'' ON FILE '',A16)') CLSPT0
-    WRITE(CLSPT0,'(A5,A5,I4.4)') CLAR1,'SURFA',NSIM4D
-    CALL LFIECR(IREP,NFSPT0,CLSPT0,ZFSPSUR,ILONGS)
-  ENDIF
-ENDIF
 
 !     ------------------------------------------------------------------
 

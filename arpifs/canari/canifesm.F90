@@ -9,7 +9,7 @@ SUBROUTINE CANIFESM
 !**         F. TAILLEFER : le fichier des statistiques assimilees est
 !**            12/10/95    desormais en coordonnees spectrales (et non plus
 !**                        en points de grille).
-!**         D. Giard    : 97-12-15 , call to EREESPESM
+!**         D. Giard    : 97-12-15 , call to EREESPE
 !****-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -55,8 +55,8 @@ IF ( .NOT. LELAM ) THEN
   CALL REESPE(NFLSUR,NFLEVG,ZICH1,ZCH1)
   CALL REESPE(NFLSUR,NFLEVG,ZICH2,ZCH2)
 ELSE
-  CALL EREESPESM(NFLSUR,NFLEVG,ZICH1,ZCH1)
-  CALL EREESPESM(NFLSUR,NFLEVG,ZICH2,ZCH2)
+  CALL EREESPE(NFLSUR,NFLEVG,ZICH1,ZCH1)
+  CALL EREESPE(NFLSUR,NFLEVG,ZICH2,ZCH2)
 ENDIF
 DO JN = 1 , NFLEVG
   DO JNSP = 1 , NSEFRE

@@ -64,6 +64,7 @@ USE YOMCST   , ONLY : RPI
 !     MODIFICATIONS.
 !     --------------
 !      Original : 98-10-07 from SUFPSC2/SUFPSC2B
+!    R. El Khatib 99-12-16 Security for high precision machines
 !     ------------------------------------------------------------------
 #endif
 
@@ -87,6 +88,7 @@ INTEGER_M, INTENT(OUT) :: KFPSORT(KFPROMA,KFPTBSR), KFPROF(KFPTBSR)
 
 INTEGER_M :: IGL1(NDGSAL:NSLBR), IGL2(NDGSAL:NSLBR),IFPMYBLK(KGP)
 REAL_B ::    ZGL1(NDGSAL:NSLBR), ZGL2(NDGSAL:NSLBR),ZLATIG(0:NDGLG+1)
+REAL_B :: ZTRUC
 INTEGER_M :: ICOUNT(NDGSAL:NSLBR)
 
 !     LOCAL INTEGER SCALARS
@@ -130,9 +132,11 @@ ENDIF
 DO JSLBR=NDGSAL,NSLBR
   DO JJP=1,KGP
     IF (IFPMYBLK(JJP) == -999) THEN
-      INCR=NSLBCT(3,JSLBR)&
-       &*NINT(MAX(_ZERO_,SIGN(_ONE_,(ZGL1(JSLBR)-PLAT(JJP))&
-       &*(PLAT(JJP)-ZGL2(JSLBR)))))
+      ZTRUC=(ZGL1(JSLBR)-PLAT(JJP))*(PLAT(JJP)-ZGL2(JSLBR))
+      IF (ABS(ZTRUC) <= EPSILON(_ONE_)) THEN
+        ZTRUC=_ONE_ ! faut bien se decider a la mettre quelque part
+      ENDIF
+      INCR=NSLBCT(3,JSLBR)*NINT(MAX(_ZERO_,SIGN(_ONE_,ZTRUC)))
       IF (INCR == 1) THEN
         ICOUNT(JSLBR)=ICOUNT(JSLBR)+1
         IFPMYBLK(JJP)=JSLBR

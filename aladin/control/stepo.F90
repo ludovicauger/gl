@@ -7,18 +7,17 @@ USE PARDIM   , ONLY : JPMXLE
 USE YOMDIM   , ONLY : NDGL     ,NFGPUA   ,NFLSUR   ,NSPEC2   ,&
             &NSAUX    ,NFPSPA   ,NFPSPD   ,NFPSPB   ,NFPDYNB  ,&
             &NFLEVL
-USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
+USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LALLOPR  ,&
             &LCRAYPVP ,LFPOS    ,LOPDIS   ,LCANARI  ,LOBS     ,&
-            &LOBSC1   ,LOBSREF  ,LOBSIO   ,LMESSP   ,LELAM
+            &LOBSC1   ,LOBSREF  ,LMESSP   ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMUL   , ONLY : M
 USE YOMLDDH  , ONLY : LSDDH    ,LHDVRF   ,LHDOUFG  ,LHDOUFZ  ,&
             &LHDOUFD  ,LHDOUP
 USE YOMECTAB , ONLY : NTSLPT   ,NTSLOTNO
-USE YOMCUN   , ONLY : CMAFILES
 USE YOMSP    , ONLY : SPA3     ,SPAUX
 USE YOMFPC   , ONLY : CFPFMT
 USE YOMFP4   , ONLY : NDYNFPB
@@ -28,6 +27,7 @@ USE YOMFPSP  , ONLY : SPAFP    ,SPBFP    ,SPDFP
 USE YOMAUXB  , ONLY : NLENAUXB ,GAUXBUF
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 USE YOMTEND  , ONLY : NTNDPNT
+USE YOMOMPDIST , ONLY : LOMPDIST
 USE YOMDYN   , ONLY : NSITER
 USE YEMSP    , ONLY : SPA1     ,SPUB     ,SPVB
 
@@ -125,7 +125,7 @@ USE YEMSP    , ONLY : SPA1     ,SPUB     ,SPVB
 !        D. Dent      : 97-10    USER_CLOCK
 !        R. El Khatib : 97-11-27 Full-POS cleanups.
 !        R. El Khatib : 98-01-29 subroutine PRESPFPOS ; cleanup fpos in-line
-!        Modified : 98-06-08 P. LeMoigne  - Phasing with CY19 of Arpege/Ifs
+!        Modified     : 98-06-08 P. LeMoigne  - Phasing with CY19 of Arpege/Ifs
 !        R. El Khatib : 99-01-27 unconditional allocation of GDFPBUF
 !        A. Horanyi   : 99-06-23 correcting conditions for calling OBSV in SM 
 !     ------------------------------------------------------------------
@@ -162,8 +162,7 @@ CHARACTER*9 CDCONF
 !   9 : configuration of SPC        spectral space computations
 
 INTEGER_M, EXTERNAL :: GETHWM
-LOGICAL    :: LLRESP=.FALSE.
-
+LOGICAL,SAVE :: LLRESP=.FALSE.
 
 !      -----------------------------------------------------------
 
@@ -269,7 +268,7 @@ IF(CDCONF(3:7) /= '00000') THEN
     IF (LALLOPR) WRITE(NULOUT,9991) 'SPAFP    '
   ENDIF
 
-  IF((NCONF == 1).AND.(ALLOCATED(SPA3)).AND..NOT.LLFGAT) THEN
+  IF((NCONF == 1).AND.(ALLOCATED(SPA3)).AND..NOT.LLFGAT.AND..NOT.LOMPDIST) THEN
     DEALLOCATE(SPA3)
     IF (LALLOPR) WRITE(NULOUT,9991) 'SPA3     '
   ENDIF
@@ -355,13 +354,7 @@ IF(LOBS.AND.(CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'V')&
     CALL ABOR1('STEPO ERROR : UNKNOWN WAY TO USE OBSERVATIONS')
   ENDIF
 
-  IF(LOBSIO.AND..NOT.LCANARI) THEN
-    WRITE(NULOUT,'('' ** WRITE-OUT OBS. (CMA) '')')
-    WRITE(NULOUT,'(''    FILE UNIT NO.: '',I4)')NCMAFL  (NTSLOTNO)
-    WRITE(NULOUT,'(''    FILE NAME    : '',A)')CMAFILES(NTSLOTNO)
-    IADDRC=NTSLPT(NTSLOTNO)+1
-    CALL WRITEOBA(NCMAFL(NTSLOTNO),CMAFILES(NTSLOTNO),NTSLOTNO,IADDRC)
-  ELSEIF(.NOT.LCANARI) THEN
+  IF(.NOT.LCANARI) THEN
     CALL UPDOBS(NTSLOTNO)
   ENDIF
 ENDIF

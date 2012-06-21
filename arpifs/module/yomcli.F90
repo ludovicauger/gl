@@ -25,9 +25,10 @@ SAVE
 !  - local, set by VAL923 according to LSOLV -
 !  SMASK  : thresholds defining the masked areas
 !  SMANQ  : value for missing data
-!  NTPMER : land-use type for sea or lake
+!  NTPMER : land-use type for sea (or lake)
 !  NTPGLA : land-use type for ice-cap
 !  NTPDES : land-use type for low vegetation, including deserts (land default)
+!  NTPLAC : land-use type for lakes if a distinction is required
 !  NSLICE : number of packet of latitudes which slice the domain.
 
 ! Fields characteristics
@@ -59,6 +60,7 @@ INTEGER_M :: NGLOBY
 INTEGER_M :: NTPMER
 INTEGER_M :: NTPGLA
 INTEGER_M :: NTPDES
+INTEGER_M :: NTPLAC
 INTEGER_M :: NSLICE
 REAL_B :: ELONSW
 REAL_B :: ELATSW

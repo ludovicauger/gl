@@ -69,7 +69,7 @@ SUBROUTINE SUPHY0(KULOUT)
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMPHY   , ONLY : LCVCAS   ,LCVLIS
+USE YOMPHY   , ONLY : LCVCAS   ,LCVLIS   ,LCVRA
 USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,&
             &AERCS1   ,AERCS3   ,AERCS5   ,ALMAV    ,BEDIFV   ,&
             &EADPHC   ,ECMNP    ,EDB      ,EDC      ,EDD      ,&
@@ -90,7 +90,7 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,&
             &UHDIFV   ,USDMLT   ,USUPRC   ,USURIC   ,USURICE  ,&
             &USURICL  ,VCHRNK   ,&
             &VKARMN   ,VZ0CM    ,XNBMAX   ,LSUDW    ,LSUPR    ,&
-            &GWDLT    ,AHCLPV   ,RICRLM   ,XBLM     ,XMINLM   ,&
+            &RICRLM   ,XBLM     ,XMINLM   ,&
             &XMAXLM   ,XWSALM   ,XWSBLM
 
 
@@ -289,7 +289,7 @@ WRITE(UNIT=KULOUT,FMT='('' XWSALM = '',E10.4,'' XWSBLM = '',E10.4 &
 !*       4.    Check consistency between logical and real namelist inputs.
 !              -------------------
 
-IF((TUDGP /= _ZERO_.OR.TDDGP /= _ZERO_).AND..NOT.LCVCAS) THEN
+IF(LCVRA.AND.((TUDGP /= _ZERO_.OR.TDDGP /= _ZERO_).AND..NOT.LCVCAS)) THEN
   WRITE(UNIT=KULOUT,FMT='(A)') 'INCONSISTENCY BETWEEN TUDGP, TDDGP AND LCVCAS!...'
   CALL ABOR1('TUDP<>0. OR TDDGP<>0. IMPLIES LCVCAS=T!...')
 ENDIF

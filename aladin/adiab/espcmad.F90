@@ -28,7 +28,7 @@ USE YEMLAP   , ONLY : NCPL4M   ,NESM0G
 !     ----------
 !        *CALL* *ESPCMAD
 
-!        Explicit arguments :
+!        Explicit arguments :  CDCONF - configuration of work (see doc.)
 !        --------------------
 
 !        Implicit arguments :  None.

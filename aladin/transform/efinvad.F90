@@ -1,4 +1,4 @@
-SUBROUTINE EFINVAD(KM,KFC,PWORK,KWORK,PFFT)
+SUBROUTINE EFINVAD(KM,KFC,PWORK,KWORK,PFFT,KSTART,KDIM)
 
 !**** *EFINVAD* - Inverse Fourier transform - adjoint
 
@@ -47,6 +47,8 @@ SUBROUTINE EFINVAD(KM,KFC,PWORK,KWORK,PFFT)
 !        Original : 95-07-27
 !        Modified : 96-08-07 A. Horanyi: rewrite transforms
 !                            according to ARPEGE (based on EFINV)
+!        Modified : 99-11-15 H. HADDOUCH: add of KFFIELDS : dimension for
+!                            maximum of fields 
 
 !     ------------------------------------------------------------------
 
@@ -63,14 +65,14 @@ IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KFC
-INTEGER_M :: KM
+INTEGER_M :: KSTART,KDIM,KM
 INTEGER_M :: KWORK
 
 
 
 
 REAL_B :: PWORK(KWORK)
-REAL_B :: PFFT(NDGLSUR,KFC)
+REAL_B :: PFFT(KDIM,NDGLSUR)
 
 !     ------------------------------------------------------------------
 
@@ -78,7 +80,7 @@ REAL_B :: PFFT(NDGLSUR,KFC)
 !      -------------
 
 
-CALL FFT99AD(PFFT,PWORK,TRIGSE,NFAXE,1,NDGLSUR,NDGLG,KFC,1)
+CALL FFT99AD(PFFT(KSTART,1),PWORK,TRIGSE,NFAXE,KDIM,1,NDGLG,KFC,1)
 
 !     ------------------------------------------------------------------
 

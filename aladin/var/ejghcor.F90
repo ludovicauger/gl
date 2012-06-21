@@ -50,12 +50,13 @@ SUBROUTINE EJGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,&
 
 !        ORIGINAL 97-05-09
 !        Modified: 97-11-12 A. Horanyi   phasing with ARPEGE
+!        C. Fischer 99-11-04 Phase with CY21T2_r5 (remove lstabal)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX   ,NMSMAX
-USE YOMJG    , ONLY : LNOQ     ,LSTABAL  ,FGSCNM
+USE YOMJG    , ONLY : LNOQ     ,FGSCNM
 USE YOMMP    , ONLY : MYLEVS
 USE YEMLAP   , ONLY : MVALUE
 
@@ -95,14 +96,12 @@ DO JLV=1,NFLEVL
   ENDDO
 ENDDO
 
-IF(LSTABAL)THEN
-  DO JNM=KSPSTA,KSPEND
-    IN=KNVALUE(JNM)
-    IM=MVALUE(JNM)
-    IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
-    PSPSP(JNM) = PSPSP(JNM)*FGSCNM(1+5*NFLEVG,IKSTAR)
-  ENDDO
-ENDIF
+DO JNM=KSPSTA,KSPEND
+  IN=KNVALUE(JNM)
+  IM=MVALUE(JNM)
+  IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
+  PSPSP(JNM) = PSPSP(JNM)*FGSCNM(1+5*NFLEVG,IKSTAR)
+ENDDO
 
 !     ------------------------------------------------------------------
 

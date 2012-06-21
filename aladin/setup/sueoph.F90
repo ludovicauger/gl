@@ -39,6 +39,7 @@ SUBROUTINE SUEOPH
 !        J.Boutahar : 95-12-14 Introduction the NEDOM key
 !ms      M.Siroka : 97-05-?? Incremental DFI for LELAM => new NBIAS name
 !        R. El Khatib : 98-01-30  : "exact" majoration for MAXFIELD
+!        R. El Khatib : 99-12-06 : short formula for unpacked subtruncation
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -73,7 +74,7 @@ IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: INSMAX, ISTRON
+INTEGER_M :: ISTRON
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLGARD
@@ -150,12 +151,7 @@ CEFNLSH='ELSCF'//CNMEXP(1:4)//'ALBC'//'    '
 
 CNMCA = 'CADRE.STANDARD.E'
 LLGARD = .TRUE.
-INSMAX=MIN(NMSMAX,NSMAX)
-IF (INSMAX <= 11) THEN
-  ISTRON=MAX(0,INSMAX-1)
-ELSE
-  ISTRON=10
-ENDIF
+ISTRON=MAX(0,MIN(11,NMSMAX,NSMAX)-1)
 
 CALL SUEFRAME(CNMCA,EBETA,LMAP,NMSMAX,NSMAX,NDGLG,NDLON,&
                     &LLGARD,NROTEQ,ELONR,ELATR,ELON1,ELAT1,&

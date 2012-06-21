@@ -116,7 +116,9 @@ INTEGER_M :: I, I2, IBP, ICMBFL, ICMBLN, ICMBRIL, ICMHLN,&
              &Ixx, JJ, JJK, JW
 
 !     LOCAL REAL SCALARS
-REAL_B :: PKZ1, ZKZ, ZLAT, ZLON, ZRAPPW, ZVAGUE, ZVARAN, ZVAROB, Zxxx
+REAL_B :: PKZ1, ZKZ, ZLAT, ZLON, ZRAPPW, ZVAGUE, ZVARAN, ZVAROB, &
+         &Zxxx, ZCORMIN
+
 
 
 #include "fcobs.h"
@@ -144,6 +146,8 @@ ZLON      = POBS(NCMLON)
 INWAG1    = 0
 IGPTSK    = 0
 ILEN      = 1
+
+ZCORMIN = 0.10_JPRB
 
 !--------------------------------------------------------------------
 !  - 1 -  Preparation du controle

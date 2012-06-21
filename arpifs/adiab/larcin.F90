@@ -11,7 +11,6 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
           &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
           &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,KDLX &
           &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
-          &,KINDLAT,PDLLAT,KRLATX &
           &,PURL0,PVRL0,PWRL0,PX,PX0 &
           &,PUSL,PVSL,PUSL2,PVSL2,PTSL,PDATSL,PTSL2,PQSL &
           &,PO3SL,PLSL,PISL,PASL,PSVSL,PCSL,PDACSL &
@@ -163,13 +162,6 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
 !                    vertical interpolations.
 !          KRLEVX  - Dimension of KVAUTF and KVAUTN.
 !          PVRLEVX - REAL(KRLEVX).
-!          KINDLAT - Help table for horizontal box search: gives the number
-!                    of the latitude immediately north of the interpolation
-!                    point.
-!          PDLLAT  - Help table to find the normalised distance (linear weight)
-!                    between the interpolation point and the latitude
-!                    immediately north.
-!          KRLATX  - Dimension of KINDLAT and PDLLAT.
 !          PURL0   - U-component of the wind.
 !          PVRL0   - V-component of the wind.
 !          PWRL0   - W-component of the wind.
@@ -450,6 +442,13 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
 !        Modified 98-05-27 by E. Holm: 
 !               - Changed order of ozone in call and inside routine.
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!        Modified NOV 1999 by K. YESSAD:
+!         - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
+!           'krlatx', 'kindlat' and 'pdllat' become useless.
+!        K. YESSAD (Nov 1999): cleaning
+!         - recode SL3TL like SL2TL and eliminate useless interpolations
+!           in continuity equation.
+!        Modified 99-12-22 by C. Fischer: clean out call to elacudw
 !     ------------------------------------------------------------------
 #endif
 
@@ -535,14 +534,11 @@ REAL_B,INTENT(IN) ::  PLEV(KPROMA,KFLEV)
 INTEGER_M,INTENT(IN) ::  KDLX(KFLEV)
 REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
+INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
 INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
 REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
-INTEGER_M,INTENT(IN) ::  KRLEVX
 REAL_B,INTENT(IN) ::  PVRLEVX
-INTEGER_M,INTENT(IN) ::  KINDLAT(KRLATX)
-REAL_B,INTENT(IN) ::  PDLLAT(KRLATX)
-INTEGER_M,INTENT(IN) ::  KRLATX
 REAL_B,INTENT(IN) ::  PURL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PVRL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PWRL0(KASLB1,KFLDN:KFLDX,KBUF)
@@ -761,14 +757,7 @@ IF (LDPLANE) THEN
      &,ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0)&
      &,ILEV,ZDVER,ZVINTW,ZVDERW,ZHVW)
   ELSE
-    CALL ELACUDW(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
-     &,KDLUN,KDLUX,KDGUN,KDGUX &
-     &,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR &
-     &,PCOSCO,PSINCO,PLEV &
-     &,PVETAF,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
-     &,ZDLAT,ZCLA &
-     &,ZDLO,ZDX1,ZDX2,ZDX3,ZDX4 &
-     &,IL0,ILH0,ILEV,ZDVER,ZVINTW)
+    CALL ABOR1('LARCIN: ELACUDW NOT YET CODED ')
   ENDIF
 
 ELSE
@@ -794,7 +783,6 @@ ELSE
      &,P4JP,PI,PIS2,PLSDEPI,PLATI &
      &,PLON,PLAT,PLEV &
      &,PVETAF,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
-     &,KINDLAT,PDLLAT,KRLATX &
      &,ZDLAT,ZCLA &
      &,ZDLO,ZDX1,ZDX2,ZDX3,ZDX4 &
      &,IL0,ILH0,ILEV,ZDVER,ZVINTW)
@@ -836,9 +824,6 @@ IF (KWISA(1) == 2) THEN
 
 ! * Continuity equation.
   IF (IVLAG == 1) THEN
-    CALL LAIDLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
-     &,KBUF,ZDLAT,ZDLO(1,1,1),ILH0(1,1,1)&
-     &,PX,PDP)
     CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
      &,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
      &,PCSL,PCF)
@@ -1530,11 +1515,6 @@ IF (KWISA(1) == 3) THEN
        &,KFLDN,KFLDX,KBUF,ZDLAT,ZDLO &
        &,ZDX1,ZDX2,ZDX3,ZDX4,ZCLA,ILH0,LLTDLX,KDLX,PCUDWM &
        &,PX,PDUR(1,IDSP,1),PDP)
-      IF(IVLAG == 3) THEN
-        CALL LAIDLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),ILH0(1,1,1)&
-         &,PX0,PDP0)
-      ENDIF
     ELSE
       IF(.NOT.LDQMP.AND..NOT.LDQMHP) THEN
         CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
@@ -1544,11 +1524,6 @@ IF (KWISA(1) == 3) THEN
         CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
          &,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,ILH0(1,1,0),LLTDLX,KDLX &
          &,PX,PDP)
-      ENDIF
-      IF(IVLAG == 3) THEN
-        CALL LAIDLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),ILH0(1,1,1)&
-         &,PX0,PDP0)
       ENDIF
     ENDIF
 

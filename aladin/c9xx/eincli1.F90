@@ -68,15 +68,16 @@ USE PTRSPOR  , ONLY : XRNM     ,XSNM     ,XREV
 !      EGEO923
 !      EINTER1
 !      ELISLAP
-!      EREESPESM
+!      EREESPE
 !      ERELSPE
-!      ESPEREESM
+!      ESPEREE
 !      EBICLI (previously ETIBIHI and EBIEN)
 !      GTOPTX2
 !      GTOPTXY
 !      GTOPTY2
 !      LOCMAXI (LOCMAXP)
 !      RELNEW
+!      EINIRP
 !      FA-LFI package (FACADE,FAITOU,FANDAR,FAVEUR,FAGOTE,FAIENC,LFILAF,FAIRME)
 
 !     AUTHORS.
@@ -96,6 +97,7 @@ USE PTRSPOR  , ONLY : XRNM     ,XSNM     ,XREV
 !                     the new EBICLI subroutine for biperiodicisation & writing
 !     N.Pristvo & M.EL ABED 98-11-30: Support Not Global Grid (From  E. Cordoneanu's Version)
 !     D. Giard 99-06-11 : cleaning
+!     V. Ivanovici 99-09-21 : modified envelope orography
 
 #endif
 
@@ -110,7 +112,7 @@ CHARACTER*1 CARRAY(NDATX)
 ! Output geometry (C+I):
 REAL_B :: ZS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),14)
 ! Output array (C+I+E)
-REAL_B :: ZWR(NDLON*NDGL),ZEXT(NDLON*NDGL,8)
+REAL_B :: ZWR(NDLON*NDGL),ZWI(NDLON*NDGL),ZEXT(NDLON*NDGL,8)
 ! Spectral array
 REAL_B :: ZRNM(NSPEC2)
 ! Cadre and Writing Setup
@@ -125,7 +127,7 @@ INTEGER_M :: I8, IBCSP, IBPDG, IC, ICO, IDATX, IDATY,&
              &IJJ2, ILAP, IMES, INBARI, INBARP, INDEX, &
              &INIV, INUM, IREP, ITFING, ITN, ITRON, ITRONC, &
              &ITYPTR, IXFING, IYFING, J, JA, JC, JI, JJ, &
-             &JLOOP, JS, JX, JY, ITR
+             &JLOOP, JS, JX, JY, ITR, IPDG
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLBI, LLCOSP, LLERFA, LLFIT, LLIMST, LLKEEP, LLNOMM, LLWR
@@ -161,6 +163,7 @@ ENDDO
 
 DO J=1,NDGL*NDLON
   ZWR(J)= _ZERO_
+  ZWI(J)= _ZERO_
 ENDDO
 
 DO JS=1,NSPEC2
@@ -512,8 +515,7 @@ DEALLOCATE ( ZVA  )
 !     5. FINAL CALCULATIONS AND WRITING.
 !        -------------------------------
 
-!    FINAL ATTRIBUTIONS of LOCAL ARRAY ZS:
-!    -------------------------------------
+! FINAL ATTRIBUTIONS of LOCAL ARRAY ZS:
 !    ZS1: land-sea mask at the end
 !    ZS2: mo: mean orography with possible envelope (*g at the end)
 !    ZS3: standard deviation of orography (*g at the end)
@@ -522,6 +524,7 @@ DEALLOCATE ( ZVA  )
 !    ZS6: Z0R orographical roughness length (*g at the end)
 !    ZS7: land fraction (1-%w)
 !    ZS8: urb: urbanisation fraction
+! INTERMEDIATE ATTRIBUTIONS
 ! Resolved orography covariance tensor:
 !    ZS9:  V11: TGCT-11a
 !    ZS10: V22: TGCT-22a
@@ -566,6 +569,9 @@ DO J=1,ITFING
 
 ! ZS3=sqrt(V + sigma + v1)=orography std dev
   ZS(J,3)=SQRT(MAX(_ZERO_,ZS(J,3)+ZS(J,4)+ZS(J,7)))
+  
+! save the orography without envelope
+  ZWI(J)=ZS(J,2)
 
 ! possible addition to yield envelope orography:
   ZS(J,2)=ZS(J,2)+FENVN*ZS(J,3)*(_ONE_-ZS(J,1))
@@ -631,7 +637,7 @@ ENDIF
 ! fitted equivalent. The spectral coefficients are in *XRNM*
 
 IF (LLFIT) THEN
-!* Biperiodization.
+!* Biperiodization of envelope and mean orography.
 
   DO J=1,ITFING
     ZWR(J)=ZS(J,2)
@@ -641,6 +647,7 @@ IF (LLFIT) THEN
   LLWR=.FALSE.
   INIV= 0
   CALL EBICLI(1,INIV,CLPREF(9),CLSUFF(9),INUM,ZWR,LLBI,LLWR)
+  CALL EBICLI(1,INIV,CLPREF(9),CLSUFF(9),INUM,ZWI,LLBI,LLWR)
 
   DO JY=1,NDGL
     DO JX=1,NDLON
@@ -651,15 +658,17 @@ IF (LLFIT) THEN
 !* Spectral fit.
 
   IF (LKEYF) THEN
+
     IF (.NOT.LNEWORO2.AND..NOT.LNEWORO) THEN
 
-      CALL EREESPESM(1,1,ZRNM,XREV)
+! Simple spectral transform 
+      CALL EREESPE(1,1,ZRNM,XREV)
 
       DO JS=1,NSEFRE
         XRNM(JS)=ZRNM(NSPINDX(JS))
       ENDDO
 
-      CALL ESPEREESM(1,1,ZRNM,XREV)
+      CALL ESPEREE(1,1,ZRNM,XREV)
 
       INDEX=0
       DO JY=1,IYFING
@@ -668,9 +677,15 @@ IF (LLFIT) THEN
         ENDDO
         INDEX=INDEX+IXFING
       ENDDO
+    ELSE 
+       
+! Weights for modified envelope (if required)
+      IPDG=NDLON*NDGL
+      CALL EINIRP(ZWI,IPDG)
 
-    ELSE
+! Minimization  
       CALL ERELSPE(ITFING,ZS(1,1),ZS(1,2),SMASK)
+
     ENDIF
   ENDIF
 

@@ -43,7 +43,7 @@ SUBROUTINE HDEPART(KDOBS,KLEN,KDBDY,KMXBDY,KCDTYP_TOVS,&
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL  ,NUPTRA
 USE YOMCMA   , ONLY : NDEPLIST ,NRESUPD
 USE YOMOBS   , ONLY : NDEPNO
-USE YOMCT0   , ONLY : LOBSREF  ,LOBSC1   ,NCONF
+USE YOMCT0   , ONLY : LCANARI  ,LOBSREF  ,LOBSC1   ,NCONF
 USE YOMOBA   , ONLY : ROBSAR
 USE YOMCMHDR , ONLY : NCMBFL   ,NCMBRIL  ,NCMLAT   ,NCMRLN
 USE YOMCMBDY , ONLY : NCMFBL   ,NCMVNM   ,NCMPRL   ,NCMVAR   ,&
@@ -55,6 +55,7 @@ USE YOMANCS  , ONLY : RMDI
 USE YOMVRTL  , ONLY : LOBSTL
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCOCTP , ONLY : NGTHRB
+USE QALBAR   , ONLY : NRESECR
 
 IMPLICIT NONE
 
@@ -121,40 +122,47 @@ DO JBDY=1,KMXBDY
     ENDIF
 
 !*          1.2.4 Current departure
-    ROBSAR(IIPOS+NCMOMN)=ZDEP
+
+    IF (LCANARI) THEN
+      ROBSAR(IIPOS+NRESECR) = ZDEP
+
+    ELSE
+
+      ROBSAR(IIPOS+NCMOMN)=ZDEP
 
 !*          1.2.5 High resolution departure
 !                 If NUPTRA=0 save FG-departure. For TOVS radiances this has
 !                 been done immediately after 1D-Var.
-    IF(LOBSC1) THEN
-      IF(NUPTRA /= NRESUPD) THEN
-        ROBSAR(IIPOSRD+NCMIFC1(NUPTRA+1))=ZDEP
-      ENDIF
-      IF(NUPTRA == 0) THEN
-        IF(IIVNM /= NVNUMB(50) .OR. KCDTYP_TOVS == NGTHRB) THEN
-          ROBSAR(IIPOS+NCMOMF) = ZDEP
+      IF(LOBSC1) THEN
+        IF(NUPTRA /= NRESUPD) THEN
+          ROBSAR(IIPOSRD+NCMIFC1(NUPTRA+1))=ZDEP
+        ENDIF
+        IF(NUPTRA == 0) THEN
+          IF(IIVNM /= NVNUMB(50) .OR. KCDTYP_TOVS == NGTHRB) THEN
+            ROBSAR(IIPOS+NCMOMF) = ZDEP
+          ENDIF
+        ENDIF
+
+!*          1.2.6 Low resolution departure
+      ELSEIF(LOBSREF) THEN
+        ROBSAR(IIPOSRD+NCMIFC2(NUPTRA+1))=ZDEP
+  
+!*          1.2.7 Save dep for certain simulations, as requested
+      ELSEIF(NDIAG /= 0 .AND. NCONF == 131) THEN
+        ROBSAR(IIPOSRD+NCMIOMN(NUPTRA+1))=ZDEP
+        IF(NSIM4D /= NSIM4DL .AND. NDEPLIST(NSIM4D) == 1) THEN
+          ROBSAR(IIPOSRD+NCMIOMSN(NDEPNO,NUPTRA+1))=ZDEP
         ENDIF
       ENDIF
 
-!*          1.2.6 Low resolution departure
-    ELSEIF(LOBSREF) THEN
-      ROBSAR(IIPOSRD+NCMIFC2(NUPTRA+1))=ZDEP
-
-!*          1.2.7 Save dep for certain simulations, as requested
-    ELSEIF(NDIAG /= 0 .AND. NCONF == 131) THEN
-      ROBSAR(IIPOSRD+NCMIOMN(NUPTRA+1))=ZDEP
-      IF(NSIM4D /= NSIM4DL .AND. NDEPLIST(NSIM4D) == 1) THEN
-        ROBSAR(IIPOSRD+NCMIOMSN(NDEPNO,NUPTRA+1))=ZDEP
-      ENDIF
-    ENDIF
-
 !*          1.2.8 Redefine phofx as normalized departure
-    IF(ZDEP == RMDI .OR. ZOBSE == RMDI) THEN
-      PHOFX(JOBS,JBDY)=RMDI
-    ELSE
-      PHOFX(JOBS,JBDY)=ZDEP/ZOBSE
-    ENDIF
+      IF(ZDEP == RMDI .OR. ZOBSE == RMDI) THEN
+        PHOFX(JOBS,JBDY)=RMDI
+      ELSE
+        PHOFX(JOBS,JBDY)=ZDEP/ZOBSE
+      ENDIF
 
+    ENDIF
   ENDDO
 ENDDO
 

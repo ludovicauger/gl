@@ -51,6 +51,7 @@ SUBROUTINE EJGHCORI(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,&
 
 !        ORIGINAL    97-05-20
 !        Modified    97-11-13  A. Horanyi:  Phasing with ARPEGE
+!        C. Fischer  99-11-04  Phase with CY21T2_r5 (remove lstabal)
 
 !     ------------------------------------------------------------------
 

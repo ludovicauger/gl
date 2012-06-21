@@ -2,8 +2,8 @@ SUBROUTINE INIRP(PREL,KPDG)
 
 #include "tsmbkind.h"
 
-USE YOMCLA   , ONLY : FENVA    ,FENVP
-USE YOMDIM   , ONLY : NDGL     ,NSEFRE   ,NSPEC2   ,NSMAX
+USE YOMCLA   , ONLY : FENVA    ,FENVP    ,NDIAOR   ,LNEWORO3
+USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSEFRE   ,NSPEC2   ,NSMAX
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ
 USE YOMLAP   , ONLY : NSPINDX  ,NASN0
 USE PTRSPOR  , ONLY : XENM     ,XPDE
@@ -33,6 +33,7 @@ USE PTRSPOR  , ONLY : XENM     ,XPDE
 !     MODIFICATIONS.
 !     --------------
 !     D. Giard  99-07-21 impact of grid type
+!     D. Giard  99-11-17 new spectral transforms
 
 #endif
 
@@ -45,36 +46,47 @@ INTEGER_M :: KPDG
 REAL_B :: PREL(KPDG)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IGRID, INDIC, J, JJ, JM, JN, JS
+INTEGER_M :: INDIC, J, JJ, JM, JN, JS
 
 !     LOCAL REAL ARRAYS
 REAL_B :: ZXENM(NSPEC2), ZREL(NBDYSZ)
+REAL_B :: ZGRID
 
 !     ------------------------------------------------------------------
 
-IGRID=2*NDGL/(NSMAX+1)
+IF (LNEWORO3) THEN
 
-DO JN=0,NSMAX
-  DO JM=-JN,JN
-    XPDE(NASN0(JN)+JM)=FENVP*FLOAT(IGRID)/((JN+.5)**FENVA)
+! Type of grid : 3.0 quadratic, 2.5 semi-linear, 2.0 linear
+  ZGRID=REAL(NDLON,JPRB)/REAL(NSMAX+1,JPRB)
+  ZGRID=NINT(_TWO_*ZGRID)/_TWO_
+
+! Weights as a function of the total wavenumber
+  DO JN=0,NSMAX
+    DO JM=-JN,JN
+      XPDE(NASN0(JN)+JM)=FENVP*ZGRID/((REAL(JN,JPRB)+.5)**FENVA)
+    ENDDO
   ENDDO
-ENDDO
 
-INDIC=0
-DO JJ=1,NDGL
-  DO J=1,NLOEN(JJ)
-    INDIC=INDIC+1
-    ZREL(J+NSTAGP(JJ))=PREL(INDIC)
+ENDIF
+
+IF (LNEWORO3 .OR. NDIAOR >= 1 ) THEN
+
+! Spectral components of the mean orography
+  INDIC=0
+  DO JJ=1,NDGL
+    DO J=1,NLOEN(JJ)
+      INDIC=INDIC+1
+      ZREL(J+NSTAGP(JJ))=PREL(INDIC)
+    ENDDO
   ENDDO
-ENDDO
+  
+  CALL REESPE(1,1,ZXENM,ZREL)
+  
+  DO JS=1,NSEFRE
+    XENM(JS)=ZXENM(NSPINDX(JS))
+  ENDDO
 
-CALL REESPE(1,1,ZXENM,ZREL)
-
-DO JS=1,NSEFRE
-  XENM(JS)=ZXENM(NSPINDX(JS))
-ENDDO
+ENDIF
 
 RETURN
 END SUBROUTINE INIRP
-
-

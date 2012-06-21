@@ -10,13 +10,13 @@ USE YOMPHY   , ONLY : LSOLV
 USE YOMCST   , ONLY : RG
 USE YOMLEG   , ONLY : RMU
 USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,&
-            &NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
+           &NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
-            &NTPMER   ,NTPGLA   ,SMASK    ,SMANQ    ,SVEG     ,&
-            &SFCZ0    ,SALBN    ,SALBX    ,SALBM    ,SALBG    ,&
-            &SALBB    ,SEMIN    ,SEMIX    ,SEMIM    ,SEMIG    ,&
-            &SEMIB    ,SDEPN    ,SDEPX    ,SARGN    ,SARGX    ,&
-            &SSABN    ,SSABX    ,SZZ0M    ,SZZ0B    ,SZZ0U
+           &NTPMER   ,NTPGLA   ,NTPLAC   ,SMASK    ,SMANQ    ,&
+           &SVEG     ,SFCZ0    ,SALBN    ,SALBX    ,SALBM    ,&
+           &SALBG    ,SALBB    ,SEMIN    ,SEMIX    ,SEMIM    ,&
+           &SEMIG    ,SEMIB    ,SDEPN    ,SDEPX    ,SARGN    ,&
+           &SARGX    ,SSABN    ,SSABX    ,SZZ0M    ,SZZ0B    ,SZZ0U
 
 #ifdef DOC
 !**** *INCLI2*
@@ -103,13 +103,15 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !      - The climatology read is still assumed to have poles.
 !      - Call to POLADD and write poles on FA files is still made.
 !     D. Giard 98-08-24 : suppression of pole points (no pole written on file).
+!     D. Giard 99-12-21 more surface types allowed
 
 #endif
 
 IMPLICIT NONE
 
 #ifdef DOC
-! JPTYVE : number of land-use types, at least 2 : 1 -> sea or lake, 2 -> ice
+! JPTYVE : number of land-use types, at least 3 :
+!   1 -> sea , 2 -> ice , 3 -> desert or low vegetation (lakes are 1 or 5)
 ! JPNFIX : number of fixed fields to be derived
 ! JPNF   : maximum number of fields to be interpolated together
 ! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
@@ -123,7 +125,7 @@ INTEGER_M :: JPNF
 INTEGER_M :: JPNFIX
 INTEGER_M :: JPTYVE
 
-PARAMETER(JPTYVE=4,JPNFIX=8,JPNF=MAX(JPTYVE,4),JPBX=2,JPBY=2)
+PARAMETER(JPTYVE=5,JPNFIX=8,JPNF=MAX(JPTYVE,4),JPBX=2,JPBY=2)
 
 
 REAL_B,ALLOCATABLE :: ZFLD (:,:,:),ZITP(:)
@@ -333,10 +335,10 @@ DO J=1,ILENE
   IVD=NINT(ZIVD(J))
   IVS=NINT(ZIVS(J))
   ITM=NINT(ZRES(J,0))
-! Water -> Dominant type must be 1 (sea or lake)
-  IF (ITM == 0) IVD=NTPMER
-! Land / Dominant type is 1 -> take secondary type
-  IF ((IVD == NTPMER).AND.(ITM == 1)) THEN
+! Water -> Dominant type must be 1 (sea) or 5  (lake)
+  IF (ITM == 0 .AND. IVD /= NTPLAC) IVD=NTPMER
+! Land / Dominant type is 1 or 5 -> take secondary type
+  IF ((IVD == NTPMER .OR. IVD == NTPLAC) .AND. (ITM == 1)) THEN
     IVD=IVS
   ENDIF
 ! Land / -> research of a neighbour if
@@ -346,16 +348,15 @@ DO J=1,ILENE
     IY=J+1
     IK=MAX(1,MIN(ILENE,IY))
     IVN=NINT(ZIVD(IK))
-    262 IF ((IVN /= NTPMER).AND.(IVN /= 0)) GO TO 263
+262 IF ((IVN /= NTPMER).AND.(IVN /= NTPLAC).AND.(IVN /= 0)) GO TO 263
     IX=SIGN(IABS(IX)+1,-IX)
     IY=IY+IX
     IK=MAX(1,MIN(ILENE,IY))
     IVN=NINT(ZIVD(IK))
     GOTO 262
-    263 IVD=IVN
+263 IVD=IVN
     WRITE(NULOUT,FMT='(&
-     &'' DOMINANT TYPE OF VEGET. FORCED TO'',I2,'', J='',I6)') IVD,&
-     &J
+     &'' DOMINANT TYPE OF VEGET. FORCED TO'',I2,'', J='',I6)') IVD,J
   ENDIF
   ZIVD(J)=REAL(IVD,JPRB)
 ENDDO
@@ -675,7 +676,7 @@ IF (LSOLV) THEN
   DO J=1,ILENE
     IV=NINT(ZRES(J,1))
 !  Sea or lake
-    IF (IV == NTPMER) THEN
+    IF (IV == NTPMER .OR. IV == NTPLAC) THEN
       ZRES(J,2)=SALBM
       ZRES(J,3)=SEMIM
       ZRES(J,4)=SDEPX
