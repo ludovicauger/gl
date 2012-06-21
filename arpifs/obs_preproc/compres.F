@@ -79,7 +79,7 @@
       IF(NOBFNUM.NE.1) THEN
         WRITE(NULOUT,'('' ERROR IN COMPRES '')')
         WRITE(NULOUT,'('' - NUMBER OF OBSERVATION FILES '',I4)') NOBFNUM
-        CALL ABOR1
+        CALL ABOR1('COMPRES: NO. OBSERVATION FILES .NE. 1')
       ENDIF
 !*
 !     ------------------------------------------------------------------

@@ -1,6 +1,7 @@
       MODULE YOMNMIB
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*    Normal Mode Initialization control (YOMNMI part B)

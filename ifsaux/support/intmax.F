@@ -1,0 +1,22 @@
+      FUNCTION INTMAX ( KNELEM, KCHAMP, KINCRE )
+C
+      IMPLICIT LOGICAL (L)
+      INTEGER KCHAMP (*)
+C
+      IF ( KNELEM.LE.0) THEN
+         IZMAXI = 0
+         RETURN
+      ENDIF
+      IF (KINCRE.NE.1) WRITE (6,*) 'INCR MUST BE ONE'
+      IZMAXI = 1
+C
+      IMAXI = KCHAMP(IZMAXI)
+      DO 1 JL = 2,KNELEM
+        IF (KCHAMP(JL).GT.IMAXI) THEN
+           IZMAXI = JL
+           IMAXI = KCHAMP(JL)
+        ENDIF
+ 1    CONTINUE
+      INTMAX = IZMAXI
+      RETURN
+      END

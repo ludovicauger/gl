@@ -85,6 +85,7 @@
 
 
       USE YOMCST   , ONLY : RCPD
+      USE YOEPHLI  , ONLY : LPHYLIN
 
       IMPLICIT LOGICAL (L)
 
@@ -126,9 +127,14 @@
           LLFLAG(JL)=.TRUE.
         ENDDO
 
+!orig   IF(JK.GE.KLEV-1) GO TO 130
         IF(JK.GE.KLEV-1) CYCLE
         IK=JK
-        ICALL=0
+        if(lphylin)then
+          icall=0
+        else
+          ICALL=3
+        end if
         CALL CUADJTQ
      &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
      &   , IK
@@ -139,6 +145,7 @@
      &     +(PQSENH(JL,JK)-PQSEN(JL,JK-1))
           PQENH(JL,JK)=MAX(PQENH(JL,JK),0.)
         ENDDO
+!orig  130   continue
       ENDDO
 
       DO JL=KIDIA,KFDIA

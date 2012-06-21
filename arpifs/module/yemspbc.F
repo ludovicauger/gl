@@ -1,6 +1,7 @@
       MODULE YEMSPBC
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !     *** used for spectral space data storage when LBC treated ***

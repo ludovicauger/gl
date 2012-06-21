@@ -1,5 +1,5 @@
-C
-C ***************** NAMELIST NAMDFI  ***************************
-C
+!
+! ***************** NAMELIST NAMDFI  ***************************
+!
       NAMELIST /NAMDFI/ LRECURS,LADIFH,
-     s NTPDFI,NORDFI,TAUS,TAUP,TAUC,NEDFI,RTDFI,RTDFIA,NSTDFI
+     & NTPDFI,NORDFI,TAUS,TAUP,TAUC,NEDFI,RTDFI,RTDFIA,NSTDFI

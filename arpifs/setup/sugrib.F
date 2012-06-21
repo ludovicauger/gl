@@ -99,26 +99,32 @@
       NSEC1(5)=128
       NSEC1(22)=0
       NSEC1(23)=0
+      IYEAR=NAA(NINDAT)
+      ICENT=NCCAA(NINDAT)/100+1
+      IF(IYEAR.EQ.0) THEN
+        IYEAR=100
+        ICENT=ICENT-1
+      ENDIF
       IF(NLOCGRB.EQ.0) THEN
         NSEC1(1)=128
-        NSEC1(10)=NAA(NINDAT)
+        NSEC1(10)=IYEAR      
         NSEC1(11)=NMM(NINDAT)
         NSEC1(12)=NDD(NINDAT)
         NSEC1(13)=NCTH(NSSSSS)
         NSEC1(14)=0
-        NSEC1(21)=NCCAA(NINDAT)/100+1
+        NSEC1(21)=ICENT              
 
         DO J=24,43
           NSEC1(J)=0
         ENDDO
       ELSEIF (NLOCGRB.EQ.7) THEN
         NSEC1(1) = 129
-        NSEC1(10)=NAA(NINDAT)
+        NSEC1(10)=IYEAR      
         NSEC1(11)=NMM(NINDAT)
         NSEC1(12)=NDD(NINDAT)
         NSEC1(13)=NCTH(NSSSSS)
         NSEC1(14)=0
-        NSEC1(21)=NCCAA(NINDAT)/100+1
+        NSEC1(21)=ICENT              
         NSEC1(24)=1
         DO J=25,36
           NSEC1(J)=0
@@ -146,12 +152,12 @@
 !     singular vectors (conf=601)
 
         NSEC1(1) = 128
-        NSEC1(10)=NAA(NINDAT)
+        NSEC1(10)=IYEAR      
         NSEC1(11)=NMM(NINDAT)
         NSEC1(12)=NDD(NINDAT)
         NSEC1(13)=NCTH(NSSSSS)
         NSEC1(14)=0
-        NSEC1(21)=NCCAA(NINDAT)/100+1
+        NSEC1(21)=ICENT              
         NSEC1(24)=1
         DO J=25,36
           NSEC1(J)=0
@@ -198,12 +204,12 @@
 
       ELSE
         NSEC1(1)=128
-        NSEC1(10)=NAA(NINDAT)
+        NSEC1(10)=IYEAR      
         NSEC1(11)=NMM(NINDAT)
         NSEC1(12)=NDD(NINDAT)
         NSEC1(13)=NCTH(NSSSSS)
         NSEC1(14)=0
-        NSEC1(21)=NCCAA(NINDAT)/100+1
+        NSEC1(21)=ICENT              
         NSEC1(24)=1
         DO J=25,36
           NSEC1(J)=0

@@ -1,6 +1,7 @@
       MODULE YOEVDFS
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*    ** *YOEVDFS* CONTAINS STABILITY FUNCTION TABLES FOR *VDF...*

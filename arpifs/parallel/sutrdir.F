@@ -16,6 +16,11 @@
 
 !        Explicit arguments :
 !        --------------------
+!          CDCONF  -  Configuration
+!          KVAR    -  Number of fields types to be transposed for each
+!                     B-set
+!          KFIELD  -  Range of fields for each field type and B-set
+!          KFLEN   -  Dimensioning for number of field types
 
 !        Implicit arguments :
 !        --------------------
@@ -52,66 +57,67 @@
       INTEGER KFIELD(2,KFLEN,NPRTRV)
       INTEGER KVAR(NPRTRV)
 
-      do jrocb=1,NPRTRV
+      DO JROCB=1,NPRTRV
 
 ! Initialize the tables to simplify transposition routines
-        do j=1,kflen
-          kfield(1,j,jrocb)=999
-          kfield(2,j,jrocb)=-999
-        enddo
 
-        iflev =numll(jrocb)
-        IPTR=NPTRLL(jrocb)
-        ivar=1
+        DO J=1,KFLEN
+          KFIELD(1,J,JROCB)=999
+          KFIELD(2,J,JROCB)=-999
+        ENDDO
+
+        IFLEV =NUMLL(JROCB)
+        IPTR=NPTRLL(JROCB)
+        IVAR=1
 
         IF (CDCONF.NE.'0') THEN
 
 
 !      U
-          if( iflev.ge.1 )then
-            kfield(1,ivar,jrocb)=iptr
-            kfield(2,ivar,jrocb)=iptr+iflev-1
-            ivar=ivar+1
-          endif
+          IF( IFLEV.GE.1 )THEN
+            KFIELD(1,IVAR,JROCB)=IPTR
+            KFIELD(2,IVAR,JROCB)=IPTR+IFLEV-1
+            IVAR=IVAR+1
+          ENDIF
           IPTR=IPTR+NFLEVG
 
 !      V
-          if( iflev.ge.1 )then
-            kfield(1,ivar,jrocb)=iptr
-            kfield(2,ivar,jrocb)=iptr+iflev-1
-            ivar=ivar+1
-          endif
+          IF( IFLEV.GE.1 )THEN
+            KFIELD(1,IVAR,JROCB)=IPTR
+            KFIELD(2,IVAR,JROCB)=IPTR+IFLEV-1
+            IVAR=IVAR+1
+          ENDIF
           IPTR=IPTR+NFLEVG
 
 !      SURFACE PRESSURE
-          IF(NPSURF(jrocb).EQ.1) THEN
-            IPTR=IPTR-NPTRLL(jrocb)+1
-            kfield(1,ivar,jrocb)=iptr
-            kfield(2,ivar,jrocb)=iptr
-            ivar=ivar+1
-            IPTR=IPTR+NPTRLL(jrocb)-1
+          IF(NPSURF(JROCB).EQ.1) THEN
+            IPTR=IPTR-NPTRLL(JROCB)+1
+            KFIELD(1,IVAR,JROCB)=IPTR
+            KFIELD(2,IVAR,JROCB)=IPTR
+            IVAR=IVAR+1
+            IPTR=IPTR+NPTRLL(JROCB)-1
           ENDIF
           IPTR=IPTR+1
 
 !      THERMODYNAMIC VARIABLES
-          do JV=1,NFTHER
-            if( iflev.ge.1 )then
-              kfield(1,ivar,jrocb)=iptr
-              kfield(2,ivar,jrocb)=iptr+iflev-1
-              ivar=ivar+1
-            endif
+          DO JV=1,NFTHER
+            IF( IFLEV.GE.1 )THEN
+              KFIELD(1,IVAR,JROCB)=IPTR
+              KFIELD(2,IVAR,JROCB)=IPTR+IFLEV-1
+              IVAR=IVAR+1
+            ENDIF
             IPTR=IPTR+NFLEVG
-          enddo
+          ENDDO
 
 !      PASSIVE SCALARS.
-          do JV=1,NFPASS
-            if( iflev.ge.1 )then
-              kfield(1,ivar,jrocb)=iptr
-              kfield(2,ivar,jrocb)=iptr+iflev-1
-              ivar=ivar+1
-            endif
+          DO JV=1,NFPASS
+            IF( IFLEV.GE.1 )THEN
+              KFIELD(1,IVAR,JROCB)=IPTR
+              KFIELD(2,IVAR,JROCB)=IPTR+IFLEV-1
+              IVAR=IVAR+1
+            ENDIF
             IPTR=IPTR+NFLEVG
-          enddo
+          ENDDO
 
 
 !      AUXILLARY VARIABLES.
@@ -129,27 +135,27 @@
             IVARS=0
             CALL ABOR1(' SUTRDIR : UNKNOWN CONFIGURATION ')
           ENDIF
-          do JV=1,IVARS
-            if( iflev.ge.1 )then
-              kfield(1,ivar,jrocb)=iptr
-              kfield(2,ivar,jrocb)=iptr+iflev-1
-              ivar=ivar+1
-            endif
+          DO JV=1,IVARS
+            IF( IFLEV.GE.1 )THEN
+              KFIELD(1,IVAR,JROCB)=IPTR
+              KFIELD(2,IVAR,JROCB)=IPTR+IFLEV-1
+              IVAR=IVAR+1
+            ENDIF
             IPTR=IPTR+NFLEVG
-          enddo
+          ENDDO
 
         ENDIF
 
 
 ! Update number of variables to be transposed by trgtol
 
-        kvar(jrocb)=ivar-1
+        KVAR(JROCB)=IVAR-1
 
-        if( ivar-1.gt.kflen )then
-          call abor1(' sutrdir : insufficient space in kfield')
-        endif
+        IF( IVAR-1.GT.KFLEN )THEN
+          CALL ABOR1(' SUTRDIR : INSUFFICIENT SPACE IN KFIELD')
+        ENDIF
 
-      enddo
+      ENDDO
 
-      return
+      RETURN
       END SUBROUTINE SUTRDIR

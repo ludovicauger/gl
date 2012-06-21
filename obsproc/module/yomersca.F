@@ -50,7 +50,7 @@
       REAL VALSPL(JPSPL) 
       REAL XSPL(JPSPL+5,JPCELL,JPSAT) 
       REAL TAB(JPVIT*JPPHI*JPTETA) 
-      REAL 	V0 
+      REAL V0 
       REAL DV 
       REAL XPHI0 
       REAL DPHI 

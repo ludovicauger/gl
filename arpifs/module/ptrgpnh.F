@@ -1,6 +1,7 @@
       MODULE PTRGPNH
 
       IMPLICIT NONE
+      SAVE
 
 
 !*    Grid point array for non hydrostatic : strangers

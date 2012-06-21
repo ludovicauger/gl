@@ -34,14 +34,19 @@
 
 
       USE YOMCMA   , ONLY : NODEPT   ,NRESUPD  ,NO1DVLV  ,NO1DVVA  ,
-     &            NO1DVSLV ,NO1DVLVS ,NO1DVVAS ,NO1DSLVS ,NOMODLV  ,
-     &            NOMODUV  ,NOMODSV  ,LMODPRF  ,LMPSYNOP ,LMPAIREP ,
-     &            LMPSATOB ,LMPDRIBU ,LMPTEMP  ,LMPPILOT ,LMPSATEM ,
-     &            LMPPAOB  ,LMPSCAT
+     &            NO1DVSLV ,NO1DVLVA ,NO1DVVAA ,NO1DVSLVA,NO1DVLVS ,
+     &            NO1DVVAS ,NO1DSLVS ,NOMODLV  ,NOMODUV  ,NOMODSV  ,
+     &            LMODPRF  ,LMPSYNOP ,LMPAIREP ,LMPSATOB ,LMPDRIBU ,
+     &            LMPTEMP  ,LMPPILOT ,LMPSATEM ,LMPPAOB  ,LMPSCAT  ,
+     &            LMPRRAWR ,LTOVSOH  ,LTOPASS  ,LTO1DVA  ,LTO1DSL  ,
+     &            LTO1DUL  ,LTOBICO  ,LSSMIOH  ,LSSPASS  ,LSS1DVA  ,
+     &            LSS1DSL  ,LSS1DUL  ,LATOVOH  ,LATPASS  ,LAT1DVA  ,
+     &            LAT1DSL  ,LAT1DUL  ,LATBICO
       USE YOMOCMA  , ONLY : LOCMAF
-      USE COMBUFR  , ONLY : LCONVF   ,LTOVSF   ,LSCATF   ,LSSMIF   ,
-     &            LAUXBF   ,LBUFRFC  ,LBIGVALU ,LSPEEDUP ,LBOPRPRO ,
-     &            LBSSPLIT ,LBSCOMPR ,LHATBUEN
+      USE COMBUFR  , ONLY : LCONVF   ,LTOVSF   ,LATOVF   ,LSCATF   ,
+     &            LSSMIF   ,LGEOSF   ,LAUXBF   ,LBUFRFC  ,LBIGVALU ,
+     &            LSPEEDUP ,LBOPRPRO ,LBSSPLIT ,LBSCOMPR ,LHATBUEN ,
+     &            NBUFRED  ,NPBUFRE  ,LBFCFAIL
       USE YOMSIM   , ONLY : LSIMULF
       USE YOMSSMI  , ONLY : NSSMISKI ,LSSMITHI
       USE YOMMKCMA , ONLY : LNOEDGES ,LTENDCOR ,LERRPERS ,LIFDBACK ,
@@ -94,17 +99,17 @@
 !*          2.1.1 3D/4D RUN
 
       IF(LCANARI)        THEN
-        WRITE(NOUT,'(''0PREPARATION FOR CANARI ANALYSIS''
+        WRITE(NOUT,'(''0PREPARATION FOR CANARI ANALYSIS'',
      &   '' RUN'')')
       ELSE
         IF(L3DVAR)         THEN
-          WRITE(NOUT,'(''0PREPARATION FOR 3D VARAITIONAL ANALYSIS''
+          WRITE(NOUT,'(''0PREPARATION FOR 3D VARIATIONAL ANALYSIS'',
      &     '' RUN'')')
           IF(L3DFGAT)        THEN
             WRITE(NOUT,'('' WITH FGAT'')')
           ENDIF
         ELSE
-          WRITE(NOUT,'(''0PREPARATION FOR 4D VARAITIONAL ANALYSIS''
+          WRITE(NOUT,'(''0PREPARATION FOR 4D VARIATIONAL ANALYSIS'',
      &     '' RUN'')')
           WRITE(NOUT,'('' 4D TIME PERIOD:'',I10)') N4DMIN
           IF(N4DMIN .NE. (NTFMAR - NTBMAR)) THEN
@@ -150,24 +155,30 @@
 
 !*          2.1.6 NO. OF 1D VAR RETRIEVED LEVELS
 
-      WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) RETRIEVED LEVELS:''
+      WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) RETRIEVED LEVELS :''
      &,               I5)') NO1DVLV
-      WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) RETRIEVED LEVELS:''
+      WRITE(NOUT,'(''0NO. OF 1D VAR (ATOVS) RETRIEVED LEVELS:''
+     &,               I5)') NO1DVLVA
+      WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) RETRIEVED LEVELS :''
      &,               I5)') NO1DVLVS
 
 !*          2.1.7 NO. OF 1D VAR UPPERAIR RETRIEVED VARIABLES
 
-      WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) UPPERAIR RETRIEVED VAR.:''
+      WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) UPPERAIR RETRIEVED VAR. :''
      &,               I5)') NO1DVVA
-      WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) UPPERAIR RETRIEVED VAR.:''
+      WRITE(NOUT,'(''0NO. OF 1D VAR (ATOVS) UPPERAIR RETRIEVED VAR.:''
+     &,               I5)') NO1DVVAA
+      WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) UPPERAIR RETRIEVED VAR. :''
      &,               I5)') NO1DVVAS
 
 !*          2.1.8 NO. OF 1D VAR SINGLE LEVEL RETRIEVED VARIABLES
 
       WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) SINGLE LEVEL RETRIEVED''
-     &,            '' VAR.:'',I5)') NO1DVSLV
+     &,            '' VAR. :'',I5)') NO1DVSLV
+      WRITE(NOUT,'(''0NO. OF 1D VAR (ATOVS) SINGLE LEVEL RETRIEVED''
+     &,            '' VAR.:'',I5)')  NO1DVSLVA
       WRITE(NOUT,'(''0NO. OF 1D VAR SINGLE (SSMI) LEVEL RETRIEVED''
-     &,            '' VAR.:'',I5)') NO1DSLVS
+     &,            '' VAR. :'',I5)') NO1DSLVS
 
 !*          2.1.9 MODEL PROFILE
 
@@ -200,7 +211,7 @@
         IF(LMPSCAT )         THEN
           WRITE(NOUT,'('' SCAT OBS.'')')
         ENDIF
-        IF(LMPSCAT )         THEN
+        IF(LMPRRAWR)         THEN
           WRITE(NOUT,'('' RAW RAD. OBS.'')')
         ENDIF
 
@@ -208,6 +219,75 @@
         WRITE(NOUT,'(''   LEVELS            :'',I5)') NOMODLV
         WRITE(NOUT,'(''   UPPERAIR VARIABLES:'',I5)') NOMODUV
         WRITE(NOUT,'(''   SURFACE VARIABLES :'',I5)') NOMODSV
+      ELSE
+        WRITE(NOUT,'(''0MODEL PROFILES AT OBS. POINTS NOT ASKED'',
+     &   '' FOR'')')
+      ENDIF
+
+!*          2.1.10 TOVS/SSMI/ATOVS EXTENDED OPTIONAL HEADER
+
+      IF(LTOVSOH)          THEN
+        WRITE(NOUT,'(''0EXTENDED TOVS OPTIONAL HEADER TO BE'',
+     &   '' INCLUDED WITH:'')')
+        IF(LTOPASS)          THEN
+          WRITE(NOUT,'(''    PASS ON PARAMETERS'')')
+        ENDIF
+        IF(LTO1DVA)          THEN
+          WRITE(NOUT,'(''    1D VAR RELATED PARAMETERS'')')
+        ENDIF
+        IF(LTO1DSL)          THEN
+          WRITE(NOUT,'(''    1D VAR SINGLE LEVEL PARAMETERS'')')
+        ENDIF
+        IF(LTO1DUL)          THEN
+          WRITE(NOUT,'(''    1D VAR UPPER LEVEL PARAMETERS'')')
+        ENDIF
+        IF(LTOBICO)          THEN
+          WRITE(NOUT,'(''    BIAS CORRECTION SECTION'')')
+        ENDIF
+      ELSE
+        WRITE(NOUT,'(''0EXTENDED TOVS OPTIONAL HEADER NOT TO BE'',
+     &   '' INCLUDED'')')
+      ENDIF
+      IF(LSSMIOH)          THEN
+        WRITE(NOUT,'(''0EXTENDED SSMI OPTIONAL HEADER TO BE'',
+     &   '' INCLUDED WITH:'')')
+        IF(LSSPASS)          THEN
+          WRITE(NOUT,'(''    PASS ON PARAMETERS'')')
+        ENDIF
+        IF(LSS1DVA)          THEN
+          WRITE(NOUT,'(''    1D VAR RELATED PARAMETERS'')')
+        ENDIF
+        IF(LSS1DSL)          THEN
+          WRITE(NOUT,'(''    1D VAR SINGLE LEVEL PARAMETERS'')')
+        ENDIF
+        IF(LSS1DUL)          THEN
+          WRITE(NOUT,'(''    1D VAR UPPER LEVEL PARAMETERS'')')
+        ENDIF
+      ELSE
+        WRITE(NOUT,'(''0EXTENDED SSMI OPTIONAL HEADER NOT TO BE'',
+     &   '' INCLUDED'')')
+      ENDIF
+      IF(LATOVOH)          THEN
+        WRITE(NOUT,'(''0EXTENDED ATOVS OPTIONAL HEADER TO BE'',
+     &   '' INCLUDED WITH:'')')
+        IF(LATPASS)          THEN
+          WRITE(NOUT,'(''    PASS ON PARAMETERS'')')
+        ENDIF
+        IF(LAT1DVA)          THEN
+          WRITE(NOUT,'(''    1D VAR RELATED PARAMETERS'')')
+        ENDIF
+        IF(LAT1DSL)          THEN
+          WRITE(NOUT,'(''    1D VAR SINGLE LEVEL PARAMETERS'')')
+        ENDIF
+        IF(LAT1DUL)          THEN
+          WRITE(NOUT,'(''    1D VAR UPPER LEVEL PARAMETERS'')')
+        ENDIF
+        IF(LATBICO)          THEN
+          WRITE(NOUT,'(''    BIAS CORRECTION SECTION'')')
+        ENDIF
+      ELSE
+        WRITE(NOUT,'(''0EXTENDED ATOVS OPTIONAL HEADER NOT TO BE'',
+     &   '' INCLUDED'')')
       ENDIF
 
 !*          2.2   INPUT OBS. FILES
@@ -243,7 +323,16 @@
         ENDIF
       ENDDO
 
-!*          2.2.2.3 SCAT OBS. FILE
+!*          2.2.2.3 ATOVS OBS. FILE
+
+      DO JBF = 1 , NO6HTSL
+        IF(LATOVF(JBF)) THEN
+          WRITE(NOUT,'(''    ATOVS OBSERVATIONS FILE:'',I1,
+     &     '' TO BE USED'')') JBF
+        ENDIF
+      ENDDO
+
+!*          2.2.2.4 SCAT OBS. FILE
 
       DO JBF = 1 , NO6HTSL
         IF(LSCATF(JBF)) THEN
@@ -252,7 +341,7 @@
         ENDIF
       ENDDO
 
-!*          2.2.2.4 SSMI OBS. FILE
+!*          2.2.2.5 SSMI OBS. FILE
 
       DO JBF = 1 , NO6HTSL
         IF(LSSMIF(JBF)) THEN
@@ -261,7 +350,16 @@
         ENDIF
       ENDDO
 
-!*          2.2.2.5 AUX. OBS. FILE
+!*          2.2.2.6 GEOS OBS. FILE
+
+      DO JBF = 1 , NO6HTSL
+        IF(LGEOSF(JBF)) THEN
+          WRITE(NOUT,'(''   GEOS OBSERVATIONS FILE:'',I1,
+     &     '' TO BE USED'')') JBF
+        ENDIF
+      ENDDO
+
+!*          2.2.2.7 AUX. OBS. FILE
 
       DO JBF = 1 , NO6HTSL
         IF(LAUXBF(JBF)) THEN
@@ -270,7 +368,7 @@
         ENDIF
       ENDDO
 
-!*          2.2.2.6 SIMULATED OBS. FILE
+!*          2.2.2.8 SIMULATED OBS. FILE
 
       DO JBF = 1 , NO6HTSL
         IF(LSIMULF(JBF)) THEN
@@ -279,7 +377,7 @@
         ENDIF
       ENDDO
 
-!*          2.2.2.7 OLD CMA OBS. FILE
+!*          2.2.2.9 OLD CMA OBS. FILE
 
       IF(LOCMAF ) THEN
         WRITE(NOUT,'(''    OLD CMA FILE'',
@@ -551,6 +649,11 @@
 
       IF(LBUFRFC)         THEN
         WRITE(NOUT,'(''0BUFR FORMAT CHECKING IS ON'')')
+        IF(LBFCFAIL)         THEN
+           WRITE(NOUT,'('' WITH FAIL SWITCH ON'')')
+        ELSE
+           WRITE(NOUT,'('' WITH FAIL SWITCH OFF'')')
+        ENDIF
       ELSE
         WRITE(NOUT,'(''0BUFR FORMAT CHECKING IS OFF'')')
       ENDIF
@@ -696,6 +799,17 @@
 !*          2.15  NO. OF CMA (SORTED) TIME SLOTS
 
       WRITE(NOUT,'(''0NO OF SORTED CMA TIME SLOTS'',I10)') NOSORTSL
+
+!*          2.16  NO. AND LIST OF ACCEPTABLE BUFR EDITIONS
+
+      WRITE(NOUT,'('' NO. OF ACCEPTABLE BUFR EDITIONS :'',I10)')
+     &                NPBUFRE
+      WRITE(NOUT,'('' LIST OF ACCEPTABLE BUFR EDITIONS:'',I10)')
+     &                NBUFRED(  1)
+      DO JBE = 2 , NPBUFRE
+        WRITE(NOUT,'(''                                  '',I10)')
+     &   NBUFRED(JBE)
+      ENDDO
 
       WRITE(NOUT,'(''0'')')
 !*

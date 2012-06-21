@@ -79,8 +79,8 @@
       USE COMBUFR  , ONLY : NMXBOT   ,NMXBST   ,NMXGIBUL ,NMXGRBUL ,
      &            NMXBR    ,NPBFLI   ,NPSUP    ,NPSEC0   ,NPSEC1   ,
      &            NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,
-     &            NPVALS   ,NPCVALS  ,LCONVF   ,LTOVSF   ,LSCATF   ,
-     &            LSSMIF   ,LAUXBF
+     &            NPVALS   ,NPCVALS  ,LCONVF   ,LTOVSF   ,LATOVF   ,
+     &            LSCATF   ,LSSMIF   ,LGEOSF   ,LAUXBF
       USE PARCMA   , ONLY : JPMXOCDL
       USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXOTP   ,NMXOCT   ,
      &            NMXSATS  ,NMXBEL   ,NMXHEL   ,NMXCRL   ,NMXDCL
@@ -92,11 +92,12 @@
       USE YOMMKCMA , ONLY : LIFDBACK ,LIFSCOMM
       USE YOMGLP   , ONLY : NMX6HTSL ,NO6HTSL  ,NOCMA
       USE COMDIA   , ONLY : LOPRCMD
-      USE YOMCIOD  , ONLY : CLUNIT   ,CCMAIO
+      USE YOMCIOD  , ONLY : CCMAIO
       USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NCMAIO   ,NIORQTYP ,
      &            NFILETYP
 
 #include "implic.h"
+      CHARACTER*14 CLUNIT
       CHARACTER*(*)
      & CDRUN
 
@@ -165,7 +166,8 @@
      & ,KOCMPROR(NMXOCT ,NMXOTP )
      & ,KOCMREPE(NMXOCT ,NMXOTP )
 
-     & ,KCMPROR (NMXOCT ,NMXOTP )
+      INTEGER
+     & KCMPROR (NMXOCT ,NMXOTP )
      & ,KCMREPE (NMXOCT ,NMXOTP )
      & ,KCMREPR (NMXOCT ,NMXOTP )
      & ,KCMREPL (NMXOCT ,NMXOTP )
@@ -196,8 +198,10 @@
 
       LLCONVF = .FALSE.
       LLTOVSF = .FALSE.
+      LLATOVF = .FALSE.
       LLSCATF = .FALSE.
       LLSSMIF = .FALSE.
+      LLGEOSF = .FALSE.
       LLAUXBF = .FALSE.
       LLSIMULF= .FALSE.
       DO JBF = 1 , NMX6HTSL
@@ -207,11 +211,17 @@
         IF(LTOVSF (JBF)) THEN
           LLTOVSF = .TRUE.
         ENDIF
+        IF(LATOVF (JBF)) THEN
+          LLATOVF = .TRUE.
+        ENDIF
         IF(LSCATF (JBF)) THEN
           LLSCATF = .TRUE.
         ENDIF
         IF(LSSMIF (JBF)) THEN
           LLSSMIF = .TRUE.
+        ENDIF
+        IF(LGEOSF (JBF)) THEN
+          LLGEOSF = .TRUE.
         ENDIF
         IF(LAUXBF (JBF)) THEN
           LLAUXBF = .TRUE.
@@ -236,11 +246,17 @@
       ITBUFMNS = 0
       ITBUFMNE = 0
 
+      IATBUFMNS= 0
+      IATBUFMNE= 0
+
       IEBUFMNS = 0
       IEBUFMNE = 0
 
       ISBUFMNS = 0
       ISBUFMNE = 0
+
+      IGBUFMNS = 0
+      IGBUFMNE = 0
 
       IABUFMNS = 0
       IABUFMNE = 0
@@ -285,7 +301,20 @@
           IBUFMEEO = ITBUFMNE 
         ENDIF
 
-!*          2.1.4       ERS DATA
+!*          2.1.4       ATOVS DATA
+
+        IATBUFMNS= IATBUFMNS + IBUFMESO
+        IATBUFMNE= IATBUFMNE + IBUFMEEO
+        IF(LATOVF(JSLOT))      THEN
+          CALL INIIBUFF(CDRUN,'ATOV OBS',
+     &     ISLOT,  
+     &     PIGLOBUF,KIGLOBUF,IIGLBUFP ,
+     &     KIBUFMEL,INOIBUFM,IATBUFMNS,IATBUFMNE)
+          IBUFMESO = IATBUFMNE
+          IBUFMEEO = IATBUFMNE 
+        ENDIF
+
+!*          2.1.5       ERS DATA
 
         IEBUFMNS = IEBUFMNS + IBUFMESO
         IEBUFMNE = IEBUFMNE + IBUFMEEO
@@ -298,7 +327,7 @@
           IBUFMEEO = IEBUFMNE 
         ENDIF
 
-!*          2.1.5       SSMI DATA
+!*          2.1.6       SSMI DATA
 
         ISBUFMNS = ISBUFMNS + IBUFMESO
         ISBUFMNE = ISBUFMNE + IBUFMEEO
@@ -311,7 +340,20 @@
           IBUFMEEO = ISBUFMNE 
         ENDIF
 
-!*          2.1.6       AUX. OBS.
+!*          2.1.7       GEOS DATA
+
+        IGBUFMNS = ISBUFMNS + IBUFMESO
+        IGBUFMNE = ISBUFMNE + IBUFMEEO
+        IF(LGEOSF(JSLOT))      THEN
+          CALL INIIBUFF(CDRUN,'GEOS OBS',
+     &     ISLOT,  
+     &     PIGLOBUF,KIGLOBUF,IIGLBUFP,
+     &     KIBUFMEL,INOIBUFM,IGBUFMNS,IGBUFMNE)
+          IBUFMESO = IGBUFMNE
+          IBUFMEEO = IGBUFMNE 
+        ENDIF
+
+!*          2.1.8       AUX. OBS.
 
         IABUFMNS = IABUFMNS + IBUFMESO
         IABUFMNE = IABUFMNE + IBUFMEEO
@@ -324,7 +366,7 @@
           IBUFMEEO = IABUFMNE 
         ENDIF
 
-!*          2.1.7       SIMULATED OBS.
+!*          2.1.9       SIMULATED OBS.
 
         IF(LSIMULF(JSLOT))     THEN
           CALL INIISIMF(CDRUN   ,
@@ -333,20 +375,22 @@
      &     PIGLOSIM,KIGLOSIM,IIGLSIMP,INOISIMM)
         ENDIF
 
-!*          2.1.8       OLD CMA OBS.
+!*          2.1.10      OLD CMA OBS.
 
         IF(LOCMAF )            THEN
           CALL INIIOCMF(CDRUN   ,ISLOT   )
         ENDIF
 
-!*          2.1.9       CLOSE THE LOOP
+!*          2.1.11      CLOSE THE LOOP
 
       ENDDO
 
 !*          2.2         OUTPUT TEMPORARY FEEDBACK BUFR FILE
 
       IF(LIFDBACK)           THEN  
-        IF(LLCONVF.OR.LLTOVSF.OR.LLSCATF.OR.LLSSMIF.OR.LLAUXBF) THEN
+        IF(LLCONVF.OR.LLTOVSF.OR.LLATOVF.OR.
+     &   LLSCATF.OR.LLSSMIF.OR.LLGEOSF.OR.
+     &   LLAUXBF    ) THEN
 !           DO 2201 JSLOT = 1 , NOTSL
           DO JSLOT = 1 , NOCMA
             ISLOT = JSLOT
@@ -386,7 +430,9 @@
 
 !*          2.4         BUFR DEBUG FILES
 
-      IF(LLCONVF.OR.LLTOVSF.OR.LLSCATF.OR.LLSSMIF.OR.LLAUXBF) THEN
+      IF(LLCONVF.OR.LLTOVSF.OR.LLATOVF.OR.
+     &   LLSCATF.OR.LLSSMIF.OR.LLGEOSF.OR.
+     &   LLAUXBF    ) THEN
 
 !*          2.4.1       BUFR DECODER
 
@@ -521,7 +567,9 @@
 
 !*          3.2         SCAN BUFR MESSAGES
 
-      IF(LLCONVF.OR.LLTOVSF.OR.LLSCATF.OR.LLSSMIF.OR.LLAUXBF) THEN
+      IF(LLCONVF.OR.LLTOVSF.OR.LLATOVF.OR.
+     &   LLSCATF.OR.LLSSMIF.OR.LLGEOSF.OR.
+     &   LLAUXBF    ) THEN
         IREPSQN  = IBUMUQNF - 1
         CALL SCANBUFR(CDRUN   ,
      &   KBUFREP ,PBUFREP ,KBUFSPL ,PBUFSPL ,
@@ -609,7 +657,9 @@
 !*          3.5.3       BUFR
 
         IF(LIFDBACK)        THEN
-          IF(LLCONVF.OR.LLTOVSF.OR.LLSCATF.OR.LLSSMIF.OR.LLAUXBF) THEN
+          IF(LLCONVF.OR.LLTOVSF.OR.LLATOVF.OR.
+     &     LLSCATF.OR.LLSSMIF.OR.LLGEOSF.OR.
+     &     LLAUXBF    ) THEN
             CALL BUA2BUO(PBUFREP ,KBUFREP ,
      &                   ISLOT   ,
      &                   POGLOBUF,KOGLOBUF,IOBUFARL,
@@ -619,7 +669,9 @@
 
 !*          3.5.4       NO. OF BUFR PROCESSED/EXTRACTED/RETREIVED REP.
 
-        IF(LLCONVF.OR.LLTOVSF.OR.LLSCATF.OR.LLSSMIF.OR.LLAUXBF)  THEN
+        IF(LLCONVF.OR.LLTOVSF.OR.LLATOVF.OR.
+     &   LLSCATF.OR.LLSSMIF.OR.LLGEOSF.OR.
+     &   LLAUXBF    )  THEN
           CALL BUFRSTA(CDRUN,KBUPROR,KBUREPE,KBUREPR)
         ENDIF
 
@@ -673,44 +725,58 @@
           CALL FINIBUFF(CDRUN,'TOVS OBS',ISLOT)
         ENDIF
 
-!*          4.1.4       INPUT ERS BUFR FILE
+!*          4.1.4       INPUT ATOVS BUFR FILE
+
+        IF(LATOVF(JSLOT))      THEN
+          CALL FINIBUFF(CDRUN,'ATOV OBS',ISLOT)
+        ENDIF
+
+!*          4.1.5       INPUT ERS BUFR FILE
 
         IF(LSCATF(JSLOT))      THEN
           CALL FINIBUFF(CDRUN,'SCAT OBS',ISLOT)
         ENDIF
 
-!*          4.1.5       INPUT SSMI BUFR FILE
+!*          4.1.6       INPUT SSMI BUFR FILE
 
         IF(LSSMIF(JSLOT))      THEN
           CALL FINIBUFF(CDRUN,'SSMI OBS',ISLOT)
         ENDIF
 
-!*          4.1.6       INPUT AUX. BUFR FILE
+!*          4.1.7       INPUT GEOS BUFR FILE
+
+        IF(LGEOSF(JSLOT))      THEN
+          CALL FINIBUFF(CDRUN,'GEOS OBS',ISLOT)
+        ENDIF
+
+!*          4.1.8       INPUT AUX. BUFR FILE
 
         IF(LAUXBF(JSLOT))      THEN  
           CALL FINIBUFF(CDRUN,'AUX1 OBS',ISLOT)
         ENDIF
 
-!*          4.1.7       INPUT SIMULATED DATA FILE
+!*          4.1.9       INPUT SIMULATED DATA FILE
 
         IF(LSIMULF(JSLOT))     THEN
           CALL FINISIMF(CDRUN,ISLOT)
         ENDIF
 
-!*          4.1.8       INPUT OLD CMA FILE
+!*          4.1.10      INPUT OLD CMA FILE
 
         IF(LOCMAF )            THEN
           CALL FINIOCMF(CDRUN,ISLOT)
         ENDIF
 
-!*          4.1.9       CLOSE THE LOOP
+!*          4.1.11      CLOSE THE LOOP
 
       ENDDO
 
 !*          4.2         AUX. BUFR FILE AS OUTPUT
 
       IF(LIFDBACK)           THEN  
-        IF(LLCONVF.OR.LLTOVSF.OR.LLSCATF.OR.LLSSMIF.OR.LLAUXBF) THEN
+        IF(LLCONVF.OR.LLTOVSF.OR.LLATOVF.OR.
+     &   LLSCATF.OR.LLSSMIF.OR.LLGEOSF.OR.
+     &   LLAUXBF    ) THEN
 !           DO 4201 JSLOT = 1 , NOTSL
           DO JSLOT = 1 , NOCMA
             ISLOT = JSLOT
@@ -744,7 +810,9 @@
 
 !*          4.4         BUFR DEBUG FILES
 
-      IF(LLCONVF.OR.LLTOVSF.OR.LLSCATF.OR.LLSSMIF.OR.LLAUXBF) THEN
+      IF(LLCONVF.OR.LLTOVSF.OR.LLATOVF.OR.
+     &   LLSCATF.OR.LLSSMIF.OR.LLGEOSF.OR.
+     &   LLAUXBF    ) THEN
 
 !*          4.4.1       BUFR DECODER
 

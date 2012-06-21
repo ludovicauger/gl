@@ -32,16 +32,20 @@
 
 !     MODIFICATIONS.
 !     --------------
+!        M Hamrud    : 98-01-10 - Remove use of CAIN.. for temp. storing
 
 
 
 
+      USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   ,NCPEC    ,NCPEC2   ,
+     &            NS3D     ,NS2D     ,NFLSUR
+      USE YOMSP    , ONLY : SPA3     ,SPA2
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCVA   , ONLY : NVADIM
       USE YOMVRTL  , ONLY : L131TL
 
       IMPLICIT LOGICAL (L)
-      REAL ZVAZX(NVADIM)
+      REAL ZSPA3(NFLSUR,NSPEC2,NS3D),ZSPA2(NSPEC2,NS2D)
 !     ------------------------------------------------------------------
 
 !*    1.    PRINT.
@@ -65,13 +69,18 @@
 !*    building of Xb + dX in SP5 before swaping.
 
 !     save gradient SP3 locally.
-        CALL CAININ(NVADIM,ZVAZX)
+        ZSPA3(:,:,:) = SPA3(:,:,:)
+        ZSPA2(:,:) = SPA2(:,:)
+
 !     read dX in SP3
         CALL STEPO('J00000000')
+
 !     add Xb + dX in SP5
+
         CALL ADD3TO5
 !     restore SP3
-        CALL CAIN(NVADIM,ZVAZX)
+        SPA3(:,:,:) = ZSPA3(:,:,:)
+        SPA2(:,:) = ZSPA2(:,:)
       ENDIF
       CALL SWAP53
 !     ------------------------------------------------------------------
@@ -97,3 +106,4 @@
 
       RETURN
       END SUBROUTINE COSJC
+

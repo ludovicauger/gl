@@ -1,18 +1,54 @@
-      SUBROUTINE SLEXTPOLAD(KFLDSLB,PB1A,PARSLB)
+      SUBROUTINE SLEXTPOLAD(KSLWIDE,KSLSTA,KSLONL,KSLOFF,KASLB1, 
+     &  KFLDSLB,PB1A,PARSLB)
+
+
+      USE YOMMP    , ONLY : NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT
+      USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL   ,
+     &            NDGENL
+      USE YOMGEM   , ONLY : NLOENG
+
+#ifdef DOC
+
 !****-------------------------------------------------------------------
-!**** *SLEXTPOL* - Semi-Lagrangian communication: Special Pole treatment
+!**** *SLEXTPOLAD* - Communication for horizontal interpolations: 
+!                  Adjoint of SLEXTPOL.
+!                  Special Pole treatment.
+!                  Is currently coded without points at the poles (LRPOLE=.F.).
+
+!                  This routine is called only if distributed memory.
+!                  Computations are DM-local.
+!                  This routine assumes that there are exactly three 
+!                  extra-longitudes: jlon=0, jlon=ndlon+1, jlon=ndlon+2.
 !****-------------------------------------------------------------------
-!     Purpose.  WARNING NOT READY!!!!!!
+!     Purpose.
 !     --------
 !**   Interface.
 !     ----------
-!        *CALL* *SLEXTPOL
+!        *CALL* *SLEXTPOLAD(...)*
 
-!        Explicit arguments :  None.
+!        Explicit arguments :
+!        --------------------
+!        INPUT:
+!        - KSLWIDE    : number of rows the model lagged part runs behind.
+!        - KSLSTA     : interpolation buffer start position of grid columns 
+!                       on latitudes.
+!        - KSLONL     : interpolation buffer number of grid column on latitudes.
+!        - KSLOFF     : interpolation buffer offset to start of each row in
+!                       the interpolation buffer.
+!        - KASLB1     : local inner dimension of interpolation buffer.
+!        - KFLDSLB    : number of fields.
+!        - PARSLB     : parity for extra-polar calculations.
+
+!        INPUT/OUTPUT:
+!        - PB1A       : fields to be computed at the extra-polar latitudes.
+
+!        Implicit arguments :
 !        --------------------
 
-!        Implicit arguments :  None.
-!        --------------------
+!     Externals.
+!     ----------
+!      None.
+!      Is called by SCAN2MAD.
 
 !     Method.
 !     -------
@@ -20,39 +56,45 @@
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
+!        Documentation about distributed memory.
 
 !     Author.
 !     -------
-!        MPP Group *ECMWF*
+!       Lars ISAKSEN (ECMWF), OCTOBER 1995.
 
 !     Modifications.
 !     --------------
-!        Original : 95-10-01
-!     ------------------------------------------------------------------
+!       K. YESSAD (JAN 1998): 
+!        - adapt to new content of SLEXTPOL. 
 
-      USE YOMSC2   , ONLY : NSLWIDE
-      USE YOMMP    , ONLY : NSLSTA   ,NSLONL   ,NSLOFF   ,NASLB1   ,
-     &            NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT
-      USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG
-      USE YOMGEM   , ONLY : NLOENG
+!     ------------------------------------------------------------------
+#endif
 
       IMPLICIT LOGICAL (L)
 
-      REAL PB1A(NASLB1,KFLDSLB,1)
-      REAL PARSLB(KFLDSLB)
+!     INPUT:
+      INTEGER,INTENT(IN) :: KSLWIDE
+      INTEGER,INTENT(IN) :: KSLSTA(NDGSAL-KSLWIDE:NDGENL+KSLWIDE)
+      INTEGER,INTENT(IN) :: KSLONL(NDGSAL-KSLWIDE:NDGENL+KSLWIDE)
+      INTEGER,INTENT(IN) :: KSLOFF(NDGSAL-KSLWIDE:NDGENL+KSLWIDE)
+      INTEGER,INTENT(IN) :: KASLB1
+      INTEGER,INTENT(IN) :: KFLDSLB
+      REAL,INTENT(IN) :: PARSLB(KFLDSLB)
+!     INPUT/OUTPUT:
+      REAL,INTENT(INOUT) :: PB1A(KASLB1,KFLDSLB,1)
 
-! Search through all latitudes within halo region
+!     ** Search through all latitudes within halo region.
 
-      ILSB=MAX(NDGSAG,MYFRSTACTLAT-NSLWIDE)-NFRSTLOFF
-      ILFB=MIN(NDGENG,MYLSTACTLAT +NSLWIDE)-NFRSTLOFF
+      ILSB=MAX(NDGSAG,MYFRSTACTLAT-KSLWIDE)-NFRSTLOFF
+      ILFB=MIN(NDGENG,MYLSTACTLAT +KSLWIDE)-NFRSTLOFF
 
-! If complete latitude present we correct for additional points
-! required at start/finish for interpolation star.
+!     ** If complete latitude present we correct for additional points
+!        required at start/finish for interpolation star.
 
-      DO JL=ILSB,ILFB
-        IF (NLOENG(JL+NFRSTLOFF).EQ.NSLONL(JL)) THEN
-          IST =NSLOFF(JL)-1
-          IEND=NSLOFF(JL)+NLOENG(JL+NFRSTLOFF)
+      DO JGLLOC=ILSB,ILFB
+        IF (NLOENG(JGLLOC+NFRSTLOFF).EQ.KSLONL(JGLLOC)) THEN
+          IST =KSLOFF(JGLLOC)-1
+          IEND=KSLOFF(JGLLOC)+NLOENG(JGLLOC+NFRSTLOFF)
           DO JFLD=1,KFLDSLB
             PB1A(IST+3,JFLD,1)=PB1A(IST+3,JFLD,1)+PB1A(IEND+2,JFLD,1)
             PB1A(IST+2,JFLD,1)=PB1A(IST+2,JFLD,1)+PB1A(IEND+1,JFLD,1)
@@ -61,59 +103,61 @@
         ENDIF
       ENDDO
 
-! fix extra data required that has not been communicated
-! 1) pole mimics from core data
-! 2) end of latitude star copies (extmerb equivalent operations)
+!     ** Fix extra data required that has not been communicated:
+!        1) pole mimics from core data.
+!        2) end of latitude star copies (extmerb equivalent operations).
 
-      DO JL=ILSB,ILFB
+!ocl scalar
+      DO JGLLOC=ILSB,ILFB
 
-        ILG=JL+NFRSTLOFF
-        IF (ILG.EQ.NDGSAG.OR.ILG.EQ.NDGSAG+1.OR.ILG.EQ.NDGENG.OR.
-     &      ILG.EQ.NDGENG-1) THEN
+        IGLGLO=JGLLOC+NFRSTLOFF
+        LLNOR=(IGLGLO.GE.NDGSAG).AND.(IGLGLO.LE.0)
+        LLSUD=(IGLGLO.GE.NDGLG+1).AND.(IGLGLO.LE.NDGENG)
 
-          IF (ILG.EQ.NDGSAG) THEN
-            IFG=2
-          ELSEIF (ILG.EQ.NDGSAG+1) THEN
-            IFG=1
-          ELSEIF (ILG.EQ.NDGENG) THEN
-            IFG=NDGLG-1
-          ELSEIF (ILG.EQ.NDGENG-1) THEN
-            IFG=NDGLG
-          ENDIF
+        IF (LLNOR.OR.LLSUD) THEN
 
-! local view also required
+          IF (LLNOR) IGLSGLO=1-IGLGLO
+          IF (LLSUD) IGLSGLO=2*NDGLG+1-IGLGLO
 
-          IL=ILG-NFRSTLOFF
-          IF=IFG-NFRSTLOFF
+!         * Local view also required.
 
-! determine which mimic points come from this processors core region
+          IGLLOC=IGLGLO-NFRSTLOFF
+          IGLSLOC=IGLSGLO-NFRSTLOFF
 
-          DO JLP=NSLSTA(IL),NSLONL(IL)+NSLSTA(IL)-1
-            ILPT=MOD(JLP-1+NLOENG(ILG),NLOENG(ILG))+1
-            IPT =MOD(ILPT-NSLSTA(IL)+NLOENG(ILG),NLOENG(ILG))+NSLOFF(IL)
-            IPTF=MOD(ILPT-NSLSTA(IF)+NLOENG(IFG),NLOENG(IFG))+NSLOFF(IF)
+!         * Determine which mimic points come from this processors core region.
 
-! The mirrored latitudes close to the poles require correction for 
-! symmetric and antisymmetric properties (rparsl1)
+          DO JLP=KSLSTA(IGLLOC),KSLONL(IGLLOC)+KSLSTA(IGLLOC)-1
+
+            ILPT=MOD(JLP-1+NLOENG(IGLGLO),NLOENG(IGLGLO))+1
+            IPT =KSLOFF(IGLLOC)+
+     &       MOD(ILPT-KSLSTA(IGLLOC)+NLOENG(IGLGLO),NLOENG(IGLGLO))
+            IPTF=KSLOFF(IGLSLOC)+
+     &       MOD(ILPT-KSLSTA(IGLSLOC)+NLOENG(IGLSGLO),NLOENG(IGLSGLO))
+
+!           The mirrored latitudes close to the poles require correction for
+!           symmetric and antisymmetric properties (PARSLB).
 
             DO JFLD=1,KFLDSLB
               PB1A(IPT+1,JFLD,1)=PARSLB(JFLD)*PB1A(IPT+1,JFLD,1)
             ENDDO
 
-! update only if the polar mimic points are required on this processor
+!           update only if the polar mimic points are required on this processor
 
-            IF (NSLOFF(IF).LE.IPTF.AND.IPTF.LE.NSLOFF(IF)+NSLONL(IF)-1)
-     &        THEN
+            IF ( (KSLOFF(IGLSLOC).LE.IPTF).AND.
+     &           (IPTF.LE.KSLOFF(IGLSLOC)+KSLONL(IGLSLOC)-1) ) THEN
               DO JFLD=1,KFLDSLB
                 PB1A(IPTF+1,JFLD,1)=PB1A(IPTF+1,JFLD,1)+
      &           PB1A(IPT+1,JFLD,1)
               ENDDO
             ENDIF
+
           ENDDO
 
         ENDIF
 
       ENDDO
+
+!     ------------------------------------------------------------------
 
       RETURN
       END SUBROUTINE SLEXTPOLAD

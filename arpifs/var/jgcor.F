@@ -49,14 +49,16 @@
 !        Mats Hamrud  95-12-15  Remove NFGM .ne. 1, cleaning
 !        L. Isaksen   96-05-05  Adapted for Message Passing
 !        F.Bouttier   96-16-12  John Derber's balance option
+!        E.Holm       97-08-20  Ozone included
 !        S.Issara     97-05-09  3DVAR ALADIN
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSMAX    ,
-     &            NSPEC2   ,NUMP
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
+     &            NSPEC2   ,NUMP     ,LSPO3
+      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
+     &            SPO3     ,SPSP
       USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
-      USE YOMJG    , ONLY : LNOQ     ,NGEOCOR
+      USE YOMJG    , ONLY : LNOQ     ,NGEOCOR   
       USE YOMCT0   , ONLY : NPROCB   ,LELAM
       USE YOMMUL   , ONLY : M
       USE YOMMP    , ONLY : NSPEC2V
@@ -74,89 +76,93 @@
       END INTERFACE
 
       REAL ZSPVORG(NFLEVG,NSPEC2V), ZSPDIVG(NFLEVG,NSPEC2V)
-      REAL ZSPTG(NFLEVG,NSPEC2V), ZSPQG(NFLEVG,NSPEC2V)
-      REAL ZSPSP(NSPEC2V)
+      REAL ZSPTG(NFLEVG,NSPEC2V),   ZSPQG(NFLEVG,NSPEC2V)
+      REAL ZSPO3G(NFLEVG,NSPEC2V),  ZSPSP(NSPEC2V)
 
 !     ------------------------------------------------------------------
-
+ 
 !*    1.    HOMOGENEOUS ISOTROPIC CORRELATIONS ON WORK SPHERE
 !           -------------------------------------------------
-
+ 
       IF(NGEOCOR.EQ.1)THEN
-
+ 
 !           1.1  Multiply by horizontal correlations
-
+ 
         IF (LELAM) THEN
           CALL EJGHCOR(LDTOUQ,SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND,
      &                NVALUE)
         ELSE          
-          CALL JGHCOR(LDTOUQ,SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND,
-     &                NVALUE)
+          CALL JGHCOR(LDTOUQ,SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,KSPSTA,
+     &              KSPEND,NVALUE)
         ENDIF
-        IF (NPROCB.GT.1) THEN 
-
+        IF (NPROCB.GT.1) THEN
+ 
 !           1.2  Transpose spectral data to vertical columns
-
-          IBUFLEN=MAX( ((4*NFLSUR+1)*NSPEC2) , (4*NFLEVG+1)*NSPEC2V )
-
-          CALL TRMTOS(SPVOR,SPDIV,SPT,SPQ,SPSP,
-     &           ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,IBUFLEN,1,.FALSE.)
-
+ 
+          IBUFLEN=MAX( ((5*NFLSUR+1)*NSPEC2) , (5*NFLEVG+1)*NSPEC2V )
+ 
+          CALL TRMTOS(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,
+     &                ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPO3G,ZSPSP,
+     &                IBUFLEN,1,.FALSE.)
+ 
 !           1.3  Multiply by vertical correlations
-
+ 
           IF (LELAM) THEN
              CALL EJGVCOR(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,1,NSPEC2V)
           ELSE
-            CALL JGVCOR(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,1,NSPEC2V)
+             CALL JGVCOR(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPO3G,ZSPSP,
+     &                1,NSPEC2V)
           ENDIF
-
 !           1.4  Transpose spectral data back to level structure
-
-          CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,
-     &          SPVOR,SPDIV,SPT,SPQ,SPSP,IBUFLEN,1,.FALSE.,.FALSE.)
+ 
+          CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPO3G,ZSPSP,
+     &                SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,
+     &                IBUFLEN,1,.FALSE.,.FALSE.)
         ELSE
           IF (LELAM) THEN
             CALL EJGVCOR(SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND)
           ELSE
-            CALL JGVCOR(SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND)
+            CALL JGVCOR(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,KSPSTA,KSPEND)
           ENDIF
         ENDIF
-
-
+ 
+ 
 !*    2.    HOMOGENEOUS ISOTROPIC CORRELS ON DESTRETCHED SPHERE
 !           ---------------------------------------------------
-
+ 
       ELSEIF(NGEOCOR.EQ.2)THEN
-
+ 
 !        2.1 Work array dimensioning and overdimensioning
-
+ 
         IDIM=3*NFLEVL
         IF(LDTOUQ .AND. .NOT.LNOQ) IDIM=IDIM+NFLEVL
+        IF(LSPO3) IDIM=IDIM+NFLEVL
         ISURDIM=1-MOD(IDIM,2)
         IDIM=IDIM+ISURDIM
-
+ 
 !        2.2  Multitasking loop on M
-
-        DO 
+ 
+        DO
           ICOUNT=INCINT(M,1)
           IF(ICOUNT.GT.NUMP) EXIT
           IM=MYMS(ICOUNT)
           ISP2STA=NASM0(IM)
           ISP2END=NASM0(IM)+2*(NSMAX+1-IM)-1
-
+ 
 !         2.3  Horizontal correls on destretched sphere
-
+ 
           CALL JGHCOS(LDTOUQ,IDIM,IM,ISP2STA,ISP2END)
-
+ 
 !         2.4  Vertical correls on work sphere (not for nonsep case)
-
-          CALL JGVCOR(SPVOR,SPDIV,SPT,SPQ,SPSP,ISP2STA,ISP2END)
-
+ 
+          CALL JGVCOR(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,ISP2STA,ISP2END)
+ 
         ENDDO
-
+ 
       ELSE
         CALL ABOR1('UNAUTHORIZED NGEOCOR IN JGCOR')
       ENDIF
-
+ 
       RETURN
-      END SUBROUTINE JGCOR
+      END
+

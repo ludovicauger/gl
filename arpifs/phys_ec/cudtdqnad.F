@@ -92,8 +92,8 @@
 
 !               MODIFICATIONS
 
-!               96-09-20        : changed so can be used with diagnostic 
-!                                         cloud scheme      D.GREGORY
+!               96-09-20       : changed so can be used with diagnostic 
+!                                cloud scheme      D.GREGORY
 
 !----------------------------------------------------------------------
 
@@ -102,7 +102,7 @@
      &            RLMLT    ,RTT
       USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
      &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
       USE YOEPHY   , ONLY : LEPCLD
       USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 

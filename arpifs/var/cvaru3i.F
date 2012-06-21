@@ -27,6 +27,7 @@
 !             *STEPO* - division by forecast errors - grid-point space
 !             *JGNRS* - division by forecast errors spectral space
 !             *JGCORI*- multiplication by SQRT of correlations (multitasked)
+!             *USER_CLOCK* - timing
 
 
 !     REFERENCE.
@@ -48,18 +49,29 @@
 !        94-10-10 M. Hamrud    Multitasking diagnostics
 !        96-05-05 L. Isaksen   Adapted for Message Passing
 !        96-12-18 J.Barkmeijer & F.Bouttier    total energy Jb
+!        97-10-06 D.Dent :  replace SECOND by USER_CLOCK
+!        97-11-26 Mike Fisher  Zero m=n=0 component of SPVOR and SPDIV
 !        97-05    G. Gregoric and S. Issara    3DVAR ALADIN
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NSMAX    ,NSPEC2
-      USE YOMJG    , ONLY : LSPFCE   ,LJBENER  ,NGEOCOR
+
+      USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NFLEVL   ,NUMP
+      USE YOMLAP   , ONLY : MYMS     ,NASM0
+      USE YOMSP    , ONLY : SPVOR    ,SPDIV
+      USE YOMJG    , ONLY : LSPFCE   ,NGEOCOR
       USE YOMCT0   , ONLY : NTASKS   ,LMLTSK   ,LMLTTH   ,LELAM   ,
      &          NCONF
       USE YOMLUN   , ONLY : NULDILA  ,NULCONT
       USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
 
+
       IMPLICIT LOGICAL(L)
+
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
       CHARACTER*8 CLINFO
       INTEGER ISTA(NTASKS), IEND(NTASKS)
@@ -74,7 +86,7 @@
 !           ---------------------------------------------------
 
       IF(LMLTTH) THEN
-        ZSEC=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(111,CLINFO)
@@ -130,7 +142,7 @@
         CALL LFIFER(IREP,NULCONT,'UNKNOWN')
       ENDIF
       IF(LMLTTH) THEN
-        ZSEC=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(112,CLINFO)
@@ -142,18 +154,30 @@
 !*          AND VERTICAL PROJECTIONS (OPTIONAL)
 !*          -----------------------------------
 
+      DO JMLOC=1,NUMP
+       IM = MYMS(JMLOC)
+       IF (IM.EQ.0) then
+         SPVOR (1:NFLEVL,NASM0(0)) = 0.
+         SPDIV (1:NFLEVL,NASM0(0)) = 0.
+       ENDIF
+      ENDDO
       IF (NCONF .EQ. 131 .AND. LELAM) THEN
         CALL JGNRSI(LDTOUQ)
 !!        CALL EJGALFA(LDTOUQ)
       ELSE
-        IF (.NOT.LJBENER) THEN
-          IF (LSPFCE) THEN
-            CALL JGNRSI(LDTOUQ)
-          ELSE
-            CALL STEPO('0AA00XAG0')
-          ENDIF
+        IF (LSPFCE) THEN
+          CALL JGNRSI(LDTOUQ)
+        ELSE
+          CALL STEPO('0AA00XAG0')
         ENDIF
       ENDIF
+      DO JMLOC=1,NUMP
+       IM = MYMS(JMLOC)
+       IF (IM.EQ.0) then
+         SPVOR (1:NFLEVL,NASM0(0)) = 0.
+         SPDIV (1:NFLEVL,NASM0(0)) = 0.
+       ENDIF
+      ENDDO
 
 !     ------------------------------------------------------------------
 

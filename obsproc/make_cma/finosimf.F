@@ -32,10 +32,11 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCIOD  , ONLY : CLUNIT   ,CSIMUIO
+      USE YOMCIOD  , ONLY : CSIMUIO
       USE YOMIOD   , ONLY : NOUT     ,NSIMUIO  ,NIORQTYP ,NFILETYP
 
 #include "implic.h"
+      CHARACTER*14 CLUNIT
       CHARACTER*(*)
      & CDRUN
 

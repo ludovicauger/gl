@@ -119,7 +119,11 @@
 
       CALL REDUN
 
-!           4.2   THINNING OF DATA
+!           4.2   GLOBAL QUALITY CHECK OF THE SCATT DATA
+
+      CALL SCAQC
+
+!           4.3   THINNING OF DATA
 
       CALL THINN
 !*

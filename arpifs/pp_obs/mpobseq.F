@@ -1,21 +1,13 @@
       SUBROUTINE MPOBSEQ(
-     &  KPROMB,KPROMBMP,KOBTYP,
-     &  PSLU     ,PSLV     ,PSLT     ,PSLQ     ,
-     &  PSLCLW   ,PSLCC    ,PSLEZ    ,PSLEH    ,
+     &  KPROMB,KPROMBMP,KOBTYP,KOBNUM,KOBNUMA,LDMVO5,
+     &  PSLU     ,PSLV     ,PSLT     ,PSLQ     ,PSLO3 ,
+     &  PSLCLW   ,PSLCIW   ,PSLCC    ,PSLEZ    ,PSLEH ,
      &  PSLSP    ,PSLEST   ,
      &  PSLTS    ,PSLWS    ,PSLSN    ,PSLZ0    ,PSLWL ,
      &  PSLCORI  ,PSLALBE  ,PSLEMIS  ,PSLLSMA  ,
      &  PSLVEGE  ,PSLPRWA  ,PSLPRSN  ,PSLARG   ,PSLSAB,
      &  PSLHV    ,PSLZ0H   ,PSLOROG  ,PSLDL    ,PSLDM ,
-     &  PSLXTS   ,PSLXWS   ,PSLXWP   ,PSLXSN   ,PSLXTP, 
-     &  PSLUMP   ,PSLVMP   ,PSLTMP   ,PSLQMP   ,
-     &  PSLCLWMP ,PSLCCMP  ,PSLEZMP  ,PSLEHMP  ,
-     &  PSLSPMP  ,PSLESTMP ,
-     &  PSLTSMP  ,PSLWSMP  ,PSLSNMP  ,PSLZ0MP  ,PSLWLMP ,
-     &  PSLCORIMP,PSLALBEMP,PSLEMISMP,PSLLSMAMP,
-     &  PSLVEGEMP,PSLPRWAMP,PSLPRSNMP,PSLARGMP ,PSLSABMP,
-     &  PSLHVMP  ,PSLZ0HMP ,PSLOROGMP,PSLDLMP  ,PSLDMMP ,
-     &  PSLXTSMP ,PSLXWSMP ,PSLXWPMP ,PSLXSNMP ,PSLXTPMP)
+     &  PSLXTS   ,PSLXWS   ,PSLXWP   ,PSLXSN   ,PSLXTP)
 
 !**** *MPOBSEQ* Message passing of obs.eq.
 
@@ -34,7 +26,7 @@
 !       Implicit arguments : 
 !       ------------------
 
-!     Externals :   MPE_RECV - recieve message
+!     Externals :   MPE_RECV - receive message
 !     ---------     MPE_SEND - send message
 
 !     Author : Mats Hamrud *ECMWF*
@@ -43,12 +35,12 @@
 !     Modifications :
 !     -------------
 !     95-12-08 M.Hamrud    Original
-!     96-12-01 M.Hamrud    4-D var
-!     97-02-22 B. Urban    Added PSLXTS,PSLXWS,PSLXWP,PSLXSN,PSLXTP and
-!                            PSLXTSMP,PSLXWSMP,PSLXWPMP,PSLXSNMP,PSLXTPMP
+!     96-12-01 M.Hamrud    : 4-D var
+!     97-02-22 B. Urban    : Added PSLXTS,PSLXWS,PSLXWP,PSLXSN,PSLXTP
 !                            (surface climatology for Canari)
-!     97-06-02 F.Taillefer Adds DL and DM arrays
-!     97-10-10 F.Taillefer Adds model errors arrays (for Canari)
+!     97-06-02 F.Taillefer : Adds DL and DM arrays
+!     97-11-17 E.Andersson : Introduce CIW and O3, Flexinle GOM-arrays.
+!     97-10-10 F.Taillefer : Adds model errors arrays (for Canari)
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG
@@ -63,17 +55,52 @@
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
       USE YOMMPI   , ONLY : MREALT
       USE YOMTAG   , ONLY : MTAGOBSEQ
+      USE QARBUR   , ONLY : EMMH     ,EMMZ     ,EMMST
+      USE YOMMVO   , ONLY :
+     &            GOMU     ,GOMV     ,GOMT     ,GOMQ     ,GOMO3    ,
+     &            GOMCLW   ,GOMCIW   ,GOMCC    ,
+     &            GOMU5    ,GOMV5    ,GOMT5    ,GOMQ5    ,GOMO35   ,
+     &            GOMCLW5  ,GOMCIW5  ,GOMCC5   ,
+     &            GOSP     ,GOSTS    ,
+     &            GOSWS    ,GOSSN    ,GOSZ0    ,GOSWL    ,
+     &            GOSP5    ,GOSTS5   ,
+     &            GOSWS5   ,GOSSN5   ,GOSZ05   ,GOSWL5   ,
+     &            GSMU     ,GSMV     ,GSMT     ,GSMQ     ,GSMO3    ,
+     &            GSMCLW   ,GSMCIW   ,GSMCC    ,
+     &            GSMU5    ,GSMV5    ,GSMT5    ,GSMQ5    ,GSMO35   ,
+     &            GSMCLW5  ,GSMCIW5  ,GSMCC5   ,
+     &            GSSP     ,GSSTS    ,GSSWS    ,
+     &            GSSSN    ,GSSZ0    ,GSSWL    ,GSSUL    ,GSSVL    ,
+     &            GSSP5    ,GSSTS5   ,GSSWS5   ,
+     &            GSSSN5   ,GSSZ05   ,GSSWL5   ,GSSUL5   ,GSSVL5   ,
+     &            GSCU     ,GSCV     ,GSCT     ,GSCQ     ,
+     &            GSCPS    ,GSCTS    ,GSCZ0    ,
+     &            GSCU5    ,GSCV5    ,GSCT5    ,GSCQ5    ,
+     &            GSCPS5   ,GSCTS5   ,GSCZ05   ,
+     &            LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,LGOMO3   ,
+     &            LGOMCLW  ,LGOMCIW  ,LGOMCC   ,
+     &            LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,LGSMO3   ,
+     &            LGSMCLW  ,LGSMCIW  ,LGSMCC
+
+      USE YOMCTOBS , ONLY : ECALBE   ,ECCORI   ,ECEMIS   ,ECLSMA   ,
+     &            ECOROG   ,ECVEGE   ,ECPRWA   ,ECPRSN   ,ECARG    ,
+     &            ECSAB    ,ECHV     ,ECZ0H    ,ECDL     ,ECDM     ,
+     &            ECCLITS  ,ECCLITP  ,ECCLIWS  ,ECCLIWP  ,ECCLISN
 
       IMPLICIT LOGICAL(L)
 
-
       INTEGER, INTENT(IN) ::  KOBTYP  (KPROMBMP)
+      INTEGER, INTENT(IN) ::  KOBNUM  (KPROMBMP)
+      INTEGER, INTENT(IN) ::  KOBNUMA (KPROMBMP)
+      LOGICAL, INTENT(IN) ::  LDMVO5
 
       REAL, INTENT(IN) :: PSLU    (KPROMB,NFLEVG)
       REAL, INTENT(IN) :: PSLV    (KPROMB,NFLEVG)
       REAL, INTENT(IN) :: PSLT    (KPROMB,NFLEVG)
       REAL, INTENT(IN) :: PSLQ    (KPROMB,NFLEVG)
+      REAL, INTENT(IN) :: PSLO3   (KPROMB,NFLEVG)
       REAL, INTENT(IN) :: PSLCLW  (KPROMB,NFLEVG)
+      REAL, INTENT(IN) :: PSLCIW  (KPROMB,NFLEVG)
       REAL, INTENT(IN) :: PSLCC   (KPROMB,NFLEVG)
       REAL, INTENT(IN) :: PSLEZ   (KPROMB,NFLEVG)
       REAL, INTENT(IN) :: PSLEH   (KPROMB,NFLEVG)
@@ -104,43 +131,8 @@
       REAL, INTENT(IN) :: PSLXSN  (KPROMB)
       REAL, INTENT(IN) :: PSLXTP  (KPROMB)
 
-      REAL, INTENT(OUT) :: PSLUMP  (KPROMBMP,NFLEVG)
-      REAL, INTENT(OUT) :: PSLVMP  (KPROMBMP,NFLEVG)
-      REAL, INTENT(OUT) :: PSLTMP  (KPROMBMP,NFLEVG)
-      REAL, INTENT(OUT) :: PSLQMP  (KPROMBMP,NFLEVG)
-      REAL, INTENT(OUT) :: PSLCLWMP(KPROMBMP,NFLEVG)
-      REAL, INTENT(OUT) :: PSLCCMP (KPROMBMP,NFLEVG)
-      REAL, INTENT(OUT) :: PSLEZMP (KPROMBMP,NFLEVG)
-      REAL, INTENT(OUT) :: PSLEHMP (KPROMBMP,NFLEVG)
-      REAL, INTENT(OUT) :: PSLESTMP(KPROMBMP)
-      REAL, INTENT(OUT) :: PSLSPMP (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLTSMP (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLWSMP (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLSNMP (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLZ0MP (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLDLMP (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLDMMP (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLWLMP (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLOROGMP (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLCORIMP (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLALBEMP (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLEMISMP (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLLSMAMP (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLVEGEMP (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLPRWAMP (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLPRSNMP (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLARGMP  (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLSABMP  (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLHVMP   (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLZ0HMP  (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLXTSMP  (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLXWSMP  (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLXWPMP  (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLXSNMP  (KPROMBMP)
-      REAL, INTENT(OUT) :: PSLXTPMP  (KPROMBMP)
-
-      REAL ZBUFS(MAXSENDOBS*(8*NFLEVG+7+12+5)) ! Send buffer
-      REAL ZBUFR(MAXRECVOBS*(8*NFLEVG+7+12+5)) ! Recieve buffer
+      REAL ZBUFS(MAXSENDOBS*(10*NFLEVG+7+15+4)) ! Send buffer
+      REAL ZBUFR(MAXRECVOBS*(10*NFLEVG+7+15+4)) ! Receive buffer
 
 !    -------------------------------------------------------------------
 !*       0.  BUFFER LENGTHS.
@@ -150,6 +142,42 @@
       IBUFLENR = SIZE(ZBUFR)
 
       ITS = NTSLOTNO
+
+                  IOU  =0
+                  IOV  =IOU
+      IF(LGOMU)   IOV  =IOU+1
+                  IOT  =IOV
+      IF(LGOMV)   IOT  =IOV+1
+                  IOQ  =IOT
+      IF(LGOMT)   IOQ  =IOT+1
+                  IOO3 =IOQ
+      IF(LGOMQ)   IOO3 =IOQ+1
+                  IOCLW=IOO3
+      IF(LGOMO3)  IOCLW=IOO3+1
+                  IOCIW=IOCLW
+      IF(LGOMCLW) IOCIW=IOCLW+1
+                  IOCC =IOCIW
+      IF(LGOMCIW) IOCC =IOCIW+1
+                  ION  =IOCC
+      IF(LGOMCC)  ION  =IOCC+1
+
+                  ISU  =0
+                  ISV  =ISU
+      IF(LGSMU)   ISV  =ISU+1
+                  IST  =ISV
+      IF(LGSMV)   IST  =ISV+1
+                  ISQ  =IST
+      IF(LGSMT)   ISQ  =IST+1
+                  ISO3 =ISQ
+      IF(LGSMQ)   ISO3 =ISQ+1
+                  ISCLW=ISO3
+      IF(LGSMO3)  ISCLW=ISO3+1
+                  ISCIW=ISCLW
+      IF(LGSMCLW) ISCIW=ISCLW+1
+                  ISCC =ISCIW
+      IF(LGSMCIW) ISCC =ISCIW+1
+                  ISN  =ISCC
+      IF(LGSMCC)  ISN  =ISCC+1
 
 !    -------------------------------------------------------------------
 !*       1.  EXCHANGE OBS.EQ. WITH OTHER PROCESSORS.
@@ -171,37 +199,20 @@
             IOBS = IOFFTS+JOBS
             ITYP = NTYPSEND(IOFF+JOBS)
 
-            IF (ITYP.EQ.NSYNOP .OR. ITYP.EQ.NAIREP .OR.
-     &          ITYP.EQ.NSATOB .OR. ITYP.EQ.NDRIBU .OR.
-     &          ITYP.EQ.NTEMP  .OR. ITYP.EQ.NPILOT .OR.
-     &          ITYP.EQ.NPAOB  ) THEN
-!            Copy model variables for conventional obs operators
-              DO JLEV = 1,NFLEVG
-                ZBUFS(IBP+0*NFLEVG+JLEV) = PSLU  (IOBS,JLEV)
-                ZBUFS(IBP+1*NFLEVG+JLEV) = PSLV  (IOBS,JLEV)
-                ZBUFS(IBP+2*NFLEVG+JLEV) = PSLT  (IOBS,JLEV)
-                ZBUFS(IBP+3*NFLEVG+JLEV) = PSLQ  (IOBS,JLEV)
-                ZBUFS(IBP+4*NFLEVG+JLEV) = PSLCLW(IOBS,JLEV)
-                ZBUFS(IBP+5*NFLEVG+JLEV) = PSLCC (IOBS,JLEV)
-              ENDDO
-              IBP = IBP+6*NFLEVG
-              ZBUFS(IBP+1) =  PSLSP(IOBS)
-              ZBUFS(IBP+2) =  PSLTS(IOBS)
-              ZBUFS(IBP+3) =  PSLWS(IOBS)
-              ZBUFS(IBP+4) =  PSLSN(IOBS)
-              ZBUFS(IBP+5) =  PSLZ0(IOBS)
-              ZBUFS(IBP+6) =  PSLWL(IOBS)
-              IBP = IBP+6
-
-            ELSEIF (ITYP.EQ.NSATEM) THEN
+            IF (ITYP.EQ.NSATEM) THEN
 !            Copy model variables for SATEM/TOVS obs operators
-              DO JLEV = 1,NFLEVG
-                ZBUFS(IBP+0*NFLEVG+JLEV) = PSLT  (IOBS,JLEV)
-                ZBUFS(IBP+1*NFLEVG+JLEV) = PSLQ  (IOBS,JLEV)
-                ZBUFS(IBP+2*NFLEVG+JLEV) = PSLCLW(IOBS,JLEV)
-                ZBUFS(IBP+3*NFLEVG+JLEV) = PSLCC (IOBS,JLEV)
+!OCL NOVREC
+              DO J = 1,NFLEVG
+                IF(LGSMU)   ZBUFS(IBP+ISU*NFLEVG+J)   = PSLU  (IOBS,J)
+                IF(LGSMV)   ZBUFS(IBP+ISV*NFLEVG+J)   = PSLV  (IOBS,J)
+                IF(LGSMT)   ZBUFS(IBP+IST*NFLEVG+J)   = PSLT  (IOBS,J)
+                IF(LGSMQ)   ZBUFS(IBP+ISQ*NFLEVG+J)   = PSLQ  (IOBS,J)
+                IF(LGSMO3)  ZBUFS(IBP+ISO3*NFLEVG+J)  = PSLO3 (IOBS,J)
+                IF(LGSMCLW) ZBUFS(IBP+ISCLW*NFLEVG+J) = PSLCLW(IOBS,J)
+                IF(LGSMCIW) ZBUFS(IBP+ISCIW*NFLEVG+J) = PSLCIW(IOBS,J)
+                IF(LGSMCC)  ZBUFS(IBP+ISCC*NFLEVG+J)  = PSLCC (IOBS,J)
               ENDDO
-              IBP = IBP+4*NFLEVG
+              IBP = IBP+ISN*NFLEVG
               ZBUFS(IBP+1) =  PSLU (IOBS,NFLEVG)
               ZBUFS(IBP+2) =  PSLV (IOBS,NFLEVG)
               ZBUFS(IBP+3) =  PSLSP(IOBS)
@@ -220,6 +231,29 @@
               ZBUFS(IBP+4) =  PSLQ (IOBS,NFLEVG)
               ZBUFS(IBP+5) =  PSLSP(IOBS)
               ZBUFS(IBP+6) =  PSLTS(IOBS)
+              ZBUFS(IBP+7) =  PSLZ0(IOBS)
+              IBP = IBP+7
+
+            ELSE
+!            Copy model variables for conventional obs operators
+!OCL NOVREC
+              DO J = 1,NFLEVG
+                IF(LGOMU)   ZBUFS(IBP+IOU*NFLEVG+J)   = PSLU  (IOBS,J)
+                IF(LGOMV)   ZBUFS(IBP+IOV*NFLEVG+J)   = PSLV  (IOBS,J)
+                IF(LGOMT)   ZBUFS(IBP+IOT*NFLEVG+J)   = PSLT  (IOBS,J)
+                IF(LGOMQ)   ZBUFS(IBP+IOQ*NFLEVG+J)   = PSLQ  (IOBS,J)
+                IF(LGOMO3)  ZBUFS(IBP+IOO3*NFLEVG+J)  = PSLO3 (IOBS,J)
+                IF(LGOMCLW) ZBUFS(IBP+IOCLW*NFLEVG+J) = PSLCLW(IOBS,J)
+                IF(LGOMCIW) ZBUFS(IBP+IOCIW*NFLEVG+J) = PSLCIW(IOBS,J)
+                IF(LGOMCC)  ZBUFS(IBP+IOCC*NFLEVG+J)  = PSLCC (IOBS,J)
+              ENDDO
+              IBP = IBP+ION*NFLEVG
+              ZBUFS(IBP+1) =  PSLSP(IOBS)
+              ZBUFS(IBP+2) =  PSLTS(IOBS)
+              ZBUFS(IBP+3) =  PSLWS(IOBS)
+              ZBUFS(IBP+4) =  PSLSN(IOBS)
+              ZBUFS(IBP+5) =  PSLZ0(IOBS)
+              ZBUFS(IBP+6) =  PSLWL(IOBS)
               IBP = IBP+6
             ENDIF
 
@@ -296,95 +330,150 @@
           DO JOBS = 1,NOBSRECV(IRECV,ITS)
             IOBS = NLOCRECV(IOFF+JOBS)
             ITYP = KOBTYP(IOBS)
+            INUM = KOBNUM(IOBS)
 
-            IF (ITYP.EQ.NSYNOP .OR. ITYP.EQ.NAIREP .OR.
-     &          ITYP.EQ.NSATOB .OR. ITYP.EQ.NDRIBU .OR.
-     &          ITYP.EQ.NTEMP  .OR. ITYP.EQ.NPILOT .OR.
-     &          ITYP.EQ.NPAOB  ) THEN
-!            Copy model variables for conventional obs operators
-              DO JLEV = 1,NFLEVG
-                PSLUMP  (IOBS,JLEV) = ZBUFR(IBP+0*NFLEVG+JLEV)
-                PSLVMP  (IOBS,JLEV) = ZBUFR(IBP+1*NFLEVG+JLEV)
-                PSLTMP  (IOBS,JLEV) = ZBUFR(IBP+2*NFLEVG+JLEV)
-                PSLQMP  (IOBS,JLEV) = ZBUFR(IBP+3*NFLEVG+JLEV)
-                PSLCLWMP(IOBS,JLEV) = ZBUFR(IBP+4*NFLEVG+JLEV)
-                PSLCCMP (IOBS,JLEV) = ZBUFR(IBP+5*NFLEVG+JLEV)
-              ENDDO
-              IBP = IBP+6*NFLEVG
-              PSLSPMP(IOBS) = ZBUFR(IBP+1)
-              PSLTSMP(IOBS) = ZBUFR(IBP+2)
-              PSLWSMP(IOBS) = ZBUFR(IBP+3)
-              PSLSNMP(IOBS) = ZBUFR(IBP+4)
-              PSLZ0MP(IOBS) = ZBUFR(IBP+5)
-              PSLWLMP(IOBS) = ZBUFR(IBP+6)
-              IBP = IBP+6
-
-            ELSEIF (ITYP.EQ.NSATEM) THEN
+            IF (ITYP.EQ.NSATEM) THEN
 !            Copy model variables for SATEM/TOVS obs operators
-              DO JLEV = 1,NFLEVG
-                PSLTMP  (IOBS,JLEV) = ZBUFR(IBP+0*NFLEVG+JLEV)
-                PSLQMP  (IOBS,JLEV) = ZBUFR(IBP+1*NFLEVG+JLEV)
-                PSLCLWMP(IOBS,JLEV) = ZBUFR(IBP+2*NFLEVG+JLEV)
-                PSLCCMP (IOBS,JLEV) = ZBUFR(IBP+3*NFLEVG+JLEV)
+              DO J = 1,NFLEVG
+                IF(LDMVO5) THEN
+                  IF(LGSMU)  GSMU5  (J,INUM) = ZBUFR(IBP+ISU*NFLEVG+J)
+                  IF(LGSMV)  GSMV5  (J,INUM) = ZBUFR(IBP+ISV*NFLEVG+J)
+                  IF(LGSMT)  GSMT5  (J,INUM) = ZBUFR(IBP+IST*NFLEVG+J)
+                  IF(LGSMQ)  GSMQ5  (J,INUM) = ZBUFR(IBP+ISQ*NFLEVG+J)
+                  IF(LGSMO3) GSMO35 (J,INUM) = ZBUFR(IBP+ISO3*NFLEVG+J)
+                  IF(LGSMCLW)GSMCLW5(J,INUM) = ZBUFR(IBP+ISCLW*NFLEVG+J)
+                  IF(LGSMCIW)GSMCIW5(J,INUM) = ZBUFR(IBP+ISCIW*NFLEVG+J)
+                  IF(LGSMCC) GSMCC5 (J,INUM) = ZBUFR(IBP+ISCC*NFLEVG+J)
+                ELSE
+                  IF(LGSMU)  GSMU  (J,INUM) = ZBUFR(IBP+ISU*NFLEVG+J)
+                  IF(LGSMV)  GSMV  (J,INUM) = ZBUFR(IBP+ISV*NFLEVG+J)
+                  IF(LGSMT)  GSMT  (J,INUM) = ZBUFR(IBP+IST*NFLEVG+J)
+                  IF(LGSMQ)  GSMQ  (J,INUM) = ZBUFR(IBP+ISQ*NFLEVG+J)
+                  IF(LGSMO3) GSMO3 (J,INUM) = ZBUFR(IBP+ISO3*NFLEVG+J)
+                  IF(LGSMCLW)GSMCLW(J,INUM) = ZBUFR(IBP+ISCLW*NFLEVG+J)
+                  IF(LGSMCIW)GSMCIW(J,INUM) = ZBUFR(IBP+ISCIW*NFLEVG+J)
+                  IF(LGSMCC) GSMCC (J,INUM) = ZBUFR(IBP+ISCC*NFLEVG+J)
+                ENDIF
               ENDDO
-              IBP = IBP+4*NFLEVG
-              PSLUMP (IOBS,NFLEVG) = ZBUFR(IBP+1)
-              PSLVMP (IOBS,NFLEVG) = ZBUFR(IBP+2)
-              PSLSPMP(IOBS)        = ZBUFR(IBP+3)
-              PSLTSMP(IOBS)        = ZBUFR(IBP+4)
-              PSLWSMP(IOBS)        = ZBUFR(IBP+5)
-              PSLSNMP(IOBS)        = ZBUFR(IBP+6)
-              PSLZ0MP(IOBS)        = ZBUFR(IBP+7)
-              PSLWLMP(IOBS)        = ZBUFR(IBP+8)
+              IBP = IBP+ISN*NFLEVG
+              IF(LDMVO5) THEN
+                IF(.NOT.LGSMU) GSSUL5(INUM) = ZBUFR(IBP+1)
+                IF(.NOT.LGSMV) GSSVL5(INUM) = ZBUFR(IBP+2)
+                GSSP5 (INUM) = ZBUFR(IBP+3)
+                GSSTS5(INUM) = ZBUFR(IBP+4)
+                GSSWS5(INUM) = ZBUFR(IBP+5)
+                GSSSN5(INUM) = ZBUFR(IBP+6)
+                GSSZ05(INUM) = ZBUFR(IBP+7)
+                GSSWL5(INUM) = ZBUFR(IBP+8)
+              ELSE
+                IF(.NOT.LGSMU) GSSUL(INUM) = ZBUFR(IBP+1)
+                IF(.NOT.LGSMV) GSSVL(INUM) = ZBUFR(IBP+2)
+                GSSP (INUM) = ZBUFR(IBP+3)
+                GSSTS(INUM) = ZBUFR(IBP+4)
+                GSSWS(INUM) = ZBUFR(IBP+5)
+                GSSSN(INUM) = ZBUFR(IBP+6)
+                GSSZ0(INUM) = ZBUFR(IBP+7)
+                GSSWL(INUM) = ZBUFR(IBP+8)
+              ENDIF
               IBP = IBP+8
 
             ELSEIF (ITYP.EQ.NSCATT) THEN
 !            Copy model variables for Scatterometer obs operators
-              PSLUMP (IOBS,NFLEVG) = ZBUFR(IBP+1)
-              PSLVMP (IOBS,NFLEVG) = ZBUFR(IBP+2)
-              PSLTMP (IOBS,NFLEVG) = ZBUFR(IBP+3)
-              PSLQMP (IOBS,NFLEVG) = ZBUFR(IBP+4)
-              PSLSPMP(IOBS)        = ZBUFR(IBP+5)
-              PSLTSMP(IOBS)        = ZBUFR(IBP+6)
-              IBP = IBP+6
+              IF(LDMVO5) THEN
+                GSCU5 (INUM) = ZBUFR(IBP+1)
+                GSCV5 (INUM) = ZBUFR(IBP+2)
+                GSCT5 (INUM) = ZBUFR(IBP+3)
+                GSCQ5 (INUM) = ZBUFR(IBP+4)
+                GSCPS5(INUM) = ZBUFR(IBP+5)
+                GSCTS5(INUM) = ZBUFR(IBP+6)
+                GSCZ05(INUM) = ZBUFR(IBP+7)
+              ELSE
+                GSCU (INUM) = ZBUFR(IBP+1)
+                GSCV (INUM) = ZBUFR(IBP+2)
+                GSCT (INUM) = ZBUFR(IBP+3)
+                GSCQ (INUM) = ZBUFR(IBP+4)
+                GSCPS(INUM) = ZBUFR(IBP+5)
+                GSCTS(INUM) = ZBUFR(IBP+6)
+                GSCZ0(INUM) = ZBUFR(IBP+7)
+              ENDIF
+              IBP = IBP+7
+
             ELSE
-              CALL ABOR1('MPOBSEQ:UNKNOWN OBS TYPE')
+!            Copy model variables for conventional obs operators
+              DO J = 1,NFLEVG
+                IF(LDMVO5) THEN
+                  IF(LGOMU)  GOMU5  (J,INUM) = ZBUFR(IBP+IOU*NFLEVG+J)
+                  IF(LGOMV)  GOMV5  (J,INUM) = ZBUFR(IBP+IOV*NFLEVG+J)
+                  IF(LGOMT)  GOMT5  (J,INUM) = ZBUFR(IBP+IOT*NFLEVG+J)
+                  IF(LGOMQ)  GOMQ5  (J,INUM) = ZBUFR(IBP+IOQ*NFLEVG+J)
+                  IF(LGOMO3) GOMO35 (J,INUM) = ZBUFR(IBP+IOO3*NFLEVG+J)
+                  IF(LGOMCLW)GOMCLW5(J,INUM) = ZBUFR(IBP+IOCLW*NFLEVG+J)
+                  IF(LGOMCIW)GOMCIW5(J,INUM) = ZBUFR(IBP+IOCIW*NFLEVG+J)
+                  IF(LGOMCC) GOMCC5 (J,INUM) = ZBUFR(IBP+IOCC*NFLEVG+J)
+                ELSE
+                  IF(LGOMU)  GOMU  (J,INUM) = ZBUFR(IBP+IOU*NFLEVG+J)
+                  IF(LGOMV)  GOMV  (J,INUM) = ZBUFR(IBP+IOV*NFLEVG+J)
+                  IF(LGOMT)  GOMT  (J,INUM) = ZBUFR(IBP+IOT*NFLEVG+J)
+                  IF(LGOMQ)  GOMQ  (J,INUM) = ZBUFR(IBP+IOQ*NFLEVG+J)
+                  IF(LGOMO3) GOMO3 (J,INUM) = ZBUFR(IBP+IOO3*NFLEVG+J)
+                  IF(LGOMCLW)GOMCLW(J,INUM) = ZBUFR(IBP+IOCLW*NFLEVG+J)
+                  IF(LGOMCIW)GOMCIW(J,INUM) = ZBUFR(IBP+IOCIW*NFLEVG+J)
+                  IF(LGOMCC) GOMCC (J,INUM) = ZBUFR(IBP+IOCC*NFLEVG+J)
+                ENDIF
+              ENDDO
+              IBP = IBP+ION*NFLEVG
+              IF(LDMVO5) THEN
+                GOSP5 (INUM) = ZBUFR(IBP+1)
+                GOSTS5(INUM) = ZBUFR(IBP+2)
+                GOSWS5(INUM) = ZBUFR(IBP+3)
+                GOSSN5(INUM) = ZBUFR(IBP+4)
+                GOSZ05(INUM) = ZBUFR(IBP+5)
+                GOSWL5(INUM) = ZBUFR(IBP+6)
+              ELSE
+                GOSP (INUM) = ZBUFR(IBP+1)
+                GOSTS(INUM) = ZBUFR(IBP+2)
+                GOSWS(INUM) = ZBUFR(IBP+3)
+                GOSSN(INUM) = ZBUFR(IBP+4)
+                GOSZ0(INUM) = ZBUFR(IBP+5)
+                GOSWL(INUM) = ZBUFR(IBP+6)
+              ENDIF
+              IBP = IBP+6
             ENDIF
-            PSLOROGMP(IOBS) = ZBUFR(IBP+1)
-            PSLCORIMP(IOBS) = ZBUFR(IBP+2)
-            PSLALBEMP(IOBS) = ZBUFR(IBP+3)
-            PSLEMISMP(IOBS) = ZBUFR(IBP+4)
-            PSLLSMAMP(IOBS) = ZBUFR(IBP+5)
-            PSLVEGEMP(IOBS) = ZBUFR(IBP+6)
-            PSLDLMP  (IOBS) = ZBUFR(IBP+7)
-            PSLDMMP  (IOBS) = ZBUFR(IBP+8)
+            INUMA = KOBNUMA(IOBS)
+            ECOROG(INUMA) = ZBUFR(IBP+1)
+            ECCORI(INUMA) = ZBUFR(IBP+2)
+            ECALBE(INUMA) = ZBUFR(IBP+3)
+            ECEMIS(INUMA) = ZBUFR(IBP+4)
+            ECLSMA(INUMA) = ZBUFR(IBP+5)
+            ECVEGE(INUMA) = ZBUFR(IBP+6)
+            ECDL  (INUMA) = ZBUFR(IBP+7)
+            ECDM  (INUMA) = ZBUFR(IBP+8)
             IBP = IBP+8
 
             IF (LCANARI.AND.LCASIG) THEN
-!            Copy model error if asked in Canari
               DO JLEV = 1,NFLEVG
-                PSLEZMP(IOBS,JLEV) = ZBUFR(IBP+JLEV)
-                PSLEHMP(IOBS,JLEV) = ZBUFR(IBP+NFLEVG+JLEV)
+                EMMZ(JLEV,INUMA) = ZBUFR(IBP+JLEV)
+                EMMH(JLEV,INUMA) = ZBUFR(IBP+NFLEVG+JLEV)
               ENDDO
               IBP = IBP+2*NFLEVG
-              PSLESTMP(IOBS) = ZBUFR(IBP+1)
+              EMMST(INUMA) = ZBUFR(IBP+1)
               IBP=IBP+1
             ENDIF
             IF (LCANARI) THEN
-              PSLPRWAMP(IOBS) = ZBUFR(IBP+1)
-              PSLPRSNMP(IOBS) = ZBUFR(IBP+2)
-              PSLXTSMP(IOBS) = ZBUFR(IBP+3)
-              PSLXWSMP(IOBS) = ZBUFR(IBP+4)
-              PSLXWPMP(IOBS) = ZBUFR(IBP+5)
-              PSLXSNMP(IOBS) = ZBUFR(IBP+6)
-              PSLXTPMP(IOBS) = ZBUFR(IBP+7)
+              ECPRWA(INUMA)   = ZBUFR(IBP+1)
+              ECPRSN(INUMA)   = ZBUFR(IBP+2)
+              ECCLITS(INUMA)  = ZBUFR(IBP+3)
+              ECCLIWS(INUMA)  = ZBUFR(IBP+4)
+              ECCLIWP(INUMA)  = ZBUFR(IBP+5)
+              ECCLISN(INUMA)  = ZBUFR(IBP+6)
+              ECCLITP(INUMA)  = ZBUFR(IBP+7)
               IBP = IBP+7
             ENDIF  
             IF (LCANARI .AND. LSOLV) THEN
-              PSLARGMP (IOBS) = ZBUFR(IBP+1)
-              PSLSABMP (IOBS) = ZBUFR(IBP+2)
-              PSLHVMP  (IOBS) = ZBUFR(IBP+3)
-              PSLZ0HMP (IOBS) = ZBUFR(IBP+4)
+              ECARG (INUMA) = ZBUFR(IBP+1)
+              ECSAB (INUMA) = ZBUFR(IBP+2)
+              ECHV  (INUMA) = ZBUFR(IBP+3)
+              ECZ0H (INUMA) = ZBUFR(IBP+4)
               IBP = IBP+4
             ENDIF
 
@@ -401,56 +490,161 @@
       DO JOBS = 1,NOBSSEND(MYPROC,ITS)
         IOBSL = IOFFS+JOBS
         IOBS  = NLOCRECV(IOFFR+JOBS)
-        DO JLEV = 1,NFLEVG
-          PSLUMP  (IOBS,JLEV) = PSLU  (IOBSL,JLEV) 
-          PSLVMP  (IOBS,JLEV) = PSLV  (IOBSL,JLEV) 
-          PSLTMP  (IOBS,JLEV) = PSLT  (IOBSL,JLEV) 
-          PSLQMP  (IOBS,JLEV) = PSLQ  (IOBSL,JLEV) 
-          PSLCLWMP(IOBS,JLEV) = PSLCLW(IOBSL,JLEV) 
-          PSLCCMP (IOBS,JLEV) = PSLCC (IOBSL,JLEV) 
-        ENDDO
+        ITYP = KOBTYP(IOBS)
+        INUM = KOBNUM(IOBS)
+        IF (ITYP.EQ.NSATEM) THEN
+          DO J=1,NFLEVG
+            IF(LDMVO5) THEN
+              IF(LGSMU  ) GSMU5  (J,INUM) = PSLU  (IOBSL,J)
+              IF(LGSMV  ) GSMV5  (J,INUM) = PSLV  (IOBSL,J)
+              IF(LGSMT  ) GSMT5  (J,INUM) = PSLT  (IOBSL,J)
+              IF(LGSMQ  ) GSMQ5  (J,INUM) = PSLQ  (IOBSL,J)
+              IF(LGSMO3 ) GSMO35 (J,INUM) = PSLO3 (IOBSL,J)
+              IF(LGSMCLW) GSMCLW5(J,INUM) = PSLCLW(IOBSL,J)
+              IF(LGSMCIW) GSMCIW5(J,INUM) = PSLCIW(IOBSL,J)
+              IF(LGSMCC ) GSMCC5 (J,INUM) = PSLCC (IOBSL,J)
+            ELSE
+              IF(LGSMU  ) GSMU  (J,INUM) = PSLU  (IOBSL,J)
+              IF(LGSMV  ) GSMV  (J,INUM) = PSLV  (IOBSL,J)
+              IF(LGSMT  ) GSMT  (J,INUM) = PSLT  (IOBSL,J)
+              IF(LGSMQ  ) GSMQ  (J,INUM) = PSLQ  (IOBSL,J)
+              IF(LGSMO3 ) GSMO3 (J,INUM) = PSLO3 (IOBSL,J)
+              IF(LGSMCLW) GSMCLW(J,INUM) = PSLCLW(IOBSL,J)
+              IF(LGSMCIW) GSMCIW(J,INUM) = PSLCIW(IOBSL,J)
+              IF(LGSMCC ) GSMCC (J,INUM) = PSLCC (IOBSL,J)
+            ENDIF
+          ENDDO
+        ELSEIF(ITYP.NE.NSCATT) THEN
+          DO J=1,NFLEVG
+            IF(LDMVO5) THEN
+              IF(LGOMU  ) GOMU5  (J,INUM) = PSLU  (IOBSL,J)
+              IF(LGOMV  ) GOMV5  (J,INUM) = PSLV  (IOBSL,J)
+              IF(LGOMT  ) GOMT5  (J,INUM) = PSLT  (IOBSL,J)
+              IF(LGOMQ  ) GOMQ5  (J,INUM) = PSLQ  (IOBSL,J)
+              IF(LGOMO3 ) GOMO35 (J,INUM) = PSLO3 (IOBSL,J)
+              IF(LGOMCLW) GOMCLW5(J,INUM) = PSLCLW(IOBSL,J)
+              IF(LGOMCIW) GOMCIW5(J,INUM) = PSLCIW(IOBSL,J)
+              IF(LGOMCC ) GOMCC5 (J,INUM) = PSLCC (IOBSL,J)
+            ELSE
+              IF(LGOMU  ) GOMU  (J,INUM) = PSLU  (IOBSL,J)
+              IF(LGOMV  ) GOMV  (J,INUM) = PSLV  (IOBSL,J)
+              IF(LGOMT  ) GOMT  (J,INUM) = PSLT  (IOBSL,J)
+              IF(LGOMQ  ) GOMQ  (J,INUM) = PSLQ  (IOBSL,J)
+              IF(LGOMO3 ) GOMO3 (J,INUM) = PSLO3 (IOBSL,J)
+              IF(LGOMCLW) GOMCLW(J,INUM) = PSLCLW(IOBSL,J)
+              IF(LGOMCIW) GOMCIW(J,INUM) = PSLCIW(IOBSL,J)
+              IF(LGOMCC ) GOMCC (J,INUM) = PSLCC (IOBSL,J)
+            ENDIF  
+          ENDDO
+        ENDIF
       ENDDO
+
+!OCL NOVREC
       DO JOBS = 1,NOBSSEND(MYPROC,ITS)
         IOBSL = IOFFS+JOBS
         IOBS  = NLOCRECV(IOFFR+JOBS)
-        PSLSPMP(IOBS) = PSLSP(IOBSL)
-        PSLTSMP(IOBS) = PSLTS(IOBSL)
-        PSLWSMP(IOBS) = PSLWS(IOBSL)
-        PSLSNMP(IOBS) = PSLSN(IOBSL)
-        PSLZ0MP(IOBS) = PSLZ0(IOBSL)
-        PSLWLMP(IOBS) = PSLWL(IOBSL)
-        PSLDLMP(IOBS) = PSLDL(IOBSL)
-        PSLDMMP(IOBS) = PSLDM(IOBSL)
-        PSLOROGMP(IOBS) = PSLOROG(IOBSL)
-        PSLCORIMP(IOBS) = PSLCORI(IOBSL)
-        PSLALBEMP(IOBS) = PSLALBE(IOBSL)
-        PSLEMISMP(IOBS) = PSLEMIS(IOBSL)
-        PSLLSMAMP(IOBS) = PSLLSMA(IOBSL)
-        PSLVEGEMP(IOBS) = PSLVEGE(IOBSL)
+        ITYP = KOBTYP(IOBS)
+        INUM = KOBNUM(IOBS)
+
+!*          2. Copy model surface variables
+
+        IF (ITYP.EQ.NSATEM) THEN
+          IF(LDMVO5) THEN
+            IF(.NOT.LGSMU) GSSUL5(INUM) = PSLU (IOBSL,NFLEVG)
+            IF(.NOT.LGSMV) GSSVL5(INUM) = PSLV (IOBSL,NFLEVG)
+            GSSP5 (INUM) = PSLSP(IOBSL)
+            GSSTS5(INUM) = PSLTS(IOBSL)
+            GSSWS5(INUM) = PSLWS(IOBSL)
+            GSSSN5(INUM) = PSLSN(IOBSL)
+            GSSZ05(INUM) = PSLZ0(IOBSL)
+            GSSWL5(INUM) = PSLWL(IOBSL)
+          ELSE  
+            IF(.NOT.LGSMU) GSSUL(INUM) = PSLU (IOBSL,NFLEVG)
+            IF(.NOT.LGSMV) GSSVL(INUM) = PSLV (IOBSL,NFLEVG)
+            GSSP (INUM) = PSLSP(IOBSL)
+            GSSTS(INUM) = PSLTS(IOBSL)
+            GSSWS(INUM) = PSLWS(IOBSL)
+            GSSSN(INUM) = PSLSN(IOBSL)
+            GSSZ0(INUM) = PSLZ0(IOBSL)
+            GSSWL(INUM) = PSLWL(IOBSL)
+          ENDIF  
+        ELSEIF (ITYP.EQ.NSCATT) THEN
+          IF(LDMVO5) THEN
+            GSCU5 (INUM) = PSLU (IOBSL,NFLEVG)
+            GSCV5 (INUM) = PSLV (IOBSL,NFLEVG)
+            GSCT5 (INUM) = PSLT (IOBSL,NFLEVG)
+            GSCQ5 (INUM) = PSLQ (IOBSL,NFLEVG)
+            GSCPS5(INUM) = PSLSP(IOBSL)
+            GSCTS5(INUM) = PSLTS(IOBSL)
+            GSCZ05(INUM) = PSLZ0(IOBSL)
+          ELSE  
+            GSCU (INUM) = PSLU (IOBSL,NFLEVG)
+            GSCV (INUM) = PSLV (IOBSL,NFLEVG)
+            GSCT (INUM) = PSLT (IOBSL,NFLEVG)
+            GSCQ (INUM) = PSLQ (IOBSL,NFLEVG)
+            GSCPS(INUM) = PSLSP(IOBSL)
+            GSCTS(INUM) = PSLTS(IOBSL)
+            GSCZ0(INUM) = PSLZ0(IOBSL)
+          ENDIF  
+        ELSE
+          IF(LDMVO5) THEN
+            GOSP5 (INUM) = PSLSP(IOBSL)
+            GOSTS5(INUM) = PSLTS(IOBSL)
+            GOSWS5(INUM) = PSLWS(IOBSL)
+            GOSSN5(INUM) = PSLSN(IOBSL)
+            GOSZ05(INUM) = PSLZ0(IOBSL)
+            GOSWL5(INUM) = PSLWL(IOBSL)
+          ELSE  
+            GOSP (INUM) = PSLSP(IOBSL)
+            GOSTS(INUM) = PSLTS(IOBSL)
+            GOSWS(INUM) = PSLWS(IOBSL)
+            GOSSN(INUM) = PSLSN(IOBSL)
+            GOSZ0(INUM) = PSLZ0(IOBSL)
+            GOSWL(INUM) = PSLWL(IOBSL)
+          ENDIF  
+        ENDIF
+
+      ENDDO
+
+!OCL NOVREC
+      DO JOBS = 1,NOBSSEND(MYPROC,ITS)
+        IOBSL = IOFFS+JOBS
+        IOBS  = NLOCRECV(IOFFR+JOBS)
+        ITYP = KOBTYP(IOBS)
+        INUMA = KOBNUMA(IOBS)
+
+        ECOROG(INUMA) = PSLOROG(IOBSL)
+        ECCORI(INUMA) = PSLCORI(IOBSL)
+        ECALBE(INUMA) = PSLALBE(IOBSL)
+        ECEMIS(INUMA) = PSLEMIS(IOBSL)
+        ECLSMA(INUMA) = PSLLSMA(IOBSL)
+        ECVEGE(INUMA) = PSLVEGE(IOBSL)
+        ECDL  (INUMA) = PSLDL  (IOBSL)
+        ECDM  (INUMA) = PSLDM  (IOBSL)
 
         IF (LCANARI.AND.LCASIG) THEN
 !        Model errors for Canari
           DO JLEV = 1,NFLEVG
-            PSLEZMP(IOBS,JLEV) = PSLEZ(IOBSL,JLEV)
-            PSLEHMP(IOBS,JLEV) = PSLEH(IOBSL,JLEV)
+            EMMZ(JLEV,INUMA) = PSLEZ(IOBSL,JLEV)
+            EMMH(JLEV,INUMA) = PSLEH(IOBSL,JLEV)
           ENDDO
-          PSLESTMP(IOBS) = PSLEST(IOBSL)
+          EMMST(INUMA) = PSLEST(IOBSL)
         ENDIF
         IF (LCANARI) THEN
 !        Precipitations and surface climatology for Canari
-          PSLPRWAMP(IOBS) = PSLPRWA(IOBSL)
-          PSLPRSNMP(IOBS) = PSLPRSN(IOBSL)
-          PSLXTSMP(IOBS) = PSLXTS(IOBSL)
-          PSLXWSMP(IOBS) = PSLXWS(IOBSL)
-          PSLXWPMP(IOBS) = PSLXWP(IOBSL)
-          PSLXSNMP(IOBS) = PSLXSN(IOBSL)
-          PSLXTPMP(IOBS) = PSLXTP(IOBSL)
+          ECPRWA(INUMA) = PSLPRWA(IOBSL)
+          ECPRSN(INUMA) = PSLPRSN(IOBSL)
+          ECCLITS(INUMA) = PSLXTS(IOBSL)
+          ECCLIWS(INUMA) = PSLXWS(IOBSL)
+          ECCLIWP(INUMA) = PSLXWP(IOBSL)
+          ECCLISN(INUMA) = PSLXSN(IOBSL)
+          ECCLITP(INUMA) = PSLXTP(IOBSL)
         ENDIF  
         IF (LCANARI .AND. LSOLV) THEN
-          PSLARGMP (IOBS) = PSLARG(IOBSL) 
-          PSLSABMP (IOBS) = PSLSAB(IOBSL) 
-          PSLHVMP  (IOBS) = PSLHV (IOBSL)
-          PSLZ0HMP (IOBS) = PSLZ0H(IOBSL)
+          ECARG (INUMA) = PSLARG (IOBSL)
+          ECSAB (INUMA) = PSLSAB (IOBSL)
+          ECHV  (INUMA) = PSLHV  (IOBSL)
+          ECZ0H (INUMA) = PSLZ0H (IOBSL)
         ENDIF
       ENDDO
 

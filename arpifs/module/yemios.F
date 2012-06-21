@@ -1,6 +1,7 @@
       MODULE YEMIOS
 
       IMPLICIT NONE
+      SAVE
 
 ! -----------------------------------------------------------------
 !      CEIOLS : Path name for lateral boundary  I/O work file.

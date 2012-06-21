@@ -1,4 +1,4 @@
-      SUBROUTINE PRTDPST(KULOUT,KULRMS,KOBTOT,KOFFTOT)
+      SUBROUTINE PRTDPST(KULOUT,KOBTOT,KOFFTOT)
 
 !**** *PRTDPST* - PRINT STATISTICS OF OBSERVATION DEPARTURES
 !****             (FROM CONTROL VARIABEL) FOR DIAGNOSTIC PURPOSES
@@ -184,19 +184,8 @@
 
 !*       1.4. STATISTICS BY PRESSURE LEVEL
 !             ----------------------------
-      DO JLEV = 1,JPSTPL
-        DO JVARO = 1,NMXVAR
-          DO JAREA = 1,NMXAREA
-            DO JSOBT = 1,NMXSOBT
-              DO JOBT = 1,NMXOTP
-                ZDPPL(1,JOBT,JSOBT,JAREA,JVARO,JLEV) = 0.
-                ZDPPL(2,JOBT,JSOBT,JAREA,JVARO,JLEV) = 0.
-                ZDPPL(3,JOBT,JSOBT,JAREA,JVARO,JLEV) = 0.
-              ENDDO  
-            ENDDO  
-          ENDDO  
-        ENDDO  
-      ENDDO  
+
+      ZDPPL(:,:,:,:,:,:) = 0.0
 
 !     ---------------------------------------------------------------
 
@@ -294,11 +283,6 @@
       WRITE(KULOUT,'(5X,42(''*''),/)')
 
       IHOUR=NINT(REAL(NSSSSS)/3600.)
-      WRITE(KULRMS,*) '     STATISTICS ACCORDING TO TYPE/VAR/P-LEVEL'
-      WRITE(KULRMS,'(5X,42(''*''))')
-      WRITE(KULRMS,'(1X,I8.8,I2.2,A4)') NINDAT,IHOUR,CNMEXP(1:4)
-      WRITE(KULRMS,'(1X,16I8)') (ISTPL(J),J=1,JPSTPL)
-      WRITE(KULRMS,'(1X,16I8)') (ISRCHEQ(24,IVARCH,1,J),J=1,JPSTPL)
 
       DO JOBT =1,NMXOTP
         LLF=.TRUE.
@@ -327,9 +311,8 @@
      &           'P-LEVEL',(ISTPL(J),J=1,JPSTPL)
               ENDIF
               WRITE(KULOUT,'(1X,136(''*''))')
-              WRITE(KULOUT,'(3(1X,A,I4))') ' NSIM4D: ',NSIM4D
+              WRITE(KULOUT,'(2(1X,A,I4))') ' NSIM4D: ',NSIM4D
      &         ,' NTSLOTNO: ',NTSLOTNO
-     &         ,' KULRMS: ',KULRMS
               LLF=.FALSE.
             ENDIF
 
@@ -362,28 +345,17 @@
 
             DO JVAR =1,NMXVAR
               IF (ZSUM(JVAR).EQ.0.) CYCLE
-              WRITE(KULRMS,'(1X,I2,A6,2I2,A6,I4,I4)') JOBT,CLOBT(JOBT)
-     &         ,JSOBT,JAREA,CLA,NSIM4D,NTSLOTNO
 
               WRITE(KULOUT,'(1X,A6,1X,16ES8.2E1)') CLVAR(JVAR)
      &         ,(ZDPPL(2,JOBT,JSOBT,JAREA,JVAR,J)/
      &         MAX(ZDPPL(1,JOBT,JSOBT,JAREA,JVAR,J),1.),J=1,ITOP(JVAR))
-              WRITE(KULRMS,'(1X,I2,A6,16ES8.2E1)') JVAR,CLVAR(JVAR)
-     &         ,(ZDPPL(2,JOBT,JSOBT,JAREA,JVAR,J)/
-     &         MAX(ZDPPL(1,JOBT,JSOBT,JAREA,JVAR,J),1.),J=1,JPSTPL)
 
               WRITE(KULOUT,'(8X,16ES8.2E1)')
      &         (SQRT(MAX(ZDPPL(3,JOBT,JSOBT,JAREA,JVAR,J)
      &         /MAX(ZDPPL(1,JOBT,JSOBT,JAREA,JVAR,J),1.),0.))
      &         ,J=1,ITOP(JVAR))
-              WRITE(KULRMS,'(3X,16ES8.2E1)')
-     &         (SQRT(MAX(ZDPPL(3,JOBT,JSOBT,JAREA,JVAR,J)
-     &         /MAX(ZDPPL(1,JOBT,JSOBT,JAREA,JVAR,J),1.),0.)),
-     &         J=1,JPSTPL)
               WRITE(KULOUT,'(3X,I6,''-'',I5,15I8)') NINT(ZSUM(JVAR))
      &         ,(NINT(ZDPPL(1,JOBT,JSOBT,JAREA,JVAR,J)),J=1,ITOP(JVAR))
-              WRITE(KULRMS,'(3X,16ES8.2E1)')
-     &         (ZDPPL(1,JOBT,JSOBT,JAREA,JVAR,J),J=1,JPSTPL)
 
             ENDDO
           ENDDO

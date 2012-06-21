@@ -1,6 +1,7 @@
       MODULE QAPAVU
 
       IMPLICIT NONE
+      SAVE
 
 !****----------------------------------------------------------------
 !****  CD QAPAVU : Dimensions et indices relatifs au  QAVARA

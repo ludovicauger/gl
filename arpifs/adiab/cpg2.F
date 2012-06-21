@@ -9,17 +9,19 @@
      &            NDLSUR   ,NFLEVG   ,NFPASS   ,NPROMA   ,NG2D9    ,
      &            NG3D9
       USE YOMCT0   , ONLY : NCONF    ,LMLTSK   ,LSLAG    ,LRPOLE   ,
-     &            LSIDG    ,LCUD     ,LMESSP
+     &            LSIDG    ,LCUD     ,LMESSP   ,LTWOTL
       USE YOMCT2   , ONLY : NSTOP2
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDYN   , ONLY : SIVP     ,RCUDWL   ,NVLAG    ,NWLAG    ,
      &            TDT      ,RKROMA   ,BETADT   ,VESL     ,VESLA    ,
-     &            LADVF    ,LCORAN   ,LIMPF    ,LEVGO
+     &            LADVF    ,LCORAN   ,LIMPF    ,LEVGO    ,LELTRA   ,
+     &            TSTEP    ,LSETTLS
       USE YOMGEM   , ONLY : NLOEN    ,RSTRET
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NDIST    ,NDIEND   ,
      &            NCIST    ,NCIEND   ,NBFPSL1  ,NBFPSL2  ,NLATPBF  ,
      &            NLOCKSL1 ,NLOCKSL2 ,NSLB1    ,NSLB2    ,NFLDSLB1 ,
      &            NFLDSLB2 ,NSLB1EV  ,NSLB2EV  ,NBFLDA
+      USE PTRSLB1  , ONLY : RPARSL1
 
 #ifdef DOC
 
@@ -123,6 +125,12 @@
 !        Modified OCT 1996 by K. YESSAD: removal of variable uncentering.
 !        Modified 97-05-14 by C.Temperton (options NVLAG=3, NWLAG=3 added)
 !        Modified 97-05-19 by C.Temperton (options LCORAN,LEVGO,LIMPF added)
+!        Modified 98-01-14 by E.Holm (changed argument order in calls to 
+!                                     SC2RDT9/WRT9 and GPTF1/2)
+!        Modified 98-01-19 by C.Temperton (2TL semi-Lagrangian scheme)      
+!        Modified 98-04-03 by C.Temperton (option LSETTLS added)      
+!        Modified 98-03-20 by K.YESSAD (use RPARSL1 instead of ZPARITY, allows
+!          to correct a bug in the DM SL code). 
 !     ------------------------------------------------------------------
 #endif
 
@@ -159,34 +167,14 @@
       REAL ZDIVT9  (NPROMA)
       REAL ZUT9    (NPROMA)
       REAL ZVT9    (NPROMA)
-      REAL ZTT9    (NPROMA)
-      REAL ZQT9    (NPROMA)
-      REAL ZLT9    (NPROMA)
-      REAL ZIT9    (NPROMA)
-      REAL ZAT9    (NPROMA)
-      REAL ZO3T9    (NPROMA)
-      REAL ZSVT9   (NPROMA,NFPASS)
       REAL ZSPT9   (NPROMA)
-      REAL ZTT9L   (NPROMA)
-      REAL ZTT9M   (NPROMA)
       REAL ZSPT9L  (NPROMA)
       REAL ZSPT9M  (NPROMA)
-      REAL ZSPD9   (NPROMA)
-      REAL ZSVD9   (NPROMA)
-      REAL ZSPD9L  (NPROMA)
-      REAL ZSVD9L  (NPROMA)
-      REAL ZSPD9M  (NPROMA)
-      REAL ZSVD9M  (NPROMA)
-      REAL ZEDOTT9 (NPROMA)
-      REAL ZUNLT9  (NPROMA,2)
-      REAL ZVNLT9  (NPROMA,2)
-      REAL ZTNLT9  (NPROMA,2)
-      REAL ZSPNLT9 (NPROMA,2)
+      REAL ZSPNLT9 (NPROMA)
 
       REAL ZUR    (NPROMA)
       REAL ZVR    (NPROMA)
       REAL ZBDT   (NPROMA)
-      REAL ZPARITY(NFLDSLB1)
       REAL ZDUM(NPROMA)
 
       INTERFACE
@@ -255,17 +243,17 @@
 
       IF(LLREAD) THEN
         CALL SC2RDT9(ISTC,IENDC,KSTGLO-1,IPCT,IFLDT9
-     &   ,ZDIVT9,ZUT9,ZVT9,ZTT9,ZQT9,ZLT9,ZIT9,ZAT9,ZO3T9,ZSVT9,ZSPT9
-     &   ,ZTT9L,ZTT9M,ZSPT9L,ZSPT9M
-     &   ,ZSPD9,ZSVD9,ZSPD9L,ZSVD9L,ZSPD9M,ZSVD9M
-     &   ,ZEDOTT9,ZUNLT9,ZVNLT9,ZTNLT9,ZSPNLT9,ZDUM,ZDUM,ZDUM )
+     &   ,ZDIVT9,ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZSPT9
+     &   ,ZDUM,ZDUM,ZSPT9L,ZSPT9M
+     &   ,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM
+     &   ,ZDUM,ZDUM,ZDUM,ZDUM,ZSPNLT9,ZDUM,ZDUM,ZDUM )
       ENDIF
 
-      CALL GPTF2(IST,IEND,LLFSTEP,PUT0,PVT0,PTT0,PQT0,
-     &    PDIVT0,PTT0L,PTT0M,PSVT0,PSPT0,PSPT0L,PSPT0M,ZUT9,ZVT9,
-     &    ZTT9,ZQT9,ZDIVT9,ZTT9L,ZTT9M,ZSVT9,ZSPT9,ZSPT9L,ZSPT9M,
-     &    PLT0,PIT0,PAT0,PO3T0,PSPD0,PSVD0,PSPD0L,PSVD0L,PSPD0M,PSVD0M,
-     &    ZLT9,ZIT9,ZAT9,ZO3T9,ZSPD9,ZSVD9,ZSPD9L,ZSVD9L,ZSPD9M,ZSVD9M)
+      CALL GPTF2(IST,IEND,LLFSTEP,
+     & PUT0,PVT0,ZDUM,ZDUM,ZDUM,PDIVT0,ZDUM,ZDUM,ZDUM,PSPT0,PSPT0L,
+     & PSPT0M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,
+     & ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDIVT9,ZDUM,ZDUM,ZDUM,ZSPT9,ZSPT9L,
+     & ZSPT9M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
 
 !*       2.3   MAP FACTOR
 
@@ -280,9 +268,11 @@
         PSPT0M(JLON)=PSPT0M(JLON)* PGM(JLON)
         ZUT9  (JLON)=ZUT9  (JLON)* PGM(JLON)
         ZVT9  (JLON)=ZVT9  (JLON)* PGM(JLON)
-        ZDIVT9(JLON)=ZDIVT9(JLON)*(PGM(JLON)**2)
-        ZSPT9L(JLON)=ZSPT9L(JLON)* PGM(JLON)
-        ZSPT9M(JLON)=ZSPT9M(JLON)* PGM(JLON)
+        IF (.NOT.LTWOTL) THEN
+          ZDIVT9(JLON)=ZDIVT9(JLON)*(PGM(JLON)**2)
+          ZSPT9L(JLON)=ZSPT9L(JLON)* PGM(JLON)
+          ZSPT9M(JLON)=ZSPT9M(JLON)* PGM(JLON)
+        ENDIF
         POROGL(JLON)=POROGL(JLON)* PGM(JLON)
         POROGM(JLON)=POROGM(JLON)* PGM(JLON)
       ENDDO
@@ -299,6 +289,12 @@
       ISLB2U1 = 1
       ISLB2V1 = 2
       ISLB2SP1= 3
+!  The next two added to allow L2TLFF option:
+      ISLB2USI= 4
+      ISLB2VSI= 5
+!  The next two added to allow LSETTLS option:
+      ISLB2URL= 6
+      ISLB2VRL= 7
       IF (LSLAG) THEN
         IF (LMESSP) THEN
           IB1 = 1
@@ -409,53 +405,102 @@
           ZESAM=1.-VESLA
           ZESAP=1.+VESLA
 
-!*          3.4   SEMI-LAGRANGIEN  CONTINUITY EQUATION.
+!*          3.4   SEMI-LAGRANGIAN  CONTINUITY EQUATION.
 
-          IF(NVLAG.EQ.1) THEN
+          IF (LTWOTL) THEN
 
+!     Two-time-level scheme:
+ 
             DO JROF=IST,IEND
-              PB1(JROF,ISLB1SP9,IB1)=ZSPT9(JROF)
-     &           -ZESGM*ZBDT(JROF)*ZDIVT9(JROF)
-     &           +ZESGM*ZBDT(JROF)*PDIVT0(JROF)
-              PB1(JROF,ISLB1SP0,IB1)=
-     &          -TDT*PDIVT0(JROF)*(PSPT0(JROF)-POROG(JROF))
+ 
+              ZSPNL=-0.5*TDT*PDIVT0(JROF)*(PSPT0(JROF)-POROG(JROF))
+     &                 +ZBDT(JROF)*PDIVT0(JROF)
               IF (LEVGO) THEN
-                PB1(JROF,ISLB1SP0,IB1)=PB1(JROF,ISLB1SP0,IB1)+TDT*
-     &             (PUT0(JROF)*POROGL(JROF)+PVT0(JROF)*POROGM(JROF))
+                ZSPNL=ZSPNL+0.5*TDT*(PUT0(JROF)*POROGL(JROF)
+     &                          +PVT0(JROF)*POROGM(JROF))
               ENDIF
-              PB2(JROF,ISLB2SP1,IB2)=ZESGP*ZBDT(JROF)*PDIVT0(JROF)
-            ENDDO
-
-          ELSEIF(NVLAG.EQ.2) THEN
-
-            DO JROF=IST,IEND
-              ZDDG =0.5*TDT*PDIVT0(JROF)
-              ZJM=(1.-ZDDG)/(1.+ZDDG)
-              ZJ0=1./(1.+ZDDG)
-              PB1(JROF,ISLB1SP9,IB1)=(ZSPT9(JROF)-POROG(JROF))*ZJM
-     &           -ZESGM*ZBDT(JROF)*ZDIVT9(JROF)*ZJM
-     &           +ZESGM*ZBDT(JROF)*PDIVT0(JROF)*ZJ0
-              PB2(JROF,ISLB2SP1,IB2)=POROG(JROF)
-     &           +ZESGP*ZBDT(JROF)*PDIVT0(JROF)*ZJ0
-              PB1(JROF,ISLB1SP0,IB1)=0.
-            ENDDO
-
-          ELSEIF(NVLAG.EQ.3) THEN
-
-            DO JROF=IST,IEND
-              PB1(JROF,ISLB1SP9,IB1)=ZSPT9(JROF)
-              PB1(JROF,ISLB1SP0,IB1)=
-     &           ZESGM*ZBDT(JROF)*(PDIVT0(JROF)-ZDIVT9(JROF))
-     &          -0.5*TDT*PDIVT0(JROF)*(PSPT0(JROF)-POROG(JROF))
-              PB2(JROF,ISLB2SP1,IB2)=ZESGP*ZBDT(JROF)*PDIVT0(JROF)
-     &          -0.5*TDT*PDIVT0(JROF)*(PSPT0(JROF)-POROG(JROF))
-              IF (LEVGO) THEN
-                PB1(JROF,ISLB1SP0,IB1)=PB1(JROF,ISLB1SP0,IB1)+0.5*TDT*
-     &             (PUT0(JROF)*POROGL(JROF)+PVT0(JROF)*POROGM(JROF))
-                PB2(JROF,ISLB2SP1,IB2)=PB2(JROF,ISLB2SP1,IB2)+0.5*TDT*
-     &             (PUT0(JROF)*POROGL(JROF)+PVT0(JROF)*POROGM(JROF))
+              ZSPSI=ZBDT(JROF)*PDIVT0(JROF)
+              IF (LLFSTEP) THEN
+                ZSPNLX=ZSPNL
+              ELSE
+                IF (LSETTLS) THEN
+                  ZSPNLX=2.0*ZSPNL-ZSPNLT9(JROF)
+                ELSE
+                  ZSPNLX=1.5*ZSPNL-0.5*ZSPNLT9(JROF)   !"normal" value
+                ENDIF
+!  --------------------------------------------------------------------
+!  the following is for the "really 2TL scheme" with lagged phi'*D:
+!               ZSPNLX=ZSPNL
+!  --------------------------------------------------------------------
+              ENDIF  
+              ZSPNLT9(JROF)=ZSPNL
+              IF (NVLAG.EQ.1) THEN
+                PB1(JROF,ISLB1SP9,IB1)=PSPT0(JROF)-ZESGM*ZSPSI
+                PB1(JROF,ISLB1SP0,IB1)=2.0*ZSPNLX
+                PB2(JROF,ISLB2SP1,IB2)=0.0
+              ELSEIF (NVLAG.EQ.3) THEN
+                PB1(JROF,ISLB1SP9,IB1)=PSPT0(JROF)
+                PB1(JROF,ISLB1SP0,IB1)=ZESAM*ZSPNLX-ZESGM*ZSPSI
+                IF (LSETTLS) THEN
+                  PB2(JROF,ISLB2SP1,IB2)=ZESAP*ZSPNL
+                ELSE
+                  PB2(JROF,ISLB2SP1,IB2)=ZESAP*ZSPNLX   !"normal" value
+                ENDIF
               ENDIF
+
             ENDDO
+
+          ELSE
+
+!     Three-time-level scheme:
+
+            IF(NVLAG.EQ.1) THEN
+
+              DO JROF=IST,IEND
+                PB1(JROF,ISLB1SP9,IB1)=ZSPT9(JROF)
+     &             -ZESGM*ZBDT(JROF)*ZDIVT9(JROF)
+     &             +ZESGM*ZBDT(JROF)*PDIVT0(JROF)
+                PB1(JROF,ISLB1SP0,IB1)=
+     &             -TDT*PDIVT0(JROF)*(PSPT0(JROF)-POROG(JROF))
+                IF (LEVGO) THEN
+                  PB1(JROF,ISLB1SP0,IB1)=PB1(JROF,ISLB1SP0,IB1)+TDT*
+     &             (PUT0(JROF)*POROGL(JROF)+PVT0(JROF)*POROGM(JROF))
+                ENDIF
+                PB2(JROF,ISLB2SP1,IB2)=ZESGP*ZBDT(JROF)*PDIVT0(JROF)
+              ENDDO
+
+            ELSEIF(NVLAG.EQ.2) THEN
+
+              DO JROF=IST,IEND
+                ZDDG =0.5*TDT*PDIVT0(JROF)
+                ZJM=(1.-ZDDG)/(1.+ZDDG)
+                ZJ0=1./(1.+ZDDG)
+                PB1(JROF,ISLB1SP9,IB1)=(ZSPT9(JROF)-POROG(JROF))*ZJM
+     &             -ZESGM*ZBDT(JROF)*ZDIVT9(JROF)*ZJM
+     &             +ZESGM*ZBDT(JROF)*PDIVT0(JROF)*ZJ0
+                PB2(JROF,ISLB2SP1,IB2)=POROG(JROF)
+     &             +ZESGP*ZBDT(JROF)*PDIVT0(JROF)*ZJ0
+                PB1(JROF,ISLB1SP0,IB1)=0.
+              ENDDO
+
+            ELSEIF(NVLAG.EQ.3) THEN
+
+              DO JROF=IST,IEND
+                PB1(JROF,ISLB1SP9,IB1)=ZSPT9(JROF)
+                PB1(JROF,ISLB1SP0,IB1)=
+     &             ZESGM*ZBDT(JROF)*(PDIVT0(JROF)-ZDIVT9(JROF))
+     &            -0.5*TDT*PDIVT0(JROF)*(PSPT0(JROF)-POROG(JROF))
+                PB2(JROF,ISLB2SP1,IB2)=ZESGP*ZBDT(JROF)*PDIVT0(JROF)
+     &            -0.5*TDT*PDIVT0(JROF)*(PSPT0(JROF)-POROG(JROF))
+                IF (LEVGO) THEN
+                  PB1(JROF,ISLB1SP0,IB1)=PB1(JROF,ISLB1SP0,IB1)+0.5*TDT*
+     &               (PUT0(JROF)*POROGL(JROF)+PVT0(JROF)*POROGM(JROF))
+                  PB2(JROF,ISLB2SP1,IB2)=PB2(JROF,ISLB2SP1,IB2)+0.5*TDT*
+     &               (PUT0(JROF)*POROGL(JROF)+PVT0(JROF)*POROGM(JROF))
+                ENDIF
+              ENDDO
+
+            ENDIF
 
           ENDIF
 
@@ -470,57 +515,126 @@
 
 !*       3.5   MOMENTUM EQUATION AND REAL WIND.
 
-          DO JROF=IST,IEND
-            ZUR(JROF) = ZESGM*ZBT*(PSPT0L(JROF)-ZSPT9L(JROF))
+          IF (LTWOTL) THEN
+
+!     Two-time-level scheme:
+
+            DO JROF=IST,IEND
+              ZUSI = 0.5*TDT*PSPT0L(JROF)
+              ZVSI = 0.5*TDT*PSPT0M(JROF)
+              IF (LADVF) THEN
+                PB2(JROF,ISLB2U1,IB2) = -PGOMVRL(JROF)
+                PB2(JROF,ISLB2V1,IB2) = -PGOMVRM(JROF)
+              ELSEIF (LIMPF) THEN
+                ZUSI=ZUSI-0.5*TDT*PRCORI(JROF)*PVT0(JROF)
+                ZVSI=ZVSI+0.5*TDT*PRCORI(JROF)*PUT0(JROF)
+                PB2(JROF,ISLB2U1,IB2) = 0.0
+                PB2(JROF,ISLB2V1,IB2) = 0.0
+              ENDIF
+              IF (LELTRA) THEN
+                PB1(JROF,ISLB1UR0,IB1) = PUT0(JROF)
+     &                 +0.5*TDT*(PRCORI(JROF)*PVT0(JROF)-PSPT0L(JROF))
+                PB1(JROF,ISLB1VR0,IB1) = PVT0(JROF)
+     &                 -0.5*TDT*(PRCORI(JROF)*PUT0(JROF)+PSPT0M(JROF))
+              ELSE
+                IF (LLFSTEP) THEN
+                  PB1(JROF,ISLB1UR0,IB1) = PUT0(JROF)
+                  PB1(JROF,ISLB1VR0,IB1) = PVT0(JROF)
+                ELSE
+                  IF (LSETTLS) THEN
+! -- the following are for Mariano's "new 2TL scheme":
+                    PB1(JROF,ISLB1UR0,IB1) = 2.0*PUT0(JROF)-ZUT9(JROF)
+                    PB1(JROF,ISLB1VR0,IB1) = 2.0*PVT0(JROF)-ZVT9(JROF)
+                  ELSE
+! "normal" values:
+                    PB1(JROF,ISLB1UR0,IB1) = 
+     &                                   1.5*PUT0(JROF)-0.5*ZUT9(JROF)
+                    PB1(JROF,ISLB1VR0,IB1) = 
+     &                                   1.5*PVT0(JROF)-0.5*ZVT9(JROF)
+                  ENDIF
+                ENDIF
+              ENDIF
+              IF (LSETTLS) THEN
+                PB2(JROF,ISLB2URL,IB2) = PUT0(JROF)
+                PB2(JROF,ISLB2VRL,IB2) = PVT0(JROF)
+              ELSE
+                PB2(JROF,ISLB2URL,IB2) = PB1(JROF,ISLB1UR0,IB1)
+                PB2(JROF,ISLB2VRL,IB2) = PB1(JROF,ISLB1VR0,IB1)
+              ENDIF
+              PB2(JROF,ISLB2USI,IB2) = ZUSI
+              PB2(JROF,ISLB2VSI,IB2) = ZVSI
+              IF (NWLAG.EQ.1) THEN
+                PB1(JROF,ISLB1U9,IB1) = PUT0(JROF)-ZESGM*ZUSI
+                PB1(JROF,ISLB1V9,IB1) = PVT0(JROF)-ZESGM*ZVSI
+              ELSEIF (NWLAG.EQ.3) THEN
+                PB1(JROF,ISLB1U9,IB1) = PUT0(JROF) 
+                PB1(JROF,ISLB1V9,IB1) = PVT0(JROF) 
+                PB1(JROF,ISLB1U0,IB1) = -ZESGM*ZUSI
+                PB1(JROF,ISLB1V0,IB1) = -ZESGM*ZVSI
+              ENDIF
+            ENDDO
+
+          ELSE
+
+!     Three-time-level scheme:
+
+            DO JROF=IST,IEND
+              ZUR(JROF) = ZESGM*ZBT*(PSPT0L(JROF)-ZSPT9L(JROF))
      &            -ZESAM*0.5*TDT*PSPT0L(JROF)
-            ZVR(JROF) = ZESGM*ZBT*(PSPT0M(JROF)-ZSPT9M(JROF))
+              ZVR(JROF) = ZESGM*ZBT*(PSPT0M(JROF)-ZSPT9M(JROF))
      &            -ZESAM*0.5*TDT*PSPT0M(JROF)
-            PB2(JROF,ISLB2U1,IB2) = ZESGP*ZBT*PSPT0L(JROF)
+              PB2(JROF,ISLB2U1,IB2) = ZESGP*ZBT*PSPT0L(JROF)
      &            -ZESAP*0.5*TDT*PSPT0L(JROF)
-            PB2(JROF,ISLB2V1,IB2) = ZESGP*ZBT*PSPT0M(JROF)
+              PB2(JROF,ISLB2V1,IB2) = ZESGP*ZBT*PSPT0M(JROF)
      &            -ZESAP*0.5*TDT*PSPT0M(JROF)
-            IF (LADVF) THEN
-              PB2(JROF,ISLB2U1,IB2) = PB2(JROF,ISLB2U1,IB2)
-     &            -PGOMVRL(JROF)
-              PB2(JROF,ISLB2V1,IB2) = PB2(JROF,ISLB2V1,IB2)
-     &            -PGOMVRM(JROF)
-            ELSE
-              ZUR(JROF)=ZUR(JROF)+ZESAM*0.5*TDT*PRCORI(JROF)*PVT0(JROF)
-              ZVR(JROF)=ZVR(JROF)-ZESAM*0.5*TDT*PRCORI(JROF)*PUT0(JROF)
-              PB2(JROF,ISLB2U1,IB2) = PB2(JROF,ISLB2U1,IB2)
-     &            +ZESAP*0.5*TDT*PRCORI(JROF)*PVT0(JROF)
-              PB2(JROF,ISLB2V1,IB2) = PB2(JROF,ISLB2V1,IB2)
-     &            -ZESAP*0.5*TDT*PRCORI(JROF)*PUT0(JROF)
-            ENDIF
-            IF (LIMPF) THEN
-              ZUR(JROF) = ZUR(JROF)
+              IF (LADVF) THEN
+                PB2(JROF,ISLB2U1,IB2) = PB2(JROF,ISLB2U1,IB2)
+     &              -PGOMVRL(JROF)
+                PB2(JROF,ISLB2V1,IB2) = PB2(JROF,ISLB2V1,IB2)
+     &              -PGOMVRM(JROF)
+              ELSE
+                ZUR(JROF)=
+     &              ZUR(JROF)+ZESAM*0.5*TDT*PRCORI(JROF)*PVT0(JROF)
+                ZVR(JROF)=
+     &              ZVR(JROF)-ZESAM*0.5*TDT*PRCORI(JROF)*PUT0(JROF)
+                PB2(JROF,ISLB2U1,IB2) = PB2(JROF,ISLB2U1,IB2)
+     &              +ZESAP*0.5*TDT*PRCORI(JROF)*PVT0(JROF)
+                PB2(JROF,ISLB2V1,IB2) = PB2(JROF,ISLB2V1,IB2)
+     &              -ZESAP*0.5*TDT*PRCORI(JROF)*PUT0(JROF)
+              ENDIF
+              IF (LIMPF) THEN
+                ZUR(JROF) = ZUR(JROF)
      &            -ZESGM*ZBT*PRCORI(JROF)*(PVT0(JROF)-ZVT9(JROF))
-              ZVR(JROF) = ZVR(JROF)
+                ZVR(JROF) = ZVR(JROF)
      &            +ZESGM*ZBT*PRCORI(JROF)*(PUT0(JROF)-ZUT9(JROF))
-              PB2(JROF,ISLB2U1,IB2) = PB2(JROF,ISLB2U1,IB2)
+                PB2(JROF,ISLB2U1,IB2) = PB2(JROF,ISLB2U1,IB2)
      &            -ZESGP*ZBT*PRCORI(JROF)*PVT0(JROF)
-              PB2(JROF,ISLB2V1,IB2) = PB2(JROF,ISLB2V1,IB2)
+                PB2(JROF,ISLB2V1,IB2) = PB2(JROF,ISLB2V1,IB2)
      &            +ZESGP*ZBT*PRCORI(JROF)*PUT0(JROF)
+              ENDIF
+              PB1(JROF,ISLB1UR0,IB1) = PUT0(JROF)
+              PB1(JROF,ISLB1VR0,IB1) = PVT0(JROF)
+              PB2(JROF,ISLB2URL,IB2) = PUT0(JROF)
+              PB2(JROF,ISLB2VRL,IB2) = PVT0(JROF)
+            ENDDO
+
+            IF (NWLAG.EQ.1) THEN
+
+              DO JROF=IST,IEND
+                PB1(JROF,ISLB1U9,IB1) = ZUT9(JROF)+ZUR(JROF) 
+                PB1(JROF,ISLB1V9,IB1) = ZVT9(JROF)+ZVR(JROF) 
+              ENDDO
+
+            ELSEIF (NWLAG.EQ.3) THEN
+
+              DO JROF=IST,IEND
+                PB1(JROF,ISLB1U9,IB1) = ZUT9(JROF) 
+                PB1(JROF,ISLB1V9,IB1) = ZVT9(JROF) 
+                PB1(JROF,ISLB1U0,IB1) = ZUR(JROF)
+                PB1(JROF,ISLB1V0,IB1) = ZVR(JROF)
+              ENDDO
+
             ENDIF
-            PB1(JROF,ISLB1UR0,IB1) = PUT0(JROF)
-            PB1(JROF,ISLB1VR0,IB1) = PVT0(JROF)
-          ENDDO
-
-          IF (NWLAG.EQ.1) THEN
-
-            DO JROF=IST,IEND
-              PB1(JROF,ISLB1U9,IB1) = ZUT9(JROF)+ZUR(JROF) 
-              PB1(JROF,ISLB1V9,IB1) = ZVT9(JROF)+ZVR(JROF) 
-            ENDDO
-
-          ELSEIF (NWLAG.EQ.3) THEN
-
-            DO JROF=IST,IEND
-              PB1(JROF,ISLB1U9,IB1) = ZUT9(JROF) 
-              PB1(JROF,ISLB1V9,IB1) = ZVT9(JROF) 
-              PB1(JROF,ISLB1U0,IB1) = ZUR(JROF)
-              PB1(JROF,ISLB1V0,IB1) = ZVR(JROF)
-            ENDDO
 
           ENDIF
 
@@ -588,9 +702,11 @@
         PSPT0M(JROF)=PSPT0M(JROF)/ PGM(JROF)
         ZUT9  (JROF)=ZUT9  (JROF)/ PGM(JROF)
         ZVT9  (JROF)=ZVT9  (JROF)/ PGM(JROF)
-        ZDIVT9(JROF)=ZDIVT9(JROF)/(PGM(JROF)**2)
-        ZSPT9L(JROF)=ZSPT9L(JROF)/ PGM(JROF)
-        ZSPT9M(JROF)=ZSPT9M(JROF)/ PGM(JROF)
+        IF (.NOT.LTWOTL) THEN
+          ZDIVT9(JROF)=ZDIVT9(JROF)/(PGM(JROF)**2)
+          ZSPT9L(JROF)=ZSPT9L(JROF)/ PGM(JROF)
+          ZSPT9M(JROF)=ZSPT9M(JROF)/ PGM(JROF)
+        ENDIF
         POROGL(JROF)=POROGL(JROF)/ PGM(JROF)
         POROGM(JROF)=POROGM(JROF)/ PGM(JROF)
       ENDDO
@@ -600,19 +716,19 @@
 !*       7.    TIME FILTER (PART 1)
 !              --------------------
 
-      CALL GPTF1(IST,IEND,LLLSTEP,PUT0,PVT0,PTT0,PQT0,
-     &    PDIVT0,PTT0L,PTT0M,PSVT0,PSPT0,PSPT0L,PSPT0M,ZUT9,ZVT9,
-     &    ZTT9,ZQT9,ZDIVT9,ZTT9L,ZTT9M,ZSVT9,ZSPT9,ZSPT9L,ZSPT9M,
-     &    PLT0,PIT0,PAT0,PO3T0,PSPD0,PSVD0,PSPD0L,PSVD0L,PSPD0M,PSVD0M,
-     &    ZLT9,ZIT9,ZAT9,ZO3T9,ZSPD9,ZSVD9,ZSPD9L,ZSVD9L,ZSPD9M,ZSVD9M)
+      CALL GPTF1(IST,IEND,LLLSTEP,
+     & PUT0,PVT0,ZDUM,ZDUM,ZDUM,PDIVT0,ZDUM,ZDUM,ZDUM,PSPT0,PSPT0L,
+     & PSPT0M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,
+     & ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDIVT9,ZDUM,ZDUM,ZDUM,ZSPT9,ZSPT9L,
+     & ZSPT9M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
 
       LLWRITE=.NOT.LLLSTEP
       IF(LLWRITE) THEN
         CALL SC2WRT9(ISTC,IENDC,KSTGLO-1,IPCT,IFLDT9
-     &   ,ZDIVT9,ZUT9,ZVT9,ZTT9,ZQT9,ZLT9,ZIT9,ZAT9,ZO3T9,ZSVT9,ZSPT9
-     &   ,ZTT9L,ZTT9M,ZSPT9L,ZSPT9M
-     &   ,ZSPD9,ZSVD9,ZSPD9L,ZSVD9L,ZSPD9M,ZSVD9M
-     &   ,ZEDOTT9,ZUNLT9,ZVNLT9,ZTNLT9,ZSPNLT9,ZDUM,ZDUM,ZDUM )
+     &   ,ZDIVT9,ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZSPT9
+     &   ,ZDUM,ZDUM,ZSPT9L,ZSPT9M
+     &   ,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM
+     &   ,ZDUM,ZDUM,ZDUM,ZDUM,ZSPNLT9,ZDUM,ZDUM,ZDUM )
       ENDIF
 
 
@@ -640,24 +756,6 @@
      &                 ,PB1(1,ISLBUF1D,IB1))
         ENDIF
 
-        ZPARITY(1)=-1.0
-        ZPARITY(2)=-1.0
-        ZPARITY(3)=+1.0
-        IZP=3
-        IF (NWLAG.EQ.3) THEN
-          ZPARITY(4)=-1.0
-          ZPARITY(5)=-1.0
-          IZP=5
-        ENDIF
-        ZPARITY(IZP+1)=+1.0
-        ZPARITY(IZP+2)=-1.0
-        ZPARITY(IZP+3)=-1.0
-        IF (LCUD) THEN
-          ZPARITY(IZP+4)=-1.0
-          ZPARITY(IZP+5)=-1.0
-          ZPARITY(IZP+6)=+1.0
-        ENDIF
-
         DO JGL=KGL1,KGL2
 
           CALL INIPEX(JGL,LRPOLE,NDGL,NDGSUR,IX,IY)
@@ -668,7 +766,7 @@
             IB1Y=MGETBUF(IPCTY,IUSEY,NBFPSL1,NSLB1,
      &               NLOCKSL1,NSLB1EV,LMLTSK,LLNEWB)
             CALL EXTPOLB(IX,IY,NPROMA,NFLDSLB1,NSTABUF,NLOEN(IX),
-     &          PB1(1,ISLBUF1,IB1),PB1(1,ISLBUF1,IB1Y),ZPARITY)
+     &          PB1(1,ISLBUF1,IB1),PB1(1,ISLBUF1,IB1Y),RPARSL1)
 
             CALL EXTMERB(IY,IY,NPROMA,NFLDSLB1,NDGSA,NDGEN,
      &          NSTABUF,NLOEN,PB1(1,ISLBUF1,IB1Y))

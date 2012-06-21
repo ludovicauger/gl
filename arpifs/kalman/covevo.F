@@ -53,8 +53,9 @@
       USE YOMDIM   , ONLY : NSMAX
       USE YOMCT1   , ONLY : N1HIS
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR5
-      USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,RCOVK
+      USE YOMCVA   , ONLY : NVADIM   ,VBZX     ,RCOVK
       USE YOMKAL   , ONLY : NEVOCOV  ,ERRLARG  ,NCUTERR
+      USE YOMCAIN  , ONLY : CAIN     ,CAININ
 
       IMPLICIT LOGICAL(L)
 
@@ -83,17 +84,17 @@
           IF ((10*(J1/10).EQ.J1).OR.(J1.LT.5).OR.(J1.GT.NVADIM-5))
      &     WRITE(NULOUT,*) '   Integration no.',J1
           DO J2=1,NVADIM
-            VAZX(J2)=RCOVK(J2,J1)
+            VBZX(J2)=RCOVK(J2,J1)
           ENDDO
-          CALL CAIN(NVADIM,VAZX)
+          CALL CAIN (VBZX)
           IULOUT=NULOUT
           NULOUT=NULUSR5
           CALL CNT3TL
           REWIND(NULUSR5)
           NULOUT=IULOUT
-          CALL CAININ(NVADIM,VAZX)
+          CALL CAININ (VBZX)
           DO J2=1,NVADIM
-            RCOVK(J2,J1)=VAZX(J2)
+            RCOVK(J2,J1)=VBZX(J2)
           ENDDO
         ENDDO
 
@@ -105,17 +106,17 @@
           IF ((10*(J1/10).EQ.J1).OR.(J1.LT.5).OR.(J1.GT.NVADIM-5))
      &     WRITE(NULOUT,*) '   Integration no.',J1
           DO J2=1,NVADIM
-            VAZX(J2)=RCOVK(J1,J2)
+            VBZX(J2)=RCOVK(J1,J2)
           ENDDO
-          CALL CAIN(NVADIM,VAZX)
+          CALL CAIN (VBZX)
           IULOUT=NULOUT
           NULOUT=NULUSR5
           CALL CNT3TL
           REWIND(NULUSR5)
           NULOUT=IULOUT
-          CALL CAININ(NVADIM,VAZX)
+          CALL CAININ (VBZX)
           DO J2=1,NVADIM
-            RCOVK(J1,J2)=VAZX(J2)
+            RCOVK(J1,J2)=VBZX(J2)
           ENDDO
         ENDDO
         WRITE(NULOUT,*) 'MATRIX INTEGRATION OK.'

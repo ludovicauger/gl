@@ -3,6 +3,7 @@
       USE PARCMA
 
       IMPLICIT NONE
+      SAVE
 
 
 !*     YOMVNMB - CMA VARIABLE NUMBERING

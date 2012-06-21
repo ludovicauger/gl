@@ -60,11 +60,12 @@
 
 
       USE YOESW    , ONLY : RRAY     ,RSUN
-      USE YOERDU   , ONLY : REELOG
+      USE YOERDU   , ONLY : REPLOG
 
       IMPLICIT LOGICAL (L)
 
 
+!#include "yoeaer.h"
 !     ------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
@@ -187,11 +188,11 @@
           IKL=KLEV+1-JKM1
           DO JL = KIDIA,KFDIA
             ZRNEB(JL) = PCLD(JL,JKM1)
-            IF (JABS.EQ.1 .AND. ZRNEB(JL).GT.2.*REELOG) THEN
-              ZWH2O=MAX(PWV(JL,IKL),REELOG)
-              ZCNEB=MAX(REELOG,MIN(ZRNEB(JL),1.-REELOG))
+            IF (JABS.EQ.1 .AND. ZRNEB(JL).GT.2.*REPLOG) THEN
+              ZWH2O=MAX(PWV(JL,IKL),REPLOG)
+              ZCNEB=MAX(REPLOG,MIN(ZRNEB(JL),1.-REPLOG))
               ZBB=PUD(JL,JABS,JKM1)*PQS(JL,IKL)/ZWH2O
-              ZAA=MAX((PUD(JL,JABS,JKM1)-ZCNEB*ZBB)/(1.-ZCNEB),REELOG)
+              ZAA=MAX((PUD(JL,JABS,JKM1)-ZCNEB*ZBB)/(1.-ZCNEB),REPLOG)
             ELSE
               ZAA=PUD(JL,JABS,JKM1)
               ZBB=ZAA
@@ -288,8 +289,8 @@
           DO JL = KIDIA,KFDIA
             ZRJ(JL,JAJ,JK)=        ZRJ(JL,JAJ,JK) - ZRJ(JL,JAJP,JK)
             ZRK(JL,JAJ,JK)=        ZRK(JL,JAJ,JK) - ZRK(JL,JAJP,JK)
-            ZRJ(JL,JAJ,JK)= MAX( ZRJ(JL,JAJ,JK) , REELOG )
-            ZRK(JL,JAJ,JK)= MAX( ZRK(JL,JAJ,JK) , REELOG )
+            ZRJ(JL,JAJ,JK)= MAX( ZRJ(JL,JAJ,JK) , REPLOG )
+            ZRK(JL,JAJ,JK)= MAX( ZRK(JL,JAJ,JK) , REPLOG )
           ENDDO
         ENDDO
       ENDDO
@@ -297,8 +298,8 @@
       DO JK = 1 , KLEV+1
         DO JAJ = 2 , 6 , 2
           DO JL = KIDIA,KFDIA
-            ZRJ(JL,JAJ,JK)= MAX( ZRJ(JL,JAJ,JK) , REELOG )
-            ZRK(JL,JAJ,JK)= MAX( ZRK(JL,JAJ,JK) , REELOG )
+            ZRJ(JL,JAJ,JK)= MAX( ZRJ(JL,JAJ,JK) , REPLOG )
+            ZRK(JL,JAJ,JK)= MAX( ZRK(JL,JAJ,JK) , REPLOG )
           ENDDO
         ENDDO
       ENDDO

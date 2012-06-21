@@ -18,6 +18,8 @@ c     (Sami Saarinen 22/9/1997)
       integer NWT2                 ! Note that it must be NWT1 + NWT2 = NWTPARAM
       logical LWTMETH(0:MAXWTMETH) ! Lookup truthtable of applicable w.t. methods
       logical LWTINDEP             ! Triggers independent sort per obstype if .TRUE.
+      logical LWTREMAP             ! Remaps observations with modulo-NPROC basis
+                                   ! after the actual sorting was already performed
 
       integer, allocatable :: wt1(:,:) ! size NWT1 x NWT
       real,    allocatable :: wt2(:,:) ! size NWT2 x NWT

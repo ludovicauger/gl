@@ -1,6 +1,7 @@
       MODULE YOMSP
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 
@@ -26,7 +27,7 @@
 
       REAL,ALLOCATABLE:: SPQPRIME(:,:) 
 
-! -   "EXTRA SPECTAL ARRAYS FOR SAVING PURPOSES"
+! -   "EXTRA SPECTRAL ARRAYS FOR SAVING PURPOSES"
 
       REAL,ALLOCATABLE:: SPA3SAVE(:,:,:) 
       REAL,ALLOCATABLE:: SPA2SAVE(:,:) 
@@ -49,6 +50,7 @@
       REAL,POINTER:: SPHV(:,:,:) 
       REAL,POINTER:: SPT(:,:) 
       REAL,POINTER:: SPQ(:,:) 
+      REAL,POINTER:: SPO3(:,:) 
       REAL,POINTER:: SPW(:,:) 
       REAL,POINTER:: SPS(:,:) 
       REAL,POINTER:: SPSPD(:,:) 
@@ -57,6 +59,7 @@
       REAL,POINTER:: SP5HV(:,:,:) 
       REAL,POINTER:: SP5T(:,:) 
       REAL,POINTER:: SP5Q(:,:) 
+      REAL,POINTER:: SP5O3(:,:) 
       REAL,POINTER:: SP5W(:,:) 
       REAL,POINTER:: SP5S(:,:) 
       REAL,POINTER:: SP5SPD(:,:) 
@@ -65,6 +68,7 @@
       REAL,POINTER:: SP7HV(:,:,:) 
       REAL,POINTER:: SP7T(:,:) 
       REAL,POINTER:: SP7Q(:,:) 
+      REAL,POINTER:: SP7O3(:,:) 
       REAL,POINTER:: SP7W(:,:) 
       REAL,POINTER:: SP7S(:,:) 
       REAL,POINTER:: SP7SPD(:,:) 

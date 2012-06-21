@@ -1,119 +1,142 @@
-C****-------------------------------------------------------------------
-C**** CD QASTAT: Fonctions in-line modelisant les correlations entre les erreurs
-C**** ---------  de l'ebauche
-C****
-C**** AUTEURS: MCP ET PB 03/91; PB 06/05/91; VC 03/92,08/94
-C****-------------------------------------------------------------------
-C***  HYPOTHESES DE BASE: MODELE SEPARABLE
-C***  ------------------
-C***  ON SUPPOSE L'EXISTENCE D'UN MODELE FH DE CORRELATION HORIZONTALE
-C*** (ASSORTI DE "PORTEES" DIFFERENTES SELON LES CHAMPS)
-C***  POUR LE MOMENT FH EST UNE GAUSSIENNE;
-C***                      ET D'UN MODELE FV DE CORRELATION VERTICALE
-C***  (ASSORTI DE COEFFICIENTS DIFFERENTS SELON LES CHAMPS)
-C***
-C***  METHODE: ON EN DEDUIT (PAR DERIVATION DES COVARIANCES) LES CORRELATIONS
-C***  -------  CROISEES ENTRE ERREURS DE GEOPOTENTIEL, VENTS, TEMPERATURE ET
-C***           EPAISSEURS.
-C***
-C***  ATTENTION : SI L'ON CHANGE L'UN DES MODELES FH OU FV, IL FAUT
-C***              IMPERATIVEMENT REECRIRE LES FONCTIONS DERIVEES
-C****-------------------------------------------------------------------
-C 0. DEFINITION DES VARIABLES UTILISEES
-C    ==================================
-C 0.1 VARIABLES DES FONCTIONS IN-LINE:
-C     -------------------------------
-C   - PD2  : CARRE DE LA DISTANCE ENTRE LES 2 POINTS CONCERNES (en m**2);
-C   - P.   : PRESSION (PASCALS) DES POINTS CONCERNES;
-C
-C   - PC1,PS1: COSINUS ET SINUS DE L'ANGLE ENTRE L'EST AU POINT 1 ET L'ARC DE
-C                              CERCLE ORIENTE DU POINT 1 AU POINT 2;
-C   - PC2,PS2: COSINUS ET SINUS DE L'ANGLE ENTRE L'EST AU POINT 2 ET L'ARC DE
-C                              CERCLE ORIENTE DU POINT 1 AU POINT 2;
-C            (CES COSINUS ET SINUS SONT CALCULES DANS LE CD QADITS)
-C
-C   - PET..: ECART-TYPE D'ERREUR DU GUESS POUR PARAMETRE ET POINT CONCERNES;
-C
-C   - POR    : CARRE DE LA PORTEE HORIZONTALE POUR UN CHAMP
-C   - POZ    : CARRE DE LA PORTEE HORIZONTALE POUR LE GEOPOTENTIEL
-C   - POD    : CARRE DE LA PORTEE HORIZONTALE POUR LE VENT DIVERGENT
-C   - POH    : CARRE DE LA PORTEE HORIZONTALE POUR L'HUMIDITE
-C   - POST   : CARRE DE LA PORTEE HORIZONTALE POUR LE CHAMP DE SST
-C
-C   - PK     : COEFFICIENT K DE LA CORRELATION VERTICALE POUR UN CHAMP
-C   - PKZ    : COEFFICIENT K DE LA CORRELATION VERTICALE DU GEOPOTENTIEL
-C   - PKH    : COEFFICIENT K DE LA CORRELATION VERTICALE DE L'HUMIDITE
-C
-C   - PNU2   : CARRE DU RAPPORT NU ENTRE EC.TYPES DE VENT DIVERGENT ET ROTAT.
-C   - PMU    : COEFFICIENT DE CORRELATION ENTRE PHI ET PSI
-C=======================================================================
-C 1. MODELES DE CORRELATION
-C    ======================
-C 1.1 MODELES DE BASE:
-C     ---------------
-C ex-LOG DIVERS:
+!****-------------------------------------------------------------------
+!**** CD QASTAT: Fonctions in-line modelisant les correlations entre les erreurs
+!**** ---------  de l'ebauche
+!****
+!**** AUTEURS: MCP ET PB 03/91; PB 06/05/91; VC 03/92,08/94
+!****-------------------------------------------------------------------
+!***  HYPOTHESES DE BASE: MODELE SEPARABLE
+!***  ------------------
+!***  ON SUPPOSE L'EXISTENCE D'UN MODELE FH DE CORRELATION HORIZONTALE
+!*** (ASSORTI DE "PORTEES" DIFFERENTES SELON LES CHAMPS)
+!***  POUR LE MOMENT FH EST UNE GAUSSIENNE;
+!***                      ET D'UN MODELE FV DE CORRELATION VERTICALE
+!***  (ASSORTI DE COEFFICIENTS DIFFERENTS SELON LES CHAMPS)
+!***
+!***  METHODE: ON EN DEDUIT (PAR DERIVATION DES COVARIANCES) LES CORRELATIONS
+!***  -------  CROISEES ENTRE ERREURS DE GEOPOTENTIEL, VENTS, TEMPERATURE ET
+!***           EPAISSEURS.
+!***
+!***  ATTENTION : SI L'ON CHANGE L'UN DES MODELES FH OU FV, IL FAUT
+!***              IMPERATIVEMENT REECRIRE LES FONCTIONS DERIVEES
+!****-------------------------------------------------------------------
+! 0. DEFINITION DES VARIABLES UTILISEES
+!    ==================================
+! 0.1 VARIABLES DES FONCTIONS IN-LINE:
+!     -------------------------------
+!   - PD2  : CARRE DE LA DISTANCE ENTRE LES 2 POINTS CONCERNES (en m**2);
+!   - P.   : PRESSION (PASCALS) DES POINTS CONCERNES;
+
+!   - PC1,PS1: COSINUS ET SINUS DE L'ANGLE ENTRE L'EST AU POINT 1 ET L'ARC DE
+!                              CERCLE ORIENTE DU POINT 1 AU POINT 2;
+!   - PC2,PS2: COSINUS ET SINUS DE L'ANGLE ENTRE L'EST AU POINT 2 ET L'ARC DE
+!                              CERCLE ORIENTE DU POINT 1 AU POINT 2;
+!            (CES COSINUS ET SINUS SONT CALCULES DANS LE CD QADITS)
+
+!   - PET..: ECART-TYPE D'ERREUR DU GUESS POUR PARAMETRE ET POINT CONCERNES;
+
+!   - POR    : CARRE DE LA PORTEE HORIZONTALE POUR UN CHAMP
+!   - POZ    : CARRE DE LA PORTEE HORIZONTALE POUR LE GEOPOTENTIEL
+!   - POD    : CARRE DE LA PORTEE HORIZONTALE POUR LE VENT DIVERGENT
+!   - POH    : CARRE DE LA PORTEE HORIZONTALE POUR L'HUMIDITE
+!   - POST   : CARRE DE LA PORTEE HORIZONTALE POUR LE CHAMP DE SST
+
+!   - PK     : COEFFICIENT K DE LA CORRELATION VERTICALE POUR UN CHAMP
+!   - PKZ    : COEFFICIENT K DE LA CORRELATION VERTICALE DU GEOPOTENTIEL
+!   - PKH    : COEFFICIENT K DE LA CORRELATION VERTICALE DE L'HUMIDITE
+
+!   - PNU2   : CARRE DU RAPPORT NU ENTRE EC.TYPES DE VENT DIVERGENT ET ROTAT.
+!   - PMU    : COEFFICIENT DE CORRELATION ENTRE PHI ET PSI
+!=======================================================================
+! 1. MODELES DE CORRELATION
+!    ======================
+! 1.1 MODELES DE BASE:
+!     ---------------
+! ex-LOG DIVERS:
+      REAL FDLP,FDLP2
+      REAL P1,P2
       FDLP (P1,P2) = (P2-P1)
       FDLP2(P1,P2) = (P2-P1) * (P2-P1)
-C SUR L'HORIZONTALE:
+! SUR L'HORIZONTALE:
+      REAL FH
+      REAL PD2,POR
       FH(PD2,POR) = EXP ( -0.5*PD2 / POR )
-C SUR LA VERTICALE:
+! SUR LA VERTICALE:
+      REAL FV
+      REAL PK
       FV(P1,P2,PK) = 1. / (1. + PK * FDLP2(P1,P2))
-C
-C 1.2. MODELES DERIVES SUR L'HORIZONTALE:  ( TERME GENERIQUE : FRH_X_Y )
-C      ---------------------------------
-C GEOPOTENTIEL:
+
+! 1.2. MODELES DERIVES SUR L'HORIZONTALE:  ( TERME GENERIQUE : FRH_X_Y )
+!      ---------------------------------
+! GEOPOTENTIEL:
+      REAL FRHZZ
+      REAL POZ
       FRHZZ(PD2,POZ) = FH(PD2,POZ)
-C TEMPERATURE:
+! TEMPERATURE:
+      REAL FRHTT,FRHTZ,FRHZT 
       FRHTT(PD2,POZ) = FH(PD2,POZ)
       FRHTZ(PD2,POZ) = FH(PD2,POZ)
       FRHZT(PD2,POZ) = FH(PD2,POZ)
-C HUMIDITE:
+! HUMIDITE:
+      REAL FRHHH
+      REAL POH
       FRHHH(PD2,POH) = FH(PD2,POH)
-C SST:
+! SST:
+      REAL FRHSTST
+      REAL POST
       FRHSTST(PD2,POST) = FH(PD2,POST)
-C VENT U ET V:
+! VENT U ET V:
+      REAL FRHUU,FRHUV,FRHVU,FRHVV,FRHUZ,FRHZU,FRHVZ,FRHZV
+      REAL FRHUT,FRHTU,FRHVT,FRHTV
+      REAL POD,PNU2,PC1,PC2,PS1,PS2,PMU
       FRHUU(PD2,POZ,POD,PNU2,PC1,PC2,PS1,PS2) =
-     1          ( (PC1*PC2 + (1.-PD2/POZ)*PS1*PS2) * FH(PD2,POZ) +
-     2     PNU2 * (PC1*PC2*(1.-PD2/POD) + PS1*PS2) * FH(PD2,POD) )
-     3          / (1+PNU2)
+     &          ( (PC1*PC2 + (1.-PD2/POZ)*PS1*PS2) * FH(PD2,POZ) +
+     &     PNU2 * (PC1*PC2*(1.-PD2/POD) + PS1*PS2) * FH(PD2,POD) )
+     &          / (1+PNU2)
       FRHUV(PD2,POZ,POD,PNU2,PC1,PC2,PS1,PS2) =
-     1          ( (PC1*PS2 - (1.-PD2/POZ)*PS1*PC2) * FH(PD2,POZ) +
-     2     PNU2 * (PC1*PS2*(1.-PD2/POD) - PS1*PC2) * FH(PD2,POD) )
-     3          / (1+PNU2)
+     &          ( (PC1*PS2 - (1.-PD2/POZ)*PS1*PC2) * FH(PD2,POZ) +
+     &     PNU2 * (PC1*PS2*(1.-PD2/POD) - PS1*PC2) * FH(PD2,POD) )
+     &          / (1+PNU2)
       FRHVU(PD2,POZ,POD,PNU2,PC1,PC2,PS1,PS2) =
-     1          ( (PS1*PC2 - (1.-PD2/POZ)*PC1*PS2) * FH(PD2,POZ) +
-     2     PNU2 * (PS1*PC2*(1.-PD2/POD) - PC1*PS2) * FH(PD2,POD) )
-     3          / (1+PNU2)
+     &          ( (PS1*PC2 - (1.-PD2/POZ)*PC1*PS2) * FH(PD2,POZ) +
+     &     PNU2 * (PS1*PC2*(1.-PD2/POD) - PC1*PS2) * FH(PD2,POD) )
+     &          / (1+PNU2)
       FRHVV(PD2,POZ,POD,PNU2,PC1,PC2,PS1,PS2) =
-     1          ( (PS1*PS2 + (1.-PD2/POZ)*PC1*PC2) * FH(PD2,POZ) +
-     2     PNU2 * (PS1*PS2*(1.-PD2/POD) + PC1*PC2) * FH(PD2,POD) )
-     3          / (1+PNU2)
-C
+     &          ( (PS1*PS2 + (1.-PD2/POZ)*PC1*PC2) * FH(PD2,POZ) +
+     &     PNU2 * (PS1*PS2*(1.-PD2/POD) + PC1*PC2) * FH(PD2,POD) )
+     &          / (1+PNU2)
+
       FRHUZ(PD2,POZ,PNU2,PMU,PS1) = -
-     1              PMU * PS1 * FH(PD2,POZ) * SQRT(PD2/(POZ*(1+PNU2)))
+     &              PMU * PS1 * FH(PD2,POZ) * SQRT(PD2/(POZ*(1+PNU2)))
       FRHZU(PD2,POZ,PNU2,PMU,PS2) =
-     1              PMU * PS2 * FH(PD2,POZ) * SQRT(PD2/(POZ*(1+PNU2)))
+     &              PMU * PS2 * FH(PD2,POZ) * SQRT(PD2/(POZ*(1+PNU2)))
       FRHVZ(PD2,POZ,PNU2,PMU,PC1) =
-     1              PMU * PC1 * FH(PD2,POZ) * SQRT(PD2/(POZ*(1+PNU2)))
+     &              PMU * PC1 * FH(PD2,POZ) * SQRT(PD2/(POZ*(1+PNU2)))
       FRHZV(PD2,POZ,PNU2,PMU,PC2) = -
-     1              PMU * PC2 * FH(PD2,POZ) * SQRT(PD2/(POZ*(1+PNU2)))
-C
+     &              PMU * PC2 * FH(PD2,POZ) * SQRT(PD2/(POZ*(1+PNU2)))
+
       FRHUT(PD2,POZ,PNU2,PMU,PS1) = FRHUZ(PD2,POZ,PNU2,PMU,PS1)
       FRHTU(PD2,POZ,PNU2,PMU,PS2) = FRHZU(PD2,POZ,PNU2,PMU,PS2)
       FRHVT(PD2,POZ,PNU2,PMU,PC1) = FRHVZ(PD2,POZ,PNU2,PMU,PC1)
       FRHTV(PD2,POZ,PNU2,PMU,PC2) = FRHZV(PD2,POZ,PNU2,PMU,PC2)
-C
-C 1.3. MODELES DERIVES POUR LA VERTICALE:  ( TERME GENERIQUE : FRV_X_Y )
-C      ---------------------------------
-C GEOPOTENTIEL:
+
+! 1.3. MODELES DERIVES POUR LA VERTICALE:  ( TERME GENERIQUE : FRV_X_Y )
+!      ---------------------------------
+! GEOPOTENTIEL:
+      REAL FRVZZ
+      REAL PKZ
       FRVZZ(P1,P2,PKZ) = FV(P1,P2,PKZ)
-C TEMPERATURE:
+! TEMPERATURE:
+      REAL FRVTT,FRVZT,FRVTZ
       FRVTT(P1,P2,PKZ) = (1.-3.*PKZ*FDLP2(P1,P2)) * FV(P1,P2,PKZ)**3
       FRVZT(P1,P2,PKZ) = SQRT(2.*PKZ) * FDLP(P1,P2) * FV(P1,P2,PKZ)**2
       FRVTZ(P1,P2,PKZ) = - FRVZT(P1,P2,PKZ)
-C  HUMIDITE:
+!  HUMIDITE:
+      REAL FRVHH
+      REAL PKH
       FRVHH(P1,P2,PKH) = FV(P1,P2,PKH)
-C VENTS U ET V:
+! VENTS U ET V:
+      REAL FRVUU,FRVUV,FRVUZ,FRVUT,FRVVU,FRVVV,FRVVZ,FRVVT
+      REAL FRVZU,FRVZV,FRVTU,FRVTV
       FRVUU(P1,P2,PKZ) = FRVZZ(P1,P2,PKZ)
       FRVUV(P1,P2,PKZ) = FRVZZ(P1,P2,PKZ)
       FRVUZ(P1,P2,PKZ) = FRVZZ(P1,P2,PKZ)
@@ -126,59 +149,62 @@ C VENTS U ET V:
       FRVZV(P1,P2,PKZ) = FRVZZ(P1,P2,PKZ)
       FRVTU(P1,P2,PKZ) = FRVTZ(P1,P2,PKZ)
       FRVTV(P1,P2,PKZ) = FRVTZ(P1,P2,PKZ)
-C=============================================================================
-C 2. CAS PARTICULIER DES EPAISSEURS
-C    ==============================
+!=============================================================================
+! 2. CAS PARTICULIER DES EPAISSEURS
+!    ==============================
+      REAL FSIGDZ,FRVDZDZ,FRVDZZ,FRVDZT,FRVDZU,FRVDZV,FRVZDZ
+      REAL FRVTDZ,FRVUDZ,FRVVDZ
+      REAL PETZS,PETZI,PS,PI,P1S,P1I,P2S,P2I,PETZ1S,PETZ1I,PETZ2S,PETZ2I
       FSIGDZ(PETZS,PETZI,PS,PI,PKZ) = SQRT (
-     .     PETZS**2 + PETZI**2 - 2. * PETZS * PETZI * FRVZZ(PS,PI,PKZ) )
-C
+     &     PETZS**2 + PETZI**2 - 2. * PETZS * PETZI * FRVZZ(PS,PI,PKZ) )
+
       FRVDZDZ(P1S,P1I,P2S,P2I,PETZ1S,PETZ1I,PETZ2S,PETZ2I,PKZ) =
-     1       (  PETZ1S * PETZ2S * FRVZZ(P1S,P2S,PKZ)
-     2        + PETZ1I * PETZ2I * FRVZZ(P1I,P2I,PKZ)
-     3        - PETZ1S * PETZ2I * FRVZZ(P1S,P2I,PKZ)
-     4        - PETZ1I * PETZ2S * FRVZZ(P1I,P2S,PKZ)  )
-     5       / FSIGDZ(PETZ1S,PETZ1I,P1S,P1I,PKZ)
-     6       / FSIGDZ(PETZ2S,PETZ2I,P2S,P2I,PKZ)
-C
+     &       (  PETZ1S * PETZ2S * FRVZZ(P1S,P2S,PKZ)
+     &        + PETZ1I * PETZ2I * FRVZZ(P1I,P2I,PKZ)
+     &        - PETZ1S * PETZ2I * FRVZZ(P1S,P2I,PKZ)
+     &        - PETZ1I * PETZ2S * FRVZZ(P1I,P2S,PKZ)  )
+     &       / FSIGDZ(PETZ1S,PETZ1I,P1S,P1I,PKZ)
+     &       / FSIGDZ(PETZ2S,PETZ2I,P2S,P2I,PKZ)
+
       FRVDZZ(P1S,P1I,P2,PETZ1S,PETZ1I,PKZ) =
-     1      (  PETZ1S * FRVZZ(P1S,P2,PKZ)
-     2       - PETZ1I * FRVZZ(P1I,P2,PKZ)  )
-     3      / FSIGDZ(PETZ1S,PETZ1I,P1S,P1I,PKZ)
-C
+     &      (  PETZ1S * FRVZZ(P1S,P2,PKZ)
+     &       - PETZ1I * FRVZZ(P1I,P2,PKZ)  )
+     &      / FSIGDZ(PETZ1S,PETZ1I,P1S,P1I,PKZ)
+
       FRVDZT(P1S,P1I,P2,PETZ1S,PETZ1I,PKZ) =
-     1      (  PETZ1S * FRVZT(P1S,P2,PKZ)
-     2       - PETZ1I * FRVZT(P1I,P2,PKZ)  )
-     3      / FSIGDZ(PETZ1S,PETZ1I,P1S,P1I,PKZ)
-C
+     &      (  PETZ1S * FRVZT(P1S,P2,PKZ)
+     &       - PETZ1I * FRVZT(P1I,P2,PKZ)  )
+     &      / FSIGDZ(PETZ1S,PETZ1I,P1S,P1I,PKZ)
+
       FRVDZU(P1S,P1I,P2,PETZ1S,PETZ1I,PKZ) =
-     1      (  PETZ1S * FRVZU(P1S,P2,PKZ)
-     2       - PETZ1I * FRVZU(P1I,P2,PKZ)  )
-     3      / FSIGDZ(PETZ1S,PETZ1I,P1S,P1I,PKZ)
-C
+     &      (  PETZ1S * FRVZU(P1S,P2,PKZ)
+     &       - PETZ1I * FRVZU(P1I,P2,PKZ)  )
+     &      / FSIGDZ(PETZ1S,PETZ1I,P1S,P1I,PKZ)
+
       FRVDZV(P1S,P1I,P2,PETZ1S,PETZ1I,PKZ) =
-     1      (  PETZ1S * FRVZV(P1S,P2,PKZ)
-     2       - PETZ1I * FRVZV(P1I,P2,PKZ)  )
-     3      / FSIGDZ(PETZ1S,PETZ1I,P1S,P1I,PKZ)
-C
+     &      (  PETZ1S * FRVZV(P1S,P2,PKZ)
+     &       - PETZ1I * FRVZV(P1I,P2,PKZ)  )
+     &      / FSIGDZ(PETZ1S,PETZ1I,P1S,P1I,PKZ)
+
       FRVZDZ(P1,P2S,P2I,PETZ2S,PETZ2I,PKZ) =
-     1      (  PETZ2S * FRVZZ(P1,P2S,PKZ)
-     2       - PETZ2I * FRVZZ(P1,P2I,PKZ)  )
-     3      / FSIGDZ(PETZ2S,PETZ2I,P2S,P2I,PKZ)
-C
+     &      (  PETZ2S * FRVZZ(P1,P2S,PKZ)
+     &       - PETZ2I * FRVZZ(P1,P2I,PKZ)  )
+     &      / FSIGDZ(PETZ2S,PETZ2I,P2S,P2I,PKZ)
+
       FRVTDZ(P1,P2S,P2I,PETZ2S,PETZ2I,PKZ) =
-     1      (  PETZ2S * FRVTZ(P1,P2S,PKZ)
-     2       - PETZ2I * FRVTZ(P1,P2I,PKZ)  )
-     3      / FSIGDZ(PETZ2S,PETZ2I,P2S,P2I,PKZ)
-C
+     &      (  PETZ2S * FRVTZ(P1,P2S,PKZ)
+     &       - PETZ2I * FRVTZ(P1,P2I,PKZ)  )
+     &      / FSIGDZ(PETZ2S,PETZ2I,P2S,P2I,PKZ)
+
       FRVUDZ(P1,P2S,P2I,PETZ2S,PETZ2I,PKZ) =
-     1      (  PETZ2S * FRVUZ(P1,P2S,PKZ)
-     2       - PETZ2I * FRVUZ(P1,P2I,PKZ)  )
-     3      / FSIGDZ(PETZ2S,PETZ2I,P2S,P2I,PKZ)
-C
+     &      (  PETZ2S * FRVUZ(P1,P2S,PKZ)
+     &       - PETZ2I * FRVUZ(P1,P2I,PKZ)  )
+     &      / FSIGDZ(PETZ2S,PETZ2I,P2S,P2I,PKZ)
+
       FRVVDZ(P1,P2S,P2I,PETZ2S,PETZ2I,PKZ) =
-     1      (  PETZ2S * FRVVZ(P1,P2S,PKZ)
-     2       - PETZ2I * FRVVZ(P1,P2I,PKZ)  )
-     3      / FSIGDZ(PETZ2S,PETZ2I,P2S,P2I,PKZ)
-C                                                      *****************
-C                                                      * FIN DE QASTAT *
-C****--------------------------------------------------*****************
+     &      (  PETZ2S * FRVVZ(P1,P2S,PKZ)
+     &       - PETZ2I * FRVVZ(P1,P2I,PKZ)  )
+     &      / FSIGDZ(PETZ2S,PETZ2I,P2S,P2I,PKZ)
+!                                                      *****************
+!                                                      * FIN DE QASTAT *
+!****--------------------------------------------------*****************

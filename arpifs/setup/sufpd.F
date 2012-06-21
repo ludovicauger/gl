@@ -479,7 +479,6 @@
      &                  ZLON2,ZLAT2,ZLON0,ZLAT0,ZRPK,NULOUT,ISOTRP,
      &                  IGIV0,ZZGLAM,ZZGLAT,ZGGM,ZZGNX,ZZGNY,0,NDLSUR,
      &                  NDGSA,NDGEN,NDLUN,NDLUX,NDGUN,NDGUX,ZDELX,ZDELY)
-              Z2PI = 2.*RPI
               ZLAMAX= ZZGLAT(NDLUN,NDGUX)
               ZLAMIN= ZZGLAT(NDLUN,NDGUN)
               ZLOMAX= ZZGLAM(NDLUX,NDGUN)

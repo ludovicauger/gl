@@ -42,6 +42,7 @@
 !     F.Veerse     13:10:95  - NFLEV/NFLSUR bug correction
 !     M.Hamrud     15:12:95  - Removed NOT LNONSEP
 !     L Isaksen    05:05:96  - Adapted for Message Passing
+!     E Holm       20:08:97  - Call to trmtos/trstom includes ozone
 
 !     ------------------------------------------------------------------
 
@@ -70,8 +71,8 @@
 
       IBUFLEN=MAX((NFLSUR+1)*NSPEC2,(NFLEVG+1)*NSPEC2V)
 
-      CALL TRMTOS(ZDUML,ZDUML,SPT,ZDUML,SPSP,
-     &            ZDUMG,ZDUMG,ZSPTG,ZDUMG,ZSPSPG,
+      CALL TRMTOS(ZDUML,ZDUML,SPT,ZDUML,ZDUML,SPSP,
+     &            ZDUMG,ZDUMG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,
      &            IBUFLEN,2,.FALSE.)
 
 !*    2.    Convert from P to T and ln(Ps)
@@ -93,8 +94,9 @@
 !*    3.    Transpose data from vertical columns back to level structure
 !           ------------------------------------------------------------
 
-      CALL TRSTOM(ZDUMG,ZDUMG,ZSPTG,ZDUMG,ZSPSPG,
-     &            ZDUML,ZDUML,SPT,ZDUML,SPSP,IBUFLEN,2,.FALSE.,.FALSE.)
+      CALL TRSTOM(ZDUMG,ZDUMG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,
+     &            ZDUML,ZDUML,SPT,ZDUML,ZDUML,SPSP,
+     &            IBUFLEN,2,.FALSE.,.FALSE.)
 
 !     ------------------------------------------------------------------
 

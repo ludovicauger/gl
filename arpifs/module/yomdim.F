@@ -1,6 +1,7 @@
       MODULE YOMDIM
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 
@@ -9,27 +10,31 @@
 ! === COLLOCATION GRID OF THE DYNAMICS ===
 
 ! NDGL   : number of rows of latitudes
-! NDGLG  : Global version of NDGL
-! NDGLL  : Local version of NDGL in grid-point space
-! NDGLLF : Local version of NDGL in Fourier    space
+! NDGLG  : Global version of NDGL (identical to NDGL) to be removed !
+! NDGLL  : number of rows of latitudes for which this process is
+!          performing Fourier Space calculations
+! NDGLLF : Should be the same as NDGLL - so not needed !
 ! NDGNH  : number of rows in the northern hemisphere
-! NDGSUR : number of additional rows for semi-lagrangian or variational job
+! NDGSUR : number of additional rows at each pole for semi-lagrangian
+!          job or calculation of observation equivalents
 ! NDGSA  = -NDGSUR+1
-! NDGSAG = Global version of NDGSA
-! NDGSAL = Local version of NDGSA
-! NDGSAH = NDGSA (in SM version), NDGSAL-NSLWIDE (in DM version)
-! NDGSAFPH=NDGSA (in SM version), NDGSAL-NFPWIDE (in DM version)
+! NDGSAG = Global version of NDGSA (to be removed !)
+! NDGSAL = Local version of NDGSA (NDGSA in SM version, 1 in DM 
+!          version)
+! NDGSAH = NDGSA (in SM version), 1-NSLWIDE (in DM version)
+! NDGSAFPH=NDGSA (in SM version), 1-NFPWIDE (in DM version)
 ! NDGEN  = NDGL+NDGSUR
-! NDGENG = Global version of NDGEN
-! NDGENL = Local version of NDGEN
-! NDGENH = NDGEN (in SM version), NDGENL-NSLWIDE (in DM version)
-! NDGENFPH=NDGEN (in SM version), NDGENL-NFPWIDE (in DM version)
+! NDGENG = Global version of NDGEN (to be removed !)
+! NDGENL = Number of latitude rows for which this process has grid
+!          point calculations to perform (it is NDGEN in SM version)
+! NDGENH = NDGEN (in SM version), NDGENL+NSLWIDE (in DM version)
+! NDGENFPH=NDGEN (in SM version), NDGENL+NFPWIDE (in DM version)
 ! NDGUN  : first row of the area of interest in Aladin
 !        = NDGSA in the global model
 ! NDGUX  : last  row of the area of interest in Aladin
 !        = NDGEN in the global model
 
-! NDLON  : length of a row of latitude
+! NDLON  : length of a row of latitude near equator
 ! NDSUR1 : over dimensioning of NDLON for technical reasons (at least 2)
 ! NDLSUR = NDLON+NDSUR1
 ! NDLSM  = NDLSUR-1
@@ -46,7 +51,9 @@
 ! NPROMM : working dimension for DMN   physics computations
 ! NPROMV : working dimension for variational gridpoint fields
 ! NPROMNH: working dimension for non hydrostatic
-! NGPBLKS: number of grid point blocks, defined as (NGPTOT-1)/NPROMA+1
+! NGPBLKS: number of grid point blocks, i.e. the number of calls
+!          to cpg and cpglag per scan2mdm call.It is only used in
+!          DM version and defined as (NGPTOT-1)/NPROMA+1
 
 ! === NUMBER OF FIELDS ===
 
@@ -108,18 +115,18 @@
 
 ! LSPT  : .TRUE. if temperature variable as spectral field
 ! LSPQ  : .TRUE. if q as spectral field
+! LSPO3 : .TRUE. for ozone in data assimilation (need spectral ozone there)
 ! LSPL  : .TRUE. if liquid water spectral field
 ! LSPI  : .TRUE. if ice water as spectral field
 ! LSPA  : .TRUE. if cloud fraction as spectral field
 
 ! LGPUA : .TRUE. if any non-spectral upper air fields
 ! LGPQ  : .TRUE. if q as upper air grid-point field
+! LGPO3 : .TRUE. for ozone as prognostic variable (only grid-point field) (ECMWF)
 ! LGPL  : .TRUE. if liquid water as upper air grid-point field
 ! LGPI  : .TRUE. if ice water as upper air grid-point field
 ! LGPA  : .TRUE. if cloud fraction as upper air grid-point field
 ! LGPE  : .TRUE. if TKE as upper air grid-point field
-
-! LGPO3 : .TRUE. for ozone as prognostic variable (only grid-point field) (ECMWF)
 
 ! LGPQIN : .TRUE. if Q grid-point upper air fields to be read on input
 ! LCLDPIN: .TRUE. if (L,I,A) grid-point upper air fields to be read on input
@@ -131,7 +138,8 @@
 ! NSEFRE : number of degrees of freedom in the spectral space
 ! NSPECG : number of complex spectral coefficients (global)
 ! NSPEC2G = 2*NSPECG
-! NSPEC  : number of complex spectral coefficients (local)
+! NSPEC  : number of complex spectral coefficients (local, i.e. on
+!          this PE)
 ! NSPEC2 = 2*NSPEC
 ! NSPEC2MX : maximun NSPEC2 among all PEs
 ! NS3D   : number of 3D fields in spectral space
@@ -161,6 +169,7 @@
 
 ! NXMAX  : truncation order
 ! NXPECG : number of complex spectral coefficients (global)
+! NXPEC  : number of complex spectral coefficients (local)
 
 ! === SPECTRAL SPACE (TENDENCIES, TRANSFORMED SPHERE) ===
 
@@ -222,6 +231,7 @@
 
 ! NUMP  :  Number of spectral waves handled by this processor
 !          If LMESSP=.F. then NUMP=NSMAX+1
+! NUMXP :  Same as NUMP, but related to NXMAX
 ! NUMCP :  Same as NUMP, but related to NCMAX
 ! NUMTP :  Same as NUMP, but related to NTMAX
 
@@ -267,9 +277,10 @@
 !    3         SPHV            generic name for thermodynamic variables
 !    4         SPT             temperature
 !    5         SPQ             vapour phase
-!    6         SPW             liquid phase
-!    7         SPS             solid phase
-!    8         SPSV            passive variables
+!    6         SPO3            ozone
+!    7         SPW             liquid phase
+!    8         SPS             solid phase
+!    9         SPSV            passive variables
 
 
 ! Position     Pointee         Description
@@ -326,7 +337,7 @@
       INTEGER NPROMAG 
       INTEGER NFGPUA 
       INTEGER NFTHERG 
-      INTEGER NFPASSG 
+      INTEGER NFPASSG
       INTEGER NFLSUR 
       INTEGER NFGPNH 
       INTEGER NFLSUL 
@@ -394,6 +405,7 @@
       INTEGER NCPEC2 
       INTEGER NXMAX 
       INTEGER NXPECG 
+      INTEGER NXPEC
       INTEGER NTMAX 
       INTEGER NTPEC2 
       INTEGER NLEI1 
@@ -420,6 +432,7 @@
       INTEGER NRLATX 
       INTEGER NDIMDHU 
       INTEGER NUMP 
+      INTEGER NUMXP 
       INTEGER NUMCP 
       INTEGER NUMTP 
       INTEGER NPROMNH 
@@ -433,13 +446,14 @@
       LOGICAL LUVDER 
       LOGICAL LGPUA 
       LOGICAL LGPQ 
+      LOGICAL LGPO3 
       LOGICAL LGPL 
       LOGICAL LGPI 
       LOGICAL LGPA 
       LOGICAL LGPE 
-      LOGICAL LGPO3 
       LOGICAL LSPT 
       LOGICAL LSPQ 
+      LOGICAL LSPO3 
       LOGICAL LSPL 
       LOGICAL LSPI 
       LOGICAL LSPA 

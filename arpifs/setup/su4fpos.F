@@ -3,8 +3,7 @@
 
       USE YOMLUN   , ONLY : NULOUT
       USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNAMPDS  ,CNAMCDS  ,
-     &            CNAMXDS  ,NVECPDS  ,NVECCDS  ,NVECXDS  ,NITMPDS  ,
-     &            NITMCDS  ,NITMXDS  ,NBITPDS  ,NBITCDS  ,NBITXDS
+     &            CNAMXDS  ,NBITPDS  ,NBITCDS  ,NBITXDS
       USE YOMFPC   , ONLY : CFPDOM   ,RFP3P    ,RFP3H    ,RFP3TH   ,
      &            RFP3PV   ,NRFP3S   ,NFPDOM   ,NFPPHY   ,NFPCFU   ,
      &            NFPXFU   ,LTRACEFP ,LFPCNT
@@ -18,8 +17,8 @@
      &            NPHYFPB9 ,NXFUFPB9 ,NOFP2F   ,NTFPP    ,NTFPH    ,
      &            NTFPTH   ,NTFPPV   ,NTFPS
       USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB
-      USE PTRFP4   , ONLY : NITMFPP  ,NBITFPP  ,NFLDFPP  ,NDOMFPP  ,
-     &            NINDFPP  ,FPARITP
+      USE PTRFP4   , ONLY : NBITFPP  ,NFLDFPP  ,NDOMFPP  ,
+     &            NINDFPP
 
 #ifdef DOC
 
@@ -65,6 +64,7 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 94-04-08
+!    R. El Khatib : 98-04-10 : simplifications
 !     ------------------------------------------------------------------
 #endif
 
@@ -144,8 +144,6 @@
         DO JFLD=1,NPHYFPB
           IFLD=IFLD+1
           NFLDFPP(IFLD)=ICPHYFP(JFLD)
-          FPARITP(IFLD)=1.-2.*ABS(REAL(NVECPDS(ICPHYFP(JFLD))))
-          NITMFPP(IFLD)=NITMPDS(ICPHYFP(JFLD))
           NBITFPP(IFLD)=NBITPDS(ICPHYFP(JFLD))
           NDOMFPP(IFLD)=IAPHYFP(JFLD)
           DO JSD=1,IAPHYFP(JFLD)
@@ -157,8 +155,6 @@
         DO JFLD=1,NCFUFPB
           IFLD=IFLD+1
           NFLDFPP(IFLD)=ICCFUFP(JFLD)
-          FPARITP(IFLD)=1.-2.*ABS(REAL(NVECCDS(ICCFUFP(JFLD))))
-          NITMFPP(IFLD)=NITMCDS(ICCFUFP(JFLD))
           NBITFPP(IFLD)=NBITCDS(ICCFUFP(JFLD))
           NDOMFPP(IFLD)=IACFUFP(JFLD)
           DO JSD=1,IACFUFP(JFLD)
@@ -170,8 +166,6 @@
         DO JFLD=1,NXFUFPB
           IFLD=IFLD+1
           NFLDFPP(IFLD)=ICXFUFP(JFLD)
-          FPARITP(IFLD)=1.-2.*ABS(REAL(NVECXDS(ICXFUFP(JFLD))))
-          NITMFPP(IFLD)=NITMXDS(ICXFUFP(JFLD))
           NBITFPP(IFLD)=NBITXDS(ICXFUFP(JFLD))
           NDOMFPP(IFLD)=IAXFUFP(JFLD)
           DO JSD=1,IAXFUFP(JFLD)
@@ -306,23 +300,23 @@
         WRITE(NULOUT,FMT='(''GLOBAL ARRAY DESCRIPORS :'')')
         IF (LLPHY) THEN
           DO JFLD=1,NPHYFPB
-            WRITE(NULOUT,FMT='(A16,'' PARITY = '',F3.0,'' ITM = '',I1,
+            WRITE(NULOUT,FMT='(A16,
      &         '' NUMBER OF BITS = '',I3)')CNAMPDS(NFLDFPP(JFLD)),
-     &         FPARITP(JFLD),NITMFPP(JFLD),NBITFPP(JFLD)
+     &         NBITFPP(JFLD)
           ENDDO
         ENDIF
         IF (LLCFU) THEN
           DO JFLD=NPHYFPB+1,NPHYFPB+NCFUFPB
-            WRITE(NULOUT,FMT='(A16,'' PARITY = '',F3.0,'' ITM = '',I1,
+            WRITE(NULOUT,FMT='(A16,
      &         '' NUMBER OF BITS = '',I3)')CNAMCDS(NFLDFPP(JFLD)),
-     &         FPARITP(JFLD),NITMFPP(JFLD),NBITFPP(JFLD)
+     &         NBITFPP(JFLD)
           ENDDO
         ENDIF
         IF (LLPHY) THEN
           DO JFLD=NPHYFPB+NCFUFPB+1,NPHYFPB+NCFUFPB+NXFUFPB
-            WRITE(NULOUT,FMT='(A16,'' PARITY = '',F3.0,'' ITM = '',I1,
+            WRITE(NULOUT,FMT='(A16,
      &         '' NUMBER OF BITS = '',I3)')CNAMXDS(NFLDFPP(JFLD)),
-     &         FPARITP(JFLD),NITMFPP(JFLD),NBITFPP(JFLD)
+     &         NBITFPP(JFLD)
           ENDDO
         ENDIF
       ENDIF

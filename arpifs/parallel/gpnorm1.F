@@ -26,8 +26,9 @@
 !     -------
 !        See documentation
 
-!     Externals.   NONE.
+!     Externals.
 !     ----------
+!        MPE_SEND, MPE_RECV, MPE_BARRIER  -  Communication interface
 
 !     Reference.
 !     ----------
@@ -59,18 +60,25 @@
       INTEGER,INTENT(IN) :: KDIM,KFIELDS,KSTGLO,KTYPE
       REAL,INTENT(IN)    :: PFLD (KDIM,KFIELDS)
 
-      REAL ZSTOBUF(NGPTOTMX,KFIELDS)
-      REAL,ALLOCATABLE :: ZCOMBUF(:,:)
+      REAL,ALLOCATABLE :: ZSTOBUF(:,:)
+      REAL,ALLOCATABLE :: ZCOMBUF(:,:), ZSTOLOCAL(:,:)
 
       LLP = NPRINTLEV.GE.1 .OR. LALLOPR
 
       IGPNMASTER=1
+
+!    Messages are chopped so total mailbox usage is kept below NCOMBFLEN
+
       ICOMBFLENP=NCOMBFLEN/NPROC
       IF (ICOMBFLENP.LT.KFIELDS) THEN
         CALL ABOR1('GPNORM1: NCOMBFLEN TOO SMALL, INCREASE IT')
       ENDIF
 
       INMAX=KSTGLO+KDIM-1
+
+!     This call to gpnorm1 may only process KDIM=NPROMA subset of
+!     the NGPTOT total number of grid points on this PE, so the
+!     data has to be stored in a non-local array : GPNAUX.
 
       IF (.NOT.ALLOCATED(GPNAUX)) THEN
         ALLOCATE (GPNAUX(NGPTOTG,KFIELDS))
@@ -81,19 +89,26 @@
           IOFF=0
           DO JGL=1,NDGL
             IPTF=NSTAGP(JGL)+1
-            DO JL=1,NLOENG(JGL)
-              GPNAUX(IOFF+JL,:)=PFLD(IPTF+JL,:)
+            DO JF=1,KFIELDS
+              DO JL=1,NLOENG(JGL)
+                GPNAUX(IOFF+JL,JF)=PFLD(IPTF+JL,JF)
+              ENDDO
             ENDDO
             IOFF=IOFF+NLOENG(JGL)
           ENDDO
         ELSE
-          DO JL=KSTGLO,MIN(INMAX,NGPTOT)
-            GPNAUX(JL,:)=PFLD(JL-KSTGLO+1,:)
+          DO JF=1,KFIELDS
+            DO JL=KSTGLO,MIN(INMAX,NGPTOT)
+              GPNAUX(JL,JF)=PFLD(JL-KSTGLO+1,JF)
+            ENDDO
           ENDDO
         ENDIF
       ELSE
-        DO JL=KSTGLO,MIN(INMAX,NGPTOT)
-          ZSTOBUF(JL,:)=PFLD(JL-KSTGLO+1,:)
+        IF(.NOT.ALLOCATED(ZSTOBUF)) ALLOCATE (ZSTOBUF(NGPTOTMX,KFIELDS))
+        DO JF=1,KFIELDS
+          DO JL=KSTGLO,MIN(INMAX,NGPTOT)
+            ZSTOBUF(JL,JF)=PFLD(JL-KSTGLO+1,JF)
+          ENDDO
         ENDDO
       ENDIF
 
@@ -102,19 +117,32 @@
 !     Send data to IGPNMASTER
 
       IF (NPROC.GT.1) THEN
+        IF (MYPROC.EQ.IGPNMASTER) THEN
+          IF (.NOT.ALLOCATED(ZSTOLOCAL))
+     &          ALLOCATE (ZSTOLOCAL(NGPTOTMX,KFIELDS))
+          ZSTOLOCAL(:,:)=ZSTOBUF(:,:)
+        ENDIF
         IGPPC=(ICOMBFLENP-1)/KFIELDS+1
         INUMCOM=(NGPTOTMX-1)/IGPPC+1
         IBUFLEN=IGPPC*KFIELDS
         ALLOCATE (ZCOMBUF(IGPPC,KFIELDS))
+
+!       To limit mailbox usage and local memory usage the data is
+!       chopped into INUMCOM packages.
+
         DO JCOM=1,INUMCOM
-          ITAG = MTAGGPNORM+MYPROC*200+JCOM
+C                reduce magnitude of tags for portability to mpps
+          IRANGE=1000
+          ITAG = MOD(MTAGGPNORM+MYPROC*200+JCOM,IRANGE)
           IST=(JCOM-1)*IGPPC+1
           IEND=MIN(IST+IGPPC-1,NGPTOTMX)
-          ZCOMBUF(1:IEND-IST+1,:)=ZSTOBUF(IST:IEND,:)
-          CALL MPE_SEND(ZCOMBUF,IBUFLEN,MREALT,NPRCIDS(IGPNMASTER),
-     &                  ITAG,0,0,0,IERR)
-          IF( IERR.LT.0 )THEN
-            CALL ABOR1(' GPNORM: ERROR IN MPE_SEND')
+          IF (MYPROC.NE.IGPNMASTER) THEN
+            ZCOMBUF(1:IEND-IST+1,:)=ZSTOBUF(IST:IEND,:)
+            CALL MPE_SEND(ZCOMBUF,IBUFLEN,MREALT,NPRCIDS(IGPNMASTER),
+     &                    ITAG,0,0,0,IERR)
+            IF( IERR.LT.0 )THEN
+              CALL ABOR1(' GPNORM1: ERROR IN MPE_SEND')
+            ENDIF
           ENDIF
 
           IF (MYPROC.EQ.IGPNMASTER) THEN
@@ -122,13 +150,17 @@
               DO JA=1,NPROCA
 
                 IRCV = (JB-1)*NPROCA + JA
-                ITAG = MTAGGPNORM+IRCV*200+JCOM
-                CALL MPE_RECV(ZCOMBUF,IBUFLEN,MREALT,NPRCIDS(IRCV),
-     &                        ITAG,0,0,0,ILENR,ISENDER,ITAGR,IERR)
-                IF( IERR.LT.0 )THEN
-                  CALL ABOR1(' GPNORM: ERROR IN MPE_RECV')
+                IF (IRCV.EQ.IGPNMASTER) THEN
+                  ZSTOBUF(IST:IEND,:)=ZSTOLOCAL(IST:IEND,:)
+                ELSE
+                  ITAG = MOD(MTAGGPNORM+IRCV*200+JCOM,IRANGE)
+                  CALL MPE_RECV(ZCOMBUF,IBUFLEN,MREALT,NPRCIDS(IRCV),
+     &                          ITAG,0,0,0,ILENR,ISENDER,ITAGR,IERR)
+                  IF( IERR.LT.0 )THEN
+                    CALL ABOR1(' GPNORM: ERROR IN MPE_RECV')
+                  ENDIF
+                  ZSTOBUF(IST:IEND,:)=ZCOMBUF(1:IEND-IST+1,:)
                 ENDIF
-                ZSTOBUF(IST:IEND,:)=ZCOMBUF(1:IEND-IST+1,:)
 
 !             Take split latitudes into account
 
@@ -143,6 +175,8 @@
                     IOFF = IOFF+NLOENG(J)
                   ENDDO
                 ENDIF
+
+!             Store the received data in the proper lat-long position
 
                 IGLOFF = NPTRFRSTLAT(JA)
                 IGL1 = MAX(1,NFRSTLAT(JA))
@@ -168,10 +202,12 @@
           ENDIF
           CALL MPE_BARRIER(IERR)
           IF( IERR.LT.0 )THEN
-            CALL ABOR1(' GPNORM: ERROR IN MPE_BARRIER')
+            CALL ABOR1(' GPNORM1: ERROR IN MPE_BARRIER')
           ENDIF
         ENDDO
         DEALLOCATE (ZCOMBUF)
+        DEALLOCATE (ZSTOBUF)
+        IF (MYPROC.EQ.IGPNMASTER) DEALLOCATE (ZSTOLOCAL)
       ENDIF
 
 ! Now GPNAUX contains the core region for the whole Globe organised
@@ -194,6 +230,9 @@
           WRITE(NULOUT,'(1X,I5,3(1X,E21.15))') JFLD,ZAVE,ZMIN,ZMAX
         ENDDO
       ENDIF
+
+!     All data has been received and norms calculated, so GPNAUX 
+!     can be deallocated
 
       DEALLOCATE (GPNAUX)
       IF (LLP) WRITE(NULOUT,99) 'GPNAUX    '

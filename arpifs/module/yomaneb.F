@@ -1,6 +1,7 @@
       MODULE YOMANEB
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 
@@ -15,6 +16,7 @@
 ! NANEBQ                : locates Q errors in buffer
 ! NANEBT                : locates T errors in buffer
 ! NANEBVO               : locates vorticity errors in buffer
+! NANEBO3               : locates ozone errors in buffer
 ! NANEBSP               : locates surface pressure errors in buffer
 ! NANEVARS              : number of analysis error variables
 
@@ -25,6 +27,7 @@
       INTEGER NANEBQ 
       INTEGER NANEBT 
       INTEGER NANEBVO 
+      INTEGER NANEBO3
       INTEGER NANEBSP 
       INTEGER NANEVARS 
 

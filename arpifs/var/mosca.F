@@ -28,17 +28,20 @@
 !     F. Bouttier : 96-01-11 - Clean and simplify interface
 !     E.Andersson : 96-08-01 - Precalculate SQRT(SCALP)
 !     M.Fisher    : 97-02-17 - Gaussian random number generator
+!     M.Hamrud    : 98-01-10 - Extend use of parallel vectors
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG     ,SCALP    ,
-     &            SCALPSQRT
+     &            SCALPSQRT,SCALP_DV ,SCALPSQRT_DV
       USE YOMVAR   , ONLY : LMOSCA
+      USE YOM_DISTRIBUTED_VECTORS
+      USE SUB_SCAAS
 
       IMPLICIT LOGICAL(L)
 
       INTEGER, INTENT(IN) :: KSIM
-      REAL ZTRA(NVADIM)
+      REAL ZTRA(NVADIM),ZVAZX(NVADIM),ZVAZG(NVADIM)
 
 !     ------------------------------------------------------------------
 
@@ -55,15 +58,18 @@
 !                 ----------
 
       DO JCUM=1,KSIM
-        CALL GASDEV (VAZX,NVADIM)
+        ZVAZX(:)=VAZX
+        CALL GASDEV (ZVAZX,NVADIM)
+        VAZX=ZVAZX(:)
         CALL SIM4D(4,NVADIM,VAZX,ZF,VAZG,0)
         CALL SCAAS(NVADIM,VAZG,VAZG,ZVAZGN)
         WRITE(UNIT=NULOUT,FMT='(1X,'' CUMULATION = '',I4,
      &  '' COST FUNCTION = '',E13.7,'' SQUARE NORM OF THE GRADIENT = ''
      &  ,E13.7)') JCUM,ZF,ZVAZGN
 
+        ZVAZG(:)=VAZG
         DO JN=1,NVADIM
-          ZTRA(JN)=ZTRA(JN)+VAZG(JN)*VAZG(JN)/REAL(KSIM)
+          ZTRA(JN)=ZTRA(JN)+ZVAZG(JN)*ZVAZG(JN)/REAL(KSIM)
         ENDDO
 
       ENDDO
@@ -75,6 +81,8 @@
         SCALP(JN)=(SCALP(JN)**2)*ZTRA(JN)
         SCALPSQRT(JN)=SQRT(SCALP(JN))
       ENDDO
+      SCALP_DV=SCALP(:)
+      SCALPSQRT_DV=SCALPSQRT(:)
 
       LMOSCA=.FALSE.
 !     ------------------------------------------------------------------

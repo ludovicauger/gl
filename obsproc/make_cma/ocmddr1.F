@@ -61,6 +61,8 @@
       INTEGER
      & KCMDDR1(KDDRLEN      )
 
+      integer jtime(8)
+
 !-----------------------------------------------------------------------
 
 !*
@@ -96,17 +98,28 @@
 
 !*          1.7   DDR CREATION TIME
 
-      CALL CLOCK(HTIME )
-      WRITE(CLTIM  ,'(A8)') HTIME
-      CLTIME           =  CLTIM  (1:2)//CLTIM  (4:5)//CLTIM  (7:8)
-      READ (CLTIME ,'(I6)') KCMDDR1(NOCM1CT)
+!--   Although this option is obsolescent, we introduce this change
+!       for consistency reasons (see also "cmaddr1.F")
+!--   Thanks to a hint provided by Jean-Francois Estrade (Wed, 24 Sep 97 16:24)
+      CALL DATE_AND_TIME (values=JTIME)
+
+!     CALL CLOCK(HTIME )
+!     WRITE(CLTIM  ,'(A8)') HTIME
+!     CLTIME           =  CLTIM  (1:2)//CLTIM  (4:5)//CLTIM  (7:8)
+!     READ (CLTIME ,'(I6)') KCMDDR1(NOCM1CT)
+
+      ICRETIM=JTIME(5)*10000+JTIME(6)*100+JTIME(7)
+      KCMDDR1(NOCM1CT) = ICRETIM
 
 !*          1.8   DDR CREATION DATE
 
-      CALL DATE (HDATE)
-      WRITE(CLDAT  ,'(A8)') HDATE
-      CLDATE            =  CLDAT  (7:8)//CLDAT  (1:2)//CLDAT  (4:5)
-      READ (CLDATE ,'(I6)') KCMDDR1(NOCM1CD)
+!     CALL DATE (HDATE)
+!     WRITE(CLDAT  ,'(A8)') HDATE
+!     CLDATE            =  CLDAT  (7:8)//CLDAT  (1:2)//CLDAT  (4:5)
+!     READ (CLDATE ,'(I6)') KCMDDR1(NOCM1CD)
+
+      ICREDAT=JTIME(1)*10000+JTIME(2)*100+JTIME(3)
+      KCMDDR1(NOCM1CD) = ICREDAT
 
 !*          1.9   OBSERVATION TIME (TIME OF MIDDLE OF OBSERVATION
 !                 PERIOD IN OBSERVATION TIME UNITS)

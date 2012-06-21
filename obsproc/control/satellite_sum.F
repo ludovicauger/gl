@@ -1,7 +1,8 @@
-#ifdef PARAL
       subroutine satellite_sum(log_io, 
      &     KSATIDS, KNOSATOB, len_v,
      &     nproc, myproc)
+
+      USE COMRUN , ONLY : LMPP
 
 !-- 2/10/95
 
@@ -34,6 +35,13 @@
 !*    ^^^^ ! Note
       data msgtag /-2/
 
+      if (.not. LMPP) then
+         write(log_io,*)'*** Error in SATELLITE_SUM ***'
+         write(log_io,*)'    Routine should have never been called '//
+     $        'in non-parallel execution'
+         call endrun
+      endif
+
       rootproc = 1
       parent_proc = myproc/2
       len_v2 = 2*len_v
@@ -50,7 +58,6 @@
 
       write(log_io,*) '*** satellite_sum: ',
      &     len_v, msgtag, nchilds, parent_proc
-      call flush(log_io)
 
       if (len_v2 < 1 .or. nproc <= 1) return
 
@@ -206,10 +213,5 @@
       call endrun
 
       END
-#else
-      subroutine dummy_satellite_sum()
-      RETURN
-      END
-#endif
 
 

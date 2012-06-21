@@ -7,8 +7,8 @@
 !*    PURPOSE
 !     -------
 
-!        REDUCE THE NUMBER OF SATELLITE REPORTS (TOVS/SATEM) TO AN
-!     AFFORDABLE LEVEL. ADVAR QUALITY CONTROL HAS ALREADY BEEN
+!        REDUCE THE NUMBER OF SATELLITE REPORTS (TOVS/SATEM-SSMI/SATOB)
+!     TO AN AFFORDABLE LEVEL. ADVAR QUALITY CONTROL HAS ALREADY BEEN
 !     PERFORMED AT THIS STAGE.
 
 !**   INTERFACE
@@ -31,6 +31,9 @@
 
 
       USE YOMLUN   , ONLY : NULOUT
+      USE YOMSCC   , ONLY : RMIND_TOV,   RFIND_TOV,
+     &                      RMIND_SSMI,  RFIND_SSMI,
+     &                      RMIND_SATOB, RFIND_SATOB
 
       IMPLICIT LOGICAL(L)
 
@@ -40,8 +43,6 @@
 !        1.       INITIALIZE
 !                 ----------
 
-      ZMINDS = 0.6
-      ZFINDS = 2.5
 !*
 !     ------------------------------------------------------------------
 
@@ -54,11 +55,13 @@
 !*
 !           2.1   ENSURE A MINIMUM DISTANCE BETWEEN ANY TOVS (50KM)
 
-      CALL THITOV(ZMINDS)
+      ZZ = RMIND_TOV
+      CALL THITOV(ZZ)
 !*
 !           2.2   GO DOWN TO THE FINAL 250KM RESOLUTION
 
-      CALL THITOV(ZFINDS)
+      ZZ = RFIND_TOV
+      CALL THITOV(ZZ)
 !*
 !     ------------------------------------------------------------------
 
@@ -71,16 +74,37 @@
 !*
 !           3.1   ENSURE A MINIMUM DISTANCE BETWEEN ANY SSMI (50KM)
 
-      CALL THISSM(ZMINDS)
+      ZZ = RMIND_SSMI
+      CALL THISSM(ZZ)
 !*
 !           3.2   GO DOWN TO THE FINAL 250KM RESOLUTION
 
-      ZFINDS2=ZFINDS/2.
-      CALL THISSM(ZFINDS2)
+      ZZ = RFIND_SSMI
+      CALL THISSM(ZZ)
+
+!*
+!     ------------------------------------------------------------------
+
+!        4.       THINNING OF ACTIVE SATOB DATA
+!                 -----------------------------
+
+!*          4.0   INFORM
+
+      WRITE(NULOUT,'('' *** THINNING OF SATOB DATA '')')
+!*
+!           4.1   ENSURE A MINIMUM DISTANCE BETWEEN ANY SATOB (50KM)
+
+      ZZ = RMIND_SATOB
+      CALL THISAT(ZZ)
+!*
+!           4.2   GO DOWN TO THE FINAL 250KM RESOLUTION
+
+      ZZ = RFIND_SATOB
+      CALL THISAT(ZZ)
 
 !     ------------------------------------------------------------------
 
-!        4.       RETURN
+!        5.       RETURN
 !                 ------
       RETURN
       END SUBROUTINE THINN

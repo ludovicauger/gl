@@ -8,7 +8,7 @@
       USE YOMDYN   , ONLY : TSTEP    ,TDT
       USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,
      &            NVMODPP  ,LRPIMP   ,LSPNDG   ,LRSPSL
-      USE YOMLUN   , ONLY : NULOUT   ,NULERR
+      USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : NSTART
       USE YOMCT1   , ONLY : N1SDI
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
@@ -46,6 +46,7 @@
 !                 SUALLTT  - ALLOCATE SPACE FOR SPECTRAL TENDENCIES
 !                 SUUNLTT  - DESALLOCATE SPACE FOR SPECTRAL TENDENCIES
 !                 RDPINMI  - READ HELP ARRAYS FOR IMPLICIT NMI
+!                 USER_CLOCK- timing
 
 !     REFERENCE.
 !     ----------
@@ -67,9 +68,16 @@
 !        J.N. Thepaut   : 94-02-21 : tidying up of initialization of ps
 !        L. Isaksen : 95-06-06 : Reordering of spectral arrays
 !        M.Hamrud   : 95-10-30 : Changed CLCONF def.
+!        D.Dent     : 97-10-03 : Changed SECOND to USER_CLOCK
+!        C.Temperton: 98-04-06 : Correction of (benign?) bug  
 !***************************************************************************
 #endif
       IMPLICIT LOGICAL(L)
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
 !*******************************************************
 !**  ARRAYS ON THE T"NSMAX" OF THE TRANSFORMED SPHERE **
 !*******************************************************
@@ -99,7 +107,7 @@
 
       CLCONF(1:9)='BE0000000'
 
-      CLCONA(1:7)='0AAE00A?0'
+      CLCONA(1:9)='0AAE00A?0'
       IF (NTMAX.EQ.NSMAX) THEN
         CLCONA(8:8)='A'
       ELSE
@@ -151,7 +159,7 @@
 
       ITERATION_LOOP: DO JITER=NITNMI,1,-1
 
-        ZT1=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZT1)
 
 !       If LLRSPSL=.TRUE., Ps is not updated
 !       LLRSPSL must be .FALSE. at the last iteration
@@ -165,7 +173,7 @@
 
         NSTEP=NSTART-NITNMI-1+JITER
         NSPLI=1
-        CALL UPDTIM(0,1.,1.)
+        CALL UPDTIM(0,1.,1.,.FALSE.)
 
         CALL STEPO(CLCONF)
 
@@ -299,19 +307,19 @@
      &    JITER
           CALL SPNORM(0)
         ENDIF
-        ZT2=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZT2)
         CALL DATE_AND_TIME(TIME=CLTIMEOD)
         WRITE (UNIT=CLTIME,FMT=997)
      &      CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6),ZT2-ZT1
         WRITE (UNIT=CLMARK,FMT=998) JITER,NITNMI
-        WRITE(NULERR,*) CLTIME
-        WRITE(NULERR,*) CLMARK
+        WRITE(NULOUT,*) CLTIME
+        WRITE(NULOUT,*) CLMARK
 
 !     ** END OF MAIN LOOP OVER ITERATIONS **
 
       ENDDO ITERATION_LOOP
 
-      CALL UPDTIM(0,TDT,TSTEP)
+      CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
 
  997  FORMAT (1X,A,'':'',A,'':'',A,1X,F11.5,' CPU S IN ITERATION')
  998  FORMAT (' INITIAL. , 3D NNMI : ITERATION ',I2,' / ',I2)

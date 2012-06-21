@@ -10,10 +10,13 @@
      &            NUSTTYP  ,NUQUAD   ,NUDATE   ,NUSSSS   ,USTRET   ,
      &            UMUCEN   ,ULOCEN   ,UBETA
       USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NINIGG   ,NPPPSH   ,
-     &            NULDILA
-      USE YOMCT0   , ONLY : LFPART2  ,LARPEGEF ,LELAM    ,LMESSP
+     &            NULDILA  ,NULERR
+      USE YOMCT0   , ONLY : LFPART2  ,LARPEGEF ,LELAM    ,LMESSP   ,
+     &            NPROC
       USE YOMOP    , ONLY : CFNPL
       USE YOMFPC   , ONLY : CFPFMT
+      USE YOMMPI   , ONLY : MINTET
+      USE YOMMP    , ONLY : MYPROC   ,NPRCIDS
 
 #ifdef DOC
 
@@ -68,7 +71,7 @@
       INTEGER IDATEF(11), ILMO(12)
       INTEGER IULIM(1:(JPDGEN+1)/2)
       CHARACTER     CLOPT
-      CHARACTER*14  :: CLOPTP='c:v:e:t:f:a:m:'
+      CHARACTER*16  :: CLOPTP='c:v:e:t:f:a:m:n:'
       CHARACTER*8   :: CLSTOP='-9'
       CHARACTER CLARG*80,CLFNISH*50,CLLEC*16,CLFNIGG*14
       CHARACTER*11 CLNOM
@@ -117,9 +120,11 @@
       IOPTVAL=GETOPT(CLOPTP,CLARG)
       CLOPT=CHAR(IOPTVAL)
       IF(IOPTVAL.GT.0) THEN
+C             command line option '-n' is included to allow IFS to be called
+C             using 'mpirun -np NPROC ifsMASTER -v .........'
         IF(CLOPT.NE.'c'.AND.CLOPT.NE.'v'.AND.CLOPT.NE.'e'
      &   .AND.CLOPT.NE.'t'.AND.CLOPT.NE.'f'.AND.CLOPT.NE.'a'
-     &   .AND.CLOPT.NE.'m') THEN
+     &   .AND.CLOPT.NE.'m'.AND.CLOPT.NE.'n') THEN
           WRITE(NULOUT,*) ' WRONG OPTION SPECIFIED ',CLOPT
           WRITE(NULOUT,*) ' POSSIBLE VALUES ARE:'
           WRITE(NULOUT,*) ' c: Configuration of Job'
@@ -326,6 +331,7 @@
 !*       2.4   Information from GRIB initial conditions files
 !              LECMWF 
 
+          IGRIBLEN = SIZE(IGRIB)
 
 !        2.4.1 Information on spectral data          
 
@@ -336,30 +342,54 @@
             ILEN=INDEX(CFNPL,' ')-1
             CLFNISH='SH'//CFNPL(3:ILEN)
           ENDIF
-          INQUIRE(FILE=CLFNISH,EXIST=LLSPEXIST)
+          ITAG = 88888
+          IF (NUCONF.EQ.901) THEN
+            INQUIRE(FILE=CLFNISH,EXIST=LLSPEXIST)
+          ELSE 
+            LLSPEXIST = .TRUE.
+          ENDIF
           IF (LLSPEXIST) THEN
-            CALL PBOPEN(IUNTIN,CLFNISH,'r',IRET)
-            IF(IRET.NE.0) THEN
-              WRITE(NULOUT,'(A,I2)')
-     &         'SUARG: PROBLEM IN PBOPEN, IRET=',IRET
-              CALL ABOR1('SUARG: PROBLEM IN PBOPEN')
-            ENDIF
-            ILEN=NINTLEN*512
-            CALL PBREAD2(IUNTIN,IGRIB,ILEN,IRET)
-            IF(IRET.LT.0) THEN
-              WRITE(NULOUT,'(A,I2)')
-     &         'SUARG: PROBLEM IN PBREAD2, IRET=',IRET
-              CALL ABOR1('SUARG: PROBLEM IN PBREAD2')
-            ENDIF
-            ILONS=IRET/NINTLEN
-            CALL PBCLOSE(IUNTIN,IRET)
-            IF(IRET.NE.0) THEN
-              WRITE(NULOUT,'(A,I2)')
-     &         'SUARG: PROBLEM IN PBCLOSE, IRET=',IRET
-              CALL ABOR1('SUARG: PROBLEM IN PBCLOSE')
+            IF (MYPROC.EQ.1) THEN
+              CALL PBOPEN(IUNTIN,CLFNISH,'r',IRET)
+              IF(IRET.NE.0) THEN
+                WRITE(NULERR,'(3A,I2)')
+     &           'SUARG: FILE=', CLFNISH,' IRET=',IRET
+                CALL ABOR1('SUARG: PROBLEM IN PBOPEN')
+              ENDIF
+              ILEN=NINTLEN*512 
+              CALL PBREAD2(IUNTIN,IGRIB,ILEN,IRET)
+              IF(IRET.LT.0) THEN
+                WRITE(NULERR,'(3A,I2)')
+     &           'SUARG: FILE=', CLFNISH,' IRET=',IRET
+                CALL ABOR1('SUARG: PROBLEM IN PBREAD2')
+              ENDIF
+              ILONS=IRET/NINTLEN
+              CALL PBCLOSE(IUNTIN,IRET)
+              IF(IRET.NE.0) THEN
+                WRITE(NULERR,'(A,I2)')
+     &           'SUARG: PROBLEM IN PBCLOSE, IRET=',IRET
+                CALL ABOR1('SUARG: PROBLEM IN PBCLOSE')
+              ENDIF
+              IF(NPROC.GT.1) THEN
+
+!         Send to all other processors
+
+                DO JROC=2,NPROC
+                  CALL MPE_SEND(IGRIB,IGRIBLEN,MINTET,NPRCIDS(JROC),
+     &             ITAG,0,0,0,IERR)
+                  IF (IERR.LT.0) CALL ABOR1('SUARG:ERROR IN MPE_SEND')
+                ENDDO
+              ENDIF
+            ELSEIF (MYPROC.GE.2) THEN
+
+!       Recieve from reading processor
+
+              CALL MPE_RECV(IGRIB,IGRIBLEN,MINTET,NPRCIDS(1),ITAG,0,
+     &         0,0,IMSGLEN,ISENDR,ITAGR,IERR)
+              IF (IERR.LT.0) CALL ABOR1(' SUARG : ERROR IN MPE_RECV')
             ENDIF
             CALL GRIBEX(ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,ZSEC3,ISEC4,
-     &       ZFPDAT,ILEN4,IGRIB,ILONS,IWORD,'I',IERR)
+     &       ZFPDAT,ILEN4,IGRIB,512,IWORD,'I',IERR)
 
             CALL TGBSEC1(ISEC1,ILEN1,IUDATE,IUSSSS,NUCONF,NUSTOP,
      &       UTSTEP,NULOUT)
@@ -415,13 +445,7 @@
             NUSSSS=IUSSSS
 
           ELSE
-            WRITE(NULOUT,*) ' SPECTRAL FILE SEARCHED:',CLFNISH
-            WRITE(NULOUT,*) ' SPECTRAL INPUT FILE NOT FOUND'
-            IF (NUCONF.NE.901) THEN
-              CALL ABOR1('SUARG: ABOR1 CALLED')
-            ELSE
-              NUSMAX=1
-            ENDIF
+            NUSMAX=1
           ENDIF
 
 !        2.4.2 Information on gridpoint data         
@@ -433,30 +457,53 @@
             ILEN=INDEX(CFNPL,' ')-1
             CLFNIGG='GG'//CFNPL(3:ILEN)
           ENDIF
-          INQUIRE(FILE=CLFNIGG,EXIST=LLGGEXIST)
+          IF (NUCONF.EQ.901) THEN
+            INQUIRE(FILE=CLFNIGG,EXIST=LLGGEXIST)
+          ELSE
+            LLGGEXIST = .TRUE.
+          ENDIF
           IF (LLGGEXIST) THEN
-            CALL PBOPEN(IUNTIN,CLFNIGG,'r',IRET)
-            IF(IRET.NE.0) THEN
-              WRITE(NULOUT,'(A,I2)')
-     &         'SUARG: PROBLEM IN PBOPEN, IRET=',IRET
-              CALL ABOR1('SUARG: PROBLEM IN PBOPEN')
-            ENDIF
-            ILEN=NINTLEN*512
-            CALL PBREAD2(IUNTIN,IGRIB,ILEN,IRET)
-            IF(IRET.LT.0) THEN
-              WRITE(NULOUT,'(A,I2)')
-     &         'SUARG: PROBLEM IN PBREAD2, IRET=',IRET
-              CALL ABOR1('SUARG: PROBLEM IN PBREAD2')
-            ENDIF
-            ILONS=IRET/NINTLEN
-            CALL PBCLOSE(IUNTIN,IRET)
-            IF(IRET.NE.0) THEN
-              WRITE(NULOUT,'(A,I2)')
-     &         'SUARG: PROBLEM IN PBCLOSE, IRET=',IRET
-              CALL ABOR1('SUARG: PROBLEM IN PBCLOSE')
+            IF (MYPROC.EQ.1) THEN
+              CALL PBOPEN(IUNTIN,CLFNIGG,'r',IRET)
+              IF(IRET.NE.0) THEN
+                WRITE(NULERR,'(3A,I2)')
+     &           'SUARG: FILE=', CLFNIGG,' IRET=',IRET
+                CALL ABOR1('SUARG: PROBLEM IN PBOPEN')
+              ENDIF
+              ILEN=NINTLEN*512
+              CALL PBREAD2(IUNTIN,IGRIB,ILEN,IRET)
+              IF(IRET.LT.0) THEN
+                WRITE(NULERR,'(3A,I2)')
+     &           'SUARG: FILE=', CLFNIGG,' IRET=',IRET
+                CALL ABOR1('SUARG: PROBLEM IN PBREAD2')
+              ENDIF
+              ILONS=IRET/NINTLEN
+              CALL PBCLOSE(IUNTIN,IRET)
+              IF(IRET.NE.0) THEN
+                WRITE(NULERR,'(A,I2)')
+     &           'SUARG: PROBLEM IN PBCLOSE, IRET=',IRET
+                CALL ABOR1('SUARG: PROBLEM IN PBCLOSE')
+              ENDIF
+              IF(NPROC.GT.1) THEN
+
+!         Send to all other processors
+
+                DO JROC=2,NPROC
+                  CALL MPE_SEND(IGRIB,IGRIBLEN,MINTET,NPRCIDS(JROC),
+     &             ITAG,0,0,0,IERR)
+                  IF(IERR.LT.0) CALL ABOR1('SUARG:ERROR IN MPE_SEND(2)')
+                ENDDO
+              ENDIF
+            ELSEIF (MYPROC.GE.2) THEN
+
+!       Recieve from reading processor
+
+              CALL MPE_RECV(IGRIB,IGRIBLEN,MINTET,NPRCIDS(1),ITAG,0,
+     &         0,0,IMSGLEN,ISENDR,ITAGR,IERR)
+              IF (IERR.LT.0) CALL ABOR1(' SUARG : ERROR IN MPE_RECV(2)')
             ENDIF
             CALL GRIBEX(ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,ZSEC3,ISEC4,
-     &       ZFPDAT,ILEN4,IGRIB,ILONS,IWORD,'I',IERR)
+     &       ZFPDAT,ILEN4,IGRIB,512,IWORD,'I',IERR)
 
             CALL TGBSEC1(ISEC1,ILEN1,IUDATE,IUSSSS,NUCONF,NUSTOP,
      &       UTSTEP,NULOUT)
@@ -559,18 +606,14 @@
           ELSE
             WRITE(NULOUT,*) ' GRIDPOINT FILE SEARCHED:',CLFNIGG
             WRITE(NULOUT,*) ' GRIDPOINT INPUT FILE NOT FOUND'
-            IF (NUCONF.NE.901) THEN
-              CALL ABOR1('SUARG: ABOR1 CALLED')
+            IF (LLSPEXIST) THEN
+              NUHTYP=0
+              NUQUAD=1
+              NUDGL =1
+              NUDLON=2
             ELSE
-              IF (LLSPEXIST) THEN
-                NUHTYP=0
-                NUQUAD=1
-                NUDGL =1
-                NUDLON=2
-              ELSE
-                WRITE(NULOUT,*) ' >>> NO INPUT FILE AT ALL !!'
-                CALL ABOR1('SUARG: ABOR1 CALLED')
-              ENDIF
+              WRITE(NULOUT,*) ' >>> NO INPUT FILE AT ALL !!'
+              CALL ABOR1('SUARG: ABOR1 CALLED')
             ENDIF
           ENDIF
 
@@ -579,7 +622,7 @@
 !        2.3   Information from matrix files
 
         CLNOM='MATDILA'
-        IF (.NOT.LFPART2) THEN
+        IF (.NOT.LFPART2.AND.NUECMWF.NE.1) THEN
           INQUIRE(FILE=CLNOM,EXIST=LLEXIST)
         ELSE
           LLEXIST=.FALSE.

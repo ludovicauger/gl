@@ -1,6 +1,7 @@
       MODULE YOMOBS
 
       IMPLICIT NONE
+      SAVE
 
 !*
 !      YOMOBS - OBSERVATION PARAMETERS

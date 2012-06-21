@@ -43,22 +43,24 @@
       USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,
      &            NSHRED   ,NATSHS   ,NAIREP   ,NAIRCD   ,NCOLBA   ,
      &            NAMDAR   ,NACARS   ,NSATOB   ,NSTBCD   ,NSTB86   ,
+     &            NSTB87   ,
      &            NDRIBU   ,NDRBCD   ,NBATHY   ,NTESAC   ,NTEMP    ,
      &            NLDTCD   ,NSHTCD   ,NTDROP   ,NMBTMP   ,NPILOT   ,
      &            NLDPCD   ,NSHPCD   ,NWPPCD   ,NSATEM   ,NSTMCD   ,
-     &            NSTOVS   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,
-     &            NPABCD   ,NSCATT   ,NSCAT1   ,NSCAT2
+     &            NSTOVS   ,NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,
+     &            NPAOB    ,NPABCD   ,NSCATT   ,NSCAT1   ,NSCAT2
       USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTH1 ,NBLSSTSA ,
      &            NBLSSTH2 ,NBLSSTAS ,NBLSSTH3 ,NBOTSSUR ,NBSSSTD1 ,
      &            NBSSSTAS ,NBSSSTRS ,NBSSSTS1 ,NBSSSTS2 ,NBSSSTD2 ,
      &            NBSSSTD3 ,NBOTUPAS ,NBUSSTPI ,NBUSSTPS ,NBUSSTWP ,
      &            NBUSSTTS ,NBUSSTTD ,NBUSSTTM ,NBUSSTTE ,NBOTSATS ,
-     &            NBSSTHT1 ,NBSSTHT2 ,NBSSTHT3 ,NBSSTPAO ,NBSSTSLT ,
-     &            NBSSTSPW ,NBSSTSHT ,NBSSTSME ,NBSSTTLT ,NBSSTTPW ,
-     &            NBSSTTHT ,NBSSTTME ,NBOTAIRE ,NBAISTAI ,NBAISTCO ,
-     &            NBAISTAM ,NBAISTAC ,NBOTSATO ,NBSOSTTW ,NBSOSTWO ,
-     &            NBSOSTT1 ,NBSOSTT2 ,NBSOST86 ,NBOTERS1 ,NBERST01 ,
-     &            NBERST02 ,NBERST03 ,NBOTPAOB ,NBPAST01
+     &            NBSSTHT1 ,NBSSTHT2 ,NBSSTHT3 ,NBSSTHT4 ,NBSSTPAO ,
+     &            NBSSTSLT ,NBSSTSPW ,NBSSTSHT ,NBSSTSME ,NBSSTTLT ,
+     &            NBSSTTPW ,NBSSTTHT ,NBSSTTME ,NBOTAIRE ,NBAISTAI ,
+     &            NBAISTCO ,NBAISTAM ,NBAISTAC ,NBOTSATO ,NBSOSTTW ,
+     &            NBSOSTWO ,NBSOSTT1 ,NBSOSTT2 ,NBSOST86 ,NBSOST87 ,
+     &            NBOTERS1 ,
+     &            NBERST01 ,NBERST02 ,NBERST03 ,NBOTPAOB ,NBPAST01
       USE YOMIOD   , ONLY : NOUT
 
 #include "implic.h"
@@ -252,6 +254,12 @@
           KOBTYP = NSATEM
           KCDTYP = NGTHR1
 
+!*          3.2.2       (3,54)   - HIGH RESOLUTION TOVS (ATOVS)
+
+        ELSEIF(KBSUBT.EQ.NBSSTHT4)        THEN
+          KOBTYP = NSATEM
+          KCDTYP = NGTHRB
+
 !*          3.3         (3,161)  - PAOB
 
         ELSEIF(KBSUBT.EQ.NBSSTPAO)        THEN
@@ -387,7 +395,12 @@
         ELSEIF(KBSUBT.EQ.NBSOST86)        THEN
           KCDTYP = NSTB86
 
-!*          5.6                  - NOT KNOWN BUFR SUBTYPE
+!*          5.6         (5,87)   - AMV SATOB
+
+        ELSE IF(KBSUBT.EQ.NBSOST87)       THEN
+          KCDTYP = NSTB87
+
+!*          5.7                  - NOT KNOWN BUFR SUBTYPE
 
         ELSE  
           WRITE(NOUT,'(''0ERROR IN SUBROUTINE BUF2CMAT'')')

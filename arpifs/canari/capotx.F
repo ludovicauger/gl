@@ -48,7 +48,7 @@
       INTEGER INPR(KNBPT), JROF
       REAL ZOLDT(KNBPT,NFLEVG), ZPSPS(NPROMA), ZPSLN(NPROMA)
       REAL ZPRESH(KNBPT,0:NFLEVG), ZPRESF(KNBPT,NFLEVG)
-      REAL ZPRESFLN(KNBPT,NFLEVG), Zxxx, Zyyy(2)
+      REAL ZPRESFLN(KNBPT,NFLEVG), Zxxx
       REAL ZT2INC(KNBPT), ZH2INC(KNBPT)
 
 !**------------------------------------------------------------------------
@@ -71,18 +71,20 @@
       IF ( LAEHUM ) THEN
         ZOLDT(1:KNBPT,:) = PTT(1:KNBPT,:)
       ENDIF
+      IQUOI = 0
+      ITYP  = 0
+
+! selection geographique
+      CALL CANEVA(IQUOI,ITYP,KTSK,QDSTRA(1),
+     &            QDSTVA(1),Zxxx,NMXGBA(1),NMXGQA(1),
+     &            Zxxx,PCAGUE,PGELAT,PGELAM,
+     &            ZT2INC,KNBPT,1,
+     &            Ixx,1,Ixx,1,Ixx,ZT2INC,ZT2INC,ZT2INC,INPR)
+
       IF ( LAEICS ) THEN
         ZT2INC(:) = 0.
         ZH2INC(:) = 0.
       ENDIF
-      IQUOI = 0
-      ITYP  = 0
-
-      CALL CANEVA(IQUOI,ITYP,KTSK,QDSTRA(1),
-     &            QDSTVA(1),Zxxx,NMXGBA(1),NMXGQA(1),
-     &            Zxxx,Zyyy,PGELAT,PGELAM,
-     &            Zxxx,KNBPT,1,
-     &            Ixx,1,Ixx,1,Ixx,Zxxx,Zxxx,Zxxx,INPR)
 
 !**------------------------------------------------------------------------
 !**  - 2 - ANALYSE de PRESSION de SURFACE.

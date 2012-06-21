@@ -69,7 +69,7 @@
       REAL PC(NCPEC2,NVMODM),PDIAG(NCPEC2,NVMODM)
       REAL PFQ(NCPEC),PFP(NCPEC)
       REAL PB(NCPEC2),PLOW(NCPEC2),PUP(NCPEC2)
-      REAL PENERT(0:NCMAX,KVMODPP)
+      REAL PENERT(NUMCP,KVMODPP)
 
       REAL ZVORI(2*(NCMAX+1)),ZDIVI(2*(NCMAX+1)),ZHGTI(2*(NCMAX+1))
 
@@ -92,7 +92,8 @@
       IF (IMNV .LT. IVMOD2P*NUMCP) THEN
         IKLOC=IMNV/NUMCP+1
         IK=NVMODIST(IKLOC,MYSETB)
-        IM=MYMS(MOD(IMNV,NUMCP)+1)
+        IMLOC=MOD(IMNV,NUMCP)+1
+        IM=MYMS(IMLOC)
 
         ICMVAL=NACM0(IM)
         ICMVAL1=(NACM0(IM)-1)/2+1
@@ -113,14 +114,14 @@
 ! Compute energy
           IF (IM.EQ.0) THEN
             DO JN=1,NCMAX
-              PENERT(IM,IKLOC)=PENERT(IM,IKLOC) + .5*ZHGTI(JN+1)**2
+              PENERT(IMLOC,IKLOC)=PENERT(IMLOC,IKLOC) +.5*ZHGTI(JN+1)**2
      &        - .5*SIVP(IK)*RCAPIN(JN)*(ZVORI(JN+1)**2 + ZDIVI(JN+1)**2)
             ENDDO
           ELSE
             DO JN=IM,NCMAX
               IRE=JN+1-IM
               IMP=NCMAX+1-IM+IRE
-              PENERT(IM,IKLOC)=PENERT(IM,IKLOC) +
+              PENERT(IMLOC,IKLOC)=PENERT(IMLOC,IKLOC) +
      &         ZHGTI(IRE)**2+ZHGTI(IMP)**2 - SIVP(IK)*RCAPIN(JN)*
      &         (ZVORI(IRE)**2+ZVORI(IMP)**2+ZDIVI(IRE)**2+ZDIVI(IMP)**2)
             ENDDO

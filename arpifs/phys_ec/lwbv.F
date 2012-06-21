@@ -1,9 +1,10 @@
-      SUBROUTINE LWBV ( KIDIA,KFDIA,KLON,KLEV
-     &  , KMODE,KFLUX,KRAD,KLIM
-     &  , PDP,PDT0,PEMIS,PPMB,PTL
-     &  , PTAVE
-     &  , PCOLC,PFLUC
-     &  , PABCU,PBINT,PBSUI,PCTS,PCNTRB,PFDN,PFUP)
+      SUBROUTINE LWBV 
+     &  ( KIDIA, KFDIA, KLON , KLEV  , KMODE
+     &  , PDT0 , PEMIS, PEMIW
+     &  , PTL  , PTAVE
+     &  , PEMIT, PFLUC
+     &  , PABCU, PBINT, PBSUI, PCNTRB
+     &  )
 
 !**** *LWBV*   - COMPUTE PLANCK FUNC., PERF. VERT. INTEGRATION
 
@@ -20,13 +21,19 @@
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
-! PDP    : (KLON,KLEV)       ; LAYER PRESSURE THICKNESS
-! PDT0   : (KLON)             ; SURFACE TEMPERATURE DISCONTINUITY
-! PEMIS  : (KLON)             ; SURFACE EMISSIVITY
-! PPMB   : (KLON,KLEV+1)     ; HALF LEVEL PRESSURE
+! PDT0   : (KLON)            ; SURFACE TEMPERATURE DISCONTINUITY
+! PEMIS  : (KLON)            ; SURFACE LW EMISSIVITY
+! PEMIW  : (KLON)            ; SURFACE LW WINDOW EMISSIVITY
 ! PTAVE  : (KLON,KLEV)       ; TEMPERATURE
 ! PTL    : (KLON,KLEV+1)     ; HALF LEVEL TEMPERATURE
 !     ==== OUTPUTS ===
+! PABCU  :
+! PBINT  :
+! PBSUI  :
+! PCNTRB : 
+! PCOLC  :
+! PEMIT  :
+! PFLUC  :
 
 !        IMPLICIT ARGUMENTS :   NONE
 !        --------------------
@@ -63,9 +70,8 @@
 !                                          MEMORY)
 !-----------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : R
-      USE YOELW    , ONLY : NINT     ,NUA
-      USE YOERDU   , ONLY : NUAER    ,NTRAER   ,RCDAY
+      USE YOELW    , ONLY : NINT     ,NIPD     ,NUA
+      USE YOERDU   , ONLY : NUAER    ,NTRAER
 
       IMPLICIT LOGICAL (L)
 
@@ -74,69 +80,69 @@
 !*       0.1   ARGUMENTS
 !              ---------
 
-      REAL PDP(KLON,KLEV)
-     &  ,  PDT0(KLON)        ,PEMIS(KLON)       ,PPMB(KLON,KLEV+1)
-     &  ,  PTL(KLON,KLEV+1)
-     &  ,  PTAVE(KLON,KLEV)
-
-      REAL PCOLC(KLON,KLEV), PFLUC(KLON,2,KLEV+1)
+      REAL PDT0(KLON)        
+     &  ,  PEMIS(KLON)               , PEMIW(KLON)
+     &  ,  PTL(KLON,KLEV+1)          , PTAVE(KLON,KLEV)
 
       REAL PABCU(KLON,NUA,3*KLEV+1)
-     &  ,  PBINT(KLON,KLEV+1)
-     &  ,  PBSUI(KLON)
-     &  ,  PCTS(KLON,KLEV), PCNTRB(KLON,KLEV+1,KLEV+1)
-     &  ,  PFDN(KLON,KLEV+1)
-     &  ,  PFUP(KLON,KLEV+1)
+     &  ,  PBINT(KLON,KLEV+1)        , PBSUI(KLON)
+     &  ,  PCNTRB(KLON,KLEV+1,KLEV+1)
+     &  ,  PEMIT(KLON)
+     &  ,  PFLUC(KLON,2,KLEV+1)
 
 !-------------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
-      REAL ZB(KLON,NINT,KLEV+1)
-     &  ,  ZBSUR(KLON,NINT), ZBTOP(KLON,NINT)
+      REAL 
+     &     ZB(KLON,NINT,KLEV+1), ZBSUR(KLON,NINT)   , ZBTOP(KLON,NINT)
      &  ,  ZDBSL(KLON,NINT,KLEV*2)
-     &  ,  ZGA(KLON,8,2,KLEV), ZGB(KLON,8,2,KLEV)
-     &  ,  ZGASUR(KLON,8,2)   , ZGBSUR(KLON,8,2)
-     &  ,  ZGATOP(KLON,8,2)   , ZGBTOP(KLON,8,2)
+     &  ,  ZGA(KLON,NIPD,2,KLEV)  , ZGB(KLON,NIPD,2,KLEV)
+     &  ,  ZGASUR(KLON,NIPD,2)    , ZGBSUR(KLON,NIPD,2)
+     &  ,  ZGATOP(KLON,NIPD,2)    , ZGBTOP(KLON,NIPD,2)
 
 !     ------------------------------------------------------------------
 
 !*         2.    COMPUTES PLANCK FUNCTIONS
 !                -------------------------
 
-
-      CALL LWB ( KIDIA,KFDIA,KLON,KLEV,KMODE,KFLUX,KRAD
-     & , PDT0,PTAVE,PTL
-     & , ZB,PBINT,PBSUI,ZBSUR,ZBTOP,ZDBSL
-     & , ZGA,ZGB,ZGASUR,ZGBSUR,ZGATOP,ZGBTOP     )
+      CALL LWB 
+     & ( KIDIA, KFDIA, KLON  , KLEV  , KMODE
+     & , PDT0 , PTAVE, PTL
+     & , ZB   , PBINT, ZBSUR , ZBTOP , ZDBSL
+     & , ZGA  , ZGB  , ZGASUR, ZGBSUR, ZGATOP, ZGBTOP    
+     & )
 
 !     ------------------------------------------------------------------
 
 !*         3.    PERFORMS THE VERTICAL INTEGRATION
 !                ---------------------------------
 
+      CALL LWV 
+     & ( KIDIA , KFDIA, KLON  , KLEV
+     & , NUAER , NTRAER
+     & , PABCU , ZB   , PBINT , ZBSUR , ZBTOP , ZDBSL
+     & , PEMIS , PEMIW
+     & , ZGA   , ZGB  , ZGASUR, ZGBSUR, ZGATOP, ZGBTOP
+     & , PCNTRB, PFLUC
+     & )
 
-      CALL LWV ( KIDIA,KFDIA,KLON,KLEV,KMODE,KFLUX,KRAD,NUAER,NTRAER
-     &  , KLIM
-     &  , PABCU,ZB,PBINT,PBSUI,ZBSUR,ZBTOP,ZDBSL,PEMIS,PPMB,PTAVE
-     &  , ZGA,ZGB,ZGASUR,ZGBSUR,ZGATOP,ZGBTOP
-     &  , PCNTRB,PCTS,PCOLC,PFLUC                     )
-
-      DO JK = 1 , KLEV+1
-        DO JL = KIDIA,KFDIA
-          PFDN(JL,JK) = PFLUC(JL,2,JK)
-          PFUP(JL,JK) = PFLUC(JL,1,JK)
+      DO JL=KIDIA,KFDIA
+        PEMIT(JL)=0.
+        PBSUI(JL)=0.
+      ENDDO
+      DO JLW=1,NINT
+        DO JL=KIDIA,KFDIA
+          PBSUI(JL)=PBSUI(JL)+ZBSUR(JL,JLW)
+          IF (JLW.GE.3 .AND. JLW.LE.4) THEN
+            PEMIT(JL)=PEMIT(JL)+ZBSUR(JL,JLW)*PEMIW(JL)
+          ELSE
+            PEMIT(JL)=PEMIT(JL)+ZBSUR(JL,JLW)*PEMIS(JL)
+          ENDIF
         ENDDO
       ENDDO
-
-
-      DO JKL = 1 , KLEV
-        JK = KLEV+1 - JKL
-        DO JL = KIDIA,KFDIA
-          ZDFNET = PFLUC(JL,1,JK+1) + PFLUC(JL,2,JK+1)
-     &     -PFLUC(JL,1,JK  ) - PFLUC(JL,2,JK  )
-          PCOLC(JL,JK) = RCDAY * ZDFNET / PDP(JL,JKL)
-        ENDDO
+      DO JL=KIDIA,KFDIA
+        PEMIT(JL)=PEMIT(JL)/PBSUI(JL)
       ENDDO
 
 !     ------------------------------------------------------------------

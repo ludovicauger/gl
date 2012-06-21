@@ -1471,7 +1471,7 @@
 !JL
 !JL * * *  Fortran 90 version * * *
           CALL SC2WRG(NPROMA,IPCT,NFDXFU,NIOXFU,NDGSA,
-     &                XFUBUF,NLENXFUB,NSTAXFUB(IPCT),LIOXFU,
+     &                XFUBUF,NLENXFUB,NSTAXFUB(IPCT),1,LIOXFU,
      &                IST,IEND,NPCKFXF,NEXPBXF,ZXFU)
 
         ENDIF

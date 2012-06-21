@@ -1,6 +1,4 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
+!OPTIONS XOPT(HSFUN)
       SUBROUTINE SURDI
 
 
@@ -46,11 +44,12 @@
 !        ORIGINAL : 88-12-15
 !     ------------------------------------------------------------------
 
+      USE YOECLD   , ONLY : REPSEC
       USE YOERDI   , ONLY : RSDTSN   ,RRAE     ,RMU00    ,RALBICE  ,
-     &            RALBSEA  ,RCARDI   ,REMISS   ,RCH4     ,RN2O     ,
-     &            RO3      ,RCFC11   ,RCFC12   ,REPALB   ,REPCLC   ,
-     &            REPH2O   ,RALFOMI  ,RSALFO   ,RSALBG   ,RSALSLO  ,
-     &            RF1SLO   ,RALICED
+     &            RALBSEA  ,RCARDI   ,REMISD   ,REMISL   ,REMISN   ,
+     &            REMISS   ,RCH4     ,RN2O     ,RO3      ,RCFC11   ,
+     &            RCFC12   ,REPALB   ,REPCLC   ,REPH2O   ,RALFOMI  ,
+     &            RSALFO   ,RSALBG   ,RSALSLO  ,RF1SLO   ,RALICED
 
       IMPLICIT LOGICAL(L)
 !      ----------------------------------------------------------------
@@ -85,8 +84,17 @@
       RO3     =   1.E-06*ZO3MWG /ZAIRMWG
       RCFC11  = 280.E-12*ZC11MWG/ZAIRMWG
       RCFC12  = 484.E-12*ZC12MWG/ZAIRMWG
-      REMISS  = 0.996
-      ZSUPSAT = 0.01
+
+!- sea surface emissivity and other surfaces outside the window region     
+      REMISS  = 0.99
+!- snow window emissivity      
+      REMISN  = 0.98
+!- land window emissivity      
+      REMISL  = 0.96
+!- desert window emissivity (lower bound when dry)      
+      REMISD  = 0.93
+      
+      RSUPSAT = 0.01
 
 !   SNOW ALBEDO CONSTANTS
 
@@ -98,6 +106,7 @@
       RF1SLO=1./(ZALFOMA-RALFOMI)
       RALICED=0.4
 
+      REPSEC=1.E-12
       REPCLC=1.E-12
       REPH2O=1.E-12
       REPALB=1.E-12

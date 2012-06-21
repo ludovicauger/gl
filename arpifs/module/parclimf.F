@@ -3,6 +3,7 @@
       USE PARCLI
 
       IMPLICIT NONE
+      SAVE
 
 !------------------------------------------------------------------------------
 !     JPNCHS : Number of *N108* fields (depending on JPNMOI).

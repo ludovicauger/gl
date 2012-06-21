@@ -9,6 +9,8 @@
       USE PARCONST , ONLY : MAXFILENAME_LEN
       USE YOMSIZEOF, ONLY : SIZEOF_INT
       USE YOMPARALLEL, ONLY : MYPROC   ,NPROC
+      USE YOMSTDIN , ONLY : USE_NEWCMAIO, SYNC_READ
+      USE strhandler, only : expand_string
 
       implicit none
 
@@ -35,14 +37,11 @@
 ! === END OF INTERFACE BLOCK ===
 
 
-      INTERFACE
-#include "expand_string.h"
-      END INTERFACE
-
       integer log_io, info(8), iflag, error_code, n, j
-      integer input
+      integer input, numbins, iretlock
       integer tmp_info(32)
       character(len=MAXFILENAME_LEN) filename(1)
+      logical okay
 
       log_io = klog_io
       info(:) = 0
@@ -57,21 +56,24 @@ c**   Examine BUFR-file (if given)
       if (present(bufrfile)) then
          if (bufrfile /= ' ') then
             filename(1) = bufrfile
-            CALL expand_string(myproc, nproc, 0, 0, filename, 1)
+            CALL expand_string(myproc, nproc, 0, 0, filename)
             bufrfile = filename(1)
 
             write(log_io,*)'GETINFO_OBSORT: Examining BUFR-file "'//
      $           trim(adjustl(bufrfile))//'" ...'
             tmp_info(:) = 0
-            CALL bufr_open(input, bufrfile, 'r',
+
+            if (SYNC_READ) call mpe_lock(0, iretlock)
+            CALL oldbufr_open(input, bufrfile, 'r',
      $           tmp_info, size(tmp_info), error_code)
             if (error_code == 0) then
                iflag = IOR(iflag, 32)
                CALL util_numprod(input, 'BUFR', n)
                info(3) = n
                info(2) = tmp_info(1)/sizeof_int + n
-               CALL bufr_close(input, error_code)
+               CALL oldbufr_close(input, error_code)
             endif
+            if (SYNC_READ) call mpe_unlock(0, iretlock)
          endif
       endif
       
@@ -81,22 +83,46 @@ c**   Examine CMA-file (if given)
       if (present(cmafile)) then
          if (cmafile /= ' ') then
             filename(1) = cmafile
-            CALL expand_string(myproc, nproc, 0, 0, filename, 1)
+            CALL expand_string(myproc, nproc, 0, 0, filename)
             cmafile = filename(1)
             
             write(log_io,*)'GETINFO_OBSORT: Examining CMA-file "'//
      $           trim(adjustl(cmafile))//'" ...'
             tmp_info(:) = 0
-            CALL cma_open(input, cmafile, 'r',
-     $           tmp_info, size(tmp_info), error_code)
-            if (error_code == 0) then
+
+            okay = .FALSE.
+            if (SYNC_READ) call mpe_lock(0, iretlock)
+            if (USE_NEWCMAIO) then
+               CALL cma_attach(input, cmafile, 'r', error_code)
+               numbins = error_code
+               okay = (numbins >= 1)
+            else
+               CALL oldcma_open(input, cmafile, 'r',
+     $              tmp_info, size(tmp_info), error_code)
+               okay = (error_code == 0)
+            endif
+            if (SYNC_READ) call mpe_unlock(0, iretlock)
+
+            if (okay) then
+               if (USE_NEWCMAIO) then
+                  if (SYNC_READ) call mpe_lock(0, iretlock)
+                  CALL cma_info(input, tmp_info, size(tmp_info), 
+     $                 error_code)
+                  if (SYNC_READ) call mpe_unlock(0, iretlock)
+               endif
+
                iflag = IOR(iflag, 64)
                info(4) = tmp_info(3)
                info(5) = tmp_info(4)
                info(6) = tmp_info(1)
                info(7) = tmp_info(2)
                info(8) = tmp_info(5)
-               CALL cma_close(input, error_code)
+
+               if (USE_NEWCMAIO) then
+                  CALL cma_detach(input, error_code)
+               else
+                  CALL oldcma_close(input, error_code)
+               endif
             endif
          endif
       endif

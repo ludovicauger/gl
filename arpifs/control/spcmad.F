@@ -52,6 +52,7 @@
 !        Modified by K. YESSAD (MAR 1994): multitasking on zonal wave number.
 !        L. Isaksen 96-02-20 Adapted for Message Passing
 !        L. Isaksen 96-12-12 Merge Message Passing and SH-memory
+!        E. Holm    : 97-08-20 Call to trmtos/trstom includes ozone
 !     ------------------------------------------------------------------
 #endif
 
@@ -111,7 +112,7 @@
 
           IF (LIMPF) THEN
             ITYPE=1
-            I3DF=2+1
+            I3DF=3+1
           ELSE
             ITYPE=4
             I3DF=1+1
@@ -120,8 +121,8 @@
           IBUFLEN=MAX((I3DF*NFLSUR+NPSP)*NSPEC2,(I3DF*NFLEVG+1)*
      &      ISPEC2V)
 
-          CALL TRMTOS(SPVOR,SPDIV,SPT,ZDUM,SPSP,
-     &                ZSPVORG,ZSPDIVG,ZSPTG,ZDUMG,ZSPSPG,
+          CALL TRMTOS(SPVOR,SPDIV,SPT,ZDUM,ZDUM,SPSP,
+     &                ZSPVORG,ZSPDIVG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,
      &                IBUFLEN,ITYPE,LLONEM)
 
           IF (LLONEM) THEN
@@ -153,9 +154,9 @@
 
 !         Transpose spectral data back to level structure
 
-          CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZDUMG,ZSPSPG,
-     &                SPVOR,SPDIV,SPT,ZDUM,SPSP,IBUFLEN,ITYPE,LLONEM,
-     &                .FALSE.)
+          CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,
+     &                SPVOR,SPDIV,SPT,ZDUM,ZDUM,SPSP,IBUFLEN,ITYPE,
+     &                LLONEM,.FALSE.)
 
         ELSE
           DO

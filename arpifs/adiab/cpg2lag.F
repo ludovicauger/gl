@@ -86,6 +86,8 @@
 !      Modified 96-04-04 by L.Isaksen (Adapted for Message Passing)
 !      Modified 97-06-20 by K. YESSAD (bug correction)
 !      Modified 97-05-14 by C.Temperton (NWLAG=3, NVLAG=3 options added)
+!      Modified 98-01-19 by C.Temperton (L2TLFF option in 2TL SL scheme)
+!      Modified 98-03-04 by C.Temperton (LSETTLS option in 2TL SL scheme)
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -138,6 +140,14 @@
       ISLB2U1 = ISLBUF2
       ISLB2V1 = ISLB2U1 + 1
       ISLB2SP1= ISLB2V1 + 1
+!   The next two are added to allow the L2TLFF option:
+!   (call to LADINE is also changed)
+      ISLB2USI= ISLB2SP1 + 1
+      ISLB2VSI= ISLB2USI + 1
+!   The next two are added to allow the LSETTLS option:
+!   (call to LADINE is also changed)
+      ISLB2URL= ISLB2VSI + 1
+      ISLB2VRL= ISLB2URL + 1
       IF (LSLAG) THEN
         IPCT=NLATPBF(KGL1)
         IB1 = MFINDBUF(IPCT,NBFPSL1,NSLB1)
@@ -166,8 +176,6 @@
 !          to avoid false warning of 'out of bounds' when calling LADINE.
           ISLBUF1D=1
         ENDIF
-        IURL = ISLB1UR0
-        IVRL = ISLB1VR0
       ENDIF
 
 !*       1.4   BUFFER POINTER
@@ -194,11 +202,11 @@
      &   ,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,PGNORDL
      &   ,PGNORDM,POROG,PRINDX,PRINDY
      &   ,PB1(1,ISLB1UR0,1),PB1(1,ISLB1VR0,1)
-     &   ,PB1(1,IURL,IB1)  ,PB1(1,IVRL,IB1)
+     &   ,PB2(1,ISLB2URL,IB2)  ,PB2(1,ISLB2VRL,IB2)
      &   ,PB1(1,ISLB1U0,1) ,PB1(1,ISLB1V0,1),PB1(1,ISLB1SP0,1)
      &   ,PB1(1,ISLB1U9,1) ,PB1(1,ISLB1V9,1),PB1(1,ISLB1SP9,1)
      &   ,PB1(1,ISLBUF1D,1),PB2(1,ISLB2U1,IB2),PB2(1,ISLB2V1,IB2)
-     &   ,PB2(1,ISLB2SP1,IB2))
+     &   ,PB2(1,ISLB2SP1,IB2),PB2(1,ISLB2USI,IB2),PB2(1,ISLB2VSI,IB2))
 
       ENDIF
 

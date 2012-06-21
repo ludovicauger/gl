@@ -46,24 +46,25 @@
 !        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
 !        Modified by A. Horanyi: 95-07-20 for ALADIN
 !        M. Hamrud  :  95-10-01 - Interface block for SUSPEC
-
-!        M. Hamrud  :  95-10-01 - Interface block for SUSPEC
 !        F. Rabier  :  96-10-01 - No overwriting of SPA3 by INIT files (L801TL)
 !        Modified by R. EL Khatib : 97-08-21 N1ISP, N1MASS, N1XFU and N1RES 
 !                                   + prints 
+!        Modified by R. EL Khatib : 98-04-02 Cleanup arguments to SUSPEC
+!        E. Holm    :  97-12-01 - Call to SUSPEC changed (incl. ozone)
+!        M.Hamrud   :  98-03-08 - Remove call to SUCNTVVA
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-      USE YOMCT0   , ONLY : NCONF    ,LCRAYPVP ,LSIMOB   ,LELAM
+      USE YOMCT0   , ONLY : NCONF    ,LCRAYPVP ,LSIMOB
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCT1   , ONLY : NTRAJE   ,N1POS    ,N1HIS    ,N1GDI    ,
      &            N1SDI    ,N1DHP    ,N1ISP    ,N1RES    ,N1XFU    ,
      &            N1MASS   ,N1DHFG   ,N1DHFZ   ,N1DHFD   ,N1CFU    ,
      &            LRFILAF
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
-     &            SPW      ,SPS      ,SPSPD    ,SPSVD    ,SPSV     ,
-     &            SPSP     ,SPOR
+     &            SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,
+     &            SPSV     ,SPSP     ,SPOR
       USE YEMSP    , ONLY : SPUB     ,SPVB
       USE YOMLDDH  , ONLY : LSDDH    ,LHDPR    ,LHDEFG   ,LHDEFZ   ,
      &            LHDEFD
@@ -77,39 +78,32 @@
 #include "sugridf.h"
       END INTERFACE
 
-      REAL :: ZSPUB(1:NFLEVG), ZSPVB(1:NFLEVG)
-
 !      -----------------------------------------------------------------
 
 !*       1.    Initialize control variable (first step of the descent)
 !              -------------------------------------------------------
 
-      IF(  NCONF/100.EQ.1.OR.NCONF/100.EQ.3.OR.NCONF/100.EQ.4
-     & .OR.NCONF/100.EQ.5.OR.NCONF/100.EQ.6.OR.NCONF/100.EQ.8)THEN
-        IF(.NOT.LSIMOB)    THEN
+      ICONF=NCONF/100
+      IF(ANY(SPREAD(ICONF,1,6).EQ.(/1,3,4,5,6,8/))) THEN
+
+        IF(.NOT.LSIMOB)    THEN  ! REAL observations
+
           IF(NCONF.NE.131) THEN
             CALL SUINIF(0)
           ENDIF
-          CALL SUCNTVVA
+          CALL SUVAZX(NULOUT)
+
         ELSE
           CALL SUVAZX(NULOUT)
           LLINOR=.TRUE.
           IF (.NOT.L801TL) THEN
-            IF(LELAM)THEN
-              LLFIRST=.TRUE.
-              LLSPOR=.FALSE.
-            ENDIF 
-            CALL SUSPEC(LLFIRST,0,SPVOR,SPDIV,SPT,SPQ,SPW,SPS,SPSV,SPSP
-     &       ,SPOR,SPSPD,SPSVD,ZSPUB,ZSPVB,LLINOR,LLSPOR)
+            LLFIRST=.TRUE.
+            CALL SUSPEC(LLFIRST,0,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,
+     &                  SPSPD,SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,
+     &                  LLSPOR)
             LLINOR=.FALSE.
             IF(.NOT.LLSPOR) THEN
               CALL SUGRIDF(LLFIRST,0,SPOR,LLINOR,LLSPOR)
-            ENDIF
-            IF (LELAM) THEN
-              DO JLEV = 1, NFLEVG
-                SPUB(JLEV) = ZSPUB(JLEV)
-                SPVB(JLEV) = ZSPVB(JLEV)
-              ENDDO
             ENDIF
           ENDIF
         ENDIF

@@ -12,13 +12,13 @@
      &            NFILTM   ,NVMODPP  ,RTACUMT  ,LNMIDB   ,LEXTIDE  ,
      &            LTIDEDG  ,LTIDCEP  ,LTIDEME  ,LRPIMP   ,LSPNDG   ,
      &            LRSPSL   ,LICONV   ,LEULNMI  ,LASSI
-      USE YOMLUN   , ONLY : NULOUT   ,NULERR
-      USE YOMCT0   , ONLY : NCONF    ,NSTART   ,LSLAG    ,LTWOTL   ,
-     &            LFPOS    ,LTRAJ
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC    ,LSLAG    ,
+     &            LTWOTL   ,LFPOS    ,LTRAJ
       USE YOMCT1   , ONLY : N1SDI
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
       USE YOMJG    , ONLY : LFGNMI
-      USE YOMMP    , ONLY : MYSETA   ,NPROCM   ,NUMVMO   ,NPSP
+      USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NPROCM   ,NUMVMO   ,NPSP
 
 #ifdef DOC
 
@@ -51,6 +51,7 @@
 !                 SUALLTT- ALLOCATE SPACE FOR SPECTRAL TENDENCIES
 !                 SUUNLTT- DESALLOCATE SPACE FOR SPECTRAL TENDENCIES
 !                 RDPINMI- READ HELP ARRAYS FOR IMPLICIT NMI
+!                 USER_CLOCK- timing
 
 !     REFERENCE.
 !     ----------
@@ -95,9 +96,15 @@
 !        C. Temperton   : 96-01-09 : LASSI (adiabatic NMI at small scales
 !                                    only)
 !        J.N. Thepaut   : 95-12-21 : exclusion of physical tendencies in nmi of increments.
+!        D.Dent         : 97-10-03 : Changed SECOND to USER_CLOCK
 !******************************************************************************************
 #endif
       IMPLICIT LOGICAL(L)
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
 !*******************************************************
 !**  ARRAYS ON THE T"NTMAX" OF THE TRANSFORMED SPHERE **
 !*******************************************************
@@ -113,6 +120,8 @@
       CHARACTER*39 CLMARK,CLTIME
       CHARACTER*10 CLTIMEOD
 
+      IOMASTER=MIN(NPROC,1)
+      LLPRINT=MYPROC.EQ.IOMASTER
 !     ------------------------------------------------------------------
 
 !*       0.    PREAMBLE.
@@ -148,15 +157,17 @@
 
 !*    0.2    DIAGNOSTICS.
 
-      WRITE(NULOUT,'('' NON LINEAR 3-D NORMAL MODE INITIALIZATION'')')
-      IF (LRPIMP) THEN
-        IF (NLEX.EQ.0) THEN
-          WRITE(NULOUT,'('' PURE IMPLICIT SCHEME  '')')
+      IF (LLPRINT) THEN
+        WRITE(NULOUT,'('' NON LINEAR 3-D NORMAL MODE INITIALIZATION'')')
+        IF (LRPIMP) THEN
+          IF (NLEX.EQ.0) THEN
+            WRITE(NULOUT,'('' PURE IMPLICIT SCHEME  '')')
+          ELSE
+            WRITE(NULOUT,'('' MIXED (EXPL.-IMPL.) SCHEME  '')')
+          ENDIF
         ELSE
-          WRITE(NULOUT,'('' MIXED (EXPL.-IMPL.) SCHEME  '')')
+          WRITE(NULOUT,'('' PURE EXPLICIT SCHEME  '')')
         ENDIF
-      ELSE
-        WRITE(NULOUT,'('' PURE EXPLICIT SCHEME  '')')
       ENDIF
       IF (N1SDI.EQ.1.AND.LSPNDG) THEN
         WRITE(NULOUT,
@@ -201,7 +212,7 @@
 
       ITERATION_LOOP: DO JITER=1,ITERMAX
 
-        ZT1=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZT1)
 
 !       If LLRSPSL=.TRUE., Ps is not updated
 !       LLRSPSL must be .FALSE. at the last iteration
@@ -243,9 +254,9 @@
         NSTEP= NSTART-NITNMI-1+JITER
         NSPLI= 1
         IF ((LNMIDB.AND.LTIDEME.AND.LTIDEDG) .OR. LSLAG) THEN
-          CALL UPDTIM(0,RTACUMT,RTACUMT)
+          CALL UPDTIM(0,RTACUMT,RTACUMT,.FALSE.)
         ELSE
-          CALL UPDTIM(0,TSTEP,TSTEP)
+          CALL UPDTIM(0,TSTEP,TSTEP,.FALSE.)
         ENDIF
 
 ! Allocate space for spectral tendencies
@@ -386,7 +397,8 @@
 
 ! Diagnostics if required
 
-          WRITE(NULOUT,'('' NON-LINEAR NMI, ITERATION='',I2)') JITER
+          IF (LLPRINT) 
+     &    WRITE(NULOUT,'('' NON-LINEAR NMI, ITERATION='',I2)') JITER
           IF (N1SDI.EQ.1.AND.LSPNDG) THEN
             WRITE(NULOUT,FMT='('' SPECTRUM DIAGNOSTICS AFTER'',
      &      I2,'' NMI ITERATION(S)'')') JITER
@@ -397,10 +409,11 @@
 
 !         Fields are not modified
 
-          WRITE(NULOUT,'('' DUMMY NMI ITERATION='',I2)') JITER
+          IF (LLPRINT) 
+     &    WRITE(NULOUT,'('' DUMMY NMI ITERATION='',I2)') JITER
         ENDIF
 
-        ZT2=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZT2)
         CALL DATE_AND_TIME(TIME=CLTIMEOD)
         WRITE (UNIT=CLTIME,FMT=997)
      &      CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6),ZT2-ZT1
@@ -409,8 +422,8 @@
         ELSE
           WRITE (UNIT=CLMARK,FMT=999)
         ENDIF
-        WRITE(NULERR,*) CLTIME
-        WRITE(NULERR,*) CLMARK
+        WRITE(NULOUT,*) CLTIME
+        WRITE(NULOUT,*) CLMARK
 
 !     ** END OF MAIN LOOP OVER ITERATIONS **
 
@@ -421,7 +434,7 @@
 !*       5.    TIDY UP.
 !              --------
 
-      CALL UPDTIM(0,TDT,TSTEP)
+      CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
 
 !*    5.1   RESET SEMI-LAGRANGIAN SWITCH.
 

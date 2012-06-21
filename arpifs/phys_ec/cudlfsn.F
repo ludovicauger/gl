@@ -104,7 +104,7 @@
       USE YOMCST   , ONLY : RCPD     ,RETV     ,RLVTT    ,RLSTT    ,RTT
       USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
      &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
       USE YOECUMF  , ONLY : RMFDEPS  ,LMFDD    ,LMFDUDV
       USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 
@@ -149,7 +149,8 @@
         ZHSMIN(JL)=1.E8
       ENDDO
 
-      IF(.NOT.LMFDD) GO TO 300
+!orig IF(.NOT.LMFDD) GO TO 300
+      IF(LMFDD) THEN
 
 
 !----------------------------------------------------------------------
@@ -187,7 +188,7 @@
      &       ZOELHM             *PQSEN(JL,JK)
           ELSE
             ZHSK=RCPD*PTEN(JL,JK)+PGEO(JL,JK)+
-     &       FOELHM(PTEN(JL,JK))*PQSEN(JL,JK)
+     &       FOELHMCU(PTEN(JL,JK))*PQSEN(JL,JK)
           ENDIF
           IF(ZHSK.LT.ZHSMIN(JL)) THEN
             ZHSMIN(JL)=ZHSK
@@ -215,6 +216,7 @@
             IS=IS+1
           ENDIF
         ENDDO
+!orig   IF(IS.EQ.0) GO TO 290
         IF(IS.EQ.0) CYCLE
 
         IK=JK
@@ -262,9 +264,11 @@
           ENDDO
         ENDIF
 
+! 290   continue
       ENDDO
 
- 300  CONTINUE
+!300  CONTINUE
+      END IF
 
       RETURN
       END SUBROUTINE CUDLFSN

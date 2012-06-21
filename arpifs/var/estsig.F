@@ -18,7 +18,7 @@
 !   ----------
 
 !      MIO routines  INQGRIB   READGRIB   COMMFCE1    COMMFCE2
-!      SUHIFCE       SPEREESM  SC2RDG     SC2WRG      GPPRE
+!      SUHIFCE       SPEREEDM  SC2RDG     SC2WRG      GPPRE
 !      SUVIFCE
 
 !   Reference.
@@ -36,6 +36,7 @@
 !      L. Isaksen 96-05-05 Adapted for Message Passing
 !      M. Fisher  96-07-11 Modified error growth model for Q
 !      M. Fisher  96-10-08 Spatially varying asymptotic std deviations
+!      E. Holm    98-01-12 Included ozone
 
 !-----------------------------------------------------------------------
 
@@ -51,14 +52,15 @@
       USE YOMVAR   , ONLY : NOANEF   ,NIOANE   ,NPCKFANE ,NEXPBANE ,
      &            NFGFCLEN ,LIOANE
       USE YOMJG    , ONLY : LIOFCE   ,LFACHRO  ,LCLMSFCE ,NFCEMVO  ,
-     &            NFCEMU   ,NFCEMZ   ,NFCEMQ   ,NFCEMT   ,FCEMN    ,
-     &            NIOFCE   ,NOFCEF   ,NPCKFFCE ,NEXPBFCE ,FCEMNP
+     &            NFCEMU   ,NFCEMZ   ,NFCEMQ   ,NFCEMT   ,NFCEMO3  ,
+     &            FCEMN    ,NIOFCE   ,NOFCEF   ,NPCKFFCE ,NEXPBFCE ,
+     &            FCEMNP
       USE YOMDYN   , ONLY : NLOSP    ,SIPR
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
      &            NSLBR
       USE YOMANEB  , ONLY : NLENANEB ,NANEBU   ,NANEBV   ,NANEBZ   ,
-     &            NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBSP  ,NANEVARS ,
-     &            ANEBUF   ,NSTAANEB
+     &            NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,
+     &            NANEVARS ,ANEBUF   ,NSTAANEB
       USE YOMFCEB  , ONLY : NLENFCEB ,NFCEBQ   ,FCEBUF   ,NSTAFCEB
       USE YOMLUN   , ONLY : NULOUT
       USE YOMMP    , ONLY : MYPROC
@@ -105,6 +107,7 @@
       icodes(1+ NANEBQ /NFLEVG) = 133
       icodes(1+ NANEBT /NFLEVG) = 130
       icodes(1+ NANEBVO/NFLEVG) = 138
+      icodes(1+ NANEBO3/NFLEVG) = 203
       if (NLOSP.eq.0) then
         icodes(1+ NANEBSP/NFLEVG)=152
       else
@@ -139,14 +142,10 @@
           CALL INQGRIB(CLIMFILE,IDATE,ITIME,INROWS,ILONE,ZLON0E,ZLATE,
      &                 INVARS,IFIELDS,ILEVTYP,INLEVS,ZA,ZB)
 
-          CALL COMMFCE1(IDATE,ITIME,INROWS,INVARS,ILEVTYP,ILONE,IFIELDS,
-     &                  INLEVS,ZLON0E,ZLATE,ZA,ZB,JPMAXLAT,JPMAXVAR,
-     &                  JPMAXLEV)
-        ELSE
-          CALL COMMFCE1(IDATE,ITIME,INROWS,INVARS,ILEVTYP,ILONE,IFIELDS,
-     &                  INLEVS,ZLON0E,ZLATE,ZA,ZB,JPMAXLAT,JPMAXVAR,
-     &                  JPMAXLEV)
         ENDIF
+        CALL COMMFCE1(IDATE,ITIME,INROWS,INVARS,ILEVTYP,ILONE,IFIELDS,
+     &                INLEVS,ZLON0E,ZLATE,ZA,ZB,JPMAXLAT,JPMAXVAR,
+     &                JPMAXLEV)
 
         INPTE = SUM(ILONE(1:INROWS))
         INFLDS = SUM(INLEVS(1:INVARS))
@@ -155,10 +154,8 @@
 
         IF (MYPROC.EQ.IOMASTER) THEN
           CALL READGRIB(CLIMFILE,INVARS,IFIELDS,INLEVS,ZA,ZB,ZEGRID)
-          CALL COMMFCE2(ZEGRID,INPTE,INFLDS)
-        ELSE
-          CALL COMMFCE2(ZEGRID,INPTE,INFLDS)
         ENDIF
+        CALL COMMFCE2(ZEGRID,INPTE,INFLDS)
 
 !---   Increase climatological errors in the tropics
 
@@ -235,20 +232,21 @@
           istc=1
           iendc=min(NPROMA,NGPTOT-jkglo+1)
           call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
-     &                 NLENANEB,NSTAANEB(ipct)+(jkglo-1)*NOANEF,
-     &                 LIOANE,istc,iendc,NPCKFANE,NEXPBANE,zane)
+     &                 NLENANEB,NSTAANEB(ipct),jkglo,LIOANE,
+     &                 istc,iendc,NPCKFANE,NEXPBANE,zane)
           istc=1
           iendc=min(NPROMA,NGPTOT-jkglo+1)
           call SC2RDG (NPROMA,ipct,NOFCEF,NIOFCE,NDGSA,FCEBUF,
-     &                 NLENFCEB,NSTAFCEB(ipct)+(jkglo-1)*NOFCEF,
-     &                 LIOFCE,istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
+     &                 NLENFCEB,NSTAFCEB(ipct),jkglo,LIOFCE,
+     &                 istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
 
           MESSP_VAR_LOOP : do jvar=1,NANEVARS-1
             ioff = (jvar-1)*NFLEVG
 
             if (ioff.ne.NANEBU .and. ioff.ne.NANEBV .and.
      &          ioff.ne.NANEBZ .and. ioff.ne.NANEBQ .and.
-     &          ioff.ne.NANEBT .and. ioff.ne.NANEBVO) then
+     &          ioff.ne.NANEBT .and. ioff.ne.NANEBVO.and.
+     &          ioff.ne.NANEBO3) then
               write (NULOUT,*) 'ERROR: ioff.eq.',ioff,' in estsig'
               call ABOR1 ('ESTSIG: unrecognized ioff')
             endif
@@ -324,6 +322,8 @@
                   zvalm(ISTC:IENDC,jlev) = zlimfac*FCEMN(jlev,NFCEMT)
                 else if (ioff.eq.NANEBVO) then
                   zvalm(ISTC:IENDC,jlev) = zlimfac*FCEMN(jlev,NFCEMVO)
+                else if (ioff.eq.NANEBO3) then
+                  zvalm(ISTC:IENDC,jlev) = zlimfac*FCEMN(jlev,NFCEMO3)
                 endif
               ENDDO
             ENDIF
@@ -341,6 +341,8 @@
                   zsigmod = zmodfac * FCEMN(jlev,NFCEMT)
                 else if (ioff.eq.NANEBVO) then
                   zsigmod = zmodfac * FCEMN(jlev,NFCEMVO)
+                else if (ioff.eq.NANEBO3) then
+                  zsigmod = zmodfac * FCEMN(jlev,NFCEMO3)
                 endif
 
                 zsiglim = zvalm(jk,jlev)
@@ -388,7 +390,7 @@
             zane(jk,1+NANEBSP) = zsd*zsd
           enddo
           call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
-     &                 NLENANEB,NSTAANEB(ipct)+(jkglo-1)*NOANEF,LIOANE,
+     &                 NLENANEB,NSTAANEB(ipct),jkglo,LIOANE,
      &                 istc,iendc,NPCKFANE,NEXPBANE,zane)
         enddo MESSP_LOOP
 
@@ -405,7 +407,7 @@
             istc    = NCIST(istrow)
             iendc   = NCIEND(iendrow)
             call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
-     &                   NLENANEB,NSTAANEB(ipct),LIOANE,
+     &                   NLENANEB,NSTAANEB(ipct),1,LIOANE,
      &                   istc,iendc,NPCKFANE,NEXPBANE,zane)
             istrow  = max(1,NSLBCT(1,jjpct))
             iendrow = min(NDGL,NSLBCT(2,jjpct))
@@ -413,7 +415,7 @@
             istc    = NCIST(istrow)
             iendc   = NCIEND(iendrow)
             call SC2RDG (NPROMA,ipct,NOFCEF,NIOFCE,NDGSA,FCEBUF,
-     &                   NLENFCEB,NSTAFCEB(ipct),LIOFCE,
+     &                   NLENFCEB,NSTAFCEB(ipct),1,LIOFCE,
      &                   istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
 
             SHMEM_VAR_LOOP : do jvar=1,NANEVARS-1
@@ -421,7 +423,8 @@
 
               if (ioff.ne.NANEBU .and. ioff.ne.NANEBV .and.
      &            ioff.ne.NANEBZ .and. ioff.ne.NANEBQ .and.
-     &            ioff.ne.NANEBT .and. ioff.ne.NANEBVO) then
+     &            ioff.ne.NANEBT .and. ioff.ne.NANEBVO.and.
+     &            ioff.ne.NANEBO3) then
                 write (NULOUT,*) 'ERROR: ioff.eq.',ioff,' in estsig'
                 call ABOR1 ('ESTSIG: unrecognized ioff')
               endif
@@ -497,6 +500,8 @@
                       zvalm(:,jlev) = zlimfac*FCEMN(jlev,NFCEMT)
                     else if (ioff.eq.NANEBVO) then
                       zvalm(:,jlev) = zlimfac*FCEMN(jlev,NFCEMVO)
+                    else if (ioff.eq.NANEBO3) then
+                      zvalm(:,jlev) = zlimfac*FCEMN(jlev,NFCEMO3)
                     endif
                   ENDDO
                 ENDIF
@@ -515,6 +520,8 @@
                       zsigmod = zmodfac * FCEMN(jlev,NFCEMT)
                     else if (ioff.eq.NANEBVO) then
                       zsigmod = zmodfac * FCEMN(jlev,NFCEMVO)
+                    else if (ioff.eq.NANEBO3) then
+                      zsigmod = zmodfac * FCEMN(jlev,NFCEMO3)
                     endif
 
                     zsiglim = zvalm(irof,jlev)
@@ -576,7 +583,7 @@
             enddo
 
             call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
-     &                   NLENANEB,NSTAANEB(ipct),LIOANE,
+     &                   NLENANEB,NSTAANEB(ipct),1,LIOANE,
      &                   istc,iendc,NPCKFANE,NEXPBANE,zane)
           endif
         enddo SHMEM_LOOP

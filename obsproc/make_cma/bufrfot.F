@@ -68,7 +68,8 @@
 
 
       USE COMBUFR  , ONLY : NBUFRLN  ,NPSUP    ,NPSEC0   ,NPSEC1   ,
-     &            NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM
+     &            NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,
+     &            LBFCFAIL
       USE COMBUFRN , ONLY : NBDESCR
       USE COMBUFRC , ONLY : CBNAMES  ,CBUNITS
       USE YOMBOCTP , ONLY : NBOTLSUR
@@ -137,8 +138,12 @@
 !*          1.1.3       PRINT
 
         IF(LDPRINT)                                            THEN
-          WRITE(NOUT,'(''0ERROR IN SUBROUTINE BUFRFOT'')')
-          WRITE(NOUT,'('' OBSERVATION DOES NOT HAVE''
+          IF(LBFCFAIL)       THEN
+            WRITE(NOUT,'(''0ERROR IN SUBROUTINE BUFRFOT'')')
+          ELSE
+            WRITE(NOUT,'(''0WARNING IN SUBROUTINE BUFRFOT'')')
+          ENDIF
+          WRITE(NOUT,'('' OBSERVATION DOES NOT HAVE'',
      &     '' EXPECTED FORMAT'')')
           WRITE(NOUT,'('' BUFR OBS. TYPE: '',I10)') KBOBTYP
           WRITE(NOUT,'('' BUFR CODE TYPE: '',I10)') KBCDTYP
@@ -152,10 +157,12 @@
           WRITE(NOUT,'('' BUFR DES.    : '',I10)') KTDEXP (J)
           WRITE(NOUT,'('' EXPECTED DES.: '',I10)')
      &     NBDESCR(J,KBCDSQNO,KBOTSQNO)
-          CALL PRTBUFR(1,1,
-     &     KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY,
-     &     KTDLST,KTDLEN,KTDEXP,KTDEXL,
-     &     PVALUES,CDNAMES,CDUNITS,CDVALS,KDIM1,KDIM2)
+          IF(LBFCFAIL)       THEN
+            CALL PRTBUFR(1,1,
+     &       KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY,
+     &       KTDLST,KTDLEN,KTDEXP,KTDEXL,
+     &       PVALUES,CDNAMES,CDUNITS,CDVALS,KDIM1,KDIM2)
+          ENDIF
 !     ELSE
 !        WRITE(NOUT,'(''0WARNING IN SUBROUTINE BUFRFOT'')')
 !        WRITE(NOUT,'('' OBSERVATION DOES NOT HAVE''

@@ -1,6 +1,7 @@
       MODULE YEMGT3B
 
       IMPLICIT NONE
+      SAVE
 
 ! ------------------------------------------------------
 !   GT3BUF (NLENGT3B) : Buffer for lateral boundary fields.

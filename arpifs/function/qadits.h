@@ -1,78 +1,83 @@
-C****-------------------------------------------------------------------
-C**** CD QADITS : 1) CALCUL DE LA DISTANCE SUR LA SPHERE ENTRE DEUX
-C**** ---------      POINTS P1 ET P2 (ARC DE GRAND CERCLE OU RUSTIQUE)
-C****             2) CALCUL DES ANGLES BETA1 ET BETA2 EXISTANT EN P1 ET
-C****                P2 ENTRE DIRECTION EST ET ARC DE GRAND CERCLE ORIENTE
-C****                DE P1 A P2. 
-C****                 (fin des calculs dans FUNCTIONS :
-C****                          CACO1T CASI1T CACO2T CASI2T).
-C****
-C****          REMARQUE: ON A BESOIN DU COMDECK YOMCST (pour RA)
-C****-------------------------------------------------------------------
-C**** AUTEUR : YD 08/89  MCP 12/90,04/91  PB 03/91,09/91  VC 09/94  FT 06/95
-C****-------------------------------------------------------------------
-C 1. DISTANCE ENTRE 2 POINTS (ARC DE GRAND CERCLE):
-C    ==============================================
-C 1.1 COSINUS ET ABS(SINUS) DE L'ANGLE AU CENTRE ENTRE P1 ET P2
-C     ------------------------------------------------------------------
-      CACOSJ(PLA1,PLA2,PCOLO) = MIN ( MAX ( -1. ,
-     s                          0.5 * ( COS(PLA2-PLA1) * (PCOLO+1.)
-     s                                + COS(PLA2+PLA1) * (PCOLO-1.) )
-     s                          ) , 1. )
-      CACOSI(PLA1,PLO1,PLA2,PLO2) = CACOSJ(PLA1,PLA2,COS(PLO2-PLO1))
-C
+!****-------------------------------------------------------------------
+!**** CD QADITS : 1) CALCUL DE LA DISTANCE SUR LA SPHERE ENTRE DEUX
+!**** ---------      POINTS P1 ET P2 (ARC DE GRAND CERCLE OU RUSTIQUE)
+!****             2) CALCUL DES ANGLES BETA1 ET BETA2 EXISTANT EN P1 ET
+!****                P2 ENTRE DIRECTION EST ET ARC DE GRAND CERCLE ORIENTE
+!****                DE P1 A P2. 
+!****                 (fin des calculs dans FUNCTIONS :
+!****                          CACO1T CASI1T CACO2T CASI2T).
+!****
+!****          REMARQUE: ON A BESOIN DU COMDECK YOMCST (pour RA)
+!****-------------------------------------------------------------------
+!**** AUTEUR : YD 08/89  MCP 12/90,04/91  PB 03/91,09/91  VC 09/94  FT 06/95
+!****-------------------------------------------------------------------
+! 1. DISTANCE ENTRE 2 POINTS (ARC DE GRAND CERCLE):
+!    ==============================================
+! 1.1 COSINUS ET ABS(SINUS) DE L'ANGLE AU CENTRE ENTRE P1 ET P2
+!     ------------------------------------------------------------------
+      REAL CACOSJ,CACOSI,CASINV,CASINU
+      REAL PLAX,PLAY,PCOLO,PLOX,PLOY,PCOSI
+      CACOSJ(PLAX,PLAY,PCOLO) = MIN ( MAX ( -1. ,
+     &                          0.5 * ( COS(PLAY-PLAX) * (PCOLO+1.)
+     &                                + COS(PLAY+PLAX) * (PCOLO-1.) )
+     &                          ) , 1. )
+      CACOSI(PLAX,PLOX,PLAY,PLOY) = CACOSJ(PLAX,PLAY,COS(PLOY-PLOX))
+
       CASINV(PCOSI) = MAX ( SQRT (1. - PCOSI*PCOSI) , 1.E-11 )
-      CASINU(PLA1,PLO1,PLA2,PLO2) =
-     s                   CASINV ( CACOSJ (PLA1,PLA2,COS(PLO2-PLO1)) )
-C
-C 1.2 DISTANCE ENTRE 2 PTS (LONGUEUR ARC GD CERCLE)
-C     ------------------------------------------------------------------
-cc    CADITS(PLA1,PLO1,PLA2,PLO2) =
-cc   s               RA * ACOS ( CACOSJ (PLA1,PLA2,COS(PLO2-PLO1)) )
-      CADIT2(PLA1,PLO1,PLA2,PLO2) =
-     s      RA**2 * ( 1. - ( CACOSJ (PLA1,PLA2,COS(PLO2-PLO1)) )**2 )
-C
-C 1.3 DISTANCE ENTRE 2 PTS (RUSTIQUE: UTILISABLE POUR DLA ET DLO PETITS)
-C     ------------------------------------------------------------------
-cc    CADITR(PLA1,PLA2,PDLO) = RA * SQRT ( (PLA1-PLA2)*(PLA1-PLA2) +
-cc   s                               .5*PDLO*PDLO*(1.+COS(PLA1+PLA2)) )
-C ----------------------------------------------------------------------
-C 2. ANGLES BETA1 ET BETA2.
-C    ======================
-C 2.1 COSINUS ET SINUS DE L'ANGLE BETA1
-C     ---------------------------------
+      CASINU(PLAX,PLOX,PLAY,PLOY) =
+     &                   CASINV ( CACOSJ (PLAX,PLAY,COS(PLOY-PLOX)) )
+
+! 1.2 DISTANCE ENTRE 2 PTS (LONGUEUR ARC GD CERCLE)
+!     ------------------------------------------------------------------
+!c    CADITS(PLAX,PLOX,PLAY,PLOY) =
+!c   s               RA * ACOS ( CACOSJ (PLAX,PLAY,COS(PLOY-PLOX)) )
+      REAL CADIT2
+      CADIT2(PLAX,PLOX,PLAY,PLOY) =
+     &      RA**2 * ( 1. - ( CACOSJ (PLAX,PLAY,COS(PLOY-PLOX)) )**2 )
+
+! 1.3 DISTANCE ENTRE 2 PTS (RUSTIQUE: UTILISABLE POUR DLA ET DLO PETITS)
+!     ------------------------------------------------------------------
+!c    CADITR(PLAX,PLAY,PDLO) = RA * SQRT ( (PLAX-PLAY)*(PLAX-PLAY) +
+!c   s                               .5*PDLO*PDLO*(1.+COS(PLAX+PLAY)) )
+! ----------------------------------------------------------------------
+! 2. ANGLES BETA1 ET BETA2.
+!    ======================
+! 2.1 COSINUS ET SINUS DE L'ANGLE BETA1
+!     ---------------------------------
+      REAL CACON,CASI1N,PLA,PSILO
       CACON(PLA,PSILO) = COS(PLA) * PSILO
-      CASI1N(PLA1,PLA2,PCOLO) = 0.5 * (SIN(PLA2-PLA1)*(1.+PCOLO)
-     s                               + SIN(PLA2+PLA1)*(1.-PCOLO))
-c fonctions mises en FUNCTION (f90 - cy13r6 - 06/95), puis (cy14 - 08/95)
-c integrees dans le code (CATRMA et CACOVA) pour en diminuer le cout :
-c     CACO1T(PLA1,PLO1,PLA2,PLO2,PSINUS) = MERGE
-c    s    ( CACON(PLA2,SIN(PLO2-PLO1))/PSINUS , 1. , PSINUS.GE.1.E-10 )
-c     CASI1T(PLA1,PLO1,PLA2,PLO2,PSINUS) = MERGE
-c    s ( CASI1N(PLA1,PLA2,COS(PLO2-PLO1))/PSINUS ,
-c    s    0. , PSINUS.GE.1.E-10 )
-c fonctions non reconstruites (f90) car inutilisees :
-cc    CACO1S(PLA1,PLO1,PLA2,PLO2) = CACO1T(PLA1,PLO1,PLA2,PLO2,
-cc   s                              CASINU(PLA1,PLO1,PLA2,PLO2))
-cc    CASI1S(PLA1,PLO1,PLA2,PLO2) = CASI1T(PLA1,PLO1,PLA2,PLO2,
-cc   s                              CASINU(PLA1,PLO1,PLA2,PLO2))
-C
-C COSINUS ET SINUS DE L'ANGLE BETA2
-C ---------------------------------
-      CASI2N(PLA1,PLA2,PCOLO) = 0.5 * (SIN(PLA2-PLA1)*(PCOLO+1.)
-     s                               + SIN(PLA2+PLA1)*(PCOLO-1.))
-c fonctions mises en FUNCTION (f90 - cy13r6 - 06/95), puis (cy14 - 08/95)
-c integrees dans le code (CATRMA et CACOVA) pour en diminuer le cout :
-c     CACO2T(PLA1,PLO1,PLA2,PLO2,PSINUS) = MERGE
-c    s    ( CACON(PLA1,SIN(PLO2-PLO1))/PSINUS , 1. , PSINUS.GE.1.E-10 )
-c     CASI2T(PLA1,PLO1,PLA2,PLO2,PSINUS) = MERGE
-c    s ( CASI2N(PLA1,PLA2,COS(PLO2-PLO1))/PSINUS ,
-c    s    0. , PSINUS.GE.1.E-10 )
-c fonctions non reconstruites (f90) car inutilisees :
-cc    CACO2S(PLA1,PLO1,PLA2,PLO2) = CACO2T(PLA1,PLO1,PLA2,PLO2,
-cc   s                              CASINU(PLA1,PLO1,PLA2,PLO2))
-cc    CASI2S(PLA1,PLO1,PLA2,PLO2) = CASI2T(PLA1,PLO1,PLA2,PLO2,
-cc   s                              CASINU(PLA1,PLO1,PLA2,PLO2))
-C                                                      *****************
-C                                                      * FIN DE QADITS *
-C****--------------------------------------------------*****************
+      CASI1N(PLAX,PLAY,PCOLO) = 0.5 * (SIN(PLAY-PLAX)*(1.+PCOLO)
+     &                               + SIN(PLAY+PLAX)*(1.-PCOLO))
+! fonctions mises en FUNCTION (f90 - cy13r6 - 06/95), puis (cy14 - 08/95)
+! integrees dans le code (CATRMA et CACOVA) pour en diminuer le cout :
+!     CACO1T(PLAX,PLOX,PLAY,PLOY,PSINUS) = MERGE
+!    s    ( CACON(PLAY,SIN(PLOY-PLOX))/PSINUS , 1. , PSINUS.GE.1.E-10 )
+!     CASI1T(PLAX,PLOX,PLAY,PLOY,PSINUS) = MERGE
+!    s ( CASI1N(PLAX,PLAY,COS(PLOY-PLOX))/PSINUS ,
+!    s    0. , PSINUS.GE.1.E-10 )
+! fonctions non reconstruites (f90) car inutilisees :
+!c    CACO1S(PLAX,PLOX,PLAY,PLOY) = CACO1T(PLAX,PLOX,PLAY,PLOY,
+!c   s                              CASINU(PLAX,PLOX,PLAY,PLOY))
+!c    CASI1S(PLAX,PLOX,PLAY,PLOY) = CASI1T(PLAX,PLOX,PLAY,PLOY,
+!c   s                              CASINU(PLAX,PLOX,PLAY,PLOY))
+
+! COSINUS ET SINUS DE L'ANGLE BETA2
+! ---------------------------------
+      REAL CASI2N 
+      CASI2N(PLAX,PLAY,PCOLO) = 0.5 * (SIN(PLAY-PLAX)*(PCOLO+1.)
+     &                               + SIN(PLAY+PLAX)*(PCOLO-1.))
+! fonctions mises en FUNCTION (f90 - cy13r6 - 06/95), puis (cy14 - 08/95)
+! integrees dans le code (CATRMA et CACOVA) pour en diminuer le cout :
+!     CACO2T(PLAX,PLOX,PLAY,PLOY,PSINUS) = MERGE
+!    s    ( CACON(PLAX,SIN(PLOY-PLOX))/PSINUS , 1. , PSINUS.GE.1.E-10 )
+!     CASI2T(PLAX,PLOX,PLAY,PLOY,PSINUS) = MERGE
+!    s ( CASI2N(PLAX,PLAY,COS(PLOY-PLOX))/PSINUS ,
+!    s    0. , PSINUS.GE.1.E-10 )
+! fonctions non reconstruites (f90) car inutilisees :
+!c    CACO2S(PLAX,PLOX,PLAY,PLOY) = CACO2T(PLAX,PLOX,PLAY,PLOY,
+!c   s                              CASINU(PLAX,PLOX,PLAY,PLOY))
+!c    CASI2S(PLAX,PLOX,PLAY,PLOY) = CASI2T(PLAX,PLOX,PLAY,PLOY,
+!c   s                              CASINU(PLAX,PLOX,PLAY,PLOY))
+!                                                      *****************
+!                                                      * FIN DE QADITS *
+!****--------------------------------------------------*****************

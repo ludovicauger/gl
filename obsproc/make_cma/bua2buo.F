@@ -45,11 +45,12 @@
 
       USE COMBUFR  , ONLY : NMXGIBUL ,NMXGRBUL ,NMXBR    ,NPBFLI   ,
      &            LOBUFMER
-      USE YOMCIOD  , ONLY : CLUNIT   ,CTEMPBF
+      USE YOMCIOD  , ONLY : CTEMPBF
       USE YOMIOD   , ONLY : LOBUFSIN ,NOUT     ,NTEMPBF  ,NIORQTYP ,
      &            NFILETYP
 
 #include "implic.h"
+      CHARACTER*14 CLUNIT
       REAL
      & PREPORT (NPBFLI  )
 

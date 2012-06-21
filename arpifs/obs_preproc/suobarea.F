@@ -1,4 +1,4 @@
-      SUBROUTINE SUOBAREA
+      SUBROUTINE SUOBAREA(KOBTOT,KOFFTOT)
 
 !**** *SUOBAREA* - Set up AREA in CMA-file
 
@@ -29,6 +29,8 @@
 !     E.Andersson 961017 : TOVS data usage managed through blacklist
 !     E.Andersson 970108 : Prepare for RTOVS
 !     E.Andersson 970214 : Additional SATOB sat id numbers
+!     Rose Munro  971126 : Modify to accomodate multiple satellite
+!                          series, id's and later subtypes
 !     JN.Thepaut  971113 : Setup for CANARI
 !     R.Randriamampianina: 970417 : 3DVAR ALADIN
 
@@ -41,21 +43,33 @@
      &            LCANARI
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCOCTP , ONLY : NSATOB   ,NSATEM   ,NSTMCD   ,NGTHR1   ,
-     &            NGTHR2   ,NSSMI
+     &                      NGTHR2   ,NGTHRB   ,NSSMI
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MAPOMM
       USE YOMCMHDR , ONLY : NCMOTP   ,NCMOCH   ,NCMSID   ,NCMLAT   ,
      &            NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC  ,NRETTBP  ,
      &            NRETTOC  ,NARETBP  ,NARETOC  ,NCMTLA
       USE YOMCTOBS , ONLY : ECLSMA
-      USE YOMTVRAD , ONLY : CIDSAT   ,CIDSATS
+      USE YOMTVRAD , ONLY : CIDSAT   ,CIDSATS  ,
+     &                      MNSERIES  ,MNSATID   ,MNSUBTYPE ,
+     &                      MKSERIES  ,MKSATID   ,MKSUBTYPE ,
+     &                      MBSATID   ,MBSUBTYPE
       USE YOMMVO   , ONLY : GSSTS
-      USE YOMECTAB , ONLY : NTSLTOB  ,NTSLTOBOFF,NTSLOTNO
 
       IMPLICIT LOGICAL (L)
 
-
       CHARACTER(LEN=8) CLSATNB
       LOGICAL LLAND
+
+! Add counter variables and functions to accomodate transition
+! from multiple satellite series, id's and subtypes to ISAT.
+! Current limit on ISAT is NMXAREA = 10
+
+      INTEGER :: IDESCRIPTOR(3)
+      INTEGER :: JISERIES, JISATID, JISUBTYPE
+      INTEGER :: ISERIES_INDEX, ISATID_INDEX, ISUBTYPE_INDEX
+      INTEGER :: ICMA_ID, ISAT, ICOEF
+
+      LOGICAL :: LLFOUND
 
 #include "fcobs.h"
 
@@ -73,8 +87,8 @@
 !*       2. Loop CMA observation array
 !           --------------------------
 !*          2.1   Start loop over CMA
-      IOBTOT = NTSLTOB(NTSLOTNO)
-      IOFFTOT = NTSLTOBOFF(NTSLOTNO)
+      IOBTOT = KOBTOT
+      IOFFTOT = KOFFTOT
       OBS_LOOP: DO JOBS = IOFFTOT+1,IOFFTOT+IOBTOT
         ICURPO = MOBPNT(JOBS)
         IF (.NOT.LELAM.OR.ROBSAR(ICURPO+NCMTLA).NE.RMDI) THEN
@@ -112,31 +126,77 @@
           ELSE
             IAREA=5
           ENDIF
-!*   SATEM - TOVS RADIANCES, AND THICKNESSES AND PWC
+!*   SATEM - TOVS RADIANCES, AND THICKNESSES AND PWC AND ALSO SSMI
         ELSEIF(ITYPE.EQ.NSATEM .AND.
-     &   (ICDTYPE.EQ.NGTHR1 .OR. ICDTYPE.EQ.NGTHR2) ) THEN
-          IF(CLSATNB.EQ.CIDSAT(1,1).OR.CLSATNB.EQ.CIDSAT(1,2)) THEN
-            ISAT=1
-          ELSEIF(CLSATNB.EQ.CIDSAT(2,1).OR.CLSATNB.EQ.CIDSAT(2,2)) THEN
-            ISAT=2
-          ELSE
-            WRITE(NULERR,*) ' WRONG SAT ID IN SUOBAREA: ',CLSATNB
-     &       ,((CIDSAT(J1,J2),J1=1,2),J2=1,2)
-            CALL ABOR1('SUOBAREA: WRONG SAT ID  ')
-          ENDIF
-          IAREA=ISAT
+     &   (ICDTYPE.EQ.NGTHR1 .OR. ICDTYPE.EQ.NGTHR2 .OR.
+     &    ICDTYPE.EQ.NGTHRB .OR. ICDTYPE.EQ.NSSMI) ) THEN
+
+          READ(CLSATNB,*)ICMA_ID
+
+          LLFOUND = .FALSE.
+          SERIES_LOOP: DO JISERIES = 1, MNSERIES
+            SATID_LOOP: DO JISATID = 1, MNSATID(JISERIES)
+
+              IF ((ICMA_ID == MKSATID(JISERIES,JISATID)) .OR.
+     &            (ICMA_ID == MBSATID(JISERIES,JISATID))) THEN
+
+                LLFOUND = .TRUE.
+                IDESCRIPTOR(1) = MKSERIES(JISERIES)
+                IDESCRIPTOR(2) = MKSATID(JISERIES,JISATID)
+                ISERIES_INDEX  = JISERIES
+                ISATID_INDEX   = JISATID
+
+                SUBTYPE_LOOP: DO JISUBTYPE = 1, MNSUBTYPE(JISERIES)
+                  IF (IDESCRIPTOR(1) == 1) THEN      ! Only TOVS/RTOVS/TOVS 1B so far
+                    IF (ICDTYPE.EQ.NGTHR2) THEN      ! TOVS
+                      IDESCRIPTOR(3) = 1
+                      ISUBTYPE_INDEX = 1
+                    ELSE IF (ICDTYPE.EQ.NGTHR1) THEN ! RTOVS
+                      IDESCRIPTOR(3) = 2 
+                      ISUBTYPE_INDEX = 2
+                    ELSE IF (ICDTYPE.EQ.NGTHRB) THEN ! TOVS 1B
+                      IDESCRIPTOR(3) = 3 
+                      ISUBTYPE_INDEX = 3
+                    END IF
+                  ELSE
+                    IDESCRIPTOR(3) = MKSUBTYPE(JISERIES,JISUBTYPE)
+                    ISUBTYPE_INDEX = 1
+                  END IF
+                END DO SUBTYPE_LOOP
+
+                CALL TRANSLATE_ID(MNSERIES,MNSERIES,MNSATID,MNSUBTYPE,
+     &          MKSERIES,ISERIES_INDEX,ISATID_INDEX,ISUBTYPE_INDEX,
+     &          ISAT,ICOEF)
+
+              END IF
+              IF (LLFOUND) EXIT SERIES_LOOP
+
+            END DO SATID_LOOP
+          END DO SERIES_LOOP
+
+          IF (.NOT.(LLFOUND)) THEN
+            WRITE(NULOUT,*) ' WRONG SAT ID IN SUOBAREA (1): ',
+     &      CLSATNB
+            CALL FLUSH(NULOUT)
+            CALL ABOR1('SUOBAREA: WRONG SAT ID (1) ')
+          ELSE IF (LLFOUND) THEN
+            IAREA = ISAT
+          END IF
 !*   SATEM - SSMI PWC
-        ELSEIF(ITYPE.EQ.NSATEM .AND. ICDTYPE.EQ.NSSMI) THEN
-          IPOSM = MAPOMM(JOBS)
-          IABNO = JOBS
-          ZTS=GSSTS(IPOSM)
-          LLAND=ECLSMA(IABNO).GE.0.2 .OR. ZTS.LT.ZSEAICE
-          IF(LLAND) THEN
-            IAREA = 5
-          ELSE
-            IAREA = 1
-          ENDIF
-!*   SATEM - THICKNESSES AND PWC
+!*      ELSEIF(ITYPE.EQ.NSATEM .AND. ICDTYPE.EQ.NSSMI) THEN
+!*        IPOSM = MAPOMM(JOBS)
+!*        IABNO = JOBS
+!*        ZTS=GSSTS(IPOSM)
+!*        LLAND=ECLSMA(IABNO).GE.0.2 .OR. ZTS.LT.ZSEAICE
+
+!*        IF(LLAND) THEN
+!*          IAREA = 5
+!*        ELSE
+!*          IAREA = 1
+!*        ENDIF
+
+!*   SATEM - THICKNESSES AND PWC .... only for TOVS
+
         ELSEIF(ITYPE.EQ.NSATEM) THEN
 !
           IF(LECMWF)THEN
@@ -151,9 +211,10 @@
             ELSEIF( LSCREEN .OR. CLSATNB.EQ.CIDSATS(3) ) THEN
               ISAT=3
             ELSE
-              WRITE(NULERR,*) ' WRONG SAT ID IN SUOBAREA: ',CLSATNB
+              WRITE(NULOUT,*) ' WRONG SAT ID IN SUOBAREA (2): ',CLSATNB
      &         ,((CIDSAT(J1,J2),J1=1,2),J2=1,2)
      &         ,CIDSATS(1),CIDSATS(2),CIDSATS(3)
+              CALL FLUSH(NULOUT)
               CALL ABOR1('SUOBAREA: WRONG SAT ID (2)')
             ENDIF
             IAREA=ISAT
@@ -164,26 +225,28 @@
             IABNO = JOBS
             LLAND=ECLSMA(IABNO).GE.0.2
             CALL RTOC(ROBSAR(ICURPO+NCMSID),CLSATNB,8)
+
             IF(CLSATNB.EQ.CIDSAT(1,1) .OR. CLSATNB.EQ.CIDSAT(1,2)
-     S                                .OR. CLSATNB.EQ.CIDSATS(1)) THEN
+     &                                .OR. CLSATNB.EQ.CIDSATS(1)) THEN
               ISAT=1
             ELSEIF(CLSATNB.EQ.CIDSAT(2,1) .OR. CLSATNB.EQ.CIDSAT(2,2)
-     S                                  .OR. CLSATNB.EQ.CIDSATS(2)) THEN
+     &       .OR. CLSATNB.EQ.CIDSATS(2)) THEN
               ISAT=2
             ELSEIF(CLSATNB.EQ.CIDSAT(3,1) .OR. CLSATNB.EQ.CIDSAT(3,2)
-     S                                  .OR. CLSATNB.EQ.CIDSATS(3)) THEN
+     &                                  .OR. CLSATNB.EQ.CIDSATS(3)) THEN
               ISAT=3
             ELSEIF(CLSATNB.EQ.CIDSAT(4,1) .OR. CLSATNB.EQ.CIDSAT(4,2)
-     S                                  .OR. CLSATNB.EQ.CIDSATS(4)) THEN
+     &                                  .OR. CLSATNB.EQ.CIDSATS(4)) THEN
               ISAT=4
             ELSEIF( LSCREEN .OR. CLSATNB.EQ.CIDSATS(5) ) THEN
               ISAT=5
             ELSE
               WRITE(NULOUT,*) ' SATEM - thicknesses and pwc '
-              WRITE(NULOUT,*) ' WRONG SAT ID IN SUOBAREA: ',CLSATNB
-     S                        ,((CIDSAT(J1,J2),J1=1,2),J2=1,2)
-     S                        ,CIDSATS(1),CIDSATS(2),CIDSATS(3)
-              CALL ENDRUN
+              WRITE(NULOUT,*) ' WRONG SAT ID IN SUOBAREA (3): ',CLSATNB
+     &                        ,((CIDSAT(J1,J2),J1=1,2),J2=1,2)
+     &                        ,CIDSATS(1),CIDSATS(2),CIDSATS(3)
+              CALL FLUSH(NULOUT)
+              CALL ABOR1('SUOBAREA: WRONG SAT ID (3)')
             ENDIF
             IAREA=(ISAT-1)*2+1
             IF(LLAND .AND. ISAT.LE.4) IAREA=IAREA+1
@@ -231,4 +294,3 @@
 !     -------------------------------------------------------------
       RETURN
       END SUBROUTINE SUOBAREA
-

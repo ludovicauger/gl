@@ -1,6 +1,7 @@
       MODULE QACLIM
 
       IMPLICIT NONE
+      SAVE
 
 !****-------------------------------------------------------------------
 !****  CD QACLIM : CHAMPS CLIMATOLOGIQUES

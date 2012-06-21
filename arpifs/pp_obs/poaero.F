@@ -66,6 +66,7 @@
 !        Mofified : 96-01-11 F.Autones (simplification tropopause (WMO only), 
 !                    min value 15m/s for jet, tests after jet interpolations,
 !                    no subroutine TJINT, TJFLHPA )
+!        Modified : ??-??-?? J.Latour ?? tidied up by M.Hamrud
 !     ------------------------------------------------------------------
 #endif
 
@@ -88,6 +89,8 @@
       REAL ZFF(KMX),ZFFMAX(KMX),PUJET(KDIM)
       REAL PJET(KDIM)
       REAL PVJET(KDIM),ZXX(4),ZYY(4)
+
+      REAL ZRGINV
       INTEGER INIVMAX(KMX)
       INTEGER IPN
 
@@ -134,9 +137,11 @@
 !     GREATER THAN  5000 meters and at least 2000 meters above orography
 !     -------------------------------------------------------------------
 
+        ZRGINV=1./RG
+
         DO JK=1,KMX
-          ZNIV(JK)=PNIVP(J,JK)/100.
-          ZG(JK)=PZ(J,JK)/RG
+          ZNIV(JK)=PNIVP(J,JK)*1.E-2
+          ZG(JK)=PZ(J,JK)*ZRGINV
           ZTP(JK)=PT(J,JK)
         ENDDO
 
@@ -247,9 +252,10 @@
 !***********
 
         DO JNIV=1,KMX
-
-          ZNIV(JNIV)=PNIVP(J,JNIV)/100.
+          ZNIV(JNIV)=PNIVP(J,JNIV)*1.0E-2
           ZFF(JNIV)=SQRT(PUW(J,JNIV)**2+PVW(J,JNIV)**2)
+        ENDDO
+        DO JNIV=1,KMX
 
           IF(ZFF(JNIV).GT.ZFFMAX(INDI)) THEN
             IF(ZNIV(JNIV).GE.ZPTRO50)THEN

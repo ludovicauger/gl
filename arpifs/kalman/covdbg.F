@@ -17,11 +17,11 @@
 !     Implicit arguments :
 !     --------------------
 !        RCOVK covariance matrix
-!        VAZG state of the model
+!        VBZG state of the model
 
 !     Method.
 !     -------
-!        1. print VAZG : spectral,gdptxvorticity,geopotential perturb
+!        1. print VBZG : spectral,gdptxvorticity,geopotential perturb
 !        2. print RCOVK : spectral coeffs, standard height error field
 !        3. check positive definiteness of RCOVK: Schwartz inequality
 
@@ -42,17 +42,19 @@
 !        Original : 92-09-12 Francois Bouttier
 !        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
 !        Modified : 95-12-22 M.Hamrud    Change of ZPHYS layout
+!        Modified : 98-03-17  R. El Khatib    SPREORD
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSMAX    ,NSPEC2
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCVA   , ONLY : NVADIM   ,VAZG     ,RCOVK
+      USE YOMCVA   , ONLY : NVADIM   ,VBZG     ,RCOVK
       USE YOMLAP   , ONLY : NASN0
       USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
+      USE YOMCAIN  , ONLY : CAIN
 
       IMPLICIT LOGICAL(L)
       REAL ZPHYS(NBDYSZ),ZCHA(NDLON,NDGL)
-      REAL ZVAZG(NSPEC2)
+      REAL ZVBZG(NSPEC2)
 
 !*    1. Check Model state
 !        -----------------
@@ -66,12 +68,12 @@
 !      1.1 Spectral components
 
       WRITE(NULOUT,*) 'SPECTRAL VORTICITY:'
-      WRITE(NULOUT,*) '  N=0 :  ',VAZG(NASN0(0))
+      WRITE(NULOUT,*) '  N=0 :  ',VBZG(NASN0(0))
       DO JN=1,NSMAX
         WRITE(NULOUT,*) '  N=',JN,' :   M<0:'
-        WRITE(NULOUT,112) (VAZG(NASN0(JN)+JM),JM=-JN,-1)
-        WRITE(NULOUT,113) VAZG(NASN0(JN))
-        WRITE(NULOUT,112) (VAZG(NASN0(JN)+JM),JM=1,JN)
+        WRITE(NULOUT,112) (VBZG(NASN0(JN)+JM),JM=-JN,-1)
+        WRITE(NULOUT,113) VBZG(NASN0(JN))
+        WRITE(NULOUT,112) (VBZG(NASN0(JN)+JM),JM=1,JN)
       ENDDO
 112   FORMAT(8(1X,E8.2))
 113   FORMAT(' M=0: ',E8.2,'    M>0:')
@@ -79,14 +81,14 @@
 !      1.2 Spectrum
 
       WRITE(NULOUT,*) 'SPECTRUM :'
-      CALL CAIN(NVADIM,VAZG)
+      CALL CAIN (VBZG)
       CALL SPNORM(0)
 
 !      1.3 Gridpoint field
 
       WRITE(NULOUT,*) 'GRIDPOINT VALUES :'
-      CALL SPREORD(1,VAZG,ZVAZG)
-      CALL SPEREESM(1,1,ZVAZG,ZPHYS,.FALSE.)
+      CALL SPREORD(1,VBZG,ZVBZG,.TRUE.)
+      CALL SPEREESM(1,1,ZVBZG,ZPHYS,.FALSE.)
       DO JGL=1,NDGL
         WRITE(NULOUT,132) JGL,(ZPHYS(JJ+NSTAGP(JGL)),JJ=1,8)
 132     FORMAT(1X,I3,':',8(1X,E8.2))

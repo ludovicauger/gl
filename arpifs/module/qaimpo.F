@@ -1,6 +1,7 @@
       MODULE QAIMPO
 
       IMPLICIT NONE
+      SAVE
 
 !****----------------------------------------------------------------
 !****  CD QAIMPO : Gestion de la visualisation des tableaux d'observa

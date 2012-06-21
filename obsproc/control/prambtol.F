@@ -33,21 +33,28 @@
 
 
 
-      USE COMBUFR  , ONLY : LBUFRFC  ,LBSSPLIT ,LHATBUEN
+      USE COMBUFR  , ONLY : NBUFRED  ,NPBUFRE  ,LBUFRFC  ,LBSSPLIT ,
+     &            LHATBUEN ,LBFCFAIL
       USE YOMCMA   , ONLY : NDEPLISL ,NDEPLIST ,NODEPT   ,NRESUPD  ,
      &            NUSDUPD  ,NOSIMUL  ,NO1DVLV  ,NO1DVVA  ,NO1DVSLV ,
-     &            NO1DVLVS ,NO1DVVAS ,NO1DSLVS ,NOMODLV  ,NOMODUV  ,
-     &            NOMODSV  ,LMODPRF  ,LMPSYNOP ,LMPAIREP ,LMPSATOB ,
-     &            LMPDRIBU ,LMPTEMP  ,LMPPILOT ,LMPSATEM ,LMPPAOB  ,
-     &            LMPSCAT  ,LMPRRAWR
+     &            NO1DVLVA ,NO1DVVAA ,NO1DVSLVA,NO1DVLVS ,NO1DVVAS ,
+     &            NO1DSLVS ,NOMODLV  ,NOMODUV  ,NOMODSV  ,LMODPRF  ,
+     &            LMPSYNOP ,LMPAIREP ,LMPSATOB ,LMPDRIBU ,LMPTEMP  ,
+     &            LMPPILOT ,LMPSATEM ,LMPPAOB  ,LMPSCAT  ,LMPRRAWR ,
+     &            LTOVSOH  ,LTOPASS  ,LTO1DVA  ,LTO1DSL  ,LTO1DUL  ,
+     &            LTOBICO  ,LSSMIOH  ,LSSPASS  ,LSS1DVA  ,LSS1DSL  ,
+     &            LSS1DUL  ,LATOVOH  ,LATPASS  ,LAT1DVA  ,LAT1DSL  ,
+     &            LAT1DUL  ,LATBICO
       USE YOMGLP   , ONLY : L3DVAR   ,LINCREM  ,LCANARI  ,NANDAT   ,
      &            NANTIM
       USE COMTOOLS , ONLY : LBUFTOOL ,LSPLITR  ,LBUGDE   ,LBUGEN   ,
      &            LBUGKY   ,LBUGRE   ,LCMATOOL ,LSIMTOOL ,LSIMCONV
       USE PARDIA   , ONLY : JPMXSRLL
-      USE COMDIA   , ONLY : LOPRCMA  ,LOPRCMD  ,LOPRBUFR ,RDINLAT  ,
-     &            RDISLAT  ,RDIWLON  ,RDIELON  ,NOCTRQ   ,NBURAN1  ,
-     &            NBURAN2  ,NSKIPBR
+      USE COMDIA   , ONLY : LOPRCMA  ,LOPRCMD  ,LOPRBUFR ,LCONVER  ,
+     &            LFBDVOUT ,LUV2W    ,LANYPR   ,RDINLAT  ,RDISLAT  ,
+     &            RDIWLON  ,RDIELON  ,NOCTRQ   ,NBURAN1  ,NBURAN2  ,
+     &            NSKIPBR
+      USE YOMNUMC  , ONLY : RALPHA   ,RBETA    ,RGAMA
       USE YOMIOD   , ONLY : NOUT
 
 #include "implic.h"
@@ -148,6 +155,11 @@
 
         IF(LBUFRFC)                   THEN  
           WRITE(NOUT,'(''0BUFR FORMAT CHECKING IS ON'')')
+          IF(LBFCFAIL)                   THEN
+             WRITE(NOUT,'('' WITH FAIL SWITCH ON'')')
+          ELSE
+             WRITE(NOUT,'('' WITH FAIL SWITCH OFF'')')
+          ENDIF
         ELSE
           WRITE(NOUT,'(''0BUFR FORMAT CHECKING IS OFF'')')
         ENDIF
@@ -176,15 +188,43 @@
           WRITE(NOUT,'('' TYPE/SUBTYPE:'',I5)') NOCTRQ
         ENDIF
 
-!*          2.2.3 ANALYSIS TYPE
+!*          2.2.3 CONVERGENCE TEST
+
+        IF(LCONVER)       THEN
+          WRITE(NOUT,'(''0CONVERGENCE TEST'')')
+          WRITE(NOUT,'('' FOR THE AREA AND OBS./SUBTYPE:'')')
+          WRITE(NOUT,'('' NORTH LAT.  :'',F10.2)') RDINLAT
+          WRITE(NOUT,'('' SOUTH LAT.  :'',F10.2)') RDISLAT
+          WRITE(NOUT,'('' WEST LON.   :'',F10.2)') RDIWLON
+          WRITE(NOUT,'('' EAST LON.   :'',F10.2)') RDIELON
+          WRITE(NOUT,'('' TYPE/SUBTYPE:'',I5)')    NOCTRQ
+          IF(LFBDVOUT)      THEN
+            WRITE(NOUT,'(''0F.B/D.V RUN (PRINT) STYLE'')')
+            IF(LUV2W)         THEN
+              WRITE(NOUT,'(''0U,V CONVERSION TO WIND IS ON'')')
+            ENDIF
+          ELSE
+            WRITE(NOUT,'(''0STANDARD RUN (PRINT) STYLE'')')
+            IF(LANYPR)        THEN
+              WRITE(NOUT,'('' WITH PRINTING ALL DATA'')')
+            ELSE
+              WRITE(NOUT,'('' WITH COOEFICIENTS:'')')
+              WRITE(NOUT,'('' ALPHA: '',F10.5)') RALPHA
+              WRITE(NOUT,'('' BETA : '',F10.5)') RBETA
+              WRITE(NOUT,'('' GAMA : '',F10.5)') RGAMA
+            ENDIF
+          ENDIF
+        ENDIF
+
+!*          2.2.4 ANALYSIS TYPE
 
 
-!*          2.2.31CANARI
+!*          2.2.41CANARI
 
         IF(LCANARI)        THEN
           WRITE(NOUT,'(''0CANARI ANALYSIS RUN CMA'')')
 
-!*          2.2.32ANALYSIS TYPE
+!*          2.2.42ANALYSIS TYPE
 
         ELSE
           IF(L3DVAR)         THEN
@@ -193,12 +233,12 @@
             WRITE(NOUT,'(''04D VARAITIONAL ANALYSIS RUN CMA'')')
           ENDIF
 
-!*          2.2.33NO. OF SIMULATIONS
+!*          2.2.43NO. OF SIMULATIONS
 
           WRITE(NOUT,'('' NO. OF SIMULATIONS DONE:'',I5)') NOSIMUL
         ENDIF
 
-!*          2.2.4 INCREMENTAL/NON-INCREMENTAL APPROACH
+!*          2.2.5 INCREMENTAL/NON-INCREMENTAL APPROACH
 
         IF(LINCREM)        THEN
           WRITE(NOUT,'(''0CMA INTENDED/USED IN'',
@@ -207,12 +247,12 @@
      &     2(I5,1X))') NRESUPD,NUSDUPD
         ENDIF
 
-!*          2.2.5 ADDITIONAL DEPARTURES AVAILABLE
+!*          2.2.6 ADDITIONAL DEPARTURES AVAILABLE
 
         WRITE(NOUT,'(''0NO. ADDITIONAL DEPARTURES AVAILABLE:'',I5)')
      &   NODEPT
         IF(NODEPT.GT.0)    THEN
-          WRITE(NOUT,'('' LIST OF SIMULATIONS FOR WHICH DEPARTURES''
+          WRITE(NOUT,'('' LIST OF SIMULATIONS FOR WHICH DEPARTURES'',
      &     '' ARE SAVED'')')
           DO JDEP = 0,NDEPLISL
             IF(JDEP.LT.NOSIMUL)          THEN
@@ -223,36 +263,42 @@
           ENDDO
         ENDIF
 
-!*          2.2.6 DATE/TIME
+!*          2.2.7 DATE/TIME
 
         WRITE(NOUT,'(''0CMA FOR ANALYSIS DATE:'',I10)') NANDAT
         WRITE(NOUT,'('' CMA FOR ANALYSIS TIME:'',I10)') NANTIM
 
-!*          2.2.7 NO. OF 1D VAR RETRIEVED LEVELS
+!*          2.2.8 NO. OF 1D VAR RETRIEVED LEVELS
 
-        WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) RETRIEVED LEVs.:''
+        WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) RETRIEVED LEVs. :''
      &   ,                  I5)') NO1DVLV
-        WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) RETRIEVED LEVs.:''
+        WRITE(NOUT,'(''0NO. OF 1D VAR (ATOVS) RETRIEVED LEVs.:''
+     &   ,                  I5)') NO1DVLVA
+        WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) RETRIEVED LEVs. :''
      &   ,                  I5)') NO1DVLVS
 
-!*          2.2.8 NO. OF 1D VAR UPPERAIR RETRIEVED VARIABLES
+!*          2.2.9 NO. OF 1D VAR UPPERAIR RETRIEVED VARIABLES
 
         WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) UPPERAIR RETREIVED''
-     &   ,               '' VAR.:'',I5)') NO1DVVA
+     &   ,               '' VAR. :'',I5)') NO1DVVA
+        WRITE(NOUT,'(''0NO. OF 1D VAR (ATOVS) UPPERAIR RETREIVED''
+     &   ,               '' VAR.:'',I5)')  NO1DVVAA
         WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) UPPERAIR RETREIVED''
-     &   ,               '' VAR.:'',I5)') NO1DVVAS
+     &   ,               '' VAR. :'',I5)') NO1DVVAS
 
-!*          2.2.9 NO. OF 1D VAR SINGLE LEVEL RETRIEVED VARIABLES
+!*          2.2.10NO. OF 1D VAR SINGLE LEVEL RETRIEVED VARIABLES
 
         WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) SINGLE LEVEL RETREIVED''
-     &   ,               '' VAR.:'',I5)') NO1DVSLV
+     &   ,               '' VAR. :'',I5)') NO1DVSLV
+        WRITE(NOUT,'(''0NO. OF 1D VAR (ATOVS) SINGLE LEVEL RETREIVED''
+     &   ,               '' VAR.:'',I5)')  NO1DVSLVA
         WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) SINGLE LEVEL RETREIVED''
-     &   ,               '' VAR.:'',I5)') NO1DSLVS
+     &   ,               '' VAR. :'',I5)') NO1DSLVS
 
-!*          2.2.10 MODEL PROFILE
+!*          2.2.11 MODEL PROFILE
 
         IF(LMODPRF)       THEN
-          WRITE(NOUT,'(''0MODEL PROFILE ASKED FOR:'')')
+          WRITE(NOUT,'(''0MODEL PROFILE PRESENT FOR:'')')
           IF(LMPSYNOP)      THEN 
             WRITE(NOUT,'('' SYNOPS'')')
           ENDIF
@@ -287,10 +333,73 @@
           WRITE(NOUT,'(''0NO. OF MODEL SURFACE VARs.:'',I5)') NOMODSV
           WRITE(NOUT,'(''0NO. OF MODEL LEVELS       :'',I5)') NOMODLV
           WRITE(NOUT,'(''0NO. OF MODEL UPP.AIR VARs.:'',I5)') NOMODUV
+        ELSE
+          WRITE(NOUT,'(''0MODEL PROFILE NOT PRESENT'')')
         ENDIF
       ENDIF
 
+!*          2.2.12 TOVS/SSMI/ATOVS EXTENDED OPTIONAL HEADER
 
+      IF(LTOVSOH)       THEN
+        WRITE(NOUT,'(''0EXTENDED TOVS OPTIONAL HEADER PRESENT'',
+     &   '' WITH: '')')
+        IF(LTOPASS)       THEN
+          WRITE(NOUT,'(''    PASS ON PARAMETERS'')')
+        ENDIF
+        IF(LTO1DVA)       THEN
+          WRITE(NOUT,'(''    1D VAR RELATED PARAMETERS'')')
+        ENDIF
+        IF(LTO1DSL)       THEN
+          WRITE(NOUT,'(''    1D VAR SINGLE LEVEL PARAMETERS'')')
+        ENDIF
+        IF(LTO1DUL)       THEN
+          WRITE(NOUT,'(''    1D VAR UPPER LEVEL PARAMETERS'')')
+        ENDIF
+        IF(LTOBICO)       THEN
+          WRITE(NOUT,'(''    BIAS CORRECTION SECTION'')')
+        ENDIF
+      ELSE
+        WRITE(NOUT,'(''0EXTENDED TOVS OPTIONAL HEADER NOT PRESENT'')')
+      ENDIF
+      IF(LSSMIOH)       THEN
+        WRITE(NOUT,'(''0EXTENDED SSMI OPTIONAL HEADER PRESENT'',
+     &   '' WITH: '')')
+        IF(LSSPASS)       THEN
+          WRITE(NOUT,'(''    PASS ON PARAMETERS'')')
+        ENDIF
+        IF(LSS1DVA)       THEN
+          WRITE(NOUT,'(''    1D VAR RELATED PARAMETERS'')')
+        ENDIF
+        IF(LSS1DSL)       THEN
+          WRITE(NOUT,'(''    1D VAR SINGLE LEVEL PARAMETERS'')')
+        ENDIF
+        IF(LSS1DUL)       THEN
+          WRITE(NOUT,'(''    1D VAR UPPER LEVEL PARAMETERS'')')
+        ENDIF
+      ELSE
+        WRITE(NOUT,'(''0EXTENDED SSMI OPTIONAL HEADER NOT PRESENT'')')
+      ENDIF
+      IF(LATOVOH)       THEN
+        WRITE(NOUT,'(''0EXTENDED ATOVS OPTIONAL HEADER PRESENT'',
+     &   '' WITH: '')')
+        IF(LATPASS)       THEN
+          WRITE(NOUT,'(''    PASS ON PARAMETERS'')')
+        ENDIF
+        IF(LAT1DVA)       THEN
+          WRITE(NOUT,'(''    1D VAR RELATED PARAMETERS'')')
+        ENDIF
+        IF(LAT1DSL)       THEN
+          WRITE(NOUT,'(''    1D VAR SINGLE LEVEL PARAMETERS'')')
+        ENDIF
+        IF(LAT1DUL)       THEN
+          WRITE(NOUT,'(''    1D VAR UPPER LEVEL PARAMETERS'')')
+        ENDIF
+        IF(LATBICO)       THEN
+          WRITE(NOUT,'(''    BIAS CORRECTION SECTION'')')
+        ENDIF
+      ELSE
+        WRITE(NOUT,'(''0EXTENDED ATOVS OPTIONAL HEADER NOT PRESENT'')')
+      ENDIF
 !*          2.3   SIM. OBS. TOOL
 
       IF(LSIMTOOL)         THEN
@@ -300,6 +409,17 @@
      &     '' SUITABLE FOR BUFRisation'')')
         ENDIF
       ENDIF
+
+!*          2.4   	NO. AND LIST OF ACCEPTABLE BUFR EDITIONS
+
+      WRITE(NOUT,'('' NO. OF ACCEPTABLE BUFR EDITIONS :'',I10)')
+     &                NPBUFRE
+      WRITE(NOUT,'('' LIST OF ACCEPTABLE BUFR EDITIONS:'',I10)')
+     &                NBUFRED(  1)
+      DO JBE = 2 , NPBUFRE
+        WRITE(NOUT,'(''                                  '',I10)')
+     &   NBUFRED(JBE)
+      ENDDO
 
       WRITE(NOUT,'(''0'')')
 !*

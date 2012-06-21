@@ -112,7 +112,7 @@
 !              -------------------
 
       WRITE(UNIT=KULOUT,FMT='('' NRESTS = '',40(1X,I1,1X))')NRESTS
-      WRITE(UNIT=KULOUT,FMT='('' NFRRES = '',1X,I4)')NFRRES
+      WRITE(UNIT=KULOUT,FMT='('' NFRRES = '',1X,I6)')NFRRES
       WRITE(UNIT=KULOUT,FMT='('' LSDHM = '',L2 )') LSDHM
 
 !      -----------------------------------------------------------

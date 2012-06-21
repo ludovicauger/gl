@@ -14,6 +14,7 @@
 !**** *CUMASTR*  MASTER ROUTINE FOR CUMULUS MASSFLUX-SCHEME
 
 !     M.TIEDTKE      E.C.M.W.F.     1986/1987/1989
+!     D.GREGORY      E.C.M.W.F.     1996
 
 
 !     PURPOSE
@@ -165,20 +166,25 @@
 !     ----------
 
 !          PAPER ON MASSFLUX SCHEME (TIEDTKE,1989)
+!          DRAFT PAPER ON MASSFLUX SCHEME (NORDENG, 1995)
 
 !          MODIFICATIONS
 !          -------------
 !             92-09-21 : Update to Cy44      J.-J. MORCRETTE
+!             96-03-12 : Introduce CAPE closure for deep convection
+!                        (based upon previous work by Nordeng, 1995)
 
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RG       ,RCPD     ,RETV     ,RLVTT    ,
-     &            RLSTT    ,RTT
+      USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV     ,
+     &            RLVTT    ,RLSTT    ,RTT
       USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
      &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
       USE YOECUMF  , ONLY : ENTRPEN  ,ENTRSCV  ,LMFDD    ,LMFDUDV
+      USE YOMDIM   , ONLY : NSMAX
+      USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 
       IMPLICIT LOGICAL (L)
 
@@ -224,6 +230,7 @@
       INTEGER  ILAB(KLON,KLEV),        IDTOP(KLON),
      &         ICTOP0(KLON),
      &          ILWMIN(KLON)
+      real     zcape(klon),                           zheat(klon)
       LOGICAL  LLDDRAF(KLON)
       LOGICAL  LLO1
 
@@ -237,6 +244,11 @@
 
 
       ZCONS2=1./(RG*PTSPHY)
+! ADJUSTMENT TIME SCALE FOR ADJUSTMENT CLOSURE, NSMAX - SPECTR. TRUNC.
+
+! in this case we set adj timescale to 7200 sec for T63
+
+      ZTAU  =(63./NSMAX)*7200.0
 
 !----------------------------------------------------------------------
 
@@ -272,8 +284,14 @@
      &   , ILAB,     LDCUM,    LDSC,     KCBOT,    KBOTSC  )
 
 !*             (B) DETERMINE TOTAL MOISTURE CONVERGENCE AND
-!*                 THEN DECIDE ON TYPE OF CUMULUS CONVECTION
+!*                 DECIDE ON TYPE OF CUMULUS CONVECTION 
+!*                 ONE THE BASIS OF THE DEPTH OF THE CONVECTION
+!*                 DEEP IF CLOUD DEPTH > 200MB
+!*                 SHALLOW IF CLOUD DEPTH <200MB
 !                  -----------------------------------------
+
+! CALCULATE COLUMN AND SUB CLOUD LAYER MOISTURE CONVERGENCE
+! AND SUB CLOUD LAYER MOIST STATIC ENERGY CONVERGENCE
 
       JK=1
       DO JL=KIDIA,KFDIA
@@ -293,49 +311,114 @@
           ENDIF
         ENDDO
       ENDDO
+
+
+!*                 ESTIMATE CLOUD HEIGHT FOR ENTRAINMENT/DETRAINMENT
+!*                 CALCULATIONS IN CUASC AND INITIAL DETERMINATION OF 
+!*                 CLOUD TYPE
+!*                 (MAX.POSSIBLE CLOUD HEIGHT
+!*                 FOR NON-ENTRAINING PLUME, FOLLOWING A.-S.,1974)
+!                  -------------------------------------------------
+
+!DIR$ IVDEP
+!OCL NOVREC      
       DO JL=KIDIA,KFDIA
-        IF(ZDQCV(JL).GT.MAX(0.,-1.1*PQHFL(JL,KLEV+1)*RG)) THEN
-          KTYPE(JL)=1
-        ELSE
-          KTYPE(JL)=2
-        ENDIF
+        IKB=KCBOT(JL)
+        ZHCBASE(JL)=RCPD*PTU(JL,IKB)+PGEOH(JL,IKB)+RLVTT*PQU(JL,IKB)
+        ICTOP0(JL)=KCBOT(JL)-1
+      ENDDO
+      DO JK=KLEV-1,3,-1
+!DIR$ IVDEP
+!OCL NOVREC      
+        DO JL=KIDIA,KFDIA
+          IF (LPHYLIN) THEN
+            ZALFAW=0.5*(TANH(RLPAL1*(ZTENH(JL,JK)-RLPTRC))+1.)
+            ZALV=ZALFAW*RLVTT+(1.-ZALFAW)*RLSTT
+          ELSE
+            ZALFAW=FOEALFCU(ZTENH(JL,JK))
+            ZALV=FOELHMCU(ZTENH(JL,JK))
+          ENDIF   
+          ZQALV=1./ZALV
+          ZC5LDCP=ZALFAW*R5ALVCP+(1.-ZALFAW)*R5ALSCP
+          ZC4LES=ZALFAW*R4LES+(1.-ZALFAW)*R4IES
+          ZHSAT=RCPD*ZTENH(JL,JK)+PGEOH(JL,JK)+ZALV*ZQSENH(JL,JK)
+          ZGAM=ZC5LDCP*ZQSENH(JL,JK)/
+     &     ((1.-RETV  *ZQSENH(JL,JK))*(ZTENH(JL,JK)-ZC4LES)**2)
+          ZZZ=RCPD*ZTENH(JL,JK)*0.608
+          ZHHAT=ZHSAT-(ZZZ+ZGAM*ZZZ)/(1.+ZGAM*ZZZ*ZQALV)*
+     &     MAX(ZQSENH(JL,JK)-ZQENH(JL,JK),0.)
+          IF(JK.LT.ICTOP0(JL).AND.ZHCBASE(JL).GT.ZHHAT) ICTOP0(JL)=JK
+        ENDDO
       ENDDO
 
-!*             (C) DETERMINE MOISTURE SUPPLY FOR BOUNDARY LAYER
-!*                 AND DETERMINE CLOUD BASE MASSFLUX IGNORING
-!*                 THE EFFECTS OF DOWNDRAFTS AT THIS STAGE
+
+!*                 SPECIFY INITIAL CLOUD TYPE
+!*
+
+
+      DO JL=KIDIA,KFDIA      
+        ZPBMPT=PAPH(JL,KCBOT(JL))-PAPH(JL,ICTOP0(JL))
+        if (ldcum(jl)) then
+          IF (ZPBMPT.GE.2.E4) THEN
+            KTYPE(JL)=1
+          ELSE
+            KTYPE(JL)=2
+          ENDIF
+        else
+          ktype(jl)=0
+        endif
+      ENDDO
+
+!*             (C) calculate initial updraught mass flux
+!*                 and set lateral mixing rates
+!*
+!*                 for deep convection assume it is 10% of 
+!*                 maximum value which is determined by the 
+!*                 thickness of the layer and timestep
+!*
+!*                 for shallow convection calculated assuming
+!*                 a balance of moist static energy in the 
+!*                 sub-cloud layer (ignores present of downdraughts)
 !                  ------------------------------------------
 
 !DIR$ IVDEP
 !OCL NOVREC
       DO JL=KIDIA,KFDIA
         IKB=KCBOT(JL)
-        ZQUMQE=PQU(JL,IKB)+PLU(JL,IKB)-ZQENH(JL,IKB)
-        ZDQMIN=MAX(0.01*ZQENH(JL,IKB),1.E-10)
-        IF(KTYPE(JL).EQ.1) THEN
-          IF(ZDQPBL(JL).GT.0..AND.ZQUMQE.GT.ZDQMIN
-     &     .AND.LDCUM(JL)) THEN
-            ZMFUB(JL)=ZDQPBL(JL)/(RG*MAX(ZQUMQE,ZDQMIN))
-          ELSE
-            ZMFUB(JL)=0.01
-            LDCUM(JL)=.FALSE.
-          ENDIF
-        ENDIF
-        IF(KTYPE(JL).EQ.2) THEN
-          ZDH=RCPD*(PTU(JL,IKB)-ZTENH(JL,IKB))+RLVTT*ZQUMQE
-          ZDH=RG*MAX(ZDH,1.E5*ZDQMIN)        
-          IF(ZDHPBL(JL).GT.0..AND.LDCUM(JL)) THEN
-            ZMFUB(JL)=ZDHPBL(JL)/ZDH          
-          ELSE
-            ZMFUB(JL)=0.01
-            LDCUM(JL)=.FALSE.
-          ENDIF
-        ENDIF
         ZMFMAX=(PAPH(JL,IKB)-PAPH(JL,IKB-1))*ZCONS2
-        ZMFUB(JL)=MIN(ZMFUB(JL),ZMFMAX)
-        IF(KTYPE(JL).EQ.1) THEN
-          ZENTR(JL)=ENTRPEN
-        ELSE
+        if (ldcum(jl)) then
+
+! deep convection
+
+          IF (KTYPE(JL).EQ.1) THEN
+            ZMFUB(JL)=zmfmax*0.1        
+            ZENTR(JL)=ENTRPEN
+
+          else IF (KTYPE(JL).EQ.2) THEN
+
+! shallow convection
+
+            ZQUMQE=PQU(JL,IKB)+PLU(JL,IKB)-ZQENH(JL,IKB)
+            ZDQMIN=MAX(0.01*ZQENH(JL,IKB),1.E-10)
+            ZDH=RCPD*(PTU(JL,IKB)-ZTENH(JL,IKB))+RLVTT*ZQUMQE
+            ZDH=RG*MAX(ZDH,1.E5*ZDQMIN)        
+            IF (ZDHPBL(JL).GT.0.0) THEN
+              ZMFUB(JL)=ZDHPBL(JL)/ZDH          
+              ZMFUB(JL)=MIN(ZMFUB(JL),ZMFMAX)
+            ELSE
+              ZMFUB(JL)=zmfmax*0.1
+              LDCUM(JL)=.FALSE.
+            ENDIF
+            ZENTR(JL)=ENTRSCV
+          endif
+
+        else
+
+! no buoyancy cloud base from surface
+! set cloud base mass flux and mixing rate
+! to default value for safety
+
+          zmfub(jl)=zmfmax*0.1         
           ZENTR(JL)=ENTRSCV
         ENDIF
       ENDDO
@@ -353,31 +436,9 @@
 !*                 FOR NON-ENTRAINING PLUME, FOLLOWING A.-S.,1974)
 !                  -------------------------------------------------
 
-!DIR$ IVDEP
-!OCL NOVREC
-      DO JL=KIDIA,KFDIA
-        IKB=KCBOT(JL)
-        ZHCBASE(JL)=RCPD*PTU(JL,IKB)+PGEOH(JL,IKB)+RLVTT*PQU(JL,IKB)
-        ICTOP0(JL)=KCBOT(JL)-1
-      ENDDO
-      DO JK=KLEV-1,3,-1
-!DIR$ IVDEP
-!OCL NOVREC
-        DO JL=KIDIA,KFDIA
-          ZALFAW=FOEALFA(ZTENH(JL,JK))
-          ZALV=FOELHM(ZTENH(JL,JK))
-          ZQALV=1./ZALV
-          ZC5LDCP=ZALFAW*R5ALVCP+(1.-ZALFAW)*R5ALSCP
-          ZC4LES=ZALFAW*R4LES+(1.-ZALFAW)*R4IES
-          ZHSAT=RCPD*ZTENH(JL,JK)+PGEOH(JL,JK)+ZALV*ZQSENH(JL,JK)
-          ZGAM=ZC5LDCP*ZQSENH(JL,JK)/
-     &     ((1.-RETV  *ZQSENH(JL,JK))*(ZTENH(JL,JK)-ZC4LES)**2)
-          ZZZ=RCPD*ZTENH(JL,JK)*0.608
-          ZHHAT=ZHSAT-(ZZZ+ZGAM*ZZZ)/(1.+ZGAM*ZZZ*ZQALV)*
-     &     MAX(ZQSENH(JL,JK)-ZQENH(JL,JK),0.)
-          IF(JK.LT.ICTOP0(JL).AND.ZHCBASE(JL).GT.ZHHAT) ICTOP0(JL)=JK
-        ENDDO
-      ENDDO
+! CALCULATIONS NOW DONE IS SECTION 3 ABOVE SO THAT
+! INITIAL CLOUD DEPTH CAN BE USED TO SPECIFY
+! THE TYPE OF CONVECTION
 
 !*             (B) DO ASCENT IN 'CUASC'IN ABSENCE OF DOWNDRAFTS
 !                  --------------------------------------------
@@ -459,77 +520,132 @@
      &   , ZTENH,    ZQENH,    PUEN,     PVEN
      &   , PGEO,     PGEOH,    PAPH,     ZRFL
      &   , ZTD,      ZQD,      ZUD,      ZVD,      PMFU
-     &   , PMFD,     ZMFDS,    ZMFDQ,    ZDMFDP 
+     &   , PMFD,     ZMFDS,    ZMFDQ,    ZDMFDP
      &   , ZDMFDE    )
 
-!*            (C)  RECALCULATE CONVECTIVE FLUXES DUE TO EFFECT OF
-!                  DOWNDRAFTS ON BOUNDARY LAYER MOISTURE BUDGET
+      end if
+
+!*                 (C)  RECALCULATE CLOUD BASE MASSFLUX FROM A
+!*                 CAPE CLOSURE FOR DEEP CONVECTION (KTYPE=1)
+!*                 AND BY PBL EQUILIBRUM TAKING DOWNDRAFTS INTO
+!*                 ACCOUNT FOR SHALLOW CONVECTION (KTYPE=2)          
 !                  --------------------------------------------
+
+
+!   DEEP CONVECTION
+
+
+      DO JL=KIDIA,KFDIA
+        ZHEAT(JL)=0.
+        ZCAPE(JL)=0.
+        ZMFUB1(JL)=ZMFUB(JL)
+      ENDDO
+
+      DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
+          LLO1=LDCUM(JL).AND.KTYPE(JL).EQ.1
+          IF(LLO1.AND.JK.LE.KCBOT(JL).AND.JK.GT.KCTOP(JL)) THEN
+            IKB=KCBOT(JL)
+            ZRO=PAPH(JL,JK)/(RD*ZTENH(JL,JK))
+            ZDZ=(PAPH(JL,JK)-PAPH(JL,JK-1))/(RG*ZRO)
+            ZHEAT(JL)=ZHEAT(JL) +
+     &       (  (PTEN(JL,JK-1)-PTEN(JL,JK) + RG*ZDZ/RCPD)/ZTENH(JL,JK)
+     &       +  0.608*(PQEN(JL,JK-1)-PQEN(JL,JK))  ) *
+     &       (RG*(PMFU(JL,JK)+PMFD(JL,JK)))/ZRO
+            ZCAPE(JL)=ZCAPE(JL) +
+     &       (RG*(PTU(JL,JK)-ZTENH(JL,JK))/ZTENH(JL,JK)
+     &       +RG*0.608*(PQU(JL,JK)-ZQENH(JL,JK))
+     &       -RG*PLU(JL,JK) ) * ZDZ
+          ENDIF
+        ENDDO
+      ENDDO
+
+      DO JL=KIDIA,KFDIA
+        IF(LDCUM(JL).AND.KTYPE(JL).EQ.1) THEN
+          IKB=KCBOT(JL)
+          ZMFUB1(JL)=(ZCAPE(JL)*ZMFUB(JL))/(ZHEAT(JL)*ZTAU)
+          ZMFUB1(JL)=MAX(ZMFUB1(JL),0.001)
+          ZMFMAX=(PAPH(JL,IKB)-PAPH(JL,IKB-1))*ZCONS2
+          ZMFUB1(JL)=MIN(ZMFUB1(JL),ZMFMAX)
+        ENDIF
+      ENDDO
+
+
+!  SHALLOW CONVECTION AND MID_LEVEL
+
+
 
 !DIR$ IVDEP
 !OCL NOVREC
-        DO JL=KIDIA,KFDIA
-          IF(LLDDRAF(JL)) THEN
-            IKB=KCBOT(JL)
-            IF(PMFD(JL,IKB).LT.0.) THEN
-              ZEPS=-pmfd(jl,ikb)/max(zmfub(jl),1.e-10)
+      DO JL=KIDIA,KFDIA
+        if ( ldcum(jl) .and. 
+     &   (ktype(jl).eq.2 .or. ktype(jl).eq.3) ) THEN
+          IKB=KCBOT(JL)
+          IF(PMFD(JL,IKB).LT.0.) THEN
+            ZEPS=-pmfd(jl,ikb)/max(zmfub(jl),1.e-10)
+          ELSE
+            ZEPS=0.
+          ENDIF
+          ZQUMQE=PQU(JL,IKB)+PLU(JL,IKB)-
+     &     ZEPS*ZQD(JL,IKB)-(1.-ZEPS)*ZQENH(JL,IKB)
+          ZDQMIN=MAX(0.01*ZQENH(JL,IKB),1.E-10)
+
+! shallow convection
+
+          IF(KTYPE(JL).EQ.2) THEN
+            ZDH=RCPD*(PTU(JL,IKB)-ZEPS*ZTD(JL,IKB)-
+     &       (1.-ZEPS)*ZTENH(JL,IKB))+RLVTT*ZQUMQE
+            ZDH=RG*MAX(ZDH,1.E5*ZDQMIN)
+            IF(ZDHPBL(JL).GT.0.0) THEN
+              ZMFUB1(JL)=ZDHPBL(JL)/ZDH
             ELSE
-              ZEPS=0.
-            ENDIF
-            ZQUMQE=PQU(JL,IKB)+PLU(JL,IKB)-
-     &      ZEPS*ZQD(JL,IKB)-(1.-ZEPS)*ZQENH(JL,IKB)
-            ZDQMIN=MAX(0.01*ZQENH(JL,IKB),1.E-10)
-            ZMFMAX=(PAPH(JL,IKB)-PAPH(JL,IKB-1))*ZCONS2
-            IF(KTYPE(JL).EQ.1) THEN
-              IF(ZDQPBL(JL).GT.0..AND.ZQUMQE.GT.ZDQMIN
-     &         .AND.LDCUM(JL).AND.ZMFUB(JL).LT.ZMFMAX) THEN
-                ZMFUB1(JL)=ZDQPBL(JL)/(RG*MAX(ZQUMQE,ZDQMIN))
-              ELSE
-                ZMFUB1(JL)=ZMFUB(JL)
-              ENDIF
-            ENDIF
-            IF(KTYPE(JL).EQ.2) THEN
-              ZDH=RCPD*(PTU(JL,IKB)-ZEPS*ZTD(JL,IKB)-
-     &         (1.-ZEPS)*ZTENH(JL,IKB))+RLVTT*ZQUMQE
-              ZDH=RG*MAX(ZDH,1.E5*ZDQMIN)
-              IF(ZDHPBL(JL).GT.0..AND.LDCUM(JL)) THEN
-                ZMFUB1(JL)=ZDHPBL(JL)/ZDH
-              ELSE
-                ZMFUB1(JL)=ZMFUB(JL)
-              ENDIF
-            ENDIF
-            if(ktype(jl).eq.3) then
-              zmfub1(jl)=zmfub(jl)
-            endif
-            IF(.NOT.((KTYPE(JL).EQ.1.OR.KTYPE(JL).EQ.2).AND.
-     &          ABS(ZMFUB1(JL)-ZMFUB(JL)).LT.0.2*ZMFUB(JL))) THEN
               ZMFUB1(JL)=ZMFUB(JL)
             ENDIF
           ENDIF
-        ENDDO
-        DO JK=1,KLEV
-          DO JL=KIDIA,KFDIA
-            IF(LLDDRAF(JL)) THEN
-              ZFAC=ZMFUB1(JL)/MAX(ZMFUB(JL),1.E-10)
-              PMFD(JL,JK)=PMFD(JL,JK)*ZFAC
-              ZMFDS(JL,JK)=ZMFDS(JL,JK)*ZFAC
-              ZMFDQ(JL,JK)=ZMFDQ(JL,JK)*ZFAC
-              ZDMFDP(JL,JK)=ZDMFDP(JL,JK)*ZFAC
-            ENDIF
-          ENDDO
-        ENDDO
 
-        DO JK=2,KLEV-1
-          DO JL=KIDIA,KFDIA
-            ZUU(JL,JK)=PUEN(JL,JK-1)
-          ENDDO
-        ENDDO
+! mid-level convection
 
+          if(ktype(jl).eq.3)then
+            zmfub1(jl)=zmfub(jl)*(1.0+zeps)
+          end if
+
+! check if ud base mass flux does not exceed the 
+! maximum permisable value
+
+          ZMFMAX=(PAPH(JL,IKB)-PAPH(JL,IKB-1))*ZCONS2
+          zmfub1(jl)=min(zmfub1(jl),zmfmax)            
+        ENDIF
+      ENDDO
+
+! rescale DD fluxes if deep and shallow convection
+
+      DO JK=1,KLEV
         DO JL=KIDIA,KFDIA
-          IF(LLDDRAF(JL)) ZMFUB(JL)=ZMFUB1(JL)
+          if ( LLDDRAF(JL) .and.
+     &     ( ktype(jl).eq.1  .or. ktype(jl).eq.2 ) ) THEN
+            ZFAC=ZMFUB1(JL)/MAX(ZMFUB(JL),1.E-10)
+            PMFD(JL,JK)=PMFD(JL,JK)*ZFAC
+            ZMFDS(JL,JK)=ZMFDS(JL,JK)*ZFAC
+            ZMFDQ(JL,JK)=ZMFDQ(JL,JK)*ZFAC
+            ZDMFDP(JL,JK)=ZDMFDP(JL,JK)*ZFAC
+          ENDIF
         ENDDO
+      ENDDO
+       
 
-      ENDIF
+      DO JK=2,KLEV-1
+        DO JL=KIDIA,KFDIA
+          ZUU(JL,JK)=PUEN(JL,JK-1)
+        ENDDO
+      ENDDO
+
+
+! reset updraught mass flux at cloud base
+
+      DO JL=KIDIA,KFDIA
+        ZMFUB(JL)=ZMFUB1(JL)
+      ENDDO
+
 
 
 !-----------------------------------------------------------------------

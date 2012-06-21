@@ -3,207 +3,18 @@
       USE PARDIMO
 
       IMPLICIT NONE
+      SAVE
 
 !*
 !      /YOMCOSJO/ - JO RELEVANT PARAMETERS
 
 !     D. VASILJEVIC    90/02/21  ECMWF
 
-
-!     WORD NO./ VARIABLE / TYPE /                MEANING               /
-!     --------  --------   ----                  -------
-!         "     NSYNMXAR     I     MAX. NO. OF AREAS FOR SYNOP
-!         "     NAIRMXAR     I     MAX. NO. OF AREAS FOR AIREP
-!         "     NSAOMXAR     I     MAX. NO. OF AREAS FOR SATOB
-!         "     NDRIMXAR     I     MAX. NO. OF AREAS FOR DRIBU
-!         "     NTEMMXAR     I     MAX. NO. OF AREAS FOR TEMP
-!         "     NPILMXAR     I     MAX. NO. OF AREAS FOR PILOT
-!         "     NSATMXAR     I     MAX. NO. OF AREAS FOR SATEM
-!         "     NPAOMXAR     I     MAX. NO. OF AREAS FOR PAOB
-!         "     NSCAMXAR     I     MAX. NO. OF AREAS FOR SCATTER.
-!         "     NRRDMXAR     I     MAX. NO. OF AREAS FOR RAW RAD.
-!         "     NAREA( 5)    I     AREA POINTER ARRAY
-!         "     NOTAREA(5,10)I     DESCRIPTION IS AS FOLLOWS:
-!                                  1. OBS. TYPE  1; *SYNOP*
-!                                    NOTAREA( 1, 1)=SYNOP NH
-!                                    NOTAREA( 2, 1)=SYNOP TROP
-!                                    NOTAREA( 3, 1)=SYNOP SH
-!                                    NOTAREA( 4, 1)=SYNOP UNKNOWEN
-!                                    NOTAREA( 5, 1)=SYNOP UNKNOWEN
-!                                  2. OBS. TYPE  2; *AIREP*
-!                                    NOTAREA( 1, 2)=AIREP NH
-!                                    NOTAREA( 2, 2)=AIREP TROP
-!                                    NOTAREA( 3, 2)=AIREP SH
-!                                    NOTAREA( 4, 2)=AIREP UNKNOWEN
-!                                    NOTAREA( 5, 2)=AIREP UNKNOWEN
-!                                  3. OBS. TYPE  3; *SATOB*
-!                                    NOTAREA( 1, 3)=METEOSAT
-!                                    NOTAREA( 2, 3)=INDSAT
-!                                    NOTAREA( 3, 3)=HIMAWARI
-!                                    NOTAREA( 4, 3)=GOES W
-!                                    NOTAREA( 5, 3)=GOES E
-!                                  4. OBS. TYPE  4; *DRIBU*
-!                                    NOTAREA( 1, 4)=DRIBU NH
-!                                    NOTAREA( 2, 4)=DRIBU TROP
-!                                    NOTAREA( 3, 4)=DRIBU SH
-!                                    NOTAREA( 4, 4)=DRIBU UNKNOWEN
-!                                    NOTAREA( 5, 4)=DRIBU UNKNOWEN
-!                                  5. OBS. TYPE  5; *TEMP*
-!                                    NOTAREA( 1, 5)=TEMP NH
-!                                    NOTAREA( 2, 5)=TEMP TROP
-!                                    NOTAREA( 3, 5)=TEMP SH
-!                                    NOTAREA( 4, 5)=TEMP UNKNOWEN
-!                                    NOTAREA( 5, 5)=TEMP UNKNOWEN
-!                                  6. OBS. TYPE  6; *PILOT*
-!                                    NOTAREA( 1, 6)=PILOT NH
-!                                    NOTAREA( 2, 6)=PILOT TROP
-!                                    NOTAREA( 3, 6)=PILOT SH
-!                                    NOTAREA( 4, 6)=PILOT UNKNOWEN
-!                                    NOTAREA( 5, 6)=PILOT UNKNOWEN
-!                                  7. OBS. TYPE  7; *SATEM*
-!                                    NOTAREA( 1, 7)=NOAA10 SEA
-!                                    NOTAREA( 2, 7)=NOAA10 LAND
-!                                    NOTAREA( 3, 7)=NOAA11 SEA
-!                                    NOTAREA( 4, 7)=NOAA11 LAND
-!                                    NOTAREA( 5, 7)=SATEM UNKNOWEN
-!                                  8. OBS. TYPE  8; *PAOB*
-!                                    NOTAREA( 1, 8)=PAOB NH
-!                                    NOTAREA( 2, 8)=PAOB TROP
-!                                    NOTAREA( 3, 8)=PAOB SH
-!                                    NOTAREA( 4, 8)=PAOB UNKNOWEN
-!                                    NOTAREA( 5, 8)=PAOB UNKNOWEN
-!                                  9. OBS. TYPE  9; *SCATTER.*
-!                                    NOTAREA( 1, 9)=SCATTER. NH
-!                                    NOTAREA( 2, 9)=SCATTER. TROP
-!                                    NOTAREA( 3, 9)=SCATTER. SH
-!                                    NOTAREA( 4, 9)=SCATTER. UNKNOWEN
-!                                    NOTAREA( 5, 9)=SCATTER. UNKNOWEN
-!                                 10. OBS. TYPE 10; *RAWRAD.*
-!                                    NOTAREA( 1,10)=NOAA10 SEA
-!                                    NOTAREA( 2,10)=NOAA10 LAND
-!                                    NOTAREA( 3,10)=NOAA11 SEA
-!                                    NOTAREA( 4,10)=NOAA11 LAND
-!                                    NOTAREA( 5,10)=RAW RAD. UNKNOWEN
-!         "     NSYNMXVR     I     MAX. NO. OF VARIABLES FOR SYNOP
-!         "     NAIRMXVR     I     MAX. NO. OF VARIABLES FOR AIREP
-!         "     NSAOMXVR     I     MAX. NO. OF VARIABLES FOR SATOB
-!         "     NDRIMXVR     I     MAX. NO. OF VARIABLES FOR DRIBU
-!         "     NTEMMXVR     I     MAX. NO. OF VARIABLES FOR TEMP
-!         "     NPILMXVR     I     MAX. NO. OF VARIABLES FOR PILOT
-!         "     NSATMXVR     I     MAX. NO. OF VARIABLES FOR SATEM
-!         "     NPAOMXVR     I     MAX. NO. OF VARIABLES FOR PAOB
-!         "     NSCAMXVR     I     MAX. NO. OF VARIABLES FOR SCATTER.
-!         "     NRRDMXVR     I     MAX. NO. OF VARIABLES FOR RAW RAD.
-!         "     NVAR(20)     I     VARIABLE POINTER ARRAY
-!                                  NVAR( 1) =  U COMP.
-!                                  NVAR( 2) =  V COMP.
-!                                  NVAR( 3) =  D WIND DIRECTION
-!                                  NVAR( 4) =  F WIND FORCE
-!                                  NVAR( 5) = DU WIND SHEAR
-!                                  NVAR( 6) = DV WIND SHEAR
-!                                  NVAR( 7) =  T TEMPERATURE
-!                                  NVAR( 8) = ZP GEOP./PRESS.
-!                                  NVAR( 9) = DZ THICKNESS
-!                                  NVAR(10) = RH REL. HUMIDITY
-!                                  NVAR(11) = WC WATER CONTENT
-!                                  NVAR(12) = TD DEW-POINT
-!                                  NVAR(13) = CR CLEAR RADIANCE
-!                                  NVAR(14) = S0 SIGMA 0
-!                                  NVAR(15) = RR RAW RADIANCE
-!                                  NVAR(16) = COMBINATION OF SEVERAL
-!                                             VARIABLES OR X1
-!                                  NVAR(17) = X2
-!                                  NVAR(18) = X3
-!                                  NVAR(19) = X4
-!                                  NVAR(20) = X5
-!         "     NOTVAR(20,10)I     OBS. TYPE VARIABLES RELATIONSHIP (TO
-!                                  BE USED WITH THE NVAR)
-!                           1,1,0,0,0,0,1,1,0,1,0,0,0,0,0,0,0,0,0,0 ! SY
-!                           1,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0 ! AI
-!                           1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 ! SO
-!                           1,1,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0 ! DR
-!                           1,1,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0 ! TE
-!                           1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 ! PI
-!                           0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0 ! SM
-!                           0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0 ! PA
-!                           0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 ! SC
-!                           0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 ! RR
-!         "     NSYNMXSO     I     MAX. NO. OF SUB-OBS. TYPES FOR SYNOP
-!         "     NAIRMXSO     I     MAX. NO. OF SUB-OBS. TYPES FOR AIREP
-!         "     NSAOMXSO     I     MAX. NO. OF SUB-OBS. TYPES FOR SATOB
-!         "     NDRIMXSO     I     MAX. NO. OF SUB-OBS. TYPES FOR DRIBU
-!         "     NTEMMXSO     I     MAX. NO. OF SUB-OBS. TYPES FOR TEMP
-!         "     NPILMXSO     I     MAX. NO. OF SUB-OBS. TYPES FOR PILOT
-!         "     NSATMXSO     I     MAX. NO. OF SUB-OBS. TYPES FOR SATEM
-!         "     NPAOMXSO     I     MAX. NO. OF SUB-OBS. TYPES FOR PAOB
-!         "     NSCAMXSO     I     MAX. NO. OF SUB-OBS. TYPES FOR SCATT
-!         "     NRRDMXSO     I     MAX. NO. OF SUB-OBS. TYPES FOR RRADI
-!         "     NSOBT( 3)    I     SUB-OBS. TYPE POINTER ARRAY
-!         "     NOTSOBT(3,10)I     DESCRIPTION IS AS FOLLOWS:
-!                                  1. OBS. TYPE  1; *SYNOP*
-!                                    NOTSOBT( 1, 1)=LAND SYNOP
-!                                    NOTSOBT( 2, 1)=SHIP
-!                                    NOTSOBT( 3, 1)=N/A
-!                                  2. OBS. TYPE  2; *AIREP*
-!                                    NOTSOBT( 1, 2)=NORMAL AIREP
-!                                    NOTSOBT( 2, 2)=ASDAR
-!                                    NOTSOBT( 3, 2)=N/A
-!                                  3. OBS. TYPE  3; *SATOB*
-!                                    NOTSOBT( 1, 3)=P.GE.500MB
-!                                    NOTSOBT( 2, 3)=P.LT.500MB
-!                                    NOTSOBT( 3, 3)=W. VAPOUR
-!                                  4. OBS. TYPE  4; *DRIBU*
-!                                    NOTSOBT( 1, 4)=NORMAL DRIBU
-!                                    NOTSOBT( 2, 4)=N/A
-!                                    NOTSOBT( 3, 4)=N/A
-!                                  5. OBS. TYPE  5; *TEMP*
-!                                    NOTSOBT( 1, 5)=GOOD QUALITY
-!                                    NOTSOBT( 2, 5)=MEDIUM QUALITY
-!                                    NOTSOBT( 3, 5)=POOR QUALITY
-!                                  6. OBS. TYPE  6; *PILOT*
-!                                    NOTSOBT( 1, 6)=GOOD QUALITY
-!                                    NOTSOBT( 2, 6)=MEDIUM QUALITY
-!                                    NOTSOBT( 3, 6)=POOR QUALITY
-!                                  7. OBS. TYPE  7; *SATEM*
-!                                    NOTSOBT( 1, 7)=CLEAR
-!                                    NOTSOBT( 2, 7)=PARTLY CLOUDY
-!                                    NOTSOBT( 3, 7)=CLOUDY
-!                                  8. OBS. TYPE  8; *PAOB*
-!                                    NOTSOBT( 1, 8)=NORMAL PAOB
-!                                    NOTSOBT( 2, 8)=N/A
-!                                    NOTSOBT( 3, 8)=N/A
-!                                  9. OBS. TYPE  9; *SCATTER.*
-!                                    NOTSOBT( 1, 9)=NORMAL SCATT.
-!                                    NOTSOBT( 2, 9)=N/A
-!                                    NOTSOBT( 3, 9)=N/A
-!                                 10. OBS. TYPE 10; *RAWRAD.*
-!                                    NOTSOBT( 1,10)=NORMAL RAW RAD.
-!                                    NOTSOBT( 2,10)=N/A
-!                                    NOTSOBT( 3,10)=N/A
-!         "     LVARQCG      L     SWITCH VARIATIONAL QC ON/OFF GLOBALLY
-!         "     LVARQC       L     SWITCH VARIATIONAL QC ON/OFF
-!                                    BY VARIABLE AND OBS-TYPE
-!         "     RAQC         R     VAR QC, PROB. FOR GROSS ERROR
-!                                    BY VARIABLE AND OBS-TYPE
-!         "     RLQC         R     VAR QC, RANGE
-!                                    BY VARIABLE AND OBS-TYPE
-!         "     NITERQC      I     ITERATION NO. AT WHICH VARQC KICKS IN
-!         "     NODRQC1      I     HIGHEST ORDER TERM IN VARQC FOR CORR DATA
-!         "     NODRQC2      I        " -           , SECOND SCAN
-!         "     RQCPRTL      R     QC PRINT LIMIT
-!         "     NQCPRTF      I     QC PRINT FREQUENCY
-
-!               LQSCATT      L     .T.=>Scatterometer cost is quadratic.
-!                                  Only the ambiguous wind nearer the
-!                                  high resolution first guess is used.
-
 !*
 !        1.    DEFINE INNER STUCTURE OF FJO (SECOND PART)
 !              ------------------------------------------
 
-
 !*       1.1   OBSERVATION TYPES - AREAS RELATIONSHIP
-
 
 !*       1.1.1 MAX. OF AREAS PER OBS. TYPES
 
@@ -223,10 +34,10 @@
       INTEGER , DIMENSION(JPXAREA) :: NAREA=(/
      &          1, 2, 3, 4, 5, -99 , -99 , -99 , -99 , -99 /)
 
+!
+!*       1.1.3 STRUCTURE OF AREAS PER OBS. TYPES
+!
       INTEGER , DIMENSION(JPXAREA,JPNOTP) :: NOTAREA=RESHAPE((/ 
-!
-!*       1.1.3 STRUCTURE OF VARIABLES PER OBS. TYPES
-!
 !    SYNOP (NH,TROP,SH,N/A,N/A)
      &           0, 0, 0,-1,-1, 0, 0, 0, 0, 0
 !    AIREP (NH,TROP,SH,N/A,N/A)
@@ -250,7 +61,7 @@
      &,SHAPE=(/JPXAREA,JPNOTP/))
 
 
-!                1  2  3  4  5
+
 !*       1.2   OBSERVATION TYPES - VARIABLES RELATIONSHIP
 
 
@@ -355,33 +166,163 @@
 !    R.RAD
      &,         -1,-1,-1/)
      &,SHAPE=(/JPXSOBT ,JPNOTP/))
-!*
+
+!     LQSCATT     L    .T.=>Scatterometer cost is quadratic.
+!                      Only the ambiguous wind nearer the
+!                      high resolution first guess is used.
+      LOGICAL LQSCATT 
+
+!* Variational Quality Control
+!     NITERQC     I    ITERATION NO. AT WHICH VARQC KICKS IN
+!     NODRQC1     I    HIGHEST ORDER TERM IN VARQC FOR CORR DATA
+!     NODRQC2     I    - " -           , SECOND SCAN
+!     NQCPRTF     I    QC PRINT FREQUENCY
+!     RAQC        R    VAR QC, PROB. FOR GROSS ERROR BY VAR. AND OBS-TYPE
+!     RLQC        R    VAR QC, RANGE BY VARIABLE AND OBS-TYPE
+!     RQCPRTL     R    QC PRINT LIMIT
+!     LVARQCG     L    SWITCH VARIATIONAL QC ON/OFF GLOBALLY
+!     LVARQC      L    SWITCH VARIATIONAL QC ON/OFF BY VAR. AND OBS-TYPE
       INTEGER NITERQC 
       INTEGER NODRQC1 
       INTEGER NODRQC2 
       INTEGER NQCPRTF 
-
       REAL RAQC(JPXVAR,JPNOTP) 
       REAL RLQC(JPXVAR,JPNOTP) 
-
       REAL RQCPRTL 
-
       LOGICAL LVARQCG 
       LOGICAL LVARQC(JPXVAR,JPNOTP) 
 
-      LOGICAL LQSCATT 
+!* Radiosonde vertical correlation
+!     LRSVCZ      L    SWITCH FOR VERTICAL CORRELATION OF R/S HEIGHT
+!     RRSZPART    R    CORRELATED PART OF RADIOSONDE Z OBS ERROR
+      LOGICAL LRSVCZ
+      REAL RRSZPART
+
+!* SYNOP/DRIBU time correlation
+!     LTC         L    SWITCH FOR TIME CORRELATION
+!     NTCOBS      I    NUMBER OF TIME CORRELATED OBSERVATIONS
+!     NTCOBS_L    I    NUMBER OF TIME CORRELATED OBSERVATIONS, THIS PE
+!     NTCLOC      I    NUMBER OF TIME CORRELATED OBS-LOCATIONS
+!     RTCEFT      R    E-FOLDING TIME OF CORRELATION FUNCTION
+!     RTCPART     R    TIME CORRELATED PART OF OBS ERROR.
+      LOGICAL LTC 
+      INTEGER NTCOBS 
+      INTEGER NTCOBS_L
+      INTEGER NTCLOC 
+      REAL RTCEFT 
+      REAL RTCPART 
+!     NTCOFF      I    OFFSETS TO STATION LOCATIONS IN THE OTHER ARRAYS
+!     NTCOWN      I    OWNER PROCESSOR
+!     NTCTIM      I    REFERENCE TIME (In minutes as given by REFTIM)
+!     NTCVOI      I    VARIOUS OBSERVATION INFORMATIONS, obtype, cdtype etc
+!     NTCIXG_L    I    INDEX TO GLOBAL NTC-ARRAYS
+!     NTCONM_L    I    UNIQUE OBSERVATION SEQUENCE NUMBERS, OWN PE ONLY
+!     NTCABN_L    I    ABSOLUTE OBSERVATION NUMBER, OWN PE ONLY
+!     NTCOPT_L    I    OBSERVATION POINTER, OWN PE ONLY
+!     NTCDPT_L    I    DATUM POSITION POINTER, OWN PE ONLY
+      INTEGER,ALLOCATABLE:: NTCOFF(:) 
+      INTEGER,ALLOCATABLE:: NTCOWN(:) 
+      INTEGER,ALLOCATABLE:: NTCTIM(:) 
+      INTEGER,ALLOCATABLE:: NTCVOI(:) 
+      INTEGER,ALLOCATABLE:: NTCIXG_L(:) 
+      INTEGER,ALLOCATABLE:: NTCONM_L(:) 
+      INTEGER,ALLOCATABLE:: NTCABN_L(:) 
+      INTEGER,ALLOCATABLE:: NTCOPT_L(:) 
+      INTEGER,ALLOCATABLE:: NTCDPT_L(:) 
+!     RTCNDP      R    NORMALIZED DEPARTURES (PRESSURE OR GEOPOTENTIAL)
+!     RTCAQC      R    PROBABILITY OF GROSS ERROR
+!     RTCLQC      R    RANGE OF POSSIBLE VALUES
+      REAL,ALLOCATABLE:: RTCNDP(:) 
+      REAL,ALLOCATABLE:: RTCAQC(:) 
+      REAL,ALLOCATABLE:: RTCLQC(:) 
+
+!* AIREP-wind space correlation
+!     LAUSC       L    SWITCH FOR AIREP SPACE CORRELATION
+!     NAUSCOBS    I    NUMBER OF AIREP SPACE CORRELATED OBSERVATIONS
+!     NAUSCOBS_L  I    NUMBER OF AIREP SPACE CORRELATED OBSERVATIONS, THIS PE
+!     NAUSCLOC    I    NUMBER OF AIREP SPACE CORRELATED OBS-LOCATIONS
+!     NAUSCMAX    I    MAX NUMBER OF AIREP CORRELATED DATA AT ONE LOCATION
+!     RAUSCPART   R    CORRELATED PART OF AIREP OBS ERROR.
+!     RAUSCEFD    R    E-FOLDING DISTANCE OF AIREP CORRELATION FUNCTION
+      LOGICAL LAUSC
+      INTEGER NAUSCOBS 
+      INTEGER NAUSCOBS_L
+      INTEGER NAUSCLOC 
+      INTEGER NAUSCMAX 
+      REAL RAUSCPART
+      REAL RAUSCEFD
+
+!     NAUSCOFF    I    OFFSETS TO STATION LOCATIONS IN THE OTHER ARRAYS
+!     NAUSCOWN    I    OWNER PROCESSOR
+!     NAUSCVOI    I    VARIOUS OBSERVATION INFORMATIONS, obtype, cdtype etc
+!     NAUSCIXG_L  I    INDEX TO GLOBAL NAUSC-ARRAYS
+!     NAUSCONM_L  I    UNIQUE OBSERVATION SEQUENCE NUMBERS, OWN PE ONLY
+!     NAUSCABN_L  I    ABSOLUTE OBSERVATION NUMBER, OWN PE ONLY
+!     NAUSCOPT_L  I    OBSERVATION POINTER, OWN PE ONLY
+!     NAUSCDPT_L  I    DATUM POSITION POINTER, OWN PE ONLY
+      INTEGER,ALLOCATABLE:: NAUSCOFF(:) 
+      INTEGER,ALLOCATABLE:: NAUSCOWN(:) 
+      INTEGER,ALLOCATABLE:: NAUSCVOI(:) 
+      INTEGER,ALLOCATABLE:: NAUSCIXG_L(:) 
+      INTEGER,ALLOCATABLE:: NAUSCONM_L(:) 
+      INTEGER,ALLOCATABLE:: NAUSCABN_L(:) 
+      INTEGER,ALLOCATABLE:: NAUSCOPT_L(:) 
+      INTEGER,ALLOCATABLE:: NAUSCDPT_L(:) 
+
+!     RAUSCNDP    R    NORMALIZED DEPARTURES, U,V-components
+!     RAUSCAQC    R    PROBABILITY OF GROSS ERROR (Assumed same for U and V)
+!     RAUSCLQC    R    RANGE OF POSSIBLE VALUES           - " -
+!     RAUSCLAT    R    LATITUDE
+!     RAUSCLON    R    LONGITUDE
+      REAL,ALLOCATABLE:: RAUSCNDP(:,:) 
+      REAL,ALLOCATABLE:: RAUSCAQC(:) 
+      REAL,ALLOCATABLE:: RAUSCLQC(:) 
+      REAL,ALLOCATABLE:: RAUSCLAT(:) 
+      REAL,ALLOCATABLE:: RAUSCLON(:) 
+
+!* AIREP-temperature space correlation
+!     LATSC       L    SWITCH FOR AIREP SPACE CORRELATION
+!     NATSCOBS    I    NUMBER OF AIREP SPACE CORRELATED OBSERVATIONS
+!     NATSCOBS_L  I    NUMBER OF AIREP SPACE CORRELATED OBSERVATIONS, THIS PE
+!     NATSCLOC    I    NUMBER OF AIREP SPACE CORRELATED OBS-LOCATIONS
+!     NATSCMAX    I    MAX NUMBER OF AIREP CORRELATED DATA AT ONE LOCATION
+!     RATSCPART   R    CORRELATED PART OF AIREP OBS ERROR.
+!     RATSCEFD    R    E-FOLDING DISTANCE OF AIREP CORRELATION FUNCTION
+      LOGICAL LATSC
+      INTEGER NATSCOBS 
+      INTEGER NATSCOBS_L
+      INTEGER NATSCLOC 
+      INTEGER NATSCMAX 
+      REAL RATSCPART
+      REAL RATSCEFD
+
+!     NATSCOFF    I    OFFSETS TO STATION LOCATIONS IN THE OTHER ARRAYS
+!     NATSCOWN    I    OWNER PROCESSOR
+!     NATSCVOI    I    VARIOUS OBSERVATION INFORMATIONS, obtype, cdtype etc
+!     NATSCIXG_L  I    INDEX TO GLOBAL NATSC-ARRAYS
+!     NATSCONM_L  I    UNIQUE OBSERVATION SEQUENCE NUMBERS, OWN PE ONLY
+!     NATSCABN_L  I    ABSOLUTE OBSERVATION NUMBER, OWN PE ONLY
+!     NATSCOPT_L  I    OBSERVATION POINTER, OWN PE ONLY
+!     NATSCDPT_L  I    DATUM POSITION POINTER, OWN PE ONLY
+      INTEGER,ALLOCATABLE:: NATSCOFF(:) 
+      INTEGER,ALLOCATABLE:: NATSCOWN(:) 
+      INTEGER,ALLOCATABLE:: NATSCVOI(:) 
+      INTEGER,ALLOCATABLE:: NATSCIXG_L(:) 
+      INTEGER,ALLOCATABLE:: NATSCONM_L(:) 
+      INTEGER,ALLOCATABLE:: NATSCABN_L(:) 
+      INTEGER,ALLOCATABLE:: NATSCOPT_L(:) 
+      INTEGER,ALLOCATABLE:: NATSCDPT_L(:) 
+
+!     RATSCNDP    R    NORMALIZED DEPARTURES
+!     RATSCAQC    R    PROBABILITY OF GROSS ERROR
+!     RATSCLQC    R    RANGE OF POSSIBLE VALUES
+!     RATSCLAT    R    LATITUDE
+!     RATSCLON    R    LONGITUDE
+      REAL,ALLOCATABLE:: RATSCNDP(:) 
+      REAL,ALLOCATABLE:: RATSCAQC(:) 
+      REAL,ALLOCATABLE:: RATSCLQC(:) 
+      REAL,ALLOCATABLE:: RATSCLAT(:) 
+      REAL,ALLOCATABLE:: RATSCLON(:) 
 
 !     ------------------------------------------------------------------
       END MODULE YOMCOSJO
-
-
-
-
-
-
-
-
-
-
-
-

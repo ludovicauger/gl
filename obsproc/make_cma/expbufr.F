@@ -75,9 +75,10 @@
      &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
      &            EPSMAC
       USE YOMIOD   , ONLY : NOUT     ,NBUGDE   ,NIORQTYP ,NFILETYP
-      USE YOMCIOD  , ONLY : CLUNIT   ,CBUGDE
+      USE YOMCIOD  , ONLY : CBUGDE
 
 #include "implic.h"
+      CHARACTER*14 CLUNIT
       CHARACTER*(*)
      & CDNAMES(NPELEM     )
 

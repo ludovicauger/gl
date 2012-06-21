@@ -101,7 +101,7 @@
             IEND = NCIEND(IGLEN)
 
             CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &                  GPPBUF,NLENGPPB,NSTAGPPB(IPCT),LIOGPP,
+     &                  GPPBUF,NLENGPPB,NSTAGPPB(IPCT),1,LIOGPP,
      &                  IST,IEND,NPCKFGP,NEXPBGP,ZGP)
 
             DO JF=1,NGPP
@@ -117,7 +117,7 @@
             ENDDO     
 
             CALL SC2WRG(NPROMA,IPCT,NGP5,NIOGP5,NDGSA,
-     &                  GP5BUF,NLENGP5B,NSTAGP5B(IPCT),LIOGP5,
+     &                  GP5BUF,NLENGP5B,NSTAGP5B(IPCT),1,LIOGP5,
      &                  IST,IEND,NPCKFGP5,NEXPBGP5,ZGP5)
           ENDIF
         ENDDO

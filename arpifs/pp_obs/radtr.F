@@ -1,9 +1,10 @@
       SUBROUTINE RADTR(
-     & PLASAT,PLOSAT,KTIMOB
+     & PLASAT,PLOSAT,PANGL,KTIMOB
      &,KSAT,KNCH,PRCH
      &,KDPROF,KPROF
-     &,PTSAT,PHUSAT,PPSSAT,PTSSAT,PORSAT,PLSSAT
+     &,PTSAT,PHUSAT,PO3SAT,PPSSAT,PTSSAT,PORSAT,PLSSAT
      &,PALSAT,PSNSAT,PWSSAT,PT2SAT,PH2SAT
+     &,PEM,POZON,PCLDP,PCLDA
      &,PRADM)
 
 !**** *RADTR* - INTERFACE TO TOVS RAD. TRANSFER CODE
@@ -22,13 +23,18 @@
 !**   *CALL* * RADTR( )*  (FROM TOVCLR)
 !     WHERE PLASAT : Latitude (Not used)
 !           PLOSAT : Longitude (Not used)
+!           PANGL  : Satellite View Angle
 !           KTIMOB : Time (Not used)
 !           KSAT   : NOAA-sateliite id
 !           KNCH   : Number of channels to be computed
 !           PRCH   : List of channels to be computed
 !           KDPROF : First dimension of arrays
 !           KPROF  : Actual number of TOVS points
-!           PTSAT(etc) : Model values at TOVS locations
+!           PTSAT(etc) : Model values at TOVS locations, T/Q/O3
+!           PEM    : Microwave surface emissivity
+!           POZON  : Total column ozone
+!           PCLDP  : Cloud top pressure
+!           PCLDA  : Cloud amount
 !           PRADM  : Radiances    (output)
 
 !**   EXTERNALS
@@ -37,16 +43,18 @@
 
 !     MODIFICATIONS
 !     -------------
-!     Erik Andersson : 920304 - DOCTORize and multi-task.
-!     Erik Andersson : 920818 - New version of RT-code
-!     Erik Andersson : 921216 - Remove regression extrapolation
-!     Erik Andersson : 970220 - F90, simplify code.
-
+!     Erik Andersson 920304 : DOCTORize and multi-task.
+!     Erik Andersson 920818 : New version of RT-code
+!     Erik Andersson 921216 : Remove regression extrapolation
+!     Erik Andersson 970220 : F90, simplify code.
+!     Roger Saunders 970811 : Made surface emissivity, cloud and ozone
+!                               variables
+!     Erik Andersson 971117 : Add ozone profile input
+!     Rose Munro     980108 : Add satellite view angle input
 !     ------------------------------------------------------------------
 
       USE YOMDIMO  , ONLY : NLSAT    ,NMXTCH   ,NMXTCHU
-      USE YOMTVRAD , ONLY : TMINRT   ,TMAXRT   ,QMINRT   ,NJPPF    ,
-     &            EMIS     ,RCLAMT   ,RCLPRES  ,OZON
+      USE YOMTVRAD , ONLY : TMINRT   ,TMAXRT   ,QMINRT   ,NJPPF
 
       IMPLICIT LOGICAL (L)
 
@@ -57,9 +65,10 @@
       REAL, INTENT(IN), DIMENSION(KDPROF,NMXTCH)
      &      :: PRCH
       REAL, INTENT(IN), DIMENSION(KDPROF,NLSAT)
-     &      :: PTSAT,PHUSAT
+     &      :: PTSAT,PHUSAT,PO3SAT
       REAL, INTENT(IN), DIMENSION(KDPROF)
      &      :: PPSSAT,PTSSAT,PLSSAT,PT2SAT,PH2SAT
+     &        ,PEM,POZON,PCLDP,PCLDA,PANGL
       REAL, INTENT(OUT), DIMENSION(KDPROF,NMXTCH)
      &      :: PRADM
 
@@ -136,14 +145,14 @@
           ZPROF(IEL+3,JJPF)=PTSSAT(JJPF+IDONE)
           ZPROF(IEL+4,JJPF)=PPSSAT(JJPF+IDONE)/100.
 
-          ZPROF(IEL+5,JJPF)=OZON
-          ZPROF(IEL+6,JJPF)=RCLPRES
-          ZPROF(IEL+7,JJPF)=RCLAMT
-          ZPROF(IEL+8,JJPF)=EMIS
+          ZPROF(IEL+5,JJPF)=POZON(JJPF+IDONE)
+          ZPROF(IEL+6,JJPF)=PCLDP(JJPF+IDONE)
+          ZPROF(IEL+7,JJPF)=PCLDA(JJPF+IDONE)
+          ZPROF(IEL+8,JJPF)=PEM(JJPF+IDONE)
+          ZANGL(JJPF)      =PANGL(JJPF+IDONE)
 
           ISURF(JJPF)=1
           ZANGS(JJPF)=0.0
-          ZANGL(JJPF)=0.0
         ENDDO PF_LOOP_S
 
 !*    2.4  Set indices of TOVS channels

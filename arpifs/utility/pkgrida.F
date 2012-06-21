@@ -1,51 +1,50 @@
-      SUBROUTINE PKGRIDA(KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,PGPBUF,
-     &                   KLENGPB,KSTAGPB,KFLDPTP,KPCKF,KEXPB)
+      SUBROUTINE PKGRIDA(KGP,KFIELDG,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,
+     &                   PGPBUF,KLENGPB,KSTAGPB,KFLDPTP,KPCKF,KEXPB)
 
-
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,LELAM    ,LMESSP
-      USE YOMLUN   , ONLY : NSCRTCH
-      USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGSAL   ,NDGENG   ,
-     &            NDLON    ,NPROMA
-      USE YOMSC2   , ONLY : NSLBR
+      USE YOMLUN   , ONLY : NSCRTCH  ,NULOUT
       USE YOMOP    , ONLY : CNMCA
-      USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NBDYSZ   ,
-     &            NGPTOTMX
-      USE YOMMP    , ONLY : MYSETA   ,MYSETB
+      USE YOMCT0   , ONLY : LMESSP   ,NPROC    ,LOUTPUT  ,LELAM
+      USE YOMMP    , ONLY : MYPROC
+      USE YOMSC2   , ONLY : NSLBR    ,NLATPBF
+      USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGLG    ,NDLON
+     &      ,NPROMA
+      USE YOMGEM   , ONLY : NGPTOT   ,NLOENG   ,NGPTOTG
 
 #ifdef DOC
 
-!**** *PKGRIDA*  - PACK GRID POINT DATA THROUGH ARPEGE FILE
+!**** *PKGRIDA*  - PACK GRIDPOINT DATA THROUGH ARPEGE FILE
 
 !     PURPOSE.
 !     --------
-!        To pack model grid point variables by writing to then reading from a
+!        To pack model gridpoint fields by writing to, then reading from a
 !         file ARPEGE
-
+!        In SM version : loop on bunches of fields to write & read back, 
+!        to limit the cost of memory/extraction.  
+!        In DM version : Fields are distributed between the processors ; 
+!        Each processor performs its own loop on fields to write & read back
+!        on a local file.
+!
 !**   INTERFACE.
 !     ----------
 !       *CALL* *PKGRIDA*
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-
-!        IMPLICIT ARGUMENTS
-!        --------------------
-!        Variables KGP,KIOGP,KIOBFGP,LDIOGP,KFLDPTP,KPCKF,KEXPB are DM-global.
-!        Variables KBLIOGP,PGPBUF,KLENGPB,KSTAGPB are DM-local.
-!        INPUT:
-!        KGP       - number of fields     (input)
+!        KGP       - number of fields in buffer
+!        KFIELDG   - number of fields to pack
 !        KIOGP     - MIO file reference number
 !        KIOBFGP   - number of buffers for IO
 !        KBLIOGP   - buffer length for IO
 !        LDIOGP    - .TRUE. for real IO
 !        KLENGPB   - length of memory buffer
 !        KSTAGPB   - start adresses in memory buffer
-!        KFLDPTP   - array of field pointers for extraction
+!        KFLDPTP   - field pointers for extraction (initialized up to KFIELDG)
 !        KPCKF     - packing factor
 !        KEXPB     - number of bits used for exponent when packing
-
-!        INPUT/OUTPUT:
 !        PGPBUF    - memory buffer (used in case of no real IO)
+!
+!        IMPLICIT ARGUMENTS
+!        --------------------
 
 !     METHOD.
 !     -------
@@ -53,15 +52,10 @@
 
 !     EXTERNALS.
 !     ----------
-!        Calls FAITOU,FAIENC,FACILE,FANDAR,FAIRME,LFIMST,
-!              SC2RDG,SC2WRG,EXTGPF,INCGPF,
-!              OSNDGPF,ORCVGPF,ISNDGPF,IRCVGPF,MPE_BARRIER.
-!        Is called by GRIDFPOS.
 
 !     REFERENCE.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
-!        Documentation about FULL-POS.
 
 !     AUTHOR.
 !     -------
@@ -72,308 +66,192 @@
 !        ORIGINAL : 95-07-18
 !        M.Hamrud : 95-10-20 Interface block for EXTGPF
 !        K. YESSAD (APRIL 1997): parallelisation of FULL-POS.
-!        Modified by K. YESSAD (OCT 1997): residual bugs corrections in DM code.
+!        Modified by K. YESSAD (OCT 1997): residual bugs corrections in DM code
+!        Modified : 98-02-11 R. El Khatib Restructuration & actual DM version
 !     ------------------------------------------------------------------
 #endif
 
       IMPLICIT LOGICAL(L)
 
-!     DUMMY:
-      INTEGER,INTENT(IN)     :: KGP,KIOGP,KIOBFGP,KBLIOGP,KLENGPB,KEXPB
-      INTEGER,INTENT(IN)     :: KFLDPTP(KGP),KSTAGPB(NDGSAL:NSLBR),KPCKF
-      LOGICAL,INTENT(IN)     :: LDIOGP
-      REAL   ,INTENT(INOUT)  :: PGPBUF(KLENGPB)
+      INTEGER, INTENT(IN)    :: KFIELDG, KGP, KIOGP, KIOBFGP, KBLIOGP
+      INTEGER, INTENT(IN)    :: KLENGPB, KEXPB, KPCKF
+      INTEGER, INTENT(IN)    :: KFLDPTP(KGP),KSTAGPB(NDGSAG:NSLBR)
+      LOGICAL, INTENT(IN)    :: LDIOGP
+      REAL   , INTENT(INOUT) :: PGPBUF(KLENGPB)
 
-!     LOCAL:
-      CHARACTER*16 CLSCRTCH, CLFIELD
-      PARAMETER(JPMAXFL=14)
-      INTEGER IDATEF(11)
-      REAL ZREAL(NDLON*(NDGLG+2),JPMAXFL)
-      REAL,ALLOCATABLE :: ZREALL(:,:)
-      REAL,ALLOCATABLE :: ZREALLL(:)
-      REAL,ALLOCATABLE :: ZREALG(:)
-      REAL,ALLOCATABLE :: ZGPP(:,:)
+      CHARACTER*16 CLSCRTCH
+      INTEGER IASPIO(KFIELDG)
+
+      REAL,ALLOCATABLE :: ZREALG(:,:),ZREALL(:,:), ZGPP(:,:)
+
+!     IASPIO(j): Processor number which packs fields #j
+!     IFIELDS  : Number of fields packed by MYPROC
+!     ZREALG   : global array of fields
+!     ZREALL   : local  array of fields
+!     ZGPP     : local gridpoint buffer
 
       INTERFACE
 #include "extgpf.h"
 #include "sc2rdg.h"
 #include "sc2wrg.h"
-      END INTERFACE            
+      END INTERFACE
 !     ------------------------------------------------------------------
-
-!*       0. PRELIMINARY INITIALISATIONS.
-!           ----------------------------
-
-!     * Define "main" processor IPROC1.
-
-      IPROCA1=1
-      IPROCB1=1
-      IPROC1=(IPROCB1-1)*NPROCA+IPROCA1
-      LLPROC1=(MYSETA.EQ.IPROCA1).AND.(MYSETB.EQ.IPROCB1)
-      LLDMGLOBAL=(LMESSP.AND.LLPROC1).OR.(.NOT.LMESSP)
-
-!     ------------------------------------------------------------------
-
-!*       1. OPEN A SCRATCH FILE ARPEGE.
-!           ---------------------------
-
-      IF (LLDMGLOBAL) THEN
-
-        IREP=0
-        INBARP = JPMAXFL
-        INIMES = 0
-        INBARI = 0
-        CLSCRTCH='SCRATCH'
-        IDATEF(1)=1993
-        IDATEF(2)=6
-        IDATEF(3)=15
-        IDATEF(4)=0
-        IDATEF(5)=0
-        IDATEF(6)=1
-        IDATEF(7)=0
-        IDATEF(8)=0
-        IDATEF(9)=0
-        IDATEF(10)=0
-        IDATEF(11)=0
-        CALL FAITOU(IREP,NSCRTCH,.FALSE.,CLSCRTCH,'SCRATCH',
-     &   .TRUE.,.FALSE.,INIMES,INBARP,INBARI,CNMCA)
-        CALL LFIMST(IREP,NSCRTCH,.FALSE.)
-        CALL FANDAR(IREP,NSCRTCH,IDATEF)
-
-      ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       2. PACK DATA THROUGH WRITE AND READ
-!           --------------------------------
 
       IF (LMESSP) THEN
 
-!        2.1 DISTRIBUTED MEMORY.
 
-        IFIELDST=KGP
-        IFLDSCH=JPMAXFL
-        ICHUNKS=(IFIELDST-1)/IFLDSCH+1
-
-        IMARG0=NLOENG(MAX(NDGSAG,0))
-        IF (LELAM) THEN
-          IMARG1=0
-        ELSE
-          IMARG1=IMARG0
+!*       1.1 DISTRIBUTE FIELDS
+!            -----------------
+      
+        DO JF=1,KFIELDG
+          IASPIO(JF)=MOD(JF-1,NPROC)+1
+        ENDDO
+        IFIELDS=0
+        DO JF=1,KFIELDG
+          IF (IASPIO(JF).EQ.MYPROC) THEN
+            IFIELDS=IFIELDS+1
+          ENDIF
+        ENDDO
+        IF (LOUTPUT) THEN
+          WRITE(NULOUT,*) 'PKGRIDA : IFIELDS = ',IFIELDS, ' IASPIO = '
+          WRITE(NULOUT,'(15(1X,I4))') IASPIO
         ENDIF
 
-        DO JCH=1,ICHUNKS
+!*       1.2 OPEN A SCRATCH FILE ARPEGE
+!            --------------------------
 
-          IBF=(JCH-1)*IFLDSCH+1
-          IEF=MIN(JCH*IFLDSCH,IFIELDST)
-          INF=IEF-IBF+1
+        IF (IFIELDS.GT.0) THEN
+          WRITE(UNIT=CLSCRTCH,FMT='(''SCRATCH.'',I4.4)') MYPROC
+          CALL NEWFA(1,CNMCA,NSCRTCH,'NEW',CLSCRTCH,.FALSE.,0,' ')
+        ENDIF
 
-!          * extracts DM-local data, put them in ZREALL.
+!*       1.3 PACK DATA THROUGH WRITE AND READ
+!            --------------------------------
 
-          ALLOCATE(ZREALL(NBDYSZ,JPMAXFL))
+        IDIMG=NDLON*(NDGLG+2)
+        ALLOCATE(ZGPP(NPROMA,KGP))
+        ALLOCATE(ZREALL(NGPTOT,KFIELDG))
+        ALLOCATE(ZREALG(IDIMG,1)) 
 
-          DO JKGLO=1,NGPTOT,NPROMA
+!*       1.3.1 Extract all fields to pack and send those I do not pack
 
-            ALLOCATE(ZGPP(NPROMA,KGP))
-
-            IBL=(JKGLO-1)/NPROMA+1
-            IST=1
-            IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-
-            IF (LDIOGP) CALL ABOR1
-     &       (' PKGRIDA : IO SCHEME NOT AVAILABLE WITH DM ')
-
-            CALL SC2RDG(NPROMA,1,KGP,KIOGP,NDGSAL,
-     &       PGPBUF,KLENGPB,KSTAGPB(1)+(JKGLO-1)*KGP,LDIOGP,
-     &       IST,IEND,KPCKF,KEXPB,ZGPP)
-
-            DO JF=1,INF
-              DO JROF=IST,IEND
-                ZREALL(JROF+JKGLO-1,JF)=ZGPP(JROF,KFLDPTP(JF+IBF-1))
-              ENDDO
-            ENDDO 
-
-            DEALLOCATE(ZGPP)
-
-          ENDDO
-
-!          * communicates DM-local data to the DM-global array ZREAL of the
-!            "main" processor IPROC1. NBDYSZ=NGPTOT in this case.
-
-          IF (LLPROC1) THEN
-            ALLOCATE(ZREALG(NGPTOTG))
-            ALLOCATE(ZREALLL(NGPTOTMX))
-          ENDIF
-          DO JFIELD=1,INF
-            IPARAM=(IBF-1)+JFIELD+250
-            CALL OSNDGPF(ZREALL(1,JFIELD),IPARAM,0,IPROC1)
-            IF (LLPROC1) THEN
-              IF (NPROC.EQ.1) THEN
-!               NGPTOT=NGPTOTG in this case.
-                ZREAL(IMARG1+1:IMARG1+NGPTOTG,JFIELD)
-     &           =ZREALL(1:NGPTOTG,JFIELD)
-              ELSE
-                CALL ORCVGPF(ZREALG,ZREALLL,IPARAM,0)
-                ZREAL(IMARG1+1:IMARG1+NGPTOTG,JFIELD)=ZREALG(1:NGPTOTG)
-              ENDIF
-            ENDIF
-          ENDDO
-          IF (LLPROC1) THEN
-            DEALLOCATE(ZREALG)
-            DEALLOCATE(ZREALLL)
-          ENDIF
-
-!          * compute polar values of ZREAL as mean of nearest row.
-
-          IF (LLPROC1.AND.(.NOT.LELAM)) THEN
-
-            IROWNN=0
-            IROWN =NLOENG(MAX(NDGSAG,0))
-            IROWS =NLOENG(MAX(NDGSAG,0))+NGPTOTG-NLOENG(NDGLG)
-            IROWSS=NLOENG(MAX(NDGSAG,0))+NGPTOTG
-
-            DO JF=1,INF
-              ZNP=0.
-              DO JLON=1,NLOENG(1)
-                ZNP=ZNP+ZREAL(IROWN+JLON,JF)
-              ENDDO
-              ZNP=ZNP/NLOENG(1)
-              DO JLON=1,NLOENG(MAX(NDGSAG,0))
-                ZREAL(IROWNN+JLON,JF)=ZNP
-              ENDDO
-              ZSP=0.
-              DO JLON=1,NLOENG(NDGLG)
-                ZSP=ZSP+ZREAL(IROWS+JLON,JF)
-              ENDDO
-              ZSP=ZSP/NLOENG(NDGLG)
-              DO JLON=1,NLOENG(MIN(NDGENG,NDGLG))
-                ZREAL(IROWSS+JLON,JF)=ZSP
-              ENDDO
+        IST=1
+        IPCT=NLATPBF(1)
+        DO JKGLO=1,NGPTOT,NPROMA
+          IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+          CALL SC2RDG(NPROMA,IPCT,KGP,KIOGP,NDGSAL,PGPBUF,KLENGPB,
+     &     KSTAGPB(IPCT),JKGLO,LDIOGP,IST,IEND,KPCKF,KEXPB,
+     &     ZGPP)
+          DO JF=1,KFIELDG
+            DO JROF=IST,IEND
+              ZREALL(JROF+JKGLO-1,JF)=ZGPP(JROF,KFLDPTP(JF))
             ENDDO
-
-          ENDIF
-
-!          * writes then reads ZREAL on an ARPEGE file.
-
-          IF (LLPROC1) THEN
-
-            DO JF=1,INF
-              WRITE(UNIT=CLFIELD,FMT='(''FIELD.'',I3.3)') JF
-              CALL FAIENC
-     &         (IREP,NSCRTCH,'SURF',1,CLFIELD,ZREAL(1,JF),.FALSE.)
-              CALL FACILE
-     &         (IREP,NSCRTCH,'SURF',1,CLFIELD,ZREAL(1,JF),.FALSE.)
-            ENDDO
-
-          ENDIF
-
-!          * dispatches the DM-global array ZREAL of the
-!            "main" processor IPROC1 to DM-local data ZREALL.
-
-          IF (LLPROC1) ALLOCATE(ZREALG(NGPTOTG))
-          DO JFIELD=1,INF
-            IPARAM=(IBF-1)+KGP+JFIELD+250
-            IF (LLPROC1) THEN
-              ZREALG(1:NGPTOTG)=ZREAL(IMARG1+1:IMARG1+NGPTOTG,JFIELD)
-              CALL ISNDGPF(ZREALG(1),ZREALL(1,JFIELD),IPARAM,0)
-            ENDIF
-            CALL IRCVGPF(ZREALL(1,JFIELD),ZREALG(1),
-     &       IPARAM,0,IPROC1)
-            IF( NPROC.GT.1 )THEN
-              CALL MPE_BARRIER(IERR)
-              IF( IERR.NE.0 )THEN
-                CALL ABOR1(' PKGRIDA: ERROR IN MPE_BARRIER')
-              ENDIF
-            ENDIF
           ENDDO
-          IF (LLPROC1) DEALLOCATE(ZREALG)
-
-!          * stores DM-local data of ZREALL in a buffer PGPBUF.
-
-          DO JKGLO=1,NGPTOT,NPROMA
-
-            ALLOCATE(ZGPP(NPROMA,KGP))
-
-            IBL=(JKGLO-1)/NPROMA+1
-            IST=1
-            IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-
-            IF (LDIOGP) CALL ABOR1
-     &       (' PKGRIDA : IO SCHEME NOT AVAILABLE WITH DM ')
-
-            CALL SC2RDG(NPROMA,1,KGP,KIOGP,NDGSAL,
-     &       PGPBUF,KLENGPB,KSTAGPB(1)+(JKGLO-1)*KGP,LDIOGP,
-     &       IST,IEND,KPCKF,KEXPB,ZGPP)
-
-            DO JF=1,INF
-              DO JROF=IST,IEND
-                ZGPP(JROF,KFLDPTP(JF+IBF-1))=ZREALL(JROF+JKGLO-1,JF)
-              ENDDO
-            ENDDO
-
-            CALL SC2WRG(NPROMA,1,KGP,KIOGP,NDGSAL,
-     &       PGPBUF,KLENGPB,KSTAGPB(1)+(JKGLO-1)*KGP,LDIOGP,
-     &       IST,IEND,KPCKF,KEXPB,ZGPP)
-
-            DEALLOCATE(ZGPP)
-
-          ENDDO
-
-          DEALLOCATE(ZREALL)
-
         ENDDO
+
+        DO JF=1,KFIELDG
+          IF (IASPIO(JF).NE.MYPROC) THEN
+            CALL DIWRGRID(IASPIO(JF),JF,0,NGPTOT,ZREALL(1,JF),.FALSE.)
+          ENDIF
+        ENDDO
+
+!*       1.3.2 Receive, pack and send back the fields I pack
+
+        IF (.NOT.LELAM) THEN
+          INDEX=NLOENG(1)+1
+        ELSE
+          INDEX=1
+        ENDIF
+        DO JF=1,KFIELDG
+          IF (IASPIO(JF).EQ.MYPROC) THEN
+            ZREALG(1:NGPTOT,1)=ZREALL(1:NGPTOT,JF)
+            CALL DIWRGRID(IASPIO(JF),JF,1,IDIMG,ZREALG,.FALSE.)
+            CALL FAIENC(IREP,NSCRTCH,'SURF',0,'FIELD',ZREALG,.FALSE.)
+            CALL FACILE(IREP,NSCRTCH,'SURF',0,'FIELD',ZREALG,.FALSE.)
+            CALL DISGRID_C(IASPIO(JF),JF,0,NGPTOTG,ZREALG(INDEX,1))
+            ZREALL(1:NGPTOT,JF)=ZREALG(INDEX:NGPTOT+INDEX-1,1)
+          ENDIF
+        ENDDO
+
+!*       1.3.3 Receive fields I have not packed and iclude back all fields
+
+        DO JF=1,KFIELDG
+          IF (IASPIO(JF).NE.MYPROC) THEN
+            CALL DISGRID_C(IASPIO(JF),JF,1,NGPTOT,ZREALL(1,JF))
+          ENDIF
+        ENDDO
+
+        IST=1
+        IPCT=NLATPBF(1)
+        DO JKGLO=1,NGPTOT,NPROMA
+          IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+          CALL SC2RDG(NPROMA,IPCT,KGP,KIOGP,NDGSAL,PGPBUF,KLENGPB,
+     &     KSTAGPB(IPCT),JKGLO,LDIOGP,IST,IEND,KPCKF,KEXPB,
+     &     ZGPP)
+          DO JF=1,KFIELDG
+            DO JROF=IST,IEND
+              ZGPP(JROF,KFLDPTP(JF))=ZREALL(JROF+JKGLO-1,JF)
+            ENDDO
+          ENDDO
+          CALL SC2WRG(NPROMA,IPCT,KGP,KIOGP,NDGSAL,PGPBUF,KLENGPB,
+     &     KSTAGPB(IPCT),JKGLO,LDIOGP,IST,IEND,KPCKF,KEXPB,
+     &     ZGPP)
+        ENDDO
+
+        DEALLOCATE(ZGPP)
+        DEALLOCATE(ZREALL)
+        DEALLOCATE(ZREALG) 
+
+!*       1.4 CLOSE AND DELETE THE SCRATCH FILE
+!            ---------------------------------
+
+        IF (IFIELDS.GT.0) THEN
+          CALL FAIRME(IREP,NSCRTCH,'DELETE')
+        ENDIF
+
 
       ELSE
 
-!        2.2 NOT DISTRIBUTED MEMORY.
 
-        IFIELDST=KGP
-        IFLDSCH=JPMAXFL
-        ICHUNKS=(IFIELDST-1)/IFLDSCH+1
+!*       2.1 OPEN A SCRATCH FILE ARPEGE
+!            --------------------------
+
+        WRITE(UNIT=CLSCRTCH,FMT='(''SCRATCH.'',I4.4)') MYPROC
+        CALL NEWFA(1,CNMCA,NSCRTCH,'NEW',CLSCRTCH,.FALSE.,0,' ')
+
+!*       2.2 PACK BUNCHES OF FIELDS THROUGH WRITE AND READ
+ !           ---------------------------------------------
+
+        IMAXFL=14        ! Tunable for efficiency : maximum size of a bunch
+        IDIMG=NDLON*(NDGLG+2)
+        ALLOCATE(ZREALG(IDIMG,IMAXFL)) 
+        ICHUNKS=(KFIELDG-1)/IMAXFL+1
 
         DO JCH=1,ICHUNKS
-
-          IBF=(JCH-1)*IFLDSCH+1
-          IEF=MIN(JCH*IFLDSCH,IFIELDST)
+          IBF=(JCH-1)*IMAXFL+1
+          IEF=MIN(JCH*IMAXFL,KFIELDG)
           INF=IEF-IBF+1
-
-!         * extracts data, put them in ZREAL (polar values are computed
-!           in EXTGPF).
-
-          CALL EXTGPF(INF,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,
-     &                PGPBUF,KLENGPB,KSTAGPB,KFLDPTP,IBF,
-     &                KPCKF,KEXPB,ZREAL)
-
-!         * writes then reads ZREAL on an ARPEGE file.
-
+          CALL EXTGPF(INF,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,PGPBUF,
+     &     KLENGPB,KSTAGPB,KFLDPTP,IBF,KPCKF,KEXPB,ZREALG)
           DO JF=1,INF
-            WRITE(UNIT=CLFIELD,FMT='(''FIELD.'',I3.3)') JF
-            CALL FAIENC(IREP,NSCRTCH,'SURF',1,CLFIELD,ZREAL(1,
-     &       JF),.FALSE.)
-            CALL FACILE(IREP,NSCRTCH,'SURF',1,CLFIELD,ZREAL(1,
-     &       JF),.FALSE.)
-          ENDDO      
+            CALL FAIENC(IREP,NSCRTCH,'SURF',0,'FIELD',ZREALG(1,JF),
+     &       .FALSE.)
+            CALL FACILE(IREP,NSCRTCH,'SURF',0,'FIELD',ZREALG(1,JF),
+     &       .FALSE.)
+          ENDDO
+          CALL INCGPF(INF,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,PGPBUF,
+     &     KLENGPB,KSTAGPB,KFLDPTP,IBF,KPCKF,KEXPB,ZREALG)
+        ENDDO
 
-!         * stores data of ZREAL in a buffer PGPBUF or an IO file.
+        DEALLOCATE(ZREALG)
 
-          CALL INCGPF(INF,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,
-     &                PGPBUF,KLENGPB,KSTAGPB,KFLDPTP,IBF,
-     &                KPCKF,KEXPB,ZREAL)
+!*       2.3 CLOSE AND DELETE THE SCRATCH FILE
+!            ---------------------------------
 
-        ENDDO      
-
-      ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       3. CLOSE AND DELETE THE SCRATCH FILE
-!           ---------------------------------
-
-      IF (LLDMGLOBAL) THEN
         CALL FAIRME(IREP,NSCRTCH,'DELETE')
+
       ENDIF
 
-!     ------------------------------------------------------------------
 
       RETURN
       END SUBROUTINE PKGRIDA

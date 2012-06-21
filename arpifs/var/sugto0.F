@@ -52,14 +52,14 @@
 !           -----------
       I=0
       DO JFIE=1,NS3D
-        DO JNM=1,NVAFRE
-          DO JLEV=1,NFLEVG
-            IF(NVA3D(JFIE,JLEV).EQ.1)THEN
+        IF(NVA3D(JFIE).EQ.1)THEN
+          DO JNM=1,NVAFRE
+            DO JLEV=1,NFLEVG
               I=I+1
               PVAZG(I)=0.
-            ENDIF
+            ENDDO
           ENDDO
-        ENDDO
+        ENDIF
       ENDDO
 !     ------------------------------------------------------------------
 

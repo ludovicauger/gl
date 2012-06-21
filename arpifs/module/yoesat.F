@@ -1,6 +1,7 @@
       MODULE YOESAT
 
       IMPLICIT NONE
+      SAVE
 
 !     -----------------------------------------------------------------
 !*    ** *YOESAT* - CONTROL OF SIMULATION OF SATELLITE RADIANCES

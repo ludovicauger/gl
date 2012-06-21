@@ -1,17 +1,18 @@
-      SUBROUTINE SUSPEC(LDFIRST,KFILE,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,PSPS,
-     & PSPSV,PSPSP,PSPOR,PSPSPD,PSPSVD,PSPUB,PSPVB,LDINOR,LDSPOR)
+      SUBROUTINE SUSPEC(LDFIRST,KFILE,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,
+     & PSPW,PSPS,PSPSPD,PSPSVD,PSPSV,PSPSP,PSPOR,PSPUB,PSPVB,LDINOR,
+     & LDSPOR)
 
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NCONF    ,LARPEGEF ,LELAM    ,LRETC    ,
-     &            LMESSP
+      USE YOMCT0   , ONLY : NCONF    ,LARPEGEF ,LRETC    ,LMESSP   ,
+     &            LNHDYN,   N3DINI
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMSPTC  , ONLY : SPRAB3C  ,SPRAB4C  ,SPRAB6C  ,SPRAB3N  ,
      &            SPRAB4N  ,SPRAB6N  ,SPRAT1C  ,SPRAT2C  ,SPRAT3C  ,
      &            SPRAT4C  ,SPRAT5C  ,SPRAT1N  ,SPRAT2N  ,SPRAT3N  ,
      &            SPRAT4N  ,SPRAT5N  ,SPCOR    ,SPAC
       USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,LSPQ     ,
-     &            LSPL     ,LSPI
+     &            LSPO3    ,LSPL     ,LSPI     
 
 #ifdef DOC
 
@@ -89,16 +90,21 @@
 !        Modified 95-10-01 by M.Hamrud (F90 style passing of args.)
 !        Modified 95-12-12 by M.Hamrud (Initialize NFLEVL+1 -NFLSUR)
 !        Modified 96-03-01 by P.Courtier (Bugfix i s.w.)
+!        Modified 97-09-18 by G.Mozdzynski Support artificial data (N3DINI=1)
 !        Modified 96-11-25 by M.Janiskova (Initialize transmission coef.
 !                                          for simplified radiation scheme
+!        Modified 98-02-11 by R. El Khatib (Move SUEOROG inside SUOROG)
+!        Modified 98-04-01 by R. El Khatib (remove LELAM)
+!        Modified 97-11-28 by E. Holm (Ozone included)
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
 
       REAL PSPVOR(:,:),PSPDIV(:,:)
       REAL PSPT  (:,:),PSPQ  (:,:)
-      REAL PSPW  (:,:),PSPS  (:,:)
-      REAL PSPSPD(:,:),PSPSVD(:,:)
+      REAL PSPO3 (:,:),PSPW  (:,:)
+      REAL PSPS  (:,:),PSPSPD(:,:)
+      REAL PSPSVD(:,:)
       REAL PSPSV (:,:,:)
       REAL PSPSP (:),PSPOR(:)
       REAL PSPUB (:),PSPVB(:)

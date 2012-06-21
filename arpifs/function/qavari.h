@@ -1,14 +1,16 @@
-C****-------------------------------------------------------------------
-C**** CD QAVARI
-C**** ---------
-C*** Calcul des ecart-types d'erreur pour les composantes du vent et la
-C*** temperature en fonction de l'ecart-type d'erreur du geopotentiel divise
-C*** respectivement par f (force de Coriolis) et par Ra (cte des gaz parfaits)
-C***
-C*** PETPSI est le rapport entre EC.TYPE de Z et le parametre de Coriolis F
-C*** PETZSR est le rapport entre EC.TYPE de Z et la constante R des gaz parfaits
-C****-------------------------------------------------------------------
-      FSIGU(PETPSI,POZ,PNU2) = SQRT((1+PNU2)/POZ) * PETPSI
-      FSIGPSI(PSVENT,POZ,PNU2) = PSVENT * SQRT(POZ/(1+PNU2))
-      FSIGT(PETZSR,PKZ) = SQRT(2.*PKZ) * PETZSR
-C****-------------------------------------------------------------------
+!****-------------------------------------------------------------------
+!**** CD QAVARI
+!**** ---------
+!*** Calcul des ecart-types d'erreur pour les composantes du vent et la
+!*** temperature en fonction de l'ecart-type d'erreur du geopotentiel divise
+!*** respectivement par f (force de Coriolis) et par Ra (cte des gaz parfaits)
+!***
+!*** PETPSI est le rapport entre EC.TYPE de Z et le parametre de Coriolis F
+!*** PETZSR est le rapport entre EC.TYPE de Z et la constante R des gaz parfaits
+!****-------------------------------------------------------------------
+      REAL FSIGU, FSIGPSI ,FSIGT
+      REAL PETPSI,POZ1,PNU2X,PSVENT,PETZSR
+      FSIGU(PETPSI,POZ1,PNU2X) = SQRT((1+PNU2X)/POZ1) * PETPSI
+      FSIGPSI(PSVENT,POZ1,PNU2X) = PSVENT * SQRT(POZ1/(1+PNU2X))
+      FSIGT(PETZSR,PKZ1) = SQRT(2.*PKZ1) * PETZSR
+!****-------------------------------------------------------------------

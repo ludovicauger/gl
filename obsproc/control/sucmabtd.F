@@ -37,8 +37,9 @@
       USE YOMCMBDY , ONLY : NCMTBLN  ,NCMTBLNI ,NCMDEV2  ,NCMSYPC  ,
      &            NCMTELID ,NCMTETII ,NCMTELTI ,NCMTELNI ,NCMPILID ,
      &            NCMPITII ,NCMPILTI ,NCMPILNI ,NCMTORB  ,NCM1DVC  ,
-     &            NCMTORDE ,NCMSSRB  ,NCMS1DVC ,NCMSSRDE ,NCMSCBAA ,
-     &            NCMSCBIA ,NCMSCKP  ,NCMSCIRF ,NCMSCIRS ,NCMSCDIS
+     &            NCMTORDE ,NCMTORBA ,NCM1DVCA ,NCMTORDEA,NCMSSRB  ,
+     &            NCMS1DVC ,NCMSSRDE ,NCMSCBAA ,NCMSCBIA ,NCMSCKP  ,
+     &            NCMSCIRF ,NCMSCIRS ,NCMSCDIS
       USE YOMCOCTP , ONLY : NSYNOP   ,NSYNCT   ,NAIREP   ,NAIRCT   ,
      &            NSATOB   ,NSABCT   ,NDRIBU   ,NDRICT   ,NTEMP    ,
      &            NTEMCT   ,NPILOT   ,NPILCT   ,NSATEM   ,NSAMCT   ,
@@ -302,7 +303,7 @@
 !*          7.1.3 REAL PART
 
 
-!*          7.2   SATEM (RADIANCE)
+!*          7.2   SATEM (TOVS RADIANCE)
 !                 AT THE MOMENT THERE ARE 4 ENTRIES:
 !                 1. DATUM EVENTS (PART 2)
 !                 2. RADIANCE BIAS CORRECTION
@@ -340,7 +341,7 @@
 
       NCMTORDE = 4
 
-!*          7.3   SATEM (SSMI)
+!*          7.3   SATEM (ATOVS RADIANCE)
 !                 AT THE MOMENT THERE ARE 4 ENTRIES:
 !                 1. DATUM EVENTS (PART 2)
 !                 2. RADIANCE BIAS CORRECTION
@@ -348,30 +349,65 @@
 !                 4. RADIANCE DEPARTURE
 
 
-!*          7.2.1 BODY LEN.
+!*          7.3.1 BODY LEN.
 
-      NCMTBLN (  11,NSATEM) = 4
-      NCMTBLNI(  11,NSATEM) = 1
+      NCMTBLN (   8,NSATEM) = 4
+      NCMTBLNI(   8,NSATEM) = 1
 
-!*          7.2.2 INTEGER PART
+!*          7.3.2 INTEGER PART
 
 
 !*          7.3.2.1 DATUM EVENTS (PART 2) WORD POSITION 
 
-      NCMDEV2(  11,NSATEM) = 1
+      NCMDEV2(   8,NSATEM) = 1
 
 !*          7.3.3 REAL PART
 
 
 !*          7.3.3.1 RADIANCE BIAS CORRECTION
 
-      NCMSSRB  = 2
+      NCMTORBA = 2
 
 !*          7.3.3.2 1D VAR RADIANCE COST
 
-      NCMS1DVC = 3
+      NCM1DVCA = 3
 
 !*          7.3.3.3 RADIANCE DEPARTURE
+
+      NCMTORDEA= 4
+
+!*          7.4   SATEM (SSMI)
+!                 AT THE MOMENT THERE ARE 4 ENTRIES:
+!                 1. DATUM EVENTS (PART 2)
+!                 2. RADIANCE BIAS CORRECTION
+!                 3. 1D VAR RADIANCE COST
+!                 4. RADIANCE DEPARTURE
+
+
+!*          7.4.1 BODY LEN.
+
+      NCMTBLN (  11,NSATEM) = 4
+      NCMTBLNI(  11,NSATEM) = 1
+
+!*          7.4.2 INTEGER PART
+
+
+!*          7.4.2.1 DATUM EVENTS (PART 2) WORD POSITION 
+
+      NCMDEV2(  11,NSATEM) = 1
+
+!*          7.4.3 REAL PART
+
+
+!*          7.4.3.1 RADIANCE BIAS CORRECTION
+
+      NCMSSRB  = 2
+
+!*          7.4.3.2 1D VAR RADIANCE COST
+
+      NCMS1DVC = 3
+
+!*          7.4.3.3 RADIANCE DEPARTURE
 
       NCMSSRDE = 4
 !*

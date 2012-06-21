@@ -8,9 +8,10 @@
       USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,
      &            SPT      ,SPQ      ,SPSP
-      USE YOMCVA   , ONLY : NVADIM   ,SCALP
+      USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT
       USE YOMLCZ   , ONLY : NEWNORMT0,COENEWQTERM
       USE YOMMP    , ONLY : MYLEVS
+      USE YOMCAIN  , ONLY : CAININ
 
 #ifdef DOC
 
@@ -53,8 +54,7 @@
 #endif
       IMPLICIT LOGICAL(L)
 !     ------------------------------------------------------------
-      REAL PVIN(NVADIM), PVOUT(NVADIM), ZNEWSCALP(NVADIM), 
-     &     ZFACT(NVADIM)
+      REAL PVIN(NVADIM), PVOUT(NVADIM), ZNEWSCALP(NVADIM)
 !     ------------------------------------------------------------
 
 !*    1. Initialize spectral array (used as work space).
@@ -150,7 +150,7 @@
 !     -----------------------------------
 
 
-      CALL CAININ(NVADIM,ZNEWSCALP)
+      CALL CAININ (ZNEWSCALP)
 
 !*    2.1 Check positivness.
 
@@ -169,11 +169,11 @@
 
       DO JN=1,NVADIM
         IF( (ZNEWSCALP(JN).EQ.0.).OR.(SCALP(JN).EQ.0.) ) THEN
-          ZFACT(JN)=0.
+          ZFACT=0.
         ELSE
-          ZFACT(JN)=SQRT(ABS( SCALP(JN)/ZNEWSCALP(JN) ))
+          ZFACT=SCALPSQRT(JN) / SQRT( ABS( ZNEWSCALP(JN) ) )
         ENDIF
-        PVOUT(JN)=ZFACT(JN)*PVIN(JN)
+        PVOUT(JN)=ZFACT*PVIN(JN)
       ENDDO
 !     ------------------------------------------------------------
       RETURN

@@ -489,14 +489,22 @@
 
  311    CONTINUE
         ILEVINF = IPRES + 1
-        IVSS    = NINT(PVALUES(ILEVINF,KN))
-        IF(IVSS.NE.NBITS ( 7))    THEN
-          ISIGW=IBITS(IVSS,1,1)
-          ISIGT=IBITS(IVSS,2,1)
-          IMAXW=IBITS(IVSS,3,1)
-          ITROP=IBITS(IVSS,4,1)
-          ISTND=IBITS(IVSS,5,1)
-          ISURF=IBITS(IVSS,6,1)
+        IF(.NOT.(PVALUES(ILEVINF,KN).GE.RDWMLIM.AND.
+     &           PVALUES(ILEVINF,KN).LE.RUPMLIM     ))  THEN
+          IVSS    = NINT(PVALUES(ILEVINF,KN))
+          IF(IVSS.NE.NBITS ( 7))    THEN
+            ISIGW=IBITS(IVSS,1,1)
+            ISIGT=IBITS(IVSS,2,1)
+            IMAXW=IBITS(IVSS,3,1)
+            ITROP=IBITS(IVSS,4,1)
+            ISTND=IBITS(IVSS,5,1)
+            ISURF=IBITS(IVSS,6,1)
+          ENDIF
+        ELSE
+          WRITE(NOUT,'(''0WARNING IN SUBROUTINE DROTEIN'',
+     &                 '' LEVEL INFORMATION MISSING'')')
+          WRITE(NOUT,'('' BUFR LATIT.:'',F10.2)') ZLAT
+          WRITE(NOUT,'('' BUFR LONGI.:'',F10.2)') ZLON
         ENDIF
 
 

@@ -1,0 +1,240 @@
+
+/* === CMA-packing method#2 === */
+
+#include "pcma.h"
+
+#ifdef FUJITSU
+#pragma global noalias
+#endif
+
+#define IS_ONE_OF(u) ( 3U*((u) == ZERO) + 2U*((u) == RMDI_1) + ((u) == RMDI_2) )
+
+#define DEFMASK(x) unsigned int mask##x = ( IS_ONE_OF(icma[i+(x)]) << ((N32BITS/b16)*(x)) )
+
+/* pcma_2_count: Count no. of words that are not one of {ZERO, RMDI_1, RMDI_2}'s */
+
+static int
+pcma_2_count(const unsigned int  icma[],    /* uint representation of the double CMA[] */
+    	                    int  lenicma    /* 2 x length of the double CMA[] */
+	     )
+{
+  int rc = 0;
+  int i;
+  int zero_count   = 0;
+  int rmdi_1_count = 0;
+  int rmdi_2_count = 0;
+
+  for (i=0; i<lenicma; i++) {
+    /* Check if an uint CMA-word (a half of the double CMA-words) 
+       contains any of the {ZERO, RMDI_1, RMDI_2} */
+
+    if (icma[i] == ZERO) {
+      zero_count++;
+    }
+    else if (icma[i] == RMDI_1) {
+      rmdi_1_count++;
+    }
+    else if (icma[i] == RMDI_2) {
+      rmdi_2_count++;
+    }
+  }
+
+  rc = lenicma - (zero_count + rmdi_1_count + rmdi_2_count);
+
+ finish:
+  return rc;
+}
+
+/* pcma_2: perform the actual packing of a buffer */
+
+static int 
+pcma_2(const unsigned int  icma[],    /* uint representation of the double CMA[] */
+                      int  lenicma,   /* 2 x length of the double CMA[] */
+             unsigned int  bitmap[],  /* bitmap: 0=raw uint CMA-data; 1=RMDI_2; 2=RMDI_1; 3=ZERO */
+             unsigned int  outbuf[]   /* Effective packed output; w/o bitmap though */
+       )
+{
+  int rc = 0;
+  int i, k;
+  int istart, iend;
+
+  istart = 0;
+  iend   = lenicma - lenicma%b16;
+
+  for (i=istart; i<iend; i+=b16) {
+    int offset = i/b16;
+
+    DEFMASK(0) ; DEFMASK(1) ; DEFMASK(2) ; DEFMASK(3) ;
+    DEFMASK(4) ; DEFMASK(5) ; DEFMASK(6) ; DEFMASK(7) ;
+    DEFMASK(8) ; DEFMASK(9) ; DEFMASK(10); DEFMASK(11);
+    DEFMASK(12); DEFMASK(13); DEFMASK(14); DEFMASK(15);
+
+    bitmap[offset] =   
+      mask0  +  mask1 +  mask2 +  mask3 + 
+      mask4  +  mask5 +  mask6 +  mask7 +
+      mask8  +  mask9 + mask10 + mask11 +
+      mask12 + mask13 + mask14 + mask15;
+  }
+
+  if (iend < lenicma) {
+    unsigned int sum = 0;
+    int offset = lenicma/b16;
+
+    for (i=iend; i<lenicma; i++) {
+      int shift = (N32BITS/b16)*(i-iend);
+      unsigned int mask = IS_ONE_OF(icma[i]);
+      /* sum += (mask << shift); */
+      sum += mask * PWR2(shift);
+    }
+
+    bitmap[offset] = sum;
+  }
+
+  k = 0;
+  for (i=0; i<lenicma; i++) {
+    if (! IS_ONE_OF(icma[i]) ) {
+      outbuf[k] = icma[i];
+      k++;
+    }
+  }
+
+  rc = lenicma;
+
+ finish:
+
+  /* Upon successful completion returns no. of uint CMA-words packed */
+
+  return rc; 
+}
+
+
+int
+pcma_2_driver(        FILE *fp_out,
+	      const double  cma[],
+                       int  lencma,
+	           Packbuf *pbuf)
+{
+  int rc = 0;
+  int count, nw, nwrt, chunk, replen;
+  int total_count = 0;
+  int lenbitmap, lenactive;
+  unsigned int *packed_data = NULL;
+
+  nwrt = 0;
+
+  replen = lencma;
+  chunk = replen-1;  /* Report w/o length information */
+
+  count = HDRLEN;  /* 'PCMA' + method & no_of_unpacked_words + no_of_packed_bytes */
+
+  if (replen > 1) {
+    lenbitmap = RNDUP(2*chunk,b16)/b16;  /* Bitmap (roundep up and truncated) */
+    lenactive = pcma_2_count((unsigned int *)&cma[1], 2*chunk); /* Active packed uint(s) */
+  }
+  else {
+    lenbitmap = lenactive = 0;
+  }
+  count += (lenbitmap + lenactive);
+    
+  packed_data = pcma_alloc(pbuf, count);
+
+  packed_data[0] = PCMA;
+  packed_data[1] = 2 * MAXSHIFT + replen;
+  packed_data[2] = (lenbitmap + lenactive) * sizeof(*packed_data); /* bitmap + packed_data */
+
+  if (replen > 1) {
+    unsigned int *bitmap = &packed_data[HDRLEN];
+    unsigned int *data   = &packed_data[HDRLEN + lenbitmap];
+    nw = pcma_2((unsigned int *)&cma[1], 2*chunk, 
+		bitmap, data);
+  }
+
+  if (fp_out) nwrt = fwrite(packed_data, sizeof(*packed_data), count, fp_out);
+
+  total_count += count;
+
+  rc = total_count *  sizeof(*packed_data);
+
+ finish:
+  if (!pbuf) FREE(packed_data);
+
+  return rc;
+}
+
+
+/* ======================================================================================== */
+
+#define ZERO_BITSET   3
+#define RMDI_1_BITSET 2
+#define RMDI_2_BITSET 1
+
+/* upcma_2: perform the actual packing of a buffer */
+
+static int 
+upcma_2(      unsigned int  icma[],    /* output : uint representation of the double CMA[] */
+                       int  lenicma,   /* 2 x length of the double CMA[] */
+        const unsigned int  bitmap[],  /* bitmap: 0=raw uint CMA-data; 1=RMDI_2; 2=RMDI_1; 3=ZERO */
+        const unsigned int  inbuf[]    /* Packed input; w/o bitmap though */
+	)
+{
+  int rc = 0;
+  int i, k;
+
+  k = 0;
+  for (i=0; i<lenicma; i++) {
+    int offset = i/b16;
+    int shift  = ((N32BITS/b16)*i)%N32BITS;
+    unsigned int bitset = ((bitmap[offset] & (3U * PWR2(shift))) / PWR2(shift));
+
+         if (bitset ==   ZERO_BITSET) icma[i] = ZERO;
+    else if (bitset == RMDI_1_BITSET) icma[i] = RMDI_1;
+    else if (bitset == RMDI_2_BITSET) icma[i] = RMDI_2;
+    else {
+      icma[i] = inbuf[k];
+      k++;
+    }
+  }
+
+  rc = lenicma;
+
+ finish:
+
+  /* Upon successful completion returns no. of uint CMA-words unpacked */
+
+  return rc; 
+}
+
+int
+upcma_2_driver(const unsigned int packed_data[],
+	       int len_packed_data,
+	       int msgbytes,
+	       FILE *fp_out, 
+	       double cma[], int lencma)
+{
+  int rc = 0;
+  int nwrt = 0;
+  int replen;
+
+  replen = lencma;
+  cma[0] = replen;
+  rc = 1;
+
+  if (replen > 1) {
+    int chunk  = replen - 1;
+    int lenbitmap = RNDUP(2*chunk,b16)/b16;
+    int lenactive = len_packed_data - lenbitmap;
+
+    const unsigned int *bitmap = &packed_data[0];
+    const unsigned int *data   = &packed_data[lenbitmap];
+
+    rc = 2 + upcma_2((unsigned int *)&cma[1],
+		     2*chunk,
+		     bitmap,
+		     data);
+    rc /= 2;
+  }
+
+  if (fp_out) nwrt = fwrite(cma, sizeof(double), lencma, fp_out);
+
+  return rc;
+}

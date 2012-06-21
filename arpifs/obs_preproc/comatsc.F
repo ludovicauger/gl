@@ -1,0 +1,349 @@
+      SUBROUTINE COMATSC(PFJO)
+
+!**** SUBROUTINE COMATSC - COMPUTE JO IN THE CASE OF SPACE CORR. OBS. ERRORS
+
+!     HEIKKI JARVINEN and ERIK ANDERSSON,  ECMWF        06/NOV/1997
+
+!*    PURPOSE
+!     -------
+
+!       CALCULE THE COST FUNCTION FOR THE AIREP TEMPERATURE OBSERVATIONS
+!     FOR WHICH THE OBSERVATION ERRORS ARE CORRELATED IN SPACE.
+
+!**   INTERFACE
+!     ---------
+
+!     ***CALL COMATSC(PFJO)
+!     WHERE PFJO  = TABLE TO STORE THE COST FUNCTION
+
+!        COMATSC IS CALLED BY OBSV/TL
+
+!**   EXTERNALS
+!     ---------
+
+!*    METHOD
+!     ------
+
+!**   MODIFICATIONS
+!     -------------
+
+!     ------------------------------------------------------------------
+
+
+      USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA
+      USE YOMCT0   , ONLY : NPROC    ,LOBSREF  ,LMESSP
+      USE YOMOBA   , ONLY : ROBSAR
+      USE YOMCMHDR , ONLY : NCMOTP   ,NCMOCH   ,NARETBP  ,NARETOC
+      USE YOMCMBDY , ONLY : NCMPPP   ,NCMFOE
+      USE YOMLUN   , ONLY : NULERR   ,NULOUT
+      USE YOMCOCTP , ONLY : NAIREP
+      USE YOMCOSJO , ONLY : NVAR     ,NITERQC  ,NATSCOBS  ,NATSCLOC  ,
+     &          RATSCEFD  ,RATSCPART ,LVARQC   ,NATSCOFF  ,NATSCABN_L,
+     &          NATSCOPT_L,NATSCDPT_L,NATSCOWN ,RATSCLAT  ,NATSCVOI  ,
+     &          RATSCNDP  ,RATSCAQC  ,RATSCLQC ,NATSCOBS_L,NATSCIXG_L,
+     &          NATSCMAX  ,RATSCLON
+      USE YOMCOSJO1, ONLY : FJOS
+      USE YOMVAR   , ONLY : NITER    ,NITER4D
+      USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
+      USE YOMMPI   , ONLY : MREALT
+      USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RSQRT2PI
+      USE YOMCST   , ONLY : RA
+
+      IMPLICIT NONE
+
+#include "fcobs.h"
+
+! GLOBAL ARRAYS
+      REAL, INTENT(INOUT) :: PFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA)
+
+! LOCAL ARRAYS
+      REAL ZCORM(NATSCMAX,NATSCMAX)
+      REAL ZDIAGSQ(NATSCMAX)
+      REAL ZXLON(NATSCMAX)
+      REAL ZATSCNDP_W(NATSCOBS)
+      REAL ZFJOL(NATSCLOC),ZQCWL(NATSCLOC),ZDETO(NATSCLOC)
+
+      INTEGER, PARAMETER :: JPVO=3
+      REAL, TARGET  :: ZVO(NATSCOBS,JPVO)
+      REAL, POINTER :: ZOM1DEP(:)  ,ZQCW(:)  ,ZFJO(:)
+      REAL, TARGET  :: ZVO_W(NATSCOBS,JPVO)
+      REAL, POINTER :: ZOM1DEP_W(:),ZQCW_W(:),ZFJO_W(:)
+
+      INTEGER IOWN_W(NATSCOBS)
+      INTEGER INOBS(NATSCLOC)
+
+! LOCAL SCALARS
+      REAL ZCORATSC,TDIST
+     &    ,ZAQC,ZLQC,ZPNGE,ZPGE,ZNORM,ZAOB,ZEMJON
+     &    ,ZFJOS,ZOM1DEPQC,ZSTDEV,ZPUO,ZDIST,ZLAT,ZX1,ZX2,ZY1,ZY2
+      INTEGER JSTLOC,JC_L,J,J1,J2
+     &       ,IPROC,IPROCID,IOFF,IN,IVOI,IOBTYP,INFO
+     &       ,ICOUNT,IOBS,IMXLEN,IMXNVO,ISOBTY,IDIM,IXG,IABNOB
+     &       ,ICURPO,ICMOCH,IAREA,IPOS,IVAR
+      LOGICAL LLVARQC,LLVARQC_ATSC,LLITERQC
+!*
+!     ------------------------------------------------------------------
+
+!*       0.    START-UP
+!              --------
+
+!*          0.1   CORRELATION FUNCTIONS
+
+      ZCORATSC(TDIST)=EXP(-(TDIST*TDIST)/(RATSCEFD*RATSCEFD))
+
+!*          0.2   IF NO SPACE CORRELATED DATA, DO NOTHING
+
+      IF(NATSCOBS.EQ.0) RETURN
+      WRITE(NULOUT,'('' *** COMATSC ARRIVAL '',2I10)') NATSCOBS,NATSCLOC
+
+!*          0.3   INITIALIZE LOCAL ARRAYS
+
+      ZVO(:,:)     = RMDI
+      ZVO_W(:,:)   = RMDI
+      ZATSCNDP_W(:)= RMDI
+      IOWN_W(:)    = NMDI
+
+!*          0.4   ESTABLISH POINTERS
+
+      ZOM1DEP   => ZVO(:,1)
+      ZQCW      => ZVO(:,2)
+      ZFJO      => ZVO(:,3)
+      ZOM1DEP_W => ZVO_W(:,1)
+      ZQCW_W    => ZVO_W(:,2)
+      ZFJO_W    => ZVO_W(:,3)
+
+!     ------------------------------------------------------------------
+
+!        1.       PREPARATIONS
+!                 ------------
+
+!*          1.1   WHICH PROCESSOR TO DO THE WORK?
+!*                THIS LOOP VECTORIZES ON FUJITSU.
+
+      DO JSTLOC=1,NATSCLOC
+        IPROC=MOD(JSTLOC-1,NPROC)+1
+        IPROCID=NPRCIDS(IPROC)
+
+!*          1.2   FIND OUT OFFSET AND NUMBER OF CORRELATED DATA (IN)
+
+        IOFF=NATSCOFF(JSTLOC)
+        IF(JSTLOC.NE.NATSCLOC) THEN
+          IN=NATSCOFF(JSTLOC+1)-IOFF
+        ELSE
+          IN=NATSCOBS-IOFF+1
+        ENDIF
+
+!*          1.3   REMEMBER WHO IS GOING TO DO THE WORK
+
+        INOBS(JSTLOC)=IN
+        IOWN_W(IOFF:IOFF+IN-1)=IPROCID
+      ENDDO
+      IF(MAXVAL(INOBS(:)).GT.NATSCMAX)
+     &     CALL ABOR1('COMATSC: ERROR, MAX(INOBS) > NATSCMAX')
+
+!*          1.4   GET THE SECTION OF RATSCNDP NEEDED BY THIS PE
+
+      IF(LMESSP) THEN
+        CALL GATHERTC(NATSCOBS,1,RATSCNDP,NATSCOWN,ZATSCNDP_W,IOWN_W)
+      ELSE
+        ZATSCNDP_W(:)=RATSCNDP(:)
+      ENDIF
+!*
+!     ------------------------------------------------------------------
+
+!*       2.    COMPUTE SPACE CORRELATED JO AND VARQC
+!              -------------------------------------
+
+      LLVARQC_ATSC=.TRUE.
+      LLITERQC=NITER4D.GE.NITERQC .AND. NITERQC.LE.NITER
+     &       .AND. .NOT.LOBSREF
+
+!*          2.1   LOOP THE NUMBER OF LOCATIONS
+
+      JO_LOOP: DO JSTLOC=1,NATSCLOC
+        IOFF=NATSCOFF(JSTLOC)
+        IPROCID=IOWN_W(IOFF)
+        IF(IPROCID.NE.NPRCIDS(MYPROC)) CYCLE JO_LOOP
+        IN=INOBS(JSTLOC)
+
+!*          2.3   OBSERVATION TYPE AND VARQC SWITCH
+
+        IVOI   = NATSCVOI(IOFF)
+        IOBTYP = MOD(IVOI/1000,10)
+        IF(IOBTYP.NE.NAIREP) THEN
+          CALL ABOR1('COMATSC: ERROR, IOBTYP ne NAIREP')
+        ENDIF
+        LLVARQC=LLVARQC_ATSC .AND. LLITERQC .AND. LVARQC(NVAR(1),IOBTYP)
+
+!*          2.4   FILL CORRELATION MATRIX
+
+        DO J=1,IN
+          ZLAT=RATSCLAT(IOFF+J-1)
+          ZXLON(J)=RATSCLON(IOFF+J-1)*COS(ZLAT)
+        ENDDO
+        DO J1=2,IN
+          ZX1=ZXLON(J1)
+          ZY1=RATSCLAT(IOFF+J1-1)
+          DO J2=1,J1-1
+            ZX2=ZXLON(J2)
+            ZY2=RATSCLAT(IOFF+J2-1)
+            ZDIST=RA*SQRT((ZX1-ZX2)*(ZX1-ZX2)+(ZY1-ZY2)*(ZY1-ZY2))
+            ZCORM(J1,J2)=RATSCPART*ZCORATSC(ZDIST)
+            ZCORM(J2,J1)=ZCORM(J1,J2)
+          ENDDO
+        ENDDO
+        DO J=1,IN
+          ZCORM(J,J)=1.
+        ENDDO
+
+!*          2.5   PROJECT NORM DEP ONTO O-1. RESULT IN ZOM1DEP_W.
+!*                FIND DETERMINANT - NEEDED FOR VARQC
+
+        ZOM1DEP_W(IOFF:IOFF+IN-1)=ZATSCNDP_W(IOFF:IOFF+IN-1)
+        INFO=0
+        CALL F07FDF('L',IN,ZCORM,NATSCMAX,INFO)
+        IF(INFO.NE.0) CALL ABOR1('COMATSC: CHOLESKI ERROR')
+        CALL F07FEF('L',IN,1,ZCORM,NATSCMAX
+     &             ,ZOM1DEP_W(IOFF),NATSCMAX,INFO)
+        IF(INFO.NE.0) CALL ABOR1('COMATSC: INVERSION ERROR')
+
+        IF(LLVARQC) THEN
+          DO J=1,IN
+            ZDIAGSQ(J)=ZCORM(J,J)*ZCORM(J,J)
+          ENDDO
+          ZDETO(JSTLOC)=PRODUCT(ZDIAGSQ(1:IN))
+        ENDIF
+
+!*          2.6   JO WITHOUT VARQC
+
+        ZFJOL(JSTLOC)=SUM(ZATSCNDP_W(IOFF:IOFF+IN-1)
+     &                   *ZOM1DEP_W(IOFF:IOFF+IN-1))
+      ENDDO JO_LOOP
+
+!*          2.7   MODIFY JO WITH VARQC. COMPUTE QC-WEIGHT
+!*                THIS IS ASSUMING THAT ALL 'IN' OBS ARE AFFECTED
+!*                BY THE SAME GROSS ERROR. ONLY ONE QC-WEIGHT PER
+!*                GROUP OF CORRELATED DATA IS COMPUTED.
+!*                THIS LOOP VECTORIZES ON FUJITSU.
+
+      IF(LLVARQC) THEN
+        QC_LOOP: DO JSTLOC=1,NATSCLOC
+          IOFF=NATSCOFF(JSTLOC)
+          IPROCID=IOWN_W(IOFF)
+          IF(IPROCID.NE.NPRCIDS(MYPROC)) CYCLE QC_LOOP
+          IN=INOBS(JSTLOC)
+
+          ZAQC=RATSCAQC(JSTLOC)
+          ZLQC=RATSCLQC(JSTLOC)
+          ZPNGE=(1.-ZAQC)**IN
+          ZPGE=1.-ZPNGE
+          ZNORM=SQRT(ZDETO(JSTLOC))*(RSQRT2PI/(2.*ZLQC))**IN
+          ZAOB=ZPGE*ZNORM/ZPNGE
+          ZEMJON=EXP(-0.5*ZFJOL(JSTLOC))
+          ZFJOL(JSTLOC)=-2.*LOG( (ZAOB + ZEMJON)/(ZAOB + 1.) )
+          ZQCWL(JSTLOC)=1.-ZAOB/(ZAOB+ZEMJON)
+        ENDDO QC_LOOP
+      ELSE
+        ZQCWL(:)=1.
+      ENDIF
+
+      CP_LOOP: DO JSTLOC=1,NATSCLOC
+        IOFF=NATSCOFF(JSTLOC)
+        IPROCID=IOWN_W(IOFF)
+        IF(IPROCID.NE.NPRCIDS(MYPROC)) CYCLE CP_LOOP
+        IN=INOBS(JSTLOC)
+        ZFJO_W(IOFF:IOFF+IN-1)=ZFJOL(JSTLOC)/REAL(IN)
+        ZQCW_W(IOFF:IOFF+IN-1)=ZQCWL(JSTLOC)
+      ENDDO CP_LOOP
+
+!*          2.8   LOOP AGAIN TO PRINT
+
+!     IF(niter4d.eq.0 .or. niter4d.eq.niterqc) THEN
+!     PRT_LOOP: DO JSTLOC=1,NATSCLOC
+!       IOFF=NATSCOFF(JSTLOC)
+!       IPROCID=IOWN_W(IOFF)
+!       IF(IPROCID.NE.NPRCIDS(MYPROC)) CYCLE PRT_LOOP
+!       IN=INOBS(JSTLOC)
+
+!       do j1=1,in
+!         write(NULOUT,'(1x,a,4i4,5f8.2)') ' corm: '
+!    S      ,niter4d,myproc,j1,ioff+j1-1
+!    S      ,ZATSCNDP_W(ioff+j1-1),ZOM1DEP_W(ioff+j1-1)
+!    S      ,ZOM1DEP_W(ioff+j1-1)*ZQCW_W(ioff+j1-1)
+!    S      ,ZQCW_W(ioff+j1-1),ZFJO_W(ioff+j1-1)
+!       enddo
+!     ENDDO PRT_LOOP
+!     ENDIF
+!
+!     ------------------------------------------------------------------
+
+!        3.       BUILD OUTPUT-VIEW OF THE RESULT ARRAYS
+!                 --------------------------------------
+      IF(LMESSP) THEN
+        CALL GATHERTC(NATSCOBS,JPVO,ZVO_W,IOWN_W,ZVO,NATSCOWN)
+      ELSE
+        ZVO(:,:)=ZVO_W(:,:)
+      ENDIF
+
+!*       4.       STORE RESULTS INTO CMA TO BE RE-USED IN THE ADJOINT
+!*                ONLY DO THE ONES THAT BELONG ON THIS PROCESSOR
+
+      ICOUNT=1
+      IOBS=1
+      IMXLEN=1
+      IMXNVO=1
+      ISOBTY=1
+      IDIM=1
+      IVAR=NVAR(7)
+
+      STORE_LOOP: DO JC_L=1,NATSCOBS_L
+        IXG=NATSCIXG_L(JC_L)
+
+!*          4.2   JO, PER LOCATION
+
+        ZFJOS=ZFJO(IXG)
+
+!*          4.3   STORE JO IN JO-TABLES, ONLY ON OWN PE
+
+        ICURPO = NATSCOPT_L(JC_L)
+        IOBTYP = INTREA(ROBSAR(ICURPO+NCMOTP))
+        ICMOCH = INTREA(ROBSAR(ICURPO+NCMOCH))
+        IAREA  = IBITS(ICMOCH,NARETBP,NARETOC)
+        IPOS   = NATSCDPT_L(JC_L)
+
+        PFJO(1,IOBTYP,ISOBTY,IVAR,IAREA)=
+     &    PFJO(1,IOBTYP,ISOBTY,IVAR,IAREA)+ZFJOS
+        PFJO(2,IOBTYP,ISOBTY,IVAR,IAREA)=
+     &    PFJO(2,IOBTYP,ISOBTY,IVAR,IAREA)+1.
+
+        IABNOB = NATSCABN_L(JC_L)
+        FJOS(IABNOB)=FJOS(IABNOB)+ZFJOS
+
+!*          4.4   STORE IN CMA, ONLY ON OWN PE
+
+        ZOM1DEPQC=ZOM1DEP(IXG)*ZQCW(IXG)
+        CALL SETQCCMA(IMXLEN,IMXNVO,IDIM,LLVARQC
+     &               ,IOBS,ICURPO,ICOUNT,IPOS
+     &               ,ZOM1DEPQC,ZQCW(IXG))
+
+!*          4.5   DIAGNOSTIC PRINT, ONLY ON OWN PE
+
+        IF(LLVARQC) THEN
+          ZSTDEV=ROBSAR(IPOS+NCMFOE)
+          ZPUO  =ROBSAR(IPOS+NCMPPP)
+          CALL PRTQC(IMXLEN,IMXNVO,IDIM
+     &              ,IOBS,ICURPO,ICOUNT,'USC'
+     &              ,RATSCNDP(IXG),ZOM1DEP(IXG)
+     &              ,ZOM1DEPQC
+     &              ,ZSTDEV,ZPUO,ZQCW(IXG))
+        ENDIF
+
+!*          4.6   END LOOP OVER LOCATIONS
+
+      ENDDO STORE_LOOP
+
+!*          5.2   RETURN
+
+      RETURN
+      END SUBROUTINE COMATSC

@@ -60,7 +60,7 @@
      &            COEQTERM ,COENEWQTERM,LANCZOS  ,LEVOLC   ,LSCALC   ,
      &            LOCNORM  ,LSPTRLC0 ,LSPTRLC1 ,LIOLAN   ,LSELU    ,
      &            LSELV    ,LSELT    ,LSELQ    ,LSELSP   ,LNEWNORMT0,
-     &            LJACDAV
+     &            LJACDAV  ,MEMBFGS  ,GREDBFGS
       USE YOMIOS   , ONLY : LTRACEIO
       USE YOMCVA   , ONLY : NVADIM
       USE YOMGRB   , ONLY : NSEC1
@@ -85,6 +85,8 @@
       NLANCOUNT=0
       NEIGEVO=35
       XKAPA=0.01
+      MEMBFGS=50
+      GREDBFGS=0.1
 
 !     Define the norm:
 !     NLANNORM = 1 for total-energy norm at t0

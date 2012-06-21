@@ -1,6 +1,4 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
+!OPTIONS XOPT(HSFUN)
       SUBROUTINE GWPROFILAD
      &         ( KIDIA  , KFDIA , KLON   , KTDIA , KLEV
      &         , LDGWD

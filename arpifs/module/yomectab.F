@@ -3,6 +3,7 @@
       USE PARDIMO
 
       IMPLICIT NONE
+      SAVE
 
 !**----------------------------------------------------------------
 !** CD YOMECTAB : OBSERVATIONS TABLES DEFINITION (ECMWF ONLY)

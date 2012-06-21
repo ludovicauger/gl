@@ -28,7 +28,6 @@
 
 !     MODIFICATIONS.
 !     --------------
-!     97-11-13 J-N Thepaut FCEIMN initialized to zero in SM version
 
 !     ------------------------------------------------------------------
 
@@ -72,13 +71,14 @@
       IF (LMESSP) THEN
         ALLOCATE (ZLOCAL(NGPTOT,NOFCEF))
         ZLOCAL(:,:) = 0.
+        FCEIMN(:)=0.
         IPCT=1
 
         MESSP_LOOP : DO JKGLO=1,NGPTOT,NPROMA
           ISTC=1
           IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
           CALL SC2RDG(NPROMA,IPCT,NOFCEF,NIOFCE,NDGSA,FCEBUF,
-     &         NLENFCEB,NSTAFCEB(IPCT)+(JKGLO-1)*NOFCEF,LIOFCE,
+     &         NLENFCEB,NSTAFCEB(IPCT),JKGLO,LIOFCE,
      &         ISTC,IENDC,NPCKFFCE,NEXPBFCE,ZFCE)
 
           DO JK=ISTC,IENDC
@@ -109,13 +109,17 @@
 !OCL SCALAR
           DO JVAR=1,NOFCEF
             CALL GATHERBDY(ZLOCAL(:,JVAR),ZGLOBAL)
-            FCEIMN(JVAR) = SUM (ZGLOBAL(1:NGPTOTG))
+            DO JGP=1,NGPTOTG
+              FCEIMN(JVAR) = FCEIMN(JVAR) + ZGLOBAL(JGP)
+            ENDDO
           ENDDO
 
           DEALLOCATE(ZGLOBAL)
         ELSE
           DO JVAR=1,NOFCEF
-            FCEIMN(JVAR) = SUM (ZLOCAL(1:NGPTOTG,JVAR))
+            DO JGP=1,NGPTOTG
+              FCEIMN(JVAR) = FCEIMN(JVAR) + ZLOCAL(JGP,JVAR)
+            ENDDO
           ENDDO
         ENDIF
 
@@ -128,7 +132,6 @@
       ELSE
 
         FCEIMN(:)=0.
-
         SHMEM_LOOP : DO JJPCT=NDGSA,NSLBR
           IF (NSLBCT(3,JJPCT) .EQ. 1 ) THEN
             ISTROW  = MAX(1,NSLBCT(1,JJPCT))
@@ -139,7 +142,7 @@
             ISTC   = NCIST(ISTROW)
             IENDC  = NCIEND(IENDROW)
             CALL SC2RDG(NPROMA,IPCT,NOFCEF,NIOFCE,NDGSA,FCEBUF,
-     &           NLENFCEB,NSTAFCEB(IPCT),LIOFCE,
+     &           NLENFCEB,NSTAFCEB(IPCT),1,LIOFCE,
      &           ISTC,IENDC,NPCKFFCE,NEXPBFCE,ZFCE)
             DO JLAT=ISTROW,IENDROW
               ILON = NLOEN(JLAT)
@@ -154,7 +157,7 @@
           ENDIF
         ENDDO  SHMEM_LOOP
 
-        FCEIMN(:) = SQRT(FCEIMN(:)/ZSUMA)
+        FCEIMN(:) = SQRT(FCEIMN(:))
       ENDIF
 
 !     ------------------------------------------------------------------

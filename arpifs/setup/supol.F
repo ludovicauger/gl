@@ -41,9 +41,10 @@
 !     Modifications.
 !     --------------
 !        Original : 87-10-15
+!        K. YESSAD (MAY 1998): modification to avoid underflow.
 !     ------------------------------------------------------------------
       DOUBLE PRECISION DDMU,DDPOL(0:KNSMAX,0:KNSMAX)
-      DOUBLE PRECISION DLX,DLSITA,DL1SITA,DLKM2,DLKM1,DLK,DL1
+      DOUBLE PRECISION DLX,DLSITA,DL1SITA,DLKM2,DLKM1,DLK,DL1,DLS
       DOUBLE PRECISION DDC(0:KNSMAX,0:KNSMAX)
       DOUBLE PRECISION DDD(0:KNSMAX,0:KNSMAX)
       DOUBLE PRECISION DDE(0:KNSMAX,0:KNSMAX)
@@ -85,8 +86,12 @@
 !*       2. Diagonal (the terms 0,0 and 1,1 have already been computed)
 !           -----------------------------------------------------------
 
+      DLS=DL1SITA*TINY(DLS)
+
+!OCL SCALAR
       DO JN=2,KNSMAX
         DDPOL(JN,JN)=DDPOL(JN-1,JN-1)*DLSITA*DDH(JN)
+        IF ( ABS(DDPOL(JN,JN)) .LT. DLS ) DDPOL(JN,JN)=0.
       ENDDO
 
 !     ------------------------------------------------------------------

@@ -43,6 +43,7 @@
      &            NCOLBA   ,NCOLBASQ ,NAMDAR   ,NAMDARSQ ,NACARS   ,
      &            NACARSSQ ,NSIMAI   ,NSIMAISQ ,NSATOB   ,NSATOBSQ ,
      &            NSABCT   ,NSTBCD   ,NSTBCDSQ ,NSTB86   ,NSTB86SQ ,
+     &            NSTB87   ,NSTB87SQ ,
      &            NSST     ,NSSTSQ   ,NDRIBU   ,NDRIBUSQ ,NDRICT   ,
      &            NDRBCD   ,NDRBCDSQ ,NBATHY   ,NBATHYSQ ,NTESAC   ,
      &            NTESACSQ ,NDERS1   ,NDERS1SQ ,NTEMP    ,NTEMPSQ  ,
@@ -53,7 +54,8 @@
      &            NSHPCD   ,NSHPCDSQ ,NWPPCD   ,NWPPCDSQ ,NSATEM   ,
      &            NSATEMSQ ,NSAMCT   ,NSTMCD   ,NSTMCDSQ ,NSTOVS   ,
      &            NSTOVSSQ ,NSTDWL   ,NSTDWLSQ ,NSTTOV   ,NSTTOVSQ ,
-     &            NGTSTB   ,NGTSTBSQ ,NGTST1   ,NGTST1SQ ,NGTST2   ,
+     &            NGTSTB   ,NGTSTBSQ ,NGTST1   ,NGTST1SQ ,NGTST2
+      USE YOMCOCTP , ONLY :
      &            NGTST2SQ ,NGTHRB   ,NGTHRBSQ ,NGTHR1   ,NGTHR1SQ ,
      &            NGTHR2   ,NGTHR2SQ ,NSSMI    ,NSSMISQ  ,NPAOB    ,
      &            NPAOBSQ  ,NPAOCT   ,NPABCD   ,NPABCDSQ ,NSCATT   ,
@@ -171,7 +173,7 @@
 
       NSATOB   =   3
       NSATOBSQ =   3
-      NSABCT   =   3
+      NSABCT   =   4
 
 !*          1.3.1  SATOB REPORT
 
@@ -183,10 +185,15 @@
       NSTB86   =  89
       NSTB86SQ =   2
 
-!*          1.3.3  SST REPORT
+!*          1.3.3  AMV SATOB REPORT
+
+      NSTB87   =  90
+      NSTB87SQ =   3
+
+!*          1.3.4  SST REPORT
 
       NSST     = 188
-      NSSTSQ   =   3
+      NSSTSQ   =   4
 
 !*          1.4    DRIBU
 

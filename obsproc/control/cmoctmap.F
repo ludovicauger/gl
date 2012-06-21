@@ -52,6 +52,7 @@
      &            NCODARSQ ,NCOLBA   ,NCOLBASQ ,NAMDAR   ,NAMDARSQ ,
      &            NACARS   ,NACARSSQ ,NSIMAI   ,NSIMAISQ ,NSATOB   ,
      &            NSATOBSQ ,NSTBCD   ,NSTBCDSQ ,NSTB86   ,NSTB86SQ ,
+     &            NSTB87   ,NSTB87SQ ,
      &            NSST     ,NSSTSQ   ,NDRIBU   ,NDRIBUSQ ,NDRBCD   ,
      &            NDRBCDSQ ,NBATHY   ,NBATHYSQ ,NTESAC   ,NTESACSQ ,
      &            NDERS1   ,NDERS1SQ ,NTEMP    ,NTEMPSQ  ,NLDTCD   ,
@@ -63,7 +64,8 @@
      &            NSTOVS   ,NSTOVSSQ ,NSTDWL   ,NSTDWLSQ ,NSTTOV   ,
      &            NSTTOVSQ ,NGTSTB   ,NGTSTBSQ ,NGTST1   ,NGTST1SQ ,
      &            NGTST2   ,NGTST2SQ ,NGTHRB   ,NGTHRBSQ ,NGTHR1   ,
-     &            NGTHR1SQ ,NGTHR2   ,NGTHR2SQ ,NSSMI    ,NSSMISQ  ,
+     &            NGTHR1SQ ,NGTHR2   ,NGTHR2SQ ,NSSMI    ,NSSMISQ
+      USE YOMCOCTP , ONLY :
      &            NPAOB    ,NPAOBSQ  ,NPABCD   ,NPABCDSQ ,NSCATT   ,
      &            NSCATTSQ ,NSCAT1   ,NSCAT1SQ ,NSCAT2   ,NSCAT2SQ ,
      &            NSCAT3   ,NSCAT3SQ ,NRARAD   ,NRARADSQ ,NRARA1   ,
@@ -189,6 +191,11 @@
 
           ELSEIF(KCDTYP.EQ.NSST  )       THEN
             KCDSQNO = NSSTSQ
+
+!*          1.3.4  AMV SATOB REPORT
+
+          ELSEIF(KCDTYP.EQ.NSTB87)            THEN
+            KCDSQNO = NSTB87SQ
 
 !*          1.3.9  UNKNOWN CMA CODE TYPE
 
@@ -360,7 +367,7 @@
 !*          1.7.8  HIGH RES 80 KM BUFR NON GTS SATEM RETR PROFILES
 
           ELSEIF(KCDTYP.EQ.NGTHRB)       THEN
-            KCDSQNO = NGTST2SQ
+            KCDSQNO = NGTHRBSQ
 
 !*          1.7.9  HIGH RES 80 KM BUFR NON GTS SATEM CLEAR
 !                  RADIANCE REPORT
@@ -585,6 +592,11 @@
           ELSEIF(KCDSQNO.EQ.NSSTSQ  )       THEN
             KCDTYP  = NSST
 
+!*          3.3.4  AMV SATOB REPORT
+
+          ELSEIF(KCDSQNO.EQ.NSTB87SQ)            THEN
+            KCDTYP  = NSTB87
+
 !*          3.3.9  UNKNOWN CMA CODE TYPE SEQUENCE NUMBER
 
           ELSE
@@ -755,7 +767,7 @@
 !*          3.7.8  HIGH RES 80 KM BUFR NON GTS SATEM RETR PROFILES
 
           ELSEIF(KCDSQNO.EQ.NGTHRBSQ)       THEN
-            KCDTYP  = NGTST2
+            KCDTYP  = NGTHRB
 
 !*          3.7.9  HIGH RES 80 KM BUFR NON GTS SATEM CLEAR
 !                  RADIANCE REPORT

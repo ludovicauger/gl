@@ -133,9 +133,10 @@
       REAL,ALLOCATABLE     :: ZOROI(:), ZST(:,:), ZSKT(:), ZLSM(:)
       REAL,ALLOCATABLE     :: ZAL(:), ZVEG(:), ZSR(:), ZLSRH(:)
       REAL,ALLOCATABLE     :: ZSDOR(:), ZANOR(:), ZISOR(:), ZSLOR(:)
-      REAL,ALLOCATABLE     :: ZVSO(:), ZASQ(:), ZSW(:,:), ZSNOW(:)
+      REAL,ALLOCATABLE     :: ZASQ(:), ZSW(:,:), ZSNOW(:)
       REAL,ALLOCATABLE     :: ZSHQ(:,:), ZSHQI(:,:), ZSHQL(:,:)
       REAL,ALLOCATABLE     :: ZSHQA(:,:), ZREEL(:)
+!      REAL,ALLOCATABLE     :: ZVSO(:)
       INTEGER,ALLOCATABLE  :: IGRIBIO(:,:)
 
       REAL,ALLOCATABLE     :: ZP(:,:), ZPRESH(:,:), ZQS(:), ZPRESF(:,:)
@@ -974,10 +975,10 @@
             DO J=1,ILENGG            
               ZSLOR(J)=ZREAL(J)
             ENDDO
-          ELSEIF( IPARAM.EQ.NGRBVSO )THEN
-            DO J=1,ILENGG            
-              ZVSO(J)=ZREAL(J) 
-            ENDDO             
+!          ELSEIF( IPARAM.EQ.NGRBVSO )THEN
+!            DO J=1,ILENGG            
+!              ZVSO(J)=ZREAL(J) 
+!            ENDDO             
           ELSE
             WRITE(NULERR,'("SPECFITGDM: INVALID GRIB CODE")')
             CALL ABOR1(' SPECFITGDM: INVALID GRIB CODE ')
@@ -1502,10 +1503,10 @@
             DO J=1,ILENGG
               ZREEL(J)=ZSLOR(J)
             ENDDO
-          ELSEIF( IGRIBCD.EQ.NGRBVSO )THEN
-            DO J=1,ILENGG
-              ZREEL(J)=ZVSO(J)
-            ENDDO
+!          ELSEIF( IGRIBCD.EQ.NGRBVSO )THEN
+!            DO J=1,ILENGG
+!              ZREEL(J)=ZVSO(J)
+!            ENDDO
           ENDIF
 !   reorder into field format 
 

@@ -76,14 +76,20 @@
       USE YOMOBS   , ONLY : LOBCLN   ,LSLREJ   ,LSLRW10  ,LSLRT2   ,
      &            LSLRRH2  ,LHDREJ   ,LHDRW10  ,LHDRT2   ,LHDRRH2
       USE YOMVAR   , ONLY : NUPTRA
-
+ 
+      USE YOMCMBDY , ONLY : NCMFLG
+ 
+!-----------------------------------------------------------------------
+ 
       IMPLICIT LOGICAL(L)
 
       REAL PRESO(KDIM1,KDIM2)
       INTEGER KPOS(KDIM1,KDIM2),KCOUNT(KDIM1)
+      integer ilist,lista(500)
 
 #include "fcobs.h"
-!*
+#include "qabitu.h"
+!
 !     ------------------------------------------------------------------
 
 !           1.    EXTRACT PRESSURES
@@ -95,15 +101,20 @@
       ZUVLIM = 200.
       ZTLIM  = 200.
       ZRHLIM = 200.
+      IF (LECMWF) THEN
+        ZSLLIM=0.0
+      ELSE
+        ZSLLIM=0.2
+      ENDIF
 
 !*          1.1   GET SOME INFORMATIONS
 
       ICURPO = MOBPNT(MABNOB(KOBS,KSET))
-      ICMBFL = INTREA(ROBSAR(ICURPO+NCMBFL) )
-      ICMBRIL= INTREA(ROBSAR(ICURPO+NCMBRIL) )
-      IRLN   = INTREA(ROBSAR(ICURPO+NCMRLN))
-      ICMHLN = INTREA(ROBSAR(ICURPO+NCMHLN))
-      IBODLN = INTREA(ROBSAR(ICURPO+NCMBLN))
+      ICMBFL = ROBSAR(ICURPO+NCMBFL)
+      ICMBRIL= ROBSAR(ICURPO+NCMBRIL)
+      IRLN   = ROBSAR(ICURPO+NCMRLN)
+      ICMHLN = ROBSAR(ICURPO+NCMHLN)
+      IBODLN = ROBSAR(ICURPO+NCMBLN)
 
       ZSTHE  = ROBSAR(ICURPO+NCMALT)
       ZOROG  = POROG / RG
@@ -116,22 +127,42 @@
 
       ZDIF   = ABS(ZSTHE-ZOROG)
 
-      IOBTYP = INTREA(ROBSAR(ICURPO+NCMOTP))
-      ICMOCH = INTREA(ROBSAR(ICURPO+NCMOCH))
+      IOBTYP = ROBSAR(ICURPO+NCMOTP)
+      ICMOCH = ROBSAR(ICURPO+NCMOCH)
       ICDTYP = IBITS(ICMOCH, NCDTBP, NCDTOC)
 
 !*          1.2   LOOP OVER THE REPORT
 
-      BODY_LOOP: DO J=ICURPO+ICMHLN,ICURPO+IRLN-1,IBODLN
+!cmeon
+      ilist=0
+      BODY_LOOP_A: DO J=ICURPO+ICMHLN,ICURPO+IRLN-1,IBODLN
 
         IF(LOBCLN)THEN
-          CALL FLGOBA(J,LLOK)
-          IF(.NOT.LLOK) CYCLE BODY_LOOP
+          IFLG   = ROBSAR(J+NCMFLG)
+          ICQFCO = KBITLU(IFLG,1,1)
+          IF( ICQFCO.NE.1 ) CYCLE BODY_LOOP_A
         ENDIF
 
-        IVNM = INTREA(ROBSAR(J+NCMVNM))
+        IVNM = ROBSAR(J+NCMVNM)
+        IF(IVNM.NE.KVNM) CYCLE BODY_LOOP_A
+        ilist = ilist + 1
+        lista( ilist ) = j
+      ENDDO BODY_LOOP_A
+!cmeon
+      if( ilist.ne.0 ) then
+!c    BODY_LOOP: DO J=ICURPO+ICMHLN,ICURPO+IRLN-1,IBODLN
+      body_loop: do ime=1,ilist
+        j = lista(ime)
+ 
+        IF(LOBCLN)THEN
+          IFLG   = ROBSAR(J+NCMFLG)
+          ICQFCO = KBITLU(IFLG,1,1)
+          IF( ICQFCO.NE.1 ) CYCLE BODY_LOOP
+        ENDIF
+ 
+        IVNM = ROBSAR(J+NCMVNM)
         IF(IVNM.NE.KVNM) CYCLE BODY_LOOP
-        ISQN = INTREA(ROBSAR(J+NCMESQN))
+        ISQN = ROBSAR(J+NCMESQN)
 
 
 !*          1.2.0 CHECK OROGRAPHY MISMATCH BETWEEN TRAJ AND VAR (CONF 131)
@@ -159,7 +190,7 @@
 
         IF(.NOT.LCANARI .AND. LECMWF) THEN
           IF(IVNM.EQ.NVNUMB(56)) THEN
-            IF(INTREA(ROBSAR(J+IBODLN+NCMVNM)).NE.NVNUMB(57))  THEN
+            IF(INT(ROBSAR(J+IBODLN+NCMVNM)).NE.NVNUMB(57))  THEN
               WRITE(NULOUT,'('' *** ERROR IN EXTPRESS; V DOES NOT'',
      &         '' FOLLOW U'')')
               CYCLE BODY_LOOP
@@ -174,7 +205,7 @@
 !                 IF IT IS SEE IF PRESSURE LEVEL IS THE SAME
 
           ELSEIF(IVNM.EQ.NVNUMB(57))    THEN
-            IF(INTREA(ROBSAR(J-IBODLN+NCMVNM)).NE.NVNUMB(56))  THEN
+            IF(INT(ROBSAR(J-IBODLN+NCMVNM)).NE.NVNUMB(56))  THEN
               WRITE(NULOUT,'('' *** ERROR IN EXTPRESS; U DOES NOT'',
      &                       '' COME BEFORE V'')')
               CYCLE BODY_LOOP
@@ -192,7 +223,7 @@
         IF(LSLREJ) THEN
           IF(LSLRW10) THEN
             IF(IVNM.EQ.NVNUMB(56) .OR. IVNM.EQ.NVNUMB(57)) THEN
-              IF(PSLM5.NE.0.0)  THEN
+              IF(PSLM5.GT.ZSLLIM)  THEN
                 IF (.NOT.LECMWF) THEN
                  IPOSRD=J+ICMBFL+ICMBRIL
                  ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
@@ -236,7 +267,7 @@
 
           IF(LSLRT2) THEN
             IF(IVNM.EQ.NVNUMB(10)) THEN
-              IF(PSLM5.NE.0.0) THEN
+              IF(PSLM5.GT.ZSLLIM) THEN
                 IF (.NOT.LECMWF) THEN
                   IPOSRD=J+ICMBFL+ICMBRIL
                   ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
@@ -271,7 +302,7 @@
 
           IF(LSLRRH2) THEN
             IF(IVNM.EQ.NVNUMB( 7))   THEN
-              IF(PSLM5.NE.0.0) THEN
+              IF(PSLM5.GT.ZSLLIM) THEN
                 IF (.NOT.LECMWF) THEN
                   IPOSRD=J+ICMBFL+ICMBRIL
                   ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
@@ -378,6 +409,8 @@
         PRESO(KOBS,KCOUNT(KOBS)) = ZPRES
 
       ENDDO BODY_LOOP
+!cmeon
+      endif
 
 !*          1.3   CHECK THAT WE HAVE TWO AMBIGUOUS SCAT WINDS
 

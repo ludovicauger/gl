@@ -51,6 +51,7 @@
 !                  MIOCREC - MIO routine (see doc)
 !                  MIOPRTAB- MIO routine (see doc)
 !                  MIOBLDIN- MIO routine (see doc)
+!                  USER_CLOCK-timing
 
 !     Reference.
 !     ----------
@@ -68,10 +69,15 @@
 !        Modified : 93-01-18 M.Hamrud (use only one Fourier file)
 !        Modified : 95-10-30 M.Hamrud (Change CDCONF def.)
 !        Modified : 96-02-20 L.Isaksen (Message Passing option added)
+!        Modified : 97-10-02 D.Dent    (SECOND replaced by USER_CLOCK)
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
 
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
       CHARACTER*9 CDCONF
       CHARACTER*8 CLINFO
@@ -192,7 +198,7 @@
 !*    1.3   MULTI-TASKING
 
       IF(LMLTTH) THEN
-        ZSEC=SECOND()    
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(82,CLINFO)
@@ -264,7 +270,7 @@
         CALL MIOPRTAB(0,0)
       ENDIF
       IF(LMLTTH) THEN
-        ZSEC=SECOND()    
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(83,CLINFO)

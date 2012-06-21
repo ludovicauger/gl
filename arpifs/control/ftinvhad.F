@@ -30,6 +30,7 @@
 !     Modifications.
 !     --------------
 !        Original : 96-02-20
+!        Modified 97-12-18 E. Holm: Call to SC2CGAP changed (incl. ozone)
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDLSUR   ,NFLEVL   ,NPROMA   ,NPROMAG  ,
@@ -90,11 +91,11 @@
 !             ------------------------------------------------------
 
       CALL SC2CGAP(IVORT0,IDIVT0,IUT0,IVT0,IUT0L,IVT0L
-     & ,IHVT0,ITT0,IQT0,ILT0,IIT0,ISPD0,ISVD0,IHVT0L,ITT0L,IQT0L
-     & ,ILT0L,IIT0L,ISPD0L,ISVD0L,IHVT0M,ITT0M,IQT0M,ILT0M,IIT0M
-     & ,ISPD0M,ISVD0M,ISVT0,ISVT0L,ISVT0M,ISPT0,ISPT0L,ISPT0M,INUL
-     & ,INUL,INUL,IORT0,IORT0L,IORT0M,IFLDSGT0,IFLDSFLT,LDERR,LDOROGTV
-     & ,NPSP,NFLEVL)
+     & ,IHVT0,ITT0,IQT0,IO3T0,ILT0,IIT0,ISPD0,ISVD0
+     & ,IHVT0L,ITT0L,IQT0L,IO3T0L,ILT0L,IIT0L,ISPD0L,ISVD0L
+     & ,IHVT0M,ITT0M,IQT0M,IO3T0M,ILT0M,IIT0M,ISPD0M,ISVD0M
+     & ,ISVT0,ISVT0L,ISVT0M,ISPT0,ISPT0L,ISPT0M,INUL,INUL,IORT0,IORT0L
+     & ,IORT0M,IFLDSGT0,IFLDSFLT,LDERR,LDOROGTV,NPSP,NFLEVL)
 
       IF (LMESSP) THEN
 !       Transpose the longitudinal FFT data structures to grid columns (adjoint)

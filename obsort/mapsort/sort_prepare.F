@@ -1,6 +1,6 @@
       SUBROUTINE sort_prepare(     
      $     log_io, 
-     $     cmalength, CMA_INPUT_ARRAY,
+     $     cmalength, CMA_INPUT_ARRAY, CMA_INPUT_PTR,
      $     cmanobs,
      $     obs, dim1_obs, k_obs, global_nobs)
 
@@ -9,9 +9,10 @@
       USE PARCONST , ONLY : MIN_OBSTYPE,TEN_THOUSAND,ONE_MILLION,
      &            JP_BIGNUM
       USE YOMKEYS  , ONLY : JP_KEY_LAT,JP_KEY_LON,JP_KEY_SEQNO,
-     &            JP_KEY_PROC,JP_KEY_TIME,JP_KEY_J ,JP_KEY_OBSTYPE,
-     &            JP_KEY_STATID_PART1,JP_KEY_STATID_PART2
-      USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,COLLECT_NODE
+     &            JP_KEY_PROC,JP_KEY_TIME,JP_KEY_OBSTYPE,
+     &            JP_KEY_STATID_PART1,JP_KEY_STATID_PART2,
+     &            jp_key_ptr, jp_key_len, jp_key_j
+      USE YOMPARALLEL, ONLY : MYPROC   ,COLLECT_NODE
       USE YOMSTDIN , ONLY : NULOUT   ,TIMERANGE_CHECK,TIMECLUSTER_CHECK,
      &            NUM_TIME_SLOTS,TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS,
      &            TIME_DELTA_4DVAR
@@ -24,6 +25,7 @@
      &            NCMSID   ,NCMSID2  ,NCMSID3  ,NCMSID4  ,NCMSID5  ,
      &            NCMSID6  ,NCMSID7  ,NCMSID8  ,NCMLAT   ,NCMLON   ,
      &            NCDTBP   ,NCDTOC
+      USE yomvirt, only : vnproc
 
       implicit none
 
@@ -33,15 +35,13 @@
      $     dim1_obs, global_nobs
 
       REAL,    intent(in) ::  CMA_INPUT_ARRAY(:)
+      INTEGER, intent(in) ::  CMA_INPUT_PTR(:)
       INTEGER, intent(out)::  obs(dim1_obs, global_nobs)
       INTEGER, intent(in) ::  k_obs
 ! === END OF INTERFACE BLOCK ===
 
-
-
       INTERFACE
 #include "ref_time.h"
-#include "endrun.h"
       END INTERFACE
 
        INTERFACE GLOBAL
@@ -70,10 +70,12 @@
       integer N
       logical LL_wtfunc
       integer statid1, statid2
+      integer replen(cmanobs)
 
 c**   From radians to degrees
       real rad_to_deg, arg
-      rad_to_deg(arg) = 180.0D0 * arg / acos(-1.0D0)
+!     rad_to_deg(arg) = 180.0D0 * arg / acos(-1.0D0)
+      rad_to_deg(arg) = 57.295779513082323D0 * arg
 
       if (myproc == 1) write(NULOUT,*)'=== SORT_PREPARE ==='
 
@@ -94,7 +96,7 @@ c**   Initialize OBS-table
 
 c--   No weight functioning if collecting things or WT-method  eq. 0
       LL_wtfunc = .not. (COLLECT_NODE > 0 .or. NWTMETHOD == 0
-     $                                    .or. NPROC     == 1)
+     $                                    .or. VNPROC    == 1)
       if (LL_wtfunc) then
          write(log_io,*)
      $   'SORT_PREPARE: A genuine weight functioning will be performed'
@@ -118,8 +120,6 @@ c--   No weight functioning if collecting things or WT-method  eq. 0
       obs_count(:) = 0
       global_obs_count(:) = 0
 
-      i_ptrcma = 0
-
       min_date =  jp_bignum
       min_time =  jp_bignum
       min_ref  =  jp_bignum
@@ -127,13 +127,10 @@ c--   No weight functioning if collecting things or WT-method  eq. 0
       max_time = -jp_bignum
       max_ref  = -jp_bignum
 
-      rmin_lat  =  jp_bignum
-      rmax_lat  = -jp_bignum
-      rmin_lon  =  jp_bignum
-      rmax_lon  = -jp_bignum
-
       do j=1,cmanobs
+         i_ptrcma = CMA_INPUT_PTR(j)
          report_len = CMA_INPUT_ARRAY(i_ptrcma + NCMRLN)
+         replen(j) = report_len
          header_len = CMA_INPUT_ARRAY(i_ptrcma + NCMHLN)
          body_len   = CMA_INPUT_ARRAY(i_ptrcma + NCMBLN)
          nbodies    = CMA_INPUT_ARRAY(i_ptrcma + NCMNLV)
@@ -167,15 +164,6 @@ c--   No weight functioning if collecting things or WT-method  eq. 0
 
          iodate     = CMA_INPUT_ARRAY(i_ptrcma + NCMDAT)
          iotime     = CMA_INPUT_ARRAY(i_ptrcma + NCMETM)
-         rlat       = rad_to_deg(CMA_INPUT_ARRAY(i_ptrcma + NCMLAT))
-         rlon       = rad_to_deg(CMA_INPUT_ARRAY(i_ptrcma + NCMLON))
-         latitude   = nint(one_million * rlat)
-         longitude  = nint(one_million * rlon)
-
-         rmin_lat = min(rmin_lat, rlat)
-         rmin_lon = min(rmin_lon, rlon)
-         rmax_lat = max(rmax_lat, rlat)
-         rmax_lon = max(rmax_lon, rlon)
 
          CALL ref_time(iodate, iotime, i_reftime)
 
@@ -218,8 +206,6 @@ c-----------------------------------------------------------------------
      $           int(CMA_INPUT_ARRAY(i_ptrcma + NCMSID7))
             statid2 = 256*statid2 + 
      $           int(CMA_INPUT_ARRAY(i_ptrcma + NCMSID8))
-
-            
          endif
 
          i_reftime = i_reftime - init_ref_time1
@@ -341,11 +327,8 @@ c--   Weight calculation (bypass it if LL_wtfunc == .FALSE.)
          weight = max(0,min(weight,jp_bignum/ten_thousand - 1))
 
          jj = j + k_obs
-         obs(jp_key_lat,jj)   = latitude
-         obs(jp_key_lon,jj)   = longitude
          obs(jp_key_seqno,jj) = obs_seqno
          obs(jp_key_proc,jj)  = weight * ten_thousand + myproc
-         obs(jp_key_j,jj)     = j
          obs(jp_key_obstype,jj) = 
      $        obs_type * ten_thousand + code_type
 
@@ -355,10 +338,10 @@ c--   Weight calculation (bypass it if LL_wtfunc == .FALSE.)
          endif
 
          obs(jp_key_time,jj)  = i_reftime
-         i_ptrcma = i_ptrcma + report_len
+
+         if (jp_key_j > 0) obs(jp_key_j,jj) = j
       enddo
 
-      
       if (NWTMETHOD ==   5 .or. NWTMETHOD == 105) then
          global_obs_count(:) = obs_count(:)
 
@@ -422,7 +405,31 @@ c     we have now at least one obs. of this type !
          enddo
       endif
 
+      rmin_lat  =  jp_bignum
+      rmax_lat  = -jp_bignum
+      rmin_lon  =  jp_bignum
+      rmax_lon  = -jp_bignum
 
+      do j=1,cmanobs
+         i_ptrcma = CMA_INPUT_PTR(j)
+
+         rlat       = rad_to_deg(CMA_INPUT_ARRAY(i_ptrcma + NCMLAT))
+         rlon       = rad_to_deg(CMA_INPUT_ARRAY(i_ptrcma + NCMLON))
+         rmin_lat = min(rmin_lat, rlat)
+         rmin_lon = min(rmin_lon, rlon)
+         rmax_lat = max(rmax_lat, rlat)
+         rmax_lon = max(rmax_lon, rlon)
+
+         latitude   = nint(one_million * rlat)
+         longitude  = nint(one_million * rlon)
+
+         jj = j + k_obs
+         obs(jp_key_lat,jj)  = latitude
+         obs(jp_key_lon,jj)  = longitude
+         obs(jp_key_ptr, jj) = i_ptrcma
+         obs(jp_key_len, jj) = replen(j)
+      enddo
+      
       if (min_report_len > max_report_len) min_report_len = 0
       if (min_body_len   > max_report_len) min_body_len   = 0
       if (cmanobs > 0) avg_report_len = avg_report_len/cmanobs

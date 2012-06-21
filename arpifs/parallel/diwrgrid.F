@@ -1,4 +1,4 @@
-      SUBROUTINE DIWRGRID(KIOPROC,KNUM,KIND,KDIM,PREAL,LLWRMO)
+      SUBROUTINE DIWRGRID(KIOPROC,KNUM,KIND,KDIM,PREAL,LDWRMO)
 
 
       USE YOMLUN   , ONLY : NULOUT
@@ -10,6 +10,7 @@
      &            NPRINTLEV
       USE YOMMPI   , ONLY : MREALT
       USE YOMPPC   , ONLY : LMOVIE
+      USE YOMDIM   , ONLY : NDGLG
 
 #ifdef DOC
 
@@ -132,17 +133,27 @@
           ENDDO
         ENDDO
 
-        IF (.NOT.LELAM.AND..NOT.LLWRMO) THEN
+        IF (.NOT.LELAM.AND..NOT.LDWRMO) THEN
           IDEB1=1
           IFIN1=NLOENG(1)
           IDEB2=IFIN1+1
           IFIN2=IDEB2+NGPTOTG-1
           IDEB3=IFIN2+1
           IFIN3=KDIM
+          ZNP=0.
+          DO JLON=1,NLOENG(1)
+            ZNP=ZNP+ZREALTOT(JLON)
+          ENDDO
+          ZNP=ZNP/NLOENG(1)
+          ZSP=0.
+          DO JLON=1,NLOENG(NDGLG)
+            ZSP=ZSP+ZREALTOT(NGPTOTG-NLOENG(NDGLG)+JLON)
+          ENDDO
+          ZSP=ZSP/NLOENG(NDGLG)
 
-          PREAL(IDEB1:IFIN1) = ZREALTOT(1)
+          PREAL(IDEB1:IFIN1) = ZNP
           PREAL(IDEB2:IFIN2) = ZREALTOT(:)
-          PREAL(IDEB3:IFIN3) = ZREALTOT(NGPTOTG)
+          PREAL(IDEB3:IFIN3) = ZSP
         ELSE
           PREAL=ZREALTOT
         ENDIF

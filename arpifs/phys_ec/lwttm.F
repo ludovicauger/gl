@@ -1,9 +1,9 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
-      SUBROUTINE LWTTM(KIDIA,KFDIA,KLON, PGA,PGB,PUU1,PUU2, PTT)
+!OPTIONS XOPT(HSFUN)
+      SUBROUTINE LWTTM ( KIDIA, KFDIA, KLON
+     &                 , PGA  , PGB
+     &                 , PUU1 , PUU2 , PTT        )
 
-!**** *LWTT* - LONGWAVE TRANSMISSION FUNCTIONS
+!**** *LWTTM* - LONGWAVE TRANSMISSION FUNCTIONS
 
 !     PURPOSE.
 !     --------
@@ -13,13 +13,13 @@
 
 !**   INTERFACE.
 !     ----------
-!          *LWTT* IS CALLED FROM *LWVN*, *LWVD*, *LWVB*
+!          *LWTTM* IS CALLED FROM *LWVD*
 
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
 !     ==== INPUTS ===
-! PGA, PGB                     ; PADE APPROXIMANTS
+! PGA, PGB                    ; PADE APPROXIMANTS
 ! PUU1   : (KLON,NUA)         ; ABSORBER AMOUNTS FROM TOP TO LEVEL 1
 ! PUU2   : (KLON,NUA)         ; ABSORBER AMOUNTS FROM TOP TO LEVEL 2  
 !     ==== OUTPUTS ===
@@ -55,11 +55,11 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 88-12-15
-
+!        97-04-18 JJ Morcrette        Revised continuum
 !-----------------------------------------------------------------------
 
-      USE YOELW    , ONLY : NTRA     ,NUA      ,O1H      ,O2H      ,
-     &            RPIALF0
+      USE YOELW    , ONLY : NTRA     ,NUA      ,RPTYPE   ,RETYPE   ,
+     &            RO1H     ,RO2H     ,RPIALF0
 
       IMPLICIT LOGICAL (L)
 
@@ -69,7 +69,7 @@
 !               ---------
 
       REAL PUU1(KLON,NUA), PUU2(KLON,NUA), PTT(KLON,NTRA)
-     &  ,  PGA(KLON,8,2), PGB(KLON,8,2)
+     &  ,  PGA(KLON,8,2) , PGB(KLON,8,2)
 
 !     ------------------------------------------------------------------
 !DIR$ VFUNCTION SQRTHF
@@ -78,47 +78,46 @@
 !*         1.     HORNER'S ALGORITHM FOR H2O AND CO2 TRANSMISSION
 !                 -----------------------------------------------
 
-
-
       DO JA = 1 , 8
         DO JL = KIDIA,KFDIA
-          ZZ      =SQRT(PUU1(JL,JA) - PUU2(JL,JA))
-          ZXD      =PGB( JL,JA,1) + ZZ       *(PGB( JL,JA,2) + 
-     &     ZZ       )
-          ZXN      =PGA( JL,JA,1) + ZZ       *(PGA( JL,JA,2) )
-          PTT(JL,JA)=ZXN      /ZXD
+          ZZ  = SQRT(PUU1(JL,JA) - PUU2(JL,JA))
+          ZXD = PGB( JL,JA,1) + ZZ * (PGB( JL,JA,2) + ZZ )
+          ZXN = PGA( JL,JA,1) + ZZ * (PGA( JL,JA,2) )
+          PTT(JL,JA) = ZXN / ZXD
         ENDDO
       ENDDO
 
+      DO JL = KIDIA,KFDIA
+        PTT(JL,3)=MAX(PTT(JL,3),0.)
+      ENDDO         
 !     ------------------------------------------------------------------
 
 !*         2.     CONTINUUM, OZONE AND AEROSOL TRANSMISSION FUNCTIONS
 !                 ---------------------------------------------------
-
 
       DO JL = KIDIA,KFDIA
         PTT(JL, 9) = PTT(JL, 8)
 
 !-  CONTINUUM ABSORPTION: E- AND P-TYPE
 
-        ZPU   = 0.002 * (PUU1(JL,10) - PUU2(JL,10))
-        ZPU10 = 112. * ZPU
-        ZPU11 = 6.25 * ZPU
-        ZPU12 = 5.00 * ZPU
-        ZPU13 = 80.0 * ZPU
+        ZPU   = (PUU1(JL,10) - PUU2(JL,10))
+        ZPU10 = RPTYPE(1) * ZPU
+        ZPU11 = RPTYPE(2) * ZPU
+        ZPU12 = RPTYPE(3) * ZPU
+        ZPU13 = RPTYPE(4) * ZPU
         ZEU   = (PUU1(JL,11) - PUU2(JL,11))
-        ZEU10 =  12. * ZEU
-        ZEU11 = 6.25 * ZEU
-        ZEU12 = 5.00 * ZEU
-        ZEU13 = 80.0 * ZEU
+        ZEU10 = RETYPE(1) * ZEU
+        ZEU11 = RETYPE(2) * ZEU
+        ZEU12 = RETYPE(3) * ZEU
+        ZEU13 = RETYPE(4) * ZEU
 
 !-  OZONE ABSORPTION
 
         ZX = (PUU1(JL,12) - PUU2(JL,12))
         ZY = (PUU1(JL,13) - PUU2(JL,13))
         ZUXY = 4. * ZX * ZX / (RPIALF0 * ZY)
-        ZSQ1 = SQRT(1. + O1H * ZUXY ) - 1.
-        ZSQ2 = SQRT(1. + O2H * ZUXY ) - 1.
+        ZSQ1 = SQRT(1. + RO1H * ZUXY ) - 1.
+        ZSQ2 = SQRT(1. + RO2H * ZUXY ) - 1.
         ZVXY = RPIALF0 * ZY / (2. * ZX)
         ZAERCN = (PUU1(JL,17) -PUU2(JL,17)) + ZEU12 + ZPU12
         ZTO1 = EXP( - ZVXY * ZSQ1 - ZAERCN )
@@ -176,8 +175,9 @@
         PTT(JL,12) = EXP( ZUU12 ) * ZTTF11 * ZTTF12
         PTT(JL,13) = 0.7554 * ZTO1 + 0.2446 * ZTO2
         PTT(JL,14) = PTT(JL,10) * EXP( - ZEU13 - ZPU13 )
-        PTT(JL,15) = EXP ( - (PUU1(JL,14) - PUU2(JL,14)) - ZODH42-
+        PTT(JL,15) = EXP( - (PUU1(JL,14) - PUU2(JL,14)) - ZODH42-
      &   ZODN22 )
+
       ENDDO
 
       RETURN

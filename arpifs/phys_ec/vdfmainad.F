@@ -1,6 +1,4 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
+!OPTIONS XOPT(HSFUN)
       SUBROUTINE VDFMAINAD (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,
      &     LDLAND,LDSICE,LDZERO,
      &     PTSPHY,
@@ -218,7 +216,7 @@
 !     ------------------------------------------------------------------
 
       USE YOEVDF   , ONLY : RKAP     ,RCHAR    ,REPDU2
-      USE YOMCST   , ONLY : RG       ,R        ,RD       ,RCPD     ,RETV
+      USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
       USE YOETHF   , ONLY : RVTMP2
 
       LOGICAL LDZERO
@@ -244,7 +242,7 @@
       REAL    PAHFLEV5(KLON)    ,PAHFLSB5(KLON)
       REAL    PTHFL5(KLON)      ,PQHFL5(KLON)    ,PFWSB5(KLON)      ,
      &        PDHFT5(KLON)      ,PDHFQ5(KLON)    ,PDHFQW5(KLON)     ,
-     &        PDHFQS5(KLON)     ,PCVGHL5(KLON)  
+     &        PDHFQS5(KLON)     ,PQHFLV5(KLON)   ,PQHFLG5(KLON)  
 
       INTEGER IHPBL5(KLON)
 
@@ -347,8 +345,8 @@
         DO JL=KIDIA,KFDIA
           ZUP15(JL,JK)=PUM15(JL,JK)
           ZVP15(JL,JK)=PVM15(JL,JK)
-          ZTP15(JL,JK)=PTM15(JL,JK)+PTSPHY*PTE5 (JL,JK)
-          ZQP15(JL,JK)=PQM15(JL,JK)+PTSPHY*PQE5 (JL,JK)
+          ZTP15(JL,JK)=PTM15(JL,JK)
+          ZQP15(JL,JK)=PQM15(JL,JK)
           ZQEA5(JL,JK)=PQE5(JL,JK)
           ZTEA5(JL,JK)=PTE5(JL,JK)
           ZUEA5(JL,JK)=PVOM5(JL,JK)
@@ -528,7 +526,7 @@
      &              ZCAIR5 ,ZCSAT5 ,ZHUM5  ,ZWET5  ,ZRS5  ,
      &              ZQSP15,ZCPTSP15,PDIFTS5(1,KLEV+1) , PAHFLEV5,
      &              PAHFLSB5,PDIFTQ5(1,KLEV+1),PTHFL5 ,PQHFL5 ,PDHFT5 ,
-     &              PDHFQ5 ,PDHFQW5,PDHFQS5,PCVGHL5,PFWSB5)
+     &              PDHFQ5 ,PDHFQW5,PDHFQS5,PQHFLV5,PQHFLG5,PFWSB5)
 
 !     -----------------------------------------------------------------
 
@@ -987,10 +985,8 @@
           PQE (JL,JK) = PQE (JL,JK) + ZQEA (JL,JK)
           ZQEA (JL,JK) = 0.
           PQM1 (JL,JK) = PQM1 (JL,JK) + ZQP1 (JL,JK)
-          PQE  (JL,JK) = PQE  (JL,JK) + PTSPHY*ZQP1 (JL,JK)
           ZQP1 (JL,JK) = 0.
           PTM1 (JL,JK) = PTM1 (JL,JK) + ZTP1 (JL,JK)
-          PTE  (JL,JK) = PTE  (JL,JK) + PTSPHY*ZTP1 (JL,JK)
           ZTP1 (JL,JK) = 0.
           PVM1 (JL,JK) = PVM1 (JL,JK) + ZVP1 (JL,JK)
           ZVP1 (JL,JK) = 0.

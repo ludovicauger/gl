@@ -5,7 +5,7 @@
 c..   Belongs to OBSORT
 c     (Sami Saarinen 22/9/1997)
 
-      integer, parameter :: MAXFILENAME_LEN = 80
+      integer, parameter :: MAXFILENAME_LEN = 255
       integer, parameter :: MIN_MSGLEN = 1024
       integer, parameter :: MAXTIME_SLOTS = 25
       integer, parameter :: MAXFILES = 100

@@ -30,84 +30,96 @@
       USE COMRUN   , ONLY : LMPP     ,LCOLLECT ,LSPREAD  ,LMATCHUP ,
      &            LADJMER  ,LCMASORT ,LFREACMA ,LFWRICMA ,LMKCMA   ,
      &            LCMAMERG ,LFEEDBAC ,LBFDBACK ,LCFDBACK ,LTOOLS   ,
-     &            LOBSSTAT ,LOBSPLOT
+     &            LOBSSTAT ,LOBSPLOT ,LVMATCHUP
       USE YOMCIOD  , ONLY : COUT
-      USE YOMIOD   , ONLY : NOUT     ,NSTDERR
-#ifdef PARAL
+      USE YOMIOD   , ONLY : NOUT     ,lnewcmaio, lnewbufrio
+
       USE YOMMPP   , ONLY : MYPROC   ,NPROC    ,COMMUNICATOR,NPROCA   ,
-     &            NPROCB   ,MYPROC   ,NPROC    ,COMMUNICATOR,NPROCA   ,
-     &            NPROCB   ,L_SUIOD_CALLED,L_SUIOD_CALLED
-#endif
+     &            NPROCB   ,L_SUIOD_CALLED, nonparallel
 
 #include "implic.h"
 #include "namrun.h"
-#ifdef PARAL
+
       logical LL_open_logfile, LL_use_lib_option
       logical LL_parallel_proc, LL_close_logfile
       character*80 filename(1)
+
 #include "timerdefs.h"
-#endif
+
 !*
 !-----------------------------------------------------------------------
 
 !        1.             INITIALISATION
 !                       --------------
 
-!--   Most of the following (except LMPP) should actually go some
-!     elsewhere ...
-#ifdef PARAL
-      LMPP     = .TRUE.
-      LMATCHUP = .TRUE.
-      LADJMER  = .TRUE.
-      LFWRICMA = .TRUE.  ! Should be set to .FALSE. when system is stable
-      LFREACMA = .FALSE.
-      LCMASORT = .TRUE.
-#else
-      LMPP     = .FALSE.
-!--   The following are NOT even applicable for non-PARAL runs!
-      LMATCHUP = .FALSE.
-      LADJMER  = .FALSE.
-      LFWRICMA = .FALSE. 
-      LFREACMA = .FALSE.
-      LCMASORT = .FALSE.
-#endif
+!--   Determine if NONPARALLEL (=1) execution and initialize LMPP
+!     The default is NONPARALLEL == 0 i.e. assume *PARALLEL* execution 
 
+      call util_igetenv('NONPARALLEL',0,nonparallel)
+
+!--   Initialize LMPP
+!     (Must not conflict with the value LMPP to be read from the NAMELIST)
+      LMPP = (nonparallel == 0)
+
+      if (LMPP) then
+         LMATCHUP = .TRUE.
+         LVMATCHUP = .FALSE.
+         LADJMER  = .TRUE.
+         LFWRICMA = .FALSE.
+         LFREACMA = .FALSE.
+         LCMASORT = .TRUE.
+      else
+!--   The following are NOT even applicable for non-PARAL runs!
+         LMATCHUP = .FALSE.
+         LVMATCHUP = .FALSE.
+         LADJMER  = .FALSE.
+         LFWRICMA = .FALSE. 
+         LFREACMA = .FALSE.
+         LCMASORT = .FALSE.
+      endif
 
 !*          1.0.1       Input/Output parameters
 
       CALL SUINOUT
-#ifdef PARAL
+
+      if (LMPP) then
 
 !*          1.0.1       Prepare for parallel processing
 
 !--   Reset some global variables in "yommpp.h"
-      L_suiod_called    = .FALSE. ! SUIOD() is not yet called
+         L_suiod_called    = .FALSE. ! SUIOD() is not yet called
+         nonparallel       = 0
 
 !--   Input parameters
-      LL_open_logfile   = .TRUE.
-      LL_use_lib_option = .TRUE.
-      LL_parallel_proc  = .TRUE.
+         LL_open_logfile   = .TRUE.
+         LL_use_lib_option = .TRUE.
+         LL_parallel_proc  = .TRUE.
 
 !--   Set some values for NPROCA & NPROCB.
 !     setup_obsort() will resolve us the proper values 
 !     from corresponding UNIX-environment variables
 
-      NPROCA = 1
-      NPROCB = 1
+         NPROCA = 1
+         NPROCB = 1
 
-      CALL setup_obsort(
-     &     LL_open_logfile, LL_use_lib_option, LL_parallel_proc,
-     &     NOUT, COUT,
-     &     nprocA, nprocB,
-     &     myproc, nproc, communicator,
-     &     iret)
+         CALL setup_obsort(
+     &        LL_open_logfile, LL_use_lib_option, LL_parallel_proc,
+     &        NOUT, COUT,
+     &        nprocA, nprocB,
+     &        myproc, nproc, communicator,
+     &        iret)
 
-      if (iret .ne. 0) then
-        WRITE(NOUT,'(''0Problems to initialize the'',
-     &   '' OBSORT-environment'')')
-        call endrun
+         if (iret .ne. 0) then
+            WRITE(0,'(''0Problems to initialize the'',
+     &           '' OBSORT-environment'')')
+            call endrun
+         endif
+      else
+         L_suiod_called  = .FALSE.
+         nonparallel = 1
+         myproc      = 1
+         nproc       = 1
       endif
-#endif
 
 !*          1.0         RUN NAME/SWITCHES
 
@@ -148,14 +160,22 @@
 !*          2.1         READ IN RUN NAMELIST
 
       CALL READNL('NAMRUN')
-#ifdef PARAL
+
+!--   NAMELIST inconsistent with the prior definitions
       if (.not. LMPP .and. nproc .gt. 1) then
         WRITE(NOUT,*) '*** ERROR IN CNTOBSPR ***'
         WRITE(NOUT,*) 'LMPP-flag was set to FALSE and yet no. of '//
      &   'processors > 1'
         call endrun
       endif
-#endif
+
+      if (.not. LMPP .and. nonparallel .eq. 0) then
+        WRITE(NOUT,*) '*** ERROR IN CNTOBSPR ***'
+        WRITE(NOUT,*) 'LMPP-flag was set to FALSE, but variable '//
+     &   'NONPARALLEL has value 0 indicating parallel execution'
+        call endrun
+      endif
+
 !*
 !-----------------------------------------------------------------------
 
@@ -172,21 +192,17 @@
         CALL SUNUMC(NOUT,LLRNAML)
         CALL SETCOM(CLRUN)
         CALL DEFRUN(CLRUN)
-#ifdef PARAL
+
         IF (LMPP) CALL PREPROC_MPP_MAKECMA
         t1 = iusrcl()
-#endif
+
         WRITE(NOUT,'(''0SUBROUTINE CNTOBSPR;'',
      &   '' REQUEST SENT TO MAKECMA'')')
         CALL MAKECMA 
-#ifdef PARAL
+
         t2 = iusrcl()
         WRITE(NOUT,9200)'MAKECMA', timediff(t1,t2), nproc
-        if (myproc .eq. 1) then
-          WRITE(NSTDERR,9200)'MAKECMA', timediff(t1,t2), nproc
-        endif
         IF (LMPP) CALL POSTPROC_MPP_MAKECMA
-#endif
 
 !*          3.2         TOOLS
 
@@ -214,21 +230,17 @@
           CALL SUNUMC(NOUT,LLRNAML)
           CALL SETCOM(CLRUN)
           CALL DEFRUN(CLRUN)
-#ifdef PARAL
+
           IF (LMPP) CALL PREPROC_MPP_BUFDBACK
           t1 = iusrcl()
-#endif
+
           WRITE(NOUT,'(''0SUBROUTINE CNTOBSPR;'',
      &     '' REQUEST SENT TO BUFDBACK'')')
           CALL BUFDBACK
-#ifdef PARAL
+
           t2 = iusrcl()
           WRITE(NOUT,9200)'BUFDBACK', timediff(t1,t2), nproc
-          if (myproc .eq. 1) then
-            WRITE(NSTDERR,9200)'BUFDBACK', timediff(t1,t2), nproc
-          endif
           IF (LMPP) CALL POSTPROC_MPP_BUFDBACK
-#endif
 
 !*          3.3.2       CMA FEEDBACK
 
@@ -290,30 +302,33 @@
 
 
       CALL FINNAM(CLRUN)
+
 !*
 !-----------------------------------------------------------------------
 
 !        5.             END
 
+      if (lnewcmaio) CALL cma_wrapup(iret)
 
 
 !*       5.1 Stop parallel processing
 
-#ifdef PARAL
-      LL_close_logfile  = .TRUE.
-      LL_use_lib_option = .TRUE.
-      LL_parallel_proc  = .TRUE.
+      if (LMPP) then
+         LL_close_logfile  = .TRUE.
+         LL_use_lib_option = .TRUE.
+         LL_parallel_proc  = .TRUE.
 
-      CALL finish_obsort(
-     &     NOUT,
-     &     LL_close_logfile, LL_use_lib_option, LL_parallel_proc,
-     &     iret)
+         CALL finish_obsort(
+     &        NOUT,
+     &        LL_close_logfile, LL_use_lib_option, LL_parallel_proc,
+     &        iret)
 
-      if (iret .ne. 0) then
-        WRITE(NOUT,'(''0Problems to close down the'',
-     &   '' OBSORT-environment'')')
-        call endrun
+         if (iret .ne. 0) then
+            WRITE(0,'(''0Problems to close down the'',
+     &           '' OBSORT-environment'')')
+            call endrun
+         endif
       endif
-#endif
+
       RETURN
       END SUBROUTINE CNTOBSPR

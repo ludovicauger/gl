@@ -1,7 +1,8 @@
-      SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,PPVOR,PPDIV,
-     &                  PPT,PPQ,PPSP,KBUFLEN,KTYPE,LDFULLM,LDNEEDPS)
+      SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,
+     &                  PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,
+     &                  KBUFLEN,KTYPE,LDFULLM,LDNEEDPS)
 
-!**** *trstom * - transposition from vertical to horizontal spectral
+!**** *trstom * - Transposition from vertical to horizontal spectral
 !                 coefficients
 
 !     Purpose.
@@ -9,26 +10,31 @@
 !              Transpose data from SPXXG arrays to SPxx arrays.
 !              The semi-implicit calculations require vertical
 !              columns of SPT, SPDIV, and restructured SPSP.
+!              This routine is called during the spectral computations.
+!              This routine is the inverse of TRMTOS.
 
 
 !**   Interface.
 !     ----------
-!        *call* *trstom
+!        *call* *trstom(...)
 
 !        Explicit arguments : PSPVORG - vorticity columns
 !        -------------------- PSPDIVG - divergence columns
 !                             PSPTG   - temperature columns
 !                             PSPQG   - humidity columns
+!                             PSPO3G  - ozone columns
 !                             PSPSPG  - surface pressure
 !                             PPVOR   - distributed vorticity
 !                             PPDIV   - distributed divergence
 !                             PPT     - distributed temperature
 !                             PPQ     - distributed humidity
+!                             PPO3    - distributed ozone
 !                             PPSP    - distributed surface pressure
 !                             KBUFLEN - size of communication buffer
 !                             KTYPE   - 1=transpose all fields
 !                                       2=transpose T and Ps
 !                                       3=do NOT transpose Ps
+!                                       4=transpose only Div, T and Ps
 !                             LDFULLM -  .T. if full m-columns are used
 !                             LDNEEDPS-  .T. if all PE's recv Ps
 
@@ -56,10 +62,12 @@
 !        L. Isaksen : 96-05-05 Use for cvar-calculations too (KTYPE),
 !                              interface block, change data structure
 !        L. Isaksen : 96-12-12 New KTYPE added
+!        E. Holm    : 97-08-20 Ozone included
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,LGPQ
+
+      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,LGPQ     ,LSPO3
       USE YOMCT0   , ONLY : NPROCB
       USE YOMMP    , ONLY : NPRCIDS  ,MYSETB   ,NLAGB    ,NPTRSV   ,
      &            NPTRSVF  ,NUMLL    ,NPTRLL   ,MYSENDB  ,MYRECVB  ,
@@ -71,12 +79,15 @@
       USE YOMLUN   , ONLY : NULOUT
 
       IMPLICIT LOGICAL (L)
+      INTEGER,INTENT(IN) :: KBUFLEN,KTYPE
+      LOGICAL,INTENT(IN) :: LDFULLM,LDNEEDPS
 
-      REAL,INTENT(IN) :: PSPVORG(:,:), PSPDIVG(:,:)
-      REAL,INTENT(IN) :: PSPTG  (:,:), PSPQG  (:,:)
-      REAL,INTENT(IN) :: PSPSPG (:)
+      REAL,INTENT(IN)    :: PSPVORG(:,:), PSPDIVG(:,:)
+      REAL,INTENT(IN)    :: PSPTG  (:,:), PSPQG  (:,:)
+      REAL,INTENT(IN)    :: PSPO3G (:,:), PSPSPG (:)
 
-      REAL,INTENT(OUT) :: PPVOR(:,:),PPDIV(:,:)
-      REAL,INTENT(OUT) :: PPT  (:,:),PPQ  (:,:)
-      REAL,INTENT(OUT) :: PPSP (:)
+      REAL,INTENT(OUT)   :: PPVOR(:,:),PPDIV(:,:)
+      REAL,INTENT(OUT)   :: PPT  (:,:),PPQ  (:,:)
+      REAL,INTENT(OUT)   :: PPO3 (:,:),PPSP (:)
+
       END SUBROUTINE TRSTOM

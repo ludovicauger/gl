@@ -2,28 +2,29 @@
      &                  PSPVORG,PSPDIVG,PSPTG,PSPSPG,KBUFLEN,KSIGN,
      &                  KMODE)
 
-!**** *trmtov * - transposition of spectral coefficients
+!**** *trmtov * - Transposition of spectral coefficients
 !                 to vertical columns for a subset of the
-!                 spectral coefficients
+!                 spectral coefficients.
+!                 This routine is needed during NMI computations 
+!                 when vertical modes are distributed among PE's.
 
 !     Purpose.
 !     --------
 !              Transpose data from SPXX arrays to SPxxG arrays.
 !              The normal mode calculations require vertical
-!              columns of SPT, SPDIV, and SPSP.
+!              columns of SPT, SPVOR, SPDIV, and possibly SPSP.
 
 
 !**   Interface.
 !     ----------
-!        *call* *TRMTOV(PSPVOR,PSPDIV,PSPT,PSPSP,
-!                       PSPVORG,PSPDIVG,PSPTG,PSPSPG,KSIGN,KMODE)
+!        *call* *TRMTOV(...)*
 
 !        Explicit arguments :  KCPEC2,KCPEC2V   - dimensions
 !        --------------------  KPTRCV           - spectral column offset
 !                              PSPVOR, PSPVORG  - Vorticity
 !                              PSPDIV, PSPDIVG  - Divergence
 !                              PSPT, PSPTG      - Temperature
-!                              PSPSP, PSPSPG    - ln(pressure)
+!                              PSPSP, PSPSPG    - ln(surface pressure)
 !                              KBUFLEN     - communication buffer length
 
 !                              KSIGN  - = +1 FOR TRANSFORMS FROM NORMAL MODE
@@ -57,6 +58,7 @@
 !     ------------------------------------------------------------------
 
 
+
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG
       USE YOMCT0   , ONLY : NPROCB
       USE YOMMP    , ONLY : NPRCIDS  ,MYSETB   ,NLAGB    ,NUMLL    ,
@@ -70,12 +72,21 @@
 
       IMPLICIT LOGICAL (L)
 
-      REAL PSPVOR(NFLEVL,KCPEC2),PSPDIV(NFLEVL,KCPEC2)
-      REAL PSPT(NFLEVL,KCPEC2),PSPSP(KCPEC2)
-      REAL PSPVORG(NFLEVG,KCPEC2V),PSPDIVG(NFLEVG,KCPEC2V)
-      REAL PSPTG(NFLEVG,KCPEC2V),PSPSPG(KCPEC2V)
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
+      INTEGER,INTENT(IN) :: KCPEC2,KCPEC2V,KBUFLEN,KSIGN,KMODE
+      INTEGER,INTENT(IN) :: KPTRCV(NPROCB+1)
+! Fields are INput or OUTput depending on KSIGN
+      REAL,INTENT(INOUT),DIMENSION(NFLEVL,KCPEC2) ::  PSPVOR, PSPDIV,
+     &                                                PSPT
+      REAL,INTENT(INOUT),DIMENSION(KCPEC2) ::         PSPSP
+      REAL,INTENT(INOUT),DIMENSION(NFLEVG,KCPEC2V) :: PSPVORG, PSPDIVG,
+     &                                                PSPTG
+      REAL,INTENT(INOUT),DIMENSION(KCPEC2V) ::        PSPSPG
+
       REAL ZCOMBUF(KBUFLEN)
-      INTEGER KPTRCV(NPROCB+1)
 
 !     ------------------------------------------------------------------
 
@@ -104,7 +115,7 @@
 
 !   Communicate with other processors
 
-        ZCLOCK=USER_CLOCK()
+        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
 
         DO JROC=1,NPROCB-1+NLAGB
 
@@ -187,7 +198,8 @@
 
         ENDDO
 
-        TIMCOM(10)=TIMCOM(10)+USER_CLOCK()-ZCLOCK
+        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK2)
+        TIMCOM(10)=TIMCOM(10)+ZCLOCK2-ZCLOCK
 
 
 !     ------------------------------------------------------------------
@@ -219,7 +231,7 @@
 
 !   Communicate with other processors
 
-        ZCLOCK=USER_CLOCK()
+        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
 
         DO JROC=1,NPROCB-1+NLAGB
 
@@ -303,7 +315,8 @@
 
         ENDDO
 
-        TIMCOM(11)=TIMCOM(11)+USER_CLOCK()-ZCLOCK
+        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK2)
+        TIMCOM(11)=TIMCOM(11)+ZCLOCK2-ZCLOCK
 
 !     ------------------------------------------------------------------
 

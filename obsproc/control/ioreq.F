@@ -51,10 +51,11 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCIOD  , ONLY : CLUNIT
+!     USE YOMCIOD  , ONLY : CLUNIT
       USE YOMIOD   , ONLY : NOUT     ,NIORQTYP
 
 #include "implic.h"
+      CHARACTER*14 CLUNIT
       CHARACTER*(*)
      & CDNAME,CDUNIT
 

@@ -1,6 +1,7 @@
       MODULE YOMRDI15
 
       IMPLICIT NONE
+      SAVE
 
 !     -----------------------------------------------------------------
 !*    ** *YOMRDI15* - COEFFICIENTS WITHIN RADIATION INTERFACE

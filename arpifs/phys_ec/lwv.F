@@ -1,9 +1,10 @@
-      SUBROUTINE LWV ( KIDIA,KFDIA,KLON,KLEV
-     &  , KMODE,KFLUX,KRAD,KUAER,KTRAER
-     &  , KLIM
-     &  , PABCU,PB,PBINT,PBSUIN,PBSUR,PBTOP,PDBSL,PEMIS,PPMB,PTAVE
-     &  , PGA,PGB,PGASUR,PGBSUR,PGATOP,PGBTOP
-     &  , PCNTRB,PCTS,PCOLC,PFLUC                 )
+      SUBROUTINE LWV 
+     & ( KIDIA, KFDIA, KLON , KLEV , KUAER , KTRAER
+     & , PABCU, PB   , PBINT, PBSUR, PBTOP , PDBSL
+     & , PEMIS, PEMIW
+     & , PGA  , PGB  , PGASUR,PGBSUR,PGATOP, PGBTOP
+     & , PCNTRB,PFLUC
+     & )
 
 !**** *LWV*   - LONGWAVE RADIATION, VERTICAL INTEGRATION
 
@@ -21,22 +22,17 @@
 ! PABCU : (KLON,NUA,3*KLEV+1); ABSORBER AMOUNTS
 ! PB     : (KLON,NINT,KLEV+1); SPECTRAL HALF-LEVEL PLANCK FUNCTIONS
 ! PBINT  : (KLON,KLEV+1)     ; HALF-LEVEL PLANCK FUNCTIONS
-! PBSUIN : (KLON)             ; SURFACE PLANCK FUNCTION
-! PBSUR  : (KLON,NINT)        ; SURFACE SPECTRAL PLANCK FUNCTION
-! PBTOP  : (KLON,NINT)        ; T.O.A. SPECTRAL PLANCK FUNCTION
+! PBSUR  : (KLON,NINT)       ; SURFACE SPECTRAL PLANCK FUNCTION
+! PBTOP  : (KLON,NINT)       ; T.O.A. SPECTRAL PLANCK FUNCTION
 ! PDBSL  : (KLON,KLEV*2)     ; SUB-LAYER PLANCK FUNCTION GRADIENT
-! PEMIS  : (KLON)             ; SURFACE EMISSIVITY
-! PPMB   : )KLON,KLEV+1)     ; HALF-LEVEL PRESSURE (MB)
-! PTAVE  : (KLON,KLEV)       ; TEMPERATURE
-! PGA, PGB                     ; PADE APPROXIMANTS
-! PGASUR, PGBSUR               ; SURFACE PADE APPROXIMANTS
-! PGATOP, PGBTOP               ; T.O.A. PADE APPROXIMANTS
+! PEMIS  : (KLON)            ; SURFACE LW EMISSIVITY
+! PEMIW  : (KLON)            ; SURFACE LW WINDOW EMISSIVITY
+! PGA, PGB                   ; PADE APPROXIMANTS
+! PGASUR, PGBSUR             ; SURFACE PADE APPROXIMANTS
+! PGATOP, PGBTOP             ; T.O.A. PADE APPROXIMANTS
 !     ==== OUTPUTS ===
 ! PCNTRB : (KLON,KLEV+1,KLEV+1); CLEAR-SKY ENERGY EXCHANGE MATRIX
-! PCTS   : (KLON,KLEV)       ; COOLING-TO-SPACE TERM
-! PFLUC(KLON,2,KLEV)         ; RADIATIVE FLUXES CLEAR-SKY:
-!                     1  ==>  UPWARD   FLUX TOTAL
-! PCOLC(KLON,KLEV)           ; LONG-WAVE TENDENCY CLEAR SKY
+! PFLUC(KLON,2,KLEV)           ; RADIATIVE FLUXES CLEAR-SKY
 
 !        IMPLICIT ARGUMENTS :   NONE
 !        --------------------
@@ -68,10 +64,10 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 89-07-14
+!        JJ Morcrette 96-06-07 Surface LW window emissivity
 !-----------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : R
-      USE YOELW    , ONLY : NINT     ,NUA
+      USE YOELW    , ONLY : NINT     ,NIPD     ,NUA
 
       IMPLICIT LOGICAL (L)
 
@@ -81,40 +77,35 @@
 !              ---------
 
 
-      REAL PABCU(KLON,NUA,3*KLEV+1), PB(KLON,NINT,KLEV+1)
-     &  ,  PBINT(KLON,KLEV+1)
-     &  ,  PBSUR(KLON,NINT), PBSUIN(KLON), PBTOP(KLON,NINT)
-     &  ,  PDBSL(KLON,NINT,KLEV*2), PEMIS(KLON)
-     &  ,  PPMB(KLON,KLEV+1), PTAVE(KLON,KLEV)
-     &  ,  PGA(KLON,8,2,KLEV), PGB(KLON,8,2,KLEV)
-     &  ,  PGASUR(KLON,8,2), PGBSUR(KLON,8,2)
-     &  ,  PGATOP(KLON,8,2), PGBTOP(KLON,8,2)
+      REAL PABCU(KLON,NUA,3*KLEV+1)
+     &  ,  PB(KLON,NINT,KLEV+1)   , PBINT(KLON,KLEV+1)
+     &  ,  PBSUR(KLON,NINT)       , PBTOP(KLON,NINT)
+     &  ,  PDBSL(KLON,NINT,KLEV*2)
+     &  ,  PEMIS(KLON)            , PEMIW(KLON)
+     &  ,  PGA(KLON,NIPD,2,KLEV)  , PGB(KLON,NIPD,2,KLEV)
+     &  ,  PGASUR(KLON,NIPD,2)    , PGBSUR(KLON,NIPD,2)
+     &  ,  PGATOP(KLON,NIPD,2)    , PGBTOP(KLON,NIPD,2)
 
-      REAL PCNTRB(KLON,KLEV+1,KLEV+1), PCOLC(KLON,KLEV)
-     &  ,  PCTS(KLON,KLEV), PFLUC(KLON,2,KLEV+1)
+      REAL PCNTRB(KLON,KLEV+1,KLEV+1)
+     &  ,  PFLUC(KLON,2,KLEV+1)
 
 !-----------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
 
-      INTEGER ITX(KLON)
-
-      REAL ZADJD(KLON,KLEV+1), ZADJU(KLON,KLEV+1)
+      REAL ZADJD(KLON,KLEV+1)  , ZADJU(KLON,KLEV+1)
      &  ,  ZDBDT(KLON,NINT,KLEV)
-     &  ,  ZDISD(KLON,KLEV+1), ZDISU(KLON,KLEV+1)
-     &  ,  ZFD(KLON), ZFDN(KLON,KLEV+1), ZFU(KLON)
-     &  ,  ZFUP(KLON,KLEV+1),ZGLAYD(KLON),ZGLAYU(KLON)
+     &  ,  ZDISD(KLON,KLEV+1)  , ZDISU(KLON,KLEV+1)
+     &  ,  ZDWFSU(KLON,NINT)
 
 !-----------------------------------------------------------------------
 
 !*         1.    INITIALIZATION
 !                --------------
 
-
 !*         1.1     INITIALIZE LAYER CONTRIBUTIONS
 !                  ------------------------------
-
 
       DO JK=1,KLEV+1
         DO JL=KIDIA,KFDIA
@@ -124,10 +115,9 @@
           ZDISU(JL,JK)=0.
         ENDDO
       ENDDO
-
-      DO JK=1,KLEV
+      DO JA=1,NINT
         DO JL=KIDIA,KFDIA
-          PCTS(JL,JK)=0.
+          ZDWFSU(JL,JA)=0.
         ENDDO
       ENDDO
 
@@ -136,71 +126,43 @@
 !*         2.      VERTICAL INTEGRATION
 !                  --------------------
 
-
 !     ------------------------------------------------------------------
 
 !*         2.1     CONTRIBUTION FROM ADJACENT LAYERS
 !                  ---------------------------------
 
-
-      CALL LWVN ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER
-     &  , PABCU,PDBSL,PGA,PGB
-     &  , ZADJD,ZADJU,PCNTRB,ZDBDT                              )
+      CALL LWVN 
+     &  ( KIDIA, KFDIA, KLON  , KLEV , KUAER
+     &  , PABCU, PDBSL, PGA   , PGB
+     &  , ZADJD, ZADJU, PCNTRB, ZDBDT, ZDWFSU  
+     &  )
 
 !     ------------------------------------------------------------------
 
 !*         2.2     CONTRIBUTION FROM DISTANT LAYERS
 !                  ---------------------------------
 
-
-      CALL LWVD ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER
-     &  , PABCU,ZDBDT,PGA,PGB
-     &  , PCNTRB,ZDISD,ZDISU                             )
+      CALL LWVD
+     &  ( KIDIA , KFDIA, KLON , KLEV  , KTRAER
+     &  , PABCU , ZDBDT, PGA  , PGB
+     &  , PCNTRB, ZDISD, ZDISU, ZDWFSU
+     &  )
 
 !     ------------------------------------------------------------------
 
 !*         2.3     EXCHANGE WITH THE BOUNDARIES
 !                  ----------------------------
 
-
-      CALL LWVB ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER
-     &  , KLIM
-     &  , PABCU,ZADJD,ZADJU,PB,PBINT,PBSUIN,PBSUR,PBTOP
-     &  , ZDISD,ZDISU,PEMIS,PPMB
-     &  , PGA,PGB,PGASUR,PGBSUR,PGATOP,PGBTOP
-     &  , PCTS,PFLUC                     )
-
-
-!*         2.4     CLEAR-SKY FLUXES
-!                  ----------------
-
-
-
-!     ------------------------------------------------------------------
-
-!*         3.      EFFECTIVE DOWNWARD AND UPWARD CLEAR-SKY EMISSIVITIES
-!                  ----------------------------------------------------
-
-
-      DO JKL = 1 , KLEV
-        JK = KLEV+1 - JKL
-        DO JL = KIDIA,KFDIA
-          ZDFNET = PFLUC(JL,1,JK+1) + PFLUC(JL,2,JK+1)
-     &     -PFLUC(JL,1,JK  ) - PFLUC(JL,2,JK  )
-          PCOLC(JL,JK) = ZDFNET
-        ENDDO
-      ENDDO
-
-
-      RETURN
+      CALL LWVB
+     &  ( KIDIA , KFDIA , KLON  , KLEV  , KUAER
+     &  , PABCU , ZADJD , ZADJU 
+     &  , PB    , PBINT , PBSUR , PBTOP
+     &  , ZDISD , ZDISU , PEMIS , PEMIW 
+     &  , PGASUR, PGBSUR, PGATOP, PGBTOP
+     &  , ZDWFSU,PFLUC  
+     &  )
 
 !-----------------------------------------------------------------------
-!                       FORMATS
-!                       -------
 
- 884  FORMAT (1X,F7.2,18F6.1,F7.2)
- 886  FORMAT (1X,20I5)
- 888  FORMAT (1X,13E9.2)
- 890  FORMAT (1X,2I4,13F9.2)
-
+      RETURN
       END SUBROUTINE LWV

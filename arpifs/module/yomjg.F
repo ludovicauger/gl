@@ -1,6 +1,7 @@
       MODULE YOMJG
 
       IMPLICIT NONE
+      SAVE
 
 !*
 !      /YOMJG/ - Jb RELEVANT PARAMETERS
@@ -60,43 +61,48 @@
 !              0=terse  1=normal  2=verbose
 !     NBIGEPS  limit of large wavenumbers in EPSBAL
 !     NSMAEPS  limit of small wavenumbers in EPSBAL
-!     NSAMPVA  variable for which sampling is done (1=U 2=V 3=z 4=q 5=T 6=Ps)
+!     NSAMPVA  variable for which sampling is done (1=U 2=V 3=z 4=T 5=q 6=O3 7=Ps)
 !     LJBENER  make Jb equal to a total energy scalar product
 !     RAMENER  amount of energy vs. standard Jb (LJBENER option)
 !     RSCENER  scaling of the total energy Jb (LJBENER option)
 !     LCORCOSU enforce compactly supported correlations
+!     LINVJGNRI exact inverse of multiplication by bg errors.
 
 !     --------------------  Jb Internal arrays ------------------------
 
-!     FGSCNM : INVERSE HORIZONTAL PREDICTION ERROR CORRELATION MATRIX
-!              IN SPECTRAL SPACE
+!     FGSCNM  : INVERSE HORIZONTAL PREDICTION ERROR CORRELATION MATRIX
+!               IN SPECTRAL SPACE
 
-!     SIBI   : INVERSE OF VERTICAL STRUCTURE MATRIX (B) - NEEDED FOR CVAR2...
-!     FP2TPS : P TO T,PS OPERATOR - NEEDED FOR CVAR2IN/AD
+!     SIBI    : INVERSE OF VERTICAL STRUCTURE MATRIX (B) - NEEDED FOR CVAR2...
+!     FP2TPS  : P TO T,PS OPERATOR - NEEDED FOR CVAR2IN/AD
 
-!     FCEMN  : Global rms values of background errors (upper-air)
-!     FCEMNP : Global rms values of background errors (lnsp)
-!     FCEMNPU: Global rms values of background errors (unbalanced lnsp)
-!     FCEIMN : Global rms values of input background errors
-!     NFCEMVO: location of vorticity errors in FCEMN
-!     NFCEMU : location of u errors in FCEMN
-!     NFCEMZ : location of geopotential errors in FCEMN
-!     NFCEMQ : location of Q errors in FCEMN
-!     NFCEMT : location of temperature errors in FCEMN
-!     NFCEMTU: location of unbalanced temperature errors in FCEMN
-!     NFCEMD : location of divergence errors in FCEMN
-!     FGTVR  : VERTICAL GUESS TEMPERATURE VARIANCES
-!     FGSPR  : SURFACE PRESSURE REFERENCE VALUES USED TO FOR THE VERTICAL
-!              PREDICTION ERROR CORRELATIONS.
+!     FCEMN   : Global rms values of background errors (upper-air)
+!     FCEMNP  : Global rms values of background errors (lnsp)
+!     FCEMNPU : Global rms values of background errors (unbalanced lnsp)
+!     FCEIMN  : Global rms values of input background errors
+!     NFCEMVO : location of vorticity errors in FCEMN
+!     NFCEMU  : location of u errors in FCEMN
+!     NFCEMZ  : location of geopotential errors in FCEMN
+!     NFCEMQ  : location of Q errors in FCEMN
+!     NFCEMT  : location of temperature errors in FCEMN
+!     NFCEMTU : location of unbalanced temperature errors in FCEMN
+!     NFCEMD  : location of divergence errors in FCEMN
+!     NFCEMO3 : location of unbalanced ozone errors in FCEMN
+!     FGTVR   : VERTICAL GUESS TEMPERATURE VARIANCES
+!     FGSPR   : SURFACE PRESSURE REFERENCE VALUES USED TO FOR THE VERTICAL
+!               PREDICTION ERROR CORRELATIONS.
 
-!     FGEGVNS: MATRIX OF EIGENVALUES OF BALANCED PART (VORTICITY)
-!     FGEDVNS: MATRIX OF EIGENVECTORS OF BALANCED PART (VORTICITY)
-!     FGEGVNU: MATRIX OF EIGENVALUES OF UN-BALANCED MASS
-!     FGEDVNU: MATRIX OF EIGENVECTORS OF UN-BALANCED MASS
-!     FGEGVND: MATRIX OF EIGENVALUES OF DIVERGENCE
-!     FGEDVND: MATRIX OF EIGENVECTORS OF DIVERGENCE
-!     FGEGVNQ: MATRIX OF EIGENVALUES OF HUMIDITY
-!     FGEDVNQ: MATRIX OF EIGENVECTORS OF HUMIDITY
+!     FGEGVNS : MATRIX OF EIGENVALUES OF BALANCED PART (VORTICITY)
+!     FGEDVNS : MATRIX OF EIGENVECTORS OF BALANCED PART (VORTICITY)
+!     FGEGVNU : MATRIX OF EIGENVALUES OF UN-BALANCED MASS
+!     FGEDVNU : MATRIX OF EIGENVECTORS OF UN-BALANCED MASS
+!     FGEGVND : MATRIX OF EIGENVALUES OF DIVERGENCE
+!     FGEDVND : MATRIX OF EIGENVECTORS OF DIVERGENCE
+!     FGEGVNQ : MATRIX OF EIGENVALUES OF HUMIDITY
+!     FGEDVNQ : MATRIX OF EIGENVECTORS OF HUMIDITY
+!     FGEGVNO3: MATRIX OF EIGENVALUES OF UN-BALANCED OZONE
+!     FGEDVNO3: MATRIX OF EIGENVECTORS OF UN-BALANCED OZONE
+
 
 !     FGMWNE : MASS-WEIGHTED NORMALIZED FC ERRORS FROM OI
 
@@ -111,8 +117,8 @@
 !     MAPMOCV(NBDYSZ) : global mapping of the modification operators on grid.
 !        On each point JJ the matrices to use are FMOCVx(:,:,:,MAPMOCV(JJ))
 
-!     STPS(:,:,:),SDIV(:,:,:),BFACT1(:),BFACT2(:) : coefficients of the
-!              generalized statistical balance operator (J. Derber)
+!     STPS(:,:,:),SDIV(:,:,:),SO3(:,:,:),BFACT1(:),BFACT2(:) : coefficients
+!        of the generalized statistical balance operator (J. Derber)
 
 !     --------------- Jb internal variables ----------------------------
 
@@ -176,6 +182,7 @@
       LOGICAL LFACHRO 
       LOGICAL LCLMSFCE 
       LOGICAL LCORCOSU 
+      LOGICAL LINVJGNRI
 
       INTEGER NFGMASS 
       INTEGER NFGGRAV 
@@ -194,6 +201,7 @@
       INTEGER NFCEMT 
       INTEGER NFCEMTU 
       INTEGER NFCEMD 
+      INTEGER NFCEMO3
 
       REAL REDNMC 
       REAL SMAEPSM 
@@ -219,6 +227,8 @@
       REAL,ALLOCATABLE:: FGEGVND(:,:) 
       REAL,ALLOCATABLE:: FGEDVNQ(:,:,:) 
       REAL,ALLOCATABLE:: FGEGVNQ(:,:) 
+      REAL,ALLOCATABLE:: FGEDVNO3(:,:,:) 
+      REAL,ALLOCATABLE:: FGEGVNO3(:,:) 
       REAL,ALLOCATABLE:: EPSBALM(:) 
       REAL,ALLOCATABLE:: EPSBALW(:) 
       REAL,ALLOCATABLE:: FGSPR(:) 
@@ -227,6 +237,7 @@
       REAL,ALLOCATABLE:: FGMWNE(:) 
       REAL,ALLOCATABLE:: STPS(:,:,:) 
       REAL,ALLOCATABLE:: SDIV(:,:,:) 
+      REAL,ALLOCATABLE:: SO3(:,:,:) 
       REAL,ALLOCATABLE:: BFACT1(:) 
       REAL,ALLOCATABLE:: BFACT2(:) 
       REAL,ALLOCATABLE:: FMOCVV(:,:,:,:) 

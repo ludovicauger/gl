@@ -1,12 +1,13 @@
       MODULE YOMRINC
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 
 ! NTLMAX  : TRUNCATION OF THE VARIATIONAL JOB
 ! NTLEFRE : (NTLMAX+1)*(NTLMAX+1)
-! NTLPEC2 : (NTLMAX+1)*(NTLMAX+2)
+! NTLPEC2G: (NTLMAX+1)*(NTLMAX+2)
 ! NTLPLEN : LENGTH OF THE PHYSICAL ARRAYS.
 ! LNEGHYP : .T. WE constrain Q to be between 0. and 1.1 Qsat
 ! QNLMINQ : minimum Q returned by QNEGLIM (and TOVCLR)
@@ -20,7 +21,7 @@
 
       INTEGER NTLMAX 
       INTEGER NTLEFRE 
-      INTEGER NTLPEC2 
+      INTEGER NTLPEC2G
       INTEGER NTLPLEN 
 
       REAL,ALLOCATABLE:: SPA3I(:,:,:) 

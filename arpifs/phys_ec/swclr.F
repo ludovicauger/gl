@@ -14,7 +14,7 @@
 !     ----------
 
 !          *SWCLR* IS CALLED EITHER FROM *SW1S*
-!                                OR FROM *SW2S*
+!                                OR FROM *SWNI*
 
 !        IMPLICIT ARGUMENTS :
 !        --------------------
@@ -44,15 +44,15 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 94-11-15
-!        Modified : 96-03-19 JJM-PhD (loop 107)
+!        Modified : 96-03-19 JJM-PhD (loop 107 in absence of aerosols)
 
 !     ------------------------------------------------------------------
 
 
-      USE YOEAER   , ONLY : TAUA     ,RPIZA    ,RCGA
-      USE YOERAD   , ONLY : NOVLP
+      USE YOEAER   , ONLY : RTAUA    ,RPIZA    ,RCGA
+      USE YOERAD   , ONLY : NOVLP    ,NSW
+      USE YOERDI   , ONLY : REPCLC
       USE YOERDU   , ONLY : REPSCT
-      USE YOECLD   , ONLY : REPSEC
 
       IMPLICIT LOGICAL (L)
 
@@ -61,7 +61,7 @@
 !*       0.1   ARGUMENTS
 !              ---------
 
-      REAL PAER(KLON,KLEV,5), PALBP(KLON,2)
+      REAL PAER(KLON,KLEV,5), PALBP(KLON,NSW)
      &  ,  PDSIG(KLON,KLEV)
      &  ,  PRAYL(KLON)
      &  ,  PSEC(KLON)
@@ -81,15 +81,10 @@
 !              ------------
 
       REAL ZC0I(KLON,KLEV+1)       
-     &  ,  ZCLE0(KLON,KLEV) , ZCLEAR(KLON)
-     &  ,  ZGG(KLON)  , ZREF(KLON)
-     &  ,  ZRE1(KLON) , ZRE2(KLON)
-     &  ,  ZRMUZ(KLON), ZRNEB(KLON)
-     &  ,  ZR21(KLON) , ZR22(KLON)
+     &  ,  ZCLE0(KLON,KLEV), ZCLEAR(KLON) 
+     &  ,  ZR21(KLON)
      &  ,  ZR23(KLON) , ZSS0(KLON) , ZSCAT(KLON)
-     &  ,  ZTO1(KLON) , ZTR(KLON,2,KLEV+1)
-     &  ,  ZTR1(KLON) , ZTR2(KLON)
-     &  ,  ZW(KLON)
+     &  ,  ZTR(KLON,2,KLEV+1)
 
 !     ------------------------------------------------------------------
 
@@ -106,6 +101,8 @@
         ENDDO
       ENDDO
 
+! ------   NB: 'PAER' AEROSOLS ARE ENTERED FROM TOP TO BOTTOM
+
       DO JK = 1 , KLEV
         IKL=KLEV+1-JK
         DO JL = KIDIA,KFDIA
@@ -116,11 +113,11 @@
         DO JAE=1,5
           DO JL = KIDIA,KFDIA
             PTAUAZ(JL,JK)=PTAUAZ(JL,JK)
-     &       +PAER(JL,IKL,JAE)*TAUA(KNU,JAE)
-            PPIZAZ(JL,JK)=PPIZAZ(JL,JK)+PAER(JL,IKL,JAE)
-     &       * TAUA(KNU,JAE)*RPIZA(KNU,JAE)
-            PCGAZ(JL,JK) =  PCGAZ(JL,JK) +PAER(JL,IKL,JAE)
-     &       * TAUA(KNU,JAE)*RPIZA(KNU,JAE)*RCGA(KNU,JAE)
+     &       +PAER(JL, IKL ,JAE)*RTAUA(KNU,JAE)
+            PPIZAZ(JL,JK)=PPIZAZ(JL,JK)+PAER(JL, IKL ,JAE)
+     &       * RTAUA(KNU,JAE)*RPIZA(KNU,JAE)
+            PCGAZ(JL,JK) =  PCGAZ(JL,JK) +PAER(JL, IKL ,JAE)
+     &       * RTAUA(KNU,JAE)*RPIZA(KNU,JAE)*RCGA(KNU,JAE)
           ENDDO
         ENDDO
 
@@ -141,7 +138,7 @@
             PTAUAZ(JL,JK) = ZTRAY
             PCGAZ(JL,JK) = 0.
             PPIZAZ(JL,JK) = 1.-REPSCT
-          ENDIF
+          ENDIF     
         ENDDO
       ENDDO
 
@@ -172,7 +169,7 @@
 !* maximum-random      
           ZCLEAR(JL) = ZCLEAR(JL)
      &     *(1.0-MAX(ZSS0(JL),ZSCAT(JL)))
-     &     /(1.0-MIN(ZSCAT(JL),1.-REPSEC))
+     &     /(1.0-MIN(ZSCAT(JL),1.-REPCLC))
           ZC0I(JL,JKL) = 1.0 - ZCLEAR(JL)
           ZSCAT(JL) = ZSS0(JL)
         ELSEIF (NOVLP.EQ.2) THEN
@@ -201,7 +198,7 @@
 !* maximum-random      
             ZCLEAR(JL) = ZCLEAR(JL)
      &       *(1.0-MAX(ZSS0(JL),ZSCAT(JL)))
-     &       /(1.0-MIN(ZSCAT(JL),1.-REPSEC))
+     &       /(1.0-MIN(ZSCAT(JL),1.-REPCLC))
             ZC0I(JL,JKL) = 1.0 - ZCLEAR(JL)
             ZSCAT(JL) = ZSS0(JL)
           ELSEIF (NOVLP.EQ.2) THEN
@@ -341,8 +338,4 @@
 !     ------------------------------------------------------------------
 
       RETURN
- 899  FORMAT(1X,' SWR LOOP ',I4,' EXECUTED')
- 9401 FORMAT (1X,I3,8E12.5)
- 9402 FORMAT (1X,I3,4E15.6)
- 9403 FORMAT (1X,I3,4E16.8)
       END SUBROUTINE SWCLR

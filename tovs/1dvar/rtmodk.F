@@ -1,80 +1,119 @@
-       SUBROUTINE RTMODK(PROF,NCHAN,KCHAN,KSATID,XKN,IFAIL)   
-C
-C ROUTINE.
-C --------
-C     RTMODK 
-C
-C PURPOSE.
-C --------
-C     ROUTINE CALLED BY ADVAR TO SIMPLIFY INTERFACE TO RTTOVK 
-C     JACOBIAN FORWARD MODEL (WHEN MANY PARAMETERS ARE FIXED)             
-C
-C INTERFACE.
-C ----------
-C     CALL  RTMODK(PROF,NCHAN,KCHAN,KSATID,XKN,IFAIL)
-C
-C INPUT.
-C ------
-C   PROF   - input RTTOV profile vector                           
-C   NCHAN  - number of TOVS channels to be processed
-C   KCHAN  - indices of TOVS channels 
-C   KSATID   - satellite ID
-C
-C OUTPUT.
-C -------
-C   XKN    - array of tranposed Jacobian matrix elements
-C   IFAIL  - Error code for sat id problem set to 999 if bad   
-C
-C EXTERNALS.
-C ----------
-C       RTTOVK - TOVS Jacobian forward model                     
-C
-C AUTHOR.
-C -------
-C Tony McNally (July 95)
-C
-      PARAMETER (JPTLNPF=67)
-      PARAMETER (JPTCHAN=27)
-      PARAMETER (JPTSATS=14)  !total number of TOVS satellites
-C
-C     Array and variable declaration
-C     ==============================
-      DIMENSION KSURF(1),PANGL(1),PANGS(1),KIDSAT1(3)
-      COMMON /COMIDSAT/KIDSAT1
-      COMMON /COMAUXRT/YEMIS,YNCLD,YPCLD,YOZONE,PANGL,PANGS,KSURF
-      DIMENSION PROF(JPTLNPF),KCHAN(NCHAN),XKN(JPTLNPF,NCHAN),
-     * KPFID(JPTCHAN),KCHID(JPTCHAN),PRAD(JPTCHAN)
-C
-C
-C     1.0 Fix parameters for call to RTTOV 
-C     ====================================
-      IF(KSATID.EQ.0)THEN
-        WRITE(0,*)' TOVSCODE: SATID PROBLEM IN RTMODK'
-        IFAIL = 999
-        CALL ABORT
-      ENDIF  
-C
-      KNPF=1  
-      KNCHPF=NCHAN*1  
-      KLENPF=JPTLNPF
-      DO ICH=1,NCHAN  
-      KPFID(ICH) = 1            ! 1,1,1...
-      KCHID(ICH) = KCHAN(ICH)   ! 1,2,3...
-      END DO
-C
-      ID=0
-      DO IS = 1 , 3
-        IF(KSATID.EQ.KIDSAT1(IS))ID=IS
-      ENDDO   
-      IF(ID.EQ.0)THEN
-        WRITE(0,*)' TOVSCODE: SATID PROBLEM IN RTMODK'
-        IFAIL = 999
-        CALL ABORT
-      ENDIF  
-C
-      CALL RTTOVK(XKN,PROF,KNPF,KLENPF,PANGL,PANGS,KSURF,KCHID,KPFID,
-     *KNCHPF,2,ID)
-C
-      RETURN
-      END
+       SUBROUTINE RTMODK(PROF,NCHAN,KCHAN,ISERIES,ISATID,
+     * ISUBTYPE,XKN,IFAIL)   
 
+! ROUTINE.
+! --------
+!   RTMODK 
+
+! PURPOSE.
+! --------
+!   ROUTINE CALLED BY ADVAR TO SIMPLIFY INTERFACE TO RTTOVK 
+!   JACOBIAN FORWARD MODEL (WHEN MANY PARAMETERS ARE FIXED)             
+
+! INTERFACE.
+! ----------
+!   CALL  RTMODK(PROF,NCHAN,KCHAN,ISERIES,ISATID,ISUBTYPE,XKN,IFAIL)
+
+! INPUT.
+! ------
+!   PROF   - input RTTOV profile vector                           
+!   NCHAN  - number of TOVS channels to be processed
+!   KCHAN  - indices of TOVS channels
+!   ISERIES  - index of satellite series in available list
+!   ISATID   - index of satellite id in available list
+!   ISUBTYPE - index of satellite subtype in available list
+
+
+! OUTPUT.
+! -------
+!   XKN    - array of tranposed Jacobian matrix elements
+!   IFAIL  - Error code for sat id problem set to 999 if bad   
+
+! EXTERNALS.
+! ----------
+!   RTTOVK - TOVS Jacobian forward model                     
+
+! AUTHOR.
+! -------
+! Tony McNally (July 95)
+! Converted to F90 Brett Harris (Jun 97)
+! Rose Munro (July 97) Modified to include multiple satellite series and subtypes
+
+#include "param_1dvar.h"
+
+!  Dummy Variables
+
+      REAL,    INTENT(IN)  :: PROF(JPTLNPF)
+      INTEGER, INTENT(IN)  :: NCHAN
+      INTEGER, INTENT(IN)  :: KCHAN(NCHAN)
+      INTEGER, INTENT(IN)  :: ISERIES, ISATID, ISUBTYPE
+      REAL,    INTENT(OUT) :: XKN(JPTLNPF,NCHAN)
+      INTEGER, INTENT(OUT) :: IFAIL
+
+!  Common Blocks
+
+#include "comidsat.h"
+#include "comauxrt.h"
+
+!  Local Variables
+
+      INTEGER :: SERIES, SUBTYPE
+
+      INTEGER :: KPFID(NCHAN)
+      INTEGER :: KCHID(NCHAN)
+      REAL    :: PRAD(NCHAN)
+
+      INTEGER :: KNPF, KNCHPF, KLENPF, ID, ICOEF 
+
+! Start of Routine
+! ----------------
+
+!  Check number of channels requested is not greater than the maximum 
+!  allowed for the specified satellite series, id and subtype
+
+      SERIES  = KSERIES(ISERIES)
+      SUBTYPE = KSUBTYPE(ISERIES,ISUBTYPE)
+
+      IF (NCHAN > JPTCHAN) THEN
+        IFAIL = 999
+        CALL ABOR1('TOVSCODE - RTMODK: CHANNEL NUMBER PROBLEM')
+      ENDIF
+
+!  Fix parameters for call to RTTOV
+
+      IF (ISATID == 0) THEN
+        IFAIL = 999
+        CALL ABOR1('TOVSCODE - RTMODK: SATID PROBLEM')
+      ENDIF
+
+      KNPF = 1  
+      KNCHPF = NCHAN*1  
+      KLENPF = JPTLNPF
+
+      KPFID(1:NCHAN) = 1                ! 1,1,1...
+      KCHID(1:NCHAN) = KCHAN(1:NCHAN)   ! 1,2,3...
+
+      ID    = 0
+      ICOEF = 0
+
+      CALL TRANSLATE_ID(JPTSERIES_USED,NSERIES,NSATID,NSUBTYPE,
+     *                  KSERIES,ISERIES,ISATID,ISUBTYPE,
+     *                  ID,ICOEF)
+
+      IF (ID == 0) THEN
+        IFAIL = 999
+        CALL ABOR1('TOVSCODE - RTMODK: ID PROBLEM')
+      ENDIF
+      IF (ICOEF == 0) THEN
+        IFAIL = 999
+        CALL ABOR1('TOVSCODE - RTMODK: ICOEF PROBLEM')
+      ENDIF
+
+      CALL RTTOVBK(XKN,PROF,KNPF,KLENPF,PANGL,PANGS,KSURF,KCHID,KPFID,
+     *             KNCHPF,2,ICOEF,ISERIES,ISATID,ISUBTYPE)
+
+! End of Routine
+! --------------
+
+      RETURN
+      END SUBROUTINE RTMODK

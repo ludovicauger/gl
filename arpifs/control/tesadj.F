@@ -50,6 +50,7 @@
 !        Modified by R Buizza      ; 93-10-25
 !        Modified by A. Horanyi    : 95-08-07 for ALADIN
 !        Modified by L. Isaksen    : 96-02-20 Change VATRA to ZVATRA
+!        Modified by M.Hamrud      : 98-01-10 Minimisation parallelized
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT
@@ -57,15 +58,20 @@
       USE YOMCT1   , ONLY : N1HIS
       USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG
       USE YOMLCZ   , ONLY : LOCNORM
+      USE YOMCAIN  , ONLY : CAIN, CAINAD
+      USE YOM_DISTRIBUTED_VECTORS
+      USE SUB_SCAAS
 
       IMPLICIT LOGICAL(L)
 
-      REAL ZVATRA(NVADIM)
+      TYPE (DISTRIBUTED_VECTOR) ZVATRA
+      REAL ZWORK(NVADIM)
 !     ------------------------------------------------------------------
 
 !*       1.    Initializations.
 !              ----------------
 
+      CALL ALLOCATE_VECTOR(ZVATRA,NVADIM)
 
 !*       1.1   Initialize YOMCT2
 
@@ -81,8 +87,10 @@
 
 !*       1.3   INITIALIZATION OF THE TWO PERTURBATIONS
 
-      CALL SUPERT(0,VAZX,1.)
-      CALL SUPERT(1,VAZG,1.)
+      CALL SUPERT(0,ZWORK,1.)
+      VAZX=ZWORK(:)
+      CALL SUPERT(1,ZWORK,1.)
+      VAZG=ZWORK(:)
 
 !*       1.4   COMPUTATION OF THE TRAJECTORY
 
@@ -96,7 +104,7 @@
       IF (LELAM) THEN
         CALL ECAIN(NVADIM,VAZX)
       ELSE
-        CALL CAIN(NVADIM,VAZX)
+        CALL CAIN (VAZX)
       ENDIF
       N1HIS=0
       CALL CNT3TL
@@ -110,9 +118,9 @@
       IF (LELAM) THEN
         CALL SUEGTO0(NVADIM,ZVATRA)
         CALL ECAINAD(NVADIM,ZVATRA)
-      ELSE 
-        CALL SUGTO0(NVADIM,ZVATRA)
-        CALL CAINAD(NVADIM,ZVATRA) 
+      ELSE
+        ZVATRA%LOCAL(:)=0.0 
+        CALL CAINAD (ZVATRA) 
       ENDIF
       CALL SCAAS(NVADIM,ZVATRA,VAZG,ZPS01)
 !     ------------------------------------------------------------------
@@ -123,7 +131,7 @@
       IF (LELAM) THEN
         CALL ECAIN(NVADIM,VAZG)
       ELSE
-        CALL CAIN(NVADIM,VAZG)
+        CALL CAIN (VAZG)
       ENDIF
 
 !     - Adj of localization operator
@@ -137,8 +145,8 @@
         CALL SUEGTO0(NVADIM,ZVATRA)
         CALL ECAINAD(NVADIM,ZVATRA)
       ELSE
-        CALL SUGTO0(NVADIM,ZVATRA)
-        CALL CAINAD(NVADIM,ZVATRA)
+        ZVATRA%LOCAL(:)=0.0 
+        CALL CAINAD (ZVATRA)
       ENDIF
       CALL SCAAS(NVADIM,ZVATRA,VAZX,ZPS02)
 
@@ -161,6 +169,7 @@
      & '' TIMES THE ZERO OF THE MACHINE '')')
      & ABS(SNGL(DBLE(ZPS01)-DBLE(ZPS02))/EPSILON(Z)/Z)
 
+      CALL DEALLOCATE_VECTOR(ZVATRA)
 !     ------------------------------------------------------------------
 
       RETURN

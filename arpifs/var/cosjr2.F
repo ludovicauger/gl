@@ -119,12 +119,12 @@
                 CALL ABOR1('COSTRA')
               ELSE
                 Z=ZMET*ZVOR*(SP5VOR(JLEV,INM)-SP7VOR(JLEV,INM))**2
-                IF(NVA3D(1,JLEV).EQ.1)THEN  
+                IF(NVA3D(1).EQ.1)THEN  
                   SPVOR(JLEV,INM)=SPVOR(JLEV,INM)+FALTSEL(ILEV,1)*ZVOR
      &                       *(SP5VOR(JLEV,INM)-SP7VOR(JLEV,INM))*2.
                   FSPALT (JLEV,1,IX)=FSPALT (JLEV,1,IX)+Z
                 ENDIF
-                IF(NVA3D(2,JLEV).EQ.1)THEN  
+                IF(NVA3D(2).EQ.1)THEN  
                   Z=ZMET*ZDIV*(SP5DIV(JLEV,INM)-SP7DIV(JLEV,INM))**2
                   SPDIV(JLEV,INM)=SPDIV(JLEV,INM)+FALTSEL(ILEV,2)*ZDIV
      &                *(SP5DIV(JLEV,INM)-SP7DIV(JLEV,INM))*2.

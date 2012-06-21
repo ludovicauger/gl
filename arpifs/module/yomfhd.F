@@ -1,6 +1,7 @@
       MODULE YOMFHD
 
       IMPLICIT NONE
+      SAVE
 
       REAL RKDMN
       REAL RKVMN

@@ -1,6 +1,4 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
+!OPTIONS XOPT(HSFUN)
       SUBROUTINE VDFUPDZ0TL (KIDIA  , KFDIA  , KLON  ,  KLEV, 
      &                       LDLAND , LDSICE ,
      &                       PUM15  , PVM15  , PTM15  , PQM15,

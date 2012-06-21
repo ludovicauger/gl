@@ -1,4 +1,4 @@
-      SUBROUTINE PREINTCTL (KSET,KMXLEN,PCLWF,PCCF)
+      SUBROUTINE PREINTCTL(KSET,KMXLEN,PCLWF,PCIWF,PCCF)
 
 !****  PREINTC  - PREPARATION OF VERTICAL INTERPOLATION, TANGENT LINEAR
 
@@ -13,11 +13,12 @@
 !**   INTERFACE
 !     ---------
 
-!        CALL PREINTCTL(KSET,KMXLEN,PCLWF,PCCF)
-!    2                  PCLWF5,PCCF5)
+!        CALL PREINTCTL(KSET,KMXLEN,PCLWF,PCIWF,PCCF)
 
 !        WHERE KSET    = NUMBER (NUMERO) OF THE OBS SET TO BE TREATED
+!              KMXLEN  = FIRST DIMENSION
 !              PCLWF   = CLW VALUES (MODEL) AT OB. POINTS
+!              PCIWF   = CIW VALUES (MODEL) AT OB. POINTS
 !              PCCF    = CC VALUES (MODEL) AT OB. POINTS
 
 !        PREINTCTL IS CALLED FROM UPPERAIR AND SATEM
@@ -32,21 +33,26 @@
 
 !**   MODIFICATIONS
 !     -------------
-!        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
-
+!     L.Isaksen   : 96-02-20  NFLEV --> NFLEVG
+!     E.Andersson : 97-11-15  GOM-variables more flexible
 
 !     ------------------------------------------------------------------
 
 
       USE YOMDIM   , ONLY : NFLEVG
-      USE YOMMVO   , ONLY : GOMCLW   ,GOMCC    ,GSMCLW   ,GSMCC
+      USE YOMMVO   , ONLY :
+     &            GOMCLW   ,GOMCIW   ,GOMCC    ,
+     &            GSMCLW   ,GSMCIW   ,GSMCC    ,
+     &            LGOMCLW  ,LGOMCIW  ,LGOMCC   ,
+     &            LGSMCLW  ,LGSMCIW  ,LGSMCC
       USE YOMOBA   , ONLY : MAPOMM
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
       USE YOMCOCTP , ONLY : NSATEM
 
       IMPLICIT LOGICAL(L)
-      REAL
-     & PCLWF  (KMXLEN,  NFLEVG  ),PCCF   (KMXLEN,  NFLEVG  )
+      REAL PCLWF  (KMXLEN,  NFLEVG  )
+     &    ,PCIWF  (KMXLEN,  NFLEVG  )
+     &    ,PCCF   (KMXLEN,  NFLEVG  )
 
 !     ------------------------------------------------------------------
 !*
@@ -67,13 +73,15 @@
 
         IF(IOBSTYPE.NE.NSATEM) THEN
           DO JLEV = 1,NFLEVG
-            PCLWF(JOBS,JLEV) = GOMCLW(JLEV,IPOSM)
-            PCCF (JOBS,JLEV) = GOMCC (JLEV,IPOSM)
+            IF(LGOMCLW) PCLWF(JOBS,JLEV) = GOMCLW(JLEV,IPOSM)
+            IF(LGOMCIW) PCIWF(JOBS,JLEV) = GOMCIW(JLEV,IPOSM)
+            IF(LGOMCC)  PCCF (JOBS,JLEV) = GOMCC (JLEV,IPOSM)
           ENDDO
         ELSE
           DO JLEV = 1,NFLEVG
-            PCLWF(JOBS,JLEV) = GSMCLW(JLEV,IPOSM)
-            PCCF (JOBS,JLEV) = GSMCC (JLEV,IPOSM)
+            IF(LGSMCLW) PCLWF(JOBS,JLEV) = GSMCLW(JLEV,IPOSM)
+            IF(LGSMCIW) PCIWF(JOBS,JLEV) = GSMCIW(JLEV,IPOSM)
+            IF(LGSMCC)  PCCF (JOBS,JLEV) = GSMCC (JLEV,IPOSM)
           ENDDO
         ENDIF
 

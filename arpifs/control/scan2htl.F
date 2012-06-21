@@ -52,6 +52,7 @@
 !                  MIOCREC - MIO routine (see doc)
 !                  MIOPRTAB- MIO routine (see doc)
 !                  MIOBLDIN- MIO routine (see doc)
+!                  USER_CLOCK - timing
 
 !     Reference.
 !     ----------
@@ -70,10 +71,15 @@
 !        Modified : 95-10-30 M.Hamrud (Changed CDCONF form)
 !        Modified : 95-12-05 F. Bouttier (alloc trajectory obs arrays)
 !        Modified : 96-02-20 L.Isaksen (Message Passing option added)
+!        Modified : 97-10-02 D. Dent   (replace SECOND by USER_CLOCK)
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
 
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
       CHARACTER*9 CDCONF
       CHARACTER*8 CLINFO
@@ -206,7 +212,7 @@
 !*    1.3   MULTI-TASKING
 
       IF(LMLTTH) THEN
-        ZSEC=SECOND()    
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(103,CLINFO)
@@ -261,7 +267,7 @@
 !*    1.5   MULTI-TASKING/IO DIAGNOSTICS
 
       IF(LMLTTH) THEN
-        ZSEC=SECOND()    
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(104,CLINFO)

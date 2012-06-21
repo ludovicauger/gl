@@ -1,6 +1,7 @@
       MODULE YOEGWD
 
       IMPLICIT NONE
+      SAVE
 
 !     -----------------------------------------------------------------
 !*    ** *YOEGWD* - PARAMETERS FOR GRAVITY WAVE DRAG CALCULATIONS

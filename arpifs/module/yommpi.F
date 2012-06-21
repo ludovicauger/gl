@@ -1,6 +1,7 @@
       MODULE YOMMPI
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*    Contains identifiers used by MPI (Message Passing Interface)

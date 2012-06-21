@@ -1,6 +1,6 @@
       SUBROUTINE MODMSEC(KGRIBCD,KLEV,CDREPR,CDLTYPE,PSPEC)
 
-!**** *MODNSEC*  - Modify GRIB headers
+!**** *MODMSEC*  - Modify GRIB headers
 
 !     Purpose.  To modify the GRIB headers before calling GRIBEX.
 !     --------
@@ -56,7 +56,9 @@
      &            NLOCGRB  ,NTOTENS  ,MSMAXNP  ,MBITSSH  ,NGRBZ    ,
      &            NGRBLNSP ,NGRBMX2T ,NGRBMN2T ,NGRBCLWC ,NGRBCIWC ,
      &            NGRBCC
-      USE YOMVAR   , ONLY : NSIM4D
+      USE YOMVAR   , ONLY : NSIM4D, LTWGRA, LTWINC, LTWBGV, LTWCGL
+      USE YOMSKF   , ONLY : LTWSKFY, LTWSKFZ
+
       USE YOMFPD   , ONLY : NLAT
       USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,NFPLEV
 
@@ -65,7 +67,7 @@
 
 
       CHARACTER CDLTYPE*3 ,CDREPR*2
-      REAL PSPEC(2*NSPEC)
+      REAL PSPEC((NFPMAX(1)+1)*(NFPMAX(1)+2))
 
 !     ------------------------------------------------------------------
 
@@ -101,6 +103,21 @@
             MSEC1(16) = IHOURLPP
             MSEC1(17) = IHOUR
             MSEC1(18) = 2
+          ELSEIF (IHOUR.LE.255*3) THEN
+            MSEC1(15) = 10
+            MSEC1(16) = IHOURLPP/3
+            MSEC1(17) = IHOUR/3
+            MSEC1(18) = 2
+          ELSEIF (IHOUR.LE.255*6) THEN
+            MSEC1(15) = 11
+            MSEC1(16) = IHOURLPP/6
+            MSEC1(17) = IHOUR/6
+            MSEC1(18) = 2
+          ELSEIF (IHOUR.LE.255*12) THEN
+            MSEC1(15) = 12
+            MSEC1(16) = IHOURLPP/12
+            MSEC1(17) = IHOUR/12
+            MSEC1(18) = 2
           ELSE
             MSEC1(15) = 2
             MSEC1(16) = IDAYLPP
@@ -116,6 +133,18 @@
           ELSEIF (IHOUR.LE.65535) THEN
             MSEC1(15) = 1
             MSEC1(16) = IHOUR
+            MSEC1(18) = 10
+          ELSEIF (IHOUR.LE.65535*3) THEN
+            MSEC1(15) = 10
+            MSEC1(16) = IHOUR/3
+            MSEC1(18) = 10
+          ELSEIF (IHOUR.LE.65535*6) THEN
+            MSEC1(15) = 11
+            MSEC1(16) = IHOUR/6
+            MSEC1(18) = 10
+          ELSEIF (IHOUR.LE.65535*12) THEN
+            MSEC1(15) = 12
+            MSEC1(16) = IHOUR/12
             MSEC1(18) = 10
           ELSE
             MSEC1(15) = 2
@@ -159,7 +188,7 @@
         MSEC1(7) = 113        
       ELSE
         WRITE(NULOUT,'('' MODMSEC - LEVEL TYPE NOT SUPPORTED '')')
-        CALL ABORT
+        CALL ABOR1('MODMSEC: ABOR1 CALLED')
       ENDIF      
 
 !*        1.3   PARAMETER
@@ -172,8 +201,11 @@
         MSEC4(2) = MBITSSH
         MSEC4(4) = 64
         ISTRUNC  = MSMAXNP
-        IF((KGRIBCD.EQ.NGRBZ   .AND.CDLTYPE(1:2).EQ.'ML').OR.
-     &   (KGRIBCD.EQ.NGRBLNSP.AND.CDLTYPE(1:2).EQ.'ML')) THEN
+        IF(KGRIBCD.EQ.NGRBZ   .AND.CDLTYPE(1:2).EQ.'ML') THEN
+          MSEC4(17) = 500
+        ELSE IF (KGRIBCD.EQ.NGRBLNSP.AND.CDLTYPE(1:2).EQ.'ML'
+     &           .AND..NOT.(     LTWGRA .OR. LTWINC .OR. LTWBGV
+     &                      .OR. LTWCGL .OR. LTWSKFY .OR. LTWSKFZ)) THEN
           MSEC4(17) = 500
         ELSEIF(ISTRUNC.LT.NFPMAX(1).AND.LFPART2) THEN
           CALL FITSPEC(PSPEC,ISTRUNC,ZBETA0,ZBETA1)
@@ -203,7 +235,7 @@
         MSEC4(20) = 0
       ELSE
         WRITE(NULOUT,'('' MODMSEC - REPR .TYPE NOT SUPPORTED '')')
-        CALL ABORT
+        CALL ABOR1('MODMSEC: ABOR1 CALLED')
       ENDIF      
 
 !*        1.5   TYPE OF DATA/NUMBER OF DATA POINTS
@@ -226,7 +258,7 @@
         MSEC4(3) = 0
       ELSE
         WRITE(NULOUT,'('' MODMSEC - REPR .TYPE NOT SUPPORTED '')')
-        CALL ABORT
+        CALL ABOR1('MODMSEC: ABOR1 CALLED')
       ENDIF      
 
 !*        1.6    VERTICAL CO-ORDINATE TABLE INCLUDED OR NOT
@@ -247,14 +279,31 @@
             MSEC1(39) = 4
           ELSEIF(CTYPE.EQ.'3v') THEN
             MSEC1(39) = 5
+          ELSEIF(CTYPE.EQ.'4v') THEN
+            MSEC1(39) = 6
           ELSEIF(CFCLASS.EQ.'od'.OR.CTYPE.EQ.'fg') THEN
             MSEC1(39) = 3
           ELSE   
             MSEC1(39) = 9
           ENDIF       
         ELSE
-          MSEC1(39) = 9
+          IF(CTYPE.EQ.'4v') THEN
+            MSEC1(39) = 6
+          ELSE
+            MSEC1(39) = 9
+          ENDIF
         ENDIF
+      ENDIF
+
+!     Set local sectors when SVs computation (CONF 601)
+!     - MSEC1(37) = 9    (ECMWF local GRID use definition identifier)
+!     - MSEC1(39) = 62   (Type: 62 for SVs)
+!     - MSEC1(40) = 1035 (Stream: 1035 for ensemble)
+
+      IF(NLOCGRB.EQ.9.AND.IABS(NCONF)/100.EQ.6) THEN
+        MSEC1(37) = 9
+        MSEC1(39) = 62
+        MSEC1(40) = 1035
       ENDIF
 
       IF(NLOCGRB.EQ.7.AND.IABS(NCONF)/100.EQ.8) THEN

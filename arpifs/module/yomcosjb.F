@@ -1,6 +1,7 @@
       MODULE YOMCOSJB
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 
@@ -11,7 +12,7 @@
 ! RINCLJB  :  1 IF VALUE TO BE CONSIDERED FOR THE MINIMIZATION
 !             0 IF NOT
 
-!     REAL FJCCOST(NF3D+NFD2D,NUMP)
+!     REAL FJBCOST(NF3D+NFD2D,NUMP)
 !     REAL RINCLJB(NF3D+NFD2D) or
 !     REAL RINCLJB(NF3D+NFD2D+NFC2D) if LOROCTV
 

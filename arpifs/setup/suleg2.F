@@ -7,7 +7,7 @@
      &            NTMAX    ,NLEI3
       USE YOMLEG   , ONLY : RPNM     ,RW       ,RMU      ,R1MU2    ,
      &            R1MUI    ,R1MUA    ,RSQM2    ,R1QM2    ,RACTHE   ,
-     &            RLATI    ,NPMT     ,LWRLEG
+     &            RLATIG   ,NPMT     ,LWRLEG
       USE YOMIOS   , ONLY : NIOLPOL  ,NBLIOLP  ,NLEI3D   ,NSPOLEGD
       USE YOMGEM   , ONLY : NDGLU
 
@@ -121,7 +121,7 @@
      &   .FALSE.,0,31,INBARI)
         ILONG=NDGL
         CLART='LATITUDES       '
-        CALL LFIECR(IREP,NULLEG,CLART,RLATI(1),ILONG)
+        CALL LFIECR(IREP,NULLEG,CLART,RLATIG(1),ILONG)
         CLART='POIDS.QUADRATURE'
         CALL LFIECR(IREP,NULLEG,CLART,RW(1),ILONG)
         CLART='SIN.LATITUDES   '

@@ -1,6 +1,7 @@
       MODULE YOMGC
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*    Grid point boundaries

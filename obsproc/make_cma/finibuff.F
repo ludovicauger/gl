@@ -33,13 +33,15 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCIOD  , ONLY : CLUNIT   ,CCONVIO  ,CTOVSIO  ,CSCATIO  ,
-     &            CSSMIIO  ,CA1BUIO  ,CFBBOI   ,CTEMPBF
-      USE YOMIOD   , ONLY : NOUT     ,NCONVIO  ,NTOVSIO  ,NSCATIO  ,
-     &            NSSMIIO  ,NA1BUIO  ,NTEMPBF  ,NFBBOI   ,NIORQTYP ,
-     &            NFILETYP
+      USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CATOVIO  ,
+     &            CSCATIO  ,CSSMIIO  ,CGEOSIO  ,CA1BUIO  ,CFBBOI   ,
+     &            CTEMPBF
+      USE YOMIOD   , ONLY : NOUT     ,NCONVIO  ,NTOVSIO  ,NATOVIO  ,
+     &            NSCATIO  ,NSSMIIO  ,NGEOSIO  ,NA1BUIO  ,NTEMPBF  ,
+     &            NFBBOI   ,NIORQTYP ,NFILETYP
 
 #include "implic.h"
+      CHARACTER*14 CLUNIT
       CHARACTER*(*)
      & CDRUN,CDFILE
 
@@ -66,6 +68,10 @@
         WRITE(NOUT,'('' TOVS BUFR FILE'')')
         IUNIT  = NTOVSIO(KSLOT)
         CLUNIT = CTOVSIO(KSLOT)
+      ELSEIF(CDFILE.EQ.'ATOV OBS') THEN
+        WRITE(NOUT,'('' ATOVS BUFR FILE'')')
+        IUNIT  = NATOVIO(KSLOT)
+        CLUNIT = CATOVIO(KSLOT)
       ELSEIF(CDFILE.EQ.'SCAT OBS') THEN
         WRITE(NOUT,'('' SCATTEROMETER BUFR FILE'')')
         IUNIT  = NSCATIO(KSLOT)
@@ -74,6 +80,10 @@
         WRITE(NOUT,'('' SSMI BUFR FILE'')')
         IUNIT  = NSSMIIO(KSLOT)
         CLUNIT = CSSMIIO(KSLOT)
+      ELSEIF(CDFILE.EQ.'GEOS OBS') THEN
+        WRITE(NOUT,'('' GEOS BUFR FILE'')')
+        IUNIT  = NGEOSIO(KSLOT)
+        CLUNIT = CGEOSIO(KSLOT)
       ELSEIF(CDFILE.EQ.'AUX1 OBS') THEN
         WRITE(NOUT,'('' AUXILIARY (1) BUFR FILE'')')
         IUNIT  = NA1BUIO(KSLOT)

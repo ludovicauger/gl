@@ -38,12 +38,14 @@
 !        Modified : 93-04-13 L. Labbe (computes trajectory orography)
 !        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
 !        Modified 96-02-02 by L.Isaksen : Message Passing option added
+!        Modified 97-10-28 by E.Andersson : Loops faster than F90-RESHAPE
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULERR
       USE YOMCT0   , ONLY : LIOGPP   ,LIOGP5   ,LRPOLE   ,LMESSP
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NPROMA
+      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NPROMA   ,
+     &            NFLEVL   ,NS3D     ,NS2D     ,NSPEC2
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2    ,
      &            SP7A3    ,SP7A2    ,SP5OR
       USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,NGP5     ,
@@ -69,7 +71,7 @@
       CHARACTER*1 CDCONF
       REAL ZGP(NPROMA,NGP)
       REAL ZGP5(NPROMA,NGP5)
-      REAL ZSPECBUF(SIZE(SPA3)+SIZE(SPA2))
+      REAL,ALLOCATABLE :: ZSPECBUF(:)
 
       INTERFACE
 #include "sc2rdg.h"
@@ -83,6 +85,7 @@
 !*       1.    WRITE TRAJECTORY IN CORE.
 !              -------------------------
 
+      ALLOCATE (ZSPECBUF(SIZE(SPA3)+SIZE(SPA2)))
       IF(.NOT.LTRREF)THEN
         IF (.NOT.ALLOCATED(SPECTRAJ)) THEN
           CALL ABOR1('COPTRA:SPECTRAJ NOT ALLOCATED')
@@ -94,24 +97,26 @@
 
 !*       1.1   COPY SPECTRAL FIELDS
 
-          IS3 = SIZE(SPA3)
-          IS2 = SIZE(SPA2)
-          IS  = IS2+IS3
-#ifdef CRAY
-          DO J=1,IS3
-            ZSPECBUF(J)=SPA3(J,1,1)
+          IX=0
+          DO JF=1,NS3D
+            DO JLEV=1,NFLEVL
+              DO JS=1,NSPEC2
+                IX=IX+1
+                ZSPECBUF(IX) = SPA3(JLEV,JS,JF)
+              ENDDO
+            ENDDO
           ENDDO
-          DO J=1,IS2
-            ZSPECBUF(IS3+J)=SPA2(J,1)
+
+          DO JF=1,NS2D
+            DO JS=1,NSPEC2
+              IX=IX+1
+              ZSPECBUF(IX) = SPA2(JS,JF)
+            ENDDO
           ENDDO
-#else
-          ZSPECBUF(1:IS3) = RESHAPE(SPA3,SHAPE(ZSPECBUF(1:IS3)))
-          ZSPECBUF(IS3+1:IS) =
-     &     RESHAPE(SPA2,SHAPE(ZSPECBUF(IS3+1:IS)))
-#endif
+
           ISTA = 1
-          CALL FILLB(IS,ZSPECBUF,SPECTRAJ(:,NSTEP,NSPLI),
-     &     IS,ISTA,NPCKFTR,NEXPBTR)
+          CALL FILLB(IX,ZSPECBUF,SPECTRAJ(:,NSTEP,NSPLI),
+     &     IX,ISTA,NPCKFTR,NEXPBTR)
           IZBF = SIZE(SPECTRAJ(:,NSTEP,NSPLI))
           IF(ISTA-1.GT.IZBF) THEN
             WRITE(NULERR,*)'COPTRA:SPECTRAJ TOO SMALL',ISTA-1,IZBF
@@ -142,7 +147,7 @@
                 IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
 
                 CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &           GPPBUF,NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-1)*NGP,
+     &           GPPBUF,NLENGPPB,NSTAGPPB(IPCT),JSTGLO,
      &           LIOGPP,IST,IEND,NPCKFGP,NEXPBGP,ZGP)
 
                 DO JF=1,NGPP
@@ -156,7 +161,7 @@
                   ENDDO
                 ENDDO
                 CALL SC2WRG(NPROMA,IPCT,NGP5,NIOGP5,NDGSA,
-     &           GP5BUF,NLENGP5B,NSTAGP5B(IPCT)+(JSTGLO-1)*NGP5,
+     &           GP5BUF,NLENGP5B,NSTAGP5B(IPCT),JSTGLO,
      &           LIOGP5,IST,IEND,NPCKFGP5,NEXPBGP5,ZGP5)
               ENDDO
             ELSE
@@ -176,7 +181,7 @@
                   IEND = NCIEND(IGLEN)
 
                   CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &             GPPBUF,NLENGPPB,NSTAGPPB(IPCT),LIOGPP,
+     &             GPPBUF,NLENGPPB,NSTAGPPB(IPCT),1,LIOGPP,
      &             IST,IEND,NPCKFGP,NEXPBGP,ZGP)
 
                   DO JF=1,NGPP
@@ -190,7 +195,7 @@
                     ENDDO
                   ENDDO
                   CALL SC2WRG(NPROMA,IPCT,NGP5,NIOGP5,NDGSA,
-     &             GP5BUF,NLENGP5B,NSTAGP5B(IPCT),LIOGP5,
+     &             GP5BUF,NLENGP5B,NSTAGP5B(IPCT),1,LIOGP5,
      &             IST,IEND,NPCKFGP5,NEXPBGP5,ZGP5)
                 ENDIF
               ENDDO
@@ -206,23 +211,27 @@
 !MH            WRITE(UNIT=NULOUT,FMT='('' READ  THE TRAJECTORY IN CORE''
 !MH     S       ,'' NSTEP= '',I5,'' NSPLI = '',I5,2X,2I5)')
 !MH     S           NSTEP,NSPLI,NSTART,NSTOP
-          IS3 = SIZE(SP5A3)
-          IS2 = SIZE(SP5A2)
-          IS  = IS2+IS3
+          IX  = NSPEC2*NFLEVL*NS3D+NSPEC2*NS2D
           ISTA = 1
-          CALL EMPTB(IS,ZSPECBUF,SPECTRAJ(:,NSTEP,NSPLI),
-     &     IS,ISTA,NPCKFTR,NEXPBTR)
-#ifdef CRAY
-          DO J=1,IS3
-            SP5A3(J,1,1)=ZSPECBUF(J)
+          CALL EMPTB(IX,ZSPECBUF,SPECTRAJ(:,NSTEP,NSPLI),
+     &     IX,ISTA,NPCKFTR,NEXPBTR)
+
+          IX=0
+          DO JF=1,NS3D
+            DO JLEV=1,NFLEVL
+              DO JS=1,NSPEC2
+                IX=IX+1
+                SP5A3(JLEV,JS,JF) = ZSPECBUF(IX)
+              ENDDO
+            ENDDO
           ENDDO
-          DO J=1,IS2
-            SP5A2(J,1)=ZSPECBUF(IS3+J)
+
+          DO JF=1,NS2D
+            DO JS=1,NSPEC2
+              IX=IX+1
+              SP5A2(JS,JF) = ZSPECBUF(IX)
+            ENDDO
           ENDDO
-#else
-          SP5A3(:,:,:) = RESHAPE(ZSPECBUF(1:IS3),SHAPE(SP5A3))
-          SP5A2(:,:) = RESHAPE(ZSPECBUF(IS3+1:IS),SHAPE(SP5A2))
-#endif
         ENDIF
 !     ------------------------------------------------------------------
 
@@ -263,6 +272,7 @@
           CALL SUOROG(SP5OR,.TRUE.)
         ENDIF
       ENDIF
+      DEALLOCATE (ZSPECBUF)
 
       RETURN
       END SUBROUTINE COPTRA

@@ -7,19 +7,18 @@
      &            NPROCB   ,MAX_MSGLEN,MAX_MSGLAG,NTREE
       USE YOMSTDIN , ONLY : RUN_TYPE ,OUT_OF_CORE_ECMA,NUM_INPUT_FILES,
      &            NUM_OUTPUT_FILES,NUM_TIME_SLOTS,TIME_INIT_YYYYMMDD,
-     &            TIME_INIT_HHMMSS,MIN_YEAR
+     &            TIME_INIT_HHMMSS,MIN_YEAR, USE_NEWCMAIO
       USE YOMWT    , ONLY : NWTMETHOD,NWTPARAM ,NWT      ,NWTELEMS ,
      &            LWTMETH  ,LWTINDEP
       USE YOMSIZEOF, ONLY : SIZEOF_INT4,SIZEOF_INT,SIZEOF_REAL,SIZEOF_DP
       USE PARCMA   , ONLY : JPXTSL
+      USE yomvirt  , only : vnproc, vnprocA, vnprocB
 
 
       implicit none
       integer, intent(in)  :: log_io
       integer, intent(out) :: ret_code
 ! === END OF INTERFACE BLOCK ===
-
-
 
       INTERFACE
 #include "print_wtfuncs.h"
@@ -38,14 +37,17 @@ c-----------------------------------------------------------------------
  2    format(1x,'*** Error in CHECK_NAMELIST: Invalid ',a,' = ',
      $     1p,g20.10,:,
      $     /,20x,a,g20.10,a,g20.10,a)
+ 3    format(1x,'*** Error in CHECK_NAMELIST: Invalid ',a,' = ',L5,:,
+     $     /,20x,a)
 
       ret_code = 0
 
       if ( RUN_TYPE /= 0 .and. RUN_TYPE /= 1 .and.
-     $     RUN_TYPE /= 2 .and. RUN_TYPE /= 3 ) then
+     $     RUN_TYPE /= 2 .and. RUN_TYPE /= 3 .and.
+     $     RUN_TYPE /= 4) then
          write(log_io,1) 'RUN_TYPE',RUN_TYPE,
      $        'Must be 0 (= BUFRSORT), 1 (= CMA+BUFRSORT), '//
-     $        '2 (= CMASORT) or  3 (= MATCHUP)'
+     $        '2 (= CMASORT), 3 (= MATCHUP) or 4 (=VMATCHUP)'
          ret_code = ret_code + 1
       endif
 
@@ -73,6 +75,24 @@ c-----------------------------------------------------------------------
          ret_code = ret_code + 1
       endif
 
+      if (vnproc > 1) then
+         if (VNPROCA < 1) then
+            write(log_io,1)'VNPROCA',VNPROCA
+            ret_code = ret_code + 1
+         endif
+         
+         if (VNPROCB < 1) then
+            write(log_io,1)'VNPROCB',VNPROCB
+            ret_code = ret_code + 1
+         endif
+         
+         if (VNPROCA * VNPROCB /= vnproc) then
+            write(log_io,1)'VNPROCA x VNPROCB',VNPROCA * VNPROCB,
+     $           'Product not equal to "vnproc" =',vnproc
+            ret_code = ret_code + 1
+         endif
+      endif
+
       if (nproc > 1) then
          if (NPROCA < 1) then
             write(log_io,1)'NPROCA',NPROCA
@@ -89,6 +109,12 @@ c-----------------------------------------------------------------------
      $           'Product not equal to "nproc" =',nproc
             ret_code = ret_code + 1
          endif
+      endif
+
+      if (vnproc < nproc) then
+         write(log_io,1)'Virtual no. of. procs "vnproc" =',VNPROC,
+     $        'cannot be less than "nproc" =',NPROC
+         ret_code = ret_code + 1
       endif
 
       if (nproc > 1) then
@@ -221,6 +247,17 @@ c      endif
      $     NUM_OUTPUT_FILES > 1) then
          write(log_io,1)'NUM_OUTPUT_FILES',NUM_OUTPUT_FILES,
      $   'Must be 0 or 1 when using out-of-core ECMA in MATCHUP-run'
+         ret_code = ret_code + 1
+      endif
+
+      if ( RUN_TYPE == 3 .and. OUT_OF_CORE_ECMA .and. 
+     $     USE_NEWCMAIO ) then
+c--   From 21/11/97, by Sami Saarinen, ECMWF any attempts
+c     to use out-of-core MATCHUP with the new CMA I/O are
+c     prevented by this test
+         write(log_io,3) 'OUT_OF_CORE_ECMA',OUT_OF_CORE_ECMA
+         write(log_io,3) 'USE_NEWCMAIO',USE_NEWCMAIO,
+     $   'Cannot mix out-of-core MATCHUP-scheme with the new CMA I/O'
          ret_code = ret_code + 1
       endif
 

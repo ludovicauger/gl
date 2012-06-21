@@ -1,6 +1,7 @@
       MODULE YOMLCZ
 
       IMPLICIT NONE
+      SAVE
 
 !     -----------------------------------------------------------------
 !*    ** *YOMLCZ* - CONTROL PARAMETERS FOR LANCZOS ALGORITHM
@@ -8,6 +9,7 @@
 
       REAL,ALLOCATABLE:: RLANBUF(:,:) 
       CHARACTER CFLAN*128 
+      INTEGER MEMBFGS
       INTEGER NITERL 
       INTEGER NWEIGL 
       INTEGER NLANCOUNT 
@@ -25,6 +27,7 @@
       INTEGER NEWNORMT0 
       INTEGER NINNER 
       INTEGER NJDSTOP 
+      REAL GREDBFGS
       REAL XKAPA 
       REAL ALAT1 
       REAL ALON1 
@@ -102,5 +105,8 @@
 !      NFLAN  : MIO reference number for Lanczos workfile
 !      NBLLAN : buffer length for IO on  Lanczos workfile
 !      RLANBUF: memory buffer used by Lanczos alg. if LIOLAN=.F.
+!      MEMBFGS: maximum number of (y,s) pairs used to form the BFGS
+!               preconditioner
+!      GREDBFGS:required reduction in gradient norm for PCGBFGS
 
       END MODULE YOMLCZ

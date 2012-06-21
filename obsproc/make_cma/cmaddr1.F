@@ -2,9 +2,9 @@
      &                   PCMDDR1,KCMDDR1,
      &                   KNDATRE,KMXDRL ,KMXCRL ,KNOOBS ,
      &                   KNOSYNO,KNOAIRE,KNOSATO,KNODRIB,
-     &                   KNOTEMP,KNOPILO,KNOSTNR,KNOSTRA,
+     &                   KNOTEMP,KNOPILO,KNOSTNR,KNOSTRA,KNOSTRAA,
      &                   KNOPAOB,KNOSCAT,KNORRAD,KNOSSMI,
-     &                   KCMALEN                         )
+     &                   KCMALEN                                  )
 
 !**** SUBROUTINE CMADDR1 - CMA FIRST DDR CREATION
 
@@ -22,9 +22,9 @@
 !                     PCMDDR1,KCMDDR1,
 !                     KNDATRE,KMXDRL ,KMXCRL ,KNOOBS ,
 !                     KNOSYNO,KNOAIRE,KNOSATO,KNODRIB,
-!                     KNOTEMP,KNOPILO,KNOSTNR,KNOSTRA,
+!                     KNOTEMP,KNOPILO,KNOSTNR,KNOSTRA,KNOSTRAA,
 !                     KNOPAOB,KNOSCAT,KNORRAD,KNOSSMI,
-!                     KCMALEN                         )
+!                     KCMALEN                                  )
 !     WHERE:
 !           KSLOT   = TIME SLOT INDEX
 !           PCMDDR1 = CMA DDR1
@@ -40,7 +40,8 @@
 !           KNOTEMP = NO. OF TEMPS
 !           KNOPILO = NO. OF PILOTS
 !           KNOSTNR = NO. OF SATEMS (NON-RADIANCE)
-!           KNOSTRA = NO. OF SATEMS (RADIANCE)
+!           KNOSTRA = NO. OF SATEMS (TOVS RADIANCE)
+!           KNOSTRAA= NO. OF SATEMS (ATOVS RADIANCE)
 !           KNOPAOB = NO. OF PAOBS
 !           KNOSCAT = NO. OF SCATS
 !           KNORRAD = NO. OF RAW RADIANCES
@@ -66,11 +67,15 @@
 
       USE COMBUFR  , ONLY : NBFDATE  ,NBFTIME
       USE YOMCMA   , ONLY : NMXOTP   ,NMXDDRS  ,NMXDCL   ,NODEPT   ,
-     &            NRESUPD  ,NO1DVLV  ,NO1DVVA  ,NO1DVSLV ,NO1DVLVS ,
-     &            NO1DVVAS ,NO1DSLVS ,NOMODLV  ,NOMODUV  ,NOMODSV  ,
-     &            LMODPRF  ,LMPSYNOP ,LMPAIREP ,LMPSATOB ,LMPDRIBU ,
-     &            LMPTEMP  ,LMPPILOT ,LMPSATEM ,LMPPAOB  ,LMPSCAT  ,
-     &            LMPRRAWR
+     &            NRESUPD  ,NO1DVLV  ,NO1DVVA  ,NO1DVSLV ,NO1DVLVA ,
+     &            NO1DVVAA ,NO1DVSLVA,NO1DVLVS ,NO1DVVAS ,NO1DSLVS ,
+     &            NOMODLV  ,NOMODUV  ,NOMODSV  ,LMODPRF  ,LMPSYNOP ,
+     &            LMPAIREP ,LMPSATOB ,LMPDRIBU ,LMPTEMP  ,LMPPILOT ,
+     &            LMPSATEM ,LMPPAOB  ,LMPSCAT  ,LMPRRAWR ,LTOVSOH  ,
+     &            LTOPASS  ,LTO1DVA  ,LTO1DSL  ,LTO1DUL  ,LTOBICO  ,
+     &            LSSMIOH  ,LSSPASS  ,LSS1DVA  ,LSS1DSL  ,LSS1DUL  ,
+     &            LATOVOH  ,LATPASS  ,LAT1DVA  ,LAT1DSL  ,LAT1DUL  ,
+     &            LATBICO
       USE COMRUN   , ONLY : NPPROCV1 ,NPPROCV2
       USE YOMCMDDR , ONLY : NLENCD1  ,NLEND1I  ,NLEND1R  ,NLEND1C  ,
      &            NCD1LN   ,NCD1NIS  ,NCD1TF   ,NCD1TS   ,NCD1IL   ,
@@ -80,13 +85,15 @@
      &            NCD1MR   ,NCD1RM   ,NCD1NF   ,NCD1SQ   ,NCD1TM   ,
      &            NCD1MOT  ,NCD1TO   ,NCD1NSY  ,NCD1NAI  ,NCD1NSA  ,
      &            NCD1NDB  ,NCD1NTE  ,NCD1NPI  ,NCD1NSM  ,NCD1NT   ,
-     &            NCD1NPA  ,NCD1SC   ,NCD1NRR  ,NCD1NSSM ,NCD1AL   ,
-     &            NCD1TVA  ,NCD1CON  ,NCD1NST  ,NCD1NC   ,NCD1BLB  ,
-     &            NCD11DL  ,NCD11DV  ,NCD11DS  ,NCD1MPF  ,NCD1MSV  ,
-     &            NCD1MLV  ,NCD1MUV  ,NCD1NBS  ,NCD11BSD ,NCD11BST ,
-     &            NCD12BSD ,NCD12BST ,NCD13BSD ,NCD13BST ,NCD14BSD ,
-     &            NCD14BST ,NCD15BSD ,NCD15BST ,NCD11DLS ,NCD11DVS ,
-     &            NCD11DSS ,NCD1PV1  ,NCD1PV2  ,NCD1PV3  ,NCD1PV4  ,
+     &            NCD1NPA  ,NCD1SC   ,NCD1NRR  ,NCD1NSSM ,NCD1NAT  ,
+     &            NCD1AL   ,NCD1TVA  ,NCD1CON  ,NCD1NST  ,NCD1NC   ,
+     &            NCD1BLB  ,NCD11DL  ,NCD11DV  ,NCD11DS  ,NCD1MPF  ,
+     &            NCD1MSV  ,NCD1MLV  ,NCD1MUV  ,NCD1NBS  ,NCD11BSD ,
+     &            NCD11BST ,NCD12BSD ,NCD12BST ,NCD13BSD ,NCD13BST ,
+     &            NCD14BSD ,NCD14BST ,NCD15BSD ,NCD15BST ,NCD11DLS ,
+     &            NCD11DVS ,NCD11DSS ,NCD11DLA ,NCD11DVA ,NCD11DSA ,
+     &            NCD1SOH  ,NCD1PV1  ,NCD1PV2  ,NCD1PV3  ,NCD1PV4
+      USE YOMCMDDR , ONLY :
      &            NCD1PV5  ,NCD1PV6  ,NCD1PV7  ,NCD1PV8  ,NCD1EN1  ,
      &            NCD1EN2  ,NCD1EN3  ,NCD1EN4  ,NCD1EN5  ,NCD1EN6  ,
      &            NCD1EN7  ,NCD1EN8  ,NCD1EN9  ,NCD1EN10 ,NCD1EN11 ,
@@ -114,9 +121,9 @@
 
 !-----------------------------------------------------------------------
 
-#ifdef F90
       character*1 :: CL_1H = ' '
-#endif
+
+      integer itime(8)
 
 !-----------------------------------------------------------------------
 
@@ -161,24 +168,31 @@
 
 !*          1.9   CREATION TIME
 
-      CALL CLOCK(ZTIME )
-      WRITE(CLTIM  ,'(A8)') ZTIME
-      CLTIME            =  CLTIM  (1:2)//CLTIM  (4:5)//CLTIM  (7:8)
-      READ(CLTIME ,'(I6)') ICRETIM
-      KCMDDR1(NCD1CT ) = ICRETIM
+!--   Thanks to a hint provided by Jean-Francois Estrade (Wed, 24 Sep 97 16:24)
+      CALL DATE_AND_TIME (values=ITIME)
 
+!     CALL CLOCK(ZTIME )
+!     WRITE(CLTIM  ,'(A8)') ZTIME
+!     CLTIME            =  CLTIM  (1:2)//CLTIM  (4:5)//CLTIM  (7:8)
+!     READ(CLTIME ,'(I6)') ICRETIM
+
+      ICRETIM=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
+      KCMDDR1(NCD1CT ) = ICRETIM
 
 !*          1.10  CREATION DATE
 
-      CALL DATE(ZDATE)
-      WRITE(CLDAT  ,'(A8)') ZDATE
-      CLDATE            =  CLDAT  (7:8)//CLDAT  (1:2)//CLDAT  (4:5)
-      READ(CLDATE ,'(I6)') ICREDAT
-      IF(ICREDAT/10000.GT.NCENYEAL)     THEN
-        KCMDDR1(NCD1CD ) = NCURCEN*10000 + ICREDAT
-      ELSE
-        KCMDDR1(NCD1CD ) = NNEXCEN*10000 + ICREDAT
-      ENDIF
+!     CALL DATE(ZDATE)
+!     WRITE(CLDAT  ,'(A8)') ZDATE
+!     CLDATE            =  CLDAT  (7:8)//CLDAT  (1:2)//CLDAT  (4:5)
+!     READ(CLDATE ,'(I6)') ICREDAT
+!     IF(ICREDAT/10000.GT.NCENYEAL)     THEN
+!       KCMDDR1(NCD1CD ) = NCURCEN*10000 + ICREDAT
+!     ELSE
+!       KCMDDR1(NCD1CD ) = NNEXCEN*10000 + ICREDAT
+!     ENDIF
+
+      ICREDAT=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
+      KCMDDR1(NCD1CD ) = ICREDAT
 
 !*          1.11  TIME OF THE MIDDLE OF OBS. PERIOD
 
@@ -302,9 +316,13 @@
 
       KCMDDR1(NCD1NSSM)= KNOSSMI
 
-!*          1.40  40-50 RESERVED
+!*          1.40  NO. OF ATOVS OBS.
 
-      DO JRES = 40 , 50
+      KCMDDR1(NCD1NAT )= KNOSTRAA
+
+!*          1.41  41-50 RESERVED
+
+      DO JRES = 41 , 50
         KCMDDR1(JRES   )=  NMDI
       ENDDO
 
@@ -431,9 +449,76 @@
 
       KCMDDR1(NCD11DSS)=  NO1DSLVS
 
-!*          1.78  78-1024 NOT DEFINED
+!*          1.78  NO. OF 1D VAR (ATOVS) RETREIVED LEVELS
 
-      DO JRES = 78 , KCMDDR1(NCD1IL )
+      KCMDDR1(NCD11DLA)=  NO1DVLVA
+
+!*          1.79  NO. OF 1D VAR (ATOVS) UPPERAIR RETREIVED VARIABLES
+
+      KCMDDR1(NCD11DVA)=  NO1DVVAA
+
+!*          1.80  NO. OF 1D VAR (ATOVS) SINGLE LEVEL RETREIVED VARIABLES
+
+      KCMDDR1(NCD11DSA)=  NO1DVSLVA
+
+!*          1.81  TOVS/ATOVS/SSMI CMA OPTIONAL HEADER PART CONTENT
+
+      KCMDDR1(NCD1SOH)=  0
+      IF(LTOVSOH)                   THEN
+        KCMDDR1(NCD1SOH) = IBSET(KCMDDR1(NCD1SOH), 0)
+        IF(LTOPASS)                   THEN
+          KCMDDR1(NCD1SOH) = IBSET(KCMDDR1(NCD1SOH), 1)
+        ENDIF
+        IF(LTO1DVA)                   THEN
+          KCMDDR1(NCD1SOH) = IBSET(KCMDDR1(NCD1SOH), 2)
+        ENDIF
+        IF(LTO1DSL)                   THEN
+          KCMDDR1(NCD1SOH) = IBSET(KCMDDR1(NCD1SOH), 3)
+        ENDIF
+        IF(LTO1DUL)                   THEN
+          KCMDDR1(NCD1SOH) = IBSET(KCMDDR1(NCD1SOH), 4)
+        ENDIF
+        IF(LTOBICO)                   THEN
+          KCMDDR1(NCD1SOH) = IBSET(KCMDDR1(NCD1SOH), 5)
+        ENDIF
+      ENDIF
+      IF(LSSMIOH)              THEN
+        KCMDDR1(NCD1SOH) = IBSET(KCMDDR1(NCD1SOH),10)
+        IF(LSSPASS)                   THEN
+          KCMDDR1(NCD1SOH) = IBSET(KCMDDR1(NCD1SOH),11)
+        ENDIF
+        IF(LSS1DVA)                   THEN
+          KCMDDR1(NCD1SOH) = IBSET(KCMDDR1(NCD1SOH),12)
+        ENDIF
+        IF(LSS1DSL)                   THEN
+          KCMDDR1(NCD1SOH) = IBSET(KCMDDR1(NCD1SOH),13)
+        ENDIF
+        IF(LSS1DUL)                   THEN
+          KCMDDR1(NCD1SOH) = IBSET(KCMDDR1(NCD1SOH),14)
+        ENDIF
+      ENDIF
+      IF(LATOVOH)              THEN
+        KCMDDR1(NCD1SOH) = IBSET(KCMDDR1(NCD1SOH),20)
+        IF(LATPASS)                   THEN
+          KCMDDR1(NCD1SOH) = IBSET(KCMDDR1(NCD1SOH),21)
+        ENDIF
+        IF(LAT1DVA)                   THEN
+          KCMDDR1(NCD1SOH) = IBSET(KCMDDR1(NCD1SOH),22)
+        ENDIF
+        IF(LAT1DSL)                   THEN
+          KCMDDR1(NCD1SOH) = IBSET(KCMDDR1(NCD1SOH),23)
+        ENDIF
+        IF(LAT1DUL)                   THEN
+          KCMDDR1(NCD1SOH) = IBSET(KCMDDR1(NCD1SOH),24)
+        ENDIF
+        IF(LATBICO)                   THEN
+          KCMDDR1(NCD1SOH) = IBSET(KCMDDR1(NCD1SOH),25)
+        ENDIF
+      ENDIF
+
+!*          1.82  82-1024 NOT DEFINED
+
+      DO JRES = 82, KCMDDR1(NCD1IL )
         KCMDDR1(JRES   )=  NMDI
       ENDDO
 !*
@@ -502,151 +587,80 @@
 
 !*          3.2.1 EXPERIMENT NAME
 
-#ifdef F90
       read(CL_1H,'(a1)') KCMDDR1(IOFF+NCD1EN1 )
-#else
-      KCMDDR1(IOFF+NCD1EN1 )=  1H
-#endif
 
 !*          3.2.2 EXPERIMENT NAME
 
-#ifdef F90
       read(CL_1H,'(a1)') KCMDDR1(IOFF+NCD1EN2 )
-#else
-      KCMDDR1(IOFF+NCD1EN2 )=  1H
-#endif
 
 !*          3.2.3 EXPERIMENT NAME
 
-#ifdef F90
       read(CL_1H,'(a1)') KCMDDR1(IOFF+NCD1EN3 )
-#else
-      KCMDDR1(IOFF+NCD1EN3 )=  1H
-#endif
 
 !*          3.2.4 EXPERIMENT NAME
 
-#ifdef F90
       read(CL_1H,'(a1)') KCMDDR1(IOFF+NCD1EN4 )
-#else
-      KCMDDR1(IOFF+NCD1EN4 )=  1H
-#endif
 
 !*          3.2.5 EXPERIMENT NAME
 
-#ifdef F90
       read(CL_1H,'(a1)') KCMDDR1(IOFF+NCD1EN5 )
-#else
-      KCMDDR1(IOFF+NCD1EN5 )=  1H
-#endif
 
 !*          3.2.6 EXPERIMENT NAME
 
-#ifdef F90
       read(CL_1H,'(a1)') KCMDDR1(IOFF+NCD1EN6 )
-#else
-      KCMDDR1(IOFF+NCD1EN6 )=  1H
-#endif
 
 !*          3.2.7 EXPERIMENT NAME
 
-#ifdef F90
       read(CL_1H,'(a1)') KCMDDR1(IOFF+NCD1EN7 )
-#else
-      KCMDDR1(IOFF+NCD1EN7 )=  1H
-#endif
 
 !*          3.2.8 EXPERIMENT NAME
 
-#ifdef F90
       read(CL_1H,'(a1)') KCMDDR1(IOFF+NCD1EN8 )
-#else
-      KCMDDR1(IOFF+NCD1EN8 )=  1H
-#endif
 
 !*          3.2.9 EXPERIMENT NAME
 
-#ifdef F90
       read(CL_1H,'(a1)') KCMDDR1(IOFF+NCD1EN9 )
-#else
-      KCMDDR1(IOFF+NCD1EN9 )=  1H
-#endif
 
 !*          3.2.10EXPERIMENT NAME
 
-#ifdef F90
       read(CL_1H,'(a1)') KCMDDR1(IOFF+NCD1EN10)
-#else
-      KCMDDR1(IOFF+NCD1EN10)=  1H
-#endif
 
 !*          3.2.11EXPERIMENT NAME
 
-#ifdef F90
       read(CL_1H,'(a1)') KCMDDR1(IOFF+NCD1EN11)
-#else
-      KCMDDR1(IOFF+NCD1EN11)=  1H
-#endif
 
 !*          3.2.12EXPERIMENT NAME
 
-#ifdef F90
       read(CL_1H,'(a1)') KCMDDR1(IOFF+NCD1EN12)
-#else
-      KCMDDR1(IOFF+NCD1EN12)=  1H
-#endif
 
 !*          3.2.13EXPERIMENT NAME
 
-#ifdef F90
       read(CL_1H,'(a1)') KCMDDR1(IOFF+NCD1EN13)
-#else
-      KCMDDR1(IOFF+NCD1EN13)=  1H
-#endif
 
 !*          3.2.14EXPERIMENT NAME
 
-#ifdef F90
       read(CL_1H,'(a1)') KCMDDR1(IOFF+NCD1EN14)
-#else
-      KCMDDR1(IOFF+NCD1EN14)=  1H
-#endif
 
 !*          3.2.15EXPERIMENT NAME
 
-#ifdef F90
       read(CL_1H,'(a1)') KCMDDR1(IOFF+NCD1EN15)
-#else
-      KCMDDR1(IOFF+NCD1EN15)=  1H
-#endif
 
 !*          3.2.16EXPERIMENT NAME
 
-#ifdef F90
       read(CL_1H,'(a1)') KCMDDR1(IOFF+NCD1EN16)
-#else
-      KCMDDR1(IOFF+NCD1EN16)=  1H
-#endif
 
 !*          3.3   VARIATIONAL JOB TYPE
 
-#ifdef F90
       read(CL_1H,'(a1)') KCMDDR1(IOFF+NCD1VAT)
-#else
-      KCMDDR1(IOFF+NCD1VAT)=  1H
-#endif
 
 !*          3.4   27-1024 NOT DEFINED
 
       IST = IOFF + 26
       IEND= KCMDDR1(NCD1IL ) + KCMDDR1(NCD1LFS) + KCMDDR1(NCD1LSS)
       DO JRES = IST , IEND
-#ifdef F90
         read(CL_1H,'(a1)') KCMDDR1(JRES   )
-#else
-        KCMDDR1(JRES   )=  1H
-#endif
       ENDDO
+
 !*
 !-----------------------------------------------------------------------
 

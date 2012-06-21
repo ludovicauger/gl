@@ -1,6 +1,7 @@
       MODULE QACOBS
 
       IMPLICIT NONE
+      SAVE
 
 !--------------------------------------------------------------------
 !  CD QACOBS: CANARI OBSERVATION PARAMETERS

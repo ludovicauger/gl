@@ -1,6 +1,7 @@
       MODULE QARBUR
 
       IMPLICIT NONE
+      SAVE
 
 !*
 !     /QARBUR/  P. MOLL     91/01/02

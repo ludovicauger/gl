@@ -27,7 +27,7 @@
       integer kint_v(kl)
       integer j
       do j=1,kl
-        kint_v(j) = min(max(-2147483647,int(preal_v(j))),2147483647)
+        kint_v(j) = min(max(-2147483647D0,preal_v(j)),2147483647D0)
       enddo
       END SUBROUTINE rtoi
 

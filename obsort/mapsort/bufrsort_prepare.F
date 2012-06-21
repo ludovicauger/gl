@@ -9,12 +9,13 @@
       USE PARCONST , ONLY : MIN_OBSTYPE_BUFR,MAX_OBSTYPE_BUFR,
      &            TEN_THOUSAND,ONE_MILLION,JP_BIGNUM
       USE YOMKEYS  , ONLY : JP_KEY_LAT,JP_KEY_LON,JP_KEY_SEQNO,
-     &            JP_KEY_PROC,JP_KEY_TIME,JP_KEY_J ,JP_KEY_OBSTYPE
-      USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,COLLECT_NODE,
-     &            NPROCA   ,NPROCB
+     &            JP_KEY_PROC,JP_KEY_TIME,JP_KEY_OBSTYPE,
+     &            jp_key_ptr, jp_key_len, jp_key_j
+      USE YOMPARALLEL, ONLY : MYPROC   ,COLLECT_NODE
       USE YOMSTDIN , ONLY : NULOUT
       USE YOMWT    , ONLY : NWTMETHOD,NWT      ,WTSCALING,NWT1,NWT2,WT1
       USE YOMSEQNO , ONLY : NUM_CMP_SEQNO_LIST,CMP_SEQNO_LIST
+      USE yomvirt  , only : VNPROC, VNPROCA, VNPROCB
 
       implicit none
 
@@ -35,7 +36,6 @@
 
       INTERFACE
 #include "crack_bufr_hdr.h"
-#include "endrun.h"
 #include "allocate_msg.h"
 #include "memory_usage.h"
       END INTERFACE
@@ -76,13 +76,13 @@ c**   Initialize the sequence number table (if available)
 c-----------------------------------------------------------------------
 c**   Initialize variables for unique latitude,longitude generator
 
-      dA = 180/nprocA
-      dB = 360/nprocB
+      dA = 180/vnprocA
+      dB = 360/vnprocB
 
 c-----------------------------------------------------------------------
 c--   No weight functioning if collecting things or WT-method eq. 0
       LL_wtfunc = .not. (COLLECT_NODE > 0 .or. NWTMETHOD == 0 
-     $                                    .or. NPROC     == 1)
+     $                                    .or. VNPROC    == 1)
       if (LL_wtfunc) then
          write(log_io,*)
      $'BUFRSORT_PREPARE: A genuine weight functioning will be performed'
@@ -217,8 +217,6 @@ c--   Note: ----------------------------^^^
          weight = nint(rweight)
          weight = max(0,min(weight,jp_bignum/ten_thousand - 1))
 
-         jj = j + k_obs
-
          BUFR_CMPLIST(1,j) = report_len
          if (NUM_CMP_SEQNO_LIST > 0) then
             BUFR_CMPLIST(2,j) = nbodies
@@ -228,25 +226,25 @@ c--         BUFR_CMPLIST(num_cmplist,j) := sequence_number ! Already stored !
             obs_seqno = obs_seqno + 1
          endif
 
-         jPE = mod(j-1,nproc) + 1
-         jlatbox = mod(jPE-1,nprocA) + 1
-         jlonbox = (jPE-1)/nprocA + 1
-
-         obs(jp_key_lat,jj)   = latitude(jj)
-         obs(jp_key_lon,jj)   = longitude(jj)
-
-#ifdef DEBUG
-         write(log_io,1996) 
-     $        j, obs_seqno, jPE, jlatbox, jlonbox,
-     $        obs(jp_key_lat,jj), obs(jp_key_lon,jj)
- 1996    format(1x,i6,i12,3i5,2i12)
-#endif
+         jj = j + k_obs
 
          obs(jp_key_seqno,jj) = obs_seqno
          obs(jp_key_proc,jj)  = weight * ten_thousand + myproc
-         obs(jp_key_j,jj)     = j
-         obs(jp_key_time,jj)  = 0
          obs(jp_key_obstype,jj) = obs_subtype * ten_thousand + obs_type
+      enddo
+
+      do j=1,bufrnobs
+         jPE = mod(j-1,vnproc) + 1
+         jlatbox = mod(jPE-1,vnprocA) + 1
+         jlonbox = (jPE-1)/vnprocA + 1
+
+         jj = j + k_obs
+         obs(jp_key_lat,jj)  = latitude(j)
+         obs(jp_key_lon,jj)  = longitude(j)
+         obs(jp_key_time,jj) = 0
+         obs(jp_key_j,jj)    = j
+         obs(jp_key_ptr, jj) = BUFR_INPUT_PTR(j)
+         obs(jp_key_len, jj) = BUFR_INPUT_LEN(j)
       enddo
 
       if (min_report_len > max_report_len) min_report_len = 0

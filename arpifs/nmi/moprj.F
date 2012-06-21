@@ -14,6 +14,7 @@
      &            LIFILT
       USE YOMNMIB  , ONLY : LTYPGR   ,LTYPDB   ,LTYPTD   ,FREQ     ,
      &            FREQ2    ,FILT     ,TIDET    ,TIDE
+      USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NPROCM
 
 #ifdef DOC
 
@@ -167,6 +168,8 @@
 
 !     ------------------------------------------------------------------
       INFO=0
+      LLPRINT=KM.EQ.1.OR.
+     &      (MYPROC.EQ.1.AND.KM.EQ.0.AND.NPROCM(1).NE.MYSETA)
 
 !*    1.  EXPLICIT PROJECTIONS.
 !         ---------------------
@@ -231,7 +234,7 @@
 !*    -- 1.1  FILTER HOUGH PROJECTIONS ACCORDING TO "LTYPDB"
 !*            (see SUMODE3 for set up of LTYPDB)
         IF (LIFILT) THEN
-          IF (KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+          IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &     '' FILTERING DIABATIC HOUGH PROJECTIONS ACCORDING TO'',
      &     '' "LTYPDB" ARRAY, VERTICAL MODE NUMBER'',I4)') KVMO
           DO J=1,6*IXPEC
@@ -257,7 +260,7 @@
         IF ( LTIDEDG .AND. LTIDCEP .AND.
      &   (KVMO.LE.NVMODT) .AND. (KM.EQ.1.OR.KM.EQ.2) ) THEN
 !     ------------------------------------------------------
-          IF (KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+          IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &     '' SET UP OF THE TOTAL TENDENCIES AT THE PRESENT TIME'',
      &     '' VERTICAL MODE'',I4,'', CYCLE NUMBER'',I4,
      &     '' IN THE FILE NTIDE'')') KVMO,NTIDLEN
@@ -320,11 +323,11 @@
 !       (see UPDTIDE...).
 
           IF (ILEN.GE.NTIDMIN) THEN
-            IF (KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+            IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &       '' DIAGNOSTIC OF TIDAL SIGNAL'',
      &       '', VERTICAL MODE NUMBER'',I4)') KVMO
           ELSE
-            IF (KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+            IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &       '' A DIAGNOSTIC OF THE TIDAL SIGNAL CANNOT BE '',
      &       ''REALIZED, VERTICAL MODE NUMBER'',I4,/,''  THE LENGTH''
      &       ,'' OF THE TIME SERIES IS NOT LONG ENOUGH.'')') KVMO
@@ -400,11 +403,11 @@
 !*    -- 1.3   NO PROJECTION.
         IF(KMO.EQ.0)THEN
           IF (.NOT.LIFILT) THEN
-            IF(KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+            IF(LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &           '' NO PROJECTION REQUESTED (EXPLICIT CASE)'',
      &           '', VERTICAL MODE NUMBER'',I4)') KVMO
           ELSE
-            IF(KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+            IF(LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &       '' (NO MORE PROJECTION REQUESTED IN MOPRJ, EXPLICIT 
      &  CASE)'')')
           ENDIF
@@ -415,7 +418,7 @@
 
 !*    -- 1.4   PROJECTION ON ROSSBY MODES.
         ELSEIF(KMO.EQ.1)THEN
-          IF (.NOT.LFLTBAL.AND.KM.EQ.1) WRITE(UNIT=NULOUT,FMT='(
+          IF (.NOT.LFLTBAL.AND.LLPRINT) WRITE(UNIT=NULOUT,FMT='(
      &     '' PROJECTION ON ROSSBY MODES (EXPLICIT CASE)'',
      &     '', VERTICAL MODE NUMBER'',I4)') KVMO
           DO J=1,6*IXPEC
@@ -436,7 +439,7 @@
 !*       --> 1.5.1 USE TOTAL TENDENCIES AT THE LAST ITERATION
 !*                 AND FILTER THEM IF NOPTEME= 3 (EMERAUDE)
           IF (LNMIDB.AND.LTIDCEP .AND. .NOT.LFLTBAL) THEN
-            IF (KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+            IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &       '' ADD FILTERED PHYSICAL TENDENCIES'',
      &       '', VERTICAL MODE NUMBER'',I4)') KVMO
             DO J=1,6*IXPEC
@@ -447,7 +450,7 @@
           ENDIF
           IF (LTIDEDG.AND.LTIDEME.AND.(NOPTEME.EQ.3)
      &     .AND. .NOT.LFLTBAL) THEN
-            IF (KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+            IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &       '' FILTER TOTAL TENDENCIES, VERTICAL MODE NUMBER'',I4)') 
      &  KVMO
             DO J=1,6*IXPEC
@@ -466,7 +469,7 @@
               IMOD4  = MOD( IMAX , 4 )
               ILEN   = IMAX - IMOD4
               IF (ILEN.GE.NTIDMIN) THEN
-                IF (KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+                IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &           '' EXCLUDE THE TIDAL SIGNAL'',
      &           '', VERTICAL MODE NUMBER'',I4)') KVMO
                 IF (NOPTDIA.EQ.1.OR.NOPTDIA.EQ.3) THEN
@@ -488,7 +491,7 @@
                   ENDDO
                 ENDIF
               ELSE
-                IF (KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+                IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &           '' THE TIDAL SIGNAL CANNOT BE EXCLUDED,'',
      &           '' VERTICAL MODE NUMBER'',I4,/,''  THE LENGTH'',
      &           '' OF THE TIME SERIES IS NOT LONG ENOUGH.'')') KVMO
@@ -496,7 +499,7 @@
             ENDIF
             IF (LTIDEDG.AND.LEXTIDE.AND.LTIDEME.AND.(KVMO.LE.NVMODT)
      &       .AND. .NOT.LFLTBAL) THEN
-              IF (KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+              IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &         '' CORRECT THE TIDAL SIGNAL, VERTICAL MODE NUMBER'',
      &         I4)') KVMO
               DO J=1,6*IXPEC
@@ -511,7 +514,7 @@
 !*       --> 1.5.3 PROJECTION ONTO THE GRAVITY MODES SUBSET OF THE TENDENCIES
 !*                 (only ADIAB.,  or "ADIAB.+DIAB." if LNMIDB,
 !*                  or "ADIAB.+DIAB.-TIDES" if LNMIDB and LEXTIDE)
-          IF (.NOT.LFLTBAL.AND.KM.EQ.1.AND.NPRINTLEV.GE.1)
+          IF (.NOT.LFLTBAL.AND.LLPRINT.AND.NPRINTLEV.GE.1)
      &     WRITE(UNIT=NULOUT,FMT='(
      &     '' PROJECTION ON GRAVITY MODES (EXPLICIT CASE)'',
      &     '', VERTICAL MODE NUMBER'',I4)') KVMO
@@ -532,7 +535,7 @@
 !*       --> 1.6.1 USE TOTAL TENDENCIES AT THE LAST ITERATION
 !*                 AND FILTER THEM IF NOPTEME= 3 (EMERAUDE)
           IF (LNMIDB.AND.LTIDCEP) THEN
-            IF (KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+            IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &       '' ADD FILTERED PHYSICAL TENDENCIES TO GRAVITY WAVE'',
      &       '' TERMS, VERTICAL MODE NUMBER'',I4)') KVMO
             DO J=1,6*IXPEC
@@ -542,7 +545,7 @@
             ENDDO
           ENDIF
           IF (LTIDEDG.AND.LTIDEME.AND.(NOPTEME.EQ.3)) THEN
-            IF (KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+            IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &       '' FILTER TOTAL TENDENCIES, VERTICAL MODE NUMBER'',I4)') 
      &  KVMO
             DO J=1,6*IXPEC
@@ -560,7 +563,7 @@
               IMOD4  = MOD( IMAX , 4 )
               ILEN   = IMAX - IMOD4
               IF (ILEN.GE.NTIDMIN) THEN
-                IF (KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+                IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &           '' EXCLUDE THE TIDAL SIGNAL'',
      &           '', VERTICAL MODE NUMBER'',I4)') KVMO
                 IF (NOPTDIA.EQ.1.OR.NOPTDIA.EQ.3) THEN
@@ -582,14 +585,14 @@
                   ENDDO
                 ENDIF
               ELSE
-                IF (KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+                IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &           '' THE TIDAL SIGNAL CANNOT BE EXCLUDED,'',
      &           '' VERTICAL MODE NUMBER'',I4,/,''  THE LENGTH'',
      &           '' OF THE TIME SERIES IS NOT LONG ENOUGH.'')') KVMO
               ENDIF
             ENDIF
             IF (LTIDEDG.AND.LEXTIDE.AND.LTIDEME.AND.KVMO.LE.NVMODT) THEN
-              IF (KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+              IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &         '' CORRECT THE TIDAL SIGNAL, VERTICAL MODE NUMBER'',
      &         I4)') KVMO
               DO J=1,6*IXPEC
@@ -603,7 +606,7 @@
 
 !*       --> 1.6.3 RETAIN ONLY GRAVITY MODES AND DIVIDE BY "-i*FREQUENCY"
 !*                 (Machenhauer step of the NMI sheme)
-          IF (KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+          IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &     '' PROJ. ON GRAVITY MODES, DIVISION BY -i*FREQUENCY'',
      &     '' (EXPLICIT CASE), VERTICAL MODE NUMBER'',I4)') KVMO
 
@@ -630,7 +633,7 @@
 !*       --> 1.7.1 SET LARGEST SCALE MODES TENDENCIES TO 0.
 
           IF (LNMIDB) THEN
-            IF (KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+            IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &       '' SET LARGEST SCALE TENDENCIES TO 0. '',
      &       '' VERTICAL NUMBER '',I4)') KVMO
             DO J=1,6*IXPEC
@@ -643,7 +646,7 @@
 
 !*       --> 1.7.2 RETAIN ONLY GRAVITY MODES AND DIVIDE BY "-i*FREQUENCY"
 !*                 (Machenhauer step of the NMI sheme)
-          IF (KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+          IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &     '' PROJ. ON NON PHYS. G. MODES, DIV. BY -i*FREQUENCY'',
      &     '' (EXPLICIT CASE), VERTICAL MODE NUMBER'',I4)') KVMO
 
@@ -696,7 +699,7 @@
 
 !*    -- 2.1   NO PROJECTION.
         IF (KMO.EQ.0) THEN
-          IF (KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+          IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &     '' NO PROJECTION REQUESTED (IMPLICIT CASE)'',
      &     '', VERTICAL MODE NUMBER'',I4)') KVMO
           DO JJ=1,ICPEC
@@ -745,7 +748,7 @@
 
 !*    -- 2.4   PROJECTION ON ROSSBY MODES
         IF (KMO.EQ.1) THEN
-          IF (.NOT.LFLTBAL.AND.KM.EQ.1.AND.NPRINTLEV.GE.1)
+          IF (.NOT.LFLTBAL.AND.LLPRINT.AND.NPRINTLEV.GE.1)
      &     WRITE(UNIT=NULOUT,FMT='(
      &     '' PROJECTION ON ROSSBY MODES (IMPLICIT CASE)'',
      &     '', VERTICAL MODE NUMBER'',I4)') KVMO
@@ -757,7 +760,7 @@
 
 !*    -- 2.5   PROJECTION ON GRAVITY MODES
         ELSEIF (KMO.EQ.2) THEN
-          IF (.NOT.LFLTBAL.AND.KM.EQ.1.AND.NPRINTLEV.GE.1)
+          IF (.NOT.LFLTBAL.AND.LLPRINT.AND.NPRINTLEV.GE.1)
      &     WRITE(UNIT=NULOUT,FMT='(
      &     '' PROJECTION ON GRAVITY MODES (IMPLICIT CASE)'',
      &     '', VERTICAL MODE NUMBER'',I4)') KVMO
@@ -771,7 +774,7 @@
 !*    -- 2.6   COMPUTATION OF THE WORK ARRAY " ZW = C-1(INC.HGT) " :
 !*            " (F*F + C*C)(ZW) = - B(INC.DIV) - TEND.DIV "
         ELSEIF (KMO.GE.3) THEN
-          IF (KM.EQ.1.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
+          IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
      &     '' PROJ. ON GRAVITY MODES, DIVISION BY -i*FREQUENCY'',
      &     '' (IMPLICIT CASE), VERTICAL MODE NUMBER'',I4)') KVMO
           DO JJ=IS,ICPEC
@@ -864,7 +867,7 @@
           IF(NLEX.NE.0) THEN
 !*          PVORO, PDIVO and PHGTO not changed for JJ>ILEFRE (i.e. for N>NLEX),
 !*          but replaced by EXPLICIT increments for N<=NLEX.
-            IF (.NOT.LFLTBAL.AND.KM.EQ.1.AND.NPRINTLEV.GE.1)
+            IF (.NOT.LFLTBAL.AND.LLPRINT.AND.NPRINTLEV.GE.1)
      &            WRITE(UNIT=NULOUT,FMT='(
      &            ''  IMPLICIT AND EXPLICIT PARTS ARE MIXED, CUT-OFF='',
      &            I4,'', VERTICAL MODE NUMBER'',I4)') NLEX,KVMO

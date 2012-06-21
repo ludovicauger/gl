@@ -47,7 +47,10 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NFILETYP
+      USE COMRUN   , ONLY : LMPP
+      USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NFILETYP,
+     &                      lnewcmaio, lnewbufrio,
+     &                      lsyncwrite, nsynclim
       USE YOMNUMC  , ONLY : NOBYTES  ,NCMBYTES
 
 #include "implic.h"
@@ -111,21 +114,30 @@
         ELSE
           IBUFLIN  = IBUFLIN * NOBYTES
           IRET    = 0  
+
+          if (lmpp.and.lsyncwrite.and.
+     &        IBUFLIN > nsynclim) call mpe_lock  (0, iretlock)
           CALL PBWRITE(KUNIT,KBUFER,IBUFLIN,IRET)
+          if (lmpp.and.lsyncwrite.and.
+     &        IBUFLIN > nsynclim) call mpe_unlock(0, iretlock)
+
           IF(IRET.LT.0)                      THEN
             WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOWRITEI'')')  
             WRITE(NOUT,'('' COULD NOT WRITE BUFR FILE'')')
             WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
             WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
             WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
+            WRITE(NOUT,'('' LENGTH     : '',I10)') IBUFLIN
             CALL ENDRUN
           ELSE
             KBUFLOUT = IRET 
             IF(IBUFLIN.NE.KBUFLOUT)                 THEN
               WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOWRITEI'')')  
               WRITE(NOUT,'('' FEWER ELEMENTS WRITTEN'')')
-              WRITE(NOUT,'('' IBUFLIN ='',I10)') IBUFLIN
-              WRITE(NOUT,'('' KBUFLOUT='',I10)') KBUFLOUT
+              WRITE(NOUT,'('' IBUFLIN    : '',I10)') IBUFLIN
+              WRITE(NOUT,'('' KBUFLOUT   : '',I10)') KBUFLOUT
+              WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
+              WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
               CALL ENDRUN
             ENDIF
           ENDIF
@@ -171,29 +183,47 @@
 !                  2. -1 = ERROR IN WRITING TO THE FILE
 
         ELSE
-!           IBUFLIN  = IBUFLIN * NOBYTES
-          IBUFLIN  = IBUFLIN * NCMBYTES
-          IRET    = 0  
-          CALL PBWRITE(KUNIT,KBUFER,IBUFLIN,IRET)
+          IRET    = 0
+
+          if (lmpp.and.lsyncwrite .and. 
+     &        IBUFLIN > nsynclim) call mpe_lock  (0, iretlock)
+          if (lnewcmaio) then
+             IBUFLIN  = IBUFLIN
+             CALL cma_writei(KUNIT,KBUFER,IBUFLIN,IRET)
+          else
+!            IBUFLIN  = IBUFLIN * NOBYTES
+             IBUFLIN  = IBUFLIN * NCMBYTES
+             CALL PBWRITE(KUNIT,KBUFER,IBUFLIN,IRET)
+          endif
+          if (lmpp.and.lsyncwrite .and. 
+     &        IBUFLIN > nsynclim) call mpe_unlock(0, iretlock)
+
           IF(IRET.LT.0)                      THEN
             WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOWRITEI'')')  
             WRITE(NOUT,'('' COULD NOT WRITE CMA FILE'')')
             WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
             WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
             WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
+            WRITE(NOUT,'('' LENGTH     : '',I10)') IBUFLIN
             CALL ENDRUN
           ELSE
             KBUFLOUT = IRET 
             IF(IBUFLIN.NE.KBUFLOUT)                 THEN
               WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOWRITEI'')')  
               WRITE(NOUT,'('' FEWER ELEMENTS WRITTEN'')')
-              WRITE(NOUT,'('' IBUFLIN ='',I10)') IBUFLIN
-              WRITE(NOUT,'('' KBUFLOUT='',I10)') KBUFLOUT
+              WRITE(NOUT,'('' IBUFLIN    : '',I10)') IBUFLIN
+              WRITE(NOUT,'('' KBUFLOUT   : '',I10)') KBUFLOUT
+              WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
+              WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
               CALL ENDRUN
             ENDIF
           ENDIF
 !           KBUFLOUT = KBUFLOUT / NOBYTES
-          KBUFLOUT = KBUFLOUT / NCMBYTES
+          if (lnewcmaio) then
+             KBUFLOUT = KBUFLOUT
+          else
+             KBUFLOUT = KBUFLOUT / NCMBYTES
+          endif
           KUNITS  = -1
         ENDIF
 

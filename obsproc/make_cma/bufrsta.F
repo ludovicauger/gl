@@ -57,15 +57,6 @@
       INTEGER
      & KBUSTA1(NMXBST,NMXBOT)   ,   KBUSTA2(NMXBST,NMXBOT)
      & ,KBUSTA3(NMXBST,NMXBOT)
-#ifdef PARAL
-!-----------------------------------------------------------------------
-!-- Automatic array
-      integer i_tmp(NMXBST * NMXBOT * 3)
-
-      INTERFACE GLOBAL
-#include "int_global.h"
-      END INTERFACE
-#endif
 
 !-----------------------------------------------------------------------
 
@@ -80,54 +71,7 @@
       WRITE(NOUT,'(''0ERROR IN SUBROUTINE BUFRSTA'')')
       WRITE(NOUT,'('' RUN TYPE/SUBTYPE NOT KNOWN '',A)') CDRUN
       CALL ENDRUN  
-#ifdef PARAL
 
-!*          0.1         Sum up the KBUSTA*-tables if LMPP & LCOLLECT
-
-      if (LMPP .and. LCOLLECT) then
-        j = 0
-        do jbot=1,NMXBOT
-          do jsum=1,NMXBST
-            j = j + 1
-            i_tmp(j) = KBUSTA1(jsum,jbot)
-          enddo
-        enddo
-        do jbot=1,NMXBOT
-          do jsum=1,NMXBST
-            j = j + 1
-            i_tmp(j) = KBUSTA2(jsum,jbot)
-          enddo
-        enddo
-        do jbot=1,NMXBOT
-          do jsum=1,NMXBST
-            j = j + 1
-            i_tmp(j) = KBUSTA3(jsum,jbot)
-          enddo
-        enddo
-
-        call GLOBAL('SUM',NOUT, i_tmp, size(i_tmp), -1)
-
-        j = 0
-        do jbot=1,NMXBOT
-          do jsum=1,NMXBST
-            j = j + 1
-            KBUSTA1(jsum,jbot) = i_tmp(j)
-          enddo
-        enddo
-        do jbot=1,NMXBOT
-          do jsum=1,NMXBST
-            j = j + 1
-            KBUSTA2(jsum,jbot) = i_tmp(j)
-          enddo
-        enddo
-        do jbot=1,NMXBOT
-          do jsum=1,NMXBST
-            j = j + 1
-            KBUSTA3(jsum,jbot) = i_tmp(j)
-          enddo
-        enddo
-      endif
-#endif
 !*
 !-----------------------------------------------------------------------
 

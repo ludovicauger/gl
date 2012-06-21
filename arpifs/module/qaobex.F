@@ -3,6 +3,7 @@
       USE PARDIMO
 
       IMPLICIT NONE
+      SAVE
 
 !****----------------------------------------------------------------
 !****  CD QAOBEX : Tableaux contenant toutes les observations lues

@@ -1,12 +1,14 @@
       SUBROUTINE RADTRTL (
-     & PLASAT,PLOSAT,KTIMOB
+     & PLASAT,PLOSAT,PANGL,KTIMOB
      &,KSAT,KNCH,PRCH
      &,KDPROF,KPROF
-     &,PTSAT,PHUSAT,PPSSAT,PTSSAT,PORSAT,PLSSAT
+     &,PTSAT,PHUSAT,PO3SAT,PPSSAT,PTSSAT,PORSAT,PLSSAT
      &,PALSAT,PSNSAT,PWSSAT,PT2SAT,PH2SAT
-     &,PRADM
-     &,PTSAT5,PHUSAT5,PPSSAT5,PTSSAT5,PORSAT5,PLSSAT5
-     &,PALSAT5,PSNSAT5,PWSSAT5,PT2SAT5,PH2SAT5)
+     &,PEM,POZON,PCLDP,PCLDA      
+     &,PTSAT5,PHUSAT5,PO3SAT5,PPSSAT5,PTSSAT5,PORSAT5,PLSSAT5
+     &,PALSAT5,PSNSAT5,PWSSAT5,PT2SAT5,PH2SAT5
+     &,PEM5,POZON5,PCLDP5,PCLDA5
+     &,PRADM)
 
 !**** *RADTRTL* - INTERFACE TO TL TOVS RAD. TRANSFER CODE
 
@@ -24,6 +26,7 @@
 !**   *CALL* * RADTRTL( )*  (FROM TOVCLR)
 !     WHERE PLASAT : Latitude (Not used)
 !           PLOSAT : Longitude (Not used)
+!           PANGL  : Satellite View Angle
 !           KTIMOB : Time (Not used)
 !           KSAT   : NOAA-sateliite id
 !           KNCH   : Number of channels to be computed
@@ -41,12 +44,13 @@
 !     MODIFICATIONS
 !     -------------
 !     Erik Andersson : 970220 - F90, simplify code.
-
+!     Roger Saunders : 970811 - Include ozone, emissivity & cloud as 
+!                               variables
+!     Rose Munro     : 980108 - Include satellite view angle
 !     ------------------------------------------------------------------
 
       USE YOMDIMO  , ONLY : NLSAT    ,NMXTCH   ,NMXTCHU
-      USE YOMTVRAD , ONLY : TMINRT   ,TMAXRT   ,QMINRT   ,NJPPF    ,
-     &            EMIS     ,RCLAMT   ,RCLPRES  ,OZON
+      USE YOMTVRAD , ONLY : TMINRT   ,TMAXRT   ,QMINRT   ,NJPPF
 
       IMPLICIT LOGICAL (L)
 
@@ -58,10 +62,13 @@
       REAL, INTENT(IN), DIMENSION(KDPROF,NMXTCH)
      &      :: PRCH
       REAL, INTENT(IN), DIMENSION(KDPROF,NLSAT)
-     &      :: PTSAT5,PHUSAT5,PTSAT,PHUSAT
+     &      :: PTSAT5,PHUSAT5,PO3SAT5
+     &        ,PTSAT ,PHUSAT ,PO3SAT
       REAL, INTENT(IN), DIMENSION(KDPROF)
      &      :: PPSSAT5,PTSSAT5,PLSSAT5,PT2SAT5,PH2SAT5
+     &        ,PEM5,POZON5,PCLDP5,PCLDA5
      &        ,PPSSAT ,PTSSAT ,PLSSAT ,PT2SAT, PH2SAT
+     &        ,PEM,POZON,PCLDP,PCLDA,PANGL     
       REAL, INTENT(OUT), DIMENSION(KDPROF,NMXTCH)
      &      :: PRADM
 
@@ -149,19 +156,18 @@
           ZPROF (IEL+3,JJPF)=PTSSAT (JJPF+IDONE)
           ZPROF5(IEL+4,JJPF)=PPSSAT5(JJPF+IDONE)/100.
           ZPROF (IEL+4,JJPF)=PPSSAT (JJPF+IDONE)/100.
-
-          ZPROF5(IEL+5,JJPF)=OZON
-          ZPROF5(IEL+6,JJPF)=RCLPRES
-          ZPROF5(IEL+7,JJPF)=RCLAMT
-          ZPROF5(IEL+8,JJPF)=EMIS
-          ZPROF (IEL+5,JJPF)=0.
-          ZPROF (IEL+6,JJPF)=0.
-          ZPROF (IEL+7,JJPF)=0.
-          ZPROF (IEL+8,JJPF)=0.
+          ZPROF5(IEL+5,JJPF)=POZON5(JJPF+IDONE)
+          ZPROF (IEL+5,JJPF)=POZON (JJPF+IDONE)
+          ZPROF5(IEL+6,JJPF)=PCLDP5(JJPF+IDONE)
+          ZPROF (IEL+6,JJPF)=PCLDP (JJPF+IDONE)
+          ZPROF5(IEL+7,JJPF)=PCLDA5(JJPF+IDONE)
+          ZPROF (IEL+7,JJPF)=PCLDA (JJPF+IDONE)
+          ZPROF5(IEL+8,JJPF)=PEM5(JJPF+IDONE)
+          ZPROF (IEL+8,JJPF)=PEM (JJPF+IDONE)
+          ZANGL(JJPF)       =PANGL(JJPF+IDONE)
 
           ISURF(JJPF)=1
           ZANGS(JJPF)=0.0
-          ZANGL(JJPF)=0.0
         ENDDO PF_LOOP_S
 
 !*    2.4  Set indices of TOVS channels

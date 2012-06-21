@@ -12,7 +12,7 @@
      &            RCOR0    ,RCOR1    ,RCOR2    ,TEQA     ,TEQREF   ,
      &            RNLGINC  
       USE YOMCT0   , ONLY : NCONF    ,NQUAD    ,NPRINTLEV,LRPOLE   ,
-     &            LMESSP   ,LOUTPUT  ,LALLOPR
+     &            LMESSP   ,LOUTPUT  ,LALLOPR  ,LRETC    ,LWRTC
       USE YOMLUN   , ONLY : NULOUT
       USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NPTRLS   ,NSTA     ,
      &            NONL     ,MYLATS   ,NPTRFLOFF
@@ -92,7 +92,9 @@
         IGLGLO = NPTRLS(MYSETA)+JGL-1
         NMEN(JGL) = NMENG(IGLGLO)
         NLOEN(JGL) = NLOENG(IGLGLO)
-        NMENTC(JGL)=MIN(NMENG(IGLGLO),NTCMAX)
+        IF (LRETC.OR.LWRTC) THEN
+          NMENTC(JGL)=MIN(NMENG(IGLGLO),NTCMAX)
+        ENDIF
       ENDDO
 
 !*       2.1    Print NLOEN, NMEN

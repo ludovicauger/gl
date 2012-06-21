@@ -1,6 +1,4 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
+!OPTIONS XOPT(HSFUN)
       SUBROUTINE VDFMAINTL (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,
      &     LDLAND,LDSICE,LDZERO,
      &     PTSPHY,
@@ -209,7 +207,7 @@
 !     ------------------------------------------------------------------
 
       USE YOEVDF   , ONLY : RKAP     ,REPDU2
-      USE YOMCST   , ONLY : RG       ,R        ,RD       ,RCPD     ,RETV
+      USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
       USE YOETHF   , ONLY : RVTMP2
 
       LOGICAL LDZERO
@@ -312,10 +310,10 @@
           ZUP15(JL,JK)=PUM15(JL,JK)
           ZVP1 (JL,JK)=PVM1 (JL,JK)
           ZVP15(JL,JK)=PVM15(JL,JK)
-          ZTP1 (JL,JK)=PTM1 (JL,JK)+PTSPHY*PTE  (JL,JK)
-          ZTP15(JL,JK)=PTM15(JL,JK)+PTSPHY*PTE5 (JL,JK)
-          ZQP1 (JL,JK)=PQM1 (JL,JK)+PTSPHY*PQE  (JL,JK)
-          ZQP15(JL,JK)=PQM15(JL,JK)+PTSPHY*PQE5 (JL,JK)
+          ZTP1 (JL,JK)=PTM1 (JL,JK)
+          ZTP15(JL,JK)=PTM15(JL,JK)
+          ZQP1 (JL,JK)=PQM1 (JL,JK)
+          ZQP15(JL,JK)=PQM15(JL,JK)
           ZQEA (JL,JK)=PQE (JL,JK)
           ZQEA5(JL,JK)=PQE5(JL,JK)
           ZTEA (JL,JK)=PTE (JL,JK)

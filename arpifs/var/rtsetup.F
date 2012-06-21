@@ -1,4 +1,4 @@
-      SUBROUTINE RTSETUP(KNSAT,KIDSAT,KLEV,PLEVS)
+      SUBROUTINE RTSETUP(KLEV,PLEVS)
 
 !**** *RTSETUP* - SET UPS FOR TOVS RAD. TRANSFER CODE
 
@@ -6,15 +6,12 @@
 !     -------
 !     SET UP CONSTANTS FOR TOVS RADIATIVE TRANSFER CODE
 !     1) READS IN REGRESSION COEFFICIENTS FOR EXTRAPOLATION TO 000.1 mb
-!     2) OPENS REQUIRED TRANSMITTANCE FILES
-!     3) RETURNS F00.M00. PRESSURE LEVEL INFORMATION
-!     4) SETS UP DUMMY CLOUD AND EMISSIVITY PARAMETERS
+!     2) RETURNS F00.M00. PRESSURE LEVEL INFORMATION
+!     3) SETS UP DUMMY CLOUD AND EMISSIVITY PARAMETERS
 
 !**   INTERFACE.
 !**   ---------
-!**   *CALL* * RTSETUP(KNSAT,KIDSAT,KLEV,PLEVS)*  (FROM SURAD)
-!**         KNSAT: NO. OF SATELLITES (input)
-!**         KIDSAT:LIST OF SATELLITE ID, eg. 10,11 (input)
+!**   *CALL* * RTSETUP(KLEV,PLEVS)*  (FROM SURAD)
 !**         KLEV:  NO. OF PRESSURE LEVELS OF THE RT-CODE (output)
 !**         PLEVS: LIST OF PRESSURE LEVELS OF THE RT-CODE (output)
 
@@ -33,19 +30,27 @@
 !     Erik Andersson : 930226 - Put regression extrapolation back as an option
 !     Roger Saunders : 961021 - Modified call to RTTVI                         
 !     Erik Andersson : 970220 - F90, simplify.
-
+!     Roger Saunders : 970811 - Removed emissivity for RTOVS data+1 temp
+!                               changed in TMINRT
+!     Roger Saunders : 970811 - Removed emissivity for RTOVS data+1 temp
+!                               changed in TMINRT
+!     Erik Andersson : 971125 - Introduce OZONE climatology.
+!     Rose Munro     : 971126 - Remove calls to RTTVI - use SUADVAR
 !     ------------------------------------------------------------------
 
       USE YOMDIMO  , ONLY : NLSAT
       USE YOMLUN   , ONLY : NULERR
+      USE YOMCST   , ONLY : RMO3     ,RMD
       USE YOMTVRAD , ONLY : TMINRT   ,TMAXRT   ,QMINRT   ,NJPPF    ,
-     &            EMIS     ,RCLAMT   ,RCLPRES  ,OZON
+     &                      O3CLRT   ,MSATDIM  ,MSUBDIM  ,
+     &                      MNSERIES ,MNSATID  ,MNSUBTYPE,
+     &                      MKSERIES ,MKSATID  ,MKSUBTYPE
 
-      IMPLICIT LOGICAL (L)
-
+      IMPLICIT NONE
 
       REAL PLEVS(NLSAT)
-      INTEGER KIDSAT(KNSAT)
+      INTEGER, INTENT(OUT) :: KLEV
+      INTEGER IERR
 
 !*     1.  Check number of levels
 
@@ -71,7 +76,7 @@
      & 259.,264.,272.,279.,283.,288.,290.,296.,299.,304.,306.,312.,
      & 317.,320.,322.,350./)
       TMINRT=(/
-     & 187.,200.,193.,178.,179.,179.,178.,178.,178.,176.,172.,172.,
+     & 187.,190.,193.,178.,179.,179.,178.,178.,178.,176.,172.,172.,
      & 168.,168.,168.,170.,172.,173.,171.,168.,173.,175.,175.,182.,
      & 185.,187.,193.,195.,198.,202.,204.,209.,212.,215.,217.,220.,
      & 221.,217.,216.,150./)
@@ -80,25 +85,32 @@
      &               ,-6.0,-4.3,-4.1,-4.0,-3.9
      &               ,-2.8,-2.5,-2.5,-2.5,-2.5/)
 
-!*     3.  OPEN AND READ SATELLITE TRANSMITTANCE FILES
+! -- OZONE climatology for RT-model. Given in ppmv (R.Saunders).
+      O3CLRT=(/
+     & 0.003000,0.003000,0.003000,0.003000
+     &,0.003000,0.003000,0.003000,0.003000
+     &,0.003000,0.003000,0.003000,0.003000
+     &,0.003000,0.003000,0.003000,0.003000
+     &,0.003000,0.003000,0.003000,0.003000
+     &,0.003000,0.003000,0.003125,0.007407
+     &,0.014468,0.025000,0.081000,0.112000
+     &,0.199000,0.298000,0.477000,0.949000
+     &,1.208000,1.438000,1.561000,2.503000
+     &,3.142000,3.837000,4.131000,4.545000/)
 
-      IERR=0
-      CALL RTTVI(IERR,KIDSAT,KNSAT,1,1,NJPPF)
-      IF(IERR.NE.0) THEN
-        WRITE(NULERR,'('' RTSETUP: RTTVI ERROR  '',I6)') IERR
-        CALL ABOR1('RTSETUP: RTTVI ERROR  ')
-      ENDIF
+! -- Convert ozone ppmv to kg/kg.
+      O3CLRT(:)=O3CLRT(:)*1.E-6*(RMO3/RMD)
 
-!*     4.  RETURN RT PRESSURE INFORMATION
+!*     3.  RETURN RT PRESSURE INFORMATION
 
       KLEV=NLSAT
 
-!*     5.  SET UP CLOUD AND EMISSIVITY PARAMETERS
+!*     4.  LOAD RT COEFFICIENTS
 
-      EMIS    = 1.0
-      RCLAMT  = 0.0
-      RCLPRES = 500.0
-      OZON    = 347.0
+      IERR = 0
+      CALL RTTVI(IERR,NJPPF,MNSERIES,MNSATID,MNSUBTYPE,
+     *MKSERIES,MKSATID,MKSUBTYPE,MNSERIES,MSATDIM,MSUBDIM)
+      IF (IERR /= 0) CALL ABOR1('RTSETUP: RTTVI PROBLEM')
 
       RETURN
       END SUBROUTINE RTSETUP

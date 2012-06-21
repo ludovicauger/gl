@@ -1,0 +1,127 @@
+      SUBROUTINE PRETC(KDIM1,KDIM2,KOBS,KPOS,KABNOB,PDEP,KCOUNT,LDTC)
+
+!**** SUBROUTINE PRETC - CHECK IF DATA TO BE USED WITH TIME CORR.
+
+!          HEIKKI JARVINEN and ERIK ANDERSSON,   ECMWF  2/OCT/1997
+
+!*    PURPOSE
+!     -------
+
+!       CHECK IF DATA ARE ON THE LIST OF STATIONS TO BE TREATED WITH
+!     TIME CORRELATION. IF SO, SAVE NORMALIZED DEPARTURE, AND SET 
+!     A SWITCH TO INDICATE THAT THE JO-CALCULATION SHOULD BE DEFERRED
+!     TO A LATER STAGE, WHEN ALL OBS SET AND ALL TIME SLOTS HAVE BEEN
+!     PROCESSED (I.E. LATER ON IN COMTC, CALLED FROM TASKOB).
+
+!**   INTERFACE
+!     ---------
+
+!     ***CALL PRETC(KDIM1,KDIM2,KPOS,KABNOB,PDEP,KCOUNT,LDTC)
+!        WHERE KDIM1  : FIRST DIMENSION
+!              KDIM2  : SECOND DIMENSION
+!              KOBS   : A GIVEN OBSERVATION
+!              KPOS   : DATUM POSITION
+!              KABNOB : ABSOLUTE OBS. NUMBER
+!              PDEP   : NORMALIZED OBS. DEPARTURE
+!              KCOUNT : NO. OF DEPARTURES
+!              LDTC   : SWITCH TO INDICATE TIME CORRELATION
+
+!        PRETC IS CALLED BY SURFACEO and SURFACTL
+
+!**   EXTERNALS
+!     ---------
+
+!*    METHOD
+!     ------
+
+!**   MODIFICATIONS
+!     -------------
+
+!     ------------------------------------------------------------------
+
+
+      USE YOMDIMO  , ONLY : NACTIM
+      USE YOMCT0   , ONLY : NCONF
+      USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
+      USE YOMCMHDR , ONLY : NCMONM
+      USE YOMCMBDY , ONLY : NCMPPP
+      USE YOMLUN   , ONLY : NULERR   ,NULOUT
+      USE YOMCOSJO , ONLY : NTCOBS_L ,NTCABN_L ,NTCONM_L ,NTCOPT_L,
+     &            NTCDPT_L ,RTCNDP   ,LTC      ,NTCIXG_L
+      USE YOMMP    , ONLY : MYPROC
+
+      IMPLICIT NONE
+
+#include "fcobs.h"
+      INTEGER, INTENT(IN)                         :: KDIM1,KDIM2
+      INTEGER, INTENT(IN)                         :: KOBS,KABNOB
+      INTEGER, INTENT(IN), DIMENSION(KDIM1,KDIM2) :: KPOS
+      REAL,    INTENT(IN), DIMENSION(KDIM2)       :: PDEP
+      INTEGER, INTENT(IN), DIMENSION(KDIM1)       :: KCOUNT
+      LOGICAL, INTENT(OUT)                        :: LDTC
+
+! LOCAL SCALARS
+      INTEGER ICOUNT,IABNOB,ICURPO,ICMONM,IXG
+     &       ,JC_L
+
+!*
+!     ------------------------------------------------------------------
+
+!*       1.       COLLECT NORMALIZED DEPARTURES FROM LOCAL CMA
+!                 --------------------------------------------
+
+!*          1.0   IN SCREENING AND 3D-VAR, DO NOTHING
+
+      LDTC=NCONF/100.EQ.1 .AND. NACTIM.GT.1 .AND. LTC
+      IF(.NOT.LDTC) RETURN
+
+!*          1.1   IT IS ASSUMED THAT THERE IS JUST ONE PS/Z DATUM
+!                 PER REPORT
+
+
+      ICOUNT=KCOUNT(KOBS)
+      IF(ICOUNT.NE.1) THEN
+        WRITE(NULERR,*) ' PRETC NOT DESIGNED FOR MORE THAN ONE DATUM'
+     &                 ,' KCOUNT= ',ICOUNT
+        CALL ABOR1('PRETC: ICOUNT .NE. 1')
+      ENDIF
+
+!*          1.2   CHECK IF THIS OBSERVATION IS ON THE LIST OF
+!                 TIME CORRLEATED OBS. IF SO, SET LDTC.
+
+      IABNOB = KABNOB
+      ICURPO = MOBPNT(IABNOB)
+      ICMONM = INTREA(ROBSAR(ICURPO+NCMONM))
+
+      DO JC_L=1,NTCOBS_L
+        IF(ICMONM.EQ.NTCONM_L(JC_L)) EXIT
+      ENDDO
+      LDTC=JC_L.LE.NTCOBS_L
+!EA   write(nulout,*) ' pretc: ',myproc
+!EA  S     ,IABNOB,ICURPO,ICMONM,LDTC,JC_L,NTCOBS_L
+
+!*          1.3   FOR TIME CORRLEATED OBS. THE JO-CALCULATION
+!                 WILL BE DEFERRED TO LATER. FOR NOW, SAVE
+!                 NORMALIZED DEPARTURE.
+
+      IF(LDTC) THEN
+        IXG=NTCIXG_L(JC_L)
+        RTCNDP(IXG)=PDEP(ICOUNT)
+        IF(IABNOB.NE.NTCABN_L(JC_L)) THEN
+          WRITE(NULERR,*) ' WRONG IABNOB: ',IABNOB,NTCABN_L(JC_L),JC_L
+          CALL ABOR1('PRETC: IABNOB ERROR')
+        ENDIF
+        IF(ICURPO.NE.NTCOPT_L(JC_L)) THEN
+          WRITE(NULERR,*) ' WRONG ICURPO: ',ICURPO,NTCOPT_L(JC_L),JC_L
+          CALL ABOR1('PRETC: ICURPO ERROR')
+        ENDIF
+        IF(KPOS(KOBS,ICOUNT).NE.NTCDPT_L(JC_L)) THEN
+          WRITE(NULERR,*) ' WRONG KPOS: ',KPOS,NTCDPT_L(JC_L),JC_L
+          CALL ABOR1('PRETC: KPOS ERROR')
+        ENDIF
+      ENDIF
+
+!*          2.    RETURN
+
+      RETURN
+      END SUBROUTINE PRETC

@@ -52,7 +52,7 @@
 !                       -------------------------------------------
 
 
-!*          7.1         HIGH RESOLUTION TOVS (SUBTYPES:0,51,53)
+!*          7.1         HIGH RESOLUTION TOVS (SUBTYPES:0,51,53,54)
 
       CALL SETBSSHI(KOUT)
 

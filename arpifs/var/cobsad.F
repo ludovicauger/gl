@@ -1,5 +1,6 @@
-      SUBROUTINE COBSAD(KGL1,KGL2,KSTART,KPROF,KSTGLO,PB1
-     &                 ,PGM,PUT,PVT,PTT,PQT,PSPT)
+      SUBROUTINE COBSAD(KGL1,KGL2,KSTART,KPROF,KSTGLO,PB1,PGM
+     &                 ,PUT,PVT,PTT,PQT,PO3T,PSPT
+     &                 ,PLT,PIT,PAT)
 
 !**** *COBSAD* - PREPARATION FOR HORIZONTAL INTERPOLATION AT OBS. POINTS
 
@@ -15,6 +16,7 @@
 !        PVT       : meridional
 !        PTT       : temperature
 !        PQT       : humidity
+!        PO3T      : humidity
 !        PSPT      : surface pressure
 
 !     Author.
@@ -24,15 +26,18 @@
 !     Modifications.
 !     --------------
 !        Original   : 92-03-31
-!        F.Bouttier : 92-12-01 Securities for small models
-!        V.Casse    : 93-05    cleaning and use of GT1 and GPP for CANAR
-!        M.Hamrud   : 95-03-01 (F90 re-write)
-!        V.Casse    : 96-12    interpolation in the model geometry
-!        L. Isaksen : 96-02-20 Adapted for Message Passing
+!     F.Bouttier  92-12-01 : Securities for small models
+!     V.Casse     93-05    : cleaning and use of GT1 and GPP for CANAR
+!     M.Hamrud    95-03-01 : (F90 re-write)
+!     V.Casse     96-12    : interpolation in the model geometry
+!     L. Isaksen  96-02-20 : Adapted for Message Passing
+!     E.Andersson 97-11-17 : Introduce CIW and O3
+!     E.Holm      98-01-05 : Include logical switch LSPO3 for ozone
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,
-     &            NFTHER   ,NPROMA
+     &            NFTHER   ,NPROMA   ,
+     &            LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA
       USE YOMDPHY  , ONLY : NGP      ,NVRADF
       USE YOMCT0   , ONLY : NCONF    ,LMLTSK   ,LRPOLE   ,LOBSC1   ,
      &            LRPLANE  ,LMESSP
@@ -42,18 +47,14 @@
      &            NCIEND   ,NBFPOB1  ,NLATPBF  ,NLOCKOB1 ,NOBB1    ,
      &            NFLDOBB1 ,NOBB1EV
       USE YOMGEM   , ONLY : NLOEN
-      USE PTRGPD   , ONLY : MVRCLFR  ,MVRCLLW
 
       IMPLICIT LOGICAL (L)
 
-
-      REAL PGNORDL(NPROMA),PGNORDM(NPROMA)
-      REAL PGM(NPROMA),POROG(NPROMA),PRCORI(NPROMA)
+      REAL PGM(NPROMA)
       REAL PB1(NPROMA,NFLDOBB1,NOBB1)
-      REAL PUT(NPROMA,NFLEVG),PVT(NPROMA,NFLEVG)
-      REAL PTT(NPROMA,NFLEVG),PQT(NPROMA,NFLEVG)
       REAL PSPT(NPROMA)
-
+      REAL, DIMENSION(NPROMA,NFLEVG) ::
+     &      PUT,PVT,PTT,PQT,PO3T,PLT,PIT,PAT
 
       REAL ZPARITY(NFLDOBB1), ZGM(NPROMA), ZGP(NPROMA,NGP)
 
@@ -103,9 +104,11 @@
       IOBB1T  = IOBB1V   +NFLEVG
       IOBB1Q  = IOBB1T   +NFLEVG
       IOBB1SP = IOBB1Q   +NFLEVG
-      IOBB1CLW= IOBB1SP  +1
-      IOBB1CC = IOBB1CLW +NFLEVG
-!      IOBB1TS = IOBB1CC  +NFLEVG
+      IOBB1O3 = IOBB1SP  +1
+      IOBB1CLW= IOBB1O3  +NFLEVG
+      IOBB1CIW= IOBB1CLW +NFLEVG
+      IOBB1CC = IOBB1CIW +NFLEVG
+!      IOBB1TS = IOBB1SP  +1
 !      IOBB1WS = IOBB1TS  +1
 !      IOBB1SN = IOBB1WS  +1
 !      IOBB1Z0 = IOBB1SN  +1
@@ -188,28 +191,37 @@
 !              WC and CC : if exist
 
       DO JLEV = 1 , NFLEVG
-        ILEVU = IOBB1U+JLEV-1
-        ILEVV = IOBB1V+JLEV-1
-        ILEVT = IOBB1T+JLEV-1
-        ILEVQ = IOBB1Q+JLEV-1
-        ILEVCLW = IOBB1CLW+JLEV-1
-        ILEVCC  = IOBB1CC +JLEV-1
+        ILEVU   = IOBB1U  + JLEV-1
+        ILEVV   = IOBB1V  + JLEV-1
+        ILEVT   = IOBB1T  + JLEV-1
+        ILEVQ   = IOBB1Q  + JLEV-1
+        ILEVO3  = IOBB1O3 + JLEV-1
+        ILEVCLW = IOBB1CLW+ JLEV-1
+        ILEVCIW = IOBB1CIW+ JLEV-1
+        ILEVCC  = IOBB1CC + JLEV-1
         DO JROF = IST , IEND
           PUT(JROF,JLEV) = PUT(JROF,JLEV)
      &                   + PB1(JROF,ILEVU,IB1) * ZGM(JROF)
           PVT(JROF,JLEV) = PVT(JROF,JLEV)
      &                   + PB1(JROF,ILEVV,IB1) * ZGM(JROF)
-          IF (NFTHER.NE.0) THEN
-            PTT(JROF,JLEV) = PTT(JROF,JLEV) + PB1(JROF,ILEVT,IB1)
-            PQT(JROF,JLEV) = PQT(JROF,JLEV) + PB1(JROF,ILEVQ,IB1)
-          ENDIF
-          IF (NCONF.EQ.1 .AND. LOBSC1 .AND. NTSLOTNO.GT.1 .AND.
-     &        LEPHYS .AND. NVRADF.GE.6) THEN
-            ZGP(JROF,MVRCLFR+JLEV-1) = ZGP(JROF,MVRCLFR+JLEV-1)
-     &       + PB1(JROF,ILEVCC ,IB1)
-            ZGP(JROF,MVRCLLW+JLEV-1) = ZGP(JROF,MVRCLLW+JLEV-1)
-     &       + PB1(JROF,ILEVCLW,IB1)
-          ENDIF
+
+          IF(NFTHER.NE.0) PTT(JROF,JLEV) =
+     &                    PTT(JROF,JLEV) + PB1(JROF,ILEVT,IB1)
+
+          IF(LSPQ) PQT(JROF,JLEV) =
+     &             PQT(JROF,JLEV) + PB1(JROF,ILEVQ,IB1)
+
+          IF(LSPO3) PO3T(JROF,JLEV) =
+     &              PO3T(JROF,JLEV) + PB1(JROF,ILEVO3,IB1)
+
+          IF(LSPL) PLT(JROF,JLEV) =
+     &             PLT(JROF,JLEV) + PB1(JROF,ILEVCLW,IB1)
+
+          IF(LSPI) PIT(JROF,JLEV) =
+     &             PIT(JROF,JLEV) + PB1(JROF,ILEVCIW,IB1)
+
+          IF(LSPA) PAT(JROF,JLEV) =
+     &             PAT(JROF,JLEV) + PB1(JROF,ILEVCC ,IB1)
         ENDDO
       ENDDO
 
@@ -245,7 +257,7 @@
 
 !        SIGNAL BUFFER HAS BEEN USED
       IF (.NOT.LMESSP) THEN
-        DO JGL=KGL1,KGL2 
+        DO JGL=KGL1,KGL2
           IPCT=NLATPBF(JGL)
           IDONE=MDONEBUF(IPCT,NBFPOB1,NOBB1,NLOCKOB1,NOBB1EV,
      &                   LMLTSK)

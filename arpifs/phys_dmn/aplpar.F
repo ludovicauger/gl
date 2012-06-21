@@ -579,7 +579,7 @@
      &            LRAYFM   ,LRAYFM15 ,LRRMES   ,LSFHYD   ,LSNV     ,
      &            LSOLV    ,LSTRA    ,LSTRAS   ,LSUCV    ,LSUST    ,
      &            LTHERMO  ,LVDIF    ,LTDRME
-      USE YOERAD   , ONLY : NAER     ,NFLUX    ,NMODE    ,NRAD     ,
+      USE YOERAD   , ONLY : NAER     ,NMODE    ,
      &            NRADFR   ,NRPROMA
       USE YOMRAD15 , ONLY : NAER15   ,NFLUX15  ,NMODE15  ,NRAD15   ,
      &            NRADFR15 ,NRPROMA15
@@ -1388,9 +1388,9 @@
             IF (LRAYFM) THEN
               ZCARDI=RCARDI
               IRPROMA=NRPROMA
-              IFLUX=NFLUX
+              IFLUX=1
               IMODE=NMODE
-              IRAD=NRAD
+              IRAD=1
             ELSEIF (LRAYFM15) THEN
               ZCARDI=RCARDI15
               IRPROMA=NRPROMA15

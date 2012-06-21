@@ -1,6 +1,4 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
+!OPTIONS XOPT(HSFUN)
       SUBROUTINE RADACT ( KIDIA , KFDIA , KLON , KTDIA , KLEV
      &                  , KRINT , KDLON , KSHIFT, KCF
      &                  , PAPRS , PSIN  , PCLON, PSLON , PTH
@@ -56,7 +54,6 @@
      &            RCVOBGA  ,RCSTBGA  ,RCTRPT   ,RAESC    ,RAESS    ,
      &            RAELC    ,RAELS    ,RAEUC    ,RAEUS    ,RAEDC    ,
      &            RAEDS
-      USE YOMCST   , ONLY : R
       USE YOEOZOC  , ONLY : COZQC    ,COZQS    ,COZHC    ,COZHS
 
       IMPLICIT LOGICAL (L)
@@ -86,6 +83,7 @@
       REAL ZAEQUN(KDLON),ZAEQUO(KDLON),ZAEQDN(KDLON),ZAEQDO(KDLON)
       REAL ZAETRN(KDLON),ZAETRO(KDLON)
       REAL ZAES  (KDLON),ZAEL  (KDLON),ZAEU  (KDLON),ZAED  (KDLON)
+      REAL ZGRTH (KDLON)
 
 !     ------------------------------------------------------------------
 
@@ -277,13 +275,26 @@
       ENDDO
       DO JK=1,KLEV
         IL=KSHIFT
+        IF (KCF.EQ.0) THEN
+          DO JL=KIDIA,KFDIA,KRINT
+            IL=IL+1
+            ZGRTH(IL)= PTH(JL,JK)/PTH(JL,JK+1)
+          END DO
+        ELSEIF (KCF.EQ.1) THEN
+          DO JL=KIDIA,KFDIA,KRINT
+            IL=IL+1
+            ZGRTH(IL)= PTH(IL,JK)/PTH(IL,JK+1)
+          END DO
+        ENDIF
+        
+        IL=KSHIFT
         DO JL=KIDIA,KFDIA,KRINT
           IL=IL+1
-          IF (KCF.EQ.0) THEN
-            ZGRTH= PTH(JL,JK)/PTH(JL,JK+1)
-          ELSEIF (KCF.EQ.1) THEN
-            ZGRTH= PTH(IL,JK)/PTH(IL,JK+1)
-          ENDIF
+!          IF (KCF.EQ.0) THEN
+!            ZGRTH= PTH(JL,JK)/PTH(JL,JK+1)
+!          ELSEIF (KCF.EQ.1) THEN
+!            ZGRTH= PTH(IL,JK)/PTH(IL,JK+1)
+!          ENDIF
           ZDPN(IL)=PAPRS (JL,JK+1)
           ZCPHN3=PAPRS (JL,JK+1)**3
           ZSDPN3=SQRT  (ZCPHN3)
@@ -294,7 +305,7 @@
 !         ZAETRN(IL)=
 !                ZAETRO(IL)*(MIN(1.,PTH(JL,JK)/PTH(JL,JK+1)))**RCTRPT
           ZAETRN(IL)=
-     &           ZAETRO(IL)*(MIN(1.,     ZGRTH             ))**RCTRPT
+     &           ZAETRO(IL)*(MIN(1.,     ZGRTH(IL)         ))**RCTRPT
           ZAETR=SQRT  (ZAETRN(IL)*ZAETRO(IL))
           ZQOFN(IL)=ZOZQ(IL)*ZSDPN3/(ZSDPN3+ZOZH(IL))
           ZDPNMO    =ZDPN(IL)-ZDPO(IL)

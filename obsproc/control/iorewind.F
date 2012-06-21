@@ -38,7 +38,8 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NFILETYP
+      USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NFILETYP,
+     &                      lnewcmaio, lnewbufrio
 
 #include "implic.h"
       CHARACTER*(*)
@@ -105,7 +106,11 @@
 
         ELSE
           IRET = 0
-          CALL PBSEEK(KUNIT,0,0,IRET)
+          if (lnewcmaio) then
+             CALL cma_rewind(KUNIT,IRET)
+          else
+             CALL PBSEEK(KUNIT,0,0,IRET)
+          endif
           IF(IRET.NE.0)                      THEN
             WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREWIND'')')  
             WRITE(NOUT,'('' COULD NOT REPOSITION THE FILE'')')

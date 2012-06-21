@@ -1,6 +1,7 @@
       MODULE PTRSPOR
 
       IMPLICIT NONE
+      SAVE
 
 
 !      REAL XRNM(NSEFRE)

@@ -43,6 +43,7 @@
      &            NCD1NSM  ,NCD1NT   ,NCD1NPA  ,NCD1SC   ,NCD1NRR  ,
      &            NCD1AL
       USE YOMIOD   , ONLY : NOUT
+      USE distio   , only : get_next_unit
 
 #include "implic.h"
       CHARACTER*14
@@ -60,18 +61,21 @@
 
 !-----------------------------------------------------------------------
 
-#ifndef F90
-      WRITE(NOUT,'(''0ERROR IN OBSBOXES'')')
-      WRITE(NOUT,'('' THIS ROUTINE SHOULD HAVE NEVER BEEN CALLED'',
-     &             '' IN A NON-FORTRAN-90 VERSION'')')
-      CALL ENDRUN
-#else
+! Commented out by Sami Saarinen, 20/11/97 as it's a useless bit of code
+
+!      WRITE(NOUT,'(''0ERROR IN OBSBOXES'')')
+!      WRITE(NOUT,'('' THIS ROUTINE SHOULD HAVE NEVER BEEN CALLED'',
+!     &             '' IN A NON-FORTRAN-90 VERSION'')')
+!      CALL ENDRUN
+
 !*
 
 !        1.             PRESET/INITIALISE
 !                       -----------------
 
-      ifs_iounit  = 93
+!     ifs_iounit  = 93
+      call GET_NEXT_UNIT(ifs_iounit)
+
       filename(1) = 'IFS_FILE'
       write(NOUT,*)
      &     'Opening IFS communication file="'//
@@ -243,7 +247,7 @@
 !                       ----------
 
       close(ifs_iounit)
-#endif
+
 !*
 !-----------------------------------------------------------------------
 

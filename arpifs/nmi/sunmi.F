@@ -358,8 +358,22 @@
         LJCNMI = .FALSE.
         LJCNMTL= .FALSE.
         LNPROJ = .FALSE.
+        LNMIDB = .FALSE.
+        LEXTIDE= .FALSE.
         NITNMI = 0
         NVMOD = 0
+
+        WRITE(UNIT=NULOUT,FMT='(/,
+     &     '' YOMNMIA VARIABLES MODIFIED BY SUNMI'')')
+ 
+        WRITE(UNIT=NULOUT,FMT=
+     &   '('' LNOINI='',L2,'' LCONMO='',L2,'' LCOIMP='',L2,
+     &   '' LCOTYGR='',L2,'' LCOTYDB='',L2,'' LCOTYTD='',L2,
+     &   '' LNMIRQ='',L2,'' LJCNMI='',L2,'' LJCNMTL='',L2,
+     &   '' LNPROJ='',L2,'' NITNMI='',I4,'' NVMOD'',I6)')
+     &   LNOINI,LCONMO,LCOIMP,LCOTYGR,LCOTYDB,LCOTYTD,LNMIRQ,LJCNMI,
+     &   LJCNMTL,LNPROJ,NITNMI,NVMOD
+
         RETURN
       ELSE
         IF (NEINI.EQ.3.OR.NEINI.EQ.4) THEN

@@ -1,10 +1,9 @@
-      SUBROUTINE DISSPEC(KNUM,KIND,KLEV,KSPEC2,PSPEC,LDREADBL)
+      SUBROUTINE DISSPEC(KASPIO,KNUM,KIND,KLEV,KSPEC2,PSPEC,LDREADBL)
 
 
       USE YOMLUN   , ONLY : NULOUT
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETB   ,NPTRLL   ,
      &            NBSETLEV ,NBSETSP
-      USE YOMOP    , ONLY : NASPIO
       USE YOMMPG   , ONLY : NPOSSP
       USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2   ,NS3D     ,NS2D
       USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPRINTLEV
@@ -25,6 +24,7 @@
 
 !        Explicit arguments :
 !        --------------------
+!           - KASPIO(INPUT) : IO processor involved
 !           - KNUM (INPUT) : ARPEGE file number
 !           - KIND (INPUT) : 0 -> SEND
 !                            1 -> RECV
@@ -95,7 +95,7 @@
 
         IF (IBSET.EQ.MYSETB) THEN
           IF (NSPEC2.GT.0) THEN
-            ISND=NASPIO(1,KNUM)
+            ISND=KASPIO
             ITAG=MTAGDISTSP+(IPARAM*NFLEVG+ILEVEL)*NPROC+MYPROC
             IF((NPROC.GT.1).AND.(NPRCIDS(ISND).NE.MYPROC)) THEN
               CALL MPE_RECV(PSPEC,NSPEC2,MREALT,NPRCIDS(ISND),ITAG,0,0,

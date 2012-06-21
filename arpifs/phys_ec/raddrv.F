@@ -6,17 +6,16 @@
       USE YOMDIM   , ONLY : NDGSA    ,NDGENL   ,NFLEVG   ,NPROMA   ,
      &            LGPO3
       USE YOMCT0   , ONLY : LIOGPP   ,LMESSP
-      USE YOMCST   , ONLY : R
       USE YOMGEM   , ONLY : NLOEN    ,NGPTOT
       USE YOERDI   , ONLY : RCARDI
       USE YOMIOS   , ONLY : NIOGPP   ,NPCKFGP  ,NEXPBGP
       USE YOMSC2   , ONLY : NSTABUF  ,NDIST    ,NDIEND   ,NCIST    ,
      &            NCIEND   ,NBFPSL2  ,NLATPBF  ,NSLB2
       USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
-      USE YOERAD   , ONLY : NFLUX    ,NMODE    ,NRAD     ,NRPROMA  ,
-     &            LEPO3RA
+      USE YOERAD   , ONLY : NMODE    ,NRPROMA  ,NTSW     ,LEPO3RA
       USE YOMDPHY  , ONLY : NGP
       USE YOMPRAD  , ONLY : NRIMAX   ,NRIMAXT  ,NRIMAXLT
+      USE YOMOZODM , ONLY : TOZ2DDM  ,TOZ3DBDM
       USE PTRSLB2  , ONLY : MSLB2T9  ,MSLB2Q9  ,MSLB2O39
       USE PTRGP9   , ONLY : MTRENU9
       USE PTRGPD   , ONLY : MVFITM   ,MVREMTD  ,MVREMTU  ,MVRTRSW
@@ -52,7 +51,7 @@
 
 !     Externals.
 !     ----------
-!        Called by SCAN2MSM and SCAN2MDM.
+!        Called by SCAN2M and SCAN2MDM.
 
 !     Reference.
 !     ----------
@@ -66,11 +65,11 @@
 !     --------------
 !      Original : 94-12-5
 !      95-08, Ph. Dandin: Ozone and aerosols for FMR (Meteo-France) 
+!      96-06-07 JJ Morcrette: Surf. LW and SW radiative properties
 !      96-08, Ph. Dandin: I*DIA added for RADDIAG
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
-
 
       REAL PWORK(KWORK)
       REAL PGPIN(NPROMA,KFLDS,KBLOCKS)
@@ -106,13 +105,13 @@
 
 ! - 1D (GEOGRAPHICAL DISTRIBUTION) .
 
-! ZALBD      : DIFFUSE ALBEDO IN THE 2 SW INTERVALS
-! ZALBP      : PARALLEL ALBEDO IN THE 2 SW INTERVALS
+! ZALBD      : DIFFUSE ALBEDO IN THE NTSW SW INTERVALS
+! ZALBP      : PARALLEL ALBEDO IN THE NTSW SW INTERVALS
 
-      REAL ZALBD (NPROMA,2)
-      REAL ZALBP (NPROMA,2)
-      REAL ZALBDT(KGPTOT,2)
-      REAL ZALBPT(KGPTOT,2)
+      REAL ZALBD (NPROMA,NTSW)
+      REAL ZALBP (NPROMA,NTSW)
+      REAL ZALBDT(KGPTOT,NTSW)
+      REAL ZALBPT(KGPTOT,NTSW)
 
 
 ! - 2D (1:KLEV) .
@@ -120,23 +119,29 @@
 ! ZNEB       : FRACTIONAL CLOUDINESS FOR RADIATION.
 ! ZQICE      : SPECIFIC HUMIDITY OF SOLID WATER FOR RADIATION.
 ! ZQLI       : SPECIFIC HUMIDITY OF LIQUID WATER FOR RADIATION.
+! ZQRAI      : SPECIFIC HUMIDITY OF RAIN WATER FOR RADIATION.
+! ZRAIT      : RAIN RATE FOR RADIATION.
 ! ZQSAT      : SPECIFIC HUMIDITY AT SATURATION.
-      REAL ZNEB  (NPROMA,NFLEVG),ZQLI  (NPROMA,NFLEVG),
-     &     ZQSAT (NPROMA,NFLEVG),ZQICE (NPROMA,NFLEVG)
-      REAL ZNEBT (KGPTOT,NFLEVG),ZQLIT (KGPTOT,NFLEVG),
-     &     ZQSATT(KGPTOT,NFLEVG),ZQICET(KGPTOT,NFLEVG)
+      REAL ZNEB  (NPROMA,NFLEVG),ZQLI  (NPROMA,NFLEVG)
+     &  ,  ZQSAT (NPROMA,NFLEVG),ZQICE (NPROMA,NFLEVG)
+     &  ,  ZQRAI (NPROMA,NFLEVG),ZRAIT (NPROMA,NFLEVG)
+      REAL ZNEBT (KGPTOT,NFLEVG),ZQLIT (KGPTOT,NFLEVG)
+     &  ,  ZQSATT(KGPTOT,NFLEVG),ZQICET(KGPTOT,NFLEVG)
+     &  ,  ZQRAIT(KGPTOT,NFLEVG),ZRAITT(KGPTOT,NFLEVG)
 
 ! - 1D (DIAGNOSTIC) .
 
-! ZEMIS      : MODEL SURFACE LONGWAVE EMISSIVITY.
+! ZEMIR      : MODEL SURFACE LONGWAVE EMISSIVITY OUTSIDE LW WINDOW. 
+! ZEMIW      : MODEL SURFACE LONGWAVE WINDOW EMISSIVITY.
+! ZEMIT      : MODEL SURFACE LONGWAVE TOTAL EMISSIVITY.
 ! ZCCC       : CONVECTIVE CLOUD COVER
 ! ZLCC       : LOW CLOUD COVER
 ! ZMCC       : MEDIUM CLOUD COVER
 ! ZHCC       : HIGH CLOUD COVER
 ! ZTCC       : TOTAL CLOUD COVER
 
-      REAL ZEMIS (NPROMA)
-      REAL ZEMIST(KGPTOT)
+      REAL ZEMIR (NPROMA),ZEMIW (NPROMA),ZEMIT (NPROMA)
+      REAL ZEMIRT(KGPTOT),ZEMIWT(KGPTOT),ZEMITT(KGPTOT)
 
       REAL ZTCC (NPROMA), ZCCC (NPROMA), ZLCC (NPROMA),
      &     ZMCC (NPROMA), ZHCC (NPROMA)
@@ -217,6 +222,8 @@
 
 !  Initialisation
 
+!      print *,' Enter RADDRV '
+
       DO JLEV=1,NFLEVG
         DO JLON=1,NPROMA
           ZQO3(JLON,JLEV) = 0.
@@ -230,7 +237,6 @@
         ENDDO
       ENDDO  
 
-      ISTART=1
       IF (LMESSP) THEN
         IGPTOT=NGPTOT
       ELSE
@@ -251,30 +257,37 @@
           IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
           IGL1=0
           IGL2=0
-          CALL RADCFG(IST,IEND,IGL1,IGL2,KWORK,KPROC
-     &     ,ISTART ,JSTGLO ,IPCT ,KFLDS, KBLOCKS
+!      print *,' RADDRV just before RADCFG LMESSP '
+          CALL RADCFG(IST    ,IEND   ,IGL1 ,IGL2 , KPROC
+     &     ,JSTGLO ,IPCT ,KFLDS, KBLOCKS
      &     ,LLLAND
-     &     ,PWORK,ZGP,PGPIN(1,1,IBLOCK)
+     &     ,ZGP    ,PGPIN(1,1,IBLOCK)
      &     ,ZALBD  ,ZALBP  ,ZPRE9  ,ZPRE9F ,ZNEB
-     &     ,ZCCC   ,ZHCC   ,ZLCC   ,ZMCC  ,ZTCC
-     &     ,PGELAM(JSTGLO) ,PGECLO(JSTGLO) ,PGESLO(JSTGLO)
-     &     ,ZDELP9 ,ZEMIS  ,PGEMU(JSTGLO)  ,ZMU0M ,ZQSAT
-     &     ,ZQICE  ,ZQLI )
+     &     ,ZCCC   ,ZHCC   ,ZLCC   ,ZMCC   ,ZTCC
+     &     ,PGELAM(JSTGLO)
+     &     ,ZDELP9 ,ZEMIR  ,ZEMIW ,ZEMIT
+     &     ,PGEMU(JSTGLO)  ,ZMU0M ,ZQSAT
+     &     ,ZQICE  ,ZQLI   ,ZQRAI ,ZRAIT
+     &     )
           DO JL=IST,IEND
             LLLANDT (JSTGLO+JL-1)  =LLLAND(JL)
-            ZALBDT  (JSTGLO+JL-1,1)=ZALBD (JL,1)
-            ZALBDT  (JSTGLO+JL-1,2)=ZALBD (JL,2)
-            ZALBPT  (JSTGLO+JL-1,1)=ZALBP (JL,1)
-            ZALBPT  (JSTGLO+JL-1,2)=ZALBP (JL,2)
             ZCCCT   (JSTGLO+JL-1)  =ZCCC  (JL)
             ZHCCT   (JSTGLO+JL-1)  =ZHCC  (JL)
             ZLCCT   (JSTGLO+JL-1)  =ZLCC  (JL)
             ZMCCT   (JSTGLO+JL-1)  =ZMCC  (JL)
             ZTCCT   (JSTGLO+JL-1)  =ZTCC  (JL)
-            ZEMIST  (JSTGLO+JL-1)  =ZEMIS (JL)
+            ZEMIRT  (JSTGLO+JL-1)  =ZEMIR (JL)
+            ZEMIWT  (JSTGLO+JL-1)  =ZEMIW (JL)
+            ZEMITT  (JSTGLO+JL-1)  =ZEMIT (JL)
             ZMU0MT  (JSTGLO+JL-1)  =ZMU0M (JL)
             ZTRENU9T(JSTGLO+JL-1)  =ZGP(JL,MTRENU9)
             ZVFITMT (JSTGLO+JL-1)  =ZGP(JL,MVFITM)
+          ENDDO
+          DO JSW=1,NTSW
+            DO JL=IST,IEND
+              ZALBDT  (JSTGLO+JL-1,JSW)  =ZALBD (JL,JSW)
+              ZALBPT  (JSTGLO+JL-1,JSW)  =ZALBP (JL,JSW)
+            ENDDO
           ENDDO
           DO JK=0,NFLEVG
             DO JL=IST,IEND
@@ -288,6 +301,8 @@
               ZQSATT  (JSTGLO+JL-1,JK)=ZQSAT (JL,JK)
               ZQICET  (JSTGLO+JL-1,JK)=ZQICE (JL,JK)
               ZQLIT   (JSTGLO+JL-1,JK)=ZQLI  (JL,JK)
+              ZQRAIT  (JSTGLO+JL-1,JK)=ZQRAI (JL,JK)
+              ZRAITT  (JSTGLO+JL-1,JK)=ZRAIT (JL,JK)
               Z2Q9T   (JSTGLO+JL-1,JK)=PGPIN(JL,MSLB2Q9+JK-1,IBLOCK)
               Z2T9T   (JSTGLO+JL-1,JK)=PGPIN(JL,MSLB2T9+JK-1,IBLOCK)
               IF(LGPO3.AND.LEPO3RA) THEN
@@ -315,17 +330,19 @@
 
         IST=-999
         IEND=-999
-        ISTART=-999
-        ISTGLO=-999
-        CALL RADCFG(IST,IEND,KGL1,KGL2,KWORK,KPROC
-     &   ,ISTART ,ISTGLO ,IPCT ,KFLDS, KBLOCKS
+        ISTGLO=1
+!      print *,' RADDRV just before RADCFG .NOT.LMESSP '
+        CALL RADCFG(IST    ,IEND   ,KGL1 ,KGL2 , KPROC
+     &   ,ISTGLO ,IPCT ,KFLDS, KBLOCKS
      &   ,LLLAND
-     &   ,PWORK,ZGP,PGPIN
+     &   ,ZGP    ,PGPIN
      &   ,ZALBD  ,ZALBP  ,ZPRE9  ,ZPRE9F ,ZNEB
-     &   ,ZCCC   ,ZHCC   ,ZLCC   ,ZMCC  ,ZTCC
-     &   ,PGELAM ,PGECLO ,PGESLO
-     &   ,ZDELP9 ,ZEMIS  ,PGEMU  ,ZMU0M ,ZQSAT
-     &   ,ZQICE  ,ZQLI )
+     &   ,ZCCC   ,ZHCC   ,ZLCC   ,ZMCC   ,ZTCC
+     &   ,PGELAM
+     &   ,ZDELP9 ,ZEMIR  ,ZEMIW  ,ZEMIT
+     &   ,PGEMU  ,ZMU0M  ,ZQSAT
+     &   ,ZQICE  ,ZQLI   ,ZQRAI  ,ZRAIT 
+     &   )
         IST =NDIST(KGL1)
         IEND=NDIEND(KGL2)
         DO JL=IST,IEND
@@ -354,21 +371,26 @@
         ISPROMA=MAX(NRIMAXT,NRIMAXLT)
         IGL1=1
         IGL2=NDGENL
+!        print *,' RADDRV just before RADINT LMESSP '
         CALL RADINT
-     &    (IST    ,IEND   ,IGL1    ,IGL2   ,NGPTOT
-     &    ,1      ,NFLEVG ,NRPROMA ,ISPROMA,NMODE  ,NFLUX  ,NRAD
+     &    (IST     ,IEND    ,IGL1    ,IGL2    ,NGPTOT
+     &    ,1       ,NFLEVG  ,NRPROMA ,ISPROMA ,NMODE  
      &    ,LLLANDT
-     &    ,ZALBDT ,ZALBPT ,ZPRE9T ,ZPRE9FT ,RCARDI ,ZNEBT
-     &    ,ZQO3   ,ZAER
-     &    ,PGECLO ,PGESLO
-     &    ,ZDELP9T(1,1)   ,ZEMIST  ,PGEMU  ,ZMU0MT ,Z2Q9T
-     &    ,ZQSATT ,ZQICET ,ZQLIT   ,ZVFITMT ,Z2T9T 
-     &    ,Z2O39T
-     &    ,ZTRENU9T       ,PWORK   ,KWORK
+     &    ,ZALBDT  ,ZALBPT  ,ZPRE9T  ,ZPRE9FT ,RCARDI ,ZNEBT
+     &    ,ZQO3    ,ZAER
+     &    ,PGECLO  ,PGESLO
+     &    ,ZDELP9T(1,1)     ,ZEMIRT  ,ZEMIWT  
+     &    ,PGEMU   ,ZMU0MT  ,Z2Q9T
+     &    ,ZQSATT  ,ZQICET  ,ZQLIT   ,ZQRAIT  ,ZRAITT
+     &    ,ZVFITMT ,Z2T9T   ,Z2O39T
+     &    ,ZTRENU9T         ,PWORK   ,KWORK
      &    ,ZVREMTDT,ZVREMTUT,ZVRTRSWT
 ! FLUX OUTPUTS
-     &    ,ZTHT  ,ZCTRSOT,ZCEMTRT,ZTRSODT)
+     &    ,ZEMITT  ,ZTHT    ,ZCTRSOT ,ZCEMTRT ,ZTRSODT
+     &    )
+
       ELSE
+
         IB2=MFINDBUF(IPCT,NBFPSL2,NSLB2)
         ISPROMA=0
         DO JGL=KGL1,KGL2
@@ -376,20 +398,24 @@
         ENDDO
         IST=0
         IEND=0
+
+!        print *,' RADDRV just before RADINT .NOT.LMESSP '
         CALL RADINT
-     &    (IST    ,IEND   ,KGL1    ,KGL2   ,NPROMA
-     &    ,1      ,NFLEVG  ,NRPROMA ,ISPROMA,NMODE  ,NFLUX  ,NRAD
+     &    (IST    ,IEND   ,KGL1    ,KGL2    ,NPROMA
+     &    ,1      ,NFLEVG ,NRPROMA ,ISPROMA ,NMODE 
      &    ,LLLAND 
-     &    ,ZALBD  ,ZALBP  ,ZPRE9  ,ZPRE9F  ,RCARDI ,ZNEB 
+     &    ,ZALBD  ,ZALBP  ,ZPRE9   ,ZPRE9F  ,RCARDI ,ZNEB 
      &    ,ZQO3   ,ZAER
      &    ,PGECLO ,PGESLO
-     &    ,ZDELP9 (1,1)   ,ZEMIS   ,PGEMU  ,ZMU0M  ,PGPIN(1,MSLB2Q9,IB2)
-     &    ,ZQSAT  ,ZQICE  ,ZQLI    ,ZVFITM ,PGPIN(1,MSLB2T9,IB2)
-     &    ,PGPIN(1,MSLB2O39,IB2) 
-     &    ,ZTRENU9,PWORK   ,KWORK
+     &    ,ZDELP9 (1,1)   ,ZEMIR   ,ZEMIW  
+     &    ,PGEMU  ,ZMU0M  ,PGPIN(1,MSLB2Q9,IB2) 
+     &    ,ZQSAT  ,ZQICE  ,ZQLI   ,ZQRAI   ,ZRAIT
+     &    ,ZVFITM ,PGPIN(1,MSLB2T9,IB2)    ,PGPIN(1,MSLB2O39,IB2) 
+     &    ,ZTRENU9        ,PWORK   ,KWORK
      &    ,ZVREMTD,ZVREMTU,ZVRTRSW
 ! FLUX OUTPUTS
-     &    ,ZTH   ,ZCTRSO ,ZCEMTR ,ZTRSOD)
+     &    ,ZEMIT  ,ZTH    ,ZCTRSO  ,ZCEMTR ,ZTRSOD
+     &    )
 
         IF(.NOT.LMESSP) THEN
 !           fill in wrap-round points
@@ -417,7 +443,6 @@
 
 
 
-
 !  PERFORM RADIATION DIAGNOSTICS
 
 
@@ -426,25 +451,32 @@
       IF( LMESSP )THEN
         IGL1=1
         IGL2=NDGENL
+!        print *,' RADDRV just before RADDIAG LMESSP '
         CALL RADDIAG
      &    (IIDIA   ,IFDIA   ,IGL1    ,IGL2    ,NGPTOT  ,NFLEVG
      &    ,LLLANDT
      &    ,ZALBDT  ,ZALBPT  ,ZPRE9T  ,ZPRE9FT ,ZNEBT
-     &    ,ZCCCT   ,ZHCCT   ,ZLCCT   ,ZMCCT ,ZTCCT
-     &    ,ZDELP9T(1,1)     ,ZEMIST  ,PGEMU ,ZMU0MT ,ZVFITMT
-     &    ,Z2T9T   ,ZTRENU9T,ZQICET  ,ZQLIT
+     &    ,ZCCCT   ,ZHCCT   ,ZLCCT   ,ZMCCT   ,ZTCCT
+     &    ,ZDELP9T(1,1)     ,ZEMIRT  ,ZEMIWT  ,ZEMITT
+     &    ,PGEMU   ,ZMU0MT  ,ZVFITMT
+     &    ,Z2T9T   ,ZTRENU9T,ZQICET  ,ZQLIT   ,ZQRAIT, ZRAITT
      &    ,ZVREMTDT,ZVREMTUT,ZVRTRSWT
-     &    ,ZFRTHCT ,ZFRTHT  ,ZFRSOCT ,ZFRSOT ,ZTHT  ,ZCTRSOT ,ZCEMTRT )
+     &    ,ZFRTHCT ,ZFRTHT  ,ZFRSOCT ,ZFRSOT  ,ZTHT  , ZCTRSOT, ZCEMTRT
+     &    )
       ELSE
+!        print *,' RADDRV just before RADDIAG .NOT.LMESSP '
         CALL RADDIAG
      &    (IIDIA   ,IFDIA   ,KGL1    ,KGL2    ,NPROMA  ,NFLEVG
      &    ,LLLAND 
      &    ,ZALBD   ,ZALBP   ,ZPRE9   ,ZPRE9F  ,ZNEB 
-     &    ,ZCCC    ,ZHCC    ,ZLCC    ,ZMCC  ,ZTCC 
-     &    ,ZDELP9 (1,1)     ,ZEMIS   ,PGEMU ,ZMU0M  ,ZVFITM
-     &    ,PGPIN(1,MSLB2T9,IB2),ZTRENU9 ,ZQICE   ,ZQLI 
+     &    ,ZCCC    ,ZHCC    ,ZLCC    ,ZMCC    ,ZTCC 
+     &    ,ZDELP9 (1,1)     ,ZEMIR   ,ZEMIW   ,ZEMIT
+     &    ,PGEMU   ,ZMU0M   ,ZVFITM
+     &    ,PGPIN(1,MSLB2T9,IB2)
+     &    ,ZTRENU9 ,ZQICE   ,ZQLI    ,ZQRAI   ,ZRAIT
      &    ,ZVREMTD ,ZVREMTU ,ZVRTRSW
-     &    ,ZFRTHC  ,ZFRTH   ,ZFRSOC  ,ZFRSO  ,ZTH   ,ZCTRSO  ,ZCEMTR  )
+     &    ,ZFRTHC  ,ZFRTH   ,ZFRSOC  ,ZFRSO   ,ZTH  , ZCTRSO, ZCEMTR 
+     &    )
       ENDIF
 
 
@@ -468,7 +500,7 @@
         ENDIF  
 
         CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &    GPPBUF,NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-1)*NGP,LIOGPP,
+     &    GPPBUF,NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
      &    ISTC,IENDC,NPCKFGP,NEXPBGP,ZGP)
 
         DO JK=1,NFLEVG+1
@@ -486,14 +518,22 @@
         ENDDO
         DO JL=IST,IEND
           IF(LMESSP) THEN
-            ZGP(JL,MVREMTU+NFLEVG)=ZTRSODT(JSTGLO+JL-1)
+            ZGP(JL,MVREMTU+NFLEVG-4)=ZCEMTRT(JSTGLO+JL-1,1)
+            ZGP(JL,MVREMTU+NFLEVG-3)=ZCEMTRT(JSTGLO+JL-1,2)
+            ZGP(JL,MVREMTU+NFLEVG-2)=ZCTRSOT(JSTGLO+JL-1,1)
+            ZGP(JL,MVREMTU+NFLEVG-1)=ZCTRSOT(JSTGLO+JL-1,2)
+            ZGP(JL,MVREMTU+NFLEVG  )=ZTRSODT(JSTGLO+JL-1)
           ELSE
-            ZGP(JL,MVREMTU+NFLEVG)=ZTRSOD(JL)
+            ZGP(JL,MVREMTU+NFLEVG-4)=ZCEMTR(JL,1)
+            ZGP(JL,MVREMTU+NFLEVG-3)=ZCEMTR(JL,2)
+            ZGP(JL,MVREMTU+NFLEVG-2)=ZCTRSO(JL,1)
+            ZGP(JL,MVREMTU+NFLEVG-1)=ZCTRSO(JL,2)
+            ZGP(JL,MVREMTU+NFLEVG  )=ZTRSOD(JL)
           ENDIF
         ENDDO
 
         CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &    GPPBUF,NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-1)*NGP,LIOGPP,
+     &    GPPBUF,NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
      &    ISTC,IENDC,NPCKFGP,NEXPBGP,ZGP)
 
       ENDDO

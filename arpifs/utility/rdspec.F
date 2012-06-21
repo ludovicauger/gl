@@ -36,9 +36,10 @@
 !     --------------
 !        Original : 93-11-18
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
+!        Modified : 98-02-17 R. El Khatib Conditionnal allocation of SPA3 +case aladin
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LIOSPEC
+      USE YOMCT0   , ONLY : LIOSPEC  ,LELAM
       USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPA3SAVE ,SPA2SAVE
       USE YOMIOS   , ONLY : NIOSPEC
@@ -50,8 +51,15 @@
 
 !     ------------------------------------------------------------------
 
+!*       1.    ALLOCATE SPECTRAL ARRAYS
+!              ------------------------
 
-!*       1.    OPEN FILES
+      IF (.NOT.ALLOCATED(SPA3)) THEN
+        CALL SUALSPA
+      ENDIF
+
+
+!*       2.    OPEN FILES
 !              ----------
 
       IF(LIOSPEC) THEN
@@ -64,7 +72,7 @@
 
 !     ------------------------------------------------------------------
 
-!*       2.    READ  SPECTRAL DATA
+!*       3.    READ  SPECTRAL DATA
 !              -------------------
 
         IREC=1
@@ -96,7 +104,7 @@
 
 !     ------------------------------------------------------------------
 
-!*       3.    COPY  SPECTRAL DATA
+!*       4.    COPY  SPECTRAL DATA
 !              -------------------
 
       ELSE
@@ -104,6 +112,15 @@
         SPA2(:,:)=SPA2SAVE(:,:)
         IF (.NOT.LDKEEP) DEALLOCATE(SPA3SAVE,SPA2SAVE)
       ENDIF  
+
+!     ------------------------------------------------------------------
+
+!*       5.    COPY ALADIN MEAN WIND
+!              ---------------------
+
+      IF (LELAM) THEN
+        CALL EUVCOPY(.TRUE.)
+      ENDIF
 
 !     ------------------------------------------------------------------
 

@@ -9,10 +9,11 @@
 
 
       USE PARCONST , ONLY : MAXFILENAME_LEN,TEN_THOUSAND,ONE_MILLION
-      USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,NPROCA   ,NPROCB
+      USE YOMPARALLEL, ONLY : MYPROC   ,NPROC
       USE YOMSTDIN , ONLY : WRITE_MAP,MAP_FILE ,PS_MACROS
       USE YOMKEYS  , ONLY : JP_KEY_LAT,JP_KEY_LON,JP_KEY_OBSTYPE
-
+      USE strhandler, only : expand_string
+      USE yomvirt, only : VNPROCA, VNPROCB
 
 
 
@@ -23,26 +24,25 @@
       integer, intent(in) :: log_io,timeslot
       integer, intent(in) :: dim1_obs, number_of_obs
       integer, intent(in) :: obs(dim1_obs, number_of_obs)
-      integer, intent(in) :: split_box(4, nprocA, nprocB)
-      integer, intent(in) :: number_of_obs_per_box(nprocA, nprocB)
-      real, intent(in)    :: box_weight(nprocA, nprocB)
+      integer, intent(in) :: split_box(4, vnprocA, vnprocB)
+      integer, intent(in) :: number_of_obs_per_box(vnprocA, vnprocB)
+      real, intent(in)    :: box_weight(vnprocA, vnprocB)
 ! === END OF INTERFACE BLOCK ===
 
 
       INTERFACE
 #include "include_file.h"
-#include "expand_string.h"
       END INTERFACE
 
       integer i, j, k
 
       character(len=MAXFILENAME_LEN) filename(1)
       integer ps_iounit, dest_proc
-      character ch_nprocA*4, ch_nprocB*4, ch_nobs*8
+      character ch_vnprocA*4, ch_vnprocB*4, ch_nobs*8
       character ch_i*4, ch_j*4, ch_w*11
       character ch_box_nobs*7, ch_timeslot*11
       integer page, page_offset, last_page
-      character*80 headers(2 + nprocA*nprocB)
+      character*80 headers(2 + vnprocA*vnprocB)
       real latswap, arg
       latswap(arg) = 180.*one_million - arg
 
@@ -52,9 +52,9 @@
      $     'Weight','# of obs.'
  9009 format(1x,a16,' (T=',i3,')',1x,4a9,2x,a15,a12)
 
-      do j=1,nprocB
-         do i=1,nprocA
-            dest_proc = (j-1)*nprocA + i
+      do j=1,vnprocB
+         do i=1,vnprocA
+            dest_proc = (j-1)*vnprocA + i
             write(log_io,9010) 
      $           dest_proc,i,j,
      $           90.*one_million - dble(split_box(1,i,j)), ! LatStart
@@ -82,7 +82,7 @@ c--   It is sufficient that only processor#1 writes the PS-file
       CALL expand_string(
      $     myproc, nproc, 
      $     timeslot, timeslot,
-     $     filename, 1)  
+     $     filename)  
       write(log_io,*)
      $     'Opening PS-file "'//trim(adjustl(filename(1)))//'" ...'
 
@@ -98,19 +98,19 @@ c--      CALL include_file(ps_iounit, 'ps_coast')
       CALL include_file(log_io, ps_iounit, PS_MACROS(2))
       write(ps_iounit,'(a/a/a)') 'gr','black','} bd'
 
-      write(ch_nprocA,'(i4)') nprocA
-      write(ch_nprocB,'(i4)') nprocB
+      write(ch_vnprocA,'(i4)') vnprocA
+      write(ch_vnprocB,'(i4)') vnprocB
       write(ch_nobs,'(i8)') number_of_obs
       write(ch_timeslot,'(i11)') timeslot
 
-      last_page = 2+nprocA*nprocB
+      last_page = 2+vnprocA*vnprocB
 
       headers(1) = adjustl(message)
       headers(last_page) = adjustl('Box weight distribution')
-      do j=1,nprocB
+      do j=1,vnprocB
          write(ch_j,'(i4)') j
-         do i=1,nprocA
-            dest_proc = (j-1)*nprocA + i
+         do i=1,vnprocA
+            dest_proc = (j-1)*vnprocA + i
             write(ch_i,'(i4)') i
             write(headers(1+dest_proc),'(a,a,a,a,a)') 
      $           'Proc=(',
@@ -122,7 +122,7 @@ c--      CALL include_file(ps_iounit, 'ps_coast')
       write(log_io,'(a)',advance='no') '%%Page: '
 
       page_offset = 0
-      do page=1,2+nprocA*nprocB
+      do page=1,2+vnprocA*vnprocB
 
          if (page == 2)         page_offset = -1
          if (page == last_page) page_offset = -(last_page-1)
@@ -137,8 +137,8 @@ c--      CALL include_file(ps_iounit, 'ps_coast')
      $        trim(headers(page))//
      $        ': #OBS='//trim(adjustl(ch_nobs))//
      $        '; AxB=('//
-     $        trim(adjustl(ch_nprocA))//'x'//
-     $        trim(adjustl(ch_nprocB))//')'//
+     $        trim(adjustl(ch_vnprocA))//'x'//
+     $        trim(adjustl(ch_vnprocB))//')'//
      $        '; T='//trim(adjustl(ch_timeslot))
 
  9000    format('(',a,') HEADER MAP')
@@ -151,8 +151,8 @@ c--      CALL include_file(ps_iounit, 'ps_coast')
 
 c--      write(ps_iounit,9001) 0.0,0.0,180*1000000.0D0,360*1000000.0D0
 
-            do j=1,nprocB
-               do i=1,nprocA
+            do j=1,vnprocB
+               do i=1,vnprocA
                   write(ps_iounit,9001)
      $                 latswap(dble(split_box(1,i,j))),
      $                 dble(split_box(2,i,j)),
@@ -163,8 +163,8 @@ c--      write(ps_iounit,9001) 0.0,0.0,180*1000000.0D0,360*1000000.0D0
 
          else if (page == last_page) then
 
-            do j=1,nprocB
-               do i=1,nprocA
+            do j=1,vnprocB
+               do i=1,vnprocA
                   write(ps_iounit,9001)
      $                 latswap(dble(split_box(1,i,j))),
      $                 dble(split_box(2,i,j)),
@@ -187,9 +187,9 @@ c--      write(ps_iounit,9001) 0.0,0.0,180*1000000.0D0,360*1000000.0D0
          else
             
             dest_proc = page - 1
-            i = mod(dest_proc-1,nprocA) + 1
-            j = (dest_proc-1)/nprocA + 1
-c           when: dest_proc = (j-1)*nprocA + i
+            i = mod(dest_proc-1,vnprocA) + 1
+            j = (dest_proc-1)/vnprocA + 1
+c           when: dest_proc = (j-1)*vnprocA + i
 
             write(ps_iounit,*) '9 F'
             write(ch_i,'(i4)') i

@@ -67,6 +67,7 @@
       USE YOMPM3A  , ONLY : NLON     ,NGL      ,NPOINT   ,MPARAM
       USE YOMPM3B  , ONLY : RNORM    ,VARI
       USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
+      USE YOMCAIN  , ONLY : CAIN     ,CAININ
 
       IMPLICIT LOGICAL (L)
 
@@ -112,7 +113,7 @@
 
 
 
-      CALL CAIN(NVADIM,SCALP)
+      CALL CAIN (SCALP)
       DO J=1,NVADIM
         SCALPSQRT(J)=SQRT(MAX(SCALP(J),0.))
       ENDDO
@@ -206,7 +207,7 @@
           SPDIV(JLEV,JSE)=ZNDIV
         ENDDO
       ENDDO
-      CALL CAININ(NVADIM,RNORM)    
+      CALL CAININ (RNORM)    
 
 !         ************************************************************   
 !         Construction de la matrice de correlation pour une longitude
@@ -329,7 +330,7 @@
 !       SPSP(JSE)=0. 
 !     ENDDO
 
-      CALL CAININ(NVADIM,ZP0)
+      CALL CAININ (ZP0)
       REWIND(NULUSR1)
       WRITE(NULUSR1) ZP0
 

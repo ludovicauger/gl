@@ -40,19 +40,21 @@
       USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,
      &            NSHRED   ,NATSHS   ,NAIREP   ,NAIRCD   ,NCOLBA   ,
      &            NAMDAR   ,NACARS   ,NSATOB   ,NSTBCD   ,NSTB86   ,
+     &            NSTB87   ,
      &            NDRIBU   ,NDRBCD   ,NBATHY   ,NTESAC   ,NTEMP    ,
      &            NLDTCD   ,NSHTCD   ,NTDROP   ,NMBTMP   ,NPILOT   ,
      &            NLDPCD   ,NSHPCD   ,NWPPCD   ,NSATEM   ,NSTMCD   ,
-     &            NSTOVS   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,
-     &            NPABCD   ,NSCATT   ,NSCAT1   ,NSCAT2   ,NRARAD
+     &            NSTOVS   ,NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,
+     &            NPAOB    ,NPABCD   ,NSCATT   ,NSCAT1   ,NSCAT2   ,
+     &            NRARAD
       USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTAS ,NBOTSSUR ,
      &            NBSSSTD1 ,NBSSSTAS ,NBSSSTRS ,NBSSSTS1 ,NBSSSTD2 ,
      &            NBSSSTD3 ,NBOTUPAS ,NBUSSTPI ,NBUSSTPS ,NBUSSTWP ,
      &            NBUSSTTS ,NBUSSTTD ,NBUSSTTM ,NBUSSTTE ,NBOTSATS ,
-     &            NBSSTHT2 ,NBSSTHT3 ,NBSSTSME ,NBSSTTME ,NBOTAIRE ,
-     &            NBAISTAI ,NBAISTCO ,NBAISTAM ,NBAISTAC ,NBOTSATO ,
-     &            NBSOSTTW ,NBSOST86 ,NBOTERS1 ,NBERST01 ,NBERST02 ,
-     &            NBERST03 ,NBOTPAOB ,NBPAST01
+     &            NBSSTHT2 ,NBSSTHT3 ,NBSSTHT4 ,NBSSTSME ,NBSSTTME ,
+     &            NBOTAIRE ,NBAISTAI ,NBAISTCO ,NBAISTAM ,NBAISTAC ,
+     &            NBOTSATO ,NBSOSTTW ,NBSOST86 ,NBSOST87 ,NBOTERS1 ,
+     &            NBERST01 ,NBERST02 ,NBERST03 ,NBOTPAOB ,NBPAST01
       USE YOMIOD   , ONLY : NOUT
 
 #include "implic.h"
@@ -157,7 +159,12 @@
         ELSEIF(KCDTYP.EQ.NSTB86  )                 THEN
           KBSUBT = NBSOST86
 
-!*          3.3                  - NOT KNOWN CMA CODE TYPE
+!*          3.3         (5,87)   - AMV WIND SATOBS
+
+        ELSEIF(KCDTYP.EQ.NSTB87  )                 THEN
+          KBSUBT = NBSOST87
+
+!*          3.4                  - NOT KNOWN CMA CODE TYPE
 
         ELSE  
           WRITE(NOUT,'(''0ERROR IN SUBROUTINE CMA2BUFT'')')
@@ -278,19 +285,27 @@
 
       ELSEIF(KOBTYP.EQ.NSATEM  )            THEN
         KBTYP = NBOTSATS
-        IF(KCDTYP.EQ.NSSMI)                    THEN
-          KBTYP = NBOTERS1
-        ENDIF
 
-!*          7.1         (3,51)    - HIGH RESOLUTION TOVS
+!*          7.1         (3,0,51,53,54) - TOVS
+
+
+!*          7.1.1       (3, 0)    - HIGH RESOLUTION TOVS
+
+
+!*          7.1.2       (3,51)    - HIGH RESOLUTION TOVS
 
         IF(KCDTYP.EQ.NGTHR2  )                 THEN
           KBSUBT = NBSSTHT2
 
-!*          7.1.1       (3,  )    - HIGH RESOLUTION TOVS (RTOVS)
+!*          7.1.3       (3,53)    - HIGH RESOLUTION TOVS (RTOVS)
 
         ELSEIF(KCDTYP.EQ.NGTHR1  )            THEN
           KBSUBT = NBSSTHT3
+
+!*          7.1.4       (3,54)    - HIGH RESOLUTION TOVS (ATOVS)
+
+        ELSEIF(KCDTYP.EQ.NGTHRB  )            THEN
+          KBSUBT = NBSSTHT4
 
 !*          7.2         (3,65)   - MERGED SATEM
 
@@ -302,7 +317,7 @@
         ELSEIF(KCDTYP.EQ.NSTOVS  )            THEN
           KBSUBT = NBSSTTME
 
-!*          7.4         (12,215) - SSM
+!*          7.4         (12,215) - SSMI
 
         ELSEIF(KCDTYP.EQ.NSSMI   )            THEN
           KBSUBT = NBERST03

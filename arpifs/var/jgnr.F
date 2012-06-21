@@ -1,8 +1,8 @@
-      SUBROUTINE JGNR(CDCONF,KGL1,KGL2,KNUMB,KSTGLO,PGEMU,KMAPMOCV,
-     &     PVORT0,PDIVT0,PHGTT0,PQT0,PSPT0,
-     &     PVORT1,PDIVT1,PHGTT1,PQT1,PSPT1)
+      SUBROUTINE JGNR (CDCONF,KGL1,KGL2,KNUMB,KSTGLO,PGEMU,KMAPMOCV,
+     &                 PVORT0,PDIVT0,PHGTT0,PQT0,PO3T0,PSVT0,PSPT0,
+     &                 PVORT1,PDIVT1,PHGTT1,PQT1,PO3T1,PSVT1,PSPT1)
 
-!      JGNR - Jb Grid point computations
+!      JGNR - Normalization by standard deviations of background error
 
 !     Arguments :
 !     -----------
@@ -14,15 +14,19 @@
 !       KSTGLO - global offset
 !       PVORT0 - zonal wind at time t
 !       PDIVT0 - meridional wind at time t
-!       PHGT0 - temperature at time t
-!       PQT0 - specific humidity at time t
-!       PSPT0- surface pressure variable at time t
+!       PHGT0  - temperature at time t
+!       PQT0   - specific humidity at time t
+!       PO3T0  - ozone at time t
+!       PSVT0  - passive tracer at time t
+!       PSPT0  - surface pressure variable at time t
 !     Output:
 !       PVORT1 - zonal wind at time t + dt
 !       PDIVT1 - meridional wind at time t + dt
-!       PHGT1 - temperature at time t + dt
-!       PQT1 - specific humidity at time t + dt
-!       PSPT1- surface pressure variable at time t + dt
+!       PHGT1  - temperature at time t + dt
+!       PQT1   - specific humidity at time t + dt
+!       PO3T1  - ozone at time t + dt
+!       PSVT1  - passive tracer at time t + dt
+!       PSPT1  - surface pressure variable at time t + dt
 
 !     Author:  W. HECKLEY    *ECMWF*
 !     -------
@@ -46,9 +50,12 @@
 !                             vorticity errors rather than wind errors.
 !     E.Andersson  96-10-15   Re-introduce LCFCE (=const bg errors)
 !     M.Fisher     96-12-05   LCFCE now done by setting ZFCE constant
+!     M.Fisher     97-10-17   Split JGNR and JGNRI and remove JGNRAD
+!     E.Holm       98-01-12   Included ozone
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA
+      USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NFPASS   ,NPROMA   ,
+     &            LSPO3
       USE YOMCST   , ONLY : RPI
       USE YOMCT0   , ONLY : LMESSP
       USE YOMJG    , ONLY : LIOFCE   ,LNOQ     ,LJGTROP  ,LJGUTRP  ,
@@ -58,18 +65,21 @@
       USE YOMSC2   , ONLY : NDIST    ,NDIEND   ,NCIST    ,NCIEND   ,
      &            NLATPBF
       USE YOMFCEB  , ONLY : NLENFCEB ,NFCEBVO  ,NFCEBZ   ,NFCEBQ   ,
-     &            NFCEBTU  ,NFCEBD   ,NFCEBSPU ,FCEBUF   ,NSTAFCEB
+     &            NFCEBO3  ,NFCEBTU  ,NFCEBD   ,NFCEBSPU ,FCEBUF   ,
+     &            NSTAFCEB
 
       IMPLICIT LOGICAL (L)
       CHARACTER*1 CDCONF
 
-      REAL PVORT0(NPROMA,NFLEVG),     PDIVT0(NPROMA,NFLEVG)
-      REAL PHGTT0(NPROMA,NFLEVG),     PQT0(NPROMA,NFLEVG)
-      REAL PSPT0(NPROMA)
+      REAL PVORT0(NPROMA,NFLEVG), PDIVT0(NPROMA,NFLEVG)
+      REAL PHGTT0(NPROMA,NFLEVG), PQT0  (NPROMA,NFLEVG)
+      REAL PO3T0 (NPROMA,NFLEVG), PSVT0 (NPROMA,NFLEVG,NFPASS)
+      REAL PSPT0 (NPROMA)
 
-      REAL PVORT1(NPROMA,NFLEVG),     PDIVT1(NPROMA,NFLEVG)
-      REAL PHGTT1(NPROMA,NFLEVG),     PQT1(NPROMA,NFLEVG)
-      REAL PSPT1(NPROMA)
+      REAL PVORT1(NPROMA,NFLEVG), PDIVT1(NPROMA,NFLEVG)
+      REAL PHGTT1(NPROMA,NFLEVG), PQT1  (NPROMA,NFLEVG)
+      REAL PO3T1 (NPROMA,NFLEVG), PSVT1 (NPROMA,NFLEVG,NFPASS)
+      REAL PSPT1 (NPROMA)
 
       REAL PGEMU(NPROMA)
       INTEGER KMAPMOCV(NPROMA)
@@ -80,6 +90,7 @@
       REAL,POINTER :: ZFCEVO (:,:)
       REAL,POINTER :: ZFCEHGT(:,:)
       REAL,POINTER :: ZFCEQ  (:,:)
+      REAL,POINTER :: ZFCEO3 (:,:)
       REAL,POINTER :: ZFCETU (:,:)
       REAL,POINTER :: ZFCED  (:,:)
       REAL,POINTER :: ZFCESPU(:)
@@ -88,6 +99,11 @@
 #include "sc2rdg.h"
       END INTERFACE
 !     ------------------------------------------------------------------
+
+      IF (CDCONF.NE.'G' .AND. CDCONF.NE.'W') THEN
+        WRITE(*,'('' INVALID CDCONF, IN JGNR:'',A)') CDCONF
+        CALL ABOR1('JGNR: ABOR1 CALLED')
+      ENDIF
 
       IF (LMESSP) THEN
         IST   = 1
@@ -102,13 +118,14 @@
       ENDIF
       IPCT = NLATPBF(KGL1)
       CALL SC2RDG(NPROMA,IPCT,NOFCEF,NIOFCE,NDGSA,
-     & FCEBUF,NLENFCEB,NSTAFCEB(IPCT)+(KSTGLO-1)*NOFCEF,LIOFCE,
+     & FCEBUF,NLENFCEB,NSTAFCEB(IPCT),KSTGLO,LIOFCE,
      & ISTC,IENDC,NPCKFFCE,NEXPBFCE,ZFCE)
 
       IF (LSTABAL) THEN
         ZFCEVO  => ZFCE(:,NFCEBVO+1:NFCEBVO+NFLEVG)
         ZFCED   => ZFCE(:,NFCEBD +1:NFCEBD +NFLEVG)
         ZFCEQ   => ZFCE(:,NFCEBQ +1:NFCEBQ +NFLEVG)
+        IF (LSPO3) ZFCEO3  => ZFCE(:,NFCEBO3+1:NFCEBO3+NFLEVG)
         ZFCETU  => ZFCE(:,NFCEBTU+1:NFCEBTU+NFLEVG)
         ZFCESPU => ZFCE(:,NFCEBSPU+1)
       ELSE
@@ -179,210 +196,114 @@
 
 !     *    1.   NORMALIZATION BY FORECAST ERRORS
 
-      IF (CDCONF.EQ.'G' .OR. CDCONF.EQ.'W') THEN
-
 !                   Vorticity
 
-        DO JLEV=1,NFLEVG
-          DO JROF=IST,IEND
-            PVORT1(JROF,JLEV) = PVORT0(JROF,JLEV)*ZTROPVO(JROF)
-     &                         /ZFCEVO(JROF,JLEV)
-          ENDDO
+      DO JLEV=1,NFLEVG
+        DO JROF=IST,IEND
+          PVORT1(JROF,JLEV) = PVORT0(JROF,JLEV)*ZTROPVO(JROF)
+     &                       /ZFCEVO(JROF,JLEV)
         ENDDO
+      ENDDO
 
 !                   Divergence
 
-        IF (LSTABAL) THEN
-          DO JLEV=1,NFLEVG
-            DO JROF=IST,IEND
-              PDIVT1(JROF,JLEV) = PDIVT0(JROF,JLEV)/ZFCED(JROF,JLEV)
-            ENDDO
+      IF (LSTABAL) THEN
+        DO JLEV=1,NFLEVG
+          DO JROF=IST,IEND
+            PDIVT1(JROF,JLEV) = PDIVT0(JROF,JLEV)/ZFCED(JROF,JLEV)
           ENDDO
-        ELSE
-          DO JLEV=1,NFLEVG
-            DO JROF=IST,IEND
-              PDIVT1(JROF,JLEV) = PDIVT0(JROF,JLEV)*ZTROPD(JROF)
-     &                           /ZFCEVO(JROF,JLEV)
-            ENDDO
+        ENDDO
+      ELSE
+        DO JLEV=1,NFLEVG
+          DO JROF=IST,IEND
+            PDIVT1(JROF,JLEV) = PDIVT0(JROF,JLEV)*ZTROPD(JROF)
+     &                         /ZFCEVO(JROF,JLEV)
           ENDDO
-        ENDIF
+        ENDDO
+      ENDIF
 
 !                  Mass or Temperature
 
-        IF (LSTABAL) THEN
-          DO JLEV=1,NFLEVG
-            DO JROF=IST,IEND
-              PHGTT1(JROF,JLEV) = PHGTT0(JROF,JLEV)/ZFCETU(JROF,JLEV)
-            ENDDO
+      IF (LSTABAL) THEN
+        DO JLEV=1,NFLEVG
+          DO JROF=IST,IEND
+            PHGTT1(JROF,JLEV) = PHGTT0(JROF,JLEV)/ZFCETU(JROF,JLEV)
           ENDDO
-        ELSE
-          DO JLEV=1,NFLEVG
-            DO JROF=IST,IEND
-              PHGTT1(JROF,JLEV) = PHGTT0(JROF,JLEV)*ZTROPM(JROF)
-     &                           /ZFCEHGT(JROF,JLEV)
-            ENDDO
+        ENDDO
+      ELSE
+        DO JLEV=1,NFLEVG
+          DO JROF=IST,IEND
+            PHGTT1(JROF,JLEV) = PHGTT0(JROF,JLEV)*ZTROPM(JROF)
+     &                         /ZFCEHGT(JROF,JLEV)
           ENDDO
-        ENDIF
+        ENDDO
+      ENDIF
 
 !                 Specific humidity
 
-        IF (CDCONF.EQ.'G' .AND. .NOT.LNOQ) THEN
-          DO JLEV=1,NFLEVG
-            DO JROF=IST,IEND
-              PQT1(JROF,JLEV) = PQT0(JROF,JLEV)/ZFCEQ(JROF,JLEV)
-            ENDDO
+      IF (CDCONF.EQ.'G' .AND. .NOT.LNOQ) THEN
+        DO JLEV=1,NFLEVG
+          DO JROF=IST,IEND
+            PQT1(JROF,JLEV) = PQT0(JROF,JLEV)/ZFCEQ(JROF,JLEV)
           ENDDO
-        ELSE
-          DO JLEV=1,NFLEVG
-            DO JROF=IST,IEND
-              PQT1(JROF,JLEV) = PQT0(JROF,JLEV)
-            ENDDO
+        ENDDO
+      ELSE
+        DO JLEV=1,NFLEVG
+          DO JROF=IST,IEND
+            PQT1(JROF,JLEV) = PQT0(JROF,JLEV)
           ENDDO
-        ENDIF
+        ENDDO
+      ENDIF
+
+!                 Ozone
+
+      IF (LSTABAL.AND.LSPO3) THEN
+        DO JLEV=1,NFLEVG
+          DO JROF=IST,IEND
+            PO3T1(JROF,JLEV) = PO3T0(JROF,JLEV)/ZFCEO3(JROF,JLEV)
+          ENDDO
+        ENDDO
+      ENDIF
+
+
+!                 Passive Tracer
+
+      PSVT1(IST:IEND,:,:) = 0.
 
 !                 Surface pressure
 
-        IF (LSTABAL) THEN
-          DO JROF=IST,IEND
-            PSPT1(JROF) = PSPT0(JROF)/ZFCESPU(JROF)
-          ENDDO
-        ELSE
-          DO JROF=IST,IEND
-            PSPT1(JROF) = 0.
-          ENDDO
-        ENDIF
-
+      IF (LSTABAL) THEN
+        DO JROF=IST,IEND
+          PSPT1(JROF) = PSPT0(JROF)/ZFCESPU(JROF)
+        ENDDO
+      ELSE
+        DO JROF=IST,IEND
+          PSPT1(JROF) = 0.
+        ENDDO
+      ENDIF
 
 !          1.5 Modification of vertical correlations
 
-        IF (LMOCV) THEN
-          DO JROF=IST,IEND
-            IF (KMAPMOCV(JROF)>0) THEN
-!                                   Vorticity
-              ZBX(:)=PVORT1(JROF,:)
-              CALL MXVA(FMOCVV(1,1,1,KMAPMOCV(JROF)),1,NFLEVG,ZBX,1,
-     &                      ZBY,1,NFLEVG,NFLEVG)
-              PVORT1(JROF,:)=ZBY(:)
-!                                   Divergence
-              ZBX(:)=PDIVT1(JROF,:)
-              CALL MXVA(FMOCVD(1,1,1,KMAPMOCV(JROF)),1,NFLEVG,ZBX,1,
-     &                      ZBY,1,NFLEVG,NFLEVG)
-              PDIVT1(JROF,:)=ZBY(:)
-!                                   Mass
-              ZBX(:)=PHGTT1(JROF,:)
-              CALL MXVA(FMOCVP(1,1,1,KMAPMOCV(JROF)),1,NFLEVG,ZBX,1,
-     &                      ZBY,1,NFLEVG,NFLEVG)
-              PHGTT1(JROF,:)=ZBY(:)
-            ENDIF
-          ENDDO
-        ENDIF
-
-!     ------------------------------------------------------------------
-
-!     *    2.   MULTIPLICATION BY FORECAST ERRORS
-
-      ELSEIF (CDCONF.EQ.'X') THEN
-
-!                               Vorticity
-
-        DO JLEV=1,NFLEVG
-          DO JROF=IST,IEND
-            PVORT1(JROF,JLEV) = PVORT0(JROF,JLEV)/ZTROPVO(JROF)
-     &                         *ZFCEVO(JROF,JLEV)
-          ENDDO
-        ENDDO
-
-!                                Divergence
-
-        IF (LSTABAL) THEN
-          DO JLEV=1,NFLEVG
-            DO JROF=IST,IEND
-              PDIVT1(JROF,JLEV) = PDIVT0(JROF,JLEV)*ZFCED(JROF,JLEV)
-            ENDDO
-          ENDDO
-        ELSE
-          DO JLEV=1,NFLEVG
-            DO JROF=IST,IEND
-              PDIVT1(JROF,JLEV) = PDIVT0(JROF,JLEV)/ZTROPD(JROF)
-     &                           *ZFCEVO(JROF,JLEV)
-            ENDDO
-          ENDDO
-        ENDIF
-
+      IF (LMOCV) THEN
+        DO JROF=IST,IEND
+          IF (KMAPMOCV(JROF)>0) THEN
+!                                 Vorticity
+            ZBX(:)=PVORT1(JROF,:)
+            CALL MXVA(FMOCVV(1,1,1,KMAPMOCV(JROF)),1,NFLEVG,ZBX,1,
+     &                    ZBY,1,NFLEVG,NFLEVG)
+            PVORT1(JROF,:)=ZBY(:)
+!                                 Divergence
+            ZBX(:)=PDIVT1(JROF,:)
+            CALL MXVA(FMOCVD(1,1,1,KMAPMOCV(JROF)),1,NFLEVG,ZBX,1,
+     &                    ZBY,1,NFLEVG,NFLEVG)
+            PDIVT1(JROF,:)=ZBY(:)
 !                                 Mass
-
-        IF (LSTABAL) THEN
-          DO JLEV=1,NFLEVG
-            DO JROF=IST,IEND
-              PHGTT1(JROF,JLEV) = PHGTT0(JROF,JLEV)*ZFCETU(JROF,JLEV)
-            ENDDO
-          ENDDO
-        ELSE
-          DO JLEV=1,NFLEVG
-            DO JROF=IST,IEND
-              PHGTT1(JROF,JLEV) = PHGTT0(JROF,JLEV)/ZTROPM(JROF)
-     &                           *ZFCEHGT(JROF,JLEV)
-            ENDDO
-          ENDDO
-        ENDIF
-
-!                               Specific humidity
-
-        IF (.NOT.LNOQ) THEN
-          DO JLEV=1,NFLEVG
-            DO JROF=IST,IEND
-              PQT1(JROF,JLEV) = PQT0(JROF,JLEV)*ZFCEQ(JROF,JLEV)
-            ENDDO
-          ENDDO
-        ELSE
-          DO JLEV=1,NFLEVG
-            DO JROF=IST,IEND
-              PQT1(JROF,JLEV) = PQT0(JROF,JLEV)
-            ENDDO
-          ENDDO
-        ENDIF
-
-!                                  Surface pressure
-
-        IF (LSTABAL) THEN
-          DO JROF=IST,IEND
-            PSPT1(JROF) = PSPT0(JROF)*ZFCESPU(JROF)
-          ENDDO
-        ELSE
-          DO JROF=IST,IEND
-            PSPT1(JROF) = 0.
-          ENDDO
-        ENDIF
-
-!          2.5 Modification of vertical correlations
-
-        IF (LMOCV) THEN
-          DO JROF=IST,IEND
-            IF (KMAPMOCV(JROF)>0) THEN
-!                                   Vorticity
-              ZBX(:)=PVORT1(JROF,:)
-              CALL MXVA(FMOCVV(1,1,2,KMAPMOCV(JROF)),1,NFLEVG,ZBX,1,
-     &                      ZBY,1,NFLEVG,NFLEVG)
-              PVORT1(JROF,:)=ZBY(:)
-!                                   Divergence
-              ZBX(:)=PDIVT1(JROF,:)
-              CALL MXVA(FMOCVD(1,1,2,KMAPMOCV(JROF)),1,NFLEVG,ZBX,1,
-     &                      ZBY,1,NFLEVG,NFLEVG)
-              PDIVT1(JROF,:)=ZBY(:)
-!                                   Mass
-              ZBX(:)=PHGTT1(JROF,:)
-              CALL MXVA(FMOCVP(1,1,2,KMAPMOCV(JROF)),1,NFLEVG,ZBX,1,
-     &                      ZBY,1,NFLEVG,NFLEVG)
-              PHGTT1(JROF,:)=ZBY(:)
-            ENDIF
-          ENDDO
-        ENDIF
-
-!     ------------------------------------------------------------------
-
-      ELSE
-        WRITE(*,'('' INVALID CDCONF, IN JGNR:'',A)') CDCONF
-        CALL ABOR1('JGNR: ABOR1 CALLED')
+            ZBX(:)=PHGTT1(JROF,:)
+            CALL MXVA(FMOCVP(1,1,1,KMAPMOCV(JROF)),1,NFLEVG,ZBX,1,
+     &                    ZBY,1,NFLEVG,NFLEVG)
+            PHGTT1(JROF,:)=ZBY(:)
+          ENDIF
+        ENDDO
       ENDIF
 
 !     ------------------------------------------------------------------

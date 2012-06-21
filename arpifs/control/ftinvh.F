@@ -35,7 +35,9 @@
 !       Original   : 95-10-01
 !       L. Isaksen : 96-02-20  Trajectory handling for Message Passing
 !                  : 97-04-04  Spectral transforms for rad.coefficients
+!       E. Holm    : 97-12-18  Call to SC2CGAP changed (incl. ozone)
 !     ------------------------------------------------------------------
+
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSAL   ,NDGENL   ,NDLON    ,
      &            NDLSUR   ,NFLEVL   ,NFLEVG   ,NPROMA   ,NPROMAG  ,
@@ -62,6 +64,10 @@
 
       IMPLICIT LOGICAL (L)
 
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
       CHARACTER*1 CDCONF
       REAL PWORK(NDLSUR*NFFTW*NFFTCR)
       REAL PGT(NPROMA,KGPFIELDS,KBLOCKS)
@@ -77,7 +83,7 @@
 #include "sc2rdf.h"
       END INTERFACE
 
-      LOGICAL     :: LLFIRST=.TRUE.
+      DATA LLFIRST /.TRUE./
 
 !     ------------------------------------------------------------------
 !*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
@@ -120,11 +126,13 @@
         IF (NSLBCT(3,KMLAT) .EQ. 1) THEN
           IF (CDCONF.EQ.'A'.OR.CDCONF.EQ.'B'.OR.CDCONF.EQ.'C'.OR.
      &        CDCONF.EQ.'D'.OR.CDCONF.EQ.'1'.OR.CDCONF.EQ.'2') THEN
-            CALL SC2CGAP(IVORT,IDIVT,IUT,IVT,IUTL,IVTL,IHVT,ITT,IQT
-     &       ,ILT,IIT,ISPD,ISVD,IHVTL,ITTL,IQTL,ILTL,IITL,ISPDL,ISVDL
-     &       ,IHVTM,ITTM,IQTM,ILTM,IITM,ISPDM,ISVDM,ISVT,ISVTL,ISVTM
-     &       ,ISPT,ISPTL,ISPTM,IEVT,IAT,IO3T,INUL,INUL,INUL,IFLDSGT
-     &       ,IFLDSFLT,LDERR,.FALSE.,NPSP,NFLEVL)
+            CALL SC2CGAP(IVORT,IDIVT,IUT,IVT,IUTL,IVTL 
+     &            ,IHVT,ITT,IQT,IO3T,ILT,IIT,ISPD,ISVD
+     &            ,IHVTL,ITTL,IQTL,IO3TL,ILTL,IITL,ISPDL,ISVDL
+     &            ,IHVTM,ITTM,IQTM,IO3TM,ILTM,IITM,ISPDM,ISVDM
+     &            ,ISVT,ISVTL,ISVTM,ISPT,ISPTL,ISPTM,IEVT,IAT 
+     &            ,INUL,INUL,INUL,IFLDSGT,IFLDSFLT,LDERR,.FALSE.
+     &            ,NPSP,NFLEVL)
           ELSEIF (CDCONF .EQ. 'P') THEN
             IFLDSGT=NGT0FPB
             IFLDSFLT=NGT0FPB
@@ -269,7 +277,7 @@
             KSTROW=MAX(1,NSLBCT(1,KMLAT))
             KENDROW=MIN(NDGL,NSLBCT(2,KMLAT))
           ENDIF
-          ZCLOCK=USER_CLOCK()
+          CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
           IF (CDCONF.EQ.'A'.OR.CDCONF.EQ.'B'.OR.CDCONF.EQ.'C'.OR.
      &        CDCONF.EQ.'D'.OR.CDCONF.EQ.'P'.OR.CDCONF.EQ.'1'
      &        .OR.CDCONF.EQ.'2') THEN
@@ -285,7 +293,8 @@
      &                  ,NLOENG(IGLN),NSTABUF(IGLN),NCIST(IGLN)
      &                  ,NFAX(1,IGLN),TRIGS(1,IGLN),ZGTC,PWORK)
           ENDIF
-          TIMARI(6)=TIMARI(6)+USER_CLOCK()-ZCLOCK
+          CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZCLOCK)
+          TIMARI(6)=TIMARI(6)+ZCLOCK
         ENDIF
 
         IF (NSLBCT(3,KMLAT).EQ.1.AND.CDCONF.NE.'0') THEN

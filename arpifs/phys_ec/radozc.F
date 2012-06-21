@@ -86,8 +86,7 @@
         ENDIF
       ENDDO
       IF (INLA.EQ.0) THEN 
-        WRITE(0,*)' Problem with lat. interpolation in radozc!'
-        CALL ABORT
+        CALL ABOR1(' Problem with lat. interpolation in radozc!')
       ENDIF
       ZSILAT=(ZSIN-RSINC(INLA))/(RSINC(INLA+1)-RSINC(INLA))
 

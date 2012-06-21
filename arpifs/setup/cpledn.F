@@ -105,7 +105,7 @@
 
 !*       2.1   NEWTON ITERATION STEP.
 
-        DLKM2=1.
+        DLKM2=1.D0
         DLKM1=DDX
         DLX=DDX
         DO JN=2,IZN
@@ -115,7 +115,7 @@
         ENDDO
         IF(KQUAD.EQ.1)THEN
           DLKM1=DLKM2
-          DLLDN=(DBLE(KN)*(DLKM1-DLX*DLK))/(1.-DLX*DLX)
+          DLLDN=(DBLE(KN)*(DLKM1-DLX*DLK))/(1.D0-DLX*DLX)
           DLMOD=-DLK/DLLDN
         ELSE
           DLG=DLX*DLKM1-DLKM2
@@ -134,7 +134,7 @@
 
 
       IF(KFLAG.EQ.1)THEN
-        DLKM2=1.
+        DLKM2=1.D0
         DLKM1=DLXN
         DLX=DLXN
         DO JN=2,IZN

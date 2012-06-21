@@ -3,6 +3,7 @@
       USE PARCMA
 
       IMPLICIT NONE
+      SAVE
 
 
 !*     YOMFLTXT - CMA FLAGS (CHARACTER VERSION)

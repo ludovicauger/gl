@@ -40,6 +40,7 @@
       USE YOMFPSC2 , ONLY : NFPTBSRL
       USE PTRFPB2  , ONLY : NFPVT0
       USE YOMVAR   , ONLY : NIOANE   ,LIOANE
+      USE YOMAUXB  , ONLY : GAUXBUF  ,NLENAUXB
 
 #ifdef DOC
 
@@ -70,6 +71,7 @@
 !                  MIOSREC - MIO routine (see doc)
 !                  MIOPRTAB- MIO routine (see doc)
 !                  ZERODDH - zero DDH fields
+!                  USER_CLOCK - timing
 
 !     Reference.
 !     ----------
@@ -89,10 +91,15 @@
 !        Modified : 94-04-05 Ryad El Khatib (Full-POS implementation)
 !        Modified : 94-04-08 M.Hamrud (upper air grid point workfile)
 !        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
+!        Modified by D. Dent (OCTOBER 1997): replace SECOND by USER_CLOCK
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
 
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
       CHARACTER*9 CDCONF
       CHARACTER*8 CLINFO
@@ -281,6 +288,14 @@
         IF (CDCONF(5:5).EQ.'A'.OR.CDCONF(5:5).EQ.'Z'.OR.
      &   CDCONF(5:5).EQ.'E') THEN
           IDIM2FP1=NGT0FPB+NAUXFPB
+        ELSEIF (CDCONF(5:5).EQ.'P'.OR.CDCONF(5:5).EQ.'C'.OR.
+     &     CDCONF(5:5).EQ.'X') THEN
+          IDIM2FP1=NPHYFPB+NCFUFPB+NXFUFPB
+        ENDIF
+      ENDIF
+      IF (LLHFP.AND.(.NOT.LMESSP)) THEN
+        IF (CDCONF(5:5).EQ.'A'.OR.CDCONF(5:5).EQ.'Z'.OR.
+     &   CDCONF(5:5).EQ.'E') THEN
           IF (.NOT.ALLOCATED(ZFPBUF1)) THEN
             ALLOCATE(ZFPBUF1(NPROMA,IDIM2FP1,NFPB1))
             IF (LALLOPR) WRITE(NULOUT,8) 'ZFPBUF1  ',SIZE(ZFPBUF1),
@@ -295,7 +310,6 @@
           ENDIF
         ELSEIF (CDCONF(5:5).EQ.'P'.OR.CDCONF(5:5).EQ.'C'.OR.
      &     CDCONF(5:5).EQ.'X') THEN
-          IDIM2FP1=NPHYFPB+NCFUFPB+NXFUFPB
           IF (.NOT.ALLOCATED(ZFPBUF1)) THEN
             ALLOCATE(ZFPBUF1(NPROMA,NPHYFPB+NCFUFPB+NXFUFPB,NFPB1))
             IF (LALLOPR) WRITE(NULOUT,8) 'ZFPBUF1  ',SIZE(ZFPBUF1),
@@ -307,22 +321,29 @@
      &       SHAPE(ZFPBUF2)
           ENDIF
         ENDIF
-        IF( .NOT.LMESSP ) THEN
-          DO J=1,NFPB1
-            NBFPFP1(1,J)=-99
-            NBFPFP1(2,J)=0
-          ENDDO
-          DO J=1,NFPB2
-            NBFPFP2(1,J)=-99
-            NBFPFP2(2,J)=0
-          ENDDO
-        ENDIF
+        DO J=1,NFPB1
+          NBFPFP1(1,J)=-99
+          NBFPFP1(2,J)=0
+        ENDDO
+        DO J=1,NFPB2
+          NBFPFP2(1,J)=-99
+          NBFPFP2(2,J)=0
+        ENDDO
+      ENDIF
+
+!*    1.2.1 ALLOCATE AUXILIARY BUFFER FOR PRESSURE LEVEL POST PROCESSING
+
+      CALL INI1SCAN2M(CDCONF,NCONF,LLDUM,LLDUM,LLVFP,LLDUM,LLDUM)
+      IF (.NOT.LFPOS.AND..NOT.ALLOCATED(GAUXBUF).AND.LLVFP) THEN
+        ALLOCATE(GAUXBUF(NLENAUXB))
+        IF (LALLOPR) WRITE(NULOUT,8) 'GAUXBUF  ',SIZE(GAUXBUF),
+     &   SHAPE(GAUXBUF)
       ENDIF
 
 !*    1.3   MULTI-TASKING
 
       IF (LMLTTH) THEN
-        ZSEC=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(66,CLINFO)
@@ -372,7 +393,7 @@
         ENDIF
       ELSE
         IF (LMESSP) THEN
-          CALL SCAN2MDM(CDCONF,IWORK,IDIM2FP1,ZFPBUF1,ZFPBUF2)
+          CALL SCAN2MDM(CDCONF,IWORK,IDIM2FP1)
         ELSE
           CALL SCAN2MSM(CDCONF,IWORK,IDIM2FP1,ZSLBUF1,ZSLBUF2,
      &                IOBB1,ZOBBUF1,ZFPBUF1,ZFPBUF2)
@@ -403,7 +424,7 @@
         CALL MIOPRTAB(0,0)
       ENDIF
       IF (LMLTTH) THEN
-        ZSEC=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(67,CLINFO)

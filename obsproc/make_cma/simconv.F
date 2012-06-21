@@ -90,10 +90,11 @@
       USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
      &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
      &            RMDISIM  ,EPSMAC
-      USE YOMCIOD  , ONLY : CLUNIT   ,CSIMUIO
+      USE YOMCIOD  , ONLY : CSIMUIO
       USE YOMIOD   , ONLY : NOUT     ,NSIMUIO  ,NIORQTYP ,NFILETYP
 
 #include "implic.h"
+      CHARACTER*14 CLUNIT
       CHARACTER*(*)
      & CDRUN
 
@@ -530,6 +531,7 @@
 !        6.             GO FOR NEXT FILE
 !                       ----------------
 
+ 6    CONTINUE
       GO TO 220
 !*
 !-----------------------------------------------------------------------

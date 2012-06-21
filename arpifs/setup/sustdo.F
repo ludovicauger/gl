@@ -28,6 +28,7 @@
 !     -------------
 
 !        Heikki Jarvinen 95-09-20 : New CMA- file format
+!        Erik Andersson  97-11-04 : Moved OBATABS call
 
 !     ------------------------------------------------------------------
 
@@ -39,17 +40,10 @@
 
       IMPLICIT LOGICAL(L)
 
-      INTEGER ITBLEN  (NDGL+1)
-
 !        1.       FILL OBS ERROR TABLES
 !                 ---------------------
       WRITE(NULOUT,'('' *** OBSERVATION ERROR MODIFICATION'')')
       WRITE(NULOUT,'(''     ------------------------------'')')
-
-!*          1.1   SET NEEDED TABLES
-
-      IADDR = NTSLPT (NTSLOTNO)
-      CALL OBATABS(IADDR)
 
 !*          1.2   READ OBS ERROR OF CANARI
 

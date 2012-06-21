@@ -1,7 +1,7 @@
       SUBROUTINE SUALMP0
 
 
-      USE YOMCT0   , ONLY : NPROCA   ,NPROCB
+      USE YOMCT0   , ONLY : NPROC    ,NPROCB
       USE YOMMP    , ONLY : NPRCIDS  ,NUMLL    ,NPSURF
 
 #ifdef DOC
@@ -10,7 +10,9 @@
 
 !     Purpose.
 !     --------
-!           Allocate space for most of the distributed memory control arrays
+!           Allocate space for some of the distributed memory control arrays
+!           that are required in the initial part of the distributed memory
+!           setup
 
 !**   Interface.
 !     ----------
@@ -44,9 +46,9 @@
 #endif
       IMPLICIT LOGICAL (L)
 
-      ALLOCATE(NUMLL(NPROCB+1))
+      ALLOCATE(NUMLL(NPROCB))
       ALLOCATE(NPSURF(NPROCB))
-      ALLOCATE(NPRCIDS(NPROCA*NPROCB))
+      ALLOCATE(NPRCIDS(NPROC))
 
 !     ------------------------------------------------------------------
 

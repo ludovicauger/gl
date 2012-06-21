@@ -31,19 +31,22 @@
 
 
       USE YOMIOD   , ONLY : LBUFERIO ,LIEEEIN  ,LIEEEOUT ,LOBUFSIN ,
-     &            LOCMASIN ,NOUT     ,NCONVIO  ,NTOVSIO  ,NSCATIO  ,
-     &            NSSMIIO  ,NA1BUIO  ,NA2BUIO  ,NSIMUIO  ,NOCMAIO  ,
-     &            NCMAIO   ,NACMAO   ,NTEMPBF  ,NFBBOI   ,NBUGDE   ,
-     &            NBUGEN   ,NBUGRE   ,NSCASPE  ,NSCASIG  ,NSCATAB  ,
-     &            NSPECIO  ,NIORQTYP ,NFILETYP
-      USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CSCATIO  ,CSSMIIO  ,
-     &            CA1BUIO  ,CA2BUIO  ,CSIMUIO  ,COCMAIO  ,CCMAIO   ,
-     &            CACMAO   ,CFBBOI   ,CTEMPBF  ,CBUGDE   ,CBUGEN   ,
-     &            CBUGRE   ,CSCASPE  ,CSCASIG  ,CSCATAB  ,CSPECIO
+     &            LOCMASIN ,NOUT     ,NCONVIO  ,NTOVSIO  ,NATOVIO  ,
+     &            NSCATIO  ,NSSMIIO  ,NGEOSIO  ,NA1BUIO  ,NA2BUIO  ,
+     &            NSIMUIO  ,NOCMAIO  ,NCMAIO   ,NACMAO   ,NTEMPBF  ,
+     &            NFBBOI   ,NBUGDE   ,NBUGEN   ,NBUGRE   ,NSCASPE  ,
+     &            NSCASIG  ,NSCATAB  ,NSPECIO  ,NIORQTYP ,NFILETYP ,
+     &            lnewcmaio, lnewbufrio, lsyncwrite, lsyncread
+      USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CATOVIO  ,CSCATIO  ,
+     &            CSSMIIO  ,CGEOSIO  ,CA1BUIO  ,CA2BUIO  ,CSIMUIO  ,
+     &            COCMAIO  ,CCMAIO   ,CACMAO   ,CFBBOI   ,CTEMPBF  ,
+     &            CBUGDE   ,CBUGEN   ,CBUGRE   ,CSCASPE  ,CSCASIG  ,
+     &            CSCATAB  ,CSPECIO
+
+      USE YOMMPP   , ONLY : L_SUIOD_CALLED, nonparallel
+
 
 #include "implic.h"
-#ifdef PARAL
-#endif
       CHARACTER*(*)
      & CDRUN
 !*
@@ -54,9 +57,10 @@
 
  1    
      &  CONTINUE                                                                  
-#ifdef PARAL
-      if (L_suiod_called) goto 2
-#endif
+
+      if (nonparallel == 0) then
+         if (L_suiod_called) goto 2
+      endif
 
 !*          1.1         INPUT/OUTPUT/NAMELIST (DONE IN SUINOUT)
 
@@ -64,18 +68,25 @@
 !*          1.2         INPUT/OUTPUT BUFR FILES:
 !                       1. CONVENTIONAL (GTS)
 !                       2. TOVS
-!                       3. SCATTEROMETER
-!                       4. AUX.1
-!                       5. AUX.5
+!                       3. ATOVS
+!                       4. SCATTEROMETER
+!                       5. SSMI
+!                       6. GEOSTATIONARY SAT.
+!                       7. AUX.1
+!                       8. AUX.5
 
       NCONVIO( 1)  = 11
       CCONVIO( 1)  = 'CONVIO01'
       NTOVSIO( 1)  = 12
       CTOVSIO( 1)  = 'TOVSIO01'
+      NATOVIO( 1)  = 51
+      CATOVIO( 1)  = 'ATOVIO01'
       NSCATIO( 1)  = 13
       CSCATIO( 1)  = 'SCATIO01'
       NSSMIIO( 1)  = 46
       CSSMIIO( 1)  = 'SSMIIO01'
+      NGEOSIO( 1)  = 56
+      CGEOSIO( 1)  = 'GEOSIO01'
       NA1BUIO( 1)  = 14
       CA1BUIO( 1)  = 'A1BUIO01'
       NA2BUIO( 1)  = 15
@@ -85,10 +96,14 @@
       CCONVIO( 2)  = 'CONVIO02'
       NTOVSIO( 2)  = 19
       CTOVSIO( 2)  = 'TOVSIO02'
+      NATOVIO( 2)  = 52
+      CATOVIO( 2)  = 'ATOVIO02'
       NSCATIO( 2)  = 20
       CSCATIO( 2)  = 'SCATIO02'
       NSSMIIO( 2)  = 47
       CSSMIIO( 2)  = 'SSMIIO02'
+      NGEOSIO( 2)  = 57
+      CGEOSIO( 2)  = 'GEOSIO02'
       NA1BUIO( 2)  = 21
       CA1BUIO( 2)  = 'A1BUIO02'
       NA2BUIO( 2)  = 22
@@ -98,10 +113,14 @@
       CCONVIO( 3)  = 'CONVIO03'
       NTOVSIO( 3)  = 26
       CTOVSIO( 3)  = 'TOVSIO03'
+      NATOVIO( 3)  = 53
+      CATOVIO( 3)  = 'ATOVIO03'
       NSCATIO( 3)  = 27
       CSCATIO( 3)  = 'SCATIO03'
       NSSMIIO( 3)  = 48
       CSSMIIO( 3)  = 'SSMIIO03'
+      NGEOSIO( 3)  = 58
+      CGEOSIO( 3)  = 'GEOSIO03'
       NA1BUIO( 3)  = 28
       CA1BUIO( 3)  = 'A1BUIO03'
       NA2BUIO( 3)  = 29
@@ -111,10 +130,14 @@
       CCONVIO( 4)  = 'CONVIO04'
       NTOVSIO( 4)  = 33
       CTOVSIO( 4)  = 'TOVSIO04'
+      NATOVIO( 4)  = 54
+      CATOVIO( 4)  = 'ATOVIO04'
       NSCATIO( 4)  = 34
       CSCATIO( 4)  = 'SCATIO04'
       NSSMIIO( 4)  = 49
       CSSMIIO( 4)  = 'SSMIIO04'
+      NGEOSIO( 4)  = 59
+      CGEOSIO( 4)  = 'GEOSIO04'
       NA1BUIO( 4)  = 35
       CA1BUIO( 4)  = 'A1BUIO04'
       NA2BUIO( 4)  = 36
@@ -124,10 +147,14 @@
       CCONVIO( 5)  = 'CONVIO05'
       NTOVSIO( 5)  = 40
       CTOVSIO( 5)  = 'TOVSIO05'
+      NATOVIO( 5)  = 55
+      CATOVIO( 5)  = 'ATOVIO05'
       NSCATIO( 5)  = 41
       CSCATIO( 5)  = 'SCATIO05'
       NSSMIIO( 5)  = 50
       CSSMIIO( 5)  = 'SSMIIO05'
+      NGEOSIO( 5)  = 60
+      CGEOSIO( 5)  = 'GEOSIO05'
       NA1BUIO( 5)  = 42
       CA1BUIO( 5)  = 'A1BUIO05'
       NA2BUIO( 5)  = 43
@@ -169,10 +196,10 @@
 
 !*          1.5         OUTPUT CMA FILE(S)
 
-      NCMAIO ( 1) = 51
+      NCMAIO ( 1) = 61
       CCMAIO ( 1) = 'CMA01'
 
-      NACMAO ( 1) = 52
+      NACMAO ( 1) = 62
       CACMAO ( 1) = 'ACMA01'
 
 !*          1.6         FEEDBACK BUFR FILES
@@ -214,9 +241,11 @@
 !*          1.21        Reset filenames to enable MPP-processing
 
       IOFFSET = 0
-#ifdef PARAL
-      CALL MPP_filenames(IOFFSET)
-#endif
+
+      if (nonparallel == 0) then
+         CALL MPP_filenames(IOFFSET)
+      endif
+
 !*                                                                              
 !-----------------------------------------------------------------------        
 
@@ -357,6 +386,33 @@
         LOBUFSIN = .TRUE.
         LOCMASIN = .TRUE.
 
+        lnewcmaio  = .true.
+        lnewbufrio = .false.
+        lsyncwrite = .true.
+        lsyncread  = .true.
+        nsynclim   = 128 * 1024
+
+!-- We may NOT want to use large block synchronized read/write
+!   if enviromental value PARALLEL_SYNCREAD/WRITE is set to 0.
+!   A typical case involves I/O from/to MRFS, where no sync
+!   option is preferred.
+
+        if (lsyncread) then
+           idefread = 1
+        else
+           idefread = 0
+        endif
+        call util_igetenv('PARALLEL_SYNCREAD',idefread,isyncread)
+        lsyncread = (isyncread == 1)
+
+        if (lsyncwrite) then
+           idefwrite = 1
+        else
+           idefwrite = 0
+        endif
+        call util_igetenv('PARALLEL_SYNCWRITE',idefwrite,isyncwrite)
+        lsyncwrite = (isyncwrite == 1)
+
 !*          4.2         GET NAMELIST
 
         CALL READNL('NAMIO')
@@ -392,8 +448,10 @@
 
  6    
      &  CONTINUE                                                                  
-#ifdef PARAL
-      L_suiod_called = .TRUE.
-#endif
+
+      if (nonparallel == 0) then
+         L_suiod_called = .TRUE.
+      endif
+
       RETURN
       END SUBROUTINE SUIOD

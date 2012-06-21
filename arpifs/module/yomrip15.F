@@ -1,6 +1,7 @@
       MODULE YOMRIP15
 
       IMPLICIT NONE
+      SAVE
 
 !     -----------------------------------------------------------------
 !*    ** *YOMRIP15* - TIME VARIABLES FOR ECMWF RADIATION

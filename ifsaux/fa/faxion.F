@@ -1,0 +1,291 @@
+      SUBROUTINE FAXION ( PCHAME, KPUISS, KDIMNC, KLCHAM, PMIN, PMAX,
+     S                    KNBITS, LDARPE, PEPSIL, PCHAMS, PECART,
+     S                    KECART, LDMLAM, KNOZPA, KSTROF )
+CBIB * copy  FACOM0
+#include "facom0.h"
+C****
+C        Sous-programme INTERNE du logiciel de Fichiers ARPEGE:
+C     calcul de l'erreur relative maximum commise par le codage GRIB
+C     sur un champ en coefficients spectraux, en mode "complex packing".
+C**
+C    Arguments :
+C    ( Tableau ) PCHAME (Entree) ==> Champ en coef. spectraux en entree;
+C                KPUISS (Entree) ==> Puissance de laplacien a utiliser;
+C                KDIMNC (Entree) ==> Taille de la zone non codee;
+C                KLCHAM (Entree) ==> Longueur totale du champ en c.spx.;
+C                PMIN   (Entree) ==> Minimum precalcule du champ module;
+C                PMAX   (Entree) ==> Maximum      "      "    "     "  ;
+C                KNBITS (Entree) ==> Nombre de bits par valeur a coder;
+C                LDARPE (Entree) ==> Vrai si GRIB non standard;
+C                PEPSIL (Entree) ==> Valeur de surete pour la division;
+C    ( Tableau ) PCHAMS (Sortie) ==> Champ d'erreur relative;
+C                PECART (Sortie) ==> Erreur relative maximum commise,
+C                                    en valeur absolue;
+C                KECART (Sortie) ==> Indice ou PECART est atteint.
+C                LDMLAM (Entree) ==> Vrai si fichier aladin
+C    (Tableau)   KNOZPA (Entree) ==> Nombre d'onde zonal maxi par parallele;
+C                                    (du pole nord vers l'equateur seulement)
+C                KSTROF (Entree) ==> Sous-troncature non compactee EFFECTIVE (coef. spectraux)
+C
+C     Modifications
+C     -------------
+C
+C  Juillet 1998, J. Clochard, SCEM/TTI/DAO:
+C
+C    -Le critere a minimiser est mis sous la forme de fonctions
+C    -Pour le cas LDARPE=.TRUE., utilisation des memes gardes-fous
+C     que dans CODEGA.
+C
+#include "facomp.h"
+#include "facom1.h"
+C
+      INTEGER KPUISS, KDIMNC, KLCHAM, KNBITS, KECART, KSTROF
+      INTEGER KNOZPA (JPXIND)
+C
+      INTEGER JN, JIND, ISCALE, ITRONC, J, INDICE, IPUISX, IOFF, IM
+      INTEGER INDLAP, IRAPOR, IPUISR, IMLIM, IEXP, IMANT, IPUIS2, ISCALX
+      INTEGER IZZZZZ
+C
+      REAL PMIN, PMAX, PEPSIL, PECART
+      REAL PCHAME (KLCHAM), PCHAMS (KLCHAM)
+C
+      REAL ZREFER, ZDIFFR, ZCOMPA, ZAUXI1, ZAUXI2, ZS, ZCOEFF
+      REAL ZYP, ZCRITR, ZCRIT0
+C
+      LOGICAL LDARPE, LDMLAM, LLPREA
+C
+      INTEGER ISAMAX
+      EXTERNAL ISAMAX
+C
+      SAVE LLPREA, ISCALX, ZEPSIL
+C
+      DATA LLPREA / .TRUE. /
+C
+C       Fonctions intermediaires utilisees pour alleger l'ecriture.
+C
+      ZYPR ( IZZZZZ ) = ZREFER + ZAUXI2 * ANINT ( 
+     S                  ZAUXI1 * ( PCHAME(IZZZZZ)/ZCOEFF - ZREFER ) )
+C
+      ZYP0 ( IZZZZZ ) = ZREFER + ZAUXI2 * ANINT (
+     S                  ZAUXI1 * ( PCHAME(IZZZZZ) - ZREFER ) )
+C
+C       Fonction "critere" a minimiser lorsque la modulation de la
+C       puissance de laplacien est possible.
+C
+      ZCRITR ( IZZZZZ ) = ( ZYPR(IZZZZZ)*ZCOEFF - PCHAME(IZZZZZ) ) ** 2
+     S                    / AMAX1 ( PEPSIL, ABS (PCHAME(IZZZZZ)) )
+C
+C       Meme chose, mais pour la puissance 0.
+C
+      ZCRIT0 ( IZZZZZ ) = ( ZYP0(IZZZZZ) - PCHAME(IZZZZZ) ) ** 2
+     S                    / AMAX1 ( PEPSIL, ABS (PCHAME(IZZZZZ)) )
+C**
+C     0.  -  INITIALISATIONS FAITES AU PREMIER APPEL DU SOUS-PROGRAMME.
+C-----------------------------------------------------------------------
+C
+      IF (LLPREA) THEN
+        ZEPSIL=1.E-290
+        ISCALX=99
+        LLPREA=.FALSE.
+      ENDIF
+C**
+C     1.  -  CALCUL DIRECT, EN ESSAYANT DE MINIMISER LES OPERATIONS.
+C            ( a l'aide des puissances precalculees dans XLAP2D )
+C-----------------------------------------------------------------------
+C
+      IF (LDARPE) THEN
+C
+        ZDIFFR=PMAX-PMIN
+C
+        IF ( ZDIFFR .LE. ZEPSIL ) THEN
+          ZAUXI1=AMIN1 ( ABS (PMIN), ABS (PMAX) )
+          IF ( ZAUXI1 .LE. ZEPSIL ) ZAUXI1=0.
+          PMAX=SIGN (ZAUXI1,PMAX)
+          PMIN=PMAX
+          ZAUXI1=0.
+          ZAUXI2=0.
+        ELSE
+          ZCOMPA=2**KNBITS-1
+          ZAUXI1=ZCOMPA/ZDIFFR
+          ZAUXI2=ZDIFFR/ZCOMPA
+        ENDIF
+C
+        ZREFER=PMIN
+C
+      ELSE
+C
+        CALL CONFI (PMIN,IEXP,IMANT,ZREFER)
+        ZS = (PMAX-ZREFER)/(2**(KNBITS+1)-1)
+        IF (ZS.NE.0.) ZS = ALOG(ZS)/ALOG(2.) + 2.
+        ISCALE = MIN(INT(ZS),INT(ZS+SIGN(1.,ZS)))
+        ISCALE = MAX(-ISCALX,MIN(ISCALX,ISCALE))
+        ZAUXI2 = 2.**ISCALE
+        ZAUXI1 = 2.**(-ISCALE)
+C
+      ENDIF
+C
+      IF (LDMLAM) THEN
+	 ITRONC=KNOZPA(1)
+      ENDIF
+C
+      IF (KPUISS.EQ.0) THEN
+C
+	IF (LDMLAM) THEN 
+          DO 1010 JN=0,ITRONC
+	  DO 1010 JIND=KNOZPA(2*JN+3),KNOZPA(2*JN+4)
+	  PCHAMS(JIND)=ZCRIT0(JIND)
+ 1010     CONTINUE
+	ELSE
+          DO 101 J=KDIMNC+1,KLCHAM
+          PCHAMS(J)=ZCRIT0(J)
+  101     CONTINUE
+	ENDIF
+C
+      ELSE
+        IPUISX=IABS (KPUISS)
+C
+        IF (KPUISS.GT.0) THEN
+          INDICE=1
+        ELSE
+          INDICE=0
+        ENDIF
+C
+        IF (IPUISX.LE.JPUILA) THEN
+C
+C        Dans ce cas precis, on pourrait aussi remplacer la division
+C     par ZCOEFF par une multiplication par XLAP2D(J,IPUISX,1-INDICE).
+C     Il y aurait gain en calcul, mais reference memoire supplementaire.
+C
+	  IF (LDMLAM) THEN
+            DO 1020 JN=1,ITRONC
+	    DO 1020 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
+	    IOFF=JIND-KNOZPA(2*JN+3)
+            IM=IOFF/4 
+	    INDLAP=((JN-1)*JPXTRO)+IM
+	    ZCOEFF=XLAP2DA(INDLAP,IPUISX,INDICE)
+	    PCHAMS(JIND)=ZCRITR(JIND)
+ 1020       CONTINUE
+          ELSE
+            DO 102 J=KDIMNC+1,KLCHAM
+            ZCOEFF=XLAP2D(J,IPUISX,INDICE)
+            PCHAMS(J)=ZCRITR(J)
+  102       CONTINUE
+	  ENDIF
+C
+        ELSEIF (IPUISX.LE.2*JPUILA) THEN
+          IPUIS2=IPUISX/2
+C
+          IF (IPUISX.EQ.2*IPUIS2) THEN
+C
+	    IF (LDMLAM) THEN
+	      DO 1030 JN=1,ITRONC
+	      DO 1030 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
+   	      IOFF=JIND-KNOZPA(2*JN+3)
+              IM=IOFF/4 
+	      INDLAP=((JN-1)*JPXTRO)+IM
+	      ZCOEFF=XLAP2DA(INDLAP,IPUIS2,INDICE)**2
+	      PCHAMS(JIND)=ZCRITR(JIND)
+ 1030         CONTINUE
+	    ELSE
+              DO 103 J=KDIMNC+1,KLCHAM
+              ZCOEFF=XLAP2D(J,IPUIS2,INDICE)**2
+              PCHAMS(J)=ZCRITR(J)
+  103         CONTINUE
+	    ENDIF
+C
+          ELSE
+C
+	    IF (LDMLAM) THEN
+	      DO 1040 JN=1,ITRONC
+	      DO 1040 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
+              IOFF=JIND-KNOZPA(2*JN+3)
+              IM=IOFF/4 
+	      INDLAP=((JN-1)*JPXTRO)+IM
+	      ZCOEFF=XLAP2DA(INDLAP,JPUILA,INDICE)
+     S             *XLAP2DA(INDLAP,IPUISX-JPUILA,INDICE)
+	      PCHAMS(JIND)=ZCRITR(JIND)
+ 1040         CONTINUE
+	    ELSE
+              DO 104 J=KDIMNC+1,KLCHAM
+              ZCOEFF=XLAP2D(J,JPUILA,INDICE)
+     S             *XLAP2D(J,IPUISX-JPUILA,INDICE)
+              PCHAMS(J)=ZCRITR(J)
+  104       CONTINUE
+	    ENDIF
+C
+          ENDIF
+C
+        ELSE
+          IRAPOR=1+(IPUISX-1)/JPUILA
+          IPUISR=IPUISX/IRAPOR
+C
+          IF (IPUISX.EQ.IRAPOR*IPUISR) THEN
+C
+	    IF (LDMLAM) THEN
+	      DO 1050 JN=1,ITRONC
+	      DO 1050 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
+	      IOFF=JIND-KNOZPA(2*JN+3)
+              IM=IOFF/4 
+	      INDLAP=((JN-1)*JPXTRO)+IM
+	      ZCOEFF=XLAP2DA(INDLAP,IPUISR,INDICE)**IRAPOR
+	      PCHAMS(JIND)=ZCRITR(JIND)
+ 1050         CONTINUE
+	    ELSE
+              DO 105 J=KDIMNC+1,KLCHAM
+              ZCOEFF=XLAP2D(J,IPUISR,INDICE)**IRAPOR
+              PCHAMS(J)=ZCRITR(J)
+  105         CONTINUE
+	    ENDIF
+C
+          ELSE
+C
+	    IF (LDMLAM) THEN
+              DO 1060 JN=1,ITRONC
+	      DO 1060 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
+	      IOFF=JIND-KNOZPA(2*JN+3)
+              IM=IOFF/4 
+	      INDLAP=((JN-1)*JPXTRO)+IM
+	      ZCOEFF=XLAP2DA(INDLAP,JPUILA,INDICE)**(IRAPOR-1)
+     S            *XLAP2DA(INDLAP,IPUISX-JPUILA*(IRAPOR-1),INDICE)
+	      PCHAMS(JIND)=ZCRITR(JIND)
+ 1060         CONTINUE
+	    ELSE
+              DO 106 J=KDIMNC+1,KLCHAM
+              ZCOEFF=XLAP2D(J,JPUILA,INDICE)**(IRAPOR-1)
+     S            *XLAP2D(J,IPUISX-JPUILA*(IRAPOR-1),INDICE)
+              PCHAMS(J)=ZCRITR(J)
+  106         CONTINUE
+	    ENDIF
+C
+          ENDIF
+C
+        ENDIF
+C
+      ENDIF
+C
+      IF (LDMLAM) THEN
+	PECART=-1.
+        DO 1070 JN=1,ITRONC
+	IMLIM=KSTROF-JN
+	DO 1070 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
+	IOFF=JIND-KNOZPA(2*JN+3)
+	IM=IOFF/4
+        IF (IM.GT.IMLIM) THEN
+           IF (ABS(PCHAMS(JIND)).GT.PECART) KECART=JIND
+	   PECART=AMAX1(PECART,ABS(PCHAMS(JIND)))
+        ENDIF
+ 1070   CONTINUE
+      ELSE
+        KECART=KDIMNC+ISAMAX (KLCHAM-KDIMNC,PCHAMS(KDIMNC+1),1)
+        PECART=ABS (PCHAMS(KECART))
+      ENDIF
+C
+      IF (LFAMOP) THEN
+        PRINT *,'FAXION: KPUISS=', KPUISS,', KDIMNC=',KDIMNC,
+     S          ', KLCHAM=', KLCHAM, ', PMIN=', PMIN, ', PMAX=', PMAX
+        PRINT *,'FAXION: PECART=', PECART, ', KECART=', KECART
+        PRINT *,'FAXION: PCHAME/PCHAMS=', PCHAME(KECART), PCHAMS(KECART)
+      ENDIF
+C
+      RETURN
+      END

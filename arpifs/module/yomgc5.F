@@ -1,6 +1,7 @@
       MODULE YOMGC5
 
       IMPLICIT NONE
+      SAVE
 
 !     --------------------------------------------------
 !*    grid point boundary for trajectory

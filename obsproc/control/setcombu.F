@@ -25,12 +25,16 @@
 !-----------------------------------------------------------------------
 
 
-      USE PARBUFR  , ONLY : JPMXGIBL ,JPMXGRBL ,JPMXBR
+      USE PARBUFR  , ONLY : JPMXGIBL ,JPMXGRBL ,JPMXBR   ,JPBUFRE
       USE COMBUFR  , ONLY : NMXBOT   ,NMXBST   ,NMXBUEL  ,NMXGIBUL ,
      &            NMXGRBUL ,NMXBR    ,NPBFLI   ,NPSUP    ,NPSEC0   ,
      &            NPSEC1   ,NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,
-     &            NPELEM   ,NPVALS   ,NPDREP   ,NPCVALS  ,NPTSELM  ,
-     &            NPTSPKT  ,NPTSPFM  ,NPSCELM  ,NPSCPKT  ,NPSCPFM
+     &            NPELEM   ,NPVALS   ,NPDREP   ,NPCVALS  ,
+     &            NPTSELM  ,NPTSPKT  ,NPTSPFM  ,
+     &            NPATSELM ,NPATSPKT ,NPATSPFM ,
+     &            NPSMELM  ,NPSMPKT  ,NPSMPFM  ,
+     &            NPSCELM  ,NPSCPKT  ,NPSCPFM  ,
+     &            NBUFRED  ,NPBUFRE
 
 #include "implic.h"
 !*
@@ -46,7 +50,7 @@
 
 !*          2.2   MAX. NO. OF BUFR SUBTYPES
 
-      NMXBST  =        12
+      NMXBST  =        13
 
 !*          2.3   MAX. NO. OF BUFR ELEMENTS IN EXPECTED ARRAYS
 
@@ -77,9 +81,34 @@
       NPTSPKT =       40
       NPTSPFM =        2
 
+      NPATSELM=     2000
+      NPATSPKT=       40
+      NPATSPFM=        2
+
+      NPSMELM =     2000
+      NPSMPKT =       40
+      NPSMPFM =        2
+
       NPSCELM =      320
       NPSCPKT =      250
       NPSCPFM =        1
+
+!*          2.5   BUFR EDITION LIST
+
+
+!*          2.5.1 PRESET FULL LIST
+
+      DO JBE = 1 , JPBUFRE
+        NBUFRED(JBE)=-1
+      ENDDO
+
+!*          2.5.2 ACTUAL LEN. OF BUFR EDITION LIST
+
+      NPBUFRE =        1
+
+!*          2.5.3 ACCEPTABLE BUFR EDITIONS
+
+      NBUFRED( 1)=     3
 !*
 !-----------------------------------------------------------------------
 

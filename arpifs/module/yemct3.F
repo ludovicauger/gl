@@ -1,6 +1,7 @@
       MODULE YEMCT3
 
       IMPLICIT NONE
+      SAVE
 
 !----------------------------------------------------------
 !    Control variables for the LAM model  - changed at level 3

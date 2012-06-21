@@ -20,7 +20,7 @@
       USE YOMDPHY  , ONLY : NGP      ,NCSS
       USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
       USE PTRGP0   , ONLY : MSOILB0  ,MTSLNU0  ,MQLINU0  ,MFSNNU0  ,
-     &            MTRENU0  ,MWRENU0
+     &            MTRENU0  ,MWRENU0  ,MWAVES0
       USE PTRGPD   , ONLY : MVFZ0F   ,MVFALBF  ,MVFEMISF ,MVFGETRL ,
      &            MVFITM   ,MVFVEG   ,MVFVRLAN ,MVFVRLDI ,MVFSIG   ,
      &            MVFASQ   ,MVFLZ0H  ,MVPTPC   ,MVDLSP   ,MVDCP    ,
@@ -33,9 +33,9 @@
      &            MVDISSHF ,MVDIE    ,MVDCSF   ,MVDLSSF  ,MVDZ0F   ,
      &            MVDLZ0H  ,MVDTCWV  ,MVDTCO3  ,MVDSSRD  ,MVDSTRD  ,
      &            MVXTSC   ,MVXWSC   ,MVXSNO   ,MVXPWS   ,MVXPWP   ,
-     &            MVXORO   ,MVXTPC   ,MVVARG   ,MVVD2    ,MVFZ0RLF ,
-     &            MVVIVEG  ,MVVSAB   ,MVVRSMIN ,MVVLAI   ,MVVZ0H   ,
-     &            MVFALBSF ,MVXSAB   ,MVXD2    ,MVVHV
+     &            MVXORO   ,MVXTPC   ,MVEXTR2  ,MVVARG   ,MVVD2    ,
+     &            MVFZ0RLF ,MVVIVEG  ,MVVSAB   ,MVVRSMIN ,MVVLAI   ,
+     &            MVVZ0H   ,MVFALBSF ,MVXSAB   ,MVXD2    ,MVVHV
       USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LHMTO    ,LOZONE   ,
      &            LSOLV
       USE YOEPHY   , ONLY : LEPHYS
@@ -116,7 +116,7 @@
      &            NLEVSHDF ,NLEVVORT ,LFPSP    ,LFPSU1   ,LFPSU2   ,
      &            LFIT2    ,LFIT3
       USE PTRFPB2  , ONLY : NFPVT0   ,MATS0    ,MAHS0    ,MATSI    ,
-     &            MASDO    ,MADOU    ,MADOV    ,MAACT
+     &            MASDO    ,MADOU    ,MADOV    ,MAACT    ,MAFIS
       USE YOMCST   , ONLY : RPI      ,RG
       USE YOMSTA   , ONLY : RDTDZ1
       USE YOMDYN   , ONLY : NLOSP
@@ -212,6 +212,9 @@
 !        Modified : 97-07-29 Cristina Madeira (ISBA Fields in FULL-POS)
 !        Modified : 97-10-01 by Adam Dziedzic (ISBA schema Douville Fields in FULL-POS)
 !        Modified : 97-12-16 by Dominique Giard (frozen deep soil water)
+!        Modified : 98-03-12 by R. El Khatib (interpolated orography in buffer 2)
+!        Modified : 98-02-04 by K. YESSAD: IB1 and IB2 always = 1 for DM,
+!           due to removal of FPADD3P.
 !     ------------------------------------------------------------------
 #endif
 
@@ -316,8 +319,8 @@
 !           ----------------
 
       IF (LMESSP) THEN
-        IB1=(KSTGLO-1)/NPROMA+1
-        IB2=(KSTGLO-1)/NPROMA+1
+        IB1=1
+        IB2=1
       ELSE
         IUSE=NSLBCT(7,IPCT)
         IB1=MGETBUF(IPCT,IUSE,NBFPFP1,KFPB1,NLOCKFP1,NFPB1EV,
@@ -416,7 +419,7 @@
 
         LLIO=LIOGAUX.AND.NFPAUXB.GT.0
         CALL SC2RDG(NPROMA,IPCT,NFPAUXB,NIOGAUX,NDGSAL,GAUXBUF,NLENAUXB,
-     &              NSTAAUXB(IPCT)+(KSTGLO-1)*NFPAUXB,LLIO,
+     &              NSTAAUXB(IPCT),KSTGLO,LLIO,
      &              IST,IEND,NPCKFGX,NEXPBGX,ZAUX)
 
 !*       4.2 Initialize parity array and fill buffer
@@ -521,7 +524,7 @@
 !*       5.1 Read model fields.
 
         CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSAL,GPPBUF,NLENGPPB,
-     &              NSTAGPPB(IPCT)+(KSTGLO-1)*NGP,LIOGPP,ISTM,IENDM,
+     &              NSTAGPPB(IPCT),KSTGLO,LIOGPP,ISTM,IENDM,
      &              NPCKFGP,NEXPBGP,ZGPP)
 
         IF (NFPCLI.GE.2) THEN
@@ -583,6 +586,7 @@
 
 !*       5.2 Initialize parity array and fill buffer.
 
+        IPTR=MVEXTR2
         DO JFLD=1,KFLDPHY
 
           IFLD=IFLD+1
@@ -1073,9 +1077,12 @@
             DO JROF=IST,IEND
               PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MVDTCO3)
             ENDDO
-
+          ELSEIF (CL2FIELD.EQ.CNCHAR) THEN
+            DO JROF=IST,IEND
+              PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MWAVES0)
+            ENDDO
 !        additional extra physics fields
-          ELSEIF( (CL2FIELD.EQ.CNPSU1).OR.(CL2FIELD.EQ.CNCHAR).OR.
+          ELSEIF( (CL2FIELD.EQ.CNPSU1).OR.
      &     (CL2FIELD.EQ.CNPSU3).OR.(CL2FIELD.EQ.CNPSU4).OR.
      &     (CL2FIELD.EQ.CNPSU5).OR.(CL2FIELD.EQ.CNPSU6).OR.
      &     (CL2FIELD.EQ.CNPSU7).OR.(CL2FIELD.EQ.CNPSU8).OR.
@@ -1220,6 +1227,11 @@
      &         ZGPP(JROF,MVFGETRL)*ZGPP(JROF,MVFGETRL)*
      &         (1.-ZGPP(JROF,MVFVRLAN))/(1.+ZGPP(JROF,MVFVRLAN))
             ENDDO
+          ELSEIF (JFLD.EQ.MAFIS) THEN
+!          Interpolated orography
+            DO JROF=IST,IEND
+              PFPBUF2(JROF,JFLD,IB2)=POROG(JROF)
+            ENDDO 
           ELSE
             CALL ABOR1 (' HPOS : INTERNAL ERROR IN NFPVT0/MA POINTERS')
           ENDIF
@@ -1239,7 +1251,7 @@
 !*       7.1 Read model fields
 
         CALL SC2RDG(NPROMA,IPCT,NFDCFU,NIOCFU,NDGSAL,GFUBUF,NLENGFUB,
-     &              NSTAGFUB(IPCT)+(KSTGLO-1)*NFDCFU,LIOCFU,ISTM,IENDM,
+     &              NSTAGFUB(IPCT),KSTGLO,LIOCFU,ISTM,IENDM,
      &              NPCKFCF,NEXPBCF,ZGFU)
 
 !*       7.2 Fill buffer
@@ -1591,7 +1603,7 @@
 !*       8.1 Read model fields
 
         CALL SC2RDG(NPROMA,IPCT,NFDXFU,NIOXFU,NDGSAL,XFUBUF,NLENXFUB,
-     &              NSTAXFUB(IPCT)+(KSTGLO-1)*NFDXFU,LIOXFU,ISTM,IENDM,
+     &              NSTAXFUB(IPCT),KSTGLO,LIOXFU,ISTM,IENDM,
      &              NPCKFXF,NEXPBXF,ZXFU)
 
 !*       8.2 Initialize parity array and fill buffer

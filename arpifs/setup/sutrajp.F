@@ -50,7 +50,6 @@
       USE YOMIOP   , ONLY : LIOTRPH  ,NPCKFT95 ,NEXPBT95 ,NPCKFTS5 ,
      &            NEXPBTS5 ,NG3D95   ,NG3P95   ,NG3S95   ,NG2D95   ,
      &            NG2DS5
-      USE YOPHNC   , ONLY : LETRAJP
       USE YOMSIMPHL, ONLY : LTRAJPS  ,LIOTRPS
 
       IMPLICIT LOGICAL(L)
@@ -65,7 +64,6 @@
 !*       1.1  Logicals (traj. on file or in-core)
 !        ----------------------------------------
 
-      LETRAJP = .FALSE.
       LIOTRPH = .FALSE.
 
 !*       1.2  Packing parameters

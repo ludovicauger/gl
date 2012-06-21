@@ -35,10 +35,11 @@
 !     --------------
 !        Original : 93-11-18
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
+!        Modified : 98-30-30 R. El Khatib save aladin mean wind
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : LIOSPEC  ,LALLOPR
+      USE YOMCT0   , ONLY : LIOSPEC  ,LALLOPR  ,LELAM
       USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPA3SAVE ,SPA2SAVE
       USE YOMIOS   , ONLY : NIOSPEC
@@ -103,6 +104,14 @@
         SPA2SAVE(:,:)=SPA2(:,:)
       ENDIF   
 
+!     ------------------------------------------------------------------
+
+!*       4.    COPY ALADIN MEAN WIND
+!              ---------------------
+
+      IF (LELAM) THEN
+        CALL EUVCOPY(.FALSE.)
+      ENDIF
 !     ------------------------------------------------------------------
 
  9    FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)     

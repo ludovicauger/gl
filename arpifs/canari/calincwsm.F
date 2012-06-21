@@ -29,7 +29,6 @@
       USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,
      &            NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,
      &            VP00
-      USE YOMOP    , ONLY : CNMCA
       USE YOMDAG   , ONLY : NDATGU   ,NRESGU
       USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
       USE YOMIOS   , ONLY : NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,
@@ -53,6 +52,7 @@
       ILEN = 0
       IPOS = 0
       IUNIT= 64 
+      IFLDL= 0
       ZREAL(:,:)=0.
 
       LLFILE=.FALSE.
@@ -84,22 +84,15 @@
       ENDIF
       WRITE(NULOUT,*) ' OUVERTURE DU FICHIER D INCREMENTS'
  
-!   dans le cas Aladin on lit le fichier avec CNMCA='CADRE ISBA'
- 
-      IF (LELAM) THEN
-        CALL FAITOU(IREP,IUNIT,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.TRUE.,1,
-     &              IARP,IARI,'CADRE ISBA      ')
-      ELSE
-        CALL FAITOU(IREP,IUNIT,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.TRUE.,1,
-     &              IARP,IARI,CNMCA)
-      ENDIF
+      CALL FAITOU(IREP,IUNIT,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.TRUE.,1,
+     &            IARP,IARI,'CADRE ISBA      ')
 
 !*    2.2.  Test de la geometrie 
 
       IF ( .NOT.LELAM )  THEN
-        CALL CHIEN(CNMCA,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGL,NDLON,
-     &             NLOEN,NMEN,ZGAUSS,NHTYP,NFLEV,VP00,VALH,VBH,LRPOLE,
-     &             NQUAD,-1,NDGSA,NDGEN,1.E-7,LLPOLE,NULOUT)
+        CALL CHIEN('CADRE ISBA      ',NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,
+     &             NDGL,NDLON,NLOEN,NMEN,ZGAUSS,NHTYP,NFLEV,VP00,VALH,
+     &             VBH,LRPOLE,NQUAD,-1,NDGSA,NDGEN,1.E-7,LLPOLE,NULOUT)
       ELSE
         CALL CCHIEN('CADRE ISBA      ',IUNIT,-1)
         LLPOLE= .FALSE.
@@ -122,6 +115,7 @@
       WRITE(NULOUT,*) '  RESEAU ANALYSE    : ',NRESGU
       IF ( IDATF.NE.NDATGU .OR. IRESF.NE.NRESGU ) THEN
         WRITE(NULOUT,*) ' DATE DES INCREMENTS ERRONEE : PAS DE LISSAGE'
+        CALL FAIRME(IREP,IUNIT,'UNKNOWN')
         RETURN  
       ENDIF 
 
@@ -136,13 +130,12 @@
         ILEC=ISBA-1+J
         CALL LFINFO(IREP,IUNIT,CCANRI(ILEC),ILEN,IPOS)
         IF ( ILEN.GT.0 ) THEN
-          NLISSEW= NLISSEW + 1
+          NLISSEW=NLISSEW+1
           CALL FACILE(IREP,IUNIT,CCANRI(ILEC)(1:4),0,CCANRI(ILEC)(5:),
      &                ZREAL(1,J),.FALSE.)
+          IFLDL=IFLDL+1
         ELSE
-          IFLD=MAX(1,J-1)
           WRITE(NULOUT,*) CLMESS(J)
-          GOTO 500
         ENDIF
       ENDDO
 
@@ -153,15 +146,13 @@
       WRITE(NULOUT,*) ' LECTURE DE INCREMENT MOYEN DE T2M'
 
       ILEC=ILEC+1
-      IND=J+1
       CALL LFINFO(IREP,IUNIT,CCANRI(ILEC),ILEN,IPOS)
       IF ( ILEN.GT.0 ) THEN
         CALL FACILE(IREP,IUNIT,CCANRI(ILEC)(1:4),0,CCANRI(ILEC)(5:),
-     &              ZREAL(1,IND),.FALSE.)
+     &              ZREAL(1,4),.FALSE.)
+        IFLDL=IFLDL+1
       ELSE
-        IFLD=IND-1
         WRITE(NULOUT,*) 'PAS INCREMENT DE TEMPERATURE'
-        GOTO 500
       ENDIF
 
 !**----------------------------------------------------------------------------
@@ -171,26 +162,26 @@
       WRITE(NULOUT,*) ' LECTURE DE INCREMENT MOYEN DE Hu2M'
 
       ILEC=ILEC+1
-      IND=J+1
       CALL LFINFO(IREP,IUNIT,CCANRI(ILEC),ILEN,IPOS)
       IF ( ILEN.GT.0 ) THEN
         CALL FACILE(IREP,IUNIT,CCANRI(ILEC)(1:4),0,CCANRI(ILEC)(5:),
-     &              ZREAL(1,IND),.FALSE.)
+     &              ZREAL(1,5),.FALSE.)
+        IFLDL=IFLDL+1
       ELSE
-        IFLD=IND-1
         WRITE(NULOUT,*) 'PAS INCREMENT D HUMIDITE'
-        GOTO 500
       ENDIF
 
 !**----------------------------------------------------------------------------
 !**   5.    Ecriture dans le buffer des champs point de grille.
 !**         --------------------------------------------------
 
- 500  CALL FAIRME(IREP,IUNIT,'UNKNOWN')
+      CALL FAIRME(IREP,IUNIT,'UNKNOWN')
 
-      CALL INCGPF(IFLD,NGP,NIOGPP,NIOBFGP,NBLIOGP,LIOGPP,
-     &            GPPBUF,NLENGPPB,NSTAGPPB,NFLDPTP,
-     &            IBUF,NPCKFGP,NEXPBGP,ZREAL)
+      IF (IFLDL.NE.0) THEN
+        CALL INCGPF(IFLD,NGP,NIOGPP,NIOBFGP,NBLIOGP,LIOGPP,
+     &              GPPBUF,NLENGPPB,NSTAGPPB,NFLDPTP,
+     &              IBUF,NPCKFGP,NEXPBGP,ZREAL)
+      ENDIF
 
 !**----------------------------------------------------------------------------
       RETURN

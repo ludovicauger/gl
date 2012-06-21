@@ -1,6 +1,7 @@
       MODULE YOMLEVSE
 
       IMPLICIT NONE
+      SAVE
 
 
 !*     YOMLEVSE - LEVEL SELECTION

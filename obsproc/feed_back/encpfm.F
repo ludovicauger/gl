@@ -62,6 +62,7 @@
       USE COMSEC3  , ONLY : NS3003   ,NS3004   ,NCMPBBP
       USE COMKEY   , ONLY : NKYLNW   ,NKYLTS   ,NKYLNE   ,NKYLTN   ,
      &            NKYNUM
+      USE COMDIA   , ONLY : LODEBEN
       USE YOMIOD   , ONLY : NOUT
 
 #include "implic.h"
@@ -206,7 +207,8 @@
 
 !*          1.4         ENCODE COMPRESSED BUFR REPORT
 
-      LLDEBUG = .TRUE.
+!     LLDEBUG = .TRUE.
+      LLDEBUG = LODEBEN
       IDIM1   = KMXELM
       IDIM2   = KMXELM * KPAKET
       ILENO   = NPBFLI

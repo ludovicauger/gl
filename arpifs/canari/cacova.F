@@ -116,7 +116,7 @@
 ! Ces valeurs sont utilisees par les fonctions "in line" du comdeck QASTAT
 !   (a partir du comdeck QACOST).
 
-      IF ( KTASK .LT. 1 .OR.  KTASK .GT. NTASKS ) CALL abort
+      IF ( KTASK .LT. 1 .OR.  KTASK .GT. NTASKS ) CALL ABOR1
       ZH2Z   = QPOHZ(KIV,KTASK) ** 2
       ZH2DIV = QPOHUD(KIV,KTASK) ** 2
       ZH2SST = QPOSST(KTASK) ** 2

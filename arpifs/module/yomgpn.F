@@ -1,6 +1,7 @@
       MODULE YOMGPN
 
       IMPLICIT NONE
+      SAVE
 
 
       REAL,ALLOCATABLE:: GPNAUX(:,:) 

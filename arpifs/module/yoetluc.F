@@ -1,6 +1,7 @@
       MODULE YOETLUC
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*    *YOETLUC* - Look-up tables for thermodynamic functions

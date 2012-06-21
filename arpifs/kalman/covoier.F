@@ -37,6 +37,7 @@
 !        COVOITR to transpose a matrix on disk
 !        COVKPKT to compute (I-KH)P(I-KH)t economically
 !        COVKRKT to compute KRKT economically
+!        USER_CLOCK
 
 !     Reference.
 !     ----------
@@ -49,19 +50,25 @@
 !     Modifications.
 !     --------------
 !        Original : 92-01-19 Francois Bouttier
+!        Modified : 97-10-03 D Dent (replace SECOND with USER_CLOCK)
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDLON
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR2  ,NULUSR5
-      USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,RCOVK
+      USE YOMCVA   , ONLY : NVADIM   ,VBZX     ,RCOVK
       USE YOMKAL   , ONLY : LOIER
 
       IMPLICIT LOGICAL(L)
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
       REAL ZOI(NDLON*NDGL)
 
 !*    1. Convert KH into control variable space
 
-      ZINIT=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZINIT)
       WRITE(NULOUT,*) 'Update of the analysis error matrix'
       WRITE(NULOUT,*) '1. Preparing KH'
 
@@ -74,7 +81,7 @@
       CALL COVOITR(NULUSR2,NULUSR5,NDLON*NDGL,NVADIM,40)
       CLOSE(NULUSR2)
       CLOSE(NULUSR5)
-      ZTIM=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM)
       WRITE(NULOUT,*) '     time=',ZTIM-ZINIT
       ZINIT=ZTIM
 
@@ -89,12 +96,12 @@
           CALL FLUSH(NULOUT)
         ENDIF
         READ(NULUSR2) ZOI
-        CALL COVOICV(ZOI,VAZX,.TRUE.)
-        WRITE(NULUSR5) VAZX
+        CALL COVOICV(ZOI,VBZX,.TRUE.)
+        WRITE(NULUSR5) VBZX
       ENDDO
       CLOSE(NULUSR2)
       CLOSE(NULUSR5)
-      ZTIM=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM)
       WRITE(NULOUT,*) '     time=',ZTIM-ZINIT
       ZINIT=ZTIM
 
@@ -107,7 +114,7 @@
       CALL COVOITR(NULUSR2,NULUSR5,NVADIM,NVADIM,40)
       CLOSE(NULUSR2)
       CLOSE(NULUSR5)
-      ZTIM=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM)
       WRITE(NULOUT,*) '     time=',ZTIM-ZINIT
       ZINIT=ZTIM
 !cccccccccc debugger's advice ccccccccccccccccccccccccccccccccc
@@ -152,13 +159,13 @@
           WRITE(NULOUT,*)'  lin ',JLIN
           CALL FLUSH(NULOUT)
         ENDIF
-        READ(NULUSR2) VAZX
+        READ(NULUSR2) VBZX
         DO JCOL=1,NVADIM
-          RCOVK(JLIN,JCOL)=RCOVK(JLIN,JCOL)+VAZX(JCOL)
+          RCOVK(JLIN,JCOL)=RCOVK(JLIN,JCOL)+VBZX(JCOL)
         ENDDO
       ENDDO
       CLOSE(NULUSR2)
-      ZTIM=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM)
       WRITE(NULOUT,*) '     time=',ZTIM-ZINIT
       ZINIT=ZTIM
 

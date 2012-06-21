@@ -1,6 +1,7 @@
       MODULE YOMMSC
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*    Basic parameters

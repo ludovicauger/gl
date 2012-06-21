@@ -1,6 +1,4 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
+!OPTIONS XOPT(HSFUN)
       SUBROUTINE CLOUDSC
 !---input
      &    (KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,
@@ -89,7 +87,7 @@
       USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
      &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
      &            RALVDCP  ,RALSDCP  ,RALFDCP  ,RTWAT    ,RTBER    ,
-     &            RTICE
+     &            RTICE    ,RTICECU
       USE YOECLDP  , ONLY : RAMID    ,RCLDIFF  ,RCLCRIT  ,RKCONV   ,
      &            RPRC1    ,RPRC2    ,RCLDMAX  ,RPECONS  ,RTAUMEL  ,
      &            RENTRTU  ,RENTRRA  ,RAMIN    ,RLMIN
@@ -152,7 +150,7 @@
       REAL     ZDTFORC(KLON),          ZDTDIAB(KLON)
       REAL     ZTP1(KLON,KLEV),        ZQP1(KLON,KLEV)
       REAL     ZBUOINT(KLON),          ZWENTR(KLON),
-     &         ZSFLEN(KLON),
+     &         ZSFLEN(KLON),           zldefr(klon),
      &         ZLFLEN(KLON),           
      &         ZLUSC(KLON),            ZSUMDP(KLON)
       REAL     ZALUDEM(KLON),          ZACONDM(KLON),
@@ -244,6 +242,9 @@
       ZCONS3=0.5*RCPD*RETV
       ZEPSEC=1.E-10
       ZCKCODT=RKCONV*PTSPHY
+!--weighting factor for LW heating rate      
+!      ZMAGIC=0.5
+      ZMAGIC=1.
 
       DO JL=KIDIA,KFDIA
         IF(LDCUM(JL)) LDSC(JL)=.FALSE.
@@ -389,6 +390,23 @@
             ELSE
               PLUDE(JL,JK)=0.
             ENDIF
+
+!     freezing of detrained water because of different
+!     mixed phase in convection
+
+            zalfacu=foealfcu(ztp1(jl,jk))
+            zalfals=foealfa(ztp1(jl,jk))
+            zldefr(jl)=max((zalfacu-zalfals),0.)*plude(jl,jk)
+
+!     update temperature and qs
+
+            if(zldefr(jl).gt.rlmin) then
+              ztp1(jl,jk)=ztp1(jl,jk)+ralfdcp*zldefr(jl)
+              ZQS(JL,JK)=FOEEWM(ZTP1(JL,JK))/PAP(JL,JK)
+              ZQS(JL,JK)=MIN(0.5,ZQS(JL,JK))
+              ZQS(JL,JK)=ZQS(JL,JK)/(1.-RETV*ZQS(JL,JK))
+            endif
+
           ENDDO
         ENDIF
 !----------------------------------------------------------------------
@@ -402,8 +420,8 @@
           DO JL=KIDIA,KFDIA
             LLO1=ZA(JL,JK).GT.0..AND.ZA(JL,JK-1).EQ.0.
             IF(LLO1) THEN
-              ZWENTR(JL)=
-     &         -RENTRRA*PHRLW(JL,JK)*(PGEOH(JL,JK)-PGEOH(JL,JK+1))*ZCPDG
+              ZWENTR(JL)=-RENTRRA*ZMAGIC*PHRLW(JL,JK)
+     &         *(PGEOH(JL,JK)-PGEOH(JL,JK+1))*ZCPDG
               ZWENTR(JL)=MAX(0.,ZWENTR(JL))
             ENDIF
           ENDDO
@@ -500,9 +518,9 @@
           IF(PMFU(JL,JK).GT.0..AND.ZWTOT.LT.0.) ZWTOT=0.
           ZWTOT=MIN(ZDPMXDT,MAX(-ZDPMXDT,ZWTOT))
           ZDTFLEN=-ZSFLEN(JL)*ZDTGDP(JL)
-          ZZZDT=PDTDIAB(JL,JK)+PHRSW(JL,JK)+PHRLW(JL,JK)
+          ZZZDT=PDTDIAB(JL,JK)+PHRSW(JL,JK)+ZMAGIC*PHRLW(JL,JK)
           ZDTDIAB(JL)=MIN(ZDPMXDT*ZDTDP,MAX(-ZDPMXDT*ZDTDP,ZZZDT))
-     &     *PTSPHY+ZDTFLEN*ZQCP
+     &     *PTSPHY+ZDTFLEN*ZQCP+RALFDCP*ZLDEFR(JL)
           ZDTFORC(JL)=ZDTDP*ZWTOT*PTSPHY+ZDTDIAB(JL)
           ZQOLD(JL)=ZQS(JL,JK)
           ZTOLD(JL)=ZTP1(JL,JK)
@@ -711,8 +729,7 @@
               ZCLDOLD=ZL(JL,JK)/MAX(ZAMEAN(JL),ZEPSEC)
               ZC=ZDL(JL,JK)/MAX(ZAMEAN(JL),ZEPSEC)
               ZRHO=PAP(JL,JK)/(RD*ZTP1(JL,JK))
-              ZVICE=1.7*(ZRHO*(ZCLDOLD+ZC))**0.07
-     &         +851.7*(ZRHO*(ZCLDOLD+ZC))
+              ZVICE=3.29*(ZRHO*(ZCLDOLD+ZC))**0.16
               ZD=ZRHO*ZVICE*ZDTGDP(JL)
               ZINT=EXP(-ZD)
               ZCLDNEW=ZCLDOLD*ZINT+ZC/ZD*(1.-ZINT)
@@ -721,7 +738,19 @@
               ZLSEDIM=MAX(0.,ZCLDOLD+ZC-ZCLDNEW)
               ZDL(JL,JK)=ZDL(JL,JK)-ZLSEDIM*ZAMEAN(JL)
               PLSEDIM(JL,JK)=-ZLSEDIM*ZAMEAN(JL)
-              ZPRCGEN=ZLSEDIM*ZAMEAN(JL)
+              IF(JK.LT.KLEV) THEN
+                IF(ZL(JL,JK+1).GT.0.) THEN
+                  ZDCLLD=ZLSEDIM*MIN(ZAMEAN(JL),ZA(JL,JK+1))
+                  ZDL(JL,JK+1)=ZDCLLD*
+     &             (PAPH(JL,JK+1)-PAPH(JL,JK))/(PAPH(JL,JK+2)-
+     &             PAPH(JL,JK+1))
+                  ZPRCGEN=ZLSEDIM*MAX(0.,ZAMEAN(JL)-ZA(JL,JK+1))
+                ELSE
+                  ZPRCGEN=ZLSEDIM*ZAMEAN(JL)
+                ENDIF
+              ELSE
+                ZPRCGEN=ZLSEDIM*ZAMEAN(JL)
+              ENDIF
             ENDIF
             ZDPREC(JL)=(ZPRCGEN+ZPRCADJ(JL))/ZDTGDP(JL)
             ZPREC(JL)=ZPREC(JL)+ZDPREC(JL)
@@ -886,6 +915,7 @@
           PTENQ(JL,JK)=PTENQ(JL,JK)-ZDQ*ZQTMST
           ZDT=FOELDCPM(ZTP1(JL,JK))*(ZDLSUM-ZLADJ(JL,JK))
      &     -RALVDCP*ZREVAP(JL)-RALSDCP*ZSEVAP(JL)-RALFDCP*ZSMELT(JL)
+     &     +RALFDCP*ZLDEFR(JL)
           PTENT(JL,JK)=PTENT(JL,JK)+ZDT*ZQTMST
           PTENA(JL,JK)=PTENA(JL,JK)+ZDA(JL,JK)*ZQTMST
           ZALFAW=FOEALFA(ZTP1(JL,JK))

@@ -83,11 +83,11 @@
 
       IPOS = KBODYEFL + KBODYERL
 
-!*          1.2         TOVS
+!*          1.2         TOVS/RTOVS
 
       IF(KOBTYP.EQ.NSATEM.AND.
-     &   (KCDTYP.EQ.NGTHR2.OR.
-     &    KCDTYP.EQ.NGTHR1    ))      THEN
+     &   (KCDTYP.EQ.NGTHR1.OR.
+     &    KCDTYP.EQ.NGTHR2    ))      THEN
 
 !*          1.2.1       DATUM EVENTS (PART 2)
 

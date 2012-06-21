@@ -68,19 +68,15 @@
 
       CALL DEALMOD
 
-!*          1.2   INITIALIZE OBS. SORTING INTERFACE
-
-      CALL SUOBSORT
-
-!*          1.3   INITIALIZE/ALLOCATE SCREENING COMMONS
+!*          1.2   INITIALIZE/ALLOCATE SCREENING COMMONS
 
       CALL SUSCRE1
 
-!*          1.4   SETUP FIRST GUESS ERROR FLAG LIMITS
+!*          1.3   SETUP FIRST GUESS ERROR FLAG LIMITS
 
       CALL SUFGLIM
 
-!*          1.5   INITIALIZE BLACKLISTING INTERFACE
+!*          1.4   INITIALIZE BLACKLISTING INTERFACE
 
       CALL BLINIT
 !*
@@ -121,9 +117,13 @@
 
 !*          2.5   COLLECT AND PRINT SCREENING STATISTICS
 !                 - done in '4DVAR' mode for timeslots
+!                 De-allocate arrays local to time slot
 
         LLLAST = .FALSE.
-        IF(LSCRE4D) CALL PRSTA(JSLOT,LLLAST)
+        IF(LSCRE4D) THEN
+          CALL PRSTA(JSLOT,LLLAST)
+          CALL DEALSCR(LLLAST)
+        ENDIF
 
 !*          2.6   ENDDO TIMESLOTS
 
@@ -149,7 +149,7 @@
 
 !*          3.1   RELEASE THE ARRAYS USED IN SCREENING
 
-      CALL DEALSCR
+      CALL DEALSCR(LLLAST)
 
 !*          3.2   RETURN
 

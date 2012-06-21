@@ -99,10 +99,10 @@
           IST =1
           IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
           CALL SC2RDG(NPROMA,IPCT,KGP,KIO1,NDGSA,PB1,KLENBUF,
-     &                KSTABUF(IPCT)+(JKGLO-1)*KGP,LDIO1,IST,IEND,
+     &                KSTABUF(IPCT),JKGLO,LDIO1,IST,IEND,
      &                KPCKFGP,KEXPBGP,ZGP1)
           CALL SC2RDG(NPROMA,IPCT,KGP,KIO2,NDGSA,PB2,KLENBUF,
-     &                KSTABUF(IPCT)+(JKGLO-1)*KGP,LDIO2,IST,IEND,
+     &                KSTABUF(IPCT),JKGLO,LDIO2,IST,IEND,
      &                KPCKFGP,KEXPBGP,ZGP2)
           DO JGP=1,KGP
             IF(JGP.LT.KFIRST .OR. JGP.GT.KLAST) THEN
@@ -130,11 +130,11 @@
 
           IF(KOUT.EQ.1) THEN
             CALL SC2WRG(NPROMA,IPCT,KGP,KIO1,NDGSA,PB1,KLENBUF,
-     &                  KSTABUF(IPCT)+(JKGLO-1)*KGP,LDIO1,IST,IEND,
+     &                  KSTABUF(IPCT),JKGLO,LDIO1,IST,IEND,
      &                  KPCKFGP,KEXPBGP,ZGPOUT)
           ELSEIF(KOUT.EQ.2) THEN
             CALL SC2WRG(NPROMA,IPCT,KGP,KIO2,NDGSA,PB2,KLENBUF,
-     &                  KSTABUF(IPCT)+(JKGLO-1)*KGP,LDIO2,IST,IEND,
+     &                  KSTABUF(IPCT),JKGLO,LDIO2,IST,IEND,
      &                  KPCKFGP,KEXPBGP,ZGPOUT)
           ENDIF
 
@@ -174,11 +174,11 @@
             IST  = NCIST(ISTROW)
             IEND = NCIEND(IENDROW)
             CALL SC2RDG(NPROMA,IPCT,KGP,KIO1,NDGSA,PB1,KLENBUF,
-     &                  KSTABUF(IPCT),LDIO1,IST,IEND,KPCKFGP,KEXPBGP,
-     &                  ZGP1)
+     &                  KSTABUF(IPCT),1,LDIO1,IST,IEND,KPCKFGP,
+     &                  KEXPBGP,ZGP1)
             CALL SC2RDG(NPROMA,IPCT,KGP,KIO2,NDGSA,PB2,KLENBUF,
-     &                  KSTABUF(IPCT),LDIO2,IST,IEND,KPCKFGP,KEXPBGP,
-     &                  ZGP2)
+     &                  KSTABUF(IPCT),1,LDIO2,IST,IEND,KPCKFGP,
+     &                  KEXPBGP,ZGP2)
             DO JGP=1,KGP
               IF(JGP.LT.KFIRST .OR. JGP.GT.KLAST) THEN
                 DO J=IST,IEND
@@ -205,10 +205,12 @@
 
             IF(KOUT.EQ.1) THEN
               CALL SC2WRG(NPROMA,IPCT,KGP,KIO1,NDGSA,PB1,KLENBUF,
-     &          KSTABUF(IPCT),LDIO1,IST,IEND,KPCKFGP,KEXPBGP,ZGPOUT)
+     &          KSTABUF(IPCT),1,LDIO1,IST,IEND,KPCKFGP,KEXPBGP,
+     &          ZGPOUT)
             ELSEIF(KOUT.EQ.2) THEN
               CALL SC2WRG(NPROMA,IPCT,KGP,KIO2,NDGSA,PB2,KLENBUF,
-     &          KSTABUF(IPCT),LDIO2,IST,IEND,KPCKFGP,KEXPBGP,ZGPOUT)
+     &          KSTABUF(IPCT),1,LDIO2,IST,IEND,KPCKFGP,KEXPBGP,
+     &          ZGPOUT)
             ENDIF
           ENDIF
 

@@ -1,6 +1,7 @@
       MODULE YOMZDI
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*    ZONAL DIAGNOSTICS

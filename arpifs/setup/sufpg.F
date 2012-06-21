@@ -81,9 +81,6 @@
 
 
       IMPLICIT LOGICAL(L)
-#include "namfpg.h"
-
-      CHARACTER*39 CL
 
 !     IFPRGP : number of points on the (complete) output grid(s)
 !     IFPIN  : number of output points inside the model area

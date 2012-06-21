@@ -1,6 +1,7 @@
       MODULE YOMCLC
 
       IMPLICIT NONE
+      SAVE
 
 
       INTEGER NPNPPC 

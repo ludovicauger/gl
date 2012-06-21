@@ -1,6 +1,6 @@
-C
-C     ------------------------------------------------------------
+!
+!     ------------------------------------------------------------
       NAMELIST/NAMNUD/
-     S  LNUDG,  NFNUDG, NTNUDG
-     S ,XNUDDI, XNUDLP, XNUDRM, XNUDSD, XNUDSH, XNUDSM, XNUDST
-     S ,XNUDSV, XNUDTE, XNUDVO
+     &  LNUDG,  NFNUDG, NTNUDG
+     & ,XNUDDI, XNUDLP, XNUDRM, XNUDSD, XNUDSH, XNUDSM, XNUDST
+     & ,XNUDSV, XNUDTE, XNUDVO

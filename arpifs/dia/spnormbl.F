@@ -35,6 +35,7 @@
 !     Externals.
 !     ----------
 !      Calls SPNORMBM.
+!            USER_CLOCK
 !      Called by SPNORM.
 
 !     Reference.
@@ -50,9 +51,15 @@
 !        Original : 92-12-20
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !        Modified : 97-02-02 L.Isaksen   Merged with Message Passing code
+!        D Dent   : 97-10-03 replace SECOND by USER_CLOCK
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
       REAL PX(KFLSUR,NSPEC2)
       REAL PSN(KFLEV,NUMP)
       REAL PSM(KFLEV,NUMP)
@@ -66,7 +73,7 @@
 !              --------------
 
       IF(LMLTTH) THEN
-        ZSEC=SECOND()    
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(98,CLINFO)
@@ -90,7 +97,7 @@
         CALL SPNORMBM(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR)
       ENDIF
       IF(LMLTTH) THEN
-        ZSEC=SECOND()    
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(99,CLINFO)

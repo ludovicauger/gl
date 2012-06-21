@@ -43,14 +43,16 @@
 !        MODIFIED M. Hamrud  95-12-15 remove NCNTVAR=3,NFGM .ne. 1,cleaning
 !        LARS ISAKSEN  05/05/96 - Adapted for Message Passing
 !        Mike Fisher   01/08/96 - Remove RLAPIN from the inner product
+!        Elias Holm    15/12/97 - Ozone included
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NSPEC2   ,NUMP
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : NCNTVAR
       USE YOMCOS   , ONLY : NGMCOS   ,NGSJGPNT ,NGSVRPNT ,NGSDVPNT ,
-     &            NGSTTPNT ,NGSQQPNT ,NGSPSPNT
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
+     &            NGSTTPNT ,NGSQQPNT ,NGSO3PNT ,NGSPSPNT
+      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
+     &            SPO3     ,SPSP
       USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
       USE YOMJG    , ONLY : FGSCNM
       USE YOMMP    , ONLY : MYLEVS   ,NPSP
@@ -116,7 +118,7 @@
           ENDDO
         ENDIF
 
-!*      1.4   SPECIFIC HUMIDITY FIELD
+!*      1.4    SPECIFIC HUMIDITY FIELD
 !              -----------------------
 
         IF(NGMCOS(NGSJGPNT,NGSQQPNT).EQ.2)THEN
@@ -130,8 +132,21 @@
           ENDDO
         ENDIF
 
+!*      1.5    OZONE FIELD
+!              -----------
 
-!*      1.5   SURFACE PRESSURE FIELD
+        IF(NGMCOS(NGSJGPNT,NGSO3PNT).EQ.2)THEN
+          DO JSP=1,NSPEC2
+            IN=NVALUE(JSP)
+            DO JLEV=1,NFLEVL
+              ILEVO=MYLEVS(JLEV)+4*NFLEVG
+              SPO3(JLEV,JSP)= FGSCNM(ILEVO,IN)*
+     &                       SPO3(JLEV,JSP)**2*ZMFACTA(JSP)
+            ENDDO
+          ENDDO
+        ENDIF
+
+!*      1.6   SURFACE PRESSURE FIELD
 !              ----------------------
 
         IF(NGMCOS(NGSJGPNT,NGSPSPNT).EQ.2.AND.NPSP.EQ.1)THEN
@@ -140,7 +155,6 @@
             SPSP(JSP) = FGSCNM(5*NFLEVG+1,IN)*SPSP(JSP)**2*ZMFACTA(JSP)
           ENDDO
         ENDIF
-
 
 !    -------------------------------------------------------------
 
@@ -152,7 +166,6 @@
 
 !*      2.1   VORTICITY FIELD
 !             ---------------
-
 
         IF(NGMCOS(NGSJGPNT,NGSVRPNT).EQ.2)THEN
           DO JSP=1,NSPEC2
@@ -195,8 +208,19 @@
           ENDDO
         ENDIF
 
+!*      2.5    OZONE FIELD
+!              -----------
 
-!*      2.5   SURFACE PRESSURE FIELD
+        IF(NGMCOS(NGSJGPNT,NGSO3PNT).EQ.2)THEN
+          DO JSP=1,NSPEC2
+            DO JLEV=1,NFLEVL
+              SPO3(JLEV,JSP) = ZMFACTA(JSP)
+            ENDDO
+          ENDDO
+        ENDIF
+
+
+!*      2.6   SURFACE PRESSURE FIELD
 !             ----------------------
 
         IF(NGMCOS(NGSJGPNT,NGSPSPNT).EQ.2.AND.NPSP.EQ.1)THEN

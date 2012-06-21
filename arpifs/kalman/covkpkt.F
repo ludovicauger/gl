@@ -31,6 +31,7 @@
 !     Externals.
 !     ----------
 !        COVOITR to transpose a matrix on disk
+!        USER_CLOCK
 
 !     Reference.
 !     ----------
@@ -43,50 +44,56 @@
 !     Modifications.
 !     --------------
 !        Original : 92-03-05 Francois Bouttier
+!        Modified : 97-10-03 D Dent (replace SECOND with USER_CLOCK)
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR2  ,NULUSR5
-      USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,RCOVK
+      USE YOMCVA   , ONLY : NVADIM   ,VBZX     ,RCOVK
 
       IMPLICIT LOGICAL(L)
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
       REAL ZBUF(NVADIM)
 
 !*    1. Compute KHP line by line
 !        ------------------------
 
-      ZTIM1=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM1)
       WRITE(NULOUT,*) '  Product KHP'
       OPEN(NULUSR2,FILE='LINKH',FORM='UNFORMATTED')
       OPEN(NULUSR5,FILE='LINKHP',FORM='UNFORMATTED')
       DO JLIN=1,NVADIM
         IF(LDBUG.AND.(MOD(JLIN,20).EQ.0))WRITE(NULOUT,*)'  lin ',JLIN
         CALL FLUSH(NULOUT)
-        READ(NULUSR2) VAZX
+        READ(NULUSR2) VBZX
 !       line.RCOVK = RCOVKt.column
-        CALL MXVA(RCOVK,NVADIM,1,VAZX,1,ZBUF,1,NVADIM,NVADIM)
+        CALL MXVA(RCOVK,NVADIM,1,VBZX,1,ZBUF,1,NVADIM,NVADIM)
         WRITE(NULUSR5) ZBUF
       ENDDO
       CLOSE(NULUSR2)
       CLOSE(NULUSR5)
-      ZTIM2=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM2)
       WRITE(NULOUT,*) '     time=',ZTIM2-ZTIM1
 
 !*    2. Subtract from RCOVK to get (I-KH)P
 !        ----------------------------------
 
       WRITE(NULOUT,*) '  (I-KH)P subtraction'
-      ZTIM1=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM1)
       OPEN(NULUSR2,FILE='LINKHP',FORM='UNFORMATTED')
       DO JLIN=1,NVADIM
         IF(LDBUG.AND.(MOD(JLIN,20).EQ.0))WRITE(NULOUT,*)'  lin ',JLIN
         CALL FLUSH(NULOUT)
-        READ(NULUSR2) VAZX
+        READ(NULUSR2) VBZX
         DO JCOL=1,NVADIM
-          RCOVK(JLIN,JCOL)=RCOVK(JLIN,JCOL)-VAZX(JCOL)
+          RCOVK(JLIN,JCOL)=RCOVK(JLIN,JCOL)-VBZX(JCOL)
         ENDDO
       ENDDO
       CLOSE(NULUSR2)
-      ZTIM2=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM2)
       WRITE(NULOUT,*) '     time=',ZTIM2-ZTIM1
 !ccccccccdebugger's adviceccccccccccccccccccccccccccccccccccccccc
 !cc      To check (I-KH)P or KHP lines & columns & diag :
@@ -101,20 +108,20 @@
 !        -------------------------------
 
       WRITE(NULOUT,*) ' product KHP(I-KH)t'
-      ZTIM1=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM1)
       OPEN(NULUSR2,FILE='LINKH',FORM='UNFORMATTED')
       OPEN(NULUSR5,FILE='LINKHPIKH',FORM='UNFORMATTED')
       DO JLIN=1,NVADIM
         IF(LDBUG.AND.(MOD(JLIN,20).EQ.0))WRITE(NULOUT,*)'  lin ',JLIN
         CALL FLUSH(NULOUT)
-        READ(NULUSR2) VAZX
+        READ(NULUSR2) VBZX
 !       columns= RCOVK.columns
-        CALL MXVA(RCOVK,1,NVADIM,VAZX,1,ZBUF,1,NVADIM,NVADIM)
+        CALL MXVA(RCOVK,1,NVADIM,VBZX,1,ZBUF,1,NVADIM,NVADIM)
         WRITE(NULUSR5) ZBUF
       ENDDO
       CLOSE(NULUSR2)
       CLOSE(NULUSR5)
-      ZTIM2=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM2)
       WRITE(NULOUT,*) '     time=',ZTIM2-ZTIM1
 
 !*    4. Subtract from RCOVKt to get (I-KH)P(I-KH)t
@@ -123,18 +130,18 @@
 !      in fact we get the transpose of the result, but
 !      since it is symmetric...
       WRITE(NULOUT,*)'  Subtraction (I-KH)P(I-KH)t'
-      ZTIM1=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM1)
       OPEN(NULUSR2,FILE='LINKHPIKH',FORM='UNFORMATTED')
       DO JLIN=1,NVADIM
         IF(LDBUG.AND.(MOD(JLIN,20).EQ.0))WRITE(NULOUT,*)'  lin ',JLIN
         CALL FLUSH(NULOUT)
-        READ(NULUSR2) VAZX
+        READ(NULUSR2) VBZX
         DO JCOL=1,NVADIM
-          RCOVK(JCOL,JLIN)=RCOVK(JCOL,JLIN)-VAZX(JCOL)
+          RCOVK(JCOL,JLIN)=RCOVK(JCOL,JLIN)-VBZX(JCOL)
         ENDDO
       ENDDO
       CLOSE(NULUSR2)
-      ZTIM2=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM2)
       WRITE(NULOUT,*) '     time=',ZTIM2-ZTIM1
 !ccccccccdebugger's adviceccccccccccccccccccccccccccccccccccccccc
 !cc      To check (I-KH)P(I-KH)t or KHPHKt lines & columns & diag :

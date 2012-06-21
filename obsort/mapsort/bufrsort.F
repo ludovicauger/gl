@@ -1,7 +1,3 @@
-#ifdef SGI_PATCH
-#define bufrsort f_bufrsort
-#endif
-
       SUBROUTINE bufrsort(log_io, info, retcode,
      $     bufr_in,  bufrfile_in,
      $     bufr_out, bufrfile_out)
@@ -10,15 +6,17 @@
      &            MAX_OBSTYPE_BUFR
       USE YOMKEYS  , ONLY : JP_KEY_MAXKEY
       USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,COLLECT_NODE,
-     &            NPROCA   ,NPROCB   ,MAX_MSGLEN
+     &            MAX_MSGLEN
       USE YOMSIZEOF, ONLY : SIZEOF_INT
       USE YOMSTDIN , ONLY : NULOUT   ,RUN_TYPE ,SHUFFLE_BUFR,SORT_DATA,
      &            NUM_INPUT_FILES,NUM_OUTPUT_FILES,NUM_TIME_SLOTS,
      &            PRINT_NFIRST_OBS,BUFR_DATALEN,BUFR_NOBS,
      &            BUFR_TOTAL_LEN,BUFR_TOTAL_NOBS,NOBS_FROM_BUFR,
-     &            BUFR_INPUT,BUFR_OUTPUT
+     &            BUFR_INPUT,BUFR_OUTPUT,WRITE_ZERO_BUFR
       USE YOMSEQNO , ONLY : L_CMP_SEQNO_LIST,NUM_CMP_SEQNO_LIST,
      &            CMP_SEQNO_LIST
+      USE strhandler, only : expand_string
+      USE yomvirt, only : vnprocA, vnprocB
 
       implicit none
       integer, intent(in)  :: log_io
@@ -43,8 +41,6 @@ c-----------------------------------------------------------------------
 
       INTERFACE
 #include "precheck.h"
-#include "endrun.h"
-#include "expand_string.h"
 #include "allocate_msg.h"
 #include "bufrsort_prepare.h"
 #include "obs_sort.h"
@@ -68,7 +64,7 @@ c-----------------------------------------------------------------------
 c**   Variable declarations
 
       character(len=MAXFILENAME_LEN) filename(1)
-      character(len=11) title(jp_key_maxkey)
+      character(len=11) title(9)
 
       logical alloc_input_bufr
       logical alloc_output_bufr
@@ -106,9 +102,9 @@ c**   Automatic arrays
       integer  tmp_table(nproc), no_global_msgs(1)
       integer  SEND_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
       integer  RECV_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
-      integer  split_box(4,nprocA,nprocB,NUM_TIME_SLOTS)
-      integer  number_of_obs_per_box(nprocA,nprocB,NUM_TIME_SLOTS)
-      real     box_weight(nprocA,nprocB,NUM_TIME_SLOTS)
+      integer  split_box(4,vnprocA,vnprocB,NUM_TIME_SLOTS)
+      integer  number_of_obs_per_box(vnprocA,vnprocB,NUM_TIME_SLOTS)
+      real     box_weight(vnprocA,vnprocB,NUM_TIME_SLOTS)
 
       if (myproc == 1) write(NULOUT,*)'=== BUFRSORT ==='
 
@@ -193,7 +189,7 @@ c**   Expand input BUFR-filenames to get rid of '%':s
          CALL expand_string(
      $        myproc, nproc,
      $        0, 0, 
-     $        BUFR_INPUT, NUM_INPUT_FILES)
+     $        BUFR_INPUT(1:NUM_INPUT_FILES))
 
       endif
 
@@ -212,7 +208,7 @@ c**   Expand output BUFR-filenames to get rid of '%':s
          CALL expand_string(
      $        myproc, nproc,
      $        0, 0, 
-     $        BUFR_OUTPUT, NUM_OUTPUT_FILES)
+     $        BUFR_OUTPUT(1:NUM_OUTPUT_FILES))
 
          if (present(bufrfile_out)) then
             bufrfile_out = BUFR_OUTPUT(1)
@@ -257,9 +253,11 @@ c**   Goto to finish if flobal no. of messages is zero
       
       if (global_nobs_bufr == 0) then
          write(log_io,*) 'BUFRSORT: No global BUFR-messages found'
-         write(log_io,*) '          ===> finishing BUFRSORT'
-         NUM_OUTPUT_FILES = 0
-         goto 1996
+         if (.not. WRITE_ZERO_BUFR) then
+            write(log_io,*) '          ===> finishing BUFRSORT'
+            NUM_OUTPUT_FILES = 0
+            goto 1996
+         endif
       endif
 
 c-----------------------------------------------------------------------
@@ -413,7 +411,6 @@ c     each processor pair in turn
      $     log_io,
      $     obs, dim1_obs, global_nobs_bufr,
      $     bufrlength, bufrnobs,
-     $     BUFR_INPUT_PTR, BUFR_INPUT_LEN,
      $     SEND_TRAFFIC, RECV_TRAFFIC,
      $     new_bufrlength, new_bufrnobs)
 
@@ -421,13 +418,16 @@ c-----------------------------------------------------------------------
 c**   Print some obs to stdout after BUFR_TRAFFIC_INFO
 
       title(:) = ' '
-      title(1) = 'BUFR-pointr'
-      title(2) = 'Msg. length'
-      title(3) = 'Seqno+Tslot'
+
+      title(1) = 'Simul. lat.'
+      title(2) = 'Simul. lon.'
+      title(3) = 'Seqno+TSLOT'
       title(4) = 'Owner proc.'
       title(5) = 'Dest. proc.'
-      title(6) = '  J-pointer'
-      title(7) = 'Sub+obstype'
+      title(6) = 'BUFR-pointr'
+      title(7) = 'Msg. length'
+      title(8) = 'Sub+obstype'
+      title(9) = '  J-pointer'
 
       CALL print_obs(log_io, PRINT_NFIRST_OBS,
      $     '*** After mods made in BUFR_TRAFFIC_INFO ***',
@@ -493,7 +493,9 @@ c-----------------------------------------------------------------------
 c**   Shuffle BUFR-data
 
       if (SHUFFLE_BUFR) then
-         if (.not. ASSOCIATED(BUFR_INPUT_ARRAY, BUFR_OUTPUT_ARRAY)) then
+         if (  (bufrlength == 0 .and. new_bufrlength == 0) .or.
+     $        .not. ASSOCIATED(BUFR_INPUT_ARRAY, BUFR_OUTPUT_ARRAY)) 
+     $        then
             kmax_msglen = MAX_MSGLEN/sizeof_int
 
             CALL bufr_shuffle(

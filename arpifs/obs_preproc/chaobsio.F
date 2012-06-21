@@ -17,9 +17,10 @@
 
 !     ------------------------------------------------------------------
 
+      USE YOMCT0B  , ONLY : LECMWF
       USE YOMCT0   , ONLY : LMESSP
       USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
-      USE YOMCUN   , ONLY : CMAFILES
+      USE YOMCUN   , ONLY : CMAFILES ,NCMA_IO
       USE YOMVWRK  , ONLY : CFVCMA   ,LURWRK
       USE YOMMP    , ONLY : MYPROC
 
@@ -47,6 +48,12 @@
           ENDIF
         ENDIF
       ENDDO
+
+      IF(LECMWF) THEN
+        NCMA_IO=2
+      ELSE
+        NCMA_IO=1
+      ENDIF
 !     ------------------------------------------------------------------
 
 !        2.    Print OBS. I/O.
@@ -58,6 +65,7 @@
      &   '' CMAFILES('',I2,'')='',A)')
      &   JU,NCMAFL(JU),JU,CMAFILES(JU)
       ENDDO
+      WRITE(NULOUT,'(A,I3)') ' NCMA_IO=',NCMA_IO
 
 !     ------------------------------------------------------------------
 

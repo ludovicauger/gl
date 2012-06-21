@@ -38,24 +38,30 @@
       USE PARCMA   , ONLY : JPMXOTP  ,JPMXOCT  ,JPMXVAR
       USE YOMCMA   , ONLY : NDEPLISL ,NDEPLIST ,NODEPT   ,NRESUPD  ,
      &            NUSDUPD  ,NOSIMUL  ,NO1DVLV  ,NO1DVVA  ,NO1DVSLV ,
-     &            NO1DVLVS ,NO1DVVAS ,NO1DSLVS ,NOMODLV  ,NOMODUV  ,
-     &            NOMODSV  ,LICMAMER ,LOCMAMER ,LMODPRF  ,LMPSYNOP ,
-     &            LMPAIREP ,LMPSATOB ,LMPDRIBU ,LMPTEMP  ,LMPPILOT ,
-     &            LMPSATEM ,LMPPAOB  ,LMPSCAT  ,LMPRRAWR
+     &            NO1DVLVA ,NO1DVVAA ,NO1DVSLVA,NO1DVLVS ,NO1DVVAS ,
+     &            NO1DSLVS ,NOMODLV  ,NOMODUV  ,NOMODSV  ,LICMAMER ,
+     &            LOCMAMER ,LMODPRF  ,LMPSYNOP ,LMPAIREP ,LMPSATOB ,
+     &            LMPDRIBU ,LMPTEMP  ,LMPPILOT ,LMPSATEM ,LMPPAOB  ,
+     &            LMPSCAT  ,LMPRRAWR ,LTOVSOH  ,LTOPASS  ,LTO1DVA  ,
+     &            LTO1DSL  ,LTO1DUL  ,LTOBICO  ,LSSMIOH  ,LSSPASS  ,
+     &            LSS1DVA  ,LSS1DSL  ,LSS1DUL  ,LATOVOH  ,LATPASS  ,
+     &            LAT1DVA  ,LAT1DSL  ,LAT1DUL  ,LATBICO
       USE YOMOCMA  , ONLY : LOCMAF   ,LIOCMMER ,LOOCMMER ,LOCM2NCM ,
      &            LNCM2OCM
       USE PARBUFR  , ONLY : JPMXBOT  ,JPMXBST
       USE COMBUFR  , ONLY : NBFDATE  ,NBFTIME  ,LCONVF   ,LTOVSF   ,
-     &            LSCATF   ,LSSMIF   ,LAUXBF   ,LFDBBF   ,LTEMBF   ,
-     &            LBUFRFC  ,LBIGVALU ,LSPEEDUP ,LBOPRPRO ,LIBUFMER ,
-     &            LOBUFMER ,LBSSPLIT ,LBSCOMPR ,LHATBUEN
+     &            LATOVF   ,LSCATF   ,LSSMIF   ,LGEOSF   ,LAUXBF   ,
+     &            LFDBBF   ,LTEMBF   ,LBUFRFC  ,LBIGVALU ,LSPEEDUP ,
+     &            LBOPRPRO ,LIBUFMER ,LOBUFMER ,LBSSPLIT ,LBSCOMPR ,
+     &            LHATBUEN ,LBFCFAIL
       USE YOMSIM   , ONLY : LSIMULF  ,LISIMMER
       USE COMRUN   , ONLY : NPPROCV1 ,NPPROCV2
       USE YOMGLP   , ONLY : L3DVAR   ,L3DFGAT  ,LINCREM  ,LCANARI  ,
      &            LSYNOP   ,LCD011   ,LCD014   ,LCD021   ,LCD022   ,
      &            LCD023   ,LCD024   ,LAIREP   ,LCD041   ,LCD141   ,
      &            LCD142   ,LCD144   ,LCD145   ,LCD241   ,LSATOB   ,
-     &            LCD088   ,LCD089   ,LCD188   ,LODRIBU  ,LCD063   ,
+     &            LCD088   ,LCD089   ,LCD090   ,LCD188   ,LODRIBU  ,
+     &            LCD063   ,
      &            LCD064   ,LCD165   ,LCD160   ,LTEMP    ,LCD035   ,
      &            LCD036   ,LCD037   ,LCD135   ,LCD137   ,LCD039   ,
      &            LCD040   ,LOPILOT  ,LCD032   ,LCD033   ,LCD034   ,
@@ -68,17 +74,19 @@
      &            LBSSSTRS ,LBSSSTS1 ,LBSSSTS2 ,LBSSSTD2 ,LBSSSTD3 ,
      &            LBOTUPAS ,LBUSSTPI ,LBUSSTPS ,LBUSSTWP ,LBUSSTTS ,
      &            LBUSSTTD ,LBUSSTTM ,LBUSSTTE ,LBOTSATS ,LBSSTHT1 ,
-     &            LBSSTHT2 ,LBSSTHT3 ,LBSSTPAO ,LBSSTSLT ,LBSSTSPW ,
-     &            LBSSTSHT ,LBSSTSME ,LBSSTTLT ,LBSSTTPW ,LBSSTTHT ,
-     &            LBSSTTME ,LBOTAIRE ,LBAISTAI ,LBAISTCO ,LBAISTAM ,
-     &            LBAISTAC ,LBOTSATO ,LBSOSTTW ,LBSOSTWO ,LBSOSTT1 ,
-     &            LBSOSTT2 ,LBSOST86 ,LBOTERS1 ,LBERST01 ,LBERST02 ,
-     &            LBERST03 ,LBOTPAOB ,LBPAST01 ,NANDAT   ,NANTIM   ,
-     &            NTBMAR   ,NTFMAR   ,N4DMIN   ,NMX6HTSL ,NO6HTSL  ,
-     &            NOBFPTS  ,NOSFPTS  ,NOCFPTS  ,NOTSL    ,NOCMA    ,
-     &            NOBF     ,NTIMSL   ,NCENDA   ,NCENHO   ,OBNLAT   ,
-     &            OBSLAT   ,OBWLON   ,OBELON   ,EXNLAT   ,EXSLAT   ,
-     &            EXWLON   ,EXELON
+     &            LBSSTHT2 ,LBSSTHT3 ,LBSSTHT4 ,LBSSTPAO ,LBSSTSLT ,
+     &            LBSSTSPW ,LBSSTSHT ,LBSSTSME ,LBSSTTLT ,LBSSTTPW
+      USE YOMGLP   , ONLY :
+     &            LBSSTTHT ,LBSSTTME ,LBOTAIRE ,LBAISTAI ,LBAISTCO ,
+     &            LBAISTAM ,LBAISTAC ,LBOTSATO ,LBSOSTTW ,LBSOSTWO ,
+     &            LBSOSTT1 ,LBSOSTT2 ,LBSOST86 ,LBSOST87 ,LBOTERS1 ,
+     &            LBERST01 ,
+     &            LBERST02 ,LBERST03 ,LBOTPAOB ,LBPAST01 ,NANDAT   ,
+     &            NANTIM   ,NTBMAR   ,NTFMAR   ,N4DMIN   ,NMX6HTSL ,
+     &            NO6HTSL  ,NOBFPTS  ,NOSFPTS  ,NOCFPTS  ,NOTSL    ,
+     &            NOCMA    ,NOBF     ,NTIMSL   ,NCENDA   ,NCENHO   ,
+     &            OBNLAT   ,OBSLAT   ,OBWLON   ,OBELON   ,EXNLAT   ,
+     &            EXSLAT   ,EXWLON   ,EXELON
       USE YOMMKCMA , ONLY : LNOEDGES ,LSURPR   ,LZTCONS  ,LSPEHUM  ,
      &            LQERRFRH ,LQERRFT  ,LQERRFP  ,LTENDCOR ,LERRPERS ,
      &            LIFDBACK ,LIFSCOMM ,LSCATINT ,LSINOSOL ,LSCATTHI ,
@@ -90,19 +98,20 @@
      &            LFBDDEPT ,LFBDFGDE ,LFBDANDE ,LFBDUIDE ,LFBDUHDE ,
      &            LFBDULID ,LFBDULFD ,LFBDSIDE ,LFBDFIDE ,LEMULDEP ,
      &            LFEEDTPR ,LFEEDTP  ,LTHPWTOG ,LFEEDRA  ,LPRESAFB ,
-     &            LSTO1DVT ,LPRESSFB ,LPRESCFB ,LSINGFBF ,LNEWSFES ,
-     &            LNEWFLST ,LNBUFRTB ,LBITSHIF ,LBUFRCOM ,LTOVSCOM ,
-     &            LSSMICOM ,LSCATCOM ,LFDBKMUP ,LFDBKOCC ,LFDBKDTC ,
-     &            LFDBKPOC ,LFDBKSIC ,LFBDERRS ,LFBDFIER ,LFBDOBER ,
-     &            LFBDPEER ,LFBDREER ,LFBDFGER
+     &            LPREASFB ,LSTO1DVT ,LPRESSFB ,LPRESCFB ,LSINGFBF ,
+     &            LNEWSFES ,LNEWFLST ,LNBUFRTB ,LBITSHIF ,LBUFRCOM ,
+     &            LTOVSCOM ,LSSMICOM ,LSCATCOM ,LFDBKMUP ,LFDBKOCC ,
+     &            LFDBKDTC ,LFDBKPOC ,LFDBKSIC ,LFBDERRS ,LFBDFIER ,
+     &            LFBDOBER ,LFBDPEER ,LFBDREER ,LFBDFGER
       USE COMTOOLS , ONLY : LBUFTOOL ,LSPLITR  ,LBUGDE   ,LBUGEN   ,
      &            LBUGKY   ,LBUGRE   ,LCMATOOL ,LCMAFD   ,LSIMTOOL ,
      &            LSIMCONV
       USE PARDIA   , ONLY : JPMXSRLL
       USE COMDIA   , ONLY : LOPRCMA  ,LOPRCMD  ,LOPRBUFR ,LDATCO   ,
-     &            LCONVER  ,LRMS     ,RDINLAT  ,RDISLAT  ,RDIWLON  ,
-     &            RDIELON  ,NOCTRQ   ,NOBNUM   ,NBURAN1  ,NBURAN2  ,
-     &            NSKIPBR
+     &            LCONVER  ,LCONTEP  ,LFBDVOUT ,LUV2W    ,LANYPR   ,
+     &            LRMS     ,RDINLAT  ,RDISLAT  ,RDIWLON  ,RDIELON  ,
+     &            NOCTRQ   ,NOBNUM   ,NBURAN1  ,NBURAN2  ,NSKIPBR  ,
+     &            LODEBEN  ,LODEBENP
       USE YOMIOD   , ONLY : NOUT
 
 #include "implic.h"
@@ -141,7 +150,7 @@
       N4DMIN   =  0
 
       NO6HTSL  =  1
-      NOBFPTS  =  5
+      NOBFPTS  =  7
       NOSFPTS  =  1
       NOCFPTS  =  1
       NOTSL    =  1
@@ -167,6 +176,7 @@
       LSATOB   = .FALSE.
       LCD088   = .FALSE.
       LCD089   = .FALSE.
+      LCD090   = .FALSE.
       LCD188   = .FALSE.
 
       LODRIBU  = .FALSE.
@@ -253,9 +263,15 @@
       NRESUPD  =       0
       NUSDUPD  =       0
       NOSIMUL  =       0
+
       NO1DVLV  =      40
       NO1DVVA  =       5
       NO1DVSLV =      16
+
+      NO1DVLVA =      40
+      NO1DVVAA =       5
+      NO1DVSLVA=      16
+
       NO1DVLVS =      40
       NO1DVVAS =       7
       NO1DSLVS =      15
@@ -274,6 +290,24 @@
       LMPPAOB  = .FALSE.
       LMPSCAT  = .FALSE.
       LMPRRAWR = .FALSE.
+
+      LTOVSOH  = .TRUE.
+      LTOPASS  = .TRUE.
+      LTO1DVA  = .TRUE.
+      LTO1DSL  = .TRUE.
+      LTO1DUL  = .TRUE.
+      LTOBICO  = .TRUE.
+      LSSMIOH  = .TRUE.
+      LSSPASS  = .TRUE.
+      LSS1DVA  = .TRUE.
+      LSS1DSL  = .TRUE.
+      LSS1DUL  = .TRUE.
+      LATOVOH  = .TRUE.
+      LATPASS  = .TRUE.
+      LAT1DVA  = .TRUE.
+      LAT1DSL  = .TRUE.
+      LAT1DUL  = .TRUE.
+      LATBICO  = .TRUE.
 
       DO J1 = 1,JPMXOTP
         DO J2 = 1,JPMXOCT
@@ -320,13 +354,17 @@
       RDIELON  =     999.
       LDATCO   = .FALSE.
       LCONVER  = .FALSE.
-      LSIMWR   = .FALSE.
+      LCONTEP  = .FALSE.
+      LODEBEN  = .FALSE.
+      LODEBENP = .FALSE.
       LRMS     = .FALSE.
-      LOPREXT  = .FALSE.
       NOCTRQ   =     999
       NOBNUM   =       0
       NBURAN1  =       0
       NBURAN2  =       0
+      LFBDVOUT = .FALSE.
+      LANYPR   = .FALSE.
+      LUV2W    = .FALSE.
       DO JSET = 1 , JPMXSRLL
         NSKIPBR(JSET) = 0
       ENDDO
@@ -336,8 +374,10 @@
       DO JBF = 1 , NMX6HTSL
         LCONVF (JBF)  = .FALSE.
         LTOVSF (JBF)  = .FALSE.
+        LATOVF (JBF)  = .FALSE.
         LSCATF (JBF)  = .FALSE.
         LSSMIF(JBF)   = .FALSE.
+        LGEOSF(JBF)   = .FALSE.
         LAUXBF (JBF)  = .FALSE.
         NBFDATE(JBF)  = 0
         NBFTIME(JBF)  = 0
@@ -375,6 +415,7 @@
       LBSSTHT1 = .FALSE.
       LBSSTHT2 = .FALSE.
       LBSSTHT3 = .FALSE.
+      LBSSTHT4 = .FALSE.
       LBSSTPAO = .FALSE.
       LBSSTSLT = .FALSE.
       LBSSTSPW = .FALSE.
@@ -397,6 +438,7 @@
       LBSOSTT1 = .FALSE.
       LBSOSTT2 = .FALSE.
       LBSOST86 = .FALSE.
+      LBSOST87 = .FALSE.
 
       LBOTERS1 = .FALSE.
       LBERST01 = .FALSE.
@@ -407,6 +449,7 @@
       LBPAST01 = .FALSE.
 
       LBUFRFC  = .FALSE.
+      LBFCFAIL = .FALSE.
       LBIGVALU = .FALSE.
       LSPEEDUP = .FALSE.
       LBSSPLIT = .FALSE.
@@ -461,6 +504,7 @@
       LFEEDRA  = .FALSE.
 
       LPRESAFB = .FALSE.
+      LPREASFB = .FALSE.
       LSTO1DVT = .FALSE.
 
       LPRESSFB = .FALSE.

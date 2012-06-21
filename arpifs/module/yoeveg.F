@@ -3,6 +3,7 @@
       USE PARDIM
 
       IMPLICIT NONE
+      SAVE
 
 !       ----------------------------------------------------------------
 !**    ** *YOEVEG* CONTAINS CONSTANTS VEGETATION PARAMETERS

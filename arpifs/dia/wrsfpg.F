@@ -121,7 +121,7 @@
       LLDYN=CDCONF.EQ.'E'.OR.CDCONF.EQ.'U'.OR.CDCONF.EQ.'Y'.OR.
      &     CDCONF.EQ.'M'.OR.CDCONF.EQ.'Z'
       IF (.NOT.LLDYN) THEN
-        CALL ABOR1('UNKNOWN CONFIGURATION')
+        CALL ABOR1('WRSFPG:UNKNOWN CONFIGURATION')
       ENDIF
 
       IFIELDST=NAUXFPL
@@ -187,7 +187,7 @@
       CALL PBOPEN(IULFP1,CLFPFN,'w',IRET)
       IF (IRET.LT.0) THEN
         WRITE(NULOUT,'(''ERROR OPENING FILE'',A16)') CLFPFN  
-        CALL ABORT
+        CALL ABOR1('WRSFPG')
       ENDIF
       WRITE(NULOUT,'(''WRSFPG: WRITE SPECTRAL FIELDS ON FILE '',A17)')
      &     CLFPFN
@@ -200,7 +200,7 @@
       CALL PBOPEN(IULFP2,CLFPFN,'w',IRET)
       IF (IRET.LT.0) THEN
         WRITE(NULOUT,'(''ERROR OPENING FILE'',A17)') CLFPFN  
-        CALL ABORT
+        CALL ABOR1('WRSFPG')
       ENDIF
       WRITE(NULOUT,
      &     '(''WRSFPG: WRITE UPPER GG FIELDS ON FILES '',A17)') CLFPFN
@@ -289,7 +289,7 @@
           ELSE
             WRITE(NULOUT,'('' WRSFPG - GRIB CODE UNKNOWN '')')   
             WRITE(NULOUT,'('' IFLD = '',I3.3)') IFLD
-            CALL ABORT
+            CALL ABOR1('WRSFPG')
           ENDIF  
 
         ELSEIF(LLSURF) THEN
@@ -305,7 +305,7 @@
           ELSE
             WRITE(NULOUT,'('' WRSFPG - GRIB CODE UNKNOWN '')')   
             WRITE(NULOUT,'('' IFLD = '',I3.3)') IFLD
-            CALL ABORT
+            CALL ABOR1('WRSFPG')
           ENDIF
 
         ENDIF 
@@ -323,7 +323,7 @@
         IF (IERR.GT.0) THEN
           WRITE(NULOUT,'(A,I3)')
      &         ' RETURN CODE FOR GRIBEX ',IERR
-          CALL ABORT(' PB IN WRSFPG (GRIBEX) ') 
+          CALL ABOR1(' PB IN WRSFPG (GRIBEX) ') 
         ENDIF
         
         CALL PBWRITE(IULFP1,IGRIB,IWORD*NINTLEN,IERR)
@@ -367,7 +367,7 @@
         IF (IERR.GT.0) THEN
           WRITE(NULOUT,'(A,I3)')
      &         ' RETURN CODE FOR GRIBEX ',IERR
-          CALL ABORT(' PB IN WRSFPG (GRIBEX) ') 
+          CALL ABOR1(' PB IN WRSFPG (GRIBEX) ') 
         ENDIF
         
         CALL PBWRITE(IULFP1,IGRIB,IWORD*NINTLEN,IERR)
@@ -470,7 +470,7 @@
             ELSE
               WRITE(NULOUT,'('' WRSFPG - GRIB CODE UNKNOWN '')')
               WRITE(NULOUT,'('' IFLD = '',I3.3)') IFLD
-              CALL ABORT
+              CALL ABOR1('WRSFPG')
             ENDIF  
        
             IF (CDCONF.EQ.'E') THEN
@@ -490,7 +490,7 @@
             IF (IERR.GT.0) THEN
               WRITE(NULOUT,'(A,I3)')
      &         ' RETURN CODE FOR GRIBEX ',IERR
-              CALL ABORT(' PB IN WRSFPG (GRIBEX) ') 
+              CALL ABOR1(' PB IN WRSFPG (GRIBEX) ') 
             ENDIF
         
             CALL PBWRITE(IULFP2,IGRIG,IWORD*NINTLEN,IERR)   
@@ -505,13 +505,13 @@
       IF (IERR.LT.0) THEN
         WRITE(NULOUT,'(A,I3)')
      &       ' RETURN CODE FOR PBCLOSE',IERR
-        CALL ABORT(' PB IN wrhfpg (PBCLOSE) ')
+        CALL ABOR1(' PB IN wrhfpg (PBCLOSE) ')
       ENDIF
       CALL PBCLOSE(IULFP2,IERR)
       IF (IERR.LT.0) THEN
         WRITE(NULOUT,'(A,I3)')
      &       ' RETURN CODE FOR PBCLOSE',IERR
-        CALL ABORT(' PB IN wrhfpg (PBCLOSE) ')
+        CALL ABOR1(' PB IN wrhfpg (PBCLOSE) ')
       ENDIF
 
       RETURN

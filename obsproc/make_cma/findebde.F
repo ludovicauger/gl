@@ -27,10 +27,11 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCIOD  , ONLY : CLUNIT   ,CBUGDE
+      USE YOMCIOD  , ONLY : CBUGDE
       USE YOMIOD   , ONLY : NOUT     ,NBUGDE   ,NIORQTYP ,NFILETYP
 
 #include "implic.h"
+      CHARACTER*14 CLUNIT
       CHARACTER*(*)
      & CDRUN
 

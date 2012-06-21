@@ -8,7 +8,7 @@
 
 !**   Interface.
 !     ----------
-!        *CALL* *WMOVIESM(CDCOMM,KLEV,PFPDAT)
+!        *CALL* *WMOVIESM(CDCOMM,KLEV,PFPDAT,KPARAM)
 
 !        Explicit arguments :     PFPDAT - Spectral array
 !        --------------------
@@ -41,7 +41,6 @@
       USE YOMCT3   , ONLY : NSTEP
       USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NGPTOTG  ,NBDYSZ   ,
      &            NGPTOT
-      USE YOMCT0   , ONLY : LELAM
 
       IMPLICIT LOGICAL (L)
       CHARACTER CDCOMM*(*),CLCOMM *30
@@ -73,55 +72,25 @@
       ZEPS=EPSILON(1.)*100.
       IBITS=16
       ICOMPRESS=0
-      IF (.NOT.LELAM) THEN
-        IDIMG=NDLON*(NDGLG+2)
-        CALL SPEREESM (1,1,PFPDAT,ZWRK,.FALSE.)
-        ZMIN=ZWRK(1+NSTAGP(1))
-        ZMAX=ZMIN
-        ZMIN=MIN(ZMIN,MINVAL(ZWRK(1:NGPTOTG)))
-        ZMAX=MAX(ZMAX,MAXVAL(ZWRK(1:NGPTOTG)))
-        IF (ZMAX-ZMIN.LT.ZEPS) THEN
-          ZRA=1.
-        ELSE
-          ZRA=65534./(ZMAX-ZMIN)
-        ENDIF
-        ZRB=-ZRA*(ZMAX+ZMIN)*0.5
-        IROF=1
-        DO IROF=1,NGPTOTG
-           ISHORT(IROF)=NINT(ZRA*ZWRK(IROF)+ZRB)
-        ENDDO
-        JLEV=MPLEV(KLEV)
-        CALL WRIMOPH(NSTEP,TSTEP,JLEV,CLCOMM,IBITS,
-     &               ICOMPRESS,ZRA,ZRB,ISHORT,NGPTOTG,NPPPSH)
+      IDIMG=NDLON*(NDGLG+2)
+      CALL SPEREESM (1,1,PFPDAT,ZWRK,.FALSE.)
+      ZMIN=ZWRK(1+NSTAGP(1))
+      ZMAX=ZMIN
+      ZMIN=MIN(ZMIN,MINVAL(ZWRK(1:NGPTOTG)))
+      ZMAX=MAX(ZMAX,MAXVAL(ZWRK(1:NGPTOTG)))
+      IF (ZMAX-ZMIN.LT.ZEPS) THEN
+        ZRA=1.
       ELSE
-          CALL ESPEREESM (1,1,PFPDAT,ZWRK)
-          IROF=0
-          KDEL=NDLON
-          DO JGL=NDGUNG,NDGUXG
-            DO JLON=NDLUNG,NDLUXG
-              IROF=IROF+1
-              ZWRKGA(IROF)=ZWRK(KDEL*(JGL-NDGUNG)+JLON)
-            ENDDO
-          ENDDO
-          ZMIN=ZWRKGA(NDLUNG)
-          ZMAX=ZMIN
-          KGPTOTA=(NDLUXG-NDLUNG+1)*(NDGUXG-NDGUNG+1)
-          ZMIN=MIN(ZMIN,MINVAL(ZWRKGA(1:KGPTOTA)))
-          ZMAX=MAX(ZMAX,MAXVAL(ZWRKGA(1:KGPTOTA)))
-          IF (ZMAX-ZMIN.LT.ZEPS) THEN
-            ZRA=1.
-          ELSE
-            ZRA=65534./(ZMAX-ZMIN)
-          ENDIF
-          ZRB=-ZRA*(ZMAX+ZMIN)*0.5
-          IROF=1
-          DO IROF=1,KGPTOTA
-            ISHORT(IROF)=NINT(ZRA*ZWRKGA(IROF)+ZRB)
-          ENDDO
-          JLEV=MPLEV(KLEV)
-          CALL WRIMOPH(NSTEP,TSTEP,JLEV,CLCOMM,IBITS,
-     &                 ICOMPRESS,ZRA,ZRB,ISHORT,NGPTOTG,NPPPSH)
+        ZRA=65534./(ZMAX-ZMIN)
       ENDIF
+      ZRB=-ZRA*(ZMAX+ZMIN)*0.5
+      IROF=1
+      DO IROF=1,NGPTOTG
+         ISHORT(IROF)=NINT(ZRA*ZWRK(IROF)+ZRB)
+      ENDDO
+      JLEV=MPLEV(KLEV)
+      CALL WRIMOPH(NSTEP,TSTEP,JLEV,CLCOMM,IBITS,
+     &             ICOMPRESS,ZRA,ZRB,ISHORT,NGPTOTG,NPPPSH)
 
       RETURN
       END SUBROUTINE WMOVIESM

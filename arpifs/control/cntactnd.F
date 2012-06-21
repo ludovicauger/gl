@@ -113,11 +113,16 @@
 !      M. Hamrud : 95-10-30 : New form for CLCONF
 !      K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
 !      Modified by C. Temperton 96-05-16: new semi-implicit solver
+!      Modified by D. Dent      97-10-02: replace SECOND with USER_CLOCK
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
 
 !      ----------------------------------------------------------------
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
       CHARACTER*9 CLCONF
       CHARACTER*39 CLMARK,CLTIME
@@ -175,7 +180,7 @@
 
 !*    2.2   Direct integration.
       DO JSTEP=0,NSTOP2-1
-        ZT1=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZT1)
         IF (JSTEP.EQ.0.OR.LTWOTL) THEN
           TDT=TSTEP
         ELSE
@@ -184,7 +189,7 @@
 
 !     The time of the model is kept at its initial value
 !     in order to ensure constant solar zenith angle etc.
-        CALL UPDTIM(0,TDT,TSTEP)
+        CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
 
         IF (LSIDG) THEN
           CALL SUHEG
@@ -213,7 +218,7 @@
         CALL STEPO(CLCONF)
 
 !     Timing
-        ZT2=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZT2)
         CALL DATE_AND_TIME(TIME=CLTIMEOD)
         WRITE (UNIT=CLTIME,FMT=998)
      &   CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6),ZT2-ZT1

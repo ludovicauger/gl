@@ -1,15 +1,10 @@
       SUBROUTINE write_bufr(log_io, bufrlength, BUFR_OUTPUT_ARRAY)
 
-
-
-
       USE PARCONST , ONLY : MAXFILENAME_LEN
-      USE YOMSTDIN , ONLY : NULOUT   ,NUM_OUTPUT_FILES,BUFR_OUTPUT
+      USE YOMSTDIN , ONLY : NULOUT   ,NUM_OUTPUT_FILES,BUFR_OUTPUT,
+     &            SYNC_WRITE
       USE YOMPARALLEL, ONLY : MYPROC
       USE YOMSIZEOF, ONLY : SIZEOF_INT
-
-
-
 
       implicit none
       integer, intent(in) :: log_io, bufrlength
@@ -17,12 +12,8 @@
 ! === END OF INTERFACE BLOCK ===
 
 
-      INTERFACE
-#include "endrun.h"
-      END INTERFACE
-
       character(len=MAXFILENAME_LEN) filename
-      integer output, error_code
+      integer output, error_code, iretlock
       integer j, info(0)
       logical io_error
 
@@ -42,7 +33,7 @@ c-----------------------------------------------------------------------
       do j=1,min(NUM_OUTPUT_FILES,1)
 
          filename = BUFR_OUTPUT(j)
-         CALL bufr_open(output, filename, 'w', info, 0, error_code) 
+         CALL oldbufr_open(output, filename, 'w', info, 0, error_code) 
 
          if (error_code /= 0) then
             write(log_io,*)
@@ -67,9 +58,11 @@ c
             cycle               ! do j=1,min(NUM_OUTPUT_FILES,1)
          endif
 
-         CALL bufr_write(output,
+         if (SYNC_WRITE) call mpe_lock(0, iretlock)
+         CALL oldbufr_write(output,
      $        BUFR_OUTPUT_ARRAY, bufrlength,
      $        error_code)
+        if (SYNC_WRITE) call mpe_unlock(0, iretlock)
 
          if (error_code /= bufrlength) then
             write(log_io,*)
@@ -80,7 +73,7 @@ c
             cycle               ! do j=1,min(NUM_OUTPUT_FILES,1)
          endif
          
-         CALL bufr_close(output, error_code)
+         CALL oldbufr_close(output, error_code)
 
          tbytes = tbytes + sizeof_int * bufrlength
       enddo

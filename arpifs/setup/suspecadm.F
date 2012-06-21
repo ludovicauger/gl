@@ -7,7 +7,7 @@
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,
      &            NFLEV    ,NFLEVL   ,NFLEVG   ,NFPASS   ,NPROMA   ,
      &            NFLSUR   ,NMSMAX   ,NSMAX    ,NSPEC2G  ,NSPEC2   ,
-     &            NGPBLKS  ,LSPL     ,LSPI
+     &            NGPBLKS  ,LSPL     ,LSPI     ,NSEFRE
       USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,
      &            NSTTYP   ,NHTYP    ,NGPTOT   ,RMUCEN   ,RLOCEN   ,
      &            RSTRET   ,VP00
@@ -18,7 +18,6 @@
      &            NPROC    ,LRPOLE   ,LNHDYN   ,LELAM    ,LBLEND
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-      USE YOMGC    , ONLY : GM
       USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
      &            CFNBS    ,CFNFGI   ,CFNANI   ,NASPIO
       USE YEMOP    , ONLY : CEFNLSH
@@ -125,6 +124,8 @@
 !                                         with the one from FULLPOS files.
 !        Modified 98-01-07 C. Fischer : change ZUVR,ZREEL layout
 !        Modified 98-01-12 P.Le Moigne : test of consistency of the date.
+!        Modified : 98-02-13 R. El Khatib SPREORD
+!        Modified : 98-04-01 R. El Khatib EUVGEOVD
 !     ----------------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -142,7 +143,7 @@
 
       REAL Z0SPSP,Z0SPSPBL
       REAL ZREEL(NGPTOT)
-      REAL ZSPECG(NSPEC2G), ZSPECBUF(NSPEC2G+1)
+      REAL ZDATA(NSEFRE), ZSPECBUF(NSPEC2G+1)
       REAL ZSPEC(NSPEC2)
       REAL ZSPSP(NSPEC2+1)
       REAL ZSPU(NFLSUR,NSPEC2),ZSPV(NFLSUR,NSPEC2)
@@ -154,20 +155,20 @@
       CHARACTER*16 CLPAS
       CHARACTER*50 CLFNISH,CLFNISH1
       REAL ZPRFO3(0:NFLEVG),ZPRESI(0:NFLEVG),ZRDELP(NFLEVG)
+      REAL ZSPUB(NFLSUR), ZSPVB(NFLSUR)
       INTEGER ,ALLOCATABLE ::  ILONG(:)
-      REAL ,ALLOCATABLE ::  ZSPECBLG(:),ZSPECBUFBL(:),ZSPECBL(:)
+      REAL ,ALLOCATABLE ::  ZSPECBL(:)
       REAL ,ALLOCATABLE ::  ZSPVORBL(:,:),ZSPDIVBL(:,:)
       REAL ,ALLOCATABLE ::  ZSPTBL(:,:),ZSPQBL(:,:)
       REAL ,ALLOCATABLE ::  ZSPPDBL(:,:),ZSPVDBL(:,:)
       REAL ,ALLOCATABLE ::  ZSPUBL(:,:),ZSPVBL(:,:)
       INTEGER I2NLOP(NDGLG),I2NOZP(NDGLG)
       INTEGER ISMAX(0:NSMAX),ISNAX(0:NMSMAX)
-      CHARACTER*1 CCONF
 
 #include "fcttim.h"
 
       INTERFACE
-#include "espuvvd.h"
+#include "euvgeovd.h"
       END INTERFACE
 
 !      -----------------------------------------------------------
@@ -182,8 +183,6 @@
       IF (NFPASS.GT.0) ALLOCATE(ILONG(0:NFPASS))
 
       IF (LBLEND.AND.LELAM) THEN
-        ALLOCATE(ZSPECBLG(1:NSPEC2G))
-        ALLOCATE(ZSPECBUFBL(1:NSPEC2G+1))
         ALLOCATE(ZSPECBL(1:NSPEC2))
         ALLOCATE(ZSPVORBL(1:NFLSUR,1:NSPEC2))
         ALLOCATE(ZSPDIVBL(1:NFLSUR,1:NSPEC2))
@@ -200,8 +199,6 @@
 
       CALL SUARPIO(1)
       CALL FANMSG(0)
-
-      CCONF='A'
 
 !*       1.1   OPEN FILE (ONLY for NSTRIN PROCS).
 
@@ -472,7 +469,6 @@
 
       LLREADBL=
      & LELAM.AND.LDFIRST.AND..NOT.LFPART2.AND.LBLEND.AND.LLBLEND
-      LLNOREA=.FALSE.
 
       IF (LELAM) CALL ELLIPS(NSMAX,NMSMAX,ISNAX,ISMAX)
 
@@ -482,122 +478,45 @@
 
       IF(LDINOR) THEN
         INUM = INUM+1
-        IF (NASPIO(1,INUM).EQ.MYPROC) THEN   ! READ AND SEND
-          CALL FACILE(IREP,IUNTIN,'SPECSURF',1,
-     &                'GEOPOTENTIEL',ZSPECG,.TRUE.)
-
-          IF (.NOT.LELAM) THEN
-            IND=0
-            DO JN=0,NSMAX
-              DO JM=-JN,JN
-                IM = ABS(JM)
-                IF (JM.LT.0) THEN
-                  ISP = NDIM0G(IM)+(JN-IM)*2+1
-                ELSE
-                  ISP = NDIM0G(IM)+(JN-IM)*2
-                ENDIF
-                IND=IND+1
-                ZSPECBUF(ISP)=ZSPECG(IND)
-                IF (JM.EQ.0) ZSPECBUF(ISP+1)=0.0
-              ENDDO
-            ENDDO
-
-          ELSE   ! LELAM
-
-            IND=0
-            DO JN=0,NSMAX
-              DO JM=0,ISMAX(JN)
-                DO IFTM=0,3
-                  ISP=NDIM0G(JM)+4*JN+IFTM
-                  IND=IND+1
-                  ZSPECBUF(ISP)=ZSPECG(IND)
-                ENDDO
-              ENDDO
-            ENDDO
-          ENDIF   ! .NOT.LELAM
-
-          CALL DISSPEC(INUM,0,0,NSPEC2G,ZSPECBUF,LLNOREA)
+        IF (NASPIO(1,INUM).EQ.MYPROC) THEN
+          CALL FACILE(IREP,IUNTIN,'SPECSURF',1,'GEOPOTENTIEL',ZDATA,
+     &     .TRUE.)
+          CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
+          CALL DISSPEC(NASPIO(1,INUM),INUM,0,0,NSPEC2G,ZSPECBUF,.FALSE.)
           IF (NBSETSP.EQ.MYSETB) THEN
-            I=0
             DO JSP=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-              I=I+1
-              PSPOR(I)=ZSPECBUF(JSP)
+              PSPOR(JSP-NPOSSP(MYPROC)+1)=ZSPECBUF(JSP)
             ENDDO
           ENDIF
         ENDIF
-      ENDIF    ! LDINOR
+      ENDIF
 
       IF (N3DINI.EQ.0) THEN
         INUM = INUM+1
         IF (NASPIO(1,INUM).EQ.MYPROC) THEN   ! READ AND SEND
-          CALL FACILE(IREP,IUNTIN,'SURF',1,'PRESSION',ZSPECG,.TRUE.)
-          Z0SPSP=ZSPECG(1)
-          IF (LLREADBL) THEN
-            CALL FACILE(IREP,IUNGIN,'SURF',1,'PRESSION',ZSPECBLG,.TRUE.)
-            Z0SPSPBL=ZSPECBLG(1)
-          ENDIF
-          IF (.NOT.LELAM) THEN
-            IND=0
-            DO JN=0,NSMAX
-              DO JM=-JN,JN
-                IM = ABS(JM)
-                IF (JM.LT.0) THEN
-                  ISP = NDIM0G(IM)+(JN-IM)*2+1
-                ELSE
-                  ISP = NDIM0G(IM)+(JN-IM)*2
-                ENDIF
-                IND=IND+1
-                ZSPECBUF(ISP)=ZSPECG(IND)
-                IF (JM.EQ.0) ZSPECBUF(ISP+1)=0.0
-              ENDDO
-            ENDDO
-            ZSPECBUF(NSPEC2G+1)=Z0SPSP
-          ELSE   ! LELAM
-            IND=0
-            DO JN=0,NSMAX
-              DO JM=0,ISMAX(JN)
-                DO IFTM=0,3
-                  ISP=NDIM0G(JM)+4*JN+IFTM
-                  IND=IND+1
-                  ZSPECBUF(ISP)=ZSPECG(IND)
-                ENDDO
-              ENDDO
-            ENDDO
-            ZSPECBUF(NSPEC2G+1)=Z0SPSP
-            IF (LLREADBL) THEN
-              IND=0
-              DO JN=0,NSMAX
-                DO JM=0,ISMAX(JN)
-                  DO IFTM=0,3
-                    ISP=NDIM0G(JM)+4*JN+IFTM
-                    IND=IND+1
-                    ZSPECBUFBL(ISP)=ZSPECBLG(IND)
-                  ENDDO
-                ENDDO
-              ENDDO
-              ZSPECBUFBL(NSPEC2G+1)=Z0SPSPBL
-            ENDIF
-          ENDIF   ! LELAM
-
-          CALL DISSPEC0(INUM,0,0,NSPEC2G+1,ZSPECBUF,LLNOREA)
+          CALL FACILE(IREP,IUNTIN,'SURF',1,'PRESSION',ZDATA,.TRUE.)
+          CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
+          ZSPECBUF(NSPEC2G+1)=ZDATA(1)
+          Z0SPSP=ZDATA(1)
+          CALL DISSPEC0(INUM,0,0,NSPEC2G+1,ZSPECBUF,.FALSE.)
           IF (NBSETSP.EQ.MYSETB) THEN
-            I=0
             DO JSP=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-              I=I+1
-              PSPSP(I)=ZSPECBUF(JSP)
+              PSPSP(JSP-NPOSSP(MYPROC)+1)=ZSPECBUF(JSP)
             ENDDO
           ENDIF
           IF (LLREADBL) THEN
-            CALL DISSPEC0(INUM,0,0,NSPEC2G+1,ZSPECBUFBL,LLREADBL)
+            CALL FACILE(IREP,IUNGIN,'SURF',1,'PRESSION',ZDATA,.TRUE.)
+            CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
+            ZSPECBUF(NSPEC2G+1)=ZDATA(1)
+            Z0SPSPBL=ZDATA(1)
+            CALL DISSPEC0(INUM,0,0,NSPEC2G+1,ZSPECBUF,.TRUE.)
             IF (NBSETSP.EQ.MYSETB) THEN
-              I=0
               DO JSP=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-                I=I+1
-                ZSPECBL(I)=ZSPECBUFBL(JSP)
+                ZSPECBL(JSP-NPOSSP(MYPROC)+1)=ZSPECBUF(JSP)
               ENDDO
             ENDIF
           ENDIF !  LLREADBL
-        ENDIF
+        ENDIF  ! READ AND SEND
       ENDIF    ! N3DINI.EQ.0
 
 
@@ -611,45 +530,24 @@
         IF (LELAM) THEN
           INUM = INUM+1
           IF (NASPIO(1,INUM).EQ.MYPROC) THEN   ! READ AND SEND
-            CALL FACILE(IREP,IUNTIN,'S',JLEV,'WIND.U.PHYS',
-     &                  ZSPECG,.TRUE.)
-            IND=0
-            DO JN=0,NSMAX
-              DO JM=0,ISMAX(JN)
-                DO IFTM=0,3
-                  ISP=NDIM0G(JM)+4*JN+IFTM
-                  IND=IND+1
-                  ZSPECBUF(ISP)=ZSPECG(IND)
-                ENDDO
-              ENDDO
-            ENDDO
-            CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUF,LLNOREA)
+            CALL FACILE(IREP,IUNTIN,'S',JLEV,'WIND.U.PHYS',ZDATA,.TRUE.)
+            CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
+            CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &       .FALSE.)
             IF (IBSET.EQ.MYSETB) THEN
-              I=0
               DO JSE=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-                I=I+1
-                ZSPU(ILOCLV,I)=ZSPECBUF(JSE)
+                ZSPU(ILOCLV,JSE-NPOSSP(MYPROC)+1)=ZSPECBUF(JSE)
               ENDDO
             ENDIF
             IF (LLREADBL) THEN
-              CALL FACILE(IREP,IUNTIN,'S',JLEV,'WIND.U.PHYS',
-     &         ZSPECBLG,.TRUE.)
-              IND=0
-              DO JN=0,NSMAX
-                DO JM=0,ISMAX(JN)
-                  DO IFTM=0,3
-                    ISP=NDIM0G(JM)+4*JN+IFTM
-                    IND=IND+1
-                    ZSPECBUFBL(ISP)=ZSPECBLG(IND)
-                  ENDDO
-                ENDDO
-              ENDDO
-              CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUFBL,LLREADBL)
+              CALL FACILE(IREP,IUNTIN,'S',JLEV,'WIND.U.PHYS',ZDATA,
+     &         .TRUE.)
+              CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
+              CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &         .TRUE.)
               IF (IBSET.EQ.MYSETB) THEN
-                I=0
                 DO JSE=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-                  I=I+1
-                  ZSPUBL(ILOCLV,I)=ZSPECBUFBL(JSE)
+                  ZSPUBL(ILOCLV,JSE-NPOSSP(MYPROC)+1)=ZSPECBUF(JSE)
                 ENDDO
               ENDIF
             ENDIF  ! LLREADBL
@@ -658,44 +556,24 @@
           INUM = INUM+1
           IF (NASPIO(1,INUM).EQ.MYPROC) THEN   ! READ AND SEND
             CALL FACILE(IREP,IUNTIN,'S',JLEV,'WIND.V.PHYS',
-     &                  ZSPECG,.TRUE.)
-            IND=0
-            DO JN=0,NSMAX
-              DO JM=0,ISMAX(JN)
-                DO IFTM=0,3
-                  ISP=NDIM0G(JM)+4*JN+IFTM
-                  IND=IND+1
-                  ZSPECBUF(ISP)=ZSPECG(IND)
-                ENDDO
-              ENDDO
-            ENDDO
-            CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUF,LLNOREA)
+     &                  ZDATA,.TRUE.)
+            CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
+            CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &       .FALSE.)
             IF (IBSET.EQ.MYSETB) THEN
-              I=0
               DO JSE=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-                I=I+1
-                ZSPV(ILOCLV,I)=ZSPECBUF(JSE)
+                ZSPV(ILOCLV,JSE-NPOSSP(MYPROC)+1)=ZSPECBUF(JSE)
               ENDDO
             ENDIF
             IF (LLREADBL) THEN
               CALL FACILE(IREP,IUNTIN,'S',JLEV,'WIND.V.PHYS',
-     &         ZSPECBLG,.TRUE.)
-              IND=0
-              DO JN=0,NSMAX
-                DO JM=0,ISMAX(JN)
-                  DO IFTM=0,3
-                    ISP=NDIM0G(JM)+4*JN+IFTM
-                    IND=IND+1
-                    ZSPECBUFBL(ISP)=ZSPECBLG(IND)
-                  ENDDO
-                ENDDO
-              ENDDO
-              CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUFBL,LLREADBL)
+     &         ZDATA,.TRUE.)
+              CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
+              CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &         .TRUE.)
               IF (IBSET.EQ.MYSETB) THEN
-                I=0
                 DO JSE=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-                  I=I+1
-                  ZSPVBL(ILOCLV,I)=ZSPECBUFBL(JSE)
+                  ZSPVBL(ILOCLV,JSE-NPOSSP(MYPROC)+1)=ZSPECBUF(JSE)
                 ENDDO
               ENDIF
             ENDIF  ! LLREADBL
@@ -706,27 +584,14 @@
           INUM = INUM+1
           IF (NASPIO(1,INUM).EQ.MYPROC) THEN   ! READ AND SEND
             CALL FACILE(IREP,IUNTIN,'S',JLEV,'FONC.COURANT',
-     &                  ZSPECG,.TRUE.)
-            IND=0
-            DO JN=0,NSMAX
-              DO JM=-JN,JN
-                IM = ABS(JM)
-                IF (JM.LT.0) THEN
-                  ISP = NDIM0G(IM)+(JN-IM)*2+1
-                ELSE
-                  ISP = NDIM0G(IM)+(JN-IM)*2
-                ENDIF
-                IND=IND+1
-                ZSPECBUF(ISP)=ZSPECG(IND)
-                IF (JM.EQ.0) ZSPECBUF(ISP+1)=0.0
-              ENDDO
-            ENDDO
-            CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUF,LLNOREA)
+     &                  ZDATA,.TRUE.)
+            CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
+            CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &       .FALSE.)
             IF (IBSET.EQ.MYSETB) THEN
-              I=0
               DO JSP=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-                I=I+1
-                PSPVOR(ILOCLV,I)=ZSPECBUF(JSP)*RLAPDI(NVALUE(I))
+                PSPVOR(ILOCLV,JSP-NPOSSP(MYPROC)+1)=ZSPECBUF(JSP)
+     &                 *RLAPDI(NVALUE(JSP-NPOSSP(MYPROC)+1))
               ENDDO
             ENDIF
           ENDIF
@@ -734,27 +599,14 @@
           INUM = INUM+1
           IF (NASPIO(1,INUM).EQ.MYPROC) THEN   ! READ AND SEND
             CALL FACILE(IREP,IUNTIN,'S',JLEV,'POT.VITESSE',
-     &                  ZSPECG,.TRUE.)
-            IND=0
-            DO JN=0,NSMAX
-              DO JM=-JN,JN
-                IM = ABS(JM)
-                IF (JM.LT.0) THEN
-                  ISP = NDIM0G(IM)+(JN-IM)*2+1
-                ELSE
-                  ISP = NDIM0G(IM)+(JN-IM)*2
-                ENDIF
-                IND=IND+1
-                ZSPECBUF(ISP)=ZSPECG(IND)
-                IF (JM.EQ.0) ZSPECBUF(ISP+1)=0.0
-              ENDDO
-            ENDDO
-            CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUF,LLNOREA)
+     &                  ZDATA,.TRUE.)
+            CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
+            CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &       .FALSE.)
             IF (IBSET.EQ.MYSETB) THEN
-              I=0
               DO JSP=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-                I=I+1
-                PSPDIV(ILOCLV,I)=ZSPECBUF(JSP)*RLAPDI(NVALUE(I))
+                PSPDIV(ILOCLV,JSP-NPOSSP(MYPROC)+1)=ZSPECBUF(JSP)
+     &                 *RLAPDI(NVALUE(JSP-NPOSSP(MYPROC)+1))
               ENDDO
             ENDIF
           ENDIF
@@ -763,66 +615,24 @@
         INUM = INUM+1
         IF (NASPIO(1,INUM).EQ.MYPROC) THEN   ! READ AND SEND
           CALL FACILE(IREP,IUNTIN,'S',JLEV,'TEMPERATURE',
-     &                ZSPECG,.TRUE.)
-
-          IF (.NOT.LELAM) THEN
-
-            IND=0
-            DO JN=0,NSMAX
-              DO JM=-JN,JN
-                IM = ABS(JM)
-                IF (JM.LT.0) THEN
-                  ISP = NDIM0G(IM)+(JN-IM)*2+1
-                ELSE
-                  ISP = NDIM0G(IM)+(JN-IM)*2
-                ENDIF
-                IND=IND+1
-                ZSPECBUF(ISP)=ZSPECG(IND)
-                IF (JM.EQ.0) ZSPECBUF(ISP+1)=0.0
-              ENDDO
-            ENDDO
-          ELSE   ! LELAM
-            IND=0
-            DO JN=0,NSMAX
-              DO JM=0,ISMAX(JN)
-                DO IFTM=0,3
-                  ISP=NDIM0G(JM)+4*JN+IFTM
-                  IND=IND+1
-                  ZSPECBUF(ISP)=ZSPECG(IND)
-                ENDDO
-              ENDDO
-            ENDDO
-            IF (LLREADBL) THEN
-              CALL FACILE(IREP,IUNGIN,'S',JLEV,'TEMPERATURE',
-     &                    ZSPECBLG,.TRUE.)
-              IND=0
-              DO JN=0,NSMAX
-                DO JM=0,ISMAX(JN)
-                  DO IFTM=0,3
-                    ISP=NDIM0G(JM)+4*JN+IFTM
-                    IND=IND+1
-                    ZSPECBUFBL(ISP)=ZSPECBLG(IND)
-                  ENDDO
-                ENDDO
-              ENDDO
-            ENDIF  ! LLREADBL
-          ENDIF   ! .NOT. LELAM
-
-          CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUF,LLNOREA)
+     &                ZDATA,.TRUE.)
+          CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
+          CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &     .FALSE.)
           IF (IBSET.EQ.MYSETB) THEN
-            I=0
             DO JSE=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-              I=I+1
-              PSPT(ILOCLV,I)=ZSPECBUF(JSE)
+              PSPT(ILOCLV,JSE-NPOSSP(MYPROC)+1)=ZSPECBUF(JSE)
             ENDDO
           ENDIF
           IF (LLREADBL) THEN
-            CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUFBL,LLREADBL)
+            CALL FACILE(IREP,IUNGIN,'S',JLEV,'TEMPERATURE',
+     &                    ZDATA,.TRUE.)
+            CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.) 
+            CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &       .TRUE.)
             IF (IBSET.EQ.MYSETB) THEN
-              I=0
               DO JSE=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-                I=I+1
-                ZSPTBL(ILOCLV,I)=ZSPECBUFBL(JSE)
+                ZSPTBL(ILOCLV,JSE-NPOSSP(MYPROC)+1)=ZSPECBUF(JSE)
               ENDDO
             ENDIF
           ENDIF  ! LLREADBL
@@ -831,64 +641,24 @@
         INUM = INUM+1
         IF (NASPIO(1,INUM).EQ.MYPROC) THEN   ! READ AND SEND
           CALL FACILE(IREP,IUNTIN,'S',JLEV,'HUMI.SPECIFIQUE',
-     &                ZSPECG,.TRUE.)
-          IF (.NOT.LELAM) THEN
-            IND=0
-            DO JN=0,NSMAX
-              DO JM=-JN,JN
-                IM = ABS(JM)
-                IF (JM.LT.0) THEN
-                  ISP = NDIM0G(IM)+(JN-IM)*2+1
-                ELSE
-                  ISP = NDIM0G(IM)+(JN-IM)*2
-                ENDIF
-                IND=IND+1
-                ZSPECBUF(ISP)=ZSPECG(IND)
-                IF (JM.EQ.0) ZSPECBUF(ISP+1)=0.0
-              ENDDO
-            ENDDO
-          ELSE   ! LELAM
-            IND=0
-            DO JN=0,NSMAX
-              DO JM=0,ISMAX(JN)
-                DO IFTM=0,3
-                  ISP=NDIM0G(JM)+4*JN+IFTM
-                  IND=IND+1
-                  ZSPECBUF(ISP)=ZSPECG(IND)
-                ENDDO
-              ENDDO
-            ENDDO
-            IF (LLREADBL) THEN
-              CALL FACILE(IREP,IUNTIN,'S',JLEV,'HUMI.SPECIFIQUE',
-     &                    ZSPECBLG,.TRUE.)
-              IND=0
-              DO JN=0,NSMAX
-                DO JM=0,ISMAX(JN)
-                  DO IFTM=0,3
-                    ISP=NDIM0G(JM)+4*JN+IFTM
-                    IND=IND+1
-                    ZSPECBUFBL(ISP)=ZSPECBLG(IND)
-                  ENDDO
-                ENDDO
-              ENDDO
-            ENDIF  ! LLREADBL
-          ENDIF   ! .NOT. LELAM
-
-          CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUF,LLNOREA)
+     &                ZDATA,.TRUE.)
+          CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
+          CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &     .FALSE.)
           IF (IBSET.EQ.MYSETB) THEN
-            I=0
             DO JSE=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-              I=I+1
-              PSPQ(ILOCLV,I)=ZSPECBUF(JSE)
+              PSPQ(ILOCLV,JSE-NPOSSP(MYPROC)+1)=ZSPECBUF(JSE)
             ENDDO
           ENDIF
           IF (LLREADBL) THEN
-            CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUFBL,LLREADBL)
+            CALL FACILE(IREP,IUNGIN,'S',JLEV,'HUMI.SPECIFIQUE',
+     &                    ZDATA,.TRUE.)
+            CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.) 
+            CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &       .TRUE.)
             IF (IBSET.EQ.MYSETB) THEN
-              I=0
               DO JSE=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-                I=I+1
-                ZSPQBL(ILOCLV,I)=ZSPECBUFBL(JSE)
+                ZSPQBL(ILOCLV,JSE-NPOSSP(MYPROC)+1)=ZSPECBUF(JSE)
               ENDDO
             ENDIF
           ENDIF  ! LLREADBL
@@ -898,64 +668,26 @@
           INUM = INUM+1
           IF (NASPIO(1,INUM).EQ.MYPROC) THEN   ! READ AND SEND
             CALL FACILE(IREP,IUNTIN,'S',JLEV,'PRESS.DEPARTURE',
-     &                  ZSPECG,.TRUE.)
-            IF (.NOT.LELAM) THEN
-              IND=0
-              DO JN=0,NSMAX
-                DO JM=-JN,JN
-                  IM = ABS(JM)
-                  IF (JM.LT.0) THEN
-                    ISP = NDIM0G(IM)+(JN-IM)*2+1
-                  ELSE
-                    ISP = NDIM0G(IM)+(JN-IM)*2
-                  ENDIF
-                  IND=IND+1
-                  ZSPECBUF(ISP)=ZSPECG(IND)
-                  IF (JM.EQ.0) ZSPECBUF(ISP+1)=0.0
-                ENDDO
-              ENDDO
-            ELSE   ! LELAM
-              IND=0
-              DO JN=0,NSMAX
-                DO JM=0,ISMAX(JN)
-                  DO IFTM=0,3
-                    ISP=NDIM0G(JM)+4*JN+IFTM
-                    IND=IND+1
-                    ZSPECBUF(ISP)=ZSPECG(IND)
-                  ENDDO
-                ENDDO
-              ENDDO
-              IF (LLREADBL) THEN
-                CALL FACILE(IREP,IUNTIN,'S',JLEV,'PRESS.DEPARTURE',
-     &                      ZSPECBLG,.TRUE.)
-                IND=0
-                DO JN=0,NSMAX
-                  DO JM=0,ISMAX(JN)
-                    DO IFTM=0,3
-                      ISP=NDIM0G(JM)+4*JN+IFTM
-                      IND=IND+1
-                      ZSPECBUFBL(ISP)=ZSPECBLG(IND)
-                    ENDDO
-                  ENDDO
-                ENDDO
-              ENDIF  ! LLREADBL
-            ENDIF   ! .NOT. LELAM
-
-            CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUF,LLNOREA)
+     &                  ZDATA,.TRUE.)
+            CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
+            CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &       .FALSE.)
             IF (IBSET.EQ.MYSETB) THEN
-              I=0
               DO JSE=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-                I=I+1
-                PSPSPD(ILOCLV,I)=ZSPECBUF(JSE)/SITLAF(JLEV)
+                PSPSPD(ILOCLV,JSE-NPOSSP(MYPROC)+1)=ZSPECBUF(JSE)
+     &                                             /SITLAF(JLEV)
               ENDDO
             ENDIF
             IF (LLREADBL) THEN
-              CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUFBL,LLREADBL)
+              CALL FACILE(IREP,IUNTIN,'S',JLEV,'PRESS.DEPARTURE',
+     &                      ZDATA,.TRUE.)
+              CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
+              CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &         .TRUE.)
               IF (IBSET.EQ.MYSETB) THEN
-                I=0
                 DO JSE=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-                  I=I+1
-                  ZSPPDBL(ILOCLV,I)=ZSPECBUF(JSE)/SITLAF(JLEV)
+                  ZSPPDBL(ILOCLV,JSE-NPOSSP(MYPROC)+1)=ZSPECBUF(JSE)
+     &                                               /SITLAF(JLEV)
                 ENDDO
               ENDIF
             ENDIF  ! LLREADBL
@@ -964,70 +696,29 @@
           INUM = INUM+1
           IF (NASPIO(1,INUM).EQ.MYPROC) THEN   ! READ AND SEND
             CALL FACILE(IREP,IUNTIN,'S',JLEV,'VERTIC.DIVERGENC',
-     &                  ZSPECG,.TRUE.)
-
-            IF (.NOT.LELAM) THEN
-
-              IND=0
-              DO JN=0,NSMAX
-                DO JM=-JN,JN
-                  IM = ABS(JM)
-                  IF (JM.LT.0) THEN
-                    ISP = NDIM0G(IM)+(JN-IM)*2+1
-                  ELSE
-                    ISP = NDIM0G(IM)+(JN-IM)*2
-                  ENDIF
-                  IND=IND+1
-                  ZSPECBUF(ISP)=ZSPECG(IND)
-                  IF (JM.EQ.0) ZSPECBUF(ISP+1)=0.0
-                ENDDO
-              ENDDO
-            ELSE   ! LELAM
-              IND=0
-              DO JN=0,NSMAX
-                DO JM=0,ISMAX(JN)
-                  DO IFTM=0,3
-                    ISP=NDIM0G(JM)+4*JN+IFTM
-                    IND=IND+1
-                    ZSPECBUF(ISP)=ZSPECG(IND)
-                  ENDDO
-                ENDDO
-              ENDDO
-              IF (LLREADBL) THEN
-                CALL FACILE(IREP,IUNTIN,'S',JLEV,'VERTIC.DIVERGENC',
-     &                     ZSPECBLG,.TRUE.)
-                IND=0
-                DO JN=0,NSMAX
-                  DO JM=0,ISMAX(JN)
-                    DO IFTM=0,3
-                      ISP=NDIM0G(JM)+4*JN+IFTM
-                      IND=IND+1
-                      ZSPECBUFBL(ISP)=ZSPECBLG(IND)
-                    ENDDO
-                  ENDDO
-                ENDDO
-              ENDIF  ! LLREADBL
-            ENDIF   ! .NOT. LELAM
-
-            CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUF,LLNOREA)
+     &                  ZDATA,.TRUE.)
+            CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
+            CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &       .FALSE.)
             IF (IBSET.EQ.MYSETB) THEN
-              I=0
               DO JSE=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-                I=I+1
-                PSPSVD(ILOCLV,I)=ZSPECBUF(JSE)/SIDPHI(JLEV)
+                PSPSVD(ILOCLV,JSE-NPOSSP(MYPROC)+1)=ZSPECBUF(JSE)
+     &                                             /SIDPHI(JLEV)
               ENDDO
             ENDIF
             IF (LLREADBL) THEN
-              CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUFBL,LLREADBL)
+              CALL FACILE(IREP,IUNTIN,'S',JLEV,'VERTIC.DIVERGENC',
+     &                     ZDATA,.TRUE.)
+              CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
+              CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &         .TRUE.)
               IF (IBSET.EQ.MYSETB) THEN
-                I=0
                 DO JSE=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-                  I=I+1
-                  ZSPVDBL(ILOCLV,I)=ZSPECBUF(JSE)/SIDPHI(JLEV)
+                  ZSPVDBL(ILOCLV,JSE-NPOSSP(MYPROC)+1)=ZSPECBUF(JSE)
+     &                                               /SIDPHI(JLEV)
                 ENDDO
               ENDIF
             ENDIF  ! LLREADBL
-
           ENDIF ! NASPIO
 
         ENDIF    ! LNHDYN
@@ -1076,28 +767,13 @@
             ILOCLV=JLEV-NPTRLL(NBSETLEV(JLEV))+1
             INUM = INUM+1
             IF (NASPIO(1,INUM).EQ.MYPROC) THEN   ! READ AND SEND
-              CALL FACILE(IREP,IUNTIN,'S',JLEV,CLPAS,ZSPECG,.TRUE.)
-              IND=0
-              DO JN=0,NSMAX
-                DO JM=-JN,JN
-                  IM = ABS(JM)
-                  IF (JM.LT.0) THEN
-                    ISP = NDIM0G(IM)+(JN-IM)*2+1
-                  ELSE
-                    ISP = NDIM0G(IM)+(JN-IM)*2
-                  ENDIF
-                  IND=IND+1
-                  ZSPECBUF(ISP)=ZSPECG(IND)
-                  IF (JM.EQ.0) ZSPECBUF(ISP+1)=0.0
-                ENDDO
-              ENDDO
-
-              CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUF,LLNOREA)
+              CALL FACILE(IREP,IUNTIN,'S',JLEV,CLPAS,ZDATA,.TRUE.)
+              CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
+              CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &         .FALSE.)
               IF (IBSET.EQ.MYSETB) THEN
-                I=0
                 DO JSE=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-                  I=I+1
-                  PSPSV(ILOCLV,I,JVAR)=ZSPECBUF(JSE)
+                  PSPSV(ILOCLV,JSE-NPOSSP(MYPROC)+1,JVAR)=ZSPECBUF(JSE)
                 ENDDO
               ENDIF
             ENDIF
@@ -1108,10 +784,10 @@
 
 
 !*       1.7   LIQUID WATER
-      IF(LSPL) THEN
-        IF(MYPROC.LE.NSTRIN) THEN
-          CALL LFINFO(IREP,IUNTIN,'S001EAU.LIQUIDE ',
-     &     ILENG,IPOSEX)
+
+      IF (LSPL) THEN
+        IF (MYPROC.LE.NSTRIN) THEN
+          CALL LFINFO(IREP,IUNTIN,'S001EAU.LIQUIDE ',ILENG,IPOSEX)
           DO JLEV=1,NFLEVG
             IBSET=NBSETLEV(JLEV)
             ILOCLV=JLEV-NPTRLL(NBSETLEV(JLEV))+1
@@ -1119,47 +795,16 @@
             IF (NASPIO(1,INUM).EQ.MYPROC) THEN   ! READ AND SEND
               IF(LRDSPIL.AND.ILENG.GT.0)THEN
                 CALL FACILE(IREP,IUNTIN,'S',JLEV,'EAU.LIQUIDE    ',
-     &           ZSPECG,.TRUE.)
-                IF (.NOT.LELAM) THEN
-                  IND=0
-                  DO JN=0,NSMAX
-                    DO JM=-JN,JN
-                      IM = ABS(JM)
-                      IF (JM.LT.0) THEN
-                        ISP = NDIM0G(IM)+(JN-IM)*2+1
-                      ELSE
-                        ISP = NDIM0G(IM)+(JN-IM)*2
-                      ENDIF
-                      IND=IND+1
-                      ZSPECBUF(ISP)=ZSPECG(IND)
-                      IF (JM.EQ.0) ZSPECBUF(ISP+1)=0.0
-                    ENDDO
-                  ENDDO
-
-                ELSE   ! LELAM
-
-                  IND=0
-                  DO JN=0,NSMAX
-                    DO JM=0,ISMAX(JN)
-                      DO IFTM=0,3
-                        ISP=NDIM0G(JM)+4*JN+IFTM
-                        IND=IND+1
-                        ZSPECBUF(ISP)=ZSPECG(IND)
-                      ENDDO
-                    ENDDO
-                  ENDDO
-
-                ENDIF   ! .NOT. LELAM
+     &           ZDATA,.TRUE.)
               ELSE      ! (LRDSPIL.AND.ILENG.GT.0)
                 ZSPECBUF=0.
               ENDIF
-
-              CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUF,LLNOREA)
+              CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
+              CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &         .FALSE.)
               IF (IBSET.EQ.MYSETB) THEN
-                I=0
                 DO JSE=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-                  I=I+1
-                  PSPW(ILOCLV,I)=ZSPECBUF(JSE)
+                  PSPW(ILOCLV,JSE-NPOSSP(MYPROC)+1)=ZSPECBUF(JSE)
                 ENDDO
               ENDIF
             ENDIF !NASPIO
@@ -1170,9 +815,8 @@
 !*       1.8   ICE
 
       IF (LSPI) THEN
-        IF(MYPROC.LE.NSTRIN) THEN
-          CALL LFINFO(IREP,IUNTIN,'S001EAU.SOLIDE  ',
-     &                ILENG,IPOSEX)
+        IF (MYPROC.LE.NSTRIN) THEN
+          CALL LFINFO(IREP,IUNTIN,'S001EAU.SOLIDE  ',ILENG,IPOSEX)
           DO JLEV=1,NFLEVG
             IBSET=NBSETLEV(JLEV)
             ILOCLV=JLEV-NPTRLL(NBSETLEV(JLEV))+1
@@ -1180,44 +824,16 @@
             IF (NASPIO(1,INUM).EQ.MYPROC) THEN   ! READ AND SEND
               IF(LRDSPIL.AND.ILENG.GT.0)THEN
                 CALL FACILE(IREP,IUNTIN,'S',JLEV,'EAU.SOLIDE     ',
-     &                      ZSPECG,.TRUE.)
-                IF (.NOT.LELAM) THEN
-                  IND=0
-                  DO JN=0,NSMAX
-                    DO JM=-JN,JN
-                      IM = ABS(JM)
-                      IF (JM.LT.0) THEN
-                        ISP = NDIM0G(IM)+(JN-IM)*2+1
-                      ELSE
-                        ISP = NDIM0G(IM)+(JN-IM)*2
-                      ENDIF
-                      IND=IND+1
-                      ZSPECBUF(ISP)=ZSPECG(IND)
-                      IF (JM.EQ.0) ZSPECBUF(ISP+1)=0.0
-                    ENDDO
-                  ENDDO
-                ELSE   ! LELAM
-                  IND=0
-                  DO JN=0,NSMAX
-                    DO JM=0,ISMAX(JN)
-                      DO IFTM=0,3
-                        ISP=NDIM0G(JM)+4*JN+IFTM
-                        IND=IND+1
-                        ZSPECBUF(ISP)=ZSPECG(IND)
-                      ENDDO
-                    ENDDO
-                  ENDDO
-                ENDIF   ! .NOT. LELAM
+     &                      ZDATA,.TRUE.)
               ELSE      ! (LRDSPIL.AND.ILENG.GT.0)
                 ZSPECBUF=0.
               ENDIF
-
-              CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUF,LLNOREA)
+              CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
+              CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &         .FALSE.)
               IF (IBSET.EQ.MYSETB) THEN
-                I=0
                 DO JSE=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-                  I=I+1
-                  PSPW(ILOCLV,I)=ZSPECBUF(JSE)
+                  PSPS(ILOCLV,JSE-NPOSSP(MYPROC)+1)=ZSPECBUF(JSE)
                 ENDDO
               ENDIF
             ENDIF
@@ -1241,7 +857,7 @@
         INUM = INUM+1
         IF (NASPIO(1,INUM).NE.MYPROC) THEN
           IF (NBSETSP.EQ.MYSETB) THEN
-            CALL DISSPEC(INUM,1,0,NSPEC2,PSPOR,LLNOREA)
+            CALL DISSPEC(NASPIO(1,INUM),INUM,1,0,NSPEC2,PSPOR,.FALSE.)
           ENDIF
         ENDIF
       ENDIF
@@ -1250,11 +866,11 @@
         INUM = INUM+1
         IF (NASPIO(1,INUM).NE.MYPROC) THEN
           IF (NBSETSP.EQ.MYSETB) THEN
-            CALL DISSPEC0(INUM,1,0,NSPEC2+1,ZSPSP,LLNOREA)
+            CALL DISSPEC0(INUM,1,0,NSPEC2+1,ZSPSP,.FALSE.)
             PSPSP(1:NSPEC2)=ZSPSP(1:NSPEC2)
             Z0SPSP=ZSPSP(NSPEC2+1)
             IF (LLREADBL) THEN
-              CALL DISSPEC0(INUM,1,0,NSPEC2+1,ZSPSP,LLREADBL)
+              CALL DISSPEC0(INUM,1,0,NSPEC2+1,ZSPSP,.TRUE.)
               ZSPECBL(1:NSPEC2)=ZSPSP(1:NSPEC2)
               Z0SPSPBL=ZSPSP(NSPEC2+1)
             ENDIF ! LLREADBL
@@ -1273,12 +889,14 @@
           INUM = INUM+1   ! S. WIND.U.PHYS
           IF (NASPIO(1,INUM).NE.MYPROC) THEN
             IF (IBSET.EQ.MYSETB) THEN
-              CALL DISSPEC(INUM,1,JLEV,NSPEC2,ZSPEC,LLNOREA)
+              CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &         .FALSE.)
               DO JSP=1,NSPEC2
                 ZSPU(ILOCLV,JSP) = ZSPEC(JSP)
               ENDDO
               IF (LLREADBL) THEN
-                CALL DISSPEC(INUM,1,JLEV,NSPEC2,ZSPEC,LLREADBL)
+                CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &           .TRUE.)
                 DO JSP=1,NSPEC2
                   ZSPUBL(ILOCLV,JSP) = ZSPEC(JSP)
                 ENDDO
@@ -1289,12 +907,14 @@
           INUM = INUM+1   ! S. WIND.V.PHYS
           IF (NASPIO(1,INUM).NE.MYPROC) THEN
             IF (IBSET.EQ.MYSETB) THEN
-              CALL DISSPEC(INUM,1,JLEV,NSPEC2,ZSPEC,LLNOREA)
+              CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &         .FALSE.)
               DO JSP=1,NSPEC2
                 ZSPV(ILOCLV,JSP) = ZSPEC(JSP)
               ENDDO
               IF (LLREADBL) THEN
-                CALL DISSPEC(INUM,1,JLEV,NSPEC2,ZSPEC,LLREADBL)
+                CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &           .TRUE.)
                 DO JSP=1,NSPEC2
                   ZSPVBL(ILOCLV,JSP) = ZSPEC(JSP)
                 ENDDO
@@ -1307,7 +927,8 @@
           INUM = INUM+1   ! S. FONC.COURANT
           IF (NASPIO(1,INUM).NE.MYPROC) THEN
             IF (IBSET.EQ.MYSETB) THEN
-              CALL DISSPEC(INUM,1,JLEV,NSPEC2,ZSPEC,LLNOREA)
+              CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &         .FALSE.)
               DO JSP=1,NSPEC2
                 PSPVOR(ILOCLV,JSP) = ZSPEC(JSP)*RLAPDI(NVALUE(JSP))
               ENDDO
@@ -1317,7 +938,8 @@
           INUM = INUM+1   ! S. POT.VITESSE
           IF (NASPIO(1,INUM).NE.MYPROC) THEN
             IF (IBSET.EQ.MYSETB) THEN
-              CALL DISSPEC(INUM,1,JLEV,NSPEC2,ZSPEC,LLNOREA)
+              CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &         .FALSE.)
               DO JSP=1,NSPEC2
                 PSPDIV(ILOCLV,JSP) = ZSPEC(JSP)*RLAPDI(NVALUE(JSP))
               ENDDO
@@ -1329,12 +951,14 @@
         INUM = INUM+1   ! S. TEMPERATURE
         IF (NASPIO(1,INUM).NE.MYPROC) THEN
           IF (IBSET.EQ.MYSETB) THEN
-            CALL DISSPEC(INUM,1,JLEV,NSPEC2,ZSPEC,LLNOREA)
+            CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &       .FALSE.)
             DO JSP=1,NSPEC2
               PSPT(ILOCLV,JSP) = ZSPEC(JSP)
             ENDDO
             IF (LLREADBL) THEN
-              CALL DISSPEC(INUM,1,JLEV,NSPEC2,ZSPEC,LLREADBL)
+              CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &         .TRUE.)
               DO JSP=1,NSPEC2
                 ZSPTBL(ILOCLV,JSP) = ZSPEC(JSP)
               ENDDO
@@ -1345,12 +969,14 @@
         INUM = INUM+1   ! S. HUMI.SPECIFIQUE
         IF (NASPIO(1,INUM).NE.MYPROC) THEN
           IF (IBSET.EQ.MYSETB) THEN
-            CALL DISSPEC(INUM,1,JLEV,NSPEC2,ZSPEC,LLNOREA)
+            CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &       .FALSE.)
             DO JSP=1,NSPEC2
               PSPQ(ILOCLV,JSP) = ZSPEC(JSP)
             ENDDO
             IF (LLREADBL) THEN
-              CALL DISSPEC(INUM,1,JLEV,NSPEC2,ZSPEC,LLREADBL)
+              CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &         .TRUE.)
               DO JSP=1,NSPEC2
                 ZSPQBL(ILOCLV,JSP) = ZSPEC(JSP)
               ENDDO
@@ -1362,12 +988,14 @@
           INUM = INUM+1   ! S. PRESS.DEPARTURE
           IF (NASPIO(1,INUM).NE.MYPROC) THEN
             IF (IBSET.EQ.MYSETB) THEN
-              CALL DISSPEC(INUM,1,JLEV,NSPEC2,ZSPEC,LLNOREA)
+              CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &         .FALSE.)
               DO JSP=1,NSPEC2
                 PSPSPD(ILOCLV,JSP) = ZSPEC(JSP)/SITLAF(JLEV)
               ENDDO
               IF (LLREADBL) THEN
-                CALL DISSPEC(INUM,1,JLEV,NSPEC2,ZSPEC,LLREADBL)
+                CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &           .TRUE.)
                 DO JSP=1,NSPEC2
                   ZSPPDBL(ILOCLV,JSP) = ZSPEC(JSP)/SITLAF(JLEV)
                 ENDDO
@@ -1378,12 +1006,14 @@
           INUM = INUM+1
           IF (NASPIO(1,INUM).NE.MYPROC) THEN
             IF (IBSET.EQ.MYSETB) THEN
-              CALL DISSPEC(INUM,1,JLEV,NSPEC2,ZSPEC,LLNOREA)
+              CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &         .FALSE.)
               DO JSP=1,NSPEC2
                 PSPSVD(ILOCLV,JSP) = ZSPEC(JSP)/SIDPHI(JLEV)
               ENDDO
               IF (LLREADBL) THEN
-                CALL DISSPEC(INUM,1,JLEV,NSPEC2,ZSPEC,LLREADBL)
+                CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &           .TRUE.)
                 DO JSP=1,NSPEC2
                   ZSPVDBL(ILOCLV,JSP) = ZSPEC(JSP)/SIDPHI(JLEV)
                 ENDDO
@@ -1404,7 +1034,8 @@
             INUM = INUM+1
             IF (NASPIO(1,INUM).NE.MYPROC) THEN
               IF (IBSET.EQ.MYSETB) THEN
-                CALL DISSPEC(INUM,1,JLEV,NSPEC2,ZSPEC,LLNOREA)
+                CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &           .FALSE.)
                 DO JSP=1,NSPEC2
                   PSPSV(ILOCLV,JSP,JVAR) = ZSPEC(JSP)
                 ENDDO
@@ -1421,7 +1052,8 @@
           INUM = INUM+1
           IF (NASPIO(1,INUM).NE.MYPROC) THEN
             IF (IBSET.EQ.MYSETB) THEN
-              CALL DISSPEC(INUM,1,JLEV,NSPEC2,ZSPEC,LLNOREA)
+              CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &         .FALSE.)
               DO JSP=1,NSPEC2
                 PSPW(ILOCLV,JSP) = ZSPEC(JSP)
               ENDDO
@@ -1437,7 +1069,8 @@
           INUM = INUM+1
           IF (NASPIO(1,INUM).NE.MYPROC) THEN
             IF (IBSET.EQ.MYSETB) THEN
-              CALL DISSPEC(INUM,1,JLEV,NSPEC2,ZSPEC,LLNOREA)
+              CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &         .FALSE.)
               DO JSP=1,NSPEC2
                 PSPS(ILOCLV,JSP) = ZSPEC(JSP)
               ENDDO
@@ -1469,50 +1102,16 @@
 
       IF (LELAM) THEN
 
-!     3.2 * Passage au vent sur plan projete
-
-
-        CALL ESPEREEDM(NFLSUR,NFLEVL,ZSPU,ZUVR)
-        DO JFLD=1,NFLEVL
-          ZUVR(1:NGPTOT,JFLD)=ZUVR(1:NGPTOT,JFLD)
-     &         /GM(1:NGPTOT)
-        ENDDO
-        CALL EREESPEDM(NFLSUR,NFLEVL,ZSPU,ZUVR)
+        WRITE (NULOUT,*)
+     &   ' SUSPECADM : U.GEO,V.GEO --> VOR,DIV + MEAN U,V '
+        CALL EUVGEOVD(NFLSUR,NFLEVL,PSPVOR,PSPDIV,PSPUB,PSPVB,
+     &   ZSPU,ZSPV)
         IF (LLREADBL) THEN
-          CALL ESPEREEDM(NFLSUR,NFLEVL,ZSPUBL,ZUVR)
-          DO JFLD=1,NFLEVL
-            ZUVR(1:NGPTOT,JFLD)=ZUVR(1:NGPTOT,JFLD)
-     &         /GM(1:NGPTOT)
-          ENDDO
-          CALL EREESPEDM(NFLSUR,NFLEVL,ZSPUBL,ZUVR)
-        ENDIF
-
-        CALL ESPEREEDM(NFLSUR,NFLEVL,ZSPV,ZUVR)
-        DO JFLD=1,NFLEVL
-          ZUVR(1:NGPTOT,JFLD)=ZUVR(1:NGPTOT,JFLD)
-     &         /GM(1:NGPTOT)
-        ENDDO
-        CALL EREESPEDM(NFLSUR,NFLEVL,ZSPV,ZUVR)
-        IF (LLREADBL) THEN
-          CALL ESPEREEDM(NFLSUR,NFLEVL,ZSPVBL,ZUVR)
-          DO JFLD=1,NFLEVL
-            ZUVR(1:NGPTOT,JFLD)=ZUVR(1:NGPTOT,JFLD)
-     &         /GM(1:NGPTOT)
-          ENDDO
-          CALL EREESPEDM(NFLSUR,NFLEVL,ZSPVBL,ZUVR)
-        ENDIF
-
-        WRITE (NULOUT,*) ' ** PASSAGE A up, vp SUSPECADM '
-
-!*    4.1 Transformation of U and V in mean U and mean V and VORT and DIV
-
-        CALL ESPUVVD(CCONF,NFLSUR,NFLEVL,PSPVOR,PSPDIV,ZSPU,ZSPV)
-        PSPUB=SPUB
-        PSPVB=SPVB
+          CALL EUVGEOVD(NFLSUR,NFLEVL,ZSPVORBL,ZSPDIVBL,ZSPUB,
+     &     ZSPVB,ZSPUBL,ZSPVBL)
+        ENDIF      
 
         IF (LLREADBL) THEN
-          CALL ESPUVVD(CCONF,NFLSUR,NFLEVL,ZSPVORBL,ZSPDIVBL,
-     &     ZSPUBL,ZSPVBL)
           WRITE(NULOUT,*) 'VORT AND DIV ARE BLENDED'
           CALL EBLEND(NFLSUR,NFLEVL,PSPVOR,ZSPVORBL)
           CALL EBLEND(NFLSUR,NFLEVL,PSPDIV,ZSPDIVBL)

@@ -1,6 +1,7 @@
       MODULE YOEVDF
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*    ** *YOEVDF* CONTAINS CONSTANTS NEEDED BY *VDF....*

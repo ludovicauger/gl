@@ -1,7 +1,8 @@
       SUBROUTINE precheck_cma(log_io)
       USE PARCONST , ONLY : MAXFILENAME_LEN,MIN_OBSTYPE
       USE YOMSTDIN , ONLY : NUM_INPUT_FILES,CMA_DDRLEN,CMA_DATALEN,
-     &            CMA_NOBS ,MAXREPLEN,CMA_INPUT
+     &            CMA_NOBS ,MAXREPLEN,CMA_INPUT,USE_NEWCMAIO,
+     &            SYNC_READ
       USE YOMPARALLEL, ONLY : MYPROC
       USE PARCMA   , ONLY : JPMXOTP
       USE YOMCMA   , ONLY : NMXDDRS
@@ -11,12 +12,8 @@
       integer, intent(in) :: log_io
 ! === END OF INTERFACE BLOCK ===
 
-
-
-
       INTERFACE
 #include "sync_timeslot_data.h"
-#include "endrun.h"
       END INTERFACE
 
       character(len=MAXFILENAME_LEN) inputfile
@@ -27,7 +24,7 @@
       logical, parameter :: from_file = .TRUE.
       logical io_error, next_file_please
       integer, parameter :: max_obstype    = JPMXOTP
-      integer max_ddrs, ilen, iret
+      integer max_ddrs, ilen, iret, iretlock, numbins
       real ddr_1(NLENCD1)
 
       io_error = .FALSE.
@@ -47,8 +44,18 @@ c**   Open CMA and read some crucial information for memory allocation
      $        trim(adjustl(inputfile))//'" ...'
 
          info(:) = 0
-         CALL cma_open(input, inputfile, 'r', 
-     $        info, size(info), error_code)
+
+         if (SYNC_READ) call mpe_lock(0, iretlock)
+         if (USE_NEWCMAIO) then
+            CALL cma_attach(input, inputfile, 'r', 
+     $           error_code)
+            numbins = error_code
+         else
+            CALL oldcma_open(input, inputfile, 'r', 
+     $           info, size(info), error_code)
+            numbins = 0
+         endif
+         if (SYNC_READ) call mpe_unlock(0, iretlock)
 
          if (error_code == -1) then
             write(log_io,*)'*** Warning: File not found'
@@ -59,11 +66,19 @@ c**   Open CMA and read some crucial information for memory allocation
          endif
 
          ddr_1(:) = 0
-         if (error_code == 0) then
-c--   Grab the DDR#1, if so far so good
+
+         if (USE_NEWCMAIO .and. numbins >= 1) then
+c--   Grab the DDR#1 (the new CMA I/O)
+            if (SYNC_READ) call mpe_lock(0, iretlock)
+            CALL cma_info(input, info, size(info), iret)
             ilen = max(0,min(info(2), size(ddr_1)))
-            CALL cma_read(input, ddr_1, ilen, -1, iret)
-            CALL cma_rewind(input, iret)
+            CALL cma_get_ddrs(input, ddr_1, ilen, iret)
+            if (SYNC_READ) call mpe_unlock(0, iretlock)
+         else if (.not. USE_NEWCMAIO .and. error_code == 0) then
+c--   Grab the DDR#1
+            ilen = max(0,min(info(2), size(ddr_1)))
+            CALL oldcma_read(input, ddr_1, ilen, -1, iret)
+            CALL oldcma_rewind(input, iret)
          else
 c--   Note, that at the present time it is an error
 c     if proc#1 does NOT have the DDR#1 at all
@@ -81,14 +96,27 @@ c--   Synchronize timeslot info in DDR#1 across the proc boundaries
 
          if (next_file_please) cycle ! do j=1,NUM_INPUT_FILES
 
-         if (error_code /= 0) then
-            write(log_io,*)
-     $           '*** Error in opening CMA-file "'//
-     $           trim(adjustl(inputfile))//'" for read : rc=',
-     $           error_code
-            io_error = .TRUE.
+         if (USE_NEWCMAIO) then
+            if (numbins < 1) then
+               write(log_io,*)
+     $              '*** Error in opening CMA-file "'//
+     $              trim(adjustl(inputfile))//'" for read : numbins=',
+     $              numbins
+               io_error = .TRUE.
+            else
+c--   In a successful run we will come back to this file later ...
+               CALL cma_detach(input, error_code)
+            endif
          else
-            CALL cma_close(input, error_code)
+            if (error_code /= 0) then
+               write(log_io,*)
+     $              '*** Error in opening CMA-file "'//
+     $              trim(adjustl(inputfile))//'" for read : rc=',
+     $              error_code
+               io_error = .TRUE.
+            else
+               CALL oldcma_close(input, error_code)
+            endif
          endif
 
          num_ddrs         = info(1)

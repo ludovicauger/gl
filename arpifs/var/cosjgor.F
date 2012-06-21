@@ -43,6 +43,8 @@
 !        Modified : 95-12-22 M.Hamrud    Change of ZREEL layout
 !        M. Hamrud  :  95-10-30 - Removed CLCONF
 !        L.Isaksen  :  96-04-04 - Adapted for Message Passing
+!     R. El Khatib  :  98-04-02 - Arg. LLFIRST for SUSPEC always .TRUE. in Arp/Ifs
+!        E.Holm     :  97-11-28 - Call to SUSPEC changed (incl. ozone)
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDLSM    ,NFLEV    ,NF3D     ,
@@ -54,8 +56,8 @@
       USE YOMCOSJC , ONLY : FJCCOST
       USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
       USE YOMSP    , ONLY : SP7VOR   ,SP7DIV   ,SP7T     ,SP7Q     ,
-     &            SP7W     ,SP7S     ,SP7SPD   ,SP7SVD   ,SP7SV    ,
-     &            SP7SP    ,SPOR     ,SP5OR    ,SP7OR
+     &            SP7O3    ,SP7W     ,SP7S     ,SP7SPD   ,SP7SVD   ,
+     &            SP7SV    ,SP7SP    ,SPOR     ,SP5OR    ,SP7OR
       USE YOMSENS  , ONLY : SIGOR    ,ESIGOR   ,SCALOR
       USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,NPTRFLOFF
 
@@ -95,9 +97,10 @@
 !*      2.1 Reads the reference orography -> SP7
 
       LLINOR=.FALSE.
-      LLFIRST=.FALSE.
-      CALL SUSPEC(LLFIRST,2,SP7VOR,SP7DIV,SP7T,SP7Q,SP7W,SP7S,SP7SV,
-     & SP7SP,SP7OR,SP7SPD,SP7SVD,ZSP7UB,ZSP7VB,LLINOR,LLSPOR)
+      LLFIRST=.TRUE.
+        CALL SUSPEC(LLFIRST,2,SP7VOR,SP7DIV,SP7T,SP7Q,SP7O3,SP7W,
+     &              SP7S,SP7SPD,SP7SVD,SP7SV,SP7SP,SP7OR,ZSP7UB,
+     &              ZSP7VB,LLINOR,LLSPOR)
 
 !*      2.2 Reads the current orography -> SP5
 

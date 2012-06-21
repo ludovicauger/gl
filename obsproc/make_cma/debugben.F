@@ -60,11 +60,13 @@
       USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
      &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
      &            EPSMAC
-      USE YOMCIOD  , ONLY : CLUNIT   ,CBUGDE   ,CBUGEN
+      USE YOMCIOD  , ONLY : CBUGDE   ,CBUGEN
       USE YOMIOD   , ONLY : NOUT     ,NBUGDE   ,NBUGEN   ,NIORQTYP ,
      &            NFILETYP
+      USE COMDIA   , ONLY : LODEBENP
 
 #include "implic.h"
+      CHARACTER*14 CLUNIT
       CHARACTER*(*)
      & CDNAMES(NPELEM )
 
@@ -165,26 +167,34 @@
 
 !*          2.0         PRESET
 
+      LLPRIN   = .FALSE.
       IUNIT    = NBUGEN
       CLUNIT   = CBUGEN
-      IUBITS   = 0  
+      IUNITS   = 0  
       IORQTYP  = NIORQTYP(11)
       CLFILEN  = 'ORDINARY'
       IFILETYP = NFILETYP( 2)
 
 !*          2.1         READ IN SECTION 0
 
+ 210  CONTINUE
       ILENIN = NPSEC0
       ILENOUT= ILENIN
       CALL IOREQI(IORQTYP,IFILETYP,CLFILEN,IUNIT ,CLUNIT,
      &            ISEC0  ,ILENIN  ,ILENOUT,IUNITS        )
+      IF(IUNITS.EQ.0)     THEN
+         WRITE(NOUT,'('' END OF FILE (SECTION 0)'')')
+         GO TO 219
+      ENDIF  
 
 !*          2.1.1       PRINT
 
-      WRITE(NOUT,'('' SECTION 0'')')
-      DO JWRI = 1 , NPSEC0
-        WRITE(NOUT,'('' '',I5,1X,I10)') JWRI,ISEC0(JWRI)
-      ENDDO
+      IF(LODEBENP)       THEN
+         WRITE(NOUT,'('' SECTION 0'')')
+         DO JWRI = 1 , ILENIN
+           WRITE(NOUT,'('' '',I5,1X,I10)') JWRI,ISEC0(JWRI)
+         ENDDO
+      ENDIF
 
 !*          2.2         READ IN SECTION 1
 
@@ -192,13 +202,19 @@
       ILENOUT= ILENIN
       CALL IOREQI(IORQTYP,IFILETYP,CLFILEN,IUNIT ,CLUNIT,
      &            ISEC1  ,ILENIN  ,ILENOUT,IUNITS        )
+      IF(IUNITS.EQ.0)     THEN
+         WRITE(NOUT,'('' END OF FILE (SECTION 1)'')')
+         GO TO 219
+      ENDIF  
 
 !*          2.2.1       PRINT
 
-      WRITE(NOUT,'('' SECTION 1'')')
-      DO JWRI = 1 , NPSEC1
-        WRITE(NOUT,'('' '',I5,1X,I10)') JWRI,ISEC1(JWRI)
-      ENDDO
+      IF(LODEBENP)       THEN
+         WRITE(NOUT,'('' SECTION 1'')')
+         DO JWRI = 1 , ILENIN
+           WRITE(NOUT,'('' '',I5,1X,I10)') JWRI,ISEC1(JWRI)
+         ENDDO
+      ENDIF
 
 !*          2.3         READ IN SECTION 2
 
@@ -206,13 +222,19 @@
       ILENOUT= ILENIN
       CALL IOREQI(IORQTYP,IFILETYP,CLFILEN,IUNIT ,CLUNIT,
      &            ISEC2  ,ILENIN  ,ILENOUT,IUNITS        )
+      IF(IUNITS.EQ.0)     THEN
+         WRITE(NOUT,'('' END OF FILE (SECTION 2)'')')
+         GO TO 219
+      ENDIF  
 
 !*          2.3.1       PRINT
 
-      WRITE(NOUT,'('' SECTION 2'')')
-      DO JWRI = 1 , NPSEC2
-        WRITE(NOUT,'('' '',I5,1X,I10)') JWRI,ISEC2(JWRI)
-      ENDDO
+      IF(LODEBENP)       THEN
+         WRITE(NOUT,'('' SECTION 2'')')
+         DO JWRI = 1 , ILENIN
+           WRITE(NOUT,'('' '',I5,1X,I10)') JWRI,ISEC2(JWRI)
+         ENDDO
+      ENDIF
 
 !*          2.4         READ IN SECTION 3
 
@@ -220,13 +242,19 @@
       ILENOUT= ILENIN
       CALL IOREQI(IORQTYP,IFILETYP,CLFILEN,IUNIT ,CLUNIT,
      &            ISEC3  ,ILENIN  ,ILENOUT,IUNITS        )
+      IF(IUNITS.EQ.0)     THEN
+         WRITE(NOUT,'('' END OF FILE (SECTION 3)'')')
+         GO TO 219
+      ENDIF  
 
 !*          2.4.1       PRINT
 
-      WRITE(NOUT,'('' SECTION 3'')')
-      DO JWRI = 1 , NPSEC3
-        WRITE(NOUT,'('' '',I5,1X,I10)') JWRI,ISEC3(JWRI)
-      ENDDO
+      IF(LODEBENP)       THEN
+         WRITE(NOUT,'('' SECTION 3'')')
+         DO JWRI = 1 , ILENIN
+           WRITE(NOUT,'('' '',I5,1X,I10)') JWRI,ISEC3(JWRI)
+         ENDDO
+      ENDIF
 
 !*          2.5         READ IN SECTION 4
 
@@ -234,13 +262,19 @@
       ILENOUT= ILENIN
       CALL IOREQI(IORQTYP,IFILETYP,CLFILEN,IUNIT ,CLUNIT,
      &            ISEC4  ,ILENIN  ,ILENOUT,IUNITS        )
+      IF(IUNITS.EQ.0)     THEN
+         WRITE(NOUT,'('' END OF FILE (SECTION 4)'')')
+         GO TO 219
+      ENDIF  
 
 !*          2.5.1       PRINT
 
-      WRITE(NOUT,'('' SECTION 4'')')
-      DO JWRI = 1 , NPSEC4
-        WRITE(NOUT,'('' '',I5,1X,I10)') JWRI,ISEC4(JWRI)
-      ENDDO
+      IF(LODEBENP)       THEN
+         WRITE(NOUT,'('' SECTION 4'')')
+         DO JWRI = 1 , ILENIN
+           WRITE(NOUT,'('' '',I5,1X,I10)') JWRI,ISEC4(JWRI)
+         ENDDO
+      ENDIF
 
 !*          2.6         READ IN LEN. OF UNEXPANDED DESCRIPTOR LIST
 
@@ -248,12 +282,19 @@
       ILENOUT= ILENIN
       CALL IOREQI(IORQTYP,IFILETYP,CLFILEN,IUNIT ,CLUNIT,
      &            ITDLENA,ILENIN  ,ILENOUT,IUNITS        )
+      IF(IUNITS.EQ.0)     THEN
+         WRITE(NOUT,'('' END OF FILE (LEN. OF UNEXPANDED DESCRIPTOR'',
+     &                '' LIST)'')')
+         GO TO 219
+      ENDIF  
       ITDLEN = ITDLENA(1)
 
 !*          2.6.1       PRINT
 
-      WRITE(NOUT,'('' LEN. OF UNEXPANDED DESCRIPTOR LIST:'',I10)')
-     &             ITDLEN
+      IF(LODEBENP)       THEN
+         WRITE(NOUT,'('' LEN. OF UNEXPANDED DESCRIPTOR LIST:'',I10)')
+     &                ITDLEN
+      ENDIF
 
 !*          2.7         READ IN UNEXPANDED DESCRIPTOR LIST
 
@@ -261,13 +302,19 @@
       ILENOUT= ILENIN
       CALL IOREQI(IORQTYP,IFILETYP,CLFILEN,IUNIT ,CLUNIT,
      &            ITDLST ,ILENIN  ,ILENOUT,IUNITS        )
+      IF(IUNITS.EQ.0)     THEN
+         WRITE(NOUT,'('' END OF FILE (UNEXPANDED DESCRIPTOR LIST)'')')
+         GO TO 219
+      ENDIF  
 
 !*          2.7.1       PRINT
 
-      WRITE(NOUT,'('' UNEXPANDED DESCRIPTOR LIST'')')
-      DO JWRI = 1 , ITDLEN
-        WRITE(NOUT,'('' '',I5,1X,I10)') JWRI,ITDLST(JWRI)
-      ENDDO
+      IF(LODEBENP)       THEN
+         WRITE(NOUT,'('' UNEXPANDED DESCRIPTOR LIST'')')
+         DO JWRI = 1 , ILENIN
+           WRITE(NOUT,'('' '',I5,1X,I10)') JWRI,ITDLST(JWRI)
+         ENDDO
+      ENDIF
 
 !*          2.8         READ IN LEN. OF EXPANDED DESCRIPTOR LIST
 
@@ -275,12 +322,19 @@
       ILENOUT= ILENIN
       CALL IOREQI(IORQTYP,IFILETYP,CLFILEN,IUNIT ,CLUNIT,
      &            ITDEXLA,ILENIN  ,ILENOUT,IUNITS        )
+      IF(IUNITS.EQ.0)     THEN
+         WRITE(NOUT,'('' END OF FILE (LEN. OF EXPANDED DESCRIPTOR'',
+     &                '' LIST)'')')
+         GO TO 219
+      ENDIF  
       ITDEXL = ITDEXLA(1)
 
 !*          2.8.1       PRINT
 
-      WRITE(NOUT,'('' LEN. OF EXPANDED DESCRIPTOR LIST:'',I10)')
-     &             ITDEXL
+      IF(LODEBENP)       THEN
+         WRITE(NOUT,'('' LEN. OF EXPANDED DESCRIPTOR LIST:'',I10)')
+     &                ITDEXL
+      ENDIF
 
 !*          2.9         READ IN EXPANDED DESCRIPTOR LIST
 
@@ -288,13 +342,19 @@
       ILENOUT= ILENIN
       CALL IOREQI(IORQTYP,IFILETYP,CLFILEN,IUNIT ,CLUNIT,
      &            ITDEXP ,ILENIN  ,ILENOUT,IUNITS        )
+      IF(IUNITS.EQ.0)     THEN
+         WRITE(NOUT,'('' END OF FILE (EXPANDED DESCRIPTOR LIST)'')')
+         GO TO 219
+      ENDIF  
 
 !*          2.9.1       PRINT
 
-      WRITE(NOUT,'('' EXPANDED DESCRIPTOR LIST'')')
-      DO JWRI = 1 , ITDEXL
-        WRITE(NOUT,'('' '',I5,1X,I10)') JWRI,ITDEXP(JWRI)
-      ENDDO
+      IF(LODEBENP)       THEN
+         WRITE(NOUT,'('' EXPANDED DESCRIPTOR LIST'')')
+         DO JWRI = 1 , ILENIN
+           WRITE(NOUT,'('' '',I5,1X,I10)') JWRI,ITDEXP(JWRI)
+         ENDDO
+      ENDIF
 
 !*          2.10        READ IN NPELEM PARAMETER
 
@@ -302,11 +362,17 @@
       ILENOUT= ILENIN
       CALL IOREQI(IORQTYP,IFILETYP,CLFILEN,IUNIT ,CLUNIT,
      &            IPELEMA,ILENIN  ,ILENOUT,IUNITS        )
+      IF(IUNITS.EQ.0)     THEN
+         WRITE(NOUT,'('' END OF FILE (NPELEM)'')')
+         GO TO 219
+      ENDIF  
       IPELEM = IPELEMA(1) 
 
 !*          2.10.1      PRINT
 
-      WRITE(NOUT,'('' IPELEM:'',I10)') IPELEM
+      IF(LODEBENP)       THEN
+         WRITE(NOUT,'('' IPELEM:'',I10)') IPELEM
+      ENDIF
 
 !*          2.11        READ IN NPDREP PARAMETER
 
@@ -314,11 +380,17 @@
       ILENOUT= ILENIN
       CALL IOREQI(IORQTYP,IFILETYP,CLFILEN,IUNIT ,CLUNIT,
      &            IPDREPA,ILENIN  ,ILENOUT,IUNITS        )
+      IF(IUNITS.EQ.0)     THEN
+         WRITE(NOUT,'('' END OF FILE (NPDREP)'')')
+         GO TO 219
+      ENDIF  
       IPDREP = IPDREPA(1) 
 
 !*          2.11.1      PRINT
 
-      WRITE(NOUT,'('' IPDREP:'',I10)') IPDREP
+      IF(LODEBENP)       THEN
+         WRITE(NOUT,'('' IPDREP:'',I10)') IPDREP
+      ENDIF
 
 !*          2.12        READ IN IDATA ARRAY
 
@@ -329,10 +401,12 @@
 
 !*          2.12.1      PRINT
 
-      WRITE(NOUT,'('' DATA'')')
-      DO JWRI = 1 , IPDREP
-        WRITE(NOUT,'('' '',I5,1X,I10)') JWRI,IDATA  (JWRI)
-      ENDDO
+      IF(LODEBENP)       THEN
+         WRITE(NOUT,'('' DATA'')')
+         DO JWRI = 1 , ILENIN
+           WRITE(NOUT,'('' '',I5,1X,I10)') JWRI,IDATA  (JWRI)
+         ENDDO
+      ENDIF
 
 !*          2.13        READ IN DIMENSION 1
 
@@ -340,11 +414,17 @@
       ILENOUT= ILENIN
       CALL IOREQI(IORQTYP,IFILETYP,CLFILEN,IUNIT ,CLUNIT,
      &            IDIM1A ,ILENIN  ,ILENOUT,IUNITS        )
+      IF(IUNITS.EQ.0)     THEN
+         WRITE(NOUT,'('' END OF FILE (DIMENSION 1)'')')
+         GO TO 219
+      ENDIF  
       IDIM1  = IDIM1A(1)
 
 !*          2.13.1      PRINT
 
-      WRITE(NOUT,'('' IDIM1:'',I10)') IDIM1
+      IF(LODEBENP)       THEN
+         WRITE(NOUT,'('' IDIM1:'',I10)') IDIM1
+      ENDIF
 
 !*          2.14        READ IN VALUES
 
@@ -352,13 +432,19 @@
       ILENOUT= ILENIN
       CALL IOREQ (IORQTYP,IFILETYP,CLFILEN,IUNIT ,CLUNIT,
      &            PVALUES,ILENIN  ,ILENOUT,IUNITS        )
+      IF(IUNITS.EQ.0)     THEN
+         WRITE(NOUT,'('' END OF FILE (VALUES)'')')
+         GO TO 219
+      ENDIF  
 
 !*          2.14.1      PRINT
 
-      WRITE(NOUT,'('' VALUES'')')
-      DO JWRI = 1 , ITDEXL
-        WRITE(NOUT,'('' '',I5,1X,F10.2)') JWRI,PVALUES(JWRI)
-      ENDDO
+      IF(LODEBENP)       THEN
+         WRITE(NOUT,'('' VALUES'')')
+         DO JWRI = 1 , ILENIN
+           WRITE(NOUT,'('' '',I5,1X,F10.2)') JWRI,PVALUES(JWRI)
+         ENDDO
+      ENDIF
 
 !*          2.15        UPDATE COUNTER
 
@@ -399,10 +485,15 @@
 
 !*          2.18       GO FOR NEXT ONE (THERE IS NO NEXT ONE)
 
+      GO TO 210
+
 
 !*          2.19       EXIT
 
+ 219  CONTINUE
       WRITE(NOUT,'(''0SUBROUTINE DEBUGBEN; REPORT ENCODENG OK'')')
+      WRITE(NOUT,'('' NUMBER OF ENCODED REPORTS:'',I10)') IPASS
+
       GO TO 4
 !*
 !-----------------------------------------------------------------------
@@ -413,7 +504,7 @@
  3    CONTINUE
       IUNIT    = NBUGEN
       CLUNIT   = CBUGEN
-      IUBITS   = 0  
+      IUNITS   = 0  
       IORQTYP  = NIORQTYP(11)
       CLFILEN  = 'ORDINARY'
       IFILETYP = NFILETYP( 2)

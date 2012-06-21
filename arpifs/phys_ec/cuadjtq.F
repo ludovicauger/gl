@@ -1,7 +1,7 @@
       SUBROUTINE CUADJTQ
-     &    (KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,
-     &     KK,
-     &     PSP,      PT,       PQ,       LDFLAG,   KCALL)
+     & (KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,
+     & KK,
+     & PSP,      PT,       PQ,       LDFLAG,   KCALL)
 
 
 !          M.TIEDTKE         E.C.M.W.F.     12/89
@@ -68,7 +68,7 @@
       USE YOMCST   , ONLY : RETV     ,RLVTT    ,RLSTT    ,RTT
       USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
      &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
       USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1   ,RLPAL2
 
       IMPLICIT LOGICAL (L)
@@ -106,20 +106,14 @@
           DO JL=KIDIA,KFDIA
             IF(LDFLAG(JL)) THEN
               ZQP(JL)=1./PSP(JL)
-!lucup      IT=PT(JL,KK)*1000.
-!lucup      ZQSAT=TLUCUA(IT)*ZQP(JL)
-
-              ZQSAT=FOEEWM(PT(JL,KK))*ZQP(JL)
-
+              ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP(JL)
               ZQSAT=MIN(0.5,ZQSAT)
               ZCOR=1./(1.-RETV  *ZQSAT)
               ZQSAT=ZQSAT*ZCOR
-!lucup      ZCOND(JL)=(PQ(JL,KK)-ZQSAT)/(1.+ZQSAT*ZCOR*TLUCUB(IT))
               ZCOND(JL)=(PQ(JL,KK)-ZQSAT)
-     &         /(1.+ZQSAT*ZCOR*FOEDEM(PT(JL,KK)))
+     &         /(1.+ZQSAT*ZCOR*FOEDEMCU(PT(JL,KK)))
               ZCOND(JL)=MAX(ZCOND(JL),0.)
-!lucup      PT(JL,KK)=PT(JL,KK)+TLUCUC(IT)*ZCOND(JL)
-              PT(JL,KK)=PT(JL,KK)+FOELDCPM(PT(JL,KK))*ZCOND(JL)
+              PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND(JL)
               PQ(JL,KK)=PQ(JL,KK)-ZCOND(JL)
               IF(ZCOND(JL).NE.0.0) ISUM=ISUM+1
             ELSE
@@ -133,19 +127,13 @@
 !OCL NOVREC
           DO JL=KIDIA,KFDIA
             IF(LDFLAG(JL).AND.ZCOND(JL).NE.0.) THEN
-!lucup      IT=PT(JL,KK)*1000.
-!lucup      ZQSAT=TLUCUA(IT)*ZQP(JL)
-
-              ZQSAT=FOEEWM(PT(JL,KK))*ZQP(JL)
-
+              ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP(JL)
               ZQSAT=MIN(0.5,ZQSAT)
               ZCOR=1./(1.-RETV  *ZQSAT)
               ZQSAT=ZQSAT*ZCOR
-!lucup      ZCOND1=(PQ(JL,KK)-ZQSAT)/(1.+ZQSAT*ZCOR*TLUCUB(IT))
               ZCOND1=(PQ(JL,KK)-ZQSAT)
-     &         /(1.+ZQSAT*ZCOR*FOEDEM(PT(JL,KK)))
-!lucup      PT(JL,KK)=PT(JL,KK)+TLUCUC(IT)*ZCOND1
-              PT(JL,KK)=PT(JL,KK)+FOELDCPM(PT(JL,KK))*ZCOND1
+     &         /(1.+ZQSAT*ZCOR*FOEDEMCU(PT(JL,KK)))
+              PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND1
               PQ(JL,KK)=PQ(JL,KK)-ZCOND1
             ENDIF
           ENDDO
@@ -162,20 +150,14 @@
           DO JL=KIDIA,KFDIA
             IF(LDFLAG(JL)) THEN
               ZQP(JL)=1./PSP(JL)
-!lucup      IT=PT(JL,KK)*1000.
-!lucup      ZQSAT=TLUCUA(IT)*ZQP(JL)
-
-              ZQSAT=FOEEWM(PT(JL,KK))*ZQP(JL)
-
+              ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP(JL)
               ZQSAT=MIN(0.5,ZQSAT)
               ZCOR=1./(1.-RETV  *ZQSAT)
               ZQSAT=ZQSAT*ZCOR
-!lucup      ZCOND(JL)=(PQ(JL,KK)-ZQSAT)/(1.+ZQSAT*ZCOR*TLUCUB(IT))
               ZCOND(JL)=(PQ(JL,KK)-ZQSAT)
-     &         /(1.+ZQSAT*ZCOR*FOEDEM(PT(JL,KK)))
+     &         /(1.+ZQSAT*ZCOR*FOEDEMCU(PT(JL,KK)))
               ZCOND(JL)=MIN(ZCOND(JL),0.)
-!lucup      PT(JL,KK)=PT(JL,KK)+TLUCUC(IT)*ZCOND(JL)
-              PT(JL,KK)=PT(JL,KK)+FOELDCPM(PT(JL,KK))*ZCOND(JL)
+              PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND(JL)
               PQ(JL,KK)=PQ(JL,KK)-ZCOND(JL)
               IF(ZCOND(JL).NE.0.0) ISUM=ISUM+1
             ELSE
@@ -189,19 +171,13 @@
 !OCL NOVREC
           DO JL=KIDIA,KFDIA
             IF(LDFLAG(JL).AND.ZCOND(JL).NE.0.) THEN
-!lucup      IT=PT(JL,KK)*1000.
-!lucup      ZQSAT=TLUCUA(IT)*ZQP(JL)
-
-              ZQSAT=FOEEWM(PT(JL,KK))*ZQP(JL)
-
+              ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP(JL)
               ZQSAT=MIN(0.5,ZQSAT)
               ZCOR=1./(1.-RETV  *ZQSAT)
               ZQSAT=ZQSAT*ZCOR
-!lucup      ZCOND1=(PQ(JL,KK)-ZQSAT)/(1.+ZQSAT*ZCOR*TLUCUB(IT))
               ZCOND1=(PQ(JL,KK)-ZQSAT)
-     &         /(1.+ZQSAT*ZCOR*FOEDEM(PT(JL,KK)))
-!lucup      PT(JL,KK)=PT(JL,KK)+TLUCUC(IT)*ZCOND1
-              PT(JL,KK)=PT(JL,KK)+FOELDCPM(PT(JL,KK))*ZCOND1
+     &         /(1.+ZQSAT*ZCOR*FOEDEMCU(PT(JL,KK)))
+              PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND1
               PQ(JL,KK)=PQ(JL,KK)-ZCOND1
             ENDIF
           ENDDO
@@ -216,18 +192,12 @@
 !OCL NOVREC
           DO JL=KIDIA,KFDIA
             ZQP(JL)=1./PSP(JL)
-!lucup   IT=PT(JL,KK)*1000.
-!lucup   ZQSAT=TLUCUA(IT)*ZQP(JL)
-
             ZQSAT=FOEEWM(PT(JL,KK))*ZQP(JL)
-
             ZQSAT=MIN(0.5,ZQSAT)
             ZCOR=1./(1.-RETV  *ZQSAT)
             ZQSAT=ZQSAT*ZCOR
-!lucup   ZCOND1=(PQ(JL,KK)-ZQSAT)/(1.+ZQSAT*ZCOR*TLUCUB(IT))
             ZCOND1=(PQ(JL,KK)-ZQSAT)
      &       /(1.+ZQSAT*ZCOR*FOEDEM(PT(JL,KK)))
-!lucup   PT(JL,KK)=PT(JL,KK)+TLUCUC(IT)*ZCOND1
             PT(JL,KK)=PT(JL,KK)+FOELDCPM(PT(JL,KK))*ZCOND1
             PQ(JL,KK)=PQ(JL,KK)-ZCOND1
           ENDDO
@@ -235,18 +205,12 @@
 !DIR$    IVDEP
 !OCL NOVREC
           DO JL=KIDIA,KFDIA
-!lucup   IT=PT(JL,KK)*1000.
-!lucup   ZQSAT=TLUCUA(IT)*ZQP(JL)
-
             ZQSAT=FOEEWM(PT(JL,KK))*ZQP(JL)
-
             ZQSAT=MIN(0.5,ZQSAT)
             ZCOR=1./(1.-RETV  *ZQSAT)
             ZQSAT=ZQSAT*ZCOR
-!lucup   ZCOND1=(PQ(JL,KK)-ZQSAT)/(1.+ZQSAT*ZCOR*TLUCUB(IT))
             ZCOND1=(PQ(JL,KK)-ZQSAT)
      &       /(1.+ZQSAT*ZCOR*FOEDEM(PT(JL,KK)))
-!lucup   PT(JL,KK)=PT(JL,KK)+TLUCUC(IT)*ZCOND1
             PT(JL,KK)=PT(JL,KK)+FOELDCPM(PT(JL,KK))*ZCOND1
             PQ(JL,KK)=PQ(JL,KK)-ZCOND1
           ENDDO
@@ -260,18 +224,12 @@
 !OCL NOVREC
           DO JL=KIDIA,KFDIA
             ZQP(JL)=1./PSP(JL)
-!lucup   IT=PT(JL,KK)*1000.
-!lucup   ZQSAT=TLUCUA(IT)*ZQP(JL)
-
             ZQSAT=FOEEWM(PT(JL,KK))*ZQP(JL)
-
             ZQSAT=MIN(0.5,ZQSAT)
             ZCOR=1./(1.-RETV  *ZQSAT)
             ZQSAT=ZQSAT*ZCOR
-!lucup   ZCOND(JL)=(PQ(JL,KK)-ZQSAT)/(1.+ZQSAT*ZCOR*TLUCUB(IT))
             ZCOND(JL)=(PQ(JL,KK)-ZQSAT)
      &       /(1.+ZQSAT*ZCOR*FOEDEM(PT(JL,KK)))
-!lucup   PT(JL,KK)=PT(JL,KK)+TLUCUC(IT)*ZCOND(JL)
             PT(JL,KK)=PT(JL,KK)+FOELDCPM(PT(JL,KK))*ZCOND(JL)
             PQ(JL,KK)=PQ(JL,KK)-ZCOND(JL)
           ENDDO
@@ -279,24 +237,48 @@
 !DIR$    IVDEP
 !OCL NOVREC
           DO JL=KIDIA,KFDIA
-!lucup   IT=PT(JL,KK)*1000.
-!lucup   ZQSAT=TLUCUA(IT)*ZQP(JL)
-
             ZQSAT=FOEEWM(PT(JL,KK))*ZQP(JL)
-
             ZQSAT=MIN(0.5,ZQSAT)
             ZCOR=1./(1.-RETV  *ZQSAT)
             ZQSAT=ZQSAT*ZCOR
-!lucup   ZCOND1=(PQ(JL,KK)-ZQSAT)/(1.+ZQSAT*ZCOR*TLUCUB(IT))
             ZCOND1=(PQ(JL,KK)-ZQSAT)
      &       /(1.+ZQSAT*ZCOR*FOEDEM(PT(JL,KK)))
-!lucup   PT(JL,KK)=PT(JL,KK)+TLUCUC(IT)*ZCOND1
             PT(JL,KK)=PT(JL,KK)+FOELDCPM(PT(JL,KK))*ZCOND1
             PQ(JL,KK)=PQ(JL,KK)-ZCOND1
           ENDDO
 
         ENDIF
 
+        IF(KCALL.EQ.3) THEN
+
+!DIR$    IVDEP
+!OCL NOVREC
+          DO JL=KIDIA,KFDIA
+            ZQP(JL)=1./PSP(JL)
+            ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP(JL)
+            ZQSAT=MIN(0.5,ZQSAT)
+            ZCOR=1./(1.-RETV  *ZQSAT)
+            ZQSAT=ZQSAT*ZCOR
+            ZCOND1=(PQ(JL,KK)-ZQSAT)
+     &       /(1.+ZQSAT*ZCOR*FOEDEMCU(PT(JL,KK)))
+            PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND1
+            PQ(JL,KK)=PQ(JL,KK)-ZCOND1
+          ENDDO
+
+!DIR$    IVDEP
+!OCL NOVREC
+          DO JL=KIDIA,KFDIA
+            ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP(JL)
+            ZQSAT=MIN(0.5,ZQSAT)
+            ZCOR=1./(1.-RETV  *ZQSAT)
+            ZQSAT=ZQSAT*ZCOR
+            ZCOND1=(PQ(JL,KK)-ZQSAT)
+     &       /(1.+ZQSAT*ZCOR*FOEDEMCU(PT(JL,KK)))
+            PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND1
+            PQ(JL,KK)=PQ(JL,KK)-ZCOND1
+          ENDDO
+
+        ENDIF
 !*********************************************
       ELSE
 !*********************************************                 

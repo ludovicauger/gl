@@ -1,6 +1,7 @@
       MODULE QASSET
 
       IMPLICIT NONE
+      SAVE
 
 !****-------------------------------------------------------------------
 !      QASSET : TABLEAU D'ECART-TYPES DE PHI, HU ET SST.

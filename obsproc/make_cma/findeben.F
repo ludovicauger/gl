@@ -27,10 +27,11 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCIOD  , ONLY : CLUNIT   ,CBUGEN
+      USE YOMCIOD  , ONLY : CBUGEN
       USE YOMIOD   , ONLY : NOUT     ,NBUGEN   ,NIORQTYP ,NFILETYP
 
 #include "implic.h"
+      CHARACTER*14 CLUNIT
       CHARACTER*(*)
      & CDRUN
 

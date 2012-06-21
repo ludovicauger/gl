@@ -1,8 +1,9 @@
-      SUBROUTINE SWR ( KIDIA,KFDIA,KLON, KLEV, KAER, KNU
-     &  , PALBD , PCG   , PCLD , PDSIG, POMEGA
-     &  , PSEC  , PTAU
-     &  , PCGAZ , PPIZAZ, PRAY1, PRAY2, PREFZ , PRJ  , PRK , PRMUE
-     &  , PTAUAZ, PTRA1 , PTRA2 )
+      SUBROUTINE SWR 
+     & ( KIDIA , KFDIA , KLON , KLEV  , KNU
+     & , PALBD , PCG   , PCLD , POMEGA, PSEC , PTAU
+     & , PCGAZ , PPIZAZ, PRAY1, PRAY2 , PREFZ, PRJ  , PRK , PRMUE
+     & , PTAUAZ, PTRA1 , PTRA2
+     & )
 
 !**** *SWR* - CONTINUUM SCATTERING COMPUTATIONS
 
@@ -15,7 +16,7 @@
 !     ----------
 
 !          *SWR* IS CALLED EITHER FROM *SW1S*
-!                              OR FROM *SW2S*
+!                              OR FROM *SWNI*
 
 !        IMPLICIT ARGUMENTS :
 !        --------------------
@@ -52,8 +53,8 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOERAD   , ONLY : NOVLP
-      USE YOERDI   , ONLY : REPCLC
+      USE YOERAD   , ONLY : NOVLP    ,NSW
+      USE YOECLD   , ONLY : REPSEC
 
       IMPLICIT LOGICAL (L)
 
@@ -62,29 +63,33 @@
 !*       0.1   ARGUMENTS
 !              ---------
 
-      REAL PALBD(KLON,2), PCG(KLON,2,KLEV)
-     &  ,  PCLD(KLON,KLEV), PDSIG(KLON,KLEV)
-     &  ,  POMEGA(KLON,2,KLEV)
-     &  ,  PSEC(KLON), PTAU(KLON,2,KLEV)
+      REAL PALBD(KLON,NSW)      , PCG(KLON,NSW,KLEV)
+     &  ,  PCLD(KLON,KLEV)
+     &  ,  POMEGA(KLON,NSW,KLEV)
+     &  ,  PSEC(KLON)           , PTAU(KLON,NSW,KLEV)
 
-      REAL PRAY1(KLON,KLEV+1), PRAY2(KLON,KLEV+1)
-     &  ,  PREFZ(KLON,2,KLEV+1), PRJ(KLON,6,KLEV+1)
-     &  ,  PRK(KLON,6,KLEV+1), PRMUE(KLON,KLEV+1)
-     &  ,  PCGAZ(KLON,KLEV),PPIZAZ(KLON,KLEV),PTAUAZ(KLON,KLEV)
-     &  ,  PTRA1(KLON,KLEV+1), PTRA2(KLON,KLEV+1)
+      REAL PRAY1(KLON,KLEV+1)   , PRAY2(KLON,KLEV+1)
+     &  ,  PREFZ(KLON,2,KLEV+1) , PRJ(KLON,6,KLEV+1)
+     &  ,  PRK(KLON,6,KLEV+1)   , PRMUE(KLON,KLEV+1)
+     &  ,  PCGAZ(KLON,KLEV)     , PPIZAZ(KLON,KLEV)
+     &  ,  PTAUAZ(KLON,KLEV)
+     &  ,  PTRA1(KLON,KLEV+1)   , PTRA2(KLON,KLEV+1)
 
 !     ------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
 
-      REAL ZC1I(KLON,KLEV+1), ZCLEQ(KLON,KLEV)
-     &  ,  ZCLEAR(KLON), ZCLOUD(KLON) 
-     &  ,  ZGG(KLON), ZREF(KLON)
-     &  ,  ZRE1(KLON), ZRE2(KLON)
-     &  ,  ZRMUZ(KLON), ZRNEB(KLON), ZR21(KLON), ZR22(KLON)
-     &  ,  ZR23(KLON),  ZSS1(KLON), ZTO1(KLON), ZTR(KLON,2,KLEV+1)
-     &  ,  ZTR1(KLON), ZTR2(KLON), ZW(KLON)
+      REAL ZC1I(KLON,KLEV+1)    , ZCLEQ(KLON,KLEV)
+     &  ,  ZCLEAR(KLON)         , ZCLOUD(KLON) 
+     &  ,  ZGG(KLON)            , ZREF(KLON)
+     &  ,  ZRE1(KLON)           , ZRE2(KLON)
+     &  ,  ZRMUZ(KLON)          , ZRNEB(KLON)
+     &  ,  ZR21(KLON)           , ZR22(KLON)
+     &  ,  ZR23(KLON)           , ZSS1(KLON)
+     &  ,  ZTO1(KLON)           , ZTR(KLON,2,KLEV+1)
+     &  ,  ZTR1(KLON)           , ZTR2(KLON)
+     &  ,  ZW(KLON)
 
 
 !     ------------------------------------------------------------------
@@ -117,70 +122,70 @@
       ENDDO
 
       JK = 1
-      JKL = KLEV+1 - JK
-      JKLP1 = JKL + 1
+      IKL = KLEV+1 - JK
+      IKLP1 = IKL + 1
       DO JL = KIDIA,KFDIA
-        ZFACOA = 1. - PPIZAZ(JL,JKL)*PCGAZ(JL,JKL)*PCGAZ(JL,JKL)
-        ZFACOC = 1. - POMEGA(JL,KNU,JKL) * PCG(JL,KNU,JKL)
-     &   * PCG(JL,KNU,JKL)
-        ZCORAE = ZFACOA * PTAUAZ(JL,JKL) * PSEC(JL)
-        ZCORCD = ZFACOC * PTAU(JL,KNU,JKL) * PSEC(JL)
+        ZFACOA = 1. - PPIZAZ(JL,IKL)*PCGAZ(JL,IKL)*PCGAZ(JL,IKL)
+        ZFACOC = 1. - POMEGA(JL,KNU,IKL) * PCG(JL,KNU,IKL)
+     &   * PCG(JL,KNU,IKL)
+        ZCORAE = ZFACOA * PTAUAZ(JL,IKL) * PSEC(JL)
+        ZCORCD = ZFACOC * PTAU(JL,KNU,IKL) * PSEC(JL)
         ZR21(JL) = EXP(-ZCORAE   )
         ZR22(JL) = EXP(-ZCORCD   )
-        ZSS1(JL) = PCLD(JL,JKL)*(1.0-ZR21(JL)*ZR22(JL))
-     &   + (1.0-PCLD(JL,JKL))*(1.0-ZR21(JL))
-        ZCLEQ(JL,JKL) = ZSS1(JL)
+        ZSS1(JL) = PCLD(JL,IKL)*(1.0-ZR21(JL)*ZR22(JL))
+     &   + (1.0-PCLD(JL,IKL))*(1.0-ZR21(JL))
+        ZCLEQ(JL,IKL) = ZSS1(JL)
 
         IF (NOVLP.EQ.1) THEN
 !* maximum-random      
           ZCLEAR(JL) = ZCLEAR(JL)
      &     *(1.0-MAX(ZSS1(JL),ZCLOUD(JL)))
-     &     /(1.0-MIN(ZCLOUD(JL),1.-REPCLC))
-          ZC1I(JL,JKL) = 1.0 - ZCLEAR(JL)
+     &     /(1.0-MIN(ZCLOUD(JL),1.-REPSEC))
+          ZC1I(JL,IKL) = 1.0 - ZCLEAR(JL)
           ZCLOUD(JL) = ZSS1(JL)
         ELSEIF (NOVLP.EQ.2) THEN
 !* maximum
           ZCLOUD(JL) = MAX( ZSS1(JL) , ZCLOUD(JL) )
-          ZC1I(JL,JKL) = ZCLOUD(JL)
+          ZC1I(JL,IKL) = ZCLOUD(JL)
         ELSEIF (NOVLP.EQ.3) THEN
 !* random
           ZCLEAR(JL) = ZCLEAR(JL)*(1.0 - ZSS1(JL))
           ZCLOUD(JL) = 1.0 - ZCLEAR(JL)
-          ZC1I(JL,JKL) = ZCLOUD(JL)
+          ZC1I(JL,IKL) = ZCLOUD(JL)
         ENDIF                  
       ENDDO
 
       DO JK = 2 , KLEV
-        JKL = KLEV+1 - JK
-        JKLP1 = JKL + 1
+        IKL = KLEV+1 - JK
+        IKLP1 = IKL + 1
         DO JL = KIDIA,KFDIA
-          ZFACOA = 1. - PPIZAZ(JL,JKL)*PCGAZ(JL,JKL)*PCGAZ(JL,JKL)
-          ZFACOC = 1. - POMEGA(JL,KNU,JKL) * PCG(JL,KNU,JKL)
-     &     * PCG(JL,KNU,JKL)
-          ZCORAE = ZFACOA * PTAUAZ(JL,JKL) * PSEC(JL)
-          ZCORCD = ZFACOC * PTAU(JL,KNU,JKL) * PSEC(JL)
+          ZFACOA = 1. - PPIZAZ(JL,IKL)*PCGAZ(JL,IKL)*PCGAZ(JL,IKL)
+          ZFACOC = 1. - POMEGA(JL,KNU,IKL) * PCG(JL,KNU,IKL)
+     &     * PCG(JL,KNU,IKL)
+          ZCORAE = ZFACOA * PTAUAZ(JL,IKL) * PSEC(JL)
+          ZCORCD = ZFACOC * PTAU(JL,KNU,IKL) * PSEC(JL)
           ZR21(JL) = EXP(-ZCORAE   )
           ZR22(JL) = EXP(-ZCORCD   )
-          ZSS1(JL) = PCLD(JL,JKL)*(1.0-ZR21(JL)*ZR22(JL))
-     &     + (1.0-PCLD(JL,JKL))*(1.0-ZR21(JL))
-          ZCLEQ(JL,JKL) = ZSS1(JL)
+          ZSS1(JL) = PCLD(JL,IKL)*(1.0-ZR21(JL)*ZR22(JL))
+     &     + (1.0-PCLD(JL,IKL))*(1.0-ZR21(JL))
+          ZCLEQ(JL,IKL) = ZSS1(JL)
 
           IF (NOVLP.EQ.1) THEN
 !* maximum-random      
             ZCLEAR(JL) = ZCLEAR(JL)
      &       *(1.0-MAX(ZSS1(JL),ZCLOUD(JL)))
-     &       /(1.0-MIN(ZCLOUD(JL),1.-REPCLC))
-            ZC1I(JL,JKL) = 1.0 - ZCLEAR(JL)
+     &       /(1.0-MIN(ZCLOUD(JL),1.-REPSEC))
+            ZC1I(JL,IKL) = 1.0 - ZCLEAR(JL)
             ZCLOUD(JL) = ZSS1(JL)
           ELSEIF (NOVLP.EQ.2) THEN
 !* maximum
             ZCLOUD(JL) = MAX( ZSS1(JL) , ZCLOUD(JL) )
-            ZC1I(JL,JKL) = ZCLOUD(JL)
+            ZC1I(JL,IKL) = ZCLOUD(JL)
           ELSEIF (NOVLP.EQ.3) THEN
 !* random
             ZCLEAR(JL) = ZCLEAR(JL)*(1.0 - ZSS1(JL))
             ZCLOUD(JL) = 1.0 - ZCLEAR(JL)
-            ZC1I(JL,JKL) = ZCLOUD(JL)
+            ZC1I(JL,IKL) = ZCLOUD(JL)
           ENDIF                  
         ENDDO
       ENDDO
@@ -312,12 +317,12 @@
         ENDDO
 
         DO JK = 1 , KLEV
-          JKL = KLEV+1 - JK
-          JKLP1 = JKL + 1
+          IKL = KLEV+1 - JK
+          IKLP1 = IKL + 1
           DO JL = KIDIA,KFDIA
-            ZRE11= PRJ(JL,JAJ,JKLP1) * ZTR(JL,  1,JKL)
-            PRJ(JL,JAJ,JKL) = ZRE11
-            PRK(JL,JAJ,JKL) = ZRE11 * PREFZ(JL,  1,JKL)
+            ZRE11= PRJ(JL,JAJ,IKLP1) * ZTR(JL,  1,IKL)
+            PRJ(JL,JAJ,IKL) = ZRE11
+            PRK(JL,JAJ,IKL) = ZRE11 * PREFZ(JL,  1,IKL)
           ENDDO
         ENDDO
 
@@ -330,12 +335,12 @@
           ENDDO
 
           DO JK = 1 , KLEV
-            JKL = KLEV+1 - JK
-            JKLP1 = JKL + 1
+            IKL = KLEV+1 - JK
+            IKLP1 = IKL + 1
             DO JL = KIDIA,KFDIA
-              ZRE11= PRJ(JL,JAJ,JKLP1) * ZTR(JL,JAJ,JKL)
-              PRJ(JL,JAJ,JKL) = ZRE11
-              PRK(JL,JAJ,JKL) = ZRE11 * PREFZ(JL,JAJ,JKL)
+              ZRE11= PRJ(JL,JAJ,IKLP1) * ZTR(JL,JAJ,IKL)
+              PRJ(JL,JAJ,IKL) = ZRE11
+              PRK(JL,JAJ,IKL) = ZRE11 * PREFZ(JL,JAJ,IKL)
             ENDDO
           ENDDO
         ENDDO
@@ -345,8 +350,4 @@
 !     ------------------------------------------------------------------
 
       RETURN
- 899  FORMAT(1X,' SWR LOOP ',I4,' EXECUTED')
- 9401 FORMAT (1X,I3,8E12.5)
- 9402 FORMAT (1X,I3,4E15.6)
- 9403 FORMAT (1X,I3,4E16.8)
       END SUBROUTINE SWR

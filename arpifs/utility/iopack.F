@@ -64,6 +64,7 @@
       USE YOMVRTL  , ONLY : LTLINT
       USE YOMFPC   , ONLY : CFPFMT   ,LFPSPEC
       USE YOMVFP   , ONLY : LARCHFP
+      USE YOMMP    , ONLY : NOUTTYPE
       USE YOMSENS  , ONLY : NJROPT
       USE YOMVAR   , ONLY : LTRREF
 
@@ -95,6 +96,8 @@
       IF(NCONF/100.EQ.1) THEN
         LLFDBOP=LFDBOP
         LFDBOP=.FALSE.
+        IOUTTYPE=NOUTTYPE
+        NOUTTYPE=1
       ENDIF
 
       IF (LLT) THEN
@@ -281,6 +284,7 @@
 
       IF(NCONF/100.EQ.1) THEN
         LFDBOP=LLFDBOP
+        NOUTTYPE=IOUTTYPE
       ENDIF
 
 !     ------------------------------------------------------------------

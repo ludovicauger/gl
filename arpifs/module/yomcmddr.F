@@ -1,6 +1,7 @@
       MODULE YOMCMDDR
 
       IMPLICIT NONE
+      SAVE
 
 
 !*    COMDECK YOMCMDDR - CMA FIRST AND SECOND DDR FORMATS
@@ -50,12 +51,13 @@
 !        32     NCD1NTE      I     NO. OF TEMP OBS.
 !        33     NCD1NPI      I     NO. OF PILOT OBS.
 !        34     NCD1NSM      I     NO. OF SATEM (NON-RADIANCE) OBS.
-!        35     NCD1NT       I     NO. OF SATEM (RADIANCE) OBS.
+!        35     NCD1NT       I     NO. OF SATEM (TOVS RADIANCE) OBS.
 !        36     NCD1NPA      I     NO. OF PAOB OBS.
 !        37     NCD1SC       I     NO. OF SCATT. OBS.
 !        38     NCD1NRR      I     NO. OF RAW RADIANCE OBS.
 !        39     NCD1NSSM     I     NO. OF SSMI OBS.
-!        40-50               I     RESERVED
+!        40     NCD1NAT      I     NO. OF SATEM (ATOVS RADIANCE) OBS.
+!        41-50               I     RESERVED
 !        51     NCD1AL       I     TOTAL LENGTH OF ECMA
 !        52     NCD1TVA      I     TYPE OF VAR. ANAL.
 !        53     NCD1CON      I     IFS CONF. NO.
@@ -88,7 +90,13 @@
 !                                  RETRIEVED VARIABLES
 !        77     NCD11DSS     I     NO. OF 1D VAR (SSMI) SINGLE LEVEL
 !                                  RETRIEVED VARIABLES
-!        78-100              I     NOT DEFINED
+!        78     NCD11DLA     I     NO. OF 1D VAR (ATOVS) RETRIEVED LEVELS
+!        79     NCD11DVA     I     NO. OF 1D VAR (ATOVS) UPPER AIR
+!                                  RETRIEVED VARIABLES
+!        80     NCD11DSA     I     NO. OF 1D VAR (ATOVS) SINGLE LEVEL
+!        81     NCD1SOH      I     TOVS/SSMI/ATOVS OPTIONAL HEADER
+!                                  CONTENT PRESENCE IND.
+!        82-100              I     NOT DEFINED
 !     SELF-DEF  NTSL_STEPSIZE
 !                            I     NO. OF WORDS PER TIMESLOT: 10 + JPMXOTP (or MAX. OBS. TYPE)
 !       101     NCD1TSL_NUMSLOTS
@@ -239,6 +247,7 @@
       INTEGER NCD1SC 
       INTEGER NCD1NRR 
       INTEGER NCD1NSSM 
+      INTEGER NCD1NAT 
       INTEGER NCD1AL 
       INTEGER NCD1TVA 
       INTEGER NCD1CON 
@@ -266,6 +275,10 @@
       INTEGER NCD11DLS 
       INTEGER NCD11DVS 
       INTEGER NCD11DSS 
+      INTEGER NCD11DLA 
+      INTEGER NCD11DVA 
+      INTEGER NCD11DSA 
+      INTEGER NCD1SOH 
       INTEGER NCD1PV1 
       INTEGER NCD1PV2 
       INTEGER NCD1PV3 

@@ -33,18 +33,19 @@
 !       to convert vorticity into geopotential(P) and divergence.
 !            (total = balanced + unbalanced )
 !         The balance leads from correlation space :
-!            (total Vor, unbal Div, unbal T/ps)
+!            (total Vor, unbal Div, unbal T/ps, unbal O3)
 !         To model space :
-!            (total Vor, total Div, total T/ps)
+!            (total Vor, total Div, total T/ps, total O3)
 !         In 2 steps :
-
+ 
 !       (1)     [P]tot = [A].[Vor]tot  (A=tridiag matrix for each m)
 !                                      (Pt=total mass)
-
+ 
 !       (2)  [T,ps]tot = [T,ps]unbal + [B].[P]tot + [C].[Div]unbal
 !            [Div]tot  = [Div]unbal  + [D].[P]tot
-
-!               (B,C,D=full vertical matrices for each n)
+!            [O3]tot   = [O3]unbal   + [E].[P]tot
+ 
+!               (B,C,D,E=full vertical matrices for each n)
 
 !         This routine does step 1.  Step 2 is performed by BALVERT.
 

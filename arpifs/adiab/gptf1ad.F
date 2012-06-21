@@ -1,6 +1,8 @@
       SUBROUTINE GPTF1AD(KSTART,KPROF,LDLSTEP,
-     & PUT0,PVT0,PTT0,PQT0,PDIVT0,PTT0L,PTT0M,PSVT0,PSPT0,PSPT0L,PSPT0M,
-     & PUT9,PVT9,PTT9,PQT9,PDIVT9,PTT9L,PTT9M,PSVT9,PSPT9,PSPT9L,PSPT9M)
+     & PUT0,PVT0,PTT0,PQT0,PO3T0,PDIVT0,PTT0L,PTT0M,PSVT0,PSPT0,PSPT0L,
+     & PSPT0M,
+     & PUT9,PVT9,PTT9,PQT9,PO3T9,PDIVT9,PTT9L,PTT9M,PSVT9,PSPT9,PSPT9L,
+     & PSPT9M)
 
 !**** *GPTF1AD* - Timefilter part 1. adjoint.
 
@@ -42,9 +44,11 @@
 !     --------------
 !        Original : 92-03-17
 !        Modified 96-02-20 by L.Isaksen (Adapted for Message Passing)
+!        Modified 98-01-08 by E.Holm (Included ozone)
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NFPASS   ,NPROMA
+      USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NFPASS   ,NPROMA   ,
+     &            LSPO3
       USE YOMDYN   , ONLY : REPS1    ,REPS2    ,RKROMA
 
       IMPLICIT LOGICAL(L)
@@ -52,6 +56,7 @@
       REAL PVT0(NPROMA,NFLEVG),PVT9(NPROMA,NFLEVG)
       REAL PTT0(NPROMA,NFLEVG),PTT9(NPROMA,NFLEVG)
       REAL PQT0(NPROMA,NFLEVG),PQT9(NPROMA,NFLEVG)
+      REAL PO3T0(NPROMA,NFLEVG),PO3T9(NPROMA,NFLEVG)
       REAL PDIVT0(NPROMA,NFLEVG),PDIVT9(NPROMA,NFLEVG)
       REAL PTT0L(NPROMA,NFLEVG),PTT9L(NPROMA,NFLEVG)
       REAL PTT0M(NPROMA,NFLEVG),PTT9M(NPROMA,NFLEVG)
@@ -85,6 +90,10 @@
               PTT9L(JROF,JK) =REPS1*PTT9L(JROF,JK)
               PTT0M(JROF,JK) =PTT0M(JROF,JK) +ZREST*PTT9M(JROF,JK)
               PTT9M(JROF,JK) =REPS1*PTT9M(JROF,JK)
+              IF (LSPO3) THEN
+                PO3T0(JROF,JK)  =PO3T0(JROF,JK)  +ZREST*PO3T9(JROF,JK)
+                PO3T9(JROF,JK)  =REPS1*PO3T9(JROF,JK)
+              ENDIF
             ENDIF
           ENDDO
         ENDDO
@@ -117,6 +126,7 @@
               PQT9(JROF,JK)  = 0.0
               PTT9L(JROF,JK) = 0.0
               PTT9M(JROF,JK) = 0.0
+              IF (LSPO3) PO3T9(JROF,JK)  = 0.0
             ENDIF
           ENDDO
         ENDDO

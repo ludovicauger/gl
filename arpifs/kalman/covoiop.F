@@ -45,7 +45,7 @@
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR1
-      USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VKAH     ,VKAR     ,VKAZ
+      USE YOMCVA   , ONLY : NVADIM   ,VBZX     ,VKAH     ,VKAR     ,VKAZ
       USE YOMKAL   , ONLY : LVERBAN
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MPROTP   ,MNBOTP
       USE YOMCOCTP , ONLY : NTEMP
@@ -108,9 +108,9 @@
               IF(.NOT.LLBUG) LVERBAN=LLBUF
 !            write it : obs oper, variance, innovation
               DO JJ=1,NVADIM
-                VAZX(JJ)=VKAH(1,JJ)
+                VBZX(JJ)=VKAH(1,JJ)
               ENDDO
-              WRITE(NULUSR1,REC=ICOUNT) VAZX,VKAR(1,1),VKAZ(1)
+              WRITE(NULUSR1,REC=ICOUNT) VBZX,VKAR(1,1),VKAZ(1)
 !           Memorize address for next iteration
               ILAST=INOW
             ENDIF

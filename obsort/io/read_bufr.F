@@ -6,10 +6,12 @@
       
       USE PARCONST , ONLY : MAXFILENAME_LEN
       USE YOMSTDIN , ONLY : NULOUT   ,NUM_INPUT_FILES,BUFR_DATALEN,
-     &            BUFR_NOBS,BUFR_GLOBAL_LEN,BUFR_GLOBAL_NOBS,BUFR_INPUT
+     &            BUFR_NOBS,BUFR_GLOBAL_LEN,BUFR_GLOBAL_NOBS,
+     &            BUFR_INPUT, SYNC_READ
       USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,LMERGE
       USE YOMPER   , ONLY : PER_PROC
       USE YOMSIZEOF, ONLY : SIZEOF_INT
+      USE yomvirt  , only : vnproc
 
       implicit none
 
@@ -24,21 +26,16 @@
       INTEGER, intent(out), OPTIONAL :: k_obs
 ! === END OF INTERFACE BLOCK ===
 
-
-      INTERFACE
-#include "endrun.h"
-      END INTERFACE
-      
       INTERFACE GLOBAL
 #include "int_global.h"
       END INTERFACE
 
       character(len=MAXFILENAME_LEN) filename
-      integer error_code, input
+      integer error_code, input, iretlock
       integer i, j, i_ptrbufr, i_ptrbufr_nobs, report_len
       logical io_error
 
-      integer msg(2*nproc), info(0)
+      integer msg(2*vnproc), info(0)
 
 #include "timerdefs.h"
 
@@ -121,18 +118,24 @@ c
       do j=1,NUM_INPUT_FILES
 
          filename = BUFR_INPUT(j)
-         CALL bufr_open(input, filename, 'rB', 
+         CALL oldbufr_open(input, filename, 'rB', 
      $        info, size(info), error_code)
          
 c--   Possibly file does not exist, which is ok
          if (error_code == -1) cycle ! j=1,NUM_INPUT_FILES
 
-         CALL bufr_read(input,
-     $        BUFR_INPUT_ARRAY(i_ptrbufr + 1), 
-     $        bufrlength - i_ptrbufr,
-     $        BUFR_INPUT_LEN(i_ptrbufr_nobs + 1),
-     $        BUFR_NOBS(j,1),
-     $        -1, error_code)
+         if (SYNC_READ) call mpe_lock(0, iretlock)
+         if (BUFR_NOBS(j,1) > 0) then
+            CALL oldbufr_read(input,
+     $           BUFR_INPUT_ARRAY(i_ptrbufr + 1), 
+     $           bufrlength - i_ptrbufr,
+     $           BUFR_INPUT_LEN(i_ptrbufr_nobs + 1),
+     $           BUFR_NOBS(j,1),
+     $           -1, error_code)
+         else
+            error_code = 0
+         endif
+         if (SYNC_READ) call mpe_unlock(0, iretlock)
 
          if (error_code /= BUFR_NOBS(j,1)) then
             write(log_io,*)
@@ -150,7 +153,7 @@ c--   Possibly file does not exist, which is ok
          i_ptrbufr = i_ptrbufr + BUFR_DATALEN(j,1)
          i_ptrbufr_nobs = i_ptrbufr_nobs + error_code
 
-         CALL bufr_close(input, error_code)
+         CALL oldbufr_close(input, error_code)
 
          tbytes = tbytes + sizeof_int * BUFR_DATALEN(j,1)
       enddo
@@ -226,7 +229,7 @@ c**   Return, if a simple read mode was active
      $     'Proc#','BUFR-length','# of obs',
      $     '-----','-----------','--------'
       write(log_io,'(1x,i5,":",i12,5x,i12)') 
-     $     (j, PER_PROC(:,j),j=1,nproc)
+     $     (j, PER_PROC(:,j),j=1,vnproc)
       write(log_io,*)
 
 c-----------------------------------------------------------------------

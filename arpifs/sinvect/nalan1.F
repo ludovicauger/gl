@@ -2,10 +2,13 @@
 
 
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR1
-      USE YOMCVA   , ONLY : SCALP
+      USE YOMCVA   , ONLY : SCALPSQRT
       USE YOMLCZ   , ONLY : NLANTYPE ,LANCZOS  ,LNEWNORMT0
       USE YOMGRB   , ONLY : NSEC1
       USE YOMMP    , ONLY : MYPROC
+      USE YOMCAIN  , ONLY : CAIN     ,CAININ
+      USE YOM_LCZTOIFS
+      USE SUB_SCAAS
       USE YOMCT0B  , ONLY : LECMWF
 
 #ifdef DOC
@@ -211,10 +214,10 @@
 !     - from pseudo-variables to IFS-variables
 
           DO JN=1,KDIM
-            IF(SCALP(JN).EQ.0) THEN
+            IF(SCALPSQRT(JN).EQ.0) THEN
               Z=0.
             ELSE
-              Z=SQRT(ABS( 1./SCALP(JN) ))
+              Z=1./SCALPSQRT(JN)
             ENDIF
             ZVEIG(JN)=ZVEIG(JN)*Z
           ENDDO
@@ -237,7 +240,7 @@
 !     - coordinate transformation from the sub-space where the pdf is
 !       isotropic to model variables [ V ]
 
-          CALL CAIN (KDIM,ZWRK)
+          CALL CAIN (ZWRK)
           LLTOUCHQ=.FALSE.
           CALL CVARU3I(LLTOUCHQ)
 
@@ -245,7 +248,7 @@
 
           CALL CVARU2I
 
-          CALL CAININ (KDIM,ZVEIG)
+          CALL CAININ (ZVEIG)
 
 !     - renormalize vectors so that to have unitary energy norm
 

@@ -1,6 +1,4 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
+!OPTIONS XOPT(HSFUN)
       SUBROUTINE RADHEATAD
      &  (  KIDIA   , KFDIA   , KLON    , KTDIA   , KLEV , LDZERO
      &  ,  PAPHM15 , PAPM15  

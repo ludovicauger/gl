@@ -41,10 +41,12 @@
 !     --------------
 !        This routine : 97-01-30, Based on GPNORM1
 !        GPNORM1 : 96-07-07 L. Isaksen *ECMWF*
+!        L. Isaksen 98-01-01 : Fix for NPRTRV>1
 !     ------------------------------------------------------------------
 
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NSTA     ,NONL     ,
-     &            NPTRFRSTLAT,NFRSTLAT ,NLSTLAT  ,NCOMBFLEN
+     &            NPTRFRSTLAT,NFRSTLAT ,NLSTLAT  ,NCOMBFLEN,  NPROCM,
+     &            NBSETSP
       USE YOMTAG   , ONLY : MTAGGPNORM
       USE YOMMPI   , ONLY : MREALT
       USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB
@@ -78,7 +80,9 @@
 !     Default the average to 0.
       PAVE=0.
 
-      IGPNMASTER=1
+!     The global surface pressure average has to be available on the PE that owns
+!     wavenumber zero (a_set=NPROCM(0)) and the surface pressure (b_set=NBSETSP)
+      IGPNMASTER=NPROCM(0)+(NBSETSP-1)*NPROCA
       INMAX=KSTGLO+KDIM-1
 
       IF (.NOT.ASSOCIATED(ZGPNAUX)) ALLOCATE (ZGPNAUX(NGPTOTG))

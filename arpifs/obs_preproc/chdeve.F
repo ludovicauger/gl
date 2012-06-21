@@ -52,20 +52,40 @@
       IHLN = INTREA(PREPORT(NCMHLN))
       IBLN = INTREA(PREPORT(NCMBLN))
       INLV = INTREA(PREPORT(NCMNLV))
+
+!*          1.1   FOR EXTENDED CMA
+
+      IF(KSQN.LE.INLV) THEN
+        IPOS = IHLN + (KSQN-1)*IBLN
+        ISQN = INTREA(PREPORT(IPOS+NCMESQN))
+        IF(ISQN.EQ.KSQN) GOTO 2
+      ENDIF
+
+!*          1.2   FOR COMPRESSED CMA
+
       DO J = 1, INLV
         IPOS = IHLN + (J-1)*IBLN
         ISQN = INTREA(PREPORT(IPOS+NCMESQN))
-        IF(ISQN.EQ.KSQN) GOTO 100
+        IF(ISQN.EQ.KSQN) GOTO 2
       ENDDO
+
+!*          1.5   SOMETHING IS WRONG
+
       CALL ABOR1(' CHDEVE : SEQUENCE NUMBER NOT FOUND ')
- 100  ICMDEV1 = INTREA(PREPORT(IPOS+NCMDEV1))
 !*
 !     ------------------------------------------------------------------
 
 !        2.       CHANGE DATUM EVENT
 !                 ------------------
 
+!*          2.0   INTIALIZE
+
+ 2    CONTINUE
       INVAL   = 1
+      ICMDEV1 = INTREA(PREPORT(IPOS+NCMDEV1))
+
+!*          2.1   INSERT THE EVENT
+
       ICMDEV1 = INSERT(ICMDEV1, INVAL, KEVENT-1)
       PREPORT(IPOS+NCMDEV1) = REAINT(ICMDEV1)
 !*

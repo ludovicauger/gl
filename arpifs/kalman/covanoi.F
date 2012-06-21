@@ -34,6 +34,7 @@
 !     Externals.
 !     ----------
 !        COVPROB,COVOIOB,COVOPOB,COVOICO,COVOIGA,COVOIMO,COVOIER
+!        USER_CLOCK
 
 !     Reference.
 !     ----------
@@ -46,16 +47,22 @@
 !     Modifications.
 !     --------------
 !        Original : 93-01-11 Francois Bouttier
+!        Modified : 97-10-03 D Dent (replace SECOND with USER_CLOCK)
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDLON
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR1  ,NULUSR2  ,NULUSR5
-      USE YOMCVA   , ONLY : NVADIM   ,NOBPAC   ,VAZX     ,VKAH     ,
+      USE YOMCVA   , ONLY : NVADIM   ,NOBPAC   ,VBZX     ,VKAH     ,
      &            VKAR     ,VKAZ
       USE YOMKAL   , ONLY : LVERBAN  ,LCPROB   ,LANOI
       USE YOMANCS  , ONLY : RDEGREES
 
       IMPLICIT LOGICAL(L)
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
       INTEGER IOBVNM(NOBPAC),IOBRA(NOBPAC)
       REAL ZOBLON(NOBPAC),ZOBLAT(NOBPAC)
       REAL ZOBOB(NOBPAC,NOBPAC),ZXOB(NOBPAC),ZINCREM(NDLON*NDGL)
@@ -77,7 +84,7 @@
       ZTOIGA=0.
       ZTOIER=0.
       WRITE(NULOUT,*) 'ANALYSIS OF MODEL STATE AND COVARIANCES :'
-      ZTANOI=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTANOI)
       WRITE(NULOUT,*) 'PREPARATION OF THE OBSERVATIONS'
       CALL FLUSH(NULOUT)
       CALL COVPROB(IGOOFY)
@@ -86,10 +93,10 @@
         WRITE(NULOUT,*) 'PRECOMPUTATION ON DISK OF ALL OBS OPERATORS'
         OPEN(NULUSR1,FILE='LINH',FORM='UNFORMATTED',ACCESS='DIRECT',
      &        RECL=8*(NVADIM+2))
-        ZTIM1=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZTIM1)
         CALL FLUSH(NULOUT)
         CALL COVOIOP(NULUSR1)
-        ZTIM2=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZTIM2)
         ZTOIOP=ZTIM2-ZTIM1
       ENDIF
 
@@ -117,9 +124,9 @@
         IF(LVERBAN.OR.(JAN.LT.20).OR.(MOD(JAN,50).EQ.0))
      &   WRITE(NULOUT,*) ' COVANOI : gridpoint ilon=',ILON,' igl=',IGL
 !      Select the NOBPAC observations to use with their NCMFLG flag
-        ZTIM1=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZTIM1)
         CALL COVOIOB(ILON,IGL,IOBTODO,ZOBLON,ZOBLAT,IOBVNM,IOBRA)
-        ZTIM2=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZTIM2)
         ZTOIOB=ZTOIOB+ZTIM2-ZTIM1
         CALL FLUSH(NULOUT)
 !      IOBTODO is the actual number of obs found
@@ -129,7 +136,7 @@
 
         IF(LANOI) WRITE(NULOUT,*) 'Building obs oper no.',JAN,
      &   ' obtodo=',IOBTODO
-        ZTIM1=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZTIM1)
         IF(LCPROB) THEN
           DO JO=1,NOBPAC
             IF(JO.LE.IOBTODO)THEN
@@ -137,17 +144,17 @@
      &         IOBRA(JO),
      &         ' typ=',IOBVNM(JO)
               CALL FLUSH(NULOUT)
-              READ(NULUSR1,REC=IOBRA(JO)) VAZX,ZVARO,ZINNO
+              READ(NULUSR1,REC=IOBRA(JO)) VBZX,ZVARO,ZINNO
               IF(LANOI)WRITE(NULOUT,*)' var=',ZVARO,' inno=',ZINNO
             ELSE
               DO JJ=1,NVADIM
-                VAZX(JJ)=0.
+                VBZX(JJ)=0.
               ENDDO
               ZVARO=0.
               ZINNO=0.
             ENDIF
             DO JJ=1,NVADIM
-              VKAH(JO,JJ)=VAZX(JJ)
+              VKAH(JO,JJ)=VBZX(JJ)
             ENDDO
             DO JJ=1,NOBPAC
               VKAR(JO,JJ)=0.
@@ -162,7 +169,7 @@
           CALL COVOPOB(JAN,1,1,IOBTODO)
           IF(.NOT.LANOI) LVERBAN=LLBUF
         ENDIF
-        ZTIM2=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZTIM2)
         ZTOPOB=ZTOPOB+ZTIM2-ZTIM1
         IF (LVERBAN) CALL FLUSH(NULOUT)
 
@@ -183,13 +190,13 @@
 412       FORMAT(2F9.1,I8)
           WRITE(NULOUT,*) ' '
         ENDIF
-        ZTIM1=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZTIM1)
         CALL COVOICO(ILON,IGL,IOBTODO,ZOBLON,ZOBLAT,IOBVNM,ZOBOB,ZXOB)
-        ZTIM2=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZTIM2)
         ZTOICO=ZTOICO+ZTIM2-ZTIM1
 
         CALL COVOIGA(IOBTODO,ZOBOB,ZXOB,IOBRA,ZINC)
-        ZTIM1=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZTIM1)
         ZTOIGA=ZTOIGA+ZTIM1-ZTIM2
 !      Accumulate the increments in ZINCREM
         ZINCREM(JAN)=ZINC
@@ -206,13 +213,13 @@
 !*    6. Update error covariances using that gain matrix
 !        -----------------------------------------------
 
-      ZTIM2=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM2)
       CALL COVOIER
-      ZTIM1=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM1)
       ZTOIER=ZTIM1-ZTIM2
 
       WRITE(NULOUT,*) 'CPU Time for the analysis :'
-      ZTIM2=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM2)
       IF(LCPROB) WRITE(NULOUT,*) 'obs operwrit  :',ZTOIOP
       WRITE(NULOUT,*) 'obs selection :',ZTOIOB
       WRITE(NULOUT,*) 'obs operators :',ZTOPOB

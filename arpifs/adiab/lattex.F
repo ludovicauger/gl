@@ -276,6 +276,7 @@
 !        C. Temperton 97-02-24: modified first timestep when XIDT>0
 !     ------------------------------------------------------------------
 #endif
+      USE YOMDYN   , ONLY : LSETTLS
       IMPLICIT LOGICAL (L)
 
 !     INPUT:
@@ -404,17 +405,30 @@
               ENDIF
             ENDIF
             IF (KSTEP.LE.0) THEN
-              ZUNLT9EX=ZMOY1U
+              IF(LSETTLS) THEN
+                ZUNLT9EX=ZMOY1U+PUSI(JROF,JLEV)
+                ZMOYUEX=ZMOY1U+PUSI(JROF,JLEV)
+              ELSE
+                ZUNLT9EX=ZMOY1U
+                ZMOYUEX=ZMOY1U
+              ENDIF
               ZUNLT9SI=PUSI(JROF,JLEV)
-              ZMOYUEX=ZMOY1U
               ZMOYUSI=PUSI(JROF,JLEV)
             ELSE
               ZUNLT9EX=PUNLT9(JROF,JLEV,1)
               ZUNLT9SI=PUNLT9(JROF,JLEV,2)
-              ZMOYUEX=1.5*ZMOY1U-0.5*ZUNLT9EX
+              IF(LSETTLS) THEN
+                ZMOYUEX=2.*(ZMOY1U+PUSI(JROF,JLEV))-1.*ZUNLT9EX
+              ELSE
+                ZMOYUEX=1.5*ZMOY1U-0.5*ZUNLT9EX
+              ENDIF
               ZMOYUSI=1.5*PUSI(JROF,JLEV)-0.5*ZUNLT9SI
             ENDIF
-            PUNLT9(JROF,JLEV,1)=ZMOY1U
+            IF(LSETTLS) THEN
+              PUNLT9(JROF,JLEV,1)=ZMOY1U+PUSI(JROF,JLEV)
+            ELSE
+              PUNLT9(JROF,JLEV,1)=ZMOY1U
+            ENDIF
             PUNLT9(JROF,JLEV,2)=PUSI(JROF,JLEV)
             ZUSI=PUSI(JROF,JLEV)+0.5*PXI*(ZUNLT9SI-PUSI(JROF,JLEV))
             IF (KWLAG.EQ.1) THEN
@@ -449,14 +463,24 @@
      &           +PESGA*(ZMOYUSI-ZUNLT9SI)
               ENDIF
             ELSEIF (KWLAG.EQ.3) THEN
-              PUL0(JROF,JLEV)=PUL0(JROF,JLEV)
-     &         +PESAM*PCMMIW*ZMOYUEX
-     &         +2.*PCMORW*ZMOY1U
-     &         +PESGM*(ZMOYUSI-ZUSI)
+              IF(LSETTLS) THEN
+                PUL0(JROF,JLEV)=PUL0(JROF,JLEV)
+     &           +PESAM*PCMMIW*ZMOYUEX
+     &           +2.*PCMORW*ZMOY1U
+     &           -PESGM*ZUSI
+                PUT1(JROF,JLEV)=PUT1(JROF,JLEV)
+     &           +PESAP*PCMMIW*(ZMOY1U+PUSI(JROF,JLEV))
+     &           -PESGP*ZUSI
+              ELSE
+                PUL0(JROF,JLEV)=PUL0(JROF,JLEV)
+     &           +PESAM*PCMMIW*ZMOYUEX
+     &           +2.*PCMORW*ZMOY1U
+     &           +PESGM*(ZMOYUSI-ZUSI)
+                PUT1(JROF,JLEV)=PUT1(JROF,JLEV)
+     &           +PESAP*PCMMIW*ZMOYUEX
+     &           +PESGP*(ZMOYUSI-ZUSI)
+              ENDIF
               PUL9(JROF,JLEV)=PUL9(JROF,JLEV)+PUT0(JROF,JLEV)
-              PUT1(JROF,JLEV)=PUT1(JROF,JLEV)
-     &         +PESAP*PCMMIW*ZMOYUEX
-     &         +PESGP*(ZMOYUSI-ZUSI)
               IF (KSTEP.LE.0) THEN
                 PUL0(JROF,JLEV)=PUL0(JROF,JLEV)+PXI*PUSI(JROF,JLEV)
               ENDIF
@@ -484,17 +508,30 @@
      &         (PRCORI(JROF)*PUT0(JROF,JLEV)+PSGRTM(JROF,JLEV))
             ENDIF
             IF (KSTEP.LE.0) THEN
-              ZVNLT9EX=ZMOY1V
+              IF(LSETTLS) THEN
+                ZVNLT9EX=ZMOY1V+PVSI(JROF,JLEV)
+                ZMOYVEX=ZMOY1V+PVSI(JROF,JLEV)
+              ELSE
+                ZVNLT9EX=ZMOY1V
+                ZMOYVEX=ZMOY1V
+              ENDIF
               ZVNLT9SI=PVSI(JROF,JLEV)
-              ZMOYVEX=ZMOY1V
               ZMOYVSI=PVSI(JROF,JLEV)
             ELSE
               ZVNLT9EX=PVNLT9(JROF,JLEV,1)
               ZVNLT9SI=PVNLT9(JROF,JLEV,2)
-              ZMOYVEX=1.5*ZMOY1V-0.5*ZVNLT9EX
+              IF(LSETTLS) THEN
+                ZMOYVEX=2.*(ZMOY1V+PVSI(JROF,JLEV))-1.*ZVNLT9EX
+              ELSE
+                ZMOYVEX=1.5*ZMOY1V-0.5*ZVNLT9EX
+              ENDIF
               ZMOYVSI=1.5*PVSI(JROF,JLEV)-0.5*ZVNLT9SI
             ENDIF
-            PVNLT9(JROF,JLEV,1)=ZMOY1V
+            IF(LSETTLS) THEN
+              PVNLT9(JROF,JLEV,1)=ZMOY1V+PVSI(JROF,JLEV)
+            ELSE  
+              PVNLT9(JROF,JLEV,1)=ZMOY1V
+            ENDIF  
             PVNLT9(JROF,JLEV,2)=PVSI(JROF,JLEV)
             ZVSI=PVSI(JROF,JLEV)+0.5*PXI*(ZVNLT9SI-PVSI(JROF,JLEV))
             IF (KWLAG.EQ.1) THEN
@@ -529,14 +566,24 @@
      &           +PESGA*(ZMOYVSI-ZVNLT9SI)
               ENDIF
             ELSEIF (KWLAG.EQ.3) THEN
-              PVL0(JROF,JLEV)=PVL0(JROF,JLEV)
-     &         +PESAM*PCMMIW*ZMOYVEX
-     &         +2.*PCMORW*ZMOY1V
-     &         +PESGM*(ZMOYVSI-ZVSI)
+              IF(LSETTLS) THEN
+                PVL0(JROF,JLEV)=PVL0(JROF,JLEV)
+     &           +PESAM*PCMMIW*ZMOYVEX
+     &           +2.*PCMORW*ZMOY1V
+     &           -PESGM*ZVSI
+                PVT1(JROF,JLEV)=PVT1(JROF,JLEV)
+     &           +PESAP*PCMMIW*(ZMOY1V+PVSI(JROF,JLEV))
+     &           -PESGP*ZVSI
+              ELSE
+                PVL0(JROF,JLEV)=PVL0(JROF,JLEV)
+     &           +PESAM*PCMMIW*ZMOYVEX
+     &           +2.*PCMORW*ZMOY1V
+     &           +PESGM*(ZMOYVSI-ZVSI)
+                PVT1(JROF,JLEV)=PVT1(JROF,JLEV)
+     &           +PESAP*PCMMIW*ZMOYVEX
+     &           +PESGP*(ZMOYVSI-ZVSI)
+              ENDIF
               PVL9(JROF,JLEV)=PVL9(JROF,JLEV)+PVT0(JROF,JLEV)
-              PVT1(JROF,JLEV)=PVT1(JROF,JLEV)
-     &         +PESAP*PCMMIW*ZMOYVEX
-     &         +PESGP*(ZMOYVSI-ZVSI)
               IF (KSTEP.LE.0) THEN
                 PVL0(JROF,JLEV)=PVL0(JROF,JLEV)+PXI*PVSI(JROF,JLEV)
               ENDIF
@@ -679,7 +726,7 @@
      &         *PVVEL(JROF,JLEV)
      &         +PDTS2*PUT0(JROF,JLEV)*PCORDIF(JLEV)*ZCMSLP*POROGL(JROF)
      &         +PDTS2*PVT0(JROF,JLEV)*PCORDIF(JLEV)*ZCMSLP*
-     &  POROGM(JROF)    
+     &          POROGM(JROF)    
      &         +PDTS2*ZWT0*ZCMSLP*POROG(JROF)*
      &         (PCORDIH(JLEV)-PCORDIH(JLEV-1))
             ENDIF
@@ -687,15 +734,27 @@
             IF (KSTEP.LE.0) THEN
               ZTNLT9EX=ZMOY1T
               ZTNLT9SI=PTSI(JROF,JLEV)
-              ZMOYTEX=ZMOY1T
+              IF(LSETTLS) THEN
+                ZMOYTEX=ZMOY1T+PTSI(JROF,JLEV)
+              ELSE
+                ZMOYTEX=ZMOY1T
+              ENDIF
               ZMOYTSI=PTSI(JROF,JLEV)
             ELSE
               ZTNLT9EX=PTNLT9(JROF,JLEV,1)
               ZTNLT9SI=PTNLT9(JROF,JLEV,2)
-              ZMOYTEX=1.5*ZMOY1T-0.5*ZTNLT9EX
+              IF(LSETTLS) THEN
+                ZMOYTEX=2.*(ZMOY1T+PTSI(JROF,JLEV))-1.*ZTNLT9EX
+              ELSE
+                ZMOYTEX=1.5*ZMOY1T-0.5*ZTNLT9EX
+              ENDIF
               ZMOYTSI=1.5*PTSI(JROF,JLEV)-0.5*ZTNLT9SI
             ENDIF
-            PTNLT9(JROF,JLEV,1)=ZMOY1T
+            IF(LSETTLS) THEN
+              PTNLT9(JROF,JLEV,1)=ZMOY1T+PTSI(JROF,JLEV)
+            ELSE
+              PTNLT9(JROF,JLEV,1)=ZMOY1T
+            ENDIF
             PTNLT9(JROF,JLEV,2)=PTSI(JROF,JLEV)
             ZTSI=PTSI(JROF,JLEV)+0.5*PXI*(ZTNLT9SI-PTSI(JROF,JLEV))
             IF (KTLAG.EQ.1) THEN
@@ -734,16 +793,27 @@
      &           +PESGA*(ZMOYTSI-ZTNLT9SI)
               ENDIF
             ELSEIF (KTLAG.EQ.3) THEN
-              PTL0(JROF,JLEV)=PTL0(JROF,JLEV)
-     &         +PESAM*PCMMIT*ZMOYTEX
-     &         +2.*PCMORT*ZMOY1T
-     &         +PESGM*(ZMOYTSI-ZTSI)
+              IF(LSETTLS) THEN
+                PTL0(JROF,JLEV)=PTL0(JROF,JLEV)
+     &           +PESAM*PCMMIT*ZMOYTEX
+     &           +2.*PCMORT*ZMOY1T
+     &           -PESGM*ZTSI
+                PTT1(JROF,JLEV)=PTT1(JROF,JLEV)
+     &           +PESAP*PCMMIT*(ZMOY1T+PTSI(JROF,JLEV))
+     &           -PESGP*ZTSI
+     &           -PCORDIF(JLEV)*ZCMSLP*POROG(JROF)       
+              ELSE
+                PTL0(JROF,JLEV)=PTL0(JROF,JLEV)
+     &           +PESAM*PCMMIT*ZMOYTEX
+     &           +2.*PCMORT*ZMOY1T
+     &           +PESGM*(ZMOYTSI-ZTSI)
+                PTT1(JROF,JLEV)=PTT1(JROF,JLEV)
+     &           +PESAP*PCMMIT*ZMOYTEX
+     &           +PESGP*(ZMOYTSI-ZTSI)
+     &           -PCORDIF(JLEV)*ZCMSLP*POROG(JROF)       
+              ENDIF
               PTL9(JROF,JLEV)=PTL9(JROF,JLEV)+PTT0(JROF,JLEV)
      &         +PCORDIF(JLEV)*ZCMSLP*POROG(JROF)       
-              PTT1(JROF,JLEV)=PTT1(JROF,JLEV)
-     &         +PESAP*PCMMIT*ZMOYTEX
-     &         +PESGP*(ZMOYTSI-ZTSI)
-     &         -PCORDIF(JLEV)*ZCMSLP*POROG(JROF)       
               IF (KSTEP.LE.0) THEN
                 PTL0(JROF,JLEV)=PTL0(JROF,JLEV)+PXI*PTSI(JROF,JLEV)
               ENDIF

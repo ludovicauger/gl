@@ -1,6 +1,7 @@
       MODULE YOMINSTP
 
       IMPLICIT NONE
+      SAVE
 
 
 !*     YOMINSTP - INSTRUMENT TYPES

@@ -1,6 +1,7 @@
       MODULE YOMSCC
 
       IMPLICIT NONE
+      SAVE
 
 
 !*     YOMSCC - OBSERVATION SCREENING CONTROL PARAMETERS
@@ -15,10 +16,28 @@
 !     LSCDPR      L    SCREENING DIAGNOSTIC PRINTOUT (DEFAULT = .FALSE.)
 !                      - CONTROLS THE AMOUNT OF PRINTOUT IN SCREENING RUN
 !     LSCRE4D     L    OBSERVATION SCREENING IN 4D-MODE (DEFAULT .F. = 3D-MODE)
+!     LSRERUN     L    RE-RUNNING IFS WITH A SECOND-HAND CMA-FILE
+!     LSIGL       L    USE SIGNIFICANT LEVEL DATA (R/S AND PILOT), not Z!
+
+!     RMIND_TOV  - Minimum distance (degrees) between TOVS obs
+!     RFIND_TOV  - Average distance (degrees) between TOVS obs
+!     RMIND_SSMI - Minimum distance (degrees) between SSMI obs
+!     RFIND_SSMI - Average distance (degrees) between SSMI obs
+!     RMIND_SATOB - Minimum distance (degrees) between SATOB obs
+!     RFIND_SATOB - Average distance (degrees) between SATOB obs
 
 
       LOGICAL LSCDPR 
       LOGICAL LSCRE4D 
+      LOGICAL LSRERUN 
+      LOGICAL LSIGL
+
+      REAL RMIND_TOV
+      REAL RFIND_TOV
+      REAL RMIND_SSMI
+      REAL RFIND_SSMI
+      REAL RMIND_SATOB
+      REAL RFIND_SATOB
 
 !-----------------------------------------------------------------------
 

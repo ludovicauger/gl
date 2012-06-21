@@ -10,7 +10,9 @@
      &            MTAGGLOBSR,MTAGOBSEQ,MTAGOBSEQAD,MTAGNORMS,MTAGFCE  ,
      &            MTAGBDY  ,MTAGDDHRES,MTAGSYNC ,MTAGSIG  ,MTAGBRPR ,
      &            MTAGGPNORM,MTAGDDH1 ,MTAGDDH2 ,MTAGDDH3 ,MTAGDDH4 ,
-     &            MTAGGETM ,MTAGGETV ,MTAGOZON ,MTAGREADVEC
+     &            MTAGGETM ,MTAGGETV ,MTAGOZON ,MTAGREADVEC,MTAGERC,
+     &            MTAGROB  ,MT_DISTRIBUTED_VECTOR, MTAGLCZ  ,
+     &            MTAGGOM  ,MTAGFREQ ,MTAGEIGMD, MTAGKE
 
 #ifdef DOC
 
@@ -167,6 +169,26 @@
 
       mtagozon = 58000
 
+! Communication of nsec1 in Lanczos part
+
+      mtaglcz = 60000
+
+! Communication of gom diagnostic arrays
+
+      mtaggom = 62000
+
+! Communication of nmi frequencies
+
+      mtagfreq = 64000
+
+! Communication of Jb eigenvectors
+
+      mtageigmd = 66000
+
+! Communication of vertical mode energy gathering
+
+      mtagke = 68000
+
 ! Distribution of real spectral data
 
       mtagdistsp = 100000
@@ -193,13 +215,13 @@
       mtagobseq = 230000
       mtagobseqad = 230001
 
-! Synchronisation between pairs of processors
-
-      mtagsync  = 300000
-
 ! Communication of DDH restart data
 
       mtagddhres = 240000
+
+! Synchronisation between pairs of processors
+
+      mtagsync  = 300000
 
 ! Signal flag communication to all processors 
 
@@ -215,6 +237,18 @@
 !  Communication in var/readvec
 
       mtagreadvec = 360000
+
+!  Distributed vectors
+
+      mt_distributed_vector = 370000
+
+!  Communication in obs_preproc/suercoob
+
+      mtagerc = 380000
+
+!  Communication in obs_preproc/rd_obs_boxes
+
+      mtagrob = 390000
 
 
       return

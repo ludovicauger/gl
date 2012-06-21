@@ -136,7 +136,7 @@
 !  - 3.3 -  Lecture increment Hu2m pour rappel diurne Ws
 
       IF ( LAEICS ) THEN
-        CALL UPDTIM (0,0.,0.)
+        CALL UPDTIM (0,0.,0.,.FALSE.)
         IF ( RLISWS.GT.0. ) THEN
           WRITE(NULOUT,'(/,'' LECTURE INCREMENT LISSAGE Ws'')')
           IF (IREPO.EQ.0) CALL CAOHIS(.FALSE.,IREPO)
@@ -184,7 +184,7 @@
 
 ! mise a jour des obs en copie sur d'autres processeurs et des obs de
 ! mon halo
-        IF (LMESSP.AND.(NPROC.GT.1)) CALL CAUPDO(1)
+        IF ( LMESSP .AND. NPROC.GT.1 .AND. LECFIO ) CALL CAUPDO(1)
 
         IF ( NAEINC.EQ.1 ) THEN
           MOBDD1(NCD1NUP,1) = 0
@@ -211,7 +211,7 @@
       LLANA = LAEPDS .OR. LAEUVT .OR. LAEHUM .OR. LAET2M .OR.
      &        LAEH2M .OR. LAEV1M .OR. LAESNM .OR. LAESST .OR.
      &        LAEICS .OR. LAECDS
-      IF (LLANA) THEN
+      IF ( LLANA ) THEN
         IDLON = NPROMA
       ELSE
         IDLON = 1
@@ -248,9 +248,6 @@
      &        CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,
      &        ' Fin controle qualite '
 
-! mise a jour des obs si necessaire
-        IF (LMESSP.AND.NPROC.GT.1.AND.LLANA) CALL CAUPDO(2)
-
       ELSE
         WRITE (NULOUT,601)
       ENDIF
@@ -259,11 +256,15 @@
 
       CALL CANTIK
 
-!  - 6.3 -  Conversion des hum. relatives des TEMPs en hum. specifiques
+!  - 6.3 -  Mise a jour des obs si necessaire
+
+      IF ( LMESSP.AND.NPROC.GT.1.AND.LECFIO.AND.LLANA ) CALL CAUPDO(3)
+
+!  - 6.4 -  Conversion des hum. relatives des TEMPs en hum. specifiques
 
 !     IF ( LAERH2Q ) CALL CARH2Q
 
-!  - 6.4 -  Impressions
+!  - 6.5 -  Impressions
 
       IF ( LAVOCQ ) THEN
         CALL CAVISO( NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO ,
@@ -316,7 +317,11 @@
 ! il faut faire la mise a jour sur les processeurs qui les possedent.
 ! Reciproquement, les obs que possede mon proc (hormis le halo) ont peut
 ! etre ete touchees par d'autres proc: il faut en faire la mise a jour.
-        IF (LMESSP.AND.(NPROC.GT.1)) CALL CAUPDO(2)
+! De meme, le tableau MUTILW doit etre mis a jour en prenant en compte
+! le nb de fois que les obs de mon halo ont ete utilisees pour mes analyses
+! et en le reportant vers le MUTILW du proc qui possede ces obs.
+
+        IF ( LMESSP .AND. NPROC.GT.1 .AND. LECFIO ) CALL CAUPDO(2)
 
         WRITE(NULOUT,*) '     '
         CALL CAIDGU

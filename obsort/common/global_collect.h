@@ -45,9 +45,15 @@
          integer, intent(inout) :: local_len_v
          GENERIC_TYPE, intent(inout) :: v(dim1_v, len_v)
          END SUBROUTINE GENERIC_SUBNAME2
+#include "init_common.h"
       END INTERFACE
 
       integer error_code
+
+c--   Initialize important parts of OBSORT's  "yomparallel"
+c     if SETUP_OBSORT() haven't been (accidentally?) taken place
+c     However, MPE_INIT() will not be repeated there!
+      call INIT_COMMON(-1,'PARPROC')
 
 c--   To get more accurate timings from the actual worker routine
 c     call barrier first. 
@@ -81,7 +87,6 @@ c--   Worker routine
 ! === END OF INTERFACE BLOCK ===
 
       INTERFACE
-#include "endrun.h"
 #include "optimal_msglen.h"
       END INTERFACE
 

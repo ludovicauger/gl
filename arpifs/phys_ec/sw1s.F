@@ -1,7 +1,8 @@
-      SUBROUTINE SW1S    ( KIDIA, KFDIA, KLON, KLEV , KAER , KNU
-     &  ,  PAER  , PALBD , PALBP, PCG  , PCLD , PCLEAR, PCLDSW
-     &  ,  PDSIG , POMEGA, POZ  , PRMU , PSEC , PTAU  , PUD  
-     &  ,  PFD   , PFU   , PFDC , PFUC                            )
+      SUBROUTINE SW1S
+     & ( KIDIA , KFDIA , KLON , KLEV , KAER , KNU
+     & , PAER  , PALBD , PALBP, PCG  , PCLD , PCLEAR
+     & , PDSIG , POMEGA, POZ  , PRMU , PSEC , PTAU  , PUD  
+     & , PFD   , PFU   , PCD  , PCU                             )
 
 !**** *SW1S* - SHORTWAVE RADIATION, FIRST SPECTRAL INTERVAL
 
@@ -26,9 +27,11 @@
 !     METHOD.
 !     -------
 
-!          1. COMPUTES UPWARD AND DOWNWARD FLUXES CORRESPONDING TO
+!          1. COMPUTES QUANTITIES FOR THE CLEAR-SKY FRACTION OF THE
+!     COLUMN
+!          2. COMPUTES UPWARD AND DOWNWARD FLUXES CORRESPONDING TO
 !     CONTINUUM SCATTERING
-!          2. MULTIPLY BY OZONE TRANSMISSION FUNCTION
+!          3. MULTIPLY BY OZONE TRANSMISSION FUNCTION
 
 !     EXTERNALS.
 !     ----------
@@ -49,36 +52,38 @@
 !     --------------
 !        ORIGINAL : 89-07-14
 !        94-11-15   J.-J. MORCRETTE    DIRECT/DIFFUSE ALBEDO
+!        96-01-15   J.-J. MORCRETTE    SW in nsw SPECTRAL INTERVALS 
 !     ------------------------------------------------------------------
 
 
       USE YOESW    , ONLY : RRAY     ,RSUN
+      USE YOERAD   , ONLY : NSW
 
       IMPLICIT LOGICAL (L)
-
 
 !     ------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-      REAL PAER(KLON,KLEV,5), PALBD(KLON,2)     , PALBP(KLON,2)
-     &  ,  PCG(KLON,2,KLEV)  
-     &  ,  PCLD(KLON,KLEV)  , PCLDSW(KLON,KLEV), PCLEAR(KLON)
+      REAL PAER(KLON,KLEV,5)
+     &  ,  PALBD(KLON,NSW)      , PALBP(KLON,NSW)
+     &  ,  PCG(KLON,NSW,KLEV)   , PCLD(KLON,KLEV) 
+     &  ,  PCLEAR(KLON)
      &  ,  PDSIG(KLON,KLEV)
-     &  ,  POMEGA(KLON,2,KLEV), POZ(KLON,KLEV)
-     &  ,  PRMU(KLON)        , PSEC(KLON)
-     &  ,  PTAU(KLON,2,KLEV), PUD(KLON,5,KLEV+1)
+     &  ,  POMEGA(KLON,NSW,KLEV), POZ(KLON,KLEV)
+     &  ,  PRMU(KLON)           , PSEC(KLON)
+     &  ,  PTAU(KLON,NSW,KLEV)  , PUD(KLON,5,KLEV+1)
 
-      REAL PFD(KLON,KLEV+1),PFU(KLON,KLEV+1)
-      REAL PFDC(KLON,KLEV+1),PFUC(KLON,KLEV+1)
+      REAL PFD(KLON,KLEV+1)     , PFU(KLON,KLEV+1)
+     &  ,  PCD(KLON,KLEV+1)     , PCU(KLON,KLEV+1)
 
 !     ------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
 
-      INTEGER IIND(4)
+      INTEGER IIND(6)
 
       REAL ZCGAZ(KLON,KLEV) 
      &  ,  ZDIFF(KLON)        , ZDIRF(KLON)        
@@ -88,10 +93,10 @@
      &  ,  ZRJ(KLON,6,KLEV+1), ZRJ0(KLON,6,KLEV+1)
      &  ,  ZRK(KLON,6,KLEV+1), ZRK0(KLON,6,KLEV+1)
      &  ,  ZRMUE(KLON,KLEV+1), ZRMU0(KLON,KLEV+1)
-     &  ,  ZR(KLON,4)
+     &  ,  ZR(KLON,6)
      &  ,  ZTAUAZ(KLON,KLEV)
      &  ,  ZTRA1(KLON,KLEV+1), ZTRA2(KLON,KLEV+1)
-     &  ,  ZW(KLON,4)
+     &  ,  ZW(KLON,6)
 
 !     ------------------------------------------------------------------
 
@@ -121,7 +126,8 @@
 !                --------------------------------
 
 
-      CALL SWCLR ( KIDIA , KFDIA , KLON, KLEV, KAER , KNU
+      CALL SWCLR 
+     &  ( KIDIA  , KFDIA , KLON  , KLEV , KAER , KNU
      &  , PAER   , PALBP , PDSIG , ZRAYL, PSEC
      &  , ZCGAZ  , ZPIZAZ, ZRAY1 , ZRAY2, ZREFZ, ZRJ0
      &  , ZRK0   , ZRMU0 , ZTAUAZ, ZTRA1, ZTRA2             )
@@ -131,9 +137,10 @@
 !                -----------------------------
 
 
-      CALL SWR ( KIDIA ,KFDIA ,KLON ,KLEV ,KAER ,KNU
-     &  , PALBD ,PCG   ,PCLD  ,PDSIG ,POMEGA,PSEC ,PTAU
-     &  , ZCGAZ ,ZPIZAZ,ZRAY1 ,ZRAY2 ,ZREFZ ,ZRJ  ,ZRK,ZRMUE
+      CALL SWR 
+     &  ( KIDIA ,KFDIA ,KLON  ,KLEV  , KNU
+     &  , PALBD ,PCG   ,PCLD  ,POMEGA, PSEC , PTAU
+     &  , ZCGAZ ,ZPIZAZ,ZRAY1 ,ZRAY2 , ZREFZ, ZRJ  ,ZRK , ZRMUE
      &  , ZTAUAZ,ZTRA1 ,ZTRA2                                  )
 
 
@@ -144,9 +151,11 @@
 
 
       IIND(1)=1
-      IIND(2)=3
-      IIND(3)=1
-      IIND(4)=3
+      IIND(2)=2
+      IIND(3)=3
+      IIND(4)=1
+      IIND(5)=2
+      IIND(6)=3
 
 
 !*         3.1   DOWNWARD FLUXES
@@ -160,30 +169,34 @@
         ZW(JL,2)=0.
         ZW(JL,3)=0.
         ZW(JL,4)=0.
+        ZW(JL,5)=0.
+        ZW(JL,6)=0.
         PFD(JL,KLEV+1)=((1.-PCLEAR(JL))*ZRJ(JL,JAJ,KLEV+1)
      &   + PCLEAR(JL) *ZRJ0(JL,JAJ,KLEV+1)) * RSUN(KNU)
-        PFDC(JL,KLEV+1) = ZRJ0(JL,JAJ,KLEV+1) * RSUN(KNU)
+        PCD(JL,KLEV+1)= ZRJ0(JL,JAJ,KLEV+1) * RSUN(KNU)
       ENDDO
       DO JK = 1 , KLEV
         IKL = KLEV+1-JK
         DO JL = KIDIA,KFDIA
           ZW(JL,1)=ZW(JL,1)+PUD(JL,1,IKL)/ZRMUE(JL,IKL)
-          ZW(JL,2)=ZW(JL,2)+POZ(JL,  IKL)/ZRMUE(JL,IKL)
-          ZW(JL,3)=ZW(JL,3)+PUD(JL,1,IKL)/ZRMU0(JL,IKL)
-          ZW(JL,4)=ZW(JL,4)+POZ(JL,  IKL)/ZRMU0(JL,IKL)
+          ZW(JL,2)=ZW(JL,2)+PUD(JL,2,IKL)/ZRMUE(JL,IKL)
+          ZW(JL,3)=ZW(JL,3)+POZ(JL,  IKL)/ZRMUE(JL,IKL)
+          ZW(JL,4)=ZW(JL,4)+PUD(JL,1,IKL)/ZRMU0(JL,IKL)
+          ZW(JL,5)=ZW(JL,5)+PUD(JL,2,IKL)/ZRMU0(JL,IKL)
+          ZW(JL,6)=ZW(JL,6)+POZ(JL,  IKL)/ZRMU0(JL,IKL)
         ENDDO
 
-        CALL SWTT1 ( KIDIA, KFDIA, KLON, KNU, 4
+        CALL SWTT1 ( KIDIA, KFDIA, KLON, KNU, 6
      &   , IIND 
      &   , ZW  
      &   , ZR                          )
 
         DO JL = KIDIA,KFDIA
-          ZDIFF(JL) = ZR(JL,1)*ZR(JL,2)*ZRJ(JL,JAJ,IKL)
-          ZDIRF(JL) = ZR(JL,3)*ZR(JL,4)*ZRJ0(JL,JAJ,IKL)
+          ZDIFF(JL) = ZR(JL,1)*ZR(JL,2)*ZR(JL,3)*ZRJ(JL,JAJ,IKL)
+          ZDIRF(JL) = ZR(JL,4)*ZR(JL,5)*ZR(JL,6)*ZRJ0(JL,JAJ,IKL)
           PFD(JL,IKL) = ((1.-PCLEAR(JL)) * ZDIFF(JL)
      &     +PCLEAR(JL)  * ZDIRF(JL)) * RSUN(KNU)
-          PFDC(JL,IKL) = ZDIRF(JL) * RSUN(KNU)
+          PCD(JL,IKL) = ZDIRF(JL) * RSUN(KNU)
         ENDDO
       ENDDO
 
@@ -196,29 +209,31 @@
         PFU(JL,1) = ((1.-PCLEAR(JL))*ZDIFF(JL)*PALBD(JL,KNU)
      &   + PCLEAR(JL) *ZDIRF(JL)*PALBP(JL,KNU))
      &   * RSUN(KNU)
-        PFUC(JL,1) = ZDIRF(JL) * PALBP(JL,KNU) * RSUN(KNU)
+        PCU(JL,1) = ZDIRF(JL) * PALBP(JL,KNU) * RSUN(KNU)
       ENDDO
 
       DO JK = 2 , KLEV+1
         IKM1=JK-1
         DO JL = KIDIA,KFDIA
           ZW(JL,1)=ZW(JL,1)+PUD(JL,1,IKM1)*1.66
-          ZW(JL,2)=ZW(JL,2)+POZ(JL,  IKM1)*1.66
-          ZW(JL,3)=ZW(JL,3)+PUD(JL,1,IKM1)*1.66
-          ZW(JL,4)=ZW(JL,4)+POZ(JL,  IKM1)*1.66
+          ZW(JL,2)=ZW(JL,2)+PUD(JL,2,IKM1)*1.66
+          ZW(JL,3)=ZW(JL,3)+POZ(JL,  IKM1)*1.66
+          ZW(JL,4)=ZW(JL,4)+PUD(JL,1,IKM1)*1.66
+          ZW(JL,5)=ZW(JL,5)+PUD(JL,2,IKM1)*1.66
+          ZW(JL,6)=ZW(JL,6)+POZ(JL,  IKM1)*1.66
         ENDDO
 
-        CALL SWTT1 ( KIDIA, KFDIA, KLON, KNU, 4
+        CALL SWTT1 ( KIDIA, KFDIA, KLON, KNU, 6
      &   , IIND
      &   , ZW  
      &   , ZR                          )
 
         DO JL = KIDIA,KFDIA
-          ZDIFF(JL) = ZR(JL,1)*ZR(JL,2)*ZRK(JL,JAJ,JK)
-          ZDIRF(JL) = ZR(JL,3)*ZR(JL,4)*ZRK0(JL,JAJ,JK)
+          ZDIFF(JL) = ZR(JL,1)*ZR(JL,2)*ZR(JL,3)*ZRK(JL,JAJ,JK)
+          ZDIRF(JL) = ZR(JL,4)*ZR(JL,5)*ZR(JL,6)*ZRK0(JL,JAJ,JK)
           PFU(JL,JK) = ((1.-PCLEAR(JL)) * ZDIFF(JL)
      &     +PCLEAR(JL)  * ZDIRF(JL)) * RSUN(KNU)
-          PFUC(JL,JK) = ZDIRF(JL) * RSUN(KNU)
+          PCU(JL,JK) = ZDIRF(JL) * RSUN(KNU)
         ENDDO
       ENDDO
 

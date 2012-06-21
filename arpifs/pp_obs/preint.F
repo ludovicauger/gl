@@ -2,7 +2,7 @@
      &                  POROG,
      &                  PRESH5,PRESF5,PGEOPH5,PGEOPF5,
      &                  PXP5,PXPD5,PXZ5,PXZD5,PCP5,PRF5,PKAP5,
-     &                  PUF5,PVF5,PTF5,PQF5,
+     &                  PUF5,PVF5,PTF5,PQF5,PO3F5,
      &                  PTSTAR5,PT05,
      &                  PDELP5,PRDELP5,PLNPR5,PALPH5,PRTGR5,
      &                  PRPRE5,PRPP5)
@@ -38,6 +38,7 @@
 !              PVF5    = V VALUES (MODEL) AT OB. POINS
 !              PTF5    = T VALUES (MODEL) AT OB. POINS
 !              PQF5    = Q VALUES (MODEL) AT OB. POINS
+!              PO3F5   = O3 VALUES (MODEL) AT OB. POINS
 !              PTSTAR5 = T*
 !              PT05    = T0
 !              PDELP5  = PRESSURE DIFF. ACROSS LAYERS
@@ -69,10 +70,11 @@
 
 !**   MODIFICATIONS
 !     -------------
-!     EA920622 - Introduce SATEM
-!     EA960207 - Introduce SCATT
-!     L. Isaksen  96-02-20  NFLEV --> NFLEVG
-!     M. Fisher   96-05-16  Fill from GOMU5, etc. if in tangent linear
+!     E.Andersson 92-06-22 : Introduce SATEM
+!     E.Andersson 96-02-07 : Introduce SCATT
+!     L. Isaksen  96-02-20 : NFLEV --> NFLEVG
+!     M. Fisher   96-05-16 : Fill from GOMU5, etc. if in tangent linear
+!     E.Andersson 97-11-14 : GOM-variables more flexible
 
 !     ------------------------------------------------------------------
 
@@ -81,13 +83,18 @@
       USE YOMDIMO  , ONLY : NMXLEN
       USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
       USE YOMDYN   , ONLY : NLOSP
-      USE YOMMVO   , ONLY : GOMU     ,GOMV     ,GOMT     ,GOMQ     ,
-     &            GOMU5    ,GOMV5    ,GOMT5    ,GOMQ5    ,GOSP     ,
-     &            GOSP5    ,GSMT     ,GSMQ     ,GSMT5    ,GSMQ5    ,
-     &            GSSP     ,GSSUL    ,GSSVL    ,GSSP5    ,GSSUL5   ,
-     &            GSSVL5   ,GSCU     ,GSCV     ,GSCT     ,GSCQ     ,
-     &            GSCPS    ,GSCU5    ,GSCV5    ,GSCT5    ,GSCQ5    ,
-     &            GSCPS5
+      USE YOMMVO   , ONLY :
+     &            GOMU     ,GOMV     ,GOMT     ,GOMQ     ,GOMO3    ,
+     &            GOMU5    ,GOMV5    ,GOMT5    ,GOMQ5    ,GOMO35   ,
+     &            GOSP     ,GOSP5    ,
+     &            GSMU     ,GSMV     ,GSMT     ,GSMQ     ,GSMO3    ,
+     &            GSMU5    ,GSMV5    ,GSMT5    ,GSMQ5    ,GSMO35   ,
+     &            GSSP     ,GSSUL    ,GSSVL    ,
+     &            GSSP5    ,GSSUL5   ,GSSVL5   ,
+     &            GSCU     ,GSCV     ,GSCT     ,GSCQ     ,GSCPS    ,
+     &            GSCU5    ,GSCV5    ,GSCT5    ,GSCQ5    ,GSCPS5   ,
+     &            LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,LGOMO3   ,
+     &            LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,LGSMO3
       USE YOMOBA   , ONLY : MAPOMM
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
       USE YOMCTOBS , ONLY : ECOROG
@@ -108,6 +115,7 @@
      & ,PRPRE5  (NMXLEN,  NFLEVG     ),PRPP5   (NMXLEN,  NFLEVG     )
      & ,PUF5    (NMXLEN,0:NFLEVG     ),PVF5    (NMXLEN,0:NFLEVG     )
      & ,PTF5    (NMXLEN,0:NFLEVG     ),PQF5    (NMXLEN,0:NFLEVG     )
+     & ,PO3F5   (NMXLEN,0:NFLEVG     )
      & ,POROG   (NMXLEN              ),PTSTAR5 (NMXLEN              )
      & ,PT05    (NMXLEN              )
 
@@ -119,11 +127,12 @@
 !        1.       PREPARATION OF INTERPOLATION
 !                 ----------------------------
 
+      ILEN     = MLNSET(KSET)
       IOBSTYPE = MOD(MTYPOB(KSET),100)
 
 !*          1.1   FIND OUT RELEVANT ARRAYS FOR EACH OBSERVATION
 
-      DO JOBS = 1,MLNSET(KSET)
+      DO JOBS = 1,ILEN
         IABNOB = MABNOB(JOBS,KSET)
         IPOSM  = MAPOMM(IABNOB)
 
@@ -136,12 +145,8 @@
         IF(IOBSTYPE.EQ.NSATEM) THEN
           IF (LTLINT.AND.LOBSTL) THEN
             PRESH5(JOBS,NFLEVG) = GSSP5(IPOSM)
-            PUF5(JOBS,0) = GSSUL5(IPOSM)
-            PVF5(JOBS,0) = GSSVL5(IPOSM)
           ELSE
             PRESH5(JOBS,NFLEVG) = GSSP(IPOSM)
-            PUF5(JOBS,0) = GSSUL(IPOSM)
-            PVF5(JOBS,0) = GSSVL(IPOSM)
           ENDIF
         ELSEIF(IOBSTYPE.EQ.NSCATT) THEN
           IF (LTLINT.AND.LOBSTL) THEN
@@ -165,18 +170,28 @@
 !*          1.1.3 FILL OUT THE AD HOC ARRAYS WITH THE MODEL VALUES FOR
 !                 U, V, T AND Q
 
-      DO JOBS = 1,MLNSET(KSET)
+      DO JOBS = 1,ILEN
         IABNOB = MABNOB(JOBS,KSET)
         IPOSM  = MAPOMM(IABNOB)
 
         IF(IOBSTYPE.EQ.NSATEM) THEN
           DO JLEV = 1,NFLEVG
             IF (LTLINT.AND.LOBSTL) THEN
-              PTF5(JOBS,JLEV) = GSMT5(JLEV,IPOSM)
-              PQF5(JOBS,JLEV) = GSMQ5(JLEV,IPOSM)
+              IF(LGSMU) PUF5(JOBS,JLEV) = GSMU5(JLEV,IPOSM)
+              IF(LGSMV) PVF5(JOBS,JLEV) = GSMV5(JLEV,IPOSM)
+              IF(LGSMT) PTF5(JOBS,JLEV) = GSMT5(JLEV,IPOSM)
+              IF(LGSMQ) PQF5(JOBS,JLEV) = GSMQ5(JLEV,IPOSM)
+              IF(LGSMO3) PO3F5(JOBS,JLEV) = GSMO35(JLEV,IPOSM)
+              IF(.NOT.LGSMU) PUF5(JOBS,JLEV) = GSSUL5(IPOSM)
+              IF(.NOT.LGSMV) PVF5(JOBS,JLEV) = GSSVL5(IPOSM)
             ELSE
-              PTF5(JOBS,JLEV) = GSMT(JLEV,IPOSM)
-              PQF5(JOBS,JLEV) = GSMQ(JLEV,IPOSM)
+              IF(LGSMU) PUF5(JOBS,JLEV) = GSMU(JLEV,IPOSM)
+              IF(LGSMV) PVF5(JOBS,JLEV) = GSMV(JLEV,IPOSM)
+              IF(LGSMT) PTF5(JOBS,JLEV) = GSMT(JLEV,IPOSM)
+              IF(LGSMQ) PQF5(JOBS,JLEV) = GSMQ(JLEV,IPOSM)
+              IF(LGSMO3) PO3F5(JOBS,JLEV) = GSMO3(JLEV,IPOSM)
+              IF(.NOT.LGSMU) PUF5(JOBS,JLEV) = GSSUL(IPOSM)
+              IF(.NOT.LGSMV) PVF5(JOBS,JLEV) = GSSVL(IPOSM)
             ENDIF
           ENDDO
         ELSEIF(IOBSTYPE.EQ.NSCATT) THEN
@@ -196,15 +211,17 @@
         ELSE
           DO JLEV = 1,NFLEVG
             IF (LTLINT.AND.LOBSTL) THEN
-              PUF5(JOBS,JLEV) = GOMU5(JLEV,IPOSM)
-              PVF5(JOBS,JLEV) = GOMV5(JLEV,IPOSM)
-              PTF5(JOBS,JLEV) = GOMT5(JLEV,IPOSM)
-              PQF5(JOBS,JLEV) = GOMQ5(JLEV,IPOSM)
+              IF(LGOMU) PUF5(JOBS,JLEV) = GOMU5(JLEV,IPOSM)
+              IF(LGOMV) PVF5(JOBS,JLEV) = GOMV5(JLEV,IPOSM)
+              IF(LGOMT) PTF5(JOBS,JLEV) = GOMT5(JLEV,IPOSM)
+              IF(LGOMQ) PQF5(JOBS,JLEV) = GOMQ5(JLEV,IPOSM)
+              IF(LGOMO3) PO3F5(JOBS,JLEV) = GOMO35(JLEV,IPOSM)
             ELSE
-              PUF5(JOBS,JLEV) = GOMU(JLEV,IPOSM)
-              PVF5(JOBS,JLEV) = GOMV(JLEV,IPOSM)
-              PTF5(JOBS,JLEV) = GOMT(JLEV,IPOSM)
-              PQF5(JOBS,JLEV) = GOMQ(JLEV,IPOSM)
+              IF(LGOMU) PUF5(JOBS,JLEV) = GOMU(JLEV,IPOSM)
+              IF(LGOMV) PVF5(JOBS,JLEV) = GOMV(JLEV,IPOSM)
+              IF(LGOMT) PTF5(JOBS,JLEV) = GOMT(JLEV,IPOSM)
+              IF(LGOMQ) PQF5(JOBS,JLEV) = GOMQ(JLEV,IPOSM)
+              IF(LGOMO3) PO3F5(JOBS,JLEV) = GOMO3(JLEV,IPOSM)
             ENDIF
           ENDDO
         ENDIF
@@ -212,11 +229,11 @@
 
 !*          1.2   COMPUTATION OF HALF LEVEL PRESSURES
 
-      CALL GPPREH(NMXLEN,1,MLNSET(KSET),NFLEVG,VAH,VBH,PRESH5)
+      CALL GPPREH(NMXLEN,1,ILEN,NFLEVG,VAH,VBH,PRESH5)
 
 !*          1.3   SOME OTHER PREPARATIONS FOR INTERPOLATION
 
-      CALL GPXYB(NMXLEN,1,MLNSET(KSET),NFLEVG,
+      CALL GPXYB(NMXLEN,1,ILEN,NFLEVG,
      &           VDELB,VC,
      &           PRESH5,
      &           PDELP5,PRDELP5,PLNPR5,PALPH5,PRTGR5,
@@ -224,7 +241,7 @@
 
 !*          1.4   COMPUTATION OF HALF AND FULL LEVEL PRESSURES
 
-      CALL GPPREF(NMXLEN,1,MLNSET(KSET),NFLEVG,VAH,VBH
+      CALL GPPREF(NMXLEN,1,ILEN,NFLEVG,VAH,VBH
      &          ,PALPH5,PRESH5,PRESF5)
 
 !*          1.5   COMPUTION OF THE GEOPOTENTIALS ON THE MODEL LEVELS
@@ -233,19 +250,19 @@
 
       ZQI(:,:)=0.
       ZQL(:,:)=0.
-      CALL GPRCP(NMXLEN,1,MLNSET(KSET),NFLEVG,
+      CALL GPRCP(NMXLEN,1,ILEN,NFLEVG,
      &           PQF5(1,1),ZQI,ZQL,
      &           PCP5,PRF5,PKAP5)
 
 !*          1.5.2  GEOP. CALCULATION
 
-      DO JOBS=1,MLNSET(KSET)
+      DO JOBS=1,ILEN
         DO JLEV=0,NFLEVG-1
           PGEOPH5(JOBS,JLEV )=0.
         ENDDO
         PGEOPH5(JOBS,NFLEVG)=POROG(JOBS)
       ENDDO
-      CALL GPGEO(NMXLEN,1,MLNSET(KSET),NFLEVG,
+      CALL GPGEO(NMXLEN,1,ILEN,NFLEVG,
      &           PGEOPH5,PGEOPF5,
      &           PTF5(1,1),PRF5,PLNPR5,PALPH5)
 
@@ -253,19 +270,19 @@
 
 !*          1.6.1 VERTICAL INTERPOLATIONS IN P
 
-      CALL PPINIT (NMXLEN,1,MLNSET(KSET),NFLEVG,
+      CALL PPINIT (NMXLEN,1,ILEN,NFLEVG,
      &             PRESH5,PRESF5,
      &             PXP5,PXPD5)
 
 !*          1.6.2 VERTICAL INTERPOLATIONS IN Z
 
-      CALL PPINITZ(NMXLEN,1,MLNSET(KSET),NFLEVG,
+      CALL PPINITZ(NMXLEN,1,ILEN,NFLEVG,
      &             PGEOPH5,PGEOPF5,
      &             PXZ5,PXZD5)
 
 !*          1.7   COMPUTE T* AND T0
 
-      CALL CTSTAR(NMXLEN,1,MLNSET(KSET),
+      CALL CTSTAR(NMXLEN,1,ILEN,
      &            PTF5(1,NFLEVG-1),PRESH5(1,NFLEVG),PRESF5(1,NFLEVG-1),
      &            POROG,
      &            PTSTAR5,PT05)

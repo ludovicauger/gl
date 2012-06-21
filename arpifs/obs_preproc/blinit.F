@@ -34,6 +34,7 @@
 
 !     96/10/15  H. JARVINEN: INTRODUCE TOVS INTO DATA SELECTION
 !     97/06/16  S. SAARINEN: SET NMDI, GET ANALYSIS+COMPILE DATE & TIMES
+!     97/12/19  M. ROHN    : INTRODUCE 3 QUALITY INDICATOR FOR SATOB AMV
 !     ------------------------------------------------------------------
 
 
@@ -53,7 +54,7 @@
 
 !*          1.1   NUMBER OF HEADER AND BODY VARIABLES IN THE INTERFACE
 
-      NBHEAD = 17
+      NBHEAD = 20
       NBBODY =  9
       NBDATA = NBHEAD + NBBODY
 
@@ -78,15 +79,18 @@
       CLDATA_NAME( 9) = 'STALT'    ! station altitude
       CLDATA_NAME(10) = 'SCAN_POS' ! scan position
       CLDATA_NAME(11) = 'RETR_TYP' ! retrieval type
+      CLDATA_NAME(12) = 'QI_1'     ! quality indicator 1
+      CLDATA_NAME(13) = 'QI_2'     ! quality indicator 2
+      CLDATA_NAME(14) = 'QI_3'     ! quality indicator 3
 
 !*             1.3.2   RELATED TO MODEL FIELDS
 
-      CLDATA_NAME(12) = 'MODORO'  ! model orography
-      CLDATA_NAME(13) = 'LSMASK'  ! land-sea mask (integer)
-      CLDATA_NAME(14) = 'RLSMASK' ! land-sea mask (real)
-      CLDATA_NAME(15) = 'MODPS'   ! model surface pressure
-      CLDATA_NAME(16) = 'MODTS'   ! model surface temperature
-      CLDATA_NAME(17) = 'MODT2M'  ! model 2 metre temperature
+      CLDATA_NAME(15) = 'MODORO'  ! model orography
+      CLDATA_NAME(16) = 'LSMASK'  ! land-sea mask (integer)
+      CLDATA_NAME(17) = 'RLSMASK' ! land-sea mask (real)
+      CLDATA_NAME(18) = 'MODPS'   ! model surface pressure
+      CLDATA_NAME(19) = 'MODTS'   ! model surface temperature
+      CLDATA_NAME(20) = 'MODT2M'  ! model 2 metre temperature
 
 !*             1.3.3   RELATED TO OBSERVATION BODY ENTRY
 

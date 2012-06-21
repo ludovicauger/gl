@@ -1,6 +1,7 @@
       MODULE YOMLAP
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*    Constants related to the Laplace space

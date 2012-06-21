@@ -1,10 +1,10 @@
       SUBROUTINE FPSURF(KORR2,KAFPB,KST,KEND,PWSTD,PWLSM,KL0,
      &                  KFPROMA,KFPB,PBUF,KFPCLI,
-     &                  PFISI,PFISO,PLSMO,PDTSGDZ,PCSTO,PAUX)
+     &                  PFISO,PLSMO,PDTSGDZ,PCSTO,PAUX)
 
 
       USE PTRFPB2  , ONLY : NFPVT0   ,MATS0    ,MAHS0    ,MATSI    ,
-     &            MASDO    ,MADOU    ,MADOV    ,MAACT
+     &            MASDO    ,MADOU    ,MADOV    ,MAACT    ,MAFIS
 
 #ifdef DOC
 
@@ -31,7 +31,7 @@
 !        EXPLICIT ARGUMENTS
 !        --------------------
 !        Variables KORR2,KFPB,KFPCLI,PDTSGDZ are DM-global.
-!        Variables KAFPB,KST,KEND,PWSTD,PWLSM,KL0,KFPROMA,PBUF,PFISI,PFISO,
+!        Variables KAFPB,KST,KEND,PWSTD,PWLSM,KL0,KFPROMA,PBUF,PFISO,
 !          PLSMO,PCSTO,PAUX are DM-local.
 
 !        INPUT:
@@ -49,7 +49,6 @@
 !                  KFPB is necessary equal to 1 if distributed memory.
 !         PBUF   : buffer which contain the fields to interpolate.
 !         KFPCLI : level usage of external climatology.
-!         PFISI  : interpolated input surface geopotential.
 !         PFISO  : output surface geopotential.
 !         PLSMO  : output land-sea mask.
 !         PDTSGDZ: (1./g)*(dT/dz).
@@ -86,6 +85,7 @@
 !        ORIGINAL : 94-04-08
 !        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
 !        Modified : 97-07-29 Cristina Madeira (ZSCAL layout)
+!        Modified : 98-03-18 R. El Khatib (Interpolated orography MAFIS)
 !     ------------------------------------------------------------------
 #endif
 
@@ -98,7 +98,7 @@
       REAL,INTENT(IN) :: PWSTD(KFPROMA,12)
       REAL,INTENT(IN) :: PWLSM(KFPROMA,12)
       REAL,INTENT(IN) :: PBUF(KAFPB*NFPVT0*KFPB)
-      REAL,INTENT(IN) :: PFISI(KFPROMA),PFISO(KFPROMA),PLSMO(KFPROMA)
+      REAL,INTENT(IN) :: PFISO(KFPROMA),PLSMO(KFPROMA)
       REAL,INTENT(IN) :: PCSTO(KFPROMA)
 
       REAL,INTENT(OUT) :: PAUX(KFPROMA,NFPVT0)
@@ -106,6 +106,18 @@
 !     LOCAL:
       REAL ZMSDO2(KFPROMA),ZPSDO2(KFPROMA),ZDT(KFPROMA),ZSCAL(KFPROMA)
       REAL ZMIN(KFPROMA), ZMAX(KFPROMA), ZDUM(KFPROMA)
+
+!     ------------------------------------------------------------------
+
+!*       0. INTERPOLATED SURFACE GEOPOTENTIAL
+!           ---------------------------------
+
+      IF (MAFIS.GT.0) THEN
+        IADD=KAFPB*(MAFIS-1)
+        CALL FPINT12(MAFIS,IADD,KAFPB,KST,KEND,PAUX,PWSTD,PBUF,KL0,
+     &   NFPVT0,KFPROMA,NFPVT0,KFPB,
+     &   .FALSE.,0,KORR2,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
+      ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -123,9 +135,13 @@
      &     ZDUM,ZDUM)
         ELSEIF (KFPCLI.EQ.1) THEN
 !              Interpolate Ts then correct from altitude
-          DO JI=KST,KEND
-            ZDT(JI)=PDTSGDZ*(PFISO(JI)-PFISI(JI))
-          ENDDO
+          IF (MAFIS.GT.0) THEN
+            DO JI=KST,KEND
+              ZDT(JI)=PDTSGDZ*(PFISO(JI)-PAUX(JI,MAFIS))
+            ENDDO
+          ELSE
+            CALL ABOR1('FPSURF ERROR ON MAFIS : ABOR1 CALLED')
+          ENDIF
           CALL FPINT12(MATS0,IADD,KAFPB,KST,KEND,PAUX,PWLSM,PBUF,
      &     KL0,NFPVT0,KFPROMA,NFPVT0,KFPB,
      &     .TRUE.,0,KORR2,ZDT,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,

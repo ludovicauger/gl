@@ -27,7 +27,7 @@
      &            LQMT     ,LQMHT    ,LQMP     ,LQMHP    ,LQMQ     ,
      &            LQMHQ    ,LQMV     ,LQMHV    ,LQMPD    ,LQMHPD   ,
      &            LQMVD    ,LQMHVD   ,L2TLAW   ,L2TLAT   ,LEVGO    ,
-     &            L2TLFF   ,LHVSV    ,LAVTRA
+     &            L2TLFF   ,LHVSV 
       USE YOMCST   , ONLY : RG       ,RD
       USE YOMNMIA  , ONLY : LCONMO
 

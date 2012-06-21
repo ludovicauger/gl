@@ -29,24 +29,25 @@
 !      Output:
 !        PZZP(KFLEV,KSPEC2) linear balance results
 
-!     Method.
+!    Method.
 !     -------
 !       Solve statistical balance equation in spectral space
 !       to convert vorticity into geopotential(P) and divergence.
 !            (total = balanced + unbalanced )
 !         The balance leads from correlation space :
-!            (total Vor, unbal Div, unbal T/ps)
+!            (total Vor, unbal Div, unbal T/ps, unbal O3)
 !         To model space :
-!            (total Vor, total Div, total T/ps)
+!            (total Vor, total Div, total T/ps, total O3)
 !         In 2 steps :
-
+ 
 !       (1)     [P]tot = [A].[Vor]tot  (A=tridiag matrix for each m)
 !                                      (Pt=total mass)
-
+ 
 !       (2)  [T,ps]tot = [T,ps]unbal + [B].[P]tot + [C].[Div]unbal
 !            [Div]tot  = [Div]unbal  + [D].[P]tot
-
-!               (B,C,D=full vertical matrices for each n)
+!            [O3]tot   = [O3]unbal   + [E].[P]tot
+ 
+!               (B,C,D,E=full vertical matrices for each n)
 
 !          Adjoint of Step 1.  Step 2 is adjointed in BALVERT2
 
@@ -87,7 +88,7 @@
             PVOR(1:KFLEV,INM1+2)=PVOR(1:KFLEV,INM1+2)
      &                           +PFACT1(INM1)*PZZP(1:KFLEV,INM1)
 !           PVOR(1:KFLEV,INM2-2)=PVOR(1:KFLEV,INM2-2)
-!    1                           +PFACT2(INM2)*PZZP(1:KFLEV,INM2)
+!    &                           +PFACT2(INM2)*PZZP(1:KFLEV,INM2)
           ENDIF
 !                                  central lines of tridiagonal matrix
           IF (JM+1<=KSMAX-1) THEN

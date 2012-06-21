@@ -1,6 +1,7 @@
       MODULE YOETHF
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*     *YOETHF* DERIVED CONSTANTS SPECIFIC TO ECMWF THERMODYNAMICS
@@ -22,7 +23,9 @@
       REAL RALFDCP 
       REAL RTWAT 
       REAL RTBER 
+      REAL RTBERCU 
       REAL RTICE 
+      REAL RTICECU 
 
 !     J.-J. MORCRETTE                   91/07/14  ADAPTED TO I.F.S.
 
@@ -40,7 +43,9 @@
 !     *RALSDCP* REAL      *RLSTT/RCPD
 !     *RALFDCP* REAL      *RLMLT/RCPD
 !     *RTWAT*   REAL      *RTWAT=RTT
-!     *RTBER*   REAL      *RTBER=RTT-5.
-!     *RTICE*   REAL      *RTICE=RTT-23.
+!     *RTBER*   REAL      *RTBER=RTT-0.05
+!     *RTBERCU  REAL      *RTBERCU=RTT-5.0
+!     *RTICE*   REAL      *RTICE=RTT-0.1
+!     *RTICECU* REAL      *RTICECU=RTT-23.0
 !       ----------------------------------------------------------------
       END MODULE YOETHF

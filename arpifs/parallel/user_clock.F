@@ -1,27 +1,73 @@
-      REAL FUNCTION USER_CLOCK()
-      INTEGER    :: IFIRST=0
-      SAVE ZUSER_REF
+      SUBROUTINE USER_CLOCK(PELAPSED_TIME,PELAPSED_TIME_SINCE,
+     &                      PVECTOR_CP,PTOTAL_CP)
 
-!   Returns system clock converted to micro-seconds
+!**** *USER_CLOCK* - interface to system dependent timer routines
 
-!PORT        CALL SYSTEM_CLOCK(ICOUNT,ICOUNT_RATE,ICOUNT_MAX)
-!PORT        IF(ICOUNT.NE.HUGE(0)) THEN
-!PORT          ZUSER      = FLOAT(ICOUNT) * 1.E6 / FLOAT(ICOUNT_RATE)
-!PORT        ELSE
-!PORT          ZUSER = 0.0
-!PORT        ENDIF    
-!PORT        IF(IFIRST.EQ.0) then
-!PORT          IFIRST=1
-!PORT          ZUSER_REF=ZUSER
-!PORT          ZUSER=0.0
-!PORT        ELSE
-!PORT          ZUSER=ZUSER-ZUSER_REF
-!PORT        ENDIF
+!     Purpose.
+!     --------
+!        Returns elapsed and CP from the start of execution.
+!        Elapsed time is made relative to the first call to USER_CLOCK.
 
-      ZUSER=TIMEF()
-      USER_CLOCK=ZUSER
+!**   Interface.
+!     ----------
+!        ZTIME=USER_CLOCK(PELAPSED_TIME,PELAPSED_TIME_SINCE,
+!                         PVECTOR_CP,PTOTAL_CP)
+
+!        Explicit arguments: (All are optional arguments)
+!                           PELAPSED_TIME=wall clock time (seconds)
+!                           PELAPSED_TIME_SINCE=wall clock time (seconds)
+!                             change from input value of this parameter
+!                           PVECTOR_CP=CP vector time  (seconds)
+!                           PTOTAL_CP=total CP time   (seconds)
+
+!     Author.
+!     -------
+!        D.Dent      *ECMWF*
+
+!     External References:
+!     -------------------
+!
+!        TIMEF,CPTIME
+!
+!     Modifications.
+!     --------------
+!        Original  : 97-09-25
+!     ----------------------------------------------------------
+
+      IMPLICIT NONE
+      REAL,INTENT(OUT) :: PELAPSED_TIME,PVECTOR_CP,PTOTAL_CP
+      REAL,INTENT(INOUT) :: PELAPSED_TIME_SINCE
+      OPTIONAL            PELAPSED_TIME,PELAPSED_TIME_SINCE
+      OPTIONAL            PVECTOR_CP,PTOTAL_CP
+      REAL      :: ZVECTOR_CP,ZTOTAL_CP,ZWALL
+      REAL,EXTERNAL :: TIMEF
+
+! === END OF INTERFACE BLOCK ===
+
+      IF(PRESENT(PELAPSED_TIME)
+     &        .OR. PRESENT(PELAPSED_TIME_SINCE)) THEN
+
+        ZWALL=TIMEF()
+C             TIMEF returns milliseconds since first call to TIMEF
+        IF(PRESENT(PELAPSED_TIME)) THEN
+          PELAPSED_TIME=ZWALL*1.0E-3
+        ENDIF
+        IF(PRESENT(PELAPSED_TIME_SINCE)) THEN
+          PELAPSED_TIME_SINCE=ZWALL*1.0E-3 - PELAPSED_TIME_SINCE
+        ENDIF
+      ENDIF
+
+      IF( PRESENT(PVECTOR_CP) .OR. PRESENT(PTOTAL_CP) ) THEN
+        CALL CPTIME(ZVECTOR_CP,ZTOTAL_CP)
+      ENDIF
+      IF( PRESENT(PVECTOR_CP) ) THEN
+        PVECTOR_CP=ZVECTOR_CP
+      ENDIF
+      IF( PRESENT(PTOTAL_CP) ) THEN
+        PTOTAL_CP=ZTOTAL_CP
+      ENDIF
 
       RETURN
-      END
+      END SUBROUTINE USER_CLOCK
 
 

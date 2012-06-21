@@ -1,0 +1,309 @@
+      PROGRAM TSTRAD
+C     *************************************************************
+C
+C     TEST PROGRAM FOR RTTOV SUITE.           FOR UNICOS.
+C          RTTOV VERSION 2
+C     J.R.EYRE       14/08/92
+C
+#include "cparam.h"
+COPY RTSTOR
+C
+      REAL PROF(67,JPPF)
+      REAL PANGL(JPPF),PANGS(JPPF)
+      REAL PRAD(JPCHPF),PTB(JPCHPF)
+      REAL DPROF(67,JPPF),DPROF1(67,JPPF)
+      REAL DPRAD(JPCHPF),DPTB(JPCHPF),DPTB1(JPCHPF)
+      INTEGER KSURF(JPPF)
+      INTEGER KCHAN(JPCHPF),KPROF(JPCHPF)
+      INTEGER KIDSAT(2)
+C
+      REAL XKB(67,JPCH),XKTBB(67,JPCH),RBASE(JPCH),TBASE(JPCH)
+      REAL FACPRF(67),FACCHN(JPCH),PINC(67),PBASE(67),PRFX(67)
+      REAL ABUF(67)       ! 67 HERE IS COINCIDENTAL
+      INTEGER ICHAN(JPCH),IXK(67,JPCH)
+C
+      DATA ICHAN/1,2,3,4,5,6,7,8,10,11,12,13,14,15,
+     *22,23,24,25,26,27,7*0/
+C     DATA NCHAN/20/,NLEV/67/,NPROF/50/
+      DATA NCHAN/20/,NLEV/67/,NPROF/1/   !!!
+      DATA KIDSAT/11,12/,KNSAT/2/
+C
+      DATA DPTB/JPCHPF*0./
+      DATA FACPRF/40*10000.,15*1000.,10000.,1000.,10000.,
+     *10000.,10000.,10000.,100.,5*100/
+C     DATA PINC/40*1.,15*0.01,1.,0.01,1.,10.,10.,10.,0.1,-0.1,4*1./
+      DATA PINC/40*-1.,15*-0.01,-1.,-0.01,-1.,-10.,-10.,
+     *          -10.,-0.1,0.1,4*-1./
+C     DATA PINC/40*0.,-0.01,14*0.,3*0.,0.,8*0./         !Q300
+C     DATA PINC/40*0.,15*0.,3*0.,10.,8*0./             !PS
+      DATA FACCHN/11*1.,4*100.,4*1.,4*0./
+      DATA IUA/1/,IOOUT/6/
+C    **************************************************************
+C     OPEN (IOOUT,FILE='.STE.RTVEC.OUTPUT_DATA')   ! NOS/VE
+C
+      ISAT=12                        !!!  SATELLITE ID
+C
+      DO 1 I=1,KNSAT
+           IF (ISAT.EQ.KIDSAT(I)) THEN
+                KSAT=I
+                GOTO 5
+           ENDIF
+ 1    CONTINUE
+      WRITE (IOOUT,*) 'ISAT NOT ALLOWED'
+      STOP
+C
+ 5    CONTINUE
+      CALL RTTVI(IERR,KIDSAT,KNSAT)
+      IF (IERR.NE.0) THEN
+           WRITE (IOOUT,*) 'RTTVI: IERR =',IERR
+           STOP
+      ENDIF
+C
+      KNPF=NPROF
+      KLENPF=NLEV
+      KNCHPF=0
+      DO 4 J=1,NPROF
+           PANGL(J)=0.           !!!
+           PANGS(J)=0.
+           KSURF(J)=1
+           DO 2 JCH=1,NCHAN
+                KNCHPF=KNCHPF+1
+                KCHAN(KNCHPF)=ICHAN(JCH)
+                KPROF(KNCHPF)=J
+ 2         CONTINUE
+ 4    CONTINUE
+C
+C     OPEN FILES CONTAINING INPUT/OUTPUT DATA
+      OPEN (IUA,ACCESS='DIRECT',RECL=67*8)    ! UNICOS
+C     OPEN (IUA,ACCESS='DIRECT',RECL=67,      ! NOS/VE
+C    *      FILE='.STE.DATA.NESDISPROF_DA')
+C
+C     READ IN PROFILE FROM UNIT 1
+      IRA=1203                      !!!
+      READ (IUA,REC=IRA) ABUF
+      DO 10 I=1,40
+           PRFX(I)=ABUF(I)
+10    CONTINUE
+      DO 12 I=1,15
+           PRFX(I+40)=ALOG(ABUF(I+40+5))
+12    CONTINUE
+      PRFX(56)=PRFX(40)                  !!!
+      PRFX(57)=PRFX(55)
+      PRFX(58)=PRFX(56)
+      PRFX(59)=1020.                    !!!
+      PRFX(60)=347.
+      PRFX(61)=780.
+      PRFX(62)=0.0                       !!!
+      PRFX(63)=1.0                       !!!
+      PRFX(64)=1.0
+      PRFX(65)=120.7
+      PRFX(66)=1.18
+      PRFX(67)=0.
+C
+      DO 20 JN=1,NPROF
+           DO 18 J=1,NLEV
+                PROF(J,JN)=PRFX(J)
+18         CONTINUE
+20    CONTINUE
+C     PROF(62,2)=1.
+C
+      WRITE(IOOUT,*)'INPUT PROFILE'
+      WRITE(IOOUT,222)PRFX
+      WRITE(IOOUT,*)' '
+C
+      WRITE(IOOUT,*)'CHANNELS PROCESSED:'
+      WRITE(IOOUT,111) (ICHAN(J),J=1,NCHAN)
+      WRITE(IOOUT,*)' '
+C
+C     PERFORM RADIATIVE TRANSFER CALCULATIONS
+      CALL RTTOV(PROF,KNPF,KLENPF,PANGL,PANGS,KSURF,
+     *KCHAN,KPROF,KNCHPF,PRAD,PTB,KSAT)
+C
+C     OUTPUT RESULTS
+      DO 70 JN=1,NPROF
+      JOFF=NCHAN*(JN-1)
+      WRITE(IOOUT,*)'CALCULATED BRIGHTNESS TEMPERATURES    SAT =',ISAT
+      WRITE(IOOUT,222) (PTB(J+JOFF),J=1,NCHAN)
+C     WRITE(IOOUT,222) (TBCL(J+JOFF),J=1,NCHAN)
+      WRITE(IOOUT,*)' '
+      WRITE(IOOUT,*)'CALCULATED RADIANCES    SAT =',ISAT
+      WRITE(IOOUT,222) (PRAD(J+JOFF),J=1,NCHAN)
+C     WRITE(IOOUT,222) (RADCL(J+JOFF),J=1,NCHAN)
+      WRITE (IOOUT,*)' '
+70    CONTINUE
+C
+C          IF (ISAT.EQ.10) STOP     ! TEMPORARY BODGE
+C     WRITE (IOOUT,*)'K-MATRIX: FAST.       SAT = ',ISAT
+C     DO 51 J=1,NCHAN
+C        DO 51 I=1,NLEV
+C           IXK(I,J)=NINT(XK(I,J)*FACPRF(I)*FACCHN(J))
+C51   CONTINUE
+C     WRITE (IOOUT,333) (I,(IXK(I,J),J=1,NCHAN),I=1,NLEV)
+C     WRITE (IOOUT,*)' '
+C     DO 52 J=1,NCHAN
+C        DO 52 I=1,NLEV
+C           IXK(I,J)=NINT(XKTB(I,J)*FACPRF(I)*FACCHN(J))
+C52   CONTINUE
+C     WRITE (IOOUT,333) (I,(IXK(I,J),J=1,NCHAN),I=1,NLEV)
+C     WRITE (IOOUT,*)' '
+C
+111   FORMAT(23I3)
+222   FORMAT(1X,10F8.2)
+333   FORMAT(1X,I2,20I5)
+C
+C
+C          ADJOINT
+      DO 85 II=1,NCHAN
+          DO 86 I=1,NCHAN
+              DPTB(I)=0.
+86        CONTINUE
+          DPTB(II)=1.
+          CALL RTTOVAD(DPROF,PROF,KNPF,KLENPF,PANGL,PANGS,KSURF,
+     *KCHAN,KPROF,KNCHPF,
+     *DPRAD,DPTB,2,KSAT)
+          DO 87 J=1,NLEV
+              XKTBB(J,II)=DPROF(J,1)
+87        CONTINUE
+85    CONTINUE
+C          ... AND PRINT IT.
+      WRITE (IOOUT,*)' '
+      WRITE (IOOUT,*)'K-MATRIX: ADJOINT.    SAT = ',ISAT
+      DO 88 J=1,NCHAN
+         DO 88 I=1,NLEV
+            IXK(I,J)=NINT(XKTBB(I,J)*FACPRF(I))
+ 88   CONTINUE
+      WRITE (IOOUT,*)' '
+C
+C
+C          TANGENT LINEAR
+      DO 80 II=1,NLEV
+          DO 81 I=1,NLEV
+              DPROF(I,1)=0.
+81        CONTINUE
+          DPROF(II,1)=PINC(II)
+          CALL RTTOVTL(DPROF,PROF,KNPF,KLENPF,PANGL,PANGS,KSURF,
+     *KCHAN,KPROF,KNCHPF,
+     *DPRAD,DPTB,KSAT)
+          DO 82 J=1,NCHAN
+              IF (PINC(II).EQ.0.) THEN
+                  XKTBB(II,J)=0.
+              ELSE
+                  XKTBB(II,J)=DPTB(J)/PINC(II)
+              ENDIF
+82        CONTINUE
+80    CONTINUE
+C          ... AND PRINT IT.
+      WRITE (IOOUT,*)' '
+      WRITE (IOOUT,*)'K-MATRIX: TANGENT LINEAR.    SAT = ',ISAT
+      DO 83 J=1,NCHAN
+         DO 83 I=1,NLEV
+            IXK(I,J)=NINT(XKTBB(I,J)*FACPRF(I))
+ 83   CONTINUE
+      WRITE (IOOUT,*)' '
+      WRITE (IOOUT,333) (I,(IXK(I,J),J=1,NCHAN),I=1,NLEV)
+C
+C
+C          CHECK CONSISTENCY OF ADJOINT AND TL
+      DO 71 I=1,NCHAN
+71         DPTB(I)=1.
+          CALL RTTOVAD(DPROF1,PROF,KNPF,KLENPF,PANGL,PANGS,KSURF,
+     *KCHAN,KPROF,KNCHPF,
+     *DPRAD,DPTB,2,KSAT)
+      DO 72 I=1,NLEV
+72         DPROF(I,1)=PINC(I)
+          CALL RTTOVTL(DPROF,PROF,KNPF,KLENPF,PANGL,PANGS,KSURF,
+     *KCHAN,KPROF,KNCHPF,
+     *DPRAD,DPTB1,KSAT)
+      SUMR=0.
+      DO 73 I=1,NCHAN
+73         SUMR=SUMR+DPTB(I)*DPTB1(I)
+      SUMP=0.
+      DO 74 I=1,NLEV
+74         SUMP=SUMP+DPROF(I,1)*DPROF1(I,1)
+      WRITE (IOOUT,75) SUMR,SUMP
+75    FORMAT (/1X,'SUMR = ',E20.10,' ;   SUMP = ',E20.10)
+C
+C
+C          CALCULATE BRUTE FORCE K-MATRIX
+      DO 55 I=1,NLEV
+          PBASE(I)=PROF(I,1)
+55    CONTINUE
+      DO 56 J=1,NCHAN
+          RBASE(J)=PRAD(J)
+          TBASE(J)=PTB(J)
+56    CONTINUE
+      DO 90 II=1,NLEV
+          DO 60 I=1,NLEV
+              PROF(I,1)=PBASE(I)
+60        CONTINUE
+          PROF(II,1)=PROF(II,1)+PINC(II)
+          CALL RTTOV(PROF,KNPF,KLENPF,PANGL,PANGS,KSURF,
+     *KCHAN,KPROF,KNCHPF,PRAD,PTB,KSAT)
+          DO 65 J=1,NCHAN
+              IF (PINC(II).EQ.0.) THEN
+                  XKTBB(II,J)=0.
+              ELSE
+C                 XKB(II,J)=(PRAD(J)-RBASE(J))/PINC(II)
+                  XKTBB(II,J)=(PTB(J)-TBASE(J))/PINC(II)
+              ENDIF
+65        CONTINUE
+90    CONTINUE
+C          ... AND PRINT IT.
+      WRITE (IOOUT,*)' '
+      WRITE (IOOUT,*)'K-MATRIX: BRUTE FORCE.       SAT = ',ISAT
+C     DO 91 J=1,NCHAN
+C        DO 91 I=1,NLEV
+C           IXK(I,J)=NINT(XKB(I,J)*FACPRF(I)*FACCHN(J))
+C91   CONTINUE
+C     WRITE (IOOUT,333) (I,(IXK(I,J),J=1,NCHAN),I=1,NLEV)
+      DO 92 J=1,NCHAN
+         DO 92 I=1,NLEV
+            IXK(I,J)=NINT(XKTBB(I,J)*FACPRF(I))
+ 92   CONTINUE
+      WRITE (IOOUT,*)' '
+      WRITE (IOOUT,333) (I,(IXK(I,J),J=1,NCHAN),I=1,NLEV)
+C
+C
+C          CHECK CONSISTENCT BETWEEN TL AND BRUTE FORCE
+      SUMRR=0.
+      DO 141 I=1,NCHAN
+141       SUMRR=SUMRR+DPTB1(I)
+      WRITE (IOOUT,149) SUMRR
+149   FORMAT (/1X,'TL:    ',E20.10)
+C
+      DO 144 II=1,15
+      FAC=10.**(II-1)
+      DO 142 I=1,NLEV
+142       PROF(I,1)=PBASE(I)+PINC(I)/FAC
+      CALL RTTOV(PROF,KNPF,KLENPF,PANGL,PANGS,KSURF,
+     *KCHAN,KPROF,KNCHPF,PRAD,PTB,KSAT)
+      SUMR=0.
+      DO 143 J=1,NCHAN
+143       SUMR=SUMR+(PTB(J)-TBASE(J))
+      SUMR=SUMR*FAC
+      DIFFR=SUMR/SUMRR
+      WRITE (IOOUT,148) SUMR,DIFFR,II
+148   FORMAT (1X,'BRUTE FORCE:   ',2E20.10,I10)
+144   CONTINUE
+C
+C          CALCULATE DIFFERENCE
+C     WRITE (IOOUT,*)' '
+C     WRITE (IOOUT,*)'DIFFERENCE'
+C     DO 95 J=1,NCHAN
+C        DO 95 I=1,NLEV
+C           IXK(I,J)=NINT((XKB(I,J)-XK(I,J))*FACPRF(I)*FACCHN(J))
+C95   CONTINUE
+C     WRITE (IOOUT,333) (I,(IXK(I,J),J=1,NCHAN),I=1,NLEV)
+C     WRITE (IOOUT,*)' '
+C     DO 96 J=1,NCHAN
+C        DO 96 I=1,NLEV
+C           IXK(I,J)=NINT((XKTBB(I,J)-XKTB(I,J))*FACPRF(I))
+C96   CONTINUE
+C     WRITE (IOOUT,333) (I,(IXK(I,J),J=1,NCHAN),I=1,NLEV)
+C
+      STOP
+      END
+
+
+
+

@@ -18,7 +18,6 @@
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMCT3   , ONLY : NSTEP
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-      USE YOMGC    , ONLY : GM
       USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
      &            CFNBS    ,CFNFGI   ,CFNANI
       USE YOMDYN   , ONLY : SITLAF   ,SIDPHI   ,NLOSP    ,TSTEP
@@ -26,7 +25,6 @@
       USE YOMINI   , ONLY : LBIAS
       USE YEMLAP   , ONLY : NESM0
       USE YEMOP    , ONLY : CEFNLSH
-      USE YEMSP    , ONLY : SPUB     ,SPVB
       USE YEMDYN   , ONLY : TEFRCL
 
 #ifdef DOC
@@ -120,6 +118,8 @@
 !        Modified 97-12-12 J.N. Thepaut : do not overwrite the frame of the guess
 !                                         with the one from FULLPOS files.
 !        Modified 98-01-12 P.Le Moigne : test of consistency of the date.
+!        98-03-17: R. EL KHATIB : SPREORD
+!        98-04-01: R. EL KHATIB : EUVGEOVD
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -151,16 +151,15 @@
       CHARACTER*16 CLPAS
       CHARACTER CLFNISH*19, CLFNISH1*19
       REAL ZPRFO3(0:NFLEVG),ZPRESI(0:NFLEVG),ZRDELP(NFLEVG)
+      REAL ZSPUB(NFLSUR), ZSPVB(NFLSUR)
       INTEGER ,ALLOCATABLE ::  ILONG(:)
       INTEGER I2NLOP(NDGL),I2NOZP(NDGL)
-
-      CHARACTER*1 CCONF
 
 #include "fcttim.h"
 
       INTERFACE
 #include "suspecadm.h"
-#include "espuvvd.h"
+#include "euvgeovd.h"
       END INTERFACE
 
 !      -----------------------------------------------------------
@@ -176,8 +175,6 @@
 
 !*       1.    INITIALIZE SPECTRAL FIELDS FROM *FA* FILE.
 !              ------------------------------------------
-
-      CCONF='A'
 
 !*       1.1   OPEN FILE.
 
@@ -452,7 +449,7 @@
               PSPOR(NSPINDX(J))=ZSPEC(J)
             ENDDO
           ELSE
-            CALL SPREORD(1,ZSPEC,PSPOR)
+            CALL SPREORD(1,ZSPEC,PSPOR,.TRUE.)
           ENDIF
         ENDIF
 
@@ -471,7 +468,7 @@
               ENDDO
             ENDIF  
           ELSE
-            CALL SPREORD(1,ZSPEC,PSPSP)
+            CALL SPREORD(1,ZSPEC,PSPSP,.TRUE.)
           ENDIF
 
 !     CHANGE SURFACE PRESSURE VARIABLE TO BE CONSISTANT WITH NLOSP
@@ -599,14 +596,14 @@
 
               CALL FACILE(IREP,IUNTIN,'S',JLEV,'FONC.COURANT',ZSPEC,
      &         .TRUE.)
-              CALL SPREORD(1,ZSPEC,ZSPECTMP)
+              CALL SPREORD(1,ZSPEC,ZSPECTMP,.TRUE.)
               DO JSP=1,NSPEC2
                 PSPVOR(JLEV,JSP) = ZSPECTMP(JSP)*RLAPDI(NVALUE(JSP))
               ENDDO
 
               CALL FACILE(IREP,IUNTIN,'S',JLEV,'POT.VITESSE',
      &         ZSPEC,.TRUE.)
-              CALL SPREORD(1,ZSPEC,ZSPECTMP)
+              CALL SPREORD(1,ZSPEC,ZSPECTMP,.TRUE.)
               DO JSP=1,NSPEC2
                 PSPDIV(JLEV,JSP) = ZSPECTMP(JSP)*RLAPDI(NVALUE(JSP))
               ENDDO
@@ -684,69 +681,16 @@
 
           IF (LELAM) THEN
 
-!     3.2 * Passage au vent sur plan projete
-
-            CALL ESPEREESM(NFLSUR,NFLEV,ZSPU,ZUVR)
-            DO JGL = 1, NDGL
-              DO JLON = 1, NLOEN(JGL)
-                DO JLEV = 1, NFLEV
-                  ZUVR(JLON+NSTAGP(JGL),JLEV)=ZUVR(JLON+NSTAGP(JGL),
-     &             JLEV)
-     &             /GM(JLON+NSTAGP(JGL))
-                ENDDO
-              ENDDO
-            ENDDO
-            CALL EREESPESM(NFLSUR,NFLEV,ZSPU,ZUVR)
+            WRITE (NULOUT,*) 
+     &       ' SUSPECASM : U.GEO,V.GEO --> VOR,DIV + MEAN U,V '
+            CALL EUVGEOVD(NFLSUR,NFLEVG,PSPVOR,PSPDIV,PSPUB,PSPVB,
+     &       ZSPU,ZSPV)
             IF (LLREADBL) THEN
-              CALL ESPEREESM(NFLSUR,NFLEV,ZSPUBL,ZUVR)
-              DO JGL=1,NDGL
-                DO JLON=1,NLOEN(JGL)
-                  DO JLEV=1,NFLEV
-                    ZUVR(JLON+NSTAGP(JGL),JLEV)=ZUVR(JLON+NSTAGP(JGL),
-     &               JLEV)
-     &               /GM(JLON+NSTAGP(JGL))
-                  ENDDO
-                ENDDO
-              ENDDO
-              CALL EREESPESM(NFLSUR,NFLEV,ZSPUBL,ZUVR)    
-            ENDIF  
-
-            CALL ESPEREESM(NFLSUR,NFLEV,ZSPV,ZUVR)
-            DO JGL = 1, NDGL
-              DO JLON = 1, NLOEN(JGL)
-                DO JLEV = 1, NFLEV
-                  ZUVR(JLON+NSTAGP(JGL),JLEV)=ZUVR(JLON+NSTAGP(JGL),
-     &             JLEV)
-     &             /GM(JLON+NSTAGP(JGL))
-                ENDDO
-              ENDDO
-            ENDDO
-            CALL EREESPESM(NFLSUR,NFLEV,ZSPV,ZUVR)
-            IF (LLREADBL) THEN
-              DO JGL = 1, NDGL
-                DO JLON = 1, NLOEN(JGL)
-                  DO JLEV = 1, NFLEV
-                    ZUVR(JLON+NSTAGP(JGL),JLEV)=ZUVR(JLON+NSTAGP(JGL),
-     &               JLEV)
-     &               /GM(JLON+NSTAGP(JGL))
-                  ENDDO
-                ENDDO
-              ENDDO
-              CALL EREESPESM(NFLSUR,NFLEV,ZSPVBL,ZUVR)     
+              CALL EUVGEOVD(NFLSUR,NFLEVG,ZSPVORBL,ZSPDIVBL,ZSPUB,
+     &         ZSPVB,ZSPUBL,ZSPVBL)
             ENDIF
 
-
-            WRITE (NULOUT,*) ' ** PASSAGE A up, vp SUESPEC '
-
-!*    4.1 Transformation of U and V in mean U and mean V and VORT and DIV
-
-            CALL ESPUVVD(CCONF,NFLSUR,NFLEV,PSPVOR,PSPDIV,ZSPU,ZSPV)
-
-            PSPUB=SPUB
-            PSPVB=SPVB
             IF (LLREADBL) THEN
-              CALL ESPUVVD(CCONF,NFLSUR,NFLEV,ZSPVORBL,
-     &         ZSPDIVBL,ZSPUBL,ZSPVBL)
               WRITE(NULOUT,*) 'VORT AND DIV ARE BLENDED'
               CALL EBLEND(NFLSUR,NFLEV,PSPVOR,ZSPVORBL)
               CALL EBLEND(NFLSUR,NFLEV,PSPDIV,ZSPDIVBL)

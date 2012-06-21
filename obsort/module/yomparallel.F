@@ -5,11 +5,12 @@
 c..   Belongs to OBSORT
 c     (Sami Saarinen 22/9/1997)
 
+      logical :: init_parproc = .FALSE.
+
       integer myproc
       integer myprocA
       integer myprocB
       integer nproc
-      integer vnproc   ! Virtual no. of procs 26/9/97 by Mr. O.B.Sort
       integer communicator
       integer COLLECT_NODE
       integer NPROCA

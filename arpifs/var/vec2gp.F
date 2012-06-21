@@ -122,7 +122,7 @@
       endif
 
       call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
-     &             NLENANEB,NSTAANEB(ipct)+(kstglo-1)*NOANEF,
+     &             NLENANEB,NSTAANEB(ipct),kstglo,
      &             LIOANE,istc,iendc,NPCKFANE,NEXPBANE,zane)
 
 !--- calculate linearized geopotential
@@ -157,7 +157,7 @@
 !--- write buffer
 
       call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
-     &             NLENANEB,NSTAANEB(ipct)+(kstglo-1)*NOANEF,
+     &             NLENANEB,NSTAANEB(ipct),kstglo,
      &             LIOANE,istc,iendc,NPCKFANE,NEXPBANE,zane)
 
       return

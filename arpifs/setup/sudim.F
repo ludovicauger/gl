@@ -29,12 +29,12 @@
      &            NLED5    ,NLTD1N   ,NFPPYX   ,NFPPYE   ,NRLEVX   ,
      &            NRLATX   ,NDIMDHU  ,NUMP     ,NPROMNH  ,LVOR     ,
      &            LGRAQ    ,LADER    ,LUVDER   ,LGPUA    ,LGPQ     ,
-     &            LGPL     ,LGPI     ,LGPA     ,LGPO3    ,LSPT     ,
-     &            LSPQ     ,LSPL     ,LSPI     ,LSPA     ,LGPQIN   ,
-     &            LCLDPIN  ,NFPXLEV  ,NFPGT1   ,NFPAUXB  ,NFPSPA   ,
-     &            NFPSPD   ,NFPSPB   ,NFPGT0B  ,NFPPHYB  ,NFPDYNB  ,
-     &            NFPAVEC  ,NFPBVEC  ,NFPASCA  ,NFPBSCA  ,NFPLEI   ,
-     &            NFPLED
+     &            LGPO3    ,LGPL     ,LGPI     ,LGPA     ,LSPT     ,
+     &            LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA     ,
+     &            LGPQIN   ,LCLDPIN  ,NFPXLEV  ,NFPGT1   ,NFPAUXB  ,
+     &            NFPSPA   ,NFPSPD   ,NFPSPB   ,NFPGT0B  ,NFPPHYB  ,
+     &            NFPDYNB  ,NFPAVEC  ,NFPBVEC  ,NFPASCA  ,NFPBSCA  ,
+     &            NFPLEI   ,NFPLED
       USE YOMDGC5  , ONLY : NG52C
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
       USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,NOPGMR   ,
@@ -57,7 +57,7 @@
      &            NVCLIS   ,NTOZ2D   ,NTOZ3D   ,NTSSG    ,NTVG     ,
      &            NLOA     ,NLOE     ,NCHAC    ,NCHIN    ,NSIRA    ,
      &            NPH0     ,NPH5     ,NPH9     ,NPHS     ,NVCAN
-      USE YOMVAR   , ONLY : LJC
+      USE YOMVAR   , ONLY : LJC      ,LAVCGL   ,LADVSIGA
       USE YOMSENS  , ONLY : LOROCTV
       USE YOMMCC   , ONLY : N923     ,LMCC01   ,LMCC02   ,LMCC03   ,
      &            LMCC04   ,LMCCEC   ,LMCCIEC  ,LMCC11   ,LMCC12   ,
@@ -83,6 +83,11 @@
       USE YOMNUD   , ONLY : NFNUDG   ,LNUDG    ,LNUDRM   ,LNUDSD   ,
      &            LNUDSM   ,LNUDST
       USE YOMSIMPHL, ONLY : LSIMPH
+      USE YOMMVO   , ONLY :
+     &            LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,
+     &            LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC   ,
+     &            LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,
+     &            LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC
 
 #ifdef DOC
 
@@ -212,6 +217,11 @@
 !          - Spectral transforms for transmission coefficients.
 !      Modified by G. Hello : 97-08 dimensioning for conf 801 MF.
 !      Modified by J. Bidlot    : 97-06-12 implement wave fields
+!      Modified by E.Andersson  : 97-11-17 Flexible GOM arrays.
+!      Modified by E.Holm       : 98-01-08 Include spectral ozone switch 
+!                                          for data assimilation
+!      Modified by C. Temperton : 98-01-19 2TL SL scheme for SWE.
+!      Modified by C. Temperton : 98-03-04 Fix for TL/AD of SWE.
 !      Modified by C. Madeira, A. Dziedzic : 97-07-23 ISBA Fields in FULL-POS
 !      Modified by E. Bazile    : 97-11-18 Soil freezing (LFGEL)
 !      Modified by M. Janiskova : 97-11-14 dimensioning NVCLIN for conf.131 MF
@@ -333,17 +343,38 @@
 
       LSPT = .TRUE.
       LSPQ = .TRUE.
+      LSPO3= .FALSE.
       LSPL = .FALSE.
       LSPI = .FALSE.
       LSPA = .FALSE.
       LGPQ = .FALSE.
+      LGPO3= .FALSE.
       LGPL = .FALSE.
       LGPI = .FALSE.
       LGPA = .FALSE.
-      LGPO3= .FALSE.
 
       LGPQIN = .FALSE.
       LCLDPIN= .FALSE.
+
+!   Flexible GOM-variables. Conventional data. Defaults.
+      LGOMU=.TRUE.
+      LGOMV=.TRUE.
+      LGOMT=.TRUE.
+      LGOMQ=.TRUE.
+      LGOMO3=.FALSE.
+      LGOMCLW=.FALSE.
+      LGOMCIW=.FALSE.
+      LGOMCC=.FALSE.
+
+!   Flexible GOM-variables. TOVS/SATEM data. Defaults.
+      LGSMU=.FALSE.
+      LGSMV=.FALSE.
+      LGSMT=.TRUE.
+      LGSMQ=.TRUE.
+      LGSMO3=.FALSE.
+      LGSMCLW=.FALSE.
+      LGSMCIW=.FALSE.
+      LGSMCC=.FALSE.
 
       LLCON= LCONMO .OR. LCOIMP .OR. LCOTYGR .OR. LCOTYDB .OR. LCOTYTD
       LLNMI= LNMIRQ .OR. LNPROJ .OR. LLCON .OR.
@@ -353,6 +384,7 @@
 !        1.1.2 Modify default values according to LECMWF
 
       IF (LECMWF) THEN
+        NPROMA=2047
         IF(NARGS.GT.0.OR.LFPART2) THEN
           IF (LFPART2) THEN
             NSMAX=NFPMAX(1)
@@ -370,16 +402,17 @@
             NDGUX=NULIM(6)
           ENDIF
         ENDIF
-        IF (NCONF.EQ.1.OR.NCONF.EQ.601.OR.NCONF.EQ.801) THEN
+        IF(ANY(SPREAD(NCONF,1,3).EQ.(/1,601,801/))) THEN
           LSPQ = .FALSE.
+          LSPO3= .FALSE.
           LSPL = .FALSE.
           LSPI = .FALSE.
           LSPA = .FALSE.
           LGPQ = .TRUE.
+          LGPO3= .FALSE.
           LGPL = .TRUE.
           LGPI = .TRUE.
           LGPA = .TRUE.
-          LGPO3= .FALSE.
           LGPQIN = .TRUE.
           LCLDPIN= .TRUE.
           NCSV=2
@@ -397,7 +430,7 @@
           NVRADF=3
           NCRADF=NFLEV+1
           NVDIAG=42
-        ELSEIF (NCONF.EQ.101.OR.NCONF.EQ.131.OR.NCONF.EQ.151) THEN
+        ELSEIF (ANY(SPREAD(NCONF,1,3).EQ.(/101,131,151/))) THEN
           NCSV=2
           NCSS=4
           NVCLIN=3
@@ -406,6 +439,10 @@
             NVRADF=3
             NCRADF=NFLEVG+1
             NVDIAG=42
+          ENDIF
+          IF((NCONF.EQ.131.OR.NCONF.EQ.151) .AND.
+     &       LAVCGL .AND. LADVSIGA) THEN
+            NFPASS=1
           ENDIF
         ELSEIF (NCONF.EQ.926) THEN
           NVSF=8
@@ -437,7 +474,7 @@
           NCMAX = NUCMAX
           NPMAX = NUSMAX
           ZEPS=1.E-12
-          IF ((NCONF.EQ.1).OR.(NCONF.EQ.940).OR.(NCONF.EQ.801)) THEN
+          IF (ANY(SPREAD(NCONF,1,3).EQ.(/1,801,940/))) THEN
             IF (ABS(USTRET-1.).LE.ZEPS) THEN
               NCMAX = NUSMAX
               NUCMAX = NUSMAX
@@ -459,7 +496,7 @@
             ENDIF
             NFLEVG = 1
             NUFLEV = 1
-          ELSEIF (NCONF.EQ.951.OR.NCONF.EQ.952.OR.NCONF.EQ.953) THEN
+          ELSEIF(ANY(SPREAD(NCONF,1,3).EQ.(/951,952,953/))) THEN
             NCMAX = NUSMAX
             NUCMAX = NUSMAX
           ENDIF
@@ -471,8 +508,7 @@
             NDGUX=NULIM(6)
           ENDIF
         ENDIF
-        IF (NCONF.EQ.1.OR.NCONF/100.EQ.2.OR.NCONF.EQ.940
-     &                                  .OR.NCONF.EQ.801) THEN
+        IF(ANY(SPREAD(NCONF,1,4).EQ.(/1,2,801,940/))) THEN
           NVCLIN=3
           NVSF=8
           IF (NEINI.EQ.1 .OR. NEINI.EQ.3) THEN
@@ -507,7 +543,7 @@
         ELSEIF (NCONF.EQ.911.OR.NCONF.EQ.912) THEN
           NFLEVG = 1
           NXMAX=1
-        ELSEIF (NCONF.EQ.951.OR.NCONF.EQ.952.OR.NCONF.EQ.953) THEN
+        ELSEIF(ANY(SPREAD(NCONF,1,3).EQ.(/951,952,953/))) THEN
           NXMAX=1
         ENDIF
         IF (.NOT.LFPART2) THEN
@@ -520,13 +556,13 @@
           ELSEIF (LCANARI) THEN
             NVCLIX=6
           ENDIF
-          IF (LSOLV.AND.NCONF.NE.923) THEN 
-            NVCLIV=7
-            NVRS=3
-            IF (LSNV) THEN
-              NVSF=10
-              NVSG=3
-            ENDIF
+        ENDIF
+        IF (LSOLV.AND.NCONF.NE.923) THEN 
+          NVCLIV=7
+          NVRS=3
+          IF (LSNV) THEN
+            NVSF=10
+            NVSG=3
           ENDIF
         ENDIF
       ENDIF
@@ -569,27 +605,27 @@
       IF (NARGS.NE.0.OR.LFPART2) THEN
         IF (NSMAX.NE.NUSMAX) THEN
           NSMAX=NUSMAX
-          WRITE(NULERR,*) 'NSMAX   OVERWRITTEN BY COMMAND LINE'
+          WRITE(NULOUT,*) 'NSMAX   OVERWRITTEN BY COMMAND LINE'
         ENDIF
         IF (NDGL.NE.NUDGL) THEN
           NDGL=NUDGL
-          WRITE(NULERR,*) 'NDGL   OVERWRITTEN BY COMMAND LINE'
+          WRITE(NULOUT,*) 'NDGL   OVERWRITTEN BY COMMAND LINE'
         ENDIF
         IF (NDLON.NE.NUDLON) THEN
           NDLON=NUDLON
-          WRITE(NULERR,*) 'NDLON   OVERWRITTEN BY COMMAND LINE'
+          WRITE(NULOUT,*) 'NDLON   OVERWRITTEN BY COMMAND LINE'
         ENDIF
         IF (NFLEVG.NE.NUFLEV) THEN
           NFLEVG=NUFLEV
-          WRITE(NULERR,*) 'NFLEVG   OVERWRITTEN BY COMMAND LINE'
+          WRITE(NULOUT,*) 'NFLEVG   OVERWRITTEN BY COMMAND LINE'
         ENDIF
         IF (NCMAX.NE.NUCMAX) THEN
           NCMAX=NUCMAX
-          WRITE(NULERR,*) 'NCMAX   OVERWRITTEN BY COMMAND LINE'
+          WRITE(NULOUT,*) 'NCMAX   OVERWRITTEN BY COMMAND LINE'
         ENDIF
         IF (NTMAX.NE.NUTMAX) THEN
           NTMAX=NUTMAX
-          WRITE(NULERR,*) 'NTMAX   OVERWRITTEN BY COMMAND LINE'
+          WRITE(NULOUT,*) 'NTMAX   OVERWRITTEN BY COMMAND LINE'
         ENDIF
 
 !        ALADIN SETTINGS
@@ -597,23 +633,23 @@
         IF (LELAM) THEN
           IF (NMSMAX.NE.NUSTTYP) THEN
             NMSMAX=NUSTTYP
-            WRITE(NULERR,*) 'NMSMAX   OVERWRITTEN BY COMMAND LINE'
+            WRITE(NULOUT,*) 'NMSMAX   OVERWRITTEN BY COMMAND LINE'
           ENDIF
           IF (NDLUN.NE.NULIM(3)) THEN
             NDLUN=NULIM(3)
-            WRITE(NULERR,*) 'NDLUN   OVERWRITTEN BY COMMAND LINE'
+            WRITE(NULOUT,*) 'NDLUN   OVERWRITTEN BY COMMAND LINE'
           ENDIF
           IF (NDLUX.NE.NULIM(4)) THEN
             NDLUX=NULIM(4)
-            WRITE(NULERR,*) 'NDLUX   OVERWRITTEN BY COMMAND LINE'
+            WRITE(NULOUT,*) 'NDLUX   OVERWRITTEN BY COMMAND LINE'
           ENDIF
           IF (NDGUN.NE.NULIM(5)) THEN
             NDGUN=NULIM(5)
-            WRITE(NULERR,*) 'NDGUN   OVERWRITTEN BY COMMAND LINE'
+            WRITE(NULOUT,*) 'NDGUN   OVERWRITTEN BY COMMAND LINE'
           ENDIF
           IF (NDGUX.NE.NULIM(6)) THEN
             NDGUX=NULIM(6)
-            WRITE(NULERR,*) 'NDGUX   OVERWRITTEN BY COMMAND LINE'
+            WRITE(NULOUT,*) 'NDGUX   OVERWRITTEN BY COMMAND LINE'
           ENDIF
         ENDIF
       ENDIF
@@ -623,14 +659,8 @@
 !*       1.3 ADAPT DIMENSIONS TO THE CONFIGURATION.
 
       WRITE(UNIT=NULOUT,FMT='('' SUDIM PRINTOUTS'',//)')
-      IF (    NCONF.EQ.1
-     &    .OR.NCONF.EQ.101.OR.NCONF.EQ.131.OR.NCONF.EQ.151
-     &    .OR.NCONF.EQ.301.OR.NCONF.EQ.351.OR.NCONF.EQ.401
-     &    .OR.NCONF.EQ.501.OR.NCONF.EQ.601
-     &    .OR.NCONF.EQ.701.OR.NCONF.EQ.801
-     &    .OR.NCONF.EQ.901.OR.NCONF.EQ.902.OR.NCONF.EQ.903
-     &    .OR.NCONF.EQ.940
-     &    .OR.NCONF.EQ.951.OR.NCONF.EQ.952.OR.NCONF.EQ.953) THEN
+      IF(ANY(SPREAD(NCONF,1,18).EQ.(/1,101,131,151,301,351,401,
+     & 501,601,701,801,901,902,903,940,951,952,953/))) THEN
         NFD2D =1
         IF(LRUBC) THEN
           NFD2D = 2
@@ -690,22 +720,12 @@
         ELSE
           NFPPYE = 0
         ENDIF
-      ELSEIF (NCONF.EQ.121.OR.NCONF.EQ.122.OR.NCONF.EQ.123
-     &    .OR.NCONF.EQ.201.OR.NCONF.EQ.202.OR.NCONF.EQ.203
-     &    .OR.NCONF.EQ.321.OR.NCONF.EQ.322.OR.NCONF.EQ.323
-     &    .OR.NCONF.EQ.421.OR.NCONF.EQ.422.OR.NCONF.EQ.423
-     &    .OR.NCONF.EQ.521.OR.NCONF.EQ.522.OR.NCONF.EQ.523
-     &    .OR.NCONF.EQ.621.OR.NCONF.EQ.622.OR.NCONF.EQ.623
-     &    .OR.NCONF.EQ.821
-     &    .OR.NCONF.EQ.921.OR.NCONF.EQ.922
-     &                                    ) THEN
-        IF (NCONF.EQ.121.OR.NCONF.EQ.122.OR.NCONF.EQ.123
-     &   .OR.NCONF.EQ.201.OR.NCONF.EQ.202.OR.NCONF.EQ.203
-     &   .OR.NCONF.EQ.321.OR.NCONF.EQ.322.OR.NCONF.EQ.323
-     &   .OR.NCONF.EQ.421.OR.NCONF.EQ.422.OR.NCONF.EQ.423
-     &   .OR.NCONF.EQ.521.OR.NCONF.EQ.522.OR.NCONF.EQ.523
-     &   .OR.NCONF.EQ.621.OR.NCONF.EQ.622.OR.NCONF.EQ.623
-     &   .OR.NCONF.EQ.821                 ) THEN
+      ELSEIF(ANY(SPREAD(NCONF,1,21).EQ.
+     &   (/121,122,123,201,202,203,321,322,323,421,422,423,
+     &     521,522,523,621,622,623,821,921,922/))) THEN
+        IF(ANY(SPREAD(NCONF,1,19).EQ.
+     &   (/121,122,123,201,202,203,321,322,323,421,422,423,
+     &     521,522,523,621,622,623,821/))) THEN
           NVSF=0
           NVCLIP=0
           NVCLIN=0
@@ -737,14 +757,15 @@
         NRLEVX=1
         LSPT = .FALSE.
         LSPQ = .FALSE.
+        LSPO3= .FALSE.
         LSPL = .FALSE.
         LSPI = .FALSE.
         LSPA = .FALSE.
         LGPQ = .FALSE.
+        LGPO3= .FALSE.
         LGPL = .FALSE.
         LGPI = .FALSE.
         LGPA = .FALSE.
-        LGPO3= .FALSE.
         NFPASS=0
         NFD2D =1
         NFC2D = 1
@@ -752,7 +773,7 @@
         LVOR=.TRUE.
         LADER=.TRUE.
         LUVDER=.TRUE.
-      ELSEIF (NCONF.EQ.911.OR.NCONF.EQ.912.OR.NCONF.EQ.900) THEN
+      ELSEIF(ANY(SPREAD(NCONF,1,3).EQ.(/900,911,912/))) THEN
         NPH0=0
         NPH5=0
         NPH9=0
@@ -763,14 +784,15 @@
         NDLON =1
         LSPT = .FALSE.
         LSPQ = .FALSE.
+        LSPO3= .FALSE.
         LSPL = .FALSE.
         LSPI = .FALSE.
         LSPA = .FALSE.
         LGPQ = .FALSE.
+        LGPO3= .FALSE.
         LGPL = .FALSE.
         LGPI = .FALSE.
         LGPA = .FALSE.
-        LGPO3= .FALSE.
         NFPASS=0
         NFD2D =0
         NFC2D =0
@@ -802,14 +824,15 @@
         NPHS=0
         LSPT = .FALSE.
         LSPQ = .FALSE.
+        LSPO3= .FALSE.
         LSPL = .FALSE.
         LSPI = .FALSE.
         LSPA = .FALSE.
         LGPQ = .FALSE.
+        LGPO3= .FALSE.
         LGPL = .FALSE.
         LGPI = .FALSE.
         LGPA = .FALSE.
-        LGPO3= .FALSE.
         NFPASS=0
         NFD2D =0
         NFC2D =0
@@ -830,18 +853,19 @@
         IWIND=0
         LSPT = .FALSE.
         LSPQ = .FALSE.
+        LSPO3= .FALSE.
         LSPL = .FALSE.
         LSPI = .FALSE.
         LSPA = .FALSE.
         LGPQ = .FALSE.
+        LGPO3= .FALSE.
         LGPL = .FALSE.
         LGPI = .FALSE.
         LGPA = .FALSE.
-        LGPO3= .FALSE.
         NFPASS=0
         NFPPYE=0
       ELSE
-        WRITE(UNIT=NULOUT,FMT='('' CONFIGURATION NOT EXPECTED'')')
+        WRITE(UNIT=NULERR,FMT='('' CONFIGURATION NOT EXPECTED'')')
         CALL ABOR1('SUDIM')
       ENDIF
 
@@ -873,20 +897,18 @@
 !     TESTS OF CONSISTENCY BETWEEN YOMPHY AND YOMDPHY
 
       IF (LMESSP.AND.NTSSG.EQ.1) THEN
-        CALL ABOR1('SUDIM: NTSSG.EQ.1 IS NOT',
-     &             ' IMPLEMENTED FOR MESSAGE PASSING')
+        CALL ABOR1(
+     &   'SUDIM: NTSSG.EQ.1 IS NOT IMPLEMENTED FOR MESSAGE PASSING')
       ENDIF
       IF (LOZONE) THEN
         IF (NVCLIS*(NTOZ2D+NTOZ3D).LT.4) THEN
-          WRITE(NULOUT,FMT='('' LOZONE INCONSISTENT WITH YOMDPHY '')')
-          CALL ABOR1('SUDIM: ABOR1 CALLED')
+          CALL ABOR1('SUDIM: LOZONE INCONSISTENT WITH YOMDPHY ')
         ENDIF
       ENDIF
       IF (.NOT.LECMWF .AND. (NCONF.EQ.1.OR.NCONF.EQ.801) 
      &    .AND. (LMPHYS.AND.LNEBT.AND.LNEBCO)
-     &    .AND. (NVCLIN.LT.3)) THEN   
-        WRITE(NULOUT,FMT='('' LNEBCO INCONSISTENT WITH YOMDPHY '')')
-        CALL ABOR1('SUDIM: ABOR1 CALLED')
+     &    .AND. (NVCLIN.LT.3)) THEN
+        CALL ABOR1('SUDIM: LNEBCO INCONSISTENT WITH YOMDPHY')
       ENDIF
       IF (.NOT.LECMWF .AND. (NCONF.EQ.1.OR.NCONF.EQ.801) 
      &    .AND. (LMPHYS.AND.LNEBR.AND.LNEBCO)
@@ -901,55 +923,45 @@
         CALL ABOR1('SUDIM: ABOR1 CALLED')
       ENDIF
       IF (LMPHYS.AND.(LNEBN.AND.(LNEBT.OR.LNEBCO.OR.LGWDC))) THEN
-        WRITE(NULOUT,
+        WRITE(NULERR,
      &   FMT='('' LNEBN INCONSISTENT WITH OTHER CLOUDINESS SCHEMES '')')
-        WRITE(NULOUT,*) 'LNEBN=',LNEBN,' LNEBCO=',LNEBCO
-     &                 ,' LNEBT=',LNEBT,' LGWDC=',LGWDC
+        WRITE(NULERR,*) 'LNEBN=',LNEBN,' LNEBCO='
         CALL ABOR1('SUDIM: ABOR1 CALLED')
       ENDIF
       IF (LSOLV.AND.NCONF.NE.923) THEN
         IF ( NVCLIV.LT.7.OR.NCSS.LT.1.OR.NVSO.LT.2.OR.NVRS.LT.3 ) THEN
-          WRITE(NULOUT,FMT='('' LSOLV INCONSISTENT WITH YOMDPHY '')')
-          CALL ABOR1('SUDIM: ABOR1 CALLED')
+          CALL ABOR1('SUDIM: LSOLV INCONSISTENT WITH YOMDPHY ')
         ENDIF
         IF( LFGEL.AND.(NVSO.LT.3)) THEN
-          WRITE(NULOUT,FMT='('' LFGEL INCONSISTENT WITH YOMDPHY '')')
-          CALL ABOR1('SUDIM: ABOR1 CALLED')
+          CALL ABOR1('SUDIM: LFGEL INCONSISTENT WITH YOMDPHY ')
         ENDIF
         IF (LSNV) THEN
           IF (NVSG.LT.3.OR.NVSF.LT.10) THEN
-            WRITE(NULOUT,FMT='('' LSNV INCONSISTENT WITH YOMDPHY '')')
-            CALL ABOR1('SUDIM: ABOR1 CALLED')
+            CALL ABOR1('SUDIM: LSNV INCONSISTENT WITH YOMDPHY ')
           ENDIF
           IF(.NOT.LSOLV .OR. .NOT.LNEIGE ) THEN
-            WRITE(NULOUT,
-     &            FMT='('' LSNV INCONSISTENT WITH LSOLV OR LNEIGE '')')
-            CALL ABOR1('SUDIM: ABOR1 CALLED')
+            CALL ABOR1('SUDIM: LSNV INCONSISTENT WITH LSOLV OR LNEIGE')
           ENDIF
         ENDIF
       ENDIF
       IF (NTSSG.GT.0.AND..NOT.LMCC01)THEN
-        WRITE(NULOUT,FMT='('' NTSSG MUST BE 0 '',
-     &                     ''IF UPDCLISM IS NOT CALLED '')')
-        CALL ABOR1('SUDIM: ABOR1 CALLED')
+        CALL ABOR1('SUDIM: NTSSG MUST BE 0 IF UPDCLISM IS NOT CALLED')
       ENDIF
 
 !     TESTS OF CONSISTENCY IN SETTINGS FOR OZONE (ECMWF)
 
       IF (LEO3CH.AND..NOT.LGPO3) THEN
-        WRITE(NULOUT,FMT='('' CHEMISTRY CALLED '',
-     &                     '' BUT O3 NOT ADVECTED!'')')
-        CALL ABOR1('SUDIM: ABOR1 CALLED')
+        CALL ABOR1('SUDIM:CHEMISTRY CALLED BUT O3 NOT ADVECTED') 
       ENDIF
       IF (LEO3CH) THEN
         IF (NVCLIS*(NTOZ2D+NTOZ3D).LT.7) THEN
-          WRITE(NULOUT,FMT='('' LEO3CH=.T. BUT NTOZ2D=0 AND NTOZ3D=0 '',
+          WRITE(NULERR,FMT='('' LEO3CH=.T. BUT NTOZ2D=0 AND NTOZ3D=0 '',
      &                       '' OR NVCLIS.NE.7 ! '')')
           CALL ABOR1('SUDIM: ABOR1 CALLED')
         ENDIF
       ENDIF
       IF (LGPO3.AND.NVDIAG.LT.43) THEN
-        WRITE(NULOUT,FMT='('' NVDIAG.LT.43 => TOTAL COLUMN O3 '',
+        WRITE(NULERR,FMT='('' NVDIAG.LT.43 => TOTAL COLUMN O3 '',
      &                     '' NOT POST-PROCESSED!'')')
         CALL ABOR1('SUDIM: ABOR1 CALLED')
       ENDIF
@@ -1007,6 +1019,7 @@
       IF (LLNMI) THEN
 
         IF (NVMOD.GT.NFLEVG) THEN
+          WRITE(NULERR,*)' SUDIM: NVMOD=',NVMOD,' NFLEVG=',NFLEVG
           CALL ABOR1(' NVMOD CANNOT BE GREATER THAN NFLEVG')
         ENDIF
 
@@ -1045,71 +1058,71 @@
 !*       1.7  CHECK THAT PHYSICS DIMENSIONING CONSISTANT WITH PARDIM
 
       IF(NVOC.GT.JPVOC) THEN
-        WRITE(NULOUT,'(''NVOC MUST BE SMALLER OR EQ. TO JPVOC'')')
+        WRITE(NULERR,'(''NVOC MUST BE SMALLER OR EQ. TO JPVOC'')')
         CALL ABOR1(' PROBLEM WITH NVOC ')
       ENDIF
       IF(NVSO.GT.JPVSO) THEN
-        WRITE(NULOUT,'(''NVSO MUST BE SMALLER OR EQ. TO JPVSO'')')
+        WRITE(NULERR,'(''NVSO MUST BE SMALLER OR EQ. TO JPVSO'')')
         CALL ABOR1(' PROBLEM WITH NVSO ')
       ENDIF
       IF(NVEG.GT.JPVEG) THEN
-        WRITE(NULOUT,'(''NVEG MUST BE SMALLER OR EQ. TO JPVEG'')')
+        WRITE(NULERR,'(''NVEG MUST BE SMALLER OR EQ. TO JPVEG'')')
         CALL ABOR1(' PROBLEM WITH NVEG ')
       ENDIF
       IF(NVSC.GT.JPVSC) THEN
-        WRITE(NULOUT,'(''NVSC MUST BE SMALLER OR EQ. TO JPVSC'')')
+        WRITE(NULERR,'(''NVSC MUST BE SMALLER OR EQ. TO JPVSC'')')
         CALL ABOR1(' PROBLEM WITH NVSC ')
       ENDIF
       IF(NVSG.GT.JPVSG) THEN
-        WRITE(NULOUT,'(''NVSG MUST BE SMALLER OR EQ. TO JPVSG'')')
+        WRITE(NULERR,'(''NVSG MUST BE SMALLER OR EQ. TO JPVSG'')')
         CALL ABOR1(' PROBLEM WITH NVSG ')
       ENDIF
       IF(NVRS.GT.JPVRS) THEN
-        WRITE(NULOUT,'(''NVRS MUST BE SMALLER OR EQ. TO JPVRS'')')
+        WRITE(NULERR,'(''NVRS MUST BE SMALLER OR EQ. TO JPVRS'')')
         CALL ABOR1(' PROBLEM WITH NVRS ')
       ENDIF
       IF(NVXP.GT.JPVXP) THEN
-        WRITE(NULOUT,'(''NVXP MUST BE SMALLER OR EQ. TO JPVXP'')')
+        WRITE(NULERR,'(''NVXP MUST BE SMALLER OR EQ. TO JPVXP'')')
         CALL ABOR1(' PROBLEM WITH NVXP ')
       ENDIF
       IF(NCOC.GT.JPCOC) THEN
-        WRITE(NULOUT,'(''NCOC MUST BE SMALLER OR EQ. TO JPCOC'')')
+        WRITE(NULERR,'(''NCOC MUST BE SMALLER OR EQ. TO JPCOC'')')
         CALL ABOR1(' PROBLEM WITH NCOC ')
       ENDIF
       IF(NCSS.GT.JPCSS) THEN
-        WRITE(NULOUT,'(''NCSS MUST BE SMALLER OR EQ. TO JPCSS'')')
+        WRITE(NULERR,'(''NCSS MUST BE SMALLER OR EQ. TO JPCSS'')')
         CALL ABOR1(' PROBLEM WITH NCSS ')
       ENDIF
       IF(NCSV.GT.JPCSV) THEN
-        WRITE(NULOUT,'(''NCSV MUST BE SMALLER OR EQ. TO JPCSV'')')
+        WRITE(NULERR,'(''NCSV MUST BE SMALLER OR EQ. TO JPCSV'')')
         CALL ABOR1(' PROBLEM WITH NCSV ')
       ENDIF
       IF(NCSN.GT.JPCSN) THEN
-        WRITE(NULOUT,'(''NCSN MUST BE SMALLER OR EQ. TO JPCSN'')')
+        WRITE(NULERR,'(''NCSN MUST BE SMALLER OR EQ. TO JPCSN'')')
         CALL ABOR1(' PROBLEM WITH NCSN ')
       ENDIF
       IF(NCXP.GT.JPCXP) THEN
-        WRITE(NULOUT,'(''NCXP MUST BE SMALLER OR EQ. TO JPCXP'')')
+        WRITE(NULERR,'(''NCXP MUST BE SMALLER OR EQ. TO JPCXP'')')
         CALL ABOR1(' PROBLEM WITH NCXP ')
       ENDIF
       IF(NVSF.GT.JPVSF) THEN
-        WRITE(NULOUT,'(''NVSF MUST BE SMALLER OR EQ. TO JPVSF'')')
+        WRITE(NULERR,'(''NVSF MUST BE SMALLER OR EQ. TO JPVSF'')')
         CALL ABOR1(' PROBLEM WITH NVSF ')
       ENDIF
       IF(NVCLIP.GT.JPVCLIP) THEN
-        WRITE(NULOUT,'(''NVCLIP MUST BE SMALLER OR EQ. TO JPVCLIP'')')
+        WRITE(NULERR,'(''NVCLIP MUST BE SMALLER OR EQ. TO JPVCLIP'')')
         CALL ABOR1(' PROBLEM WITH NVCLIP ')
       ENDIF
       IF(NVCLIU.GT.JPVCLIU) THEN
-        WRITE(NULOUT,'(''NVCLIU MUST BE SMALLER OR EQ. TO JPVCLIU'')')
+        WRITE(NULERR,'(''NVCLIU MUST BE SMALLER OR EQ. TO JPVCLIU'')')
         CALL ABOR1(' PROBLEM WITH NVCLIU ')
       ENDIF
       IF(NVDIAG.GT.JPVDIAG) THEN
-        WRITE(NULOUT,'(''NVDIAG MUST BE SMALLER OR EQ. TO JPVDIAG'')')
+        WRITE(NULERR,'(''NVDIAG MUST BE SMALLER OR EQ. TO JPVDIAG'')')
         CALL ABOR1(' PROBLEM WITH NVDIAG ')
       ENDIF
       IF(NVCAN.GT.JPCAN) THEN
-        WRITE(NULOUT,'(''NVCAN MUST BE SMALLER OR EQ. TO JPCAN'')')
+        WRITE(NULERR,'(''NVCAN MUST BE SMALLER OR EQ. TO JPCAN'')')
         CALL ABOR1(' PROBLEM WITH NVCAN ')
       ENDIF
 
@@ -1123,28 +1136,28 @@
 !*       1.9  CHECK REPRESENTION FOR THERMO-DYNAMIC FIELDS
 
       IF(LGPQ.AND.LSPQ) THEN
-        WRITE(NULOUT,'(''BOTH LGPQ AND LSPQ TRUE'')')
+        WRITE(NULERR,'(''BOTH LGPQ AND LSPQ TRUE'')')
         CALL ABOR1(' SUDIM ')
       ENDIF
       IF(LGPL.AND.LSPL) THEN
-        WRITE(NULOUT,'(''BOTH LGPL AND LSPL TRUE'')')
+        WRITE(NULERR,'(''BOTH LGPL AND LSPL TRUE'')')
         CALL ABOR1(' SUDIM ')
       ENDIF
       IF(LGPI.AND.LSPI) THEN
-        WRITE(NULOUT,'(''BOTH LGPI AND LSPI TRUE'')')
+        WRITE(NULERR,'(''BOTH LGPI AND LSPI TRUE'')')
         CALL ABOR1(' SUDIM ')
       ENDIF
       IF(LGPA.AND.LSPA) THEN
-        WRITE(NULOUT,'(''BOTH LGPI AND LSPI TRUE'')')
+        WRITE(NULERR,'(''BOTH LGPI AND LSPI TRUE'')')
         CALL ABOR1(' SUDIM ')
       ENDIF
       IF(LGPQ.AND..NOT.LSPRT) THEN
-        WRITE(NULOUT,'(''LGPQ TRUE ONLY WORKS WITH LSPRT TRUE'')')
+        WRITE(NULERR,'(''LGPQ TRUE ONLY WORKS WITH LSPRT TRUE'')')
         CALL ABOR1(' SUDIM ')
       ENDIF
       IF(LEPHYS.AND.LEPCLD) THEN
         IF(.NOT.(LGPL.AND.LGPI.AND.LGPA)) THEN
-          WRITE(NULOUT,
+          WRITE(NULERR,
      &     '(''LEPCLD REQUIRES LGPL.AND.LGPI.AND.LGPA'')')
           CALL ABOR1(' SUDIM ')
         ENDIF
@@ -1317,10 +1330,11 @@
 
       NFTHER=0
       NFGPNH=0
-      IF(LSPT) NFTHER=NFTHER+1
-      IF(LSPQ) NFTHER=NFTHER+1
-      IF(LSPL) NFTHER=NFTHER+1
-      IF(LSPI) NFTHER=NFTHER+1
+      IF(LSPT)  NFTHER=NFTHER+1
+      IF(LSPQ)  NFTHER=NFTHER+1
+      IF(LSPO3) NFTHER=NFTHER+1
+      IF(LSPL)  NFTHER=NFTHER+1
+      IF(LSPI)  NFTHER=NFTHER+1
       IF(LNHDYN) THEN
         NFTHER=NFTHER+2
         NFGPNH=5*NFLEVG
@@ -1328,14 +1342,14 @@
       NF3D  =2*IWIND+NFTHER+NFPASS
 
       NFTHERG=0
-      IF(LGPQ) NFTHERG=NFTHERG+1
-      IF(LGPL) NFTHERG=NFTHERG+1
-      IF(LGPI) NFTHERG=NFTHERG+1
+      IF(LGPQ)  NFTHERG=NFTHERG+1
+      IF(LGPO3) NFTHERG=NFTHERG+1
+      IF(LGPL)  NFTHERG=NFTHERG+1
+      IF(LGPI)  NFTHERG=NFTHERG+1
       NFPASSG=0
-      IF(LGPA) NFPASSG=NFPASSG+1
-      IF(LGPO3) NFPASSG=NFPASSG+1
-      NFGPUA=(NFTHERG+NFPASSG)*NFLEVG
-      IF(LGPQ.OR.LGPL.OR.LGPI.OR.LGPA.OR.LGPO3) THEN
+      IF(LGPA)  NFPASSG=NFPASSG+1
+      NFGPUA= (NFTHERG+NFPASSG)*NFLEVG
+      IF(LGPQ.OR.LGPO3.OR.LGPL.OR.LGPI.OR.LGPA) THEN
         LGPUA=.TRUE.
       ELSE
         LGPUA=.FALSE.
@@ -1370,6 +1384,29 @@
         LUVDER=.FALSE.
       ENDIF
 
+!*      2.7    GOM arrays require that model fields are there.
+
+      LGOMQ  =LGOMQ   .AND. (LGPQ.OR.LSPQ)
+      LGOMO3 =LGOMO3  .AND. (LGPO3.OR.LSPO3)
+      LGOMCLW=LGOMCLW .AND. (LGPL.OR.LSPL)
+      LGOMCIW=LGOMCIW .AND. (LGPI.OR.LSPI)
+      LGOMCC =LGOMCC  .AND. (LGPA.OR.LSPA)
+
+
+      LGSMQ  =LGSMQ   .AND. (LGPQ.OR.LSPQ)
+      LGSMO3 =LGSMO3  .AND. (LGPO3.OR.LSPO3)
+      LGSMCLW=LGSMCLW .AND. (LGPL.OR.LSPL)
+      LGSMCIW=LGSMCIW .AND. (LGPI.OR.LSPI)
+      LGSMCC =LGSMCC  .AND. (LGPA.OR.LSPA)
+
+      WRITE(NULOUT,'('' REQUESTED MODEL LEVEL GOM-ARRAYS: '')')
+      WRITE(NULOUT,'('' CONVENTIONAL DATA LGOMU/V/T/Q/O3/CLW/CIW/CC = ''
+     &    ,8L2)') LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ
+     &           ,LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC
+      WRITE(NULOUT,'('' TOVS/SATEM   DATA LGSMU/V/T/Q/O3/CLW/CIW/CC = ''
+     &    ,8L2)') LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ
+     &           ,LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC
+
 !     Determine number of local levels for Fourier and Legendre calculations
 !     This is based on the supplied NFLEVG and NPRTRV
 
@@ -1384,7 +1421,7 @@
           NUMLL(JROCB)=ILEVPP
         ENDIF
       ENDDO
-      NUMLL(IPRUSED+1)=0
+      NUMLL(IPRUSED+1:NPRTRV)=0
 
 !     Define local definitions for this processor set
 
@@ -1406,7 +1443,10 @@
       ENDDO
       NPSURF(IPRUSED)=1
       NPSP=NPSURF(MYSETB)
-      NFLSUR =NFLEVL+1-MOD(NFLEVL,2)
+!!li  NFLSUR =NFLEVL+1-MOD(NFLEVL,2)
+!!li  Fix until IFS works if NFLSUR>NFLEVL
+      NFLSUR=NFLEVL
+
       NFLPFLPSUR=(NFLEVG+1)*(NFLEVG+1)+MOD((NFLEVG+1)*(NFLEVG+1)+1,2)
       IF(LSLAG.AND.NCONF.EQ.1) THEN
         NFLSUL=1
@@ -1451,10 +1491,10 @@
 ! ****   TEMPORARY FIX *****
         NFPAUXB=0
         IF(LGPQ) NFPAUXB=NFPAUXB+NFLEVG
+        IF(LGPO3)NFPAUXB=NFPAUXB+NFLEVG
         IF(LGPL) NFPAUXB=NFPAUXB+NFLEVG
         IF(LGPI) NFPAUXB=NFPAUXB+NFLEVG
         IF(LGPA) NFPAUXB=NFPAUXB+NFLEVG
-        IF(LGPO3) NFPAUXB=NFPAUXB+NFLEVG
       ENDIF
 
       WRITE(UNIT=NULOUT,FMT='('' FULL-POS DIMENSIONING'')')
@@ -1581,6 +1621,8 @@
         IF((NCONF.EQ.151.OR.(NCONF.EQ.131.AND.NSTOP.EQ.0)
      &     .OR.(LFPOS.AND.NSTOP.EQ.0)) .AND..NOT.LLNMI) THEN
           NG3D9=0
+        ELSEIF (NCONF.EQ.201) THEN
+          NG3D9=0
         ELSE
           NG3D9=NF3D+3+NFTHERG+NFPASSG
           IF (LTWOTL) THEN
@@ -1597,6 +1639,12 @@
         IF((NCONF.EQ.151.OR.(NCONF.EQ.131.AND.NSTOP.EQ.0))
      &     .AND..NOT.LLNMI)THEN
           NG2D9=0
+        ELSEIF (NCONF.EQ.201.OR.NCONF.EQ.421.OR.NCONF.EQ.521) THEN
+          IF (LTWOTL) THEN
+            NG2D9=3
+          ELSE
+            NG2D9=6
+          ENDIF
         ELSE
           NG2D9=3*NFD2D
         ENDIF
@@ -1646,9 +1694,9 @@
      &                        '' LSPI='',L2,'' LSPA='',L2)')
      &      LSPQ,LSPL,LSPI,LSPA
       WRITE(UNIT=NULOUT,FMT='(
-     &        '' LGPUA='',L2,'' LGPQ='',L2,'' LGPL='',L2,
-     &        '' LGPI='',L2,'' LGPA='',L2,'' LGPO3='',L2)')
-     &      LGPUA,LGPQ,LGPL,LGPI,LGPA,LGPO3
+     &        '' LGPUA ='',L2,'' LGPQ  ='',L2,'' LGPO3 ='',L2,
+     &        '' LGPL  ='',L2,'' LGPI ='',L2,'' LGPA  ='',L2)')
+     &  LGPUA,LGPQ,LGPO3,LGPL,LGPI,LGPA
       WRITE(UNIT=NULOUT,FMT='('' NGT0 = '',I6,'' NGT1 = '',I6)')
      &      NGT0,NGT1
       WRITE(UNIT=NULOUT,FMT='('' NFTC1 = '',I6,'' NFTC2 = '',I6,

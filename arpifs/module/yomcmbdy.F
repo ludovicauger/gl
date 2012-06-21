@@ -3,6 +3,7 @@
       USE PARCMA
 
       IMPLICIT NONE
+      SAVE
 
 
 !*    COMDECK YOMCMBDY - CMA BODY ENTRY FORMAT
@@ -278,13 +279,21 @@
 !               NCMPILTI     R     PILOT LATITUDE INCREMENT
 !               NCMPILNI     R     PILOT LONGITUDE INCREMENT
 
-!     SATEM (RADIANCE):
+!     SATEM (TOVS RADIANCE):
 
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
 !     --------  --------   ----                  -------
 !               NCMTORB      R     RADIANCE BIAS CORRECTION
 !               NCM1DVC      R     1D VAR RADIANCE COST 
 !               NCMTORDE     R     RADIANCE DEPARTURE
+
+!     SATEM (ATOVS RADIANCE):
+
+!     WORD NO./ VARIABLE / TYPE /                MEANING               /
+!     --------  --------   ----                  -------
+!               NCMTORBA     R     RADIANCE BIAS CORRECTION
+!               NCM1DVCA     R     1D VAR RADIANCE COST 
+!               NCMTORDEA    R     RADIANCE DEPARTURE
 
 !     SATEM (SSMI):
 
@@ -320,6 +329,9 @@
       INTEGER NCMTORB 
       INTEGER NCM1DVC 
       INTEGER NCMTORDE 
+      INTEGER NCMTORBA 
+      INTEGER NCM1DVCA 
+      INTEGER NCMTORDEA 
       INTEGER NCMSSRB 
       INTEGER NCMS1DVC 
       INTEGER NCMSSRDE 

@@ -1,7 +1,7 @@
       SUBROUTINE FFT99(PX,PWORK,PTRIGS,KFAX,KX,KDLSUR,KLOEN,KFFT,KS)
 
 !**** *FFT99* - FOURIER TRANSFORMATIONS
-!               INTERFACE TO FFT991 OR RFFTMLT
+!               INTERFACE TO FFT991, FFT992 OR RFFTMLT
 
 !     Purpose.
 !     --------
@@ -33,9 +33,10 @@
 !     Modifications.
 !     --------------
 !        Original : 87-12-10
+!        Clive Temperton 98-01-22 : option to call FFT992
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NFFTCR
+      USE YOMCT0   , ONLY : NFFTCR, LNEWFFT
       USE YOMFFT   , ONLY : NFFTW
 
       IMPLICIT LOGICAL(L)
@@ -46,7 +47,11 @@
 
       IF(KFFT.GT.0)THEN
         IF(NFFTCR.EQ.1)THEN
-          CALL FFT991(PX,PWORK,PTRIGS,KFAX,KX,KDLSUR,KLOEN,KFFT,KS)
+          IF (LNEWFFT) THEN
+            CALL FFT992(PX,PTRIGS,KFAX,KX,KDLSUR,KLOEN,KFFT,KS)
+          ELSE
+            CALL FFT991(PX,PWORK,PTRIGS,KFAX,KX,KDLSUR,KLOEN,KFFT,KS)
+          ENDIF
         ELSEIF(NFFTCR.EQ.2)THEN
           DO JLOT=1,KFFT/NFFTW+1
             IFFTL=(JLOT-1)*NFFTW+1

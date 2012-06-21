@@ -9,14 +9,14 @@
 !               for all the wave numbers within a A-set. This routine
 !               builds up the diffused temperature fields with all
 !               levels on each PE. The communication is simplified
-!               because all PE's within an A-set has NUMP waves
+!               because all PE's within an A-set has NUMP waves.
 
 !**   Interface.
 !     ----------
-!        *call* *brptob
+!        *call* *GATHERT(PSPXTG)
 
-!        Explicit arguments : PPSP - distributed surface pressure
-!        -------------------- 
+!        Explicit arguments : PSPXTG - Global diff. temperature field
+!        --------------------    ( all levels but local spectral waves)
 
 !        Implicit arguments :
 !        --------------------
@@ -27,6 +27,7 @@
 
 !     Externals.
 !     ----------
+!        MPE_SEND, MPE_RECV  - Communication interface
 
 !     Reference.
 !     ----------
@@ -42,6 +43,7 @@
 !     ------------------------------------------------------------------
 
 
+
       USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NUMP
       USE YOMCT0   , ONLY : NPROCB
       USE YOMMP    , ONLY : NPRCIDS  ,MYSETB   ,NPTRLL   ,MYSENDB  ,
@@ -52,6 +54,10 @@
 
       IMPLICIT LOGICAL (L)
 
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
       REAL,INTENT(INOUT) :: PSPXTG(NFLEVG,0:NSMAX,2,NUMP)
 
       REAL ZCOMBUF(NFLEVG*(NSMAX-1)*2*NUMP)
@@ -59,10 +65,7 @@
 
       IBUFLEN=SIZE(ZCOMBUF)
 
-!     Communicate with other processors
-
-      ZCLOCK=USER_CLOCK()
-
+      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
       DO JROCB=1,NPROCB-1
 
 !*      Send local part of diffused temperature array. Because PE's
@@ -101,7 +104,8 @@
 
       ENDDO
 
-      TIMCOM(7)=TIMCOM(7)+USER_CLOCK()-ZCLOCK
+      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK2)
+      TIMCOM(7)=TIMCOM(7)+ZCLOCK2-ZCLOCK
 
       RETURN
       END SUBROUTINE GATHERT

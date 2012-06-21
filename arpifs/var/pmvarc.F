@@ -74,7 +74,7 @@
 !     IF (JLEV.LE.NFLEV) THEN
 !         DO 210 JSE=1,NSPEC2
 !         SPT(JLEV,JSE)=1.
-!         CALL CAININ(NVADIM,ZCOUP)
+!         CALL CAININ (ZCOUP)
 !     ELSE
       DO JVA=1,NVADIM
         ZCOUP(JVA)=1.

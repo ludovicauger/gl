@@ -36,6 +36,7 @@
       USE YOMOBA   , ONLY : ROBSAR
       USE YOMCMHDR , ONLY : NCMLAT   ,NCMLON
       USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
+      USE YOMCST   , ONLY : RA      !cvj inlining de caquad
 
       IMPLICIT LOGICAL (L)
 
@@ -45,6 +46,8 @@
       INTEGER IASEL(KMXGQ,JPQUAD), INSEL(JPQUAD), IQSEL(KMXGSL)
       REAL    ZDSEL(KMXGQ,JPQUAD)
       INTEGER JQ, JOB
+
+#include "qadits.h"
 
 !**---------------------------------------------------------------------
 !**  - 1 - INITIALISATION PREALABLE.
@@ -65,8 +68,25 @@
 
       DO JOB = 1 , NINSELG(KTYPO,KH,KTSK)
         IAD = NIASELG(JDEC+JOB,KH,KTSK)
-        IQSEL(JOB) = CAQUAD(PLAT, PLON,
-     &                      ROBSAR(IAD+NCMLAT), ROBSAR(IAD+NCMLON))
+cvj     IQSEL(JOB) = CAQUAD(PLAT, PLON,
+cvj  &                      ROBSAR(IAD+NCMLAT), ROBSAR(IAD+NCMLON))
+cvj inlinning de caquad
+        ZLA1 = PLAT
+        ZLO1 = PLON
+        ZLA2 = ROBSAR(IAD+NCMLAT)
+        ZLO2 = ROBSAR(IAD+NCMLON)
+        IF (CASI1N(ZLA1,ZLA2,COS(ZLO2-ZLO1)).GE.0.) THEN
+          IFTQA1=1
+          IFTQA2=2
+        ELSE
+          IFTQA1=4
+          IFTQA2=3
+        ENDIF
+        IF (CACON (ZLA2,SIN(ZLO2-ZLO1)).GE.0.) THEN
+          IQSEL(JOB)=IFTQA1
+        ELSE
+          IQSEL(JOB)=IFTQA2
+        ENDIF
       ENDDO
       DO JOB = 1 , NINSELG(KTYPO,KH,KTSK)
         JQ = IQSEL(JOB)

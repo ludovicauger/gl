@@ -49,24 +49,24 @@
 !        Mats Hamrud   95-12-15   Remove NFGM .ne. 1, cleaning
 !        F.Veerse      95-10-12   NFLEV/NFLSUR correction
 !        L.Isaksen     96-05-05   Adapted for Message passing
+!        E.Holm        97-09-05   Ozone included
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,NCMAX    ,
-     &            NCPEC2   ,NTMAX    ,NTPEC2
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ
-      USE YOMCT0   , ONLY : LMESSP
+     &            NCPEC2   ,NTMAX    ,NTPEC2   ,LSPO3
+      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPO3
+      USE YOMCT0   , ONLY : LMESSP   
       USE YOMLUN   , ONLY : NULOUT   ,NULDILA  ,NULCONT
       USE YOMJG    , ONLY : LNOQ
       USE YOMLAP   , ONLY : NACM0    ,NATM0    ,NCVALUE  ,NSTREL
 
       IMPLICIT LOGICAL (L)
 
-
       LOGICAL LDTOUQ
       INTEGER KM
       REAL ZTBUF(KDIM,NTPEC2),ZCBUF(KDIM,NCPEC2)
       REAL ZCVOR(NFLSUR,NCPEC2),ZCDIV(NFLSUR,NCPEC2),ZCT(NFLSUR,NCPEC2)
-      REAL ZCQ(NFLSUR,NCPEC2),ZCSP(NCPEC2)
+      REAL ZCQ(NFLSUR,NCPEC2),ZCO3(NFLSUR,NCPEC2),ZCSP(NCPEC2)
 
       INTERFACE
 #include "jghcori.h"
@@ -93,6 +93,14 @@
         DO JL=1,NFLEVL
           DO JS=1,NSPEC2
             ZTBUF(IADD+JL,NSTREL(JS))=SPQ(JL,JS)
+          ENDDO
+        ENDDO
+        IADD=IADD+NFLEVL
+      ENDIF
+      IF (LSPO3) THEN
+        DO JL=1,NFLEVL
+          DO JS=1,NSPEC2
+            ZTBUF(IADD+JL,NSTREL(JS))=SPO3(JL,JS)
           ENDDO
         ENDDO
         IADD=IADD+NFLEVL
@@ -130,12 +138,20 @@
         ENDDO
         IADD=IADD+NFLEVL
       ENDIF
+      IF (LSPO3) THEN
+        DO JL=1,NFLEVL
+          DO JS=1,NCPEC2
+            ZCO3(JL,JS)=ZCBUF(IADD+JL,JS)
+          ENDDO
+        ENDDO
+        IADD=IADD+NFLEVL
+      ENDIF
       IF(IADD.GT.KDIM) CALL ABOR1('ERROR, JGHCOSI 310: KDIM')
 
 !       3.2 Multiply
 
-      CALL JGHCORI(LDTOUQ,ZCVOR,ZCDIV,ZCT,ZCQ,ZCSP,KSPSTA,KSPEND,NCVALUE
-     &             )
+      CALL JGHCORI(LDTOUQ,ZCVOR,ZCDIV,ZCT,ZCQ,ZCO3,ZCSP,
+     &             KSPSTA,KSPEND,NCVALUE)
 
 !       3.3 Reconcatenate
 
@@ -151,6 +167,14 @@
         DO JL=1,NFLEVL
           DO JS=1,NCPEC2
             ZCBUF(IADD+JL,JS)=ZCQ(JL,JS)
+          ENDDO
+        ENDDO
+        IADD=IADD+NFLEVL
+      ENDIF
+      IF (LSPO3) THEN
+        DO JL=1,NFLEVL
+          DO JS=1,NCPEC2
+            ZCBUF(IADD+JL,JS)=ZCO3(JL,JS)
           ENDDO
         ENDDO
         IADD=IADD+NFLEVL
@@ -180,6 +204,14 @@
         DO JL=1,NFLEVL
           DO JS=1,NSPEC2
             SPQ(JL,JS)=ZTBUF(IADD+JL,NSTREL(JS))
+          ENDDO
+        ENDDO
+        IADD=IADD+NFLEVL
+      ENDIF
+      IF (LSPO3) THEN
+        DO JL=1,NFLEVL
+          DO JS=1,NSPEC2
+            SPO3(JL,JS)=ZTBUF(IADD+JL,NSTREL(JS))
           ENDDO
         ENDDO
         IADD=IADD+NFLEVL

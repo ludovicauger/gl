@@ -165,7 +165,7 @@
             ILVBOT=INF550
           ELSE
             ILVBOT=INF850
-          ENDIF	    	               
+          ENDIF                        
           DO JLEV=0,INFLEV
             IFIELD=IFIELD+1
             INUM=INUM+1
@@ -641,8 +641,8 @@
         ENDDO
 
         CALL SC2WRG(NPROMA,IPCT,NFDXFU,NIOXFU,NDGSA,XFUBUF,
-     &   NLENXFUB,NSTAXFUB(IPCT)+(JSTGLO-IST)*NFDXFU,LIOXFU,IST,IEND,
-     &   NPCKFXF,NEXPBXF,ZXFU)	
+     &   NLENXFUB,NSTAXFUB(IPCT),JSTGLO,LIOXFU,IST,IEND,
+     &   NPCKFXF,NEXPBXF,ZXFU)  
       ENDDO
 
 

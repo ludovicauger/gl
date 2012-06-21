@@ -39,6 +39,7 @@
 !     94-02-20 K.Yessad    : change of numbering for switch IWIS.
 !     95-09-20 H.Jarvinen  : New CMA file format
 !     96-12    V.Casse     : convert u and v in geographical axes
+!     97-11-17 E.Andersson : Introduce CIW and O3
 !     97-12-01 F.Veerse    : quick dirty fix for idlx bug
 !     97-03-15 R. Randriamampianina : ALADIN 3DVAR
 !    -------------------------------------------------------------------
@@ -55,9 +56,9 @@
       USE YOMOBS   , ONLY : NOBSHOR
       USE YOMMP    , ONLY : NSLONL   ,NSLOFF   ,NFRSTLOFF,MYFRSTACTLAT,
      &            MYLSTACTLAT
+      USE YOMMVO   , ONLY : LGOMO3   ,LGSMO3
 
       IMPLICIT LOGICAL(L)
-
 
       INTEGER, INTENT(IN) ::  KIBUFP1(NDGSAH:NDGENH)
 
@@ -66,7 +67,7 @@
 
       REAL, INTENT(INOUT) :: POBB1 (KASLB1,NFLDOBB1,NOBB1)
 
-      REAL, INTENT(IN) :: PSL    (KPROMB,6*NFLEVG+6)
+      REAL, INTENT(IN) :: PSL    (KPROMB,8*NFLEVG+6)
 
       REAL    ZLSDEPI(NDGSAH:NDGENH)
       REAL    ZLEV(KPROMB,1)
@@ -79,6 +80,7 @@
       INTEGER ISTALAT(NDGSAH:NDGENH)
       REAL    ZDVER (KPROMB,1),     ZIL   (KPROMB,1,4)
       INTEGER IL0ULI(KPROMB,2,2)   ,IL0UDI(KPROMB,0:3,0:3)
+      INTEGER ITRANS(0:KASLB1)
 
 !    -------------------------------------------------------------------
 !*       1. INTERPOLATION AT OBS. POINTS
@@ -90,8 +92,7 @@
 
       IWIS = NOBSHOR
       IF ( IWIS.NE.201 .AND. IWIS.NE.203 ) THEN
-        WRITE (UNIT=NULOUT,FMT=999) IWIS
-        CALL ABOR1('SLINTAD:')
+        CALL ABOR1('SLINTAD: UNKNOWN INTERPOL. NO:')
       ENDIF
       IF ( IWIS.EQ.203 ) THEN
         LLTDLX=.FALSE.
@@ -149,86 +150,87 @@
      &               ZDVER,ZDUM3,ZDUM4,ZDUM5,ZIL)
       ENDIF
        
+      DO J=0,KASLB1
+        ITRANS(J)=J
+      ENDDO
+
+      IF (LMESSP) THEN
+        ILSB=MAX(NDGSAG,MYFRSTACTLAT-NSLWIDE)-NFRSTLOFF
+        ILFB=MIN(NDGENG,MYLSTACTLAT +NSLWIDE)-NFRSTLOFF
+        DO JL=ILSB,ILFB
+          IF (NLOENG(JL+NFRSTLOFF).EQ.NSLONL(JL)) THEN
+            IST =NSLOFF(JL)-1
+            IEND=NSLOFF(JL)+NLOENG(JL+NFRSTLOFF)
+            ITRANS(IST+1)=IEND
+            ITRANS(IEND+1)=IST+2
+            ITRANS(IEND+2)=IST+3
+          ENDIF
+        ENDDO
+      ENDIF
+
       IF( IWIS.EQ.201) THEN
         DO J1 = 1 , KPROMB
-          IL0ULI(J1,1,1) = IL0S(J1,1,1)+1
-          IL0ULI(J1,1,2) = IL0S(J1,1,1)+2
-          IL0ULI(J1,2,1) = IL0S(J1,1,2)+1
-          IL0ULI(J1,2,2) = IL0S(J1,1,2)+2
+          IF (LMESSP) THEN
+            IL0ULI(J1,1,1) = ITRANS(IL0S(J1,1,1)+1)
+            IL0ULI(J1,1,2) = ITRANS(IL0S(J1,1,1)+2)
+            IL0ULI(J1,2,1) = ITRANS(IL0S(J1,1,2)+1)
+            IL0ULI(J1,2,2) = ITRANS(IL0S(J1,1,2)+2)
+          ELSE
+            IL0ULI(J1,1,1) = IL0S(J1,1,1)+1
+            IL0ULI(J1,1,2) = IL0S(J1,1,1)+2
+            IL0ULI(J1,2,1) = IL0S(J1,1,2)+1
+            IL0ULI(J1,2,2) = IL0S(J1,1,2)+2
+          ENDIF
         ENDDO
       ELSEIF( IWIS.EQ.203) THEN
         
         DO J1 = 1 , KPROMB
-          IL0UDI(J1,0,0) = 0
-          IL0UDI(J1,0,1) = IL0S(J1,1,0)+1
-          IL0UDI(J1,0,2) = IL0S(J1,1,0)+2
-          IL0UDI(J1,0,3) = 0
-          IL0UDI(J1,1,0) = IL0S(J1,1,1)+0
-          IL0UDI(J1,1,1) = IL0S(J1,1,1)+1
-          IL0UDI(J1,1,2) = IL0S(J1,1,1)+2
-          IL0UDI(J1,1,3) = IL0S(J1,1,1)+3
-          IL0UDI(J1,2,0) = IL0S(J1,1,2)+0
-          IL0UDI(J1,2,1) = IL0S(J1,1,2)+1
-          IL0UDI(J1,2,2) = IL0S(J1,1,2)+2
-          IL0UDI(J1,2,3) = IL0S(J1,1,2)+3
-          IL0UDI(J1,3,0) = 0
-          IL0UDI(J1,3,1) = IL0S(J1,1,3)+1
-          IL0UDI(J1,3,2) = IL0S(J1,1,3)+2
-          IL0UDI(J1,3,3) = 0
+          IF (LMESSP) THEN
+            IL0UDI(J1,0,0) = 0
+            IL0UDI(J1,0,1) = ITRANS(IL0S(J1,1,0)+1)
+            IL0UDI(J1,0,2) = ITRANS(IL0S(J1,1,0)+2)
+            IL0UDI(J1,0,3) = 0
+            IL0UDI(J1,1,0) = ITRANS(IL0S(J1,1,1)+0)
+            IL0UDI(J1,1,1) = ITRANS(IL0S(J1,1,1)+1)
+            IL0UDI(J1,1,2) = ITRANS(IL0S(J1,1,1)+2)
+            IL0UDI(J1,1,3) = ITRANS(IL0S(J1,1,1)+3)
+            IL0UDI(J1,2,0) = ITRANS(IL0S(J1,1,2)+0)
+            IL0UDI(J1,2,1) = ITRANS(IL0S(J1,1,2)+1)
+            IL0UDI(J1,2,2) = ITRANS(IL0S(J1,1,2)+2)
+            IL0UDI(J1,2,3) = ITRANS(IL0S(J1,1,2)+3)
+            IL0UDI(J1,3,0) = 0
+            IL0UDI(J1,3,1) = ITRANS(IL0S(J1,1,3)+1)
+            IL0UDI(J1,3,2) = ITRANS(IL0S(J1,1,3)+2)
+            IL0UDI(J1,3,3) = 0
+          ELSE
+            IL0UDI(J1,0,0) = 0
+            IL0UDI(J1,0,1) = IL0S(J1,1,0)+1
+            IL0UDI(J1,0,2) = IL0S(J1,1,0)+2
+            IL0UDI(J1,0,3) = 0
+            IL0UDI(J1,1,0) = IL0S(J1,1,1)+0
+            IL0UDI(J1,1,1) = IL0S(J1,1,1)+1
+            IL0UDI(J1,1,2) = IL0S(J1,1,1)+2
+            IL0UDI(J1,1,3) = IL0S(J1,1,1)+3
+            IL0UDI(J1,2,0) = IL0S(J1,1,2)+0
+            IL0UDI(J1,2,1) = IL0S(J1,1,2)+1
+            IL0UDI(J1,2,2) = IL0S(J1,1,2)+2
+            IL0UDI(J1,2,3) = IL0S(J1,1,2)+3
+            IL0UDI(J1,3,0) = 0
+            IL0UDI(J1,3,1) = IL0S(J1,1,3)+1
+            IL0UDI(J1,3,2) = IL0S(J1,1,3)+2
+            IL0UDI(J1,3,3) = 0
+          ENDIF
         ENDDO
       ENDIF
-!print      write(nulout,*) il0uli
-!print      call flush(nulout)
-      ILSB=MAX(NDGSAG,MYFRSTACTLAT-NSLWIDE)-NFRSTLOFF
-      ILFB=MIN(NDGENG,MYLSTACTLAT +NSLWIDE)-NFRSTLOFF
-      DO JL=ILSB,ILFB
-        IF (NLOENG(JL+NFRSTLOFF).EQ.NSLONL(JL)) THEN
-          IST =NSLOFF(JL)-1
-          IEND=NSLOFF(JL)+NLOENG(JL+NFRSTLOFF)
-          IF(IWIS.EQ.201) THEN
-            DO J2=1,2
-              DO J3=1,2
-                DO J1=1,KPROMB
-                  IF(IL0ULI(J1,J2,J3).EQ.IST+1) THEN
-                    IL0ULI(J1,J2,J3) = IEND
-!print                  write(nulout,*) 'iend ',ist+1,iend
-                  ELSEIF(IL0ULI(J1,J2,J3).EQ.IEND+1) THEN
-                    IL0ULI(J1,J2,J3) = IST+2
-!print                  write(nulout,*) 'ist+2 ',iend+1,ist+2
-                  ELSEIF(IL0ULI(J1,J2,J3).EQ.IEND+2) THEN
-                    IL0ULI(J1,J2,J3) = IST+3
-!print                  write(nulout,*) 'ist+3 ',iend+2,ist+3
-                  ENDIF
-                ENDDO
-              ENDDO
-            ENDDO
-          ELSEIF (IWIS.EQ.203) THEN
-            DO J2=0,3
-              DO J3=0,3
-                DO J1=1,KPROMB
-                  IF(IL0UDI(J1,J2,J3).EQ.IST+1) THEN
-                    IL0UDI(J1,J2,J3) = IEND
-!print                  write(nulout,*) 'iend ',ist+1,iend
-                  ELSEIF(IL0UDI(J1,J2,J3).EQ.IEND+1) THEN
-                    IL0UDI(J1,J2,J3) = IST+2
-!print                  write(nulout,*) 'ist+2 ',iend+1,ist+2
-                  ELSEIF(IL0UDI(J1,J2,J3).EQ.IEND+2) THEN
-                    IL0UDI(J1,J2,J3) = IST+3
-!print                  write(nulout,*) 'ist+3 ',iend+2,ist+3
-                  ENDIF
-                ENDDO
-              ENDDO
-            ENDDO
-          ENDIF
-        ENDIF
-      ENDDO
-!print      call flush(nulout)
-         
+
 
 !*          1.3    UPPER-AIR FIELDS INTERPOLATION+PS
 
-
-      IFIELDS = 4*NFLEVG+1
+      IF(LGOMO3 .OR. LGSMO3) THEN
+        IFIELDS = 5*NFLEVG+1
+      ELSE
+        IFIELDS = 4*NFLEVG+1
+      ENDIF
       IF(IWIS.EQ.201)         THEN
         CALL LAIDLIOBSAD(KASLB1,KPROMB,1,KPROMB,IFIELDS,
      &   IFLDN,IFLDX,NOBB1,
@@ -381,17 +383,27 @@
 !   *** WARNING - LAIDLIC HAS TO BE CALLED AFTER CALL TO LASCAW
 !                 FOR LINEAR INTERPOLATION
 
-!CC      CALL LAIDLICA(KASLB1,KPROMB,1,KPROMB,NFLEVG,
-!CC     S              IFLDN,IFLDX,NOBB1,
-!CC    1              ZDULAT,ZDSLON,IL0U(1,1,1),
-!CC    2              POBB1LW0,PSLCLW)
+!CC      IF(LGOMCLW .OR. LGSMCLW) CALL LAIDLICA(
+!CC     1              KASLB1,KPROMB,1,KPROMB,NFLEVG,
+!CC     2              IFLDN,IFLDX,NOBB1,
+!CC     3              ZDULAT,ZDSLON,IL0U(1,1,1),
+!CC     4              POBB1LW0,PSLCLW)
 
-!*          1.8  CLOUD COVER
+!*       1.8  CLOUD ICE
 
-!CC      CALL LAIDLICA(KASLB1,KPROMB,1,KPROMB,NFLEVG,
-!CC     S              IFLDN,IFLDX,NOBB1,
-!CC     1              ZDULAT,ZDULON(1,1,1),IL0U(1,1,1),
-!CC     2              POBB1CC0,PSLCC)
+!CC      IF(LGOMCIW .OR. LGSMCIW) CALL LAIDLICA(
+!CC     1              KASLB1,KPROMB,1,KPROMB,NFLEVG,
+!CC     2              IFLDN,IFLDX,NOBB1,
+!CC     3              ZDULAT,ZDSLON,IL0U(1,1,1),
+!CC     4              POBB1LW0,PSLCLW)
+
+!*          1.9  CLOUD COVER
+
+!CC      IF(LGOMCC .OR. LGSMCC) CALL LAIDLICA(
+!CC     1             KASLB1,KPROMB,1,KPROMB,NFLEVG,
+!CC     2             IFLDN,IFLDX,NOBB1,
+!CC     3             ZDULAT,ZDULON(1,1,1),IL0U(1,1,1),
+!CC     4             POBB1CC0,PSLCC)
 
 !**---------------------------------------------------------------------
  999  FORMAT(' *** ERROR IN SLINTAD *** UNKNOWN INTERPOL. NO.: ',I10)

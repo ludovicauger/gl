@@ -58,8 +58,8 @@
 
       USE COMBUFR  , ONLY : NBRADPOS
       USE YOMBOCTP , ONLY : NBOTLSUR ,NBOTSSUR ,NBOTUPAS ,NBOTSATS ,
-     &            NBSSTHT1 ,NBSSTHT2 ,NBOTAIRE ,NBOTSATO ,NBOTERS1 ,
-     &            NBERST03 ,NBOTPAOB
+     &            NBSSTHT1 ,NBSSTHT2 ,NBSSTHT3 ,NBSSTHT4 ,NBOTAIRE ,
+     &            NBOTSATO ,NBOTERS1 ,NBERST03 ,NBOTPAOB
       USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,
      &            R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,
      &            RTICE    ,RMDI     ,EPSMAC
@@ -131,7 +131,9 @@
 
       ELSEIF(KBOBTYP.EQ.NBOTSATS)               THEN
         IF(KBCDTYP.EQ.NBSSTHT1.OR.
-     &   KBCDTYP.EQ.NBSSTHT2    )                THEN
+     &   KBCDTYP.EQ.NBSSTHT2.OR.
+     &   KBCDTYP.EQ.NBSSTHT3.OR.
+     &   KBCDTYP.EQ.NBSSTHT4    )                THEN
 
 !*          5.1         RADIANCE
 

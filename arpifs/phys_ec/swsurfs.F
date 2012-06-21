@@ -1,6 +1,4 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
+!OPTIONS XOPT(HSFUN)
       SUBROUTINE SWSURFS
      &  (  KIDIA  , KFDIA  , KLON   , KTDIA  , KLEV 
      &  ,  PAPHM1 , PAPM1  , PTM1   , PQM1

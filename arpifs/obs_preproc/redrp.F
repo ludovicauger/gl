@@ -90,7 +90,7 @@
       IRLN = INTREA(ROBSAR(IREFPO+NCMRLN))
       CALL GERSTA(ROBSAR(IREFPO+1),IRLN,ICOUNT,IRSTA)
       IF(IRSTA(2).EQ.1 .OR. IRSTA(3).EQ.1 .OR. IRSTA(4).EQ.1) THEN
-        GOTO 5
+        GOTO 6
       ENDIF
 !*
 !           1.3   COLLECT HEADER INFORMATION OF REFERENCE REPORT
@@ -103,6 +103,7 @@
       IRFOTP = INTREA(ROBSAR(IREFPO+NCMOTP))
       IRFOCH = INTREA(ROBSAR(IREFPO+NCMOCH))
       CALL RTOC(ROBSAR(IREFPO+NCMSID),CLRFID,8)
+      READ(CLRFID(1:8),'(A8)') ZREFID
       IRFCTP = IBITS(IRFOCH,NCDTBP,NCDTOC)
       IRFITP = IBITS(IRFOCH,NINSTBP,NINSTOC)
 !*
@@ -117,30 +118,57 @@
 !*
 !     ------------------------------------------------------------------
 
-!        2.       STUDY THE GLOBAL TIME-LOCATION ARRAY FOR SYNOPTIC REPS.
-!                 -------------------------------------------------------
+!        2.       SEARCH FOR THE DESIRED SEQUENCE OF STATION IDS
+!                 ----------------------------------------------
 
 !*          2.1   LOOP OVER THE GLOBAL ARRAY
 
-      GLOBAL_LOOP: DO JOBS = 1, NGLSYN
+      SEQUENCE_BEGIN_LOOP: DO JSTA = 1, NGLSYN
 
-!*          2.2   OBSERVATION TYPE
+!*          2.2   START OF THE SEQUENCE
+
+        IF(RGLSYN(10,JSTA).EQ.ZREFID) THEN
+          ISTA = JSTA
+          IEND = JSTA
+
+!*          2.3   END OF THE SEQUENCE
+
+          SEQUENCE_END_LOOP: DO JEND = ISTA+1, NGLSYN
+            IF(RGLSYN(10,JEND).EQ.ZREFID) THEN
+              IEND = JEND
+            ELSE
+              EXIT SEQUENCE_BEGIN_LOOP
+            ENDIF
+          ENDDO SEQUENCE_END_LOOP
+        ENDIF
+      ENDDO SEQUENCE_BEGIN_LOOP
+!*
+!     ------------------------------------------------------------------
+
+!        3.       STUDY THE GLOBAL TIME-LOCATION ARRAY FOR SYNOPTIC REPS.
+!                 -------------------------------------------------------
+
+!*          3.0   LOOP OVER THE GLOBAL ARRAY
+
+      GLOBAL_LOOP: DO JOBS = ISTA, IEND
+
+!*          3.1   OBSERVATION TYPE
 
         IOBTYP = INTREA(RGLSYN( 6,JOBS))
         IF(IRFOTP.NE.IOBTYP) CYCLE GLOBAL_LOOP
 
-!*          2.2   CHECK WHETHER REPORT STILL ACTIVE
+!*          3.2   CHECK WHETHER REPORT STILL ACTIVE
 
         IF(RGLSYN( 3,JOBS) .EQ. 1.) CYCLE GLOBAL_LOOP
 
-!*          2.3   LATITUDE, LONGITUDE
+!*          3.3   LATITUDE, LONGITUDE
 
         ZOBLAT = RGLSYN( 4,JOBS)
         IF(ZRFLAT.NE.ZOBLAT) CYCLE GLOBAL_LOOP
         ZOBLON = RGLSYN( 5,JOBS)
         IF(ZRFLON.NE.ZOBLON) CYCLE GLOBAL_LOOP
 
-!*          2.4   CODE AND INSTRUMENT TYPE
+!*          3.4   CODE AND INSTRUMENT TYPE
 
         ICMOCH = INTREA(RGLSYN( 7,JOBS))
         IOBCTP = IBITS(ICMOCH,NCDTBP,NCDTOC)
@@ -148,19 +176,19 @@
         IOBITP = IBITS(ICMOCH,NINSTBP,NINSTOC)
         IF(IRFITP.NE.IOBITP) CYCLE GLOBAL_LOOP
 !*
-!           2.5   UNIQUE OBSERVATION SEQUENCE NUMBER
+!           3.5   UNIQUE OBSERVATION SEQUENCE NUMBER
 
         ICMONM = INTREA(RGLSYN(11,JOBS))
         IF(IRFONM.EQ.ICMONM) CYCLE GLOBAL_LOOP
 
-!*          2.6   STATION ID
+!*          3.6   STATION ID
 
         WRITE(CLSTID(1:8),'(A8)') RGLSYN(10,JOBS)
         IF(CLRFID.NE.CLSTID) CYCLE GLOBAL_LOOP
 !*
-!           2.7   CHECK REPORT STATUS (NOT NEEDED, ALL ACTIVE IN RGLSYN)
+!           3.7   CHECK REPORT STATUS (NOT NEEDED, ALL ACTIVE IN RGLSYN)
 !*
-!           2.8   DATE, TIME, OWNER, POINTER AND NO. ACTIVE DATA
+!           3.8   DATE, TIME, OWNER, POINTER AND NO. ACTIVE DATA
 
         IOBDAT = INTREA(RGLSYN( 8,JOBS))
         IOBETM = INTREA(RGLSYN( 9,JOBS))
@@ -170,21 +198,21 @@
 !*
 !     ------------------------------------------------------------------
 
-!        3.       FIND OUT THE OBSERVATION WITH HIGHER PRIORITY
+!        4.       FIND OUT THE OBSERVATION WITH HIGHER PRIORITY
 !                 ---------------------------------------------
 !*
-!           3.0   GET THE REFERENCE TIME
+!           4.1   GET THE REFERENCE TIME
 
         CALL REFTIM(IOBDAT,IOBETM,ICU)
 !*
-!           3.1   COMPOSE THE PRIORITY FIGURES
+!           4.2   COMPOSE THE PRIORITY FIGURES
 
         IPR1 = 1000*ABS(IRF-IAN) + 10*(99-IACD1)
         IPR2 = 1000*ABS(ICU-IAN) + 10*(99-IACD2)
         IF(IRFONM.GT.ICMONM) IPR1 = IPR1 + 1
         IF(IRFONM.LT.ICMONM) IPR2 = IPR2 + 1
 !*
-!           3.2   SELECT THE ONE WITH LOWER PRIORITY FIGURE
+!           4.3   SELECT THE ONE WITH LOWER PRIORITY FIGURE
 
         IF(IPR1.LT.IPR2) THEN
           RGLSYN( 3,JOBS) = 1.
@@ -199,7 +227,7 @@
           LLPRINT = .TRUE.
         ENDIF
 !*
-!           3.4   PRINT WHILE TESTING
+!           4.4   PRINT WHILE TESTING
 
         IF(LSCDPR .AND. LLPRINT) THEN
           IF(IOBTYP.EQ.NSYNOP) CLOBTYP = 'SYNOP'
@@ -213,7 +241,7 @@
           LLPRINT = .FALSE.
         ENDIF
 !*
-!           3.5   IS IT TIME TO EXIT GLOBAL_LOOP
+!           4.5   IS IT TIME TO EXIT GLOBAL_LOOP
 
         IF(LLEXIT_GLOBAL_LOOP) THEN
           LDREDUN = .TRUE.
@@ -222,15 +250,15 @@
 
 !     ------------------------------------------------------------------
 
-!        4.       CLOSE THE GLOBAL LOOP
+!        5.       CLOSE THE GLOBAL LOOP
 !                 ---------------------
 
       ENDDO GLOBAL_LOOP
 !*
 !     ------------------------------------------------------------------
 
-!        5.       RETURN
+!        6.       RETURN
 !                 ------
- 5    CONTINUE
+ 6    CONTINUE
       RETURN
       END SUBROUTINE REDRP

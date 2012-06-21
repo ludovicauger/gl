@@ -13,9 +13,6 @@ c--   The following are in NAMELIST /namstdin/
       integer    NIN5           ! stdin
       integer    NOUT6          ! stdout
       integer    RUN_TYPE       ! 0 = BUFR-sort, 1 = Sort#1 , 2 = Sort#2, 3 = Matchup
-                                !               11 = Sort#1 with packed CMA (in CY18+)
-                                !                            12 = Sort#2 with packed CMA (in CY18+)
-                                !                                        13 = Alternate matchup (CY18++)
 
       logical    VERIFY_RUN      ! .FALSE. [def.] if verify run of RUN_TYPE 1 or 2
       logical    DUPLICATE_CHECK ! .FALSE.[def.] checks for duplicate obs. seqnos
@@ -32,6 +29,16 @@ c--   The following are in NAMELIST /namstdin/
                                    !               (has to be updated upon DDR-read)
       logical    CANARI_RUN        ! .FALSE. [def.] if (French) canari run (for IFS/OBSPROC SUCMA)
                                    !               (has to be updated upon DDR-read)
+
+      logical    USE_NEWCMAIO      ! .TRUE.  [def.] if using re-written CMA etc. I/O libraries
+      logical    USE_NEWBUFRIO     ! .FALSE. [def.] if using re-written BUFR etc. I/O libraries (N/A yet)
+      logical    SYNC_WRITE        ! .FALSE. [def.] if CMA/BUFR per proc written synchronously
+      logical    SYNC_READ         ! .FALSE. [def.] if CMA/BUFR per proc read synchronously
+
+      logical    obsmap_write      ! .FALSE. [def.] if writing OBS-table to the file 'OBSMAP'
+      logical    obsmap_read       ! .FALSE. [def.] if reading OBS-table from the file 'OBSMAP'
+
+      logical    WRITE_ZERO_BUFR   ! .TRUE. [def.] if writing zero length BUFR-files in BUFRSORT
 
       integer    MAX_IOBUFLEN       ! Max I/O buffer length for out-of-core runs
       integer    NUM_INPUT_FILES    ! # of input file sets (CMA+BUFR or CMA)
@@ -71,6 +78,8 @@ c--   The following are **NOT** in NAMELIST /namstdin/
       integer    min_year                  ! Smallest year in format YYYY; f.ex. 1995
       integer    nobs_from_bufr            ! # of CMA-obs. calculated after BUFR-shuffle
 
+      logical  SYNC_TIMESLOTS ! Syncronize time slots across procs (TRUE, except V(irtual)MATCHUP)
+
 c--   In NAMELIST /namstdin/, but CHARACTER-strings
 
       character(len=MAXFILENAME_LEN)    LOG_FILE              ! Name of the logfile ('logfile.%p', '/dev/null' or '-')
@@ -82,5 +91,8 @@ c--   In NAMELIST /namstdin/, but CHARACTER-strings
       character(len=MAXFILENAME_LEN)    IFS_FILE              ! Name of the communication file between sorting & IFS (output)
       character(len=MAXFILENAME_LEN)    MAP_FILE              ! Name of the coast map Postscript (output)
       character(len=MAXFILENAME_LEN)    PS_MACROS(2)          ! Name of the coast line INPUT-files (PS-macros)
+
+      character(len=MAXFILENAME_LEN)    OBSMAP_INPUT          ! Input file for OBS-table
+      character(len=MAXFILENAME_LEN)    OBSMAP_OUTPUT         ! Output file for OBS-table dump
 
       END MODULE yomstdin

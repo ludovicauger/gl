@@ -11,7 +11,7 @@
      &            NBDYSZ
       USE YOMGC    , ONLY : GELAM    ,GELAT
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
-     &            SPSP     ,SP7SP
+     &            SPO3     ,SPSP     ,SP7SP
       USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
@@ -32,6 +32,7 @@
 !     Modifications :
 !     ---------------
 !     96-02-07 F.Bouttier : write original
+!     97-11-18 E.Holm     : ozone included
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -40,7 +41,7 @@
       INTEGER, INTENT(IN) :: KPRT
       REAL ZGP(NBDYSZ),ZSP(NSPEC2),ZDLA(NDGL),ZDLON(NDLON) ! work arrays
       REAL ZU(NBDYSZ),ZV(NBDYSZ),ZVOR(NSPEC2),ZDIV(NSPEC2) ! arrays for uv->vd
-      REAL ZPVOR,ZPDIV,ZPU,ZPV,ZPT,ZPP,ZPQ,ZPSP            ! autocovariances
+      REAL ZPVOR,ZPDIV,ZPU,ZPV,ZPT,ZPP,ZPQ,ZPO3,ZPSP       ! autocovariances
       REAL ZPRESF(NFLEV),ZPRESH(0:NFLEV)
       INTEGER IBUF(1),ILAT,ILON,ILEV
       LOGICAL LLSUBFG
@@ -50,7 +51,8 @@
 
       WRITE(NULOUT,*) 'SUJBDIAG - Diagnostic of Jb setups,',
      &     ' config=',CDJBTYPE,' :'
-      IF ((CDJBTYPE/='NONSEP93').AND.(CDJBTYPE/='STABAL96'))
+      IF ((CDJBTYPE/='NONSEP93').AND.(CDJBTYPE/='STABAL96').AND.
+     &    (CDJBTYPE/='TOTENRGY') )
      &   CALL ABOR1(' SUJBDIAG : Jb configuration not implemented.')
 !     -----------------------------------------------------------------
 
@@ -93,7 +95,7 @@
         CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
         ZPRESH(NFLEV)=ZGP(ILON+NSTAGP(ILAT))
         IF(NLOSP.EQ.0) ZPRESH(NFLEV)=EXP(ZPRESH(NFLEV))
-        IF(NSAMPVA.NE.6)THEN
+        IF(NSAMPVA.NE.7)THEN
           CALL GPPRE(1,1,1,NFLEV,VAH,VBH,ZPRESH,ZPRESF)
           IBUF=MINLOC(ABS( ZPRESF(:)/100.-SAMPPRE ))
           ILEV=IBUF(1)
@@ -148,17 +150,20 @@
           SPT(ILEV,:)=ZSP(:)
           CALL CVARU2I
         ELSEIF(NSAMPVA.EQ.4)THEN
-!         specific humidity q
-          SPQ(ILEV,:)=ZSP(:)
-        ELSEIF(NSAMPVA.EQ.5)THEN
 !         temperature T
           SPT(ILEV,:)=ZSP(:)
+        ELSEIF(NSAMPVA.EQ.5)THEN
+!         specific humidity q
+          SPQ(ILEV,:)=ZSP(:)
         ELSEIF(NSAMPVA.EQ.6)THEN
+!         ozone O3
+          SPO3(ILEV,:)=ZSP(:)
+        ELSEIF(NSAMPVA.EQ.7)THEN
 !         surface pressure
           SPSP(:)=ZSP(:)
           IF(NLOSP.EQ.0) SPSP(:)=SPSP(:)/ZPRESH(NFLEV)
         ELSE
-          CALL ABORT(' Unexpected NSAMPVA value')
+          CALL ABOR1(' Unexpected NSAMPVA value')
         ENDIF
 
 !         3.3  Multiply by error covariance matrix implied by Jb
@@ -173,6 +178,8 @@
         ZSP(:)=SPT(ILEV,:)
         CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
         ZSP(:)=SPQ(ILEV,:)
+        CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
+        ZSP(:)=SPO3(ILEV,:)
         CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
         ZSP(:)=SPSP(:)
         CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
@@ -203,6 +210,10 @@
         ZSP(:)=SPQ(ILEV,:)
         CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
         ZPQ=ZGP(ILON+NSTAGP(ILAT))
+!         O3 Ozone
+        ZSP(:)=SPO3(ILEV,:)
+        CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
+        ZPO3=ZGP(ILON+NSTAGP(ILAT))
 !         Surface pressure
         ZSP(:)=SPSP(:)
         CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
@@ -213,7 +224,7 @@
         WRITE(NULOUT,*) ' vor=',ZPVOR,'   div=',ZPDIV
         WRITE(NULOUT,*) '   U=',ZPU,  '     V=',ZPV
         WRITE(NULOUT,*) '   T=',ZPT,  '     q=',ZPQ
-        WRITE(NULOUT,*) '  Ps=',ZPSP
+        WRITE(NULOUT,*) '  O3=',ZPO3, '    Ps=',ZPSP 
 
 !         Hacking call to postprocessing
 !cc        LTWINC=.TRUE.

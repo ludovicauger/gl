@@ -60,12 +60,10 @@
       USE YOMANCS  , ONLY : RDEGREES
       USE YOMSCC   , ONLY : LSCDPR
       USE YOMSCREE , ONLY : NGLSYN   ,RGLSYN   ,RDISTR
-      USE YOMMP    , ONLY : MYPROC
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
 
       IMPLICIT LOGICAL(L)
 
-
-      INTEGER IRSTA(4)
       CHARACTER (LEN=8) CLRFID, CLSTID
       CHARACTER (LEN=5) CLRFTYP,CLOBTYP
       LOGICAL LLPRINT
@@ -89,6 +87,7 @@
 !           1.2   COLLECT HEADER INFORMATION OF REFERENCE REPORT
 
       CALL RTOC(ROBSAR(IREFPO+NCMSID),CLRFID,8)
+      READ(CLRFID(1:8),'(A8)') ZREFID
       IRFTYP = INTREA(ROBSAR(IREFPO+NCMOTP))
       IRFONM = INTREA(ROBSAR(IREFPO+NCMONM))
       IRFRLN = INTREA(ROBSAR(IREFPO+NCMRLN))
@@ -97,90 +96,137 @@
 !*
 !     ------------------------------------------------------------------
 
-!        2.       STUDY THE GLOBAL "SYNOPTIC" TIME-LOCATION ARRAY
+!        2.       SEARCH FOR THE DESIRED SEQUENCE OF STATION IDS
+!                 ----------------------------------------------
+
+!*          2.0   INITIALIZE
+
+      ISTA = 1
+      IEND = 0
+
+!*          2.1   LOOP OVER THE GLOBAL ARRAY
+
+      SEQUENCE_BEGIN_LOOP: DO JSTA = 1, NGLSYN
+
+!*          2.2   START OF THE SEQUENCE
+
+        IF(RGLSYN(10,JSTA).EQ.ZREFID) THEN
+          ISTA = JSTA
+          IEND = JSTA
+
+!*          2.3   END OF THE SEQUENCE
+
+          SEQUENCE_END_LOOP: DO JEND = ISTA+1, NGLSYN
+            IF(RGLSYN(10,JEND).EQ.ZREFID) THEN
+              IEND = JEND
+            ELSE
+              EXIT SEQUENCE_BEGIN_LOOP
+            ENDIF
+          ENDDO SEQUENCE_END_LOOP
+        ENDIF
+      ENDDO SEQUENCE_BEGIN_LOOP
+!*
+!     ------------------------------------------------------------------
+
+!        3.       STUDY THE GLOBAL "SYNOPTIC" TIME-LOCATION ARRAY
 !                 -----------------------------------------------
 !*
-!           2.1   START THE LOOP
+!           3.1   START THE LOOP
 
-      GLOBAL_LOOP: DO JOBS = 1, NGLSYN
+      GLOBAL_LOOP: DO JOBS = ISTA, IEND
 
-!*          2.2   OBSERVATION TYPE
+!*          3.2   OBSERVATION TYPE
 
         IOBTYP = INTREA(RGLSYN( 6,JOBS))
         IF(IOBTYP.NE.KOBTYP) CYCLE GLOBAL_LOOP
 
-!*          2.3   CHECK WHETHER REPORT STILL ACTIVE
+!*          3.3   CHECK WHETHER REPORT STILL ACTIVE
 
         IF(RGLSYN( 3,JOBS) .EQ. 1.) CYCLE GLOBAL_LOOP
 
-!           2.4   LATITUDE, LONGITUDE
+!           3.4   LATITUDE, LONGITUDE
 
         ZOBLAT = RGLSYN( 4,JOBS)
         IF(ZRFLAT.NE.ZOBLAT) CYCLE GLOBAL_LOOP
         ZOBLON = RGLSYN( 5,JOBS)
         IF(ZRFLON.NE.ZOBLON) CYCLE GLOBAL_LOOP
 !*
-!           2.5   UNIQUE OBSERVATION SEQUENCE NUMBER
+!           3.5   UNIQUE OBSERVATION SEQUENCE NUMBER
 
         ICMONM = INTREA(RGLSYN(11,JOBS))
         IF(IRFONM.EQ.ICMONM) CYCLE GLOBAL_LOOP
 !*
-!           2.6   STATION ID
+!           3.6   STATION ID
 
         WRITE(CLSTID(1:8),'(A8)') RGLSYN(10,JOBS)
         IF(CLRFID.NE.CLSTID) CYCLE GLOBAL_LOOP
 !*
 !     ------------------------------------------------------------------
 
-!        3.       COMPARE OBSERVATIONS
+!        4.       COMPARE OBSERVATIONS
 !                 --------------------
 
-!*          3.0   INITIALIZE
+!*          4.0   INITIALIZE
 
         IOWNER = INTREA(RGLSYN( 1,JOBS))
         ICURPO = INTREA(RGLSYN( 2,JOBS))
         IGLOPO = INTREA(RGLSYN(15,JOBS))
+!*
+!           4.1   CHECK THE UNIQUE OBSERVATION SEQUENCE NUMBER
 
-!*          3.1   TEMP VS. PILOT CASE: TAKE PILOT INTO LEVEL SELECTION
-
-        IF(IRFTYP.EQ.NTEMP .AND. IOBTYP.EQ.NPILOT) THEN
-          IF(IOWNER.EQ.MYPROC) THEN
-            LLOCAL = .TRUE.
-            IREPLN = INTREA(ROBSAR(ICURPO+NCMRLN))
-            CALL STORD(ROBSAR(ICURPO+1),IREPLN,LLOCAL,ICURPO)
-          ELSE
-            LLOCAL = .FALSE.
-            IREPLN = INTREA(RDISTR(IGLOPO+NCMRLN))
-            CALL STORD(RDISTR(IGLOPO+1),IREPLN,LLOCAL,IGLOPO)
-          ENDIF
-          LLPRINT = .TRUE.
-
-!*          3.2   TEMP VS. TEMP CASE: TAKE TEMP INTO LEVEL SELECTION
-
-        ELSEIF(IRFTYP.EQ.NTEMP .AND. IOBTYP.EQ.NTEMP) THEN
-          IF(IOWNER.EQ.MYPROC) THEN
-            LLOCAL = .TRUE.
-            IREPLN = INTREA(ROBSAR(ICURPO+NCMRLN))
-            CALL STORD(ROBSAR(ICURPO+1),IREPLN,LLOCAL,ICURPO)
-          ELSE
-            LLOCAL = .FALSE.
-            IREPLN = INTREA(RDISTR(IGLOPO+NCMRLN))
-            CALL STORD(RDISTR(IGLOPO+1),IREPLN,LLOCAL,IGLOPO)
-          ENDIF
-          LLPRINT = .TRUE.
-
-!*          3.3   UNKNOWN CASE
-
+        IONM1 = INTREA(RGLSYN(11,JOBS))
+        IF(IOWNER.EQ.NPRCIDS(MYPROC)) THEN
+          IONM2 = INTREA(ROBSAR(ICURPO+NCMONM))
         ELSE
-          WRITE(UNIT=NULOUT,FMT='('' LOGICAL ERROR IN REDOR '')')
+          IONM2 = INTREA(RDISTR(IGLOPO+NCMONM))
+        ENDIF
+        IF(IONM1.NE.IONM2) THEN
+          WRITE(NULOUT,'('' LOGICAL ERROR (1) IN REDOR '')')
+          WRITE(NULOUT,'('' - OBS. SEQUENCE NO.'',2I8)') IONM1,IONM2
+          WRITE(NULOUT,'('' - OBS. POINTERS '',2I8)') ICURPO,IGLOPO
+          DO J = 1, 50
+            WRITE(NULOUT,*) ' @@REP ',MYPROC,J,
+     &                        ROBSAR(ICURPO+J),RDISTR(IGLOPO+J)
+          ENDDO
+          CALL FLUSH(NULOUT)
+          CALL ABOR1(' REDOR: LOGICAL ERROR (1) ')
         ENDIF
 
-!*          3.4   PRINT WHILE TESTING
+!*          4.2   TEMP  VS. TEMP  CASE : TAKE TEMP  INTO LEVEL SELECTION
+!                 TEMP  VS. PILOT CASE : TAKE PILOT INTO LEVEL SELECTION
+!                 PILOT VS. TEMP  CASE : TAKE PILOT INTO LEVEL SELECTION
+!                 PILOT VS. PILOT CASE : TAKE PILOT INTO LEVEL SELECTION
+
+        IF((IRFTYP.EQ.NTEMP  .AND. IOBTYP.EQ.NTEMP )  .OR.
+     &     (IRFTYP.EQ.NTEMP  .AND. IOBTYP.EQ.NPILOT)  .OR.
+     &     (IRFTYP.EQ.NPILOT .AND. IOBTYP.EQ.NTEMP )  .OR.
+     &     (IRFTYP.EQ.NPILOT .AND. IOBTYP.EQ.NPILOT)) THEN
+
+          IF(IOWNER.EQ.NPRCIDS(MYPROC)) THEN
+            LLOCAL = .TRUE.
+            IREPLN = INTREA(ROBSAR(ICURPO+NCMRLN))
+            CALL STORD(ROBSAR(ICURPO+1),IREPLN,LLOCAL,ICURPO)
+          ELSE
+            LLOCAL = .FALSE.
+            IREPLN = INTREA(RDISTR(IGLOPO+NCMRLN))
+            CALL STORD(RDISTR(IGLOPO+1),IREPLN,LLOCAL,IGLOPO)
+          ENDIF
+          LLPRINT = .TRUE.
+
+!*          4.3   UNKNOWN CASE
+
+        ELSE
+          WRITE(UNIT=NULOUT,FMT='('' LOGICAL ERROR (2) IN REDOR '')')
+          CALL ABOR1(' REDOR: LOGICAL ERROR (2) ')
+        ENDIF
+
+!*          4.4   PRINT WHILE TESTING
 
         IF(LSCDPR .AND. LLPRINT) THEN
           CLRFTYP = 'UNKNW'
           CLOBTYP = 'UNKNW'
           IF(IRFTYP.EQ.NTEMP ) CLRFTYP = ' TEMP'
+          IF(IRFTYP.EQ.NPILOT) CLRFTYP = 'PILOT'
           IF(IOBTYP.EQ.NTEMP ) CLOBTYP = ' TEMP'
           IF(IOBTYP.EQ.NPILOT) CLOBTYP = 'PILOT'
           IRFDAT = INTREA(ROBSAR(IREFPO+NCMDAT))
@@ -191,26 +237,26 @@
           CALL REFTIM(IOBDAT,IOBETM,ICU)
           CALL REFTIM(NANDAT,NANTIM,IAN)
           WRITE(NULOUT,'('' REDUNDANT(1) '',A5,''/'',A5,
-     &     '' PAIR. ID '',A8,'' AT '',2(F7.2,1X),
-     &     '' AN-TIME '',I8,1X,I6,'' REF: DT '',I4,
-     &     '' OBS: DT '',I4)')
-     &     CLRFTYP,CLOBTYP,CLSTID,ZOBLAT*RDEGREES,
-     &     ZOBLON*RDEGREES,NANDAT,NANTIM,(IRF-IAN),(ICU-IAN)
+     &          '' PAIR. ID '',A8,'' AT '',2(F7.2,1X),
+     &          '' AN-TIME '',I8,1X,I6,'' REF: DT '',I4,
+     &          '' OBS: DT '',I4)')
+     &          CLRFTYP,CLOBTYP,CLSTID,ZOBLAT*RDEGREES,
+     &          ZOBLON*RDEGREES,NANDAT,NANTIM,(IRF-IAN),(ICU-IAN)
           LLPRINT = .FALSE.
         ENDIF
 
 !     ------------------------------------------------------------------
 
-!        4.       CLOSE THE LOOP OVER ...
+!        5.       CLOSE THE LOOP OVER ...
 !                 -----------------------
 
-!*          4.1   ... THE OBSERVATIONS
+!*          5.1   ... THE OBSERVATIONS
 
       ENDDO GLOBAL_LOOP
 !*
 !     ------------------------------------------------------------------
 
-!        5.       RETURN
+!        6.       RETURN
 !                 ------
       RETURN
       END SUBROUTINE REDOR

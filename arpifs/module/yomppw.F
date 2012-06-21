@@ -1,6 +1,7 @@
       MODULE YOMPPW
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*    POST PROCESSING WORKING 

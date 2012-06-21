@@ -1,4 +1,4 @@
-      SUBROUTINE ECPOS(CDCONF,KST,KEND,KPCT,KSTART,KSTGLO,
+      SUBROUTINE ECPOS(CDCONF,KST,KEND,KPCT,KSTGLO,
      &                PUT0 ,PUT0L ,PVIDT0,PVT0 ,PVT0L ,PVORT0,
      &                PTT0 ,PTT0L ,PTT0M ,PQT0 ,PQT0L ,PQT0M ,
      &                PLT0 ,PLT0L ,PLT0M ,PIT0 ,PIT0L ,PIT0M ,
@@ -10,7 +10,7 @@
      &            NPROMA   ,NFGPUA   ,NGT1     ,LGPUA    ,LGPQ     ,
      &            LGPL     ,LGPI     ,LGPA     ,LSPQ     ,LSPL     ,
      &            LSPI     ,LSPA     ,NFPAUXB
-      USE YOMCT0   , ONLY : LIOGAUX  ,LNHDYN
+      USE YOMCT0   , ONLY : LIOGAUX
       USE YOMIOS   , ONLY : NIOGAUX  ,NPCKFGX  ,NEXPBGX
       USE YOMGEM   , ONLY : VBH      ,VAH
       USE YOMPPC   , ONLY : M3DSPP   ,M3DGGP   ,NO3DSP   ,NOPLEV   ,
@@ -37,7 +37,6 @@
 !        --------------------
 !        CDCONF    : configuration of work                     (input)
 !        KST,KEND  : first and last column of computations     (input)
-!        KSTART    : start position in computation vector      (input)
 !        KSTGLO    : end   position in computation vector      (input)
 !        KGPTSK    : for ALLOCA                                (input)
 !        PUT0      : zonal wind time t                         (input)
@@ -167,12 +166,6 @@
       ENDIF
       IF (LSPA) THEN
         IAT1 = IPTR
-        IPTR = IPTR + NFLEVG
-      ENDIF
-      IF (LNHDYN) THEN
-        ISPD1= IPTR
-        IPTR = IPTR + NFLEVG
-        ISVD1= IPTR
         IPTR = IPTR + NFLEVG
       ENDIF
       ISVT1 = IPTR
@@ -399,8 +392,7 @@
 
       IF (LGPUA) THEN
         CALL SC2WRG(NPROMA,KPCT,NFPAUXB,NIOGAUX,NDGSA,
-     &   GAUXBUF,NLENAUXB,
-     &   NSTAAUXB(KPCT)+(KSTGLO-KSTART)*NFPAUXB,LIOGAUX,
+     &   GAUXBUF,NLENAUXB,NSTAAUXB(KPCT),KSTGLO,LIOGAUX,
      &   KST,KEND,NPCKFGX,NEXPBGX,PGT1(1,IGPAUX))
       ENDIF
 !     ------------------------------------------------------------------

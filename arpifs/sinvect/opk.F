@@ -5,7 +5,7 @@
       USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOBS     ,
      &            LOBSC1   ,LOBSREF  ,LSIMOB
       USE YOMCT1   , ONLY : N1HIS
-      USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,SCALP
+      USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,SCALP    ,SCALPSQRT
       USE YOMVAR   , ONLY : NSIM4D
       USE YOMLCZ   , ONLY : NLANCOUNT,NLANTYPE ,NWTRMIN0 ,NWTRMAX0 ,
      &            NWTRMIN1 ,NWTRMAX1 ,LANCZOS  ,LOCNORM  ,LSPTRLC0 ,
@@ -14,6 +14,12 @@
       USE YOMCT3   , ONLY : NSTEP
       USE YOMJG    , ONLY : LSUBFG   ,LSTABAL
       USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
+      USE YOMSKF   , ONLY : LSKF
+      USE YOMSP    , ONLY : SPQ
+      USE YOMCAIN
+      USE YOM_LCZTOIFS
+      USE YOM_DISTRIBUTED_VECTORS
+      USE SUB_SCAAS
 
 #ifdef DOC
 
@@ -62,15 +68,15 @@
 !                                  computing optimal perturbations
 !        F. Bouttier    : 94-10-07 New interface to CVARU3I/IAD
 !        Roberto Buizza : 96-02-15 New op to re-define norm at t0
-!        Jan Barkmeijer  : 96-10-21 option to run in control space
+!        Jan Barkmeijer : 96-10-21 option to run in control space
+!        Mike Fisher    : 97-12-03 spectral SCALP for NLANTYPE=5,6,8,9
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
 !     ------------------------------------------------------------------
-      REAL ZVAZX(KDIM), ZVAZG(KDIM),
-     &     ZVAWRK(KDIM), ZVAWRK2(KDIM),
-     &     PVAZIN(KDIM), PVAZOUT(KDIM),ZPX(KDIM),ZPY(KDIM),
-     &     ZVAZH(KDIM), ZPXC(KDIM),ZVAZY(KDIM)
+      REAL ZVAZX(KDIM), ZVAZG(KDIM), PVAZIN(KDIM), PVAZOUT(KDIM)
+      TYPE (distributed_vector) :: ZVAZY,ZVAZH
+      REAL ZWEIGHTS(KDIM)
 !     ------------------------------------------------------------------
 
 !*    0. Variable initialization
@@ -148,10 +154,10 @@
 !     - from pseudo-variables to IFS-variables in complex space
 
         DO JN=1,KDIM
-          IF(SCALP(JN).EQ.0) THEN
+          IF(SCALPSQRT(JN).EQ.0) THEN
             Z=0.
           ELSE
-            Z=SQRT(ABS( 1./SCALP(JN) ))
+            Z=1./SCALPSQRT(JN)
           ENDIF
           ZVAZX(JN)=PVAZIN(JN)*Z
         ENDDO
@@ -162,22 +168,22 @@
 
 !     - canonical inject
 
-        CALL CAIN(KDIM,ZVAZX)
+        CALL CAIN (ZVAZX)
 
 !     - re-definition of norm at t0 
 
         IF (LNEWNORMT0) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL CHNORMTL(ZVAZX,ZVAZG)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
         ENDIF
 
 !     - spectral truncation
 
         IF (LSPTRLC0) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL SPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
 
 !     - norm control
 
@@ -192,7 +198,7 @@
 
 !     - norm control
 
-        CALL CAININ(KDIM,ZVAZG)
+        CALL CAININ (ZVAZG)
         CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV2)
 
 !     - call operator to localize the output field into a defined area
@@ -203,16 +209,16 @@
 
 !     - norm control
 
-          CALL CAININ(KDIM,ZVAZG)
+          CALL CAININ (ZVAZG)
           CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV3)
         ENDIF
 
 !     - spectral truncation
 
         IF (LSPTRLC1) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL SPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
 
 !     - norm control
 
@@ -221,7 +227,7 @@
 
 !     - inv of canonical inj
 
-        CALL CAININ(KDIM,ZVAZG)
+        CALL CAININ (ZVAZG)
 
 !     - norm control
 
@@ -229,14 +235,14 @@
 
 !     - adj of inverse of canonical injection
 
-        CALL CAININAD(KDIM,ZVAZG)
+        CALL CAININAD (ZVAZG)
 
 !     - adj of spectral truncation
 
         IF(LSPTRLC1) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL SPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
         ENDIF
 
 !     - adj of localization operator
@@ -252,17 +258,17 @@
 !     - adj of spectral truncation
 
         IF(LSPTRLC0) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL SPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
         ENDIF
 
 !     - adj of re-definition of norm at t0 
 
         IF (LNEWNORMT0) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL CHNORMAD(ZVAZX,ZVAZG)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
         ENDIF
 
 !     - adj of canonical injection
@@ -270,7 +276,7 @@
         DO JN=1,KDIM
           ZVAZG(JN)=0.
         ENDDO
-        CALL CAINAD(KDIM,ZVAZG)
+        CALL CAINAD (ZVAZG)
 
 !     - norm control
 
@@ -279,8 +285,7 @@
 !     - from IFS-variables to pseudo-variables
 
         DO JN=1,KDIM
-          Z=SQRT(ABS( SCALP(JN) ))
-          PVAZOUT(JN)=ZVAZG(JN)*Z
+          PVAZOUT(JN)=ZVAZG(JN)*SCALPSQRT(JN)
         ENDDO
 
 !     - norm control
@@ -366,7 +371,7 @@
 
 !     - canonical inject
 
-        CALL CAIN(KDIM,ZVAZX)
+        CALL CAIN (ZVAZX)
 
 !     - coordinate transformation form the variables defined in the space
 !       where the pdf is isotropic, to model variables
@@ -377,15 +382,15 @@
 
 !     - norm control
 
-        CALL CAININ (KDIM,ZVAZX)
+        CALL CAININ (ZVAZX)
         CALL SCAAS (KDIM,ZVAZX,ZVAZX,ZNORMV1)
 
 !     - spectral truncation
 
         IF (LSPTRLC0) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL SPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
 
 !     - norm control
 
@@ -400,7 +405,7 @@
 
 !     - norm control
 
-        CALL CAININ (KDIM,ZVAZX)
+        CALL CAININ (ZVAZX)
         CALL SCAAS(KDIM,ZVAZX,ZVAZX,ZNORMV2)
 
 !     - call operator to localize the output field into a defined area
@@ -411,16 +416,16 @@
 
 !     - norm control
 
-          CALL CAININ(KDIM,ZVAZG)
+          CALL CAININ (ZVAZG)
           CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV3)
         ENDIF
 
 !     - spectral truncation
 
         IF (LSPTRLC1) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL SPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
 
 !     - norm control
 
@@ -429,7 +434,7 @@
 
 !     - inv of canonical inj
 
-        CALL CAININ(KDIM,ZVAZG)
+        CALL CAININ (ZVAZG)
 
 !     - norm control
 
@@ -437,14 +442,14 @@
 
 !     - adj of canonical injection
 
-        CALL CAININAD(KDIM,ZVAZG)
+        CALL CAININAD (ZVAZG)
 
 !     - adj of spectral truncation
 
         IF(LSPTRLC1) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL SPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
         ENDIF
 
 !     - adj of localization operator
@@ -463,9 +468,9 @@
 !     - adj of spectral truncation
 
         IF(LSPTRLC0) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL SPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
         ENDIF
 
 !     - adj of coordinate transf
@@ -476,7 +481,7 @@
 
 !     - inv of canonical injection
 
-        CALL CAININ(KDIM,ZVAZX)
+        CALL CAININ (ZVAZX)
 
 !     - adj of coord tranf from real to complex
 
@@ -563,7 +568,7 @@
 
 !     - canonical inject
 
-        CALL CAIN(KDIM,ZVAZX)
+        CALL CAIN (ZVAZX)
 
 !     - coordinate transformation form the variables defined in the space
 !       where the pdf is isotropic, to model variables
@@ -574,15 +579,15 @@
 
 !     - norm control
 
-        CALL CAININ (KDIM,ZVAZX)
+        CALL CAININ (ZVAZX)
         CALL SCAAS (KDIM,ZVAZX,ZVAZX,ZNORMV1)
 
 !     - spectral truncation
 
         IF (LSPTRLC0) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL SPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
 
 !     - norm control
 
@@ -597,16 +602,16 @@
 
 !     - norm control
 
-          CALL CAININ(KDIM,ZVAZG)
+          CALL CAININ (ZVAZG)
           CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV3)
         ENDIF
 
 !     - spectral truncation
 
         IF (LSPTRLC1) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL SPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
 
 !     - norm control
 
@@ -615,7 +620,7 @@
 
 !     - inv of canonical inj
 
-        CALL CAININ(KDIM,ZVAZG)
+        CALL CAININ (ZVAZG)
 
 !     - norm control
 
@@ -623,14 +628,14 @@
 
 !     - adj of canonical injection
 
-        CALL CAININAD(KDIM,ZVAZG)
+        CALL CAININAD (ZVAZG)
 
 !     - adj of spectral truncation
 
         IF(LSPTRLC1) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL SPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
         ENDIF
 
 !     - adj of localization operator
@@ -640,9 +645,9 @@
 !     - adj of spectral truncation
 
         IF(LSPTRLC0) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL SPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
         ENDIF
 
 !     - adj of coordinate transf
@@ -653,7 +658,7 @@
 
 !     - inv of canonical injection
 
-        CALL CAININ(KDIM,ZVAZX)
+        CALL CAININ (ZVAZX)
 
 !     - adj of coord tranf from real to complex
 
@@ -746,19 +751,12 @@
 ! needed for nstar2 & nstop2 & nstp
 
         CALL SU2YOM
-        CALL SUALLT
 
         WRITE(NULOUT,*) 'NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2 =',
      &   NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2
 
         NCONF=601
-        IF(LSTABAL) THEN
-          LSTABAL=.FALSE.
-          CALL SUSCAL
-          LSTABAL=.TRUE.
-        ELSE
-          CALL SUSCAL
-        ENDIF
+        CALL SUSCAL
 
 !----------------------------------------------------
 
@@ -770,10 +768,10 @@
 !     - from pseudo-variables to IFS-variables in complex space
 
         DO JN=1,KDIM
-          IF(SCALP(JN).EQ.0) THEN
+          IF(SCALPSQRT(JN).EQ.0) THEN
             Z=0.
           ELSE
-            Z=SQRT(ABS( 1./SCALP(JN) ))
+            Z=1./SCALPSQRT(JN)
           ENDIF
           ZVAZX(JN)=PVAZIN(JN)*Z
         ENDDO
@@ -784,22 +782,22 @@
 
 !     - canonical inject
 
-        CALL CAIN(KDIM,ZVAZX)
+        CALL CAIN (ZVAZX)
 
 !     - re-definition of norm at t0 
 
         IF (LNEWNORMT0) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL CHNORMTL(ZVAZX,ZVAZG)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
         ENDIF
 
 !     - spectral truncation
 
         IF (LSPTRLC0) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL SPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
 
 !     - norm control
 
@@ -814,7 +812,7 @@
 
 !     - norm control
 
-        CALL CAININ(KDIM,ZVAZG)
+        CALL CAININ (ZVAZG)
         CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV2)
 
 !     - call operator to localize the output field into a defined area
@@ -825,16 +823,16 @@
 
 !     - norm control
 
-          CALL CAININ(KDIM,ZVAZG)
+          CALL CAININ (ZVAZG)
           CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV3)
         ENDIF
 
 !     - spectral truncation
 
         IF (LSPTRLC1) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL SPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
 
 !     - norm control
 
@@ -843,7 +841,7 @@
 
 !     - inv of canonical inj
 
-        CALL CAININ(KDIM,ZVAZG)
+        CALL CAININ (ZVAZG)
 
 !     - norm control
 
@@ -851,14 +849,14 @@
 
 !     - adj of inverse of canonical injection
 
-        CALL CAININAD(KDIM,ZVAZG)
+        CALL CAININAD (ZVAZG)
 
 !     - adj of spectral truncation
 
         IF(LSPTRLC1) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL SPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
         ENDIF
 
 !     - adj of localization operator
@@ -874,17 +872,17 @@
 !     - adj of spectral truncation
 
         IF(LSPTRLC0) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL SPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
         ENDIF
 
 !     - adj of re-definition of norm at t0 
 
         IF (LNEWNORMT0) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL CHNORMAD(ZVAZX,ZVAZG)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAIN (ZVAZG)
         ENDIF
 
 !     - adj of canonical injection
@@ -892,7 +890,7 @@
         DO JN=1,KDIM
           ZVAZG(JN)=0.
         ENDDO
-        CALL CAINAD(KDIM,ZVAZG)
+        CALL CAINAD (ZVAZG)
 
 !     - norm control
 
@@ -901,8 +899,7 @@
 !     - from IFS-variables to pseudo-variables
 
         DO JN=1,KDIM
-          Z=SQRT(ABS( SCALP(JN) ))
-          PVAZOUT(JN)=ZVAZG(JN)*Z
+          PVAZOUT(JN)=ZVAZG(JN)*SCALPSQRT(JN)
         ENDDO
 
 !     - norm control
@@ -948,10 +945,11 @@
 
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
-      ELSEIF((NLANTYPE.EQ.5).or.(NLANTYPE.EQ.6)) THEN
+      ELSEIF((NLANTYPE.EQ.5).or.(NLANTYPE.EQ.6).or.
+     &       (NLANTYPE.EQ.8).or.(NLANTYPE.EQ.9)) THEN
 !     ------------------------------------------------------------------
 
-!     NLANTYPE=5/6: adaption of nlantype=1 to run in control space
+!     NLANTYPE=5/6/8/9: adaption of nlantype=1 to run in control space
 !                    nlantype=5:  OPM is identity
 !                    nlantype=6:  OPM is Hessian
 !                    -linear and adjoint integration with
@@ -997,76 +995,54 @@
         LSIMOB=.TRUE.
         LOBS=.FALSE.
 
+! copy the energy inner product weights into ZWEIGHTS
+
+        NCONF=601
+        CALL SUSCAL
+        ZWEIGHTS(:) = SCALP(:)
+
+! reset SCALP to the spectral inner product
+
+        NCONF=131
+        CALL SUSCAL
+
 ! needed for nstar2 & nstop2 & nstp
 
         CALL SU2YOM
-        CALL SUALLT
 
         WRITE(NULOUT,*) 'NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2 =',
      &   NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2
 
-        NCONF=601
-        IF(LSTABAL) THEN
-          LSTABAL=.FALSE.
-          CALL SUSCAL
-          LSTABAL=.TRUE.
-        ELSE
-          CALL SUSCAL
-        ENDIF
-
 !     - norm control
 
-        ZNORMV0LAN=0.
-        DO JN=1,KDIM
-          ZNORMV0LAN=ZNORMV0LAN+PVAZIN(JN)*PVAZIN(JN)
-        ENDDO
+        ZNORMV0LAN = DOT_PRODUCT (PVAZIN(:),PVAZIN(:))
 
-!     - from pseudo-variables to IFS-variables in complex space
+! from Euclidean inner product to spectral inner product
 
-        DO JN=1,KDIM
-          IF(SCALP(JN).EQ.0) THEN
-            Z=0.
-          ELSE
-            Z=1.
-          ENDIF
-          ZVAZX(JN)=PVAZIN(JN)*Z
-        ENDDO
-
-        IF(.NOT.LSTABAL) THEN
-          DO J=KDIM-NVAFRE,KDIM
-            ZVAZX(J)=0.0
-          ENDDO
-        ENDIF
-
-!     - norm control
-
-        CALL SCAAS(KDIM,ZVAZX,ZVAZX,ZNORMV0)
+        CALL LCZTOIFS(1,PVAZIN,ZVAZX)
+        ZNORMV0 = SUM(ZVAZX(:)*ZVAZX(:)*ZWEIGHTS(:))
 
 !     - canonical inject
 
-        CALL CAIN(KDIM,ZVAZX)
+        CALL CAIN (ZVAZX)
+
+!     - zero specific humidity
+
+        SPQ(:,:) = 0.
 
 ! from control to model variables
 
         LSUBFG=.FALSE.    
         CALL CHAVARIN
         LSUBFG=.TRUE.
-        CALL CAININ(KDIM,ZVAZX)
-
-!  compare nlantype=1
-
-        CALL CAIN(KDIM,ZVAZX) 
 
 !     - spectral truncation
 
         IF (LSPTRLC0) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL SPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL CAIN(KDIM,ZVAZG)
-
-!     - norm control
-
-          CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV7)
+          CALL CAIN (ZVAZG)
+          ZNORMV7 = SUM (ZVAZG(:)*ZVAZG(:)*ZWEIGHTS(:))
         ENDIF
 
 !     - extra projection
@@ -1076,57 +1052,57 @@
 !     - linear integration
 
         N1HIS=0
+        NCONF=601
         CALL CNT3TL
+        NCONF=131
         N1HIS=1
 
-!     - norm control
-
-        CALL CAININ(KDIM,ZVAZG)
-
-        CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV2)
+        CALL CAININ (ZVAZG)
+        ZNORMV2 = SUM (ZVAZG(:)*ZVAZG(:)*ZWEIGHTS(:))
 
 !     - call operator to localize the output field into a defined area
 !       in gg space
 
         IF(LOCNORM) THEN
           CALL LCNORTL
-
-!     - norm control
-
-          CALL CAININ(KDIM,ZVAZG)
-          CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV3)
+          CALL CAININ (ZVAZG)
+          ZNORMV3 = SUM (ZVAZG(:)*ZVAZG(:)*ZWEIGHTS(:))
         ENDIF
 
 !     - spectral truncation
 
         IF (LSPTRLC1) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAININ (ZVAZX)
           CALL SPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL CAIN(KDIM,ZVAZG)
-
-!     - norm control
-
-          CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV4)
+          CALL CAIN (ZVAZG)
+          ZNORMV4 = SUM (ZVAZG(:)*ZVAZG(:)*ZWEIGHTS(:))
         ENDIF
 
 !     - inv of canonical inj
 
-        CALL CAININ(KDIM,ZVAZG)
-
-!     - norm control
-
-        CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV5)
-
 !     - adj of inverse of canonical injection
 
-        CALL CAININAD(KDIM,ZVAZG)
+        IF(NLANTYPE.EQ.8 .OR. NLANTYPE.EQ.9) THEN
+          LSUBFG=.FALSE.
+          LLSKF=LSKF
+          LSKF=.FALSE.
+          CALL CHAVAR
+          CALL CHAVARAD
+          LSUBFG=.TRUE.
+          LSKF=LLSKF
+        ELSE 
+          CALL CAININ (ZVAZX)
+          CALL LCZTOIFS (3,ZVAZX,ZVAZG)
+          ZVAZG(:) = ZVAZG(:)*ZWEIGHTS(:)
+          CALL CAININAD (ZVAZG)
+        ENDIF
 
 !     - adj of spectral truncation
 
         IF(LSPTRLC1) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAINAD (ZVAZX)
           CALL SPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAININAD (ZVAZG)
         ENDIF
 
 !     - adj of localization operator
@@ -1136,7 +1112,9 @@
 !     - adj of linear integration
 
         N1HIS=0
+        NCONF=601
         CALL CNT3AD
+        NCONF=131
         N1HIS=1
 
 !     - adjoint of extra projection
@@ -1146,53 +1124,40 @@
 !     - adj of spectral truncation
 
         IF(LSPTRLC0) THEN
-          CALL CAININ(KDIM,ZVAZX)
+          CALL CAINAD (ZVAZX)
           CALL SPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL CAIN(KDIM,ZVAZG)
+          CALL CAININAD (ZVAZG)
         ENDIF
 
-!     - adj of canonical injection
+        ZVAZG(:)=0.
+        CALL CAINAD (ZVAZG)
+        ZNORMV6 = SUM(ZVAZG(:)*ZVAZG(:)*ZWEIGHTS(:))
 
-! In this part the total multiplication factor
-! ie cainad and with z is (1 or 2)
-
-        DO JN=1,KDIM
-          ZVAZG(JN)=0.
-        ENDDO
-        CALL CAINAD(KDIM,ZVAZG)
-
-!     - norm control
-
-        CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV6)
-
-!     - from IFS-variables to pseudo-variables
-
-        DO JN=1,KDIM
-          Z=SCALP(JN)
-          PVAZOUT(JN)=ZVAZG(JN)*Z
-        ENDDO
-
-!  model to control variables
-
-        CALL CAIN(NVADIM,PVAZOUT)
         LSUBFG=.FALSE.
         CALL CHAVARINAD
         LSUBFG=.TRUE.
-        CALL CAININ(NVADIM,PVAZOUT)
 
-!     - norm control
+!     - zero specific humidity
 
-        ZNORMV6LAN=0.
-        DO JN=1,KDIM
-          ZNORMV6LAN=ZNORMV6LAN+PVAZOUT(JN)*PVAZOUT(JN)
-        ENDDO
+        SPQ(:,:) = 0.
 
-! reset of some variational logicals to 131 setting
+!     - adjoint of canonical injection
+
+        PVAZOUT(:) = 0.
+        CALL CAINAD (PVAZOUT)
+
+! reset some variational logicals to 131 setting
 
         L131TL=.TRUE.
         LOBSTL=.TRUE.
         LSIMOB=.FALSE.
         LOBS=.TRUE.
+
+! back to Euclidean inner product space
+
+        ITYPE=2
+        CALL LCZTOIFS(ITYPE,PVAZOUT,PVAZOUT)
+        ZNORMV6LAN = DOT_PRODUCT (PVAZOUT,PVAZOUT)
 
 !     - output the norm control
 
@@ -1218,7 +1183,6 @@
         WRITE(NULOUT,'(''     |V2|2= '',E26.20)') ZNORMV2
         WRITE(NULOUT,'(''     |V3|2= '',E26.20)') ZNORMV3
         WRITE(NULOUT,'(''     |V4|2= '',E26.20)') ZNORMV4
-        WRITE(NULOUT,'(''     |V5|2= '',E26.20)') ZNORMV5
         WRITE(NULOUT,'(''     |V6|2= '',E26.20)') ZNORMV6
         WRITE(NULOUT,'(''     |V6|2lan= '',E26.20)') ZNORMV6LAN
 !     WRITE(NULOUT,'(''         THETA1= '',E26.20)') ZTHETA1
@@ -1237,7 +1201,15 @@
         ILANTYPE=NLANTYPE
         NLANTYPE=6
 
-        CALL OPM(KDIM,PVAZIN,PVAZOUT)
+        CALL ALLOCATE_VECTOR (ZVAZY,KDIM)
+        CALL ALLOCATE_VECTOR (ZVAZH,KDIM)
+
+        ZVAZY = PVAZIN(:)
+        CALL OPM(KDIM,ZVAZY,ZVAZH)
+        PVAZOUT(:) = ZVAZH
+
+        CALL DEALLOCATE_VECTOR (ZVAZY)
+        CALL DEALLOCATE_VECTOR (ZVAZH)
 
         NLANTYPE=ILANTYPE
 

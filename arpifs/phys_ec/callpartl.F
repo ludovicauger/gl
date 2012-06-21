@@ -226,7 +226,7 @@
 !     RADHEATTL -
 !     VDFMAINTL -
 !     GWDRAGTL  -
-!     CUCALLJ   -
+!     CUCALLNTL -
 !     CONDTL    - 
 
 !     Method. See documentaion.
@@ -246,15 +246,17 @@
 
       USE YOMPHY2  , ONLY : TSPHY
       USE YOEPHY   , ONLY : LEZERO
+      USE YOERAD   , ONLY : NSW      ,NTSW     ,NMODE
+      USE YOERDI   , ONLY : RCARDI
       USE YOESOIL  , ONLY : RQSNCR   ,RWLMAX   ,RDAW
       USE YOEVDF   , ONLY : RTFREEZ
       USE YOEVEG   , ONLY : RVLT
-      USE YOMCST   , ONLY : RG       ,R        ,RLVTT    ,RLSTT    ,RTT
+      USE YOMCST   , ONLY : RG       ,RLVTT    ,RLSTT    ,RTT
       USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
      &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
       USE YOPHNC   , ONLY : LERADI2  ,LERADS2  ,LEDCLD2  ,LEVDIF2  ,
-     &            LEGWDG2  ,LECUMF2  ,LEJACOB  ,LECOND2  ,LEQNGT2  ,
+     &            LEGWDG2  ,LECUMF2  ,LECUBM2  ,LECOND2  ,LEQNGT2  ,
      &            LESURF2
 
       IMPLICIT LOGICAL (L)
@@ -384,7 +386,7 @@
       LOGICAL LLLAND(KLON),LLSICE(KLON),LLNH(KLON),LLCUM(KLON)
       LOGICAL LLSC(KLON)
 
-      REAL ZALBD5(KLON,2), ZALBP5(KLON,2)
+      REAL ZALBD5(KLON,NTSW), ZALBP5(KLON,NTSW)
       REAL ZAZ0H5(KLON)  , ZAZ0M5 (KLON) , ZHSTD(KLON)
       REAL ZCTLWP5(KLON) 
       REAL ZCVGHL5(KLON ), ZCVS5  (KLON) , ZCVW5   (KLON)
@@ -398,11 +400,15 @@
       REAL ZMFD5(KLON,KLEV)  , ZHRSW5(KLON,KLEV), ZHRLW5(KLON,KLEV)
       REAL ZDTDIAB5(KLON,KLEV)
       REAL ZTRSOD5(KLON)     
+      REAL ZCEMTR5(KLON,0:1) , ZCTRSO5(KLON,0:1)
+      REAL ZEMIR5(KLON),       ZEMIW5(KLON) 
       REAL ZT5(KLON,KLEV)
+      REAL ZQRAIN5(KLON,KLEV), ZRAINT5(KLON,KLEV)
 !---- added for convenience                    
       REAL ZTHT5(KLON,KLEV+1), ZEMIT5(KLON)
 
-      REAL ZALBD(KLON,2), ZALBP(KLON,2)
+      REAL ZALBD(KLON,NTSW), ZALBP(KLON,NTSW)
+      REAL ZALBDR(KLON,NSW), ZALBPR(KLON,NSW)
       REAL ZAZ0H(KLON)  , ZAZ0M (KLON) 
       REAL ZCTLWP(KLON) 
       REAL ZCVGHL(KLON ), ZCVS  (KLON) ,ZCVW   (KLON)
@@ -417,7 +423,10 @@
       REAL ZMFD(KLON,KLEV)  , ZHRSW(KLON,KLEV), ZHRLW(KLON,KLEV)
       REAL ZDTDIAB(KLON,KLEV)
       REAL ZTRSOD(KLON)     
+      REAL ZCEMTR(KLON,0:1) , ZCTRSO(KLON,0:1)
+      REAL ZEMIR(KLON),       ZEMIW(KLON) 
       REAL ZT(KLON,KLEV)
+      REAL ZQRAIN(KLON,KLEV), ZRAINT(KLON,KLEV)
 !---- added for convenience                    
       REAL ZTHT(KLON,KLEV+1), ZEMIT(KLON)
 
@@ -429,7 +438,11 @@
 !*         1.     INITIAL COMPUTATIONS.
 !                 ---------------------
 
-      ZCARDI = 0.
+      ZCARDI        = 0.
+      ZQRAIN  (:,:) = 0.
+      ZQRAIN5 (:,:) = 0.
+      ZRAINT  (:,:) = 0.
+      ZRAINT5 (:,:) = 0.
 
 
 
@@ -559,12 +572,21 @@
 
 !*         2.2 SURFACE BOUNDARY CONDITIONS
         IF (LERADS2) THEN
+
           CALL RADSRF
-     &     ( KIDIA  , KFDIA  , KLON
+     &     ( KIDIA  , KFDIA  , KLON    , KLEVS
      &     , LLLAND , LLSICE
-     &     , PALBF  , PEMISF , PMU0M  , ZSNM1M5 
-     &     , PTL5   , PVEG   , ZWLM1M5
-     &     , ZALBD5 , ZALBP5 , PALB5  , PEMIS5 )
+     &     , PALBF  , PMU0M  , ZSNM1M5 , PTL5    
+     &     , PVEG   , ZWLM1M5, ZWSAM1M5
+     &     , ZALBDR , ZALBPR , PALB5   , ZEMIR5 , ZEMIW5  , PEMIS5
+     &     )
+
+          DO JSW=1,NSW
+            DO JL=KIDIA,KFDIA
+              ZALBD5(JL,JSW)=ZALBDR(JL,JSW)
+              ZALBP5(JL,JSW)=ZALBPR(JL,JSW)
+            ENDDO
+          ENDDO
 
 !*      Set perturbations to zero (no TL version of RADSRF)
 !       --------------------------------------------------
@@ -573,7 +595,16 @@
           ZALBD (:,:)=0.
           ZALBP (:,:)=0.
           PEMIS (:)  =0.
+          ZEMIR (:)  =0.
+          ZEMIW (:)  =0.
+
         ELSE
+          DO JSW=1,NTSW
+            DO JL=KIDIA,KFDIA
+              ZALBD5(JL,JSW)=PALBF(JL)
+              ZALBP5(JL,JSW)=PALBF(JL)
+            ENDDO
+          ENDDO
           DO JL=KIDIA,KFDIA
             PALB (JL)=0.
             PALB5(JL)=PALBF(JL)
@@ -583,14 +614,19 @@
             ZALBD5(JL,:)=PALBF(JL)
             ZALBP (JL,:)=0.
             ZALBP5(JL,:)=PALBF(JL)
+            ZEMIR (JL)=0.
+            ZEMIR5(JL)=PEMISF(JL)
+            ZEMIW (JL)=0.
+            ZEMIW5(JL)=PEMISF(JL)
           ENDDO
         ENDIF
 
+       CALL SATURTL (KIDIA , KFDIA , KLON  , KTDIA , KLEV 
+     &   , PAPRSF5, PT5    , PQSAT5 
+     &   , PAPRSF , PT     , PQSAT  )
+     
 !*         2.3 CLOUD
         IF (LEDCLD2) THEN
-          CALL SATURTL (KIDIA , KFDIA , KLON  , KTDIA , KLEV 
-     &     , PAPRSF5, PT5    , PQSAT5 
-     &     , PAPRSF , PT     , PQSAT  )
           CALL CLOUDTL ( KIDIA    , KFDIA , KLON   , KTDIA  , KLEV
      &     ,   IBASC    , ITOPC
      &     ,   PQ5      , PQSAT5, PT5    , PACPR5 
@@ -798,7 +834,7 @@
 
       IF (LECUMF2) THEN
 
-        IF (LEJACOB) THEN
+        IF (LECUBM2) THEN
 
 !            CALL CUCALLJ
 !     I     (  KIDIA   , KFDIA  , KLON   , KTDIA , KLEV

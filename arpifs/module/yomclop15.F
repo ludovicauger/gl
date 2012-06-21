@@ -1,6 +1,7 @@
       MODULE YOMCLOP15
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !     * YOMCLOP15* PARAMETERS FOR CLOUD OPTICAL PROPERTIES

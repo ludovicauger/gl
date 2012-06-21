@@ -1,6 +1,7 @@
       MODULE YOMCLO
 
       IMPLICIT NONE
+      SAVE
 
 
       INTEGER NPNPPO 

@@ -1,6 +1,7 @@
       MODULE YOMAER15
 
       IMPLICIT NONE
+      SAVE
 
 !     -----------------------------------------------------------------
 !*    ** *YOMAER15* - RADIATIVE CHARACTERISTICS OF THE AEROSOLS

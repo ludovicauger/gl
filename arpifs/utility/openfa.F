@@ -154,7 +154,7 @@
       ELSE
         WRITE(NULOUT,'('' INVALID ARGUMENT : KFILE ='',I3)') KFILE
         CALL ABOR1('OPENFA : ABOR1 CALLED')
-      ENDIF	      
+      ENDIF           
 
 
 !*    2.1.    OPEN AND CHECK FILE.

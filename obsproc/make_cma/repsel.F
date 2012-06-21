@@ -34,7 +34,8 @@
       USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,
      &            NABSCD   ,NSHRED   ,NATSHS   ,NAIREP   ,NAIRCD   ,
      &            NCODAR   ,NCOLBA   ,NAMDAR   ,NACARS   ,NSIMAI   ,
-     &            NSATOB   ,NSTBCD   ,NSTB86   ,NSST     ,NDRIBU   ,
+     &            NSATOB   ,NSTBCD   ,NSTB86   ,NSTB87   ,NSST     ,
+     &            NDRIBU   ,
      &            NDRBCD   ,NBATHY   ,NTESAC   ,NDERS1   ,NTEMP    ,
      &            NLDTCD   ,NSHTCD   ,NTDROP   ,NROCOB   ,NROCSH   ,
      &            NMBTMP   ,NSIMTE   ,NPILOT   ,NLDPCD   ,NSHPCD   ,
@@ -46,7 +47,8 @@
       USE YOMGLP   , ONLY : LSYNOP   ,LCD011   ,LCD014   ,LCD021   ,
      &            LCD022   ,LCD023   ,LCD024   ,LAIREP   ,LCD041   ,
      &            LCD141   ,LCD142   ,LCD144   ,LCD145   ,LCD241   ,
-     &            LSATOB   ,LCD088   ,LCD089   ,LCD188   ,LODRIBU  ,
+     &            LSATOB   ,LCD088   ,LCD089   ,LCD090   ,LCD188   ,
+     &            LODRIBU  ,
      &            LCD063   ,LCD064   ,LCD165   ,LCD160   ,LTEMP    ,
      &            LCD035   ,LCD036   ,LCD037   ,LCD135   ,LCD137   ,
      &            LCD039   ,LCD040   ,LOPILOT  ,LCD032   ,LCD033   ,
@@ -132,7 +134,8 @@
       IF(KOBTYP.EQ.NSATOB)      THEN
         IF((KCDTYP.EQ.NSTBCD.AND..NOT.LCD088).OR.
      &   (KCDTYP.EQ.NSTB86.AND..NOT.LCD089).OR. 
-     &   (KCDTYP.EQ.NSST  .AND..NOT.LCD188)    )       THEN
+     &   (KCDTYP.EQ.NSST  .AND..NOT.LCD188).OR.
+     &   (KCDTYP.EQ.NSTB87.AND..NOT.LCD090)    )       THEN
           IF(ZEXWLON.GT.0..AND.ZEXELON.LT.0.)              THEN
             IF((PLAT.LE.ZEXNLAT.AND.PLAT.GE.ZEXSLAT).AND.
      &       (PLON.GE.ZEXWLON.OR .PLON.LE.ZEXELON)     ) GO TO 130

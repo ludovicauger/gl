@@ -1,6 +1,7 @@
       MODULE YOMCLA
 
       IMPLICIT NONE
+      SAVE
 
 
       INTEGER NPNPP 

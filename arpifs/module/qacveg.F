@@ -1,6 +1,7 @@
       MODULE QACVEG
 
       IMPLICIT NONE
+      SAVE
 
 !****--------------------------------------------------------------------------
 !****   QACVEG : Contient les variables controlant l'analyse de

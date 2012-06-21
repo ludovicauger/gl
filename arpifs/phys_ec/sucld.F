@@ -61,13 +61,13 @@
 !              ----------
 
 
-      RANVA=2.0
-      RANVB=0.3
-      RANVH=0.4
-      RCCA    = 0.125
-      RCCB=1.5
-      RCCC=0.8
-      RCFCT=0.400
+      RANVA  = 2.0
+      RANVB  = 0.3
+      RANVH  = 0.4
+      RCCA   = 0.125
+      RCCB   = 1.5
+      RCCC   = 0.8
+      RCFCT  = 0.400
       RCSCAL = 1.0E+11
 
       RETAHB = 0.45
@@ -81,16 +81,16 @@
       RLONIA = -0.1
       RLONIB = -10.0
 
-      RRHH=0.9
-      RRHM=0.8
-      RRHL=0.70
+      RRHH   = 0.9
+      RRHM   = 0.8
+      RRHL   = 0.70
 
-      RGAMMAS=0.05
-      RCLWMR=1.E-04
-      LOMEGA=.TRUE.
+      RGAMMAS= 0.05
+      RCLWMR = 1.E-04
+      LOMEGA =.TRUE.
 
       REPSEC = 1.0E-12
-      REPSCR = 1.0E-10
+      REPSCR = 1.0E-12
 
       DO JK=1,KLEV
         CETA(JK)=PETA(JK)

@@ -1,6 +1,7 @@
       MODULE PTRGP5
 
       IMPLICIT NONE
+      SAVE
 
 
 !*    Grid point array trajectory (GP0 equivalent)

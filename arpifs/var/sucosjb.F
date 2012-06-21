@@ -38,11 +38,12 @@
 !     --------------
 !        Original : 90-03-16
 !        L.Isaksen: 94-04-04  Simplified, and adapted for Message Passing
+!        E.Holm   : 97-12-15  Ozone included
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NF3D
       USE YOMCOS   , ONLY : NGMCOS   ,NGSJGPNT ,NGSVRPNT ,NGSDVPNT ,
-     &            NGSTTPNT ,NGSQQPNT ,NGSPSPNT
+     &            NGSTTPNT ,NGSQQPNT ,NGSO3PNT ,NGSPSPNT
       USE YOMCOSJB , ONLY : FJBCOST  ,RINCLJB
 
       IMPLICIT LOGICAL(L)
@@ -87,7 +88,12 @@
         RINCLJB(4)=1.
       ENDIF
 
-!     4.5   SURFACE PRESSURE
+!     4.5   OZONE
+      IF(NGMCOS(NGSJGPNT,NGSO3PNT).EQ.2) THEN
+        RINCLJB(5)=1.
+      ENDIF
+
+!     4.6   SURFACE PRESSURE
       IF(NGMCOS(NGSJGPNT,NGSPSPNT).EQ.2) THEN
         RINCLJB(NF3D+1)=1.
       ENDIF

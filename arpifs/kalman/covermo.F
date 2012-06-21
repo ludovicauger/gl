@@ -16,7 +16,7 @@
 
 !     Implicit arguments :
 !     --------------------
-!        input : model state in VAZG, parameters in YOMKAL
+!        input : model state in VBZG, parameters in YOMKAL
 !        input/output : RCOVK matrix is updated
 
 !     Method.
@@ -57,11 +57,12 @@
       USE YOMDIM   , ONLY : NSMAX
       USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG     ,RCOVK
+      USE YOMCVA   , ONLY : NVADIM   ,VBZX     ,VBZG     ,RCOVK
       USE YOMDYN   , ONLY : TSTEP
       USE YOMKAL   , ONLY : ERRMOD   ,ERRSMAL  ,NCUTERR
       USE YOMCST   , ONLY : RDAY
       USE YOMLAP   , ONLY : NASN0
+      USE YOMCAIN  , ONLY : CAIN
 
       IMPLICIT LOGICAL(L)
 
@@ -77,7 +78,7 @@
         ENDIF
         ZAMPERR=EXP(ZTIM*ZGRORAT*RDAY)
         DO JM=-JN,JN
-          VAZX(NASN0(JN)+JM)=VAZG(NASN0(JN)+JM)*ERRMOD*ZAMPERR
+          VBZX(NASN0(JN)+JM)=VBZG(NASN0(JN)+JM)*ERRMOD*ZAMPERR
         ENDDO
       ENDDO
 
@@ -85,14 +86,14 @@
 !        ------------------
 
       WRITE(NULOUT,*) 'SPECTRUM OF THE ADDED STANDARD ERROR:'
-      CALL CAIN(NVADIM,VAZX)
+      CALL CAIN (VBZX)
       CALL SPNORM(0)
 
 !*    3. Add the error matrix
 !        --------------------
 
       DO J1=1,NVADIM
-        RCOVK(J1,J1)=RCOVK(J1,J1)+VAZX(J1)*VAZX(J1)
+        RCOVK(J1,J1)=RCOVK(J1,J1)+VBZX(J1)*VBZX(J1)
       ENDDO
 
       RETURN

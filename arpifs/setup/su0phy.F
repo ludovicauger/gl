@@ -38,10 +38,8 @@
       USE YOMDFI   , ONLY : NEDFI
       USE YOMVRTL  , ONLY : L131TL
       USE YOPHNC   , ONLY : LETRAJP  ,LERADI2  ,LERADS2  ,LEDCLD2  ,
-     &            LEVDIF2  ,LEGWDG2  ,LECUMF2  ,LEJACOB  ,LECOND2  ,
+     &            LEVDIF2  ,LEGWDG2  ,LECUMF2  ,LECUBM2  ,LECOND2  ,
      &            LEQNGT2  ,LESURF2  ,LEKPERT
-      USE YOMIOP   , ONLY : LIOTRPH  ,NPCKFT95 ,NEXPBT95 ,NG3D95   ,
-     &            NG3P95   ,NG3S95   ,NG2D95
       USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LIOTRPS  ,LSMOOTHD ,
      &            LSMOOTHA ,LCVRASP  ,LGWDSP   ,LRAYSP   ,LSTRASP  ,
      &            LVDIFSP  ,LCLOUDS
@@ -233,13 +231,14 @@
 !*     1.2.2  Set-up linearized physical parametrization of ECMWF
 !             ---------------------------------------------------
 
+      LETRAJP = .FALSE.
       LERADI2 = .FALSE.
       LERADS2 = .FALSE.
       LEDCLD2 = .FALSE.
       LEVDIF2 = .FALSE.
       LEGWDG2 = .FALSE.
       LECUMF2 = .FALSE.
-      LEJACOB = .FALSE.
+      LECUBM2 = .FALSE.
       LECOND2 = .FALSE.
       LEQNGT2 = .FALSE.
       LESURF2 = .FALSE.
@@ -585,12 +584,12 @@
      &       )')
      &   LERADI2,LERADS2,LEDCLD2,LEVDIF2,LEGWDG2
         WRITE(UNIT=KULOUT,FMT='('' LECUMF2 = '',L4
-     &                         ,'' LEJACOB = '',L4
+     &                         ,'' LECUBM2 = '',L4
      &                         ,'' LECOND2 = '',L4
      &                         ,'' LEQNGT2 = '',L4
      &                         ,'' LESURF2 = '',L4
      &       )')
-     &   LECUMF2,LEJACOB,LECOND2,LEQNGT2,LESURF2
+     &   LECUMF2,LECUBM2,LECOND2,LEQNGT2,LESURF2
         WRITE(UNIT=KULOUT,FMT='('' LEKPERT = '',L4)')
      &   LEKPERT
         WRITE(UNIT=KULOUT,FMT='('' ======================== '')')

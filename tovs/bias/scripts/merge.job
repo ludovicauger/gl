@@ -1,0 +1,7 @@
+#!/bin/ksh
+
+ cd $SCRATCH/may97
+
+ merge_two.sh biasprep_206.d_first biasprep_206.d_extra biasprep_206.d
+
+ exit

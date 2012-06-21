@@ -108,7 +108,8 @@
 
 
       USE COMBUFR  , ONLY : NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2   ,
-     &            NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,LBUFRFC
+     &            NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,LBUFRFC  ,
+     &            LBFCFAIL
       USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
      &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
      &            EPSMAC
@@ -199,7 +200,7 @@
      &             KTDLST,KTDLEN,KTDEXP,KTDEXL,
      &             CDNAMES,CDUNITS,CDVALS,PVALUES,
      &             LLFAIL,LLPRINT                              )
-      IF(LLFAIL)     THEN
+      IF(LLFAIL.AND.LBFCFAIL)     THEN
         CALL ENDRUN
       ENDIF
 

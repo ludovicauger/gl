@@ -1,68 +1,56 @@
-      FUNCTION ECSVP(PTARG)
-C  
-C  FUNCTION TO COMPUTE SATURATED VAPOUR PRESSURE IN PASCALS 
-C  THIS IS THE SAME AS THE IFS ROUTINE BASED ON THE SMITHSONIAN TABLE
-C  BUT MADE STANDALONE FOR TOVSCODE
-C  INPUT PTARG IS TEMPERATURE IN DEG K.
-C
-C  R.SAUNDERS MAR 97
-C
-      LOGICAL FIRST
-      DATA FIRST/.TRUE./
-      SAVE R1ES,R2ES,R3LES,RTT,R4LES,R3IES,R4IES,RTWAT,RTICE
+      REAL FUNCTION ECSVP(PTARG)
+
+!     Function to compute saturated vapour pressure in pascals.
+!     This is the same as the ifs routine based on the Smithsonian Table
+!     but made standalone for TOVSCODE.
+!     Input PTARG is temperature in deg K.
+
+!     R. Saunders Mar 97
+!     Converted to F90 Brett Harris Jun 97
+
+#include "param_ecsvp.h"
+
+!  Dummy Variables
+
+      REAL, INTENT(IN) :: PTARG
       
-C      
-C...initialise all constants
-C
-      IF (FIRST) THEN
-       RKBOL=1.380658E-23
-       RNAVO=6.0221367E+23
-       RMD=28.9644
-       RMV=18.0153
-       R=RNAVO*RKBOL
-       RD=1000.*R/RMD
-       RV=1000.*R/RMV
-       RETV=RV/RD-1.
-       R1ES=611.21
-       R2ES=611.21*RD/RV
-       R3LES=17.502
-       R3IES=22.587
-       R4LES=32.19
-       R4IES=-0.7
-       RTT=273.16
-       RTWAT=RTT
-       RTICE=RTT-23.
-       FIRST = .FALSE.
-      ENDIF
-C     
+!  External Functions
+
+      REAL, EXTERNAL :: ALFA
+
+! Start of Routine
+
       ECSVP = R1ES *
-     S      (ALFA(PTARG)*EXP(R3LES*(PTARG-RTT)/(PTARG-R4LES))+
-     S   (1.-ALFA(PTARG))*EXP(R3IES*(PTARG-RTT)/(PTARG-R4IES)))
-C
+     *      (ALFA(PTARG)*EXP(R3LES*(PTARG-RTT)/(PTARG-R4LES)) +
+     *      (1.0-ALFA(PTARG))*EXP(R3IES*(PTARG-RTT)/(PTARG-R4IES)))
+
+
+! End of Routine
+
       RETURN
-      END
-      FUNCTION ALFA(PTARG)
-C      
-C     ALFA is calculated to distinguish the three cases:
-C
-C                       ALFA=1            water phase
-C                       ALFA=0            ice phase
-C                       0 < ALFA < 1      mixed phase
-C
-      LOGICAL FIRST
-      DATA FIRST/.TRUE./
-      SAVE RTWAT,RTICE
-C      
-C...initialise all constants
-C
-      IF (FIRST) THEN
-       RTT=273.16
-       RTWAT=RTT
-       RTICE=RTT-23.
-       FIRST = .FALSE.
-      ENDIF
-C           
-      ALFA = MIN(1.,((MAX(RTICE,MIN(RTWAT,PTARG))-RTICE)
-     S  /(RTWAT-RTICE))**2) 
+      END FUNCTION ECSVP
+
+
+      REAL FUNCTION ALFA(PTARG)
+
+! ALFA is calculated to distinguish the three cases:
+
+!                   ALFA=1            water phase
+!                   ALFA=0            ice phase
+!                   0 < ALFA < 1      mixed phase
+
+#include "param_ecsvp.h"
+
+!  Dummy Variables
+
+      REAL, INTENT(IN) :: PTARG
+
+! Start of Routine
+
+      ALFA = MIN(1.0,((MAX(RTICE,MIN(RTWAT,PTARG))-RTICE)
+     *       /(RTWAT-RTICE))**2) 
+
+! End of Routine
+
       RETURN
-      END
+      END FUNCTION ALFA

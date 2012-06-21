@@ -38,6 +38,7 @@
 !     95-12-22  M. Hamrud       Change of ZEPHI layout
 !     96-12-20  M. Hamrud       Bug in Aladin call to EBECHFI
 !     97-12-15  D. Giard        Call to espereesm
+!     98-02-13  R. El Khatib    SPREORD
 !****------------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
@@ -132,8 +133,8 @@
         LLP=.FALSE.
       ENDIF
       IF ( .NOT. LELAM ) THEN
-        CALL SPREORD(NFLEV,ZIPHI,ZSPHI)
-        CALL SPREORD(NFLEV,ZIHU,ZSHU)
+        CALL SPREORD(NFLEV,ZIPHI,ZSPHI,.TRUE.)
+        CALL SPREORD(NFLEV,ZIHU,ZSHU,.TRUE.)
         CALL SPEREESM(NFLSUR,NFLEV,ZSPHI,ZEPHI,LLP)
         CALL SPEREESM(NFLSUR,NFLEV,ZSHU,ZEHU,LLP)
       ELSE

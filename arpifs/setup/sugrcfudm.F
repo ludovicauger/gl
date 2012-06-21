@@ -160,7 +160,7 @@
             ILVBOT=INF550
           ELSE
             ILVBOT=INF850
-          ENDIF	    	               
+          ENDIF                        
           DO JLEV=0,INFLEV
             IFIELD=IFIELD+1
             INUM=INUM+1
@@ -529,7 +529,7 @@
               ENDIF
             ENDDO
           ENDIF    ! more O3 in LAMIP
-        ENDIF	   ! LAMIP only
+        ENDIF      ! LAMIP only
       ENDIF        ! LAMIP or LFSF
 
 
@@ -686,8 +686,8 @@
         ENDDO
 
         CALL SC2WRG(NPROMA,IPCT,NFDCFU,NIOCFU,NDGSA,GFUBUF,
-     &   NLENGFUB,NSTAGFUB(IPCT)+(JSTGLO-IST)*NFDCFU,LIOCFU,IST,IEND,
-     &   NPCKFCF,NEXPBCF,ZGFU)	
+     &   NLENGFUB,NSTAGFUB(IPCT),JSTGLO,LIOCFU,IST,IEND,
+     &   NPCKFCF,NEXPBCF,ZGFU)  
 
       ENDDO
 

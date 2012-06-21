@@ -3,6 +3,7 @@
 
 
       IMPLICIT NONE
+      SAVE
 
 
 !*    Grid point array for one timelevel physics fields

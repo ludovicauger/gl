@@ -1,6 +1,7 @@
       MODULE PTRFP4
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 
@@ -22,8 +23,6 @@
 ! === PHYSICS AND FLUXES ===
 
 !     NFLDFPP : field pointer
-!     FPARITP : parity array (+1=scalar ; -1=vector)
-!     NITMFPP : land-sea mask array for interpolation (0=without ; 1=with)
 !     NBITFPP : number of bit when writing output file
 !     NDOMFPP : number of subdomains for each field
 !     NINDFPP : indexes of subdomains for each field
@@ -34,6 +33,8 @@
 !     NFLDDFP : field pointers in SPDFP
 !     RLEVAFP : level values in SPAFP
 !     RLEVDFP : level values in SPDFP
+!     NCSPAFP : number of bit when writing out SPAFP
+!     NCSPDFP : number of bit when writing out SPDFP
 
 ! === GRID POINT ARRAY ===
 
@@ -45,13 +46,10 @@
 !     INTEGER NI3FP(NFPDOM,NFPXLEV,NFP3DF)
 !     REAL X3FP(NFPXLEV,NFP3DF)
 
-!     INTEGER NITMFPP(NFPPHYB)
 !     INTEGER NBITFPP(NFPPHYB)
 !     INTEGER NFLDFPP(NFPPHYB)
 !     INTEGER NDOMFPP(NFPPHYB),
 !     INTEGER NINDFPP(NFPDOM,NFPPHYB)
-
-!     REAL FPARITP(NFPPHYB)
 
 !     INTEGER NFLDFPD(NFPDYNB)
 !     INTEGER NBITFPD(NFPDYNB)
@@ -71,13 +69,10 @@
       INTEGER,ALLOCATABLE:: NI3FP(:,:,:) 
       REAL,ALLOCATABLE:: X3FP(:,:) 
 
-      INTEGER,ALLOCATABLE:: NITMFPP(:) 
       INTEGER,ALLOCATABLE:: NBITFPP(:) 
       INTEGER,ALLOCATABLE:: NFLDFPP(:) 
       INTEGER,ALLOCATABLE:: NDOMFPP(:) 
       INTEGER,ALLOCATABLE:: NINDFPP(:,:) 
-
-      REAL,ALLOCATABLE:: FPARITP(:) 
 
       INTEGER,ALLOCATABLE:: NFLDFPD(:) 
       INTEGER,ALLOCATABLE:: NBITFPD(:) 
@@ -91,6 +86,8 @@
       REAL,ALLOCATABLE:: RLEVAFP(:) 
       REAL,ALLOCATABLE:: RLEVDFP(:) 
       REAL,ALLOCATABLE:: RLEVFPX(:) 
+      INTEGER,ALLOCATABLE:: NCSPAFP(:)
+      INTEGER,ALLOCATABLE:: NCSPDFP(:)
       INTEGER,ALLOCATABLE:: NBITFPX(:) 
 
 

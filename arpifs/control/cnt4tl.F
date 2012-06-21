@@ -1,7 +1,7 @@
       SUBROUTINE CNT4TL
 
 
-      USE YOMDIMO  , ONLY : NOBFNUM
+      USE YOMDIMO  , ONLY : NOBFNUM  ,NOBTOTG
       USE YOMLUN   , ONLY : NULOUT
       USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,
      &            NFRCAN   ,NFRGRA   ,NSIM4DL  ,LTWANA
@@ -9,7 +9,7 @@
      &            NFRHIS   ,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,
      &            NFRDHFD  ,NFRDHP   ,NOPGMR   ,NPRINTLEV,NFRMASSCON,
      &            LFDBOP   ,LFROG    ,LTWOTL   ,LFPOS    ,LOBSIO   ,
-     &            LSIDG    ,LSITRIC
+     &            LSIDG    ,LSITRIC  ,LOBS     ,LMESSP
       USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
       USE YOMDYN   , ONLY : TSTEP    ,TDT      ,RKROMA
@@ -17,11 +17,14 @@
       USE YOMCFU   , ONLY : NFRCFU
       USE YOMXFU   , ONLY : NFRXFU
       USE YOMRES   , ONLY : NFRRES
-      USE YOMVRTL  , ONLY : L131TL
+      USE YOMVRTL  , ONLY : L131TL,LOBSTL
       USE YOMVFP   , ONLY : LARCHFP
       USE YOMSKF   , ONLY : LTWSKFY
       USE YOMFHD   , ONLY : LFGPHD
       USE YOMPPC   , ONLY : LOPPCNT
+      USE YOMMP    , ONLY : NOUTTYPE
+      USE YOMIO    , ONLY : LPPTSF
+      USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 
 #ifdef DOC
 
@@ -122,6 +125,9 @@
 !        MUST BE WRITTEN ON FILE, POST-PROCESSED TO MODEL LEVELS.
 
 
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 !      -----------------------------------------------------------------
 
 !*       1.    Initialize.
@@ -192,7 +198,7 @@
 
 !*    3.3 Reset of time dependant constants (clock,astronomy...)
 
-        CALL UPDTIM(JSTEP,TDT,TSTEP)
+        CALL UPDTIM(JSTEP,TDT,TSTEP,.FALSE.)
 
 !*    3.4 Reset semi-implicit solver in the multilevel model, and the
 !         additional horizontal diffusion operator.
@@ -293,11 +299,14 @@
           CLCONF(1:9)='A00000000'
           LLFDBOP=LFDBOP
           LFDBOP=.FALSE.
+          IOUTTYPE=NOUTTYPE
+          NOUTTYPE=1
           LTWANA=.TRUE.
           CALL ADD5TO3
           CALL STEPOTL(CLCONF)
           CALL SUB5TO3
           LFDBOP=LLFDBOP
+          NOUTTYPE=IOUTTYPE
           LTWANA=.FALSE.
           LLPLPP=.FALSE.
         ELSE
@@ -487,7 +496,38 @@
           CALL STEPOTL(CLCONF)
         ENDIF
 
+!*       3.10.2 Signal SMS event for completion of post_processing
+
+        IF(LLPLPP.OR.LLMLPP) THEN
+          IF(NOUTTYPE.NE.2) THEN
+            CALL PPFLUSH
+            IF( LPPTSF )THEN
+              CALL PPCLOSE
+            ENDIF
+          ENDIF
+        ENDIF
+
       ENDDO
+
+      IF(LOBS.AND.LMESSP.AND.NOBTOTG.GT.0) THEN
+        CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,
+     &   PTOTAL_CP=ZCT)
+        ZCT=ZCT-RSTART
+        ZVT=ZVT-RVSTART
+        ZWT=ZWT-RTIMEF
+        RSTART=RSTART+ZCT
+        RVSTART=RVSTART+ZVT
+        RTIMEF=RTIMEF+ZWT
+        WRITE(NULOUT,'('' NSTEP ='',I6,'' OBSVTL  '',A9,3F8.3)')
+     &   NSTEP,CLCONF,ZVT,ZCT,ZWT
+        IF(NCONF.EQ.131)THEN
+          IF(LOBSTL)THEN
+            CALL OBSVTL
+          ENDIF
+        ELSE
+          CALL OBSV('DI')
+        ENDIF
+      ENDIF
 
 !     ------------------------------------------------------------------
 

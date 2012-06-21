@@ -3,19 +3,10 @@
      $     ddrlength,
      $     error_code)
 
-
-
-
-
-
       USE YOMPARALLEL, ONLY : MYPROC
       USE YOMSIZEOF, ONLY : SIZEOF_INT,SIZEOF_REAL
       USE YOMSTDIN , ONLY : NULOUT   ,MAX_IOBUFLEN,MAXREPLEN
       USE YOMCMDDR , ONLY : NCD1CT   ,NCD1CD   ,NCD1OD   ,NCD1TO
-
-
-
-
 
       implicit none
 
@@ -28,9 +19,6 @@
 
 
       INTERFACE
-#include "endrun.h"
-#include "date.h"
-#include "clock.h"
 #include "allocate_msg.h"
 #include "memory_usage.h"
       END INTERFACE
@@ -40,53 +28,34 @@
       real DDRS(ddrlength)
       real REPORT(maxreplen)
       integer, allocatable :: IOBUF(:)
-      integer NANDAT, current_CCCC, next_CCCC
-      integer analysis_YY, creation_YY
-      real ZTIME, ZDATE
       integer Creation_Time, Creation_Date
       character CLTIM*8, CLTIME*6
       character CLDAT*8, CLDATE*6
       logical EOF
+      integer itime(8)
 
       if (myproc == 1) write(NULOUT,*)'=== CMA2CMA ==='
 
 c-----------------------------------------------------------------------
 
-      CALL cma_rewind(input, error_code)
-      CALL cma_rewind(output, error_code)
+      CALL oldcma_rewind(input, error_code)
+      CALL oldcma_rewind(output, error_code)
 
-      CALL cma_read(input, DDRS, ddrlength, 0, error_code)
+      CALL oldcma_read(input, DDRS, ddrlength, 0, error_code)
 
       p_ddr1 = 0
 
-      CALL clock(ZTIME)
-      WRITE(CLTIM  ,'(A8)') ZTIME
-      CLTIME            =  CLTIM  (1:2)//CLTIM  (4:5)//CLTIM  (7:8)
-      READ(CLTIME ,'(I6)') Creation_Time
-
-      CALL date(ZDATE)
-      WRITE(CLDAT  ,'(A8)') ZDATE
-      CLDATE            =  CLDAT  (7:8)//CLDAT  (1:2)//CLDAT  (4:5)
-      READ(CLDATE ,'(I6)') Creation_Date
-
-      NANDAT = DDRS(p_ddr1 + NCD1OD)
-      current_CCCC  = (NANDAT/1000000) * 100
-      next_CCCC     = (NANDAT/1000000 + 1) * 100
-      analysis_YY   = mod(NANDAT/10000,100)
-      creation_YY   = mod(Creation_Date/10000,100)
-
-      if (creation_YY >= analysis_YY) then
-         Creation_Date = current_CCCC*10000 + Creation_Date
-      else
-         Creation_Date = next_CCCC*10000 + Creation_Date
-      endif
+c--   Thanks to a hint provided by Jean-Francois Estrade (Wed, 24 Sep 97 16:24)
+      CALL DATE_AND_TIME (values=ITIME)
+      Creation_Time=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
+      Creation_Date=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
 
       DDRS(p_ddr1 + NCD1CT)   = Creation_Time
       DDRS(p_ddr1 + NCD1CD)   = Creation_Date
 
       cmanobs = DDRS(p_ddr1 + NCD1TO)
 
-      CALL cma_write(output, DDRS, ddrlength, 0, error_code)
+      CALL oldcma_write(output, DDRS, ddrlength, 0, error_code)
 
       if ( maxreplen * sizeof_real > MAX_IOBUFLEN .or.
      $     MAX_IOBUFLEN <= 0) then
@@ -98,7 +67,7 @@ c-----------------------------------------------------------------------
 
          do j=1,cmanobs
             
-            CALL cma_read(input, REPORT, maxreplen, 1, error_code)
+            CALL oldcma_read(input, REPORT, maxreplen, 1, error_code)
             
             if (error_code < 0) then
                write(log_io,*)'*** Error in CMA2CMA: Input error=',
@@ -107,7 +76,8 @@ c-----------------------------------------------------------------------
             endif
             
             report_len = error_code
-            CALL cma_write(output, REPORT, error_code, -1, error_code)
+            CALL oldcma_write(
+     $           output, REPORT, error_code, -1, error_code)
             
             if (error_code /= report_len) then
                write(log_io,*)'*** Error in CMA2CMA: Output error=',

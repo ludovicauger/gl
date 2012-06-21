@@ -40,17 +40,18 @@
 !        L. Isaksen   : 95-06-06 Reordering of spectral arrays
 !        L. Isaksen   : 96-02-20 NFLEV --> NFLEVL
 !        F. Bouttier  : 96-05-30 now NMTRA is computed from NMUPD
+!        F. Rabier    : 98-01-06 add check on NCONF for warm start
 !        R. Randriamampianina : 97-05  3DVAR ALADIN
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFPASS   ,NF3D     ,NFD2D    ,
      &            NSEFRE
-      USE YOMCT0   , ONLY : LELAM
+      USE YOMCT0   , ONLY : LELAM    ,NCONF
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMIOMI  , ONLY : CFVATRA  ,NFVATRA  ,NBLIOMI  ,NBLIODK  ,
      &            NMUPD    ,NMTRA    ,LINMEM   ,LWARM
-      USE YOMVAR   , ONLY : NITER    ,NINFRA
+      USE YOMVAR   , ONLY : NITER    ,NINFRA,NUPTRA
 
       IMPLICIT LOGICAL(L)
 #include "namiomi.h"
@@ -63,6 +64,7 @@
 
       LINMEM=.TRUE.
       LWARM=.FALSE.
+      IF (NUPTRA>0.AND.NCONF.EQ.131) LWARM=.TRUE.
       NBLIOMI=1
       NBLIODK=1
       NBLIODK=1
@@ -117,6 +119,7 @@
       WRITE(UNIT=KULOUT,FMT='('' NBLIOMI = '',I8,'' NMUPD = '',I6
      &     ,'' NBLIODK = '',I8,'' LINMEM = '',L2)')
      & NBLIOMI,NMUPD,NBLIODK,LINMEM
+      WRITE(KULOUT,*) ' LWARM=',LWARM,'  ( NUPTRA=',NUPTRA,')'
       WRITE(UNIT=KULOUT,FMT='('' NMTRA = '',I7,''   CFVATRA = '',A35)')
      & NMTRA,CFVATRA
 

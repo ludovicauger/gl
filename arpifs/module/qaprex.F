@@ -1,6 +1,7 @@
       MODULE QAPREX
 
       IMPLICIT NONE
+      SAVE
 
 !****-----------------------------------------------------------------------
 !**** CD QAPREX : CONTIENT LES PREDICTEURS POUR CHAQUE ANALYSE

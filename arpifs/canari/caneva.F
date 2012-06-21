@@ -4,8 +4,8 @@
      &                   KNXI  , KNLXI , KNYJ  , KNLYJ , KNM  ,
      &                   PSIGPS, PRESIA, PSIGA,  KNPR)
 !****-------------------------------------------i--------------------------
-!****  DK CANEVA : ROUTINE DU COEUR DE L'ANALYSE 
-!****     ------
+!****   CANEVA : ROUTINE DU COEUR DE L'ANALYSE 
+!****   ------
 !****  Auteurs :     YD 09/89, MCP 01/90, PhC 05/92, PM 01/93, VC 05/93
 !****----------------------------------------------------------------------
 !**  BUT : ANALYSE D'UNE LISTE DE VARIABLES SUR UNE LISTE DE POINTS SELON
@@ -64,21 +64,12 @@
 !**                   ETAPES DE L'ANALYSE EN FONCTION DES OPTIONS VOULUES.
 !****-----------------------------------------------------------------------
 
-! YOMCT0  pour NTASKS
-! QAPABL  pour JPNPM, JP3KSE (JPKZMA)
-! PARDIMO pour JPNOTP
-! QAPCAD  pour JPQUAD
-! QAPAVU  pour JPNVX et JPNINV
-! YOMLUN  pour NULOUT
-
-
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : NTASKS
       USE QAPABL   , ONLY : JPNPM    ,JP3KSE   ,JPNPM2   ,JPNIV
       USE PARDIMO  , ONLY : JPNOTP
       USE QAPCAD   , ONLY : JPQUAD
       USE QAPAVU   , ONLY : JPNVX    ,JPNINV
-
 
       INTEGER   KMXGSL(JPNOTP), KMXGQ(JPNOTP)
       INTEGER   KNXI(KNLXI), KNYJ(KNLYJ), KNM(KNLXI)
@@ -95,7 +86,6 @@
 !**------------------------------------------------------------------------
 !**  - 1 -  VALIDATION DES OPTIONS DEMANDEES
 !**         --------------------------------
-!**
 
       IF ( IABS(KQUOI) .GT. 3 .OR.
      &     KANTY .LT. 0 .OR. KANTY .GT. JPNOTP+10 ) THEN
@@ -107,21 +97,6 @@
       ELSEIF ( KNLXI .GT. JPNVX ) THEN
         WRITE (NULOUT,*) 'Pb dans CANEVA: KNLXI = ', KNLXI
         CALL ABOR1 ('** Pb dans CANEVA trop de predictands **')
-      ENDIF
-
-      IF (KQUOI .GT. 0) THEN
-        DO JTYP = 1,JPNOTP
-          IF ( KMXGSL(JTYP) .GT. JP3KSE ) THEN
-            WRITE (NULOUT,*) 'Pb dans CANEVA: JTYP = ',JTYP,
-     &       ' KMXGSL = ',KMXGSL(JTYP),' JP3KSE = ',JP3KSE
-            CALL ABOR1 ('* Pb dans CANEVA incoherence KMXGSL JP3KSE *')
-          ELSEIF ( KMXGQ(JTYP)*JPQUAD .GT. JP3KSE ) THEN
-            WRITE (NULOUT,*) 'Pb dans CANEVA: JTYP = ', JTYP,
-     &       ' KMXGQ =',KMXGQ(JTYP), ' JPQUAD = ', JPQUAD,
-     &       ' JP3KSE = ', JP3KSE
-            CALL ABOR1 ('* Pb dans CANEVA incoherence KMXGQ JP3KSE *')
-          ENDIF
-        ENDDO
       ENDIF
 
       IF ( IABS(KQUOI) .EQ. 1 ) THEN
@@ -151,7 +126,6 @@
 !**------------------------------------------------------------------------
 !**  - 2 -  REPERAGES, LIMITATIONS, INITIALISATIONS
 !**         ---------------------------------------
-!**
 
       IF ( IQUOI .NE. 0 ) THEN
 ! reperage des predictands
@@ -210,7 +184,7 @@
 !**------------------------------------------------------------------------
 !**  - 3 -  EXECUTION DE L'ANALYSE
 !**         ----------------------
-!**
+
  300  CONTINUE
 
       IF (KNLYJ .NE. 0 .OR. IABS(IQUOI) .LE. 1) THEN

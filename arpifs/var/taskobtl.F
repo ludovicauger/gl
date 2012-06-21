@@ -31,7 +31,7 @@
       USE YOMOBSET , ONLY : MTYPOB
       USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
      &            NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,
-     &            NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT
+     &            NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,NGTHR1
 
       IMPLICIT LOGICAL (L)
 
@@ -76,7 +76,7 @@
           IF (ICDTYPE.EQ.NSSMI .OR.
      &     ICDTYPE.EQ.NSTOVS .OR. ICDTYPE.EQ.NSTMCD ) THEN
             CALL SATEMTL(ICSET,ZFJO)
-          ELSEIF (ICDTYPE.EQ.NGTHR2) THEN
+          ELSEIF (ICDTYPE.EQ.NGTHR1 .OR. ICDTYPE.EQ.NGTHR2) THEN
             CALL TOVCLRTL(ICSET,ZFJO)
           ENDIF
         ENDIF

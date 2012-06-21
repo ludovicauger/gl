@@ -1,26 +1,25 @@
       SUBROUTINE BRPTOB(PPSP,PSPT,PSPTALLG)
 
-!***** *brptob*  ****  BRoadcast Pressure TO Bset of processors
+!***** *BRPTOB*  ****  BRoadcast Pressure TO Bset of processors
 
 !     Purpose.
 !     --------
-!               for the Horizontal Diffusion computations, the 
-!               pressure at ground level is used in all processors.
-!               However, after the trgtol transpose only the  processor
-!               with NPSP.eq.1 has this 2D field in its memory.
-!               Within spcdmhd the H.D. computations are done without
-!               any other transpose (in the Bset) since trgtol, we then
-!               need to broadcast the pressure field coefficients to
-!               all processors within a B-set. (and NPROCA broadcasts
-!               occur simultaneously)
+!               For the adjoint Horizontal Diffusion computations, the 
+!               pressure at ground level is needed on all processors.
+!               However, after the trgtol transpose only the  processors
+!               with NPSP.eq.1 have this 2D field in their own memory.
+!               Temperatures for all NFLEVG levels are also required on
+!               all PE's. Both pressure and temperature fields are only
+!               required for the local spectral coefficients (NSPEC2). 
 
 
 !**   Interface.
 !     ----------
-!        *call* *brptob
+!        *CALL* *BRPTOB(PPSP,PSPT,PSPTALLG)
 
 !        Explicit arguments : PPSP - distributed surface pressure
-!        -------------------- 
+!        -------------------- PSPT - distributed temperature
+!                             PSPTALLG - temperatures for NFLEVG levels
 
 !        Implicit arguments :
 !        --------------------
@@ -31,6 +30,7 @@
 
 !     Externals.
 !     ----------
+!        MPE_SEND, MPE_RECV  - communication interface
 
 !     Reference.
 !     ----------
@@ -45,6 +45,7 @@
 !        Original   : 96-10-10 
 !        L. Isaksen : 96-12-12  Temperature field added
 !     ------------------------------------------------------------------
+
 
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSPEC2

@@ -3,12 +3,13 @@
 
       USE YOMLUN   , ONLY : NULOUT   ,NTRJSH   ,NULHWF
       USE YOMCT0   , ONLY : NCONF    ,LCOORD   ,LNHDYN   ,LOBSC1   ,
-     &            LFBDAP   ,LOUTPUT  ,LRPLANE
+     &            LFBDAP   ,LOUTPUT  ,LRPLANE  ,LCANARI
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAL   ,NDGENL   ,NDLON    ,
      &            NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,NPROMA   ,
-     &            NSPEC2G  ,NSPEC2   ,LGPUA    ,LSPQ     ,LSPL     ,LSPI
+     &            NSPEC2G  ,NSPEC2   ,LGPUA    ,LSPQ     ,LSPL     ,
+     &            LSPI     ,NSEFRE   ,NFGPUA
       USE YOMGC    , ONLY : GM
       USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVOC     ,NVSO     ,
      &            NVEG     ,NVSC     ,NVSG     ,NVRS     ,NVXP2    ,
@@ -19,16 +20,17 @@
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSPD    ,
      &            SPSVD    ,SPSV     ,SPSP     ,SP5SP    ,SPOR
       USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,MYSETB   ,NPTRLL   ,
-     &            MYLEVS   ,NSTA     ,NONL     ,NBSETSP  ,NPTRFLOFF
+     &            MYLEVS   ,NSTA     ,NONL     ,NBSETSP  ,NPTRFLOFF,
+     &            NSTROUT
       USE YOMMPG   , ONLY : NPOSSP
       USE YOMDYN   , ONLY : SIDELP   ,SITLAF   ,SIDPHI   ,NLOSP
-      USE YOMPHY   , ONLY : LMPHYS
+      USE YOMPHY   , ONLY : LMPHYS   ,LSOLV
       USE YOEPHY   , ONLY : LEPHYS
       USE YOMOP    , ONLY : NASPIO   ,NAGDIO   ,MAXFIELD ,NBGOUT   ,
      &            NBSOUT   ,CFNHWF
       USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT   ,NBDYSZ
       USE YOMVAR   , ONLY : LTWGRA
-      USE YOMGPPB  , ONLY : GPPBUF
+      USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
       USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,
      &            CSNOWG   ,CRESVR   ,CVARSF   ,CVCLIP   ,CVCLIV   ,
      &            CVDIAG   ,CCANRI   ,NFLDPTP
@@ -37,6 +39,7 @@
       USE YOMCFU   , ONLY : LCUMFU
       USE YOMMCC   , ONLY : LMCC01
       USE YOMSENS  , ONLY : LGRVOL
+      USE YOMIOS   , ONLY : NEXPBGP  ,NPCKFGP  ,NIOGPP
 
 #ifdef DOC
 
@@ -74,12 +77,12 @@
 !     Modifications.
 !     --------------
 !        Original : 96-02-05 (From WRMLPP)
+!       Modified  98-04-06  R. El Khatib No packing for surface geopotential
+!        Modified : 98-02-13 R. El Khatib DIWRSPE -> DIWRSPE+SPREORD
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
 
-!vj   PARAMETER(JPMAXFL=14)
-      PARAMETER(JPMAXFL=31)   ! climat files are huge ...
       CHARACTER*1 CDCONF
       CHARACTER CLFFIC*20,CLR1*5
       CHARACTER CLR2*4
@@ -89,15 +92,25 @@
       CHARACTER*8  CLTYP(MAXFIELD)
       INTEGER      ILEV(MAXFIELD)
       CHARACTER*16 CLHER(NFTHER)
-      REAL ZREALG(NDLON*(NDGLG+2),JPMAXFL)
-      REAL ZREALBUF(NGPTOT,JPMAXFL)
+      REAL, ALLOCATABLE :: ZREALBUF(:,:)
+      REAL, ALLOCATABLE :: ZREALG(:,:)
       REAL ZSPECBUF(NSPEC2)
       REAL ZSPECG(NSPEC2G,2+NFLEVG*(2+NFPASS+NFTHER))
       REAL ZGDSP(NBDYSZ),ZGDSP5(NBDYSZ)
+      REAL ZDATA(NSEFRE)
+      REAL, ALLOCATABLE :: ZGP(:,:)
 
+      INTERFACE
+#include "sc2rdg.h"
+      END INTERFACE 
+           
 !     ------------------------------------------------------------------
 !*       1.    PREPARATIONS.
 !              ------------
+
+      IMAXFL=NGPP+NVSF+NVCLIP+NVCLIV+NVDIAG
+      ALLOCATE (ZREALBUF(NGPTOT,IMAXFL))
+      ALLOCATE (ZREALG(NDLON*(NDGLG+2),IMAXFL))
 
       IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM NSTEP=',NSTEP
 
@@ -285,16 +298,19 @@
 
         IF (MYSETB.EQ.NBSETSP) THEN
 
+          ZSPECBUF(1:NSPEC2)=SPSP(1:NSPEC2)
+
           IF(LTWGRA.AND.(NLOSP.NE.1))THEN
-!       Write gradient w.r.t. surface pressure
-!        dJ/dps=dJ/(ps.dLogps)
+!           Write gradient w.r.t. surface pressure
+!           dJ/dps=dJ/(ps.dLogps)
             WRITE(NULOUT,*) ' CONVERTING GRAD/LOGSP INTO GRAD/SP'
-            CALL SPEREESM(1,1,SPSP,ZGDSP,.FALSE.)
+            CALL SPEREEDM(1,1,ZSPECBUF,ZGDSP,.FALSE.)
             IF(NCONF/100.NE.1)THEN
-              CALL SPEREESM(1,1,SP5SP,ZGDSP5,.FALSE.)
+              ZSPECBUF(1:NSPEC2)=SP5SP(1:NSPEC2)
+              CALL SPEREEDM(1,1,ZSPECBUF,ZGDSP5,.FALSE.)
             ELSE
-!         In variational, SP5SP is corrupted by COSJC and COSJG
-!         Use approximate Ps=1015hPa
+!             In variational, SP5SP is corrupted by COSJC and COSJG
+!             Use approximate Ps=1015hPa
               DO JGL=NDGSAL,NDGENL
                 IROF=NSTAGP(JGL)
                 DO JLON=NSTA(NPTRFLOFF+JGL,MYSETB),NSTA(NPTRFLOFF+JGL,
@@ -312,17 +328,17 @@
                 ZGDSP(IROF)=ZGDSP(IROF)/EXP(ZGDSP5(IROF))
               ENDDO
             ENDDO
-            CALL REESPESM(1,1,SPSP,ZGDSP)
+            CALL REESPEDM(1,1,ZSPECBUF,ZGDSP)
           ENDIF
 !  Send spectral fields
           INUML=INUML+1
           IF (NASPIO(1,INUML).NE.MYPROC) THEN
             IOPROC=NASPIO(1,INUML)
-            CALL DIWRSPE(IOPROC,INUML,0,0,NSPEC2,SPSP)
+            CALL DIWRSPE(IOPROC,INUML,0,0,NSPEC2,ZSPECBUF)
           ELSE
             IND=1
             DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
-              ZSPECG(JSP,INUML)=SPSP(IND)
+              ZSPECG(JSP,INUML)=ZSPECBUF(IND)
               IND=IND+1
             ENDDO
           ENDIF
@@ -341,7 +357,8 @@
 !  Send spectral fields
         IF (NASPIO(1,INUML).NE.MYPROC) THEN
           IOPROC=NASPIO(1,INUML)
-          CALL DIWRSPE(IOPROC,INUML,0,0,NSPEC2,SPOR)
+          ZSPECBUF(1:NSPEC2)=SPOR(1:NSPEC2)
+          CALL DIWRSPE(IOPROC,INUML,0,0,NSPEC2,ZSPECBUF)
         ELSE
           IND=1
           DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
@@ -406,16 +423,19 @@
      &         .OR.LOBSC1
      &         .OR.NCONF.EQ.151
      &         .OR.NCONF.EQ.131.OR.NCONF.EQ.101) THEN
+        ALLOCATE (ZGP(NPROMA,MAX(NGP,NFGPUA)))
 
 !*       4.1   COPY FROM NPROMA FORMAT TO FIELD FORMAT
 
-        IFIELDST=NGPP+NVSF+NVCLIP+NVCLIV+NVDIAG
-        IFLDSCH=JPMAXFL
-        ICHUNKS=(IFIELDST-1)/IFLDSCH+1
+        IFIELDST=IMAXFL
+        IFLDSCH=IMAXFL
+        ICHUNKS=1
 
         IJUMP=MIN(NGPTOT,NPROMA)
 
         IDIMG=NDLON*(NDGLG+2)
+
+        IPCT=1
 
         DO JCH=1,ICHUNKS
 
@@ -424,20 +444,21 @@
           INF=IEF-IBF+1
           ZREALBUF=0.
 
+          
           IFIELM=0
           DO JF=IBF,IEF
-            II=0
             IFIELM=IFIELM+1
-            DO IST=1,NGPTOT,IJUMP
-              IEND=MIN(IST+IJUMP-1,NGPTOT)
-              ISKIP=IEND-IST+1
-              DO J=IST,IEND
-!JFE          IINDEX=II*IJUMP+(IFLDPT(JF)-1)*ISKIP+J-IST+1
-!VJ           IINDEX=II*IJUMP+NFLDPTP(JF)*ISKIP+J-IST+1
-                IINDEX=II*IJUMP+(NFLDPTP(JF)-1)*ISKIP+J-IST+1
-                ZREALBUF(J,IFIELM)=GPPBUF(IINDEX)
+            DO JSTGLO=1,NGPTOT,NPROMA
+              IST=1
+              IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+              CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
+     &         GPPBUF,NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
+     &         IST,IEND,NPCKFGP,NEXPBGP,ZGP)
+              DO J=JSTGLO,JSTGLO+IEND-IST+1
+!JFE                                              IFLDPT(JF)
+!VJ                                               NFLDPTP(JF)
+                ZREALBUF(J,IFIELM)=ZGP(J-JSTGLO+1,NFLDPTP(JF))
               ENDDO
-              II=II+NGP
             ENDDO
           ENDDO
 
@@ -599,7 +620,13 @@
           ENDDO
           IFIELM1=IFIELM1+NVXP2
 
-          DO JC=1,NVCAN
+          IF (LCANARI.AND.LSOLV) THEN
+            IFISBA=5
+          ELSE
+            IFISBA=0
+          ENDIF
+          IFCAN=NVCAN-IFISBA
+          DO JC=1,IFCAN
             IF(IFIELD.GE.IBF.AND.IFIELD.LE.IEF) THEN
               IF(CCANRI(JC).NE.'                ') THEN
                 IF(CCANRI(JC).NE.'SURFANALYSISMASK'.AND.
@@ -632,6 +659,7 @@
               ENDIF
             ENDIF
           ENDDO
+          IFIELM1=IFIELM1+IFISBA
 
 !*       4.4   SEND CLIMATOLOGICAL FIELDS
 
@@ -733,6 +761,8 @@
 
         ENDDO
 
+        IF (ALLOCATED(ZGP)) DEALLOCATE(ZGP)
+
       ELSE
         WRITE(UNIT=NULOUT,FMT='(A)')
      &        ' WARNING !!!!!! SURFACE FIELDS NOT WRITTEN '
@@ -744,13 +774,29 @@
 
 ! RECEPTION ET ECRITURE DES CHAMPS
 
+      IF (MYPROC.LE.NSTROUT) THEN
+        CALL FAVEUR(IREP,NTRJSH,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,
+     &   IDMOPL) 
+        INGRIG=0
+      ENDIF
       DO IFLD=1,NBSOUT
         IF (NASPIO(1,IFLD).EQ.MYPROC) THEN
 !  Recv spectral field and write it
           IOPROC=NASPIO(1,IFLD)
           CALL DIWRSPE(IOPROC,IFLD,1,ILEV(IFLD),NSPEC2G,ZSPECG(1,IFLD))
+          CALL SPREORD(1,ZDATA,ZSPECG(1,IFLD),.FALSE.)
+          IF (CLTYP(IFLD).EQ.'SPECSURF'.AND.
+     &     CLPARA(IFLD).EQ.'GEOPOTENTIEL') THEN
+            CALL FAGOTE(IREP,NTRJSH,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,
+     &       IDMOPL)
+          ENDIF
           CALL FAIENC(IREP,NTRJSH,CLTYP(IFLD),ILEV(IFLD),CLPARA(IFLD)
-     &                ,ZSPECG(1,IFLD),.TRUE.)
+     &     ,ZDATA,.TRUE.)
+          IF (CLTYP(IFLD).EQ.'SPECSURF'.AND.
+     &     CLPARA(IFLD).EQ.'GEOPOTENTIEL') THEN
+            CALL FAGOTE(IREP,NTRJSH,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,
+     &       IDMOPL)
+          ENDIF
           IF(LOUTPUT) 
      &      WRITE(NULOUT,'(2X,A,A,I3.3,'' WRITTEN TO ARPEGE FILE '')')
      &      CLTYP(IFLD),CLPARA(IFLD),ILEV(IFLD)
@@ -828,6 +874,9 @@
           CLOSE(UNIT=NULHWF,STATUS='KEEP')
         ENDIF
       ENDIF
+
+      DEALLOCATE (ZREALBUF)
+      DEALLOCATE (ZREALG)
 
 !     ------------------------------------------------------------------
 

@@ -1,6 +1,6 @@
       SUBROUTINE LAVABO(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KFPASS
      &                 ,KLOSP,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG
-     &                 ,KVINTSL,LDNHDYN,LDVENIN
+     &                 ,KVINTSL,LDNHDYN,LDVENIN,LD2TLFF1
      &                 ,LDADVL,LDADVI,LDADVA,LDGPO3,LD2TLAW,LD2TLAT
      &                 ,KNODEC
      &                 ,PUL9,PVL9,PTL9,PQL9,PLL9,PIL9,PAL9,PO3L9,PCL9
@@ -10,7 +10,7 @@
      &                 ,PUL99,PVL99,PTL99,PCL99
      &                 ,PUZ9,PVZ9,PTZ9,PQZ9,PLZ9,PIZ9,PAZ9,PO3Z9
      &                 ,PSVZ9
-     &                 ,PURL0,PVRL0,PWRL0)
+     &                 ,PURL0,PVRL0,PWRL0,PURL9,PVRL9)
 
 #ifdef DOC
 !**** *LAVABO*   Semi-Lagrangian scheme.
@@ -50,6 +50,9 @@
 !          LDNHDYN - Non-hydrostatic dynamics
 !          LDVENIN - .T.: non interpolating vertical scheme.
 !                    .F.: interpolating vertical scheme.
+!          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
+!                    the origin point when there is t-dt (or t in SL2TL)
+!                    physics / Other cases.
 !          LDADVL  - Advection of cloud liquid water.
 !          LDADVI  - Advection of cloud ice.
 !          LDADVA  - Advection of cloudiness.
@@ -160,6 +163,10 @@
 !                    research of the medium and origin points.
 !          PWRL0   - W-component of the wind used for the
 !                    research of the medium and origin points.
+!          PURL9   - U-component of the wind to be interpolated at the
+!                    origin point (if LD2TLFF1=.T. only).
+!          PVRL9   - V-component of the wind to be interpolated at the
+!                    origin point (if LD2TLFF1=.T. only).
 
 !        Implicit arguments :
 !        --------------------
@@ -201,6 +208,7 @@
 !           - DO loops recoded according to F90 norms.
 !        Modified 96-05-24 by R. Bubnova & M. Janousek: non-hydrostatic
 !        Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
+!        K. YESSAD 98-05-06: new quantities PURL9 and PVRL9 if LD2TLFF1=.T..
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -242,6 +250,8 @@
       REAL PURL0(KPROMA,KFLSA:KFLEN)
       REAL PVRL0(KPROMA,KFLSA:KFLEN)
       REAL PWRL0(KPROMA,KFLSA:KFLEN)
+      REAL PURL9(KPROMA,KFLSA:KFLEN)
+      REAL PVRL9(KPROMA,KFLSA:KFLEN)
 
 !     ------------------------------------------------------------------
 
@@ -262,7 +272,12 @@
           PURL0(JROF,KFLEV+1)=0.
           PVRL0(JROF,KFLEV+1)=0.
           PWRL0(JROF,KFLEV+1)=0.
-
+          IF (LD2TLFF1) THEN
+            PURL9(JROF,0)=0.
+            PVRL9(JROF,0)=0.
+            PURL9(JROF,KFLEV+1)=0.
+            PVRL9(JROF,KFLEV+1)=0.
+          ENDIF
           PUL9(JROF,0)=0.
           PVL9(JROF,0)=0.
           PTL9(JROF,0)=0.

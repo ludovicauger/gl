@@ -215,12 +215,13 @@
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RG       ,RCPD     ,RETV     ,RLVTT    ,
-     &            RLSTT    ,RTT
+      USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV     ,
+     &            RLVTT    ,RLSTT    ,RTT
       USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
      &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
       USE YOECUMF  , ONLY : ENTRPEN  ,ENTRSCV  ,LMFDD    ,LMFDUDV
+      USE YOMDIM   , ONLY : NSMAX
       USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 
       IMPLICIT LOGICAL (L)
@@ -300,6 +301,9 @@
      &         ICTOP0(KLON),
      &         ILWMIN(KLON)
 
+      real     zcape5(klon),                   zheat5(klon)
+
+      real     zcape(klon),                           zheat(klon)
       LOGICAL  LLDDRAF(KLON)
       LOGICAL  LLO1
 
@@ -313,6 +317,11 @@
 
 
       ZCONS2=1./(RG*PTSPHY)
+! ADJUSTMENT TIME SCALE FOR ADJUSTMENT CLOSURE, NSMAX - SPECTR. TRUNC.
+
+! in this case we set adj timescale to 7200 sec for T63
+
+      ZTAU  =(63./NSMAX)*7200.0
 
 !----------------------------------------------------------------------
 
@@ -381,59 +390,6 @@
           ENDIF
         ENDDO
       ENDDO
-      DO JL=KIDIA,KFDIA
-        IF(ZDQCV5(JL).GT.MAX(0.,-1.1*PQHFL5(JL,KLEV+1)*RG)) THEN
-          KTYPE(JL)=1
-        ELSE
-          KTYPE(JL)=2
-        ENDIF
-      ENDDO
-
-!*             (C) DETERMINE MOISTURE SUPPLY FOR BOUNDARY LAYER
-!*                 AND DETERMINE CLOUD BASE MASSFLUX IGNORING
-!*                 THE EFFECTS OF DOWNDRAFTS AT THIS STAGE
-!                  ------------------------------------------
-
-!DIR$ IVDEP
-!OCL NOVREC
-      DO JL=KIDIA,KFDIA
-        IKB=KCBOT(JL)
-        ZQUMQE5=PQU5(JL,IKB)+PLU5(JL,IKB)-ZQENH5(JL,IKB)
-        ZDQMIN5=MAX(0.01*ZQENH5(JL,IKB),1.E-10)
-        IF(KTYPE(JL).EQ.1) THEN
-          IF(ZDQPBL5(JL).GT.0..AND.ZQUMQE5.GT.ZDQMIN5
-     &     .AND.LDCUM(JL)) THEN
-            ZMFUB5(JL)=ZDQPBL5(JL)/(RG*MAX(ZQUMQE5,ZDQMIN5))
-          ELSE
-            ZMFUB5(JL)=0.01
-            LDCUM(JL)=.FALSE.
-          ENDIF
-        ENDIF
-        IF(KTYPE(JL).EQ.2) THEN
-          ZDH5=RCPD*(PTU5(JL,IKB)-ZTENH5(JL,IKB))+RLVTT*ZQUMQE5
-          ZDH5=RG*MAX(ZDH5,1.E5*ZDQMIN5)        
-          IF(ZDHPBL5(JL).GT.0..AND.LDCUM(JL)) THEN
-            ZMFUB5(JL)=ZDHPBL5(JL)/ZDH5          
-          ELSE
-            ZMFUB5(JL)=0.01
-            LDCUM(JL)=.FALSE.
-          ENDIF
-        ENDIF
-        ZMFMAX5=(PAPH5(JL,IKB)-PAPH5(JL,IKB-1))*ZCONS2
-        ZMFUB5(JL)=MIN(ZMFUB5(JL),ZMFMAX5)
-        IF(KTYPE(JL).EQ.1) THEN
-          ZENTR5(JL)=ENTRPEN
-        ELSE
-          ZENTR5(JL)=ENTRSCV
-        ENDIF
-      ENDDO
-
-
-!-----------------------------------------------------------------------
-
-!*    4.0          DETERMINE CLOUD ASCENT FOR ENTRAINING PLUME
-!                  -------------------------------------------
-
 
 !*             (A) ESTIMATE CLOUD HEIGHT FOR ENTRAINMENT/DETRAINMENT
 !*                 CALCULATIONS IN CUASC (MAX.POSSIBLE CLOUD HEIGHT
@@ -476,6 +432,87 @@
           IF(JK.LT.ICTOP0(JL).AND.ZHCBASE5(JL).GT.ZHHAT5) ICTOP0(JL)=JK
         ENDDO
       ENDDO
+
+
+!*                 SPECIFY INITIAL CLOUD TYPE
+!*
+
+
+      DO JL=KIDIA,KFDIA      
+        ZPBMPT5=PAPH5(JL,KCBOT(JL))-PAPH5(JL,ICTOP0(JL))
+        if (ldcum(jl)) then
+          IF (ZPBMPT5.GE.2.E4) THEN
+            KTYPE(JL)=1
+          ELSE
+            KTYPE(JL)=2
+          ENDIF
+        else
+          ktype(jl)=0
+        endif
+      ENDDO
+
+!*             (C) DETERMINE MOISTURE SUPPLY FOR BOUNDARY LAYER
+!*                 AND DETERMINE CLOUD BASE MASSFLUX IGNORING
+!*                 THE EFFECTS OF DOWNDRAFTS AT THIS STAGE
+!                  ------------------------------------------
+
+!DIR$ IVDEP
+!OCL NOVREC
+      DO JL=KIDIA,KFDIA
+        IKB=KCBOT(JL)
+        ZMFMAX5=(PAPH5(JL,IKB)-PAPH5(JL,IKB-1))*ZCONS2
+        if (ldcum(jl)) then
+
+! deep convection
+
+          IF (KTYPE(JL).EQ.1) THEN
+            ZMFUB5(JL)=zmfmax5*0.1        
+            ZENTR5(JL)=ENTRPEN
+
+          else IF (KTYPE(JL).EQ.2) THEN
+
+! shallow convection
+
+            ZQUMQE5=PQU5(JL,IKB)+PLU5(JL,IKB)-ZQENH5(JL,IKB)
+            ZDQMIN5=MAX(0.01*ZQENH5(JL,IKB),1.E-10)
+            ZDH5=RCPD*(PTU5(JL,IKB)-ZTENH5(JL,IKB))+RLVTT*ZQUMQE5
+            ZDH5=RG*MAX(ZDH5,1.E5*ZDQMIN5)        
+            IF (ZDHPBL5(JL).GT.0.0) THEN
+              ZMFUB5(JL)=ZDHPBL5(JL)/ZDH5          
+              ZMFUB5(JL)=MIN(ZMFUB5(JL),ZMFMAX5)
+            ELSE
+              ZMFUB5(JL)=zmfmax5*0.1
+              LDCUM(JL)=.FALSE.
+            ENDIF
+            ZENTR5(JL)=ENTRSCV
+          endif
+
+        else
+
+! no buoyancy cloud base from surface
+! set cloud base mass flux and mixing rate
+! to default value for safety
+
+          zmfub5(jl)=zmfmax5*0.1         
+          ZENTR5(JL)=ENTRSCV
+        ENDIF
+      ENDDO
+
+
+!-----------------------------------------------------------------------
+
+!*    4.0          DETERMINE CLOUD ASCENT FOR ENTRAINING PLUME
+!                  -------------------------------------------
+
+
+!*             (A) ESTIMATE CLOUD HEIGHT FOR ENTRAINMENT/DETRAINMENT
+!*                 CALCULATIONS IN CUASC (MAX.POSSIBLE CLOUD HEIGHT
+!*                 FOR NON-ENTRAINING PLUME, FOLLOWING A.-S.,1974)
+!                  -------------------------------------------------
+
+! CALCULATIONS NOW DONE IS SECTION 3 ABOVE SO THAT
+! INITIAL CLOUD DEPTH CAN BE USED TO SPECIFY
+! THE TYPE OF CONVECTION
 
 !*             (B) DO ASCENT IN 'CUASCNTL'IN ABSENCE OF DOWNDRAFTS
 !                  -----------------------------------------------
@@ -577,81 +614,134 @@
      &   , ZTD,      ZQD,      ZUD,      ZVD,      PMFU
      &   , PMFD,     ZMFDS,    ZMFDQ,    ZDMFDP )
 
+      end if
 
-!*            (C)  RECALCULATE CONVECTIVE FLUXES DUE TO EFFECT OF
-!                  DOWNDRAFTS ON BOUNDARY LAYER MOISTURE BUDGET
+!*                (C)  RECALCULATE CLOUD BASE MASSFLUX FROM A
+!*                 CAPE CLOSURE FOR DEEP CONVECTION (KTYPE=1)
+!*                 AND BY PBL EQUILIBRUM TAKING DOWNDRAFTS INTO
+!*                 ACCOUNT FOR SHALLOW CONVECTION (KTYPE=2)          
 !                  --------------------------------------------
+
+
+!   DEEP CONVECTION
+
+
+      DO JL=KIDIA,KFDIA
+        ZHEAT5(JL)=0.
+        ZCAPE5(JL)=0.
+        ZMFUB15(JL)=ZMFUB5(JL)
+      ENDDO
+
+      DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
+          LLO1=LDCUM(JL).AND.KTYPE(JL).EQ.1
+          IF(LLO1.AND.JK.LE.KCBOT(JL).AND.JK.GT.KCTOP(JL)) THEN
+            IKB=KCBOT(JL)
+            ZRO5=PAPH5(JL,JK)/(RD*ZTENH5(JL,JK))
+            ZDZ5=(PAPH5(JL,JK)-PAPH5(JL,JK-1))/(RG*ZRO5)
+            ZHEAT5(JL)=ZHEAT5(JL) +
+     &       (  (PTEN5(JL,JK-1)-PTEN5(JL,JK) + RG*ZDZ5/RCPD)/ZTENH5(JL,
+     &  JK)
+     &       +  0.608*(PQEN5(JL,JK-1)-PQEN5(JL,JK))  ) *
+     &       (RG*(PMFU5(JL,JK)+PMFD5(JL,JK)))/ZRO5
+            ZCAPE5(JL)=ZCAPE5(JL) +
+     &       (RG*(PTU5(JL,JK)-ZTENH5(JL,JK))/ZTENH5(JL,JK)
+     &       +RG*0.608*(PQU5(JL,JK)-ZQENH5(JL,JK))
+     &       -RG*PLU5(JL,JK) ) * ZDZ5
+          ENDIF
+        ENDDO
+      ENDDO
+
+      DO JL=KIDIA,KFDIA
+        IF(LDCUM(JL).AND.KTYPE(JL).EQ.1) THEN
+          IKB=KCBOT(JL)
+          ZMFUB15(JL)=(ZCAPE5(JL)*ZMFUB5(JL))/(ZHEAT5(JL)*ZTAU)
+          ZMFUB15(JL)=MAX(ZMFUB15(JL),0.001)
+          ZMFMAX5=(PAPH5(JL,IKB)-PAPH5(JL,IKB-1))*ZCONS2
+          ZMFUB15(JL)=MIN(ZMFUB15(JL),ZMFMAX5)
+        ENDIF
+      ENDDO
+
+
+!  SHALLOW CONVECTION AND MID_LEVEL
+
+
 
 !DIR$ IVDEP
 !OCL NOVREC
-        DO JL=KIDIA,KFDIA
-          IF(LLDDRAF(JL)) THEN
-            IKB=KCBOT(JL)
-            IF(PMFD5(JL,IKB).LT.0.) THEN
-              ZEPS5=-pmfd5(jl,ikb)/max(zmfub5(jl),1.e-10)
+      DO JL=KIDIA,KFDIA
+        if ( ldcum(jl) .and. 
+     &   (ktype(jl).eq.2 .or. ktype(jl).eq.3) ) THEN
+          IKB=KCBOT(JL)
+          IF(PMFD5(JL,IKB).LT.0.) THEN
+            ZEPS5=-pmfd5(jl,ikb)/max(zmfub5(jl),1.e-10)
+          ELSE
+            ZEPS5=0.
+          ENDIF
+          ZQUMQE5=PQU5(JL,IKB)+PLU5(JL,IKB)-
+     &     ZEPS5*ZQD5(JL,IKB)-(1.-ZEPS5)*ZQENH5(JL,IKB)
+          ZDQMIN5=MAX(0.01*ZQENH5(JL,IKB),1.E-10)
+
+! shallow convection
+
+          IF(KTYPE(JL).EQ.2) THEN
+            ZDH5=RCPD*(PTU5(JL,IKB)-ZEPS5*ZTD5(JL,IKB)-
+     &       (1.-ZEPS5)*ZTENH5(JL,IKB))+RLVTT*ZQUMQE5
+            ZDH5=RG*MAX(ZDH5,1.E5*ZDQMIN5)
+            IF(ZDHPBL5(JL).GT.0.0) THEN
+              ZMFUB15(JL)=ZDHPBL5(JL)/ZDH5
             ELSE
-              ZEPS5=0.
-            ENDIF
-            ZQUMQE5=PQU5(JL,IKB)+PLU5(JL,IKB)-
-     &      ZEPS5*ZQD5(JL,IKB)-(1.-ZEPS5)*ZQENH5(JL,IKB)
-            ZDQMIN5=MAX(0.01*ZQENH5(JL,IKB),1.E-10)
-            ZMFMAX5=(PAPH5(JL,IKB)-PAPH5(JL,IKB-1))*ZCONS2
-            IF(KTYPE(JL).EQ.1) THEN
-              IF(ZDQPBL5(JL).GT.0..AND.ZQUMQE5.GT.ZDQMIN5
-     &         .AND.LDCUM(JL).AND.ZMFUB5(JL).LT.ZMFMAX5) THEN
-                ZMFUB15(JL)=ZDQPBL5(JL)/(RG*MAX(ZQUMQE5,ZDQMIN5))
-              ELSE
-                ZMFUB15(JL)=ZMFUB5(JL)
-              ENDIF
-            ENDIF
-            IF(KTYPE(JL).EQ.2) THEN
-              ZDH5=RCPD*(PTU5(JL,IKB)-ZEPS5*ZTD5(JL,IKB)-
-     &         (1.-ZEPS)*ZTENH(JL,IKB))+RLVTT*ZQUMQE
-              ZDH5=RG*MAX(ZDH5,1.E5*ZDQMIN5)
-              IF(ZDHPBL5(JL).GT.0..AND.LDCUM(JL)) THEN
-                ZMFUB15(JL)=ZDHPBL5(JL)/ZDH5
-              ELSE
-                ZMFUB15(JL)=ZMFUB5(JL)
-              ENDIF
-            ENDIF
-            if(ktype(jl).eq.3) then
-              zmfub15(jl)=zmfub5(jl)
-            endif
-            IF(.NOT.((KTYPE(JL).EQ.1.OR.KTYPE(JL).EQ.2).AND.
-     &          ABS(ZMFUB15(JL)-ZMFUB5(JL)).LT.0.2*ZMFUB5(JL))) THEN
               ZMFUB15(JL)=ZMFUB5(JL)
             ENDIF
           ENDIF
-        ENDDO
-        DO JK=1,KLEV
-          DO JL=KIDIA,KFDIA
-            if (LLDDRAF(JL)) THEN
-!jfm            ZFAC5=ZMFUB15(JL)/MAX(ZMFUB5(JL),1.E-10)
-              IF (ZMFUB5(JL).LT.1.E-10) THEN
-                Z3S5=1.E-10
-              ELSE
-                Z3S5=ZMFUB5(JL)
-              ENDIF
-              ZFAC5=ZMFUB15(JL)/Z3S5         
-              PMFD5(JL,JK)=PMFD5(JL,JK)*ZFAC5
-              ZMFDS5(JL,JK)=ZMFDS5(JL,JK)*ZFAC5
-              ZMFDQ5(JL,JK)=ZMFDQ5(JL,JK)*ZFAC5
-              ZDMFDP5(JL,JK)=ZDMFDP5(JL,JK)*ZFAC5
-            ENDIF
-          ENDDO
-        ENDDO
 
-        DO JK=2,KLEV-1
-          DO JL=KIDIA,KFDIA
-            ZUU5(JL,JK)=PUEN5(JL,JK-1)
-          ENDDO
-        ENDDO
+! mid-level convection
 
+          if(ktype(jl).eq.3)then
+            zmfub15(jl)=zmfub5(jl)*(1.0+zeps5)
+          end if
+
+! check if ud base mass flux does not exceed the 
+! maximum permisable value
+
+          ZMFMAX5=(PAPH5(JL,IKB)-PAPH5(JL,IKB-1))*ZCONS2
+          zmfub15(jl)=min(zmfub15(jl),zmfmax5)            
+        ENDIF
+      ENDDO
+
+! rescale DD fluxes if deep and shallow convection
+
+      DO JK=1,KLEV
         DO JL=KIDIA,KFDIA
-          IF(LLDDRAF(JL)) ZMFUB5(JL)=ZMFUB15(JL)
+          if ( LLDDRAF(JL) .and.
+     &     ( ktype(jl).eq.1  .or. ktype(jl).eq.2 ) ) THEN
+!jfm            ZFAC5=ZMFUB15(JL)/MAX(ZMFUB5(JL),1.E-10)
+            IF (ZMFUB5(JL).LT.1.E-10) THEN
+              Z3S5=1.E-10
+            ELSE
+              Z3S5=ZMFUB5(JL)
+            ENDIF
+            ZFAC5=ZMFUB15(JL)/Z3S5         
+            PMFD5(JL,JK)=PMFD5(JL,JK)*ZFAC5
+            ZMFDS5(JL,JK)=ZMFDS5(JL,JK)*ZFAC5
+            ZMFDQ5(JL,JK)=ZMFDQ5(JL,JK)*ZFAC5
+            ZDMFDP5(JL,JK)=ZDMFDP5(JL,JK)*ZFAC5
+          ENDIF
         ENDDO
+      ENDDO
 
-      ENDIF
+      DO JK=2,KLEV-1
+        DO JL=KIDIA,KFDIA
+          ZUU5(JL,JK)=PUEN5(JL,JK-1)
+        ENDDO
+      ENDDO
+
+! reset updraught mass flux at cloud base
+
+      DO JL=KIDIA,KFDIA
+        ZMFUB5(JL)=ZMFUB15(JL)
+      ENDDO
+
 
 
 !-----------------------------------------------------------------------

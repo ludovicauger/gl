@@ -1,7 +1,7 @@
       SUBROUTINE INSOBSEQAD(
      &   KPROMB ,KOBNUM ,KOBTYP ,
-     &   PSLU   ,PSLV   ,PSLT   ,PSLQ  ,
-     &   PSLCLW ,PSLCC  ,
+     &   PSLU   ,PSLV   ,PSLT   ,PSLQ  ,PSLO3 ,
+     &   PSLCLW ,PSLCIW ,PSLCC  ,
      &   PSLSP  ,
      &   PSLDL  ,PSLDM  ,
      &   PSLTS  ,PSLWS  ,PSLSN  ,PSLZ0 ,PSLWL )
@@ -36,16 +36,25 @@
 !     95-12-08 M.Hamrud Original
 !     E.Andersson 96-07-08 : Fujitsu vectorisation
 !     F.Taillefer 97-06-02 : Adds DL and DM arrays
+!     E.Andersson 96-07-08 : Introduce O3 and CIW. Flexible GOM arrays.
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG
-      USE YOMMVO   , ONLY : GOMU     ,GOMV     ,GOMT     ,GOMQ     ,
-     &            GOMCLW   ,GOMCC    ,GOSP     ,GOSTS    ,GOSWS    ,
-     &            GOSSN    ,GOSZ0    ,GOSWL    ,GSMT     ,GSMQ     ,
-     &            GSMCLW   ,GSMCC    ,GSSP     ,GSSTS    ,GSSWS    ,
+      USE YOMMVO   , ONLY :
+     &            GOMU     ,GOMV     ,GOMT     ,GOMQ     ,GOMO3    ,
+     &            GOMCLW   ,GOMCIW   ,GOMCC    ,
+     &            GOSP     ,GOSTS    ,GOSWS    ,
+     &            GOSSN    ,GOSZ0    ,GOSWL    ,
+     &            GSMU     ,GSMV     ,GSMT     ,GSMQ     ,GSMO3    ,
+     &            GSMCLW   ,GSMCIW   ,GSMCC    ,
+     &            GSSP     ,GSSTS    ,GSSWS    ,
      &            GSSSN    ,GSSZ0    ,GSSWL    ,GSSUL    ,GSSVL    ,
-     &            GSCU     ,GSCV     ,GSCT     ,GSCQ     ,GSCPS    ,
-     &            GSCTS
+     &            GSCU     ,GSCV     ,GSCT     ,GSCQ     ,
+     &            GSCPS    ,GSCTS    ,GSCZ0    ,
+     &            LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,LGOMO3   ,
+     &            LGOMCLW  ,LGOMCIW  ,LGOMCC   ,
+     &            LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,LGSMO3   ,
+     &            LGSMCLW  ,LGSMCIW  ,LGSMCC
       USE YOMCTOBS , ONLY : ECDL     ,ECDM
       USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
      &            NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,NSCATT
@@ -60,8 +69,10 @@
       REAL, INTENT(OUT) :: PSLV    (KPROMB,NFLEVG)
       REAL, INTENT(OUT) :: PSLT    (KPROMB,NFLEVG)
       REAL, INTENT(OUT) :: PSLQ    (KPROMB,NFLEVG)
+      REAL, INTENT(OUT) :: PSLO3   (KPROMB,NFLEVG)
       REAL, INTENT(OUT) :: PSLSP   (KPROMB)
       REAL, INTENT(OUT) :: PSLCLW  (KPROMB,NFLEVG)
+      REAL, INTENT(OUT) :: PSLCIW  (KPROMB,NFLEVG)
       REAL, INTENT(OUT) :: PSLCC   (KPROMB,NFLEVG)
       REAL, INTENT(OUT) :: PSLTS   (KPROMB)
       REAL, INTENT(OUT) :: PSLWS   (KPROMB)
@@ -77,8 +88,10 @@
       PSLV    (:,:) = 0.0
       PSLT    (:,:) = 0.0
       PSLQ    (:,:) = 0.0
+      PSLO3   (:,:) = 0.0
       PSLSP   (:)   = 0.0
       PSLCLW  (:,:) = 0.0
+      PSLCIW  (:,:) = 0.0
       PSLCC   (:,:) = 0.0
       PSLTS   (:)   = 0.0
       PSLWS   (:)   = 0.0
@@ -98,20 +111,26 @@
      &      ITYP.EQ.NSATOB .OR. ITYP.EQ.NDRIBU .OR.
      &      ITYP.EQ.NTEMP  .OR. ITYP.EQ.NPILOT .OR.
      &      ITYP.EQ.NPAOB  ) THEN
-          DO JLEV=1,NFLEVG
-            PSLU  (JOBS,JLEV) = GOMU  (JLEV,INUM)
-            PSLV  (JOBS,JLEV) = GOMV  (JLEV,INUM) 
-            PSLT  (JOBS,JLEV) = GOMT  (JLEV,INUM) 
-            PSLQ  (JOBS,JLEV) = GOMQ  (JLEV,INUM)
-            PSLCLW(JOBS,JLEV) = GOMCLW(JLEV,INUM)
-            PSLCC (JOBS,JLEV) = GOMCC (JLEV,INUM)
+          DO J=1,NFLEVG
+            IF(LGOMU  ) PSLU  (JOBS,J) = GOMU  (J,INUM)
+            IF(LGOMV  ) PSLV  (JOBS,J) = GOMV  (J,INUM) 
+            IF(LGOMT  ) PSLT  (JOBS,J) = GOMT  (J,INUM) 
+            IF(LGOMQ  ) PSLQ  (JOBS,J) = GOMQ  (J,INUM)
+            IF(LGOMO3 ) PSLO3 (JOBS,J) = GOMO3 (J,INUM)
+            IF(LGOMCLW) PSLCLW(JOBS,J) = GOMCLW(J,INUM)
+            IF(LGOMCIW) PSLCIW(JOBS,J) = GOMCIW(J,INUM)
+            IF(LGOMCC ) PSLCC (JOBS,J) = GOMCC (J,INUM)
           ENDDO
         ELSEIF (ITYP.EQ.NSATEM) THEN
-          DO JLEV=1,NFLEVG
-            PSLT  (JOBS,JLEV) = GSMT  (JLEV,INUM)
-            PSLQ  (JOBS,JLEV) = GSMQ  (JLEV,INUM)
-            PSLCLW(JOBS,JLEV) = GSMCLW(JLEV,INUM)
-            PSLCC (JOBS,JLEV) = GSMCC (JLEV,INUM)
+          DO J=1,NFLEVG
+            IF(LGSMU  ) PSLU  (JOBS,J) = GSMU  (J,INUM)
+            IF(LGSMV  ) PSLV  (JOBS,J) = GSMV  (J,INUM) 
+            IF(LGSMT  ) PSLT  (JOBS,J) = GSMT  (J,INUM) 
+            IF(LGSMQ  ) PSLQ  (JOBS,J) = GSMQ  (J,INUM)
+            IF(LGSMO3 ) PSLO3 (JOBS,J) = GSMO3 (J,INUM)
+            IF(LGSMCLW) PSLCLW(JOBS,J) = GSMCLW(J,INUM)
+            IF(LGSMCIW) PSLCIW(JOBS,J) = GSMCIW(J,INUM)
+            IF(LGSMCC ) PSLCC (JOBS,J) = GSMCC (J,INUM)
           ENDDO
         ENDIF
       ENDDO
@@ -132,8 +151,8 @@
           PSLZ0(JOBS) = GOSZ0(INUM) 
           PSLWL(JOBS) = GOSWL(INUM)
         ELSEIF (ITYP.EQ.NSATEM) THEN
-          PSLU (JOBS,NFLEVG) = GSSUL(INUM)
-          PSLV (JOBS,NFLEVG) = GSSVL(INUM)
+          IF(.NOT.LGSMU) PSLU (JOBS,NFLEVG) = GSSUL(INUM)
+          IF(.NOT.LGSMV) PSLV (JOBS,NFLEVG) = GSSVL(INUM)
           PSLSP(JOBS)       = GSSP (INUM)
           PSLTS(JOBS)       = GSSTS(INUM) 
           PSLWS(JOBS)       = GSSWS(INUM)
@@ -145,8 +164,9 @@
           PSLV (JOBS,NFLEVG) = GSCV (INUM)
           PSLT (JOBS,NFLEVG) = GSCT (INUM)
           PSLQ (JOBS,NFLEVG) = GSCQ (INUM)
-          PSLSP(JOBS)       = GSCPS(INUM)
-          PSLTS(JOBS)       = GSCTS(INUM)
+          PSLSP(JOBS)        = GSCPS(INUM)
+          PSLTS(JOBS)        = GSCTS(INUM)
+          PSLZ0(JOBS)        = GSCZ0(INUM)
         ENDIF
         PSLDL(JOBS) = ECDL(INUM)
         PSLDM(JOBS) = ECDM(INUM)

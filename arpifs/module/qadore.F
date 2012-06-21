@@ -5,6 +5,7 @@
       USE QAPAVU
 
       IMPLICIT NONE
+      SAVE
 
 !****-------------------------------------------------------------------
 !**** CD QADORE : DONNEES POUR LA RECHERCHE DES OBSERVATIONS

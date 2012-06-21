@@ -10,8 +10,8 @@
      &            NCSN     ,NCWV     ,NCXP     ,NVSF     ,NVCLIP   ,
      &            NVCLIV   ,NVCLIX   ,NVCAN
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
-      USE YOMCT0   , ONLY : LIOGPP   ,LARPEGEF ,LRPOLE   ,LFPOS    ,
-     &            LTRAJGG  ,LMESSP   ,LCANARI
+      USE YOMCT0   , ONLY : N3DINI   ,LIOGPP   ,LARPEGEF ,LRPOLE   ,
+     &            LFPOS    ,LTRAJGG  ,LMESSP   ,LCANARI
       USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
       USE YOMPHY   , ONLY : LSOLV
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
@@ -303,7 +303,8 @@
           ENDIF
         ELSE
           IF (LMESSP) THEN
-            CALL SUGRIDVADM(IDEB,IFIN,IFIELD,ZFIELD)
+            IFIRST=NGPP+1
+            CALL SUGRIDVADM(IDEB,IFIN,IFIELD,IFIRST,ZFIELD)
           ELSE
             CALL SUGRIDVASM(IDEB,IFIN,IFIELD,ZFIELD)
           ENDIF
@@ -314,7 +315,7 @@
 !*       4.    READ IN FIELDS FROM GRIB FILE.
 !              -----------------------------
 
-      IF (.NOT.LARPEGEF) THEN
+      IF (.NOT.LARPEGEF.AND.N3DINI.EQ.0) THEN
         CALL SUGRIDG(KFILE,IDEB,IFIN,IFIELDS,ZFIELD,
      &               PSPOR,LDINOR,LDSPOR)   
         IF (NVCLIX.GT.0) THEN
@@ -410,7 +411,7 @@
 
             ELSE
               CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &                    GPPBUF,NLENGPPB,NSTAGPPB(IPCT),LIOGPP,
+     &                    GPPBUF,NLENGPPB,NSTAGPPB(IPCT),1,LIOGPP,
      &                    IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
               IROF=NSTABUF(IGLST)-1
               DO JGL=IGLST,IGLEN
@@ -444,7 +445,7 @@
 !*       6.3   WRITE RECORD
 
             CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &                  GPPBUF,NLENGPPB,NSTAGPPB(IPCT),LIOGPP,
+     &                  GPPBUF,NLENGPPB,NSTAGPPB(IPCT),1,LIOGPP,
      &                  IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
 
           ENDIF
@@ -478,7 +479,7 @@
 
           ELSE
             CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &        GPPBUF,NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-IST)*NGP,LIOGPP,
+     &        GPPBUF,NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
      &        IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
             DO JL=1,IEND
 ! VARSF : VFZ0F   g*surface roughness length
@@ -502,7 +503,7 @@
 !*       6.6   WRITE RECORD
 
           CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &      GPPBUF,NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-IST)*NGP,LIOGPP,
+     &      GPPBUF,NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
      &      IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
         ENDDO
       ENDIF

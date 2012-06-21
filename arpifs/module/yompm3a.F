@@ -1,6 +1,7 @@
       MODULE YOMPM3A
 
       IMPLICIT NONE
+      SAVE
 
 !     ----------------------------------------------------------------
       INTEGER, PARAMETER :: JPPOINT=10 

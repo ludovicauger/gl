@@ -1,4 +1,4 @@
-      SUBROUTINE TOVCF(KERR,KIDSAT,KNSAT)
+      SUBROUTINE TOVCF(KERR,MSAT,KIDSAT,KNSAT)
 C
 C**** *TOVCF* - INITIALISE SATELLITE-DEPENDENT DATA FOR TOVS.
 C
@@ -39,8 +39,12 @@ C Modified by Marco Matricardi,ECMWF,18/3/95 to read sequential
 C formatted input files*
 C  11/7/96   MODIFIED TO READ FILE FASTER ON VPP AND ALSO SAT HEIGHT
 C Modified by Erik Andersson to read either ASCII or IEEE input file
+C Modified by Rose Munro (Dec 97) to add MSAT as an input parameter
 C***********************************************************************
 C
+      USE DISTIO , ONLY : MRFSFILE 
+      USE YOMLUN , ONLY : NULOUT
+
       IMPLICIT LOGICAL(L),CHARACTER*8(C)
 C
 C*    *COMMON*
@@ -57,22 +61,27 @@ C
       CHARACTER*7 head2
       CHARACTER*1 header
       CHARACTER*78 header1
-      REAL P(JPLEV)
-      INTEGER OZ(JPLEV)
+
+      CHARACTER(LEN=255) :: filename
+
+      INTEGER MSAT,INSAT
       INTEGER STATUS(27,JPNSAT)
       INTEGER SATID
 C
-      INTEGER KIDSAT(*),IKSAT(MAXTOVS)
-      REAL ZHTSAT(JPNSAT)                 ! SAT HEIGHT
+      INTEGER KIDSAT(*),IKSAT(JPTOVS)
+      REAL ZHTSAT(JPNSAT)                ! SAT HEIGHT
       DATA REARTH/6371.03/               ! RADIUS OF EARTH
       DATA ICH/27/,ICOFM/14/,ICOFW/14/,ICOFO/4/,ILEV/40/
       DATA IHIR/19/,IMSU/4/,ISSU/3/
+
 C  IHIR IS 19 BECAUSE FILES HAVE RECORDS ONLY FOR CHANS 1-19
 ************************************************************************************
 *  1.  READ TRANSMISSION COEFFICIENTS,GAMMAS,WAVENUMBERS   ETC                             *
 ************************************************************************************
-      IF(KNSAT.GT.MAXTOVS)THEN
-        PRINT*,' too many TOVS satellites to process (max of 3)'
+
+      INSAT = MSAT
+      IF(KNSAT.GT.JPTOVS)THEN
+        WRITE(NULOUT,*) 'TOVCF: too many TOVS sat ids' 
         KERR=2
         RETURN
       ENDIF
@@ -86,28 +95,30 @@ C  IHIR IS 19 BECAUSE FILES HAVE RECORDS ONLY FOR CHANS 1-19
 C
       IF(KERR.NE.0)         RETURN
 C
-      INQUIRE(FILE='rt_coef_ieee.dat',EXIST=LLIEEE)
+      CALL MRFSFILE('rt_coef_ieee.dat', filename)
+      INQUIRE(FILE=trim(filename),EXIST=LLIEEE)
+
       IF(LLIEEE) THEN
-        write(6,*) ' tovcf now reading ieee-file'
-        OPEN(IU1,STATUS='OLD',ACCESS='SEQUENTIAL',FORM='UNFORMATTED',
-     *  FILE='rt_coef_ieee.dat')
+        WRITE(NULOUT,*) 'TOVCF now reading ieee-file'
+        OPEN(IU1,STATUS='OLD',ACCESS='SEQUENTIAL',
+     *  FORM='UNFORMATTED',FILE=trim(filename),ERR=999)
       ELSE
-        write(6,*) ' tovcf now reading ascii-file'
-        OPEN(IU1,STATUS='OLD',ACCESS='SEQUENTIAL',FORM='FORMATTED',
-     *  FILE='rt_coef_fmt.dat')
+        CALL MRFSFILE('rt_coef_fmt.dat', filename)
+        WRITE(NULOUT,*) 'TOVCF now reading ascii-file'
+        OPEN(IU1,STATUS='OLD',ACCESS='SEQUENTIAL',
+     *  FORM='FORMATTED',FILE=trim(filename),ERR=999)
       ENDIF
 C
 C..put required sat ids in array 
       DO JJSAT=1,KNSAT
         IKSAT(JJSAT)=KIDSAT(JJSAT)-4      
-        IF (IKSAT(JJSAT).LT.1.OR.IKSAT(JJSAT).GT.JPSAT) THEN
+        IF (IKSAT(JJSAT).LT.1.OR.IKSAT(JJSAT).GT.JPTOVS) THEN
           KERR=9
           RETURN
         ENDIF
       ENDDO
 C
-      MSAT = 0
-      DO JSAT=1,JPSAT
+      DO JSAT=1,JPTOVS
 C
         IF(LLIEEE) THEN
           READ(IU1) SATID,IJPCH,IILEV
@@ -119,7 +130,7 @@ C
           READ(IU1,104) head1,SATID,head2
         ENDIF
 C
-        IF(SATID.LE.0 .OR. SATID.GT.JPSAT)THEN
+        IF(SATID.LE.0 .OR. SATID.GT.JPTOVS)THEN
           KERR = 9
           RETURN
         ENDIF
@@ -129,7 +140,7 @@ C..is this a satellite we want?
         DO JJSAT = 1 , KNSAT 
           IF (SATID .EQ. IKSAT(JJSAT))THEN
             LLGET = .TRUE.
-            MSAT = JJSAT
+            MSAT = MSAT + 1
           ENDIF
         ENDDO
 C
@@ -138,7 +149,8 @@ C
             READ(IU1) ZPEEDL,ZPCON1,ZPCON2,ZHTSAT(MSAT)
             READ(IU1) M,STATUS(:,MSAT),WVNUM(:,MSAT)
      S               ,TC1(:,MSAT),TC2(:,MSAT),GAMMA(:,MSAT)
-            READ(IU1) P(:),TREF(:),WREF(:),OZ(:)
+            READ(IU1) PREF(:,MSAT),TREF(:,MSAT),
+     &                WREF(:,MSAT),OZREF(:,MSAT)
             READ(IU1) (CFM(JI,:,:,MSAT),JI=1,10)
             READ(IU1) (CFW(JI,:,:,MSAT),JI=1,10)
             READ(IU1) (CFO(I,:,:,MSAT),I=1,4)
@@ -180,7 +192,8 @@ C
           READ(IU1,*)
           DO I=1,ILEV
             IF(LLGET) THEN
-              READ(IU1,515)P(I),TREF(I),WREF(I),OZ(I)
+              READ(IU1,515)PREF(I,MSAT),TREF(I,MSAT),
+     &                     WREF(I,MSAT),OZREF(I,MSAT)
             ELSE
               READ(IU1,*)
             ENDIF
@@ -227,7 +240,7 @@ C
       ENDDO
 C
 105   format(A1,I1,1X,I4,A73)
-215   format(E10.4,1x,E10.4,1x,E10.4,1x,F5.1)
+215   format(E10.4,1x,E10.4,1x,E10.4,1x,E10.2)
 104   FORMAT(A6,I2,5x,A7)
 315   FORMAT(f10.8,1x,f10.8,1x,f10.8,1x,f10.8)
 415   FORMAT(I2,1x,I1,1x,E18.10,1x,E18.10,1x,E18.10,1x,E18.10)
@@ -242,7 +255,7 @@ C     -----------------------------------------------------------------
 C
 C*         4.1  STORE HIRS PLANCK FUNCTION COEFFICIENTS.
 C
-      DO 430 JSAT=1,KNSAT
+      DO 430 JSAT=INSAT + 1, INSAT + KNSAT
       DO 410 JCH=1,IHIR
            BCON1(JCH,JSAT)=ZPCON1*WVNUM(JCH,JSAT)**3
            BCON2(JCH,JSAT)=ZPCON2*WVNUM(JCH,JSAT)
@@ -253,7 +266,7 @@ C     -----------------------------------------------------------------
 C
 C*         5.1  STORE MSU FREQUENCIES IN GHZ
 C
-      DO 540 JSAT=1,KNSAT
+      DO 540 JSAT=INSAT + 1,INSAT + KNSAT
       DO 510 JCH=1,IMSU
            FRQMSU(JCH,JSAT)=WVNUM(JCH+JPHIR,JSAT)*ZPEEDL/1.0E9
  510  CONTINUE
@@ -273,7 +286,7 @@ C
 C*         6.2  CALCULATE SSU PLANCK FUNCTION COEFFS
 C
       IOFF=JPHIR+JPMSU
-      DO 640 JSAT=1,KNSAT
+      DO 640 JSAT=INSAT + 1,INSAT + KNSAT
       DO 620 JCH=1,ISSU
            BCON1(JCH+IOFF,JSAT)=ZPCON1*WVNUM(JCH+IOFF,JSAT)**3
            BCON2(JCH+IOFF,JSAT)=ZPCON2*WVNUM(JCH+IOFF,JSAT)
@@ -282,7 +295,7 @@ C
 C
 C*         7.  SET UP SATELLITE GEOMETRY CONSTANTS
 C              --- -- --------- -------- ----------
-      DO 710 JSAT=1,KNSAT
+      DO 710 JSAT=INSAT + 1,INSAT + KNSAT
            HTSAT(JSAT)=ZHTSAT(JSAT)          ! SATELLITE HEIGHT
            RATOE(JSAT)=(REARTH+HTSAT(JSAT))/REARTH
  710  CONTINUE
@@ -290,7 +303,7 @@ C
 C
 C*         8.  SET UP IR EMISSIVITIES
 C              --- -- -- ------------            
-      DO 810 JSAT=1,KNSAT
+      DO 810 JSAT=INSAT + 1,INSAT + KNSAT
            DO 820 J1=1,JPST
                 DO 830 J2=1,JPCH
                      EMSIR(J2,J1,JSAT)=1.  ! Set IR emissivity
@@ -300,6 +313,9 @@ C              --- -- -- ------------
 C     -----------------------------------------------------------------
 C
       CLOSE(IU1)
+      RETURN
+
+ 999  CALL ABOR1(' TOVSCODE: NOAA RT FILE OPEN PROBLEM')     
 C
       RETURN
       END

@@ -56,6 +56,7 @@
 !       SUHDU , SUFGPHD
 !       STEPO , ELSRW
 !       ZODIF0
+!       USER_CLOCK
 
 !     Reference.
 !     ----------
@@ -77,11 +78,16 @@
 !        K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
 !        M.Hamrud : 95-10-20 Changed CLCONF
 !        M. TOLSTYKH (OCT 1996) Fourier space horizontal diffusion
+!        D.Dent   : 97-10-03 replace SECOND by USER_CLOCK
 !        D. Giard : 98-01-29 : non-hydrostatic
 !        D. Giard : 98-01-29 : horizontal diffusion for adiabatic time-steps
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
       REAL PSPA3(NFLSUR,NSPEC2,NS3D),PSPA2(NSPEC2,NFD2D),PSPA1(NFLEVL,2)
       CHARACTER CLCONF*9, CLDAYF*39, CLTIMEOD*10, CL4*1, CL9*1
@@ -215,7 +221,7 @@
       NSTAR2=ISTART
       NSTOP2=ISTOP
       DO JSTEP=ISTART,ISTOP
-        ZT1=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZT1)
 
 !        2.1  Filter accumulation if necessary
 
@@ -253,7 +259,7 @@
         ELSE
           TDT=(1.+RKROMA)*TSTEP
         ENDIF
-        CALL UPDTIM(JSTEP,TDT,TSTEP)
+        CALL UPDTIM(JSTEP,TDT,TSTEP,.FALSE.)
 
 !        2.4  Reset semi-implicit solver in the multilevel model
 !             Reset horizontal diffusion
@@ -314,7 +320,7 @@
           ISTEP=ISIGN*NSTEP
         ENDIF
 
-        ZT2=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZT2)
         CALL DATE_AND_TIME(TIME=CLTIMEOD)
         IF ((KDFI.EQ.1).AND.(ISTEP.EQ.0)) THEN
           WRITE (UNIT=CLDAYF,FMT=

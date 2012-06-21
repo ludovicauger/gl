@@ -32,11 +32,6 @@
 ! === END OF INTERFACE BLOCK ===
 
 
-
-      INTERFACE
-#include "endrun.h"
-      END INTERFACE
-
       integer, parameter :: max_obstype    = JPMXOTP
 
       integer min_report_len, max_report_len, avg_report_len
@@ -84,7 +79,7 @@ c**   Initialize OBS-table
 
       do j=1,cmanobs
          if (single_report_mode) then
-            CALL cma_read(
+            CALL oldcma_read(
      $           input, CMA_INPUT_ARRAY(i_ptrcma + 1),
      $           maxreplen, 1, 
      $           error_code)

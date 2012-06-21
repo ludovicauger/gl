@@ -3,8 +3,7 @@
      &,                   KREPUQN,KNOREPS,KREP
      &,                   KBUPROR,KBUREPE,KBUREPR
      &,                   KCMPROR,KCMREPE,KCMREPR,KCMREPL,KREPSQN
-     &,                   k_seqno_list, knum_seqno_list
-     &,                                                           KNOSOL
+     &,                   k_seqno_list, knum_seqno_list, KNOSOL
      &,                   KMXRRL
      &,                   KSUP ,KSEC0 ,KSEC1 ,KSEC2 ,KSEC3 ,KSEC4 ,KKEY
      &,                   KSUPO,KSEC0O,KSEC1O,KSEC2O,KSEC3O,KSEC4O,KEYO
@@ -158,6 +157,7 @@
 !        UPPAIIN - PROCESS UPPERAIR REPORTS
 !        SATSOIN - PROCESS SATELLITE REPORTS
 !        SATOBIN - PROCESS SATOB REPORTS
+!        SATAMIN - PROCESS SATOB AMV REPORTS
 !        PAOBSIN - PROCESS PAOB REPORTS
 !        SCATSIN - PROCESS SCAT. REPORTS
 !        PRTBUFR - PRINT BUFR REPORT(S)
@@ -181,7 +181,8 @@
       USE COMBUFR  , ONLY : NMXBOT   ,NMXBST   ,NMXGRBUL ,NMXBR    ,
      &            NPBFLI   ,NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2   ,
      &            NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,NPVALS   ,
-     &            NBUFRED  ,LBUFRFC  ,LBOPRPRO ,LBSSPLIT
+     &            NBUFRED  ,NPBUFRE  ,LBUFRFC  ,LBOPRPRO ,LBSSPLIT ,
+     &            LBFCFAIL
       USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXOTP   ,NMXOCT   ,
      &            NMXSATS  ,NMXBEL   ,NMXHEL   ,NMXCRL
       USE COMSUP   , ONLY : NSP005   ,NSP006
@@ -193,12 +194,13 @@
      &            NBSSSTAS ,NBSSSTRS ,NBSSSTS1 ,NBSSSTS2 ,NBSSSTD2 ,
      &            NBSSSTD3 ,NBOTUPAS ,NBUSSTPI ,NBUSSTPS ,NBUSSTWP ,
      &            NBUSSTTS ,NBUSSTTD ,NBUSSTTM ,NBUSSTTE ,NBOTSATS ,
-     &            NBSSTHT1 ,NBSSTHT2 ,NBSSTHT3 ,NBSSTPAO ,NBSSTSLT ,
-     &            NBSSTSPW ,NBSSTSHT ,NBSSTSME ,NBSSTTLT ,NBSSTTPW ,
-     &            NBSSTTHT ,NBSSTTME ,NBOTAIRE ,NBAISTAI ,NBAISTCO ,
-     &            NBAISTAM ,NBAISTAC ,NBOTSATO ,NBSOSTTW ,NBSOSTWO ,
-     &            NBSOSTT1 ,NBSOSTT2 ,NBSOST86 ,NBOTERS1 ,NBERST01 ,
-     &            NBERST02 ,NBERST03 ,NBOTPAOB ,NBPAST01
+     &            NBSSTHT1 ,NBSSTHT2 ,NBSSTHT3 ,NBSSTHT4 ,NBSSTPAO ,
+     &            NBSSTSLT ,NBSSTSPW ,NBSSTSHT ,NBSSTSME ,NBSSTTLT ,
+     &            NBSSTTPW ,NBSSTTHT ,NBSSTTME ,NBOTAIRE ,NBAISTAI ,
+     &            NBAISTCO ,NBAISTAM ,NBAISTAC ,NBOTSATO ,NBSOSTTW ,
+     &            NBSOSTWO ,NBSOSTT1 ,NBSOSTT2 ,NBSOST86 ,NBSOST87,
+     &            NBOTERS1 ,
+     &            NBERST01 ,NBERST02 ,NBERST03 ,NBOTPAOB ,NBPAST01
       USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
      &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
      &            EPSMAC
@@ -209,17 +211,18 @@
      &            LBSSSTAS ,LBSSSTRS ,LBSSSTS1 ,LBSSSTS2 ,LBSSSTD2 ,
      &            LBSSSTD3 ,LBOTUPAS ,LBUSSTPI ,LBUSSTPS ,LBUSSTWP ,
      &            LBUSSTTS ,LBUSSTTD ,LBUSSTTM ,LBUSSTTE ,LBOTSATS ,
-     &            LBSSTHT1 ,LBSSTHT2 ,LBSSTHT3 ,LBSSTSLT ,LBSSTSPW ,
-     &            LBSSTSHT ,LBSSTSME ,LBSSTTLT ,LBSSTTPW ,LBSSTTHT ,
-     &            LBSSTTME ,LBOTAIRE ,LBAISTAI ,LBAISTCO ,LBAISTAM ,
-     &            LBAISTAC ,LBOTSATO ,LBSOSTTW ,LBSOSTWO ,LBSOSTT1 ,
-     &            LBSOSTT2 ,LBSOST86 ,LBOTERS1 ,LBERST01 ,LBERST02 ,
-     &            LBERST03 ,LBOTPAOB ,LBPAST01
+     &            LBSSTHT1 ,LBSSTHT2 ,LBSSTHT3 ,LBSSTHT4 ,LBSSTSLT ,
+     &            LBSSTSPW ,LBSSTSHT ,LBSSTSME ,LBSSTTLT ,LBSSTTPW ,
+     &            LBSSTTHT ,LBSSTTME ,LBOTAIRE ,LBAISTAI ,LBAISTCO ,
+     &            LBAISTAM ,LBAISTAC ,LBOTSATO ,LBSOSTTW ,LBSOSTWO ,
+     &            LBSOSTT1 ,LBSOSTT2 ,LBSOST86 ,LBSOST87 ,LBOTERS1 ,
+     &            LBERST01 ,LBERST02 ,LBERST03 ,LBOTPAOB ,LBPAST01
       USE COMDIA   , ONLY : LOPRCMA  ,LOPRBUFR
-      USE YOMCIOD  , ONLY : CLUNIT   ,CTEMPBF
+      USE YOMCIOD  , ONLY : CTEMPBF
       USE YOMIOD   , ONLY : NOUT     ,NTEMPBF
 
 #include "implic.h"
+      CHARACTER*14 CLUNIT
       CHARACTER*(*)
      & CDNAMES(NPELEM     )
 
@@ -284,7 +287,8 @@
      & ,KBUPROR (NMXBST,NMXBOT) , KBUREPE(NMXBST,NMXBOT)
      & ,KBUREPR (NMXBST,NMXBOT)
 
-     & ,KCMPROR (NMXOCT,NMXOTP) , KCMREPE(NMXOCT,NMXOTP)
+      INTEGER
+     & KCMPROR (NMXOCT,NMXOTP) , KCMREPE(NMXOCT,NMXOTP)
      & ,KCMREPR (NMXOCT,NMXOTP) , KCMREPL(NMXOCT,NMXOTP)
 
      & ,KFLPOS  (KDIM1,KDIM2  ) , KSBPOS (KDIM1,KDIM2  )
@@ -326,16 +330,20 @@
 
 !*          1.2         CHECK BUFR EDITION
 
-      IF(KSEC0(NS0003).NE.NBUFRED)            THEN
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE OBSCREEN'')')
-        WRITE(NOUT,'('' NOT EXPECTED BUFR EDITION'')')
-        WRITE(NOUT,'('' EXPECTED BUFR EDITION:'',I10)') NBUFRED
-        WRITE(NOUT,'('' FOUND BUFR EDITION   :'',I10)') KSEC0(NS0003)
-        CALL ENDRUN
-      ENDIF
+      DO JBE = 1 , NPBUFRE
+        IF(KSEC0(NS0003).EQ.NBUFRED(JBE))            THEN
+          GO TO 130
+        ENDIF
+      ENDDO
+
+      WRITE(NOUT,'(''0ERROR IN SUBROUTINE OBSCREEN'')')
+      WRITE(NOUT,'('' NOT EXPECTED BUFR EDITION'')')
+      WRITE(NOUT,'('' FOUND BUFR EDITION   :'',I10)') KSEC0(NS0003)
+      CALL ENDRUN
 
 !*          1.3         GET BUFR OBS./CODE TYPE
 
+ 130  CONTINUE
       IBOBTYP = KSEC1   (NS1006)
       IBCDTYP = KSEC1   (NS1007)
       IF(IBOBTYP.NE.KBOBTYP.AND.
@@ -418,14 +426,14 @@
 !*          1.8.3       UPPER AIR SOUNDINGS
 
       ELSEIF(IBOBTYP.EQ.NBOTUPAS)     THEN
-        IF(IBCDTYP.EQ.NBUSSTPS)          THEN
-          WRITE(NOUT,'(''0****************************'')')
-          WRITE(NOUT,'('' SUBROUTINE OBSCREEN'')')
-          WRITE(NOUT,'('' PILOT SHIP FOUND'')')
-          WRITE(NOUT,'('' NOT SEEN BEFORE'')')
-          WRITE(NOUT,'(''0****************************'')')
-          CALL ENDRUN
-        ENDIF  
+!       IF(IBCDTYP.EQ.NBUSSTPS)          THEN
+!         WRITE(NOUT,'(''0****************************'')')
+!         WRITE(NOUT,'('' SUBROUTINE OBSCREEN'')')
+!         WRITE(NOUT,'('' PILOT SHIP FOUND'')')
+!         WRITE(NOUT,'('' NOT SEEN BEFORE'')')
+!         WRITE(NOUT,'(''0****************************'')')
+!         CALL ENDRUN
+!       ENDIF  
 !        IF(IBCDTYP.EQ.NBUSSTTD)          THEN
 !           WRITE(NOUT,'(''0****************************'')')
 !           WRITE(NOUT,'('' SUBROUTINE OBSCREEN'')')
@@ -470,6 +478,7 @@
      &   (IBCDTYP.EQ.NBSSTHT1.AND..NOT.LBSSTHT1).OR.
      &   (IBCDTYP.EQ.NBSSTHT2.AND..NOT.LBSSTHT2).OR.
      &   (IBCDTYP.EQ.NBSSTHT3.AND..NOT.LBSSTHT3).OR.
+     &   (IBCDTYP.EQ.NBSSTHT4.AND..NOT.LBSSTHT4).OR.
      &   (IBCDTYP.EQ.NBSSTSLT.AND..NOT.LBSSTSLT).OR.
      &   (IBCDTYP.EQ.NBSSTSPW.AND..NOT.LBSSTSPW).OR.
      &   (IBCDTYP.EQ.NBSSTSHT.AND..NOT.LBSSTSHT).OR.
@@ -502,7 +511,8 @@
      &   (IBCDTYP.EQ.NBSOSTWO.AND..NOT.LBSOSTWO).OR.
      &   (IBCDTYP.EQ.NBSOSTT1.AND..NOT.LBSOSTT1).OR.
      &   (IBCDTYP.EQ.NBSOSTT2.AND..NOT.LBSOSTT2).OR.
-     &   (IBCDTYP.EQ.NBSOST86.AND..NOT.LBSOST86)    ) THEN
+     &   (IBCDTYP.EQ.NBSOST86.AND..NOT.LBSOST86).OR.
+     &   (IBCDTYP.EQ.NBSOST87.AND..NOT.LBSOST87)    ) THEN
           KREPSQN  = KREPSQN + INOREPS
           GO TO 8
         ENDIF  
@@ -558,11 +568,13 @@
 
 !*          2.2.1       SPECIAL CASE FOR LAND SURFACE OBS.
 
-      IF(IBCDTYP.EQ.NBLSSTSY.OR.
-     &   IBCDTYP.EQ.NBLSSTSA.OR.
-     &   IBCDTYP.EQ.NBLSSTAS    )          THEN
-        LLBUFRFC = .TRUE.
-        LLPRINT  = .FALSE.
+      IF(IBOBTYP.EQ.NBOTLSUR)          THEN
+         IF(IBCDTYP.EQ.NBLSSTSY.OR.
+     &      IBCDTYP.EQ.NBLSSTSA.OR.
+     &      IBCDTYP.EQ.NBLSSTAS    )          THEN
+           LLBUFRFC = .TRUE.
+           LLPRINT  = .FALSE.
+         ENDIF
       ENDIF
 
 !*          2.2.2       FORMAT TEST
@@ -587,25 +599,35 @@
         IF(LLSWAPST)        THEN
           WRITE(NOUT,'(''0OBSCREEN; BUFR SUBTYPE CHANGE'',
      &     '' DID NOT HELP'')')
-          CALL ENDRUN
+          IF(LBFCFAIL)        THEN
+             CALL ENDRUN
+          ENDIF
         ENDIF
 
 !*          2.2.2.1.2   CHANGE SUB-TYPE
 
-        IF(IBCDTYP.EQ.NBLSSTSY)          THEN
-          IBCDTYP = NBLSSTH1
-        ELSEIF(IBCDTYP.EQ.NBLSSTSA)     THEN
-          IBCDTYP = NBLSSTH2
-        ELSEIF(IBCDTYP.EQ.NBLSSTAS)     THEN
-          IBCDTYP = NBLSSTH3
+        IF(IBOBTYP.EQ.NBOTLSUR)          THEN
+           IF(IBCDTYP.EQ.NBLSSTSY)          THEN
+             IBCDTYP = NBLSSTH1
+           ELSEIF(IBCDTYP.EQ.NBLSSTSA)     THEN
+             IBCDTYP = NBLSSTH2
+           ELSEIF(IBCDTYP.EQ.NBLSSTAS)     THEN
+             IBCDTYP = NBLSSTH3
+           ELSE
+             IF(LBFCFAIL)        THEN
+               CALL ENDRUN
+             ENDIF
+           ENDIF
+           CALL BUOCTMAP(NOUT,
+     &      'CODETOSQ',IBOBTYP,IBCDTYP,IBOTSQNO,IBCDSQNO )
+           LLSWAPST = .TRUE.
+           LLPRINT  = .TRUE.
+           GO TO 222
         ELSE
-          CALL ENDRUN
+           IF(LBFCFAIL)        THEN
+             CALL ENDRUN
+           ENDIF
         ENDIF
-        CALL BUOCTMAP(NOUT,
-     &   'CODETOSQ',IBOBTYP,IBCDTYP,IBOTSQNO,IBCDSQNO )
-        LLSWAPST = .TRUE.
-        LLPRINT  = .TRUE.
-        GO TO 222
       ENDIF
 
 !*          2.2.2.2     IF SUB-TYPE CHECK AGAIN IF ASKED FOR
@@ -703,7 +725,6 @@
 !*          4.2         UPDATE CMA REPORT SEQUENCE NO.
 
         KREPSQN  = KREPSQN + 1
-#ifdef PARAL
         IF(LMPP)                             THEN
           if (KREPSQN .le. knum_seqno_list)    then
             irepsqn  = k_seqno_list(KREPSQN)
@@ -716,12 +737,9 @@
             WRITE(NOUT,'('' LIST INDEX  = '',I10)') KREPSQN
             WRITE(NOUT,'('' ==> CMA SEQ. NO. SET TO '',I10)') irepsqn
           endif
-        else
+        ELSE
           irepsqn  = KREPSQN
-        endif
-#else
-        irepsqn  = KREPSQN
-#endif
+        ENDIF
 !*
 !-----------------------------------------------------------------------
 
@@ -802,16 +820,35 @@
 !*          5.6         SATOBS
 
         ELSEIF(IBOBTYP.EQ.NBOTSATO)     THEN
-          CALL SATOBIN(IN,
-     &     IBOBTYP,IBCDTYP,IBOTSQNO,IBCDSQNO,
-     &     ICOBTYP,ICCDTYP,ICOBSQNO,ICCDSQNO,
-     &     KFLPOS,KSBPOS,ILIM,
-     &     PVALUES,CDNAMES,CDUNITS,CDVALS,KDIM1,KDIM2,
-     &     LLMESAGE,LLTAKEN,
-     &     PREPORT,KREPORT,IREPLEN,irepsqn,
-     &     PHEADER,KHEADER,IHEADERL,IHEADFL ,IHEADOL ,
-     &     PBODYE ,KBODYE ,IBODYEL ,IBODYEFL,IBODYERL,
-     &     IBODYETL )
+          IF( (IBCDTYP.EQ.NBSOSTTW) .OR.
+     &        (IBCDTYP.EQ.NBSOSTWO) .OR.
+     &        (IBCDTYP.EQ.NBSOSTT1) .OR.
+     &        (IBCDTYP.EQ.NBSOSTT2) .OR.
+     &        (IBCDTYP.EQ.NBSOST86)      ) THEN
+
+            CALL SATOBIN(IN,
+     &       IBOBTYP,IBCDTYP,IBOTSQNO,IBCDSQNO,
+     &       ICOBTYP,ICCDTYP,ICOBSQNO,ICCDSQNO,
+     &       KFLPOS,KSBPOS,ILIM,
+     &       PVALUES,CDNAMES,CDUNITS,CDVALS,KDIM1,KDIM2,
+     &       LLMESAGE,LLTAKEN,
+     &       PREPORT,KREPORT,IREPLEN,irepsqn,
+     &       PHEADER,KHEADER,IHEADERL,IHEADFL ,IHEADOL ,
+     &       PBODYE ,KBODYE ,IBODYEL ,IBODYEFL,IBODYERL,
+     &       IBODYETL )
+          ELSEIF(IBCDTYP.EQ.NBSOST87) THEN
+            CALL SATAMIN(IN,
+     &       IBOBTYP,IBCDTYP,IBOTSQNO,IBCDSQNO,
+     &       ICOBTYP,ICCDTYP,ICOBSQNO,ICCDSQNO,
+     &       KFLPOS,KSBPOS,ILIM,
+     &       PVALUES,CDNAMES,CDUNITS,CDVALS,KDIM1,KDIM2,
+     &       LLMESAGE,LLTAKEN,
+     &       PREPORT,KREPORT,IREPLEN,irepsqn,
+     &       PHEADER,KHEADER,IHEADERL,IHEADFL ,IHEADOL ,
+     &       PBODYE ,KBODYE ,IBODYEL ,IBODYEFL,IBODYERL,
+     &       IBODYETL )
+          ENDIF  
+
 
 !*          5.7         SCAT/SSMI
 

@@ -1,4 +1,4 @@
-      SUBROUTINE EUMCF(KERR,KIDSAT,KNSAT)
+      SUBROUTINE EUMCF(KERR,MSAT,KIDSAT,KNSAT)
 C
 C**** *EUMCF* - INITIALISE SATELLITE-DEPENDENT DATA FOR METEOSAT.
 C
@@ -26,7 +26,11 @@ C       R.W.SAUNDERS       *ECMWF*        11/7/96.
 C
 C     MODIFICATIONS.
 C     --------------
+C     Rose Munro (Dec 97) MSAT changed to be an input parameter
 C
+      USE DISTIO , ONLY : MRFSFILE
+      USE YOMLUN , ONLY : NULOUT
+
       IMPLICIT LOGICAL(L),CHARACTER*8(C)
 C
 #include "cparam.h"
@@ -37,12 +41,14 @@ C
 #include "geocon.h"
 #include "emisir.h"
 C
-           CHARACTER*6 head1
-           CHARACTER*7 head2
-           CHARACTER*1 header
+           CHARACTER*6  head1
+           CHARACTER*10 head2
+           CHARACTER*1  header
            CHARACTER*78 header1
-           REAL P(JPLEV)
-           INTEGER OZ(JPLEV)
+
+           CHARACTER(LEN=255) :: filename
+
+           INTEGER MSAT,INSAT
            INTEGER STATUS(27,JPNSAT)
            INTEGER SATID
            REAL ZHBUF(506),ZMBUF(732),ZSSUWV(3)
@@ -57,8 +63,10 @@ CM         DATA IUMIX,IUH2O,IUHIR,IUMSU/15,16,13,14/
 ************************************************************************************
 * READ TRANSMISSION COEFFICIENTS,GAMMAS,WAVENUMBERS                                *
 ************************************************************************************
-      IF (KNSAT.GT.MAXMET) THEN
-           PRINT *,' TOO MANY METEOSAT IDS '
+
+      INSAT = MSAT
+      IF (KNSAT.GT.JPMET) THEN
+           WRITE(NULOUT,*)'EUMCF: too many METEOSAT sat ids '
            KERR=2
            RETURN
       ENDIF
@@ -70,28 +78,30 @@ C
       IF(KERR.NE.0)RETURN
 C            
       DO 5 JSAT = 1 , KNSAT
-      IF (KIDSAT(JSAT).LT.1.OR.KIDSAT(JSAT).GT.JPSAT) THEN
+      IF ((KIDSAT(JSAT) - 4).LT.1.OR.(KIDSAT(JSAT) - 4).GT.JPMET) THEN
            KERR=9
-           WRITE(0,*)'METEOSAT SATID PROBLEM'
+           WRITE(NULOUT,*)'EUMCF: METEOSAT satid problem'
            RETURN
       ENDIF
  5    CONTINUE      
 C       
-      INQUIRE(FILE='rt_ieee_meteosat.dat',EXIST=LLIEEE)
+      CALL MRFSFILE('rt_ieee_meteosat.dat', filename)
+      INQUIRE(FILE=trim(filename),EXIST=LLIEEE)
+
       IF(LLIEEE) THEN
-        write(0,*) ' eumcf now reading ieee-file'
+        WRITE(NULOUT,*) 'EUMCF now reading ieee-file'
         OPEN(IU1,STATUS='OLD',ACCESS='SEQUENTIAL',FORM='UNFORMATTED',
-     *  FILE='rt_ieee_meteosat.dat')
+     *  FILE=trim(filename),ERR=999)
       ELSE
-        write(0,*) ' eumcf now reading ascii-file'
+        CALL MRFSFILE('rt_coef_meteosat.dat', filename)
+        WRITE(NULOUT,*) 'EUMCF now reading ascii-file'
         OPEN(IU1,STATUS='OLD',ACCESS='SEQUENTIAL',FORM='FORMATTED',
-     *  FILE='rt_coef_meteosat.dat')
+     *  FILE=trim(filename),ERR=999)
       ENDIF
 C     
 115   continue
-      MSAT = 5
 C...now skip over early satellite records not interested in
-      do 15 JSAT=1,KNSAT
+      do 15 JSAT=1,JPMET
 C
       IF(LLIEEE)THEN      
         read (IU1)SATID,IJPCH,IILEV
@@ -107,7 +117,7 @@ C
 1       continue
       ENDIF
 C      
-      IF(SATID.LE.0 .OR. SATID .GT. JPSAT)THEN
+      IF((SATID - 4).LE.0 .OR. (SATID - 4).GT. JPMET)THEN
           KERR = 9
           RETURN
       ENDIF
@@ -116,7 +126,7 @@ C..is this a satellite we want?
       DO 116 JJSAT = 1 , KNSAT 
       IF (SATID .EQ. KIDSAT(JJSAT))THEN
         GET = .TRUE.
-        MSAT = MSAT+1   ! METEOSAT always SLOTS 6/7 IN COMMON
+        MSAT = MSAT+1 
       ENDIF
  116  CONTINUE
 C..................................................................... 
@@ -125,7 +135,8 @@ C.....................................................................
           READ(IU1)ZPEEDL,ZPCON1,ZPCON2,ZHTSAT(MSAT)
           READ(IU1)M,STATUS(:,MSAT),WVNUM(:,MSAT),
      &    TC1(:,MSAT),TC2(:,MSAT),GAMMA(:,MSAT)
-          read(IU1)P(:),TREF(:),WREF(:),OZ(:)
+          read(IU1)PREF(:,MSAT),TREF(:,MSAT),
+     &             WREF(:,MSAT),OZREF(:,MSAT)
           read(IU1)(CFM(JI,:,:,MSAT),JI=1,5)
           read(IU1)(CFW(JI,:,:,MSAT),JI=1,5)
           read(IU1)(CFO(I,:,:,MSAT),I=1,4)
@@ -151,7 +162,8 @@ C.....................................................................
 16      continue
         read(IU1,*)
         do 17 I=1,ILEV
-         read(IU1,515)P(I),TREF(I),WREF(I),OZ(I)
+         read(IU1,515)PREF(I,MSAT),TREF(I,MSAT),
+     &                WREF(I,MSAT),OZREF(I,MSAT)
 17      continue
         read(IU1,*)
         do 18 JK=1,JPCH
@@ -182,10 +194,10 @@ C
       ENDIF
 15    continue     !--------end of satellite block -----------------
 C
-104   format(A6,I2,5x,A7)
+104   format(A6,I2,5x,A10)
 105   format(A1,I1,1X,I4,A73)
 108   format(//)
-215   format(E10.4,1x,E10.4,1x,E10.4,1x,F7.1)
+215   format(E10.4,1x,E10.4,1x,E10.4,1x,E10.2)
 315   format(f10.8,1x,f10.8,1x,f10.8,1x,f10.8)
 415   format(I2,1x,I1,1x,E18.10,1x,E18.10,1x,E18.10,1x,E18.10)
 515   format(f6.1,1x,f12.8,1x,f8.6,1x,I4)
@@ -196,31 +208,29 @@ C*    Compute all METEOSAT specific constants                                   
 C***********************************************************************************
  400  CONTINUE
 C 
-      DO 420 JSAT = 1 , KNSAT
-      MSAT = 5+JSAT   ! METEOSAT always SLOTS 6/7 IN COMMON
+      DO 420 JSAT = INSAT + 1 , INSAT + KNSAT
 C
 C*         4.1  STORE  PLANCK FUNCTION COEFFICIENTS.
 C
       DO 410 JCH=1,JPCH
-           BCON1(JCH,MSAT)=ZPCON1*WVNUM(JCH,MSAT)**3
-           BCON2(JCH,MSAT)=ZPCON2*WVNUM(JCH,MSAT)
+           BCON1(JCH,JSAT)=ZPCON1*WVNUM(JCH,JSAT)**3
+           BCON2(JCH,JSAT)=ZPCON2*WVNUM(JCH,JSAT)
  410  CONTINUE
 C
 C     -----------------------------------------------------------------
 C
 C*        4.2  SET UP SATELLITE GEOMETRY CONSTANTS
 C              --- -- --------- -------- ----------
-           HTSAT(MSAT)=ZHTSAT(MSAT)          ! SATELLITE HEIGHT
-           RATOE(MSAT)=(REARTH+HTSAT(MSAT))/REARTH
+           HTSAT(JSAT)=ZHTSAT(JSAT)          ! SATELLITE HEIGHT
+           RATOE(JSAT)=(REARTH+HTSAT(JSAT))/REARTH
  420  CONTINUE         
 C
 C*         5.  SET UP IR EMISSIVITIES
 C              --- -- -- ------------ 
-         DO 510 JSAT = 1 , KNSAT
-           MSAT = 5 + JSAT           
+         DO 510 JSAT = INSAT + 1 , INSAT + KNSAT
            DO 520 J1=1,JPST
                 DO 530 J2=1,JPCH
-                     EMSIR(J2,J1,MSAT)=1.  ! Set IR emissivity
+                     EMSIR(J2,J1,JSAT)=1.  ! Set IR emissivity
  530            CONTINUE
  520       CONTINUE
  510     CONTINUE
@@ -228,6 +238,9 @@ C
 C     -----------------------------------------------------------------
 C
       CLOSE(IU1)
+      RETURN
+
+ 999  CALL ABOR1(' TOVSCODE: METEOSAT RT FILE OPEN PROBLEM')     
 C      
       RETURN
       END

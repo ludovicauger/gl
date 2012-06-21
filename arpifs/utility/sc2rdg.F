@@ -1,5 +1,5 @@
       SUBROUTINE SC2RDG(KPROMA,KPCT,KFIELDS,KIOGP,KDGSA,
-     &                  PGPBUF,KBLEN,KSTAGPB,LDIO,
+     &                  PGPBUF,KBLEN,KSTAGPB,KJUMP,LDIO,
      &                  KSTA,KEND,KPACK,KEXPB,PGP)
 #ifdef DOC
 
@@ -12,7 +12,7 @@
 !     ----------
 !        *CALL* *SC2RDG(...)
 
-!        Explicit arguments :  KPROMA  -  dimensioning  
+!        Explicit arguments :  KPROMA  - dimensioning  
 !        --------------------  KPCT    - packet number  
 !                              KFIELDS - number of fields
 !                              KIOGP   - I/O unit for workfile
@@ -20,6 +20,8 @@
 !                              PGPBUF  - grid-point buffer
 !                              KBLEN   - length of PGPBUF
 !                              KSTAGPB - start adress in buf.
+!                              KJUMP   - points to first column
+!                                        processed by this call
 !                              LDIO    - .TRUE. if IO scheme 
 !                              KSTA    - starting point in pct
 !                              KEND    - end point in pct     
@@ -52,9 +54,11 @@
 !     ------------------------------------------------------------------
 #endif
 
+      USE YOMDIM   , ONLY : NPROMA
+
       IMPLICIT LOGICAL (L)
 
-      INTEGER,INTENT(IN)  :: KPROMA,KPCT,KFIELDS,KIOGP,KDGSA
+      INTEGER,INTENT(IN)  :: KPROMA,KPCT,KFIELDS,KIOGP,KDGSA,KJUMP
       REAL   ,INTENT(IN)  :: PGPBUF(:)
       INTEGER,INTENT(IN)  :: KBLEN,KSTAGPB,KSTA,KEND,KPACK,KEXPB
       LOGICAL,INTENT(IN)  :: LDIO
@@ -88,7 +92,23 @@
 !*       1.3       COPY FROM GRIDPOINT BUFFER
 
       ELSE
-        ISTA=KSTAGPB+1
+        IJUMP=KJUMP-1
+        IF (KPACK.EQ.1) THEN
+          ISTA=KSTAGPB+1+IJUMP*KFIELDS
+        ELSE
+
+!  It is assumed that GT9BUF data always is read/written in
+!  NPROMA chunks (except for the last potentially smaller chunk).
+!  Restrictions are necessary because reading/writing of packed
+!  data has to start on a word boundary.
+
+          IBLOCKS=IJUMP/NPROMA
+          IF (IBLOCKS*NPROMA.NE.IJUMP)
+     &     CALL ABOR1('SC2RDG: INCONSISTENT WRITING OF PACKED DATA')
+          IPCKUNIT = (NPROMA+KPACK-1)/KPACK
+          ISTA = KSTAGPB+1+IPCKUNIT*IBLOCKS*KFIELDS
+        ENDIF
+
         DO JF=1,KFIELDS
           CALL EMPTB(IWORDS,PGP(KSTA,JF),PGPBUF,KBLEN,ISTA,KPACK,KEXPB)
         ENDDO
@@ -98,6 +118,3 @@
 
       RETURN
       END SUBROUTINE SC2RDG
-
-
-

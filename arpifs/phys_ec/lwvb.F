@@ -1,9 +1,11 @@
-      SUBROUTINE LWVB ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER
-     &  , KLIM
-     &  , PABCU,PADJD,PADJU,PB,PBINT,PBSUI,PBSUR,PBTOP
-     &  , PDISD,PDISU,PEMIS,PPMB
-     &  , PGA,PGB,PGASUR,PGBSUR,PGATOP,PGBTOP
-     &  , PCTS,PFLUC                     )
+      SUBROUTINE LWVB 
+     &  ( KIDIA , KFDIA , KLON  , KLEV  , KUAER
+     &  , PABCU , PADJD , PADJU 
+     &  , PB    , PBINT , PBSUR , PBTOP
+     &  , PDISD , PDISU , PEMIS , PEMIW 
+     &  , PGASUR, PGBSUR, PGATOP, PGBTOP
+     &  , PDWFSU,PFLUC                  
+     &  )
 
 !**** *LWVB*   - L.W., VERTICAL INTEGRATION, EXCHANGE WITH BOUNDARIES
 
@@ -22,17 +24,15 @@
 ! PADJ.. : (KLON,KLEV+1)     ; CONTRIBUTION BY ADJACENT LAYERS
 ! PB     : (KLON,NINT,KLEV+1); SPECTRAL HALF-LEVEL PLANCK FUNCTIONS
 ! PBINT  : (KLON,KLEV+1)     ; HALF-LEVEL PLANCK FUNCTIONS
-! PBSUI  : (KLON)             ; SURFACE PLANCK FUNCTION
-! PBSUR  : (KLON,NINT)        ; SPECTRAL SURFACE PLANCK FUNCTION
-! PBTOP  : (KLON,NINT)        ; SPECTRAL T.O.A. PLANCK FUNCTION
+! PBSUR  : (KLON,NINT)       ; SPECTRAL SURFACE PLANCK FUNCTION
+! PBTOP  : (KLON,NINT)       ; SPECTRAL T.O.A. PLANCK FUNCTION
 ! PDIS.. : (KLON,KLEV+1)     ; CONTRIBUTION BY DISTANT LAYERS
-! PEMIS  : (KLON)             ; SURFACE EMISSIVITY
-! PPMB   : (KLON,KLEV+1)     ; PRESSURE MB
-! PGA, PGB                     ; PADE APPROXIMANTS
-! PGASUR, PGBSUR               ; SURFACE PADE APPROXIMANTS
-! PGATOP, PGBTOP               ; T.O.A. PADE APPROXIMANTS 
+! PEMIS  : (KLON)            ; SURFACE LW EMISSIVITY
+! PEMIW  : (KLON)            ; SURFACE LW WINDOW EMISSIVITY
+! PGASUR, PGBSUR             ; SURFACE PADE APPROXIMANTS
+! PGATOP, PGBTOP             ; T.O.A. PADE APPROXIMANTS 
 !     ==== OUTPUTS ===
-! PCTS   : (KLON,KLEV)       ; COOLING-TO-SPACE TERM
+! PDWFSU : (KLON,NINT)       ; SPECTRAL DOWNWARD FLUX AT SURFACE
 ! PFLUC(KLON,2,KLEV)         ; RADIATIVE FLUXES CLEAR-SKY:
 !                     1  ==>  UPWARD   FLUX TOTAL
 
@@ -42,11 +42,9 @@
 !     METHOD.
 !     -------
 
-!          1. COMPUTES THE ENERGY EXCHANGE WITH TOP AND SURFACE OF THE
-!     ATMOSPHERE
-!          2. COMPUTES THE COOLING-TO-SPACE AND HEATING-FROM-GROUND
-!     TERMS FOR THE APPROXIMATE COOLING RATE ABOVE 10 HPA
-!          3. ADDS UP ALL CONTRIBUTIONS TO GET THE CLEAR-SKY FLUXES
+!          COMPUTES THE ENERGY EXCHANGE WITH TOP AND SURFACE OF THE
+!     ATMOSPHERE AND ADDS UP ALL CONTRIBUTIONS TO GET THE CLEAR-SKY 
+!     FLUXES
 
 !     EXTERNALS.
 !     ----------
@@ -66,10 +64,11 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 89-07-14
+!        JJ Morcrette 96-06-07  Surface LW Window Emissivity
 !-----------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : R
-      USE YOELW    , ONLY : NINT     ,NTRA     ,NUA      ,NG1P1
+      USE YOELW    , ONLY : NINT     ,NIPD     ,NTRA     ,NUA      ,
+     &            NG1P1
 
       IMPLICIT LOGICAL (L)
 
@@ -80,29 +79,24 @@
 
 
       REAL PABCU(KLON,NUA,3*KLEV+1)
-     &  ,  PADJD(KLON,KLEV+1), PADJU(KLON,KLEV+1)
-     &  ,  PB(KLON,NINT,KLEV+1), PBINT(KLON,KLEV+1)
-     &  ,  PBSUR(KLON,NINT), PBSUI(KLON), PBTOP(KLON,NINT)
-     &  ,  PDISD(KLON,KLEV+1), PDISU(KLON,KLEV+1)
-     &  ,  PEMIS(KLON), PPMB(KLON,KLEV+1)
-     &  ,  PGA(KLON,8,2,KLEV), PGB(KLON,8,2,KLEV)
-     &  ,  PGASUR(KLON,8,2), PGBSUR(KLON,8,2)
-     &  ,  PGATOP(KLON,8,2), PGBTOP(KLON,8,2)
+     &  ,  PADJD(KLON,KLEV+1) , PADJU(KLON,KLEV+1)
+     &  ,  PB(KLON,NINT,KLEV+1),PBINT(KLON,KLEV+1)
+     &  ,  PBSUR(KLON,NINT)   , PBTOP(KLON,NINT)
+     &  ,  PDISD(KLON,KLEV+1) , PDISU(KLON,KLEV+1)
+     &  ,  PEMIS(KLON)        , PEMIW(KLON)
+     &  ,  PGASUR(KLON,NIPD,2), PGBSUR(KLON,NIPD,2)
+     &  ,  PGATOP(KLON,NIPD,2), PGBTOP(KLON,NIPD,2)
 
-      REAL PFLUC(KLON,2,KLEV+1)
-     &  ,  PCTS(KLON,KLEV)
+      REAL PDWFSU(KLON,NINT)  , PFLUC(KLON,2,KLEV+1)
 
 !-----------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
 
-      INTEGER ITX(KLON)
-
-      REAL ZBGND(KLON), ZFD(KLON), ZFDN(KLON,KLEV+1)
-     &  ,  ZFN10(KLON), ZFU(KLON), ZFUP(KLON,KLEV+1)
+      REAL ZBSUR(KLON,NINT)
      &  ,  ZTT(KLON,NTRA), ZTT1(KLON,NTRA), ZTT2(KLON,NTRA)
-     &  ,  ZUU(KLON,NUA) , ZCNSOL(KLON), ZCNTOP(KLON)
+     &  ,  ZUU(KLON,NUA) , ZCNSOL(KLON)   , ZCNTOP(KLON)
 
 !-----------------------------------------------------------------------
 
@@ -110,10 +104,8 @@
 !                --------------
 
 
-
 !*         1.2     INITIALIZE TRANSMISSION FUNCTIONS
 !                  ---------------------------------
-
 
       DO JA=1,NTRA
         DO JL=KIDIA,KFDIA
@@ -135,15 +127,8 @@
 !                  --------------------
 
 
-      IND1=0
-      IND3=0
-      IND4=1
-      IND2=1
-
-
 !*         2.3     EXCHANGE WITH TOP OF THE ATMOSPHERE
 !                  -----------------------------------
-
 
       DO JK = 1 , KLEV
         IN=(JK-1)*NG1P1+1
@@ -155,19 +140,30 @@
         ENDDO
 
 
-        CALL LWTT ( KIDIA,KFDIA,KLON
-     &   , PGATOP(1,1,1), PGBTOP(1,1,1), ZUU, ZTT )
+        CALL LWTT 
+     &   ( KIDIA        , KFDIA        , KLON
+     &   , PGATOP(1,1,1), PGBTOP(1,1,1)
+     &   , ZUU          , ZTT
+     &   )
 
         DO JL = KIDIA,KFDIA
-          ZCNTOP(JL)=PBTOP(JL,1)*ZTT(JL,1)          *ZTT(JL,10)
-     &     +PBTOP(JL,2)*ZTT(JL,2)*ZTT(JL,7)*ZTT(JL,11)
-     &     +PBTOP(JL,3)*ZTT(JL,4)*ZTT(JL,8)*ZTT(JL,12)
-     &     +PBTOP(JL,4)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)
-     &     +PBTOP(JL,5)*ZTT(JL,3)          *ZTT(JL,14)
-     &     +PBTOP(JL,6)*ZTT(JL,6)          *ZTT(JL,15)
-          ZFD(JL)=ZCNTOP(JL)-PBINT(JL,JK)-PDISD(JL,JK)-PADJD(JL,JK)
-          ZFDN(JL,JK)=ZFD(JL)
-          PFLUC(JL,2,JK)=ZFD(JL)
+          ZCNTOP1=PBTOP(JL,1)*ZTT(JL,1)          *ZTT(JL,10)
+          ZCNTOP2=PBTOP(JL,2)*ZTT(JL,2)*ZTT(JL,7)*ZTT(JL,11)
+          ZCNTOP3=PBTOP(JL,3)*ZTT(JL,4)*ZTT(JL,8)*ZTT(JL,12)
+          ZCNTOP4=PBTOP(JL,4)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)
+          ZCNTOP5=PBTOP(JL,5)*ZTT(JL,3)          *ZTT(JL,14)
+          ZCNTOP6=PBTOP(JL,6)*ZTT(JL,6)          *ZTT(JL,15)
+          ZCNTOP(JL)=ZCNTOP1+ZCNTOP2+ZCNTOP3+ZCNTOP4+ZCNTOP5+ZCNTOP6
+          PFLUC(JL,2,JK)=ZCNTOP(JL)-PBINT(JL,JK)-PDISD(JL,JK)-PADJD(JL,
+     &     JK)
+          IF (JK.EQ.1) THEN
+            PDWFSU(JL,1)=ZCNTOP1-PB(JL,1,JK)-PDWFSU(JL,1)
+            PDWFSU(JL,2)=ZCNTOP2-PB(JL,2,JK)-PDWFSU(JL,2)
+            PDWFSU(JL,3)=ZCNTOP3-PB(JL,3,JK)-PDWFSU(JL,3)
+            PDWFSU(JL,4)=ZCNTOP4-PB(JL,4,JK)-PDWFSU(JL,4)
+            PDWFSU(JL,5)=ZCNTOP5-PB(JL,5,JK)-PDWFSU(JL,5)
+            PDWFSU(JL,6)=ZCNTOP6-PB(JL,6,JK)-PDWFSU(JL,6)
+          ENDIF
         ENDDO
 
       ENDDO
@@ -182,52 +178,41 @@
      &   + PBTOP(JL,4)
      &   + PBTOP(JL,5)
      &   + PBTOP(JL,6)
-        ZFD(JL)=ZCNTOP(JL)-PBINT(JL,JK)-PDISD(JL,JK)-PADJD(JL,JK)
-        ZFDN(JL,JK)=ZFD(JL)
-        PFLUC(JL,2,JK)=ZFD(JL)
+        PFLUC(JL,2,JK)=ZCNTOP(JL)-PBINT(JL,JK)-PDISD(JL,JK)-PADJD(JL,JK)
       ENDDO
-
-!*         2.4     COOLING-TO-SPACE OF LAYERS ABOVE 10 HPA
-!                  ---------------------------------------
-
-
-
-!*         2.4.1   INITIALIZATION
-!                  --------------
-
-
-      JLIM = KLEV
-      KLIM=JLIM
 
 
 !*         2.5     EXCHANGE WITH LOWER LIMIT
 !                  -------------------------
 
-
-      DO JL = KIDIA,KFDIA
-        ZBGND(JL)=PBSUI(JL)*PEMIS(JL)-(1.-PEMIS(JL))
-     &   *PFLUC(JL,2,1)-PBINT(JL,1)
-      ENDDO
-
       JK = 1
       IN=(JK-1)*NG1P1+1
 
       DO JL = KIDIA,KFDIA
-        ZCNSOL(JL)=PBSUR(JL,1)
-     &   +PBSUR(JL,2)
-     &   +PBSUR(JL,3)
-     &   +PBSUR(JL,4)
-     &   +PBSUR(JL,5)
-     &   +PBSUR(JL,6)
-        ZCNSOL(JL)=ZCNSOL(JL)*ZBGND(JL)/PBSUI(JL)
-        ZFU(JL)=ZCNSOL(JL)+PBINT(JL,JK)-PDISU(JL,JK)-PADJU(JL,JK)
-        ZFUP(JL,JK)=ZFU(JL)
-        PFLUC(JL,1,JK)=ZFU(JL)
+        ZBSUR(JL,1)=PBSUR(JL,1)*PEMIS(JL) -(1.-PEMIS(JL))*PDWFSU(JL,1)
+        ZBSUR(JL,2)=PBSUR(JL,2)*PEMIS(JL) -(1.-PEMIS(JL))*PDWFSU(JL,2)
+        ZBSUR(JL,3)=PBSUR(JL,3)*PEMIW(JL) -(1.-PEMIW(JL))*PDWFSU(JL,3)
+        ZBSUR(JL,4)=PBSUR(JL,4)*PEMIW(JL) -(1.-PEMIW(JL))*PDWFSU(JL,4)
+        ZBSUR(JL,5)=PBSUR(JL,5)*PEMIS(JL) -(1.-PEMIS(JL))*PDWFSU(JL,5)
+        ZBSUR(JL,6)=PBSUR(JL,6)*PEMIS(JL) -(1.-PEMIS(JL))*PDWFSU(JL,6)
+
+        PFLUC(JL,1,JK) = ZBSUR(JL,1)
+     &   + ZBSUR(JL,2)
+     &   + ZBSUR(JL,3)
+     &   + ZBSUR(JL,4)
+     &   + ZBSUR(JL,5)
+     &   + ZBSUR(JL,6)
+
+        ZBSUR(JL,1)=ZBSUR(JL,1)-PB(JL,1,1)
+        ZBSUR(JL,2)=ZBSUR(JL,2)-PB(JL,2,1)
+        ZBSUR(JL,3)=ZBSUR(JL,3)-PB(JL,3,1)
+        ZBSUR(JL,4)=ZBSUR(JL,4)-PB(JL,4,1)
+        ZBSUR(JL,5)=ZBSUR(JL,5)-PB(JL,5,1)
+        ZBSUR(JL,6)=ZBSUR(JL,6)-PB(JL,6,1)
       ENDDO
 
       DO JK = 2 , KLEV+1
         IN=(JK-1)*NG1P1+1
-
 
         DO JA=1,KUAER
           DO JL=KIDIA,KFDIA
@@ -236,36 +221,23 @@
         ENDDO
 
 
-        CALL LWTT ( KIDIA,KFDIA,KLON
-     &   , PGASUR(1,1,1), PGBSUR(1,1,1), ZUU, ZTT )
+        CALL LWTT 
+     &   ( KIDIA        , KFDIA        , KLON
+     &   , PGASUR(1,1,1), PGBSUR(1,1,1)
+     &   , ZUU, ZTT 
+     &   )
 
         DO JL = KIDIA,KFDIA
-          ZCNSOL(JL)=PBSUR(JL,1)*ZTT(JL,1)          *ZTT(JL,10)
-     &     +PBSUR(JL,2)*ZTT(JL,2)*ZTT(JL,7)*ZTT(JL,11)
-     &     +PBSUR(JL,3)*ZTT(JL,4)*ZTT(JL,8)*ZTT(JL,12)
-     &     +PBSUR(JL,4)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)
-     &     +PBSUR(JL,5)*ZTT(JL,3)          *ZTT(JL,14)
-     &     +PBSUR(JL,6)*ZTT(JL,6)          *ZTT(JL,15)
-          ZCNSOL(JL)=ZCNSOL(JL)*ZBGND(JL)/PBSUI(JL)
-          ZFU(JL)=ZCNSOL(JL)+PBINT(JL,JK)-PDISU(JL,JK)-PADJU(JL,JK)
-          ZFUP(JL,JK)=ZFU(JL)
-          PFLUC(JL,1,JK)=ZFU(JL)
+          ZCNSOL(JL)=ZBSUR(JL,1)*ZTT(JL,1)          *ZTT(JL,10)
+     &     +ZBSUR(JL,2)*ZTT(JL,2)*ZTT(JL,7)*ZTT(JL,11)
+     &     +ZBSUR(JL,3)*ZTT(JL,4)*ZTT(JL,8)*ZTT(JL,12)
+     &     +ZBSUR(JL,4)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)
+     &     +ZBSUR(JL,5)*ZTT(JL,3)          *ZTT(JL,14)
+     &     +ZBSUR(JL,6)*ZTT(JL,6)          *ZTT(JL,15)
+          PFLUC(JL,1,JK)=ZCNSOL(JL)+PBINT(JL,JK)-PDISU(JL,JK)-PADJU(JL,
+     &     JK)
         ENDDO
 
-
-      ENDDO
-
-
-
-!*         2.7     CLEAR-SKY FLUXES
-!                  ----------------
-
-
-      DO JK = 1 , KLEV+1
-        DO JL = KIDIA,KFDIA
-          PFLUC(JL,1,JK) = ZFUP(JL,JK)
-          PFLUC(JL,2,JK) = ZFDN(JL,JK)
-        ENDDO
       ENDDO
 
 !     ------------------------------------------------------------------

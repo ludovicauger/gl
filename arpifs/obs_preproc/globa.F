@@ -35,7 +35,9 @@
 !**   MODIFICATIONS
 !     -------------
 !     Erik Andersson 970108 - Prepare for RTOVS
-
+!     Rose Munro 980206 - Exclude Meteosat from thinning on the 
+!                         basis of sat id (changed in two obs loops)
+!     Sami Saarinen 980224 - Calls to the new (multi-)keysort added
 !     ------------------------------------------------------------------
 
 
@@ -49,24 +51,25 @@
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB   ,NSETOT
       USE YOMCOCTP , ONLY : NSYNOP   ,NSHSCD   ,NABSCD   ,NSHRED   ,
-     &            NATSHS   ,NAIREP   ,NDRIBU   ,NTEMP    ,NPILOT   ,
+     &            NATSHS   ,NAIREP   ,
+     &            NSATOB   ,NDRIBU   ,NTEMP    ,NPILOT   ,
      &            NSATEM   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB
+      USE YOMANCS  , ONLY : NMDI
       USE YOMSCC   , ONLY : LSCDPR
       USE YOMSCREE , ONLY : NGLSYN   ,NGLSHI   ,NGLAIR   ,NGLDRI   ,
-     &            NGLTOV   ,NGLSSM   ,NCDYTL   ,NCDSTL   ,NCDATL   ,
-     &            NCDDTL   ,NCDTTL   ,NCDITL   ,MIDAIR   ,MIDNAI   ,
+     &            NGLTOV   ,NGLSSM   ,NGLSAT   ,
+     &            NCDYTL   ,NCDSTL   ,NCDATL   ,NCDDTL   ,NCDTTL   ,
+     &            NCDITL   ,NCDWTL   ,
+     &            MIDAIR   ,MIDNAI   ,
      &            RGLSYN   ,RGLSHI   ,RGLAIR   ,RGLDRI   ,RGLTOV   ,
-     &            RGLSSM   ,CIDAIR
-      USE YOMMP    , ONLY : MYPROC
+     &            RGLSSM   ,RGLSAT   ,CIDAIR
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
+      USE ecsort   , ONLY : keysort
 
       IMPLICIT LOGICAL(L)
 
-
-      INTEGER IRSTA(4), IGLSUM(6)
-      INTEGER,ALLOCATABLE :: INDEX (:)
-      INTEGER,ALLOCATABLE :: IPOI  (:)
-      REAL   ,ALLOCATABLE :: ZKEY  (:)
-      REAL   ,ALLOCATABLE :: ZROW  (:)
+      integer iret, isize, mkey(2)
+      INTEGER IRSTA(4), IGLSUM(7)
       CHARACTER(LEN=8) CLSTID
 
 #include "fcobs.h"
@@ -78,9 +81,6 @@
       INTERFACE COLLECT
 #include "int_collect.h"
 #include "real_collect.h"
-      END INTERFACE
-      INTERFACE KEYSORT
-#include "real_keysort.h"
       END INTERFACE
 
 !     ------------------------------------------------------------------
@@ -100,6 +100,7 @@
       IGLDRI = 0
       IGLTOV = 0
       IGLSSM = 0
+      IGLSAT = 0
       IGLSUM(:) = 0
 
 !     ------------------------------------------------------------------
@@ -116,6 +117,7 @@
 
         IOBTYP = MOD(MTYPOB(JSET),100)
         IF(IOBTYP.NE.NSYNOP .AND. IOBTYP.NE.NAIREP .AND.
+     &     IOBTYP.NE.NSATOB .AND.
      &     IOBTYP.NE.NDRIBU .AND. IOBTYP.NE.NTEMP  .AND.
      &     IOBTYP.NE.NPILOT .AND. IOBTYP.NE.NSATEM .AND.
      &     IOBTYP.NE.NPAOB) CYCLE SET_LOOP1
@@ -177,6 +179,16 @@
 
           ELSEIF(IOBTYP.EQ.NSATEM .AND. 
      &     (ICDTYP.EQ.NGTHR1.OR.ICDTYP.EQ.NGTHR2)) THEN
+
+!*          1.11.1 GET SAT ID
+
+            CALL RTOC(ROBSAR(ICURPO+NCMSID),CLSTID,8)
+
+!*          1.11.2 EXCLUDE METEOSAT DATA FROM THINNING 
+
+            IF ((CLSTID == "      52").OR.(CLSTID == "      53")) 
+     &      CYCLE OBS_LOOP1
+
             IGLTOV = IGLTOV + 1
 
 !*          1.12  SSMI REPORTS.
@@ -184,18 +196,23 @@
           ELSEIF(IOBTYP.EQ.NSATEM .AND. ICDTYP.EQ.NSSMI) THEN
             IGLSSM = IGLSSM + 1
 
-!*          1.13  UNKNOWN OBSERVATION TYPE.
+!*          1.13  SATOB REPORTS.
+
+          ELSEIF(IOBTYP.EQ.NSATOB) THEN
+            IGLSAT = IGLSAT + 1
+
+!*          1.14  UNKNOWN OBSERVATION TYPE.
 
           ELSE
             WRITE(NULERR,'('' ERROR IN GLOBA. OBS. TYPE '',I2)') IOBTYP
             CALL ABOR1('GLOBA: ERROR')
           ENDIF
 
-!*          1.13   CLOSE THE LOOP OVER CURRENT SET
+!*          1.15   CLOSE THE LOOP OVER CURRENT SET
 
         ENDDO OBS_LOOP1
 
-!*          1.14   CLOSE THE LOOP OVER THE SETS
+!*          1.16   CLOSE THE LOOP OVER THE SETS
 
       ENDDO SET_LOOP1
 !*
@@ -214,6 +231,7 @@
         WRITE(NULOUT,'(''     - DRIBU      '',1X,I8)') IGLDRI
         WRITE(NULOUT,'(''     - TOVS       '',1X,I8)') IGLTOV
         WRITE(NULOUT,'(''     - SSMI       '',1X,I8)') IGLSSM
+        WRITE(NULOUT,'(''     - SATOB      '',1X,I8)') IGLSAT
       ENDIF
 
 !*          2.1   STORE NUMBERS OF REPORTS LOCALLY
@@ -224,6 +242,7 @@
       ILODRI = IGLDRI
       ILOTOV = IGLTOV
       ILOSSM = IGLSSM
+      ILOSAT = IGLSAT
 
 !*          2.2   SUM GLOBALLY THE ARRAY LENGTHS
 
@@ -234,6 +253,7 @@
         IGLSUM(4) = IGLDRI
         IGLSUM(5) = IGLTOV
         IGLSUM(6) = IGLSSM
+        IGLSUM(7) = IGLSAT
 
         CALL GLOBAL('SUM',NULOUT,IGLSUM,SIZE(IGLSUM),-1)
 
@@ -243,6 +263,7 @@
         IGLDRI = IGLSUM(4)
         IGLTOV = IGLSUM(5)
         IGLSSM = IGLSUM(6)
+        IGLSAT = IGLSUM(7)
       ENDIF
 
 !*          2.3   SETUP SOME DIMENSIONS
@@ -255,6 +276,7 @@
       NGLDRI = IGLDRI  ! DRIBU
       NGLTOV = IGLTOV  ! TOVS
       NGLSSM = IGLSSM  ! SSMI
+      NGLSAT = IGLSAT  ! SATOB
 
 !*             2.3.2   INFORM GLOBAL NUMBER OF PLATFORMS
 
@@ -266,6 +288,7 @@
         WRITE(NULOUT,'(''     - DRIBU      '',1X,I8)') NGLDRI
         WRITE(NULOUT,'(''     - TOVS       '',1X,I8)') NGLTOV
         WRITE(NULOUT,'(''     - SSMI       '',1X,I8)') NGLSSM
+        WRITE(NULOUT,'(''     - SATOB      '',1X,I8)') NGLSAT
       ENDIF
 !*
 !              2.3.3   INITIALIZE NUMBER OF REPORTS IN GLOBAL ARRAYS
@@ -276,6 +299,7 @@
       IGLDRI = 0
       IGLTOV = 0
       IGLSSM = 0
+      IGLSAT = 0
 
 !*          2.4   ALLOCATE THE GLOBAL ARRAYS
 
@@ -314,6 +338,9 @@
       ALLOCATE(RGLSSM(NCDITL,NGLSSM))
       WRITE(NULOUT,9990) 'RGLSSM   ',SIZE(RGLSSM   ),SHAPE(RGLSSM   )
 
+      ALLOCATE(RGLSAT(NCDWTL,NGLSAT))
+      WRITE(NULOUT,9990) 'RGLSAT   ',SIZE(RGLSAT   ),SHAPE(RGLSAT   )
+
  9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 !*          2.5   INITIALIZE THE GLOBAL ARRAYS
@@ -326,6 +353,9 @@
       RGLAIR(:,:) = 0.
       RGLDRI(:,:) = 0.
       RGLTOV(:,:) = 0.
+      RGLSSM(:,:) = 0.
+      RGLSAT(:,:) = 0.
+
 !*
 !     ------------------------------------------------------------------
 
@@ -341,6 +371,7 @@
 
         IOBTYP = MOD(MTYPOB(JSET),100)
         IF(IOBTYP.NE.NSYNOP .AND. IOBTYP.NE.NAIREP .AND.
+     &     IOBTYP.NE.NSATOB .AND.
      &     IOBTYP.NE.NDRIBU .AND. IOBTYP.NE.NTEMP  .AND.
      &     IOBTYP.NE.NPILOT .AND. IOBTYP.NE.NSATEM .AND.
      &     IOBTYP.NE.NPAOB) CYCLE SET_LOOP2
@@ -359,7 +390,6 @@
           ICMOCH = INTREA(ROBSAR(ICURPO+NCMOCH))
           ICDTYP = IBITS(ICMOCH,NCDTBP,NCDTOC)
           CALL RTOC(ROBSAR(ICURPO+NCMSID),CLSTID,8)
-          IOWNPE = MYPROC
 
 !*          3.4   ACCEPT ACTIVE REPORTS ONLY
 
@@ -388,7 +418,7 @@
 !*
 !              3.6.1   OWNER PROCESSOR ID
 
-            RGLSYN( 1,IGLSYN) = REAINT(IOWNPE)
+            RGLSYN( 1,IGLSYN) = REAINT(NPRCIDS(MYPROC))
 !*
 !              3.6.2   POINTER TO REPORT IN LOCAL ROBSAR
 
@@ -444,7 +474,7 @@
 !*
 !              3.6.15  POINTER IN THE RDISTR- ARRAY (TO BE FILLED LATER)
 
-            RGLSYN(15,IGLSYN) = 0.
+            RGLSYN(15,IGLSYN) = REAINT(NMDI)
 
 !*          3.7   SHIP SYNOP REPORTS (SAME POINTERS AS IN DRIBUS)
 
@@ -458,7 +488,7 @@
 !*
 !              3.7.1   OWNER PROCESSOR ID
 
-                RGLSHI( 1,IGLSHI) = REAINT(IOWNPE)
+                RGLSHI( 1,IGLSHI) = REAINT(NPRCIDS(MYPROC))
 !*
 !              3.7.2   POINTER TO REPORT IN LOCAL ROBSAR
 
@@ -521,7 +551,7 @@
 !*
 !              3.8.1   OWNER PROCESSOR ID
 
-            RGLAIR( 1,IGLAIR) = REAINT(IOWNPE)
+            RGLAIR( 1,IGLAIR) = REAINT(NPRCIDS(MYPROC))
 !*
 !              3.8.2   POINTER TO REPORT IN LOCAL ROBSAR
 
@@ -581,7 +611,7 @@
 !*
 !              3.9.1   OWNER PROCESSOR ID
 
-            RGLDRI( 1,IGLDRI) = REAINT(IOWNPE)
+            RGLDRI( 1,IGLDRI) = REAINT(NPRCIDS(MYPROC))
 !*
 !              3.9.2   POINTER TO REPORT IN LOCAL ROBSAR
 
@@ -636,13 +666,22 @@
           ELSEIF(IOBTYP.EQ.NSATEM .AND.
      &           (ICDTYP.EQ.NGTHR1 .OR. ICDTYP.EQ.NGTHR2)) THEN
 !*
+!*             3.10.0.1 GET SAT ID
+
+            CALL RTOC(ROBSAR(ICURPO+NCMSID),CLSTID,8)
+
+!*             3.10.0.2 EXCLUDE METEOSAT DATA FROM THINNING 
+
+            IF ((CLSTID == "      52").OR.(CLSTID == "      53")) 
+     &      CYCLE OBS_LOOP2
+
 !              3.10.0  UPDATE COUNTER
 
             IGLTOV = IGLTOV + 1
 !*
 !              3.10.1  OWNER PROCESSOR ID
 
-            RGLTOV( 1,IGLTOV) = REAINT(IOWNPE)
+            RGLTOV( 1,IGLTOV) = REAINT(NPRCIDS(MYPROC))
 !*
 !              3.10.2  POINTER TO REPORT IN LOCAL ROBSAR
 
@@ -692,7 +731,7 @@
 
             RGLTOV(13,IGLTOV) = REAINT(ICMONM)
 
-!*          3.11  SATEM REPORTS. 120KM SATEM AND CLEAR RADIANCE OBS.
+!*          3.11  SSMI REPORTS.
 
           ELSEIF(IOBTYP.EQ.NSATEM .AND. ICDTYP.EQ.NSSMI) THEN
 !*
@@ -702,7 +741,7 @@
 !*
 !              3.11.1  OWNER PROCESSOR ID
 
-            RGLSSM( 1,IGLSSM) = REAINT(IOWNPE)
+            RGLSSM( 1,IGLSSM) = REAINT(NPRCIDS(MYPROC))
 !*
 !              3.11.2  POINTER TO REPORT IN LOCAL ROBSAR
 
@@ -752,27 +791,87 @@
 
             RGLSSM(13,IGLSSM) = REAINT(ICMONM)
 
-!*          3.12  UNKNOWN OBSERVATION TYPE
+!*          3.12  SATOB REPORTS
+
+          ELSEIF(IOBTYP.EQ.NSATOB) THEN
+
+!*             3.12.0   UPDATE COUNTER
+
+            IGLSAT = IGLSAT + 1
+!*
+!              3.12.1   OWNER PROCESSOR ID
+
+            RGLSAT( 1,IGLSAT) = REAINT(NPRCIDS(MYPROC))
+!*
+!              3.12.2   POINTER TO REPORT IN LOCAL ROBSAR
+
+            RGLSAT( 2,IGLSAT) = REAINT(ICURPO)
+!*
+!              3.12.3   REPORT STATUS WORD. (0 = ACTIVE, 1 = REJECTED)
+
+            RGLSAT( 3,IGLSAT) = 0.
+!*
+!              3.12.4   LATITUDE
+
+            RGLSAT( 4,IGLSAT) = ROBSAR(ICURPO+NCMTLA)
+!*
+!              3.12.5   LONGITUDE
+
+            RGLSAT( 5,IGLSAT) = ROBSAR(ICURPO+NCMTLO)
+!*
+!              3.12.6   OBSERVATION TYPE
+
+            RGLSAT( 6,IGLSAT) = REAINT(IOBTYP)
+!*
+!              3.12.7   OBSERVATION CHARACTERISTICS
+
+            RGLSAT( 7,IGLSAT) = REAINT(ICMOCH)
+!*
+!              3.12.8   DATE
+
+            RGLSAT( 8,IGLSAT) = ROBSAR(ICURPO+NCMDAT)
+!*
+!              3.12.9   TIME
+
+            RGLSAT( 9,IGLSAT) = ROBSAR(ICURPO+NCMETM)
+!*
+!              3.12.10  STATION IDENTIFIER
+
+            READ(CLSTID(1:8),'(A8)') RGLSAT(10,IGLSAT)
+!*
+!              3.12.11  UNIQUE OBSERVATION SEQUENCE NUMBER
+
+            RGLSAT(11,IGLSAT) = REAINT(ICMONM)
+!*
+!              3.12.12  NUMBER OF ACTIVE DATA IN THE REPORT
+
+            RGLSAT(12,IGLSAT) = REAINT(INOACD)
+!*
+!              3.12.13  PRESSURE OF THE FIRST ACTIVE DATUM
+
+            RGLSAT(13,IGLSAT) = ROBSAR(ICURPO+ICMHLN+NCMPPP)
+
+!*          3.13  UNKNOWN OBSERVATION TYPE
 
           ELSE
             WRITE(NULERR,'('' ERROR IN GLOBA. IOBTYP = '',I2)') IOBTYP
             CALL ABOR1('GLOBA: ERROR 2')
           ENDIF
 
-!*          3.13   CLOSE THE LOOP OVER CURRENT SET
+!*          3.14   CLOSE THE LOOP OVER CURRENT SET
 
         ENDDO OBS_LOOP2
 
-!*          3.14   CLOSE THE LOOP OVER THE SETS
+!*          3.15   CLOSE THE LOOP OVER THE SETS
 
       ENDDO SET_LOOP2
 
-!*          3.15   JUST TEST THE DIMENSIONS
+!*          3.16   JUST TEST THE DIMENSIONS
 
       IF(ILOSYN.NE.IGLSYN .OR.
      &   ILOSHI.NE.IGLSHI .OR. ILOAIR.NE.IGLAIR .OR.
      &   ILODRI.NE.IGLDRI .OR. ILOTOV.NE.IGLTOV .OR.
-     &   ILOSSM.NE.IGLSSM) THEN
+     &   ILOSSM.NE.IGLSSM .OR. ILOSAT.NE.IGLSAT) THEN
         WRITE(NULERR,'('' ERROR (1) IN GLOBA '')')
         WRITE(NULERR,'('' - SYNOPTIC REPS '',2(1X,I6))') ILOSYN,IGLSYN
         WRITE(NULERR,'('' - SHIP SYNOPS   '',2(1X,I6))') ILOSHI,IGLSHI
@@ -780,10 +879,11 @@
         WRITE(NULERR,'('' - DRIBUS        '',2(1X,I6))') ILODRI,IGLDRI
         WRITE(NULERR,'('' - TOVS          '',2(1X,I6))') ILOTOV,IGLTOV
         WRITE(NULERR,'('' - SSMI          '',2(1X,I6))') ILOSSM,IGLSSM
+        WRITE(NULERR,'('' - SATOB         '',2(1X,I6))') ILOSAT,IGLSAT
         CALL ABOR1('GLOBA: ERROR DIMENSIONS')
       ENDIF
 
-!*          3.16   COMMUNICATE GLOBAL TIME-LOCATION ARRAYS
+!*          3.17   COMMUNICATE GLOBAL TIME-LOCATION ARRAYS
 
       IF(LMESSP) THEN
         IF(SIZE(RGLSYN).GT.0) THEN
@@ -822,51 +922,67 @@
      &      RGLSSM,SIZE(RGLSSM,DIM=1),SIZE(RGLSSM,DIM=2),0,
      &      ISSM_OUT,-1)
         ENDIF
+        IF(SIZE(RGLSAT).GT.0) THEN
+          ISAT_OUT = IGLSAT
+          CALL COLLECT(NULOUT,
+     &      RGLSAT,SIZE(RGLSAT,DIM=1),SIZE(RGLSAT,DIM=2),0,
+     &      ISAT_OUT,-1)
+        ENDIF
       ENDIF
 
-!*          3.17   SORT USING UNIQUE OBSERVATION SEQUENCE NUMBER
+!*          3.18   SORT USING UNIQUE OBSERVATION SEQUENCE NUMBER & STAT. ID
 
-!*             3.17.1   GLOBAL TIME-LOCATION ARRAY FOR SYNOPTIC REPS
+!*             3.18.1   GLOBAL TIME-LOCATION ARRAY FOR SYNOPTIC REPS
 
-      IKEY = 11
-      CALL KEYSORT(NULOUT,IKEY,RGLSYN
-     &            ,SIZE(RGLSYN,DIM=1)
-     &            ,SIZE(RGLSYN,DIM=2))
+      mkey(1) = 10
+      mkey(2) = 11
+      isize = SIZE(RGLSYN,DIM=2)
+      CALL KEYSORT(iret, RGLSYN, isize,
+     &             multikey=mkey, transposed=.TRUE.)
 
-!*             3.17.2   GLOBAL TIME-LOCATION ARRAY FOR SHIPS
+!*             3.18.2   GLOBAL TIME-LOCATION ARRAY FOR SHIPS
 
-      IKEY = 11
-      CALL KEYSORT(NULOUT,IKEY,RGLSHI
-     &            ,SIZE(RGLSHI,DIM=1)
-     &            ,SIZE(RGLSHI,DIM=2))
+      mkey(1) = 10
+      mkey(2) = 11
+      isize = SIZE(RGLSHI,DIM=2)
+      CALL KEYSORT(iret, RGLSHI, isize,
+     &             multikey=mkey, transposed=.TRUE.)
 
-!*             3.17.3   GLOBAL TIME-LOCATION ARRAY FOR AIREPS
-
-      IKEY = 11
-      CALL KEYSORT(NULOUT,IKEY,RGLAIR
-     &            ,SIZE(RGLAIR,DIM=1)
-     &            ,SIZE(RGLAIR,DIM=2))
-
-!*             3.17.4   GLOBAL TIME-LOCATION ARRAY FOR DRIBUS
+!*             3.18.3   GLOBAL TIME-LOCATION ARRAY FOR AIREPS
 
       IKEY = 11
-      CALL KEYSORT(NULOUT,IKEY,RGLDRI
-     &            ,SIZE(RGLDRI,DIM=1)
-     &            ,SIZE(RGLDRI,DIM=2))
+      isize = SIZE(RGLAIR,DIM=2)
+      CALL KEYSORT(iret, RGLAIR, isize,
+     &             key=IKEY, transposed=.TRUE.)
 
-!*             3.17.5   GLOBAL TIME-LOCATION ARRAY FOR TOVS
+!*             3.18.4   GLOBAL TIME-LOCATION ARRAY FOR DRIBUS
+
+      mkey(1) = 10
+      mkey(2) = 11
+      isize = SIZE(RGLDRI,DIM=2)
+      CALL KEYSORT(iret, RGLDRI, isize,
+     &             multikey=mkey, transposed=.TRUE.)
+
+!*             3.18.5   GLOBAL TIME-LOCATION ARRAY FOR TOVS
 
       IKEY = 13
-      CALL KEYSORT(NULOUT,IKEY,RGLTOV
-     &            ,SIZE(RGLTOV,DIM=1)
-     &            ,SIZE(RGLTOV,DIM=2))
+      isize = SIZE(RGLTOV,DIM=2)
+      CALL KEYSORT(iret, RGLTOV, isize,
+     &             key=IKEY, transposed=.TRUE.)
 
-!*             3.17.5   GLOBAL TIME-LOCATION ARRAY FOR SSMI
+!*             3.18.6   GLOBAL TIME-LOCATION ARRAY FOR SSMI
 
       IKEY = 13
-      CALL KEYSORT(NULOUT,IKEY,RGLSSM
-     &            ,SIZE(RGLSSM,DIM=1)
-     &            ,SIZE(RGLSSM,DIM=2))
+      isize = SIZE(RGLSSM,DIM=2)
+      CALL KEYSORT(iret, RGLSSM, isize,
+     &             key=IKEY, transposed=.TRUE.)
+
+!*             3.18.7   GLOBAL TIME-LOCATION ARRAY FOR SATOB
+
+      IKEY = 11
+      isize = SIZE(RGLSAT,DIM=2)
+      CALL KEYSORT(iret, RGLSAT, isize,
+     &             key=IKEY, transposed=.TRUE.)
 
 !*
 !     ------------------------------------------------------------------
@@ -884,6 +1000,7 @@
         WRITE(NULOUT,'(''       DRIBUS           '',I6)') NGLDRI
         WRITE(NULOUT,'(''       TOVS             '',I6)') NGLTOV
         WRITE(NULOUT,'(''       SSMI             '',I6)') NGLSSM
+        WRITE(NULOUT,'(''       SATOB            '',I6)') NGLSAT
       ENDIF
 !*
 !     ------------------------------------------------------------------

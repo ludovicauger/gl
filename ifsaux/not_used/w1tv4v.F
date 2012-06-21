@@ -1,0 +1,167 @@
+      SUBROUTINE W1TV4V (PEU,PEV,KNLONX,KNBLON,KNBLAT,KNBSOR,KOIN,POI,
+     S                   LDHEMN,LDHEMS,LDPOLN,LDPOLS,PECSUV,PSCSUV,
+     S                   PTU,PTV,PSU,PSV)
+C****
+C***********************************************************************
+C****                                                                  *
+C****   SOUS-PROGRAMME D'INTERPOLATION 4 POINTS, A PARTIR D'UN CHAMP   *
+C****   *VECTORIEL* DEFINI SUR UNE "SEMI-GRILLE": ENSEMBLE DE LATITU-  *
+C****   DES ET NOMBRE DE POINTS PAR LATITUDE VARIABLE.                 *
+C****                                                                  *
+C****              AUTEUR: F. DUPONT, SCEM/PREVI/NUM, POSTE 7251       *
+C****                      JUIN 1990                                   *
+C****                                                                  *
+C***********************************************************************
+C**
+C**       ARGUMENTS DE CE SOUS-PROGRAMME :
+C**       ------------------------------
+C**
+C**   1) ARGUMENTS D'ENTREE :
+C**
+C**   - PEU/PEV==> TABLEAUX (KNLONX+1,0:KNBLAT+1) CONTENANT LES DEUX
+C**                COMPOSANTES DU CHAMP A INTERPOLER.
+C**                LES VALEURS UTILES DOIVENT ETRE DANS
+C**                [1:KNLONX,1:KNBLAT], LES SURDIMENSIONNEMENTS SONT LA
+C**                UNIQUEMENT POUR EVITER LES TESTS DANS LE COEUR DE
+C**                L'INTERPOLATION;
+C**
+C**   - KNLONX ==> NOMBRE MAXIMAL DE POINTS PAR LATITUDE DE LA GRILLE
+C**                D'ENTREE
+C**
+C**   - KNBLON ==> TABLEAU (0:KNBLAT+1): NOMBRE DE POINTS POUR CHAQUE
+C**                LATITUDE DE LA GRILLE D'ENTREE
+C**   - KNBLAT ==> NOMBRE DE LATITUDES DANS LA GRILLE D'ENTREE;
+C**
+C**   - KNBSOR ==> NOMBRE DE POINTS EN SORTIE;
+C**
+C**   - KOIN   ==> INDICES DE CALAGE DES POINTS DE SORTIE PAR RAPPORT
+C**                A LA GRILLE D'ENTREE. TABLEAU (KNBSOR,3);
+C**
+C**   - POI    ==> TABLEAU (KNBSOR,4) DES POIDS NORMALISES AFFECTES A
+C**                CHACUN DES 4 POINTS ENCADRANT UN POINT DE SORTIE
+C**                SELECTIONNES POUR L'INTERPOLATION;
+C**
+C**   - LDHEMN ==> VRAI SI LE DOMAINE D'ENTREE DOIT ETRE CONSIDERE
+C**                COMME UNE CALOTTE POLAIRE "NORD";
+C**   - LDHEMS ==> VRAI SI LE DOMAINE D'ENTREE DOIT ETRE CONSIDERE
+C**                COMME UNE CALOTTE POLAIRE "SUD";
+C**
+C**   (SI CES 2 DERNIERS PARAMETRES SONT A VRAI, ALORS LE DOMAINE
+C**    EST CONSIDERE COMME GLOBAL; DES QU'UN DE CES 2 PARAMETRES EST
+C**    A VRAI, ALORS LE DOMAINE EST PERIODIQUE EN LONGITUDE)
+C**
+C**   - LDPOLN ==> VRAI SI LE POLE NORD EST UNE LATITUDE D'ENTREE;
+C**   - LDPOLS ==> VRAI SI LE POLE SUD EST UNE LATITUDE D'ENTREE .
+C**
+C**   2) ARGUMENT DE SORTIE :
+C**
+C**   - PTU/PTV==> TABLEAUX DE TRAVAIL, DIMENSIONNES COMME PEU/PEV;
+C**                SI ON N'A PAS BESOIN DE GARDER PEU/PEV, ON PEUT
+C**                UTILISER CES DERNIERS A L'APPEL.
+C**
+C**   - PSU/PSV==> TABLEAUX CONTENANT LES VALEURS INTERPOLEES EN SORTIE
+C**                (KNBSOR).
+C**
+C====>  A NOTER QUE LES VALEURS DE "BORDURE" DE PEU/PEV (CELLES CORRES-
+C**     PONDANT AUX VALEURS NON "UTILES", CF. PLUS HAUT) SONT GARNIES
+C**     PAR CE SOUS-PROGRAMME.
+C**
+C**      TOUS LES ARGUMENTS *AUTRES* QUE PEU, PEV, PTU, PTV, PSU ET PSV
+C**   DOIVENT ETRE LES MEMES QUE CEUX PASSES EN ARGUMENT AU SOUS-
+C**   PROGRAMME PREPARATOIRE *WPRVA4*. KOIN, POI, LDPOLN ET LDPOLS SONT
+C**   CALCULES PAR WPRVA4.
+C**
+C**
+C**      METHODE:
+C**      --------
+C**
+C**      POUR POUVOIR TRAITER LE VENT COMME 2 CHAMPS SCALAIRES, ON
+C**   INTERPOLE LES 2 COMPOSANTES *EN PROJECTION STEREOGRAPHIQUE* .
+C**      ON EFFECTUE ENSUITE UNE INTERPOLATION BILINEAIRE EN APPELANT
+C**   *W1TV4S*.
+C**      ENFIN, ON EFFECTUE LA TRANSFORMATION INVERSE.
+C**
+C*********************************************************************
+C**
+      REAL PEU (KNLONX+1,0:KNBLAT+1), PSU (KNBSOR)
+      REAL PEV (KNLONX+1,0:KNBLAT+1), PSV (KNBSOR)
+      REAL PTU (KNLONX+1,0:KNBLAT+1), PTV (KNLONX+1,0:KNBLAT+1)
+      REAL POI (KNBSOR,4)
+      REAL PECSUV (KNLONX,KNBLAT,2), PSCSUV (KNBSOR,2)
+C
+      INTEGER KOIN (KNBSOR,3), KNBLON (0:KNBLAT+1)
+C
+      LOGICAL LDHEMN, LDHEMS, LDPOLN, LDPOLS
+C**
+C**   -----------------------------------------------------------------
+C**     1.  -  ROTATION DU VENT :
+C**            PASSAGE DES COMPOSANTES ZONALE/MERIDIENNE A CELLES
+C**            EN PROJECTION STEREOGRAPHIQUE.
+C**            (PAS DE ROTATION POUR UN POLE EN ENTREE)
+C**   -----------------------------------------------------------------
+C**
+      IF (LDPOLN) THEN
+        ILATN=2
+C
+        DO 101 JLON=1,KNBLON(1)
+           PTU(JLON,1)=PEU(JLON,1)
+           PTV(JLON,1)=PEV(JLON,1)
+101     CONTINUE
+C
+      ELSE
+        ILATN=1
+      ENDIF
+C
+      IF (LDPOLS) THEN
+        ILATS=KNBLAT-1
+C
+        DO 102 JLON=1,KNBLON(KNBLAT)
+           PTU(JLON,KNBLAT)=PEU(JLON,KNBLAT)
+           PTV(JLON,KNBLAT)=PEV(JLON,KNBLAT)
+102     CONTINUE
+C
+      ELSE
+        ILATS=KNBLAT
+      ENDIF
+C
+      DO 103 JLAT=ILATN,ILATS
+      DO 103 JLON=1,KNBLON(JLAT)
+         ZCOS=PECSUV(JLON,JLAT,1)
+         ZSIN=PECSUV(JLON,JLAT,2)
+         ZEU=-(ZSIN*PEU(JLON,JLAT)+ZCOS*PEV(JLON,JLAT))
+         ZEV=  ZCOS*PEU(JLON,JLAT)-ZSIN*PEV(JLON,JLAT)
+         PTU(JLON,JLAT)=ZEU
+         PTV(JLON,JLAT)=ZEV
+  103 CONTINUE
+C**
+C**   -----------------------------------------------------------------
+C**     2.  -  INTERPOLATION DES 2 COMPOSANTES STEREOGRAPHIQUES
+C**            CONSIDEREES COMME CHAMPS SCALAIRES.
+C**   -----------------------------------------------------------------
+C**
+      CALL W1TV4S (PTU,KNLONX,KNBLON,KNBLAT,KNBSOR,KOIN,POI,LDHEMN,
+     S             LDHEMS,LDPOLN,LDPOLS,PSU)
+      CALL W1TV4S (PTV,KNLONX,KNBLON,KNBLAT,KNBSOR,KOIN,POI,LDHEMN,
+     S             LDHEMS,LDPOLN,LDPOLS,PSV)
+C**
+C**   ----------------------------------------------------------------
+C**     3.  -  ROTATION "INVERSE" DU VENT :
+C**            PASSAGE DES COMPOSANTES "STEREOGRAPHIQUES" INTERPOLEES
+C**            AUX COMPOSANTES ZONALE/MERIDIENNE.
+C**            (DANS LE CAS DU POLE NORD EN SORTIE, IL N'Y A EN FAIT
+C**            PAS ROTATION. ON EFFECTUE UN DEMI-TOUR DANS LE CAS DU
+C**            POLE SUD)
+C**   -----------------------------------------------------------------
+C**
+CDIR$ IVDEP
+      DO 301 J=1,KNBSOR
+         ZCOS=PSCSUV(J,1)
+         ZSIN=PSCSUV(J,2)
+         ZSU= -ZSIN*PSU(J)+ZCOS*PSV(J)
+         ZSV=-(ZCOS*PSU(J)+ZSIN*PSV(J))
+         PSU(J)=ZSU
+         PSV(J)=ZSV
+  301 CONTINUE
+C
+      RETURN
+      END

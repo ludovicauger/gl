@@ -1,7 +1,7 @@
       SUBROUTINE OBSHOR(
      & KGL1,KGL2,LDMVO5,KIBUFP1,KSTOSQN,KENOSQN,KASLB1,KPROMB,KPROMBMP,
-     & POBB1U5  , POBB1V5  , POBB1T5 , POBB1Q5 ,
-     & POBB1LW5 , POBB1CC5 , POBB1EZ5, POBB1EH5,
+     & POBB1U5  , POBB1V5  , POBB1T5 , POBB1Q5 , POBB1O35,
+     & POBB1LW5 , POBB1IW5 , POBB1CC5, POBB1EZ5, POBB1EH5,
      & POBB1SP5 , POBB1EST5,
      & POBB1TS5 , POBB1WS5 , POBB1SN5, POBB1Z05, POBB1WL5,
      & POBB1OR5 , POBB1CO5 , POBB1DL5, POBB1DM5,
@@ -31,7 +31,9 @@
 !            POBB1V5  = PART OF S/L BUFFER FOR V
 !            POBB1T5  = PART OF S/L BUFFER FOR T
 !            POBB1Q5  = PART OF S/L BUFFER FOR Q
+!            POBB1O35 = PART OF S/L BUFFER FOR OZONE
 !            POBB1LW5 = PART OF S/L BUFFER FOR CLW
+!            POBB1IW5 = PART OF S/L BUFFER FOR CIW
 !            POBB1CC5 = PART OF S/L BUFFER FOR CC
 !            POBB1EZ5 = PART OF S/L BUFFER FOR PHI MODEL ERROR
 !            POBB1EH5 = PART OF S/L BUFFER FOR Hu MODEL ERROR
@@ -73,16 +75,17 @@
 !     Modifications.
 !     -------------
 !     90-05-19 Original by D. Vasiljevic
-!     92-12-01 Jean Noel Thepaut : change of name conventions.
-!     92-11-03 F. Bouttier : Process just one obs for the E.K.F.
-!     94-01-05 P. Moll : Add the precipitations
-!     95-09-20 H. Jarvinen : New CMA- file format
-!     95-12-07 F. Bouttier : Add LDMVO5 option
-!     96-12-01 M.Hamrud : Message passing including 4D-var
-!     97-02-20 B. Urban : Add surface climatology for Canari
-!     97-05-23 F. Taillefer: Add geog. North direction interpolation
-!     97-10-10 F. Taillefer: Add model errors (for CANARI only)
-!     98-03-05 D. Paradis : Add CANARI with LMESSP=.T. case
+!     92-12-01 JN.Thepaut  : change of name conventions.
+!     92-11-03 F.Bouttier  : Process just one obs for the E.K.F.
+!     94-01-05 P.Moll      : Add the precipitations
+!     95-09-20 H.Jarvinen  : New CMA- file format
+!     95-12-07 F.Bouttier  : Add LDMVO5 option
+!     96-12-01 M.Hamrud    : Message passing including 4D-var
+!     97-02-20 B.Urban     : Add surface climatology for Canari
+!     97-05-23 F.Taillefer : Add geog. North direction interpolation
+!     97-10-10 F.Taillefer : Add model errors (for CANARI only)
+!     97-11-17 E.Andersson : Introduce CIW and O3
+!     98-03-05 D.Paradis   : Add CANARI with LMESSP=.T. case
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NFLEVG
@@ -110,7 +113,9 @@
       REAL,INTENT(IN) ::  POBB1V5 (KASLB1,NFLDOBB1,NOBB1)
       REAL,INTENT(IN) ::  POBB1T5 (KASLB1,NFLDOBB1,NOBB1)
       REAL,INTENT(IN) ::  POBB1Q5 (KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1O35(KASLB1,NFLDOBB1,NOBB1)
       REAL,INTENT(IN) ::  POBB1LW5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1IW5(KASLB1,NFLDOBB1,NOBB1)
       REAL,INTENT(IN) ::  POBB1CC5(KASLB1,NFLDOBB1,NOBB1)
       REAL,INTENT(IN) ::  POBB1EZ5(KASLB1,NFLDOBB1,NOBB1)
       REAL,INTENT(IN) ::  POBB1EH5(KASLB1,NFLDOBB1,NOBB1)
@@ -149,7 +154,9 @@
       REAL ZSLV    (KPROMB,NFLEVG)
       REAL ZSLT    (KPROMB,NFLEVG)
       REAL ZSLQ    (KPROMB,NFLEVG)
+      REAL ZSLO3   (KPROMB,NFLEVG)
       REAL ZSLCLW  (KPROMB,NFLEVG)
+      REAL ZSLCIW  (KPROMB,NFLEVG)
       REAL ZSLCC   (KPROMB,NFLEVG)
       REAL ZSLEZ   (KPROMB,NFLEVG)
       REAL ZSLEH   (KPROMB,NFLEVG)
@@ -179,42 +186,7 @@
       REAL ZSLXWP  (KPROMB)
       REAL ZSLXWS  (KPROMB)
       REAL ZSLXSN  (KPROMB)
-      REAL ZSLUMP  (KPROMBMP,NFLEVG)
-      REAL ZSLVMP  (KPROMBMP,NFLEVG)
-      REAL ZSLTMP  (KPROMBMP,NFLEVG)
-      REAL ZSLQMP  (KPROMBMP,NFLEVG)
-      REAL ZSLCLWMP(KPROMBMP,NFLEVG)
-      REAL ZSLCCMP (KPROMBMP,NFLEVG)
-      REAL ZSLEZMP (KPROMBMP,NFLEVG)
-      REAL ZSLEHMP (KPROMBMP,NFLEVG)
-      REAL ZSLSPMP (KPROMBMP)
-      REAL ZSLESTMP(KPROMBMP)
-      REAL ZSLTSMP (KPROMBMP)
-      REAL ZSLWSMP (KPROMBMP)
-      REAL ZSLSNMP (KPROMBMP)
-      REAL ZSLZ0MP (KPROMBMP)
-      REAL ZSLWLMP (KPROMBMP)
-      REAL ZSLOROGMP (KPROMBMP)
-      REAL ZSLCORIMP (KPROMBMP)
-      REAL ZSLDLMP (KPROMBMP)
-      REAL ZSLDMMP (KPROMBMP)
-      REAL ZSLALBEMP (KPROMBMP)
-      REAL ZSLEMISMP (KPROMBMP)
-      REAL ZSLLSMAMP (KPROMBMP)
-      REAL ZSLVEGEMP (KPROMBMP)
-      REAL ZSLPRWAMP (KPROMBMP)
-      REAL ZSLPRSNMP (KPROMBMP)
-      REAL ZSLARGMP  (KPROMBMP)
-      REAL ZSLSABMP  (KPROMBMP)
-      REAL ZSLHVMP   (KPROMBMP)
-      REAL ZSLZ0HMP  (KPROMBMP)
-      REAL ZSLXTPMP  (KPROMBMP)
-      REAL ZSLXTSMP  (KPROMBMP)
-      REAL ZSLXWPMP  (KPROMBMP)
-      REAL ZSLXWSMP  (KPROMBMP)
-      REAL ZSLXSNMP  (KPROMBMP)
-      REAL ZLON(KPROMB,NFLEVG),ZLAT(KPROMB,NFLEVG)
-      REAL ZDM(KPROMB),ZDL(KPROMB)
+      REAL ZLON(KPROMB),ZLAT(KPROMB)
       INTEGER IOBTYP(KPROMBMP),ICDTYP (KPROMBMP)
       INTEGER IOBNUM(KPROMBMP),IOBNUMA(KPROMBMP)
 
@@ -230,17 +202,15 @@
 
       IF (LMESSP) THEN
         IOFFTS = NSTASEND(1,ITS)
-        DO JLEV=1,NFLEVG
-          DO JOBS=1,KPROMB
-            ZLAT(JOBS,JLEV) = RLATSEND(IOFFTS+JOBS)
-            ZLON(JOBS,JLEV) = RLONSEND(IOFFTS+JOBS)
-            IF (ZLON(JOBS,JLEV).LT.0.) THEN
-              ZLON(JOBS,JLEV) = ZLON(JOBS,JLEV) + 2.*RPI
-            ENDIF
-            IF (ZLON(JOBS,JLEV).GE.2.*RPI) THEN
-              ZLON(JOBS,JLEV) = ZLON(JOBS,JLEV) - 2.*RPI
-            ENDIF
-          ENDDO
+        DO JOBS=1,KPROMB
+          ZLAT(JOBS) = RLATSEND(IOFFTS+JOBS)
+          ZLON(JOBS) = RLONSEND(IOFFTS+JOBS)
+          IF (ZLON(JOBS).LT.0.) THEN
+            ZLON(JOBS) = ZLON(JOBS) + 2.*RPI
+          ENDIF
+          IF (ZLON(JOBS).GE.2.*RPI) THEN
+            ZLON(JOBS) = ZLON(JOBS) - 2.*RPI
+          ENDIF
         ENDDO
         IOFF = NSTAGLOBS(MYPROC,ITS)
         IOFFTOT = NTSLTOBOFF(ITS)
@@ -297,21 +267,20 @@
             IF (ZZ.GT.RLATI(KGL1) .OR. ZZ.LT.RLATI(KGL2)) CYCLE
           ENDIF
           IOBS = IOBS + 1
-          DO JLEV = 1 , NFLEVG
-            IF ( LRPLANE ) THEN
-              ZLAT(IOBS,JLEV) = ROBSAR(ICURPO+NCMTLA) + 1.
-              ZLON(IOBS,JLEV) = ROBSAR(ICURPO+NCMTLO) + 1.
-            ELSE
-              ZLAT(IOBS,JLEV) = ROBSAR(ICURPO+NCMTLA)
-              ZLON(IOBS,JLEV) = ROBSAR(ICURPO+NCMTLO)
-              IF (ZLON(IOBS,JLEV).LT.0.) THEN
-                ZLON(IOBS,JLEV) = ZLON(IOBS,JLEV) + 2.*RPI
-              ENDIF
-              IF (ZLON(IOBS,JLEV).GE.2.*RPI) THEN
-                ZLON(IOBS,JLEV) = ZLON(IOBS,JLEV) - 2.*RPI
-              ENDIF
+          IF ( LRPLANE ) THEN
+            ZLAT(IOBS) = ROBSAR(ICURPO+NCMTLA) + 1.
+            ZLON(IOBS) = ROBSAR(ICURPO+NCMTLO) + 1.
+          ELSE
+            ZLAT(IOBS) = ROBSAR(ICURPO+NCMTLA)
+            ZLON(IOBS) = ROBSAR(ICURPO+NCMTLO)
+            IF (ZLON(IOBS).LT.0.) THEN
+              ZLON(IOBS) = ZLON(IOBS) + 2.*RPI
             ENDIF
-          ENDDO  
+            IF (ZLON(IOBS).GE.2.*RPI) THEN
+              ZLON(IOBS) = ZLON(IOBS) - 2.*RPI
+            ENDIF
+          ENDIF
+
           IOBTYP (IOBS) = INTREA(ROBSAR(ICURPO+NCMOTP))
           ICMOCH        = INTREA(ROBSAR(ICURPO+NCMOCH))
           ICDTYP (IOBS) = IBITS(ICMOCH, NCDTBP , NCDTOC)
@@ -336,8 +305,8 @@
       CALL SLINT(
      &  KSTOSQN,KENOSQN,KPROMB,KGL1,KGL2,KIBUFP1,KASLB1,
      &  ZLAT     ,ZLON,
-     &  POBB1U5  ,POBB1V5  ,POBB1T5 ,POBB1Q5  ,
-     &  POBB1LW5 ,POBB1CC5 ,POBB1EZ5,POBB1EH5 ,
+     &  POBB1U5  ,POBB1V5  ,POBB1T5 ,POBB1Q5  ,POBB1O35,
+     &  POBB1LW5 ,POBB1IW5 ,POBB1CC5,POBB1EZ5 ,POBB1EH5,
      &  POBB1SP5 ,POBB1EST5,
      &  POBB1TS5 ,POBB1WS5 ,POBB1SN5,POBB1Z05 ,POBB1WL5,
      &  POBB1OR5 ,POBB1CO5 ,POBB1DL5,POBB1DM5 ,POBB1AL5,
@@ -347,14 +316,14 @@
      &  POBB1XWP ,POBB1XSN ,POBB1XTP, 
      &  ZSLXTS   ,ZSLXWS   , 
      &  ZSLXWP   ,ZSLXSN   ,ZSLXTP  , 
-     &  ZSLU     ,ZSLV     ,ZSLT    ,ZSLQ     ,
-     &  ZSLCLW   ,ZSLCC    ,ZSLEZ   ,ZSLEH    ,
+     &  ZSLU     ,ZSLV     ,ZSLT    ,ZSLQ     ,ZSLO3   ,
+     &  ZSLCLW   ,ZSLCIW   ,ZSLCC   ,ZSLEZ    ,ZSLEH   ,
      &  ZSLSP    ,ZSLEST   ,
      &  ZSLTS    ,ZSLWS    ,ZSLSN   ,ZSLZ0    ,ZSLWL   ,
      &  ZSLDL    ,ZSLDM    ,
      &  ZSLCORI  ,ZSLALBE  ,ZSLEMIS ,ZSLLSMA  ,
      &  ZSLVEGE  ,ZSLPRWA  ,ZSLPRSN ,ZSLARG   ,ZSLSAB  ,
-     &  ZSLHV    ,ZSLZ0H   ,ZSLOROG  )
+     &  ZSLHV    ,ZSLZ0H   ,ZSLOROG )
 
 !*       2.1  Convert u and v in geographical axes
 
@@ -370,14 +339,14 @@
         ENDDO
         DO JLEV = 1 , NFLEVG
           DO JOBS = 1 , IOBS
-            ZLON(JOBS,JLEV) = ZSLU(JOBS,JLEV)*ZSLDM(JOBS) -
-     &       ZSLV(JOBS,JLEV)*ZSLDL(JOBS)
-            ZLAT(JOBS,JLEV) = ZSLU(JOBS,JLEV)*ZSLDL(JOBS) +
-     &       ZSLV(JOBS,JLEV)*ZSLDM(JOBS)
+            ZLON(JOBS) = ZSLU(JOBS,JLEV)*ZSLDM(JOBS) -
+     &                   ZSLV(JOBS,JLEV)*ZSLDL(JOBS)
+            ZLAT(JOBS) = ZSLU(JOBS,JLEV)*ZSLDL(JOBS) +
+     &                   ZSLV(JOBS,JLEV)*ZSLDM(JOBS)
           ENDDO
           DO JOBS = 1 , IOBS
-            ZSLU(JOBS,JLEV) = ZLON(JOBS,JLEV)
-            ZSLV(JOBS,JLEV) = ZLAT(JOBS,JLEV)
+            ZSLU(JOBS,JLEV) = ZLON(JOBS)
+            ZSLV(JOBS,JLEV) = ZLAT(JOBS)
           ENDDO
         ENDDO
       ENDIF
@@ -390,76 +359,33 @@
 
 !*       3.1  EXCHANGE OBS.EQ.
 
-      IF (NPROC.GT.1) THEN
+      IF (LMESSP) THEN
         CALL MPOBSEQ(
-     &    KPROMB   ,KPROMBMP ,IOBTYP   ,
-     &    ZSLU     ,ZSLV     ,ZSLT     ,ZSLQ     ,
-     &    ZSLCLW   ,ZSLCC    ,ZSLEZ    ,ZSLEH    ,
+     &    KPROMB,KPROMBMP,IOBTYP,IOBNUM,IOBNUMA,LDMVO5,
+     &    ZSLU     ,ZSLV     ,ZSLT     ,ZSLQ     ,ZSLO3   ,
+     &    ZSLCLW   ,ZSLCIW   ,ZSLCC    ,ZSLEZ    ,ZSLEH   ,
      &    ZSLSP    ,ZSLEST   ,
      &    ZSLTS    ,ZSLWS    ,ZSLSN    ,ZSLZ0    ,ZSLWL   ,
      &    ZSLCORI  ,ZSLALBE  ,ZSLEMIS  ,ZSLLSMA  ,
      &    ZSLVEGE  ,ZSLPRWA  ,ZSLPRSN  ,ZSLARG   ,ZSLSAB  ,
      &    ZSLHV    ,ZSLZ0H   ,ZSLOROG  ,ZSLDL    ,ZSLDM   ,
-     &    ZSLXTS   ,ZSLXWS   ,ZSLXWP   ,ZSLXSN   ,ZSLXTP  ,
-     &    ZSLUMP   ,ZSLVMP   ,ZSLTMP   ,ZSLQMP   ,
-     &    ZSLCLWMP ,ZSLCCMP  ,ZSLEZMP  ,ZSLEHMP  ,
-     &    ZSLSPMP  ,ZSLESTMP ,
-     &    ZSLTSMP  ,ZSLWSMP  ,ZSLSNMP  ,ZSLZ0MP  ,ZSLWLMP ,
-     &    ZSLCORIMP,ZSLALBEMP,ZSLEMISMP,ZSLLSMAMP,
-     &    ZSLVEGEMP,ZSLPRWAMP,ZSLPRSNMP,ZSLARGMP ,ZSLSABMP,
-     &    ZSLHVMP  ,ZSLZ0HMP ,ZSLOROGMP,ZSLDLMP  ,ZSLDMMP ,
-     &    ZSLXTSMP ,ZSLXWSMP ,ZSLXWPMP ,ZSLXSNMP ,ZSLXTPMP)
+     &    ZSLXTS   ,ZSLXWS   ,ZSLXWP   ,ZSLXSN   ,ZSLXTP  )
 
-      ELSE
-
-        ZSLUMP(:,:)   = ZSLU(:,:)
-        ZSLVMP(:,:)   = ZSLV(:,:)
-        ZSLTMP(:,:)   = ZSLT(:,:)
-        ZSLQMP(:,:)   = ZSLQ(:,:)
-        ZSLCLWMP(:,:) = ZSLCLW(:,:)
-        ZSLCCMP(:,:)  = ZSLCC(:,:)
-        ZSLEZMP(:,:)  = ZSLEZ(:,:)
-        ZSLEHMP(:,:)  = ZSLEH(:,:)
-        ZSLSPMP(:)   = ZSLSP(:)
-        ZSLESTMP(:)  = ZSLEST(:)
-        ZSLTSMP(:)   = ZSLTS(:)
-        ZSLWSMP(:)   = ZSLWS(:)
-        ZSLSNMP(:)   = ZSLSN(:)
-        ZSLZ0MP(:)   = ZSLZ0(:)
-        ZSLWLMP(:)   = ZSLWL(:)
-        ZSLOROGMP(:) = ZSLOROG(:)
-        ZSLCORIMP(:) = ZSLCORI(:)
-        ZSLALBEMP(:) = ZSLALBE(:)
-        ZSLEMISMP(:) = ZSLEMIS(:)
-        ZSLLSMAMP(:) = ZSLLSMA(:)
-        ZSLVEGEMP(:) = ZSLVEGE(:)
-        ZSLPRWAMP(:) = ZSLPRWA(:)
-        ZSLPRSNMP(:) = ZSLPRSN(:)
-        ZSLARGMP (:) = ZSLARG (:)
-        ZSLSABMP (:) = ZSLSAB (:)
-        ZSLHVMP  (:) = ZSLHV  (:)
-        ZSLZ0HMP (:) = ZSLZ0H (:)
-        ZSLDLMP  (:) = ZSLDL  (:)
-        ZSLDMMP  (:) = ZSLDM  (:)
-        ZSLXTSMP (:) = ZSLXTS (:)
-        ZSLXWSMP (:) = ZSLXWS (:)
-        ZSLXWPMP (:) = ZSLXWP (:)
-        ZSLXSNMP (:) = ZSLXSN (:)
-        ZSLXTPMP (:) = ZSLXTP (:)
-      ENDIF
 
 !*       3.2  INSERT OBS EQ. IN GOM..  ARRAYS.
 
-      CALL INSOBSEQ(
-     &  KPROMBMP  ,IOBNUM    ,IOBTYP    ,IOBNUMA   ,LDMVO5  ,
-     &  ZSLUMP    ,ZSLVMP    ,ZSLTMP    ,ZSLQMP    ,
-     &  ZSLCLWMP  ,ZSLCCMP   ,ZSLEZMP   ,ZSLEHMP   ,
-     &  ZSLSPMP   ,ZSLESTMP  ,
-     &  ZSLTSMP   ,ZSLWSMP   ,ZSLSNMP   ,ZSLZ0MP   ,ZSLWLMP ,
-     &  ZSLCORIMP ,ZSLALBEMP ,ZSLEMISMP ,ZSLLSMAMP ,
-     &  ZSLVEGEMP ,ZSLPRWAMP ,ZSLPRSNMP ,ZSLARGMP  ,ZSLSABMP,
-     &  ZSLHVMP   ,ZSLZ0HMP  ,ZSLOROGMP ,ZSLDLMP   ,ZSLDMMP ,
-     &  ZSLXTSMP  ,ZSLXWSMP  ,ZSLXWPMP  ,ZSLXSNMP  ,ZSLXTPMP)
+      ELSE
+        CALL INSOBSEQ(
+     &   KPROMB  ,IOBNUM  ,IOBTYP  ,IOBNUMA ,LDMVO5,
+     &   ZSLU    ,ZSLV    ,ZSLT    ,ZSLQ    ,ZSLO3 ,
+     &   ZSLCLW  ,ZSLCIW  ,ZSLCC   ,ZSLEZ   ,ZSLEH ,
+     &   ZSLSP   ,ZSLEST  ,
+     &   ZSLTS   ,ZSLWS   ,ZSLSN   ,ZSLZ0   ,ZSLWL ,
+     &   ZSLCORI ,ZSLALBE ,ZSLEMIS ,ZSLLSMA ,
+     &   ZSLVEGE ,ZSLPRWA ,ZSLPRSN ,ZSLARG  ,ZSLSAB,
+     &   ZSLHV   ,ZSLZ0H  ,ZSLOROG ,ZSLDL   ,ZSLDM ,
+     &   ZSLXTS  ,ZSLXWS  ,ZSLXWP  ,ZSLXSN  ,ZSLXTP)
+      ENDIF
 
 !    -------------------------------------------------------------------
       RETURN

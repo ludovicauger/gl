@@ -32,18 +32,22 @@
 !     ERIK ANDERSSON:  96-02-01 Incorporating Scat in SURFACEO
 !     ERIK ANDERSSON:  96-02-13 Diagnostic print of GOM arrays
 !     Mike Fisher:     96-05-10 Leave FJO untouched if config == 'AD'
+!     ERIK ANDERSSON:  97-10-02 Time correlated SYNOP obs errors
+!     D.   Dent  :     97-10-02 replace SECOND and TIMEF with USER_CLOCK
 !     F. Veerse :      97-12-04 No call to SUOBAREA at low-resolution
 !                               for DMN 4D-Var
 !-----------------------------------------------------------------------
 
       USE PARDIMO  , ONLY : JPXVAR
-      USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA
+      USE YOMDIMO  , ONLY : NACTIM   ,NMXSOBT  ,NMXAREA  ,NOBTOT   ,
+     &            NOBTOV
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR2  ,NULERR
       USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,LMLTSK   ,LMLTTH   ,
-     &            LCANARI, NSTOP
+     &            LCANARI  ,LSCREEN  ,LMESSP   ,LOBSC1   ,LOBSREF  ,
+     &            NSTOP
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP   ,NDEPLIST
-      USE YOMCOSJO , ONLY : NVAR
+      USE YOMCOSJO , ONLY : NVAR     ,LTC      ,LAUSC    ,LATSC
       USE YOMCOSJO1, ONLY : FJO
       USE YOMMUL   , ONLY : NTSKCA   ,MCSET    ,NSTKSZ   ,NSTKINC
       USE YOMECTAB , ONLY : NOOPOT   ,NTSLTOB  ,NTSLTOBOFF,NTSLTOV  ,
@@ -53,12 +57,21 @@
       USE YOMOBS   , ONLY : LPRTGOM  ,NDEPNO
       USE YOMMP    , ONLY : MYPROC
 
-      IMPLICIT LOGICAL (L)
+      IMPLICIT NONE
+
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
       REAL ZFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA,NTASKS)
       CHARACTER*8 CLINFO
       CHARACTER*2,INTENT(IN) :: CDOBJOB
       EXTERNAL TASKOB
+      REAL ZTIME,ZSEC,ZTIME1,ZTIME2
+      INTEGER JTASK,JAREA,JVARO,JSOTY,JOBTY,JSUM
+     &       ,IOBTOT,IOBTOV,IOFFTOT,IOFFTOV
+     &       ,ISEC
 
 !*    ------------------------------------------------------------------
 
@@ -67,7 +80,7 @@
 !     ------------------------------------------------------------------
 
       WRITE(NULOUT,*) ' START JO COMPUTATIONS   config=',CDOBJOB
-      ZTIME=USER_CLOCK()
+!      CALL USER_CLOCK(PELAPSED_TIME=ZTIME1)
       DO JTASK = 1,NTASKS
         DO JAREA = 1,NMXAREA
           DO JVARO = 1,NMXVAR
@@ -104,7 +117,11 @@
 
       IF(NSIM4D.EQ.0.AND..NOT.LCANARI
      &  .AND.(LECMWF.OR.NCONF.NE.131.OR.NSTOP.EQ.0)) THEN
-        CALL SUOBAREA
+        IF(LOBSC1.OR.((NCONF.EQ.131).AND.(LOBSREF)).AND.LMESSP) THEN
+          CALL SUOBAREA(NOBTOT,0)
+        ELSE
+          CALL SUOBAREA(NTSLTOB(NTSLOTNO),NTSLTOBOFF(NTSLOTNO))
+        ENDIF
       ENDIF
 
 !*    ------------------------------------------------------------------
@@ -116,6 +133,9 @@
 
       IF(LCANARI)THEN
         CALL CASTOR
+      ELSEIF(LOBSC1.OR.((NCONF.EQ.131).AND.(LOBSREF)).AND.LMESSP) THEN
+        CALL ECSET(NOBTOT,NOBTOV,0,0)
+        WRITE(NULOUT,*) ' Total number of observation sets: ',NSETOT
       ELSE
         IOBTOT = NTSLTOB(NTSLOTNO)
         IOBTOV = NTSLTOV(NTSLOTNO)
@@ -132,12 +152,6 @@
 !     AND THE RELATIVELY INEXPENSIVE SYNOP WILL BE DONE LAST
       MCSET=NSETOT+1
 
-      IF(LMLTTH) THEN
-        ZSEC=SECOND()    
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(105,CLINFO)
-      ENDIF
       IF(LMLTSK) THEN
         DO JTASK = 1,NTASKS-1
           NTSKCA(3,JTASK)=JTASK
@@ -155,11 +169,22 @@
       ELSE
         CALL TASKOB(CDOBJOB,ZFJO)
       ENDIF
-      IF(LMLTTH) THEN
-        ZSEC=SECOND()    
-        ISEC=ZSEC*1000
-        WRITE(CLINFO,'(I8.8)') ISEC
-        CALL BUFUSER(106,CLINFO)
+
+!*    ------------------------------------------------------------------
+
+!*    2. CORRELATED OBSERVATION ERRORS
+!        -----------------------------
+
+!*      2.1. TIME CORRELATED SYNOP/DRIBU
+      IF(NTSLOTNO.EQ.NACTIM .AND. NACTIM.GT.1
+     &   .AND. NCONF/100.EQ.1) THEN
+        IF(LTC) CALL COMTC(ZFJO(1,1,1,1,1,1))
+      ENDIF
+
+!*      2.2. SPACE CORRELATED AIREP WIND/TEMPERATURE
+      IF(NTSLOTNO.EQ.NACTIM .AND. NCONF/100.EQ.1) THEN
+        IF(LAUSC) CALL COMAUSC(ZFJO(1,1,1,1,1,1))
+        IF(LATSC) CALL COMATSC(ZFJO(1,1,1,1,1,1))
       ENDIF
 
 !*    ------------------------------------------------------------------
@@ -167,7 +192,7 @@
 !*    3. WRITE OUT THE COST FUNCTION
 !        ---------------------------
 
-      IF(NCONF/100.EQ.1 .AND. NDIAG.NE.0 .AND.
+      IF(.NOT.LMESSP.AND.NCONF/100.EQ.1 .AND. NDIAG.NE.0 .AND.
      &        (NSIM4D.EQ.0 .OR. NSIM4D.EQ.NSIM4DL) ) THEN
         WRITE(UNIT=NULUSR2) NTSLOTNO,ZFJO
       ENDIF
@@ -181,26 +206,24 @@
 !        FJO UNTOUCHED IF NO FORWARD ROUTINE IS GOING TO BE CALLED.
 !        ---------------------------------------------------------
 
-      IF (CDOBJOB.NE.'AD') THEN
+      DO JTASK = 1,NTASKS
         DO JAREA = 1,NMXAREA
           DO JVARO = 1,NMXVAR
             DO JSOTY = 1,NMXSOBT
               DO JOBTY = 1,NMXOTP
                 IF(FJO(2,JOBTY,JSOTY,JVARO,JAREA).GE.0.) THEN
-                  DO JTASK = 1,NTASKS
-                    FJO(1,JOBTY,JSOTY,JVARO,JAREA)=
-     &                   FJO(1,JOBTY,JSOTY,JVARO,JAREA)
-     &                  +ZFJO(1,JOBTY,JSOTY,JVARO,JAREA,JTASK)
-                    FJO(2,JOBTY,JSOTY,JVARO,JAREA)=
-     &                   FJO(2,JOBTY,JSOTY,JVARO,JAREA)
-     &                  +ZFJO(2,JOBTY,JSOTY,JVARO,JAREA,JTASK)
-                  ENDDO
+                  FJO(1,JOBTY,JSOTY,JVARO,JAREA)=
+     &                 FJO(1,JOBTY,JSOTY,JVARO,JAREA)
+     &                +ZFJO(1,JOBTY,JSOTY,JVARO,JAREA,JTASK)
+                  FJO(2,JOBTY,JSOTY,JVARO,JAREA)=
+     &                 FJO(2,JOBTY,JSOTY,JVARO,JAREA)
+     &                +ZFJO(2,JOBTY,JSOTY,JVARO,JAREA,JTASK)
                 ENDIF
               ENDDO
             ENDDO
           ENDDO
         ENDDO
-      ENDIF
+      ENDDO
 
 !*    ------------------------------------------------------------------
 
@@ -213,13 +236,15 @@
 !*       NDIAG.NE.0 avoids print during GRTEST
 !        ---------------------------------------------------------
 
-      ZTIME=USER_CLOCK()-ZTIME
-      IF(MOD(NSIM4D,10).EQ.0) WRITE(NULERR,*) ' OBSV TIMING: '
-     &         ,MYPROC,ZTIME,(NOOPOT(J),J=1,10)
+!      CALL USER_CLOCK(PELAPSED_TIME=ZTIME2)
+!      ZTIME=ZTIME2-ZTIME1
+!!mf  IF(MOD(NSIM4D,10).EQ.0) WRITE(NULERR,*) ' OBSV TIMING: '
+!!mf &         ,MYPROC,ZTIME,(NOOPOT(J),J=1,10)
 
       IF(LPRTGOM) THEN
-        IF(NCONF/100.EQ.1 .AND. NDIAG.NE.0 .AND.
-     &         (NSIM4D.EQ.0 .OR. NSIM4D.EQ.NSIM4DL) ) THEN
+        IF((NCONF/100.EQ.1 .OR. LSCREEN) .AND.
+     &      NDIAG.NE.0 .AND.
+     &     (NSIM4D.EQ.0 .OR. NSIM4D.EQ.NSIM4DL) ) THEN
           CALL PRTGOM(1,NSETOT)
         ENDIF
       ENDIF

@@ -1,0 +1,40 @@
+      SUBROUTINE LFIDEB ( LDEBUG )
+#include "lficomt.h"
+C****
+C        CE SOUS-PROGRAMME D'ACTIVER OU DE DESACTIVER LE MODE
+C     "MISE AU POINT DU LOGICIEL". ( PAR DEFAUT, INACTIF )
+C**
+C        ARGUMENT : LDEBUG (ENTREE) ==> VRAI SI ON DOIT ACTIVER CE MODE.
+C
+#include "lficom0.h"
+#ifndef f77
+#include "precision.h"
+#endif
+#include "lficom1.h"
+C
+      INTEGER INUMER, IREP, INIMES
+C
+      LOGICAL LLPREA, LDEBUG
+      SAVE LLPREA
+C
+      DATA LLPREA /.TRUE./
+C
+      IF (LLPREA) THEN
+        CALL LFIINI (2)
+        LLPREA=.FALSE.
+      ENDIF
+C
+      LMISOP=LDEBUG
+C
+C        MESSAGERIE EVENTUELLE .
+C
+      IF (NIMESG.NE.2) RETURN
+      INUMER=JPNIL
+      INIMES=2
+      IREP=0
+      CLNSPR='LFIDEB'
+      WRITE (UNIT=CLMESS,FMT='(''LDEBUG= '',L1)') LDEBUG
+      CALL LFIEMS (INUMER,INIMES,IREP,.FALSE.,CLMESS,CLNSPR,CLACTI)
+C
+      RETURN
+      END

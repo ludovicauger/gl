@@ -28,9 +28,9 @@
      &                 ,PUT1  ,PVT1  ,PTT1  ,PQT1
      &                 ,PLT1  ,PIT1  ,PAT1  ,PO3T1 ,PSVT1 ,PSPT1 
      &                 ,PSVDT1,PSPDT1,PYT1 
-     &                 ,PURL0 ,PVRL0 ,PWRL0
+     &                 ,PURL0 ,PVRL0 ,PWRL0 ,PURL9 ,PVRL9
      &                 ,PUSI  ,PVSI  ,PTSI  ,PSVDSI,PSPDSI,PSPSI
-     &                 )
+     &                 ,PURL  ,PVRL  ,PWRL)
 
 
       USE YOMDIM   , ONLY : NFLEVG   ,NFLSA    ,NFLEN    ,LGPL     ,
@@ -47,7 +47,7 @@
      &            SITR     ,SIRPRG   ,SIRPRN   ,VESL     ,VESLA    ,
      &            RCMSLP0  ,XIDT     ,LVADL    ,LVADRES  ,LADVAMV  ,
      &            LADVF    ,LCORAN   ,LIMPF    ,L2TLAW   ,L2TLAT   ,
-     &            L2TLFF
+     &            L2TLFF   ,LSETTLS
       USE YOMSTA   , ONLY : RTSUR
       USE YOMGEM   , ONLY : VETAH    ,VDELB    ,VETAF    ,RSTRET   ,VP00
       USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
@@ -354,10 +354,17 @@
 !        OUTPUT:
 !          PURL0   - U-component of the wind used for the
 !                    research of the medium and origin points.
+!                    (to be interpolated)
 !          PVRL0   - V-component of the wind used for the
 !                    research of the medium and origin points.
+!                    (to be interpolated)
 !          PWRL0   - W-component of the wind used for the
 !                    research of the medium and origin points.
+!                    (to be interpolated)
+!          PURL9   - U-component of the wind to be interpolated at the
+!                    origin point if L2TLFF=.T. with not lagged physics.
+!          PVRL9   - V-component of the wind to be interpolated at the
+!                    origin point if L2TLFF=.T. with not lagged physics.
 !          PUSI    - Part of the t semi-implicit term evaluated at the
 !                    final point in the U-wind equation.
 !          PVSI    - Part of the t semi-implicit term evaluated at the
@@ -370,6 +377,15 @@
 !                    final point in the pressure departure equation.
 !          PSPSI   - Part of the t semi-implicit term evaluated at the
 !                    final point in the continuity equation.
+!          PURL    - U-component of the wind used for the
+!                    research of the medium and origin points.
+!                    (to be used at the arrival point) 
+!          PVRL    - V-component of the wind used for the
+!                    research of the medium and origin points.
+!                    (to be used at the arrival point) 
+!          PWRL    - W-component of the wind used for the
+!                    research of the medium and origin points.
+!                    (to be used at the arrival point) 
 
 
 !          Warning: PSQM2
@@ -464,6 +480,7 @@
 !          - Dimensioning of OROGLL, OROGLM, OROGMM to KPROMNH
 !        Modified November 1997 by R. Bubnova:  
 !          - half-level wind computation moved up to CPG
+!        Modified May 1998 by K. YESSAD: adaptation of L2TLFF to LAGPHY=.F..
 !  ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -605,12 +622,17 @@
       REAL PURL0(KPROMA,NFLSA:NFLEN)
       REAL PVRL0(KPROMA,NFLSA:NFLEN)
       REAL PWRL0(KPROMA,NFLSA:NFLEN)
+      REAL PURL9(KPROMA,NFLSA:NFLEN)
+      REAL PVRL9(KPROMA,NFLSA:NFLEN)
       REAL PUSI(KPROMA,NFLEVG)
       REAL PVSI(KPROMA,NFLEVG)
       REAL PTSI(KPROMA,NFLEVG)
       REAL PSVDSI(KPROMA,NFLEVG)
       REAL PSPDSI(KPROMA,NFLEVG)
       REAL PSPSI(KPROMA)
+      REAL PURL(KPROMA,NFLEVG)
+      REAL PVRL(KPROMA,NFLEVG)
+      REAL PWRL(KPROMA,NFLEVG)
 !     input/output: t-dt quantities for 2TL scheme
       REAL PEDOTT9(KPROMA,NFLEVG)
       REAL PUNLT9(KPROMA,NFLEVG,2)
@@ -684,6 +706,8 @@
      &           ,ZCMMIW,ZCMORW,ZCMANW,ZCMMIT,ZCMORT,ZCMANT
      &           )
 
+      LL2TLFF1=L2TLFF.AND.(LMPHYS.OR.LEPHYS).AND.(.NOT.LAGPHY)
+
 
 !     ------------------------------------------------------------------
 
@@ -729,12 +753,12 @@
 !              ---------------------------------------------------------------
 
       CALL LAVENT(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN
-     &           ,NSTEP,LTWOTL
+     &           ,NSTEP,LTWOTL,LL2TLFF1,LSETTLS
      &           ,VETAH,PRDELP,PEVEL
      &           ,PUT0,PVT0,PUT9,PVT9
      &           ,PEDOTT9
-     &           ,PURL0,PVRL0,PWRL0
-     &           )
+     &           ,PURL0,PVRL0,PWRL0,PURL9,PVRL9
+     &           ,PURL ,PVRL ,PWRL)
 
 !     ------------------------------------------------------------------
 
@@ -824,14 +848,14 @@
 
       CALL LAVABO(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,KFPASS
      &           ,NLOSP,NVLAG,NWLAG,NTLAG,NQLAG,NSVDLAG,NSPDLAG
-     &           ,NVINTSL,LNHDYN,LVENIN
+     &           ,NVINTSL,LNHDYN,LVENIN,LL2TLFF1
      &           ,LLADVL,LLADVI,LLADVA,LGPO3,L2TLAW,L2TLAT,NODEC
      &           ,PUL9,PVL9,PTL9,PQL9,PLL9,PIL9,PAL9,PO3L9,PCL9,PSVL9
      &           ,PSVDL9,PSPDL9,PYL9
      &           ,PUL0,PVL0,PTL0,PQL0,PCL0,PSVDL0,PSPDL0
      &           ,PUL99,PVL99,PTL99,PCL99
      &           ,PUZ9,PVZ9,PTZ9,PQZ9,PLZ9,PIZ9,PAZ9,PO3Z9,PSVZ9
-     &           ,PURL0,PVRL0,PWRL0)
+     &           ,PURL0,PVRL0,PWRL0,PURL9,PVRL9)
 
 !     ------------------------------------------------------------------
 

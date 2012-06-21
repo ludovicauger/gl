@@ -48,6 +48,7 @@
 !                  MIOCREC - MIO routine (see doc)
 !                  MIOBLDIN- MIO routine (see doc)
 !                  MIOPRTAB- MIO routine (see doc)
+!                  USER_CLOCK - timing
 
 !     Reference.
 !     ----------
@@ -67,10 +68,15 @@
 !                    instead of u,v->vor,div
 !       L.Isaksen : 95-06-06 Reordering of spectral arrays
 !       L.Isaksen : 96-02-20 Adapted for Message Passing
+!        D.Dent    : 97-10-06 replace SECOND by USER_CLOCK
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
 
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
       CHARACTER*1 CDCONF
       CHARACTER*8 CLINFO
@@ -165,7 +171,7 @@
 !*    1.3   MULTI-TASKING.
 
       IF(LMLTTH) THEN
-        ZSEC=SECOND()    
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(84,CLINFO)
@@ -206,10 +212,11 @@
           CALL ABOR1(' ltdirhad : invalid cdconf config')
         ENDIF
         IFLDSGT1=2*ILATFLDS
-        ZCLOCK = USER_CLOCK()
+        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
         CALL TRMTOL(GT0BUF,NLENGT0B,
      &              NLTSGTB,NLTSFTB,NSTAGT1B,IFLDSGT1)
-        TIMCOM(3) = TIMCOM(3) + USER_CLOCK() - ZCLOCK
+        CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZCLOCK)
+        TIMCOM(3) = TIMCOM(3) + ZCLOCK
       ENDIF
 
 !*    1.4   MULTI-TASKING/IO DIAGNOSTICS
@@ -218,7 +225,7 @@
         CALL MIOPRTAB(0,0)
       ENDIF
       IF(LMLTTH) THEN
-        ZSEC=SECOND()    
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(85,CLINFO)

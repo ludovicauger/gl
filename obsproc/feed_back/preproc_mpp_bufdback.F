@@ -1,20 +1,21 @@
-#ifdef PARAL
       SUBROUTINE PREPROC_MPP_BUFDBACK
 
 
-      USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CSCATIO  ,CSSMIIO  ,
-     &            CA1BUIO  ,CA2BUIO  ,CCMAIO   ,CACMAO   ,CFBBOI   ,
-     &            CTEMPBF
-      USE YOMIOD   , ONLY : NOUT
+      USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CATOVIO  ,CSCATIO  ,
+     &            CSSMIIO  ,CGEOSIO  ,CA1BUIO  ,CA2BUIO  ,CCMAIO   ,
+     &            CACMAO   ,CFBBOI   ,CTEMPBF
+      USE YOMIOD   , ONLY : NOUT,
+     &            lnewcmaio, lnewbufrio, lsyncwrite, lsyncread
       USE YOMGLP   , ONLY : LINCREM  ,LCANARI  ,NANDAT   ,NANTIM   ,
      &            NTBMAR   ,NTFMAR   ,NO6HTSL  ,NOBF
-      USE COMRUN   , ONLY : LCOLLECT ,LSPREAD
+      USE COMRUN   , ONLY : LCOLLECT ,LSPREAD, LVMATCHUP
       USE COMBUFR  , ONLY : NMXGIBUL ,NMXBR
       USE PARCMA   , ONLY : JPXTSL
       USE YOMCMA   , ONLY : NMXGRCML ,NMXCRL
       USE YOMFDBAC , ONLY : LSINGFBF
+      USE YOMMKCMA , ONLY : NOSORTSL
 
-#include "implic.h"
+      implicit none
 
       INTERFACE
 #include "wtfunc_obsort.h"
@@ -28,7 +29,12 @@
 #include "bool_setparam_obsort.h"
       END INTERFACE
 
-      integer info(8), i_collect_node
+      integer info(8), i_collect_node, iret
+      integer i_hour, i_min, i_sec
+      integer i_start_time, i_start_date, i_time_delta
+      integer i_yyyy,     i_mm,     i_day,     i_day_incr
+      integer i_yyyy_new, i_mm_new, i_day_new
+      integer i_max_loop, i_nfiles, jslot
       character*14 CL_BUFRfile, CL_ECMAfile, CL_CCMAfile
       character*14 BUFR_in(1), ECMA_in(1)
       character*14 BUFR_out,   ECMA_out
@@ -40,17 +46,42 @@
 
       CALL setparam_obsort(NOUT,'MATCHUP_DATA',.TRUE.,iret)
       CALL setparam_obsort(NOUT,'LBARRIER',.TRUE.,iret)
-      CALL setparam_obsort(NOUT,'MAX_MSGLEN',2 000 000, iret)
+      CALL setparam_obsort(NOUT,'MAX_MSGLEN',4 * 1024 * 1024, iret)
       CALL setparam_obsort(NOUT,'MAX_MSGLAG',0,iret)
 
       CALL setparam_obsort(NOUT,'INCREMENTAL_RUN', LINCREM, iret)
       CALL setparam_obsort(NOUT,'CANARI_RUN', LCANARI, iret)
 
+      CALL setparam_obsort(NOUT,'USE_NEWCMAIO', lnewcmaio, iret)
+      CALL setparam_obsort(NOUT,'USE_NEWBUFRIO',lnewbufrio, iret)
+      CALL setparam_obsort(NOUT,'SYNC_WRITE',   lsyncwrite, iret)
+      CALL setparam_obsort(NOUT,'SYNC_READ',    lsyncread, iret)
+
+      if (LVMATCHUP) then
+
+!--   Perform matchup of virtual CMAs to true CMAs
+!     The resulting CMAs (one per PE) are one-2-one with 
+!     the BUFR-files left over from the MAKECMA
+
+!--   Assign filenames
+         
+        ECMA_in(1) =      CCMAIO ( 1)
+        ECMA_out   = 'T'//CCMAIO ( 1) ! "T" stands for "TRUE" ECMA
+
+        i_collect_node = -1
+
+        CALL lib_obsort(
+     &   'VMATCHUP',
+     &   NOUT, i_collect_node,
+     &   info, size(info),
+     &   iret,
+!--   Optional part:
+     &   cmafile_in=ECMA_in,
+     &   cmafile_out=ECMA_out)
+
+      else if (LSPREAD) then
 
 !--   Spread ECMA and BUFR before doing anything
-
-
-      if (LSPREAD) then
 
 !--   Check for weight function NAMELIST existence; 
 !     usually 'NAMOBSORT_<x>' where <x> is 0 for BUFRSORT
@@ -163,12 +194,16 @@
      &   cmafile_in=ECMA_in,
      &   bufrfile_out=BUFR_out,
      &   cmafile_out=ECMA_out)
+
       endif
 
 
 !--   Gathering information
 
-      if (LSPREAD) then
+      if (LVMATCHUP) then
+        CL_BUFRfile = CFBBOI ( 1) ! BUFR: To be used by the BUFDBACK
+        CL_ECMAfile = 'T'//CCMAIO ( 1) ! ECMA: To be used by the BUFDBACK after the MATCHUP
+      else if (LSPREAD) then
         CL_BUFRfile = 'S_'//CFBBOI ( 1) ! BUFR: To be used by the BUFDBACK
         CL_ECMAfile = 'S_'//CCMAIO ( 1) ! ECMA: To be used by the BUFDBACK after the MATCHUP
       else
@@ -207,11 +242,13 @@
           else
             CCONVIO(jslot) = '_'//CCONVIO(jslot)
             CTOVSIO(jslot) = '_'//CTOVSIO(jslot)
+            CATOVIO(jslot) = '_'//CATOVIO(jslot)
             CSCATIO(jslot) = '_'//CSCATIO(jslot)
             CSSMIIO(jslot) = '_'//CSSMIIO(jslot)
+            CGEOSIO(jslot) = '_'//CGEOSIO(jslot)
             CA1BUIO(jslot) = '_'//CA1BUIO(jslot)
             CA2BUIO(jslot) = '_'//CA2BUIO(jslot)
-            i_nfiles = 6
+            i_nfiles = 8
           endif
         enddo
       endif
@@ -256,22 +293,3 @@
      &     info(5)
 
       END SUBROUTINE PREPROC_MPP_BUFDBACK
-#else
-      subroutine dummy_preproc_mpp_bufdback
-      USE PARIOD
-      USE YOMCIOD
-      USE YOMIOD
-      USE YOMMPP
-      USE YOMGLP
-      USE COMRUN
-      USE PARBUFR
-      USE COMBUFR
-      USE PARCMA
-      USE YOMCMA
-      USE PARSIM
-      USE YOMSIM
-      USE PARNUMC
-      USE YOMNUMC
-      USE YOMFDBAC
-      end
-#endif

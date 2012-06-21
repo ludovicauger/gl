@@ -27,13 +27,14 @@
 !        Modified by D. Vasiljevic: 90-11-21
 !        Modified by W. HECKLEY   : 91-02-20
 !        Modified by J.N Thepaut  : 91-02-15
+!        Modified by E. Holm      : 97-12-15 Ozone included and cleaning
 !        Modified by F. Veerse    : 97-12-10 Setup for LGUESS=.F.
 !     ------------------------------------------------------------------
 
+      USE YOMDIM   , ONLY : LSPO3
       USE YOMCOS   , ONLY : NGMCOS   ,NJSPACE  ,NGSJCPNT ,NGSJGPNT ,
      &            NGSJOPNT ,NGSVRPNT ,NGSDVPNT ,NGSTTPNT ,NGSQQPNT ,
-     &            NGSPSPNT ,NGSUUPNT ,NGSVVPNT ,NGSX1PNT ,NGSX2PNT ,
-     &            NGSX3PNT
+     &            NGSO3PNT ,NGSPSPNT ,NGSUUPNT ,NGSVVPNT
       USE YOMCT0   , ONLY : LGUESS
 
       IMPLICIT LOGICAL(L)
@@ -56,12 +57,10 @@
       NGSDVPNT = 2
       NGSTTPNT = 3
       NGSQQPNT = 4
-      NGSPSPNT = 5
-      NGSUUPNT = 6
-      NGSVVPNT = 7
-      NGSX1PNT = 8
-      NGSX2PNT = 9
-      NGSX3PNT =10
+      NGSO3PNT = 5
+      NGSPSPNT = 6
+      NGSUUPNT = 7
+      NGSVVPNT = 8
 !      -----------------------------------------------------------
 
 !*       3.    SPACE POINTERS
@@ -71,12 +70,6 @@
       NJSPACE  ( 2) =  1
       NJSPACE  ( 3) =  2
       NJSPACE  ( 4) =  3
-      NJSPACE  ( 5) =  0
-      NJSPACE  ( 6) =  0
-      NJSPACE  ( 7) =  0
-      NJSPACE  ( 8) =  0
-      NJSPACE  ( 9) =  0
-      NJSPACE  (10) =  0
 
 !      -----------------------------------------------------------
 
@@ -90,12 +83,10 @@
       NGMCOS  (NGSJCPNT,NGSDVPNT) = NJSPACE  ( 3)
       NGMCOS  (NGSJCPNT,NGSTTPNT) = NJSPACE  ( 3)
       NGMCOS  (NGSJCPNT,NGSQQPNT) = NJSPACE  ( 1)
+      NGMCOS  (NGSJCPNT,NGSO3PNT) = NJSPACE  ( 1)
       NGMCOS  (NGSJCPNT,NGSPSPNT) = NJSPACE  ( 3)
       NGMCOS  (NGSJCPNT,NGSUUPNT) = NJSPACE  ( 1)
       NGMCOS  (NGSJCPNT,NGSVVPNT) = NJSPACE  ( 1)
-      NGMCOS  (NGSJCPNT,NGSX1PNT) = NJSPACE  ( 1)
-      NGMCOS  (NGSJCPNT,NGSX2PNT) = NJSPACE  ( 1)
-      NGMCOS  (NGSJCPNT,NGSX3PNT) = NJSPACE  ( 1)
 
 !*       4.2   JG NGMCOS ENTRIES
 
@@ -112,11 +103,13 @@
         NGMCOS  (NGSJGPNT,NGSQQPNT) = NJSPACE  ( 1)
         NGMCOS  (NGSJGPNT,NGSPSPNT) = NJSPACE  ( 1)
       ENDIF
+      IF (LSPO3) THEN
+        NGMCOS  (NGSJGPNT,NGSO3PNT) = NJSPACE  ( 3)
+      ELSE
+        NGMCOS  (NGSJGPNT,NGSO3PNT) = NJSPACE  ( 1)
+      ENDIF
       NGMCOS  (NGSJGPNT,NGSUUPNT) = NJSPACE  ( 1)
       NGMCOS  (NGSJGPNT,NGSVVPNT) = NJSPACE  ( 1)
-      NGMCOS  (NGSJGPNT,NGSX1PNT) = NJSPACE  ( 1)
-      NGMCOS  (NGSJGPNT,NGSX2PNT) = NJSPACE  ( 1)
-      NGMCOS  (NGSJGPNT,NGSX3PNT) = NJSPACE  ( 1)
 
 !*       4.3   JO NGMCOS ENTRIES
 
@@ -124,12 +117,10 @@
       NGMCOS  (NGSJOPNT,NGSDVPNT) = NJSPACE  ( 1)
       NGMCOS  (NGSJOPNT,NGSTTPNT) = NJSPACE  ( 2)
       NGMCOS  (NGSJOPNT,NGSQQPNT) = NJSPACE  ( 2)
+      NGMCOS  (NGSJOPNT,NGSO3PNT) = NJSPACE  ( 1)
       NGMCOS  (NGSJOPNT,NGSPSPNT) = NJSPACE  ( 2)
       NGMCOS  (NGSJOPNT,NGSUUPNT) = NJSPACE  ( 2)
       NGMCOS  (NGSJOPNT,NGSVVPNT) = NJSPACE  ( 2)
-      NGMCOS  (NGSJOPNT,NGSX1PNT) = NJSPACE  ( 1)
-      NGMCOS  (NGSJOPNT,NGSX2PNT) = NJSPACE  ( 1)
-      NGMCOS  (NGSJOPNT,NGSX3PNT) = NJSPACE  ( 1)
 
 !     ------------------------------------------------------------------
 

@@ -1,6 +1,7 @@
       MODULE QACTDO
 
       IMPLICIT NONE
+      SAVE
 
 !--------------------------------------------------------------------
 !  CD QACTDO : Contient les variables logiques controlant le choix

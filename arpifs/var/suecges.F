@@ -4,11 +4,11 @@
       USE YOMDIM   , ONLY : NFLEV    ,NSPEC2
       USE YOMCT0   , ONLY : NCONF    ,LELAM
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMJG    , ONLY : LFGNMI
+      USE YOMJG    , ONLY : LJBENER  ,LFGNMI
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
       USE YOMSP    , ONLY : SP7VOR   ,SP7DIV   ,SP7T     ,SP7Q     ,
-     &            SP7W     ,SP7S     ,SP7SPD   ,SP7SVD   ,SP7SV    ,
-     &            SP7SP    ,SPOR     ,SP7OR
+     &            SP7O3    ,SP7W     ,SP7S     ,SP7SPD   ,SP7SVD   ,
+     &            SP7SV    ,SP7SP    ,SPOR     ,SP7OR
       USE YOMVFP   , ONLY : LARCHFP
       USE YOMGEM   , ONLY : NBDYSZ
       USE YOMNMIA  , ONLY : NITNMI
@@ -87,7 +87,9 @@
 !        M. Hamrud  :  95-12-15 - Removed call to SUFLFCE
 !        M. Fisher  :  96-04-17 - Moved lots of code into SUINFCE
 !        J.N.Thepaut :  96-11-12 - Read SP7OR and fill SPOR afterwards.
+!        E. Holm    :  97-11-28 - Call to SUSPEC changed (incl. ozone) 
 !        L. Dragulanescu :  97 MAY - ALADIN 3DVAR
+!        R. El Khatib : 98-04-02 - Cleanup ALADIN 3DVAR
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -100,8 +102,6 @@
 #include "sugridf.h"
       END INTERFACE
 
-      REAL :: ZSP7UB(1:NFLEV), ZSP7VB(1:NFLEV)
-
 !     ------------------------------------------------------------------
       NSTEP=-999
       NSPLI=-999
@@ -111,12 +111,7 @@
 
 !*    1.1   Read in the first guess
 
-      LLSPOR=.FALSE.
-      IF(LELAM) THEN
-        LLFIRST=.TRUE.
-      ELSE
-        LLFIRST=.FALSE.
-      ENDIF
+      LLFIRST=.TRUE.
       IF(NCONF.EQ.131 .AND. .NOT.LARCHFP) THEN
         CALL SWAP73
         CALL UPSPEC
@@ -128,9 +123,9 @@
         CALL SWAP73
       ELSE
         LLINOR=.TRUE.
-        CALL SUSPEC(LLFIRST,2,SP7VOR,SP7DIV,SP7T,SP7Q,SP7W,SP7S,
-     &              SP7SV,SP7SP,SP7OR,SP7SPD,SP7SVD,ZSP7UB,ZSP7VB,
-     &              LLINOR,LLSPOR)
+        CALL SUSPEC(LLFIRST,2,SP7VOR,SP7DIV,SP7T,SP7Q,SP7O3,SP7W,
+     &              SP7S,SP7SPD,SP7SVD,SP7SV,SP7SP,SP7OR,SP7UB,
+     &              SP7VB,LLINOR,LLSPOR)
 
 !*    1.2   Ensure spor to be correct.
 
@@ -175,19 +170,12 @@
 
       CALL SUGRIDF(LLFIRST,1,SPOR,LLINOR,LLSPOR)
 
-      IF (LELAM) THEN
-        DO JLEV = 1, NFLEV
-          SP7UB(JLEV) = ZSP7UB(JLEV)
-          SP7VB(JLEV) = ZSP7VB(JLEV)
-        ENDDO
-      ENDIF
-
 !     ------------------------------------------------------------------
 
 !*    3.    Initialize Forecast error variances.
 !           ------------------------------------
 
-      IF (.NOT.LELAM) THEN
+      IF (.NOT.LJBENER.AND..NOT.LELAM) THEN
         CALL SUINFCE (ZFIELD)
       ENDIF
 

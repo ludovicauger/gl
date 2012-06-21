@@ -46,6 +46,7 @@
 !         Modified by R. EL Khatib : 94-03-08 comdeck PTRSPOR
 !         Modified by L. Isaksen   : 95-06-06  Reordering of spectral arrays
 !         Modified : 95-12-22 M.Hamrud    Change of XREV,XPDS layout
+!        98-03-17: R. EL KHATIB : SPREORD
 
 
       USE YOMLUN   , ONLY : NULOUT
@@ -126,7 +127,7 @@
 !     Return to grid point
 !     First reorder from control variable form to model state form
 
-      CALL SPREORD(1,XRNM,ZRNM)
+      CALL SPREORD(1,XRNM,ZRNM,.TRUE.)
        
       CALL SPEREESM(1,1,ZRNM,XREV,.FALSE.)
       INDIK=0

@@ -77,22 +77,7 @@
 !*       1.    PREAMBLE (MESSAGE PASSING VERSION)
 !              ----------------------------------
 
-        IPCT=1
-
-!*       2.   ADD/SUB GRID-POINT DATA
-
-        DMPACKET_LOOP: DO JKGLO=1,NGPTOT,NPROMA
-          IBL=(JKGLO-1)/NPROMA+1
-          IST=1
-          IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-          CALL SC2RDG(NPROMA,IPCT,KGP,KIOIN,NDGSA,PBIN,KLENBUF,
-     &                KSTABUF(IPCT)+(JKGLO-1)*KGP,LDIOIN,IST,IEND,
-     &                KPCKFGP,KEXPBGP,ZGP)
-          CALL SC2WRG(NPROMA,IPCT,KGP,KIOOUT,NDGSA,PBOUT,KLENBUF,
-     &                KSTABUF(IPCT)+(JKGLO-1)*KGP,LDIOOUT,IST,IEND,
-     &                KPCKFGP,KEXPBGP,ZGP)
-
-        ENDDO DMPACKET_LOOP
+        PBOUT(:)=PBIN(:)
 
       ELSE
 
@@ -130,11 +115,11 @@
             IST  = NCIST(ISTROW)
             IEND = NCIEND(IENDROW)
             CALL SC2RDG(NPROMA,IPCT,KGP,KIOIN,NDGSA,PBIN,KLENBUF,
-     &                  KSTABUF(IPCT),LDIOIN,IST,IEND,KPCKFGP,KEXPBGP,
-     &                  ZGP)
+     &                  KSTABUF(IPCT),1,LDIOIN,IST,IEND,KPCKFGP,
+     &                  KEXPBGP,ZGP)
             CALL SC2WRG(NPROMA,IPCT,KGP,KIOOUT,NDGSA,PBOUT,KLENBUF,
-     &                  KSTABUF(IPCT),LDIOOUT,IST,IEND,KPCKFGP,KEXPBGP,
-     &                  ZGP)
+     &                  KSTABUF(IPCT),1,LDIOOUT,IST,IEND,KPCKFGP,
+     &                  KEXPBGP,ZGP)
           ENDIF
 
         ENDDO SMPACKET_LOOP

@@ -2,9 +2,9 @@
 
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMTIM   , ONLY : RSTART   ,RTIMEF
+      USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
       USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LCRAYPVP ,
-     &            LOPDIS   ,LOBS
+     &            LOPDIS   ,LOBS     ,LMESSP
       USE YOMCT3   , ONLY : NSTEP
       USE YOMECTAB , ONLY : NTSLOTNO
       USE YOMCUN   , ONLY : CMAFILES
@@ -63,9 +63,15 @@
 !        M.Hamrud    : 95-10-30 New form for CDCONF
 !        F. Bouttier : 95-12-28 Clean calls to OBSV using config string
 !        M.Hamrud    : 97-02-24 Use OBSVTL instead of OBSV
+!        D.Dent      : 97-10-02 Replace SECOND by USER_CLOCK 
 !     --------------------------------------------------- 
 #endif
       IMPLICIT LOGICAL(L)
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
       CHARACTER*9 CDCONF
 !   1 : configuration of IOPACK      write the trajectory
 !   2 : configuration of LTINV      inverse Legendre transform
@@ -85,26 +91,29 @@
 !*       0.    VARIOUS INITIALIZATIONS
 !              -----------------------
 
-      ZCT=SECOND()-RSTART
-      ZWT=TIMEF()/1000. -RTIMEF
+      CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
+      ZCT=ZCT-RSTART
+      ZVT=ZVT-RVSTART
+      ZWT=ZWT-RTIMEF
       RSTART=RSTART+ZCT
+      RVSTART=RVSTART+ZVT
       RTIMEF=RTIMEF+ZWT
       IF(NCONF/100.NE.3)THEN
         ZJUM=10.**(INT(LOG10(REAL(MAX(NSTOP-NSTART,1))))+1)
         IJUM=NINT(MAX(ZJUM/100.,1.))
         IF(NSTEP-NSTART.LE.10.OR.MOD(NSTEP,IJUM).EQ.0)THEN
           IF(LCRAYPVP) THEN
-            WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOTL '',A9,3F8.3)')
-     &       NSTEP,CDCONF,ZCT,ZWT,ZCT/ZWT
+            WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOTL '',A9,4F8.3)')
+     &       NSTEP,CDCONF,ZVT,ZCT,ZWT,ZCT/ZWT
           ELSE
-            WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOTL '',A9,2F8.3)')
-     &       NSTEP,CDCONF,ZCT,ZWT
+            WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOTL '',A9,3F8.3)')
+     &       NSTEP,CDCONF,ZVT,ZCT,ZWT
           ENDIF
         ENDIF
       ENDIF
 
       IF (LOPDIS) THEN
-        CALL OPDIS(CDCONF,'STEPOTL',ZCT,ZWT,RSTART,RTIMEF)
+        CALL OPDIS(CDCONF,'STEPOTL ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
       ENDIF
 !     ------------------------------------------------------------------
 
@@ -141,11 +150,13 @@
 !*       4.    JO COMPUTATION
 !              --------------
 
-      IF (LOBS.AND.(CDCONF(6:6).EQ.'V')) THEN
+      IF (LOBS.AND.(CDCONF(6:6).EQ.'V'.AND..NOT.LMESSP)) THEN
 !       Decide on whether to do direct or TL Jo computations
         IF(NCONF.EQ.131)THEN
           IF(LOBSTL)THEN
-            CALL OBSVTL
+            IF(.NOT.LMESSP) THEN
+              CALL OBSVTL
+            ENDIF
           ELSE
             CALL OBSV('DI')
           ENDIF

@@ -4,11 +4,12 @@
 
 !     Purpose.
 !     --------
-!           Build up global spectral cost function arrays
+!           Build up global spectral cost function arrays.
+!           This is done in a reproducible manner.
 
 !**   Interface.
 !     ----------
-!        *CALL* *GATHERCOST1(PJBCOST,PJCCOST,PFJBCOSTG,PFJCCOSTG)
+!        *CALL* *GATHERCOST1(KDIM,PJBCOST,PJCCOST,PFJBCOSTG,PFJCCOSTG)
 
 !        Explicit arguments :
 !        --------------------
@@ -28,6 +29,7 @@
 
 !     Externals.
 !     ----------
+!        MPE_SEND, MPE_RECV  -  Communication interface
 
 !     Reference.
 !     ----------
@@ -52,8 +54,8 @@
       USE YOMTAG   , ONLY : MTAGCOST
 
       IMPLICIT LOGICAL(L)
-      REAL PJBCOST(:,:)
-      REAL PJCCOST(:,:)
-      REAL PFJBCOSTG(KDIM,0:NSMAX)
-      REAL PFJCCOSTG(KDIM,0:NSMAX)
+      REAL,INTENT(IN)  :: PJBCOST(:,:)
+      REAL,INTENT(IN)  :: PJCCOST(:,:)
+      REAL,INTENT(OUT) :: PFJBCOSTG(KDIM,0:NSMAX)
+      REAL,INTENT(OUT) :: PFJCCOSTG(KDIM,0:NSMAX)
       END SUBROUTINE GATHERCOST1

@@ -16,15 +16,16 @@
       USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NQUAD    ,N3DINI   ,
      &            LRPOLE   ,LNHDYN   ,LELAM    ,LMESSP   ,LBLEND
       USE YOMCT1   , ONLY : LRFILAF
+      USE YOMCT3   , ONLY : NSTEP
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-      USE YOMGC    , ONLY : GM
       USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
      &            CFNBS    ,CFNFGI   ,CFNANI
-      USE YOMDYN   , ONLY : SITLAF   ,SIDPHI   ,NLOSP
+      USE YOMDYN   , ONLY : SITLAF   ,SIDPHI   ,NLOSP    ,TSTEP
       USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
+      USE YOMINI   , ONLY : LBIAS
       USE YEMLAP   , ONLY : NESM0
       USE YEMOP    , ONLY : CEFNLSH
-      USE YEMSP    , ONLY : SPUB     ,SPVB
+      USE YEMDYN   , ONLY : TEFRCL
 
 #ifdef DOC
 
@@ -112,6 +113,13 @@
 !        Modified 96-02-01 A. Horanyi, reorganization of spectral arrays
 !                                      for ALADIN
 !                 96-12-10 G. Radnoti, spectral blendong for ALADIN 
+!                 97-11-04 A. Horanyi ALADIN data assimilation (putting the
+!                             modifications of L. Dragulanescu and M. Siroka)
+!        Modified 97-12-12 J.N. Thepaut : do not overwrite the frame of the guess
+!                                         with the one from FULLPOS files.
+!        Modified 98-01-12 P.Le Moigne : test of consistency of the date.
+!        98-03-17: R. EL KHATIB : SPREORD
+!        98-04-01: R. EL KHATIB : EUVGEOVD
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)

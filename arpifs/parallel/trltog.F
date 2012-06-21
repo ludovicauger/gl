@@ -2,7 +2,9 @@
      &                  KFIELD,KFLEN)
 
 !**** *trltog * - transposition of grid point data from latitudinal
-!                 to column structure
+!                 to column structure. This takes place between inverse
+!                 FFT and grid point calculations. 
+!                 TRLTOG is the inverse of TRGTOL
 
 !     Purpose.
 !     --------
@@ -10,10 +12,18 @@
 
 !**   Interface.
 !     ----------
-!        *call* *trltog
+!        *call* *trltog(...)
 
 !        Explicit arguments :
 !        --------------------
+!           PGLAT    -  Latitudinal data ready for direct FFT (input)
+!           PGCOL    -  Blocked grid point data    (output)
+!           KLATFLDS -  Latitude range for Fourier data   (input)
+!           KCOLFLDS -  Number of grid point fields  (input)
+!           KBUFLEN  -  Length of communication buffer (input)  
+!           KVAR     -  Number of field types to be transposed   (input)
+!           KFIELD   -  Field range for each field type   (input)
+!           KFLEN    -  dimension     (input)
 
 !        Implicit arguments :
 !        --------------------
@@ -39,6 +49,7 @@
 !     ------------------------------------------------------------------
 
 
+
       USE YOMDIM   , ONLY : NDGLL    ,NDGENL   ,NPROMA   ,NPROMAG  ,
      &            NGPBLKS
       USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB
@@ -46,17 +57,23 @@
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETA   ,MYSETB   ,
      &            NLAGB    ,NPTRLS   ,MYSENDB  ,MYRECVB  ,MYSENDSETB,
      &            MYRECVSETB,NSTA     ,NONL     ,NGPSET   ,NFRSTLAT ,
-     &            LSNDS    ,LRCVS    ,LSNDN    ,LRCVN    ,NPTRFLOFF
+     &            LSNDS    ,LRCVS    ,LSNDN    ,LRCVN    ,NPTRFLOFF ,
+     &            LSPLIT
       USE YOMTAG   , ONLY : MTAGLG
       USE YOMMPI   , ONLY : MREALT
       USE YOMMPAUX , ONLY : TIMCOM
       USE YOMSC2   , ONLY : NSTABUF
 
       IMPLICIT LOGICAL (L)
-      REAL PGLAT(NPROMAG,KLATFLDS)
-      REAL PGCOL(NPROMA,KCOLFLDS,NGPBLKS)
-      INTEGER KFIELD(2,KFLEN,NPROCB)
-      INTEGER KVAR(NPROCB)
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
+      REAL,INTENT(IN)     :: PGLAT(NPROMAG,KLATFLDS)
+      REAL,INTENT(OUT)    :: PGCOL(NPROMA,KCOLFLDS,NGPBLKS)
+      INTEGER,INTENT(IN)  :: KLATFLDS,KCOLFLDS,KBUFLEN,KFLEN
+      INTEGER,INTENT(IN)  :: KFIELD(2,KFLEN,NPROCB), KVAR(NPROCB)
 
       REAL ZBUF(NGPTOT)
       REAL ZCOMBUF(KBUFLEN)
@@ -74,7 +91,7 @@
 
 !     send data to neighbouring sets
 !     ------------------------------
-      ZCLOCK = USER_CLOCK()
+      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
       IF( LSNDS )THEN
         ITAG1=MTAGLG+1
         DO JROCB=1,NPROCB
@@ -116,7 +133,8 @@
           ENDIF
         ENDDO
       ENDIF
-      TIMCOM(4) = TIMCOM(4) + USER_CLOCK() - ZCLOCK
+      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK2)
+      TIMCOM(4) = TIMCOM(4) + ZCLOCK2 - ZCLOCK
 
 !     Transpose data used on local processor
 !     --------------------------------------
@@ -150,7 +168,7 @@
 
 !     receive data from neighbouring sets
 !     -----------------------------------
-      ZCLOCK = USER_CLOCK()
+      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
       IF( LRCVS )THEN
         ITAG1=MTAGLG+2
         DO J=1,NPROCB
@@ -299,14 +317,15 @@
 ! Perform barrier synchronisation to guarantee all processors have
 ! completed communication
 
-      IF( NPROC.GT.1 )THEN
+      IF( NPROC.GT.1.AND.(LSPLIT.OR.NPROCB.GT.1))THEN
         CALL MPE_BARRIER(IERR)
         IF( IERR.NE.0 )THEN
           CALL ABOR1('TRLTOG: ERROR IN MPE_BARRIER')
         ENDIF
       ENDIF
 
-      TIMCOM(4) = TIMCOM(4) + USER_CLOCK() - ZCLOCK
+      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK2)
+      TIMCOM(4) = TIMCOM(4) + ZCLOCK2 - ZCLOCK
 
       RETURN
       END SUBROUTINE TRLTOG

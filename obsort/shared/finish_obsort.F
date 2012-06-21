@@ -5,7 +5,7 @@
 
 
       USE YOMPARALLEL, ONLY : MYPROC
-      USE YOMSTDIN , ONLY : NULOUT
+      USE YOMSTDIN , ONLY : NULOUT, use_newcmaio
 
       implicit none
 
@@ -22,6 +22,7 @@
 #include "freemem_obsort.h"
       END INTERFACE
 
+      integer iret
       integer t1, t2, iusrcl
       common/yom_obsort_timer/ t1, t2
       external iusrcl
@@ -33,6 +34,10 @@ c**   Print a sort of banner
 
       write(klog_io,'(//,10x,a,//)') '*** FINISH_OBSORT ***'
 
+      kerror_code = 0
+
+      if (use_newcmaio) call cma_wrapup(iret)
+
 c-----------------------------------------------------------------------
 
       if (LD_parallel_proc) then
@@ -40,7 +45,7 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c**   Wait until all processors have reached this place
 
-            call mpe_barrier(kerror_code)
+            call mpe_barrier(iret)
 
          endif
       endif
@@ -80,7 +85,7 @@ c**   Flush to the logfile BEFORE calling mpe_end()
 c-----------------------------------------------------------------------
 c*    End parallel processing
 
-         CALL mpe_end(kerror_code)
+         CALL mpe_end(iret)
 
       endif
 

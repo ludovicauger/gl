@@ -50,12 +50,15 @@
 !        L.Isaksen   96-05-05  Adapted for Message Passing
 !        M. Fisher   01:08:96 - Normalize vorticity and divergence with
 !                               vorticity errors rather than wind errors
+!        E. Holm     97-10-28  Ozone included
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
+      USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   ,LSPO3
+      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
+     &            SPO3     ,SPSP
       USE YOMJG    , ONLY : LNOQ     ,LSTABAL  ,NFCEMVO  ,NFCEMZ   ,
-     &            NFCEMQ   ,NFCEMTU  ,NFCEMD   ,FCEMN    ,FCEMNPU
+     &            NFCEMQ   ,NFCEMTU  ,NFCEMD   ,FCEMN    ,FCEMNPU  ,
+     &            NFCEMO3
 
       IMPLICIT LOGICAL (L)
 
@@ -74,6 +77,9 @@
             SPT(  JLV,JFE) = SPT(  JLV,JFE)/FCEMN(JLV,NFCEMTU)
             IF (LDTOUQ .AND. .NOT.LNOQ) THEN
               SPQ(  JLV,JFE) = SPQ(  JLV,JFE)/FCEMN(JLV,NFCEMQ)
+            ENDIF
+            IF (LSPO3) THEN
+              SPO3( JLV,JFE) = SPO3( JLV,JFE)/FCEMN(JLV,NFCEMO3)
             ENDIF
           ENDDO
         ENDDO

@@ -3,6 +3,7 @@
       USE PARDIM
 
       IMPLICIT NONE
+      SAVE
 
 
       REAL VVP00 

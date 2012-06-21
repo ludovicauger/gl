@@ -1,12 +1,12 @@
       SUBROUTINE MPOBSEQAD(
      &   KPROMB,KPROMBMP,
-     &   PSLU    ,PSLV    ,PSLT    ,PSLQ    ,
-     &   PSLCLW  ,PSLCC   ,
+     &   PSLU    ,PSLV    ,PSLT    ,PSLQ    ,PSLO3 ,
+     &   PSLCLW  ,PSLCIW  ,PSLCC   ,
      &   PSLSP   ,
      &   PSLDL   ,PSLDM   ,
      &   PSLTS   ,PSLWS   ,PSLSN   ,PSLZ0   ,PSLWL ,
-     &   PSLUMP  ,PSLVMP  ,PSLTMP  ,PSLQMP  ,
-     &   PSLCLWMP,PSLCCMP ,
+     &   PSLUMP  ,PSLVMP  ,PSLTMP  ,PSLQMP  ,PSLO3MP,
+     &   PSLCLWMP,PSLCIWMP,PSLCCMP ,
      &   PSLSPMP ,
      &   PSLDLMP ,PSLDMMP ,
      &   PSLTSMP ,PSLWSMP ,PSLSNMP ,PSLZ0MP ,PSLWLMP)
@@ -35,8 +35,9 @@
 
 !     Modifications :
 !     -------------
-!       95-12-08 M.Hamrud Original
-!     96-12-01 M.Hamrud 4-D var
+!     95-12-08 M.Hamrud    : Original
+!     96-12-01 M.Hamrud    : 4-D var
+!     97-11-17 E.Andersson : Introduce CIW and O3, Flexible GOM-arrays.
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG
@@ -51,15 +52,21 @@
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
       USE YOMMPI   , ONLY : MREALT
       USE YOMTAG   , ONLY : MTAGOBSEQAD
+      USE YOMMVO   , ONLY :
+     &            LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,LGOMO3   ,
+     &            LGOMCLW  ,LGOMCIW  ,LGOMCC   ,
+     &            LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,LGSMO3   ,
+     &            LGSMCLW  ,LGSMCIW  ,LGSMCC
 
       IMPLICIT LOGICAL(L)
-
 
       REAL, INTENT(IN) :: PSLUMP  (KPROMBMP,NFLEVG)
       REAL, INTENT(IN) :: PSLVMP  (KPROMBMP,NFLEVG)
       REAL, INTENT(IN) :: PSLTMP  (KPROMBMP,NFLEVG)
       REAL, INTENT(IN) :: PSLQMP  (KPROMBMP,NFLEVG)
+      REAL, INTENT(IN) :: PSLO3MP (KPROMBMP,NFLEVG)
       REAL, INTENT(IN) :: PSLCLWMP(KPROMBMP,NFLEVG)
+      REAL, INTENT(IN) :: PSLCIWMP(KPROMBMP,NFLEVG)
       REAL, INTENT(IN) :: PSLCCMP (KPROMBMP,NFLEVG)
       REAL, INTENT(IN) :: PSLSPMP (KPROMBMP)
       REAL, INTENT(IN) :: PSLTSMP (KPROMBMP)
@@ -74,7 +81,9 @@
       REAL, INTENT(OUT) :: PSLV    (KPROMB,NFLEVG)
       REAL, INTENT(OUT) :: PSLT    (KPROMB,NFLEVG)
       REAL, INTENT(OUT) :: PSLQ    (KPROMB,NFLEVG)
+      REAL, INTENT(OUT) :: PSLO3   (KPROMB,NFLEVG)
       REAL, INTENT(OUT) :: PSLCLW  (KPROMB,NFLEVG)
+      REAL, INTENT(OUT) :: PSLCIW  (KPROMB,NFLEVG)
       REAL, INTENT(OUT) :: PSLCC   (KPROMB,NFLEVG)
       REAL, INTENT(OUT) :: PSLSP   (KPROMB)
       REAL, INTENT(OUT) :: PSLTS   (KPROMB)
@@ -100,8 +109,10 @@
       PSLV    (:,:) = 0.0
       PSLT    (:,:) = 0.0
       PSLQ    (:,:) = 0.0
+      PSLO3   (:,:) = 0.0
       PSLSP   (:)   = 0.0
       PSLCLW  (:,:) = 0.0
+      PSLCIW  (:,:) = 0.0
       PSLCC   (:,:) = 0.0
       PSLTS   (:)   = 0.0
       PSLWS   (:)   = 0.0
@@ -110,6 +121,42 @@
       PSLWL   (:)   = 0.0
       PSLDL   (:)   = 0.0
       PSLDM   (:)   = 0.0
+
+                  IOU  =0
+                  IOV  =IOU
+      IF(LGOMU)   IOV  =IOU+1
+                  IOT  =IOV
+      IF(LGOMV)   IOT  =IOV+1
+                  IOQ  =IOT
+      IF(LGOMT)   IOQ  =IOT+1
+                  IOO3 =IOQ
+      IF(LGOMQ)   IOO3 =IOQ+1
+                  IOCLW=IOO3
+      IF(LGOMO3)  IOCLW=IOO3+1
+                  IOCIW=IOCLW
+      IF(LGOMCLW) IOCIW=IOCLW+1
+                  IOCC =IOCIW
+      IF(LGOMCIW) IOCC =IOCIW+1
+                  ION  =IOCC
+      IF(LGOMCC)  ION  =IOCC+1
+
+                  ISU  =0
+                  ISV  =ISU
+      IF(LGSMU)   ISV  =ISU+1
+                  IST  =ISV
+      IF(LGSMV)   IST  =ISV+1
+                  ISQ  =IST
+      IF(LGSMT)   ISQ  =IST+1
+                  ISO3 =ISQ
+      IF(LGSMQ)   ISO3 =ISQ+1
+                  ISCLW=ISO3
+      IF(LGSMO3)  ISCLW=ISO3+1
+                  ISCIW=ISCLW
+      IF(LGSMCLW) ISCIW=ISCLW+1
+                  ISCC =ISCIW
+      IF(LGSMCIW) ISCC =ISCIW+1
+                  ISN  =ISCC
+      IF(LGSMCC)  ISN  =ISCC+1
 
 !    ----------------------------------------------------------------------
 !*       1.  EXCHANGE OBS.EQ. WITH OTHER PROCESSORS.
@@ -136,15 +183,18 @@
      &          ITYP.EQ.NTEMP  .OR. ITYP.EQ.NPILOT .OR.
      &          ITYP.EQ.NPAOB  ) THEN
 !            Copy model variables for conventional obs operators
-              DO JLEV=1,NFLEVG
-                ZBUFS(IBP+0*NFLEVG+JLEV) = PSLUMP  (IOBS,JLEV)
-                ZBUFS(IBP+1*NFLEVG+JLEV) = PSLVMP  (IOBS,JLEV)
-                ZBUFS(IBP+2*NFLEVG+JLEV) = PSLTMP  (IOBS,JLEV)
-                ZBUFS(IBP+3*NFLEVG+JLEV) = PSLQMP  (IOBS,JLEV)
-                ZBUFS(IBP+4*NFLEVG+JLEV) = PSLCLWMP(IOBS,JLEV)
-                ZBUFS(IBP+5*NFLEVG+JLEV) = PSLCCMP (IOBS,JLEV)
+!OCL NOVREC
+              DO J=1,NFLEVG
+                IF(LGOMU)   ZBUFS(IBP+IOU*NFLEVG+J)   = PSLUMP  (IOBS,J)
+                IF(LGOMV)   ZBUFS(IBP+IOV*NFLEVG+J)   = PSLVMP  (IOBS,J)
+                IF(LGOMT)   ZBUFS(IBP+IOT*NFLEVG+J)   = PSLTMP  (IOBS,J)
+                IF(LGOMQ)   ZBUFS(IBP+IOQ*NFLEVG+J)   = PSLQMP  (IOBS,J)
+                IF(LGOMO3)  ZBUFS(IBP+IOO3*NFLEVG+J)  = PSLO3MP (IOBS,J)
+                IF(LGOMCLW) ZBUFS(IBP+IOCLW*NFLEVG+J) = PSLCLWMP(IOBS,J)
+                IF(LGOMCIW) ZBUFS(IBP+IOCIW*NFLEVG+J) = PSLCIWMP(IOBS,J)
+                IF(LGOMCC)  ZBUFS(IBP+IOCC*NFLEVG+J)  = PSLCCMP (IOBS,J)
               ENDDO
-              IBP = IBP+6*NFLEVG
+              IBP = IBP+ION*NFLEVG
               ZBUFS(IBP+1) = PSLSPMP(IOBS)
               ZBUFS(IBP+2) = PSLTSMP(IOBS)
               ZBUFS(IBP+3) = PSLWSMP(IOBS)
@@ -155,13 +205,18 @@
 
             ELSEIF (ITYP.EQ.NSATEM) THEN
 !            Copy model variables for SATEM/TOVS obs operators
-              DO JLEV=1,NFLEVG
-                ZBUFS(IBP+0*NFLEVG+JLEV) = PSLTMP  (IOBS,JLEV)
-                ZBUFS(IBP+1*NFLEVG+JLEV) = PSLQMP  (IOBS,JLEV)
-                ZBUFS(IBP+2*NFLEVG+JLEV) = PSLCLWMP(IOBS,JLEV)
-                ZBUFS(IBP+3*NFLEVG+JLEV) = PSLCCMP (IOBS,JLEV)
+!OCL NOVREC
+              DO J=1,NFLEVG
+                IF(LGSMU)   ZBUFS(IBP+ISU*NFLEVG+J)   = PSLUMP  (IOBS,J)
+                IF(LGSMV)   ZBUFS(IBP+ISV*NFLEVG+J)   = PSLVMP  (IOBS,J)
+                IF(LGSMT)   ZBUFS(IBP+IST*NFLEVG+J)   = PSLTMP  (IOBS,J)
+                IF(LGSMQ)   ZBUFS(IBP+ISQ*NFLEVG+J)   = PSLQMP  (IOBS,J)
+                IF(LGSMO3)  ZBUFS(IBP+ISO3*NFLEVG+J)  = PSLO3MP (IOBS,J)
+                IF(LGSMCLW) ZBUFS(IBP+ISCLW*NFLEVG+J) = PSLCLWMP(IOBS,J)
+                IF(LGSMCIW) ZBUFS(IBP+ISCIW*NFLEVG+J) = PSLCIWMP(IOBS,J)
+                IF(LGSMCC)  ZBUFS(IBP+ISCC*NFLEVG+J)  = PSLCCMP (IOBS,J)
               ENDDO
-              IBP = IBP+4*NFLEVG
+              IBP = IBP+ISN*NFLEVG
               ZBUFS(IBP+1) = PSLUMP (IOBS,NFLEVG)
               ZBUFS(IBP+2) = PSLVMP (IOBS,NFLEVG)
               ZBUFS(IBP+3) = PSLSPMP(IOBS)
@@ -180,7 +235,8 @@
               ZBUFS(IBP+4) = PSLQMP (IOBS,NFLEVG)
               ZBUFS(IBP+5) = PSLSPMP(IOBS)
               ZBUFS(IBP+6) = PSLTSMP(IOBS)
-              IBP = IBP+6
+              ZBUFS(IBP+7) = PSLZ0MP(IOBS)
+              IBP = IBP+7
             ELSE
               CALL ABOR1('MPOBSEQAD:UNKNOWN OBS TYPE')
             ENDIF
@@ -227,15 +283,17 @@
      &          ITYP.EQ.NTEMP  .OR. ITYP.EQ.NPILOT .OR.
      &          ITYP.EQ.NPAOB  ) THEN
 !            Copy model variables for conventional obs operators
-              DO JLEV=1,NFLEVG
-                PSLU  (IOBS,JLEV) = ZBUFR(IBP+0*NFLEVG+JLEV)
-                PSLV  (IOBS,JLEV) = ZBUFR(IBP+1*NFLEVG+JLEV)
-                PSLT  (IOBS,JLEV) = ZBUFR(IBP+2*NFLEVG+JLEV)
-                PSLQ  (IOBS,JLEV) = ZBUFR(IBP+3*NFLEVG+JLEV)
-                PSLCLW(IOBS,JLEV) = ZBUFR(IBP+4*NFLEVG+JLEV)
-                PSLCC (IOBS,JLEV) = ZBUFR(IBP+5*NFLEVG+JLEV)
+              DO J=1,NFLEVG
+                IF(LGOMU)   PSLU  (IOBS,J)=ZBUFR(IBP+IOU*NFLEVG+J)
+                IF(LGOMV)   PSLV  (IOBS,J)=ZBUFR(IBP+IOV*NFLEVG+J)
+                IF(LGOMT)   PSLT  (IOBS,J)=ZBUFR(IBP+IOT*NFLEVG+J)
+                IF(LGOMQ)   PSLQ  (IOBS,J)=ZBUFR(IBP+IOQ*NFLEVG+J)
+                IF(LGOMO3)  PSLO3 (IOBS,J)=ZBUFR(IBP+IOO3*NFLEVG+J)
+                IF(LGOMCLW) PSLCLW(IOBS,J)=ZBUFR(IBP+IOCLW*NFLEVG+J)
+                IF(LGOMCIW) PSLCIW(IOBS,J)=ZBUFR(IBP+IOCIW*NFLEVG+J)
+                IF(LGOMCC)  PSLCC (IOBS,J)=ZBUFR(IBP+IOCC*NFLEVG+J)
               ENDDO
-              IBP = IBP+6*NFLEVG
+              IBP = IBP+ION*NFLEVG
               PSLSP(IOBS) = ZBUFR(IBP+1)
               PSLTS(IOBS) = ZBUFR(IBP+2)
               PSLWS(IOBS) = ZBUFR(IBP+3)
@@ -246,13 +304,17 @@
 
             ELSEIF (ITYP.EQ.NSATEM) THEN
 !            Copy model variables for SATEM/TOVS obs operators
-              DO JLEV=1,NFLEVG
-                PSLT  (IOBS,JLEV) = ZBUFR(IBP+0*NFLEVG+JLEV)
-                PSLQ  (IOBS,JLEV) = ZBUFR(IBP+1*NFLEVG+JLEV)
-                PSLCLW(IOBS,JLEV) = ZBUFR(IBP+2*NFLEVG+JLEV)
-                PSLCC (IOBS,JLEV) = ZBUFR(IBP+3*NFLEVG+JLEV)
+              DO J=1,NFLEVG
+                IF(LGSMU)   PSLU  (IOBS,J)=ZBUFR(IBP+ISU*NFLEVG+J)
+                IF(LGSMV)   PSLV  (IOBS,J)=ZBUFR(IBP+ISV*NFLEVG+J)
+                IF(LGSMT)   PSLT  (IOBS,J)=ZBUFR(IBP+IST*NFLEVG+J)
+                IF(LGSMQ)   PSLQ  (IOBS,J)=ZBUFR(IBP+ISQ*NFLEVG+J)
+                IF(LGSMO3)  PSLO3 (IOBS,J)=ZBUFR(IBP+ISO3*NFLEVG+J)
+                IF(LGSMCLW) PSLCLW(IOBS,J)=ZBUFR(IBP+ISCLW*NFLEVG+J)
+                IF(LGSMCIW) PSLCIW(IOBS,J)=ZBUFR(IBP+ISCIW*NFLEVG+J)
+                IF(LGSMCC)  PSLCC (IOBS,J)=ZBUFR(IBP+ISCC*NFLEVG+J)
               ENDDO
-              IBP = IBP+4*NFLEVG
+              IBP = IBP+ISN*NFLEVG
               PSLU (IOBS,NFLEVG) = ZBUFR(IBP+1)
               PSLV (IOBS,NFLEVG) = ZBUFR(IBP+2)
               PSLSP(IOBS)        = ZBUFR(IBP+3)
@@ -271,7 +333,8 @@
               PSLQ (IOBS,NFLEVG) = ZBUFR(IBP+4)
               PSLSP(IOBS)        = ZBUFR(IBP+5)
               PSLTS(IOBS)        = ZBUFR(IBP+6)
-              IBP = IBP+6
+              PSLZ0(IOBS)        = ZBUFR(IBP+7)
+              IBP = IBP+7
             ELSE
               WRITE(NULERR,'(A,3I8)') ' MPOBSEQAD:UNKNOWN OBS TYPE',
      &                                JOBS,IOBS,ITYP
@@ -299,13 +362,15 @@
       DO JOBS=1,NOBSSENDAD(MYPROC,ITS)
         IOBSL = NGLOBKEYAD(IOFFR+JOBS)
         IOBS  = NLOCSENDAD(IOFFS+JOBS)
-        DO JLEV=1,NFLEVG
-          PSLU  (IOBSL,JLEV) = PSLUMP  (IOBS,JLEV) 
-          PSLV  (IOBSL,JLEV) = PSLVMP  (IOBS,JLEV) 
-          PSLT  (IOBSL,JLEV) = PSLTMP  (IOBS,JLEV) 
-          PSLQ  (IOBSL,JLEV) = PSLQMP  (IOBS,JLEV) 
-          PSLCLW(IOBSL,JLEV) = PSLCLWMP(IOBS,JLEV) 
-          PSLCC (IOBSL,JLEV) = PSLCCMP (IOBS,JLEV) 
+        DO J=1,NFLEVG
+          IF(LGOMU  .OR.LGSMU  ) PSLU  (IOBSL,J) = PSLUMP  (IOBS,J)
+          IF(LGOMV  .OR.LGSMV  ) PSLV  (IOBSL,J) = PSLVMP  (IOBS,J)
+          IF(LGOMT  .OR.LGSMT  ) PSLT  (IOBSL,J) = PSLTMP  (IOBS,J)
+          IF(LGOMQ  .OR.LGSMQ  ) PSLQ  (IOBSL,J) = PSLQMP  (IOBS,J)
+          IF(LGOMO3 .OR.LGSMO3 ) PSLO3 (IOBSL,J) = PSLO3MP (IOBS,J)
+          IF(LGOMCLW.OR.LGSMCLW) PSLCLW(IOBSL,J) = PSLCLWMP(IOBS,J)
+          IF(LGOMCIW.OR.LGSMCIW) PSLCIW(IOBSL,J) = PSLCIWMP(IOBS,J)
+          IF(LGOMCC .OR.LGSMCC ) PSLCC (IOBSL,J) = PSLCCMP (IOBS,J)
         ENDDO
         PSLSP(IOBSL) = PSLSPMP(IOBS)
         PSLTS(IOBSL) = PSLTSMP(IOBS)
@@ -318,7 +383,3 @@
 !    -------------------------------------------------------------------
       RETURN
       END SUBROUTINE MPOBSEQAD
-
-
-
-

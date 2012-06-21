@@ -240,6 +240,11 @@
         ICMBLN = INTREA(ROBSAR(IADO+NCMBLN))
         INDOBS = INTREA(ROBSAR(IADO+NCMOTP))
         INBWAG = INTREA(ROBSAR(IADO+NCMNLV))
+        DO JW = 1 , INBWAG
+          IADW  = IADO + ICMHLN + (JW-1)*ICMBLN
+          INOWT = INOWT + 1
+          ROBSAR(IADW+NCMESQN) = REAINT(INOWT)
+        ENDDO
 
 ! Retrait des obs appartenant au halo dans le cas distribue
 ! sur plusieurs processeurs.
@@ -258,11 +263,6 @@
         ENDIF
         IMAPOMM = MAPOMM(JO)
         ROBSAR(IADO+NCMONM) = 1000000*IMAPOMM + JO
-        DO JW = 1 , INBWAG
-          IADW  = IADO + ICMHLN + (JW-1)*ICMBLN
-          INOWT = INOWT + 1
-          ROBSAR(IADW+NCMESQN) = REAINT(INOWT)
-        ENDDO
       ENDDO
 
       NMXWAG = INOWT

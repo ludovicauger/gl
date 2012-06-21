@@ -40,7 +40,7 @@
 !     ------------------------------------------------------------------
       IMPLICIT LOGICAL (L)
 
-      INTEGER KMYSENDA(KPROCA), KMYRECVA(KPROCA)
+      INTEGER KMYSENDA(KPROCA-1), KMYRECVA(KPROCA-1)
 
 !*       1.  Set up communication structure for recursive transposition
 !            ----------------------------------------------------------

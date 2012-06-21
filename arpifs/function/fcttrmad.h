@@ -1,71 +1,79 @@
-C*
-C     ------------------------------------------------------------------
+!*
+!     ------------------------------------------------------------------
 #ifdef DOC
-C
-C     AVIS AUX GENS DE LA PHYSIQUE :
-C     WARNING TO PHYSICS PEOPLE    :
-C     CA COMMENCE A URGER D' AVOIR L'ADJOINT DE LA PHYSIQUE  !
-C     THE ADJOINT OF PHYSICS STARTS TO BE DESPERATELY NEEDED !
-C     JE VEUX BIEN EN FAIRE UN CHOUIA MAIS C'EST BIEN POUR
-C     VOUS FAIRE PLAISIR.
-C     I ACCEPT TO CODE A SMALL CHOUIA BUT IT IS REALLY TO
-C     PLEASE YOU
-C
-C     CE CHOUIA FAIT EFFECTIVEMENT PLAISIR!
-C     I ENJOYED REALLY THIS CHOUIA!
-C     ------------------------------------------------------------------
+
+!     AVIS AUX GENS DE LA PHYSIQUE :
+!     WARNING TO PHYSICS PEOPLE    :
+!     CA COMMENCE A URGER D' AVOIR L'ADJOINT DE LA PHYSIQUE  !
+!     THE ADJOINT OF PHYSICS STARTS TO BE DESPERATELY NEEDED !
+!     JE VEUX BIEN EN FAIRE UN CHOUIA MAIS C'EST BIEN POUR
+!     VOUS FAIRE PLAISIR.
+!     I ACCEPT TO CODE A SMALL CHOUIA BUT IT IS REALLY TO
+!     PLEASE YOU
+
+!     CE CHOUIA FAIT EFFECTIVEMENT PLAISIR!
+!     I ENJOYED REALLY THIS CHOUIA!
+!     ------------------------------------------------------------------
 #endif
-C     FUNCTION FOR COMPUTATION OF Es (adjoint)
-C         INPUT : PTARG = TEMPERATURE
-C                 PDELARG = 0 for water
-C                           1 for ice(snow)
-      FOEWAD(PTARG,PTARG5,PDELARG ) = FOEW( PTARG5,PDELARG) *
-     S      ( ( RBETW+PDELARG*RBETD ) / PTARG5**2
-     S       -( RGAMW+PDELARG*RGAMD ) /PTARG5) * PTARG
-C
-C
-C     FUNCTION FOR SATURATED SPECIFIC HUMIDITY (adjoint)
-C        INPUT : PESPFAR = FOEW DIVIDED BY PRESSURE
-C              : PESPFAR5 = TRAJECTORY FOR THE SAME
-      FOQSAD(PESPFAR,PESPFAR5) = MERGE((1.+RETV)/
-     S                                 (1.+RETV*(1.-PESPFAR5))**2
-     S                                ,1.
-     S                                ,(1.-PESPFAR5).GT.0)
-     S                         * PESPFAR
-C
-C
-C     FUNCTION FOR COMPUTATION OF LATENT HEAT (adjoint)
-C        INPUT : PTARG = TEMPERATURE
-C                PDELARG = 0 if it is for water
-C                          1 if it is for ice (snow)
-      FOLHAD( PTARG,PDELARG ) =  RV * (
-     *   - ( RGAMW+PDELARG*RGAMD ) * PTARG )
-C
-C
-C     FUNCTION FOR COMPUTATION OF DERIVATION OF NATURAL LOGARITH
-C     OF Es (adjoint)
-C        INPUT : PTARG = TEMPERATURE
-C                PDELARG = 0 if it is for water
-C                          1 if it is for ice(snow)
-      FODLEWAD( PTARG,PTARG5,PDELARG ) =
-     S       ((RGAMW+PDELARG*RGAMD)*PTARG5
-     S     - 2*(RBETW+PDELARG*RBETD))*PTARG
-     S     / (PTARG5**3)
-C
-C     FUNCTION FOR DERIVATION OF SATURATED SPECIFIC HUMIDITY(adjoint)
-C        INPUT : PQSFARG = FOQS
-C                PESPFAR = FOEW DIVIDED BY PRESSURE
-C                PDLEFAR = FODLEW.
-      FODQSAD1(PQSFARG,PQSFARG5,PESPFAR5,PDLEFAR5)=
-     S     (1.-2*PQSFARG5)*PDLEFAR5*PQSFARG
-     S     /(1.-PESPFAR5)
-C
-      FODQSAD2(PQSFARG5,PESPFAR,PESPFAR5,PDLEFAR5)=
-     S     (PQSFARG5-PQSFARG5**2)*PDLEFAR5*PESPFAR
-     S     /((1.-PESPFAR5)**2)
-C
+!     FUNCTION FOR COMPUTATION OF Es (adjoint)
+!         INPUT : PTARA = TEMPERATURE
+!                 PDELARA = 0 for water
+!                           1 for ice(snow)
+      REAL FOEWAD
+      REAL PTARA,PTARG5,PDELARA 
+      FOEWAD(PTARA,PTARG5,PDELARA ) = FOEW( PTARG5,PDELARA) *
+     &      ( ( RBETW+PDELARA*RBETD ) / PTARG5**2
+     &       -( RGAMW+PDELARA*RGAMD ) /PTARG5) * PTARA
+
+
+!     FUNCTION FOR SATURATED SPECIFIC HUMIDITY (adjoint)
+!        INPUT : PESPFAA = FOEW DIVIDED BY PRESSURE
+!              : PESPFAR5 = TRAJECTORY FOR THE SAME
+      REAL FOQSAD
+      REAL PESPFAA,PESPFAR5
+      FOQSAD(PESPFAA,PESPFAR5) = MERGE((1.+RETV)/
+     &                                 (1.+RETV*(1.-PESPFAR5))**2
+     &                                ,1.
+     &                                ,(1.-PESPFAR5).GT.0)
+     &                         * PESPFAA
+
+
+!     FUNCTION FOR COMPUTATION OF LATENT HEAT (adjoint)
+!        INPUT : PTARA = TEMPERATURE
+!                PDELARA = 0 if it is for water
+!                          1 if it is for ice (snow)
+      REAL FOLHAD 
+      FOLHAD( PTARA,PDELARA ) =  RV * (
+     &   - ( RGAMW+PDELARA*RGAMD ) * PTARA )
+
+
+!     FUNCTION FOR COMPUTATION OF DERIVATION OF NATURAL LOGARITH
+!     OF Es (adjoint)
+!        INPUT : PTARA = TEMPERATURE
+!                PDELARA = 0 if it is for water
+!                          1 if it is for ice(snow)
+      REAL FODLEWAD
+      FODLEWAD( PTARA,PTARG5,PDELARA ) =
+     &       ((RGAMW+PDELARA*RGAMD)*PTARG5
+     &     - 2*(RBETW+PDELARA*RBETD))*PTARA
+     &     / (PTARG5**3)
+
+!     FUNCTION FOR DERIVATION OF SATURATED SPECIFIC HUMIDITY(adjoint)
+!        INPUT : PQSFARA = FOQS
+!                PESPFAA = FOEW DIVIDED BY PRESSURE
+!                PDLEFAR = FODLEW.
+      REAL FODQSAD1,FODQSAD2,FODQSAD3
+      REAL PQSFARA,PQSFARG5,PDLEFAR5
+      FODQSAD1(PQSFARA,PQSFARG5,PESPFAR5,PDLEFAR5)=
+     &     (1.-2*PQSFARG5)*PDLEFAR5*PQSFARA
+     &     /(1.-PESPFAR5)
+
+      FODQSAD2(PQSFARG5,PESPFAA,PESPFAR5,PDLEFAR5)=
+     &     (PQSFARG5-PQSFARG5**2)*PDLEFAR5*PESPFAA
+     &     /((1.-PESPFAR5)**2)
+
       FODQSAD3(PQSFARG5,PESPFAR5,PDLEFAR,PDLEFAR5)=
-     S     (PQSFARG5-PQSFARG5**2)*PDLEFAR
-     S     /(1.-PESPFAR5)
-C   ------------------------------------------------------------------
+     &     (PQSFARG5-PQSFARG5**2)*PDLEFAR
+     &     /(1.-PESPFAR5)
+!   ------------------------------------------------------------------
 

@@ -33,18 +33,21 @@
 !        Mike Fisher   97-02-21   Simplified Kalman Filter
 !     ------------------------------------------------------------------
 
-      USE YOMJG    , ONLY : LSUBFG   ,LMVCHV   ,LSTABAL  ,BFACT1   ,
-     &            BFACT2
+      USE YOMJG    , ONLY : LSUBFG   ,LMVCHV   ,LSTABAL  ,LJBENER  ,
+     &            RAMENER  ,BFACT1   ,BFACT2
       USE YOMSP    , ONLY : SPVOR    ,SPDIV
       USE YOMLAP   , ONLY : NASM0
       USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NSPEC2
-      USE YOMCVA   , ONLY : NVADIM   ,SCALPSQRT
-      USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,SKFPRJ   ,SKFMAT
-      USE YOMLUN   , ONLY : NULOUT
+      USE YOMCVA   , ONLY : NVADIM
+      USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,SKFROT   ,SKFMAT
+      USE YOMCAIN  , ONLY : CAIN     ,CAININ
+      USE YOM_DISTRIBUTED_VECTORS
+      USE YOM_LCZTOIFS
 
       IMPLICIT LOGICAL(L)
       REAL ZZP(NFLSUR,NSPEC2)
-      REAL, ALLOCATABLE :: ZPROJC(:),ZUPROJ(:),ZVAZX(:)
+      TYPE(distributed_vector) :: ZVAZX,ZCHI
+      REAL, ALLOCATABLE :: ZWORK1(:),ZWORK2(:)
 !     ------------------------------------------------------------------
 
 !     1.    Convert X into X+Xb : add first-guess
@@ -55,23 +58,25 @@
 !     2.    P to (T,ps) and balance transforms
 !           ----------------------------------
 
-      IF (.NOT.LSTABAL) THEN
+      IF (.NOT.(LJBENER.OR.(RAMENER.GE.0))) THEN
+        IF (.NOT.LSTABAL) THEN
 
 !         2.2  P to (T,ps) transform
 
-        CALL CVARU2IAD
+          CALL CVARU2IAD
 
 !         2.1 Weight gravity and Rossby components by EPSBAL in (T,ps) space
 
-        IF (LMVCHV) CALL MLTEPSINAD
+          IF (LMVCHV) CALL MLTEPSINAD
 
-      ELSE
+        ELSE
 
 !         Integrated statistical balance option :
 !         Infer balanced part of (T,ps) and divergence from vorticity
-        CALL BALVERTAD(ZZP)
-        CALL BALSTATAD(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,
+          CALL BALVERTAD(ZZP)
+          CALL BALSTATAD(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,
      &                 BFACT1,BFACT2)
+        ENDIF
       ENDIF
 
 !     3.    Square root of correlation operator
@@ -84,51 +89,65 @@
 !           ------------------------
 
       IF (LSKF) THEN
-        ALLOCATE(ZVAZX(NVADIM))
-        ALLOCATE(ZPROJC(NSKFVECS))
-        ALLOCATE(ZUPROJ(NSKFVECS))
+        CALL ALLOCATE_VECTOR (ZVAZX,NVADIM)
+        CALL ALLOCATE_VECTOR (ZCHI ,NVADIM)
+        ALLOCATE(ZWORK1(NSKFVECS))
+        ALLOCATE(ZWORK2(NSKFVECS))
 
-!*     Project onto the unstable subspace
+        CALL CAININ (ZCHI)
+        CALL LCZTOIFS (2,ZCHI,ZVAZX)
 
-        CALL CAININ (NVADIM,ZVAZX)
-        ZVAZX(:) = ZVAZX(:)*SCALPSQRT(:)
-
-        DO JVEC=1,NSKFVECS
-          ZPROJC(JVEC) = DOT_PRODUCT(SKFPRJ(:,JVEC),ZVAZX(:))
+        DO JJ=1,NSKFVECS
+          ZPS =  DOT_PRODUCT (ZVAZX,SKFROT(JJ))
+          ISTART = MAX(JJ, ZVAZX%local_start)
+          IEND   = ZVAZX%local_end
+          ZVAZX%local(ISTART:IEND) = ZVAZX%local(ISTART:IEND)
+     &                              -ZPS*SKFROT(JJ)%local(ISTART:IEND)
         ENDDO
 
-!*      Calculate the correction (back substitution)
-
-        ZUPROJ(:) = ZPROJC(:)
-
-        INFO=0
-        CALL F07UEF ('U','N','N',NSKFVECS,1,SKFMAT(:),ZUPROJ(:),
-     &               NSKFVECS,INFO)
-
-        IF (INFO.NE.0) THEN
-          WRITE (NULOUT,*) 'Error: Backsubstitution failed in CVAR2IN'
-          CALL ABOR1 ('Backsubstitution failed in CVAR2IN')
-        ENDIF
-
-        ZUPROJ(:) = ZUPROJ(:) - ZPROJC(:)
-
-!*      Project back
-
-        DO JVEC=1,NSKFVECS
-          ZVAZX(:) = ZVAZX(:) + ZUPROJ(JVEC)*SKFPRJ(:,JVEC)
+        ZWORK1(:) = DVSECTION (ZVAZX,1,NSKFVECS)
+        DO JJ=1,NSKFVECS
+          ZWORK2(:) = DVSECTION (SKFMAT(JJ),1,NSKFVECS)
+          ZWORK1(JJ) = ZWORK1(JJ)
+     &       -DOT_PRODUCT (SKFMAT(JJ),ZVAZX)
+     &       +DOT_PRODUCT (ZWORK2(1:NSKFVECS),ZWORK1(1:NSKFVECS))
+          IF (JJ.GE.ZVAZX%local_start .AND. JJ.LE.ZVAZX%local_end)
+     &      ZVAZX%local(JJ) = ZWORK1(JJ)
         ENDDO
 
-        WHERE (SCALPSQRT(:).NE.0.)
-        ZVAZX(:) = ZVAZX(:)/SCALPSQRT(:)
-      ELSEWHERE
-        ZVAZX(:) = 0.
-        ENDWHERE
+        ISTART = MAX(NSKFVECS+1, ZCHI%local_start)
+        IEND   = ZCHI%local_end
+        ZCHI%local(ISTART:IEND) = ZVAZX%local(ISTART:IEND)
 
-        CALL CAIN (NVADIM,ZVAZX)
+        DO JI=1,NSKFVECS
+          IF (JI.GE.ZVAZX%local_start .AND. JI.LE.ZVAZX%local_end)
+     &      ZVAZX%local(JI) = ZVAZX%local(JI)/SKFMAT(JI)%local(JI)
+          ZWORK1(JI:JI) = DVSECTION (ZVAZX,JI,JI)
+          DO JJ=JI+1,NSKFVECS
+            ZWORK2(JI:JI) = DVSECTION (SKFMAT(JJ),JI,JI)
+            IF (JJ.GE.ZVAZX%local_start .AND. JJ.LE.ZVAZX%local_end)
+     &        ZVAZX%local(JJ) = ZVAZX%local(JJ)
+     &                         -ZWORK1(JI)*ZWORK2(JI)
+          ENDDO
+          IF (JI.GE.ZVAZX%local_start .AND. JI.LE.ZVAZX%local_end)
+     &      ZCHI%local(JI) = ZVAZX%local(JI)
+        ENDDO
 
-        DEALLOCATE (ZVAZX)
-        DEALLOCATE (ZPROJC)
-        DEALLOCATE (ZUPROJ)
+        DO JJ=NSKFVECS,1,-1
+          ZPS =  DOT_PRODUCT (ZCHI,SKFROT(JJ))
+          ISTART = MAX(JJ, ZVAZX%local_start)
+          IEND   = ZVAZX%local_end
+          ZCHI%local(ISTART:IEND) = ZCHI%local(ISTART:IEND)
+     &                             -ZPS*SKFROT(JJ)%local(ISTART:IEND)
+        ENDDO
+
+        CALL LCZTOIFS (1,ZCHI,ZVAZX)
+        CALL CAIN     (ZVAZX)
+
+        CALL DEALLOCATE_VECTOR (ZVAZX)
+        CALL DEALLOCATE_VECTOR (ZCHI )
+        DEALLOCATE(ZWORK1)
+        DEALLOCATE(ZWORK2)
       ENDIF
 
       RETURN

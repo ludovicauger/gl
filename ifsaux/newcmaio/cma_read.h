@@ -1,0 +1,131 @@
+#if TYPE_ID == real_8
+#include "pcma_extern.h"
+#endif
+
+FORTRAN_CALL void 
+FUNC_NAME(const integer4 *unit,
+	  DATA_TYPE       pbuf[],
+	  const integer4 *kbufsize,
+	  integer4       *retcode)
+{
+  int rc = 0;
+  int index = IOINDEX(*unit);
+  int bin = IOBIN(*unit);
+
+  if (iostuff_debug) 
+    fprintf(stderr,"%s(%d,w=%d) ", FUNC_STR, *unit, *kbufsize);
+
+  if (index >= 0 && index < MAXCMAIO) {
+    IOcma *pcmaio = &cmaio[index];
+
+    if (pcmaio->io.is_inuse) {
+      if (!pcmaio->io.read_only) {
+	/* Error : File was open for write only */
+	rc = -3;
+	goto finish;
+      }
+
+      if (bin >= 0 && bin < pcmaio->io.numbins) {
+	IObin *pbin = &pcmaio->io.bin[bin];
+	FILE *fp = pbin->fp;
+	int bufsize = *kbufsize;
+
+	/* fread() */
+	if (iostuff_stat) IOtimes(NULL);
+#if TYPE_ID == real_8
+	if (pcmaio->io.scheme == internal) {
+	  if (bufsize == 1 && pcmaio->chunk == 0) {
+	    /* A regularly used special case where only 
+	       the report length is requested */
+	    int method, chunk, msgbytes;
+
+	    rc = upcma_hdr(fp, 
+			   pcmaio->hdr, 1,
+			   &method, &chunk, &msgbytes);
+
+	    if (rc == HDRLEN) {
+	      pcmaio->io.packmethod = method;
+	      pcmaio->chunk = chunk;
+	      pbuf[0] = chunk;
+	      rc = 1;
+	    }
+	  }
+	  else if (pcmaio->chunk > 0) {
+	    int bytes_in, bytes_out;
+	    int chunk = pcmaio->chunk;
+	    real8 *tmpbuf = NULL;
+
+	    ALLOC(tmpbuf, chunk);
+	    rc = upcma(fp, NULL,
+		       tmpbuf, chunk,
+		       pcmaio->hdr,
+		       &bytes_in, &bytes_out);
+	    if (rc >= 0) {
+	      rc = MIN(chunk - 1, bufsize);
+	      IOrcopy(pbuf, &tmpbuf[1], rc);
+	    }
+    	    FREE(tmpbuf);
+
+	    pcmaio->chunk = 0;
+	  }
+	  else {
+	    int bytes_in, bytes_out;
+	    rc = upcma(fp, NULL,
+		       pbuf, bufsize,
+		       NULL,
+		       &bytes_in, &bytes_out);
+	    if (rc >= 0) {
+	      rc = bytes_out/sizeof(DATA_TYPE);
+	    }
+	  }
+	}
+	else {
+	  rc = fread(pbuf, sizeof(DATA_TYPE), bufsize, fp);
+	}
+#else
+	rc = fread(pbuf, sizeof(DATA_TYPE), bufsize, fp);
+#endif
+	if (iostuff_stat) IOtimes(&pbin->stat.t);
+	
+	if (iostuff_debug) fprintf(stderr," : fread(%d:%s)",rc,DATA_STR);
+	
+	if (rc == 0 && feof(fp)) {
+	  /* EOF */
+	  rc = -1;
+	  goto finish;
+	}
+
+	if (rc < 0 || ferror(fp)) {
+	  /* Error while reading data */
+	  rc = -6;
+	  goto finish;
+	}
+
+	pbin->filepos += rc * sizeof(DATA_TYPE);      
+	
+	if (iostuff_stat) {
+	  pbin->stat.bytes += rc * sizeof(DATA_TYPE);
+	  pbin->stat.num_trans++;
+	}
+      }
+      else {
+	/* Error : Attempt to use an invalid bin */
+	rc = -5;
+      }
+    }
+    else {
+      /* Error : File was not in use */
+      rc = -4;
+    }
+  }
+  else {
+    /* Error : Invalid internal file unit  */
+    rc = -2;
+  }
+
+ finish:
+
+  if (iostuff_debug) fprintf(stderr," : rc=%d\n",rc);
+
+  *retcode = rc;
+}

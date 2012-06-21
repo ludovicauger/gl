@@ -1,6 +1,7 @@
       MODULE YOMTAG
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*    Tag identifiers used in message passing communication
@@ -54,6 +55,14 @@
       INTEGER MTAGGETM 
       INTEGER MTAGGETV 
       INTEGER MTAGOZON 
-      INTEGER MTAGREADVEC 
+      INTEGER MTAGREADVEC
+      INTEGER MTAGERC
+      INTEGER MTAGROB
+      INTEGER MT_DISTRIBUTED_VECTOR
+      INTEGER MTAGLCZ
+      INTEGER MTAGGOM
+      INTEGER MTAGFREQ
+      INTEGER MTAGEIGMD
+      INTEGER MTAGKE
 
       END MODULE YOMTAG

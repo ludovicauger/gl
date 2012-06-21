@@ -125,7 +125,8 @@
       USE COMBUFR  , ONLY : NMXBOT   ,NMXBST   ,NMXGIBUL ,NMXGRBUL ,
      &            NMXBR    ,NPBFLI   ,NPSUP    ,NPSEC0   ,NPSEC1   ,
      &            NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,
-     &            NPVALS   ,NPCVALS  ,NBUFRED  ,LBOPRPRO ,LIBUFMER
+     &            NPVALS   ,NPCVALS  ,NBUFRED  ,NPBUFRE  ,LBOPRPRO ,
+     &            LIBUFMER
       USE YOMGLP   , ONLY : NO6HTSL  ,NOBFPTS
       USE COMSUP   , ONLY : NSP006
       USE COMSEC0  , ONLY : NS0003
@@ -135,10 +136,12 @@
      &            EPSMAC
       USE PARDIA   , ONLY : JPMXSRLL
       USE COMDIA   , ONLY : NBURAN1  ,NBURAN2  ,NSKIPBR
-      USE YOMCIOD  , ONLY : CLUNIT   ,CBUGRE
+      USE YOMCIOD  , ONLY : CBUGRE
       USE YOMIOD   , ONLY : NOUT     ,NBUGRE   ,NIORQTYP ,NFILETYP
+      USE COMRUN   , ONLY : LMPP
 
 #include "implic.h"
+      CHARACTER*14 CLUNIT
       CHARACTER*(*)
      & CDRUN
 
@@ -237,7 +240,8 @@
      & ,KCMREPR (NMXOCT ,NMXOTP ) , KCMREPL (NMXOCT ,NMXOTP )
 
 !    1,IFLPOS  (JPVALS         ) , ISBPOS  (JPVALS         )
-     & ,IFLPOS  (NPVALS         ) , ISBPOS  (NPVALS         )
+      INTEGER
+     & IFLPOS  (NPVALS         ) , ISBPOS  (NPVALS         )
 
      & ,KOGLOCMA(NMXGICML       )
 
@@ -306,19 +310,19 @@
 
 !*          1.4         STARTING CMA REPORTS SQ. NO.
 
-#ifdef PARAL
-      if (knum_seqno_list .ge. KREPSQN+1) then
-        WRITE(NOUT,'('' CMA SEQ. NO. TO START FROM:'',I10,A,I10)') 
-     &   k_seqno_list(KREPSQN+1),
-     &   ' ,SEQ. NO. FROM A LIST AT INDEX =',
-     &   KREPSQN+1
+      if (LMPP) then
+         if (knum_seqno_list .ge. KREPSQN+1) then
+            WRITE(NOUT,'('' CMA SEQ. NO. TO START FROM:'',I10,A,I10)') 
+     &           k_seqno_list(KREPSQN+1),
+     &           ' ,SEQ. NO. FROM A LIST AT INDEX =',
+     &           KREPSQN+1
+         else
+            WRITE(NOUT,'('' CMA SEQ. NO. LIST IS EMPTY:'')')
+         endif
       else
-        WRITE(NOUT,'('' CMA SEQ. NO. LIST IS EMPTY:'')')
+         WRITE(NOUT,'('' CMA SEQ. NO. TO START FROM:'',I10)') 
+     &        KREPSQN+1
       endif
-#else
-      WRITE(NOUT,'('' CMA SEQ. NO. TO START FROM:'',I10)') 
-     &     KREPSQN+1
-#endif
 !*
 !-----------------------------------------------------------------------
 
@@ -443,16 +447,20 @@
 
 !*          2.4.1       CHECK BUFR EDITION
 
-      IF(KSEC0(NS0003).NE.NBUFRED)            THEN
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE SCANBUFR'')')
-        WRITE(NOUT,'('' NOT EXPECTED BUFR EDITION'')')
-        WRITE(NOUT,'('' EXPECTED BUFR EDITION:'',I10)') NBUFRED
-        WRITE(NOUT,'('' FOUND BUFR EDITION   :'',I10)') KSEC0(NS0003)
-        CALL ENDRUN
-      ENDIF
+      DO JBE = 1 , NPBUFRE
+        IF(KSEC0(NS0003).EQ.NBUFRED(JBE))            THEN
+          GO TO 250
+        ENDIF
+      ENDDO
+
+      WRITE(NOUT,'(''0ERROR IN SUBROUTINE SCANBUFR'')')
+      WRITE(NOUT,'('' NOT EXPECTED BUFR EDITION'')')
+      WRITE(NOUT,'('' FOUND BUFR EDITION   :'',I10)') KSEC0(NS0003)
+      CALL ENDRUN
 
 !*          2.5         GET BUFR OBS./CODE TYPE
 
+ 250  CONTINUE
       IBOTYP = KSEC1   (NS1006)
       IBSTYP = KSEC1   (NS1007)
       CALL BUOCTMAP(NOUT,
@@ -566,8 +574,7 @@
      &     INEXTBMI,INOREPS,IREP,
      &     KBUPROR,KBUREPE,KBUREPR,
      &     KCMPROR,KCMREPE,KCMREPR,KCMREPL,KREPSQN,
-     &     k_seqno_list, knum_seqno_list,
-     &     KNOSOLUT,
+     &     k_seqno_list, knum_seqno_list, KNOSOLUT,
      &     KMXCMARL,
      &     ISUPA,ISEC0A,ISEC1A,ISEC2A,ISEC3A,ISEC4A,IKEYA, 
      &     ISUP ,ISEC0 ,ISEC1 ,ISEC2 ,ISEC3 ,ISEC4 ,IKEY , 
@@ -591,8 +598,7 @@
      &     INEXTBMI,INOREPS,IREP,
      &     KBUPROR,KBUREPE,KBUREPR,
      &     KCMPROR,KCMREPE,KCMREPR,KCMREPL,KREPSQN,
-     &     k_seqno_list, knum_seqno_list,
-     &     KNOSOLUT,
+     &     k_seqno_list, knum_seqno_list, KNOSOLUT,
      &     KMXCMARL,
      &     KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY, 
      &     ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY, 

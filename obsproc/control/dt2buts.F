@@ -42,8 +42,7 @@
 !        1.             FIND OUT BUFR TIME SLOT                               
 !                       -----------------------                               
 
- 1    
-     &  CONTINUE                                                                  
+ 1    CONTINUE
 
 !*          1.0         KEEP SOME PARAMETERS
 
@@ -91,7 +90,7 @@
 !        2.             RETURN
 !                       ------
 
- 2    
-     &  CONTINUE                                                                  
+ 2    CONTINUE
+
       RETURN
       END SUBROUTINE DT2BUTS

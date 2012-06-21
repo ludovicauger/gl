@@ -67,7 +67,7 @@
       USE YOMBOCTP , ONLY : NBOTLSUR ,NBOTSSUR ,NBSSSTD1 ,NBOTUPAS ,
      &            NBUSSTPI ,NBUSSTPS ,NBUSSTWP ,NBUSSTTS ,NBUSSTTD ,
      &            NBUSSTTM ,NBUSSTTE ,NBOTSATS ,NBSSTHT1 ,NBSSTHT2 ,
-     &            NBOTAIRE ,NBOTSATO ,NBOTERS1 ,NBOTPAOB
+     &            NBSSTHT3 ,NBOTAIRE ,NBOTSATO ,NBOTERS1 ,NBOTPAOB
       USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,
      &            R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,
      &            RTICE    ,RMDI     ,RUPMLIM  ,RDWMLIM  ,EPSMAC
@@ -249,10 +249,29 @@
       IF(KBOBTYP.EQ.NBOTLSUR)                      THEN  
         IF(ISTID .NE.NMDI.AND.
      &   ISTWBL.NE.NMDI     )                      THEN
-          IBL    = NINT(PVALUES(ISTWBL,KN))
-          IST    = NINT(PVALUES(ISTID ,KN))
-          KSTID  = IBL*1000 + IST
-          WRITE(CDSTID,'(3X,I5.5)') KSTID
+!
+          IBL=NMDI
+          IF(.NOT.(PVALUES(ISTWBL,KN).GE.RDWMLIM.AND.
+     &     PVALUES(ISTWBL,KN).LE.RUPMLIM     )) THEN
+            IBL    = NINT(PVALUES(ISTWBL,KN))
+          ENDIF
+!
+          IST=NMDI
+          IF(.NOT.(PVALUES(ISTID ,KN).GE.RDWMLIM.AND.
+     &     PVALUES(ISTID ,KN).LE.RUPMLIM     )) THEN
+            IST    = NINT(PVALUES(ISTID ,KN))
+          ENDIF
+!
+          IF(IBL.NE.NMDI.AND.IST.NE.NMDI)   THEN
+             KSTID  = IBL*1000 + IST
+             WRITE(CDSTID,'(3X,I5.5)') KSTID
+          ELSE
+             WRITE(NOUT,'(''0WARNING IN GETREPP'')')
+             WRITE(NOUT,'('' BUFR LAND SURFACE OBS. HAS'',
+     &                    '' MISSING STATION ID'')')
+             WRITE(NOUT,'('' LAT.= '',F10.2)') PLAT
+             WRITE(NOUT,'('' LON.= '',F10.2)') PLON
+          ENDIF
         ELSE
           WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETREPP'')')
           WRITE(NOUT,'('' STATION ID POSITION NOT DEFINED'',
@@ -273,6 +292,12 @@
      &       PVALUES(ISTID,KN).LE.RUPMLIM     )) THEN
               KSTID=NINT(PVALUES(ISTID,KN))
               WRITE(CDSTID,'(3X,I5.5)') KSTID
+            ELSE
+               WRITE(NOUT,'(''0WARNING IN GETREPP'')')
+               WRITE(NOUT,'('' BUFR DRIBU HAS'',
+     &                      '' MISSING STATION ID'')')
+               WRITE(NOUT,'('' LAT.= '',F10.2)') PLAT
+               WRITE(NOUT,'('' LON.= '',F10.2)') PLON
             ENDIF
           ENDIF
 
@@ -280,23 +305,29 @@
 
         ELSE  
           IF(ISTID.NE.NMDI)                            THEN
-            ICHAR=NINT(PVALUES(ISTID,KN))
-            ILEN=MOD(ICHAR,1000)
-            IPOS=ICHAR/1000
-
-!              IBL=INDEX(CDVALS(IPOS)(1:ILEN),' ')
-            IBL=INDEX(CDVALS(ISTID,KN)(1:ILEN),' ')
-            IF(IBL.GT.1.AND.IBL.LE.8) THEN
-              CLBLANK= '        '
-              ILN1   = 9-IBL
-              ILN2   = IBL-1
-!                 CDSTID = CLBLANK(1:ILN1) // CDVALS(IPOS)(1:ILN2)
-              CDSTID = CLBLANK(1:ILN1) // CDVALS(ISTID,KN)(1:ILN2)
-              KSTID  = 0
+            IF(.NOT.(PVALUES(ISTID ,KN).GE.RDWMLIM.AND.
+     &       PVALUES(ISTID ,KN).LE.RUPMLIM     )) THEN
+              ICHAR=NINT(PVALUES(ISTID,KN))
+              ILEN=MOD(ICHAR,1000)
+              IPOS=ICHAR/1000
+!
+              IBL=INDEX(CDVALS(ISTID,KN)(1:ILEN),' ')
+              IF(IBL.GT.1.AND.IBL.LE.8) THEN
+                CLBLANK= '        '
+                ILN1   = 9-IBL
+                ILN2   = IBL-1
+                CDSTID = CLBLANK(1:ILN1) // CDVALS(ISTID,KN)(1:ILN2)
+                KSTID  = 0
+              ELSE
+                CDSTID = CDVALS(ISTID,KN)(1:8)
+                KSTID  = 0
+              ENDIF
             ELSE
-!                 CDSTID = CDVALS(IPOS)(1:8)
-              CDSTID = CDVALS(ISTID,KN)(1:8)
-              KSTID  = 0
+               WRITE(NOUT,'(''0WARNING IN GETREPP'')')
+               WRITE(NOUT,'('' BUFR SHIP HAS'',
+     &                      '' MISSING STATION ID'')')
+               WRITE(NOUT,'('' LAT.= '',F10.2)') PLAT
+               WRITE(NOUT,'('' LON.= '',F10.2)') PLON
             ENDIF
           ENDIF
         ENDIF
@@ -311,10 +342,28 @@
         IF(KBCDTYP.EQ.NBUSSTPI)                  THEN  
           IF(ISTID .NE.NMDI.AND.
      &     ISTWBL.NE.NMDI     )                      THEN
-            IBL    = NINT(PVALUES(ISTWBL,KN))
-            IST    = NINT(PVALUES(ISTID ,KN))
-            KSTID  = IBL*1000 + IST
-            WRITE(CDSTID,'(3X,I5.5)') KSTID
+            IBL=NMDI
+            IF(.NOT.(PVALUES(ISTWBL,KN).GE.RDWMLIM.AND.
+     &       PVALUES(ISTWBL,KN).LE.RUPMLIM     )) THEN
+              IBL    = NINT(PVALUES(ISTWBL,KN))
+            ENDIF
+!
+            IST=NMDI
+            IF(.NOT.(PVALUES(ISTID ,KN).GE.RDWMLIM.AND.
+     &       PVALUES(ISTID ,KN).LE.RUPMLIM     )) THEN
+              IST    = NINT(PVALUES(ISTID ,KN))
+            ENDIF
+!
+            IF(IBL.NE.NMDI.AND.IST.NE.NMDI)   THEN
+              KSTID  = IBL*1000 + IST
+              WRITE(CDSTID,'(3X,I5.5)') KSTID
+            ELSE
+               WRITE(NOUT,'(''0WARNING IN GETREPP'')')
+               WRITE(NOUT,'('' BUFR LAND PILOT HAS'',
+     &                      '' MISSING STATION ID'')')
+               WRITE(NOUT,'('' LAT.= '',F10.2)') PLAT
+               WRITE(NOUT,'('' LON.= '',F10.2)') PLON
+            ENDIF
           ELSE
             WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETREPP'')')
             WRITE(NOUT,'('' STATION ID POSITION NOT DEFINED'',
@@ -326,23 +375,29 @@
 
         ELSEIF(KBCDTYP.EQ.NBUSSTPS)             THEN  
           IF(ISTID.NE.NMDI)                            THEN
-            ICHAR=NINT(PVALUES(ISTID,KN))
-            ILEN =MOD(ICHAR,1000)
-            IPOS =ICHAR/1000
+            IF(.NOT.(PVALUES(ISTID ,KN).GE.RDWMLIM.AND.
+     &       PVALUES(ISTID ,KN).LE.RUPMLIM     )) THEN
+              ICHAR=NINT(PVALUES(ISTID,KN))
+              ILEN =MOD(ICHAR,1000)
+              IPOS =ICHAR/1000
 
-!              IBL=INDEX(CDVALS(IPOS)(1:ILEN),' ')
-            IBL=INDEX(CDVALS(ISTID,KN)(1:ILEN),' ')
-            IF(IBL.GT.1.AND.IBL.LE.8) THEN
-              CLBLANK= '        '
-              ILN1   = 9-IBL
-              ILN2   = IBL-1
-!                 CDSTID = CLBLANK(1:ILN1) // CDVALS(IPOS)(1:ILN2)
-              CDSTID = CLBLANK(1:ILN1) // CDVALS(ISTID,KN)(1:ILN2)
-              KSTID  = 0
+              IBL=INDEX(CDVALS(ISTID,KN)(1:ILEN),' ')
+              IF(IBL.GT.1.AND.IBL.LE.8) THEN
+                CLBLANK= '        '
+                ILN1   = 9-IBL
+                ILN2   = IBL-1
+                CDSTID = CLBLANK(1:ILN1) // CDVALS(ISTID,KN)(1:ILN2)
+                KSTID  = 0
+              ELSE
+                CDSTID = CDVALS(ISTID,KN)(1:8)
+                KSTID  = 0
+              ENDIF
             ELSE
-!                 CDSTID = CDVALS(IPOS)(1:8)
-              CDSTID = CDVALS(ISTID,KN)(1:8)
-              KSTID  = 0
+               WRITE(NOUT,'(''0WARNING IN GETREPP'')')
+               WRITE(NOUT,'('' BUFR SHIP PILOT HAS'',
+     &                      '' MISSING STATION ID'')')
+               WRITE(NOUT,'('' LAT.= '',F10.2)') PLAT
+               WRITE(NOUT,'('' LON.= '',F10.2)') PLON
             ENDIF
           ENDIF
 
@@ -351,10 +406,29 @@
         ELSEIF(KBCDTYP.EQ.NBUSSTWP)             THEN  
           IF(ISTID .NE.NMDI.AND.
      &     ISTWBL.NE.NMDI     )                      THEN
-            IBL    = NINT(PVALUES(ISTWBL,KN))
-            IST    = NINT(PVALUES(ISTID ,KN))
-            KSTID  = IBL*1000 + IST
-            WRITE(CDSTID,'(3X,I5.5)') KSTID
+!
+            IBL=NMDI
+            IF(.NOT.(PVALUES(ISTWBL,KN).GE.RDWMLIM.AND.
+     &       PVALUES(ISTWBL,KN).LE.RUPMLIM     )) THEN
+              IBL    = NINT(PVALUES(ISTWBL,KN))
+            ENDIF
+!
+            IST=NMDI
+            IF(.NOT.(PVALUES(ISTID ,KN).GE.RDWMLIM.AND.
+     &       PVALUES(ISTID ,KN).LE.RUPMLIM     )) THEN
+              IST    = NINT(PVALUES(ISTID ,KN))
+            ENDIF
+!
+            IF(IBL.NE.NMDI.AND.IST.NE.NMDI)   THEN
+               KSTID  = IBL*1000 + IST
+               WRITE(CDSTID,'(3X,I5.5)') KSTID
+            ELSE
+               WRITE(NOUT,'(''0WARNING IN GETREPP'')')
+               WRITE(NOUT,'('' BUFR WIND PROFILER HAS'',
+     &                      '' MISSING STATION ID'')')
+               WRITE(NOUT,'('' LAT.= '',F10.2)') PLAT
+               WRITE(NOUT,'('' LON.= '',F10.2)') PLON
+            ENDIF
           ELSE
             WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETREPP'')')
             WRITE(NOUT,'('' STATION ID POSITION NOT DEFINED'',
@@ -367,10 +441,29 @@
         ELSEIF(KBCDTYP.EQ.NBUSSTTE)             THEN  
           IF(ISTID .NE.NMDI.AND.
      &     ISTWBL.NE.NMDI     )                      THEN
-            IBL    = NINT(PVALUES(ISTWBL,KN))
-            IST    = NINT(PVALUES(ISTID ,KN))
-            KSTID  = IBL*1000 + IST
-            WRITE(CDSTID,'(3X,I5.5)') KSTID
+!
+            IBL=NMDI
+            IF(.NOT.(PVALUES(ISTWBL,KN).GE.RDWMLIM.AND.
+     &       PVALUES(ISTWBL,KN).LE.RUPMLIM     )) THEN
+              IBL    = NINT(PVALUES(ISTWBL,KN))
+            ENDIF
+!
+            IST=NMDI
+            IF(.NOT.(PVALUES(ISTID ,KN).GE.RDWMLIM.AND.
+     &       PVALUES(ISTID ,KN).LE.RUPMLIM     )) THEN
+              IST    = NINT(PVALUES(ISTID ,KN))
+            ENDIF
+!
+            IF(IBL.NE.NMDI.AND.IST.NE.NMDI)   THEN
+               KSTID  = IBL*1000 + IST
+               WRITE(CDSTID,'(3X,I5.5)') KSTID
+            ELSE
+               WRITE(NOUT,'(''0WARNING IN GETREPP'')')
+               WRITE(NOUT,'('' BUFR LAND TEMP HAS'',
+     &                      '' MISSING STATION ID'')')
+               WRITE(NOUT,'('' LAT.= '',F10.2)') PLAT
+               WRITE(NOUT,'('' LON.= '',F10.2)') PLON
+            ENDIF
           ELSE
             WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETREPP'')')
             WRITE(NOUT,'('' STATION ID POSITION NOT DEFINED'',
@@ -382,23 +475,29 @@
 
         ELSEIF(KBCDTYP.EQ.NBUSSTTS)             THEN  
           IF(ISTID.NE.NMDI)                            THEN
-            ICHAR=NINT(PVALUES(ISTID,KN))
-            ILEN =MOD(ICHAR,1000)
-            IPOS =ICHAR/1000
+            IF(.NOT.(PVALUES(ISTID ,KN).GE.RDWMLIM.AND.
+     &       PVALUES(ISTID ,KN).LE.RUPMLIM     )) THEN
+              ICHAR=NINT(PVALUES(ISTID,KN))
+              ILEN =MOD(ICHAR,1000)
+              IPOS =ICHAR/1000
 
-!              IBL=INDEX(CDVALS(IPOS)(1:ILEN),' ')
-            IBL=INDEX(CDVALS(ISTID,KN)(1:ILEN),' ')
-            IF(IBL.GT.1.AND.IBL.LE.8) THEN
-              CLBLANK= '        '
-              ILN1   = 9-IBL
-              ILN2   = IBL-1
-!                 CDSTID = CLBLANK(1:ILN1) // CDVALS(IPOS)(1:ILN2)
-              CDSTID = CLBLANK(1:ILN1) // CDVALS(ISTID,KN)(1:ILN2)
-              KSTID  = 0
+              IBL=INDEX(CDVALS(ISTID,KN)(1:ILEN),' ')
+              IF(IBL.GT.1.AND.IBL.LE.8) THEN
+                CLBLANK= '        '
+                ILN1   = 9-IBL
+                ILN2   = IBL-1
+                CDSTID = CLBLANK(1:ILN1) // CDVALS(ISTID,KN)(1:ILN2)
+                KSTID  = 0
+              ELSE
+                CDSTID = CDVALS(ISTID,KN)(1:8)
+                KSTID  = 0
+              ENDIF
             ELSE
-!                 CDSTID = CDVALS(IPOS)(1:8)
-              CDSTID = CDVALS(ISTID,KN)(1:8)
-              KSTID  = 0
+               WRITE(NOUT,'(''0WARNING IN GETREPP'')')
+               WRITE(NOUT,'('' BUFR SHIP TEMP HAS'',
+     &                      '' MISSING STATION ID'')')
+               WRITE(NOUT,'('' LAT.= '',F10.2)') PLAT
+               WRITE(NOUT,'('' LON.= '',F10.2)') PLON
             ENDIF
           ENDIF
 
@@ -406,23 +505,29 @@
 
         ELSEIF(KBCDTYP.EQ.NBUSSTTD)             THEN  
           IF(ISTID.NE.NMDI)                            THEN
-            ICHAR=NINT(PVALUES(ISTID,KN))
-            ILEN =MOD(ICHAR,1000)
-            IPOS =ICHAR/1000
+            IF(.NOT.(PVALUES(ISTID ,KN).GE.RDWMLIM.AND.
+     &       PVALUES(ISTID ,KN).LE.RUPMLIM     )) THEN
+              ICHAR=NINT(PVALUES(ISTID,KN))
+              ILEN =MOD(ICHAR,1000)
+              IPOS =ICHAR/1000
 
-!              IBL=INDEX(CDVALS(IPOS)(1:ILEN),' ')
-            IBL=INDEX(CDVALS(ISTID,KN)(1:ILEN),' ')
-            IF(IBL.GT.1.AND.IBL.LE.8) THEN
-              CLBLANK= '        '
-              ILN1   = 9-IBL
-              ILN2   = IBL-1
-!                 CDSTID = CLBLANK(1:ILN1) // CDVALS(IPOS)(1:ILN2)
-              CDSTID = CLBLANK(1:ILN1) // CDVALS(ISTID,KN)(1:ILN2)
-              KSTID  = 0
+              IBL=INDEX(CDVALS(ISTID,KN)(1:ILEN),' ')
+              IF(IBL.GT.1.AND.IBL.LE.8) THEN
+                CLBLANK= '        '
+                ILN1   = 9-IBL
+                ILN2   = IBL-1
+                CDSTID = CLBLANK(1:ILN1) // CDVALS(ISTID,KN)(1:ILN2)
+                KSTID  = 0
+              ELSE
+                CDSTID = CDVALS(ISTID,KN)(1:8)
+                KSTID  = 0
+              ENDIF
             ELSE
-!                 CDSTID = CDVALS(IPOS)(1:8)
-              CDSTID = CDVALS(ISTID,KN)(1:8)
-              KSTID  = 0
+               WRITE(NOUT,'(''0WARNING IN GETREPP'')')
+               WRITE(NOUT,'('' BUFR DROP TEMP HAS'',
+     &                      '' MISSING STATION ID'')')
+               WRITE(NOUT,'('' LAT.= '',F10.2)') PLAT
+               WRITE(NOUT,'('' LON.= '',F10.2)') PLON
             ENDIF
           ENDIF
 
@@ -430,23 +535,29 @@
 
         ELSEIF(KBCDTYP.EQ.NBUSSTTM)             THEN  
           IF(ISTID.NE.NMDI)                            THEN
-            ICHAR=NINT(PVALUES(ISTID,KN))
-            ILEN =MOD(ICHAR,1000)
-            IPOS =ICHAR/1000
+            IF(.NOT.(PVALUES(ISTID ,KN).GE.RDWMLIM.AND.
+     &       PVALUES(ISTID ,KN).LE.RUPMLIM     )) THEN
+              ICHAR=NINT(PVALUES(ISTID,KN))
+              ILEN =MOD(ICHAR,1000)
+              IPOS =ICHAR/1000
 
-!              IBL=INDEX(CDVALS(IPOS)(1:ILEN),' ')
-            IBL=INDEX(CDVALS(ISTID,KN)(1:ILEN),' ')
-            IF(IBL.GT.1.AND.IBL.LE.8) THEN
-              CLBLANK= '        '
-              ILN1   = 9-IBL
-              ILN2   = IBL-1
-!                 CDSTID = CLBLANK(1:ILN1) // CDVALS(IPOS)(1:ILN2)
-              CDSTID = CLBLANK(1:ILN1) // CDVALS(ISTID,KN)(1:ILN2)
-              KSTID  = 0
+              IBL=INDEX(CDVALS(ISTID,KN)(1:ILEN),' ')
+              IF(IBL.GT.1.AND.IBL.LE.8) THEN
+                CLBLANK= '        '
+                ILN1   = 9-IBL
+                ILN2   = IBL-1
+                CDSTID = CLBLANK(1:ILN1) // CDVALS(ISTID,KN)(1:ILN2)
+                KSTID  = 0
+              ELSE
+                CDSTID = CDVALS(ISTID,KN)(1:8)
+                KSTID  = 0
+              ENDIF
             ELSE
-!                 CDSTID = CDVALS(IPOS)(1:8)
-              CDSTID = CDVALS(ISTID,KN)(1:8)
-              KSTID  = 0
+               WRITE(NOUT,'(''0WARNING IN GETREPP'')')
+               WRITE(NOUT,'('' BUFR MOBILE TEMP HAS'',
+     &                      '' MISSING STATION ID'')')
+               WRITE(NOUT,'('' LAT.= '',F10.2)') PLAT
+               WRITE(NOUT,'('' LON.= '',F10.2)') PLON
             ENDIF
           ENDIF
         ENDIF
@@ -480,6 +591,12 @@
             ENDIF
             CDSTID = CLSTID2
             KSTID  = 0
+          ELSE
+            WRITE(NOUT,'(''0WARNING IN GETREPP'')')
+            WRITE(NOUT,'('' BUFR AIREP HAS'',
+     &                   '' MISSING STATION ID'')')
+            WRITE(NOUT,'('' LAT.= '',F10.2)') PLAT
+            WRITE(NOUT,'('' LON.= '',F10.2)') PLON
           ENDIF
         ENDIF
       ENDIF
@@ -492,6 +609,12 @@
      &     PVALUES(ISTID,KN).LE.RUPMLIM     )) THEN
             KSTID=NINT(PVALUES(ISTID,KN))
             WRITE(CDSTID,'(5X,I3.3)') KSTID
+          ELSE
+            WRITE(NOUT,'(''0WARNING IN GETREPP'')')
+            WRITE(NOUT,'('' BUFR SATOB HAS'',
+     &                   '' MISSING STATION ID'')')
+            WRITE(NOUT,'('' LAT.= '',F10.2)') PLAT
+            WRITE(NOUT,'('' LON.= '',F10.2)') PLON
           ENDIF
         ENDIF
       ENDIF
@@ -511,6 +634,12 @@
      &     PVALUES(ISTID,KN).LE.RUPMLIM     )) THEN
             KSTID=NINT(PVALUES(ISTID,KN))
             WRITE(CDSTID,'(3X,I5.5)') KSTID
+          ELSE
+            WRITE(NOUT,'(''0WARNING IN GETREPP'')')
+            WRITE(NOUT,'('' BUFR SCATERROMETER HAS'',
+     &                   '' MISSING STATION ID'')')
+            WRITE(NOUT,'('' LAT.= '',F10.2)') PLAT
+            WRITE(NOUT,'('' LON.= '',F10.2)') PLON
           ENDIF
         ENDIF
       ENDIF
@@ -523,6 +652,12 @@
      &     PVALUES(ISTID,KN).LE.RUPMLIM     )) THEN
             KSTID=NINT(PVALUES(ISTID,KN))
             WRITE(CDSTID,'(I8)') KSTID
+          ELSE
+            WRITE(NOUT,'(''0WARNING IN GETREPP'')')
+            WRITE(NOUT,'('' BUFR SATELLITE SOUNDING HAS'',
+     &                   '' MISSING STATION ID'')')
+            WRITE(NOUT,'('' LAT.= '',F10.2)') PLAT
+            WRITE(NOUT,'('' LON.= '',F10.2)') PLON
           ENDIF
 
 !*          2.3.11.1    ABORT IT
@@ -601,7 +736,8 @@
 !*          2.4.4.1     IF HIGH RES. TOVS ABORT IT
 
         IF(KBCDTYP.EQ.NBSSTHT1.OR.
-     &   KBCDTYP.EQ.NBSSTHT2    )                       THEN  
+     &   KBCDTYP.EQ.NBSSTHT2.OR.  
+     &   KBCDTYP.EQ.NBSSTHT3    )                       THEN  
           WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETREPP'')')
           WRITE(NOUT,'('' ALTITUDE POSITION NOT DEFINED'',
      &     '' FOR HIGH RES. TOVS OBS.'')')

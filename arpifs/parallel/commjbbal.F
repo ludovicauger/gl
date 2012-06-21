@@ -1,5 +1,5 @@
       SUBROUTINE COMMJBBAL(KLEV,KSMAX,KSPEC2,
-     &                     PFACT1,PFACT2,PSDIV,PSTPS)
+     &                     PFACT1,PFACT2,PSDIV,PSTPS,PSO3)
 
 !**** *COMMJBBAL* Communicates GSA data
 
@@ -7,13 +7,17 @@
 !     ----------
 !        *CALL* *COMMJBBAL(..) 
 
-!     Explicit arguments : CDJBTYPE   - config string
-!     -------------------- KLEV,KSMAX  - dimensions
-!                          PPDAT,PFCOVTPS,PFCOVQ,PFCOVD,PFCOVP - data
+!     Explicit arguments : CDJBTYPE                       - config string
+!     -------------------- KLEV,KSMAX,KSPEC2              - dimensions
+!                          PFACT1,PFACT2,PSDIV,PSTPS,PSO3 - data
+
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
 
+!     Externals:
+!     ---------
+!        MPE_SEND, MPE_RECV -  communication interface
 !     Author.
 !     -------
 !        F. Bouttier and M. Hamrud  *ECMWF*
@@ -21,10 +25,12 @@
 !     Modifications.
 !     --------------
 !        Original: 96-11-13 
+!        E. Holm   97-09-25: Included ozone
 !     ------------------------------------------------------------------
 
 
       USE YOMCT0   , ONLY : NPROC
+      USE YOMDIM   , ONLY : LSPO3
       USE YOMLUN   , ONLY : NULOUT
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
       USE YOMTAG   , ONLY : MTAGFCE
@@ -33,11 +39,18 @@
       IMPLICIT LOGICAL (L)
 
       REAL PFACT1(KSPEC2),PFACT2(KSPEC2)
-      REAL PSDIV(KLEV,KLEV,0:KSMAX),PSTPS(KLEV+1,2*KLEV,0:KSMAX)
+      REAL PSDIV(KLEV,KLEV,0:KSMAX),PSO3(KLEV,KLEV,0:KSMAX)
+      REAL PSTPS(KLEV+1,2*KLEV,0:KSMAX)
       REAL,ALLOCATABLE :: ZBUF(:)
 
-      IBFLENR=KSPEC2+KSPEC2+KLEV*KLEV*(KSMAX+1)
-     &                     +(KLEV+1)*(2*KLEV)*(KSMAX+1)
+      IF(LSPO3)THEN
+        IBFLENR=KSPEC2+KSPEC2+2*KLEV*KLEV*(KSMAX+1)
+     &                 +(KLEV+1)*(2*KLEV)*(KSMAX+1)
+      ELSE
+        IBFLENR=KSPEC2+KSPEC2+  KLEV*KLEV*(KSMAX+1)
+     &                 +(KLEV+1)*(2*KLEV)*(KSMAX+1)
+      ENDIF
+
       ALLOCATE(ZBUF(IBFLENR))
 
       ISZF = SIZE(PFACT1)
@@ -60,6 +73,11 @@
         ZBUF(IOFF+1:IOFF+ISZT) =
      &     RESHAPE(PSTPS,SHAPE(ZBUF(IOFF+1:IOFF+ISZT)))
         IOFF = IOFF+ISZT
+        IF(LSPO3)THEN
+          ZBUF(IOFF+1:IOFF+ISZD) =
+     &       RESHAPE(PSO3,SHAPE(ZBUF(IOFF+1:IOFF+ISZD)))
+          IOFF = IOFF+ISZD
+        ENDIF
 
         IF(IOFF.NE.IBFLENR) THEN
           WRITE(NULOUT,*)' COMMJBBAL: IOFF.NE.IBFLENR ',IOFF,IBFLENR
@@ -89,6 +107,11 @@
         PSTPS(:,:,:) =
      &     RESHAPE(ZBUF(IOFF+1:IOFF+ISZT),SHAPE(PSTPS))
         IOFF = IOFF+ISZT
+        IF(LSPO3)THEN
+          PSO3(:,:,:) =
+     &       RESHAPE(ZBUF(IOFF+1:IOFF+ISZD),SHAPE(PSO3))
+          IOFF = IOFF+ISZD
+        ENDIF
       ENDIF
 
       RETURN

@@ -1,6 +1,6 @@
       SUBROUTINE COMMFCE2(PEGRID,KNPTE,KNFLDS)
 
-!**** *COMMFCE2* Communicates Forecast error grid parameters
+!**** *COMMFCE2* Communicates Forecast error grid parameters - part 2
 
 
 !     Purpose.

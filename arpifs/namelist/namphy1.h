@@ -1,4 +1,4 @@
-C     ------------------------------------------------------------------
+!     ------------------------------------------------------------------
       NAMELIST/NAMPHY1/
      & ALBGLA   , ALBMAX   , ALBMER   , ALBMIN   , ALCRIN   , ALRCN1   , 
      & ALRCN2   , EA       , EC2REF   , EMCRIN   , EMMGLA   , EMMMER   , 

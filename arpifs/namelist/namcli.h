@@ -1,3 +1,3 @@
       NAMELIST/NAMCLI/LIEEE,LGLOBE
-     s               ,NPINT,NDATX,NDATY
-     s               ,ELONSW,ELATSW,ELONNE,ELATNE,SVEG,SFCZ0,STR,SWR
+     &               ,NPINT,NDATX,NDATY
+     &               ,ELONSW,ELATSW,ELONNE,ELATNE,SVEG,SFCZ0,STR,SWR

@@ -15,7 +15,6 @@
 #include "lib_obsort.h"
 #include "finish_obsort.h"
 #include "getinfo_obsort.h"
-#include "endrun.h"
       END INTERFACE
 
       INTERFACE SETPARAM_OBSORT
@@ -91,12 +90,6 @@ c--   Optional part:
 
       if (error_code /= 0) goto 9999
 
-c-----------------------------------------------------------------------
-c**   A temporary check
-c
-c      CALL getinfo_obsort(log_io, info, size(info), error_code,
-c     $     cmafile=CMA_OUTPUT(1), bufrfile=BUFR_OUTPUT(1))
-c
 c-----------------------------------------------------------------------
 c**   Finish processing
 

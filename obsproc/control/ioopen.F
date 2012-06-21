@@ -40,7 +40,10 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NIORQTYP ,NFILETYP
+      USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NIORQTYP ,NFILETYP,
+     &                      lnewcmaio, lnewbufrio, lsyncread
+      USE distio   , ONLY : dist_open
+      USE COMRUN   , ONLY : LMPP
 
 #include "implic.h"
       CHARACTER*(*)
@@ -97,9 +100,17 @@
           CALL ENDRUN
         ENDIF
 
-!*          2.2   OPEN
+!*          2.2   OPEN (namelist file)
 
-        OPEN(KUNIT,FILE=CDUNIT,STATUS=CLMODE,FORM=CLFORM)
+        if (LMPP) then
+!--     Distributed memory open for NAMELIST-files
+!       that are intented to be opened collectively by all PEs,
+!       but physical files will be "local disk" resident ($MRFSDIR)
+           call DIST_OPEN(KUNIT,FILE=CDUNIT,STATUS=CLMODE,FORM=CLFORM)
+        else
+           OPEN(KUNIT,FILE=CDUNIT,STATUS=CLMODE,FORM=CLFORM)
+        endif
+
 !*
 !-----------------------------------------------------------------------
 
@@ -306,15 +317,32 @@
 !*          5.2.4 OPEN
 
           IRET   = 0
-          CALL PBOPEN(KUNIT,CDUNIT,CLMODE,IRET)
-          IF(IRET.NE.0)                      THEN
-            WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOOPEN'')')  
-            WRITE(NOUT,'('' COULD NOT OPEN CMA FILE'')')
-            WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
-            WRITE(NOUT,'('' FILE UNIT  :'',I10)')  KUNIT
-            WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
-            CALL ENDRUN
-          ENDIF
+          if (lnewcmaio) then
+            call cma_stat(NOUT, 1, ioldstat) ! Enables I/O-statistics upon close
+            if (lmpp.and.
+     &          CLMODE=='r'.and.lsyncread) call mpe_lock  (0, iretlock)
+            CALL cma_attach(KUNIT, CDUNIT, CLMODE, IRET)
+            if (lmpp.and.
+     &          CLMODE=='r'.and.lsyncread) call mpe_unlock(0, iretlock)
+            IF(IRET.LT.1)                      THEN
+                WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOOPEN'')')  
+                WRITE(NOUT,'('' COULD NOT ATTACH TO CMA FILE'')')
+                WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
+                WRITE(NOUT,'('' FILE UNIT  :'',I10)')  KUNIT
+                WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
+                CALL ENDRUN
+             ENDIF
+          else
+             CALL PBOPEN(KUNIT,CDUNIT,CLMODE,IRET)
+             IF(IRET.NE.0)                      THEN
+                WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOOPEN'')')  
+                WRITE(NOUT,'('' COULD NOT OPEN CMA FILE'')')
+                WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
+                WRITE(NOUT,'('' FILE UNIT  :'',I10)')  KUNIT
+                WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
+                CALL ENDRUN
+             ENDIF
+          endif
         ENDIF
 !*
 !-----------------------------------------------------------------------

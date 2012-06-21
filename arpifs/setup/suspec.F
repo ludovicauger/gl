@@ -1,17 +1,18 @@
-      SUBROUTINE SUSPEC(LDFIRST,KFILE,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,PSPS,
-     & PSPSV,PSPSP,PSPOR,PSPSPD,PSPSVD,PSPUB,PSPVB,LDINOR,LDSPOR)
+      SUBROUTINE SUSPEC(LDFIRST,KFILE,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,
+     & PSPW,PSPS,PSPSPD,PSPSVD,PSPSV,PSPSP,PSPOR,PSPUB,PSPVB,LDINOR,
+     & LDSPOR)
 
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NCONF    ,LARPEGEF ,LELAM    ,LRETC    ,
-     &            LMESSP
+      USE YOMCT0   , ONLY : NCONF    ,LARPEGEF ,LRETC    ,LMESSP   ,
+     &            LNHDYN,   N3DINI
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMSPTC  , ONLY : SPRAB3C  ,SPRAB4C  ,SPRAB6C  ,SPRAB3N  ,
      &            SPRAB4N  ,SPRAB6N  ,SPRAT1C  ,SPRAT2C  ,SPRAT3C  ,
      &            SPRAT4C  ,SPRAT5C  ,SPRAT1N  ,SPRAT2N  ,SPRAT3N  ,
      &            SPRAT4N  ,SPRAT5N  ,SPCOR    ,SPAC
       USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,LSPQ     ,
-     &            LSPL     ,LSPI
+     &            LSPO3    ,LSPL     ,LSPI     
 
 #ifdef DOC
 
@@ -89,16 +90,21 @@
 !        Modified 95-10-01 by M.Hamrud (F90 style passing of args.)
 !        Modified 95-12-12 by M.Hamrud (Initialize NFLEVL+1 -NFLSUR)
 !        Modified 96-03-01 by P.Courtier (Bugfix i s.w.)
+!        Modified 97-09-18 by G.Mozdzynski Support artificial data (N3DINI=1)
 !        Modified 96-11-25 by M.Janiskova (Initialize transmission coef.
 !                                          for simplified radiation scheme
+!        Modified 98-02-11 by R. El Khatib (Move SUEOROG inside SUOROG)
+!        Modified 98-04-01 by R. El Khatib (remove LELAM)
+!        Modified 97-11-28 by E. Holm (Ozone included)
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
 
       REAL PSPVOR(:,:),PSPDIV(:,:)
       REAL PSPT  (:,:),PSPQ  (:,:)
-      REAL PSPW  (:,:),PSPS  (:,:)
-      REAL PSPSPD(:,:),PSPSVD(:,:)
+      REAL PSPO3 (:,:),PSPW  (:,:)
+      REAL PSPS  (:,:),PSPSPD(:,:)
+      REAL PSPSVD(:,:)
       REAL PSPSV (:,:,:)
       REAL PSPSP (:),PSPOR(:)
       REAL PSPUB (:),PSPVB(:)
@@ -111,6 +117,7 @@
 #include "suspecasm.h"
 #include "suspecadm.h"
 #include "suspecg.h"
+#include "suspecg1.h"
       END INTERFACE
 
 !      -----------------------------------------------------------
@@ -141,44 +148,34 @@
      &   .OR.NCONF.EQ.501.OR.NCONF.EQ.601.OR.NCONF.EQ.701
      &   .OR.NCONF.EQ.131.OR.NCONF.EQ.801) THEN
 
+        IF (LARPEGEF) THEN
+
 !*       2.1   INITIALIZE SPECTRAL FIELDS FROM *FA* FILE.
 
-        IF(LARPEGEF) THEN
-          IF (.NOT.LELAM) THEN
-            LDFIRST=.TRUE.
-            IF (LMESSP) THEN
-              CALL SUSPECADM(KFILE,LDFIRST,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,
-     &          PSPS,PSPSV,PSPSP,PSPOR,PSPSPD,PSPSVD,PSPUB,PSPVB,LDINOR)
-            ELSE
-              CALL SUSPECASM(KFILE,LDFIRST,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,
-     &          PSPS,PSPSV,PSPSP,PSPOR,PSPSPD,PSPSVD,PSPUB,PSPVB,LDINOR)
-            ENDIF
-            LDSPOR=.TRUE.
+          IF (LMESSP) THEN
+            CALL SUSPECADM(KFILE,LDFIRST,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,
+     &       PSPS,PSPSV,PSPSP,PSPOR,PSPSPD,PSPSVD,PSPUB,PSPVB,LDINOR)
           ELSE
-            IF (LMESSP) THEN
-              CALL SUSPECADM(KFILE,LDFIRST,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,
-     &          PSPS,PSPSV,PSPSP,PSPOR,PSPSPD,PSPSVD,PSPUB,PSPVB,LDINOR)
-            ELSE
-              CALL SUSPECASM(KFILE,LDFIRST,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,
-     &          PSPS,PSPSV,PSPSP,PSPOR,PSPSPD,PSPSVD,PSPUB,PSPVB,LDINOR)
-            ENDIF
+            CALL SUSPECASM(KFILE,LDFIRST,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,
+     &       PSPS,PSPSV,PSPSP,PSPOR,PSPSPD,PSPSVD,PSPUB,PSPVB,LDINOR)
           ENDIF
+          LDSPOR=.TRUE.
+
         ELSE
 
-!*       2.2   INITIALIZE SPECTRAL FIELDS FROM GRIB FILES.
+!*       2.2   INITIALIZE SPECTRAL FIELDS FROM GRIB FILES OR
+!              ARTIFICIAL DATA
 
-          CALL SUSPECG(KFILE,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,PSPS,
-     &     PSPSV,PSPSP,PSPOR,PSPSPD,PSPSVD,LDINOR,LDSPOR)
+          IF( N3DINI.EQ.0 )THEN
+            CALL SUSPECG(KFILE,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,PSPW,PSPS,
+     &       PSPSPD,PSPSVD,PSPSV,PSPSP,PSPOR,LDINOR,LDSPOR)
+          ELSE
+            CALL SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,PSPS,
+     &       PSPSP,PSPOR,LDINOR,LDSPOR)
+          ENDIF
         ENDIF
 
 !*       2.3   INITIALIZE OVERDIMENSIONED SPECTRAL FIELDS
-
-        IF (LELAM) THEN
-          DO JLEV=NFLEVL+1,NFLSUR
-            PSPUB(JLEV)=0.0
-            PSPVB(JLEV)=0.0
-          ENDDO
-        ENDIF
 
         DO JLEV=NFLEVL+1,NFLSUR
           DO JSP=1,NSPEC2
@@ -188,12 +185,19 @@
             IF(LSPQ) THEN
               PSPQ  (JLEV,JSP) = 0.0
             ENDIF  
+            IF(LSPO3) THEN
+              PSPO3 (JLEV,JSP) = 0.0
+            ENDIF  
             IF(LSPL) THEN
               PSPW  (JLEV,JSP) = 0.0
             ENDIF  
             IF(LSPI) THEN
               PSPS  (JLEV,JSP) = 0.0
             ENDIF 
+            IF(LNHDYN) THEN
+              PSPSPD(JLEV,JSP) = 0.0
+              PSPSVD(JLEV,JSP) = 0.0
+            ENDIF
           ENDDO
         ENDDO     
       ENDIF
@@ -227,11 +231,7 @@
         IF(LDINOR) THEN
           WRITE(NULOUT,
      &     '(" OROGRAPHY INITIALISED FROM SPECTRAL INPUT")')
-          IF (LELAM) THEN
-            CALL SUEOROG(PSPOR)
-          ELSE
-            CALL SUOROG(PSPOR,.FALSE.)
-          ENDIF
+          CALL SUOROG(PSPOR,.FALSE.)
         ENDIF
       ENDIF
 

@@ -1,7 +1,8 @@
-      SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,PPVOR,PPDIV,
-     &                  PPT,PPQ,PPSP,KBUFLEN,KTYPE,LDFULLM,LDNEEDPS)
+      SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,
+     &                  PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,
+     &                  KBUFLEN,KTYPE,LDFULLM,LDNEEDPS)
 
-!**** *trstom * - transposition from vertical to horizontal spectral
+!**** *trstom * - Transposition from vertical to horizontal spectral
 !                 coefficients
 
 !     Purpose.
@@ -9,26 +10,31 @@
 !              Transpose data from SPXXG arrays to SPxx arrays.
 !              The semi-implicit calculations require vertical
 !              columns of SPT, SPDIV, and restructured SPSP.
+!              This routine is called during the spectral computations.
+!              This routine is the inverse of TRMTOS.
 
 
 !**   Interface.
 !     ----------
-!        *call* *trstom
+!        *call* *trstom(...)
 
 !        Explicit arguments : PSPVORG - vorticity columns
 !        -------------------- PSPDIVG - divergence columns
 !                             PSPTG   - temperature columns
 !                             PSPQG   - humidity columns
+!                             PSPO3G  - ozone columns
 !                             PSPSPG  - surface pressure
 !                             PPVOR   - distributed vorticity
 !                             PPDIV   - distributed divergence
 !                             PPT     - distributed temperature
 !                             PPQ     - distributed humidity
+!                             PPO3    - distributed ozone
 !                             PPSP    - distributed surface pressure
 !                             KBUFLEN - size of communication buffer
 !                             KTYPE   - 1=transpose all fields
 !                                       2=transpose T and Ps
 !                                       3=do NOT transpose Ps
+!                                       4=transpose only Div, T and Ps
 !                             LDFULLM -  .T. if full m-columns are used
 !                             LDNEEDPS-  .T. if all PE's recv Ps
 
@@ -56,10 +62,12 @@
 !        L. Isaksen : 96-05-05 Use for cvar-calculations too (KTYPE),
 !                              interface block, change data structure
 !        L. Isaksen : 96-12-12 New KTYPE added
+!        E. Holm    : 97-08-20 Ozone included
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,LGPQ
+
+      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,LGPQ     ,LSPO3
       USE YOMCT0   , ONLY : NPROCB
       USE YOMMP    , ONLY : NPRCIDS  ,MYSETB   ,NLAGB    ,NPTRSV   ,
      &            NPTRSVF  ,NUMLL    ,NPTRLL   ,MYSENDB  ,MYRECVB  ,
@@ -71,16 +79,22 @@
       USE YOMLUN   , ONLY : NULOUT
 
       IMPLICIT LOGICAL (L)
+      INTEGER,INTENT(IN) :: KBUFLEN,KTYPE
+      LOGICAL,INTENT(IN) :: LDFULLM,LDNEEDPS
 
-      REAL,INTENT(IN) :: PSPVORG(:,:), PSPDIVG(:,:)
-      REAL,INTENT(IN) :: PSPTG  (:,:), PSPQG  (:,:)
-      REAL,INTENT(IN) :: PSPSPG (:)
+      REAL,INTENT(IN)    :: PSPVORG(:,:), PSPDIVG(:,:)
+      REAL,INTENT(IN)    :: PSPTG  (:,:), PSPQG  (:,:)
+      REAL,INTENT(IN)    :: PSPO3G (:,:), PSPSPG (:)
 
-      REAL,INTENT(OUT) :: PPVOR(:,:),PPDIV(:,:)
-      REAL,INTENT(OUT) :: PPT  (:,:),PPQ  (:,:)
-      REAL,INTENT(OUT) :: PPSP (:)
+      REAL,INTENT(OUT)   :: PPVOR(:,:),PPDIV(:,:)
+      REAL,INTENT(OUT)   :: PPT  (:,:),PPQ  (:,:)
+      REAL,INTENT(OUT)   :: PPO3 (:,:),PPSP (:)
+
 ! === END OF INTERFACE BLOCK ===
 
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
       REAL ZCOMBUF(KBUFLEN)
       INTEGER IPTRSV(NPROCB+1)
 
@@ -98,6 +112,9 @@
           PPT(1:NFLEVG,:)=PSPTG(1:NFLEVG,:)
           IF (.NOT.LGPQ.AND.KTYPE.NE.4) THEN
             PPQ(1:NFLEVG,:)=PSPQG(1:NFLEVG,:)
+          ENDIF
+          IF (LSPO3.AND.KTYPE.NE.4) THEN
+            PPO3(1:NFLEVG,:)=PSPO3G(1:NFLEVG,:)
           ENDIF
         ELSE
           PPT(1:NFLEVG,:)=PSPTG(1:NFLEVG,:)
@@ -130,6 +147,9 @@
               IF (.NOT.LGPQ.AND.KTYPE.NE.4) THEN
                 PPQ(JL,ISP)=PSPQG(IVERLL,JVERSP)
               ENDIF
+              IF (LSPO3.AND.KTYPE.NE.4) THEN
+                PPO3(JL,ISP)=PSPO3G(IVERLL,JVERSP)
+              ENDIF
             ELSE
               PPT(JL,ISP)=PSPTG(IVERLL,JVERSP)
             ENDIF
@@ -144,7 +164,7 @@
 
 !       Communicate with other processors
 
-        ZCLOCK=USER_CLOCK()
+        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
 
         DO JROCB=1,NPROCB-1+NLAGB
 
@@ -169,6 +189,10 @@
                   IF (.NOT.LGPQ.AND.KTYPE.NE.4) THEN
                     IPOS=IPOS+1
                     ZCOMBUF(IPOS)=PSPQG(JL,JSP)
+                  ENDIF
+                  IF (LSPO3.AND.KTYPE.NE.4) THEN
+                    IPOS=IPOS+1
+                    ZCOMBUF(IPOS)=PSPO3G(JL,JSP)
                   ENDIF
                 ELSE
                   IPOS=IPOS+1
@@ -228,6 +252,10 @@
                       IPOS=IPOS+1
                       PPQ(JL,JSP)=ZCOMBUF(IPOS)
                     ENDIF
+                    IF (LSPO3.AND.KTYPE.NE.4) THEN
+                      IPOS=IPOS+1
+                      PPO3(JL,JSP)=ZCOMBUF(IPOS)
+                    ENDIF
                   ELSE
                     IPOS=IPOS+1
                     PPT(JL,JSP)=ZCOMBUF(IPOS)
@@ -255,7 +283,8 @@
 
         ENDDO
 
-        TIMCOM(7)=TIMCOM(7)+USER_CLOCK()-ZCLOCK
+        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK2)
+        TIMCOM(7)=TIMCOM(7)+ZCLOCK2-ZCLOCK
       ENDIF
 
       RETURN

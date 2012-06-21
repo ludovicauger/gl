@@ -7,7 +7,7 @@
      &            NSMAX    ,LGPL     ,LGPI     ,LGPA     ,LGPO3
       USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,
      &            NSTTYP   ,RSTRET   ,NGPTOT
-      USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
+      USE YOMLUN   , ONLY : NULOUT   ,NULNAM
       USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LFROG    ,LSLAG    ,
      &            LAPRXPK  ,LTWOTL   ,LVENIN   ,LNHDYN   ,LSIMOB   ,
      &            LELAM    ,LRPLANE  ,LSIDG    ,LCUD     ,LMESSP   ,
@@ -37,17 +37,16 @@
      &            LQMHT    ,LQMP     ,LQMHP    ,LQMQ     ,LQMHQ    ,
      &            LQMV     ,LQMHV    ,LQMPD    ,LQMHPD   ,LQMVD    ,
      &            LQMHVD   ,L2TLAW   ,L2TLAT   ,LEVGO    ,L2TLFF   ,
-     &            LHVSV    ,LAVTRA   ,RTEMRB
+     &            LHVSV    ,LSETTLS  ,LELTRA   ,RTEMRB
       USE YOMCST   , ONLY : RG       ,R        ,RD
-      USE YOMJG    , ONLY : LSTABAL  ,SIBI
+      USE YOMJG    , ONLY : LSTABAL  ,LJBENER  ,SIBI
       USE YOMNMIA  , ONLY : LCONMO
       USE YOMMCC   , ONLY : LMCC01
       USE YOMLEG   , ONLY : RW       ,RMU
       USE YOMPPC   , ONLY : LMOVPH
       USE YOMWM    , ONLY : FTHSOR
       USE YOMLAP   , ONLY : NSE0
-      USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
-      USE YOMPHY   , ONLY : LMPHYS
+      USE YOEPHY   , ONLY : LAGPHY
       USE YOMMASS  , ONLY : GMASSI   ,GMASS0   ,GMASS9   ,LMASCOR  ,
      &            LMASPRT
       USE YOMINI   , ONLY : NEINI
@@ -188,7 +187,12 @@
 !        B.Edgington : 97-06-05 : Include control of mass correction
 !        C. Temperton : 97-05-14 : NVLAG=3 and NWLAG=3 for SWE model
 !        D. Giard : 97-04_23 : call to SUSTA even if NFLEVG=1 (conf. 923)
+!        C. Temperton : 98-01-19 : 2TL SL scheme for SWE model
+!        C. Temperton : 98-03-04 : default values of NITMP; prevent use of
+!                                  LIMPF with stretched or rotated grid
 !        J.Boutahar & R.Elkhatib :97-06-16: NH FULL-POS
+!        K. YESSAD (98-05-07): use of L2TLFF also for non lagged physics,
+!         NSTTYP=2, 3TLSLI scheme. 
 !     ------------------------------------------------------------------
 
 #endif
@@ -201,7 +205,7 @@
       REAL ZRPRE(JPLL ,  NFLEVG),ZRPP  (JPLL ,NFLEVG)
       REAL ZDELP(JPLL ,NFLEVG),ZRDELP(JPLL ,NFLEVG),ZLNPR(JPLL ,NFLEVG)
       REAL ZALPH(JPLL ,NFLEVG),ZRTGR(JPLL ,NFLEVG)
-      REAL ZHEL(NFLEVG,NFLEVG),ZWORK(2*NFLEVG)
+      REAL ZWORK(2*NFLEVG)
       REAL ZWO(NFLEVG+1),ZA(NFLEVG,NFLEVG),ZFR(NFLEVG)
       REAL ZFI(NFLEVG),ZMO(NFLEVG,NFLEVG)
       INTEGER IWO(NFLEVG+1)
@@ -232,22 +236,32 @@
       IF (UTSTEP.GT.0) THEN
         TSTEP=UTSTEP
       ELSE
-        IF(NSMAX.EQ.213) THEN
+        IF(NSMAX.EQ.639) THEN
           IF(LSLAG) THEN
             IF (LTWOTL) THEN
-              TSTEP=900.
+              TSTEP=600.
             ELSE
-              TSTEP=900.
+              TSTEP=300.
             ENDIF
           ELSE
-            TSTEP=300.
+            TSTEP=100.
           ENDIF
         ELSEIF(NSMAX.EQ.319) THEN
           IF(LSLAG) THEN
             IF (LTWOTL) THEN
-              TSTEP=1800.
+              TSTEP=1200.
             ELSE
-              TSTEP=900.
+              TSTEP=600.
+            ENDIF
+          ELSE
+            TSTEP=300.
+          ENDIF
+        ELSEIF(NSMAX.EQ.213) THEN
+          IF(LSLAG) THEN
+            IF (LTWOTL) THEN
+              TSTEP=1200.
+            ELSE
+              TSTEP=600.
             ENDIF
           ELSE
             TSTEP=300.
@@ -255,7 +269,7 @@
         ELSEIF(NSMAX.EQ.159) THEN
           IF(LSLAG) THEN
             IF (LTWOTL) THEN
-              TSTEP=2700.
+              TSTEP=3600.
             ELSE
               TSTEP=1800.
             ENDIF
@@ -265,12 +279,22 @@
         ELSEIF(NSMAX.EQ.106) THEN
           IF(LSLAG) THEN
             IF (LTWOTL) THEN
-              TSTEP=2700.
+              TSTEP=3600.
             ELSE
               TSTEP=1800.
             ENDIF
           ELSE
             TSTEP=900.
+          ENDIF
+        ELSEIF(NSMAX.EQ.95) THEN
+          IF(LSLAG) THEN
+            IF (LTWOTL) THEN
+              TSTEP=3600.
+            ELSE
+              TSTEP=1800.
+            ENDIF
+          ELSE
+            TSTEP=1350.
           ENDIF
         ELSEIF(NSMAX.EQ.63) THEN
           IF(LSLAG) THEN
@@ -282,12 +306,12 @@
           ELSE
             TSTEP=1350.
           ENDIF
-        ELSE
+        ELSEIF(NSMAX.LT.63) THEN
           IF(LSLAG) THEN
             IF (LTWOTL) THEN
               TSTEP=3600.
             ELSE
-              TSTEP=2700.
+              TSTEP=1800.
             ENDIF
           ELSE
             TSTEP=1800.
@@ -455,31 +479,54 @@
       BETAZQ=0.0
 
       REFGEO=100000.
-      LIMPF=.FALSE.
       RCMSLP0=1.
 
       IF (LECMWF) THEN
         LLN2HYD=.TRUE.
         NLOSP=0
         BETADT=1.0
-        XIDT=0.05
+        IF (LL2D) THEN
+          XIDT=0.0
+          LELTRA=LTWOTL
+          LADVF=.FALSE.
+          L2TLFF=.FALSE.
+          LIMPF=.TRUE.
+          LSETTLS=.FALSE.
+          NITMP=2
+        ELSE
+          XIDT=0.05
+          LELTRA=.FALSE.
+          L2TLFF=.TRUE.
+          LSETTLS=LTWOTL
+          IF(NCONF.EQ.1.AND.LSLAG.AND.LTWOTL) THEN
+            LIMPF=.TRUE.
+            LADVF=.FALSE.
+          ELSE
+            LIMPF=.FALSE.
+            LADVF=.TRUE.
+          ENDIF  
+          IF (LSETTLS) THEN
+            NITMP=3
+          ELSE
+            NITMP=2
+          ENDIF
+        ENDIF
         VESL=0.
         VESLA=0.
         LVADL =.TRUE.
         LVADRES =.FALSE.
-        LADVF=.TRUE.
         LCORAN=.TRUE.
-        L2TLFF=.TRUE.
-        LAVTRA=LTWOTL
         L2TLAW=.FALSE.
         L2TLAT=.FALSE.
         NODEC=1
         LEVGO=.TRUE.
       ELSE
+        LIMPF=.FALSE.
         XIDT=0.0
         LLN2HYD=.FALSE.
         LVADL =.TRUE.
         LVADRES =.TRUE.
+        LIMPF=.FALSE.
         IF (LTWOTL) THEN
           LADVF=.TRUE.
           LCORAN=.TRUE.
@@ -488,8 +535,9 @@
           LCORAN=.FALSE.
         ENDIF
         L2TLFF=.FALSE.
-        LAVTRA=.FALSE.
-
+        LSETTLS=.FALSE.
+        LELTRA=.FALSE.
+        NITMP=2
         L2TLAW=.FALSE.
         L2TLAT=.FALSE.
         NODEC=1
@@ -517,7 +565,11 @@
         NWLAG=3
         NSPDLAG=3
         NSVDLAG=3
-        LQMHW = .TRUE.
+        IF (LL2D) THEN
+          LQMHW = .FALSE.
+        ELSE
+          LQMHW = .TRUE.
+        ENDIF
         LQMHT = .TRUE.
         LQMQ  = .TRUE.
         LQMP  = .TRUE.
@@ -546,7 +598,6 @@
         LQMV  = .FALSE.
       ENDIF
       NVINTSL=1
-      NITMP=2
       NSLTOR=2
       NQLAG=1
       LQMW  = .FALSE.
@@ -654,7 +705,7 @@
       IF (UTSTEP.GT.0) THEN
         IF (TSTEP.NE.UTSTEP) THEN
           TSTEP=UTSTEP
-          WRITE(NULERR,*) 'TSTEP   OVERWRITTEN BY COMAND LINE'
+          WRITE(NULOUT,*) 'TSTEP   OVERWRITTEN BY COMAND LINE'
         ENDIF
       ENDIF
 
@@ -680,6 +731,23 @@
           WRITE(KULOUT,*) '2D MODEL. NWLAG MUST BE 1 OR 3.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
+        IF (LADVF.AND.LIMPF) THEN
+          WRITE(NULOUT,*) 'LADVF and LIMPF CANNOT BOTH BE TRUE.'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+        IF (LTWOTL.AND..NOT.(LADVF.OR.LIMPF)) THEN
+          WRITE(NULOUT,*) 'FOR 2TL, LADVF OR LIMPF MUST BE TRUE.'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+        IF (LSETTLS.AND.LELTRA) THEN
+          WRITE(NULOUT,*) 'LSETTLS and LELTRA CANNOT BOTH BE TRUE.'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+        IF (LIMPF.AND.(NSTTYP.NE.1.OR.RSTRET.NE.1.0)) THEN
+          WRITE(NULOUT,*) 'LIMPF CANNOT BE USED WITH TILTING OR',
+     $                    ' STRETCHING.'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
       ELSE
         IF (NVLAG.LT.1.OR.NVLAG.GT.3) THEN
           WRITE(NULOUT,*) '3D MODEL. NVLAG MUST BE BETWEEN 1 AND 3.'
@@ -695,6 +763,11 @@
         ENDIF
         IF (NTLAG.LT.1.OR.NTLAG.GT.3) THEN
           WRITE(NULOUT,*) '3D MODEL. NTLAG MUST BE BETWEEN 1 AND 3.'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+        IF (LSETTLS.AND..NOT.(NWLAG.EQ.3.AND.NTLAG.EQ.3.AND.NVLAG.EQ.3
+     &      .AND.LTWOTL)) THEN
+          WRITE(NULOUT,*) 'LSETTLS ONLY WORKS WITH NWLAG=NTLAG=NVLAG=3'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
         IF (LVENIN.AND.(NQLAG.LT.1.OR.NQLAG.GT.2)) THEN
@@ -745,6 +818,11 @@
      &     ' FOR PROGNOSTIC GRID-POINT OZONE (LGPO3=TRUE).'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
+        IF (LIMPF.AND.(NSTTYP.NE.1.OR.RSTRET.NE.1.0)) THEN
+          WRITE(NULOUT,*) 'LIMPF CANNOT BE USED WITH TILTING OR',
+     $                    ' STRETCHING.'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
       ENDIF
 
 !     Check settings of BETADT and XIDT:
@@ -753,25 +831,22 @@
       ELSE
         XIDT=0.0
       ENDIF
+      IF (LL2D) THEN
+        XIDT=0.0
+      ENDIF
 
 !     Check L2TLFF and reset if necessary:
 !     Refined computation of 2*Omega*Vec*r can be activated only if:
-!      - 2TL SL scheme, LADVF=.T., no anterior point (NODEC=1, L2TLAW=F,
-!        L2TLAT=F).
+!      - 3TL SLI scheme, LADVF=.T., LCORAN=.T. or
+!        2TL SL scheme, LADVF=.T., LCORAN=.T., 
+!        no anterior point (NODEC=1, L2TLAW=F, L2TLAT=F).
 !      - NWLAG=3.
-!      - Not tilted geometry (NSTTYP=1).
-!      - Adiabatic model or model with lagged physics.
-!      - LCORAN=.T.
 
-      LL2TLFFX=L2TLFF
-      IF (LSLAG.AND.LTWOTL.AND.LADVF.AND.(NWLAG.EQ.3)
-     &    .AND.(NODEC.EQ.1)
-     &    .AND.(.NOT.L2TLAW)
-     &    .AND.(.NOT.L2TLAT)
-     &    .AND.(NSTTYP.EQ.1)
-     &    .AND.(LAGPHY.OR.((.NOT.LMPHYS).AND.(.NOT.LEPHYS)))
-     &    .AND.LCORAN
-     &    .AND.LL2TLFFX) THEN
+      LL2TLFFX=L2TLFF.AND.LADVF.AND.LCORAN
+      LL3TLSLI=LSLAG.AND.(.NOT.LTWOTL).AND.(.NOT.LVENIN)
+      LLNOANT=(NODEC.EQ.1).AND.(.NOT.L2TLAW).AND.(.NOT.L2TLAT)
+      LL2TLNOANT=LSLAG.AND.LTWOTL.AND.LLNOANT
+      IF ((LL3TLSLI.OR.LL2TLNOANT).AND.(NWLAG.EQ.3).AND.LL2TLFFX) THEN
         L2TLFF=.TRUE.
       ELSE
         L2TLFF=.FALSE.
@@ -797,7 +872,7 @@
       ENDIF
 
       IF(LNHDYN) THEN
-        IF(.NOT.LELAM.AND.RSTRET.NE.1) THEN
+        IF(.NOT.LELAM.AND.RSTRET.NE.1.0) THEN
           IF(NSTOP.GT.0.OR.NEINI.NE.0) THEN
             WRITE(KULOUT,*) 'Non hydrostatic is not yet ready for'
             WRITE(KULOUT,*) 'stretched sphere geometry. Run Aladin.'
@@ -945,7 +1020,8 @@
       WRITE(UNIT=KULOUT,FMT='('' LADVF = '',L2)') LADVF
       WRITE(UNIT=KULOUT,FMT='('' LCORAN = '',L2)') LCORAN
       WRITE(UNIT=KULOUT,FMT='('' L2TLFF = '',L2)') L2TLFF
-      WRITE(UNIT=KULOUT,FMT='('' LAVTRA = '',L2)') LAVTRA
+      WRITE(UNIT=KULOUT,FMT='('' LSETTLS = '',L2)') LSETTLS
+      WRITE(UNIT=KULOUT,FMT='('' LELTRA = '',L2)') LELTRA
       WRITE(UNIT=KULOUT,FMT='('' LEVGO = '',L2)') LEVGO
       WRITE(UNIT=KULOUT,FMT='('' L2TLAW = '',L2)') L2TLAW
       WRITE(UNIT=KULOUT,FMT='('' L2TLAT = '',L2)') L2TLAT
@@ -1092,7 +1168,7 @@
      &     (20X,I4,G13.5,4X,G13.5,18X,G13.5))
           WRITE(KULOUT,482) ZTES
  482      FORMAT(///'0LARGEST IMAGINARY PART OF EIGENVALUES:',G13.5)
-          IF (ZTES.NE.0) THEN
+          IF (ZTES.NE.0.) THEN
             WRITE(UNIT=KULOUT,FMT='('' IMAGINARY PARTS OF 
      &       EIGENVALUES'')')
             WRITE(KULOUT,FMT='(14(1X,E8.2))')(ZFI(NFLEVG+1-J),J=1,
@@ -1183,7 +1259,8 @@
 !*    6.0   CALCULATE INVERSE OF THE B MATRIX.
 !           ----------------------------------
 
-      IF((NCONF/100==1).AND.(.NOT.LSIMOB).AND.(.NOT.LSTABAL)) THEN
+      IF((NCONF/100==1).AND.(.NOT.LSIMOB).AND.(.NOT.LSTABAL)
+     &                 .AND.(.NOT.LJBENER)) THEN
         DO JL1=1,NFLEVG
           DO JL2=1,NFLEVG
             SIBI(JL1,JL2) = SIB(JL1,JL2)
@@ -1199,11 +1276,11 @@
 !              -------------------------------------------------
 
       IF((NCONF/100==1).AND.(.NOT.LSIMOB).AND.(.NOT.LSTABAL)
-     &   .AND.(NFLEVG>1).AND.(.NOT.LMCC01)) THEN
+     &   .AND.(.NOT.LJBENER).AND.(NFLEVG>1).AND.(.NOT.LMCC01)) THEN
 
         DO JX=0,NFLEVG
           DO JY=0,NFLEVG
-            ZL(JX,JY)=1.-MIN(ABS(FLOAT(JX-JY)),1.)
+            ZL(JX,JY)=1.-MIN(ABS(REAL(JX-JY)),1.)
           ENDDO
         ENDDO
 !        * Computes transpose of L

@@ -2,8 +2,7 @@
 
 
       USE YOMLUN   , ONLY : NULOUT   ,NULFP01
-      USE YOMCT0   , ONLY : LFPART2  ,LCRAYPVP ,LAGHIS   ,LELAM    ,
-     &            LMESSP
+      USE YOMCT0   , ONLY : LFPART2  ,LCRAYPVP ,LAGHIS   ,LMESSP
       USE YOMMSC   , ONLY : NINTLEN
       USE YOMDIM   , ONLY : NFLEVG   ,LGPQ     ,LGPL     ,LGPI     ,
      &            LGPA     ,NFPPHYB  ,NFPDYNB
@@ -93,6 +92,7 @@
 !     --------------
 !     ORIGINAL : 95-10-01
 !     K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
+!     R. El Khatib (98-05-05) : Remove boolean LELAM
 !     ------------------------------------------------------------------
 #endif
 
@@ -378,7 +378,7 @@
 !     4.2.1 Extract fields
 
         IF ((CFPFMT.EQ.'GAUSS'.AND.LFPOLE).OR.
-     &   (CFPFMT.EQ.'MODEL'.AND..NOT.LELAM)) THEN
+     &   (CFPFMT.EQ.'MODEL')) THEN
           IST=NFPRGRI(1)
         ELSE
           IST=0
@@ -423,7 +423,7 @@
 !     NFPRGRI(1)==NFPRGRI(NLAT(1))
 
         IF ((CFPFMT.EQ.'GAUSS'.AND.LFPOLE).OR.
-     &   (CFPFMT.EQ.'MODEL'.AND..NOT.LELAM)) THEN
+     &   (CFPFMT.EQ.'MODEL')) THEN
           INDX=NFPRGRI(1)+NFPRGPG
           IROWN=NFPRGRI(1)
           IROWS=INDX-NFPRGRI(1)
@@ -481,14 +481,14 @@
               IF (LFPNORM) THEN
                 LFPOLE=.FALSE.
                 IF (CFPFMT.EQ.'GAUSS'.OR.
-     &           (CFPFMT.EQ.'MODEL'.AND..NOT.LELAM)) THEN
+     &           (CFPFMT.EQ.'MODEL')) THEN
                   IF (LFPOLE) THEN
                     INP=NFPRGPG+NFPRGRI(1)+NFPRGRI(NLAT(1))
                   ELSE
                     INP=NFPRGPG
                   ENDIF
                 ELSEIF ((CFPFMT.EQ.'LELAM'.AND.NDOMFP.NE.0).OR.
-     &           (CFPFMT.EQ.'MODEL'.AND.LELAM)) THEN   
+     &           (CFPFMT.EQ.'MODEL')) THEN   
                   INP=NLAT(1)*NLON(1)
                 ELSE
                   INP=NFPSIZEG(ID)
@@ -738,14 +738,13 @@
               IF (LFPNORM) THEN
                 LFPOLE=.FALSE. 
                 IF (CFPFMT.EQ.'GAUSS'.OR.
-     &           ( CFPFMT.EQ.'MODEL'.AND..NOT.LELAM)) THEN
+     &           ( CFPFMT.EQ.'MODEL')) THEN
                   IF (LFPOLE) THEN
                     INP=NFPRGPG+NFPRGRI(1)+NFPRGRI(NLAT(1))
                   ELSE
                     INP=NFPRGPG
                   ENDIF
-                ELSEIF ((CFPFMT.EQ.'LELAM'.AND.NDOMFP.NE.0).OR.
-     &           (CFPFMT.EQ.'MODEL'.AND.LELAM)) THEN
+                ELSEIF ((CFPFMT.EQ.'LELAM'.AND.NDOMFP.NE.0)) THEN
                   INP=NLAT(1)*NLON(1)
                 ELSE
                   INP=NFPSIZEG(ID)

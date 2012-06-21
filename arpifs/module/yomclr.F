@@ -1,6 +1,7 @@
       MODULE YOMCLR
 
       IMPLICIT NONE
+      SAVE
 
 
       INTEGER NPNPPR 

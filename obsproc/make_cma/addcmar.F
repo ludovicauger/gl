@@ -50,11 +50,12 @@
 
 
       USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXCRL   ,LOCMAMER
-      USE YOMCIOD  , ONLY : CLUNIT   ,CCMAIO   ,CACMAO
+      USE YOMCIOD  , ONLY : CCMAIO   ,CACMAO
       USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NCMAIO   ,NACMAO   ,
      &            NIORQTYP ,NFILETYP
 
 #include "implic.h"
+      CHARACTER*14 CLUNIT
       REAL
      & PREPORT (NMXCRL  )
 

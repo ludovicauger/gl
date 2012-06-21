@@ -51,11 +51,13 @@
 
       if (size(obs,dim=2) <= 1) return
 
+#ifndef FUJITSU
       write(log_io,*)'  Input  break_even -pointers to the OBS-table:'
       do i=1,np
          write(log_io,*) 
      $        '  Box#',i,' : ',break_even(i),'. No. of obs: ',nobs(i)
       enddo
+#endif
 
       OUTER_LOOP: do i=1,np-1
          k1 = break_even(i)
@@ -77,9 +79,11 @@
 #endif
 
          refval = obs(key, k1)
+#ifndef FUJITSU
          write(log_io,'(1x,a,i4,a,i12,a)')
      $        '  Reference position ('//along_what//') for box#',
      $        i,' is ',refval,' microdegrees'
+#endif
 
          LOOP: do k=k1+1,k2
             if (abs(obs(key, k) - refval) >= tolerance) exit LOOP
@@ -90,9 +94,11 @@
 
          if (nobs_moved > 0) then
 
+#ifndef FUJITSU
             write(log_io,*) 
      $           nobs_moved,' obs. moved from the box#',i+1,
      $           ' back to box#',i
+#endif
 
             if (proc_pos > 0) then
                proc_info  = obs(proc_pos, break_even(i))
@@ -128,6 +134,7 @@
 
       enddo OUTER_LOOP
 
+#ifndef FUJITSU
 c     write(log_io,*)'  ---------------------------------------------'
       write(log_io,*)'  Output break_even -pointers to the OBS-table:'
       do i=1,np
@@ -135,6 +142,7 @@ c     write(log_io,*)'  ---------------------------------------------'
      $        '  Box#',i,' : ',break_even(i),'. No. of obs: ',nobs(i)
       enddo
       write(log_io,*)
+#endif
 
       END SUBROUTINE merge_clusters
 

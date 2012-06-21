@@ -1,6 +1,7 @@
       MODULE YOMKALO
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*     YOMKALO

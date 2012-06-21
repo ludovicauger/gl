@@ -4,9 +4,16 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMMP    , ONLY : MYSETA   ,NPHASE   ,NUMPP    ,NPROCM   ,
      &            NPTRMS   ,NALLMS   ,NULTPP   ,NPTRLS   ,NPROCL   ,
-     &            MYSENDSETA,MYRECVSETA,NSLSTA   ,NSLONL   ,NSLOFF   ,
-     &            NSLEXT   ,NSENDNUM ,NRECVNUM ,NFPSTA   ,NFPONL   ,
-     &            NFPOFF   ,NFPEXT   ,NDWIDE   ,NASLB1   ,NFRSTLOFF
+     &            MYSENDSETA,MYRECVSETA,
+     &            NASLB1   ,NSLSTA   ,NSLONL   ,NSLOFF   ,NSLEXT   ,
+     &            NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM  ,
+     &            NSLPROCS ,NSLMPBUFSZ,NSLRPT ,NSLSPT   ,
+     &            NSLCORE  ,
+     &            NAFPB1   ,NFPSTA   ,NFPONL   ,NFPOFF   ,NFPEXT   ,
+     &            NFPSENDPOS,NFPRECVPOS,NFPSENDPTR,NFPRECVPTR,NFPCOMM,
+     &            NFPPROCS ,NFPMPBUFSZ,NFPRPT ,NFPSPT   ,
+     &            NFPCORE  ,
+     &            NFRSTLOFF
       USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGLL    ,NDGNH    ,
      &            NDGSUR   ,NDGSA    ,NDGSAG   ,NDGSAL   ,NDGEN    ,
      &            NDGENG   ,NDGENL   ,NDLON    ,NDGUN    ,NDGUX    ,
@@ -15,18 +22,20 @@
      &            NFGPUA   ,NGTC     ,NG2D1    ,NG2D9    ,NG3D0    ,
      &            NG3D1    ,NG3D9    ,NG3D5    ,NFLILT0  ,NFLILT5  ,
      &            NSMAX    ,NCPEC    ,NCPEC2   ,NXMAX    ,NUMP     ,
-     &            NGPBLKS  ,LGPUA    ,NFPGT1   ,NFPAUXB  ,NFPGT0B
+     &            NGPBLKS  ,LGPUA    ,NFPGT1   ,NFPAUXB  ,NFPGT0B  ,
+     &            LSPO3
       USE YOMCST   , ONLY : RPI      ,RA
       USE YOMDPHY  , ONLY : NGP      ,NGP5     ,NCSS     ,NVCLIX
       USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,NSTOP    ,NPROCA   ,
-     &            NPROCB   ,NPRINTLEV,LMLTSK   ,LIOFOU1  ,LIOFOU2  ,
+     &            NPROC    ,NPRINTLEV,LMLTSK   ,LIOFOU1  ,LIOFOU2  ,
      &            LIOTMDT  ,LIODTND  ,LIOFOU15 ,LIOGPP   ,LIOGP5   ,
      &            LIOCFU   ,LIOXFU   ,LIOHOU   ,LIOPIN   ,LIOGPUA  ,
      &            LSLAG    ,LRPOLE   ,LTWOTL   ,LFPOS    ,LIOGAUX  ,
      &            LOBS     ,LOBSC1   ,LELAM    ,LMESSP   ,LOUTPUT  ,
      &            LMPDIAG  ,LALLOPR  ,LRETC    ,LWRTC
       USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NMENTC   ,NMENG    ,
-     &            NDGLU    ,NSTTYP   ,NGPTOT   ,NBDYSZ   ,RSTRET
+     &            NDGLU    ,NSTTYP   ,NGPTOT   ,NBDYSZ   ,NGPTOTG  ,
+     &            RSTRET
       USE YEMGEO   , ONLY : EDELX    ,EDELY
       USE YOMLEG   , ONLY : RLATIG   ,RLATI    ,RIPI0    ,RIPI1    ,
      &            RIPI2
@@ -68,12 +77,12 @@
       USE YOMLDDH  , ONLY : LHDREP
       USE YOMVX    , ONLY : NVXTSK   ,VMAX     ,VMOXM
       USE YOMPHY   , ONLY : LSOLV
-      USE YOMAUXB  , ONLY : NLENAUXB ,GAUXBUF  ,NSTAAUXB
+      USE YOMAUXB  , ONLY : NLENAUXB ,NSTAAUXB
       USE YOMGPUAB , ONLY : NLENGUB  ,GPUABUF  ,NSTAGUB
       USE YOMLAP   , ONLY : MYMS
       USE YOMANEB  , ONLY : NLENANEB ,NANEBU   ,NANEBV   ,NANEBZ   ,
-     &            NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBSP  ,NANEVARS ,
-     &            ANEBUF   ,NSTAANEB
+     &            NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,
+     &            NANEVARS ,ANEBUF   ,NSTAANEB
       USE YOMVAR   , ONLY : CIOANE   ,NBGVECS  ,NOANEF   ,NIOANE   ,
      &            NPCKFANE ,NEXPBANE ,LAVCGL   ,LIOANE
       USE YOMTPHY  , ONLY : NLENGT95B,NLENGTS5B,TRAJPHYS ,NSTAGT95B,
@@ -115,7 +124,7 @@
 !        Several multitasking routines (LOCK... and EV... routines).
 !        TRMTOL (transpositions for distributed memory).
 !        MIOOPEN (IO scheme).
-!        SUSIZBUF,SUSLB,SLCSET,SUFPCSET,SUEFPCSET.
+!        SUSIZBUF,SUSLB,SLCSET,ESLCSET,SUEFPCSET.
 
 
 !     Author.
@@ -181,6 +190,9 @@
 !        C.Fischer : 97-10-23 Call SUEFPCSET in Aladin case
 !        D. Giard  : 97-08    initialization of XFUBUF, GFUBUF
 !        F. Veerse 97-11-18 : Allocate NSLSTA,NSLONL,NSLOFF for conf. 131
+!        K. YESSAD (JAN 1998): merge of SLCSET and SUFPCSET into
+!         SLCSET + some optimisations of Lars Isaksen.
+!        C.Temperton : 98-01-19 2TL SL scheme for SWE model.
 !     ------------------------------------------------------------------
 #endif
 
@@ -196,6 +208,16 @@
       INTEGER, ALLOCATABLE :: ISLBCT (:,:)
       INTEGER, ALLOCATABLE :: ISTABUF(:)
       INTEGER, ALLOCATABLE :: ILATPBF(:)
+      INTEGER, ALLOCATABLE :: ISLSENDPOS(:)
+      INTEGER, ALLOCATABLE :: ISLRECVPOS(:)
+      INTEGER, ALLOCATABLE :: ISENDPTR(:)
+      INTEGER, ALLOCATABLE :: IRECVPTR(:)
+      INTEGER, ALLOCATABLE :: ISLCOMM(:)
+      INTEGER, ALLOCATABLE :: IFPSENDPOS(:)
+      INTEGER, ALLOCATABLE :: IFPRECVPOS(:)
+      INTEGER, ALLOCATABLE :: IFPSENDPTR(:)
+      INTEGER, ALLOCATABLE :: IFPRECVPTR(:)
+      INTEGER, ALLOCATABLE :: IFPCOMM(:)
 
 !    -------------------------------------------------------------------
 !*     1. ASSIGN LOCKS AND EVENTS.
@@ -280,10 +302,11 @@
 !    The definitions set in the following loop refer to fourier-space
 !    ----------------------------------------------------------------
 
+      IDWIDE=NDGLG/2
       IF (LMESSP) THEN
-        ALLOCATE(NSLBCT (8,NDGSAL-NDWIDE:NDGENL+NDWIDE))
-        ALLOCATE(NSTABUF(NDGSAL-NDWIDE:NDGENL+NDWIDE))
-        ALLOCATE(NLATPBF(NDGSAL-NDWIDE:NDGENL+NDWIDE))
+        ALLOCATE(NSLBCT (8,NDGSAL-IDWIDE:NDGENL+IDWIDE))
+        ALLOCATE(NSTABUF(NDGSAL-IDWIDE:NDGENL+IDWIDE))
+        ALLOCATE(NLATPBF(NDGSAL-IDWIDE:NDGENL+IDWIDE))
       ELSE
         ALLOCATE(NSLBCT (8,NDGSAG:NDGENG))
         ALLOCATE(NSTABUF(NDGSAG:NDGENG))
@@ -400,8 +423,8 @@
         NSLB2 = 0
         NFLDSLB2 = 0
         CALL SUSIZBUF(NSLWIDE, ISLWID2, NOBB1)
-        IF( LMESSP ) NOBB1=MAX(1,NOBB1)
-        NFLDOBB1  =  8 * NFLEVG  + 17 + NVCLIX
+        NOBB1=MAX(1,NOBB1)
+        NFLDOBB1  =  10 * NFLEVG  + 17 + NVCLIX
         IF (LSOLV) NFLDOBB1  =  NFLDOBB1 + 4
         NBFLDA = 0
 
@@ -444,7 +467,7 @@
 !            ----------------------------------------------------------
           ENDIF
           CALL SUSIZBUF(NSLWIDE, ISLWID2, NSLB1)
-          IF( LMESSP ) NSLB1=MAX(1,NSLB1)
+          NSLB1=MAX(1,NSLB1)
           IF (NSLB1.GT.NDGL) THEN
             WRITE (NULOUT,*)
      &       'VMAX2 OR TSTEP TOO BIG, TAKE LOWER VALUES'
@@ -458,7 +481,7 @@
 
           IF (LOBSC1) THEN
             NOBB1 = NSLB1
-            NFLDOBB1 = (8 + NFPASS) * (NFLEVG + 2) + 4
+            NFLDOBB1 = 8 * NFLEVG + 14
             IF (LSOLV) NFLDOBB1  =  NFLDOBB1 + 4
           ELSE
             NOBB1 = 0
@@ -471,15 +494,15 @@
             NSLWIDE = 3
 !???         NOBB1 = NTASKS + 2 * NSLWIDE + 10
             CALL SUSIZBUF(NSLWIDE, ISLWID2, NOBB1)
-            IF( LMESSP ) NOBB1=MAX(1,NOBB1)
-            NFLDOBB1 = (8 + NFPASS) * (NFLEVG + 2) + 4
+            NOBB1=MAX(1,NOBB1)
+            NFLDOBB1 = (10 + NFPASS) * (NFLEVG + 2) + 4
             IF (LSOLV) NFLDOBB1  =  NFLDOBB1 + 4
           ELSEIF (NCONF/100.EQ.1 .OR. NCONF/100.EQ.3) THEN
             NSLWIDE = 3
 !???         NOBB1 = NTASKS + 2 * NSLWIDE + 14
             CALL SUSIZBUF(NSLWIDE, ISLWID2, NOBB1)
-            IF( LMESSP ) NOBB1=MAX(1,NOBB1)
-            NFLDOBB1 = 6 * NFLEVG + 14
+            NOBB1=MAX(1,NOBB1)
+            NFLDOBB1 = 8 * NFLEVG + 14
             IF (LSOLV) NFLDOBB1  =  NFLDOBB1 + 4
           ELSE
             NSLWIDE = 0
@@ -499,10 +522,10 @@
 
       ENDIF
 
-      IF( NSLWIDE.GT.NDWIDE )THEN
-        WRITE(NULOUT,'('' SUSC2: NSLWIDE.GT.NDWIDE, '',2I6)')
-     &    NSLWIDE,NDWIDE
-        CALL ABOR1(' SUSC2: NSLWIDE.GT.NDWIDE')
+      IF( NSLWIDE.GT.IDWIDE )THEN
+        WRITE(NULOUT,'('' SUSC2: NSLWIDE.GT.IDWIDE, '',2I6)')
+     &    NSLWIDE,IDWIDE
+        CALL ABOR1(' SUSC2: NSLWIDE.GT.IDWIDE')
       ENDIF
 
 !     -- Computation of NFPWIDE and NFPB1.
@@ -510,9 +533,7 @@
       IF (LFPOS) THEN
         NFPWIDE=3
         CALL SUSIZBUF(NFPWIDE, IFPWID2, NFPB1)
-        IF( LMESSP ) THEN
-          NFPB1=NGPBLKS
-        ENDIF
+        NFPB1=MAX(1,NFPB1)
       ELSE
         NFPWIDE=0
         NFPB1=0
@@ -524,14 +545,15 @@
           CALL ABOR1 (' SUSC2: NFPWIDE TOO BIG !!')
         ENDIF
       ENDIF
-      IF( NFPWIDE.GT.NDWIDE )THEN
-        WRITE(NULOUT,'('' SUSC2: NFPWIDE.GT.NDWIDE, '',2I6)')
-     &    NFPWIDE,NDWIDE
-        CALL ABOR1(' SUSC2: NFPWIDE.GT.NDWIDE')
+      IF( NFPWIDE.GT.IDWIDE )THEN
+        WRITE(NULOUT,'('' SUSC2: NFPWIDE.GT.IDWIDE, '',2I6)')
+     &    NFPWIDE,IDWIDE
+        CALL ABOR1(' SUSC2: NFPWIDE.GT.IDWIDE')
       ENDIF
 
 !     -- Allocate arrays based on NSLWIDE and initialised in SLCSET,
-!        call SLCSET.
+!        call SLCSET. Arrays NSLSENDPOS, NSLRECVPOS, NSENDPTR, NRECVPTR,
+!        and NSLCOMM are useless and not initialised if NPROC=1.
 
       IF (LSLAG.OR.LOBS.OR.NCONF/100.EQ.7) THEN  ! WHAT ABOUT LOBSC1 ???
         IF (LMESSP.OR.NCONF.EQ.131) THEN
@@ -540,27 +562,66 @@
           ALLOCATE(NSLONL(NDGSAL-NSLWIDE:NDGENL+NSLWIDE))
           IF (LLP) WRITE(IU,9) 'NSLONL   ',SIZE(NSLONL),SHAPE(NSLONL)
           ALLOCATE(NSLOFF(NDGSAL-NSLWIDE:NDGENL+NSLWIDE))
+          IF (LLP) WRITE(IU,9) 'NSLOFF   ',SIZE(NSLOFF),SHAPE(NSLOFF)
         ENDIF
         IF (LMESSP) THEN
-          IF (LLP) WRITE(IU,9) 'NSLOFF   ',SIZE(NSLOFF),SHAPE(NSLOFF)
-          ALLOCATE(NSENDNUM(NPROCA*NPROCB+1))
-          IF(LLP) WRITE(IU,9) 'NSENDNUM ',SIZE(NSENDNUM),SHAPE(NSENDNUM)
-          ALLOCATE(NRECVNUM(NPROCA*NPROCB+1))
-          IF(LLP) WRITE(IU,9) 'NRECVNUM ',SIZE(NRECVNUM),SHAPE(NRECVNUM)
           ALLOCATE(NSLEXT(1-NDLON:NDLON+NDLON,
      &                    1-NSLWIDE:NDGENL+NSLWIDE))
-
+          ALLOCATE(NSLCORE(NGPTOT)) ! also for nconf=131 ???
+          IF(LLP)WRITE(IU,9) 'NSLCORE  ',SIZE(NSLCORE  ),SHAPE(NSLCORE)
+          IF (NPROC.GT.1) THEN
+            ISLRPTSUR=NGPTOTG
+            ISLSPTSUR=2*NGPTOTG
+          ELSE
+            ISLRPTSUR=0
+            ISLSPTSUR=0
+          ENDIF 
+          ALLOCATE(ISLSENDPOS(ISLSPTSUR))
+          ALLOCATE(ISLRECVPOS(ISLRPTSUR))
+          ALLOCATE(ISENDPTR(NPROC+1))
+          ALLOCATE(IRECVPTR(NPROC+1))
+          ALLOCATE(ISLCOMM(NPROC))
           IF(LELAM) THEN
+!           ESLCSET to be updated.
             CALL ESLCSET
           ELSE
-            CALL SLCSET
+            CALL SLCSET('SL',NSLWIDE,ISLRPTSUR,ISLSPTSUR,
+     &       NSLSTA,NSLONL,NSLOFF,NSLEXT,NSLCORE,NASLB1,
+     &       NSLPROCS,NSLMPBUFSZ,NSLRPT,NSLSPT,
+     &       ISLSENDPOS,ISLRECVPOS,ISENDPTR,IRECVPTR,ISLCOMM)
           ENDIF
-
+          IF (NPROC.GT.1) THEN
+            ALLOCATE(NSLSENDPOS(NSLSPT))
+            IF (LLP) WRITE(IU,9) 'NSLSENDPOS',SIZE(NSLSENDPOS),
+     &       SHAPE(NSLSENDPOS)
+            ALLOCATE(NSLRECVPOS(NSLRPT))
+            IF (LLP) WRITE(IU,9) 'NSLRECVPOS',SIZE(NSLRECVPOS),
+     &       SHAPE(NSLRECVPOS)
+            ALLOCATE(NSENDPTR(NSLPROCS+1))
+            IF (LLP) WRITE(IU,9) 'NSENDPTR  ',SIZE(NSENDPTR  ),
+     &       SHAPE(NSENDPTR  )
+            ALLOCATE(NRECVPTR(NSLPROCS+1))
+            IF (LLP) WRITE(IU,9) 'NRECVPTR  ',SIZE(NRECVPTR  ),
+     &       SHAPE(NRECVPTR  )
+            ALLOCATE(NSLCOMM(NSLPROCS))
+            IF (LLP) WRITE(IU,9) 'NSLCOMM   ',SIZE(NSLCOMM   ),
+     &       SHAPE(NSLCOMM   )
+            NSLSENDPOS(1:NSLSPT)=ISLSENDPOS(1:NSLSPT) 
+            NSLRECVPOS(1:NSLRPT)=ISLRECVPOS(1:NSLRPT)
+            NSENDPTR(1:NSLPROCS+1)=ISENDPTR(1:NSLPROCS+1)
+            NRECVPTR(1:NSLPROCS+1)=IRECVPTR(1:NSLPROCS+1)
+            NSLCOMM(1:NSLPROCS)=ISLCOMM(1:NSLPROCS)
+          ENDIF
+          IF(ALLOCATED(ISLSENDPOS)) DEALLOCATE(ISLSENDPOS)
+          IF(ALLOCATED(ISLRECVPOS)) DEALLOCATE(ISLRECVPOS)
+          IF(ALLOCATED(ISENDPTR)) DEALLOCATE(ISENDPTR)
+          IF(ALLOCATED(IRECVPTR)) DEALLOCATE(IRECVPTR)
+          IF(ALLOCATED(ISLCOMM)) DEALLOCATE(ISLCOMM)
         ELSE
           ALLOCATE(NSLEXT(0:NDLON+2,NDGSAG:NDGENG))
-          DO JN=NDGSAG,NDGENG
+          DO JGL=NDGSAG,NDGENG
             DO JL=0,NDLON+2
-              NSLEXT(JL,JN)=JL
+              NSLEXT(JL,JGL)=JL
             ENDDO
           ENDDO
           NASLB1=0
@@ -569,38 +630,93 @@
 
       ENDIF
 
-!     -- Allocate arrays based on NFPWIDE and initialised in SUFPCSET,
-!        call SUFPCSET.
+!     -- Allocate arrays based on NFPWIDE and initialised in SLCSET,
+!        call SLCSET.  Arrays NFPSENDPOS, NFPRECVPOS, NFPSENDPTR, NFPRECVPTR,
+!        and NFPCOMM are useless and not initialised if NPROC=1.
 !        call SUEFPCSET in Aladin case.
 
       IF (LFPOS) THEN
 
-        ALLOCATE(NFPSTA(NDGSAL-NFPWIDE:NDGENL+NFPWIDE))
-        IF (LLP) WRITE(IU,9) 'NFPSTA   ',SIZE(NFPSTA),SHAPE(NFPSTA)
-        ALLOCATE(NFPONL(NDGSAL-NFPWIDE:NDGENL+NFPWIDE))
-        IF (LLP) WRITE(IU,9) 'NFPONL   ',SIZE(NFPONL),SHAPE(NFPONL)
-        ALLOCATE(NFPOFF(NDGSAL-NFPWIDE:NDGENL+NFPWIDE))
-        IF (LLP) WRITE(IU,9) 'NFPOFF   ',SIZE(NFPOFF),SHAPE(NFPOFF)
         IF (LMESSP) THEN
+          ALLOCATE(NFPSTA(NDGSAL-NFPWIDE:NDGENL+NFPWIDE))
+          IF (LLP) WRITE(IU,9) 'NFPSTA   ',SIZE(NFPSTA),SHAPE(NFPSTA)
+          ALLOCATE(NFPONL(NDGSAL-NFPWIDE:NDGENL+NFPWIDE))
+          IF (LLP) WRITE(IU,9) 'NFPONL   ',SIZE(NFPONL),SHAPE(NFPONL)
+          ALLOCATE(NFPOFF(NDGSAL-NFPWIDE:NDGENL+NFPWIDE))
+          IF (LLP) WRITE(IU,9) 'NFPOFF   ',SIZE(NFPOFF),SHAPE(NFPOFF)
           ALLOCATE(NFPEXT(1-NDLON:NDLON+NDLON,
      &                    1-NFPWIDE:NDGENL+NFPWIDE))
+          ALLOCATE(NFPCORE(NGPTOT))
+          IF(LLP)WRITE(IU,9) 'NFPCORE  ',SIZE(NFPCORE  ),SHAPE(NFPCORE)
+          IF (NPROC.GT.1) THEN
+            IFPRPTSUR=NGPTOTG
+            IFPSPTSUR=2*NGPTOTG
+          ELSE
+            IFPRPTSUR=0
+            IFPSPTSUR=0
+          ENDIF
+          ALLOCATE(IFPSENDPOS(IFPSPTSUR))
+          ALLOCATE(IFPRECVPOS(IFPRPTSUR))
+          ALLOCATE(IFPSENDPTR(NPROC+1))
+          ALLOCATE(IFPRECVPTR(NPROC+1))
+          ALLOCATE(IFPCOMM(NPROC))
+          IF (LELAM) THEN
+!           ESLCSET to be updated, SUEFPCSET to be replaced by ESLCSET.
+            CALL SUEFPCSET
+          ELSE
+            CALL SLCSET('FP',NFPWIDE,IFPRPTSUR,IFPSPTSUR,
+     &       NFPSTA,NFPONL,NFPOFF,NFPEXT,NFPCORE,NAFPB1,
+     &       NFPPROCS,NFPMPBUFSZ,NFPRPT,NFPSPT,
+     &       IFPSENDPOS,IFPRECVPOS,IFPSENDPTR,IFPRECVPTR,IFPCOMM)
+          ENDIF
+          IF (NPROC.GT.1) THEN
+            ALLOCATE(NFPSENDPOS(NFPSPT))
+            IF (LLP) WRITE(IU,9) 'NFPSENDPOS',SIZE(NFPSENDPOS),
+     &       SHAPE(NFPSENDPOS)
+            ALLOCATE(NFPRECVPOS(NFPRPT))
+            IF (LLP) WRITE(IU,9) 'NFPRECVPOS',SIZE(NFPRECVPOS),
+     &       SHAPE(NFPRECVPOS)
+            ALLOCATE(NFPSENDPTR(NFPPROCS+1))
+            IF (LLP) WRITE(IU,9) 'NFPSENDPTR',SIZE(NFPSENDPTR),
+     &       SHAPE(NFPSENDPTR)
+            ALLOCATE(NFPRECVPTR(NFPPROCS+1))
+            IF (LLP) WRITE(IU,9) 'NFPRECVPTR',SIZE(NFPRECVPTR),
+     &       SHAPE(NFPRECVPTR)
+            ALLOCATE(NFPCOMM(NFPPROCS))
+            IF (LLP) WRITE(IU,9) 'NFPCOMM   ',SIZE(NFPCOMM   ),
+     &       SHAPE(NFPCOMM   )
+            NFPSENDPOS(1:NFPSPT)=IFPSENDPOS(1:NFPSPT)
+            NFPRECVPOS(1:NFPRPT)=IFPRECVPOS(1:NFPRPT)
+            NFPSENDPTR(1:NFPPROCS+1)=IFPSENDPTR(1:NFPPROCS+1)
+            NFPRECVPTR(1:NFPPROCS+1)=IFPRECVPTR(1:NFPPROCS+1)
+            NFPCOMM(1:NFPPROCS)=IFPCOMM(1:NFPPROCS)
+          ENDIF
+          IF(ALLOCATED(IFPSENDPOS)) DEALLOCATE(IFPSENDPOS)
+          IF(ALLOCATED(IFPRECVPOS)) DEALLOCATE(IFPRECVPOS)
+          IF(ALLOCATED(IFPSENDPTR)) DEALLOCATE(IFPSENDPTR)
+          IF(ALLOCATED(IFPRECVPTR)) DEALLOCATE(IFPRECVPTR)
+          IF(ALLOCATED(IFPCOMM)) DEALLOCATE(IFPCOMM)
         ELSE
           ALLOCATE(NFPEXT(0:NDLON+2,NDGSAG:NDGENG))
+          DO JGL=NDGSAG,NDGENG
+            DO JL=0,NDLON+2
+              NFPEXT(JL,JGL)=JL
+            ENDDO
+          ENDDO
+          NAFPB1=0
         ENDIF
         IF (LLP) WRITE(IU,9) 'NFPEXT   ',SIZE(NFPEXT),SHAPE(NFPEXT)
 
-        IF (LELAM) THEN
-          CALL SUEFPCSET
-        ELSE
-          CALL SUFPCSET
-        ENDIF
-
+      ELSE
+!       Security:
+        NAFPB1=0
       ENDIF
 
 !     -- Now we know NSLWIDE and NFPWIDE,
 !        we can compute NSLBCT(5,.) to NSLBCT(8,.).
 !        NSLBCT(5,.) and NSLBCT(6,.) are used for SL or obs interpolations.
 !        NSLBCT(7,.) and NSLBCT(8,.) are used for FULL-POS interpolations.
+!        Useless for DM code (?).
 
       DO J1 = NDGSA,NSLBR
         NSLBCT(5,J1) = 0
@@ -732,26 +848,26 @@
         ALLOCATE(RLATI (ILBRLATI:IUBRLATI))
         IF (LLP) WRITE(IU,9) 'RLATI    ',SIZE(RLATI),SHAPE(RLATI)
         DO JGL= ILBRLATI,IUBRLATI
-          JGLGLO=JGL+NFRSTLOFF
+          IGLGLO=JGL+NFRSTLOFF
           IF(LELAM) THEN
             RIPI0(JGL)=-1.D0
             RIPI1(JGL)= 1.D0
             RIPI2(JGL)=-1.D0
           ELSE
-            IF(JGLGLO.GE.0.AND.JGLGLO.LE.NDGL) THEN
-              ZD1=RLATIG(JGLGLO-1)-RLATIG(JGLGLO)
-              ZD2=RLATIG(JGLGLO-1)-RLATIG(JGLGLO+1)
-              ZD3=RLATIG(JGLGLO-1)-RLATIG(JGLGLO+2)
-              ZD4=RLATIG(JGLGLO  )-RLATIG(JGLGLO+1)
-              ZD5=RLATIG(JGLGLO  )-RLATIG(JGLGLO+2)
-              ZD6=RLATIG(JGLGLO+1)-RLATIG(JGLGLO+2)
+            IF(IGLGLO.GE.0.AND.IGLGLO.LE.NDGL) THEN
+              ZD1=RLATIG(IGLGLO-1)-RLATIG(IGLGLO)
+              ZD2=RLATIG(IGLGLO-1)-RLATIG(IGLGLO+1)
+              ZD3=RLATIG(IGLGLO-1)-RLATIG(IGLGLO+2)
+              ZD4=RLATIG(IGLGLO  )-RLATIG(IGLGLO+1)
+              ZD5=RLATIG(IGLGLO  )-RLATIG(IGLGLO+2)
+              ZD6=RLATIG(IGLGLO+1)-RLATIG(IGLGLO+2)
 
               RIPI0(JGL)=-1.D0/(ZD1*ZD4*ZD5)
               RIPI1(JGL)= 1.D0/(ZD2*ZD4*ZD6)
               RIPI2(JGL)=-1.D0/(ZD3*ZD5*ZD6)
             ENDIF
           ENDIF
-          RLATI(JGL)=RLATIG(JGLGLO)
+          RLATI(JGL)=RLATIG(IGLGLO)
         ENDDO
       ENDIF
 
@@ -1058,13 +1174,10 @@
           ENDIF
         ENDDO
         IF ( LMESSP )THEN
+          IF (NPCKFGX.GT.1) CALL ABOR1('SUSC2: NPCKFGX.GT.1')
           NLENAUXB = NGPTOT  * IFLDGAUX
         ELSE
           NLENAUXB = ISUMMEN * IFLDGAUX
-        ENDIF
-        IF (.NOT.LFPOS) THEN
-          ALLOCATE(GAUXBUF(NLENAUXB))
-          IF (LLP) WRITE(IU,9) 'GAUXBUF  ',SIZE(GAUXBUF),SHAPE(GAUXBUF)
         ENDIF
       ELSE
         NLENAUXB = 0
@@ -1075,7 +1188,7 @@
 
 !*        3.3.1   TIMESTEP T - DT FOR GRIDPOINT 
 
-      IF (.NOT.LIOTMDT .AND. NG3D9.NE.0 ) THEN
+      IF (.NOT.LIOTMDT .AND. (NG3D9.NE.0.OR.NG2D9.NE.0) ) THEN
         DO JGL = NDGSAL,NDGENL
           NSTAGT9B(JGL) = -999
         ENDDO
@@ -1094,7 +1207,12 @@
           ENDIF
         ENDDO
         IF (LMESSP) THEN
-          NLENGT9B = NGPTOT  * IFLDSGT9
+          ILEN=0
+          DO JL=1,NGPTOT,NPROMA
+            IS=MIN(NGPTOT-JL+1,NPROMA)
+            ILEN=ILEN+(IS+NPCKFT9-1)/NPCKFT9
+          ENDDO
+          NLENGT9B = ILEN  * IFLDSGT9
         ELSE
           NLENGT9B = ISUMMEN * IFLDSGT9
         ENDIF
@@ -1124,7 +1242,12 @@
           ENDIF
         ENDDO
         IF (LMESSP) THEN
-          NLENGT95B = NGPTOT  * IFLDSGT95
+          ILEN=0
+          DO JL=1,NGPTOT,NPROMA
+            IS=MIN(NGPTOT-JL+1,NPROMA)
+            ILEN=ILEN+(IS+NPCKFT95-1)/NPCKFT95
+          ENDDO
+          NLENGT95B = ILEN    * IFLDSGT95
         ELSE
           NLENGT95B = ISUMMEN * IFLDSGT95
         ENDIF
@@ -1151,7 +1274,12 @@
           ENDIF
         ENDDO
         IF (LMESSP) THEN
-          NLENGTS5B = NGPTOT  * IFLDSGTS5
+          ILEN=0
+          DO JL=1,NGPTOT,NPROMA
+            IS=MIN(NGPTOT-JL+1,NPROMA)
+            ILEN=ILEN+(IS+NPCKFTS5-1)/NPCKFTS5
+          ENDDO
+          NLENGTS5B = ILEN    * IFLDSGTS5
         ELSE
           NLENGTS5B = ISUMMEN * IFLDSGTS5
         ENDIF
@@ -1224,7 +1352,12 @@
           ENDIF
         ENDDO
         IF (LMESSP) THEN
-          NLENGPPB = NGPTOT  * IFLDSGP
+          ILEN=0
+          DO JL=1,NGPTOT,NPROMA
+            IS=MIN(NGPTOT-JL+1,NPROMA)
+            ILEN=ILEN+(IS+NPCKFGP-1)/NPCKFGP
+          ENDDO
+          NLENGPPB = ILEN  * IFLDSGP
         ELSE
           NLENGPPB = ISUMMEN * IFLDSGP
         ENDIF
@@ -1254,7 +1387,12 @@
           ENDIF
         ENDDO
         IF (LMESSP) THEN
-          NLENGP5B = NGPTOT  * IFLDSGP
+          ILEN=0
+          DO JL=1,NGPTOT,NPROMA
+            IS=MIN(NGPTOT-JL+1,NPROMA)
+            ILEN=ILEN+(IS+NPCKFGP5-1)/NPCKFGP5
+          ENDDO
+          NLENGP5B = ILEN    * IFLDSGP
         ELSE
           NLENGP5B = ISUMMEN * IFLDSGP
         ENDIF
@@ -1410,7 +1548,12 @@
           ENDIF
         ENDDO
         IF( LMESSP )THEN
-          NLENGUB = NGPTOT  * IFLDSGU
+          ILEN=0
+          DO JL=1,NGPTOT,NPROMA
+            IS=MIN(NGPTOT-JL+1,NPROMA)
+            ILEN=ILEN+(IS+NPCKFGU-1)/NPCKFGU
+          ENDDO
+          NLENGUB = ILEN    * IFLDSGU
         ELSE
           NLENGUB = ISUMMEN * IFLDSGU
         ENDIF
@@ -1428,7 +1571,14 @@
         NANEBQ   = NFLEVG*3
         NANEBT   = NFLEVG*4
         NANEBVO  = NFLEVG*5
-        NANEBSP  = NFLEVG*6
+        IF (LSPO3) THEN
+          NANEBO3 = NFLEVG*6
+          NANEBSP = NFLEVG*7
+          NANEVARS = 8
+        ELSE
+          NANEBSP = NFLEVG*6
+          NANEVARS = 7
+        ENDIF
 
         NANEVARS = 7
         NOANEF   = NANEBSP + 1
@@ -1464,6 +1614,7 @@
             ENDIF
           ENDDO
           IF( LMESSP )THEN
+            IF (NPCKFANE.GT.1) CALL ABOR1('SUSC2: NPCKFANE.GT.1')
             NLENANEB = NGPTOT  * NOANEF
           ELSE
             NLENANEB = ISUMMEN * NOANEF

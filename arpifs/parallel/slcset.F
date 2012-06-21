@@ -1,10 +1,34 @@
-      subroutine slcset
+      SUBROUTINE SLCSET(CDSL,KSLWIDE,KSLRPTSUR,KSLSPTSUR,
+     &   KSLSTA,KSLONL,KSLOFF,KSLEXT,KSLCORE,KASLB1,
+     &   KSLPROCS,KSLMPBUFSZ,KSLRPT,KSLSPT,
+     &   KSLSENDPOS,KSLRECVPOS,KSENDPTR,KRECVPTR,KSLCOMM)
+
+
+      USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LOUTPUT  ,
+     &            LMPDIAG  ,LALLOPR
+      USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NSLPAD   ,NSTA     ,
+     &            NONL     ,NFRSTLAT ,NLSTLAT  ,
+     &            NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,NPTRFLOFF
+      USE YOMDIM   , ONLY : NDGLG    ,NDGSUR   ,NDGSAG   ,NDGSAL   ,
+     &            NDGENG   ,NDGENL   ,NDLON    ,NDLSUR   ,NPROMA
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMCST   , ONLY : RPI
+      USE YOMLEG   , ONLY : RMU      ,RSQM2
+      USE YOMGEM   , ONLY : NLOENG   ,NGPTOT
+
+#ifdef DOC
 
 !**** *SLCSET * - Routine to initialize parallel environment
+!                 necessary for horizontal interpolations. 
+!                 Works with a lateral band of KSLWIDE latitudes in the halo. 
+
+!                 Called only if DM code.
+!                 For distributed memory computations are DM-local.
 
 !     Purpose.
 !     --------
-! initialise communication tables and test
+!     initialise communication tables and test for horizontal 
+!     interpolations.
 
 !**   Interface.
 !     ----------
@@ -12,6 +36,50 @@
 
 !        Explicit arguments :
 !        --------------------
+!         INPUT:
+!          CDSL        - two letter code, ex:
+!                        'SL': initialisation of environment based on NSLWIDE.
+!                        'FP': initialisation of environment based on NFPWIDE.
+!          KSLWIDE     - number of rows the model lagged part runs behind.
+!          KSLRPTSUR   - integer > or = KSLRPT already computed in SUSC2.
+!          KSLSPTSUR   - integer > or = KSLSPT already computed in SUSC2.
+
+!         OUTPUT:
+!          KSLSTA      - interpolation buffer start position of grid columns.
+!          KSLONL      - interpolation buffer number of grid column on latitudes
+!          KSLOFF      - interpolation buffer offset to start of each row in.
+!          KSLEXT      - pointer that makes sure addressing of points in the 
+!                        east-west extension zone is correct. 
+!                        It also handles the half
+!                        latitude shift of extension latitudes at the poles.
+!          KSLCORE     - pointer to this processors core region points
+!                        within the interpolation buffer.
+!          KASLB1      - local inner dimension of interpolation buffer.
+!          KSLPROCS    - number of processors to communicate with.
+!          KSLMPBUFSZ  - communications buffer size.
+!          KSLRPT      - dimension for KSLRECVPOS.
+!                        The number of columns received from other PE's when
+!                        computing the halo for interpolations.
+!          KSLSPT      - dimension for KSLSENDPOS.
+!                        The number of columns sent to other PE's when
+!                        computing the halo for interpolations.
+!          KSLSENDPOS  - the addresses within the interpolation buffer
+!                        of point sent from this PE.
+!                        Computed only if NPROC > 1.
+!          KSLRECVPOS  - the addresses within the interpolation buffer
+!                        of point received on this PE.
+!                        Computed only if NPROC > 1.
+!          KSENDPTR    - pointer to the first point for each of the PE's
+!                        that has to receive interpolation halo-data from
+!                        this. Used for addressing KSLSENDPOS().
+!                        Computed only if NPROC > 1.
+!          KRECVPTR    - pointer to the first point for each of the PE's
+!                        that are sending interpolation halo-data to this PE.
+!                        Used for addressing KSLRECVPOS().
+!                        Computed only if NPROC > 1.
+!          KSLCOMM     - list of the processors this processor has to 
+!                        communicate with.
+!                        Computed only if NPROC > 1.
 
 !        Implicit arguments :
 !        --------------------
@@ -20,12 +88,16 @@
 !     -------
 !        See documentation
 
-!     Externals.   NONE.
+!     Externals.
 !     ----------
+!      Calls SLRSET if NPROC > 1.
+!      Is called by SUSC2.
 
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
+!        Documentation about FULL-POS.
+!        Documentation about distributed memory.
 
 !     Author.
 !     -------
@@ -34,321 +106,326 @@
 !     Modifications.
 !     --------------
 !        Original : 95-10-01
-!     ------------------------------------------------------------------
+!        K. YESSAD (JAN 1998): merge of old routines SLCSET of Lars ISAKSEN 
+!         and SUFPCSET.
+!        K. YESSAD (MAY 1998): additional cleaning.
 
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,NPRINTLEV,
-     &            LRPOLE   ,LTWOTL   ,LOUTPUT  ,LMPDIAG  ,LALLOPR
-      USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,MYSETB   ,NSLPAD   ,
-     &            NSTA     ,NONL     ,NFRSTLAT ,NLSTLAT  ,NSLSTA   ,
-     &            NSLONL   ,NSLOFF   ,NSLEXT   ,NSLSTLAT ,NSLSTLON ,
-     &            NRLSTLAT ,NRLSTLON ,NSENDNUM ,NSLCORE  ,NASLB1   ,
-     &            NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,NPTRFLOFF
-      USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGSAG   ,NDGSAL   ,
-     &            NDGENG   ,NDGENL   ,NDLON    ,NPROMA
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCST   , ONLY : RPI      ,RA
-      USE YOMSC2   , ONLY : NSLWIDE
-      USE YOMLEG   , ONLY : RMU
-      USE YOMDYN   , ONLY : NODEC    ,TSTEP    ,VMAX2    ,L2TLAW   ,
-     &            L2TLAT
-      USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,RSTRET
+!     ------------------------------------------------------------------
+#endif
 
       IMPLICIT LOGICAL (L)
 
-      real zlsa(1:ndgenl)
-      real zlfa(1:ndgenl)
-      real zcos(ndgsag:ndgeng)
-      real zsin(ndgsag:ndgeng)
+!     DUMMY:
+      CHARACTER*2,INTENT(IN) :: CDSL
+      INTEGER, INTENT(IN) :: KSLWIDE
+      INTEGER, INTENT(IN) :: KSLRPTSUR,KSLSPTSUR
+      INTEGER, INTENT(OUT) :: KSLSTA(NDGSAL-KSLWIDE:NDGENL+KSLWIDE)
+      INTEGER, INTENT(OUT) :: KSLONL(NDGSAL-KSLWIDE:NDGENL+KSLWIDE)
+      INTEGER, INTENT(OUT) :: KSLOFF(NDGSAL-KSLWIDE:NDGENL+KSLWIDE)
+      INTEGER, INTENT(OUT) :: 
+     & KSLEXT(1-NDLON:NDLON+NDLON,1-KSLWIDE:NDGENL+KSLWIDE)
+      INTEGER, INTENT(OUT) :: KSLCORE(NGPTOT)
+      INTEGER, INTENT(OUT) :: KASLB1
+      INTEGER, INTENT(OUT) :: KSLPROCS
+      INTEGER, INTENT(OUT) :: KSLMPBUFSZ
+      INTEGER, INTENT(OUT) :: KSLRPT,KSLSPT
+      INTEGER, INTENT(OUT) :: KSLSENDPOS(KSLSPTSUR)
+      INTEGER, INTENT(OUT) :: KSLRECVPOS(KSLRPTSUR)
+      INTEGER, INTENT(OUT) :: KSENDPTR(NPROC+1)
+      INTEGER, INTENT(OUT) :: KRECVPTR(NPROC+1)
+      INTEGER, INTENT(OUT) :: KSLCOMM(NPROC)
 
-      llp = nprintlev.ge.1 .or. lallopr
-      iu = nulout
+!     LOCAL:
+      REAL ZLSA(1:NDGENL)
+      REAL ZLFA(1:NDGENL)
 
-! iperiod : extra points at start/end of complete latitude to ensure
-!           interpolation can be performed correctly
+!     ------------------------------------------------------------------
 
-      iperiod=3
+!*       1. COMPUTATION OF KSLSTA,KSLONL,KSLOFF.
+!        ---------------------------------------
 
-      do jn=ndgsal-nslwide,ndgenl+nslwide
-        NSLSTA(jn)=-999999999
-        NSLONL(jn)=-999999999
-        NSLOFF(jn)=-999999999
-      enddo
+      LLP = NPRINTLEV.GE.1 .OR. LALLOPR
+      IU = NULOUT
 
-      do jn=1,ndglg
-        zsin(jn)=rmu(jn)
-        zcos(jn)=sqrt(1.-(rmu(jn)*rmu(jn)))
-      enddo
-      idgsur=1-ndgsag
-      if (lrpole) then
-        zsin(0)=1.
-        zcos(0)=1.E-12
-        zsin(ndglg+1)=-1.
-        zcos(ndglg+1)=1.E-12
-        do js=2,idgsur
-          zcos(1-js)=zcos(js-1)
-          zsin(1-js)=zsin(js-1)
-          zcos(ndglg+js)=zcos(ndglg+2-js)
-          zsin(ndglg+js)=zsin(ndglg+2-js)
-        enddo
-      else
-        do js=1,idgsur
-          zcos(1-js)=zcos(js)
-          zsin(1-js)=zsin(js)
-          zcos(ndglg+js)=zcos(ndglg+1-js)
-          zsin(ndglg+js)=zsin(ndglg+1-js)
-        enddo
-      endif
+!     IDLSURWEST: number of extra points at start of complete latitude.
+!     IDLSUREAST: number of extra points at end of complete latitude.
+!     IPERIOD : extra points at start/end of complete latitude to ensure
+!               interpolation can be performed correctly
+      IDLSURWEST=1
+      IDLSUREAST=2
+      IPERIOD=IDLSURWEST+IDLSUREAST
+      IF (IPERIOD.NE.(NDLSUR-NDLON)) THEN
+        CALL ABOR1(' SLCSET: IPERIOD AND NDLSUR ARE NOT CONSISTENT')
+      ENDIF
 
-      do jlat=nfrstlat(myseta),nlstlat(myseta)
-        igl=max(-nslwide,jlat-nfrstloff)
-        if (nonl(nptrfloff+igl,mysetb).gt.0) then
-          iss=nsta(nptrfloff+igl,mysetb)
-          iff=iss+nonl(nptrfloff+igl,mysetb)-1
-          zlsa(igl)=real(iss-1)/real(nloeng(jlat))
-          zlfa(igl)=real(iff-1)/real(nloeng(jlat))
-        endif
-      enddo
+      DO JGLLOC=NDGSAL-KSLWIDE,NDGENL+KSLWIDE
+        KSLSTA(JGLLOC)=-999999999
+        KSLONL(JGLLOC)=-999999999
+        KSLOFF(JGLLOC)=-999999999
+      ENDDO
 
-      iptset=0
+      DO JGLGLO=NFRSTLAT(MYSETA),NLSTLAT(MYSETA)
+        IGLLOC=MAX(-KSLWIDE,JGLGLO-NFRSTLOFF)
+        IF (NONL(NPTRFLOFF+IGLLOC,MYSETB).GT.0) THEN
+          ISS=NSTA(NPTRFLOFF+IGLLOC,MYSETB)
+          IFF=ISS+NONL(NPTRFLOFF+IGLLOC,MYSETB)-1
+          ZLSA(IGLLOC)=REAL(ISS-1)/REAL(NLOENG(JGLGLO))
+          ZLFA(IGLLOC)=REAL(IFF-1)/REAL(NLOENG(JGLGLO))
+        ENDIF
+      ENDDO
 
+      IPTSET=0
 
-! Compute the angular distance a particle can travel, taking 
-! into account max speed (metres/sec), timestep (secs)
-! (distance is between 0. and 2.*rpi)
+      ISLWM2=KSLWIDE-NDGSUR+1
+      ZISLWM2=REAL(ISLWM2)
+      ZDIST=(RPI*ZISLWM2)/(REAL(NDGLG)+0.5)
 
-      if (ltwotl) then
-        if (l2tlaw.or.l2tlat.or.(nodec.eq.2)) then
-          zltraj=2.
-        else
-          zltraj=1.
-        endif
-      else
-        zltraj=2.
-      endif
-      zdist=zltraj*vmax2*tstep*rstret/ra
+      ILS = MAX(NDGSAG,MYFRSTACTLAT-KSLWIDE)-NFRSTLOFF
+      ILF = MIN(NDGENG,MYLSTACTLAT +KSLWIDE)-NFRSTLOFF
 
-      ils = max(ndgsag,myfrstactlat-nslwide)-nfrstloff
-      ilf = min(ndgeng,mylstactlat +nslwide)-nfrstloff
+!     Loop over my processors lats, -/+ KSLWIDE, but bound by NDGSAG,NDGENG.
 
+      DO JGLLOC=ILS,ILF
 
-! loop over my processors lats, -/+ nslwide, but bound by ndgsag,ndgeng
+        IALS=MAX(MYFRSTACTLAT,JGLLOC+NFRSTLOFF-KSLWIDE)-NFRSTLOFF
+        IALF=MIN(MYLSTACTLAT ,JGLLOC+NFRSTLOFF+KSLWIDE)-NFRSTLOFF
+        IF( IALS.LT.1 .OR. IALS.GT.NDGENL )THEN
+          CALL ABOR1(' SLCSET: INVALID STARTING LOCAL LATITUDE IALS')
+        ENDIF
+        IF( IALF.LT.1 .OR. IALF.GT.NDGENL )THEN
+          CALL ABOR1(' SLCSET: INVALID ENDING LOCAL LATITUDE IALF')
+        ENDIF
 
-      do jn=ils,ilf
+        ZMINA=1.0
+        ZMAXA=0.0
 
-        ials=max(myfrstactlat,jn+nfrstloff-nslwide)-nfrstloff
-        ialf=min(mylstactlat ,jn+nfrstloff+nslwide)-nfrstloff
+!       For DM-local latitude JGLLOC, loop -/+ KSLWIDE latitudes to find 
+!       max and min angles for my core region.
 
-        zmina=1.0
-        zmaxa=0.0
+        DO JGLLOC2=IALS,IALF
+          IF (NONL(NPTRFLOFF+JGLLOC2,MYSETB).GT.0) THEN
+            ZMINA=MIN(ZMINA,ZLSA(JGLLOC2))
+            ZMAXA=MAX(ZMAXA,ZLFA(JGLLOC2))
+          ENDIF
+        ENDDO
 
+!       For DM-local latitude JGLLOC, loop -/+ KSLWIDE latitudes to find 
+!       max angular separation due to overdimension of NDGSUR relative to
+!       the number of northern latitudes actually necessary to do 
+!       interpolations, and max angular separation for one grid point 
+!       (for interpolation grid requirements).
 
-! For lat jn, loop -/+ nslwide lats to find max and min angles for
-! my core region
+        IALSGLO = MAX(NDGSAG,JGLLOC+NFRSTLOFF-KSLWIDE)
+        IALFGLO = MIN(NDGENG,JGLLOC+NFRSTLOFF+KSLWIDE)
 
-        do jgl=ials,ialf
-          if( jgl.lt.1 .or. jgl.gt.ndgenl )then
-            call abor1(' slcset: invalid local latitude')
-          endif
-          if (nonl(nptrfloff+jgl,mysetb).gt.0) then
-            if (zlsa(jgl).lt.zmina) then
-              zmina=zlsa(jgl)
-            endif
-            if (zlfa(jgl).gt.zmaxa) then
-              zmaxa=zlfa(jgl)
-            endif
-          endif
-        enddo
+        Z1GPMAX=0.0
+        ZDLMAX=0.0
 
+        DO JGLGLO2=IALSGLO,IALFGLO
+          Z1GP=1./REAL(NLOENG(JGLGLO2))
+          Z1GPMAX=MAX(Z1GPMAX,Z1GP)
+          ZNUM=COS(ZDIST)-(RMU(JGLGLO2)*RMU(JGLGLO2))
+          ZDEN=RSQM2(JGLGLO2)*RSQM2(JGLGLO2)
+          ZRAP=MIN(1.,MAX(0., ZNUM/ZDEN ))
+          ZDL=ACOS(ZRAP)/(2.*RPI)
+          ZDLMAX=MAX(ZDLMAX,ZDL)
+        ENDDO
 
-! For lat jn, loop -/+ nslwide lats to find max angular separation
-! due to particle travelling zdist (great circle calc) and max angular
-! separation for one grid point (for interpolation grid requirements)
+!       Add 1 grid point for west and east interpolation grid.
 
-        ials = max(ndgsag,jn+nfrstloff-nslwide)-nfrstloff
-        ialf = min(ndgeng,jn+nfrstloff+nslwide)-nfrstloff
+        ZANGLE=ZDLMAX+Z1GPMAX
+        ZGPTS=ZANGLE*REAL(NLOENG(IALFGLO))
 
-        z1gpmax=0.0
-        zdlmax=0.0
+        ZMINA=ZMINA-ZANGLE
+        ZMAXA=ZMAXA+ZANGLE
 
-        do jgl=ials,ialf
-          ilreal=jgl+nfrstloff
-          z1gp=1./real(nloeng(ilreal))
-          if( z1gp.gt.z1gpmax )then
-            z1gpmax=z1gp
-          endif
-          zdl=acos(min(1.,max(0.,(cos(zdist)-(zsin(ilreal)*zsin(ilreal))
-     &                    )/(zcos(ilreal)*zcos(ilreal)))))/(2.*rpi)
-          if( zdl.gt.zdlmax )then
-            zdlmax=zdl
-          endif
-        enddo
+!       Find latitude fraction and correct to ensure enough points present 
+!       for interpolation requirements.
 
+!       Add 1.0 as 1 was subtracted earlier as part of angular calc
+!       note IPTS will truncate to nearest westerly grid point
+!       for IPTF add further 1.0 to force to nearest easterly grid point.
 
-! Add 1 grid point for west and east interpolation grid
+        IBIG=1000000
+        ZBIG=IBIG
+        IGLGLO=JGLLOC+NFRSTLOFF
+        ZDLSW=REAL(IDLSURWEST)
+        ZDLSE=REAL(IDLSUREAST)
+        IPTS=INT(ZMINA*REAL(NLOENG(IGLGLO))+ZDLSW+ZBIG)-IBIG
+        IPTF=INT(ZMAXA*REAL(NLOENG(IGLGLO))+ZDLSE+ZBIG)-IBIG
+!       In Fortran 90 we can replace above 4 lines by these 2.
+!       IPTS=FLOOR  (ZMINA*FLOAT(NLOENG(IGLGLO))+ZDLSW)
+!       IPTF=CEILING(ZMAXA*FLOAT(NLOENG(IGLGLO))+ZDLSE-1)
 
-        zangle=zdlmax+z1gpmax
-        zgpts=zangle*real(nloeng(ilreal))
+!       Rotate to other side if mimic lats.
 
-        zmina=zmina-zangle
-        zmaxa=zmaxa+zangle
+        IF( IGLGLO.LT.1 .OR. IGLGLO.GT.NDGLG )THEN
+          IF( IPTS.GT.NLOENG(IGLGLO)/2 )THEN
+            IPTS=IPTS-NLOENG(IGLGLO)/2
+            IPTF=IPTF-NLOENG(IGLGLO)/2
+          ELSE
+            IPTS=IPTS+NLOENG(IGLGLO)/2
+            IPTF=IPTF+NLOENG(IGLGLO)/2
+          ENDIF
+        ENDIF
 
-! Find latitude fraction and correct to ensure enough points present 
-! for interpolation requirements
+!       Set KSLSTA and NONL to cover halo plus core area, but never more than
+!       a whole latitude. Also force whole latitudes for polar latitudes. If
+!       halo covers whole latitude then modify ZANGLE and ZGPTS to indicate
+!       this on output.
 
-! Add 1.0 as 1 was subtracted earlier as part of angular calc
-! note ipts will truncate to nearest westerly grid point
-! for iptf add further 1.0 to force to nearest easterly grid point
-        ibig=1000000
-        zbig=ibig
-        ilreal=jn+nfrstloff
-        ipts=int(zmina*real(nloeng(ilreal))+1.0    +zbig)-ibig
-        iptf=int(zmaxa*real(nloeng(ilreal))+1.0+1.0+zbig)-ibig
-! In Fortran 90 we can replace above 4 lines by these 2
-!       ipts=floor  (zmina*float(nloeng(ilreal))+1.0)
-!       iptf=ceiling(zmaxa*float(nloeng(ilreal))+1.0)
+        ISLPAD=NSLPAD
 
+!       Leave ISLPAD space either side of start and end points, which
+!       will be left initialised to a huge number to trap halo problems
+!       should they occur in the future.
 
-! Rotate to other side if mimic lats
+        IF( IPTF-IPTS+1.GE.NLOENG(IGLGLO) .OR.
+     &      (IGLGLO.LE.1+(KSLWIDE-1).OR.
+     &       IGLGLO.LE.NDGLG-(KSLWIDE-1)) )THEN
+          KSLSTA(JGLLOC)=1
+          KSLONL(JGLLOC)=NLOENG(IGLGLO)
+          KSLOFF(JGLLOC)=IPTSET+ISLPAD+1
+          IPTSET=IPTSET+NLOENG(IGLGLO)+IPERIOD+ISLPAD*2
+          ZANGLE=1.0
+          ZGPTS=NLOENG(IGLGLO)
+        ELSE
+          KSLSTA(JGLLOC)=IPTS
+          KSLONL(JGLLOC)=IPTF-IPTS+1
+          KSLOFF(JGLLOC)=IPTSET+ISLPAD
+          IPTSET=IPTSET+KSLONL(JGLLOC)+ISLPAD*2
+        ENDIF
 
-        if( ilreal.lt.1 .or. ilreal.gt.ndglg )then
-          if( ipts.gt.nloeng(ilreal)/2 )then
-            ipts=ipts-nloeng(ilreal)/2
-            iptf=iptf-nloeng(ilreal)/2
-          else
-            ipts=ipts+nloeng(ilreal)/2
-            iptf=iptf+nloeng(ilreal)/2
-          endif
-        endif
+!       optional diagnostic output
 
-! Set NSLSTA and nonl to cover halo plus core area, but never more than
-! a whole latitude. Also force whole latitudes for polar latitudes. If
-! halo covers whole latitude then modify zangle and zgpts to indicate this
-! on output.
-
-
-! Leave nslpad space either side of start and end points, which
-! will be left initialised to a huge number to trap halo problems
-! should they occur in the future
-
-        if( iptf-ipts+1.ge.nloeng(ilreal) .or.
-     &      (ilreal.le.1+(nslwide-1).or.
-     &       ilreal.ge.ndglg-(nslwide-1)) )then
-          NSLSTA(jn)=1
-          NSLONL(jn)=nloeng(ilreal)
-          NSLOFF(jn)=iptset+nslpad+1
-          iptset=iptset+nloeng(ilreal)+iperiod+nslpad*2
-          zangle=1.0
-          zgpts=nloeng(ilreal)
-        else
-          NSLSTA(jn)=ipts
-          NSLONL(jn)=iptf-ipts+1
-          NSLOFF(jn)=iptset+nslpad
-          iptset=iptset+NSLONL(jn)+nslpad*2
-        endif
-
-! optional diagnostic output
-
-        if( loutput.and.lmpdiag )then
-          write(nulout,'(" slcset info: lat=",i3," NSLSTA=",i5,
-     &      " NSLONL=",i5," NSLOFF=",i8," zdlmax=",f10.5,
-     &      " z1gpmax=",f10.5," zangle=",f10.5," zgpts=",f10.5)')
-     &      ilreal,NSLSTA(jn),NSLONL(jn),NSLOFF(jn),
-     &      zdlmax,z1gpmax,zangle,zgpts
-        endif
+        IF( LOUTPUT.AND.LMPDIAG )THEN
+          WRITE(NULOUT,'(" SLCSET INFO: DM-LOCAL LAT=",I3,
+     &      " N",A2,"STA=",I5,
+     &      " N",A2,"ONL=",I5,
+     &      " N",A2,"OFF=",I8,
+     &      " ZDLMAX=",F10.5,
+     &      " Z1GPMAX=",F10.5," ZANGLE=",F10.5," ZGPTS=",F10.5)')
+     &      IGLGLO,
+     &      CDSL,KSLSTA(JGLLOC),CDSL,KSLONL(JGLLOC),CDSL,KSLOFF(JGLLOC),
+     &      ZDLMAX,Z1GPMAX,ZANGLE,ZGPTS
+          CALL FLUSH(NULOUT)
+        ENDIF
 
       ENDDO
 
-! Calculate position of core points in semi-Lagrangian buffer
+!     ------------------------------------------------------------------
 
-      irofinc=0
-      ilata=1
-      igprem=nonl(nptrfloff+ilata,mysetb)
+!*       2. COMPUTATION OF KSLCORE:
+!           (position of core points in interpolation buffer).
+!        -----------------------------------------------------
 
-      do jnum=1,ngptot,nproma
-        icend=min(jnum-1+nproma,ngptot)
-        do jrof=jnum,icend
-          if (igprem.eq.0) then
- 112        ilata=ilata+1
-            igprem=nonl(nptrfloff+ilata,mysetb)
-            if (igprem.le.0) go to 112
-            irofinc=irofinc+3
-          endif
-          igprem=igprem-1
+      IROFINC=0
+      IGLLOC=1
+      IGPREM=NONL(NPTRFLOFF+IGLLOC,MYSETB)
 
-          irofinc=nsloff(ilata)+nonl(nptrfloff+ilata,mysetb)-igprem-1+
-     &            nsta(nptrfloff+ilata,mysetb)-nslsta(ilata)-jrof
-          nslcore(jrof)=irofinc+1+jrof
-        enddo
-      enddo
+      DO JNUM=1,NGPTOT,NPROMA
+        ICEND=MIN(JNUM-1+NPROMA,NGPTOT)
+        DO JROF=JNUM,ICEND
+          IF (IGPREM.EQ.0) THEN
+ 299        IGLLOC=IGLLOC+1
+            IGPREM=NONL(NPTRFLOFF+IGLLOC,MYSETB)
+            IF (IGPREM.LE.0) GOTO 299
+            IROFINC=IROFINC+IPERIOD
+          ENDIF
+          IGPREM=IGPREM-1
+          IROFINC=KSLOFF(IGLLOC)+
+     &            NONL(NPTRFLOFF+IGLLOC,MYSETB)-IGPREM-1+
+     &            NSTA(NPTRFLOFF+IGLLOC,MYSETB)-KSLSTA(IGLLOC)-JROF
+          KSLCORE(JROF)=IROFINC+1+JROF
+        ENDDO
+      ENDDO
 
-! Initialise NSLEXT data structure used by lascaw
-! If LMESSP=.F. NSLEXT is defined in susc2.F
+!     ------------------------------------------------------------------
 
-      do jn= 1-nslwide,ndgenl+nslwide
-        do jl=1-ndlon,ndlon+ndlon
-          nslext(jl,jn)=-999999999
-        enddo
-      enddo
-      do jn=nfrstlat(myseta)-nslwide,nlstlat(myseta)+nslwide
-        if( jn.ge.-1 .and. jn.le.ndgl+2 )then
-          in=jn-nfrstlat(myseta)+1
-          do jl=1-ndlon,ndlon+ndlon
-            ilon=jl
-            if( jn.lt.1 .or. jn.gt.ndglg )then
-              ilon=ilon+nloeng(jn)/2
-            endif
-            ilon=mod(ilon-nslsta(in)+nloeng(jn),nloeng(jn))+1
-            if (nslsta(in).eq.1.and.nslonl(in).eq.nloeng(jn).and.
-     &          ilon.eq.nloeng(jn)) then
-              ilon=0
-            endif
-            nslext(jl,in)=ilon
-            if (loutput.and.lmpdiag) then
-              write(nulout,'(" slcset: jn,in,nslext(jl,in)=",
-     &          3(2x,i12))') jn,in,nslext(jl,in)
-            endif
-          enddo
-        endif
-      enddo
+!*       3. COMPUTATION OF KSLEXT:
+!           (data structure used by routines LASCAW, FPSCAW).
+!        ----------------------------------------------------
 
-      naslb1=iptset
-!          Modify NASLB1 to avoid bad values for bank conflicts
-!          choice of '225' is empirical
-      if(mod(naslb1,512).eq.0) then
-        naslb1=naslb1+225
-      else
-        naslb1=((naslb1-1)/512 +1 ) * 512 +225
-      endif
-      write(nulout,'('' NASLB1 = '',I7)') naslb1
+      DO JGLLOC= 1-KSLWIDE,NDGENL+KSLWIDE
+        DO JLON=1-NDLON,NDLON+NDLON
+          KSLEXT(JLON,JGLLOC)=-999999999
+        ENDDO
+      ENDDO
 
-      if (nslwide.gt.0) then
-        allocate(nslstlat(2*naslb1))
-        if(llp)write(iu,9) 'nslstlat ',size(nslstlat ),shape(nslstlat )
-        allocate(nslstlon(2*naslb1))
-        if(llp)write(iu,9) 'nslstlon ',size(nslstlon ),shape(nslstlon )
-        allocate(nrlstlat(naslb1))
-        if(llp)write(iu,9) 'nrlstlat ',size(nrlstlat ),shape(nrlstlat )
-        allocate(nrlstlon(naslb1))
-        if(llp)write(iu,9) 'nrlstlon ',size(nrlstlon ),shape(nrlstlon )
- 9      format(1x,'ARRAY ',a10,' ALLOCATED ',8i8)
+      DO JGLGLO=MAX(NDGSAG,NFRSTLAT(MYSETA)-KSLWIDE)
+     &         ,MIN(NDGENG,NLSTLAT(MYSETA)+KSLWIDE)
+        IGLLOC=JGLGLO-NFRSTLAT(MYSETA)+1
+        DO JLON=1-NDLON,NDLON+NDLON
+          ILON=JLON
+          IF( JGLGLO.LT.1 .OR. JGLGLO.GT.NDGLG )THEN
+            ILON=ILON+NLOENG(JGLGLO)/2
+          ENDIF
+          ILON=MOD(ILON-KSLSTA(IGLLOC)+NLOENG(JGLGLO),
+     &     NLOENG(JGLGLO))+1
+          IF (KSLSTA(IGLLOC).EQ.1.AND.
+     &        KSLONL(IGLLOC).EQ.NLOENG(JGLGLO).AND.
+     &        ILON.EQ.NLOENG(JGLGLO)) THEN
+            ILON=0
+          ENDIF
+          KSLEXT(JLON,IGLLOC)=ILON
+          IF (LOUTPUT.AND.LMPDIAG) THEN
+            WRITE(NULOUT,'(
+     &        " SLCSET: JLON,JGLGLO,IGLLOC,N",A2,"EXT(JLON,IGLLOC)=",
+     &        4(2X,I6))') CDSL,JLON,JGLGLO,IGLLOC,KSLEXT(JLON,IGLLOC)
+          ENDIF
+        ENDDO
+      ENDDO
+      IF (LOUTPUT.AND.LMPDIAG) CALL FLUSH(NULOUT)
 
-        call slrset
+!     ------------------------------------------------------------------
 
-!       Check that NASLB1 is big enough to contain communication data
+!*       4. COMPUTATION OF KASLB1:
+!           THEN CALL SLRSET IF NPROC > 1.
+!        ---------------------------------------------
 
-        do jroc=1,nproc-1
-          irecv=mod(jroc+myproc-1,nproca*nprocb)+1
-          insend=nsendnum(irecv+1)-nsendnum(irecv)
+      KASLB1=IPTSET
+!     Modify KASLB1 to avoid bad values for bank conflicts
+!     choice of '225' is empirical.
+      IF(MOD(KASLB1,512).EQ.0) THEN
+        KASLB1=KASLB1+225
+      ELSE
+        KASLB1=((KASLB1-1)/512 +1 ) * 512 +225
+      ENDIF
+      WRITE(NULOUT,'(" NA",A2,"B1 = ",I7)') CDSL,KASLB1
 
-          if(nsendnum(irecv+1)-nsendnum(irecv).gt.naslb1) then
-            write(nulout,*) ' SLCSET: NASLB1 too small',
-     &      nsendnum(irecv+1)-nsendnum(irecv),
-     &      ' required, but the value is ',naslb1
-            call abor1('SLCSET: NASLB1 too small')
-          endif
-        enddo
+      IF (KSLWIDE.GT.0) THEN
 
-      endif
+        IF (NPROC.GT.1) THEN
+          CALL SLRSET(CDSL,KSLWIDE,KASLB1,KSLRPTSUR,KSLSPTSUR,
+     &     KSLSTA,KSLONL,KSLOFF,
+     &     KSLPROCS,KSLMPBUFSZ,KSLRPT,KSLSPT,
+     &     KSLSENDPOS,KSLRECVPOS,KSENDPTR,KRECVPTR,KSLCOMM)
+!         Check that KASLB1 is big enough to contain communication data
+          DO JROC=1,KSLPROCS
+            IF(KSENDPTR(JROC+1)-KSENDPTR(JROC).GT.KASLB1) THEN
+              WRITE(NULOUT,*) ' SLCSET: KASLB1 too small',
+     &        KSENDPTR(JROC+1)-KSENDPTR(JROC),
+     &        ' required, but the value is ',KASLB1
+              CALL ABOR1('SLCSET: KASLB1 too small')
+            ENDIF
+          ENDDO
+        ELSE
+!         KSLSENDPOS,KSLRECVPOS,KSENDPTR,KRECVPTR,KSLCOMM are useless.
+          KSLPROCS=0
+          KSLMPBUFSZ=0
+          KSLRPT=0
+          KSLSPT=0
+          IF (LOUTPUT) THEN
+            WRITE(IU,'(" SLCSET: N",A2,"PROCS=",I6)') CDSL,KSLPROCS
+            WRITE(IU,'(" SLCSET: N",A2,"MPBUFSZ=",I9)') CDSL,KSLMPBUFSZ
+            WRITE(IU,'(" SLCSET: N",A2,"RPT=",I9)') CDSL,KSLRPT
+            WRITE(IU,'(" SLCSET: N",A2,"SPT=",I9)') CDSL,KSLSPT
+          ENDIF
+        ENDIF
 
-      return
-      end
+      ENDIF
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE SLCSET 

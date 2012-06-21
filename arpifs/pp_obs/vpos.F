@@ -1,4 +1,4 @@
-      SUBROUTINE VPOS(CDCONF,KST,KEND,KPCT,KSTART,KSTGLO,KFLDSPP,
+      SUBROUTINE VPOS(CDCONF,KST,KEND,KPCT,KSTGLO,KFLDSPP,
      &                KFLDAUX,LDFIT2,
      &                LDFIT3,LDUVTVD,LDUVTPK,KFPCLI,PBL,LDQ,LDSNOWI,
      &                LDSNOWO,PVALH,PVBH,KFPLEV,
@@ -67,7 +67,6 @@
 !        CDCONF    : configuration of work
 !        KST,KEND  : first and last column of computations
 !        KPCT      : packet number
-!        KSTART    : start position in computation vector
 !        KSTGLO    : end   position in computation vector
 !        KFLDSPP   : number of post-processed fields in PGPP
 !        KFLDAUX   : number of post-processed in fields
@@ -386,7 +385,7 @@
         ZDTDZSG=RDTDZ1/RG
         ZMDTDZSG=-ZDTDZSG
         CALL SC2RDG(NPROMA,KPCT,NGP,NIOGPP,NDGSAL,GPPBUF,
-     &   NLENGPPB,NSTAGPPB(KPCT)+(KSTGLO-KSTART)*NGP,LIOGPP,
+     &   NLENGPPB,NSTAGPPB(KPCT),KSTGLO,LIOGPP,
      &   KST,KEND,NPCKFGP,NEXPBGP,ZGPP)
         DO JROF=KST,KEND
 ! not used for LECMWF:  ZITSURF substituted by T1(NFLEV-1)
@@ -856,7 +855,7 @@
         ENDDO
         LLWRIT = .TRUE.
         CALL SC2WRG(NPROMA,KPCT,NFPAUXB,NIOGAUX,NDGSAL,
-     &   GAUXBUF,NLENAUXB,NSTAAUXB(KPCT)+(KSTGLO-KSTART)*NFPAUXB,LLIO,
+     &   GAUXBUF,NLENAUXB,NSTAAUXB(KPCT),KSTGLO,LLIO,
      &   KST,KEND,NPCKFGX,NEXPBGX,ZFP(1,KFLDSPP+1))
       ENDIF
       IF (KFLDSPP.GT.0) THEN

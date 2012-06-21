@@ -1,21 +1,9 @@
       SUBROUTINE dump_namelist(log_io, CDNAME)
       USE PARCONST , ONLY : MAXFILES
-      USE YOMSTDIN , ONLY : NULOUT   ,NIN5     ,NOUT6    ,RUN_TYPE ,
-     &            VERIFY_RUN,DUPLICATE_CHECK,TIMERANGE_CHECK,
-     &            CLUSTER_CHECK,TIMECLUSTER_CHECK,OUT_OF_CORE_ECMA,
-     &            SHUFFLE_CMA,SHUFFLE_BUFR,SORT_DATA,MATCHUP_DATA,
-     &            INCREMENTAL_RUN,CANARI_RUN,MAX_IOBUFLEN,
-     &            NUM_INPUT_FILES,NUM_OUTPUT_FILES,NUM_TIME_SLOTS,
-     &            TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS,TIME_DELTA_4DVAR,
-     &            WRITE_IFS,WRITE_MAP,PRINT_NFIRST_OBS,BACKWARD_TIME,
-     &            FORWARD_TIME,LOG_FILE ,NMLFILE  ,CMA_INPUT,BUFR_INPUT,
-     &            CMA_OUTPUT,BUFR_OUTPUT,IFS_FILE ,MAP_FILE ,PS_MACROS,
-     &            CLUSTER_TOL
-      USE YOMPARALLEL, ONLY : MYPROC   ,MYPROCA  ,MYPROCB  ,NPROC    ,
-     &            COLLECT_NODE,NPROCA   ,NPROCB   ,MAX_MSGLEN,
-     &            MAX_MSGLAG,NTREE    ,LBARRIER ,LMERGE
-      USE YOMWT    , ONLY : CWTLABEL ,NWTMETHOD,NWTPARAM ,NWT      ,
-     &            WTSCALING,WTLIST
+      USE YOMSTDIN
+      USE YOMPARALLEL
+      USE YOMWT
+      USE yomvirt
 
       implicit none
       integer, intent(in)                 :: log_io
@@ -27,7 +15,7 @@
 #include "nammatchup.h"
 #include "namwt.h"
 
-      integer max_name_list, j, j1, j2
+      integer max_name_list, j, j1, j2, i
       parameter (max_name_list = 4)
       character*32 name_list(max_name_list)
       character*64 fmt4002
@@ -70,8 +58,9 @@ c--         write(log_io, NML=NAM_STDIN)
      $           myproc, myprocA, myprocB,
      $           NIN5, NULOUT, NOUT6,
      $           trim(LOG_FILE), trim(NMLFILE),
-     $           MAX_MSGLEN, MAX_MSGLAG, NTREE,         
-     $           LBARRIER, LMERGE
+     $           USE_NEWCMAIO, USE_NEWBUFRIO,
+     $           SYNC_WRITE, SYNC_READ,
+     $           WRITE_ZERO_BUFR
 
  1001       format(
      $             10x,'RUN TYPE NUMBER            (RUN_TYPE) : ',i5
@@ -86,19 +75,53 @@ c--         write(log_io, NML=NAM_STDIN)
      $           ,/10x,'STDOUT FORTRAN-OUTPUT UNIT    (NOUT6) : ',i5
      $           ,/10x,'STDOUT LOG. FILE NAME      (LOG_FILE) : ',A
      $           ,/10x,'NAMELIST FILE NAME          (NMLFILE) : ',A
-     $           ,/10x,'MAX. MSG. LENGTH, BYTES  (MAX_MSGLEN) : ',i12
+     $           ,/10x,'USE NEW CMA I/O-lib    (USE_NEWCMAIO) : ',L5
+     $           ,/10x,'USE NEW BUFR I/O-lib  (USE_NEWBUFRIO) : ',L5
+     $           ,/10x,'SYNCHR. CMA/BUFR WRITE   (SYNC_WRITE) : ',L5
+     $           ,/10x,'SYNCHR. CMA/BUFR READ     (SYNC_READ) : ',L5
+     $           ,/10x,'ZERO LENGTH BUFRs ARE WRITTEN IN BUFRSORT'
+     $           ,/10x,'                    (WRITE_ZERO_BUFR) : ',L5
+     $           )
+
+            write(log_io,10015)
+     $           MAX_MSGLEN, MAX_MSGLAG, NTREE,         
+     $           LBARRIER, LMERGE
+
+10015       format(
+     $             10x,'MAX. MSG. LENGTH, BYTES  (MAX_MSGLEN) : ',i12
      $           ,/10x,'MAX. (RECV vs. SEND) LAG (MAX_MSGLAG) : ',i5
      $           ,/10x,'NO. OF LEAFS IN COMM. TREE    (NTREE) : ',i5
      $           ,/10x,'SYNCHRONIZATION IN SHUFFLE (LBARRIER) : ',L5
      $           ,/10x,'MERGE METHOD FOR OBS. TABLES (LMERGE) : ',L5
      $           )
+
+            if (allocated(myrrpe)) then
+               write(log_io,10016)
+     $              is_virtual, forced_virtual,
+     $              vnproc, vnprocA, vnprocB, nrrpes, myrrpe(:)
+            else
+               write(log_io,10016)
+     $              is_virtual,
+     $              vnproc, vnprocA, vnprocB, nrrpes
+            endif
+
+10016       format(
+     $             10x,'VIRTUAL PE HANDLING FLAG (IS_VIRTUAL) : ',L5
+     $           ,/10x,'  ... ENFORCING FLAG (FORCED_VIRTUAL) : ',L5
+     $           ,/10x,'VIRTUAL NO. OF PROCESSORS    (VNPROC) : ',i5
+     $           ,/10x,'VIRT. NO. OF PROCS, LAT-dir (VNPROCA) : ',i5
+     $           ,/10x,'VIRT. NO. OF PROCS, LON-dir (VNPROCB) : ',i5
+     $           ,/10x,'NO. OF "round-robin" MYPROCS (NRRPES) : ',i5,:
+     $           ,/10x,'"Round-robin" PROCESSOR(s)   (MYRRPE) : ',4i5,:,
+     $           /(10x,'                                        ',4i5))
                              
             write(log_io,1002)
      $           NUM_TIME_SLOTS,
      $           TIME_INIT_YYYYMMDD, TIME_INIT_HHMMSS,
      $           TIME_DELTA_4DVAR,
      $           TIMERANGE_CHECK,
-     $           BACKWARD_TIME, FORWARD_TIME
+     $           BACKWARD_TIME, FORWARD_TIME,
+     $           SYNC_TIMESLOTS
  
  1002       format(
      $             10x,'NO. OF TIME SLOTS    (NUM_TIME_SLOTS) : ',i5
@@ -108,6 +131,7 @@ c--         write(log_io, NML=NAM_STDIN)
      $           ,/10x,'CHK. OBS. TIMERANGE (TIMERANGE_CHECK) : ',L5
      $           ,/10x,'BACKWARD TIME MARGIN  (BACKWARD_TIME) : ',i12
      $           ,/10x,'FORWARD  TIME MARGIN   (FORWARD_TIME) : ',i12
+     $           ,/10x,'TIMESLOTSYNC ENABLED (SYNC_TIMESLOTS) : ',L5
      $           )
 
             write(log_io,1003)
@@ -116,9 +140,7 @@ c--         write(log_io, NML=NAM_STDIN)
      $           SHUFFLE_CMA, SHUFFLE_BUFR,
      $           OUT_OF_CORE_ECMA,
      $           MAX_IOBUFLEN,
-     $           PRINT_NFIRST_OBS,
-     $           VERIFY_RUN,
-     $           INCREMENTAL_RUN, CANARI_RUN
+     $           PRINT_NFIRST_OBS
 
  1003       format(
      $             10x,'CHK. DUPL. SEQNOS   (DUPLICATE_CHECK) : ',L5
@@ -138,9 +160,22 @@ c--         write(log_io, NML=NAM_STDIN)
      $           ,/10x,'     0 : No debug info will be printed'
      $           ,/10x,' N > 0 : "N" first from the internal OBS-tables'
      $           ,/10x,'    -1 : Full output of the internal OBS-tables'
-     $           ,/10x,'              VERIFY RUN (VERIFY_RUN) : ',L5
+     $           )
+
+            write(log_io,1004)
+     $           VERIFY_RUN,
+     $           INCREMENTAL_RUN, CANARI_RUN,
+     $           OBSMAP_WRITE, OBSMAP_READ,
+     $           trim(OBSMAP_INPUT), trim(OBSMAP_OUTPUT)
+
+ 1004       format(
+     $             10x,'              VERIFY RUN (VERIFY_RUN) : ',L5
      $           ,/10X,'INCREMENTAL RUN FLAG (INCREMENTAL_RUN): ',L5
      $           ,/10X,'         CANARI RUN FLAG  (CANARI_RUN): ',L5
+     $           ,/10X,'WRITE OBSERVATION TABLE (OBSMAP_WRITE): ',L5
+     $           ,/10X,' READ OBSERVATION TABLE  (OBSMAP_READ): ',L5
+     $           ,/10x,'   OBSMAP-OUTPUT FILE (OBSMAP_OUTPUT) : ',A
+     $           ,/10x,'     OBSMAP-INPUT FILE (OBSMAP_INPUT) : ',A
      $           )
 
 c234567890c234567890c234567890c234567890c234567890c234567890c234567890--
@@ -152,9 +187,11 @@ c234567890c234567890c234567890c234567890c234567890c234567890c234567890--
             write(log_io,1011) NUM_INPUT_FILES
             if (NUM_INPUT_FILES > 0) then
                write(log_io,10111)
-     $              CMA_INPUT(1:max(0,min(MAXFILES,NUM_INPUT_FILES)))
+     $              (trim(CMA_INPUT(i)),
+     $              i=1,max(0,min(MAXFILES,NUM_INPUT_FILES)))
                write(log_io,10112)
-     $              BUFR_INPUT(1:max(0,min(MAXFILES,NUM_INPUT_FILES)))
+     $              (trim(BUFR_INPUT(i)),
+     $              i=1,max(0,min(MAXFILES,NUM_INPUT_FILES)))
             endif
 
  1011       format(
@@ -169,9 +206,11 @@ c234567890c234567890c234567890c234567890c234567890c234567890c234567890--
             write(log_io,1012) NUM_OUTPUT_FILES
             if (NUM_OUTPUT_FILES > 0) then
                write(log_io,10121)
-     $              CMA_OUTPUT(1:max(0,min(MAXFILES,NUM_OUTPUT_FILES)))
+     $              (trim(CMA_OUTPUT(i)), 
+     $              i=1,max(0,min(MAXFILES,NUM_OUTPUT_FILES)))
                write(log_io,10122)
-     $              BUFR_OUTPUT(1:max(0,min(MAXFILES,NUM_OUTPUT_FILES)))
+     $              (trim(BUFR_OUTPUT(i)),
+     $              i=1,max(0,min(MAXFILES,NUM_OUTPUT_FILES)))
             endif
 
  1012       format(
@@ -182,7 +221,7 @@ c234567890c234567890c234567890c234567890c234567890c234567890c234567890--
 10122       format(
      $             10x,'BUFR-OUTPUT FILES FOLLOW(BUFR_OUTPUT) : '
      $           /(15x,A))
-                             
+
          elseif (j==2) then
 c--         write(log_io, NML=NAM_SORT)
             write(log_io,2001)
@@ -192,7 +231,7 @@ c--         write(log_io, NML=NAM_SORT)
      $           trim(IFS_FILE),
      $           WRITE_MAP,
      $           trim(MAP_FILE),
-     $           PS_MACROS
+     $           (trim(PS_MACROS(i)),i=1,size(PS_MACROS))
 
  2001       format(
      $             10x,'PERFORM SORTING OF DATA  (SORT_DATA)  : ',L5
@@ -220,6 +259,7 @@ c--         write(log_io, NML=NAM_WT)
             write(log_io,4001)
      $           trim(CWTLABEL),
      $           NWTMETHOD,
+     $           LWTREMAP,
      $           NWTPARAM,
      $           NWT,
      $           WTSCALING
@@ -232,6 +272,7 @@ c--         write(log_io, NML=NAM_WT)
      $             10x,'WEIGHT FUNC. LABEL        (CWTLABEL) : '
      $           ,/15x,'"',A,'"'
      $           ,/10x,'WEIGHTING METHOD         (NWTMETHOD) : ',i5
+     $           ,/10x,'RE-MAP OBS. AFTER SORT ?  (LWTREMAP) : ',L5
      $           ,/10x,'NO. OF PARAMS. PER WEIGHT (NWTPARAM) : ',i5
      $           ,/10x,'NO. OF WEIGHTS                 (NWT) : ',i5
      $           ,/10x,'WEIGHT SCALING FACTOR    (WTSCALING) : ',f15.6

@@ -115,7 +115,7 @@
         NSTEP=NSTART
       ENDIF
       NSPLI=1
-      CALL UPDTIM(0,TDT,TSTEP)
+      CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
       CALL STEPO('0AAF00AAB')
 
 !*       2.   COPY TENDENCIES
@@ -173,7 +173,7 @@
         NSTEP=NSTART
       ENDIF
       NSPLI=1
-      CALL UPDTIM(0,TDT,TSTEP)
+      CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
 
 !     ------------------------------------------------------------------
 

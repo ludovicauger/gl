@@ -54,6 +54,7 @@
 !     Modifications.
 !     --------------
 !        ORIGINAL : 97-12-29
+!        R. El Khatib : 98-02-25 (simplification since LRPOLE=.F. in DM)
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT
@@ -68,7 +69,7 @@
       REAL,          INTENT(OUT) :: PFIELDS(NGPTOT,KFIELDS)
 
       INTEGER IDATEF(11)
-      REAL ZFIELDBUF(NGPTOTG), ZREALG(NDLON*(NDGLG+2))
+      REAL ZREALG(NDLON*(NDGLG+2))
 
 !      -----------------------------------------------------------
 
@@ -97,17 +98,8 @@
         IF (NAGDIO(1,JNUM).EQ.MYPROC) THEN
           CALL FACILE(IREP,IUNTIN,CDPREF(JNUM),KLEV(JNUM),CDSUFF(JNUM),
      &     ZREALG,.FALSE.)
-          IROF=1
-          INDEX=IINDEX
-          DO JGL=IDEB,IFIN
-            DO JLON=1,NLOENG(JGL)
-              ZFIELDBUF(IROF) = ZREALG(INDEX+JLON)
-              IROF=IROF+1
-            ENDDO
-            INDEX=INDEX+NLOENG(JGL)
-          ENDDO
-          CALL DISGRID(JNUM,0,NGPTOTG,ZFIELDBUF)
-          PFIELDS(1:NGPTOT,JNUM)=ZFIELDBUF(1:NGPTOT)
+          CALL DISGRID(JNUM,0,NGPTOTG,ZREALG(IINDEX+1))
+          PFIELDS(1:NGPTOT,JNUM)=ZREALG(IINDEX+1:IINDEX+NGPTOT)
         ENDIF
       ENDDO
 

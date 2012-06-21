@@ -35,13 +35,17 @@
 
 
       USE YOMCMA   , ONLY : NMXDEP   ,NMXUPD   ,NODEPT   ,NRESUPD  ,
-     &            NO1DVLV  ,NO1DVVA  ,NO1DVLVS ,NO1DVVAS ,NO1DSLVS ,
-     &            LICMAMER ,LOCMAMER
+     &            NO1DVLV  ,NO1DVVA  ,NO1DVSLV ,NO1DVLVA ,NO1DVVAA ,
+     &            NO1DVSLVA,NO1DVLVS ,NO1DVVAS ,NO1DSLVS ,LICMAMER ,
+     &            LOCMAMER ,LMODPRF  ,LMPSATEM ,LTOVSOH  ,LTOPASS  ,
+     &            LTO1DVA  ,LTO1DSL  ,LTO1DUL  ,LTOBICO  ,LSSMIOH  ,
+     &            LSSPASS  ,LSS1DVA  ,LSS1DSL  ,LSS1DUL  ,LATOVOH  ,
+     &            LATPASS  ,LAT1DVA  ,LAT1DSL  ,LAT1DUL  ,LATBICO
       USE YOMOCMA  , ONLY : LIOCMMER ,LOOCMMER
-      USE COMBUFR  , ONLY : LCONVF   ,LTOVSF   ,LSCATF   ,LSSMIF   ,
-     &            LAUXBF   ,LFDBBF   ,LTEMBF   ,LBUFRFC  ,LBIGVALU ,
-     &            LSPEEDUP ,LBOPRPRO ,LIBUFMER ,LOBUFMER ,LBSSPLIT ,
-     &            LBSCOMPR
+      USE COMBUFR  , ONLY : LCONVF   ,LTOVSF   ,LATOVF   ,LSCATF   ,
+     &            LSSMIF   ,LGEOSF   ,LAUXBF   ,LFDBBF   ,LTEMBF   ,
+     &            LBUFRFC  ,LBIGVALU ,LSPEEDUP ,LBOPRPRO ,LIBUFMER ,
+     &            LOBUFMER ,LBSSPLIT ,LBSCOMPR ,LBFCFAIL
       USE YOMSIM   , ONLY : LSIMULF
       USE YOMMKCMA , ONLY : LNOEDGES ,LSURPR   ,LZTCONS  ,LSPEHUM  ,
      &            LQERRFRH ,LQERRFT  ,LQERRFP  ,LSINOSOL
@@ -49,7 +53,8 @@
      &            LSYNOP   ,LCD011   ,LCD014   ,LCD021   ,LCD022   ,
      &            LCD023   ,LCD024   ,LAIREP   ,LCD041   ,LCD141   ,
      &            LCD142   ,LCD144   ,LCD145   ,LCD241   ,LSATOB   ,
-     &            LCD088   ,LCD089   ,LCD188   ,LODRIBU  ,LCD063   ,
+     &            LCD088   ,LCD089   ,LCD090   ,LCD188   ,LODRIBU  ,
+     &            LCD063   ,
      &            LCD064   ,LCD165   ,LCD160   ,LTEMP    ,LCD035   ,
      &            LCD036   ,LCD037   ,LCD135   ,LCD137   ,LCD039   ,
      &            LCD040   ,LOPILOT  ,LCD032   ,LCD033   ,LCD034   ,
@@ -69,15 +74,15 @@
      &            LFBDDEPT ,LFBDFGDE ,LFBDANDE ,LFBDUIDE ,LFBDUHDE ,
      &            LFBDULID ,LFBDULFD ,LFBDSIDE ,LFBDFIDE ,LEMULDEP ,
      &            LFEEDTPR ,LFEEDTP  ,LTHPWTOG ,LFEEDRA  ,LPRESAFB ,
-     &            LSTO1DVT ,LPRESSFB ,LPRESCFB ,LSINGFBF ,LNEWSFES ,
-     &            LNEWFLST ,LNBUFRTB ,LBITSHIF ,LBUFRCOM ,LTOVSCOM ,
-     &            LSSMICOM ,LSCATCOM ,LFDBKMUP ,LFDBKOCC ,LFDBKDTC ,
-     &            LFDBKPOC ,LFDBKSIC ,LFBDERRS ,LFBDFIER ,LFBDOBER ,
-     &            LFBDPEER ,LFBDREER ,LFBDFGER
+     &            LPREASFB ,LSTO1DVT ,LPRESSFB ,LPRESCFB ,LSINGFBF ,
+     &            LNEWSFES ,LNEWFLST ,LNBUFRTB ,LBITSHIF ,LBUFRCOM ,
+     &            LTOVSCOM ,LSSMICOM ,LSCATCOM ,LFDBKMUP ,LFDBKOCC ,
+     &            LFDBKDTC ,LFDBKPOC ,LFDBKSIC ,LFBDERRS ,LFBDFIER ,
+     &            LFBDOBER ,LFBDPEER ,LFBDREER ,LFBDFGER
       USE PARDIA   , ONLY : JPMXSRLL
       USE COMDIA   , ONLY : LOPRCMA  ,LOPRBUFR ,LDATCO   ,LCONVER  ,
-     &            LRMS     ,RDINLAT  ,RDISLAT  ,RDIWLON  ,RDIELON  ,
-     &            NOCTRQ   ,NBURAN1  ,NBURAN2  ,NSKIPBR
+     &            LCONTEP  ,LRMS     ,RDINLAT  ,RDISLAT  ,RDIWLON  ,
+     &            RDIELON  ,NOCTRQ   ,NBURAN1  ,NBURAN2  ,NSKIPBR
       USE YOMIOD   , ONLY : NOUT
 
 #include "implic.h"
@@ -100,7 +105,7 @@
       NTIMSL   =  7
 
       NO6HTSL  =  1
-      NOBFPTS  =  5
+      NOBFPTS  =  7
       NOSFPTS  =  0
       NOCFPTS  =  0
       NOTSL    =  1
@@ -112,8 +117,10 @@
       DO JBF = 1 , NMX6HTSL
         LCONVF (JBF) =.FALSE.
         LTOVSF (JBF) =.FALSE.
+        LATOVF (JBF) =.FALSE.
         LSCATF (JBF) =.FALSE.
         LSSMIF (JBF) =.FALSE.
+        LGEOSF (JBF) =.FALSE.
         LAUXBF (JBF) =.FALSE.
         LSIMULF(JBF) =.FALSE.
       ENDDO
@@ -128,7 +135,6 @@
       LQERRFRH=.TRUE.
       LQERRFT =.FALSE.
       LQERRFP =.FALSE.
-      LNES100 =.FALSE.
 
 !*          1.4    SWITCHES TO DETERMINE WHICH CMA OBS./CODE TYPES
 !                  TO EXTRACT
@@ -159,6 +165,7 @@
       LSATOB  =.TRUE.
       LCD088  =.TRUE.
       LCD089  =.TRUE.
+      LCD090  =.TRUE.
       LCD188  =.FALSE.
 
 !*          1.4.4  OBS. TYPE DRIBU AND ITS CODE TYPES
@@ -197,10 +204,10 @@
       LCD200  =.FALSE.
       LCD201  =.FALSE.
       LCD202  =.FALSE.
-      LCD210  =.FALSE.
+      LCD210  =.TRUE. 
       LCD211  =.TRUE.
       LCD212  =.TRUE.
-      LCD215  =.FALSE.
+      LCD215  =.TRUE.
 
 !*          1.4.8  OBS. TYPE PAOB AND ITS CODE TYPES
 
@@ -238,11 +245,10 @@
 
       LDATCO  =.FALSE.
       LCONVER =.FALSE.
+      LCONTEP =.FALSE.
       LRMS    =.FALSE.
-      LSIMWR  =.FALSE.
       LOPRBUFR=.FALSE.
       LOPRCMA =.FALSE.
-      LOPREXT =.FALSE.
       LSINOSOL=.FALSE.
       RDINLAT =999.
       RDISLAT =999.
@@ -260,14 +266,20 @@
 
 !*          1.9    NO. OF UPDATES AND ADDITIONAL DEPARTURES
 
-      NODEPT  =  1
-      NRESUPD =  1
-      NO1DVLV = 40
-      NO1DVVA =  5
-      NO2DVSLV= 16
-      NO1DVLVS= 40
-      NO1DVVAS=  7
-      NO1DSLVS= 15
+      NODEPT   =  1
+      NRESUPD  =  1
+
+      NO1DVLV  = 40
+      NO1DVVA  =  5
+      NO1DVSLV = 16
+
+      NO1DVLVA = 40
+      NO1DVVAA =  5
+      NO1DVSLVA= 16
+
+      NO1DVLVS = 40
+      NO1DVVAS =  7
+      NO1DSLVS = 15
 
 !*          1.10   ANALYSIS DATE/TIME
 
@@ -284,6 +296,7 @@
 !*          1.12   BUFR FORMAT CHECKING
 
       LBUFRFC = .TRUE.
+      LBFCFAIL= .TRUE.
       LBIGVALU= .FALSE.
       LSPEEDUP= .TRUE.
       LBSSPLIT= .FALSE.
@@ -343,6 +356,7 @@
       LFEEDRA  = .TRUE.
 
       LPRESAFB = .TRUE.
+      LPREASFB = .TRUE.
       LSTO1DVT = .FALSE.
 
       LPRESSFB = .FALSE.
@@ -515,8 +529,8 @@
      &   .NOT.LCD022 .OR..NOT.LCD023 .OR..NOT.LCD024 .OR.
      &   .NOT.LCD041 .OR..NOT.LCD141 .OR..NOT.LCD241 .OR.
      &   .NOT.LCD144 .OR..NOT.LCD145                 .OR.
-     &   .NOT.LCD088 .OR..NOT.LCD089 .OR..NOT.LCD188 .OR.
-     &   .NOT.LCD063                                 .OR.
+     &   .NOT.LCD088 .OR..NOT.LCD089 .OR..NOT.LCD090 .OR.
+     &   .NOT.LCD188 .OR..NOT.LCD063                 .OR.
      &   .NOT.LCD064 .OR..NOT.LCD165 .OR..NOT.LCD035 .OR.
      &   .NOT.LCD036 .OR..NOT.LCD135 .OR..NOT.LCD039 .OR.
      &   .NOT.LCD037                                 .OR.
@@ -576,6 +590,93 @@
         WRITE(NOUT,'('' NO. OF ASKED UPDATES: '',I5)') NRESUPD
         WRITE(NOUT,'('' MAX. NO. OF UPDATES : '',I5)') NMXUPD
         CALL ENDRUN
+      ENDIF
+
+!*          5.8    CHECK FOR VALID PRESENCE OF OPTIONAL HEADERS FOR
+!                  TOVS/SSMI/ATOVS
+
+      LLMPROF = LMODPRF.AND.LMPSATEM
+
+!*          5.8.1  TOVS
+
+      IF(LTOVSOH)           THEN
+        IF(.NOT.LTOPASS.AND.
+     &   .NOT.LTO1DVA.AND.
+     &   .NOT.LTO1DSL.AND.
+     &   .NOT.LTO1DUL.AND.
+     &   .NOT.LTOBICO.AND.
+     &   .NOT.LLMPROF     ) THEN
+          WRITE(NOUT,'(''0INVALID REQUEST'')')
+          WRITE(NOUT,'('' TOVS EXTENDED OPTIONAL HEADER ASKED FOR'',
+     &     '' WITHOUT THE CONTENT'')')
+          CALL ENDRUN
+        ENDIF
+      ELSE
+        IF(LTOPASS.OR.
+     &   LTO1DVA.OR.
+     &   LTO1DSL.OR.
+     &   LTO1DUL.OR.
+     &   LTOBICO.OR.
+     &   LLMPROF    )       THEN
+          WRITE(NOUT,'(''0INVALID REQUEST'')')
+          WRITE(NOUT,'('' TOVS EXTENDED OPTIONAL HEADER NOT ASKED'',
+     &     '' FOR, BUT THE CONTENT IS'')')
+          CALL ENDRUN
+        ENDIF
+      ENDIF
+
+!*          5.8.2  SSMI
+
+      IF(LSSMIOH)           THEN
+        IF(.NOT.LSSPASS.AND.
+     &   .NOT.LSS1DVA.AND.
+     &   .NOT.LSS1DSL.AND.
+     &   .NOT.LSS1DUL.AND.
+     &   .NOT.LLMPROF     ) THEN
+          WRITE(NOUT,'(''0INVALID REQUEST'')')
+          WRITE(NOUT,'('' SSMI EXTENDED OPTIONAL HEADER ASKED FOR'',
+     &     '' WITHOUT THE CONTENT'')')
+          CALL ENDRUN
+        ENDIF
+      ELSE
+        IF(LSSPASS.OR.
+     &   LSS1DVA.OR.
+     &   LSS1DSL.OR.
+     &   LSS1DUL.OR.
+     &   LLMPROF    )       THEN
+          WRITE(NOUT,'(''0INVALID REQUEST'')')
+          WRITE(NOUT,'('' SSMI EXTENDED OPTIONAL HEADER NOT ASKED'',
+     &     '' FOR, BUT THE CONTENT IS'')')
+          CALL ENDRUN
+        ENDIF
+      ENDIF
+
+!*          5.8.3  ATOVS
+
+      IF(LATOVOH)           THEN
+        IF(.NOT.LATPASS.AND.
+     &   .NOT.LAT1DVA.AND.
+     &   .NOT.LAT1DSL.AND.
+     &   .NOT.LAT1DUL.AND.
+     &   .NOT.LATBICO.AND.
+     &   .NOT.LLMPROF     ) THEN
+          WRITE(NOUT,'(''0INVALID REQUEST'')')
+          WRITE(NOUT,'('' ATOVS EXTENDED OPTIONAL HEADER ASKED FOR'',
+     &     '' WITHOUT THE CONTENT'')')
+          CALL ENDRUN
+        ENDIF
+      ELSE
+        IF(LATPASS.OR.
+     &   LAT1DVA.OR.
+     &   LAT1DSL.OR.
+     &   LAT1DUL.OR.
+     &   LATBICO.OR.
+     &   LLMPROF    )       THEN
+          WRITE(NOUT,'(''0INVALID REQUEST'')')
+          WRITE(NOUT,'('' ATOVS EXTENDED OPTIONAL HEADER NOT ASKED'',
+     &     '' FOR, BUT THE CONTENT IS'')')
+          CALL ENDRUN
+        ENDIF
       ENDIF
 !*
 !-----------------------------------------------------------------------

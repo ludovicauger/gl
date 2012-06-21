@@ -23,7 +23,7 @@
 !     -------
 !        1. Optionally write the gdpt increment field
 !        2. Filter it in control variable space
-!        3. Add it to first-guess X state in VAZG
+!        3. Add it to first-guess X state in VBZG
 
 !     Externals.
 !     ----------
@@ -50,14 +50,14 @@
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSMAX    ,NSPEC2   ,NUMP
       USE YOMLUN   , ONLY : NULUSR3
       USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
-      USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,VAZX     ,VAZG
+      USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,VBZX     ,VBZG
       USE YOMCST   , ONLY : RG
       USE YOMLAP   , ONLY : NASM0    ,NSPINDX
       USE YOMKAL   , ONLY : LOIMO
 
       IMPLICIT LOGICAL(L)
       REAL PINCREM(NDLON*NDGL),ZCHAINC(NDLON,NDGL)
-      REAL ZGDPT(NBDYSZ),ZPHI(NSPEC2),ZVAZX(NSPEC2)
+      REAL ZGDPT(NBDYSZ),ZPHI(NSPEC2),ZVBZX(NSPEC2)
 
 !*    1. Write the gdpt increment field
 !        ------------------------------
@@ -81,7 +81,7 @@
 !*    2. Filter the increment in control variable space
 !        ----------------------------------------------
 
-      CALL COVOICV(PINCREM,VAZX,.TRUE.)
+      CALL COVOICV(PINCREM,VBZX,.TRUE.)
 
 !        Optional increment writeout after spectral space
       IF(LOIMO) THEN
@@ -90,10 +90,10 @@
 !           --------------------------------------------------------------------
 
         DO JSP=1,NVAFRE
-          ZVAZX(NSPINDX(JSP))=VAZX(JSP)
+          ZVBZX(NSPINDX(JSP))=VBZX(JSP)
         ENDDO
         CALL BALADS(.FALSE.,1./RG,1,1,NUMP,
-     &              NSMAX,NASM0,NSPEC2,ZVAZX,ZPHI)
+     &              NSMAX,NASM0,NSPEC2,ZVBZX,ZPHI)
         CALL SPEREESM(1,1,ZPHI,ZGDPT,.FALSE.)
         DO JLON=1,NDLON
           DO JGL=1,NDGL
@@ -103,11 +103,11 @@
         CALL COVOUT(NULUSR3,'Filtered increments        ',9999,ZCHAINC)
       ENDIF
 
-!*    3. Add the increment to first-guess X state in VAZG
+!*    3. Add the increment to first-guess X state in VBZG
 !        ------------------------------------------------
 
       DO JS=1,NVADIM
-        VAZG(JS)=VAZG(JS)+VAZX(JS)
+        VBZG(JS)=VBZG(JS)+VBZX(JS)
       ENDDO
 
       RETURN

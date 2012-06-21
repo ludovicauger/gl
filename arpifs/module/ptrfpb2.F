@@ -1,6 +1,7 @@
       MODULE PTRFPB2
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 
@@ -14,6 +15,7 @@
 !     MADOU  : Pointer for zonal component of topography pricipal axis
 !     MADOV  : Pointer for meridian component of topography pricipal axis
 !     MADOV  : Pointer for Anisotropy coefficient of topography
+!     MAFIS  : Pointer for interpolated surface geopotential
 
       INTEGER NFPVT0 
 
@@ -26,6 +28,7 @@
       INTEGER MADOU 
       INTEGER MADOV 
       INTEGER MAACT 
+      INTEGER MAFIS
 
 !     ------------------------------------------------------------------
       END MODULE PTRFPB2

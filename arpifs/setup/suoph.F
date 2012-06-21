@@ -87,7 +87,7 @@
       IMPLICIT LOGICAL(L)
 #include "namoph.h"
 
-      CHARACTER CLDATE*6,CLTIME*2,CLFDB*3
+      CHARACTER CLDATE*8,CLTIME*2,CLFDB*3
 
 #include "fcttim.h"
 
@@ -264,7 +264,7 @@
           CALL ABOR1('SUOPH-ERROR OPENING FDB')
         ENDIF
 
-        WRITE(CLDATE,'(I6.6)') NAMD(IINDAT) 
+        WRITE(CLDATE,'(I8.8)') IINDAT 
         WRITE(CLTIME,'(I2.2)') NCTH(ISSSSS)
         ISTAT = ISETVALFDB(NFDBREF,'class',  CFCLASS(1:2))   
         ISTAT = ISETVALFDB(NFDBREF,'stream', 'oper')   

@@ -1,6 +1,7 @@
       MODULE QACTAN
 
       IMPLICIT NONE
+      SAVE
 
 !-----------------------------------------------------------------------
 !    QACTAN : contient les parametres definissant le domaine vertical

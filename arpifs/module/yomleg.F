@@ -1,6 +1,7 @@
       MODULE YOMLEG
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*    Description of Legendre polynomials

@@ -1,6 +1,7 @@
       MODULE QAPCAD
 
       IMPLICIT NONE
+      SAVE
 
 !****-------------------------------------------------------------------
 !**** CD QAPCAD : Nombre de QUADRANT autour d'une obs.

@@ -41,7 +41,7 @@
 
       USE YOMMP    , ONLY : NPRCIDS  ,LAPPLE   ,LSPLIT   ,MYSETA   ,
      &            MYSETB   ,NSTA     ,NONL     ,NPTRFRSTLAT,NFRSTLAT ,
-     &            NLSTLAT  ,NDWIDE   ,NFRSTLOFF,NAPLAT   ,NPTRFLOFF
+     &            NLSTLAT  ,NFRSTLOFF,NAPLAT   ,NPTRFLOFF
       USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGSAG   ,NDGEN    ,
      &            NDGENL   ,NDLON    ,NPROMA
       USE YOMLUN   , ONLY : NULOUT
@@ -60,10 +60,11 @@
 
 !      -----------------------------------------------------------------
 
+      IDWIDE=NDGL/2
       IBUFLEN=NDGL*NPROCB*2
       IF (NDGSAG.LE.0) THEN
-        I1 = MAX(NFRSTLAT(MYSETA)-NFRSTLOFF,     1-NDWIDE)
-        I2 = MIN(NLSTLAT (MYSETA)-NFRSTLOFF,NDGENL+NDWIDE)
+        I1 = MAX(NFRSTLAT(MYSETA)-NFRSTLOFF,     1-IDWIDE)
+        I2 = MIN(NLSTLAT (MYSETA)-NFRSTLOFF,NDGENL+IDWIDE)
       ELSE
         I1 = MAX(   1,NFRSTLAT(MYSETA)-NFRSTLOFF)
         I2 = MIN(NDGL,NLSTLAT (MYSETA)-NFRSTLOFF)

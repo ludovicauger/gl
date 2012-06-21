@@ -1,4 +1,4 @@
-      SUBROUTINE UPDTIM(KSTEP,PTDT,PTSTEP)
+      SUBROUTINE UPDTIM(KSTEP,PTDT,PTSTEP,LDCLUPD)
 
 
       USE YOMDIM   , ONLY : NSMAX
@@ -38,13 +38,17 @@
 
 !**   Interface.
 !     ----------
-!        *CALL* *UPDTIM(KSTEP,PTDT,PTSTEP)
+!        *CALL* *UPDTIM(KSTEP,PTDT,PTSTEP,LDCLUPD)
 
 !        Explicit arguments :
 !        --------------------
-!        KSTEP : TIME STEP INDEX
-!        PTDT  : TIME STEP LEAPFROG
-!        PTSTEP: TIME STEP
+!        KSTEP   : TIME STEP INDEX
+!        PTDT    : TIME STEP LEAPFROG
+!        PTSTEP  : TIME STEP
+!        LDCLUPD : .TRUE. IF CALLED DURING A MODEL RUN EITHER:
+!                       1) DURING INITIALISATION OF TENDENCIES
+!                    OR 2) AFTER NMI IS COMPLETED
+!                    (ONLY RELEVANT FOR A CLIMATE FILE UPDATE)
 
 !        Implicit arguments :
 !        --------------------
@@ -76,6 +80,8 @@
 !        Modified J.-J. Morcrette: 96-03-08 intermittent EC radiation
 !        Modified by A. Untch: 96-04 Update of O3 chemistry (ECMWF style)
 !        Modified M. Deque: 96-07-02 nudging fields (UPDNUD)
+!        Modified by Pedro Viterbo: 97-10 Add LDCLUPD, to help update of
+!                                        SST for ECMWF long runs
 !     ------------------------------------------------------------------
 #endif
 
@@ -245,14 +251,14 @@
 
 !        Updates climatology (SST) ECMWF style
 
-!  ***   NB: THE CHECK ON NON-NEGATIVE KSTEP PRECLUDES THE CALL
+!  ***   NB: THE CHECK ON LDCLUPD PRECLUDES THE CALL
 !            DURING THE ITERATIONS OF NMI;
 !            THE CHECK ON LACUMTND PRECLUDES THE CALL DURING THE
 !            ACCUMULATION OF TENDENCIES OF NMI
 
-        IF (LMCCEC.AND.KSTEP.GE.0.AND..NOT.LACUMTND) THEN
+        IF (LMCCEC.AND.LDCLUPD.AND..NOT.LACUMTND) THEN
           IF( LMESSP )THEN
-            CALL UPDCLIEDM
+            CALL UPDCLIEDM(PTSTEP)
           ELSE
             CALL UPDCLIESM
           ENDIF

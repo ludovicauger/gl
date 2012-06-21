@@ -1,4 +1,5 @@
-      SUBROUTINE SUHESS(KMUPD,KVADIM,KMTRA,PVATRA,KTBMIN,LDMEMO,LDWARM)
+      SUBROUTINE SUHESS(KMUPD,KVADIM,PDIAG,PYBAR,PSBAR,KTBMIN,
+     & LDMEMO,LDWARM)
 
 !***  *SUHESS* initialize the Hessian estimate for warm M1QN3 restart.
 
@@ -29,7 +30,8 @@
 !     Modifications.
 !     --------------
 !        Original : 95-12-22
-!        Modified 96-10-15 by F.Rabier  : read tbmin in suhess
+!        F.Rabier : 96-10-15 - Read tbmin in suhess
+!        M.Hamrud : 98-01-10 - Minimisation parallelized
 !     ------------------------------------------------------------------
 
 
@@ -38,16 +40,21 @@
       USE YOMIOMI  , ONLY : CFVATRA  ,NFVATRA  ,NBLIODK
       USE YOMIOS   , ONLY : LTRACEIO
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSENDG  ,NCOMBFLEN
-      USE YOMMSC   , ONLY : NREALEN
+      USE YOMMSC   , ONLY : NREALEN  ,NINTLEN
       USE YOMMPI   , ONLY : MREALT
       USE YOMTAG   , ONLY : MTAGGETV
+      USE YOM_DISTRIBUTED_VECTORS
 
       IMPLICIT LOGICAL(L)
 
-      INTEGER, INTENT(IN) :: KMUPD,KVADIM,KMTRA
+      INTEGER, INTENT(IN) :: KMUPD,KVADIM
       INTEGER, INTENT(OUT) :: KTBMIN(5)
-      REAL, INTENT(OUT) :: PVATRA(KMTRA)
+      TYPE (DISTRIBUTED_VECTOR), INTENT(OUT) :: PYBAR(KMUPD)
+      TYPE (DISTRIBUTED_VECTOR), INTENT(OUT) :: PSBAR(KMUPD)
+      TYPE (DISTRIBUTED_VECTOR), INTENT(OUT) :: PDIAG
       REAL ZBUF(NBLIODK)
+      REAL,ALLOCATABLE ::  ZBUF2(:)
+      REAL ZTBMIN(5)
 !     ------------------------------------------------------------------
 
 !*        1.  OPEN MIO-WORK FILE.
@@ -82,8 +89,7 @@
           IBUF=0
           CALL MIOREAD(NFVATRA,IREC,NBLIODK,IBUF,'WAIT')
 !     Transfer into work array
-          PVATRA(:)=0.
-          PVATRA(1:KVADIM)=ZBUF(1:KVADIM)
+          PDIAG%LOCAL(:)=ZBUF(1:KVADIM)
           IDUMMY=MIODONE(NFVATRA,IREC)
         ELSE
 !     ------------------------------------------------------------------
@@ -95,13 +101,6 @@
 !*       3.1   OPEN FILE
 !              ---------
           IOMASTER = MIN(1,NPROC)
-          IDIM = KVADIM*(2*KMUPD+1)+5
-          IDIMR = IDIM*NREALEN
-          IF (IDIM.GT.KMTRA) THEN
-            WRITE(NULERR,'(A,2I10)')'SUHESS:IDIM.GT.KMTRA',IDIM,KMTRA
-            CALL ABOR1('SUHESS:IDIM.GT.KMTRA')
-          ENDIF
-          PVATRA(:) = 0.
 
           IF(MYPROC.EQ.IOMASTER) THEN
             IRET = 0
@@ -117,65 +116,34 @@
 !*       3.2   READ Hessian information 
 !              ------------------------
 
-            CALL PBREAD2(IVATR,PVATRA,IDIMR,IRET)
-            IF(IRET.LT.0) THEN
-              WRITE(NULERR,'('' >> Sub SUHESS:
-     &         PBREAD2 FAILED on '',A20)') CFVATRA
-              WRITE(NULERR,'(''              IRET='',I10)') IRET
-              CALL ABOR1('SUHESS: PBREAD2 FAILED')
-            ELSEIF(IRET.NE.IDIMR) THEN
-              WRITE(NULERR,'('' >> Sub SUHESS:
-     &         PBREAD2 inconsistent on '',A20)') CFVATRA
-              WRITE(NULERR,'('' nb of bytes read in='',I10)') IRET
-              WRITE(NULERR,'('' nb of bytes asked ='',I10)') IDIMR
-              CALL ABOR1('SUHESS: PBREAD2 FAILED')
-            ENDIF
-          ENDIF
-
-
-!*       3.3   MESSAGE PASSING FOR Hessian information
-!              ----------------------------------------
-          IF (NPROC.GT.1) THEN
-            ITAG1 = MTAGGETV
-            INUMCOM = (IDIM-1)/NCOMBFLEN+1
-            DO JCOM=1,INUMCOM
-              IST = (JCOM-1)*NCOMBFLEN+1
-              IEND = MIN(IST+NCOMBFLEN-1,IDIM)
-              ILEN = IEND-IST+1
-              IF (MYPROC.EQ.IOMASTER) THEN
-
-                DO JROC=1,NPROC-1
-                  IROC = MYSENDG(JROC)
-                  CALL MPE_SEND(PVATRA(IST:IEND),ILEN,MREALT,
-     &             NPRCIDS(IROC),ITAG1,0,0,0,IERR)
-                  IF (IERR.LT.0) CALL ABOR1(' SUHESS: ERROR IN 
-     &             MPE_SEND')
-                ENDDO
-              ELSE
-                CALL MPE_RECV(PVATRA(IST:IEND),ILEN,MREALT,
-     &           NPRCIDS(IOMASTER),ITAG1,0,0,0,IMSGLEN,
-     &           ISENDR,ITAGR,IERR)
-                IF (IERR.LT.0) THEN
-                  CALL ABOR1(' SUHESS : ERROR IN MPE_RECV')
-                ENDIF
-                IF (IMSGLEN.NE.ILEN) THEN
-                  WRITE(NULERR,'(A,2I10)')'SUHESS :IMSGLEN.NE.ILEN ',
-     &             IMSGLEN,ILEN
-                  CALL ABOR1(' SUHESS : '//
-     &           ' RECEIVED MESSAGE LENGTH OF WRONG SIZE')
-                ENDIF
-              ENDIF
-              CALL MPE_BARRIER(IERR)
-              IF( IERR.LT.0 )THEN
-                CALL ABOR1(' SUHESS: ERROR IN MPE_BARRIER')
-              ENDIF
+            IDIMR=5*NREALEN
+            CALL PBREAD2(IVATR,ZTBMIN,IDIMR,IRET)
+            CALL PBREAD2_CHECK_RETURNCODE
+            CALL SCATTER_VECTOR(ZTBMIN,PVEC=ZTBMIN)
+            ALLOCATE(ZBUF2(KVADIM))
+            IDIMR=KVADIM*NREALEN
+            CALL PBREAD2(IVATR,ZBUF2,IDIMR,IRET)
+            CALL PBREAD2_CHECK_RETURNCODE
+            CALL SCATTER_VECTOR(PDIAG,PVEC=ZBUF2)
+            DO J=1,KMUPD
+              CALL PBREAD2(IVATR,ZBUF2,IDIMR,IRET)
+              CALL PBREAD2_CHECK_RETURNCODE
+              CALL SCATTER_VECTOR(PYBAR(J),PVEC=ZBUF2)
+              CALL PBREAD2(IVATR,ZBUF2,IDIMR,IRET)
+              CALL PBREAD2_CHECK_RETURNCODE
+              CALL SCATTER_VECTOR(PSBAR(J),PVEC=ZBUF2)
+            ENDDO
+            DEALLOCATE(ZBUF2)
+          ELSE
+            CALL SCATTER_VECTOR(ZTBMIN)
+            CALL SCATTER_VECTOR(PDIAG)
+            DO J=1,KMUPD
+              CALL SCATTER_VECTOR(PYBAR(J))
+              CALL SCATTER_VECTOR(PSBAR(J))
             ENDDO
           ENDIF
 
-          DO J=1,5
-            KTBMIN(J) = NINT(PVATRA(KVADIM*(2*KMUPD+1)+J))
-            PVATRA(KVADIM*(2*KMUPD+1)+J) = 0.
-          ENDDO
+          KTBMIN(:)=NINT(ZTBMIN)
 
 
 !*       3.4   CLOSE FILE
@@ -195,4 +163,19 @@
       ENDIF
 
       RETURN
+      CONTAINS
+      SUBROUTINE PBREAD2_CHECK_RETURNCODE
+      IF(IRET.LT.0) THEN
+        WRITE(NULERR,'('' >> Sub SUHESS:
+     &   PBREAD2 FAILED on '',A20)') CFVATRA
+        WRITE(NULERR,'(''              IRET='',I10)') IRET
+        CALL ABOR1('SUHESS: PBREAD2 FAILED')
+      ELSEIF(IRET.NE.IDIMR) THEN
+        WRITE(NULERR,'('' >> Sub SUHESS:
+     &   PBREAD2 inconsistent on '',A20)') CFVATRA
+        WRITE(NULERR,'('' nb of bytes read in='',I10)') IRET
+        WRITE(NULERR,'('' nb of bytes asked ='',I10)') IDIMR
+        CALL ABOR1('SUHESS: PBREAD2 FAILED')
+      ENDIF
+      END SUBROUTINE  PBREAD2_CHECK_RETURNCODE
       END SUBROUTINE SUHESS

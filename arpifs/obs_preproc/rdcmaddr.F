@@ -29,6 +29,8 @@
 
 !**   MODIFICATIONS
 !     -------------
+!
+!        S. Saarinen   14/11/97 : Support for the new CMA I/O-library
 
 
 !     ------------------------------------------------------------------
@@ -37,6 +39,8 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCMDDR , ONLY : NLENCD1  ,NLEND1I  ,NLEND1R  ,NLEND1C  ,
      &            NLENCD2  ,NLEND2I  ,NLEND2R  ,NLEND2C
+      USE YOMCT0B  , ONLY : LECMWF
+      USE yommp    , ONLY : LOCKIO
 
       IMPLICIT LOGICAL(L)
       CHARACTER*(*) CDUNIT
@@ -56,9 +60,16 @@
       IWHAT = 0
       ILENDDRS = NLENCD1+NLENCD2
 
-      CALL CMA_READ(KUNIT,ZDDRS,ILENDDRS,IWHAT,IRET)
+      if (LECMWF) then
+         CALL CMA_GET_DDRS(KUNIT,ZDDRS,ILENDDRS,IRET)
+      else
+         if (LOCKIO) call mpe_lock  (0,iretlock)
+         CALL oldCMA_READ(KUNIT,ZDDRS,ILENDDRS,IWHAT,IRET)
+         if (LOCKIO) call mpe_unlock(0,iretlock)
+      endif
+
       IF(IRET.NE.ILENDDRS) THEN
-        WRITE(NULOUT,'(2A,I8,A,I8)')
+        WRITE(NULOUT,'(3A,I8,A,I8)')
      &   ' RDCMADDR : PROBLEM READING CMAFILE ',
      &   CDUNIT,' IRET=',IRET ,' ILENDDRS=',ILENDDRS
         CALL ABOR1('RDCMADDR: ABOR1 CALLED')

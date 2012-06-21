@@ -1,10 +1,10 @@
       SUBROUTINE LAVENT(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN
-     &                 ,KSTEP,LDTWOTL
+     &                 ,KSTEP,LDTWOTL,LD2TLFF1,LDSETTLS
      &                 ,PVETAH,PRDELP,PEVEL
      &                 ,PUT0,PVT0,PUT9,PVT9
      &                 ,PEDOTT9
-     &                 ,PURL0,PVRL0,PWRL0
-     &                 )
+     &                 ,PURL0,PVRL0,PWRL0,PURL9,PVRL9
+     &                 ,PURL,PVRL,PWRL)
 
 #ifdef DOC
 !**** *LAVENT*   Semi-Lagrangian scheme.
@@ -35,6 +35,11 @@
 !          KFLEN   - upper number of layer for arrays with extra-layers.
 !          KSTEP   - Number of the current time-step.
 !          LDTWOTL - .T./.F.: Two-time level/Three-time level SL scheme.
+!          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
+!                    the origin point when there is t-dt (or t in SL2TL)
+!                    physics / Other cases.
+!          LDSETTLS- .T./.F.: stable (spatio-temporal) / conventional (spatial)
+!                    extrapolations for t+dt/2 quantities in the SL2TL scheme.
 !          PVETAH  - hybrid vertical coordinate eta on half layers.
 !          PRDELP  - 1/(delta p) on full layers.
 !          PEVEL   - ETADOT dP/dETA at t.
@@ -49,10 +54,26 @@
 !        OUTPUT:
 !          PURL0   - U-component of the wind used for the
 !                    research of the medium and origin points.
+!                    (to be interpolated)
 !          PVRL0   - V-component of the wind used for the
 !                    research of the medium and origin points.
+!                    (to be interpolated)
 !          PWRL0   - W-component of the wind used for the
 !                    research of the medium and origin points.
+!                    (to be interpolated)
+!          PURL9   - U-component of the wind to be interpolated at the
+!                    origin point (if LD2TLFF1=.T. only).
+!          PVRL9   - V-component of the wind to be interpolated at the
+!                    origin point (if LD2TLFF1=.T. only).
+!          PURL    - U-component of the wind used for the
+!                    research of the medium and origin points.
+!                    (to be used at the arrival point)
+!          PVRL    - V-component of the wind used for the
+!                    research of the medium and origin points.
+!                    (to be used at the arrival point)
+!          PWRL    - W-component of the wind used for the
+!                    research of the medium and origin points.
+!                    (to be used at the arrival point)
 
 !        Implicit arguments :
 !        --------------------
@@ -80,6 +101,8 @@
 !     --------------
 !        Original : AUGUST 1995.
 !        Clive Temperton 96-03-06 : time-filtering removed from 2TL scheme
+!        Clive Temperton 98-03-04 : repair 3TL semi-Lagrangian scheme
+!        K. YESSAD 98-05-06: new quantities PURL9 and PVRL9 if LD2TLFF1=.T..
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -99,6 +122,11 @@
       REAL PURL0(KPROMA,KFLSA:KFLEN)
       REAL PVRL0(KPROMA,KFLSA:KFLEN)
       REAL PWRL0(KPROMA,KFLSA:KFLEN)
+      REAL PURL9(KPROMA,KFLSA:KFLEN)
+      REAL PVRL9(KPROMA,KFLSA:KFLEN)
+      REAL PURL(KPROMA,KFLEV)
+      REAL PVRL(KPROMA,KFLEV)
+      REAL PWRL(KPROMA,KFLEV)
 
 !     ------------------------------------------------------------------
 
@@ -114,15 +142,34 @@
               PURL0(JROF,JLEV)=PUT0(JROF,JLEV)
               PVRL0(JROF,JLEV)=PVT0(JROF,JLEV)
               PWRL0(JROF,JLEV)=ZWRL0
-              PEDOTT9(JROF,JLEV)=ZWRL0
+              PURL(JROF,JLEV)=PURL0(JROF,JLEV)
+              PVRL(JROF,JLEV)=PVRL0(JROF,JLEV)
+              PWRL(JROF,JLEV)=PWRL0(JROF,JLEV)
             ELSE
-              PURL0(JROF,JLEV)=1.5*PUT0(JROF,JLEV)-0.5*PUT9(JROF,JLEV)
-              PVRL0(JROF,JLEV)=1.5*PVT0(JROF,JLEV)-0.5*PVT9(JROF,JLEV)
-              PWRL0(JROF,JLEV)=1.5*ZWRL0-0.5*PEDOTT9(JROF,JLEV)
-              PEDOTT9(JROF,JLEV)=ZWRL0
+              IF(LDSETTLS) THEN
+                PURL0(JROF,JLEV)=2.*PUT0(JROF,JLEV)-1.*PUT9(JROF,JLEV)
+                PVRL0(JROF,JLEV)=2.*PVT0(JROF,JLEV)-1.*PVT9(JROF,JLEV)
+                PWRL0(JROF,JLEV)=2.*ZWRL0-1.*PEDOTT9(JROF,JLEV)
+                PURL(JROF,JLEV)=PUT0(JROF,JLEV)
+                PVRL(JROF,JLEV)=PVT0(JROF,JLEV)
+                PWRL(JROF,JLEV)=ZWRL0
+              ELSE
+                PURL0(JROF,JLEV)=1.5*PUT0(JROF,JLEV)-0.5*PUT9(JROF,JLEV)
+                PVRL0(JROF,JLEV)=1.5*PVT0(JROF,JLEV)-0.5*PVT9(JROF,JLEV)
+                PWRL0(JROF,JLEV)=1.5*ZWRL0-0.5*PEDOTT9(JROF,JLEV)
+                PURL(JROF,JLEV)=PURL0(JROF,JLEV)
+                PVRL(JROF,JLEV)=PVRL0(JROF,JLEV)
+                PWRL(JROF,JLEV)=PWRL0(JROF,JLEV)
+               ENDIF
             ENDIF
+            PEDOTT9(JROF,JLEV)=ZWRL0
           ENDDO
         ENDDO
+
+        IF (LD2TLFF1) THEN
+          PURL9(KSTART:KPROF,1:KFLEV)=PUT0(KSTART:KPROF,1:KFLEV)
+          PVRL9(KSTART:KPROF,1:KFLEV)=PVT0(KSTART:KPROF,1:KFLEV)
+        ENDIF
 
       ELSE
 
@@ -132,8 +179,16 @@
             PVRL0(JROF,JLEV)=PVT0(JROF,JLEV)
             PWRL0(JROF,JLEV)=0.5*(PEVEL(JROF,JLEV)+PEVEL(JROF,JLEV-1))
      &       *(PVETAH(JLEV)-PVETAH(JLEV-1))*PRDELP(JROF,JLEV)
+            PURL(JROF,JLEV)=PURL0(JROF,JLEV)
+            PVRL(JROF,JLEV)=PVRL0(JROF,JLEV)
+            PWRL(JROF,JLEV)=PWRL0(JROF,JLEV)
           ENDDO
         ENDDO
+
+        IF (LD2TLFF1) THEN
+          PURL9(KSTART:KPROF,1:KFLEV)=PUT9(KSTART:KPROF,1:KFLEV)
+          PVRL9(KSTART:KPROF,1:KFLEV)=PVT9(KSTART:KPROF,1:KFLEV)
+        ENDIF
 
       ENDIF
 

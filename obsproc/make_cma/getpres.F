@@ -297,27 +297,27 @@
 
 !*          1.2.3.1      500
 
-                IF(NINT(ZGEOP).EQ.       500)          THEN
+                IF(    NINT(ZGEOP).EQ.  NINT(500.*RG)) THEN
                   IPRESCD = NPRESCD( 5)
 
 !*          1.2.3.2      1000
 
-                ELSEIF(NINT(ZGEOP).EQ. 1000)         THEN
+                ELSEIF(NINT(ZGEOP).EQ. NINT(1000.*RG)) THEN
                   IPRESCD = NPRESCD( 6)
 
 !*          1.2.3.3      2000
 
-                ELSEIF(NINT(ZGEOP).EQ. 2000)         THEN
+                ELSEIF(NINT(ZGEOP).EQ. NINT(2000.*RG)) THEN
                   IPRESCD = NPRESCD( 7)
 
 !*          1.2.3.4      3000
 
-                ELSEIF(NINT(ZGEOP).EQ. 3000)         THEN
+                ELSEIF(NINT(ZGEOP).EQ. NINT(3000.*RG)) THEN
                   IPRESCD = NPRESCD( 8)
 
 !*          1.2.3.5      4000
 
-                ELSEIF(NINT(ZGEOP).EQ. 4000)         THEN
+                ELSEIF(NINT(ZGEOP).EQ. 4000*RG)        THEN
                   IPRESCD = NPRESCD( 9)
 
 !*          1.2.3.6      UNKNOWN GEOPOTENTIAL

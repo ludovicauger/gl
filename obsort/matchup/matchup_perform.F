@@ -7,14 +7,11 @@
      $     obs_Ecma, dim1_obs_Ecma,
      $     input, output)
 
-
-
       USE YOMSTDIN , ONLY : NULOUT   ,OUT_OF_CORE_ECMA,NUM_OUTPUT_FILES,
      &            MAXREPLEN
       USE YOMKEYS  , ONLY : JP_KEY_PTR,JP_KEY_SEQNO
       USE YOMPARALLEL, ONLY : MYPROC
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMONM
-
 
       implicit none
       integer, intent(in) :: log_io, ddrlength
@@ -27,10 +24,7 @@
       integer, intent(in), OPTIONAL :: input, output
 ! === END OF INTERFACE BLOCK ===
 
-
-
       INTERFACE
-#include "endrun.h"
 #include "matchup_report.h"
       END INTERFACE
 
@@ -74,11 +68,11 @@ c-----------------------------------------------------------------------
          i_ptrEcma = obs_Ecma(jp_key_ptr, location)
 
          if (single_report_mode) then
-            CALL cma_set_address(input, ddrlength + i_ptrEcma, 
+            CALL oldcma_set_address(input, ddrlength + i_ptrEcma, 
      $           error_code)
             i_ptrEcma_saved = i_ptrEcma
             i_ptrEcma = 0
-            CALL cma_read(input, ECMA_ARRAY(i_ptrEcma + 1),
+            CALL oldcma_read(input, ECMA_ARRAY(i_ptrEcma + 1),
      $           maxreplen, 1, error_code)
             report_len_ECMA = ECMA_ARRAY(i_ptrEcma + NCMRLN)
             if (error_code /= report_len_ECMA) then
@@ -108,10 +102,10 @@ c-----------------------------------------------------------------------
 
          if (single_report_mode .and. NUM_OUTPUT_FILES > 0) then
             i_ptrEcma = i_ptrEcma_saved
-            CALL cma_set_address(output, ddrlength + i_ptrEcma,
+            CALL oldcma_set_address(output, ddrlength + i_ptrEcma,
      $           error_code)
             i_ptrEcma = 0
-            CALL cma_write(output, ECMA_ARRAY(i_ptrEcma + 1),
+            CALL oldcma_write(output, ECMA_ARRAY(i_ptrEcma + 1),
      $           report_len_ECMA, -1, 0)
          endif
 

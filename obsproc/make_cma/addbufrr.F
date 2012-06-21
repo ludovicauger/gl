@@ -55,10 +55,11 @@
 
       USE COMBUFR  , ONLY : NMXGIBUL ,NMXGRBUL ,NMXBR    ,NPBFLI   ,
      &            LOBUFMER
-      USE YOMCIOD  , ONLY : CLUNIT
+!     USE YOMCIOD  , ONLY : CLUNIT
       USE YOMIOD   , ONLY : NOUT     ,NIORQTYP ,NFILETYP
 
 #include "implic.h"
+      CHARACTER*14 CLUNIT
       CHARACTER*(*)
      & CDUNIT
 

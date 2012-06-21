@@ -1,6 +1,7 @@
       MODULE PARDIMO
 
       IMPLICIT NONE
+      SAVE
 
 !****-------------------------------------------------------------------
 !****  CD PARDIMO : PARAMETERS RELATED TO OBSERVATIONS

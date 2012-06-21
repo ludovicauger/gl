@@ -1,8 +1,9 @@
       SUBROUTINE CPG2AD(CDCONF,KGL1,KGL2,KNUMB,KSTGLO,PB2,
      &                  PRCORI,PGM,PRATATH,PRATATX,
      &                  POROG5,POROG5L,POROG5M,
+     &                  POROG,POROGL,POROGM,
      &                  PUT0,PVT0,PUT0L,PVT0L,PDIVT0,PVORT0,
-     &                  PSPT0,PSPT0L,PSPT0M,PORT0,PORT0L,PORT0M,
+     &                  PSPT0,PSPT0L,PSPT0M,
      &                  PUT5,PVT5,PUT5L,PVT5L,PDIVT5,PVORT5,
      &                  PSPT5,PSPT5L,PSPT5M)
 
@@ -52,15 +53,15 @@
 !        PUT0      : zonal wind time t
 !        PVT0      : meridional wind time t
 !        PSPT0     : surface pressure variable time t
-!        PORT0     : orography variable time t
+!        POROG     : orography variable time t
 !   --  longitudinal derivatives ---
 !        PUT0L     : zonal wind time t
 !        PVT0L     : meridional wind time t
 !        PSPT0L    : surface pressure variable time t
-!        PORT0L    : orography variable time t
+!        POROGL    : orography variable time t
 !   --  meridional derivatives ---
 !        PSPT0M    : surface pressure variable time t
-!        PORT0M    : orography variable time t
+!        POROGM    : orography variable time t
 !   --------------------------------------------------------------------
 !   --  arrays 5 : idem arrays 0 for the trajectory --
 
@@ -113,6 +114,10 @@
 !      Modified (OCT 1995) by K. YESSAD: redimensioning of Z(X)NLT9 for
 !           2TL SL scheme.
 !      Modified 96-04-04 by L.Isaksen (Adapted for Message Passing)
+!      Modified 98-01-14 by E.Holm (ozone in calls to SC2RDT9/WRT9 
+!                                   and GPTF1AD/2AD)
+!      Modified 98-03-04 by C. Temperton (calling sequence changed to
+!                                         match that of CPG2TL)
 
 !     ------------------------------------------------------------------
 #endif
@@ -140,7 +145,7 @@
       REAL PUT0L (NPROMA),PVT0L (NPROMA)
       REAL PDIVT0(NPROMA),PVORT0(NPROMA)
       REAL PSPT0 (NPROMA),PSPT0L(NPROMA),PSPT0M(NPROMA)
-      REAL PORT0 (NPROMA),PORT0L(NPROMA),PORT0M(NPROMA)
+      REAL POROG (NPROMA),POROGL(NPROMA),POROGM(NPROMA)
 
 !     time 5 (trajectory).
       REAL PUT5  (NPROMA),PVT5  (NPROMA)
@@ -155,6 +160,7 @@
       REAL ZVT9    (NPROMA)
       REAL ZTT9    (NPROMA)
       REAL ZQT9    (NPROMA)
+      REAL ZO3T9   (NPROMA)
       REAL ZLT9    (NPROMA)
       REAL ZIT9    (NPROMA)
       REAL ZAT9    (NPROMA)
@@ -263,7 +269,7 @@
 
       IF(LLREAD) THEN
         CALL SC2RDT9(ISTC,IENDC,KSTGLO-1,IPCT,IFLDT9
-     &   ,ZDIVT9,ZUT9,ZVT9,ZTT9,ZQT9,ZLT9,ZIT9,ZAT9,ZO3T9,ZSVT9,ZSPT9
+     &   ,ZDIVT9,ZUT9,ZVT9,ZTT9,ZQT9,ZO3T9,ZLT9,ZIT9,ZAT9,ZSVT9,ZSPT9
      &   ,ZTT9L,ZTT9M,ZSPT9L,ZSPT9M
      &   ,ZSPD9,ZSVD9,ZSPD9L,ZSVD9L,ZSPD9M,ZSVD9M
      &   ,ZEDOTT9,ZUNLT9,ZVNLT9,ZTNLT9,ZSPNLT9,ZDUM,ZDUM,ZDUM )
@@ -321,8 +327,10 @@
 !              --------------------
 
       CALL GPTF1AD(IST,IEND,LLLSTEP,
-     & PUT0,PVT0,ZDUM,ZDUM,PDIVT0,ZDUM ,ZDUM ,ZDUM ,PSPT0,PSPT0L,PSPT0M,
-     & ZUT9,ZVT9,ZDUM,ZDUM,ZDIVT9,ZDUM ,ZDUM ,ZDUM ,ZSPT9,ZSPT9L,ZSPT9M)
+     & PUT0,PVT0,ZDUM,ZDUM,ZDUM,PDIVT0,ZDUM ,ZDUM ,ZDUM ,PSPT0,PSPT0L,
+     & PSPT0M,
+     & ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDIVT9,ZDUM ,ZDUM ,ZDUM ,ZSPT9,ZSPT9L,
+     & ZSPT9M)
 
 !     ------------------------------------------------------------------
 
@@ -340,8 +348,8 @@
         PSPT0L(JROF)=PSPT0L(JROF)/ PGM(JROF)
         PSPT0M(JROF)=PSPT0M(JROF)/ PGM(JROF)
         IF(LOROCTV)THEN
-          PORT0L(JROF)=PORT0L(JROF)/ PGM(JROF)
-          PORT0M(JROF)=PORT0M(JROF)/ PGM(JROF)
+          POROGL(JROF)=POROGL(JROF)/ PGM(JROF)
+          POROGM(JROF)=POROGM(JROF)/ PGM(JROF)
         ENDIF
         ZUT9  (JROF)=ZUT9  (JROF)/ PGM(JROF)
         ZVT9  (JROF)=ZVT9  (JROF)/ PGM(JROF)
@@ -468,11 +476,11 @@
             PSPT0 (JROF)=PSPT0 (JROF)-
      &       PB2(JROF,ISLB2SP1,IB2)*ZDT*PDIVT5(JROF)
             IF(LOROCTV)THEN
-              PORT0 (JROF)=PORT0 (JROF)+
+              POROG (JROF)=POROG (JROF)+
      &         PB2(JROF,ISLB2SP1,IB2)*ZDT*PDIVT5(JROF)
-              PORT0L(JROF)=PORT0L(JROF)+
+              POROGL(JROF)=POROGL(JROF)+
      &         PB2(JROF,ISLB2SP1,IB2)*ZDT*PUT5  (JROF)
-              PORT0M(JROF)=PORT0M(JROF)+
+              POROGM(JROF)=POROGM(JROF)+
      &         PB2(JROF,ISLB2SP1,IB2)*ZDT*PVT5  (JROF)
             ENDIF
           ENDDO
@@ -579,8 +587,8 @@
         PSPT0L(JROF)=PSPT0L(JROF)* PGM(JROF)
         PSPT0M(JROF)=PSPT0M(JROF)* PGM(JROF)
         IF(LOROCTV)THEN
-          PORT0L(JROF)=PORT0L(JROF)* PGM(JROF)
-          PORT0M(JROF)=PORT0M(JROF)* PGM(JROF)
+          POROGL(JROF)=POROGL(JROF)* PGM(JROF)
+          POROGM(JROF)=POROGM(JROF)* PGM(JROF)
         ENDIF
         ZUT9  (JROF)=ZUT9  (JROF)* PGM(JROF)
         ZVT9  (JROF)=ZVT9  (JROF)* PGM(JROF)
@@ -590,13 +598,15 @@
       ENDDO
 
       CALL GPTF2AD(IST,IEND,LLRSTEP,
-     & PUT0,PVT0,ZDUM,ZDUM,PDIVT0,ZDUM ,ZDUM ,ZDUM ,PSPT0,PSPT0L,PSPT0M,
-     & ZUT9,ZVT9,ZDUM,ZDUM,ZDIVT9,ZDUM ,ZDUM ,ZDUM ,ZSPT9,ZSPT9L,ZSPT9M)
+     & PUT0,PVT0,ZDUM,ZDUM,ZDUM,PDIVT0,ZDUM ,ZDUM ,ZDUM ,PSPT0,PSPT0L,
+     & PSPT0M,
+     & ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDIVT9,ZDUM ,ZDUM ,ZDUM ,ZSPT9,ZSPT9L,
+     & ZSPT9M)
 
       LLWRITE=.NOT.LLFSTEP
       IF(LLWRITE) THEN
         CALL SC2WRT9(ISTC,IENDC,KSTGLO-1,IPCT,IFLDT9
-     &   ,ZDIVT9,ZUT9,ZVT9,ZTT9,ZQT9,ZLT9,ZIT9,ZAT9,ZO3T9,ZSVT9,ZSPT9
+     &   ,ZDIVT9,ZUT9,ZVT9,ZTT9,ZQT9,ZO3T9,ZLT9,ZIT9,ZAT9,ZSVT9,ZSPT9
      &   ,ZTT9L,ZTT9M,ZSPT9L,ZSPT9M
      &   ,ZSPD9,ZSVD9,ZSPD9L,ZSVD9L,ZSPD9M,ZSVD9M
      &   ,ZEDOTT9,ZUNLT9,ZVNLT9,ZTNLT9,ZSPNLT9,ZDUM,ZDUM,ZDUM )

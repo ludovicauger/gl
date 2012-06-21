@@ -53,8 +53,8 @@
      &            R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,
      &            RTICE    ,RMDI     ,EPSMAC
       USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
-     &            NTEMP    ,NPILOT   ,NSATEM   ,NGTHR1   ,NGTHR2   ,
-     &            NSSMI    ,NPAOB    ,NSCATT   ,NRARAD
+     &            NTEMP    ,NPILOT   ,NSATEM   ,NGTHRB   ,NGTHR1   ,
+     &            NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,NRARAD
       USE YOMCMBDY , ONLY : NCMVNM   ,NCMVCO   ,NCMRDFL  ,NCMFLG   ,
      &            NCMDSTA  ,NCMDEV1  ,NCMDBLE  ,NCMESQN  ,NCMPPP   ,
      &            NCMPRL   ,NCMVAR   ,NCMOMN   ,NCMOMF   ,NCMFOE   ,
@@ -322,7 +322,7 @@
 
       ELSEIF(KOBTYP.EQ.NSATEM)      THEN
 
-!*          4.7.1       SATEM (RADIANCE)
+!*          4.7.1       SATEM (TOVS RADIANCE)
 
         IF(KCDTYP.EQ.NGTHR2.OR.
      &   KCDTYP.EQ.NGTHR1    )       THEN
@@ -339,19 +339,35 @@
 
           PBODYE(IOFFSET+NCMTORDE) = RMDI
 
-!*          4.7.2       SATEM (SSMI)
+!*          4.7.2       SATEM (ATOVS RADIANCE)
 
-        ELSEIF(KCDTYP.EQ.NSSMI   )   THEN
+        ELSEIF(KCDTYP.EQ.NGTHRB)       THEN
 
 !*          4.7.2.1     RADIANCE BIAS
 
-          PBODYE(IOFFSET+NCMSSRB ) = RMDI
+          PBODYE(IOFFSET+NCMTORB ) = RMDI
 
 !*          4.7.2.2     1D VAR RADIANCE COST
 
-          PBODYE(IOFFSET+NCMS1DVC) = RMDI
+          PBODYE(IOFFSET+NCM1DVC ) = RMDI
 
 !*          4.7.2.3     RADIANCE DEPARTURE
+
+          PBODYE(IOFFSET+NCMTORDE) = RMDI
+
+!*          4.7.3       SATEM (SSMI)
+
+        ELSEIF(KCDTYP.EQ.NSSMI   )   THEN
+
+!*          4.7.3.1     RADIANCE BIAS
+
+          PBODYE(IOFFSET+NCMSSRB ) = RMDI
+
+!*          4.7.3.2     1D VAR RADIANCE COST
+
+          PBODYE(IOFFSET+NCMS1DVC) = RMDI
+
+!*          4.7.3.3     RADIANCE DEPARTURE
 
           PBODYE(IOFFSET+NCMSSRDE) = RMDI
         ENDIF

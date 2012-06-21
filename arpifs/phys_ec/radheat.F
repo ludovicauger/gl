@@ -1,13 +1,13 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
+!OPTIONS XOPT(HSFUN)
       SUBROUTINE RADHEAT
      &  (  KIDIA  , KFDIA  , KLON   , KTDIA  , KLEV , LDZERO
      &  ,  PALB   , PAPHM1 , PAPM1  , PCLC
      &  ,  PDP    , PEMIS  , PEMTED , PEMTEU , PMU0
      &  ,  PQIWP  , PQLWP  , PQM1   
      &  ,  PTE    , PTM1   , PTRSOL , PTRSOD , PTSM1M , PTSPHY
-     &  ,  PFRSO  , PFRTH  , PFRSOD , PFRTHD )
+     &  ,  PFRSO  , PFRTH  , PFRSOD , PFRTHD 
+     &  ,  PCEMTR , PCTRSO , PFRSOC , PFRTHC
+     &  )
 
 !**** *RADHEAT* - COMPUTES TEMPERATURE CHANGES DUE TO RADIATION.
 
@@ -72,7 +72,7 @@
 !-----------------------------------------------------------------------
 
       USE YOMPHY3  , ONLY : RII0
-      USE YOMCST   , ONLY : RG       ,RSIGMA   ,R        ,RCPD
+      USE YOMCST   , ONLY : RG       ,RSIGMA   ,RCPD
       USE YOETHF   , ONLY : RVTMP2
       USE YOERDI   , ONLY : RRAE
 
@@ -99,19 +99,19 @@
      &  ,  PFRSO(KLON,KLEV+1)  , PFRTH(KLON,KLEV+1)
      &  ,  PFRSOD(KLON)        , PFRTHD(KLON)
 
+     &  ,  PCEMTR(KLON,2),PCTRSO(KLON,2)
+
+     &  ,  PFRSOC(KLON,2),PFRTHC(KLON,2)           
+
 !-----------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
 
       REAL
-     &     ZDTDT(KLON)             , ZDT   (KLON,KLEV)
-     &  ,  ZFLW   (KLON,KLEV+1)    , ZFLW0  (KLON,KLEV+1)
+     &     ZDTDT(KLON)
      &  ,  ZFLB(KLON) , ZFLT(KLON) , ZFSO(KLON) , ZFTE(KLON)
-     &  ,  ZFRTHU(KLON)            , ZI0(KLON)  , ZMU0(KLON)
-     &  ,  ZTENDH(KLON)           
-!     R  ,  ZTH(KLON,KLEV+1)
-     &  ,  ZTH4(KLON)
+     &  ,  ZI0(KLON)  , ZTH4(KLON)
 
 !     ------------------------------------------------------------------
 
@@ -129,7 +129,6 @@
 
 !*         1.     SECURITIES.
 !                 -----------
-
 
 
 !     ------------------------------------------------------------------
@@ -151,20 +150,6 @@
 !                 -----------------------------------
 
 
-!      DO 312 JK=2,KLEV
-!      DO 311 JL=KIDIA,KFDIA
-!      ZTH(JL,JK)=(PTM1(JL,JK-1)*PAPM1(JL,JK-1)
-!     S        *(PAPM1(JL,JK)-PAPHM1(JL,JK))
-!     S        +PTM1(JL,JK)*PAPM1(JL,JK)*(PAPHM1(JL,JK)-PAPM1(JL,JK-1)))
-!     S        *(1./(PAPHM1(JL,JK)*(PAPM1(JL,JK)-PAPM1(JL,JK-1))))
-! 311  CONTINUE
-! 312  CONTINUE
-
-!      DO 313 JL=KIDIA,KFDIA
-!      ZTH(JL,KLEV+1)=PTSM1M(JL)
-!      ZTH(JL,1)=PTM1(JL,1)-PAPM1(JL,1)*(PTM1(JL,1)-ZTH(JL,2))
-!     S          /(PAPM1(JL,1)-PAPHM1(JL,2))
-! 313  CONTINUE
 
 
 !     ------------------------------------------------------------------
@@ -178,14 +163,13 @@
 
       DO JL=KIDIA,KFDIA
         ZFSO(JL)=ZI0(JL)*PTRSOL(JL,1)
-!      IF (LRAYFM) THEN
         ZFTE(JL)=PEMTED(JL,1)
-!      ELSE
-!         ZFTE(JL)=RSIGMA*ZTH(JL,1)**4*PEMTED(JL,1)
-!      ENDIF
         ZFLT(JL)=ZFSO(JL)+ZFTE(JL)
         PFRTH(JL,1)=ZFTE(JL)
         PFRSO(JL,1)=ZFSO(JL)
+
+        PFRTHC(JL,1)=PCEMTR(JL,1)
+        PFRSOC(JL,1)=ZI0(JL)*PCTRSO(JL,1)
       ENDDO
 
 
@@ -196,11 +180,7 @@
 !***
         DO JL=KIDIA,KFDIA
           ZFSO(JL)=ZI0(JL)*PTRSOL(JL,JK+1)
-!      IF (LRAYFM) THEN
           ZFTE(JL)=PEMTED(JL,JK+1)
-!      ELSE
-!         ZFTE(JL)=RSIGMA*ZTH(JL,JK+1)**4*PEMTED(JL,JK+1)
-!      ENDIF
           ZFLB(JL)=ZFSO(JL)+ZFTE(JL)
           IF(.NOT.LDZERO) THEN
             ZDTDT(JL)=-ZCONS3*(ZFLB(JL)-ZFLT(JL))/((PAPHM1(JL,JK+1)
@@ -220,16 +200,17 @@
       ENDDO
 !***
 
+      DO JL=KIDIA,KFDIA
+        PFRTHC(JL,2)=PCEMTR(JL,2)
+        PFRSOC(JL,2)=ZI0(JL)*PCTRSO(JL,2)
+      ENDDO
+
 
 !*         4.5     SOLAR AND TERRESTRIAL DOWNWARD FLUXES AT SURFACE
 
 
       DO JL=KIDIA,KFDIA
         PFRSOD(JL)=ZI0(JL)*PTRSOD(JL)
-!      ZTH4(JL)=RSIGMA*ZTH(JL,KLEV+1)**4
-!      ZFRTHU(JL)=ZTH4(JL)*(1.+PEMTED(JL,KLEV+1)
-!     *                  *(1.-PEMIS(JL))/PEMIS(JL))
-!      PFRTHD(JL)=ZFRTHU(JL)+ZTH4(JL)*PEMTED(JL,KLEV+1)
         ZTH4(JL)=RSIGMA*PTSM1M(JL)**4
         PFRTHD(JL)=(PEMTED(JL,KLEV+1)+PEMIS(JL)*ZTH4(JL))/PEMIS(JL)
       ENDDO

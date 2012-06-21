@@ -1,6 +1,7 @@
       MODULE YEMGSL
 
       IMPLICIT NONE
+      SAVE
 
 
 !----- Comdeck YEMGSL  *** FOR SEMI-LAGRANGIAN

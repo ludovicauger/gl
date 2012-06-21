@@ -1,62 +1,99 @@
-      SUBROUTINE RTTVI(KERR,KIDSAT,KNSAT,KTYPE,KINST,KPPF)
-C
-C**** *RTTVI* - INITIALISATION ROUTINE FOR RTTOV.
-C
+      SUBROUTINE RTTVI(KERR,KPPF,NSERIES,NSATID,NSUBTYPE,
+     &           KSERIES,KSATID,KSUBTYPE,JPTSERIES_USED,
+     &           JPTSATID_USED,JPTSUBTYPE_USED)
+
+C     ROUTINE
+C     -------
+C     RTTVI
+
 C     PURPOSE.
 C     --------
 C          INITIALISATION FOR TOVS RT ROUTINE, RTTOV.
 C          TO BE CALLED BEFORE FIRST CALL TO RTTOV.
 C
-C**   INTERFACE.
+
+C     INTERFACE.
 C     ----------
-C          *CALL* *RTTVI(KERR,KIDSAT,KNSAT,KTYPE,KINST,KPPF)*
-C               *KERR*  -  ERROR FLAG, RETURNS *KERR.NE.*0 IF ERROR.
-C               *KIDSAT* - INPUT ARRAY OF SATELLITE IDs TO BE PROCESSED
-C                          TIROS-N=5, NOAA-6=6, NOAA-7=7, ETC
-C               *KNSAT* -  NUMBER OF SATELLITES TO BE PROCESSED
-C                          (Max of 3 for TOVS, 2 for DMSP, 2 for METEOSAT
-C                           4 for GOES and 1 for GMS)
-C               *KTYPE* -  SATELLITE TYPE NOAA=1, DMSP=2 METEOSAT=3, GOES=4
-C               *KINST* -  SATELLITE INSTRUMENT 1=SOUNDER 2=IMAGER
-C               *KPPF * -  MAX NO. PROFILES PROCESSED IN PARALLEL
-C              
-C          PUTS OUTPUT IN *COMMON*S * /PRFCON/, /EMISIR/,  *
+C     CALL RTTVI(KERR,KPPF,NSERIES,NSATID,NSUBTYPE,
+C    &           KSERIES,KATID,KSUBTYPE,JPTSERIES_USED,
+C    &           JPTSATID_USED,JPTSUBTYPE_USED)
 C
+
+C     INPUT
+C     -----
+
+C     KERR    - ERROR FLAG, RETURNS KERR /= 0 IF ERROR
+C     KPPF    - MAX NO. PROFILES PROCESSED IN PARALLEL
+
+C     NSERIES                                  - NUMBER OF SATELLITE SERIES REQUESTED
+C     NSATID(JPTSERIES_USED)                   - NUMBER OF SATELLITE ID'S FOR EACH SERIES
+C     NSUBTYPE(JPTSERIES_USED)                 - NUMBER OF SUBTYPES FOR EACH SERIES
+C     KSERIES(JPTSERIES_USED)                  - LIST OF REQUESTED SERIES
+C     KSATID(JPTSERIES_USED,JPTSATID_USED)     - LIST OF REQUESTED SATID'S FOR EACH SERIES
+C     KSUBTYPE(JPTSERIES_USED,JPTSUBTYPE_USED) - LIST OF REQUIRED SUBTYPES FOR EACH SERIES
+C     JPTSERIES_USED    - MAXIMUM NUMBER OF SERIES
+C     JPTSATID_USED     - MAXIMUM NUMBER OF SATELLITES PER SERIES
+C     JPTSUBTYPE_USED   - MAXIMUM NUMBER OF SUBTYPES FOR EACH SERIES
+
+C     OUTPUT
+C     ------
+C     PUTS OUTPUT IN COMMONS  /PRFCON/, /EMISIR/,
+
 C     METHOD.
 C     -------
-C          SEE REFERNCES.
-C
+C     SEE REFERNCES.
+
 C     EXTERNALS.
 C     ----------
-C          TOVCF  -  INITIALISES TOVS DATA.
-C          EUMCF  -  INITIALISES METEOSAT DATA.
-C          GOESCF  -  INITIALISES GOES DATA.
-C
+C     TOVCF   -  INITIALISES TOVS DATA.
+C     EUMCF   -  INITIALISES METEOSAT DATA.
+C     GOESCF  -  INITIALISES GOES DATA.
+
 C     REFERENCE.
 C     ----------
-C          ECMWF TECH MEM 176.
-C
+C     ECMWF TECH MEM 176.
+
 C     AUTHOR.
 C     -------
-C          J.R.EYRE       *ECMWF*        10/01/91.
-C
+C     J.R.EYRE       *ECMWF*        10/01/91.
+
 C     MODIFICATIONS.
 C     --------------
-C          13/8/92.  FOR VERSION 2. INPUT SAT IDS REQUIRED AND
-C                    STORE ONLY DATA FOR THESE.
-C          11/7/96  MODIFIED TO INCLUDE METEOSAT & GOES
+C     13/8/92.  FOR VERSION 2. INPUT SAT IDS REQUIRED AND
+C               STORE ONLY DATA FOR THESE.
+C     11/7/96   MODIFIED TO INCLUDE METEOSAT & GOES
+C     9/12/96   WATER VAPOUR TRANSMITTANCE EXTENDED TO LEVEL 1
+C     6/12/97   Rose Munro - Modified for multiple satellite series,
+C     6/12/97   Rose Munro - Modified for multiple satellite series,
+C                            id's and subtypes
 C
       IMPLICIT LOGICAL(L),CHARACTER*8(C)
+
+C     Dummy Variables
+C     ---------------
+
+      INTEGER :: KERR, KPPF
+      INTEGER :: JPTSERIES_USED,JPTSATID_USED,JPTSUBTYPE_USED
+      INTEGER :: NSATID(JPTSERIES_USED),NSUBTYPE(JPTSERIES_USED)
+      INTEGER :: KSERIES(JPTSERIES_USED)
+      INTEGER :: KSATID(JPTSERIES_USED,JPTSATID_USED)
+      INTEGER :: KSUBTYPE(JPTSERIES_USED,JPTSUBTYPE_USED)
+
+C     Local Variables
+C     ---------------
+
+      INTEGER :: ISERIES,ISATID,ISUBTYPE,NO_ID
 C
-C*    *COMMON*
-C          SEE *COMMON* DECK.
+C     COMMON BLOCKS
+C     -------------
+C     SEE COMMON DECK.
+
 #include "cparam.h"
 #include "prfcon.h"
 #include "emisir.h"
 #include "geocon.h"
-C
+
       REAL ZPRES(40)
-      INTEGER KIDSAT(*)
       DATA ZPRES/.1,.2,.5,1.,1.5,2.,3.,4.,5.,7.,
      *           10.,15.,20.,25.,30.,50.,60.,70.,85.,100.,
      *           115.,135.,150.,200.,250.,300.,350.,400.,430.,475.,
@@ -101,24 +138,51 @@ C          CONSTANTS DEFINING P**3 FALL OFF AROUND TROPOPAUSE
       NLEVW=ILEVW              ! TOP LEVEL FOR WV TRANSMITTANCE CALC
 C
 C     -----------------------------------------------------------------
-C*         2.   SET UP DATA FOR NEW SATELLITE.
-C               --- -- ---- --- --- ---------
+C*         2.   SET UP DATA FOR ALL SATELLITES.
+C               --- -- ---- --- --- ----------
  200  CONTINUE
-C 
-      IF (KNSAT.GT.JPNSAT) THEN
-           KERR=11
-           RETURN
-      ENDIF
+C
+      NO_ID = 0
+      DO ISERIES = 1, NSERIES
+        IF (KSERIES(ISERIES) == 1) THEN
+          NO_ID = NO_ID + NSATID(ISERIES)
+        ELSE
+          NO_ID = NO_ID + NSATID(ISERIES) * NSUBTYPE(ISERIES)
+        END IF
+      END DO
+
+      IF (NO_ID > JPNSAT) THEN
+        KERR=11
+        RETURN
+      END IF
 C
 C*    2.2  SET UP SATELLITE-SPECIFIC DATA FOR TOVS/METEOSAT/GOES
 C
-      IF(KTYPE.EQ.1.AND.KINST.EQ.1)CALL TOVCF(KERR,KIDSAT,KNSAT) !TOVS
-      IF(KTYPE.EQ.3.AND.KINST.EQ.2)CALL EUMCF(KERR,KIDSAT,KNSAT) ! IR/WV
-      IF(KTYPE.EQ.4.AND.KINST.EQ.1)CALL GOESCF(KERR,KIDSAT,KNSAT) !GOES IR
+
+      MSAT = 0
+      DO ISERIES = 1, NSERIES
+
+        DO ISUBTYPE = 1, NSUBTYPE(ISERIES)
+
+          SELECT CASE(KSERIES(ISERIES))
+          CASE(1)
+            IF (ISUBTYPE == 1) 
+     &      CALL TOVCF(KERR,MSAT,
+     &      KSATID(ISERIES,1:NSATID(ISERIES)),NSATID(ISERIES))        ! TOVS
+          CASE(2)
+            MSAT = MSAT + NSATID(2)                                   ! DMSP dummy
+          CASE(3)
+            CALL EUMCF(KERR,MSAT,
+     &      KSATID(ISERIES,1:NSATID(ISERIES)),NSATID(ISERIES))        ! METO
+          CASE(4)
+            CALL GOESCF(KERR,MSAT,
+     &      KSATID(ISERIES,1:NSATID(ISERIES)),NSATID(ISERIES))        ! GOES
+          END SELECT
+
+        END DO
+      END DO
 C
 C     -----------------------------------------------------------------
 C
       RETURN
-      END
-
-
+      END SUBROUTINE RTTVI

@@ -3,20 +3,21 @@
 
       USE YOMLEG   , ONLY : RMU
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGSAL   ,NDGEN    ,
-     &            NDGENL   ,NDLON    ,NFLEVG   ,NPROMA
+     &            NDGENL   ,NDLON    ,NFLEVG   ,NPROMA   ,LSPO3
       USE YOMDYN   , ONLY : NLOSP
       USE YOMCT0   , ONLY : NTASKS   ,LMLTSK   ,LMESSP
       USE YOMLUN   , ONLY : NULOUT
       USE YOMJG    , ONLY : LIOFCE   ,L3DBGERR ,LCFCE    ,LFACHR   ,
      &            LRDQERR  ,LSTABAL  ,NFCEMVO  ,NFCEMU   ,NFCEMTU  ,
      &            NFCEMD   ,FCEMN    ,CIOFCE   ,NIOFCE   ,NOFCEF   ,
-     &            NPCKFFCE ,NEXPBFCE ,FCEMNPU
+     &            NPCKFFCE ,NEXPBFCE ,FCEMNPU  ,NFCEMO3
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
       USE YOMIOS   , ONLY : LTRACEIO
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH      ,
      &            NGPTOT   ,NBDYSZ
       USE YOMFCEB  , ONLY : NLENFCEB ,NFCEBVO  ,NFCEBZ   ,NFCEBQ   ,
-     &            NFCEBTU  ,NFCEBD   ,NFCEBSPU ,FCEBUF   ,NSTAFCEB
+     &            NFCEBTU  ,NFCEBD   ,NFCEBO3  ,NFCEBSPU ,FCEBUF   ,
+     &            NSTAFCEB
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
      &            NSLBR
       USE YOMCST   , ONLY : RPI      ,RG
@@ -75,6 +76,7 @@
 !        Original   : 96-04-17
 !        L.Isaksen  : 96-05-05  Adapted for Message Passing
 !        Mike Fisher: 96-08-01  Introduced LRDQERR and L3DBGERR
+!        E. Holm    : 97-11-28  Included ozone
 !-----------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -119,14 +121,10 @@
         CALL INQGRIB(CLFILE,IDATE,ITIME,INROWS,ILONE,ZLON0E,ZLATE,
      &               INVARS,IFIELDS,ILEVTYP,INLEVS,ZA,ZB)
 
-        CALL COMMFCE1(IDATE,ITIME,INROWS,INVARS,ILEVTYP,ILONE,IFIELDS,
-     &                INLEVS,ZLON0E,ZLATE,ZA,ZB,JPMAXLAT,JPMAXVAR,
-     &                JPMAXLEV)
-      ELSE
-        CALL COMMFCE1(IDATE,ITIME,INROWS,INVARS,ILEVTYP,ILONE,IFIELDS,
-     &                INLEVS,ZLON0E,ZLATE,ZA,ZB,JPMAXLAT,JPMAXVAR,
-     &                JPMAXLEV)
       ENDIF
+      CALL COMMFCE1(IDATE,ITIME,INROWS,INVARS,ILEVTYP,ILONE,IFIELDS,
+     &              INLEVS,ZLON0E,ZLATE,ZA,ZB,JPMAXLAT,JPMAXVAR,
+     &              JPMAXLEV)
 
 !       1.5   Test which fields are in the file
 
@@ -139,6 +137,7 @@
       LLTU   = .FALSE.
       LLLNSPU= .FALSE.
       LLDIV  = .FALSE.
+      LLO3   = .FALSE.
 
       DO JVAR=1,INVARS
         LLVORT = LLVORT .OR. (IFIELDS(JVAR).EQ.138)
@@ -150,6 +149,7 @@
         LLTU   = LLTU   .OR. (IFIELDS(JVAR).EQ.251)
         LLLNSPU= LLLNSPU.OR. (IFIELDS(JVAR).EQ.252)
         LLDIV  = LLDIV  .OR. (IFIELDS(JVAR).EQ.253)
+        LLO3   = LLO3   .OR. (IFIELDS(JVAR).EQ.203)
       ENDDO
 
       IF (LSTABAL) THEN
@@ -179,11 +179,8 @@
 
         CALL READGRIB(CLFILE,INVARS,IFIELDS,INLEVS,ZA,ZB,ZEGRID)
 
-        CALL COMMFCE2(ZEGRID,INPTE,INFLDS)
-
-      ELSE
-        CALL COMMFCE2(ZEGRID,INPTE,INFLDS)
       ENDIF
+      CALL COMMFCE2(ZEGRID,INPTE,INFLDS)
 
 !     2.6   INCREASE BACKGROUND ERRORS IN TROPICAL AREAS ACCORDING TO HR
 
@@ -246,19 +243,24 @@
 !     4.    Prepare the forecast error buffer
 
       IF (LSTABAL) THEN
-        NFCEBVO  = 0
-        NFCEBD   = NFLEVG
-        NFCEBQ   = NFLEVG*2
-        NFCEBTU  = NFLEVG*3
-        NFCEBSPU = NFLEVG*4
-        NFCEBZ   = HUGE(1)
+        NFCEBVO   = 0
+        NFCEBD    = NFLEVG
+        NFCEBQ    = NFLEVG*2
+        NFCEBTU   = NFLEVG*3
+        NFCEBSPU  = NFLEVG*4
+        IF (LSPO3) THEN
+          NFCEBO3 = NFLEVG*5
+        ELSE
+          NFCEBO3 = HUGE(1)
+        ENDIF
+        NFCEBZ    = HUGE(1)
       ELSE
-        NFCEBVO  = 0
-        NFCEBZ   = NFLEVG
-        NFCEBQ   = NFLEVG*2
-        NFCEBD   = HUGE(1)
-        NFCEBTU  = HUGE(1)
-        NFCEBSPU = HUGE(1)
+        NFCEBVO   = 0
+        NFCEBZ    = NFLEVG
+        NFCEBQ    = NFLEVG*2
+        NFCEBD    = HUGE(1)
+        NFCEBTU   = HUGE(1)
+        NFCEBSPU  = HUGE(1)
       ENDIF
 
       IF(LIOFCE) THEN
@@ -342,6 +344,9 @@
         ELSEIF (IFIELDS(JVAR).EQ.251) THEN
           IF (.NOT.LSTABAL) CYCLE VARIABLE_LOOP
           IOFF = NFCEBTU
+        ELSEIF (IFIELDS(JVAR).EQ.203) THEN
+          IF (LLO3) CYCLE VARIABLE_LOOP
+          IOFF = NFCEBO3
         ELSEIF (IFIELDS(JVAR).EQ.252) THEN
           IF (.NOT.LSTABAL) CYCLE VARIABLE_LOOP
           IOFF = NFCEBSPU
@@ -362,7 +367,7 @@
             IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
             IF(JVAR.NE.1) THEN
               CALL SC2RDG(NPROMA,IPCT,NOFCEF,NIOFCE,NDGSA,FCEBUF,
-     &         NLENFCEB,NSTAFCEB(IPCT)+(JKGLO-1)*NOFCEF,LIOFCE,
+     &         NLENFCEB,NSTAFCEB(IPCT),JKGLO,LIOFCE,
      &         ISTC,IENDC,NPCKFFCE,NEXPBFCE,ZFCE)
             ELSE
               ZFCE(:,:) = 0.0
@@ -458,6 +463,16 @@
               ENDDO
             ENDIF
 
+!     CALCULATE UNBALANCED OZONE IF NOT AVAILABLE
+
+            IF (LLFIRST .AND. .NOT.LLO3 .AND. LSPO3) THEN
+              DO JLEV=1,NFLEVG
+                DO JK=ISTC,IENDC
+                  ZFCE(JK,NFCEBO3+JLEV) = FCEMN(JLEV,NFCEMO3)
+                ENDDO
+              ENDDO
+            ENDIF
+
 !     CALCULATE UNBALANCED LNSP IF NOT AVAILABLE
 
             IF (LLFIRST .AND. .NOT.LLLNSPU .AND. LSTABAL) THEN
@@ -471,7 +486,7 @@
 !           ---------------------------------------------------------
 
             CALL SC2WRG(NPROMA,IPCT,NOFCEF,NIOFCE,NDGSA,
-     &           FCEBUF,NLENFCEB,NSTAFCEB(IPCT)+(JKGLO-1)*NOFCEF,LIOFCE,
+     &           FCEBUF,NLENFCEB,NSTAFCEB(IPCT),JKGLO,LIOFCE,
      &           ISTC,IENDC,NPCKFFCE,NEXPBFCE,ZFCE)
 
           ENDDO MESSP_LOOP
@@ -494,7 +509,7 @@
               IENDC  = NCIEND(IENDROW)
               IF(JVAR.NE.1) THEN
                 CALL SC2RDG(NPROMA,IPCT,NOFCEF,NIOFCE,NDGSA,FCEBUF,
-     &           NLENFCEB,NSTAFCEB(IPCT),LIOFCE,
+     &           NLENFCEB,NSTAFCEB(IPCT),1,LIOFCE,
      &           ISTC,IENDC,NPCKFFCE,NEXPBFCE,ZFCE)
               ELSE
                 ZFCE(:,:) = 0.0
@@ -593,6 +608,16 @@
                   ENDDO
                 ENDIF
 
+!     CALCULATE UNBALANCED OZONE IF NOT AVAILABLE
+
+                IF (LLFIRST .AND. .NOT.LLO3 .AND. LSPO3) THEN
+                  DO JLEV=1,NFLEVG
+                    DO JLON=1,ILON
+                      ZFCE(ISTAB+JLON,NFCEBO3+JLEV)= FCEMN(JLEV,NFCEMO3)
+                    ENDDO
+                  ENDDO
+                ENDIF
+
 !     CALCULATE UNBALANCED LNSP IF NOT AVAILABLE
 
                 IF (LLFIRST .AND. .NOT.LLLNSPU .AND. LSTABAL) THEN
@@ -611,7 +636,7 @@
                 ZFCE(ISTAB+ILON+2,:) = ZFCE(ISTAB+2,:)
               ENDDO
               CALL SC2WRG(NPROMA,IPCT,NOFCEF,NIOFCE,NDGSA,
-     &             FCEBUF,NLENFCEB,NSTAFCEB(IPCT),LIOFCE,
+     &             FCEBUF,NLENFCEB,NSTAFCEB(IPCT),1,LIOFCE,
      &             ISTC,IENDC,NPCKFFCE,NEXPBFCE,ZFCE)
             ENDIF
 

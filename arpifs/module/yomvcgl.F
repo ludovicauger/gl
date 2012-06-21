@@ -1,16 +1,20 @@
       MODULE YOMVCGL
 
-      IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
 !*     Global arrays for intermediate results of the forecast error
 !      calculation
 
-      REAL,ALLOCATABLE:: VCGLPC(:,:) 
+      USE YOM_DISTRIBUTED_VECTORS , ONLY : distributed_vector
+
+      IMPLICIT NONE
+      SAVE
+
+      TYPE (distributed_vector), ALLOCATABLE, DIMENSION(:) ::
+     +   VCGLPC, VCGLWK, VCGLEV
+
       REAL,ALLOCATABLE:: RCGLPC(:) 
-      REAL,ALLOCATABLE:: VCGLWK(:,:) 
-      REAL,ALLOCATABLE:: VCGLEV(:,:) 
       REAL,ALLOCATABLE:: RCGLEV(:) 
 
       INTEGER NVCGLPC 

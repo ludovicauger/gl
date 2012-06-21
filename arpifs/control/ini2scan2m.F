@@ -1,13 +1,13 @@
       SUBROUTINE INI2SCAN2M(CDCONF,LDHFP,
-     &                      KGT1,KUT1,KVT1,KSPT1,KTT1,KQT1,KLT1,KIT1,
-     &                      KAT1,KSPD1,KSVD1,KSVT1,KVVELPP,KTPP,KGPUA,
-     &                      KO3T1,KFLDSGT1)
+     &                      KGT1,KUT1,KVT1,KSPT1,KTT1,KQT1,KO3T1,KLT1,
+     &                      KIT1,KAT1,KSPD1,KSVD1,KSVT1,KVVELPP,KTPP,
+     &                      KGPUA,KFLDSGT1)
 
 
       USE YOMCT0   , ONLY : LSPRT    ,LNHDYN
       USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NFPASS   ,LGPUA    ,
-     &            LGPQ     ,LGPL     ,LGPI     ,LGPA     ,LGPO3    ,
-     &            LSPQ     ,LSPL     ,LSPI     ,LSPA
+     &            LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LGPA     ,
+     &            LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA 
 
       IMPLICIT LOGICAL (L)
 
@@ -25,6 +25,10 @@
       IF (LSPQ) THEN
         KQT1 = IPTX + NFLEVG
         IPTX = KQT1
+      ENDIF
+      IF (LSPO3) THEN
+        KO3T1 = IPTX + NFLEVG
+        IPTX  = KO3T1
       ENDIF
       IF (LSPL) THEN
         KLT1 = IPTX + NFLEVG
@@ -61,6 +65,10 @@
           KQT1 = IPTR
           IPTR = KQT1+NFLEVG
         ENDIF
+        IF (LGPO3) THEN
+          KO3T1 = IPTR
+          IPTR = KO3T1+NFLEVG
+        ENDIF
         IF (LGPL) THEN
           KLT1 = IPTR
           IPTR = KLT1+NFLEVG
@@ -72,10 +80,6 @@
         IF (LGPA) THEN
           KAT1 = IPTR
           IPTR = KAT1+NFLEVG
-        ENDIF
-        IF (LGPO3) THEN
-          KO3T1 = IPTR
-          IPTR = KO3T1+NFLEVG
         ENDIF
       ENDIF
 

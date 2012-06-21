@@ -1,14 +1,18 @@
       SUBROUTINE SUMCC(KULOUT)
 
 
-      USE YOMLUN   , ONLY : NULNAM
-      USE YOMMCC   , ONLY : N923     ,LMCC01   ,LMCC02   ,LMCC03   ,
+      USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+      USE YOMMCC   , ONLY : N923     ,NCLIM    ,NCLIGC   ,NDIFC    ,
+     &            NJDCR    ,NP1      ,NP2      ,CLIMR    ,LMCC01   ,
+     &            LMCC02   ,LMCC03   ,
      &            LMCC04   ,LMCCEC   ,LMCCIEC  ,LMCC11   ,LMCC12   ,
      &            LMCC13   ,LMCC13M  ,LMCC14   ,LMCC15   ,LMCC16   ,
      &            LMCC17   ,LMCC18   ,LMCC19   ,LMCC20   ,LN923
-      USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NFRCO
+      USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NFRCO    ,NPRINTLEV,
+     &            LALLOPR
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMDYN   , ONLY : TSTEP
+      USE YOMGEM   , ONLY : NBDYSZ
 
 #ifdef DOC
 !**** *SUMCC* * - ROUTINE TO INITIALIZE SWITCHES FOR THE CLIMATE VERSION
@@ -51,6 +55,9 @@
 !                                   routine now called after SUDYN
 !        Modified by T. Stockdale : 95-08-24 adds LMCC04 for IFS coupling
 !        Modified by D. Giard     : 97-03-13 New 923 -> LN923, N923; LMCC13M
+!        Modified by P. Viterbo   : 97-10-07 New version of upcliedm
+!                                       NCLIM,NCLIGC,NDIFC,NJDCR,NP1,NP2
+!                                       and allocate of array CLIMR
 !-----------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -82,6 +89,7 @@
       LMCCIEC= .TRUE.
       LN923  = .FALSE.
       N923 = 0
+      NCLIGC=-999
 
 !     1.2 Modify default values according to LECMWF
 
@@ -113,6 +121,40 @@
         LMCC18 = .FALSE.
         LMCC19 = .FALSE.
         LMCC20 = .FALSE.
+      ENDIF
+
+      IF (LMCCEC) THEN
+        IF (LMCC04) THEN
+          NCLIM=2
+          NCLIGC(1)=139
+! mock value
+          NCLIGC(2)=208
+          NDIFC=-999
+          NJDCR=-999
+          NP1=1
+          NP2=NP1
+          ITIM=1
+        ELSE
+          NCLIM=2
+          NCLIGC(1)=139
+          NCLIGC(2)=174
+          IF (LMCCIEC) THEN
+            NP1=1
+            NP2=2
+            ITIM=2
+          ELSE
+            NP1=1
+            NP2=NP1
+            ITIM=1
+          ENDIF
+        ENDIF
+
+! Allocates the necessary space
+
+        ALLOCATE(CLIMR(NBDYSZ,ITIM,NCLIM))
+        IF(NPRINTLEV.GE.1 .OR. LALLOPR)
+     &   WRITE(NULOUT,"(1X,'ARRAY ',A10,' ALLOCATED ',8I8)")
+     &   'CLIMR     ',SIZE(CLIMR   ),SHAPE(CLIMR    )
       ENDIF
 
 !      -----------------------------------------------------------

@@ -180,7 +180,6 @@
      &   PVALUES,CDNAMES,CDUNITS,CDVALS,KDATA,
      &   KDIM1,KDIM2,KVLENO,
      &   PCMAREP,KCMAREP                         )
-        LDTAKEN = .TRUE.
       ENDIF
 
 !*          3.2         ANALYSIS REPORT FLAGS, EVENTS AND STATUS

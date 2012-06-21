@@ -66,7 +66,7 @@
      &            NBLONPOS ,NBALTPOS
       USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,
      &            R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,
-     &            RTICE    ,EPSMAC
+     &            RTICE    ,EPSMAC   ,RUPMLIM  ,RDWMLIM
 
 #include "implic.h"
       REAL
@@ -136,21 +136,30 @@
 
       ZCONFYEA    = 100.
       IF(IPFLYE.NE.NMDI)                 THEN
-        ZCONFYEA = PVALUES(IPFLYE,KN)
+        IF(.NOT.(PVALUES(IPFLYE,KN).GE.RDWMLIM.AND.
+     &         PVALUES(IPFLYE,KN).LE.RUPMLIM     )) THEN
+          ZCONFYEA = PVALUES(IPFLYE,KN)
+        ENDIF
       ENDIF
 
 !*          2.2         MONTH FLAG
 
       ZCONFMON    = 100.
       IF(IPFLMO.NE.NMDI)                THEN
-        ZCONFMON = PVALUES(IPFLMO,KN)
+        IF(.NOT.(PVALUES(IPFLMO,KN).GE.RDWMLIM.AND.
+     &         PVALUES(IPFLMO,KN).LE.RUPMLIM     )) THEN
+          ZCONFMON = PVALUES(IPFLMO,KN)
+        ENDIF
       ENDIF
 
 !*          2.3         DAY FLAG
 
       ZCONFDAY    = 100.
       IF(IPFLDA.NE.NMDI)                  THEN
-        ZCONFDAY = PVALUES(IPFLDA,KN)
+        IF(.NOT.(PVALUES(IPFLDA,KN).GE.RDWMLIM.AND.
+     &         PVALUES(IPFLDA,KN).LE.RUPMLIM     )) THEN
+          ZCONFDAY = PVALUES(IPFLDA,KN)
+        ENDIF
       ENDIF
 
 !*          2.4         COMBINED FLAG
@@ -173,14 +182,20 @@
 
       ZCONFHOU    = 100.
       IF(IPFLHO.NE.NMDI)                THEN
-        ZCONFHOU = PVALUES(IPFLHO,KN)
+        IF(.NOT.(PVALUES(IPFLHO,KN).GE.RDWMLIM.AND.
+     &         PVALUES(IPFLHO,KN).LE.RUPMLIM     )) THEN
+          ZCONFHOU = PVALUES(IPFLHO,KN)
+        ENDIF
       ENDIF
 
 !*          3.2         MINUTE FLAG
 
       ZCONFMIN    = 100.
       IF(IPFLMI.NE.NMDI)                THEN
-        ZCONFMIN = PVALUES(IPFLMI,KN)
+        IF(.NOT.(PVALUES(IPFLMI,KN).GE.RDWMLIM.AND.
+     &         PVALUES(IPFLMI,KN).LE.RUPMLIM     )) THEN
+          ZCONFMIN = PVALUES(IPFLMI,KN)
+        ENDIF
       ENDIF
 
 !*          3.3         COMBINED FLAG
@@ -201,7 +216,10 @@
 
       ZCONFLT    = 100.
       IF(IPFLLA.NE.NMDI)                THEN
-        ZCONFLT = PVALUES(IPFLLA,KN)
+        IF(.NOT.(PVALUES(IPFLLA,KN).GE.RDWMLIM.AND.
+     &         PVALUES(IPFLLA,KN).LE.RUPMLIM     )) THEN
+          ZCONFLT = PVALUES(IPFLLA,KN)
+        ENDIF
       ENDIF
 
 !*          4.2         CMA LATITUDE FLAG
@@ -218,7 +236,10 @@
 
       ZCONFLN    = 100.
       IF(IPFLLO.NE.NMDI)                THEN
-        ZCONFLN = PVALUES(IPFLLO,KN)
+        IF(.NOT.(PVALUES(IPFLLO,KN).GE.RDWMLIM.AND.
+     &         PVALUES(IPFLLO,KN).LE.RUPMLIM     )) THEN
+          ZCONFLN = PVALUES(IPFLLO,KN)
+        ENDIF
       ENDIF
 
 !*          5.2         CMA LONGITUDE FLAG
@@ -235,7 +256,10 @@
 
       ZCONFAL    = 100.
       IF(IPFLAL.NE.NMDI)                THEN
-        ZCONFAL = PVALUES(IPFLAL,KN)
+        IF(.NOT.(PVALUES(IPFLAL,KN).GE.RDWMLIM.AND.
+     &         PVALUES(IPFLAL,KN).LE.RUPMLIM     )) THEN
+          ZCONFAL = PVALUES(IPFLAL,KN)
+        ENDIF
       ENDIF
 
 !*          6.2         CMA ALTITUDE FLAG

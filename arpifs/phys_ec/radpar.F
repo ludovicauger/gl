@@ -1,18 +1,19 @@
-      SUBROUTINE RADPAR (KIDIA,KFDIA,KLON,KLEVS,KVRADF
-     & , KTDIA,KLEV,KPOSI,KSTART,KSTEP
+      SUBROUTINE RADPAR 
+     & ( KIDIA,  KFDIA,  KLON,   KLEVS,  KVRADF
+     & , KTDIA,  KLEV,   KPOSI,  KSTART, KSTEP
 !-----------------------------------------------------------------------
 ! - INPUT .
-     & , PAPRS,  PAPRSF, PDELP,  PT,     PQ
-     & , PL,     PI,     PA,     PCP
-     & , PSNS,   PTSA,   PWL,    PTL,    PVERVEL
-     & , PCLON,  PSLON,  PALBF,  PEMISF, PLSM,   PVEG
-     & , PMU0M,  PWORK,  KWORK
+     & , PAPRS,  PAPRSF, PT,     PQ
+     & , PL,     PI,     PA
+     & , PSNS,   PTSA,   PWL,    PTL,    PWSA,   PVERVEL
+     & , PALBF,  PEMISF, PLSM,   PVEG
+     & , PMU0M
 ! - UPDATED
-     & , PEMTD,  PEMTU,  PTRSO,  PNTOP,  PNBAS,  PACPR
+     & , PNTOP,  PNBAS,  PACPR
 ! - OUTPUT .
      & , LDLAND, PALBD,  PALBP
      & , PNEB,   PQICE,  PQLI,   PQSAT
-     & , PCCC,   PHCC,   PLCC,   PMCC,   PTCC,   PEMIS
+     & , PCCC,   PHCC,   PLCC,   PMCC,   PTCC,   PEMIR, PEMIW, PEMIT
      & , PCLFR,  PCLLW,  PCLIW )
 
 !**** *RADPAR * - CALL ECMWF PHYSICS (TO SUPPORT RADINT)
@@ -42,7 +43,6 @@
 ! KLEV    : END OF VERTICAL LOOP AND VERTICAL DIMENSION
 ! KSTART  : FIRST STEP OF MODEL
 ! KSTEP   : CURRENT TIME STEP
-! KWORK   : DIMENSION OF PWORK
 ! KPOSI   : AID TO DEBUG (OBSOLESCENT)
 
 ! - 2D (0:KLEV) .
@@ -52,13 +52,11 @@
 ! - 2D (1:KLEV) .
 
 ! PAPRSF     : PRESSURE ON FULL LEVELS.
-! PDELP      : LAYER THICKNESS IN PRESSURE UNITS.
 ! PT         : TEMPERATURE.
 ! PQ         : SPECIFIC HUMIDITY OF WATER VAPOUR.
 ! PL         : CLOUD WATER
 ! PI         : CLOUD ICE WATER
 ! PA         : CLOUD FRACTION
-! PCP        : SPECIFIC HEAT AT CONSTANT PRESSURE FOR AIR.
 ! PVERVEL    : VERTICAL VELOCITY
 
 ! - 1D (PROGNOSTIC QUANTITIES) .
@@ -66,21 +64,17 @@
 ! PSNS       : MASS OF SNOW PER UNIT SURFACE.
 ! PTSA       : MULTI-LAYER SOIL TEMPERATURE
 ! PWL        : SKIN RESERVOIR WATER CONTENT
+! PWSA       : MULTI-LAYER SOIL WETMESS
 ! PTL        : SKIN (BRIGHTNESS) TEMPERATURE
 
 ! - 1D (GEOGRAPHICAL DISTRIBUTION) .
 
-! PCLON      : COSINE OF LONGITUDE
-! PSLON      : SINE   OF LONGITUDE
 ! PALBF      : BACKGROUND SURFACE SHORTWAVE ALBEDO (SNOW-FREE).
 ! PEMISF     : BACKGROUND SURFACE LONGWAVE EMISSIVITY (SNOW-FREE).
 ! PLSM       : LAND/SEA MASK.
 ! PVEG       : FRACTIONAL COVER BY VEGETATION.
 ! PMU0M      : LOCAL COSINE OF INSTANTANEOUS MEAN SOLAR ZENITH ANGLE.
 
-! - 1D (OTHER) .
-
-! PWORK      : WORK SPACE FOR FOURIER TRANSFORMS IN RADINT
 
 !-----------------------------------------------------------------------
 
@@ -90,9 +84,6 @@
 ! - 2D (1:KLEV) .
 
 ! PTENV      : DYNAMICAL TENDENCY OF V-COMP. OF WIND.
-! PEMTD      : DOWNWARD LONGWAVE EMISSIVITY
-! PEMTU      : UPWARD   LONGWAVE EMISSIVITY
-! PTRSO      : SHORTWAVE TRANSMISSIVITY
 ! PNTOP      : CONVECTIVE CLOUD TOP INDEX (TO BE CONVERTED TO INTEGER)
 ! PNBAS      : CONVECTIVE CLOUD BASE INDEX (TO BE CONVERTED TO INTEGER)
 ! PACPR      : CONVECTIVE RAINFALL ACCUMULATED BETWEEN TWO
@@ -104,7 +95,9 @@
 
 ! - 1D (DIAGNOSTIC) .
 
-! PEMIS      : MODEL SURFACE LONGWAVE EMISSIVITY.
+! PEMIR      : MODEL SURFACE LONGWAVE OUTSIDE WINDOW EMISSIVITY.
+! PEMIW      : MODEL SURFACE LONGWAVE WINDOW EMISSIVITY.
+! PEMIT      : MODEL SURFACE LONGWAVE EMISSIVITY.
 ! PCCC       : CONVECTIVE CLOUD COVER
 ! PLCC       : LOW CLOUD COVER
 ! PMCC       : MEDIUM CLOUD COVER
@@ -130,8 +123,8 @@
 
 ! - 2D (DIAGNOSTIC) .
 
-! PALBD      : DIFFUSE ALBEDO IN THE 2 SW INTERVALS
-! PALBP      : PARALLEL ALBEDO IN THE 2 SW INTERVALS
+! PALBD      : DIFFUSE ALBEDO IN THE NTSW SW INTERVALS
+! PALBP      : PARALLEL ALBEDO IN THE NTSW SW INTERVALS
 
 
 !-----------------------------------------------------------------------
@@ -165,11 +158,13 @@
 
 
       USE YOEPHY   , ONLY : LEDCLD   ,LERADS   ,LEPCLD
+      USE YOERAD   , ONLY : NSW      ,NTSW
+      USE YOESOIL  , ONLY : RDAW
       USE YOEVDF   , ONLY : RTFREEZ
-      USE YOMCST   , ONLY : R        ,RLVTT    ,RLSTT    ,RTT
+      USE YOMCST   , ONLY : RLVTT    ,RLSTT    ,RTT
       USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
      &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
 
       IMPLICIT LOGICAL (L)
 !*
@@ -177,33 +172,28 @@
 
       REAL PAPRS(KLON,0:KLEV)
       REAL PAPRSF(KLON,KLEV)
-      REAL PDELP(KLON,KLEV)
-      REAL PT(KLON,KLEV), PQ(KLON,KLEV), PCP(KLON,KLEV),
-     &     PL(KLON,KLEV), PI(KLON,KLEV), PA(KLON,KLEV)
+      REAL PT(KLON,KLEV), PQ(KLON,KLEV)
+     & ,   PL(KLON,KLEV), PI(KLON,KLEV), PA(KLON,KLEV)
 
-      REAL PSNS(KLON),PWL(KLON),PTL(KLON)   
-      REAL PTSA(KLON,KLEVS)  
-      REAL PALBF(KLON),
-     &     PEMISF(KLON),PLSM(KLON),
-     &     PMU0M(KLON), 
-     &     PVEG(KLON),
-     &     PWORK(KWORK)
+      REAL PSNS(KLON) , PWL(KLON)   , PTL(KLON)   
+      REAL PTSA(KLON,KLEVS),PWSA(KLON,KLEVS)  
+      REAL PALBF(KLON), PEMISF(KLON), PLSM(KLON)
+     & ,   PMU0M(KLON), PVEG(KLON)
 
-      REAL PCLON(KLON)  ,PSLON(KLON)
-      REAL PACPR(KLON)  ,PNTOP(KLON)  ,PNBAS (KLON)
+      REAL PACPR(KLON), PNTOP(KLON) , PNBAS(KLON)
 
-      REAL PEMTD (KLON,0:KLEV),PEMTU (KLON,0:KLEV),PTRSO (KLON,0:KLEV)
       REAL PVERVEL(KLON,KLEV)
       LOGICAL LDLAND(KLON)
 
-      REAL PNEB(KLON,KLEV), PQLI(KLON,KLEV),
-     &     PQSAT(KLON,KLEV),PQICE(KLON,KLEV) 
+      REAL PNEB(KLON,KLEV) , PQLI(KLON,KLEV)
+     & ,   PQSAT(KLON,KLEV), PQICE(KLON,KLEV) 
 
       REAL PCLFR (KLON,0:KLEV),PCLLW (KLON,0:KLEV),PCLIW (KLON,0:KLEV)
 
-      REAL ZALB(KLON), PALBD(KLON,2), PALBP(KLON,2)
+      REAL ZALB(KLON), PALBD(KLON,NTSW), PALBP(KLON,NTSW)
+      REAL             ZALBD(KLON,NSW) , ZALBP(KLON,NSW)
 
-      REAL PEMIS(KLON)
+      REAL PEMIR(KLON), PEMIW(KLON), PEMIT(KLON)
       REAL PTCC(KLON), PCCC(KLON), PLCC(KLON), PMCC(KLON), PHCC(KLON)
 
 
@@ -215,7 +205,7 @@
 
       LOGICAL LLSICE(KLON)
 
-      REAL ZSNM1M(KLON),ZWLM1M(KLON)
+      REAL ZSNM1M(KLON),ZWLM1M(KLON),ZWSAM1M(KLON,KLEVS)
 
 !     ------------------------------------------------------------------
 
@@ -228,6 +218,9 @@
 
 
 !*       1.1   FIRST TIME-STEP
+
+
+!      print *,' Enter RADPAR '
 
       IF (KSTEP.EQ.KSTART) THEN
         DO JL=KIDIA,KFDIA
@@ -243,6 +236,11 @@
         ZSNM1M(JL) = PSNS(JL)*1.E-3
         ZWLM1M(JL) = PWL (JL)*1.E-3
       ENDDO
+      DO JK=1,KLEVS
+        DO JL=KIDIA,KFDIA
+          ZWSAM1M(JL,JK)=(RDAW(1)/RDAW(JK))*PWSA(JL,JK)*1.E-3
+        ENDDO
+      ENDDO 
 
 !*      1.3   GLOBAL AUXILLIARY VARAIBLES
 
@@ -265,26 +263,65 @@
 !*         2.2 SURFACE BOUNDARY CONDITIONS
 
       IF (LERADS) THEN
+        DO JSW=1,NTSW
+          DO JL=KIDIA,KFDIA
+            PALBD(JL,JSW)=PALBF(JL)
+            PALBP(JL,JSW)=PALBF(JL)
+          ENDDO
+        ENDDO
+
+!       print 9221,NTSW,NSW
+ 9221   format(1x,'RADPAR NTSW=',I2,' NSW=',I2)
+        ISDIA=KFDIA-KIDIA
+!        print 9220,KIDIA,KFDIA,KLON,KELVS
+ 9220   format(1x,'KIDIA=',I5,' KFDIA=',I5,' KLON=',I5,' KLEVS=',I5)
+!        print 9222,(PALBF(JL),JL=KIDIA,KFDIA)        
+ 9222   format(1x,'RADPAR PALBF=',20F6.3)
+!        print 9223,(PMU0M(JL),JL=KIDIA,KFDIA)        
+ 9223   format(1x,'RADPAR PMU0M=',20F6.4)
+!        print 9224,(ZSNM1M(JL),JL=KIDIA,KFDIA)        
+ 9224   format(1x,'RADPAR SNM1M=',20F6.1)
+!        print 9225,(PTL(JL),JL=KIDIA,KFDIA)        
+ 9225   format(1x,'RADPAR PTL  =',20F6.1)
+!        print 9226,(PVEG(JL),JL=KIDIA,KFDIA)        
+ 9226   format(1x,'RADPAR PVEG =',20F6.3)
+
+!        print 9227
+ 9227   format(1x,'RADPAR just before calling RADSRF')        
+        
+       
         CALL RADSRF
-     &            ( KIDIA  , KFDIA  , KLON
+     &            ( KIDIA  , KFDIA  , KLON   , KLEVS
      &            , LDLAND , LLSICE
-     &            , PALBF  , PEMISF , PMU0M  , ZSNM1M 
-     &            , PTL    , PVEG   , ZWLM1M
-     &            , PALBD  , PALBP  , ZALB   , PEMIS  )
+     &            , PALBF  , PMU0M  , ZSNM1M , PTL
+!    R            , PU(1,KLEV)      , PV(1,KLEV)     
+     &            , PVEG   , ZWLM1M , ZWSAM1M
+     &            , ZALBD  , ZALBP  , ZALB   , PEMIR , PEMIW  , PEMIT
+     &            )
+
+!        print 9228
+ 9228   format(1x,'RADPAR just after calling RADSRF')        
+        
+        DO JSW=1,NSW
+          DO JL=KIDIA,KFDIA
+            PALBD(JL,JSW)=ZALBP(JL,JSW)
+            PALBP(JL,JSW)=ZALBD(JL,JSW)
+          ENDDO
+        ENDDO
       ELSE
         DO JL=KIDIA,KFDIA
-          PEMIS(JL) = PEMISF(JL)
-          PALBD(JL,1) = PALBF(JL)
-          PALBD(JL,2) = PALBF(JL)
-          PALBP(JL,1) = PALBF(JL)
-          PALBP(JL,2) = PALBF(JL)
+          PEMIR(JL) = PEMISF(JL)
+          PEMIW(JL) = PEMISF(JL)
+          PEMIT(JL) = PEMISF(JL)
         ENDDO 
       ENDIF
 
+
 !*         2.3 CLOUD 
 
+      IFLAG=2
       CALL SATUR  (KIDIA , KFDIA , KLON  , KTDIA , KLEV 
-     &           , PAPRSF, PT    , PQSAT )
+     &           , PAPRSF, PT    , PQSAT , IFLAG)
 
       IF (LEDCLD) THEN
         IF(LEPCLD) THEN
@@ -338,6 +375,7 @@
         ENDDO
       ENDIF
 
+!      print *,' Just before coming out of RADPAR '
 !     ------------------------------------------------------------------
 
       RETURN

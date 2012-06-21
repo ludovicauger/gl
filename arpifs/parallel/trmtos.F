@@ -1,7 +1,7 @@
-      SUBROUTINE TRMTOS(PPVOR,PPDIV,PPT,PPQ,PPSP,PSPVORG,PSPDIVG,PSPTG,
-     &                  PSPQG,PSPSPG,KBUFLEN,KTYPE,LDFULLM)
+      SUBROUTINE TRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PSPVORG,PSPDIVG,
+     &                  PSPTG,PSPQG,PSPO3G,PSPSPG,KBUFLEN,KTYPE,LDFULLM)
 
-!**** *trmtos * - transposition from horizontal to vertical spectral
+!**** *trmtos * - Transposition from horizontal to vertical spectral
 !                 coefficients
 
 !     Purpose.
@@ -9,6 +9,8 @@
 !              Transpose data from SPXX arrays to SPxxG arrays.
 !              The semi-implicit calculations require vertical
 !              columns of PSPT, PSPDIV, and PSPSP.
+!              This is done during the spectral space calculations.
+!              This routine is the inverse of TRSTOM.
 
 
 !**   Interface.
@@ -19,11 +21,13 @@
 !        -------------------- PPDIV   -  distributed divergence
 !                             PPT     -  distributed temperature
 !                             PPQ     -  distributed humidity
+!                             PPO3    -  distributed ozone
 !                             PPSP    -  distributed surface pressure
 !                             PSPVORG -  vorticity columns
 !                             PSPDIVG -  divergence columns
 !                             PSPTG   -  temperature columns
 !                             PSPQG   -  humidity columns
+!                             PSPO3G  -  ozone columns
 !                             PSPSPG  -  surface pressure
 !                             KBUFLEN -  size of communication buffer
 !                             KTYPE   -  1=transpose all fields
@@ -57,10 +61,12 @@
 !        L. Isaksen : 96-05-05 Use for cvar-calculations too (KTYPE),
 !                              interface block ,change data strucure
 !        L. Isaksen : 96-12-12 New KTYPE added
+!        E. Holm    : 97-08-20 Ozone included
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,LGPQ
+
+      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,LGPQ     ,LSPO3
       USE YOMCT0   , ONLY : NPROCB
       USE YOMMP    , ONLY : NPRCIDS  ,MYSETB   ,NLAGB    ,NPTRSV   ,
      &            NPTRSVF  ,NPTRLL   ,MYSENDB  ,MYRECVB  ,MYSENDSETB,
@@ -72,12 +78,21 @@
 
       IMPLICIT LOGICAL (L)
 
-      REAL,INTENT(IN)  :: PPVOR(:,:),PPDIV(:,:)
-      REAL,INTENT(IN)  :: PPT(:,:),PPQ(:,:),PPSP(:)
-      REAL,INTENT(OUT) :: PSPVORG(:,:),PSPDIVG (:,:)
-      REAL,INTENT(OUT) :: PSPTG (:,:),PSPQG (:,:)
-      REAL,INTENT(OUT) :: PSPSPG (:)
+      INTEGER,INTENT(IN) :: KBUFLEN,KTYPE
+      LOGICAL,INTENT(IN) :: LDFULLM
+
+      REAL,INTENT(IN)    :: PPVOR(:,:),PPDIV(:,:)
+      REAL,INTENT(IN)    :: PPT  (:,:),PPQ  (:,:)
+      REAL,INTENT(IN)    :: PPO3 (:,:),PPSP (:)
+      REAL,INTENT(OUT)   :: PSPVORG(:,:),PSPDIVG(:,:)
+      REAL,INTENT(OUT)   :: PSPTG  (:,:),PSPQG  (:,:)
+      REAL,INTENT(OUT)   :: PSPO3G (:,:),PSPSPG (:)
 ! === END OF INTERFACE BLOCK ===
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
       REAL ZCOMBUF(KBUFLEN)
       INTEGER IPTRSV(NPROCB+1)
 
@@ -95,6 +110,9 @@
           PSPTG  (1:NFLEVG,:)=PPT  (1:NFLEVG,:)
           IF (.NOT.LGPQ.AND.KTYPE.NE.4) THEN
             PSPQG(1:NFLEVG,:)=PPQ(1:NFLEVG,:)
+          ENDIF
+          IF (LSPO3.AND.KTYPE.NE.4) THEN
+            PSPO3G(1:NFLEVG,:)=PPO3(1:NFLEVG,:)
           ENDIF
         ELSE
           PSPTG(1:NFLEVG,:)=PPT(1:NFLEVG,:)
@@ -126,6 +144,9 @@
               IF (.NOT.LGPQ.AND.KTYPE.NE.4) THEN
                 PSPQG(IVERLL,JVERSP)=PPQ(JL,ISP)
               ENDIF
+              IF (LSPO3.AND.KTYPE.NE.4) THEN
+                PSPO3G(1:NFLEVG,:)=PPO3(1:NFLEVG,:)
+              ENDIF
             ELSE
               PSPTG(IVERLL,JVERSP)=PPT(JL,ISP)
             ENDIF
@@ -138,7 +159,7 @@
           ENDDO
         ENDIF
 
-        ZCLOCK=USER_CLOCK()
+        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
 
         DO JROCB=1,NPROCB-1+NLAGB
 
@@ -163,6 +184,10 @@
                   IF (.NOT.LGPQ.AND.KTYPE.NE.4) THEN
                     IPOS=IPOS+1
                     ZCOMBUF(IPOS)=PPQ(JL,JSP)
+                  ENDIF
+                  IF (LSPO3.AND.KTYPE.NE.4) THEN
+                    IPOS=IPOS+1
+                    ZCOMBUF(IPOS)=PPO3(JL,JSP)
                   ENDIF
                 ELSE
                   IPOS=IPOS+1
@@ -219,6 +244,10 @@
                       IPOS=IPOS+1
                       PSPQG(JL,JSP)=ZCOMBUF(IPOS)
                     ENDIF
+                    IF (LSPO3.AND.KTYPE.NE.4) THEN
+                      IPOS=IPOS+1
+                      PSPO3G(JL,JSP)=ZCOMBUF(IPOS)
+                    ENDIF
                   ELSE
                     IPOS=IPOS+1
                     PSPTG(JL,JSP)=ZCOMBUF(IPOS)
@@ -246,7 +275,8 @@
 
         ENDDO
 
-        TIMCOM(6)=TIMCOM(6)+USER_CLOCK()-ZCLOCK
+        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK2)
+        TIMCOM(6)=TIMCOM(6)+ZCLOCK2-ZCLOCK
       ENDIF
 
       RETURN

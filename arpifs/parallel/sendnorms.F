@@ -14,6 +14,8 @@
 
 !        Explicit arguments : 
 !        -------------------- 
+!         PVNORM,PDNORM,PTHERN,PPNORM,PENORM - local norms to be sent
+!         KMSTR  - iomaster 
 
 !        Implicit arguments :
 !        --------------------
@@ -24,6 +26,7 @@
 
 !     Externals.
 !     ----------
+!        MPE_SEND  -  Communication Interface
 
 !     Reference.
 !     ----------
@@ -49,12 +52,13 @@
       REAL, INTENT(IN) ::  PVNORM(NFLEVL,0:NUMP), PDNORM(NFLEVL,0:NUMP)
       REAL, INTENT(IN) ::  PENORM(NFLEVL,0:NUMP), PPNORM(0:NUMP) 
       REAL, INTENT(IN) ::  PTHERN(NFLEVL,0:NUMP,NFTHER)
+      INTEGER, INTENT(IN) ::  KMSTR
 
       REAL ZBUF(NUMP*(3*NFLEVL+NFTHER*NFLEVL+NPSP))
 
 !  Copy data into communication buffer
 
-      IBUFLEN=NUMP*(3*NFLEVL+NFTHER*NFLEVL+NPSP)
+      IBUFLEN=SIZE(ZBUF)
       I=0
       DO JMLOC=1,NUMP
         DO JL=1,NFLEVL
@@ -78,6 +82,8 @@
         I=I+1
         ZBUF(I)=PPNORM(JMLOC)
       ENDDO
+
+!      Send the local data to the iomaster 
 
       ITAG=MTAGNORMS
       IF (I.GT.0) THEN

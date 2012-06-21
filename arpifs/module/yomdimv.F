@@ -1,6 +1,7 @@
       MODULE YOMDIMV
 
       IMPLICIT NONE
+      SAVE
 
 !**----------------------------------------------------------------
 !**  /YOMDIMV/  D. GIARD                   94/05/20

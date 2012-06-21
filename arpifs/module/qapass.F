@@ -1,6 +1,7 @@
       MODULE QAPASS
 
       IMPLICIT NONE
+      SAVE
 
 !**** ------------------------------------------------------------------
 !**** CD QAPASS : DEFINITION DES DIMENSIONS DES TABLEAUX STATISTIQUES

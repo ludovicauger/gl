@@ -28,30 +28,39 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NFLSUR   ,NSEFRE   ,NS3D     ,NS2D
+      USE YOMDIM   , ONLY : NFLSUR   ,NSMAX    ,NSEFRE   ,NS3D     ,NS2D
       USE YOMSP    , ONLY : SPA3     ,SPA2
       USE YOMLAP   , ONLY : NSPINDX
-      USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,SCALPSQRT
-      USE YOMJG    , ONLY : LSUBFG
+      USE YOMCVA   , ONLY : NVAFRE   ,NVADIM
+      USE YOMJG    , ONLY : LSUBFG   ,LINVJGNRI
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
       USE YOMSKF   , ONLY : LSKF     ,LWRISKF  ,NSKFVECS ,NWRISKF  ,
-     &            SKFPRJ   ,SKFMAT
+     &            SKFROT   ,SKFMAT   ,CINSKFY  ,CINSKFZ
       USE YOMDYN   , ONLY : TSTEP
       USE YOMOP    , ONLY : CFNSKFY  ,CFNSKFZ
+      USE YOMCAIN  , ONLY : CAIN     ,CAININ
+      USE YOM_DISTRIBUTED_VECTORS
+      USE YOM_LCZTOIFS
 
-      implicit logical (l)
+      IMPLICIT NONE
 #include "namskf.h"
 
       REAL zave3d(NFLSUR,NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS3D),
      &     zave2d(NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS2D)
-      REAL, ALLOCATABLE, DIMENSION(:,:) :: zyvecs,zzvecs,zproj,
-     &                                     zcoeff,zaa
-      REAL, ALLOCATABLE, DIMENSION(:)   :: zlam,zwks1,zwks2,zpinvy
+      REAL, ALLOCATABLE, DIMENSION(:,:) :: zU,zmat
+      REAL, ALLOCATABLE, DIMENSION(:)   :: zlam,zwork1,zwork2
+      TYPE(distributed_vector), ALLOCATABLE :: zzvecs(:)
+      TYPE(distributed_vector)              :: zworkdv
       character*16 clfile
+      INTEGER ji,jj,jvec,istart,iend,itries,jtry,info
+      REAL zritz,zps,zalpha
+      LOGICAL llinv
 
       INTERFACE
 #include "readvec.h"
       END INTERFACE
+
+ 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 !       1. Set default values
 
@@ -59,6 +68,8 @@
       LWRISKF  =.false.
       NSKFVECS =10
       NWRISKF  = 6*3600/TSTEP
+      CINSKFY  = CFNSKFY
+      CINSKFZ  = CFNSKFZ
 
 !       2. Read the Namelist
 
@@ -73,54 +84,46 @@
 
 !       3. Allocate Arrays
 
-      itrilen = (NSKFVECS*(NSKFVECS+1))/2
-      ALLOCATE (SKFPRJ(NVADIM,NSKFVECS))
-      WRITE(NULOUT,9990) 'SKFPRJ   ',SIZE(SKFPRJ),SHAPE(SKFPRJ)
-      ALLOCATE (SKFMAT(itrilen))
-      WRITE(NULOUT,9990) 'SKFMAT   ',SIZE(SKFMAT),SHAPE(SKFMAT)
+      ALLOCATE (SKFMAT(NSKFVECS))
+      ALLOCATE (SKFROT(NSKFVECS))
+      DO JJ=1,NSKFVECS
+        CALL ALLOCATE_VECTOR (SKFMAT(JJ),NVADIM)
+        CALL ALLOCATE_VECTOR (SKFROT(JJ),NVADIM)
+      ENDDO
 
-      ALLOCATE (zyvecs(NVADIM,NSKFVECS))
-      ALLOCATE (zzvecs(NVADIM,NSKFVECS))
-      ALLOCATE (zproj (NSKFVECS,NSKFVECS))
-      ALLOCATE (zpinvy(itrilen))
-      ALLOCATE (zcoeff(itrilen,itrilen))
-      ALLOCATE (zaa   (itrilen,itrilen))
-      ALLOCATE (zwks1 (itrilen))
-      ALLOCATE (zwks2 (itrilen))
-      ALLOCATE (zlam  (NSKFVECS))
+      ALLOCATE (zzvecs(NSKFVECS))
+      DO jvec=1,NSKFVECS
+        CALL ALLOCATE_VECTOR (zzvecs(jvec),NVADIM)
+      ENDDO
+      CALL ALLOCATE_VECTOR (zworkdv,NVADIM)
+      ALLOCATE (zU     (NSKFVECS,NSKFVECS))
+      ALLOCATE (zmat   (NSKFVECS,NSKFVECS))
+      ALLOCATE (zlam   (NSKFVECS))
+      ALLOCATE (zwork1 (NSKFVECS))
+      ALLOCATE (zwork2 (NSKFVECS))
 
 !       4. read vectors and eigenvalues
 
       do jvec=1,NSKFVECS
-
-        clfile = CFNSKFY
+        clfile = CINSKFY
         write(clfile(7:9),'(I3.3)') jvec
         call readvec (clfile,zritz)
         zlam(jvec) = zritz
 
-        call CAININ (NVADIM,zyvecs(:,jvec))
+        call CAININ (SKFROT(jvec))
 
-        clfile = CFNSKFZ
+        clfile = CINSKFZ
         write(clfile(7:9),'(I3.3)') jvec
         call readvec (clfile)
 
-        call CAININ (NVADIM,zzvecs(:,jvec))
+        call CAININ (zworkdv)
+        call LCZTOIFS (4,zworkdv,zzvecs(jvec))
+        zzvecs(jvec) = zzvecs(jvec)/zlam(jvec)
       enddo
 
       WRITE (NULOUT,*) 'Eigenvalues are: ',zlam(1:NSKFVECS)
 
-!       5. Construct the matrix whose element (i,j) is y_i^T inv(P) y_j
-
-      i=0
-      do jj=1,NSKFVECS
-        do ji=1,jj
-          i=i+1
-          call SCAAS (NVADIM,zyvecs(:,ji),zzvecs(:,jj),zpinvy(i))
-          zpinvy(i) = zpinvy(i)/zlam(jj)
-        enddo
-      enddo
-
-!       6. Apply the change of variable
+!       5. Apply the change of variable (to Euclidean control space)
 
       do jj=NVAFRE+1,NSEFRE
         zave3d(:,jj,:) = SPA3(:,NSPINDX(jj),:)
@@ -129,7 +132,11 @@
       do jj=NVAFRE+1,NSEFRE
         zave2d(jj,:) = SPA2(NSPINDX(jj),:)
       enddo
+
       LSUBFG = .false.
+      LSKF   = .false.
+      LLINV  = LINVJGNRI
+      LINVJGNRI = .true.
 
       do jvec=1,NSKFVECS
         do jj=NVAFRE+1,NSEFRE
@@ -137,102 +144,180 @@
           SPA2(  NSPINDX(jj),:) = 0.
         enddo
 
-        call CAIN   (NVADIM,zyvecs(:,jvec))
-        LSKF=.false.
+        call CAIN   (SKFROT(jvec))
         call CHAVAR
-        LSKF=.true.
-        call CAININ (NVADIM,zyvecs(:,jvec))
-        zyvecs(:,jvec) = zyvecs(:,jvec)*scalpsqrt(:)
+        call CAININ (zworkdv)
+        call LCZTOIFS (2,zworkdv,SKFROT(jvec))
+
+        do jj=NVAFRE+1,NSEFRE
+          SPA3(:,NSPINDX(jj),:) = 0.
+          SPA2(  NSPINDX(jj),:) = 0.
+        enddo
+
+        call CAIN (zzvecs(jvec))
+        call CHAVARINAD
+        call CAININ   (zworkdv)
+        call LCZTOIFS (1,zworkdv,zzvecs(jvec))
       enddo
 
       LSUBFG = .true.
+      LSKF   = .true.
+      LINVJGNRI = LLINV
 
       do jj=NVAFRE+1,NSEFRE
         SPA3(:,NSPINDX(jj),:) = zave3d(:,jj,:)
         SPA2(  NSPINDX(jj),:) = zave2d(  jj,:)
       enddo
 
-!       7. Generate Orthonormal vectors
+!       6. Generate the Housholder transformations which rotate
+!          coordinates so that SKFROT is upper triangular. Save
+!          this upper triangle in zU and replace SKFROT with the
+!          vectors which define the Householder transformations.
 
-      SKFPRJ(:,:) = zyvecs(:,:)
-      call ORTHNORM (SKFPRJ,NVADIM,NSKFVECS)
+      do jj=1,NSKFVECS
+        zwork1(1:jj) = dvsection (SKFROT(jj),1,jj)
+        zps = DOT_PRODUCT(SKFROT(jj),SKFROT(jj))
+     &       -DOT_PRODUCT(zwork1(1:jj),zwork1(1:jj))
 
-!       8. Project onto the orthonormal basis
+        if (zwork1(jj).LT.0.) then
+          zU(jj,jj) = -sqrt(zps+zwork1(jj)*zwork1(jj))
+        else
+          zU(jj,jj) =  sqrt(zps+zwork1(jj)*zwork1(jj))
+        endif
+
+        zwork1(jj) = zwork1(jj) - zU(jj,jj)
+
+        zps = zps + zwork1(jj)*zwork1(jj)
+
+        if (jj.ge.SKFROT(jj)%local_start .and.
+     &      jj.le.SKFROT(jj)%local_end        )
+     &    SKFROT(jj)%local(jj) = zwork1(jj)
+
+        istart = MAX(jj,SKFROT(jj)%local_start)
+        iend   = SKFROT(jj)%local_end
+        SKFROT(jj)%local(istart:iend) =
+     &    SKFROT(jj)%local(istart:iend)*sqrt(2.0/zps)
+
+        zU(1:jj-1,jj) = zwork1(1:jj-1)
+
+        do ji=jj+1,NSKFVECS
+          zps = DOT_PRODUCT (SKFROT(ji),SKFROT(jj))
+          if (jj.gt.1) then
+            zwork2(1:jj-1) = dvsection (SKFROT(ji),1,jj-1)
+            zps = zps - DOT_PRODUCT (zwork1(1:jj-1),zwork2(1:jj-1))
+          endif
+          istart = MAX(jj,SKFROT(ji)%local_start)
+          iend   = SKFROT(ji)%local_end
+          SKFROT(ji)%local(istart:iend) = SKFROT(ji)%local(istart:iend)
+     &                               -zps*SKFROT(jj)%local(istart:iend)
+        enddo
+      enddo
+
+!          explicitly zero the low elements
+
+      do jj=2,NSKFVECS
+        istart = SKFROT(jj)%local_start
+        iend   = MIN(jj-1,SKFROT(jj)%local_end)
+        SKFROT(jj)%local(istart:iend) = 0.
+      enddo
+
+!       7. Rotate the 'z' vectors
 
       do jj=1,NSKFVECS
         do ji=1,NSKFVECS
-          zproj(ji,jj) = DOT_PRODUCT(SKFPRJ(:,ji),zyvecs(:,jj))
+          zps = DOT_PRODUCT (zzvecs(ji),SKFROT(jj))
+          istart = MAX(jj,zzvecs(ji)%local_start)
+          iend   = zzvecs(ji)%local_end
+          zzvecs(ji)%local(istart:iend) = zzvecs(ji)%local(istart:iend)
+     &                               -zps*SKFROT(jj)%local(istart:iend)
         enddo
-      enddo 
+      enddo
 
-!       9. Solve for the coefficients of C
+!       8. Solve for the elements of the covariance matrix
 
-      iij=0
       do jj=1,NSKFVECS
-        do ji=1,jj
-          iij=iij+1
-          ilm=0
-          do jm=1,NSKFVECS
-            do jl=1,jm-1
-              ilm=ilm+1
-              zcoeff(iij,ilm) = zproj(jl,ji)*zproj(jm,jj)
-     &         +zproj(jm,ji)*zproj(jl,jj)
-            enddo
-            ilm=ilm+1
-            zcoeff(iij,ilm) = zproj(jm,ji)*zproj(jm,jj)
+        SKFMAT(jj) = zzvecs(jj)
+        do ji=1,jj-1
+          SKFMAT(jj)%local(:) = SKFMAT(jj)%local(:)
+     &                         -SKFMAT(ji)%local(:)*zU(ji,jj)
+        enddo
+        SKFMAT(jj) = SKFMAT(jj)/zU(jj,jj)
+      enddo
+
+!       9. Calculate Cholesky decomposition of E - alpha*transpose(F)*F
+!          where alpha is chosen to ensure positive definiteness
+
+      WRITE (NULOUT,*) 'Inverse covariance matrix for the subspace:'
+      do jj=1,NSKFVECS
+        zwork1(:) = dvsection (SKFMAT(jj),1,NSKFVECS)
+        zU(1:jj,jj) = zwork1(1:jj)
+        WRITE (NULOUT,*) 'column ',jj,':'
+        WRITE (NULOUT,*) zwork1(:)
+      enddo
+
+      itries=4
+      zalpha = 1.0
+      DO jtry=1,itries+1
+
+        do jj=1,NSKFVECS
+          istart = SKFMAT(jj)%local_start
+          iend   = MIN(jj,SKFMAT(jj)%local_end)
+          SKFMAT(jj)%local(istart:iend) = zU(istart:iend,jj)
+          zwork1(:) = dvsection (SKFMAT(jj),1,NSKFVECS)
+          do ji=1,jj
+            zwork2 = dvsection (SKFMAT(ji),1,NSKFVECS)
+            zwork1(ji) = zwork1(ji) 
+     &         - DOT_PRODUCT(SKFMAT(jj),SKFMAT(ji))
+     &         + DOT_PRODUCT(zwork1,zwork2)
+            if (ji.ge.SKFMAT(jj)%local_start .and.
+     &          ji.le.SKFMAT(jj)%local_end        )
+     &        SKFMAT(jj)%local(ji) = zwork1(ji)
           enddo
         enddo
-      enddo
 
-      ifail=0
-      call F04ATF (zcoeff,itrilen,zpinvy,itrilen,SKFMAT,
-     &             zaa,itrilen,zwks1,zwks2,ifail)
-
-!       9.5 Print the matrix
-
-      write (NULOUT,'('' Inverse of the background error covariance '//
-     &                  'matrix for the unstable subspace:'')')
-
-      i=0
-      do jj=1,NSKFVECS
-        do ji=1,jj
-          i=i+1
-          zproj(ji,jj) = SKFMAT(i)
+        do jj=1,NSKFVECS
+          zmat(1:jj,jj) = dvsection (SKFMAT(jj),1,jj)
         enddo
-      enddo
 
-      do jj=1,NSKFVECS
-        do ji=jj+1,NSKFVECS
-          zproj(ji,jj) = zproj(jj,ji) 
+        info=0
+        call F07FDF ('U',NSKFVECS,zmat,NSKFVECS,info)
+
+        do jj=1,NSKFVECS
+         istart = SKFMAT(jj)%local_start
+         iend   = MIN(jj,SKFMAT(jj)%local_end)
+         SKFMAT(jj)%local(istart:iend) = zmat(istart:iend,jj)
         enddo
-      enddo
 
-      do ji=1,NSKFVECS
-        write (NULOUT,'(100(1x,1PE8.1))') zproj(ji,:)
-      enddo
-
-!      10. Compute the Cholesky factorization C=U'U
-
-      info=0
-      call F07GDF ('U',NSKFVECS,SKFMAT,info)
-
-      if (info.ne.0) then
-        write (NULOUT,*) 'Error: Cholesky decomposition failed in suskf'
-        call ABOR1 ('Cholesky decomposition failed in suskf')
-      endif
+        if (info.eq.0) then
+          EXIT
+        else if (info.gt.0 .and. jtry.le.itries) then
+          zalpha = zalpha*0.5
+          if (jtry.eq.itries) zalpha=0.
+          write (NULOUT,*) 'Warning: reducing x-correlations by ',zalpha
+          do jj=1,NSKFVECS
+            istart = MAX (NSKFVECS+1,SKFMAT(jj)%local_start)
+            iend   = SKFMAT(jj)%local_end
+            SKFMAT(jj)%local(istart:iend) =
+     &           zalpha * SKFMAT(jj)%local(istart:iend)
+          enddo
+        else
+          write (NULOUT,*) 'Error: Cholesky decomp. failed in suskf'
+          call ABOR1 ('Cholesky decomposition failed in suskf')
+        endif
+      ENDDO
 
 !      10. Dealocate arrays
 
-      DEALLOCATE (zyvecs)
+      DO jvec=1,NSKFVECS
+        CALL DEALLOCATE_VECTOR (zzvecs(jvec))
+      ENDDO
+      CALL DEALLOCATE_VECTOR (zworkdv)
       DEALLOCATE (zzvecs)
-      DEALLOCATE (zproj )
-      DEALLOCATE (zpinvy)
-      DEALLOCATE (zcoeff)
-      DEALLOCATE (zaa   )
-      DEALLOCATE (zwks1 )
-      DEALLOCATE (zwks2 )
+      DEALLOCATE (zU    )
+      DEALLOCATE (zmat  )
       DEALLOCATE (zlam  )
+      DEALLOCATE (zwork1)
+      DEALLOCATE (zwork2)
 
       return
- 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
       end

@@ -12,10 +12,6 @@
       integer, intent(in), OPTIONAL :: index_vector(:)
 ! === END OF INTERFACE BLOCK ===
 
-      INTERFACE
-#include "endrun.h"
-      END INTERFACE
-
       integer k, low, high, value
 
       if (key < 1 .or. key > dim1_v) then
@@ -33,6 +29,8 @@
       endif
 
       location = 0
+
+      if (len_v < 1) return
 
       low  = 1
       high = len_v

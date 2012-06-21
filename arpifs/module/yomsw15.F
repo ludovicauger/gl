@@ -1,6 +1,7 @@
       MODULE YOMSW15
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*    ** *YOMSW15* - COEFFICIENTS FOR SHORTWAVE RADIATION TRANSFER

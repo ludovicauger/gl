@@ -33,13 +33,14 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NO1DVLV  ,NO1DVVA  ,NO1DVSLV ,NO1DVLVS ,
-     &            NO1DVVAS ,NO1DSLVS ,LICMAMER ,LOCMAMER
+      USE YOMCMA   , ONLY : NO1DVLV  ,NO1DVVA  ,NO1DVSLV ,NO1DVLVA ,
+     &            NO1DVVAA ,NO1DVSLVA,NO1DVLVS ,NO1DVVAS ,NO1DSLVS ,
+     &            LICMAMER ,LOCMAMER
       USE YOMOCMA  , ONLY : LIOCMMER ,LOOCMMER
-      USE COMBUFR  , ONLY : LCONVF   ,LTOVSF   ,LSCATF   ,LSSMIF   ,
-     &            LAUXBF   ,LFDBBF   ,LTEMBF   ,LBUFRFC  ,LBIGVALU ,
-     &            LSPEEDUP ,LBOPRPRO ,LIBUFMER ,LOBUFMER ,LBSSPLIT ,
-     &            LBSCOMPR ,LHATBUEN
+      USE COMBUFR  , ONLY : LCONVF   ,LTOVSF   ,LATOVF   ,LSCATF   ,
+     &            LSSMIF   ,LGEOSF   ,LAUXBF   ,LFDBBF   ,LTEMBF   ,
+     &            LBUFRFC  ,LBIGVALU ,LSPEEDUP ,LBOPRPRO ,LIBUFMER ,
+     &            LOBUFMER ,LBSSPLIT ,LBSCOMPR ,LHATBUEN ,LBFCFAIL
       USE YOMSIM   , ONLY : LSIMULF
       USE YOMMKCMA , ONLY : LSINOSOL
       USE YOMGLP   , ONLY : NMX6HTSL
@@ -48,8 +49,9 @@
      &            LSIMCONV
       USE PARDIA   , ONLY : JPMXSRLL
       USE COMDIA   , ONLY : LOPRCMA  ,LOPRBUFR ,LDATCO   ,LCONVER  ,
-     &            LRMS     ,RDINLAT  ,RDISLAT  ,RDIWLON  ,RDIELON  ,
-     &            NOCTRQ   ,NOBNUM   ,NBURAN1  ,NBURAN2  ,NSKIPBR
+     &            LCONTEP  ,LFBDVOUT ,LUV2W    ,LANYPR   ,LRMS     ,
+     &            RDINLAT  ,RDISLAT  ,RDIWLON  ,RDIELON  ,NOCTRQ   ,
+     &            NOBNUM   ,NBURAN1  ,NBURAN2  ,NSKIPBR
       USE YOMIOD   , ONLY : NOUT
 
 #include "implic.h"
@@ -76,8 +78,10 @@
       DO JBF = 1 , NMX6HTSL
         LCONVF (JBF)   =.TRUE.
         LTOVSF (JBF)   =.TRUE.
+        LATOVF (JBF)   =.FALSE.
         LSCATF (JBF)   =.TRUE.
         LSSMIF (JBF)   =.FALSE.
+        LGEOSF (JBF)   =.FALSE.
         LAUXBF (JBF)   =.FALSE.
         LSIMULF(JBF)   =.FALSE.
       ENDDO
@@ -89,11 +93,10 @@
 
       LDATCO  =.FALSE.
       LCONVER =.FALSE.
+      LCONTEP =.FALSE.
       LRMS    =.FALSE.
-      LSIMWR  =.FALSE.
       LOPRBUFR=.FALSE.
       LOPRCMA =.FALSE.
-      LOPREXT =.FALSE.
       LSINOSOL=.FALSE.
       RDINLAT =999.
       RDISLAT =999.
@@ -103,6 +106,9 @@
       NOBNUM  =  0
       NBURAN1 =  0
       NBURAN2  = 0
+      LFBDVOUT=.FALSE.
+      LANYPR  =.FALSE.
+      LUV2W   =.FALSE.
       DO JSET = 1 , JPMXSRLL
         NSKIPBR(JSET) = 0
       ENDDO
@@ -110,6 +116,7 @@
 !*          1.3    BUFR FORMAT CHECKING
 
       LBUFRFC = .TRUE.
+      LBFCFAIL= .TRUE.
       LBIGVALU= .FALSE.
       LSPEEDUP= .TRUE.
       LBSSPLIT= .FALSE.
@@ -131,6 +138,11 @@
       NO1DVLV  =      40
       NO1DVVA  =       5
       NO1DVSLV =      16
+
+      NO1DVLVA =      40
+      NO1DVVAA =       5
+      NO1DVSLVA=      16
+
       NO1DVLVS =      40
       NO1DVVAS =       7
       NO1DSLVS =      15

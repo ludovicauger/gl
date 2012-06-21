@@ -61,8 +61,8 @@
 
 !               MODIFICATIONS
 
-!               96-09-20        : changed so can be used with diagnostic 
-!                                         cloud scheme      D.GREGORY
+!       96-09-20       : changed so can be used with diagnost
+!                        cloud scheme      D.GREGORY
 
 !----------------------------------------------------------------------
 
@@ -71,7 +71,7 @@
      &            RLMLT    ,RTT
       USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
      &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
       USE YOEPHY   , ONLY : LEPCLD
       USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 
@@ -138,7 +138,7 @@
                 ZOEALFA=0.5*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.)
                 ZALV=ZOEALFA*RLVTT+(1.-ZOEALFA)*RLSTT
               ELSE
-                ZALV=FOELHM(PTEN(JL,JK))
+                ZALV=FOELHMCU(PTEN(JL,JK))
               ENDIF
               ZDTDT=(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))/RCPD*
      &         (PMFUS(JL,JK+1)-PMFUS(JL,JK)+
@@ -171,7 +171,7 @@
                 ZOEALFA=0.5*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.)
                 ZALV=ZOEALFA*RLVTT+(1.-ZOEALFA)*RLSTT
               ELSE
-                ZALV=FOELHM(PTEN(JL,JK))
+                ZALV=FOELHMCU(PTEN(JL,JK))
               ENDIF
               ZDTDT=-(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))/RCPD*
      &         (PMFUS(JL,JK)+PMFDS(JL,JK)+RLMLT*PDPMEL(JL,JK)-ZALV*

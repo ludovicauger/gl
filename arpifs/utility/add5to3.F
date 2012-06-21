@@ -31,11 +31,13 @@
 !        ORIGINAL : 91-02-20
 !        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
 !        Modified 95-12-12 by M.Hamrud  : Array syntax for vect. 
+!        Modified 97-12-01 by E.Holm    : Ozone included
 
 
-      USE YOMDIM   , ONLY : NFD2D
+      USE YOMDIM   , ONLY : NFD2D    ,LSPO3
       USE YOMSP    , ONLY : SPA2     ,SP5A2    ,SPVOR    ,SPDIV    ,
-     &            SP5VOR   ,SP5DIV   ,SPT      ,SPQ      ,SP5T     ,SP5Q
+     &            SP5VOR   ,SP5DIV   ,SPT      ,SPQ      ,SPO3     ,
+     &            SP5T     ,SP5Q     ,SP5O3
       USE YOMJG    , ONLY : LNOQ
 
       IMPLICIT LOGICAL (L)
@@ -50,6 +52,10 @@
 
       IF (.NOT.LNOQ) THEN
         SPQ(:,:) = SPQ(:,:) + SP5Q(:,:)
+      ENDIF
+
+      IF (LSPO3) THEN
+        SPO3(:,:) = SPO3(:,:) + SP5O3(:,:)
       ENDIF
 
       SPA2(:,1:NFD2D) = SPA2(:,1:NFD2D) + SP5A2(:,1:NFD2D)

@@ -21,18 +21,21 @@
 
 !     Modifications:
 !     --------------
+!       E. Holm   : 97-11-28 Included ozone
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA
+      USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA   ,LSPO3
       USE YOMCT0   , ONLY : LMESSP
       USE YOMJG    , ONLY : LIOFCE   ,L3DBGERR ,LSTABAL  ,NFCEMVO  ,
-     &            NFCEMZ   ,NFCEMTU  ,NFCEMD   ,FCEMN    ,FCEIMN   ,
-     &            NIOFCE   ,NOFCEF   ,NPCKFFCE ,NEXPBFCE ,FCEMNPU
+     &            NFCEMZ   ,NFCEMTU  ,NFCEMD   ,NFCEMO3  ,FCEMN    ,
+     &            FCEIMN   ,NIOFCE   ,NOFCEF   ,NPCKFFCE ,NEXPBFCE ,
+     &            FCEMNPU
       USE YOMSC2   , ONLY : NDIST    ,NDIEND   ,NCIST    ,NCIEND   ,
      &            NLATPBF
       USE YOMFCEB  , ONLY : NLENFCEB ,NFCEBVO  ,NFCEBZ   ,NFCEBQ   ,
-     &            NFCEBTU  ,NFCEBD   ,NFCEBSPU ,FCEBUF   ,NSTAFCEB
+     &            NFCEBTU  ,NFCEBD   ,NFCEBO3  ,NFCEBSPU ,FCEBUF   ,
+     &            NSTAFCEB
 
       IMPLICIT LOGICAL (L)
 
@@ -45,6 +48,7 @@
       REAL,POINTER :: ZFCEQ  (:,:)
       REAL,POINTER :: ZFCETU (:,:)
       REAL,POINTER :: ZFCED  (:,:)
+      REAL,POINTER :: ZFCEO3 (:,:)
       REAL,POINTER :: ZFCESPU(:)
 
       INTERFACE
@@ -69,7 +73,7 @@
       IPCT = NLATPBF(KGL1)
 
       CALL SC2RDG(NPROMA,IPCT,NOFCEF,NIOFCE,NDGSA,
-     & FCEBUF,NLENFCEB,NSTAFCEB(IPCT)+(KSTGLO-1)*NOFCEF,LIOFCE,
+     & FCEBUF,NLENFCEB,NSTAFCEB(IPCT),KSTGLO,LIOFCE,
      & ISTC,IENDC,NPCKFFCE,NEXPBFCE,ZFCE)
 
       IF (LSTABAL) THEN
@@ -77,6 +81,7 @@
         ZFCED   => ZFCE(:,NFCEBD +1:NFCEBD +NFLEVG)
         ZFCEQ   => ZFCE(:,NFCEBQ +1:NFCEBQ +NFLEVG)
         ZFCETU  => ZFCE(:,NFCEBTU+1:NFCEBTU+NFLEVG)
+        IF (LSPO3) ZFCEO3  => ZFCE(:,NFCEBO3+1:NFCEBO3+NFLEVG)
         ZFCESPU => ZFCE(:,NFCEBSPU+1)
       ELSE
         ZFCEVO  => ZFCE(:,NFCEBVO+1:NFCEBVO+NFLEVG)
@@ -112,6 +117,18 @@
             ENDIF
           ENDDO
         ENDDO
+        IF (LSPO3) THEN
+          DO JLEV=1,NFLEVG
+            DO JROF=IST,IEND
+              IF (L3DBGERR) THEN
+                ZFCEO3(JROF,JLEV) = ZFCEO3(JROF,JLEV)
+     &                         *FCEMN(JLEV,NFCEMO3)/FCEIMN(NFCEBO3+JLEV)
+              ELSE
+                ZFCEO3(JROF,JLEV) = PFGMWNE(JROF)*FCEMN(JLEV,NFCEMO3)
+              ENDIF
+            ENDDO
+          ENDDO
+        ENDIF
 
         DO JROF=IST,IEND
           IF (L3DBGERR) THEN
@@ -150,7 +167,7 @@
       ENDIF
 
       CALL SC2WRG(NPROMA,IPCT,NOFCEF,NIOFCE,NDGSA,
-     &   FCEBUF,NLENFCEB,NSTAFCEB(IPCT)+(KSTGLO-1)*NOFCEF,LIOFCE,
+     &   FCEBUF,NLENFCEB,NSTAFCEB(IPCT),KSTGLO,LIOFCE,
      &   ISTC,IENDC,NPCKFFCE,NEXPBFCE,ZFCE)
 
 !     ------------------------------------------------------------------

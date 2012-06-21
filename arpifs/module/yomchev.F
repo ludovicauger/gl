@@ -3,6 +3,7 @@
       USE PARCMA
 
       IMPLICIT NONE
+      SAVE
 
 
 !*     YOMCHEV - CMA EVENTS (CHARACTER VERSION)

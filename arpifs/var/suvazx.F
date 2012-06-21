@@ -39,22 +39,27 @@
 !        M. Hamrud  : 95-10-01 - Interface block for SUSPEC
 !        L. Isaksen : 96-02-02 - Message passing option added
 !        F. Rabier  : 96-09-25 - Read orography for L801TL
+!        R. El Khatib : 98-04-02 - Cleanup ALADIN
+!        E. Holm    : 97-11-28 - Ozone included
+!        M.Hamrud   : 98-03-01 - Attempt at making understandable
 
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEV    ,NFD2D    ,NSPEC2
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,
-     &            SPT      ,SPQ      ,SPW      ,SPS      ,SPSPD    ,
-     &            SPSVD    ,SPSV     ,SPSP     ,SPOR
+     &            SPT      ,SPQ      ,SPO3     ,SPW      ,SPS      ,
+     &            SPSPD    ,SPSVD    ,SPSV     ,SPSP     ,SPOR
       USE YEMSP    , ONLY : SPUB     ,SPVB
       USE YOMCT0   , ONLY : NCONF    ,LGUESS   ,LSIMOB   ,LELAM
-      USE YOMVAR   , ONLY : NUPTRA
+      USE YOMVAR   , ONLY : NUPTRA   ,LAVCGL
       USE YOMPHY   , ONLY : LREASUR
       USE YOMCVA   , ONLY : NVADIM   ,VAZX
       USE YOMMP    , ONLY : NPSP
       USE YOMVFP   , ONLY : LARCHFP
       USE YOMVRTL  , ONLY : L801TL
-
+      USE YOMCAIN  , ONLY : CAININ   ,CAIN
+      USE YOMIOMI  , ONLY : LWARM
+      USE YOMSENS  , ONLY : LOROCTV
       IMPLICIT LOGICAL(L)
 
       INTERFACE
@@ -62,25 +67,16 @@
 #include "sugridf.h"
       END INTERFACE
 
-      REAL :: ZSPUB(1:NFLEV), ZSPVB(1:NFLEV)
-
 !      ----------------------------------------------------------------
 
-!*       1.    Initialize initial point of the minimization.
-!              ---------------------------------------------
+!*       1.    Set spectral arrays and control variable to 0
+!              ----------------------------------------------
 
       SPA3(:,:,:)=0.
 
-      IF(NPSP.EQ.1) THEN
-        IF(.NOT.LSIMOB) THEN
-
-!       WE ARE NOT GOING TO USE OROGRAPHY AS CONTROL VARIABLE
-
-          DO JVAR=1,NFD2D
-            DO JNM=2,NSPEC2
-              SPA2(JNM,JVAR)=0.
-            ENDDO
-          ENDDO
+      IF(NPSP.EQ.1) THEN       ! I have surface pressure on my processor
+        IF(.NOT.LOROCTV) THEN
+          SPA2(:,1:NFD2D)=0.0  ! NOT USING OROGRAPHY AS CONTROL VARIABLE
         ELSE
           SPA2(:,:)=0.
         ENDIF
@@ -88,105 +84,99 @@
         SPA2(:,:)=-99999.
       ENDIF
 
-      VAZX(:)=0.
+      VAZX%LOCAL(:)=0.
+
 
 !      ----------------------------------------------------------------
 
 !*       2.    Initialize spectral fields.
 !              ---------------------------
 
-      IF (L801TL) THEN
-        LLINOR=.TRUE.
-        LLSPOR=.TRUE.
+
+
+      IF(NCONF.EQ.131) THEN
+        IF(NUPTRA.EQ.0) THEN  ! First minimization
+          IF(LGUESS) THEN     ! TERM OF FIRST GUESS INCLUDED (almost always)
+            CALL SP7TO3
+          ELSE
+            IF(LARCHFP) THEN  !  High and Low resolution run merged "outside"
+              IF (LELAM) THEN
+                LLINOR =.TRUE.
+              ELSE
+                LLINOR=.FALSE.
+              ENDIF
+              LLFIRST=.TRUE.
+              CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,
+     &                    SPSPD,SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,
+     &                    LLSPOR)
+            ELSE
+              CALL UPSPEC
+            ENDIF
+          ENDIF
+        ELSE
+!  Spectral fields initialized from control variable
+        ENDIF
       ELSE
-        LLINOR=.FALSE.
-        LLSPOR=.FALSE.
-      ENDIF
-      IF(NCONF.NE.131) THEN
-
-!      ----------------------------------------------------------------
-
-!*       2.    Initialize spectral fields from *FA* file.
-!              ------------------------------------------
-
-
-
         IF(NCONF.EQ.101.AND.LGUESS) THEN
           CALL SP7TO3
         ELSE
-          IF (LELAM) THEN
-            LLFIRST=.TRUE.
-            LLINOR =.TRUE.
-          ENDIF
-          CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPW,SPS,SPSV,SPSP,
-     &              SPOR,SPSPD,SPSVD,ZSPUB,ZSPVB,LLINOR,LLSPOR)
-        ENDIF
-
-!     -----------------------------------------------------------------
-
-!*       3. Initialise spectral fields from high resolution trajectory.
-!           ----------------------------------------------------------
-
-      ELSE
-        IF(NUPTRA.EQ.0) THEN
-          IF(LGUESS) THEN
-            CALL SP7TO3
+          IF (L801TL) THEN
+            LLINOR=.TRUE.
           ELSE
-            IF(.NOT.LARCHFP) THEN
-              CALL UPSPEC
+            IF (LELAM) THEN
+              LLINOR =.TRUE.
             ELSE
               LLINOR=.FALSE.
-              LLSPOR=.FALSE.
-              IF (LELAM) THEN
-                LLFIRST=.TRUE.
-                LLINOR =.TRUE.
-              ENDIF
-              CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPW,SPS,
-     &         SPSV,SPSP,SPOR,SPSPD,SPSVD,ZSPUB,ZSPVB,LLINOR,LLSPOR)
             ENDIF
           ENDIF
+          LLFIRST=.TRUE.
+          CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,
+     &                SPSPD,SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,
+     &                LLSPOR)
         ENDIF
       ENDIF
 
 !      ----------------------------------------------------------------
 
-!*       4.   Initialize grid point fields from *FA* file.
-!             --------------------------------------------
+!*       3.   Initialize grid point fields.
+!             -----------------------------
 
       IF(LREASUR) THEN
-        IF(LELAM) LLFIRST=.TRUE.
         CALL SUGRIDF(LLFIRST,1,SPOR,LLINOR,LLSPOR)
       ENDIF
-!     ------------------------------------------------------------------
-!*    4. Final setting of spectral state variable in aladin case
-!        -------------------------------------------------------
 
-      IF (LELAM) THEN
-        DO JLEV = 1, NFLEV
-          SPUB(JLEV) = ZSPUB(JLEV)
-          SPVB(JLEV) = ZSPVB(JLEV)
-        ENDDO
-      ENDIF
 !     ------------------------------------------------------------------
+
 
 
 !*       5.    CANONICAL INJECTION
 !              -------------------
 
-      IF (LSIMOB) THEN
+      IF ( ((NCONF==131).OR.(NCONF==101).OR.(NCONF==151)) .AND.
+     &     .NOT.LAVCGL .AND. NUPTRA.NE.0 )  CALL GETMINI
+
+      IF(NCONF.NE.131) THEN
+        CALL CHAVAR
         IF (LELAM) THEN
           CALL ECAININ(NVADIM,VAZX)
         ELSE
-          CALL CAININ(NVADIM,VAZX)
+          CALL CAININ (VAZX)
+        ENDIF
+      ELSEIF(NCONF.EQ.131.AND..NOT.LSIMOB.AND.NUPTRA.NE.0) THEN
+        IF (LELAM) THEN
+          CALL ECAIN(NVADIM,VAZX)
+        ELSE
+          CALL CAIN (VAZX)
+        ENDIF
+        CALL CHAVARIN
+      ELSEIF (LSIMOB) THEN
+        IF (LELAM) THEN
+          CALL ECAININ(NVADIM,VAZX)
+        ELSE
+          CALL CAININ (VAZX)
         ENDIF
       ENDIF
 
-!     ------------------------------------------------------------------
-
-!*       6.    SETUP OF THE COVARIANCES MATRIX.
-!              --------------------------------
-
-!           **** NOT YET IMPLEMENTED *****
 !     ------------------------------------------------------------------
 
       RETURN

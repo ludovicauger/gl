@@ -7,7 +7,8 @@
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCST   , ONLY : RPI      ,RA
       USE YOMDIM   , ONLY : NDGL     ,NDGSUR   ,NDGSA    ,NDGEN    ,
-     &            NSMAX    ,NSPOLEGL ,NTMAX    ,NLEI3    ,NRLATX   ,NUMP
+     &            NSMAX    ,NSPOLEGL ,NTMAX    ,NLEI3    ,NRLATX   ,
+     &            NUMP     ,NSPOLEG
       USE YOMLEG   , ONLY : RPNM     ,RW       ,RMU      ,R1MU2    ,
      &            R1MUI    ,R1MUA    ,RSQM2    ,R1QM2    ,RACTHE   ,
      &            RLATIG   ,NPMT     ,NPMS     ,NPMG     ,LRELEG   ,
@@ -16,6 +17,7 @@
       USE YOMIOS   , ONLY : NLEI3D   ,NSPOLEGD
       USE YOMGEM   , ONLY : NINDLAT  ,RDLLAT
       USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
+      USE YOMMP    , ONLY : MYSETA   ,NLATLS   ,NLATLE
 
 #ifdef DOC
 
@@ -103,6 +105,7 @@
       CHARACTER CLLFI *10
       CHARACTER CLART *16
       REAL PNM(NLEI3D,NSPOLEGD)
+      REAL ZPNMG(NLEI3,NSPOLEGD)
 #include "fcdble.h"
       EXTERNAL SUPOLM
 !     ------------------------------------------------------------------
@@ -121,12 +124,14 @@
 !*       0.    Some initializations.
 !              ---------------------
 
+      ZPNMG=0.
+
       IF (NQUAD.EQ.1) THEN
         WRITE(UNIT=NULOUT,FMT='('' GAUSSIAN QUADRATURE'')')
       ELSEIF (NQUAD.EQ.2) THEN
         WRITE(UNIT=NULOUT,FMT='('' LOBATTO QUADRATURE '')')
       ELSE
-        CALL ABOR1(' SULEG')
+        CALL ABOR1(' SULEG: UNKNOWN QUADRATURE')
       ENDIF
 
       IF(LIOLPOL) THEN
@@ -189,8 +194,6 @@
 
 
       IF (LRELEG.AND.NQUAD.EQ.1) THEN
-        IF (LMESSP) CALL ABOR1(
-     &   ' SULEG : NO DISTRIBUTED MEMORY VERSION AVAILABLE')
         WRITE(UNIT=CLLFI,FMT='(''PNM'',I3.3,''_'',I3.3)') NTMAX,NSMAX
         WRITE(UNIT=NULOUT,FMT=
      &   '('' LEGENDRE POLYNOMIALS READ ON FILE '')')
@@ -219,17 +222,29 @@
         CALL LFILEC(IREP,NULLEG,CLART,RACTHE(1),ILONG)
 
 !*    2.2 Legendre Polynomials
-        ILONG=NLEI3*NSPOLEGL
+        ILONG=NLEI3*NSPOLEG
         CLART='LEGENDRE POLY.  '
         IF(LIOLPOL) THEN
           CALL LFILEC(IREP,NULLEG,CLART,PNM,ILONG)
         ELSE
-          CALL LFILEC(IREP,NULLEG,CLART,RPNM,ILONG)
+          IF (.NOT.LMESSP) THEN
+            CALL LFILEC(IREP,NULLEG,CLART,RPNM,ILONG)
+          ELSE
+            CALL LFILEC(IREP,NULLEG,CLART,ZPNMG,ILONG)
+          ENDIF
         ENDIF
 
 !*    2.3 Close the files
         CALL LFIFER(IREP,NULLEG,'KEEP')
 
+      IF (LMESSP) THEN
+        DO JGL=NLATLS(MYSETA),NLATLE(MYSETA)
+          IGLLOC = JGL-NLATLS(MYSETA)+1
+          DO JN=1,NSPOLEGD
+            PNM(IGLLOC,JN)=ZPNMG(JGL,JN)
+          ENDDO
+        ENDDO
+      ENDIF
 !     ------------------------------------------------------------------
 
 !*       3.    ELSE, compute.

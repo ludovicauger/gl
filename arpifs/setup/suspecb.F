@@ -89,7 +89,9 @@
 !        Modified : 95-10-12 F.Veerse (add an argument to BALADS interface)
 !        Modified : 96-04-04 L.Isaksen (added an argument to BALADS interface,
 !                                       and adapted for Message Passing)
-
+!        Modified : 98-01-19 L.Isaksen (bugfix)
+!        Modified : 98-01-19 C.Temperton (changed amplitude of R-H wave)
+!        98-03-17: R. EL KHATIB : SPREORD
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -110,6 +112,7 @@
       INTEGER IDATEF(11)
 
       CHARACTER CLFNRF*16,CLR1*5,CLR2*4
+      CHARACTER*1 CLMODE, CLDMODE
 
       REAL ZFPDAT(NSPEC2G), ZFLD(NSPEC2G)
       INTEGER IGRIB(NSPEC2G+500)
@@ -176,9 +179,10 @@
             ZSPEC(JJ)=0.
             ZSPSP(JJ)=0.
           ENDDO
+
           IF (MYSETA.EQ.NPROCM(IM)) THEN
-            ZSPVOR(1,NACM0(IM)+(IN-IM)*2)=2.E-6
-            ZSPEC(NACM0(IM)+(IN-IM)*2)=2.E-6
+            ZSPVOR(1,NACM0(IM)+(IN-IM)*2)=8.E-6
+            ZSPEC(NACM0(IM)+(IN-IM)*2)=8.E-6
           ENDIF
 
 !            1.2.2 SOLVE LINEAR BALANCE EQUATION ON REAL SPHERE.
@@ -328,17 +332,17 @@
 !           1.3.3  READ FIELDS & CLOSE FILE
 
           CALL FACILE(IREP,IUNTIN,'SURF',1,'PRESSION',ZSPEC,.TRUE.)
-          CALL SPREORD(1,ZSPEC,PSPSP)
+          CALL SPREORD(1,ZSPEC,PSPSP,.TRUE.)
           CALL FACILE(IREP,IUNTIN,'SPECSURF',1,'GEOPOTENTIEL',
      &                ZSPEC,.TRUE.)
-          CALL SPREORD(1,ZSPEC,PSPOR)
+          CALL SPREORD(1,ZSPEC,PSPOR,.TRUE.)
           CALL FACILE(IREP,IUNTIN,'S',1,'FONC.COURANT',ZSPEC,.TRUE.)
-          CALL SPREORD(1,ZSPEC,PSPVOR)
+          CALL SPREORD(1,ZSPEC,PSPVOR,.TRUE.)
           DO JNM=1,NSPEC2
             PSPVOR(1,JNM)=PSPVOR(1,JNM)*RLAPDI(NVALUE(JNM))
           ENDDO
           CALL FACILE(IREP,IUNTIN,'S',1,'POT.VITESSE',ZSPEC,.TRUE.)
-          CALL SPREORD(1,ZSPEC,PSPDIV)
+          CALL SPREORD(1,ZSPEC,PSPDIV,.TRUE.)
           DO JNM=1,NSPEC2
             PSPDIV(1,NSPINDX(JNM))=ZSPEC(JNM)*RLAPDI(NVALUE(JNM))
           ENDDO
@@ -358,22 +362,23 @@
 !  Only the IOMASTER PE reads the GRIB data and distribute it
 
           IF (MYPROC.EQ.IOMASTER) THEN
+            CLMODE='R'
             WRITE(NULOUT,*) 'SUSPECB: SW FIELDS ARE READ ',
      &             'FROM ECMWF MARS RETRIEVE'
             IF (KFILE.EQ.0) THEN
               WRITE(UNIT=NULOUT,FMT='(A,A)')
      &         ' INITIAL DATA TO BE READ FROM FILE ',CFNISH
-              CALL PBOPEN(IUNITSH,CFNISH,'r',IRET)
+              CALL PBOPEN(IUNITSH,CFNISH,CLMODE,IRET)
             ELSEIF (KFILE.EQ.1) THEN
               WRITE(UNIT=NULOUT,FMT='(A,A)')
      &        ' STARTING POINT FOR MINIMIZATION TO BE READ FROM FILE '
      &        ,CFNGSH
-              CALL PBOPEN(IUNITSH,CFNGSH,'r',IRET)
+              CALL PBOPEN(IUNITSH,CFNGSH,CLMODE,IRET)
             ELSEIF (KFILE.EQ.2) THEN
               WRITE(UNIT=NULOUT,FMT='(A,A)')
      &         ' REFERENCE DATA TO BE READ FROM FILE '
      &         ,CFNRF
-              CALL PBOPEN(IUNITSH,CFNRF,'r',IRET)
+              CALL PBOPEN(IUNITSH,CFNRF,CLMODE,IRET)
             ELSE
               WRITE(*,'('' INVALID ARGUMENT TO SUSPECB, KFILE='',
      &              I6)') KFILE
@@ -390,18 +395,19 @@
             IF (MYPROC.EQ.IOMASTER) THEN
               CALL PBGRIB(IUNITSH,IGRIB,ILENBYT,ILONS,IRET)
               IF(IRET.EQ.0) THEN
-                ILONS=ILONS/NINTLEN
+                ILONS=(ILONS+(NINTLEN-1))/NINTLEN
               ELSE      
                 WRITE(NULOUT,'(A,I2)')
      &           'SUSPECB: PROBLEM IN PBGRIB, IRET=',IRET
                 CALL ABOR1('SUSPECB: PROBLEM IN PBGRIB')
               ENDIF   
+              CLDMODE='D'
               CALL GRIBEX(ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,ZSEC3,ISEC4,
-     &                ZFPDAT,I2SPEC,IGRIB,ILONS,IWORD,'D',IERR)
+     &                ZFPDAT,I2SPEC,IGRIB,ILONS,IWORD,CLDMODE,IERR)
               IPARAM=ISEC1(6)
               ILEVTY=ISEC1(7)
               ILEVEL=1
-              IREPRM=ISEC2(6)
+              IREPRM=1
               IF(ISEC2(2).NE.NSMAX) THEN
                 WRITE(NULOUT,*) ' RESOLUTION OF MODEL ',NSMAX
      &                         ,' ,OF INITIAL DATA ',ISEC2(2)
@@ -432,6 +438,7 @@
                 WRITE(NULOUT,*) ' 2-D FIELD PARAM=',IPARAM,
      &          ' INITIALIZED FROM GRIB'
               ENDIF
+              IREPRM=1
               IF(IREPRM.EQ.1) THEN
                 IF (LL3D.OR.LL2D) THEN
                   II=0

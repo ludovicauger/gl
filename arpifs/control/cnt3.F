@@ -9,7 +9,7 @@
       USE YOMJG    , ONLY : LJGBAL   ,LJGFLT   ,LSTABAL
       USE YOMINI   , ONLY : NEINI
       USE YOMFPC   , ONLY : LFPBACK
-      USE YOMTIM   , ONLY : RSTART   ,RTIMEF
+      USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
       USE YOMDYN   , ONLY : SIPR     ,SITR
       USE YOMVFP   , ONLY : LREFFP   ,LARCHFP
       USE YOMMP    , ONLY : NUMVMO
@@ -70,9 +70,14 @@
 !        Modified : 95-09-04 R. El Khatib - FullPOS internal part 2 out of CNT4
 !        Modified : 95-10-30 M.Hamrud     - Changed CLCONF
 !        Modified : 95-09-25 J-N Thepaut  - write spec traj with FullPos
+!        Modified : 97-10-02 D. Dent      - replace SECOND with USER_CLOCK 
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
       CHARACTER*9 CLCONF
 !      -----------------------------------------------------------
@@ -90,12 +95,14 @@
       IF(NCONF.EQ.1) THEN
 !  ** OPDIS IS CALLED HERE ONLY TO AVOID MEMORY FRAGMENTAION **       
         CLCONF='000000000'
-        ZCT=SECOND()-RSTART
-        ZWT=TIMEF()/1000. -RTIMEF
-        CALL OPDIS(CLCONF,'CNT3   ',ZCT,ZWT,RSTART,RTIMEF)
+        CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
+        ZCT=ZCT-RSTART
+        ZVT=ZVT-RVSTART
+        ZWT=ZWT-RTIMEF
+        CALL OPDIS(CLCONF,'CNT3    ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
         CALL SUALSPA
       ENDIF
-      IF (.NOT.LFPART2) THEN
+      IF (NCONF.EQ.1.AND..NOT.LFPART2) THEN
         CALL RERESF
       ELSE
         LNF=.TRUE.

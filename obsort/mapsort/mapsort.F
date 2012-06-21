@@ -1,7 +1,3 @@
-#ifdef SGI_PATCH
-#define mapsort f_mapsort
-#endif
-
       SUBROUTINE mapsort(log_io, info, retcode,
      $     bufr_in,  bufrfile_in,
      $     bufr_out, bufrfile_out,
@@ -11,19 +7,23 @@
 
 
       USE PARCONST , ONLY : MAXFILENAME_LEN,MAXFILES ,MIN_OBSTYPE
-      USE YOMKEYS  , ONLY : JP_KEY_MAXKEY
-      USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,NPROCA   ,NPROCB   ,
-     &            MAX_MSGLEN
+      USE YOMKEYS  , ONLY : JP_KEY_MAXKEY,
+     &            JP_KEY_J, JP_KEY_STATID_PART1, JP_KEY_STATID_PART2
+      USE YOMPARALLEL, ONLY : MYPROC   ,NPROC, MAX_MSGLEN
       USE YOMSIZEOF, ONLY : SIZEOF_INT,SIZEOF_REAL
       USE YOMSTDIN , ONLY : NULOUT   ,RUN_TYPE ,VERIFY_RUN,SHUFFLE_CMA,
      &            SHUFFLE_BUFR,SORT_DATA,NUM_INPUT_FILES,
      &            NUM_OUTPUT_FILES,NUM_TIME_SLOTS,PRINT_NFIRST_OBS,
      &            CMA_DATALEN,CMA_NOBS ,CMA_TOTAL_LEN,CMA_TOTAL_NOBS,
      &            BUFR_DATALEN,BUFR_NOBS,BUFR_TOTAL_LEN,BUFR_TOTAL_NOBS,
-     &            MAXREPLEN,CMA_INPUT,BUFR_INPUT,CMA_OUTPUT,BUFR_OUTPUT
+     &            MAXREPLEN,CMA_INPUT,BUFR_INPUT,CMA_OUTPUT,BUFR_OUTPUT,
+     &            USE_NEWCMAIO, USE_NEWBUFRIO, obsmap_write,
+     &            obsmap_output
       USE PARCMA   , ONLY : JPMXOTP
       USE YOMCMA   , ONLY : NMXDDRS
       USE YOMCMDDR , ONLY : NLENCD1  ,NLENCD2
+      USE strhandler, only : expand_string
+      USE yomvirt  , ONLY : vnprocA, vnprocB, is_virtual
 
 
       implicit none
@@ -96,8 +96,6 @@ c-----------------------------------------------------------------------
 
       INTERFACE
 #include "precheck.h"
-#include "expand_string.h"
-#include "endrun.h"
 #include "allocate_msg.h"
 #include "read_cma.h"
 #include "write_cma.h"
@@ -115,17 +113,19 @@ c-----------------------------------------------------------------------
 #include "print_obs.h"
 #include "dump_namelist.h"
 #include "optimal_msglen.h"
+#include "vmapsort.h"
+#include "bufr_ptrlen_update.h"
       END INTERFACE
 
 c-----------------------------------------------------------------------
 c**   Variable declarations
 
       character(len=MAXFILENAME_LEN) filename(1)
-      character(len=11) title(jp_key_maxkey)
+      character(len=11) title(11)
+      logical is_hollerith(11)
 
       logical LL_INPUT_PTR, LL_PER_PROC, LL_PRINT_REFTIMES
       logical LL_SORT_BRANCH
-      logical no_external_traffic
 
       logical alloc_input_cma
       logical alloc_output_cma
@@ -144,6 +144,8 @@ c**   Variable declarations
 
       integer, parameter :: max_obstype    = JPMXOTP
       integer max_ddrs
+
+      integer concat_PE_cma, concat_PE_bufr
 
 c-----------------------------------------------------------------------
 c**   Allocatable arrays
@@ -173,9 +175,9 @@ c**   Automatic arrays
 
       integer  SEND_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
       integer  RECV_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
-      integer  split_box(4,nprocA,nprocB,NUM_TIME_SLOTS)
-      integer  number_of_obs_per_box(nprocA,nprocB,NUM_TIME_SLOTS)
-      real     box_weight(nprocA,nprocB,NUM_TIME_SLOTS)
+      integer  split_box(4,vnprocA,vnprocB,NUM_TIME_SLOTS)
+      integer  number_of_obs_per_box(vnprocA,vnprocB,NUM_TIME_SLOTS)
+      real     box_weight(vnprocA,vnprocB,NUM_TIME_SLOTS)
 
 
       if (myproc == 1) write(NULOUT,*)'=== MAPSORT ==='
@@ -193,6 +195,9 @@ c**   Initialize some variables
       max_report_len = 0
       CMA_DDRS(:,:) = 0
       max_ddrs = NMXDDRS
+
+      concat_PE_cma  = 0
+      concat_PE_bufr = 0
 
       if (RUN_TYPE /= 1 .and. RUN_TYPE /= 2) then
          retcode = -1
@@ -329,7 +334,7 @@ c**   Expand input CMA- and BUFR-filenames to get rid of '%':s
          CALL expand_string(
      $        myproc, nproc,
      $        0, 0, 
-     $        CMA_INPUT, NUM_INPUT_FILES)
+     $        CMA_INPUT(1:NUM_INPUT_FILES))
 
          if (RUN_TYPE == 1) then
             if (present(bufrfile_in)) then
@@ -343,7 +348,7 @@ c**   Expand input CMA- and BUFR-filenames to get rid of '%':s
             CALL expand_string(
      $           myproc, nproc,
      $           0, 0, 
-     $           BUFR_INPUT, NUM_INPUT_FILES)
+     $           BUFR_INPUT(1:NUM_INPUT_FILES))
             
          endif
 
@@ -364,7 +369,7 @@ c**   Expand output CMA- and BUFR-filenames to get rid of '%':s
          CALL expand_string(
      $        myproc, nproc,
      $        0, 0, 
-     $        CMA_OUTPUT, NUM_OUTPUT_FILES)
+     $        CMA_OUTPUT(1:NUM_OUTPUT_FILES))
 
          if (present(cmafile_out)) then
             cmafile_out = CMA_OUTPUT(1)
@@ -382,13 +387,28 @@ c**   Expand output CMA- and BUFR-filenames to get rid of '%':s
             CALL expand_string(
      $           myproc, nproc,
      $           0, 0, 
-     $           BUFR_OUTPUT, NUM_OUTPUT_FILES)
+     $           BUFR_OUTPUT(1:NUM_OUTPUT_FILES))
             
             if (present(bufrfile_out)) then
                bufrfile_out = BUFR_OUTPUT(1)
             endif
          endif
 
+      endif
+
+c-----------------------------------------------------------------------
+c**   Check if the virtual PE handling is eventually turned ON
+
+      if (is_virtual) then
+         write(log_io,*)
+     $   '*** Warning in MAPSORT: Virtual PEs have been activated'
+         write(log_io,*)
+     $   '    Therefore  (1) Only CMA-data re-distribution needed;'
+         write(log_io,*)
+     $   '               (2) No BUFR-files will be shuffled;'
+         write(log_io,*)
+     $   '               (3) OBS-table dump to "'//trim(OBSMAP_OUTPUT)//
+     $   '"-file is activated.'
       endif
 
 c-----------------------------------------------------------------------
@@ -509,7 +529,7 @@ c**   Prepare for sort
 
       CALL sort_prepare(
      $     log_io,
-     $     cmalength, CMA_INPUT_ARRAY,
+     $     cmalength, CMA_INPUT_ARRAY, CMA_INPUT_PTR,
      $     cmanobs,
      $     obs, dim1_obs, k_obs, global_nobs)
 
@@ -527,6 +547,21 @@ c**   Sort OBS-table
       k_obs = 0
 
 c-----------------------------------------------------------------------
+c**   Finish at this stage if run is the "virtual PE" -type one
+
+      if (is_virtual) then
+         write(log_io,*) 'MAPSORT: Virtual PE-processing requested'
+
+         call vmapsort(log_io, info, retcode,
+     $        obs, 
+     $        CMA_INPUT_ARRAY, CMA_INPUT_PTR,
+     $        split_box, number_of_obs_per_box, box_weight,
+     $        CMA_DDRS, cmafile_out)
+
+         goto 8888
+      endif
+
+c-----------------------------------------------------------------------
 c**   Calculate size of the new local CMA and number of obs.
 c     Get also information how many messages are to be sent between
 c     each processor pair in turn
@@ -538,27 +573,40 @@ c     each processor pair in turn
      $     LL_SORT_BRANCH,
      $     obs, dim1_obs, global_nobs,
      $     cmalength, cmanobs,
-     $     CMA_INPUT_ARRAY, CMA_INPUT_PTR,
      $     SEND_TRAFFIC, RECV_TRAFFIC,
-     $     new_cmalength, new_cmanobs,
-     $     no_external_traffic)
+     $     new_cmalength, new_cmanobs)
 
 c-----------------------------------------------------------------------
 c**   Print some obs to stdout after CMA_TRAFFIC_INFO
 
       title(:) = ' '
-      title(1) = 'CMA-pointer'
-      title(2) = 'Report len.'
+      is_hollerith(:) = .FALSE.
+
+      title(1) = '   Latitude'
+      title(2) = '  Longitude'
       title(3) = 'Seqno+TSLOT'
       title(4) = 'Owner proc.'
       title(5) = 'Dest. proc.'
-      title(6) = '  J-pointer'
-      title(7) = '    Obstype'
+      title(6) = 'CMA-pointer'
+      title(7) = 'Report len.'
+      title(8) = '    Obstype'
+
+      if (jp_key_j > 0) title(jp_key_j) = '  J-pointer'
+
+      if (jp_key_statid_part1 > 0) then
+         title(jp_key_statid_part1) = '  SID-part1' 
+         is_hollerith(jp_key_statid_part1:jp_key_statid_part1) = .TRUE.
+      endif
+
+      if (jp_key_statid_part2 > 0) then
+         title(jp_key_statid_part2) = '  SID-part2' 
+         is_hollerith(jp_key_statid_part2:jp_key_statid_part2) = .TRUE.
+      endif
 
       CALL print_obs(log_io, PRINT_NFIRST_OBS,
      $     '*** After mods made in CMA_TRAFFIC_INFO ***',
      $     obs, dim1_obs, global_nobs,
-     $     title)
+     $     title, is_hollerith)
 
 c-----------------------------------------------------------------------
 c**   Write information for IFS purposes to aid its obs. memory alloc
@@ -578,16 +626,6 @@ c**   Check whether sorting is bypassed completely
      $ '*** Warning in MAPSORT: Shuffling will be completely bypassed'
          SHUFFLE_CMA  = .FALSE.
          SHUFFLE_BUFR = .FALSE.
-      endif
-
-c-----------------------------------------------------------------------
-c**   In the verification run no external traffic should be present
-
-      if (VERIFY_RUN .and. .not. no_external_traffic) then
-         write(log_io,*)
-     $   '*** Error in MAPSORT: There''s supposed to be no traffic '//
-     $   'between processors in the verification run'
-         call endrun
       endif
 
 c-----------------------------------------------------------------------
@@ -629,7 +667,8 @@ c-----------------------------------------------------------------------
 c**   Shuffle CMA-data
 
       if (SHUFFLE_CMA) then
-         if (.not. ASSOCIATED(CMA_INPUT_ARRAY, CMA_OUTPUT_ARRAY)) then
+         if (  (cmalength == 0 .and. new_cmalength == 0) .or.
+     $        .not. ASSOCIATED(CMA_INPUT_ARRAY, CMA_OUTPUT_ARRAY)) then
             proposed_len = 
      $           ((new_cmalength + nproc - 1) / nproc ) * sizeof_real
 
@@ -675,7 +714,8 @@ c**   Write out CMA-data
      $        .TRUE.,           ! The existing timeslot data has to be altered
      $        ddrlength,
      $        new_cmalength, new_cmanobs,
-     $        CMA_DDRS, CMA_OUTPUT_ARRAY)
+     $        CMA_DDRS, CMA_OUTPUT_ARRAY,
+     $        myproc)
 
          max_report_len = maxreplen
 
@@ -697,6 +737,8 @@ c**   Write out CMA-data
 
 c-----------------------------------------------------------------------
 c**   Release memory allocated by the CMA data structures
+
+ 8888 continue
 
       if (present(ddr_out)) then
          ddr_out(:) = CMA_DDRS(:,1)
@@ -801,6 +843,16 @@ c**   Read BUFR and calculate global number of observations
       write(log_io,*)'         # of local obs. =',bufrnobs
 
 c-----------------------------------------------------------------------
+c**   Update OBS-table with the latest (ptr,len)-pair on every PE
+c     and then communicate it over to get a global view
+
+      CALL bufr_ptrlen_update(
+     $     log_io,
+     $     bufrnobs,
+     $     BUFR_INPUT_PTR, BUFR_INPUT_LEN,
+     $     obs, dim1_obs, global_nobs)
+
+c-----------------------------------------------------------------------
 c**   Calculate size of the new local BUFR and number of obs.
 c     Get also information how many messages are to be sent between
 c     each processor pair in turn
@@ -809,7 +861,6 @@ c     each processor pair in turn
      $     log_io,
      $     obs, dim1_obs, global_nobs,
      $     bufrlength, bufrnobs,
-     $     BUFR_INPUT_PTR, BUFR_INPUT_LEN,
      $     SEND_TRAFFIC, RECV_TRAFFIC,
      $     new_bufrlength, new_bufrnobs)
 
@@ -824,19 +875,13 @@ c     each processor pair in turn
 c-----------------------------------------------------------------------
 c**   Print some obs to stdout after BUFR_TRAFFIC_INFO
 
-      title(:) = ' '
-      title(1) = 'BUFR-pointr'
-      title(2) = 'Msg. length'
-      title(3) = 'Seqno+TSLOT'
-      title(4) = 'Owner proc.'
-      title(5) = 'Dest. proc.'
-      title(6) = '  J-pointer'
-      title(7) = '    Obstype'
+      title(6) = 'BUFR-pointr'
+      title(7) = 'Msg. length'
 
       CALL print_obs(log_io, PRINT_NFIRST_OBS,
      $     '*** After mods made in BUFR_TRAFFIC_INFO ***',
      $     obs, dim1_obs, global_nobs,
-     $     title)
+     $     title, is_hollerith)
 
 c-----------------------------------------------------------------------
 c**   Allocate memory for BUFR-data to be received
@@ -882,7 +927,9 @@ c-----------------------------------------------------------------------
 c**   Shuffle BUFR-data
 
       if (SHUFFLE_BUFR) then
-         if (.not. ASSOCIATED(BUFR_INPUT_ARRAY, BUFR_OUTPUT_ARRAY)) then
+         if (  (bufrlength == 0 .and. new_bufrlength == 0) .or.
+     $        .not. ASSOCIATED(BUFR_INPUT_ARRAY, BUFR_OUTPUT_ARRAY)) 
+     $        then
             proposed_len = 
      $           ((new_bufrlength + nproc - 1) / nproc ) * sizeof_int
 
@@ -981,6 +1028,8 @@ c**   Deallocate the rest of the allocated memory and finish up
          DEALLOCATE(OBS)
       endif
 
+      if (is_virtual) return
+
  1996 continue
 
 c-----------------------------------------------------------------------
@@ -994,8 +1043,21 @@ c**   Fill the info vector
               if (new_bufrlength <= size(bufr_out)) iflag = IOR(iflag,1)
             endif
 
-            if ( present(bufrfile_out) .and. NUM_OUTPUT_FILES > 0 )
-     $           iflag = IOR(iflag,2)
+            if ( present(bufrfile_out) .and. NUM_OUTPUT_FILES > 0 ) then
+!--To be activated--
+!               concat_PE_bufr = 0
+!               if (USE_NEWBUFRIO) then
+!                  call bufr_get_concat_byname(
+!     $                 bufrfile_out, concat_PE_bufr)
+!               if ( concat_PE_bufr < 0 .or. 
+!     $              concat_PE_bufr > nproc ) concat_PE_bufr = 0
+!               endif
+!---
+               if ( concat_PE_bufr == 0 .or. 
+     $              concat_PE_bufr == myproc ) then
+                  iflag = IOR(iflag,2)
+               endif
+            endif
          endif
 
          if (present(cma_out)) then
@@ -1005,8 +1067,19 @@ c**   Fill the info vector
             if (new_cmalength <= size(cma_out)) iflag = IOR(iflag,8)
          endif
 
-         if ( present(cmafile_out) .and. NUM_OUTPUT_FILES > 0) 
-     $        iflag = IOR(iflag,16)
+         if ( present(cmafile_out) .and. NUM_OUTPUT_FILES > 0 ) then
+            concat_PE_cma = 0
+            if (USE_NEWCMAIO) then
+               call cma_get_concat_byname(
+     $              cmafile_out, concat_PE_cma)
+               if ( concat_PE_cma < 0 .or. 
+     $              concat_PE_cma > nproc ) concat_PE_cma = 0
+            endif
+            if ( concat_PE_cma == 0 .or. 
+     $           concat_PE_cma == myproc ) then
+               iflag = IOR(iflag,16)
+            endif
+         endif
       endif
 
       info(1) = iflag

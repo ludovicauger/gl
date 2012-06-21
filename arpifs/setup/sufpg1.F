@@ -375,8 +375,9 @@
         DO JGL = 1,NDGLG
           NFPRGRI(JGL) = NLOENG(JGL)
         ENDDO
-        FPNLGINC = 1.        
-
+        IF (.NOT.LFPART2) THEN
+          FPNLGINC = 1.        
+        ENDIF
         NFPMAX(1) = NSMAX
         NMFPMAX   = 1
 
@@ -573,12 +574,10 @@
         IERR = IERR+1
         WRITE(NULERR,*)  ' NFPLEV BIGGER THAN PARAMETER JPMXLE'
       ENDIF
-      ZATOP=REAL(FPVALH(0))
-      ZABOT=REAL(FPVALH(NFPLEV))
-      ZBTOP=REAL(FPVBH(0))
-      ZBBOT=REAL(FPVBH(NFPLEV))
-      IF ((ABS(ZABOT).GT.ZEPS).OR.
-     &    (ABS(ZBTOP).GT.ZEPS).OR.(ABS(ZBBOT-1.).GT.ZEPS)) THEN
+
+      IF ((ABS(FPVALH(NFPLEV)).GT.ZEPS).OR.
+     &    (ABS(FPVBH(0)).GT.ZEPS).OR.
+     &    (ABS(FPVBH(NFPLEV)-1.).GT.ZEPS)) THEN
         IERR=IERR+1
         WRITE(NULERR,*)  ' WRONG LIMITS *FPVALH* OR *FPVBH*'
       ENDIF

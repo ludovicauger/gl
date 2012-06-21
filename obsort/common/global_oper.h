@@ -43,15 +43,20 @@
          GENERIC_TYPE,  intent(inout)  :: v(len_v)
          integer,       intent(in)     :: pseudo_root
          END SUBROUTINE GENERIC_SUBNAME2
+#include "init_common.h"
       END INTERFACE
 
       integer error_code
+
+c--   Initialize important parts of OBSORT's  "yomparallel"
+c     if SETUP_OBSORT() haven't been (accidentally?) taken place
+c     However, MPE_INIT() will not be repeated there!
+      call INIT_COMMON(-1,'PARPROC')
 
 c--   To get more accurate timings from the actual worker routine
 c     call barrier first. 
 c     It will eliminate all spin wait times that would otherwise
 c     become part of the worker routine time.
-
       call MPE_BARRIER(error_code)
 
       call GENERIC_SUBNAME2(
@@ -78,10 +83,6 @@ c--   Worker routine
       integer,       intent(in)     :: pseudo_root
 
 ! === END OF INTERFACE BLOCK ===
-
-      INTERFACE
-#include "endrun.h"
-      END INTERFACE
 
       integer, parameter :: datatype = GENERIC_DTYPE
       GENERIC_TYPE tmp(len_v)

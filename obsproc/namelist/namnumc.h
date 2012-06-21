@@ -1,18 +1,23 @@
-C
-C*    NAMELIST NAMNUMC - NUMERICAL PARAMETERS
-C
-C        D. VASILJEVIC   ECMWF     15/9/94
-C
+
+!*    NAMELIST NAMNUMC - NUMERICAL PARAMETERS
+
+!        D. VASILJEVIC   ECMWF     15/9/94
+
 #ifdef DOC
-C
-C     NAME      TYPE                  MEANING
-C     ----      ----                  -------
-C     NOBITS      I       NO. OF BITS PER WORD
-C     NOBYTES     I       NO. OF BYTES PER WORD
-C
+
+!     NAME      TYPE                  MEANING
+!     ----      ----                  -------
+!     NOBITS      I       NO. OF BITS PER WORD
+!     NOBYTES     I       NO. OF BYTES PER WORD
+
+!     RALPHA      R       CONVERGENCE TEST COOEFICIENT
+!     RBETA       R       CONVERGENCE TEST COOEFICIENT
+!     RGAMA       R       CONVERGENCE TEST COOEFICIENT
+
 #endif
-                             NAMELIST/NAMNUMC/
-     L NOBITS  ,NOBYTES
-C
-C-----------------------------------------------------------------------
-C
+      NAMELIST/NAMNUMC/
+     & NOBITS  ,NOBYTES
+
+     & ,RALPHA  ,RBETA   ,RGAMA
+
+!-----------------------------------------------------------------------

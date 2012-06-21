@@ -16,7 +16,9 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOMIOD   , ONLY : NSTDERR,NOUT
+      USE YOMIOD   , ONLY : NSTDERR,NOUT,
+     &                      lnewcmaio, lnewbufrio
+      USE YOMMPP   , ONLY : nonparallel
 
 #include "implic.h"
 
@@ -24,22 +26,35 @@
 !                 -------------------
 
       WRITE(NSTDERR,'('' ** ENDRUN **'')')
-#ifdef PARAL
+
+!--   Close all possible still open CMA-files
+      if (lnewcmaio) then
+         call cma_wrapup(iret)
+      endif
+!--   Close all possible still open BUFR-files 
+!     (library not available yet, thus commented out)
+!      if (lnewbufrio) then
+!         call bufr_wrapup(iret)
+!      endif
+
+      if (nonparallel == 0) then
 
 !*       1.0  Stop parallel processing via aborting
 
 #ifdef CRAY
-      call tracebk
+         call tracebk
 #endif
+
 #ifdef FUJITSU
-      call errtra
+         call errtra
 #endif
-      call flush(NOUT)
-      call mpei_abort('** ENDRUN **')
-#else
-!     call tracebk
-      call abort
-#endif
+
+         call flush(NOUT)
+         call mpei_abort('** ENDRUN **')
+
+      else
+         call abort
+      endif
       
       STOP      
       END                                                                       

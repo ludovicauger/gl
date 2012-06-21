@@ -38,14 +38,15 @@
 
 
       USE PARCMA   , ONLY : JPXTSL   ,JPXCMA
-      USE YOMCMA   , ONLY : NMXTOCH  ,NMXSSMCH ,NMXCRL
+      USE YOMCMA   , ONLY : NMXTOCH  ,NMXATOCH ,NMXSSMCH ,NMXCRL
       USE PAROCMA  , ONLY : JPXOCMDL ,JPXGLOCM ,JPXROCML ,JPXOCMRL ,
      &            JPXOCMHL ,JPXOCMBL ,JPMXROWS
       USE YOMOCMA  , ONLY : NMXOCMDL ,NMXGLOCL ,NMXROCML ,NMXOCMRL ,
      &            NMXOCMHL ,NMXOCMBL ,NMXROWS  ,NINLEN
       USE PARBUFR  , ONLY : JPX6HTSL ,JPXBFPTS ,JPXBF
       USE COMBUFR  , ONLY : NPPLELM  ,NPPLPKT  ,NPPLPFM  ,NPTSELM  ,
-     &            NPTSPKT  ,NPTSPFM  ,NPSCELM  ,NPSCPKT  ,NPSCPFM
+     &            NPTSPKT  ,NPTSPFM  ,NPATSELM ,NPATSPKT ,NPATSPFM ,
+     &            NPSMELM  ,NPSMPKT  ,NPSCELM  ,NPSCPKT  ,NPSCPFM
       USE PARSIM   , ONLY : JPMXGISL ,JPMXGRSL ,JPMXISRL ,JPMXISHL ,
      &            JPMXISBL ,JPMXSBBL
       USE YOMSIM   , ONLY : NMXGISML ,NMXGRSML ,NMXSRL   ,NMXSHEL  ,
@@ -88,31 +89,32 @@
 
       CALL SETCOMCM(NOUT)
 
-!*          1.7.1   TOVS CHANNELS
+!*          1.7.1   TOVS/ATOVS CHANNELS
+
 
 !*          1.7.1.1 MAX. NO. TOVS CHANNELS
 
-      NMXTOCH =       27
+      NMXTOCH  =       27
 
-!*          1.7.1.2 MAX. NO. OF MSU CHANNELS
+!*          1.7.1.2 MAX. NO. OF TOVS MSU CHANNELS
 
-!*          1.7.1.3 MAX. NO. OF SSU CHANNELS
+
+!*          1.7.1.3 MAX. NO. OF TOVS SSU CHANNELS
+
+
+!*          1.7.1.4 MAX. NO. ATOVS CHANNELS
+
+      NMXATOCH =       27
+
+!*          1.7.1.5 MAX. NO. OF ATOVS MSU CHANNELS
+
+
+!*          1.7.1.6 MAX. NO. OF ATOVS SSU CHANNELS
+
 
 !*          1.7.2   SSMI CHANNELS
 
-      NMXSSMCH=        7
-
-!*          1.12    MAX. NUMBER OF TIME SLOTS
-
-      NMXTIM  =       25
-
-!*          1.13    MAX. NUMBER OF CMA FILES
-
-      NMXOBF  =       25
-
-!*          1.15    MAX. LENGTH OF UNPACKED CMA REPORT
-
-      NMXCURL  =    NMXCRL*2
+      NMXSSMCH =        7
 
 !*          1.16    INITIAL LENGTH OF CMA
 
@@ -153,9 +155,9 @@
 
 !*          2.4.2 WORK OUT MAX. VALUES
 
-      NPPLELM =   MAX(NPTSELM,NPSCELM)
-      NPPLPKT =   MAX(NPTSPKT,NPSCPKT)
-      NPPLPFM =   NPTSPFM + NPSCPFM
+      NPPLELM =   MAX(NPTSELM,NPATSELM,NPSCELM,NPSMELM)
+      NPPLPKT =   MAX(NPTSPKT,NPATSPKT,NPSCPKT,NPSMPKT)
+      NPPLPFM =   NPTSPFM + NPSCPFM + NPATSPFM + NPSMELM
 
 !*          2.5     CROSS CHECK VALUES
 
@@ -350,22 +352,22 @@
 !                   4.  OLD CMA OBS. FILES PER 6HR TIME SLOT
 
       NMX6HTSL=        5
-      NMXBFPTS=        5
+      NMXBFPTS=        7
       NMXSFPTS=        1
       NMXCFPTS=        1
       IF(CDRUN.EQ.'MAKE CMA')         THEN
         NMX6HTSL=        5
-        NMXBFPTS=        5
+        NMXBFPTS=        7
         NMXSFPTS=        1
         NMXCFPTS=        1
       ELSEIF(CDRUN.EQ.'TOOLS')       THEN
         NMX6HTSL=        1
-        NMXBFPTS=        5
+        NMXBFPTS=        7
         NMXSFPTS=        0
         NMXCFPTS=        0
       ELSEIF(CDRUN.EQ.'BUFDBACK')    THEN
         NMX6HTSL=        5
-        NMXBFPTS=        5
+        NMXBFPTS=        7
         NMXSFPTS=        0
         NMXCFPTS=        0
       ELSEIF(CDRUN.EQ.'CMFDBACK')    THEN
@@ -382,11 +384,11 @@
 
       NMXTSL  =        1
       NMXCMA  =        1
-      NMXBF   =        5
+      NMXBF   =        6
       IF(CDRUN.EQ.'MAKE CMA')         THEN
         NMXTSL  =        1
         NMXCMA  =        1
-        NMXBF   =        5
+        NMXBF   =        6
       ELSEIF(CDRUN.EQ.'TOOLS')       THEN
         NMXTSL  =        1
         NMXCMA  =        1
@@ -394,7 +396,7 @@
       ELSEIF(CDRUN.EQ.'BUFDBACK')    THEN
         NMXTSL  =        1
         NMXCMA  =        1
-        NMXBF   =        5
+        NMXBF   =        6
       ELSEIF(CDRUN.EQ.'CMFDBACK')    THEN
         NMXTSL  =        1
         NMXCMA  =        1

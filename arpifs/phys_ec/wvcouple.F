@@ -21,6 +21,10 @@
 !     B. HANSEN                E.C.M.W.F.      01/04/97
 !                        6.  Restart and Stop signals passed through.
 
+!        (CY18R3 VERSION)
+!     J. BIDLOT                E.C.M.W.F.      07/01/98
+!                            7. deallocate unused wave model arrays
+
 !     PURPOSE.
 !     --------
 
@@ -115,15 +119,18 @@
       DATA LLFRST/.TRUE./
 
 !     ------------------------------------------------------------------
-
-      IF (NSTEP.EQ.0 .AND. LWCOU) THEN
-        WRITE(NULOUT,*) ' WAVE MODEL WILL BE RUN '      
+      
+      IF (NSTEP.GT.0 .AND. LWCOU) THEN
+        WRITE(NULOUT,*) '------------------------------------',
+     &                  '----------------------------------- '      
+        WRITE(NULOUT,*) 'THE WAVE MODEL IS CALLED FOR '      
         IF (LWCOU2W) THEN
-          WRITE(NULOUT,*) ' TWO-WAY INTERACTION WIND AND WAVES '
+          WRITE(NULOUT,*) 'TWO-WAY INTERACTION BETWEEN WIND AND WAVES '
         ELSE
-          WRITE(NULOUT,*) ' NO TWO-WAY INTERACTION WIND AND WAVES '
+          WRITE(NULOUT,*) 'ONE-WAY INTERACTION BETWEEN WIND AND WAVES '
         ENDIF
-      ENDIF            
+        WRITE(NULOUT,*) ' '      
+      ENDIF
 
       IF (NSTEP.EQ.0 .OR. .NOT.LWCOU) RETURN
 
@@ -133,20 +140,15 @@
       CALL WVXF2GB(IUGB,IVGB,ILEN)
 
 
-!*       2.    ALLOCATE WAVE RELATED ARRAYS
-!              ---- ------ -- --- ----- ------
+!*       2.    ALLOCATE WAVE RELATED ARRAYS.
+!              -------- ---- ------- -------
 
-      IF (LLFRST) THEN
-        CALL WVALLOC(LFDBOP,LMESSP,LWCOU,LWCOU2W)
-      ENDIF
-
+      CALL WVALLOC(LFDBOP,LMESSP,LWCOU,LWCOU2W)
 
 !     ------------------------------------------------------------------
 
-
 !*       3.    CALLS THE WAVE MODEL.
 !              ----- --- ---- ------
-
 
       DO JLA=1,NLATW
         DO JLO=1,NLONW
@@ -156,8 +158,9 @@
 
       IDURAT=NDURAT
       IDELWI=NINT(PSTEP)*KSTPW
+
       CALL WAVEMDL (CBEGDAT, IDELWI, IDURAT, IUGB, IVGB, ILEN, ZBETAWN,
-     &             NLONW, NLATW, LDSTOP, LDWRRE, LLRESTARTED, ZDELLO)
+     &              NLONW, NLATW, LDSTOP, LDWRRE, LLRESTARTED, ZDELLO)
 
       IF (LLFRST) THEN
         LLFRST=.FALSE.
@@ -172,49 +175,64 @@
       ENDIF
 
 !     ------------------------------------------------------------------
+!*        5.   DEALLOCATE UNUSED ARRAYS
+!              ---------- ------ ------
 
-
-!*        4.       OBTAINS THE WAVE STRESSES IN THE REDUCED GRID.
-!                  ------- --- ---- -------- -- --- ------- -----
-
-
-!         4.1   EXTENDS THE LAT/LON STRESSES TO THE POLAR AREAS.
-
-      DO JLA=1,NLAT1W
-        DO JLO=1,NLON1W
-          ZBETAWX(JLO,JLA)=RCHAR
-        ENDDO
-      ENDDO
-
-      DO JLA=1,NLATW
-        DO JLO=1,NLON1W
-          ZBETAWX(JLO,JLA+NNORXW)=ZBETAWN(JLO,JLA)
-        ENDDO
-      ENDDO
-
-      DO JLA=1,NNORXW
-        ZDXNS(JLA)=ZDELLO(1)
-      ENDDO
-      DO JLA=NNORXW+1,NLATW+NNORXW
-        ZDXNS(JLA)=ZDELLO(JLA-NNORXW)
-      ENDDO
-      DO JLA=NLATW+NNORXW+1,NLAT1W
-        ZDXNS(JLA)=ZDELLO(NLATW)
-      ENDDO
-
-!        4.2   CONVERTS FROM REGULAR LAT/LON USED BY THE WAVE MODEL
-!     INTO THE REDUCED GRID OF THE ATMOSPHERIC MODEL.
-
-      CALL WVWG2RG(ZBETAWX,NLON1W,NLAT1W,ZDXNS, 
-     &             ZBETARG,IRG,NDGL,NDLON*NDGL)
+      CALL WVDEALLOC
 
 !     ------------------------------------------------------------------
 
+!*        6.    OBTAINS THE WAVE STRESSES IN THE REDUCED GRID.
+!               ------- --- ---- -------- -- --- ------- -----
 
-!*       5.    PUT THE CHARNOCK FIELD IN THE SURFACE WORK FILE
+      IF (LWCOU2W) THEN
+
+!         5.1   EXTENDS THE LAT/LON STRESSES TO THE POLAR AREAS.
+
+        DO JLA=1,NLAT1W
+          DO JLO=1,NLON1W
+            ZBETAWX(JLO,JLA)=RCHAR
+          ENDDO
+        ENDDO
+
+        DO JLA=1,NLATW
+          DO JLO=1,NLON1W
+            ZBETAWX(JLO,JLA+NNORXW)=ZBETAWN(JLO,JLA)
+          ENDDO
+        ENDDO
+
+        DO JLA=1,NNORXW
+            ZDXNS(JLA)=ZDELLO(1)
+        ENDDO
+        DO JLA=NNORXW+1,NLATW+NNORXW
+            ZDXNS(JLA)=ZDELLO(JLA-NNORXW)
+        ENDDO
+        DO JLA=NLATW+NNORXW+1,NLAT1W
+            ZDXNS(JLA)=ZDELLO(NLATW)
+        ENDDO
+
+!        5.2   CONVERTS FROM REGULAR LAT/LON USED BY THE WAVE MODEL
+!              INTO THE REDUCED GRID OF THE ATMOSPHERIC MODEL.
+
+        CALL WVWG2RG(ZBETAWX,NLON1W,NLAT1W,ZDXNS, 
+     &               ZBETARG,IRG,NDGL,NDLON*NDGL)
+
+!     ------------------------------------------------------------------
+
+!*       6.    PUT THE CHARNOCK FIELD IN THE SURFACE WORK FILE
 !              --- --- -------- ----- -- --- ------- ---- ----
 
-      CALL WVRG2XF(ZBETARG,IRG)
+        CALL WVRG2XF(ZBETARG,IRG)
+
+      ENDIF
+
+      IF (NSTEP.GT.0 .AND. LWCOU) THEN
+        WRITE(NULOUT,*) ' '      
+        WRITE(NULOUT,*) 'END OF WAVE MODEL CALL '      
+        WRITE(NULOUT,*) '------------------------------------',
+     &                  '----------------------------------- '      
+      ENDIF
+
 
       RETURN
       END SUBROUTINE WVCOUPLE

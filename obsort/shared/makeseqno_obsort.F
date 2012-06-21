@@ -25,7 +25,6 @@
       INTERFACE
 #include "precheck.h"
 #include "fill_seqnolist.h"
-#include "endrun.h"
 #include "freemem_obsort.h"
       END INTERFACE
 

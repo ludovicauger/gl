@@ -225,12 +225,10 @@
 !     RADHEAT   -
 !     VDFMAIN   -
 !     GWDRAG    -
-!     CUCALL    -
 !     CUCALLN   -
 !     COND      - 
 !     CONDAD    - 
 !     CUCALLNAD - 
-!     CUCALLJ   - 
 !     GWDRAGAD  -
 !     VDFMAINAD -
 !     RADHEATAD -
@@ -254,15 +252,17 @@
 
       USE YOMPHY2  , ONLY : TSPHY
       USE YOEPHY   , ONLY : LEZERO
+      USE YOERAD   , ONLY : NSW      ,NTSW     ,NMODE
+      USE YOERDI   , ONLY : RCARDI
       USE YOESOIL  , ONLY : RQSNCR   ,RWLMAX   ,RDAW
       USE YOEVDF   , ONLY : RCHAR    ,RTFREEZ
       USE YOEVEG   , ONLY : RVLT
       USE YOMCST   , ONLY : RG       ,RLVTT    ,RLSTT    ,RTT
       USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
      &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
       USE YOPHNC   , ONLY : LERADI2  ,LERADS2  ,LEDCLD2  ,LEVDIF2  ,
-     &            LEGWDG2  ,LECUMF2  ,LEJACOB  ,LECOND2  ,LEQNGT2  ,
+     &            LEGWDG2  ,LECUMF2  ,LECUBM2  ,LECOND2  ,LEQNGT2  ,
      &            LESURF2
 
       IMPLICIT LOGICAL (L)
@@ -394,11 +394,12 @@
       LOGICAL LLLAND(KLON),LLSICE(KLON),LLNH(KLON),LLCUM(KLON)
       LOGICAL LLSC(KLON)
 
-      REAL ZALBD5(KLON,2), ZALBP5(KLON,2)
+      REAL ZALBD5(KLON,NTSW), ZALBP5(KLON,NTSW)
       REAL ZAZ0H5(KLON)  , ZAZ0M5 (KLON) , ZHSTD(KLON)
       REAL ZCTLWP5(KLON) 
       REAL ZCVGHL5(KLON ), ZCVS5  (KLON) , ZCVW5   (KLON)
       REAL ZDHFQ5(KLON)  , ZDHFQS5(KLON) , ZDHFQW5(KLON) , ZDHFT5(KLON)
+      REAL ZQHFLV5(KLON),  ZQHFLG5(KLON)
       REAL ZQHFL5 (KLON) , ZFWEL15(KLON) , ZFWE2345(KLON)
       REAL ZSNM1M5(KLON)
       REAL ZTHFL5(KLON)
@@ -408,11 +409,14 @@
       REAL ZMFD5(KLON,KLEV)  , ZHRSW5(KLON,KLEV), ZHRLW5(KLON,KLEV)
       REAL ZDTDIAB5(KLON,KLEV)
       REAL ZTRSOD5(KLON)     
+      REAL ZCEMTR5(KLON,0:1) , ZCTRSO5(KLON,0:1)
+      REAL ZEMIR5(KLON),       ZEMIW5(KLON) 
       REAL ZT5(KLON,KLEV)
 !---- added for convenience                    
       REAL ZTHT5(KLON,KLEV+1), ZEMIT5(KLON)
 
-      REAL ZALBD(KLON,2), ZALBP(KLON,2)
+      REAL ZALBD(KLON,NTSW), ZALBP(KLON,NTSW)
+      REAL ZALBDR(KLON,NSW), ZALBPR(KLON,NSW)
       REAL ZAZ0H(KLON)  , ZAZ0M (KLON) 
       REAL ZCTLWP(KLON) 
       REAL ZCVGHL(KLON ), ZCVS  (KLON) ,ZCVW   (KLON)
@@ -428,6 +432,8 @@
       REAL ZDTDIAB(KLON,KLEV)
       REAL ZTRSOD(KLON)     
       REAL ZT(KLON,KLEV)
+      REAL ZCEMTR(KLON,0:1) , ZCTRSO(KLON,0:1)
+      REAL ZEMIR(KLON),       ZEMIW(KLON) 
       REAL ZCHAR(KLON)
 !---- added for convenience                    
       REAL ZTHT(KLON,KLEV+1), ZEMIT(KLON)
@@ -464,7 +470,6 @@
 
       ZCARDI = 0.
       ZCHAR(:)=RCHAR
-
 
 
 !*       1.1   FIRST TIME-STEP
@@ -578,25 +583,44 @@
 
 !*         2.2 SURFACE BOUNDARY CONDITIONS
         IF (LERADS2) THEN
+
           CALL RADSRF
-     &     ( KIDIA  , KFDIA  , KLON
+     &     ( KIDIA  , KFDIA  , KLON    , KLEVS
      &     , LLLAND , LLSICE
-     &     , PALBF  , PEMISF , PMU0M  , ZSNM1M5 
-     &     , PTL5   , PVEG   , ZWLM1M5
-     &     , ZALBD5 , ZALBP5 , PALB5  , PEMIS5 )
+     &     , PALBF  , PMU0M  , ZSNM1M5 , PTL5    
+     &     , PVEG   , ZWLM1M5, ZWSAM1M5
+     &     , ZALBDR , ZALBPR , PALB5   , ZEMIR5 , ZEMIW5  , PEMIS5
+     &     )
+
+          DO JSW=1,NSW
+            DO JL=KIDIA,KFDIA
+              ZALBD5(JL,JSW)=ZALBDR(JL,JSW)
+              ZALBP5(JL,JSW)=ZALBPR(JL,JSW)
+            ENDDO
+          ENDDO
         ELSE
+          DO JSW=1,NTSW
+            DO JL=KIDIA,KFDIA
+              ZALBD5(JL,JSW)=PALBF(JL)
+              ZALBP5(JL,JSW)=PALBF(JL)
+            ENDDO
+          ENDDO
           DO JL=KIDIA,KFDIA
             PALB5(JL)=PALBF(JL)
             PEMIS5(JL)=PEMISF(JL)
             ZALBD5(JL,:)=PALBF(JL)
             ZALBP5(JL,:)=PALBF(JL)
+            ZEMIR5(JL)=PEMISF(JL)
+            ZEMIW5(JL)=PEMISF(JL)
           ENDDO
         ENDIF
 
+        IFLAG=2
+        CALL SATUR  ( KIDIA  , KFDIA  , KLON  , KTDIA , KLEV 
+     &   , PAPRSF5, PT5    , PQSAT5, IFLAG) 
+     
 !*         2.3 CLOUD
         IF (LEDCLD2) THEN
-          CALL SATUR  ( KIDIA  , KFDIA  , KLON  , KTDIA , KLEV 
-     &     , PAPRSF5, PT5    , PQSAT5 )
           CALL  CLOUD ( KIDIA  , KFDIA  , KLON  , KTDIA , KLEV
      &     , IBASC  , ITOPC
      &     , PAPRSF5, PACPR5
@@ -612,13 +636,20 @@
 
 !*         2.5  RADIATIVE FLUXES AT EVERY TIME-STEP
 
+!*     DUMMY INITIALISATION
+
+        ZCEMTR5(:,:) = 0.
+        ZCTRSO5(:,:) = 0.  
+
         CALL RADHEAT
      &   (  KIDIA  , KFDIA  , KLON   , KTDIA  , KLEV   ,LEZERO
      &   ,  PALB5  , PAPRS5 , PAPRSF5, PNEB5
      &   ,  PDELP5 , PEMIS5 , PEMTD5 , PEMTU5 , PMU0
      &   ,  PQICE5 , PQLI5  , PQ5
      &   ,  PTENT5 , PT5    , PTRSO5 , ZTRSOD5, PTL5  , TSPHY
-     &   ,  PFRSO5 , PFRTH5 , PFRSOD5, PFRTHD5)
+     &   ,  PFRSO5 , PFRTH5 , PFRSOD5, PFRTHD5 
+     &   ,  ZCEMTR5, ZCTRSO5, PFRSOC5, PFRTHC5
+     &   )
 
       ELSE
         DO JK=1,KLEV
@@ -683,7 +714,7 @@
      &   , ZAZ0M5 , ZAZ0H5 , PASQ5
      &   , PVDIS5 , PFTLHEV5
      &   , PFTLHSB5,ZTHFL5 , ZQHFL5 , ZDHFT5  , ZDHFQ5, ZDHFQW5
-     &   , ZDHFQS5, ZCVGHL5, PFWSB5
+     &   , ZDHFQS5, ZQHFLV5, ZQHFLG5, PFWSB5
      &   , PUCFL5 , PVCFL5 , PTCFL5 , PDCFL5  , PQCFL5
 ! OUTPUT TENDENDCIES
      &   , PTENT5 , PTENQ5 , PTENU5  , PTENV5 , PTLE15
@@ -702,11 +733,14 @@
           ZDHFQ5(JL)=0.
           ZDHFQW5(JL)=0.
           ZDHFQS5(JL)=0.
+          ZQHFLV5(JL)=0.
+          ZQHFLG5(JL)=0.
           PUCFL5(JL)=0.
           PVCFL5(JL)=0.
           PTCFL5(JL)=0.
           PQCFL5(JL)=0.
           PDCFL5(JL)=0.
+          PQCFL5(JL)=0.
           PFWSB5(JL)=0.
         ENDDO
         DO JK=0,KLEV
@@ -786,19 +820,19 @@
 
 !*         5.1    CALL CUCALL
 
-        IF (LEJACOB) THEN
+        IF (LECUBM2) THEN
 
-          CALL CUCALL
-     &     ( KIDIA   , KFDIA , KLON  , KTDIA , KLEV
-     &     , KSTEP   , KSTART, LEZERO, LLLAND
-     &     , TSPHY
-     &     , PT5     , PQ5    , PU5    , PV5
-     &     , PVERVEL5, PDIFTQ5, PDIFTS5, PAPRS5
-     &     , PRSF15  , PRS15  , ZGEOM15
-     &     , PTENT5  , PTENQ5 , PTENU5 , PTENV5 , PACPR5
-     &     , ITOPC   , IBASC  , ITYPE
-     &     , PDIFCQ5 , PDIFCS5, PFHPCL5, PFHPCN5
-     &     , PFPLCL5 , PFPLCN5, PSTRCU5, PSTRCV5              )
+!         CALL CUCALL
+!    &     ( KIDIA   , KFDIA , KLON  , KTDIA , KLEV
+!    &     , KSTEP   , KSTART, LEZERO, LLLAND
+!    &     , TSPHY
+!    &     , PT5     , PQ5    , PU5    , PV5
+!    &     , PVERVEL5, PDIFTQ5, PDIFTS5, PAPRS5
+!    &     , PRSF15  , PRS15  , ZGEOM15
+!    &     , PTENT5  , PTENQ5 , PTENU5 , PTENV5 , PACPR5
+!    &     , ITOPC   , IBASC  , ITYPE
+!    &     , PDIFCQ5 , PDIFCS5, PFHPCL5, PFHPCN5
+!    &     , PFPLCL5 , PFPLCN5, PSTRCU5, PSTRCV5              )
 
         ELSE
 
@@ -966,6 +1000,8 @@
 
       ZALBD(:,:)   = 0.
       ZALBP(:,:)   = 0.
+      ZEMIR(:)     = 0.
+      ZEMIW(:)     = 0.
       ZAZ0H(:)     = 0.
       ZAZ0M(:)     = 0.
       ZCTLWP(:)    = 0.
@@ -1003,6 +1039,7 @@
       PFWEV  (:)   = 0.
       PFRSO(:,:)   = 0.
       PFRTH(:,:)   = 0.
+      PQSAT(:,:)   = 0.
 
 !    REMARK :
 
@@ -1126,7 +1163,7 @@
 
       IF (LECUMF2) THEN
 
-        IF (LEJACOB) THEN
+        IF (LECUBM2) THEN
 
 !            CALL CUCALLJ
 !     I     (  KIDIA   , KFDIA  , KLON   , KTDIA , KLEV
@@ -1321,15 +1358,17 @@
      &     ,   PQ       , PQSAT , PT     , PACPR
      &     ,   PVERVEL
      &     ,   PNEB     , PTCC  , PQICE  , PQLI    )
-          CALL SATURAD (KIDIA , KFDIA , KLON  , KTDIA , KLEV 
-     &     , PAPRSF5, PT5    , PQSAT5 
-     &     , PAPRSF , PT     , PQSAT  )
         ELSE
           PNEB  (:,:)=0.
           PQLI  (:,:)=0.
           PQICE (:,:)=0.
           PTCC  (:)  =0.
         ENDIF
+        
+        CALL SATURAD (KIDIA , KFDIA , KLON  , KTDIA , KLEV 
+     &   , PAPRSF5, PT5    , PQSAT5 
+     &   , PAPRSF , PT     , PQSAT  )
+     
       ELSE
         DO JK=1,KLEV
           DO JL=KIDIA,KFDIA

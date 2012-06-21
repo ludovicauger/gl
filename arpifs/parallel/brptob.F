@@ -1,26 +1,25 @@
       SUBROUTINE BRPTOB(PPSP,PSPT,PSPTALLG)
 
-!***** *brptob*  ****  BRoadcast Pressure TO Bset of processors
+!***** *BRPTOB*  ****  BRoadcast Pressure TO Bset of processors
 
 !     Purpose.
 !     --------
-!               for the Horizontal Diffusion computations, the 
-!               pressure at ground level is used in all processors.
-!               However, after the trgtol transpose only the  processor
-!               with NPSP.eq.1 has this 2D field in its memory.
-!               Within spcdmhd the H.D. computations are done without
-!               any other transpose (in the Bset) since trgtol, we then
-!               need to broadcast the pressure field coefficients to
-!               all processors within a B-set. (and NPROCA broadcasts
-!               occur simultaneously)
+!               For the adjoint Horizontal Diffusion computations, the 
+!               pressure at ground level is needed on all processors.
+!               However, after the trgtol transpose only the  processors
+!               with NPSP.eq.1 have this 2D field in their own memory.
+!               Temperatures for all NFLEVG levels are also required on
+!               all PE's. Both pressure and temperature fields are only
+!               required for the local spectral coefficients (NSPEC2). 
 
 
 !**   Interface.
 !     ----------
-!        *call* *brptob
+!        *CALL* *BRPTOB(PPSP,PSPT,PSPTALLG)
 
 !        Explicit arguments : PPSP - distributed surface pressure
-!        -------------------- 
+!        -------------------- PSPT - distributed temperature
+!                             PSPTALLG - temperatures for NFLEVG levels
 
 !        Implicit arguments :
 !        --------------------
@@ -31,6 +30,7 @@
 
 !     Externals.
 !     ----------
+!        MPE_SEND, MPE_RECV  - communication interface
 
 !     Reference.
 !     ----------
@@ -45,6 +45,7 @@
 !        Original   : 96-10-10 
 !        L. Isaksen : 96-12-12  Temperature field added
 !     ------------------------------------------------------------------
+
 
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSPEC2
@@ -63,15 +64,18 @@
 
 ! === END OF INTERFACE BLOCK ===
 
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
+
       REAL ZCOMBUF(NFLEVG,NSPEC2)
 !     ------------------------------------------------------------------
 
-!     Communicate with other processors
-
-      ZCLOCK=USER_CLOCK()
+      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
 
 
-!   The processor "owner" of spsp sends it to others in its B-set
+!   The PE that owns spsp sends it to other PE's in its B-set
 
       IF(NPSP.EQ.1) THEN
 
@@ -91,7 +95,7 @@
 
 !   when NPSP .eq. 0 the processor does NOT have the pressure field
 
-!   The pressure filed is in the "highest" (having mysetb=nprocb)
+!   The pressure field is in the "highest" (having mysetb=nprocb)
 !   processor in the "B-set"  (see sudim)
 
         IRECV=MAXVAL(MYRECVB)
@@ -110,7 +114,8 @@
 
 
 !     The temperature field dimensioned NFLEVG*NSPEC2 is build up
-!     from the local temperature field SPT(NFLSUR,NSPEC2)
+!     from the local temperature fields SPT(NFLSUR,NSPEC2). They
+!     are distributed among processors in a B-set.
 
       IBUFLEN=NFLEVG*NSPEC2
 
@@ -132,6 +137,8 @@
      &                MTAGBRPR+1,0,0,0,ILRECV,IRECVID,ITAGR,IERR)
         IF (IERR.LT.0) CALL ABOR1(' BRPTOB : ERROR IN MPE_RECV')
 
+!       Determine level range based on id of receiver (IRECVID)
+
         IBSET=(IRECVID-1)/NPROCA+1
         IFRSTLEV=NPTRLL(IBSET)
         ILASTLEV=NPTRLL(IBSET+1)-1
@@ -141,6 +148,9 @@
           WRITE(6,*) MYSETB,'receiving',ILRECV,'expected',ILEVELS*NSPEC2
           CALL ABOR1('BRPTOB: RECEIVED MESSAGE NOT CORRECT LENGTH')
         ENDIF
+
+!       Store received contribution in the right part of PSPTALLG       
+
         PSPTALLG(IFRSTLEV:ILASTLEV,:)=RESHAPE(ZCOMBUF,(/ILEVELS,NSPEC2/)
      &   )
       ENDDO
@@ -151,7 +161,8 @@
       ILASTLEV=NPTRLL(MYSETB+1)-1
       PSPTALLG(IFRSTLEV:ILASTLEV,:)=PSPT(1:NFLEVL,:)
 
-      TIMCOM(7)=TIMCOM(7)+USER_CLOCK()-ZCLOCK
+      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK2)
+      TIMCOM(7)=TIMCOM(7)+ZCLOCK2-ZCLOCK
 
       RETURN
       END SUBROUTINE BRPTOB

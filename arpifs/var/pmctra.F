@@ -57,7 +57,7 @@
 
       REAL ZSP3(NFLSUR,NSEFRE,NS3D,NSTART-NITNMI:NSTOP)
       REAL ZSP2(       NSEFRE,NS2D,NSTART-NITNMI:NSTOP)
-      REAL ZSPECBUF(SIZE(SPA3)+SIZE(SPA2))
+      REAL,ALLOCATABLE :: ZSPECBUF(:)
       REAL ZSPA3(NFLSUR,NSPEC2,NS3D)
       REAL ZSPA2(       NSPEC2,NS2D)
 
@@ -65,6 +65,7 @@
 #include "emptb.h"
       END INTERFACE
 
+      ALLOCATE (ZSPECBUF(SIZE(SPA3)+SIZE(SPA2)))
 !         Open file
 
       OPEN(UNIT=45,FILE=CCFILE(1),FORM='UNFORMATTED')
@@ -104,5 +105,6 @@
 !         Close file                            
 
       CLOSE(45)   
+      DEALLOCATE (ZSPECBUF)
       STOP
       END SUBROUTINE PMCTRA

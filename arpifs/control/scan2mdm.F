@@ -1,4 +1,4 @@
-      SUBROUTINE SCAN2MDM(CDCONF,KWORK,KDIM2FP1,PFPBUF1,PFPBUF2)
+      SUBROUTINE SCAN2MDM(CDCONF,KWORK,KDIM2FP1)
 !****-------------------------------------------------------------------
 !**** *SCAN2MDM* - Multi tasking interface to computations in grid-point
 !****              space (distributed memory version)
@@ -45,18 +45,26 @@
 
 !     Modifications.
 !     --------------
+!     L. Isaksen 97-05-05 : Distributed memory version of SCAN2MSM
+!     E.Andersson 97-11-17 : Introduce O3 and CIW to obs points
+!     E. Holm    97-12-18  : Ozone included in assimilation/Eulerian model
 !        L. Isaksen  97-05-05: Distributed memory version of SCAN2MSM
 !        P.Le Moigne 97-12-02: cdconf(3:3)='2' in case of canari and Aladin
 !        R.El Khatib 97-06-02: 3 NH fields
 !        F.Taillefer 98-02-04: CANARI MP development (CAPOTX call)
+!        K. YESSAD (JAN 1998): merge of some FULL-POS and SL routines
+!           relative to the halo.
+!           - FPEXTPOL and SLEXTPOL merged into SLEXTPOL.
+!           - FPREAD,FPWRIT and SLCOMM merged into SLCOMM.
+!           - call to FPADD3P replaced by a simple memory transfer.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NFLEVL   ,NFLEVG   ,
      &            NFTHER   ,NFPASS   ,NPROMA   ,NFGPUA   ,NGTC     ,
      &            NG2D0    ,NG2D1    ,NG3D0    ,NG3D1    ,NG2D5    ,
      &            NG3D5    ,NGT0     ,NGT1     ,NPROMV   ,NGPBLKS  ,
-     &            LGPUA    ,NFPGT0B
-      USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPROCA   ,NPROCB   ,
+     &            LGPUA    ,LSPQ     ,LSPO3    ,NFPGT0B
+      USE YOMCT0   , ONLY : NCONF    ,NPROC    ,
      &            NMESSP   ,LIOGPUA  ,LSLAG    ,LFPOS    ,LSPRT    ,
      &            LOBS     ,LOBSC1   ,LOBSREF  ,LMESSP   ,LRETC    ,
      &            LWRTC    ,LIOGPP
@@ -72,7 +80,7 @@
      &            OROGLL   ,OROGMM   ,OROGLM   ,GAW      ,GELAT
       USE YOMJG    , ONLY : FGMWNE   ,MAPMOCV
       USE YOMSC2   , ONLY : NSLBCT   ,NFLDSLB1 ,NFLDSLB2 ,NFLDOBB1 ,
-     &            NSLBR    ,NFPB1    ,NFPB2
+     &            NSLBR    ,NFPB1    ,NFPB2    ,NSLWIDE  ,NFPWIDE
       USE YOMGPUAB , ONLY : NLENGUB  ,GPUABUF  ,NSTAGUB
       USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
       USE YOMDPHY  , ONLY : NGP
@@ -110,10 +118,18 @@
       USE YOERAD   , ONLY : NRADFR
       USE YOEPHY   , ONLY : LEPHYS   ,LERADI   ,LAGPHY
       USE YOMPHY   , ONLY : LMPHYS
-      USE YOMMP    , ONLY : LSLSYNC  ,NSLCORE  ,NASLB1   ,NAFPB1   ,NPSP
+      USE YOMMP    , ONLY : NSLCORE   ,NFPCORE   ,
+     &           NASLB1    ,NAFPB1    ,NSLPROCS  ,NFPPROCS  ,
+     &           NSLMPBUFSZ,NFPMPBUFSZ,NSLRPT    ,NFPRPT    ,
+     &           NSLSPT    ,NFPSPT    ,NSLSENDPOS,NFPSENDPOS,
+     &           NSLRECVPOS,NFPRECVPOS,NSENDPTR  ,NFPSENDPTR,
+     &           NRECVPTR  ,NFPRECVPTR,NSLCOMM   ,NFPCOMM   ,
+     &           NSLSTA    ,NFPSTA    ,NSLONL    ,NFPONL    ,
+     &           NSLOFF    ,NFPOFF    ,NPSP      ,NSLPAD
       USE YOMMPAUX , ONLY : TIMARI   ,TIMCOM
       USE YOMLEG   , ONLY : RSQM2
       USE YOMFPT0  , ONLY : FPTS0
+      USE YOMSTOPH , ONLY : RSTOPHU  ,RSTOPHV  ,RSTOPHT  ,RSTOPHQ
       USE YOMPM3A  , ONLY : NKVERT
       USE QASSET   , ONLY : ESIG
       USE QAGPSF   , ONLY : RSGPHI   ,RSGHUM   ,RCAPER
@@ -129,8 +145,8 @@
       REAL, ALLOCATABLE :: ZOBBUF1AUX(:,:), ZOBBUF1(:,:)
       REAL, ALLOCATABLE :: ZGP(:,:,:), ZGT1(:,:,:), ZGT5(:,:,:)
       REAL, ALLOCATABLE :: ZGPIN(:,:), ZGT1A(:,:)
-      REAL PFPBUF1(NPROMA,KDIM2FP1,NFPB1), PFPBUF2(NPROMA,NFPVT0,NFPB2)
-      REAL ZFPBUF1(NAFPB1,KDIM2FP1), ZFPBUF2(NAFPB1,NFPVT0)
+      REAL, ALLOCATABLE :: ZFPBUF1AUX(:,:),ZFPBUF2AUX(:,:)
+      REAL, ALLOCATABLE :: ZFPBUF1(:,:),ZFPBUF2(:,:)
       REAL ZQT0(NPROMV,NFLEVG),ZTT0(NPROMV,NFLEVG)
       REAL ZGTC(NPROMA,NGTC,NGPBLKS)
       REAL ZWORK(KWORK), ZPARITY(NFLDOBB1)
@@ -145,6 +161,7 @@
       INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
+#include "user_clock.h"
       END INTERFACE
 
       IF (.NOT.LMESSP) CALL ABOR1('SCAN2MDM : ERROR !! LMESSP=.FALSE.')
@@ -154,6 +171,23 @@
 !              --------------------------------
 
 !*       1.1   INITIAL SETUP
+! These indices may remain un-defined if corresponding fields
+! are not allocated.
+      IQT0=1
+      IO3T0=1
+      ILT0=1
+      IIT0=1
+      IAT0=1
+      IQT1=1
+      IO3T1=1
+      ILT1=1
+      IIT1=1
+      IAT1=1
+      IQT5=1
+      IO3T5=1
+      ILT5=1
+      IIT5=1
+      IAT5=1
 
       CALL INI1SCAN2M(CDCONF,NCONF,LLDERR,LL2D,LLVFP,LLHFP,LLJGNR)
 
@@ -166,8 +200,8 @@
 !*       1.2   CALCULATE POINTERS TO AND NUMBERS OF GT1-FIELDS
 
       CALL INI2SCAN2M(CDCONF(8:8),LLHFP,
-     &                IGT1,IUT1,IVT1,ISPT1,ITT1,IQT1,ILT1,IIT1,IAT1,
-     &                ISPD1,ISVD1,ISVT1,IVVELPP,ITPP,IGPUA,IO3T1,
+     &                IGT1,IUT1,IVT1,ISPT1,ITT1,IQT1,IO3T1,ILT1,IIT1,
+     &                IAT1,ISPD1,ISVD1,ISVT1,IVVELPP,ITPP,IGPUA,
      &                IFLDSGT1)
 
 !*       1.3   CONDITIONNAL ARRAYS ALLOCATION (for OI)
@@ -237,7 +271,7 @@
 !*       3.    GRIDPOINT COMPUTATIONS.
 !              ----------------------
 
-      ZCLOCK=USER_CLOCK()
+      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
 
       IF (IMLAT.LE.NSLBR) THEN
 
@@ -246,25 +280,25 @@
         IF (NSLBCT(3,IMLAT) .EQ. 1) THEN
           IF (CDCONF(3:3).EQ.'A'.OR.CDCONF(3:3).EQ.'B') THEN
             CALL SC2CGAP(IVORT0,IDIVT0,IUT0,IVT0,IUT0L,IVT0L
-     &       ,IHVT0,ITT0,IQT0,ILT0,IIT0,ISPD0,ISVD0,IHVT0L,ITT0L,IQT0L
-     &       ,ILT0L,IIT0L,ISPD0L,ISVD0L,IHVT0M,ITT0M,IQT0M,ILT0M,IIT0M
-     &       ,ISPD0M,ISVD0M,ISVT0,ISVT0L,ISVT0M,ISPT0,ISPT0L,ISPT0M
-     &       ,IEVT0,IAT0,IO3T0,INUL,INUL,INUL,IFLDSGT0,IFLDSFLT,LLDERR
-     &       ,.FALSE.,1,NFLEVG)
+     &       ,IHVT0,ITT0,IQT0,IO3T0,ILT0,IIT0,ISPD0,ISVD0
+     &       ,IHVT0L,ITT0L,IQT0L,IO3T0L,ILT0L,IIT0L,ISPD0L,ISVD0L
+     &       ,IHVT0M,ITT0M,IQT0M,IO3T0M,ILT0M,IIT0M,ISPD0M,ISVD0M
+     &       ,ISVT0,ISVT0L,ISVT0M,ISPT0,ISPT0L,ISPT0M,IEVT0,IAT0,INUL
+     &       ,INUL,INUL,IFLDSGT0,IFLDSFLT,LLDERR,.FALSE.,1,NFLEVG)
           ELSEIF (CDCONF(3:3).EQ.'C' .OR. CDCONF(3:3).EQ.'D') THEN
             CALL SC2CGAP(IVORT5,IDIVT5,IUT5,IVT5,IUT5L,IVT5L
-     &       ,IHVT5,ITT5,IQT5,ILT5,IIT5,ISPD5,ISVD5,IHVT5L,ITT5L,IQT5L
-     &       ,ILT5L,IIT5L,ISPD5L,ISVD5L,IHVT5M,ITT5M,IQT5M,ILT5M,IIT5M
-     &       ,ISPD5M,ISVD5M,ISVT5,ISVT5L,ISVT5M,ISPT5,ISPT5L,ISPT5M
-     &       ,INUL,IAT5,IO3T5,INUL,INUL,INUL,IFLDSGT5,IFLDSFLT,LLDERR
-     &       ,.FALSE.,1,NFLEVG)
+     &       ,IHVT5,ITT5,IQT5,IO3T5,ILT5,IIT5,ISPD5,ISVD5
+     &       ,IHVT5L,ITT5L,IQT5L,IO3T5L,ILT5L,IIT5L,ISPD5L,ISVD5L
+     &       ,IHVT5M,ITT5M,IQT5M,IO3T5M,ILT5M,IIT5M,ISPD5M,ISVD5M
+     &       ,ISVT5,ISVT5L,ISVT5M,ISPT5,ISPT5L,ISPT5M,INUL,IAT5,INUL
+     &       ,INUL,INUL,IFLDSGT5,IFLDSFLT,LLDERR,.FALSE.,1,NFLEVG)
           ELSEIF (CDCONF(3:3) .EQ. '1') THEN
             CALL SC2CGAP(IVORT1,IDIVT1,IUT1,IVT1,IUT1L,IVT1L
-     &       ,IHVT1,ITT1,IQT1,ILT1,IIT1,ISPD1,ISVD1,IHVT1L,ITT1L,IQT1L
-     &       ,ILT1L,IIT1L,ISPD1L,ISVD1L,IHVT1M,ITT1M,IQT1M,ILT1M,IIT1M
-     &       ,ISPD1M,ISVD1M,ISVT1,ISVT1L,ISVT1M,ISPT1,ISPT1L,ISPT1M
-     &       ,INUL,IAT1,IO3T1,INUL,INUL,INUL,IFLDSGT1,IFLDSFLT,LLDERR
-     &       ,.FALSE.,1,NFLEVG)
+     &       ,IHVT1,ITT1,IQT1,IO3T1,ILT1,IIT1,ISPD1,ISVD1
+     &       ,IHVT1L,ITT1L,IQT1L,IO3T1L,ILT1L,IIT1L,ISPD1L,ISVD1L
+     &       ,IHVT1M,ITT1M,IQT1M,IO3T1M,ILT1M,IIT1M,ISPD1M,ISVD1M
+     &       ,ISVT1,ISVT1L,ISVT1M,ISPT1,ISPT1L,ISPT1M,INUL,IAT1,INUL
+     &       ,INUL,INUL,IFLDSGT1,IFLDSFLT,LLDERR,.FALSE.,1,NFLEVG)
           ELSEIF (CDCONF(3:3) .EQ. 'P') THEN
             IFLDSGT0=NGT0FPB
             IFLDSFLT=NGT0FPB
@@ -291,8 +325,9 @@
             IST =1
             IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
             CALL SC2RDG(NPROMA,IPCT,NFGPUA,NIOGPUA,NDGSA,GPUABUF
-     &                 ,NLENGUB,NSTAGUB(IPCT)+(JKGLO-1)*NFGPUA,LIOGPUA
+     &                 ,NLENGUB,NSTAGUB(IPCT),JKGLO,LIOGPUA
      &                 ,IST,IEND,NPCKFGU,NEXPBGU,ZGP(1,IFLDSGT0+1,IBL))
+
           ENDDO
         ENDIF
 
@@ -330,10 +365,10 @@
 
 !*       3.3.1 NON-LAGGED PART OF COMPUTATIONS
 
-            IF (.NOT.ALLOCATED(ZOBBUF1AUX))
-     &           ALLOCATE (ZOBBUF1AUX(NPROMA,NFLDOBB1))
             IF (.NOT. ALLOCATED(ZOBBUF1))
      &           ALLOCATE (ZOBBUF1(NASLB1,NFLDOBB1))
+           IF (.NOT.ALLOCATED(ZOBBUF1AUX))
+     &           ALLOCATE (ZOBBUF1AUX(NPROMA,NFLDOBB1))
 
             DO JKGLO=1,NGPTOT,NPROMA
               ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
@@ -346,8 +381,10 @@
      &                   ,OROG(IOFF),RCORI(IOFF)
      &                   ,ZGT1(1,IUT1,IBL),ZGT1(1,IVT1,IBL)
      &                   ,ZGT1(1,ITT1,IBL),ZGT1(1,IQT1,IBL)
-     &                   ,ZGT1(1,ISPT1,IBL)
-     &                   ,ZGT1(1,ILT1,IBL),ZGT1(1,IAT1,IBL))
+     &                   ,ZGT1(1,IO3T1,IBL),ZGT1(1,ISPT1,IBL)
+     &                   ,ZGT1(1,ILT1,IBL),ZGT1(1,IIT1,IBL)
+     &                   ,ZGT1(1,IAT1,IBL))
+
               ELSE
                 IF (LOBS) THEN
                   IF (LOBSC1 .OR. LOBSREF) THEN
@@ -365,12 +402,14 @@
      &                       ,OROG(IOFF),RCORI(IOFF)
      &                       ,ZGP(1,IUT0,IBL),ZGP(1,IVT0,IBL)
      &                       ,ZGP(1,ITT0,IBL),ZGP(1,IQT0,IBL)
-     &                       ,ZGP(1,ISPT0,IBL)
-     &                       ,ZGP(1,ILT0,IBL),ZGP(1,IAT0,IBL))
+     &                       ,ZGP(1,IO3T0,IBL),ZGP(1,ISPT0,IBL)
+     &                       ,ZGP(1,ILT0,IBL),ZGP(1,IIT0,IBL)
+     &                       ,ZGP(1,IAT0,IBL))
                     IF(LOBSREF.AND.LNEGHYP) THEN
                       CALL COPPZ(ISTROW,IENDROW,1,ICEND
      &                          ,ZQT0,ZTT0
      &                          ,ZGP(1,IQT0,IBL),ZGP(1,ITT0,IBL))
+
                     ENDIF
                   ELSE
                     IF(LNEGHYP) THEN
@@ -384,8 +423,9 @@
      &                       ,OROG(IOFF),RCORI(IOFF)
      &                       ,ZGT5(1,IUT5,IBL),ZGT5(1,IVT5,IBL)
      &                       ,ZGT5(1,ITT5,IBL),ZGT5(1,IQT5,IBL)
-     &                       ,ZGT5(1,ISPT5,IBL)
-     &                       ,ZGT5(1,ILT5,IBL),ZGT5(1,IAT5,IBL))
+     &                       ,ZGT5(1,IO3T5,IBL),ZGT5(1,ISPT5,IBL)
+     &                       ,ZGT5(1,ILT5,IBL),ZGT5(1,IIT5,IBL)
+     &                       ,ZGT5(1,IAT5,IBL))
                   ENDIF
                 ENDIF
               ENDIF
@@ -400,11 +440,16 @@
 
             IF (CDCONF(6:6) .EQ. 'C'.OR.LOBS) THEN
 
-              IF (NPROC.GT.1) CALL SLCOMM(NFLDOBB1,ZOBBUF1)
+              IF (NPROC.GT.1) THEN
+                CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,
+     &           NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,
+     &           NFLDOBB1,ZOBBUF1)
+              ENDIF
 
               ZPARITY(1:2*NFLEVG) = -1
               ZPARITY(2*NFLEVG+1:NFLDOBB1) = 1
-              CALL SLEXTPOL(NFLDOBB1,ZOBBUF1,ZPARITY)
+              CALL SLEXTPOL(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,
+     &         NFLDOBB1,ZOBBUF1,ZPARITY)
             ENDIF
           ENDIF
         ENDIF
@@ -436,14 +481,16 @@
 
           IF (CDCONF(4:4).NE.'0') THEN
             IFLDSIN=NGT0+NFGPUA
-            IF (.NOT.ALLOCATED(ZGPIN)) ALLOCATE (ZGPIN(NPROMA,IFLDSIN))
             IF (LSLAG) THEN
-              IF (.NOT.ALLOCATED(ZSLBUF1AUX))
-     &             ALLOCATE (ZSLBUF1AUX(NPROMA,NFLDSLB1))
               IF (.NOT.ALLOCATED(ZSLBUF1))
-     &             ALLOCATE (ZSLBUF1(NASLB1,NFLDSLB1))
-              ZSLBUF1(:,:)=HUGE(ZZZ)
+     &          ALLOCATE (ZSLBUF1(NASLB1,NFLDSLB1))
+              IF (.NOT.ALLOCATED(ZSLBUF1AUX))
+     &          ALLOCATE (ZSLBUF1AUX(NPROMA,NFLDSLB1))
+              IF (NSLPAD.GT.0) ZSLBUF1(:,:)=HUGE(ZZZ)
             ENDIF
+
+            IF (.NOT.ALLOCATED(ZGPIN))
+     &        ALLOCATE (ZGPIN(NPROMA,IFLDSIN))
             IF (.NOT.LL2D) THEN
               DO JKGLO=1,NGPTOT,NPROMA
                 ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
@@ -463,16 +510,18 @@
      &                  ,OROGLL(IOFF),OROGMM(IOFF),OROGLM(IOFF)
      &                  ,ZGPIN(1,IVORT0),ZGPIN(1,IDIVT0),ZGPIN(1,IUT0)
      &                  ,ZGPIN(1,IVT0)  ,ZGPIN(1,ITT0)  ,ZGPIN(1,IQT0)
-     &                  ,ZGPIN(1,ILT0)  ,ZGPIN(1,IIT0)  ,ZGPIN(1,ISPD0)
-     &                  ,ZGPIN(1,ISVD0) ,ZGPIN(1,ISVT0) ,ZGPIN(1,ISPT0)
+     &                  ,ZGPIN(1,IO3T0) ,ZGPIN(1,ILT0)  ,ZGPIN(1,IIT0)  
+     &                  ,ZGPIN(1,ISPD0) ,ZGPIN(1,ISVD0) ,ZGPIN(1,ISVT0) 
+     &                  ,ZGPIN(1,ISPT0)
      &                  ,ZGPIN(1,IUT0L) ,ZGPIN(1,IVT0L) ,ZGPIN(1,ITT0L)
-     &                  ,ZGPIN(1,IQT0L) ,ZGPIN(1,ILT0L) ,ZGPIN(1,IIT0L)
-     &                  ,ZGPIN(1,ISPD0L),ZGPIN(1,ISVD0L)
-     &                  ,ZGPIN(1,ISVT0L),ZGPIN(1,ISPT0L),ZGPIN(1,ITT0M)
-     &                  ,ZGPIN(1,IQT0M) ,ZGPIN(1,ILT0M) ,ZGPIN(1,IIT0M)
-     &                  ,ZGPIN(1,ISPD0M),ZGPIN(1,ISVD0M)
-     &                  ,ZGPIN(1,ISVT0M),ZGPIN(1,ISPT0M),ZGPIN(1,IAT0)
-     &                  ,ZGPIN(1,IO3T0) ,ZGPIN(1,IEVT0 )
+     &                  ,ZGPIN(1,IQT0L) ,ZGPIN(1,IO3T0L),ZGPIN(1,ILT0L)
+     &                  ,ZGPIN(1,IIT0L) ,ZGPIN(1,ISPD0L),ZGPIN(1,ISVD0L)
+     &                  ,ZGPIN(1,ISVT0L),ZGPIN(1,ISPT0L)
+     &                  ,ZGPIN(1,ITT0M) ,ZGPIN(1,IQT0M) ,ZGPIN(1,IO3T0M)
+     &                  ,ZGPIN(1,ILT0M) ,ZGPIN(1,IIT0M) ,ZGPIN(1,ISPD0M)
+     &                  ,ZGPIN(1,ISVD0M),ZGPIN(1,ISVT0M),ZGPIN(1,ISPT0M)
+     &                  ,ZGPIN(1,IAT0)
+     &                  ,ZGPIN(1,IEVT0 )
      &                  ,ZGTC(1,IRAB3C,IBL),ZGTC(1,IRAB4C,IBL)
      &                  ,ZGTC(1,IRAB6C,IBL),ZGTC(1,IRAB3N,IBL)
      &                  ,ZGTC(1,IRAB4N,IBL),ZGTC(1,IRAB6N,IBL)
@@ -526,12 +575,19 @@
 
             IF (LSLAG) THEN
               IF (ALLOCATED(ZSLBUF1AUX)) DEALLOCATE(ZSLBUF1AUX)
-              TIMCOM(8) = TIMCOM(8)-USER_CLOCK()
+              CALL USER_CLOCK(PELAPSED_TIME=ZCLOCKB)
+              TIMCOM(8) = TIMCOM(8)-ZCLOCKB
 
-              IF (NPROC.GT.1) CALL SLCOMM(NFLDSLB1,ZSLBUF1)
+              IF (NPROC.GT.1) THEN
+                CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,
+     &           NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,
+     &           NFLDSLB1,ZSLBUF1)
+              ENDIF
 
-              CALL SLEXTPOL(NFLDSLB1,ZSLBUF1,RPARSL1)
-              TIMCOM(8)=TIMCOM(8)+USER_CLOCK()
+              CALL SLEXTPOL(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,
+     &         NFLDSLB1,ZSLBUF1,RPARSL1)
+              CALL USER_CLOCK(PELAPSED_TIME=ZCLOCKB)
+              TIMCOM(8)=TIMCOM(8)+ZCLOCKB
             ENDIF
 
           ENDIF
@@ -574,11 +630,14 @@
      &                     ,OROG(IOFF),GNORDL(IOFF),GNORDM(IOFF)
      &                     ,GSQM2(IOFF),RCOLON(IOFF),RSILON(IOFF)
      &                     ,RINDX(IOFF),RINDY(IOFF),GAW(IOFF)
+     &                     ,RSTOPHU(IOFF),RSTOPHV(IOFF)
+     &                     ,RSTOPHT(IOFF),RSTOPHQ(IOFF)
      &                     ,ZGT1A(1,IUT1) ,ZGT1A(1,IVT1) ,ZGT1A(1,ITT1)
-     &                     ,ZGT1A(1,IQT1) ,ZGT1A(1,ILT1) ,ZGT1A(1,IIT1)
-     &                     ,ZGT1A(1,ISPD1),ZGT1A(1,ISVD1),ZGT1A(1,ISVT1)
-     &                     ,ZGT1A(1,ISPT1),ZGT1A(1,IAT1) ,ZGT1A(1,IO3T1)
+     &                     ,ZGT1A(1,IQT1) ,ZGT1A(1,IO3T1),ZGT1A(1,ILT1) 
+     &                     ,ZGT1A(1,IIT1) ,ZGT1A(1,ISPD1),ZGT1A(1,ISVD1)
+     &                     ,ZGT1A(1,ISVT1),ZGT1A(1,ISPT1),ZGT1A(1,IAT1)
      &                     ,ZGT1A(1,IVVELPP), ZGT1A(1,ITPP))
+
                 ZGP(1:ICEND,1:IFLDSGT1A,IBL)=ZGT1A(1:ICEND,1:IFLDSGT1A)
               ENDDO
             ELSE
@@ -627,7 +686,7 @@
                   IPCT=IMLATLAG
                   IST1=1
                   IEND1=MIN(NPROMA,NGPTOT-JKGLO+1)
-                  CALL ECPOS(CDCONF(5:5),IST1,IEND1,IPCT,1,JKGLO
+                  CALL ECPOS(CDCONF(5:5),IST1,IEND1,IPCT,JKGLO
      &                      ,ZGP(1,IUT0  ,IBL),ZGP(1,IUT0L ,IBL)
      &                      ,ZGP(1,IDIVT0,IBL),ZGP(1,IVT0  ,IBL)
      &                      ,ZGP(1,IVT0L ,IBL),ZGP(1,IVORT0,IBL)
@@ -660,7 +719,7 @@
                     IPCT=IMLATLAG
                     IST1=1
                     IEND1=MIN(NPROMA,NGPTOT-JKGLO+1)
-                    CALL VPOS(CDCONF(5:5),IST1,IEND1,IPCT,1,JKGLO
+                    CALL VPOS(CDCONF(5:5),IST1,IEND1,IPCT,JKGLO
      &                       ,IFLDSGT1,NAUXFPB,LFIT2,LFIT3,LFPUVDZ
      &                       ,LFPUVKP,NFPCLI,FPBL,LFPQ,LSNOWI,LSNOWO
      &                       ,FPVALH,FPVBH,NFPLEV
@@ -770,6 +829,14 @@
               ELSE
                 CALL ABOR1('SCAN2MDM : INTERNAL ERROR CDCONF(5:5)')
               ENDIF
+              IF (.NOT.ALLOCATED(ZFPBUF1AUX))
+     &         ALLOCATE(ZFPBUF1AUX(NPROMA,KDIM2FP1))
+              IF (.NOT.ALLOCATED(ZFPBUF2AUX))
+     &         ALLOCATE(ZFPBUF2AUX(NPROMA,NFPVT0))
+              IF (.NOT.ALLOCATED(ZFPBUF1))
+     &         ALLOCATE(ZFPBUF1(NAFPB1,KDIM2FP1))
+              IF (.NOT.ALLOCATED(ZFPBUF2))
+     &         ALLOCATE(ZFPBUF2(NAFPB1,NFPVT0))
               ZPARFP1(:)=1.
               ZPARFP2(:)=1.
               DO JKGLO=1,NGPTOT,NPROMA
@@ -782,41 +849,47 @@
      &                    OROG(IOFF),FPTS0(IOFF),
      &                    KDIM2FP1,IGT0FPB,IFLDAUX,IFLDXFU,IFLDCFU,
      &                    IFLDPHY,ZGP(1,1,IBL),ZPARFP1,ZPARFP2,
-     &                    PFPBUF1,PFPBUF2)
+     &                    ZFPBUF1AUX,ZFPBUF2AUX)
+                IF (KDIM2FP1.GT.0) THEN
+                  DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,NGPTOT)
+                    ZFPBUF1(NFPCORE(JROF),:)=ZFPBUF1AUX(JROF-JKGLO+1,:)
+                  ENDDO
+                ENDIF
+                IF (CDCONF(5:5).NE.'A'.AND.NFPVT0.GT.0) THEN
+                  DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,NGPTOT)
+                    ZFPBUF2(NFPCORE(JROF),:)=ZFPBUF2AUX(JROF-JKGLO+1,:)
+                  ENDDO
+                ENDIF
               ENDDO
+              IF (ALLOCATED(ZFPBUF1AUX)) DEALLOCATE(ZFPBUF1AUX)
+              IF (ALLOCATED(ZFPBUF2AUX)) DEALLOCATE(ZFPBUF2AUX)
 
 !*          4.2.2 DISTRIBUTED MEMORY: COMMUNICATION BETWEEN PROCESSORS
 
 !             Buffer "FPBUF1":
 
               IF (KDIM2FP1.GT.0) THEN
-                CALL FPADD3P(KDIM2FP1,PFPBUF1,ZFPBUF1)
-                DO JROC=1,NPROCA*NPROCB
-                  CALL FPWRIT(JROC,KDIM2FP1,ZFPBUF1)
-                  IF (LSLSYNC) CALL FPREAD(JROC,KDIM2FP1,ZFPBUF1)
-                ENDDO
-                IF (.NOT.LSLSYNC) THEN
-                  DO JROC=1,NPROCA*NPROCB
-                    CALL FPREAD(JROC,KDIM2FP1,ZFPBUF1)
-                  ENDDO
+                IF (NPROC.GT.1) THEN
+                  CALL SLCOMM(NFPWIDE,NAFPB1,NFPPROCS,NFPMPBUFSZ,NFPRPT,
+     &             NFPSPT,NFPSENDPOS,NFPRECVPOS,NFPSENDPTR,NFPRECVPTR,
+     &             NFPCOMM,KDIM2FP1,ZFPBUF1)
                 ENDIF
-                CALL FPEXTPOL(KDIM2FP1,ZFPBUF1,ZPARFP1)
+
+                CALL SLEXTPOL(NFPWIDE,NFPSTA,NFPONL,NFPOFF,NAFPB1,
+     &           KDIM2FP1,ZFPBUF1,ZPARFP1)
               ENDIF
 
 !             Buffer "FPBUF2":
 
               IF (CDCONF(5:5).NE.'A'.AND.NFPVT0.GT.0) THEN
-                CALL FPADD3P(NFPVT0,PFPBUF2,ZFPBUF2)
-                DO JROC=1,NPROCA*NPROCB
-                  CALL FPWRIT(JROC,NFPVT0,ZFPBUF2)
-                  IF (LSLSYNC) CALL FPREAD(JROC,NFPVT0,ZFPBUF2)
-                ENDDO
-                IF (.NOT.LSLSYNC) THEN
-                  DO JROC=1,NPROCA*NPROCB
-                    CALL FPREAD(JROC,NFPVT0,ZFPBUF2)
-                  ENDDO
+                IF (NPROC.GT.1) THEN
+                  CALL SLCOMM(NFPWIDE,NAFPB1,NFPPROCS,NFPMPBUFSZ,NFPRPT,
+     &             NFPSPT,NFPSENDPOS,NFPRECVPOS,NFPSENDPTR,NFPRECVPTR,
+     &             NFPCOMM,NFPVT0,ZFPBUF2)
                 ENDIF
-                CALL FPEXTPOL(NFPVT0,ZFPBUF2,ZPARFP2)
+
+                CALL SLEXTPOL(NFPWIDE,NFPSTA,NFPONL,NFPOFF,NAFPB1,
+     &           NFPVT0,ZFPBUF2,ZPARFP2)
               ENDIF
             ENDIF
           ENDIF
@@ -846,6 +919,10 @@
      &                     CDCONF(5:5),NFPVT0,ZFPBUF1,ZFPBUF2)
             ENDIF
           ENDIF
+
+          IF (ALLOCATED(ZFPBUF1)) DEALLOCATE(ZFPBUF1)
+          IF (ALLOCATED(ZFPBUF2)) DEALLOCATE(ZFPBUF2)
+
         ELSE
           CALL ABOR1('SCAN2MDM : UNKNOWN CONFIGURATION CDCONF(5:5)')
         ENDIF
@@ -867,8 +944,14 @@
             IVORT1   = 1
             IDIVT1   = IVORT1+NFLEVG
             ISPT1    = IDIVT1+NFLEVG
-            ITT1     = ISPT1+1
-            IQT1     = ITT1+NFLEVG
+            ITT1     = ISPT1 +1
+            IQT1     = ITT1  +NFLEVG
+            IPTX     = IQT1
+            IF( LSPO3 ) THEN
+              IO3T1  = IPTX  +NFLEVG
+              IPTX   = IO3T1
+            ENDIF
+            ISVT1    = IPTX  +NFLEVG
             IFLDSGT1 = 2*NFLEVG+1+NFTHER*NFLEVG+NFPASS*NFLEVG
             IF (.NOT.ALLOCATED(ZGT1A)) ALLOCATE (ZGT1A(NPROMA,IFLDSGT1))
 
@@ -888,16 +971,32 @@
                 CALL SUSHFCE (ISTROWL,IENDROWL,ICEND,JKGLO,
      &                        ZGP(1,ITT0,IBL),ZGP(1,IQT0,IBL),
      &                        ZGP(1,ISPT0,IBL))
-              ELSE
+              ELSEIF (CDCONF(6:6).EQ.'G' .OR. CDCONF(6:6).EQ.'W') THEN
                 CALL JGNR(CDCONF(6:6),ISTROWL,IENDROWL,ICEND,JKGLO
      &                   ,GEMU(IOFF),MAPMOCV(IOFF)
      &                   ,ZGP(1,IVORT0,IBL),ZGP(1,IDIVT0,IBL)
      &                   ,ZGP(1,ITT0,IBL),ZGP(1,IQT0,IBL)
+     &                   ,ZGP(1,IO3T0,IBL),ZGP(1,ISVT0,IBL)
      &                   ,ZGP(1,ISPT0,IBL)
      &                   ,ZGT1A(1,IVORT1),ZGT1A(1,IDIVT1)
      &                   ,ZGT1A(1,ITT1),ZGT1A(1,IQT1)
+     &                   ,ZGT1A(1,IO3T1),ZGT1A(1,ISVT1)
      &                   ,ZGT1A(1,ISPT1)) 
                 ZGP(1:ICEND,1:IFLDSGT1,IBL)=ZGT1A(1:ICEND,1:IFLDSGT1)
+              ELSEIF (CDCONF(6:6).EQ.'X') THEN
+                CALL JGNRI (ISTROWL,IENDROWL,ICEND,JKGLO
+     &                     ,GEMU(IOFF),MAPMOCV(IOFF)
+     &                     ,ZGP(1,IVORT0,IBL),ZGP(1,IDIVT0,IBL)
+     &                     ,ZGP(1,ITT0,IBL),ZGP(1,IQT0,IBL)
+     &                     ,ZGP(1,IO3T0,IBL),ZGP(1,ISVT0,IBL)
+     &                     ,ZGP(1,ISPT0,IBL)
+     &                     ,ZGT1A(1,IVORT1),ZGT1A(1,IDIVT1)
+     &                     ,ZGT1A(1,ITT1),ZGT1A(1,IQT1)
+     &                     ,ZGT1A(1,IO3T1),ZGT1A(1,ISVT1)
+     &                     ,ZGT1A(1,ISPT1)) 
+                ZGP(1:ICEND,1:IFLDSGT1,IBL)=ZGT1A(1:ICEND,1:IFLDSGT1)
+              ELSE
+                CALL ABOR1 ('SCAN2MSM: INVALID VALUE FOR CDCONF(6:6)')
               ENDIF
             ENDDO
             DEALLOCATE (ZGT1A)
@@ -918,7 +1017,7 @@
               IST=1
               IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
               CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,GPPBUF,NLENGPPB,
-     &                    NSTAGPPB(IPCT)+(JKGLO-1)*NGP,LIOGPP,IST,IEND,
+     &                    NSTAGPPB(IPCT),JKGLO,LIOGPP,IST,IEND,
      &                    NPCKFGP,NEXPBGP,ZGPD)
 
 ! packing analysis points according to the required domain mask
@@ -982,7 +1081,7 @@
                   ENDIF
                 ENDDO
                 CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,GPPBUF,
-     &                      NLENGPPB,NSTAGPPB(IPCT)+(JKGLO-1)*NGP,
+     &                      NLENGPPB,NSTAGPPB(IPCT),JKGLO,
      &                      LIOGPP,IST,IEND,NPCKFGP,NEXPBGP,ZGPD)
               ENDIF
             ENDDO
@@ -990,7 +1089,8 @@
         ENDIF
       ENDIF
 
-      TIMARI(7) = TIMARI(7) + USER_CLOCK() - ZCLOCK
+      CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZCLOCK)
+      TIMARI(7) = TIMARI(7) + ZCLOCK
 
 !     ------------------------------------------------------------------
 !*       6.    DIRECT FOURIER TRANSFORMS AND WRITE OUT FOURIER DATA.
@@ -1041,10 +1141,10 @@
                   IBL = (JKGLO-1)/NPROMA+1
                   IST  = 1
                   IEND = MIN(NPROMA,NGPTOT-JKGLO+1)
-                  IOFFGPUA = NSTAGUB(IPCT)+(JKGLO-1)*NFGPUA
                   CALL SC2WRG(NPROMA,IPCT,NFGPUA,NIOGPUA,NDGSA
-     &                       ,GPUABUF,NLENGUB,IOFFGPUA,LIOGPUA
-     &                       ,IST,IEND,NPCKFGU,NEXPBGU,ZGP(1,IGPUA,IBL))
+     &             ,GPUABUF,NLENGUB,NSTAGUB(IPCT),JKGLO,LIOGPUA
+     &             ,IST,IEND,NPCKFGU,NEXPBGU,ZGP(1,IGPUA,IBL))
+
                 ENDDO
               ENDIF
             ENDIF

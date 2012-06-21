@@ -1,4 +1,4 @@
-      SUBROUTINE GRTEST(SIMUL,SCAPR,KDIM,PX,PF,PG,PDXINI,KNBMAX)
+      SUBROUTINE GRTEST(SIMUL,SCAPR,KDIM,PX,PF,PG,PDXINI,KNBMAX,KOUT)
 
 !***   *GRTEST* - Test of the cost-function and its gradient
 
@@ -20,6 +20,7 @@
 !  PG(KDIM) : precomputed vector gradJ at point X
 !  PDXINI : initial size for the test perturbation
 !  KNBMAX : max number of test steps allowed
+!  KOUT : unit for printouts
 
 !     Externals : SCALAI, SCAPR dummy arguments of this subroutine
 !     -----------
@@ -52,59 +53,55 @@
 !  95-11-30 F.Bouttier ECMWF : f90 rewriting to test quadraticity/convexity,
 !                              distinguish gradient and perturbation concepts,
 !                              do the test even if gradJ=0
-!  97-08    T. Bergot : no test if L801TL=T (cost function never changes!)
 !-----------------------------------------------------------------------------
-      USE YOMVRTL
-      IMPLICIT LOGICAL(L)
+      USE YOM_DISTRIBUTED_VECTORS
+      IMPLICIT NONE
 
 !       Interface
       EXTERNAL SIMUL,SCAPR
-      INTEGER, INTENT(IN) :: KDIM,KNBMAX
-      REAL, INTENT(IN) ::  PX(KDIM),PF,PG(KDIM),PDXINI
+      INTEGER, INTENT(IN) :: KDIM,KNBMAX,KOUT
+      REAL, INTENT(IN) ::  PF,PDXINI
+      TYPE (DISTRIBUTED_VECTOR), INTENT(IN) ::PX,PG
 !       Main local variables
-      REAL ZH(KDIM)                                            ! test direction
+      TYPE (DISTRIBUTED_VECTOR) :: ZH ! test direction
+      TYPE (DISTRIBUTED_VECTOR) :: ZY,ZGY ! perturbed X, gradJ(X)
       REAL ZABUF(0:KNBMAX),ZFABUF(0:KNBMAX),ZDFABUF(0:KNBMAX)  ! test storage
-      REAL ZY(KDIM),ZFY,ZGY(KDIM)          ! perturbed X, J(X), gradJ(X)
+      REAL ZFY          !  J(X)
       REAL ZF0,ZDF0,ZA,ZFA,ZDFA,ZB,ZFB     ! f(0),df(0),a,f(a),df(a),f(b),df(b)
       REAL ZTC0,ZT1,ZTC1,ZTC1A,ZT2,ZTC2,ZTF2,ZT3    ! regularity test functions
       REAL ZAL,ZFAL,ZBL,ZFBL,ZTF2L         ! last a,f(a),b,f(b),TF2-test
       REAL ZTC00,ZTC02,ZTC10,ZTC12         ! first (i.e. small-scale) tests
       REAL ZERMIN,ZT1TST,ZT2SMA,ZREF
-      INTEGER IOUT,ITEST,IBEST,IDIG,JJ
+      INTEGER ITEST,IBEST,IDIG,JJ
 
 !         1. Initializations
 !            ---------------
 
 !       printing output unit number
-      IOUT=6
-      WRITE(IOUT,*) 'GRTEST: TEST COST-FUNCTION AND ITS GRADIENT'
+      WRITE(KOUT,*) 'GRTEST: TEST COST-FUNCTION AND ITS GRADIENT'
       IF(PDXINI.LT.EPSILON(PDXINI))THEN
-        WRITE(IOUT,*) ' ERROR GRTEST, PDXINI=',PDXINI
+        WRITE(KOUT,*) ' ERROR GRTEST, PDXINI=',PDXINI
         CALL ABOR1(' ERROR PDXINI IN GRTEST ')
       ENDIF
-      IF (L801TL) THEN
-        WRITE(IOUT,*) ' ERROR GRTEST : L801TL true !!'
-        WRITE(IOUT,*) 'trajectory never changes..., ie'
-        WRITE(IOUT,*) 'cost function never changes!! no test!!'
-        CALL ABOR1(' Error L801TL in grtest ')
-!L801TL=.FALSE.
-      ENDIF
+      CALL ALLOCATE_VECTOR(ZH,KDIM)
+      CALL ALLOCATE_VECTOR(ZY,KDIM)
+      CALL ALLOCATE_VECTOR(ZGY,KDIM)
 
 !          1.1 Define perturbation direction ZH
 
-      WRITE(IOUT,*) 'The test direction is the opposite ',
+      WRITE(KOUT,*) 'The test direction is the opposite ',
      &              'of the gradient'
-      ZH(:)=-PG(:)
+      ZH%LOCAL(:)=-PG%LOCAL(:)
 
 !          1.2 Set function f value and derivative at origin
 
       ZF0=PF
       CALL SCAPR(KDIM,PG,ZH,ZDF0)
-      WRITE(IOUT,*) 'GRTEST F(0)=',ZF0,' DF(0)=',ZDF0
+      WRITE(KOUT,*) 'GRTEST F(0)=',ZF0,' DF(0)=',ZDF0
       IF(ZDF0.GT.0.)
-     &    WRITE(IOUT,*) 'GRTEST Warning, DF should be negative'
+     &    WRITE(KOUT,*) 'GRTEST Warning, DF should be negative'
       IF(ABS(ZDF0).LT.SQRT(EPSILON(ZDF0)))THEN
-        WRITE(IOUT,*) 'GRTEST WARNING, DERIVATIVE IS TOO SMALL'
+        WRITE(KOUT,*) 'GRTEST WARNING, DERIVATIVE IS TOO SMALL'
       ENDIF
  
 
@@ -116,17 +113,17 @@
         ZA=PDXINI*(10.**ITEST)
         IF(ZA.LE.SQRT(TINY(ZA))) 
      &    CALL ABOR1('GRTEST INTERNAL ERROR ZA<EPS')
-        WRITE(IOUT,*) 'GRTEST TEST NO.',ITEST+1,' ALPHA=',ZA
+        WRITE(KOUT,*) 'GRTEST TEST NO.',ITEST+1,' ALPHA=',ZA
 
 !           2.1 Compute f and df at new point y=x+a.h
 
-        ZY(:)=PX(:)+ZA*ZH(:)
-        WRITE(IOUT,*) '   calling simulator...'
+        ZY%LOCAL(:)=PX%LOCAL(:)+ZA*ZH%LOCAL(:)
+        WRITE(KOUT,*) '   calling simulator...'
         CALL SIMUL(4,KDIM,ZY,ZFY,ZGY,ITEST+1)
         ZFA=ZFY
         CALL SCAPR(KDIM,ZGY,ZH,ZDFA)
-        WRITE(IOUT,*) '   results from simulator with ALPHA=',ZA,' :'
-        WRITE(IOUT,*) 'GRTEST F(a)=',ZFA,' DF(a)=',ZDFA
+        WRITE(KOUT,*) '   results from simulator with ALPHA=',ZA,' :'
+        WRITE(KOUT,*) 'GRTEST F(a)=',ZFA,' DF(a)=',ZDFA
         ZABUF(ITEST)=ZA
         ZFABUF(ITEST)=ZFA
         ZDFABUF(ITEST)=ZDFA
@@ -138,11 +135,11 @@
 
         IF(ABS(ZF0).LT.TINY(ZF0))THEN
 !           do not compute T1 in this unlikely case
-          WRITE(IOUT,*) 'GRTEST Warning: ZF0 is suspiciously small.'
-          WRITE(IOUT,*) 'GRTEST F(a)-F(0)=',ZFA-ZF0
+          WRITE(KOUT,*) 'GRTEST Warning: ZF0 is suspiciously small.'
+          WRITE(KOUT,*) 'GRTEST F(a)-F(0)=',ZFA-ZF0
         ELSE
           ZTC0=ZFA/ZF0-1.
-          WRITE(IOUT,*) 'GRTEST continuity TC0=',ZTC0
+          WRITE(KOUT,*) 'GRTEST continuity TC0=',ZTC0
         ENDIF
 !                           f(a)-f(0)
 !          2.3 Quantity T1=-----------
@@ -151,11 +148,11 @@
 !         if df is the gradient then T1->1 at origin,
 !         linearly with a. T1 is undefined if df(0)=0.
         IF(ABS(ZA*ZDF0).LT.SQRT(TINY(ZF0)))THEN
-          WRITE(IOUT,*) 'GRTEST Warning: could not compute ',
+          WRITE(KOUT,*) 'GRTEST Warning: could not compute ',
      &      'gradient test T1, a.df(0)=',ZA*ZDF0
         ELSE
           ZT1=(ZFA-ZF0)/(ZA*ZDF0)
-          WRITE(IOUT,*) 'GRTEST gradient T1=',ZT1
+          WRITE(KOUT,*) 'GRTEST gradient T1=',ZT1
         ENDIF
 
 !         2.4 Quantity TC1=( f(a)-f(0)-a.df(0) )/a
@@ -163,20 +160,20 @@
 !         if df is the gradient and df is continuous,
 !         then TC1->0 linearly with a.
         ZTC1=(ZFA-ZF0-ZA*ZDF0)/ZA
-        WRITE(IOUT,*) 'GRTEST grad continuity TC1=',ZTC1
+        WRITE(KOUT,*) 'GRTEST grad continuity TC1=',ZTC1
 
 !         2.5 Quantity T2=( f(a)-f(0)-a.df(0) )*2/a**2
 
 !         if d2f exists then T2 -> d2f(0) linearly with a.
         ZT2=(ZFA-ZF0-ZA*ZDF0)*2./(ZA**2)
-        WRITE(IOUT,*) 'GRTEST second derivative T2=',ZT2
+        WRITE(KOUT,*) 'GRTEST second derivative T2=',ZT2
 
 !         2.6 Quantity TC1A=df(a)-df(0)
 
 !         if df is the gradient in a and df is continuous,
 !         then TC1A->0 linearly with a.
         ZTC1A=ZDFA-ZDF0
-        WRITE(IOUT,*) 'GRTEST a-grad continuity TC1A=',ZTC1A
+        WRITE(KOUT,*) 'GRTEST a-grad continuity TC1A=',ZTC1A
 
 !         2.7 Quantity TC2=( 2(f(0)-f(a))+ a(df(0)+df(a))/a**2
 
@@ -184,7 +181,7 @@
 !         it has to -> 0 when a is BIG. Otherwise TC2->0 linearly for
 !         small a is trivially implied by TC1A and T2.
         ZTC2=(2.*(ZF0-ZFA)+ZA*(ZDF0+ZDFA))/(ZA**2)
-        WRITE(IOUT,*) 'GRTEST quadraticity TC2=',ZTC2
+        WRITE(KOUT,*) 'GRTEST quadraticity TC2=',ZTC2
 
 !         2.7 Quantity T3=( 2(f(0)-f(a)) + a (df(0)+df(a)) )*6/a**3
 
@@ -194,7 +191,7 @@
 !         Corollary: if f is quadratic then T3->0 linearly with a.
 !         Warning: this quantity is truncation error-prone.
         ZT3=(2.*(ZF0-ZFA)+ZA*(ZDF0+ZDFA))*6./(ZA**3)
-        WRITE(IOUT,*) 'GRTEST third derivative T3=',ZT3
+        WRITE(KOUT,*) 'GRTEST third derivative T3=',ZT3
 
 !                           2   f(0)-f(b)   f(a)-f(b)
 !         2.8 Quantity TF2=---( --------- + --------- )
@@ -207,27 +204,27 @@
           ZB=ZABUF(ITEST-1)
           ZFB=ZFABUF(ITEST-1)
           IF((ZB.EQ.ZA).OR.(ZA.EQ.0.).OR.(ZB.EQ.0))THEN
-            WRITE(IOUT,*) 'GRTEST ERROR A=',ZA,' B=',ZB
+            WRITE(KOUT,*) 'GRTEST ERROR A=',ZA,' B=',ZB
             CALL ABOR1('GRTEST NULL PERTURBATION(S)')
           ENDIF
           ZTF2=2./ZA*((ZF0-ZFB)/ZB+(ZFA-ZFB)/(ZA-ZB))
-          WRITE(IOUT,*) 'GRTEST convexity ZTF2=',ZTF2
+          WRITE(KOUT,*) 'GRTEST convexity ZTF2=',ZTF2
         ENDIF
 
 !          2.9 End loop
 
         IF( (ITEST.GT.1) .AND. ( ZDF0*(ZFA-ZF0).LT.0.) )THEN
-          WRITE(IOUT,*) 'GRTEST PREMATURE END, cost function ',
+          WRITE(KOUT,*) 'GRTEST PREMATURE END, cost function ',
      &        'variations disagree with initial gradient.'
           EXIT TSTLOOP
         ENDIF
         IF(ITEST.EQ.KNBMAX-1)THEN
-          WRITE(IOUT,*) 'GRTEST End, max number of tests reached.'
+          WRITE(KOUT,*) 'GRTEST End, max number of tests reached.'
           EXIT TSTLOOP
         ENDIF
         ITEST=ITEST+1
       ENDDO TSTLOOP
-      WRITE(IOUT,*) 'GRTEST ',ITEST+1,' tests have been performed.'
+      WRITE(KOUT,*) 'GRTEST ',ITEST+1,' tests have been performed.'
 
 !          3. Comment on the results
 
@@ -244,19 +241,19 @@
 
 !          3.1 Fundamental checks
 
-      WRITE(IOUT,*) 'GRTEST TENTATIVE CONCLUSIONS :'
+      WRITE(KOUT,*) 'GRTEST TENTATIVE CONCLUSIONS :'
       IF(ITEST.LT.4)THEN
-        WRITE(IOUT,*) 
+        WRITE(KOUT,*) 
      &  'GRTEST too few tests have been done to say anything.'
-        WRITE(IOUT,*) 'GRTEST The gradient is bad, or the initial',
+        WRITE(KOUT,*) 'GRTEST The gradient is bad, or the initial',
      &                ' test step (RDX) is too big or too small.'
       ELSE
         ZTC00=ABS(ZFABUF(0)-ZF0)
         ZTC02=ABS(ZFABUF(2)-ZF0)
         IF( ZTC00/ZABUF(0) .LE. 1.5*(ZTC02/ZABUF(2)) )THEN
-          WRITE(IOUT,*) 'GRTEST function f looks continous.'
+          WRITE(KOUT,*) 'GRTEST function f looks continous.'
         ELSE
-          WRITE(IOUT,*) 'GRTEST WARNING f does not look continuous',
+          WRITE(KOUT,*) 'GRTEST WARNING f does not look continuous',
      &         ' (perhaps truncation problem)'
         ENDIF
 
@@ -264,11 +261,11 @@
 
         IBEST=-1
         IF(ABS(ZDF0).LT.SQRT(TINY(ZF0)))THEN
-          WRITE(IOUT,*) 'GRTEST The gradient is 0, which is unusual !'
+          WRITE(KOUT,*) 'GRTEST The gradient is 0, which is unusual !'
           ZTC10=ABS(ZFABUF(0)-ZF0)
           ZTC12=ABS(ZFABUF(2)-ZF0)
           IF( ZTC10/ZABUF(0)**2 .LE. 1.1*ZTC12/ZABUF(2)**2)THEN
-            WRITE(IOUT,*) 'GRTEST The gradient looks good anyway.'
+            WRITE(KOUT,*) 'GRTEST The gradient looks good anyway.'
           ENDIF
         ELSE
 !           Find best gradient test index (IBEST preinitialized before)
@@ -281,20 +278,20 @@
             ENDIF
           ENDDO
           IF(IBEST.EQ.-1)THEN
-            WRITE(IOUT,*) 'GRTEST gradient test problem : bad ',
+            WRITE(KOUT,*) 'GRTEST gradient test problem : bad ',
      &        'gradient, non-convex cost, or truncation errors ?'
           ELSE
             IDIG=INT(-LOG(ZERMIN+TINY(ZERMIN))/LOG(10.))
-            WRITE(IOUT,*) 'GRTEST the best gradient test found has ',
+            WRITE(KOUT,*) 'GRTEST the best gradient test found has ',
      &        IDIG,' satisfactory digits.'
-            IF(IDIG.LE.2)THEN
-              WRITE(IOUT,*) 'GRTEST: THE GRADIENT IS TOO BAD TO USE.'
-            ELSEIF(IDIG.LE.4)THEN
-              WRITE(IOUT,*) 'GRTEST: THE GRADIENT IS SUSPICIOUS.'
-            ELSEIF(IDIG.LE.6)THEN
-              WRITE(IOUT,*) 'GRTEST: THE GRADIENT IS ACCEPTABLE.'
+            IF(IDIG.LE.1)THEN
+              WRITE(KOUT,*) 'GRTEST SAYS: THE GRADIENT IS VERY BAD.'
+            ELSEIF(IDIG.LE.3)THEN
+              WRITE(KOUT,*) 'GRTEST SAYS: THE GRADIENT IS SUSPICIOUS.'
+            ELSEIF(IDIG.LE.5)THEN
+              WRITE(KOUT,*) 'GRTEST SAYS: THE GRADIENT IS ACCEPTABLE.'
             ELSE
-              WRITE(IOUT,*) 'GRTEST: THE GRADIENT IS EXCELLENT.'
+              WRITE(KOUT,*) 'GRTEST SAYS: THE GRADIENT IS EXCELLENT.'
             ENDIF
           ENDIF
           IF(IBEST.LE.ITEST-2)THEN
@@ -303,13 +300,12 @@
             ZTC12=ABS(ZFABUF(IBEST+2)-ZF0-ZABUF(IBEST+2)*ZDF0)
      &             /ZABUF(IBEST+2)
             IF(ZTC10/ZABUF(IBEST).LE. 1.1*ZTC12/ZABUF(IBEST+2) )THEN
-              WRITE(IOUT,*) 'GRTEST Gradient convergence looks good.'
+              WRITE(KOUT,*) 'GRTEST Gradient convergence looks good.'
             ELSE
-              WRITE(IOUT,*) 'GRTEST WARNING the gradient convergence',
-     &         ' looks bad. Bug or truncation error ?'
+              WRITE(KOUT,*) 'GRTEST Gradient convergence is suspicious'
             ENDIF
           ELSE
-            WRITE(IOUT,*) 'GRTEST could not check grad convergence.'
+            WRITE(KOUT,*) 'GRTEST could not check grad convergence.'
           ENDIF
         ENDIF
 
@@ -319,37 +315,36 @@
 !           Use T2 no.ibest+2 because it seems the most stable one
           ZT2SMA=(ZFABUF(IBEST+2)-ZF0-ZABUF(IBEST+2)*ZDF0)
      &           *2./(ZABUF(IBEST+2)**2)
-          WRITE(IOUT,*) 'GRTEST small-scale Taylor estimate of ',
+          WRITE(KOUT,*) 'GRTEST small-scale Taylor estimate of ',
      &           'd2f=',ZT2SMA
         ENDIF
 !           Last T2/TC3 are still in ZT2/ZTC3
-        WRITE(IOUT,*) 'GRTEST large-scale Taylor estimate of ',
+        WRITE(KOUT,*) 'GRTEST large-scale Taylor estimate of ',
      &           'd2f=',ZT2
         ZREF=(ABS(ZT2SMA)+ABS(ZT2))/2.
         IF(ZREF.GT.TINY(ZREF))THEN
           IF(ABS(ZT2SMA-ZT2)/ZREF.GT.1.E-4)THEN
-            WRITE(IOUT,*) 'GRTEST WARNING: small- and large scale ',
+            WRITE(KOUT,*) 'GRTEST WARNING: small- and large scale ',
      &       ' d2f estimates disagree.'
-            WRITE(IOUT,*) 'GRTEST: PERHAPS NO SMALL-SCALE QUADRATICITY.'
           ENDIF
         ENDIF
         IF(ABS(ZT2).GT.SQRT(TINY(ZT2)))THEN
-          WRITE(IOUT,*) 'GRTEST large-scale d3f/d2f=',ZT3/ZT2
+          WRITE(KOUT,*) 'GRTEST large-scale d3f/d2f=',ZT3/ZT2
           IDIG=INT(-LOG(ABS(ZT3/ZT2)+TINY(ZT3))/LOG(10.)+1.)
-          WRITE(IOUT,*) 'GRTEST the Taylor quadraticity',
+          WRITE(KOUT,*) 'GRTEST the Taylor quadraticity',
      &          ' test has ',IDIG,' satisfactory digits.'
           IF(IDIG.LE.2)THEN
-            WRITE(IOUT,*) 'GRTEST: THE T-QUADRATICITY IS BAD.'
+            WRITE(KOUT,*) 'GRTEST: THE T-QUADRATICITY IS BAD.'
           ELSEIF(IDIG.LE.4)THEN
-            WRITE(IOUT,*) 'GRTEST: THE T-QUADRATICITY IS SUSPICIOUS.'
+            WRITE(KOUT,*) 'GRTEST: THE T-QUADRATICITY IS SUSPICIOUS.'
           ELSEIF(IDIG.LE.6)THEN
-            WRITE(IOUT,*) 'GRTEST: THE T-QUADRATICITY IS ACCEPTABLE.'
+            WRITE(KOUT,*) 'GRTEST: THE T-QUADRATICITY IS ACCEPTABLE.'
           ELSE
-            WRITE(IOUT,*) 'GRTEST: THE T-QUADRATICITY IS EXCELLENT.'
+            WRITE(KOUT,*) 'GRTEST: THE T-QUADRATICITY IS EXCELLENT.'
           ENDIF
         ELSE
-          WRITE(IOUT,*) 'GRTEST could not test Taylor quadraticity,',
-     &      ' second derivative is too small (which is suspicious)'
+          WRITE(KOUT,*) 'GRTEST could not test Taylor quadraticity,',
+     &      ' second derivative is too small (this is suspicious)'
         ENDIF
 
 !         finite difference quadraticity test (gradient-free)
@@ -358,38 +353,34 @@
         ZBL=ZABUF(ITEST-2)
         ZFBL=ZFABUF(ITEST-2)
         ZTF2L=2./ZAL*((ZF0-ZFBL)/ZBL+(ZFAL-ZFBL)/(ZAL-ZBL))
-        WRITE(IOUT,*) 'GRTEST compare two large-scale ',
-     &      'finite-difference estimates of d2f :'
-        WRITE(IOUT,*) 'GRTEST ',ZTF2L,' ',ZTF2
+        WRITE(KOUT,*) 'GRTEST finite diff. d2f estimate no1:',ZTF2
+        WRITE(KOUT,*) 'GRTEST finite diff. d2f estimate no2:',ZTF2L
         ZREF=(ABS(ZTF2L)+ABS(ZTF2))/2.
         IF(ZREF.LT.TINY(ZREF))THEN
-          WRITE(IOUT,*) 'GRTEST they are too small to decide whether ',
+          WRITE(KOUT,*) 'GRTEST they are too small to decide whether ',
      &                  'they agree or not.'
         ELSE
-          IDIG=INT(-LOG(ABS(ZTF2L-ZTF2)/ZREF+TINY(ZTF2))/LOG(10.)+1.)
-          WRITE(IOUT,*) 'GRTEST the fin.dif. estimates of d2f ',
+          IDIG=INT(-LOG(ABS(ZTF2L-ZTF2)/ZREF+TINY(ZTF2))/LOG(10.))
+          WRITE(KOUT,*) 'GRTEST the fin.dif. estimates of d2f ',
      &                  'have ',IDIG,' satisfactory digits.'
-          IF(IDIG.LE.2)THEN
-            WRITE(IOUT,*) 'GRTEST: THE FD-QUADRATICITY IS BAD.'
-          ELSEIF(IDIG.LE.4)THEN
-            WRITE(IOUT,*) 'GRTEST: THE FD-QUADRATICITY IS SUSPICIOUS.'
-          ELSEIF(IDIG.LE.6)THEN
-            WRITE(IOUT,*) 'GRTEST: THE FD-QUADRATICITY IS ACCEPTABLE.'
+          IF(IDIG.LE.1)THEN
+            WRITE(KOUT,*) 'GRTEST: THE FD-QUADRATICITY IS BAD.'
+          ELSEIF(IDIG.LE.3)THEN
+            WRITE(KOUT,*) 'GRTEST: THE FD-QUADRATICITY IS SUSPICIOUS.'
+          ELSEIF(IDIG.LE.5)THEN
+            WRITE(KOUT,*) 'GRTEST: THE FD-QUADRATICITY IS ACCEPTABLE.'
           ELSE
-            WRITE(IOUT,*) 'GRTEST: THE FD-QUADRATICITY IS EXCELLENT.'
+            WRITE(KOUT,*) 'GRTEST: THE FD-QUADRATICITY IS EXCELLENT.'
           ENDIF
         ENDIF
 
 !          3.4 Third derivative
 
-        WRITE(IOUT,*) 'GRTEST large-scale noisy Taylor ',
-     &    'estimate of d3f=',ZT3
+        WRITE(KOUT,*) 'GRTEST large-scale Taylor estimate of d3f=',ZT3
 
 !       Close if(itest.lt.3)
       ENDIF
 
-      WRITE(IOUT,*) 'GRTEST Goodbye.'
+      WRITE(KOUT,*) 'GRTEST Goodbye.'
       RETURN
       END SUBROUTINE GRTEST
-
-

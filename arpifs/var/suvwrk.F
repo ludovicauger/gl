@@ -36,6 +36,7 @@
 !     --------------
 !        Original : 92-07-13
 !        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
+!        Modified by F. Rabier    : 98-01-06 change default value for NPCKFTR
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULNAM
@@ -62,7 +63,7 @@
 
       IF (LECMWF) THEN
         LURWRK=.TRUE.
-        NPCKFTR=2
+        NPCKFTR=1
       ELSE
         LURWRK=.FALSE.
         NPCKFTR=1

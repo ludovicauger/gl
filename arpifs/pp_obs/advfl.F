@@ -1,6 +1,6 @@
-      SUBROUTINE ADVFL(KFIL,KOBS,PIN,KSATID,KDATOB,KTIMOB,PLASAT,
-     &                 PLOSAT,KCURPO,KNCH1D,KCH1D,POUT,POUTB,POUTM,
-     &                 POUTS,POUTDZ,KNRCH,KCH,KCHOUT)
+      SUBROUTINE ADVFL(KDESCRIPTOR,KFIL,KOBS,PIN,KSATID,KDATOB,KTIMOB,
+     &                 PLASAT,PLOSAT,KCURPO,KNCH1D,KCH1D,POUT,POUTB,
+     &                 POUTM,POUTS,POUTDZ,KNRCH,KCH,KCHOUT)
 
 !*    *ADVFL* GET AND PUT ADVAR INFO FROM/TO ROBSAR
 
@@ -21,6 +21,10 @@
 !     MODIFICATIONS
 !     -------------
 
+!     Rose Munro : 01/12/97 Removed switch for RTOVS on PIN(12)
+!     Rose Munro : 22/03/98 Added KDESCRIPTOR as an input parameter
+!     Added rejection of MSU-2 when MSU-1 departure is large 
+!     R. Saunders Jan98
 !     ------------------------------------------------------------------
 
       USE YOMDIMO  , ONLY : NMXLEN   ,NLSAT    ,NMXTCH
@@ -30,7 +34,7 @@
       USE YOMOBA   , ONLY : ROBSAR
       USE YOMCOCTP , ONLY : NGTHR1
       USE YOMCMHDR , ONLY : NCMFHL   ,NCMRLN   ,NCMHLN   ,NCMBLN   ,
-     &            NCMOCH   ,NCMNLV   ,NCDTBP   ,NCDTOC   ,NCMSOE   ,
+     &            NCMOCH   ,NCMNLV   ,NCMSOE   ,NCMSID   ,
      &            NCMCHU   ,NCMDPT   ,NCMSLC   ,NCMVS1   ,NCMOZO   ,
      &            NCMVS2   ,NCMPP1   ,NCMCLC   ,NCMVS3   ,NCMLSQ   ,
      &            NCMHLS   ,NCMSKT   ,NCMPP2   ,NCMVS4   ,NCM1DIT  ,
@@ -41,11 +45,11 @@
      &            NCM1DACP ,NCM1DBCA ,NCM1DACA ,NCM11DL
       USE YOMCMBDY , ONLY : NCMFBL   ,NCMVNM   ,NCMPPP   ,NCMPRL   ,
      &            NCMVAR   ,NCMOMF   ,NCMFOE   ,NCMOER   ,NCMRBLN  ,
-     &            NCMTORB  ,NCM1DVC
+     &            NCMTORB  ,NCM1DVC  ,NCMESQN
       USE YOMVNMB  , ONLY : NVNUMB
-      USE YOMNMEV  , ONLY : NR1EVENT
+      USE YOMNMEV  , ONLY : NR1EVENT , ND1EVENT
       USE YOMANCS  , ONLY : NOBITS   ,RMDI     ,RDEGREES
-      USE YOMSCREE , ONLY : ND1DQS   ,NA1DQS
+      USE YOMSCREE , ONLY : ND1DQI   ,ND1DQS   ,NA1DQS   ,CA1DQS
 
       IMPLICIT LOGICAL (L)
 
@@ -53,6 +57,9 @@
 !   LOCAL ARRAYS FOR LATITUDE,LONGITUDE,DATE,TIME,CHANNEL NUMBERS.
       REAL PLASAT(NMXLEN),PLOSAT(NMXLEN)
       INTEGER KDATOB(NMXLEN),KTIMOB(NMXLEN),KCH(NMXTCH )
+      CHARACTER*8 CLSTID
+
+      INTEGER :: ISERIES ! Satellite series number
 
 !   PARAMETERS/ARRAYS OF THE INTERFACE TO ADVAR:
 
@@ -63,21 +70,26 @@
 
       PARAMETER(JPMXCH=27, JP1DIN=110, JP1DOUT=250)
 
+      INTEGER :: KDESCRIPTOR(3) ! Input array describing satellite data type
+
       INTEGER KCHOUT(JPMXCH),KCH1D(JPMXCH)
       REAL PIN(JP1DIN)
       REAL POUT(JP1DOUT)
       REAL POUTM(JPMXCH), POUTB(JPMXCH), POUTS(JPMXCH)
       REAL ZNESLV(15),POUTDZ(15)
-
+      
 #include "fcobs.h"
 
 !     ------------------------------------------------------------------
 
 !*          0.0  INITIALIZE
 
+      ISERIES = KDESCRIPTOR(1)
+
       INESLV = 15
       ZNESLV = (/85000.,70000.,50000.,40000.,30000.,20000.,10000.
      &          ,7000.,5000.,3000.,1000.,500.,200.,100.,40./)
+      LMSU2 = .FALSE.
 
 !*          0.1  TEST FUNCTION
 
@@ -109,13 +121,7 @@
       PIN( 9) = PLOSAT(KOBS)*RDEGREES
       PIN(10) = ROBSAR(KCURPO+NCMFHL+NCMSOE)
       PIN(11) = ROBSAR(KCURPO+NCMFHL+NCMCHU)
-      ICMOCH   = INTREA(ROBSAR(KCURPO+NCMOCH))
-      ICDTYPE  = IBITS(ICMOCH, NCDTBP , NCDTOC )
-      IF(ICDTYPE.EQ.NGTHR1) THEN
-        PIN(12) = ROBSAR(KCURPO+NCMFHL+NCMDPT)+100   ! rtovs indicator
-      ELSE
-        PIN(12) = ROBSAR(KCURPO+NCMFHL+NCMDPT)
-      ENDIF
+      PIN(12) = ROBSAR(KCURPO+NCMFHL+NCMDPT)
       PIN(13) = ROBSAR(KCURPO+NCMFHL+NCMSLC)
       PIN(14) = ROBSAR(KCURPO+NCMFHL+NCMVS1)
       PIN(15) = ROBSAR(KCURPO+NCMFHL+NCMOZO)
@@ -197,14 +203,31 @@
 
 !*          2.1  ... ADVAR CHANNELS, QUALITY AND CONVERGENCE
 
+      IREPLN = INTREA(ROBSAR(KCURPO+NCMRLN))
       IF(POUT(218).NE.0) THEN
-        IREPLN = INTREA(ROBSAR(KCURPO+NCMRLN))
         CALL CHRSTA(ROBSAR(KCURPO+1),IREPLN,'  REJECT')
         CALL CHREVE(ROBSAR(KCURPO+1),IREPLN,NR1EVENT(16))
-        NA1DQS(NINT(POUT(218))) = NA1DQS(NINT(POUT(218))) + 1
-      ELSE
-        NA1DQS(ND1DQS) = NA1DQS(ND1DQS) + 1
       ENDIF
+      CALL RTOC(ROBSAR(KCURPO+NCMSID),CLSTID,8)
+      DO JSAT = 1, ND1DQI
+        IF(CLSTID.EQ.CA1DQS(JSAT)) THEN
+          EXIT
+        ELSE IF(CA1DQS(JSAT).EQ.' missing') THEN
+          CA1DQS(JSAT) = CLSTID
+          EXIT
+        END IF
+      ENDDO
+      IF(POUT(218).NE.0) THEN
+        NA1DQS(JSAT,NINT(POUT(218))) = NA1DQS(JSAT,NINT(POUT(218))) + 1
+      ELSE
+        NA1DQS(JSAT,ND1DQS) = NA1DQS(JSAT,ND1DQS) + 1
+      ENDIF
+! Set flag for MSU-2 if  in 1DVAR list      
+      IMXCH = JPMXCH
+      DO INN = 1,IMXCH
+        IF(KCHOUT(INN).EQ.22)LMSU2=.TRUE.
+      ENDDO
+      
       ROBSAR(KCURPO+NCMFHL+NCM1DIT) = RMDI
       ROBSAR(KCURPO+NCMFHL+NCM1DER) = RMDI
       ICM1DCU  = 0
@@ -253,7 +276,6 @@
 
 !*             2.4.1   ... ADVAR DEPARTURES/ERRORS/BIASES/COSTS
 
-      IMXCH = JPMXCH
       INLV = INTREA(ROBSAR(KCURPO+NCMNLV))
       IPOS = KCURPO + INTREA(ROBSAR(KCURPO+NCMHLN))
       IBLN = INTREA(ROBSAR(KCURPO+NCMBLN))
@@ -272,8 +294,13 @@
 
 !*             2.4.2   Inflate 3D-Var TOVS obs errors by 50 % /Erik
 
-                ROBSAR(ILEV+NCMOER) = POUTS(INN)*1.5     ! (OBS.ERR.)
-                ROBSAR(ILEV+NCMFOE) = POUTS(INN)*1.5     ! (OBS.ERR.)
+                IF (ISERIES == 1) THEN 
+                  ROBSAR(ILEV+NCMOER) = POUTS(INN)*1.5     ! (OBS.ERR.)
+                  ROBSAR(ILEV+NCMFOE) = POUTS(INN)*1.5     ! (OBS.ERR.)
+                ELSE IF (ISERIES /= 1) THEN 
+                  ROBSAR(ILEV+NCMOER) = POUTS(INN)         ! (OBS.ERR.)
+                  ROBSAR(ILEV+NCMFOE) = POUTS(INN)         ! (OBS.ERR.)
+                END IF
               ENDIF
               ROBSAR(ILEV+NCMFBL+NCMRBLN+NCMTORB)
      &                            = POUTB(INN)           ! (RAD.BIAS)
@@ -285,28 +312,13 @@
      &                            = POUT(218+INN)        ! (RAD.COST)
             ENDIF
           ENDDO
+          IF(.NOT.LMSU2 .AND. IND.EQ.22)THEN
+           ISQN = INTREA(ROBSAR(ILEV+NCMESQN))
+           CALL CHDSTA(ROBSAR(KCURPO+1),IREPLN,ISQN,'  REJECT')
+           CALL CHDEVE(ROBSAR(KCURPO+1),IREPLN,ISQN,ND1EVENT(10))
+          ENDIF
         ENDIF
       ENDDO
-
-!*             2.4.3   ... ADVAR THICKNESS DEPARTURES
-!                      - OVERRIDE NESDIS THICKNESSES NORTH OF 70N
-
-      ZLLIM = 70.0
-      ZPLIM = 10000.1
-      IF(PIN(8) .GE. ZLLIM) THEN
-        DO JNLV = 1,INLV
-          ILEV = IPOS+(JNLV-1)*IBLN
-          IF(INTREA(ROBSAR(ILEV+NCMVNM)).EQ.NVNUMB( 4) .AND.
-     &       ROBSAR(ILEV+NCMPRL).GT.ZPLIM) THEN
-            ZCMPPP = ROBSAR(ILEV+NCMPPP)
-            DO JJPPP = 1, INESLV
-              IF(NINT(ZCMPPP).EQ.NINT(ZNESLV(JJPPP))) THEN
-                ROBSAR(ILEV+NCMVAR) = POUTDZ(JJPPP)*RG
-              ENDIF
-            ENDDO
-          ENDIF
-        ENDDO
-      ENDIF
 
 !*          2.5  END FEEDBACK PART
 

@@ -59,6 +59,7 @@
 
       REAL ZCOMSEND(SIZE(PFJO)+SIZE(PFJOS))
       REAL ZCOMRECV(SIZE(PFJOG)+NOBTOTM)
+      REAL ZFJOBUF(SIZE(PFJO))
 !     ------------------------------------------------------------------
 
       IBUFSEND = SIZE(ZCOMSEND)
@@ -68,7 +69,7 @@
 !     1.    Store this PE's cost function contributions in global array
 !           -----------------------------------------------------------
 
-      PFJOG(:,:,:,:,:) = PFJO(:,:,:,:,:)
+      ZFJOBUF(:) = RESHAPE(PFJO,SHAPE(ZFJOBUF))
       DO JTSLOT=1,NACTIM
         IOFF  = NTSLTOBOFF(JTSLOT)
         INOBS = NTSLTOB(JTSLOT)
@@ -85,7 +86,7 @@
 
       IF (NPROC.GT.1) THEN
         ITAG = MTAGCOST
-        ZCOMSEND(1:ISZFJO) = RESHAPE(PFJO,SHAPE(ZCOMSEND))
+        ZCOMSEND(1:ISZFJO) = ZFJOBUF(:)
         ZCOMSEND(ISZFJO+1:) = PFJOS(:)
         DO JROC=1,NPROC-1+NCOSTLAG
 
@@ -106,8 +107,7 @@
      &       CALL ABOR1
      &       ('GATHERCOSTO : RECEIVED MESSAGE HAS WRONG LENGTH')
 
-            PFJOG(:,:,:,:,:) = PFJOG(:,:,:,:,:)+
-     &       RESHAPE(ZCOMRECV(1:ISZFJO),SHAPE(PFJOG))
+            ZFJOBUF(:) = ZFJOBUF(:) + ZCOMRECV(1:ISZFJO)
 
             IOFF = ISZFJO
             DO JTSLOT=1,NACTIM
@@ -120,6 +120,7 @@
           ENDIF
         ENDDO
       ENDIF
-
+      PFJOG(:,:,:,:,:) = RESHAPE(ZFJOBUF,SHAPE(PFJOG))
+ 
       RETURN
       END SUBROUTINE GATHERCOSTO

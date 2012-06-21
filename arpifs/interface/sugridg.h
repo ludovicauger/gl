@@ -12,7 +12,6 @@
      &            NCWV     ,NCXP     ,NVSF     ,NVCLIP
       USE YOMCT0   , ONLY : LFPART2  ,NPROC    ,NPROCA   ,NPROCB   ,
      &            LMESSP   ,LGPOROG
-      USE YOMCST   , ONLY : R
       USE YOMLUN   , ONLY : NULOUT   ,NINIGG
       USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NSTAGP   ,NHTYP    ,
      &            NGPTOTG  ,NGPTOTMX ,NBDYSZ
@@ -21,8 +20,8 @@
      &            NVARSFGB ,NVCLIPGB ,NFLDPTP
       USE YOMGRB   , ONLY : NGRBZ    ,NGRBSTL1
       USE YOMOP    , ONLY : CFNIGG   ,CFNPL    ,CFNGGG
-      USE YOMMP    , ONLY : NPRCIDS  ,LSPLITIN ,MYPROC   ,NSTRIN   ,
-     &            NFLDIN   ,NCOMBFLEN
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NSTRIN   ,NFLDIN   ,
+     &            NINTYPE  ,NCOMBFLEN
       USE YOMTAG   , ONLY : MTAGDISTGP
       USE YOMMPI   , ONLY : MINTET
 

@@ -12,7 +12,7 @@
      &            MFPXFU   ,RFP3P    ,RFP3H    ,RFP3TH   ,RFP3PV   ,
      &            NRFP3S   ,NFPDOM   ,NFP3DF   ,NFP2DF   ,NFPPHY   ,
      &            NFPCFU   ,NFPXFU   ,NFP3P    ,NFP3H    ,NFP3TH   ,
-     &            NFP3PV   ,NFP3S    ,NFPGRIB  ,NFPGRSP  ,NFPCLI   ,
+     &            NFP3PV   ,NFP3S    ,NFPGRIB  ,NFPCLI   ,
      &            NDOMFP   ,NFPSPLIT ,MFP3DYN  ,MFP2DYN  ,NFPTRSPLIT,
      &            NKORR2   ,WSXO     ,WDXO     ,WCXO     ,FPBL     ,
      &            RFPCORR  ,RFPMXZ   ,LFPBACK  ,LFPSPEC  ,LFIT2D   ,
@@ -29,7 +29,7 @@
      &            CNX2RH   ,CNXX2T   ,CNXN2T   ,CNXLSS   ,CNXCSF   ,
      &            CNPD     ,CNVD     ,CNVW     ,CNIVEG   ,CNRSMIN  ,
      &            CNARG    ,CNSAB    ,CND2     ,CNLAI    ,CNZ0H    , 
-     &            MNAM3DS  ,MNAM2DS  ,MNAMPDS  ,MNAMCDS  ,MNAMXDS
+     &            MNAM3DS  ,MNAM2DS  ,MNAMPDS
       USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LHMTO    ,LOZONE   ,
      &            LSOLV
       USE YOEPHY   , ONLY : LEPHYS
@@ -102,6 +102,7 @@
 !          removal of the useless variables M1FP3DF,M1FP2DF,M1FPPHY,M1FPCFU,
 !          M1FPXFU. 
 !    R. El Khatib : 98-02-26  NFPMOIS
+!    R. El Khatib : 98-04-06  Tunable spectral packing
 !     ------------------------------------------------------------------
 #endif
 
@@ -120,7 +121,6 @@
       LFPNORM=.TRUE.
       LTRACEFP=.FALSE.
       NFPGRIB=2
-      NFPGRSP=2
       NFPMOIS=0
       LFPMOIS=.FALSE.
       NDOMFP=0
@@ -416,24 +416,6 @@
           CFPPHY(NFPPHY)=CNGFIS
           MFPPHY(NFPPHY)=NGRBZ
         ENDIF           
-
-        DO J=1, NFPCFU
-          IND=ISRCHEQ(JPOSCFU,MNAMCDS,1,MFPCFU(J))
-          IF (IND.LE.JPOSCFU) THEN
-            CFPCFU(J)=CNAMCDS(IND)
-          ELSE
-            WRITE(NULOUT,*) 'WARNING: GRIBCODE UNKNOWN ',MFPCFU(J)
-          ENDIF
-        ENDDO
-
-        DO J=1, NFPXFU
-          IND=ISRCHEQ(JPOSXFU,MNAMXDS,1,MFPXFU(J))
-          IF (IND.LE.JPOSXFU) THEN
-            CFPXFU(J)=CNAMXDS(IND)
-          ELSE
-            WRITE(NULOUT,*) 'WARNING: GRIBCODE UNKNOWN ',MFPCFU(J)
-          ENDIF
-        ENDDO
 
       ENDIF
 

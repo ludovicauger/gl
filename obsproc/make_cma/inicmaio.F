@@ -56,11 +56,12 @@
 
 
       USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXCRL   ,LICMAMER
-      USE YOMCIOD  , ONLY : CLUNIT   ,CCMAIO
+      USE YOMCIOD  , ONLY : CCMAIO
       USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NCMAIO   ,NIORQTYP ,
-     &            NFILETYP
+     &            NFILETYP, lnewcmaio
 
 #include "implic.h"
+      CHARACTER*14 CLUNIT
       CHARACTER*(*)
      & CDRUN
 
@@ -78,6 +79,12 @@
 
      & ,KREPORT (NMXCRL )   ,   KGLOCMA(NMXGICML)
 !-----------------------------------------------------------------------
+      REAL
+     & ztmpddr(KDDRLEN + KDDRLEN)
+      INTEGER
+     & itmpddrlen
+
+       itmpddrlen = size(ztmpddr)
 
 !        1.             CMA FILE
 !                       --------
@@ -136,43 +143,60 @@
      &   PCMDDR1,ILENIN,ILENOUT,IOUNIT)
         NCMAIO(KSLOT) = IUNIT
 
+        if (lnewcmaio) then
+!
+!*          FETCH *ALL* DDRs to ztmpddr
+!
+           CALL cma_get_ddrs(IUNIT, ztmpddr, itmpddrlen, IOUNIT)
+           IF(IOUNIT.NE.itmpddrlen) THEN
+              WRITE(NOUT,'(''0ERROR IN SUBROUTINE INICMAIO'')')
+              WRITE(NOUT,'('' ERROR FETCHING CMA DDRS'')')
+              WRITE(NOUT,'('' IOUNIT='',I10)') IOUNIT
+              CALL ENDRUN
+           ENDIF
+           
+           PCMDDR1(1:KDDRLEN) = ztmpddr(1:KDDRLEN)
+           PCMDDR2(1:KDDRLEN) = ztmpddr(KDDRLEN+1:itmpddrlen)
+
+        else
 !*          1.3.2       READ FIRST DDR
 
-        IOUNIT   = 0
-        ILENIN   = KDDRLEN
-        ILENOUT  = ILENIN
-        IUNIT    = NCMAIO(KSLOT)
-        CLUNIT   = CCMAIO(KSLOT)
-        IORQTYP  = NIORQTYP(11)
-        CLFILEN  = 'CMA'
-        IFILETYP = NFILETYP( 4)
-        CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &   PCMDDR1,ILENIN,ILENOUT,IOUNIT)
-        IF(IOUNIT.NE.-1)           THEN
-          WRITE(NOUT,'(''0ERROR IN SUBROUTINE INICMAIO'')')
-          WRITE(NOUT,'('' ERROR READING FIRST CMA DDR'')')
-          WRITE(NOUT,'('' IOUNIT='',I5)') IOUNIT
-          CALL ENDRUN
-        ENDIF
+           IOUNIT   = 0
+           ILENIN   = KDDRLEN
+           ILENOUT  = ILENIN
+           IUNIT    = NCMAIO(KSLOT)
+           CLUNIT   = CCMAIO(KSLOT)
+           IORQTYP  = NIORQTYP(11)
+           CLFILEN  = 'CMA'
+           IFILETYP = NFILETYP( 4)
+           CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
+     &          PCMDDR1,ILENIN,ILENOUT,IOUNIT)
+           IF(IOUNIT.NE.-1)           THEN
+              WRITE(NOUT,'(''0ERROR IN SUBROUTINE INICMAIO'')')
+              WRITE(NOUT,'('' ERROR READING FIRST CMA DDR'')')
+              WRITE(NOUT,'('' IOUNIT='',I5)') IOUNIT
+              CALL ENDRUN
+           ENDIF
 
 !*          1.3.3       READ SECOND DDR
 
-        IOUNIT   = 0
-        ILENIN   = KDDRLEN
-        ILENOUT  = ILENIN
-        IUNIT    = NCMAIO(KSLOT)
-        CLUNIT   = CCMAIO(KSLOT)
-        IORQTYP  = NIORQTYP(11)
-        CLFILEN  = 'CMA'
-        IFILETYP = NFILETYP( 4)
-        CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &   PCMDDR2,ILENIN,ILENOUT,IOUNIT)
-        IF(IOUNIT.NE.-1)           THEN
-          WRITE(NOUT,'(''0ERROR IN SUBROUTINE INICMAIO'')')
-          WRITE(NOUT,'('' ERROR READING SECOND CMA DDR'')')
-          WRITE(NOUT,'('' IOUNIT='',I5)') IOUNIT
-          CALL ENDRUN
-        ENDIF
+           IOUNIT   = 0
+           ILENIN   = KDDRLEN
+           ILENOUT  = ILENIN
+           IUNIT    = NCMAIO(KSLOT)
+           CLUNIT   = CCMAIO(KSLOT)
+           IORQTYP  = NIORQTYP(11)
+           CLFILEN  = 'CMA'
+           IFILETYP = NFILETYP( 4)
+           CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
+     &          PCMDDR2,ILENIN,ILENOUT,IOUNIT)
+           IF(IOUNIT.NE.-1)           THEN
+              WRITE(NOUT,'(''0ERROR IN SUBROUTINE INICMAIO'')')
+              WRITE(NOUT,'('' ERROR READING SECOND CMA DDR'')')
+              WRITE(NOUT,'('' IOUNIT='',I5)') IOUNIT
+              CALL ENDRUN
+           ENDIF
+        endif
 
 !*          1.3.4       LOAD CMA REPORTS
 
@@ -207,43 +231,60 @@
      &   PCMDDR1,ILENIN,ILENOUT,IOUNIT)
         NCMAIO(KSLOT) = IUNIT
 
+        if (lnewcmaio) then
+!
+!*          FETCH *ALL* DDRs to ztmpddr
+!
+           CALL cma_get_ddrs(IUNIT, ztmpddr, itmpddrlen, IOUNIT)
+           IF(IOUNIT.NE.itmpddrlen) THEN
+              WRITE(NOUT,'(''0ERROR IN SUBROUTINE INICMAIO'')')
+              WRITE(NOUT,'('' ERROR FETCHING CMA DDRS'')')
+              WRITE(NOUT,'('' IOUNIT='',I10)') IOUNIT
+              CALL ENDRUN
+           ENDIF
+           
+           PCMDDR1(1:KDDRLEN) = ztmpddr(1:KDDRLEN)
+           PCMDDR2(1:KDDRLEN) = ztmpddr(KDDRLEN+1:itmpddrlen)
+
+        else
 !*          1.4.2       READ FIRST DDR
 
-        IOUNIT   = 0
-        ILENIN   = KDDRLEN
-        ILENOUT  = ILENIN
-        IUNIT    = NCMAIO(KSLOT)
-        CLUNIT   = CCMAIO(KSLOT)
-        IORQTYP  = NIORQTYP(11)
-        CLFILEN  = 'CMA'
-        IFILETYP = NFILETYP( 4)
-        CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &   PCMDDR1,ILENIN,ILENOUT,IOUNIT)
-        IF(IOUNIT.NE.-1)           THEN
-          WRITE(NOUT,'(''0ERROR IN SUBROUTINE INICMAIO'')')
-          WRITE(NOUT,'('' ERROR READING FIRST CMA DDR'')')
-          WRITE(NOUT,'('' IOUNIT='',I5)') IOUNIT
-          CALL ENDRUN
-        ENDIF
+           IOUNIT   = 0
+           ILENIN   = KDDRLEN
+           ILENOUT  = ILENIN
+           IUNIT    = NCMAIO(KSLOT)
+           CLUNIT   = CCMAIO(KSLOT)
+           IORQTYP  = NIORQTYP(11)
+           CLFILEN  = 'CMA'
+           IFILETYP = NFILETYP( 4)
+           CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
+     &          PCMDDR1,ILENIN,ILENOUT,IOUNIT)
+           IF(IOUNIT.NE.-1)           THEN
+              WRITE(NOUT,'(''0ERROR IN SUBROUTINE INICMAIO'')')
+              WRITE(NOUT,'('' ERROR READING FIRST CMA DDR'')')
+              WRITE(NOUT,'('' IOUNIT='',I5)') IOUNIT
+              CALL ENDRUN
+           ENDIF
 
 !*          1.4.3       READ SECOND DDR
 
-        IOUNIT   = 0
-        ILENIN   = KDDRLEN
-        ILENOUT  = ILENIN
-        IUNIT    = NCMAIO(KSLOT)
-        CLUNIT   = CCMAIO(KSLOT)
-        IORQTYP  = NIORQTYP(11)
-        CLFILEN  = 'CMA'
-        IFILETYP = NFILETYP( 4)
-        CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &   PCMDDR2,ILENIN,ILENOUT,IOUNIT)
-        IF(IOUNIT.NE.-1)           THEN
-          WRITE(NOUT,'(''0ERROR IN SUBROUTINE INICMAIO'')')
-          WRITE(NOUT,'('' ERROR READING SECOND CMA DDR'')')
-          WRITE(NOUT,'('' IOUNIT='',I5)') IOUNIT
-          CALL ENDRUN
-        ENDIF
+           IOUNIT   = 0
+           ILENIN   = KDDRLEN
+           ILENOUT  = ILENIN
+           IUNIT    = NCMAIO(KSLOT)
+           CLUNIT   = CCMAIO(KSLOT)
+           IORQTYP  = NIORQTYP(11)
+           CLFILEN  = 'CMA'
+           IFILETYP = NFILETYP( 4)
+           CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
+     &          PCMDDR2,ILENIN,ILENOUT,IOUNIT)
+           IF(IOUNIT.NE.-1)           THEN
+              WRITE(NOUT,'(''0ERROR IN SUBROUTINE INICMAIO'')')
+              WRITE(NOUT,'('' ERROR READING SECOND CMA DDR'')')
+              WRITE(NOUT,'('' IOUNIT='',I5)') IOUNIT
+              CALL ENDRUN
+           ENDIF
+        endif
 
 !*          1.4.4       REWIND/CLOSE FILE
 
@@ -255,9 +296,18 @@
         IORQTYP  = NIORQTYP(41)
         CLFILEN  = 'CMA'
         IFILETYP = NFILETYP( 4)
-        CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &   PCMDDR1,ILENIN,ILENOUT,IOUNIT)
-        CALL FINCMAIO(CDRUN,KSLOT)
+
+        if (lnewcmaio) then
+!     So far only DDRs accessed, thus it is possible to
+!     leave file detached (opened) for future input requests
+           call cma_detach(IUNIT, IOUNIT)
+           write(NOUT,*)'INICMAIO("GET IINF"): CMA-file "'//
+     $          trim(adjustl(CLUNIT))//'" has been detached'
+        else
+           CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
+     &          PCMDDR1,ILENIN,ILENOUT,IOUNIT)
+           CALL FINCMAIO(CDRUN,KSLOT)
+        endif
 
 !*          1.5         OLD CMA/BUFR FEEDBACK RUN
 
@@ -283,43 +333,60 @@
      &   PCMDDR1,ILENIN,ILENOUT,IOUNIT)
         NCMAIO(KSLOT) = IUNIT
 
+        if (lnewcmaio) then
+!
+!*          FETCH *ALL* DDRs to ztmpddr
+!
+           CALL cma_get_ddrs(IUNIT, ztmpddr, itmpddrlen, IOUNIT)
+           IF(IOUNIT.NE.itmpddrlen) THEN
+              WRITE(NOUT,'(''0ERROR IN SUBROUTINE INICMAIO'')')
+              WRITE(NOUT,'('' ERROR READING FIRST CMA DDR'')')
+              WRITE(NOUT,'('' IOUNIT='',I10)') IOUNIT
+              CALL ENDRUN
+           ENDIF
+           
+           PCMDDR1(1:KDDRLEN) = ztmpddr(1:KDDRLEN)
+           PCMDDR2(1:KDDRLEN) = ztmpddr(KDDRLEN+1:itmpddrlen)
+
+        else
 !*          1.5.2       READ FIRST DDR
 
-        IOUNIT   = 0
-        ILENIN   = KDDRLEN
-        ILENOUT  = ILENIN
-        IUNIT    = NCMAIO(KSLOT)
-        CLUNIT   = CCMAIO(KSLOT)
-        IORQTYP  = NIORQTYP(11)
-        CLFILEN  = 'CMA'
-        IFILETYP = NFILETYP( 4)
-        CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &   PCMDDR1,ILENIN,ILENOUT,IOUNIT)
-        IF(IOUNIT.NE.-1)           THEN
-          WRITE(NOUT,'(''0ERROR IN SUBROUTINE INICMAIO'')')
-          WRITE(NOUT,'('' ERROR READING FIRST CMA DDR'')')
-          WRITE(NOUT,'('' IOUNIT='',I5)') IOUNIT
-          CALL ENDRUN
-        ENDIF
+           IOUNIT   = 0
+           ILENIN   = KDDRLEN
+           ILENOUT  = ILENIN
+           IUNIT    = NCMAIO(KSLOT)
+           CLUNIT   = CCMAIO(KSLOT)
+           IORQTYP  = NIORQTYP(11)
+           CLFILEN  = 'CMA'
+           IFILETYP = NFILETYP( 4)
+           CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
+     &          PCMDDR1,ILENIN,ILENOUT,IOUNIT)
+           IF(IOUNIT.NE.-1)           THEN
+              WRITE(NOUT,'(''0ERROR IN SUBROUTINE INICMAIO'')')
+              WRITE(NOUT,'('' ERROR READING FIRST CMA DDR'')')
+              WRITE(NOUT,'('' IOUNIT='',I5)') IOUNIT
+              CALL ENDRUN
+           ENDIF
 
 !*          1.5.3       READ SECOND DDR
 
-        IOUNIT   = 0
-        ILENIN   = KDDRLEN
-        ILENOUT  = ILENIN
-        IUNIT    = NCMAIO(KSLOT)
-        CLUNIT   = CCMAIO(KSLOT)
-        IORQTYP  = NIORQTYP(11)
-        CLFILEN  = 'CMA'
-        IFILETYP = NFILETYP( 4)
-        CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &   PCMDDR2,ILENIN,ILENOUT,IOUNIT)
-        IF(IOUNIT.NE.-1)           THEN
-          WRITE(NOUT,'(''0ERROR IN SUBROUTINE INICMAIO'')')
-          WRITE(NOUT,'('' ERROR READING SECOND CMA DDR'')')
-          WRITE(NOUT,'('' IOUNIT='',I5)') IOUNIT
-          CALL ENDRUN
-        ENDIF
+           IOUNIT   = 0
+           ILENIN   = KDDRLEN
+           ILENOUT  = ILENIN
+           IUNIT    = NCMAIO(KSLOT)
+           CLUNIT   = CCMAIO(KSLOT)
+           IORQTYP  = NIORQTYP(11)
+           CLFILEN  = 'CMA'
+           IFILETYP = NFILETYP( 4)
+           CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
+     &          PCMDDR2,ILENIN,ILENOUT,IOUNIT)
+           IF(IOUNIT.NE.-1)           THEN
+              WRITE(NOUT,'(''0ERROR IN SUBROUTINE INICMAIO'')')
+              WRITE(NOUT,'('' ERROR READING SECOND CMA DDR'')')
+              WRITE(NOUT,'('' IOUNIT='',I5)') IOUNIT
+              CALL ENDRUN
+           ENDIF
+        endif
 
 !*          1.5.4       LOAD CMA REPORTS
 

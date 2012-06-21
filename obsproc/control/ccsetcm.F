@@ -31,9 +31,10 @@
      &            JPXSATS
       USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXDEP   ,NMXUPD   ,
      &            NMXNVO   ,NMXVAR   ,NMXVPL   ,NMXOTP   ,NMXOCT   ,
-     &            NMXSATS  ,NMXTOCH  ,NMXMSUCH ,NMXSSUCH ,NMXSSMCH ,
-     &            NMXBEL   ,NMXBFL   ,NMXBREL  ,NMXTDBL  ,NMXHEL   ,
-     &            NMXFHL   ,NMXTDHL  ,NMXCRL   ,NMXDDRS  ,NMXDCL
+     &            NMXSATS  ,NMXTOCH  ,NMXATOCH ,NMXSSMCH ,NMXMSUCH ,
+     &            NMXSSUCH ,NMXAMSUCH,NMXASSUCH,NMXBEL   ,NMXBFL   ,
+     &            NMXBREL  ,NMXTDBL  ,NMXHEL   ,NMXFHL   ,NMXTDHL  ,
+     &            NMXCRL   ,NMXDDRS  ,NMXDCL
 
 #include "implic.h"
 !*
@@ -194,6 +195,11 @@
       WRITE(KOUT,'('' MAX. NO. OF TOVS CHANNELS      :'',I10)') NMXTOCH
       WRITE(KOUT,'('' MAX. NO. OF MSU CHANNELS       :'',I10)') NMXMSUCH
       WRITE(KOUT,'('' MAX. NO. OF SSU CHANNELS       :'',I10)') NMXSSUCH
+      WRITE(KOUT,'('' MAX. NO. OF ATOVS CHANNELS     :'',I10)') NMXATOCH
+      WRITE(KOUT,'('' MAX. NO. OF AMSU CHANNELS      :'',I10)') 
+     &  NMXAMSUCH
+      WRITE(KOUT,'('' MAX. NO. OF ASSU CHANNELS      :'',I10)') 
+     &  NMXASSUCH
       WRITE(KOUT,'('' MAX. NO. OF SSMI CHANNELS      :'',I10)') NMXSSMCH
       WRITE(KOUT,'('' MAX. NO. OF DDRS               :'',I10)') NMXDDRS
       WRITE(KOUT,'('' MAX. LEN. OF BODY ENT. (F.P.)  :'',I10)') NMXBFL

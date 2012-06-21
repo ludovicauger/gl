@@ -1,6 +1,7 @@
       MODULE YOECND
 
       IMPLICIT NONE
+      SAVE
 
 !     -----------------------------------------------------------------
       REAL,ALLOCATABLE:: CEVAPCU(:) 

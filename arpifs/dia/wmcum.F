@@ -46,23 +46,28 @@
 
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
-     &            NDLSM    ,NDLUXG
+     &            NDLSM    ,NDGUXG
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP  ,NBDYSZG
       USE YOMWM    , ONLY : FTHSOR
-      USE YOMCT0   , ONLY : LMESSP   ,LELAM
+      USE YOMCT0   , ONLY : LMESSP
       USE YOMMP    , ONLY : MYPROC
 
       IMPLICIT LOGICAL (L)
 
       INTEGER KSTABUF(KGL1:KGL2)
+      INTEGER KSTAGP(1:NDGL)
       REAL PFRTH (KPROMA)
       REAL ZTHSOR(NBDYSZG)
-      SAVE JROF
-      DATA JROF/0/
 
 !     CUMUL
 
       IF (.NOT.LMESSP) THEN
+        KROF=0
+        DO JGL=1,NDGL
+          KSTAGP(JGL)=KROF
+          KROF=KROF+NLOEN(JGL)
+        ENDDO
+
         IROF=KSTABUF(KGL1)-1
         DO JGL=KGL1,KGL2
           DO JLON=0,NLOEN(JGL)+2
@@ -73,13 +78,9 @@
 
         DO JGL=MAX(1,KGL1),MIN(NDGL,KGL2)
           DO JLON=1,NLOEN(JGL)
-            JROF=JROF+1
-            FTHSOR(JROF)=ZTHSOR(JLON+NSTAGP(JGL))
+            FTHSOR(JLON+KSTAGP(JGL))=ZTHSOR(JLON+NSTAGP(JGL))
           ENDDO
         ENDDO
-        KFIN=NDGL
-        IF (LELAM) KFIN=NDLUXG
-        IF (KGL2.GE.KFIN) JROF=0
       ELSE
         DO JROF=KST,KEND
             FTHSOR(JROF+KSTGLO-1)=PFRTH(JROF)

@@ -1,6 +1,7 @@
       MODULE YOMGRB
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*    GRIB CODING DESCRIPTORS

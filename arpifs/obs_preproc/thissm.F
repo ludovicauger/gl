@@ -50,19 +50,21 @@
 
 !**   MODIFICATIONS
 !     -------------
+!     M.Hamrud 98-06-04 Suppress prints
 
 !     ------------------------------------------------------------------
 
 
       USE YOMOBA   , ONLY : ROBSAR
       USE YOMCMHDR , ONLY : NCMRLN
-      USE YOMLUN   , ONLY : NULOUT
+      USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMANA   , ONLY : NANDAT   ,NANTIM
       USE YOMANCS  , ONLY : RDEGREES
       USE YOMNMEV  , ONLY : NR1EVENT
       USE YOMSCC   , ONLY : LSCDPR
       USE YOMSCREE , ONLY : NGLSSM   ,RGLSSM
       USE YOMMP    , ONLY : MYPROC
+      USE YOMCT0   , ONLY : LALLOPR
 
       IMPLICIT LOGICAL(L)
 
@@ -82,6 +84,8 @@
 
 !        1.       INITIALIZE
 !                 ----------
+      LLP = LALLOPR
+      IU = NULOUT
 !*
 !           1.1   NUMBER OF ACTIVE SSMI-REPORTS
 
@@ -95,13 +99,13 @@
 !           1.3   ALLOCATE AND INITIALIZE KEY ARRAY
 
       ALLOCATE(INDEX(NGLSSM))
-      WRITE(NULOUT,9990) 'INDEX    ',SIZE(INDEX    ),SHAPE(INDEX    )
+      IF(LLP)WRITE(IU,9990) 'INDEX    ',SIZE(INDEX    ),SHAPE(INDEX    )
 
       ALLOCATE(IPOINT(NGLSSM))
-      WRITE(NULOUT,9990) 'IPOINT   ',SIZE(IPOINT   ),SHAPE(IPOINT   )
+      IF(LLP)WRITE(IU,9990) 'IPOINT   ',SIZE(IPOINT   ),SHAPE(IPOINT   )
 
       ALLOCATE(ZKEY(NGLSSM))
-      WRITE(NULOUT,9990) 'ZKEY     ',SIZE(ZKEY     ),SHAPE(ZKEY     )
+      IF(LLP)WRITE(IU,9990) 'ZKEY     ',SIZE(ZKEY     ),SHAPE(ZKEY     )
 
       DO J = 1, NGLSSM
         INDEX(J) = 0
@@ -164,26 +168,26 @@
       IFAIL=0
       CALL M01DAF(ZKEY,1,IASSMI,'A',INDEX,IFAIL)
       IF(IFAIL.NE.0) THEN
-        WRITE(NULOUT,'('' SORTING ERROR (1) THISSM '',I8)') IFAIL
+        WRITE(NULERR,'('' SORTING ERROR (1) THISSM '',I8)') IFAIL
         CALL ABOR1('THISSM: SORTING ERROR (1)')
       ENDIF
       IFAIL=0
       CALL M01ZAF(INDEX,1,IASSMI,IFAIL)
       IF(IFAIL.NE.0) THEN
-        WRITE(NULOUT,'('' SORTING ERROR (2) THISSM '',I8)') IFAIL
+        WRITE(NULERR,'('' SORTING ERROR (2) THISSM '',I8)') IFAIL
         CALL ABOR1('THISSM: SORTING ERROR (2)')
       ENDIF
 
 !*          2.7    INFORM
 
       IF(LSCDPR) THEN
-        WRITE(NULOUT,'('' *** SORTING COMPLETED IN THISSM. IN '',
+        WRITE(IU,'('' *** SORTING COMPLETED IN THISSM. IN '',
      &        ''TOTAL '',I6,'' SSMI REPORTS IN THINNING '')') IASSMI
         DO JSS = 1, MIN(IASSMI,50)
           JS = INDEX(JSS)
           ZLAT = RGLSSM( 4,IPOINT(JS))*RDEGREES
           ZLON = RGLSSM( 5,IPOINT(JS))*RDEGREES
-          WRITE(NULOUT,'('' SORTED: '',2(I8),1X,F16.2,2F8.2)')
+          WRITE(IU,'('' SORTED: '',2(I8),1X,F16.2,2F8.2)')
      &                                 JSS,JS,ZKEY(JS),ZLAT,ZLON
         ENDDO
       ENDIF
@@ -213,7 +217,7 @@
       ILSQ = INTREA(RGLSSM( 6,IPOS))
       ICURPO = INTREA(RGLSSM( 2,IPOS))
       IF(LSCDPR) THEN
-        WRITE(NULOUT,'(/,1X,A,2(1X,I6),1X,I8,1X,F16.2,1X,2F8.2,1X
+        WRITE(IU,'(/,1X,A,2(1X,I6),1X,I8,1X,F16.2,1X,2F8.2,1X
      &    ,2(1X,I10),1X,I2,1X,I10)') ' - OK. -   '
      &    ,JOBS,JS,IOLDKEY,ZKEY(JS),ZLAT,ZLON
      &    ,IDAT,ITIM,ILSQ,ICURPO
@@ -254,12 +258,12 @@
         ILSQ = INTREA(RGLSSM( 6,IPOS))
         ICURPO = INTREA(RGLSSM( 2,IPOS))
         IF(LSCDPR .AND. LLREJEC) THEN
-          WRITE(NULOUT,'(1X,A,2(1X,I6),1X,I8,1X,F16.2,1X,2F8.2,1X
+          WRITE(IU,'(1X,A,2(1X,I6),1X,I8,1X,F16.2,1X,2F8.2,1X
      &      ,2(1X,I10),1X,I2,1X,I10)') ' THINNED:  '
      &      ,JOBS,JS,IOLDKEY,ZKEY(JS),ZLAT,ZLON
      &      ,IDAT,ITIM,ILSQ,ICURPO
         ELSEIF(LSCDPR) THEN
-          WRITE(NULOUT,'(/,1X,A,2(1X,I6),1X,I8,1X,F16.2,1X,2F8.2,1X
+          WRITE(IU,'(/,1X,A,2(1X,I6),1X,I8,1X,F16.2,1X,2F8.2,1X
      &      ,2(1X,I10),1X,I2,1X,I10)') ' - OK. -   '
      &      ,JOBS,JS,IOLDKEY,ZKEY(JS),ZLAT,ZLON
      &      ,IDAT,ITIM,ILSQ,ICURPO
@@ -278,11 +282,11 @@
 
  4    CONTINUE
       DEALLOCATE(INDEX)
-      WRITE(NULOUT,9991) 'INDEX    '
+      IF(LLP)WRITE(IU,9991) 'INDEX    '
       DEALLOCATE(IPOINT)
-      WRITE(NULOUT,9991) 'IPOINT   '
+      IF(LLP)WRITE(IU,9991) 'IPOINT   '
       DEALLOCATE(ZKEY)
-      WRITE(NULOUT,9991) 'ZKEY     '
+      IF(LLP)WRITE(IU,9991) 'ZKEY     '
 
  9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
 

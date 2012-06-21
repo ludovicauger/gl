@@ -34,6 +34,7 @@
 
 !**   MODIFICATIONS
 !     -------------
+!     Per Unden       1997-10-23 : Use all non-duplicated levels
 
 !     ------------------------------------------------------------------
 
@@ -45,15 +46,16 @@
      &            NCMPILID ,NTLIDBP  ,NTDPABP  ,NTDPAOC  ,NTCPABP  ,
      &            NTCPAOC  ,NTBPABP  ,NTBPAOC  ,NTAPABP  ,NTAPAOC  ,
      &            NPLIDBP  ,NPDPABP  ,NPDPAOC  ,NPCPABP  ,NPCPAOC  ,
-     &            NPBPABP  ,NPBPAOC  ,NPAPABP  ,NPAPAOC
+     &            NPBPABP  ,NPBPAOC  ,NPAPABP  ,NPAPAOC  ,NCMVNM
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCOCTP , ONLY : NTEMP    ,NPILOT
       USE YOMANA   , ONLY : NANDAT   ,NANTIM
       USE YOMNMEV  , ONLY : ND1EVENT
-      USE YOMSCC   , ONLY : LSCDPR
+      USE YOMSCC   , ONLY : LSCDPR   ,LSIGL
       USE YOMSCREE , ONLY : RDISTR
       USE YOMLEVSE , ONLY : NSTDPL   ,NLLNVA   ,NVCOUN   ,NVPOIN   ,
      &            GVDIST
+      USE YOMVNMB  , ONLY : NVNUMB
 
       IMPLICIT LOGICAL(L)
 
@@ -103,10 +105,12 @@
                 LLOCAL1 =.TRUE.
                 IRLN1 = INTREA(ROBSAR(ICURPO1+NCMRLN ))
                 ISEQ1 = INTREA(ROBSAR(IDATPO1+NCMESQN))
+                IVNM  = INTREA(ROBSAR(IDATPO1+NCMVNM ))
               ELSEIF(NVPOIN(JLEV,JVAR,J1,4).EQ.-1) THEN
                 LLOCAL1 =.FALSE.
-                IRLN1 = INTREA(RDISTR(ICURPO1+NCMRLN))
+                IRLN1 = INTREA(RDISTR(ICURPO1+NCMRLN ))
                 ISEQ1 = INTREA(RDISTR(IDATPO1+NCMESQN))
+                IVNM  = INTREA(RDISTR(IDATPO1+NCMVNM ))
               ELSE
                 CALL ABOR1(' SELEC: NVPOIN ARRAY CORRUPTED (1) ')
               ENDIF
@@ -181,13 +185,24 @@
               IF(ABS(IRF1-IAN) .GT. ABS(IRF2-IAN)) GOTO 41
               IF(ABS(IRF1-IAN) .LT. ABS(IRF2-IAN)) GOTO 42
 !*
-!           3.3   3. PRIORITY: DISTANCE TO THE STD-LEVEL
-!                 --------------------------------------
+!           3.3   3. PRIORITY: DISTANCE TO THE STD-LEVEL, FOR HEIGHTS.
+!             FOR OTHER VARIABLES, IF LSIGL, REJECT ONLY IF ZDIST1=ZDIST2
+!                 ---------------------------------------------------
 
               ZDIST1 = GVDIST(JLEV,JVAR,J1)
               ZDIST2 = GVDIST(JLEV,JVAR,J2)
-              IF(ZDIST1.GT.ZDIST2) GOTO 41
-              IF(ZDIST1.LT.ZDIST2) GOTO 42
+              IF(IVNM.EQ.NVNUMB( 3)) THEN
+                IF(ZDIST1.GT.ZDIST2) GOTO 41
+                IF(ZDIST1.LT.ZDIST2) GOTO 42
+              ELSE
+                IF(LSIGL) THEN
+                  IF(ZDIST1.GT.ZDIST2) CYCLE DATUM1_LOOP
+                  IF(ZDIST1.LT.ZDIST2) CYCLE DATUM2_LOOP
+                ELSE
+                  IF(ZDIST1.GT.ZDIST2) GOTO 41
+                  IF(ZDIST1.LT.ZDIST2) GOTO 42
+                ENDIF
+              ENDIF
 !*
 !           3.4   4. PRIORITY: SIGNIFICANT LEVEL
 !                 ------------------------------

@@ -46,7 +46,9 @@
 !       writing out in GRIB, one for ARPEGE file output)  
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LGRBOP   ,LFPOS
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMCT0   , ONLY : LGRBOP   ,LFPOS    ,LALLOPR
+      USE YOMAUXB  , ONLY : GAUXBUF
 
       IMPLICIT LOGICAL(L)
       CHARACTER*1 CDCONF
@@ -67,7 +69,15 @@
         CALL WRPLPPASM(CDCONF)
       ENDIF
 
-!     ------------------------------------------------------------------
+!*     2.   AUXILIARY BUFFER GAUXBUF NO LONGER NEEDED.
+!           ------------------------------------------
 
+      IF (ALLOCATED(GAUXBUF)) THEN
+        IF (LALLOPR) WRITE(NULOUT,9) 'GAUXBUF   '
+        DEALLOCATE (GAUXBUF)
+      ENDIF
+
+ 9    FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
+!     ------------------------------------------------------------------
       RETURN
       END SUBROUTINE WRPLPP

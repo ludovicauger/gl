@@ -334,7 +334,7 @@
           WRITE(NOUT,'(''0ERROR IN DATESFD'')')
           WRITE(NOUT,'('' FEEDBACK OF DATUM ERROR STATISTICS'',
      &     '' ASKED, '')')
-          WRITE(NOUT,'('' BUT FEEDBACK FOR FINAL, OBS.,''
+          WRITE(NOUT,'('' BUT FEEDBACK FOR FINAL, OBS.,'',
      &     '' PERS., REPR. AND FG ERRORS'',
      &     '' SWITCHED OFF'')')
           CALL ENDRUN

@@ -137,15 +137,17 @@
       USE COMKEY   , ONLY : NKYTYP   ,NKYYEA   ,NKYMON   ,NKYDAY   ,
      &            NKYHOU   ,NKYMIN   ,NKYSEC   ,NKYLNW   ,NKYLTS   ,
      &            NKYLNE   ,NKYLTN   ,NKYNUM   ,NKYSID
+      USE COMDIA   , ONLY : LODEBEN
       USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
      &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
      &            EPSMAC
       USE YOMBOCTP , ONLY : NBOTPAOB ,NBPAST01
-      USE YOMCIOD  , ONLY : CLUNIT   ,CTEMPBF  ,CBUGEN
+      USE YOMCIOD  , ONLY : CTEMPBF  ,CBUGEN
       USE YOMIOD   , ONLY : NOUT     ,NTEMPBF  ,NBUGEN   ,NIORQTYP ,
      &            NFILETYP
 
 #include "implic.h"
+      CHARACTER*14 CLUNIT
       CHARACTER*(*)
      & CDNAMES (NPELEM )
 
@@ -206,7 +208,8 @@
 !        1.             SPLIT COMPRESSED BUFR REPORT
 !                       ----------------------------
 
-      LLDEBUG = .TRUE.
+!     LLDEBUG = .TRUE.
+      LLDEBUG = LODEBEN
 
 !*          1.1         LOOP OVER REPORTS
 

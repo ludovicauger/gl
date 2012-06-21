@@ -94,6 +94,7 @@
 !        Modified : 96-02-07 R. El Khatib (use NLOSP to fit Ps or Log(Ps))
 !        Modified : 96-02-20 L. Isaksen    NFLEV --> NFLEVG
 !        Modified : 97-06-02 R. El Khatib  3 NH fields
+!    R. El Khatib : 98-04-06 No packing of orography
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -253,6 +254,8 @@
         IFIN1=NDGL
       ENDIF
       IINDEX=0
+      CALL FAVEUR(IREP,IUNTIN,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,
+     & IDMOPL)
 
 !*       1.4   READ 2 D FIELDS
 
@@ -347,7 +350,12 @@
       DO JSP=1,NSEFRE
         ZSPORI(JSP)=ZSPOR(NSPINDX(JSP))
       ENDDO
+      INCOD=0
+      CALL FAGOTE(IREP,IUNTIN,INCOD,INBPDG,INBCSP,ISTRON,IPUILA,
+     & IDMOPL)
       CALL FAIENC(IREP,IUNTIN,CNFIS(1:4),1,CNFIS(5:),ZSPORI,.TRUE.)
+      CALL FAGOTE(IREP,IUNTIN,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,
+     & IDMOPL)
       CALL FAIENC(IREP,IUNTIN,CNGFIS(1:4),1,CNGFIS(5:),ZREA2,.FALSE.)
 
 !*       1.4.3   SURFACE TEMPERATURES

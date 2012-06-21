@@ -3,11 +3,12 @@
 
       USE YOMDIM   , ONLY : NSMAX
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP
-      USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LSLAG    ,LSIDG
+      USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LSLAG    ,LSIDG    ,
+     &            LTWOTL
       USE YOMCST   , ONLY : ROMEGA
       USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDISP    ,RDHU     ,
      &            SCGMAP   ,SIVP     ,SIHEG    ,SIHEG2   ,TDT      ,
-     &            BETADT   ,REFGEO   ,VESL     ,LIMPF
+     &            BETADT   ,REFGEO   ,VESL     ,LIMPF    ,XIDT
       USE YOMLAP   , ONLY : NASM0    ,NSE0     ,RLAPDI   ,RLAPIN
       USE YOMGEM   , ONLY : RSTRET
 
@@ -70,6 +71,7 @@
 !        Modified OCT 1996 by K. YESSAD: removal of variable uncentering.
 !        M. TOLSTYKH (OCT 1996): Fourier space horizontal diffusion.
 !        Modified 97-05-21 by C. Temperton: LIMPF option added
+!        Modified 98-01-19 by L. Isaksen: bugfix
 
 !     ------------------------------------------------------------------
 #endif

@@ -2,7 +2,7 @@
 
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMTIM   , ONLY : RSTART   ,RTIMEF
+      USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
       USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LCRAYPVP ,
      &            LOPDIS   ,LOBS     ,LOBSREF  ,LMESSP
       USE YOMCT3   , ONLY : NSTEP
@@ -46,6 +46,7 @@
 !     ----------    LTINVHAD  - inverse Legendre transform - adjoint
 !                   LTDIRhAD  - direct Legendre transform - adjoint
 !                   SPCHAD    - spectral space computations - adjoint
+!                   USER_CLOCK-timing
 !        Called by CNT4AD and:
 !                   COVOPOB,CVAR2AD,CVAR2INAD,CVARBLAD.
 !                   NMIJC,NNMI2AD,NNMI3AD,OBSIO3D.
@@ -69,6 +70,11 @@
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
       CHARACTER*9 CDCONF
       CHARACTER*65 CLDAYF
       CHARACTER*8 CLINFO
@@ -79,26 +85,29 @@
 !              ----------------------
 
 
-      ZCT=SECOND()-RSTART
-      ZWT=TIMEF()/1000. -RTIMEF
+      CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
+      ZCT=ZCT-RSTART
+      ZVT=ZVT-RVSTART
+      ZWT=ZWT-RTIMEF
       RSTART=RSTART+ZCT
+      RVSTART=RVSTART+ZVT
       RTIMEF=RTIMEF+ZWT
       IF(NCONF/100.NE.3)THEN
         ZJUM=10.**(INT(LOG10(REAL(MAX(NSTOP-NSTART,1))))+1)
         IJUM=NINT(MAX(ZJUM/100.,1.))
         IF(NSTEP-NSTART.LE.10.OR.MOD(NSTEP,IJUM).EQ.0)THEN
           IF(LCRAYPVP) THEN
-            WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOAD '',A9,3F8.3)')
-     &       NSTEP,CDCONF,ZCT,ZWT,ZCT/ZWT
+            WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOAD '',A9,4F8.3)')
+     &       NSTEP,CDCONF,ZVT,ZCT,ZWT,ZCT/ZWT
           ELSE
-            WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOAD '',A9,2F8.3)')
-     &       NSTEP,CDCONF,ZCT,ZWT
+            WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOAD '',A9,3F8.3)')
+     &       NSTEP,CDCONF,ZVT,ZCT,ZWT
           ENDIF
         ENDIF
       ENDIF
 
       IF (LOPDIS) THEN
-        CALL OPDIS(CDCONF,'STEPOAD',ZCT,ZWT,RSTART,RTIMEF)
+        CALL OPDIS(CDCONF,'STEPOAD ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -132,7 +141,9 @@
 !              --------------
       IF(LOBS.AND.CDCONF(6:6).EQ.'V'.AND.L131TL.AND.LOBSTL
      &       .AND..NOT.LOBSREF.AND.LMESSP) THEN
-        CALL OBSVAD
+        IF(.NOT.LMESSP) THEN
+          CALL OBSVAD
+        ENDIF
       ENDIF
 !     ------------------------------------------------------------------
 

@@ -19,10 +19,6 @@
 ! === END OF INTERFACE BLOCK ===
 
 
-      INTERFACE
-#include "endrun.h"
-      END INTERFACE
-
       integer
      $     KSUP   (NPSUP ) , 
      $     KSEC0  (NPSEC0) , 

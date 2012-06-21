@@ -39,15 +39,15 @@
 
 !     MODIFICATIONS.
 !     --------------
-
+!        980317: JJMorcrette  clean-up (NRAD, NFLUX)
 !     ------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : NPROCA   ,NPROCB
       USE YOMLUN   , ONLY : NULOUT
       USE YOMTAG   , ONLY : MTAGRCLBI
       USE YOMMPI   , ONLY : MINTET
-      USE YOERAD   , ONLY : NAER     ,NFLUX    ,NMODE    ,NOZOCL   ,
-     &            NRAD     ,NRADFR   ,NRADPFR  ,NRADPLA  ,NRINT    ,
+      USE YOERAD   , ONLY : NAER     ,NMODE    ,NOZOCL   ,
+     &            NRADFR   ,NRADPFR  ,NRADPLA  ,NRINT    ,
      &            NOVLP    ,NRPROMA  ,NRADF2C  ,NRADC2F  ,LERAD6H  ,
      &            LERADHS  ,LEPO3RA  ,LRADLB
       USE YOMMP    , ONLY : NPRCIDS  ,MYSETA   ,MYSETB

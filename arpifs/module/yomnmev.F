@@ -3,6 +3,7 @@
       USE PARCMA
 
       IMPLICIT NONE
+      SAVE
 
 
 !*     YOMNMEV - CMA EVENTS (NUMERICAL VERSION)

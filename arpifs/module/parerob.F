@@ -1,6 +1,7 @@
       MODULE PAREROB
 
       IMPLICIT NONE
+      SAVE
 
 !*
 !     PAREROB   D. VASILJEVIC  91/03/05

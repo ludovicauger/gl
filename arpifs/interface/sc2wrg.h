@@ -1,5 +1,5 @@
       SUBROUTINE SC2WRG(KPROMA,KPCT,KFIELDS,KIOGP,KDGSA,
-     &                  PGPBUF,KBLEN,KSTAGPB,LDIO,
+     &                  PGPBUF,KBLEN,KSTAGPB,KJUMP,LDIO,
      &                  KSTA,KEND,KPACK,KEXPB,PGP)
 #ifdef DOC
 
@@ -17,11 +17,13 @@
 !        --------------------  KPCT   - packet number         (input)
 !                              KFIELDS - number of fields     (input)
 !                              KIOGP- I/O unit for workfile   (input)
-!                              KDGSA   - "firsts" latitude
+!                              KDGSA   - "first" latitude     (input)
 !                              PGPBUF - grid-point buffer     (output)
 !                              KBLEN  - length of PGPBUF      (input)
-!                              KSTAGPB - start adress in buf. (input)
-!                              KSTA    - start adress         (input)
+!                              KSTAGPB - start address in buf.(input)
+!                              KJUMP - points to first column 
+!                                    processed by this call   (input)
+!                              KSTA    - start address        (input)
 !                              KEND    - end adress           (input)
 !                              KPACK   - packing factor       (input)
 !                              KEXPB - exp. bits fro packing  (input)
@@ -53,9 +55,11 @@
 !     ------------------------------------------------------------------
 #endif
 
+      USE YOMDIM   , ONLY : NPROMA 
+
       IMPLICIT LOGICAL (L)
 
-      INTEGER,INTENT(IN)  :: KPROMA,KPCT,KFIELDS,KIOGP,KDGSA
+      INTEGER,INTENT(IN)  :: KPROMA,KPCT,KFIELDS,KIOGP,KDGSA,KJUMP
       REAL   ,INTENT(OUT) :: PGPBUF(:)
       INTEGER,INTENT(IN)  :: KBLEN,KSTAGPB,KSTA,KEND,KPACK,KEXPB
       LOGICAL,INTENT(IN)  :: LDIO

@@ -1,6 +1,7 @@
       MODULE QALORI
 
       IMPLICIT NONE
+      SAVE
 
 !****------------------------------------------------------------------
 !****  CD QALORI : fonctions de transformation

@@ -53,6 +53,7 @@
       USE YOMSP    , ONLY : SPVOR    ,SPT      ,SPSP
       USE YOMLUN   , ONLY : NULOUT
       USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
+      USE YOMCAIN  , ONLY : CAININ
 
       IMPLICIT LOGICAL(L)
 
@@ -170,8 +171,8 @@
 
 !     Write in work array
 
-        IPOINT=1 + (JH-1)*NVADIM
-        CALL CAININ(NVADIM,RH(IPOINT))
+        IPOINT= (JH-1)*NVADIM
+        CALL CAININ (RH(IPOINT+1:IPOINT+NVADIM))
         ILON=ILON+1
 
       ENDDO

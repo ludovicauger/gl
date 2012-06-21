@@ -1,6 +1,7 @@
       MODULE YOMINI
 
       IMPLICIT NONE
+      SAVE
 
 
 !**************  COMDECK YOMINI  ************

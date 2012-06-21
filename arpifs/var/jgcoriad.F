@@ -48,12 +48,14 @@
 !        L. Isaksen   95-06-06 Reordering of spectral arrays
 !        Mats Hamrud  95-12-15 Remove NFGM .ne. 1, cleaning
 !        L. Isaksen   96-05-05 Adapted for Message Passing
+!        E.Holm       97-08-20 Ozone included
 !        S. Issara    97-05-20 ALADIN 3DVAR
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSMAX    ,
-     &            NSPEC2   ,NUMP
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
+     &            NSPEC2   ,NUMP     ,LSPO3
+      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
+     &            SPO3     ,SPSP
       USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
       USE YOMJG    , ONLY : LNOQ     ,NGEOCOR
       USE YOMCT0   , ONLY : NPROCB   ,LELAM
@@ -61,7 +63,6 @@
       USE YOMMP    , ONLY : NSPEC2V
 
       IMPLICIT LOGICAL (L)
-
 
       LOGICAL LDTOUQ
 
@@ -73,8 +74,8 @@
       END INTERFACE
 
       REAL ZSPVORG(NFLEVG,NSPEC2V), ZSPDIVG(NFLEVG,NSPEC2V)
-      REAL ZSPTG(NFLEVG,NSPEC2V), ZSPQG(NFLEVG,NSPEC2V)
-      REAL ZSPSP(NSPEC2V)
+      REAL ZSPTG(NFLEVG,NSPEC2V),   ZSPQG(NFLEVG,NSPEC2V)
+      REAL ZSPO3G(NFLEVG,NSPEC2V),  ZSPSP(NSPEC2V)
 
 !     ------------------------------------------------------------------
 
@@ -90,18 +91,19 @@
           CALL EJGHCORI(LDTOUQ,SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND,
      &                 NVALUE)
         ELSE
-          CALL JGHCORI(LDTOUQ,SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND,
-     &                 NVALUE)
+          CALL JGHCORI(LDTOUQ,SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,
+     &               KSPSTA,KSPEND,NVALUE)
         ENDIF
 
         IF (NPROCB.GT.1) THEN
 
 !         1.1  Transpose spectral data to vertical columns
 
-          IBUFLEN=MAX((4*NFLSUR+1)*NSPEC2,(4*NFLEVG+1)*NSPEC2V)
+          IBUFLEN=MAX((5*NFLSUR+1)*NSPEC2,(5*NFLEVG+1)*NSPEC2V)
 
-          CALL TRMTOS(SPVOR,SPDIV,SPT,SPQ,SPSP,
-     &       ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,IBUFLEN,1,.FALSE.)
+          CALL TRMTOS(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,
+     &                ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPO3G,ZSPSP,
+     &                IBUFLEN,1,.FALSE.)
 
 !         1.2  Multiply by vertical correlations
 
@@ -109,21 +111,22 @@
             CALL EJGVCORIAD(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,
      &                     1,NSPEC2V)
           ELSE      
-            CALL JGVCORIAD(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,
+            CALL JGVCORIAD(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPO3G,ZSPSP,
      &                     1,NSPEC2V)
           ENDIF
 
 !         1.3  Transpose spectral data back to level structure
 
-          CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,
-     &       SPVOR,SPDIV,SPT,SPQ,SPSP,IBUFLEN,1,.FALSE.,.FALSE.)
+          CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPO3G,ZSPSP,
+     &                SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,
+     &                IBUFLEN,1,.FALSE.,.FALSE.)
         ELSE
           IF (LELAM) THEN
-           CALL EJGVCORIAD(SPVOR,SPDIV,SPT,SPQ,SPSP,
+            CALL EJGVCORIAD(SPVOR,SPDIV,SPT,SPQ,SPSP,
      &                   KSPSTA,KSPEND)
           ELSE           
-            CALL JGVCORIAD(SPVOR,SPDIV,SPT,SPQ,SPSP,
-     &                     KSPSTA,KSPEND)
+            CALL JGVCORIAD(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,
+     &                   KSPSTA,KSPEND)
           ENDIF
         ENDIF
 
@@ -136,6 +139,7 @@
 
         IDIM=3*NFLEVL
         IF(LDTOUQ .AND. .NOT.LNOQ) IDIM=IDIM+NFLEVL
+        IF(LSPO3) IDIM=IDIM+NFLEVL
         ISURDIM=1-MOD(IDIM,2)
         IDIM=IDIM+ISURDIM
 
@@ -154,7 +158,7 @@
 
 !         2.3  Vertical correls on work sphere (not for nonsep case)
 
-          CALL JGVCORIAD(SPVOR,SPDIV,SPT,SPQ,SPSP,
+          CALL JGVCORIAD(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,
      &                   ISP2STA,ISP2END)
 
         ENDDO

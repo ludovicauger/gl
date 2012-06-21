@@ -96,17 +96,17 @@
      &    /(1.-FRANDH) ) )**PEXPDH
       PDILEV(KL)=MIN(16.,ZENSTDF**MAX(0,ISTDV2-KL))
       PDISPEL(KN,KMAX,PEXPDH,KL)=
-     &  5.* (MAX(0.,(SQRT(REAL(KN*(KN+1))/REAL(KMAX*(KMAX+1))))))
+     &  1.* (MAX(0.,(SQRT(REAL(KN*(KN+1))/REAL(KMAX*(KMAX+1))))))
      & **PEXPDH      *(PDILEV(KL)-1.)+
-     &  2.*(MAX(0.,(SQRT(REAL(KN*(KN+1))/REAL(KMAX*(KMAX+1))))))
-     & **(PEXPDH*2/3)*(PDILEV(KL)-1.)+
+     &  0.*(MAX(0.,(SQRT(REAL(KN*(KN+1))/REAL(KMAX*(KMAX+1))))))
+     & **(PEXPDH*3/2)*(PDILEV(KL)-1.)+
      &  1.*(MAX(0.,(SQRT(REAL(KN*(KN+1))/REAL(KMAX*(KMAX+1))))))
-     & **(PEXPDH/2*3)
+     & **(PEXPDH    )
       PDISPEE(KN,KMAX,PEXPDH,KL)=
-     &  5.* (MAX(0.,(SQRT(REAL(KN*(KN+1))/REAL(KMAX*(KMAX+1))))))
+     &  1.* (MAX(0.,(SQRT(REAL(KN*(KN+1))/REAL(KMAX*(KMAX+1))))))
      & **PEXPDH      *(PDILEV(KL)-1.)+
-     &  2.*(MAX(0.,(SQRT(REAL(KN*(KN+1))/REAL(KMAX*(KMAX+1))))))
-     & **(PEXPDH*2/3)*(PDILEV(KL)-1.)
+     &  0.*(MAX(0.,(SQRT(REAL(KN*(KN+1))/REAL(KMAX*(KMAX+1))))))
+     & **(PEXPDH*3/2)*(PDILEV(KL)-1.)
 
 !     ------------------------------------------------------------------
 
@@ -143,7 +143,7 @@
           LEVEL_LOOP1 : DO JLEV=1,NFLEVL
             ILEV=MYLEVS(JLEV)
             IF(HDIRVOR.GT.1.) THEN
-              IF(LLGRID) THEN
+              IF(LLGRID.AND.NFLEVG.GT.1) THEN
                 RDIVOR(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV)
      &                        /HDIRVOR
               ELSE
@@ -154,7 +154,7 @@
               RDIVOR(JLEV,JN)=0.
             ENDIF
             IF(HDIRDIV.GT.1.) THEN
-              IF(LLGRID) THEN
+              IF(LLGRID.AND.NFLEVG.GT.1) THEN
                 RDIDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV)
      &                         /HDIRDIV
               ELSE
@@ -162,7 +162,7 @@
      &                          /HDIRDIV
               ENDIF
             ELSE
-              IF(LLGRID) THEN
+              IF(LLGRID.AND.NFLEVG.GT.1) THEN
                 RDIDIV(JLEV,JN)=PDISPEE(JN,NSMAX,REXPDH,ILEV)
      &                         /HDIRVOR
               ELSE
@@ -199,7 +199,7 @@
 
           DO JLEVG=1,NFLEVG
             IF(HDIRT .GT.1.) THEN
-              IF(LLGRID) THEN
+              IF(LLGRID.AND.NFLEVG.GT.1) THEN
                 RDITG (JLEVG,JN)=PDISPEL(JN,NSMAX,REXPDH,JLEVG)
      &                         /HDIRT
               ELSE
@@ -207,7 +207,7 @@
      &                         /HDIRT
               ENDIF
             ELSE
-              IF(LLGRID) THEN
+              IF(LLGRID.AND.NFLEVG.GT.1) THEN
                 RDITG(JLEVG,JN)=PDISPEE(JN,NSMAX,REXPDH,JLEVG)
      &                       /HDIRVOR
               ELSE

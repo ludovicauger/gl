@@ -37,9 +37,10 @@
 !     Modifications.
 !     --------------
 !      Original  : 92-03-21
-!     F.Bouttier : 95-12-07   Introduce LDMVO5 in interfaces, remove CDCONF
-!     L. Isaksen : 96-02-20   NFLEV --> NFLEVG
-!     F.Taillefer: 97-05-27   Add DL and DM arrays
+!     F.Bouttier   95-12-07 : Introduce LDMVO5 in interfaces, remove CDCONF
+!     L. Isaksen   96-02-20 : NFLEV --> NFLEVG
+!     F.Taillefer  97-05-27 : Add DL and DM arrays
+!     E. Andersson 97-11-17 : Introduce CIW and O3
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDGUN    ,
@@ -60,7 +61,6 @@
 
       IMPLICIT LOGICAL (L)
 
-
       LOGICAL,INTENT(IN) :: LDMVO5
       INTEGER,INTENT(IN) :: KGL1,KGL2
       REAL,INTENT(INOUT) :: PB1  (KASLB1,NFLDOBB1,NOBB1)
@@ -73,38 +73,6 @@
 !    -------------------------------------------------------------------
 !*       1.    Interface to global arrays.
 !              ---------------------------
-
-!*       1.2   BUFFER OFFSETS
-
-      IOBBUF1 = 1
-      IOBB1U  = IOBBUF1
-      IOBB1V  = IOBB1U   + NFLEVG
-      IOBB1T  = IOBB1V   + NFLEVG
-      IOBB1Q  = IOBB1T   + NFLEVG
-      IOBB1CLW= IOBB1Q   + NFLEVG
-      IOBB1CC = IOBB1CLW + NFLEVG
-      IOBB1SP = IOBB1CC  + NFLEVG
-      IOBB1TS = IOBB1SP  + 1
-      IOBB1WS = IOBB1TS  + 1
-      IOBB1SN = IOBB1WS  + 1
-      IOBB1Z0 = IOBB1SN  + 1
-      IOBB1WL = IOBB1Z0  + 1
-      IOBB1OR = IOBB1WL  + 1
-      IOBB1CO = IOBB1OR  + 1
-      IOBB1DL = IOBB1CO  + 1
-      IOBB1DM = IOBB1DL  + 1
-      IOBB1AL = IOBB1DM  + 1
-      IOBB1EM = IOBB1AL  + 1
-      IOBB1LS = IOBB1EM  + 1
-      IOBB1VG = IOBB1LS  + 1
-      IOBB1PRW= IOBB1VG  + 1
-      IOBB1PRS= IOBB1PRW + 1
-      IF (LSOLV) THEN
-        IOBB1ARG= IOBB1PRS + 1
-        IOBB1SAB= IOBB1ARG + 1
-        IOBB1HV = IOBB1SAB + 1
-        IOBB1Z0H= IOBB1HV  + 1
-      ENDIF
 
 !*       1.3   BUFFER POINTER
 

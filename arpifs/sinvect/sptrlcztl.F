@@ -77,14 +77,14 @@
 
       IDIME=0
       DO JFIE=1,NS3D
-        DO JNM=1,NSEFRE
-          DO JLEV=1,NFLEVG
-            IF(NVA3D(JFIE,JLEV).EQ.1) THEN
+        IF(NVA3D(JFIE).EQ.1) THEN
+          DO JNM=1,NSEFRE
+            DO JLEV=1,NFLEVG
               IDIME=IDIME+1
               PVOUT(IDIME)=PVIN(IDIME)*ZMASK(JNM)
-            ENDIF
+            ENDDO
           ENDDO
-        ENDDO
+        ENDIF
       ENDDO
 
       DO JFIE=1,NS2D

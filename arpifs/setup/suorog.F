@@ -2,7 +2,7 @@
 
       USE YOMDIM   , ONLY : NDGLG    ,NDGSA    ,NDGEN    ,NSPEC2
       USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NBDYSZ
-      USE YOMCT0   , ONLY : LRPOLE   ,LNHDYN   ,LMESSP
+      USE YOMCT0   , ONLY : LRPOLE   ,LNHDYN   ,LMESSP   ,LELAM
       USE YOMGC    , ONLY : OROG     ,OROGL    ,OROGM    ,OROGLL   ,
      &            OROGMM   ,OROGLM
       USE YOMGC5   , ONLY : OROG5    ,OROG5L   ,OROG5M
@@ -57,6 +57,7 @@
 !        Modified : 94-05-27  R. El Khatib (Initialize extensions)
 !        Modified : 95-01-26  R. Bubnova   (Second order derivatives)
 !        Modified : 95-06-06  L. Isaksen (Reordering of spectral arrays)
+!        Modified : 98-02-11  R. El Khatib (Case LELAM)
 
 !     ------------------------------------------------------------------
 #endif
@@ -65,15 +66,24 @@
 
 
       REAL PSPOR(NSPEC2)
-
-      REAL ZREEL(NBDYSZ), ZU(NBDYSZ), ZV(NBDYSZ)
-      REAL ZDIV(NSPEC2), ZSWORK(NSPEC2)
+      REAL, ALLOCATABLE :: ZREEL(:), ZU(:), ZV(:), ZDIV(:), ZSWORK(:)
 
 !     ------------------------------------------------------------------
 
 !*       1.    INITIALIZE GRIDPOINT OROGRAPHY.
 !              -------------------------------
 
+      IF (LELAM) THEN
+        CALL SUEOROG(PSPOR)
+        RETURN
+      ENDIF
+
+
+      ALLOCATE(ZREEL(NBDYSZ)) 
+      ALLOCATE(ZU(NBDYSZ)) 
+      ALLOCATE(ZV(NBDYSZ)) 
+      ALLOCATE(ZDIV(NSPEC2)) 
+      ALLOCATE(ZSWORK(NSPEC2)) 
 
 !*       1.1   INITIALIZE GRIDPOINT OROGRAPHY
 
@@ -258,6 +268,11 @@
         ENDIF
       ENDIF
 
+      DEALLOCATE(ZREEL)
+      DEALLOCATE(ZU)
+      DEALLOCATE(ZV)
+      DEALLOCATE(ZDIV)
+      DEALLOCATE(ZSWORK)
 !     ------------------------------------------------------------------
 
       RETURN

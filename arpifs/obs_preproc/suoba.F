@@ -28,10 +28,12 @@
 !     ------------------------------------------------------------------
 
       USE YOMDIMO  , ONLY : NOBFNUM
-      USE YOMCT0   , ONLY : LOBSIO   ,LMESSP   ,LCANARI
+      USE YOMCT0   , ONLY : LOBSIO   ,LMESSP   ,LSCREEN  ,LCANARI
       USE YOMECTAB , ONLY : NTSLPT
       USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
-      USE YOMCUN   , ONLY : CMAFILES
+      USE YOMCUN   , ONLY : CMAFILES ,NCMA_IO
+      USE YOMSCC   , ONLY : LSRERUN
+      USE YOMCMA   , ONLY : LECFIO
 
       IMPLICIT LOGICAL(L)
 
@@ -47,12 +49,14 @@
       IADDRP= 1
       IADDRC= IADDRP
       DO JCMNUM=1,NOBFNUM
-        WRITE(NULOUT,'('' ** READ INPUT OBS. (CMA) '')')
-        WRITE(NULOUT,'(''    FILE NAME    : '',A)')  CMAFILES(JCMNUM)
-        IF(.NOT.LMESSP) THEN
-          NTSLPT(JCMNUM) = IADDRC - 1
+        IF(NCMA_IO == 1) THEN
+          WRITE(NULOUT,'('' ** READ INPUT OBS. (CMA) '')')
+          WRITE(NULOUT,'(''    FILE NAME    : '',A)')  CMAFILES(JCMNUM)
+          IF(.NOT.LMESSP) THEN
+            NTSLPT(JCMNUM) = IADDRC - 1
+          ENDIF
+          CALL READOBA(NCMAFL(JCMNUM),CMAFILES(JCMNUM),JCMNUM,IADDRC)
         ENDIF
-        CALL READOBA(NCMAFL(JCMNUM),CMAFILES(JCMNUM),JCMNUM,IADDRC)
 
 !*          1.1.7 IF OBS. I/O SCHEME WRITE FILE OUT
 
@@ -83,11 +87,21 @@
 
       ENDDO
 
+!*          1.3   RE-INITIALIZE FLAGS AND EVENTS IN CASE OF RE-RUN
+
+      IF(LSCREEN .AND. LSRERUN) THEN
+        CALL REINI
+      END IF
+
 !       CREATE GLOBAL OBSERVATION TABLES
 
       IF (LMESSP) THEN
-        IF (LCANARI) CALL CANOVO
-        CALL MKGLOBSTAB
+        IF (LCANARI.AND.LECFIO) THEN
+          CALL CANOVO
+          CALL MKGLOBSTAB
+        ELSEIF (.NOT.LCANARI) THEN
+          CALL MKGLOBSTAB
+        ENDIF
       ENDIF
 
 !     ------------------------------------------------------------------

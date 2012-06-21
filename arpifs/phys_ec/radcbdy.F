@@ -1,8 +1,10 @@
       SUBROUTINE RADCBDY(KST,KEND,KLEV,KSPROMA
      &                  ,PSMU0   ,PSHTI
      &                  ,PSLWFC  ,PSSWFC   ,PSFRTH   ,PSFRSO,  PSFRSOD
+     &                  ,PSEMIT
      &                  ,PBMU0   ,PBHTI
-     &                  ,PBLWFC  ,PBSWFC   ,PBFRTH   ,PBFRSO,  PBFRSOD)
+     &                  ,PBLWFC  ,PBSWFC   ,PBFRTH   ,PBFRSO,  PBFRSOD
+     &                  ,PBEMIT  )
 
 !**** *RADCBDY* - EXCHANGE RADIATION COURSE GRID BOUNDARY DATA
 
@@ -46,7 +48,7 @@
       USE PARRINT  , ONLY : JPRADCT
       USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB
       USE YOMDIM   , ONLY : NDGENL   ,NDLON
-      USE YOMLUN   , ONLY : NULOUT
+      USE YOMLUN   , ONLY : NULERR
       USE YOMTAG   , ONLY : MTAGRCBDY
       USE YOMMPI   , ONLY : MREALT
       USE YOMMP    , ONLY : NPRCIDS  ,MYSETA   ,MYSETB   ,NONL     ,
@@ -64,6 +66,7 @@
      &   , PSFRTH (KSPROMA,KLEV+1)
      &   , PSFRSO (KSPROMA,KLEV+1)
      &   , PSFRSOD(KSPROMA)
+     &   , PSEMIT (KSPROMA)
 
       REAL PBMU0  (JPRADCT,NDGENL)
      &   , PBHTI  (JPRADCT,KLEV+1,NDGENL)
@@ -72,12 +75,13 @@
      &   , PBFRTH (JPRADCT,KLEV+1,NDGENL)
      &   , PBFRSO (JPRADCT,KLEV+1,NDGENL)
      &   , PBFRSOD(JPRADCT,NDGENL)
+     &   , PBEMIT (JPRADCT,NDGENL)
 
-      REAL ZBUF((3*(KLEV+1)+5)*JPRADCT*NDGENL)
+      REAL ZBUF((3*(KLEV+1)+7)*JPRADCT*NDGENL)
 
 !     ------------------------------------------------------------------
 
-      IBUFLEN=(3*(KLEV+1)+5)*JPRADCT*NDGENL
+      IBUFLEN=(3*(KLEV+1)+7)*JPRADCT*NDGENL
 
 
 ! FOR JJPASS=1 SEND TO AND RECEIVE FROM OTHER PROCESSORS
@@ -112,7 +116,7 @@
 
                 IF( NONL(NPTRFLOFF+JGL,MYSETB).LT.0 .OR.
      &           NONL(NPTRFLOFF+JGL,MYSETB).GT.NDLON )THEN
-                  WRITE(NULOUT,'(" RADCBDY : NONL(NPTRFLOFF+JGL,",
+                  WRITE(NULERR,'(" RADCBDY : NONL(NPTRFLOFF+JGL,",
      &             "MYSETB) BAD, JGL=",I4," MYSETA=",I4," MYSETB=",I4,
      &             " NONL(NPTRFLOFF+JGL,MYSETB)=",I4)')
      &             JGL, MYSETA, MYSETB, NONL(NPTRFLOFF+JGL,MYSETB)
@@ -123,8 +127,6 @@
                 IF( NONL(NPTRFLOFF+JGL,MYSETB).EQ.0 ) CYCLE
 
                 IEND=IBEG+NONL(NPTRFLOFF+JGL,MYSETB)-1
-                ILONS=IEND-IBEG+1
-                IRINT=NRIRINT(JGL)
                 IMAX =NRIMAX (JGL,MYSETB)
 
                 DO JWE=1,2
@@ -150,6 +152,8 @@
                     ZBUF(IPOS)=PSLWFC(JL1,KLEV+1)
                     IPOS=IPOS+1
                     ZBUF(IPOS)=PSFRSOD(JL1      )
+                    IPOS=IPOS+1
+                    ZBUF(IPOS)=PSEMIT (JL1      )
                     DO JK=1,KLEV+1
                       IPOS=IPOS+1
                       ZBUF(IPOS)=PSHTI (JL1, JK)
@@ -165,17 +169,17 @@
                 IBEG=IBEG+NONL(NPTRFLOFF+JGL,MYSETB)
               ENDDO
               IF( KEND.NE.IBEG-1 )THEN
-                WRITE(NULOUT,'(" RADCBDY At 1200 KEND.NE.IBEG-1, KEND=",
+                WRITE(NULERR,'(" RADCBDY At 1200 KEND.NE.IBEG-1, KEND=",
      &           I6," IBEG=",I6)') KEND,IBEG
                 CALL ABOR1(' **RADCBDY** At 1200 KEND.NE.IBEG-1')
               ENDIF
               IF( IPOS.GT.IBUFLEN )THEN
-                WRITE(NULOUT,'(" RADCBDY At 1200 IPOS.GT.IBUFLEN,IPOS=",
+                WRITE(NULERR,'(" RADCBDY At 1200 IPOS.GT.IBUFLEN,IPOS=",
      &           I6," IBUFLEN=",I6)') IPOS,IBUFLEN
                 CALL ABOR1(' **RADCBDY** At 1200 IPOS.GT.IBUFLEN')
               ENDIF
               IF( ISND.NE.NRCSNDT(JB,JA-MYSETA) )THEN
-                WRITE(NULOUT,'(" RADCBDY At 1200 ISND.NE.NRCSNDT,"
+                WRITE(NULERR,'(" RADCBDY At 1200 ISND.NE.NRCSNDT",
      &           " ISND=",I6," JB=",I3," JA=",I3,
      &           " NRCSNDT(JB,JA-MYSETA)=",
      &           I6)') ISND,JB,JA,NRCSNDT(JB,JA-MYSETA)
@@ -233,7 +237,7 @@
 
                 IF( NONL(NPTRFLOFF+JGL,MYSETB).LT.0 .OR.
      &           NONL(NPTRFLOFF+JGL,MYSETB).GT.NDLON )THEN
-                  WRITE(NULOUT,'(" RADCBDY : NONL(NPTRFLOFF+JGL,",
+                  WRITE(NULERR,'(" RADCBDY : NONL(NPTRFLOFF+JGL,",
      &             "MYSETB) BAD, JGL=",I4," MYSETA=",I4," MYSETB=",I4,
      &             " NONL(NPTRFLOFF+JGL,MYSETB)=",I4)')
      &             JGL, MYSETA, MYSETB, NONL(NPTRFLOFF+JGL,MYSETB)
@@ -244,8 +248,6 @@
                 IF( NONL(NPTRFLOFF+JGL,MYSETB).EQ.0 ) CYCLE
 
                 IEND=IBEG+NONL(NPTRFLOFF+JGL,MYSETB)-1
-                ILONS=IEND-IBEG+1
-                IRINT=NRIRINT(JGL)
                 IMAX =NRIMAX (JGL,MYSETB)
 
                 DO JWE=1,2
@@ -271,6 +273,8 @@
                     PBLWFC(JL1,KLEV+1,JGL)=ZBUF(IPOS)
                     IPOS=IPOS+1
                     PBFRSOD(JL1,      JGL)=ZBUF(IPOS)
+                    IPOS=IPOS+1
+                    PBEMIT (JL1,      JGL)=ZBUF(IPOS)
                     DO JK=1,KLEV+1
                       IPOS=IPOS+1
                       PBHTI (JL1, JK,JGL)=ZBUF(IPOS)
@@ -286,25 +290,25 @@
                 IBEG=IBEG+NONL(NPTRFLOFF+JGL,MYSETB)
               ENDDO
               IF( KEND.NE.IBEG-1 )THEN
-                WRITE(NULOUT,'(" RADCBDY At 2200 KEND.NE.IBEG-1, KEND=",
+                WRITE(NULERR,'(" RADCBDY At 2200 KEND.NE.IBEG-1, KEND=",
      &           I6," IBEG=",I6)') KEND,IBEG
                 CALL ABOR1(' **RADCBDY** At 2200 KEND.NE.IBEG-1')
               ENDIF
               IF( IPOS.GT.IBUFLEN )THEN
-                WRITE(NULOUT,'(" RADCBDY At 2200 IPOS.GT.IBUFLEN,IPOS=",
+                WRITE(NULERR,'(" RADCBDY At 2200 IPOS.GT.IBUFLEN,IPOS=",
      &           I6," IBUFLEN=",I6)') IPOS,IBUFLEN
                 CALL ABOR1(' **RADCBDY** At 2200 IPOS.GT.IBUFLEN')
               ENDIF
               IF( JJPASS.EQ.1 )THEN
                 IF( IRCV.NE.NRCRCVT(JB,JA-MYSETA) )THEN
-                  WRITE(NULOUT,'(" RADCBDY At 2300 IRCV.NE.NRCRCVT",
+                  WRITE(NULERR,'(" RADCBDY At 2300 IRCV.NE.NRCRCVT",
      &             " IRCV=",I6," JA=",I3," JB=",I3,
      &             " NRCRCVT=",I6)')
      &             IRCV,JA,JB,NRCRCVT(JB,JA-MYSETA)
                   CALL ABOR1(' **RADCBDY** IRCV.NE.NRCRCVT')
                 ENDIF
                 IF( ILRECV.NE.IPOS )THEN
-                  WRITE(NULOUT,'(" RADCBDY At 2300 ILRECV.NE.IPOS,",
+                  WRITE(NULERR,'(" RADCBDY At 2300 ILRECV.NE.IPOS,",
      &             " ILRECV=",I6," JA=",I3," JB=",I3," IPOS=",I6)')
      &             ILRECV,JA,JB,IPOS
                   CALL ABOR1(' **RADCBDY** ILRECV.NE.IPOS')

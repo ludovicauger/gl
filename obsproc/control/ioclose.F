@@ -39,7 +39,11 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NFILETYP
+      USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NFILETYP,
+     &                      lnewcmaio, lnewbufrio,
+     &                      lsyncwrite
+      USE distio   , ONLY : dist_close
+      USE COMRUN   , ONLY : LMPP
 
 #include "implic.h"
       CHARACTER*(*)
@@ -54,7 +58,15 @@
 !*          1.1   NAMELIST FILE; THERE ARE NO RETURN CODES
 
       IF(KFILETYP.EQ.NFILETYP( 1))            THEN
-        CLOSE(KUNIT,STATUS='KEEP')
+
+         if (LMPP) then
+!--      Distributed memory close for NAMELIST-files
+!        that have been collectively opened (ultimately all PEs 
+!        simulatenously, but everyone assigned to a local NAMELIST)
+            call DIST_CLOSE(KUNIT,STATUS='KEEP')
+         else
+            CLOSE(KUNIT,STATUS='KEEP')
+         endif
 
 !*          1.2   ORDINARY FILE; THERE ARE NO RETURN CODES
 
@@ -79,7 +91,7 @@
           CALL PBCLOSE(KUNIT,IRET)
           IF(IRET.NE.0)                      THEN
             WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOCLOSE'')')  
-            WRITE(NOUT,'('' COULD NOT CLOSE THE FILE'')')
+            WRITE(NOUT,'('' COULD NOT CLOSE THE BUFR FILE'')')
             WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
             WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
             WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
@@ -102,10 +114,20 @@
 
         ELSE
           IRET   = 0
-          CALL PBCLOSE(KUNIT,IRET)
+
+!-- To synchronize flush ... just in case the file was opened for WRITE
+
+          if (lmpp.and.lsyncwrite) call mpe_lock  (0, iretlock)
+          if (lnewcmaio) then
+             CALL cma_close(KUNIT,IRET)
+          else
+             CALL PBCLOSE(KUNIT,IRET)
+          endif
+          if (lmpp.and.lsyncwrite) call mpe_unlock(0, iretlock)
+
           IF(IRET.NE.0)                      THEN
             WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOCLOSE'')')  
-            WRITE(NOUT,'('' COULD NOT CLOSE THE FILE'')')
+            WRITE(NOUT,'('' COULD NOT CLOSE THE CMA FILE'')')
             WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
             WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
             WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT

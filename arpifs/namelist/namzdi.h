@@ -1,7 +1,7 @@
-C     ------------------------------------------------------------------
+!     ------------------------------------------------------------------
       NAMELIST/NAMZDI/LZDIPL
-     S        ,LZDIFI,NFRZFI,NFRZFIR,NFRZFIP
-     S        ,LZDIDY,NFRZDY,NFRZDYR,NFRZDYP
-     S        ,LZDIGI,NFRZGI,NFRZGIR,NFRZGIP
-     S        ,LZDIFF       ,NFRZFFR,NFRZFFP
-C     ------------------------------------------------------------------
+     &        ,LZDIFI,NFRZFI,NFRZFIR,NFRZFIP
+     &        ,LZDIDY,NFRZDY,NFRZDYR,NFRZDYP
+     &        ,LZDIGI,NFRZGI,NFRZGIR,NFRZGIP
+     &        ,LZDIFF       ,NFRZFFR,NFRZFFP
+!     ------------------------------------------------------------------

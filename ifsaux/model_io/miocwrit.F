@@ -1,0 +1,187 @@
+      SUBROUTINE MIOCWRIT(KU,KTABLE,KLENRB,PUSPACE)
+C
+C**** *MIOCWRIT*   -  COMPLEX WRITE OF USER RECORDS
+C
+C        *MATS* *HAMRUD      *ECMWF*       17/02/91
+C
+C     PURPOSE.
+C     --------
+C            THIS ROUTINE IS USED TO READ USER RECORDS WITH RECORD
+C     SIZES NOT CONFINED TO MULTIPLES OF THE SECTOR SIZE. IT READS
+C     IN THE FIXED SIZE RECORDS NEEDED AND COPIES THE WORDS REQUESTED
+C     TO A USER PROVIDED BUFFER. THE READING IS GOVERNED BY THE
+C     CONTENTS OF TABLE *KTABLE* SET UP BY THE USER.
+C
+C**   INTERFACE.
+C     ----------
+C
+C         *CALL MIOCWRIT(KU,KTABLE,KLENRB,PUSPACE)*
+C
+C           *KU*      -  DATASET REFERENCE SUPPLIED BY *MIOOPEN*
+C           *KTABLE*  -  TABLE DESCRIBING USER RECORDS
+C           *KLENRB*  -  TOTAL LENGTH OF  WRITE BUFFER
+C           *KTABLE(1)*- FIRST RECORD TO CONTAIN DATA
+C           *KTABLE(2)*- LAST RECORD TO CONTAIN DATA
+C           *KTABLE(3)*- OFFSET FROM BEGINNING OF FIRST RECORD WHERE
+C                        WRITING TO START
+C           *KTABLE(4)*- NUMBER OF WORDS TO BE COPIED FROM USER BUFFER
+C                        TO EACH SEGMENT
+C           *PUSPACE* -  USER BUFFER
+C
+C     METHOD.
+C     -------
+C
+C     EXTERNALS.
+C     ----------
+C
+C     MIOWRITE- WRITE RECORD
+C     MIODONE - USER FINISHED WITH RECORD
+C
+C     REFERENCE.
+C     ----------
+C                     NONE.
+C
+C     MODIFICATIONS.
+C     --------------
+C
+C
+C------------------------------------------------------------------------
+C
+#include "paramio.h"
+#include "comiodbg.h"
+#include "comiotab.h"
+C
+      DIMENSION KTABLE(4)
+      POINTER (IBUFF,BUFF(KLENRB))
+C
+      INTEGER TSKVALUE
+      CHARACTER*8 YDN
+C
+      DIMENSION PUSPACE(*)
+C
+C
+C*       1.   CHECK PARAMETERS.
+C             ----- -----------
+C
+ 100  CONTINUE
+C
+      IF(NIODN_STATUS(KU).LT.3) THEN
+         WRITE(*,9909) NIODN(KU)
+9909     FORMAT('0**** DATASET ',A8,
+     +          ' BUFFERS OR RECORDS HAVE NOT BEEN INITIALISED ****',//)
+         CALL ABORT
+      ENDIF
+C
+      LTRACE=LTR(KU)
+      IF(KU.LT.1.OR.KU.GT.NIO_TABLE_ENTRIES) THEN
+         WRITE(*,9901) KU,NIO_TABLE_ENTRIES
+9901     FORMAT('0**** DATASET REFERENCE ',I8,' IS ILLEGAL ****'/
+     +          '0**** LIMIT IS ',I8////)
+         CALL ABORT
+      ENDIF
+C
+      IMAXL=(KTABLE(2)-KTABLE(1)+1)*NIORECL(KU)-KTABLE(3)
+      IF(KTABLE(2).LT.KTABLE(1).OR.KTABLE(1).LE.0.OR.
+     1   KTABLE(3).GE.NIORECL(KU).OR.KTABLE(4).GT.IMAXL) THEN
+         WRITE(*,9902) (KTABLE(J),J=1,4)
+9902     FORMAT('0**** INCORRECT TABLE ENTRIES ****'/
+     +          '0**** KTABLE=  ',4I8////)
+         CALL ABORT
+      ENDIF
+
+C
+      IF(LTRACE) THEN
+         IT=TSKVALUE()
+         YDN=CDN(KU)
+      ENDIF
+C
+C------------------------------------------------------------------------
+C
+C*       2.   WRITE RECORDS.
+C             --------------
+C
+ 200  CONTINUE
+      IWRDSL=KTABLE(4)
+      IWRDSJ=IWRDSL
+      ITBASE=0
+      IFOFF=KTABLE(3)
+C
+      DO 250 JBLS=KTABLE(1),KTABLE(2)
+C
+C*       2.1  READ AND EXTRACT FROM ONE RECORD.
+C
+ 210  CONTINUE
+      IF(LTRACE) PRINT *,' MIOCWRIT: ',YDN,IT,' FILLING RECORD ',JBLS
+C     ILEN=NIOCOMS(KU)-(JBLS-1)*NIORECL(KU)
+C     IF(ILEN.GT.NIORECL(KU)) ILEN=NIORECL(KU)
+C
+      IB=MIOWHERE(KU,JBLS)
+      IF(IB.EQ.-999) THEN
+         IF(LIOLOCK(KU)) CALL LOCKON (NIOLOCK(KU))
+         IF(LTRACE.AND.LIOLOCK(KU)) PRINT *,
+     1              ' MIOCWRIT: ',YDN,IT,' LOCK ON '
+         IB=MIOWHERE(KU,JBLS)
+         IF(IB.EQ.-999) THEN
+            IB=MIOGETFB(KU,JBLS,.FALSE.)
+         ENDIF
+         IF(LIOLOCK(KU)) CALL LOCKOFF (NIOLOCK(KU))
+         IF(LTRACE.AND.LIOLOCK(KU)) PRINT *,
+     1                 ' MIOCWRIT: ',YDN,IT,' LOCK OFF '
+      ENDIF
+C
+      IBLSP1=JBLS+1
+      IF(IBLSP1.LE.KTABLE(2)) THEN
+         IBP1=MIOWHERE(KU,IBLSP1)
+         IF(IBP1.EQ.-999) THEN
+            IF(LIOLOCK(KU)) CALL LOCKON (NIOLOCK(KU))
+            IF(LTRACE.AND.LIOLOCK(KU)) PRINT *,
+     1              ' MIOCWRIT: ',YDN,IT,' LOCK ON '
+            IBP1=MIOWHERE(KU,IBLSP1)
+            IF(IBP1.EQ.-999) THEN
+               IBUF=ISRCHEQ(NIONUMB(KU),NIOBUFS(1,KU),1,JPBSF)
+               IF(IBUF.LE.NIONUMB(KU)) THEN
+                  IBP1=MIOGETFB(KU,IBLSP1,.FALSE.)
+               ENDIF
+            ENDIF
+            IF(LIOLOCK(KU)) CALL LOCKOFF (NIOLOCK(KU))
+            IF(LTRACE.AND.LIOLOCK(KU)) PRINT *,
+     1                 ' MIOCWRIT: ',YDN,IT,' LOCK OFF '
+         ENDIF
+      ENDIF
+C
+      ITOFF=ITBASE
+      IBUFF=NIOBUFAR(IB,KU)
+      IWRDS=MIN(IWRDSL,(NIORECL(KU)-IFOFF))
+C
+      DO 218 JSN=1,NIOCOMN(KU)
+      DO 216  J =1,IWRDS
+      BUFF(J+IFOFF)=PUSPACE(J+ITOFF)
+ 216  CONTINUE
+      ITOFF=ITOFF+IWRDSJ
+      IFOFF=IFOFF+NIOBUFST(KU)
+ 218  CONTINUE
+C
+      IFOFF=0
+      ITBASE=IWRDS+ITBASE
+      IWRDSL=IWRDSL-IWRDS
+C
+C*       2.2  SIGNAL THAT RECORD HAS BEEN USED
+C
+ 220  CONTINUE
+C
+      IUSER= MIODONE(KU,JBLS)
+      IF(IUSER.EQ.0) THEN
+         ILEN=NIOCOMSZ(KU)
+         IREM=NIOCOMSK(KU)-(JBLS-1)*ILEN
+         IF(IREM.LT.ILEN) ILEN=IREM
+         IF(LTRACE) PRINT *,' MIOCWRIT: ',YDN,IT,' WRITES RECORD '
+     +                  ,JBLS,' WITH LENGTH ',ILEN
+         CALL MIOWRITE(KU,JBLS,ILEN,0,'WAIT')
+      ENDIF
+C
+ 250  CONTINUE
+C
+C-----------------------------------------------------------------------
+C
+      RETURN
+      END

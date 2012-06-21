@@ -58,10 +58,10 @@
       USE COMBUFR  , ONLY : NMXBOT   ,NMXBST   ,NMXGIBUL ,NMXBR    ,
      &            NPBFLI   ,NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2   ,
      &            NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,NPVALS   ,
-     &            NPCVALS  ,LCONVF   ,LTOVSF   ,LSCATF   ,LSSMIF   ,
-     &            LAUXBF   ,LBIGVALU ,LSPEEDUP
+     &            NPCVALS  ,LCONVF   ,LTOVSF   ,LATOVF   ,LSCATF   ,
+     &            LSSMIF   ,LGEOSF   ,LAUXBF   ,LBIGVALU ,LSPEEDUP
       USE PARCMA   , ONLY : JPMXGICL ,JPMXICDL ,JPMXOTP  ,JPMXOCT  ,
-     &            JPMXVAR  ,JPMXTOCH
+     &            JPMXUP   ,JPMXVAR  ,JPMXTOCH
       USE YOMCMA   , ONLY : NMXGRCML ,NMXOTP   ,NMXOCT   ,NMXBEL   ,
      &            NMXHEL   ,NMXCRL   ,NMXDCL
       USE YOMSIM   , ONLY : NMXGISML ,NMXGRSML ,NMXSRL   ,NMXSRLB
@@ -161,12 +161,13 @@
 !--   Modified to be an automatic array with JPMXBR => NMXBR@combufr.h
      & ,IIBUFMEL(NMXBR          ) , IOBUFMEL(NMXBR          )
 
-     & ,ICOIN   (JPMXOTP                  )
-     & ,ICOFAIL (JPMXOTP                  )
-     & ,ICVLIN  (JPMXOTP ,JPMXVAR,JPMXSTLV)
-     & ,ICVLFAIL(JPMXOTP ,JPMXVAR,JPMXSTLV)
-     & ,ICCIN   (                 JPMXTOCH)  
-     & ,ICCFAIL (                 JPMXTOCH)
+      INTEGER
+     & ICOIN   (JPMXUP,JPMXOTP                  )
+     & ,ICOFAIL (JPMXUP,JPMXOTP                  )
+     & ,ICVLIN  (JPMXUP,JPMXOTP ,JPMXVAR,JPMXSTLV)
+     & ,ICVLFAIL(JPMXUP,JPMXOTP ,JPMXVAR,JPMXSTLV)
+     & ,ICCIN   (JPMXUP,                 JPMXTOCH)
+     & ,ICCFAIL (JPMXUP,                 JPMXTOCH)
 
 !-----------------------------------------------------------------------
 
@@ -400,11 +401,17 @@
           ITBUFMNS = 0
           ITBUFMNE = 0
 
+          IATBUFMNS= 0
+          IATBUFMNE= 0
+
           IEBUFMNS = 0
           IEBUFMNE = 0
 
           ISBUFMNS = 0
           ISBUFMNE = 0
+
+          IGBUFMNS = 0
+          IGBUFMNE = 0
 
           IABUFMNS = 0
           IABUFMNE = 0
@@ -437,7 +444,20 @@
             IBUFMEEO = ITBUFMNE
           ENDIF
 
-!*          3.1.3       SCAT. FILE
+!*          3.1.3       ATOVS FILE
+
+          IATBUFMNS= IATBUFMNS + IBUFMESO
+          IATBUFMNE= IATBUFMNE + IBUFMEEO
+          IF(LATOVF(ISLOT))      THEN
+            CALL INIIBUFF(CLRUN,'ATOV OBS',
+     &       ISLOT,
+     &       ZIGLOBUF,IIGLOBUF,IIGLBUFP ,
+     &       IIBUFMEL,INOIBUFM,IATBUFMNS,IATBUFMNE)
+            IBUFMESO = IATBUFMNE
+            IBUFMEEO = IATBUFMNE
+          ENDIF
+
+!*          3.1.4       SCAT. FILE
 
           IEBUFMNS = IEBUFMNS + IBUFMESO
           IEBUFMNE = IEBUFMNE + IBUFMEEO
@@ -450,7 +470,7 @@
             IBUFMEEO = IEBUFMNE
           ENDIF
 
-!*          3.1.4       SSMI FILE
+!*          3.1.5       SSMI FILE
 
           ISBUFMNS = ISBUFMNS + IBUFMESO
           ISBUFMNE = ISBUFMNE + IBUFMEEO
@@ -463,7 +483,20 @@
             IBUFMEEO = ISBUFMNE
           ENDIF
 
-!*          3.1.5       INPUT AUX. FILE
+!*          3.1.6       GEOS FILE
+
+          IGBUFMNS = ISBUFMNS + IBUFMESO
+          IGBUFMNE = ISBUFMNE + IBUFMEEO
+          IF(LGEOSF(ISLOT))      THEN
+            CALL INIIBUFF(CLRUN,'GEOS OBS',
+     &       ISLOT,
+     &       ZIGLOBUF,IIGLOBUF,IIGLBUFP,
+     &       IIBUFMEL,INOIBUFM,IGBUFMNS,IGBUFMNE)
+            IBUFMESO = IGBUFMNE
+            IBUFMEEO = IGBUFMNE
+          ENDIF
+
+!*          3.1.7       INPUT AUX. FILE
 
           IABUFMNS = IABUFMNS + IBUFMESO
           IABUFMNE = IABUFMNE + IBUFMEEO
@@ -476,15 +509,15 @@
             IBUFMEEO = IABUFMNE
           ENDIF
 
-!*          3.1.6       DEBUG DECODER FILE
+!*          3.1.8       DEBUG DECODER FILE
 
           CALL INIDEBDE(CLRUN,'WRITE')  
 
-!*          3.1.7       DEBUG ENCODER FILE
+!*          3.1.9       DEBUG ENCODER FILE
 
           CALL INIDEBEN(CLRUN,'WRITE')  
 
-!*          3.1.8       DEBUG DECODER FILE (FOR RANGE)
+!*          3.1.10      DEBUG DECODER FILE (FOR RANGE)
 
           CALL INIDEBRE(CLRUN,'WRITE')  
         ENDIF
@@ -631,33 +664,45 @@
             CALL FINIBUFF(CLRUN,'TOVS OBS',ISLOT)
           ENDIF
 
-!*          3.4.3       SCAT. FILE
+!*          3.4.3       ATOVS FILE
+
+          IF(LATOVF(ISLOT))               THEN
+            CALL FINIBUFF(CLRUN,'ATOV OBS',ISLOT)
+          ENDIF
+
+!*          3.4.4       SCAT. FILE
 
           IF(LSCATF(ISLOT))               THEN
             CALL FINIBUFF(CLRUN,'SCAT OBS',ISLOT)
           ENDIF
 
-!*          3.4.4       SSMI FILE
+!*          3.4.5       SSMI FILE
 
           IF(LSSMIF(ISLOT))               THEN
             CALL FINIBUFF(CLRUN,'SSMI OBS',ISLOT)
           ENDIF
 
-!*          3.4.5       AUX. FILE
+!*          3.4.6       GEOS FILE
+
+          IF(LGEOSF(ISLOT))               THEN
+            CALL FINIBUFF(CLRUN,'GEOS OBS',ISLOT)
+          ENDIF
+
+!*          3.4.7       AUX. FILE
 
           IF(LAUXBF(ISLOT))               THEN
             CALL FINIBUFF(CLRUN,'AUX1 OBS',ISLOT)
           ENDIF
 
-!*          3.4.6       DEBUG DECODER FILE
+!*          3.4.8       DEBUG DECODER FILE
 
           CALL FINDEBDE(CLRUN)  
 
-!*          3.4.7       DEBUG ENCODER FILE
+!*          3.4.9       DEBUG ENCODER FILE
 
           CALL FINDEBEN(CLRUN)  
 
-!*          3.4.8       DEBUG DECODER FILE (FOR RANGE)
+!*          3.4.10      DEBUG DECODER FILE (FOR RANGE)
 
           CALL FINDEBRE(CLRUN)  
         ENDIF

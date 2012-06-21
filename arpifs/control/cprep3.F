@@ -50,7 +50,7 @@
 !        26/07/94: F. BOUTTIER : correct wind business and cleanup.
 !        06/06/95: L. ISAKSEN :  reordering of spectral arrays
 !        95-12-22: M.Hamrud   : Change of ZREEL layout
-
+!        98-03-17: R. EL KHATIB : SPREORD
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NINIGG
@@ -165,7 +165,7 @@
 
             CALL FACILE(IREP,NINISH,CXREF(JM)
      &           ,NNIVO(JM),CFIELD(JM),ZSREFI,.TRUE.)
-            CALL SPREORD(1,ZSREFI,ZSREF)
+            CALL SPREORD(1,ZSREFI,ZSREF,.TRUE.)
 
 !                MAIN WIND TESTING
 

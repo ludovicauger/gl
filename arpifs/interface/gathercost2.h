@@ -4,7 +4,9 @@
 
 !     Purpose.
 !     --------
-!           Build up global spectral cost function arrays
+!           Build up global spectral cost function arrays.
+!           The global versions will be available on all PE's.
+!           This is done in a reproducible manner.
 
 !**   Interface.
 !     ----------
@@ -27,6 +29,7 @@
 
 !     Externals.
 !     ----------
+!        MPE_SEND, MPE_RECV  -  Communication interface
 
 !     Reference.
 !     ----------
@@ -53,8 +56,8 @@
       USE YOMTAG   , ONLY : MTAGCOST
 
       IMPLICIT LOGICAL(L)
-      REAL PFSPALT(:,:,:)
-      REAL PFSPSUR(:,:)
-      REAL PSPALTG(NFLEVG,NF3D,0:NSMAX)
-      REAL PSPSURG(NFD2D,0:NSMAX)
+      REAL,INTENT(IN)  :: PFSPALT(:,:,:)
+      REAL,INTENT(IN)  :: PFSPSUR(:,:)
+      REAL,INTENT(OUT) :: PSPALTG(NFLEVG,NF3D,0:NSMAX)
+      REAL,INTENT(OUT) :: PSPSURG(NFD2D,0:NSMAX)
       END SUBROUTINE GATHERCOST2

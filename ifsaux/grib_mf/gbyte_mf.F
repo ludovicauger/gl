@@ -1,0 +1,54 @@
+      SUBROUTINE GBYTE_MF(KSOURC,KDEST,KOFSET,KBYTSZ)
+C*****
+C*
+C*    FUNCTION: GET A SINGLE BIT FIELD FROM KSOURC INTO KDEST
+C*
+C*    INPUT   : KSOURC(1)= WORD CONTAINING START OF BIT FIELD
+C*              KDEST    = TARGET WORD
+C*              KOFSET   = OFFSET IN BITS FOR START OF THE FIELD
+C*              KBYTSZ   = LENGTH OF FIELD IN BITS
+C*
+C*    OUTPUT  : KSOURC,KOFSET,KBYTSZ UNCHANGED
+C*              KDEST CONTAINS FIELD RIGHT JUSTIFIED
+C*
+C*    AUTHOR  : M.MIQUEU   08/1981 (REWRITTEN FROM J.MARTELLET'S)
+C*
+C*****
+      INTEGER KSOURC(2)
+C
+C
+      INBPW=64
+      ISH1=KOFSET+KBYTSZ-INBPW
+C
+      IF(ISH1.LE.0) THEN
+C
+C
+C     BYTES DO NOT SPAN WORDS
+C
+C
+      ISH1=INBPW+ISH1
+C
+C
+      KDEST=AND(
+     1          SHIFT(KSOURC(1),ISH1),
+     2          SHIFT(MASK(KBYTSZ),KBYTSZ)
+     3        )
+C     BYTE SPANS WORDS
+C
+      ELSE
+C
+C
+      KDEST=OR(
+     1        SHIFT(
+     2              AND(KSOURC(1),COMPL(MASK(KOFSET)))
+     3              ,ISH1),
+     4        SHIFT(
+     5              AND(KSOURC(2),MASK(ISH1))
+     6              ,ISH1)
+     7       )
+C
+C
+C
+      ENDIF
+      RETURN
+      END

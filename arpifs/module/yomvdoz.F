@@ -1,6 +1,7 @@
       MODULE YOMVDOZ
 
       IMPLICIT NONE
+      SAVE
 
 ! --------------------------------------------------------------------
 !            L'OBJET DE CE  EST DE FOURNIR

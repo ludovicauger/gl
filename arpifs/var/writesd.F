@@ -191,7 +191,7 @@
               istc=1
               iendc=min(NPROMA,NGPTOT-jkglo+1)
               call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
-     &                     NLENANEB,NSTAANEB(ipct)+(jkglo-1)*NOANEF,
+     &                     NLENANEB,NSTAANEB(ipct),jkglo,
      &                     LIOANE,istc,iendc,NPCKFANE,NEXPBANE,zane)
               do jkg=jkglo-1+istc,jkglo-1+iendc
                 ikl = jkg-jkglo+1
@@ -209,7 +209,7 @@
                 istc    = NCIST(istrow)
                 iendc   = NCIEND(iendrow)
                 call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
-     &                       NLENANEB,NSTAANEB(ipct),LIOANE,
+     &                       NLENANEB,NSTAANEB(ipct),1,LIOANE,
      &                       istc,iendc,NPCKFANE,NEXPBANE,zane)
                 do jlat=istrow,iendrow
                   ilon=NLOEN(jlat)

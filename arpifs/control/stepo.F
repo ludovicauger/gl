@@ -1,19 +1,18 @@
       SUBROUTINE STEPO(CDCONF)
 
 
-      USE YOMDIM   , ONLY : NDGL     ,NFGPUA   ,NFLSUR   ,NSPEC2   ,
+      USE YOMDIM   , ONLY : NDGL     ,NFLSUR   ,NSPEC2   ,
      &            NSAUX    ,NFPSPA   ,NFPSPD   ,NFPSPB   ,NFPDYNB
       USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
-      USE YOMTIM   , ONLY : RSTART   ,RTIMEF
-      USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTART   ,NSTOP    ,
-     &            LCRAYPVP ,LIOGPUA  ,LARPEGEF ,LFPOS    ,LOPDIS   ,
-     &            LCANARI  ,LOBS     ,LOBSC1   ,LOBSREF  ,LOBSIO   ,
-     &            LIOSUA   ,LALLOPR
+      USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+      USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LALLOPR  ,
+     &            LCRAYPVP ,LFPOS    ,LOPDIS   ,LCANARI  ,LOBS     ,
+     &            LOBSC1   ,LOBSREF  ,LOBSIO   ,LMESSP
+      USE YOMCT0B  , ONLY : LECMWF
       USE YOMCT3   , ONLY : NSTEP
       USE YOMMUL   , ONLY : M
       USE YOMLDDH  , ONLY : LSDDH    ,LHDVRF   ,LHDOUFG  ,LHDOUFZ  ,
      &            LHDOUFD  ,LHDOUP
-      USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU  ,NIOSUA
       USE YOMECTAB , ONLY : NTSLPT   ,NTSLOTNO
       USE YOMCUN   , ONLY : CMAFILES
       USE YOMSP    , ONLY : SPA3     ,SPAUX
@@ -23,8 +22,6 @@
       USE YOMAFPB  , ONLY : NLENAFPBL,AFPBUF
       USE YOMFPSP  , ONLY : SPAFP    ,SPBFP    ,SPDFP
       USE YOMAUXB  , ONLY : NLENAUXB ,GAUXBUF
-      USE YOMGPUAB , ONLY : NLENGUB  ,GPUABUF  ,NSTAGUB
-      USE YOMGPSK  , ONLY : GPSUABUF
       USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
       USE YOMMPAUX , ONLY : TIMARI
       USE YOMTEND  , ONLY : NTNDPNT
@@ -75,7 +72,7 @@
 !                   SCAN2H   - interface for IO scan 2
 !                   SUALSPA  - allocate spectral array
 !                   WRSPEC   - write out spectral arrays
-!                   RDSPEC   - read in spectral arrays
+!                   USER_CLOCK-timing
 
 !        Called by CNT4 and:
 !                   CACUMTND.
@@ -120,12 +117,17 @@
 !        M. Fisher    : 96-05-10 use OBSV config 'AD' if L131TL=.T.
 !        D. Giard     : 96-05-29 CDCONF(4)='X'
 !        K. YESSAD    : 97-03    parallelisation of FULL-POS.
+!        D. Dent      : 97-10    USER_CLOCK
 !        R. El Khatib : 97-11-27 Full-POS cleanups.
+!        R. El Khatib : 98-01-29 subroutine PRESPFPOS ; cleanup fpos in-line
 !     ------------------------------------------------------------------
 #endif
 
       IMPLICIT LOGICAL(L)
 
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
       CHARACTER*9 CDCONF
 
@@ -139,42 +141,37 @@
 !   8 : configuration of LTDIR      direct Legendre transform
 !   9 : configuration of SPC        spectral space computations
 
-      CHARACTER*2 CLOBJOB
       INTEGER GETHWM
-      INTEGER ITBLEN  (NDGL+1), IFLDPTU(NFGPUA)
       LOGICAL    :: LLRESP=.FALSE.
-      LOGICAL    :: LLFSCAN=.TRUE.
-
 !      -----------------------------------------------------------
 
 !*       0.    VARIOUS INITIALIZATION
 !              ----------------------
 
-      IF (NCONF/100.EQ.1) LLRESP=.FALSE.
-      IF (LFPART2) THEN
-        LLRESP=.FALSE.
-        LLFSCAN=.TRUE.
-      ENDIF
-      ZCT=SECOND()-RSTART
-      ZWT=TIMEF()/1000. -RTIMEF
+      CALL USER_CLOCK(PELAPSED_TIME=ZWT,PTOTAL_CP=ZCT,
+     +                PVECTOR_CP=ZVT)
+      ZCT=ZCT-RSTART
+      ZVT=ZVT-RVSTART
+      ZWT=ZWT-RTIMEF
       RSTART=RSTART+ZCT
+      RVSTART=RVSTART+ZVT
       RTIMEF=RTIMEF+ZWT
       IF(NCONF/100.NE.3)THEN
         ZJUM=10.**(INT(LOG10(REAL(MAX(NSTOP-NSTART,1))))+1)
         IJUM=NINT(MAX(ZJUM/100.,1.))
         IF(NSTEP-NSTART.LE.10.OR.MOD(NSTEP,IJUM).EQ.0.OR.NCONF.EQ.1)THEN
           IF(LCRAYPVP) THEN
-            WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPO   '',A9,3F8.3)')
-     &       NSTEP,CDCONF,ZCT,ZWT,ZCT/ZWT
+            WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPO   '',A9,4F8.3)')
+     &       NSTEP,CDCONF,ZVT,ZCT,ZWT,ZCT/ZWT
           ELSE
-            WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPO   '',A9,3F8.3,I12)')
-     &       NSTEP,CDCONF,ZCT,ZWT,ZCT/ZWT,GETHWM()
+            WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPO   '',A9,4F8.3,I12)')
+     &       NSTEP,CDCONF,ZVT,ZCT,ZWT,ZCT/ZWT,GETHWM()
           ENDIF
         ENDIF
       ENDIF
 
       IF (LOPDIS) THEN
-        CALL OPDIS(CDCONF,'STEPO   ',ZCT,ZWT,RSTART,RTIMEF)
+        CALL OPDIS(CDCONF,'STEPO   ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
       ENDIF
 
       LLVPP=(CDCONF(5:5).EQ.'B').OR.(CDCONF(5:5).EQ.'H')
@@ -192,9 +189,10 @@
 !              ----------------------------------
 
       IF(CDCONF(1:1).NE.'0')THEN
-        TIMARI(9)=TIMARI(9)-USER_CLOCK()
+        CALL USER_CLOCK(PELAPSED_TIME=ZWT)
         CALL IOPACK(CDCONF(1:1))
-        TIMARI(9)=TIMARI(9)+USER_CLOCK()
+        CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZWT)
+        TIMARI(9)=TIMARI(9)+ZWT
       ENDIF
 
       IF (ALLOCATED(SPAUX)) THEN
@@ -211,39 +209,8 @@
       ENDIF
 
 !     Prepare for post-processing
-      IF (LFPOS.OR.LLVPP) THEN 
-!       Read model spectral arrays ?  
-        IF (CDCONF(2:2).EQ.'A'.AND.LLRESP) THEN
-          IF(.NOT.ALLOCATED(SPA3)) THEN
-            CALL SUALSPA
-          ENDIF
-          CALL RDSPEC(LFPOS)
-        ENDIF
-        IF (CDCONF(2:2).NE.'0'.AND.LLVPP) THEN
-!         Save model spectral arrays
-          IF(LLFSCAN) THEN
-            CALL WRSPEC
-            LLRESP=.TRUE.
-          ENDIF
-!         Pack spectral arrays if in-line vertical post-processing
-          IF (NSTOP.GT.0) THEN
-            IF (LARPEGEF) THEN
-              CALL PKSPECA
-            ELSE
-!             CALL PKSPECG
-            ENDIF
-          ENDIF
-!         Reset LLFSCAN for next call
-          LLFSCAN=.FALSE.
-        ELSEIF (CDCONF(2:2).EQ.'0'.AND..NOT.LLHFP) THEN
-!         Lagged vertical pp =>Reset LLFSCAN/LLRESP for next call
-          LLRESP=.TRUE.
-          LLFSCAN=.TRUE.
-        ELSEIF (.NOT.LLHFP) THEN
-!         Reset LLFSCAN/LLRESP for next call
-          LLRESP=.FALSE.
-          LLFSCAN=.TRUE.
-        ENDIF
+      IF (LFPOS.OR.LLVPP.OR.LLRESP) THEN
+        CALL PRESPFPOS(CDCONF(2:2),LLVPP,LLHFP,LLRESP)
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -261,9 +228,10 @@
       ENDIF
 
       IF(CDCONF(2:2).NE.'0') THEN
-        TIMARI(2)=TIMARI(2)-USER_CLOCK()
+        CALL USER_CLOCK(PELAPSED_TIME=ZWT)
         CALL LTINVH(CDCONF(2:2))
-        TIMARI(2)=TIMARI(2)+USER_CLOCK()
+        CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZWT)
+        TIMARI(2)=TIMARI(2)+ZWT
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -273,7 +241,8 @@
 
       IF(CDCONF(3:7).NE.'00000') THEN
 
-        TIMARI(3)=TIMARI(3)-USER_CLOCK()
+        CALL USER_CLOCK(PELAPSED_TIME=ZWT)
+        TIMARI(3)=TIMARI(3)-ZWT
         NTNDPNT=0
 
         IF(ALLOCATED(SPBFP)) THEN
@@ -304,26 +273,6 @@
               ALLOCATE(GDFPBUF(NLENDFPBL))
               IF (LALLOPR) WRITE(NULOUT,9990) 'GDFPBUF  ',
      &           SIZE(GDFPBUF),SHAPE(GDFPBUF)
-            ENDIF
-          ENDIF
-          IF (NFGPUA.GT.0.AND.NSTOP.GT.0.AND..NOT.LFPART2.AND.
-     &          .NOT.LIOSUA.AND..NOT.ALLOCATED(GPSUABUF) ) THEN
-            ALLOCATE(GPSUABUF(NLENGUB))
-            IF(LALLOPR) WRITE(NULOUT,9990)
-     &           'GPSUABUF ',SIZE(GPSUABUF ),SHAPE(GPSUABUF )
-            CALL CPGRIDF(NIOSUA,NIOGPUA,NFGPUA,GPUABUF,GPSUABUF,
-     &       NLENGUB,NSTAGUB,LIOGPUA,LIOSUA,NPCKFGU,
-     &       NEXPBGU)
-            DO JF=1,NFGPUA
-              IFLDPTU(JF)=JF
-            ENDDO
-            IF (LARPEGEF) THEN
-              CALL PKGRIDA(NFGPUA,NIOGPUA,IDUM,IDUM,LIOGPUA,GPUABUF,
-     &             NLENGUB,NSTAGUB,IFLDPTU,NPCKFGU,NEXPBGU)
-            ELSE
-!             CALL PKGRIDG(NFGPUA,NIOGPUA,IDUM,IDUM,LIOGPUA,
-!     &                    GPUABUF,
-!     &                    NLENGUB,NSTAGUB,IFLDPTU,NPCKFGU,NEXPBGU)
             ENDIF
           ENDIF
         ENDIF
@@ -357,20 +306,8 @@
             IF (LALLOPR) WRITE(NULOUT,9991) 'AFPBUF  '
           ENDIF
         ENDIF
-        IF (LLVPP) THEN
-          IF (NFGPUA.GT.0.AND.NSTOP.GT.0.AND..NOT.LFPART2.AND.
-     &      .NOT.LIOSUA.AND.ALLOCATED(GPSUABUF) ) THEN
-            CALL CPGRIDF(NIOGPUA,NIOSUA,NFGPUA,GPSUABUF,GPUABUF,
-     &                   NLENGUB,NSTAGUB,LIOSUA,LIOGPUA,NPCKFGU,
-     &                   NEXPBGU)
-            IF(ALLOCATED(GPSUABUF)) THEN
-              DEALLOCATE(GPSUABUF)
-              IF (LALLOPR) WRITE(NULOUT,9991) 'GPSUABUF  '
-            ENDIF
-          ENDIF
-        ENDIF
-
-        TIMARI(3)=TIMARI(3)+USER_CLOCK()
+        CALL USER_CLOCK(PELAPSED_TIME=ZWT)
+        TIMARI(3)=TIMARI(3)+ZWT
 
       ENDIF
 
@@ -380,10 +317,14 @@
 !              --------------
 
       IF(LOBS.AND.(CDCONF(6:6).EQ.'C'.OR.CDCONF(6:6).EQ.'V')
-     &       .AND..NOT.(LOBSREF.AND.L131TL.AND.LOBSTL)) THEN
+     &       .AND..NOT.(LOBSREF.AND.L131TL.AND.LOBSTL)
+     &       .AND..NOT.(LMESSP.AND.LOBSC1.OR.(
+     &        (NCONF.EQ.131).AND.(LOBSREF)))) THEN
 
 !       Decide on whether to do direct and/or adjoint Jo computations
-        IF (LOBSC1.OR.LCANARI.OR.((NCONF.EQ.131).AND.(LOBSREF))) THEN
+        IF (LCANARI) THEN
+          CALL OBSV('DI')
+        ELSEIF (LOBSC1.OR.((NCONF.EQ.131).AND.(LOBSREF))) THEN
           CALL OBSV('DI')
         ELSEIF ((NCONF.EQ.101).OR.(NCONF.EQ.151)) THEN
           CALL OBSV('DA')
@@ -425,7 +366,7 @@
         IF (NCONF.EQ.1.AND.CDCONF(4:4).NE.'E'.AND.CDCONF(4:4).NE.'M'
      &       .AND.CDCONF(4:4).NE.'X')
      &    THEN
-          TIMARI(8)=TIMARI(8)-USER_CLOCK()
+          CALL USER_CLOCK(PELAPSED_TIME=ZWT)
           CALL ZODIA
           IF (LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP) THEN
             CALL POSDDH
@@ -433,7 +374,8 @@
           IF ( LSDDH .AND. LHDVRF ) THEN
             CALL CPCUVDH
           ENDIF
-          TIMARI(8)=TIMARI(8)+USER_CLOCK()
+          CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZWT)
+          TIMARI(8)=TIMARI(8)+ZWT
         ENDIF
 
       ENDIF
@@ -468,9 +410,10 @@
           ENDIF
         ENDIF
 
-        TIMARI(4)=TIMARI(4)-USER_CLOCK()
+        CALL USER_CLOCK(PELAPSED_TIME=ZWT)
         CALL LTDIRH(CDCONF(8:8))
-        TIMARI(4)=TIMARI(4)+USER_CLOCK()
+        CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZWT)
+        TIMARI(4)=TIMARI(4)+ZWT
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -492,9 +435,10 @@
           ENDIF
         ENDIF
 
-        TIMARI(5) = TIMARI(5) - USER_CLOCK()
+        CALL USER_CLOCK(PELAPSED_TIME=ZWT)
         CALL SPCH(CDCONF(9:9))
-        TIMARI(5) = TIMARI(5) + USER_CLOCK()
+        CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZWT)
+        TIMARI(5) = TIMARI(5) + ZWT
 
         IF (ALLOCATED(SPDFP).AND.CFPFMT.NE.'MODEL') THEN
           DEALLOCATE (SPDFP)

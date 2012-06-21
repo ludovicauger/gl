@@ -3,6 +3,7 @@
       USE QAPASS
 
       IMPLICIT NONE
+      SAVE
 
 !***  ------------------------------------------------------------------
 !**** CD QAREF : PROFILS DE REFERENCE DES PARAMETRES DU MODELE STATISTIQUE

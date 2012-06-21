@@ -31,7 +31,6 @@
 !   Externals.   SIM4D
 !   ----------   F02AMF (NAG)
 !                X02AJF (NAG)
-!                PREPPCM
 !                PRECOND
 !                WREVECS
 !                XFORMEV
@@ -53,11 +52,13 @@
 !       M. Fisher:    96/05/16   Orthogonalize every iteration
 !       M. Fisher:    96/08/01   Optionally keep vectors in memory
 !       E. Andersson  96/08/01   Pre-calculated SQRT(SCALP)
+!       M. Fisher:    97/08/05   Change orthogonalization and f90ize
+!       M. Fisher:    97/11/26   USE YOM_DISTRIBUTED_VECTORS
 
 !-----------------------------------------------------------------------
 
 
-      USE YOMCVA   , ONLY : SCALP    ,SCALPSQRT
+      USE YOMCVA   , ONLY : SCALPSQRT_DV
       USE YOMIOS   , ONLY : NWKCGL   ,NEVCGL   ,NPCCGL   ,NBLCGL   ,
      &            NNBCGL
       USE YOMVAR   , ONLY : NPCVECS  ,EVBCGL   ,LMPCGL   ,LIOPCCGL ,
@@ -65,54 +66,51 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,VCGLWK   ,VCGLEV   ,
      &            RCGLEV
+      USE YOM_DISTRIBUTED_VECTORS
 
       implicit logical (l)
 
-      real px(kdprob),zd(kdprob),zg(kdprob),pgrad(kdprob),
-     &     zw(kdprob)
+      type (distributed_vector)  px,pgrad
       real zbeta(kmaxit+1),zdelta(kmaxit),zv(kmaxit,kmaxit),
      &     zbnds(kmaxit),zwork(kmaxit+1,2),ztheta(kmaxit),
      &     zq(NBLCGL,NNBCGL),zy(NBLCGL,NNBCGL)
       double precision dla,dlb
 
+      type (distributed_vector) zg,zd,zx0,zgrad0,zw
 
       write (NULOUT,*) 'Conjugate Gradient / Lanczos Solver'
 
-!--- prepare preconditioning matrix
+!--- allocate distributed storage
 
-      if (LMPCGL) call preppcm(kdprob)
+      call allocate_vector (zg    ,kdprob)
+      call allocate_vector (zd    ,kdprob)
+      call allocate_vector (zx0   ,kdprob)
+      call allocate_vector (zgrad0,kdprob)
+      call allocate_vector (zw   ,kdprob)
+
+      istart = pgrad%local_start
+      iend   = pgrad%local_end
+
 
 !--- assign IO buffers, etc.
 
-      if (LIOWKCGL) then
-        call MIOSREC (NWKCGL,-1,-1,1,0,0)
-        call MIOBUFR (NWKCGL,NNBCGL,zq,zq,NBLCGL)
-      else
-        ALLOCATE (VCGLWK(kdprob,kmaxit+1))
-        WRITE(NULOUT,9990) 'VCGLWK   ',SIZE(VCGLWK),SHAPE(VCGLWK) 
-      endif
+      ALLOCATE (VCGLWK(kmaxit+1))
+      DO i=1,kmaxit+1
+        CALL ALLOCATE_VECTOR (VCGLWK(i),kdprob)
+      ENDDO
 
-      if (LIOEVCGL) then
-        call MIOSREC (NEVCGL,-1,0,0,0,0)
-        call MIOBUFR (NEVCGL,NNBCGL,zy,zy,NBLCGL)
-      endif
 
 !--- 'zeps' is relative machine precision, 'zeta' is an upper bound on
-!--- the relative error of the gradient, 'ztlim' is the maximum absolute
-!--- value to which the inner product between a Lanczos vector and a
-!--- converged eigenvector is allowed to grow before orthogonalization.
+!--- the relative error of the gradient.
 
       zeps  = X02AJF()
       zeta  = 1e-4
-      ztlim = 1e-4
 
       zreqrd = preduc
 
 !--- change of variable to account for scalar product and preconditioning
 
-      do ji=1,kdprob
-        px(ji) = px(ji)*scalpsqrt(ji)
-      ENDDO
+      px%local(:) = px%local(:) * scalpsqrt_dv%local(:)
 
       if (LMPCGL) call precond (kdprob,px,+2)
 
@@ -121,127 +119,62 @@
 !---  J''b = 2I, whereas CONGRAD defines J to be half of this value,
 !---- so that J''b = I.)
 
-      do ji=1,kdprob
-        pgrad(ji) = 0.5*pgrad(ji)*scalpsqrt(ji)
-      ENDDO
+      pgrad%local(:) = 0.5 * pgrad%local(:) * scalpsqrt_dv%local(:)
 
       if (LMPCGL) call precond (kdprob,pgrad,-2)
 
+!--- save initial control vector and gradient
+
+      zgrad0%local(:) = pgrad%local(:)
+      zx0%local(:)    = px%local(:)
+
 !--- initial steepest descent and search directions
 
-      do ji=1,kdprob
-        zg(ji) = -pgrad(ji)
-        zd(ji) = -pgrad(ji)
-      ENDDO
+      zg%local(:) = -pgrad%local(:)
+      zd%local(:) = -pgrad%local(:)
 
 !--- initial gradient norm and normalisation for first Lanczos vector
 
-      dla = 0d0
-      do ji=1,kdprob
-        dla = dla + pgrad(ji)*pgrad(ji)
-      ENDDO
-      zgnorm = sqrt(dla)
+      zgnorm = SQRT( DOT_PRODUCT (pgrad,pgrad))
       zck    = 1./zgnorm
 
 !--- save first Lanczos vector
 
-      if (LIOWKCGL) then
-        iqbuf = MIOGETFB (NWKCGL,1)
-      else
-        iqbuf = 1
-      endif
+      iqbuf = 1
 
-      do ji=1,kdprob
-        zq(ji,iqbuf) = zck*zg(ji)
-      ENDDO
-
-      if (LIOWKCGL) then
-        iwbuf = 0
-        ilenb = kdprob
-        call MIOWRITE (NWKCGL,1,ilenb,iwbuf,'WAIT')
-        icount = MIODONE (NWKCGL,1)
-      else
-        VCGLWK(:,1) = zq(1:kdprob,iqbuf)
-      endif
-
+      VCGLWK(1)%local(:) = zck * zg%local(:)
 
 !--- conjugate-gradient iteration starts here
 
       ingood = 0
       iter   = 1
-      zolddx = 1.
+      zalpha = zck
  2100 continue
 
-!--- evaluate trial step length
+!--- evaluate the Hessian applied to zd
 
-      dla = 0d0
-      do ji=1,kdprob
-        dla = dla + zd(ji)*zd(ji)
-      ENDDO
-
-      ztrial = zolddx/sqrt(dla)
-      write (NULOUT,*) 'congrad: trial step = ',ztrial
-
-!--- evaluate gradient at the trial point
-
-      do ji=1,kdprob
-        px(ji) = px(ji) + ztrial*zd(ji)
-        zw(ji) = px(ji)
-      ENDDO
+      dla = SQRT(DOT_PRODUCT(zd,zd))
+      zw%local(:) = zx0%local(:) + zd%local(:)/dla
 
       if (LMPCGL) call precond (kdprob,zw,-2)
 
-      do ji=1,kdprob
-        if (scalp(ji).eq.0.) then
-          zw(ji) = 0.
-        else
-          zw(ji) = zw(ji)/scalpsqrt(ji)
-        endif
-      ENDDO
+      WHERE (scalpsqrt_dv%local(:).ne.0.)
+        zw%local(:) = zw%local(:)/scalpsqrt_dv%local(:)
+      ELSEWHERE
+        zw%local(:) = 0.
+      ENDWHERE
 
       indic = 4
       call sim4d (indic,kdprob,zw,zdummy,pgrad,iter)
-
-      do ji=1,kdprob
-        pgrad(ji) = 0.5*pgrad(ji)*scalpsqrt(ji)
-      ENDDO
+      pgrad%local(:)= 0.5 * pgrad%local(:) * scalpsqrt_dv%local(:)
 
       if (LMPCGL) call precond (kdprob,pgrad,-2)
 
-!--- orthogonalize against converged eigenvectors
-
-
-      do jm=1,ingood
-        if (LIOEVCGL) then
-          iybuf = 0
-          ilenb = 0
-          call MIOREAD (NEVCGL,jm+2,ilenb,iybuf,'WAIT')
-        else
-          iybuf = 1
-          zy(1:kdprob,iybuf) = VCGLEV(:,jm)
-        endif
-
-        dla = 0d0
-        do ji=1,kdprob
-          dla = dla + zy(ji,iybuf)*pgrad(ji)
-        ENDDO
-
-        do ji=1,kdprob
-          pgrad(ji) = pgrad(ji) - dla*zy(ji,iybuf)
-        ENDDO
-
-        if (LIOEVCGL) icount = MIODONE (NEVCGL,jm+2)
-      ENDDO
+      pgrad%local(:) = dla*(pgrad%local(:) - zgrad0%local(:))
 
 !--- calculate zalpha (optimal step length) and zgamma
 
-
-      dla = 0d0
-      dlb = 0d0
-      do ji=1,kdprob
-        dla = dla - zd(ji)*zg(ji)
-        dlb = dlb + zd(ji)*pgrad(ji)
-      ENDDO
+      dlb =  DOT_PRODUCT (zd,pgrad)
 
       if (iter.ne.1) then
         ztemp = zgamma/zalpha
@@ -249,81 +182,59 @@
         ztemp = 0.
       endif
 
-      zalpha = dla*ztrial/(dla-dlb)
+      zalpha = 1./(dlb*zck*zck)
       zdelta(iter) = ztemp + 1./zalpha
       write (NULOUT,*) 'congrad: optimal step = ',zalpha
 
-!--- if the step length is not positive then restore px and pgrad to
-!--- their values at the start of the iteration and then terminate
+!--- if the step length is not positive then terminate
 
       if (zalpha.le.0.) then
-        do ji=1,kdprob
-          px(ji)    = px(ji) - ztrial*zd(ji)
-          pgrad(ji) = -zg(ji)
-        enddo
-
         iter = iter-1
         write (NULOUT,*) 'congrad stopping: non-positive step size'
-        goto 700
+        goto 2200
       endif
 
 !--- update px and the gradient
 
-      do ji=1,kdprob
-        px(ji) = px(ji) + (zalpha-ztrial)*zd(ji)
-        pgrad(ji) = -zg(ji) + (zalpha/ztrial)*(pgrad(ji)+zg(ji))
-      ENDDO
+      px%local(:)    =  px%local(:) + zalpha*zd%local(:)
+      pgrad%local(:) = -zg%local(:) + zalpha*pgrad%local(:)
 
-!--- calculate trial step length for next iteration
+!--- orthogonalize gradient against previous gradients or against
+!--- converged eigenvectors (the former is more efficient if the
+!--- vectors are in memory, the latter if they are on an IO device)
 
-      dla = 0d0
-      do ji=1,kdprob
-        dla = dla + zd(ji)*zd(ji)
-      ENDDO
-      zolddx = zalpha*sqrt(dla)
+      do jm=iter,1,-1
+        dla = DOT_PRODUCT(pgrad,VCGLWK(jm))
+        pgrad%local(:) = pgrad%local(:) - dla*VCGLWK(jm)%local(:)
+      enddo
 
 !--- calculate reduction on gradient norm
 
-      dla = 0d0
-      do ji=1,kdprob
-        dla = dla + pgrad(ji)*pgrad(ji)
-      ENDDO
-      preduc = sqrt(dla)/zgnorm
+      preduc = SQRT( DOT_PRODUCT(pgrad,pgrad))/zgnorm
 
 !--- calculate zgamma, etc. for the next iteration
 
-      dla = 0d0
-      dlb = 0d0
-      do ji=1,kdprob
-        dla = dla + pgrad(ji)*pgrad(ji)
-        dlb = dlb + zg(ji)*zg(ji)
-      ENDDO
+      dla = DOT_PRODUCT (pgrad,pgrad)
+      dlb = DOT_PRODUCT (zg,zg)
 
       zgamma = dla/dlb
-      zckp1 = zck/sqrt(zgamma)
+      zckp1 = 1./sqrt(dla)
       zbeta(iter+1) = -zck/(zckp1*zalpha)
 
 !--- choose new direction
 
-      do ji=1,kdprob
-        zg(ji) = -pgrad(ji)
-        zd(ji) = zgamma*zd(ji) - pgrad(ji)
-      ENDDO
-
+      zd%local(:) =  zgamma*zd%local(:) -pgrad%local(:)
+      zg%local(:) = -pgrad%local(:)
 
 !--- determine eigenvalues and eigenvectors of the tri-diagonal problem
 
+      zv(1:iter,1:iter) = 0.
       do jj=1,iter
-        do ji=1,iter
-          zv(ji,jj) = 0.
-        ENDDO
         zv(jj,jj) = 1.
-      ENDDO
+      enddo
 
-      do jj=1,iter
-        zwork(jj  ,1) = zdelta(jj)
-        zwork(jj+1,2) = zbeta(jj+1)
-      ENDDO
+      zwork(1:iter  ,1) = zdelta(1:iter)
+      zwork(2:iter+1,2) = zbeta(2:iter+1)
 
 !---  Note: F02AMF is scheduled for withdrawal from the NAG library at
 !---  Mark 18. It is superseded at mark 16 by the LAPACK routine,
@@ -343,73 +254,60 @@
       write (NULOUT,*) 'congrad: ritz values are: ',
      &                 (zwork(jj,1),jj=1,iter)
 
-      if (ingood.gt.0) then
-        if (zwork(iter,1).gt.1.01*ztheta(1)) then
-          iter = iter-1
-          write (NULOUT,*) 'congrad stopping: ritz values exploding'
-          GOTO 700
-        endif
-      endif
-
-
 !--- estimate error bounds
 
       zbndlm = zeta*zwork(iter,1)
 
-      do jj=1,iter
-        zbnds(jj) = abs(zbeta(iter+1)*zv(iter,jj))
-      ENDDO
+      zbnds(1:iter) = abs(zbeta(iter+1)*zv(iter,1:iter))
       write (NULOUT,*) 'congrad: error bounds are: ',
      &                 (zbnds(jj),jj=1,iter)
+
+!--- Check for exploding Ritz values
+
+      if (ingood.gt.0) then
+        if (zwork(itheta1,1).gt.1.01*ztheta1) then
+          iter = iter-1
+          write (NULOUT,*) 'congrad stopping: ritz values exploding'
+          GOTO 2200
+        endif
+      endif
 
 !--- Count the converged eigenvectors
 
       ing = 0
       do jm=1,iter
         if (zbnds(jm).le.zbndlm) ing = ing+1
-      ENDDO
+      enddo
 
 !--- Deal with newly converged eigenvector and recompute eigenvectors
 
-      if (ing.gt.ingood)
-     &   call wrevecs (kdprob,iter,kmaxit,zwork(1,1),
-     &                 zbnds,zbndlm,zv,zy,zq,ingood,ztheta)
+      ingood = ing
 
-      if (ingood.gt.0) write (NULOUT,*) 'converged eigenvalues are: ',
-     &                                  (ztheta(jj),jj=1,ingood)
+!--- save leading converged eigenvalue for explosion test
+
+      if (ingood.gt.0) then
+        do jm=iter,1,-1
+          if (zbnds(jm).le.zbndlm) then
+            ztheta1 = zwork(jm,1)
+            itheta1 = jm
+            exit
+          endif
+        enddo
+      endif
 
 !--- Calculate the new Lanczos vector
 
-      if (LIOWKCGL) then
-        call MIOBUFR (NWKCGL,NNBCGL,zq,zq,NBLCGL)
-        ibuf = MIOGETFB (NWKCGL,iter+1)
-      else
-        ibuf = 1
-      endif
+      ibuf = 1
 
-      do ji=1,kdprob
-        zq(ji,ibuf) = zckp1*zg(ji)
-      ENDDO
 
 !--- Save the Lanczos vector
 
-      if (LIOWKCGL) then
-        call MIOSREC (NWKCGL,-1,-1,iter+1,0,0)
-
-        iwbuf = 0
-        ilenb = kdprob
-        call MIOWRITE (NWKCGL,iter+1,ilenb,iwbuf,'WAIT')
-        icount = MIODONE (NWKCGL,iter+1)
-      else
-        VCGLWK(:,iter+1) = zq(1:kdprob,ibuf)
-      endif
+      VCGLWK(iter+1)%local(:) = zckp1 * zg%local(:)
 
 !--- another iteration?
 
       write (NULOUT,*) 'congrad: End of iteration: ',iter
       write (NULOUT,*) 'Reduction in norm of gradient is: ',preduc
-      write (NULOUT,*) ingood,
-     &                 ' eigenpairs have converged to machine accuracy.'
       write (NULOUT,'(/)')
 
       if (iter.lt.kmaxit .and. preduc.gt.zreqrd) then
@@ -418,7 +316,7 @@
         goto 2100
       endif
 
-  700 CONTINUE
+ 2200 CONTINUE
 
 !--- end of conjugate gradient / Lanczos iteration
 
@@ -435,20 +333,12 @@
         write (NULOUT,*)
      &   '   *** Failed to achieve required reduction in gradient ***'
       endif
-      write (NULOUT,*) '   Number of fully converged eigenpairs: ',
-     &                 ingood
-      write (NULOUT,*) '   Converged eigenvalues: ',
-     &                 (ztheta(j),j=1,ingood)
 
 !--- Calculate sufficiently converged eigenvectors of the
 !--- preconditioned Hessian
 
-
       zbndlm = EVBCGL
-
-      do ji=1,iter
-        zbnds(ji) = zbnds(ji)/zwork(ji,1)
-      ENDDO
+      zbnds(1:iter) = zbnds(1:iter)/zwork(1:iter,1)
 
       call wrevecs (kdprob,iter,kmaxit,zwork(1,1),zbnds,zbndlm,zv,zy,zq,
      &              ingood,ztheta)
@@ -461,63 +351,59 @@
       write (NULOUT,*)
      &  'number of eigenpairs converged to requested accuracy=',ingood
 
-
 !--- Determine eigenpairs of the un-preconditioned Hessian in 'chi'
 !--- space, transform to model variable space and write out.
 
       intot = NPCVECS + ingood
 
-      if (intot.gt.0) then
-        call xformev (kdprob,intot,zy,zq,px,pgrad)
-      endif
+      if (intot.gt.0) call xformev (kdprob,intot,zy,zq)
 
 !--- transform control variable and gradient back to space with scalar
 !--- product SCAAS
 
-      if (LMPCGL) call precond (kdprob,px,-2)
-
-      do ji=1,kdprob
-        if (scalp(ji).eq.0.) then
-          px(ji) = 0.
-        else
-          px(ji) = px(ji)/scalpsqrt(ji)
-        endif
-      enddo
-
-      if (LMPCGL) call precond (kdprob,pgrad,+2)
-
-      do ji=1,kdprob
-        if (scalp(ji).eq.0.) then
-          pgrad(ji) = 0.
-        else
-          pgrad(ji) = pgrad(ji)*2./scalpsqrt(ji)
-        endif
-      enddo
-
-!--- close files
-
-      if (LIOWKCGL) then
-        call MIOCLOSE (NWKCGL,'SCRATCH')
-      else
-        DEALLOCATE (VCGLWK)
+      if (LMPCGL) then
+        call precond (kdprob,px,-2)
+        call precond (kdprob,pgrad,+2)
       endif
+
+
+      WHERE (scalpsqrt_dv%local(:).ne.0.)
+        pgrad%local(:) = pgrad%local(:)*2./scalpsqrt_dv%local(:)
+        px%local(:)    = px%local(:)      /scalpsqrt_dv%local(:)
+      ELSEWHERE
+        pgrad%local(:) = 0.
+        px%local(:)    = 0.
+      ENDWHERE
+
+
+!--- close files, etc.
+
+      call deallocate_vector (zg)
+      call deallocate_vector (zd)
+      call deallocate_vector (zx0)
+      call deallocate_vector (zgrad0)
+      call deallocate_vector (zw)
+
+      DO i=1,SIZE(VCGLWK)
+        call DEALLOCATE_VECTOR (VCGLWK(i))
+      ENDDO
+      DEALLOCATE (VCGLWK)
 
       if (LMPCGL) then
-        if (LIOPCCGL) then
-          call MIOCLOSE (NPCCGL,'SCRATCH')
-        else
-          DEALLOCATE (VCGLPC)
-          DEALLOCATE (RCGLPC)
-        endif
+        DO i=1,SIZE(VCGLPC)
+          call DEALLOCATE_VECTOR (VCGLPC(i))
+        ENDDO
+        DEALLOCATE (VCGLPC)
+        DEALLOCATE (RCGLPC)
       endif
 
-      if (LIOEVCGL) then
-        call MIOCLOSE (NEVCGL,'KEEP')
-      else
-        if (ALLOCATED(VCGLEV)) DEALLOCATE (VCGLEV)
-        if (ALLOCATED(RCGLEV)) DEALLOCATE (RCGLEV)
+      if (ALLOCATED(VCGLEV)) then
+        DO i=1,SIZE(VCGLEV)
+          call DEALLOCATE_VECTOR (VCGLEV(i))
+        ENDDO
+        DEALLOCATE (VCGLEV)
       endif
+      if (ALLOCATED(RCGLEV)) DEALLOCATE (RCGLEV)
 
- 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
       return
       end

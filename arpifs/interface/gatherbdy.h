@@ -46,7 +46,9 @@
      &            NFRSTLAT ,NLSTLAT
       USE YOMMPI   , ONLY : MREALT
       USE YOMTAG   , ONLY : MTAGBDY
-      USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NGPTOT   ,NGPTOTMX
+      USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NGPTOT   ,NGPTOTMX   ,
+     &            NGPTOTG
+      USE YOMLUN   , ONLY : NULERR
 
       IMPLICIT LOGICAL(L)
       REAL ,INTENT(IN)  :: PRBDY(:)

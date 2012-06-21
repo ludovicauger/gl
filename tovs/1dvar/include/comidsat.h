@@ -1,0 +1,14 @@
+! COMMON BLOCK COMIDSAT
+
+! Brett Harris (Jun  97)
+! Rose Munro   (July 97) Changed to include satellite series as well as id
+
+      INTEGER :: NSERIES                                     ! COMIDSAT
+      INTEGER :: NSATID(JPTSERIES_USED)
+      INTEGER :: NSUBTYPE(JPTSERIES_USED)
+      INTEGER :: KSERIES(JPTSERIES_USED)
+      INTEGER :: KSATID(JPTSERIES_USED,JPTSATID_USED)
+      INTEGER :: KSUBTYPE(JPTSERIES_USED, JPTSUBTYPE_USED)
+      COMMON /COMIDSAT/ NSERIES,NSATID,NSUBTYPE,
+     &                  KSERIES,KSATID,KSUBTYPE
+

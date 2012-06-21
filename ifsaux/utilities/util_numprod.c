@@ -1,0 +1,246 @@
+
+/* util_numprod.c */
+
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+
+#define len3oct(p) ( 256*(256*(long)*((p)) + (long)*((p+1)) ) + (long)*((p+2)) )
+
+#define FORTRAN_CALL
+
+#ifdef CRAY
+#include <fortran.h>
+#define valloc malloc
+#else
+#define _fcd         char *
+#define _fcdtocp(x)  x
+#endif
+
+#define ALLOC(n, size)  valloc((n) * (size))
+#define FREE(x) { free((x)); (x) = NULL; }
+
+#define COPY_TO(to,from_ftn,len) \
+{ strncpy((to),_fcdtocp((from_ftn)),(len)); (to)[(len)] = '\0'; }
+
+#ifdef RS6K
+#define util_numprod_       util_numprod
+#define util_numprod_array_ util_numprod_array
+#define util_prodlength_    util_prodlength
+#define util_stat_          util_stat
+#endif
+
+#ifdef CRAY
+#define util_numprod_       UTIL_NUMPROD
+#define util_numprod_array_ UTIL_NUMPROD_ARRAY
+#define util_prodlength_    UTIL_PRODLENGTH
+#define util_stat_          UTIL_STAT
+#endif
+
+
+FORTRAN_CALL
+void util_numprod_(FILE **kunit,        /* Already opened file pointer  */
+		   _fcd prodname,       /* Product name, e.g. "BUFR", "GRIB" */
+		   long *kret           /* Return value: >= 0 means successful */
+#ifndef CRAY
+		  , int prodname_len
+#endif
+) 
+{
+#ifdef CRAY
+  int prodname_len = _fcdlen(prodname);
+#endif
+  char *p_prodname = ALLOC(prodname_len+1,sizeof(*p_prodname));
+  unsigned char *memfile = NULL;
+  long ifile_size;
+  extern FORTRAN_CALL void util_stat_(FILE **kunit, long *ifile_size);
+
+  COPY_TO(p_prodname, prodname, prodname_len);
+
+  rewind(*kunit);
+
+  util_stat_(kunit, &ifile_size);
+
+  memfile = ALLOC(ifile_size + 1, sizeof(*memfile));
+
+  if (fread(memfile, sizeof(*memfile), ifile_size, *kunit) != ifile_size) {
+    perror("UTIL_NUMPROD");
+    *kret = -1;
+  }
+  else {
+    int i, inc;
+    int numprods = 0;
+    unsigned char *p = NULL;
+    unsigned char first = *p_prodname;
+
+    memfile[ifile_size] = '\0';
+
+    for (i=0; i<ifile_size; i += inc) {
+      p = &memfile[i];
+      inc = 1;
+      if (*p == first) {
+	void *v = p;
+	if (strncmp(v,p_prodname,prodname_len) == 0) {
+	  /* inc = prodname_len; */
+	  inc = len3oct(p+prodname_len);
+	  numprods++;
+	}
+      }
+    }
+
+    *kret = numprods;
+
+    /*
+    {
+      char filename[80];
+      FILE *fp;
+      sprintf(filename,"numprod.%d.%d",getpid(),ifile_size);
+      fp = fopen(filename,"w");
+      fwrite(memfile, sizeof(*memfile), ifile_size, fp);
+      fclose(fp);
+    }
+    */
+
+  }
+
+  rewind(*kunit);
+
+  FREE(memfile);
+  FREE(p_prodname);
+}
+
+
+FORTRAN_CALL
+void util_numprod_array_(unsigned char *array,         /* Input array containing the product */
+			 long *array_len,     /* Length of the array in bytes */
+			 _fcd prodname,       /* Product name, e.g. "BUFR", "GRIB" */
+			 long *kret           /* Return value: >= 0 means successful */
+#ifndef CRAY
+		  , int prodname_len
+#endif
+) 
+{
+#ifdef CRAY
+  int prodname_len = _fcdlen(prodname);
+#endif
+  char *p_prodname = ALLOC(prodname_len+1,sizeof(*p_prodname));
+  unsigned char *memfile = array;
+
+  COPY_TO(p_prodname, prodname, prodname_len);
+
+  {
+    int i, inc;
+    int maxlen = *array_len;
+    int numprods = 0;
+    unsigned char *p = NULL;
+    unsigned char first = *p_prodname;
+
+    for (i=0; i<maxlen; i += inc) {
+      p = &memfile[i];
+      inc = 1;
+      if (*p == first) {
+	void *v = p;
+	if (strncmp(v,p_prodname,prodname_len) == 0) {
+	  /* inc = prodname_len; */
+	  inc = len3oct(p+prodname_len);
+	  numprods++;
+	}
+      }
+    }
+
+    *kret = numprods;
+
+  }
+
+  FREE(p_prodname);
+}
+
+FORTRAN_CALL
+void util_prodlength_(unsigned char *array,         /* Input array containing the product */
+		      long *array_len,     /* Length of the array in bytes */
+		      _fcd prodname,       /* Product name, e.g. "BUFR", "GRIB" */
+		      long *len_vector,    /* Output array containing product lengths in bytes */
+		      long *len_vector_len,/* Number of entries in len_vector */
+		      long *kret           /* Return value: >= 0 means successful */
+#ifndef CRAY
+		   , int prodname_len
+#endif
+) 
+{
+#ifdef CRAY
+  int prodname_len = _fcdlen(prodname);
+#endif
+  char *p_prodname = ALLOC(prodname_len+1,sizeof(*p_prodname));
+  unsigned char *memfile = array;
+
+  COPY_TO(p_prodname, prodname, prodname_len);
+
+#ifdef ORIGINAL
+  {
+    int i, inc;
+    int maxlen = *array_len;
+    int j = 0;
+    int maxlen_vec = *len_vector_len;
+    int numprods = 0;
+    char *prev_hit = &memfile[0];
+    char *p = NULL;
+    char first = *p_prodname;
+
+    for (i=0; i<maxlen && j<maxlen_vec; i += inc) {
+      p = &memfile[i];
+      inc = 1;
+      if (*p == first) {
+	if (i + prodname_len + 3 < maxlen) {
+	  if (strncmp(p,p_prodname,prodname_len) == 0) {
+	    if (prev_hit && j>0) {
+	      len_vector[j-1] = p - prev_hit;
+	      prev_hit = p;
+	    }
+	    numprods++;
+	    inc = prodname_len;
+	    /* len_vector[j] = len3oct(p+prodname_len); *//* Assume editions >= 2 */
+	    j++;
+	  }
+	}
+      }
+    }
+
+    if (prev_hit && j>0) {
+      p = &memfile[maxlen-1];
+      len_vector[j-1] = p - prev_hit + 1;
+    }
+    
+    *kret = numprods;
+
+  }
+#else
+  {
+    int i, inc;
+    int maxlen = *array_len;
+    int maxlen_vec = *len_vector_len;
+    int numprods = 0;
+    unsigned char *p = NULL;
+    unsigned char first = *p_prodname;
+
+    for (i=0; i<maxlen && numprods<maxlen_vec; i += inc) {
+      p = &memfile[i];
+      inc = 1;
+      if (*p == first) {
+	void *v = p;
+	if (strncmp(v,p_prodname,prodname_len) == 0) {
+	  /* inc = prodname_len; */
+	  inc = len3oct(p+prodname_len);
+	  len_vector[numprods] = inc;
+	  numprods++;
+	}
+      }
+    }
+
+    *kret = numprods;
+
+  }
+#endif
+
+  FREE(p_prodname);
+}
+

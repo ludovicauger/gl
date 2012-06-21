@@ -1,82 +1,103 @@
-      SUBROUTINE SETCH(KSATID,IRETYP,NCH,KCH)
-C
-C ROUTINE.
-C --------
-C     SETCH   
-C
-C PURPOSE.
-C --------
-C     ROUTINE CALLED BY ADVAR TO SET NUMBER OF CHANNELS AND THEIR
-C     INDICES TO BE USED IN THE 1DVAR ADJUSTMENT (OR USED TO SPECIFY
-C     CHANNELS REQUIRED IN RT MODEL)
-C
-C INTERFACE.
-C ----------
-C     CALL SETCH(KSATID,IRETYP,NCH,KCH) 
-C
-C INPUT.
-C ------
-C   KSATID - satellite ID                                      
-C   IRETYP - cloud clearing path                               
-C
-C OUTPUT.
-C -------
-C   NCH  - number channels to be used                        
-C   KCH  - array  channel indices                            
-C
-C EXTERNALS.
-C ----------
-C       NONE
-C AUTHOR.
-C -------
-C Tony McNally (July 95)
-C
-      PARAMETER (JPTSATS=14)
-      PARAMETER (JPTTYPS= 3)
-      PARAMETER (JPTCHAN=27)
-C
-C     Array and variable declaration
-C     ==============================
-C
-C     0.0  Array and variable declaration
-C     ===================================
-      COMMON /COM1DCH/N1DCHAN,K1DCHAN
-      COMMON /COMFMCH/NFMCHAN,KFMCHAN
-C
-      DIMENSION N1DCHAN(JPTSATS,JPTTYPS),KCH(JPTCHAN),
-     * K1DCHAN(JPTSATS,JPTTYPS,JPTCHAN),NFMCHAN(JPTSATS),
-     * KFMCHAN(JPTSATS,JPTCHAN)
-C
-C
-C     1.0  Select channels on basis of retrieval type
-C     ===============================================
-      IF (KSATID.LT.5.OR.KSATID.GT.14) STOP 'ID ERROR:'
-C
-      IF (IRETYP.EQ.32) THEN
-      NCH=N1DCHAN(KSATID,1)
-      DO ICH=1,NCH
-      KCH(ICH)= K1DCHAN(KSATID,1,ICH)
-      END DO 
-      ELSE IF (IRETYP.EQ.16) THEN
-      NCH=N1DCHAN(KSATID,2)
-      DO ICH=1,NCH
-      KCH(ICH)= K1DCHAN(KSATID,2,ICH)
-      END DO
-      ELSE IF (IRETYP.EQ. 8) THEN
-      NCH=N1DCHAN(KSATID,3)
-      DO ICH=1,NCH
-      KCH(ICH)= K1DCHAN(KSATID,3,ICH)
-      END DO
-      ELSE IF (IRETYP.EQ. 4) THEN !all channels
-      NCH=NFMCHAN(KSATID)
-      DO ICH=1,NCH
-      KCH(ICH)= KFMCHAN(KSATID,ICH)
-      END DO
-      ELSE
-      STOP 'TYPE ERROR: IN SETCH'
-      ENDIF
-C
-C     2.0  End of routine
-C     ===================
+      SUBROUTINE SETCH(ISERIES,ISATID,ISUBTYPE,IRETYP,NCH,KCH)
+
+! ROUTINE.
+! --------
+!     SETCH   
+
+! PURPOSE.
+! --------
+!     ROUTINE CALLED BY ADVAR TO SET NUMBER OF CHANNELS AND THEIR
+!     INDICES TO BE USED IN THE 1DVAR ADJUSTMENT (OR USED TO SPECIFY
+!     CHANNELS REQUIRED IN RT MODEL)
+
+! INTERFACE.
+! ----------
+!     CALL SETCH(ISERIES,ISATID,ISUBTYPE,IRETYP,NCH,KCH) 
+
+! INPUT.
+! ------
+!   ISERIES  - satellite series index in available list
+!   ISATID   - satellite id index in available list
+!   ISUBTYPE - satellite subtype id in available list                                      
+!   IRETYP   - cloud clearing path                               
+
+! OUTPUT.
+! -------
+!   NCH  - number channels to be used                        
+!   KCH  - array  channel indices                            
+
+! EXTERNALS.
+! ----------
+!       NONE
+!
+! AUTHOR.
+! -------
+! Tony McNally (July 95)
+! Converted to F90 by Brett Harris (Jun 97)
+! Rose Munro (97) Modified to include multpiple satellite series, id's and subtypes
+#include "param_1dvar.h"
+! Dummy Variables
+
+      INTEGER :: SERIES, SATID, SUBTYPE, SUBOFF
+
+      INTEGER, INTENT(IN)  :: ISERIES, ISATID, ISUBTYPE, IRETYP
+      INTEGER, INTENT(OUT) :: NCH, KCH(JPTCHAN_USED)
+
+! Common Blocks
+
+#include "comidsat.h"
+#include "comfmch.h"
+#include "com1dch.h"
+
+
+! Start of Routine
+! ----------------
+
+! Check satellite id's are within the allowed range for each series
+
+      SERIES  = KSERIES(ISERIES)
+      SATID   = KSATID(ISERIES,ISATID)
+      SUBTYPE = KSUBTYPE(ISERIES,ISUBTYPE)
+
+      SELECT CASE(SERIES)
+      CASE(1)      
+        IF ((SATID < 5) .OR. (SATID > 14))
+     *    CALL ABOR1('TOVSCODE - SETCH: TOVS ID ERROR')
+      CASE(3)
+        IF ((SATID < 5) .OR. (SATID > 6))
+     *    CALL ABOR1('TOVSCODE - SETCH: METEOSAT ID ERROR')
+      CASE(4)      
+        IF ((SATID < 8) .OR. (SATID > 9))
+     *    CALL ABOR1('TOVSCODE - SETCH: GOES ID ERROR')
+      END SELECT
+
+!  Select channels on basis of retrieval type
+
+      SELECT CASE(IRETYP)
+      CASE(32)
+        NCH = N1DCHAN(ISERIES,ISATID,ISUBTYPE,1)
+        KCH(1:NCH)= K1DCHAN(ISERIES,ISATID,ISUBTYPE,1,1:NCH)
+      CASE(16)
+        NCH = N1DCHAN(ISERIES,ISATID,ISUBTYPE,2)
+        KCH(1:NCH)= K1DCHAN(ISERIES,ISATID,ISUBTYPE,2,1:NCH)
+      CASE(8)
+        NCH = N1DCHAN(ISERIES,ISATID,ISUBTYPE,3)
+        KCH(1:NCH)= K1DCHAN(ISERIES,ISATID,ISUBTYPE,3,1:NCH)
+      CASE(4)                                  ! all channels
+        NCH = NFMCHAN(ISERIES,ISATID,ISUBTYPE)
+        KCH(1:NCH) = KFMCHAN(ISERIES,ISATID,ISUBTYPE,1:NCH)
+      CASE DEFAULT
+        CALL ABOR1('TOVSCODE - SETCH: TYPE ERROR')
+      END SELECT
+
+!  Check number of channels assigned is not greater than the maximum number allowed for the 
+!  requested satellite series, id and subtype
+
+      IF (NCH > JPTCHAN)
+     *  CALL ABOR1('TOVSCODE - SETCH: NCH > JPTCHAN')
+
+! End of Routine
+! --------------
+
       RETURN
-      END
+      END SUBROUTINE SETCH

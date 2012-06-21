@@ -1,6 +1,7 @@
       MODULE QALBAR
 
       IMPLICIT NONE
+      SAVE
 
 !-----------------------------------------------------------------------
 !  CD QALBAR : parametres relatifs au calcul des residus

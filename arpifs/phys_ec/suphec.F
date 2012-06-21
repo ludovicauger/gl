@@ -53,7 +53,7 @@
       USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
      &            R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,RHOH2O   ,
      &            R5ALVCP  ,R5ALSCP  ,RALVDCP  ,RALSDCP  ,RALFDCP  ,
-     &            RTWAT    ,RTBER    ,RTICE
+     &            RTWAT    ,RTBER    ,RTBERCU  ,RTICE    ,RTICECU
       USE YOMPHY   , ONLY : LRAYFM15
 
       IMPLICIT LOGICAL (L)
@@ -85,7 +85,9 @@
       RALFDCP=RLMLT/RCPD
       RTWAT=RTT
       RTBER=RTT-5.
+      RTBERCU=RTT-5.0
       RTICE=RTT-23.
+      RTICECU=RTT-23.
 
 
 !          0.3    INITIALIZE LOOK-UP TABLES FOR THERMODYNAMIC FUNCTIONS

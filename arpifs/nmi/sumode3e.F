@@ -2,7 +2,7 @@
 
 
       USE YOMCT0   , ONLY : NCONF    ,LIOHOU
-      USE YOMDIM   , ONLY : NXMAX
+      USE YOMDIM   , ONLY : NXMAX    ,NXPEC    ,NXPECG
       USE YOMDYN   , ONLY : SIVP
       USE YOMLUN   , ONLY : NULOUT
       USE YOMNMIA  , ONLY : LTRANS   ,LNMIPR   ,LNMIFF
@@ -85,17 +85,18 @@
       REAL ZWSPH(((3*(NXMAX+1)*3*(NXMAX+1)-1)/512+1)*512,1)
       REAL ZWHOU(((3*(NXMAX+1)*3*(NXMAX+1)-1)/512+1)*512,1)
       REAL ZFREQR(3*(NXMAX+1)),ZFREQI(3*(NXMAX+1)),ZRWOR(3*(NXMAX+1))
+      REAL ZZFREQ(KVIMOD,3*NXPEC)
       INTEGER IWOR(3*(NXMAX+1))
 
 !     ------------------------------------------------------------------
 
 !*    1.1   PREAMBLE
 
-      IFREQ= 3*(NXMAX+1)*(NXMAX+2)
-      IVECT=(3*(NXMAX+1)*(NXMAX+2)*(2*NXMAX+3))/2
+      IFREQ = 6*NXPEC
+      IFREQG = 6*NXPECG
       ZRA2 = RA**2
       ZOM2 = ROMEGA*2
-      IFLAG=1
+      IFLAG = 1
 
       IF(LIOHOU) THEN
         IMAXRECS=KVIMOD*(NXMAX+1)
@@ -132,13 +133,13 @@
 
         ICFRQ =0
         ICFREQ=0
-        ICVECT=0
 
 !       *********************************************
 !       *** BEGINNING OF LOOP OVER WAVE NUMBERS M ***
 !       ***                                       ***
 
         WAVE_LOOP: DO JM=0,NXMAX
+          IF (MYSETA.NE.NPROCM(JM)) CYCLE
           IREC=(JK-1)*(NXMAX+1)+JM+1
           IF(LIOHOU) THEN
             IBUFSH=MIOGETFB(NIOSPH,IREC)
@@ -360,6 +361,7 @@
      &               IORDR,ZWHOU(1,IBUFHO),IORDR,1.0,ZA,IORDR)
 
           IJ=1
+!OCL NOVREC
           DO J=1,IORDR
             ZA(IJ)=ZA(IJ)-1.
             IJ=IJ+IORDR+1
@@ -382,11 +384,10 @@
 !*              ---------------------------------------------------
 
 !*        7.1   SET UP  "FREQ" AND "FREQ2" ARRAYS (YOMNMI) :
+!*              "FREQ" AND "FREQ2" ARE STORED IN ROUTINE GATHERFREQ
 
           DO J=1,IORDR
-            FREQ (ICFRQ +   J     ,JK)=ZFREQR(J)
-            FREQ2(ICFREQ+2*(J-1)+1,JK)=ZFREQR(J)
-            FREQ2(ICFREQ+2*(J-1)+2,JK)=ZFREQR(J)
+            ZZFREQ (JK,ICFRQ+J)=ZFREQR(J)
           ENDDO
 
 !*        7.2   WRITE (ZWSPH) and (ZWHOU) ON "NSPHMO" and "NHOUMO" :
@@ -397,19 +398,16 @@
             CALL MIOWRITE(NIOSPH,IREC,IRLEN,0,'WAIT')
             CALL MIOWRITE(NIOHOU,IREC,IRLEN,0,'WAIT')
           ELSE
-            IF (MYSETA.EQ.NPROCM(JM)) THEN
-              DO J=1,ILEN
-                SPHBUF(NSTASPHB(IREC)+J)=ZWSPH(J,1)
-                HOUBUF(NSTAHOUB(IREC)+J)=ZWHOU(J,1)
-              ENDDO
-            ENDIF
+            DO J=1,ILEN
+              SPHBUF(NSTASPHB(IREC)+J)=ZWSPH(J,1)
+              HOUBUF(NSTAHOUB(IREC)+J)=ZWHOU(J,1)
+            ENDDO
           ENDIF
 
 !*        7.3   SET UP COUNTERS FOR NEXT ZONAL WAVENUMBER "JM" :
 
           ICFRQ  = ICFRQ  + IORDR
           ICFREQ = ICFREQ + IORDR*2
-          ICVECT = ICVECT + IORDR*IORDR
 
 !         ** END OF MAIN LOOP OVER M **
 !         **                         **
@@ -417,19 +415,29 @@
 
         ENDDO WAVE_LOOP
 
-        IF (LNMIPR) WRITE(NULOUT,
-     &     '('' ICVECT= '',I6,'' ICFREQ= '',I6,'' IVECT= '',I6,
-     &       '' IFREQ= '',I6)') ICVECT,ICFREQ,IVECT,IFREQ
-
 !       *** END OF LOOP OVER VERTICAL MODES ***
 !       ***                                 ***
 !       ***************************************
 
       ENDDO MODES_LOOP
 
-      IF(ICVECT.NE.IVECT.OR.ICFREQ.NE.IFREQ)
-     &  CALL ABOR1('SUMODE3: PB ICVECT,ICFREQ')
-      IF(IFLAG.EQ.0) CALL ABOR1('SUMODE3: ABOR1 CALLED')
+      IF (LNMIPR) WRITE(NULOUT,
+     &   '('' LOCAL VALUES OF ICFREQ= '',I6,'' IFREQ= '',I6)') ICFREQ,
+     &   IFREQ
+
+      IF(ICFREQ.NE.IFREQ) CALL ABOR1('SUMODE3E: ICFREQ WRONG')
+      IF(IFLAG.EQ.0) CALL ABOR1('SUMODE3E: ABOR1 CALLED')
+
+!*    8.1  GATHER FREQ AND FREQ2 CONTRIBUTIONS FROM OTHER PE'S. ONLY THE LOCAL
+!*         WAVE NUMBERS ARE CALCULATED ON EACH PE. GLOBAL VERSIONS ARE KEPT ON
+!          EACH PE IN ORDER TO KEEP THE NMI CODE SIMPLER.
+
+      CALL GATHERFREQ(ZZFREQ,FREQ,FREQ2,KVIMOD,ICFRQ,ICFREQG)
+
+      IF (LNMIPR) WRITE(NULOUT,
+     &   '('' GLOBAL VALUES OF ICFREQ= '',I6,'' IFREQ= '',I6)') ICFREQG,
+     &   IFREQG
+      IF(ICFREQG.NE.IFREQG) CALL ABOR1('SUMODE3E: ICFREQG WRONG')
 
 !     ------------------------------------------------------------------
 

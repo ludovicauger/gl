@@ -22,14 +22,9 @@
       implicit none
       integer kl
 !-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
-#ifdef F90
-!     real(8) preal_v(kl)
       real    preal_v(kl)
-#else
-!     real*8  preal_v(kl)
-      real    preal_v(kl)
-#endif
-      character*(*) cdhar_v
+      character(len=*) cdhar_v
+
       integer j
       do j=1,kl
         cdhar_v(j:j) = char(int(preal_v(j)))

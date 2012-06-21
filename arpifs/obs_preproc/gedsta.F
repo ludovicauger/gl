@@ -63,13 +63,26 @@
       IHLN = INTREA(PREPORT(NCMHLN))
       IBLN = INTREA(PREPORT(NCMBLN))
       INLV = INTREA(PREPORT(NCMNLV))
+
+!*          1.3   FOR EXTENDED CMA
+
+      IF(KSQN.LE.INLV) THEN
+        IPOS = IHLN + (KSQN-1)*IBLN
+        ISQN = INTREA(PREPORT(IPOS+NCMESQN))
+        IF(ISQN.EQ.KSQN) GOTO 2
+      ENDIF
+
+!*          1.4   FOR COMPRESSED CMA
+
       DO J = 1, INLV
         IPOS = IHLN + (J-1)*IBLN
         ISQN = INTREA(PREPORT(IPOS+NCMESQN))
-        IF(ISQN.EQ.KSQN) GOTO 100
+        IF(ISQN.EQ.KSQN) GOTO 2
       ENDDO
+
+!*          1.5   SOMETHING IS WRONG
+
       CALL ABOR1(' GEDSTA : SEQUENCE NUMBER NOT FOUND ')
- 100  CONTINUE
 !*
 !     ------------------------------------------------------------------
 
@@ -78,33 +91,29 @@
 
 !*          2.0   INTIALIZE
 
+ 2    CONTINUE
       ICMDSTA = INTREA(PREPORT(IPOS+NCMDSTA))
       IF(ICMDSTA.EQ.0) GOTO 3
 
-      IACT = IBITS(ICMDSTA, NCMDACBP, NCMDACOC )
-      IPAS = IBITS(ICMDSTA, NCMDPABP, NCMDPAOC )
-      IREJ = IBITS(ICMDSTA, NCMDREBP, NCMDREOC )
-      IBLA = IBITS(ICMDSTA, NCMDBLBP, NCMDBLOC )
-
 !*          2.1   ACTIVE
 
-      IF(IACT.EQ.1) KDSTA(1) = 1
+      KDSTA(1) = IBITS(ICMDSTA, NCMDACBP, NCMDACOC)
 
 !*          2.2   PASSIVE
 
-      IF(IPAS.EQ.1) KDSTA(2) = 1
+      KDSTA(2) = IBITS(ICMDSTA, NCMDPABP, NCMDPAOC)
 
 !*          2.3   REJECTED
 
-      IF(IREJ.EQ.1) KDSTA(3) = 1
+      KDSTA(3) = IBITS(ICMDSTA, NCMDREBP, NCMDREOC)
 
 !*          2.4   BLACKLISTED
 
-      IF(IBLA.EQ.1) KDSTA(4) = 1
+      KDSTA(4) = IBITS(ICMDSTA, NCMDBLBP, NCMDBLOC)
 
 !*          2.5   NUMBER OF STATUSES
 
-      KCOUNT = IACT + IPAS + IREJ + IBLA
+      KCOUNT = SUM(KDSTA)
 !*
 !     ------------------------------------------------------------------
 

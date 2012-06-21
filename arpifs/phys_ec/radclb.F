@@ -1,11 +1,15 @@
       SUBROUTINE RADCLB(KLEV   ,KRLON  ,KRLONR ,KSPROMA
      &                 ,LDIR
 !------------------------               
-     &                 ,PSALD  ,PSALP  ,PSALTE ,PSMU0  ,PSTS   ,PSSLM
-     &                 ,PSHPR  ,PSHTI  ,PSAER  ,PSCLC  ,PSIWA  ,PSLWA
+     &                 ,PSALD  ,PSALP  ,PSALTE ,PSALTW
+     &                 ,PSMU0  ,PSTS   ,PSSLM
+     &                 ,PSHPR
+     &                 ,PSHTI  ,PSAER  ,PSCLC  
+     &                 ,PSIWA  ,PSLWA  ,PSRWA  ,PSRRA
      &                 ,PSDP   ,PSOZ   ,PSPR   ,PSQS   ,PSTI   
+!------------------------               
      &                 ,PSWV   ,PSTRSO ,PSLWFC
-     &                 ,PSSWFC ,PSFRTH ,PSFRSO ,PSFRSOD)
+     &                 ,PSSWFC ,PSFRTH ,PSFRSO ,PSFRSOD,PSEMIT)
 
 !**** *RADCLB* - LOAD BALANCE RADIATION COARSE GRID POINTS
 
@@ -51,6 +55,7 @@
       USE YOMTAG   , ONLY : MTAGRCLB
       USE YOMMPI   , ONLY : MREALT
       USE YOMMP    , ONLY : NPRCIDS
+      USE YOERAD   , ONLY : NSW
       USE YOMPRAD  , ONLY : NRIMAXT  ,NRIMAXLT ,NRLPRCS  ,NRIMAXLA ,
      &            NRIMAXLB ,NRIMAXLN
 
@@ -58,9 +63,10 @@
 
       LOGICAL LDIR
 
-      REAL PSALD  (KSPROMA,2)
-     &   , PSALP  (KSPROMA,2)
+      REAL PSALD  (KSPROMA,NSW)
+     &   , PSALP  (KSPROMA,NSW)
      &   , PSALTE (KSPROMA)
+     &   , PSALTW (KSPROMA)
      &   , PSMU0  (KSPROMA)
      &   , PSTS   (KSPROMA)
 !------------------------               
@@ -71,6 +77,8 @@
      &   , PSCLC  (KSPROMA,KLEV)
      &   , PSIWA  (KSPROMA,KLEV)
      &   , PSLWA  (KSPROMA,KLEV)
+     &   , PSRWA  (KSPROMA,KLEV)
+     &   , PSRRA  (KSPROMA,KLEV)
      &   , PSDP   (KSPROMA,KLEV)
      &   , PSOZ   (KSPROMA,KLEV)
      &   , PSPR   (KSPROMA,KLEV)
@@ -83,8 +91,10 @@
      &   , PSFRTH (KSPROMA,KLEV+1)
      &   , PSFRSO (KSPROMA,KLEV+1)
      &   , PSFRSOD(KSPROMA)
+     &   , PSEMIT (KSPROMA)
 
-      REAL ZBUF( IABS(NRIMAXT-NRIMAXLT)*(9+14*KLEV+7*(KLEV+1)) )
+!      REAL ZBUF( IABS(NRIMAXT-NRIMAXLT)*(9+14*KLEV+7*(KLEV+1)) )
+      REAL ZBUF( IABS(NRIMAXT-NRIMAXLT)*(15+16*KLEV+7*(KLEV+1)) )
 
 !     ------------------------------------------------------------------
 
@@ -130,26 +140,31 @@
             IPOS=0
             IBEG=IRLONI
             IEND=IRLONI+NRIMAXLN(JJP)-1
+               
+            DO JSW=1,NSW
+              DO JL=IBEG,IEND
+                IPOS=IPOS+1
+                ZBUF(IPOS)=PSALD (JL,JSW)
+                IPOS=IPOS+1
+                ZBUF(IPOS)=PSALP (JL,JSW)
+              ENDDO
+            ENDDO
+              
             DO JL=IBEG,IEND
               IPOS=IPOS+1
-              ZBUF(IPOS)=PSALD (JL,1)
-              IPOS=IPOS+1
-              ZBUF(IPOS)=PSALD (JL,2)
-              IPOS=IPOS+1
-              ZBUF(IPOS)=PSALP (JL,1)
-              IPOS=IPOS+1
-              ZBUF(IPOS)=PSALP (JL,2)
-              IPOS=IPOS+1
               ZBUF(IPOS)=PSALTE(JL)
+              IPOS=IPOS+1
+              ZBUF(IPOS)=PSALTW(JL)
               IPOS=IPOS+1
               ZBUF(IPOS)=PSMU0 (JL)
               IPOS=IPOS+1
               ZBUF(IPOS)=PSTS  (JL)
               IPOS=IPOS+1
-              ZBUF(IPOS)=PSFRSOD(JL)
-!------------------------               
-              IPOS=IPOS+1
               ZBUF(IPOS)=PSSLM (JL)
+              IPOS=IPOS+1
+              ZBUF(IPOS)=PSFRSOD(JL)
+              IPOS=IPOS+1
+              ZBUF(IPOS)=PSEMIT(JL)
             ENDDO
             DO JK=1,KLEV
               DO JL=IBEG,IEND
@@ -171,6 +186,11 @@
                 ZBUF(IPOS)=PSTI  (JL,JK)
                 IPOS=IPOS+1
                 ZBUF(IPOS)=PSWV  (JL,JK)
+                IPOS=IPOS+1
+                ZBUF(IPOS)=PSRWA (JL,JK)
+                IPOS=IPOS+1
+                ZBUF(IPOS)=PSRRA (JL,JK)
+!error               IPOS=IPOS+1
               ENDDO
             ENDDO
             DO JN=1,5
@@ -234,26 +254,31 @@
             IPOS=0
             IBEG=IRLONI
             IEND=IRLONI+NRIMAXLN(JJP)-1
+               
+            DO JSW=1,NSW
+              DO JL=IBEG,IEND
+                IPOS=IPOS+1
+                PSALD (JL,JSW)=ZBUF(IPOS)
+                IPOS=IPOS+1
+                PSALP (JL,JSW)=ZBUF(IPOS)
+              ENDDO
+            ENDDO
+               
             DO JL=IBEG,IEND
-              IPOS=IPOS+1
-              PSALD (JL,1)=ZBUF(IPOS)
-              IPOS=IPOS+1
-              PSALD (JL,2)=ZBUF(IPOS)
-              IPOS=IPOS+1
-              PSALP (JL,1)=ZBUF(IPOS)
-              IPOS=IPOS+1
-              PSALP (JL,2)=ZBUF(IPOS)
-              IPOS=IPOS+1
+              IPOS=IPOS+1 
               PSALTE(JL)=ZBUF(IPOS)
+              IPOS=IPOS+1
+              PSALTW(JL)=ZBUF(IPOS)
               IPOS=IPOS+1
               PSMU0 (JL)=ZBUF(IPOS)
               IPOS=IPOS+1
               PSTS  (JL)=ZBUF(IPOS)
               IPOS=IPOS+1
-              PSFRSOD(JL)=ZBUF(IPOS)
-!------------------------               
-              IPOS=IPOS+1
               PSSLM (JL)=ZBUF(IPOS)
+              IPOS=IPOS+1
+              PSFRSOD(JL)=ZBUF(IPOS)
+              IPOS=IPOS+1
+              PSEMIT (JL)=ZBUF(IPOS)
             ENDDO
             DO JK=1,KLEV
               DO JL=IBEG,IEND
@@ -275,6 +300,11 @@
                 PSTI  (JL,JK)=ZBUF(IPOS)
                 IPOS=IPOS+1
                 PSWV  (JL,JK)=ZBUF(IPOS)
+                IPOS=IPOS+1
+                PSRWA (JL,JK)=ZBUF(IPOS)
+                IPOS=IPOS+1
+                PSRRA (JL,JK)=ZBUF(IPOS)
+!error               IPOS=IPOS+1
               ENDDO
             ENDDO
             DO JN=1,5
@@ -327,64 +357,16 @@
             IBEG=IRLONI
             IEND=IRLONI+NRIMAXLN(JJP)-1
             DO JL=IBEG,IEND
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSALD (JL,1)
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSALD (JL,2)
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSALP (JL,1)
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSALP (JL,2)
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSALTE(JL)
               IPOS=IPOS+1
               ZBUF(IPOS)=PSMU0 (JL)
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSTS  (JL)
               IPOS=IPOS+1
               ZBUF(IPOS)=PSFRSOD(JL)
-!------------------------               
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSSLM (JL)
+              IPOS=IPOS+1
+              ZBUF(IPOS)=PSEMIT(JL)
             ENDDO
-!              DO 330 JK=1,KLEV
-!              DO 320 JL=IBEG,IEND
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSCLC (JL,JK)
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSIWA (JL,JK)
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSLWA (JL,JK)
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSDP  (JL,JK)
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSOZ  (JL,JK)
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSPR  (JL,JK)
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSQS  (JL,JK)
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSTI  (JL,JK)
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSWV  (JL,JK)
-!320           CONTINUE
-!330           CONTINUE
-!              DO 360 JN=1,5
-!              DO 350 JK=1,KLEV
-!              DO 340 JL=IBEG,IEND
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSAER (JL,JK,JN)
-!340           CONTINUE
-!350           CONTINUE
-!360           CONTINUE
+
             DO JK=1,KLEV+1
               DO JL=IBEG,IEND
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSHPR (JL,JK)
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSHTI (JL,JK)
-!              IPOS=IPOS+1
-!              ZBUF(IPOS)=PSTRSO(JL,JK)
                 IPOS=IPOS+1
                 ZBUF(IPOS)=PSLWFC(JL,JK)
                 IPOS=IPOS+1
@@ -430,64 +412,16 @@
             IBEG=IRLONI
             IEND=IRLONI+NRIMAXLN(JJP)-1
             DO JL=IBEG,IEND
-!              IPOS=IPOS+1
-!              PSALD (JL,1)=ZBUF(IPOS)
-!              IPOS=IPOS+1
-!              PSALD (JL,2)=ZBUF(IPOS)
-!              IPOS=IPOS+1
-!              PSALP (JL,1)=ZBUF(IPOS)
-!              IPOS=IPOS+1
-!              PSALP (JL,2)=ZBUF(IPOS)
-!              IPOS=IPOS+1
-!              PSALTE(JL)=ZBUF(IPOS)
               IPOS=IPOS+1
-              PSMU0 (JL)=ZBUF(IPOS)
-!              IPOS=IPOS+1
-!              PSTS  (JL)=ZBUF(IPOS)
+              PSMU0 (JL) =ZBUF(IPOS)
               IPOS=IPOS+1
               PSFRSOD(JL)=ZBUF(IPOS)
-!------------------------               
-!              IPOS=IPOS+1
-!              PSSLM (JL)=ZBUF(IPOS)
+              IPOS=IPOS+1
+              PSEMIT (JL)=ZBUF(IPOS)
             ENDDO
-!              DO 430 JK=1,KLEV
-!              DO 420 JL=IBEG,IEND
-!              IPOS=IPOS+1
-!              PSCLC (JL,JK)=ZBUF(IPOS)
-!              IPOS=IPOS+1
-!              PSIWA (JL,JK)=ZBUF(IPOS)
-!              IPOS=IPOS+1
-!              PSLWA (JL,JK)=ZBUF(IPOS)
-!              IPOS=IPOS+1
-!              PSDP  (JL,JK)=ZBUF(IPOS)
-!              IPOS=IPOS+1
-!              PSOZ  (JL,JK)=ZBUF(IPOS)
-!              IPOS=IPOS+1
-!              PSPR  (JL,JK)=ZBUF(IPOS)
-!              IPOS=IPOS+1
-!              PSQS  (JL,JK)=ZBUF(IPOS)
-!              IPOS=IPOS+1
-!              PSTI  (JL,JK)=ZBUF(IPOS)
-!              IPOS=IPOS+1
-!              PSWV  (JL,JK)=ZBUF(IPOS)
-!420           CONTINUE
-!430           CONTINUE
-!              DO 460 JN=1,5
-!              DO 450 JK=1,KLEV
-!              DO 440 JL=IBEG,IEND
-!              IPOS=IPOS+1
-!              PSAER (JL,JK,JN)=ZBUF(IPOS)
-!440           CONTINUE
-!450           CONTINUE
-!460           CONTINUE
+
             DO JK=1,KLEV+1
               DO JL=IBEG,IEND
-!              IPOS=IPOS+1
-!              PSHPR (JL,JK)=ZBUF(IPOS)
-!              IPOS=IPOS+1
-!              PSHTI (JL,JK)=ZBUF(IPOS)
-!              IPOS=IPOS+1
-!              PSTRSO(JL,JK)=ZBUF(IPOS)
                 IPOS=IPOS+1
                 PSLWFC(JL,JK)=ZBUF(IPOS)
                 IPOS=IPOS+1

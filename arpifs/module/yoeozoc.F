@@ -1,6 +1,7 @@
       MODULE YOEOZOC
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*     *YOEOZOC* SPECTRAL DISTRIBUTION OF OZONE

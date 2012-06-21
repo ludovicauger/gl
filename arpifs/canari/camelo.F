@@ -1,8 +1,8 @@
       SUBROUTINE CAMELO
 !--------------------------------------------------------------------
-!  DK CAMELO : Preparation des observations
-!  ---------
-!   Auteur :    Ph. Caille   27/02/90
+!    CAMELO : Preparation des observations
+!    ------
+!    Auteur :    Ph. Caille   27/02/90
 !--------------------------------------------------------------------
 
       USE YOMCMA   , ONLY : LECFIO
@@ -32,7 +32,6 @@
 #endif
       IMPLICIT  LOGICAL(L)
 
-
       IF ( .NOT. LAEOBS .OR. .NOT. LECFIO ) NOBTOT = 0
       IF ( .NOT. LAEOBS ) GOTO 700
       WRITE (NULOUT,801)
@@ -42,13 +41,11 @@
 !  - 1 -  Selection des observations
 !         --------------------------
 
-
       CALL CASTRO
 
 !--------------------------------------------------------------------
 !  - 2 -  Calcul des coord. des obs. sur la sphere transformee
 !         ----------------------------------------------------
-
 
       CALL CANIVO
 
@@ -56,20 +53,17 @@
 !  - 3 -  Tri des observations
 !         --------------------
 
-
       CALL CARACO
 
 !--------------------------------------------------------------------
 !  - 4 -  Initialisation des ecarts-types d'erreurs d'observation
 !         -------------------------------------------------------
 
-
       CALL CABIYO
 
 !--------------------------------------------------------------------
 !  - 5 -  Saisie des ecarts-types d'erreurs d'observation
 !         -----------------------------------------------
-
 
       CALL CALICO
 
@@ -94,7 +88,6 @@
 !------------------------------------------------------------------
 !  - 8 -  Formats
 !         -------
-
 
  801  FORMAT(///,'            *******************************',
      &       '*************************************************',

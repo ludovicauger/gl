@@ -62,6 +62,8 @@
       USE YOMVNMB  , ONLY : NVNUMB
       USE YOMNMCOD , ONLY : NHEIGVC
       USE YOMIOD   , ONLY : NOUT
+      USE YOMCMHDR , ONLY : NCMOCH   ,NCDTBP   ,NCDTOC
+      USE YOMCOCTP , ONLY : NSTB87
 
 #include "implic.h"
       CHARACTER*(*)
@@ -82,6 +84,8 @@
      & ,KPOS    (KPOSLN  )
 
      & ,KCMAREP (NMXCRL  )
+
+     & ,KCCDTYP
 !*
 !-----------------------------------------------------------------------
 
@@ -89,6 +93,10 @@
 !                       -------------------
 
       LLSETZ = .FALSE.
+
+!*          1.0         GET CMA CODE TYPE
+
+      KCCDTYP = IBITS(KCMAREP(NCMOCH),NCDTBP ,NCDTOC )
 
 !*          1.1         ADD BUFR DESCRIPTORS
 
@@ -168,6 +176,7 @@
 !*          1.3         IF SATOB:
 !                       GET VERTICAL SOUNDING SIGNIFICANCE FROM INPUT
 !                       BUFR
+!                       SET TO VALUE (2) FOR NSTB87 
 
       IVSS=0
       IF(CDTYPE.EQ.'SATOB')         THEN
@@ -178,17 +187,37 @@
           ENDIF
         ENDDO
 
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE ADDAVAR'')')
-        WRITE(NOUT,'('' VERTICAL SOUNDING SIGNIFICANCE''
-     &   '' NOT FOUND'')')
-        WRITE(NOUT,'('' KTDEXP'')')
-        WRITE(NOUT,'(1X,5(I10,1X))') (KTDEXP(J),J=1,KTDEXL)
-        WRITE(NOUT,'('' VALUES'')')
-        WRITE(NOUT,'(1X,5(F15.5,1X))') (PVALO(J),J=1,KVLENO)
-        CALL ENDRUN
+        IF(KCCDTYP .NE. NSTB87)      THEN
+          WRITE(NOUT,'(''0ERROR IN SUBROUTINE ADDAVAR'')')
+          WRITE(NOUT,'('' VERTICAL SOUNDING SIGNIFICANCE'',
+     &               '' NOT FOUND BUT EXPECTED'',
+     &               '' FOR CMA CODE TYPE'',I10)') KCCDTYP
+          WRITE(NOUT,'('' KTDEXP'')')
+          WRITE(NOUT,'(1X,5(I10,1X))') (KTDEXP(J),J=1,KTDEXL)
+          WRITE(NOUT,'('' VALUES'')')
+          WRITE(NOUT,'(1X,5(F15.5,1X))') (PVALO(J),J=1,KVLENO)
+          CALL ENDRUN
+        ELSE
+          PVALO(KVLENO+4)=2
+          GOTO 1303
+        ENDIF
 
  1302   CONTINUE
+        IF(KCCDTYP .EQ. NSTB87)      THEN
+          WRITE(NOUT,'(''0ERROR IN SUBROUTINE ADDAVAR'')')
+          WRITE(NOUT,'('' VERTICAL SOUNDING SIGNIFICANCE'',
+     &               '' FOUND BUT NOT EXPECTED'',
+     &               '' FOR CMA CODE TYPE'',I10)') KCCDTYP
+          WRITE(NOUT,'('' KTDEXP'')')
+          WRITE(NOUT,'(1X,5(I10,1X))') (KTDEXP(J),J=1,KTDEXL)
+          WRITE(NOUT,'('' VALUES'')')
+          WRITE(NOUT,'(1X,5(F15.5,1X))') (PVALO(J),J=1,KVLENO)
+          CALL ENDRUN
+        ENDIF
+
         PVALO(KVLENO+4)=PVALO(IVSS)
+
+ 1303    CONTINUE
       ENDIF
 
 !*          1.4         PRESSURE, U, V, HEIGHT, TEMPERATURE, RH

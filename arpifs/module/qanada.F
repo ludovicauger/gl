@@ -1,6 +1,7 @@
       MODULE QANADA
 
       IMPLICIT NONE
+      SAVE
 
 !****-------------------------------------------------------------------
 !**** CD QANADA : donnees issues de la selection geographique

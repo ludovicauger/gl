@@ -1,6 +1,7 @@
       MODULE YOMOBSET
 
       IMPLICIT NONE
+      SAVE
 
 !*
 

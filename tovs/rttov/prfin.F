@@ -144,7 +144,7 @@ C     -----------------------------------------------------------------
 C*         4.   SET UP PROFILE VARIABLES FOR TRANSMITTANCE CALC.
 C               --- -- ------- --------- --- ------------- ----
  400  CONTINUE
-      CALL PRFTAU(KNPF,SQWVAP,SQQ,XXM,XXW,XXO)
+      CALL PRFTAU(KNPF,SQWVAP,SQQ,XXM,XXW,XXO,KSAT)
 C
 C     -----------------------------------------------------------------
 C

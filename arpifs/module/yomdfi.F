@@ -1,6 +1,7 @@
       MODULE YOMDFI
 
       IMPLICIT NONE
+      SAVE
 
 !**************  COMDECK YOMDFI  ************
 

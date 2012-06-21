@@ -3,7 +3,7 @@
 
 
       USE PARDIM   , ONLY : JPMXLE
-      USE YOMCT0   , ONLY : NCONF    ,NPROCA   ,NPROCB   ,NPRINTLEV,
+      USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPROCA   ,NPRINTLEV,
      &            LIOFOU1  ,LIOTMDT  ,LIODTND  ,LIOFOU15 ,LIOGPP   ,
      &            LIOGP5   ,LIOCFU   ,LIOXFU   ,LIOHOU   ,LIOPIN   ,
      &            LIOGPUA  ,LSLAG    ,LRPOLE   ,LFPOS    ,LIOGAUX  ,
@@ -17,7 +17,7 @@
      &            NG3D5    ,NMSMAX   ,NSMAX    ,NSPEC2   ,NCMAX    ,
      &            NTCMAX   ,NTCPEC2  ,NXMAX    ,NXPECG   ,NTMAX    ,
      &            NRLEVX   ,NRLATX   ,NSTALB   ,NSTAUB   ,LGPUA    ,
-     &            NFPGT1   ,NFPAUXB  ,NFPGT0B
+     &            NFPGT1   ,NFPAUXB  ,NFPGT0B  ,NG2D9
       USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,NGP5     ,
      &            NVCLIX   ,NVCLIS   ,NTOZ2D   ,NTOZ3D   ,NTSSG
       USE YOMLAP   , ONLY : NLSCM    ,NLACM    ,NLCM     ,NLSCN    ,
@@ -91,7 +91,6 @@
       USE YOMGTCB  , ONLY : NSTAGTCB
       USE YOMIOP   , ONLY : LIOTRPH
       USE YOPHNC   , ONLY : LETRAJP
-      USE YOMMP    , ONLY : NFPSENDNUM,NFPRECVNUM
       USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,
      &            TNUDVO   ,TNUDSV   ,TNUDLP
       USE YOMNUD   , ONLY : NFNUDG   ,LNUDG    ,LNUDDI   ,LNUDLP   ,
@@ -196,11 +195,13 @@
 !      Modified 97-05-18 by M. Deque   (Frozen FMR)
 !      Modified 96-09 by M Janiskova and K. Yessad: spectral transforms for 
 !          transmission coefficients
+!      Modified 98-01-19 by L. Isaksen (Bugfix for SWE)
 !      Modified 97-12-16 by K. YESSAD: report of Jean Latour corrections
 !          (replace NFLEVG by MAX(JPMXLE,NFLEVG) in some allocations
 !          to avoid memory overwriting in some configurations of FULL-POS). 
 !      Modified 97-06-27 by P. Le Moigne (remove call to suelctv ALADIN)
 !      C. FISCHER 97-12-01: allocation of NSE0, NDGLU, test before NFPSENDNUM
+!      K. YESSAD (JAN 1998): removal of arrays NFPSENDNUM and NFPRECVNUM.
 !     ------------------------------------------------------------------
 
 #endif
@@ -351,8 +352,10 @@
       IF(LLP)WRITE(IU,9) 'NLOENG   ',SIZE(NLOENG   ),SHAPE(NLOENG   )
       ALLOCATE(NMEN   (NDGSA:NDGEN))
       IF(LLP)WRITE(IU,9) 'NMEN     ',SIZE(NMEN     ),SHAPE(NMEN     )
-      ALLOCATE(NMENTC (NDGSA:NDGEN))
-      IF(LLP)WRITE(IU,9) 'NMENTC   ',SIZE(NMENTC   ),SHAPE(NMENTC   )
+      IF (LRETC.OR.LWRTC) THEN
+        ALLOCATE(NMENTC (NDGSA:NDGEN))
+        IF(LLP)WRITE(IU,9) 'NMENTC   ',SIZE(NMENTC   ),SHAPE(NMENTC   )
+      ENDIF
       ALLOCATE(NMENG  (NDGSAG:NDGENG))
       IF(LLP)WRITE(IU,9) 'NMENG    ',SIZE(NMENG    ),SHAPE(NMENG    )
       ALLOCATE(NDGLU  (0:ISMAX))
@@ -490,29 +493,15 @@
         IF(LLP)WRITE(IU,9) 'NLTSFTB ',SIZE(NLTSFTB),SHAPE(NLTSFTB)
         ALLOCATE(MSTABF  (NSTALB:NSTAUB))
         IF(LLP)WRITE(IU,9) 'MSTABF ',SIZE(MSTABF),SHAPE(MSTABF)
-        IF( (NDGSAG.LE.0).OR.LELAM )THEN
-          IF( LFPOS )THEN
-            ALLOCATE(NFPSENDNUM(NPROCA*NPROCB+1))
-            IF(LLP)WRITE(IU,9) 'NFPSENDNUM ',SIZE(NFPSENDNUM),
-     &       SHAPE(NFPSENDNUM)
-            ALLOCATE(NFPRECVNUM(NPROCA*NPROCB+1))
-            IF(LLP)WRITE(IU,9) 'NFPRECVNUM ',SIZE(NFPRECVNUM),
-     &       SHAPE(NFPRECVNUM)
-          ENDIF
-        ENDIF
       ENDIF
 
       IF(.NOT.LIOFOU15.AND.NG3D5.NE.0) THEN
         ALLOCATE(NSTAGT5B(NDGSA:NDGEN))
         IF(LLP)WRITE(IU,9) 'NSTAGT5B ',SIZE(NSTAGT5B),SHAPE(NSTAGT5B)
       ENDIF
-      IF(.NOT.LIOTMDT.AND.NG3D9.NE.0) THEN
+      IF(.NOT.LIOTMDT.AND.(NG3D9.NE.0.OR.NG2D9.NE.0)) THEN
         ALLOCATE(NSTAGT9B(NDGSA:NDGEN))
         IF(LLP)WRITE(IU,9) 'NSTAGT9B ',SIZE(NSTAGT9B),SHAPE(NSTAGT9B)
-      ENDIF
-      IF(.NOT.LIOTRPH.AND.LETRAJP) THEN
-        ALLOCATE(NSTAGT95B(NDGSA:NDGEN))
-        IF(LLP)WRITE(IU,9) 'NSTAGT95B ',SIZE(NSTAGT95B),SHAPE(NSTAGT95B)
       ENDIF
       IF(.NOT.LIOGPUA.AND.LGPUA) THEN
         ALLOCATE(NSTAGUB(NDGSA:NDGEN))

@@ -35,12 +35,17 @@
       USE YOMVFP   , ONLY : LARCHFP
       USE YOMMCC   , ONLY : LMCC04
       USE YOMFP4L  , ONLY : NDYNFPL
-      USE YOMMP    , ONLY : MYPROC
+      USE YOMMP    , ONLY : MYPROC   ,NOUTTYPE
+      USE YOMIO    , ONLY : LPPTSF
       USE YOMMPAUX , ONLY : TIMARI
       USE YOMOP    , ONLY : LINC     ,NFDBREF
       USE YOEWCOU  , ONLY : NSTPW    ,LWCOU
       USE YOMFHD   , ONLY : LFGPHD
       USE YOMMASS  , ONLY : LMASCOR
+      USE YOMNMIA  , ONLY : LACUMTND
+      USE YOMSTOPH , ONLY : LSTOPH   ,NFRSTOPH
+      USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+      USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 
 #ifdef DOC
 
@@ -112,12 +117,18 @@
 !        96-12-09 M.Janiskova: Transmission coefficients for simpl.rad.sch.
 !        B. HANSEN    (APR 1997): Restart behaviour and wam coupling.
 !        C. Temperton 97-02-24: modified first timestep when XIDT>0
+!        R. El Khatib : 98-04-22 call to SUALSPA moved inside RDSPEC
+!        R Buizza and L Isaksen 97-11-20:  Stochastic diabatic forcing
 #endif
 !     ------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
       CHARACTER*20 CLSETEV
 
 
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
 !      ----------------------------------------------------------------
 
@@ -196,6 +207,8 @@
       LLGRID=NSMAX.GT.(NDLON+3)/3
       LLSTOP = .FALSE.
       LLWRRE = .FALSE.
+      LLWRRC = .FALSE.
+      LLWRRW = .FALSE.
       LLSTRC = .NOT. LWCOU
 
 !*       1.1   Initialize accumulation of zonal diagnostics.
@@ -211,7 +224,7 @@
       IF (LXFU.AND.NCONF.EQ.1.AND.NSTOP.GT.0) THEN
         TDT=TSTEP
         NSTEP=0
-        CALL UPDTIM(0,TDT,TSTEP)
+        CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
         IF(LLECRAD) CALL ECRADFR
         IF(LMPHYS.AND.LRAYFM15) THEN
           CALL ECRADFR15
@@ -219,19 +232,18 @@
         CLCONF(1:9)='0AAX00000'
         CALL WRSPEC 
         CALL STEPO(CLCONF)
-        CALL SUALSPA
         CALL RDSPEC(LFPOS)
       ENDIF
 
-!*       1.3   RESET TO 0 COUPLED FIELDS
+!*       1.3   Reset to 0 coupled fields
 
       IF(NFRCO.NE.0) CALL SUGCO0SM
 
-!*       1.4   CONTROL RESET FOR INSTANTANEOUS DIAGNOSTICS
+!*       1.4   Control reset for instantaneous diagnostics
 
       LRESET=.FALSE.
 
-!*       1.5   LAGGED/NOT LAGGED PHYSICS OUTPUTS
+!*       1.5   Lagged/not lagged physics outputs
 
       LLAGHIS=(LAGHIS.AND..NOT.LAGPHY).AND.(LMPHYS.OR.LEPHYS).AND.
      &        (NSTOP.GT.0)
@@ -239,7 +251,7 @@
       LLAGPHY=LAGPHY.AND.(NSTOP.GT.0).AND.(LMPHYS.OR.LEPHYS)  
 !     -----------------------------------------------------------
 
-!*    2.    Prepare occurences of I/O events.
+!*    2.       Prepare occurences of I/O events.
 !           ---------------------------------
 
 
@@ -283,17 +295,18 @@
 
 !      -----------------------------------------------------------
 
-!*    3.    Direct integration.
-!           -------------------
+!*    3.       Direct integration.
+!              -------------------
 
 
-!*       3.1 Main temporal loop
+!*       3.1   Main temporal loop
 
       IF(LMESSP.AND.NPROC.GT.1) THEN
         CALL MPE_BARRIER(IERR)
         IF (IERR.LT.0) CALL ABOR1('cnt4 : MPE_BARRIER error')
       ENDIF
-      TIMARI(1) = TIMARI(1) - USER_CLOCK()
+      CALL USER_CLOCK(PELAPSED_TIME=ZREAL)
+      TIMARI(1) = TIMARI(1) - ZREAL
 
       IF(NSTOP2.EQ.NSTOP)THEN
 ! For final time step (diagnostics, post-processing)
@@ -311,10 +324,10 @@
       
       DO JSTEP=NSTAR2,ISTOP+ILAG
       
-        ZT1=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZT1)
 
 
-!*       3.2 Current value of the time step length
+!*       3.2   Current value of the time step length
 
         IF(JSTEP.EQ.0.OR.LTWOTL)THEN
           TDT=TSTEP
@@ -323,7 +336,7 @@
         ENDIF
 
 
-!*       3.3 Reset of time dependant constants (clock,astronomy,climatology...)
+!*       3.3   Reset of time dependant constants (clock,astronomy,climatology...)
 !         and send atmospheric fluxes to the ocean (if coupling)
 
 
@@ -345,10 +358,10 @@
           ENDIF
         ENDIF
 
-        CALL UPDTIM(JSTEP,TDT,TSTEP)
+        CALL UPDTIM(JSTEP,TDT,TSTEP,.TRUE.)
 
-!*       3.4 Reset semi-implicit solver in the multilevel model, and the
-!         additional horizontal diffusion operator.
+!*       3.4   Reset semi-implicit solver in the multilevel model, and the
+!              additional horizontal diffusion operator.
 
         IF (LSIDG) THEN
           CALL SUHEG
@@ -361,14 +374,23 @@
         IF (NOPGMR.EQ.4) CALL SUFGPHD
         LFGPHD = .FALSE.
 
-!*       3.5 Reset YOMCT3
+!       3.4.1 Generate new random numbers for Stochastic Physics
+!             if LSTOPH is true, and if it is a model integration
+!             after time step 0, with frequency NFRSTOPH
+
+        IF (LSTOPH.AND..NOT.LACUMTND.AND.
+     &     JSTEP.GE.0.AND.MOD(JSTEP,NFRSTOPH).EQ.0) THEN
+          CALL SURAND2
+        ENDIF
+
+!*       3.5   Reset YOMCT3
 
         IF (.NOT.LFPART2) THEN
           NSTEP=JSTEP
         ENDIF
         NSPLI=1
 
-!*       3.6 Reset time dependent variables
+!*       3.6   Reset time dependent variables
 
         LRESET=.FALSE.
         LLFGAT=LOBSC1.AND.NINT(REAL(NSTOP)*TSTEP/60.).EQ.360
@@ -407,7 +429,7 @@
         ENDIF
 
 
-!*       3.61 Prepare Full post-processing
+!*       3.61  Prepare Full post-processing
 
         IF (LFPOS) THEN
           ITIME=JSTEP*TSTEP+0.5
@@ -415,7 +437,7 @@
         ENDIF
 
 
-!*       3.62 Diagnostics
+!*       3.62  Diagnostics
 
 
         IF(LLSPNRM) CALL SPNORM(0)
@@ -423,18 +445,18 @@
 !        IF(LLGPNRM) CALL GPNORM(0)
         ENDIF
 
-!*       3.63 Fluxes outputs
+!*       3.63  Fluxes outputs
 
 
         IF(LLCFU.AND.LLRQCFU) CALL WRCFUPP
         IF(LLXFU.AND.LLRQXFU) CALL WRXFUPP
 
-!*       3.64 Gridpoint evolution diagnostics
+!*       3.64  Gridpoint evolution diagnostics
 
         LLECH= MOD( NINT(JSTEP*TSTEP) , NFRQCHK ) .EQ.0
         IF (LECHKEVO.AND.LLECH) CALL ECHKEVO(JSTEP,TSTEP)
 
-!*       3.65 Not-lagged Full-post-processing on physics and fluxes
+!*       3.65  Not-lagged Full-post-processing on physics and fluxes
 
 
         IF (LFPOS.AND.LLPLPP.AND..NOT.LLAGHIS) THEN
@@ -448,7 +470,7 @@
           ENDIF
         ENDIF
 
-!*       3.66 Prepare for post-processing
+!*       3.66  Prepare for post-processing
 
 
         IF(LOPPCNT.AND.(LLPLPP.OR.LLMLPP).AND..NOT.LFPOS) THEN
@@ -481,22 +503,25 @@
      &   (LZDIDY.AND.MOD(JSTEP,NFRZDY).EQ.0).OR.
      &   LSDDH).AND.LADER.OR.LLMLPPLO.OR.(ILAG.EQ.1)
 
-!*       3.7 POST-PROCESSING TIME STEP
+!*       3.7   Post-processing time step
 
 
         IF (LLPLPP.AND.
      &   ((IANATS(NSIM4D/NFRANA).EQ.1.AND.MOD(NSIM4D,NFRANA).EQ.0)
      &   .OR. NSIM4D.EQ.NSIM4DL)        ) THEN
 
-!*       3.7.1 VARIATIONAL ANALYSIS ON MODEL LEVELS WILL BE WRITTEN FIRST
+!*       3.7.1 Variational analysis on model levels will be written first
 
           IF(NCONF/100.EQ.1 .AND. LARCHFP) THEN
             CLCONF(1:9)='A00000000'
             LTWANA=.TRUE.
             LLFDBOP=LFDBOP
             LFDBOP=.FALSE.
+            IOUTTYPE=NOUTTYPE
+            NOUTTYPE=1
             CALL STEPO(CLCONF)
             LFDBOP=LLFDBOP
+            NOUTTYPE=IOUTTYPE
             LTWANA=.FALSE.
           ENDIF
 
@@ -505,7 +530,7 @@
             CALL STEPO(CLCONF)
           ENDIF
 
-!*       3.7.2 POST-PROCESSING
+!*       3.7.2 Post-processing
 
           IF(LLWRTRA) THEN
             CLCONF(1:1)='T'
@@ -591,7 +616,7 @@
           CLCONF(5:5)='0'
           CLCONF(6:6)='0'
 
-!*       3.7.5 COMPARISON TO OBSERVATIONS WHEN LOBSC1 OR LOBSREF.
+!*       3.7.5 Comparison to observations when LOBSC1 or LOBSREF.
 
           IF(LOBSC1.OR.LOBSREF) THEN
             LLSLOT=.FALSE.
@@ -650,10 +675,10 @@
         ELSE
 
 
-!*       3.8 ORDINARY TIME STEP
+!*       3.8   Ordinary time step
 
 
-!* 3.8.1 TRAJ WILL BE WRITTEN FIRST
+!*       3.8.1 Traj will be written first
 
 
           IF(LTRAJ.OR.LLFGAT) THEN
@@ -706,7 +731,7 @@
           CLCONF(5:5)='0'
           CLCONF(6:6)='0'
 
-!*       3.8.5 COMPARISON TO OBSERVATIONS WHEN LOBSC1 OR LOBSREF.
+!*       3.8.5 Comparison to observations when LOBSC1 or LOBSREF.
 
           IF(LOBSC1.OR.LOBSREF) THEN
             LLSLOT=.FALSE.
@@ -758,7 +783,7 @@
 
         ENDIF
 
-!*       3.9 Second part of Matsuno scheme.
+!*       3.9   Second part of Matsuno scheme.
 
         IF (.NOT.LFROG.AND.JSTEP.LT.ISTOPL) THEN
           NSPLI=2
@@ -780,7 +805,7 @@
           CALL STEPO(CLCONF)
         ENDIF
 
-!*       3.10 LAGGED MODEL-LEVEL PP. OUTPUT
+!*       3.10  Lagged model-level PP. output
 
         IF(LLMLPPLO.AND..NOT.LLWRTRA.AND..NOT.LFPOS) THEN
           CLCONF(1:9)='L00000000'
@@ -791,7 +816,11 @@
 
         IF (LLAGHIS) THEN
           LLFDBOP=LFDBOP
-          IF(NCONF/100.EQ.1) LFDBOP=.FALSE.
+          IOUTTYPE=NOUTTYPE
+          IF(NCONF/100.EQ.1) THEN
+            LFDBOP=.FALSE.
+            NOUTTYPE=1
+          ENDIF
 
           IF (LLMLPP.AND.LLRQCFU.AND.LFBDAP) THEN
             CALL WRMLPP('G')
@@ -805,13 +834,14 @@
           ENDIF
 
           LFDBOP=LLFDBOP
+          NOUTTYPE=IOUTTYPE
         ENDIF
 
 !*       3.10.1 Lagged Full-post-processing on physics and fluxes
 
 
         IF( (LFPOS.AND.((LLPLPP.OR.LLPLPP9).AND.LLAGHIS)).OR.
-     &      (LFPOS.AND.((LLPLPP.OR.LLPLPP9).AND.LLAGPHY))) THEN 
+     &      (LFPOS.AND.(LLPLPP.AND.LLAGPHY))) THEN 
           IF (.NOT.((CFPFMT.EQ.'GAUSS'.OR.CFPFMT.EQ.'LELAM')
      &              .AND.LFPSPEC).AND..NOT.LFPART2) THEN
             IF(NPHYFPB+NCFUFPB+NXFUFPB.GT.0) THEN
@@ -826,15 +856,20 @@
         ENDIF
 
 
-!*       3.10.2 SIGNAL SMS EVENT FOR COMPLETION OF POST_PROCESSING
+!*       3.10.2 Signal SMS event for completion of post_processing
 
         IF(LSMSSIG) THEN
           IF(LLPLPP.OR.LLMLPP) THEN
-            IF(LFDBOP) THEN
+            IF(NOUTTYPE.EQ.2) THEN
               ISTAT=IFLUSHFDB(NFDBREF)
               IF(ISTAT.NE.0) THEN
                 WRITE(NULOUT,'(A,I4)')
      &           ' ERROR FLUSHING FDB, ERROR= ',ISTAT
+              ENDIF
+            ELSE
+              CALL PPFLUSH
+              IF( LPPTSF )THEN
+                CALL PPCLOSE
               ENDIF
             ENDIF                
             IF(MYPROC.EQ.1) THEN
@@ -857,6 +892,15 @@
               ENDIF
             ENDIF
           ENDIF
+        ELSE
+          IF(LLPLPP.OR.LLMLPP) THEN
+            IF(NOUTTYPE.NE.2) THEN
+              CALL PPFLUSH
+              IF( LPPTSF )THEN
+                CALL PPCLOSE
+              ENDIF
+            ENDIF
+          ENDIF
         ENDIF
         IF (.NOT.((CFPFMT.EQ.'GAUSS'.OR.CFPFMT.EQ.'LELAM')
      &   .AND.LFPSPEC).AND..NOT.LFPART2) THEN
@@ -870,18 +914,17 @@
             ELSE
               IINC=ISTEP
             ENDIF
-            WRITE(NULFPOS,'(I4.4)') IINC
+            WRITE(NULFPOS,'(I6.6)') IINC
             CLOSE(UNIT=NULFPOS,STATUS='KEEP')
           ENDIF
         ENDIF
 
-!*       3.11 CALL THE WAVE COUPLING
+!*       3.11  Terminate run if STOP signal has been receievd.
 
-!        terminate run if STOP signal has been receievd
-
+        LLWRRE = .FALSE.
         IF (LSMSSIG .AND. LLSTOP .AND. LLSTRC) THEN
           IF(MYPROC.EQ.1) THEN
-!         CALL SYSTEM('smsrestart NSTEP')
+!           CALL SYSTEM('smsrestart NSTEP')
             WRITE(CLCOMMAND,'(A,I6)') 'smsrestart ',NSTEP
             IERR=ISHELL(CLCOMMAND)
           ENDIF
@@ -902,44 +945,73 @@
           ENDIF
         ENDIF
 
-!        check for incoming signals
+!*       3.13  Check for incoming signals.
 
         IF(LSMSSIG.AND.NCONF.EQ.1) THEN
-          CALL SIGCHECK(LLSTOP,LLWRRE)
-          IF ((LLSTOP.OR.LLWRRE) .AND. MYPROC.EQ.1 ) THEN
+          CALL SIGCHECK(LLSTOP,LLWRRC)
+          IF ((LLSTOP.OR.LLWRRC) .AND. MYPROC.EQ.1 ) THEN
             WRITE(NULOUT,*)" CNT4 - SIGNALS: JSTEP=",JSTEP," NFRRES=",
-     &       NFRRES, " LLSTOP=", LLSTOP, " LLWRRE=", LLWRRE
+     &      NFRRES, " LLSTOP=", LLSTOP, " LLWRRC=", LLWRRC
+          ENDIF
+          IF (.NOT.LWCOU .AND. LLWRRC) THEN
+            LLWRRE = .TRUE.
+            LLWRRC = .FALSE.
           ENDIF
         ENDIF
 
-!*       3.11 CALL THE WAVE COUPLING
+!*       3.14  Call the wave coupling
 
-        IF(LLWVTIME) CALL WVCOUPLE(TSTEP,NSTPW,LLSTOP,LLWRRE)
+        IF (LLWVTIME) THEN
+          LLWRRW = LWCOU .AND.(LLSTOP .OR. LLWRRC)
+          CALL WVCOUPLE(TSTEP,NSTPW,LLSTOP,LLWRRW)
+           IF (LWCOU .AND. LLWRRW) THEN
+             LLWRRE = .TRUE.
+             LLWRRC = .FALSE.
+           ENDIF
+           LLWRRW =  .FALSE.
+        ENDIF
+
 
 !       Write animation file (ISP)
 
         IF (LLPISP) CALL WMOVPH
 
         IF (.NOT.LMESSP) THEN
-          ZT2=SECOND()
+          CALL USER_CLOCK(PTOTAL_CP=ZT2)
           CALL DATE_AND_TIME(CLDAT(1),CLTIMEOD,CLDAT(3),IVALUES)
           ZSEC   = REAL(NSTEP)*TSTEP +0.5
           IHOUR  = INT( ZSEC/3600. )
           IMIN   = INT( (ZSEC-REAL(IHOUR)*3600.)/60. )
           WRITE (UNIT=CLDAYF,
-     &     FMT='(1X,A,'':'',A,'':'',A,'' STEP'',I5,'' H='',I4,'':'',
-     &     I2.2,'' +CPU='',F7.3)')
-     &     CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6)
-     &     ,NSTEP,IHOUR,IMIN,ZT2-ZT1
+     &       FMT='(1X,A,'':'',A,'':'',A,'' STEP'',I5,'' H='',I4,'':'',
+     &       I2.2,'' +CPU='',F7.3)')
+     &       CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6)
+     &       ,NSTEP,IHOUR,IMIN,ZT2-ZT1
           WRITE(NULERR,*) CLDAYF
           WRITE (UNIT=NULOUT, FMT='(A42)') CLDAYF
         ENDIF
 
       ENDDO
 
+      IF(LOBSC1.OR.((NCONF.EQ.131).AND.(LOBSREF)).AND.LMESSP
+     & .AND..NOT.(LOBSREF.AND.L131TL.AND.LOBSTL)) THEN
+        CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,
+     &   PTOTAL_CP=ZCT)
+        ZCT=ZCT-RSTART
+        ZVT=ZVT-RVSTART
+        ZWT=ZWT-RTIMEF
+        RSTART=RSTART+ZCT
+        RVSTART=RVSTART+ZVT
+        RTIMEF=RTIMEF+ZWT
+        WRITE(NULOUT,'('' NSTEP ='',I6,'' OBSV    '',A9,3F8.3)')
+     &   NSTEP,CLCONF,ZVT,ZCT,ZWT
+        CALL OBSV('DI')
+        CALL UPDOBS(1)
+      ENDIF
 !     ------------------------------------------------------------------
 
-      TIMARI(1) =  TIMARI(1) + USER_CLOCK()
+      CALL USER_CLOCK(PELAPSED_TIME=ZREAL)
+      TIMARI(1) = TIMARI(1) + ZREAL
 
       RETURN
       END SUBROUTINE CNT4

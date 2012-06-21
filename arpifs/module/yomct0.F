@@ -1,6 +1,7 @@
       MODULE YOMCT0
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 
@@ -99,8 +100,9 @@
 ! NTASKS  : number of tasks for multitasking
 ! NSPACE  : memory manager space for the model (NO LONGER USED!!)
 ! NTRALO  : changes from 0 to 1 when trajectory is allocated.
-! NCYCLE  : number of the experiment
+! NCYCLE  : cycle identifier
 ! NFFTCR  : 1=USE OF ECLIB FFT (FFT991), 2=USE OF CRAY FFT (RFFTMLT).
+! LNEWFFT : true = use new routine FFT992 instead of FFT991
 ! LMULC2  : false=USE OF XMP or C98 mul., true=USE OF CRAY-2 mul.
 ! CNMEXP  : name of the experiment
 !           An experiment is identified by its name (16 characters)
@@ -225,6 +227,10 @@
 
 ! NDISPL  : to print only once the mem. mapping in SUALLT
 ! LOLDPP  : .T. use "old" p.p. of T,Q,U&V
+! NSTEPINI: initial step in hours for the initial conditions
+!           at the beginning of 4D-Var trajectory (usually 3 hours).
+!           It is used to update the step while saving the FCs along
+!           the first trajectory.
 
 !========== ALADIN SWITCHES ============================
 
@@ -266,6 +272,7 @@
 ! NINSTR2 : number of time steps instrumented
 ! LCOMTIM : .T. output communication times
 ! LREFOUT : .T. compare to reference run
+! LREFGEN : .T. to generate reference file
 ! LGPOROG : .T. orography to be initialised from grid-point input
 
 !======== HORIZONTAL DIFFUSION =========================================
@@ -297,7 +304,7 @@
       INTEGER NTASKS 
       INTEGER NSPACE 
       INTEGER NTRALO 
-      INTEGER NCYCLE 
+      INTEGER :: NCYCLE=190 
       INTEGER NFFTCR 
       INTEGER NSTART 
       INTEGER NSTOP 
@@ -337,6 +344,7 @@
       INTEGER NPRTRNS 
       INTEGER NPRTRV 
       INTEGER NPROCK 
+      INTEGER NSTEPINI
       LOGICAL LCRAYPVP 
       LOGICAL LMLTSK 
       LOGICAL LNF 
@@ -422,6 +430,8 @@
       LOGICAL LBLEND 
       LOGICAL LRETC 
       LOGICAL LWRTC 
+      LOGICAL LREFGEN 
+      LOGICAL LNEWFFT
 
 !     ------------------------------------------------------------------
       END MODULE YOMCT0

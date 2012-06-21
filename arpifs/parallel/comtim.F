@@ -17,8 +17,9 @@
 !        Implicit arguments :
 !        --------------------
 
-!     Externals. None
+!     Externals. 
 !     ----------
+!        MPE_SEND, MPE_RECV  -  Communication interface
 
 !     Reference.
 !     ----------
@@ -34,6 +35,7 @@
 !     ------------------------------------------------------------------
 
 
+
       USE PARDIM   , ONLY : JPCOMTIM
       USE YOMCT0   , ONLY : NPROC
       USE YOMLUN   , ONLY : NULTIM
@@ -41,6 +43,7 @@
       USE YOMMPI   , ONLY : MREALT
       USE YOMMPAUX , ONLY : TIMARI   ,TIMCOM
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
+
 
       implicit logical (l)
 
@@ -50,7 +53,6 @@
 
 !   Send compute and communication timing information to PE1
 
-      nultim=98
       if (myproc.ne.1) then
         do j=1,jpcomtim
           zrebuf(j) = timari(j)
@@ -91,9 +93,9 @@
           ztotgp = ztotgp + timari(7)
           zmaxgp = max(zmaxgp,timari(7))
           if (.true.) then
-            write(nultim,998) jroc, (timari(i)/1.e6,i=1,9)
+            write(nultim,998) jroc, (timari(i),i=1,9)
  998        format(' jproc= ', i4/ ' timari= ',9f8.3)
-            write(nultim,997)  (timcom(i)/1.e6,i=1,8)
+            write(nultim,997)  (timcom(i),i=1,8)
  997        format( ' timcom= ',8f8.3)
           endif
           zcomtot = timcom(1)+timcom(2)+timcom(3)+timcom(4)+timcom(5)+
@@ -120,12 +122,12 @@
         zspeedu = zsqsum/zprlmx
         zeffic = 100. * zspeedu/real(nproc)
 
-        write(nultim,996) zeffmin,zeffmax,zsqsum/1.e6
+        write(nultim,996) zeffmin,zeffmax,zsqsum
  996    format(' minimal. node efficiency = ', f6.2/
      &         ' maximal node efficiency = ', f6.2/
      &         ' estimate for total sequential time = ', f8.3)
 
-        write(nultim,999) nproc, zprlmx/1.e6, zspeedu, zeffic
+        write(nultim,999) nproc, zprlmx, zspeedu, zeffic
  999    format(' nproc = ', i4/ ' time for parallel execution =',
      &         f8.3/ ' speedup = ', f6.2/ ' efficiency = ', f6.2)
 

@@ -52,8 +52,8 @@
      &            MSEC2SPM ,MSEC3    ,MSEC4    ,MGRBS3   ,MGRBS2   ,
      &            MSTEPLPP ,SSEC3    ,MSEC2GG  ,SSEC2    ,NLOCGRB  ,
      &            NTOTENS  ,NENSFNB  ,NSMAXNP  ,NBITSSH  ,NBITSGG  ,
-     &            NJDIAG   ,NJDOMAI  ,NJITER   ,MLOCGRB  ,MTOTENS  ,
-     &            MENSFNB  ,MSMAXNP  ,MBITSSH  ,MBITSGG  ,MJDIAG   ,
+     &            NJDIAG   ,NJDOMAI  ,NJITER   ,MLOCGRB  ,
+     &            MSMAXNP  ,MBITSSH  ,MBITSGG  ,MJDIAG   ,
      &            MJDOMAI  ,MJITER   ,NGRBZ    ,NGRBT    ,NGRBQ    ,
      &            NGRBVO   ,NGRBLNSP ,NGRBD
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
@@ -76,9 +76,9 @@
 !              -------------
  
       MLOCGRB=1
-      MENSFNB=0
-      MTOTENS=0
-      MBITSSH=24
+      NENSFNB=0
+      NTOTENS=0
+      MBITSSH=16
       MBITSGG=16
       MJDIAG =99
       MJDOMAI=99
@@ -108,26 +108,32 @@
       MSEC1(5)=128
       MSEC1(22)=0
       MSEC1(23)=0
+      IYEAR=NAA(NINDAT)
+      ICENT=NCCAA(NINDAT)/100+1
+      IF(IYEAR.EQ.0) THEN
+        IYEAR=100
+        ICENT=ICENT-1
+      ENDIF
       IF(NLOCGRB.EQ.0) THEN
         MSEC1(1)=128
-        MSEC1(10)=NAA(NINDAT)
+        MSEC1(10)=IYEAR      
         MSEC1(11)=NMM(NINDAT)
         MSEC1(12)=NDD(NINDAT)
         MSEC1(13)=NCTH(NSSSSS)
         MSEC1(14)=0
-        MSEC1(21)=NCCAA(NINDAT)/100+1
+        MSEC1(21)=ICENT              
 
         DO J=24,43
           MSEC1(J)=0
         ENDDO
       ELSEIF (MLOCGRB.EQ.7) THEN
         MSEC1(1) = 129
-        MSEC1(10)=NAA(NINDAT)
+        MSEC1(10)=IYEAR      
         MSEC1(11)=NMM(NINDAT)
         MSEC1(12)=NDD(NINDAT)
         MSEC1(13)=NCTH(NSSSSS)
         MSEC1(14)=0
-        MSEC1(21)=NCCAA(NINDAT)/100+1
+        MSEC1(21)=ICENT              
         MSEC1(24)=1
         DO J=25,36
           MSEC1(J)=0
@@ -150,14 +156,68 @@
         MSEC1(43)=0
         MSEC1(44)=MJDOMAI
         MSEC1(45)=MJDIAG
-      ELSE
-        MSEC1(1)=128
-        MSEC1(10)=NAA(NINDAT)
+      ELSEIF (NLOCGRB.EQ.9) THEN
+
+!     singular vectors (conf=601)
+
+        MSEC1(1) = 128
+        MSEC1(10)=IYEAR      
         MSEC1(11)=NMM(NINDAT)
         MSEC1(12)=NDD(NINDAT)
         MSEC1(13)=NCTH(NSSSSS)
         MSEC1(14)=0
-        MSEC1(21)=NCCAA(NINDAT)/100+1
+        MSEC1(21)=ICENT              
+        MSEC1(24)=1
+        DO J=25,36
+          MSEC1(J)=0
+        ENDDO
+        MSEC1(37)=NLOCGRB
+        IF(CFCLASS.EQ.'rd') THEN
+          MSEC1(38)=2
+        ELSE
+          MSEC1(38)=1
+        ENDIF
+        MSEC1(39)=62
+        MSEC1(40)=1035
+        CLWORD='    '//CNMEXP(1:4)
+        READ(CLWORD,'(A8)') MSEC1(41)
+
+!        Sectors 42:54 will be set in SULCZ or NALAN1:
+!        MSEC1(42) = singular vector number (set in NALAN1)
+!        MSEC1(43) = number of iterations (NITERL from NAMLCZ,
+!                    set in SULCZ)
+!        MSEC1(44) = number of SVs computed (set in NALAN1)
+!        MSEC1(45) = norm used at initial time (NEWNORMT0 from YOMLCZ,
+!                    set in SULCZ)
+!        MSEC1(46) = norm used at final time (NLANNORM from YOMLCZ,
+!                    set in SULCZ)
+!        MSEC1(47) = mutiplication factor to convert lat-lon and xkapa
+!                    from real to integer (set in SULCZ)  
+!        MSEC1(48) = lat in deg of NW corner of LPO area multiplied by MSEC1(47)
+!                    (MSEC1(47)*ALAT1 from YOMLCZ, set in SULCZ)
+!        MSEC1(49) = lon in deg of NW corner of LPO area multiplied by MSEC1(47)
+!                    (MSEC1(47)*ALAT1 from YOMLCZ, set in SULCZ)
+!        MSEC1(50) = lat in deg of SE corner of LPO area multiplied by MSEC1(47)
+!                    (MSEC1(47)*ALAT1 from YOMLCZ, set in SULCZ)
+!        MSEC1(51) = lon in deg of SE corner of LPO area multiplied by MSEC1(47)
+!                    (MSEC1(47)*ALAT1 from YOMLCZ, set in SULCZ)
+!        MSEC1(52) = accuracy  multiplied by MSEC1(47)
+!                    (MSEC1(47)*XKAPA from YOMLCZ, set in SULCZ)
+!        MSEC1(53) = number of SVs evolved (NEIGEVO from YOMLCZ,
+!                    set in SULCZ)
+!        MSEC1(54-55) = they are used to store the ritz numbers (set in
+!                       NALAN1). Given RITZ, then:
+!                       MSEC1(54)=NINT( LOG10(RITZ)-5 )
+!                       MSEC1(55)=NINT( RITZ/( EXP(LOG(10.)*MSEC1(54) )
+!                       Thus: RITZ=MSEC1(55)*EXP( LOG(10.)*MSEC1(54) )
+      ELSE
+        MSEC1(1)=128
+        MSEC1(10)=IYEAR      
+        MSEC1(11)=NMM(NINDAT)
+        MSEC1(12)=NDD(NINDAT)
+        MSEC1(13)=NCTH(NSSSSS)
+        MSEC1(14)=0
+        MSEC1(21)=ICENT              
         MSEC1(24)=1
         DO J=25,36
           MSEC1(J)=0
@@ -168,31 +228,32 @@
         ELSE
           MSEC1(38)=1
         ENDIF
-        IF(MTOTENS.EQ.0) THEN
+        IF(NTOTENS.EQ.0) THEN
           MSEC1(39)=9
         ELSE
-          IF(MENSFNB.EQ.0) THEN
+          IF(NENSFNB.EQ.0) THEN
             MSEC1(39)=10
           ELSE                  
             MSEC1(39)=11
           ENDIF
         ENDIF
-        IF(MTOTENS.EQ.0) THEN
+        IF(NTOTENS.EQ.0) THEN
           MSEC1(40)=1025
         ELSE   
           MSEC1(40)=1035
         ENDIF
         CLWORD='    '//CNMEXP(1:4)
         READ(CLWORD,'(A8)') MSEC1(41)
-        MSEC1(42)=MENSFNB
-        MSEC1(43)=MTOTENS
+        MSEC1(42)=NENSFNB
+        MSEC1(43)=NTOTENS
       ENDIF     
       
 
-!*       1.2   INTEGER BLOCK 2, SPECTRAL REPRESENTATION,PRESSURE LEVELS
+!*       1.2   INTEGER BLOCK 2, SPECTRAL REPRESENTATION
+!*             PRESSURE/POT. TEMPERATURE/POT.VORTICITY LEVELS
       IF(NFPTTYP.GE.2) THEN
         MSEC2SPP(1)=80
-      ELSEIF(FPSTRET.NE.1.0) THEN
+      ELSEIF(ABS(FPSTRET-1.).GE.1.E-14) THEN
         MSEC2SPP(1)=70
       ELSE
         MSEC2SPP(1)=50
@@ -222,7 +283,7 @@
 !*       1.3   INTEGER BLOCK 2, SPECTRAL REPRESENTATION,MODEL LEVELS.
       IF(NFPTTYP.GE.2) THEN
         MSEC2SPM(1)=80
-      ELSEIF(FPSTRET.NE.1.0) THEN
+      ELSEIF(ABS(FPSTRET-1.).GE.1.E-14) THEN
         MSEC2SPM(1)=70
       ELSE
         MSEC2SPM(1)=50
@@ -252,7 +313,7 @@
 !*       1.4   INTEGER BLOCK 2, GAUSSIAN GRID REPRESENTATION.
       IF(NFPTTYP.GE.2) THEN
         MSEC2GG(1)=34
-      ELSEIF(FPSTRET.NE.1.0) THEN
+      ELSEIF(ABS(FPSTRET-1.).GE.1.E-14) THEN
         MSEC2GG(1)=24
       ELSE
         MSEC2GG(1)=4

@@ -62,6 +62,7 @@
 !          - parallelisation of FULL-POS.
 !      Modified by N. WEDI (SUMMER 1997): corrections of bugs in the DM code.
 !      Modified by V. SARAVANE (OCT 1997): some optimisations.
+!      Modified : ??-??-?? J.Latour ?? tidied up by M.Hamrud
 !     ------------------------------------------------------------------
 #endif
 
@@ -81,8 +82,12 @@
       REAL,    ALLOCATABLE :: ZGL1(:)
       REAL,    ALLOCATABLE :: ZGL2(:)
       REAL,    ALLOCATABLE :: ZLATI(:)
-      INTEGER ISMALL(1), IBIG(1)
+      INTEGER :: ISMALL(1), IBIG(1)
+      INTEGER :: IALL, ISTDEVL, IDUMM, IDUMMX, ILSMAL, ILBIG
       INTEGER :: IFPMYBLK(NFPRGPL)
+
+!     IFPLENR : Copy of NFPLENR for non empty rows (only if LMESSP=.F.)
+      INTEGER, ALLOCATABLE :: IFPLENR(:)
 
 !     ------------------------------------------------------------------
 
@@ -113,6 +118,8 @@
         ALLOCATE(ZGL1(ISLBRN:ISLBRX))
         ALLOCATE(ZGL2(ISLBRN:ISLBRX))
         ALLOCATE(ZLATI(IGLNN:IGLXX))
+!       used only if LMESSP=.F.
+        ALLOCATE(IFPLENR(ISLBRN:ISLBRX))
       ELSE
         ISLBRN=1
         ISLBRX=NSLBR        
@@ -134,11 +141,12 @@
 !*       2.    FIND THE LENGTH OF EACH OUTPUT ROW
 !              ----------------------------------
 
-      DO JSLBR=ISLBRN,ISLBRX
-        NFPLENR(JSLBR)=0
-      ENDDO
-
       IF( .NOT.LMESSP ) THEN
+
+        DO JSLBR=ISLBRN,ISLBRX
+          NFPLENR(JSLBR)=0
+          IFPLENR(JSLBR)=0
+        ENDDO
 
         DO JSLBR=ISLBRN,ISLBRX
           IGL1(JSLBR)=MAX(IGLNNN,NSLBCT(1,JSLBR))
@@ -205,30 +213,59 @@
 !*       3. STATISTICS ON THE LENGTHS OF NON-EMPTY OUTPUT ROWS
 !           --------------------------------------------------
 
-      IEMPTY=0
-      IMEAN=0
-      ISTDEV=0
-      DO JSLBR=ISLBRN,ISLBRX
-        IF (NFPLENR(JSLBR).EQ.0) IEMPTY=IEMPTY+1
-        IMEAN=IMEAN+NFPLENR(JSLBR)
-      ENDDO
-      IF (IEMPTY.EQ.ISLBRX-ISLBRN+1) THEN
+!         The case lmessp=.T. is trivial : NFPLENR = constant
+
+      IALL=ISLBRX-ISLBRN+1
+
+      IF(.NOT.LMESSP) THEN
+
+        IEMPTY=0
         IMEAN=0
-      ELSE
-        IMEAN=NINT(REAL(IMEAN)/REAL(ISLBRX-ISLBRN+1-IEMPTY))
-      ENDIF
-      ISMALL=MINLOC(NFPLENR)-1+ISLBRN
-      IBIG=MAXLOC(NFPLENR)-1+ISLBRN
-      DO JSLBR=ISLBRN,ISLBRX
-        IF (NFPLENR(JSLBR).NE.0) THEN
-          ISTDEV=ISTDEV+(NFPLENR(JSLBR)-IMEAN)*(NFPLENR(JSLBR)-IMEAN)
-        ENDIF
-      ENDDO
-      IF (IEMPTY.EQ.ISLBRX-ISLBRN+1) THEN
         ISTDEV=0
-      ELSE
-        ZSTDEV=REAL(ISTDEV)/REAL(ISLBRX-ISLBRN+1-IEMPTY)
+        DO JSLBR=ISLBRN,ISLBRX
+          IMEAN=IMEAN+NFPLENR(JSLBR)
+        ENDDO
+
+        IDUMM=ISLBRN
+        DO JSLBR=ISLBRN,ISLBRX
+          IF (NFPLENR(JSLBR).EQ.0) THEN
+            IEMPTY=IEMPTY+1
+          ELSE
+            IFPLENR(IDUMM)=NFPLENR(JSLBR)
+            IDUMM=IDUMM+1
+          ENDIF
+        ENDDO
+        IDUMMX=IDUMM-1
+
+!     Compute mean value
+
+        IMEAN=NINT(REAL(IMEAN)/REAL(IALL-IEMPTY))
+        ISMALL=MINLOC(NFPLENR)-1+ISLBRN
+        IBIG=MAXLOC(NFPLENR)-1+ISLBRN
+        ILSMAL=ISMALL(1)
+        ILBIG=IBIG(1)
+
+        DO JSLBR=ISLBRN,IDUMMX
+          ISTDEVL=IFPLENR(JSLBR)-IMEAN
+          ISTDEV=ISTDEV+ISTDEVL*ISTDEVL
+        ENDDO
+        ZSTDEV=REAL(ISTDEV)/REAL(IALL-IEMPTY)
         ISTDEV=NINT(SQRT(ZSTDEV))
+        DEALLOCATE(IFPLENR)
+      ELSE
+
+!     message passing, distributed memory
+ 
+        ILSMAL=ISLBRN
+        ILBIG=ISLBRN
+        IMEAN=NFPLENR(ISLBRN)
+        ISTDEV=0
+        IF (NFPRGPL .EQ. 0) THEN
+          IEMPTY=IALL
+        ELSE
+          IEMPTY=0
+        ENDIF   
+                     
       ENDIF
 
       WRITE(UNIT=NULOUT,FMT='(A)') ' '
@@ -240,11 +277,11 @@
      &   ' SUFPSC2: GLOBAL STATISTICS FOR ALL POST-PROCESSED POINTS:'
       ENDIF
       WRITE(UNIT=NULOUT,FMT='(A,I6,A,I4)')
-     & ' * MINIMUM SIZE OF FULL-POS ROWS= ',NFPLENR(ISMALL(1)),
-     & '; INDEX=',ISMALL(1)
+     & ' * MINIMUM SIZE OF FULL-POS ROWS= ',NFPLENR(ILSMAL),
+     & '; INDEX=',ILSMAL
       WRITE(UNIT=NULOUT,FMT='(A,I6,A,I4)')
-     & ' * MAXIMUM SIZE OF FULL-POS ROWS= ',NFPLENR(IBIG(1)),
-     & '; INDEX=',IBIG(1)
+     & ' * MAXIMUM SIZE OF FULL-POS ROWS= ',NFPLENR(ILBIG),
+     & '; INDEX=',ILBIG
       WRITE(UNIT=NULOUT,FMT='(A,I6)')
      & ' * MEAN SIZE OF FULL-POS ROWS= ',IMEAN
       WRITE(UNIT=NULOUT,FMT='(A,I6)')
@@ -264,12 +301,16 @@
       NFPROMAL=MIN(NFPROMAG,NFPLENR(IBIG(1)))
       NFPROMAL=NFPROMAL+1-MOD(NFPROMAL,2)
 
+!     if NFPROMAL = 0 we are in trouble !
+
       DO JSLBR=ISLBRN,ISLBRX
         NFPBSR(JSLBR)=NFPLENR(JSLBR)/NFPROMAL
         IF (NFPBSR(JSLBR)*NFPROMAL .NE. NFPLENR(JSLBR)) THEN
           NFPBSR(JSLBR)=NFPBSR(JSLBR)+1
         ENDIF
       ENDDO
+
+!     if NFPBSR = 0 we are in trouble !
 
       NFPTBSRL=0
       DO JSLBR=ISLBRN,ISLBRX

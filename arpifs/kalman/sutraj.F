@@ -17,7 +17,7 @@
 !     Implicit arguments :
 !     --------------------
 !        YOMCT0,1,2,YOMDYN...
-!        initial state in VAZG (YOMCVA)
+!        initial state in VBZG (YOMCVA)
 
 !     Method.
 !     -------
@@ -42,7 +42,8 @@
 
       USE YOMCT1   , ONLY : N1HIS
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCVA   , ONLY : NVADIM   ,VAZG
+      USE YOMCVA   , ONLY : NVADIM   ,VBZG
+      USE YOMCAIN  , ONLY : CAIN     ,CAININ
 
       IMPLICIT LOGICAL(L)
 
@@ -53,18 +54,18 @@
 !      force history write-up switch to 1 (YOMCT1)
       N1HIS=1
       CALL SU2YOM
-      CALL CAIN(NVADIM,VAZG)
+      CALL CAIN (VBZG)
 
 !*    2. Build trajectory
 !        ----------------
 
       CALL CNT3
 
-!*    3. Save forecast in VAZG
+!*    3. Save forecast in VBZG
 !        ---------------------
 
       WRITE(NULOUT,*) 'FORECAST OF THE TRAJECTORY OK.'
-      CALL CAININ(NVADIM,VAZG)
+      CALL CAININ (VBZG)
 !       force history write-up switch to 0 (YOMCT1)
       N1HIS=0
 

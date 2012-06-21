@@ -3,7 +3,7 @@
      &                 KBUFLEN,PBUFSAT,KDEBUG,
      &                 KSSMNCH,KSSMCH,
      &                 KRTLEV,KTOPLV,KBOTLV,KLASTL,
-     &                 PTBMOD,PTBBIAS,PTBSD,
+     &                 PTBMOD0,PTBMOD,PTBBIAS,PTBSD,
      &                 KL1DOUT,P1DOUT,PPS)
  
 
@@ -46,8 +46,9 @@
      &            NCM1BSVS ,NCM1A2QS ,NCM1APWS ,NCM1ACLS ,NCM1ASWS ,
      &            NCMSIPWS ,NCMSICLS ,NCMSISWS ,NCM1DVPS ,NCM1DVBT ,
      &            NCM1DVBQ ,NCM1DVAQ ,NCM1DVBC ,NCM1DVAC
-      USE YOMCMBDY , ONLY : NCMVNM   ,NCMPPP   ,NCMPRL   ,NCMVAR   ,
-     &            NCMFOE   ,NCMOER
+      USE YOMCMBDY , ONLY : NCMFBL   ,NCMVNM   ,NCMPPP   ,NCMPRL   ,
+     &            NCMVAR   ,NCMFOE   ,NCMOMF   ,NCMOER   ,NCMRBLN  ,
+     &            NCMSSRB  ,NCMSSRDE
       USE YOMVNMB  , ONLY : NVNUMB
       USE YOMNMEV  , ONLY : NR1EVENT
       USE YOMANCS  , ONLY : RMDI     ,RDEGREES
@@ -65,7 +66,8 @@
 
 !   ARRAYS OF THE INTERFACE TO (OUTPUT) SSMI:
 
-      REAL PTBMOD(KSSMNCH),PTBBIAS(KSSMNCH),PTBSD(KSSMNCH)
+      REAL PTBMOD(KSSMNCH),PTBMOD0(KSSMNCH)
+      REAL PTBBIAS(KSSMNCH),PTBSD(KSSMNCH)
       REAL P1DOUT(KL1DOUT)
 
 #include "fcobs.h"
@@ -187,7 +189,7 @@
 
 !*          2.1  RETIRIEVAL TYPE (1D-VAR = 1; REGRESSION = 2)
 
-      IF(KMODEDV.LE.0 .OR. KMODEDV.GE.3) THEN
+      IF(KMODEDV.LT.0 .OR. KMODEDV.GE.3) THEN
         CALL ABOR1('DVSFL: (1) UNEXPECTED RETRIEVAL TYPE ')
       ENDIF
       ICMRLN = INTREA(ROBSAR(KCURPO+NCMRLN))
@@ -279,7 +281,7 @@
             ROBSAR(ILEV+NCMVAR) = P1DOUT(IP+ 5)
             ROBSAR(ILEV+NCMOER) = P1DOUT(IP+27)
             ROBSAR(ILEV+NCMFOE) = P1DOUT(IP+27)
-          ELSE
+          ELSEIF(KMODEDV.NE.0) THEN
             CALL ABOR1('DVSFL: (2) UNEXPECTED RETRIEVAL TYPE ')
           ENDIF
           ROBSAR(ILEV+NCMPPP) = PPS(1)
@@ -298,7 +300,7 @@
             ROBSAR(ILEV+NCMVAR) = P1DOUT(IP+12)
             ROBSAR(ILEV+NCMOER) = P1DOUT(IP+28)
             ROBSAR(ILEV+NCMFOE) = P1DOUT(IP+28)
-          ELSE
+          ELSEIF(KMODEDV.NE.0) THEN
             CALL ABOR1('DVSFL: (3) UNEXPECTED RETRIEVAL TYPE ')
           ENDIF
         ENDIF
@@ -315,13 +317,36 @@
             ROBSAR(ILEV+NCMVAR) = P1DOUT(IP+ 8)
             ROBSAR(ILEV+NCMOER) = P1DOUT(IP+29)
             ROBSAR(ILEV+NCMFOE) = P1DOUT(IP+29)
-          ELSE
+          ELSEIF(KMODEDV.NE.0) THEN
             CALL ABOR1('DVSFL: (4) UNEXPECTED RETRIEVAL TYPE ')
           ENDIF
         ENDIF
-      ENDDO
 
-!*          2.6  END FEEDBACK PART
+!*          2.7  BRIGHTNESS TEMPERATURES PART
+        IF(IVNM.EQ.NVNUMB(50)) THEN
+          IF((KMODEDV.EQ.0) .OR. (KMODEDV.EQ.1)) THEN
+            IND = AINT(ROBSAR(ILEV+NCMPPP))
+            DO INN = 1,KSSMNCH
+              IF ((INN.EQ.IND) .AND. (KSSMCH(INN).NE.0)) THEN
+                IF (PTBMOD0(INN).NE.RMDI .AND. PTBMOD(INN).NE.RMDI) THEN
+                  ROBSAR(ILEV+NCMFBL+NCMRBLN+NCMSSRB)
+     &                                = PTBBIAS(INN)      ! (RAD.BIAS)
+                  ROBSAR(ILEV+NCMOER) = PTBSD(INN)        ! (OBS.ERR.)
+                  ROBSAR(ILEV+NCMOMF) = ROBSAR(ILEV+NCMVAR) 
+     &                 + PTBBIAS(INN) - PTBMOD0(INN)      ! (FG DEPARTURE)
+                  ROBSAR(ILEV+NCMFBL+NCMRBLN+NCMSSRDE) 
+     &                                = ROBSAR(ILEV+NCMVAR) 
+     &                 + PTBBIAS(INN) - PTBMOD(INN)       ! (FINAL DEPARTURE)
+                ENDIF
+              ENDIF
+            ENDDO
+          ENDIF
+        ENDIF
+      ENDDO
+        
+        
+      
+!*          2.8  END FEEDBACK PART
 
       GOTO 300
 

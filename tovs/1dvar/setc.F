@@ -1,137 +1,131 @@
        SUBROUTINE SETC(XLAT,XLON,PROFB,KSFTYP,C,CREL)
-C
-C ROUTINE.
-C --------
-C     SETC    
-C
-C PURPOSE.
-C --------
-C     ROUTINE CALLED BY VARAN TO SELECT APPROPRIATE BACKGROUND 
-C     ERROR COVARIANCE FOR THE 1DVAR ANALYSIS
-C
-C INTERFACE.
-C ----------
-C     CALL SETC(XLAT,XLON,PROFB,KSFTYP,C,CREL)
-C
-C INPUT.
-C ------
-C   XLAT   - TOVS lat         
-C   XLON   - TOVS lon         
-C   PROFB  - model background profile
-C   KSFTYP - TOVS surface type (0=land/1=sea)
-C
-C OUTPUT.
-C -------
-C   C      - background error covariance                       
-C   CREL   - damped  background error covariance                       
-C
-C EXTERNALS.
-C ----------
-C       NONE   
-C
-C AUTHOR.
-C -------
-C Tony McNally (July 95)
-C
-C
-C
-      PARAMETER (JPTLNPF=67)
-      PARAMETER (JPTCHAN=27)
-C
-C     Array and variable declaration
-C     ==============================
-      DIMENSION
-     * FCBKERR(62,62),C(JPTLNPF,JPTLNPF),CREL(JPTLNPF,JPTLNPF),
-     * POLFAC(JPTLNPF),XMULT(JPTLNPF),CSTLIM(JPTCHAN),PROFB(JPTLNPF)
-C
-C     Common statements
-C     -----------------
-      COMMON /COMBKER/FCBKERR
-      COMMON /COMAUXDV/YEMDMP,YNCDMP,YPCDMP,YO3DMP,CSTLIM,ICNVLIM
-C
-C     Data statements
-C     ---------------
-      DATA POLFAC/10*1.0,0.5,29*1.0,27*1.0/
-C
-C
-C     1.0  Build up large matrix from small CF72
-C     ==========================================
-      DO I=1,67
-      DO J=1,67
-      IF (I.LT.60.AND.J.LT.60) THEN
-      C(I,J)=FCBKERR(I,J)
-      CREL(I,J)=FCBKERR(I,J)
-      ELSE
-      C(I,J)=0.0
-      CREL(I,J)=0.0
+
+! ROUTINE.
+! --------
+!     SETC    
+
+! PURPOSE.
+! --------
+!     ROUTINE CALLED BY VARAN TO SELECT APPROPRIATE BACKGROUND 
+!     ERROR COVARIANCE FOR THE 1DVAR ANALYSIS
+
+! INTERFACE.
+! ----------
+!     CALL SETC(XLAT,XLON,PROFB,KSFTYP,C,CREL)
+
+! INPUT.
+! ------
+!   XLAT   - TOVS lat         
+!   XLON   - TOVS lon         
+!   PROFB  - model background profile
+!   KSFTYP - TOVS surface type (0=land/1=sea)
+
+! OUTPUT.
+! -------
+!   C      - background error covariance                       
+!   CREL   - damped  background error covariance                       
+
+! EXTERNALS.
+! ----------
+!   NONE   
+
+! AUTHOR.
+! -------
+! Tony McNally (July 95)
+! Modified profile vector length
+! Converted to F90 by Brett Harris (Jun 97)
+
+      USE YOMLUN, ONLY : NULOUT
+
+#include "param_1dvar.h"
+
+      INTEGER, PARAMETER :: NL=JPRTLEV
+
+!  Dummy Variables
+
+      REAL,    INTENT(IN)  :: XLAT, XLON
+      REAL,    INTENT(IN)  :: PROFB(JPTLNPF)
+      INTEGER, INTENT(IN)  :: KSFTYP
+      REAL,    INTENT(OUT) :: C(JPTLNPF,JPTLNPF), CREL(JPTLNPF,JPTLNPF)
+
+!  Common blocks
+
+#include "combker.h"
+#include "comauxdv.h"
+#include "cplevs.h"
+
+!  Local Variables
+
+      REAL :: XMULT(JPTLNPF)
+      REAL :: T(JPRTLEV), Q(JPRTLEV)
+      REAL :: RHERR(JPRTLEV), RHERR2(JPRTLEV), RH(JPRTLEV), QER(JPRTLEV)
+
+      INTEGER :: i, IL, J
+
+      REAL :: POLFAC(JPTLNPF) = (/ (1.0,i=1,10), 0.5, (1.0,i=1,29),
+     *                            (1.0,i=1,27) /)
+
+! Start of Routine
+! ----------------
+
+!  Build up large matrix from small CF72
+
+      C = 0.0
+      CREL = 0.0
+
+      C(1:JPTLNPF-8,1:JPTLNPF-8) = FCBKERR(1:JPTLNPF-8,1:JPTLNPF-8)
+      CREL(1:JPTLNPF-8,1:JPTLNPF-8) = FCBKERR(1:JPTLNPF-8,1:JPTLNPF-8)
+
+!  Apply damping factors to unstable parameters
+
+      CREL(IOFS+5,IOFS+5) = C(IOFS+5,IOFS+5)*YO3DMP*YO3DMP
+      CREL(IOFS+6,IOFS+6) = C(IOFS+6,IOFS+6)*YPCDMP*YPCDMP
+      CREL(IOFS+7,IOFS+7) = C(IOFS+7,IOFS+7)*YNCDMP*YNCDMP
+      CREL(IOFS+8,IOFS+8) = C(IOFS+8,IOFS+8)*YEMDMP*YEMDMP
+
+!  Inflate errors south of 50 deg
+
+      XMULT(1:JPTLNPF) = 1.0
+
+      IF (XLAT <= -50.0) THEN
+        XMULT(11:40) = MIN((1.0-(XLAT+50.0)/10.0),3.0)*POLFAC(11:40)
       ENDIF
-      END DO  
-      END DO  
-      C(60,60)=0.0     !ozone background error variance
-      C(61,61)=0.0     !cloud pressure error variance
-      C(62,62)=0.0     !cloud amount error variance
-      C(63,63)=0.0     !msu surface emissivity variance
-C
-C
-C     2.0  Apply damping factors to unstable parameters
-C     =================================================
-      CREL(60,60)=C(60,60)*YO3DMP*YO3DMP
-      CREL(61,61)=C(61,61)*YPCDMP*YPCDMP
-      CREL(62,62)=C(62,62)*YNCDMP*YNCDMP
-      CREL(63,63)=C(63,63)*YEMDMP*YEMDMP
-C
-C
-C     3.0  Fix unused parameters to arbitrary background values
-C     =========================================================
-      DO I=64,67
-      C(I,I)=0.0
-      CREL(I,I)=0.0
-      END DO  
-C
-C
-C     4.0  Inflate errors south of 50 deg
-C     ===================================
-      DO II=1,67
-      XMULT(II)=1.0
-      END DO  
-      IF (XLAT.LE.-50.) THEN
-      DO II=11,40
-      XMULT(II)=MIN( (1.0-(XLAT+50.)/10.) , 3.) *POLFAC(II)
-      END DO   
+
+      DO I=1, JPTLNPF
+        DO J=1, JPTLNPF
+          IF (I /= J) THEN
+            IF ((I >= IOFS+5) .OR. (J >= IOFS+5)) THEN
+              C(I,J) = 0.0
+              CREL(I,J) = 0.0
+            ENDIF
+          ENDIF
+          C(I,J) = C(I,J)*XMULT(I)*XMULT(J)
+          CREL(I,J) = CREL(I,J)*XMULT(I)*XMULT(J)
+        ENDDO
+      ENDDO
+
+!  Inflate surface error for land or sea ice
+
+      IF (KSFTYP == 0) THEN
+        C(IOFS+1,IOFS+1)    = 16.0
+        C(IOFS+3,IOFS+3)    = 20.25
+        CREL(IOFS+1,IOFS+1) = 16.0
+        CREL(IOFS+3,IOFS+3) = 20.25
+!       WRITE(NULOUT,*) 
+!    *  'LAND SURFACE FORECAST ERROR INFLATED ', XLAT, XLON
       ENDIF
-      DO I=1,67
-      DO J=1,67
-      IF (I.NE.J) THEN
-      IF (I.GE.60.OR.J.GE.60) THEN
-      C(I,J)=0.0
-      CREL(I,J)=0.0
+
+      IF ((KSFTYP == 1) .AND. (PROFB(IOFS+3) <= 271.45)) THEN
+        C(IOFS+1,IOFS+1)    = 16.0
+        C(IOFS+3,IOFS+3)    = 20.25
+        CREL(IOFS+1,IOFS+1) = 16.0
+        CREL(IOFS+3,IOFS+3) = 20.25
+!       WRITE(NULOUT,*) 
+!    *  'SEA-ICE SURFACE FORECAST ERROR INFLATED ', XLAT, XLON
       ENDIF
-      ENDIF
-      C(I,J)=C(I,J)*XMULT(I)*XMULT(J)
-      CREL(I,J)=CREL(I,J)*XMULT(I)*XMULT(J)
-      END DO  
-      END DO  
-C
-C
-C     5.0  Inflate surface error for land or sea ice
-C     ==============================================
-      IF (KSFTYP.EQ.0) THEN
-      C(56,56)=16.0
-      C(58,58)=20.25
-      CREL(56,56)=16.0
-      CREL(58,58)=20.25
-C     PRINT*,'LAND SURFACE FORECAST ERROR INFLATED ',XLAT,XLON
-      ENDIF
-      IF (KSFTYP.EQ.1.AND.PROFB(58).LE.271.45) THEN
-      C(56,56)=16.0
-      C(58,58)=20.25
-      CREL(56,56)=16.0
-      CREL(58,58)=20.25
-C     PRINT*,'SEA ICE SURFACE FORECAST ERROR INFLATED ',XLAT,XLON
-      ENDIF
-C
-C
-C     6.0  End of routine
-C     ===================
+
+! End of Routine
+! --------------
+
       RETURN
-      END
+      END SUBROUTINE SETC

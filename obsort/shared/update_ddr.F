@@ -3,7 +3,8 @@
      $     update_timeslot_section,
      $     ddrlength, 
      $     cmalength, cmanobs,
-     $     CMA_DDRS, CMA_ARRAY)
+     $     CMA_DDRS, CMA_ARRAY,
+     $     mype)
 
 
       USE PARCONST , ONLY : MIN_OBSTYPE,NW_LAT   ,NW_LON   ,SE_LAT   ,
@@ -34,31 +35,27 @@
      &            NCD1TSL_OBSTYPE9,NCD1TSL_OBSTYPE10,NCD2SAI1 ,
      &            NCD2SAT1 ,NCD2SAI2 ,NCD2SAT2 ,NCD2SAI3 ,NCD2SAT3 ,
      &            NCD2SAI4 ,NCD2SAT4 ,NCD2SAI5 ,NCD2SAT5 ,NCD2SAI6 ,
-     &            NCD2SAT6
+     &            NCD2SAT6 ,NCD1NAT
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMOTP   ,NCMOCH   ,NCMSID   ,
      &            NCMSID2  ,NCMSID3  ,NCMSID4  ,NCMSID5  ,NCMSID6  ,
      &            NCMSID7  ,NCMSID8  ,NCDTBP   ,NCDTOC
       USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
      &            NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,
-     &            NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,
-     &            NRARAD
+     &            NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,
+     &            NSCATT   ,NRARAD
       USE YOMNUMC  , ONLY : NMDI
+      USE yomvirt  , only : is_virtual
 
       implicit none
       logical, intent(in) :: update_timeslot_section
       integer, intent(in) :: log_io, ddrlength, cmalength, cmanobs
       real,    intent(inout) :: CMA_DDRS(:, 0:)
       real,    intent(in) :: CMA_ARRAY(:)
+      integer, intent(in) :: mype
 ! === END OF INTERFACE BLOCK ===
-
-
-
 
       INTERFACE
 #include "add_satellite.h"
-#include "date.h"
-#include "clock.h"
-#include "endrun.h"
       END INTERFACE
 
       INTERFACE GLOBAL
@@ -69,14 +66,10 @@
       integer, parameter :: p_ddr1 = 0
       integer p_ddr2
       integer report_len, obs_type, j, tslot, i_ptrcma
-      integer SATEM_NONRAD, SATEM_RAD, SATEM_SSMI, code_type
+      integer SATEM_NONRAD, SATEM_RAD, SATEM_ARAD,SATEM_SSMI, code_type
       integer NANDAT, NANTIM
-      integer current_CCCC, next_CCCC
-      integer analysis_YY, creation_YY
-      real ZTIME, ZDATE
       integer Creation_Time, Creation_Date
-      character CLTIM*8, CLTIME*6
-      character CLDAT*8, CLDATE*6
+      integer itime(8)
 
       integer, parameter :: max_obstype    = JPMXOTP
       integer, parameter :: max_satellites = JPXSATS
@@ -121,10 +114,16 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c**   Get reasonable defaults from proc#1
 
-      local_DDR(:) = 0
-      if (myproc == 1) local_DDR(:) = CMA_DDRS(:,1)
-
-      CALL global('SUM', log_io, local_DDR, size(local_DDR), -1)
+      if (is_virtual) then
+c--   We can't have globale operation since we do update_ddr()
+c     one (virtual) CMA-file at a time, and some of the procs
+c     may have less files than the others
+         local_DDR(:) = CMA_DDRS(:,1)
+      else
+         local_DDR(:) = 0
+         if (myproc == 1) local_DDR(:) = CMA_DDRS(:,1)
+         CALL global('SUM', log_io, local_DDR, size(local_DDR), -1)
+      endif
 
       max_report_len = 0
 c--   p_ddr1 = 0  ! A constant
@@ -132,6 +131,7 @@ c--   p_ddr1 = 0  ! A constant
       nobs(:) = 0
       SATEM_NONRAD = 0
       SATEM_RAD = 0
+      SATEM_ARAD = 0
       SATEM_SSMI = 0
       num_sat = 0
       sat_id(:) = 0
@@ -165,29 +165,10 @@ c--   p_ddr1 = 0  ! A constant
 c-----------------------------------------------------------------------
 c**   Get date & time
 
-      CALL clock(ZTIME)
-c--   WRITE(CLTIM  ,'(A8)') ZTIME
-      CLTIM = transfer(ZTIME, CLTIM)
-      CLTIME            =  CLTIM  (1:2)//CLTIM  (4:5)//CLTIM  (7:8)
-      READ(CLTIME ,'(I6)') Creation_Time
-
-      CALL date(ZDATE)
-c--   WRITE(CLDAT  ,'(A8)') ZDATE
-      CLDAT = transfer(ZDATE, CLDAT)
-      CLDATE            =  CLDAT  (7:8)//CLDAT  (1:2)//CLDAT  (4:5)
-      READ(CLDATE ,'(I6)') Creation_Date
-
-      NANDAT = local_DDR(p_ddr1 + NCD1OD)
-      current_CCCC  = (NANDAT/1000000) * 100
-      next_CCCC     = (NANDAT/1000000 + 1) * 100
-      analysis_YY   = mod(NANDAT/10000,100)
-      creation_YY   = mod(Creation_Date/10000,100)
-
-      if (creation_YY >= analysis_YY) then
-         Creation_Date = current_CCCC*10000 + Creation_Date
-      else
-         Creation_Date = next_CCCC*10000 + Creation_Date
-      endif
+c--   Thanks to a hint provided by Jean-Francois Estrade (Wed, 24 Sep 97 16:24)
+      CALL DATE_AND_TIME (values=ITIME)
+      Creation_Time=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
+      Creation_Date=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
 
       local_DDR(p_ddr1 + NCD1CT)   = Creation_Time
       local_DDR(p_ddr1 + NCD1CD)   = Creation_Date
@@ -221,6 +202,8 @@ c**   Gather information for DDR
                SATEM_NONRAD = SATEM_NONRAD + 1
             else if (code_type == NGTHR2 .or. code_type == NGTHR1) then
                SATEM_RAD    = SATEM_RAD + 1
+              else if (code_type == NGTHRB)                     then
+                 SATEM_ARAD   = SATEM_ARAD + 1
             else if (code_type == NSSMI )                     then
                SATEM_SSMI   = SATEM_SSMI + 1
             else
@@ -264,6 +247,8 @@ c---  local_DDR(p_ddr1 + NCD1TM)   = NUM_TIME_SLOTS
       local_DDR(p_ddr1 + NCD1NPI)  = nobs(NPILOT)
       local_DDR(p_ddr1 + NCD1NSM)  = SATEM_NONRAD
       local_DDR(p_ddr1 + NCD1NT)   = SATEM_RAD
+      local_DDR(p_ddr1 + NCD1NAT)  = SATEM_ARAD
+      local_DDR(p_ddr1 + NCD1NSSM) = SATEM_SSMI
       local_DDR(p_ddr1 + NCD1NPA)  = nobs(NPAOB)
       local_DDR(p_ddr1 + NCD1SC)   = nobs(NSCATT)
       local_DDR(p_ddr1 + NCD1NRR)  = nobs(NRARAD)
@@ -328,9 +313,9 @@ c--   Update timeslot records in DDR#1
          local_DDR(p_ddr1 + ICD1TSL_END_TIME(tslot)) = 
      $        TIME_SLOT_HHMMSS(tslot)
          local_DDR(p_ddr1 + ICD1TSL_DATALEN(tslot)) = 
-     $        TIME_SLOT_DATALEN(tslot)
+     $        TIME_SLOT_DATALEN(mype, tslot)
          local_DDR(p_ddr1 + ICD1TSL_NOBS(tslot)) =
-     $        TIME_SLOT_NOBS(tslot)
+     $        TIME_SLOT_NOBS(mype, tslot)
          local_DDR(p_ddr1 + ICD1TSL_WEIGHT(tslot)) =
      $        TIME_SLOT_WEIGHT(tslot)
          local_DDR(p_ddr1 + ICD1TSL_NWLAT(tslot)) =
@@ -350,7 +335,6 @@ c--   Update timeslot records in DDR#1
       endif                     ! update_timeslot_section
 
 c--   Update satellite records in DDR#2
-      CMA_DDRS(p_ddr1 + NCD1NSSM,1) = SATEM_SSMI
 
       do j=1,num_satellites
          local_DDR(p_ddr2 + ICD2SAI(j)) = sat_id(j)
@@ -358,7 +342,6 @@ c--   Update satellite records in DDR#2
       enddo
 
 c--   Finally: copy the local_DDR back to the CMA_DDRS(:,1)
-
       CMA_DDRS(:,1) = local_DDR(:)
 
       maxreplen = max_report_len

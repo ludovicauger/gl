@@ -1,8 +1,8 @@
       SUBROUTINE GPTF1(KSTART,KPROF,LDLSTEP,
-     & PUT0,PVT0,PTT0,PQT0,PDIVT0,PTT0L,PTT0M,PSVT0,PSPT0,PSPT0L,PSPT0M,
-     & PUT9,PVT9,PTT9,PQT9,PDIVT9,PTT9L,PTT9M,PSVT9,PSPT9,PSPT9L,PSPT9M,
-     & PLT0,PIT0,PAT0,PO3T0,PSPD0,PSVD0, PSPD0L, PSVD0L, PSPD0M, PSVD0M,
-     & PLT9,PIT9,PAT9,PO3T9,PSPD9,PSVD9, PSPD9L, PSVD9L, PSPD9M, PSVD9M)
+     & PUT0,PVT0,PTT0,PQT0,PO3T0,PDIVT0,PTT0L,PTT0M,PSVT0,PSPT0,PSPT0L,
+     & PSPT0M,PLT0,PIT0,PAT0,PSPD0,PSVD0,PSPD0L,PSVD0L,PSPD0M,PSVD0M,
+     & PUT9,PVT9,PTT9,PQT9,PO3T9,PDIVT9,PTT9L,PTT9M,PSVT9,PSPT9,PSPT9L,
+     & PSPT9M,PLT9,PIT9,PAT9,PSPD9,PSVD9,PSPD9L,PSVD9L,PSPD9M,PSVD9M)
 
 !**** *GPTF1* - Timefilter part 1
 
@@ -49,11 +49,12 @@
 !      Modified 96-03-07 by C. Temperton (no time-filter if LTWOTL)
 !      Modified 96-02-20 by L.Isaksen (Adapted for Message Passing)
 !      Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
+!      Modified 98-01-08 by E.Holm (Included spectral ozone)
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NFPASS   ,NPROMA   ,
-     &            LGPQ     ,LGPL     ,LGPI     ,LGPA     ,LGPO3    ,
-     &            LSPQ     ,LSPL     ,LSPI     ,LSPA
+     &            LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LGPA     ,
+     &            LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA
       USE YOMDYN   , ONLY : REPS1    ,REPS2    ,RKROMA   ,REPSM1   ,
      &            REPSM2
       USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN
@@ -64,6 +65,7 @@
       REAL PVT0(NPROMA,NFLEVG),PVT9(NPROMA,NFLEVG)
       REAL PTT0(NPROMA,NFLEVG),PTT9(NPROMA,NFLEVG)
       REAL PQT0(NPROMA,NFLEVG),PQT9(NPROMA,NFLEVG)
+      REAL PO3T0(NPROMA,NFLEVG),PO3T9(NPROMA,NFLEVG)
       REAL PDIVT0(NPROMA,NFLEVG),PDIVT9(NPROMA,NFLEVG)
       REAL PTT0L(NPROMA,NFLEVG),PTT9L(NPROMA,NFLEVG)
       REAL PTT0M(NPROMA,NFLEVG),PTT9M(NPROMA,NFLEVG)
@@ -74,7 +76,6 @@
       REAL PLT0(NPROMA,NFLEVG),PLT9(NPROMA,NFLEVG)
       REAL PIT0(NPROMA,NFLEVG),PIT9(NPROMA,NFLEVG)
       REAL PAT0(NPROMA,NFLEVG),PAT9(NPROMA,NFLEVG)
-      REAL PO3T0(NPROMA,NFLEVG),PO3T9(NPROMA,NFLEVG)
       REAL PSPD0(NPROMA,NFLEVG),PSPD9(NPROMA,NFLEVG)
       REAL PSVD0(NPROMA,NFLEVG),PSVD9(NPROMA,NFLEVG)
       REAL PSPD0L(NPROMA,NFLEVG),PSPD9L(NPROMA,NFLEVG)
@@ -113,6 +114,9 @@
               IF(LSPQ.OR.LGPQ) THEN
                 PQT9(JL,JK) = REPSM1*PQT9(JL,JK)  +ZRESTM*PQT0(JL,JK)
               ENDIF
+              IF(LSPO3.OR.LGPO3) THEN
+                PO3T9(JL,JK) = REPSM1*PO3T9(JL,JK)+ZRESTM*PO3T0(JL,JK)
+              ENDIF
               IF(LSPL.OR.LGPL) THEN
                 PLT9(JL,JK) = REPSM1*PLT9(JL,JK)  +ZRESTM*PLT0(JL,JK)
               ENDIF
@@ -121,9 +125,6 @@
               ENDIF
               IF(LSPA.OR.LGPA) THEN
                 PAT9(JL,JK) = REPSM1*PAT9(JL,JK)+ZRESTM*PAT0(JL,JK)
-              ENDIF
-              IF(LGPO3) THEN
-                PO3T9(JL,JK) = REPSM1*PO3T9(JL,JK)+ZRESTM*PO3T0(JL,JK)
               ENDIF
               IF(LNHDYN) THEN
                 PSPD9(JL,JK) = REPSM1*PSPD9(JL,JK)+ZRESTM*PSPD0(JL,JK)
@@ -166,6 +167,9 @@
               IF(LSPQ.OR.LGPQ) THEN
                 PQT9(JL,JK) = 0.0
               ENDIF
+              IF(LSPO3.OR.LGPO3) THEN
+                PO3T9(JL,JK) = 0.0
+              ENDIF
               IF(LSPL.OR.LGPL) THEN
                 PLT9(JL,JK) = 0.0
               ENDIF
@@ -174,9 +178,6 @@
               ENDIF
               IF(LSPA.OR.LGPA) THEN
                 PAT9(JL,JK) = 0.0
-              ENDIF
-              IF(LGPO3) THEN
-                PO3T9(JL,JK) = 0.0
               ENDIF
               IF(LNHDYN) THEN
                 PSPD9(JL,JK)  = 0.0

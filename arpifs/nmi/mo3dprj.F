@@ -14,12 +14,12 @@
       USE YOMNMIA  , ONLY : NVMODM   ,NVMODJB  ,LNMIRQ   ,LTIDEDG  ,
      &            LTIDCEP  ,LFLTBAL  ,LIFILT   ,LTRANS   ,LRGENE
       USE YOMLFI   , ONLY : LOPDIL   ,LOPROT
-      USE YOMCT0   , ONLY : NTASKS   ,NPROCB   ,NMESSP   ,LMLTSK   ,
-     &            LIOHOU   ,LMESSP
+      USE YOMCT0   , ONLY : NTASKS   ,NPROC    ,NPROCB   ,NMESSP   ,
+     &            LMLTSK   ,LIOHOU   ,LMESSP
       USE YOMMUL   , ONLY : NTSKCA   ,N        ,NSTKSZ   ,NSTKINC
       USE YOMIOS   , ONLY : NIOSPH   ,NIOHOU
-      USE YOMMP    , ONLY : MYSETB   ,NPTRCV   ,NPTRTV   ,NVMODIST ,
-     &            NCPEC2V  ,NTPEC2V
+      USE YOMMP    , ONLY : MYPROC   ,MYSETB   ,NPTRCV   ,NPTRTV   ,
+     &            NVMODIST ,NCPEC2V  ,NTPEC2V
 
 #ifdef DOC
 
@@ -116,8 +116,12 @@
       REAL PFP(NCPEC),PFQ(NCPEC)
       REAL PB(NCPEC2),PLOW(NCPEC2),PUP(NCPEC2)
 
-      REAL ZENERT(KVMODPP), ZENERI(KVMODPP), ZENERU(0:NCMAX,KVMODPP)
+      REAL ZENERT(KVMOD), ZENERTL(NUMCP,KVMODPP)
+      REAL ZENERI(KVMOD), ZENERIL(NUMCP,KVMODPP)
       EXTERNAL MOPRJM
+
+      IOMASTER=MIN(NPROC,1)
+      LLPRINT=MYPROC.EQ.IOMASTER
 !      -----------------------------------------------------------------
 !           The subroutine TRAGEO is likely to be used if LLTRAGEO=TRUE :
 !                    if RSTRET.NE.1 or if NSTTYP.NE.1
@@ -264,18 +268,18 @@
       IF ((KSPACE.EQ.1) .AND. (KMODE.GE.2)
      &                  .AND. LRGENE .AND. .NOT.LFLTBAL) THEN
 
-        WRITE(NULOUT,
+        IF (LLPRINT) WRITE(NULOUT,
      &   '('' ***************************************************'',/,
      &     '' ****** COMPUTE THE ENERGY IN GRAVITY MODES : ******'',/,
      &     '' ***************************************************'')')
 
-        IF (LTIDEDG.AND.LTIDCEP) THEN
+        IF (LTIDEDG.AND.LTIDCEP.AND.LLPRINT) THEN
           WRITE(NULOUT,
      &     '(''  MO3DPRJ ASKS MOPRJ TO DIAGNOSE THE TIDAL 
      &  COMPONENTS'')')
         ENDIF
 
-        ZENERU(:,:)=0.
+        ZENERTL(:,:)=0.
 
         IF (LIOHOU) THEN
           IMAXRECS=NVMODM*(NXMAX+1)
@@ -295,26 +299,25 @@
             NTSKCA(5,JROC)=NSTKSZ/2
             NTSKCA(7,JROC)=NSTKINC
             CALL TSKSTART(NTSKCA(1,JROC),MOPRJM,
-     &                    ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERU,
+     &                    ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERTL,
      &                    KVMOD,KVMODPP,2,KSPACE,IFLAG)
           ENDDO
 
-          CALL MOPRJM(ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERU,
+          CALL MOPRJM(ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERTL,
      &                KVMOD,KVMODPP,2,KSPACE,IFLAG)
 
           DO JROC=1,NTASKS-1
             CALL TSKWAIT(NTSKCA(1,JROC))
           ENDDO
         ELSE
-          CALL MOPRJM(ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERU,
+          CALL MOPRJM(ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERTL,
      &                KVMOD,KVMODPP,2,KSPACE,IFLAG)
         ENDIF
-        DO JK=1,KVMODPP
-          ZENERT(JK)= 0.
-          DO JM=0,NCMAX
-            ZENERT(JK)=ZENERT(JK)+ZENERU(JM,JK)
-          ENDDO
-        ENDDO
+
+!   Gather vertical mode energy in a reproducible manner
+
+        CALL VMODEENERGY(IOMASTER,KVMOD,KVMODPP,NCMAX,NUMCP,
+     &                   KUMVMO,ZENERTL,ZENERT)
 
         IF (LTIDCEP) THEN
           LTIDEDG = .FALSE.
@@ -324,19 +327,19 @@
 
 !*    3.2   projection
 
-      IF (LNMIRQ .AND. (.NOT.LIFILT)) THEN
+      IF (LNMIRQ .AND. (.NOT.LIFILT).AND.LLPRINT) THEN
         WRITE(NULOUT,
      &  '('' ***************************************************'',/,
      &    '' ******  COMPUTE NMI INCREMENTS (MACHENHAUER ) *****'',/,
      &    '' ***************************************************'')')
       ENDIF
 
-      IF (LTIDEDG.AND.LTIDCEP) THEN
+      IF (LTIDEDG.AND.LTIDCEP.AND.LLPRINT) THEN
         WRITE(NULOUT,
      &  '(''  MO3DPRJ ASKS MOPRJ TO DIAGNOSE THE TIDAL COMPONENTS'')')
       ENDIF
 
-      ZENERU(:,:)=0.
+      ZENERIL(:,:)=0.
 
       IF (LIOHOU) THEN
         IMAXRECS=NVMODM*(NXMAX+1)
@@ -356,18 +359,18 @@
           NTSKCA(5,JROC)=NSTKSZ/2
           NTSKCA(7,JROC)=NSTKINC
           CALL TSKSTART(NTSKCA(1,JROC),MOPRJM,
-     &                  ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERU,
+     &                  ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERIL,
      &                  KVMOD,KVMODPP,KMODE,KSPACE,IFLAG)
         ENDDO
 
-        CALL MOPRJM(ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERU,
+        CALL MOPRJM(ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERIL,
      &              KVMOD,KVMODPP,KMODE,KSPACE,IFLAG)
 
         DO JROC=1,NTASKS-1
           CALL TSKWAIT(NTSKCA(1,JROC))
         ENDDO
       ELSE
-        CALL MOPRJM(ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERU,
+        CALL MOPRJM(ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERIL,
      &              KVMOD,KVMODPP,KMODE,KSPACE,IFLAG)
       ENDIF
 
@@ -430,23 +433,33 @@
      &                     .AND. LRGENE .AND. .NOT.LFLTBAL) THEN
             DO JK=1,KVMODPP
               IK=NVMODIST(JK,MYSETB)
-              ZENERI(JK)=0.
-              DO JN=0,NSMAX
-                I=NATM0(0)+JN*2
-                ZENERI(JK)=ZENERI(JK) + .5*ZVDTT(I,JK,3)**2
-     &                                - .5*SIVP(IK)*RTAPIN(JN)*
+              ZENERIL(:,JK)=0.
+              DO JMLOC=1,NUMP
+                IM=MYMS(JMLOC)
+                IF (IM.EQ.0) THEN
+                  DO JN=0,NSMAX
+                    I=NATM0(0)+JN*2
+                    ZENERIL(JMLOC,JK)=ZENERIL(JMLOC,JK) +
+     &                    .5*ZVDTT(I,JK,3)**2 - .5*SIVP(IK)*RTAPIN(JN)*
      &                      (ZVDTT(I,JK,1)**2+ZVDTT(I,JK,2)**2)
-              ENDDO
-              DO JM=1,NSMAX
-                DO JN=JM,NSMAX
-                  I=NATM0(JM)+(JN-JM)*2
-                  ZENERI(JK)=ZENERI(JK)+ZVDTT(I,JK,3)**2+
-     &              ZVDTT(I+1,JK,3)**2 - SIVP(IK)*RTAPIN(JN)*
-     &              (ZVDTT(I,JK,1)**2+ZVDTT(I+1,JK,1)**2+
-     &               ZVDTT(I,JK,2)**2+ZVDTT(I+1,JK,2)**2)
-                ENDDO
+                  ENDDO
+                ELSE
+                  DO JN=IM,NSMAX
+                    I=NATM0(IM)+(JN-IM)*2
+                    ZENERIL(JMLOC,JK)=ZENERIL(JMLOC,JK) +
+     &                ZVDTT(I,JK,3)**2+ZVDTT(I+1,JK,3)**2
+     &                - SIVP(IK)*RTAPIN(JN)*
+     &                (ZVDTT(I,JK,1)**2+ZVDTT(I+1,JK,1)**2+
+     &                 ZVDTT(I,JK,2)**2+ZVDTT(I+1,JK,2)**2)
+                  ENDDO
+                ENDIF
               ENDDO
             ENDDO
+
+!   Gather vertical mode energy in a reproducible manner
+
+            CALL VMODEENERGY(IOMASTER,KVMOD,KVMODPP,NCMAX,NUMCP,
+     &                       KUMVMO,ZENERIL,ZENERI)
           ENDIF
 
           IF (NPROCB.GT.1) THEN
@@ -487,21 +500,21 @@
           IF ((KSPACE.EQ.1).AND.(KMODE.GE.3)
      &                     .AND. LRGENE .AND. .NOT.LFLTBAL) THEN
             DO JK=1,KVMODPP
-              ZENERI(JK)=0.
+              ZENERIL(:,JK)=0.
               DO JMLOC=1,NUMP
                 IM=MYMS(JMLOC)
                 IK=NVMODIST(JK,MYSETB)
                 IF (IM.EQ.0) THEN
                   DO JN=IM,NSMAX
                     I = NACM0(IM)+(JN-IM)*2
-                    ZENERI(JK)=ZENERI(JK) + .5*ZVDTR(I,JK,3)**2
-     &                                    - .5*SIVP(IK)*RLAPIN(JN)*
+                    ZENERIL(JMLOC,JK)=ZENERIL(JMLOC,JK) + 
+     &              .5*ZVDTR(I,JK,3)**2 - .5*SIVP(IK)*RLAPIN(JN)*
      &              (ZVDTR(I,JK,1)**2+ZVDTR(I,JK,2)**2)
                   ENDDO
                 ELSE
                   DO JN=IM,NSMAX
                     I = NACM0(IM)+(JN-IM)*2
-                    ZENERI(JK)=ZENERI(JK) +
+                    ZENERIL(JMLOC,JK)=ZENERIL(JMLOC,JK) +
      &              ZVDTR(I,JK,3)**2+ZVDTR(I+1,JK,3)**2
      &                              - SIVP(IK)*RLAPIN(JN)*
      &              (ZVDTR(I,JK,1)**2+ZVDTR(I+1,JK,1)**2+
@@ -510,6 +523,11 @@
                 ENDIF
               ENDDO
             ENDDO
+
+!   Gather vertical mode energy in a reproducible manner
+
+            CALL VMODEENERGY(IOMASTER,KVMOD,KVMODPP,NCMAX,NUMCP,
+     &                       KUMVMO,ZENERIL,ZENERI)
           ENDIF
 
           IF (NPROCB.GT.1) THEN
@@ -544,20 +562,21 @@
           ENDIF
         ENDIF
 
-        IF ((KSPACE.EQ.1) .AND. (KMODE.EQ.2)
+        IF (MYPROC.EQ.IOMASTER .AND. (KSPACE.EQ.1) .AND. (KMODE.EQ.2)
      &                     .AND. LRGENE .AND. .NOT.LFLTBAL) THEN
           WRITE(NULOUT,
      &       '(/,'' ENERGY IN PROJECTED TENDENCIES :''
      &       ,/,('' VERTICAL MODE'',I3,2X,E25.18))')
-     &              (JK,ZENERT(JK),JK=1,KVMODPP)
+     &              (JK,ZENERT(JK),JK=1,KVMOD)
           WRITE(NULOUT,'( ''  '')')
         ENDIF
-        IF ((KSPACE.EQ.1) .AND. (KMODE.EQ.3.OR.KMODE.EQ.4)
+        IF (MYPROC.EQ.IOMASTER .AND.
+     &      (KSPACE.EQ.1) .AND. (KMODE.EQ.3.OR.KMODE.EQ.4)
      &                    .AND. LRGENE .AND. .NOT.LFLTBAL) THEN
           WRITE(NULOUT,
      &       '(/,'' ENERGY IN PROJECTED TENDENCIES AND INCREMENTS :''
      &       ,/,('' VERTICAL MODE'',I3,2X,E25.18,3X,E25.18))')
-     &              (JK,ZENERT(JK),ZENERI(JK),JK=1,KVMODPP)
+     &              (JK,ZENERT(JK),ZENERI(JK),JK=1,KVMOD)
           WRITE(NULOUT,'( ''  '')')
         ENDIF
 

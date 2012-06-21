@@ -1,0 +1,63 @@
+#include "cmaio.h"
+
+FORTRAN_CALL void 
+cma_rewind_(integer4 *unit,
+	    integer4 *retcode)
+{
+  int rc = 0;
+  int index = IOINDEX(*unit);
+  int bin = IOBIN(*unit); /* Ignored, since ALL will be rewound */
+
+  if (iostuff_debug) fprintf(stderr,"cma_rewind(%d) ",*unit);
+
+  if (index >= 0 && index < MAXCMAIO) {
+    IOcma *pcmaio = &cmaio[index];
+
+    if (pcmaio->io.is_inuse) {
+      int j, numbins = pcmaio->io.numbins;
+
+      for (j=0; j<numbins; j++) {
+	IObin *pbin = &pcmaio->io.bin[j];
+	
+	if (pcmaio->io.scheme == none || pcmaio->io.scheme == internal) {
+	  FILE *fp = pbin->fp;
+	  
+	  /* Safe to seek at the beginning since regular, non-piped I/O */
+	  rewind(fp);
+	  
+	  pbin->filepos = 0;
+	  rc = 0;
+	}
+	else {
+	  integer4 retc;
+	  char *file = IOstrdup(pcmaio->io.logical_name);
+	  char *mode = pcmaio->io.read_only ? "r" : "w";
+	  
+	  cma_close_(unit, &retc);
+	  rc = retc;
+	  
+	  if (rc == 0) {
+	    cma_open_(unit, file, mode, &retc, strlen(file), strlen(mode));
+	    rc = retc;
+	    if (rc == 0) {
+	      FREE(file);
+	      break;
+	    }
+	  }
+	}
+      } /* for (j=0; j<numbins; j++) */
+    }
+    else {   
+      /* Error : File was not in use */
+      rc = -4;
+    }
+  }
+  else {
+    /* Error : Invalid internal file unit  */
+    rc = -2;
+  }
+
+  if (iostuff_debug) fprintf(stderr," : rc=%d\n",rc);
+
+  *retcode = rc;
+}

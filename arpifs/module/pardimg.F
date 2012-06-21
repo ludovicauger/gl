@@ -1,6 +1,7 @@
       MODULE PARDIMG
 
       IMPLICIT NONE
+      SAVE
 
 !****-------------------------------------------------------------------
 !****  / PARDIMG /  W.HECKLEY 90/07; P.MOLL 90/07, 91/01

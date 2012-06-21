@@ -58,7 +58,7 @@
       IMPLICIT LOGICAL (L)
 
 
-      CHARACTER  CDPAR*(*)
+      CHARACTER*3 CDPAR
 
       REAL PRESH5  (NMXLEN,0:NFLEVG ),PRESF5  (NMXLEN,  NFLEVG )
       REAL PUF5    (NMXLEN,0:NFLEVG ),PVF5    (NMXLEN,0:NFLEVG )
@@ -84,8 +84,8 @@
 !**
 
       IST = 1
-      IEND = MLNSET(KSET)
-      DO JROF = IST , IEND
+      ILEN = MLNSET(KSET)
+      DO JROF = IST , ILEN
         IABNOB = MABNOB(JROF,KSET)
         IPOSM = MAPOMM(IABNOB)
         ZSNS(JROF)= GOSSN(IPOSM)
@@ -100,7 +100,7 @@
 !**        -----------------------
 !**
 
-      DO JROF = IST , IEND
+      DO JROF = IST , ILEN
 
         IF (CDPAR.EQ.'SN')     THEN
           IF (LCLIM) THEN

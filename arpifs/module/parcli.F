@@ -1,6 +1,7 @@
       MODULE PARCLI
 
       IMPLICIT NONE
+      SAVE
 
 !------------------------------------------------------------------------------
 !     JPNAV : Number of latitude of the NAVY grid.

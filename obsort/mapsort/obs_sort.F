@@ -13,20 +13,24 @@
       USE YOMSTDIN , ONLY : NULOUT   ,DUPLICATE_CHECK,TIMECLUSTER_CHECK,
      &            NUM_TIME_SLOTS,TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS,
      &            PRINT_NFIRST_OBS,TSCALE
-      USE YOMPARALLEL, ONLY : MYPROC   ,MYPROCA  ,MYPROCB  ,NPROCA   ,
-     &            NPROCB
+      USE YOMPARALLEL, ONLY : MYPROC   ,MYPROCA  ,MYPROCB , 
+     &            nprocA, nprocB,COLLECT_NODE
       USE YOMKEYS  , ONLY : JP_KEY_LAT,JP_KEY_LON,JP_KEY_SEQNO,
      &            JP_KEY_PROC,JP_KEY_TIME,JP_KEY_OBSTYPE,
      &            JP_KEY_OBS_SUBTYPE,JP_KEY_STATID_PART1,
-     &            JP_KEY_STATID_PART2
+     &            JP_KEY_STATID_PART2, JP_KEY_J,
+     &            jp_key_owner_proc, jp_key_dest_proc
       USE YOMPER   , ONLY : PER_TSLOT,PER_TSLOT_OBSTYPE,
      &            PER_TSLOT_OBSTYPE_LOCAL,TIME_SLOT_YYYYMMDD,
      &            TIME_SLOT_HHMMSS,TIME_SLOT_WEIGHT,
      &            TIME_SLOT_PART_CORNERS
       USE YOMWT    , ONLY : LWTINDEP
+      use yomnumc  , only : NMDI 
+      USE strhandler, only : expand_string
+      USE yomvirt  , ONLY : vnproc, vnprocA, vnprocB, is_virtual
+      USE ecsort   , ONLY : keysort, sorting_method
 
       implicit none
-
 
       integer, intent(in)    :: log_io
       integer, intent(in)    :: min_obstype_used, max_obstype_used
@@ -34,11 +38,11 @@
       integer, intent(in)    :: cmanobs
       integer, intent(inout) :: obs(dim1_obs, max_number_of_obs)
       integer, intent(out)   :: 
-     $     split_box(4,nprocA,nprocB,NUM_TIME_SLOTS)
+     $     split_box(4,vnprocA,vnprocB,NUM_TIME_SLOTS)
       integer, intent(out)   ::
-     $     number_of_obs_per_box(nprocA,nprocB,NUM_TIME_SLOTS)
+     $     number_of_obs_per_box(vnprocA,vnprocB,NUM_TIME_SLOTS)
       real,    intent(out)   :: 
-     $     box_weight(nprocA,nprocB,NUM_TIME_SLOTS)
+     $     box_weight(vnprocA,vnprocB,NUM_TIME_SLOTS)
 ! === END OF INTERFACE BLOCK ===
 
 
@@ -46,21 +50,15 @@
 #include "print_obs.h"
 #include "globe_split.h"
 #include "print_split.h"
-#include "expand_string.h"
 #include "ref_time.h"
 #include "check_duplicates.h"
-#include "endrun.h"
-      END INTERFACE
-
-      INTERFACE KEYSORT
-#include "int_keysort.h"
       END INTERFACE
 
       INTERFACE COLLECT
 #include "int_collect.h"
       END INTERFACE
 
-      integer error_code, i, j, k, key, isum
+      integer error_code, i, j, k, key, isum, i_obs, t
       integer tslot, tstamp, number_of_obs
       integer owner_proc, dest_proc, obstype
       integer jj, kupdated, proc_entry, nn
@@ -68,17 +66,18 @@
 
 c-----------------------------------------------------------------------
 c**   Automatic arrays
-      character(len=11) title(dim1_obs)
-      logical is_hollerith(dim1_obs)
+      character(len=11) title(11)
+      logical is_hollerith(11)
       integer timestamp(NUM_TIME_SLOTS)
       logical duplicates_exist
       character*11 chnum
-      integer kk, obs_type
+      integer kk, obs_type, root
       integer init_ref_time, obs_ref_time, tmp_time
       character(len=MAXFILENAME_LEN) filename(1)
-      integer obs_tmp(dim1_obs,3)
-      integer local_number_of_obs_per_box(nprocA,nprocB)
-      real    local_box_weight(nprocA,nprocB)
+      integer obstmp(dim1_obs,3)
+      integer mkey(2)
+      integer local_number_of_obs_per_box(vnprocA,vnprocB)
+      real    local_box_weight(vnprocA,vnprocB)
 
 #include "timerdefs.h"
 
@@ -129,13 +128,20 @@ c
       title(3) = ' Sequence #'
       title(4) = 'WT+owner PE'
       title(5) = 'Refer. time'
-      title(6) = '  J-pointer'
-      title(7) = ' Obstype(s)'
+      title(6) = 'CMA-pointer'
+      title(7) = 'Rep. length'
+      title(8) = ' Obstype(s)'
 
-      if (TIMECLUSTER_CHECK) then
-         is_hollerith(8:9) = .TRUE.
-         title(8) = '  SID-part1'
-         title(9) = '  SID-part2'
+      if (jp_key_j > 0) title(jp_key_j) = '  J-pointer'
+
+      if (jp_key_statid_part1 > 0) then
+         title(jp_key_statid_part1) = '  SID-part1' 
+         is_hollerith(jp_key_statid_part1:jp_key_statid_part1) = .TRUE.
+      endif
+
+      if (jp_key_statid_part2 > 0) then
+         title(jp_key_statid_part2) = '  SID-part2' 
+         is_hollerith(jp_key_statid_part2:jp_key_statid_part2) = .TRUE.
       endif
 
       CALL print_obs(
@@ -151,12 +157,14 @@ c     After this the OBS-table will be in the TIME-order and
 c     exactly in the same order in each processor
 c
 
-      write(log_io,*)'OBS_SORT: number_of_obs[in]=',number_of_obs
+      root = -1
+
+      write(log_io,*)'OBS_SORT:  number_of_obs[in]=',number_of_obs
 
       CALL collect(log_io, 
      $     obs, dim1_obs, max_number_of_obs,
      $     k_obs, number_of_obs,
-     $     -1)
+     $     root)
 
       write(log_io,*)'OBS_SORT: number_of_obs[out]=',number_of_obs
 
@@ -170,15 +178,17 @@ c
 
 c-----------------------------------------------------------------------
 c
-c**   Sort OBS-table with respect to time
+c**   Sort OBS-table with respect to time, lat, lon and sequence number
 c
-      key = jp_key_time
-      CALL keysort(log_io, key, obs, dim1_obs, max_number_of_obs)
 
-      write(chnum,'(i11)') key
-      CALL print_obs(log_io, PRINT_NFIRST_OBS,
-     $     '*** After GLOBAL COLLECT (key='
-     $     //trim(adjustl(chnum))//') ***',
+      mkey(1) = jp_key_time
+      mkey(2) = jp_key_seqno
+      CALL keysort(error_code, obs, max_number_of_obs,
+     $             multikey=mkey(1:2), transposed=.TRUE.)
+
+      CALL print_obs(log_io, 
+     $     PRINT_NFIRST_OBS,
+     $     '*** After GLOBAL COLLECT (key=[time,seqno]) ***',
      $     obs,dim1_obs,max_number_of_obs,
      $     title, is_hollerith)
 
@@ -323,9 +333,10 @@ c************************************
 c
 c**   Sort partial OBS-table with respect to obs. sequence number
 c
-         key = jp_key_seqno
-         CALL keysort(log_io, key, 
-     $        obs(:,k:), dim1_obs, number_of_obs)
+!         key = jp_key_seqno
+!         CALL keysort(error_code, obs(:,k:k+number_of_obs-1), 
+!     $                number_of_obs, key=key,
+!     $                transposed=.TRUE.)
 
 c
 c**   Check duplicates if requested
@@ -375,8 +386,9 @@ c
 c**   Sort partial OBS-table with respect to observation type
 c
             key = jp_key_obstype
-            CALL keysort(log_io, key, 
-     $           obs(:,k:), dim1_obs, number_of_obs)
+            CALL keysort(error_code,
+     $           obs(:,k:k+number_of_obs-1),number_of_obs,
+     $           key=key, transposed=.TRUE.)
 
             jj = 0
             do j=min_obstype_used,max_obstype_used
@@ -471,7 +483,7 @@ c
             
             do j=k+1,k+number_of_obs
                
-               obs_tmp(:,1) = obs(:,j)
+               obstmp(:,1) = obs(:,j)
                
                refLAT  = obs(jp_key_lat, j)
                refLON  = obs(jp_key_lon, j)
@@ -493,14 +505,14 @@ c
 c--   Found and has even different proc. entry field than the reference
 c     ==> update the jj'th "jp_key_proc" entry in the OBS-table
                         
-                        obs_tmp(:,2) = obs(:,jj)
+                        obstmp(:,2) = obs(:,jj)
                         
                         owner_proc = obs(jp_key_proc,jj)/ten_thousand
                         
                         obs(jp_key_proc,jj) =
      $                       owner_proc * ten_thousand + dest_proc
                         
-                        obs_tmp(:,3) = obs(:,jj)
+                        obstmp(:,3) = obs(:,jj)
                         
                         write(log_io,*)
      $                       'Destination proc. status in '//
@@ -510,7 +522,7 @@ c     ==> update the jj'th "jp_key_proc" entry in the OBS-table
                         CALL print_obs(log_io, PRINT_NFIRST_OBS,
      $                       'Row#1:reference, #2:before update, '//
      $                       '#3:after update : ',
-     $                       obs_tmp,dim1_obs,size(obs_tmp, dim=2),
+     $                       obstmp,dim1_obs,size(obstmp, dim=2),
      $                       title, is_hollerith)
                         
                         kupdated = kupdated + 1
@@ -568,22 +580,32 @@ c***  Update local TIME_SLOT_WEIGHT for DDR#1 purposes
 c     Update local TIME_SLOT_PART_CORNERS for DDR#1 purposes
 c
 
-         TIME_SLOT_WEIGHT(tslot) = 
-     $        int(box_weight(myprocA, myprocB, tslot))
+         if (.not. is_virtual) then
 
-         TIME_SLOT_PART_CORNERS(NW_lat, tslot) = 
-     $        90*thousand -
-     $        split_box(NW_lat, myprocA, myprocB, tslot)/thousand
+            TIME_SLOT_WEIGHT(tslot) = 
+     $           int(box_weight(myprocA, myprocB, tslot))
 
-         TIME_SLOT_PART_CORNERS(NW_lon, tslot) = 
-     $        split_box(NW_lon, myprocA, myprocB, tslot)/thousand
+            TIME_SLOT_PART_CORNERS(NW_lat, tslot) = 
+     $           90*thousand -
+     $           split_box(NW_lat, myprocA, myprocB, tslot)/thousand
 
-         TIME_SLOT_PART_CORNERS(SE_lat, tslot) = 
-     $        90*thousand -
-     $        split_box(SE_lat, myprocA, myprocB, tslot)/thousand
+            TIME_SLOT_PART_CORNERS(NW_lon, tslot) = 
+     $           split_box(NW_lon, myprocA, myprocB, tslot)/thousand
 
-         TIME_SLOT_PART_CORNERS(SE_lon, tslot) = 
-     $        split_box(SE_lon, myprocA, myprocB, tslot)/thousand
+            TIME_SLOT_PART_CORNERS(SE_lat, tslot) = 
+     $           90*thousand -
+     $           split_box(SE_lat, myprocA, myprocB, tslot)/thousand
+
+            TIME_SLOT_PART_CORNERS(SE_lon, tslot) = 
+     $           split_box(SE_lon, myprocA, myprocB, tslot)/thousand
+
+         else
+            TIME_SLOT_WEIGHT(tslot) = NMDI
+            TIME_SLOT_PART_CORNERS(NW_lat, tslot) = NMDI
+            TIME_SLOT_PART_CORNERS(NW_lon, tslot) = NMDI
+            TIME_SLOT_PART_CORNERS(SE_lat, tslot) = NMDI
+            TIME_SLOT_PART_CORNERS(SE_lon, tslot) = NMDI
+         endif
 
 c
 c*    Move pointer to the next OBS-set
@@ -592,14 +614,32 @@ c
 
       enddo
 
-#ifdef DEBUG
-      do tslot=1,NUM_TIME_SLOTS
-         write(log_io,*) 'PER_TSLOT_OBSTYPE_LOCAL(:,',tslot,')='
-         write(log_io,*)  PER_TSLOT_OBSTYPE_LOCAL(:,tslot)
+      do k=1,max_number_of_obs
+         owner_proc = obs(jp_key_proc,k)/ten_thousand
+         dest_proc  = mod(obs(jp_key_proc,k),ten_thousand)
+         t          = mod(obs(jp_key_time,k),TSCALE)
+         
+         if (COLLECT_NODE > 0) dest_proc = COLLECT_NODE
+            
+c**   Store TIMESLOT-info effectively in "jp_key_seqno" by shifting
+c     the sequence number by TSCALE
+         
+         obs(jp_key_seqno, k) = obs(jp_key_seqno, k) * TSCALE + t
+
+c**   Overwrite effectively the locations at "jp_key_proc" & "jp_key_time"
+c     (aliased to "jp_key_owner_proc" & "jp_key_dest_proc" in init_common())
+c     by "owner_proc" & "dest_proc" to improve the cache performance
+c     in routine "cma_copy_buffer" and "bufr_copy_buffer"
+
+         obs(jp_key_owner_proc,k) = owner_proc
+         obs(jp_key_dest_proc ,k) = dest_proc
       enddo
 
-      call flush(log_io)
-#endif
+c**   Don't forget to re-assign a new value for "jp_key_time" since it now
+c     refers to "jp_key_seqno"
+
+      jp_key_time = jp_key_seqno
+      
 
       t2 = iusrcl()
       write(log_io,9000)'OBS_SORT'    , timediff(t1,t2)
@@ -608,6 +648,3 @@ c
      $write(NULOUT,9000)'=== OBS_SORT', timediff(t1,t2)
 
       END SUBROUTINE obs_sort
-
-
-

@@ -35,12 +35,13 @@
 
 
       USE YOMCMA   , ONLY : NMXDEP   ,NMXUPD   ,NODEPT   ,NRESUPD  ,
-     &            NO1DVLV  ,NO1DVVA  ,NO1DVSLV ,NO1DVLVS ,NO1DVVAS ,
-     &            NO1DSLVS ,LICMAMER ,LOCMAMER
-      USE COMBUFR  , ONLY : LCONVF   ,LTOVSF   ,LSCATF   ,LSSMIF   ,
-     &            LAUXBF   ,LFDBBF   ,LTEMBF   ,LBUFRFC  ,LBIGVALU ,
-     &            LSPEEDUP ,LBOPRPRO ,LIBUFMER ,LOBUFMER ,LBSSPLIT ,
-     &            LBSCOMPR ,LHATBUEN
+     &            NO1DVLV  ,NO1DVVA  ,NO1DVSLV ,NO1DVLVA ,NO1DVVAA ,
+     &            NO1DVSLVA,NO1DVLVS ,NO1DVVAS ,NO1DSLVS ,LICMAMER ,
+     &            LOCMAMER
+      USE COMBUFR  , ONLY : LCONVF   ,LTOVSF   ,LATOVF   ,LSCATF   ,
+     &            LSSMIF   ,LGEOSF   ,LAUXBF   ,LFDBBF   ,LTEMBF   ,
+     &            LBUFRFC  ,LBIGVALU ,LSPEEDUP ,LBOPRPRO ,LIBUFMER ,
+     &            LOBUFMER ,LBSSPLIT ,LBSCOMPR ,LHATBUEN ,LBFCFAIL
       USE YOMSIM   , ONLY : LSIMULF
       USE YOMMKCMA , ONLY : LNOEDGES ,LSURPR   ,LZTCONS  ,LSPEHUM  ,
      &            LQERRFRH ,LQERRFT  ,LQERRFP  ,LSINOSOL
@@ -67,8 +68,8 @@
      &            LFBDDEPT
       USE PARDIA   , ONLY : JPMXSRLL
       USE COMDIA   , ONLY : LOPRCMA  ,LOPRBUFR ,LDATCO   ,LCONVER  ,
-     &            LRMS     ,RDINLAT  ,RDISLAT  ,RDIWLON  ,RDIELON  ,
-     &            NOCTRQ   ,NBURAN1  ,NBURAN2  ,NSKIPBR
+     &            LCONTEP  ,LRMS     ,RDINLAT  ,RDISLAT  ,RDIWLON  ,
+     &            RDIELON  ,NOCTRQ   ,NBURAN1  ,NBURAN2  ,NSKIPBR
       USE YOMIOD   , ONLY : NOUT
 
 #include "implic.h"
@@ -91,7 +92,7 @@
       NTIMSL   =  7
 
       NO6HTSL  =  1
-      NOBFPTS  =  5
+      NOBFPTS  =  7
       NOSFPTS  =  0
       NOCFPTS  =  0
       NOTSL    =  1
@@ -103,8 +104,10 @@
       DO JBF = 1 , NMX6HTSL
         LCONVF (JBF)  =.FALSE.
         LTOVSF (JBF)  =.FALSE.
+        LATOVF (JBF)  =.FALSE.
         LSCATF (JBF)  =.FALSE.
         LSSMIF (JBF)  =.FALSE.
+        LGEOSF (JBF)  =.FALSE.
         LAUXBF (JBF)  =.FALSE.
         LSIMULF(JBF)  =.FALSE.
       ENDDO
@@ -119,7 +122,6 @@
       LQERRFRH=.TRUE.
       LQERRFT =.FALSE.
       LQERRFP =.FALSE.
-      LNES100 =.FALSE.
 
 !*          1.4    SWITCHES TO DETERMINE WHICH CMA OBS./CODE TYPES
 !                  TO EXTRACT
@@ -187,7 +189,7 @@
       LCD200  =.FALSE.
       LCD201  =.FALSE.
       LCD202  =.FALSE.
-      LCD210  =.FALSE.
+      LCD210  =.TRUE.
       LCD211  =.TRUE.
       LCD212  =.TRUE.
       LCD215  =.TRUE.
@@ -228,11 +230,10 @@
 
       LDATCO  =.FALSE.
       LCONVER =.FALSE.
+      LCONTEP =.FALSE.
       LRMS    =.FALSE.
-      LSIMWR  =.FALSE.
       LOPRBUFR=.FALSE.
       LOPRCMA =.FALSE.
-      LOPREXT =.FALSE.
       LSINOSOL=.FALSE.
       RDINLAT =999.
       RDISLAT =999.
@@ -250,14 +251,20 @@
 
 !*          1.9    NO. OF UPDATES AND ADDITIONAL DEPARTURES
 
-      NODEPT  =  1
-      NRESUPD =  1
-      NO1DVLV = 40
-      NO1DVVA =  5
-      NO1DVSLV= 16
-      NO1DVLVS= 40
-      NO1DVVAS=  7
-      NO1DSLVS= 15
+      NODEPT   =  1
+      NRESUPD  =  1
+
+      NO1DVLV  = 40
+      NO1DVVA  =  5
+      NO1DVSLV = 16
+
+      NO1DVLVA = 40
+      NO1DVVAA =  5
+      NO1DVSLVA= 16
+
+      NO1DVLVS = 40
+      NO1DVVAS =  7
+      NO1DSLVS = 15
 
 !*          1.10   ANALYSIS DATE/TIME
 
@@ -274,6 +281,7 @@
 !*          1.12   BUFR FORMAT CHECKING
 
       LBUFRFC = .TRUE.
+      LBFCFAIL= .TRUE.
       LBIGVALU= .FALSE.
       LSPEEDUP= .TRUE.
       LBSSPLIT= .FALSE.

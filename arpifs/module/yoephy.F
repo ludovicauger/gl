@@ -1,6 +1,7 @@
       MODULE YOEPHY
 
       IMPLICIT NONE
+      SAVE
 
 !     -----------------------------------------------------------------
 !*    ** *YOEPHY* - SWITCHES RELATED TO DIABATIC PROCESSES

@@ -25,6 +25,7 @@
 
 !     Externals.
 !     ----------
+!        MPE_SEND, MPE_RECV  -  communication interface
 
 !     Reference.
 !     ----------
@@ -51,15 +52,16 @@
       USE YOMTAG   , ONLY : MTAGCAIN
 
       IMPLICIT LOGICAL(L)
-      REAL PGSPA2(NSPEC2G,NS2D), PGSPA3(NFLEVG,NSPEC2G,NS3D)
+      REAL,INTENT(OUT) :: PGSPA2(NSPEC2G,NS2D)
+      REAL,INTENT(OUT) :: PGSPA3(NFLEVG,NSPEC2G,NS3D)
 
       REAL ZSPAS((NFLEVL*NS3D+NS2D*NPSP)*NSPEC2)
-      REAL ZSPAR((NFLEVLMX*NS3D+NS2D*NPSP)*NSPEC2MX)
+      REAL ZSPAR((NFLEVLMX*NS3D+NS2D)*NSPEC2MX)
       INTEGER ISPINDX(NSPEC2MX)
 !     ------------------------------------------------------------------
 
-      ILEN=NFLEVL*NSPEC2*NS3D+NSPEC2*NS2D*NPSP
-      IBUFLEN=NFLEVLMX*NSPEC2MX*NS3D+NSPEC2MX*NS2D
+      ILEN=SIZE(ZSPAS)
+      IBUFLEN=SIZE(ZSPAR)
 
 !     1.    Store local SPA3 and SPA2 in a communication buffer
 !           ---------------------------------------------------
@@ -130,7 +132,7 @@
             ENDDO
           ENDDO
           IF (ILREC.NE.(IRECVLEV*NS3D+NS2D*NPSURF(IRECVSETB))*ISPEC2RCV)
-     &      CALL ABOR1(' GATHERSPA : RECCEIVED MESSAGE WRONG LENGTH')
+     &      CALL ABOR1(' GATHERSPA : RECEIVED MESSAGE WRONG LENGTH')
 
           I=0
           DO JFIE=1,NS3D

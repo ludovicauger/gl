@@ -49,6 +49,8 @@
 !     F.Bouttier   96-01-15 : Remove VATRA from variational jobs
 !     L.Isaksen    96-02-20 : Message Passing option added
 !     E.Andersson  96-08-01 : Precalculated SQRT(SCALP)
+!     M.Hamrud     97-10-12 : Changed NVA3D to not depend on level
+!     M.Hamrud     98-01-10 : VAZX etc. distributed vectors
 !     M.Siroka     97-11-02 : Folloving PLM - mods for LELAM
 !     ------------------------------------------------------------------
 
@@ -62,7 +64,9 @@
       USE YOMCVA   , ONLY : NVATRU   ,NVAFIE   ,NVAFRE   ,NVADIM   ,
      &            NOBPAC   ,NVA3D    ,NVA2D    ,VAZX     ,VAZG     ,
      &            RCOVK    ,VKAH     ,VKAR     ,VKAZ     ,VKWEI    ,
-     &            SCALP    ,SCALPSQRT
+     &            SCALP    ,SCALPSQRT,WORK_CVS ,VBZX     ,VBZG     ,
+     &            SCALP_DV ,SCALPSQRT_DV 
+      USE YOM_DISTRIBUTED_VECTORS
       USE YEMCVA   , ONLY : NVA1D
 
       IMPLICIT LOGICAL(L)
@@ -75,7 +79,7 @@
       LLP = NPRINTLEV.GE.1 .OR. LALLOPR
       IU = NULOUT
       IF (LLP) WRITE(NULOUT,'('' SUALCTV PRINTOUTS '')')
-      ALLOCATE(NVA3D(NS3D,NFLEVG))
+      ALLOCATE(NVA3D(NS3D))
       IF(LLP)WRITE(IU,9) 'NVA3D    ',SIZE(NVA3D    ),SHAPE(NVA3D    )
       ALLOCATE(NVA2D(NS2D))
       IF(LLP)WRITE(IU,9) 'NVA2D    ',SIZE(NVA2D    ),SHAPE(NVA2D    )
@@ -113,15 +117,11 @@
       ENDIF
 !       Vorticity, divergence + thermodynamic variables
       DO JFIE=1,2+NFTHER
-        DO JLEV=1,NFLEVG
-          NVA3D(JFIE,JLEV)=IV
-        ENDDO
+        NVA3D(JFIE)=IV
       ENDDO
 !       Any passive fields will not be part of the control varaiable
       DO JFIE=2+NFTHER+1,NS3D
-        DO JLEV=1,NFLEVG
-          NVA3D(JFIE,JLEV)=0
-        ENDDO
+        NVA3D(JFIE)=0
       ENDDO
       DO JFIE=1,NS2D
         NVA2D(JFIE)=IV
@@ -147,16 +147,12 @@
       ENDIF
       IF(NCONF.EQ.122.OR.NCONF.EQ.322.OR.NCONF.EQ.422
      &               .OR.NCONF.EQ.522.OR.NCONF.EQ.622)THEN
-        DO JLEV=1,NFLEVG
-          NVA3D(2,JLEV)=0
-        ENDDO
+        NVA3D(2)=0
         NVA2D(1)=0
       ENDIF
       IF(NCONF.EQ.123.OR.NCONF.EQ.323.OR.NCONF.EQ.423
      &               .OR.NCONF.EQ.523.OR.NCONF.EQ.623)THEN
-        DO JLEV=1,NFLEVG
-          NVA3D(1,JLEV)=0
-        ENDDO
+        NVA3D(1)=0
       ENDIF
       IF(NCONF.EQ.101.OR.NCONF.EQ.301.OR.NCONF.EQ.401
      &               .OR.NCONF.EQ.501.OR.NCONF.EQ.601
@@ -168,10 +164,8 @@
       ENDIF
 
       NVAFIE=0
-      DO JLEV=1,NFLEVG
-        DO JFIE=1,NS3D
-          NVAFIE=NVAFIE+NVA3D(JFIE,JLEV)
-        ENDDO
+      DO JFIE=1,NS3D
+        NVAFIE=NVAFIE+NVA3D(JFIE)*NFLEVG
       ENDDO
       DO JFIE=1,NS2D
         NVAFIE=NVAFIE+NVA2D(JFIE)
@@ -202,15 +196,30 @@
 !*       3.    Allocate space.
 !              ---------------
 
-      ALLOCATE(VAZX(NVADIM))
-      IF(LLP)WRITE(IU,9) 'VAZX     ',SIZE(VAZX     ),SHAPE(VAZX     )
-      ALLOCATE(VAZG(NVADIM))
-      IF(LLP)WRITE(IU,9) 'VAZG     ',SIZE(VAZG     ),SHAPE(VAZG     )
+      CALL ALLOCATE_VECTOR(VAZX,NVADIM)
+      IF(LLP)WRITE(IU,9) 'VAZX     ',
+     & SIZE(VAZX%local     ),SHAPE(VAZX%local     )
+      CALL ALLOCATE_VECTOR(VAZG,NVADIM)
+      IF(LLP)WRITE(IU,9) 'VAZG     ',
+     & SIZE(VAZG%local     ),SHAPE(VAZG%local     )
+      CALL ALLOCATE_VECTOR(SCALP_DV,NVADIM)
+      IF(LLP)WRITE(IU,9) 'SCALP_DV  ',
+     & SIZE(SCALP_DV%local    ),SHAPE(SCALP_DV%local    )
+      CALL ALLOCATE_VECTOR(SCALPSQRT_DV,NVADIM)
+      IF(LLP)WRITE(IU,9) 'SCALPSQRT_DV',
+     & SIZE(SCALPSQRT_DV%local),SHAPE(SCALPSQRT_DV%local)
       ALLOCATE(SCALP(NVADIM))
-      IF(LLP)WRITE(IU,9) 'SCALP    ',SIZE(SCALP    ),SHAPE(SCALP    )
+      IF(LLP)WRITE(IU,9) 'SCALP     ',SIZE(SCALP),SHAPE(SCALP)
       ALLOCATE(SCALPSQRT(NVADIM))
       IF(LLP)WRITE(IU,9) 'SCALPSQRT',SIZE(SCALPSQRT),SHAPE(SCALPSQRT)
+      CALL ALLOCATE_VECTOR(WORK_CVS,NVADIM)
+      IF(LLP)WRITE(IU,9) 'WORK_CVS',
+     & SIZE(WORK_CVS%local),SHAPE(WORK_CVS%local)
       IF(NCONF/100.EQ.3.AND.NCONF.NE.351)THEN
+        ALLOCATE(VBZX(NVADIM))
+        IF(LLP)WRITE(IU,9) 'VBZX     ',SIZE(VBZX     ),SHAPE(VBZX     )
+        ALLOCATE(VBZG(NVADIM))
+        IF(LLP)WRITE(IU,9) 'VBZG     ',SIZE(VBZG     ),SHAPE(VBZG     )
         ALLOCATE(RCOVK(NVADIM,NVADIM))
         IF(LLP)WRITE(IU,9) 'RCOVK    ',SIZE(RCOVK    ),SHAPE(RCOVK    )
         ALLOCATE(VKWEI(NVADIM,NOBPAC))
@@ -230,8 +239,8 @@
       WRITE(UNIT=NULOUT,FMT='('' DEFINITION OF THE CONTROL VARIABLE'')')
       IF (NPRINTLEV.GE.1) THEN
         DO JVAR=1,NS3D
-          WRITE(UNIT=NULOUT,FMT='('' 3D, JVAR= '',I3,2X,35I3)')
-     &     JVAR,(NVA3D(JVAR,JLEV),JLEV=1,NFLEVG)
+          WRITE(UNIT=NULOUT,FMT='('' 3D, JVAR= '',I3,4X,I3)')
+     &     JVAR,NVA3D(JVAR)
         ENDDO
         DO JVAR=1,NS2D
           WRITE(UNIT=NULOUT,FMT='('' 2D, JVAR= '',I3,4X,I3)')

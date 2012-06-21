@@ -52,6 +52,7 @@
 !         Modified by P. Le Moigne : 98-01-26 , call to ESPERAD instead
 !                                    of EREESPESM
 !         Modified by D. Giard     : 98-01-30 , reordering of spectral arrays
+!        98-03-17: R. EL KHATIB : SPREORD
 
 
       USE YOMDIM   , ONLY : NDGL     ,NSEFRE   ,NSPEC2
@@ -82,7 +83,7 @@
         ENDDO
         CALL ESPEREESM(1,1,ZX1,ZS)
       ELSE
-        CALL SPREORD(1,PX,ZX1)
+        CALL SPREORD(1,PX,ZX1,.TRUE.)
         CALL SPEREESM(1,1,ZX1,ZS,.FALSE.)
       ENDIF
 

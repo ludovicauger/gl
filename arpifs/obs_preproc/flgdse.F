@@ -60,19 +60,36 @@
       IHLN = INTREA(PREPORT(NCMHLN))
       IBLN = INTREA(PREPORT(NCMBLN))
       INLV = INTREA(PREPORT(NCMNLV))
+
+!*          1.2   FOR EXTENDED CMA
+
+      IF(KSQN.LE.INLV) THEN
+        IPOS = IHLN + (KSQN-1)*IBLN
+        ISQN = INTREA(PREPORT(IPOS+NCMESQN))
+        IF(ISQN.EQ.KSQN) GOTO 2
+      ENDIF
+
+!*          1.3   FOR COMPRESSED CMA
+
       DO J = 1, INLV
         IPOS = IHLN + (J-1)*IBLN
         ISQN = INTREA(PREPORT(IPOS+NCMESQN))
-        IF(ISQN.EQ.KSQN) GOTO 100
+        IF(ISQN.EQ.KSQN) GOTO 2
       ENDDO
+
+!*          1.4   SOMETHING IS WRONG
+
       CALL ABOR1(' FLGDSE : SEQUENCE NUMBER NOT FOUND ')
+!*
+!     ------------------------------------------------------------------
 
-!*          1.2   FLAG WORD
+!        2.       SET THE DESIRED DATUM FLAG
+!                 --------------------------
 
- 100  ICMFLG = INTREA(PREPORT(IPOS+NCMFLG))
+!*          2.0   INTIALIZE AND TEST THE FLAG VALUE BEFORE INSERTING
 
-!*          1.3   TEST THE FLAG VALUE BEFORE INSERTING
-
+ 2    CONTINUE
+      ICMFLG = INTREA(PREPORT(IPOS+NCMFLG))
       IF(KFLAG.LT.NDFLMN .OR. KFLAG.GT.NDFLMX) THEN
         WRITE(NULERR,'('' *** DATUM FLAG OUT OF RANGE '')')
         WRITE(NULERR,'(''     - flag value '',I4)') KFLAG
@@ -80,11 +97,6 @@
         WRITE(NULERR,'(''     - max.limit  '',I4)') NDFLMX
         CALL ABOR1('FLGDSE: DATUM FLAG OUT OF RANGE')
       ENDIF
-!*
-!     ------------------------------------------------------------------
-
-!        2.       SET THE DESIRED DATUM FLAG
-!                 --------------------------
 
 !*          2.1   FINAL FLAG
 

@@ -38,6 +38,7 @@
 !     95-12-22  M. Hamrud       Change of ZEPHI layout
 !     96-12-20  M. Hamrud       Bug in Aladin call to EBECHFI
 !     97-12-15  D. Giard        Call to espereesm
+!     98-02-13  R. El Khatib    SPREORD
 !****------------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAL   ,NDGENL   ,NDLON    ,
@@ -45,7 +46,7 @@
      &            NFLEVG   ,NFLSUR   ,NSMAX    ,NSEFRE   ,NSPEC2   ,
      &            NSPEC2G  ,NFLEVL   ,NUMP
       USE YOMLUN   , ONLY : NULOUT   ,NULASE
-      USE YOMCT0   , ONLY : LRPOLE   ,LELAM    ,LMESSP
+      USE YOMCT0   , ONLY : LRPOLE   ,LELAM
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH      ,
      &            NBDYSZ
       USE YOMGC    , ONLY : GELAT
@@ -53,7 +54,7 @@
       USE YOMMP    , ONLY : NSTA     ,NONL     ,NBSETLEV ,NPTRLL   ,
      &            MYPROC   ,NPTRFLOFF,MYSETB
       USE YOMOP    , ONLY : NASPIO
-      USE YOMMPG   , ONLY : NDIM0G   ,NPOSSP
+      USE YOMMPG   , ONLY : NPOSSP
       USE QALORI   , ONLY : RCAPRP   ,NCAMNS   ,NCAPLS
       USE QACTAN   , ONLY : NCANLI   ,NCANLS
       USE QACOST   , ONLY : QPOVZ
@@ -65,7 +66,7 @@
       REAL ZEPHI(NBDYSZ,NFLEVG), ZEHU (NBDYSZ,NFLEVG)
       REAL ZAEPHI(NBDYSZ,NFLEVG)
       REAL ZIPHI(NFLSUR,NSPEC2), ZIHU(NFLSUR,NSPEC2)
-      REAL ZSPECG(NSPEC2G), ZSPECBUF(NSPEC2G+1), ZSPEC(NSPEC2)
+      REAL ZDATA(NSEFRE), ZSPECBUF(NSPEC2G+1), ZSPEC(NSPEC2)
       REAL ZSPHI(NFLSUR,NSPEC2), ZSHU(NFLSUR,NSPEC2)
       REAL ZBID (NDLON,NDGENL,NFLEVG)
       REAL ZPRESH(0:NFLEVG),ZPRESF(NFLEVG),ZPOIDS(NFLEVG),ZSTR(2)
@@ -120,33 +121,8 @@
 !   Traitement du champ concernant PHI: lecture puis envoi
         INUM=INUM+1
         IF (NASPIO(1,INUM).EQ.MYPROC) THEN
-          CALL FACILE(IREP,NULASE,'S',JLEV,'ETAPHI',ZSPECG,.TRUE.)
-          IND=0
-          IF ( .NOT.LELAM ) THEN
-            DO JN = 0 , NSMAX
-              DO JM = -JN , JN
-                IM = ABS(JM)
-                IF (JM.LT.0) THEN
-                  ISP = NDIM0G(IM)+(JN-IM)*2+1
-                ELSE
-                  ISP = NDIM0G(IM)+(JN-IM)*2
-                ENDIF
-                IND=IND+1
-                ZSPECBUF(ISP)=ZSPECG(IND)
-                IF (JM.EQ.0) ZSPECBUF(ISP+1)=0.0
-              ENDDO
-            ENDDO
-          ELSE 
-            DO JN = 0 , NSMAX
-              DO JM = 0 , ISMAX(JN)
-                DO IFTM=0,3
-                  ISP=NDIM0G(JM)+4*JN+IFTM
-                  IND=IND+1
-                  ZSPECBUF(ISP)=ZSPECG(IND)
-                ENDDO
-              ENDDO
-            ENDDO
-          ENDIF
+          CALL FACILE(IREP,NULASE,'S',JLEV,'ETAPHI',ZDATA,.TRUE.)
+          CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
           CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUF,LLNOREA)
           IF (IBSET.EQ.MYSETB) THEN
             I=0
@@ -160,33 +136,8 @@
 !   Traitement du champ concernant HU: lecture puis envoi
         INUM=INUM+1
         IF (NASPIO(1,INUM).EQ.MYPROC) THEN
-          CALL FACILE(IREP,NULASE,'S',JLEV,'ETAHU',ZSPECG,.TRUE.)
-          IND=0
-          IF ( .NOT.LELAM ) THEN
-            DO JN = 0 , NSMAX
-              DO JM = -JN , JN
-                IM = ABS(JM)
-                IF (JM.LT.0) THEN
-                  ISP = NDIM0G(IM)+(JN-IM)*2+1
-                ELSE
-                  ISP = NDIM0G(IM)+(JN-IM)*2
-                ENDIF
-                IND=IND+1
-                ZSPECBUF(ISP)=ZSPECG(IND)
-                IF (JM.EQ.0) ZSPECBUF(ISP+1)=0.0
-              ENDDO
-            ENDDO
-          ELSE 
-            DO JN = 0 , NSMAX
-              DO JM = 0 , ISMAX(JN)
-                DO IFTM=0,3
-                  ISP=NDIM0G(JM)+4*JN+IFTM
-                  IND=IND+1
-                  ZSPECBUF(ISP)=ZSPECG(IND)
-                ENDDO
-              ENDDO
-            ENDDO
-          ENDIF
+          CALL FACILE(IREP,NULASE,'S',JLEV,'ETAHU',ZDATA,.TRUE.)
+          CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
           CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUF,LLNOREA)
           IF (IBSET.EQ.MYSETB) THEN
             I=0

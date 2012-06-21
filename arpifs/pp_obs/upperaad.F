@@ -44,7 +44,6 @@
 !        PRETS   - PREPARE Ts
 !        EXTPRES - EXTRACT OBSERVED PRESSURES
 !        GETDEP  - OBS. DEPARTURES
-!        COMATP  - OBS. ERROR CORRELATION MATRIX INVERTION
 !        PPGRAD  - GRADIENT WITH RESPECT TO POST-PROCESSED VALUES
 !        PPOBSAAD- ADJOINT OF PPOBSA
 !        PRETSAD - ADJOINT OF PRETS
@@ -54,26 +53,30 @@
 !**   MODIFICATIONS
 !     -------------
 
-!     M. FISHER *ECMWF* 31/3/95: Split Adjoint from Direct routine
+!     M. FISHER       31/03/95 : Split Adjoint from Direct routine
 !     HEIKKI JARVINEN 15/09/95 : NEW CMA- FILE FORMAT
 !     Erik Andersson  07/12/95 : Introducing Variational QC
 !     Erik Andersson  11/12/95 : Removing St.labels, Indent.
-!     L. Isaksen      96/02/20 : NFLEV --> NFLEVG
+!     L. Isaksen      20/02/96 : NFLEV --> NFLEVG
+!     Erik Andersson  17/11/97 : GOM-variables more flexible. Add ozone.
 
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG   ,NPPM
       USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA  ,NMXLEN
       USE YOMVAR   , ONLY : NSIM4D
-      USE YOMCT0B  , ONLY : LECMWF
       USE YOMCMA   , ONLY : NMXNVO   ,NMXVAR   ,NMXOTP
+      USE YOMCT0B  , ONLY : LECMWF
       USE YOMCST   , ONLY : RG       ,R
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MAPOMM
       USE YOMCMHDR , ONLY : NCMBFL   ,NCMBRIL  ,NCMOCH   ,NCMALT   ,
      &            NCDTBP   ,NCDTOC   ,NARETBP  ,NARETOC
       USE YOMVNMB  , ONLY : NVNUMB
-      USE YOMMVO   , ONLY : GOMU     ,GOMV     ,GOMT     ,GOMQ     ,
-     &            GOMCLW   ,GOMCC    ,GOSP     ,GOSTS
+      USE YOMMVO   , ONLY :
+     &            GOMU     ,GOMV     ,GOMT     ,GOMQ     ,GOMO3    ,
+     &            GOMCLW   ,GOMCIW   ,GOMCC    ,GOSP     ,
+     &            LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,LGOMO3   ,
+     &            LGOMCLW  ,LGOMCIW  ,LGOMCC
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
       USE YOMCOSJO , ONLY : NVAR
       USE YOMEROB  , ONLY : NMXXENT
@@ -81,8 +84,7 @@
       USE YOMLUN   , ONLY : NULOUT
       USE QACTEX   , ONLY : LCAPACH
 
-      IMPLICIT LOGICAL(L)
-
+      IMPLICIT  NONE
 
       CHARACTER*8 CLTSUR
       REAL PFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA)
@@ -112,134 +114,68 @@
 !   ZT05    :   ................................
 !   ZTS5    :   ................... (SEE PRETS)
 
-      REAL
-     & ZPRESH5 (NMXLEN,0:NFLEVG     ),ZPRESF5 (NMXLEN,  NFLEVG     )
-     & ,ZGEOPH5 (NMXLEN,0:NFLEVG     ),ZGEOPF5 (NMXLEN,  NFLEVG     )
-     & ,ZPXP5   (NMXLEN,0:NFLEVG,NPPM),ZPXPD5  (NMXLEN,0:NFLEVG,NPPM)
-     & ,ZPXZ5   (NMXLEN,0:NFLEVG,NPPM),ZPXZD5  (NMXLEN,0:NFLEVG,NPPM)
-     & ,ZALPH5  (NMXLEN,  NFLEVG     ),ZLNPR5  (NMXLEN,  NFLEVG     )
-     & ,ZDELP5  (NMXLEN,  NFLEVG     ),ZRDELP5 (NMXLEN,  NFLEVG     )
-     & ,ZRTGR5  (NMXLEN,  NFLEVG     )
-     & ,ZRPRE5  (NMXLEN,  NFLEVG     ),ZRPP5   (NMXLEN,  NFLEVG     )
-     & ,ZT05    (NMXLEN              ),ZTSTAR5 (NMXLEN              )
-     & ,ZTS5    (NMXLEN              )
-     & ,ZOROG   (NMXLEN              )
+      REAL, DIMENSION(NMXLEN,0:NFLEVG) ::
+     &      ZPRESH5,ZGEOPH5
+     &     ,ZPRESH ,ZGEOPH
+      REAL, DIMENSION(NMXLEN,NFLEVG) ::
+     &      ZPRESF5,ZGEOPF5
+     &     ,ZPRESF ,ZGEOPF
+      REAL, DIMENSION(NMXLEN,0:NFLEVG,NPPM) ::
+     &      ZPXP5,ZPXPD5,ZPXZ5,ZPXZD5
+     &     ,ZPXP ,ZPXPD ,ZPXZ ,ZPXZD
+      REAL, DIMENSION(NMXLEN,NFLEVG) ::
+     &      ZALPH5,ZLNPR5,ZDELP5,ZRDELP5,ZRTGR5,ZRPRE5,ZRPP5
+     &     ,ZALPH ,ZLNPR ,ZDELP ,ZRDELP ,ZRTGR ,ZRPRE ,ZRPP
+      REAL, DIMENSION(NMXLEN) ::
+     &      ZT05,ZTSTAR5,ZTS5,ZOROG
+     &     ,ZT0 ,ZTSTAR ,ZTS
 
-!   ZPRESH  :   GRAD. WITH RESPECT TO ZPRESH5
-!   ZPRESF  :   ..................... ZPRESF5
-!   ZGEOPH  :   GRAD. WITH RESPECT TO ZGEOPH5
-!   ZGEOPF  :   ..................... ZGEOPF5
-!   ZPXP    :   ..................... ZPXP5
-!   ZPXPD   :   ..................... ZPXPD5
-!   ZPXZ    :   ..................... ZPXZ5
-!   ZPXZD   :   ..................... ZPXZD5
-!   ZALPH   :   ..................... ZALPH5
-!   ZLNPR   :   ..................... ZLNPR5
-!   ZDELP   :   ..................... ZDELP5
-!   ZRDELP  :   ..................... ZRDELP5
-!   ZRTGR   :   ..................... ZRTGR5
-!   ZRPRE   :   ..................... ZRPRE5
-!   ZRPP    :   ..................... ZRPP5
-!   ZTSTAR  :   ..................... ZTSTAR5
-!   ZT0     :   ..................... ZT05
-!   ZTS     :   ..................... ZTS5
-
-      REAL
-     & ZPRESH  (NMXLEN,0:NFLEVG     ),ZPRESF  (NMXLEN,  NFLEVG     )
-     & ,ZGEOPH  (NMXLEN,0:NFLEVG     ),ZGEOPF  (NMXLEN,  NFLEVG     )
-     & ,ZPXP    (NMXLEN,0:NFLEVG,NPPM),ZPXPD   (NMXLEN,0:NFLEVG,NPPM)
-     & ,ZPXZ    (NMXLEN,0:NFLEVG,NPPM),ZPXZD   (NMXLEN,0:NFLEVG,NPPM)
-     & ,ZALPH   (NMXLEN,  NFLEVG     ),ZLNPR   (NMXLEN,  NFLEVG     )
-     & ,ZDELP   (NMXLEN,  NFLEVG     ),ZRDELP  (NMXLEN,  NFLEVG     )
-     & ,ZRTGR   (NMXLEN,  NFLEVG     )
-     & ,ZRPRE   (NMXLEN,  NFLEVG     ),ZRPP    (NMXLEN,  NFLEVG     )
-     & ,ZTSTAR  (NMXLEN              ),ZT0     (NMXLEN              )
-     & ,ZTS     (NMXLEN              )
-
-!   ZUF5   :   MODEL U AT OBS POINTS OF AN OBS. SET KSET
-!   ZVF5   :   MODEL V .................................
-!   ZTF5   :   MODEL T .............................
-!   ZQF5   :   MODEL Q..............................
-!   ZCLWF5 :   MODEL CLW............................
-!   ZCCF5  :   MODEL CC.............................
-
-      REAL
-     & ZUF5  (NMXLEN,0:NFLEVG),ZVF5  (NMXLEN,0:NFLEVG)
-     & ,ZTF5  (NMXLEN,0:NFLEVG),ZQF5  (NMXLEN,0:NFLEVG)
-     & ,ZCLWF5(NMXLEN,0:NFLEVG),ZCCF5 (NMXLEN,0:NFLEVG)
-
-!   ZUF    :   GRAD. WITH RESPECT TO ZUF5
-!   ZVF    :   ..................... ZVF5
-!   ZTF    :   ..................... ZTF5
-!   ZQF    :   ..................... ZQF5
-!   ZCLWF  :   ..................... ZCLWF5
-!   ZCCF   :   ..................... ZCCF5
-
-      REAL
-     & ZUF   (NMXLEN,  NFLEVG),ZVF   (NMXLEN,  NFLEVG)
-     & ,ZTF   (NMXLEN,  NFLEVG),ZQF   (NMXLEN,  NFLEVG)
-     & ,ZCLWF (NMXLEN,  NFLEVG),ZCCF  (NMXLEN,  NFLEVG)
+!   MODEL U/V/T/Q/O3/CLW/CIW/CC at observation points, model levels
+      REAL, DIMENSION(NMXLEN,0:NFLEVG) ::
+     &      ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5
+      REAL, DIMENSION(NMXLEN,  NFLEVG) ::
+     &      ZUF ,ZVF ,ZTF ,ZQF ,ZO3F ,ZCLWF ,ZCIWF ,ZCCF
 
 !   ZCP5    :   Cp
 !   ZRF5    :   R
-!   ZKAP5   :
+!   ZKAP5   :   Kappa
 
-      REAL
-     & ZCP5     (NMXLEN,NFLEVG  ),ZRF5     (NMXLEN,NFLEVG  )
-     & ,ZKAP5    (NMXLEN,NFLEVG  )
+      REAL, DIMENSION(NMXLEN,NFLEVG) ::
+     &      ZCP5,ZRF5,ZKAP5
+     &     ,ZCP ,ZRF ,ZKAP
 
-!   ZCP     :      "            TO ZCP5
-!   ZRF     :      "            TO ZRF5
-!   ZKAP    :                   TO ZKAP5
+!   ZUPP   :   U POST-PROCESSED - ALSO USED TO STORE (OVERWRITE) GRAD
+!   ZVPP   :   V
+!   ZTPP   :   T
+!   ZQPP   :   Q
+!   ZHPP   :   RH
+!   ZZPP   :   Z
+!   ZO3PP  :   O3
+!   ZPPP   :   P
+!   ZCLWPP :   CLW
+!   ZCIWPP :   CIW
+!   ZCCPP  :   CC
+!   ZTCCPP :   TCC
 
-      REAL
-     & ZCP     (NMXLEN,NFLEVG),ZRF     (NMXLEN,NFLEVG)
-     & ,ZKAP    (NMXLEN,NFLEVG)
-
-!   ZUPP   :   U POST-PROCESSED - ALSO USED TO STORE (OVERWRITE) GRAD.
-!   ZVPP   :   V .....................................................
-!   ZTPP   :   T .....................................................
-!   ZHPP   :   RH ....................................................
-!   ZQPP   :   Q  ....................................................
-!   ZZPP   :   Z .....................................................
-!   ZPPP   :   P .....................................................
-!   ZCLWPP :   CLW.....................................................
-!   ZCCPP  :   CC .....................................................
-!   ZTCCPP :   TCC ....................................................
-
-      REAL
-     & ZUPP  (NMXLEN,NMXNVO),ZVPP  (NMXLEN,NMXNVO)
-     & ,ZTPP  (NMXLEN,NMXNVO),ZZPP  (NMXLEN,NMXNVO)
-     & ,ZPPP  (NMXLEN,NMXNVO)
-     & ,ZCLWPP(NMXLEN,NMXNVO),ZCCPP (NMXLEN,NMXNVO),ZTCCPP(NMXLEN,
-     &  NMXNVO)
-     & ,ZHPP  (NMXLEN,NMXNVO),ZQPP  (NMXLEN,NMXNVO)
+      REAL, DIMENSION(NMXLEN,NMXNVO) ::
+     &      ZUPP,ZVPP,ZTPP,ZZPP,ZO3PP,ZPPP
+     &     ,ZCLWPP,ZCIWPP,ZCCPP,ZTCCPP,ZHPP,ZQPP
 
 !   ZPUO   :  U OBSERVED PRESSURE LEVELS
-!   ZPVO   :  V ........................
-!   ZPTO   :  T.........................
-!   ZPHO   :  RH .......................
-!   ZPQO   :  Q  .......................
-!   ZPHOH  :  RH .......................
-!   ZPHOL  :  RH .......................
-!   ZPZO   :  Z ........................
-!   ZPPO   :  P ........................
-!   ZPCLWO :  CLW.......................
-!   ZPCCO  :  CC........................
-!   ZPRO   :  TOTAL.....................
-!   ZPRO2  :  MODIFIED..................
+!   ZPVO   :  V
+!   ZPTO   :  T
+!   ZPQO   :  Q
+!   ZPHO   :  RH
+!   ZPZO   :  Z
+!   ZPCLWO :  CLW
+!   ZPCCO  :  CC
+!   ZPRO   :  TOTAL
+!   ZPRO2  :  MODIFIED
 
-
-      REAL
-     & ZPUO  (NMXLEN,NMXNVO),ZPVO  (NMXLEN,NMXNVO)
-     & ,ZPTO  (NMXLEN,NMXNVO),ZPZO  (NMXLEN,NMXNVO)
-     & ,ZPPO  (NMXLEN,NMXNVO)
-     & ,ZPCLWO(NMXLEN,NMXNVO),ZPCCO (NMXLEN,NMXNVO)
-     & ,ZPHOH (NMXLEN,NMXNVO)
-     & ,ZPHOL (NMXLEN,NMXNVO)
-     & ,ZPHO  (NMXLEN,NMXNVO),ZPQO  (NMXLEN,NMXNVO)
-     & ,ZPRO  (NMXLEN,NMXNVO)
-     & ,ZPRO2 (NMXLEN,NMXNVO)
+      REAL, DIMENSION(NMXLEN,NMXNVO) ::
+     &      ZPUO,ZPVO,ZPTO,ZPZO
+     &     ,ZPCLWO,ZPCCO
+     &     ,ZPHO,ZPQO,ZPRO,ZPRO2
 
 !   IPOSU  :  LOCATION OF A GIVEN U IN THE ARRAY R(M)OBSAR
 !   IPOSV  :  ................... V ......................
@@ -250,12 +186,9 @@
 !   IPOSCLW:  ...................CLW......................
 !   IPOSCC :  ...................CC ......................
 
-      INTEGER
-     & IPOSU  (NMXLEN,NMXNVO),IPOSV  (NMXLEN,NMXNVO)
-     & ,IPOST  (NMXLEN,NMXNVO),IPOSH  (NMXLEN,NMXNVO)
-     & ,IPOSZ  (NMXLEN,NMXNVO)
-     & ,IPOSCLW(NMXLEN,NMXNVO),IPOSCC (NMXLEN,NMXNVO)
-     & ,IPOSQ  (NMXLEN,NMXNVO)
+      INTEGER, DIMENSION(NMXLEN,NMXNVO) ::
+     &         IPOSU,IPOSV,IPOST,IPOSH,IPOSZ
+     &        ,IPOSCLW,IPOSCC,IPOSQ
 
 !   INJECU  :  LOCATION OF A GIVEN U IN THE ARRAY ZPRO
 !   INJECV  :  ................... V .................
@@ -263,10 +196,8 @@
 !   INJECH  :  ................... RH ................
 !   INJECZ  :  ................... Z .................
 
-      INTEGER
-     & INJECU  (NMXLEN,NMXNVO),INJECV  (NMXLEN,NMXNVO)
-     & ,INJECT  (NMXLEN,NMXNVO),INJECH  (NMXLEN,NMXNVO)
-     & ,INJECZ  (NMXLEN,NMXNVO)
+      INTEGER, DIMENSION(NMXLEN,NMXNVO) ::
+     &         INJECU,INJECV,INJECT,INJECH,INJECZ
 
 !   ICOUNTU :  NUMBER OF U'S TO TREAT IN A GIVEN SET
 !   ICOUNTV :  ......... V'S .......................
@@ -279,11 +210,9 @@
 !   ICOUNTCC:  ......... CC'S ......................
 !   ICOUNTR :  TOTAL NUMBER ........................
 
-      INTEGER
-     & ICOUNTU (NMXLEN),ICOUNTV (NMXLEN),ICOUNTT (NMXLEN)
-     & ,ICOUNTH (NMXLEN),ICOUNTZ (NMXLEN)
-     & ,ICOUNTR (NMXLEN),ICOUNTLW(NMXLEN),ICOUNTCC(NMXLEN)
-     & ,ICOUNTP (NMXLEN),ICOUNTQ (NMXLEN)
+      INTEGER, DIMENSION(NMXLEN) ::
+     &         ICOUNTU,ICOUNTV,ICOUNTT,ICOUNTH,ICOUNTZ,ICOUNTR
+     &        ,ICOUNTLW,ICOUNTCC,ICOUNTP,ICOUNTQ
 
 !   ISOBTY  :  ==> SUB OBSERVATION TYPE (SEE DOC),
 !   ISIMTY  :  ==> SIMULATION OBSERVATION TYPE,
@@ -298,12 +227,15 @@
 !   ZSTDEV  : OBSERVATION ERROR STANDARD DEVIATION FOR A GIVEN OBS.
 !   ZOM1DEP:   CONTAINS THE TERM O-1*(OBS-MODEL)
 
-      REAL
-     & ZDEP  (NMXXENT*NMXNVO),ZSTDEV(NMXXENT*NMXNVO)
-     & ,ZOM1DEPQC(NMXXENT*NMXNVO)
+      REAL, DIMENSION(NMXXENT*NMXNVO) ::
+     &      ZDEP,ZSTDEV,ZOM1DEPQC
 
-      REAL
-     & ZORO2(NMXLEN),ZTS1 (NMXLEN)
+      INTEGER, INTENT(IN) :: KSET
+      INTEGER ILGSET,IOBSTYPE,IABNOB,ICURPO,ICMOCH,ICDTYP
+     &       ,ICHU,ICHV,ICHZ,ICHT,ICHH,ICHQ,ICHP,ICHCLW,ICHCC
+     &       ,ICMBFL,ICMBRIL,ICOUNT,ILOCPN,IPOSM
+      INTEGER JOBS,JL,JJJ,JLEV,J0
+      LOGICAL LLAPACH
 
 #include "fcobs.h"
 !*
@@ -312,6 +244,7 @@
 !        1.       COMPUTATIONS OF AUX. ARRAYS
 !                 ---------------------------
 
+      ILGSET   = MLNSET(KSET)
       IOBSTYPE = MTYPOB(KSET)
 
 !*          1.0   TEMPORARY PRESET
@@ -334,11 +267,11 @@
      &            ZOROG,
      &            ZPRESH5,ZPRESF5,ZGEOPH5,ZGEOPF5,
      &            ZPXP5,ZPXPD5,ZPXZ5,ZPXZD5,ZCP5,ZRF5,ZKAP5,
-     &            ZUF5,ZVF5,ZTF5,ZQF5,
+     &            ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,
      &            ZTSTAR5,ZT05,
      &            ZDELP5,ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5,
      &            ZRPRE5,ZRPP5)
-      CALL PREINTC(KSET,NMXLEN,ZCLWF5,ZCCF5)
+      CALL PREINTC(KSET,NMXLEN,ZCLWF5,ZCIWF5,ZCCF5)
       CALL PRETS(KSET,ZTS5)
 !*
 !     ------------------------------------------------------------------
@@ -348,46 +281,49 @@
 
 !*          2.0   PRESET VARIOUS COUNTERS AND ARRAYS
 
-      DO J01 =1,NMXLEN
-        ICOUNTU (J01)=0
-        ICOUNTV (J01)=0
-        ICOUNTZ (J01)=0
-        ICOUNTP (J01)=0
-        ICOUNTH (J01)=0
-        ICOUNTQ (J01)=0
-        ICOUNTLW(J01)=0
-        ICOUNTCC(J01)=0
-        ICOUNTT (J01)=0
-        ICOUNTR (J01)=0
+      DO JOBS =1,ILGSET
+        ICOUNTU (JOBS)=0
+        ICOUNTV (JOBS)=0
+        ICOUNTZ (JOBS)=0
+        ICOUNTP (JOBS)=0
+        ICOUNTH (JOBS)=0
+        ICOUNTQ (JOBS)=0
+        ICOUNTLW(JOBS)=0
+        ICOUNTCC(JOBS)=0
+        ICOUNTT (JOBS)=0
+        ICOUNTR (JOBS)=0
       ENDDO
 
-      DO J02 =1,NMXNVO
-        DO J01 =1,NMXLEN
-          ZPUO  (J01,J02)=50000.
-          ZPVO  (J01,J02)=50000.
-          ZPZO  (J01,J02)=50000.
-          ZPPO  (J01,J02)=50000.
-          ZPCLWO(J01,J02)=50000.
-          ZPCCO (J01,J02)=50000.
-          ZPHO  (J01,J02)=50000.
-          ZPQO  (J01,J02)=50000.
-          ZPHOH (J01,J02)=50000.
-          ZPHOL (J01,J02)=50000.
-          ZPTO  (J01,J02)=50000.
-          ZPRO  (J01,J02)=50000.
-          ZPRO2 (J01,J02)=50000.
-
-          INJECU  (J01,J02)=0
-          INJECV  (J01,J02)=0
-          INJECT  (J01,J02)=0
-          INJECH  (J01,J02)=0
-          INJECZ  (J01,J02)=0
+      DO JL =1,NMXNVO
+        DO JOBS =1,ILGSET
+          ZPUO  (JOBS,JL)=50000.
+          ZPVO  (JOBS,JL)=50000.
+          ZPZO  (JOBS,JL)=50000.
+          ZPCLWO(JOBS,JL)=50000.
+          ZPCCO (JOBS,JL)=50000.
+          ZPHO  (JOBS,JL)=50000.
+          ZPQO  (JOBS,JL)=50000.
+          ZPTO  (JOBS,JL)=50000.
+          ZPRO  (JOBS,JL)=50000.
+          ZPRO2 (JOBS,JL)=50000.
         ENDDO
       ENDDO
 
+      IF(LLAPACH) THEN
+        DO JL =1,NMXNVO
+          DO JOBS =1,ILGSET
+            INJECU(JOBS,JL)=0
+            INJECV(JOBS,JL)=0
+            INJECT(JOBS,JL)=0
+            INJECH(JOBS,JL)=0
+            INJECZ(JOBS,JL)=0
+          ENDDO
+        ENDDO
+      ENDIF
+
 !*          2.1   LOOP OVER OBSERVATIONS
 
-      OBS_LOOP1: DO JOBS = 1,MLNSET(KSET)
+      OBS_LOOP1: DO JOBS = 1,ILGSET
 
 !*          2.2   FIND OUT OBSERVATION POINTER
 
@@ -401,11 +337,6 @@
         IAREA(JOBS)= IBITS(ICMOCH,NARETBP,NARETOC)
         ICDTYP     = IBITS(ICMOCH,NCDTBP ,NCDTOC )
         IF(.NOT.LECMWF) IAREA(JOBS)=1
-        ZORO2(JOBS)=ROBSAR(ICURPO+NCMALT)*RG
-        IF(ABS(ZORO2(JOBS)).GT.88070.) THEN
-          ZORO2(JOBS)=ZOROG(JOBS)
-        ENDIF
-        ZTS1(JOBS)=GOSTS(MAPOMM(IABNOB))
 
 !*          2.4   FIND OUT SUB-OBSERVATION AND SIMULATION OBSERVATION
 !                   TYPE FOR EACH OBSERVATION
@@ -568,12 +499,12 @@
 
 !*          4.2   LOOP OVER OBSERVATIONS SET
 
-      OBS_LOOP2: DO JOBS = 1,MLNSET(KSET)
+      OBS_LOOP2: DO JOBS = 1,ILGSET
 
         IABNOB  = MABNOB(JOBS,KSET)
-        IADO    = MOBPNT(IABNOB)
-        ICMBFL  = INTREA(ROBSAR(IADO+NCMBFL))
-        ICMBRIL = INTREA(ROBSAR(IADO+NCMBRIL))
+        ICURPO  = MOBPNT(IABNOB)
+        ICMBFL  = INTREA(ROBSAR(ICURPO+NCMBFL))
+        ICMBRIL = INTREA(ROBSAR(ICURPO+NCMBRIL))
 
         ICHU  = INT(PFJO(2,IOBSTYPE,ISOBTY(JOBS),NVAR( 1),IAREA(JOBS)))
         ICHV  = INT(PFJO(2,IOBSTYPE,ISOBTY(JOBS),NVAR( 2),IAREA(JOBS)))
@@ -689,8 +620,10 @@
           ZHPP  (JOBS,JJJ)=0.
           ZQPP  (JOBS,JJJ)=0.
           ZZPP  (JOBS,JJJ)=0.
+          ZO3PP (JOBS,JJJ)=0.
           ZPPP  (JOBS,JJJ)=0.
           ZCLWPP(JOBS,JJJ)=0.
+          ZCIWPP(JOBS,JJJ)=0.
           ZCCPP (JOBS,JJJ)=0.
           ZTCCPP(JOBS,JJJ)=0.
         ENDDO
@@ -770,8 +703,9 @@
 !                 -----------------------------------------------
 
 !*          5.1   INITIALISE THE ACCUMULATION GRAD TABLES TO 0.
+!                 Not F90 for speed.
 
-      DO JOBS=1,NMXLEN
+      DO JOBS=1,ILGSET
         ZPRESH  (JOBS,    0)=0.
         ZGEOPH  (JOBS,    0)=0.
         ZTSTAR  (JOBS      )=0.
@@ -780,12 +714,14 @@
       ENDDO
 
       DO JLEV=1,NFLEVG
-        DO JOBS=1,NMXLEN
+        DO JOBS=1,ILGSET
           ZUF     (JOBS,JLEV)=0.
           ZVF     (JOBS,JLEV)=0.
           ZTF     (JOBS,JLEV)=0.
           ZQF     (JOBS,JLEV)=0.
+          ZO3F    (JOBS,JLEV)=0.
           ZCLWF   (JOBS,JLEV)=0.
+          ZCIWF   (JOBS,JLEV)=0.
           ZCCF    (JOBS,JLEV)=0.
           ZPRESH  (JOBS,JLEV)=0.
           ZPRESF  (JOBS,JLEV)=0.
@@ -808,7 +744,7 @@
 
       DO J0=1,NPPM
         DO JLEV=0,NFLEVG
-          DO JOBS=1,NMXLEN
+          DO JOBS=1,ILGSET
             ZPXP (JOBS,JLEV,J0)=0.
             ZPXPD(JOBS,JLEV,J0)=0.
             ZPXZ (JOBS,JLEV,J0)=0.
@@ -824,12 +760,12 @@
      &   IOBSTYPE.EQ.NSATOB.OR.
      &   IOBSTYPE.EQ.NAIREP    ) THEN
         CALL PPOBSAAD('U',KSET,ICOUNTU,ZPUO,
-     &                ZOROG,
-     &                ZPRESH,ZPRESF,ZPXP,ZPXPD,ZUF,ZVF,ZTF,ZQF,
-     &                ZTSTAR,ZT0,ZLNPR,ZALPH,
-     &                ZUPP,ZVPP,ZTPP,ZHPP,ZQPP,ZZPP,
-     &                ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,
-     &                ZTSTAR5,ZT05,ZLNPR5,ZALPH5)
+     &          ZOROG,
+     &          ZPRESH,ZPRESF,ZPXP,ZPXPD,ZUF,ZVF,ZTF,ZQF,ZO3F,
+     &          ZTSTAR,ZT0,ZLNPR,ZALPH,
+     &          ZUPP,ZVPP,ZTPP,ZHPP,ZQPP,ZZPP,ZO3PP,
+     &          ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,
+     &          ZTSTAR5,ZT05,ZLNPR5,ZALPH5)
       ENDIF
 
 !*          5.5   T CONTRIBUTION
@@ -837,24 +773,24 @@
       IF(IOBSTYPE.EQ.NTEMP .OR.
      &   IOBSTYPE.EQ.NAIREP    ) THEN
         CALL PPOBSAAD('T',KSET,ICOUNTT,ZPTO,
-     &                ZOROG,
-     &                ZPRESH,ZPRESF,ZPXP,ZPXPD,ZUF,ZVF,ZTF,ZQF,
-     &                ZTSTAR,ZT0,ZLNPR,ZALPH,
-     &                ZUPP,ZVPP,ZTPP,ZHPP,ZQPP,ZZPP,
-     &                ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,
-     &                ZTSTAR5,ZT05,ZLNPR5,ZALPH5)
+     &          ZOROG,
+     &          ZPRESH,ZPRESF,ZPXP,ZPXPD,ZUF,ZVF,ZTF,ZQF,ZO3F,
+     &          ZTSTAR,ZT0,ZLNPR,ZALPH,
+     &          ZUPP,ZVPP,ZTPP,ZHPP,ZQPP,ZZPP,ZO3PP,
+     &          ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,
+     &          ZTSTAR5,ZT05,ZLNPR5,ZALPH5)
       ENDIF
 
 !*          5.6   RH CONTRIBUTION
 
       IF(IOBSTYPE.EQ.NTEMP) THEN
         CALL PPOBSAAD('H',KSET,ICOUNTH,ZPHO,
-     &                ZOROG,
-     &                ZPRESH,ZPRESF,ZPXP,ZPXPD,ZUF,ZVF,ZTF,ZQF,
-     &                ZTSTAR,ZT0,ZLNPR,ZALPH,
-     &                ZUPP,ZVPP,ZTPP,ZHPP,ZQPP,ZZPP,
-     &                ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,
-     &                ZTSTAR5,ZT05,ZLNPR5,ZALPH5)
+     &          ZOROG,
+     &          ZPRESH,ZPRESF,ZPXP,ZPXPD,ZUF,ZVF,ZTF,ZQF,ZO3F,
+     &          ZTSTAR,ZT0,ZLNPR,ZALPH,
+     &          ZUPP,ZVPP,ZTPP,ZHPP,ZQPP,ZZPP,ZO3PP,
+     &          ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,
+     &          ZTSTAR5,ZT05,ZLNPR5,ZALPH5)
       ENDIF
 
 !*          5.7   Z CONTRIBUTION
@@ -862,20 +798,20 @@
       IF(IOBSTYPE.EQ.NTEMP) THEN
         IF(CLTSUR.EQ.'TSTAR') THEN
           CALL PPOBSAAD('Z',KSET,ICOUNTZ,ZPZO,
-     &                 ZOROG,
-     &                 ZPRESH,ZPRESF,ZPXP,ZPXPD,ZUF,ZVF,ZTF,ZQF,
-     &                 ZTSTAR,ZT0,ZLNPR,ZALPH,
-     &                 ZUPP,ZVPP,ZTPP,ZHPP,ZQPP,ZZPP,
-     &                 ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,
-     &                 ZTSTAR5,ZT05,ZLNPR5,ZALPH5)
+     &           ZOROG,
+     &           ZPRESH,ZPRESF,ZPXP,ZPXPD,ZUF,ZVF,ZTF,ZQF,ZO3F,
+     &           ZTSTAR,ZT0,ZLNPR,ZALPH,
+     &           ZUPP,ZVPP,ZTPP,ZHPP,ZQPP,ZZPP,ZO3PP,
+     &           ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,
+     &           ZTSTAR5,ZT05,ZLNPR5,ZALPH5)
         ELSE
           CALL PPOBSAAD('Z',KSET,ICOUNTZ,ZPZO,
-     &                 ZOROG,
-     &                 ZPRESH,ZPRESF,ZPXP,ZPXPD,ZUF,ZVF,ZTF,ZQF,
-     &                 ZTS   ,ZT0,ZLNPR,ZALPH,
-     &                 ZUPP,ZVPP,ZTPP,ZHPP,ZQPP,ZZPP,
-     &                 ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,
-     &                 ZTS5   ,ZT05,ZLNPR5,ZALPH5)
+     &           ZOROG,
+     &           ZPRESH,ZPRESF,ZPXP,ZPXPD,ZUF,ZVF,ZTF,ZQF,ZO3F,
+     &           ZTS   ,ZT0,ZLNPR,ZALPH,
+     &           ZUPP,ZVPP,ZTPP,ZHPP,ZQPP,ZZPP,ZO3PP,
+     &           ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,
+     &           ZTS5   ,ZT05,ZLNPR5,ZALPH5)
         ENDIF
       ENDIF
 
@@ -883,30 +819,30 @@
 
       IF(IOBSTYPE.EQ.NTEMP) THEN
         CALL PPOBSAAA('CLW',KSET,NMXLEN,ICOUNTLW,ZPCLWO,
-     &                ZPRESH,ZPRESF,ZPXP,ZPXPD,ZCLWF,ZCCF,
-     &                ZCLWPP,ZCCPP,ZTCCPP,
-     &                ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZCLWF5,ZCCF5)
+     &          ZPRESH,ZPRESF,ZPXP,ZPXPD,ZCLWF,ZCIWF,ZCCF,
+     &          ZCLWPP,ZCIWPP,ZCCPP,ZTCCPP,
+     &          ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZCLWF5,ZCIWF5,ZCCF5)
       ENDIF
 
 !*          5.9   CLOUD COVER CONTRIBUTION
 
       IF(IOBSTYPE.EQ.NTEMP) THEN
         CALL PPOBSAAA('CC',KSET,NMXLEN,ICOUNTCC,ZPCCO,
-     &                ZPRESH,ZPRESF,ZPXP,ZPXPD,ZCLWF,ZCCF,
-     &                ZCLWPP,ZCCPP,ZTCCPP,
-     &                ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZCLWF5,ZCCF5)
+     &          ZPRESH,ZPRESF,ZPXP,ZPXPD,ZCLWF,ZCIWF,ZCCF,
+     &          ZCLWPP,ZCIWPP,ZCCPP,ZTCCPP,
+     &          ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZCLWF5,ZCIWF5,ZCCF5)
       ENDIF
 
 !*          5.10  Q CONTRIBUTION
 
       IF(IOBSTYPE.EQ.NTEMP) THEN
         CALL PPOBSAAD('Q',KSET,ICOUNTQ,ZPQO,
-     &                ZOROG,
-     &                ZPRESH,ZPRESF,ZPXP,ZPXPD,ZUF,ZVF,ZTF,ZQF,
-     &                ZTSTAR,ZT0,ZLNPR,ZALPH,
-     &                ZUPP,ZVPP,ZTPP,ZHPP,ZQPP,ZZPP,
-     &                ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,
-     &                ZTSTAR5,ZT05,ZLNPR5,ZALPH5)
+     &          ZOROG,
+     &          ZPRESH,ZPRESF,ZPXP,ZPXPD,ZUF,ZVF,ZTF,ZQF,ZO3F,
+     &          ZTSTAR,ZT0,ZLNPR,ZALPH,
+     &          ZUPP,ZVPP,ZTPP,ZHPP,ZQPP,ZZPP,ZO3PP,
+     &          ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,
+     &          ZTSTAR5,ZT05,ZLNPR5,ZALPH5)
       ENDIF
 !*
 !     ------------------------------------------------------------------
@@ -926,20 +862,19 @@
 
 !*          6.2.1 SET G.... TABLES TO 0
 
-        DO JOBS = 1,MLNSET(KSET)
+        DO JOBS = 1,ILGSET
           IABNOB = MABNOB(JOBS,KSET)
           IPOSM  = MAPOMM(IABNOB)
-
-!OCL NOALIAS
           DO JLEV = 1,NFLEVG
-            GOMU  (JLEV,IPOSM) = 0.
-            GOMV  (JLEV,IPOSM) = 0.
-            GOMT  (JLEV,IPOSM) = 0.
-            GOMQ  (JLEV,IPOSM) = 0.
-            GOMCLW(JLEV,IPOSM) = 0.
-            GOMCC (JLEV,IPOSM) = 0.
+            IF(LGOMU)   GOMU  (JLEV,IPOSM) = 0.
+            IF(LGOMV)   GOMV  (JLEV,IPOSM) = 0.
+            IF(LGOMT)   GOMT  (JLEV,IPOSM) = 0.
+            IF(LGOMQ)   GOMQ  (JLEV,IPOSM) = 0.
+            IF(LGOMO3)  GOMO3 (JLEV,IPOSM) = 0.
+            IF(LGOMCLW) GOMCLW(JLEV,IPOSM) = 0.
+            IF(LGOMCIW) GOMCIW(JLEV,IPOSM) = 0.
+            IF(LGOMCC)  GOMCC (JLEV,IPOSM) = 0.
           ENDDO
-
           GOSP(IPOSM) = 0.
         ENDDO
       ENDIF
@@ -947,18 +882,18 @@
 !*          6.2.2 STORE GRAD.
 
       CALL PRETSAD(KSET,ZTS,ZTS5)
-      CALL PREINTCA(KSET,NMXLEN,ZCLWF,ZCCF,ZCLWF5,ZCCF5)
+      CALL PREINTCA(KSET,NMXLEN,ZCLWF,ZCIWF,ZCCF)
       CALL PREINTAD(KSET,
      &              ZOROG,
      &              ZPRESH,ZPRESF,ZGEOPH,ZGEOPF,
      &              ZPXP,ZPXPD,ZPXZ,ZPXZD,ZCP,ZRF,ZKAP,
-     &              ZUF,ZVF,ZTF,ZQF,
+     &              ZUF,ZVF,ZTF,ZQF,ZO3F,
      &              ZTSTAR,ZT0,
      &              ZDELP,ZRDELP,ZLNPR,ZALPH,ZRTGR,
      &              ZRPRE,ZRPP,
      &              ZPRESH5,ZPRESF5,ZGEOPH5,ZGEOPF5,
      &              ZPXP5,ZPXPD5,ZPXZ5,ZPXZD5,ZCP5,ZRF5,ZKAP5,
-     &              ZUF5,ZVF5,ZTF5,ZQF5,
+     &              ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,
      &              ZTSTAR5,ZT05,
      &              ZDELP5,ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5,
      &              ZRPRE5,ZRPP5)

@@ -25,9 +25,10 @@
 !     -------------
 !-----------------------------------------------------------------------
 
-      USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA
+
+      USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA  ,NOBTOT   ,NOBTOV
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
-      USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,LMLTSK
+      USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,LMLTSK   ,LMESSP
       USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
       USE YOMCOSJO1, ONLY : FJO
       USE YOMMUL   , ONLY : NTSKCA   ,MCSET    ,NSTKSZ   ,NSTKINC
@@ -38,11 +39,18 @@
       USE YOMOBS   , ONLY : LPRTGOM
       USE YOMMP    , ONLY : MYPROC
 
-      IMPLICIT LOGICAL (L)
+      IMPLICIT NONE
+
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
       REAL ZFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA,NTASKS)
-      CHARACTER*8 CLINFO
       EXTERNAL TASKOBAD
+      REAL ZTIME,ZTIME1,ZTIME2
+      INTEGER JTASK,JAREA,JVARO,JSOTY,JOBTY
+     &       ,IOBTOT,IOBTOV,IOFFTOT,IOFFTOV
 
 !*    ------------------------------------------------------------------
 
@@ -50,7 +58,7 @@
 !*        FOR EACH SEPARATE TASK AND SOME ADDITONAL POINTERS
 !     ------------------------------------------------------------------
 
-      ZTIME=USER_CLOCK()
+      CALL USER_CLOCK(PELAPSED_TIME=ZTIME1)
       ZFJO(1,:,:,:,:,:) = 0.0
       DO JTASK = 1,NTASKS
         DO JAREA = 1,NMXAREA
@@ -74,11 +82,15 @@
 
 !*      1.1. COMPUTATION OF THE OBSERVATION SETS
 
-      IOBTOT = NTSLTOB(NTSLOTNO)
-      IOBTOV = NTSLTOV(NTSLOTNO)
-      IOFFTOT = NTSLTOBOFF(NTSLOTNO)
-      IOFFTOV = NTSLTOVOFF(NTSLOTNO)
-      CALL ECSET(IOBTOT,IOBTOV,IOFFTOT,IOFFTOV)
+      IF(LMESSP) THEN
+        CALL ECSET(NOBTOT,NOBTOV,0,0)
+      ELSE
+        IOBTOT = NTSLTOB(NTSLOTNO)
+        IOBTOV = NTSLTOV(NTSLOTNO)
+        IOFFTOT = NTSLTOBOFF(NTSLOTNO)
+        IOFFTOV = NTSLTOVOFF(NTSLOTNO)
+        CALL ECSET(IOBTOT,IOBTOV,IOFFTOT,IOFFTOV)
+      ENDIF
       WRITE(NULOUT,*) ' Total number of observation sets: ',NSETOT
 
       IF(LPRTGOM) THEN
@@ -139,9 +151,10 @@
 !*       NDIAG.NE.0 avoids print during GRTEST
 !        ---------------------------------------------------------
 
-      ZTIME=USER_CLOCK()-ZTIME
-      IF(MOD(NSIM4D,10).EQ.0) WRITE(NULERR,*) ' OBSV TIMING: '
-     &         ,MYPROC,ZTIME,(NOOPOT(J),J=1,10)
+      CALL USER_CLOCK(PELAPSED_TIME=ZTIME2)
+      ZTIME=ZTIME2-ZTIME1
+!!mf  IF(MOD(NSIM4D,10).EQ.0) WRITE(NULERR,*) ' OBSV TIMING: '
+!!mf &         ,MYPROC,ZTIME,(NOOPOT(J),J=1,10)
 
       IF(LPRTGOM) THEN
         IF(NCONF/100.EQ.1 .AND. NDIAG.NE.0 .AND.

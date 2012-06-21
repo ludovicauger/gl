@@ -32,6 +32,8 @@
             CALL precheck_cma_array(log_io, DDR_IN)
          endif
          CALL precheck_cma(log_io)
+      case (4)
+         CALL precheck_cma(log_io)
       end select
 
       BUFR_DATALEN(j,1)  = 0

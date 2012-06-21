@@ -1,6 +1,4 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
+!OPTIONS XOPT(HSFUN)
       SUBROUTINE CUFLXN
      &  (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV
      &  ,  PTSPHY
@@ -98,7 +96,7 @@
      &            RLMLT    ,RTT
       USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
      &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
       USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 
       IMPLICIT LOGICAL (L)
@@ -146,12 +144,9 @@
         IF(.NOT.LDCUM(JL).OR.KDTOP(JL).LT.KCTOP(JL)) LDDRAF(JL)=.FALSE.
         IF(.NOT.LDCUM(JL)) KTYPE(JL)=0
       ENDDO
-!     KTOPM2=ITOP-2
-!     if (ktopm2.lt.2) ktopm2=2 
-
-!GM   fix to get identical results for different nproma (and nproca)
-      ktopm2=2
-
+      KTOPM2=MAX(2,ITOP-2)
+! TO GET IDENTICAL RESULTS FOR DIFFERENT NPROMA FORCE KTOPM2 TO 2
+      KTOPM2=2
       DO JK=KTOPM2,KLEV
 !DIR$ IVDEP
 !OCL NOVREC
@@ -206,7 +201,7 @@
      &         ZOELHM               *PMFUL(JL,IKB))*ZZP
           ELSE
             PMFUS(JL,IK)=(PMFUS(JL,IKB)-
-     &         FOELHM(PTENH(JL,IKB))*PMFUL(JL,IKB))*ZZP
+     &         FOELHMCU(PTENH(JL,IKB))*PMFUL(JL,IKB))*ZZP
           ENDIF
           PMFUQ(JL,IK)=(PMFUQ(JL,IKB)+PMFUL(JL,IKB))*ZZP
           PMFUL(JL,IK)=0.
@@ -257,13 +252,14 @@
                 ZOEEWM=ZOEALFA*ZFOEEWL + (1.-ZOEALFA)*ZFOEEWI
                 PQSEN(JL,JK)=ZOEEWM                         /PAP(JL,JK)
               ELSE
-                PQSEN(JL,JK)=FOEEWM(PTEN(JL,JK)-ZSNMLT/ZFAC)/PAP(JL,JK)
+                PQSEN(JL,JK)=FOEEWMCU(PTEN(JL,JK)-ZSNMLT/ZFAC)/PAP(JL,
+     &           JK)
               ENDIF
             ENDIF
             IF (LPHYLIN) THEN
               ZALFAW=0.5*(TANH(RLPAL1*(PTEN(JL,JK)-RLPTRC))+1.)
             ELSE   
-              ZALFAW=FOEALFA(PTEN(JL,JK))
+              ZALFAW=FOEALFCU(PTEN(JL,JK))
             ENDIF   
             PMFLXR(JL,JK+1)=PMFLXR(JL,JK)+ZALFAW*
      &       (PDMFUP(JL,JK)+PDMFDP(JL,JK))+PDPMEL(JL,JK)
@@ -298,7 +294,7 @@
               IF (LPHYLIN) THEN
                 ZALFAW=0.5*(TANH(RLPAL1*(PTEN(JL,JK)-RLPTRC))+1.)
               ELSE   
-                ZALFAW=FOEALFA(PTEN(JL,JK))
+                ZALFAW=FOEALFCU(PTEN(JL,JK))
               ENDIF   
               ZPDR=ZALFAW*PDMFDP(JL,JK)
               ZPDS=(1.-ZALFAW)*PDMFDP(JL,JK)

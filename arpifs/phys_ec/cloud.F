@@ -117,11 +117,10 @@
 !     96-06-18 : simplifications for TL/AD versions J.F. MAHFOUF
 !-----------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : R        ,RD       ,RCPD     ,RLVTT    ,
-     &            RLSTT    ,RTT
+      USE YOMCST   , ONLY : RD       ,RCPD     ,RLVTT    ,RLSTT    ,RTT
       USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
      &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
       USE YOECLD   , ONLY : CETA     ,RANVA    ,RANVB    ,RANVH    ,
      &            RCCA     ,RCCB     ,RCCC     ,RCFCT    ,RCLWMR   ,
      &            RCSCAL   ,RETAHB   ,RETAMB   ,RLOIA    ,RLOIB    ,

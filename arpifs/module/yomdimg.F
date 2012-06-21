@@ -3,6 +3,7 @@
       USE PARDIMG
 
       IMPLICIT NONE
+      SAVE
 
 !**----------------------------------------------------------------
 !**  /YOMDIMG/  W. HECKLEY                 90/07/04

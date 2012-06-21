@@ -1,15 +1,13 @@
-      SUBROUTINE PKSPECA
+      SUBROUTINE PKSPECA(PSPEC,KFIELDG)
 
 
-      USE YOMLUN   , ONLY : NSCRTCH
-      USE YOMDIM   , ONLY : NFLEVL   ,NSEFRE   ,NS3D     ,NS2D     ,
-     &                      NFTHER   ,NFPASS
-      USE YOMSP    , ONLY : SPA2     ,SPOR     ,SPHV     ,
-     &                      SPSV     ,SPVOR    ,SPDIV 
-      USE YOMLAP   , ONLY : NSPINDX  ,NVALUE   ,RLAPDI   ,RLAPIN
+      USE YOMLUN   , ONLY : NSCRTCH  ,NULOUT
+      USE YOMDIM   , ONLY : NSPEC2   ,NSPEC2G  ,NSEFRE
+      USE YOMLAP   , ONLY : NSPINDX
       USE YOMOP    , ONLY : CNMCA
-      USE YOMMP    , ONLY : NPSP
-      USE YOMCT0   , ONLY : LELAM, LMESSP
+      USE YOMCT0   , ONLY : LMESSP   ,NPROC    ,LOUTPUT
+      USE YOMMPG   , ONLY : NPOSSP
+      USE YOMMP    , ONLY : MYPROC   ,MYSETA
 
 #ifdef DOC
 
@@ -17,20 +15,25 @@
 
 !     PURPOSE.
 !     --------
-!        To pack model spectral variables by writing to then reading from a
+!        To pack model spectral fields by writing to, then reading from a
 !         file ARPEGE
-!`
+!        In SM version : loop on all fields to write & read back
+!        In DM version : Fields are distributed between the processors ; 
+!        Each processor performs its own loop on fields to write & read back
+!        on a local file.
+!
 !**   INTERFACE.
 !     ----------
 !       *CALL* *PKSPECA*
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!        NONE
+!        PSPEC   : (Local) spectral fields array
+!        KFIELDG : Number of fields in PSPEC
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
-!        YOMSP
+!        None
 
 !     METHOD.
 !     -------
@@ -51,143 +54,133 @@
 !     --------------
 !        ORIGINAL : 94-04-08
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
+!        Modified : 98-02-11 R. El Khatib Restructuration & DM version
 !     ------------------------------------------------------------------
 #endif
 
       IMPLICIT LOGICAL(L)
 
-      REAL ZDATA(NSEFRE)
-      CHARACTER*16 CLSCRTCH, CLFIELD
-      INTEGER IDATEF(11)
+      INTEGER, INTENT(IN)    :: KFIELDG
+      REAL,    INTENT(INOUT) :: PSPEC(NSPEC2,KFIELDG)
+
+      CHARACTER*16 CLSCRTCH
+      INTEGER IASPIO(KFIELDG)
+      REAL ZSPFILE(NSEFRE)
+
+      REAL, ALLOCATABLE :: ZSPECBUF(:)
+
+!     IASPIO(j): Processor number which packs fields #j
+!     IFIELDS  : Number of fields packed by MYPROC
+!     ZSPECBUF : Spectral BUFFER array (NOT global but sized as global)
+
 !     ------------------------------------------------------------------
 
-!*       1. OPEN A SCRATCH FILE ARPEGE
-!           --------------------------
-
       IF (LMESSP) THEN
-        CALL ABOR1('PKSPECA : NOT YET CODED FOR DM')
-      ENDIF
 
-      IREP=0
-      INBARP = NFLEVL * NS3D + NS2D * NPSP
-      INIMES = 0
-      INBARI = 0
-      CLSCRTCH='SCRATCH'
-      IDATEF(1)=1993
-      IDATEF(2)=6
-      IDATEF(3)=15
-      IDATEF(4)=0
-      IDATEF(5)=0
-      IDATEF(6)=1
-      IDATEF(7)=0
-      IDATEF(8)=0
-      IDATEF(9)=0
-      IDATEF(10)=0
-      IDATEF(11)=0
-      CALL FAITOU(IREP,NSCRTCH,.FALSE.,CLSCRTCH,'SCRATCH',
-     &         .TRUE.,.FALSE.,INIMES,INBARP,INBARI,CNMCA)
-      CALL LFIMST(IREP,NSCRTCH,.FALSE.)
-      CALL FANDAR(IREP,NSCRTCH,IDATEF)
 
-!*       2. PACK DATA THROUGH WRITE AND READ
-!           --------------------------------
-
-!*       2.1 SURFACE FIELDS
-
-      DO JF=1,NS2D
-
-        DO JJ=1,NSEFRE
-          ZDATA(JJ)=SPA2(NSPINDX(JJ),JF)
+!*       1.1 DISTRIBUTE FIELDS
+!            -----------------
+      
+        ISPN=NPOSSP(MYSETA)
+        ISPX=NPOSSP(MYSETA+1)-1        
+        DO JF=1,KFIELDG
+          IASPIO(JF)=MOD(JF-1,NPROC)+1
         ENDDO
-        WRITE(UNIT=CLFIELD,FMT='(''FIELD.'',I3.3)') JF
-        CALL FAIENC(IREP,NSCRTCH,'SURF',1,CLFIELD,ZDATA,.TRUE.)
-        CALL FACILE(IREP,NSCRTCH,'SURF',1,CLFIELD,ZDATA,.TRUE.)
-        DO JJ=1,NSEFRE
-          SPA2(NSPINDX(JJ),JF)=ZDATA(JJ)
+        IFIELDS=0
+        DO JF=1,KFIELDG
+          IF (IASPIO(JF).EQ.MYPROC) THEN
+            IFIELDS=IFIELDS+1
+          ENDIF
+        ENDDO
+        IF (LOUTPUT) THEN
+          WRITE(NULOUT,*) 'PKSPECA : IFIELDS = ',IFIELDS, ' IASPIO = '
+          WRITE(NULOUT,'(15(1X,I4))') IASPIO
+        ENDIF
+
+!*       1.2 OPEN A SCRATCH FILE ARPEGE
+!            --------------------------
+
+        IF (IFIELDS.GT.0) THEN
+          WRITE(UNIT=CLSCRTCH,FMT='(''SCRATCH.'',I4.4)') MYPROC
+          CALL NEWFA(1,CNMCA,NSCRTCH,'NEW',CLSCRTCH,.FALSE.,0,' ')
+        ENDIF
+
+!*       1.3 PACK DATA THROUGH WRITE AND READ
+!            --------------------------------
+
+        ALLOCATE(ZSPECBUF(NSPEC2G)) 
+
+!*       1.3.1 Send fields I do not pack
+
+        DO JF=1,KFIELDG
+          IF (IASPIO(JF).NE.MYPROC) THEN
+            CALL DIWRSPE(IASPIO(JF),JF,0,0,NSPEC2,PSPEC(1,JF))
+          ENDIF
         ENDDO
 
-      ENDDO
+!*       1.3.2 For my fields : receive, pack and send them back
 
-      IF (LELAM) THEN
-        CALL SUEOROG(SPOR)
+        DO JF=1,KFIELDG
+          IF (IASPIO(JF).EQ.MYPROC) THEN
+            DO JS=ISPN,ISPX
+              ZSPECBUF(JS)=PSPEC(JS-ISPN+1,JF)
+            ENDDO 
+            CALL DIWRSPE(IASPIO(JF),JF,1,0,NSPEC2G,ZSPECBUF)
+            CALL SPREORD(1,ZSPFILE,ZSPECBUF,.FALSE.)
+            CALL FAIENC(IREP,NSCRTCH,'S',0,'FIELD',ZSPFILE,.TRUE.)
+            CALL FACILE(IREP,NSCRTCH,'S',0,'FIELD',ZSPFILE,.TRUE.)
+            CALL SPREORD(1,ZSPFILE,ZSPECBUF,.TRUE.)
+            CALL DISSPEC(IASPIO(JF),JF,0,0,NSPEC2G,ZSPECBUF,.FALSE.)
+            DO JS=ISPN,ISPX
+              PSPEC(JS-ISPN+1,JF)=ZSPECBUF(JS)
+            ENDDO
+          ENDIF
+        ENDDO
+
+!*       1.3.3 Receive fields I have not packed
+
+        DO JF=1,KFIELDG
+          IF (IASPIO(JF).NE.MYPROC) THEN
+            CALL DISSPEC(IASPIO(JF),JF,1,0,NSPEC2,PSPEC(1,JF),.FALSE.)
+          ENDIF
+        ENDDO
+
+        DEALLOCATE(ZSPECBUF) 
+
+!*       1.4 CLOSE AND DELETE THE SCRATCH FILE
+!            ---------------------------------
+
+        IF (IFIELDS.GT.0) THEN
+          CALL FAIRME(IREP,NSCRTCH,'DELETE')
+        ENDIF
+
+
       ELSE
-        CALL SUOROG(SPOR,.FALSE.)
-      ENDIF
 
 
-      IF (LELAM) THEN
-      ELSE
+!*       2.1 OPEN A SCRATCH FILE ARPEGE
+!            --------------------------
 
-!*       2.2 VORTICITY & DIVERGENCE
+        WRITE(UNIT=CLSCRTCH,FMT='(''SCRATCH.'',I4.4)') MYPROC
+        CALL NEWFA(1,CNMCA,NSCRTCH,'NEW',CLSCRTCH,.FALSE.,0,' ')
 
-        DO JL=1,NFLEVL
-  
-          DO JJ=1,NSEFRE
-            ZDATA(JJ)=SPVOR(JL,NSPINDX(JJ))*RLAPIN(NVALUE(NSPINDX(JJ)))
-          ENDDO
-          WRITE(UNIT=CLFIELD,FMT='(''FONC.COURANT'')')
-          CALL FAIENC(IREP,NSCRTCH,'S',JL,CLFIELD,ZDATA,.TRUE.)
-          CALL FACILE(IREP,NSCRTCH,'S',JL,CLFIELD,ZDATA,.TRUE.)
-          DO JJ=1,NSEFRE
-            SPVOR(JL,NSPINDX(JJ))=ZDATA(JJ)*RLAPDI(NVALUE(NSPINDX(JJ)))
-          ENDDO
+!*       2.2 PACK DATA THROUGH WRITE AND READ
+ !           --------------------------------
 
-          DO JJ=1,NSEFRE
-            ZDATA(JJ)=SPDIV(JL,NSPINDX(JJ))*RLAPIN(NVALUE(NSPINDX(JJ)))
-          ENDDO
-          WRITE(UNIT=CLFIELD,FMT='(''POT.VITESSE'')')
-          CALL FAIENC(IREP,NSCRTCH,'S',JL,CLFIELD,ZDATA,.TRUE.)
-          CALL FACILE(IREP,NSCRTCH,'S',JL,CLFIELD,ZDATA,.TRUE.)
-          DO JJ=1,NSEFRE
-            SPDIV(JL,NSPINDX(JJ))=ZDATA(JJ)*RLAPDI(NVALUE(NSPINDX(JJ)))
-          ENDDO
-
+        DO JF=1,KFIELDG
+          CALL SPREORD(1,ZSPFILE,PSPEC(1,JF),.FALSE.)
+          CALL FAIENC(IREP,NSCRTCH,'S',0,'FIELD',ZSPFILE,.TRUE.)
+          CALL FACILE(IREP,NSCRTCH,'S',0,'FIELD',ZSPFILE,.TRUE.)
+          CALL SPREORD(1,ZSPFILE,PSPEC(1,JF),.TRUE.)
         ENDDO
+
+!*       2.3 CLOSE AND DELETE THE SCRATCH FILE
+!            ---------------------------------
+
+        CALL FAIRME(IREP,NSCRTCH,'DELETE')
 
       ENDIF
 
-
-!*       2.3 THERMODYNAMIC VARIABLES
-
-      DO JF=1,NFTHER
-        DO JL=1,NFLEVL
-
-          DO JJ=1,NSEFRE
-            ZDATA(JJ)=SPHV(JL,NSPINDX(JJ),JF)
-          ENDDO
-          WRITE(UNIT=CLFIELD,FMT='(''SPHV00000'',I3.3)') JF
-          CALL FAIENC(IREP,NSCRTCH,'S',JL,CLFIELD,ZDATA,.TRUE.)
-          CALL FACILE(IREP,NSCRTCH,'S',JL,CLFIELD,ZDATA,.TRUE.)
-          DO JJ=1,NSEFRE
-            SPHV(JL,NSPINDX(JJ),JF)=ZDATA(JJ)
-          ENDDO
-
-        ENDDO
-      ENDDO
-
-
-!*       2.4 PASSIVE SCALARS
-
-      DO JF=1,NFPASS
-        DO JL=1,NFLEVL
-
-          DO JJ=1,NSEFRE
-            ZDATA(JJ)=SPSV(JL,NSPINDX(JJ),JF)
-          ENDDO
-          WRITE(UNIT=CLFIELD,FMT='(''SPSV00000'',I3.3)') JF
-          CALL FAIENC(IREP,NSCRTCH,'S',JL,CLFIELD,ZDATA,.TRUE.)
-          CALL FACILE(IREP,NSCRTCH,'S',JL,CLFIELD,ZDATA,.TRUE.)
-          DO JJ=1,NSEFRE
-            SPSV(JL,NSPINDX(JJ),JF)=ZDATA(JJ)
-          ENDDO
-
-        ENDDO
-      ENDDO
-
-!*       3. CLOSE AND DELETE THE SCRATCH FILE
-!           ---------------------------------
-
-      CALL FAIRME(IREP,NSCRTCH,'DELETE')
 
       RETURN
       END SUBROUTINE PKSPECA

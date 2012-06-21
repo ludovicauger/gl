@@ -32,6 +32,7 @@
 !     Externals.
 !     ----------
 !        COVKPKT,COVKRKT
+!        USER_CLOCK
 
 !     Reference.
 !     ----------
@@ -44,14 +45,20 @@
 !     Modifications.
 !     --------------
 !        Original : 93-03-24 Francois Bouttier
+!        Modified : 97-10-03 D Dent (replace SECOND with USER_CLOCK)
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDLON
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR2  ,NULUSR5
-      USE YOMCVA   , ONLY : NVADIM   ,NOBPAC   ,VAZX     ,RCOVK
+      USE YOMCVA   , ONLY : NVADIM   ,NOBPAC   ,VBZX     ,RCOVK
       USE YOMKAL   , ONLY : NKALTIM
 
       IMPLICIT LOGICAL(L)
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
       CHARACTER CLINKH*16,CLINKSR*16
       REAL ZBUFKH(NVADIM),ZBUFKSR(NOBPAC)
       INTEGER IBUFKSR(NOBPAC)
@@ -60,7 +67,7 @@
 !        --------------------
 
       LLBUG=.FALSE.
-      ZINIT=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZINIT)
 
 !       1.1. Build input filenames
 
@@ -96,7 +103,7 @@
         CLOSE(NULUSR2)
         CLOSE(NULUSR5)
       ENDIF
-      ZTIM=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM)
       WRITE(NULOUT,*) '       time=',ZTIM-ZINIT
 
 !*    2. Update error covariances using that gain matrix
@@ -107,7 +114,7 @@
 
       WRITE(NULOUT,*) '  2.1 Computing (I-KH)P(I-KH)t'
       CALL COVKPKT(LLBUG)
-      ZTIM=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM)
       WRITE(NULOUT,*) '     time=',ZTIM-ZINIT
 !cccccccccc debugger's advice ccccccccccccccccccccccccccccccccc
 !cc     To see KHPHKt or (I-KH)P(I-KH)t lins, cols & diag :
@@ -120,7 +127,7 @@
 
       WRITE(NULOUT,*) '  2.2 Computing KRKt'
       CALL COVKRKT(LLBUG)
-      ZTIM=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM)
       WRITE(NULOUT,*) '     time=',ZTIM-ZINIT
 
 !       2.3. Compute (I-KH)P(I-KH)t+KRKt
@@ -130,14 +137,14 @@
       DO JLIN=1,NVADIM
         IF(LLBUG.AND.(MOD(JLIN,20).EQ.0))WRITE(NULOUT,*)'  lin ',JLIN
         CALL FLUSH(NULOUT)
-        READ(NULUSR2) VAZX
+        READ(NULUSR2) VBZX
         DO JCOL=1,NVADIM
-          RCOVK(JLIN,JCOL)=RCOVK(JLIN,JCOL)+VAZX(JCOL)
+          RCOVK(JLIN,JCOL)=RCOVK(JLIN,JCOL)+VBZX(JCOL)
         ENDDO
       ENDDO
       CLOSE(NULUSR2)
 
-      ZTIM=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM)
       WRITE(NULOUT,*) 'CPU Time for covariance update :',ZTIM-ZINIT
       RETURN
       END SUBROUTINE COVGACO

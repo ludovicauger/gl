@@ -1,7 +1,9 @@
-      SUBROUTINE LWVD ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER
-     &  , PABCU,PDBDT
-     &  , PGA,PGB
-     &  , PCNTRB,PDISD,PDISU                              )
+      SUBROUTINE LWVD 
+     & ( KIDIA,  KFDIA, KLON , KLEV  , KTRAER
+     & , PABCU,  PDBDT
+     & , PGA  ,  PGB
+     & , PCNTRB, PDISD, PDISU, PDWFSU
+     & )
 
 !**** *LWVD*   - L.W., VERTICAL INTEGRATION, DISTANT LAYERS
 
@@ -15,12 +17,13 @@
 !        EXPLICIT ARGUMENTS :
 !        --------------------
 !     ==== INPUTS ===
-! PABCU : (KLON,NUA,3*KLEV+1); ABSORBER AMOUNTS
-! PDBDT  : (KLON,KLEV)       ; LAYER PLANCK FUNCTION GRADIENT
+! PABCU  : (KLON,NUA,3*KLEV+1) ; ABSORBER AMOUNTS
+! PDBDT  : (KLON,KLEV)         ; LAYER PLANCK FUNCTION GRADIENT
 ! PGA, PGB                     ; PADE APPROXIMANTS
 !     ==== OUTPUTS ===
-! PDIS.. : (KLON,KLEV+1)     ; CONTRIBUTION BY DISTANT LAYERS
 ! PCNTRB : (KLON,KLEV+1,KLEV+1); ENERGY EXCHANGE MATRIX
+! PDIS.. : (KLON,KLEV+1)       ; CONTRIBUTION BY DISTANT LAYERS
+! PDWFSU : (KLON,NINT)         ; SPECTRAL DOWNWARD FLUX AT SURFACE
 
 !        IMPLICIT ARGUMENTS :   NONE
 !        --------------------
@@ -49,11 +52,11 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 89-07-14
-
+!        JJ Morcrette 97-04-18 Revised continuum + Surf. Emissiv.
 !-----------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : R
-      USE YOELW    , ONLY : NINT     ,NTRA     ,NUA      ,NG1P1
+      USE YOELW    , ONLY : NINT     ,NIPD     ,NTRA     ,NUA      ,
+     &            NG1P1
 
       IMPLICIT LOGICAL (L)
 
@@ -65,30 +68,26 @@
 
       REAL PABCU(KLON,NUA,3*KLEV+1)
      &  ,  PDBDT(KLON,NINT,KLEV)
-     &  , PGA(KLON,8,2,KLEV) , PGB(KLON,8,2,KLEV)
+     &  ,  PGA(KLON,NIPD,2,KLEV)   , PGB(KLON,NIPD,2,KLEV)
 
       REAL PCNTRB(KLON,KLEV+1,KLEV+1)
-     &  ,  PDISD(KLON,KLEV+1), PDISU(KLON,KLEV+1)
+     &  ,  PDISD(KLON,KLEV+1)      , PDISU(KLON,KLEV+1)
+     &  ,  PDWFSU(KLON,NINT)
 
 !-----------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
 
-      INTEGER ITX(KLON)
-
-      REAL ZGLAYD(KLON),ZGLAYU(KLON)
-     &  ,  ZTT(KLON,NTRA), ZTT1(KLON,NTRA), ZTT2(KLON,NTRA)
+      REAL ZTT(KLON,NTRA), ZTT1(KLON,NTRA), ZTT2(KLON,NTRA)
 
 !-----------------------------------------------------------------------
 
 !*         1.    INITIALIZATION
 !                --------------
 
-
 !*         1.1     INITIALIZE LAYER CONTRIBUTIONS
 !                  ------------------------------
-
 
       DO JK = 1, KLEV+1
         DO JL = KIDIA,KFDIA
@@ -99,8 +98,6 @@
 
 !*         1.2     INITIALIZE TRANSMISSION FUNCTIONS
 !                  ---------------------------------
-
-
 
       DO JA = 1, NTRA
         DO JL = KIDIA,KFDIA
@@ -116,41 +113,32 @@
 !                  --------------------
 
 
-      IND1=0
-      IND3=0
-      IND4=1
-      IND2=1
-
-
 !*         2.2     CONTRIBUTION FROM DISTANT LAYERS
 !                  ---------------------------------
-
 
 
 !*         2.2.1   DISTANT AND ABOVE LAYERS
 !                  ------------------------
 
 
-
-
 !*         2.2.2   FIRST UPPER LEVEL
 !                  -----------------
-
 
       DO JK = 1 , KLEV-1
         IKP1=JK+1
         IKN=(JK-1)*NG1P1+1
         IKD1= JK  *NG1P1+1
 
-        CALL LWTTM( KIDIA,KFDIA,KLON
-     &   , PGA(1,1,1,JK), PGB(1,1,1,JK)
-     &   , PABCU(1,1,IKN),PABCU(1,1,IKD1),ZTT1)
+        CALL LWTTM
+     &   ( KIDIA         , KFDIA          , KLON
+     &   , PGA(1,1,1,JK) , PGB(1,1,1,JK)
+     &   , PABCU(1,1,IKN), PABCU(1,1,IKD1), ZTT1
+     &   )
 
 
 
 !*         2.2.3   HIGHER UP
 !                  ---------
-
 
         ITT=1
         DO JKJ=IKP1,KLEV
@@ -163,13 +151,21 @@
           IKD2= JKJ  *NG1P1+1
 
           IF(ITT.EQ.1) THEN
-            CALL LWTTM( KIDIA,KFDIA,KLON
-     &       , PGA(1,1,1,JKJ),PGB(1,1,1,JKJ)
-     &       , PABCU(1,1,IKN),PABCU(1,1,IKD2),ZTT1)
+            CALL LWTTM
+     &       ( KIDIA         , KFDIA          , KLON
+     &       , PGA(1,1,1,JKJ), PGB(1,1,1,JKJ)
+     &       , PABCU(1,1,IKN), PABCU(1,1,IKD2), ZTT1
+     &       )
+
+
           ELSE
-            CALL LWTTM( KIDIA,KFDIA,KLON
-     &       , PGA(1,1,1,JKJ),PGB(1,1,1,JKJ)
-     &       , PABCU(1,1,IKN),PABCU(1,1,IKD2),ZTT2)
+            CALL LWTTM
+     &       ( KIDIA         , KFDIA          , KLON
+     &       , PGA(1,1,1,JKJ), PGB(1,1,1,JKJ)
+     &       , PABCU(1,1,IKN), PABCU(1,1,IKD2), ZTT2
+     &       )
+
+
           ENDIF
 
           DO JA = 1, KTRAER
@@ -179,16 +175,23 @@
           ENDDO
 
           DO JL = KIDIA,KFDIA
-            ZWW=PDBDT(JL,1,JKJ)*ZTT(JL,1)          *ZTT(JL,10)
-     &       +PDBDT(JL,2,JKJ)*ZTT(JL,2)*ZTT(JL,7)*ZTT(JL,11)
-     &       +PDBDT(JL,3,JKJ)*ZTT(JL,4)*ZTT(JL,8)*ZTT(JL,12)
-     &       +PDBDT(JL,4,JKJ)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)
-     &       +PDBDT(JL,5,JKJ)*ZTT(JL,3)          *ZTT(JL,14)
-     &       +PDBDT(JL,6,JKJ)*ZTT(JL,6)          *ZTT(JL,15)
-            ZGLAYD(JL)=ZWW
-            ZDZXDG=ZGLAYD(JL)
-            PDISD(JL,JK)=PDISD(JL,JK)+ZDZXDG
-            PCNTRB(JL,JK,IKJP1)=ZDZXDG
+            ZWW1=PDBDT(JL,1,JKJ)*ZTT(JL,1)          *ZTT(JL,10)
+            ZWW2=PDBDT(JL,2,JKJ)*ZTT(JL,2)*ZTT(JL,7)*ZTT(JL,11)
+            ZWW3=PDBDT(JL,3,JKJ)*ZTT(JL,4)*ZTT(JL,8)*ZTT(JL,12)
+            ZWW4=PDBDT(JL,4,JKJ)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)
+            ZWW5=PDBDT(JL,5,JKJ)*ZTT(JL,3)          *ZTT(JL,14)
+            ZWW6=PDBDT(JL,6,JKJ)*ZTT(JL,6)          *ZTT(JL,15)
+            ZWW=ZWW1+ZWW2+ZWW3+ZWW4+ZWW5+ZWW6
+            PDISD(JL,JK)=PDISD(JL,JK)+ZWW
+            PCNTRB(JL,JK,IKJP1)=ZWW
+            IF (JK.EQ.1) THEN
+              PDWFSU(JL,1)=PDWFSU(JL,1)+ZWW1
+              PDWFSU(JL,2)=PDWFSU(JL,2)+ZWW2
+              PDWFSU(JL,3)=PDWFSU(JL,3)+ZWW3
+              PDWFSU(JL,4)=PDWFSU(JL,4)+ZWW4
+              PDWFSU(JL,5)=PDWFSU(JL,5)+ZWW5
+              PDWFSU(JL,6)=PDWFSU(JL,6)+ZWW6
+            ENDIF
           ENDDO
 
 
@@ -200,11 +203,8 @@
 !                  ------------------------
 
 
-
-
 !*         2.2.5   FIRST LOWER LEVEL
 !                  -----------------
-
 
       DO JK=3,KLEV+1
         IKN=(JK-1)*NG1P1+1
@@ -213,15 +213,17 @@
         IKU1= IKJ  *NG1P1+1
 
 
-        CALL LWTTM( KIDIA,KFDIA,KLON
-     &   , PGA(1,1,1,IKJ),PGB(1,1,1,IKJ)
-     &   , PABCU(1,1,IKU1),PABCU(1,1,IKN),ZTT1)
+        CALL LWTTM
+     &   ( KIDIA          , KFDIA         , KLON
+     &   , PGA(1,1,1,IKJ) , PGB(1,1,1,IKJ)
+     &   , PABCU(1,1,IKU1), PABCU(1,1,IKN), ZTT1
+     &   )
+
 
 
 
 !*         2.2.6   DOWN BELOW
 !                  ----------
-
 
         ITT=1
         DO JLK=1,IKJ
@@ -235,13 +237,21 @@
 
 
           IF(ITT.EQ.1) THEN
-            CALL LWTTM( KIDIA,KFDIA,KLON
-     &       , PGA(1,1,1,IJKL),PGB(1,1,1,IJKL)
-     &       , PABCU(1,1,IKU2),PABCU(1,1,IKN),ZTT1)
+            CALL LWTTM
+     &       ( KIDIA          , KFDIA          , KLON
+     &       , PGA(1,1,1,IJKL), PGB(1,1,1,IJKL)
+     &       , PABCU(1,1,IKU2), PABCU(1,1,IKN) , ZTT1
+     &       )
+
+
           ELSE
-            CALL LWTTM( KIDIA,KFDIA,KLON
-     &       , PGA(1,1,1,IJKL),PGB(1,1,1,IJKL)
-     &       , PABCU(1,1,IKU2),PABCU(1,1,IKN),ZTT2)
+            CALL LWTTM
+     &       ( KIDIA          , KFDIA          , KLON
+     &       , PGA(1,1,1,IJKL), PGB(1,1,1,IJKL)
+     &       , PABCU(1,1,IKU2), PABCU(1,1,IKN) , ZTT2
+     &       )
+
+
           ENDIF
 
           DO JA = 1, KTRAER
@@ -257,25 +267,15 @@
      &       +PDBDT(JL,4,IJKL)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)
      &       +PDBDT(JL,5,IJKL)*ZTT(JL,3)          *ZTT(JL,14)
      &       +PDBDT(JL,6,IJKL)*ZTT(JL,6)          *ZTT(JL,15)
-            ZGLAYU(JL)=ZWW
-            ZDZXMG=ZGLAYU(JL)
-            PDISU(JL,JK)=PDISU(JL,JK)+ZDZXMG
-            PCNTRB(JL,JK,IJKL)=ZDZXMG
+            PDISU(JL,JK)=PDISU(JL,JK)+ZWW
+            PCNTRB(JL,JK,IJKL)=ZWW
           ENDDO
 
 
         ENDDO
       ENDDO
 
+!     ------------------------------------------------------------------
+
       RETURN
-
-!-----------------------------------------------------------------------
-!                       FORMATS
-!                       -------
-
- 884  FORMAT (1X,F7.2,18F6.1,F7.2)
- 886  FORMAT (1X,20I5)
- 888  FORMAT (1X,13E9.2)
- 890  FORMAT (1X,2I4,13F9.2)
-
       END SUBROUTINE LWVD

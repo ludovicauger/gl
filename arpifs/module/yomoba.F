@@ -3,6 +3,7 @@
       USE PARDIMO
 
       IMPLICIT NONE
+      SAVE
 
 !-----------------------------------------------------------------------
 ! CD YOMOBA : Observations arrays definition

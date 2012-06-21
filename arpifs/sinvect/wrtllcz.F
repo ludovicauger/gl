@@ -10,7 +10,6 @@
       USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC2SPM ,NSEC3    ,
      &            NSEC4    ,RSEC3    ,RSEC2
       USE YOMMSC   , ONLY : NINTLEN
-      USE YOMCT0B  , ONLY : LECMWF
 
 #ifdef DOC
 
@@ -73,10 +72,7 @@
 !     ----------
 
       WRITE(NULOUT,'('' >> Sub WRTLLCZ <<'')')
-      if (.not. LECMWF) then
-        WRITE(NULOUT,*) "wrtllcz : ecriture en fic ARPEGE non prevu"
-      else
-        WRITE(NULOUT,'('' - write to unit = '',I10)') KUNIT
+      WRITE(NULOUT,'('' - write to unit = '',I10)') KUNIT
 !     ------------------------------------------------------------------
 
 !     2. From IFS format to mars format
@@ -87,14 +83,14 @@
 
       IDIME=0
       DO JFIE=1,NS3D
-        DO JNM=1,NSEFRE
-          DO JLEV=1,NFLEVG
-            IF(NVA3D(JFIE,JLEV).EQ.1) THEN
+        IF(NVA3D(JFIE).EQ.1) THEN
+          DO JNM=1,NSEFRE
+            DO JLEV=1,NFLEVG
               IDIME=IDIME+1
               ZSPA3D(JLEV,JNM,JFIE)=PVEIG(IDIME)
-            ENDIF
+            ENDDO
           ENDDO
-        ENDDO
+        ENDIF
       ENDDO
 
       DO JFIE=1,NS2D
@@ -260,6 +256,5 @@
         ENDIF
       ENDIF
 !     -----------------------------------------------------------------
-      endif
       RETURN
       END SUBROUTINE WRTLLCZ

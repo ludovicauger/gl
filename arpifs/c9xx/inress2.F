@@ -48,6 +48,7 @@
 !         M. DEQUE  JAN 95 .
 !        Modified : 95-12-22 M.Hamrud    Change of ZPR etc. layout
 !        Modified : 96-06-13 M. Deque    reordering of spectral arrays
+!        98-03-17: R. EL KHATIB : SPREORD
 !        Modified : 98-02-13 M. Deque    adding ice in the soil and NDGSA>0
 
 
@@ -250,7 +251,7 @@
       DO JL=1,NFLEV
         CALL FACILE (IREP,INUMET,CLPREF,JL,CLSUFR(JPNCP+3),
      &   ZSRI,.TRUE.)
-        CALL SPREORD(1,ZSRI,ZSR)
+        CALL SPREORD(1,ZSRI,ZSR,.TRUE.)
         CALL SPEREESM(1,1,ZSR,ZPR,LRPOLE)
         CALL FACILE (IREP,INUMES,CLPREF,JL,CLSUFS(3),
      &   ZPS,.FALSE.)
@@ -279,10 +280,10 @@
       DO JL=1,NFLEV
         CALL FACILE (IREP,INUMET,CLPREF,JL,CLSUFR(JPNCP+1),
      &   ZSUI,.TRUE.)
-        CALL SPREORD(1,ZSUI,ZSU)
+        CALL SPREORD(1,ZSUI,ZSU,.TRUE.)
         CALL FACILE (IREP,INUMET,CLPREF,JL,CLSUFR(JPNCP+2),
      &   ZSVI,.TRUE.)
-        CALL SPREORD(1,ZSVI,ZSV)
+        CALL SPREORD(1,ZSVI,ZSV,.TRUE.)
         CALL SPEUVSM(ZSU,ZSV,ZPU,ZPV,1,1,2,LRPOLE)
         CALL FACILE (IREP,INUMES,CLPREF,JL,CLSUFS(1),
      &   ZUS,.FALSE.)
@@ -318,7 +319,7 @@
       DO JL=1,NFLEV
         CALL FACILE (IREP,INUMET,CLPREF,JL,CLSUFR(JPNCP+4),
      &   ZSRI,.TRUE.)
-        CALL SPREORD(1,ZSRI,ZSR)
+        CALL SPREORD(1,ZSRI,ZSR,.TRUE.)
         CALL SPEREESM(1,1,ZSR,ZPR,LRPOLE)
         CALL FACILE (IREP,INUMES,CLPREF,JL,CLSUFS(4),
      &   ZPS,.FALSE.)

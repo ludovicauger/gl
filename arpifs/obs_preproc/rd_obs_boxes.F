@@ -1,6 +1,5 @@
       SUBROUTINE RD_OBS_BOXES
 
-
 !**** SUBROUTINE RD_OBS_BOXES - READ OBS_BOXES FILE
 
 !     PURPOSE
@@ -22,13 +21,14 @@
 !     -------------
 !        M. HAMRUD   96-04-20 : ORIGINAL (ECMWF)
 !        M. HAMRUD   15/10/96 : 4-D VAR
+!        M. HAMRUD   25/10/97 : Message passing 
 !     ------------------------------------------------------------------
 
       USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,NOBTOTG  ,NACTIM   ,
      &            NOBTOTM  ,NOBTOV   ,NOBSCA   ,NOBNTV
       USE YOMCT0   , ONLY : NSTOP    ,NPROC    ,NPRINTLEV,LALLOPR  ,
      &            LCANARI
-      USE YOMMP    , ONLY : MYPROC
+      USE YOMMP    , ONLY : MYPROC   ,NPRCIDS
       USE YOMLUN   , ONLY : NULOUT   ,NULTMP   ,NULERR
       USE YOMCOCTP , ONLY : NOOBST   ,NSYNOP   ,NAIREP   ,NSATOB   ,
      &            NDRIBU   ,NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,
@@ -38,8 +38,12 @@
      &            NTSLNTVOFF,NTSLSCA ,NTSLSCAOFF,NTSLMLO  ,NTSLOTNO
       USE YOMGLOBS , ONLY : NOBTOTP  ,NTSLTOBP
       USE YOMDMOBA , ONLY : ROBLATNW ,ROBLONNW ,ROBLATSE  ,ROBLONSE
+      USE YOMMPI   , ONLY : MINTET   ,MREALT
+      USE YOMTAG   , ONLY : MTAGROB
+      USE YOMOBA   , ONLY : ROBSAR
+      USE YOMCUN   , ONLY : NCMA_IO
 
-      IMPLICIT LOGICAL(L)
+      IMPLICIT NONE
 
       INTEGER IOBTOTPAT(NPROC),ILENCMAPAT(NPROC)
       INTEGER IOBSTYPAT(NPROC,NOOBST)
@@ -47,14 +51,26 @@
       INTEGER ITSLTOB(NPROC,NACTIM),ITSLLEN(NPROC,NACTIM)
       INTEGER ITSLOFF(NPROC,NACTIM)
       INTEGER IOBSTYP(NPROC,NACTIM,NOOBST)
-      INTEGER IZ
-      REAL    ZLATNW,ZLONNW,ZLATSE,ZLONSE
+      INTEGER IBUF(3+2*NPROC+NPROC*NOOBST+2*NACTIM+3*NACTIM*NPROC+
+     &             NPROC*NACTIM*NOOBST)
+      REAL    ZPOS(NPROC,4) ! Corners of obs area for Canari
+      LOGICAL LLP,LL4DVAR
+      INTEGER IU,IOMASTER,ITAG,IZ,ITAG2
+      INTEGER IACTIM    ! Total # of timeslots
+      INTEGER IOBTOTGAT ! Total # of obs in all CMA files
+      INTEGER ITOTLEN   ! Total length of all CMA files
+      INTEGER IPROC,IPROCA,IPROCB ! # of procs; nprocA & nprocB
+      INTEGER ILROTYP,IUROTYP ! Obstype range
+      INTEGER ITSLOT,IIPROC,IIPROCA,IIPROCB
+      INTEGER I,ILEN,IERR,IBLEN,IMSGLEN,ISENDR,ITAGR,ILCAN,IMSGLEN2
+      INTEGER ITOTOBS,IOFFOBS,IOFFTOT,IOFFTOV,IOFFNTV,IOFFSCA
+      INTEGER JROC,JTS,J
 
 !     ------------------------------------------------------------------
-!*       1.       EXTRACT INFO FROM OBS_BOXES
-!                 ---------------------------
+!*       1.    READ AND EXTRACT INFO FROM OBS_BOXES.
+!              ------------------------------------
 
-!*       1.O     ALLOCATE ARRAYS
+!*       1.O   ALLOCATE ARRAYS
 
       LLP = NPRINTLEV.GE.1 .OR. LALLOPR
       IU = NULOUT
@@ -64,61 +80,210 @@
       ALLOCATE(NTSLTOBP(NPROC,NACTIM))
       IF(LLP)WRITE(IU,9) 'NTSLTOBP',SIZE(NTSLTOBP),SHAPE(NTSLTOBP)
       IF (LCANARI) THEN
-        ALLOCATE(ROBLATNW(NPROC,NACTIM))
-        ALLOCATE(ROBLONNW(NPROC,NACTIM))
-        ALLOCATE(ROBLATSE(NPROC,NACTIM))
-        ALLOCATE(ROBLONSE(NPROC,NACTIM))
+        ALLOCATE(ROBLATNW(NPROC))
+        ALLOCATE(ROBLONNW(NPROC))
+        ALLOCATE(ROBLATSE(NPROC))
+        ALLOCATE(ROBLONSE(NPROC))
         IF(LLP)WRITE(IU,9) 'ROBLATNW',SIZE(ROBLATNW),SHAPE(ROBLATNW)
         IF(LLP)WRITE(IU,9) 'ROBLONNW',SIZE(ROBLONNW),SHAPE(ROBLONNW)
         IF(LLP)WRITE(IU,9) 'ROBLATSE',SIZE(ROBLATNW),SHAPE(ROBLATSE)
         IF(LLP)WRITE(IU,9) 'ROBLONSE',SIZE(ROBLONNW),SHAPE(ROBLONSE)
       ENDIF
 
-!*       1.1     OPEN FILE
-
-      OPEN(NULTMP,ACTION='READ',STATUS='OLD',FILE='obs_boxes')
-
-!*       1.2    EXTRACT INFO
-
-      READ(NULTMP,*) IACTIM,IOBTOTGAT,ITOTLEN
-      IF (IACTIM.NE.NACTIM) THEN
-        WRITE(NULERR,'(A,I4,A)')
-     &     '  RD_OBS_BOXES:NACTIM INCONSISTENCY ',IACTIM,NACTIM
-        CALL ABOR1(' RD_OBS_BOXES:NACTIM INCONSISTENCY')
-      ENDIF
-      READ(NULTMP,*) IPROC,IPROCA,IPROCB
-      IF (IPROC.NE.NPROC) THEN
-        WRITE(NULERR,'(A,I4,A)')
-     &     '  RD_OBS_BOXES:NUMBER OF CMA FILES ',IPROC,
-     &     ' NOT CONSISTENT WITH NPROC'
-        CALL ABOR1(' RD_OBS_BOXES:WRONG NO CMA FILES')
-      ENDIF
-      READ(NULTMP,*) ILROTYP,IUROTYP
-      READ(NULTMP,*)
-      READ(NULTMP,*)
-      DO JROC = 1 , NPROC
-        READ(NULTMP,*) IIPROC,IIPROCA,IIPROCB
-     &                ,IOBTOTPAT(IIPROC),ILENCMAPAT(IIPROC)
-        READ(NULTMP,*) (IOBSTYPAT(IIPROC,J),J=1,IUROTYP)
-      ENDDO
-      WRITE(NULOUT,*)
-     &   ' IOBTOTGAT=',IOBTOTGAT,' IOBTOTPAT=',IOBTOTPAT
-      WRITE(NULOUT,*) ' IOBSTYPAT (my proc.) ',
-     &   (IOBSTYPAT(MYPROC,J),J=1,IUROTYP)
-
       LL4DVAR = NSTOP.GT.1
+      IOMASTER = 1
+      ITAG = MTAGROB
+      ITAG2= MTAGROB+1
+      IBLEN = SIZE(IBUF)
 
-      IF (LL4DVAR) THEN
-        DO JTS = 1 , IACTIM
-          READ(NULTMP,*) ITSLOT,ITSLTOBG(JTS),ITSLLENG(JTS)
+!*       1.1   OPEN FILE
+
+      IF (MYPROC.EQ.IOMASTER) THEN
+        OPEN(NULTMP,ACTION='READ',STATUS='OLD',FILE='obs_boxes')
+
+!*       1.2   EXTRACT INFO
+
+        READ(NULTMP,*) IACTIM,IOBTOTGAT,ITOTLEN
+        IF (IACTIM.NE.NACTIM) THEN
+          WRITE(NULERR,'(A,I4,A)')
+     &          '  RD_OBS_BOXES:NACTIM INCONSISTENCY ',IACTIM,NACTIM
+          CALL ABOR1(' RD_OBS_BOXES:NACTIM INCONSISTENCY')
+        ENDIF
+        READ(NULTMP,*) IPROC,IPROCA,IPROCB
+        IF (IPROC.NE.NPROC) THEN
+          WRITE(NULERR,'(A,I4,A)')
+     &          '  RD_OBS_BOXES: NUMBER OF CMA FILES ',IPROC,
+     &          ' NOT CONSISTENT WITH NPROC'
+          CALL ABOR1(' RD_OBS_BOXES:WRONG NO CMA FILES')
+        ENDIF
+        READ(NULTMP,*) ILROTYP,IUROTYP
+        READ(NULTMP,*)
+        READ(NULTMP,*)
+        DO JROC = 1 , NPROC
+          READ(NULTMP,*) IIPROC,IIPROCA,IIPROCB
+     &                  ,IOBTOTPAT(IIPROC),ILENCMAPAT(IIPROC)
+          READ(NULTMP,*) (IOBSTYPAT(IIPROC,J),J=1,IUROTYP)
+        ENDDO
+        IF (LL4DVAR) THEN
+          DO JTS = 1 , NACTIM
+            READ(NULTMP,*) ITSLOT,ITSLTOBG(JTS),ITSLLENG(JTS)
+            READ(NULTMP,*)
+            READ(NULTMP,*)
+            READ(NULTMP,*)
+            DO JROC = 1 , NPROC
+              READ(NULTMP,*) IIPROC,ITSLTOB(JROC,JTS),
+     &                       ITSLLEN(JROC,JTS),ITSLOFF(JROC,JTS)
+              READ(NULTMP,*) (IOBSTYP(JROC,JTS,J),J=1,IUROTYP)
+            ENDDO
+          ENDDO
+        ENDIF
+        IF (LCANARI) THEN
+          READ(NULTMP,*) IZ,IZ,IZ
           READ(NULTMP,*)
           READ(NULTMP,*)
           READ(NULTMP,*)
           DO JROC = 1 , NPROC
-            READ(NULTMP,*) IIPROC,ITSLTOB(JROC,JTS),
-     &                     ITSLLEN(JROC,JTS),ITSLOFF(JROC,JTS)
-            READ(NULTMP,*) (IOBSTYP(JROC,JTS,J),J=1,IUROTYP)
+            READ(NULTMP,*) IZ,IZ,IZ,IZ,(ZPOS(JROC,J),J=1,4)
+            READ(NULTMP,*) (IZ,J=1,IUROTYP)
           ENDDO
+          ILCAN=NPROC*4
+        ENDIF
+
+        CLOSE(NULTMP)
+
+!      ------------------------------------------------------------------
+!*        2.    MESSAGE PASSING.
+!               ---------------
+  
+        IF (NPROC.GT.1) THEN
+
+!*        2.1   Fill send buffer
+
+          IBUF(1) = IOBTOTGAT
+          IBUF(2) = ILROTYP
+          IBUF(3) = IUROTYP
+          I = 3
+          DO JROC = 1 , NPROC
+            I=I+1
+            IBUF(I)=IOBTOTPAT(JROC)
+            I=I+1
+            IBUF(I)=ILENCMAPAT(JROC)
+            DO J = 1 , IUROTYP
+              I=I+1
+              IBUF(I)=IOBSTYPAT(JROC,J)
+            ENDDO
+          ENDDO
+          IF (LL4DVAR) THEN
+            DO JTS = 1 , NACTIM
+              I=I+1
+              IBUF(I)=ITSLTOBG(JTS)
+              I=I+1
+              IBUF(I)=ITSLLENG(JTS)
+              DO JROC = 1 , NPROC
+                I=I+1
+                IBUF(I)=ITSLTOB(JROC,JTS)
+                I=I+1
+                IBUF(I)=ITSLLEN(JROC,JTS)
+                I=I+1
+                IBUF(I) = ITSLOFF(JROC,JTS)
+                DO J = 1 , IUROTYP
+                  I=I+1
+                  IBUF(I)=IOBSTYP(JROC,JTS,J)
+                ENDDO
+              ENDDO
+            ENDDO
+          ENDIF
+          ILEN=I
+          IF (ILEN.GT.IBLEN) THEN
+            WRITE(NULERR,*)' ILEN=',ILEN,' IBLEN=',IBLEN
+            CALL ABOR1('RD_OBS_BOXES: BUFFER TOO SMALL')
+          ENDIF
+
+!*        2.2   Send to all other processors
+
+          DO JROC = 2 , NPROC
+            CALL MPE_SEND(IBUF,ILEN,MINTET,NPRCIDS(JROC),ITAG,0,0,
+     &                    0,IERR)
+            IF (IERR.LT.0)
+     &           CALL ABOR1(' RD_OBS_BOXES : ERROR IN MPE_SEND IBUF')
+            IF (LCANARI) THEN
+              CALL MPE_SEND(ZPOS,ILCAN,MREALT,NPRCIDS(JROC),ITAG2,
+     &                      0,0,0,IERR)
+              IF (IERR.LT.0)
+     &             CALL ABOR1(' RD_OBS_BOXES : ERROR IN MPE_SEND ZPOS')
+            ENDIF
+          ENDDO
+        ENDIF
+
+      ELSEIF (NPROC.GT.1) THEN
+
+!*        2.3   Receive from processor 1
+
+        CALL MPE_RECV(IBUF,IBLEN,MINTET,NPRCIDS(IOMASTER),ITAG,0,
+     &                0,0,IMSGLEN,ISENDR,ITAGR,IERR)
+        IF (IERR.LT.0) CALL ABOR1(' RD_OBS_BOXES : ERROR IN MPE_RECV')
+        IF (LCANARI) THEN
+          CALL MPE_RECV(ZPOS,ILCAN,MREALT,NPRCIDS(IOMASTER),ITAG2,
+     &                  0,0,0,IMSGLEN2,ISENDR,ITAGR,IERR)
+          IF (IERR.LT.0)
+     &         CALL ABOR1(' RD_OBS_BOXES : ERROR IN MPE_RECV ZPOS')
+        ENDIF
+
+!*        2.4   Unpack received message
+  
+        IOBTOTGAT = IBUF(1)
+        ILROTYP = IBUF(2)
+        IUROTYP = IBUF(3)
+        I = 3
+        DO JROC = 1 , NPROC
+          I=I+1
+          IOBTOTPAT(JROC)=IBUF(I)
+          I=I+1
+          ILENCMAPAT(JROC)=IBUF(I)
+          DO J = 1 , IUROTYP
+            I=I+1
+            IOBSTYPAT(JROC,J)=IBUF(I)
+          ENDDO
+        ENDDO
+        IF (LL4DVAR) THEN
+          DO JTS = 1 , NACTIM
+            I=I+1
+            ITSLTOBG(JTS)=IBUF(I)
+            I=I+1
+            ITSLLENG(JTS)=IBUF(I)
+            DO JROC = 1 , NPROC
+              I=I+1
+              ITSLTOB(JROC,JTS)=IBUF(I)
+              I=I+1
+              ITSLLEN(JROC,JTS)=IBUF(I)
+              I=I+1
+              ITSLOFF(JROC,JTS)=IBUF(I)
+              DO J = 1 , IUROTYP
+                I=I+1
+                IOBSTYP(JROC,JTS,J)=IBUF(I)
+              ENDDO
+            ENDDO
+          ENDDO
+        ENDIF
+        IF (I.NE.IMSGLEN) THEN
+          WRITE(NULERR,*)' I=',I,' IMSGLEN=',IMSGLEN
+          CALL ABOR1('RD_OBS_BOXES: RECIEVED MESSAGE OF WRONG LENGTH')
+        ENDIF
+      ENDIF
+                
+!     ------------------------------------------------------------------
+!*       3.    SAVE INFORMATION.
+!              ----------------
+
+      WRITE(NULOUT,*) ' IOBTOTGAT=',IOBTOTGAT,' IOBTOTPAT=',IOBTOTPAT
+      WRITE(NULOUT,*) ' IOBSTYPAT (my proc.) ',
+     &                (IOBSTYPAT(MYPROC,J),J=1,IUROTYP)
+
+      IF (LL4DVAR) THEN
+
+!*       3.1   4-D var specific
+
+        DO JTS = 1 , NACTIM
           NTSLMLO(JTS) = ITSLLEN(MYPROC,JTS)
           NTSLTOB(JTS) = ITSLTOB(MYPROC,JTS)
           NTSLLEN(JTS) = ITSLLEN(MYPROC,JTS)
@@ -132,8 +297,8 @@
           ITOTOBS = NTSLNTV(JTS) + NTSLSCA(JTS) + NTSLTOV(JTS)
           IF (ITOTOBS.NE.NTSLTOB(JTS)) THEN
             WRITE(NULERR,'(A,I8,2A,I8,A,I4)') 
-     &         ' TOTAL NUMB. OF OBS. ',NTSLTOB(JTS),' NOT EQUAL ',
-     &         ' TO SUM OF SUBSETS ', ITOTOBS,' FOR TIMESLOT ',JTS
+     &            ' TOTAL NUMB. OF OBS. ',NTSLTOB(JTS),' NOT EQUAL ',
+     &            ' TO SUM OF SUBSETS ', ITOTOBS,' FOR TIMESLOT ',JTS
             CALL ABOR1('RD_OBS_BOXES: ITOTOBS.NE.NTSLTOB(JTS)')
           ENDIF
           NOBSLN  = ILENCMAPAT(MYPROC)
@@ -150,28 +315,25 @@
      &     ' GLOBAL NO OF OBS/TIMESLOT AND FOR EACH PROC ',NTSLTOBG(JTS)
           WRITE(NULOUT,'(10I8)') (NTSLTOBP(JROC,JTS),JROC=1,NPROC) 
         ENDDO
-        NOBNTV  = SUM(NTSLNTV(1:IACTIM))
-        NOBSCA  = SUM(NTSLSCA(1:IACTIM))
-        NOBTOV  = SUM(NTSLTOV(1:IACTIM))
+        NOBNTV  = SUM(NTSLNTV(1:NACTIM))
+        NOBSCA  = SUM(NTSLSCA(1:NACTIM))
+        NOBTOV  = SUM(NTSLTOV(1:NACTIM))
       ELSE
 
-! For Canari (french OI analysis), memorize  the (lat,lon) of the obs
-! obs area corners (NW and SE)
+!*       3.2   CANARI specific
+
+! memorize  the (lat,lon) of the obs area corners (NW and SE)
         IF (LCANARI) THEN
-          READ(NULTMP,*) IZ,IZ,IZ
-          READ(NULTMP,*)
-          READ(NULTMP,*)
-          READ(NULTMP,*)
           DO JROC = 1 , NPROC
-            READ(NULTMP,*) IZ,IZ,IZ,IZ,
-     &                     ZLATNW,ZLONNW,ZLATSE,ZLONSE
-            READ(NULTMP,*) (IZ,J=1,IUROTYP)
-            ROBLATNW(JROC,1) = ZLATNW
-            ROBLONNW(JROC,1) = ZLONNW
-            ROBLATSE(JROC,1) = ZLATSE
-            ROBLONSE(JROC,1) = ZLONSE
+            ROBLATNW(JROC) = ZPOS(JROC,1)
+            ROBLONNW(JROC) = ZPOS(JROC,2)
+            ROBLATSE(JROC) = ZPOS(JROC,3)
+            ROBLONSE(JROC) = ZPOS(JROC,4)
           ENDDO
         ENDIF
+
+!*       3.3   3-D var specific
+
         NTSLMLO(1) = ILENCMAPAT(MYPROC)
         NTSLTOB(1) = IOBTOTPAT(MYPROC)
         NTSLLEN(1) = ILENCMAPAT(MYPROC) 
@@ -185,8 +347,8 @@
         ITOTOBS = NTSLNTV(1) + NTSLSCA(1) + NTSLTOV(1)
         IF (ITOTOBS.NE.NTSLTOB(1)) THEN
           WRITE(NULERR,'(A,I8,2A,I8)') 
-     &       ' TOTAL NUMB. OF OBS. ',NTSLTOB(1),' NOT EQUAL ',
-     &       ' TO SUM OF SUBSETS ', ITOTOBS
+     &          ' TOTAL NUMB. OF OBS. ',NTSLTOB(1),' NOT EQUAL ',
+     &          ' TO SUM OF SUBSETS ', ITOTOBS
           CALL ABOR1('RD_OBS_BOXES: ITOTOBS.NE.NTSLTOB(1)')
         ENDIF
         NOBSLN  = NTSLLEN(1)
@@ -204,6 +366,14 @@
         IF (LCANARI) NOBSCA=0
         NOBTOV  = NTSLTOV(1)
         IF (LCANARI) NTSLOTNO=1
+      ENDIF
+
+      IF (.NOT.ALLOCATED(ROBSAR)) THEN
+        IF (NCMA_IO /= 1)
+     &        CALL ABOR1('RD_OBS_BOXES:ROBSAR NOT ALLOCATED')
+      ELSEIF (NOBSLN.NE.SIZE(ROBSAR)) THEN
+        WRITE(NULERR,*) 'NOBSLN=',NOBSLN,'SIZE(ROBSAR)=',SIZE(ROBSAR)
+        CALL ABOR1('RD_OBS_BOXES:NOBSLN.NE.SIZE(ROBSAR)')
       ENDIF
 
       IOFFOBS = 0
@@ -224,9 +394,7 @@
         IOFFSCA = IOFFSCA+NTSLSCA(JTS)
       ENDDO
 
-      CLOSE(NULTMP)
-
-!     ------------------------------------------------------------------
+!     -------------------------------------------------------------------
  9    FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)     
 
       RETURN

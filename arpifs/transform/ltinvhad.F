@@ -43,6 +43,7 @@
 !        Modified : 97-01-29 M.Hamrud - cleaning/F90
 !     ------------------------------------------------------------------
 
+
       USE YOMDIM   , ONLY : NDGL     ,NG2D1    ,NG2D5    ,NG3D5    ,
      &            NG3D1N   ,NFLILT0  ,NSMAX    ,NLEI1    ,NLEI2    ,
      &            NLEI3    ,NLEI4
@@ -63,6 +64,10 @@
 
       IMPLICIT LOGICAL(L)
 
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
       CHARACTER*1 CDCONF
       CHARACTER*8 CLINFO
@@ -156,11 +161,11 @@
 
 
         IF (NPROCA.GT.1) THEN
-          ZCLOCK = USER_CLOCK()
+          CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
           IF (CDCONF.EQ.'C'.OR.CDCONF.EQ.'D'.OR.CDCONF.EQ.'E') THEN
             IFLDSGT5 = 2*(NUMLL(MYSETB)*NG3D5+NG2D5*NPSP)
-            CALL TRLTOM(GT5BUF,NLENGT5B,NLENGT5B,
-     &       NLTSGTB,NLTSFTB,NSTAGT5B,IFLDSGT5)
+            CALL TRLTOM(GT5BUF,NLENGT5B,NLTSGTB,NLTSFTB,NSTAGT5B,
+     &       IFLDSGT5)
           ELSE
             IF ( CDCONF.EQ.'A'.OR.CDCONF.EQ.'T' )THEN
               ILATFLDS = NFLILT0
@@ -174,10 +179,11 @@
               CALL ABOR1(' ltinvhad : invalid cdconf config')
             ENDIF
             IFLDSGT1 = 2*ILATFLDS
-            CALL TRLTOM(GT0BUF,NLENGT0B,NLENGT0B,
-     &       NLTSGTB,NLTSFTB,NSTAGT1B,IFLDSGT1)
+            CALL TRLTOM(GT0BUF,NLENGT0B,NLTSGTB,NLTSFTB,NSTAGT1B,
+     &       IFLDSGT1)
           ENDIF
-          TIMCOM(2) = TIMCOM(2)+USER_CLOCK()-ZCLOCK
+          CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZCLOCK)
+          TIMCOM(2) = TIMCOM(2)+ZCLOCK
         ENDIF
 
 !*       1.2   MULTI-TASKING.

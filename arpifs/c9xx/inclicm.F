@@ -88,9 +88,8 @@
 !     PPDLO: Longitude increment (degree) of the original grid.
 !     PPDLA: Latitude increment (degree) of the original grid.
 
-      REAL ZVEG0(JPJNT,JPINT),ZLAI0(JPJNT,JPINT),
-     &     ZRSMIN0(JPJNT,JPINT),ZD20(JPJNT,JPINT),
-     &     ZIVEG0(JPJNT,JPINT)
+      REAL,ALLOCATABLE :: ZVEG0(:,:),ZLAI0(:,:),ZRSMIN0(:,:),
+     & ZD20(:,:),ZIVEG0(:,:)
       REAL ZVEG1(NDLON*(NDGL+2)),ZLAI1(NDLON*(NDGL+2)),
      &     ZRSMIN1(NDLON*(NDGL+2)),ZD21(NDLON*(NDGL+2)),
      &     ZIVEG1(NDLON*(NDGL+2)),
@@ -110,6 +109,12 @@
 !*
 !     1. SET INITIAL VALUES.
 !        -------------------
+
+      ALLOCATE(ZVEG0(JPJNT,JPINT))
+      ALLOCATE(ZLAI0(JPJNT,JPINT))
+      ALLOCATE(ZRSMIN0(JPJNT,JPINT))
+      ALLOCATE(ZD20(JPJNT,JPINT))
+      ALLOCATE(ZIVEG0(JPJNT,JPINT))
 
       INIMES=1
       INBARI=30
@@ -380,6 +385,12 @@
 
       CALL LFILAF(IREP,INUM,LLTOUT)
       CALL FAIRME(IREP,INUM,CLSTTF)
+
+      DEALLOCATE(ZVEG0)
+      DEALLOCATE(ZLAI0)
+      DEALLOCATE(ZRSMIN0)
+      DEALLOCATE(ZD20)
+      DEALLOCATE(ZIVEG0)
 
       RETURN
       END SUBROUTINE INCLICM

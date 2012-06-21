@@ -57,6 +57,7 @@
 
 !**   MODIFICATIONS
 !     -------------
+!     Sami Saarinen 980224 - Calls to the new (multi-)keysort added
 
 !     ------------------------------------------------------------------
 
@@ -80,12 +81,14 @@
       USE YOMNMEV  , ONLY : ND1EVENT
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
       USE YOMMPI   , ONLY : MREALT
+      USE ecsort   , ONLY : keysort
 
       IMPLICIT LOGICAL(L)
 
 
+      integer iret, isize
       INTEGER IRSTA(4), IDSTA(4), ISUM(2), IILEVS(20), IISQNS(20)
-      REAL,POINTER     :: ZGLPOI(:,:)
+      REAL,allocatable :: ZGLPOI(:,:)
       REAL,ALLOCATABLE :: ZGLAIR(:)
       CHARACTER(LEN=8) CLRFID, CLOBID
 
@@ -98,9 +101,6 @@
       INTERFACE COLLECT
 #include "int_collect.h"
 #include "real_collect.h"
-      END INTERFACE
-      INTERFACE KEYSORT
-#include "real_keysort.h"
       END INTERFACE
 
 !     ------------------------------------------------------------------
@@ -583,9 +583,9 @@
 !*          4.5    SORT USING THE KEY
 
       IKEY = 5
-      CALL KEYSORT(NULOUT,IKEY,ZGLPOI
-     &            ,SIZE(ZGLPOI,DIM=1)
-     &            ,SIZE(ZGLPOI,DIM=2))
+      isize = SIZE(ZGLPOI,DIM=2)
+      CALL KEYSORT(iret,ZGLPOI,isize,
+     $             key=IKEY, transposed=.TRUE.)
 
 !*          4.6    CHECK THE POINTER TO LOCAL ROBSAR
 
@@ -610,7 +610,8 @@
       IF(LSCDPR) THEN
         WRITE(NULOUT,'('' *** SORTING COMPLETED IN DUPLI '')')
         IF(MYPROC.EQ.1) THEN
-          DO JOBS = 1, 50
+          isize = min(50, size(ZGLPOI, dim=2))
+          DO JOBS = 1, isize
             IPO  = INTREA(ZGLPOI( 3,JOBS))
             IDA  = INTREA(ZGLAIR( IPO+NCMDAT))
             ITI  = INTREA(ZGLAIR( IPO+NCMETM))

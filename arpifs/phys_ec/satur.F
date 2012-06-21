@@ -1,5 +1,5 @@
       SUBROUTINE SATUR ( KIDIA , KFDIA , KLON  , KTDIA , KLEV
-     &                 , PAPRSF, PT    , PQSAT )
+     &                 , PAPRSF, PT    , PQSAT , KFLAG)
 
 !***
 
@@ -38,6 +38,12 @@
 !      *PAPRSF*        PRESSURE ON FULL LEVELS                      PA
 !      *PT*            TEMPERATURE AT T-DT                          K
 
+!       INPUT PARAMETERS (INTEGER):
+
+!      *KFLAG*         FLAG TO DETECT CALL FROM
+
+!                      CONVECTION  KFLAG=1
+!                      OTHER       KFLAG=2
 
 !       OUTPUT PARAMETER (REAL):
 
@@ -46,10 +52,10 @@
 !-------------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : R        ,RETV     ,RLVTT    ,RLSTT    ,RTT
+      USE YOMCST   , ONLY : RETV     ,RLVTT    ,RLSTT    ,RTT
       USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
      &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
       USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1   ,RLPAL2
 
       IMPLICIT LOGICAL (L)
@@ -68,11 +74,11 @@
 
       ZQMAX=0.5
 
-!*
+!     *
 !----------------------------------------------------------------------
 
-!*    2.           CALCULATE SATURATION SPECIFIC HUMIDITY
-!                  --------------------------------------
+!     *    2.           CALCULATE SATURATION SPECIFIC HUMIDITY
+!     --------------------------------------
 
       DO JK=KTDIA,KLEV
         DO JL=KIDIA, KFDIA
@@ -87,7 +93,11 @@
             Z1S=TANH(RLPAL2*(ZQS-ZQMAX))
             ZQS=0.5*((1.-Z1S)*ZQS+(1.+Z1S)*ZQMAX) 
           ELSE
-            ZEW  = FOEEWM(PT(JL,JK))
+            IF(KFLAG.EQ.1) THEN
+              ZEW  = FOEEWMCU(PT(JL,JK))
+            ELSE
+              ZEW  = FOEEWM(PT(JL,JK))
+            ENDIF
             ZQS  = ZEW/PAPRSF(JL,JK)
             ZQS  = MIN(ZQMAX,ZQS)
           ENDIF

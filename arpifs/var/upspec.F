@@ -38,24 +38,26 @@
 !        Original : 92-12-25 (Merry Christmas !!)
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
 !        Modified : 95-10-30 M.Hamrud - Removed CLCONF
-!        Modified : 96-01-29 M.Fisher - Allow NTLPEC2.ne.NSPEC2
+!        Modified : 96-01-29 M.Fisher - Allow NTLPEC2G.ne.NSPEC2
 !     J-N Thepaut : 95-08-29 (update spectral array via fullpos)
 !     E Andersson : 96-04-29 LARCHFP for ECMWF use
+!     E. Holm     : 97-11-28 Call to SUSPEC changed (incl. ozone) 
 !     L.Dragulanescu : 97-05-05 ALADIN 3DVAR
+!     R. El Khatib: 98-04-02 Cleanup ALADIN 3DVAR
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NSTART   ,LOBSC1  ,LELAM
+      USE YOMCT0   , ONLY : NSTART   ,LOBSC1
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCT3   , ONLY : NSTEP
       USE YOMNMIA  , ONLY : NITNMI
       USE YOMVAR   , ONLY : NUPTRA
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
-     &            SPW      ,SPS      ,SPSPD    ,SPSVD    ,SPSV     ,
-     &            SPSP     ,SPOR
+     &            SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,
+     &            SPSV     ,SPSP     ,SPOR
       USE YOMVFP   , ONLY : LARCHFP
-      USE YOMRINC  , ONLY : NTLPEC2
+      USE YOMRINC  , ONLY : NTLPEC2G
       USE YEMSP    , ONLY : SPUB     ,SPVB
 
       IMPLICIT LOGICAL(L)
@@ -64,15 +66,13 @@
 #include "suspec.h"
       END INTERFACE  
 
-      REAL :: ZSPUB(1:NFLEVG), ZSPVB(1:NFLEVG)
-
 !      -----------------------------------------------------------
 
 !*       1.    Read/write spectral arrays from previous variational file.
 !              ----------------------------------------------------------
 
       IF(.NOT.LARCHFP.OR.(LOBSC1.AND.NUPTRA.GT.0)) THEN
-        IF(NTLPEC2.GT.NSPEC2) THEN
+        IF(NTLPEC2G.GT.NSPEC2) THEN
           WRITE(NULOUT,*) 
      &      ' UPSPEC WARNING: RESOLUTIONS OF TRAJ. AND VAR. JOB DIFFER'
         ENDIF
@@ -94,22 +94,10 @@
         ENDIF
       ELSE
         IF(LARCHFP) THEN
-          IF (LELAM) THEN
-            LLFIRST=.TRUE.
-            LLINOR =.TRUE.
-            LLSPOR=.FALSE.
-            CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPW,SPS,
-     &        SPSV,SPSP,SPOR,SPSPD,SPSVD,ZSPUB,ZSPVB,LLINOR,LLSPOR)
-            DO JLEV = 1, NFLEVG
-              SPUB(JLEV) = ZSPUB(JLEV)
-              SPVB(JLEV) = ZSPVB(JLEV)
-            ENDDO
-          ELSE    
-            LLINOR=.TRUE.
-            LLSPOR=.FALSE.
-            CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPW,SPS,SPSV,SPSP,
-     &                SPOR,SPSPD,SPSVD,ZSPUB,ZSPVB,LLINOR,LLSPOR)
-          ENDIF
+          LLFIRST=.TRUE.
+          LLINOR =.TRUE.
+          CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,SPSPD,
+     &                SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
         ELSE
           CALL STEPO('B00000000')
         ENDIF

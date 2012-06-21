@@ -459,12 +459,12 @@
             IF (ELATSW .GT. ZLATS) THEN
               WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',
      &        '' ELATSW ='',F8.2,'' >'',F8.2,'' (dg)'')') ELATSW,ZLATS
-              CALL ABOR1
+              CALL ABOR1('INCLI0')
             ENDIF
             IF (ELATNE .LT. ZLATN) THEN
               WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',
      &        '' ELATNE ='',F8.2,'' <'',F8.2,'' (dg)'')') ELATNE,ZLATN
-              CALL ABOR1
+              CALL ABOR1('INCLI0')
             ENDIF
 !  Longitude boundary
             ZX = 1./MAX(ZEPS, SIN(RPI-AMAX1(ABS(ZLATN),ABS(ZLATS))/ZCV))
@@ -478,12 +478,12 @@
             IF (ELONSW .GT. ZLONW) THEN
               WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',
      &        '' ELONSW ='',F8.2,'' >'',F8.2,'' (dg)'')') ELONSW,ZLONW
-              CALL ABOR1
+              CALL ABOR1('INCLI0')
             ENDIF
             IF (ELONNE .LT. ZLONE) THEN
               WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',
      &        '' ELONNE ='',F8.2,'' <'',F8.2,'' (dg)'')') ELONNE,ZLONE
-              CALL ABOR1
+              CALL ABOR1('INCLI0')
             ENDIF
 !  ARPEGE
           ELSE

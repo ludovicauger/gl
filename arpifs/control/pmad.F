@@ -27,7 +27,6 @@
 !     ----------         CAINAD   : Adjoint of canonical injection
 !                        CAININAD : Adjoint of inverse canonical injection
 !                        CNT3AD   : Perform adjoint integration
-!                        SUGTO0   : Set G to 0
 
 
 !     Reference.
@@ -48,6 +47,7 @@
       USE YOMPM3A  , ONLY : NCORR
       USE YOMPM3B  , ONLY : RH
       USE YOMLUN   , ONLY : NULOUT
+      USE YOMCAIN  , ONLY : CAININAD, CAINAD
 
       IMPLICIT LOGICAL(L)
 
@@ -57,11 +57,11 @@
       CALL SUSPE0
 
       DO JH=1,NCORR
-        IPOINT=1+(JH-1)*NVADIM
-        CALL CAININAD(NVADIM,RH(IPOINT))
+        IPOINT=(JH-1)*NVADIM
+        CALL CAININAD (RH(IPOINT+1:IPOINT+NVADIM))
         CALL CNT3AD
-        CALL SUGTO0(NVADIM,RH(IPOINT))
-        CALL CAINAD(NVADIM,RH(IPOINT))
+        RH(IPOINT+1:IPOINT+NVADIM)=0.0
+        CALL CAINAD (RH(IPOINT+1:IPOINT+NVADIM))
 
       ENDDO
       RETURN

@@ -48,6 +48,7 @@
 !     --------------
 
 !        ORIGINAL 94-04-28.
+!        97-11-26 Mike Fisher - USE YOM_DISTRIBUTED_VECTORS
 !     ------------------------------------------------------------------
 
 
@@ -55,12 +56,18 @@
       USE YOMLUN   , ONLY : NULERR
       USE YOMVAR   , ONLY : LIOPCCGL
       USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,NVCGLPC
+      USE YOM_DISTRIBUTED_VECTORS
 
       implicit logical (L)
-      real px(kdprob),zwork(kdprob),zy(NBLCGL,NNBCGL)
+      real zy(NBLCGL,NNBCGL)
       REAL, ALLOCATABLE, DIMENSION(:) :: zevals
-      double precision dlps
+      REAL dlps
 
+      TYPE (distributed_vector) :: px,zwork
+
+      call ALLOCATE_VECTOR (zwork,kdprob)
+      istart = px%local_start
+      iend   = px%local_end
 
 !--- read number of eigenvectors
 
@@ -87,7 +94,6 @@
         call MIOSREC (NPCCGL,-1,-1,invecs+2,0,0)
         call MIOBUFR (NPCCGL,NNBCGL,zy,zy,NBLCGL)
       endif
-
 
 !--- read eigenvalues
 
@@ -126,33 +132,29 @@
 
 !--- apply preconditioner
 
-      do ji=1,kdprob
-        zwork(ji) = px(ji)
-      ENDDO
+      zwork%local(:) = px%local(:)
 
-      do jk=1,invecs
-        if (LIOPCCGL) then
+      if (LIOPCCGL) then
+        do jk=1,invecs
           ibuf  = 0
           ilenb = 0
           call MIOREAD (NPCCGL,jk+2,ilenb,ibuf,'WAIT')
-        else
-          ibuf = 1
-          zy(1:kdprob,ibuf) = VCGLPC(:,jk)
-        endif
+          dlps = DOT_PRODUCT (zwork,zy(1:kdprob,ibuf))
 
-        dlps = 0d0
-        do ji=1,kdprob
-          dlps = dlps + zwork(ji)*zy(ji,ibuf)
+          px%local(:) = px%local(:)
+     &                 +zy(istart:iend,ibuf)*dlps*(zevals(jk)-1.)
+
+          icount = MIODONE (NPCCGL,jk+2)
         ENDDO
-
-        do ji=1,kdprob
-          px(ji) = px(ji) + zy(ji,ibuf)*sngl(dlps)*(zevals(jk)-1.)
+      else
+        do jk=1,invecs
+          dlps = DOT_PRODUCT (zwork,VCGLPC(jk))
+          px%local(:) = px%local(:)
+     &                 +VCGLPC(jk)%local(:)*dlps*(zevals(jk)-1.)
         ENDDO
-
-        if (LIOPCCGL) icount = MIODONE (NPCCGL,jk+2)
-      ENDDO
+      endif
 
       DEALLOCATE (zevals)
-
+      call DEALLOCATE_VECTOR (zwork)
       return
       end

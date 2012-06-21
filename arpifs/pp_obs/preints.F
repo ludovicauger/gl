@@ -79,19 +79,22 @@
 
 !**   MODIFICATIONS
 !     -------------
-!     E.Andersson 96-02-01  Incorporating Scat in SURFACEO
-!     L. Isaksen  96-02-20  NFLEV --> NFLEVG
-!     M. Fisher   96-05-16  Fill from GSTS5, etc. if in tangent linear
-!        MODIFICATION : P. MOLL 18 juillet 1996  ACHMT transplantation
-!                                (modification of surbound and exchco)
+!     E.Andersson 96-02-01 : Incorporating Scat in SURFACEO
+!     L. Isaksen  96-02-20 : NFLEV --> NFLEVG
+!     M. Fisher   96-05-16 : Fill from GSTS5, etc. if in tangent linear
+!     P. MOLL     96-07-18 : ACHMT transplantation
+!                            (modification of surbound and exchco)
+!     E.Andersson 97-11-17 : Flexible GOM arrays. Model Z0 for SCAT.
+!     E.Andersson 97-11-17 : Use model's Z0.
 !     ------------------------------------------------------------------
-
 
       USE YOMDIM   , ONLY : NFLEVG
       USE YOMDIMO  , ONLY : NMXLEN
-      USE YOMMVO   , ONLY : GOSTS    ,GOSWS    ,GOSSN    ,GOSZ0    ,
-     &            GOSWL    ,GOSTS5   ,GOSWS5   ,GOSSN5   ,GOSZ05   ,
-     &            GOSWL5   ,GSCTS    ,GSCTS5
+      USE YOMMVO   , ONLY :
+     &            GOSTS    ,GOSWS    ,GOSSN    ,GOSZ0    ,GOSWL    ,
+     &            GOSTS5   ,GOSWS5   ,GOSSN5   ,GOSZ05   ,GOSWL5   ,
+     &            GSCTS    ,GSCZ0    ,
+     &            GSCTS5   ,GSCZ05
       USE YOMOBA   , ONLY : MAPOMM
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
       USE YOMOBS   , ONLY : LSCASUR
@@ -118,20 +121,20 @@
      & ,PBM5    (NMXLEN          ),PBH5    (NMXLEN          )
      & ,PQN5    (NMXLEN,0:NFLEVG ),PES5    (NMXLEN,2        )
 
-      REAL ZQI(NMXLEN,  NFLEVG  ),ZQL(NMXLEN,  NFLEVG  )
 !*
 !        1.       PREPARATION OF INTERPOLATION
 !                 ----------------------------
 
+      ILEN     = MLNSET(KSET)
       IOBSTYPE = MOD(MTYPOB(KSET),100)
 
 !*          1.1   FIND OUT RELEVANT ARRAYS FOR EACH OBSERVATION
 !*                Some of the surface parameters are not available for
 !*                SCAT data, but that doesn't matter because all SCAT 
 !*                data are over sea (No snow, no soil wetness...).
-!*                Sea-Z0 will be calculated by ROUSEA, below.
+!*                Sea-Z0 could be calculated by ROUSEA, below.
 
-      DO JOBS = 1,MLNSET(KSET)
+      DO JOBS = 1,ILEN
         IABNOB = MABNOB(JOBS,KSET)
         IPOSM  = MAPOMM(IABNOB)
 
@@ -141,13 +144,14 @@
         IF(IOBSTYPE.EQ.NSCATT) THEN
           IF (LTLINT .AND. LOBSTL) THEN
             PTS5 (JOBS)=GSCTS5(IPOSM)
+            PZ05 (JOBS)=GSCZ05(IPOSM)/RG
           ELSE
-            PTS5 (JOBS)=GSCTS (IPOSM)
+            PTS5 (JOBS)=GSCTS(IPOSM)
+            PZ05 (JOBS)=GSCZ0(IPOSM)/RG
           ENDIF
           PWS5 (JOBS)=0.
           PWL5 (JOBS)=0.
           PSN5 (JOBS)=0.
-          PZ05 (JOBS)=5.E-5
         ELSE
           IF (LTLINT .AND. LOBSTL) THEN
             PTS5 (JOBS)=GOSTS5(IPOSM)
@@ -175,33 +179,28 @@
 !*          2.1   FIND OUT POST-PROCESSED GEOPOTENTIAL IN THE LOWER
 !                 LEVEL MODEL
 
-!*          2.2 PRELIMINARY COMPUTATION
-
-!     CALL GPRCP(NMXLEN,1,MLNSET(KSET),NFLEV,PQF5(1,1),ZQI,ZQL,
-!    W                 PCP5,PRF5,PKAP5)
-
 !*          2.3 COMPUTE THE GEOPOTENTIAL ON MODEL LEVELS
 
-      DO JOBS=1,MLNSET(KSET)
+      DO JOBS=1,ILEN
         DO JLEV=0,NFLEVG
           ZAPHIH5(JOBS,JLEV)=0.
         ENDDO
       ENDDO
-      CALL GPGEO(NMXLEN,1,MLNSET(KSET),NFLEVG,ZAPHIH5,PAPHI5,PTF5(1,1),
+      CALL GPGEO(NMXLEN,1,ILEN,NFLEVG,ZAPHIH5,PAPHI5,PTF5(1,1),
      & PRF5,PLNPR5,PALPH5)
 
 !*          2.3.1 COMPUTE THE ROUGHNESS LENGTH OVER SEA
 
-      CALL ROUSEA(NMXLEN,1,MLNSET(KSET),NFLEVG,PAPHI5(1,NFLEVG),
-     & PUF5(1,NFLEVG),PVF5(1,NFLEVG),PSLM5,
-     & PZ05)
+!EA   CALL ROUSEA(NMXLEN,1,ILEN,NFLEVG,PAPHI5(1,NFLEVG),
+!EA  & PUF5(1,NFLEVG),PVF5(1,NFLEVG),PSLM5,
+!EA  & PZ05)
 
 !*         2.4    NEW THERMODYNAMIC VARIABLE AND BOUNDARY CONDITIONS.
 
-      CALL QNEG(NMXLEN,1,MLNSET(KSET),NFLEVG,PQF5(1,NFLEVG),
+      CALL QNEG(NMXLEN,1,ILEN,NFLEVG,PQF5(1,NFLEVG),
      &          PQN5(1,NFLEVG))
       CALL SURBOUND(
-     &              NMXLEN,1,MLNSET(KSET),NFLEVG,
+     &              NMXLEN,1,ILEN,NFLEVG,
      &              PAPHI5(1,NFLEVG),PQN5(1,NFLEVG),PTF5(1,NFLEVG),
      &              PTS5,PRESH5(1,NFLEVG),
      &              PWS5,PVEG5,PWL5,
@@ -211,7 +210,7 @@
 !*         2.5    COMPUTATION OF THE MODIFIED ROUGHNESS LENGTHS.
 
       CALL EXCHCO(
-     & NMXLEN,1,MLNSET(KSET),NFLEVG,
+     & NMXLEN,1,ILEN,NFLEVG,
      & PQN5(1,NFLEVG),PTF5(1,NFLEVG),
      & PAPHI5(1,NFLEVG),ZAPHIH5(1,NFLEVG),PRF5(1,NFLEVG),
      & PTS5,PUF5(1,NFLEVG),PVF5(1,NFLEVG),PZ05,

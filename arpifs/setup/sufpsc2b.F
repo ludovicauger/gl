@@ -25,7 +25,7 @@
       USE YOMFPSC2B, ONLY : NFPROF   ,NFPSORT  ,NFPSTAP  ,NFPINT
       USE YOMFPT0  , ONLY : FPTS0
       USE PTRFPB2  , ONLY : NFPVT0   ,MATS0    ,MAHS0    ,MATSI    ,
-     &            MASDO    ,MADOU    ,MADOV    ,MAACT
+     &            MASDO    ,MADOU    ,MADOV    ,MAACT    ,MAFIS
       USE YOMPHY   , ONLY : LMPHYS
       USE YOEPHY   , ONLY : LEPHYS
       USE YEMGEO   , ONLY : EDELY
@@ -78,6 +78,7 @@
 !           - parallelisation of FULL-POS.
 !        N. WEDI (SUMMER 1997): corrections of bugs in the DM code.
 !        V. SARAVANE (OCT 1997): some optimisations.
+!        R. El Khatib : 98-03-18 Interpolated orography not pre-computed
 !     ------------------------------------------------------------------
 #endif
 
@@ -367,6 +368,7 @@
       MADOU=-999
       MADOV=-999
       MAACT=-999
+      MAFIS=-999
 !     ****** simplified computation of NFPVT0 ***********
       IF (NFP3H.GT.0.OR.NFP3S.GT.0.OR.
      &    NFP2DF.GT.0.OR.NFPPHY.GT.0.OR.NFPXFU.GT.0) THEN
@@ -374,6 +376,8 @@
         MATS0=NFPVT0
         NFPVT0=NFPVT0+1
         MATSI=NFPVT0
+        NFPVT0=NFPVT0+1
+        MAFIS=NFPVT0
       ENDIF
       IF (NFPPHY.GT.0.OR.NFPXFU.GT.0) THEN
         NFPVT0=NFPVT0+1
@@ -413,8 +417,8 @@
       WRITE(NULOUT,'('' NFPVT0 = '',I2
      &   ,'' MATS0 = '',I4,'' MAHS0 = '',I4,'' MATSI = '',I4
      &   ,'' MASDO = '',I4,'' MADOU = '',I4,'' MADOV = '',I4
-     &   ,'' MAACT = '',I4
-     &   )') NFPVT0,MATS0,MAHS0,MATSI,MASDO,MADOU,MADOV,MAACT
+     &   ,'' MAACT = '',I4,'' MAFIS = '',I4
+     &   )') NFPVT0,MATS0,MAHS0,MATSI,MASDO,MADOU,MADOV,MAACT,MAFIS
 
       WRITE(UNIT=NULOUT,FMT='(A)') ' '
       WRITE(NULOUT,'('' COMMON YOMFPSC2B '')')

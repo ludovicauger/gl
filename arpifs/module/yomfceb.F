@@ -1,6 +1,7 @@
       MODULE YOMFCEB
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 
@@ -14,6 +15,7 @@
 ! NFCEBQ                : locates Q errors in buffer
 ! NFCEBTU               : locates unbalanced T errors in buffer
 ! NFCEBD                : locates divergence errors in buffer
+! NFCEBO3               : locates unbalanced ozone errors in buffer
 ! NFCEBSPU              : locates unbalanced surface pressure errors
 
       INTEGER NLENFCEB 
@@ -22,6 +24,7 @@
       INTEGER NFCEBQ 
       INTEGER NFCEBTU 
       INTEGER NFCEBD 
+      INTEGER NFCEBO3
       INTEGER NFCEBSPU 
 
       REAL,ALLOCATABLE:: FCEBUF(:) 

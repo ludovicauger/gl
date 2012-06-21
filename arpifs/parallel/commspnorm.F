@@ -22,7 +22,7 @@
 !        *CALL* *COMMSPNORM(...)
 
 !        Explicit arguments : KAUXVAR - number of auxilar variables (input)
-!        -------------------- LDPRTAL - .T. if highest level out required (input)
+!        -------------------- LDPRTAL - .T. if highest level output is required (input)
 !                             LDOROG  - .T. if orography has to be communicated (input)
 !                             PNxxx   - local n wave data   (input)
 !                             PNxxxG  - global n wave data  (output)
@@ -38,6 +38,7 @@
 
 !     Externals.
 !     ----------
+!        MPE_SEND, MPE_RECV  -  communication interface
 
 !     Reference.
 !     ----------

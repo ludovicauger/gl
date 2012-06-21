@@ -1,6 +1,7 @@
       MODULE YOMPM3B
 
       IMPLICIT NONE
+      SAVE
 
 !     ----------------------------------------------------------------
       REAL,ALLOCATABLE:: RESU(:,:,:) 

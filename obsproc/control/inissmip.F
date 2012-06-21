@@ -48,7 +48,7 @@
       NMXSMLI  = JPMXSMLI
       NMXSMEL  = JPMXSMEL
 
-      NSSMISKI = 2
+      NSSMISKI = 4
 
       CALL READNL('NAMSSMI')
 !*

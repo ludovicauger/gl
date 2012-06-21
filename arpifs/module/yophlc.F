@@ -1,6 +1,7 @@
       MODULE YOPHLC
 
       IMPLICIT NONE
+      SAVE
 
 !     -----------------------------------------------------------------
 !*    ** *YOPHLC* - SWITCHES FOR SIMPLE PHYSICS

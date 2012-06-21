@@ -1,6 +1,7 @@
       MODULE YOECLD
 
       IMPLICIT NONE
+      SAVE
 
 !     -----------------------------------------------------------------
 !*    ** *YOECLD* - CONTROL PARAMETERS FOR DIAGNOSTIC CLOUDS

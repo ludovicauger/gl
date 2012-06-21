@@ -1,6 +1,7 @@
       MODULE QAPDGU
 
       IMPLICIT NONE
+      SAVE
 
 !****-------------------------------------------------------------------
 !****  CD QAPDGU : contient les informations pour le calcul des moyennes,

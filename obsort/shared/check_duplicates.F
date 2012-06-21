@@ -13,10 +13,6 @@
 ! === END OF INTERFACE BLOCK ===
       integer previous_entry, n_duplicates, k
 
-      INTERFACE
-#include "endrun.h"
-      END INTERFACE
-
       duplicates_exist = .FALSE.
 
       if (key < 1 .or. key > dim1_obs) then

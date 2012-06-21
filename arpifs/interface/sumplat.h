@@ -1,5 +1,5 @@
       SUBROUTINE SUMPLAT(KMEDIAP,KRESTM,KDGSA,KDGL,KPROCA,KMYSETA,
-     &                   KFRSTLAT,KLSTLAT,KFRSTLOFF,KPTRLAT,
+     &                   KFRSTLAT,KLSTLAT,KFRSTLOFF,
      &                   KPTRFRSTLAT,KPTRLSTLAT,KPTRFLOFF,
      &                   KULTPP,KPROCL,KPTRLS,LDSPLIT,LDSPLITLAT)
 
@@ -28,7 +28,6 @@
 !                          KFRSTLAT   -first latitude row on processor
 !                          KLSTLAT    -last  latitude row on processor
 !                          KFRSTLOFF  -offset for first latitude in set
-!                          KPTRLAT    -pointer to start of latitude    
 !                          KPTRFRSTLAT-pointer to first latitude
 !                          KPTRLSTLAT -pointer to last  latitude
 !                          KPTRFLOFF  -offset for pointer to first latitude
@@ -66,9 +65,6 @@
 !     ------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT
-      USE YOMMP    , ONLY : NULTPP   ,NPROCL   ,NPTRFRSTLAT,NPTRLSTLAT,
-     &            NPTRLAT  ,NFRSTLAT ,NLSTLAT  ,LSPLITLAT,NFRSTLOFF,
-     &            NPTRFLOFF
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGSAG
       USE YOMGEM   , ONLY : NLOENG
       USE YOMLUN   , ONLY : NULOUT
@@ -84,7 +80,6 @@
       INTEGER         :: KFRSTLAT(:)
       INTEGER         :: KLSTLAT(:)
       INTEGER         :: KFRSTLOFF 
-      INTEGER         :: KPTRLAT(:)
       INTEGER         :: KPTRFRSTLAT(:)
       INTEGER         :: KPTRLSTLAT(:)
       INTEGER         :: KPTRFLOFF

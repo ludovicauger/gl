@@ -77,6 +77,10 @@
       IMPLICIT LOGICAL(L)
 
 
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
 !     DUMMY:
       CHARACTER*1,INTENT(IN) :: CDCONF
 
@@ -285,7 +289,7 @@
         ENDIF
 
         IF (NPROCA.GT.1) THEN
-          ZCLOCK = USER_CLOCK()
+          CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
           IF (LLABC.OR.LLGHI) THEN
             CALL TRMTOL(GT0BUF,NLENGT0B,
      &       NLTSGTB,NLTSFTB,NSTAGT0B,IFLDSGT0)
@@ -302,7 +306,8 @@
           IF (LRETC) THEN
             CALL ABOR1('LTINVH: not implemented for.rad.coeff.')
           ENDIF
-          TIMCOM(2)=TIMCOM(2)+USER_CLOCK()-ZCLOCK
+          CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZCLOCK)
+          TIMCOM(2)=TIMCOM(2)+ZCLOCK
         ENDIF
 
 !*       1.4   MULTI-TASKING/IO DIAGNOSTICS

@@ -1,7 +1,5 @@
       MODULE YOMSKF
 
-      IMPLICIT NONE
-
 !     ------------------------------------------------------------------
 
 !*     Global arrays and variables for the Simplified Kalman Filter
@@ -13,18 +11,27 @@
 !         NSKFVECS = number of vectors defining the unstable subspace
 !         NWRISKF  = timestep at which to write the SKF vector
 !         MSKFVEC  = internal counter to tell wrmlppg what to write
-!         SKFPRJ   = orthonormal vectors spanning the unstable subspace
+!         SKFROT   = vectors defining the rotation matrix
 !         SKFMAT   = inverse background error matrix for the subspace
+!         CINSKFY  = Name of INPUT 'y' vector
+!         CINSKFZ  = Name of INPUT 'z' vector
 
 !     ------------------------------------------------------------------
+
+      USE YOM_DISTRIBUTED_VECTORS , ONLY : distributed_vector
+
+      IMPLICIT NONE
+      SAVE
 
       LOGICAL LSKF 
       LOGICAL LWRISKF 
       INTEGER NSKFVECS 
       INTEGER NWRISKF 
       INTEGER MSKFVEC 
-      REAL,ALLOCATABLE:: SKFPRJ(:,:) 
-      REAL,ALLOCATABLE:: SKFMAT(:) 
+      TYPE (distributed_vector), ALLOCATABLE:: SKFROT(:) 
+      TYPE (distributed_vector), ALLOCATABLE:: SKFMAT(:) 
+      CHARACTER*16 CINSKFY 
+      CHARACTER*16 CINSKFZ 
 
       LOGICAL LTWSKFY 
       LOGICAL LTWSKFZ 

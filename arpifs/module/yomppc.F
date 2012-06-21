@@ -1,6 +1,7 @@
       MODULE YOMPPC
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*    POST PROCESSING CONTROL 

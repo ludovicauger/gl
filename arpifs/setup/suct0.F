@@ -33,7 +33,7 @@
      &            LSCREEN  ,LCOMTIM  ,LREFOUT  ,LIOSSU   ,LIOSCF   ,
      &            LIOSXF   ,LIOSUA   ,LGPOROG  ,LRFRIC   ,LALLOPR  ,
      &            LSITRIC  ,LNOBGON  ,LBLEND   ,LRETC    ,LWRTC    ,
-     &            LCASIG   ,LRUBC
+     &            LREFGEN  ,LNEWFFT  ,LCASIG   ,LRUBC
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMFPC   , ONLY : CFPFMT   ,LFPNHPD  ,LFPNHVD
 
@@ -113,14 +113,18 @@
 !        M. Tolstykh : (OCT 1996) Fourier space horizontal diffusion.
 !        C. Temperton  :96-10-23 Two-time-level scheme becomes default
 !        G. Radnoti:   (DEC 1996) Spectral blending for ALADIN
+!        C. Temperton  :98-01-22 Option to call new FFT992 routine
 !        R. El Khatib  :97-06-02 3 NH fields
 !        M. Siroka :   97-11-13 : protect LTREC and LWRTC in lam case
 !        P. Le Moigne: 97-10-24   setup of LELAM
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
-
+      IMPLICIT NONE
+      INTEGER KULOUT
+      INTEGER J,ICONF
+      LOGICAL LL2D
+      REAL ZEPS,ZUNIT
 #include "namct0.h"
 
 !      ----------------------------------------------------------------
@@ -235,6 +239,7 @@
       LSCREEN =.FALSE.
       LCOMTIM =.FALSE.
       LREFOUT =.FALSE.
+      LREFGEN =.FALSE.
       LGPOROG =.FALSE.
       LOLDPP  =.FALSE.
       LOPDIS  =.TRUE.
@@ -330,7 +335,6 @@
         LMPLOT=.FALSE.
         NFRPLT=1
         NTRALO=0
-        NCYCLE=161
         NFFTCR=1
         CFPATH='ICMSH'
         CFCLASS='rd'
@@ -409,6 +413,7 @@
         LAGHIS=.FALSE.
         LIOGAUX=.TRUE.
         CFPNCF='ncf927'
+        LNEWFFT=.TRUE.
       ELSE
         IF(NUCONF.EQ.2) THEN
           LOBSC1=.TRUE.
@@ -663,6 +668,7 @@
         LAGHIS=.FALSE.
         LIOGAUX=.FALSE.
         CFPNCF='ncf927'
+        LNEWFFT=.FALSE.
       ENDIF
 
       LRETC=.FALSE.
@@ -683,30 +689,30 @@
       IF (NUCONF.GT.0) THEN
         IF (NCONF.NE.NUCONF) THEN
           NCONF=NUCONF
-          WRITE(NULERR,*) 'NCONF   OVERWRITTEN BY COMAND LINE'
+          WRITE(NULOUT,*) 'NCONF   OVERWRITTEN BY COMAND LINE'
         ENDIF
       ENDIF
       IF (NARGS.NE.0) THEN
         IF (LUELAM.AND..NOT.LELAM) THEN
           LELAM=LUELAM
-          WRITE(NULERR,*) 'LELAM OVERWRITTEN BY COMAND LINE'
+          WRITE(NULOUT,*) 'LELAM OVERWRITTEN BY COMAND LINE'
         ENDIF 
         IF (LELAM) THEN
           IF(LRPLANE.AND.SIGN(1,INT(UGEMU(10))).NE.1) THEN
             LRPLANE=.FALSE.
-            WRITE(NULERR,*) 'LRPLANE OVERWRITTEN BY COMAND LINE'
+            WRITE(NULOUT,*) 'LRPLANE OVERWRITTEN BY COMAND LINE'
           ENDIF
         ENDIF
         IF((NUECMWF.EQ.1).AND.(.NOT.LECMWF)) THEN
           LECMWF=.TRUE.
-          WRITE(NULERR,*) 'LECMWF  OVERWRITTEN BY COMAND LINE'
+          WRITE(NULOUT,*) 'LECMWF  OVERWRITTEN BY COMAND LINE'
         ELSEIF((NUECMWF.EQ.2).AND.(LECMWF)) THEN
           LECMWF=.FALSE.
-          WRITE(NULERR,*) 'LECMWF  OVERWRITTEN BY COMAND LINE'
+          WRITE(NULOUT,*) 'LECMWF  OVERWRITTEN BY COMAND LINE'
         ENDIF
         IF (.NOT.LELAM.AND.NQUAD.NE.NUQUAD) THEN
           NQUAD=NUQUAD
-          WRITE(NULERR,*) 'NQUAD   OVERWRITTEN BY COMAND LINE'
+          WRITE(NULOUT,*) 'NQUAD   OVERWRITTEN BY COMAND LINE'
         ENDIF
         IF (NCONF.EQ.926) THEN
           IF (CNMEXP.EQ.CUNMEXP) THEN
@@ -716,30 +722,30 @@
         ELSE
           IF (CNMEXP.NE.CUNMEXP) THEN
             CNMEXP=CUNMEXP
-            WRITE(NULERR,*) 'CNMEXP  OVERWRITTEN BY COMAND LINE'
+            WRITE(NULOUT,*) 'CNMEXP  OVERWRITTEN BY COMAND LINE'
           ENDIF
         ENDIF
       ENDIF
       IF(NUSTOP.GE.0) THEN
         IF (NSTOP.NE.NUSTOP) THEN
           NSTOP=NUSTOP
-          WRITE(NULERR,*) 'NSTOP   OVERWRITTEN BY COMAND LINE'
+          WRITE(NULOUT,*) 'NSTOP   OVERWRITTEN BY COMAND LINE'
         ENDIF
       ENDIF
       IF(NUSLAG.GT.0) THEN
         IF((NUSLAG.EQ.1).AND.(LSLAG)) THEN
           LSLAG=.FALSE.
-          WRITE(NULERR,*) 'LSLAG   OVERWRITTEN BY COMAND LINE'
+          WRITE(NULOUT,*) 'LSLAG   OVERWRITTEN BY COMAND LINE'
         ELSEIF((NUSLAG.GE.3).AND.(.NOT.LSLAG)) THEN
           LSLAG=.TRUE.
-          WRITE(NULERR,*) 'LSLAG   OVERWRITTEN BY COMAND LINE'
+          WRITE(NULOUT,*) 'LSLAG   OVERWRITTEN BY COMAND LINE'
         ELSE
           IF((NUSLAG.EQ.3).AND.(LVENIN)) THEN
             LVENIN=.FALSE.
-            WRITE(NULERR,*) 'LVENIN  OVERWRITTEN BY COMAND LINE'
+            WRITE(NULOUT,*) 'LVENIN  OVERWRITTEN BY COMAND LINE'
           ELSEIF((NUSLAG.EQ.4).AND.(.NOT.LVENIN)) THEN
             LVENIN=.TRUE.
-            WRITE(NULERR,*) 'LVENIN  OVERWRITTEN BY COMAND LINE'
+            WRITE(NULOUT,*) 'LVENIN  OVERWRITTEN BY COMAND LINE'
           ENDIF
         ENDIF
       ENDIF
@@ -896,23 +902,21 @@
       ENDIF   
 
       IF (LRETC.AND.LWRTC) THEN
-        WRITE (KULOUT,*) 'SUCT0: LRETC AND LWRTC ',
-     &   'cannot be both to TRUE.'
-        CALL ABOR1
+        CALL ABOR1('SUCT0: LRETC AND LWRTC cannot be both to TRUE.')
       ENDIF
       IF (LRETC.OR.LWRTC) THEN
         IF (LRPOLE) THEN
-          WRITE (KULOUT,*) 'SUCT0: LRETC OR LWRTC ',
+          WRITE (NULERR,*) 'SUCT0: LRETC OR LWRTC ',
      &     'can be used only without points at the poles.'
           CALL ABOR1('SUCT0: ABOR1 CALLED')
         ENDIF
         IF (LMESSP) THEN
-          WRITE (KULOUT,*) 'SUCT0: LRETC OR LWRTC ',
+          WRITE (NULERR,*) 'SUCT0: LRETC OR LWRTC ',
      &     'cannot yet be used with distributed memory.'
           CALL ABOR1('SUCT0: ABOR1 CALLED')
         ENDIF
         IF (LELAM) THEN
-          WRITE (KULOUT,*) 'SUCT0: LRETC OR LWRTC ',
+          WRITE (NULERR,*) 'SUCT0: LRETC OR LWRTC ',
      &     'cannot yet be used with plane geometry.'
           CALL ABOR1('SUCT0: ABOR1 CALLED')
         ENDIF
@@ -945,6 +949,7 @@
      &     ,'' LTWOTL = '',L2,'' LRFRIC = '',L2)')
      &      LSPRT,LNHDYN,LTWOTL,LRFRIC
       WRITE(UNIT=KULOUT,FMT='('' LSITRIC = '',L2)') LSITRIC
+      WRITE(UNIT=KULOUT,FMT='('' LNEWFFT = '',L2)') LNEWFFT
       IF(LAPRXPK) THEN
         WRITE(UNIT=KULOUT,FMT='(A)') ' LAPRXPK=.TRUE. :'
      &   // ' FULL LEVEL PRESSURES WILL BE CALCULATED ACCORDING TO'

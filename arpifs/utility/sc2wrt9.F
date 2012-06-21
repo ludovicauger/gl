@@ -1,5 +1,5 @@
       SUBROUTINE SC2WRT9(KSTA,KEND,KJUMP,KPCT,KFIELDS
-     & ,PDIVT9,PUT9,PVT9,PTT9,PQT9,PLT9,PIT9,PAT9,PO3T9,PSVT9,PSPT9
+     & ,PDIVT9,PUT9,PVT9,PTT9,PQT9,PO3T9,PLT9,PIT9,PAT9,PSVT9,PSPT9
      & ,PTT9L,PTT9M,PSPT9L,PSPT9M
      & ,PSPD9,PSVD9,PSPD9L,PSVD9L,PSPD9M,PSVD9M
      & ,PEDOTT9,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PSVDNLT9,PSPDNLT9,PYNLT9 )
@@ -27,7 +27,7 @@
 !                              KSTAGPB - start adress in buf. (input)
 !                              LDWRITE - .TRUE. if write/copy (input)
 !                              KSTA    - start adress         (input)
-!                              KJUMP   - offset into gp array (input)
+!                              KJUMP - start address in gp array (input)
 !                              KEND    - end adress           (input)
 !                              KPACK   - packing factor       (input)
 !                              KEXPB - exp. bits fro packing  (input)
@@ -61,12 +61,14 @@
 !        Modified : 96-05-05 L.Isaksen - Adapted for Message Passing
 !        Modified MAY 1996 by K. YESSAD and R. BUBNOVA:
 !          - SL scheme for non-hydrostatic model.
+!        Modified : 98-01-08 E.Holm - Include spectral ozone switch
+!        Modified : 98-01-19 C. Temperton - 2TL SL scheme for SWE
 !     ------------------------------------------------------------------
 
 
       USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NFTHER   ,NFPASS   ,
-     &            NPROMA   ,LGPL     ,LGPI     ,LGPA     ,LGPO3    ,
-     &            LSPL     ,LSPI     ,LSPA
+     &            NPROMA   ,LGPO3    ,LGPL     ,LGPI     ,LGPA     ,
+     &            LSPO3    ,LSPL     ,LSPI     ,LSPA
       USE YOMCT0   , ONLY : LIOTMDT  ,LTWOTL   ,LNHDYN
       USE YOMIOS   , ONLY : NIOTMDT  ,NPCKFT9  ,NEXPBT9
       USE YOMGT9B  , ONLY : NLENGT9B ,GT9BUF   ,NSTAGT9B
@@ -79,11 +81,11 @@
       REAL PVT9    (NPROMA,NFLEVG)
       REAL PTT9    (NPROMA,NFLEVG)
       REAL PQT9    (NPROMA,NFLEVG)
+      REAL PO3T9   (NPROMA,NFLEVG)
       REAL PLT9    (NPROMA,NFLEVG)
       REAL PIT9    (NPROMA,NFLEVG)
       REAL PAT9    (NPROMA,NFLEVG)
       REAL PSVT9   (NPROMA,NFLEVG,NFPASS)
-      REAL PO3T9   (NPROMA,NFLEVG)
       REAL PSPT9   (NPROMA)
       REAL PTT9L   (NPROMA,NFLEVG)
       REAL PTT9M   (NPROMA,NFLEVG)
@@ -128,8 +130,23 @@
         ILENR = ((ILEN-1)/512+1)*512
         ISTA  = 1
       ELSE
-        ISTAGPB = NSTAGT9B(KPCT)+1+KJUMP*KFIELDS
+        IJUMP=KJUMP-1
         ILENB   = NLENGT9B
+        IF (NPCKFT9.EQ.1) THEN
+          ISTAGPB = NSTAGT9B(KPCT)+1+IJUMP*KFIELDS
+        ELSE
+
+!  It is assumed that GT9BUF data always is read/written in
+!  NPROMA chunks (except for the last potentially smaller chunk).
+!  Restrictions are necessary because reading/writing of packed
+!  data has to start on a word boundary.
+
+          IBLOCKS=IJUMP/NPROMA
+          IF (IBLOCKS*NPROMA.NE.IJUMP) 
+     &     CALL ABOR1('SC2WRT9: INCONSISTENT WRITING OF PACKED DATA')
+          IPCKUNIT = (NPROMA+NPCKFT9-1)/NPCKFT9
+          ISTAGPB = NSTAGT9B(KPCT)+1+IPCKUNIT*IBLOCKS*KFIELDS
+        ENDIF
       ENDIF  
 
       IF (LTWOTL) THEN
@@ -139,24 +156,30 @@
      &       NPCKFT9,NEXPBT9)
             CALL FILLB(IWORDS,PVT9(KSTA,JF),ZGPB,ILENR,ISTA,
      &       NPCKFT9,NEXPBT9)
-            CALL FILLB(IWORDS,PEDOTT9(KSTA,JF),ZGPB,ILENR,ISTA,
-     &       NPCKFT9,NEXPBT9)
-            CALL FILLB(IWORDS,PUNLT9(KSTA,JF,1),ZGPB,ILENR,ISTA,
-     &       NPCKFT9,NEXPBT9)
-            CALL FILLB(IWORDS,PUNLT9(KSTA,JF,2),ZGPB,ILENR,ISTA,
-     &       NPCKFT9,NEXPBT9)
-            CALL FILLB(IWORDS,PVNLT9(KSTA,JF,1),ZGPB,ILENR,ISTA,
-     &       NPCKFT9,NEXPBT9)
-            CALL FILLB(IWORDS,PVNLT9(KSTA,JF,2),ZGPB,ILENR,ISTA,
-     &       NPCKFT9,NEXPBT9)
-            CALL FILLB(IWORDS,PTNLT9(KSTA,JF,1),ZGPB,ILENR,ISTA,
-     &       NPCKFT9,NEXPBT9)
-            CALL FILLB(IWORDS,PTNLT9(KSTA,JF,2),ZGPB,ILENR,ISTA,
-     &       NPCKFT9,NEXPBT9)
+            IF (NFLEVG.GT.1) THEN
+              CALL FILLB(IWORDS,PEDOTT9(KSTA,JF),ZGPB,ILENR,ISTA,
+     &          NPCKFT9,NEXPBT9)
+              CALL FILLB(IWORDS,PUNLT9(KSTA,JF,1),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+              CALL FILLB(IWORDS,PUNLT9(KSTA,JF,2),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+              CALL FILLB(IWORDS,PVNLT9(KSTA,JF,1),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+              CALL FILLB(IWORDS,PVNLT9(KSTA,JF,2),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
+            IF (NFTHER.GT.0) THEN
+              CALL FILLB(IWORDS,PTNLT9(KSTA,JF,1),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+              CALL FILLB(IWORDS,PTNLT9(KSTA,JF,2),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
             CALL FILLB(IWORDS,PSPNLT9(KSTA,JF,1),ZGPB,ILENR,ISTA,
      &       NPCKFT9,NEXPBT9)
-            CALL FILLB(IWORDS,PSPNLT9(KSTA,JF,2),ZGPB,ILENR,ISTA,
-     &       NPCKFT9,NEXPBT9)
+            IF (NFLEVG.GT.1) THEN
+              CALL FILLB(IWORDS,PSPNLT9(KSTA,JF,2),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
             IF(LNHDYN) THEN
               CALL FILLB(IWORDS,PSVDNLT9(KSTA,JF,1),ZGPB,ILENR,ISTA,
      &         NPCKFT9,NEXPBT9)
@@ -176,24 +199,30 @@
      &       NPCKFT9,NEXPBT9)
             CALL FILLB(IWORDS,PVT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
      &       NPCKFT9,NEXPBT9)
-            CALL FILLB(IWORDS,PEDOTT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
-     &       NPCKFT9,NEXPBT9)
-            CALL FILLB(IWORDS,PUNLT9(KSTA,JF,1),GT9BUF,ILENB,ISTAGPB,
-     &       NPCKFT9,NEXPBT9)
-            CALL FILLB(IWORDS,PUNLT9(KSTA,JF,2),GT9BUF,ILENB,ISTAGPB,
-     &       NPCKFT9,NEXPBT9)
-            CALL FILLB(IWORDS,PVNLT9(KSTA,JF,1),GT9BUF,ILENB,ISTAGPB,
-     &       NPCKFT9,NEXPBT9)
-            CALL FILLB(IWORDS,PVNLT9(KSTA,JF,2),GT9BUF,ILENB,ISTAGPB,
-     &       NPCKFT9,NEXPBT9)
-            CALL FILLB(IWORDS,PTNLT9(KSTA,JF,1),GT9BUF,ILENB,ISTAGPB,
-     &       NPCKFT9,NEXPBT9)
-            CALL FILLB(IWORDS,PTNLT9(KSTA,JF,2),GT9BUF,ILENB,ISTAGPB,
-     &       NPCKFT9,NEXPBT9)
+            IF (NFLEVG.GT.1) THEN
+              CALL FILLB(IWORDS,PEDOTT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+              CALL FILLB(IWORDS,PUNLT9(KSTA,JF,1),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+              CALL FILLB(IWORDS,PUNLT9(KSTA,JF,2),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+              CALL FILLB(IWORDS,PVNLT9(KSTA,JF,1),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+              CALL FILLB(IWORDS,PVNLT9(KSTA,JF,2),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
+            IF (NFTHER.GT.0) THEN
+              CALL FILLB(IWORDS,PTNLT9(KSTA,JF,1),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+              CALL FILLB(IWORDS,PTNLT9(KSTA,JF,2),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
             CALL FILLB(IWORDS,PSPNLT9(KSTA,JF,1),GT9BUF,ILENB,ISTAGPB,
      &       NPCKFT9,NEXPBT9)
-            CALL FILLB(IWORDS,PSPNLT9(KSTA,JF,2),GT9BUF,ILENB,ISTAGPB,
-     &       NPCKFT9,NEXPBT9)
+            IF (NFLEVG.GT.1) THEN
+              CALL FILLB(IWORDS,PSPNLT9(KSTA,JF,2),GT9BUF,ILENB,
+     &         ISTAGPB,NPCKFT9,NEXPBT9)
+            ENDIF
             IF(LNHDYN) THEN
               CALL FILLB(IWORDS,PSVDNLT9(KSTA,JF,1),GT9BUF,ILENB,
      &         ISTAGPB,NPCKFT9,NEXPBT9)
@@ -227,6 +256,10 @@
               CALL FILLB(IWORDS,PTT9M(KSTA,JF),ZGPB,ILENR,ISTA,
      &         NPCKFT9,NEXPBT9)
             ENDIF
+            IF(LSPO3.OR.LGPO3) THEN
+              CALL FILLB(IWORDS,PO3T9(KSTA,JF),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
             IF(LSPL.OR.LGPL) THEN
               CALL FILLB(IWORDS,PLT9(KSTA,JF),ZGPB,ILENR,ISTA,
      &         NPCKFT9,NEXPBT9)
@@ -237,10 +270,6 @@
             ENDIF
             IF(LSPA.OR.LGPA) THEN
               CALL FILLB(IWORDS,PAT9(KSTA,JF),ZGPB,ILENR,ISTA,
-     &         NPCKFT9,NEXPBT9)
-            ENDIF
-            IF(LGPO3) THEN
-              CALL FILLB(IWORDS,PO3T9(KSTA,JF),ZGPB,ILENR,ISTA,
      &         NPCKFT9,NEXPBT9)
             ENDIF
             IF(LNHDYN) THEN
@@ -288,6 +317,10 @@
               CALL FILLB(IWORDS,PTT9M(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
      &         NPCKFT9,NEXPBT9)
             ENDIF
+            IF(LSPO3.OR.LGPO3) THEN
+              CALL FILLB(IWORDS,PO3T9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
             IF(LSPL.OR.LGPL) THEN
               CALL FILLB(IWORDS,PLT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
      &         NPCKFT9,NEXPBT9)
@@ -298,10 +331,6 @@
             ENDIF
             IF(LSPA.OR.LGPA) THEN
               CALL FILLB(IWORDS,PAT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
-     &         NPCKFT9,NEXPBT9)
-            ENDIF
-            IF(LGPO3) THEN
-              CALL FILLB(IWORDS,PO3T9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
      &         NPCKFT9,NEXPBT9)
             ENDIF
             IF(LNHDYN) THEN

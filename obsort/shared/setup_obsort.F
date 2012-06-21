@@ -8,20 +8,13 @@
 
 
       USE PARCONST , ONLY : MAXFILENAME_LEN
-      USE YOMPARALLEL, ONLY : MYPROC   ,MYPROCA  ,MYPROCB  ,NPROC    ,
-     &            COMMUNICATOR,NPROCA   ,NPROCB   ,MAX_MSGLEN,
-     &            MAX_MSGLAG,NTREE    ,LBARRIER ,LMERGE
-      USE YOMSTDIN , ONLY : NULOUT   ,NIN5     ,NOUT6    ,RUN_TYPE ,
-     &            VERIFY_RUN,DUPLICATE_CHECK,TIMERANGE_CHECK,
-     &            CLUSTER_CHECK,TIMECLUSTER_CHECK,OUT_OF_CORE_ECMA,
-     &            SHUFFLE_CMA,SHUFFLE_BUFR,INCREMENTAL_RUN,CANARI_RUN,
-     &            MAX_IOBUFLEN,NUM_INPUT_FILES,NUM_OUTPUT_FILES,
-     &            NUM_TIME_SLOTS,TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS,
-     &            TIME_DELTA_4DVAR,PRINT_NFIRST_OBS,BACKWARD_TIME,
-     &            FORWARD_TIME,LOG_FILE ,NMLFILE  ,CMA_INPUT,BUFR_INPUT,
-     &            CMA_OUTPUT,BUFR_OUTPUT, CLUSTER_TOL
+      USE YOMPARALLEL
+      USE YOMSTDIN
+      USE yomvirt
       USE YOMIOD   , ONLY : NOUT     ,NAMLIS   ,NSTDERR
-
+      USE distio   , only : dist_open, dist_close
+      USE strhandler, only : expand_string
+      USE distio, only : GET_MRFSDIR, GET_DIST_MAXFILESIZE
 
       implicit none
 
@@ -38,13 +31,11 @@
 
       INTERFACE
 #include "posnam3.h"
-#include "endrun.h"
 #include "init_common.h"
 #include "read_namelist.h"
+#include "dump_namelist.h"
 #include "check_namelist.h"
 #include "memory_usage.h"
-#include "expand_string.h"
-#include "get_freeunit.h"
 #include "wtfunc_obsort.h"
       END INTERFACE
 
@@ -52,10 +43,11 @@
       logical LL_mpptrace
       character(len=MAXFILENAME_LEN) filename(1)
       character(len=MAXFILENAME_LEN) namelists_to_read
+      character(len=MAXFILENAME_LEN) cl_NMLFILE
       logical, save :: LL_parallel_init = .TRUE.
       integer nml_in
-      integer  mpe_myrank, mpe_nproc
-      external mpe_myrank, mpe_nproc
+!      integer  mpe_myrank, mpe_nproc
+!      external mpe_myrank, mpe_nproc
 
       integer t1, t2, iusrcl
       common/yom_obsort_timer/ t1, t2
@@ -83,9 +75,10 @@ c**   Begin parallel processing if required
 
       endif
 
-      myproc = mpe_myrank()
-      nproc  = mpe_nproc()
-      communicator = 0
+!      myproc = mpe_myrank()
+!      nproc  = mpe_nproc()
+!      communicator = 0
+      CALL init_common(-1,'PARPROC')
 
       if (myproc <= 0) myproc = 1
       if (nproc  <= 0) nproc  = 1
@@ -104,20 +97,21 @@ c**   Begin parallel processing if required
 c-----------------------------------------------------------------------
 c**   Read the name of the LOG_FILE etc. from NAMELIST 'NAM_STDIN'
 
-         open(nml_in, file=NMLFILE, status='old', 
-     $        err=99, iostat=error_code)
-         CALL posnam3(6, nml_in,'NAM_STDIN')
+c         open(nml_in, file=NMLFILE, status='old', 
+c     $        err=99, iostat=error_code)
+         call dist_open(nml_in, file=NMLFILE, status='old', 
+     $                 iostat=error_code, localfile=cl_NMLFILE)
+         if (error_code /= 0) goto 99
+         CALL posnam3(0, nml_in,'NAM_STDIN')
          read(nml_in, NML=NAM_STDIN, err=99, iostat=error_code)
-c         if (myproc == 1) then
-c            write(*,NML=NAM_STDIN)
-c         endif
-         close(nml_in)
+c        close(nml_in)
+         call dist_close(nml_in, file=cl_NMLFILE)
          if (NOUT6 >= 0)      klog_io    = NOUT6
          if (LOG_FILE /= ' ') CD_logfile = LOG_FILE
          goto 100
 
  99      continue
-         write(*,'(1x,i5,a,i10)')
+         write(0,'(1x,i5,a,i10)')
      $        myproc,
      $        "SETUP_OBSORT: Error while reading "//
      $        "NAMELIST 'NAM_STDIN': iostat=",
@@ -138,32 +132,37 @@ c**   Open logfiles
 
       if (LD_open_logfile) then
          filename(1) = CD_logfile
-         CALL expand_string(myproc, nproc, 0, 0, filename, 1)
+         CALL expand_string(myproc, nproc, 0, 0, filename)
          LOG_FILE = trim(adjustl(filename(1)))
+
+ 110     continue
 
          if (LOG_FILE == '/dev/null') then
             if (myproc == 1) then
-               write(*,*)
-     $'SETUP_OBSORT: STDOUT/STDERR-outputs suppressed for all procs'
+               write(0,*)
+     $         'SETUP_OBSORT: STDOUT-output suppressed for all procs'
             endif
             open(log_io, file='/dev/null', status='unknown')
             NULOUT = log_io
+
          else if (LOG_FILE /= '-') then
-c--            open(log_io, file=LOG_FILE, status='new')
             open(log_io, file=LOG_FILE, status='unknown')
             write(log_io,'(1x,a,i5,a,i5)')
      $           '>>> LOG_FILE="'//trim(adjustl(LOG_FILE))//
      $           '" : Proc#',myproc,'; NOUT6=',log_io
-         else                   ! LOG_FILE is '-'
+
+         else                   ! LOG_FILE is indeed '-'
             if (myproc == 1) then
-               write(*,*)
-     $'SETUP_OBSORT: STDOUT/STDERR-outputs suppressed for procs > 1'
-               log_io = 6
+               write(0,*)
+     $         'SETUP_OBSORT: STDOUT-output suppressed for procs > 1'
+               LOG_FILE = 'logfile.1'
+               goto 110
             else
                open(log_io, file='/dev/null', status='unknown')
                NULOUT = log_io
             endif
          endif
+
       else
          LOG_FILE = '<not defined>'
       endif
@@ -175,6 +174,12 @@ c--            open(log_io, file=LOG_FILE, status='new')
       if (LD_lib_option .and. .not. LD_open_logfile) then
          NULOUT = NOUT6
       endif
+
+#ifdef FUJITSU
+c--   Temporary solution for FUJITSU not to write informative messages
+c     to "stderr" but to "stdout"; wherever that is connected to
+      NULOUT = NOUT6
+#endif
 
 c-----------------------------------------------------------------------
 c**   Pass information to OBSPROC's yomiod-commons
@@ -205,6 +210,11 @@ c
 
 c-----------------------------------------------------------------------
 
+      call GET_MRFSDIR(NULOUT)
+      call GET_DIST_MAXFILESIZE(NULOUT)
+
+c-----------------------------------------------------------------------
+
       kerror_code = error_code
       if (kerror_code /= 0) goto 9999
 
@@ -214,7 +224,7 @@ c**   Initialization of some COMMON-blocks and variables
       CALL init_common(log_io, 'SIZEOF')
       CALL init_common(log_io, 'STDIN')
       CALL init_common(log_io, 'OBSPROC')
-      CALL init_common(log_io, 'TIMESLOT')
+      CALL init_common(log_io, 'TIMESLOT_PHASE#1')
       CALL init_common(log_io, 'WT')
       CALL init_common(log_io, 'SORT')
       CALL init_common(log_io, 'MATCHUP')
@@ -246,6 +256,9 @@ c**   Get NPROCA & NPROCB from the environment variables
          myprocB = -1
       endif
 
+      CALL init_common(log_io, 'VPROC_PHASE#1')
+      CALL init_common(log_io, 'VPROC_PHASE#2')
+
 c-----------------------------------------------------------------------
 c**   Check validity of namelist input and abort if necessary
 
@@ -254,7 +267,8 @@ c**   Check validity of namelist input and abort if necessary
       if (error_code > 0) then
          write(log_io,*)
      $        'SETUP_OBSORT: There were ',error_code,
-     $        ' problems in some NAMELIST variables'
+     $        ' problems with some OBSORT internal NAMELIST variables'
+         call dump_namelist(log_io)
       endif
 
       kerror_code = error_code

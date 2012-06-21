@@ -31,12 +31,9 @@
       USE YOMVAR   , ONLY : NSIMU
       USE YOMOBS   , ONLY : LOBAPR   ,LSPLOB   ,LINCREM  ,NOCTRQ   ,
      &            RDINLAT  ,RDISLAT  ,RDIWLON  ,RDIELON
-      USE YOMOBF   , ONLY : CCPREOBVN
 
       IMPLICIT LOGICAL(L)
 
-
-      CHARACTER*80 CLINE
       CHARACTER    CLDATE*8,CLTIME*10
 
 !     ------------------------------------------------------------------
@@ -63,11 +60,6 @@
 
       WRITE(NULOUT,'(''  OBSERVATION INPUT:      CENTRAL MEMORY'',
      &               '' ARRAY FILE(S)'')')
-
-!*          1.3.1 PREOB VERSION NO.
-
-      WRITE(NULOUT,'('' PREPARED WITH PREOB VERSION NO.:'',A8)') 
-     &                  CCPREOBVN
 
 !*          1.3.2 INCREMENTAL/NON-INCREMENTAL
 

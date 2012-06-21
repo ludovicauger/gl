@@ -5,12 +5,13 @@
      $     split_box, number_of_obs_per_box,
      $     box_weight)
       USE PARCONST , ONLY : MAXFILENAME_LEN,TEN_THOUSAND,ONE_MILLION
-      USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,NPROCA   ,NPROCB
+      USE YOMPARALLEL, ONLY : MYPROC, NPROC
       USE YOMSTDIN , ONLY : NULOUT   ,NUM_TIME_SLOTS,WRITE_IFS,
      &            TSCALE   ,IFS_FILE
       USE YOMKEYS  , ONLY : JP_KEY_LEN,JP_KEY_OWNER_PROC,JP_KEY_TIME,
      &            JP_KEY_DEST_PROC,JP_KEY_OBS_SUBTYPE
       USE YOMPER   , ONLY : PER_TSLOT_OBSTYPE
+      USE yomvirt, only : vnprocA, vnprocB, vnproc
 
       implicit none
 
@@ -21,11 +22,11 @@
       integer, intent(in) :: dim1_obs, max_number_of_obs
       integer, intent(in) :: obs(dim1_obs, max_number_of_obs)
       integer, intent(in) :: 
-     $     split_box(4,nprocA,nprocB,NUM_TIME_SLOTS)
+     $     split_box(4,vnprocA,vnprocB,NUM_TIME_SLOTS)
       integer, intent(in) :: 
-     $     number_of_obs_per_box(nprocA,nprocB,NUM_TIME_SLOTS)
+     $     number_of_obs_per_box(vnprocA,vnprocB,NUM_TIME_SLOTS)
       real, intent(in)    ::
-     $     box_weight(nprocA,nprocB,NUM_TIME_SLOTS)
+     $     box_weight(vnprocA,vnprocB,NUM_TIME_SLOTS)
 ! === END OF INTERFACE BLOCK ===
 
 
@@ -38,11 +39,13 @@
       integer number_of_obs, report_len
       integer owner_proc, dest_proc, obs_type
       character(len=MAXFILENAME_LEN) filename(1)
-      integer msg(nproc * NUM_TIME_SLOTS)
-      integer datalen(nproc,NUM_TIME_SLOTS)
-      integer dataaddr(nproc,NUM_TIME_SLOTS)
+      integer msg(vnproc * NUM_TIME_SLOTS)
+      integer datalen(vnproc,NUM_TIME_SLOTS)
+      integer dataaddr(vnproc,NUM_TIME_SLOTS)
       integer 
-     $obstypes(min_obstype_used:max_obstype_used,nproc,NUM_TIME_SLOTS)
+     $obstypes(min_obstype_used:max_obstype_used,vnproc,NUM_TIME_SLOTS)
+
+#include "physproc.h"
 
       if (.not. WRITE_IFS) return
 
@@ -52,8 +55,8 @@
 
       do k=1,max_number_of_obs
          owner_proc = obs(jp_key_owner_proc,k)
-         if (owner_proc == myproc) then
-            dest_proc  = obs(jp_key_dest_proc,k)
+         if (physproc(owner_proc) == myproc) then
+            dest_proc = obs(jp_key_dest_proc,k)
             t = mod(obs(jp_key_time,k),TSCALE)
             report_len = obs(jp_key_len,k)
             datalen(dest_proc,t) = datalen(dest_proc,t) + report_len
@@ -68,7 +71,7 @@
 
       dataaddr(:,1) = 0
       do t=2,NUM_TIME_SLOTS
-         do dest_proc=1,nproc
+         do dest_proc=1,vnproc
             dataaddr(dest_proc,t) = dataaddr(dest_proc,t-1) + 
      $                               datalen(dest_proc,t-1)
          enddo
@@ -101,8 +104,8 @@
      $     ' ! Total # of timeslots, total # of obs., total length'
 
       write(ifs_iounit,'(3i10,6x,a)') 
-     $     nproc, nprocA, nprocB,
-     $     ' ! # of procs; nprocA & nprocB'
+     $     vnproc, vnprocA, vnprocB,
+     $     ' ! # of procs; vnprocA & vnprocB'
 
       write(ifs_iounit,'(2i10,16x,a)') 
      $     min_obstype_used, max_obstype_used, 
@@ -117,10 +120,10 @@
      $     max_obstype_used - min_obstype_used + 1,
      $     ' entries)'
 
-      do j=1,nprocB
-         do i=1,nprocA
+      do j=1,vnprocB
+         do i=1,vnprocA
             number_of_obs = sum(number_of_obs_per_box(i,j,:))
-            dest_proc = (j-1)*nprocA + i
+            dest_proc = (j-1)*vnprocA + i
             write(ifs_iounit,'(4i10,i16,f15.0)')
      $           dest_proc,i,j,number_of_obs,
      $           sum(datalen(dest_proc,:)),
@@ -156,9 +159,9 @@
      $        max_obstype_used - min_obstype_used + 1,
      $        ' entries)'
 
-         do j=1,nprocB
-            do i=1,nprocA
-               dest_proc = (j-1)*nprocA + i
+         do j=1,vnprocB
+            do i=1,vnprocA
+               dest_proc = (j-1)*vnprocA + i
                write(ifs_iounit,'(2i10,2i16,-6p,4f9.3,0p,f15.0)')
      $              dest_proc,number_of_obs_per_box(i,j,t),
      $              datalen(dest_proc,t), dataaddr(dest_proc,t),

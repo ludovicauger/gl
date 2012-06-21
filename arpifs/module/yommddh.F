@@ -1,6 +1,7 @@
       MODULE YOMMDDH
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !     DIAGNOSTIQUES DOMAINES HORIZONTAUX

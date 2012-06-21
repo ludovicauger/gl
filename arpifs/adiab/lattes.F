@@ -151,6 +151,7 @@
 !        D. Dvorak    98-03-12: radiative upper boundary condition.
 !     ------------------------------------------------------------------
 #endif
+      USE YOMDYN   , ONLY : LSETTLS
       IMPLICIT LOGICAL (L)
       CHARACTER*1 CDCONF
 
@@ -357,32 +358,59 @@
      &         PVT0(JROF,JLEV)*(PSPT0M(JROF)+ZCMSLP*POROGM(JROF)))
      &         +ZSPTB(JROF)-PDTS2*PEVEL(JROF,KFLEV)*ZUSPS0(JROF)
               IF (KSTEP.LE.0) THEN
-                ZSPNLT9EX=ZSPEX
                 ZSPNLT9SI(JROF)=PSPSI(JROF)
-                ZMOYSPEX=ZSPEX
                 ZMOYSPSI=PSPSI(JROF)
+                IF(LSETTLS) THEN
+                  ZSPNLT9EX=ZSPEX+PSPSI(JROF)
+                  ZMOYSPEX=ZSPEX+PSPSI(JROF)
+                ELSE
+                  ZSPNLT9EX=ZSPEX
+                  ZMOYSPEX=ZSPEX
+                ENDIF
               ELSE
                 ZSPNLT9EX=PSPNLT9(JROF,JLEV,1)
                 ZSPNLT9SI(JROF)=PSPNLT9(JROF,JLEV,2)
-                ZMOYSPEX=1.5*ZSPEX-0.5*ZSPNLT9EX
                 ZMOYSPSI=1.5*PSPSI(JROF)-0.5*ZSPNLT9SI(JROF)
+                IF(LSETTLS) THEN
+                  ZMOYSPEX=2.*(ZSPEX+PSPSI(JROF))-1.*ZSPNLT9EX
+                ELSE
+                  ZMOYSPEX=1.5*ZSPEX-0.5*ZSPNLT9EX
+                ENDIF
               ENDIF
-              PSPNLT9(JROF,JLEV,1)=ZSPEX
+              IF(LSETTLS) THEN
+                PSPNLT9(JROF,JLEV,1)=ZSPEX+PSPSI(JROF)
+                PCL9(JROF,JLEV)=PCL9(JROF,JLEV)
+     &           +PESAM*ZMOYSPEX
+     &           -PESGM*ZSPSI(JROF)
+              ELSE
+                PSPNLT9(JROF,JLEV,1)=ZSPEX
+                PCL9(JROF,JLEV)=PCL9(JROF,JLEV)
+     &           +PESAM*ZMOYSPEX
+     &           +PESGM*(ZMOYSPSI-ZSPSI(JROF))
+              ENDIF
               PSPNLT9(JROF,JLEV,2)=PSPSI(JROF)
-              PCL9(JROF,JLEV)=PCL9(JROF,JLEV)
-     &         +PESAM*ZMOYSPEX
-     &         +PESGM*(ZMOYSPSI-ZSPSI(JROF))
               IF (KSTEP.LE.0) THEN
                 PCL9(JROF,JLEV)=PCL9(JROF,JLEV)+PXI*PSPSI(JROF)
               ENDIF  
               IF (KNODEC.EQ.2) THEN
-                PCL99(JROF,JLEV)=PCL99(JROF,JLEV)
-     &           +PESAA*ZMOYSPEX
-     &           +PESGA*(ZMOYSPSI-ZSPNLT9SI(JROF))
+                IF(LSETTLS) THEN
+                  PCL99(JROF,JLEV)=PCL99(JROF,JLEV)
+     &             +PESAA*ZMOYSPEX
+     &             -PESGA*ZSPNLT9SI(JROF)
+                ELSE
+                  PCL99(JROF,JLEV)=PCL99(JROF,JLEV)
+     &             +PESAA*ZMOYSPEX
+     &             +PESGA*(ZMOYSPSI-ZSPNLT9SI(JROF))
+                ENDIF
               ENDIF
-              PSPT1(JROF)=PSPT1(JROF)
-     &         +PESAP*PVDELB(JLEV)*ZMOYSPEX
-     &         +PESGP*PVDELB(JLEV)*ZMOYSPSI
+              IF(LSETTLS) THEN
+                PSPT1(JROF)=PSPT1(JROF)
+     &           +PESAP*PVDELB(JLEV)*(ZSPEX+PSPSI(JROF))
+              ELSE
+                PSPT1(JROF)=PSPT1(JROF)
+     &           +PESAP*PVDELB(JLEV)*ZMOYSPEX
+     &           +PESGP*PVDELB(JLEV)*ZMOYSPSI
+              ENDIF
             ENDDO
           ENDDO
 

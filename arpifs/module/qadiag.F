@@ -1,6 +1,7 @@
       MODULE QADIAG
 
       IMPLICIT NONE
+      SAVE
 
 !****-------------------------------------------------------------------
 !**** CD QADIAG : CONTIENT DES CHAMPS SPECIFIQUES A CANARI

@@ -1,6 +1,7 @@
       MODULE PARPTRS
 
       IMPLICIT NONE
+      SAVE
 
       integer,parameter:: max_satellites=6 
       integer,parameter:: max_ddrs=2 

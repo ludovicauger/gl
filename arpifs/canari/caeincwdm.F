@@ -23,7 +23,7 @@
 !  ------------------
 !****--------------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NPROMA
+      USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGSA    ,NPROMA
       USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
       USE YOMLUN   , ONLY : NULOUT
       USE YOMSC2   , ONLY : NLATPBF
@@ -60,8 +60,11 @@
       ISBA=NVCAN-IFLD+1
       IBUF=MCANRI0+ISBA-1
 
+      IPROLEC=1
+
       NLISSEW = MIN(NLISSEW+1,3)
 
+      WRITE(NULOUT,*) '   '
       WRITE(NULOUT,*) 'ECRITURE DES INCREMENTS DE CONTENU EN EAU DU SOL'
       WRITE(NULOUT,*) ' NOMBRE DE RESEAUX : ',NLISSEW
 
@@ -70,12 +73,12 @@
 !**         --------------------------------
 
       ALLOCATE(ZGPP(NPROMA,NGP))
+      IPCT=NLATPBF(1)
+      IST=1
       DO JSTGLO = 1 , NGPTOT , NPROMA
-        IPCT=NLATPBF(1)
-        IST=1
         IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-        CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSAL,GPPBUF,
-     &              NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-IST)*NGP,LIOGPP,
+        CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,GPPBUF,
+     &              NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
      &              IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
         DO JFLD = 1 , IFLD
           DO JL = IST , IEND
@@ -85,9 +88,9 @@
       ENDDO
       DEALLOCATE(ZGPP)
 
-      IF ( MYPROC.NE.1 ) THEN
+      IF ( MYPROC.NE.IPROLEC ) THEN
         DO JFLD = 1 , IFLD
-          CALL DIWRGRID(1,0,NGPTOT,ZFIELD(1,JFLD))
+          CALL DIWRGRID(IPROLEC,JFLD,0,NGPTOT,ZFIELD(1,JFLD),.FALSE.)
         ENDDO
       ELSE
         ZREAL(1:NGPTOT,:)=ZFIELD(1:NGPTOT,:)
@@ -97,7 +100,7 @@
 !**   2.    Ecriture dans le fichier par le processeur 1.
 !**         --------------------------------------------
 
-      IF ( MYPROC.EQ.1 ) THEN
+      IF ( MYPROC.EQ.IPROLEC ) THEN
 
 !*    2.1.  initialisations
 
@@ -133,7 +136,7 @@
 !*    2.4.  attente champs globaux
 
         DO JFLD = 1 , IFLD
-          CALL DIWRGRID(1,1,IDIMG,ZREAL(1,JFLD))
+          CALL DIWRGRID(IPROLEC,JFLD,1,IDIMG,ZREAL(1,JFLD),.FALSE.)
         ENDDO
         
 !*    2.5.  boucle sur les reseaux
@@ -168,6 +171,5 @@
       ENDIF
 
 !**----------------------------------------------------------------------------
-
       RETURN
       END SUBROUTINE CAEINCWDM

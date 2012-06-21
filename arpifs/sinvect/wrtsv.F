@@ -2,7 +2,9 @@
 
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMVAR   , ONLY : NSIM4D, LTWLCZ   
+      USE YOMVAR   , ONLY : NSIM4D, LTWLCZ
+      USE SUB_SCAAS
+      USE YOMCAIN  , ONLY : CAIN
 
 #ifdef DOC
 
@@ -55,7 +57,7 @@
       WRITE(NULOUT,*) "wrtsv : ecriture en fic ARPEGE"
       call SCAAS(KDIM,PVEIG,PVEIG,ZNORM)
       write(nulout,*) "wrtsv : norme initiale = ",znorm
-      call CAIN(KDIM,PVEIG)
+      call CAIN(PVEIG)
       LTWLCZ=.TRUE.
       LTWGRA=.FALSE.
       NSIM4D=KEIG

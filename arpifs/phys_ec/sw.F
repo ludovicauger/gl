@@ -1,11 +1,13 @@
-      SUBROUTINE SW ( KIDIA,KFDIA,KLON,KTDIA,KLEV
-     &              , KAER
-     &              , PSCT , PCARDI, PPSOL , PALBD, PALBP , PWV, PQS
-     &              , PRMU0, PCG   , PCLDSW, PDP  , POMEGA, POZ, PPMB
-     &              , PTAU , PTAVE , PAER
-     &              , PHEAT, PFDOWN, PFUP  
-     &              , PFDNN, PFDNV , PFUPN, PFUPV 
-     &              , PFDNNC,PFDNVC, PFUPNC,PFUPVC )
+      SUBROUTINE SW 
+     & ( KIDIA, KFDIA , KLON  , KLEV , KAER
+     & , PSCT , PCARDI, PPSOL , PALBD, PALBP , PWV, PQS
+     & , PRMU0, PCG   , PCLDSW, PDP  , POMEGA, POZ, PPMB
+     & , PTAU , PTAVE , PAER
+     & , PHEAT, PFDOWN, PFUP  
+     & , PCEAT, PCDOWN, PCUP  
+     & , PFDNN, PFDNV , PFUPN, PFUPV 
+     & , PCDNN, PCDNV , PCUPN, PCUPV
+     & )
 
 !**** *SW* - COMPUTES THE SHORTWAVE RADIATION FLUXES.
 
@@ -31,13 +33,13 @@
 !     -------
 
 !          1. COMPUTES ABSORBER AMOUNTS                 (SWU)
-!          2. COMPUTES FLUXES IN 1ST SPECTRAL INTERVAL  (SW1S)
-!          3. COMPUTES FLUXES IN 2ND SPECTRAL INTERVAL  (SW2S)
+!          2. COMPUTES FLUXES IN U.V./VISIBLE  SPECTRAL INTERVAL (SW1S)
+!          3. COMPUTES FLUXES IN NEAR-INFRARED SPECTRAL INTERVAL (SWNI)
 
 !     EXTERNALS.
 !     ----------
 
-!          *SWU*, *SW1S*, *SW2S*
+!          *SWU*, *SW1S*, *SWNI*
 
 !     REFERENCE.
 !     ----------
@@ -53,9 +55,11 @@
 !     --------------
 !        ORIGINAL : 89-07-14
 !        95-01-01   J.-J. MORCRETTE  Direct/Diffuse Albedo
+!        95-12-07   J.-J. MORCRETTE  Near-Infrared in nsw-1 Intervals
 !     ------------------------------------------------------------------
 
 
+      USE YOERAD   , ONLY : NSW
       USE YOERDU   , ONLY : RCDAY
 
       IMPLICIT LOGICAL (L)
@@ -68,28 +72,33 @@
       REAL PPSOL(KLON), PAER(KLON,KLEV,5),PRMU0(KLON)
      &  ,  PWV(KLON,KLEV),PQS(KLON,KLEV)
 
-      REAL PALBD(KLON,2)     , PALBP(KLON,2)
-     &  ,  PCG(KLON,2,KLEV) , PCLDSW(KLON,KLEV)
-     &  ,  PDP(KLON,KLEV)   , POMEGA(KLON,2,KLEV), POZ(KLON,KLEV)
-     &  ,  PPMB(KLON,KLEV+1), PTAU(KLON,2,KLEV), PTAVE(KLON,KLEV)
+      REAL PALBD(KLON,NSW)      , PALBP(KLON,NSW)
+     &  ,  PCG(KLON,NSW,KLEV)   , PCLDSW(KLON,KLEV)
+     &  ,  PDP(KLON,KLEV)  
+     &  ,  POMEGA(KLON,NSW,KLEV), POZ(KLON,KLEV)
+     &  ,  PPMB(KLON,KLEV+1)
+     &  ,  PTAU(KLON,NSW,KLEV)  , PTAVE(KLON,KLEV)
 
-      REAL PHEAT(KLON,KLEV),PFDOWN(KLON,KLEV+1),PFUP(KLON,KLEV+1)
-     &  ,  PFUPV(KLON) ,PFUPN(KLON) ,PFDNV(KLON) ,PFDNN(KLON)
-     &  ,  PFUPVC(KLON),PFUPNC(KLON),PFDNVC(KLON),PFDNNC(KLON)
+      REAL PHEAT(KLON,KLEV), PFDOWN(KLON,KLEV+1), PFUP(KLON,KLEV+1),
+     &     PFUPV(KLON), PFUPN(KLON), PFDNV(KLON), PFDNN(KLON)
+     &  ,  PCEAT(KLON,KLEV), PCDOWN(KLON,KLEV+1), PCUP(KLON,KLEV+1)
+     &  ,  PCUPV(KLON), PCUPN(KLON), PCDNV(KLON), PCDNN(KLON)
 
 !     ------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
 
-      REAL ZAKI(KLON,2)     
-     &  ,  ZCLD(KLON,KLEV) , ZCLEAR(KLON) 
-     &  ,  ZDSIG(KLON,KLEV), ZFACT(KLON)
-     &  ,  ZFD(KLON,KLEV+1), ZFDOWN(KLON,KLEV+1)
-     &  ,  ZFDC(KLON,KLEV+1), ZFDOWNC(KLON,KLEV+1)
-     &  ,  ZFU(KLON,KLEV+1) , ZFUP(KLON,KLEV+1)
-     &  ,  ZFUC(KLON,KLEV+1), ZFUPC(KLON,KLEV+1)
-     &  ,  ZRMU(KLON), ZSEC(KLON)
+      REAL ZAKI(KLON,2,NSW)     
+     &  ,  ZCLD(KLON,KLEV)    , ZCLEAR(KLON) 
+     &  ,  ZDSIG(KLON,KLEV)   , ZFACT(KLON)
+     &  ,  ZFD(KLON,KLEV+1)   , ZCD(KLON,KLEV+1)
+     &  ,  ZCDOWN(KLON,KLEV+1), ZCDNIR(KLON,KLEV+1)
+     &  ,  ZFDOWN(KLON,KLEV+1), ZFDNIR(KLON,KLEV+1)
+     &  ,  ZFU(KLON,KLEV+1)   , ZCU(KLON,KLEV+1)
+     &  ,  ZCUP(KLON,KLEV+1)  , ZCUNIR(KLON,KLEV+1)
+     &  ,  ZFUP(KLON,KLEV+1)  , ZFUNIR(KLON,KLEV+1)
+     &  ,  ZRMU(KLON)         , ZSEC(KLON)         
      &  ,  ZUD(KLON,5,KLEV+1)
 
 !     ------------------------------------------------------------------
@@ -97,41 +106,58 @@
 !*         1.     ABSORBER AMOUNTS AND OTHER USEFUL QUANTITIES
 !                 --------------------------------------------
 
-
-      CALL SWU ( KIDIA,KFDIA ,KLON ,KLEV,KAER
-     &         , PSCT ,PCARDI,PCLDSW,POZ  ,PPMB ,PPSOL
+      CALL SWU ( KIDIA,KFDIA ,KLON  ,KLEV
+     &         , PSCT ,PCARDI,PCLDSW,PPMB ,PPSOL
      &         , PRMU0,PTAVE ,PWV
      &         , ZAKI ,ZCLD  ,ZCLEAR,ZDSIG,ZFACT,ZRMU,ZSEC,ZUD )
 
 
 !     ------------------------------------------------------------------
 
-!*         2.     FIRST SPECTRAL INTERVAL (0.25-0.68 MICRON)
-!                 ----------------------- ------------------
+!*         2.     INTERVAL (0.25-0.68 MICRON): U.V. AND VISIBLE
+!                 ---------------------------------------------
 
 
       INU = 1
 
-      CALL SW1S ( KIDIA , KFDIA, KLON, KLEV, KAER  , INU
-     &  ,  PAER , PALBD , PALBP, PCG  , ZCLD , ZCLEAR, PCLDSW
+      CALL SW1S ( KIDIA , KFDIA, KLON , KLEV , KAER  , INU
+     &  ,  PAER , PALBD , PALBP, PCG  , ZCLD , ZCLEAR
      &  ,  ZDSIG, POMEGA, POZ  , ZRMU , ZSEC , PTAU  , ZUD  
-     &  ,  ZFD  , ZFU   , ZFDC , ZFUC                         )
+     &  ,  ZFD  , ZFU   , ZCD  , ZCU                         )
 
 
 !     ------------------------------------------------------------------
 
-!*         3.     SECOND SPECTRAL INTERVAL (0.68-4.00 MICRON)
-!                 -------------------------------------------
+!*         3.     INTERVAL (0.68-4.00 MICRON): NEAR-INFRARED
+!                 ------------------------------------------
 
 
-      INU = 2
+      DO JK = 1 , KLEV+1
+        DO JL = KIDIA,KFDIA
+          ZFDOWN(JL,JK)=0.
+          ZFUP  (JL,JK)=0.
+          ZCDOWN(JL,JK)=0.
+          ZCUP  (JL,JK)=0.
+        ENDDO
+      ENDDO
 
-      CALL SW2S ( KIDIA, KFDIA, KLON, KLEV, KAER, INU
-     &  ,  PAER  ,ZAKI , PALBD, PALBP, PCG  , ZCLD, ZCLEAR, PCLDSW
-     &  ,  ZDSIG ,POMEGA,POZ  , ZRMU , ZSEC , PTAU, ZUD      
-     &  ,  PWV   ,PQS
-     &  ,  ZFDOWN,ZFUP  ,ZFDOWNC,ZFUPC                            )
+      DO JNU = 2 , NSW
 
+        CALL SWNI ( KIDIA, KFDIA, KLON , KLEV , KAER, JNU
+     &   ,  PAER  ,ZAKI , PALBD, PALBP, PCG  , ZCLD, ZCLEAR
+     &   ,  ZDSIG ,POMEGA,POZ  , ZRMU , ZSEC , PTAU, ZUD      
+     &   ,  PWV   ,PQS
+     &   ,  ZFDNIR,ZFUNIR,ZCDNIR,ZCUNIR                            )
+
+        DO JK = 1 , KLEV+1
+          DO JL = KIDIA,KFDIA
+            ZFDOWN(JL,JK)=ZFDOWN(JL,JK)+ZFDNIR(JL,JK)
+            ZFUP  (JL,JK)=ZFUP  (JL,JK)+ZFUNIR(JL,JK)
+            ZCDOWN(JL,JK)=ZCDOWN(JL,JK)+ZCDNIR(JL,JK)
+            ZCUP  (JL,JK)=ZCUP  (JL,JK)+ZCUNIR(JL,JK)
+          ENDDO
+        ENDDO
+      ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -145,16 +171,18 @@
         PFUPN(JL)=ZFUP(JL,KLEV+1)*ZFACT(JL)
         PFUPV(JL)=ZFU(JL,KLEV+1)*ZFACT(JL)
 
-        PFDNNC(JL)=ZFDOWNC(JL,1)*ZFACT(JL)
-        PFDNVC(JL)=ZFDC(JL,1)*ZFACT(JL)
-        PFUPNC(JL)=ZFUPC(JL,KLEV+1)*ZFACT(JL)
-        PFUPVC(JL)=ZFUC(JL,KLEV+1)*ZFACT(JL)
+        PCDNN(JL)=ZCDOWN(JL,1)*ZFACT(JL)
+        PCDNV(JL)=ZCD(JL,1)*ZFACT(JL)
+        PCUPN(JL)=ZCUP(JL,KLEV+1)*ZFACT(JL)
+        PCUPV(JL)=ZCU(JL,KLEV+1)*ZFACT(JL)
       ENDDO
 
       DO JK = 1 , KLEV+1
         DO JL = KIDIA,KFDIA
           PFUP(JL,JK)   = (ZFUP(JL,JK)   + ZFU(JL,JK)) * ZFACT(JL)
           PFDOWN(JL,JK) = (ZFDOWN(JL,JK) + ZFD(JL,JK)) * ZFACT(JL)
+          PCUP(JL,JK)   = (ZCUP(JL,JK)   + ZCU(JL,JK)) * ZFACT(JL)
+          PCDOWN(JL,JK) = (ZCDOWN(JL,JK) + ZCD(JL,JK)) * ZFACT(JL)
         ENDDO
       ENDDO
 
@@ -164,6 +192,9 @@
           ZDFNET = PFUP(JL,JK+1) - PFDOWN(JL,JK+1)
      &     -PFUP(JL,JK  ) + PFDOWN(JL,JK  )
           PHEAT(JL,JK) = RCDAY * ZDFNET / PDP(JL,JKL)
+          ZDCNET = PCUP(JL,JK+1) - PCDOWN(JL,JK+1)
+     &     -PCUP(JL,JK  ) + PCDOWN(JL,JK  )
+          PCEAT(JL,JK) = RCDAY * ZDCNET / PDP(JL,JKL)
         ENDDO
       ENDDO
 

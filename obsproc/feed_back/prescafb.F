@@ -80,7 +80,7 @@
 
       USE COMBUFR  , ONLY : NBUFRLN  ,NPSUP    ,NPSEC0   ,NPSEC1   ,
      &            NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,
-     &            NPVALS   ,NPDREP   ,NBTORASP
+     &            NPVALS   ,NPDREP
       USE YOMCMA   , ONLY : NMXCRL
       USE YOMVNMB  , ONLY : NVNUMB
       USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RDEGREE  ,RTT      ,
@@ -156,7 +156,6 @@
 !*          1.2.2       SOME BUFR REPORT POINTERS/LIMITS
 
       ILIM = NBUFRLN (IBSTSQN,IBOTSQN)
-      IRSP = NBTORASP(IBSTSQN        )
 
 !*          1.2.3        ORIGINATING CENTRE AND APPLICATIONS
 

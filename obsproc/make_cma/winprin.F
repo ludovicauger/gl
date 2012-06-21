@@ -568,7 +568,8 @@
         ZPRESAU  = ZPRES
         IPAUFLG  = IPFLG
         IF(IVERCO.EQ.NHEIGVC)     THEN
-          ZHEIGOG = ZHEIG / RG
+!         ZHEIGOG = ZHEIG / RG
+          ZHEIGOG = ZALT + ZHEIG
           CALL Z2PICAO(ZHEIGOG,ZPRESAU)
           ZPRESAU = ZPRESAU * 100.
           IPAUFLG = IHEIFLG

@@ -43,6 +43,8 @@
 !      Modified 91-07-03 by Philippe Courtier cleaning
 !      Modified 93-04-13 by Laurent Labbe - allocate trajectory boundary array -
 !      Modified 95-06-06 by L. Isaksen - allocate trajectory boundary array -
+!      Modified 98-03-25 by C. Fischer and C. Soci - add test for allocations -
+!      Modified 97-12-01 by E. Holm - ozone included
 !     ------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : NSTART   ,NSTOP    ,NTSPL
@@ -51,11 +53,11 @@
       USE YOMSENS  , ONLY : LOROCTV
       USE YOMDIM   , ONLY : NFTHER   ,NFPASS   ,NFD2D    ,NFC2D    ,
      &            NFLSUR   ,NSPEC2   ,NS3D     ,NS2D     ,LSPT     ,
-     &            LSPQ     ,LSPL     ,LSPI
+     &            LSPQ     ,LSPO3    ,LSPL     ,LSPI     
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2    ,
      &            SP5VOR   ,SP5DIV   ,SP5HV    ,SP5T     ,SP5Q     ,
-     &            SP5W     ,SP5S     ,SP5SV    ,SP5D2D   ,SP5SP    ,
-     &            SP5C2D   ,SP5OR
+     &            SP5O3    ,SP5W     ,SP5S     ,SP5SV    ,SP5D2D   ,
+     &            SP5SP    ,SP5C2D   ,SP5OR
       USE YOMNMIA  , ONLY : NITNMI
       USE YOMSPT   , ONLY : SPECTRAJ
       USE YOMGC5   , ONLY : OROG5    ,OROG5L   ,OROG5M
@@ -69,7 +71,9 @@
 !*       1.    ALLOCATE SPACE FOR ARRAYS.
 !              --------------------------
 
-      ALLOCATE(SP5A3(NFLSUR,NSPEC2,NS3D))
+      IF (.NOT.ALLOCATED(SP5A3)) THEN
+        ALLOCATE(SP5A3(NFLSUR,NSPEC2,NS3D))
+      ENDIF
       WRITE(NULOUT,9990) 'SP5A3    ',SIZE(SP5A3    ),SHAPE(SP5A3    )
       SP5VOR => SP5A3(1:NFLSUR,1:NSPEC2,1)
       SP5DIV => SP5A3(1:NFLSUR,1:NSPEC2,2)
@@ -85,6 +89,10 @@
         SP5Q => SP5A3(1:NFLSUR,1:NSPEC2,IPT)
         IPT = IPT+1
       ENDIF    
+      IF(LSPO3) THEN
+        SP5O3 => SP5A3(1:NFLSUR,1:NSPEC2,IPT)
+        IPT = IPT+1
+      ENDIF    
       IF(LSPL) THEN
         SP5W => SP5A3(1:NFLSUR,1:NSPEC2,IPT)
         IPT = IPT+1
@@ -96,7 +104,9 @@
       IF(NFPASS.GT.0) THEN
         SP5SV => SP5A3(1:NFLSUR,1:NSPEC2,2+NFTHER+1:2+NFTHER+NFPASS)
       ENDIF  
-      ALLOCATE(SP5A2(NSPEC2,NS2D))
+      IF (.NOT.ALLOCATED(SP5A2)) THEN
+        ALLOCATE(SP5A2(NSPEC2,NS2D))
+      ENDIF
       WRITE(NULOUT,9990) 'SP5A2    ',SIZE(SP5A2    ),SHAPE(SP5A2    )
       IF(NFD2D.GT.0) THEN
         SP5D2D => SP5A2(1:NSPEC2,1:NFD2D)
@@ -124,7 +134,7 @@
       ENDIF
 
 !     ------------------------------------------------------------------
- 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)     
+ 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',9I8)     
 
       RETURN
       END SUBROUTINE SUALLT

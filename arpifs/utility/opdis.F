@@ -1,4 +1,4 @@
-      SUBROUTINE OPDIS(CDCONF,CDCALLER,PCP,PRT,PACP,PART)
+      SUBROUTINE OPDIS(CDCONF,CDCALLER,PCP,PVCP,PRT,PACP,PAVCP,PART)
 
 !***  *OPDIS* - SUBROUTINE TO GENERATE AN OPERATOR DISPLAY
 
@@ -29,6 +29,7 @@
 !   9 : configuration of SPC,SPHDG  spectral space computations
 
 
+
       USE YOMCT0   , ONLY : CNMEXP   ,CNDISPP  ,NCONF    ,NTASKS   ,
      &            NCYCLE   ,NSTOP    ,NPROC    ,LMESSP
       USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
@@ -42,10 +43,13 @@
 
       IMPLICIT LOGICAL(L)
       CHARACTER*8 CDCALLER    
-!   name of calling routine
+!     CDCONF: current configuration flags
+!     CDCALLER: name of calling routine
 !     PCP:   cp time of last step
+!     PVCP:  vector cp time of last step
 !     PRT:   real time of last step
 !     PACP:  accumulated cp time
+!     PAVCP: accumulated vector cp time
 !     PART:  accumulated real time
 
 
@@ -289,8 +293,8 @@
       IMCP=ZCP/60.
       ISCP=ZCP-60.*IMCP
       WRITE(CLCP  ,'(I7,":",I2.2)') IMCP,ISCP
-      WRITE(CLMESS(36:),209) PCP,PRT,CLCP,CLTIME,AVNRMDIV
-  209 FORMAT(F6.1,F8.2,2A10,E21.14)
+      WRITE(CLMESS(36:),209) PVCP,PCP,PRT,CLCP,CLTIME,AVNRMDIV
+  209 FORMAT(3F8.2,2A10,E21.14)
       WRITE(NULSTAT,'(A)') CLMESS 
       CALL FLUSH(NULSTAT)
 

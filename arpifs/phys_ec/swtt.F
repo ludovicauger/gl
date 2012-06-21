@@ -1,4 +1,8 @@
-      SUBROUTINE SWTT (KIDIA,KFDIA,KLON,KNU,KA,PU,PTR)
+      SUBROUTINE SWTT 
+     &  ( KIDIA, KFDIA, KLON, KNU, KA 
+     &  , PU
+     &  , PTR
+     &  )
 
 !**** *SWTT* - COMPUTES THE SHORTWAVE TRANSMISSION FUNCTIONS
 
@@ -10,7 +14,7 @@
 
 !**   INTERFACE.
 !     ----------
-!          *SWTT* IS CALLED FROM *SW*.
+!          *SWTT* IS CALLED FROM *SW1S*, *SWNI*.
 
 
 !        EXPLICIT ARGUMENTS :

@@ -4,17 +4,11 @@
       USE PARCONST , ONLY : MAXWT
       USE YOMPARALLEL, ONLY : NPROCA   ,NPROCB   ,MAX_MSGLEN,MAX_MSGLAG,
      &            NTREE    ,LBARRIER ,LMERGE
-      USE YOMSTDIN , ONLY : NULOUT   ,NIN5     ,NOUT6    ,RUN_TYPE ,
-     &            VERIFY_RUN,DUPLICATE_CHECK,TIMERANGE_CHECK,
-     &            CLUSTER_CHECK,TIMECLUSTER_CHECK,OUT_OF_CORE_ECMA,
-     &            SHUFFLE_CMA,SHUFFLE_BUFR,INCREMENTAL_RUN,CANARI_RUN,
-     &            MAX_IOBUFLEN,NUM_INPUT_FILES,NUM_OUTPUT_FILES,
-     &            NUM_TIME_SLOTS,TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS,
-     &            TIME_DELTA_4DVAR,PRINT_NFIRST_OBS,BACKWARD_TIME,
-     &            FORWARD_TIME,LOG_FILE ,NMLFILE  ,CMA_INPUT,BUFR_INPUT,
-     &            CMA_OUTPUT,BUFR_OUTPUT, CLUSTER_TOL
+      USE YOMSTDIN
       USE YOMWT    , ONLY : CWTLABEL ,NWTMETHOD,NWTPARAM ,NWT      ,
      &            WTSCALING,WTLIST   ,NWTELEMS
+      USE distio   , only : get_next_unit, dist_inquire
+      USE yomvirt  , only : vnprocA, vnprocB, forced_virtual
 
       implicit none
 
@@ -29,7 +23,6 @@
 #include "read_namelist.h"
 #include "check_namelist.h"
 #include "wtfunc.h"
-#include "get_freeunit.h"
 #include "init_common.h"
       END INTERFACE
 
@@ -45,16 +38,17 @@
       if (cd_namelist_file /= ' ') then
          nml_in = -1
 
-         inquire(file=cd_namelist_file, exist=LL_file_exist)
+c        inquire(file=cd_namelist_file, exist=LL_file_exist)
+         call dist_inquire(file=cd_namelist_file, exist=LL_file_exist)
 
          if (LL_file_exist) then
             NMLFILE = cd_namelist_file
-            CALL get_freeunit(log_io, nml_in)
+            CALL get_next_unit(nml_in)
 
             if (nml_in < 0) then
                error_code = -1
                NMLFILE = trim(cd_namelist_file)//
-     $              ' <no free unit available>'
+     $              ': <no free Fortran I/O-units were available>'
             endif
 
             CALL read_namelist(log_io, nml_in, '/NAM_WT/')
@@ -66,20 +60,7 @@
      $           trim(cd_namelist_file)//'" not found'
             NMLFILE = trim(cd_namelist_file)//' <was not found>'
 
-c--   Changed 25-Jun-1997 by Sami Saarinen
-c**   Old:
-c            CWTLABEL  = 'Default weighting function'
-c            NWTMETHOD = 0
-c            NWTPARAM  = 0
-c            NWT       = 0
-c            NWTELEMS  = NWT * NWTPARAM
-c            WTSCALING = 1.0D0
-c            WTLIST(:) = 0
-c            NWT1      = 0
-c            NWT2      = 0
-c**   New:
             CALL init_common(log_io, 'WT')
-c--   End of change
 
             error_code = 0
          endif

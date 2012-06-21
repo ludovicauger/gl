@@ -6,6 +6,9 @@
 
 !     Purpose.
 !     --------
+!         Gather max wind contributions from all other PEs and
+!         calculate the global maximum.
+!         This is done in a reproducible manner. 
 
 
 !**   Interface.
@@ -24,6 +27,7 @@
 
 !     Externals.
 !     ----------
+!        MPE_SEND, MPE_RECV  - communication interface
 
 !     Reference.
 !     ----------
@@ -47,10 +51,13 @@
 
       IMPLICIT LOGICAL (L)
 
-      REAL PVMAX(NFLEVG)
+      REAL,INTENT(INOUT) :: PVMAX(NFLEVG)
+
       REAL ZVMAXREC(NFLEVG)
 
       IBFLEN=NFLEVG
+
+! Gather max wind contributions on PE1 from all other PE's
 
       ITAG1=MTAGBRMX
       IF (MYPROC.EQ.1) THEN
@@ -70,8 +77,8 @@
         IF (IERR.LT.0) CALL ABOR1(' BROMAX : ERROR IN MPE_SEND')
       ENDIF
 
-! The global max is now available on the root node. Now it will be
-! broadcasted back.
+! The global max is now available on PE1. Now it will be
+! broadcasted back to all other PE's.
 
       ITAG2=MTAGBRMX+1
       IF (MYPROC.EQ.1) THEN

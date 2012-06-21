@@ -47,10 +47,13 @@
 !        F. Bouttier    95-02-06 : Rename routine from SUJG0 to SUJB
 !                                  Add more adjustable paramters
 !        L. Isaksen     96-05-05 : Adapted for Message Passing
+!        E. Holm        97-11-18 : Add ozone in Jb
+!        F. Rabier      98-01-06 : set switches to false when LGUESS=false
 !        G. Gregoric and S. Issara 97-05   3DVAR ALADIN
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NCMAX
+      USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NCMAX    ,LGPO3    ,
+     &            LSPO3
       USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LOBSC1   ,
      &            LELAM
       USE YOMCT0B  , ONLY : LECMWF
@@ -66,7 +69,8 @@
      &            NSMAEPS  ,REDNMC   ,SMAEPSM  ,SMAEPSW  ,BIGEPSM  ,
      &            BIGEPSW  ,SAMPLAT  ,SAMPLON  ,SAMPPRE  ,RAMENER  ,
      &            RSCENER  ,CIOFCE   ,NFGM     ,NOFCEF   ,NPCKFFCE ,
-     &            NEXPBFCE ,RLJGMV   ,RLJGUV   ,RJGMUR   ,LFGNMI
+     &            NEXPBFCE ,RLJGMV   ,RLJGUV   ,RJGMUR   ,LFGNMI   ,
+     &            LINVJGNRI
       USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODF   ,NVMODF1  ,
      &            NVMODF2  ,NVMODM   ,NVMOD    ,NVMODJB  ,LNMIRQ   ,
      &            LRPIMP   ,LNPROJ   ,LCONMO   ,LCOIMP
@@ -110,8 +114,8 @@
       SAMPLAT = 45.
       SAMPLON = -30.
       SAMPPRE = 500.
-      RAMENER = 1.
-      RSCENER = 10.
+      RAMENER = -1.
+      RSCENER = 0.1
       LVTPEC  = .TRUE.
       LFGNMI  = .FALSE.
       LJGFLT  = .TRUE.
@@ -122,6 +126,7 @@
       LSPFCE  = .FALSE.
       LNOQ    = .FALSE.
       LSUBFG  = .TRUE.
+      LINVJGNRI = .FALSE.
       LBEQLTL = .FALSE.
       LMVCHV  = .FALSE.
       LJGTROP = .FALSE.
@@ -150,13 +155,23 @@
           NVMODF1=NFLEVG
           NVMODF2=NFLEVG
         ENDIF
-        LNONSEP = .TRUE.
-        LJGUTRP = .FALSE.
-        L3DBGERR= .TRUE.
-        LCLMSFCE= .TRUE.
-        LGSA    = .TRUE.
-        LSTABAL = .TRUE.
-        LCORCOSU= .TRUE.
+        IF(LGUESS) THEN
+          LNONSEP = .TRUE.
+          LJGUTRP = .FALSE.
+          L3DBGERR= .TRUE.
+          LCLMSFCE= .TRUE.
+          LGSA    = .TRUE.
+          LSTABAL = .TRUE.
+          LCORCOSU= .TRUE.
+        ELSE
+          LNONSEP = .FALSE.
+          LJGUTRP = .FALSE.
+          L3DBGERR= .FALSE.
+          LCLMSFCE= .FALSE.
+          LGSA    = .FALSE.
+          LSTABAL = .FALSE.
+          LCORCOSU= .FALSE.
+        ENDIF
       ELSE
         LNONSEP = .FALSE.
         LJGUTRP = .TRUE.
@@ -245,7 +260,11 @@
 !        3.3 Size of Background Error Buffer
 
       IF (LSTABAL) THEN
-        NOFCEF   = 4*NFLEVG+1
+        IF (LSPO3) THEN
+          NOFCEF = 5*NFLEVG+1
+        ELSE
+          NOFCEF = 4*NFLEVG+1
+        ENDIF
       ELSE
         NOFCEF   = 3*NFLEVG
       ENDIF
@@ -295,7 +314,7 @@
       ENDIF
       IF (LJGTROP) THEN
         WRITE(NULOUT,
-     &   '('' Special Jb to have balanced incrmts in Tropics'')')
+     &   '('' Special Jb to have balanced increments in Tropics'')')
       ENDIF
       IF (LSTABAL) WRITE(NULOUT,*)
      &   ' Jb is using a statistical balance formulation (J. Derber)'

@@ -55,6 +55,7 @@
 !**   1.    Initialisations.
 !**         ---------------
 
+      IPROLEC=1
       IDIMG=NDLON*(NDGLG+2)
       IREP=0
       INIV=0
@@ -70,13 +71,13 @@
       IF ( LDACT ) THEN
 ! lecture champ historique et ecriture dans buffer
 
-        IF ( MYPROC.EQ.1 .OR. .NOT.LMESSP )
+        IF ( MYPROC.EQ.IPROLEC .OR. .NOT.LMESSP )
      &      CALL FACILE(IREP,NULASE,CCANRI(IHIS)(1:4),INIV,
      &                  CCANRI(IHIS)(5:),ZH2HIS,.FALSE.)
 
         IF ( LMESSP ) THEN
 
-          IF ( MYPROC.EQ.1 ) THEN
+          IF ( MYPROC.EQ.IPROLEC ) THEN
             INDEX=NLOENG(1)
             IROF=1
             DO JGL = 1 , NDGLG
@@ -93,18 +94,18 @@
           ENDIF
 
           ALLOCATE(ZGPP(NPROMA,NGP))
+          IPCT=NLATPBF(1)
+          IST=1
           DO JSTGLO = 1 , NGPTOT , NPROMA
-            IPCT=NLATPBF(1)
-            IST=1
             IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
             CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSAL,GPPBUF,
-     &                  NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-IST)*NGP,LIOGPP,
+     &                  NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
      &                  IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
             DO JL = IST , IEND
               ZGPP(JL,IBUF)=ZFIELD(JSTGLO+JL-1)
             ENDDO
             CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSAL,GPPBUF,
-     &                  NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-IST)*NGP,LIOGPP,
+     &                  NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
      &                  IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
           ENDDO
           DEALLOCATE(ZGPP)
@@ -129,12 +130,12 @@
         IF ( LMESSP ) THEN
 
           ALLOCATE(ZGPP(NPROMA,NGP))
+          IPCT=NLATPBF(1)
+          IST=1
           DO JSTGLO = 1 , NGPTOT , NPROMA
-            IPCT=NLATPBF(1)
-            IST=1
             IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
             CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSAL,GPPBUF,
-     &                  NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-IST)*NGP,LIOGPP,
+     &                  NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
      &                  IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
             DO JL = IST , IEND
               ZFIELD(JSTGLO+JL-1)=ZGPP(JL,IBUF)
@@ -142,11 +143,11 @@
           ENDDO
           DEALLOCATE(ZGPP)
 
-          IF ( MYPROC.NE.1 ) THEN
-            CALL DIWRGRID(1,0,NGPTOT,ZFIELD)
+          IF ( MYPROC.NE.IPROLEC ) THEN
+            CALL DIWRGRID(IPROLEC,1,0,NGPTOT,ZFIELD,.FALSE.)
           ELSE
             ZH2HIS(1:NGPTOT)=ZFIELD(:)
-            CALL DIWRGRID(1,1,IDIMG,ZH2HIS)
+            CALL DIWRGRID(IPROLEC,1,1,IDIMG,ZH2HIS,.FALSE.)
             CALL FAIENC(IREP,NULASS,CCANRI(IHIS)(1:4),INIV,
      &                  CCANRI(IHIS)(5:),ZH2HIS,.FALSE.)
           ENDIF

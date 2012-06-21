@@ -4,7 +4,8 @@
       USE PARCONST , ONLY : MAXTIME_SLOTS
       USE YOMSTDIN , ONLY : NULOUT   ,INCREMENTAL_RUN,CANARI_RUN,
      &            NUM_TIME_SLOTS,TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS,
-     &            TIME_DELTA_4DVAR,BACKWARD_TIME,FORWARD_TIME
+     &            TIME_DELTA_4DVAR,BACKWARD_TIME,FORWARD_TIME,
+     &            SYNC_TIMESLOTS
       USE YOMPER   , ONLY : PER_TSLOT_OBSTYPE_LOCAL,TIME_SLOT_YYYYMMDD,
      &            TIME_SLOT_HHMMSS,TIME_SLOT_DATALEN,TIME_SLOT_NOBS,
      &            TIME_SLOT_WEIGHT,TIME_SLOT_PART_CORNERS
@@ -28,14 +29,10 @@
       real,    intent(in) :: ddr_1(:)
 ! === END OF INTERFACE BLOCK ===
 
-
-
-
-
       INTERFACE
 #include "gen_timeslot_data.h"
-#include "endrun.h"
 #include "ref_time.h"
+#include "init_common.h"
       END INTERFACE
 
       INTERFACE GLOBAL
@@ -72,6 +69,8 @@
       integer ICD1TSL_OBSTYPE(max_obstype, NUM_TIME_SLOTS)
       integer STEPSIZE
 
+      if (.not. SYNC_TIMESLOTS) return
+
       if (myproc == 1) write(NULOUT,*)'=== SYNC_TIMESLOT_DATA ==='
 
 c-----------------------------------------------------------------------
@@ -96,6 +95,7 @@ c--   Resolve Incremental and Canari run flags
       if (ntime_slots == 0 .or. ntime_slots == NMDI) then
          write(log_io,*)'*** Warning: Timeslot info not present'
          local_DDR(:) = 0
+         CALL init_common(log_io, 'TIMESLOT_PHASE#2')
          CALL gen_timeslot_data(log_io)
          return
       else if (ntime_slots < 0 .or.
@@ -156,7 +156,9 @@ c--   Supply parameters for OBSORT through the standard interface
      $     fwd_time,iret)
       CALL setparam_obsort(log_io,'TIME_DELTA_4DVAR',
      $     time_delta,iret)
- 
+
+      CALL init_common(log_io, 'TIMESLOT_PHASE#2')
+
 #include "update_code.h"
 
       do tslot=1,NUM_TIME_SLOTS
@@ -164,8 +166,6 @@ c--   Supply parameters for OBSORT through the standard interface
      $        local_DDR(p_ddr1 + ICD1TSL_END_DATE(tslot))
          hhmmss(tslot) =
      $        local_DDR(p_ddr1 + ICD1TSL_END_TIME(tslot))
-         TIME_SLOT_DATALEN(tslot) = NMDI
-         TIME_SLOT_NOBS(tslot)    = NMDI
          TIME_SLOT_WEIGHT(tslot)  = NMDI
          TIME_SLOT_PART_CORNERS(:,tslot) = NMDI
          PER_TSLOT_OBSTYPE_LOCAL(:,tslot) = NMDI

@@ -1,4 +1,4 @@
-      SUBROUTINE PRFTAU(KNPF,SQWVAP,SQQ,XXM,XXW,XXO)
+      SUBROUTINE PRFTAU(KNPF,SQWVAP,SQQ,XXM,XXW,XXO,KSAT)
 C
 C**** *PRFTAU* - STORE PROFILE VARIABLES FOR TRANSMITTANCE CALC.
 C
@@ -92,12 +92,12 @@ C
       DO JL=1,JPLEV
            DO JK=1,KNPF
 C               CALCULATE DEVIATIONS FROM REFERENCE PROFILE
-                ZDT(JL,JK)=TEMP(JL,JK)-TREF(JL)
+                ZDT(JL,JK)=TEMP(JL,JK)-TREF(JL,KSAT)
                 IF (JL.GT.1) ZDT(JL,JK)=0.5*(ZDT(JL,JK)+
-     *                                    TEMP(JL-1,JK)-TREF(JL-1))
-                ZDW(JL,JK)=WMIX(JL,JK)-WREF(JL)
+     *                                    TEMP(JL-1,JK)-TREF(JL-1,KSAT))
+                ZDW(JL,JK)=WMIX(JL,JK)-WREF(JL,KSAT)
                 IF (JL.GT.1) ZDW(JL,JK)=0.5*(ZDW(JL,JK)+
-     *                                    WMIX(JL-1,JK)-WREF(JL-1))
+     *                                    WMIX(JL-1,JK)-WREF(JL-1,KSAT))
                 ZDTDP=ZDT(JL,JK)*DPRES(JL)
                 ZUMT(JL,JK)=ZUMT(JL-1,JK)+ZDTDP
                 ZUMTP(JL,JK)=ZUMTP(JL-1,JK)+ZDTDP*XPRES(JL)

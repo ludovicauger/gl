@@ -5,6 +5,7 @@
       USE PARFPOS
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 
@@ -42,10 +43,10 @@
 !     LFPNORM: print out the mean of each post-processed field for each
 !              subdomain
 !     LTRACEFP: trace for Full-POS
-!     NFPGRIB : level of GRIB coding in output file ARPEGE/ALADIN for
-!               gridpoint arrays.
-!     NFPGRSP : level of GRIB coding in output file ARPEGE/ALADIN for
-!               spectral arrays.
+!     NFPGRIB : level of GRIB coding in output file ARPEGE/ALADIN.
+!               0 : no packing at all
+!               1 : standart GRIB encoding
+!               2 : modified GRIB encoding 
 
 !     LFPBACK : .TRUE. to return to initial geometry (case LFPSPEC)
 
@@ -173,7 +174,6 @@
       INTEGER NFP3PV 
       INTEGER NFP3S 
       INTEGER NFPGRIB 
-      INTEGER NFPGRSP 
       INTEGER NFPCLI 
       INTEGER NDOMFP 
       INTEGER NFPSPLIT 

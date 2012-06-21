@@ -74,15 +74,14 @@
 !     ------------------------------------------------------------------
 #endif
 !     INPUT:
-      REAL PDLAT(KPROMB,KFLEV)
-      REAL PDLO (KPROMB,KFLEV,1:2)
-      INTEGER KL0(KPROMB,KFLEV,1:2)
+      REAL PDLAT(KPROMB)
+      REAL PDLO (KPROMB,1:2)
+      INTEGER KL0(KPROMB,2,2)
       REAL PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
 !     OUTPUT:
       REAL PXF (KPROMB,KFLEV)
 !     LOCAL ARRAYS:
-      REAL ZW   (KPROMB,2,2)
-      REAL ZWMAX(KPROMB)
+      INTEGER IPOINT(KPROMB)
 
 !     ------------------------------------------------------------------
 
@@ -91,39 +90,39 @@
 
 !        1.1   Computation of coordinates and distances.
 
-      ILEV=1
       DO JROF=KSTART,KPROF
-        ZDLAT =PDLAT(JROF,ILEV)
+        ZDLAT =PDLAT(JROF)
 
-        ZDLO1 =PDLO(JROF,ILEV,1)
-        ZDLO2 =PDLO(JROF,ILEV,2)
+        ZDLO1 =PDLO(JROF,1)
+        ZDLO2 =PDLO(JROF,2)
 
-        ZW(JROF,1,1) = (1.-ZDLO1)*(1.-ZDLAT)
-        ZW(JROF,1,2) =     ZDLO1 *(1.-ZDLAT)
-        ZW(JROF,2,1) = (1.-ZDLO2)*    ZDLAT
-        ZW(JROF,2,2) =     ZDLO2 *    ZDLAT
-        ZWMAX(JROF) = MAX(ZW(JROF,1,1),ZW(JROF,1,2)
-     &                   ,ZW(JROF,2,1),ZW(JROF,2,2))
-      ENDDO
+        ZW11 = (1.-ZDLO1)*(1.-ZDLAT)
+        ZW12 =     ZDLO1 *(1.-ZDLAT)
+        ZW21 = (1.-ZDLO2)*    ZDLAT
+        ZW22 =     ZDLO2 *    ZDLAT
+        ZWMAX = MAX(ZW11,ZW12,ZW21,ZW22)
 
 !        1.2   Pick nearest point
 
-      DO JROF=KSTART,KPROF
-        IF(ZWMAX(JROF).EQ.ZW(JROF,1,1) )THEN
+        IF(ZWMAX.EQ.ZW11)THEN
           IPNT1 = 1
           IPNT2 = 1
-        ELSEIF(ZWMAX(JROF).EQ.ZW(JROF,1,2) )THEN
+        ELSEIF(ZWMAX.EQ.ZW12)THEN
           IPNT1 = 1
           IPNT2 = 2
-        ELSEIF(ZWMAX(JROF).EQ.ZW(JROF,2,1) )THEN
+        ELSEIF(ZWMAX.EQ.ZW21)THEN
           IPNT1 = 2
           IPNT2 = 1
-        ELSEIF(ZWMAX(JROF).EQ.ZW(JROF,2,2) )THEN
+        ELSE
           IPNT1 = 2
           IPNT2 = 2
         ENDIF
-        DO JLEV=1,KFLEV
-          PXF(JROF,JLEV) = PXSL(KL0(JROF,JLEV,IPNT1)+IPNT2)
+        IPOINT(JROF)=KL0(JROF,IPNT1,IPNT2)
+      ENDDO
+
+      DO JLEV=1,KFLEV
+        DO JROF=KSTART,KPROF
+          PXF(JROF,JLEV) = PXSL(IPOINT(JROF))
         ENDDO
       ENDDO
 

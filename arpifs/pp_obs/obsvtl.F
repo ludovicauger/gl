@@ -22,15 +22,19 @@
 
 !     MODIFICATIONS
 !     -------------
+!     ERIK ANDERSSON:  97-10-02 Time correlated SYNOP obs errors
 !     F. Veerse 97-12-04 : No call to SUOBAREA at low-resolution
 !                          for DMN 4D-Var
 !-----------------------------------------------------------------------
 
-      USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA
+
+      USE YOMDIMO  , ONLY : NACTIM   ,NMXSOBT  ,NMXAREA  ,NOBTOT  ,
+     &                      NOBTOV
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR2  ,NULERR
-      USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,LMLTSK   ,NSTOP
+      USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,LMLTSK   ,LMESSP  ,NSTOP
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP   ,NDEPLIST
+      USE YOMCOSJO , ONLY : LTC      ,LAUSC    ,LATSC
       USE YOMCOSJO1, ONLY : FJO
       USE YOMMUL   , ONLY : NTSKCA   ,MCSET    ,NSTKSZ   ,NSTKINC
       USE YOMECTAB , ONLY : NOOPOT   ,NTSLTOB  ,NTSLTOBOFF,NTSLTOV  ,
@@ -40,11 +44,18 @@
       USE YOMOBS   , ONLY : LPRTGOM  ,NDEPNO
       USE YOMMP    , ONLY : MYPROC
 
-      IMPLICIT LOGICAL (L)
+      IMPLICIT NONE
+
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
       REAL ZFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA,NTASKS)
-      CHARACTER*8 CLINFO
       EXTERNAL TASKOBTL
+      REAL ZTIME,ZTIME1,ZTIME2
+      INTEGER JTASK,JAREA,JVARO,JSOTY,JOBTY
+     &       ,IOBTOT,IOBTOV,IOFFTOT,IOFFTOV
 
 !*    ------------------------------------------------------------------
 
@@ -52,7 +63,7 @@
 !*        FOR EACH SEPARATE TASK AND SOME ADDITONAL POINTERS
 !     ------------------------------------------------------------------
 
-      ZTIME=USER_CLOCK()
+      CALL USER_CLOCK(PELAPSED_TIME=ZTIME1)
       ZFJO(1,:,:,:,:,:) = 0.0
       DO JTASK = 1,NTASKS
         DO JAREA = 1,NMXAREA
@@ -78,7 +89,11 @@
 
       IF(NSIM4D.EQ.0
      &  .AND.(LECMWF.OR.NCONF.NE.131.OR.NSTOP.EQ.0)) THEN
-        CALL SUOBAREA
+        IF(LMESSP) THEN
+          CALL SUOBAREA(NOBTOT,0)
+        ELSE
+          CALL SUOBAREA(NTSLTOB(NTSLOTNO),NTSLTOBOFF(NTSLOTNO))
+        ENDIF
       ENDIF
 
 !*    ------------------------------------------------------------------
@@ -88,11 +103,15 @@
 
 !*      1.1. COMPUTATION OF THE OBSERVATION SETS
 
-      IOBTOT = NTSLTOB(NTSLOTNO)
-      IOBTOV = NTSLTOV(NTSLOTNO)
-      IOFFTOT = NTSLTOBOFF(NTSLOTNO)
-      IOFFTOV = NTSLTOVOFF(NTSLOTNO)
-      CALL ECSET(IOBTOT,IOBTOV,IOFFTOT,IOFFTOV)
+      IF(LMESSP) THEN
+        CALL ECSET(NOBTOT,NOBTOV,0,0)
+      ELSE
+        IOBTOT = NTSLTOB(NTSLOTNO)
+        IOBTOV = NTSLTOV(NTSLOTNO)
+        IOFFTOT = NTSLTOBOFF(NTSLOTNO)
+        IOFFTOV = NTSLTOVOFF(NTSLOTNO)
+        CALL ECSET(IOBTOT,IOBTOV,IOFFTOT,IOFFTOV)
+      ENDIF
       WRITE(NULOUT,*) ' Total number of observation sets: ',NSETOT
 
 !*    1.2.MULTITASKED PROCESSING OF THE DIFFERENT SETS OF OBSERVATIONS
@@ -122,10 +141,27 @@
 
 !*    ------------------------------------------------------------------
 
+!*    2. CORRELATED OBSERVATION ERRORS
+!        -----------------------------
+
+!*      2.1. TIME CORRELATED SYNOP/DRIBU
+      IF(NTSLOTNO.EQ.NACTIM .AND. NACTIM.GT.1
+     &   .AND. NCONF/100.EQ.1) THEN
+        IF(LTC) CALL COMTC(ZFJO(1,1,1,1,1,1))
+      ENDIF
+
+!*      2.2. SPACE CORRELATED AIREP WIND/TEMPERATURE
+      IF(NTSLOTNO.EQ.NACTIM .AND. NCONF/100.EQ.1) THEN
+        IF(LAUSC) CALL COMAUSC(ZFJO(1,1,1,1,1,1))
+        IF(LATSC) CALL COMATSC(ZFJO(1,1,1,1,1,1))
+      ENDIF
+
+!*    ------------------------------------------------------------------
+
 !*    3. WRITE OUT THE COST FUNCTION
 !        ---------------------------
 
-      IF(NCONF/100.EQ.1 .AND. NDIAG.NE.0 .AND.
+      IF(.NOT.LMESSP.AND.NCONF/100.EQ.1 .AND. NDIAG.NE.0 .AND.
      &        (NSIM4D.EQ.0 .OR. NSIM4D.EQ.NSIM4DL) ) THEN
         WRITE(UNIT=NULUSR2) NTSLOTNO,ZFJO
       ENDIF
@@ -139,20 +175,20 @@
 !        FJO UNTOUCHED IF NO FORWARD ROUTINE IS GOING TO BE CALLED.
 !        ---------------------------------------------------------
 
-      DO JAREA = 1,NMXAREA
-        DO JVARO = 1,NMXVAR
-          DO JSOTY = 1,NMXSOBT
-            DO JOBTY = 1,NMXOTP
-              IF(FJO(2,JOBTY,JSOTY,JVARO,JAREA).GE.0.) THEN
-                DO JTASK = 1,NTASKS
+      DO JTASK = 1,NTASKS
+        DO JAREA = 1,NMXAREA
+          DO JVARO = 1,NMXVAR
+            DO JSOTY = 1,NMXSOBT
+              DO JOBTY = 1,NMXOTP
+                IF(FJO(2,JOBTY,JSOTY,JVARO,JAREA).GE.0.) THEN
                   FJO(1,JOBTY,JSOTY,JVARO,JAREA)=
      &             FJO(1,JOBTY,JSOTY,JVARO,JAREA)
      &             +ZFJO(1,JOBTY,JSOTY,JVARO,JAREA,JTASK)
                   FJO(2,JOBTY,JSOTY,JVARO,JAREA)=
      &             FJO(2,JOBTY,JSOTY,JVARO,JAREA)
      &             +ZFJO(2,JOBTY,JSOTY,JVARO,JAREA,JTASK)
-                ENDDO
-              ENDIF
+                ENDIF
+              ENDDO
             ENDDO
           ENDDO
         ENDDO
@@ -170,9 +206,10 @@
 !*       NDIAG.NE.0 avoids print during GRTEST
 !        ---------------------------------------------------------
 
-      ZTIME=USER_CLOCK()-ZTIME
-      IF(MOD(NSIM4D,10).EQ.0) WRITE(NULERR,*) ' OBSV TIMING: '
-     &         ,MYPROC,ZTIME,(NOOPOT(J),J=1,10)
+      CALL USER_CLOCK(PELAPSED_TIME=ZTIME2)
+      ZTIME=ZTIME2-ZTIME1
+!!mf  IF(MOD(NSIM4D,10).EQ.0) WRITE(NULERR,*) ' OBSV TIMING: '
+!!mf &         ,MYPROC,ZTIME,(NOOPOT(J),J=1,10)
 
       IF(LPRTGOM) THEN
         IF(NCONF/100.EQ.1 .AND. NDIAG.NE.0 .AND.

@@ -39,7 +39,10 @@
 !                   The output field is filtered in order to remain between
 !                   a minimum and a maximum value ; then it is reset to
 !                   the maximum value over sea
-!        - option 3 or 4 or 5 or 6 or 7: no correction. 
+!        - option 3 is usually for Charnock parameter:
+                    over land, reset to 0.018.
+                    over sea, non negative.
+!        - option 4 or 5 or 6 or 7: no correction. 
 !        If KORR2=2:
 !           ARPEGE:
 !        - option 1 is usually for deep soil temperature :
@@ -197,13 +200,18 @@
 
         IF ( KORR.EQ.1 ) THEN
           DO JFP=KST,KEND
-            PROW(JFP,KFLD)=PLSM(JFP)*MAX(0.,PROW(JFP,KFLD)) 
+            PROW(JFP,KFLD)= PLSM(JFP)*MAX(0.,PROW(JFP,KFLD)) 
           ENDDO
         ELSEIF( KORR.EQ.2 ) THEN
           DO JFP=KST,KEND
-            PROW(JFP,KFLD)=PLSM(JFP)*
-     &                     MIN(PMAX(JFP),MAX(PMIN(JFP),PROW(JFP,KFLD)))
+            PROW(JFP,KFLD)= PLSM(JFP)*
+     &       MIN(PMAX(JFP),MAX(PMIN(JFP),PROW(JFP,KFLD)))
           ENDDO         
+        ELSEIF( KORR.EQ.3 ) THEN
+          DO JFP=KST,KEND
+            PROW(JFP,KFLD) = PSCAL(JFP)*PLSM(JFP) +
+     &       (1.-PLSM(JFP))*MAX(PMIN(JFP),PROW(JFP,KFLD))
+          ENDDO
         ELSEIF( KORR.LT.0 ) THEN
           CALL ABOR1(' FPINT12 : UNKNOWN OPTION KORR')
         ELSEIF( KORR.GT.7 ) THEN

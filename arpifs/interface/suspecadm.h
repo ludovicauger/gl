@@ -7,7 +7,7 @@
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,
      &            NFLEV    ,NFLEVL   ,NFLEVG   ,NFPASS   ,NPROMA   ,
      &            NFLSUR   ,NMSMAX   ,NSMAX    ,NSPEC2G  ,NSPEC2   ,
-     &            NGPBLKS  ,LSPL     ,LSPI
+     &            NGPBLKS  ,LSPL     ,LSPI     ,NSEFRE
       USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,
      &            NSTTYP   ,NHTYP    ,NGPTOT   ,RMUCEN   ,RLOCEN   ,
      &            RSTRET   ,VP00
@@ -18,16 +18,18 @@
      &            NPROC    ,LRPOLE   ,LNHDYN   ,LELAM    ,LBLEND
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-      USE YOMGC    , ONLY : GM
       USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
      &            CFNBS    ,CFNFGI   ,CFNANI   ,NASPIO
       USE YEMOP    , ONLY : CEFNLSH
-      USE YOMDYN   , ONLY : SITLAF   ,SIDPHI   ,NLOSP
+      USE YOMDYN   , ONLY : SITLAF   ,SIDPHI   ,NLOSP    ,TSTEP
       USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
       USE YOMMP    , ONLY : MYPROC   ,MYSETB   ,NSTRIN   ,NPTRLL   ,
      &            NBSETLEV ,NBSETSP
       USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
       USE YEMSP    , ONLY : SPUB     ,SPVB
+      USE YOMCT3   , ONLY : NSTEP
+      USE YOMINI   , ONLY : LBIAS
+      USE YEMDYN   , ONLY : TEFRCL
 
 #ifdef DOC
 
@@ -115,7 +117,16 @@
 !        Modified 97-04-21 VALPARAISO group : remove of the split filess
 !        Modified 97-04-25 VALPARAISO group : adaptation of spectral    
 !                          blending for ALADIN from RADNOTI
-!     ------------------------------------------------------------------
+!        Modified 97-11-04 A. Horanyi ALADIN data assimilation (putting the
+!                             modifications of L. Dragulanescu and M. Siroka)
+!                             and also some left overs from previous cycles
+!        Modified 97-12-12 J.N. Thepaut : do not overwrite the frame of the guess
+!                                         with the one from FULLPOS files.
+!        Modified 98-01-07 C. Fischer : change ZUVR,ZREEL layout
+!        Modified 98-01-12 P.Le Moigne : test of consistency of the date.
+!        Modified : 98-02-13 R. El Khatib SPREORD
+!        Modified : 98-04-01 R. El Khatib EUVGEOVD
+!     ----------------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
 

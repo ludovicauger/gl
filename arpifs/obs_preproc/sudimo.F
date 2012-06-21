@@ -32,6 +32,8 @@
 !        D. Giard      : 95-06-06  yomdimv moved to pardimo,yomdimo
 !        H. Jarvinen   : 95-09-20 : New CMA- file format
 !        Ph. Caille    : 96-03-11 : CANARI adaptation to CMAfile new format
+!        R. Saunders   : 97-09-19  Add 1 more TOVS channel
+!        Per Unden     : 97-10-23  Use TEMP significant levels
 !     ------------------------------------------------------------------
 
       USE PARCMA   , ONLY : JPMXDEPL ,JPMXOTP  ,JPMXOCT
@@ -39,12 +41,10 @@
      &            NLATM    ,NOBTOTG  ,NACTIM   ,NMXSOBT  ,NMXAREA  ,
      &            NMXOBS   ,NMXTOV   ,NOBTOTM  ,NMXNTV   ,NMXSCA   ,
      &            NMXTIM   ,NMXOBF   ,NOBSML   ,NMXSET   ,NMXLEN   ,
-     &            NOBTOV   ,NOBSCA   ,NOBNTV   ,NOBFNUM  ,NGOMV    ,
-     &            NGOSV    ,NGSMV    ,NGSSV    ,NGSCAV   ,NCSTO    ,
+     &            NOBTOV   ,NOBSCA   ,NOBNTV   ,NOBFNUM  ,NCSTO    ,
      &            NLSAT    ,NMXTCH   ,NMXTCHU
       USE YOMVAR   , ONLY : NSIMU
-      USE YOMEROB  , ONLY : NNRZPAR  ,NCZR     ,NCXR     ,NCZRCOR  ,
-     &            NMXXENT  ,NMXYENT  ,NDUM     ,NNLONS   ,NZA1     ,NZA2
+      USE YOMEROB  , ONLY : NMXXENT  ,NZA1     ,NZA2
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : NCONF    ,LCANARI  ,LOBS     ,LSIMOB   ,
      &            LSIMUL   ,LMESSP   ,LSCREEN
@@ -78,7 +78,7 @@
 
 !*          1.4   MAX. NO. OF AREAS
 
-      NMXAREA  =  10
+      NMXAREA  =  20
 
 !*          1.5   MAX. NO. OF EXTRA OBS. DEP./UPDATES
 
@@ -90,16 +90,7 @@
 
 !*          1.7   LEN. OF OBS. ERROR TABLES
 
-      NMXXENT =   9
-      NMXYENT =   9
-
-      NNRZPAR =  10
-      NCZR    =   8
-      NCXR    =   8
-      NCZRCOR =   2
-
-      NDUM    = 236
-      NNLONS  = 200
+      NMXXENT=  9
       NZA1   =  10
       NZA2   =  20
 !*    ------------------------------------------------------------------
@@ -206,7 +197,7 @@
             IF(LSCREEN) THEN
               NMXNVO = 300
             ELSE
-              NMXNVO = 30
+              NMXNVO = 300
             ENDIF
           ELSE
             NMXNVO = 150
@@ -359,20 +350,8 @@
         CALL ABOR1('SUDIMO: ERROR 9')
       ENDIF
 !*    ------------------------------------------------------------------
-!        3.        Set up the dimensions for the tables of model var at
-!                  obs points: GOMMV,...,.and the arrays organising the
-!                  obs sets
-!                  ----------------------------------------------------
-!***  NON-TOVS
-!     NGOMV    = 4
-      NGOMV    = 6
-      NGOSV    = 6
-!***  TOVS
-!     NGSMV    = 2
-      NGSMV    = 4
-      NGSSV    = 8
-!***  SCATT.
-      NGSCAV   = 6
+!        3.        Set up the arrays organising the obs sets
+!                  -----------------------------------------
 
       NMXSET   =   1
       NMXLEN   =   1
@@ -398,7 +377,7 @@
         IF(LOBS)        THEN
           NLSAT    = 40
           NMXTCH   = 27
-          NMXTCHU  = 19
+          NMXTCHU  = 20
           NMXTCHU  = MIN(NMXTCHU,NMXTCH)
         ENDIF
       ENDIF
@@ -438,11 +417,8 @@
      &        NOBTOT,NOBTOV,NOBNTV,NOBSCA,NACTIM,NOBSLN,NOBFNUM
       WRITE(UNIT=KULOUT,FMT='('' NDEPLISL='',I7,'' NMXDEP  ='',I7)')
      &        NDEPLISL,NMXDEP
-      WRITE(UNIT=KULOUT,FMT='('' NGOMV   ='',I7,'' NGOSV   ='',I7,
-     &                        '' NGSMV   ='',I7,'' NGSSV   ='',I7,
-     &                        '' NGSCAV  ='',I7,/,
-     &                        '' NMXSET  ='',I7,'' NMXLEN  ='',I7)')
-     &        NGOMV ,NGOSV ,NGSMV ,NGSSV ,NGSCAV,NMXSET,NMXLEN
+      WRITE(UNIT=KULOUT,FMT='('' NMXSET  ='',I7,'' NMXLEN  ='',I7)')
+     &        NMXSET,NMXLEN
 
  9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !----------------------------------------------------------------------

@@ -1,6 +1,7 @@
       MODULE YOMAERD15
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*     *YOMAERD15* SPECTRAL DISTRIBUTION OF AEROSOLS

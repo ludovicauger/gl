@@ -51,8 +51,9 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB   ,NSETOT
       USE YOMANCS  , ONLY : RMDI
-      USE YOMSCREE , ONLY : ND1DQS   ,NRDBRR   ,NRDBRD   ,NREVTOT  ,
-     &            NDEVTOT  ,NDOBVA   ,NDEPEX   ,NDEPNE   ,NA1DQS
+      USE YOMSCREE , ONLY : ND1DQI   ,ND1DQS   ,NRDBRR   ,NRDBRD
+     &                     ,NREVTOT  ,NDEVTOT  ,NDOBVA   ,NDEPEX
+     &                     ,NDEPNE   ,NA1DQS   ,CA1DQS
       USE YOMNMEV  , ONLY : NOREV1   ,NODEV1
       USE YOMCHEV  , ONLY : CR1EVENT ,CH1EVENT
       USE YOMMP    , ONLY : MYPROC
@@ -82,6 +83,9 @@
       IDFL(:) = 0
       ITOT(:) = 0
       ISUM(:) = 0
+      ILIST(:) = 0
+      IRSTA(:) = 0
+      IDSTA(:) = 0
 
 !*          1.2  INITIALIZE THE GLOBAL ARRAYS
 
@@ -229,12 +233,13 @@
      &       + SIZE(NDEVTOT) + SIZE(NDOBVA) + SIZE(NDEPEX)
      &       + SIZE(NDEPNE)
 
+        IF(ALLOCATED (IGLO)) DEALLOCATE (IGLO)
         ALLOCATE (IGLO(IDIM))
         WRITE(NULOUT,9990) 'IGLO   ',SIZE(IGLO   ),SHAPE(IGLO   )
  9990   FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)      
 
-        IGLO(:) = 0
         IPOI = 0
+        IGLO(:) = 0
         DO J1 = 1, SIZE(NRDBRR,DIM=1)
           DO J2 = 1, SIZE(NRDBRR,DIM=2)
             IPOI = IPOI + 1
@@ -327,14 +332,35 @@
             NDEPNE(J1,J2) = IGLO(IPOI)
           ENDDO
         ENDDO
-        DEALLOCATE (IGLO)
-        WRITE(NULOUT,9991) 'IGLO     '
- 9991   FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
 
 !*          5.4   SUM GLOBALLY THE 1D-VAR FLAG STATISTICS
 
-        CALL GLOBAL('SUM',NULOUT,NA1DQS,ND1DQS,-1)
+        IF(LDLAST) THEN
 
+          IF(ALLOCATED (IGLO)) DEALLOCATE (IGLO)
+          ALLOCATE (IGLO(ND1DQS*ND1DQI))
+          WRITE(NULOUT,9990) 'IGLO   ',SIZE(IGLO   ),SHAPE(IGLO   )
+
+          IPOI = 0
+          IGLO(:) = 0
+          DO J1 = 1, ND1DQI
+            DO J2 = 1, ND1DQS
+              IPOI = IPOI + 1
+              IGLO(IPOI) = NA1DQS(J1,J2)            
+            ENDDO
+          ENDDO
+
+          CALL GLOBAL('SUM',NULOUT,IGLO,SIZE(IGLO),-1)
+
+          IPOI = 0
+          DO J1 = 1, ND1DQI
+            DO J2 = 1, ND1DQS
+              IPOI = IPOI + 1
+              NA1DQS(J1,J2) = IGLO(IPOI)
+            ENDDO
+          ENDDO
+
+        ENDIF
 
       ENDIF
 
@@ -433,9 +459,7 @@
 
 !*          5.9   PRINT NUMBER OF VARIABLES IN DIFFERENT OBS.TYPES
 
-      DO JV = 1, 10
-        ISUM(JV) = 0
-      ENDDO
+      ISUM(:) = 0
       WRITE(NULOUT,FMT='('' NUMBER OF VARIABLES IN DIFFERENT'',
      &                   '' OBSERVATION TYPES: '')')
       WRITE(NULOUT,FMT='(''   OB.TYP.    1       2       3       4'',
@@ -456,9 +480,7 @@
 
 !*          5.10  PRINT NUMBER OF DEPARTURES IN DIFFERENT OBS.TYPES
 
-      DO JV = 1, 10
-        ISUM(JV) = 0
-      ENDDO
+      ISUM(:) = 0
       WRITE(NULOUT,FMT='('' NUMBER OF DEPARTURES IN DIFFERENT'',
      &                   '' OBSERVATION TYPES: '')')
       WRITE(NULOUT,FMT='(''   OB.TYP.    1       2       3       4'',
@@ -479,9 +501,7 @@
 
 !*          5.11  PRINT NUMBER OF MISSING DEPS. IN DIFFERENT OBS.TYPES
 
-      DO JV = 1, 10
-        ISUM(JV) = 0
-      ENDDO
+      ISUM(:) = 0
       WRITE(NULOUT,FMT='('' NUMBER OF MISSING DEPARTURES IN DIFFERENT'',
      &                   '' OBSERVATION TYPES: '')')
       WRITE(NULOUT,FMT='(''   OB.TYP.    1       2       3       4'',
@@ -506,69 +526,80 @@
      &  ''   1D-VAR (TOVS) QUALITY FLAG STATISTICS '')')
       WRITE(NULOUT,FMT='(
      &  ''   ------------------------------------- '')')
+
+      DO JSTA = 1, ND1DQI
+
+      IF(CA1DQS(JSTA).EQ.' missing') THEN
+        EXIT
+      ELSE
+        WRITE(NULOUT,FMT='(/,''   PRINT FOR SATELLITE ID ''
+     &       ,A8,/)') CA1DQS(JSTA)
+      END IF
+
       DO J = 1, 27
-        IF(NA1DQS(J).NE.0) WRITE(NULOUT,FMT='(
+        IF(NA1DQS(JSTA,J).NE.0) WRITE(NULOUT,FMT='(
      &  I4,1X,'': MEASUREMENT COST TOO HIGH FOR CHANNEL       '',
-     &  I4,3X,I7)') J,J,NA1DQS(J)
+     &  I4,3X,I7)') J,J,NA1DQS(JSTA,J)
       ENDDO
       J = 55
-      IF(NA1DQS(J).NE.0) WRITE(NULOUT,FMT='(
+      IF(NA1DQS(JSTA,J).NE.0) WRITE(NULOUT,FMT='(
      & I4,1X,'': RETRIEVAL AT THE EDGE OF THE SCAN           '',
-     & 4X,3X,I7)') J,NA1DQS(J)
+     & 4X,3X,I7)') J,NA1DQS(JSTA,J)
       J = 99
-      IF(NA1DQS(J).NE.0) WRITE(NULOUT,FMT='(
+      IF(NA1DQS(JSTA,J).NE.0) WRITE(NULOUT,FMT='(
      & I4,1X,'': MINIMISATION FAILED TO CONVERGE             '',
-     & 4X,3X,I7)') J,NA1DQS(J)
+     & 4X,3X,I7)') J,NA1DQS(JSTA,J)
       J = 100
-      IF(NA1DQS(J).NE.0) WRITE(NULOUT,FMT='(
+      IF(NA1DQS(JSTA,J).NE.0) WRITE(NULOUT,FMT='(
      & I4,1X,'': WINDOW CHANNEL CLOUD CHECK FAILED           '',
-     & 4X,3X,I7)') J,NA1DQS(J)
+     & 4X,3X,I7)') J,NA1DQS(JSTA,J)
       DO J = 501, 527
-        IF(NA1DQS(J).NE.0) WRITE(NULOUT,FMT='(
+        IF(NA1DQS(JSTA,J).NE.0) WRITE(NULOUT,FMT='(
      &  I4,1X,'': |OB-FG RADIANCE| >4XSQRT[KCK+E] FOR CHANNEL '',
-     &  I4,3X,I7)') J,J-500,NA1DQS(J)
+     &  I4,3X,I7)') J,J-500,NA1DQS(JSTA,J)
       ENDDO
       DO J = 601, 627
-        IF(NA1DQS(J).NE.0) WRITE(NULOUT,FMT='(
+        IF(NA1DQS(JSTA,J).NE.0) WRITE(NULOUT,FMT='(
      &  I4,1X,'': |OB-FG RADIANCE| >20K FOR CHANNEL           '',
-     &  I4,3X,I7)') J,J-600,NA1DQS(J)
+     &  I4,3X,I7)') J,J-600,NA1DQS(JSTA,J)
       ENDDO
       DO J = 701, 727
-        IF(NA1DQS(J).NE.0) WRITE(NULOUT,FMT='(
+        IF(NA1DQS(JSTA,J).NE.0) WRITE(NULOUT,FMT='(
      &  I4,1X,'': FG RADIANCE <150K OR >350K FOR CHANNEL      '',
-     &  I4,3X,I7)') J,J-700,NA1DQS(J)
+     &  I4,3X,I7)') J,J-700,NA1DQS(JSTA,J)
       ENDDO
       J = 887
-      IF(NA1DQS(J).NE.0) WRITE(NULOUT,FMT='(
+      IF(NA1DQS(JSTA,J).NE.0) WRITE(NULOUT,FMT='(
      & I4,1X,'': FG PROFILE OUTSIDE RTTOV LIMITS             '',
-     & 4X,3X,I7)') J,NA1DQS(J)
+     & 4X,3X,I7)') J,NA1DQS(JSTA,J)
       J = 888
-      IF(NA1DQS(J).NE.0) WRITE(NULOUT,FMT='(
+      IF(NA1DQS(JSTA,J).NE.0) WRITE(NULOUT,FMT='(
      & I4,1X,'': FG PROFILE UNREALISTIC T<150K OR T>350K     '',
-     & 4X,3X,I7)') J,NA1DQS(J)
+     & 4X,3X,I7)') J,NA1DQS(JSTA,J)
       DO J = 901, 927
-        IF(NA1DQS(J).NE.0) WRITE(NULOUT,FMT='(
+        IF(NA1DQS(JSTA,J).NE.0) WRITE(NULOUT,FMT='(
      &  I4,1X,'': BAD TOVS RADIANCE <150K OR >350K            '',
-     &  I4,3X,I7)') J,J-900,NA1DQS(J)
+     &  I4,3X,I7)') J,J-900,NA1DQS(JSTA,J)
       ENDDO
       J = 999
-      IF(NA1DQS(J).NE.0) WRITE(NULOUT,FMT='(
+      IF(NA1DQS(JSTA,J).NE.0) WRITE(NULOUT,FMT='(
      & I4,1X,'': BAD SCAN ANGLE OR BIAS COEFFS OR NO MSU     '',
-     & 4X,3X,I7)') J,NA1DQS(J)
+     & 4X,3X,I7)') J,NA1DQS(JSTA,J)
       J = 1000
-      IF(NA1DQS(J).NE.0) WRITE(NULOUT,FMT='(
+      IF(NA1DQS(JSTA,J).NE.0) WRITE(NULOUT,FMT='(
      & I4,1X,'': ALL RIGHT                                   '',
-     & 4X,3X,I7)') J,NA1DQS(J)
-      ISUM = 0
+     & 4X,3X,I7)') J,NA1DQS(JSTA,J)
+      ISUM(1) = 0
       DO J = 1,ND1DQS
-        ISUM = ISUM + NA1DQS(J)
+        ISUM(1) = ISUM(1) + NA1DQS(JSTA,J)
       ENDDO
-      WRITE(NULOUT,FMT='(
-     &  4X,1X,''  --------                                    '',
-     &  4X,3X,''-------'')')
-      WRITE(NULOUT,FMT='(
-     &  4X,1X,'': IN TOTAL                                    '',
-     &  4X,3X,I7)') ISUM
+      WRITE(NULOUT,FMT='(7X,''--------'',43X,''-------'')')
+      WRITE(NULOUT,FMT='(5X,'': IN TOTAL '',42X,I7)') ISUM(1)
+
+      ENDDO
+      WRITE(NULOUT,*)
+      IF(ALLOCATED (IGLO)) DEALLOCATE (IGLO)
+
 !*
 !     ------------------------------------------------------------------
 

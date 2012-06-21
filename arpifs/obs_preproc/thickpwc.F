@@ -148,8 +148,6 @@
 
 !*          2.0   PRESET
 
-      ZLLIM = 70.0
-
 !*          2.0.2 TIME DIFFERENCE OBS-AN, ZTIMDIF in minutes
 
       IOBDAT=INTREA(PREPORT(NCMDAT))
@@ -233,12 +231,7 @@
 
         ZOERR = RMDI
         IF(KVNO.EQ.NVNUMB(  4)) THEN
-          IF(ZLAT.GE.ZLLIM .AND.
-     &      (ICCDTYP.EQ.NGTHR1 .OR. ICCDTYP.EQ.NGTHR2) ) THEN
-            ZOERR=OERRDZ(ILAY,ISOBT+3)
-          ELSE
-            ZOERR=OERRDZ(ILAY,ISOBT)
-          ENDIF
+          ZOERR=OERRDZ(ILAY,ISOBT)
         ELSE
           ZOERRP=OERRPWCREL*PSPWC(ILAY)
           ZOERR=SQRT(ZOERRP*ZOERRP + ORERPWC*ORERPWC)

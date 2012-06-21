@@ -3,7 +3,8 @@
 
       USE YOMLUN   , ONLY : NULOUT   ,NTRJSH   ,NULHWF
       USE YOMCT0   , ONLY : NCONF    ,LIOGPP   ,LIOGPUA  ,LCOORD   ,
-     &            LRPOLE   ,LNHDYN   ,LOBSC1   ,LFBDAP   ,LRPLANE
+     &            LRPOLE   ,LNHDYN   ,LOBSC1   ,LFBDAP   ,LRPLANE  ,
+     &            LCANARI
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDLON    ,NFLEV    ,
@@ -21,7 +22,7 @@
      &            SPSVD    ,SPSV     ,SPSP     ,SP5SP    ,SPOR
       USE YOMDYN   , ONLY : SIDELP   ,SITLAF   ,SIDPHI   ,NLOSP    ,
      &            TSTEP
-      USE YOMPHY   , ONLY : LMPHYS
+      USE YOMPHY   , ONLY : LMPHYS   ,LSOLV
       USE YOEPHY   , ONLY : LEPHYS
       USE YOMOP    , ONLY : CFNSH    ,CNMCA    ,CFNRF    ,CFNAN    ,
      &            CFNGR    ,CFNHWF   ,CFNDEP   ,LINC     ,NLPATH
@@ -95,6 +96,7 @@
 !       Modified  96-01-08  M.F. MPP group Distribu. env.
 !       Modified  97-08     T. Bergot : clean gradient processing
 !       Modified  98-02     T. Bergot : SV processing
+!       Modified  98-04-06  R. El Khatib No packing for surface geopotential
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -470,8 +472,15 @@
           ZFPDAT(JSP)=SPOR(NSPINDX(JSP))
         ENDDO
 
-        CALL FAIENC(IREP,NTRJSH,'SPECSURF',1,
-     &              'GEOPOTENTIEL',ZFPDAT,.TRUE.)
+        CALL FAVEUR(IREP,NTRJSH,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,
+     &   IDMOPL)
+        INGRIG=0
+        CALL FAGOTE(IREP,NTRJSH,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,
+     &   IDMOPL)
+        CALL FAIENC(IREP,NTRJSH,'SPECSURF',1,'GEOPOTENTIEL',ZFPDAT,
+     &   .TRUE.)
+        CALL FAGOTE (IREP,NTRJSH,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,
+     &   IDMOPL)
 
 !*       2.7   CODE AND WRITE OUT SCALAR VARIABLES.
 
@@ -617,7 +626,13 @@
           ENDDO
           IFIELD=IFIELD+NVXP2
 
-          DO JC=1,NVCAN
+          IF (LCANARI.AND.LSOLV) THEN
+            IFISBA=5
+          ELSE
+            IFISBA=0
+          ENDIF
+          IFCAN=NVCAN-IFISBA
+          DO JC=1,IFCAN
             IFIELD=IFIELD+1
             IF(IFIELD.GE.IBF.AND.IFIELD.LE.IEF) THEN
               IFIELM=IFIELD-IBF+1
@@ -645,6 +660,7 @@
               ENDIF
             ENDIF
           ENDDO
+          IFIELD=IFIELD+IFISBA
 
 !*       4.4   WRITE CLIMATOLOGICAL FIELDS
 

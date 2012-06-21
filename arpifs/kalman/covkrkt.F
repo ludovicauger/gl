@@ -31,6 +31,7 @@
 !     ----------
 !        COVOITR to transpose a matrix on disk
 !        COVOICV to convert a gridpoint vector into cont.var.space
+!        USER_CLOCK
 
 !     Reference.
 !     ----------
@@ -43,13 +44,19 @@
 !     Modifications.
 !     --------------
 !        Original : 92-03-05 Francois Bouttier
+!        Modified : 97-10-03 D Dent (replace SECOND with USER_CLOCK)
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDLON
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR2  ,NULUSR5
-      USE YOMCVA   , ONLY : NVADIM   ,NOBPAC   ,VAZX
+      USE YOMCVA   , ONLY : NVADIM   ,NOBPAC   ,VBZX
 
       IMPLICIT LOGICAL(L)
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
       INTEGER ILINKSR(NOBPAC),IKSR(NDLON*NDGL,NOBPAC)
       INTEGER IOBTODO(NDLON*NDGL)
       REAL ZOI(NDLON*NDGL)
@@ -61,7 +68,7 @@
 !        --------------------
 
       WRITE(NULOUT,*) '  Reading KSR coeffs'
-      ZTIM1=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM1)
       OPEN(NULUSR2,FILE='LINKSR',FORM='UNFORMATTED')
       DO JLIN=1,NDLON*NDGL
         IF(LDBUG.AND.(MOD(JLIN,20).EQ.0))WRITE(NULOUT,*)'  lin ',JLIN
@@ -74,14 +81,14 @@
         ENDDO
       ENDDO
       CLOSE(NULUSR2)
-      ZTIM2=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM2)
       IF(LDBUG)WRITE(NULOUT,*) '     time=',ZTIM2-ZTIM1
 
 !*    2. Compute and convert lines of KRKt
 !        ---------------------------------
 
       WRITE(NULOUT,*) '  Sparse product KRKt'
-      ZTIM1=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM1)
       OPEN(NULUSR5,FILE='LINKRK',FORM='UNFORMATTED')
 
 !         2.1 Loop on KRKt lines
@@ -110,24 +117,24 @@
 
 !          2.4 Write line in control var space & loop
 
-        CALL COVOICV(ZOI,VAZX,.TRUE.)
-        WRITE(NULUSR5) VAZX
+        CALL COVOICV(ZOI,VBZX,.TRUE.)
+        WRITE(NULUSR5) VBZX
       ENDDO
       CLOSE(NULUSR5)
-      ZTIM2=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM2)
       IF(LDBUG)WRITE(NULOUT,*) '     time=',ZTIM2-ZTIM1
 
 !*    3. Transpose KRKt (cont.var x analysis spaces)
 !        -------------------------------------------
 
       WRITE(NULOUT,*) '  transposition of KRKt'
-      ZTIM1=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM1)
       OPEN(NULUSR2,FILE='LINKRK',FORM='UNFORMATTED')
       OPEN(NULUSR5,FILE='COLKRKOI',FORM='UNFORMATTED')
       CALL COVOITR(NULUSR2,NULUSR5,NDLON*NDGL,NVADIM,40)
       CLOSE(NULUSR2)
       CLOSE(NULUSR5)
-      ZTIM2=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM2)
       IF(LDBUG)WRITE(NULOUT,*) '     time=',ZTIM2-ZTIM1
 
 !*    4. Convert KRKt in (cont.var x cont.var) space
@@ -136,19 +143,19 @@
 !     In fact we get the transpose of the result
 !     but since it is symmetric...
       WRITE(NULOUT,*) '  Spectral tranform of KRKt'
-      ZTIM1=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM1)
       OPEN(NULUSR2,FILE='COLKRKOI',FORM='UNFORMATTED')
       OPEN(NULUSR5,FILE='LINKRK',FORM='UNFORMATTED')
       DO JLIN=1,NVADIM
         IF(LDBUG.AND.(MOD(JLIN,20).EQ.0))WRITE(NULOUT,*)'  lin ',JLIN
         CALL FLUSH(NULOUT)
         READ(NULUSR2) ZOI
-        CALL COVOICV(ZOI,VAZX,.TRUE.)
-        WRITE(NULUSR5) VAZX
+        CALL COVOICV(ZOI,VBZX,.TRUE.)
+        WRITE(NULUSR5) VBZX
       ENDDO
       CLOSE(NULUSR2)
       CLOSE(NULUSR5)
-      ZTIM2=SECOND()
+      CALL USER_CLOCK(PTOTAL_CP=ZTIM2)
       IF(LDBUG)WRITE(NULOUT,*) '     time=',ZTIM2-ZTIM1
 
       RETURN

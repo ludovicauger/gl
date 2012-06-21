@@ -172,18 +172,18 @@
 !          -------------
 !             92-09-21 : Update to Cy44      J.-J. MORCRETTE
 !             96-09-20 : Modified to work with diagnostic
-!                                            cloud scheme D.GREGORY
+!                        cloud scheme D.GREGORY
 
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : R        ,RV       ,RCPV     ,RETV     ,
-     &            RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,
-     &            RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,
-     &            RGAMS    ,RALPD    ,RBETD    ,RGAMD
+      USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,
+     &            RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,
+     &            RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,
+     &            RALPD    ,RBETD    ,RGAMD
       USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
      &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
       USE YOEPHY   , ONLY : LEPCLD
       USE YOEPHLI  , ONLY : LPHYLIN
 
@@ -315,8 +315,9 @@
         ENDDO
       ENDDO
 
+      IFLAG=1
       CALL SATUR (KIDIA , KFDIA , KLON  , KTDIA , KLEV,
-     &            PAP5  , ZTP15 , ZQSAT5  )
+     &            PAP5  , ZTP15 , ZQSAT5, IFLAG  )  
 
       DO JL=KIDIA,KFDIA
         ZRAIN5(JL)=0.

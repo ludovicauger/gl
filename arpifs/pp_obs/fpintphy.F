@@ -1,5 +1,5 @@
       SUBROUTINE FPINTPHY(KORR2,KPHY,KAFPB,KST,KEND,PRPHY,PWSTD,PWLSM,
-     &                 PBUF,KL0,KITM,KFPPHYB,
+     &                 PBUF,KL0,KFPPHYB,
      &                 KFPROMA,KFLDFPB,KFPB1,PFTS,PFHS,PFDOU,PFDOV,
      &                 PFDOG,PFISI,PFISO,PDTSGDZ,PLSMO,
      &                 PCSTO,PCSWO,PSDO,PDSTO,PDSWO,
@@ -21,7 +21,9 @@
      &            CNXLSP   ,CNXCP    ,CNXLSS   ,CNXCSF   ,CNXSSR   ,
      &            CNXTSR   ,CNBSR    ,CNIVEG   ,CNRSMIN  ,CNARG    ,
      &            CNSAB    ,CND2     ,CNLAI    ,CNHV     ,CNZ0H    ,
-     &            CNIC     ,CNBAAL   ,CNALSN   ,CNSNDE   ,CNFDSW 
+     &            CNIC     ,CNBAAL   ,CNALSN   ,CNSNDE   ,CNFDSW   , 
+     &            CNX10U   ,CNX10V   ,CNX2SH   ,CNCUSS   ,CNCVSS   ,
+     &            CNCUGW   ,CNCVGW   ,CNCHAR
       USE YOMFPC   , ONLY : NFPCLI   ,WSXO     ,WDXO
       USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB
       USE PTRFP4   , ONLY : NFLDFPP
@@ -58,7 +60,7 @@
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!        Variables KORR2,KPHY,KITM,KFPPHYB,KFLDFPB,KFPB1,PDTSGDZ are DM-global.
+!        Variables KORR2,KPHY,KFPPHYB,KFLDFPB,KFPB1,PDTSGDZ are DM-global.
 !        Variables KAFPB,KST,KEND,PRPHY,PWSTD,PWLSM,PBUF,KL0,
 !                  KFPROMA,PFTS,PFHS,PFDOU,PFDOV,PFDOG,PFISI,PFISO,PLSMO,
 !                  PCSTO,PCSWO,PSDO,PDSTO,PDSWO,PALBO,PEMIO,PDEVO,PVEGO,
@@ -76,7 +78,6 @@
 !         PBUF   : buffer which contain the fields to interpolate
 !         KL0    : index of the four western point (numbered 13, 7, 9, 15)
 !                  of the 16 points interpolation grid.
-!         KITM   : =1 in interpolation with land-sea mask ; =0 otherwise
 !         KFPPHYB: max. number of fields for physics
 !         KFPROMA: length of the output subrow
 !         KFLDFPB: number of fields in buffer
@@ -164,7 +165,6 @@
       REAL,INTENT(IN) :: PDTSGDZ
       INTEGER,INTENT(IN) :: KFPPHYB,KFPROMA,KFLDFPB,KFPB1
       REAL,INTENT(IN) :: PWSTD(KFPROMA,12), PWLSM(KFPROMA,12)
-      INTEGER,INTENT(IN) :: KITM(KFPPHYB)
       REAL,INTENT(IN) :: PBUF(KAFPB*KFLDFPB*KFPB1)
       INTEGER,INTENT(IN) :: KL0(KFPROMA,0:3)
       REAL,INTENT(IN) :: PFTS(KFPROMA), PFHS(KFPROMA), PROT(KFPROMA)
@@ -336,6 +336,17 @@
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,1,KORR2,ZNULL,ZNULL,PLSMO,
      &         ZMIN,ZMAX,ZSCAL,ZDUM)
+            ENDIF
+          ELSEIF (CLP.EQ.CNCHAR) THEN
+!             ECMWF extra fields
+            IF (NFPCLI.LE.1) THEN
+	      ZMIN(KST:KEND)=0.005
+              ZWSCAL(KST:KEND)=0.018
+!                Interpolate Charnock parameter
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
+     &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &         KFPB1,.FALSE.,3,KORR2,ZNULL,ZNULL,PLSMO,
+     &         ZMIN,ZDUM,ZWSCAL,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNDSW) THEN
             ZMIN(KST:KEND)=0.
@@ -807,17 +818,10 @@
      &         ZDUM,ZDUM,ZDUM,ZDUM)
             ENDIF              
           ELSE
-            IF (KITM(JFLD).EQ.0) THEN
-              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
-     &         PWSTD,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,
-     &         ZDUM,ZDUM,ZDUM,ZDUM)
-            ELSE
-              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
-     &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,
-     &         ZDUM,ZDUM,ZDUM,ZDUM)
-            ENDIF
+            CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
+     &       PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &       KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,
+     &       ZDUM,ZDUM,ZDUM,ZDUM)
           ENDIF
 
         ELSEIF (NCFUFPB.GT.0.AND.
@@ -838,18 +842,17 @@
      &       PWSTD,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &       KFPB1,.FALSE.,4,KORR2,ZNULL,ZNULL,ZNULL,
      &       ZMIN,ZDUM,ZDUM,ZDUM)
+          ELSEIF(CLP.EQ.CNCUSS.OR.CLP.EQ.CNCVSS.OR.
+     &     CLP.EQ.CNCUGW.OR.CLP.EQ.CNCVGW) THEN
+            CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
+     &       PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &       KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,
+     &       ZDUM,ZDUM,ZDUM,ZDUM)
           ELSE
-            IF (KITM(JFLD).EQ.0) THEN
-              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
-     &         PWSTD,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,
-     &         ZDUM,ZDUM,ZDUM,ZDUM)
-            ELSE
-              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
-     &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,
-     &         ZDUM,ZDUM,ZDUM,ZDUM)
-            ENDIF
+            CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
+     &       PWSTD,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &       KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,
+     &       ZDUM,ZDUM,ZDUM,ZDUM)
           ENDIF
 
         ELSEIF (NXFUFPB.GT.0.AND.JFLD.GT.NPHYFPB+NCFUFPB) THEN
@@ -901,18 +904,17 @@
      &       PWSTD,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &       KFPB1,.FALSE.,4,KORR2,ZNULL,ZNULL,ZNULL,
      &       ZMIN,ZDUM,ZDUM,ZDUM)
-          ELSE
-            IF (KITM(JFLD).EQ.0) THEN
-              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
-     &         PWSTD,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,
-     &         ZDUM,ZDUM,ZDUM,ZDUM)
-            ELSE
-              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
-     &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,
-     &         ZDUM,ZDUM,ZDUM,ZDUM)
-            ENDIF
+          ELSEIF(CLP.EQ.CNX10U.OR.CLP.EQ.CNX10V.OR.
+     &     CLP.EQ.CNX2SH) THEN
+            CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
+     &       PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &       KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,
+     &       ZDUM,ZDUM,ZDUM,ZDUM)
+          ELSE 
+            CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
+     &       PWSTD,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &       KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,
+     &       ZDUM,ZDUM,ZDUM,ZDUM)
           ENDIF
 
         ENDIF

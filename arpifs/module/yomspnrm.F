@@ -1,6 +1,7 @@
       MODULE YOMSPNRM
 
       IMPLICIT NONE
+      SAVE
 
       REAL AVNRMSP 
       REAL AVNRMVOR 

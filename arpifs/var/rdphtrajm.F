@@ -76,7 +76,6 @@
 
 !*       1.1       CALCULATE LENGTHS
 
-      ILEN   = NPROMA*KFIELDS
       IWORDS = KEND-KSTA+1
 
 !*       1.2       WRITE OUT BUFFER
@@ -88,8 +87,23 @@
         CALL MIOREAD(NIOGP95,IREC,ILENR,IZGP95,'WAIT')
         ISTA=1
       ELSE
-        ISTAGPB = NSTAGT95B(KPCT)+1+(KJUMP-1)*KFIELDS
         ILENB   = NLENGT95B
+        IJUMP=KJUMP-1
+        IF (NPCKFT95.EQ.1) THEN
+          ISTAGPB = NSTAGT95B(KPCT)+1+IJUMP*KFIELDS
+        ELSE
+
+!  It is assumed that TRAJPHYS data always is read/written in
+!  NPROMA chunks (except for the last potentially smaller chunk).
+!  Restrictions are necessary because reading/writing of packed
+!  data has to start on a word boundary.
+
+          IBLOCKS=IJUMP/NPROMA
+          IF (IBLOCKS*NPROMA.NE.IJUMP)
+     &     CALL ABOR1('RDPHTRAJM: INCONSISTENT READING OF PACKED DATA')
+          IPCKUNIT = (NPROMA+NPCKFT95-1)/NPCKFT95
+          ISTAGPB = NSTAGT95B(KPCT)+1+IPCKUNIT*IBLOCKS*KFIELDS
+        ENDIF
       ENDIF
 
 !        1.3      UPPER AIR 3D FIELDS

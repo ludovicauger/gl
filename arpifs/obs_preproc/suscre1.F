@@ -39,14 +39,17 @@
 !     --------------
 !        Original : 95-03-15
 !        Modified : 
+!     Per Unden      971030 : Add 925 standard level
 !     ------------------------------------------------------------------
 
 
       USE YOMSCREE , ONLY : NIDAIR   ,NGLSYN   ,NGLSHI   ,NGLAIR   ,
-     &            NGLDRI   ,NGLTOV   ,NGLSSM   ,NCDYTL   ,NCDSTL   ,
-     &            NCDATL   ,NCDDTL   ,NCDTTL   ,NCDITL   ,NAMBPL   ,
-     &            NRDBRR   ,NRDBRD   ,NREVTOT  ,NDEVTOT  ,NDOBVA   ,
-     &            NDEPEX   ,NDEPNE   ,CAMBPL
+     &            NGLDRI   ,NGLTOV   ,NGLSSM   ,NGLSAT   ,NCDYTL   ,
+     &            NCDSTL   ,NCDATL   ,NCDDTL   ,NCDTTL   ,NCDITL   ,
+     &            NCDWTL   ,
+     &            NRDBRR   ,
+     &            NRDBRD   ,NREVTOT  ,NDEVTOT  ,NDOBVA   ,NDEPEX   ,
+     &            NDEPNE
       USE YOMLEVSE , ONLY : NLLNVA   ,NLLNDA   ,N2MUPNT  ,N2MVPNT  ,
      &            N2MTPNT  ,N2MRPNT  ,NUPNT    ,NVPNT    ,NZPNT    ,
      &            NTPNT    ,NRPNT    ,RSTDPL
@@ -62,10 +65,6 @@
 
       NLLNVA  =   9
       NLLNDA  = 200
-
-!           1.3   LIST OF AMBIGUOUS MOVING PLATFORMS
-
-      NAMBPL = 8
 
 !     ------------------------------------------------------------------
 
@@ -95,7 +94,8 @@
       RSTDPL (12) =  50000.
       RSTDPL (13) =  70000.
       RSTDPL (14) =  85000.
-      RSTDPL (15) = 100000.
+      RSTDPL (15) =  92500.
+      RSTDPL (16) = 100000.
 
 !           3.2   LEVEL SELECTION
 
@@ -113,17 +113,6 @@
 
 !*       4.    INITIALIZE CHARACTER CONSTANTS
 !              ------------------------------
-
-!           4.1   LIST OF AMBIGUOUS MOVING PLATFORMS
-
-      CAMBPL(1) = '  5RSHIP'
-      CAMBPL(2) = '  5RBOUY'
-      CAMBPL(3) = '  5RPLAT'
-      CAMBPL(4) = '   5RXXX'
-      CAMBPL(5) = '  5RXXXX'
-      CAMBPL(6) = '   5R///'
-      CAMBPL(7) = '  5R////'
-      CAMBPL(8) = '  5RRIGG'
 
 !     ------------------------------------------------------------------
 
@@ -147,6 +136,7 @@
       NGLDRI = 0
       NGLTOV = 0
       NGLSSM = 0
+      NGLSAT = 0
 
 !*          6.3   NUMBER OF ITEMS PER REPORT IN TIME-LOCATION ARRAYS
 
@@ -170,9 +160,13 @@
 
       NCDTTL = 13
 
-!*          6.7   NUMBER OF ITEMS PER REPORT IN SSMI TIME-LOCATION ARRAY
+!*             6.3.6   SSMI REPORTS
 
       NCDITL = 13
+
+!*             6.3.7   SATOB REPORTS
+
+      NCDWTL = 13
 
 !*          6.4   RDB-FLAGGED REPORTS/DATUMS
 

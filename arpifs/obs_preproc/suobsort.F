@@ -39,10 +39,10 @@
 !     --------------
 !        Original : 96-05-15
 !        Modified : 
+!     Erik Andersson - 971007 - To be called from 4D-Var with time corr.
 !     ------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXVAR
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,LMESSP   ,
      &            LSCREEN  ,LCANARI
@@ -77,28 +77,26 @@
       LL_OPEN_LOGFILE = .FALSE.
       LL_USE_LIB_OPTION = .TRUE.
       LL_PARALLEL_PROC = .FALSE.
-      IOUT = 6
+      IOUT = NULOUT
 
-!           1.2   SETUP IN SCREENING MODE
+!           1.2   SETUP OBSORT
 
-      IF(LSCREEN.OR.LCANARI) THEN
-        IRET = 0
-        CALL SETUP_OBSORT(
-     &    LL_OPEN_LOGFILE, LL_USE_LIB_OPTION, LL_PARALLEL_PROC,
-     &    IOUT, CLOUT,
-     &    IPROCA, IPROCB,
-     &    IMYPROC, IPROC, ICOMMUNICATOR,
-     &    IRET)
+      IRET = 0
+      CALL SETUP_OBSORT(
+     &     LL_OPEN_LOGFILE, LL_USE_LIB_OPTION, LL_PARALLEL_PROC,
+     &     IOUT, CLOUT,
+     &     IPROCA, IPROCB,
+     &     IMYPROC, IPROC, ICOMMUNICATOR,
+     &     IRET)
 
 !           1.2.1 TEST RETURN CODE
 
-        IF(IRET .NE. 0) THEN
-          WRITE(NULERR,'('' CANNOT SETUP OBS_SORT '')')
-          CALL ABOR1('SUOBSORT: CANNOT SETUP OBS_SORT')
-        ENDIF
+      IF(IRET .NE. 0) THEN
+         WRITE(NULERR,'('' CANNOT SETUP OBS_SORT '')')
+         CALL ABOR1('SUOBSORT: CANNOT SETUP OBS_SORT')
+      ENDIF
 
-!           1.3   SET UP WEIGHT FUNCTIONS
-
+      IF(LSCREEN.OR.LCANARI) THEN
         CALL WTFUNC_OBSORT(NULOUT,'NAMOBSORT_2',IRET)
 
 !           1.3.1 TEST RETURN CODE
@@ -110,7 +108,7 @@
 
 !           1.4   SET OBS.SORT PARAMETERS
 
-      IBYTES = 2000000
+      IBYTES = 4 * 1024 * 1024
       ILAG = MAX(NLAGA,NLAGB)
       CALL SETPARAM_OBSORT(NULOUT,'SORT_DATA',.TRUE.,IRET1)
       CALL SETPARAM_OBSORT(NULOUT,'LBARRIER',.TRUE.,IRET2)
@@ -121,13 +119,9 @@
 
       IF(IRET1.NE.0 .OR. IRET2.NE.0 .OR.
      &   IRET3.NE.0 .OR. IRET4.NE.0) THEN
-        WRITE(NULOUT,'('' CANNOT SETUP OBS_SORT PARAMETERS '')')
+        WRITE(NULERR,'(A,4I4)')'Returns:',IRET1,IRET2,IRET3,IRET4
         CALL ABOR1('SUOBSORT: CANNOT SETUP OBS_SORT PARAMETERS')
       ENDIF
-
-!          1.6  RESET NMVAR (TEMPORARY DIRTY FIX)
-
-      NMXVAR = 23
 
 !     ------------------------------------------------------------------
 

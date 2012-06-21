@@ -5,6 +5,7 @@
       USE QAPREX
 
       IMPLICIT NONE
+      SAVE
 
 !****-------------------------------------------------------------------
 !**** CD QADOCK : DONNEES POUR LA RECHERCHE DES OBSERVATIONS

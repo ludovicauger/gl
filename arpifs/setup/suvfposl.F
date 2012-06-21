@@ -6,7 +6,8 @@
      &                    KDYNFPB,KFLDFPD,KBITFPD,KDOMFPD,KINDFPD,PLEVD,
      &                    KGT0FPB,KAUXFPB,KGT03FP,KAUX3FP,
      &                    KSPAFP,KSPDFP,KFLDAFP,KFLDDFP,PLEVAFP,
-     &                    PLEVDFP,KFLDFPX,PLEVFPX,KBITFPX)
+     &                    PLEVDFP,KFLDFPX,PLEVFPX,KBITFPX,KCSPAFP,
+     &                    KCSPDFP,KCSPAFPL,KCSPDFPL)
 
 #ifdef DOC
 
@@ -45,6 +46,8 @@
 !     KFLDFPX : field pointers in GAUXBUF
 !     PLEVFPX : level values in GAUXBUF
 !     KBITFPX : number of bit when writing out GAUXBUF
+!     KCSPAFP : number of bit when writing out SPAFP
+!     KCSPDFP : number of bit when writing out SPDFP
 !         OUTPUT:
 !     KDYNFPL: lagged number of fields
 !     KFLDFPL: lagged field pointer
@@ -64,7 +67,9 @@
 !     PLEVDFPL : lagged level values in SPDFP
 !     KFLDFPXL : lagged field pointers in GAUXBUF
 !     PLEVFPXL : lagged level values in GAUXBUF
-!     KBITFPXL : number of bit when writing out GAUXBUF
+!     KBITFPXL : lagged number of bit when writing out GAUXBUF
+!     KCSPAFPL : lagged number of bit when writing out SPAFP
+!     KCSPDFPL : lagged number of bit when writing out SPDFP
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -88,6 +93,7 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 94-04-08
+!    R. El Khatib : 98-04-06  Tunable spectral packing
 !     ------------------------------------------------------------------
 #endif
 
@@ -100,8 +106,10 @@
       REAL PLEVL(KFIELDS),PLEVD(KFIELDS)
 
       INTEGER KFLDAFP(KFPSPA), KFLDDFP(KFPSPD), KFLDFPX(KFPAUXB)
+      INTEGER KCSPAFP(KFPSPA), KCSPDFP(KFPSPD)
       REAL    PLEVAFP(KFPSPA), PLEVDFP(KFPSPD), PLEVFPX(KFPAUXB)
       INTEGER KFLDAFPL(KFPSPA), KFLDDFPL(KFPSPD), KFLDFPXL(KFPAUXB)
+      INTEGER KCSPAFPL(KFPSPA), KCSPDFPL(KFPSPD)
       REAL    PLEVAFPL(KFPSPA), PLEVDFPL(KFPSPD), PLEVFPXL(KFPAUXB)
       INTEGER KBITFPX(KFPAUXB), KBITFPXL(KFPAUXB)
 
@@ -133,12 +141,14 @@
       DO JFLD=1,KSPAFPL
         KFLDAFPL(JFLD)=KFLDAFP(JFLD)
         PLEVAFPL(JFLD)=PLEVAFP(JFLD)
+        KCSPAFPL(JFLD)=KCSPAFP(JFLD)
       ENDDO
 
       KSPDFPL=KSPDFP
       DO JFLD=1,KSPDFPL
         KFLDDFPL(JFLD)=KFLDDFP(JFLD)
         PLEVDFPL(JFLD)=PLEVDFP(JFLD)
+        KCSPDFPL(JFLD)=KCSPDFP(JFLD)
       ENDDO
 
 

@@ -89,11 +89,12 @@
 !        Modified : 97-06-09 R. El Khatib (update file only if new one)
 !        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
 !        Modified by K. YESSAD (OCT 1997): residual bugs corrections in DM code.
+!        Modified : 98-04-06 R. El Khatib (do not pack on more than 31 bits)
 !     ------------------------------------------------------------------
 #endif
 
       IMPLICIT LOGICAL(L)
-
+      PARAMETER(JPMAXBIT=31)
 
 !     DUMMY:
       CHARACTER,INTENT(IN) :: CDCONF*1
@@ -515,6 +516,11 @@
             IFIELM=JFLD-IBF+1
             IFLD=NFLDFPL(JFLD)
             INBIT=NBITFPL(JFLD)
+            IF (INBIT.GT.JPMAXBIT) THEN
+              IFPCOD=0
+            ELSE
+              IFPCOD=IFPGRIB
+            ENDIF
             LLUPPER=
      &       ( (JFLD.LE.ISPA3+NSPDFPL).OR.
      &       (JFLD.GT.ISPA3+NSPDFPL+ISPA2.AND.
@@ -537,7 +543,10 @@
             DO JD=1,NDOMFPL(JFLD)
               ID=NINDFPL(JD,JFLD)
               IP=IPTR(NINDFPL(JD,JFLD))
-              CALL FAGOTE(IREP,IULFP(ID),IFPGRIB,INBIT,INBCSP(ID),
+              IF (IFPCOD.EQ.0) THEN
+                INBIT=INBPDG(JD) ! prevent abort in FAGOTE
+              ENDIF
+              CALL FAGOTE(IREP,IULFP(ID),IFPCOD,INBIT,INBCSP(ID),
      &         ISTRON(ID),IPUILA(ID),IDMOPL(ID))
               IF (LLUPPER) THEN
                 CALL FAIENC(IREP,IULFP(ID),CLP,ILEV,CNAM3DS(IFLD),
@@ -560,12 +569,20 @@
             IFIELM=JFLD-IBF+1
             IFLD=NFLDFPP(JFLD)
             INBIT=NBITFPP(JFLD)
+            IF (INBIT.GT.JPMAXBIT) THEN
+              IFPCOD=0
+            ELSE
+              IFPCOD=IFPGRIB
+            ENDIF
 
             DO JD=1,NDOMFPP(JFLD)
 
               ID=NINDFPP(JD,JFLD)
               IP=IPTR(NINDFPP(JD,JFLD))
-              CALL FAGOTE(IREP,IULFP(ID),IFPGRIB,INBIT,INBCSP(ID),
+              IF (IFPCOD.EQ.0) THEN
+                INBIT=INBPDG(JD) ! prevent abort in FAGOTE
+              ENDIF
+              CALL FAGOTE(IREP,IULFP(ID),IFPCOD,INBIT,INBCSP(ID),
      &         ISTRON(ID),IPUILA(ID),IDMOPL(ID))
               LLPAR=NPHYFPB.GT.0.AND.JFLD.GT.0.AND.JFLD.LE.NPHYFPB
               LLCFU=NCFUFPB.GT.0.AND.

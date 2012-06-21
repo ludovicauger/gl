@@ -1,11 +1,9 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
-      SUBROUTINE SWU   ( KIDIA , KFDIA, KLON, KLEV, KAER
-     &  , PSCT , PCARDI, PCLDSW, POZ  , PPMB , PPSOL, PRMU0
-     &  , PTAVE, PWV
-     &  , PAKI , PCLD  , PCLEAR, PDSIG, PFACT, PRMU , PSEC 
-     &  , PUD  )
+!OPTIONS XOPT(HSFUN)
+      SUBROUTINE SWU   
+     &  ( KIDIA, KFDIA , KLON  , KLEV
+     &  , PSCT , PCARDI, PCLDSW, PPMB , PPSOL, PRMU0, PTAVE, PWV
+     &  , PAKI , PCLD  , PCLEAR, PDSIG, PFACT, PRMU , PSEC , PUD
+     &  )
 
 !**** *SWU* - SHORTWAVE RADIATION, ABSORBER AMOUNTS
 
@@ -53,7 +51,7 @@
 
 
       USE YOECLD   , ONLY : REPSEC
-      USE YOERAD   , ONLY : NOVLP
+      USE YOERAD   , ONLY : NOVLP    ,NSW
       USE YOERDU   , ONLY : REPSCQ
       USE YOESW    , ONLY : RPDH1    ,RPDU1    ,RPNH     ,RPNU     ,
      &            RTDH2O   ,RTDUMG   ,RTH2O    ,RTUMG
@@ -65,14 +63,13 @@
 !*       0.1   ARGUMENTS
 !              ---------
 
-      REAL PCLDSW(KLON,KLEV)
-     &  ,  POZ(KLON,KLEV),PPMB(KLON,KLEV+1),PPSOL(KLON)
-     &  ,  PRMU0(KLON),PTAVE(KLON,KLEV),PWV(KLON,KLEV)
+      REAL PCLDSW(KLON,KLEV), PPMB(KLON,KLEV+1), PPSOL(KLON)
+     &  ,  PRMU0(KLON)      , PTAVE(KLON,KLEV) , PWV(KLON,KLEV)
 
-      REAL PAKI(KLON,2)
-     &  ,  PCLD(KLON,KLEV), PCLEAR(KLON)
-     &  ,  PDSIG(KLON,KLEV),PFACT(KLON),PRMU(KLON)
-     &  ,  PSEC(KLON), PUD(KLON,5,KLEV+1)
+      REAL PAKI(KLON,2,NSW)
+     &  ,  PCLD(KLON,KLEV)  , PCLEAR(KLON)
+     &  ,  PDSIG(KLON,KLEV) , PFACT(KLON)      , PRMU(KLON)
+     &  ,  PSEC(KLON)       , PUD(KLON,5,KLEV+1)
 
 !     ------------------------------------------------------------------
 
@@ -82,7 +79,7 @@
       INTEGER IIND(2)
       REAL ZC1J(KLON,KLEV+1),ZCLEAR(KLON),ZCLOUD(KLON)
      &  ,  ZN175(KLON), ZN190(KLON), ZO175(KLON)
-     &  ,  ZO190(KLON), ZP75(KLON) , ZP90(KLON), ZSIGN(KLON)
+     &  ,  ZO190(KLON), ZSIGN(KLON)
      &  ,  ZR(KLON,2) , ZSIGO(KLON), ZUD(KLON,2)
 
 !     ------------------------------------------------------------------
@@ -106,7 +103,9 @@
         PUD(JL,4,KLEV+1)=0.
         PUD(JL,5,KLEV+1)=0.
         PFACT(JL)= PRMU0(JL) * PSCT
-        PRMU(JL)=SQRT(1224.* PRMU0(JL) * PRMU0(JL) + 1.) / 35.
+!- already accounted for in RADINT      
+!      PRMU(JL)=SQRT(1224.* PRMU0(JL) * PRMU0(JL) + 1.) / 35.
+        PRMU(JL)=PRMU0(JL)
         PSEC(JL)=1./PRMU(JL)
         ZC1J(JL,KLEV+1)=0.
       ENDDO
@@ -190,13 +189,16 @@
         ENDDO
       ENDDO
 
-      CALL SWTT1 ( KIDIA,KFDIA,KLON, 2, 2, IIND
-     &           , ZUD
-     &           , ZR                            )
+      DO JNU= 2,NSW
 
-      DO JA = 1,2
-        DO JL = KIDIA,KFDIA
-          PAKI(JL,JA) = -LOG( ZR(JL,JA) ) / ZUD(JL,JA)
+        CALL SWTT1 ( KIDIA,KFDIA,KLON, JNU, 2, IIND
+     &   , ZUD
+     &   , ZR                            )
+
+        DO JA = 1,2
+          DO JL = KIDIA,KFDIA
+            PAKI(JL,JA,JNU) = -LOG( ZR(JL,JA) ) / ZUD(JL,JA)
+          ENDDO
         ENDDO
       ENDDO
 

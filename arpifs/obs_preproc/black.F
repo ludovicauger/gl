@@ -40,6 +40,7 @@
 !     96/10/15  H. Jarvinen: Introduce tovs into data selection
 !     97/02/15  H. Jarvinen: Introduce satob data proecessing technique
 !     97/06/16  S. Saarinen: Runtime M.D.I. testing under a flag
+!     97/12/19  M. Rohn    : Introduce 3 QI's for SATOB AMV 
 !     ------------------------------------------------------------------
 
 
@@ -50,15 +51,15 @@
      &            NCMOTP   ,NCMOCH   ,NCMDAT   ,NCMETM   ,NCMNLV   ,
      &            NCMSID   ,NCMLAT   ,NCMLON   ,NCMALT   ,NCMMOR   ,
      &            NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC  ,NCMSBCMM ,
-     &            NCMDPT   ,NCMSLC
+     &            NCMDPT   ,NCMSBQI1 ,NCMSBQI2 ,NCMSBQI3 ,NCMSLC
       USE YOMCMBDY , ONLY : NCMFBL   ,NCMVNM   ,NCMVCO   ,NCMESQN  ,
      &            NCMPPP   ,NCMPRL   ,NCMVAR   ,NCMOMF   ,NCMFOE   ,
      &            NCMFGE   ,NCMRBLN  ,NCMSYPC
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCST   , ONLY : RG
       USE YOMOBSET , ONLY : MLNSET   ,MABNOB
-      USE YOMCOCTP , ONLY : NSYNOP   ,NSATOB   ,NTEMP    ,NPILOT   ,
-     &            NSATEM   ,NSCATT
+      USE YOMCOCTP , ONLY : NSYNOP   ,NSATOB   ,NSTB87   ,NTEMP    ,
+     &            NPILOT   ,NSATEM   ,NSCATT
       USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RDEGREES
       USE YOMALIM  , ONLY : NFLLIM
       USE YOMCTOBS , ONLY : ECLSMA
@@ -205,21 +206,46 @@
         ENDIF
         ZDATA(11) = IRETRT
 
-!           3.12  MODEL OROGRAPHY
+        IF(IOBTYP.EQ.NSATOB .AND.
+     &     ICDTYP.EQ.NSTB87       ) THEN
+
+!           3.12  SATOB AMV QUALITY INDICATOR 1
+
+          IQI1 = INTREA(ROBSAR(ICURPO+NCMFHL+NCMSBQI1))
+
+!           3.13  SATOB AMV QUALITY INDICATOR 2
+
+          IQI2 = INTREA(ROBSAR(ICURPO+NCMFHL+NCMSBQI2))
+
+!           3.14  SATOB AMV QUALITY INDICATOR 3
+
+          IQI3 = INTREA(ROBSAR(ICURPO+NCMFHL+NCMSBQI3))
+
+        ELSE
+          IQI1 = NMDI
+          IQI2 = NMDI
+          IQI3 = NMDI
+        ENDIF
+
+        ZDATA(12) = IQI1
+        ZDATA(13) = IQI2
+        ZDATA(14) = IQI3
+
+!           3.15  MODEL OROGRAPHY
 
         ZMODOR = ROBSAR(ICURPO+NCMMOR)
-        ZDATA(12) = ZMODOR
+        ZDATA(15) = ZMODOR
 
-!           3.13  LAND/SEA MASK (INTEGER)
+!           3.16  LAND/SEA MASK (INTEGER)
 
         ILSMSK = NINT(ECLSMA(IABNOB))
-        ZDATA(13) = ILSMSK
+        ZDATA(16) = ILSMSK
 
-!           3.14  LAND/SEA MASK (REAL)
+!           3.17  LAND/SEA MASK (REAL)
 
-        ZDATA(14) = ECLSMA(IABNOB)
+        ZDATA(17) = ECLSMA(IABNOB)
 
-!           3.15  MODEL SURFACE PRESSURE (IN HECTOPASCALS)
+!           3.18  MODEL SURFACE PRESSURE (IN HECTOPASCALS)
 
         IF(IOBTYP.EQ.NSATEM) THEN
           ZMODPS = 0.01D0*EXP(GSSP(MAPOMM(IABNOB)))
@@ -228,9 +254,9 @@
         ELSE
           ZMODPS = 0.01D0*EXP(GOSP(MAPOMM(IABNOB)))
         ENDIF
-        ZDATA(15) = ZMODPS
+        ZDATA(18) = ZMODPS
 
-!           3.16  MODEL SURFACE TEMPERATURE
+!           3.19  MODEL SURFACE TEMPERATURE
 
         IF(IOBTYP.EQ.NSATEM) THEN
           ZMODTS = GSSTS(MAPOMM(IABNOB))
@@ -239,28 +265,28 @@
         ELSE
           ZMODTS = GOSTS(MAPOMM(IABNOB))
         ENDIF
-        ZDATA(16) = ZMODTS
+        ZDATA(19) = ZMODTS
 
-!           3.17  MODEL 2 METRE TEMPERATURE
+!           3.20  MODEL 2 METRE TEMPERATURE
 
-        ZDATA(17) = RMDI
+        ZDATA(20) = RMDI
 
-!*          3.17  PERFORM BLACKLISTING FOR OBSERVATION HEADER
+!*          3.21  PERFORM BLACKLISTING FOR OBSERVATION HEADER
 
         CALL BLACKBOX(NULOUT,IHEADER,IPRINT_HEAD
      &               ,I_NMDI_HEAD
      &               ,ICMBLI,ZCMCCC,IFEEDBACK,NFEEDBACK
      &               ,ZDATA,NBHEAD)
 
-!           3.18  FEEDBACK THE BLACKLIST INFORMATION TO THE REPORT HEADER
+!           3.22  FEEDBACK THE BLACKLIST INFORMATION TO THE REPORT HEADER
 
         IF(ICMBLI.NE.0) THEN
 
-!              3.18.1  CHANGE REPORT STATUS
+!              3.22.1  CHANGE REPORT STATUS
 
           CALL CHRSTA(ROBSAR(ICURPO+1),IRLN,'BLACKLST')
 
-!              3.18.2  FEEDBACK BLACKLIST EVENTS (REPORT)
+!              3.22.2  FEEDBACK BLACKLIST EVENTS (REPORT)
 
 !-HJ      CALL FEBLRE(ICURPO,IHEADER,ICMBLI,IFEEDBACK,NFEEDBACK)
           CYCLE REPORT_LOOP

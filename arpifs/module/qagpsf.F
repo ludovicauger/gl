@@ -1,6 +1,7 @@
       MODULE QAGPSF
 
       IMPLICIT NONE
+      SAVE
 
 !****-------------------------------------------------------------------
 !****   QAGPSF : CONTIENT DES CHAMPS SPECIFIQUES A CANARI

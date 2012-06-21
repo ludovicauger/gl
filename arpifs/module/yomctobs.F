@@ -1,6 +1,7 @@
       MODULE YOMCTOBS
 
       IMPLICIT NONE
+      SAVE
 
 !****-------------------------------------------------------------------
 !**** /YOMCTOBS/  P. MOLL     91/01

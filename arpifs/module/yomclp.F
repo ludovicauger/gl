@@ -1,6 +1,7 @@
       MODULE YOMCLP
 
       IMPLICIT NONE
+      SAVE
 
 
       INTEGER NPNPPP 

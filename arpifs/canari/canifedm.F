@@ -12,10 +12,11 @@
 !**         D. Giard     : 97-12-15  call to EREESPE
 !**         JF. Estrade  : 97-11     CANIFE --> CANIFESM et CANIFEDM
 !**         F. Taillefer : 98-02     debugging pour le MP
+!        Modified : 98-02-13 R. El Khatib DIWRSPE -> DIWRSPE+SPREORD
 !****-----------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   ,NSPEC2G  ,
-     &            NFLEVL
+     &            NFLEVL   ,NSEFRE
       USE YOMCT0   , ONLY : LELAM
       USE YOMGEM   , ONLY : NBDYSZ
       USE YOMLUN   , ONLY : NULOUT   ,NULASS
@@ -31,7 +32,7 @@
       INTEGER ILEV(2*NFLEVG)
       REAL ZCH1(NBDYSZ,NFLEVL), ZCH2(NBDYSZ,NFLEVL), ZECH(NSPEC2)
       REAL ZICH1(NFLSUR,NSPEC2), ZICH2(NFLSUR,NSPEC2)
-      REAL ZSPECG(NSPEC2G,2*NFLEVG)
+      REAL ZSPECG(NSPEC2G,2*NFLEVG), ZDATA(NSEFRE)
 
 !**-------------------------------------------------------------------------
 !**   1.    Remplissage du fichier par les champs d'ecart-types.
@@ -67,7 +68,8 @@
           ILEV(INUML)=IJLEVG
           ZECH(:)=ZICH1(JLEV,:)
           IF (NASPIO(1,INUML).NE.MYPROC) THEN
-            CALL DIWRSPE(INUML,0,IJLEVG,NSPEC2,ZECH)
+            IOPROC=NASPIO(1,INUML)
+            CALL DIWRSPE(IOPROC,INUML,0,IJLEVG,NSPEC2,ZECH)
           ELSE
             IND=1
             DO JSP = NPOSSP(MYSETA) , NPOSSP(MYSETA+1)-1
@@ -80,7 +82,8 @@
           CLTYP(INUML)='ETPHU'
           ILEV(INUML)=IJLEVG
           IF (NASPIO(1,INUML).NE.MYPROC) THEN
-            CALL DIWRSPE(INUML,0,IJLEVG,NSPEC2,ZECH)
+            IOPROC=NASPIO(1,INUML)
+            CALL DIWRSPE(IOPROC,INUML,0,IJLEVG,NSPEC2,ZECH)
           ELSE
             IND=1
             DO JSP = NPOSSP(MYSETA) , NPOSSP(MYSETA+1)-1
@@ -98,9 +101,11 @@
 
       DO JFLD = 1 , KBSOUT
         IF (NASPIO(1,JFLD).EQ.MYPROC) THEN
-          CALL DIWRSPE(JFLD,1,ILEV(JFLD),NSPEC2G,ZSPECG(1,JFLD))
-          CALL FAIENC(IREP,NULASS,'S',ILEV(JFLD),CLTYP(JFLD),
-     &                ZSPECG(1,JFLD),.TRUE.)
+          IOPROC=NASPIO(1,JFLD)
+          CALL DIWRSPE(IOPROC,JFLD,1,ILEV(JFLD),NSPEC2G,ZSPECG(1,JFLD))
+          CALL SPREORD(1,ZDATA,ZSPECG(1,JFLD),.FALSE.)
+          CALL FAIENC(IREP,NULASS,'S',ILEV(JFLD),CLTYP(JFLD),ZDATA,
+     &     .TRUE.)
         ENDIF
       ENDDO
 

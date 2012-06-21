@@ -8,7 +8,7 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCST   , ONLY : ROMEGA
       USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSIDG    ,
-     &            LSITRIC
+     &            LSITRIC  ,NSTART
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDYN   , ONLY : SCGMAP   ,SIRDEL   ,SIMO     ,SIMI     ,
      &            SIVP     ,SIHEG    ,SIHEG2   ,SITRICA  ,SITRICB  ,
@@ -158,7 +158,7 @@
                 GMASS0=PSPSPG(1)
               ENDIF
 
-              IF (NSTEP.EQ.0) THEN
+              IF (NSTEP.EQ.NSTART) THEN
 !                 preserve mass at start of run.
                 GMASSI=GMASS0
                 GMASS9=GMASS0
@@ -179,6 +179,11 @@
                 WRITE(NULOUT,*) '   Uncorrected value:'
                 WRITE(NULOUT,*) '   ln(ps) (m=0,n=0) = ',PSPSPG(1)
                 WRITE(NULOUT,*) '   Equiv.  mass = ',EXP(PSPSPG(1))
+                WRITE(NULOUT,*) '   ln(ps) (m=0,n=0) = ', 
+     &                             'PSPSPG(KSTA) :', PSPSPG(KSTA),
+     &                          '   KSTA : ',KSTA
+                WRITE(NULOUT,*) '   Equiv.  mass = ',
+     &                          'EXP(PSPSPG(KSTA))',EXP(PSPSPG(KSTA))
               ENDIF
 
               IF (LMASCOR) THEN
@@ -186,15 +191,20 @@
 
                 IF (NLOSP.EQ.0) THEN
                   ZLNRAT=LOG(GMASS9/GMASSI)
-                  PSPSPG(1)=PSPSPG(1)-ZLNRAT
+                  ZZSPSPG(KSTA)=PSPSPG(KSTA)-ZLNRAT
                 ELSEIF (NLOSP.EQ.1) THEN
-                  PSPSPG(1)=GMASSI
+                  ZZSPSPG(KSTA)=GMASSI
                 ENDIF
 
                 IF (LMASPRT) THEN
                   WRITE(NULOUT,*) '   Corrected value:'
-                  WRITE(NULOUT,*) '   ln(ps) (m=0,n=0) = ',PSPSPG(1)
-                  WRITE(NULOUT,*) '   Equiv.  mass = ',EXP(PSPSPG(1))
+                  WRITE(NULOUT,*) '   ln(ps) (m=0,n=0) = ',ZZSPSPG(1)
+                  WRITE(NULOUT,*) '   Equiv.  mass = ',EXP(ZZSPSPG(1))
+                  WRITE(NULOUT,*) '   ln(ps) (m=0,n=0) = ',
+     &                            ' ZZSPSPG(KSTA) : ', ZZSPSPG(KSTA),
+     &                            '   KSTA : ',KSTA
+                  WRITE(NULOUT,*) '   Equiv.  mass = ',
+     &                    ' EXP(ZZSPSPG(KSTA)) : ',EXP(ZZSPSPG(KSTA))
                 ENDIF
 
               ENDIF

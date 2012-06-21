@@ -1,9 +1,6 @@
-#ifdef SGI_PATCH
-#define matchup f_matchup
-#endif
-
       SUBROUTINE matchup(log_io, info, retcode,
-     $     cmafile_in,
+     $     ccmafile_in,
+     $     ecmafile_in,
      $     ccma_ddr, ccma,
      $     ecma_ddr, ecma,
      $     cmafile_out)
@@ -21,12 +18,14 @@
       USE PARCMA   , ONLY : JPMXOTP
       USE YOMCMA   , ONLY : NMXDDRS
       USE YOMCMDDR , ONLY : NLENCD1  ,NLENCD2
+      USE strhandler, only : expand_string
 
 
       implicit none
       integer, intent(in)  :: log_io
       integer, intent(out) :: info(:), retcode
-      character*(*), intent(in),    optional :: cmafile_in(:)
+      character(len=*), intent(in)           :: ccmafile_in(:)
+      character(len=*), intent(in)           :: ecmafile_in(:)
 
       real,          intent(in),    optional :: ccma_ddr(:)
       real,          intent(in),    optional, TARGET :: ccma(:)
@@ -51,8 +50,6 @@ c-----------------------------------------------------------------------
 
       INTERFACE
 #include "precheck.h"
-#include "expand_string.h"
-#include "endrun.h"
 #include "allocate_msg.h"
 #include "read_cma.h"
 #include "write_cma.h"
@@ -68,12 +65,15 @@ c-----------------------------------------------------------------------
 #include "optimal_msglen.h"
       END INTERFACE
 
+      INTERFACE SETPARAM_OBSORT
+#include "int_setparam_obsort.h"
+      END INTERFACE
+
 c-----------------------------------------------------------------------
 c**   Variable declarations
 
       logical LL_INPUT_PTR, LL_PER_PROC, LL_PRINT_REFTIMES
       logical LL_SORT_BRANCH
-      logical no_external_traffic
       logical CCMA_FLAG
 
       logical alloc_input_ccma, alloc_input_ecma
@@ -86,9 +86,11 @@ c**   Variable declarations
       integer dim1_obs_Ccma, k_obs_Ccma, global_nobs_Ccma
       integer dim1_obs_Ecma, k_obs_Ecma,  local_nobs_Ecma
       integer kmax_msglen, size_per_item, iflag
-      integer max_report_len
+      integer max_report_len, iret
       integer j, input, output, i_info(0), error_code
       integer proposed_len, old_len
+
+      integer nCcma_files, nEcma_files
 
       integer, parameter :: max_obstype    = JPMXOTP
       integer max_ddrs
@@ -115,8 +117,8 @@ c--      real   , allocatable :: ECMA_INPUT_ARRAY(:)
 c-----------------------------------------------------------------------
 c**   Automatic arrays
 
-      integer  SEND_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
-      integer  RECV_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
+      integer  SEND_TRAFFIC(2,nproc,1) ! NUM_TIME_SLOTS eventually --> 1
+      integer  RECV_TRAFFIC(2,nproc,1) ! NUM_TIME_SLOTS eventually --> 1
 
       
       if (myproc == 1) write(NULOUT,*)'=== MATCHUP ==='
@@ -167,11 +169,8 @@ c**   Print information about optional arguments
          write(log_io,*) 'ECMA not present'
       endif
 
-      if (present(CMAFILE_IN)) then
-         write(log_io,*) 'CMAFILE_IN present; size=',size(CMAFILE_IN)
-      else
-         write(log_io,*) 'CMAFILE_IN not present'
-      endif
+      write(log_io,*) 'CCMAFILE_IN : size=',size(CCMAFILE_IN)
+      write(log_io,*) 'ECMAFILE_IN : size=',size(ECMAFILE_IN)
 
       if (present(CMAFILE_OUT)) then
          write(log_io,*) 'CMAFILE_OUT present'
@@ -183,17 +182,17 @@ c**   Print information about optional arguments
 
 c-----------------------------------------------------------------------
 c**   Set number of input and output files
+
+      nCcma_files = size(Ccmafile_in)
+      nEcma_files = size(Ecmafile_in)
+
+      NUM_INPUT_FILES = nCcma_files + nEcma_files
       
-      if (present(cmafile_in)) then
-         NUM_INPUT_FILES = size(cmafile_in)
-         if (NUM_INPUT_FILES > MAXFILES) then
-            write(log_io,*)
+      if (NUM_INPUT_FILES > MAXFILES) then
+         write(log_io,*)
      $   'MATCHUP: Number of input files exceeds precompiled maximum =',
-     $           MAXFILES
-            call endrun
-         endif
-      else
-         NUM_INPUT_FILES = 0
+     $        MAXFILES
+         call endrun
       endif
 
       if (present(cmafile_out)) then
@@ -203,22 +202,17 @@ c**   Set number of input and output files
       endif
 
 c-----------------------------------------------------------------------
-c**   Expand input CMA- and BUFR-filenames to get rid of '%':s
+c**   Expand input CMA-filenames to get rid of '%':s
 
       if (NUM_INPUT_FILES > 0) then
-         if (present(cmafile_in)) then
-            CMA_INPUT(1:NUM_INPUT_FILES) = cmafile_in(:)
-         else if (NUM_INPUT_FILES == 1) then
-            CMA_INPUT(1) = 'CMA_in.%p'
-         else
-            CMA_INPUT(1) = 'CMA_in#%s.%p'
-         endif
+         j = nCcma_files
+         CMA_INPUT(1:j)               = Ccmafile_in(:)
+         CMA_INPUT(j+1:j+nEcma_files) = Ecmafile_in(:)
 
          CALL expand_string(
      $        myproc, nproc,
      $        0, 0, 
-     $        CMA_INPUT, NUM_INPUT_FILES)
-
+     $        CMA_INPUT(1:NUM_INPUT_FILES))
       endif
 
 c-----------------------------------------------------------------------
@@ -236,7 +230,7 @@ c**   Expand output CMA- and BUFR-filenames to get rid of '%':s
          CALL expand_string(
      $        myproc, nproc,
      $        0, 0, 
-     $        CMA_OUTPUT, NUM_OUTPUT_FILES)
+     $        CMA_OUTPUT(1:NUM_OUTPUT_FILES))
 
          if (present(cmafile_out)) then
             cmafile_out = CMA_OUTPUT(1)
@@ -250,15 +244,15 @@ c**   Dump some NAMELISTs
       CALL dump_namelist(log_io,'NAM_STDIN')
 
 c-----------------------------------------------------------------------
-c**   Precheck the CCMA-file
+c**   Precheck the CMA-files
 
       CALL precheck(log_io, DDR_IN=ccma_ddr)
 
 c-----------------------------------------------------------------------
 c**   Determine size of the CCMA-input data arrays
       
-      CMA_TOTAL_LEN(1)   = sum(CMA_DATALEN(0:1,1))
-      CMA_TOTAL_NOBS(1)  = sum(CMA_NOBS(0:1,1))
+      CMA_TOTAL_LEN(1)   = sum(CMA_DATALEN(0:nCcma_files,1))
+      CMA_TOTAL_NOBS(1)  = sum(CMA_NOBS(0:nCcma_files,1))
 
       ddrlength = size(CMA_DDRS,dim=1)
       if (present(ccma_ddr) .and. present(ccma)) then
@@ -293,7 +287,7 @@ c**   Allocate memory for CCMA-processing
       endif
 
       alloc_input_ccma = 
-     $     (.not. present(ccma) .or. NUM_INPUT_FILES > 0)
+     $     (.not. present(ccma) .or. nCcma_files > 0)
 
       if (alloc_input_ccma) then
          ALLOCATE(CCMA_INPUT_ARRAY(Ccmalength))
@@ -315,30 +309,6 @@ c**   Allocate memory for CCMA-processing
       call ALLOCATE_MSG(log_io,
      $     'CCMA_INPUT_PTR',sizeof_int,
      $     size(CCMA_INPUT_PTR),shape(CCMA_INPUT_PTR))
-
-c-----------------------------------------------------------------------
-c**   Read C(ompressed)CMA and calculate global number of observations
-
-      global_nobs_Ccma = 0
-      k_obs_Ccma = 0
-
-      LL_INPUT_PTR      = .FALSE.
-      LL_PER_PROC       = .TRUE.
-      LL_PRINT_REFTIMES = .TRUE.
-
-      j = 1
-      if (.not. alloc_input_ccma) j = 0
-
-      CALL read_cma(
-     $     log_io,
-     $     LL_INPUT_PTR, LL_PER_PROC, LL_PRINT_REFTIMES,
-     $     1, j,
-     $     ddrlength,
-     $     Ccmalength, Ccmanobs,
-     $     CMA_DDRS, CCMA_INPUT_ARRAY, CCMA_INPUT_PTR,
-     $     global_nobs_Ccma, k_obs_Ccma)
-
-      write(log_io,*)'         k_obs_Ccma       =',k_obs_Ccma
 
 c-----------------------------------------------------------------------
 c**   Program will automatically revert back to in-core scheme if 
@@ -391,10 +361,10 @@ c
                                   ecma_case = 1
 
       if ( present(ecma) .and. present(ecma_ddr) .and.
-     $     NUM_INPUT_FILES <= 1 ) ecma_case = 2
+     $     nEcma_files <  1 ) ecma_case = 2
 
       if ( present(ecma) .and. present(ecma_ddr) .and.
-     $     NUM_INPUT_FILES > 1 )  ecma_case = 3
+     $     nEcma_files >= 1 )  ecma_case = 3
 
 
 c-----------------------------------------------------------------------
@@ -405,11 +375,12 @@ c**   Determine size of the ECMA-input data arrays (a bit tricky, too)
      $     ecma_case
 
       alloc_input_ecma = .FALSE.
+      j = nCcma_files
       select case (ecma_case)
       case (1)
          CALL precheck(log_io)
-         CMA_TOTAL_LEN(1)   = sum(CMA_DATALEN(2:NUM_INPUT_FILES,1))
-         CMA_TOTAL_NOBS(1)  = sum(CMA_NOBS(2:NUM_INPUT_FILES,1))
+         CMA_TOTAL_LEN(1)   = sum(CMA_DATALEN(j+1:j+nEcma_files,1))
+         CMA_TOTAL_NOBS(1)  = sum(CMA_NOBS(j+1:j+nEcma_files,1))
          alloc_input_ecma   = .TRUE.
       case (2)
          CALL precheck(log_io, DDR_IN=ecma_ddr)
@@ -418,8 +389,8 @@ c**   Determine size of the ECMA-input data arrays (a bit tricky, too)
          alloc_input_ecma   = .FALSE.
       case (3)
          CALL precheck(log_io)
-         CMA_TOTAL_LEN(1)   = sum(CMA_DATALEN(2:NUM_INPUT_FILES,1))
-         CMA_TOTAL_NOBS(1)  = sum(CMA_NOBS(2:NUM_INPUT_FILES,1))
+         CMA_TOTAL_LEN(1)   = sum(CMA_DATALEN(j+1:j+nEcma_files,1))
+         CMA_TOTAL_NOBS(1)  = sum(CMA_NOBS(j+1:j+nEcma_files,1))
          alloc_input_ecma   = (CMA_TOTAL_LEN(1) > size(ecma))
       end select
          
@@ -525,6 +496,30 @@ c      endif
      $     size(ECMA_INPUT_PTR),shape(ECMA_INPUT_PTR))
 
 c-----------------------------------------------------------------------
+c**   Read C(ompressed)CMA and calculate global number of observations
+
+      global_nobs_Ccma = 0
+      k_obs_Ccma = 0
+
+      LL_INPUT_PTR      = .FALSE.
+      LL_PER_PROC       = .TRUE.
+      LL_PRINT_REFTIMES = .TRUE.
+
+      j = nCcma_files
+      if (.not. alloc_input_ccma) j = 0
+
+      CALL read_cma(
+     $     log_io,
+     $     LL_INPUT_PTR, LL_PER_PROC, LL_PRINT_REFTIMES,
+     $     1, j,
+     $     ddrlength,
+     $     Ccmalength, Ccmanobs,
+     $     CMA_DDRS, CCMA_INPUT_ARRAY, CCMA_INPUT_PTR,
+     $     global_nobs_Ccma, k_obs_Ccma)
+
+      write(log_io,*)'         k_obs_Ccma       =',k_obs_Ccma
+
+c-----------------------------------------------------------------------
 c**   Read E(xtended)CMA and calculate local number of observations
 
       if (OUT_OF_CORE_ECMA) then
@@ -541,7 +536,7 @@ c**   Read E(xtended)CMA and calculate local number of observations
          CALL read_cma(
      $        log_io,
      $        LL_INPUT_PTR, LL_PER_PROC, LL_PRINT_REFTIMES,
-     $        2, NUM_INPUT_FILES,
+     $        j+1, j+nEcma_files,
      $        ddrlength,
      $        Ecmalength, Ecmanobs,
      $        CMA_DDRS, ECMA_INPUT_ARRAY, ECMA_INPUT_PTR,
@@ -578,10 +573,11 @@ c**   Prepare for matchup
      $     obs_Ccma, dim1_obs_Ccma, k_obs_Ccma, global_nobs_Ccma)
 
       if (OUT_OF_CORE_ECMA) then
-         j = 2
-         CALL cma_open(input, CMA_INPUT(j), 'r', i_info, size(i_info),
+         j = nCcma_files + 1
+         CALL oldcma_open(
+     $        input, CMA_INPUT(j), 'r', i_info, size(i_info),
      $        error_code)
-         CALL cma_read(input, CMA_DDRS(1,j), ddrlength, 0, 
+         CALL oldcma_read(input, CMA_DDRS(1,j), ddrlength, 0, 
      $        error_code)
       endif
       
@@ -595,7 +591,7 @@ c**   Prepare for matchup
      $     input)
 
       if (OUT_OF_CORE_ECMA) then
-         CALL cma_close(input, error_code)
+         CALL oldcma_close(input, error_code)
       endif
 
 c-----------------------------------------------------------------------
@@ -616,15 +612,15 @@ c     each processor pair in turn
 
       LL_SORT_BRANCH = .FALSE.
 
+      CALL setparam_obsort(log_io, 'NUM_TIME_SLOTS', 1, iret)
+
       CALL cma_traffic_info(
      $     log_io,
      $     LL_SORT_BRANCH,
      $     obs_Ccma, dim1_obs_Ccma, global_nobs_Ccma,
      $     Ccmalength, Ccmanobs,
-     $     CCMA_INPUT_ARRAY, CCMA_INPUT_PTR,
      $     SEND_TRAFFIC, RECV_TRAFFIC,
-     $     new_Ccmalength, new_Ccmanobs,
-     $     no_external_traffic)
+     $     new_Ccmalength, new_Ccmanobs)
 
 c-----------------------------------------------------------------------
 c**   Allocate memory for CCMA-data to be received
@@ -660,7 +656,9 @@ c**   Shuffle CCMA-data
 
       if (SHUFFLE_CMA) then
          
-         if (.not. ASSOCIATED(CCMA_INPUT_ARRAY, CCMA_OUTPUT_ARRAY)) then
+         if ( (Ccmalength == 0 .and. new_Ccmalength == 0) .or.
+     $        .not. ASSOCIATED(CCMA_INPUT_ARRAY, CCMA_OUTPUT_ARRAY)) 
+     $        then
             proposed_len = 
      $           ((new_Ccmalength + nproc - 1) / nproc ) * sizeof_real
 
@@ -701,13 +699,15 @@ c**   Perform the matchup
       if (MATCHUP_DATA) then
 
          if (OUT_OF_CORE_ECMA) then
-            j = 2
-            CALL cma_open(input, CMA_INPUT(j), 'r', i_info,size(i_info),
+            j = nCcma_files + 1
+            CALL oldcma_open(
+     $           input, CMA_INPUT(j), 'r', i_info,size(i_info),
      $           error_code)
 
             if (NUM_OUTPUT_FILES > 0) then
                j = 1
-               CALL cma_open(output, CMA_OUTPUT(j), 'w', i_info, 0,
+               CALL oldcma_open(
+     $              output, CMA_OUTPUT(j), 'w', i_info, 0,
      $              error_code)
 
                CALL cma2cma(log_io,
@@ -715,8 +715,8 @@ c**   Perform the matchup
      $              ddrlength,
      $              error_code)
 
-               CALL cma_rewind(input, error_code)
-               CALL cma_rewind(output, error_code)
+               CALL oldcma_rewind(input, error_code)
+               CALL oldcma_rewind(output, error_code)
             else
                output = 0
                NUM_OUTPUT_FILES = 0
@@ -731,8 +731,9 @@ c**   Perform the matchup
      $           obs_Ecma, dim1_obs_Ecma,
      $           input, output)
 
-            CALL cma_close(input, error_code)
-            if (NUM_OUTPUT_FILES > 0) CALL cma_close(output, error_code)
+            CALL oldcma_close(input, error_code)
+            if (NUM_OUTPUT_FILES > 0) 
+     $           CALL oldcma_close(output, error_code)
 
          else
 
@@ -748,7 +749,7 @@ c**   Perform the matchup
 
       else
          write(log_io,*)
-     $        '*** Warning in MATCHUP: Actual matchup skipped '
+     $        '*** Warning in MATCHUP: The actual matchup is skipped'
       endif
 
 c-----------------------------------------------------------------------
@@ -766,7 +767,8 @@ c**   Write out updated ECMA-data
      $        .FALSE.,          ! Do not touch the existing timeslot data
      $        ddrlength,
      $        Ecmalength, Ecmanobs,
-     $        CMA_DDRS, ECMA_INPUT_ARRAY)
+     $        CMA_DDRS, ECMA_INPUT_ARRAY,
+     $        myproc)
 
          max_report_len = maxreplen
 

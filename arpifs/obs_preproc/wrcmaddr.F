@@ -4,6 +4,12 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCMDDR , ONLY : NLENCD1  ,NLEND1I  ,NLEND1R  ,NLEND1C  ,
      &            NLENCD2  ,NLEND2I  ,NLEND2R  ,NLEND2C
+      USE YOMCT0B  , ONLY : LECMWF
+      USE yommp    , ONLY : LOCKIO
+
+!**   MODIFICATIONS
+!     -------------
+!        S. Saarinen   14/11/97 : Support for the new CMA I/O-library
 
       CHARACTER*(*) CDUNIT
       REAL     ,INTENT(IN) :: PDDR1(NLEND1R),PDDR2(NLEND2R)
@@ -28,7 +34,14 @@
       IWHAT = 0
       ILENDDRS = NLENCD1+NLENCD2
 
-      CALL CMA_WRITE(KUNIT,ZDDRS,ILENDDRS,IWHAT,IRET)
+      if (LOCKIO) call mpe_lock  (0, iretlock)
+      if (LECMWF) then
+         CALL    CMA_WRITE(KUNIT,ZDDRS,ILENDDRS,      IRET)
+      else
+         CALL oldCMA_WRITE(KUNIT,ZDDRS,ILENDDRS,IWHAT,IRET)
+      endif
+      if (LOCKIO) call mpe_unlock(0, iretlock)
+
       IF(IRET.NE.ILENDDRS) THEN
         WRITE(NULOUT,'(2A,I8,A,I8)')
      &   ' WRCMADDR : PROBLEM WRITING CMAFILE ',

@@ -117,7 +117,7 @@
 
 !        3.3  Release space occupied by the grid-point physical tendencies.
 !             (At this stage the physical tendencies are in the SP3 arrays)
-        IF (.NOT.LIODTND) CALL SUUNLPT
+        IF (.NOT.LIODTND) CALL DEALLPT
 
       ENDIF
       LACUMTND = .FALSE.

@@ -47,7 +47,7 @@
 
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSMAX    ,NSPEC2   ,NUMP
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR3
-      USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,NOBPAC   ,VAZX     ,
+      USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,NOBPAC   ,VBZX     ,
      &            RCOVK    ,VKAH     ,VKAR     ,VKWEI
       USE YOMCST   , ONLY : RG       ,R
       USE YOMLAP   , ONLY : NASM0    ,NSPINDX
@@ -59,7 +59,7 @@
       REAL ZTRA1(NVADIM,NOBPAC),ZTRA2(NOBPAC,NOBPAC)
       REAL ZTRA(2*NOBPAC)
       REAL ZINT(NBDYSZ),ZGDPT(NDLON,NDGL),ZPHI(NSPEC2)
-      REAL ZVAZX(NSPEC2)
+      REAL ZVBZX(NSPEC2)
 
 !*      1. Compute ZTRA1 = RCOVK * VKAHt = PHt
 !          -----------------------------------
@@ -70,17 +70,17 @@
 !       write the PHt fields in z500 space
         DO JJ=1,KOBTODO
           DO JK=1,NVAFRE
-            VAZX(JK)=ZTRA1(JK,JJ)
+            VBZX(JK)=ZTRA1(JK,JJ)
           ENDDO
 
 !*      1.1 Rearrange from spectral control variable form to state variable form
 !           --------------------------------------------------------------------
 
           DO JSP=1,NVAFRE
-            ZVAZX(NSPINDX(JSP))=VAZX(JSP)
+            ZVBZX(NSPINDX(JSP))=VBZX(JSP)
           ENDDO
           CALL BALADS(.FALSE.,1./RG,1,1,NUMP,
-     &     NSMAX,NASM0,NSPEC2,ZVAZX,ZPHI)
+     &     NSMAX,NASM0,NSPEC2,ZVBZX,ZPHI)
           CALL SPEREESM(1,1,ZPHI,ZINT,.FALSE.)
           DO JGL=1,NDGL
             DO JLO=1,NDLON
@@ -151,17 +151,17 @@
 !       write the K=PHt(HPHt+R)-1 columns in z500 space
         DO JJ=1,KOBTODO
           DO JK=1,NVAFRE
-            VAZX(JK)=VKWEI(JK,JJ)
+            VBZX(JK)=VKWEI(JK,JJ)
           ENDDO
 
 !*      4.1 Rearrange from spectral control variable form to state variable form
 !           --------------------------------------------------------------------
 
           DO JSP=1,NVAFRE
-            ZVAZX(NSPINDX(JSP))=VAZX(JSP)
+            ZVBZX(NSPINDX(JSP))=VBZX(JSP)
           ENDDO
           CALL BALADS(.FALSE.,1./RG,1,1,NUMP,
-     &     NSMAX,NASM0,NSPEC2,ZVAZX,ZPHI)
+     &     NSMAX,NASM0,NSPEC2,ZVBZX,ZPHI)
           CALL SPEREESM(1,1,ZPHI,ZINT,.FALSE.)
           DO JGL=1,NDGL
             DO JLO=1,NDLON

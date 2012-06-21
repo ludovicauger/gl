@@ -1,6 +1,7 @@
       MODULE YOMRADACT
 
       IMPLICIT NONE
+      SAVE
 
 !*     *yomradact* Used in radact to save temporary variables
 

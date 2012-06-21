@@ -7,7 +7,7 @@
       USE YOMJG    , ONLY : LJGBAL   ,LSUBFG   ,LBEQLTL  ,LSTABAL
       USE YOMLUN   , ONLY : NULOUT
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,
-     &            SPT      ,SPQ      ,SPSP
+     &            SPT      ,SPQ      ,SPO3         ,SPSP
       USE YOMLAP   , ONLY : NASM0
 
 #ifdef DOC
@@ -40,6 +40,7 @@
 !     Modifications :
 !     ---------------
 !     96-11-14 F.Bouttier : write original
+!     97-12-15 E.Holm     : ozone included
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -77,6 +78,8 @@
           SPT  (JL,:) = 1.-2.*ZRAND(:)
           CALL RANDOM_NUMBER(ZRAND)
           SPQ  (JL,:) = 1.-2.*ZRAND(:)
+          CALL RANDOM_NUMBER(ZRAND)
+          SPO3 (JL,:) = 1.-2.*ZRAND(:)
         ENDDO
         CALL RANDOM_NUMBER(ZRAND)
         SPSP(:) = 1.-2.*ZRAND(:)
@@ -121,23 +124,27 @@
       IF (ZSM >TINY(ZSM)) WRITE(NULOUT,*) ' Relative error =',
      &  ABS(ZS2-ZS1)/ZSM/EPSILON(ZSM),' times the real epsilon'
 !          this details the scalar product per variable (useful if univariate)
-      ZS1V=SUM(ZFX3(:,:,1)*ZY3(:,:,1))
-      ZS2V=SUM(ZX3(:,:,1)*ZFY3(:,:,1))
-      ZS1D=SUM(ZFX3(:,:,2)*ZY3(:,:,2))
-      ZS2D=SUM(ZX3(:,:,2)*ZFY3(:,:,2))
-      ZS1T=SUM(ZFX3(:,:,3)*ZY3(:,:,3))
-      ZS2T=SUM(ZX3(:,:,3)*ZFY3(:,:,3))
-      ZS1Q=SUM(ZFX3(:,:,4)*ZY3(:,:,4))
-      ZS2Q=SUM(ZX3(:,:,4)*ZFY3(:,:,4))
-      ZS1P=SUM(ZFX2(:,1)*ZY2(:,1))
-      ZS2P=SUM(ZX2(:,1)*ZFY2(:,1))
+      ZS1V =SUM(ZFX3(:,:,1)*ZY3(:,:,1))
+      ZS2V =SUM(ZX3(:,:,1)*ZFY3(:,:,1))
+      ZS1D =SUM(ZFX3(:,:,2)*ZY3(:,:,2))
+      ZS2D =SUM(ZX3(:,:,2)*ZFY3(:,:,2))
+      ZS1T =SUM(ZFX3(:,:,3)*ZY3(:,:,3))
+      ZS2T =SUM(ZX3(:,:,3)*ZFY3(:,:,3))
+      ZS1Q =SUM(ZFX3(:,:,4)*ZY3(:,:,4))
+      ZS2Q =SUM(ZX3(:,:,4)*ZFY3(:,:,4))
+      ZS1O3=SUM(ZFX3(:,:,5)*ZY3(:,:,5))
+      ZS2O3=SUM(ZX3(:,:,5)*ZFY3(:,:,5))
+      ZS1P =SUM(ZFX2(:,1)*ZY2(:,1))
+      ZS1P =SUM(ZFX2(:,1)*ZY2(:,1))
+      ZS2P =SUM(ZX2(:,1)*ZFY2(:,1))
       IF (KPRT>=1) THEN
         WRITE(NULOUT,*) ' Breakdown per param(useless if multivariate):'
-        WRITE(NULOUT,*) '    VOR components : ',ZS1V,ZS2V
-        WRITE(NULOUT,*) '    DIV components : ',ZS1D,ZS2D
-        WRITE(NULOUT,*) '     T  components : ',ZS1T,ZS2T
-        WRITE(NULOUT,*) '     Q  components : ',ZS1Q,ZS2Q
-        WRITE(NULOUT,*) '     SP components : ',ZS1P,ZS2P
+        WRITE(NULOUT,*) '    VOR components : ',ZS1V ,ZS2V
+        WRITE(NULOUT,*) '    DIV components : ',ZS1D ,ZS2D
+        WRITE(NULOUT,*) '     T  components : ',ZS1T ,ZS2T
+        WRITE(NULOUT,*) '     Q  components : ',ZS1Q ,ZS2Q
+        WRITE(NULOUT,*) '     O3 components : ',ZS1O3,ZS2O3
+        WRITE(NULOUT,*) '     SP components : ',ZS1P ,ZS2P
       ENDIF
 
 
@@ -162,21 +169,24 @@
       WRITE(NULOUT,*) ' dist( CVAR2IN.CVAR2.X , X ) = ',ZS3D+ZS2D
       WRITE(NULOUT,*) '  breakdown 3D/2D fields=',ZS3D,ZS2D
       IF (KPRT>=1) THEN
-        ZS1V=SUM(ZX3(:,:,1)*ZX3(:,:,1))
-        ZS2V=SUM(SPA3(:,:,1)*SPA3(:,:,1))
-        ZS1D=SUM(ZX3(:,:,2)*ZX3(:,:,2))
-        ZS2D=SUM(SPA3(:,:,2)*SPA3(:,:,2))
-        ZS1T=SUM(ZX3(:,:,3)*ZX3(:,:,3))
-        ZS2T=SUM(SPA3(:,:,3)*SPA3(:,:,3))
-        ZS1Q=SUM(ZX3(:,:,4)*ZX3(:,:,4))
-        ZS2Q=SUM(SPA3(:,:,4)*SPA3(:,:,4))
-        ZS1P=SUM(ZX2(:,1)*ZX2(:,1))
-        ZS2P=SUM(SPA2(:,1)*SPA2(:,1))
-        WRITE(NULOUT,*) '  VOR components : ',ZS1V,ZS2V
-        WRITE(NULOUT,*) '  DIV components : ',ZS1D,ZS2D
-        WRITE(NULOUT,*) '   T  components : ',ZS1T,ZS2T
-        WRITE(NULOUT,*) '   Q  components : ',ZS1Q,ZS2Q
-        WRITE(NULOUT,*) '   SP components : ',ZS1P,ZS2P
+        ZS1V =SUM(ZX3(:,:,1)*ZX3(:,:,1))
+        ZS2V =SUM(SPA3(:,:,1)*SPA3(:,:,1))
+        ZS1D =SUM(ZX3(:,:,2)*ZX3(:,:,2))
+        ZS2D =SUM(SPA3(:,:,2)*SPA3(:,:,2))
+        ZS1T =SUM(ZX3(:,:,3)*ZX3(:,:,3))
+        ZS2T =SUM(SPA3(:,:,3)*SPA3(:,:,3))
+        ZS1Q =SUM(ZX3(:,:,4)*ZX3(:,:,4))
+        ZS2Q =SUM(SPA3(:,:,4)*SPA3(:,:,4))
+        ZS1O3=SUM(ZX3(:,:,5)*ZX3(:,:,5))
+        ZS2O3=SUM(SPA3(:,:,5)*SPA3(:,:,5))
+        ZS1P =SUM(ZX2(:,1)*ZX2(:,1))
+        ZS2P =SUM(SPA2(:,1)*SPA2(:,1))
+        WRITE(NULOUT,*) '  VOR components : ',ZS1V ,ZS2V
+        WRITE(NULOUT,*) '  DIV components : ',ZS1D ,ZS2D
+        WRITE(NULOUT,*) '   T  components : ',ZS1T ,ZS2T
+        WRITE(NULOUT,*) '   Q  components : ',ZS1Q ,ZS2Q
+        WRITE(NULOUT,*) '   O3 components : ',ZS1O3,ZS2O3
+        WRITE(NULOUT,*) '   SP components : ',ZS1P ,ZS2P
       ENDIF
 
       WRITE(NULOUT,*) ' '
@@ -194,21 +204,24 @@
       WRITE(NULOUT,*) ' dist( CVAR2.CVAR2IN.Y , Y ) = ',ZS3D+ZS2D
       WRITE(NULOUT,*) '  breakdown 3D/2D fields=',ZS3D,ZS2D
       IF (KPRT>=1) THEN
-        ZS1V=SUM(ZY3(:,:,1)*ZY3(:,:,1))
-        ZS2V=SUM(SPA3(:,:,1)*SPA3(:,:,1))
-        ZS1D=SUM(ZY3(:,:,2)*ZY3(:,:,2))
-        ZS2D=SUM(SPA3(:,:,2)*SPA3(:,:,2))
-        ZS1T=SUM(ZY3(:,:,3)*ZY3(:,:,3))
-        ZS2T=SUM(SPA3(:,:,3)*SPA3(:,:,3))
-        ZS1Q=SUM(ZY3(:,:,4)*ZY3(:,:,4))
-        ZS2Q=SUM(SPA3(:,:,4)*SPA3(:,:,4))
-        ZS1P=SUM(ZY2(:,1)*ZY2(:,1))
-        ZS2P=SUM(SPA2(:,1)*SPA2(:,1))
-        WRITE(NULOUT,*) '  VOR components : ',ZS1V,ZS2V
-        WRITE(NULOUT,*) '  DIV components : ',ZS1D,ZS2D
-        WRITE(NULOUT,*) '   T  components : ',ZS1T,ZS2T
-        WRITE(NULOUT,*) '   Q  components : ',ZS1Q,ZS2Q
-        WRITE(NULOUT,*) '   SP components : ',ZS1P,ZS2P
+        ZS1V =SUM(ZY3(:,:,1)*ZY3(:,:,1))
+        ZS2V =SUM(SPA3(:,:,1)*SPA3(:,:,1))
+        ZS1D =SUM(ZY3(:,:,2)*ZY3(:,:,2))
+        ZS2D =SUM(SPA3(:,:,2)*SPA3(:,:,2))
+        ZS1T =SUM(ZY3(:,:,3)*ZY3(:,:,3))
+        ZS2T =SUM(SPA3(:,:,3)*SPA3(:,:,3))
+        ZS1Q =SUM(ZY3(:,:,4)*ZY3(:,:,4))
+        ZS2Q =SUM(SPA3(:,:,4)*SPA3(:,:,4))
+        ZS1O3=SUM(ZY3(:,:,5)*ZY3(:,:,5))
+        ZS2O3=SUM(SPA3(:,:,5)*SPA3(:,:,5))
+        ZS1P =SUM(ZY2(:,1)*ZY2(:,1))
+        ZS2P =SUM(SPA2(:,1)*SPA2(:,1))
+        WRITE(NULOUT,*) '  VOR components : ',ZS1V ,ZS2V
+        WRITE(NULOUT,*) '  DIV components : ',ZS1D ,ZS2D
+        WRITE(NULOUT,*) '   T  components : ',ZS1T ,ZS2T
+        WRITE(NULOUT,*) '   Q  components : ',ZS1Q ,ZS2Q
+        WRITE(NULOUT,*) '   O3 components : ',ZS1O3,ZS2O3
+        WRITE(NULOUT,*) '   SP components : ',ZS1P ,ZS2P
       ENDIF
 
 !         5. Test of the inverse between CVAR2AD/CVAR2INAD
@@ -231,21 +244,24 @@
       WRITE(NULOUT,*) ' dist( CVAR2INAD.CVAR2AD.X , X ) = ',ZS3D+ZS2D
       WRITE(NULOUT,*) '  breakdown 3D/2D fields=',ZS3D,ZS2D
       IF (KPRT>=1) THEN
-        ZS1V=SUM(ZX3(:,:,1)*ZX3(:,:,1))
-        ZS2V=SUM(SPA3(:,:,1)*SPA3(:,:,1))
-        ZS1D=SUM(ZX3(:,:,2)*ZX3(:,:,2))
-        ZS2D=SUM(SPA3(:,:,2)*SPA3(:,:,2))
-        ZS1T=SUM(ZX3(:,:,3)*ZX3(:,:,3))
-        ZS2T=SUM(SPA3(:,:,3)*SPA3(:,:,3))
-        ZS1Q=SUM(ZX3(:,:,4)*ZX3(:,:,4))
-        ZS2Q=SUM(SPA3(:,:,4)*SPA3(:,:,4))
-        ZS1P=SUM(ZX2(:,1)*ZX2(:,1))
-        ZS2P=SUM(SPA2(:,1)*SPA2(:,1))
-        WRITE(NULOUT,*) '  VOR components : ',ZS1V,ZS2V
-        WRITE(NULOUT,*) '  DIV components : ',ZS1D,ZS2D
-        WRITE(NULOUT,*) '   T  components : ',ZS1T,ZS2T
-        WRITE(NULOUT,*) '   Q  components : ',ZS1Q,ZS2Q
-        WRITE(NULOUT,*) '   SP components : ',ZS1P,ZS2P
+        ZS1V =SUM(ZX3(:,:,1)*ZX3(:,:,1))
+        ZS2V =SUM(SPA3(:,:,1)*SPA3(:,:,1))
+        ZS1D =SUM(ZX3(:,:,2)*ZX3(:,:,2))
+        ZS2D =SUM(SPA3(:,:,2)*SPA3(:,:,2))
+        ZS1T =SUM(ZX3(:,:,3)*ZX3(:,:,3))
+        ZS2T =SUM(SPA3(:,:,3)*SPA3(:,:,3))
+        ZS1Q =SUM(ZX3(:,:,4)*ZX3(:,:,4))
+        ZS2Q =SUM(SPA3(:,:,4)*SPA3(:,:,4))
+        ZS1O3=SUM(ZX3(:,:,5)*ZX3(:,:,5))
+        ZS2O3=SUM(SPA3(:,:,5)*SPA3(:,:,5))
+        ZS1P =SUM(ZX2(:,1)*ZX2(:,1))
+        ZS2P =SUM(SPA2(:,1)*SPA2(:,1))
+        WRITE(NULOUT,*) '  VOR components : ',ZS1V ,ZS2V
+        WRITE(NULOUT,*) '  DIV components : ',ZS1D ,ZS2D
+        WRITE(NULOUT,*) '   T  components : ',ZS1T ,ZS2T
+        WRITE(NULOUT,*) '   Q  components : ',ZS1Q ,ZS2Q
+        WRITE(NULOUT,*) '   O3 components : ',ZS1O3,ZS2O3
+        WRITE(NULOUT,*) '   SP components : ',ZS1P ,ZS2P
       ENDIF
 
       WRITE(NULOUT,*) ' '
@@ -263,21 +279,24 @@
       WRITE(NULOUT,*) ' dist( CVAR2AD.CVAR2INAD.Y , Y ) = ',ZS3D+ZS2D
       WRITE(NULOUT,*) '  breakdown 3D/2D fields=',ZS3D,ZS2D
       IF (KPRT>=1) THEN
-        ZS1V=SUM(ZY3(:,:,1)*ZY3(:,:,1))
-        ZS2V=SUM(SPA3(:,:,1)*SPA3(:,:,1))
-        ZS1D=SUM(ZY3(:,:,2)*ZY3(:,:,2))
-        ZS2D=SUM(SPA3(:,:,2)*SPA3(:,:,2))
-        ZS1T=SUM(ZY3(:,:,3)*ZY3(:,:,3))
-        ZS2T=SUM(SPA3(:,:,3)*SPA3(:,:,3))
-        ZS1Q=SUM(ZY3(:,:,4)*ZY3(:,:,4))
-        ZS2Q=SUM(SPA3(:,:,4)*SPA3(:,:,4))
-        ZS1P=SUM(ZY2(:,1)*ZY2(:,1))
-        ZS2P=SUM(SPA2(:,1)*SPA2(:,1))
-        WRITE(NULOUT,*) '  VOR components : ',ZS1V,ZS2V
-        WRITE(NULOUT,*) '  DIV components : ',ZS1D,ZS2D
-        WRITE(NULOUT,*) '   T  components : ',ZS1T,ZS2T
-        WRITE(NULOUT,*) '   Q  components : ',ZS1Q,ZS2Q
-        WRITE(NULOUT,*) '   SP components : ',ZS1P,ZS2P
+        ZS1V =SUM(ZY3(:,:,1)*ZY3(:,:,1))
+        ZS2V =SUM(SPA3(:,:,1)*SPA3(:,:,1))
+        ZS1D =SUM(ZY3(:,:,2)*ZY3(:,:,2))
+        ZS2D =SUM(SPA3(:,:,2)*SPA3(:,:,2))
+        ZS1T =SUM(ZY3(:,:,3)*ZY3(:,:,3))
+        ZS2T =SUM(SPA3(:,:,3)*SPA3(:,:,3))
+        ZS1Q =SUM(ZY3(:,:,4)*ZY3(:,:,4))
+        ZS2Q =SUM(SPA3(:,:,4)*SPA3(:,:,4))
+        ZS1O3=SUM(ZY3(:,:,5)*ZY3(:,:,5))
+        ZS2O3=SUM(SPA3(:,:,5)*SPA3(:,:,5))
+        ZS1P =SUM(ZY2(:,1)*ZY2(:,1))
+        ZS2P =SUM(SPA2(:,1)*SPA2(:,1))
+        WRITE(NULOUT,*) '  VOR components : ',ZS1V ,ZS2V
+        WRITE(NULOUT,*) '  DIV components : ',ZS1D ,ZS2D
+        WRITE(NULOUT,*) '   T  components : ',ZS1T ,ZS2T
+        WRITE(NULOUT,*) '   Q  components : ',ZS1Q ,ZS2Q
+        WRITE(NULOUT,*) '   O3 components : ',ZS1O3,ZS2O3
+        WRITE(NULOUT,*) '   SP components : ',ZS1P ,ZS2P
       ENDIF
 
 

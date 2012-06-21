@@ -1,12 +1,11 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
+!OPTIONS XOPT(HSFUN)
       SUBROUTINE RADDIAG ( KST   , KEND  ,KGL1, KGL2, KPROMA, KLEV
      &  ,  LDLAND
      &  ,  PALBD , PALBP , PAPRS , PAPRSF, PCLFR
      &  ,  PCC   , PCH   , PCL   , PCM   , PCT
-     &  ,  PDP   , PEMIS , PGEMU , PMU0  , PSLM 
-     &  ,  PT    , PTS   , PQIWP , PQLWP
+     &  ,  PDP   , PEMIS , PEMIW , PEMIT
+     &  ,  PGEMU , PMU0  , PSLM 
+     &  ,  PT    , PTS   , PQIWP , PQLWP , PQRWP  , PQRRP
      &  ,  PEMTD , PEMTU , PTRSO
      &  ,  PLWFC , PLWFT , PSWFC , PSWFT , PTH    , PCTRSO , PCEMTR )
 
@@ -30,8 +29,8 @@
 
 ! LDLAND : (KPROMA)             ; .T. OVER LAND
 
-! PALBD  : (KPROMA,2)           ; DIFFUSE ALBEDO IN THE 2 SW INTERVALS
-! PALBP  : (KPROMA,2)           ; PARALLEL ALBEDO IN THE 2 SW INTERVALS
+! PALBD  : (KPROMA,NTSW)        ; DIFFUSE ALBEDO IN THE NSW SW INTERVALS
+! PALBP  : (KPROMA,NTSW)        ; PARALLEL ALBEDO IN THE NSW SW INTERVALS
 ! PAPRS  : (KPROMA,KLEV+1)      ; HALF LEVEL PRESSURE
 ! PAPRSF : (KPROMA,KLEV )       ; FULL LEVEL PRESSURE
 ! PCLFR  : (KPROMA,KLEV )       ; CLOUD FRACTIONAL COVER
@@ -41,11 +40,15 @@
 ! PCM    : (KPROMA)             ; MEDIUM-LEVEL CLOUDINESS
 ! PCT    : (KPROMA)             ; TOTAL        CLOUDINESS
 ! PDP    : (KPROMA,KLEV)        ; LAYER PRESSURE THICKNESS
-! PEMIS  : (KPROMA)             ; SURFACE EMISSIVITY
+! PEMIS  : (KPROMA)             ; SURFACE EMISSIVITY OUTSIDE WINDOW
+! PEMIW  : (KPROMA)             ; SURFACE WINDOW EMISSIVITY
+! PEMIT  : (KPROMA)             ; TOTAL SURFACE EMISSIVITY
 ! PGEMU  : (KPROMA)             ; SINE OF LATITUDE ON THE REAL EARTH
 ! PMU0   : (KPROMA)             ; SOLAR ANGLE
 ! PQIWP  : (KPROMA,KLEV )       ; ICE    WATER KG/KG
 ! PQLWP  : (KPROMA,KLEV )       ; LIQUID WATER KG/KG
+! PQRWP  : (KPROMA,KLEV )       ; RAIN   WATER KG/KG
+! PQRRP  : (KPROMA,KLEV )       ; RAIN RATE M/S
 ! PSLM   : (KPROMA)             ; LAND-SEA MASK
 ! PT     : (KPROMA,KLEV)        ; FULL LEVEL TEMPERATURE
 ! PTS    : (KPROMA)             ; SURFACE TEMPERATURE
@@ -94,10 +97,9 @@
       USE YOMSC2   , ONLY : NSTABUF
       USE YOMPHY   , ONLY : L2PHYS
       USE YOMPHY3  , ONLY : RII0
-      USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RSIGMA   ,
-     &            R        ,RCPD
+      USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RSIGMA   ,RCPD
       USE YOMLUN   , ONLY : NULOUT   ,NULRAD
-      USE YOERAD   , ONLY : NRADPFR  ,NRADPLA
+      USE YOERAD   , ONLY : NRADPFR  ,NRADPLA  ,NSW      ,NTSW
       USE YOECLD   , ONLY : REPSEC
       USE YOESW    , ONLY : RSUN     ,D
       USE YOERDI   , ONLY : RRAE
@@ -115,14 +117,17 @@
 
       LOGICAL LDLAND(KPROMA)
 
-      REAL PEMIS(KPROMA),PALBD(KPROMA,2),PALBP(KPROMA,2)
-      REAL PGEMU(KPROMA),PMU0(KPROMA)
-      REAL PCC(KPROMA),PCH(KPROMA),PCL(KPROMA),PCM(KPROMA),PCT(KPROMA)
+      REAL PALBD(KPROMA,NTSW), PALBP(KPROMA,NTSW)
+      REAL PEMIS(KPROMA)  , PEMIW(KPROMA)  , PEMIT(KPROMA)
+      REAL PGEMU(KPROMA)  , PMU0(KPROMA)
+      REAL PCC(KPROMA)    , PCH(KPROMA)    , PCL(KPROMA)
+     &  ,  PCM(KPROMA)    , PCT(KPROMA)
       REAL PTS(KPROMA)
       REAL PT   (KPROMA,KLEV )
       REAL PDP  (KPROMA,KLEV )
       REAL PAPRS(KPROMA,KLEV+1),PAPRSF(KPROMA,KLEV )
       REAL PQIWP(KPROMA,KLEV)  ,PQLWP (KPROMA,KLEV )
+      REAL PQRWP(KPROMA,KLEV)  ,PQRRP (KPROMA,KLEV )
       REAL PSLM (KPROMA)
       REAL PCLFR(KPROMA,KLEV )
 
@@ -144,16 +149,18 @@
 
 !- DIAGNOSTICS
 
-      REAL ZDIA(KPROMA)    , ZDIAC(3,9)   , ZDIAF(KPROMA,13)
+      REAL ZDIA(KPROMA)    , ZDIAC(3,16)  , ZDIAF(KPROMA,13)
      &   , ZDIAG(KLEV+1,12), ZDIAT(KLEV+1), ZDIA1(39)
 
-      REAL ZAMU0(KPROMA)
+      REAL ZALBTO(KPROMA), ZAMU0(KPROMA)
 
 !     ------------------------------------------------------------------
 
 !*       1.    PREPARATORY WORK
 !              ----------------
 
+
+!      print *,' Enter RADDIAG '
 
       ZRII0=RII0
 
@@ -296,8 +303,8 @@
             IF(LDLAND(JL)) IDIAL=IDIAL+1
           ENDDO
           DO I3=1,3
-            DO I9=1,9
-              ZDIAC(I3,I9)=0.
+            DO I16=1,16
+              ZDIAC(I3,I16)=0.
             ENDDO
           ENDDO
           IDIAS=ILONS-IDIAL
@@ -382,22 +389,36 @@
           ZDIAC(2,5)=ZDIAC(2,5)+ZDIAL*ZZDIL
           ZDIAC(3,5)=ZDIAC(3,5)+ZDIAS*(ZZDI-ZZDIL)
 
-          ZZDI =SSUM(ILONS,PALBP(IBEG,1),1)
-          ZZDIL=SDOT(ILONS,PALBP(IBEG,1),1,PSLM(IBEG),1)
-          ZDIAC(2,6)=ZDIAC(2,6)+ZDIAL*ZZDIL
-          ZDIAC(3,6)=ZDIAC(3,6)+ZDIAS*(ZZDI-ZZDIL)
-          ZZDI =SSUM(ILONS,PALBP(IBEG,2),1)
-          ZZDIL=SDOT(ILONS,PALBP(IBEG,2),1,PSLM(IBEG),1)
-          ZDIAC(2,7)=ZDIAC(2,7)+ZDIAL*ZZDIL
-          ZDIAC(3,7)=ZDIAC(3,7)+ZDIAS*(ZZDI-ZZDIL)
-          ZZDI =SSUM(ILONS,PALBD(IBEG,1),1)
-          ZZDIL=SDOT(ILONS,PALBD(IBEG,1),1,PSLM(IBEG),1)
-          ZDIAC(2,8)=ZDIAC(2,8)+ZDIAL*ZZDIL
-          ZDIAC(3,8)=ZDIAC(3,8)+ZDIAS*(ZZDI-ZZDIL)
-          ZZDI =SSUM(ILONS,PALBD(IBEG,2),1)
-          ZZDIL=SDOT(ILONS,PALBD(IBEG,2),1,PSLM(IBEG),1)
-          ZDIAC(2,9)=ZDIAC(2,9)+ZDIAL*ZZDIL
-          ZDIAC(3,9)=ZDIAC(3,9)+ZDIAS*(ZZDI-ZZDIL)
+          DO JSW=1,NSW
+            ZZDI =SSUM(ILONS,PALBP(IBEG,JSW),1)
+            ZZDIL=SDOT(ILONS,PALBP(IBEG,JSW),1,PSLM(IBEG),1)
+            ZDIAC(2,5+JSW)=ZDIAC(2,5+JSW)+ZDIAL*ZZDIL
+            ZDIAC(3,5+JSW)=ZDIAC(3,5+JSW)+ZDIAS*(ZZDI-ZZDIL)
+
+            ZZDI =SSUM(ILONS,PALBD(IBEG,JSW),1)
+            ZZDIL=SDOT(ILONS,PALBD(IBEG,JSW),1,PSLM(IBEG),1)
+            ZDIAC(2,5+NSW+JSW)=ZDIAC(2,5+NSW+JSW)+ZDIAL*ZZDIL
+            ZDIAC(3,5+NSW+JSW)=ZDIAC(3,5+NSW+JSW)+ZDIAS*(ZZDI-ZZDIL)
+          ENDDO
+ 
+          IWH=5+2*NSW
+          ZZDI=SSUM(ILONS,PEMIS(IBEG),1)
+          ZZDIL=SDOT(ILONS,PEMIS(IBEG),1,PSLM(IBEG),1)
+          ZDIAC(1,IWH+1)=ZBUD*ZZDI
+          ZDIAC(2,IWH+1)=ZDIAC(2,IWH+1)+ZDIAL*ZZDIL
+          ZDIAC(3,IWH+1)=ZDIAC(3,IWH+1)+ZDIAS*(ZZDI-ZZDIL)
+         
+          ZZDI=SSUM(ILONS,PEMIW(IBEG),1)
+          ZZDIL=SDOT(ILONS,PEMIW(IBEG),1,PSLM(IBEG),1)
+          ZDIAC(1,IWH+2)=ZBUD*ZZDI
+          ZDIAC(2,IWH+2)=ZDIAC(2,IWH+2)+ZDIAL*ZZDIL
+          ZDIAC(3,IWH+2)=ZDIAC(3,IWH+2)+ZDIAS*(ZZDI-ZZDIL)
+         
+          ZZDI=SSUM(ILONS,PEMIT(IBEG),1)
+          ZZDIL=SDOT(ILONS,PEMIT(IBEG),1,PSLM(IBEG),1)
+          ZDIAC(1,IWH+3)=ZBUD*ZZDI
+          ZDIAC(2,IWH+3)=ZDIAC(2,IWH+3)+ZDIAL*ZZDIL
+          ZDIAC(3,IWH+3)=ZDIAC(3,IWH+3)+ZDIAS*(ZZDI-ZZDIL)
 !*****
         ENDIF
 !*****
@@ -413,7 +434,16 @@
 !***
           ZDEGDAY=RG*RDAY/RCPD
           DO JL=IBEG,IEND
-            ZALBTO=RSUN(1)*PALBD(JL,1)+RSUN(2)*PALBD(JL,2)
+            ZALBTO(JL)=0.
+          ENDDO
+          DO JSW=1,NSW       
+            DO JL=IBEG,IEND
+              ZALBTO(JL)=ZALBTO(JL)+RSUN(JSW)*PALBD(JL,JSW)
+            ENDDO
+          ENDDO
+
+          DO JL=IBEG,IEND
+!         ZALBTO=RSUN(1)*PALBD(JL,1)+RSUN(2)*PALBD(JL,2)
             IF (PMU0(JL).GE.1.E-10) THEN
               ZAMU0(JL)=RRAE/(SQRT(PMU0(JL)**2+ZCRAE)-PMU0(JL))
             ELSE
@@ -424,14 +454,14 @@
             ZDIAF(JL,3)=-PEMTD(JL,1)
 !         ZDIAF(JL,3)=-PEMTD(JL,1)*RSIGMA*PTH(JL,1)**4
             ZDIAF(JL,4)=ZAMU0(JL)*ZRII0*PTRSO(JL,KLEV+1)
-     &       /(1.-ZALBTO)
+     &       /(1.-ZALBTO(JL))
             ZDIAF(JL,5)=ZDIAF(JL,4)-ZAMU0(JL)
      &       *ZRII0*PTRSO(JL,KLEV+1)
             ZDIAF(JL,6)=(RSIGMA*PTH(JL,KLEV+1)**4+PEMTD(JL,KLEV+1)
      &       *(1.-PEMIS(JL))/PEMIS(JL))
             ZDIAF(JL,7)=ZDIAF(JL,6)+PEMTD(JL,KLEV+1)
 !         ZDIAF(JL,6)=RSIGMA*PTH(JL,KLEV+1)**4*(1.+PEMTD(JL,KLEV+1)
-!     S                          *(1.-PEMIS(JL))/PEMIS(JL))
+!     S                          *(1.-PEMIT(JL))/PEMIT(JL))
 !         ZDIAF(JL,7)=ZDIAF(JL,6)+RSIGMA*PEMTD(JL,KLEV+1)
 !     S                   *PTH(JL,KLEV+1)**4
 
@@ -439,14 +469,14 @@
             ZDIAF(JL,9)=-PCEMTR(JL,1)
 !         ZDIAF(JL,9)=-PCEMTR(JL,1)*RSIGMA*PTH(JL,1)**4
             ZDIAF(JL,10)=ZAMU0(JL)*ZRII0*PCTRSO(JL,     2)
-     &       /(1.-ZALBTO)
+     &       /(1.-ZALBTO(JL))
             ZDIAF(JL,11)=ZDIAF(JL,10)-ZAMU0(JL)
      &       *ZRII0*PCTRSO(JL,     2)
             ZDIAF(JL,12)=(RSIGMA*PTH(JL,KLEV+1)**4+PCEMTR(JL,2)
-     &       *(1.-PEMIS(JL))/PEMIS(JL))
+     &       *(1.-PEMIT(JL))/PEMIT(JL))
             ZDIAF(JL,13)=ZDIAF(JL,12)+PCEMTR(JL,2)
 !         ZDIAF(JL,12)=RSIGMA*PTH(JL,KLEV+1)**4*(1.+PCEMTR(JL,     2)
-!     S                          *(1.-PEMIS(JL))/PEMIS(JL))
+!     S                          *(1.-PEMIT(JL))/PEMIT(JL))
 !         ZDIAF(JL,13)=ZDIAF(JL,12)+RSIGMA*PCEMTR(JL,     2)
 !     S                   *PTH(JL,KLEV+1)**4
           ENDDO
@@ -560,6 +590,10 @@
           ZDIFT34=ZDIFT14-ZDIFT4
           ZDIFT35=ZDIFT15-ZDIFT5
           WRITE(INULRAD,916)ZDIFT21,ZDIFT22,ZDIFT23,ZDIFT24,ZDIFT25
+          WRITE(INULRAD,914)(ZDIAC(2,J9),J9=1,5)
+          WRITE(INULRAD,921)(ZDIAC(2,J9),J9=6,5+NSW)
+          WRITE(INULRAD,922)(ZDIAC(2,J9),J9=5+NSW+1,5+2*NSW)
+          WRITE(INULRAD,923)(ZDIAC(2,J9),J9=IWH+1,IWH+3)
      &     ,ZDIFT26,ZDIFT31,ZDIFT32,ZDIFT33,ZDIFT34,ZDIFT35
 !*OCEAN POINTS
           DO JK=1,KLEV+1
@@ -579,6 +613,10 @@
           WRITE(INULRAD,906)(ZDIAG(JK,8),JK=1,KLEV+1)
           WRITE(INULRAD,907)(ZDIAT(JK),JK=1,KLEV+1)
           WRITE(INULRAD,908)(ZDIA1(JN),JN=2,14,2),ZDIFT1,ZDIFT2,ZDIFT3
+          WRITE(INULRAD,914)(ZDIAC(3,J9),J9=1,5)
+          WRITE(INULRAD,921)(ZDIAC(3,J9),J9=6,5+NSW)
+          WRITE(INULRAD,922)(ZDIAC(3,J9),J9=5+NSW+1,5+2*NSW)
+          WRITE(INULRAD,923)(ZDIAC(3,J9),J9=IWH+1,IWH+3)
      &     ,ZDIFT4,ZDIFT5
 !*cs
           ZDIFT11=ZDIA1(2)-ZDIA1(16)
@@ -620,7 +658,7 @@
           ZDIFT3=ZDIA1(11)-ZDIA1(13)
           ZDIFT4=ZDIFT1-ZDIA1(5)
           ZDIFT5=ZDIFT2-ZDIFT3
-          DO J9=1,9
+          DO J9=1,5+2*NSW+3
             ZDIAC(1,J9)=(IDIAL*ZDIAC(2,J9)+IDIAS*ZDIAC(3,J9))*ZDIALS
           ENDDO
           WRITE(INULRAD,911)
@@ -654,6 +692,10 @@
           ZDIFT34=ZDIFT14-ZDIFT4
           ZDIFT35=ZDIFT15-ZDIFT5
           WRITE(INULRAD,916)ZDIFT21,ZDIFT22,ZDIFT23,ZDIFT24,ZDIFT25
+          WRITE(INULRAD,914)(ZDIAC(1,J9),J9=1,5)
+          WRITE(INULRAD,921)(ZDIAC(1,J9),J9=6,5+NSW)
+          WRITE(INULRAD,922)(ZDIAC(1,J9),J9=5+NSW+1,5+2*NSW)
+          WRITE(INULRAD,923)(ZDIAC(1,J9),J9=IWH+1,IWH+3)
      &     ,ZDIFT26,ZDIFT31,ZDIFT32,ZDIFT33,ZDIFT34,ZDIFT35
         ENDIF
 
@@ -661,7 +703,12 @@
 !     ------------------------------------------------------------------
 
 
+ 1000   CONTINUE
+
+ 1001   continue
       ENDDO
+
+!      print *,' Just before coming out of RADDIAG '
 
 !     -----------------------------------------------------------------
 
@@ -687,14 +734,18 @@
   910 FORMAT (2X,20HMEAN OVER ALL POINTS)
   911 FORMAT (/)
   912 FORMAT (//)
-  914 FORMAT (3X,39HTOTAL, CONV., LOW, MEDIUM, HIGH CLOUD: ,5F8.4
-     &          ,17H SURFACE ALBEDO: ,4F8.4)
+  914 FORMAT (3X,39HTOTAL, CONV., LOW, MEDIUM, HIGH CLOUD: ,5F8.4)
+
   915 FORMAT (3X,10HFLX(W/M/M),10H CLEAR-SKY,5H TSU=,F5.0,5H TLU=,F5.0,
      &5H BSD=,F5.0,5H BSU=,F5.0,5H BLU=,F5.0,5H BLD=,F5.0,5H TS =,F5.0,
      &5H BS =,F5.0,5H BL =,F5.0,5H TND=,F5.0,5H BND=,F5.0)
   916 FORMAT (3X,10HFLX(W/M/M),10H CLOUD-FRG,5H TSU=,F5.0,5H TLU=,F5.0,
      &5H BSD=,F5.0,5H BSU=,F5.0,5H BLU=,F5.0,5H BLD=,F5.0,5H TS =,F5.0,
      &5H BS =,F5.0,5H BL =,F5.0,5H TND=,F5.0,5H BND=,F5.0)
+
+  921 FORMAT (3X,28H SURFACE ALBEDO (PARALLEL): ,10F8.3)
+  922 FORMAT (3X,28H SURFACE ALBEDO (DIFFUSE) : ,10F8.3)
+  923 FORMAT (3X,28H SURFACE LW EMISSIVITY OWT: ,10F8.3)
 
 !     -----------------------------------------------------------------
 

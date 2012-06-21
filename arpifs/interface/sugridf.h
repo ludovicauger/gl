@@ -8,23 +8,23 @@
      &            NVEG     ,NVSC     ,NVSG     ,NVRS     ,NVWV     ,
      &            NVXP     ,NVXP2    ,NCOC     ,NCSS     ,NCSV     ,
      &            NCSN     ,NCWV     ,NCXP     ,NVSF     ,NVCLIP   ,
-     &            NVCLIV   ,NVCLIX
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NGPTOTA  ,
-     &            NBDYSZ
-      USE YOMCT0   , ONLY : LIOGPP   ,LARPEGEF ,LRPOLE   ,LFPOS    ,
-     &            LTRAJGG  ,LELAM    ,LMESSP
+     &            NVCLIV   ,NVCLIX   ,NVCAN
+      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
+      USE YOMCT0   , ONLY : N3DINI   ,LIOGPP   ,LARPEGEF ,LRPOLE   ,
+     &            LFPOS    ,LTRAJGG  ,LMESSP   ,LCANARI
       USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
-      USE YOMPHY   , ONLY : LMPHYS   ,LSOLV
+      USE YOMPHY   , ONLY : LSOLV
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
      &            NLATPBF  ,NSLBR
       USE YOMIOS   , ONLY : NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,
      &            NEXPBGP
       USE YOMPHYDS , ONLY : OCEANDF  ,SOILBDF  ,VEGETDF  ,SNOWCDF  ,
      &            SNOWGDF  ,RESVRDF  ,WAVESDF  ,EXTRPDF  ,XTRP2DF  ,
-     &            VARSFDF  ,VCLIPDF  ,VCLIVDF  ,VCLIXDF  ,NFLDPTP
+     &            VARSFDF  ,VCLIPDF  ,VCLIVDF  ,VCLIXDF  ,FCANRIDF ,
+     &            NFLDPTP
       USE PTRGPD   , ONLY : MGPD     ,MVARSF   ,MVFZ0F   ,MVFALBF  ,
-     &            MVFEMISF ,MVFVEG   ,MVVRSMIN ,MVVLAI   ,MVVHV    ,
-     &            MVVZ0H
+     &            MVFEMISF ,MVFVEG   ,MVCLIV   ,MVVRSMIN ,MVVLAI   ,
+     &            MVVHV    ,MVVZ0H
 
 #ifdef DOC
 
@@ -69,7 +69,6 @@
 !     ----------
 !        ECMWF Research Department documentation of the IFS
 
-
 !     Author.
 !     -------
 !        Mats Hamrud and Philippe Courtier  *ECMWF*
@@ -87,10 +86,12 @@
 !                   94-10-07  EB and DG (implementation of ISBA)
 !                   95-08-10  DG (modify some climatological fields - ISBA)
 !                   97-05-02  DG (modify some more fields - ISBA)
+!                   97-08-20  DG (call to SUGRIDVA and so on)
+!                   97-12-01  R. El Khatib (arg. IFILE to SUGRCLIA)
+!                   97-12-01  R. El Khatib (SM/DM to SUCACLIA, SUGRCLIA & SUGRIDVA)
 !     ----------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
-
 
       REAL PSPOR(:)
       END SUBROUTINE SUGRIDF

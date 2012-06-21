@@ -5,6 +5,7 @@
       USE QAPASS
 
       IMPLICIT NONE
+      SAVE
 
 !--------------------------------------------------------------------
 !  QAETEO : comdeck  contenant  les tableaux  des ecarts-types

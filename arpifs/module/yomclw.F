@@ -1,6 +1,7 @@
       MODULE YOMCLW
 
       IMPLICIT NONE
+      SAVE
 
 
       INTEGER NPNPPW 

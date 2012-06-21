@@ -87,7 +87,7 @@
           IST=1
           IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
           CALL SC2RDG(NPROMA,IPCT,KGP,KIOGP,NDGSA,PGPBUF,
-     &         KLENGPB,KSTAGPB(IPCT)+(JKGLO-1)*KGP,LDIOGP,
+     &         KLENGPB,KSTAGPB(IPCT),JKGLO,LDIOGP,
      &         IST,IEND,KPCKF,KEXPB,ZGPP)
 
 !---      LOOP OVER NPROMA PACKAGE (Message Passing version)
@@ -118,7 +118,7 @@
             IST     = NCIST(ISTROW)
             IEND    = NCIEND(IENDROW)
             CALL SC2RDG(NPROMA,IPCT,KGP,KIOGP,NDGSA,PGPBUF,
-     &           KLENGPB,KSTAGPB(IPCT),LDIOGP,
+     &           KLENGPB,KSTAGPB(IPCT),1,LDIOGP,
      &           IST,IEND,KPCKF,KEXPB,ZGPP)
             DO JLAT=ISTROW,IENDROW
 

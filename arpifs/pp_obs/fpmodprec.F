@@ -2,7 +2,7 @@
      &                     KLENGPB,KSTAGPB,KFLDPTP,KPCKF,KEXPB,KFLD)
 
 
-      USE YOMCT0   , ONLY : NPROCA   ,NPROCB   ,LELAM    ,LMESSP
+      USE YOMCT0   , ONLY : NPROC    ,LELAM    ,LMESSP
       USE YOMDIM   , ONLY : NDGLG    ,NDGLL    ,NDGSUR   ,NDGSAG   ,
      &            NDGSAL   ,NDGENG   ,NDGENL   ,NDLON    ,NDGUNG   ,
      &            NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGSAFPH ,NDGENFPH ,
@@ -10,8 +10,12 @@
       USE YOMGEM   , ONLY : NLOENG   ,NGPTOT
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NSLBR    ,NFPWIDE  ,
      &            NLATPBF
-      USE YOMMP    , ONLY : LSLSYNC  ,MYSETB   ,NSTA     ,NONL     ,
-     &            NFPOFF   ,NFPEXT   ,NAFPB1   ,NFRSTLOFF,NPTRFLOFF
+      USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,
+     &            NFPSTA   ,NFPONL   ,NFPOFF   ,NFPEXT   ,NAFPB1   ,
+     &            NFRSTLOFF,NPTRFLOFF,NFPCOMM  ,
+     &            NFPPROCS ,NFPMPBUFSZ,NFPRPT  ,NFPSPT   ,
+     &            NFPSENDPOS,NFPRECVPOS,NFPSENDPTR,NFPRECVPTR,
+     &            NFPCORE
 
 #ifdef DOC
 
@@ -50,7 +54,7 @@
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
-!        See #include below.
+!        See above 'use yom...'.
 
 !     METHOD.
 !     -------
@@ -60,7 +64,7 @@
 !     ----------
 !      * Calls:
 !      SC2RDG,SC2WRG if DM, EXTGPF,INCGPF if not DM.
-!      FPADD3P,FPWRIT,FPREAD,FPEXTPOL if DM, EXTMERB,EXTPOLB,INIPEX if not DM.
+!      SLCOMM,SLEXTPOL if DM, EXTMERB,EXTPOLB,INIPEX if not DM.
 !      FPSCAW2,FPOLIS.
 !      * Is called by FPMODCFU and FPMODXFU.
 
@@ -79,6 +83,11 @@
 !        K. YESSAD (APRIL 1997): parallelisation of FULL-POS.
 !        R. El Khatib 98-01-12 : Fullpos Aladin DM
 !        R. El Khatib 98-02-06 : Several changes.
+!        K. YESSAD (JAN 1998): merge of some FULL-POS and SL routines
+!          relative to the halo.
+!          - call to FPEXTPOL replaced by call to SLEXTPOL.
+!          - call to FPREAD+FPWRIT replaced by call to SLCOMM.
+!          - call to FPADD3P replaced by a simple memory transfer.
 !     ------------------------------------------------------------------
 #endif
 
@@ -101,7 +110,7 @@
 
       REAL,ALLOCATABLE :: ZGPP(:,:)
       REAL,ALLOCATABLE :: ZDATAI(:,:,:)
-      REAL,ALLOCATABLE :: ZDATAI2(:,:,:)
+      REAL,ALLOCATABLE :: ZDATAI2(:,:)
       REAL,ALLOCATABLE :: ZDATAO(:,:)
       INTEGER,ALLOCATABLE :: IL0(:,:)
       REAL,ALLOCATABLE :: ZREAL(:,:)
@@ -147,7 +156,7 @@
       IB=MYSETB
       IROF0=0
       DO JGL=1,NDGLL
-        IGLG=JGL+NFRSTLOFF	 ! global adressing for latitudes
+        IGLG=JGL+NFRSTLOFF       ! global adressing for latitudes
         IGLO=JGL+NPTRFLOFF     ! global adressing for NSTA, NONL
         ILEN=NONL(IGLO,IB)
         IROF=IROF0
@@ -215,50 +224,41 @@
           IEF=MIN(JCH*IFLDSCH,IFIELDST)
           INF=IEF-IBF+1
 
-!          *** Extraction by SC2RDG, then transfer data in a buffer ZDATAI.
+!          *** Extraction by SC2RDG, then transfer data in a buffer ZDATAI2.
 
-          ALLOCATE(ZDATAI(NPROMA,INF,IFPB1))
+          ALLOCATE(ZDATAI2(NAFPB1,INF))
           ALLOCATE(ZGPP(NPROMA,KFLD))
           IST=1
           IPCT=NLATPBF(1)
           DO JKGLO=1,NGPTOT,NPROMA
 
-            IBL=(JKGLO-1)/NPROMA+1
             IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
 
             CALL SC2RDG(NPROMA,IPCT,KFLD,KIOGP,NDGSAL,
-     &       PGPBUF,KLENGPB,KSTAGPB(IPCT)+(JKGLO-IST)*KFLD,LDIOGP,
+     &       PGPBUF,KLENGPB,KSTAGPB(IPCT),JKGLO,LDIOGP,
      &       IST,IEND,KPCKF,KEXPB,ZGPP)
 
             DO JF=1,INF
               IFLDPTP=KFLDPTP(JF+IBF-1)
               DO JROF=IST,IEND
-                ZDATAI(JROF,JF,IBL)=ZGPP(JROF,IFLDPTP)
+                ZDATAI2(NFPCORE(JROF+JKGLO-1),JF)=ZGPP(JROF,IFLDPTP)
               ENDDO
             ENDDO
 
           ENDDO          
 
-!          *** Complete buffer for extra-longitudes and transfer data in a 
-!              buffer ZDATAI2 (call to FPADD3P), compute halo (call to FPREAD 
-!              and FPWRIT) and extra-polar latitudes (call to FPEXTPOL).
+!          *** Complete buffer for extra-longitudes and
+!              compute halo (call to SLCOMM)
+!              and extra-polar latitudes (call to SLEXTPOL).
 
           DEALLOCATE(ZGPP)
-          ALLOCATE(ZDATAI2(NAFPB1,INF,1))
-
-          CALL FPADD3P(INF,ZDATAI,ZDATAI2)
-          DO JROC=1,NPROCA*NPROCB
-            CALL FPWRIT(JROC,INF,ZDATAI2)
-            IF (LSLSYNC) CALL FPREAD(JROC,INF,ZDATAI2)
-          ENDDO
-          IF (.NOT.LSLSYNC) THEN
-            DO JROC=1,NPROCA*NPROCB
-              CALL FPREAD(JROC,INF,ZDATAI2)
-            ENDDO
+          IF (NPROC.GT.1) THEN
+            CALL SLCOMM(NFPWIDE,NAFPB1,NFPPROCS,NFPMPBUFSZ,NFPRPT,
+     &       NFPSPT,NFPSENDPOS,NFPRECVPOS,NFPSENDPTR,NFPRECVPTR,
+     &       NFPCOMM,INF,ZDATAI2)
           ENDIF
-          CALL FPEXTPOL(INF,ZDATAI2,ZPARFP1)
-
-          DEALLOCATE(ZDATAI)
+          CALL SLEXTPOL(NFPWIDE,NFPSTA,NFPONL,NFPOFF,NAFPB1,
+     &     INF,ZDATAI2,ZPARFP1)
 
 !          *** Compute IL0 (call to FPSCAW2), do modification (call to FPOLIS).
 
@@ -297,7 +297,7 @@
             IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
 
             CALL SC2RDG(NPROMA,IPCT,KFLD,KIOGP,NDGSAL,
-     &       PGPBUF,KLENGPB,KSTAGPB(IPCT)+(JKGLO-IST)*KFLD,LDIOGP,
+     &       PGPBUF,KLENGPB,KSTAGPB(IPCT),JKGLO,LDIOGP,
      &       IST,IEND,KPCKF,KEXPB,ZGPP)
 
             DO JF=1,INF
@@ -308,7 +308,7 @@
             ENDDO
 
             CALL SC2WRG(NPROMA,IPCT,KFLD,KIOGP,NDGSAL,
-     &       PGPBUF,KLENGPB,KSTAGPB(IPCT)+(JKGLO-IST)*KFLD,LDIOGP,
+     &       PGPBUF,KLENGPB,KSTAGPB(IPCT),JKGLO,LDIOGP,
      &       IST,IEND,KPCKF,KEXPB,ZGPP)
 
 

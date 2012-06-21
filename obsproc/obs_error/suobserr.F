@@ -210,20 +210,20 @@
 !*          5.1.1 ALL CODE TYPES
 
         DO JCODE = 1,NTEMCT
-          OETEMP ( 1,JAREA,JCODE,IOBT)  =  1.70
-          OETEMP ( 2,JAREA,JCODE,IOBT)  =  1.50
-          OETEMP ( 3,JAREA,JCODE,IOBT)  =  1.30
-          OETEMP ( 4,JAREA,JCODE,IOBT)  =  1.20
-          OETEMP ( 5,JAREA,JCODE,IOBT)  =  1.20
-          OETEMP ( 6,JAREA,JCODE,IOBT)  =  1.40
-          OETEMP ( 7,JAREA,JCODE,IOBT)  =  1.50
-          OETEMP ( 8,JAREA,JCODE,IOBT)  =  1.50
-          OETEMP ( 9,JAREA,JCODE,IOBT)  =  1.60
-          OETEMP (10,JAREA,JCODE,IOBT)  =  1.70
-          OETEMP (11,JAREA,JCODE,IOBT)  =  1.80
-          OETEMP (12,JAREA,JCODE,IOBT)  =  1.90
-          OETEMP (13,JAREA,JCODE,IOBT)  =  2.00
-          OETEMP (14,JAREA,JCODE,IOBT)  =  2.20
+          OETEMP ( 1,JAREA,JCODE,IOBT)  =  1.40
+          OETEMP ( 2,JAREA,JCODE,IOBT)  =  1.10
+          OETEMP ( 3,JAREA,JCODE,IOBT)  =  1.00
+          OETEMP ( 4,JAREA,JCODE,IOBT)  =  1.00
+          OETEMP ( 5,JAREA,JCODE,IOBT)  =  1.00
+          OETEMP ( 6,JAREA,JCODE,IOBT)  =  1.00
+          OETEMP ( 7,JAREA,JCODE,IOBT)  =  1.10
+          OETEMP ( 8,JAREA,JCODE,IOBT)  =  1.10
+          OETEMP ( 9,JAREA,JCODE,IOBT)  =  1.10
+          OETEMP (10,JAREA,JCODE,IOBT)  =  1.20
+          OETEMP (11,JAREA,JCODE,IOBT)  =  1.20
+          OETEMP (12,JAREA,JCODE,IOBT)  =  1.30
+          OETEMP (13,JAREA,JCODE,IOBT)  =  1.40
+          OETEMP (14,JAREA,JCODE,IOBT)  =  1.60
           OETEMP (15,JAREA,JCODE,IOBT)  =  2.50
         ENDDO
       ENDDO

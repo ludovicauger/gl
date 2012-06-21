@@ -1,5 +1,5 @@
       SUBROUTINE SUMPLAT(KMEDIAP,KRESTM,KDGSA,KDGL,KPROCA,KMYSETA,
-     &                   KFRSTLAT,KLSTLAT,KFRSTLOFF,KPTRLAT,
+     &                   KFRSTLAT,KLSTLAT,KFRSTLOFF,
      &                   KPTRFRSTLAT,KPTRLSTLAT,KPTRFLOFF,
      &                   KULTPP,KPROCL,KPTRLS,LDSPLIT,LDSPLITLAT)
 
@@ -28,7 +28,6 @@
 !                          KFRSTLAT   -first latitude row on processor
 !                          KLSTLAT    -last  latitude row on processor
 !                          KFRSTLOFF  -offset for first latitude in set
-!                          KPTRLAT    -pointer to start of latitude    
 !                          KPTRFRSTLAT-pointer to first latitude
 !                          KPTRLSTLAT -pointer to last  latitude
 !                          KPTRFLOFF  -offset for pointer to first latitude
@@ -66,9 +65,6 @@
 !     ------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT
-      USE YOMMP    , ONLY : NULTPP   ,NPROCL   ,NPTRFRSTLAT,NPTRLSTLAT,
-     &            NPTRLAT  ,NFRSTLAT ,NLSTLAT  ,LSPLITLAT,NFRSTLOFF,
-     &            NPTRFLOFF
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGSAG
       USE YOMGEM   , ONLY : NLOENG
       USE YOMLUN   , ONLY : NULOUT
@@ -84,7 +80,6 @@
       INTEGER         :: KFRSTLAT(:)
       INTEGER         :: KLSTLAT(:)
       INTEGER         :: KFRSTLOFF 
-      INTEGER         :: KPTRLAT(:)
       INTEGER         :: KPTRFRSTLAT(:)
       INTEGER         :: KPTRLSTLAT(:)
       INTEGER         :: KPTRFLOFF
@@ -99,6 +94,7 @@
       INTEGER ILAST(KPROCA),IPP1(KPROCA),ILAST1(KPROCA)
       INTEGER IPP(KPROCA), IBRAKE(KPROCA), INDIC(KPROCA)
       INTEGER IFIRST(KPROCA)
+      INTEGER IPTRLAT(NDGL)
 
 !      -----------------------------------------------------------------
 
@@ -113,7 +109,6 @@
       DO JGL=KDGSA,KDGL
         IMEDIA = IMEDIA + NLOENG(JGL)
       ENDDO
-      IMEDIAL = IMEDIA / (KDGL-KDGSA+1)
       KMEDIAP = IMEDIA / KPROCA
       IF (KMEDIAP .LT. NLOENG(NDGL/2)) THEN
         CALL ABOR1 ('SUMPLAT: KPROCA TOO BIG FOR THIS RESOLUTION')
@@ -309,33 +304,32 @@
       KFRSTLOFF=KFRSTLAT(KMYSETA)-1
 
 !    Initialise following data structures:-
-!    NPTRLAT     (pointer to the start of each latitude)
 !    LSPLITLAT   (TRUE if latitude is split over two A sets)
 !    NPTRFRSTLAT (pointer to the first latitude of each A set)
 !    NPTRLSTLAT  (pointer to the last  latitude of each A set)
 
       DO JGL=KDGSA,KDGL
-        KPTRLAT  (JGL)=-999
+        IPTRLAT  (JGL)=-999
         LDSPLITLAT(JGL)=.FALSE.
       ENDDO
-      IPTRLAT=0
+      IPTRLATITUDE=0
       DO JA=1,KPROCA
         DO JGL=KFRSTLAT(JA),KLSTLAT(JA)
-          IPTRLAT=IPTRLAT+1
+          IPTRLATITUDE=IPTRLATITUDE+1
           LDSPLITLAT(JGL)=.TRUE.
-          IF( KPTRLAT(JGL).EQ.-999 )THEN
-            KPTRLAT(JGL)=IPTRLAT
+          IF( IPTRLAT(JGL).EQ.-999 )THEN
+            IPTRLAT(JGL)=IPTRLATITUDE
             LDSPLITLAT(JGL)=.FALSE.
           ENDIF
         ENDDO
       ENDDO
       DO JA=1,KPROCA
         IF( LDSPLITLAT(KFRSTLAT(JA)) )THEN
-          KPTRFRSTLAT(JA)=KPTRLAT(KFRSTLAT(JA))+1
+          KPTRFRSTLAT(JA)=IPTRLAT(KFRSTLAT(JA))+1
         ELSE
-          KPTRFRSTLAT(JA)=KPTRLAT(KFRSTLAT(JA))
+          KPTRFRSTLAT(JA)=IPTRLAT(KFRSTLAT(JA))
         ENDIF
-        KPTRLSTLAT(JA)=KPTRLAT(KLSTLAT(JA))
+        KPTRLSTLAT(JA)=IPTRLAT(KLSTLAT(JA))
       ENDDO
       KPTRFLOFF=KPTRFRSTLAT(KMYSETA)-1
 
@@ -375,7 +369,7 @@
 
       IF (LOUTPUT.AND.NPRINTLEV.GE.1) THEN
         WRITE(UNIT=NULOUT,FMT=
-     &    '('' OUTPUT FROM SUMPLAT WITH ''I4,'' PROCESSORS'')'
+     &    '('' OUTPUT FROM SUMPLAT WITH '',I4,'' PROCESSORS'')'
      &                                         ) KPROCA
         WRITE(UNIT=NULOUT,FMT='('' NULTPP '')')
         WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') KULTPP(1:KPROCA)
@@ -387,8 +381,6 @@
         WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') KLSTLAT(1:KPROCA)
         WRITE(UNIT=NULOUT,FMT='('' NFRSTLOFF  NPTRFLOFF '')')
         WRITE(UNIT=NULOUT,FMT='(2(1X,I6))') KFRSTLOFF, KPTRFLOFF
-        WRITE(UNIT=NULOUT,FMT='('' NPTRLAT '')')
-        WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') KPTRLAT(KDGSA:KDGL)
         WRITE(UNIT=NULOUT,FMT='('' LSPLITLAT '')')
         WRITE(UNIT=NULOUT,FMT='(50(1X,L1))') LDSPLITLAT(KDGSA:KDGL)
         WRITE(UNIT=NULOUT,FMT='('' NPTRFRSTLAT '')')

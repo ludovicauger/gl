@@ -1,10 +1,44 @@
       subroutine gl2ll(kglatno,kglonno,kpe,klolatno,klolonno)
 
 !****   gl2ll  ****  routine to convert from global lat/lon numbers
-!                                             to local lat/lon numbers
+!                                          to local lat/lon numbers
 
 !       purpose
 !       -------
+
+!**     Interface.
+!       ----------
+!         *call* *gl2ll(...) 
+
+!        Explicit arguments : 
+!        --------------------
+!                kglatno  - global latitude number  (input)
+!                kglonno  - global longitude number  (input)
+!                kpe      - PE to whom the point belongs (output)
+!                klolatno - local latitude number (output)
+!                klolatno - local latitude number (output)
+
+!        Implicit arguments :  None.
+!        --------------------
+
+!     Method.
+!     -------
+
+!     Externals.   None.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        MPP Group *ECMWF*
+
+
+!     Modifications.
+!     --------------
+!         Original   : 96-04-04
 
 
       USE YOMMP    , ONLY : NSTA     ,NONL     ,NPTRFRSTLAT,NFRSTLAT ,
@@ -12,6 +46,9 @@
       USE YOMCT0   , ONLY : NPROCA   ,NPROCB
 
       implicit logical(l)
+
+      integer,intent(in)  :: kglatno, kglonno
+      integer,intent(out) :: kpe, klolatno, klolonno
 
 ! find first a-set
 
@@ -58,6 +95,9 @@
       if(iaset.le.0.or.iaset.gt.nproca.or.ibset.le.0
      & .or.ibset.gt.nprocb) call abor1('gl2ll : error')
       klolatno=kglatno-nfrstlat(iaset)+1
+
+!     find the PE that owns the grid point
+
       kpe=(ibset-1)*nproca + iaset
 
       return

@@ -1,6 +1,7 @@
       MODULE YOMLW15
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*    ** *YOMLW15* - COEFF. OF THE LONGWAVE RADIATION TRANSFER

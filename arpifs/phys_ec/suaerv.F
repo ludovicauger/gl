@@ -1,7 +1,9 @@
-      SUBROUTINE SUAERV ( KLEV  , PETAH
-     &                  , PVDAES,PVDAEL,PVDAEU,PVDAED
-     &                  , PTRBGA,PVOBGA,PSTBGA,PAEOPS,PAEOPL,PAEOPU
-     &                  , PAEOPD,PTRPT,PAEADK,PAEADM,  PAEROS      )
+      SUBROUTINE SUAERV 
+     & (  KLEV  , PETAH
+     & ,  PVDAES, PVDAEL, PVDAEU, PVDAED
+     & ,  PTRBGA, PVOBGA, PSTBGA, PAEOPS, PAEOPL, PAEOPU
+     & ,  PAEOPD, PTRPT , PAEADK, PAEADM, PAEROS 
+     & )
 
 
 !**** *SUAERV* - PARAMETERS FOR THE VERTICAL DISTRIBUTIONS OF AEROSOLS.
@@ -111,20 +113,20 @@
         PVDAEU(JK)=PETAH(JK)**ZHSU
         PVDAED(JK)=PETAH(JK)**ZHSD
       ENDDO
-      PTRBGA=0.03/(101325.-19330.)
-      PVOBGA=0.007/19330.
-      PSTBGA=0.045/19330.
-      PAEOPS=0.05
-      PAEOPL=0.2
-      PAEOPU=0.1
-      PAEOPD=1.9
-      PTRPT=30.
+      PTRBGA= 0.03/(101325.-19330.)
+      PVOBGA= 0.007/19330.
+      PSTBGA= 0.045/19330.
+      PAEOPS= 0.05
+      PAEOPL= 0.2
+      PAEOPU= 0.1
+      PAEOPD= 1.9
+      PTRPT = 30.
       PAEADK(1)=+.3876E-03
       PAEADK(2)=+.6693E-02
       PAEADK(3)=+.8563E-03
-      PAEADM=2.6E-10
+      PAEADM   = 2.6E-10
 
-      PAEROS=0.1462E-16
+      PAEROS   = 0.1462E-16
 
 !     ------------------------------------------------------------------
 

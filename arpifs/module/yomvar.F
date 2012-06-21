@@ -1,6 +1,7 @@
       MODULE YOMVAR
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 
@@ -8,6 +9,10 @@
 ! LINDES  : .T. = INITIAL POINT OF THE DESCENT FURNISHED (OTHERWISED
 !                A STATE OF REST IS USED (300 K) )
 ! LTEST   : .T. = TEST OF THE GRADIENT BEFORE THE MINIMIZATION
+! L_CHECK_CONVERGENCE : .T. = ABORT IF THE MINIMIZATION FAILS
+! R_NORM_REDUCTION_ABORT_LEVEL: = ABORT IF THE RATIO OF FINAL/INITIAL
+!                            GRADIENT NORM SQUARED EXCEEDS THIS FACTOR
+! LEKF    : .T. = perform computations for the explicit Kalman filter
 ! LJC     : .T. = ADD A JC TERM IN THE COST FUNCTION
 ! LJCNMI  : .T. = ADD :dG/dt:2 IN THE JC TERM OF THE COST FUNCTION
 ! LJCNMTL : .T. = JC IN TERMS OF INCREMENTS.
@@ -59,6 +64,8 @@
 ! NPCKFANE : Packing factor for analysis error
 ! NEXPBANE : Number of bits for exponent of analysis error
 ! NBGVECS : Number of random background vectors to be generated.
+! LBGTRUNC: .T. ===> filter the randomization estimate of sigma_b.
+! NBGTRUNC: wavenumber above which sigma_b coefficients are zero.
 ! LWRIBVEC: .T. ===> write random background vectors to files
 ! LWRIEVEC: .T. ===> write eigenvectors of the Hessian to files
 ! LWRISIGB: .T. ===> write standard deviation of background error
@@ -69,6 +76,7 @@
 ! CFNSIGF : file to which standard deviation of forecast   error is written
 ! MBGVEC  : COUNTER (number of random vector being constructed).
 ! NFGFCLEN: Length of first guess forecast (hours)
+! LADVSIGA: .T. ===> Advect error variances when calculating fc errors
 
 !========= SIMULATED OBSERVATION EVENTS MANAGEMENT==================
 
@@ -168,11 +176,13 @@
       INTEGER NEXPBANE 
       INTEGER NFGFCLEN 
       INTEGER NITER4D 
+      INTEGER NBGTRUNC 
       REAL RDX 
       REAL ALPHAG 
       REAL RXMIN 
       REAL EVBCGL 
       REAL RCVGE 
+      REAL R_NORM_REDUCTION_ABORT_LEVEL 
       LOGICAL LINDES 
       LOGICAL LTEST 
       LOGICAL LTRREF 
@@ -207,6 +217,10 @@
       LOGICAL LIOPCCGL 
       LOGICAL LIOWKCGL 
       LOGICAL LIOEVCGL 
+      LOGICAL LBGTRUNC 
+      LOGICAL L_CHECK_CONVERGENCE 
+      LOGICAL LADVSIGA
+      LOGICAL LEKF
 
 !     ------------------------------------------------------------------
       END MODULE YOMVAR

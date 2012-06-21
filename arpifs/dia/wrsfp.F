@@ -9,8 +9,9 @@
      &            NSPEC2   ,NFPAUXB  ,NFPSPA   ,NFPSPD   ,NUMP
       USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
       USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS
+     &             ,CNFIS
       USE YOMFPC   , ONLY : CFPIDEN  ,NFPPHY   ,NFPCFU   ,NFPXFU   ,
-     &            NFPGRIB  ,NFPGRSP  ,LFPNORM
+     &            NFPGRIB  ,LFPNORM
       USE YOMFP4L  , ONLY : NFLDAFPL ,NFLDDFPL ,NFLDFPXL ,RLEVAFPL ,
      &            RLEVDFPL ,RLEVFPXL ,NBITFPXL ,NAUXFPL  ,NAUX3FPL ,
      &            NGT0FPL  ,NGT03FPL ,NSPAFPL  ,NSPDFPL
@@ -89,11 +90,13 @@
 !                   spectral computations of FULL-POS.
 !        Modified : 97-10-16 K. YESSAD  : Correction of bugs for DM code.
 !        Modified : 97-12-11 C. Fischer : Add espnorm1dm for DM-Aladin.
+!        Modified : 98-04-06 R. El Khatib (do not pack on more than 31 bits)
+!        Modified : 98-02-13 R. El Khatib DIWRSPE -> DIWRSPE+SPREORD
 !     ------------------------------------------------------------------
 #endif
 
       IMPLICIT LOGICAL(L)
-
+      PARAMETER(JPMAXBIT=31)
 
 !     DUMMY:
       CHARACTER*1,INTENT(IN) :: CDCONF
@@ -229,8 +232,8 @@
      &     .TRUE.,INIMES,INBARP,INBARI,CFPCA(1))
           CALL LFIMST(IREP,IULFP,.FALSE.)
           CALL FAUTIF(IREP,IULFP,CFPIDEN)
-          CALL FAVEUR(IREP,IULFP,INGRIB,INBPDG,INBCSP,
-     &     ISTRON,IPUILA,IDMOPL)
+          CALL FAVEUR(IREP,IULFP,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,
+     &     IDMOPL)
         ENDIF
 
       ENDIF
@@ -379,6 +382,12 @@
 
         IF (LLDMGLOBAL) THEN 
           IFLD=NFLDAFPL(JFLD)
+          ISBIT=24 ! temporarily
+          IF (ISBIT.GT.JPMAXBIT) THEN
+            IFPCOD=0
+          ELSE
+            IFPCOD=NFPGRIB
+          ENDIF
           LLUPPER=(LLDYN.AND.(JFLD.LE.NSPAFPL-ISPA2L))
           LLSURF=LLDYN.AND..NOT.LLUPPER
           IF (LLUPPER) THEN
@@ -390,6 +399,11 @@
             ENDIF
           ELSE
             ILEV=1
+! temporarily
+            IF (CNAM2DS(IFLD).EQ.CNFIS) THEN
+              IFPCOD=0
+            ENDIF
+! end temporarily
           ENDIF
         ENDIF
 
@@ -410,7 +424,7 @@
             IFLDTAG=IFLDTAG+1
             IOPROC=1
             CALL DIWRSPE(IOPROC,IFLDTAG,1,0,NSPEC2G,ZSP1DG)
-            ZSPEC(1:NSEFRE)=ZSP1DG(1:NSEFRE)
+            CALL SPREORD(1,ZSPEC,ZSP1DG,.FALSE.)
           ENDIF
         ELSE
           DO JSE=1,NSEFRE
@@ -419,10 +433,12 @@
         ENDIF
 
         IF (LLDMGLOBAL) THEN
-          CALL FAVEUR(IREP,IULFP,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,
-     &                IDMOPL)
-          CALL FAGOTE(IREP,IULFP,NFPGRSP,INBPDG,INBCSP,ISTRON,IPUILA,
-     &                IDMOPL)
+          IF (IFPCOD.EQ.0) THEN
+            ISBIT=INBCSP ! prevent abort in FAGOTE
+          ENDIF
+
+          CALL FAGOTE(IREP,IULFP,IFPCOD,INBPDG,ISBIT,ISTRON,IPUILA,
+     &     IDMOPL)
           IF (LLUPPER) THEN
             CALL FAIENC(IREP,IULFP,CLP,ILEV,CNAM3DS(IFLD),
      &                  ZSPEC,.TRUE.)
@@ -453,6 +469,12 @@
 
         IF (LLDMGLOBAL) THEN
           IFLD=NFLDDFPL(JFLD)
+          ISBIT=24 ! temporarily
+          IF (ISBIT.GT.JPMAXBIT) THEN
+            IFPCOD=0
+          ELSE
+            IFPCOD=NFPGRIB
+          ENDIF
           IF (CLP.EQ.'V') THEN
 !           Potential vorticity levels are written in deci-PVU :
             ILEV=NINT(RLEVDFPL(JFLD)*10000000.)
@@ -478,7 +500,7 @@
             IFLDTAG=IFLDTAG+1 
             IOPROC=1
             CALL DIWRSPE(IOPROC,IFLDTAG,1,0,NSPEC2G,ZSP1DG)
-            ZSPEC(1:NSEFRE)=ZSP1DG(1:NSEFRE)
+            CALL SPREORD(1,ZSPEC,ZSP1DG,.FALSE.)
           ENDIF
         ELSE
           DO JSE=1,NSEFRE
@@ -487,6 +509,11 @@
         ENDIF 
 
         IF (LLDMGLOBAL) THEN
+          IF (IFPCOD.EQ.0) THEN
+            ISBIT=INBCSP ! prevent abort in FAGOTE
+          ENDIF
+          CALL FAGOTE(IREP,IULFP,IFPCOD,INBPDG,ISBIT,ISTRON,IPUILA,
+     &     IDMOPL)
           CALL FAIENC(IREP,IULFP,CLP,ILEV,CNAM3DS(IFLD),
      &                ZSPEC,.TRUE.)
           IF (LFPNORM) THEN
@@ -557,8 +584,8 @@
             IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
 
             CALL SC2RDG(NPROMA,1,NFPAUXB,NIOGAUX,NDGSAL,
-     &       GAUXBUF,NLENAUXB,NSTAAUXB(1)+(JKGLO-1)*NFPAUXB,LIOGAUX,
-     &       IST,IEND,NPCKFGX,NEXPBGX,ZGPP)
+     &       GAUXBUF,NLENAUXB,NSTAAUXB(1),JKGLO,
+     &       LIOGAUX,IST,IEND,NPCKFGX,NEXPBGX,ZGPP)
 
             DO JF=1,INF
               DO JROF=IST,IEND
@@ -676,6 +703,11 @@
             IFIELM=JFLD-IBF+1
             IFLD=NFLDFPXL(JFLD)
             INBIT=NBITFPXL(JFLD)
+            IF (INBIT.GT.JPMAXBIT) THEN
+              IFPCOD=0
+            ELSE
+              IFPCOD=NFPGRIB
+            ENDIF
             LLUPPER=(LLDYN.AND.JFLD.LE.NAUX3FPL)
             LLSURF=LLDYN.AND..NOT.LLUPPER
             IF (LLUPPER) THEN
@@ -689,9 +721,11 @@
               ILEV=1
             ENDIF
 
-            CALL FAGOTE(IREP,IULFP,NFPGRIB,INBIT,INBCSP,
-     &       ISTRON,IPUILA,IDMOPL)
-
+            IF (IFPCOD.EQ.0) THEN
+              INBIT=INBPDG ! prevent abort in FAGOTE
+            ENDIF
+            CALL FAGOTE(IREP,IULFP,IFPCOD,INBIT,INBCSP,ISTRON,IPUILA,
+     &       IDMOPL)
             IF (LLUPPER) THEN
               CALL FAIENC(IREP,IULFP,CLP,ILEV,CNAM3DS(IFLD),
      &         ZREAL(1,IFIELM),.FALSE.)

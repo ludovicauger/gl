@@ -69,9 +69,7 @@
 
 !-----------------------------------------------------------------------
 
-#ifdef F90
       character*4 :: CL_4H = '    '
-#endif
 
 !-----------------------------------------------------------------------
 
@@ -228,11 +226,7 @@
       IST = KCMDDR2(NCD2IL  )+KCMDDR2(NCD2LFS )+1
       IEND= KCMDDR2(NCD2IL  )+KCMDDR2(NCD2LFS )+KCMDDR2(NCD2LSS )
       DO JRES = IST , IEND
-#ifdef F90
         read(CL_4H,'(a4)') KCMDDR2(JRES    )
-#else
-        KCMDDR2(JRES    )=  4H
-#endif
       ENDDO
 !*
 !-----------------------------------------------------------------------

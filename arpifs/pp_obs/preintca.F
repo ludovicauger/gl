@@ -1,6 +1,5 @@
-      SUBROUTINE PREINTCA(KSET  ,KMXLEN,
-     &                    PCLWF ,PCCF ,
-     &                    PCLWF5,PCCF5 )
+      SUBROUTINE PREINTCA(KSET  ,KMXLEN
+     &                   ,PCLWF ,PCIWF ,PCCF)
 
 !****  PREINTCA  - ADJOINT OF PREPARATION OF THE VERTICAL INTERPOLATION
 
@@ -15,14 +14,12 @@
 !     ---------
 
 !        CALL PREINTCA(KSET,  KMXLEN,
-!    1                 PCLWF ,PCCF ,
-!    2                 PCLWF5,PCCF5 )
+!    1                 PCLWF ,PCIWF ,PCCF)
 !      WHERE KSET    = NUMBER (NUMERO) OF THE OBS SET TO BE TREATED
-!            KMXLEN  = SET LEN.
-!            PCLWF   =  ..................... PCLWF5
-!            PCCF    =  ..................... PCCF5
-!            PCLWF5  = CLW VALUES (MODEL) AT OB. POINTS
-!            PCCF5   = CC VALUES (MODEL) AT OB. POINTS
+!            KMXLEN  = FIRST DIMENSION
+!            PCLWF   = CLW VALUES (MODEL) AT OB. POINTS
+!            PCIWF   = CIW VALUES (MODEL) AT OB. POINTS
+!            PCCF    = CC VALUES (MODEL) AT OB. POINTS
 
 !        PREINTCA IS CALLED FROM UPPERAIR AND TOVCLR.
 
@@ -36,23 +33,27 @@
 
 !**   MODIFICATIONS
 !     -------------
-!        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
-!        E.Andersson: 96-07-08  Fujitsu vectorisation
+!     L.Isaksen   : 96-02-20  NFLEV --> NFLEVG
+!     E.Andersson : 96-07-08  Fujitsu vectorisation
+!     E.Andersson : 97-11-15  GOM-variables more flexible
 
 !     ------------------------------------------------------------------
 
 
       USE YOMDIM   , ONLY : NFLEVG
-      USE YOMMVO   , ONLY : GOMCLW   ,GOMCC    ,GSMCLW   ,GSMCC
+      USE YOMMVO   , ONLY :
+     &            GOMCLW   ,GOMCIW   ,GOMCC    ,
+     &            GSMCLW   ,GSMCIW   ,GSMCC    ,
+     &            LGOMCLW  ,LGOMCIW  ,LGOMCC   ,
+     &            LGSMCLW  ,LGSMCIW  ,LGSMCC
       USE YOMOBA   , ONLY : MAPOMM
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
       USE YOMCOCTP , ONLY : NSATEM
 
       IMPLICIT LOGICAL(L)
-      REAL
-     & PCLWF5  (KMXLEN,0:NFLEVG  ),PCCF5   (KMXLEN,0:NFLEVG  )
-      REAL
-     & PCLWF   (KMXLEN,  NFLEVG  ),PCCF    (KMXLEN,  NFLEVG  )
+      REAL PCLWF   (KMXLEN,  NFLEVG  )
+     &    ,PCIWF   (KMXLEN,  NFLEVG  )
+     &    ,PCCF    (KMXLEN,  NFLEVG  )
 
 !     ------------------------------------------------------------------
 !*
@@ -71,16 +72,22 @@
 !*          1.1.1 FILL OUT THE GRAD, TABLES
 
         IF(IOBSTYPE.NE.NSATEM) THEN
-!OCL NOALIAS
           DO JLEV = 1,NFLEVG
-            GOMCLW(JLEV,IPOSM) = GOMCLW(JLEV,IPOSM)+PCLWF(JOBS,JLEV)
-            GOMCC (JLEV,IPOSM) = GOMCC (JLEV,IPOSM)+PCCF (JOBS,JLEV)
+            IF(LGOMCLW) GOMCLW(JLEV,IPOSM) =
+     &                  GOMCLW(JLEV,IPOSM)+PCLWF(JOBS,JLEV)
+            IF(LGOMCIW) GOMCIW(JLEV,IPOSM) =
+     &                  GOMCIW(JLEV,IPOSM)+PCIWF(JOBS,JLEV)
+            IF(LGOMCC)  GOMCC (JLEV,IPOSM) =
+     &                  GOMCC (JLEV,IPOSM)+PCCF (JOBS,JLEV)
           ENDDO
         ELSE
-!OCL NOALIAS
           DO JLEV = 1,NFLEVG
-            GSMCLW(JLEV,IPOSM) = PCLWF(JOBS,JLEV)
-            GSMCC (JLEV,IPOSM) = PCCF (JOBS,JLEV)
+            IF(LGSMCLW) GSMCLW(JLEV,IPOSM) =
+     &                  GSMCLW(JLEV,IPOSM)+PCLWF(JOBS,JLEV)
+            IF(LGSMCIW) GSMCIW(JLEV,IPOSM) =
+     &                  GSMCIW(JLEV,IPOSM)+PCIWF(JOBS,JLEV)
+            IF(LGSMCC)  GSMCC (JLEV,IPOSM) =
+     &                  GSMCC (JLEV,IPOSM)+PCCF (JOBS,JLEV)
           ENDDO
         ENDIF
 
@@ -93,4 +100,3 @@
 
       RETURN
       END SUBROUTINE PREINTCA
-

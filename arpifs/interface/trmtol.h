@@ -5,19 +5,26 @@
 !     Purpose.
 !     --------
 !              Transpose Fourier buffer data from partitioning
-!              over wave numbers to partitioning over latitudes
+!              over wave numbers to partitioning over latitudes.
+!              It is called between direct FFT and direct Legendre 
+!              transform.
+!              This routine is the invers of TRLTOM.
 
 
 !**   Interface.
 !     ----------
-!        *call* *trmtol*
+!        *call* *trmtol(...)*
 
-!        Explicit arguments : PFBUF   -
-!        -------------------- KFBUF   -
-!                             KLENL   -
-!                             KLENM   -
-!                             KSTA    -
-!                             KFIELD  -
+!        Explicit arguments : PFBUF  - Fourier coefficient buffer. It is
+!        --------------------          used for both input and output.
+!                                      KSTA
+!                             KFBUF  - Dimension of PFBUF
+!                             KLENL  - Size of data sent to other PE's
+!                             KLENM  - Size of data recieved from other
+!                                      PE's
+!                             KSTA   - Start address of data sent to/
+!                                      received from other PE's
+!                             KFIELD - Number of fields communicated
 
 !        Implicit arguments :
 !        --------------------

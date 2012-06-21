@@ -150,8 +150,7 @@
 !     partitioning over wave numbers
 
       IF( NPROCA.GT.1 )THEN
-        CALL TRLTOM(ZBUF,IZBUFLEN,IZBUFLEN,
-     &              NLTSGTB,NLTSFTB,NSTAGT1B,ILATFLDS*2)
+        CALL TRLTOM(ZBUF,IZBUFLEN,NLTSGTB,NLTSFTB,NSTAGT1B,ILATFLDS*2)
       ENDIF
 
 !     Legendre Transforms.

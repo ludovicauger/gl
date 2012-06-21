@@ -1,6 +1,7 @@
       MODULE YOMMARS
 
       IMPLICIT NONE
+      SAVE
 
 !       JPFILN : max. number of files that can be read
 !       JPXDATE: max. number of different dates that can be extracted from 

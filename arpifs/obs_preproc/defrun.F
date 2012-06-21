@@ -21,6 +21,10 @@
 
 !     EXTERNALS
 !     ---------
+!
+!     MODIFICATIONS
+!     -------------
+!     97-10-30 Per Unden - add variational quality control for TEMP T
 !     ------------------------------------------------------------------
 
       USE PARDIMO  , ONLY : JPNOTP   ,JPXSOBT  ,JPXVAR   ,JPXAREA
@@ -40,8 +44,17 @@
       USE YOMCMA   , ONLY : NMXVAR   ,NDEPLISL ,NDEPLIST ,NODEPT
       USE YOMCOSJO , ONLY : NOTAREA  ,NOTVAR   ,NOTSOBT  ,NITERQC  ,
      &            NODRQC1  ,NODRQC2  ,NQCPRTF  ,RAQC     ,RLQC     ,
-     &            RQCPRTL  ,LVARQCG  ,LVARQC   ,LQSCATT
-      USE YOMSCC   , ONLY : LSCDPR   ,LSCRE4D
+     &            RQCPRTL  ,RTCEFT   ,RTCPART  ,LVARQCG  ,LVARQC   ,
+     &            LQSCATT  ,LTC      ,NTCOBS   ,NTCOBS_L ,NTCLOC   ,
+     &            LRSVCZ   ,RRSZPART ,
+     &            LAUSC    ,RAUSCPART,RAUSCEFD ,
+     &            NAUSCOBS ,NAUSCOBS_L,NAUSCLOC,NAUSCMAX ,
+     &            LATSC    ,RATSCPART,RATSCEFD ,
+     &            NATSCOBS ,NATSCOBS_L,NATSCLOC,NATSCMAX
+      USE YOMSCC   , ONLY : LSCDPR   ,LSCRE4D  ,LSIGL
+      USE YOMSCC   , ONLY : LSCDPR   ,LSCRE4D  ,LSIGL    ,RMIND_TOV,
+     &            RFIND_TOV,RMIND_SSMI,RFIND_SSMI,RMIND_SATOB,
+     &            RFIND_SATOB
 
       IMPLICIT LOGICAL(L)
 
@@ -113,7 +126,7 @@
 
 
 !*          1.9.1 USE FOR SCAT THE SAME OBS OPERATOR AS FOR SYNOP WINDS
-      LSCASUR = .FALSE.
+      LSCASUR = .TRUE.
 
 !*          1.9.2 USE OF QUADRATIC COST FUNCTION FOR SCATT
       LQSCATT = .FALSE.
@@ -126,7 +139,12 @@
 !*              RAQC  :  GROSS ERR PROB. BY VARIABLE AND OBS. TYPES
 !*              RLQC  :  RANGE OF POSSIBLE VALUES, IN STD DEVIATIONS
 
-      LVARQCG     = .TRUE.
+
+      IF(LECMWF) THEN
+        LVARQCG=.TRUE.
+      ELSE
+        LVARQCG=.FALSE.
+      ENDIF
       LVARQC(:,:) = .FALSE.
       RAQC  (:,:) = RMDI
       RLQC  (:,:) = RMDI
@@ -188,6 +206,9 @@
       LVARQC( 2,5) = .TRUE.
       RAQC  ( 2,5) = 0.001
       RLQC  ( 2,5) = 5.0
+      LVARQC( 7,5) = .TRUE.
+      RAQC  ( 7,5) = 0.011
+      RLQC  ( 7,5) = 5.0
       LVARQC( 8,5) = .TRUE.
       RAQC  ( 8,5) = 0.001
       RLQC  ( 8,5) = 5.0
@@ -211,6 +232,9 @@
       LVARQC(13,7)=.TRUE.
       RAQC(13,7)=0.01
       RLQC(13,7)=5.0
+      LVARQC(23,7)=.TRUE.
+      RAQC(23,7)=0.40
+      RLQC(23,7)=3.0
 
 !*          1.10.8 PAOB
       LVARQC( 8,8) = .TRUE.
@@ -233,6 +257,38 @@
       NQCPRTF = 10
       RQCPRTL = 0.75
 
+!*         1.12 CORRELATION OF OBSERVATION ERRORS
+
+!*          1.12.1 VERTICAL CORRELATION
+      LRSVCZ=.TRUE.
+      RRSZPART=0.8
+
+!*          1.12.2 TIME CORRELATION
+      LTC=.TRUE.
+      RTCEFT=6.*60.*60.
+      RTCPART=0.3
+      NTCOBS=0
+      NTCOBS_L=0
+      NTCLOC=0
+
+!*          1.12.3 SPATIAL CORRELATION-wind
+      LAUSC=.FALSE.
+      RAUSCPART=0.1
+      RAUSCEFD=200000.
+      NAUSCOBS=0
+      NAUSCOBS_L=0
+      NAUSCLOC=0
+      NAUSCMAX=0
+
+!*          1.12.4 SPATIAL CORRELATION-temperature
+      LATSC=.FALSE.
+      RATSCPART=0.1
+      RATSCEFD=200000.
+      NATSCOBS=0
+      NATSCOBS_L=0
+      NATSCLOC=0
+      NATSCMAX=0
+
 !*         1.14 OBSERVATION SCREENING CONTROL PARAMETERS
 
 !*          1.14.1 SCREENING DIAGNOSTIC PRINTOUT
@@ -241,7 +297,20 @@
 
 !*          1.14.2 SCREENING IN 4D-MODE
 
-      LSCRE4D = .FALSE.
+      LSCRE4D = .TRUE.
+
+!*          1.14.3 USE SIGNIFICANT LEVELS. U,V,T,Q - NOT Z.
+
+      LSIGL = .TRUE.
+
+!*          1.14.4 Thinning of satellite obs
+
+      RMIND_TOV  = 0.6
+      RFIND_TOV  = 2.5
+      RMIND_SSMI = 0.6
+      RFIND_SSMI = 2.5
+      RMIND_SATOB = 0.6
+      RFIND_SATOB = 1.25
 
 !     ------------------------------------------------------------------
 
@@ -262,10 +331,6 @@
             NOTVAR(JVAR,JOBT) = 0
           ENDDO
         ENDDO
-      ENDIF
-
-      IF(.NOT.LECMWF)THEN
-        LVARQC(:,:) = .FALSE.
       ENDIF
 
 !*          2.1   READ NAMELIST NAMANA, NAMJO, NAMOBS, NAMSCC
@@ -437,30 +502,51 @@
         ENDIF
       ENDDO
 
-      WRITE(NULOUT,'('' LQSCATT ='',L2,'' LVARQCG ='',L2,'' RQCPRTL ='',
-     &  F8.3,'' NITERQC ='',I4,'' NODRQC1 ='',I4,'' NODRQC2 ='',I4,
-     &  '' NQCPRTF ='',I4)')  LQSCATT, LVARQCG, RQCPRTL, NITERQC,
-     &  NODRQC1, NODRQC2, NQCPRTF
+      WRITE(NULOUT,
+     &  '('' LQSCATT ='',L2,'' LVARQCG ='',L2,'' RQCPRTL ='',F8.3
+     &   ,'' NITERQC ='',I4,'' NODRQC1 ='',I4,'' NODRQC2 ='',I4
+     &   ,'' NQCPRTF ='',I4)')
+     &       LQSCATT,LVARQCG,RQCPRTL,NITERQC,NODRQC1,NODRQC2,NQCPRTF
+      WRITE(NULOUT,
+     &  '('' RADIOSONDE HEIGHT VERTICAL CORRELATION: LRSVCZ ='',L2
+     &   ,'' RRSZPART ='',F10.1)')
+     &       LRSVCZ,RRSZPART
+      WRITE(NULOUT,
+     &  '('' SYNOP/DRIBU TIME CORRELATION: LTC ='',L2
+     &   ,'' RTCEFT ='',F10.1,'' RTCPART ='',F8.3)')
+     &       LTC,RTCEFT,RTCPART
+      WRITE(NULOUT,
+     &  '('' AIREP WIND SPATIAL CORRELATION: LAUSC ='',L2
+     &   ,'' RAUSCPART ='',F10.1,'' RAUSCEFD ='',F10.1)')
+     &       LAUSC,RAUSCPART,RAUSCEFD
+      WRITE(NULOUT,
+     &  '('' AIREP TEMPERATURE SPATIAL CORRELATION: LATSC ='',L2
+     &   ,'' RATSCPART ='',F10.1,'' RATSCEFD ='',F10.1)')
+     &       LATSC,RATSCPART,RATSCEFD
 
       WRITE(NULOUT,'(1X,/,'' NAMELIST NAMOBS '')')
-      WRITE(NULOUT,'('' LOBAPR ='',L2,'' LOBSSU ='',L2,'' LOBCLN ='',L2,
-     &  '' RDINLAT ='',F10.3,'' RDISLAT ='',F10.3,'' RDIWLON ='',F10.3,
-     &  '' RDIELON ='',F10.3)') LOBAPR, LOBSSU, LOBCLN, RDINLAT, 
-     &  RDISLAT, RDIWLON, RDIELON
-      WRITE(NULOUT,'('' NOCTRQ ='',I4,'' NTIMSL ='',I4,'' NUMTIM ='',I4,
-     &  '' LSPLOB ='',L2,'' NOBFNUM ='',I4,'' LSLREJ ='',L2,
-     &  '' LSLRW10 ='',L2,'' LSLRT2 ='',L2,'' LSLRRH2 ='',L2)') 
-     &  NOCTRQ, NTIMSL, NUMTIM, LSPLOB, NOBFNUM, LSLREJ, LSLRW10,
-     &  LSLRT2, LSLRRH2
-      WRITE(NULOUT,'('' LSCASUR ='',L2,
-     &  '' LPRTGOM ='',L2,'' NOBSHOR ='',I5,'' NSUSDO ='',I4)') 
-     &  LSCASUR, LPRTGOM, NOBSHOR, NSUSDO
+      WRITE(NULOUT,
+     &  '('' LOBAPR ='',L2,'' LOBSSU ='',L2,'' LOBCLN ='',L2
+     &   ,'' RDINLAT ='',F10.3,'' RDISLAT ='',F10.3,'' RDIWLON ='',F10.3
+     &   ,'' RDIELON ='',F10.3)')
+     &       LOBAPR,LOBSSU,LOBCLN,RDINLAT,RDISLAT,RDIWLON,RDIELON
+      WRITE(NULOUT,
+     &  '('' NOCTRQ ='',I4,'' NTIMSL ='',I4,'' NUMTIM ='',I4
+     &   ,'' LSPLOB ='',L2,'' NOBFNUM ='',I4,'' LSLREJ ='',L2
+     &   ,'' LSLRW10 ='',L2,'' LSLRT2 ='',L2,'' LSLRRH2 ='',L2)') 
+     &       NOCTRQ,NTIMSL,NUMTIM,LSPLOB,NOBFNUM,LSLREJ,LSLRW10
+     &      ,LSLRT2,LSLRRH2
+      WRITE(NULOUT,
+     &  '('' LSCASUR ='',L2,'' LPRTGOM ='',L2,'' NOBSHOR ='',I5
+     &   ,'' NSUSDO ='',I4)') 
+     &       LSCASUR,LPRTGOM,NOBSHOR,NSUSDO
       WRITE(NULOUT,'('' NDEPLIST '')')
       WRITE(NULOUT,'(40(1X,I2))') NDEPLIST(:)
 
       WRITE(NULOUT,'('' NAMELIST NAMSCC '')')
-      WRITE(NULOUT,'('' LSCDPR ='',L2,'' LSCRE4D ='',L2)')
-     &                  LSCDPR,LSCRE4D
+      WRITE(NULOUT,
+     &  '('' LSCDPR ='',L2,'' LSCRE4D ='',L2)')
+     &       LSCDPR,LSCRE4D
       RETURN
 
  9901 FORMAT('0ERROR IN SUBROUTINE DEFRUN')

@@ -1,6 +1,7 @@
       MODULE YOMANA
 
       IMPLICIT NONE
+      SAVE
 
 !*
 !      YOMANA - ANALYSIS PARAMETERS

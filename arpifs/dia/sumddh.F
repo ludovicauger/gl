@@ -111,7 +111,7 @@
       USE YOMCST   , ONLY : RPI      ,RD
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMGC    , ONLY : GEMU     ,GELAM    ,GM       ,GAW
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
+      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ
       USE YOMLEG   , ONLY : RW
       USE YOMLDDH  , ONLY : LSDDH    ,LHDGLB   ,LHDZON   ,LHDDOP   ,
      &            LHDLIST
@@ -138,6 +138,7 @@
       REAL ZCOMM(7)
       INTEGER IBOX(NDHNPU,NDHNOM)
       INTEGER IGLOB(2,NDHNOM)
+      LOGICAL LLTMPMASK(NBDYSZ)
 
 
 
@@ -1324,54 +1325,47 @@
 
 !     CHERCHE UN POINT DANS LA COMBINAISON COURANTE
         INPT = 0
+        LLTMPMASK(:)=.TRUE.
         DO JGL = IGUN, IGUX
-          DO JLON = ILUN, ILOEN(JGL)
-            LLOCUP = .TRUE.
-            DO JMASK = 1, NDHNPU
-              IF(LMESSP) THEN
-                LLOCUP = LLOCUP .AND.
-     &           ( NDDHPU(JLON+NSTAGP(JGL)-1,JMASK).EQ.IDOM(JMASK) )
-              ELSE
-                LLOCUP = LLOCUP .AND.
-     &           ( NDDHPU(JLON+NSTAGP(JGL),JMASK).EQ.IDOM(JMASK) )
-              ENDIF
+          IF(LMESSP) THEN
+            IADD=NSTAGP(JGL)-1
+          ELSE
+            IADD=NSTAGP(JGL)
+          ENDIF
+          DO JMASK = 1, NDHNPU
+            DO JLON = ILUN, ILOEN(JGL)
+              LLTMPMASK(JLON+IADD)=(LLTMPMASK(JLON+IADD).AND.
+     &               (NDDHPU(JLON+IADD,JMASK).EQ.IDOM(JMASK)))
             ENDDO
-!     UN POINT EST TROUVE
-            IF ( LLOCUP ) GO TO 720
           ENDDO
         ENDDO
-!     AUCUN POINT N EXISTE DANS CETTE COMBINAISON
-        GO TO 730
 !                           ---------
 !*    NOUVEAU DOMAINE INTERNE
 !     -----------------------
   720   CONTINUE
-        NDHIDH = NDHIDH + 1
-        DO JMASK = 1, NDHNPU
-          NURDDH(IINX(JMASK),IDOM(JMASK),JMASK) = NDHIDH
-          IINX(JMASK) = IINX(JMASK) + 1
-        ENDDO
 !     ETIQUETAGE DES POINTS DE CE DOMAINE
-        IGL0 = JGL
-        DO JGL = IGL0, IGUX
+        LLFIRST=.TRUE.
+        DO JGL = IGUN, IGUX
+          IF(LMESSP) THEN
+            IADD=NSTAGP(JGL)-1
+          ELSE
+            IADD=NSTAGP(JGL)
+          ENDIF
           DO JLON = ILUN, ILOEN(JGL)
-            LLOCUP = .TRUE.
-            DO JMASK = 1, NDHNPU
-              IF(LMESSP) THEN
-                LLOCUP = LLOCUP .AND.
-     &           ( NDDHPU(JLON+NSTAGP(JGL)-1,JMASK).EQ.IDOM(JMASK) )
-              ELSE
-                LLOCUP = LLOCUP .AND.
-     &           ( NDDHPU(JLON+NSTAGP(JGL),JMASK).EQ.IDOM(JMASK) )
-              ENDIF
-            ENDDO
+            LLOCUP = LLTMPMASK(JLON+IADD)
 !     UN POINT EST TROUVE
-            IF(LMESSP) THEN
-              IF ( LLOCUP ) NDDHI(JLON+NSTAGP(JGL)-1) = NDHIDH
-            ELSE
-              IF ( LLOCUP ) NDDHI(JLON+NSTAGP(JGL)) = NDHIDH
+            IF ( LLOCUP ) THEN
+              IF ( LLFIRST ) THEN
+                NDHIDH = NDHIDH + 1
+                DO JMASK = 1, NDHNPU
+                  NURDDH(IINX(JMASK),IDOM(JMASK),JMASK) = NDHIDH
+                  IINX(JMASK) = IINX(JMASK) + 1
+                ENDDO
+                LLFIRST=.FALSE.
+              ENDIF
+              NDDHI(JLON+IADD) = NDHIDH
+              INPT = INPT + 1
             ENDIF
-            IF ( LLOCUP ) INPT = INPT + 1
           ENDDO
         ENDDO
 

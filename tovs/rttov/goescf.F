@@ -1,4 +1,4 @@
-      SUBROUTINE GOESCF(KERR,KIDSAT,KNSAT)
+      SUBROUTINE GOESCF(KERR,MSAT,KIDSAT,KNSAT)
 C
 C**** *GOESCF* - INITIALISE SATELLITE-DEPENDENT DATA FOR GOES.
 C
@@ -27,6 +27,11 @@ C
 C     MODIFICATIONS.
 C     --------------
 C
+C     Rose Munro (Dec 97) MSAT altered to be an input parameter
+C
+      USE DISTIO , ONLY : MRFSFILE
+      USE YOMLUN , ONLY : NULOUT
+
       IMPLICIT LOGICAL(L),CHARACTER*8(C)
 C
 #include "cparam.h"
@@ -41,8 +46,8 @@ C
            CHARACTER*7 HEAD2
            CHARACTER*1 HEADER
            CHARACTER*78 HEADER1
-           REAL P(JPLEV)
-           INTEGER OZ(JPLEV)
+           CHARACTER(LEN=255) :: filename
+           INTEGER MSAT,INSAT
            INTEGER STATUS(27,JPNSAT)
            INTEGER SATID
 C           
@@ -58,8 +63,9 @@ CM         DATA IUMIX,IUH2O,IUHIR,IUMSU/15,16,13,14/
 ************************************************************************************
 * READ TRANSMISSION COEFFICIENTS,GAMMAS,WAVENUMBERS                                *
 ************************************************************************************
-      IF (KNSAT.GT.MAXGOES) THEN
-           PRINT *,' TOO MANY GOES IDs '
+      INSAT = MSAT
+      IF (KNSAT.GT.JPGOES) THEN
+           WRITE(NULOUT,*) 'GOESCF: too many GOES sat ids '
            KERR=3
            RETURN
       ENDIF
@@ -70,27 +76,29 @@ CM         DATA IUMIX,IUH2O,IUHIR,IUMSU/15,16,13,14/
       IF(KERR.NE.0)RETURN
 C      
       DO 5 JSAT = 1 , KNSAT
-      IF((KIDSAT(JSAT)-7).LT.1.OR.(KIDSAT(JSAT)-7).GT.JPSAT)THEN
+      IF((KIDSAT(JSAT)-7).LT.1.OR.(KIDSAT(JSAT)-7).GT.JPGOES)THEN
            KERR=9
-           PRINT *,'GOES SATID PROBLEM'
+           WRITE(NULOUT,*)'GOESCF: GOES satid problem'
            RETURN
       ENDIF
  5    CONTINUE      
 C       
-      INQUIRE(FILE='rt_ieee_goes.dat',EXIST=LLIEEE)
+      CALL MRFSFILE('rt_ieee_goes.dat',filename)
+      INQUIRE(FILE=trim(filename),EXIST=LLIEEE)
+
       IF(LLIEEE) THEN
-        write(0,*) ' goescf now reading ieee-file'
+        WRITE(NULOUT,*) 'GOESCF now reading ieee-file'
         OPEN(IU1,STATUS='OLD',ACCESS='SEQUENTIAL',FORM='UNFORMATTED',
-     *  FILE='rt_ieee_goes.dat')
+     *  FILE=trim(filename),ERR=999)
       ELSE
-        write(0,*) ' goescf now reading ascii-file'
+        CALL MRFSFILE('rt_coef_goes.dat',filename)
+        WRITE(NULOUT,*) 'GOESCF now reading ascii-file'
         OPEN(IU1,STATUS='OLD',ACCESS='SEQUENTIAL',FORM='FORMATTED',
-     *  FILE='rt_coef_goes.dat')
+     *  FILE=trim(filename),ERR=999)
       ENDIF
 C     
 115   continue
-      MSAT = 7           ! GOES slots 8-11
-      do 15 JSAT=1,KNSAT
+      do 15 JSAT=1,JPGOES
 C
       IF(LLIEEE)THEN      
         read (IU1)SATID,IJPCH,IILEV
@@ -106,7 +114,7 @@ C
 1       continue
       ENDIF
 C      
-      IF(SATID.LE.0 .OR. SATID .GT. JPSAT)THEN
+      IF((SATID-7) .LE. 0 .OR. (SATID-7) .GT. JPGOES) THEN
           KERR = 9
           RETURN
       ENDIF
@@ -124,7 +132,8 @@ C.....................................................................
           READ(IU1)ZPEEDL,ZPCON1,ZPCON2,ZHTSAT(MSAT)
           READ(IU1)M,STATUS(:,MSAT),WVNUM(:,MSAT),
      &    TC1(:,MSAT),TC2(:,MSAT),GAMMA(:,MSAT)
-          read(IU1)P(:),TREF(:),WREF(:),OZ(:)
+          read(IU1)PREF(:,MSAT),TREF(:,MSAT),
+     &             WREF(:,MSAT),OZREF(:,MSAT)
           read(IU1)(CFM(JI,:,:,MSAT),JI=1,5)
           read(IU1)(CFW(JI,:,:,MSAT),JI=1,5)
           read(IU1)(CFO(I,:,:,MSAT),I=1,4)
@@ -150,7 +159,8 @@ C.....................................................................
 16      continue
         read(IU1,*)
         do 17 I=1,ILEV
-         read(IU1,515)P(I),TREF(I),WREF(I),OZ(I)
+         read(IU1,515)PREF(I,MSAT),TREF(I,MSAT),
+     &                WREF(I,MSAT),OZREF(I,MSAT)
 17      continue
         read(IU1,*)
         do 18 JK=1,JPCH
@@ -184,7 +194,7 @@ C
 104   format(A6,I2,5x,A7)
 105   format(A1,I1,1X,I4,A73)
 108   format(//)
-215   format(E10.4,1x,E10.4,1x,E10.4,1x,F7.1)
+215   format(E10.4,1x,E10.4,1x,E10.4,1x,E10.2)
 315   format(f10.8,1x,f10.8,1x,f10.8,1x,f10.8)
 415   format(I2,1x,I1,1x,E18.10,1x,E18.10,1x,E18.10,1x,E18.10)
 515   format(f6.1,1x,f12.8,1x,f8.6,1x,I4)
@@ -195,31 +205,29 @@ C*    Compute all GOES specific constants                                       
 C***********************************************************************************
  400  CONTINUE
 C 
-      DO 420 JSAT = 1 , KNSAT
-      MSAT = 7+JSAT   ! GOES always SLOTS 8-11 IN COMMON
+      DO 420 JSAT = INSAT + 1 , INSAT + KNSAT
 C
 C*         4.1  STORE  PLANCK FUNCTION COEFFICIENTS.
 C
       DO 410 JCH=1,JPCH
-           BCON1(JCH,MSAT)=ZPCON1*WVNUM(JCH,MSAT)**3
-           BCON2(JCH,MSAT)=ZPCON2*WVNUM(JCH,MSAT)
+           BCON1(JCH,JSAT)=ZPCON1*WVNUM(JCH,JSAT)**3
+           BCON2(JCH,JSAT)=ZPCON2*WVNUM(JCH,JSAT)
  410  CONTINUE
 C
 C     -----------------------------------------------------------------
 C
 C*        4.2  SET UP SATELLITE GEOMETRY CONSTANTS
 C              --- -- --------- -------- ----------
-           HTSAT(MSAT)=ZHTSAT(MSAT)          ! SATELLITE HEIGHT
-           RATOE(MSAT)=(REARTH+HTSAT(MSAT))/REARTH
+           HTSAT(JSAT)=ZHTSAT(JSAT)          ! SATELLITE HEIGHT
+           RATOE(JSAT)=(REARTH+HTSAT(JSAT))/REARTH
  420  CONTINUE         
 C
 C*         5.  SET UP IR EMISSIVITIES
 C              --- -- -- ------------   
-          DO 510 JSAT = 1 , KNSAT
-           MSAT = 7+JSAT         
+          DO 510 JSAT = INSAT + 1 , INSAT + KNSAT
            DO 520 J1=1,JPST
                 DO 530 J2=1,JPCH
-                     EMSIR(J2,J1,MSAT)=1.  ! Set IR emissivity
+                     EMSIR(J2,J1,JSAT)=1.  ! Set IR emissivity
  530            CONTINUE
  520       CONTINUE
  510      CONTINUE
@@ -227,6 +235,9 @@ C
 C     -----------------------------------------------------------------
 C
       CLOSE(IU1)
+      RETURN
+
+ 999  CALL ABOR1(' TOVSCODE: GOES RT FILE OPEN PROBLEM')     
 C
       RETURN
       END

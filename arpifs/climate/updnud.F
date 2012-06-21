@@ -41,6 +41,7 @@
 !     MODIFICATIONS.
 !     --------------
 !     L.Isaksen  96-12-12 : Distributed memory version of spectral fields
+!        98-03-17: R. EL KHATIB : SPREORD
 
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSUR   ,NDGSA    ,NDGSAG   ,
@@ -359,7 +360,7 @@
             IST  = NCIST(IGLST)
             IEND = NCIEND(IGLEN)
             CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &       GPPBUF,NLENGPPB,NSTAGPPB(IPCT),LIOGPP,
+     &       GPPBUF,NLENGPPB,NSTAGPPB(IPCT),1,LIOGPP,
      &       IST,IEND,NPCKFGP,NEXPBGP,ZGP)
 
 
@@ -386,7 +387,7 @@
 !*    3.3   Writes the buffers
 
             CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &       GPPBUF,NLENGPPB,NSTAGPPB(IPCT),LIOGPP,
+     &       GPPBUF,NLENGPPB,NSTAGPPB(IPCT),1,LIOGPP,
      &       IST,IEND,NPCKFGP,NEXPBGP,ZGP)
           ENDIF
 !        END OF UNINDENTED BLOCK (LOOP 301)
@@ -405,7 +406,7 @@
      &     'PRESSION  ',ZSP1,.TRUE.)
           WRITE(NULOUT,'(2X,''PRESSION'',
      &     '' READ FROM ARPEGE FILE'')')
-          CALL SPREORD(1,ZSP1,ZSPECG)
+          CALL SPREORD(1,ZSP1,ZSPECG,.TRUE.)
           DO JSP=1,NSPEC2
             TNUDLP(JSP,JSTEP)=ZSPECG(NVAINDX(JSP))
           ENDDO
@@ -417,7 +418,7 @@
      &       'TEMPERATURE',ZSP1,.TRUE.)
             WRITE(NULOUT,'(2X,''TEMPERATURE LEV'',I3,
      &       '' READ FROM ARPEGE FILE'')') ILEV
-            CALL SPREORD(1,ZSP1,ZSPECG)
+            CALL SPREORD(1,ZSP1,ZSPECG,.TRUE.)
             DO JSP=1,NSPEC2
               TNUDTE(JSP,JLEV,JSTEP)=ZSPECG(NVAINDX(JSP))
             ENDDO
@@ -427,7 +428,7 @@
      &       'HUMI.SPECIFI',ZSP1,.TRUE.)
             WRITE(NULOUT,'(2X,''HUMI.SPECIFI LEV'',I3,
      &       '' READ FROM ARPEGE FILE'')') ILEV
-            CALL SPREORD(1,ZSP1,ZSPECG)
+            CALL SPREORD(1,ZSP1,ZSPECG,.TRUE.)
             DO JSP=1,NSPEC2
               TNUDSH(JSP,JLEV,JSTEP)=ZSPECG(NVAINDX(JSP))
             ENDDO
@@ -437,7 +438,7 @@
      &       'FONC.COURANT',ZSP1,.TRUE.)
             WRITE(NULOUT,'(2X,''FONC.COURANT LEV'',I3,
      &       '' READ FROM ARPEGE FILE'')') ILEV
-            CALL SPREORD(1,ZSP1,ZSP2)
+            CALL SPREORD(1,ZSP1,ZSP2,.TRUE.)
             DO JSP=1,NSPEC2
               TNUDVO(JSP,JLEV,JSTEP)=ZSP2(NVAINDX(JSP))*
      &         RLAPDI(NVALUE(JSP))
@@ -448,7 +449,7 @@
      &       'POT.VITESSE',ZSP1,.TRUE.)
             WRITE(NULOUT,'(2X,''POT.VITESSE LEV'',I3,
      &       '' READ FROM ARPEGE FILE'')') ILEV
-            CALL SPREORD(1,ZSP1,ZSP2)
+            CALL SPREORD(1,ZSP1,ZSP2,.TRUE.)
             DO JSP=1,NSPEC2
               TNUDDI(JSP,JLEV,JSTEP)=ZSP2(NVAINDX(JSP))*
      &         RLAPDI(NVALUE(JSP))
@@ -461,7 +462,7 @@
      &         CLNOMS,ZSP1,.TRUE.)
               WRITE(NULOUT,'(2X,''SCALAIRE'',I3.3,'' LEV'',I3,
      &         '' READ FROM ARPEGE FILE'')') JPASS,ILEV
-              CALL SPREORD(1,ZSP1,ZSPECG)
+              CALL SPREORD(1,ZSP1,ZSPECG,.TRUE.)
               DO JSP=1,NSPEC2
                 TNUDSV(JSP,JLEV,JPASS,JSTEP)=ZSPECG(NVAINDX(JSP))
               ENDDO

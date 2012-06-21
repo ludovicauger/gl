@@ -9,8 +9,12 @@
 !      If NBGVECS.gt.0 then a random sample of vectors is generated
 !      drawn from the same distribution as the background errors. The
 !      variances of the sample are estimates of variances of the
-!      population. If NBGVECS.eq.0 then the variances are simply copied
-!      from the background error buffer FCEBUF.
+!      population. The estimates are filtered to reduce the noise.
+
+!      If NBGVECS.eq.0 then the variances for variables which are
+!      explicit are simply copied from the background error buffer FCEBUF,
+!      and the variances for variables which are implicit are estimated
+!      by applying some (fairly crude) scaling to the explicit ones.
 
 !   Interface.
 !   ----------
@@ -24,6 +28,8 @@
 !              SETRAN
 !              GASDEV
 !              WRMLPP
+!              PPFLUSH
+!              PPCLOSE
 !              STEPO
 !              SC2RDG
 !              SC2WRG
@@ -53,9 +59,9 @@
      &            NPROMA
       USE YOMCT0   , ONLY : LFDBOP   ,LMESSP
       USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT
-      USE YOMVAR   , ONLY : CFNSIGB  ,NBGVECS  ,MBGVEC   ,NOANEF   ,
-     &            NIOANE   ,NPCKFANE ,NEXPBANE ,LTWBGV   ,LWRIBVEC ,
-     &            LWRISIGB ,LIOANE
+      USE YOMVAR   , ONLY : NBGVECS  ,MBGVEC   ,NOANEF   ,NIOANE   ,
+     &            NPCKFANE ,NEXPBANE ,LTWBGV   ,LWRIBVEC ,LIOANE   ,
+     &            LBGTRUNC
       USE YOMJG    , ONLY : LIOFCE   ,LSUBFG   ,NIOFCE   ,NOFCEF   ,
      &            NPCKFFCE ,NEXPBFCE
       USE YOMGEM   , ONLY : NLOEN    ,NGPTOT
@@ -65,10 +71,15 @@
      &            NSTAFCEB
       USE YOMANEB  , ONLY : NLENANEB ,NANEBQ   ,NANEBVO  ,ANEBUF   ,
      &            NSTAANEB
+      USE YOMMP    , ONLY : NOUTTYPE
+      USE YOMIO    , ONLY : LPPTSF
+      USE YOMCAIN  , ONLY : CAIN
+      USE YOM_DISTRIBUTED_VECTORS
 
       implicit logical (l)
 
       real zchi(NVADIM),zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
+      real zmult(NVADIM)
 
       INTERFACE
 #include "sc2rdg.h"
@@ -91,53 +102,81 @@
         call MIOSREC (NIOFCE,ireads,0,imaxrecs,0,0)
       endif
 
-      if (NBGVECS.gt.0) call setran
+!              1. Randomization Estimate
+!              -------------------------
 
-!--- loop over random vectors
-
-      do jn=1,NBGVECS
-        MBGVEC = jn
-
-!--- generate random vector in 'chi' space
-
-        call gasdev (zchi,NVADIM)
-
-        do ji=1,NVADIM
-          if (scalp(ji).eq.0.) then
-            zchi(ji) = 0.
-          else
-            zchi(ji) = zchi(ji)/scalpsqrt(ji)
-          endif
-        enddo
-
-!--- transform to model variable space
-
-        call CAIN (NVADIM,zchi)
-
-        LSUBFG = .false.
-        call CHAVARIN
-        LSUBFG = .true.
-
-!--- transform to grid space and accumulate
-
-        call STEPO ('0AA00A000')
-
-!--- write out vector
+      IF (NBGVECS.gt.0) THEN
+        call setran
 
         if (LWRIBVEC) then
           LTWBGV = .true.
           llfdbop = LFDBOP
           LFDBOP = .false.
-          call wrmlpp ('?')
-          LTWBGV = .false.
-          LFDBOP = llfdbop
+          IOUTTYPE=NOUTTYPE
+          NOUTTYPE=1
+          LLPPTSF = LPPTSF
+          LPPTSF = .TRUE.
+          CALL SUPP (' ')
         endif
 
-      enddo
+        zmult(:)=scalp(:)
+        do ji=1,NVADIM
+          if (zmult(ji).ne.0.) then
+            zmult(ji) = 1./sqrt(zmult(ji))
+          endif
+        enddo
 
-!--- If NBGVECS.eq.0, calculate variances from those in FCEBUF
+!--- loop over random vectors
 
-      if (NBGVECS.eq.0) then
+        do jn=1,NBGVECS
+          MBGVEC = jn
+
+!--- generate random vector in 'chi' space
+
+          call gasdev (zchi,NVADIM)
+
+          zchi(:) = zmult(:)*zchi(:)
+
+!--- transform to model variable space
+
+          call CAIN (zchi)
+
+          LSUBFG = .false.
+          call CHAVARIN
+          LSUBFG = .true.
+
+!--- transform to grid space and accumulate
+
+          call STEPO ('0AA00A000')
+
+!--- write out vector
+
+          if (LWRIBVEC) then
+            call wrmlpp ('?')
+            call PPFLUSH
+            call PPCLOSE
+          endif
+        enddo
+
+        if (LWRIBVEC) then
+          LTWBGV = .false.
+          LFDBOP = llfdbop
+          NOUTTYPE=IOUTTYPE
+          LPPTSF = LLPPTSF
+          CALL SUPP (' ')
+        endif
+
+!--- Divide sum of squares by the number of vectors
+
+        zrnbg = 1./real(NBGVECS)
+        call scaleae (zrnbg)
+
+!-----------------------------------------------------------------------
+
+!              2. Copy Explicit Variances from FCEBUF
+!              --------------------------------------
+
+      ELSE
         if (LMESSP) then
 
           ipct=1
@@ -145,7 +184,7 @@
             istc=1 
             iendc=min(NPROMA,NGPTOT-jkglo+1)
             call SC2RDG (NPROMA,ipct,NOFCEF,NIOFCE,NDGSA,FCEBUF,
-     &                   NLENFCEB,NSTAFCEB(ipct)+(jkglo-1)*NOFCEF,
+     &                   NLENFCEB,NSTAFCEB(ipct),jkglo,
      &                   LIOFCE,istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
 
             zane(istc:iendc,:) = 0.
@@ -158,7 +197,7 @@
             enddo
 
             call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
-     &                   NLENANEB,NSTAANEB(ipct)+(jkglo-1)*NOANEF,
+     &                   NLENANEB,NSTAANEB(ipct),jkglo,
      &                   LIOANE,istc,iendc,NPCKFANE,NEXPBANE,zane)
           enddo
 
@@ -172,7 +211,7 @@
               istc    = NCIST(istrow)
               iendc   = NCIEND(iendrow)
               call SC2RDG (NPROMA,ipct,NOFCEF,NIOFCE,NDGSA,FCEBUF,
-     &                     NLENFCEB,NSTAFCEB(ipct),LIOFCE,
+     &                     NLENFCEB,NSTAFCEB(ipct),1,LIOFCE,
      &                     istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
 
               do jlat=istrow,iendrow
@@ -194,23 +233,21 @@
                 zane(NSTABUF(jlat)+ilon+2,:) =zane(NSTABUF(jlat)+   2,:)
               enddo
               call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
-     &                     NLENANEB,NSTAANEB(ipct),
+     &                     NLENANEB,NSTAANEB(ipct),1,
      &                     LIOANE,istc,iendc,NPCKFANE,NEXPBANE,zane)
             endif
           enddo
 
         endif
 
-!--- If NBGVECS.ne.0, divide sum of squares by the number of vectors
+!--- Estimate variances for variables implicit in Jb
 
-      else
-        zrnbg = 1./real(NBGVECS)
-        call scaleae (zrnbg)
-      endif
+        call ESTSIGA ('bg')
+      ENDIF
 
-!--- write out standard deviations of background error
+!--- filter to reduce the random noise.
 
-      if (LWRISIGB .and. .not.LFDBOP)  call writesd (CFNSIGB,'eb')
+      if (LBGTRUNC) call FLTBGERR
 
       return
       end

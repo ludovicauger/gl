@@ -84,10 +84,7 @@
 !              -------------------------------------------
 
       IF(LMESSP) THEN
-        IF(NPROCA.GT.1) THEN
-          CALL SUTRLE(ZPNM)
-        ENDIF
-        CALL SUCOPYLE(ZPNM)
+        CALL SUTRLE(ZPNM)
       ENDIF
 !     ------------------------------------------------------------------
 

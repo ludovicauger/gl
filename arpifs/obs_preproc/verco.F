@@ -21,6 +21,7 @@
 !                                      ARE REJECTED (AND AN EVENT SET)
 !                                      (HUMIDITY VARIABLE USED IN TEMP-
 !                                      REPORTS IS Q).
+!       * TEMPERATURE : AS FOR WIND
 !       * THICKNESS AND PWC: ALL VARIABLES OF THE REPORT ARE REJECTED
 
 !     - SATEM THICKNESSES ARE A SPECIAL CASE: EVEN IF ONLY ONE FLAGGED
@@ -55,6 +56,7 @@
 
 !**   MODIFICATIONS
 !     -------------
+!     97-10-30 Per Unden - Add vertical consistency check for temperature
 
 !     ------------------------------------------------------------------
 
@@ -75,11 +77,10 @@
 
 
       INTEGER IDSTA(4),IFLAGS(5)
-      INTEGER IDATEV2(JPMXDE2)
       LOGICAL LLGEO (NSTDPL)  ,LLTHI (NSTDPL)  ,LLPWC (NSTDPL)
-     &       ,LLWND (NSTDPL)  ,LLHUM (NSTDPL)
+     &       ,LLWND (NSTDPL)  ,LLHUM (NSTDPL)  ,LLTEM (NSTDPL)
      &       ,LLGEOF(NSTDPL)  ,LLTHIF(NSTDPL)  ,LLPWCF(NSTDPL)
-     &       ,LLWNDF(NSTDPL)  ,LLHUMF(NSTDPL)
+     &       ,LLWNDF(NSTDPL)  ,LLHUMF(NSTDPL)  ,LLTEMF(NSTDPL)
 
 #include "fcobs.h"
 !     ------------------------------------------------------------------
@@ -122,11 +123,13 @@
           LLWND (J) = .FALSE.    ! WIND
           LLHUM (J) = .FALSE.    ! HUMIDITY
           LLPWC (J) = .FALSE.    ! PRECIPITABLE WATER CONTENT
+          LLTEM (J) = .FALSE.    ! TEMPERATURE
           LLGEOF(J) = .FALSE.
           LLTHIF(J) = .FALSE.
           LLWNDF(J) = .FALSE.
           LLHUMF(J) = .FALSE.
           LLPWCF(J) = .FALSE.
+          LLTEMF(J) = .FALSE.
         ENDDO
 !*
 !     ------------------------------------------------------------------
@@ -212,6 +215,14 @@
      &       IFLAGS(2).GT.NDFLMN .OR.IFLAGS(3).GT.NDFLMN) THEN
               LLHUM(ILAYER) = .TRUE.
             ENDIF
+!*
+!             3.3.6   TEMPERATURE (T)
+
+          ELSEIF(ICMVNM.EQ.NVNUMB(8)) THEN
+            IF(IRDBMX.GT.NDFLMN .OR.
+     &       IFLAGS(2).GT.NDFLMN .OR.IFLAGS(3).GT.NDFLMN) THEN
+              LLTEM(ILAYER) = .TRUE.
+            ENDIF
           ENDIF
 !*
 !           3.6   CLOSE THE FIRST LOOP
@@ -230,6 +241,7 @@
         IHUM = 0
         IPWC = 0
         ITHI = 0
+        ITEM = 0
 !*
 !           4.1   GEOPOTENTIAL
 !                 - LOOP FROM BOTTOM TO TOP OF ATMOSPHERE
@@ -323,6 +335,23 @@
           ENDIF
         ENDDO HUM_LOOP
 !*
+!           4.6   TEMPERATURE
+!                 - IF 4 BAD LAYERS FOUND, REJECT DATA IN THOSE LAYERS
+!
+        TEM_LOOP: DO J = NSTDPL, 1, -1
+          IF(LLTEM(J)) THEN
+            ITEM = ITEM + 1
+          ELSE
+            ITEM = 0
+          ENDIF
+          IF(ITEM.EQ.4) THEN
+            DO JINN = J, J+3
+              LLTEMF(JINN) = .TRUE.
+            ENDDO
+            ITEM = 0
+          ENDIF
+        ENDDO TEM_LOOP
+!*
 !     ------------------------------------------------------------------
 
 !*       5.       CLEAN THE PROFILES ACCORDINGLY (REJECT AND HIT AN EVENT)
@@ -383,9 +412,17 @@
               CALL CHDSTA(ROBSAR(ICURPO+1),IRLN,ISQN,'  REJECT')
               CALL CHDEVE(ROBSAR(ICURPO+1),IRLN,ISQN,ND1EVENT(22))
             ENDIF
+C*
+C           5.8   TEMPERATURE
+C
+          ELSEIF(ICMVNM.EQ.NVNUMB(8)) THEN
+            IF(LLTEMF(ILAYER)) THEN
+              CALL CHDSTA(ROBSAR(ICURPO+1),IRLN,ISQN,'  REJECT')
+              CALL CHDEVE(ROBSAR(ICURPO+1),IRLN,ISQN,ND1EVENT(22))
+            ENDIF
           ENDIF
 !*
-!           5.8   CLOSE THE SECOND LOOP
+!           5.9   CLOSE THE SECOND LOOP
 
         ENDDO SECOND_LOOP
 

@@ -43,7 +43,7 @@
      &            RHOUPDAY ,RMINPHOU ,RSECPMIN ,RDAYFINH ,RREDPERR ,
      &            RREDPEW1 ,RREDPEW2 ,RGWOSW   ,RAIRDEN  ,RSHPCO   ,
      &            RSINAG   ,RCOSAG   ,RNLATLIM ,RSLATLIM ,RWLONLIM ,
-     &            RELONLIM ,RTIMDIFL
+     &            RELONLIM ,RTIMDIFL ,RALPHA   ,RBETA    ,RGAMA
       USE YOMSORT  , ONLY : NMODE    ,NWORKL   ,NRECLN   ,NKEYLN   ,
      &            NRADIX
 
@@ -195,6 +195,13 @@
 !*          1.15  TIME LIMITS
 
       RTIMDIFL=  180.+EPSMAC
+
+!*          1.16  CONVERGENCE TEST COOEFICIENTS
+
+      RALPHA   = 0.1
+      RBETA    = 1.0
+      RGAMA    = 0.0
+
 !*
 !-----------------------------------------------------------------------
 

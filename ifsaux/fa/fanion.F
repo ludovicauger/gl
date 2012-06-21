@@ -1,0 +1,240 @@
+      SUBROUTINE FANION ( KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, LDEXIS,
+     S                    LDCOSP, KNGRIB, KNBITS, KSTRON, KPUILA )
+#include "facom0.h"
+C****
+C      Sous-programme renseignant sur l'EXISTENCE et les CARACTERISTI-
+C     QUES eventuelles d'un Article de type CHAMP dans un Fichier ARPEGE
+C       ( LDEXIS est le "fanion" leve si l'article existe )
+C**
+C    Arguments : KREP   (Sortie) ==> Code-reponse du sous-programme;
+C                KNUMER (Entree) ==> Numero de l'unite logique;
+C                CDPREF (Entree) ==> Prefixe eventuel du nom d'article;
+C                KNIVAU (Entree) ==> Niveau vertical eventuel;
+C                CDSUFF (Entree) ==> Suffixe eventuel du nom d'article;
+C                LDEXIS (Sortie) ==> Vrai si l'article de type CHAMP
+C                                    existe bien dans le Fichier;
+C                LDCOSP (Sortie) ==> Vrai si le champ est represente
+C                                    par des coefficients spectraux;
+C                KNGRIB (Sortie) ==> Niveau de codage GRIB;
+C                KNBITS (Sortie) ==> Nombre de bits de codage eventuel;
+C                KSTRON (Sortie) ==> Sous-troncature non codee   " -le;
+C                KPUILA (Sortie) ==> Puissance de laplacien eventuelle.
+C
+C        KNBITS n'a de sens que si l'article existe et a ete code;
+C     de meme pour KSTRON et KPUILA, qui ne sont applicables qu'a un
+C     champ represente en coefficients spectraux.
+C        Les arguments de sortie n'ayant pas de sens sont mis a
+C     0 pour les entiers, .FALSE. pour les logiques.
+C
+#include "facomp.h"
+#include "facom1.h"
+#include "precision.h"
+C
+      INTEGER KREP, KNUMER, KNIVAU, KNGRIB, KNBITS, KSTRON, KPUILA
+C
+      INTEGER IREP, ILPRFU, ILSUFU, ILNOMU, ILONGA, IRANG, INIMES
+      INTEGER ILPREF, ILSUFF, IPOFIN, IPOSEX, IRANGC, ILCHAM
+C
+      INTEGER (KIND=JPDBLE) IVALCO (5)
+      INTEGER  IB1PAR (3)
+C
+      LOGICAL LLVERF, LLRLFI, LDCOSP, LDEXIS, LLTEMP, LLNOMU
+C
+      CHARACTER CDPREF*(*), CDSUFF*(*)
+      CHARACTER CLPREF*(JPXNOM), CLSUFF*(JPXSUF)
+C
+#include "facom2.h"
+C**
+C     1.  -  CONTROLES ET INITIALISATIONS.
+C-----------------------------------------------------------------------
+C
+      IREP=0
+      LLVERF=.FALSE.
+      LLTEMP=.FALSE.
+      LLRLFI=.FALSE.
+      LLNOMU=.FALSE.
+      ILPRFU=LEN (CDPREF)
+      ILSUFU=LEN (CDSUFF)
+      LDEXIS=.FALSE.
+      LDCOSP=.FALSE.
+      KNGRIB=0
+      KNBITS=0
+      KSTRON=0
+      KPUILA=0
+      CALL FANUMU (KNUMER,IRANG)
+C
+      IF (IRANG.EQ.0) THEN
+        IREP=-51
+        GOTO 1001
+      ENDIF
+C
+C         Verrouillage eventuel du fichier.
+C
+      IF (LFAMUL) CALL LFIVER (VRFICH(IRANG),'ON')
+      LLVERF=LFAMUL
+C
+      IF (LCREAF(IRANG)) GOTO 1001
+C**
+C     2.  -  FABRICATION DU NOM D'ARTICLE VIA LE SOUS-PROGRAMME "FANFAR"
+C            ( controles de CDPREF, KNIVAU, CDSUFF inclus )
+C-----------------------------------------------------------------------
+C
+      CALL FANFAR (IREP,IRANG,CDPREF,KNIVAU,CDSUFF,CLNOMA,IB1PAR,
+     S             ILPRFU,ILSUFU,ILNOMU)
+      IF (IREP.NE.0) GOTO 1001
+      LLNOMU=.TRUE.
+C**
+C     3.  -  RECHERCHE DE L'ARTICLE SUR LE FICHIER, LECTURE PARTIELLE.
+C-----------------------------------------------------------------------
+C
+      CALL LFINFO (IREP,KNUMER,CLNOMA(1:ILNOMU),ILONGA,IPOSEX)
+      LLRLFI=IREP.NE.0
+      IF (LLRLFI.OR.ILONGA.EQ.0) GOTO 1001
+      LDEXIS=.TRUE.
+C
+      IF (ILONGA.GT.JPXCHA) THEN
+        IREP=-90
+        GOTO 1001
+      ENDIF
+C
+      IF (LERRFA(IRANG)) THEN
+C
+C        Le fichier est gere en mode "toute erreur est fatale".
+C     Ce mode etant normalement couple au mode correspondant du logiciel
+C     LFI, on va temporairement annuler l'option LFI afin de pouvoir
+C     faire une lecture partielle de l'entete de l'article Champ.
+C
+        CALL LFIERF (IREP,KNUMER,.FALSE.)
+        LLRLFI=IREP.NE.0
+        IF (LLRLFI) GOTO 1001
+        LLTEMP=.TRUE.
+      ENDIF
+C
+      CALL LFILEC (IREP,KNUMER,CLNOMA(1:ILNOMU),IVALCO,5)
+C
+      IF (IREP.EQ.0) THEN
+        IREP=-93
+        GOTO 1001
+      ELSEIF (IREP.NE.-21) THEN
+        LLRLFI=.TRUE.
+        GOTO 1001
+      ELSEIF (IVALCO(1).LT.0.OR.IVALCO(1).GT.2.OR.
+     S        IVALCO(2).LT.0.OR.IVALCO(2).GT.1.OR.
+     S    (IVALCO(1).GT.0.AND.IVALCO(2).EQ.1.AND.IVALCO(4).LT.0)) THEN
+        IREP=-91
+        GOTO 1001
+      ELSE
+        IREP=0
+        KNGRIB=IVALCO(1)
+        LDCOSP=IVALCO(2).EQ.1
+      ENDIF
+C
+      IRANGC=NUCADR(IRANG)
+C
+      IF (LDCOSP) THEN
+        ILCHAM=(1+MTRONC(IRANGC))**2
+      ELSE
+        ILCHAM=NVAPDG(IRANGC)
+      ENDIF
+C
+      IF (KNGRIB.EQ.0) THEN
+C
+C          Cas ou il n'y a aucun codage... controle longueur d'article
+C
+        IF (ILONGA.LT.(ILCHAM+2)) THEN
+          IREP=-93
+          GOTO 1001
+        ELSEIF (ILONGA.GT.(ILCHAM+2)) THEN
+          IREP=-94
+          IF (LLMOER(IREP,IRANG)) GOTO 1001
+        ENDIF
+C
+      ELSE
+C
+C        Cas avec codage GRIB (standard ou non).
+C
+        KNBITS=IVALCO(3)
+C
+        IF (LDCOSP) THEN
+          KSTRON=IVALCO(4)
+          KPUILA=IVALCO(5)
+C
+          IF (KNGRIB.EQ.2.AND.ILONGA.LT.(5+(1+KSTRON)**2)) THEN
+            IREP=-93
+            GOTO 1001
+          ENDIF
+C
+        ENDIF
+C
+      ENDIF
+C**
+C    10.  -  PHASE TERMINALE : MESSAGERIE, AVEC "ABORT" EVENTUEL,
+C            VIA LE SOUS-PROGRAMME "FAIPAR" .
+C-----------------------------------------------------------------------
+C
+ 1001 CONTINUE
+C
+      IF (LLTEMP) THEN
+C
+C         On remet le fichier en mode "toute erreur fatale" au niveau
+C     du logiciel LFI.
+C
+        CALL LFIERF (IREP,KNUMER,.TRUE.)
+        LLRLFI=IREP.NE.0
+      ENDIF
+C
+      KREP=IREP
+      LLFATA=LLMOER (IREP,IRANG)
+C
+C        Deverrouillage eventuel du fichier.
+C
+      IF (LLVERF) CALL LFIVER (VRFICH(IRANG),'OFF')
+C
+      IF (LLFATA) THEN
+        INIMES=2
+      ELSE
+        INIMES=IXNVMS(IRANG)
+      ENDIF
+C
+      IF (.NOT.LLFATA.AND.INIMES.NE.2) RETURN
+C
+      CLNSPR='FANION'
+C
+      IF (ILPRFU.GE.1) THEN
+        ILPREF=MIN0 (ILPRFU,LEN (CLPREF))
+        CLPREF(1:ILPREF)=CDPREF(1:ILPREF)
+      ELSE
+        ILPREF=8
+        CLPREF(1:ILPREF)=CHAINC(:ILPREF)
+      ENDIF
+C
+      IF (ILSUFU.GE.1) THEN
+        ILSUFF=MIN0 (ILSUFU,LEN (CLSUFF))
+        CLSUFF(1:ILSUFF)=CDSUFF(1:ILSUFF)
+      ELSE
+        ILSUFF=8
+        CLSUFF(1:ILSUFF)=CHAINC(:ILSUFF)
+      ENDIF
+C
+      IF (.NOT.LLNOMU) THEN
+        ILNOMU=MIN0 (ILPREF,NCPCAD)
+        CLNOMA(1:ILNOMU)=CLPREF(1:ILPREF)
+      ENDIF
+C
+      WRITE (UNIT=CLMESS,FMT='(''ARGUMENTS:'',I4,'','',I3,'','''''',A,
+     S       '''''','',I6,'','''''',A,'''''', LDEXIS= '',L1,
+     S       '', LDCOSP= '',L1,'', KNGRIB='',I2,'', KNBITS='',I3,
+     S       '',KSTRON='',I3,'',KPUILA='',I3)')
+     S   KREP,KNUMER,CLPREF(1:ILPREF),KNIVAU,CLSUFF(1:ILSUFF),LDEXIS,
+     S   LDCOSP,KNGRIB,KNBITS,KSTRON,KPUILA
+      CALL FAIPAR (KNUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,
+     S             CLNOMA(1:ILNOMU),LLRLFI)
+C
+      RETURN
+      END
+
+
+
+
+
+

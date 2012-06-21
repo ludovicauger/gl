@@ -50,13 +50,14 @@
 
 !**   MODIFICATIONS
 !     -------------
+!     M.Hamrud 98-06-04 Suppress prints
 
 !     ------------------------------------------------------------------
 
 
       USE YOMOBA   , ONLY : ROBSAR
       USE YOMCMHDR , ONLY : NCMRLN
-      USE YOMLUN   , ONLY : NULOUT
+      USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMANA   , ONLY : NANDAT   ,NANTIM
       USE YOMANCS  , ONLY : RDEGREES
       USE YOMNMEV  , ONLY : NR1EVENT
@@ -64,6 +65,7 @@
       USE YOMSCREE , ONLY : NGLTOV   ,RGLTOV
       USE YOMTHLIM , ONLY : NSCIND1  ,NSCIND2
       USE YOMMP    , ONLY : MYPROC
+      USE YOMCT0   , ONLY : LALLOPR
 
       IMPLICIT LOGICAL(L)
 
@@ -79,6 +81,9 @@
 
 !        1.       INITIALIZE
 !                 ----------
+      LLP = LALLOPR
+      IU = NULOUT
+      
 !*
 !           1.1   NUMBER OF ACTIVE TOVS-REPORTS
 
@@ -92,13 +97,13 @@
 !           1.3   ALLOCATE AND INITIALIZE KEY ARRAY
 
       ALLOCATE(INDEX(NGLTOV))
-      WRITE(NULOUT,9990) 'INDEX    ',SIZE(INDEX    ),SHAPE(INDEX    )
+      IF(LLP)WRITE(IU,9990) 'INDEX    ',SIZE(INDEX    ),SHAPE(INDEX    )
 
       ALLOCATE(IPOINT(NGLTOV))
-      WRITE(NULOUT,9990) 'IPOINT   ',SIZE(IPOINT   ),SHAPE(IPOINT   )
+      IF(LLP)WRITE(IU,9990) 'IPOINT   ',SIZE(IPOINT   ),SHAPE(IPOINT   )
 
       ALLOCATE(ZKEY(NGLTOV))
-      WRITE(NULOUT,9990) 'ZKEY     ',SIZE(ZKEY     ),SHAPE(ZKEY     )
+      IF(LLP)WRITE(IU,9990) 'ZKEY     ',SIZE(ZKEY     ),SHAPE(ZKEY     )
 
       DO J = 1, NGLTOV
         INDEX(J) = 0
@@ -175,26 +180,26 @@
       IFAIL=0
       CALL M01DAF(ZKEY,1,IATOVS,'A',INDEX,IFAIL)
       IF(IFAIL.NE.0) THEN
-        WRITE(NULOUT,'('' SORTING ERROR (1) THITOV '',I8)') IFAIL
+        WRITE(NULERR,'('' SORTING ERROR (1) THITOV '',I8)') IFAIL
         CALL ABOR1('THITOV: SORTING ERROR (1)')
       ENDIF
       IFAIL=0
       CALL M01ZAF(INDEX,1,IATOVS,IFAIL)
       IF(IFAIL.NE.0) THEN
-        WRITE(NULOUT,'('' SORTING ERROR (2) THITOV '',I8)') IFAIL
+        WRITE(NULERR,'('' SORTING ERROR (2) THITOV '',I8)') IFAIL
         CALL ABOR1('THITOV: SORTING ERROR (2)')
       ENDIF
 
 !*          2.7    INFORM
 
       IF(LSCDPR) THEN
-        WRITE(NULOUT,'('' *** SORTING COMPLETED IN THITOV. IN '',
+        WRITE(IU,'('' *** SORTING COMPLETED IN THITOV. IN '',
      &        ''TOTAL '',I6,'' TOVS REPORTS IN THINNING '')') IATOVS
         DO JSS = 1, MIN(IATOVS,50)
           JS = INDEX(JSS)
           ZLAT = RGLTOV( 4,IPOINT(JS))*RDEGREES
           ZLON = RGLTOV( 5,IPOINT(JS))*RDEGREES
-          WRITE(NULOUT,'('' SORTED: '',2(I8),1X,F16.2,2F8.2)')
+          WRITE(IU,'('' SORTED: '',2(I8),1X,F16.2,2F8.2)')
      &                                 JSS,JS,ZKEY(JS),ZLAT,ZLON
         ENDDO
       ENDIF
@@ -225,7 +230,7 @@
       ILSQ = INTREA(RGLTOV( 8,IPOS))
       ICURPO = INTREA(RGLTOV( 2,IPOS))
       IF(LSCDPR) THEN
-        WRITE(NULOUT,'(/,1X,A,2(1X,I6),1X,I8,1X,F16.2,1X,2F8.2,1X
+        WRITE(IU,'(/,1X,A,2(1X,I6),1X,I8,1X,F16.2,1X,2F8.2,1X
      &    ,2(1X,I10),1X,I4,1X,I2,1X,I10)') ' - OK. -   '
      &    ,JOBS,JS,IOLDKEY,ZKEY(JS),ZLAT,ZLON
      &    ,IDAT,ITIM,ICLD,ILSQ,ICURPO
@@ -267,12 +272,12 @@
         ILSQ = INTREA(RGLTOV( 8,IPOS))
         ICURPO = INTREA(RGLTOV( 2,IPOS))
         IF(LSCDPR .AND. LLREJEC) THEN
-          WRITE(NULOUT,'(1X,A,2(1X,I6),1X,I8,1X,F16.2,1X,2F8.2,1X
+          WRITE(IU,'(1X,A,2(1X,I6),1X,I8,1X,F16.2,1X,2F8.2,1X
      &      ,2(1X,I10),1X,I4,1X,I2,1X,I10)') ' THINNED:  '
      &      ,JOBS,JS,IOLDKEY,ZKEY(JS),ZLAT,ZLON
      &      ,IDAT,ITIM,ICLD,ILSQ,ICURPO
         ELSEIF(LSCDPR) THEN
-          WRITE(NULOUT,'(/,1X,A,2(1X,I6),1X,I8,1X,F16.2,1X,2F8.2,1X
+          WRITE(IU,'(/,1X,A,2(1X,I6),1X,I8,1X,F16.2,1X,2F8.2,1X
      &      ,2(1X,I10),1X,I4,1X,I2,1X,I10)') ' - OK. -   '
      &      ,JOBS,JS,IOLDKEY,ZKEY(JS),ZLAT,ZLON
      &      ,IDAT,ITIM,ICLD,ILSQ,ICURPO
@@ -291,11 +296,11 @@
 
  4    CONTINUE
       DEALLOCATE(INDEX)
-      WRITE(NULOUT,9991) 'INDEX    '
+      IF(LLP)WRITE(IU,9991) 'INDEX    '
       DEALLOCATE(IPOINT)
-      WRITE(NULOUT,9991) 'IPOINT   '
+      IF(LLP)WRITE(IU,9991) 'IPOINT   '
       DEALLOCATE(ZKEY)
-      WRITE(NULOUT,9991) 'ZKEY     '
+      IF(LLP)WRITE(IU,9991) 'ZKEY     '
 
  9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
 

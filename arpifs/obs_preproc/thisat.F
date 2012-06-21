@@ -1,0 +1,291 @@
+      SUBROUTINE THISAT(PBSIZE)
+
+!**** SUBROUTINE THISAT - THINNING OF SATELLITE DATA (SATOB)
+
+!          HEIKKI JARVINEN   ECMWF          15/DEC/1997
+
+!*    PURPOSE
+!     -------
+
+!        REDUCE THE NUMBER OF SATELLITE REPORTS (SATOB) TO AN
+!     AFFORDABLE LEVEL. ADVAR QUALITY CONTROL HAS ALREADY BEEN
+!     PERFORMED AT THIS STAGE.
+
+!**   INTERFACE
+!     ---------
+
+!     ***CALL*THISAT(PBSIZE)
+!     WHERE PBSIZE = DESIRED BOXSIZE FOR THINNING (IN DEGREES)
+
+!        THISAT IS CALLED BY SUBROUTINE THINN
+
+!*    METHOD
+!     ------
+
+!        THINNING IS PERFORMED USING GLOBAL TIME-LOCATION ARRAY IN 
+!     EACH PROCESSOR. TIME-LOCATION ARRAY IS SORTED ACCORDING TO A
+!     KEY WITH THE FOLLOWING PRIRITIES:
+!       1) THINNING BOX INDEX
+!       2) CLOSER TO THE ANALYSIS TIME
+!     ONLY ONE REPORT PER BOX IS ALLOWED AND THAT HAS THE HIGHEST PRI-
+!     ORITY WITHIN THE BOX.
+!     AT THE FIRST CALL OF THISAT, A STRINGENT CREITERION FOR THE BOX
+!     SIZE IS APPLIED (~50KM) TO ENSURE A MINIMUM DISTANCE BETWEEN RE-
+!     PORTS.  AT THE SECOND CALL THE THINNING GOES DOWN TO ~250KM RE-
+!     SOLUTION.
+
+!*    EXTERNALS
+!     ---------
+
+!        REFTIM - REFERENCE DATE
+!        THIBOX - THINNING BOX INDEX
+!        M01DAF - NAG SORTING ROUTINE
+!        M01ZAF - NAG SORTING ROUTINE
+!        CHRSTA - CHANGE REPORT STATUS
+!        CHREVE - CHANGE REPORT EVENT
+
+!**   MODIFICATIONS
+!     -------------
+!     M.Hamrud 98-06-04 Suppress prints
+
+!     ------------------------------------------------------------------
+
+
+      USE YOMOBA   , ONLY : ROBSAR
+      USE YOMCMHDR , ONLY : NCMRLN
+      USE YOMLUN   , ONLY : NULOUT   ,NULERR
+      USE YOMANA   , ONLY : NANDAT   ,NANTIM
+      USE YOMANCS  , ONLY : RDEGREES
+      USE YOMNMEV  , ONLY : NR1EVENT
+      USE YOMSCC   , ONLY : LSCDPR
+      USE YOMSCREE , ONLY : NGLSAT   ,RGLSAT
+      USE YOMTHLIM , ONLY : NSCIND1  ,NSCIND2
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
+      USE YOMCT0   , ONLY : LALLOPR
+      IMPLICIT LOGICAL(L)
+
+
+      LOGICAL LLREJEC
+      INTEGER,POINTER :: INDEX  (:)
+      INTEGER,POINTER :: IPOINT (:)
+      REAL   ,POINTER :: ZKEY   (:)
+
+#include "fcobs.h"
+!*
+!     ------------------------------------------------------------------
+
+!        1.       INITIALIZE
+!                 ----------
+      LLP = LALLOPR
+      IU = NULOUT
+!*
+!           1.1   NUMBER OF ACTIVE SATOB REPORTS
+
+      IASAT = 0
+      IOWNPE = NPRCIDS(MYPROC)
+!*
+!           1.2   ANALYSIS TIME (IN MINUTES FROM REFERENCE DATE)
+
+      CALL REFTIM(NANDAT,NANTIM,IANRTM)
+!*
+!           1.3   ALLOCATE AND INITIALIZE KEY ARRAY
+
+      ALLOCATE(INDEX(NGLSAT))
+      IF(LLP)WRITE(IU,9990) 'INDEX    ',SIZE(INDEX    ),SHAPE(INDEX    )
+
+      ALLOCATE(IPOINT(NGLSAT))
+      IF(LLP)WRITE(IU,9990) 'IPOINT   ',SIZE(IPOINT   ),SHAPE(IPOINT   )
+
+      ALLOCATE(ZKEY(NGLSAT))
+      IF(LLP)WRITE(IU,9990) 'ZKEY     ',SIZE(ZKEY     ),SHAPE(ZKEY     )
+
+      INDEX(:) = 0
+      ZKEY (:) = 0.
+
+ 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)      
+!*
+!     ------------------------------------------------------------------
+
+!        2.       SORT THE OBSERVATIONS
+!                 ---------------------
+!*
+!           2.1   LOOP OVER ALL THE ACTIVE SATOB REPORTS
+
+      OBS_LOOP: DO JOBS = 1, NGLSAT
+!*
+!           2.2   GET REPORT STATUS AND ALLOW ONLY ACTIVE REPORTS
+
+        IRSTAT = INTREA(RGLSAT( 3,JOBS))
+        IF(IRSTAT.NE.0) THEN
+          CYCLE OBS_LOOP
+        ENDIF
+!*
+!           2.3   INCREASE COUNTER AND SAVE POINTER TO ROBSAR
+
+        IASAT = IASAT + 1
+        IPOINT(IASAT) = JOBS
+!*
+!           2.4   COLLECT THE SORTING KEY INFORMATION
+!*
+!              2.4.1   THINNING BOX INDEX
+
+        ZOBLAT = RGLSAT( 4,JOBS)
+        ZOBLON = RGLSAT( 5,JOBS)
+        CALL THIBOX(ZOBLAT,ZOBLON,PBSIZE,IBOX)
+
+!              2.4.2   FIND THE CLOSEST STANDARD PRESSURE LEVEL
+
+        ZOBPPP = RGLSAT(13,JOBS)
+        CALL FINDL(ZOBPPP,IND,ZDIFF)
+
+!*
+!              2.4.2   OBSERVATION TIME (IN MINUTES FROM REFERENCE DATE)
+
+        IOBDAT = INTREA(RGLSAT( 8,JOBS))
+        IOBETM = INTREA(RGLSAT( 9,JOBS))
+        CALL REFTIM(IOBDAT,IOBETM,IOBRTM)
+
+!*          2.5   COMPOSE THE SORTING KEY
+
+        ZKEY(IASAT) = REAL(IBOX*100 + IND)
+     &              + REAL(ABS(INT((IANRTM-IOBRTM)/20.))/100.)
+
+!*          2.5   CLOSE THE LOOP
+
+      ENDDO OBS_LOOP
+
+!*          2.6    SORT AND CHECK FOR SORTING ERRORS
+
+      IF(IASAT.EQ.0) GOTO 4
+      IFAIL=0
+      CALL M01DAF(ZKEY,1,IASAT,'A',INDEX,IFAIL)
+      IF(IFAIL.NE.0) THEN
+        WRITE(NULERR,'('' SORTING ERROR (1) THISAT '',I8)') IFAIL
+        CALL ABOR1('THISAT: SORTING ERROR (1)')
+      ENDIF
+      IFAIL=0
+      CALL M01ZAF(INDEX,1,IASAT,IFAIL)
+      IF(IFAIL.NE.0) THEN
+        WRITE(NULERR,'('' SORTING ERROR (2) THISAT '',I8)') IFAIL
+        CALL ABOR1('THISAT: SORTING ERROR (2)')
+      ENDIF
+
+!*          2.7    INFORM
+
+      IF(LSCDPR) THEN
+        WRITE(IU,'('' *** SORTING COMPLETED IN THISAT. IN '',
+     &        ''TOTAL '',I6,'' SATOB REPORTS IN THINNING '')') IASAT
+        DO JSS = 1, MIN(IASAT,50)
+          JS = INDEX(JSS)
+          ZLAT = RGLSAT( 4,IPOINT(JS))*RDEGREES
+          ZLON = RGLSAT( 5,IPOINT(JS))*RDEGREES
+          ZPPP = RGLSAT(13,IPOINT(JS))
+          WRITE(IU,'('' SORTED: '',2(I8),1X,F16.2,2F8.2,F10.2)')
+     &                                 JSS,JS,ZKEY(JS),ZLAT,ZLON,ZPPP
+        ENDDO
+      ENDIF
+!*
+!     ------------------------------------------------------------------
+
+!*       3.       PERFORM THE THINNING
+!                 --------------------
+
+!*          3.1   INITIALIZE THE OLD KEY
+!                 - ALLOW ONLY ONE SATOB PER SORTING BOX, PREFERABLY
+!                   A CLEAR ONE. THEREFORE RECALCULATE THE SORTING
+!                   BOX INDEX PLUS CLEAR SKY INDICATOR FROM COMPOSE
+!                   KEY.
+
+      IOLDKEY = NINT(ZKEY(INDEX(1)))
+
+!*          3.2   START PRINTING
+
+      JOBS = 1
+      JS = INDEX(1)
+      IPOS = IPOINT(JS)
+      ZLAT = RGLSAT( 4,IPOS)*RDEGREES
+      ZLON = RGLSAT( 5,IPOS)*RDEGREES
+      ZPPP = RGLSAT(13,IPOS)
+      IDAT = INTREA(RGLSAT( 8,IPOS))
+      ITIM = INTREA(RGLSAT( 9,IPOS))
+      ICURPO = INTREA(RGLSAT( 2,IPOS))
+      IF(LSCDPR) THEN
+        WRITE(IU,'(/,1X,A,2(1X,I6),1X,I8,1X,F16.2,1X,2F8.2
+     &    ,1X,F10.2,1X,2(1X,I10),1X,I10)') ' - OK. -   '
+     &    ,JOBS,JS,IOLDKEY,ZKEY(JS),ZLAT,ZLON,ZPPP
+     &    ,IDAT,ITIM,ICURPO
+      ENDIF
+
+!*          3.3   LOOP OVER ALL THE OBSERVATIONS
+
+      ACTIVE_DATA_LOOP: DO JOBS = 2, IASAT
+
+!*          3.4   ALLOW ONE REPORT PER THINNING BOX ONLY
+
+        IF(NINT(ZKEY(INDEX(JOBS))).EQ.IOLDKEY) THEN
+
+!*             3.4.1   CHECK THAT THIS PROCESSOR OWNS THE REPORT
+
+          IPOS = IPOINT(INDEX(JOBS))
+          IF(IOWNPE.EQ.INTREA(RGLSAT( 1,IPOS))) THEN
+            ICURPO = INTREA(RGLSAT( 2,IPOS))
+            IREPLN = INTREA(ROBSAR(ICURPO+NCMRLN))
+            CALL CHRSTA(ROBSAR(ICURPO+1),IREPLN,'  REJECT')
+            CALL CHREVE(ROBSAR(ICURPO+1),IREPLN,NR1EVENT(10))
+          ENDIF
+          RGLSAT( 3,IPOS) = 1.0
+          LLREJEC = .TRUE.
+        ELSE
+          IOLDKEY = NINT(ZKEY(INDEX(JOBS)))
+          LLREJEC = .FALSE.
+        ENDIF
+
+!*          3.5   PRINT THINNING INFORMATION
+
+        JS = INDEX(JOBS)
+        IPOS = IPOINT(JS)
+        ZLAT = RGLSAT( 4,IPOS)*RDEGREES
+        ZLON = RGLSAT( 5,IPOS)*RDEGREES
+        ZPPP = RGLSAT(13,IPOS)
+        IDAT = INTREA(RGLSAT( 8,IPOS))
+        ITIM = INTREA(RGLSAT( 9,IPOS))
+        ICURPO = INTREA(RGLSAT( 2,IPOS))
+        IF(LSCDPR .AND. LLREJEC) THEN
+          WRITE(IU,'(1X,A,2(1X,I6),1X,I8,1X,F16.2,1X,2F8.2,1X
+     &      ,F10.2,2(1X,I10),1X,I10)') ' THINNED:  '
+     &      ,JOBS,JS,IOLDKEY,ZKEY(JS),ZLAT,ZLON,ZPPP
+     &      ,IDAT,ITIM,ICURPO
+        ELSEIF(LSCDPR) THEN
+          WRITE(IU,'(/,1X,A,2(1X,I6),1X,I8,1X,F16.2,1X,2F8.2,1X
+     &      ,F10.2,2(1X,I10),1X,I10)') ' - OK. -   '
+     &      ,JOBS,JS,IOLDKEY,ZKEY(JS),ZLAT,ZLON,ZPPP
+     &      ,IDAT,ITIM,ICURPO
+        ENDIF
+
+!*          3.6   CLOSE THE LOOP
+
+      ENDDO ACTIVE_DATA_LOOP
+
+!     ------------------------------------------------------------------
+
+!        4.       FINISH THE JOB
+!                 --------------
+
+!*          4.1   RELEASE WORKING SPACE
+
+ 4    CONTINUE
+      DEALLOCATE(INDEX)
+      IF(LLP)WRITE(IU,9991) 'INDEX    '
+      DEALLOCATE(IPOINT)
+      IF(LLP)WRITE(IU,9991) 'IPOINT   '
+      DEALLOCATE(ZKEY)
+      IF(LLP)WRITE(IU,9991) 'ZKEY     '
+
+ 9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
+
+!     ------------------------------------------------------------------
+
+!        5.       RETURN
+!                 ------
+      RETURN
+      END SUBROUTINE THISAT

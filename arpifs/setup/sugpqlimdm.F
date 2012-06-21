@@ -36,6 +36,7 @@
 !     --------------
 !        Original : 96-07-29
 !        Per Unden: 97-03-04 Use Tetens formula with new constants
+!        Mats Hamrud : 98-06-01 Adapt to new output format of SPEREEDM
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT
@@ -62,8 +63,7 @@
 
       REAL ZPRSHO(NPROMA,0:NFLEVG)
       REAL ZPRSFO(NPROMA,NFLEVG)
-      REAL ZFULLP(0:NDLSM)
-      REAL ZT(NPROMA,NFLEVG,(NBDYSZ-1)/NPROMA+1)
+      REAL ZT(NPROMA,NFLEVG,(NBDYSZ-1)/NPROMA+1),ZZT(NGPTOT,NFLEVG)
       REAL ZPS(NPROMA,(NBDYSZ-1)/NPROMA+1)
       REAL ZQSAT(NPROMA)
       REAL,TARGET  :: ZGPUA(NPROMA,NFGPUA)
@@ -89,26 +89,30 @@
 !     locally inside RDFPINC. Note, SPECRT is not exactly invertible.
 
       IF(LSPRT) THEN
-        IF( LMESSP )THEN
-          WRITE(NULOUT,*) ' Calling SPECRTDM(1) in SUGPQLIMDM'
-          CALL SPECRTDM(1)
-        ELSE
-          WRITE(NULOUT,*) ' Calling SPECRTSM(1) in SUGPQLIMDM'
-          CALL SPECRTSM(1)
-        ENDIF
+        WRITE(NULOUT,*) ' Calling SPECRTDM(1) in SUGPQLIMDM'
+        CALL SPECRTDM(1)
       ENDIF
 
-      CALL SPEREESM(NFLSUR,NFLEVG,SPT,ZT,.FALSE.)
-      CALL SPEREESM(1,1,SPSP,ZPS,.FALSE.)
+      CALL SPEREEDM(NFLSUR,NFLEVG,SPT,ZZT,.FALSE.)
+      DO JLEV=1,NFLEVG
+        IROF=0
+        DO JK=1,NGPTOT,NPROMA
+          IBLOCK=(JK-1)/NPROMA+1
+          IKBEG =  JK
+          IKEND=MIN(NGPTOT,JK+NPROMA-1)
+          ICOUNT=0
+          DO JK1=IKBEG,IKEND
+            IROF=IROF+1
+            ICOUNT=ICOUNT+1
+            ZT(ICOUNT,JLEV,IBLOCK)=ZZT(IROF,JLEV)
+          ENDDO
+        ENDDO
+      ENDDO
+      CALL SPEREEDM(1,1,SPSP,ZPS,.FALSE.)
 
       IF(LSPRT) THEN
-        IF( LMESSP )THEN
-          WRITE(NULOUT,*) ' Calling SPECRTDM(0) in SUGPQLIMDM'
-          CALL SPECRTDM(0)
-        ELSE
-          WRITE(NULOUT,*) ' Calling SPECRTSM(0) in SUGPQLIMDM'
-          CALL SPECRTSM(0)
-        ENDIF
+        WRITE(NULOUT,*) ' Calling SPECRTDM(0) in SUGPQLIMDM'
+        CALL SPECRTDM(0)
       ENDIF
 
 
@@ -118,15 +122,6 @@
 !            ------------------------------------
 
 
-!*       2.1  OPEN WORK FILE
-
-      IF(LIOGPUA.AND.LGPUA) THEN
-        IMAXRECS=NDGEN-NDGSA+1
-        IREADS=0
-        IDUM=1
-        CALL MIOBUFR(NIOGPUA,IDUM,ZDUM,ZDUM,IDUM)
-        CALL MIOSREC(NIOGPUA,IREADS,0,IMAXRECS,0,0)
-      ENDIF
 
       IPCT=1
       DO JKGLO=1,NGPTOT,NPROMA
@@ -135,7 +130,7 @@
         IEND = MIN(NPROMA,NGPTOT-JKGLO+1)
 
         CALL SC2RDG(NPROMA,IPCT,NFGPUA,NIOGPUA,NDGSA,
-     &              GPUABUF,NLENGUB,NSTAGUB(IPCT)+(JKGLO-1)*NFGPUA,
+     &              GPUABUF,NLENGUB,NSTAGUB(IPCT),JKGLO,
      &              LIOGPUA,IST,IEND,NPCKFGU,NEXPBGU,ZGPUA)
         ZQT0 => ZGPUA(1:NPROMA,1:NFLEVG)
 
@@ -181,7 +176,7 @@
 !*       3.5  WRITE WORK FILE
 
         CALL SC2WRG(NPROMA,IPCT,NFGPUA,NIOGPUA,NDGSA,
-     &              GPUABUF,NLENGUB,NSTAGUB(IPCT)+(JKGLO-1)*NFGPUA,
+     &              GPUABUF,NLENGUB,NSTAGUB(IPCT),JKGLO,
      &              LIOGPUA,IST,IEND,NPCKFGU,NEXPBGU,ZGPUA)
 
       ENDDO

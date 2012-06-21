@@ -38,6 +38,7 @@
 !                 : 97-04-04 Transform for radiation coefficients
 !     ------------------------------------------------------------------
 
+
       USE YOMDIM   , ONLY : NDGSA    ,NDGSAL   ,NDGENL   ,NDLON    ,
      &            NDLSUR   ,NFLEVL   ,NFLEVG   ,NPROMA   ,NPROMAG  ,
      &            NG2D1    ,NG3D1    ,NG3D1N
@@ -58,6 +59,10 @@
 
       IMPLICIT LOGICAL (L)
 
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
       CHARACTER*9 CDCONF
       REAL ZWORK(NDLSUR*NFFTW*NFFTCR)
       REAL PGT1(NPROMA,KGPFIELDS,KBLOCKS)
@@ -74,7 +79,7 @@
 #include "sc2wrf.h"
       END INTERFACE
 
-      LOGICAL  :: LLFIRST=.TRUE.
+      DATA LLFIRST /.TRUE./
 
 !     ------------------------------------------------------------------
 !*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
@@ -155,7 +160,7 @@
               ZGTC(:,1:KFLDSGTC)=PGTTC(:,1:KFLDSGTC,1)
             ENDIF
           ENDIF
-          ZCLOCK=USER_CLOCK()
+          CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
           CALL FTDIR(KSTROWL,KENDROWL,ZGT1F,ZWORK,KWORK,KFLDSGT1)
           IF (LDWRTC0) THEN
             IDIMTRIGS=NDLON*NFFTCR
@@ -165,7 +170,8 @@
      &       ,NLOENG(IGLN),NSTABUF(IGLN),NCIST(IGLN)
      &       ,NFAX(1,IGLN),TRIGS(1,IGLN),ZGTC,ZWORK)
           ENDIF
-          TIMARI(6)=TIMARI(6)+USER_CLOCK()-ZCLOCK
+          CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZCLOCK)
+          TIMARI(6)=TIMARI(6)+ZCLOCK
         ENDIF
       ENDIF
 

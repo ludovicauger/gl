@@ -11,10 +11,6 @@ c-----------------------------------------------------------------------
 c**   Get some crucial information from BUFR-array for memory allocation
 
 
-      INTERFACE
-#include "endrun.h"
-      END INTERFACE
-
       integer nobs, j, error_code
 
       write(log_io,*)'PRECHECK_BUFR_ARRAY:'

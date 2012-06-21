@@ -1,18 +1,18 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
+!OPTIONS XOPT(HSFUN)
       SUBROUTINE RADINT  (KST, KEND, KGL1, KGL2, KPROMA
-     &  ,  KTDIA , KLEV  , KRPROMA , KSPROMA,KMODE , KFLUX , KRAD
+     &  ,  KTDIA , KLEV  , KRPROMA , KSPROMA, KMODE
      &  ,  LDLAND
      &  ,  PALBD , PALBP , PAPRS , PAPRSF  , PCCO2 , PCLFR
      &  ,  PQO3  , PAER
      &  ,  PCLON , PSLON
-     &  ,  PDP   , PEMIS , PGEMU   , PMU0  , PQ
-     &  ,  PQS   , PQIWP , PQLWP   , PSLM  , PT
+     &  ,  PDP   , PEMIS , PEMIW
+     &  ,  PGEMU , PMU0  , PQ
+     &  ,  PQS   , PQIWP , PQLWP   , PQRAIN, PRAINT, PSLM  , PT
      &  ,  PECPO3
      &  ,  PTS   , PWORK , KWORK
      &  ,  PEMTD , PEMTU , PTRSO
-     &  ,  PTH   , PCTRSO, PCEMTR, PTRSOD )
+     &  ,  PEMIT , PTH   , PCTRSO, PCEMTR, PTRSOD 
+     &  )
 
 !**** *RADINT* - RADIATION INTERFACE TO ACTUAL RADIATION SCHEME
 
@@ -36,8 +36,8 @@
 ! LDLAND : (KPROMA)             ; .T. OVER LAND
 
 ! PAER   : (KPROMA,KLEV ,5)     ; OPTICAL THICKNESS OF THE AEROSOLS
-! PALBD  : (KPROMA,2)           ; DIFFUSE ALBEDO IN THE 2 SW INTERVALS
-! PALBP  : (KPROMA,2)           ; PARALLEL ALBEDO IN THE 2 SW INTERVALS
+! PALBD  : (KPROMA,NTSW)        ; DIFFUSE ALBEDO IN THE NSW SW INTERVALS
+! PALBP  : (KPROMA,NTSW)        ; PARALLEL ALBEDO IN THE NSW SW INTERVALS
 ! PAPRS  : (KPROMA,KLEV+1)      ; HALF LEVEL PRESSURE
 ! PAPRSF : (KPROMA,KLEV )       ; FULL LEVEL PRESSURE
 ! PCCO2  :                      ; CONCENTRATION IN CO2 (PA/PA)
@@ -45,12 +45,15 @@
 ! PQO3   : (KPROMA,KLEV )       ; OZONE MIXING RATIO (MASS)
 ! PDP    : (KPROMA,KLEV)        ; LAYER PRESSURE THICKNESS
 ! PEMIS  : (KPROMA)             ; SURFACE EMISSIVITY
+! PEMIW  : (KPROMA)             ; SURFACE WINDOW EMISSIVITY
 ! PGEMU  : (KPROMA)             ; SINE OF LATITUDE ON THE REAL EARTH
 ! PMU0   : (KPROMA)             ; SOLAR ANGLE
 ! PQ     : (KPROMA,KLEV )       ; SPECIFIC HUMIDITY PA/PA
 ! PQS    : (KPROMA,KLEV )       ; SATURATION SPECIFIC HUMIDITY PA/PA
 ! PQIWP  : (KPROMA,KLEV )       ; ICE    WATER KG/KG
 ! PQLWP  : (KPROMA,KLEV )       ; LIQUID WATER KG/KG
+! PQRAIN : (KPROMA,KLEV )       ; RAIN   WATER KG/KG
+! PRAINT : (KPROMA,KLEV )       ; RAIN RATE M/S  
 ! PSLM   : (KPROMA)             ; LAND-SEA MASK
 ! PT     : (KPROMA,KLEV)        ; FULL LEVEL TEMPERATURE
 ! PECPO3 : (KPROMA,KLEV)        ; FULL LEVEL PROGNOSTIC OZONE (ECMWF)
@@ -63,6 +66,7 @@
 ! PCTRSO(KPROMA,2)              ; CLEAR-SKY SHORTWAVE TRANSMISSIVITY
 ! PCEMTR(KPROMA,2)              ; CLEAR-SKY NET LONGWAVE EMISSIVITY
 ! PTRSOD(KPROMA)                ; TOTAL-SKY SURFACE SW TRANSMISSITY
+! PEMIT (KPROMA)                ; SURFACE TOTAL LONGWAVE EMISSIVITY
 
 !        IMPLICIT ARGUMENTS :   NONE
 !        --------------------
@@ -92,7 +96,9 @@
 !        95-05-15 : J.-J. MORCRETTE  Downward SW Flux
 !        95-12    : Ph. DANDIN       OZONE AND AEROSOLS FOR FMR
 !        96-03    : A. UNTCH         Prognostic ozone passed to radiation
+!        96-06-07 : JJ.Morcrette     Surf.Radiat.Properties and nSW 
 !        96-06    : Th. LAGARDE      2 CALLS TO PHYSICS (KST=KIDIA,KEND=KFDIA)
+!        97-11    : JJMorcrette      cy18
 !-----------------------------------------------------------------------
 
       USE PARRINT  , ONLY : JPRADCW  ,JPRADCE  ,JPRADCT
@@ -101,10 +107,11 @@
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
       USE YOMSC2   , ONLY : NSTABUF
       USE YOMPHY3  , ONLY : RII0
-      USE YOMCST   , ONLY : R        ,RMD      ,RMO3
+      USE YOMCST   , ONLY : RMD      ,RMO3
       USE YOMLUN   , ONLY : NULOUT
       USE YOERAD   , ONLY : NAER     ,NOZOCL   ,NRADPFR  ,NRADPLA  ,
-     &            NRINT    ,NRADF2C  ,NRADC2F  ,LEPO3RA  ,LRADLB
+     &            NRINT    ,NRADF2C  ,NRADC2F  ,NSW      ,NTSW     ,
+     &            LEPO3RA  ,LRADLB
       USE YOEAERD  , ONLY : RCAEROS
       USE YOERDU   , ONLY : NIMP     ,NOUT     ,REPSCQ
       USE YOERDI   , ONLY : RRAE     ,REPALB   ,REPCLC   ,REPH2O
@@ -117,6 +124,7 @@
 
       IMPLICIT LOGICAL (L)
 
+!#include "yoeaer.h"
 !-----------------------------------------------------------------------
 
 !     -----------------------------------------------------------------
@@ -126,8 +134,8 @@
 
       LOGICAL LDLAND(KPROMA)
 
-      REAL PALBD(KPROMA,2),PALBP(KPROMA,2)
-      REAL PEMIS(KPROMA)
+      REAL PALBD(KPROMA,NTSW),PALBP(KPROMA,NTSW)
+      REAL PEMIS(KPROMA),PEMIW(KPROMA)
       REAL PGEMU(KPROMA),PMU0(KPROMA)
       REAL PCCO2
       REAL PCLON(KPROMA),PSLON(KPROMA)
@@ -138,6 +146,7 @@
       REAL PAPRS(KPROMA,KLEV+1),PAPRSF(KPROMA,KLEV )
       REAL PQ(KPROMA,KLEV )    ,PQS   (KPROMA,KLEV )
       REAL PQIWP(KPROMA,KLEV)  ,PQLWP (KPROMA,KLEV )
+      REAL PQRAIN(KPROMA,KLEV) ,PRAINT(KPROMA,KLEV )
       REAL PSLM(KPROMA)
       REAL PCLFR(KPROMA,KLEV )
       REAL PQO3(KPROMA,KLEV)
@@ -149,7 +158,7 @@
       REAL PTRSO(KPROMA,KLEV+1),PTRSOD(KPROMA)
 
 
-      REAL PTH(KPROMA,KLEV+1)
+      REAL PTH(KPROMA,KLEV+1),PEMIT(KPROMA)
       REAL PCTRSO(KPROMA,2),PCEMTR(KPROMA,2)
 
 
@@ -162,12 +171,12 @@
      &   , ZQAER  (NDLON,KLEV,5)
      &   , ZQOZ   (NDLON,KLEV)
 
-      REAL ZRALD  (KRPROMA,2)
-     &   , ZRALP  (KRPROMA,2)
+      REAL ZRALD  (KRPROMA,NSW)
+     &   , ZRALP  (KRPROMA,NSW)
      &   , ZRALTE (KRPROMA)
+     &   , ZRALTW (KRPROMA)
      &   , ZRMU0  (KRPROMA)
      &   , ZRTS   (KRPROMA)
-!------------------     
      &   , ZRSLM  (KRPROMA)
      &   , ZRHPR  (KRPROMA,KLEV+1) 
      &   , ZRHTI  (KRPROMA,KLEV+1)
@@ -175,6 +184,8 @@
      &   , ZRCLC  (KRPROMA,KLEV)
      &   , ZRIWA  (KRPROMA,KLEV)
      &   , ZRLWA  (KRPROMA,KLEV)
+     &   , ZRRWA  (KRPROMA,KLEV)
+     &   , ZRRRA  (KRPROMA,KLEV)
      &   , ZRDP   (KRPROMA,KLEV)
      &   , ZROZ   (KRPROMA,KLEV)
      &   , ZRPR   (KRPROMA,KLEV)
@@ -186,13 +197,14 @@
      &   , ZRFRTH (KRPROMA,KLEV+1)
      &   , ZRFRSO (KRPROMA,KLEV+1)
      &   , ZRFRSOD(KRPROMA)
+     &   , ZREMIT (KRPROMA)
 
-      REAL ZSALD  (KSPROMA,2)
-     &   , ZSALP  (KSPROMA,2)
+      REAL ZSALD  (KSPROMA,NSW)
+     &   , ZSALP  (KSPROMA,NSW)
      &   , ZSALTE (KSPROMA)
+     &   , ZSALTW (KSPROMA)
      &   , ZSMU0  (KSPROMA)
      &   , ZSTS   (KSPROMA)
-!------------------     
      &   , ZSSLM  (KSPROMA)
      &   , ZSHPR  (KSPROMA,KLEV+1)
      &   , ZSHTI  (KSPROMA,KLEV+1)
@@ -200,6 +212,8 @@
      &   , ZSCLC  (KSPROMA,KLEV)
      &   , ZSIWA  (KSPROMA,KLEV)
      &   , ZSLWA  (KSPROMA,KLEV)
+     &   , ZSRWA  (KSPROMA,KLEV)
+     &   , ZSRRA  (KSPROMA,KLEV)
      &   , ZSDP   (KSPROMA,KLEV)
      &   , ZSOZ   (KSPROMA,KLEV)
      &   , ZSPR   (KSPROMA,KLEV)
@@ -212,6 +226,7 @@
      &   , ZSFRTH (KSPROMA,KLEV+1)
      &   , ZSFRSO (KSPROMA,KLEV+1)
      &   , ZSFRSOD(KSPROMA)
+     &   , ZSEMIT (KSPROMA)
 
       REAL ZBMU0  (NMESSP*JPRADCT,NDGENL)
      &   , ZBHTI  (NMESSP*JPRADCT,KLEV+1,NDGENL)
@@ -220,13 +235,13 @@
      &   , ZBFRTH (NMESSP*JPRADCT,KLEV+1,NDGENL)
      &   , ZBFRSO (NMESSP*JPRADCT,KLEV+1,NDGENL)
      &   , ZBFRSOD(NMESSP*JPRADCT,NDGENL)
-
+     &   , ZBEMIT (NMESSP*JPRADCT,NDGENL)
       REAL ZTRIG(NDLON)
       INTEGER IFAX(10)
       INTEGER INDC(-JPRADCW:JPRADCE,0:NDLON)
-      REAL ZWORK2((3*(KLEV+1)+5)*NDLON)
+      REAL ZWORK2((3*(KLEV+1)+6)*NDLON)
 !------------------     
-      REAL,TARGET :: ZWKFGD(NDLON+2,(9*KLEV+ 9))
+      REAL,TARGET :: ZWKFGD(NDLON+2,(11*KLEV+ 2*NSW+6))
       REAL ZPAER (NDLON+2,KLEV,5)
      &   , ZPQO3 (NDLON+2,KLEV)
 !     ------------------------------------------------------------------
@@ -247,11 +262,13 @@
       REAL,POINTER ::ZQWV  (:,:)
       REAL,POINTER ::ZQLWP (:,:)
       REAL,POINTER ::ZQIWP (:,:)
+      REAL,POINTER ::ZQRWP (:,:)
+      REAL,POINTER ::ZQRRP (:,:)
       REAL,POINTER ::ZCALD (:,:)
       REAL,POINTER ::ZCALP (:,:)
       REAL,POINTER ::ZCALTE(:)
+      REAL,POINTER ::ZCALTW(:)
       REAL,POINTER ::ZCTS  (:)
-!------------------     
       REAL,POINTER ::ZSLM  (:)
 
       REAL,POINTER ::ZWKFGD2(:,:)
@@ -261,6 +278,7 @@
       REAL,POINTER ::ZTRSOC (:,:)
       REAL,POINTER ::ZEMTC  (:,:)
       REAL,POINTER ::ZTRSOD (:)
+      REAL,POINTER ::ZEMIT  (:)
 
 
       IPT    = 1
@@ -285,7 +303,12 @@
       IPT    = IPT + ILEN
       ZQIWP  => ZWKFGD(1:NDLON+2,IPT:IPT+ILEN-1)
       IPT    = IPT + ILEN
-      ILEN   = 2
+      ZQRWP  => ZWKFGD(1:NDLON+2,IPT:IPT+ILEN-1)
+      IPT    = IPT + ILEN
+      ZQRRP  => ZWKFGD(1:NDLON+2,IPT:IPT+ILEN-1)
+      IPT    = IPT + ILEN
+      
+      ILEN   = NSW
       ZCALD  => ZWKFGD(1:NDLON+2,IPT:IPT+ILEN-1)
       IPT    = IPT + ILEN
       ZCALP  => ZWKFGD(1:NDLON+2,IPT:IPT+ILEN-1)
@@ -293,13 +316,16 @@
       ILEN   = 1
       ZCALTE => ZWKFGD(1:NDLON+2,IPT)
       IPT    = IPT + ILEN
+      ZCALTW => ZWKFGD(1:NDLON+2,IPT)
+      IPT    = IPT + ILEN
       ZCTS   => ZWKFGD(1:NDLON+2,IPT)
       IPT    = IPT + ILEN
-!------------------     
       ZSLM   => ZWKFGD(1:NDLON+2,IPT)
       IPT    = IPT + ILEN
       IPT    = ISAVPT
-      ILEN   = 3*(KLEV+1)+5
+      
+!------------------     
+      ILEN   = 3*(KLEV+1)+6
       ZWKFGD2=> ZWKFGD(1:NDLON+2,IPT:IPT+ILEN-1)
       IPT    = ISAVPT
       ILEN   = KLEV+1
@@ -309,13 +335,17 @@
       IPT    = IPT + ILEN
       ZEMTU  => ZWKFGD(1:NDLON+2,IPT:IPT+ILEN-1)
       IPT    = IPT + ILEN
+      
       ILEN   = 2
       ZTRSOC => ZWKFGD(1:NDLON+2,IPT:IPT+ILEN-1)
       IPT    = IPT + ILEN
       ZEMTC  => ZWKFGD(1:NDLON+2,IPT:IPT+ILEN-1)
       IPT    = IPT + ILEN
+      
       ILEN   = 1
       ZTRSOD => ZWKFGD(1:NDLON+2,IPT)
+      IPT    = IPT + ILEN
+      ZEMIT  => ZWKFGD(1:NDLON+2,IPT)
 
 !     ------------------------------------------------------------------
 
@@ -425,6 +455,8 @@
               ZQLWP(ILFU,JK)=0.
               ZQIWP(ILFU,JK)=0.
             ENDIF
+            ZQRWP(ILFU,JK)=PQRAIN(JL,JK)
+            ZQRRP(ILFU,JK)=PRAINT(JL,JK)
           ENDDO
         ENDDO
 
@@ -477,19 +509,28 @@
           ZCAPH(ILFU,1)=PAPRS(JL,1)
           ZCAPH(ILFU,KLEV+1)=PAPRS(JL,KLEV+1)
           ZCTS(ILFU)=PTS(JL)
-!------------------     
           ZSLM(ILFU)=PSLM(JL)
-          PTH(JL,KLEV+1)=PTS(JL)
           PTH(JL,1)=PT(JL,1)-PAPRSF(JL,1)*(PT(JL,1)-PTH(JL,2))
      &     /(PAPRSF(JL,1)-PAPRS(JL,2))
-          ZCALD(ILFU,1)=PALBD(JL,1)
-          ZCALD(ILFU,2)=PALBD(JL,2)
-          ZCALP(ILFU,1)=PALBP(JL,1)
-          ZCALP(ILFU,2)=PALBP(JL,2)
+!      PTH(JL,KLEV+1)=PT(JL,KLEV)
+!     $              +(PAPRS(JL,KLEV+1)-PAPRSF(JL,KLEV))
+!     $              *(PT(JL,KLEV)-PTH(JL,KLEV))
+!     $              /(PAPRSF(JL,KLEV)-PAPRS(JL,KLEV))
+          PTH(JL,KLEV+1)=PTS(JL)
           ZCALTE(ILFU)=PEMIS(JL)
+          ZCALTW(ILFU)=PEMIW(JL)
           ZCHTI(ILFU,KLEV+1)=PTH(JL,KLEV+1)
           ZCHTI(ILFU,1)=PTH(JL,1)
         ENDDO
+        DO JSW=1,NSW
+          ILFU=0
+          DO JL=IBEG,IEND
+            ILFU=ILFU+1
+            ZCALD(ILFU,JSW)=PALBD(JL,JSW)
+            ZCALP(ILFU,JSW)=PALBP(JL,JSW)
+          ENDDO
+        ENDDO
+      
 
 
 !     ------------------------------------------------------------------
@@ -525,7 +566,7 @@
 !        NRADF2C=3 : 3-POINT MEAN SAMPLING
 
 !------------------     
-          IF= 9*KLEV+9
+          IF= 11*KLEV+2*NSW+6
 
           IF( NRADF2C.EQ.1 )THEN
 
@@ -562,20 +603,24 @@
                 ZQWV  (JL,JK)=0.0
                 ZQLWP (JL,JK)=0.0
                 ZQIWP (JL,JK)=0.0
+                ZQRWP (JL,JK)=0.0
+                ZQRRP (JL,JK)=0.0
               ENDDO
             ENDDO
 !OCL        NOALIAS
             DO JL=IMAXP2,NDLON+2
               ZCAPH (JL,KLEV+1)=0.0
               ZCHTI (JL,KLEV+1)=0.0
-              ZCALD (JL,1     )=0.0
-              ZCALD (JL,2     )=0.0
-              ZCALP (JL,1     )=0.0
-              ZCALP (JL,2     )=0.0
               ZCALTE(JL       )=0.0
+              ZCALTW(JL       )=0.0
               ZCTS  (JL       )=0.0
-!------------------     
               ZSLM  (JL       )=0.0
+            ENDDO
+            DO JSW=1,NSW
+              DO JL=IMAXP2,NDLON+2
+                ZCALD (JL,JSW)=0.0
+                ZCALP (JL,JSW)=0.0
+              ENDDO
             ENDDO
 !***
             CALL SET99(ZTRIG,IFAX,IMAX)
@@ -631,15 +676,17 @@
      &         ZQS(JL,JK)*(1.-REPH2O)))
               ZQLWP(JL,JK)=MAX(REPH2O,ZQLWP(JL,JK))
               ZQIWP(JL,JK)=MAX(REPH2O,ZQIWP(JL,JK))
+              ZQRWP(JL,JK)=MAX(0.,ZQRWP(JL,JK))
+              ZQRRP(JL,JK)=MAX(0.,ZQRRP(JL,JK))
             ENDDO
           ENDDO
+          DO JSW=1,NSW
 
 !OCL     NOALIAS
-          DO JL=1,IMAX
-            ZCALD(JL,1)=MIN( 1.,MAX(REPALB,ZCALD(JL,1)))
-            ZCALD(JL,2)=MIN( 1.,MAX(REPALB,ZCALD(JL,2)))
-            ZCALP(JL,1)=MIN( 1.,MAX(REPALB,ZCALP(JL,1)))
-            ZCALP(JL,2)=MIN( 1.,MAX(REPALB,ZCALP(JL,2)))
+            DO JL=1,IMAX
+              ZCALD(JL,JSW)=MIN( 1.,MAX(REPALB,ZCALD(JL,JSW)))
+              ZCALP(JL,JSW)=MIN( 1.,MAX(REPALB,ZCALP(JL,JSW)))
+            ENDDO
           ENDDO
 
         ENDIF
@@ -681,15 +728,18 @@
 !*         4.1     SAMPLED INPUTS ON REDUCED GRID
 
 
+        DO JSW=1,NSW
+          DO JL=1,IMAX
+            ZSALD  (JL+IOFF,JSW)=ZCALD  (JL,JSW)
+            ZSALP  (JL+IOFF,JSW)=ZCALP  (JL,JSW)
+          ENDDO
+        ENDDO
+
         DO JL=1,IMAX
           ZSMU0  (JL+IOFF)  =ZAMU0  (JL)
-          ZSALD  (JL+IOFF,1)=ZCALD  (JL,1)
-          ZSALD  (JL+IOFF,2)=ZCALD  (JL,2)
-          ZSALP  (JL+IOFF,1)=ZCALP  (JL,1)
-          ZSALP  (JL+IOFF,2)=ZCALP  (JL,2)
           ZSALTE (JL+IOFF)  =ZCALTE (JL)
+          ZSALTW (JL+IOFF)  =ZCALTW (JL)
           ZSTS   (JL+IOFF)  =ZCTS   (JL)
-!------------------  
           ZSSLM  (JL+IOFF)  =ZSLM   (JL)   
           ZSHTI  (JL+IOFF,1)=ZCHTI  (JL,1)
           ZSHPR  (JL+IOFF,1)=ZCAPH  (JL,1)
@@ -701,11 +751,18 @@
             ZSPR  (JL+IOFF,JK)  =ZCAP  (JL,JK)
             ZSHTI (JL+IOFF,JK+1)=ZCHTI (JL,JK+1)
             ZSHPR (JL+IOFF,JK+1)=ZCAPH (JL,JK+1)
+            ZSAER (JL+IOFF,JK,1)=ZQAER (JL, JK ,1)
+            ZSAER (JL+IOFF,JK,2)=ZQAER (JL, JK ,2)
+            ZSAER (JL+IOFF,JK,3)=ZQAER (JL, JK ,3)
+            ZSAER (JL+IOFF,JK,4)=ZQAER (JL, JK ,4)
+            ZSAER (JL+IOFF,JK,5)=ZQAER (JL, JK ,5)
             ZSQS  (JL+IOFF,JK)  =MAX(REPSCQ,ZQS(JL,JK))
             ZSWV  (JL+IOFF,JK)  =MAX(REPSCQ,ZQWV(JL,JK))
             ZSCLC (JL+IOFF,JK)  =ZCLC  (JL,JK)
             ZSLWA (JL+IOFF,JK)  =ZQLWP (JL,JK)*ZCLC(JL,JK)
             ZSIWA (JL+IOFF,JK)  =ZQIWP (JL,JK)*ZCLC(JL,JK)
+            ZSRWA (JL+IOFF,JK)  =ZQRWP (JL,JK)
+            ZSRRA (JL+IOFF,JK)  =ZQRRP (JL,JK)
             ZSDP  (JL+IOFF,JK)  =ZSHPR (JL+IOFF,JK+1)-ZSHPR(JL+IOFF,JK)
           ENDDO
         ENDDO
@@ -771,11 +828,14 @@
         IF( LRADLB .AND. NRINT.GT.1 .AND. NPROCA*NPROCB.GT.1 )THEN
           CALL RADCLB(KLEV,IRLON,IRLONR,KSPROMA
      &     ,.TRUE.
-     &     ,ZSALD  ,ZSALP  ,ZSALTE ,ZSMU0  ,ZSTS   ,ZSSLM
-     &     ,ZSHPR  ,ZSHTI  ,ZSAER  ,ZSCLC  ,ZSIWA  ,ZSLWA
+     &     ,ZSALD  ,ZSALP  ,ZSALTE ,ZSALTW
+     &     ,ZSMU0  ,ZSTS   ,ZSSLM
+     &     ,ZSHPR  ,ZSHTI  ,ZSAER  ,ZSCLC  
+     &     ,ZSIWA  ,ZSLWA  ,ZSRWA  ,ZSRRA
      &     ,ZSDP   ,ZSOZ   ,ZSPR   ,ZSQS   ,ZSTI
      &     ,ZSWV   ,ZSTRSO ,ZSLWFC
-     &     ,ZSSWFC ,ZSFRTH ,ZSFRSO ,ZSFRSOD)
+     &     ,ZSSWFC ,ZSFRTH ,ZSFRSO ,ZSFRSOD,ZSEMIT
+     &     )
         ELSE
           IRLONR=IRLON
         ENDIF
@@ -797,15 +857,17 @@
 !GM   WRITE(NULOUT,'(" RADINT LOOP2: IBEG=",I5," IEND=",I5,
 !GM  + " IRLONI=",I5," IRLONR=",I5," KRPROMA=",I5)')
 !GM  + IBEG,IEND,IRLONI,IRLONR,KRPROMA
+        DO JSW=1,NSW
+          DO JL=1,IRLONI
+            ZRALD  (JL,JSW)=ZSALD  (JRL+JL-1,JSW)
+            ZRALP  (JL,JSW)=ZSALP  (JRL+JL-1,JSW)
+          ENDDO
+        ENDDO
         DO JL=1,IRLONI
           ZRMU0  (JL)  =ZSMU0  (JRL+JL-1)
-          ZRALD  (JL,1)=ZSALD  (JRL+JL-1,1)
-          ZRALD  (JL,2)=ZSALD  (JRL+JL-1,2)
-          ZRALP  (JL,1)=ZSALP  (JRL+JL-1,1)
-          ZRALP  (JL,2)=ZSALP  (JRL+JL-1,2)
           ZRALTE (JL)  =ZSALTE (JRL+JL-1)
+          ZRALTW (JL)  =ZSALTW (JRL+JL-1)
           ZRTS   (JL)  =ZSTS   (JRL+JL-1)
-!--------------------     
           ZRSLM  (JL)  =ZSSLM  (JRL+JL-1)
           ZRHTI  (JL,1)=ZSHTI  (JRL+JL-1,1)
           ZRHPR  (JL,1)=ZSHPR  (JRL+JL-1,1)
@@ -827,6 +889,8 @@
             ZRCLC (JL,JK)  =ZSCLC (JRL+JL-1,JK)
             ZRLWA (JL,JK)  =ZSLWA (JRL+JL-1,JK)
             ZRIWA (JL,JK)  =ZSIWA (JRL+JL-1,JK)
+            ZRRWA (JL,JK)  =ZSRWA (JRL+JL-1,JK)
+            ZRRRA (JL,JK)  =ZSRRA (JRL+JL-1,JK)
             ZRDP  (JL,JK)  =ZSDP  (JRL+JL-1,JK)
           ENDDO
         ENDDO
@@ -837,15 +901,17 @@
 !GM   WRITE(NULOUT,'(" RADINT : CALLING RADLSW")')
 
         CALL RADLSW
-     &   (   1   , IRLONI , KRPROMA , KTDIA , KLEV
-     &   , KMODE , KFLUX  , KRAD    , NAER
+     &   (   1   , IRLONI, KRPROMA, KTDIA , KLEV  
+     &   , KMODE , NAER
      &   , ZRII0
-     &   , ZRAER , ZRALD  , ZRALP   , ZRHPR , ZRPR  , PCCO2
-!--------------------     
-     &   , ZRCLC , ZRDP   , ZRALTE  , ZRSLM , ZRMU0 , ZROZ , ZRWV
-     &   , ZRIWA , ZRLWA  , ZRQS    , ZRHTI , ZRTI  , ZRTS
+     &   , ZRAER , ZRALD , ZRALP  , ZRHPR , ZRPR  , PCCO2
+     &   , ZRCLC , ZRDP  , ZRALTE , ZRALTW 
+     &   , ZRSLM , ZRMU0 , ZROZ   , ZRWV
+     &   , ZRIWA , ZRLWA , ZRQS   , ZRRWA , ZRRRA
+     &   , ZRHTI , ZRTI  , ZRTS
 ! FLUX OUTPUTS
-     &   , ZRLWFC, ZRFRTH , ZRSWFC  , ZRFRSO, ZRFRSOD ) 
+     &   , ZREMIT, ZRLWFC, ZRFRTH , ZRSWFC, ZRFRSO, ZRFRSOD
+     &   ) 
 
 
 !  COPY BACK KRPROMA RESULT ARRAYS
@@ -853,6 +919,7 @@
         DO JL=1,IRLONI
           ZSMU0  (JRL+JL-1)=ZRMU0  (JL)
           ZSFRSOD(JRL+JL-1)=ZRFRSOD(JL)
+          ZSEMIT (JRL+JL-1)=ZREMIT (JL)
         ENDDO
         DO JK=1,KLEV+1
           DO JL=1,IRLONI
@@ -876,11 +943,14 @@
         IF( LRADLB .AND. NRINT.GT.1 .AND. NPROCA*NPROCB.GT.1 )THEN
           CALL RADCLB(KLEV,IRLON,IRLONR,KSPROMA
      &     ,.FALSE.
-     &     ,ZSALD  ,ZSALP  ,ZSALTE ,ZSMU0  ,ZSTS   ,ZSSLM
-     &     ,ZSHPR  ,ZSHTI  ,ZSAER  ,ZSCLC  ,ZSIWA  ,ZSLWA
+     &     ,ZSALD  ,ZSALP  ,ZSALTE ,ZSALTW
+     &     ,ZSMU0  ,ZSTS   ,ZSSLM
+     &     ,ZSHPR  ,ZSHTI  ,ZSAER  ,ZSCLC  
+     &     ,ZSIWA  ,ZSLWA  ,ZSRWA  ,ZSRRA 
      &     ,ZSDP   ,ZSOZ   ,ZSPR   ,ZSQS   ,ZSTI
      &     ,ZSWV   ,ZSTRSO ,ZSLWFC
-     &     ,ZSSWFC ,ZSFRTH ,ZSFRSO ,ZSFRSOD)
+     &     ,ZSSWFC ,ZSFRTH ,ZSFRSO ,ZSFRSOD,ZSEMIT
+     &     )
         ENDIF
 
 
@@ -891,8 +961,11 @@
           CALL RADCBDY(KST,KEND,KLEV,KSPROMA
      &                ,ZSMU0   ,ZSHTI
      &                ,ZSLWFC  ,ZSSWFC   ,ZSFRTH   ,ZSFRSO,  ZSFRSOD
+     &                ,ZSEMIT  
      &                ,ZBMU0   ,ZBHTI
-     &                ,ZBLWFC  ,ZBSWFC   ,ZBFRTH   ,ZBFRSO,  ZBFRSOD)
+     &                ,ZBLWFC  ,ZBSWFC   ,ZBFRTH   ,ZBFRSO,  ZBFRSOD
+     &                ,ZBEMIT
+     &                )
         ENDIF
       ENDIF
 
@@ -956,32 +1029,21 @@
         ENDDO
         DO JL=1,IMAX
           ZTRSOD(JL)=ZSFRSOD(JL+IOFF)/(ZRII0*ZSMU0(JL+IOFF))
+          ZEMIT (JL)=ZSEMIT (JL+IOFF)
         ENDDO
-        IF (KMODE.NE.0) THEN
-!OCL     NOALIAS
-          DO JL=1,IMAX
-            ZTRSOC(JL, 1)=ZSSWFC(JL+IOFF,     1)/(ZRII0*ZSMU0(JL+IOFF))
-            ZTRSOC(JL, 2)=ZSSWFC(JL+IOFF,KLEV+1)/(ZRII0*ZSMU0(JL+IOFF))
-!         ZEMTC (JL, 1)=ZSLWFC(JL+IOFF,     1)/
+!OCL  NOALIAS
+        DO JL=1,IMAX
+          ZTRSOC(JL, 1)=ZSSWFC(JL+IOFF,     1)/(ZRII0*ZSMU0(JL+IOFF))
+          ZTRSOC(JL, 2)=ZSSWFC(JL+IOFF,KLEV+1)/(ZRII0*ZSMU0(JL+IOFF))
+!      ZEMTC (JL, 1)=ZSLWFC(JL+IOFF,     1)/
 !     1                     (RSIGMA*ZSHTI(JL+IOFF, 1)**4)
-!         ZEMTC (JL, 2)=ZSLWFC(JL+IOFF,KLEV+1)/
+!      ZEMTC (JL, 2)=ZSLWFC(JL+IOFF,KLEV+1)/
 !     1                     (RSIGMA*ZSHTI(JL+IOFF,KLEV+1)**4)
-            ZEMTC (JL, 1)=ZSLWFC(JL+IOFF,     1)
-            ZEMTC (JL, 2)=ZSLWFC(JL+IOFF,KLEV+1)
-          ENDDO
-        ELSE
-!OCL     NOALIAS
-          DO JL=1,IMAX
-            ZTRSOC(JL, 1)=ZTRSO (JL,     1)
-            ZTRSOC(JL, 2)=ZTRSO (JL,KLEV+1)
-!         ZEMTC (JL, 1)=ZSFRTH(JL+IOFF,     1)/
-!     1                     (RSIGMA*ZSHTI(JL+IOFF, 1)**4)
-!         ZEMTC (JL, 2)=ZSFRTH(JL+IOFF,KLEV+1)/
-!     1                     (RSIGMA*ZSHTI(JL+IOFF,KLEV+1)**4)
-            ZEMTC (JL, 1)=ZSFRTH(JL+IOFF,     1)
-            ZEMTC (JL, 2)=ZSFRTH(JL+IOFF,KLEV+1)
-          ENDDO
-        ENDIF
+          ZEMTC (JL, 1)=ZSLWFC(JL+IOFF,     1)
+          ZEMTC (JL, 2)=ZSLWFC(JL+IOFF,KLEV+1)
+        ENDDO
+
+
         IF( LMESSP )THEN
           IF( IRINT.GT.1 .AND. NRADC2F.EQ.2 .AND.
      &     (LSPLIT.OR.NPROCB.GT.1) )THEN
@@ -1001,36 +1063,24 @@
             ENDDO
             DO JL=1,I_RADCT
               ZTRSOD(IMAX+JL)=ZBFRSOD(JL,JGL)/(ZRII0*ZBMU0(JL,JGL))
+              ZEMIT (IMAX+JL)=ZBEMIT (JL,JGL)
             ENDDO
-            IF (KMODE.NE.0) THEN
 
 !OCL     NOALIAS
-              DO JL=1,I_RADCT
-                ZTRSOC(IMAX+JL, 1)=ZBSWFC(JL,     1,JGL)/(ZRII0*
-     &           ZBMU0(JL,JGL))
-                ZTRSOC(IMAX+JL, 2)=ZBSWFC(JL,KLEV+1,JGL)/(ZRII0*
-     &           ZBMU0(JL,JGL))
+            DO JL=1,I_RADCT
+              ZTRSOC(IMAX+JL, 1)=ZBSWFC(JL,     1,JGL)/(ZRII0*ZBMU0(JL,
+     &         JGL))
+              ZTRSOC(IMAX+JL, 2)=ZBSWFC(JL,KLEV+1,JGL)/(ZRII0*ZBMU0(JL,
+     &         JGL))
 !         ZEMTC (IMAX+JL, 1)=ZBLWFC(JL,     1,JGL)/
 !     1                     (RSIGMA*ZBHTI(JL, 1,JGL)**4)
 !         ZEMTC (IMAX+JL, 2)=ZBLWFC(JL,KLEV+1,JGL)/
 !     1                     (RSIGMA*ZBHTI(JL,KLEV+1,JGL)**4)
-                ZEMTC (IMAX+JL, 1)=ZBLWFC(JL,     1,JGL)
-                ZEMTC (IMAX+JL, 2)=ZBLWFC(JL,KLEV+1,JGL)
-              ENDDO
-            ELSE
+              ZEMTC (IMAX+JL, 1)=ZBLWFC(JL,     1,JGL)
+              ZEMTC (IMAX+JL, 2)=ZBLWFC(JL,KLEV+1,JGL)
+            ENDDO
 
-!OCL     NOALIAS
-              DO JL=1,I_RADCT
-                ZTRSOC(IMAX+JL, 1)=ZTRSO (IMAX+JL,     1)
-                ZTRSOC(IMAX+JL, 2)=ZTRSO (IMAX+JL,KLEV+1)
-!         ZEMTC (IMAX+JL, 1)=ZBFRTH(     JL,     1,JGL)/
-!     1                     (RSIGMA*ZBHTI(JL, 1,JGL)**4)
-!         ZEMTC (IMAX+JL, 2)=ZBFRTH(     JL,KLEV+1,JGL)/
-!     1                     (RSIGMA*ZBHTI(JL,KLEV+1,JGL)**4)
-                ZEMTC (IMAX+JL, 1)=ZBFRTH(     JL,     1,JGL)
-                ZEMTC (IMAX+JL, 2)=ZBFRTH(     JL,KLEV+1,JGL)
-              ENDDO
-            ENDIF
+
           ENDIF
         ENDIF
 
@@ -1081,6 +1131,7 @@
             ENDDO
             DO  JL=IMAXP2,NDLON+2
               ZTRSOD(JL)=0.0
+              ZEMIT (JL)=0.0
             ENDDO
 
             IF( NRADF2C.NE.1 )THEN
@@ -1099,7 +1150,7 @@
 !***
             ENDIF
 
-            IF=3*(KLEV+1)+5
+            IF=3*(KLEV+1)+6
             ISIGN=-1
             CALL FFT991(ZWKFGD2,PWORK,ZTRIG,IFAX,1,NDLON+2,IMAX,
      &       IF,ISIGN)
@@ -1121,6 +1172,7 @@
             ENDDO
             DO JL=IMAXP2,NDLON+2
               ZTRSOD(JL)=0.0
+              ZEMIT (JL)=0.0
             ENDDO
 !***
             CALL SET99(ZTRIG,IFAX,ILONS)
@@ -1213,7 +1265,7 @@
               ENDIF
             ENDIF
 
-            IF=3*(KLEV+1)+5
+            IF=3*(KLEV+1)+6
             IPW=0
             DO JK=1,IF
               DO JL=1,ILMAX
@@ -1266,6 +1318,7 @@
           ILFU=ILFU+1
           PTRSOD(JL)=ZTRSOD(ILFU)
           PTRSOD(JL)=MAX( 0.0,MIN(1.0,PTRSOD(JL)))
+          PEMIT(JL) =MAX( 0.0,MIN(1.0,ZEMIT(ILFU)))
         ENDDO
 
         IOFF=IOFF+IMAX
@@ -1274,7 +1327,6 @@
 
 
 !***********************************************************************
-
 
 
 !     -----------------------------------------------------------------

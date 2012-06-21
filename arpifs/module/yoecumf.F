@@ -1,6 +1,7 @@
       MODULE YOECUMF
 
       IMPLICIT NONE
+      SAVE
 
 !     ----------------------------------------------------------------
 !*    ** *YOECUMF* - PARAMETERS FOR CUMULUS MASSFLUX SCHEME

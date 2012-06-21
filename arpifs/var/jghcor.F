@@ -1,4 +1,4 @@
-      SUBROUTINE JGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,
+      SUBROUTINE JGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,PSPSP,
      &                  KSPSTA,KSPEND,KVALUE)
 
 !**** *JGHCOR*    - MULTIPLICATION OF NORMALISED BACKGROUND ERRORS
@@ -22,6 +22,7 @@
 !               PSPDIV : Divergence 
 !               PSPT   : Temperature
 !               PSPQ   : Humidity
+!               PSPO3  : Ozone
 !               PSPSP  : Surface Pressure
 !               KSPSTA : First spectral coefficient treated
 !               KSPEND : Last spectral coefficient treated
@@ -54,9 +55,10 @@
 !        95-06-06 L Isaksen    Reordering of spectral arrays
 !        95-12-15 Mats Hamrud  Remove NFGM .ne. 1, cleaning
 !        96-05-05 L Isaksen    Adapted for Message Passing
+!        97-08-20 E Holm       Included ozone
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG
+      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,LSPO3
       USE YOMJG    , ONLY : LNOQ     ,LSTABAL  ,FGSCNM
       USE YOMMP    , ONLY : MYLEVS
 
@@ -65,7 +67,7 @@
       LOGICAL,INTENT(IN) :: LDTOUQ
       INTEGER,INTENT(IN) :: KSPSTA,KSPEND,KVALUE(:)
       REAL,INTENT(INOUT) :: PSPVOR(:,:),PSPDIV(:,:)
-      REAL,INTENT(INOUT) :: PSPT(:,:),PSPQ(:,:),PSPSP(:)
+      REAL,INTENT(INOUT) :: PSPT(:,:),PSPQ(:,:),PSPO3(:,:),PSPSP(:)
 ! === END OF INTERFACE BLOCK ===
 
 
@@ -83,6 +85,9 @@
           PSPT(JLV,JNM)   = PSPT(JLV,JNM)  *FGSCNM(ILV+2*NFLEVG,IN)
           IF (LDTOUQ .AND. .NOT.LNOQ) THEN
             PSPQ(JLV,JNM) = PSPQ(JLV,JNM)*FGSCNM(ILV+3*NFLEVG,IN)
+          ENDIF
+          IF (LSPO3) THEN
+            PSPO3(JLV,JNM) = PSPO3(JLV,JNM)*FGSCNM(ILV+4*NFLEVG,IN)
           ENDIF
         ENDDO
       ENDDO

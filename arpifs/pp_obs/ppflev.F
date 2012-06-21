@@ -59,6 +59,7 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 89-01-25
+!     Erik Andersson 97-10-20 : Change to using F90 ANY-intrinsic
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NPPM
@@ -82,15 +83,18 @@
 
 !*       1.1   FIND HALF AND FULL LEVEL BELOW SPECIFIED PRESSURE.
 
-      DO JLEVP=1,KLEVP
-        DO JL=KSTART,KPROF
-          KLEVB(JL,JLEVP,1)=ISRCHFGT(KFLEV,PRPRESH(JL,1),KPROMA,
-     &     PRPRES(JL,JLEVP))
+      KLEVB(:,:,1)=KFLEV
+      DO JLEV=1,KFLEV-1
+        DO JLEVP=1,KLEVP
+          DO JL=KSTART,KPROF
+            IF(PRPRESH(JL,JLEV).GT.PRPRES(JL,JLEVP)
+     S     .AND. KLEVB(JL,JLEVP,1).EQ.KFLEV) KLEVB(JL,JLEVP,1)=JLEV
+          ENDDO
         ENDDO
       ENDDO
+
       DO JLEVP=1,KLEVP
         DO JL=KSTART,KPROF
-          KLEVB(JL,JLEVP,1)=MIN(KLEVB(JL,JLEVP,1),KFLEV)
           ILB=KLEVB(JL,JLEVP,1)
           IF ( PRPRESF(JL,ILB)-PRPRES(JL,JLEVP) .GE. 0. ) THEN
             KLEVB(JL,JLEVP,2)=ILB
@@ -110,13 +114,8 @@
           LDBELO(JL,JLEVP)=PRPRES(JL,JLEVP).GT.PRPRESF(JL,KFLEV)
           LDBELS(JL,JLEVP)=PRPRES(JL,JLEVP).GT.PRPRESH(JL,KFLEV)
         ENDDO
-        IPROFS=KPROF-KSTART+1
-        LDBLOW(JLEVP)=.FALSE.
-        LDBLES(JLEVP)=.FALSE.
-        ITRULO=ILSUM(IPROFS,LDBELO(KSTART,JLEVP),1)
-        ITRULS=ILSUM(IPROFS,LDBELS(KSTART,JLEVP),1)
-        IF (ITRULO.NE.0) LDBLOW(JLEVP) = .TRUE.
-        IF (ITRULS.NE.0) LDBLES(JLEVP) = .TRUE.
+        LDBLOW(JLEVP) = ANY(LDBELO(KSTART:KPROF,JLEVP))
+        LDBLES(JLEVP) = ANY(LDBELS(KSTART:KPROF,JLEVP))
       ENDDO
 
 !     ------------------------------------------------------------------

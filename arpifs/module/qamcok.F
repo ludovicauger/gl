@@ -5,6 +5,7 @@
       USE QAPAVU
 
       IMPLICIT NONE
+      SAVE
 
 !****-------------------------------------------------------------------
 !**** CD QAMCOK : Definition des  coefficients de rejet utilises lors

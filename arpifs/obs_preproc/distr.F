@@ -36,26 +36,48 @@
 !*    EXTERNALS
 !     ---------
 
+!     USER_CLOCK - timing
+
 !**   MODIFICATIONS
 !     -------------
+
+!     Modified 97-10-03 : D.Dent : replace SECOND and TIMEF with USER_CLOCK
 
 !     ------------------------------------------------------------------
 
 
-      USE YOMOBA   , ONLY : ROBSAR
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCOCTP , ONLY : NSYNOP   ,NTEMP    ,NPILOT
+
+      USE YOMDIMO  , ONLY : NOBFNUM
+      USE YOMCT0   , ONLY : LMESSP
+      USE YOMOBA   , ONLY : ROBSAR   ,MOBDD1
+      USE YOMCMDDR , ONLY : NCD1RM
+      USE YOMCMHDR , ONLY : NCMRLN   ,NCMONM   ,NCMOTP
+      USE YOMANCS  , ONLY : NMDI
+      USE YOMLUN   , ONLY : NULOUT   ,NULERR
+      USE YOMCOCTP , ONLY : NSYNOP   ,NTEMP    ,NPILOT   ,NPAOB
       USE YOMSCC   , ONLY : LSCDPR
       USE YOMSCREE , ONLY : NGLSYN   ,RGLSYN   ,RDISTR
-      USE YOMMP    , ONLY : MYPROC
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
+
 
       IMPLICIT LOGICAL(L)
 
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
-      INTEGER ITABLE(5,20*NGLSYN)
-      CHARACTER(LEN=8) CLRFID,CLSTID
+      INTEGER ITABLE(6,20*NGLSYN),IMXRLN(1)
 
 #include "fcobs.h"
+
+      INTERFACE GLOBAL
+#include "int_global.h"
+#include "real_global.h"
+      END INTERFACE
+      INTERFACE COLLECT
+#include "int_collect.h"
+#include "real_collect.h"
+      END INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -68,102 +90,64 @@
 !*
 !           0.2   NUMBER OF REPORTS FOR DISTRIBUTION
 
-      IGLSYN = 0
       IGLREP = 0
       ILSEND = 0
       ILRECV = 0
-      ITABLE(:,:) = -1
+      INSEND = 0
+      INRECV = 0
+      ITABLE(:,:) = NMDI
 
 !     ------------------------------------------------------------------
 
 !*       1.       COMPOSE A DISTRIBUTION TABLE
 !                 ----------------------------
 !*
-!           1.1   *** OUTER LOOP OVER THE GLOBAL "SYNOPTIC" ARRAY
+!           1.0   INITIALIZE
 
-      OUTER_LOOP1: DO JREF = 1, NGLSYN
-
-!*          1.2   OBSERVATION TYPE. SELECT SYNOP/TEMP/PILOT.
-
-        IRFTYP = INTREA(RGLSYN( 6,JREF))
-        IF(IRFTYP.NE.NSYNOP .AND.
-     &     IRFTYP.NE.NTEMP  .AND.
-     &     IRFTYP.NE.NPILOT) CYCLE OUTER_LOOP1
-        IGLSYN = IGLSYN + 1
-
-!*          1.2   CHECK WHETHER REPORT STILL ACTIVE
-
-        IF(RGLSYN( 3,JREF) .EQ. 1.) CYCLE OUTER_LOOP1
-
-!*          1.3   LATITUDE, LONGITUDE
-
-        ZRFLAT = RGLSYN( 4,JREF)
-        ZRFLON = RGLSYN( 5,JREF)
+      ISTA = 1
+      IEND = 1
+      IGLREP = 0
+      ST = RGLSYN(10,1)
 !*
-!           1.4   UNIQUE OBSERVATION SEQUENCE NUMBER
+!           1.1   LOOP OVER THE GLOBAL "SYNOPTIC" ARRAY
+!                 - RGLSYN SORTED WITH STATION ID IN A UNIQUE WAY
 
-        IRFONM = INTREA(RGLSYN(11,JREF))
+      DO JOBS = 2, NGLSYN
 
-!*          1.5   STATION ID
+!*          1.2   SEARCH FOR A SEQUENCE OF MORE THAN 2 SAME STATION IDS
+!                 AND COMPOSE THE INITIAL ENTRIES FOR DISTRIBUTION
 
-        WRITE(CLRFID(1:8),'(A8)') RGLSYN(10,JREF)
-
-!           1.6   *** INNER LOOP OVER THE GLOBAL "SYNOPTIC" ARRAY
-
-        INNER_LOOP1: DO JOBS = 1, NGLSYN
-
-!*          1.7   OBSERVATION TYPE. SELECT SYNOP/TEMP/PILOT.
-
-          IOBTYP = INTREA(RGLSYN( 6,JOBS))
-          IF(IOBTYP.NE.NSYNOP .AND.
-     &     IOBTYP.NE.NTEMP  .AND.
-     &     IOBTYP.NE.NPILOT) CYCLE INNER_LOOP1
-
-!*          1.8   CHECK WHETHER REPORT STILL ACTIVE
-
-          IF(RGLSYN( 3,JOBS) .EQ. 1.) CYCLE INNER_LOOP1
-
-!*          1.9   LATITUDE, LONGITUDE
-
-          ZOBLAT = RGLSYN( 4,JOBS)
-          IF(ZRFLAT.NE.ZOBLAT) CYCLE INNER_LOOP1
-          ZOBLON = RGLSYN( 5,JOBS)
-          IF(ZRFLON.NE.ZOBLON) CYCLE INNER_LOOP1
-!*
-!           1.10  UNIQUE OBSERVATION SEQUENCE NUMBER
-
-          ICMONM = INTREA(RGLSYN(11,JOBS))
-          IF(IRFONM.EQ.ICMONM) CYCLE INNER_LOOP1
-
-!*          1.11  STATION ID
-
-          WRITE(CLSTID(1:8),'(A8)') RGLSYN(10,JOBS)
-          IF(CLRFID.NE.CLSTID) CYCLE INNER_LOOP1
-
-!*          1.12  A FREQUENTLY REPORTING STATION FOUND
-
-          IGLREP = IGLREP + 1
-
-!*          1.13  COMPOSE THE INITIAL ENTRIES FOR DISTRIBUTION
-
-          IOWNER = INTREA(RGLSYN( 1,JREF))
-          IDESTI = INTREA(RGLSYN( 1,JOBS))
-          IREFPO = INTREA(RGLSYN( 2,JREF))
-          IREPLN = INTREA(RGLSYN(14,JREF))
-          ITABLE(1,IGLREP) = IOWNER   ! owner processor
-          ITABLE(2,IGLREP) = IDESTI   ! destination processor
-          ITABLE(3,IGLREP) = IREFPO   ! pointer to local CMA
-          ITABLE(4,IGLREP) = IREPLN   ! report length
-          ITABLE(5,IGLREP) = JREF     ! sequence number in RGLSYN
-
-!*          1.14   CLOSE THE INNER_LOOP1
-
-        ENDDO INNER_LOOP1
-
-!*          1.15   CLOSE THE OUTER_LOOP1
-
-      ENDDO OUTER_LOOP1
-
+        IF(RGLSYN(10,JOBS).EQ.ST .AND. JOBS.NE.NGLSYN) THEN
+          IEND = JOBS
+        ELSE
+          IF(RGLSYN(10,JOBS).EQ.ST .AND. JOBS.EQ.NGLSYN) THEN
+            IEND = JOBS
+          ENDIF
+          IF(IEND.GT.ISTA) THEN
+            DO JOWN = ISTA,IEND
+              IOTP = INTREA(RGLSYN( 6,JOWN))
+              IF(IOTP.EQ.NPAOB) EXIT
+              DO JDES = ISTA,IEND
+                IGLREP = IGLREP + 1
+                IOWNER = INTREA(RGLSYN( 1,JOWN))
+                IDESTI = INTREA(RGLSYN( 1,JDES))
+                IREFPO = INTREA(RGLSYN( 2,JOWN))
+                IREPLN = INTREA(RGLSYN(14,JOWN))
+                ICMONM = INTREA(RGLSYN(11,JOWN))
+                ITABLE(1,IGLREP) = IOWNER      ! owner processor
+                ITABLE(2,IGLREP) = IDESTI      ! destination processor
+                ITABLE(3,IGLREP) = IREFPO      ! pointer to local CMA
+                ITABLE(4,IGLREP) = IREPLN      ! report length
+                ITABLE(5,IGLREP) = JOWN        ! sequence number in RGLSYN
+                ITABLE(6,IGLREP) = ICMONM      ! unique sequence number
+              ENDDO
+            ENDDO
+          ENDIF
+          ST = RGLSYN(10,JOBS)
+          ISTA = JOBS
+          IEND = JOBS
+        ENDIF
+      ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -174,28 +158,22 @@
 
       DO JOBS = 1, IGLREP
         IF(ITABLE(1,JOBS).EQ.ITABLE(2,JOBS)) THEN
-          ITABLE(2,JOBS) = -1
+          ITABLE(2,JOBS) = NMDI
         ENDIF
       ENDDO
 
 !*          2.2   DO NOT SENT ANY REPORTS TWICE TO SAME DESTINATION
-
-!*             2.2.1   NESTED LOOPS OVER THE DISTRIBUTION TABLE
+!                 - CHECK FOR THE TRIPLET (OWNER-DESTIN-SEQ)
 
       OUTER_LOOP2: DO JREF = 1, IGLREP-1
-        IF(ITABLE(2,JREF).EQ.-1) CYCLE OUTER_LOOP2
+        IF(ITABLE(2,JREF).EQ.NMDI) CYCLE OUTER_LOOP2
 
         INNER_LOOP2: DO JOBS = JREF+1, IGLREP
-
-!              2.2.2   CHECK FOR THE TRIPLET (OWNER-DESTIN-SEQ)
-
           IF(ITABLE(1,JREF).EQ.ITABLE(1,JOBS) .AND.
      &       ITABLE(2,JREF).EQ.ITABLE(2,JOBS) .AND.
      &       ITABLE(5,JREF).EQ.ITABLE(5,JOBS)) THEN
-            ITABLE(2,JOBS) = -1
+            ITABLE(2,JOBS) = NMDI
           ENDIF
-
-!*             2.2.3   CLOSE THE LOOPS
 
         ENDDO INNER_LOOP2
       ENDDO OUTER_LOOP2
@@ -204,12 +182,12 @@
 
       ILEN = 0
       DO JOBS = 1, IGLREP
-        IF(ITABLE(2,JOBS).EQ.MYPROC) THEN
+        IF(ITABLE(2,JOBS).EQ.NPRCIDS(MYPROC)) THEN
           ILEN = ILEN + ITABLE(4,JOBS)
           ILRECV = ILRECV + 1
         ENDIF
-        IF(ITABLE(1,JOBS).EQ.MYPROC .AND.
-     &     ITABLE(2,JOBS).NE.-1) THEN
+        IF(ITABLE(1,JOBS).EQ.NPRCIDS(MYPROC) .AND.
+     &     ITABLE(2,JOBS).NE.NMDI) THEN
           ILSEND = ILSEND + 1
         ENDIF
       ENDDO
@@ -222,11 +200,12 @@
 
       IF(LSCDPR) THEN
         WRITE(NULOUT,'(
-     &  '' - IN TOTAL '',I6,'' SYNOPTIC REPORTS '')') IGLSYN
+     &  '' - IN TOTAL '',I6,'' SYNOPTIC REPORTS '')') NGLSYN
         WRITE(NULOUT,'(
      &  ''   OF WHICH '',I6,''/'',I6)') ILSEND,ILRECV
         WRITE(NULOUT,'(
-     &  ''   ACTUALLY SENT/RECEIVED AT PROCESSOR '',I3)') MYPROC
+     &  ''   ACTUALLY SENT/RECEIVED AT PROCESSOR '',I3)')
+     &       NPRCIDS(MYPROC)
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -234,11 +213,15 @@
 !*       3.       COMMUNICATE
 !                 -----------
 
+!*          3.0   SYNCRONIZE THE PE'S
+
+      CALL MPE_BARRIER(IERR)
+      IF(IERR.LT.0) CALL ABOR1(' DISTR : ERROR (1) IN MPE_BARRIER')
+
 !*          3.1   INITIALIZE
 
       INEWPO = 0
-      ZCT0 = SECOND()
-      ZWT0 = TIMEF()/1000.
+      CALL USER_CLOCK(PTOTAL_CP=ZCT0,PELAPSED_TIME=ZWT0)
 
 !*          3.2   LOOP OVER THE DISTRIBUTION TABLE AND PROCEED
 
@@ -246,7 +229,7 @@
 
 !*          3.3   CHECK FOR NON-COMMUNICATION
 
-        IF(ITABLE(2,JOBS).EQ.-1) CYCLE COMM_LOOP
+        IF(ITABLE(2,JOBS).EQ.NMDI) CYCLE COMM_LOOP
 
 !*          3.4   PICK UP MESSAGE INFORMATION
 
@@ -255,33 +238,134 @@
         ICURPO = ITABLE(3,JOBS)
         IREPLN = ITABLE(4,JOBS)
         ISEQUE = ITABLE(5,JOBS)
+        ICMONM = ITABLE(6,JOBS)
         ITAG   = JOBS
         IERR   = 0
 
-!*          3.5   MAKE THE COMMUNICATION AND STORE POINTERS
+!*          3.5   CHECK CONSISTENCY
 
-        IF(IOWNER.EQ.MYPROC) THEN
+        IF(IOWNER.EQ.NPRCIDS(MYPROC)) THEN
+          IONM1 = INTREA(ROBSAR(ICURPO+NCMONM))
+          IONM2 = ICMONM
+          IF(IONM1.NE.IONM2) THEN
+            WRITE(NULERR,'('' LOGICAL ERROR IN DISTR '')')
+            WRITE(NULERR,'('' - OBS. SEQUENCE NO.'',2I8)') IONM1,IONM2
+            CALL FLUSH(NULOUT)
+            CALL ABOR1(' DISTR: LOGICAL ERROR ')
+          ENDIF
+        ENDIF
+
+!*          3.6   COMMUNICATE AND STORE POINTERS
+
+        IF(IOWNER.EQ.NPRCIDS(MYPROC)) THEN
           CALL MPE_SEND(
      &         ROBSAR(ICURPO+1),IREPLN,2,IDESTI,ITAG,0,0,0,IERR)
           IF(IERR.LT.0) CALL ABOR1(' DISTR : ERROR IN MPE_SEND ')
-        ELSEIF(IDESTI.EQ.MYPROC) THEN
+          IF(IREPLN.NE.INTREA(ROBSAR(ICURPO+NCMRLN))) THEN
+            WRITE(NULERR,'('' ERROR IN MPE_SEND REPORT LENGTH '')')
+            WRITE(NULERR,'('' - REPORT LENGTHS '',2I8)')
+     &                          IREPLN,INTREA(ROBSAR(ICURPO+NCMRLN))
+            CALL FLUSH(NULOUT)
+            CALL ABOR1(' DISTR : ERROR IN MPE_SEND REPORT LENGTH ')
+          ENDIF
+          INSEND = INSEND + 1
+        ELSEIF(IDESTI.EQ.NPRCIDS(MYPROC)) THEN
           CALL MPE_RECV(
      &         RDISTR(INEWPO+1),IREPLN,2,IOWNER,ITAG,0,0,0,IRLN
      &        ,ISOU,ITTT,IERR)
           IF(IERR.LT.0) CALL ABOR1(' DISTR : ERROR IN MPE_RECV ')
-          RGLSYN(15,ISEQUE) = INEWPO
+          IF(IREPLN.NE.INTREA(RDISTR(INEWPO+1))) THEN
+            WRITE(NULERR,'('' ERROR IN MPE_RECV REPORT LENGTH '')')
+            WRITE(NULERR,'('' - REPORT LENGTHS '',2I8)')
+     &                          IREPLN,INTREA(RDISTR(INEWPO+1))
+            CALL FLUSH(NULOUT)
+            CALL ABOR1(' DISTR : ERROR IN MPE_RECV REPORT LENGTH ')
+          ENDIF
+          RGLSYN(15,ISEQUE) = REAINT(INEWPO)
           INEWPO = INEWPO + IREPLN
+          INRECV = INRECV + 1
         ENDIF
 
-!*          3.6   CLOSE THE COMMUNICATION LOOP
+!*          3.7   CLOSE THE COMMUNICATION LOOP
 
       ENDDO COMM_LOOP
-!*
-!           3.7   INFORM
 
-      ZCT1 = SECOND()
-      ZWT1 = TIMEF()/1000.
-      WRITE(NULOUT,'('' *** DISTRIBUTION DONE AT NODE '',I2)') MYPROC
+!*          3.8   DO THE FIGURES MATCH?
+
+      IF(ILSEND.NE.INSEND .OR. ILRECV.NE.INRECV) THEN
+        WRITE(NULERR,'('' INCONSISTENT FIGURES IN DISTR '')')
+        WRITE(NULERR,'('' - '',5I8)') MYPROC,ILSEND,INSEND,ILRECV,INRECV
+        CALL FLUSH(NULOUT)
+        CALL ABOR1(' DISTR: INCONSISTENT FIGURES ')
+      ENDIF
+
+!*          3.9   DID I RECEIVE EVERYTHING?
+
+      IF(INEWPO.NE.ILEN) THEN
+        WRITE(NULERR,'('' INCONSISTENT ARRAY LENGTHS IN DISTR '')')
+        WRITE(NULERR,'('' - '',3I8)') MYPROC,INEWPO,ILEN
+        CALL FLUSH(NULOUT)
+        CALL ABOR1(' DISTR: INCONSISTENT ARRAY LENGTHS ')
+      ENDIF
+
+!*          3.10  IS RDISTR FORMALLY CORRECT?
+
+      IMXRLN(1) = MOBDD1(NCD1RM,NOBFNUM)
+      IF(LMESSP) CALL GLOBAL('MAX',NULOUT,IMXRLN,SIZE(IMXRLN),-1)
+      ICURPO = 0
+      DO J = 1, INRECV
+        IRLN = INTREA(RDISTR(ICURPO+NCMRLN))
+        IOTP = INTREA(RDISTR(ICURPO+NCMOTP))
+
+        IF(IRLN.GT.IMXRLN(1) .OR. IRLN.LE.0) THEN
+          WRITE(NULERR,'('' MAX. REPORT LENGTH EXCEEDED IN DISTR '')')
+          WRITE(NULERR,'('' - '',3I8)') MYPROC,IRLN,IMXRLN(1)
+          CALL FLUSH(NULOUT)
+          CALL ABOR1(' DISTR: MAXIMUM REPORT LENGTH EXCEEDED ')
+        ENDIF
+
+        IF(IOTP.NE.NSYNOP .AND. IOTP.NE.NTEMP .AND. IOTP.NE.NPILOT) THEN
+          WRITE(NULERR,'('' WRONG OBS.TYPE IN RDISTR '')')
+          WRITE(NULERR,'('' - '',4I8)') MYPROC,IOTP,ICURPO,IRLN
+          CALL FLUSH(NULOUT)
+          CALL ABOR1(' DISTR: WRONG OBS.TYPE ')
+        ENDIF
+        ICURPO = ICURPO + IRLN
+      ENDDO
+
+      IF(ICURPO.NE.ILEN) THEN
+        WRITE(NULERR,'('' INCONSISTENT TOTAL LENGTH OF RDISTR '')')
+        WRITE(NULERR,'('' - '',2I8)') ICURPO,ILEN
+        CALL FLUSH(NULOUT)
+        CALL ABOR1(' DISTR: INCONSISTENT TOTAL LENGTH OF RDISTR ')
+      ENDIF
+!*
+!           3.11  ARE RDISTR AND RGLSYN CONSISTENT?
+
+      DO J = 1, IGLREP
+        IDESTI = ITABLE(2,JOBS)
+        IF(IDESTI.EQ.NPRCIDS(MYPROC)) THEN
+          ISEQUE = ITABLE(5,J)
+          IGLONM = INTREA(RGLSYN(11,ISEQUE))
+          IGLRLN = INTREA(RGLSYN(14,ISEQUE))
+          IGLOPO = INTREA(RGLSYN(15,ISEQUE))
+          IOBRLN = INTREA(RDISTR(IGLOPO+NCMRLN))
+          IOBONM = INTREA(RDISTR(IGLOPO+NCMONM))
+          IF(IGLRLN.NE.IOBRLN .OR. IGLONM.NE.IOBONM) THEN
+            WRITE(NULERR,'('' RDISTR AND RGLSYN INCONSISTENT '')')
+            WRITE(NULERR,'('' - '',5I8)')
+     &                        MYPROC,IGLRLN,IOBRLN,IGLONM,IOBONM
+            CALL FLUSH(NULOUT)
+            CALL ABOR1(' DISTR: RDISTR AND RGLSYN INCONSISTENT ')
+          ENDIF
+        ENDIF
+      ENDDO     
+!*
+!           3.11  INFORM
+
+      CALL USER_CLOCK(PTOTAL_CP=ZCT1,PELAPSED_TIME=ZWT1)
+      WRITE(NULOUT,'('' *** DISTRIBUTION DONE AT NODE '',I2)')
+     &      NPRCIDS(MYPROC)
       WRITE(NULOUT,'(''     - CPU-TIME       : '',F10.5)') ZCT1-ZCT0
       WRITE(NULOUT,'(''     - WALL-CLOCK-TIME: '',F10.5)') ZWT1-ZWT0
 !*

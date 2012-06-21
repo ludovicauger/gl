@@ -1,6 +1,4 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
+!OPTIONS XOPT(HSFUN)
       SUBROUTINE VDFUPDZ0AD (KIDIA  , KFDIA  , KLON  ,  KLEV, 
      &                       LDLAND , LDSICE ,
      &                       PUM15  , PVM15  , PTM15  , PQM15,
@@ -166,6 +164,12 @@
           ENDIF
           ZUST455 = ZUST45
           ZUST45 =  ZUST45*((ZDU25+ZWST25)/ZDU25)**2
+!MH     This ELSE clause is only there to help vectorization 
+        ELSE
+          ZWST25 = 0.0
+          Z1S55A = 0.0
+          ZDU25 = 0.0
+          ZUST455 = 0.0
         ENDIF
 
         Z1S5 = SQRT(ZUST45)

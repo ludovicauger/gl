@@ -57,7 +57,7 @@
 !     ----------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR2  ,NULUSR5
-      USE YOMCVA   , ONLY : NVADIM   ,NOBPAC   ,VAZX     ,VKAH     ,
+      USE YOMCVA   , ONLY : NVADIM   ,NOBPAC   ,VBZX     ,VKAH     ,
      &            VKAR     ,VKAZ
       USE YOMKAL   , ONLY : LVERBAN  ,LOIGA
 
@@ -149,8 +149,8 @@
 !           ----------------------
 
 !     Nota Bene : the dimensions of KH are NDLONxNDGL lines,NVADIM cols
-      CALL MXVA(VKAH,NOBPAC,1,ZKWEI,1,VAZX,1,NVADIM,NOBPAC)
-      WRITE(NULUSR2) VAZX
+      CALL MXVA(VKAH,NOBPAC,1,ZKWEI,1,VBZX,1,NVADIM,NOBPAC)
+      WRITE(NULUSR2) VBZX
 
 !*      5. Compute line of K.SR matrix in sparse form
 !          ------------------------------------------

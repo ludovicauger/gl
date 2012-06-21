@@ -50,6 +50,8 @@
 !                                         if LTRAJ=F and L801TL=T)
 !        Modified : 97-07-18 by G. Hello (compute trajectory full physics
 !                                         for MF
+!        Modified : 98-01-06 by F. Rabier (Update for new suhess)
+!        Modified : 98-01-10 by M.Hamrud (Minimisation parallelized)
 !     --------------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFGPUA   ,LGPL     ,LGPI     ,LGPA
@@ -73,20 +75,27 @@
      &            LHMTO    ,LNEBCO   ,LNEBN    ,LNEBT    ,LRAY     ,
      &            LSFHYD   ,LSTRA    ,LTHERMO  ,LVDIF
       USE YOMDYN   , ONLY : LFREIN
+      USE YOMCAIN  , ONLY : CAIN
+      USE YOM_DISTRIBUTED_VECTORS
+      USE SUB_SCAAS
 
       IMPLICIT LOGICAL(L)
 
 
       INTEGER ITBMIN(5)
-      DIMENSION ZVAZX2(NVADIM),ZVAZG2(NVADIM),ZD(NVADIM)
+      TYPE (DISTRIBUTED_VECTOR) ZVAZX2,ZVAZG2,ZD
+      TYPE (DISTRIBUTED_VECTOR) :: ZYBAR(NMUPD),ZSBAR(NMUPD)
+      TYPE (DISTRIBUTED_VECTOR) :: ZDIAG
       REAL ZCOST2,ZSTEP,ZTRIAL
-      REAL ZVATRA(8*NVADIM)
-      EXTERNAL SCAAS,SIM4D,CTONB,CTCAB
+      EXTERNAL SIM4D,CTONB,CTCAB
 !     ------------------------------------------------------------------
 
 !*       1.    Initialize YOMCT1 and control variable
 !              --------------------------------------
 
+      CALL ALLOCATE_VECTOR(ZVAZX2,NVADIM)
+      CALL ALLOCATE_VECTOR(ZVAZG2,NVADIM)
+      CALL ALLOCATE_VECTOR(ZD,NVADIM)
       CALL SU1YOM
       IF (NCONF.NE.801) THEN
         N1POS=0
@@ -102,6 +111,7 @@
 !*       2.1  Trajectory computation if L801TL
 !             --------------------------------
       IF(.NOT.LTRAJ.AND.L801TL) THEN
+        CALL SUALLT7
         CALL CNT2
         IF (LECMWF) THEN
           LEPHYS=.FALSE.
@@ -163,7 +173,7 @@
       ZGI=0.
       CALL SCAAS(NVADIM,VAZG,VAZG,ZGI)
       WRITE(UNIT=NULOUT,FMT='('' INITIAL GRADIENT NORM SQUARED :''
-     &     ,E13.7,''COST FUNCTION : '',E13.7)')
+     &     ,E14.7,''COST FUNCTION : '',E14.7)')
      &     ZGI,ZF
 !      ------------------------------------------------------------------
 
@@ -171,7 +181,7 @@
 !              ---------------------
 
       IF(LTEST)THEN
-        CALL GRTEST(SIM4D,SCAAS,NVADIM,VAZX,ZF,VAZG,RDX,15)
+        CALL GRTEST(SIM4D,SCAAS_DV_DV,NVADIM,VAZX,ZF,VAZG,RDX,15,NULOUT)
       ENDIF
 !      -----------------------------------------------------------------
 
@@ -194,18 +204,40 @@
         INFO=0
         ITER=NITER
         ISIM=NSIMU
+        CALL ALLOCATE_VECTOR(ZDIAG,NVADIM)
+        IF (LINMEM) THEN
+          INMUPD=NMUPD
+        ELSE
+          INMUPD=1
+        ENDIF
+        DO JUPD=1,INMUPD
+          CALL ALLOCATE_VECTOR(ZYBAR(JUPD),NVADIM)
+          CALL ALLOCATE_VECTOR(ZSBAR(JUPD),NVADIM)
+        ENDDO
 
 !*       4.2  Quasi Newton minimisation
 !             -------------------------
-        CALL SUHESS(NMUPD,NVADIM,NMTRA,ZVATRA,LINMEM,LWARM)
-        CALL M1QN3(SIM4D,SCAAS,CTONB,CTCAB,IDPROB,VAZX,ZF,VAZG,ZDX,
-     &   ZDF1,ZEPS,IMP,IO,INFO,ITER,ISIM,ITBMIN,ZVATRA,
-     &   NMTRA)
+        CALL SUHESS(NMUPD,NVADIM,ZDIAG,ZYBAR,ZSBAR,ITBMIN,LINMEM,LWARM)
+        CALL M1QN3(SIM4D,SCAAS_DV_DV,CTONB,CTCAB,IDPROB,VAZX,ZF,VAZG,ZDX
+     &   ,ZDF1,ZEPS,IMP,IO,INFO
+     &   ,ITER,ISIM,ITBMIN,NMUPD,INMUPD,ZDIAG,ZYBAR,ZSBAR)
+
+        WRITE(NULOUT,*) 'Output mode of m1qn3=',INFO,' which means :'
+        IF(INFO<0)  WRITE(NULOUT,*) ' simulator returned indic<0'
+        IF(INFO==0) WRITE(NULOUT,*) ' simulator returned indic=0'
+        IF(INFO==1) WRITE(NULOUT,*) ' gradient test is satisfied'
+        IF(INFO==2) WRITE(NULOUT,*) ' error in m1qn3 input arguments'
+        IF(INFO==3) WRITE(NULOUT,*) ' line-search blocked on tmax'
+        IF(INFO==4) WRITE(NULOUT,*) ' max number of iterations reached'
+        IF(INFO==5) WRITE(NULOUT,*) ' max number of simulations reached'
+        IF(INFO==6) WRITE(NULOUT,*) ' line-search blocked on dxmin'
+        IF(INFO==7) WRITE(NULOUT,*) ' bad gradient, line-search failed'
+        IF(INFO>7)  WRITE(NULOUT,*) '   (unknown output mode ???)'
 
 !*       4.3  Writes the optimized orography on file
 !             --------------------------------------
 
-        CALL CAIN(NVADIM,VAZX)
+        CALL CAIN(VAZX)
 
         NSIM4D=NSIM4DL
         LTWANA=.TRUE.
@@ -221,12 +253,17 @@
         ZGF=0.
         CALL SCAAS(NVADIM,VAZG,VAZG,ZGF)
         WRITE(UNIT=NULOUT,FMT='('' FINAL GRADIENT NORM SQUARED :''
-     &   ,E13.7,''COST FUNCTION : '',E13.7)')
+     &   ,E14.7,''COST FUNCTION : '',E14.7)')
      &   ZGF,ZF
         WRITE(UNIT=NULOUT,FMT='('' RATIO FINAL/INITIAL GRADIENT :''
-     &   ,E13.7,''COST FUNCTION : '',E13.7)')
+     &   ,E14.7,''COST FUNCTION : '',E14.7)')
      &   ZGF/ZGI,ZF/ZFI
 
+        CALL DEALLOCATE_VECTOR(ZDIAG)
+        DO JUPD=1,INMUPD
+          CALL DEALLOCATE_VECTOR(ZYBAR(JUPD))
+          CALL DEALLOCATE_VECTOR(ZSBAR(JUPD))
+        ENDDO
       ENDIF
 
 
@@ -252,33 +289,46 @@
         INFO=0
         ITER=NITER
         ISIM=NSIMU
+        CALL ALLOCATE_VECTOR(ZDIAG,NVADIM)
+        IF (LINMEM) THEN
+          INMUPD=NMUPD
+        ELSE
+          INMUPD=1
+        ENDIF
+        DO JUPD=1,INMUPD
+          CALL ALLOCATE_VECTOR(ZYBAR(JUPD),NVADIM)
+          CALL ALLOCATE_VECTOR(ZSBAR(JUPD),NVADIM)
+        ENDDO
 
 !*       5.2  Quasi Newton minimisation
 !             -------------------------
         IF (LMINI) THEN
-          CALL SUHESS(NMUPD,NVADIM,NMTRA,ZVATRA,LINMEM,LWARM)
-          CALL M1QN3(SIM4D,SCAAS,CTONB,CTCAB,IDPROB,VAZX,ZF,VAZG,ZDX,
-     &     ZDF1,ZEPS,IMP,IO,INFO,ITER,ISIM,ITBMIN,ZVATRA,
-     &     NMTRA)
+          CALL SUHESS(NMUPD,NVADIM,ZDIAG,ZYBAR,ZSBAR,ITBMIN,
+     &     LINMEM,LWARM)
+          CALL M1QN3(SIM4D,SCAAS_DV_DV,CTONB,CTCAB,IDPROB
+     &     ,VAZX,ZF,VAZG,ZDX
+     &     ,ZDF1,ZEPS,IMP,IO,INFO
+     &     ,ITER,ISIM,ITBMIN,NMUPD,INMUPD,ZDIAG,ZYBAR,ZSBAR)
 
+          CALL DEALLOCATE_VECTOR(ZDIAG)
+          DO JUPD=1,INMUPD
+            CALL DEALLOCATE_VECTOR(ZYBAR(JUPD))
+            CALL DEALLOCATE_VECTOR(ZSBAR(JUPD))
+          ENDDO
 
         ELSE
 
 !*       5.3  Compute step-size
 !             -----------------
 !           ZD= DESCENT DIRECTION
-          DO I=1,NVADIM
-            ZD(I)=-VAZG(I)
-          ENDDO
+          ZD%LOCAL(:)=-VAZG%LOCAL(:)
           ZGI=0.
           CALL SCAAS(NVADIM,ZD,ZD,ZGI)
           WRITE(UNIT=NULOUT,FMT='('' INITIAL GRADIENT NORM SQUARED :''
-     &     ,E13.7)') ZGI
+     &     ,E14.7)') ZGI
           ZTRIAL=1./SQRT(ZGI)
 !           TRIAL POINT
-          DO I=1,NVADIM
-            ZVAZX2(I)=VAZX(I)+ZTRIAL*ZD(I)
-          ENDDO
+          ZVAZX2%LOCAL(:)=VAZX%LOCAL(:)+ZTRIAL*ZD%LOCAL(:)
           INDIC=4
           ZCOST2=0.
           CALL SIM4D(INDIC,NVADIM,ZVAZX2,ZCOST2,ZVAZG2,0)
@@ -286,7 +336,7 @@
           CALL SCAAS(NVADIM,ZVAZG2,ZVAZG2,ZGN)
           WRITE(UNIT=NULOUT
      &     ,FMT='('' AT TRIAL POINT  GRADIENT NORM SQUARED :''
-     &     ,E13.7,''COST FUNCTION : '',E13.7)')
+     &     ,E14.7,''COST FUNCTION : '',E14.7)')
      &     ZGN,ZCOST2
 !           CALCULATE OPTIMAL STEP LENGTH
           ZGN=0.
@@ -295,11 +345,9 @@
           CALL SCAAS(NVADIM,ZVAZG2,ZD,ZG2)
           ZSTEP=ZGN*ZTRIAL/(ZGN-ZG2)
           WRITE(UNIT=NULOUT,FMT='('' STEP SIZE :''
-     &     ,E13.7)') ZSTEP
+     &     ,E14.7)') ZSTEP
 !           EVALUATION OF THE COST AND GRADIENT AT NEW POINT
-          DO I=1,NVADIM
-            ZVAZX2(I)=VAZX(I)+ZSTEP*ZD(I)
-          ENDDO
+          ZVAZX2%LOCAL(:)=VAZX%LOCAL(:)+ZSTEP*ZD%LOCAL(:)
           INDIC=4
           ZCOST2=0.
           CALL SIM4D(INDIC,NVADIM,ZVAZX2,ZCOST2,ZVAZG2,0)
@@ -307,11 +355,14 @@
           CALL SCAAS(NVADIM,ZVAZG2,ZVAZG2,ZGN)
           WRITE(UNIT=NULOUT
      &     ,FMT='('' AT NEW POINT  GRADIENT NORM SQUARED :''
-     &     ,E13.7,''COST FUNCTION : '',E13.7)')
+     &     ,E14.7,''COST FUNCTION : '',E14.7)')
      &     ZGN,ZCOST2
         ENDIF
       ENDIF
 
+      CALL DEALLOCATE_VECTOR(ZVAZX2)
+      CALL DEALLOCATE_VECTOR(ZVAZG2)
+      CALL DEALLOCATE_VECTOR(ZD)
 !      ------------------------------------------------------------------
 
       RETURN

@@ -87,6 +87,7 @@ C
 C     -----------------------------------------------------------------
 C*         1.   SET UP PROFILE VARIABLES.
 C               --- -- ------- ---------
+
  100  CONTINUE
       CALL PRFIN(PROF,KNPF,KLENPF,PANGL,PANGS,KSURF,KSAT,
      *                 SQWVAP,SQQ,XXM,XXW,XXO)

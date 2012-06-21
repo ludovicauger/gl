@@ -1,7 +1,9 @@
       subroutine su0dminit
 
-!**** *su0dminit*   - Sets up distributed memory environment by calling
-!                     appropriate PARMACS or MPI routines
+!**** *su0dminit* - Sets up distributed memory environment by calling
+!                   appropriate message passing interface routines.
+!                   MPE_XXXX are ECMWF's message passing interface
+!                   layer which presently calls MPI routines underneath.
 
 !     Purpose.
 !     --------
@@ -23,6 +25,8 @@
 
 !     externals.
 !     ----------
+!        mpe_init   -  initialize message passing interface
+!        mpe_myrank -  determines logical PE-number for this PE
 
 !     reference.
 !     ----------
@@ -40,7 +44,7 @@
 
       USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPRTRNS  ,LMESSP
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETA   ,MYSETB   ,
-     &            MYPID    ,MYFATHER ,NSONS    ,MYSETAF
+     &            MYSETAF  ,LPARALLEL
 
       IMPLICIT LOGICAL (L)
 
@@ -50,7 +54,10 @@
 !***    MPI version 
 !       -----------
 
-        call mpe_init(.false.,ierror)
+        if(.not.lparallel) then
+          call mpe_init(.false.,ierror)
+          lparallel=.true.
+        endif
 
         myproc=mpe_myrank()
         if (myproc.gt.nproc) then
@@ -63,20 +70,12 @@
       do jj=1,nproc
         nprcids(jj)=jj
       enddo
-      mypid=nprcids(myproc)
+
+!     a-set and b-set for the actual PE is determined
+
       myseta=mod(myproc-1,nproca)+1
       mysetb=(myproc-1)/nproca+1
       mysetaf=mod(myproc-1,nprtrns)+1
-
-!***  We define a flat tree for global communication
-
-      if (myproc.eq.1) then
-        myfather=-1
-        nsons=nproc-1
-      else
-        myfather=1
-        nsons=0
-      endif
 
       return
       end

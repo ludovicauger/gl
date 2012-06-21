@@ -1,6 +1,7 @@
       MODULE YOMPADDH
 
       IMPLICIT NONE
+      SAVE
 
 
       INTEGER,ALLOCATABLE:: NGLALIST(:,:) 

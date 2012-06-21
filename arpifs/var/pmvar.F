@@ -51,6 +51,7 @@
       USE YOMCST   , ONLY : ROMEGA
       USE YOMGC    , ONLY : RCORI
       USE YOMGEM   , ONLY : NSTAGP
+      USE YOMCAIN  , ONLY : CAININ
 
 
       REAL ZP0(NVADIM),ZCOUP(NVADIM),ZCOEF(NFLEV)
@@ -112,7 +113,7 @@
             ENDDO
           ENDDO 
         ENDIF
-        CALL CAININ(NVADIM,ZCOUP)
+        CALL CAININ (ZCOUP)
 
 !       Computing of P0 X RtHt
 

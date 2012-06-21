@@ -1,14 +1,15 @@
       SUBROUTINE GPMKTEND(KST,KEND,PTSPHY
-     & ,PSLB2U1,PSLB2V1,PSLB2T1
-     & ,PSLB2Q1,PSLB2L1,PSLB2I1
-     & ,PSLB2A1,PSLB2O31
-     & ,PSLB2U9,PSLB2V9,PSLB2T9
-     & ,PSLB2Q9,PSLB2L9,PSLB2I9
-     & ,PSLB2A9,PSLB2O39)
+     & ,PSLB2U1,PSLB2V1 ,PSLB2T1
+     & ,PSLB2Q1,PSLB2O31,PSLB2L1
+     & ,PSLB2I1,PSLB2A1
+     & ,PSLB2U9,PSLB2V9 ,PSLB2T9
+     & ,PSLB2Q9,PSLB2O39,PSLB2L9
+     & ,PSLB2I9,PSLB2A9)
 
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,LGPL     ,LGPI     ,
-     &            LGPA     ,LGPO3    ,LSPL     ,LSPI     ,LSPA
+      USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,LGPO3    ,LGPL     ,
+     &            LGPI     ,LGPA     ,LSPO3    ,LSPL     ,LSPI     ,
+     &            LSPA
 
 #ifdef DOC
 !**** *GPMKTEND - Convert t+dt values to tendencies 
@@ -45,6 +46,7 @@
 !     --------------
 !      Original : 95-03-02 (From CPGLAG)
 !      Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
+!      Modified 98-01-09 by E. Holm : Introduced spectral ozone
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -52,18 +54,18 @@
       REAL PSLB2V1(NPROMA,NFLEVG)
       REAL PSLB2T1(NPROMA,NFLEVG)
       REAL PSLB2Q1(NPROMA,NFLEVG)
+      REAL PSLB2O31(NPROMA,NFLEVG)
       REAL PSLB2L1(NPROMA,NFLEVG)
       REAL PSLB2I1(NPROMA,NFLEVG)
       REAL PSLB2A1(NPROMA,NFLEVG)
-      REAL PSLB2O31(NPROMA,NFLEVG)
       REAL PSLB2U9(NPROMA,NFLEVG)
       REAL PSLB2V9(NPROMA,NFLEVG)
       REAL PSLB2T9(NPROMA,NFLEVG)
       REAL PSLB2Q9(NPROMA,NFLEVG)
+      REAL PSLB2O39(NPROMA,NFLEVG)
       REAL PSLB2L9(NPROMA,NFLEVG)
       REAL PSLB2I9(NPROMA,NFLEVG)
       REAL PSLB2A9(NPROMA,NFLEVG)
-      REAL PSLB2O39(NPROMA,NFLEVG)
 
 !     ------------------------------------------------------------------
 
@@ -77,6 +79,10 @@
      &                      /PTSPHY
           PSLB2Q1(JROF,JLEV)=(PSLB2Q1(JROF,JLEV)-PSLB2Q9(JROF,JLEV))
      &                      /PTSPHY
+          IF(LSPO3.OR.LGPO3) THEN
+            PSLB2O31(JROF,JLEV)=
+     &        (PSLB2O31(JROF,JLEV)-PSLB2O39(JROF,JLEV))/PTSPHY
+          ENDIF
           IF(LSPL.OR.LGPL) THEN
             PSLB2L1(JROF,JLEV)=(PSLB2L1(JROF,JLEV)-PSLB2L9(JROF,JLEV))
      &                       /PTSPHY
@@ -88,10 +94,6 @@
           IF(LSPA.OR.LGPA) THEN
             PSLB2A1(JROF,JLEV)=(PSLB2A1(JROF,JLEV)-PSLB2A9(JROF,JLEV))
      &                         /PTSPHY
-          ENDIF
-          IF(LGPO3) THEN
-            PSLB2O31(JROF,JLEV)=
-     &        (PSLB2O31(JROF,JLEV)-PSLB2O39(JROF,JLEV))/PTSPHY
           ENDIF
         ENDDO
       ENDDO    

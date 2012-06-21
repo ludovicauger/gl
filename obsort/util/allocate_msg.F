@@ -1,7 +1,7 @@
+!OPTIONS NOOPT
       SUBROUTINE allocate_msg(
      $     log_io,
      $     array_name,its_bytelen,its_size,its_shape)
-
 
       USE YOMPARALLEL, ONLY : MYPROC
       USE YOMSTDIN , ONLY : NULOUT
@@ -15,14 +15,13 @@
       integer      , intent(in) :: its_shape(:)
 ! === END OF INTERFACE BLOCK ===
 
-
       INTERFACE
 #include "memory_usage.h"
       END INTERFACE
 
       character(len=1 + size(its_shape) * (12 + 3)) s
       integer n, j, lt, k
-      character*8 fmt
+      character(len=8) fmt
 
       n = size(its_shape)
 

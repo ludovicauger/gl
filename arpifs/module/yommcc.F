@@ -1,6 +1,7 @@
       MODULE YOMMCC
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------
 
@@ -21,6 +22,19 @@
 ! LMCCIEC= .T.   ===> THE BOUNDARY CONDITIONS (SST) ARE INTERPOLATED IN TIME
 !                     (DEFAULT) CLIMATOLOGY FILES
 !        = .F.   ===> THEY ARE NOT INTERPOLATED
+! NCLIM          ===> NUMBER OF FIELDS TO BE UPDATED IN TIME
+! NCLIGC         ===> GRIB CODES OF THE FIELDS TO BE TIME UPDATED
+! NDIFC          ===> DIFFERENCE, IN DAYS, BETWEEN CONSECUTIVE TIMES
+!                     IN THE CLIMATE FILE (ONLY USED FOR LMCCIEC=.FALSE.)
+! NJDCR          ===> JULIAN DAY OF THE NEXT FIELD TO BE READ
+!                     IN THE CLIMATE FILE (ONLY USED FOR LMCCIEC=.FALSE.)
+! NP1            ===> INDEX FOR THE FIRST FILE IN TIME INTERPOLATION
+!                     (ONLY USED FOR LMCCIEC=.TRUE.)
+! NP2            ===> INDEX FOR THE SECOND FILE IN TIME INTERPOLATION
+!                     (ONLY USED FOR LMCCIEC=.TRUE.)
+! NUNITC         ===> PBOPEN UNIT FOR CLIMATE FILE
+! CLIMR          ===> HOLDS THE LAST CLIMATE FILES READ (ONLY USED FOR
+!                     LMCCEC=.TRUE. .AND. LMCC04=.FALSE.)
 
 ! Conf 923
 ! LMCC11 = .T.   ===> CONF 923 CALLS INCLIA
@@ -38,7 +52,15 @@
 ! New conf 923
 ! LN923  = .T.   ===> New version : call to INCLIn, n=N923 (1-6)
 
-      INTEGER N923 
+      INTEGER N923
+      INTEGER NCLIM
+      INTEGER NCLIGC(10)
+      INTEGER NDIFC
+      INTEGER NJDCR
+      INTEGER NP1
+      INTEGER NP2
+      INTEGER NUNITC
+      REAL,ALLOCATABLE:: CLIMR(:,:,:) 
       LOGICAL LMCC01 
       LOGICAL LMCC02 
       LOGICAL LMCC03 

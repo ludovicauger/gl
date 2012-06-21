@@ -1,6 +1,7 @@
       SUBROUTINE COBSTL(KGL1,KGL2,KSTART,KPROF,KSTGLO,PB1
      &                 ,PGNORDL,PGNORDM,PGM,POROG,PRCORI
-     &                 ,PUT,PVT,PTT,PQT,PSPT)
+     &                 ,PUT,PVT,PTT,PQT,PO3T,PSPT
+     &                 ,PLT,PIT,PAT)
 
 !**** *COBSTL* - PREPARATION FOR HORIZONTAL INTERPOLATION AT OBS. POINTS
 
@@ -16,6 +17,7 @@
 !        PVT       : meridional
 !        PTT       : temperature
 !        PQT       : humidity
+!        PO3T      : ozone
 !        PSPT      : surface pressure
 
 !     Author.
@@ -24,12 +26,16 @@
 
 !     Modifications.
 !     --------------
-!      Original :   95-12-05  according to cobs (Hamrud,Vasiljevic,Casse)
-!      L. Isaksen : 96-02-20  NFLEV --> NFLEVG
+!      Original     95-12-05 : according to cobs (Hamrud,Vasiljevic,Casse)
+!      L. Isaksen   96-02-20 : NFLEV --> NFLEVG
+!      E. Andersson 97-11-17 : Introduce CIW and O3
+!      E.Holm       98-01-05 : Include logical switch LSPO3 for ozone
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,
-     &            NFTHER   ,NPROMA
+     &            NFTHER   ,NPROMA   ,
+     &            LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LGPA     ,
+     &            LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA
       USE YOMDPHY  , ONLY : NGP      ,NVRADF
       USE YOMCT0   , ONLY : NCONF    ,LRPOLE   ,LOBSC1   ,LRPLANE  ,
      &            LMESSP
@@ -41,18 +47,16 @@
       USE YOMPHY   , ONLY : LSOLV
       USE PTRGPD5  , ONLY : MVFALBF5 ,MVFEMISF5,MVFITM5  ,MVFVEG5
       USE PTRGP0   , ONLY : MTSLNU0  ,MQLINU0  ,MFSNNU0
-      USE PTRGPD   , ONLY : MVFZ0F   ,MVRCLFR  ,MVRCLLW
+      USE PTRGPD   , ONLY : MVFZ0F
 
       IMPLICIT LOGICAL (L)
-
 
       REAL PB1(NPROMA,NFLDOBB1,NOBB1)
       REAL PGNORDL(NPROMA),PGNORDM(NPROMA)
       REAL PGM(NPROMA),POROG(NPROMA),PRCORI (NPROMA)
-      REAL PUT(NPROMA,NFLEVG),PVT(NPROMA,NFLEVG)
-      REAL PTT(NPROMA,NFLEVG),PQT(NPROMA,NFLEVG)
       REAL PSPT(NPROMA)
-
+      REAL, DIMENSION(NPROMA,NFLEVG) ::
+     &      PUT,PVT,PTT,PQT,PO3T,PLT,PIT,PAT
 
       REAL ZPARITY(NFLDOBB1),ZGP(NPROMA,NGP),ZGM(NPROMA)
 
@@ -101,8 +105,10 @@
       IOBB1V  = IOBB1U   + NFLEVG
       IOBB1T  = IOBB1V   + NFLEVG
       IOBB1Q  = IOBB1T   + NFLEVG
-      IOBB1CLW= IOBB1Q   + NFLEVG
-      IOBB1CC = IOBB1CLW + NFLEVG
+      IOBB1O3 = IOBB1Q   + NFLEVG
+      IOBB1CLW= IOBB1O3  + NFLEVG
+      IOBB1CIW= IOBB1CLW + NFLEVG
+      IOBB1CC = IOBB1CIW + NFLEVG
       IOBB1SP = IOBB1CC  + NFLEVG
       IOBB1TS = IOBB1SP  + 1
       IOBB1WS = IOBB1TS  + 1
@@ -158,28 +164,52 @@
 !              WC and CC : if exist
 
       DO JLEV = 1 , NFLEVG
-        ILEVU   = IOBB1U+JLEV-1
-        ILEVV   = IOBB1V+JLEV-1
-        ILEVT   = IOBB1T+JLEV-1
-        ILEVQ   = IOBB1Q+JLEV-1
-        ILEVCLW = IOBB1CLW+JLEV-1
-        ILEVCC  = IOBB1CC+JLEV-1
+        ILEVU   = IOBB1U  + JLEV-1
+        ILEVV   = IOBB1V  + JLEV-1
+        ILEVT   = IOBB1T  + JLEV-1
+        ILEVQ   = IOBB1Q  + JLEV-1
+        ILEVO3  = IOBB1O3 + JLEV-1
+        ILEVCLW = IOBB1CLW+ JLEV-1
+        ILEVCIW = IOBB1CIW+ JLEV-1
+        ILEVCC  = IOBB1CC + JLEV-1
         DO JROF = IST , IEND
           PB1(JROF,ILEVU,IB1) = PUT (JROF,JLEV) * ZGM(JROF)
           PB1(JROF,ILEVV,IB1) = PVT (JROF,JLEV) * ZGM(JROF)
 
-          IF (NFTHER.NE.0) THEN
+          IF(NFTHER.NE.0) THEN
             PB1(JROF,ILEVT,IB1) = PTT(JROF,JLEV)
-            PB1(JROF,ILEVQ,IB1) = PQT(JROF,JLEV)
+          ELSE
+            PB1(JROF,ILEVT,IB1) = 0.
           ENDIF
 
-          IF (NCONF.EQ.1 .AND. LOBSC1 .AND. NTSLOTNO.GT.1 .AND.
-     &        LEPHYS .AND. NVRADF.GE.6)  THEN
-            PB1(JROF,ILEVCC ,IB1) = ZGP(JROF,MVRCLFR+JLEV-1)
-            PB1(JROF,ILEVCLW,IB1) = ZGP(JROF,MVRCLLW+JLEV-1)
+          IF(LGPQ .OR. LSPQ ) THEN
+            PB1(JROF,ILEVQ,IB1) = PQT(JROF,JLEV)
           ELSE
-            PB1(JROF,ILEVCLW,IB1)= 1.
-            PB1(JROF,ILEVCC ,IB1)= 1.
+            PB1(JROF,ILEVQ,IB1) = 0.
+          ENDIF
+
+          IF(LGPO3.OR.LSPO3) THEN
+            PB1(JROF,ILEVO3,IB1) = PO3T(JROF,JLEV)
+          ELSE
+            PB1(JROF,ILEVO3,IB1) = 0.
+          ENDIF
+
+          IF(LGPL .OR. LSPL) THEN
+            PB1(JROF,ILEVCLW,IB1) = PLT(JROF,JLEV)
+          ELSE
+            PB1(JROF,ILEVCLW,IB1) = 0.
+          ENDIF
+
+          IF(LGPI .OR. LSPI) THEN
+            PB1(JROF,ILEVCIW,IB1) = PIT(JROF,JLEV)
+          ELSE
+            PB1(JROF,ILEVCIW,IB1) = 0.
+          ENDIF
+
+          IF(LGPA .OR. LSPA) THEN
+            PB1(JROF,ILEVCC ,IB1) = PAT(JROF,JLEV)
+          ELSE
+            PB1(JROF,ILEVCC ,IB1) = 0.
           ENDIF
         ENDDO
       ENDDO

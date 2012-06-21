@@ -17,14 +17,14 @@
 !     Implicit arguments :
 !     --------------------
 !        input : VKWEI gain matrix (YOMCVA)
-!                VAZG guess-field model state
+!                VBZG guess-field model state
 !                VKAZ innovation = obs - model at obs locations = z-Hx
 
-!        output : VAZG analysed model state
+!        output : VBZG analysed model state
 
 !     Method.
 !     -------
-!      computes: VAZG = VAZG + VKWEI*VKAZ = X+K(z-Hx)
+!      computes: VBZG = VBZG + VKWEI*VKAZ = X+K(z-Hx)
 
 !     Externals.
 !     ----------
@@ -45,7 +45,7 @@
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NDLSM
-      USE YOMCVA   , ONLY : NVADIM   ,NOBPAC   ,VAZG     ,VKAZ     ,
+      USE YOMCVA   , ONLY : NVADIM   ,NOBPAC   ,VBZG     ,VKAZ     ,
      &            VKWEI
 
       IMPLICIT LOGICAL(L)
@@ -60,7 +60,7 @@
       CALL MXVA(VKWEI,1,NVADIM,VKAZ,1,ZINC,1,NVADIM,NOBPAC)
 
       DO J1=1,NVADIM
-        VAZG(J1)=VAZG(J1)+ZINC(J1)
+        VBZG(J1)=VBZG(J1)+ZINC(J1)
       ENDDO
 
       RETURN

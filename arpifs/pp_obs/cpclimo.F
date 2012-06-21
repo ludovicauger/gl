@@ -4,7 +4,7 @@
 
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NPROCA   ,NPROCB   ,LIOGPP   ,LRPOLE   ,
+      USE YOMCT0   , ONLY : NPROC    ,LIOGPP   ,LRPOLE   ,
      &            LELAM    ,LMESSP
       USE YOMDIM   , ONLY : NDGLG    ,NDGSUR   ,NDGSAG   ,NDGSAL   ,
      &            NDGENG   ,NDGENL   ,NDLON    ,NDGUN    ,NDGUX    ,
@@ -23,8 +23,11 @@
       USE YOMAFN   , ONLY : CNLSM    ,CNGFIS
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
      &            NSLBR    ,NFPWIDE
-      USE YOMMP    , ONLY : LSLSYNC  ,NFPOFF   ,NFPEXT   ,NAFPB1   ,
-     &            NFRSTLOFF
+      USE YOMMP    , ONLY : NFPSTA   ,NFPONL   ,NFPOFF   ,
+     &            NFPEXT   ,NAFPB1   ,NFRSTLOFF,NFPCOMM  ,
+     &            NFPPROCS ,NFPMPBUFSZ,NFPRPT  ,NFPSPT   ,
+     &            NFPSENDPOS,NFPRECVPOS,NFPSENDPTR,NFPRECVPTR,
+     &            NFPCORE
       USE YEMGEO   , ONLY : EDELY
 
 #ifdef DOC
@@ -99,7 +102,8 @@
 !     EXTERNALS.
 !     ----------
 !         MIOBUFR, MIOSREC, SC2RDG, SUHOW2, SUEHOW2, FPSCAW, FPINT12.
-!         INIPEX, EXTMERB, EXTPOLB.
+!         INIPEX, EXTMERB, EXTPOLB for SM code.
+!         SLCOMM, SLEXTPOL for DM code.
 !         Called by SURFPBUF, SUWFPBUF.
 
 !     REFERENCE.
@@ -121,6 +125,11 @@
 !        K.YESSAD : (AUGUST 1997):
 !          - cleaning for cy18: corrections of bugs and false comments.
 !        C.Fischer: 97-11-13 Plug in SUEHOW2 for Aladin
+!        K. YESSAD (JAN 1998): merge of some FULL-POS and SL routines
+!          relative to the halo.
+!          - call to FPEXTPOL replaced by call to SLEXTPOL.
+!          - call to FPREAD+FPWRIT replaced by call to SLCOMM.
+!          - call to FPADD3P replaced by a simple memory transfer.
 !     ------------------------------------------------------------------
 #endif
 
@@ -222,7 +231,7 @@
 !*         2.1.2 Extract fields then transfer useful data in an 
 !                interpolation buffer. 
 
-          ALLOCATE(ZFPBUF1(NPROMA,IFPB1))
+          ALLOCATE(ZFPBUFB1(NAFPB1,1))
 
           IF (CDNAME(JFLD).EQ.CNLSM) THEN
 
@@ -248,13 +257,13 @@
 
             ALLOCATE(ZGPP(NPROMA,NGP))
             DO JKGLO=1,IGPTOT,NPROMA
-              IBL=(JKGLO-1)/NPROMA+1
               IEND=MIN(NPROMA,IGPTOT-JKGLO+1)
               CALL SC2RDG(NPROMA,1,NGP,NIOGPP,NDGSAL,GPPBUF,
-     &         NLENGPPB,NSTAGPPB(1)+(JKGLO-1)*NGP,LIOGPP,
+     &         NLENGPPB,NSTAGPPB(1),JKGLO,LIOGPP,
      &         IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
               DO JROF=IST,IEND
-                ZFPBUF1(JROF,IBL)=ZGPP(JROF,NFLDPTP(ISTAF))
+                ZFPBUFB1(NFPCORE(JROF+JKGLO-1),1)
+     &           =ZGPP(JROF,NFLDPTP(ISTAF))
               ENDDO
             ENDDO
             DEALLOCATE(ZGPP)
@@ -267,10 +276,9 @@
 
             DO JKGLO=1,IGPTOT,NPROMA
               IOFF=IOFFS+JKGLO-1
-              IBL=(JKGLO-1)/NPROMA+1
               IEND=MIN(NPROMA,IGPTOT-JKGLO+1)
               DO JROF=IST,IEND
-                ZFPBUF1(JROF,IBL)=OROG(IOFF+JROF)
+                ZFPBUFB1(NFPCORE(JROF+JKGLO-1),1)=OROG(IOFF+JROF)
               ENDDO
             ENDDO
             ZPARFP1=1.
@@ -288,24 +296,14 @@
 
 !          2.1.3 Add 3 points, constitute the halo.
 
-          ALLOCATE(ZFPBUFB1(NAFPB1,1)) 
-
-          CALL FPADD3P(IFLDX,ZFPBUF1,ZFPBUFB1)
-
-          DO JROC=1,NPROCA*NPROCB
-            CALL FPWRIT(JROC,IFLDX,ZFPBUFB1)
-            IF (LSLSYNC) CALL FPREAD(JROC,IFLDX,ZFPBUFB1)
-          ENDDO
-
-          IF (.NOT.LSLSYNC) THEN
-            DO JROC=1,NPROCA*NPROCB
-              CALL FPREAD(JROC,IFLDX,ZFPBUFB1)
-            ENDDO
+          IF (NPROC.GT.1) THEN
+            CALL SLCOMM(NFPWIDE,NAFPB1,NFPPROCS,NFPMPBUFSZ,NFPRPT,
+     &       NFPSPT,NFPSENDPOS,NFPRECVPOS,NFPSENDPTR,NFPRECVPTR,
+     &       NFPCOMM,IFLDX,ZFPBUFB1)
           ENDIF
 
-          CALL FPEXTPOL(IFLDX,ZFPBUFB1,ZPARFP1)
-
-          DEALLOCATE(ZFPBUF1)
+          CALL SLEXTPOL(NFPWIDE,NFPSTA,NFPONL,NFPOFF,NAFPB1,
+     &     IFLDX,ZFPBUFB1,ZPARFP1)
 
 !          2.1.4 Interpolations.
 
@@ -417,13 +415,14 @@
                 IST=NCIST(ISTROW)
                 IEND=NCIEND(IENDROW)
                 CALL SC2RDG(NPROMA,JSLBR,NGP,NIOGPP,NDGSAG,GPPBUF,
-     &           NLENGPPB,NSTAGPPB(JSLBR),LIOGPP, 
+     &           NLENGPPB,NSTAGPPB(JSLBR),1,LIOGPP, 
      &           IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
                 DO JGL=ISTROW,IENDROW
                   DO JLON=1,NLOENG(JGL)
                     ZFPBUF1(NSTABUF(JGL)+JLON,JSLBR+1-NDGSAG)
      &               =ZGPP(NSTABUF(JGL)+JLON,NFLDPTP(ISTAF))
                   ENDDO
+   
                 ENDDO
               ENDIF
             ENDDO

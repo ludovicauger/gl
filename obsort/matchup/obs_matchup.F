@@ -10,6 +10,7 @@
       USE YOMKEYS  , ONLY : JP_KEY_PTR,JP_KEY_LEN,JP_KEY_SEQNO,
      &            JP_KEY_OWNER_PROC,JP_KEY_DEST_PROC
       USE YOMPARALLEL, ONLY : MYPROC
+      USE ecsort   , ONLY : keysort
 
       implicit none
 
@@ -23,17 +24,12 @@
 
 
       INTERFACE
-#include "endrun.h"
 #include "print_obs.h"
 #include "check_duplicates.h"
       END INTERFACE
 
       INTERFACE GLOBAL
 #include "int_global.h"
-      END INTERFACE
-
-      INTERFACE KEYSORT
-#include "int_keysort.h"
       END INTERFACE
 
       INTERFACE KEYSEARCH
@@ -44,6 +40,7 @@
 #include "int_collect.h"
       END INTERFACE
 
+      integer error_code
       integer k, kk, location, obs_seqno, number_of_obs, key
       integer k_obs_local
 c      integer global_update_count(1)
@@ -64,7 +61,6 @@ c**   The message passing phase#1: Combine the local OBS-tables (CCMA)
 
       number_of_obs = cmanobs
       write(log_io,*)'OBS_MATCHUP: number_of_obs[in]=',number_of_obs
-c--      CALL FLUSH(log_io)
 
 c--   Obsolete since 3-May-1996
 c      CALL comm_obs_table(log_io,
@@ -81,7 +77,6 @@ c     $     number_of_obs)
      $     'Global CCMA after the 1st GLOBAL COLLECT',
      $     obs, dim1_obs, number_of_obs,
      $     title)
-c--      CALL FLUSH(log_io)
 
       if (number_of_obs /= max_number_of_obs) then
          write(log_io,*)
@@ -95,17 +90,16 @@ c-----------------------------------------------------------------------
 c**   Sort OBS-table (ECMA) with respect to obs. sequence number
 
       write(log_io,*)'OBS_MATCHUP: Start ECMA-sort(key=jp_key_seqno)'
-c--      CALL FLUSH(log_io)
 
       key = jp_key_seqno
-      CALL keysort(log_io, key, obs_Ecma, dim1_obs_Ecma, Ecmanobs)
+      CALL keysort(error_code, obs_Ecma, Ecmanobs,
+     $             key=key, transposed=.TRUE.)
 
       write(log_io,*)'OBS_MATCHUP: End ECMA-sort(key=jp_key_seqno)'
       CALL print_obs(log_io, PRINT_NFIRST_OBS,
      $     'Local ECMA-table after sort',
      $     obs_Ecma, dim1_obs_Ecma, Ecmanobs,
      $     title(1:dim1_obs_Ecma))
-c--      CALL FLUSH(log_io)
 
 c-----------------------------------------------------------------------
 c**   Check duplicates if requested
@@ -134,7 +128,6 @@ c**   Find out which and how many local ECMA-observations need to be
 c     updated
 
       write(log_io,*)'OBS_MATCHUP: Start location search ...'
-c--      CALL FLUSH(log_io)
 
       kk = 0
       do k=1,max_number_of_obs
@@ -157,7 +150,6 @@ c--      CALL FLUSH(log_io)
      $     'OBS_MATCHUP: End of location search: update_count =',
      $     update_count
 c     $     ,COUNT(obs(jp_key_dest_proc, :) == myproc)
-c      CALL FLUSH(log_io)
 
 c-----------------------------------------------------------------------
 c**   [Tracing an error] Check that sum of local 'update_count':s 
@@ -184,12 +176,6 @@ c**   The message passing phase#2: Combine the updated OBS-tables (CCMA)
       k_obs_local = 0
       number_of_obs = update_count
       write(log_io,*)'OBS_MATCHUP: number_of_obs[in]=',number_of_obs
-c--      CALL FLUSH(log_io)
-
-c--   Obsolete since 3-May-1996
-c      CALL comm_obs_table(log_io,
-c     $     obs, dim1_obs, k_obs_local, max_number_of_obs,
-c     $     number_of_obs)
 
       CALL collect(log_io, 
      $     obs, dim1_obs, max_number_of_obs,
@@ -201,7 +187,6 @@ c     $     number_of_obs)
      $     'Global CCMA after the 2nd GLOBAL COLLECT',
      $     obs, dim1_obs, number_of_obs,
      $     title)
-c--      CALL FLUSH(log_io)
 
       if (number_of_obs /= max_number_of_obs) then
          write(log_io,*)
@@ -218,10 +203,10 @@ c
 
       write(log_io,*)
      $     'OBS_MATCHUP: Start CCMA-sort(key=jp_key_seqno)'
-c--      CALL FLUSH(log_io)
 
       key = jp_key_seqno
-      CALL keysort(log_io, key, obs, dim1_obs, max_number_of_obs)
+      CALL keysort(error_code, obs, max_number_of_obs,
+     $             key=key, transposed=.TRUE.)
 
       write(log_io,*)
      $     'OBS_MATCHUP: End CCMA-sort(key=jp_key_seqno)'
@@ -229,7 +214,6 @@ c--      CALL FLUSH(log_io)
      $     'Global CCMA after seqno sort',
      $     obs, dim1_obs, number_of_obs,
      $     title)
-c--      CALL FLUSH(log_io)
 
       END SUBROUTINE obs_matchup
 

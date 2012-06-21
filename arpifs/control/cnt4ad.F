@@ -8,7 +8,7 @@
      &            NFRHIS   ,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,
      &            NFRDHFD  ,NFRDHP   ,NOPGMR   ,NFRMASSCON,LTWOTL   ,
      &            LFPOS    ,LOBS     ,LOBSIO   ,LSIMOB   ,LSIDG    ,
-     &            LMESSP   ,LSITRIC
+     &            LMESSP   ,LSITRIC  ,NPRINTLEV
       USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
       USE YOMCOS   , ONLY : NGMCOS   ,NGSJOPNT
@@ -25,6 +25,10 @@
       USE YOMRES   , ONLY : NFRRES
       USE YOMSKF   , ONLY : LTWSKFZ
       USE YOMPPC   , ONLY : LOPPCNT
+      USE YOMMP    , ONLY : NOUTTYPE
+      USE YOMIO    , ONLY : LPPTSF
+      USE YOMCAIN  , ONLY : CAIN, CAININ, CAINAD
+      USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 
 #ifdef DOC
 
@@ -89,6 +93,7 @@
 !        T. Bergot    97-08   : write gradient / IHISTS 
 !                               + read RFfile only if NJROPT=1
 !        G. Hello   : 97-08-05 Write gradient with implicit inner product
+!        F. Rabier  : 98-01-06 call PPFLUSH in nconf 801
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -145,6 +150,9 @@
 !        IGRATS : GRADIENT WRITE-OUT EVENTS
 !        IMASSCONS: ARRAY CONTAINING mass conservation fixup time steps
 
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 !      -----------------------------------------------------------------
 
 
@@ -164,10 +172,12 @@
 
 ! print config
 
-      WRITE(UNIT=NULOUT,FMT='('' GRADIENT WRITE-UP, IGRATS '')')
-      WRITE(UNIT=NULOUT,FMT='(40I2)')IGRATS
-      WRITE(UNIT=NULOUT,FMT='('' HISTORY WRITE-UP, IHISTS '')')
-      WRITE(UNIT=NULOUT,FMT='(40I2)')IHISTS
+      IF (NPRINTLEV.GE.1) THEN
+        WRITE(UNIT=NULOUT,FMT='('' GRADIENT WRITE-UP, IGRATS '')')
+        WRITE(UNIT=NULOUT,FMT='(40I2)')IGRATS
+        WRITE(UNIT=NULOUT,FMT='('' HISTORY WRITE-UP, IHISTS '')')
+        WRITE(UNIT=NULOUT,FMT='(40I2)')IHISTS
+      ENDIF
 !      -----------------------------------------------------------
 
 !*       3.    ADJOINT integration.
@@ -177,14 +187,10 @@
 
       NSTEP = NSTOP
 
-      IF(ISDITS(NSTEP/NFRSDI).EQ.1.AND.MOD(NSTEP,NFRSDI).EQ.0) THEN
-        WRITE(UNIT=NULOUT,FMT='('' NORMS AT START CNT4AD '')')
-        CALL SPNORM(0)
-      ENDIF
 
       LLSLOT = .FALSE.
       LLDONE = .FALSE.
-      CALL UPDTIM(NSTEP,TSTEP,TSTEP)
+      CALL UPDTIM(NSTEP,TSTEP,TSTEP,.FALSE.)
       LLMLPP = LTWSKFZ .AND. IHISTS(NSTEP/NFRHIS).EQ.1
      &                 .AND. MOD(NSTEP,NFRHIS).EQ.0
 
@@ -204,7 +210,18 @@
 
 !       PREPARE TRAJECTORY IN OBSERVATION SPACE
 
+            CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,
+     &       PTOTAL_CP=ZCT)
+            ZCT=ZCT-RSTART
+            ZVT=ZVT-RVSTART
+            ZWT=ZWT-RTIMEF
+            RSTART=RSTART+ZCT
+            RVSTART=RVSTART+ZVT
+            RTIMEF=RTIMEF+ZWT
             CALL COPYGOM5T0
+            WRITE(NULOUT,'('' NSTEP ='',I6,'' OBSVAD  '',A9,3F8.3)')
+     &       NSTEP,CLCONF,ZVT,ZCT,ZWT
+            CALL OBSVAD
           ENDIF
           IF (LL3DVAR.OR.RSTATI.GT.ZINTMIN.AND.RSTATI.LE.ZINTMAX) THEN
             IF (LL3DVAR.AND.(LOBSIO.OR.(NOBFNUM.GT.1))) THEN
@@ -246,6 +263,11 @@
         CLCONF(1:9) = 'B00000000'
       ENDIF
 
+      IF(ISDITS(NSTEP/NFRSDI).EQ.1.AND.MOD(NSTEP,NFRSDI).EQ.0) THEN
+        WRITE(UNIT=NULOUT,FMT='('' NORMS AT START CNT4AD '')')
+        CALL SPNORM(0)
+      ENDIF
+
       IF(.NOT.LLDONE) CALL STEPO(CLCONF)
 
       IF (.NOT.LSIMOB.AND.NGMCOS(NGSJOPNT,3).EQ.1)          THEN
@@ -272,7 +294,7 @@
 
 !   ----- save spa3 and spa2 arrays --------------------------
 
-            CALL CAININ(NVADIM,ZVANA)
+            CALL CAININ (ZVANA)
 
             LFODIA=.TRUE.
             IF(NSIM4D.EQ.0.OR.NSIM4D.EQ.NSIM4DL) THEN
@@ -287,7 +309,7 @@
             ENDIF
             LFODIA=.FALSE.
             LMADIA=.FALSE.
-            CALL CAIN(NVADIM,ZVANA)
+            CALL CAIN (ZVANA)
           ENDIF
         ENDIF
       ENDIF
@@ -349,7 +371,10 @@
 
       IF (NCONF.EQ.601 .AND. LLMLPP) THEN
         CLCONF='A00000000'
+        IOUTTYPE=NOUTTYPE
+        NOUTTYPE=1
         CALL STEPO(CLCONF)
+        NOUTTYPE=IOUTTYPE
       ELSEIF (NCONF/100.EQ.1.OR.NCONF/100.EQ.8) THEN
         IF (   (IGRATS(NSIM4D/NFRGRA).EQ.1.AND.
      &   MOD(NSIM4D,NFRGRA).EQ.0  .OR.NSIM4D.EQ.NSIM4DL)
@@ -359,22 +384,26 @@
           IF (LGRASCAL) THEN
 !              WRITE GRADIENT WITH RESPECT TO SCALP INNER-PRODUCT
 !              SAVE GRADIENT WITH RESPECT TO STANDARD INNER-PRODUCT
-            CALL CAININ(NVADIM,ZVANA)
+            CALL CAININ (ZVANA)
 !              GET GRADIENT WITH RESPECT TO SCALP INNER-PRODUCT
             ZVAGR(:) = 0.0
-            CALL CAINAD(NVADIM,ZVAGR)
-            CALL CAIN  (NVADIM,ZVAGR)
+            CALL CAINAD (ZVAGR)
+            CALL CAIN   (ZVAGR)
             LTWGRA = .TRUE.
             CLCONF(1:9)='A00000000'
             CALL STEPO(CLCONF)
+            CALL PPFLUSH
+            CALL PPCLOSE
             LTWGRA = .FALSE.
 !              FETCH GRADIENT WITH RESPECT TO STANDARD INNER-PRODUCT
-            CALL CAIN  (NVADIM,ZVANA)
+            CALL CAIN (ZVANA)
           ELSE
 !              WRITE GRADIENT WITH RESPECT TO IMPLICIT(STANDARD) INNER-PRODUCT
             LTWGRA = .TRUE.
             CLCONF(1:9)='A00000000'
             CALL STEPO(CLCONF)
+            CALL PPFLUSH
+            CALL PPCLOSE
             LTWGRA = .FALSE.
           ENDIF
         ENDIF
@@ -393,7 +422,7 @@
 
 !*    3.3 Reset of time dependant constants (clock,astronomy...)
 
-        CALL UPDTIM(JSTEP,TDT,TSTEP)
+        CALL UPDTIM(JSTEP,TDT,TSTEP,.FALSE.)
 
 !*    3.4 Reset semi-implicit solver in the multilevel model, and the
 !         additional horizontal diffusion operator.
@@ -486,7 +515,7 @@
 
 !   -------  save spa3 and spa2 arrays --------------------------
 
-                CALL CAININ(NVADIM,ZVANA)
+                CALL CAININ (ZVANA)
 
                 LFODIA=.TRUE.
                 IF(NSIM4D.EQ.0.OR.NSIM4D.EQ.NSIM4DL) THEN
@@ -501,7 +530,7 @@
                 ENDIF
                 LFODIA=.FALSE.
                 LMADIA=.FALSE.
-                CALL CAIN(NVADIM,ZVANA)
+                CALL CAIN (ZVANA)
               ENDIF
             ENDIF
           ENDIF
@@ -545,7 +574,10 @@
 
         IF (NCONF.EQ.601 .AND. LLMLPP) THEN
           CLCONF='A00000000'
+          IOUTTYPE=NOUTTYPE
+          NOUTTYPE=1
           CALL STEPO(CLCONF)
+          NOUTTYPE=IOUTTYPE
         ELSEIF (NCONF/100.EQ.1.OR.NCONF/100.EQ.8) THEN
           IF (   (IGRATS(NSIM4D/NFRGRA).EQ.1.AND.
      &     MOD(NSIM4D,NFRGRA).EQ.0  .OR.NSIM4D.EQ.NSIM4DL)
@@ -555,23 +587,38 @@
             IF (LGRASCAL) THEN
 !              WRITE GRADIENT WITH RESPECT TO SCALP INNER-PRODUCT
 !              SAVE GRADIENT WITH RESPECT TO STANDARD INNER-PRODUCT
-              CALL CAININ(NVADIM,ZVANA)
+              CALL CAININ (ZVANA)
 !              GET GRADIENT WITH RESPECT TO SCALP INNER-PRODUCT
               ZVAGR(:) = 0.0
-              CALL CAINAD(NVADIM,ZVAGR)
-              CALL CAIN  (NVADIM,ZVAGR)
+              CALL CAINAD (ZVAGR)
+              CALL CAIN   (ZVAGR)
               LTWGRA = .TRUE.
               CLCONF(1:9)='A00000000'
               CALL STEPO(CLCONF)
+              CALL PPFLUSH
+              CALL PPCLOSE
               LTWGRA = .FALSE.
 !              FETCH GRADIENT WITH RESPECT TO STANDARD INNER-PRODUCT
-              CALL CAIN  (NVADIM,ZVANA)
+              CALL CAIN (ZVANA)
             ELSE
 !              WRITE GRADIENT WITH RESPECT TO IMPLICIT(STANDARD) INNER-PRODUCT
               LTWGRA = .TRUE.
               CLCONF(1:9)='A00000000'
               CALL STEPO(CLCONF)
+              CALL PPFLUSH
+              CALL PPCLOSE
               LTWGRA = .FALSE.
+            ENDIF
+          ENDIF
+        ENDIF
+
+!*       3.10.2 Signal SMS event for completion of post_processing
+
+        IF(LLMLPP) THEN
+          IF(NOUTTYPE.NE.2) THEN
+            CALL PPFLUSH
+            IF( LPPTSF )THEN
+              CALL PPCLOSE
             ENDIF
           ENDIF
         ENDIF

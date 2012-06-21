@@ -1,8 +1,10 @@
-      SUBROUTINE SC2CGAP(KVOR,KDIV,KU,KV,KUL,KVL,KHV,KT,KQ,KW,
-     &                   KS,KPD,KVD,KHVL,KTL,KQL,KWL,KSL,KPDL,KVDL,KHVM,
-     &                   KTM,KQM,KWM,KSM,KPDM,KVDM,KSV,KSVL,KSVM,KSP,
-     &                   KSPL,KSPM,KEVT,KCLD,KO3,KOR,KORL,KORM,
-     &                   KFIELDS,KFIELDSFL,LDDERR,LDOROG,KPSP,KFLEV)
+      SUBROUTINE SC2CGAP(KVOR,KDIV,KU,KV,KUL,KVL,
+     &                   KHV,KT,KQ,KO3,KW,KS,KPD,KVD,
+     &                   KHVL,KTL,KQL,KO3L,KWL,KSL,KPDL,KVDL,
+     &                   KHVM,KTM,KQM,KO3M,KWM,KSM,KPDM,KVDM,
+     &                   KSV,KSVL,KSVM,KSP,KSPL,KSPM,KEVT,KCLD,
+     &                   KOR,KORL,KORM,KFIELDS,KFIELDSFL,LDDERR,
+     &                   LDOROG,KPSP,KFLEV)
 
 !**** *SC2CGAP* - Compute the pointers for the t0 gridpoint arrays
 
@@ -23,6 +25,7 @@
 !                              KHV    -  pointer to thermodyn.  (output)
 !                              KT     -  pointer to temperature (output)
 !                              KQ     -  pointer to humidity    (output)
+!                              KO3    -  pointer to ozone       (output)
 !                              KW     -  pointer to water       (output)
 !                              KS     -  pointer to snow        (output)
 !                              KPD    -  pointer to pressure dep(output)
@@ -30,6 +33,7 @@
 !                              KHVL   -  pointer to thermodyn.  (output)
 !                              KTL    -  pointer to temperature (output)
 !                              KQL    -  pointer to humidity    (output)
+!                              KO3L   -  pointer to ozone       (output)
 !                              KWL    -  pointer to water       (output)
 !                              KSL    -  pointer to snow        (output)
 !                              KPDL   -  pointer to pressure dep(output)
@@ -37,6 +41,7 @@
 !                              KHVM   -  pointer to thermodyn.  (output)
 !                              KTM    -  pointer to temperature (output)
 !                              KQM    -  pointer to humidity    (output)
+!                              KO3M   -  pointer to ozone       (output)
 !                              KWM    -  pointer to water       (output)
 !                              KSM    -  pointer to snow        (output)
 !                              KPDM   -  pointer to pressure dep(output)
@@ -49,15 +54,15 @@
 !                              KSPM   -  pointer to surf.press. (output)
 !                              KEVT   -  pointer to eta dot_top (output)
 !                              KCLD   -  pointer to cloud frac. (output)
-!                              KO3    -  pointer to O3 mix. ra. (output)
 !                              KOR    -  pointer to orography.  (output)
 !                              KORL   -  pointer to orography.  (output)
 !                              KORM   -  pointer to orography.  (output)
-!                              KFIELDS - total number of Fourier fields (output)
-!                              LDDERR  - .TRUE. if der. req.    (input)
-!                              LDOROG  - .TRUE. if orog. req.   (input)
-!                              KPSP    - 1 if PS is on this PE  (input)
-!                              KFLEV   - number of levels       (input)
+!                              KFIELDS   - total number of Fourier fields (output)
+!                              KFIELDSFL - Fourier fields except EW derivatives (output)
+!                              LDDERR    - .TRUE. if der. req.  (input)
+!                              LDOROG    - .TRUE. if orog. req. (input)
+!                              KPSP      - 1 if PS is on this PE(input)
+!                              KFLEV     - number of levels     (input)
 
 !        Implicit arguments :  None
 !        --------------------
@@ -84,11 +89,13 @@
 !        Modified : 94-11-10 R. El Khatib (Pointers for NH variables)
 !        Modified : 95-10-01 MPP Group *ECMWF* Adapted for distributed memory
 !        Modified : 96-03 A. Untch (Pointer for grid-point prog. ozone)
+!        Modified : 96-12-18 E. Holm (Changed call to include spectral ozone)
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFTHER   ,NFPASS   ,LVOR     ,LGRAQ    ,
-     &            LADER    ,LUVDER   ,LGPUA    ,LGPQ     ,LGPL     ,
-     &            LGPI     ,LGPA     ,LGPO3    ,LSPQ     ,LSPL     ,LSPI
+     &            LADER    ,LUVDER   ,LGPUA    ,LGPQ     ,LGPO3    ,
+     &            LGPL     ,LGPI     ,LGPA     ,LSPQ     ,LSPO3    ,
+     &            LSPL     ,LSPI
       USE YOMCT0   , ONLY : LNHDYN   ,LRUBC
 
       IMPLICIT LOGICAL(L)
@@ -142,6 +149,10 @@
         IPTR=IPTR+KFLEV
         IF(LSPQ) THEN
           KQ    = IPTR
+          IPTR  = IPTR + KFLEV
+        ENDIF
+        IF(LSPO3) THEN
+          KO3   = IPTR
           IPTR  = IPTR + KFLEV
         ENDIF
         IF(LSPL) THEN
@@ -201,6 +212,10 @@
           IPTR=IPTR+KFLEV
           IF(LSPQ) THEN
             KQM   = IPTR
+            IPTR  = IPTR + KFLEV
+          ENDIF
+          IF(LSPO3) THEN
+            KO3M  = IPTR
             IPTR  = IPTR + KFLEV
           ENDIF
           IF(LSPL) THEN
@@ -283,6 +298,10 @@
             KQL   = IPTR
             IPTR  = IPTR + KFLEV
           ENDIF
+          IF(LSPO3) THEN
+            KO3L  = IPTR
+            IPTR  = IPTR + KFLEV
+          ENDIF
           IF(LSPL) THEN
             KWL   = IPTR
             IPTR  = IPTR + KFLEV
@@ -310,7 +329,7 @@
 
 !     ------------------------------------------------------------------
 
-!*       4.    TOTAL NUMBER OF FOURIRER FIELDS.
+!*       4.    TOTAL NUMBER OF FOURIER FIELDS.
 !              --------------------------------
 
       KFIELDS=IPTR-1
@@ -325,6 +344,10 @@
           KQ    = IPTR
           IPTR  = IPTR + KFLEV
         ENDIF
+        IF (LGPO3) THEN
+          KO3   = IPTR
+          IPTR  = IPTR + KFLEV
+        ENDIF
         IF (LGPL) THEN
           KW    = IPTR
           IPTR  = IPTR + KFLEV
@@ -335,10 +358,6 @@
         ENDIF
         IF (LGPA) THEN
           KCLD  = IPTR
-          IPTR  = IPTR + KFLEV
-        ENDIF
-        IF (LGPO3) THEN
-          KO3   = IPTR
           IPTR  = IPTR + KFLEV
         ENDIF
       ENDIF

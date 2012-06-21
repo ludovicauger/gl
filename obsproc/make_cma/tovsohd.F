@@ -68,6 +68,7 @@
 !-----------------------------------------------------------------------
 
 
+      USE YOMCMA   , ONLY : LTOVSOH  ,LTOPASS
       USE YOMCMHDR , ONLY : NCMFHL   ,NCMINS   ,NCMREV2  ,NCMSOE   ,
      &            NCMCHU   ,NCMDPT   ,NCMSLC   ,NCMVS1   ,NCMOZO   ,
      &            NCMVS2   ,NCMPP1   ,NCMCLC   ,NCMVS3   ,NCMLSQ   ,
@@ -108,69 +109,73 @@
 
 !*          1.3         PASSED ON PARAMETERS
 
+      IF(LTOVSOH)       THEN
+        IF(LTOPASS)       THEN
 
 !*          1.3.1       SOLAR ELEVATION
 
-      PHEADER(IOFF+NCMSOE ) = PSOLEL
+          PHEADER(IOFF+NCMSOE ) = PSOLEL
 
 !*          1.3.2       SATELLITE CHANNEL(S) USED IN COMPUTATION
 
-      PHEADER(IOFF+NCMCHU ) = PSCHAN
+          PHEADER(IOFF+NCMCHU ) = PSCHAN
 
 !*          1.3.3       SATELLITE DATA PROCESSING TECHNIQUE USED
 
-      PHEADER(IOFF+NCMDPT ) = PSDPT
+          PHEADER(IOFF+NCMDPT ) = PSDPT
 
 !*          1.3.4       SATELLITE LOCATION COUNTER
 
-      PHEADER(IOFF+NCMSLC ) = PSATLOC
+          PHEADER(IOFF+NCMSLC ) = PSATLOC
 
 !*          1.3.5       VERTICAL SIGNIFICANCE 1
 
-      PHEADER(IOFF+NCMVS1 ) = PVERSI1
+          PHEADER(IOFF+NCMVS1 ) = PVERSI1
 
 !*          1.3.6       OZON
 
-      PHEADER(IOFF+NCMOZO ) = POZON
+          PHEADER(IOFF+NCMOZO ) = POZON
 
 !*          1.3.7       VERTICAL SIGNIFICANCE 2
 
-      PHEADER(IOFF+NCMVS2 ) = PVERSI2
+          PHEADER(IOFF+NCMVS2 ) = PVERSI2
 
 !*          1.3.8       PRESSURE 1
 
-      PHEADER(IOFF+NCMPP1 ) = PPRES1
+          PHEADER(IOFF+NCMPP1 ) = PPRES1
 
 !*          1.3.9       CLOUD COVER
 
-      PHEADER(IOFF+NCMCLC ) = PCLCOV
+          PHEADER(IOFF+NCMCLC ) = PCLCOV
 
 !*          1.3.10      VERTICAL SIGNIFICANCE 3
 
-      PHEADER(IOFF+NCMVS3 ) = PVERSI3
+          PHEADER(IOFF+NCMVS3 ) = PVERSI3
 
 !*          1.3.11      LAND/SEA QUALIFIER
 
-      PHEADER(IOFF+NCMLSQ ) = PLSQUA
+          PHEADER(IOFF+NCMLSQ ) = PLSQUA
 
 !*          1.3.12      HEIGHT OF LAND SURFACE
 
-      PHEADER(IOFF+NCMHLS ) = PHEILS
+          PHEADER(IOFF+NCMHLS ) = PHEILS
 
 !*          1.3.13      SKIN TEMPERATURE
 
-      PHEADER(IOFF+NCMSKT ) = PSKINT
+          PHEADER(IOFF+NCMSKT ) = PSKINT
 
 !*          1.3.14      PRESSURE 2
 
-      PHEADER(IOFF+NCMPP2 ) = PPRES2
+          PHEADER(IOFF+NCMPP2 ) = PPRES2
 
 !*          1.3.15      VERTICAL SIGNIFICANCE 4
 
-      PHEADER(IOFF+NCMVS4 ) = PVERSI4
+          PHEADER(IOFF+NCMVS4 ) = PVERSI4
+        ENDIF
 
-!*          1.4         1D VAR PARAMETERS (TO ADD THEM AT RUN TIME)
+!*          1.4         REST TO BE ADDED (IF ANY) AT RUN TIME
 
+      ENDIF
 !*
 !-----------------------------------------------------------------------
 

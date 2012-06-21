@@ -1,6 +1,7 @@
       MODULE YOMDYN
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 
@@ -289,8 +290,9 @@
 ! LCORAN  : if TRUE analytical computation of 2*Omega*Vec*r when LADVF=.T.
 ! LIMPF   : if TRUE then use implicit treatment of Coriolis terms
 ! L2TLFF  : if TRUE then use refined treatment of Coriolis term in 2TL scheme
-! LAVTRA  : if TRUE then average wind components along trajectory to find
-!           departure point
+! LSETTLS : if TRUE then SETTLS two-time-level scheme
+! LELTRA  : if TRUE then use "elegant" algorithm to find departure point
+!           (only applicable in 2TL scheme for the shallow-water equations)
 ! LEVGO   : if TRUE then use "Eulerian V.grad(orography)" in SL continuity eqn
 !           (Tanguay/Ritchie correction).
 ! L2TLAW  : .TRUE./.FALSE.: Accurate/Conventional discretisation of momentum
@@ -424,7 +426,8 @@
       LOGICAL LEVGO 
       LOGICAL L2TLFF 
       LOGICAL LHVSV 
-      LOGICAL LAVTRA 
+      LOGICAL LSETTLS
+      LOGICAL LELTRA 
 
 
 

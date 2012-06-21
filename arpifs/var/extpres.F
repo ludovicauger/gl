@@ -30,14 +30,14 @@
 !     Heikki Jarvinen 95/09/15 - New CMA- file structure
 !     Heikki Jarvinen 96/01/10 - Protect against zero pressure
 !     Erik Andersson  96/11/25 - Dimensions passed as arguments
-!     F. Veerse       97/11/13 - Modify TEMP rejection test wrt orography
+!     Mike O'Neill    98/03/17 - Vectorised for VPP performance
 !    -------------------------------------------------------------------
 
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MAPOMM
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMOCH
      &                     ,NCMBFL   ,NCMBRIL
-      USE YOMCMBDY , ONLY : NCMVNM   ,NCMESQN  ,NCMPPP   ,NCMIFC1
-     &                     ,NCMOMN
+      USE YOMCMBDY , ONLY : NCMVNM   ,NCMESQN  ,NCMPPP   ,NCMFLG
+     &                     ,NCMIFC1  ,NCMOMN
       USE YOMCOCTP , ONLY : NTEMP    ,NTDROP
       USE YOMOBSET , ONLY : MTYPOB   ,MABNOB
       USE YOMOBCLN , ONLY : RPREG
@@ -52,9 +52,9 @@
 
       IMPLICIT LOGICAL(L)
 
-
       REAL    PRESO(KDIM1,KDIM2)
       INTEGER KPOS(KDIM1,KDIM2), KCOUNT(KDIM1), IPROK(19)
+      INTEGER IME
 
 #include "fcobs.h"
 #include "qabitu.h"
@@ -64,37 +64,13 @@
 
 !*    1.1   GET SOME INFORMATIONS
 
-      IPROK( 1)=100000
-      IPROK( 2)= 95000
-      IPROK( 3)= 92500
-      IPROK( 4)= 90000
-      IPROK( 5)= 85000
-      IPROK( 6)= 70000
-      IPROK( 7)= 60000
-      IPROK( 8)= 50000
-      IPROK( 9)= 40000
-      IPROK(10)= 30000
-      IPROK(11)= 25000
-      IPROK(12)= 20000
-      IPROK(13)= 15000
-      IPROK(14)= 10000
-      IPROK(15)=  7000
-      IPROK(16)=  5000
-      IPROK(17)=  3000
-      IPROK(18)=  2000
-      IPROK(19)=  1000
-
-      IOBSTYPE = MTYPOB(KSET)
       IABNOB = MABNOB(KOBS,KSET)
       ICURPO = MOBPNT(IABNOB)
-      IPOSM  = MAPOMM(IABNOB)
       ICMRLN = INTREA(ROBSAR(ICURPO+NCMRLN))
       ICMHLN = INTREA(ROBSAR(ICURPO+NCMHLN))
       ICMBLN = INTREA(ROBSAR(ICURPO+NCMBLN))
-      ICMOCH = INTREA(ROBSAR(ICURPO+NCMOCH))
       ICMBFL = INTREA(ROBSAR(ICURPO+NCMBFL))
       ICMBRIL= INTREA(ROBSAR(ICURPO+NCMBRIL))
-      IMSTYP = KBITLU(ICMOCH,1,10)
 
 !*    1.2   LOOP OVER THE REPORT, SCREENING
 
@@ -158,87 +134,106 @@
 !*    1.3   LOOP OVER THE REPORT, OBSERVATION CLEANING
 
       ELSEIF(LOBCLN) THEN
+
+        LPRES_NEG=.FALSE.
+        IMEON=KCOUNT(KOBS)
+        IOBSTYPE = MTYPOB(KSET)
+        ICMOCH = INTREA(ROBSAR(ICURPO+NCMOCH))
+        IMSTYP = KBITLU(ICMOCH,1,10)
+!ocl novrec
         BODY_LOOP_C: DO J=ICURPO+ICMHLN,ICURPO+ICMRLN-1,ICMBLN
-          CALL FLGOBA(J,LLOK)
-          IF(.NOT.LLOK) CYCLE BODY_LOOP_C
-          IVNM = INTREA(ROBSAR(J+NCMVNM))
+          IFLG   = ROBSAR(J+NCMFLG)
+          ICQFCO = KBITLU(IFLG,1,1)
+          IF ( ICQFCO.NE.1 ) CYCLE BODY_LOOP_C
+          IVNM = ROBSAR(J+NCMVNM)
           ZPRES = ROBSAR(J+NCMPPP)
 
           IF ( IOBSTYPE .EQ. NTEMP ) THEN
+            IME=ZPRES
+            IF(  IME.EQ. 100000 .OR. IME.EQ. 95000
+     &      .OR. IME.EQ.  92500 .OR. IME.EQ. 90000
+     &      .OR. IME.EQ.  85000 .OR. IME.EQ. 70000
+     &      .OR. IME.EQ.  60000 .OR. IME.EQ. 50000
+     &      .OR. IME.EQ.  40000 .OR. IME.EQ. 30000
+     &      .OR. IME.EQ.  25000 .OR. IME.EQ. 20000
+     &      .OR. IME.EQ.  15000 .OR. IME.EQ. 10000
+     &      .OR. IME.EQ.   7000 .OR. IME.EQ.  5000
+     &      .OR. IME.EQ.   3000 .OR. IME.EQ.  2000
+     &      .OR. IME.EQ.   1000 ) THEN
+               LLPF = .TRUE.
+            ELSE
+               LLPF = .FALSE.
+            ENDIF
 
-            IF(NCONF.EQ.131.OR.(NCONF.EQ.1.AND..NOT.LECMWF)) THEN
-              DO JPP=1,19
-                IF ( INTREA(ZPRES) .EQ. IPROK(JPP) ) GOTO 1202
-              ENDDO
-              IPOSRD=J+ICMBFL+ICMBRIL
-              IF (NCONF.EQ.131.AND..NOT.LECMWF.AND.
+            IF( (NCONF.EQ.131 .OR. (NCONF.EQ.1.AND..NOT.LECMWF))
+     &          .AND. .NOT.(LLPF) ) THEN
+               IPOSRD=J+ICMBFL+ICMBRIL
+               IF (NCONF.EQ.131.AND..NOT.LECMWF.AND.
      &            ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1)).EQ.RMDI)
-     &          CYCLE BODY_LOOP_C
-!I do not use RMDI because OMN is not written in 
+     &         CYCLE BODY_LOOP_C
+!I do not use RMDI because OMN is not written in
 !conf 001 for some observations (FV)
-              IREJECT=9999999999
-              ZREJECT=IREJECT
-              IF (NCONF.EQ.1.AND.NUPTRA.GT.0.AND.
-     &            NINT(ROBSAR(IPOSRD+NCMOMN)).EQ.IREJECT) 
-     &          CYCLE BODY_LOOP_C
-              IF(ZPRES.GT.RPREG(KSET,KOBS).AND.
-     &           (LECMWF.OR.NUPTRA.EQ.0)) THEN 
-                IF (.NOT.LECMWF) THEN
-                 ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                 ROBSAR(IPOSRD+NCMOMN)=ZREJECT
-                ENDIF
-                CYCLE BODY_LOOP_C
-              ENDIF
- 1202         CONTINUE
+               IREJECT=9999999999
+               ZREJECT=IREJECT
+               IF (NCONF.EQ.1.AND.NUPTRA.GT.0.AND.
+     &            NINT(ROBSAR(IPOSRD+NCMOMN)).EQ.IREJECT)
+     &         CYCLE BODY_LOOP_C
+
+               IF (ZPRES.GT.RPREG(KSET,KOBS).AND.
+     &            (LECMWF.OR.NUPTRA.EQ.0)) THEN
+                  IF (.NOT.LECMWF) THEN
+                     ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                     ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                  ENDIF
+                  CYCLE BODY_LOOP_C
+               ENDIF
             ENDIF
 
-            IF ( IVNM.EQ.NVNUMB(8) ) THEN
-              DO JPP=1,19
-                IF (INTREA(ZPRES).EQ.IPROK(JPP)) CYCLE BODY_LOOP_C
-              ENDDO
-            ENDIF
-            IF ( IVNM.EQ.NVNUMB(3) ) THEN
-              LLFP=.FALSE.
-              DO JPP=1,19
-                IF (INTREA(ZPRES).EQ.IPROK(JPP)) THEN
-                  LLFP=.TRUE.
-                  EXIT
-                ENDIF
-              ENDDO
-              IF (.NOT.LLFP) CYCLE BODY_LOOP_C
-            ENDIF
-            IF ( IMSTYP.EQ.NTDROP ) THEN
-              IF ( IVNM.EQ.NVNUMB(3) ) CYCLE BODY_LOOP_C
-            ENDIF
+            IF ( IVNM.EQ.NVNUMB(8) .AND. (LLPF) )
+     &         CYCLE BODY_LOOP_C
+
+            IF ( IVNM.EQ.NVNUMB(3) .AND. 
+     &         ( .NOT.(LLPF) .OR. IMSTYP.EQ.NTDROP ) )
+     &         CYCLE BODY_LOOP_C
+
           ENDIF
 
           IF ( ( IVNM.EQ.NVNUMB(5) .OR. IVNM.EQ.NVNUMB(63) )
-     &     .AND. ZPRES.LE.37500. ) CYCLE BODY_LOOP_C
+     &       .AND. ZPRES.LE.37500. )
+     &       CYCLE BODY_LOOP_C
 
           IF( IVNM.EQ.KVNM ) THEN
-            KCOUNT(KOBS) = KCOUNT(KOBS)+1
-            KPOS(KOBS,KCOUNT(KOBS)) = J
-
+            IMEON=IMEON+1
+            KPOS(KOBS,IMEON) = J
             ZPRES = ROBSAR(J+NCMPPP)
             IF(ZPRES.LE.0) THEN
               ZPRES = 50000.
-              WRITE(NULOUT,'('' * WARNING: ZERO PRESSURE IN EXTPRES'')')
+cvj           WRITE(NULOUT,'('' * WARNING: ZERO PRESSURE IN EXTPRES'')')
+              LPRES_NEG=.TRUE.
             ENDIF
-            PRESO(KOBS,KCOUNT(KOBS)) = ZPRES
+            PRESO(KOBS,IMEON) = ZPRES
           ENDIF
+
         ENDDO BODY_LOOP_C
+
+        KCOUNT(KOBS)=IMEON
+        IF( LPRES_NEG ) THEN
+          WRITE(NULOUT,'('' * WARNING: ZERO PRESSURE IN EXTPRES'')')
+        ENDIF
 
 !*    1.4   LOOP OVER THE REPORT, NORMAL CASE (Vector loop)
 
       ELSE
+        IMEON=KCOUNT(KOBS)
         BODY_LOOP_V: DO J=ICURPO+ICMHLN,ICURPO+ICMRLN-1,ICMBLN
-          IVNM = INTREA(ROBSAR(J+NCMVNM))
+          IVNM = ROBSAR(J+NCMVNM)
           IF(IVNM.EQ.KVNM) THEN
-            KCOUNT(KOBS) = KCOUNT(KOBS)+1
-            KPOS(KOBS,KCOUNT(KOBS)) = J
-            PRESO(KOBS,KCOUNT(KOBS)) = ROBSAR(J+NCMPPP)
+            IMEON=IMEON+1
+            KPOS(KOBS,IMEON) = J
+            PRESO(KOBS,IMEON)= ROBSAR(J+NCMPPP)
           ENDIF
         ENDDO BODY_LOOP_V
+        KCOUNT(KOBS)=IMEON
       ENDIF
 
 !    -------------------------------------------------------------------

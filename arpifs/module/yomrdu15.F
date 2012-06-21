@@ -1,6 +1,7 @@
       MODULE YOMRDU15
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*    ** *YOMRDU15* - CONTROL, PARAM. AND SECURITY IN RADIATION

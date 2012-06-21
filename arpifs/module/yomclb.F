@@ -1,6 +1,7 @@
       MODULE YOMCLB
 
       IMPLICIT NONE
+      SAVE
 
 
       INTEGER NPNPPB 

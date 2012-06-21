@@ -1,0 +1,8 @@
+      LOGICAL LTRACMSG,LBSEND
+      INTEGER NTRUNIT,NBUFFMPI
+      COMMON/YOMMPE/
+     L LTRACMSG,LBSEND,
+     I NTRUNIT ,NBUFFMPI
+c  buffmpi : buffer for message passing
+      REAL,  POINTER :: BUFFMPI(:)
+      COMMON/YOMMPER/ BUFFMPI

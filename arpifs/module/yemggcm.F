@@ -1,6 +1,7 @@
       MODULE YEMGGCM
 
       IMPLICIT NONE
+      SAVE
 
 
 !----- Comdeck YEMGGCM *** FOR INTERNAL USE IN EGG GROUP ONLY

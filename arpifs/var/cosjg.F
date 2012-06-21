@@ -52,6 +52,7 @@
       USE YOMSP    , ONLY : SPQPRIME ,SPQ
       USE YOMVAR   , ONLY : LJC
       USE YOMVRTL  , ONLY : L131TL
+      USE YOMCAIN  , ONLY : CAIN     ,CAININ
 
       IMPLICIT LOGICAL (L)
       REAL ZRVOR(NFLEVL,NSPEC2),ZRDIV(NFLEVL,NSPEC2)
@@ -88,7 +89,7 @@
         IF (LELAM) THEN
           CALL ECAININ(NVADIM,ZVAZX)
         ELSE 
-          CALL CAININ(NVADIM,ZVAZX)
+          CALL CAININ(ZVAZX)
         ENDIF
 !     read dX in SP3
         CALL STEPO('J00000000')
@@ -98,7 +99,7 @@
         IF (LELAM) THEN
           CALL ECAIN(NVADIM,ZVAZX)
         ELSE 
-          CALL CAIN(NVADIM,ZVAZX)
+          CALL CAIN(ZVAZX)
         ENDIF
       ENDIF
 

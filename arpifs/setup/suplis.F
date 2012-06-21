@@ -59,6 +59,10 @@
 !      Modifications.
 !      --------------
 !         Original : JUNE 1993.
+!         K. YESSAD (APRIL 1998): replace some integer multiplications by
+!           double precision multiplications to avoid integer floating point
+!           exception (> 2**31) when using high truncations ( KNSMAX > 640 ) 
+!           and 32 bits integers.
 
 !     ------------------------------------------------------------------
 #endif
@@ -101,10 +105,10 @@
 
       DO JN=3,KNSMAX
         DO JM=2,JN-1
-          DLC(JN,JM)=DSQRT(DBLE((2*JN+1)*(JN+JM-1)*(JN+JM-3))
-     &     /DBLE((2*JN-3)*(JN+JM)*(JN+JM-2)))
-          DLD(JN,JM)=DSQRT(DBLE((2*JN+1)*(JN+JM-1)*(JN-JM+1))
-     &     /DBLE((2*JN-1)*(JN+JM)*(JN+JM-2)))
+          DLC(JN,JM)=DSQRT((DBLE(2*JN+1)*DBLE(JN+JM-1)*DBLE(JN+JM-3))
+     &     /(DBLE(2*JN-3)*DBLE(JN+JM)*DBLE(JN+JM-2)))
+          DLD(JN,JM)=DSQRT((DBLE(2*JN+1)*DBLE(JN+JM-1)*DBLE(JN-JM+1))
+     &     /(DBLE(2*JN-1)*DBLE(JN+JM)*DBLE(JN+JM-2)))
           DLE(JN,JM)=DSQRT(DBLE((2*JN+1)*(JN-JM))
      &     /DBLE((2*JN-1)*(JN+JM)))
         ENDDO

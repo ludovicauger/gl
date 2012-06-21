@@ -1,16 +1,16 @@
-#ifdef PARAL
       SUBROUTINE POSTPROC_MPP_BUFDBACK
 
 
-      USE PARIOD   , ONLY : JPMXBF6H
-      USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CSCATIO  ,CSSMIIO  ,
-     &            CA1BUIO  ,CA2BUIO  ,CTEMPBF
-      USE YOMIOD   , ONLY : NOUT
+      USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CATOVIO  ,CSCATIO  ,
+     &            CSSMIIO  ,CGEOSIO  ,CA1BUIO  ,CA2BUIO  ,CTEMPBF
+      USE YOMIOD   , ONLY : NOUT,
+     &            lnewcmaio, lnewbufrio, lsyncwrite, lsyncread
       USE YOMGLP   , ONLY : NOBF
       USE COMRUN   , ONLY : LCOLLECT
+      USE PARBUFR  , ONLY : JPXBFPTS
       USE YOMFDBAC , ONLY : LSINGFBF
 
-#include "implic.h"
+      implicit none
 
       INTERFACE
 #include "wtfunc_obsort.h"
@@ -23,9 +23,10 @@
 #include "bool_setparam_obsort.h"
       END INTERFACE
 
-      integer info(8)
+      integer info(8), i_collect_node, iret
 !     character*14 CL_bufrfile_in(JPMXBF6H),CL_bufrfile_out 
-      character*14 CL_bufrfile_in(JPMXBF6H+1),CL_bufrfile_out 
+!     character*14 CL_bufrfile_in(JPMXBF6H+1),CL_bufrfile_out 
+      character*14 CL_bufrfile_in(JPXBFPTS+1),CL_bufrfile_out 
       integer j, jslot, i_nfiles, i_max_loop
       
       WRITE(NOUT,'(''0*** POSTPROC_MPP_BUFDBACK'')')
@@ -53,11 +54,13 @@
           else
             CL_bufrfile_in(1) = CCONVIO(jslot)
             CL_bufrfile_in(2) = CTOVSIO(jslot)
-            CL_bufrfile_in(3) = CSCATIO(jslot)
-            CL_bufrfile_in(4) = CSSMIIO(jslot)
-            CL_bufrfile_in(5) = CA1BUIO(jslot)
-            CL_bufrfile_in(6) = CA2BUIO(jslot)
-            i_nfiles = 6
+            CL_bufrfile_in(3) = CATOVIO(jslot)
+            CL_bufrfile_in(4) = CSCATIO(jslot)
+            CL_bufrfile_in(5) = CSSMIIO(jslot)
+            CL_bufrfile_in(6) = CGEOSIO(jslot)
+            CL_bufrfile_in(7) = CA1BUIO(jslot)
+            CL_bufrfile_in(8) = CA2BUIO(jslot)
+            i_nfiles = 8
           endif
 
           do j=1,i_nfiles
@@ -90,6 +93,18 @@
             CALL setparam_obsort(NOUT,'L_CMP_SEQNO_LIST',
      &       .FALSE., iret)
 
+            CALL setparam_obsort(NOUT,'USE_NEWCMAIO',
+     &           lnewcmaio, iret)
+            CALL setparam_obsort(NOUT,'USE_NEWBUFRIO',
+     &           lnewbufrio, iret)
+            CALL setparam_obsort(NOUT,'SYNC_WRITE',
+     &           lsyncwrite, iret)
+            CALL setparam_obsort(NOUT,'SYNC_READ',
+     &           lsyncread, iret)
+
+            CALL setparam_obsort(NOUT,'WRITE_ZERO_BUFR',
+     &           .FALSE., iret)
+
             CALL lib_obsort(
      &       'BUFRSORT',
      &       NOUT, i_collect_node,
@@ -106,22 +121,3 @@
       endif
 
       END SUBROUTINE POSTPROC_MPP_BUFDBACK
-#else
-      subroutine dummy_postproc_mpp_bufdback
-      USE PARIOD
-      USE YOMCIOD
-      USE YOMIOD
-      USE YOMMPP
-      USE YOMGLP
-      USE COMRUN
-      USE PARBUFR
-      USE COMBUFR
-      USE PARCMA
-      USE YOMCMA
-      USE PARSIM
-      USE YOMSIM
-      USE PARNUMC
-      USE YOMNUMC
-      USE YOMFDBAC
-      end
-#endif

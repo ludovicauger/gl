@@ -78,6 +78,7 @@
 ! Modifications.
 ! --------------
 ! Original : 97-02-20
+!        98-03-17: R. EL KHATIB : SPREORD
 ! Modified 98-02-12 by M. Deque: add solid water reservoir and STOP
 ! -----------------------------------------------------------------
 #endif
@@ -194,7 +195,7 @@
       READ(NINISH)ILMX,(ZOROG1(J),J=1,ILMX)
       CALL FACILE(IREP,NULCL1,'SPEC',0,'SURFGEOPOTEN',ZOROG2S,.TRUE.)
       CALL FAIENC(IREP,NPOSSH,'SPEC',0,'SURFGEOPOTEN',ZOROG2S,.TRUE.)
-      CALL SPREORD(1,ZOROG2S,ZOROG2B)
+      CALL SPREORD(1,ZOROG2S,ZOROG2B,.TRUE.)
       CALL SPEREESM(1,1,ZOROG2B,ZFAGGS,.FALSE.)
       INDEX=0
       DO JGL=1,NDGL

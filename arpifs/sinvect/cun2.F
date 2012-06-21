@@ -5,7 +5,7 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : LTRAJ
       USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,N1SDI
-      USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG
+      USE YOMCVA   , ONLY : NVADIM
       USE YOMVAR   , ONLY : NSIM4D   ,NSIM4DL
       USE YOMLCZ   , ONLY : NITERL   ,NEIGEVO  ,XKAPA    ,LANCZOS  ,
      &            LEVOLC
@@ -45,9 +45,7 @@
 !                  CNT3TL - controls tangent linear integration
 !                  CAININ - inverse of the Canonical injection
 !                  SCAAS  - scalar product
-!                  CAININAD - adjoint of inverse Canonical injection
 !                  CNT3AD - controls adjoint integration
-!                  CAINAD - adjoint of Canonical injection
 !                  SULCZ  - Set up the Lanczos variables
 !                  NALAN1 - Connection to Lanczos algorithm
 !     Reference.
@@ -69,10 +67,13 @@
 !                       Buizza   96-06-05 Output in GRIB format 
 !     ------------------------------------------------------------------
 #endif
+      USE YOMCAIN , ONLY : CAIN, CAININ
+      USE SUB_SCAAS
       IMPLICIT LOGICAL(L)
 !     ------------------------------------------------------------------
       REAL ZVEIG(NVADIM)
       REAL,ALLOCATABLE :: ZVATRA(:)
+      REAL ZVAZX(NVADIM),ZVAZG(NVADIM)
 !     ------------------------------------------------------------------
 
 !*    1. Initializations.
@@ -89,7 +90,7 @@
 !     1.3 Initialization of the perturbation
 
       ZVALU=.000001
-      CALL SUPERT(0,VAZX,ZVALU)
+      CALL SUPERT(0,ZVAZX,ZVALU)
 
 !     1.4 Trajectory computation
 
@@ -174,7 +175,7 @@
         WRITE(NULOUT,*) ' Work array size (ex-NMTRA) = ',IMTRA
         ALLOCATE(ZVATRA(IMTRA))
         DO J=1,NVADIM
-          ZVATRA(J)=VAZX(J)
+          ZVATRA(J)=ZVAZX(J)
         ENDDO
 
         CALL NALAN1 (IDIM,IWRKDIM,IITER,IWEIG,ZKAPA,ZVATRA,IMTRA)
@@ -243,7 +244,7 @@
 !     3.3 Linear model integration
 
             CALL SCAAS(NVADIM,ZVEIG,ZVEIG,ZPS01)
-            CALL CAIN(NVADIM,ZVEIG)
+            CALL CAIN (ZVEIG)
             NSIM4D=NSIM4DL
 
 !     3.3.1 TL integration
@@ -260,10 +261,10 @@
 
 !     3.3.3 Ouput the finale state in unit IEV98
 
-            CALL CAININ(NVADIM,VAZG)
-            CALL WRTLLCZ (IOUSV,VAZG)
+            CALL CAININ (ZVAZG)
+            CALL WRTLLCZ (IOUSV,ZVAZG)
 
-            CALL SCAAS(NVADIM,VAZG,VAZG,ZPS03)
+            CALL SCAAS(NVADIM,ZVAZG,ZVAZG,ZPS03)
             WRITE(NULOUT,'('' Growth rate test '')')
             WRITE(NULOUT,'('' <x;M*x>       = '',E26.19)') ZPS01
             WRITE(NULOUT,'('' <TL*x;M*TL*x> = '',E26.19)') ZPS03

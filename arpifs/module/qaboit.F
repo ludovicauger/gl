@@ -5,6 +5,7 @@
       USE QAPABO
 
       IMPLICIT NONE
+      SAVE
 
 !****----------------------------------------------------------------
 !****  CD QABOIT : Definition des nombres d'observation par boites et

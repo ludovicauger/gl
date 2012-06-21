@@ -1562,7 +1562,7 @@
 !JL
 !JL * * *   cf90 version * * *
           CALL SC2WRG(NPROMA,IPCT,NFDCFU,NIOCFU,NDGSA,
-     &                GFUBUF,NLENGFUB,NSTAGFUB(IPCT),LIOCFU,
+     &                GFUBUF,NLENGFUB,NSTAGFUB(IPCT),1,LIOCFU,
      &                IST,IEND,NPCKFCF,NEXPBCF,ZGFU)
 
         ENDIF

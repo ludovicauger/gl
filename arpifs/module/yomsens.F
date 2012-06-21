@@ -1,6 +1,7 @@
       MODULE YOMSENS
 
       IMPLICIT NONE
+      SAVE
 
 !     --------------------------------------------------
 

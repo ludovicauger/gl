@@ -41,8 +41,6 @@
      &            RALPD    ,RBETD    ,RGAMD
 
       IMPLICIT LOGICAL (L)
-      CHARACTER*1 CDCONF
-
 
 !     ------------------------------------------------------------------
 !     arrays.

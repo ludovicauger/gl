@@ -28,6 +28,7 @@
 !     -------------
 !     Erik Andersson 96:07:02 Reproducible on Fujitsu
 !     Mats Hamrud    96:07:19 Message passing
+!     Erik Andersson 97:11:14 GOM-variables more flexible
 !     ------------------------------------------------------------------
 
 
@@ -36,23 +37,29 @@
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
       USE YOMCOCTP , ONLY : NSYNOP   ,NDRIBU   ,NSATEM   ,NPAOB    ,
      &            NSCATT
-      USE YOMMVO   , ONLY : GOMU     ,GOMV     ,GOMT     ,GOMQ     ,
-     &            GOSP     ,GSMT     ,GSMQ     ,GSSP     ,GSSUL    ,
-     &            GSSVL    ,GSCU     ,GSCV     ,GSCT     ,GSCQ     ,
-     &            GSCPS
+      USE YOMMVO   , ONLY :
+     &  GOMU     ,GOMV     ,GOMT     ,GOMQ     ,GOMO3    ,GOSP     ,
+     &  GSMU,     GSMV     ,GSMT     ,GSMQ     ,GSMO3    ,GSSP     ,
+     &  GSSUL    ,GSSVL    ,
+     &  GSCU     ,GSCV     ,GSCT     ,GSCQ     ,GSCPS    ,
+     &  LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,LGOMO3   ,
+     &  LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,LGSMO3
       USE YOMOBA   , ONLY : MAPOMM
       USE YOMVAR   , ONLY : NSIM4D
       USE YOMLUN   , ONLY : NULOUT
 
-      IMPLICIT LOGICAL(L)
-      REAL ZSURU(NFLEVG),ZSURV(NFLEVG)
-     &    ,ZSURT(NFLEVG),ZSURQ(NFLEVG),ZSURPS(NFLEVG)
-      REAL ZCONU(NFLEVG),ZCONV(NFLEVG)
-     &    ,ZCONT(NFLEVG),ZCONQ(NFLEVG),ZCONPS(NFLEVG)
-      REAL ZTOVU(NFLEVG),ZTOVV(NFLEVG)
-     &    ,ZTOVT(NFLEVG),ZTOVQ(NFLEVG),ZTOVPS(NFLEVG)
+      IMPLICIT NONE
+      REAL, DIMENSION(NFLEVG) ::
+     &      ZSURU,ZSURV,ZSURT,ZSURQ,ZSURO3,ZSURPS
+     &     ,ZCONU,ZCONV,ZCONT,ZCONQ,ZCONO3,ZCONPS
+     &     ,ZTOVU,ZTOVV,ZTOVT,ZTOVQ,ZTOVO3,ZTOVPS
       REAL ZSCAU       ,ZSCAV
      &    ,ZSCAT       ,ZSCAQ       ,ZSCAPS
+
+      INTEGER, INTENT(IN) :: KSETE,KSETS
+      INTEGER ISUR,ICON,ITOV,ISCA,ITYPOB,IABNOB,IPOSM
+      INTEGER JSET,JOBS,JLEV,JL
+      REAL ZERO3
 
 !     ------------------------------------------------------------------
 !*
@@ -66,18 +73,21 @@
       ZSURV(:)=0.
       ZSURT(:)=0.
       ZSURQ(:)=0.
+      ZSURO3(:)=0.
       ZSURPS(:)=0.
 
       ZCONU(:)=0.
       ZCONV(:)=0.
       ZCONT(:)=0.
       ZCONQ(:)=0.
+      ZCONO3(:)=0.
       ZCONPS(:)=0.
 
       ZTOVU(:)=0.
       ZTOVV(:)=0.
       ZTOVT(:)=0.
       ZTOVQ(:)=0.
+      ZTOVO3(:)=0.
       ZTOVPS(:)=0.
 
       ZSCAU=0.
@@ -106,8 +116,10 @@
 
           IF(ITYPOB.EQ.NSATEM) THEN
             ZTOVPS(NFLEVG) = ZTOVPS(NFLEVG) + GSSP(IPOSM)**2
-            ZTOVU(NFLEVG)  = ZTOVU(NFLEVG)  + GSSUL(IPOSM)**2
-            ZTOVV(NFLEVG)  = ZTOVV(NFLEVG)  + GSSVL(IPOSM)**2
+            IF(.NOT.LGSMU)
+     &       ZTOVU(NFLEVG)  = ZTOVU(NFLEVG)  + GSSUL(IPOSM)**2
+            IF(.NOT.LGSMV)
+     &       ZTOVV(NFLEVG)  = ZTOVV(NFLEVG)  + GSSVL(IPOSM)**2
             ITOV=ITOV+1
 
 !*          1.3.2 SCATTEROMETER
@@ -145,8 +157,16 @@
 
           IF(ITYPOB.EQ.NSATEM) THEN
             DO JLEV = 1,NFLEVG
-              ZTOVT(JLEV) = ZTOVT(JLEV) + GSMT(JLEV,IPOSM)**2
-              ZTOVQ(JLEV) = ZTOVQ(JLEV) + GSMQ(JLEV,IPOSM)**2
+              IF(LGSMU)
+     &         ZTOVU(JLEV) = ZTOVU(JLEV) + GSMU(JLEV,IPOSM)**2
+              IF(LGSMV)
+     &         ZTOVV(JLEV) = ZTOVV(JLEV) + GSMV(JLEV,IPOSM)**2
+              IF(LGSMT)
+     &         ZTOVT(JLEV) = ZTOVT(JLEV) + GSMT(JLEV,IPOSM)**2
+              IF(LGSMQ)
+     &         ZTOVQ(JLEV) = ZTOVQ(JLEV) + GSMQ(JLEV,IPOSM)**2
+              IF(LGSMO3)
+     &         ZTOVO3(JLEV) = ZTOVO3(JLEV) + GSMO3(JLEV,IPOSM)**2
             ENDDO
 
 !*          1.4.2 SCATTEROMETER, DO NOTHING
@@ -159,20 +179,32 @@
           ELSEIF(ITYPOB.EQ.NSYNOP .OR. ITYPOB.EQ.NDRIBU .OR.
      &     ITYPOB.EQ.NPAOB) THEN
             DO JLEV = 1,NFLEVG
-              ZSURU(JLEV) = ZSURU(JLEV) + GOMU(JLEV,IPOSM)**2
-              ZSURV(JLEV) = ZSURV(JLEV) + GOMV(JLEV,IPOSM)**2
-              ZSURT(JLEV) = ZSURT(JLEV) + GOMT(JLEV,IPOSM)**2
-              ZSURQ(JLEV) = ZSURQ(JLEV) + GOMQ(JLEV,IPOSM)**2
+              IF(LGOMU)
+     &         ZSURU(JLEV) = ZSURU(JLEV) + GOMU(JLEV,IPOSM)**2
+              IF(LGOMV)
+     &         ZSURV(JLEV) = ZSURV(JLEV) + GOMV(JLEV,IPOSM)**2
+              IF(LGOMT)
+     &         ZSURT(JLEV) = ZSURT(JLEV) + GOMT(JLEV,IPOSM)**2
+              IF(LGOMQ)
+     &         ZSURQ(JLEV) = ZSURQ(JLEV) + GOMQ(JLEV,IPOSM)**2
+              IF(LGOMO3)
+     &         ZSURO3(JLEV) = ZSURO3(JLEV) + GOMO3(JLEV,IPOSM)**2
             ENDDO
 
 !*          1.4.4 UPPER AIR DATA
 
           ELSE
             DO JLEV = 1,NFLEVG
-              ZCONU(JLEV) = ZCONU(JLEV) + GOMU(JLEV,IPOSM)**2
-              ZCONV(JLEV) = ZCONV(JLEV) + GOMV(JLEV,IPOSM)**2
-              ZCONT(JLEV) = ZCONT(JLEV) + GOMT(JLEV,IPOSM)**2
-              ZCONQ(JLEV) = ZCONQ(JLEV) + GOMQ(JLEV,IPOSM)**2
+              IF(LGOMU)
+     &         ZCONU(JLEV) = ZCONU(JLEV) + GOMU(JLEV,IPOSM)**2
+              IF(LGOMV)
+     &         ZCONV(JLEV) = ZCONV(JLEV) + GOMV(JLEV,IPOSM)**2
+              IF(LGOMT)
+     &         ZCONT(JLEV) = ZCONT(JLEV) + GOMT(JLEV,IPOSM)**2
+              IF(LGOMQ)
+     &         ZCONQ(JLEV) = ZCONQ(JLEV) + GOMQ(JLEV,IPOSM)**2
+              IF(LGOMO3)
+     &         ZCONO3(JLEV) = ZCONO3(JLEV) + GOMO3(JLEV,IPOSM)**2
             ENDDO
           ENDIF
 
@@ -189,10 +221,10 @@
 
       IF(NPROC.GT.1) THEN
         CALL GATHERGOM(ISUR,ICON,ITOV,ISCA,
-     &   ZSURU,ZSURV,ZSURT,ZSURQ,ZSURPS,
-     &   ZCONU,ZCONV,ZCONT,ZCONQ,ZCONPS,
-     &   ZTOVU,ZTOVV,ZTOVT,ZTOVQ,ZTOVPS,
-     &   ZSCAU,ZSCAV,ZSCAT,ZSCAQ,ZSCAPS)
+     &   ZSURU,ZSURV,ZSURT,ZSURQ,ZSURO3,ZSURPS,
+     &   ZCONU,ZCONV,ZCONT,ZCONQ,ZCONO3,ZCONPS,
+     &   ZTOVU,ZTOVV,ZTOVT,ZTOVQ,ZTOVO3,ZTOVPS,
+     &   ZSCAU,ZSCAV,ZSCAT,ZSCAQ       ,ZSCAPS)
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -209,64 +241,69 @@
 
 !*          3.1   UPPER-AIR DATA
 
-      WRITE(NULOUT,'(/3X,I5,A,5(A,19X))')
-     &                  ICON,' UPPER-AIR DATA    '
-     &                 ,'U','V','T','Q','PS'
+      WRITE(NULOUT,'(/3X,I5,A,5(A,20X),A)')
+     &                  ICON,' UPPER-AIR DATA '
+     &                 ,'U','V','T','Q','O3','PS'
       IF(ICON.NE.0) THEN
         DO JL=1,NFLEVG
-          WRITE(NULOUT,'(3X,I5,7X,5F20.13)')
+          WRITE(NULOUT,'(1X,I3,2X,6F20.13)')
      &      JL,SQRT(ZCONU(JL) /ICON)
      &        ,SQRT(ZCONV(JL) /ICON)
      &        ,SQRT(ZCONT(JL) /ICON)
      &        ,SQRT(ZCONQ(JL) /ICON)
+     &        ,SQRT(ZCONO3(JL)/ICON)
      &        ,SQRT(ZCONPS(JL)/ICON)
         ENDDO
       ENDIF
 
 !*          3.2   SURFACE DATA
 
-      WRITE(NULOUT,'(/3X,I5,A,5(A,19X))')
-     &                  ISUR,' SURFACE OBS       '
-     &                 ,'U','V','T','Q','PS'
+      WRITE(NULOUT,'(/3X,I5,A,5(A,20X),A)')
+     &                  ISUR,' SURFACE OBS    '
+     &                 ,'U','V','T','Q','O3','PS'
       IF(ISUR.NE.0) THEN
         DO JL=1,NFLEVG
-          WRITE(NULOUT,'(3X,I5,7X,5F20.13)')
+          WRITE(NULOUT,'(1X,I3,2X,6F20.13)')
      &      JL,SQRT(ZSURU(JL) /ISUR)
      &        ,SQRT(ZSURV(JL) /ISUR)
      &        ,SQRT(ZSURT(JL) /ISUR)
      &        ,SQRT(ZSURQ(JL) /ISUR)
+     &        ,SQRT(ZSURO3(JL)/ISUR)
      &        ,SQRT(ZSURPS(JL)/ISUR)
         ENDDO
       ENDIF
 
 !*          3.3   TOVS
 
-      WRITE(NULOUT,'(/3X,I5,A,5(A,19X))')
-     &                  ITOV,' TOVS DATA        '
-     &                 ,'U','V','T','Q','PS'
+      WRITE(NULOUT,'(/3X,I5,A,5(A,20X),A)')
+     &                  ITOV,' TOVS DATA      '
+     &                 ,'U','V','T','Q','O3','PS'
       IF(ITOV.NE.0) THEN
         DO JL=1,NFLEVG
-          WRITE(NULOUT,'(3X,I5,7X,5F20.13)')
+          WRITE(NULOUT,'(1X,I3,2X,6F20.13)')
      &      JL,SQRT(ZTOVU(JL) /ITOV)
      &        ,SQRT(ZTOVV(JL) /ITOV)
      &        ,SQRT(ZTOVT(JL) /ITOV)
      &        ,SQRT(ZTOVQ(JL) /ITOV)
+     &        ,SQRT(ZTOVO3(JL)/ITOV)
      &        ,SQRT(ZTOVPS(JL)/ITOV)
         ENDDO
       ENDIF
 
 !*          3.5   SCATTEROMETER
 
-      WRITE(NULOUT,'(/3X,I5,A,5(A,19X))')
-     &                  ISCA,' SCATTEROMETER     '
-     &                 ,'U','V','T','Q','PS'
+      ZERO3=0.
+      WRITE(NULOUT,'(/3X,I5,A,5(A,20X),A)')
+     &                  ISCA,' SCATTEROMETER  '
+     &                 ,'U','V','T','Q','O3','PS'
       IF(ISCA.NE.0) THEN
         JL=NFLEVG
-        WRITE(NULOUT,'(3X,I5,7X,5F20.13/)')
+        WRITE(NULOUT,'(1X,I3,2X,6F20.13/)')
      &      JL,SQRT(ZSCAU /ISCA)
      &        ,SQRT(ZSCAV /ISCA)
      &        ,SQRT(ZSCAT /ISCA)
      &        ,SQRT(ZSCAQ /ISCA)
+     &        ,ZERO3
      &        ,SQRT(ZSCAPS/ISCA)
       ENDIF
 !*

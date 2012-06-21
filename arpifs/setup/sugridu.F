@@ -1,7 +1,7 @@
       SUBROUTINE SUGRIDU(KFILE)
 
 
-      USE YOMCT0   , ONLY : LARPEGEF
+      USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF
 
 #ifdef DOC
 
@@ -59,9 +59,14 @@
         CALL SUGRIDUA
       ENDIF
 
-!*       1.2   INITIALIZE FIELDS FROM GRIB FILES.
+!*       1.2   INITIALIZE FIELDS FROM GRIB FILES OR
+!              ARTIFICIAL DATA
       IF(.NOT.LARPEGEF) THEN
-        CALL SUGRIDUG(KFILE)
+        IF( N3DINI.EQ.0 )THEN
+          CALL SUGRIDUG(KFILE)
+        ELSE
+          CALL SUGRIDUG1
+        ENDIF
       ENDIF
 
 !     ------------------------------------------------------------------

@@ -32,6 +32,7 @@
 
 !     Externals.
 !     ----------
+!        MPE_SEND, MPE_RECV  - communication interface
 
 !     Reference.
 !     ----------
@@ -48,11 +49,13 @@
 !     ------------------------------------------------------------------
 
 
+
       USE YOMCT0   , ONLY : NPROCB
       USE YOMMP    , ONLY : NPRCIDS  ,MYSETB   ,MYSENDB  ,MYRECVB  ,NPSP
       USE YOMTAG   , ONLY : MTAGLM
       USE YOMMPI   , ONLY : MREALT
       USE YOMMPAUX , ONLY : TIMCOM
+
 
       IMPLICIT LOGICAL (L)
 
@@ -60,13 +63,16 @@
 
 ! === END OF INTERFACE BLOCK ===
 
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
 !     ------------------------------------------------------------------
 
-!     Communicate with other processors
+      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
 
-      ZCLOCK=USER_CLOCK()
+!  The tag value used here is between MTAGLM and MTAGML (see sutag)
 
-!  The tag value  used here is between MTAGLM and ... (see sutag)
       ITAGBR=MTAGLM + 1000
 
 !   The processor "owner" of spsp sends it to others in its B-set
@@ -106,7 +112,8 @@
 
       ENDIF
 
-      TIMCOM(7)=TIMCOM(7)+USER_CLOCK()-ZCLOCK
+      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK2)
+      TIMCOM(7)=TIMCOM(7)+ZCLOCK2-ZCLOCK
 
       RETURN
       END SUBROUTINE BRPTOBL

@@ -8,8 +8,9 @@
 
 
       USE PARCONST , ONLY : TEN_THOUSAND,JP_BIGNUM,MAXWT
-      USE YOMWT    , ONLY : CWTLABEL ,NWTMETHOD,NWTPARAM ,NWT      ,
-     &            WTSCALING,WTLIST   ,NWTELEMS ,NWT1,NWT2,WT1      ,WT2
+      USE YOMWT    , ONLY : CWTLABEL ,NWTMETHOD,NWTPARAM ,NWT,
+     &            WTSCALING,WTLIST   ,NWTELEMS ,NWT1,NWT2,WT1,
+     &            WT2,LWTREMAP
       USE YOMSIZEOF, ONLY : SIZEOF_INT,SIZEOF_REAL
 
       implicit none
@@ -124,6 +125,7 @@
       write(log_io,*)'  No. of integer parameters (NWT1) : ',NWT1
       write(log_io,*)'     No. of real parameters (NWT2) : ',NWT2
       write(log_io,*)'Total no. of parameters (NWTPARAM) : ',NWTPARAM
+      write(log_io,*)'Round-robin re-mapping ? (LWTREMAP): ',LWTREMAP
 
       call PRINT_WTFUNCS(log_io, NWTMETHOD)
 

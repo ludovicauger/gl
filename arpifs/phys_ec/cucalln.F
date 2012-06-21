@@ -125,19 +125,19 @@
 !          -------------
 !             92-09-21 : Update to Cy44      J.-J. MORCRETTE
 !             96-09-20 : Modified to work with diagnostic
-!                                            cloud scheme D.GREGORY
+!                        cloud scheme D.GREGORY
 
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RG       ,R        ,RV       ,RCPD     ,
-     &            RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,
-     &            RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,
-     &            RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,
-     &            RGAMD
+      USE YOMCST   , ONLY : RG       ,RV       ,RCPD     ,RCPV     ,
+     &            RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,
+     &            RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,
+     &            RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
       USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
      &            R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,
-     &            R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+     &            R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,
+     &            RTICECU
       USE YOEPHY   , ONLY : LEPCLD
       USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 
@@ -228,8 +228,9 @@
         ENDDO
       ENDDO
 
+      IFLAG=1
       CALL SATUR (KIDIA , KFDIA , KLON  , KTDIA , KLEV,
-     &            PAP   , ZTP1  , ZQSAT   )
+     &            PAP   , ZTP1  , ZQSAT , IFLAG  )
 
       DO JL=KIDIA,KFDIA
         ZRAIN(JL)=0.
@@ -343,7 +344,7 @@
           IF (LPHYLIN) THEN
             ZALFAW=0.5*(TANH(RLPAL1*(ZTP1(JL,JK)-RLPTRC))+1.)
           ELSE      
-            ZALFAW=FOEALFA(ZTP1(JL,JK))
+            ZALFAW=FOEALFCU(ZTP1(JL,JK))
           ENDIF
           ZCONDFLL(JL)=ZCONDFLL(JL) + ZALFAW     *PLUDE(JL,JK)
           ZCONDFLN(JL)=ZCONDFLN(JL) + (1.-ZALFAW)*PLUDE(JL,JK)

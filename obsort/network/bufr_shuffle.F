@@ -46,12 +46,10 @@ c***  Date: 10/7/95; Rewritten 23/10/95
       INTERFACE
 #include "setup_comm_data.h"
 #include "bufr_copy_buffer.h"
-#include "endrun.h"
       END INTERFACE
 
       integer, parameter :: int_datatype = 1 ! INTEGER in the MPE-lib
 
-      integer nproc_even
       integer kmax_msglag
       integer msgtag, mypair, offset, sb, rb, klag, msglen
       integer actual_len, total_to_send, total_to_recv
@@ -69,7 +67,7 @@ c***  Date: 10/7/95; Rewritten 23/10/95
 
 c-----------------------------------------------------------------------
 c**   Automatic arrays
-      integer opponent(nproc)
+      integer opponent(nproc+1)
       integer send_buffer(kmax_msglen)
       
 #include "timerdefs.h"
@@ -82,8 +80,7 @@ c**   Automatic arrays
 c-----------------------------------------------------------------------
 c**   Setup tournament table
 
-      nproc_even = ((nproc+1)/2) * 2
-      CALL setup_comm_data(log_io, nproc_even, myproc, nproc, opponent)
+      CALL setup_comm_data(log_io, myproc, nproc, opponent)
 
 c-----------------------------------------------------------------------
 c**   Set maximum message size (in integer words) and lag
@@ -125,7 +122,6 @@ c--      write(log_io,*)'BUFR_INPUT_LEN(1:9)=',BUFR_INPUT_LEN(1:9)
          k_items    = num_items
       endif
 
-c--      call flush(log_io)
 
 c-----------------------------------------------------------------------
 c**   Loop over all time slots
@@ -161,14 +157,15 @@ c-----------------------------------------------------------------------
 c***  Send/recv the BUFR-messages
 c     Use the tournament table approach to select the opponent-pairs
 
-         do k=1,nproc_even-1
+         do k=1,nproc
 
             if (LBARRIER) call MPE_BARRIER(error_code)
 
-            k_obs  = k_obsptr
             mypair = opponent(k)
+            if (mypair == myproc .or. mypair > nproc) cycle ! do k=1,nproc
 
-            if (mypair > nproc) cycle ! do k=1,nproc_even-1
+            k_obs  = k_obsptr
+
             msgtag = t*100000*stage
 
             nsend_len    = SEND_TRAFFIC(stage,mypair,t) * k_items
@@ -179,13 +176,15 @@ c     Use the tournament table approach to select the opponent-pairs
             nrecv_nobs   = RECV_TRAFFIC(2,mypair,t)
             nrecv_blocks = (nrecv_len + kmax_msglen - 1)/kmax_msglen
 
+#ifndef FUJITSU
             write(log_io,
-     $           '(i5,a,i5,i8,2(/,7x,a,3i9))')
-     $           k,': mypair, k_obs = ',mypair,k_obs,
+     $           '(i5,a,i5,2(/,7x,a,3i9))')
+     $           k,': Communicating with PE# ',mypair,
      $           'send(len,nobs,blocks)=',
      $           nsend_len, nsend_nobs, nsend_blocks,
      $           'recv(len,nobs,blocks)=',
      $           nrecv_len, nrecv_nobs, nrecv_blocks
+#endif
 
             offset = 0
             sb = 0
@@ -208,12 +207,6 @@ c
                      sb = sb + 1
                      msglen = min(kmax_msglen, nsend_len)
 
-#ifdef DEBUG
-                     write(log_io,'(1x,a,i5,a,i5,a,i12,a,i12)')
-     $                    'Send-block#',sb,' of ',nsend_blocks,
-     $                    '; msglen=',msglen,', msgtag=',msgtag+sb
-#endif
-
                      CALL bufr_copy_buffer(log_io,
      $                    stage,
      $                    mypair, myproc,
@@ -227,13 +220,6 @@ c
 
                      nsend_len = nsend_len - actual_len
                      total_to_send = total_to_send - actual_len
-
-#ifdef DEBUG
-                     write(log_io,'(7x,a,4i9)')
-     $                    'actual_len, offset, nsend_len, k_obs=',
-     $                    actual_len, offset, nsend_len, k_obs
-c--                     call flush(log_io)
-#endif
 
                      CALL mpe_send(send_buffer, actual_len,
      $                    int_datatype,
@@ -254,13 +240,6 @@ c
                   rb = rb + 1
                   msglen = min(kmax_msglen,new_length-i_ptrbufr)
 
-#ifdef DEBUG
-                  write(log_io,'(1x,a,i5,a,i5,a,i12,a)')
-     $                 'Recv-block#',rb,' of ',nrecv_blocks,
-     $                 '; msglen=',msglen,' (max)'
-c--                  call flush(log_io)
-#endif
-
                   CALL mpe_recv(
      $                 BUFR_OUT(i_ptrbufr+1), msglen,
      $                 int_datatype,
@@ -272,14 +251,6 @@ c--                  call flush(log_io)
                   i_ptrbufr = i_ptrbufr + recv_count
                   nrecv_len = nrecv_len - recv_count
 
-#ifdef DEBUG
-                  write(log_io,'(7x,a,5i9)')
-     $                 'recv_{count,from,tag}, '//
-     $                 'nrecv_len, i_ptrbufr=',
-     $                 recv_count, recv_from, recv_tag, 
-     $                 nrecv_len, i_ptrbufr
-c--                  call flush(log_io)
-#endif
                endif ! if (rb < nrecv_blocks)
 
             enddo    ! do while (sb < nsend_blocks .or. rb < nrecv_blocks)
@@ -293,7 +264,7 @@ c--                  call flush(log_io)
                CALL endrun
             endif
 
-         enddo                  ! do k=1,nproc_even-1
+         enddo                  ! do k=1,nproc
 
 c
 c**   Get the local contribution from BUFR_IN directly
@@ -305,11 +276,6 @@ c
        ! Same as  RECV_TRAFFIC(stage,myproc,t) * k_items
          total_to_send = total_to_send - msglen
          offset = 0
-
-#ifdef DEBUG
-         write(log_io,*)'Local copy: msglen=',msglen
-c--         call flush(log_io)
-#endif
 
          if (total_to_send /= 0) then
             write(log_io,'(1x,a,i1)')'*** Error in BUFR_SHUFFLE: '//
@@ -339,14 +305,6 @@ c--         call flush(log_io)
          nrecv_len  = msglen - actual_len
          i_ptrbufr = i_ptrbufr + actual_len
 
-#ifdef DEBUG
-         write(log_io,'(7x,a,5i9)')
-     $        'recv_{count,from,tag}, '//
-     $        'nrecv_len, i_ptrbufr=',
-     $        recv_count, recv_from, recv_tag, 
-     $        nrecv_len, i_ptrbufr
-#endif
-         
          if (actual_len /= msglen) then
             write(log_io,*)
      $      "*** Error in BUFR_SHUFFLE: "//

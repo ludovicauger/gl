@@ -12,7 +12,7 @@
       USE YOMRFPDS , ONLY : CFPVSO   ,NFPVSO   ,NRFPOS   ,MFPGMO   ,
      &            MFPGNXO  ,MFPGNYO  ,MFPLSMO  ,MFPFISO  ,MFPCSTO  ,
      &            MFPCSWO  ,MFPSDO   ,MFPRSTO  ,MFPRSWO  ,MFPDSTO  ,
-     &            MFPDSWO  ,MFPFISI  ,MFPALBO  ,MFPEMIO  ,MFPDEVO  ,
+     &            MFPDSWO  ,MFPALBO  ,MFPEMIO  ,MFPDEVO  ,
      &            MFPVEGO  ,MFPGZ0O  ,MFPANIO  ,MFPDIRO  ,MFPIVEGO ,
      &            MFPRSMINO,MFPARGO  ,MFPSABO  ,MFPD2O   ,MFPLAIO  ,
      &            MFPZ0HO  ,MFPBSRO  ,MFPBAALO
@@ -61,6 +61,7 @@
 !        Modified : 96-12-13 R. El Khatib (output geometry needed in any case)
 !        Modified : 97-07-23 by Cristina Madeira (ISBA Fields in FULL-POS)
 !        Modified : 97-10-01 by Adam Dziedzic(ISBA schema Douville Fields in FULL-POS)
+!        R. El Khatib : 98-03-18 Interpolated orography not pre-computed
 !     ------------------------------------------------------------------
 #endif
 
@@ -72,7 +73,6 @@
       IPTR=0
       MFPLSMO  =-999
       MFPFISO  =-999
-      MFPFISI  =-999
       MFPCSTO  =-999
       MFPCSWO  =-999
       MFPSDO   =-999
@@ -211,12 +211,6 @@
       NFPVSO=IPTR
 
 
-!*       3. INTERPOLATED INPUT FIELDS
-!           -------------------------
-
-      IPTR=IPTR+1
-      MFPFISI=IPTR
-
 !*       4. OUTPUT GEOMETRY
 !           ---------------
 
@@ -251,7 +245,6 @@
      &     MFPRSWO,MFPDSTO,MFPDSWO,MFPGMO,MFPGNXO,MFPGNYO,MFPIVEGO,
      &     MFPRSMINO,MFPARGO,MFPSABO,MFPD2O,MFPLAIO,MFPZ0HO,MFPBSRO,
      &     MFPBAALO
-      WRITE(UNIT=NULOUT,FMT='('' MFPFISI = '',I4)') MFPFISI
       IF (NFPVSO.GT.0) THEN
         WRITE(UNIT=NULOUT,FMT='('' (JF CFPVSO)'')')
         WRITE(UNIT=NULOUT,FMT='(6('' ('',I2,1X,A16,'')''))')

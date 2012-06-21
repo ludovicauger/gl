@@ -11,6 +11,7 @@
      &            NSEC4    ,RSEC3    ,RSEC2
       USE YOMMSC   , ONLY : NINTLEN
       USE YOMMPI   , ONLY : MREALT
+      USE YOMTAG   , ONLY : MTAGLCZ
 
 #ifdef DOC
 
@@ -202,14 +203,14 @@
 
         IDIME=0
         DO JFIE=1,NS3D
-          DO JNM=1,NSEFRE
-            DO JLEV=1,NFLEVG
-              IF(NVA3D(JFIE,JLEV).EQ.1) THEN
+          IF(NVA3D(JFIE).EQ.1) THEN
+            DO JNM=1,NSEFRE
+              DO JLEV=1,NFLEVG
                 IDIME=IDIME+1
                 PVEIG(IDIME)=ZSPA3D(JLEV,JNM,JFIE)
-              ENDIF
+              ENDDO
             ENDDO
-          ENDDO
+          ENDIF
         ENDDO
 
         DO JFIE=1,NS2D
@@ -231,7 +232,8 @@
 !     used, and it has the hard coded dimension of 100 !!!
 
       IF (LLFIRST) THEN
-        CALL COMMNSEC1(NSEC1,100)
+        ITAG=MTAGLCZ
+        CALL COMMINT(NSEC1,100,IOMASTER,ITAG)
         LLFIRST=.FALSE.
       ENDIF
 
@@ -240,21 +242,8 @@
 !*    4.    Message pass PVEIG
 
       IF (NPROC.GT.1) THEN
-        ITAG1=601
-        IF (MYPROC.EQ.IOMASTER) THEN
-
-          DO JROC=2,NPROC
-            CALL MPE_SEND(PVEIG,NVADIM,MREALT,NPRCIDS(JROC),ITAG1,0,0,
-     &                   0,IERR)
-            IF (IERR.LT.0) CALL ABOR1(' RDTLLCZ: ERROR IN MPE_SEND')
-          ENDDO
-        ELSE
-          CALL MPE_RECV(PVEIG,NVADIM,MREALT,NPRCIDS(IOMASTER),ITAG1,0,
-     &     0,0,IMSGLEN,ISENDR,ITAGR,IERR)
-          IF (IERR.LT.0) CALL ABOR1(' RDTLLCZ : ERROR IN MPE_RECV')
-          IF (IMSGLEN.NE.NVADIM) CALL ABOR1(' RDTLLCZ : '//
-     &     ' RECEIVED MESSAGE LENGTH OF WRONG SIZE')
-        ENDIF
+        ITAG1=MTAGLCZ+1
+        CALL COMMREAL(PVEIG,NVADIM,IOMASTER,ITAG1)
       ENDIF
 
 

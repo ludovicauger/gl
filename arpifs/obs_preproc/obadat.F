@@ -29,7 +29,6 @@
 !**   EXTERNALS
 !     ---------
 
-
 !**   MODIFICATIONS
 !     -------------
 
@@ -38,11 +37,10 @@
 !        M. HAMRUD     20/09/95 : NEW CMA- FILE FORMAT
 !        Ph. Caille    10/03/96 : CANARI adaptation to CMA file new format
 !        H. JARVINEN   15/07/96 : INTRODUCE SSM/I DATA
-!        F. VEERSE     13/11/97 : gestion speciale de NUPTRA (a ne pas 
-!                                 rentrer dans un cycle operationnel!)
+!        S. Saarinen   14/11/97 : Support for the new CMA I/O-library
+!        H. Jarvinen   14/01/98 : Support re-running IFS with used CMA
 
 !     ------------------------------------------------------------------
-
 
       USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,NACTIM   ,NMXOBS   ,
      &            NMXTIM   ,NOBSML   ,NOBTOV   ,NOBSCA   ,NOBNTV   ,
@@ -62,32 +60,41 @@
      &            NCD1SC   ,NCD1NSSM ,NCD1AL   ,NCD11DL  ,NCD11DV  ,
      &            NCD11DS  ,NCD1MPF  ,NCD1MSV  ,NCD1MLV  ,NCD1MUV  ,
      &            NCD11DLS ,NCD11DVS ,NCD11DSS ,NCD1PV1  ,NCD1PV8  ,
-     &            NLENCD2  ,NLEND2I  ,NLEND2R  ,NLEND2C  ,NCD2TL
+     &            NLENCD2  ,NLEND2I  ,NLEND2R  ,NLEND2C  ,NCD2TL   ,
+     &            NCD1SOH
       USE YOMANA   , ONLY : NANDAT   ,NANTIM
       USE YOMOBS   , ONLY : LINCREM
       USE YOMOBF   , ONLY : CCPREOBVN
       USE YOMVAR   , ONLY : NUPTRA
       USE YOMLUN   , ONLY : NULOUT   ,NCMAFL   ,NULERR
-      USE YOMCUN   , ONLY : CMAFILES
+      USE YOMCUN   , ONLY : CMAFILES ,NCMA_IO
       USE YOMANCS  , ONLY : NMDI
       USE YOMCMA   , ONLY : NODEPT   ,NRESUPD  ,NUSDUPD  ,NO1DVLV  ,
      &            NO1DVVA  ,NO1DVSLV ,NO1DVLVS ,NO1DVVAS ,NO1DSLVS ,
      &            NOMODLV  ,NOMODUV  ,NOMODSV  ,LMODPRF  ,LMPSYNOP ,
      &            LMPAIREP ,LMPSATOB ,LMPDRIBU ,LMPTEMP  ,LMPPILOT ,
-     &            LMPSATEM ,LMPPAOB  ,LMPSCAT  ,LMPRRAWR ,LECFIO
+     &            LMPSATEM ,LMPPAOB  ,LMPSCAT  ,LMPRRAWR ,LECFIO   ,
+     &            LTOVSOH  ,LTOPASS  ,LTO1DVA  ,LTO1DSL  ,LTO1DUL  ,
+     &            LTOBICO  ,LSSMIOH  ,LSSPASS  ,LSS1DVA  ,LSS1DSL  ,
+     &            LSS1DUL  ,LATOVOH  ,LATPASS  ,LAT1DVA  ,LAT1DSL  ,
+     &            LAT1DUL  ,LATBICO
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+      USE YOMMP    , ONLY : LOCKIO
+      USE YOMSCC   , ONLY : LSRERUN
+      USE YOMOBA   , ONLY : MOBDD1   ,MOBDD2
 
       IMPLICIT LOGICAL(L)
-
 
       REAL ZDDR1(NLEND1R),ZDDR2(NLEND2R)
       INTEGER IDDR1(NLEND1I),IDDR2(NLEND2I)
       CHARACTER (LEN=NLEND1C) :: CLDDR1
       CHARACTER (LEN=NLEND2C) :: CLDDR2
-      CHARACTER*8 CLVN,CLNMEXP2
+      CHARACTER*8 CLVN
       CHARACTER CLREM1*40,CLREM2*40,CLREM3*40,CLREM4*40,CLREM5*40
       CHARACTER CLREM6*40
       INTEGER INFO(6)
+      integer ioldstat, iaddr
+!     integer ioldebug, idummy, mpe_myrank
 
       LECFIO = .TRUE.
 
@@ -98,10 +105,8 @@
       CLREM5 = '*  WARNING    RUN WITHOUT OBSERVATION  *'
       CLREM6 = '*  -------                             *'      
 
-!*
 !     ------------------------------------------------------------------
-
-!        1.       PROCESS OBS. ARRAY DDR'S
+!*       1.       PROCESS OBS. ARRAY DDR'S
 !                 ------------------------
 
       WRITE(NULOUT,FMT='('' ***  OBADAT ***'')')
@@ -109,55 +114,71 @@
 
 !*          1.1   OPEN CMA, READ DDR'S
 
-      IRET = 0
-      CALL CMA_OPEN(NCMAFL(KUNITNO),CMAFILES(KUNITNO),'R',INFO,6,IRET)
-      IF (IRET.NE.0) THEN
-        WRITE(NULERR,'(3A,I8)') ' OBADAT:PROBLEM OPENING CMAFILE ',
-     &   CMAFILES(KUNITNO),' IRET=',IRET 
-        WRITE(NULERR,'(A,6I8)') 'INFO=',INFO
-        LECFIO = .FALSE.
-        IF ( LNOBGON ) THEN
-          GOTO 2000
-        ELSE
-          CALL ABOR1('OBADAT: PROBLEM OPENING CMAFILE ')
+      IF(NCMA_IO /= 1) THEN
+        iaddr = 1
+        CALL READOBA(NCMAFL(KUNITNO),CMAFILES(KUNITNO),1,iaddr)
+        IDDR1(:)=MOBDD1(:,1)
+        IDDR2(:)=MOBDD2(:,1)
+      ELSE
+        CALL oldCMA_OPEN(NCMAFL(KUNITNO),CMAFILES(KUNITNO),
+     &                   'R', INFO,size(INFO),IRET)
+        IF (IRET /= 0) THEN
+          WRITE(NULERR,'(3A,I8)') ' OBADAT:PROBLEM OPENING CMAFILE ',
+     &                            CMAFILES(KUNITNO),' IRET =',IRET
+          WRITE(NULERR,'(A,6I8)') 'INFO=',INFO
+          LECFIO = .FALSE.
+          IF ( LNOBGON ) THEN
+            GOTO 2000
+          ELSE
+            CALL ABOR1('OBADAT: PROBLEM OPENING CMAFILE ')
+          ENDIF
+        ENDIF
+        ILENDDRS = NLENCD1+NLENCD2
+        IF(INFO(2).NE.ILENDDRS) THEN
+          WRITE(NULERR,'(3A,6I8)') ' OBADAT:FUNNY DDR LENGTH ',
+     &                             CMAFILES(KUNITNO),' INFO=',INFO
+          LECFIO = .FALSE.
+          IF ( LNOBGON ) THEN
+            GOTO 2000
+          ELSE
+            CALL ABOR1('OBADAT: FUNNY DDR LENGTH ')
+          ENDIF
+        ENDIF
+
+        CALL RDCMADDR(NCMAFL(KUNITNO),CMAFILES(KUNITNO),
+     &                IDDR1,ZDDR1,CLDDR1,IDDR2,ZDDR2,CLDDR2)
+
+        CALL oldCMA_CLOSE(NCMAFL(KUNITNO),IRET)
+
+        IF(IRET.NE.0) THEN
+          WRITE(NULERR,'(A)') ' OBADAT:PROBLEM CLOSING CMAFILE ',
+     &                        CMAFILES(KUNITNO),' IRET=',IRET 
+          LECFIO = .FALSE.
+          IF ( LNOBGON ) THEN
+            GOTO 2000
+          ELSE
+            CALL ABOR1('OBADAT: PROBLEM CLOSING CMAFILE ')
+          ENDIF
         ENDIF
       ENDIF
-      ILENDDRS = NLENCD1+NLENCD2
-      IF(INFO(2).NE.ILENDDRS) THEN
-        WRITE(NULERR,'(3A,6I8)') ' OBADAT:FUNNY DDR LENGTH ',
-     &   CMAFILES(KUNITNO),' INFO=',INFO
-        LECFIO = .FALSE.
-        IF ( LNOBGON ) THEN
-          GOTO 2000
-        ELSE
-          CALL ABOR1('OBADAT: FUNNY DDR LENGTH ')
-        ENDIF
-      ENDIF
-
-      CALL RDCMADDR(NCMAFL(KUNITNO),CMAFILES(KUNITNO),
-     &              IDDR1,ZDDR1,CLDDR1,IDDR2,ZDDR2,CLDDR2)
-
-!*          1.1.2 GET: PREOB VERSION NO., PREVIOSLY USED NCONF AND NSTEP
-
-      CCPREOBVN = CLDDR1(NCD1PV1:NCD1PV8)
-      WRITE(NULOUT,FMT='('' PREOB VERSION: '',A)') CCPREOBVN
 
 !*          1.1.3 GET INFORMATION ABOUT NUMBER OF UPDATES.
 
       IF(LOBSC1.OR.NCONF.EQ.131) THEN
         IUPTRA = IDDR1(NCD1NUP)
-        IF(NUPTRA.NE.IUPTRA.and.nconf.eq.131) THEN
-          WRITE(NULOUT,FMT='('' NUPTRA FROM NAMELIST = '',I2)') NUPTRA
-          WRITE(NULOUT,FMT='('' NUPTRA FROM CMA      = '',I2)') IUPTRA
-          NUPTRA=IUPTRA
-          WRITE(NULOUT,FMT='('' THEN NUPTRA IS RESET = '',I2)') NUPTRA
+        WRITE(NULOUT,*) 'NUPTRA FROM NAMELIST = ',NUPTRA
+        WRITE(NULOUT,*) 'NUPTRA FROM CMA      = ',IUPTRA
+        LSRERUN = .FALSE.
+        IF(NUPTRA.NE.IUPTRA) THEN
+          WRITE(NULOUT,*) '** WARNING NUPTRA INCONSISTENCY    **'
+          WRITE(NULERR,*) '** WARNING NUPTRA INCONSISTENCY    **'
+          WRITE(NULOUT,*) '** i.e. bad CMA file or job rerun  **'
+          LSRERUN = .TRUE.
+          WRITE(NULOUT,*) 'LSRERUN -> TRUE '
         ENDIF
         IF(LOBSC1) THEN
-!         NUPTRA=NUPTRA+1
-!         WRITE(NULOUT,FMT='('' NUPTRA UPDATED -> NUPTRA : '',I2)')
-!    &     NUPTRA
-          write(nulout,fmt='('' NUPTRA SET FROM NAMELIST : NUPTRA = '',
-     &                       I2)') NUPTRA
+          NUPTRA=NUPTRA+1
+          WRITE(NULOUT,*) 'NUPTRA UPDATED -> NUPTRA = ',NUPTRA
         ENDIF
       ENDIF
 
@@ -175,9 +196,9 @@
       IF ( LCANARI .AND. (NANDAT.NE.NINDAT.OR.NANTIM.NE.IHHMNSS) ) THEN
         WRITE (NULOUT,131) NANDAT,NANTIM,NINDAT,IHHMNSS
  131    FORMAT(//,' Incoherences date ou heure ',//,' date fichier ',
-     &   'd''obs. : ',I8,'     heure fichier d''obs. : ',I6,/,
-     &   ' date modele         : ',I8,'     heure modele     ',
-     &   '    : ',I6,//)
+     &            'd''obs. : ',I8,'     heure fichier d''obs. : ',I6,/,
+     &            ' date modele         : ',I8,'     heure modele     ',
+     &            '    : ',I6,//)
         LECFIO = .FALSE.
         IF ( LNOBGON ) THEN
           GOTO 2000
@@ -190,13 +211,11 @@
 
       NOBFNUM = IDDR1(NCD1NF)
 
-
 !*          1.7   PRESET OBSERVATION RELATED PARAMETERS
-
 
 !*          1.7.1 TOTAL NO. CMA FILES
 
-      DO J0 = 1  , NMXTIM
+      DO J0 = 1 , NMXTIM
         NTSLPT (J0) = 0
         NTSLTOB(J0) = 0
         NTSLLEN(J0) = 0
@@ -213,7 +232,6 @@
         NTSLSCAOFF(J0) = 0
       ENDDO
       
-
 !*          1.9.7 TOTAL NO. OF TIME SLOTS
 
       IF(LECMWF) THEN
@@ -245,7 +263,6 @@
           CALL ABOR1('OBADAT: NUPTRA TOO BIG. CMA RE-USED? ')
         ENDIF
       ENDIF
-
 
 !*          1.10.3  NUMBER OF SATEM LAYERS
 
@@ -297,16 +314,77 @@
 
       NOMODUV = IDDR1(NCD1MUV)
 
-      CALL CMA_CLOSE(NCMAFL(KUNITNO),IRET)
-      IF(IRET.NE.0) THEN
-        WRITE(NULERR,'(A)') ' OBADAT:PROBLEM CLOSING CMAFILE ',
-     &   CMAFILES(KUNITNO),' IRET=',IRET 
-        LECFIO = .FALSE.
-        IF ( LNOBGON ) THEN
-          GOTO 2000
-        ELSE
-          CALL ABOR1('OBADAT: PROBLEM CLOSING CMAFILE ')
+!*          1.10.11 TOVS/SSMI/ATOVS OPTIONAL HEADERS
+!                   (TEMPORARY SOLUTION) 
+
+      WRITE(NULOUT,FMT='('' OBADAT; NCD1SOH,IDDR1(NCD1SOH):'',
+     &                      2(I10,1x))') NCD1SOH,IDDR1(NCD1SOH)
+
+!  switch put by FT cause problem with MF obs files (10/06/98)
+      IF (LECMWF) THEN
+
+        LTOVSOH = BTEST(IDDR1 (NCD1SOH), 0)
+        LTOPASS = BTEST(IDDR1 (NCD1SOH), 1)
+        LTO1DVA = BTEST(IDDR1 (NCD1SOH), 2)
+        LTO1DSL = BTEST(IDDR1 (NCD1SOH), 3)
+        LTO1DUL = BTEST(IDDR1 (NCD1SOH), 4)
+        LTOBICO = BTEST(IDDR1 (NCD1SOH), 5)
+        WRITE(NULOUT,FMT='('' OBADAT; LTOVSOH, LTOPASS, LTO1DVA,'',
+     &        '' LTO1DSL, LTO1DUL, LTOBICO: '',6(L1,1x))')
+     &        LTOVSOH,LTOPASS,LTO1DVA,LTO1DSL,LTO1DUL,LTOBICO
+        IF(.NOT.LTOVSOH.OR.
+     &     .NOT.LTOPASS.OR.
+     &     .NOT.LTO1DVA.OR.
+     &     .NOT.LTO1DSL.OR.
+     &     .NOT.LTO1DUL.OR.
+     &          LTOBICO    )     THEN
+          CALL ABOR1('OBADAT: PROBLEM WITH TOVS OPTIONAL HEADER ')
         ENDIF
+
+        LSSMIOH = BTEST(IDDR1 (NCD1SOH),10)
+        LSSPASS = BTEST(IDDR1 (NCD1SOH),11)
+        LSS1DVA = BTEST(IDDR1 (NCD1SOH),12)
+        LSS1DSL = BTEST(IDDR1 (NCD1SOH),13)
+        LSS1DUL = BTEST(IDDR1 (NCD1SOH),14)
+        WRITE(NULOUT,FMT='('' OBADAT; LSSMIOH,'',
+     &        '' LSSPASS, LSS1DVA, LSS1DSL, LSS1DUL: '',
+     &        5(L1,1x))') LSSMIOH,LSSPASS,LSS1DVA,LSS1DSL,LSS1DUL
+        IF(.NOT.LSSMIOH.OR.
+     &     .NOT.LSSPASS.OR.
+     &     .NOT.LSS1DVA.OR.
+     &     .NOT.LSS1DSL.OR.
+     &     .NOT.LSS1DUL    )     THEN
+          CALL ABOR1('OBADAT: PROBLEM WITH SSMI OPTIONAL HEADER ')
+        ENDIF
+
+        LATOVOH = BTEST(IDDR1 (NCD1SOH),20)
+        LATPASS = BTEST(IDDR1 (NCD1SOH),21)
+        LAT1DVA = BTEST(IDDR1 (NCD1SOH),22)
+        LAT1DSL = BTEST(IDDR1 (NCD1SOH),23)
+        LAT1DUL = BTEST(IDDR1 (NCD1SOH),24)
+        LATBICO = BTEST(IDDR1 (NCD1SOH),25)
+        WRITE(NULOUT,FMT='('' OBADAT; LATOVOH, LATPASS, LAT1DVA,'',
+     &        '' LAT1DSL, LAT1DUL, LATBICO: '',6(L1,1x))')
+     &        LATOVOH,LATPASS,LAT1DVA,LAT1DSL,LAT1DUL,LATBICO
+
+      ELSE
+        LTOVSOH = .FALSE.
+        LTOPASS = .FALSE.
+        LTO1DVA = .FALSE.
+        LTO1DSL = .FALSE.
+        LTO1DUL = .FALSE.
+        LTOBICO = .FALSE.
+        LSSMIOH = .FALSE.
+        LSSPASS = .FALSE.
+        LSS1DVA = .FALSE.
+        LSS1DSL = .FALSE.
+        LSS1DUL = .FALSE.
+        LATOVOH = .FALSE.
+        LATPASS = .FALSE.
+        LAT1DVA = .FALSE.
+        LAT1DSL = .FALSE.
+        LAT1DUL = .FALSE.
+        LATBICO = .FALSE.
       ENDIF
 
 !*          1.8   LOOP OVER ALL FILES
@@ -316,61 +394,59 @@
       IF(LMESSP) THEN
         CALL RD_OBS_BOXES
       ELSE
+        IF(NOBFNUM /= 1 .AND. NCMA_IO /= 1) THEN
+          CALL ABOR1('OBADAT: INCONSISTENT NOBFNUM AND NCMA_IO')
+        ENDIF
         NTSLOTNO=1
-        DO JTAKE  =  1  , NOBFNUM
+        DO JTAKE = 1 , NOBFNUM
           IUNITNO = KUNITNO + JTAKE -1
           WRITE(NULOUT,FMT='('' OBS. FILE NAME :'',A)')CMAFILES(IUNITNO)
 
-
 !*          2.1   OPEN CMA, READ DDR'S
 
-          CALL CMA_OPEN(NCMAFL(IUNITNO),CMAFILES(IUNITNO),
-     &     'R',INFO,6,IRET)
-          IF(IRET.NE.0) THEN
-            WRITE(NULERR,'(2A,I8)') ' OBADAT:PROBLEM OPENING CMAFILE ',
-     &       CMAFILES(IUNITNO),' IRET=',IRET 
-            WRITE(NULERR,'(A,6I8)') 'INFO=',INFO
-            LECFIO = .FALSE.
-            IF ( LNOBGON ) THEN
-              GOTO 2000
-            ELSE
-              CALL ABOR1('OBADAT: PROBLEM CLOSING CMAFILE ')
+          IF(NCMA_IO == 1) THEN
+            IRET = 0
+            CALL oldCMA_OPEN(NCMAFL(IUNITNO),CMAFILES(IUNITNO),
+     &                      'R',INFO,SIZE(INFO),IRET)
+            IF(IRET /= 0) THEN
+              WRITE(NULERR,'(3A,I8)')
+     &              ' OBADAT:PROBLEM OPENING CMAFILE ',
+     &              CMAFILES(IUNITNO),' IRET=',IRET
+              WRITE(NULERR,'(A,6I8)') 'INFO=',INFO
+              LECFIO = .FALSE.
+              IF ( LNOBGON ) THEN
+                GOTO 2000
+              ELSE
+                CALL ABOR1('OBADAT: PROBLEM CLOSING CMAFILE ')
+              ENDIF
             ENDIF
-          ENDIF
 
-          ILENDDRS = NLENCD1+NLENCD2
-          IF(INFO(2).NE.ILENDDRS) THEN
-            WRITE(NULERR,'(2A,6I8)') ' OBADAT:FUNNY DDR LENGTH ',
-     &       CMAFILES(IUNITNO),' INFO=',INFO
-            LECFIO = .FALSE.
-            IF ( LNOBGON ) THEN
-              GOTO 2000
-            ELSE
-              CALL ABOR1('OBADAT: FUNNY DDR LENGTH ')
+            ILENDDRS = NLENCD1+NLENCD2
+            IF(INFO(2).NE.ILENDDRS) THEN
+              WRITE(NULERR,'(2A,6I8)') ' OBADAT:FUNNY DDR LENGTH ',
+     &                                 CMAFILES(IUNITNO),' INFO=',INFO
+              LECFIO = .FALSE.
+              IF ( LNOBGON ) THEN
+                GOTO 2000
+              ELSE
+                CALL ABOR1('OBADAT: FUNNY DDR LENGTH ')
+              ENDIF
             ENDIF
-          ENDIF
           
-          CALL RDCMADDR(NCMAFL(IUNITNO),CMAFILES(IUNITNO),
-     &     IDDR1,ZDDR1,CLDDR1,IDDR2,ZDDR2,CLDDR2)
+            CALL RDCMADDR(NCMAFL(IUNITNO),CMAFILES(IUNITNO),
+     &                    IDDR1,ZDDR1,CLDDR1,IDDR2,ZDDR2,CLDDR2)
 
+            CALL oldCMA_CLOSE(NCMAFL(IUNITNO),IRET)
 
-!*          1.9.1 PREOB VERSION NO.
-
-          CLVN = CLDDR1(NCD1PV1:NCD1PV8)
-          IF(CCPREOBVN.NE.CLVN)       THEN
-            WRITE(NULERR,FMT='(''*** ERROR IN OBADAT (POSSIBLE MIX-UP'',
-     &       '' OF FILES'')')
-            WRITE(NULERR,FMT='('' ON THE FIRST FILE'',
-     &       '' PREOB VERSION NO.:'',A)')
-     &       CCPREOBVN
-            WRITE(NULERR,FMT='('' ON THE'',A,''FILE'',
-     &       '' PREOB VERSION NO.:'',A)')
-     &       CMAFILES(IUNITNO),CLVN
-            LECFIO = .FALSE.
-            IF ( LNOBGON ) THEN
-              GOTO 2000
-            ELSE
-              CALL ABOR1('OBADAT: POSSIBLE MIX-UP OF FILE ')
+            IF(IRET.NE.0) THEN
+              WRITE(NULERR,'(A)') ' OBADAT:PROBLEM CLOSING CMAFILE ',
+     &                            CMAFILES(KUNITNO),' IRET=',IRET 
+              LECFIO = .FALSE.
+              IF ( LNOBGON ) THEN
+                GOTO 2000
+              ELSE
+                CALL ABOR1('OBADAT: PROBLEM CLOSING CMAFILE ')
+              ENDIF
             ENDIF
           ENDIF
 
@@ -413,20 +489,20 @@
 
           IF (IDDR1(NCD1NSSM).GE.NMDI) IDDR1(NCD1NSSM)=0
           NTSLSCA(JTAKE) = IDDR1(NCD1SC)
-          NTSLTOV(JTAKE) = IDDR1(NCD1NT)  + IDDR1(NCD1NSM) 
-     &                   + IDDR1(NCD1NSSM)
-          NTSLNTV(JTAKE) = IDDR1(NCD1NSY) + IDDR1(NCD1NAI)+
-     &     IDDR1(NCD1NSA) + IDDR1(NCD1NDB)+
-     &     IDDR1(NCD1NTE) + IDDR1(NCD1NPI)+
-     &     IDDR1(NCD1NPA)
+          NTSLTOV(JTAKE) = IDDR1(NCD1NT)  + IDDR1(NCD1NSM) +
+     &                     IDDR1(NCD1NSSM)
+          NTSLNTV(JTAKE) = IDDR1(NCD1NSY) + IDDR1(NCD1NAI) +
+     &                     IDDR1(NCD1NSA) + IDDR1(NCD1NDB) +
+     &                     IDDR1(NCD1NTE) + IDDR1(NCD1NPI) +
+     &                     IDDR1(NCD1NPA)
           NOBNTV = MAX(NOBNTV,NTSLNTV(JTAKE))
           NOBSCA = MAX(NOBSCA,NTSLSCA(JTAKE))
           NOBTOV = MAX(NOBTOV,NTSLTOV(JTAKE))
           ITOTOBS = NTSLNTV(JTAKE) + NTSLSCA(JTAKE) + NTSLTOV(JTAKE)
           IF(ITOTOBS.NE.NTSLTOB(JTAKE)) THEN
             WRITE(NULERR,'(A,I8,2A,I8)') 
-     &       ' TOTAL NUMB. OF OBS. ',NTSLTOB(JTAKE),' NOT EQUAL ',
-     &       ' TO SUM OF SUBSETS ', ITOTOBS
+     &            ' TOTAL NUMB. OF OBS. ',NTSLTOB(JTAKE),' NOT EQUAL ',
+     &            ' TO SUM OF SUBSETS ', ITOTOBS
             LECFIO = .FALSE.
             IF ( LNOBGON ) THEN
               GOTO 2000
@@ -434,72 +510,64 @@
               CALL ABOR1(
      &        'OBADAT: TOTAL NUMB. OF OBS. NOT EQUAL TO SUM OF SUBSETS')
             ENDIF
-          ENDIF          
-          CALL CMA_CLOSE(NCMAFL(IUNITNO),IRET)
-          IF(IRET.NE.0) THEN
-            WRITE(NULERR,'(A)') ' OBADAT:PROBLEM CLOSING CMAFILE ',
-     &       CMAFILES(KUNITNO),' IRET=',IRET 
-            LECFIO = .FALSE.
-            IF ( LNOBGON ) THEN
-              GOTO 2000
-            ELSE
-              CALL ABOR1('OBADAT: PROBLEM CLOSING CMAFILE ')
-            ENDIF
-          ENDIF
+          ENDIF       
+
 !*          1.11  CLOSE THE LOOP
 
         ENDDO
       ENDIF
 
-!-----------------------------------------------------------------------
-
-!           2.  INITIALISATIONS AND PRINTS IF UNSUCCESSFUL READING
-!               OF CMA FILES IN OPERATIONAL MODE ( LNOBGON = .T. )
+!     ------------------------------------------------------------------
+!*          2.  INITIALISATIONS AND PRINTS IF UNSUCCESSFUL READING
+!*              OF CMA FILES IN OPERATIONAL MODE ( LNOBGON = .T. )
+!               --------------------------------------------------
 
  2000 CONTINUE
 
-      IF ( .NOT. LECFIO .OR. NOBTOT.EQ.0 ) THEN
-        WRITE(NULERR,*) CLREM1
-        WRITE(NULERR,*) CLREM2
-        WRITE(NULERR,*) CLREM3
-        WRITE(NULERR,*) CLREM4
-        WRITE(NULERR,*) CLREM2
-        WRITE(NULERR,*) CLREM1
+      IF(LNOBGON) THEN
+        IF ( .NOT. LECFIO .OR. NOBTOT.EQ.0 ) THEN
+          WRITE(NULERR,*) CLREM1
+          WRITE(NULERR,*) CLREM2
+          WRITE(NULERR,*) CLREM3
+          WRITE(NULERR,*) CLREM4
+          WRITE(NULERR,*) CLREM2
+          WRITE(NULERR,*) CLREM1
 
-        WRITE(NULERR,*) CLREM1
-        WRITE(NULERR,*) CLREM2
-        WRITE(NULERR,*) CLREM5
-        WRITE(NULERR,*) CLREM6
-        WRITE(NULERR,*) CLREM2
-        WRITE(NULERR,*) CLREM1
+          WRITE(NULERR,*) CLREM1
+          WRITE(NULERR,*) CLREM2
+          WRITE(NULERR,*) CLREM5
+          WRITE(NULERR,*) CLREM6
+          WRITE(NULERR,*) CLREM2
+          WRITE(NULERR,*) CLREM1
 
-        NMXOBS = 1
-        NOBTOT = 1
-        NACTIM = 1
-        NOBSLN = 1
-        NOBSML = 1
+          NMXOBS = 1
+          NOBTOT = 1
+          NACTIM = 1
+          NOBSLN = 1
+          NOBSML = 1
+        ENDIF
       ENDIF
 
-!-----------------------------------------------------------------------
-
-!           3.  OTHERS PRINTS
+!     ------------------------------------------------------------------
+!*          3.  OTHERS PRINTS
+!               -------------
 
       WRITE(NULOUT,'('' LINCREM= '',L5,'' NUSDUPD= '',I4,
-     & '' NRESUPD= '',I4,'' NODEPT= '', I4,'' NUPTRA= '',I4)')
-     & LINCREM,NUSDUPD,NRESUPD,NODEPT,NUPTRA
+     &      '' NRESUPD= '',I4,'' NODEPT= '', I4,'' NUPTRA= '',I4)')
+     &      LINCREM,NUSDUPD,NRESUPD,NODEPT,NUPTRA
 
       WRITE(NULOUT,'('' NDZLAY= '',I4,'' NO1DVLV= '',I4,
-     & '' NO1DVVA= '',I4,'' NO1DVSLV= '', I4)')
-     & NDZLAY,NO1DVLV,NO1DVVA,NO1DVSLV
+     &      '' NO1DVVA= '',I4,'' NO1DVSLV= '', I4)')
+     &      NDZLAY,NO1DVLV,NO1DVVA,NO1DVSLV
 
       WRITE(NULOUT,'('' NO1DVLVS= '',I4,'' NO1DVVAS= '',I4,
-     & '' NO1DSLVS= '',I4)')
-     & NO1DVLVS,NO1DVVAS,NO1DSLVS
+     &      '' NO1DSLVS= '',I4)')
+     &      NO1DVLVS,NO1DVVAS,NO1DSLVS
 
       WRITE(NULOUT,'('' NOMODSV= '',I4,'' NOMODLV= '',I4,
-     & '' NOMODUV= '',I4)')
-     & NOMODSV,NOMODLV,NOMODUV
+     &      '' NOMODUV= '',I4)')
+     &      NOMODSV,NOMODLV,NOMODUV
        
-
+!     ------------------------------------------------------------------
       RETURN
       END SUBROUTINE OBADAT

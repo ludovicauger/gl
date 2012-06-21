@@ -5,9 +5,9 @@
      &          ,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG,LDVENIN,LDPLANE
      &          ,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP
      &          ,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD
-     &          ,LDADVL,LDADVI,LDADVA,LDGPO3
+     &          ,LDADVL,LDADVI,LDADVA,LD2TLFF1,LDGPO3
      &          ,KANTW,KANTT,KANTV,KANT0
-     &          ,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9
+     &          ,PURL,PVRL,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9
      &          ,PLL9,PIL9,PAL9,PO3L9,PSVL9,PCL9,PX,PX0
      &          ,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9
      &          ,PUZ9,PVZ9,PTZ9,PQZ9
@@ -106,6 +106,9 @@
 !          LDADVL  - Advect cloud liquid water.
 !          LDADVI  - Advect cloud ice.
 !          LDADVA  - Advect cloud fraction.
+!          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
+!                    the origin point when there is t-dt (or t in SL2TL)
+!                    physics / Other cases.
 !          LDGPO3  - Grid-point prognostic ozone (EC).
 !          KANTW   - 1/0: interpolation/no interpolation required at the
 !                    anterior point for momentum equation.
@@ -114,6 +117,10 @@
 !          KANTV   - 1/0: interpolation/no interpolation required at the
 !                    anterior point for continuity equation.
 !          KANT0   - 1/0: anterior/origin point.
+!          PURL    - U-component of the wind to be interpolated at the
+!                    origin point (if LD2TLFF1=.T. only).
+!          PVRL    - V-component of the wind to be interpolated at the
+!                    origin point (if LD2TLFF1=.T. only).
 !          PUL9    - Quantity to interpolate at the origin point in the
 !                    U-component of the wind equation.
 !          PVL9    - Quantity to interpolate at the origin point in the
@@ -297,9 +304,11 @@
 !          PZUZ9   - Interpolated quantity at the origin point for the
 !                    U-component of the wind equation,
 !                    containing the vertical derivative.
+!                    [Also used if L2TLFF=.T. to store U interpolated at O]
 !          PZVZ9   - Interpolated quantity at the origin point for the
 !                    V-component of the wind equation,
 !                    containing the vertical derivative.
+!                    [Also used if L2TLFF=.T. to store V interpolated at O]
 !          PZTZ9   - Interpolated quantity at the origin point for the
 !                    temperature equation,
 !                    containing the vertical derivative.
@@ -332,7 +341,7 @@
 !     Externals.
 !     ----------
 !        Calls LARCIN.
-!        Is called by LAPINE (3D model) or LADINE (2D shallow water model).
+!        Is called by LAPINE (3D model) 
 
 !     Reference.
 !     ----------
@@ -381,6 +390,9 @@
 !                 Not yet coded for plane geometry.
 !                 Not yet coded for CUD-5 scheme.
 !               - Less severe vertical bounding for O/A.
+!        Modified 98-01-19 by C. Temperton:
+!                 2D (SWE) options removed and transferred to LAINOR2
+!        K. YESSAD 98-05-06: new quantities PURL and PVRL if LD2TLFF1=.T..
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -388,6 +400,8 @@
 !     INPUT:
       INTEGER KSTABUF(KGLN:KGLX)
       INTEGER KBUFP(KGLN:KGLX)
+      REAL PURL (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL PVRL (KASLB1,KFLDN:KFLDX,KBUF)
       REAL PUL9 (KASLB1,KFLDN:KFLDX,KBUF)
       REAL PVL9 (KASLB1,KFLDN:KFLDX,KBUF)
       REAL PUL0 (KASLB1,KFLDN:KFLDX,KBUF)
@@ -499,99 +513,56 @@
       IXLAG(5)=KSVDLAG
       IXLAG(6)=KSPDLAG
 
-      IF(KCONF/100.NE.2) THEN
+      IWISA(2)=3
 
-        IWISA(2)=3
+      ZVETAON=(1.-PVETAON)*PVETAH(0)+PVETAON*PVETAF(1)
+      ZVETAOX=(1.-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
 
-        ZVETAON=(1.-PVETAON)*PVETAH(0)+PVETAON*PVETAF(1)
-        ZVETAOX=(1.-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
+      IF(LDPLANE) THEN
 
-        IF(LDPLANE) THEN
+        DO JLEV=1,KFLEV
+          DO JROF=KSTART,KPROF
 
-          DO JLEV=1,KFLEV
-            DO JROF=KSTART,KPROF
+!             computations on horizontal plans.
 
-!               computations on horizontal plans.
+            PSINCO(JROF,JLEV)=2.*PSINCO(JROF,JLEV)-PINDY(JROF)
+            PCOSCO(JROF,JLEV)=2.*PCOSCO(JROF,JLEV)-PINDX(JROF)
 
-              PSINCO(JROF,JLEV)=2.*PSINCO(JROF,JLEV)-PINDY(JROF)
-              PCOSCO(JROF,JLEV)=2.*PCOSCO(JROF,JLEV)-PINDX(JROF)
+!             computations on a vertical.
 
-!               computations on a vertical.
-
-              PLEV(JROF,JLEV)=2.*PLEV(JROF,JLEV)-PVETAF(JLEV)
-              PLEV(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,
+            PLEV(JROF,JLEV)=2.*PLEV(JROF,JLEV)-PVETAF(JLEV)
+            PLEV(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,
      &         PLEV(JROF,JLEV)))
 
-            ENDDO
           ENDDO
-
-        ELSE
-
-          DO JLEV=1,KFLEV
-            DO JROF=KSTART,KPROF
-
-!               computations on horizontal plans.
-
-              PSINLA(JROF,JLEV)=2.*PCOPHI(JROF,JLEV)*PSINLA(JROF,JLEV)
-     &         -PGEMU (JROF)
-              PSINCO(JROF,JLEV)=2.*PCOPHI(JROF,JLEV)*PSINCO(JROF,JLEV)
-              PCOSCO(JROF,JLEV)=2.*PCOPHI(JROF,JLEV)*PCOSCO(JROF,JLEV)
-     &         -PGSQM2(JROF)
-
-!               computations on a vertical.
-
-              PLEV(JROF,JLEV)=2.*PLEV(JROF,JLEV)-PVETAF(JLEV)
-              PLEV(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,
-     &         PLEV(JROF,JLEV)))
-
-!               Computation of the angle <0,G> before calling LARCIN:
-
-              PCOPHI(JROF,JLEV)
-     &         =2.*PCOPHI(JROF,JLEV)*PCOPHI(JROF,JLEV)-1.
-
-            ENDDO
-          ENDDO
-
-        ENDIF
+        ENDDO
 
       ELSE
 
-        IWISA(2)=2
+        DO JLEV=1,KFLEV
+          DO JROF=KSTART,KPROF
 
-        IF(LDPLANE) THEN
+!             computations on horizontal plans.
 
-          DO JLEV=1,KFLEV
-            DO JROF=KSTART,KPROF
-
-!               computations on horizontal plans.
-
-              PSINCO(JROF,JLEV)=2.*PSINCO(JROF,JLEV)-PINDY(JROF)
-              PCOSCO(JROF,JLEV)=2.*PCOSCO(JROF,JLEV)-PINDX(JROF)
-            ENDDO
-          ENDDO
-
-        ELSE
-
-          DO JLEV=1,KFLEV
-            DO JROF=KSTART,KPROF
-
-!               computations on horizontal plans.
-
-              PSINLA(JROF,JLEV)=2.*PCOPHI(JROF,JLEV)*PSINLA(JROF,JLEV)
+            PSINLA(JROF,JLEV)=2.*PCOPHI(JROF,JLEV)*PSINLA(JROF,JLEV)
      &         -PGEMU (JROF)
-              PSINCO(JROF,JLEV)=2.*PCOPHI(JROF,JLEV)*PSINCO(JROF,JLEV)
-              PCOSCO(JROF,JLEV)=2.*PCOPHI(JROF,JLEV)*PCOSCO(JROF,JLEV)
+            PSINCO(JROF,JLEV)=2.*PCOPHI(JROF,JLEV)*PSINCO(JROF,JLEV)
+            PCOSCO(JROF,JLEV)=2.*PCOPHI(JROF,JLEV)*PCOSCO(JROF,JLEV)
      &         -PGSQM2(JROF)
 
-!               Computation of the angle <0,G> before calling LARCIN:
+!             computations on a vertical.
 
-              PCOPHI(JROF,JLEV)
+            PLEV(JROF,JLEV)=2.*PLEV(JROF,JLEV)-PVETAF(JLEV)
+            PLEV(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,
+     &         PLEV(JROF,JLEV)))
+
+!             Computation of the angle <0,G> before calling LARCIN:
+
+            PCOPHI(JROF,JLEV)
      &         =2.*PCOPHI(JROF,JLEV)*PCOPHI(JROF,JLEV)-1.
 
-            ENDDO
           ENDDO
-
-        ENDIF
+        ENDDO
 
       ENDIF
 
@@ -602,7 +573,7 @@
 
       IROT=1
 
-!  Warning: ZURL0,ZVRL0,ZWRL0,ZUF0,ZVF0,ZWF0 are not
+!  Warning: ZWRL0,ZUF0,ZVF0,ZWF0 are not
 !              used in this call to LARCIN.
 
       CALL LARCIN(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX
@@ -612,14 +583,14 @@
      &           ,KANTW,KANTT,KANTV
      &           ,LDPLANE,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP
      &           ,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD
-     &           ,LDQMHPD,LDADVL,LDADVI,LDADVA,LDGPO3
+     &           ,LDQMHPD,LDADVL,LDADVI,LDADVA,LD2TLFF1,LDGPO3
      &           ,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2
      &           ,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM
      &           ,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO
      &           ,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,KDLX
      &           ,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX
      &           ,KINDLAT,PDLLAT,KRLATX
-     &           ,ZURL0,ZVRL0,ZWRL0,PX,PX0
+     &           ,PURL,PVRL,ZWRL0,PX,PX0
      &           ,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9
      &           ,PLL9,PIL9,PAL9,PO3L9,PSVL9,PCL9
      &           ,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9

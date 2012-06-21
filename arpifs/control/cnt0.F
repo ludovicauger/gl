@@ -2,13 +2,15 @@
 
 
       USE YOMCT0B  , ONLY : LECMWF
-      USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,NPROC    ,
-     &            LCRAYPVP ,LFDBOP   ,LELAM    ,LMESSP   ,LOUTPUT  ,
-     &            LCOMTIM  ,LREFOUT
+      USE YOMCT0   , ONLY : NCONF    ,NPROC    ,LCRAYPVP ,LELAM    ,
+     &            LFPART2  ,LOPDIS   ,LMESSP   ,LOUTPUT  ,LCOMTIM
       USE YOMCT3   , ONLY : NSTEP
       USE YOMLUN   , ONLY : NULOUT
       USE YOMOP    , ONLY : NFDBREF
-      USE YOMMP    , ONLY : MYPROC
+      USE YOMMP    , ONLY : NOUTTYPE
+      USE YOMIO    , ONLY : LPPTSF
+      USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+      USE YOMLCZ   , ONLY : LJACDAV
 
 #ifdef DOC
 
@@ -55,10 +57,20 @@
 !        D. Giard : 94-07-26 closing matrix files
 !        MPP Group: 95-10-01 Support for Distributed Memory version
 !        M. Deque : 97-06-01 New config 903
+!        D.Dent   : 97-10-01 add final timing reports
 !     ------------------------------------------------------------------
 #endif
 
       IMPLICIT LOGICAL(L)
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
+      INTEGER GETHWM
+
+      CHARACTER*9 CDCONF
+
 !     ------------------------------------------------------------------
 
 !*       1.    Initialize level 0 commons.
@@ -89,8 +101,16 @@
 
 
       ELSEIF(ICONFI.EQ.1)THEN
-        WRITE(UNIT=NULOUT,FMT='('' VARIATIONAL JOB'',2I6)')ICONFI,NCONF
-        CALL CVA1
+        IF (LJACDAV) THEN
+          WRITE(UNIT=NULOUT,
+     &          FMT='('' HESSIAN SINGULAR VECTOR JOB '',2I6)')
+     &      ICONFI,NCONF
+          CALL CUN3
+        ELSE
+          WRITE(UNIT=NULOUT,FMT='('' VARIATIONAL JOB'',2I6)')
+     &      ICONFI,NCONF
+          CALL CVA1
+        ENDIF
 
 !*       2.2   2D integration job.
 
@@ -174,25 +194,25 @@
 !              --------
 
 
-!*       3.2   SDS USAGE STATISTICS
-
-      IF(LCRAYPVP.AND.LECMWF) THEN
-        CALL SDSSTATS
-      ENDIF
 
 !*       3.3   CLOSING NMI MIO FILES
 
       CALL NMICLOSE
 
-!*       3.4   CLOSE FDB
+!*       3.4   CLOSE FDB AND OTHER POST PROCESSING FILES
 
-      IF(LFDBOP) THEN
+      IF(NOUTTYPE.EQ.2) THEN
         ISTAT=ICLOSEFDB(NFDBREF)
       ENDIF
+      CALL PPFLUSH
+      CALL PPCLOSE
+      CALL PPSTAT
 
 !*       3.5   CLOSING MATRIX FILES
 
-      CALL MATCLOSE(2)
+      IF (.NOT.LECMWF) THEN
+        CALL MATCLOSE(2)
+      ENDIF
 
 !*       3.6   COMPUTE AND COMMUNICATION TIME DIAGNOSTICS
 
@@ -200,26 +220,42 @@
         CALL COMTIM
       ENDIF
 
-!*       3.7   COMPARING WITH REFERENCE RUN
-
-      IF(MYPROC.EQ.1.AND.LREFOUT) THEN
-        CALL ERRCALC
+      CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
+      ZCT=ZCT-RSTART
+      ZVT=ZVT-RVSTART
+      ZWT=ZWT-RTIMEF
+      CDCONF='000000000'
+      IF(LCRAYPVP) THEN
+        WRITE(NULOUT,'('' NSTEP ='',I6,'' CNT0   '',A9,4F8.3)')
+     &   NSTEP,CDCONF,ZVT,ZCT,ZWT,ZCT/ZWT
+      ELSE
+        WRITE(NULOUT,'('' NSTEP ='',I6,'' CNT0   '',A9,4F8.3,I12)')
+     &   NSTEP,CDCONF,ZVT,ZCT,ZWT,ZCT/ZWT,GETHWM()
       ENDIF
 
-      LLEND=.NOT.LFPART2.AND.NSTEP.GE.NSTOP
-      IF( LLEND ) THEN
-        WRITE(NULOUT,*) ' *** END CNT0 *** '
+      IF (LOPDIS) THEN
+        RSTART=RSTART+ZCT
+        RVSTART=RVSTART+ZVT
+        RTIMEF=RTIMEF+ZWT
+        CALL OPDIS(CDCONF,'CNT0    ',ZCT,ZVT,ZWT,RSTART,
+     &   RVSTART,RTIMEF)
+      ENDIF
+
+      WRITE(NULOUT,*) ' *** END CNT0 *** '
+
+      LLEND=.NOT.LFPART2
+      IF(LLEND) THEN
         IF (NPROC.GT.1) THEN
           IF(LOUTPUT) THEN
             CLOSE(NULOUT)
           ENDIF
           CALL MPE_BARRIER(IERR)
         ENDIF
-        
         IF (LMESSP) THEN
           CALL MPE_END(IERR)
         ENDIF
       ENDIF
+
 
 !      -----------------------------------------------------------
 

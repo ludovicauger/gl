@@ -41,25 +41,28 @@
 !     Modifications.
 !     --------------
 !        Original : 91-09-19
-!     E.ANdersson   96-08-01 : Pre-calculated SQRT(SCALP)
+!        E.ANdersson : 96-08-01 - Pre-calculated SQRT(SCALP)
+!        M.Hamrud    : 98-01-10 - Minimisation parallelized
 !     ------------------------------------------------------------------
 
-      USE YOMCVA   , ONLY : SCALP    ,SCALPSQRT
+      USE YOMCVA   , ONLY : SCALPSQRT_DV
+      USE YOM_DISTRIBUTED_VECTORS
 
       IMPLICIT LOGICAL(L)
 
-      REAL PU(KDPROB),PV(KDPROB)
+      TYPE (DISTRIBUTED_VECTOR) PU,PV
 
 !     --------------------------------------------------
 
 !*    1.  CHANGE BASIS (WITH SPECIAL TREATMENT FOR SCALP=0.)
 !     ------------------------------------------------------
 
-      DO J=1,KDPROB
-        IF(SCALP(J).EQ.0.) THEN
-          PV(J)=0.
+!OCL NOALIAS
+      DO J=PV%LOCAL_START,PV%LOCAL_END
+        IF(SCALPSQRT_DV%LOCAL(J).EQ.0.) THEN
+          PV%LOCAL(J)=0.
         ELSE
-          PV(J)=PU(J)/SCALPSQRT(J)
+          PV%LOCAL(J)=PU%LOCAL(J)/SCALPSQRT_DV%LOCAL(J)
         ENDIF
       ENDDO
 

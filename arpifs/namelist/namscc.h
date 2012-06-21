@@ -1,19 +1,29 @@
-C*    NAMELIST NAMSCC  - OBSERVATION SCREENING CONTROL PARAMETERS
-C
-C        HEIKKI JARVINEN     ECMWF     15/03/1996
-C
+!*    NAMELIST NAMSCC  - OBSERVATION SCREENING CONTROL PARAMETERS
+!
+!        HEIKKI JARVINEN     ECMWF     15/03/1996
+!
 #ifdef DOC
-C
-C     NAME                        MEANING
-C     ----                        -------
-C
-C     LSCDPR    SCREENING DIAGNOSTIC PRINTOUT (DEFAULT = .FALSE.)
-C               - CONTROLS THE AMOUNT OF PRINTOUT IN SCREENING RUN
-C     LSCRE4D     L    OBSERVATION SCREENING IN 4D-MODE (DEFAULT .F. = 3D-MODE)
-C
+!
+!     NAME                        MEANING
+!     ----                        -------
+!
+!     LSCDPR    SCREENING DIAGNOSTIC PRINTOUT (DEFAULT = .FALSE.)
+!               - CONTROLS THE AMOUNT OF PRINTOUT IN SCREENING RUN
+!     LSCRE4D     L    OBSERVATION SCREENING IN 4D-MODE (DEFAULT .F. = 3D-MODE)
+!     LSIGL       L    USE SIGNIFICANT LEVEL DATA (R/S+PILOT), U,V,T,Q - NOT Z!
+
+!     RMIND_TOV  - Minimum distance (degrees) between TOVS obs
+!     RFIND_TOV  - Average distance (degrees) between TOVS obs
+!     RMIND_SSMI - Minimum distance (degrees) between SSMI obs
+!     RFIND_SSMI - Average distance (degrees) between SSMI obs
+!     RMIND_SATOB - Minimum distance (degrees) between SATOB obs
+!     RFIND_SATOB - Average distance (degrees) between SATOB obs
+!
 #endif
       NAMELIST/NAMSCC/
-     1 LSCDPR   ,LSCRE4D
-C
-C     ------------------------------------------------------------------
-C
+     & LSCDPR ,LSCRE4D, LSIGL,
+     & RMIND_TOV, RFIND_TOV, RMIND_SSMI, RFIND_SSMI,
+     & RMIND_SATOB, RFIND_SATOB
+!
+!     ------------------------------------------------------------------
+!

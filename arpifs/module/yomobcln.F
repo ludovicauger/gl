@@ -1,6 +1,7 @@
       MODULE YOMOBCLN
 
       IMPLICIT NONE
+      SAVE
 
 !*
 

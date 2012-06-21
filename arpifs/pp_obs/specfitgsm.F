@@ -133,9 +133,10 @@
       REAL,ALLOCATABLE     :: ZOROI(:), ZST(:,:), ZSKT(:), ZLSM(:)
       REAL,ALLOCATABLE     :: ZAL(:), ZVEG(:), ZSR(:), ZLSRH(:)
       REAL,ALLOCATABLE     :: ZSDOR(:), ZANOR(:), ZISOR(:), ZSLOR(:)
-      REAL,ALLOCATABLE     :: ZVSO(:), ZASQ(:), ZSW(:,:), ZSNOW(:)
+      REAL,ALLOCATABLE     :: ZASQ(:), ZSW(:,:), ZSNOW(:)
       REAL,ALLOCATABLE     :: ZSHQ(:,:), ZSHQI(:,:), ZSHQL(:,:)
       REAL,ALLOCATABLE     :: ZSHQA(:,:), ZREEL(:)
+!      REAL,ALLOCATABLE     :: ZVSO(:)
       INTEGER,ALLOCATABLE  :: IGRIBIO(:,:)
 
       REAL,ALLOCATABLE     :: ZP(:,:), ZPRESH(:,:), ZQS(:), ZPRESF(:,:)
@@ -874,8 +875,16 @@
             DO J=1,ILENGG
               ZOROI(J)=ZREAL(J)                
             ENDDO
-            CALL REESPESM(1,1,ZSPORI,ZREAL)   
+            CALL REESPESM(1,1,ZSPORI,ZREAL)
+            ZFISI(:)=0.0
             CALL SPEREESM(1,1,ZSPORI,ZFISI,.FALSE.)
+            IF( .NOT.LMESSP )THEN
+              DO JGL=1,NDGL
+                ZFISI(0+NSTAGP(JGL)) = ZFISI(NLOEN(JGL)+NSTAGP(JGL))
+                ZFISI(NLOEN(JGL)+1+NSTAGP(JGL)) = ZFISI(1+NSTAGP(JGL))
+                ZFISI(NLOEN(JGL)+2+NSTAGP(JGL)) = ZFISI(2+NSTAGP(JGL))
+              ENDDO
+            ENDIF
             LLORO=.TRUE.
           ELSEIF( IPARAM.EQ.NGRBSTL1 )THEN
             DO J=1,ILENGG
@@ -974,10 +983,10 @@
             DO J=1,ILENGG            
               ZSLOR(J)=ZREAL(J)
             ENDDO
-          ELSEIF( IPARAM.EQ.NGRBVSO )THEN
-            DO J=1,ILENGG            
-              ZVSO(J)=ZREAL(J) 
-            ENDDO             
+!          ELSEIF( IPARAM.EQ.NGRBVSO )THEN
+!            DO J=1,ILENGG            
+!              ZVSO(J)=ZREAL(J) 
+!            ENDDO             
           ELSE
             WRITE(NULERR,'("SPECFITGSM: INVALID GRIB CODE")')
             CALL ABOR1(' SPECFITGSM: INVALID GRIB CODE ')
@@ -1032,13 +1041,13 @@
       IGRIBIO(5,IFLD)=1
 
       LLEXIST=.FALSE.
-      LDSPOR=.FALSE.
+      LLSPOR=.FALSE.
       INQUIRE(FILE='sporog',EXIST=LLEXIST)
       IF( LLEXIST ) THEN      
-        LDSPOR=.TRUE.
+        LLSPOR=.TRUE.
       ENDIF
 
-      IF( LDSPOR ) THEN
+      IF( LLSPOR ) THEN
       
         IF( MYPROC.EQ.1 ) THEN
 
@@ -1236,7 +1245,7 @@
 
 ! first compute orog. differences
       
-      IF( .NOT. LDSPOR ) THEN
+      IF( .NOT. LLSPOR ) THEN
         ZFISO(:)=ZFISI(:)
       ENDIF
 
@@ -1502,10 +1511,10 @@
             DO J=1,ILENGG
               ZREEL(J)=ZSLOR(J)
             ENDDO
-          ELSEIF( IGRIBCD.EQ.NGRBVSO )THEN
-            DO J=1,ILENGG
-              ZREEL(J)=ZVSO(J)
-            ENDDO
+!          ELSEIF( IGRIBCD.EQ.NGRBVSO )THEN
+!            DO J=1,ILENGG
+!              ZREEL(J)=ZVSO(J)
+!            ENDDO
           ENDIF
 !   reorder into field format 
 

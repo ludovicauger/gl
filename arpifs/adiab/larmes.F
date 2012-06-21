@@ -3,7 +3,7 @@
      &          ,KCUD,KHVI,LDHVSV
      &          ,KFPASS,KULOUT,KBUF,KSTABUF,KBUFP,KCONF,KLOSP
      &          ,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG
-     &          ,KITER,PVMAX1,PVMAX2,LDVENIN,LDPLANE,LDAVTRA,LDCUTRA
+     &          ,KITER,PVMAX1,PVMAX2,LDVENIN,LDPLANE,LDSETTLS,LDCUTRA
      &          ,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP
      &          ,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD
      &          ,LDADVL,LDADVI,LDADVA,LDGPO3
@@ -97,7 +97,7 @@
 !          LDVENIN - .T.: non interpolating vertical scheme.
 !                    .F.: interpolating vertical scheme.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
-!          LDAVTRA - switch: .T. = average along traj. to find origin point
+!          LDSETTLS- switch: .T. = SETTLS two-time-level scheme
 !          LDCUTRA - switch: .T. = cubic interpolation to find origin point
 !          LDNHDYN - switch: .T. = non-hydrostatic dyn.; .F. = hydrostatic dyn..
 !          LDQMX   - Use three-dimensional quasi-monotone interpolation
@@ -291,7 +291,7 @@
 !     Externals.
 !     ----------
 !        Calls  LARCIN.
-!        Is called by LAPINE (3D model) or LADINE (2D shallow water model).
+!        Is called by LAPINE (3D model) 
 
 !     Reference.
 !     ----------
@@ -353,6 +353,9 @@
 !           wind averaged along trajectory to find midpoint in 2TL scheme.
 !        Modified 97-05-19 by C. Temperton: LDCUTRA switch added (for SWE)
 !        Modified 97-09-11 by K. YESSAD: bug corrections.
+!        Modified 98-01-19 by C. Temperton:
+!                 2D (SWE) options removed and transferred to LARMES2
+!        Modified 98-03-04 by C. Temperton: remove redundant ILOC function
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -364,9 +367,9 @@
       REAL PURL0(KASLB1,KFLDN:KFLDX,KBUF)
       REAL PVRL0(KASLB1,KFLDN:KFLDX,KBUF)
       REAL PWRL0(KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PURL(KASLB1,KFLEV)
-      REAL PVRL(KASLB1,KFLEV)
-      REAL PWRL(KASLB1,KFLEV)
+      REAL PURL(KPROMA,KFLEV)
+      REAL PVRL(KPROMA,KFLEV)
+      REAL PWRL(KPROMA,KFLEV)
       REAL PUL0 (KASLB1,KFLDN:KFLDX,KBUF)
       REAL PVL0 (KASLB1,KFLDN:KFLDX,KBUF)
       REAL PTL0 (KASLB1,KFLDN:KFLDX,KBUF)
@@ -440,7 +443,6 @@
       REAL ZVF(KPROMA,KFLEV)
       INTEGER IWISA(4)
       INTEGER IXLAG(6)
-      INTEGER ILOCV(KPROMA)
 
 !     ------------------------------------------------------------------
 
@@ -451,19 +453,11 @@
       ZEW=0.
       ZVMAX1=PVMAX1*PVMAX1
       ZVMAX2=PVMAX2*PVMAX2
-      DO JROF=KSTART,KPROF
-        IF (LMESSP) THEN
-          ILOCV(JROF) = NSLCORE(JROF+KSTGLO-1)
-        ELSE
-          ILOCV(JROF) = JROF
-        ENDIF
-      ENDDO
 
       DO JLEV=1,KFLEV
         DO JROF=KSTART,KPROF
-          ILOC = ILOCV(JROF)
-          ZNOR=MAX(PVRL(ILOC,JLEV)*PVRL(ILOC,JLEV),ZNOR)
-          ZEW =MAX(PURL(ILOC,JLEV)*PURL(ILOC,JLEV),ZEW )
+          ZNOR=MAX(PVRL(JROF,JLEV)*PVRL(JROF,JLEV),ZNOR)
+          ZEW =MAX(PURL(JROF,JLEV)*PURL(JROF,JLEV),ZEW )
         ENDDO
       ENDDO
 
@@ -477,8 +471,7 @@
         ZNOR=0.0
         DO JLEV=1,KFLEV
           DO JROF=KSTART,KPROF
-            ILOC = ILOCV(JROF)
-            ZNORX=PVRL(ILOC,JLEV)*PVRL(ILOC,JLEV)
+            ZNORX=PVRL(JROF,JLEV)*PVRL(JROF,JLEV)
             ZNOR=MAX(ZNORX,ZNOR)
             IF(ZNOR.EQ.ZNORX) THEN
               ILEVEXP=JLEV
@@ -496,8 +489,7 @@
         ZEW=0.0
         DO JLEV=1,KFLEV
           DO JROF=KSTART,KPROF
-            ILOC = ILOCV(JROF)
-            ZEWX=PVRL(ILOC,JLEV)*PVRL(ILOC,JLEV)
+            ZEWX=PVRL(JROF,JLEV)*PVRL(JROF,JLEV)
             ZEW=MAX(ZEWX,ZEW)
             IF(ZEW.EQ.ZEWX) THEN
               ILEVEXP=JLEV
@@ -531,7 +523,7 @@
       IXLAG(5)=KSVDLAG
       IXLAG(6)=KSPDLAG
 
-      IF(LDAVTRA.AND.(KITER.GT.1)) THEN
+      IF(LDSETTLS.AND.(KITER.GT.1)) THEN
         ZDTS22=PDTS22*4
         ZDTSA=PDTSA*2
         ZDTS62=PDTS62*4
@@ -542,6 +534,8 @@
         ZDTS62=PDTS62
         ZDT=PDT
       ENDIF
+
+      LL2TLFFM=.FALSE.
 
 !     ------------------------------------------------------------------
 
@@ -556,40 +550,104 @@
 !       computation of the angle (PHI=DT . NORM OF V ON RADIUS)**2
 !       then computation of the coordinates of the medium point "I".
 
-        IF(KCONF/100.NE.2) THEN
+        ZLEVT=PVETAF(0)
+        ZLEVB=PVETAF(KFLEV+1)
+        ZFAC=REAL(KRLEVX)/(PVETAF(KFLEV+1)-PVETAF(0))
+        ISTEST=0
+        ISTESB=0
 
-          ZLEVT=PVETAF(0)
-          ZLEVB=PVETAF(KFLEV+1)
-          ZFAC=REAL(KRLEVX)/(PVETAF(KFLEV+1)-PVETAF(0))
-          ISTEST=0
-          ISTESB=0
+        IF (JITER.EQ.1) THEN
 
-          IF (JITER.EQ.1) THEN
+          DO JLEV=1,KFLEV
+            DO JROF=KSTART,KPROF
 
-            DO JLEV=1,KFLEV
-              DO JROF=KSTART,KPROF
+!               computations on horizontal plans.
 
-!                 computations on horizontal plans.
-
-                ILOC = ILOCV(JROF)
-                ZNOR2=( PURL(ILOC,JLEV)*PURL(ILOC,JLEV)
-     &           +PVRL(ILOC,JLEV)*PVRL(ILOC,JLEV) )
-                PCOPHI(JROF,JLEV)=1.-ZDTS22*ZNOR2
-                ZSPHSV=ZDTSA*(1.-ZDTS62*ZNOR2)
-                ZINT=( PURL(ILOC,JLEV)*PNORDL(JROF)
-     &           +PVRL(ILOC,JLEV)*PNORDM(JROF))*ZSPHSV
-                PSINLA(JROF,JLEV)= PGEMU(JROF)*PCOPHI(JROF,JLEV)
+              ZNOR2=( PURL(JROF,JLEV)*PURL(JROF,JLEV)
+     &           +PVRL(JROF,JLEV)*PVRL(JROF,JLEV) )
+              PCOPHI(JROF,JLEV)=1.-ZDTS22*ZNOR2
+              ZSPHSV=ZDTSA*(1.-ZDTS62*ZNOR2)
+              ZINT=( PURL(JROF,JLEV)*PNORDL(JROF)
+     &           +PVRL(JROF,JLEV)*PNORDM(JROF))*ZSPHSV
+              PSINLA(JROF,JLEV)= PGEMU(JROF)*PCOPHI(JROF,JLEV)
      &           -ZINT*PGSQM2(JROF)
-                PCOSCO(JROF,JLEV)= PGSQM2(JROF)*PCOPHI(JROF,JLEV)
+              PCOSCO(JROF,JLEV)= PGSQM2(JROF)*PCOPHI(JROF,JLEV)
      &           +ZINT* PGEMU(JROF)
-                PSINCO(JROF,JLEV)=-( PURL(ILOC,JLEV)*PNORDM(JROF)
-     &           -PVRL(ILOC,JLEV)*PNORDL(JROF) )*ZSPHSV
+              PSINCO(JROF,JLEV)=-( PURL(JROF,JLEV)*PNORDM(JROF)
+     &           -PVRL(JROF,JLEV)*PNORDL(JROF) )*ZSPHSV
 
-!                 computations on a vertical.
+!               computations on a vertical.
 
-                PWF(JROF,JLEV)=PWRL(ILOC,JLEV)
-                PLEV(JROF,JLEV)=PVETAF(JLEV)-ZDT*0.5*PWRL(ILOC,JLEV)
-                IF(LDAVTRA.AND.(KITER.GT.1)) THEN
+              PWF(JROF,JLEV)=PWRL(JROF,JLEV)
+              PLEV(JROF,JLEV)=PVETAF(JLEV)-ZDT*0.5*PWRL(JROF,JLEV)
+              IF(LDSETTLS.AND.(KITER.GT.1)) THEN
+                ZLEVO=PLEV(JROF,JLEV)
+              ELSE
+                ZLEVO=2.*PLEV(JROF,JLEV)-PVETAF(JLEV)
+              ENDIF
+              ISTEST=ISTEST-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5)))
+              ISTESB=ISTESB-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5)))
+              ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
+              IF(LDSETTLS.AND.(KITER.GT.1)) THEN
+                PLEV(JROF,JLEV)=ZLEVO
+              ELSE
+                PLEV(JROF,JLEV)=0.5*(ZLEVO+PVETAF(JLEV))
+              ENDIF
+
+            ENDDO
+          ENDDO
+
+        ELSE
+
+          DO JLEV=1,KFLEV
+            DO JROF=KSTART,KPROF
+
+!               ZPU,ZPV are the coordinates of VM in the local repere
+!               related to G.
+
+              IF(LDSETTLS) THEN
+                ZPU= 0.5*(PR(JROF,JLEV)*ZUF(JROF,JLEV)
+     &             +PS(JROF,JLEV)*ZVF(JROF,JLEV)
+     &             +PURL(JROF,JLEV)*PNORDM(JROF)
+     &             -PVRL(JROF,JLEV)*PNORDL(JROF))
+                ZPV=0.5*(-PS(JROF,JLEV)*ZUF(JROF,JLEV)
+     &             +PR(JROF,JLEV)*ZVF(JROF,JLEV)
+     &             +PURL(JROF,JLEV)*PNORDL(JROF)
+     &             +PVRL(JROF,JLEV)*PNORDM(JROF))
+                PWF(JROF,JLEV)=0.5*(PWF(JROF,JLEV)+PWRL(JROF,JLEV))
+              ELSE
+                ZPU= PR(JROF,JLEV)*ZUF(JROF,JLEV)
+     &             +PS(JROF,JLEV)*ZVF(JROF,JLEV)
+                ZPV=-PS(JROF,JLEV)*ZUF(JROF,JLEV)
+     &             +PR(JROF,JLEV)*ZVF(JROF,JLEV)
+              ENDIF
+              ZNOR2             =(ZPU*ZPU+ZPV*ZPV)
+              IF(JITER.EQ.KITER) THEN
+                PCOPHI(JROF,JLEV) =1.-PDTS22*ZNOR2
+                ZSPHSV            =PDTSA*(1.-PDTS62*ZNOR2)
+              ELSE
+                PCOPHI(JROF,JLEV) =1.-ZDTS22*ZNOR2
+                ZSPHSV            =ZDTSA*(1.-ZDTS62*ZNOR2)
+              ENDIF
+              ZINT              =ZPV*ZSPHSV
+              PSINLA(JROF,JLEV) = PGEMU(JROF)*PCOPHI(JROF,JLEV)
+     &           -ZINT*PGSQM2(JROF)
+              PCOSCO(JROF,JLEV) = PGSQM2(JROF)*PCOPHI(JROF,JLEV)
+     &           +ZINT* PGEMU(JROF)
+              PSINCO(JROF,JLEV) =-ZPU*ZSPHSV
+
+!               computations on a vertical.
+
+              IF(JITER.EQ.KITER) THEN
+                PLEV(JROF,JLEV)=PVETAF(JLEV)-PDT*0.5*PWF(JROF,JLEV)
+                ZLEVO=2.*PLEV(JROF,JLEV)-PVETAF(JLEV)
+                ISTEST=ISTEST-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5)))
+                ISTESB=ISTESB-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5)))
+                ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
+                PLEV(JROF,JLEV)=0.5*(ZLEVO+PVETAF(JLEV))
+              ELSE
+                PLEV(JROF,JLEV)=PVETAF(JLEV)-ZDT*0.5*PWF(JROF,JLEV)
+                IF(LDSETTLS) THEN
                   ZLEVO=PLEV(JROF,JLEV)
                 ELSE
                   ZLEVO=2.*PLEV(JROF,JLEV)-PVETAF(JLEV)
@@ -597,207 +655,79 @@
                 ISTEST=ISTEST-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5)))
                 ISTESB=ISTESB-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5)))
                 ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
-                IF(LDAVTRA.AND.(KITER.GT.1)) THEN
+                IF(LDSETTLS) THEN
                   PLEV(JROF,JLEV)=ZLEVO
                 ELSE
                   PLEV(JROF,JLEV)=0.5*(ZLEVO+PVETAF(JLEV))
                 ENDIF
+              ENDIF
 
-              ENDDO
             ENDDO
+          ENDDO
 
-          ELSE
+        ENDIF
 
-            DO JLEV=1,KFLEV
-              DO JROF=KSTART,KPROF
-
-!                 ZPU,ZPV are the coordinates of VM in the local repere
-!                 related to G.
-
-                IF(LDAVTRA) THEN
-                  ILOC = ILOCV(JROF)
-                  ZPU= 0.5*(PR(JROF,JLEV)*ZUF(JROF,JLEV)
-     &             +PS(JROF,JLEV)*ZVF(JROF,JLEV)
-     &             +PURL(ILOC,JLEV)*PNORDM(JROF)
-     &             -PVRL(ILOC,JLEV)*PNORDL(JROF))
-                  ZPV=0.5*(-PS(JROF,JLEV)*ZUF(JROF,JLEV)
-     &             +PR(JROF,JLEV)*ZVF(JROF,JLEV)
-     &             +PURL(ILOC,JLEV)*PNORDL(JROF)
-     &             +PVRL(ILOC,JLEV)*PNORDM(JROF))
-                  PWF(JROF,JLEV)=0.5*(PWF(JROF,JLEV)+PWRL(ILOC,JLEV))
-                ELSE
-                  ZPU= PR(JROF,JLEV)*ZUF(JROF,JLEV)
-     &             +PS(JROF,JLEV)*ZVF(JROF,JLEV)
-                  ZPV=-PS(JROF,JLEV)*ZUF(JROF,JLEV)
-     &             +PR(JROF,JLEV)*ZVF(JROF,JLEV)
-                ENDIF
-                ZNOR2             =(ZPU*ZPU+ZPV*ZPV)
-                IF(JITER.EQ.KITER) THEN
-                  PCOPHI(JROF,JLEV) =1.-PDTS22*ZNOR2
-                  ZSPHSV            =PDTSA*(1.-PDTS62*ZNOR2)
-                ELSE
-                  PCOPHI(JROF,JLEV) =1.-ZDTS22*ZNOR2
-                  ZSPHSV            =ZDTSA*(1.-ZDTS62*ZNOR2)
-                ENDIF
-                ZINT              =ZPV*ZSPHSV
-                PSINLA(JROF,JLEV) = PGEMU(JROF)*PCOPHI(JROF,JLEV)
-     &           -ZINT*PGSQM2(JROF)
-                PCOSCO(JROF,JLEV) = PGSQM2(JROF)*PCOPHI(JROF,JLEV)
-     &           +ZINT* PGEMU(JROF)
-                PSINCO(JROF,JLEV) =-ZPU*ZSPHSV
-
-!                 computations on a vertical.
-
-                IF(JITER.EQ.KITER) THEN
-                  PLEV(JROF,JLEV)=PVETAF(JLEV)-PDT*0.5*PWF(JROF,JLEV)
-                  ZLEVO=2.*PLEV(JROF,JLEV)-PVETAF(JLEV)
-                  ISTEST=ISTEST-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5)))
-                  ISTESB=ISTESB-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5)))
-                  ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
-                  PLEV(JROF,JLEV)=0.5*(ZLEVO+PVETAF(JLEV))
-                ELSE
-                  PLEV(JROF,JLEV)=PVETAF(JLEV)-ZDT*0.5*PWF(JROF,JLEV)
-                  IF(LDAVTRA) THEN
-                    ZLEVO=PLEV(JROF,JLEV)
-                  ELSE
-                    ZLEVO=2.*PLEV(JROF,JLEV)-PVETAF(JLEV)
-                  ENDIF
-                  ISTEST=ISTEST-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5)))
-                  ISTESB=ISTESB-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5)))
-                  ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
-                  IF(LDAVTRA) THEN
-                    PLEV(JROF,JLEV)=ZLEVO
-                  ELSE
-                    PLEV(JROF,JLEV)=0.5*(ZLEVO+PVETAF(JLEV))
-                  ENDIF
-                ENDIF
-
-              ENDDO
-            ENDDO
-
-          ENDIF
-
-          IF(ISTEST.NE.0) THEN
-            WRITE(KULOUT,'(A,I6,A)') ' SMILAG TRAJECTORY OUT OF ATM ',
+        IF(ISTEST.NE.0) THEN
+          WRITE(KULOUT,'(A,I6,A)') ' SMILAG TRAJECTORY OUT OF ATM ',
      &       ISTEST,' TIMES.'
           ENDIF
-          IF(ISTESB.NE.0) THEN
-            WRITE(KULOUT,'(A,I6,A)') ' SMILAG TRAJECTORY UNDERGROUND ',
+        IF(ISTESB.NE.0) THEN
+          WRITE(KULOUT,'(A,I6,A)') ' SMILAG TRAJECTORY UNDERGROUND ',
      &       ISTESB,' TIMES.'
-          ENDIF
+        ENDIF
 
-          IF (LDVENIN) THEN
+        IF (LDVENIN) THEN
 
-            DO JLEV=1,KFLEV
-              ZMILS=0.5*(PVETAF(JLEV-1)+PVETAF(JLEV))
-              ZMILS=REAL(INT(ZFAC*ZMILS)+1)/ZFAC
-              ZMILI=0.5*(PVETAF(JLEV+1)+PVETAF(JLEV))
-              ZMILI=REAL(INT(ZFAC*ZMILI))/ZFAC
-              ZUSDLS=1./(ZMILS-PVETAF(JLEV))
-              ZUSDLI=1./(ZMILI-PVETAF(JLEV))
-              KDLX(JLEV)=0
+          DO JLEV=1,KFLEV
+            ZMILS=0.5*(PVETAF(JLEV-1)+PVETAF(JLEV))
+            ZMILS=REAL(INT(ZFAC*ZMILS)+1)/ZFAC
+            ZMILI=0.5*(PVETAF(JLEV+1)+PVETAF(JLEV))
+            ZMILI=REAL(INT(ZFAC*ZMILI))/ZFAC
+            ZUSDLS=1./(ZMILS-PVETAF(JLEV))
+            ZUSDLI=1./(ZMILI-PVETAF(JLEV))
+            KDLX(JLEV)=0
+            DO JROF=KSTART,KPROF
+              ZLEVO=2.*PLEV(JROF,JLEV)-PVETAF(JLEV)
+              ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
+              ZRAPS=(ZLEVO-PVETAF(JLEV))*ZUSDLS
+              ZRAPI=(ZLEVO-PVETAF(JLEV))*ZUSDLI
+              ZRAP=MAX(ZRAPS,ZRAPI)
+              KDLX(JLEV)=MAX(KDLX(JLEV),INT(ZRAP))
+            ENDDO
+            IF (KDLX(JLEV).NE.0) THEN
               DO JROF=KSTART,KPROF
                 ZLEVO=2.*PLEV(JROF,JLEV)-PVETAF(JLEV)
                 ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
-                ZRAPS=(ZLEVO-PVETAF(JLEV))*ZUSDLS
-                ZRAPI=(ZLEVO-PVETAF(JLEV))*ZUSDLI
-                ZRAP=MAX(ZRAPS,ZRAPI)
-                KDLX(JLEV)=MAX(KDLX(JLEV),INT(ZRAP))
+                ILEV=KVAUTN(NINT(ZLEVO*ZFAC))
+!                 Adjustement of ILEV by +/-1 if necessary:
+                IF(ZLEVO.LT.PVETAF(ILEV)) THEN
+                  ILEVM1=MAX(ILEV-1,1)
+                  IF(ABS(ZLEVO-PVETAF(ILEVM1)).LT.
+     &             PVETAF(ILEV)-ZLEVO) ILEV=ILEVM1
+                ELSE
+                  ILEVP1=MIN(ILEV+1,KFLEV)
+                  IF(ABS(PVETAF(ILEVP1)-ZLEVO).LT.
+     &             ZLEVO-PVETAF(ILEV)) ILEV=ILEVP1
+                ENDIF
+                PLEV(JROF,JLEV)=0.5*(PVETAF(ILEV)+PVETAF(JLEV))
               ENDDO
-              IF (KDLX(JLEV).NE.0) THEN
-                DO JROF=KSTART,KPROF
-                  ZLEVO=2.*PLEV(JROF,JLEV)-PVETAF(JLEV)
-                  ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
-                  ILEV=KVAUTN(NINT(ZLEVO*ZFAC))
-!                   Adjustement of ILEV by +/-1 if necessary:
-                  IF(ZLEVO.LT.PVETAF(ILEV)) THEN
-                    ILEVM1=MAX(ILEV-1,1)
-                    IF(ABS(ZLEVO-PVETAF(ILEVM1)).LT.
-     &               PVETAF(ILEV)-ZLEVO) ILEV=ILEVM1
-                  ELSE
-                    ILEVP1=MIN(ILEV+1,KFLEV)
-                    IF(ABS(PVETAF(ILEVP1)-ZLEVO).LT.
-     &               ZLEVO-PVETAF(ILEV)) ILEV=ILEVP1
-                  ENDIF
-                  PLEV(JROF,JLEV)=0.5*(PVETAF(ILEV)+PVETAF(JLEV))
-                ENDDO
-              ELSE
-                DO JROF=KSTART,KPROF
-                  PLEV(JROF,JLEV)=PVETAF(JLEV)
-                ENDDO
-              ENDIF
-            ENDDO
-
-          ENDIF
-
-        ELSE
-
-          IF (JITER.EQ.1) THEN
-
-            DO JLEV=1,KFLEV
+            ELSE
               DO JROF=KSTART,KPROF
-
-!                 computations on horizontal plans.
-
-                ILOC = ILOCV(JROF)
-                ZNOR2= ( PURL(ILOC,JLEV)*PURL(ILOC,JLEV)
-     &           +PVRL(ILOC,JLEV)*PVRL(ILOC,JLEV) )
-                PCOPHI(JROF,JLEV)=1.-PDTS22*ZNOR2
-                ZSPHSV           =PDTSA*(1.-PDTS62*ZNOR2)
-                ZINT= ( PURL(ILOC,JLEV)*PNORDL(JROF)
-     &           +PVRL(ILOC,JLEV)*PNORDM(JROF) )*ZSPHSV
-                PSINLA(JROF,JLEV)= PGEMU(JROF)*PCOPHI(JROF,JLEV)
-     &           -ZINT*PGSQM2(JROF)
-                PCOSCO(JROF,JLEV)= PGSQM2(JROF)*PCOPHI(JROF,JLEV)
-     &           +ZINT* PGEMU(JROF)
-                PSINCO(JROF,JLEV)=-( PURL(ILOC,JLEV)*PNORDM(JROF)
-     &           -PVRL(ILOC,JLEV)*PNORDL(JROF) )*ZSPHSV
-
+                PLEV(JROF,JLEV)=PVETAF(JLEV)
               ENDDO
-            ENDDO
-
-          ELSE
-
-            DO JLEV=1,KFLEV
-              DO JROF=KSTART,KPROF
-
-!                 ZPU,ZPV are the coordinates of VM in the local repere
-!                 related to G.
-
-                ZPU= PR(JROF,JLEV)*ZUF(JROF,JLEV)
-     &           +PS(JROF,JLEV)*ZVF(JROF,JLEV)
-                ZPV=-PS(JROF,JLEV)*ZUF(JROF,JLEV)
-     &           +PR(JROF,JLEV)*ZVF(JROF,JLEV)
-                ZNOR2             =(ZPU*ZPU+ZPV*ZPV)
-                PCOPHI(JROF,JLEV) =1.-PDTS22*ZNOR2
-                ZSPHSV            =PDTSA*(1.-PDTS62*ZNOR2)
-                ZINT              =ZPV*ZSPHSV
-                PSINLA(JROF,JLEV) = PGEMU(JROF)*PCOPHI(JROF,JLEV)
-     &           -ZINT*PGSQM2(JROF)
-                PCOSCO(JROF,JLEV) = PGSQM2(JROF)*PCOPHI(JROF,JLEV)
-     &           +ZINT* PGEMU(JROF)
-                PSINCO(JROF,JLEV) =-ZPU*ZSPHSV
-
-              ENDDO
-            ENDDO
-
-          ENDIF
+            ENDIF
+          ENDDO
 
         ENDIF
+
 
 !*       2.2   DETERMINATION OF THE WIND AT THE MEDIUM POINT "I".
 
         IF(JITER.NE.KITER) THEN
 
-          IF(KCONF/100.NE.2) THEN
-            IWIS0=0
-            IWISA(1)=1
-            IWISA(2)=3
-          ELSE
-            IWIS0=0
-            IWISA(1)=1
-            IWISA(2)=2
-          ENDIF
+          IWIS0=0
+          IWISA(1)=1
+          IWISA(2)=3
           IROT=1
 
 !          Warning: ZX,ZX0,ZUL0,ZVL0,ZTL0,ZQL0,
@@ -818,7 +748,7 @@
      &     ,IWISA,IXLAG,IROT,0,0,0,LDPLANE,LDNHDYN
      &     ,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP
      &     ,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD
-     &     ,LDQMPD,LDQMHPD,LDADVL,LDADVI,LDADVA,LDGPO3
+     &     ,LDQMPD,LDQMHPD,LDADVL,LDADVI,LDADVA,LL2TLFFM,LDGPO3
      &     ,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2
      &     ,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM
      &     ,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO
@@ -841,26 +771,19 @@
 
         ELSE
 
-          IF(KCONF/100.NE.2) THEN
-            IF(KVLAG.EQ.1.OR.KTLAG.EQ.1.OR.KWLAG.EQ.1.OR.
-     &       ((KSVDLAG.EQ.1.OR.KSPDLAG.EQ.1).AND.LDNHDYN).OR.
-     &       (KQLAG.EQ.1.AND.LDVENIN)) THEN
-              IWIS0=0
-              IWISA(1)=2
-              IWISA(2)=3
-              IF(KWLAG.EQ.1) THEN
-                IROT=1
-              ELSE
-                IROT=0
-              ENDIF
-            ELSE
-              IWIS0=-999
-            ENDIF
-          ELSEIF(KCONF/100.EQ.2) THEN
+          IF(KVLAG.EQ.1.OR.KTLAG.EQ.1.OR.KWLAG.EQ.1.OR.
+     &     ((KSVDLAG.EQ.1.OR.KSPDLAG.EQ.1).AND.LDNHDYN).OR.
+     &     (KQLAG.EQ.1.AND.LDVENIN)) THEN
             IWIS0=0
             IWISA(1)=2
-            IWISA(2)=2
-            IROT=0
+            IWISA(2)=3
+            IF(KWLAG.EQ.1) THEN
+              IROT=1
+            ELSE
+              IROT=0
+            ENDIF
+          ELSE
+            IWIS0=-999
           ENDIF
 
 !          Warning: ZURL0,ZVRL0,ZWRL0,ZX0,ZUL0,ZVL0,ZTL0,
@@ -878,7 +801,7 @@
      &     ,IWISA,IXLAG,IROT,0,0,0,LDPLANE,LDNHDYN
      &     ,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP
      &     ,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD
-     &     ,LDQMPD,LDQMHPD,LDADVL,LDADVI,LDADVA,LDGPO3
+     &     ,LDQMPD,LDQMHPD,LDADVL,LDADVI,LDADVA,LL2TLFFM,LDGPO3
      &     ,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2
      &     ,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM
      &     ,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO

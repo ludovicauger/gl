@@ -1,6 +1,6 @@
       SUBROUTINE JOCOST(KV,KOBSTYPE,KABNOB,PDEP,POM1DEP,KCONT
      &                 ,PAQC,PLQC,LDQC,PJOV,PJOC,PQCW,POM1DEPQC
-     &                 ,KCORI,PCORM,KCORDIM)
+     &                 ,LDCORI,PCORM,KCORDIM)
 
 !**** JOCOST - ADD UP CONTRIBUTION TO THE COST FUNCTION
 
@@ -18,7 +18,7 @@
 
 !        CALL JOCOST(KV,KOBSTYPE,PDEP,POM1DEP,KCONT
 !                   ,PAQC,PLQC,LDQC,PJOV,PJOC,PQCW
-!                   ,KCORI,PCORM,KCORDIM)
+!                   ,LDCORI,PCORM,KCORDIM)
 !     WHERE KV     : Offset to second set of data (ie pointing from U to V) 
 !           KOBSTYPE: OBSERVATION TYPE
 !           KABNOB : OBS. NUMBER
@@ -32,7 +32,7 @@
 !           PJOC   : COUNTER OF THE COST FUNCTION
 !           PQCW   : Variational QC weight
 !           POM1DEPQC: O-1*DEPARTURE weighted by QC (output)
-!           KCORI  : INDICATOR TO SAY THAT DATA ARE CORRELATED
+!           LDCORI  : SWITCH TO SAY THAT DATA ARE CORRELATED
 !           PCORM  : CORRELATION MATRIX OF OBSERVATION ERROR
 !           KCORDIM: DIMENSION OF PCORM
 
@@ -102,12 +102,13 @@
 !*       2.       COST FUNCTION EVALUATION (NORMAL CASE)
 !*                NOT CORRELATED OR NO VARQC
 
-      IF(KCORI.EQ.0 .OR. .NOT.LDQC .OR. KV.NE.0) THEN
+      IF(.NOT.LDCORI .OR. .NOT.LDQC .OR. KV.NE.0) THEN
 
 !*          2.1   SCAT REQUIRES TWO AMBIGUOUS WINDS, U AND V
 
         IF(LLSCAT) THEN
-          IF(KV.EQ.0 .OR. KCONT.NE.2) CALL ABORT
+          IF(KV.EQ.0 .OR. KCONT.NE.2)
+     &     CALL ABOR1('SCAT REQUIRES TWO AMBIGUOUS WINDS, U AND V')
         ENDIF
 
 !*          2.2   NORMAL QUADRATIC COST FUNCTION

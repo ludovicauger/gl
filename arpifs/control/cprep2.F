@@ -68,7 +68,7 @@
 !        Modified 95-03-01 by M.Hamrud (F90 re-write)
 !        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
 !        Modified : 95-12-22 M.Hamrud    Change of ZREEL layout
-
+!        Modified : 98-03-17  R. El Khatib    SPREORD
 !     ------------------------------------------------------------------
 #endif
 
@@ -195,10 +195,10 @@
 
             CALL FACILE(IREP,NINMSH,CXREF(JM)
      &           ,NNIVO(JM),CFIELD(JM),ZSREFI,.TRUE.)
-            CALL SPREORD(1,ZSREFI,ZSREF)
+            CALL SPREORD(1,ZSREFI,ZSREF,.TRUE.)
             CALL FACILE(IREP,NINISH,CXREF(JM)
      &           ,NNIVO(JM),CFIELD(JM),ZSEXPI,.TRUE.)
-            CALL SPREORD(1,ZSEXPI,ZSEXP)
+            CALL SPREORD(1,ZSEXPI,ZSEXP,.TRUE.)
 
             DO JSE=1,NSPEC2
               ZSDIF(JSE)=ZSEXP(JSE)-ZSREF(JSE)

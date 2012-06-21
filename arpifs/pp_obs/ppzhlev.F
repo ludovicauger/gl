@@ -60,6 +60,8 @@
 
 !     MODIFICATIONS.
 !     --------------
+!     Erik Andersson 97-10-20 : Change to using F90 ANY-intrinsic
+!     Modified : ??-??-?? J.Latour ?? tidied up by M.Hamrud
 
 !     ------------------------------------------------------------------
 
@@ -79,6 +81,9 @@
      & ,LDBLOW (         KLEVP     )
      & ,LDBLES (         KLEVP     )
 
+      LOGICAL LLEUREKA(KSTART:KPROF,KLEVP)
+
+
 !     ------------------------------------------------------------------
 
 !*       1.    FIND INPUT GRID LEVELS BELOW OUTPUT GRID LEVELS.
@@ -87,10 +92,30 @@
 
 !*       1.1   FIND HALF AND FULL LEVEL BELOW SPECIFIED HEIGHT
 
+
+
+!        1.1.0   INITIALISE EUREKA ARRAY
+
       DO JLEVP=1,KLEVP
         DO JL=KSTART,KPROF
-          KLEVB(JL,JLEVP,1)=ISRCHFLT(KFLEV,PRGEOPH(JL,1),KPROMA,
-     &     PRZ   (JL,JLEVP))
+           LLEUREKA( JL,JLEVP )=.FALSE.
+        ENDDO
+      ENDDO
+
+!*       1.1   FIND HALF AND FULL LEVEL BELOW SPECIFIED PRESSURE.
+
+      DO JLEVP=1,KLEVP
+        DO ILEVP=1,KFLEV
+          DO JL=KSTART,KPROF
+            IF( (PRGEOPH(JL,ILEVP).LT.PRZ   (JL,JLEVP))
+     &        .AND.(.NOT.LLEUREKA(JL,JLEVP)) ) THEN
+              LLEUREKA(JL,JLEVP)=.TRUE.
+              KLEVB(JL,JLEVP,1)=ILEVP
+            ENDIF
+          ENDDO
+        ENDDO
+        DO JL=KSTART,KPROF
+          IF (.NOT.LLEUREKA(JL,JLEVP)) KLEVB(JL,JLEVP,1)=KFLEV+1
         ENDDO
       ENDDO
 
@@ -98,7 +123,7 @@
         DO JL=KSTART,KPROF
           KLEVB(JL,JLEVP,1)=MIN(KLEVB(JL,JLEVP,1),KFLEV)
           ILB=KLEVB(JL,JLEVP,1)
-          IF(PRGEOPF(JL,ILB)-PRZ   (JL,JLEVP) .LE. 0. ) THEN
+          IF(PRGEOPF(JL,ILB)-PRZ(JL,JLEVP) .LE. 0. ) THEN
             KLEVB(JL,JLEVP,2)=ILB
           ELSE
             KLEVB(JL,JLEVP,2)=ILB+1
@@ -116,13 +141,8 @@
           LDBELO(JL,JLEVP)=PRZ   (JL,JLEVP).LT.PRGEOPF(JL,KFLEV)
           LDBELS(JL,JLEVP)=PRZ   (JL,JLEVP).LT.PRGEOPH(JL,KFLEV)
         ENDDO
-        IPROFS=KPROF-KSTART+1
-        LDBLOW(JLEVP)=.FALSE.
-        LDBLES(JLEVP)=.FALSE.
-        ITRULO=ILSUM(IPROFS,LDBELO(KSTART,JLEVP),1)
-        ITRULS=ILSUM(IPROFS,LDBELS(KSTART,JLEVP),1)
-        IF (ITRULO.NE.0) LDBLOW(JLEVP) = .TRUE.
-        IF (ITRULS.NE.0) LDBLES(JLEVP) = .TRUE.
+        LDBLOW(JLEVP) = ANY(LDBELO(KSTART:KPROF,JLEVP))
+        LDBLES(JLEVP) = ANY(LDBELS(KSTART:KPROF,JLEVP))
       ENDDO
 
 !     ------------------------------------------------------------------

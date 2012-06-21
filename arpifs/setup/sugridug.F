@@ -52,8 +52,8 @@
      &            LGPQ     ,LGPL     ,LGPI     ,LGPA     ,LGPO3    ,
      &            LGPQIN   ,LCLDPIN
       USE YOMLUN   , ONLY : NULOUT   ,NINIGG   ,NULERR
-      USE YOMCT0   , ONLY : LFPART2  ,NPROC    ,NPROCA   ,NPROCB   ,
-     &            NPRINTLEV,LIOGPUA  ,LRPOLE   ,LMESSP
+      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,NPRINTLEV,
+     &            LIOGPUA  ,LRPOLE   ,LFPART2  ,LMESSP
       USE YOMCT3   , ONLY : LGPQINSP
       USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NSTAGP   ,NHTYP    ,
      &            NGPTOT   ,NGPTOTG  ,NGPTOTMX ,NBDYSZ
@@ -64,8 +64,8 @@
      &            NSLBR
       USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU
       USE YOMGPUAB , ONLY : NLENGUB  ,GPUABUF  ,NSTAGUB
-      USE YOMMP    , ONLY : NPRCIDS  ,LSPLITIN ,MYPROC   ,NSTRIN   ,
-     &            NFLDIN   ,NCOMBFLEN
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NSTRIN   ,NFLDIN   ,
+     &            NINTYPE  ,NCOMBFLEN
       USE YOMTAG   , ONLY : MTAGDISTGP
       USE YOMMPI   , ONLY : MINTET
 
@@ -82,10 +82,7 @@
      &          ISEC3(2),ISEC4(42)
       REAL      ZSEC2(10+2*(NFLEVG+1)),ZSEC3(2)
       CHARACTER CLFN*16
-      CHARACTER*80 CLFNAME
-      CHARACTER*80 CLFNDIR
       CHARACTER*1  CLMODE
-      CHARACTER*1  CLDMODE
       REAL,TARGET  :: ZGPUA(NPROMA,NFGPUA)
       REAL,POINTER :: ZQT0 (:,:)
       REAL,POINTER :: ZLT0 (:,:)
@@ -184,7 +181,10 @@
       ENDIF
       IGGMAX=I
 
-      IF( LSPLITIN )THEN
+      IF( NINTYPE.EQ.1 )THEN
+        ISTRIN=1
+        IFLDIN=1
+      ELSEIF( NINTYPE.EQ.2 )THEN
         ISTRIN=NSTRIN
         ISTRIN=MIN(NSTRIN,NPROC)
         IF( ISTRIN.EQ.0 )THEN
@@ -201,8 +201,7 @@
           IFLDIN=1
         ENDIF
       ELSE
-        ISTRIN=1
-        IFLDIN=1
+        CALL ABOR1('SUGRIDUG: INVALID VALUE OF NINTYPE')
       ENDIF
 
 
@@ -249,17 +248,12 @@
         ENDIF
       ENDIF
 
-      IF( LSPLITIN )THEN
-        CLFNDIR='d_'//CLFN
-        ILENDIR=INDEX(CLFNDIR,' ')-1
-      ELSE
-        IF( MYPROC.EQ.1 .AND. IGGMAX.GT.0 )THEN
-          CALL PBOPEN(IUNITGG,CLFN,'r',IRET)
-          IF(IRET.NE.0) THEN
-            WRITE(NULERR,'("SUGRIDUG: PROBLEM IN PBOPEN, IRET=",I3,
-     &        " FILE=",A)')IRET,CLFN
-            CALL ABOR1('SUGRIDUG: PROBLEM IN PBOPEN')
-          ENDIF
+      IF( MYPROC.EQ.1 .AND. IGGMAX.GT.0 )THEN
+        CALL PBOPEN(IUNITGG,CLFN,'r',IRET)
+        IF(IRET.NE.0) THEN
+          WRITE(NULERR,'("SUGRIDUG: PROBLEM IN PBOPEN, IRET=",I3,
+     &      " FILE=",A)')IRET,CLFN
+          CALL ABOR1('SUGRIDUG: PROBLEM IN PBOPEN')
         ENDIF
       ENDIF
 
@@ -273,39 +267,18 @@
 
   990     CONTINUE
 
-          IF( LSPLITIN )THEN
+          IF( NINTYPE.EQ.1 )THEN
             LLREAD=IGRIBIO(3,JFLD).EQ.MYPROC
-          ELSE
+          ELSEIF( NINTYPE.EQ.2 )THEN
             LLREAD=MYPROC.EQ.1
           ENDIF
 
           IF( LLREAD )THEN
 
-            IF( LSPLITIN )THEN
-              WRITE(CLFNAME,'(A,A,I3.3,A,I2.2)')
-     &          CLFNDIR(1:ILENDIR),'/',
-     &          IGRIBIO(1,JFLD),'.',IGRIBIO(2,JFLD)
-              CLMODE='r'
-              CALL PBOPEN(IUNITGG,CLFNAME,CLMODE,IRET)
-              IF( IRET.NE.0 )THEN
-                WRITE(NULERR,'(" SUGRIDUG: RETURN CODE FROM PBOPEN =",
-     &            I6,1X,A)')IRET,CLFNAME
-                CALL ABOR1 (' SUGRIDUG : ERROR ON PBOPEN')
-              ENDIF
-            ENDIF
-
             CALL PBGRIB( IUNITGG, IGRIG, ILENBYT, ILONG, IRET)
 
-            IF( LSPLITIN )THEN
-              IF( IRET .NE. 0) THEN
-                WRITE(NULERR,'(" SUGRIDUG : RETURN CODE FROM PBGRIB = ",
-     &            I6,1X,A)') IRET,CLFNAME
-                CALL ABOR1(' SUGRIDUG : ERROR ON PBGRIB')
-              ENDIF
-            ELSE
-              IF( IRET.EQ.-1 )THEN
-                GOTO 152
-              ENDIF
+            IF( IRET.EQ.-1 )THEN
+              GOTO 152
             ENDIF
 
             CLMODE='D'
@@ -313,24 +286,10 @@
             CALL GRIBEX(ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,ZSEC3,ISEC4,
      &                   ZBUF,ILENGG,IGRIG,ILONG,IWORD,CLMODE,IERR)
 
-            IF( IERR.NE.0 )THEN
-              IF( LSPLITIN )THEN
-                WRITE(NULERR,'(" SUGRIDUG : RETURN CODE FROM GRIBEX = ",
-     &            I6,1X,A)') IERR,CLFNAME
-              ELSE
-                WRITE(NULERR,'(" SUGRIDUG : RETURN CODE FROM GRIBEX = ",
-     &            I6)')IERR
-              ENDIF
+            IF( IERR.GT.0 )THEN
+              WRITE(NULERR,'(" SUGRIDUG : RETURN CODE FROM GRIBEX = ",
+     &          I6)')IERR
               CALL ABOR1(' SUGRIDUG : ERROR ON GRIBEX')
-            ENDIF
-
-            IF( LSPLITIN )THEN
-              CALL  PBCLOSE(IUNITGG,IRET)
-              IF( IRET.NE.0 )THEN
-                WRITE(NULERR,'(" SUGRIDUG : RETURN CODE FROM PBCLOSE = "
-     &            ,I6,1X,A)') IRET,CLFNAME
-                CALL ABOR1(' SUGRIDUG : ERROR ON PBCLOSE')
-              ENDIF
             ENDIF
 
             IPARAM=ISEC1(6)
@@ -372,38 +331,33 @@
 
 !      record/communicate field index
 
-            IF( LSPLITIN )THEN
-              IGRIBIO(4,JFLD)=1
-            ELSE
-              LLFOUND=.FALSE.
-              DO J=1,IGGMAX
-                IF( IGRIBIO(1,J).EQ.IPARAM .AND.
-     &              IGRIBIO(2,J).EQ.ILEVEL )THEN
-                  IFLD=J
-                  IGRIBIO(4,IFLD)=1
-                  LLFOUND=.TRUE.
-                ENDIF
-              ENDDO
-              IF( .NOT.LLFOUND )THEN
-                WRITE(NULOUT,'("SUGRIDUG: SKIPPING OVER FIELD,",
-     &            "GRIB CODE=",I3," LEVEL=",I3)') IPARAM,ILEVEL
-                GOTO 990
+            LLFOUND=.FALSE.
+            DO J=1,IGGMAX
+              IF( IGRIBIO(1,J).EQ.IPARAM .AND.
+     &            IGRIBIO(2,J).EQ.ILEVEL )THEN
+                IFLD=J
+                LLFOUND=.TRUE.
               ENDIF
-              IF( LMESSP )THEN
-                DO JB=1,NPROCB
-                  DO JA=1,NPROCA
-                    ISND =(JB-1)*NPROCA + JA
-                    ITAG=MTAGDISTGP+JFLD
-                    IF( NPROC.GT.1 )THEN
-                      CALL MPE_SEND(IFLD,1,MINTET,NPRCIDS(ISND),
-     &                        ITAG,0,0,0,IERR)
-                      IF( IERR.LT.0 )THEN
-                        CALL ABOR1(' SUGRIDUG:ERROR IN MPE_SEND')
-                      ENDIF
+            ENDDO
+            IF( .NOT.LLFOUND )THEN
+              WRITE(NULOUT,'("SUGRIDUG: SKIPPING OVER FIELD,",
+     &          "GRIB CODE=",I3," LEVEL=",I3)') IPARAM,ILEVEL
+              GOTO 990
+            ENDIF
+            IF( LMESSP )THEN
+              DO JB=1,NPROCB
+                DO JA=1,NPROCA
+                  ISND =(JB-1)*NPROCA + JA
+                  ITAG=MTAGDISTGP+JFLD
+                  IF( NPROC.GT.1 )THEN
+                    CALL MPE_SEND(IFLD,1,MINTET,NPRCIDS(ISND),
+     &                      ITAG,0,0,0,IERR)
+                    IF( IERR.LT.0 )THEN
+                      CALL ABOR1(' SUGRIDUG:ERROR IN MPE_SEND')
                     ENDIF
-                  ENDDO
+                  ENDIF
                 ENDDO
-              ENDIF
+              ENDDO
             ENDIF
 
             IF( LMESSP )THEN
@@ -417,22 +371,19 @@
 
         DO JFLD=JFLOOP,MIN(IGGMAX,JFLOOP+IFLDIN-1)
 
-          IF( LSPLITIN )THEN
-            IFLD=JFLD
-          ELSE
-            IF( LMESSP )THEN
-              IF( NPROC.GT.1 )THEN
-                ILEN=1
-                IRCV=1
-                ITAG=MTAGDISTGP+JFLD
-                CALL MPE_RECV(IFLD,ILEN,MINTET,NPRCIDS(IRCV),
-     &                        ITAG,0,0,0,ILRECV,IRCVID,IRCVTG,IERR)
-                IF (IERR.LT.0 .OR. ILRECV.NE.ILEN ) THEN
-                  CALL ABOR1(' SUGRIDUG:ERROR IN MPE_RECV')
-                ENDIF
+          IF( LMESSP )THEN
+            IF( NPROC.GT.1 )THEN
+              ILEN=1
+              IRCV=1
+              ITAG=MTAGDISTGP+JFLD
+              CALL MPE_RECV(IFLD,ILEN,MINTET,NPRCIDS(IRCV),
+     &                      ITAG,0,0,0,ILRECV,IRCVID,IRCVTG,IERR)
+              IF (IERR.LT.0 .OR. ILRECV.NE.ILEN ) THEN
+                CALL ABOR1(' SUGRIDUG:ERROR IN MPE_RECV')
               ENDIF
             ENDIF
           ENDIF
+          IGRIBIO(4,IFLD)=1
           IPARAM=IGRIBIO(1,IFLD)
           ILEVEL=IGRIBIO(2,IFLD)
           IRCV  =IGRIBIO(3,IFLD)
@@ -508,7 +459,7 @@
       ENDDO
 
 152   CONTINUE
-      IF( .NOT.LSPLITIN .AND. MYPROC.EQ.1 .AND. IGGMAX.GT.0 )THEN
+      IF( MYPROC.EQ.1 .AND. IGGMAX.GT.0 )THEN
         CALL PBCLOSE(IUNITGG,IRET)
         IF(IRET.NE.0) THEN
           WRITE(NULERR,'(A,I2)')
@@ -568,7 +519,7 @@
               IEND   = NCIEND(IENDROW)
               IPCT   = JJPCT
               CALL SC2RDG(NPROMA,IPCT,NFGPUA,NIOGPUA,NDGSA,
-     &          GPUABUF,NLENGUB,NSTAGUB(IPCT),LIOGPUA,
+     &          GPUABUF,NLENGUB,NSTAGUB(IPCT),1,LIOGPUA,
      &          IST,IEND,NPCKFGU,NEXPBGU,ZGPUA)
               IF (LLINIT0) THEN
                 DO JLEV=1,NFLEVG
@@ -619,7 +570,7 @@
               ENDDO
 
               CALL SC2WRG(NPROMA,IPCT,NFGPUA,NIOGPUA,NDGSA,
-     &          GPUABUF,NLENGUB,NSTAGUB(IPCT),LIOGPUA,
+     &          GPUABUF,NLENGUB,NSTAGUB(IPCT),1,LIOGPUA,
      &          IST,IEND,NPCKFGU,NEXPBGU,ZGPUA)
 
             ENDIF
@@ -636,7 +587,7 @@
             ISTC=1
             IENDC=ICEND
             CALL SC2RDG(NPROMA,IPCT,NFGPUA,NIOGPUA,NDGSA,
-     &        GPUABUF,NLENGUB,NSTAGUB(IPCT)+(JSTGLO-1)*NFGPUA,
+     &        GPUABUF,NLENGUB,NSTAGUB(IPCT),JSTGLO,
      &        LIOGPUA,ISTC,IENDC,NPCKFGU,NEXPBGU,ZGPUA)
             DO JLEV=1,NFLEVG
 !OCL NOALIAS
@@ -676,7 +627,7 @@
               ENDDO
             ENDDO
             CALL SC2WRG(NPROMA,IPCT,NFGPUA,NIOGPUA,NDGSA,
-     &        GPUABUF,NLENGUB,NSTAGUB(IPCT)+(JSTGLO-1)*NFGPUA,
+     &        GPUABUF,NLENGUB,NSTAGUB(IPCT),JSTGLO,
      &        LIOGPUA,ISTC,IENDC,NPCKFGU,NEXPBGU,ZGPUA)
           ENDDO
 

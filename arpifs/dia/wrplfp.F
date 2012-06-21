@@ -94,7 +94,7 @@
       CHARACTER*1 CDCONF
       CHARACTER CLFNSH*210,CLFLNAM*30
       CHARACTER CLFNGG*30,CLR1*5,CLR2*4
-      CHARACTER CLDATE*6,CLTIME*2,CLENSFNB*3,CLSTEP*4,CLPAR*3,CLEVEL*4
+      CHARACTER CLDATE*8,CLTIME*2,CLENSFNB*3,CLSTEP*6,CLPAR*3,CLEVEL*4
       CHARACTER*1 CLMODE, CLP
       CHARACTER*9 CLXTRA
       REAL ZFPDAT((NFPMAX(1)+1)*(NFPMAX(1)+2))
@@ -221,14 +221,13 @@
             IM1 = IMM
             IYYYY1 = IYYYY
           ENDIF
-          IY1 = MOD(IYYYY1,100)
-          IYYMMD = ID1+100*IM1+10000*IY1
-          WRITE(CLDATE,'(I6.6)') IYYMMD
+          IYYMMD = ID1+100*IM1+10000*IYYYY1
+          WRITE(CLDATE,'(I8.8)') IYYMMD
           ISTAT = ISETVALFDB(NFDBREF,'date',CLDATE)
           WRITE(CLTIME,'(I2.2)') IHOUR1
           ISTAT = ISETVALFDB(NFDBREF,'time',CLTIME)
         ENDIF
-        WRITE(CLSTEP,'(I4.4)') IHOUR
+        WRITE(CLSTEP,'(I6.6)') IHOUR
         ISTAT = ISETVALFDB(NFDBREF,'step',CLSTEP)
       ENDIF   
 
@@ -1301,7 +1300,6 @@
         ENDIF
 
         DO JFLD=1,IMAXFLD
-          IFPT=1
           IF( CFPFMT.EQ.'GAUSS' ) THEN 
             LLUPPER=LLDYN.AND.
      &       ( (JFLD.LE.ISPA3+NSPDFPL).OR.
@@ -1442,14 +1440,13 @@
                   CALL EXTGPF(INF,NFPAUXB,NIOGAUX,1,1,LIOGAUX,
      &             GAUXBUF,NLENAUXB,NSTAAUXB,IFLDPTU,IBF,NPCKFGX,
      &             NEXPBGX,ZREAL)
-                  IFPT=NLOEN(1)+1
                 ENDIF              
               ENDIF       
               
               IF( CFPFMT.EQ.'GAUSS' ) THEN
-                CALL OSNDGPFFP(ZREAL(IFPT),IGRIBCD,ILEVEL,ISENDU(JF))
+                CALL OSNDGPFFP(ZREAL,IGRIBCD,ILEVEL,ISENDU(JF))
               ELSE
-                CALL OSNDGPF(ZREAL(IFPT),IGRIBCD,ILEVEL,ISENDU(JF))
+                CALL OSNDGPF(ZREAL,IGRIBCD,ILEVEL,ISENDU(JF))
               ENDIF
             ENDIF
           ENDDO
@@ -1478,9 +1475,9 @@
                 ENDIF
 
                 IF( CFPFMT.EQ.'GAUSS' ) THEN
-                  CALL ORCVGPFFP(ZBUF,ZREAL(IFPT),IGRIBCD,ILEVEL)
+                  CALL ORCVGPFFP(ZBUF,ZREAL,IGRIBCD,ILEVEL)
                 ELSE
-                  CALL ORCVGPF(ZBUF,ZREAL(IFPT),IGRIBCD,ILEVEL)
+                  CALL ORCVGPF(ZBUF,ZREAL,IGRIBCD,ILEVEL)
                 ENDIF
 
 !*       5.3   WRITE FIELDS

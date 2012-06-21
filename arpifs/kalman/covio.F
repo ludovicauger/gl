@@ -16,7 +16,7 @@
 
 !     Implicit arguments :
 !     --------------------
-!        Model state in VAZG, matrix RCOVK, trajectory in YOMSPT
+!        Model state in VBZG, matrix RCOVK, trajectory in YOMSPT
 !        Time NKALTIM in YOMKAL
 
 !     Method.
@@ -54,7 +54,7 @@
       USE YOMCT0   , ONLY : NTSPL
       USE YOMCT1   , ONLY : NTRAJE
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR2  ,NULUSR3
-      USE YOMCVA   , ONLY : NVAFRE   ,VAZG
+      USE YOMCVA   , ONLY : NVAFRE   ,VBZG
       USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
       USE YOMKAL   , ONLY : NKALTIM  ,NKALDT
       USE YOMSP    , ONLY : SPA3     ,SPA2
@@ -68,7 +68,7 @@
       REAL ZVOR(NSPEC2),ZPHI(NSPEC2)
       REAL ZGDPT(NDLON,NDGL),ZTRA(NBDYSZ)
       REAL ZBUF3(NFLSUR,NSPEC2,NS3D,NTSPL),ZBUF2(NSPEC2,NS2D,NTSPL)
-      REAL ZSPECBUF(SIZE(SPA3)+SIZE(SPA2))
+      REAL,ALLOCATABLE :: ZSPECBUF(:)
 
       INTERFACE
 #include "fillb.h"
@@ -78,6 +78,7 @@
 !*    1. Output.
 !        -------
 
+      ALLOCATE (ZSPECBUF(SIZE(SPA3)+SIZE(SPA2)))
       WRITE(CLKTIM(1:3),'(I3.3)') NKALTIM
 
 !     1.1 Write the covariance matrix
@@ -97,7 +98,7 @@
         WRITE(NULOUT,*) 'WRITE-OUT OF THE MODEL STATE IN ASCII'
         WRITE(NULOUT,*) 'ON FILE KALOUT'
         DO J1=1,NVAFRE
-          ZVOR(NSPINDX(J1))=VAZG(J1)
+          ZVOR(NSPINDX(J1))=VBZG(J1)
         ENDDO
         CALL BALADS(.FALSE.,1./RG,1,1,NUMP,
      &              NSMAX,NASM0,NSPEC2,ZVOR,ZPHI)
@@ -172,7 +173,7 @@
         WRITE(NULOUT,*) 'FROM FILE ',CLTIT
         OPEN(NULUSR2,FILE=CLTIT,FORM='UNFORMATTED')
         READ(NULUSR2) IDATE
-        READ(NULUSR2) VAZG
+        READ(NULUSR2) VBZG
         CLOSE(NULUSR2)
         WRITE(NULOUT,*) 'DATE=',IDATE
       ENDIF
@@ -206,6 +207,7 @@
         ENDDO
         CLOSE(NULUSR2)
       ENDIF
+      DEALLOCATE (ZSPECBUF)
 
       RETURN
       END SUBROUTINE COVIO

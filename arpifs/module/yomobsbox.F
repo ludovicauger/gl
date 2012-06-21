@@ -1,6 +1,7 @@
       MODULE YOMOBSBOX
 
       IMPLICIT NONE
+      SAVE
 
 
       END MODULE YOMOBSBOX

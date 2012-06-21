@@ -1,7 +1,7 @@
       SUBROUTINE CAN1
 !--------------------------------------------------------------------
-!  DK CAN1 : Controle au niveau 1 de l'analyse par interpolation
-!     ----   optimale
+!    CAN1 : Controle au niveau 1 de l'analyse par interpolation
+!    ----   optimale
 !  Auteur          : Ch. Blondin     03/90
 !  modifications   : Ph. Caille      08/92   03/96
 !--------------------------------------------------------------------
@@ -42,6 +42,7 @@
       USE YOMCT0   , ONLY : NCONF    ,LELAM    ,LMESSP
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
       USE YOMLUN   , ONLY : NULOUT
+      USE YOMCMA   , ONLY : LECFIO
 
       IMPLICIT LOGICAL (L)
 
@@ -98,7 +99,7 @@
 !  - 6 -  ECHANGE D'OBS ENTRE PROCESSEURS
 !         -------------------------------
 
-      IF (LMESSP) CALL CAEXCO
+      IF ( LMESSP .AND. LECFIO ) CALL CAEXCO
 
 !-----------------------------------------------------------------------
 !  - 7 -  INITIALISATIONS SPECIFIQUES

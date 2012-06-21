@@ -44,11 +44,14 @@
 !        M.Hamrud    : 95-10-30 - Removed CLCONF
 !        F VEERSE    : 95-10-13 - NFLEV/NFLSUR bug correction
 !        L ISAKSEN   : 96-02-20 - Adapted for Message Passing
+!        M Hamrud    : 98-01-10 - Remove use of CAIN.. for temp. storing
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   ,NCPEC    ,NCPEC2
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP
+      USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   ,NCPEC    ,NCPEC2   ,
+     &            NS3D     ,NS2D     ,NFLSUR
+      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP     ,
+     &            SP7A3    ,SP7A2
       USE YOMLAP   , ONLY : NASM0
       USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,
      &            NVMODPP  ,LNMIRQ   ,LRPIMP   ,LCONMO   ,LCOIMP
@@ -64,7 +67,7 @@
      &     ZTDI(NFLEVL,NSPEC2),ZSPDI(NSPEC2)
       REAL ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM),ZFP(NCPEC)
       REAL ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
-      REAL ZVA7(NVADIM)
+      REAL ZSP7A3(NFLSUR,NSPEC2,NS3D),ZSP7A2(NSPEC2,NS2D)
       REAL ZSPVOR(NFLEVL,NSPEC2),ZSPDIV(NFLEVL,NSPEC2),
      &     ZSPT(NFLEVL,NSPEC2)
 
@@ -99,8 +102,9 @@
 
 !*    0.4    GET THE BACKGROUND IN SP3.
 
+      ZSP7A3(:,:,:) = SP7A3(:,:,:)
+      ZSP7A2(:,:) = SP7A2(:,:)
       CALL SWAP73
-      CALL CAININ(NVADIM,ZVA7)
 
 
 !     ------------------------------------------------------------------
@@ -118,7 +122,7 @@
         NSTEP=NSTART
       ENDIF
       NSPLI=1
-      CALL UPDTIM(0,1.,1.)
+      CALL UPDTIM(0,1.,1.,.FALSE.)
       CALL STEPO('0AAF00AA0')
 
 !*       2.   COPY TENDENCIES
@@ -147,7 +151,7 @@
         NSTEP=NSTART
       ENDIF
       NSPLI=1
-      CALL UPDTIM(0,1.,1.)
+      CALL UPDTIM(0,1.,1.,.FALSE.)
       CALL STEPO('0AAF00AA0')
 
       IF (MYSETA.EQ.NPROCM(0)) THEN
@@ -162,8 +166,9 @@
 
 !*    2.6 GET BACK THE BACKGROUND IN SP7.
 
-      CALL CAIN(NVADIM,ZVA7)
       CALL SWAP73
+      SP7A3(:,:,:) = ZSP7A3(:,:,:)
+      SP7A2(:,:) = ZSP7A2(:,:)
 !     ------------------------------------------------------------------
 
 !*       3.    PROJECT TENDENCIES ON GRAVITY MODES.
@@ -206,7 +211,7 @@
         NSTEP=NSTART
       ENDIF
       NSPLI=1
-      CALL UPDTIM(0,1.,1.)
+      CALL UPDTIM(0,1.,1.,.FALSE.)
 
 !     ------------------------------------------------------------------
 

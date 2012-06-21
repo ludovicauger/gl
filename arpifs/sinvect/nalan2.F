@@ -3,11 +3,15 @@
 
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : NCONF
-      USE YOMCVA   , ONLY : NVADIM   ,SCALP
+      USE YOMCVA   , ONLY : NVADIM   ,SCALPSQRT
       USE YOMLCZ   , ONLY : NLANTYPE ,LNEWNORMT0
-      USE YOMJG    , ONLY : LNOQ     ,LSUBFG   ,LSTABAL
+      USE YOMJG    , ONLY : LSUBFG
       USE YOMGRB   , ONLY : NSEC1
       USE YOMMP    , ONLY : MYPROC
+      USE YOMCAIN  , ONLY : CAIN     ,CAININ
+      USE YOM_DISTRIBUTED_VECTORS
+      USE YOM_LCZTOIFS
+      USE SUB_SCAAS
 
 #ifdef DOC
 
@@ -41,6 +45,7 @@
 !     ------------
 
 !        J. Barkmeijer  : adapted from NALAN1 by R. Buizza
+!        Mike Fisher    : 97-11-26 - Distributed memory version
 !     -----------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -53,11 +58,11 @@
 
       INTEGER          INEIG, INNER, ISTART
       REAL             ZEPS
-      REAL             ZR(KDIM), ZV(KDIM,KWEIG), ZRITZ(KWEIG), 
-     &                 ZAV(KDIM,KWEIG), ZBV(KDIM,KWEIG),
-     &                 ZWORK(KDIM,2), ZHES1(KWEIG,KWEIG), 
+      REAL             ZRITZ(KWEIG),ZHES1(KWEIG,KWEIG), 
      &                 ZHESS1(KWEIG,KWEIG), ZRV(KWEIG,KWEIG),
-     &                 ZEIVEC(KDIM), ZRITZVL(KWEIG), ZBEIVEC(KDIM)
+     &                 ZRITZVL(KWEIG)
+
+      TYPE (distributed_vector), DIMENSION(KWEIG) :: ZV,ZAV,ZBV
 
       INTEGER          IEIG
       INTEGER          KDIM,KITER,KWEIG,KINNER
@@ -71,6 +76,7 @@
 !     ---------------
 
       WRITE(NULOUT,*) 'KMTRA= ',KMTRA
+      IF (KDIM.ne.NVADIM) CALL ABOR1 ('KDIM.ne.NVADIM in NALAN2')
 !     -----------------------------------------------------------------
 
 !*    2. Compute pointers
@@ -83,6 +89,16 @@
 !     Compute pointer for ZEps
 
       IBND=KITER+1
+
+!*    2.5 Allocate distributed vectors
+!     --------------------------------
+
+      DO i=1,KWEIG
+        call ALLOCATE_VECTOR (ZV(i),KDIM)
+        call ALLOCATE_VECTOR (ZAV(i),KDIM)
+        call ALLOCATE_VECTOR (ZBV(i),KDIM)
+      ENDDO
+
 !     -----------------------------------------------------------------
 
 !*    3. Specify constants for Lanczos algorith (routine LANSO)
@@ -114,9 +130,7 @@
 
 !*  create starting vector
 
-      DO J=1,NVADIM
-        ZV(J,1)=PVATRA(J)
-      ENDDO
+        ZV(1)=PVATRA(1:KDIM)
 
 ! Solve generalized eigensystem with the Jacobi-Davidson method
 ! of Sleijpen and van der Vorst
@@ -147,8 +161,8 @@
       IEIGOK =0
       IERR =0
       CALL JACDAV( ZRITZ, ZV, INEIG, ISTART, KDIM, INNER,
-     &             KITER, ZEPS, ZEIVEC, ZBEIVEC, ZR, ZAV, ZBV, ZHES1, 
-     &             ZHESS1, ZRV, ZRITZVL, ZWORK )
+     &             KITER, ZEPS, ZAV, ZBV, ZHES1, 
+     &             ZHESS1, ZRV, ZRITZVL )
       
       WRITE(NULOUT,*) 'EIGENVALUES FOUND BY JD, INEIG= ',INEIG
       WRITE(NULOUT,*)
@@ -217,16 +231,17 @@
 
       NSEC1(44)=IRITZREAD
 
-! define 601 SCALP for normalizing SVs
+! From Euclidean space to spectral space
 
-      NCONF=601
-      IF(LSTABAL) THEN
-        LSTABAL=.FALSE.
-        CALL SUSCAL
-        LSTABAL=.TRUE.
-      ELSE
-        CALL SUSCAL
-      ENDIF
+      IF ((NLANTYPE.EQ.5).OR.(NLANTYPE.EQ.6).OR.
+     &    (NLANTYPE.EQ.8).OR.(NLANTYPE.EQ.9)) THEN
+        DO JEIG =1,INEIG
+          ZVEIG(:)=ZAV(JEIG)
+          ITYPE=1
+          CALL LCZTOIFS(ITYPE,ZVEIG,ZWRK)
+          ZBV(JEIG)=ZWRK(:)
+        ENDDO
+      ENDIF      
 
 !     -----------------------------------------------------------------
 !     -----------------------------------------------------------------
@@ -239,13 +254,16 @@
 !     - output IEV99 (MONTECARLO) from the fastest to the slowest
 
 !     -----------------------------------------------------------------
-        DO JN=1,KDIM
-          ZVEIG(JN)=ZAV(JN,JEIG)
-        ENDDO
+        ZVEIG(:)=ZAV(JEIG)
 
 !** check symmetry and some eigenpairs
 
         CALL CHSYMEIG(ZVEIG,ZRITZ,KWEIG,JEIG,INEIG)
+
+! define 601 SCALP for normalizing SVs
+
+        NCONF=601
+        CALL SUSCAL
 
 !     5.1 Coordinate transformation
 
@@ -254,10 +272,10 @@
 !     - from pseudo-variables to IFS-variables
 
           DO JN=1,KDIM
-            IF(SCALP(JN).EQ.0) THEN
+            IF(SCALPSQRT(JN).EQ.0) THEN
               Z=0.
             ELSE
-              Z=SQRT(ABS( 1./SCALP(JN) ))
+              Z=1./SCALPSQRT(JN)
             ENDIF
             ZVEIG(JN)=ZVEIG(JN)*Z
           ENDDO
@@ -282,36 +300,37 @@
 !     - coordinate transformation from the sub-space where the pdf is
 !       isotropic to model variables [ V ]
 
-          CALL CAIN (KDIM,ZWRK)
+          CALL CAIN (ZWRK)
           LLTOUCHQ=.FALSE.
-          LNOQ=.TRUE.
           CALL CVARU3I(LLTOUCHQ)
 
 !     - from P to T,lnps variables
 
           CALL CVARU2I
 
-          CALL CAININ (KDIM,ZVEIG)
+          CALL CAININ (ZVEIG)
 
         ELSEIF(NLANTYPE.EQ.4) THEN
 
           DO JN=1,KDIM
-            IF(SCALP(JN).EQ.0) THEN
+            IF(SCALPSQRT(JN).EQ.0) THEN
               Z=0.
             ELSE
-              Z=SQRT(ABS( 1./SCALP(JN) ))
+              Z=1./SCALPSQRT(JN)
             ENDIF
             ZVEIG(JN)=ZVEIG(JN)*Z
           ENDDO
 
 
-        ELSEIF((NLANTYPE.EQ.5).OR.(NLANTYPE.EQ.6)) THEN
+        ELSEIF((NLANTYPE.EQ.5).OR.(NLANTYPE.EQ.6).OR.
+     &   (NLANTYPE.EQ.8).OR.(NLANTYPE.EQ.9)) THEN
 
           LSUBFG=.FALSE.
 
-          CALL CAIN(KDIM,ZVEIG)
+          ZVEIG(:)=ZBV(JEIG)
+          CALL CAIN (ZVEIG)
           CALL CHAVARIN
-          CALL CAININ(KDIM,ZVEIG)
+          CALL CAININ (ZVEIG)
 
           LSUBFG=.TRUE.
 
@@ -324,7 +343,7 @@
          
           CALL SCAAS (KDIM,ZVEIG,ZVEIG,ZNORM)
           ZNORM=SQRT(ZNORM)
-          WRITE(*,*) 'NCONF= ',NCONF
+          WRITE(NULOUT,*) 'NCONF= ',NCONF
           WRITE(NULOUT,'('' >> Sub NALAN2 - Normalization'')')
           WRITE(NULOUT,'('' JEIG, SQRT(<V;E*V>)= '',I4,1X,E12.5)')
      &     JEIG,ZNORM
@@ -374,6 +393,15 @@
           CALL ABOR1('NALAN1: PBCLOSE ERROR')
         ENDIF
       ENDIF
+
+!*    6. Dellocate distributed vectors
+!     --------------------------------
+
+      DO i=1,KWEIG
+        call DEALLOCATE_VECTOR (ZV(i))
+        call DEALLOCATE_VECTOR (ZAV(i))
+        call DEALLOCATE_VECTOR (ZBV(i))
+      ENDDO
 
       WRITE(*,*) 'EXIT NALAN2'
 !     ------------------------------------------------------------------

@@ -25,6 +25,7 @@
 !             *STEPOAD* - div by fc errors grid-point space-adjoint
 !             *JGNRSAD* - div by fc errors spectral space-adjoint
 !             *JGCORAD* - multiplication by sqrt of correlations (multitasked)
+!             *USER_CLOCK* - timing
 
 
 !     REFERENCE.
@@ -46,18 +47,29 @@
 !        94-10-xx M. Hamrud    Multitasking diagnostics
 !        96-05-05 L. Isaksen   Adapted for Message Passing
 !        96-12-18 J.Barkmeijer & F.Bouttier    total energy Jb
+!        97-10-06 D.Dent :  replace SECOND by USER_CLOCK
+!        97-11-26 Mike Fisher  Zero m=n=0 component of SPVOR and SPDIV
 !        97-05    G. Gregoric and S. Issara 3DVAR ALADIN
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NSMAX    ,NSPEC2
-      USE YOMJG    , ONLY : LSPFCE   ,LJBENER  ,NGEOCOR
+
+      USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NFLEVL   ,NUMP
+      USE YOMLAP   , ONLY : MYMS     ,NASM0
+      USE YOMSP    , ONLY : SPVOR    ,SPDIV
+      USE YOMJG    , ONLY : LSPFCE   ,NGEOCOR  ,LINVJGNRI
       USE YOMLUN   , ONLY : NULDILA  ,NULCONT
       USE YOMCT0   , ONLY : NTASKS   ,LMLTSK   ,LMLTTH   ,LELAM   ,
      &           NCONF
       USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
 
+
       IMPLICIT LOGICAL(L)
+
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
       CHARACTER*8 CLINFO
       INTEGER ISTA(NTASKS), IEND(NTASKS)
@@ -70,7 +82,7 @@
 !           ----------------------------------------------------------
 
       IF(LMLTTH) THEN
-        ZSEC=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(109,CLINFO)
@@ -126,7 +138,7 @@
         CALL LFIFER(IREP,NULCONT,'UNKNOWN')
       ENDIF
       IF(LMLTTH) THEN
-        ZSEC=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(110,CLINFO)
@@ -137,18 +149,32 @@
 !*    1.    DIVIDE BY FORECAST ERRORS
 !           -------------------------
 
+      DO JMLOC=1,NUMP
+       IM = MYMS(JMLOC)
+       IF (IM.EQ.0) then
+         SPVOR (1:NFLEVL,NASM0(0)) = 0.
+         SPDIV (1:NFLEVL,NASM0(0)) = 0.
+       ENDIF
+      ENDDO
       IF (NCONF .EQ. 131 .AND. LELAM) THEN
         CALL JGNRS(LDTOUQ)
 !!        CALL EJGALFA(LDTOUQ)
       ELSE
-        IF (.NOT.LJBENER) THEN
-          IF (LSPFCE) THEN
-            CALL JGNRS(LDTOUQ)
-          ELSE
-            CALL STEPOAD('0AA00GAG0')
-          ENDIF
+        IF (LSPFCE) THEN
+          CALL JGNRS(LDTOUQ)
+        ELSE IF (LINVJGNRI) THEN
+          CALL ABOR1 ('CVARU3AD: Adjoint of INVJGNRI not yet coded')
+        ELSE
+          CALL STEPOAD('0AA00GAG0')
         ENDIF
       ENDIF
+      DO JMLOC=1,NUMP
+       IM = MYMS(JMLOC)
+       IF (IM.EQ.0) then
+         SPVOR (1:NFLEVL,NASM0(0)) = 0.
+         SPDIV (1:NFLEVL,NASM0(0)) = 0.
+       ENDIF
+      ENDDO
 
 !     ------------------------------------------------------------------
 

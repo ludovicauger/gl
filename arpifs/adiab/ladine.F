@@ -3,21 +3,16 @@
      &                 ,PGESLO,PGNORDL,PGNORDM,POROG,PINDX,PINDY
      &                 ,PURL0,PVRL0,PURL,PVRL
      &                 ,PUL0,PVL0,PCL0,PUL9,PVL9,PCL9,PDUR
-     &                 ,PUT1,PVT1,PSPT1)
+     &                 ,PUT1,PVT1,PSPT1,PUSI,PVSI)
 
 
       USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NDGUN    ,NDGUX    ,
-     &            NDLUN    ,NDLUX    ,NFPASS   ,NDGSAH   ,NDGENH   ,
-     &            NRLATX
+     &            NDLUN    ,NDLUX    ,NDGSAH   ,NDGENH   ,NRLATX
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NCONF    ,LNHDYN   ,LRPLANE  ,LCUD     ,
-     &            LMESSP
-      USE YOMDYN   , ONLY : RCUDWM   ,NLOSP    ,NVLAG    ,NWLAG    ,
-     &            NTLAG    ,NQLAG    ,NSPDLAG  ,NSVDLAG  ,NITMP    ,
-     &            VMAX1    ,VMAX2    ,LADVF    ,LCORAN   ,LQMW     ,
-     &            LQMHW    ,LQMT     ,LQMHT    ,LQMP     ,LQMHP    ,
-     &            LQMQ     ,LQMHQ    ,LQMV     ,LQMHV    ,LQMPD    ,
-     &            LQMHPD   ,LQMVD    ,LQMHVD   ,LAVTRA
+      USE YOMCT0   , ONLY : LRPLANE  ,LCUD     ,LMESSP
+      USE YOMDYN   , ONLY : RCUDWM   ,NVLAG    ,NWLAG    ,NITMP    ,
+     &            VMAX1    ,VMAX2    ,LADVF    ,LCORAN   ,LQMHW    ,
+     &            LQMHP    ,LSETTLS  ,L2TLFF   ,LELTRA
       USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
       USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
       USE YOMGEM   , ONLY : NLOEN    ,NINDLAT  ,RDLLAT   ,NSTTYP   ,
@@ -101,9 +96,9 @@
 !     Method.
 !     -------
 
-!     Externals.    LARMES  - Computes the medium point coordinates then
+!     Externals.    LARMES2 - Computes the medium point coordinates then
 !     ----------              interpolations at this point.
-!                   LAINOR  - Computes the origin point coordinates then
+!                   LAINOR2 - Computes the origin point coordinates then
 !                             interpolations at this point.
 !                   Called by CPG2LAG.
 
@@ -150,6 +145,7 @@
 !        K. YESSAD (MARCH 1996): 
 !             - New arguments to LARMES and LAINOR.
 !       Modified 97-05-19 by C. Temperton: LCORAN,LEVGO,LCUTRA options added
+!       Modified 98-01-19 by C. Temperton: 2TL SL; call LARMES2 and LAINOR2
 !     ------------------------------------------------------------------
 #endif
 
@@ -171,8 +167,8 @@
       REAL PINDY  (KPROMA )
       REAL PURL0 (KASLB1,KFLDN:KFLDX,KBUF)
       REAL PVRL0 (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PURL  (KASLB1)
-      REAL PVRL  (KASLB1)
+      REAL PURL  (KPROMA)
+      REAL PVRL  (KPROMA)
       REAL PUL0  (KASLB1,KFLDN:KFLDX,KBUF)
       REAL PVL0  (KASLB1,KFLDN:KFLDX,KBUF)
       REAL PCL0  (KASLB1,KFLDN:KFLDX,KBUF)
@@ -180,6 +176,8 @@
       REAL PVL9  (KASLB1,KFLDN:KFLDX,KBUF)
       REAL PCL9  (KASLB1,KFLDN:KFLDX,KBUF)
       REAL PDUR  (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL PUSI  (KPROMA)
+      REAL PVSI  (KPROMA)
 
 !     INPUT AND OUTPUT:
       REAL PUT1  (KPROMA)
@@ -208,10 +206,11 @@
       REAL ZU9(KPROMA)
       REAL ZV9(KPROMA)
       REAL ZC9(KPROMA)
+      REAL ZZUZ9(KPROMA)         ! To allow L2TLFF option
+      REAL ZZVZ9(KPROMA)         ! To allow L2TLFF option
 
       REAL ZLON   (KPROMA )
       REAL ZLAT   (KPROMA )
-      INTEGER IDLX
       INTEGER ISTALAT(NDGSAH:NDGENH)
 
 !     LOCAL (TO USE LATER IN COMMON BLOCKS):
@@ -245,11 +244,6 @@
         ENDIF
       ENDDO
 
-      IDLX=0
-      LLADVL=.FALSE.
-      LLADVI=.FALSE.
-      LLADVA=.FALSE.
-      LLGPO3=.FALSE.
       IF(LCUD) THEN
         ICUDM=0
         ICUDO=1
@@ -257,8 +251,6 @@
         ICUDM=0
         ICUDO=0
       ENDIF
-      LLHVSV=.FALSE.
-      IHVI=0
 
 !     Dirty specification of LCUTRA:
       LLCUTRA=.FALSE.
@@ -269,32 +261,12 @@
 !              INTERPOLATIONS AT THIS POINT.
 !              ------------------------------------
 
-!     Warning: NWLAG,NTLAG,NQLAG,NSVDLAG,NSPDLAG,LLVENIN,LLADVL,LLADVI,LLADVA,
-!              LLGPO3,LNHDYN,ZWRL0,ZWRL,
-!              ZTL0,ZQL0,ZSVL0,ZX,ZSVDL0,ZSPDL0
-!              ZUZ9,ZVZ9,ZTZ9,ZQZ9,ZLZ9,ZIZ9,ZAZ9,ZO3Z9
-!              PDUR,
-!              ZVETAF,ZVETAH,IVAUTF,IVAUTN,ZVCUICO,
-!              IDLX,
-!              ZDP0,ZT0,ZQ0,ZSV0,
-!              ZC0,ZSVD0,ZSPD0,ZWF,ZZUZ9,ZZVZ9,ZZTZ9,ZZQZ9,ZZLZ9,
-!              ZZIZ9,ZZAZ9,ZZO3Z9
-!              are not used in this call of LARMES.
-
-      CALL LARMES(KPROMA,KPROMA,ISTART,IPROF,1,1,NDGSAH,NDGENH
+      CALL LARMES2(KPROMA,KPROMA,ISTART,IPROF,1,NDGSAH,NDGENH
      &           ,KFLDN,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX
-     &           ,ICUDM,IHVI,LLHVSV
-     &           ,NFPASS,NULOUT,KBUF,ISTALAT,KBUFP,NCONF,NLOSP
-     &           ,NVLAG,NWLAG,NTLAG,NQLAG,NSVDLAG,NSPDLAG
-     &           ,NITMP,VMAX1,VMAX2,LLVENIN,LRPLANE,LAVTRA,LLCUTRA
-     &           ,LNHDYN,LQMW,LQMHW,LQMT,LQMHT,LQMP,LQMHP
-     &           ,LQMQ,LQMHQ,LQMV,LQMHV,LQMVD,LQMHVD,LQMPD,LQMHPD
-     &           ,LLADVL,LLADVI,LLADVA,LLGPO3
-     &           ,PURL0,PVRL0,ZWRL0,PURL,PVRL,ZWRL
-     &           ,PUL0,PVL0,ZTL0,ZQL0,ZSVL0,PCL0,ZX,ZSVDL0,ZSPDL0
-     &           ,ZUZ9,ZVZ9,ZTZ9,ZQZ9,ZLZ9,ZIZ9,ZAZ9,ZO3Z9
-     &           ,PDUR
-     &           ,ZVETAF,ZVETAH,IVAUTF,IVAUTN,ZVCUICO,1,1.
+     &           ,NULOUT,KBUF,ISTALAT,KBUFP
+     &           ,NVLAG,NWLAG,NITMP,VMAX1,VMAX2
+     &           ,LRPLANE,LSETTLS,LLCUTRA,LELTRA
+     &           ,PURL0,PVRL0,PURL,PVRL,PCL0
      &           ,NINDLAT,RDLLAT,NRLATX
      &           ,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2
      &           ,RDTSA,RDTS62,RDTS22,RTDT
@@ -303,10 +275,9 @@
      &           ,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO
      &           ,PGNORDL,PGNORDM
      &           ,ZLON,ZLAT
-     &           ,ZCOSCO,ZSINCO,ZSINLA,ZCOPHI,ZLEV,IDLX
-     &           ,ZR,ZS,ZDP0,ZU0,ZV0,ZT0,ZQ0,ZSV0
-     &           ,ZC0,ZSVD0,ZSPD0,ZWF,ZZUZ9,ZZVZ9,ZZTZ9,ZZQZ9,ZZLZ9
-     &           ,ZZIZ9,ZZAZ9,ZZO3Z9)
+     &           ,ZCOSCO,ZSINCO,ZSINLA,ZCOPHI
+     &           ,ZR,ZS
+     &           ,ZC0)
 
 !     ------------------------------------------------------------------
 
@@ -314,46 +285,24 @@
 !              INTERPOLATIONS AT THIS POINT.
 !              ------------------------------------
 
-!     Warning: NWLAG,NTLAG,NQLAG,NSVDLAG,NSPDLAG,LLVENIN,LLADVL,LLADVI,LLADVA,
-!              LLGPO3,LNHDYN,PUL0,PVL0,ZTL9,ZTL0,ZQL9,
-!              ZSVDL9,ZSVDL0,ZSPDL9,ZSPDL0,ZYL9
-!              ZLL9,ZIL9,ZAL9,ZO3L9,ZSVL9,
-!              ZUZ9,ZVZ9,ZTZ9,ZQZ9,
-!              ZLZ9,ZIZ9,ZAZ9,ZO3Z9,ZSVZ9,
-!              ZVETAF,ZVETAH,ZVETAON,ZVETAOX,IVAUTF,IVAUTN,ZVCUICO,
-!              ZDP9,ZDP0,ZT9,ZQ9,
-!              ZL9,ZI9,ZA9,ZO39,ZSV9,ZC9,ZSVD9,ZSPD9,ZY9
-!              ZZUZ9,ZZVZ9,ZZTZ9,ZZQZ9,
-!              ZZLZ9,ZZIZ9,ZZAZ9,ZZO3Z9,ZZSVZ9
-!              are not used in this call of LAINOR.
-
-      CALL LAINOR(KPROMA,KPROMA,ISTART,IPROF,1,NDGSAH,NDGENH,KFLDN,KFLDX
-     &           ,NDLUN,NDLUX,NDGUN,NDGUX
-     &           ,ICUDO,IHVI,LLHVSV
-     &           ,NFPASS,NULOUT,KBUF,ISTALAT,KBUFP,NCONF,NLOSP
-     &           ,NVLAG,NWLAG,NTLAG,NQLAG,NSVDLAG,NSPDLAG,LLVENIN
-     &           ,LRPLANE,LNHDYN,LQMW,LQMHW,LQMT,LQMHT,LQMP,LQMHP
-     &           ,LQMQ,LQMHQ,LQMV,LQMHV,LQMVD,LQMHVD,LQMPD,LQMHPD
-     &           ,LLADVL,LLADVI,LLADVA,LLGPO3,0,0,0,0
-     &           ,PUL9,PVL9,PUL0,PVL0,ZTL9,ZTL0,ZQL9
-     &           ,ZLL9,ZIL9,ZAL9,ZO3L9,ZSVL9,PCL9,ZX,PCL0
-     &           ,ZSVDL9,ZSVDL0,ZSPDL9,ZSPDL0,ZYL9
-     &           ,ZUZ9,ZVZ9,ZTZ9,ZQZ9
-     &           ,ZLZ9,ZIZ9,ZAZ9,ZO3Z9,ZSVZ9,PDUR,PINDX,PINDY
-     &           ,ZVETAF,ZVETAH,ZVETAON,ZVETAOX
-     &           ,IVAUTF,IVAUTN,ZVCUICO,1,1.0
+      CALL LAINOR2(KPROMA,KPROMA,ISTART,IPROF,NDGSAH,NDGENH,KFLDN,KFLDX
+     &           ,NDLUN,NDLUX,NDGUN,NDGUX,ICUDO
+     &           ,NULOUT,KBUF,ISTALAT,KBUFP
+     &           ,NVLAG,NWLAG
+     &           ,LRPLANE,LQMHW,LQMHP
+     &           ,0,0,0
+     &           ,PUL9,PVL9,PCL9,PUL0,PVL0,PCL0
+     &           ,PDUR,PINDX,PINDY
      &           ,NINDLAT,RDLLAT,NRLATX
      &           ,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2
      &           ,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH)
      &           ,RIPI1(NDGSAH),RIPI2(NDGSAH),RCUDWM
      &           ,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO
-     &           ,ZCOSCO,ZSINCO,ZSINLA,ZCOPHI,ZLEV,IPTX,IDLX
+     &           ,ZCOSCO,ZSINCO,ZSINLA,ZCOPHI,IPTX,IDLX
      &           ,ZLON,ZLAT
      &           ,ZP,ZQ
-     &           ,ZDP9,ZDP0,ZU9,ZV9,ZT9,ZQ9
-     &           ,ZL9,ZI9,ZA9,ZO39,ZSV9,ZC9,ZSVD9,ZSPD9,ZY9
-     &           ,ZZUZ9,ZZVZ9,ZZTZ9,ZZQZ9
-     &           ,ZZLZ9,ZZIZ9,ZZAZ9,ZZO3Z9,ZZSVZ9)
+     &           ,ZU9,ZV9,ZC9
+     &           ,ZZUZ9,ZZVZ9)
 
 !     ------------------------------------------------------------------
 
@@ -379,6 +328,45 @@
         PUT1(JROF) = PUT1(JROF) + ZPP*ZU9(JROF) + ZQQ*ZV9(JROF)
         PVT1(JROF) = PVT1(JROF) - ZQQ*ZU9(JROF) + ZPP*ZV9(JROF)
       ENDDO
+
+      IF (L2TLFF) THEN
+        DO JROF=ISTART,IPROF
+          ZPP=ZP(JROF)*PGNORDM(JROF)-ZQ(JROF)*PGNORDL(JROF)
+          ZQQ=ZQ(JROF)*PGNORDM(JROF)+ZP(JROF)*PGNORDL(JROF)
+!           new estimate of trajectory wind:
+          ZUT1=0.5*(PUT1(JROF)-PUSI(JROF)
+     &       +ZPP*ZZUZ9(JROF)+ZQQ*ZZVZ9(JROF))
+          ZVT1=0.5*(PVT1(JROF)-PVSI(JROF)
+     &       -ZQQ*ZZUZ9(JROF)+ZPP*ZZVZ9(JROF))
+!           subtract old estimate of advected Coriolis term:
+          PUT1(JROF)=PUT1(JROF)-ZPP*ZU0(JROF)
+          PVT1(JROF)=PVT1(JROF)+ZQQ*ZU0(JROF)
+!           compute new origin point:
+          ZPHI=0.5*RTDT*SQRT(ZUT1*ZUT1+ZVT1*ZVT1)/RA
+          ZCOPH=1.0-0.5*ZPHI*ZPHI
+          ZSINX=ZCOPH*RTDT*(1.0-ZPHI*ZPHI/6.0)/RA
+          ZSINLA(JROF)=PGEMU(JROF)*(2.0*ZCOPH*ZCOPH-1.0)
+     &       -ZVT1*PGSQM2(JROF)*ZSINX
+          ZCOSCO(JROF)=PGSQM2(JROF)*(2.0*ZCOPH*ZCOPH-1.0)
+     &       +ZVT1*PGEMU(JROF)*ZSINX
+          ZSINCO(JROF)=-ZUT1*ZSINX
+          ZCOPHI(JROF)=2.0*ZCOPH*ZCOPH-1.0
+        ENDDO
+        CALL LARCHE(KPROMA,ISTART,IPROF,1,NSTTYP,ZDSTRET,RC2M1,RC2P1,
+     &    RPI,ZDEPI,RLOCEN,RMUCEN,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,
+     &    PGESLO,ZCOSCO,ZSINCO,ZSINLA,ZCOPHI,1,ZLON,ZLAT,ZP,ZQ)
+        CALL LACONE(KPROMA,ISTART,IPROF,1,NSTTYP
+     &       ,ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN
+     &       ,RA,RPI,ZLON,ZLAT,ZU0,ZV0)
+!         add new estimate of advected Coriolis term:
+        DO JROF=ISTART,IPROF
+          ZPP=ZP(JROF)*PGNORDM(JROF)-ZQ(JROF)*PGNORDL(JROF)
+          ZQQ=ZQ(JROF)*PGNORDM(JROF)+ZP(JROF)*PGNORDL(JROF)
+          PUT1(JROF) = PUT1(JROF) + ZPP*ZU0(JROF) + ZQQ*ZV0(JROF)
+          PVT1(JROF) = PVT1(JROF) - ZQQ*ZU0(JROF) + ZPP*ZV0(JROF)
+        ENDDO
+      ENDIF
+
 
 !*       4.2   CONTINUITY EQUATION.
 

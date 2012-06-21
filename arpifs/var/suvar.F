@@ -58,21 +58,24 @@
      &            NFRREF   ,NFRANA   ,NFRCAN   ,NFRGRA   ,NSIM4DL  ,
      &            NUPTRA   ,NMAXLAN  ,NEWITER  ,NPCVECS  ,NBGVECS  ,
      &            NFGFCLEN ,RDX      ,ALPHAG   ,RXMIN    ,EVBCGL   ,
-     &            RCVGE    ,LINDES   ,LTEST    ,LTRREF   ,LOBSNMI  ,
-     &            LZOWA    ,LNORT0   ,LJC      ,LJCNMI   ,LJCNMTL  ,
-     &            LANDIA   ,LFODIA   ,LMADIA   ,LWRIFI   ,
-     &            LTWANA   ,LTWGRA   ,LAVCGL   ,LMPCGL   ,LTWINC   ,
-     &            LMOSCA   ,LMOSCARQ ,LVARLAN  ,LGRASCAL ,LWRIBVEC ,
-     &            LWRIEVEC ,LWRISIGB ,LWRISIGA ,LWRISIGF ,LIOANE   ,
-     &            LIOPCCGL ,LIOWKCGL ,LIOEVCGL
+     &            RCVGE    ,R_NORM_REDUCTION_ABORT_LEVEL,LINDES   ,
+     &            LTEST    ,LTRREF   ,LOBSNMI  ,LZOWA    ,LNORT0   ,
+     &            LJC      ,LJCNMI   ,LJCNMTL  ,LANDIA   ,LFODIA   ,
+     &            LMADIA   ,LWRIFI   ,LTWANA   ,LTWGRA   ,LAVCGL   ,
+     &            LMPCGL   ,LTWINC   ,LMOSCA   ,LMOSCARQ ,LVARLAN  ,
+     &            LGRASCAL ,LWRIBVEC ,LWRIEVEC ,LWRISIGB ,LWRISIGA ,
+     &            LWRISIGF ,LIOANE   ,LIOPCCGL ,LIOWKCGL ,LIOEVCGL ,
+     &            L_CHECK_CONVERGENCE,NBGTRUNC ,LBGTRUNC ,LADVSIGA ,
+     &            LEKF
       USE YOMSENS  , ONLY : LGRVOL   ,NPSCAL   ,NGNMI    ,NJROPT   ,
      &            RPLON    ,RPLAT    ,SIGOR    ,ESIGOR   ,SCALOR   ,
      &            LOROCTV  ,LSTEP    ,LMINI
       USE YOMVRTL  , ONLY : L131TL   ,L801TL   ,LTLINT   ,LTRJPR   ,
      &            LOBSTL
       USE YOMVFP   , ONLY : LREFFP   ,LRFTLFP  ,LANAFP   ,LARCHFP
-      USE YOMCT0   , ONLY : NCONF
+      USE YOMCT0   , ONLY : NCONF    ,LOBSC1
       USE YOMCT0B  , ONLY : LECMWF
+      USE YOMTNEWT , ONLY : LTNEWT   ,NITERIN  ,GREDTN   ,MEMTN
 
       IMPLICIT LOGICAL(L)
 #include "namvar.h"
@@ -88,6 +91,9 @@
 
       LINDES=.TRUE.
       LTEST =.FALSE.
+      L_CHECK_CONVERGENCE = .TRUE.
+      R_NORM_REDUCTION_ABORT_LEVEL = 0.01
+      LEKF=.FALSE.
       IF (NCONF/100.EQ.0) THEN
         LJC   =.FALSE.
       ELSE
@@ -109,6 +115,7 @@
       LWRISIGB=.FALSE.
       LWRISIGA=.FALSE.
       LWRISIGF=.FALSE.
+      LADVSIGA=.FALSE.
       LIOANE=.FALSE.
       CIOANE = 'CANERV'
       LOBSNMI=.FALSE.
@@ -160,14 +167,16 @@
       LMOSCA=.FALSE.
       LVARLAN=.FALSE.
       LGRASCAL=.FALSE.
-      NUPTRA=-1
+      NUPTRA=99999
       NMAXLAN=10
       NEWITER=NITER
       NBGVECS=0
+      LBGTRUNC=.TRUE.
+      NBGTRUNC=1000
       CFNSIGB='sigma_b'
       CFNSIGA='sigma_a'
       CFNSIGF='sigma_f'
-      CFNPCV ='preconvecs'
+      CFNPCV ='precon'
 ! Variables related to NAMSENS
       NPSCAL=1
       NGNMI=0
@@ -186,6 +195,11 @@
       NJROPT=1
 
       LARCHFP=.FALSE.
+
+      LTNEWT =.FALSE.
+      NITERIN=10
+      MEMTN=10
+      GREDTN=0.1
 
 !     1.2 Modify default values according to LECMWF
 
@@ -237,22 +251,21 @@
         LWRIFI=.FALSE.
       ENDIF
 
-!*      2.3    OBSTL requires L131TL
+!*       2.3   Check & Alter obviously wrong namelist variables
 
+!     check: OBSTL requires L131TL
       IF (.NOT.L131TL) LOBSTL=.FALSE.
 
-!*      2.4    LAVCGL requires config 131
-
+!*    check: LAVCGL requires config 131
       IF (NCONF.NE.131) LAVCGL = .FALSE.
 
-!*      2.5    LMPCGL requires LAVCGL
-
-      LMPCGL = LMPCGL .AND. LAVCGL
-
-!*      2.6    Set default convergence critereon
-
+!*    check: Set default convergence critereon
       IF (MIN(10.**(-NCVGE) , RCVGE) .GE. 1.) NCVGE = 2
       RCVGE = MIN (10.**(-NCVGE) , RCVGE)
+
+!*    check: NUPTRA must be specified in the namelist for security
+      IF ( (LOBSC1.OR.(NCONF==131)) .AND. (NUPTRA==99999) )
+     &  CALL ABOR1('NUPTRA must be specified in NAMVAR (e.g.-1)')
 
 !      -----------------------------------------------------------
 
@@ -268,9 +281,9 @@
      &    ,'' LANDIA = '',L2,'' LMADIA = '',L2
      &    ,'' LFODIA = '',L2,'' LGRASCAL = '',L2,'' LAVCGL = '',L2,/
      &    ,'' LWRISIGB= '',L2,'' LWRISIGA= '',L2,'' LWRISIGF= '',L2,/
-     &    ,'' LWRIBVEC= '',L2,'' LWRIEVEC= '')')
+     &    ,'' LWRIBVEC= '',L2,'' LWRIEVEC= ''L2,'' LMPCGL= '',L2)')
      & LJC,LJCNMI,LJCNMTL,ALPHAG,LANDIA,LMADIA,LFODIA,LGRASCAL,
-     & LAVCGL,LWRISIGB,LWRISIGA,LWRISIGF,LWRIBVEC,LWRIEVEC
+     & LAVCGL,LWRISIGB,LWRISIGA,LWRISIGF,LWRIBVEC,LWRIEVEC,LMPCGL
       WRITE(KULOUT,'('' NITER  = '',I6,'' NSIMU  = '',I6
      &     ,'' NINFRA = '',I6,'' RCVGE  = '',E13.7
      &     ,'' NEWITER= '',I6,'' NMIMP  = '',I6)')
@@ -292,6 +305,10 @@
      & ,NCANTS(0),(NCANTS(J),J=1,ABS(NCANTS(0)))
       WRITE(KULOUT,'('' NUPTRA = '',I6,'' NBGVECS= '',I6)')
      & NUPTRA,NBGVECS
+      WRITE(KULOUT,*) ' LEKF=',LEKF
+      WRITE(KULOUT,*) ' L_CHECK_CONVERGENCE = ',L_CHECK_CONVERGENCE
+      WRITE(KULOUT,*) ' R_NORM_REDUCTION_ABORT_LEVEL = ',
+     &                  R_NORM_REDUCTION_ABORT_LEVEL
 
       WRITE(KULOUT,'('' COMMON YOMSENS'')')
       WRITE(KULOUT,'('' LOROCTV = '',L2,'' LMINI = '',L2

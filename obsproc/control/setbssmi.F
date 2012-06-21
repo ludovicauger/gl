@@ -79,10 +79,10 @@
       NBALTPOS(I2,I3) = NMDI
       NBSIDPOS(I2,I3) =  1
 
-      NBTORASP(I2   ) = 15
-      NBTONORS(I2   ) =  7
-      NBTORASL(I2   ) =  1
-      NBEBTPOS(I2   ) =  1
+      NBTORASP(I2,I3) = 15
+      NBTONORS(I2,I3) =  7
+      NBTORASL(I2,I3) =  1
+      NBEBTPOS(I2,I3) =  1
       NBRADPOS(I2,I3) = 15
 
       NSCLINOP        =  3

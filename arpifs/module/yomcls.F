@@ -1,6 +1,7 @@
       MODULE YOMCLS
 
       IMPLICIT NONE
+      SAVE
 
 
       INTEGER NPNPPS 

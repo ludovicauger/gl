@@ -2,7 +2,8 @@
 
       USE PARCONST , ONLY : MAXFILENAME_LEN
       USE YOMSTDIN , ONLY : RUN_TYPE ,NUM_INPUT_FILES,CMA_NOBS ,
-     &            BUFR_DATALEN,BUFR_NOBS,BUFR_INPUT
+     &            BUFR_DATALEN,BUFR_NOBS,BUFR_INPUT,
+     &            SYNC_READ
       USE YOMSIZEOF, ONLY : SIZEOF_INT
 
       implicit none
@@ -11,14 +12,9 @@
 c-----------------------------------------------------------------------
 c**   Open BUFR and read some crucial information for memory allocation
 
-
-      INTERFACE
-#include "endrun.h"
-      END INTERFACE
-
       character(len=MAXFILENAME_LEN) inputfile
       integer info(1), filesize, nobs
-      integer input, error_code, j
+      integer input, error_code, j, iretlock
       logical io_error
 
       io_error = .FALSE.
@@ -42,7 +38,7 @@ c      endif
      $        trim(adjustl(inputfile))//'" ...'
 
          info(:) = 0
-         CALL bufr_open(input, inputfile, 'r',
+         CALL oldbufr_open(input, inputfile, 'r',
      $        info, size(info), error_code)
 
          if (error_code == -1) then
@@ -66,7 +62,9 @@ c      endif
 
             if (RUN_TYPE == 0) then
                nobs = 0
+               if (SYNC_READ) call mpe_lock(0, iretlock)
                CALL util_numprod(input, 'BUFR', error_code)
+               if (SYNC_READ) call mpe_unlock(0, iretlock)
                if (error_code < 0) then
                   write(log_io,'(1x,a,i10)')
      $                 '*** Error in trying to calculate'//
@@ -82,7 +80,7 @@ c      endif
                BUFR_NOBS(j,1)    = CMA_NOBS(j,1)
             endif
 
-            CALL bufr_close(input, error_code)
+            CALL oldbufr_close(input, error_code)
          endif
 
       enddo

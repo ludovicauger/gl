@@ -79,8 +79,8 @@
       USE COMBUFR  , ONLY : NMXBOT   ,NMXBST   ,NMXGIBUL ,NMXGRBUL ,
      &            NMXBR    ,NPBFLI   ,NPSUP    ,NPSEC0   ,NPSEC1   ,
      &            NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,
-     &            NPVALS   ,NPCVALS  ,LCONVF   ,LTOVSF   ,LSCATF   ,
-     &            LSSMIF   ,LAUXBF
+     &            NPVALS   ,NPCVALS  ,LCONVF   ,LTOVSF   ,LATOVF   ,
+     &            LSCATF   ,LSSMIF   ,LGEOSF   ,LAUXBF
       USE PARCMA   , ONLY : JPMXOCDL
       USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXOTP   ,NMXOCT   ,
      &            NMXSATS  ,NMXBEL   ,NMXHEL   ,NMXCRL   ,NMXDCL
@@ -92,11 +92,18 @@
       USE YOMMKCMA , ONLY : LIFDBACK
       USE YOMGLP   , ONLY : NMX6HTSL ,NO6HTSL  ,NOCMA
       USE COMDIA   , ONLY : LOPRCMD
-      USE YOMCIOD  , ONLY : CLUNIT   ,CCMAIO
+      USE YOMCIOD  , ONLY : CCMAIO
       USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NCMAIO   ,NIORQTYP ,
-     &            NFILETYP
+     &            NFILETYP, lnewcmaio
+      USE COMRUN   , ONLY : LMPP
 
 #include "implic.h"
+
+      INTERFACE
+#include "getseqno_obsort.h"
+      END INTERFACE
+
+      CHARACTER*14 CLUNIT
       CHARACTER*(*)
      & CDRUN
 
@@ -165,7 +172,8 @@
      & ,KOCMPROR(NMXOCT ,NMXOTP )
      & ,KOCMREPE(NMXOCT ,NMXOTP )
 
-     & ,KCMPROR (NMXOCT ,NMXOTP )
+      INTEGER
+     & KCMPROR (NMXOCT ,NMXOTP )
      & ,KCMREPE (NMXOCT ,NMXOTP )
      & ,KCMREPR (NMXOCT ,NMXOTP )
      & ,KCMREPL (NMXOCT ,NMXOTP )
@@ -175,11 +183,7 @@
      & ,KSATIDS (NMXSATS        ) , KNOSATOB(NMXSATS)
 
 !-----------------------------------------------------------------------
-#ifdef PARAL
-      INTERFACE
-#include "getseqno_obsort.h"
-      END INTERFACE
-#endif
+
       integer NUM_SEQNOS
       integer, allocatable :: i_seqno_list(:)
 !-----------------------------------------------------------------------
@@ -204,8 +208,10 @@
 
       LLCONVF = .FALSE.
       LLTOVSF = .FALSE.
+      LLATOVF = .FALSE.
       LLSCATF = .FALSE.
       LLSSMIF = .FALSE.
+      LLGEOSF = .FALSE.
       LLAUXBF = .FALSE.
       LLSIMULF= .FALSE.
       DO JBF = 1 , NMX6HTSL
@@ -215,11 +221,17 @@
         IF(LTOVSF (JBF)) THEN
           LLTOVSF = .TRUE.
         ENDIF
+        IF(LATOVF (JBF)) THEN
+          LLATOVF = .TRUE.
+        ENDIF
         IF(LSCATF (JBF)) THEN
           LLSCATF = .TRUE.
         ENDIF
         IF(LSSMIF (JBF)) THEN
           LLSSMIF = .TRUE.
+        ENDIF
+        IF(LGEOSF (JBF)) THEN
+          LLGEOSF = .TRUE.
         ENDIF
         IF(LAUXBF (JBF)) THEN
           LLAUXBF = .TRUE.
@@ -244,11 +256,17 @@
       ITBUFMNS = 0
       ITBUFMNE = 0
 
+      IATBUFMNS= 0
+      IATBUFMNE= 0
+
       IEBUFMNS = 0
       IEBUFMNE = 0
 
       ISBUFMNS = 0
       ISBUFMNE = 0
+
+      IGBUFMNS = 0
+      IGBUFMNE = 0
 
       IABUFMNS = 0
       IABUFMNE = 0
@@ -261,17 +279,17 @@
 
 !*          2.0.3       SEQUENCE NUMBER LIST INITIALIZATION/COPY
 
-#ifdef PARAL
-      call getseqno_obsort(NOUT, NUM_SEQNOS)
-#else
-      NUM_SEQNOS = 0
-#endif
+      if (LMPP) then
+         call getseqno_obsort(NOUT, NUM_SEQNOS)
+      else
+         NUM_SEQNOS = 0
+      endif
 
       ALLOCATE(i_seqno_list(NUM_SEQNOS))
 
-#ifdef PARAL
-      call getseqno_obsort(NOUT, NUM_SEQNOS, i_seqno_list)
-#endif
+      if (LMPP) then
+         call getseqno_obsort(NOUT, NUM_SEQNOS, i_seqno_list)
+      endif
 
 
 !*          2.1         INPUT BUFR FILES
@@ -308,7 +326,20 @@
           IBUFMEEO = ITBUFMNE 
         ENDIF
 
-!*          2.1.4       ERS DATA
+!*          2.1.4       ATOVS DATA
+
+        IATBUFMNS= IATBUFMNS + IBUFMESO
+        IATBUFMNE= IATBUFMNE + IBUFMEEO
+        IF(LATOVF(JSLOT))      THEN
+          CALL INIIBUFF(CDRUN,'ATOV OBS',
+     &     ISLOT,  
+     &     PIGLOBUF,KIGLOBUF,IIGLBUFP ,
+     &     KIBUFMEL,INOIBUFM,IATBUFMNS,IATBUFMNE)
+          IBUFMESO = IATBUFMNE
+          IBUFMEEO = IATBUFMNE 
+        ENDIF
+
+!*          2.1.5       ERS DATA
 
         ISBUFMNS = ISBUFMNS + IBUFMESO
         ISBUFMNE = ISBUFMNE + IBUFMEEO
@@ -321,7 +352,7 @@
           IBUFMEEO = ISBUFMNE 
         ENDIF
 
-!*          2.1.5       SSMI DATA
+!*          2.1.6       SSMI DATA
 
         ISBUFMNS = ISBUFMNS + IBUFMESO
         ISBUFMNE = ISBUFMNE + IBUFMEEO
@@ -334,7 +365,20 @@
           IBUFMEEO = ISBUFMNE 
         ENDIF
 
-!*          2.1.6       AUX. OBS.
+!*          2.1.7       GEOS DATA
+
+        IGBUFMNS = ISBUFMNS + IBUFMESO
+        IGBUFMNE = ISBUFMNE + IBUFMEEO
+        IF(LGEOSF(JSLOT))      THEN  
+          CALL INIIBUFF(CDRUN,'GEOS OBS',
+     &     ISLOT,  
+     &     PIGLOBUF,KIGLOBUF,IIGLBUFP,
+     &     KIBUFMEL,INOIBUFM,IGBUFMNS,IGBUFMNE)
+          IBUFMESO = IGBUFMNE
+          IBUFMEEO = IGBUFMNE 
+        ENDIF
+
+!*          2.1.8       AUX. OBS.
 
         IABUFMNS = IABUFMNS + IBUFMESO
         IABUFMNE = IABUFMNE + IBUFMEEO
@@ -347,7 +391,7 @@
           IBUFMEEO = IABUFMNE
         ENDIF
 
-!*          2.1.7       SIMULATED OBS.
+!*          2.1.9       SIMULATED OBS.
 
         IF(LSIMULF(JSLOT))     THEN
           CALL INIISIMF(CDRUN   ,
@@ -356,21 +400,22 @@
      &     PIGLOSIM,KIGLOSIM,IIGLSIMP,INOISIMM)
         ENDIF
 
-!*          2.1.8       OLD CMA OBS.
+!*          2.1.10      OLD CMA OBS.
+
+        IF(LOCMAF )            THEN
+          CALL INIIOCMF(CDRUN   ,ISLOT   )
+        ENDIF
+
+!*          2.1.11      CLOSE THE LOOP
 
       ENDDO
-      IF(LOCMAF )            THEN
-        CALL INIIOCMF(CDRUN   ,ISLOT   )
-      ENDIF
-
-!*          2.1.9       CLOSE THE LOOP
-
 
 !*          2.2         OUTPUT TEMPORARY FEEDBACK BUFR FILE
 
       IF(LIFDBACK)           THEN  
-        IF(LLCONVF.OR.LLTOVSF.OR.LLSCATF.OR.LLSSMIF.OR.
-     &   LLAUXBF                                     ) THEN
+        IF(LLCONVF.OR.LLTOVSF.OR.LLATOVF.OR.
+     &   LLSCATF.OR.LLSSMIF.OR.LLGEOSF.OR.
+     &   LLAUXBF    ) THEN
 !           DO 2201 JSLOT = 1 , NOTSL
           DO JSLOT = 1 , NOCMA
             ISLOT = JSLOT
@@ -404,13 +449,36 @@
      &   POREPORT,KOREPORT,POGLOCMA,KOGLOCMA,
      &   IGLCMAP,INOICMAR)
 
+        if (lnewcmaio) then
+!--   In the initial CMA construction, to avoid rewind plus update of DDR,
+!     we write CMA into two physical files ("bins"), of which the first
+!     contains DDR and the second bin CMA-report data
+
+           IUNIT = NCMAIO(ISLOT)
+           CALL cma_bin_info(IUNIT, inumbins, ibinfactor)
+           if (inumbins /= 2) then
+              write(NOUT,*)
+     $             '** ERROR in MKCMAMPP with the new CMA I/O **'
+              write(NOUT,*)
+     $             'No. of bins not equal to 2, but ', inumbins
+              CALL endrun
+           endif
+!--   Adjust NCMAIO(ISLOT) in order to be able to write CMA-reports
+!     to the second "bin" (= bin#1 in the new CMA I/O terminology) 
+!     automatically.
+           IUNIT = 1 * ibinfactor + mod(IUNIT,ibinfactor)
+           NCMAIO(ISLOT) = IUNIT
+        endif
+
 !*          2.3.4       CLOSE THE LOOP
 
       ENDDO
 
 !*          2.4         BUFR DEBUG FILES
 
-      IF(LLCONVF.OR.LLTOVSF.OR.LLSCATF.OR.LLSSMIF.OR.LLAUXBF) THEN
+      IF(LLCONVF.OR.LLTOVSF.OR.LLATOVF.OR.
+     &   LLSCATF.OR.LLSSMIF.OR.LLGEOSF.OR.
+     &   LLAUXBF    ) THEN
 
 !*          2.4.1       BUFR DECODER
 
@@ -537,15 +605,23 @@
 !*          3.1.14      INITIALISE CMA DDRS
 
       IF(.NOT.LBUFERIO)       THEN
-        CALL CMADDR(ISLOT   ,
-     &   POCMDDR1,KOCMDDR1,POCMDDR2,KOCMDDR2,
-     &   KCMPROR ,KCMREPE ,KCMREPL ,IMXCMARL, 
-     &   KSATIDS ,KNOSATOB                   )
+         if (lnewcmaio) then
+!--          The new CMA I/O -approach:
+!            Don't bother writing incomplete DDRs to the 
+!            first bin (= bin#0) at all
+         else
+            CALL CMADDR(ISLOT   ,
+     &           POCMDDR1,KOCMDDR1,POCMDDR2,KOCMDDR2,
+     &           KCMPROR ,KCMREPE ,KCMREPL ,IMXCMARL, 
+     &           KSATIDS ,KNOSATOB                   )
+         endif
       ENDIF
 
 !*          3.2         SCAN BUFR MESSAGES
 
-      IF(LLCONVF.OR.LLTOVSF.OR.LLSCATF.OR.LLSSMIF.OR.LLAUXBF) THEN
+      IF(LLCONVF.OR.LLTOVSF.OR.LLTOVSF.OR.
+     &   LLSCATF.OR.LLSSMIF.OR.LLGEOSF.OR.
+     &   LLAUXBF    ) THEN
         IREPSQN  = IBUMUQNF - 1
         write(NOUT,*) 
      &   'MKCMAMPP: Entering SCANBUFR :',
@@ -560,7 +636,7 @@
      &   POGLOBUF,KOGLOBUF,IOBUFARL,IOGLBUFP,KOBUFMEL,
      &   INOOBUFM,KBUPROR ,KBUREPE ,KBUREPR ,
      &   IREPSQN , 
-     &   i_seqno_list, NUM_SEQNOS, 
+     &   i_seqno_list, NUM_SEQNOS,
      &   INOSOLUT,
      &   POREPORT,POHEADER,POBODYE ,
      &   KOREPORT,KOHEADER,KOBODYE ,
@@ -615,13 +691,23 @@
           ILENIN   = NMXCRL
           ILENOUT  = ILENIN
           IUNIT    = NCMAIO(ISLOT)
-          CLUNIT   = CCMAIO(ISLOT)
-          IUNITS   = 0
-          IORQTYP  = NIORQTYP(41)
-          CLFILEN  = 'CMA'
-          IFILETYP = NFILETYP( 4)
-          CALL IOREQ(IORQTYP ,IFILETYP,CLFILEN,IUNIT ,CLUNIT,
-     &     POREPORT,ILENIN  ,ILENOUT,IUNITS        )
+          if (lnewcmaio) then
+!--         The DDR update phase with the new CMA I/O:
+!          (Re-)activate write of DDRs to the first bin (=bin#0)
+             CALL cma_bin_info(IUNIT, inumbins, ibinfactor)
+!--        Adjust NCMAIO(ISLOT) in order to be able to write DDRs
+!           to the first "bin" (= bin#0) automatically
+             IUNIT = 0 * ibinfactor + mod(IUNIT,ibinfactor)
+             NCMAIO(ISLOT) = IUNIT
+          else
+             CLUNIT   = CCMAIO(ISLOT)
+             IUNITS   = 0
+             IORQTYP  = NIORQTYP(41)
+             CLFILEN  = 'CMA'
+             IFILETYP = NFILETYP( 4)
+             CALL IOREQ(IORQTYP ,IFILETYP,CLFILEN,IUNIT ,CLUNIT,
+     &            POREPORT,ILENIN  ,ILENOUT,IUNITS        )
+          endif
         ENDIF
         CALL CMADDR(ISLOT   ,
      &   POCMDDR1,KOCMDDR1,POCMDDR2,KOCMDDR2,
@@ -641,7 +727,9 @@
 !*          3.5.3       BUFR
 
         IF(LIFDBACK)        THEN
-          IF(LLCONVF.OR.LLTOVSF.OR.LLSCATF.OR.LLSSMIF.OR.LLAUXBF) THEN
+          IF(LLCONVF.OR.LLTOVSF.OR.LLATOVF.OR.
+     &     LLSCATF.OR.LLSSMIF.OR.LLGEOSF.OR.
+     &     LLAUXBF    ) THEN
             CALL BUA2BUO(PBUFREP ,KBUFREP ,
      &                   ISLOT   ,
      &                   POGLOBUF,KOGLOBUF,IOBUFARL,
@@ -651,7 +739,9 @@
 
 !*          3.5.4       NO. OF BUFR PROCESSED/EXTRACTED/RETREIVED REP.
 
-        IF(LLCONVF.OR.LLTOVSF.OR.LLSCATF.OR.LLSSMIF.OR.LLAUXBF) THEN
+        IF(LLCONVF.OR.LLTOVSF.OR.LLTOVSF.OR.
+     &   LLSCATF.OR.LLSSMIF.OR.LLSSMIF.OR.
+     &   LLAUXBF    ) THEN
           CALL BUFRSTA(CDRUN,KBUPROR,KBUREPE,KBUREPR)
         ENDIF
 
@@ -705,44 +795,58 @@
           CALL FINIBUFF(CDRUN,'TOVS OBS',ISLOT)
         ENDIF
 
-!*          4.1.4       INPUT ERS BUFR FILE
+!*          4.1.4       INPUT ATOVS BUFR FILE
+
+        IF(LATOVF(JSLOT))      THEN
+          CALL FINIBUFF(CDRUN,'ATOV OBS',ISLOT)
+        ENDIF
+
+!*          4.1.5       INPUT ERS BUFR FILE
 
         IF(LSCATF(JSLOT))      THEN
           CALL FINIBUFF(CDRUN,'SCAT OBS',ISLOT)
         ENDIF
 
-!*          4.1.5       INPUT SSMI BUFR FILE
+!*          4.1.6       INPUT SSMI BUFR FILE
 
         IF(LSSMIF(JSLOT))      THEN
           CALL FINIBUFF(CDRUN,'SSMI OBS',ISLOT)
         ENDIF
 
-!*          4.1.6       INPUT AUX. BUFR FILE
+!*          4.1.7       INPUT GEOS BUFR FILE
+
+        IF(LGEOSF(JSLOT))      THEN
+          CALL FINIBUFF(CDRUN,'GEOS OBS',ISLOT)
+        ENDIF
+
+!*          4.1.8       INPUT AUX. BUFR FILE
 
         IF(LAUXBF(JSLOT))      THEN  
           CALL FINIBUFF(CDRUN,'AUX1 OBS',ISLOT)
         ENDIF
 
-!*          4.1.7       INPUT SIMULATED DATA FILE
+!*          4.1.9       INPUT SIMULATED DATA FILE
 
         IF(LSIMULF(JSLOT))     THEN
           CALL FINISIMF(CDRUN,ISLOT)
         ENDIF
 
-!*          4.1.8       INPUT OLD CMA FILE
+!*          4.1.10      INPUT OLD CMA FILE
 
         IF(LOCMAF )            THEN
           CALL FINIOCMF(CDRUN,ISLOT)
         ENDIF
 
-!*          4.1.9       CLOSE THE LOOP
+!*          4.1.11      CLOSE THE LOOP
 
       ENDDO
 
 !*          4.2         AUX. BUFR FILE AS OUTPUT
 
       IF(LIFDBACK)           THEN  
-        IF(LLCONVF.OR.LLTOVSF.OR.LLSCATF.OR.LLSSMIF.OR.LLAUXBF) THEN
+        IF(LLCONVF.OR.LLTOVSF.OR.LLATOVF.OR.
+     &   LLSCATF.OR.LLSSMIF.OR.LLGEOSF.OR.
+     &   LLAUXBF    ) THEN
 !           DO 4201 JSLOT = 1 , NOTSL
           DO JSLOT = 1 , NOCMA
             ISLOT = JSLOT
@@ -776,7 +880,9 @@
 
 !*          4.4         BUFR DEBUG FILES
 
-      IF(LLCONVF.OR.LLTOVSF.OR.LLSCATF.OR.LLSSMIF.OR.LLAUXBF) THEN
+      IF(LLCONVF.OR.LLTOVSF.OR.LLTOVSF.OR.
+     &   LLSCATF.OR.LLSSMIF.OR.LLGEOSF.OR.
+     &   LLAUXBF    ) THEN
 
 !*          4.4.1       BUFR DECODER
 

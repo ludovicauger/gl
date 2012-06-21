@@ -3,6 +3,7 @@
       USE QAPAVU
 
       IMPLICIT NONE
+      SAVE
 
 !****----------------------------------------------------------------
 !****  CD QAVARA : NVXINV  indique quel modele statistique utiliser

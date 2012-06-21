@@ -62,20 +62,23 @@
 !     -------------
 !     E.Andersson 960201 : Incorporating Scat in SURFACEO
 !     E.Andersson 961015 : Add KCOUNT, useful in screening .OR. Scat
+!     E.Andersson 971117 : GOM-variables more flexible
 
 !     ------------------------------------------------------------------
 
 
       USE YOMDIM   , ONLY : NFLEVG
       USE YOMDIMO  , ONLY : NMXLEN
-      USE YOMOBSET , ONLY : MLNSET
-      USE YOMLUN   , ONLY : NULOUT
+      USE YOMOBSET , ONLY : MTYPOB   ,MLNSET
+      USE YOMLUN   , ONLY : NULERR
       USE YOMCMA   , ONLY : NMXNVO
       USE YOMSTA   , ONLY : STZ
+      USE YOMMVO   , ONLY : LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,
+     &            LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ
+      USE YOMCOCTP , ONLY : NSATEM    ,NSCATT
 
       IMPLICIT LOGICAL(L)
-      CHARACTER
-     & CDPAR*(*)
+      CHARACTER*3 CDPAR
       INTEGER
      & KCOUNT  (NMXLEN           )
       REAL
@@ -94,19 +97,27 @@
 
 !*       1.       POST-PROCESSING
 !                 ---------------
-      IN=MLNSET(KSET)
+      ILEN=MLNSET(KSET)
+      IMXCNT = MAXVAL(KCOUNT(1:ILEN))
+      IF(IMXCNT.EQ.0) GOTO 2
+      IOBSTYPE = MOD(MTYPOB(KSET),100)
 
 !*          1.1   2M RELATIVE HUMIDITY
 
       IF(CDPAR.EQ.'H2')     THEN
+        IF(IOBSTYPE.NE.NSATEM .AND. .NOT.LGOMQ)
+     &   CALL ABOR1('ERROR PPOBSAS: H2 REQUIRES LGOMQ')
+        IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.LGSMQ)
+     &   CALL ABOR1('ERROR PPOBSAS: H2 REQUIRES LGSMQ')
+
         ZRHMAX=1.2
         ZRHMIN=-0.2
         CALL PPRH2M(
-     &              NMXLEN,1,IN,NFLEVG,ZRHMAX,ZRHMIN,
+     &              NMXLEN,1,ILEN,NFLEVG,ZRHMAX,ZRHMIN,
      &              PRESF5(1,NFLEVG),PQF5(1,NFLEVG),PTF5(1,NFLEVG),
      &              PES5(1,2),
      &              PRH2M)
-        DO JOBS=1,IN
+        DO JOBS=1,ILEN
           IF(KCOUNT(JOBS).GT.1) THEN
             DO J=2,KCOUNT(JOBS)
               PRH2M(JOBS,J)=PRH2M(JOBS,1)
@@ -117,12 +128,17 @@
 !*          1.2  10M U-V COMPONENTS
 
       ELSEIF(CDPAR.EQ.'U10')     THEN
+        IF(IOBSTYPE.NE.NSATEM .AND. .NOT.(LGOMU.AND.LGOMV))
+     &   CALL ABOR1('ERROR PPOBSAS: U10 REQUIRES LGOMU AND LGOMV')
+        IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.(LGSMU.AND.LGSMV))
+     &   CALL ABOR1('ERROR PPOBSAS: U10 REQUIRES LGSMU AND LGSMV')
+
         CALL PPUV10M(
-     &               NMXLEN,1,IN,NFLEVG,
+     &               NMXLEN,1,ILEN,NFLEVG,
      &               PUF5(1,NFLEVG),PVF5(1,NFLEVG),PAPHI5(1,NFLEVG),
      &               PRI5,PBN5,PBM5,
      &               PU10M,PV10M)
-        DO JOBS=1,IN
+        DO JOBS=1,ILEN
           IF(KCOUNT(JOBS).GT.1) THEN
             DO J=2,KCOUNT(JOBS)
               PU10M(JOBS,J)=PU10M(JOBS,1)
@@ -134,13 +150,18 @@
 !*          1.4  2M TEMPERATURE
 
       ELSEIF(CDPAR.EQ.'T2')     THEN
+        IF(IOBSTYPE.NE.NSATEM .AND. .NOT.(LGOMT.AND.LGOMQ))
+     &   CALL ABOR1('ERROR PPOBSAS: T2 REQUIRES LGOMT AND LGOMQ')
+        IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.(LGSMT.AND.LGSMQ))
+     &   CALL ABOR1('ERROR PPOBSAS: T2 REQUIRES LGSMT AND LGSMQ')
+
         CALL PPT2M(
-     &             NMXLEN,1,IN,NFLEVG,
+     &             NMXLEN,1,ILEN,NFLEVG,
      &             PQF5(1,NFLEVG),PAPHI5(1,NFLEVG),
      &             PCPTGZ5,PCPTS5,
      &             PRI5,PBN5,PBH5,
      &             PT2M)
-        DO JOBS=1,IN
+        DO JOBS=1,ILEN
           IF(KCOUNT(JOBS).GT.1) THEN
             DO J=2,KCOUNT(JOBS)
               PT2M(JOBS,J)=PT2M(JOBS,1)
@@ -153,9 +174,12 @@
 !                in order to have agreement with earlier code (=32m)
 
       ELSEIF(CDPAR.EQ.'AUV') THEN
+        IF(IOBSTYPE.NE.NSCATT)
+     &   CALL ABOR1('ERROR PPOBSAS: AUV REQUIRES NSCATT')
+
         Z10=10.
         ZLLH=INT(STZ(NFLEVG))
-        DO JOBS=1,IN
+        DO JOBS=1,ILEN
           ZLOGC=LOG(Z10/PZ0SC(JOBS)) / LOG(ZLLH/PZ0SC(JOBS))
           PU10M(JOBS,1)=ZLOGC*PUF5(JOBS,NFLEVG)
           PV10M(JOBS,1)=ZLOGC*PVF5(JOBS,NFLEVG)
@@ -164,7 +188,7 @@
             PV10M(JOBS,2)=PV10M(JOBS,1)
           ENDIF
         ENDDO
-        DO JOBS=1,IN
+        DO JOBS=1,ILEN
           IF(KCOUNT(JOBS).GT.2) THEN
             DO J=2,KCOUNT(JOBS)
               PU10M(JOBS,J)=PU10M(JOBS,1)
@@ -173,18 +197,17 @@
           ENDIF
         ENDDO
 
-!*          2.   UNKNOWN PARAMETER
+!*          1.6  UNKNOWN PARAMETER
 
       ELSE
-        WRITE(NULOUT,'('' *** ERROR IN PPOBSA'')')
-        WRITE(NULOUT,'('' *** REQUESTED PARAMETER='',A)') CDPAR
-        CALL ENDRUN
+        WRITE(NULERR,'('' *** REQUESTED PARAMETER='',A)') CDPAR
+        CALL ABOR1('ERROR PPOBSAS: REQUESTED PARAMETER')
       ENDIF
 !*
 !     ------------------------------------------------------------------
 
-!        3.       RETURN
+!        2.       RETURN
 !                 ------
-
+ 2    CONTINUE
       RETURN
       END SUBROUTINE PPOBSAS

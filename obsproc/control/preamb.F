@@ -51,6 +51,8 @@
 
       CHARACTER*80
      & CLINE
+
+      integer itime(8), izdate, iztime
 !*
 !-----------------------------------------------------------------------
 
@@ -62,11 +64,22 @@
 
       WRITE(NOUT,'(''0PRE-PROCESSOR VERSION NO.: '',A4,A4)')
      &                 NPPROCV1,NPPROCV2
-      CALL CLOCK(ZTIME)
-      CALL DATE (ZDATE)
-      WRITE(CLDATE,'(A8)') ZDATE
-      WRITE(NOUT,'(''0EXECUTION COMMENCED AT '',A8,'' ON '',A)')
-     &                     ZTIME,CLDATE(4:6)//CLDATE(1:3)//CLDATE(7:8)
+
+!--   Thanks to a hint provided by Jean-Francois Estrade (Wed, 24 Sep 97 16:24)
+      CALL DATE_AND_TIME (values=ITIME)
+      iztime=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
+      izdate=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
+
+!     CALL CLOCK(ZTIME)
+!     CALL DATE (ZDATE)
+!     WRITE(CLDATE,'(A8)') ZDATE
+!     WRITE(NOUT,'(''0EXECUTION COMMENCED AT '',A8,'' ON '',A)')
+!    &                     ZTIME,CLDATE(4:6)//CLDATE(1:3)//CLDATE(7:8)
+
+      WRITE(NOUT,'(''0EXECUTION COMMENCED AT '',I8,'' ON '',
+     &     i2.2,''/'',i2.2,''/'',i4.4)')
+     &     iztime, 
+     $     ITIME(3), ITIME(2), ITIME(1)
 
       IF(LMPP)         THEN
         WRITE(NOUT,'(''0MPP VERSION TO BE RUN'')')

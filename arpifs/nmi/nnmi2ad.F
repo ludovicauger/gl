@@ -73,6 +73,7 @@
 !        L.Isaksen  : 95-06-06 : Reordering of spectral arrays
 !        D. Giard   : 95-09-06 : corrections
 !        M.Hamrud   : 95-10-30 : Changed CLCONF def.
+!        C.Temperton: 98-03-11 : bugfix             
 !***************************************************************************
 #endif
       IMPLICIT LOGICAL(L)
@@ -444,9 +445,10 @@
             SPVOR(IK,:)= SPVOR(IK,:)+ ZVORDI(IK,:)
             SPDIV(IK,:)= SPDIV(IK,:)+ ZDIVDI(IK,:)
             SPSP (:)   = SPSP (:)   + ZSPDI (:)
+            ZVORDI(IK,:)=0.0
+            ZDIVDI(IK,:)=0.0
+            ZSPDI(:)=0.0
           ENDIF
-
-! ZVORDI, ZDIVDI, ZSPDI fully reset to 0. at the beginning of next iteration
 
           SPVOR(IK,NASM0(0))= 0.
           SPDIV(IK,NASM0(0))= 0.
@@ -461,8 +463,9 @@
               SPDIV(IK,J)= SPDIV(IK,J) + ZDIVDI(IK,J)
               SPSP (J)   = SPSP (J)    + ZSPDI (J)
             ENDDO
-
-! ZVORDI, ZDIVDI, ZSPDI fully reset to 0. at the beginning of next iteration
+            ZVORDI(IK,:)=0.0
+            ZDIVDI(IK,:)=0.0
+            ZSPDI(:)=0.0
 
             SPVOR(IK,NASM0(0))= 0.
             SPDIV(IK,NASM0(0))= 0.

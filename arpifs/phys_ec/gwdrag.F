@@ -1,6 +1,4 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
+!OPTIONS XOPT(HSFUN)
       SUBROUTINE GWDRAG( KIDIA,KFDIA,KLON,KTDIA,KLEV 
      &                 , LDZERO
      &                 , PTSPHY, KSTEP, KSTART
@@ -106,7 +104,7 @@
 !     CODED FOR IFS BY F.LOTT    E.C.M.W.F.   22/11/93
 !-----------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : RG       ,R        ,RCPD
+      USE YOMCST   , ONLY : RG       ,RCPD
       USE YOEGWD   , ONLY : GKDRAG   ,GKWAKE
       USE YOEPHLI  , ONLY : LPHYLIN  ,RLPDRAG
 

@@ -11,14 +11,15 @@
       USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMOD    ,NVMODPP  ,
      &            LNMI     ,LTIDEDG  ,LRPIMP   ,LTRANS   ,LSPNDG   ,
      &            LRGENE   ,LEULNMI
-      USE YOMLUN   , ONLY : NULOUT   ,NULDILA  ,NULCONT  ,NULROTC  ,
-     &            NULERR
+      USE YOMLUN   , ONLY : NULOUT   ,NULDILA  ,NULCONT  ,NULROTC
       USE YOMGEM   , ONLY : NSTTYP   ,RLOCEN
-      USE YOMCT0   , ONLY : NCONF    ,NSTART   ,LSLAG    ,LMESSP
+      USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC    ,LSLAG    ,
+     &            LMESSP   ,LTWOTL
       USE YOMCT1   , ONLY : N1SDI
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
       USE YOMLFI   , ONLY : LOPDIL   ,LOPROT
       USE YOMMUL   , ONLY : N
+      USE YOMMP    , ONLY : MYPROC   ,NUMVMO
 
 #ifdef DOC
 
@@ -56,6 +57,7 @@
 !                 SUALLTT- ALLOCATE SPACE FOR SPECTRAL TENDENCIES
 !                 SUUNLTT- DESALLOCATE SPACE FOR SPECTRAL TENDENCIES
 !                 RDPINMI- READ HELP ARRAYS FOR IMPLICIT NMI
+!                 USER_CLOCK- timing
 
 ! (Subroutines TRAGEO and MOPRJ are 3D routines which are used in this part
 !  as degenerated 2D subroutines, provided REFGEO is put in SIVP(1) in the
@@ -82,9 +84,16 @@
 !        L.Isaksen  : 95-06-06 : Reordering of spectral arrays
 !        D. Giard   : 95-09-06 : corrections
 !        M.Hamrud   : 95-10-30 : Changed CLCONF def.
+!        D.Dent     : 97-10-03 : Changed SECOND to USER_CLOCK
+!        L.Isaksen  : 98-01-19 : Bugfix
 !***************************************************************************
 #endif
       IMPLICIT LOGICAL(L)
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
 !*******************************************************
 !**  ARRAYS ON THE T"NSMAX" OF THE TRANSFORMED SPHERE **
 !*******************************************************
@@ -100,7 +109,7 @@
       REAL ZVDTR(NCPEC2,1,3)
       REAL ZC(NCPEC2),ZDIAG(NCPEC2),ZFP(NCPEC),ZFQ(NCPEC)
       REAL ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
-      REAL ZENER(1),ZENERS(0:NCMAX)
+      REAL ZENER(1),ZENERS(NUMCP)
 
       CHARACTER*9 CLCONF
       CHARACTER*39 CLMARK,CLTIME
@@ -110,28 +119,33 @@
 
 !*    0.    PREAMBLE.
 !           ---------
+      IOMASTER=MIN(NPROC,1)
+      LLPRINT=MYPROC.EQ.IOMASTER
 
 !*      0.0    SET VERTICAL MODE INDEX
       IK= 1
 
 !*      0.1    WRITE THE KIND OF JOB REQUESTED
 
-      IF (KTYPE.EQ.1) THEN
-        WRITE(NULOUT,'(/,'' LINEAR 2D NORMAL MODE INITIALIZATION'')')
-      ELSEIF (KTYPE.EQ.2) THEN
-        WRITE(NULOUT,'(/,'' NONLINEAR 2D NORMAL MODE INITIALIZATION'')')
-      ELSE
-        WRITE(NULOUT,'('' KTYPE MUST BE 1 OR 2.  KTYPE ='',I5)') KTYPE
-        CALL ABOR1(' WRONG VALUE FOR KTYPE IN NNMI2 ')
-      ENDIF
-      IF (LRPIMP) THEN
-        IF (NLEX.EQ.0) THEN
-          WRITE(NULOUT,'('' PURE IMPLICIT SCHEME  '')')
+      IF (LLPRINT) THEN
+        IF (KTYPE.EQ.1) THEN
+          WRITE(NULOUT,'(/,'' LINEAR 2D NORMAL MODE INITIALIZATION'')')
+        ELSEIF (KTYPE.EQ.2) THEN
+          WRITE(NULOUT,
+     &          '(/,'' NONLINEAR 2D NORMAL MODE INITIALIZATION'')')
         ELSE
-          WRITE(NULOUT,'('' MIXED (EXPL.-IMPL.) SCHEME  '')')
+          WRITE(NULOUT,'('' KTYPE MUST BE 1 OR 2.  KTYPE ='',I5)') KTYPE
+          CALL ABOR1(' WRONG VALUE FOR KTYPE IN NNMI2 ')
         ENDIF
-      ELSE
-        WRITE(NULOUT,'('' PURE EXPLICIT SCHEME  '')')
+        IF (LRPIMP) THEN
+          IF (NLEX.EQ.0) THEN
+            WRITE(NULOUT,'('' PURE IMPLICIT SCHEME  '')')
+          ELSE
+            WRITE(NULOUT,'('' MIXED (EXPL.-IMPL.) SCHEME  '')')
+          ENDIF
+        ELSE
+          WRITE(NULOUT,'('' PURE EXPLICIT SCHEME  '')')
+        ENDIF
       ENDIF
 
 !*      0.2   SET UP CONFIGURATION FOR STEPO
@@ -157,6 +171,8 @@
         IF (LEULNMI) THEN
           LLSLAGX= LSLAG
           LSLAG= .FALSE.
+          LLTWOTLX= LTWOTL
+          LTWOTL= .FALSE.
         ENDIF
       ENDIF
 
@@ -204,7 +220,7 @@
 !           ------------------------
 
         IF (KTYPE.EQ.2) THEN
-          ZT1= SECOND()
+          CALL USER_CLOCK(PTOTAL_CP=ZT1)
 
 !*        1.1   SAVE STATE VARIABLES. (SPxx --> Zxx)
 
@@ -220,7 +236,7 @@
 
           NSTEP= NSTART-ITERMAX-1+JITER
           NSPLI= 1
-          CALL UPDTIM(0,1.,1.)
+          CALL UPDTIM(0,1.,1.,.FALSE.)
           IF (NTMAX.GT.NSMAX) CALL SUALLTT
           CALL STEPO(CLCONF)
 
@@ -331,10 +347,12 @@
 !*      2.1   DIAGNOSTICS : IF LRGENE (ENERGY OF GRAVITY MODE TENDENCIES)
 
         IF (LRGENE) THEN
-          WRITE(NULOUT,'(
+          IF (LLPRINT) THEN
+            WRITE(NULOUT,'(
      &          '' ***** COMPUTE THE ENERGY IN GRAVITY MODES *****'')')
-          IF (KTYPE.EQ.1) WRITE(NULOUT,'(14X,''(STATE VARIABLES)'')')
-          IF (KTYPE.EQ.2) WRITE(NULOUT,'(14X,''  (TENDENCIES)'')')
+            IF (KTYPE.EQ.1) WRITE(NULOUT,'(14X,''(STATE VARIABLES)'')')
+            IF (KTYPE.EQ.2) WRITE(NULOUT,'(14X,''  (TENDENCIES)'')')
+          ENDIF
 
           N = -1
           IFLAG = 1
@@ -344,9 +362,11 @@
           ZENERS(:)= 0.
           CALL MOPRJM(ZVDTR,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP,ZENERS,
      &                NVMOD,NVMODPP,2,ISPACE,IFLAG)
-          DO JM=0,NCMAX
-            ZENER(IK)= ZENER(IK) + ZENERS(JM)
-          ENDDO
+
+!   Gather vertical mode energy in a reproducible manner
+
+          CALL VMODEENERGY(IOMASTER,NVMOD,NVMODPP,NCMAX,NUMCP,
+     &                     NUMVMO,ZENERS,ZENER)
 
         ENDIF
 
@@ -355,11 +375,11 @@
 
         IF (KTYPE.EQ.2) THEN
           IMO = 3
-          WRITE(NULOUT,
+          IF (LLPRINT) WRITE(NULOUT,
      &          '('' *****   COMPUTE NNMI INCREMENTS    *****'')')
         ELSEIF (KTYPE.EQ.1) THEN
           IMO = 1
-          WRITE(NULOUT,
+          IF (LLPRINT) WRITE(NULOUT,
      &          '('' ***** PROJECTION ONTO ROSSBY MODES *****'')')
         ENDIF
 
@@ -475,14 +495,16 @@
 
 !*      4.3   WRITE THE ENERGY OF GRAVITY COMPONENTS
 
-        IF (KTYPE.EQ.1) THEN
-          WRITE(NULOUT,'('' 2D LINEAR NMI'')')
-          IF (LRGENE) WRITE(NULOUT,
-     &      '('' ENERGY IN GRAVITY COMPONENTS ='',E25.18)') ZENER(IK)
-        ELSEIF (KTYPE.EQ.2) THEN
-          WRITE(NULOUT,'('' 2D NON-LINEAR NMI, ITERATION='',I2)') JITER
-          IF (LRGENE) WRITE(NULOUT,
-     &      '('' ENERGY IN PROJECTED TENDENCIES ='',E25.18)') ZENER(IK)
+        IF (MYPROC.EQ.IOMASTER) THEN
+          IF (KTYPE.EQ.1) THEN
+            WRITE(NULOUT,'('' 2D LINEAR NMI'')')
+            IF (LRGENE) WRITE(NULOUT,
+     &        '('' ENERGY IN GRAVITY COMPONENTS ='',E25.18)') ZENER(IK)
+          ELSEIF (KTYPE.EQ.2) THEN
+            WRITE(NULOUT,'('' 2D NON-LINEAR NMI, ITERATION='',I2)')JITER
+            IF (LRGENE) WRITE(NULOUT,
+     &        '('' ENERGY IN PROJECTED TENDENCIES ='',E25.18)')ZENER(IK)
+          ENDIF
         ENDIF
 
 !*      4.4   SPECTRAL DIAGNOSTICS , TIME SPENT
@@ -496,19 +518,6 @@
           CALL SPNORM(0)
         ENDIF
 
-        IF (KTYPE.EQ.1) THEN
-          WRITE (UNIT=CLMARK,FMT=998)
-          WRITE(NULERR,*) CLMARK
-        ELSEIF (KTYPE.EQ.2) THEN
-          ZT2= SECOND()
-          CALL DATE_AND_TIME(TIME=CLTIMEOD)
-          WRITE (UNIT=CLTIME,FMT=997)
-     &    CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6),ZT2-ZT1
-          WRITE (UNIT=CLMARK,FMT=999) JITER,ITERMAX
-          WRITE(NULERR,*) CLMARK
-          WRITE(NULERR,*) CLTIME
-        ENDIF
-
 !     ------------------------------------------------------------------
 
       ENDDO ITERATION_LOOP
@@ -517,14 +526,11 @@
 !     ** END OF MAIN LOOP OVER ITERATIONS **
 !     **************************************
 
-      CALL UPDTIM(0,TDT,TSTEP)
+      CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
       IF (KTYPE.EQ.2 .AND. LEULNMI) THEN
         LSLAG= LLSLAGX
+        LTWOTL= LLTWOTLX
       ENDIF
-
- 997  FORMAT (1X,A,'':'',A,'':'',A,1X,F11.5,' CPU S IN ITERATION')
- 998  FORMAT (' INITIAL. , 2D LNMI ')
- 999  FORMAT (' INITIAL. , 2D NNMI : ITERATION ',I2,' / ',I2)
 
 !     ------------------------------------------------------------------
 

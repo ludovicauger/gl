@@ -7,7 +7,7 @@
      &                   PCAIR ,PCSAT ,PHUM  ,PWET  ,PRS0  ,
      &                   PQSP1 ,PCPTSP1,PAHFS , PAHFLEV,
      &                   PAHFLSB,PEVAP ,PTHFL ,PQHFL ,PDHFT ,PDHFQ ,
-     &                   PDHFQW,PDHFQS,PCVGHL,PFWSB)
+     &                   PDHFQW,PDHFQS,PQHFLV,PQHFLG,PFWSB)
 !     ------------------------------------------------------------------
 
 !**   *VDFSDRV* - COMPUTES DERIVATIVES FOR *SURF* AND STORES SURFACE FL.
@@ -88,9 +88,8 @@
 !     *PDHFQ*        D/DWS (JQV+JQG);  WS: SURFACE MOISTURE          M    [#]
 !     *PDHFQW*       D/DW1 (JQ1)    ;  W1:SKIN LAYER MOISTURE        M    [#]
 !     *PDHFQS*       D/DSN (JQSN)   ;  SN:SNOW COVER                 M    [#]
-!     *PCVGHL*       JQV/(JQV+JQG)  ; JH: S.+L. HEAT FLUX         W/M2    [#]
-!                                    ; JQV: MOIST.FL. VEGET    KG/(SM2)
-!                                    ; JQG: MOIST.FL. BARE S.  KG/(SM2)
+!     *PQHFLV*       JQV            ; JQV: MOIST.FL. VEGET    KG/(SM2)    [#]
+!     *PQHFLG*       JQG            ; JQG: MOIST.FL. BARE S.  KG/(SM2)    [#]
 !                                    ; JQ1: MOIST.FL. SKIN R.  KG/(SM2)
 !                                    ; JQSN:MOIST.FL. SNOW     KG/(SM2)
 !     *PFWSB*        SOIL EVAPORATION OF SNOW/ICE            KG/(M**2*S)  [#]
@@ -107,7 +106,7 @@
 !     ------------------------------------------------------------------
 
       USE YOEVDF   , ONLY : RVDIFTS
-      USE YOEVEG   , ONLY : RCEPSW   ,REPEVAP  ,RVROOTSA
+      USE YOEVEG   , ONLY : RCEPSW   ,RVROOTSA
       USE YOESOIL  , ONLY : RWPWP    ,RQWEVAP  ,RQWSBCR
       USE YOMCST   , ONLY : RPI      ,RG       ,RD       ,RCPD     ,
      &            RETV     ,RLVTT    ,RLSTT
@@ -127,7 +126,8 @@
      &          PAHFLEV(KLON)    ,PAHFLSB(KLON)    ,
      &          PEVAP(KLON)      ,PTHFL(KLON)      ,PFWSB(KLON)      ,
      &          PQHFL(KLON)      ,PDHFT(KLON)      ,PDHFQ(KLON)      ,
-     &          PDHFQW(KLON)     ,PDHFQS(KLON)     ,PCVGHL(KLON)
+     &          PDHFQW(KLON)     ,PDHFQS(KLON)     ,PQHFLV(KLON)     ,
+     &          PQHFLG(KLON)
 
 !*    LOCAL STORAGE
 !     ----- -------
@@ -297,13 +297,9 @@
 !        2.1H JQV/(JQV+JQG)
 
         ZZWET=ZZWET*(1.-PCVS(JL))*(1.-PCVW(JL))
-        ZQHFLV=PVGRAT(JL)*ZZWET*(ZQNLEV(JL)-ZZQS(JL))
-        ZQHFLB=(1.-PVGRAT(JL))*(ZCA(JL)*ZQNLEV(JL)-PHUM(JL)*ZZQS(JL))
-        IF(LDLAND(JL)) THEN
-          PCVGHL(JL)=ABS(ZQHFLV)/MAX(REPEVAP,ABS(ZQHFLV)+ABS(ZQHFLB))
-        ELSE
-          PCVGHL(JL)=1.
-        ENDIF
+        PQHFLV(JL)=PVGRAT(JL)*ZZWET*(ZQNLEV(JL)-ZZQS(JL))
+        PQHFLG(JL)=(1.-PVGRAT(JL))*(ZCA(JL)*ZQNLEV(JL)-PHUM(JL)*
+     &   ZZQS(JL))
       ENDDO
 
 !        2.2  THE DERIVATIVE OF SENSIBLE + LATENT HEAT FLUX WITH RESPECT

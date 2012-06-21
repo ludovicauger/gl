@@ -1,6 +1,7 @@
       MODULE QAKEKI
 
       IMPLICIT NONE
+      SAVE
 
 !-----------------------------------------------------------------------
 !  CD QAKEKI : Positions  des divers codes  qualite  particuliers

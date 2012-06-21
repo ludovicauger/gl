@@ -41,6 +41,7 @@
 !        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
 !        Modified 96-10-11 by F.Rabier  : do not use MIO if not on Cray
 !        Modified 96-10-15 by F.Rabier  : move read tbmin to suhess
+!        Modified 98-01-10 by M.Hamrud  : Minimisation parallelized
 !     ------------------------------------------------------------------
 
 
@@ -54,7 +55,7 @@
       USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ
       USE YOMVAR   , ONLY : NUPTRA   ,LTRREF
       USE YOMCVA   , ONLY : NVADIM   ,VAZX
-      USE YOMLUN   , ONLY : NULOUT
+      USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMVWRK  , ONLY : CFVWRK   ,NPCKFTR  ,NEXPBTR
       USE YOMIOS   , ONLY : LTRACEIO ,NIOTRFN
       USE YOMSC2   , ONLY : NSLBR
@@ -62,6 +63,8 @@
       USE YOMMSC   , ONLY : NREALEN
       USE YOMMPI   , ONLY : MREALT
       USE YOMTAG   , ONLY : MTAGGETM
+      USE YOMCAIN  , ONLY : CAININ
+      USE YOM_DISTRIBUTED_VECTORS
 
       IMPLICIT LOGICAL(L)
 
@@ -69,7 +72,7 @@
       CHARACTER CLTIME*8
       CHARACTER CLUPTRA*2
       CHARACTER CLFN*128
-      REAL,ALLOCATABLE ::  ZBUF(:)
+      REAL,ALLOCATABLE ::  ZBUF(:),ZVAZX(:)
       INTEGER LOC
       INTERFACE
 #include "emptb.h"
@@ -100,7 +103,9 @@
       ELSE
         CLFN=CFVWRK(1:I1)//'/traj'//CLTIME
       ENDIF
-      PRINT*,' IN GETMINI CLFN = ',CLFN
+
+      WRITE(NULOUT,*)'GETMINI: Read control varaible from file ',CLFN
+
 !     ------------------------------------------------------------------
 
 !*    2.  OPEN FILES AND READ IN CONTROL VARIABLE WITH MIO
@@ -162,7 +167,7 @@
           IF (LELAM) THEN
             CALL ECAININ(NVADIM,VAZX)
           ELSE
-            CALL CAININ(NVADIM,VAZX)
+            CALL CAININ(VAZX)
           ENDIF
         ENDIF
 
@@ -179,12 +184,13 @@
 !              ---------
         IOMASTER=MIN(1,NPROC)
         IF(MYPROC.EQ.IOMASTER) THEN
+          ALLOCATE(ZVAZX(NVADIM))
           IRET=0
           CALL PBOPEN(ICNTV,CLFN,'R',IRET)
           IF(IRET.NE.0) THEN
-            WRITE(NULOUT,'('' >> Sub GETMINI: 
+            WRITE(NULERR,'('' >> Sub GETMINI: 
      &                           PBOPEN FAILED on '',A)') CLFN
-            WRITE(NULOUT,'(''              IRET='',I10)') IRET
+            WRITE(NULERR,'(''              IRET='',I10)') IRET
             CALL ABOR1('GETMINI: PBOPEN FAILED')
           ENDIF
 
@@ -192,55 +198,31 @@
 !*       3.2   READ  CONTROL VARIABLE.
 !              ----------------------
           IDIMR=NVADIM*NREALEN
-          CALL PBREAD2(ICNTV,VAZX,IDIMR,IERR)
+          CALL PBREAD2(ICNTV,ZVAZX,IDIMR,IERR)
           IF(IERR.LT.0) THEN
-            WRITE(NULOUT,'('' >> Sub GETMINI: 
+            WRITE(NULERR,'('' >> Sub GETMINI: 
      &       PBREAD2 FAILED on '',A20)') CLFN
-            WRITE(NULOUT,'(''              IERR='',I10)') IERR
+            WRITE(NULERR,'(''              IERR='',I10)') IERR
             CALL ABOR1('GETMINI: PBREAD2 FAILED')
           ELSEIF(IERR.NE.IDIMR) THEN
-            WRITE(NULOUT,'('' >> Sub GETMINI:
+            WRITE(NULERR,'('' >> Sub GETMINI:
      &       PBREAD2 inconsistent on '',A20)') CLFN
-            WRITE(NULOUT,'('' nb of bytes read in='',I10)') IERR
-            WRITE(NULOUT,'('' nb of bytes asked for='',I10)') IDIMR
+            WRITE(NULERR,'('' nb of bytes read in='',I10)') IERR
+            WRITE(NULERR,'('' nb of bytes asked for='',I10)') IDIMR
             CALL ABOR1('GETMINI: PBREAD2 FAILED')
           ENDIF
         ENDIF
-
+ 
 
 !*       3.3   MESSAGE PASSING FOR CONTROL VARIABLE
 !              ------------------------------------
-        IF (NPROC.GT.1) THEN
-          ITAG1=MTAGGETM
-          IF (MYPROC.EQ.IOMASTER) THEN
-
-            DO JROC=1,NPROC-1
-              IROC=MYSENDG(JROC)
-              CALL MPE_SEND(VAZX,NVADIM,MREALT,NPRCIDS(IROC),ITAG1,0,
-     &         0,0,IERR)
-              IF (IERR.LT.0) CALL ABOR1('GETMINI: ERROR IN MPE_SEND')
-            ENDDO
-          ELSE
-            CALL MPE_RECV(VAZX,NVADIM,MREALT,NPRCIDS(IOMASTER),ITAG1,
-     &       0,0,0,IMSGLEN,ISENDR,ITAGR,IERR)
-            IF (IERR.LT.0) CALL ABOR1(' GETMINI : ERROR IN MPE_RECV')
-            IF (IMSGLEN.NE.NVADIM) CALL ABOR1(' GETMINI : '//
-     &       ' RECEIVED MESSAGE LENGTH OF WRONG SIZE')
-          ENDIF
+        IF (MYPROC.EQ.IOMASTER) THEN
+          CALL SCATTER_VECTOR(VAZX,PVEC=ZVAZX)
+          DEALLOCATE(ZVAZX)
+        ELSE
+          CALL SCATTER_VECTOR(VAZX)
         ENDIF
 
-!*       3.4   CLOSE FILE
-!              ---------
-        IF(MYPROC.EQ.IOMASTER) THEN
-          IRET=0
-          CALL PBCLOSE(ICNTV,IRET)
-          IF(IRET.NE.0) THEN
-            WRITE(NULOUT,'('' >> Sub GETMINI: 
-     &                           PBCLOSE FAILED on '',A20)') CLFN
-            WRITE(NULOUT,'(''              IRET='',I10)') IRET
-            CALL ABOR1('GETMINI: PBCLOSE FAILED')
-          ENDIF
-        ENDIF
 
       ELSE
 

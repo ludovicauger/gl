@@ -1,7 +1,9 @@
       SUBROUTINE GATHERSUM(PLOC,PTOT,KDIM)
 
-!**** *GATHERSUM*  Communicate and calculate global sum.
-!                  Broadcast the global max.
+!**** *GATHERSUM*  Communicate and calculate global sum on PE1.
+!                  Broadcast the result back to all other PE's.
+!                  Results are not reproducible (only used for 
+!                  diagnostic purposes).
 
 
 !     Purpose.
@@ -10,10 +12,12 @@
 
 !**   Interface.
 !     ----------
-!        *CALL* *GATHERSUM(ZLOC,ZTOT,KDIM)
+!        *CALL* *GATHERSUM(PLOC,PTOT,KDIM)
 
-!        Explicit arguments : 
-!        -------------------- 
+!        Explicit arguments : PLOC - input array with local data
+!        -------------------- PTOT - array used for accumulating the
+!                                    global sum
+!                             KDIM - dimension of PLOC and PTOT
 
 !        Implicit arguments :
 !        --------------------
@@ -24,6 +28,7 @@
 
 !     Externals.
 !     ----------
+!        MPE_SEND, MPE_RECV  -  Communication interface
 
 !     Reference.
 !     ----------
@@ -46,7 +51,9 @@
 
       IMPLICIT LOGICAL (L)
 
-      REAL PLOC(KDIM),PTOT(KDIM)
+      REAL,INTENT(IN)    :: PLOC(KDIM)
+      REAL,INTENT(INOUT) :: PTOT(KDIM)
+
       REAL ZBUF(KDIM)
 
       IBFLEN=KDIM
@@ -61,6 +68,8 @@
           IF (IMSGLEN.NE.IBFLEN) CALL ABOR1('GATHERSUM : RECEIVED'//
      &     ' MESSAGE LENGTH OF WRONG SIZE')
 
+!          Messages are received in random order     
+
           DO JL=1,KDIM
             PTOT(JL)=PTOT(JL)+ZBUF(JL)
           ENDDO
@@ -71,8 +80,8 @@
         IF (IERR.LT.0) CALL ABOR1(' GATHERSUM : ERROR IN MPE_SEND')
       ENDIF
 
-! The global max is now available on the root node. Now it will be
-! broadcasted back.
+! The global sum is now available on the root node. Now it will be
+! broadcasted to all other PE's.
 
       ITAG2=MTAGGSUM+1
       IF (MYPROC.EQ.1) THEN

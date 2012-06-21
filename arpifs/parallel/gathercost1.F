@@ -4,11 +4,12 @@
 
 !     Purpose.
 !     --------
-!           Build up global spectral cost function arrays
+!           Build up global spectral cost function arrays.
+!           This is done in a reproducible manner.
 
 !**   Interface.
 !     ----------
-!        *CALL* *GATHERCOST1(PJBCOST,PJCCOST,PFJBCOSTG,PFJCCOSTG)
+!        *CALL* *GATHERCOST1(KDIM,PJBCOST,PJCCOST,PFJBCOSTG,PFJCCOSTG)
 
 !        Explicit arguments :
 !        --------------------
@@ -28,6 +29,7 @@
 
 !     Externals.
 !     ----------
+!        MPE_SEND, MPE_RECV  -  Communication interface
 
 !     Reference.
 !     ----------
@@ -52,18 +54,18 @@
       USE YOMTAG   , ONLY : MTAGCOST
 
       IMPLICIT LOGICAL(L)
-      REAL PJBCOST(:,:)
-      REAL PJCCOST(:,:)
-      REAL PFJBCOSTG(KDIM,0:NSMAX)
-      REAL PFJCCOSTG(KDIM,0:NSMAX)
+      REAL,INTENT(IN)  :: PJBCOST(:,:)
+      REAL,INTENT(IN)  :: PJCCOST(:,:)
+      REAL,INTENT(OUT) :: PFJBCOSTG(KDIM,0:NSMAX)
+      REAL,INTENT(OUT) :: PFJCCOSTG(KDIM,0:NSMAX)
 ! === END OF INTERFACE BLOCK ===
 
       REAL ZCOMSEND(2,KDIM,NUMP)
       REAL ZCOMRECV(2,KDIM,NSMAX+1)
 !     ------------------------------------------------------------------
 
-      IBUFSEND=KDIM*NUMP*2
-      IBUFRECV=KDIM*(NSMAX+1)*2
+      IBUFSEND=SIZE(ZCOMSEND)
+      IBUFRECV=SIZE(ZCOMRECV)
 
 !     1.    Store this PE's cost function contributions in global array
 !           -----------------------------------------------------------
@@ -100,6 +102,9 @@
           IRECVNUMP=NUMPP(IRECVSETA)
           IF (ILREC.NE.KDIM*IRECVNUMP*2) 
      &      CALL ABOR1('GATHERCOST1: RECEIVED MESSAGE HAS WRONG LENGTH')
+
+!     3.    Store received contribution in the global arrays
+!           ------------------------------------------------
 
           DO JMLOC=1,IRECVNUMP
             IM=NALLMS(NPTRMS(IRECVSETA)-1+JMLOC)

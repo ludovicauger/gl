@@ -1,6 +1,7 @@
       MODULE YOMCOSJO1
 
       IMPLICIT NONE
+      SAVE
 
 !*
 !     YOMCOSJO1 - JO TABLES

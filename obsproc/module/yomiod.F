@@ -16,14 +16,21 @@
 !     LIEEEOUT        L     OUTPUT IEEE CONVERSION
 !     LOCMASIN        L     OUTPUT CMA REPS. TO BE WRITTEN ONE BY ONE
 !     LOBUFSIN        L     OUTPUT BUFR REPS. TO BE WRITTEN ONE BY ONE
+!     lnewcmaio       L     Use the CMA I/O-library
+!     lnewbufrio      L     Use the BUFR I/O-library (not available yet)
+!     lsyncwrite      L     Synchronize large block CMA & BUFR I/O-write between PEs
+!     lsyncread       L     Synchronize large block CMA & BUFR I/O-read between PEs
+!     nsynclim        I     Synchronize I/O if block size > nsynclim
 !     NIN             I     $INPUT                                              
 !     NOUT            I     $OUTPUT                                             
 !     NAMLIS          I     NAMELIST                                           
 !     NSTDERR         I     STANDARD ERROR
 !     NCONVIO         I     INPUT/OUTPUT CONVENTIONAL OBS. BUFR FILE
 !     NTOVSIO         I     INPUT/OUTPUT TOVS OBS. BUFR FILE
+!     NATOVIO         I     INPUT/OUTPUT ATOVS OBS. BUFR FILE
 !     NSCATIO         I     INPUT/OUTPUT SCAT OBS. BUFR FILE
 !     NSSMIIO         I     INPUT/OUTPUT SSMI OBS. BUFR FILE
+!     NGEOSIO         I     INPUT/OUTPUT GEOS OBS. BUFR FILE
 !     NA1BUIO         I     INPUT/OUTPUT AUX. (1) BUFR OBS. FILE
 !     NA2BUIO         I     INPUT/OUTPUT AUX. (2) BUFR OBS. FILE
 !     NSIMUIO         I     INPUT SIMULATED OBS. FILE
@@ -112,14 +119,21 @@
       LOGICAL LIEEEOUT 
       LOGICAL LOBUFSIN 
       LOGICAL LOCMASIN 
+      logical lnewcmaio
+      logical lnewbufrio
+      logical lsyncwrite
+      logical lsyncread
+      integer nsynclim
       INTEGER NIN 
       INTEGER NOUT 
       INTEGER NAMLIS 
       INTEGER NSTDERR 
       INTEGER NCONVIO(JPMXBF6H) 
       INTEGER NTOVSIO(JPMXBF6H) 
+      INTEGER NATOVIO(JPMXBF6H) 
       INTEGER NSCATIO(JPMXBF6H) 
       INTEGER NSSMIIO(JPMXBF6H) 
+      INTEGER NGEOSIO(JPMXBF6H) 
       INTEGER NA1BUIO(JPMXBF6H) 
       INTEGER NA2BUIO(JPMXBF6H) 
       INTEGER NSIMUIO(JPMXBF6H) 
@@ -137,20 +151,6 @@
       INTEGER NSPECIO 
       INTEGER NIORQTYP(JPMXIORT) 
       INTEGER NFILETYP(JPMXFITP) 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 !-----------------------------------------------------------------------        
 

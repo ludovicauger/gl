@@ -3,6 +3,7 @@
       USE QAPABL
 
       IMPLICIT NONE
+      SAVE
 
 !****-------------------------------------------------------------------
 !**** CD QACOST  :   COEFFICIENTS POUR LA MODELISATION STATISTIQUE

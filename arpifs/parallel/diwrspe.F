@@ -4,11 +4,10 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMMP    , ONLY : MYPROC   ,NPTRLL   ,NBSETLEV ,
      &            NBSETSP
-      USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
+      USE YOMMPG   , ONLY : NPOSSP
       USE YOMTAG   , ONLY : MTAGDISTSP
-      USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC2G  ,NSPEC2   ,
-     &            NMSMAX   ,NSEFRE
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,LELAM    ,NPRINTLEV
+      USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2
+      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPRINTLEV
       USE YOMMPI   , ONLY : MREALT
 
 #ifdef DOC
@@ -50,6 +49,7 @@
 !     --------------
 !        Original : 96-01-01
 !        Modified : 97-12-08 R. El Khatib NPRINTLEV
+!        Modified : 98-02-13 R. El Khatib Reordering moved out to SPREORD
 !        Modified : 98-03-13 VALPARAISO team
 
 !     ------------------------------------------------------------------
@@ -58,14 +58,6 @@
 
 
       REAL PSPEC(KSPEC2)
-      REAL ZSPTMPG(NSPEC2G)
-      INTEGER ISMAX(0:NSMAX),ISNAX(0:NMSMAX)
-
-      IF (KSPEC2.GT.NSPEC2G) THEN
-        WRITE(NULOUT,*)
-     &   ' ERROR IN DIWRSPE : KSPEC2=',KSPEC2,' >NSPEC2G=',NSPEC2G
-        CALL ABOR1('DIWRSPE : ERROR IN DIWRSPE')
-      ENDIF
 
       IF (KLEV.EQ.0) THEN
         IBSET=NBSETSP
@@ -77,7 +69,6 @@
       ENDIF
       IPARAM=KNUM
 
-      IF (LELAM) CALL ELLIPS(NSMAX,NMSMAX,ISNAX,ISMAX)
 
       IF (KIND.EQ.0) THEN
 
@@ -116,37 +107,6 @@
               ENDIF
             ENDIF
           ENDIF
-        ENDDO
-
-!       reorder spectral field into required ARPEGE format
-
-       IF (.NOT.LELAM) THEN
-
-        II=0
-        DO JN=0,NSMAX
-          DO JM=-JN,JN
-            IM=ABS(JM)
-            ISP=NDIM0G(IM)+(JN-IM)*2
-            IF (JM.LT.0) ISP = ISP + 1
-            II = II + 1
-            ZSPTMPG(II)=PSPEC(ISP)
-          ENDDO
-        ENDDO
-       ELSE
-            IND=0
-            DO JN=0,NSMAX
-              DO JM=0,ISMAX(JN)
-              DO IFTM=0,3
-                ISP=NDIM0G(JM)+4*JN+IFTM
-                IND=IND+1
-                ZSPTMPG(IND)=PSPEC(ISP)
-              ENDDO
-              ENDDO
-            ENDDO
-       ENDIF
-
-        DO JSP=1,NSEFRE
-          PSPEC(JSP)=ZSPTMPG(JSP)
         ENDDO
 
       ENDIF

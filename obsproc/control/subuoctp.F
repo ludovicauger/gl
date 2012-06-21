@@ -46,19 +46,21 @@
      &            NBUSSTTD ,NBUSSTTM ,NBUSSTTE ,NBOTUPSQ ,NBUSPISQ ,
      &            NBUSPSSQ ,NBUSWPSQ ,NBUSTSSQ ,NBUSTDSQ ,NBUSTMSQ ,
      &            NBUSTESQ ,NBUAST   ,NBOTSATS ,NBSSTHT1 ,NBSSTHT2 ,
-     &            NBSSTHT3 ,NBSSTPAO ,NBSSTSLT ,NBSSTSPW ,NBSSTSHT ,
-     &            NBSSTSME ,NBSSTTLT ,NBSSTTPW ,NBSSTTHT ,NBSSTTME ,
-     &            NBOTSMSQ ,NBSHT1SQ ,NBSHT2SQ ,NBSHT3SQ ,NBSPAOSQ ,
-     &            NBSSLTSQ ,NBSSPWSQ ,NBSSHTSQ ,NBSSMESQ ,NBSTLTSQ ,
-     &            NBSTPWSQ ,NBSTHTSQ ,NBSTMESQ ,NBSMST   ,NBOTAIRE ,
-     &            NBAISTAI ,NBAISTCO ,NBAISTAM ,NBAISTAC ,NBOTAISQ ,
-     &            NBAIAISQ ,NBAICOSQ ,NBAIAMSQ ,NBAIACSQ ,NBAIST   ,
-     &            NBOTSATO ,NBSOSTTW ,NBSOSTWO ,NBSOSTT1 ,NBSOSTT2 ,
-     &            NBOTSBSQ ,NBSOTWSQ ,NBSOWOSQ ,NBSOT1SQ ,NBSOT2SQ ,
-     &            NBSOST86 ,NBSO86SQ ,NBSAST   ,NBOTERS1 ,NBERST01 ,
-     &            NBERST02 ,NBERST03 ,NBOTERSQ ,NBER01SQ ,NBER02SQ ,
-     &            NBER03SQ ,NBERST   ,NBOTPAOB ,NBPAST01 ,NBOTPASQ ,
-     &            NBPA01SQ ,NBPAST
+     &            NBSSTHT3 ,NBSSTHT4 ,NBSSTPAO ,NBSSTSLT ,NBSSTSPW ,
+     &            NBSSTSHT ,NBSSTSME ,NBSSTTLT ,NBSSTTPW ,NBSSTTHT ,
+     &            NBSSTTME ,NBOTSMSQ ,NBSHT1SQ ,NBSHT2SQ ,NBSHT3SQ ,
+     &            NBSHT4SQ ,NBSPAOSQ ,NBSSLTSQ ,NBSSPWSQ ,NBSSHTSQ ,
+     &            NBSSMESQ ,NBSTLTSQ ,NBSTPWSQ ,NBSTHTSQ ,NBSTMESQ ,
+     &            NBSMST   ,NBOTAIRE ,NBAISTAI ,NBAISTCO ,NBAISTAM
+      USE YOMBOCTP , ONLY :
+     &            NBAISTAC ,NBOTAISQ ,NBAIAISQ ,NBAICOSQ ,NBAIAMSQ ,
+     &            NBAIACSQ ,NBAIST   ,NBOTSATO ,NBSOSTTW ,NBSOSTWO ,
+     &            NBSOSTT1 ,NBSOSTT2 ,NBOTSBSQ ,NBSOTWSQ ,NBSOWOSQ ,
+     &            NBSOT1SQ ,NBSOT2SQ ,NBSOST86 ,NBSO86SQ ,NBSOST87 ,
+     &            NBSO87SQ ,NBSAST   ,
+     &            NBOTERS1 ,NBERST01 ,NBERST02 ,NBERST03 ,NBOTERSQ ,
+     &            NBER01SQ ,NBER02SQ ,NBER03SQ ,NBERST   ,NBOTPAOB ,
+     &            NBPAST01 ,NBOTPASQ ,NBPA01SQ ,NBPAST
 
 #include "implic.h"
 !*
@@ -83,7 +85,7 @@
 
 !*          0.1.2  NO. OF BUFR OBS. CODE TYPES
 
-      NOBOST   =  12
+      NOBOST   =  13
       IF(NOBOST.GT.NMXBST)           THEN
         WRITE(KOUT,'(''0ERROR IN SUBROUTINE SUBUOCTP'')')
         WRITE(KOUT,'('' NO. OF BUFR CODE TYPES TOO LARGE'')')
@@ -214,7 +216,7 @@
 
       NBOTSATS   =   3
       NBOTSMSQ   =   4
-      NBSMST     =  12
+      NBSMST     =  13
 
 !*          1.4.1  HIGH RESOLUTION TOVS
 
@@ -224,51 +226,53 @@
       NBSHT2SQ   =   2
       NBSSTHT3   =  53
       NBSHT3SQ   =   3
+      NBSSTHT4   =  54
+      NBSHT4SQ   =   4
 
 !*          1.4.2  PAOB
 
       NBSSTPAO   = 161
-      NBSPAOSQ   =   4
+      NBSPAOSQ   =   5
 
 !*          1.4.3  SATEM, LOW LEVEL TEMPERATURES
 
       NBSSTSLT   =  61
-      NBSSLTSQ   =   5
+      NBSSLTSQ   =   6
 
 !*          1.4.4  SATEM, PWC
 
       NBSSTSPW   =  62
-      NBSSPWSQ  =    6  
+      NBSSPWSQ  =    7  
 
 !*          1.4.5  SATEM, HIGH LEVEL TEMPERATURES
 
       NBSSTSHT   =  63
-      NBSSHTSQ   =   7
+      NBSSHTSQ   =   8
 
 !*          1.4.6  MERGED SATEM
 
       NBSSTSME   =  65
-      NBSSMESQ   =   8
+      NBSSMESQ   =   9
 
 !*          1.4.7  250KM TOVS, LOW LEVEL TEMPERATURES
 
       NBSSTTLT   =  71
-      NBSTLTSQ   =   9
+      NBSTLTSQ   =  10
 
 !*          1.4.8  250KM TOVS, PWC
 
       NBSSTTPW   =  72
-      NBSTPWSQ   =  10
+      NBSTPWSQ   =  11
 
 !*          1.4.9  250KM TOVS, HIGH LEVEL TEMPERATURES
 
       NBSSTTHT   =  73
-      NBSTHTSQ   =  11  
+      NBSTHTSQ   =  12  
 
 !*          1.4.10 MERGED 250KM TOVS
 
       NBSSTTME   =  75
-      NBSTMESQ   =  12
+      NBSTMESQ   =  13
 
 !*          1.5    AIREPS
 
@@ -300,7 +304,7 @@
 
       NBOTSATO   =   5
       NBOTSBSQ   =   6
-      NBSAST     =   5
+      NBSAST     =   6
 
 !*          1.6.1  TEMPERATURE+WIND SATOBS
 
@@ -326,6 +330,11 @@
 
       NBSOST86   =  86
       NBSO86SQ   =   5
+
+!*          1.6.6  AMV SATOB
+
+      NBSOST87   =  87
+      NBSO87SQ   =   6
 
 !*          1.7    ERS-1/SSMI
 

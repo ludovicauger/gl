@@ -2,13 +2,13 @@
      &                    POROG,
      &                    PRESH,PRESF,PGEOPH,PGEOPF,
      &                    PXP,PXPD,PXZ,PXZD,PCP,PRF,PKAP,
-     &                    PUF,PVF,PTF,PQF,
+     &                    PUF,PVF,PTF,PQF,PO3F,
      &                    PTSTAR,PT0,
      &                    PDELP,PRDELP,PLNPR,PALPH,PRTGR,
      &                    PRPRE,PRPP,
      &                    PRESH5,PRESF5,PGEOPH5,PGEOPF5,
      &                    PXP5,PXPD5,PXZ5,PXZD5,PCP5,PRF5,PKAP5,
-     &                    PUF5,PVF5,PTF5,PQF5,
+     &                    PUF5,PVF5,PTF5,PQF5,PO3F5,
      &                    PTSTAR5,PT05,
      &                    PDELP5,PRDELP5,PLNPR5,PALPH5,PRTGR5,
      &                    PRPRE5,PRPP5)
@@ -29,13 +29,13 @@
 !    1                 POROG,
 !    2                 PRESH,PRESF,PGEOPH,PGEOPF,
 !    3                 PXP,PXPD,PXZ,PXZD,PCP,PRF,PKAP,
-!    4                 PUF,PVF,PTF,PQF,
+!    4                 PUF,PVF,PTF,PQF,PO3F,
 !    5                 PTSTAR,PT0,
 !    6                 PDELP,PRDELP,PLNPR,PALPH,PRTGR,
 !    7                 PRPRE,PRPP,
 !    1                 PRESH5,PRESF5,PGEOPH5,PGEOPF5,
 !    2                 PXP5,PXPD5,PXZ5,PXZD5,PCP5,PRF5,PKAP5,
-!    3                 PUF5,PVF5,PTF5,PQF5,
+!    3                 PUF5,PVF5,PTF5,PQF5,PO3F5,
 !    4                 PTSTAR5,PT05,
 !    5                 PDELP5,PRDELP5,PLNPR5,PALPH5,PRTGR5,
 !    6                 PRPRE5,PRPP5)
@@ -56,8 +56,7 @@
 !            PVF     =  ..................... PVF5
 !            PTF     =  ..................... PTF5
 !            PQF     =  ..................... PQF5
-!            ZQIF    =  ..................... ZQIF5
-!            ZQLF    =  ..................... ZQLF5
+!            PO3F    =  ..................... PO3F5
 !            PTSTAR  =  ..................... PTSTAR5
 !            PT0     =  ..................... PT05
 !            PDELP   =  ..................... PDELP5
@@ -82,6 +81,7 @@
 !            PVF5    = V VALUES (MODEL) AT OB. POINS
 !            PTF5    = T VALUES (MODEL) AT OB. POINS
 !            PQF5    = Q VALUES (MODEL) AT OB. POINS
+!            PO3F5   = O3 VALUES (MODEL) AT OB. POINS
 !            PTSTAR5 = T*
 !            PT05    = T0
 !            PDELP5  = PRESSURE DIFF. ACROSS LAYERS
@@ -116,6 +116,7 @@
 !     E.Andersson 96-02-07 : Introduce SCATT
 !     L.Isaksen   96-02-20 : NFLEV --> NFLEVG
 !     E.Andersson 96-07-08 : Fujitsu vectorisation
+!     E.Andersson 97-11-14 : GOM-variables more flexible
 
 !     ------------------------------------------------------------------
 
@@ -124,10 +125,14 @@
       USE YOMDIMO  , ONLY : NMXLEN
       USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
       USE YOMDYN   , ONLY : NLOSP
-      USE YOMMVO   , ONLY : GOMU     ,GOMV     ,GOMT     ,GOMQ     ,
-     &            GOSP     ,GSMT     ,GSMQ     ,GSSP     ,GSSUL    ,
-     &            GSSVL    ,GSCU     ,GSCV     ,GSCT     ,GSCQ     ,
-     &            GSCPS
+      USE YOMMVO   , ONLY :
+     &            GOMU     ,GOMV     ,GOMT     ,GOMQ     ,GOMO3    ,
+     &            GOSP     ,
+     &            GSMU     ,GSMV     ,GSMT     ,GSMQ     ,GSMO3    ,
+     &            GSSP     ,GSSUL    ,GSSVL    ,
+     &            GSCU     ,GSCV     ,GSCT     ,GSCQ     ,GSCPS    ,
+     &            LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,LGOMO3   ,
+     &            LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,LGSMO3
       USE YOMOBA   , ONLY : MAPOMM
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
       USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
@@ -146,7 +151,7 @@
      & ,PRPRE5  (NMXLEN,  NFLEVG     ),PRPP5   (NMXLEN,  NFLEVG     )
      & ,PUF5    (NMXLEN,0:NFLEVG     ),PVF5    (NMXLEN,0:NFLEVG     )
      & ,PTF5    (NMXLEN,0:NFLEVG     ),PQF5    (NMXLEN,0:NFLEVG     )
-     & ,ZQIF5   (NMXLEN,0:NFLEVG     ),ZQLF5   (NMXLEN,0:NFLEVG     )
+     & ,PO3F5   (NMXLEN,0:NFLEVG     )
      & ,POROG   (NMXLEN              ),PTSTAR5 (NMXLEN              )
      & ,PT05    (NMXLEN              )
       REAL
@@ -162,8 +167,9 @@
      & ,PRPRE   (NMXLEN,  NFLEVG     ),PRPP    (NMXLEN,  NFLEVG     )
      & ,PUF     (NMXLEN,  NFLEVG     ),PVF     (NMXLEN,  NFLEVG     )
      & ,PTF     (NMXLEN,  NFLEVG     ),PQF     (NMXLEN,  NFLEVG     )
-     & ,ZQIF    (NMXLEN,  NFLEVG     ),ZQLF    (NMXLEN,  NFLEVG     )
+     & ,PO3F    (NMXLEN,  NFLEVG     )
      & ,PTSTAR  (NMXLEN              ),PT0     (NMXLEN              )
+      REAL ZQIF (NMXLEN,  NFLEVG     ),ZQLF    (NMXLEN,  NFLEVG     )
 
 !     ------------------------------------------------------------------
 !*
@@ -171,68 +177,73 @@
 !        1.       ADJOINT OF INTERPOLATION PREPARATION
 !                 ------------------------------------
 
+      ILEN     = MLNSET(KSET)
       IOBSTYPE = MOD(MTYPOB(KSET),100)
-      CALL CTSTARAD(NMXLEN,1,MLNSET(KSET),
+      CALL CTSTARAD(NMXLEN,1,ILEN,
      &              PTF(1,NFLEVG-1),PRESH(1,NFLEVG),PRESF(1,NFLEVG-1),
      &              POROG,
      &              PTSTAR,PT0,
      &              PTF5(1,NFLEVG-1),PRESH5(1,NFLEVG),
      &              PRESF5(1,NFLEVG-1))
 
-      CALL PPINITZA(NMXLEN,1,MLNSET(KSET),NFLEVG,
+      CALL PPINITZA(NMXLEN,1,ILEN,NFLEVG,
      &              PGEOPH,PGEOPF,
      &              PXZ,PXZD,
      &              PGEOPH5,PGEOPF5,PXZ5)
 
-      CALL PPINITAD(NMXLEN,1,MLNSET(KSET),NFLEVG,
+      CALL PPINITAD(NMXLEN,1,ILEN,NFLEVG,
      &              PRESH,PRESF,
      &              PXP,PXPD,
      &              PRESH5,PRESF5,PXP5)
 
-      CALL GPGEOAD(NMXLEN,1,MLNSET(KSET),NFLEVG,
+      CALL GPGEOAD(NMXLEN,1,ILEN,NFLEVG,
      &             PGEOPH,PGEOPF,
      &             PTF,PRF,PLNPR,PALPH,
      &             PTF5(1,1),PRF5,PLNPR5,PALPH5)
 
-      CALL GPRCPAD(NMXLEN,1,MLNSET(KSET),NFLEVG,
+      CALL GPRCPAD(NMXLEN,1,ILEN,NFLEVG,
      &             PQF,ZQIF,ZQLF,
      &             PCP,PRF,PKAP,
      &             PCP5,PRF5)
 
-      CALL GPPREFAD(NMXLEN,1,MLNSET(KSET),NFLEVG,VAH,VBH
+      CALL GPPREFAD(NMXLEN,1,ILEN,NFLEVG,VAH,VBH
      &             ,PALPH,PRESH,PRESF
      &             ,PALPH5,PRESH5,PRESF5)
 
-      CALL GPXYBAD(NMXLEN,1,MLNSET(KSET),NFLEVG,
+      CALL GPXYBAD(NMXLEN,1,ILEN,NFLEVG,
      &             VDELB,VC,
      &             PRESH,
      &             PDELP,PRDELP,PLNPR,PALPH,PRTGR,
      &             PRPRE,PRPP,
      &             PRESH5,PDELP5,PRDELP5,PLNPR5,PRPRE5,PRPP5)
 
-      CALL GPPREHAD(NMXLEN,1,MLNSET(KSET),NFLEVG,VAH,VBH,PRESH)
+      CALL GPPREHAD(NMXLEN,1,ILEN,NFLEVG,VAH,VBH,PRESH)
 
 !*          6.1   STORE THE GRADIENT IN GOM. TABLES - UPPERAIR
 
-      DO JOBS = 1,MLNSET(KSET)
+      DO JOBS = 1,ILEN
         IABNOB = MABNOB(JOBS,KSET)
         IPOSM = MAPOMM(IABNOB)
 
         IF(IOBSTYPE.EQ.NSATEM) THEN
-!OCL NOALIAS
           DO JLEV = 1,NFLEVG
-            GSMT(JLEV,IPOSM) = GSMT(JLEV,IPOSM)+PTF (JOBS,JLEV)
-            GSMQ(JLEV,IPOSM) = GSMQ(JLEV,IPOSM)+PQF (JOBS,JLEV)
+            IF(LGSMU) GSMU(JLEV,IPOSM)=GSMU(JLEV,IPOSM)+PUF(JOBS,JLEV)
+            IF(LGSMV) GSMV(JLEV,IPOSM)=GSMV(JLEV,IPOSM)+PVF(JOBS,JLEV)
+            IF(LGSMT) GSMT(JLEV,IPOSM)=GSMT(JLEV,IPOSM)+PTF(JOBS,JLEV)
+            IF(LGSMQ) GSMQ(JLEV,IPOSM)=GSMQ(JLEV,IPOSM)+PQF(JOBS,JLEV)
+            IF(LGSMO3) GSMO3(JLEV,IPOSM)=
+     &                 GSMO3(JLEV,IPOSM)+PO3F(JOBS,JLEV)
           ENDDO
         ELSEIF(IOBSTYPE.EQ.NSCATT) THEN
           CONTINUE
         ELSE
-!OCL NOALIAS
           DO JLEV = 1,NFLEVG
-            GOMU(JLEV,IPOSM) = GOMU(JLEV,IPOSM)+PUF (JOBS,JLEV)
-            GOMV(JLEV,IPOSM) = GOMV(JLEV,IPOSM)+PVF (JOBS,JLEV)
-            GOMT(JLEV,IPOSM) = GOMT(JLEV,IPOSM)+PTF (JOBS,JLEV)
-            GOMQ(JLEV,IPOSM) = GOMQ(JLEV,IPOSM)+PQF (JOBS,JLEV)
+            IF(LGOMU) GOMU(JLEV,IPOSM)=GOMU(JLEV,IPOSM)+PUF(JOBS,JLEV)
+            IF(LGOMV) GOMV(JLEV,IPOSM)=GOMV(JLEV,IPOSM)+PVF(JOBS,JLEV)
+            IF(LGOMT) GOMT(JLEV,IPOSM)=GOMT(JLEV,IPOSM)+PTF(JOBS,JLEV)
+            IF(LGOMQ) GOMQ(JLEV,IPOSM)=GOMQ(JLEV,IPOSM)+PQF(JOBS,JLEV)
+            IF(LGOMO3) GOMO3(JLEV,IPOSM)=
+     &                 GOMO3(JLEV,IPOSM)+PO3F(JOBS,JLEV)
           ENDDO
         ENDIF
 
@@ -241,8 +252,7 @@
 !*          6.1.3 STORE THE GRADIENT WITH RESPECT TO SUR. VARIABLES
 
 !OCL NOVREC
-!OCL NOALIAS
-      DO JOBS = 1,MLNSET(KSET)
+      DO JOBS = 1,ILEN
         IABNOB = MABNOB(JOBS,KSET)
         IPOSM = MAPOMM(IABNOB)
 
@@ -254,10 +264,8 @@
 
         IF(IOBSTYPE.EQ.NSATEM) THEN
           GSSP(IPOSM) = GSSP(IPOSM)+ZPRES
-!         GSSUL(IPOSM) = GSSUL(IPOSM)+PUF (JOBS,1)
-!         GSSVL(IPOSM) = GSSVL(IPOSM)+PVF (JOBS,1)
-          GSSUL(IPOSM) = GSSUL(IPOSM)+0.
-          GSSVL(IPOSM) = GSSVL(IPOSM)+0.
+          IF(.NOT.LGSMU) GSSUL(IPOSM)=GSSUL(IPOSM)+PUF(JOBS,NFLEVG)
+          IF(.NOT.LGSMV) GSSVL(IPOSM)=GSSVL(IPOSM)+PVF(JOBS,NFLEVG)
         ELSEIF(IOBSTYPE.EQ.NSCATT) THEN
           GSCPS(IPOSM)= GSCPS(IPOSM)+ZPRES
           GSCU(IPOSM) = GSCU(IPOSM)+PUF(JOBS,NFLEVG)

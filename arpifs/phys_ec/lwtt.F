@@ -1,7 +1,7 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
-      SUBROUTINE LWTT (KIDIA,KFDIA,KLON, PGA,PGB,PUU, PTT)
+!OPTIONS XOPT(HSFUN)
+      SUBROUTINE LWTT ( KIDIA, KFDIA, KLON
+     &                , PGA  , PGB
+     &                , PUU  , PTT             )
 
 !**** *LWTT* - LONGWAVE TRANSMISSION FUNCTIONS
 
@@ -19,7 +19,7 @@
 !        EXPLICIT ARGUMENTS :
 !        --------------------
 !     ==== INPUTS ===
-! KND    :                     ; WEIGHTING INDEX
+! KND    :                    ; WEIGHTING INDEX
 ! PUU    : (KLON,NUA)         ; ABSORBER AMOUNTS
 !     ==== OUTPUTS ===
 ! PTT    : (KLON,NTRA)        ; TRANSMISSION FUNCTIONS
@@ -54,11 +54,12 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 88-12-15
+!        97-04-18  JJ Morcrette        Revised continuum
 
 !-----------------------------------------------------------------------
 
-      USE YOELW    , ONLY : NTRA     ,NUA      ,O1H      ,O2H      ,
-     &            RPIALF0
+      USE YOELW    , ONLY : NTRA     ,NUA      ,RPTYPE   ,RETYPE   ,
+     &            RO1H     ,RO2H     ,RPIALF0
 
       IMPLICIT LOGICAL (L)
 
@@ -75,57 +76,50 @@
 !*        0.2   LOCAL ARRAYS
 !               ------------
 
-!     REAL ZXN(KLON,8),ZXD(KLON,8),ZZ(KLON,8)
 !     ------------------------------------------------------------------
 !DIR$ VFUNCTION SQRTHF
 
 !*         1.     HORNER'S ALGORITHM FOR H2O AND CO2 TRANSMISSION
 !                 -----------------------------------------------
 
-
-
       DO JA = 1 , 8
         DO JL = KIDIA,KFDIA
-          ZZ      =SQRT(PUU(JL,JA))
-!     ZXD(JL,1)=PGB( JL, 1,1) + ZZ(JL, 1)*(PGB( JL, 1,2) + ZZ(JL, 1))
-!     ZXN(JL,1)=PGA( JL, 1,1) + ZZ(JL, 1)*(PGA( JL, 1,2) )
-!     PTT(JL,1)=ZXN(JL,1)/ZXD(JL,1)
-          ZXD      =PGB( JL,JA,1) + ZZ       *(PGB( JL,JA,2) + 
-     &     ZZ       )
-          ZXN      =PGA( JL,JA,1) + ZZ       *(PGA( JL,JA,2) )
-          PTT(JL,JA)=ZXN      /ZXD
+          ZZ  = SQRT(PUU(JL,JA))
+          ZXD = PGB( JL,JA,1) + ZZ* (PGB( JL,JA,2) + ZZ )
+          ZXN = PGA( JL,JA,1) + ZZ* (PGA( JL,JA,2)      )
+          PTT(JL,JA) = ZXN / ZXD
         ENDDO
       ENDDO
 
+      DO JL = KIDIA,KFDIA
+        PTT(JL,3)=MAX(PTT(JL,3),0.)
+      ENDDO         
 !     ------------------------------------------------------------------
 
 !*         2.     CONTINUUM, OZONE AND AEROSOL TRANSMISSION FUNCTIONS
 !                 ---------------------------------------------------
 
-
       DO JL = KIDIA,KFDIA
         PTT(JL, 9) = PTT(JL, 8)
 
-!-  CONTINUUM ABSORPTION: E- AND P-TYPE
+!-  CONTINUUM ABSORPTION: E- AND P-TYPE (from Giorgetta and Wild, 1997)
 
-        ZPU   = 0.002 * PUU(JL,10)
-        ZPU10 = 112. * ZPU
-        ZPU11 = 6.25 * ZPU
-        ZPU12 = 5.00 * ZPU
-        ZPU13 = 80.0 * ZPU
-        ZEU   =  PUU(JL,11)
-        ZEU10 =  12. * ZEU
-        ZEU11 = 6.25 * ZEU
-        ZEU12 = 5.00 * ZEU
-        ZEU13 = 80.0 * ZEU
+        ZPU10 = RPTYPE(1) * PUU(JL,10)
+        ZPU11 = RPTYPE(2) * PUU(JL,10)
+        ZPU12 = RPTYPE(3) * PUU(JL,10)
+        ZPU13 = RPTYPE(4) * PUU(JL,10)
+        ZEU10 = RETYPE(1) * PUU(JL,11)
+        ZEU11 = RETYPE(2) * PUU(JL,11)
+        ZEU12 = RETYPE(3) * PUU(JL,11)
+        ZEU13 = RETYPE(4) * PUU(JL,11)
 
 !-  OZONE ABSORPTION
 
         ZX = PUU(JL,12)
         ZY = PUU(JL,13)
         ZUXY = 4. * ZX * ZX / (RPIALF0 * ZY)
-        ZSQ1 = SQRT(1. + O1H * ZUXY ) - 1.
-        ZSQ2 = SQRT(1. + O2H * ZUXY ) - 1.
+        ZSQ1 = SQRT(1. + RO1H * ZUXY ) - 1.
+        ZSQ2 = SQRT(1. + RO2H * ZUXY ) - 1.
         ZVXY = RPIALF0 * ZY / (2. * ZX)
         ZAERCN = PUU(JL,17) + ZEU12 + ZPU12
         ZTO1 = EXP( - ZVXY * ZSQ1 - ZAERCN )
@@ -135,8 +129,6 @@
 
 !* CH4 IN INTERVAL 800-970 + 1110-1250 CM-1
 
-!     NEXOTIC=1
-!     IF (NEXOTIC.EQ.1) THEN
         ZXCH4 = PUU(JL,19)
         ZYCH4 = PUU(JL,20)
         ZUXY = 4. * ZXCH4*ZXCH4/(0.103*ZYCH4)
@@ -185,6 +177,7 @@
         PTT(JL,13) = 0.7554 * ZTO1 + 0.2446 * ZTO2
         PTT(JL,14) = PTT(JL,10) * EXP( - ZEU13 - ZPU13 )
         PTT(JL,15) = EXP ( - PUU(JL,14) - ZODH42 - ZODN22 )
+
       ENDDO
 
       RETURN

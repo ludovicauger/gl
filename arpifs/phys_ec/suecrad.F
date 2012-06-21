@@ -28,7 +28,7 @@
 
 !     EXTERNALS.
 !     ----------
-!        SUAER, SUAERH, SUAERV, SULW, SUSW, SUCLD, SUOCST, SUSAT
+!        SUAER, SUAERH, SUAERV, SULW, SUSW, SUOCST, SUSAT
 
 !     REFERENCE.
 !     ----------
@@ -44,22 +44,26 @@
 !        P.COURTIER AND M.HAMRUD NAME SURAD ALREADY USED
 !        Modified 93-11-15 by Ph. Dandin : FMR scheme with MF
 !        Modified 95-12 by PhD : Cloud overlapping hypothesis for FMR
+!        980317 JJMorcrette clean-up (NRAD, NFLUX)
 !     ------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : LMESSP   ,LOUTPUT
       USE YOMDIM   , ONLY : NDLON    ,NSMAX    ,LGPO3
       USE YOMDYN   , ONLY : TSTEP
       USE YOMLUN   , ONLY : NULNAM
-      USE YOMCST   , ONLY : RDAY     ,RG       ,R        ,RCPD
+      USE YOMCST   , ONLY : RDAY     ,RG       ,RCPD
       USE YOMCFU   , ONLY : NFRRC
       USE YOMPHY   , ONLY : LRAYFM
       USE YOEPHY   , ONLY : LEPHYS   ,LERADI
-      USE YOERAD   , ONLY : NAER     ,NFLUX    ,NMODE    ,NOZOCL   ,
-     &            NRAD     ,NRADFR   ,NRADPFR  ,NRADPLA  ,NRINT    ,
+      USE YOERAD   , ONLY : NAER     ,NMODE    ,NOZOCL   ,
+     &            NRADFR   ,NRADPFR  ,NRADPLA  ,NRINT    ,
      &            NRADNFR  ,NRADSFR  ,NOVLP    ,NRPROMA  ,NRADF2C  ,
-     &            NRADC2F  ,LERAD6H  ,LERADHS  ,LEPO3RA  ,LRADLB
+     &            NRADC2F  ,NLW      ,NSW      ,NTSW     ,NCSRADF  ,
+     &            LERAD6H  ,LERADHS  ,LEPO3RA  ,LRADLB   ,LONEWSW  ,
+     &            LOWCYF   ,LOWCAS   ,LOIEBCU  ,LOISUSH  ,LOIOULI  ,
+     &            LECSRAD
       USE YOERDU   , ONLY : NUAER    ,NTRAER   ,RCDAY    ,R10E     ,
-     &            REELOG   ,REPSC    ,REPSCO   ,REPSCQ   ,REPSCT   ,
+     &            REPLOG   ,REPSC    ,REPSCO   ,REPSCQ   ,REPSCT   ,
      &            REPSCW   ,DIFF
       USE YOEAERD  , ONLY : CVDAES   ,CVDAEL   ,CVDAEU   ,CVDAED   ,
      &            RCAEOPS  ,RCAEOPL  ,RCAEOPU  ,RCAEOPD  ,RCTRBGA  ,
@@ -85,22 +89,34 @@
 
       LERAD6H=.TRUE.
       LERADHS=.TRUE.
+      LONEWSW=.TRUE.
+      LOWCYF =.TRUE.
+      LOWCAS =.FALSE.
+      LOIEBCU=.TRUE.
+      LOISUSH=.FALSE.
+      LOIOULI=.FALSE.
+      LECSRAD=.FALSE.
+
       LEPO3RA=.FALSE.
       LRADLB=.TRUE.
       NAER   =1
-      NFLUX  =6
       NMODE  =0
       NOZOCL =1
-      NRAD   =1
       NRADFR =-3
-      NRADPFR=36
+      NRADPFR=0
       NRADPLA=15
       NRINT  =4
       NRADF2C=2
       NRADC2F=2
+!      NUAER  = 31
+!      NTRAER = 19
       NUAER  = 24
       NTRAER = 15
       NOVLP = 1
+      NLW    = 6
+      NTSW   = 4
+      NSW    = 2
+      NCSRADF= 1
       IF(NSMAX.GE.106) THEN
         NRPROMA = 80
       ELSEIF(NSMAX.EQ.63) THEN
@@ -124,12 +140,12 @@
 !                   -----------------------
 
 
-      REPSC  = 1.E-20
-      REPSCO = 1.E-10
-      REPSCQ = 1.E-10
-      REPSCT = 1.E-20
-      REPSCW = 1.E-20
-      REELOG = 1.E-10
+      REPSC  = 1.E-12
+      REPSCO = 1.E-12
+      REPSCQ = 1.E-12
+      REPSCT = 1.E-12
+      REPSCW = 1.E-12
+      REPLOG = 1.E-12
 
 !     ------------------------------------------------------------------
 
@@ -172,8 +188,14 @@
 !              --------------------------------------------
 
 
-      CALL SULW
-      CALL SUSW
+      CALL SULWN
+      CALL SUSWN   (NTSW,NSW)
+      CALL SUCLOPN (NTSW,NSW)
+      WRITE(UNIT=KULOUT,FMT='('' NLW,NSW SET EQUAL TO:'',2I3)') NLW,NSW
+      IF (.NOT.LONEWSW .OR. ((NSW.NE.2).AND.(NSW.NE.4)) ) THEN
+        WRITE(UNIT=KULOUT,FMT='(''Wrong SW Configuration'',L8,I3)')
+     &   LONEWSW,NSW 
+      ENDIF       
 
 !      ----------------------------------------------------------------
 
@@ -181,14 +203,19 @@
 !              ------------------------------------------------------
 
 
-!     INITIALIZATION DONE IN BLOCK DATA SUAERHBD
+!- optical properties
+!      CALL SUAERL
+!      CALL SUAERSN (NTSW,NSW)
 
-!     CALL SUAERH
+!- horizontal distribution      
+      CALL SUAERH
 
+!- vertical distribution
       CALL SUAERV ( KLEV  , PETAH
-     &  ,           CVDAES, CVDAEL, CVDAEU, CVDAED
-     &  ,           RCTRBGA, RCVOBGA, RCSTBGA, RCAEOPS, RCAEOPL, RCAEOPU
-     &  ,           RCAEOPD, RCTRPT , RCAEADK, RCAEADM, RCAEROS        )
+     &  , CVDAES , CVDAEL , CVDAEU , CVDAED
+     &  , RCTRBGA, RCVOBGA, RCSTBGA, RCAEOPS, RCAEOPL, RCAEOPU
+     &  , RCAEOPD, RCTRPT , RCAEADK, RCAEADM, RCAEROS
+     &  )
 
 !      ----------------------------------------------------------------
 
@@ -196,10 +223,8 @@
 !              -------------------------------------------------------
 
 
-      IF (LEPHYS) THEN
-        IF (NMODE.GT.1) THEN
-          CALL SUSAT
-        ENDIF
+      IF (LEPHYS .AND. NMODE.GT.1) THEN
+        CALL SUSAT
       ENDIF
 
 !      ----------------------------------------------------------------
@@ -277,15 +302,21 @@
      &   ,'' NMODE = '',I1
      &   ,'' NOZOCL= '',I1
      &   ,'' NAER  = '',I1
-     &   ,'' NFLUX = '',I2
-     &   ,'' NRAD  = '',I2
      &   )')
-     &   LERADHS,NMODE,NOZOCL,NAER,NFLUX,NRAD
+     &   LERADHS,NMODE,NOZOCL,NAER
+        WRITE(UNIT=KULOUT,FMT='('' LONEWSW= '',L5
+     &   ,'' LOWCYF = '',L5
+     &   ,'' LOWCAS = '',L5
+     &   ,'' LOIEBCU= '',L5
+     &   ,'' LOISUSH= '',L5
+     &   ,'' LOIOULI= '',L5
+     &   )')
+     &   LONEWSW,LOWCYF,LOWCAS,LOIEBCU,LOISUSH,LOIOULI
         WRITE(UNIT=KULOUT,FMT='('' WARNING! NFRRC SET EQUAL TO NRADFR:''
      &   ,'' NFRRC   = '',I2
      &   )')
      &   NFRRC
-        WRITE(KULOUT,FMT='('' WARNING! CLOUD OVERLAP ASSUMPTION IS''
+        WRITE(UNIT=KULOUT,FMT='('' WARNING! CLOUD OVERLAP ASSUMPT. IS''
      &   ,'' NOVLP   = '',I2
      &   )')
      &   NOVLP

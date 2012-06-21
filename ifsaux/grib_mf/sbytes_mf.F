@@ -1,0 +1,54 @@
+      SUBROUTINE SBYTES_MF(KD,KS,KSKIP1,KBSIZ,KSKIP2,KBYTES)
+C
+C REVERSES THE ACTION OF GBYTES, TAKING FIELDS FROM KS AND
+C INSERTING THEM INTO A BIT STRING IN KD. SEE GBYTES.
+C AUTHOR D. ROBERTSON  AUG,1981
+C*
+C*    Modified by Mats HAMRUD, ECMWF, 1988, to have a constant number
+C*    number af arguments , as within the GRIB package calls,
+C*    and to make some cleanings.
+C*
+C*    Modifications by Jean CLOCHARD, French DMN, January 1990,
+C*    essentially to get a vectorising code on CRAY (no recurrences),
+C*    and to make some cleanings.
+C
+      INTEGER KD(*), KS(KBYTES)
+C
+      INBPW=64
+      ISTEP = KSKIP2+KBSIZ
+C
+      DO 75 JBYTE = 1 , KBYTES
+C
+C WITH THE STARTING WORD AND BIT POSITION KNOWN, THE
+C DESIRED INSERTION CAN BE DONE BY
+C**      CALL SBYTE(KD(ID),KS(JBYTE),ISKIP,KBSIZ)
+C BUT THE CODE IS SHORT ENOUGH TO GO IN-LINE.
+C
+      IAUXIL=KSKIP1+(JBYTE-1)*ISTEP
+      ID=1+IAUXIL/INBPW
+      ISKIP=IAUXIL-(ID-1)*INBPW
+      ISH1=ISKIP+KBSIZ
+C
+      IF(ISH1.LE.INBPW) THEN
+            ISH2 = INBPW-ISH1
+C*
+C BYTE GOES INTO 1 WORD OF KD.
+C
+          KD(ID) = SHIFT(OR(AND(SHIFT(KD(ID),ISH1),MASK(INBPW-KBSIZ)),
+     1                   AND(KS(JBYTE),SHIFT(MASK(KBSIZ),KBSIZ))),ISH2)
+      ELSE
+C*
+C BYTE GOES INTO 2 WORDS OF KD.
+C
+         ISH3 = 2*INBPW-ISH1
+         KD(ID)=OR(AND(KD(ID),MASK(ISKIP)),
+     1               AND(SHIFT(KS(JBYTE),ISH3),COMPL(MASK(ISKIP))))
+         KD(ID+1)=OR(AND(KD(ID+1),SHIFT(COMPL(MASK(ISH1-INBPW)),INBPW)
+     1                 ),
+     2              SHIFT(AND(KS(JBYTE),COMPL(MASK(ISH3))),ISH3))
+      ENDIF
+C
+   75 CONTINUE
+C
+      RETURN
+      END

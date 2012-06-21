@@ -181,35 +181,17 @@
 
 !*          1.4   Screening
 
-        IF (LSCREEN) THEN
-
-!*          1.4.1 The 1D-Var observations are themselves departures
-!*                from the background, at this point.
-!*                The obs-value is obtained by adding the background.
-
-          IF (IVNM.EQ.NVNUMB(4) .OR. IVNM.EQ.NVNUMB(6) .OR.
-     &        IVNM.EQ.NVNUMB(58)) THEN
-            ZLAT = ROBSAR(ICURPO+NCMLAT)*RDEGREES
-            ZLLIM = 70.0
-            ZPLIM = 10000.1
-            IF(ZLAT.GE.ZLLIM .AND. IVNM.EQ.NVNUMB(4) .AND.
-     &         (ICDTYPE.EQ.NGTHR1 .OR. ICDTYPE.EQ.NGTHR2) .AND.
-     &         ROBSAR(IPOS+NCMPRL).GT.ZPLIM) THEN
-              ZDEP=ZDEP+ZFPP
-              ROBSAR(IPOS+NCMVAR)=ZDEP+ZFPP
-            ENDIF
-          ENDIF
-
-!*          1.4.2 Save obs-minus-background in CMA
-!*                For TOVS radiances this has been done immediatelyi
+!*          1.4.1 Save obs-minus-background in CMA
+!*                For TOVS radiances this has been done immediately
 !*                after 1D-Var.
 
+        IF (LSCREEN) THEN
           IF(IVNM.NE.NVNUMB(50)) THEN
             ROBSAR(IPOS+NCMOMF) = ZDEP
           ENDIF
         ENDIF
 
-!*          1.4.3 Copy VARQC-parameters to CMA.
+!*          1.4.2 Copy VARQC-parameters to CMA.
 !   Relax QC for low level R/S height data
 !   The real problem is that there are large T fc-errors near the ground
 !   especially over snow, causing rejections of good data.
@@ -225,10 +207,10 @@
           ELSEIF(IVNM.EQ.NVNUMB(50)) THEN
             ZQCOFF=0.0001
             ZAQCRAD=(/
-     &      ZQCOFF,ZQCOFF,ZQCOFF,0.01,0.20,0.20,0.50,RMDI,RMDI,0.50
-     &     ,0.50,0.15,0.50,0.30,0.15,RMDI,RMDI,RMDI,RMDI,RMDI
-     &     ,RMDI,0.05,0.05,ZQCOFF
-     &     ,ZQCOFF,ZQCOFF,ZQCOFF/)
+     &      0.50,0.15,0.15,0.05,0.37,0.20,0.50,0.50,RMDI,0.50
+     &     ,0.50,0.50,0.50,0.25,0.05,RMDI,RMDI,RMDI,RMDI,RMDI
+     &     ,RMDI,0.05,0.05,0.05
+     &     ,0.50,0.50,0.50/)
             ICHAN=NINT(PRESH(KOBS,JNOB))
             ZAQC=ZAQCRAD(ICHAN)
           ENDIF

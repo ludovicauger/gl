@@ -3,6 +3,7 @@
       USE QAPABO
 
       IMPLICIT NONE
+      SAVE
 
 !****----------------------------------------------------------------
 !****  CD QALOLA : Definition en latitude/longitude des boites d'obs.

@@ -33,10 +33,15 @@
       USE COMBUFR  , ONLY : NBFDATE  ,NBFTIME
       USE PARCMA   , ONLY : JPMXICDL
       USE YOMCMA   , ONLY : NDEPLIST ,NODEPT   ,NRESUPD  ,NUSDUPD  ,
-     &            NOSIMUL  ,NO1DVLV  ,NO1DVVA  ,NO1DVSLV ,NOMODLV  ,
-     &            NOMODUV  ,NOMODSV  ,LMODPRF  ,LMPSYNOP ,LMPAIREP ,
-     &            LMPSATOB ,LMPDRIBU ,LMPTEMP  ,LMPPILOT ,LMPSATEM ,
-     &            LMPPAOB  ,LMPSCAT  ,LMPRRAWR
+     &            NOSIMUL  ,NO1DVLV  ,NO1DVVA  ,NO1DVSLV ,NO1DVLVA ,
+     &            NO1DVVAA ,NO1DVSLVA,NO1DVLVS ,NO1DVVAS ,NO1DSLVS ,
+     &            NOMODLV  ,NOMODUV  ,NOMODSV  ,LMODPRF  ,LMPSYNOP ,
+     &            LMPAIREP ,LMPSATOB ,LMPDRIBU ,LMPTEMP  ,LMPPILOT ,
+     &            LMPSATEM ,LMPPAOB  ,LMPSCAT  ,LMPRRAWR ,LTOVSOH  ,
+     &            LTOPASS  ,LTO1DVA  ,LTO1DSL  ,LTO1DUL  ,LTOBICO  ,
+     &            LSSMIOH  ,LSSPASS  ,LSS1DVA  ,LSS1DSL  ,LSS1DUL  ,
+     &            LATOVOH  ,LATPASS  ,LAT1DVA  ,LAT1DSL  ,LAT1DUL  ,
+     &            LATBICO
       USE YOMOCMA  , ONLY : NOCLESTL ,NOCLOSTL ,NOMICSTL
       USE YOMGLP   , ONLY : L3DVAR   ,LINCREM  ,LCANARI  ,NANDAT   ,
      &            NANTIM   ,NANCDY   ,NOBF
@@ -46,11 +51,15 @@
      &            EPSMAC
       USE YOMLVLY  , ONLY : NOTHLAY
       USE YOMIOD   , ONLY : NOUT
-#ifdef PARAL
+
       USE YOMMPP   , ONLY : MYPROC   ,NPROC
-#endif
 
 #include "implic.h"
+
+      INTERFACE GLOBAL
+#include "real_global.h"
+      END INTERFACE
+
       REAL
      & ZCMDDR1(JPMXICDL) , ZCMDDR2(JPMXICDL)
 
@@ -75,61 +84,59 @@
 
 !-----------------------------------------------------------------------
 
-#ifdef PARAL
-
       real zddrs(size(ZCMDDR1) + size(ZCMDDR2))
 
-      INTERFACE GLOBAL
-#include "real_global.h"
-      END INTERFACE
-#endif
 #include "stmfun.h"
 
 !        0.       GET CMA DDRS         
 !                 ------------
 
       WRITE(NOUT,'(''0CMA DDRS PRELIMINARY INFORMATION EXTRACTION'')')
-#ifdef PARAL
+
       IPROCNO = 1
       INOPROC = 1
       IF(LMPP)    THEN
-        IPROCNO = myproc
-        INOPROC = nproc
+         IPROCNO = myproc
+         INOPROC = nproc
       ENDIF
-#endif
 
       ILENDDR = JPMXICDL
       ISLOT   = 1
       IGLCMAP = 0
       INOCMAR = 0
-#ifdef PARAL
-      IF(IPROCNO.EQ.1.OR.
-     &   (LMPP.AND..NOT.LSPREAD))    THEN
-        CALL INICMAIO('GET IINF',ISLOT,
-     &   ZCMDDR1,ICMDDR1,ZCMDDR2,ICMDDR2,ILENDDR,
-     &   ZREPORT,IREPORT,ZGLOCMA,IGLOCMA,
-     &   IGLCMAP,INOCMAR)
-      ELSE
-        DO J0 = 1 , ILENDDR
-          ZCMDDR1(J0)=0.
-          ZCMDDR2(J0)=0.
-        ENDDO
-      ENDIF
-      if (LMPP.and.LSPREAD) then
-        zddrs(              1:              size(ZCMDDR1))=ZCMDDR1(:)
-        zddrs(size(ZCMDDR1)+1:size(ZCMDDR1)+size(ZCMDDR2))=ZCMDDR2(:)
-!         call real_global_sum(NOUT,ZCMDDR1,ILENDDR,INOPROC,IPROCNO)
-!         call real_global_sum(NOUT,ZCMDDR2,ILENDDR,INOPROC,IPROCNO)
-        call GLOBAL('SUM',NOUT,zddrs,size(zddrs),-1)
-        ZCMDDR1(:)=zddrs(              1:              size(ZCMDDR1))
-        ZCMDDR2(:)=zddrs(size(ZCMDDR1)+1:size(ZCMDDR1)+size(ZCMDDR2))
+
+      if (LMPP) then
+         IF(IPROCNO.EQ.1.OR.(.NOT.LSPREAD)) THEN
+            CALL INICMAIO('GET IINF',ISLOT,
+     &           ZCMDDR1,ICMDDR1,ZCMDDR2,ICMDDR2,ILENDDR,
+     &           ZREPORT,IREPORT,ZGLOCMA,IGLOCMA,
+     &           IGLCMAP,INOCMAR)
+         ELSE
+            DO J0 = 1 , ILENDDR
+               ZCMDDR1(J0)=0.
+               ZCMDDR2(J0)=0.
+            ENDDO
+         ENDIF
+         if (LSPREAD) then
+            zddrs(              1:              size(ZCMDDR1))=
+     &           ZCMDDR1(:)
+            zddrs(size(ZCMDDR1)+1:size(ZCMDDR1)+size(ZCMDDR2))=
+     &           ZCMDDR2(:)
+
+            call GLOBAL('SUM',NOUT,zddrs,size(zddrs),-1)
+
+            ZCMDDR1(:)=
+     &           zddrs(              1:              size(ZCMDDR1))
+            ZCMDDR2(:)=
+     &           zddrs(size(ZCMDDR1)+1:size(ZCMDDR1)+size(ZCMDDR2))
+         endif
+      else
+         CALL INICMAIO('GET IINF',ISLOT,
+     &        ZCMDDR1,ICMDDR1,ZCMDDR2,ICMDDR2,ILENDDR,
+     &        ZREPORT,IREPORT,ZGLOCMA,IGLOCMA,
+     &        IGLCMAP,INOCMAR)
       endif
-#else
-      CALL INICMAIO('GET IINF',ISLOT,
-     &              ZCMDDR1,ICMDDR1,ZCMDDR2,ICMDDR2,ILENDDR,
-     &              ZREPORT,IREPORT,ZGLOCMA,IGLOCMA,
-     &              IGLCMAP,INOCMAR)
-#endif
+
 !*
 !-----------------------------------------------------------------------
 
@@ -137,18 +144,23 @@
 !                 -------------------------------
 
       CALL GETIINF(NOUT    ,
-     &             ZCMDDR1 ,ICMDDR1 ,ZCMDDR2 ,ICMDDR2,
-     &             NPPROCV1,NPPROCV2,L3DVAR  ,LINCREM ,LCANARI ,
-     &             NANDAT  ,NANTIM  ,NANCDY  ,
-     &             NRESUPD ,NUSDUPD ,NODEPT  ,
-     &             NO1DVLV ,NO1DVVA ,NO1DVSLV,
-     &             NOMODSV ,NOMODLV ,NOMODUV ,
-     &             LMODPRF ,LMPSYNOP,LMPAIREP,LMPSATOB,LMPDRIBU,
-     &                      LMPTEMP ,LMPPILOT,LMPSATEM,LMPPAOB ,
-     &                      LMPSCAT ,LMPRRAWR,
-     &             NOSIMUL ,NDEPLIST,
-     &             NOCLESTL,NOCLOSTL,NOMICSTL,NOTHLAY ,
-     &             NOBF    ,NBFDATE ,NBFTIME                    )
+     &        ZCMDDR1 ,ICMDDR1 ,ZCMDDR2  ,ICMDDR2,
+     &        NPPROCV1,NPPROCV2,L3DVAR   ,LINCREM ,LCANARI ,
+     &        NANDAT  ,NANTIM  ,NANCDY   ,
+     &        NRESUPD ,NUSDUPD ,NODEPT   ,
+     &        NO1DVLV ,NO1DVVA ,NO1DVSLV ,
+     &        NO1DVLVA,NO1DVVAA,NO1DVSLVA,
+     &        NO1DVLVS,NO1DVVAS,NO1DSLVS ,
+     &        NOMODSV ,NOMODLV ,NOMODUV  ,
+     &        LMODPRF ,LMPSYNOP,LMPAIREP ,LMPSATOB,LMPDRIBU,
+     &                 LMPTEMP ,LMPPILOT ,LMPSATEM,LMPPAOB ,
+     &                 LMPSCAT ,LMPRRAWR ,
+     &        NOSIMUL ,NDEPLIST,
+     &        NOCLESTL,NOCLOSTL,NOMICSTL ,NOTHLAY ,
+     &        NOBF    ,NBFDATE ,NBFTIME  ,
+     &        LTOVSOH ,LTOPASS ,LTO1DVA  ,LTO1DSL ,LTO1DUL ,LTOBICO,
+     &        LSSMIOH ,LSSPASS ,LSS1DVA  ,LSS1DSL ,LSS1DUL ,
+     &        LATOVOH ,LATPASS ,LAT1DVA  ,LAT1DSL ,LAT1DUL ,LATBICO )
 !*
 !-----------------------------------------------------------------------
 

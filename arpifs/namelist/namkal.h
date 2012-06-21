@@ -1,15 +1,15 @@
-C     ------------------------------------------------------------------
-C*     NAMELIST NAMKAL - Control of the Kalman Filter
-C
-C             F. BOUTTIER *CNRM/GMAP* 07 sept 1992
-C
+!     ------------------------------------------------------------------
+!*     NAMELIST NAMKAL - Control of the Kalman Filter
+!
+!             F. BOUTTIER *CNRM/GMAP* 07 sept 1992
+!
       NAMELIST/NAMKAL/NSTOPKF,NEVOCOV,NSUCOV,NANALY,NCORREL,NCORDIA,
-     1  ERRDYN,ERRMOD,ERRLARG,ERRSMAL,ERREDEQ,ERREQUA,
-     2  RADINIT,ERRSINI,ERRZNOR,ERRZSOU,ERRTROP,
-     3  NCUTERR,NGROUP,NFITVAR,NTIMLOC,
-     4  NFRKAL,NKALTS,NKALTY,NCARLO,NLANCZ,
-     5  NKALTIM,NKALDT,NLTRA,LVERBAN,LCPROB,
-     6  ALOCORR,ALACORR,THRESCO,
-     7  LANOI,LOICR,LOICO,LOIER,LOIGA,LOIOB,LOIMO,
-     8  NUMKF
-C------------------------------------------------------------------------
+     &  ERRDYN,ERRMOD,ERRLARG,ERRSMAL,ERREDEQ,ERREQUA,
+     &  RADINIT,ERRSINI,ERRZNOR,ERRZSOU,ERRTROP,
+     &  NCUTERR,NGROUP,NFITVAR,NTIMLOC,
+     &  NFRKAL,NKALTS,NKALTY,NCARLO,NLANCZ,
+     &  NKALTIM,NKALDT,NLTRA,LVERBAN,LCPROB,
+     &  ALOCORR,ALACORR,THRESCO,
+     &  LANOI,LOICR,LOICO,LOIER,LOIGA,LOIOB,LOIMO,
+     &  NUMKF,LEXPJB,LVORCOV,LNHEMIS,LWRHESS
+!------------------------------------------------------------------------

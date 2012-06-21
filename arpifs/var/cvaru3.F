@@ -27,6 +27,7 @@
 !             *STEPO* - division by forecast errors - grid-point space
 !             *JGNRS* - division by forecast errors spectral space
 !             *JGCOR*- multiplication by SQRT of correlations (multitasked)
+!             *USER_CLOCK* - timing
 
 
 !     REFERENCE.
@@ -49,21 +50,36 @@
 !        96-05-05 L. Isaksen   Adapted for Message Passing
 !        96-12-18 J.Barkmeijer & F.Bouttier    total energy Jb
 !        97-05    G. Gregoric and S. Issara    3DVAR ALADIN
+!        97-10-06 D.Dent :  replace SECOND by USER_CLOCK
+!        97-11-26 Mike Fisher  Option for exact inverse of CVARU3I
+!        97-11-26 Mike Fisher  Zero m=n=0 component of SPVOR and SPDIV
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NSMAX    ,NSPEC2
-      USE YOMJG    , ONLY : LSPFCE   ,LJBENER  ,NGEOCOR
+
+      USE YOMCVA   , ONLY : NVADIM
+      USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NFLEVL   ,NUMP
+      USE YOMLAP   , ONLY : MYMS     ,NASM0
+      USE YOMSP    , ONLY : SPVOR    ,SPDIV
+      USE YOMJG    , ONLY : LSPFCE   ,NGEOCOR  ,LINVJGNRI
       USE YOMCT0   , ONLY : NTASKS   ,LMLTSK   ,LMLTTH   ,LELAM   ,
      &          NCONF
       USE YOMLUN   , ONLY : NULDILA  ,NULCONT
       USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
+      USE YOMCAIN  , ONLY : CAIN     ,CAININ
+
 
       IMPLICIT LOGICAL(L)
+
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
       CHARACTER*8 CLINFO
       INTEGER ISTA(NTASKS), IEND(NTASKS)
       LOGICAL LDTOUQ
+      REAL, ALLOCATABLE, DIMENSION(:) :: ZX,ZRHS
       EXTERNAL JGCOR
 
 !     ------------------------------------------------------------------
@@ -71,17 +87,40 @@
 !*    1.    DIVIDE BY FORECAST ERRORS
 !           -------------------------
 
+      DO JMLOC=1,NUMP
+       IM = MYMS(JMLOC)
+       IF (IM.EQ.0) then
+         SPVOR (1:NFLEVL,NASM0(0)) = 0.
+         SPDIV (1:NFLEVL,NASM0(0)) = 0.
+       ENDIF
+      ENDDO
       IF (NCONF .EQ. 131 .AND. LELAM) THEN
         CALL JGNRS(LDTOUQ)
-      ELSE 
-        IF (.NOT.LJBENER) THEN
-          IF (LSPFCE) THEN
-            CALL JGNRS(LDTOUQ)
-          ELSE
-            CALL STEPO('0AA00GAG0')
-          ENDIF
+      ELSE
+        IF (LSPFCE) THEN
+          CALL JGNRS(LDTOUQ)
+        ELSE IF (LINVJGNRI) THEN
+          IMAXIT  = 30
+          ZGREDUC = 1e-7
+          ALLOCATE (ZX  (NVADIM))
+          ALLOCATE (ZRHS(NVADIM))
+          ZRHS(:) = 0.
+          CALL CAININ (ZRHS)
+          CALL INVJGNRI (ZX,ZRHS,NVADIM,IMAXIT,ZGREDUC)
+          CALL CAIN   (ZX)
+          DEALLOCATE (ZX)
+          DEALLOCATE (ZRHS)
+        ELSE
+          CALL STEPO('0AA00GAG0')
         ENDIF
       ENDIF
+      DO JMLOC=1,NUMP
+        IM = MYMS(JMLOC)
+        IF (IM.EQ.0) THEN
+          SPVOR (1:NFLEVL,NASM0(0)) = 0.
+          SPDIV (1:NFLEVL,NASM0(0)) = 0.
+        ENDIF
+      ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -91,7 +130,7 @@
 !           ---------------------------------------------------
 
       IF(LMLTTH) THEN
-        ZSEC=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(107,CLINFO)
@@ -149,7 +188,7 @@
         CALL ABOR1('UNAUTHORIZED NGEOCOR IN CVARU3')
       ENDIF
       IF(LMLTTH) THEN
-        ZSEC=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(108,CLINFO)

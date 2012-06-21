@@ -1,16 +1,20 @@
-      subroutine estsiga
+      subroutine estsiga (cdtype)
 
 !*** *ESTSIGA*
 
 !   Purpose.
 !   --------
-!      To estimate the standard deviations of analysis error for
-!      those variable which are not explicit in Jb.
+!      To estimate the standard deviations of background or analysis
+!      error for those variable which are not explicit in Jb.
 
 !   Interface.
 !   ----------
 
-!      CALL ESTSIGA
+!      CALL ESTSIGA (CDTYPE)
+!      CHARACTER*2 CDTYPE
+
+!          CDTYPE == 'an'   ==> calculate analysis errors
+!          CDTYPE == 'bg'   ==> calculate background errors
 
 !   Externals.
 !   ----------
@@ -52,6 +56,7 @@
       implicit logical (l)
 
       REAL zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
+      CHARACTER*2 CDTYPE
 
       INTERFACE
 #include "sc2rdg.h"
@@ -63,6 +68,12 @@
 
       zgrow     =  0.4
       zdt       =  NFGFCLEN/24.0
+
+      if (CDTYPE.eq.'an') then
+        zreduc = exp(-zgrow*zdt)
+      else
+        zreduc = 1.
+      endif
 
       if (LIOANE) then
         imaxrecs=NDGEN-NDGSA+1
@@ -89,13 +100,13 @@
           istc=1
           iendc=min(NPROMA,NGPTOT-jkglo+1)
           call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
-     &                 NLENANEB,NSTAANEB(ipct)+(jkglo-1)*NOANEF,
-     &                 LIOANE,istc,iendc,NPCKFANE,NEXPBANE,zane)
+     &                 NLENANEB,NSTAANEB(ipct),jkglo,LIOANE,
+     &                 istc,iendc,NPCKFANE,NEXPBANE,zane)
           istc=1
           iendc=min(NPROMA,NGPTOT-jkglo+1)
           call SC2RDG (NPROMA,ipct,NOFCEF,NIOFCE,NDGSA,FCEBUF,
-     &                 NLENFCEB,NSTAFCEB(ipct)+(jkglo-1)*NOFCEF,
-     &                 LIOFCE,istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
+     &                 NLENFCEB,NSTAFCEB(ipct),jkglo,LIOFCE,
+     &                 istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
 
           do jk=istc,iendc
             do jvar=1,NANEVARS-1
@@ -109,14 +120,14 @@
      &                                  /FCEMN(jlev,NFCEMVO) )**2
                 else if (ioff.eq.NANEBZ) then
                   zane(jk,jlev+NANEBZ) =
-     &               0.20*(exp(-zgrow*zdt)*FCEMN(jlev,NFCEMZ))**2
+     &               0.20*(zreduc*FCEMN(jlev,NFCEMZ))**2
      &              +0.80*2.*zane(jk,jlev+NANEBVO)
      &                      *( GEMU(jkglo-1+jk)
      &                        *FCEMN(jlev,NFCEMZ)
      &                        /FCEMN(jlev,NFCEMVO) )**2
                 else if (ioff.eq.NANEBT) then
                   zane(jk,jlev+NANEBT) =
-     &               0.20*(exp(-zgrow*zdt)*FCEMN(jlev,NFCEMT))**2
+     &               0.20*(zreduc*FCEMN(jlev,NFCEMT))**2
      &              +0.80*2.*zane(jk,jlev+NANEBVO)
      &                      *( GEMU(jkglo-1+jk)
      &                        *FCEMN(jlev,NFCEMT)
@@ -137,7 +148,7 @@
      &                          *(FCEMNP/FCEMN(NFLEVG,NFCEMZ))**2
           enddo
           call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
-     &                 NLENANEB,NSTAANEB(ipct)+(jkglo-1)*NOANEF,LIOANE,
+     &                 NLENANEB,NSTAANEB(ipct),jkglo,LIOANE,
      &                 istc,iendc,NPCKFANE,NEXPBANE,zane)
         enddo MESSP_LOOP
 
@@ -151,7 +162,7 @@
             istc    = NCIST(istrow)
             iendc   = NCIEND(iendrow)
             call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
-     &                   NLENANEB,NSTAANEB(ipct),LIOANE,
+     &                   NLENANEB,NSTAANEB(ipct),1,LIOANE,
      &                   istc,iendc,NPCKFANE,NEXPBANE,zane)
             istrow  = max(1,NSLBCT(1,jjpct))
             iendrow = min(NDGL,NSLBCT(2,jjpct))
@@ -159,7 +170,7 @@
             istc    = NCIST(istrow)
             iendc   = NCIEND(iendrow)
             call SC2RDG (NPROMA,ipct,NOFCEF,NIOFCE,NDGSA,FCEBUF,
-     &                   NLENFCEB,NSTAFCEB(ipct),LIOFCE,
+     &                   NLENFCEB,NSTAFCEB(ipct),1,LIOFCE,
      &                   istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
 
             do jlat=istrow,iendrow
@@ -178,14 +189,14 @@
      &                                 /FCEMN(jlev,NFCEMVO) )**2
                     else if (ioff.eq.NANEBZ) then
                       zane(irof,jlev+NANEBZ) =
-     &                      0.20*(exp(-zgrow*zdt)*FCEMN(jlev,NFCEMZ))**2
+     &                      0.20*(zreduc*FCEMN(jlev,NFCEMZ))**2
      &                     +0.80*2.*zane(irof,jlev+NANEBVO)
      &                             *( GEMU(jlon+NSTAGP(jlat))
      &                               *FCEMN(jlev,NFCEMZ)
      &                               /FCEMN(jlev,NFCEMVO) )**2
                     else if (ioff.eq.NANEBT) then
                       zane(irof,jlev+NANEBT) =
-     &                     0.20*(exp(-zgrow*zdt)*FCEMN(jlev,NFCEMT))**2
+     &                     0.20*(zreduc*FCEMN(jlev,NFCEMT))**2
      &                    +0.80*2.*zane(irof,jlev+NANEBVO)
      &                            *( GEMU(jlon+NSTAGP(jlat))
      &                              *FCEMN(jlev,NFCEMT)
@@ -210,7 +221,7 @@
               zane(NSTABUF(jlat)+ilon+2,:) = zane(NSTABUF(jlat)+   2,:)
             enddo
             call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
-     &                   NLENANEB,NSTAANEB(ipct),LIOANE,
+     &                   NLENANEB,NSTAANEB(ipct),1,LIOANE,
      &                   istc,iendc,NPCKFANE,NEXPBANE,zane)
           endif
         enddo SHMEM_LOOP

@@ -5,11 +5,13 @@
      &            NCMAX    ,NTMAX
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULDILA  ,NULCONT  ,
      &            NULROTC
-      USE YOMCT0   , ONLY : NCONF    ,LFPOS    ,LBACKG
+      USE YOMCT0   , ONLY : NCONF    ,LFPOS    ,LBACKG   ,LFDBOP   ,
+     &            LFPART2
       USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RSTRET
       USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
       USE YOMLDDH  , ONLY : LSDDH
-      USE YOMLCZ   , ONLY : LANCZOS
+      USE YOMVAR   , ONLY : LAVCGL   ,NBGVECS  ,LWRISIGB ,CFNSIGB  ,
+     &            LMPCGL
       USE PTRFPB2  , ONLY : NFPVT0
 
 #ifdef DOC
@@ -164,7 +166,7 @@
         CALL SUALSPA
       ENDIF
       CALL SUALSPA1
-      IF (ICONF.EQ.1.OR.ICONF.EQ.6..OR.ICONF.EQ.8) THEN
+      IF (ICONF.EQ.1.OR.ICONF.EQ.6.OR.ICONF.EQ.8) THEN
         CALL SUALLR
       ENDIF
       CALL SUALCOS
@@ -313,6 +315,22 @@
         WRITE(NULOUT,*) '-- Set up Simplified Kalman Filter --',CLINE
         CALL SUSKF
       ENDIF
+
+!     Preconditioner for minimization, etc.
+      IF (LMPCGL) THEN
+        WRITE(NULOUT,*) '---- Set up Preconditioner Matrix ---',CLINE
+        CALL PREPPCM
+      ENDIF
+
+!     Diagnose background error setup
+      IF (LBACKG .AND. (LAVCGL .OR. NBGVECS>0) ) THEN
+        WRITE(NULOUT,*) '-- Set up Jb : diagnose variances ---',CLINE
+        CALL BGVECS
+        IF (LWRISIGB .and. .not.LFDBOP)  CALL WRITESD (CFNSIGB,'eb')
+      ENDIF
+
+!     Set up Stochastic Physics
+      IF (.NOT.LFPART2) CALL SURAND1
 
       WRITE(NULOUT,*) '-------------------------------------',CLINE
       WRITE(NULOUT,*) '------ END OF SETUPS at level 0 -----',CLINE

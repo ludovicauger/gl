@@ -1,4 +1,4 @@
-      SUBROUTINE JGVCORI(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,
+      SUBROUTINE JGVCORI(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,
      &                   KSPSTA,KSPEND)
 
 !**** *JGVCORI*    - TRANSFORMATION OF MODEL FIELDS
@@ -20,6 +20,7 @@
 !        PSPDIVG Divergence columns                     (input/output)
 !        PSPTG   Temperature columns                    (input/output)
 !        PSPQG   Humidity columns                       (input/output)
+!        PSPO3G  Ozone columns                          (input/output)
 !        PSPSPG  Surface pressure                       (input/output)
 !        KSPSTA  First Spectral column                  (input)
 !        KSPEND  Last Spectral column                   (input)
@@ -53,13 +54,14 @@
 !     Modified  96-05-05 L.Isaksen  Adapted for Message Passing
 !     Modified  96-07-25 E.Andersson Fujitsu vectorisation
 !     Modified  96-08-27 J. Derber  Implement Ps correlations
+!     Modified  97-09-05 E. Holm    Included ozone
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG
+      USE YOMDIM   , ONLY : NFLEVG   ,LSPO3
       USE YOMJG    , ONLY : LVTPEC   ,LNOQ     ,LSTABAL  ,FGEDVNS  ,
      &            FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,FGEDVND  ,FGEGVND  ,
-     &            FGEDVNQ  ,FGEGVNQ
+     &            FGEDVNQ  ,FGEGVNQ  ,FGEDVNO3 ,FGEGVNO3
       USE YOMLAP   , ONLY : NVALUE
       USE YOMMP    , ONLY : MYSETB   ,NPTRSV
 
@@ -68,7 +70,7 @@
 
       INTEGER,INTENT(IN) :: KSPSTA,KSPEND
       REAL,INTENT(INOUT) :: PSPVORG(:,:),PSPDIVG(:,:)
-      REAL,INTENT(INOUT) :: PSPTG(:,:),PSPQG(:,:),PSPSPG(:)
+      REAL,INTENT(INOUT) :: PSPTG(:,:),PSPQG(:,:),PSPO3G(:,:),PSPSPG(:)
 ! === END OF INTERFACE BLOCK ===
       REAL ZSPG(NFLEVG,KSPSTA:KSPEND)
       REAL ZSPG2(NFLEVG+1,KSPSTA:KSPEND),ZSPG3(NFLEVG+1)
@@ -160,6 +162,22 @@
             IN=NVALUE(JNM+IOFF)
             CALL MXVA(FGEDVNQ(1,1,IN),1,NFLEVG,ZSPG(1,JNM),1
      &               ,PSPQG(1,JNM),1,NFLEVG,NFLEVG)
+          ENDDO
+        ENDIF
+ 
+!*    2.5 OZONE
+ 
+        IF (LSPO3) THEN
+          DO JLEV=1,NFLEVG
+            DO JNM=KSPSTA,KSPEND
+              IN=NVALUE(JNM+IOFF)
+              ZSPG(JLEV,JNM)=PSPO3G(JLEV,JNM)/FGEGVNO3(JLEV,IN)
+            ENDDO
+          ENDDO
+          DO JNM=KSPSTA,KSPEND
+            IN=NVALUE(JNM+IOFF)
+            CALL MXVA(FGEDVNO3(1,1,IN),1,NFLEVG,ZSPG(1,JNM),1
+     &               ,PSPO3G(1,JNM),1,NFLEVG,NFLEVG)
           ENDDO
         ENDIF
 

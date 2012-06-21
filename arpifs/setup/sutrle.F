@@ -37,7 +37,7 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NSMAX    ,NUMP
+      USE YOMDIM   , ONLY : NTMAX    ,NSMAX    ,NUMP
       USE YOMCT0   , ONLY : NPROC    ,NPROCA
       USE YOMIOS   , ONLY : NLEI3D   ,NSPOLEGD
       USE YOMLEG   , ONLY : RPNM     ,NPMT     ,NPMG
@@ -92,11 +92,11 @@
         ipos=0
         do jm=0,nsmax
           if (isendset.eq.nprocm(jm)) then
-            inentr = (nlatle(myseta)-nlatls(myseta)+1)*(nsmax-jm+2)
+            inentr = (nlatle(myseta)-nlatls(myseta)+1)*(ntmax-jm+2)
             if (ipos + inentr.lt.ncombflen) then
               do jgl=nlatls(myseta),nlatle(myseta)
                 jglloc = jgl - nlatls(myseta) + 1
-                do jn=1,nsmax-jm+2
+                do jn=1,ntmax-jm+2
                   ipos = ipos + 1
                   zcombuf(ipos)=pnm(jglloc,npmg(jm)+jn)
                 enddo
@@ -104,7 +104,7 @@
             else
               do jgl=nlatls(myseta),nlatle(myseta)
                 jglloc = jgl - nlatls(myseta) + 1
-                do jn=1,nsmax-jm+2
+                do jn=1,ntmax-jm+2
                   ipos = ipos + 1
                   zcombuf(ipos)=pnm(jglloc,npmg(jm)+jn)
                   if (ipos.eq.ncombflen) then
@@ -112,7 +112,7 @@
      &               nprcids(isend),itag,0,0,0,ierr)
                     ipos = 0
                     itag = itag + 1
-                    llexact=jgl.eq.nlatle(myseta).and.jn.eq.nsmax-jm+2
+                    llexact=jgl.eq.nlatle(myseta).and.jn.eq.ntmax-jm+2
                     if (.not.llexact) lladmsg = .true.
                   endif
                 enddo
@@ -142,17 +142,17 @@
           ipos=0
           do jmloc=1,nump
             jm = myms(jmloc)
-            inentr = (nlatle(irecset)-nlatls(irecset)+1)*(nsmax-jm+2)
+            inentr = (nlatle(irecset)-nlatls(irecset)+1)*(ntmax-jm+2)
             if (ipos + inentr.lt.ncombflen) then
               do jgl=nlatls(irecset),nlatle(irecset)
-                do jn=1,nsmax-jm+2
+                do jn=1,ntmax-jm+2
                   ipos = ipos + 1
                   rpnm(jgl,npmt(jm)+jn) = zcombuf(ipos)
                 enddo
               enddo 
             else
               do jgl=nlatls(irecset),nlatle(irecset)
-                do jn=1,nsmax-jm+2
+                do jn=1,ntmax-jm+2
                   ipos = ipos + 1
                   rpnm(jgl,npmt(jm)+jn) = zcombuf(ipos)
                   if (ipos.eq.ncombflen) then
@@ -183,6 +183,19 @@
         endif
 
       enddo
+
+!*    copy data from pnm to rpnm
+
+      do jmloc=1,nump
+        im = myms(jmloc)
+        do jgl=nlatls(myseta),nlatle(myseta)
+          iglloc = jgl-nlatls(myseta)+1
+          do jn=1,ntmax-im+2
+            rpnm(jgl,npmt(im)+jn) = pnm(iglloc,npmg(im)+jn)
+          enddo
+        enddo
+      enddo 
+
       deallocate (zcombuf)
 
       end

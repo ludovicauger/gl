@@ -8,7 +8,7 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCST   , ONLY : ROMEGA
       USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSIDG    ,
-     &            LSITRIC
+     &            LSITRIC  ,NSTART
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDYN   , ONLY : SCGMAP   ,SIRDEL   ,SIMO     ,SIMI     ,
      &            SIVP     ,SIHEG    ,SIHEG2   ,SITRICA  ,SITRICB  ,

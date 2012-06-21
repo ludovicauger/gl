@@ -3,6 +3,7 @@
       USE QAPASS
 
       IMPLICIT NONE
+      SAVE
 
 !****-------------------------------------------------------------------
 !**** CD QACOSS : Parametres servant au calcul des covariances d'erreur de

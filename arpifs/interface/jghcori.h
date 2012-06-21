@@ -1,4 +1,4 @@
-      SUBROUTINE JGHCORI(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,
+      SUBROUTINE JGHCORI(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,PSPSP,
      &                   KSPSTA,KSPEND,KVALUE)
 
 !**** *JGHCORI*   - DIVISION OF NORMALISED BACKGROUND ERRORS
@@ -22,6 +22,7 @@
 !               PSPDIV : Divergence 
 !               PSPT   : Temperature
 !               PSPQ   : Humidity
+!               PSPO3  : Ozone
 !               PSPSP  : Surface Pressure
 !               KSPSTA : First spectral coefficient treated
 !               KSPEND : Last spectral coefficient treated
@@ -53,9 +54,10 @@
 !        L.Isaksen   95-06-06  Reordering of spectral arrays
 !        Mats Hamrud 95-12-15  Remove NFGM .ne. 1, cleaning
 !        L.Isaksen   96-05-05  Adapted for Message Passing
+!        E. Holm     97-09-05  Ozone included
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG
+      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,LSPO3
       USE YOMJG    , ONLY : LNOQ     ,LSTABAL  ,FGSCNM
       USE YOMMP    , ONLY : MYLEVS
 
@@ -64,5 +66,5 @@
       LOGICAL,INTENT(IN) :: LDTOUQ
       INTEGER,INTENT(IN) :: KSPSTA,KSPEND,KVALUE(:)
       REAL,INTENT(INOUT) :: PSPVOR(:,:),PSPDIV(:,:)
-      REAL,INTENT(INOUT) :: PSPT(:,:),PSPQ(:,:),PSPSP(:)
+      REAL,INTENT(INOUT) :: PSPT(:,:),PSPQ(:,:),PSPO3(:,:),PSPSP(:)
       END SUBROUTINE JGHCORI

@@ -32,7 +32,7 @@
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
-      USE YOMCT0   , ONLY : LELAM    ,LMESSP   ,NPROC
+      USE YOMCT0   , ONLY : LMESSP   ,NPROC
       USE YOMDIM   , ONLY : NDGLG    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,
      &            NDLUXG   ,NDLSUR   ,NDLON
       USE YOMCT3   , ONLY : NSTEP
@@ -80,53 +80,23 @@
         ZEPS=EPSILON(1.)*100.
         IBITS=16
         ICOMPRESS=0
-        IF (.NOT.LELAM) THEN
-          ZMIN=ZFTHSORG(1)
-          ZMAX=ZMIN
-          ZMIN=MIN(ZMIN,MINVAL(ZFTHSORG(1:NGPTOTG))) 
-          ZMAX=MAX(ZMAX,MAXVAL(ZFTHSORG(1:NGPTOTG))) 
-          IF (ZMAX-ZMIN.LT.ZEPS) THEN
-            ZRA=1.
-          ELSE
-            ZRA=65534./(ZMAX-ZMIN)
-          ENDIF
-          ZRB=-ZRA*(ZMAX+ZMIN)*0.5
-          IROF=1
-          DO IROF=1,NGPTOTG
-              ISHORT(IROF)=NINT(ZRA*ZFTHSORG(IROF)+ZRB)
-          ENDDO
-          CALL WRIMOPH(NSTEP,TSTEP,ILEV,CLCOMM,IBITS,ICOMPRESS,ZRA,
-     &           ZRB,ISHORT,NGPTOTG,NPPPSH)
-
+        ZMIN=ZFTHSORG(1)
+        ZMAX=ZMIN
+        ZMIN=MIN(ZMIN,MINVAL(ZFTHSORG(1:NGPTOTG))) 
+        ZMAX=MAX(ZMAX,MAXVAL(ZFTHSORG(1:NGPTOTG))) 
+        IF (ZMAX-ZMIN.LT.ZEPS) THEN
+          ZRA=1.
         ELSE
-          IROF=0
-          KGL=NDLON
-          DO JGL=NDGUNG,NDGUXG
-            DO JLON=NDLUNG,NDLUXG
-              IROF=IROF+1
-              ZFTHSORGA(IROF)=ZFTHSORG(KGL*(JGL-NDGUNG)+JLON)
-            ENDDO
-          ENDDO
-          ZMIN=ZFTHSORGA(1)
-          ZMAX=ZMIN
-          KGPTOTA=(NDLUXG-NDLUNG+1)*(NDGUXG-NDGUNG+1)
-          ZMIN=MIN(ZMIN,MINVAL(ZFTHSORGA(1:KGPTOTA)))
-          ZMAX=MAX(ZMAX,MAXVAL(ZFTHSORGA(1:KGPTOTA))) 
-          IF (ZMAX-ZMIN.LT.ZEPS) THEN
-            ZRA=1.
-          ELSE
-            ZRA=65534./(ZMAX-ZMIN)
-          ENDIF
-          ZRB=-ZRA*(ZMAX+ZMIN)*0.5
-          IROF=1
-          DO IROF=1,KGPTOTA
-             ISHORT(IROF)=NINT(ZRA*ZFTHSORGA(IROF)+ZRB)
-          ENDDO
-
-          CALL WRIMOPH(NSTEP,TSTEP,ILEV,CLCOMM,IBITS,ICOMPRESS,ZRA,
-     &           ZRB,ISHORT,NGPTOTG,NPPPSH)
-        ENDIF 
-
+          ZRA=65534./(ZMAX-ZMIN)
+        ENDIF
+        ZRB=-ZRA*(ZMAX+ZMIN)*0.5
+        IROF=1
+        DO IROF=1,NGPTOTG
+          ISHORT(IROF)=NINT(ZRA*ZFTHSORG(IROF)+ZRB)
+        ENDDO
+        CALL WRIMOPH(NSTEP,TSTEP,ILEV,CLCOMM,IBITS,ICOMPRESS,ZRA,
+     &               ZRB,ISHORT,NGPTOTG,NPPPSH)
       ENDIF 
+
       RETURN
       END SUBROUTINE WMOVPH

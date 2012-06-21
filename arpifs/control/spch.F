@@ -30,6 +30,7 @@
 !     Externals.   SPCM           - spectral space computations
 !     ----------   BUFUSER        - Multi tasking trace history (Cray libs)
 !                  SPC2M          - spectral space computations - 2D
+!                  USER_CLOCK     - timing
 
 !                  Called by STEPO and STEPOTL.
 
@@ -54,10 +55,15 @@
 !        MPP Group  : 95-10-01 - Message Passing option added
 !        L. Isaksen : 96-05-05 - Data structure of ZSPxG arrays changed
 !        L. Isaksen : 96-12-12 - Merge Message Passing with SH-memory
+!        D. Dent    : 97-10-02 - replace SECOND by USER_CLOCK
 #endif
 !     ------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
 
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
       CHARACTER*1 CDCONF
 
@@ -76,7 +82,7 @@
      &                    .OR.NCONF/10.EQ.62.OR.NCONF/10.EQ.82
 
       IF (LMLTTH) THEN
-        ZSEC=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(70,CLINFO)
@@ -118,7 +124,7 @@
       ENDIF
 
       IF(LMLTTH) THEN
-        ZSEC=SECOND()
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(71,CLINFO)

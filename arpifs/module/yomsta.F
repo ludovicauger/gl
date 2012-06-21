@@ -1,6 +1,7 @@
       MODULE YOMSTA
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*    Description of standard atmosphere (prefix R)

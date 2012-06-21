@@ -28,6 +28,7 @@
 !                  MIOCREC - MIO routine (see doc)
 !                  MIOPRTAB- MIO routine (see doc)
 !                  TRLTOM  - Transposition routine.
+!                  USER_CLOCK - timing
 !                  Is called by STEPO.
 
 !     Reference.
@@ -51,6 +52,7 @@
 !        MPP Group : 95-10-01 Adapted for Message Passing
 !        M.Janiskova : 97-04-05 Transform for radiation coeff.
 !        K. YESSAD : 97-06-10 A-level parallelisation of FULL-POS spectral fit.
+!        D.Dent    : 97-10-06 replace SECOND by USER_CLOCK
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NG2D1    ,NG3D1N   ,NSMAX    ,
@@ -72,6 +74,10 @@
 
       IMPLICIT LOGICAL(L)
 
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
 !     DUMMY:
       CHARACTER*1,INTENT(IN) :: CDCONF
@@ -172,16 +178,16 @@
           CALL ABOR1(' ltdirh : not implemented for rad.coef.')
         ENDIF
         IFLDSGT1=2*ILATFLDS
-        ZCLOCK = USER_CLOCK()
-        CALL TRLTOM(GT0BUF,NLENGT0B,NLENGT0B,
-     &              NLTSGTB,NLTSFTB,NSTAGT1B,IFLDSGT1)
-        TIMCOM(3) = TIMCOM(3) + USER_CLOCK() - ZCLOCK
+        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
+        CALL TRLTOM(GT0BUF,NLENGT0B,NLTSGTB,NLTSFTB,NSTAGT1B,IFLDSGT1)
+        CALL USER_CLOCK(PELAPSED_TIME_SINCE=ZCLOCK)
+        TIMCOM(3) = TIMCOM(3) + ZCLOCK
       ENDIF
 
 !*       1.3   MULTI-TASKING.
 
       IF(LMLTTH) THEN
-        ZSEC=SECOND()    
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(68,CLINFO)
@@ -217,7 +223,7 @@
         CALL MIOPRTAB(0,0)
       ENDIF
       IF(LMLTTH) THEN
-        ZSEC=SECOND()    
+        CALL USER_CLOCK(PTOTAL_CP=ZSEC)
         ISEC=ZSEC*1000
         WRITE(CLINFO,'(I8.8)') ISEC
         CALL BUFUSER(69,CLINFO)

@@ -1,15 +1,17 @@
-      SUBROUTINE LW ( KIDIA,KFDIA,KLON,KTDIA,KLEV
-     &  , KAER,KMODE,KFLUX,KRAD
-     &  , PCCO2,PCLDLD,PCLDLU,PDP,PDT0,PEMIS,PPMB,PPSOL,PQOF,PTL
-     &  , PAER,PTAVE,PVIEW,PWV
-     &  , PCOLR,PCOLC,PFLUX,PFLUC             )
+      SUBROUTINE LW 
+     & ( KIDIA, KFDIA , KLON  , KLEV  , KMODE
+     & , PCCO2, PCLDLD, PCLDLU
+     & , PDP  , PDT0  , PEMIS , PEMIW
+     & , PPMB , PQOF  , PTL
+     & , PAER , PTAVE , PVIEW , PWV
+     & , PCOLR, PCOLC , PEMIT , PFLUX , PFLUC 
+     & )
 
 !**** *LW*   - ORGANIZES THE LONGWAVE CALCULATIONS
 
 !     PURPOSE.
 !     --------
-!           DEPENDING ON KMODE, COMPUTES LONGWAVE FLUXES AND/OR
-!           RADIANCES
+!           COMPUTES LONGWAVE FLUXES 
 
 !**   INTERFACE.
 !     ----------
@@ -19,29 +21,29 @@
 !        EXPLICIT ARGUMENTS :
 !        --------------------
 ! PAER   : (KLON,KLEV,5)     ; OPTICAL THICKNESS OF THE AEROSOLS
-! PCCO2  :                     ; CONCENTRATION IN CO2 (PA/PA)
-! PCLDLD : (KLON,KLEV)       ; DOWNWARD EFFECTIVE FRACTIONAL COVER
-! PCLDLU : (KLON,KLEV)       ; UPWARD EFFECTIVE FRACTIONAL COVER
+! PCCO2  :                   ; CONCENTRATION IN CO2 (PA/PA)
+! PCLDLD : (KLON,KLEV)       ; DOWNWARD EFFECTIVE CLOUD FRACTION
+! PCLDLU : (KLON,KLEV)       ; UPWARD EFFECTIVE CLOUD FRACTION
 ! PDP    : (KLON,KLEV)       ; LAYER PRESSURE THICKNESS
-! PDT0   : (KLON)             ; SURFACE TEMPERATURE DISCONTINUITY  
-! PEMIS  : (KLON)             ; SURFACE EMISSIVITY
+! PDT0   : (KLON)            ; SURFACE TEMPERATURE DISCONTINUITY  
+! PEMIS  : (KLON)            ; SURFACE LW EMISSIVITY
+! PEMIW  : (KLON)            ; SURFACE LW WINDOW EMISSIVITY
 ! PPMB   : (KLON,KLEV+1)     ; HALF LEVEL PRESSURE
-! PPSOL  : (KLON)             ; SURFACE PRESSURE (Pa) 
 ! PQOF   : (KLON,KLEV)       ; CONCENTRATION IN OZONE (PA/PA)
 ! PTAVE  : (KLON,KLEV)       ; TEMPERATURE
 ! PTL    : (KLON,KLEV+1)     ; HALF LEVEL TEMPERATURE
-! PVIEW  : (KLON)             ; COSECANT OF VIEWING ANGLE
+! PVIEW  : (KLON)            ; COSECANT OF VIEWING ANGLE
 ! PWV    : (KLON,KLEV)       ; SPECIFIC HUMIDITY  (PA/PA)
 !     ==== OUTPUTS ===
-!  IF KMODE = 0, 1, 2
+! PCOLR(KLON,KLEV)           ; LONG-WAVE TENDENCY
+! PCOLC(KLON,KLEV)           ; LONG-WAVE TENDENCY CLEAR SKY
+! PEMIT(KLON)                ; SURFACE TOTAL LW EMISSIVITY
 ! PFLUX(KLON,2,KLEV)         ; RADIATIVE FLUXES :
 !                     1  ==>  UPWARD   FLUX TOTAL
 !                     2  ==>  DOWNWARD FLUX TOTAL
 ! PFLUC(KLON,2,KLEV)         ; RADIATIVE FLUXES CLEAR SKY:
 !                     1  ==>  UPWARD   FLUX TOTAL
 !                     2  ==>  DOWNWARD FLUX TOTAL
-! PCOLR(KLON,KLEV)           ; LONG-WAVE TENDENCY
-! PCOLC(KLON,KLEV)           ; LONG-WAVE TENDENCY CLEAR SKY
 
 !        IMPLICIT ARGUMENTS :   NONE
 !        --------------------
@@ -79,7 +81,6 @@
 !        ORIGINAL : 89-07-14
 !-----------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : R
       USE YOELW    , ONLY : NUA
       USE YOERDU   , ONLY : RCDAY
 
@@ -90,41 +91,44 @@
 !*       0.1   ARGUMENTS
 !              ---------
 
-      REAL PCLDLD(KLON,KLEV),PCLDLU(KLON,KLEV),PDP(KLON,KLEV)
-     &  ,  PDT0(KLON)        ,PEMIS(KLON)       ,PPMB(KLON,KLEV+1)
-     &  ,  PPSOL(KLON), PQOF(KLON,KLEV), PTL(KLON,KLEV+1)
-     &  ,  PAER(KLON,KLEV,5), PTAVE(KLON,KLEV), PVIEW(KLON)
-     &  ,  PWV(KLON,KLEV)
+      REAL PAER(KLON,KLEV,5)
+     &  ,  PCLDLD(KLON,KLEV)   , PCLDLU(KLON,KLEV)
+     &  ,  PDP(KLON,KLEV)      , PDT0(KLON)       
+     &  ,  PEMIS(KLON)         , PEMIW(KLON)
+     &  ,  PPMB(KLON,KLEV+1)
+     &  ,  PQOF(KLON,KLEV)  
+     &  ,  PTL(KLON,KLEV+1)    , PTAVE(KLON,KLEV) 
+     &  ,  PVIEW(KLON)         , PWV(KLON,KLEV)
 
       REAL PCOLR(KLON,KLEV)    , PCOLC(KLON,KLEV)
+     &  ,  PEMIT(KLON) 
      &  ,  PFLUX(KLON,2,KLEV+1), PFLUC(KLON,2,KLEV+1)
 
 !-------------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
-      REAL ZABCU(KLON,NUA,3*KLEV+1)
-     &  ,  ZBINT(KLON,KLEV+1)
-     &  ,  ZBSUI(KLON)
-     &  ,  ZCTS(KLON,KLEV), ZCNTRB(KLON,KLEV+1,KLEV+1)
-     &  ,  ZFDN(KLON,KLEV+1)
-     &  ,  ZFUP(KLON,KLEV+1)
+      REAL ZABCU(KLON,NUA,3*KLEV+1)  
+     &  ,  ZBINT(KLON,KLEV+1)        , ZBSUI(KLON)
+     &  ,  ZCNTRB(KLON,KLEV+1,KLEV+1)
 
 !     ------------------------------------------------------------------
 
 !*         1.    INITIALIZATION
 !                --------------
 
+!100  CONTINUE
 
 !     ------------------------------------------------------------------
 
 !*         1.1   COMPUTES ABSORBER AMOUNTS
 !                -------------------------
 
-
-      CALL LWU ( KIDIA,KFDIA,KLON,KLEV,KAER,KMODE,KFLUX,KRAD
-     &  ,  PAER,PCCO2,PDP,PPMB,PPSOL,PQOF,PTAVE,PVIEW,PWV
-     &  ,  ZABCU   )
+      CALL LWU 
+     &  (  KIDIA, KFDIA, KLON, KLEV
+     &  ,  PAER , PCCO2, PDP , PPMB, PQOF , PTAVE, PVIEW, PWV
+     &  ,  ZABCU 
+     &  )
 
 !     ------------------------------------------------------------------
 
@@ -133,27 +137,31 @@
 !                PERFORMS THE VERTICAL INTEGRATION
 !                ---------------------------------
 
-
-      CALL LWBV( KIDIA,KFDIA,KLON,KLEV
-     & , KMODE,KFLUX,KRAD,ILIM
-     & , PDP,PDT0,PEMIS,PPMB,PTL
-     & , PTAVE
-     & , PCOLC,PFLUC
-     & , ZABCU,ZBINT,ZBSUI,ZCTS,ZCNTRB,ZFDN,ZFUP)
+      CALL LWBV
+     &   ( KIDIA, KFDIA, KLON , KLEV  , KMODE
+     &   , PDT0 , PEMIS, PEMIW, PTL   , PTAVE
+     &   , PEMIT, PFLUC
+     &   , ZABCU, ZBINT, ZBSUI, ZCNTRB
+     &   )
 
 !     ------------------------------------------------------------------
 
 !*         4.    INTRODUCES THE EFFECTS OF CLOUDS
 !                --------------------------------
 
-
-      CALL LWC ( KIDIA,KFDIA,KLON,KLEV
-     & , ZBINT,ZBSUI,PCLDLD,PCLDLU,ZCNTRB,ZCTS,PEMIS,ZFDN,ZFUP
-     & , PFLUX                                                )
+      CALL LWC
+     &  ( KIDIA , KFDIA, KLON  , KLEV
+     &  , ZBINT , ZBSUI, PCLDLD, PCLDLU
+     &  , ZCNTRB, PEMIT, PFLUC
+     &  , PFLUX    
+     &  )
 
       DO JKL = 1 , KLEV
         JK = KLEV+1 - JKL
         DO JL = KIDIA,KFDIA
+          ZDCNET = PFLUC(JL,1,JK+1) + PFLUC(JL,2,JK+1)
+     &     -PFLUC(JL,1,JK  ) - PFLUC(JL,2,JK  )
+          PCOLC(JL,JK) = RCDAY * ZDCNET / PDP(JL,JKL)
           ZDFNET = PFLUX(JL,1,JK+1) + PFLUX(JL,2,JK+1)
      &     -PFLUX(JL,1,JK  ) - PFLUX(JL,2,JK  )
           PCOLR(JL,JK) = RCDAY * ZDFNET / PDP(JL,JKL)

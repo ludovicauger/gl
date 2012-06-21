@@ -42,8 +42,9 @@
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR5
-      USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,RCOVK
+      USE YOMCVA   , ONLY : NVADIM   ,VBZX     ,RCOVK
       USE YOMCST   , ONLY : R
+      USE YOMCAIN  , ONLY : CAIN     ,CAININ
 
       IMPLICIT LOGICAL(L)
       REAL ZRES(NVADIM,NVADIM),ZINT(NVADIM)
@@ -67,20 +68,20 @@
      &   WRITE(NULOUT,*) '   Integration no.',J1
 !       Build the J2-th vector of the canonical basis
         DO J2=1,NVADIM
-          VAZX(J2)=0.
+          VBZX(J2)=0.
         ENDDO
-        VAZX(J1)=1.
+        VBZX(J1)=1.
 !       Integrate it
-        CALL CAIN(NVADIM,VAZX)
+        CALL CAIN (VBZX)
         IULOUT=NULOUT
         NULOUT=NULUSR5
         CALL CNT3TL
         REWIND(NULUSR5)
         NULOUT=IULOUT
-        CALL CAININ(NVADIM,VAZX)
+        CALL CAININ (VBZX)
 !       Store the result in columns of ZRES
         DO J2=1,NVADIM
-          ZRES(J2,J1)=VAZX(J2)
+          ZRES(J2,J1)=VBZX(J2)
         ENDDO
       ENDDO
       WRITE(NULOUT,*) 'PROPAGATOR MATRIX GENERATION OK.'

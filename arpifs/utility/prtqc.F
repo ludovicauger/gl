@@ -1,5 +1,5 @@
       SUBROUTINE PRTQC(KDIM1,KDIM2,KDIM3
-     &                ,KOBS,KSET,KCOUNT,KOBTYPE,CDPAR
+     &                ,KOBS,KCURPO,KCOUNT,CDPAR
      &                ,PDEP,POM1DEP,POM1DEPQC,PSTDEV,PPO,PQCW)
 !*
 !****-------------------------------------------------------------------
@@ -21,9 +21,8 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
-      USE YOMOBSET , ONLY : MABNOB
-      USE YOMCMHDR , ONLY : NCMSID   ,NCMLAT   ,NCMLON
+      USE YOMOBA   , ONLY : ROBSAR
+      USE YOMCMHDR , ONLY : NCMOTP   ,NCMSID   ,NCMLAT   ,NCMLON
       USE YOMCOSJO , ONLY : NQCPRTF  ,RQCPRTL
       USE YOMANCS  , ONLY : RDEGREES
       USE YOMLUN   , ONLY : NULOUT
@@ -46,6 +45,7 @@
       REAL,    DIMENSION(KDIM1,KDIM2) :: PPO
       INTEGER, DIMENSION(KDIM1)       :: KCOUNT
 
+#include "fcobs.h"
 
 !*          1.0   LOOP THROUGH ONE OBSERVATION, ONE PARAMETER
 !*    RQCPRTL can be used to print only the worst rejections
@@ -59,19 +59,18 @@
         ENDDO
 
         IF(LLPRT) THEN
-          IABNOB = MABNOB(KOBS,KSET)
-          ICURPO = MOBPNT(IABNOB)
           DO J=1,KCOUNT(KOBS)
             CLQC=(/'REJECTED','WRONG?  ','SUSPECT ','ACCEPTED'/)
             ICLQC=MAX(MIN(INT(PQCW(J)/0.25)+1,4),1)
 
-            CALL RTOC(ROBSAR(ICURPO+NCMSID),CLSTNID,8)
+            CALL RTOC(ROBSAR(KCURPO+NCMSID),CLSTNID,8)
+            IOBTYPE=INTREA(ROBSAR(KCURPO+NCMOTP))
 
             WRITE(NULOUT,
      &    '(1x,a,i2,1x,a8,2f8.2,f9.1,1x,a3,i4,2f10.2,3x,4f6.2,1x,a)')
-     &      ' QC: ',KOBTYPE,CLSTNID
-     &             ,ROBSAR(ICURPO+NCMLAT)*RDEGREES
-     &             ,ROBSAR(ICURPO+NCMLON)*RDEGREES
+     &      ' QC: ',IOBTYPE,CLSTNID
+     &             ,ROBSAR(KCURPO+NCMLAT)*RDEGREES
+     &             ,ROBSAR(KCURPO+NCMLON)*RDEGREES
      &             ,PPO(KOBS,J)
      &             ,CDPAR,NSIM4D
      &             ,PSTDEV(J),PDEP(J)*PSTDEV(J)

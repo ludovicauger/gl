@@ -35,7 +35,8 @@
 
       USE YOMCMA   , ONLY : NDEPLISL ,NDEPLIST ,NODEPT   ,NRESUPD  ,
      &            NUSDUPD  ,NOSIMUL  ,NO1DVLV  ,NO1DVVA  ,NO1DVSLV ,
-     &            NO1DVLVS ,NO1DVVAS ,NO1DSLVS
+     &            NO1DVLVA ,NO1DVVAA ,NO1DVSLVA,NO1DVLVS ,NO1DVVAS ,
+     &            NO1DSLVS
       USE YOMGLP   , ONLY : L3DVAR   ,LINCREM  ,LSYNOP   ,LCD011   ,
      &            LCD014   ,LCD021   ,LCD022   ,LCD023   ,LCD024   ,
      &            LAIREP   ,LCD041   ,LCD141   ,LCD142   ,LCD144   ,
@@ -76,10 +77,10 @@
 !*          2.1.1 3D/4D RUN
 
       IF(L3DVAR)         THEN
-        WRITE(NOUT,'(''03D VARIATIONAL ANALYSIS''
+        WRITE(NOUT,'(''03D VARIATIONAL ANALYSIS'',
      &   '' OLD CMA FEEDBACK RUN'')')
       ELSE
-        WRITE(NOUT,'(''04D VARIATIONAL ANALYSIS''
+        WRITE(NOUT,'(''04D VARIATIONAL ANALYSIS'',
      &   '' OLD CMA FEEDBACK RUN'')')
       ENDIF
       WRITE(NOUT,'(''0ANALYSIS DATE: '',I10)') NANDAT
@@ -102,7 +103,7 @@
       WRITE(NOUT,'(''0NO. ADDITIONAL DEPARTURES AVAILABLE:'',I5)')
      &                   NODEPT
       IF(NODEPT.GT.0)    THEN
-        WRITE(NOUT,'('' LIST OF SIMULATIONS FOR WHICH DEPARTURES''
+        WRITE(NOUT,'('' LIST OF SIMULATIONS FOR WHICH DEPARTURES'',
      &   '' ARE SAVED'')')
         DO JDEP = 0,NDEPLISL
           IF(JDEP.LT.NOSIMUL)          THEN
@@ -123,24 +124,30 @@
 
 !*          2.1.6 NO. OF 1D VAR RETRIEVED LEVELS
 
-      WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) RETRIEVED LEVELS:''
+      WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) RETRIEVED LEVELS :''
      &,               I5)') NO1DVLV
-      WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) RETRIEVED LEVELS:''
+      WRITE(NOUT,'(''0NO. OF 1D VAR (ATOVS) RETRIEVED LEVELS:''
+     &,               I5)') NO1DVLVA
+      WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) RETRIEVED LEVELS :''
      &,               I5)') NO1DVLVS
 
 !*          2.1.7 NO. OF 1D VAR UPPERAIR RETRIEVED VARIABLES
 
       WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) UPPERAIR RETRIEVED''
-     &             '' VAR.:'',I5)') NO1DVVA
+     &,            '' VAR. :'',I5)') NO1DVVA
+      WRITE(NOUT,'(''0NO. OF 1D VAR (ATOVS) UPPERAIR RETRIEVED''
+     &,            '' VAR.:'',I5)')  NO1DVVAA
       WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) UPPERAIR RETRIEVED''
-     &             '' VAR.:'',I5)') NO1DVVAS
+     &,            '' VAR. :'',I5)') NO1DVVAS
 
 !*          2.1.8 NO. OF 1D VAR SINGLE LEVEL RETRIEVED VARIABLES
 
       WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) SINGLE LEVEL RETRIEVED''
-     &             '' VAR.:'',I5)') NO1DVSLV
+     &,            '' VAR. :'',I5)') NO1DVSLV
+      WRITE(NOUT,'(''0NO. OF 1D VAR (ATOVS) SINGLE LEVEL RETRIEVED''
+     &,            '' VAR.:'',I5)')  NO1DVSLVA
       WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) SINGLE LEVEL RETRIEVED''
-     &             '' VAR.:'',I5)') NO1DSLVS
+     &,            '' VAR. :'',I5)') NO1DSLVS
 
 !*          2.2   INPUT OBS. FILES
 

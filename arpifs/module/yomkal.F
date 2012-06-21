@@ -1,11 +1,16 @@
       MODULE YOMKAL
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*     YOMKAL
 !     Author : F.Bouttier at GMAP 07 sept 1992 updated 26 nov 1992
 
+! LEXPJB   : to use EKF explicit covariances in the Jb cost-function
+! LVORCOV  : to restrict the covariances and hessian to vorticity
+! LNHEMIS  : to restrict the covariances to the Northern Hemisphere
+! LWRHESS  : to write the explicit hessian matrix of 3D/4D-Var
 
 ! NEVOCOV  : Configuration of covariance matrix prediction method :
 !             0 : no prediction (may only be modified by the analysis)
@@ -132,6 +137,10 @@
       LOGICAL LOIGA 
       LOGICAL LOIOB 
       LOGICAL LOIMO 
+      LOGICAL LEXPJB
+      LOGICAL LVORCOV
+      LOGICAL LWRHESS
+      LOGICAL LNHEMIS
       REAL ALACORR(100) 
       REAL ALOCORR(100) 
       REAL THRESCO 

@@ -45,8 +45,9 @@
 
       USE YOMDIM   , ONLY : NSMAX
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,RCOVK
+      USE YOMCVA   , ONLY : NVADIM   ,VBZX     ,RCOVK
       USE YOMLAP   , ONLY : NASN0
+      USE YOMCAIN  , ONLY : CAIN
 
       IMPLICIT LOGICAL(L)
 !      -----------------------------------------------------------
@@ -85,12 +86,12 @@
 !               -------------------------
 
       DO JJ=1,NVADIM
-        VAZX(JJ)=RCOVK(JJ,JJ)
+        VBZX(JJ)=RCOVK(JJ,JJ)
       ENDDO
       WRITE(NULOUT,*) '-----------------------------------'
       WRITE(NULOUT,*) 'SPECTRUM OF THE DIAGONAL OF RCOVK :'
       WRITE(NULOUT,*) '-----------------------------------'
-      CALL CAIN(NVADIM,VAZX)
+      CALL CAIN (VBZX)
       CALL SPNORM(0)
       WRITE(NULOUT,*) ' '
 

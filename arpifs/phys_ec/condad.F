@@ -493,7 +493,7 @@
 
 !*         6.2     MODIFICATION OF THE T AND Q TENDENCIES.
 
-        DO JL=KFDIA,KIDIA,-1
+        DO JL=KIDIA,KFDIA
           ZSFLN(JL)=ZSFLN(JL)+PFPLSN(JL,JK+1)
           PFPLSN(JL,JK+1)=0.
           ZRFLN(JL)=ZRFLN(JL)+PFPLSL(JL,JK+1)
@@ -538,7 +538,7 @@
 !*                ----------- -- -----------
 
 
-        DO JL=KFDIA,KIDIA,-1
+        DO JL=KIDIA,KFDIA
           IF (ZFLN55A(JL,JK).NE.0..AND.JK.GT.1) THEN
 
             Z4S=0.
@@ -571,7 +571,7 @@
 !*                     AND TOTAL FLUXES
 
 
-        DO JL=KFDIA,KIDIA,-1
+        DO JL=KIDIA,KFDIA
 
 !          TOTAL FLUXES
 
@@ -615,7 +615,7 @@
 !*         3.2    MELTING OF INCOMING SNOW
 
 
-        DO JL=KFDIA,KIDIA,-1
+        DO JL=KIDIA,KFDIA
 
           ZCONS=0.
           ZZ2S=0.

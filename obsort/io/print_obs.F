@@ -17,6 +17,10 @@
       character*80 fmt
       character*4  c
 
+#ifdef FUJITSU
+      return
+#endif
+
       if (nfirst_to_print == 0) return
 
       write(log_io,9000) message,number_of_obs

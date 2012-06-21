@@ -50,8 +50,6 @@
 !            PVF     =  ..................... PVF5
 !            PTF     =  ..................... PTF5
 !            PQF     =  ..................... PQF5
-!            ZQIF    =  ..................... ZQIF5
-!            ZQLF    =  ..................... ZQLF5
 !            PQN     =  ..................... PQN5
 !            PTS     =  ..................... PTS5
 !            PCP     =  ..................... PCP5
@@ -73,8 +71,6 @@
 !            PVF5    = V VALUES (MODEL) AT OB. POINS
 !            PTF5    = T VALUES (MODEL) AT OB. POINS
 !            PQF5    = Q VALUES (MODEL) AT OB. POINS
-!            ZQIF5   = Qi VALUES (MODEL) AT OB. POINS
-!            ZQLF5   = Ql VALUES (MODEL) AT OB. POINS
 !            PQN5    = Q WITHOUT NEGATIVE VALUES (MODEL) AT OB. POINS
 !            PTS5    = SURFACE TEMPERATURE
 !            PCP5    = Cp
@@ -112,23 +108,25 @@
 
 !**   MODIFICATIONS
 !     -------------
-!        MODIFICATION : P. MOLL 18 juillet 1996  ACHMT transplantation
-!                                (modification of surbound and exchco)
-!     E.Andersson 960201 : Incorporating Scat under SURFACEO
-!        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
+!     E.Andersson 96-02-01 : Incorporating Scat in SURFACEO
+!     L. Isaksen  96-02-20 : NFLEV --> NFLEVG
+!     M. Fisher   96-05-16 : Fill from GSTS5, etc. if in tangent linear
+!     P. MOLL     96-07-18 : ACHMT transplantation
+!                            (modification of surbound and exchco)
+!     E.Andersson 97-11-17 : Flexible GOM arrays. Model Z0 for SCAT.
+!     E.Andersson 97-12-17 : Use model's Z0.
 
 !     ------------------------------------------------------------------
-
 
       USE YOMDIM   , ONLY : NFLEVG
       USE YOMDIMO  , ONLY : NMXLEN
       USE YOMMVO   , ONLY : GOSTS    ,GOSWS    ,GOSSN    ,GOSZ0    ,
-     &            GOSWL    ,GSCTS
+     &            GOSWL    ,GSCTS    ,GSCZ0
       USE YOMOBA   , ONLY : MAPOMM
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
       USE YOMOBS   , ONLY : LSCASUR
       USE YOMCTOBS , ONLY : ECVEGE
-      USE YOMCST   , ONLY : RG       ,R
+      USE YOMCST   , ONLY : RG
       USE YOMCOCTP , ONLY : NSCATT
 
       IMPLICIT LOGICAL(L)
@@ -137,7 +135,6 @@
      & ,PALPH5  (NMXLEN,  NFLEVG ),PLNPR5  (NMXLEN,  NFLEVG )
      & ,PUF5    (NMXLEN,0:NFLEVG ),PVF5    (NMXLEN,0:NFLEVG )
      & ,PTF5    (NMXLEN,0:NFLEVG ),PQF5    (NMXLEN,0:NFLEVG )
-     & ,ZQIF5   (NMXLEN,0:NFLEVG ),ZQLF5   (NMXLEN,0:NFLEVG )
      & ,PQS5    (NMXLEN          ),PTS5    (NMXLEN          )
      & ,PAPHI5  (NMXLEN,NFLEVG   ),PZ05    (NMXLEN          )
      & ,PWET5   (NMXLEN          ),PRI5    (NMXLEN          )
@@ -154,7 +151,6 @@
      & ,PALPH   (NMXLEN,  NFLEVG ),PLNPR   (NMXLEN,  NFLEVG )
      & ,PUF     (NMXLEN,  NFLEVG ),PVF     (NMXLEN,  NFLEVG )
      & ,PTF     (NMXLEN,  NFLEVG ),PQF     (NMXLEN,  NFLEVG )
-     & ,ZQIF    (NMXLEN,  NFLEVG ),ZQLF    (NMXLEN,  NFLEVG )
      & ,ZQS     (NMXLEN          ),ZAPHIH  (NMXLEN,0:NFLEVG )
      & ,PCPTGZ  (NMXLEN          ),PCPTS   (NMXLEN          )
      & ,PWS     (NMXLEN          ),PZ0     (NMXLEN          )
@@ -170,32 +166,30 @@
 
 !*        1. ARRAYS INITIALIZATION
 
+      ILEN     = MLNSET(KSET)
       IOBSTYPE = MOD(MTYPOB(KSET),100)
       IF(IOBSTYPE.EQ.NSCATT .AND. .NOT.LSCASUR) GOTO 3
 
-      DO  JOBS = 1,NMXLEN
-        ZFLDH(JOBS,0)=0.0
+      DO  JOBS = 1,ILEN
         ZQS(JOBS)=0.
         ZWET(JOBS)=0.
-        DO JLEV=1,NFLEVG
+      ENDDO
+
+      DO JLEV=0,NFLEVG
+        DO JOBS=1,ILEN
+          ZAPHIH5(JOBS,JLEV)=0.
+          ZAPHIH(JOBS,JLEV)=0.
           ZFLDH(JOBS,JLEV)=0.0
         ENDDO
       ENDDO
 
-      DO JOBS=1,MLNSET(KSET)
-        DO JLEV=0,NFLEVG
-          ZAPHIH5(JOBS,JLEV)=0.
-          ZAPHIH(JOBS,JLEV)=0.
-        ENDDO
-      ENDDO
-
-      CALL GPGEO(NMXLEN,1,MLNSET(KSET),NFLEVG,ZAPHIH5,PAPHI5,PTF5(1,1),
+      CALL GPGEO(NMXLEN,1,ILEN,NFLEVG,ZAPHIH5,PAPHI5,PTF5(1,1),
      &             PRF5,PLNPR5,PALPH5)
 
 !*         2. ADJOINT OF THE TANGENT LINEAR OF
 !             THE THERMODINAMIC VARIABLES AND DRAG COEFFICIENTS
       CALL EXCHCOAD    (
-     & NMXLEN,1,MLNSET(KSET),NFLEVG,
+     & NMXLEN,1,ILEN,NFLEVG,
      & PQN5(1,NFLEVG),PTF5(1,NFLEVG),
      & PAPHI5(1,NFLEVG),ZAPHIH5(1,NFLEVG),PRF5(1,NFLEVG),
      & PTS5,PQN(1,NFLEVG),PTF(1,NFLEVG),
@@ -207,7 +201,7 @@
      & PRI5,
      & PBN,PBM,PBH)
       CALL SURBOUNDAD  (
-     & NMXLEN,1,MLNSET(KSET),NFLEVG,
+     & NMXLEN,1,ILEN,NFLEVG,
      & PQN5(1,NFLEVG),PTF5(1,NFLEVG),PTS5,PRESH5(1,NFLEVG),
      & PQN(1,NFLEVG),PTF(1,NFLEVG),PTS,PRESH(1,NFLEVG),
      & PAPHI(1,NFLEVG),
@@ -217,50 +211,43 @@
      & ZWET,ZQS,
      & PCPTGZ,PCPTS)
 
-      CALL QNEGAD(NMXLEN,1,MLNSET(KSET),NFLEVG,
+      CALL QNEGAD(NMXLEN,1,ILEN,NFLEVG,
      &            PQF5(1,NFLEVG),PQF(1,NFLEVG),PQN(1,NFLEVG))
 
 !*          2.1  ADJOINT OF THE ROUGHNESS LENGTH OVER SEA
 
-      CALL ROUSEAAD(NMXLEN,1,MLNSET(KSET),NFLEVG,
-     &             PAPHI5(1,NFLEVG),PUF5(1,NFLEVG),PVF5(1,NFLEVG),PSLM5,
-     &             PAPHI(1,NFLEVG),PUF(1,NFLEVG),PVF(1,NFLEVG),
-     &             PZ0)
+!EA   CALL ROUSEAAD(NMXLEN,1,ILEN,NFLEVG,
+!EA  &             PAPHI5(1,NFLEVG),PUF5(1,NFLEVG),PVF5(1,NFLEVG),PSLM5,
+!EA  &             PAPHI(1,NFLEVG),PUF(1,NFLEVG),PVF(1,NFLEVG),
+!EA  &             PZ0)
 
 !*          2.2  ADJOINT OF THE POST-PROCESSING OF THE GEOPOTENTIAL
 
-      CALL GPGEOAD(NMXLEN,1,MLNSET(KSET),NFLEVG,ZAPHIH,PAPHI,PTF,PRF,
+      CALL GPGEOAD(NMXLEN,1,ILEN,NFLEVG,ZAPHIH,PAPHI,PTF,PRF,
      &           PLNPR,PALPH,PTF5(1,1),PRF5,PLNPR5,PALPH5)
-
-!*       2.3   ADJOINT OF ZRF.
-
-!     CALL GPRCPAD(NMXLEN,1,MLNSET(KSET),NFLEVG,PQF,ZQIF,ZQLF,
-!    1             PCP,PRF,PKAP,
-!    2             PCP5,PRF5)
-
 
 !     ------------------------------------------------------------------
 
-!*       3.       STORE THE GRADIENT IN GOM. TABLES BY OVERWRITING THEM
-!                 -----------------------------------------------------
+!*       3.       ADD THE GRADIENT TO GOM-ARRAYS
+!                 ------------------------------
 
  3    CONTINUE
 !OCL NOVREC
-!OCL NOALIAS
-      DO  JOBS = 1,MLNSET(KSET)
+      DO  JOBS = 1,ILEN
         IABNOB = MABNOB(JOBS,KSET)
         IPOSM = MAPOMM(IABNOB)
 
         IF(IOBSTYPE.EQ.NSCATT) THEN
-          GSCTS (IPOSM)=PTS(JOBS)
+          GSCTS (IPOSM)=GSCTS (IPOSM)+PTS(JOBS)
+          GSCZ0 (IPOSM)=GSCZ0 (IPOSM)+PZ0(JOBS)/RG
           ECVEGE(IABNOB)=PVEG(JOBS)
         ELSE
-          GOSTS (IPOSM)=PTS(JOBS)
-          GOSWS (IPOSM)=PWS(JOBS)/1000.
+          GOSTS (IPOSM)=GOSTS (IPOSM)+PTS(JOBS)
+          GOSWS (IPOSM)=GOSWS (IPOSM)+PWS(JOBS)/1000.
           ECVEGE(IABNOB)=PVEG(JOBS)
-          GOSWL (IPOSM)=PWL(JOBS)/2000.
-          GOSSN (IPOSM)=PSN(JOBS)/1000.
-          GOSZ0 (IPOSM)=PZ0(JOBS)/RG
+          GOSWL (IPOSM)=GOSWL (IPOSM)+PWL(JOBS)/2000.
+          GOSSN (IPOSM)=GOSSN (IPOSM)+PSN(JOBS)/1000.
+          GOSZ0 (IPOSM)=GOSZ0 (IPOSM)+PZ0(JOBS)/RG
         ENDIF
 
       ENDDO

@@ -54,22 +54,23 @@
 
 !**   MODIFICATIONS
 !     -------------
-!        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
-
+!     L. Isaksen  96-02-20 : NFLEV --> NFLEVG
+!     E.Andersson 97-11-14 : GOM-variables more flexible
 
 !     ------------------------------------------------------------------
 
 
       USE YOMDIM   , ONLY : NFLEVG   ,NPPM
       USE YOMDIMO  , ONLY : NMXLEN
-      USE YOMCST   , ONLY : R
-      USE YOMOBSET , ONLY : MLNSET
-      USE YOMLUN   , ONLY : NULOUT
+      USE YOMOBSET , ONLY : MTYPOB   ,MLNSET
+      USE YOMLUN   , ONLY : NULERR
       USE YOMCMA   , ONLY : NMXNVO
+      USE YOMMVO   , ONLY :
+     &            LGOMT    ,LGOMQ    ,LGSMT    ,LGSMQ
+      USE YOMCOCTP , ONLY : NSATEM
 
       IMPLICIT LOGICAL(L)
-      CHARACTER
-     & CDPAR*(*)
+      CHARACTER*3 CDPAR
       REAL
      & PZO     (NMXLEN,NMXNVO       )
      & ,PXZ5    (NMXLEN,0:NFLEVG,NPPM),PXZD5   (NMXLEN,0:NFLEVG,NPPM)
@@ -83,7 +84,7 @@
      & ,PRESH  (NMXLEN,0:NFLEVG      ),PRESF  (NMXLEN,  NFLEVG     )
      & ,PTSTAR (NMXLEN              )
       INTEGER
-     & KCOUNT  (NMXLEN              ),ILEVB   (NMXLEN, NMXNVO,NPPM)
+     & KCOUNT  (NMXLEN              ),ILEVB   (NMXLEN*NMXNVO*NPPM)
       LOGICAL
      & LLBELO(NMXLEN,   NMXNVO      ),LLBELS  (NMXLEN, NMXNVO     )
      & ,LLBLOW(          NMXNVO      ),LLBLES  (        NMXNVO     )
@@ -100,13 +101,15 @@
 
 !*          1.1.1 MAX. NO. OF LEVELS
 
-      IMXCNT = MAXVAL(KCOUNT(1:MLNSET(KSET)))
+      ILEN   = MLNSET(KSET)
+      IMXCNT = MAXVAL(KCOUNT(1:ILEN))
       IF(IMXCNT.EQ.0) GOTO 2
+      IOBSTYPE = MOD(MTYPOB(KSET),100)
 
 !*          1.1.2 FIND OUT HEIGHT LEVEL BELOW SPECIFIED (OBSERVED)
 !                 HEIGHTS
 
-      CALL PPZHLEV(NMXLEN,1,MLNSET(KSET),NFLEVG,IMXCNT,
+      CALL PPZHLEV(NMXLEN,1,ILEN,NFLEVG,IMXCNT,
      &             PZO  ,PGEOPH5,PGEOPF5,
      &             ILEVB,
      &             LLBELO,LLBELS,LLBLOW,LLBLES)
@@ -114,8 +117,13 @@
 !*          1.2   Ps COMPONENT
 
       IF(CDPAR.EQ.'PS')     THEN
+        IF(IOBSTYPE.NE.NSATEM .AND. .NOT.(LGOMT.AND.LGOMQ))
+     &   CALL ABOR1('ERROR PPOBSAZTL: PS REQUIRES LGOMT AND LGOMQ')
+        IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.(LGSMT.AND.LGSMQ))
+     &   CALL ABOR1('ERROR PPOBSAZTL: PS REQUIRES LGSMT AND LGSMQ')
+
         LLEXTR = .TRUE.
-        CALL PPPSTL (NMXLEN,1,MLNSET(KSET),NFLEVG,IMXCNT,1,ILEVB,KSLCT,
+        CALL PPPSTL (NMXLEN,1,ILEN,NFLEVG,IMXCNT,1,ILEVB,KSLCT,
      &   LDEXTLI,PZO,LLBELO,LLBELS,LLBLOW,LLBLES,LLEXTR,
      &   POROG,
      &   PGEOPH,PGEOPF,PXZ,PXZD,PRESH,PRESF,PTSTAR,
@@ -125,8 +133,8 @@
 !*          1.3   UNKNOWN PARAETER
 
       ELSE
-        WRITE(NULOUT,'('' *** ERROR IN PPOBSAZ'')')
-        WRITE(NULOUT,'('' *** REQUESTED PARAMETER='',A)') CDPAR
+        WRITE(NULERR,'('' *** REQUESTED PARAMETER='',A)') CDPAR
+        CALL ABOR1('ERROR PPOBSAZTL: REQUESTED PARAMETER')
       ENDIF
 !*
 !     ------------------------------------------------------------------

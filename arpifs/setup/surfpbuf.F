@@ -4,7 +4,7 @@
 
       USE YOMLUN   , ONLY : NULOUT
       USE YOMAFN   , ONLY : CNGFIS
-      USE YOMFPC   , ONLY : NFPCLI   ,RFPMXZ
+      USE YOMFPC   , ONLY : NFPCLI
       USE YOMDIM   , ONLY : NDGSAG
       USE YOMSC2   , ONLY : NSLBR
       USE YOMFPG   , ONLY : RFPGM    ,RFPNORX  ,RFPNORY  ,NFPRGPG  ,
@@ -14,7 +14,7 @@
       USE YOMFPIOS , ONLY : NIOFPR   ,NBLIOFPR ,NIOBFFPR ,NPCKFFPR ,
      &            NEXPBFPR ,LIOFPR
       USE YOMRFPDS , ONLY : CFPVSO   ,NFPVSO   ,NRFPOS   ,MFPGMO   ,
-     &            MFPGNXO  ,MFPGNYO  ,MFPFISO  ,MFPFISI
+     &            MFPGNXO  ,MFPGNYO  ,MFPFISO
       USE YOMRFPB  , ONLY : NLENRFPBL,RFPBUF   ,NSTARFPB
       USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,LMESSP
       USE YOMCT0B  , ONLY : LECMWF
@@ -107,7 +107,7 @@
 !        Modified by V. SARAVANE and Ryad EL KHATIB (OCT 1997):
 !          - make tests on ZDIFMAX DM-local and not DM-global, removal of
 !            useless communications between processors.
-
+!        R. El Khatib : 98-03-18 Interpolated orography not pre-computed
 !     ------------------------------------------------------------------
 #endif
 
@@ -239,37 +239,6 @@
 
       ENDIF
 
-      IF (MFPFISI.GT.0) THEN
-
-!        * Compute DM-local array ZFIELD (field MFPFISI) in CPCLIMO.
-
-        CALL CPCLIMO(KBINL,KLA,KLON,KLONN,KLOS,KLOSS,
-     &   PDLAT,PDLO,PDLO1,PDLO2,PDLO3,
-     &   ZFIELD(1,MFPFISI),NFPRGPL,1,CNGFIS)
-
-      ENDIF
-
-!     ** Prints the maximum value of the difference between target and model
-!        orographies.
-
-      ZDIFMAX=0.
-      DO JI=1,NFPRGPL
-        ZDIFMAX=
-     &   MAX(ZDIFMAX,ABS(ZFIELD(JI,MFPFISO)-ZFIELD(JI,MFPFISI)))
-      ENDDO
-      WRITE (NULOUT,FMT='(
-     & '' MAX. DIFFERENCE BETWEEN TARGET AND MODEL OROGRAPHIES :  '',
-     & F9.2, '' J/kg '')') ZDIFMAX
-      WRITE (NULOUT,FMT='('' ALLOWED DIFFERENCE : '',
-     & F9.2,'' J/kg '')') RFPMXZ
-      IF (ZDIFMAX.GT.RFPMXZ) THEN
-        WRITE (NULOUT,*) ' SURFPBUF :'
-        WRITE (NULOUT,FMT='(
-     &   '' TOO MUCH DIFFERENCE >> RERUN CONFIGURATION 923 '',
-     &   ''OR INCREASE RFPMXZ IN NAMELIST NAMFPC '')')
-        CALL ABOR1 
-     &   (' SURFPBUF : TARGET AND MODEL OROGRAPHIES MISMATCH ')
-      ENDIF
 
       IF (ALLOCATED(ZFIELDG)) DEALLOCATE(ZFIELDG)
 
@@ -334,7 +303,7 @@
           ENDDO
 
           CALL SC2WRG(NFPROMAL,IFPCT,NRFPOS,NIOFPR,ISLBRN,RFPBUF,
-     &     NLENRFPBL,ISTARFPB,LIOFPR,IST,IEND,NPCKFFPR,NEXPBFPR,ZFP)
+     &     NLENRFPBL,ISTARFPB,1,LIOFPR,IST,IEND,NPCKFFPR,NEXPBFPR,ZFP)
 
         ENDDO
       ENDDO

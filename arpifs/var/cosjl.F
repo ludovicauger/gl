@@ -43,15 +43,17 @@
 !       Modified M.Hamrud   : 95-10-30 Changed CLCONF def.
 !       Modified L.Isaksen  : 96-04-04 Adapted for Message Passing
 !       Modified G.Hello    : 97-07-22 Set-up. mask definition
+!       Modified E.Holm     : 97-12-01 Ozone included
 !       Modified G.Hello    : 98-      Surface of masq and cleaning
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVL, NUMP, NSMAX, NSPEC2 
+      USE YOMDIM   , ONLY : NFLEVL, NUMP, NSMAX, NSPEC2, LSPO3 
       USE YOMDYN   , ONLY : SIDELP ,NLOSP ,SIPR
+
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCOSJR , ONLY : FSPALT ,FSPSUR
-      USE YOMSP    , ONLY : SPVOR ,SPDIV ,SP5VOR ,SP5DIV ,
-     &                      SPT ,SPQ ,SP5T ,SP5Q ,SPSP ,SP5SP
+      USE YOMSP    , ONLY : SPVOR ,SPDIV ,SP5VOR ,SP5DIV , SPO3,
+     &                      SPT ,SPQ ,SP5T ,SP5Q ,SPSP ,SP5SP, SP5O3
       USE YOMLAP   , ONLY : NASM0, MYMS
       USE YOMSTA   , ONLY : STTEM
       USE YOMVAR   , ONLY : NSIM4D   
@@ -64,7 +66,7 @@
       CHARACTER*9 :: CLCONF
       REAL :: ZSGLOB,ZSDOM,ZVERT,ZRAP
       REAL, DIMENSION (NBDYSZ) :: ZGDSP,ZGDSP2
-      REAL, DIMENSION (5) :: ZZ,ZZTOT
+      REAL, DIMENSION (6) :: ZZ,ZZTOT
       REAL :: ZVOR,ZDIV,ZT,ZQ,ZSP,ZMET
 !     ----------------------------------------
 
@@ -75,6 +77,7 @@
       ZSDOM=0.
       ZVERT=0.
       ZRAP=0.
+ 
       ZGDSP(:)=0.
       ZGDSP2(:)=0.
       
@@ -95,6 +98,9 @@
       SPDIV(:,:) =SP5DIV(:,:)
       SPT(:,:)   =SP5T(:,:)
       SPQ(:,:)   =SP5Q(:,:)
+      IF (LSPO3) THEN
+        SPO3(:,:)  =SP5O3(:,:)
+      ENDIF
       IF (NPSP.EQ.1) THEN
         SPSP(:)=SP5SP(:)
       ENDIF
@@ -149,12 +155,14 @@
            ZDIV=SIDELP(ILEV)/VP00/1.
            ZT=SIDELP(ILEV)/VP00/1.
            ZQ=SIDELP(ILEV)/VP00/1.E-4
+           ZO3=0.
 
            IF(LOCNORM) THEN
               ZVOR=ZVOR*ZRAP
               ZDIV=ZDIV*ZRAP
               ZT=ZT*ZRAP
-              ZQ=ZQ*ZRAP
+              ZQ=ZQ*ZRAP          
+              ZO3=ZO3*ZRAP
            ENDIF
 
            IF (MYSETA.EQ.NPROCM(0)) THEN
@@ -162,9 +170,14 @@
               FSPALT(ILEV,2,1)=SPDIV(JLEV,NASM0(0))*ZDIV
               FSPALT(ILEV,3,1)=SPT (JLEV,NASM0(0))*ZT
               FSPALT(ILEV,4,1)=SPQ (JLEV,NASM0(0))*ZQ
+              IF (LSPO3) THEN
+                 FSPALT(ILEV,5,1)=SPO3(JLEV,NASM0(0))*ZO3         
+              ELSE
+                 FSPALT(ILEV,5,1)=0.
+              ENDIF
            ELSE
               DO JMLOC=1,NUMP
-                 FSPALT(ILEV,1:4,JMLOC)=0.
+                 FSPALT(ILEV,1:5,JMLOC)=0.
               ENDDO
            ENDIF
 !*3D Gradients*!        
@@ -172,11 +185,15 @@
            SPDIV(JLEV,:)=0.
            SPT(JLEV,:)=0.
            SPQ(JLEV,:)=0.
+           SPO3(JLEV,:)=0.
            IF(MYSETA.EQ.NPROCM(0)) THEN
              SPVOR(JLEV,NASM0(0))=ZVOR
              SPDIV(JLEV,NASM0(0))=ZDIV
              SPT(JLEV,NASM0(0))=ZT
              SPQ(JLEV,NASM0(0))=ZQ
+             IF (LSPO3) THEN
+                SPO3(JLEV,NASM0(0))=ZO3
+             ENDIF
            ENDIF
         
         ENDDO
@@ -191,6 +208,7 @@
           ENDIF
 
 !* 2DCost function *!
+
           IF (MYSETA.EQ.NPROCM(0)) THEN
               FSPSUR(1,1)=SPSP(NASM0(0))*ZSP
           ELSE
@@ -244,31 +262,35 @@
 
       WRITE(NULOUT,*) 'Contributions to linear cost-function :'
       DO JLEV=1,NFLEVL
-        ZZ(1:4)=0
+        ZZ(1:5)=0
         DO JMLOC=1,NUMP
            DO JVAR=1,4
               ZZ(JVAR)=ZZ(JVAR)+FSPALT(JLEV,JVAR,JMLOC)
            ENDDO
+           IF (LSPO3) THEN
+              ZZ(5)=ZZ(5)+FSPALT(JLEV,5,JMLOC)
+           ENDIF
         ENDDO
-        WRITE(NULOUT,311) JLEV,ZZ(1:4)
+        WRITE(NULOUT,311) JLEV,ZZ(1:5)
  311    FORMAT('LEV=',I3,' Cost U=',G13.3,' V=',G13.3,' T=',G13.3,
-     &                   'Q=',G13.3)
+     &                   ' Q=',G13.3,'O3=',G13.3)
       ENDDO
 
       IF (NPSP.EQ.1) THEN
-        ZZ(5)=0.
+        ZZ(6)=0.
         DO JMLOC=1,NUMP
-           ZZ(5)=ZZ(5)+FSPSUR(1,JMLOC)
+           ZZ(6)=ZZ(6)+FSPSUR(1,JMLOC)
         ENDDO
-        WRITE(NULOUT,312) ZZ(5)
+        WRITE(NULOUT,312) ZZ(6)
  312    FORMAT(' Cost Ps=',G14.3)
       ENDIF
  
       ZZTOT(:)=0.
-      CALL GATHERSUM(ZZ,ZZTOT,5)
+      CALL GATHERSUM(ZZ,ZZTOT,6)
 
       WRITE(NULOUT,*) 'Total  U=',ZZTOT(1),' V=',ZZTOT(2),' T=',
-     &  ZZTOT(3),' Q=',ZZTOT(4),' Ps=',ZZTOT(5)
+     &  ZZTOT(3),' Q=',ZZTOT(4),' O3=',ZZTOT(5),' Ps=',ZZTOT(6)
+
 
 !     ------------------------------------------------------------------
 

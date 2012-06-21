@@ -1,6 +1,7 @@
       MODULE YOMCLT
 
       IMPLICIT NONE
+      SAVE
 
 
       INTEGER NPNPPT 

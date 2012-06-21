@@ -6,8 +6,10 @@
       USE YOMLAP   , ONLY : RLAPDI   ,RLAPIN
       USE YOMSP    , ONLY : SPAUX    ,SPVOR    ,SPDIV    ,SPHV     ,
      &            SPSV     ,SPSP     ,SPOR
-      USE YOMCT0   , ONLY : NSPPR    ,NPROC    ,LNHDYN
-      USE YOMLUN   , ONLY : NULOUT   ,NULERR
+      USE YOMCT0   , ONLY : NSTOP    ,NSPPR    ,NPROC    ,LNHDYN   ,
+     &            LREFOUT  ,LREFGEN
+      USE YOMCT3   , ONLY : NSTEP
+      USE YOMLUN   , ONLY : NULOUT   ,NULERR   ,NULREF
       USE YOMPPC   , ONLY : NOPLEV
       USE YOMSPNRM , ONLY : AVNRMSP  ,AVNRMVOR ,AVNRMDIV ,AVNRMT   ,
      &            AVNRMQ   ,AVNRMKE  ,AVNRMSPD ,AVNRMSVD
@@ -55,6 +57,8 @@
 !        Original : 88-02-17
 !        MPP Group: 95-10-01 Support for Distributed Memory version
 !        L Isaksen: 97-02-02 Merge with message passing version
+!        G Mozdzynski: 97-10-01 Support reference output generation
+!                               and checking
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -123,10 +127,15 @@
       REAL ZMETKE(0:NSMAX)
 
       CHARACTER*4 CLVAR
+      CHARACTER*12 CNAME
+      CHARACTER*130 CDUMMY
+
+      LOGICAL LLEXIST
 
 !     Orography norms are only calculated once and then saved
 
-      LOGICAL   :: LLCOROG=.TRUE.
+      SAVE LLCOROG
+      DATA LLCOROG /.TRUE./
       SAVE ZSPORNORM, ZSPORAVE
 
 !     ------------------------------------------------------------------
@@ -409,7 +418,165 @@
 
 !     ------------------------------------------------------------------
 
-!*       4.    Print spectrums at total wave number N.
+!*       4.    Generate reference output
+!              -------------------------
+
+        IF( LREFGEN .AND. NSTEP.EQ.NSTOP .AND. KINDPP.EQ.0 )THEN
+          WRITE(CNAME,'("ref_",I3.3,"_",I4.4)')NSMAX,NSTOP
+          OPEN(NULREF,FILE=CNAME)
+          WRITE(NULREF,'(1(1X,2A,1X,E21.15))') 'SPECTRAL NORMS - ',
+     &      ' SURFACE PRESSURE ',ZSPNORM
+          IF(NFTHER.GE.2) THEN
+            WRITE(NULREF,'(6(1X,A))') 'LEV'
+     &        ,'    VORTICITY        ', '    DIVERGENCE       '
+     &        ,'   TEMPERATURE       ', '    HUMIDITY         '
+     &        ,'   KINETIC ENERGY    '
+            WRITE(NULREF,'(1X,A,5(1X,E21.15))')
+     &        'AVE',ZVORAVE,ZDIVAVE,ZTHEAVE(1),ZTHEAVE(2),ZKEAVE
+          ELSE
+            WRITE(NULREF,'(5(1X,A))') 'LEV'
+     &        ,'    VORTICITY        '
+     &        ,'    DIVERGENCE       '
+     &        ,'   TEMPERATURE       '
+     &        ,'   KINETIC ENERGY    '
+            WRITE(NULREF,'(1X,A,4(1X,E21.15))')
+     &        'AVE',ZVORAVE,ZDIVAVE,ZTHEAVE(1),ZKEAVE
+          ENDIF
+          I1=MIN(1,NFTHER)
+          I2=MIN(2,NFTHER)
+          DO JLEV=1,ILEVXG
+            WRITE(NULREF,'(1X,I3,5(1X,E21.15))')JLEV
+     &            ,ZVORNORM(JLEV),ZDIVNORM(JLEV)
+     &            ,ZTHENORM(JLEV,I1),ZTHENORM(JLEV,I2),ZKENORM(JLEV)
+          ENDDO
+          CLOSE(NULREF)
+        ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       5.    Compare norms against reference output
+!              --------------------------------------
+
+        IF( LREFOUT .AND. NSTEP.EQ.NSTOP .AND. KINDPP.EQ.0 )THEN
+          WRITE(CNAME,'("ref_",I3.3,"_",I4.4)')NSMAX,NSTOP
+          INQUIRE(FILE=CNAME,EXIST=LLEXIST)
+          IF( LLEXIST )THEN
+
+            OPEN(NULREF,FILE=CNAME,ACTION='READ')
+
+!  Surface Pressure
+
+            READ(NULREF,'(1X,A35,1X,E21.15)') CDUMMY,ZSPNORM1
+            ZSP=ZSPNORM-ZSPNORM1
+            ZERROR=ZSP/ZSPNORM1
+            ZERROR=SQRT(ZERROR*ZERROR)*100.
+
+!  Skip over header and AVE line
+
+            READ(NULREF,'(A)') CDUMMY
+            READ(NULREF,'(A)') CDUMMY
+            I1=MIN(1,NFTHER)
+            I2=MIN(2,NFTHER)
+            ZEPS=1.E-20
+            ZSKDIF=0.
+            ZSKREF=0.
+            ZSVDIF=0.
+            ZSVREF=0.
+            ZSDDIF=0.
+            ZSDREF=0.
+            ZSTDIF=0.
+            ZSTREF=0.
+            ZSRDIF=0.
+            ZSRREF=0.
+
+!  Loop over levels
+
+            DO JLEV=1,ILEVXG
+              READ(NULREF,'(1X,I3,5(1X,E21.15))')ILEV,ZVOR1,ZDIV1,
+     &          ZTHE1,ZTHE2,ZKE1
+              IF( ILEV.NE.JLEV )THEN
+                WRITE(NULOUT,'(" SPNORM: PROBLEM IN READING REFERENCE ",
+     &            "LEVELS,ILEV=",I3," JLEV=",I3)')ILEV,JLEV
+                CALL ABOR1('SPNORM: LREFOUT LEVEL PROBLEM")')
+              ENDIF
+
+!  Vorticity
+
+              ZVDIF=ZVORNORM(JLEV)-ZVOR1
+              ZSVDIF=ZSVDIF+SQRT(ZVDIF*ZVDIF)
+              ZSVREF=ZSVREF+SQRT(ZVOR1*ZVOR1)
+              IF( ZSVDIF.GT.0. )THEN
+                ZERROR=MAX(ZERROR,ZSVDIF/(ZSVREF+ZEPS)*100.)
+              ENDIF
+
+!  Divergence
+
+              ZDDIF=ZDIVNORM(JLEV)-ZDIV1
+              ZSDDIF=ZSDDIF+SQRT(ZDDIF*ZDDIF)
+              ZSDREF=ZSDREF+SQRT(ZDIV1*ZDIV1)
+              IF( ZSDDIF.GT.0. )THEN
+                ZERROR=MAX(ZERROR,ZSDDIF/(ZSDREF+ZEPS)*100.)
+              ENDIF
+
+!  Temperature
+
+              ZTDIF=ZTHENORM(JLEV,I1)-ZTHE1
+              ZSTDIF=ZSTDIF+SQRT(ZTDIF*ZTDIF)
+              ZSTREF=ZSTREF+SQRT(ZTHE1*ZTHE1)
+              IF( ZSTDIF.GT.0. )THEN
+                ZERROR=MAX(ZERROR,ZSTDIF/(ZSTREF+ZEPS)*100.)
+              ENDIF
+
+!  Humidity
+
+              ZRDIF=ZTHENORM(JLEV,I2)-ZTHE2
+              ZSRDIF=ZSRDIF+SQRT(ZRDIF*ZRDIF)
+              ZSRREF=ZSRREF+SQRT(ZTHE2*ZTHE2)
+              IF( ZSRDIF.GT.0. )THEN
+                ZERROR=MAX(ZERROR,ZSRDIF/(ZSRREF+ZEPS)*100.)
+              ENDIF
+
+!  Kinetic Energy
+
+              ZKDIF=ZKENORM(JLEV)-ZKE1
+              ZSKDIF=ZSKDIF+SQRT(ZKDIF*ZKDIF)
+              ZSKREF=ZSKREF+SQRT(ZKE1*ZKE1)
+              IF( ZSKDIF.GT.0. )THEN
+                ZERROR=MAX(ZERROR,ZSKDIF/(ZSKREF+ZEPS)*100.)
+              ENDIF
+            ENDDO
+
+            CLOSE(NULREF)
+
+!  Display results of error calculation
+
+            WRITE(CNAME,'("res_",I3.3,"_",I4.4)')NSMAX,NSTOP
+            OPEN(NULREF,FILE=CNAME)
+            WRITE(NULREF,'(" ")')
+            WRITE(NULREF,'(" ")')
+            WRITE(NULREF,'(" ")')
+            WRITE(NULREF,'(15X,"Results of ERROR calculation")')
+            WRITE(NULREF,'(" ")')
+            WRITE(NULREF,'(" ")')
+            WRITE(NULREF,'(" ")')
+            WRITE(NULREF,'(" The error calculated from the results",
+     &        " shows")')
+            IF( ZERROR.GT.0.1E-1 )THEN
+              WRITE(NULREF,'(" that the calculations are NOT correct")')
+            ELSE
+              WRITE(NULREF,'(" that the calculations are correct")')
+            ENDIF
+            WRITE(NULREF,'(" ")')
+            WRITE(NULREF,'(" The maximum error is = ",F15.5," %")')
+     &        ZERROR
+            WRITE(NULREF,'(" ")')
+            CLOSE(NULREF)
+          ENDIF
+        ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       6.    Print spectrums at total wave number N.
 !              ---------------------------------------
 
         IF(LLPRTAL.AND.NPROC.EQ.1) THEN
@@ -457,7 +624,7 @@
 
 !     ------------------------------------------------------------------
 
-!*       5.    Print spectrums at zonal wave number M.
+!*       7.    Print spectrums at zonal wave number M.
 !              ---------------------------------------
 
         IF(LLPRTAL) THEN
@@ -505,7 +672,7 @@
 
 !     ------------------------------------------------------------------
 
-!*       6.1   Compute norms of derivatives in spectral space.
+!*       8.1   Compute norms of derivatives in spectral space.
 !              -----------------------------------------------
 
         IF(LLPRTAL) THEN
@@ -522,7 +689,7 @@
           ENDIF
         ENDIF
 
-!*       6.2   Print averages of derivatives
+!*       8.2   Print averages of derivatives
 !              -----------------------------
 
         IF(LLPRTAL) THEN

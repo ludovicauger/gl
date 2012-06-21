@@ -52,8 +52,11 @@
 !-----------------------------------------------------------------------
 
 
+      USE COMRUN   , ONLY : LMPP
       USE YOMNUMC  , ONLY : NOBYTES  ,NCMBYTES
-      USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NFILETYP
+      USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NFILETYP,
+     &                      lnewcmaio, lnewbufrio,
+     &                      lsyncread, nsynclim
 
 #include "implic.h"
       CHARACTER*(*)
@@ -149,7 +152,12 @@
 !                  3. -2 = FILE HANDLING ERROR
 !                  4. -3 = ARRAY TOO SMALL
 
+          if (lmpp.and.lsyncread.and.
+     &        IBUFLIN > nsynclim) call mpe_lock  (0, iretlock)
           CALL PBBUFR(KUNIT,KBUFER,IBUFLIN,KBUFLOUT,IRET)
+          if (lmpp.and.lsyncread.and.
+     &        IBUFLIN > nsynclim) call mpe_unlock(0, iretlock)
+
           IF(IRET.LT.-1)                        THEN
             WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREADI'')')  
             WRITE(NOUT,'('' COULD NOT READ BUFR FILE'')')
@@ -191,9 +199,6 @@
 !*          4.2   READ IN USING PB...
 
         ELSE
-!           IBUFLIN  = IBUFLIN * NOBYTES
-          IBUFLIN  = IBUFLIN * NCMBYTES
-          IRET    = 0  
 
 !*          4.2.1 UNIT STATUS CODES ARE CONVERTED TO
 !                 LOOK LIKE BUFFER IN ONES
@@ -202,7 +207,21 @@
 !                  2. -1 = EOF
 !                  3. -2 = FILE HANDLING ERROR
 
-          CALL PBREAD(KUNIT,KBUFER,IBUFLIN,IRET)
+          IRET    = 0  
+
+          if (lmpp.and.lsyncread .and.
+     &        IBUFLIN > nsynclim) call mpe_lock  (0, iretlock)
+          if (lnewcmaio) then
+             IBUFLIN  = IBUFLIN
+             CALL cma_readi(KUNIT,KBUFER,IBUFLIN,IRET)
+          else
+!            IBUFLIN  = IBUFLIN * NOBYTES
+             IBUFLIN  = IBUFLIN * NCMBYTES
+             CALL PBREAD(KUNIT,KBUFER,IBUFLIN,IRET)
+          endif
+          if (lmpp.and.lsyncread .and.
+     &        IBUFLIN > nsynclim) call mpe_unlock(0, iretlock)
+
           IF(IRET.LT.-1)                      THEN
             WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREADI'')')  
             WRITE(NOUT,'('' COULD NOT READ CMA FILE'')')
@@ -216,7 +235,11 @@
             KUNITS  = -1
           ENDIF
 !           KBUFLOUT = IRET / NOBYTES
-          KBUFLOUT = IRET / NCMBYTES
+          if (lnewcmaio) then
+             KBUFLOUT = IRET
+          else
+             KBUFLOUT = IRET / NOBYTES
+          endif
         ENDIF
 
 !*          4.3   IEEE STRUCTURE RECONVERSION

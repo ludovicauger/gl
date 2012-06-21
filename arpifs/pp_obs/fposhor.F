@@ -20,16 +20,15 @@
       USE YOMRFPB  , ONLY : NLENRFPBL,RFPBUF   ,NSTARFPB
       USE YOMRFPDS , ONLY : NRFPOS   ,MFPGMO   ,MFPGNXO  ,MFPGNYO  ,
      &            MFPLSMO  ,MFPFISO  ,MFPCSTO  ,MFPCSWO  ,MFPSDO   ,
-     &            MFPDSTO  ,MFPDSWO  ,MFPFISI  ,MFPALBO  ,MFPEMIO  ,
+     &            MFPDSTO  ,MFPDSWO  ,MFPALBO  ,MFPEMIO  ,
      &            MFPIVEGO ,MFPRSMINO,MFPARGO  ,MFPSABO  ,MFPD2O   ,
      &            MFPDEVO  ,MFPVEGO  ,MFPGZ0O  ,MFPANIO  ,MFPDIRO  ,
      &            MFPLAIO  ,MFPZ0HO  ,MFPBSRO  ,MFPBAALO
       USE YOMDFPB  , ONLY : NLENDFPBL,GDFPBUF  ,NSTADFPB
       USE YOMPFPB  , ONLY : NLENPFPBL,GPFPBUF  ,NSTAPFPB
-      USE YOMFPC   , ONLY : NFPCLI   ,NKORR2
-      USE PTRFP4   , ONLY : NITMFPP
+      USE YOMFPC   , ONLY : NFPCLI   ,NKORR2   ,RFPMXZ
       USE PTRFPB2  , ONLY : NFPVT0   ,MATS0    ,MAHS0    ,MATSI    ,
-     &            MASDO    ,MADOU    ,MADOV    ,MAACT
+     &            MASDO    ,MADOU    ,MADOV    ,MAACT    ,MAFIS
       USE YOMCST   , ONLY : RPI      ,RG
       USE YOMSTA   , ONLY : RDTDZ1
       USE YOMCT0   , ONLY : LRPOLE   ,LMESSP   ,LALLOPR
@@ -111,6 +110,8 @@
 !                                   the map factor)
 !        Modified : 97-07-23 by Cristina Madeira (ISBA Fields in FULL-POS)
 !        Modified : 97-10-06 by Adam Dziedzic (ISBA schema Douville Fields)
+!        Modified : 98-04-10 R. El Khatib (remove NITMFPP)
+!        Modified : 98-03-18 R. El Khatib (interpolated orography)
 !     ------------------------------------------------------------------
 #endif
 
@@ -205,7 +206,7 @@
         ISTAWFPB=NSTAWFPB(KPCT)+NFPROMAL*NWFPOS*(JBSR-1)-1
      &                         +NWFPOS*(KSTGLO-1)
         CALL SC2RDG(NFPROMAL,IFPCT,NWFPOS,NIOFPW,NDGSAL,WFPBUF,
-     &              NLENWFPBL,ISTAWFPB,LIOFPW,IST,IEND,NPCKFFPW,
+     &              NLENWFPBL,ISTAWFPB,1,LIOFPW,IST,IEND,NPCKFFPW,
      &              NEXPBFPW,ZWFP)
 
         DO JFP=IST,IEND
@@ -222,7 +223,7 @@
         ISTARFPB=NSTARFPB(KPCT)+NFPROMAL*NRFPOS*(JBSR-1)-1
      &                         +NRFPOS*(KSTGLO-1)
         CALL SC2RDG(NFPROMAL,IFPCT,NRFPOS,NIOFPR,NDGSAL,RFPBUF,
-     &              NLENRFPBL,ISTARFPB,LIOFPR,IST,IEND,NPCKFFPR,
+     &              NLENRFPBL,ISTARFPB,1,LIOFPR,IST,IEND,NPCKFFPR,
      &              NEXPBFPR,ZRFP)
 
         DO JFP=IST,IEND
@@ -250,7 +251,7 @@
           CALL FPSURF(NKORR2,
      &     KAFPB,IST,IEND,ZWFP(1,MWSTD),ZWFP(1,MWLSM),IL2,
      &     NFPROMAL,KFPB2,PBUF2,NFPCLI,
-     &     ZRFP(1,MFPFISI),ZRFP(1,MFPFISO),ZRFP(1,MFPLSMO),
+     &     ZRFP(1,MFPFISO),ZRFP(1,MFPLSMO),
      &     ZDTSGDZ,ZRFP(1,MFPCSTO),ZAUX)
 
           IF (MFPGNYO.GT.0.AND.MFPGNXO.GT.0) THEN 
@@ -267,6 +268,27 @@
             ENDIF
           ENDIF
 
+        ENDIF
+
+        IF (MAFIS.GT.0.AND.MFPFISO.GT.0.AND.CDCONF.NE.'A') THEN
+!         Test interpolated orography vs output orography : 
+          ZDIFMAX=0.
+          DO JFP=IST,IEND
+            ZDIFMAX=MAX(ZDIFMAX,ABS(ZRFP(JFP,MFPFISO)-ZAUX(JFP,MAFIS)))
+          ENDDO
+          IF (ZDIFMAX.GT.RFPMXZ) THEN
+            WRITE (NULOUT,FMT='(
+     &       '' MAX. DIFFERENCE ENCOUNTERED '',
+     &       ''BETWEEN TARGET AND INTERPOLATED OROGRAPHIES :  '',
+     &       F9.2, '' J/kg '')') ZDIFMAX
+            WRITE (NULOUT,FMT='('' ALLOWED DIFFERENCE : '',
+     &       F9.2,'' J/kg '')') RFPMXZ
+            WRITE (NULOUT,FMT='(
+     &       '' TOO MUCH DIFFERENCE >> RERUN CONFIGURATION 923 '',
+     &       ''OR INCREASE RFPMXZ IN NAMELIST NAMFPC '')')
+            CALL ABOR1 
+     &       (' FPOSHOR: TARGET AND INTERPOLATED OROGRAPHIES MISMATCH ')
+         ENDIF
         ENDIF
 
 !        2.3.2 INTERPOLATIONS FOR FIELDS OF FPBUF1.
@@ -293,10 +315,10 @@
           CALL FPINTPHY(NKORR2,
      &     KPHY,KAFPB,IST,IEND,ZPFP,ZWFP(1,MWSTD),
      &     ZWFP(1,MWLSM),PBUF1,IL1,
-     &     NITMFPP,NFPPHYB,NFPROMAL,KFLDFPB,KFPB1,
+     &     NFPPHYB,NFPROMAL,KFLDFPB,KFPB1,
      &     ZAUX(1,MATS0),ZAUX(1,MAHS0),ZAUX(1,MADOU),
-     &     ZAUX(1,MADOV),ZAUX(1,MASDO), 
-     &     ZRFP(1,MFPFISI),ZRFP(1,MFPFISO),ZDTSGDZ,
+     &     ZAUX(1,MADOV),ZAUX(1,MASDO),ZAUX(1,MAFIS),
+     &     ZRFP(1,MFPFISO),ZDTSGDZ,
      &     ZRFP(1,MFPLSMO),ZRFP(1,MFPCSTO),ZRFP(1,MFPCSWO),
      &     ZRFP(1,MFPSDO), ZRFP(1,MFPDSTO),ZRFP(1,MFPDSWO),
      &     ZRFP(1,MFPALBO),ZRFP(1,MFPEMIO),ZRFP(1,MFPDEVO),
@@ -320,11 +342,11 @@
         IF (CDCONF.EQ.'Z'.OR.CDCONF.EQ.'E') THEN
           IF (NFPCLI.EQ.0) THEN
             CALL FPVERT(CDCONF,IST,IEND,KPCT,IFPCT,JBSR,KSTGLO,
-     &       ZAUX(1,MATSI),ZAUX(1,MATSI),ZRFP(1,MFPFISI),
-     &       ZRFP(1,MFPFISI),ZDFP)
+     &       ZAUX(1,MATSI),ZAUX(1,MATSI),ZAUX(1,MAFIS),
+     &       ZAUX(1,MAFIS),ZDFP)
           ELSE
             CALL FPVERT(CDCONF,IST,IEND,KPCT,IFPCT,JBSR,KSTGLO,
-     &       ZAUX(1,MATS0),ZAUX(1,MATSI),ZRFP(1,MFPFISI),
+     &       ZAUX(1,MATS0),ZAUX(1,MATSI),ZAUX(1,MAFIS),
      &       ZRFP(1,MFPFISO),ZDFP)
           ENDIF
         ENDIF
@@ -335,14 +357,14 @@
           ISTADFPB=NSTADFPB(KPCT)+NFPROMAL*NFPDYNB*(JBSR-1)-1
      &     +NFPDYNB*(KSTGLO-1)
           CALL SC2WRG(NFPROMAL,IFPCT,NFPDYNB,NIOFPD,NDGSAL,
-     &     GDFPBUF,NLENDFPBL,ISTADFPB,LIOFPD,IST,IEND,
+     &     GDFPBUF,NLENDFPBL,ISTADFPB,1,LIOFPD,IST,IEND,
      &     NPCKFFPD,NEXPBFPD,ZDFP)
         ENDIF
         IF (KPHY.GT.0) THEN
           ISTAPFPB=NSTAPFPB(KPCT)+NFPROMAL*NFPPHYB*(JBSR-1)-1
      &     +NFPPHYB*(KSTGLO-1)
           CALL SC2WRG(NFPROMAL,IFPCT,NFPPHYB,NIOFPP,NDGSAL,
-     &     GPFPBUF,NLENPFPBL,ISTAPFPB,LIOFPP,IST,IEND,
+     &     GPFPBUF,NLENPFPBL,ISTAPFPB,1,LIOFPP,IST,IEND,
      &     NPCKFFPP,NEXPBFPP,ZPFP)
         ENDIF
 

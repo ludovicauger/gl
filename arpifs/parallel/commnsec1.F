@@ -9,7 +9,7 @@
 
 !**   Interface.
 !     ----------
-!        *CALL* *COMMNSEC1(KSEC1) 
+!        *CALL* *COMMNSEC1(KSEC1,KDIM) 
 
 !        Explicit arguments : KSEC1  - data
 !        -------------------- KDIM   - dimension
@@ -40,6 +40,7 @@
 
       USE YOMCT0   , ONLY : NPROC
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSENDG
+      USE YOMTAG   , ONLY : MTAGLCZ
       USE YOMMPI   , ONLY : MINTET
 
       IMPLICIT LOGICAL (L)
@@ -47,7 +48,6 @@
       INTEGER KSEC1(KDIM)
 
       IOMASTER=1
-      MTAGLCZ=12345
       ITAG1=MTAGLCZ
 
       IF (MYPROC.EQ.IOMASTER) THEN

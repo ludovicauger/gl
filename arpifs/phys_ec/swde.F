@@ -1,8 +1,9 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
-      SUBROUTINE SWDE (KIDIA,KFDIA,KLON,PGG,PREF,PRMUZ,PTO1,PW
-     &                ,      PRE1,PRE2,PTR1,PTR2         )
+!OPTIONS XOPT(HSFUN)
+      SUBROUTINE SWDE 
+     &  ( KIDIA, KFDIA, KLON
+     &  , PGG  , PREF , PRMUZ, PTO1, PW
+     &  , PRE1 , PRE2 , PTR1 , PTR2 
+     &  )
 
 !**** *SWDE* - DELTA-EDDINGTON IN A CLOUDY LAYER
 
@@ -13,25 +14,25 @@
 
 !**   INTERFACE.
 !     ----------
-!          *SWDE* IS CALLED BY *SWR*, *SW2S*
+!          *SWDE* IS CALLED BY *SWR*, *SWNI*
 
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
-! PGG    : (NDLON)             ; ASSYMETRY FACTOR
-! PREF   : (NDLON)             ; REFLECTIVITY OF THE UNDERLYING LAYER
-! PRMUZ  : (NDLON)             ; COSINE OF SOLAR ZENITH ANGLE
-! PTO1   : (NDLON)             ; OPTICAL THICKNESS
-! PW     : (NDLON)             ; SINGLE SCATTERING ALBEDO
+! PGG    : (KLON)             ; ASSYMETRY FACTOR
+! PREF   : (KLON)             ; REFLECTIVITY OF THE UNDERLYING LAYER
+! PRMUZ  : (KLON)             ; COSINE OF SOLAR ZENITH ANGLE
+! PTO1   : (KLON)             ; OPTICAL THICKNESS
+! PW     : (KLON)             ; SINGLE SCATTERING ALBEDO
 !     ==== OUTPUTS ===
-! PRE1   : (NDLON)             ; LAYER REFLECTIVITY ASSUMING NO
-!                              ; REFLECTION FROM UNDERLYING LAYER
-! PTR1   : (NDLON)             ; LAYER TRANSMISSIVITY ASSUMING NO
-!                              ; REFLECTION FROM UNDERLYING LAYER
-! PRE2   : (NDLON)             ; LAYER REFLECTIVITY ASSUMING
-!                              ; REFLECTION FROM UNDERLYING LAYER
-! PTR2   : (NDLON)             ; LAYER TRANSMISSIVITY ASSUMING
-!                              ; REFLECTION FROM UNDERLYING LAYER
+! PRE1   : (KLON)             ; LAYER REFLECTIVITY ASSUMING NO
+!                             ; REFLECTION FROM UNDERLYING LAYER
+! PTR1   : (KLON)             ; LAYER TRANSMISSIVITY ASSUMING NO
+!                             ; REFLECTION FROM UNDERLYING LAYER
+! PRE2   : (KLON)             ; LAYER REFLECTIVITY ASSUMING
+!                             ; REFLECTION FROM UNDERLYING LAYER
+! PTR2   : (KLON)             ; LAYER TRANSMISSIVITY ASSUMING
+!                             ; REFLECTION FROM UNDERLYING LAYER
 
 !        IMPLICIT ARGUMENTS :   NONE
 !        --------------------
@@ -60,6 +61,9 @@
 !     --------------
 !        ORIGINAL : 88-12-15
 !                   96-05-30 Michel Deque (security in EXP()) 
+
+!     ------------------------------------------------------------------
+
 
 !     ------------------------------------------------------------------
 
@@ -142,5 +146,3 @@
       ENDDO
       RETURN
       END SUBROUTINE SWDE
-
-

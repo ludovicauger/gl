@@ -1,6 +1,7 @@
       MODULE PTRGP9
 
       IMPLICIT NONE
+      SAVE
 
 
 !*    Grid point array at time t-dt in the physics

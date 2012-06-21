@@ -1,14 +1,16 @@
       MODULE YOMTVRAD
 
       IMPLICIT NONE
+      SAVE
 
 !*
 
 !     /YOMTVRAD/  J. PAILLEUX 90/11/30
 
+! Rose Munro (Dec 1997) Add pointers for multiple satellite series, 
+!                       id's and subtypes 
 
 !     TABLES DEFINING ALL THE LOGISTICS FOR TOVS RADIANCE COMPUTATION.
-
 
 !   COMMENTS:
 !   --------
@@ -29,6 +31,7 @@
 !     TMAXRT  : Validity bounds of RT-regression, MAX(T)
 !     TMINRT  : Validity bounds of RT-regression, min(T)
 !     QMINRT  : Validity bounds of RT-regression, min(log q*1000.)
+!     O3CLRT  : OZONE climatology.
 
 !  VARIABLES AND PARAMETERS USED AS DIMENSIONS IN THESE ARRAYS ARE
 !  RESPECTIVELY DEFINED IN COMDECKS "YOMDIMO" AND "PARDIMO".
@@ -63,6 +66,7 @@
       REAL,ALLOCATABLE:: TMINRT(:) 
       REAL,ALLOCATABLE:: TMAXRT(:) 
       REAL,ALLOCATABLE:: QMINRT(:) 
+      REAL,ALLOCATABLE:: O3CLRT(:) 
 
       INTEGER, PARAMETER :: JPSATID=6 
       INTEGER NIDSAT(JPSATID) 
@@ -74,16 +78,24 @@
       INTEGER NJPPF 
       REAL OERRPWCREL 
       REAL ORERPWC 
-      REAL EMIS 
-      REAL RCLAMT 
-      REAL RCLPRES 
-      REAL OZON 
-
 
       INTEGER, PARAMETER :: JPFLAY=14 
       INTEGER, PARAMETER :: JPSLAY=7 
       INTEGER, PARAMETER :: JPSRET=3 
       INTEGER, PARAMETER :: JPSATL=30 
+
+! Add pointer arrays which define which satellite series, id's and 
+! subtypes are in the CMA. Also variables for passing dimension 
+! information into SUADVAR. An id_list array is also included
+! which contains corresponding pointers for rttov/area numbers.
+
+      INTEGER  :: MSATDIM, MSUBDIM, MIDDIM
+      INTEGER  :: MNSERIES
+      INTEGER, ALLOCATABLE :: MKSERIES(:)
+      INTEGER, ALLOCATABLE :: MNSATID(:),   MNSUBTYPE(:)
+      INTEGER, ALLOCATABLE :: MKSATID(:,:), MKSUBTYPE(:,:)
+      INTEGER, ALLOCATABLE :: MBSATID(:,:), MBSUBTYPE(:,:)
+      INTEGER, ALLOCATABLE :: MID_LIST(:,:)  
 
 !     ------------------------------------------------------------------
 

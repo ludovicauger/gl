@@ -1,0 +1,281 @@
+#include "cmaio.h"
+
+IOcma cmaio[MAXCMAIO] = { 0 };
+
+
+static void 
+init_cmaio(IOcma *pcmaio)
+{
+  IOstuff_init(&pcmaio->io);
+
+  pcmaio->zinfolen  = 0;
+  pcmaio->zinfo     = NULL;
+  pcmaio->numddrs   = 0;
+  pcmaio->lenddrs   = 0;
+  pcmaio->numobs    = 0;
+  pcmaio->maxreplen = 0;
+  pcmaio->cmalen    = 0;
+  pcmaio->ddrs      = NULL;
+
+  pcmaio->ddr_read_counter = 0;
+  
+  pcmaio->chunk     = 0;
+}
+
+
+FORTRAN_CALL void 
+cma_open_(integer4       *unit, 
+	  const char     *filename,
+	  const char     *mode,
+	  integer4       *retcode,
+	  /* Hidden arguments to Fortran-program */
+	  int             len_filename,
+	  int             len_mode)
+{
+  int rc = 0;
+  Boolean found = false;
+  int i, index = -1;
+
+  *unit = -1;
+
+  for (i=0; i<MAXCMAIO; i++) {
+    IOcma *pcmaio = &cmaio[i];
+    if (pcmaio->io.is_inuse == false) {
+      found = true;
+      index = i;
+      break;
+    }
+  }
+
+  if (iostuff_debug) fprintf(stderr,"cma_open");
+
+  if (found) {
+    IOcma *pcmaio = &cmaio[index];
+    char *tmp_filename;
+    char Mode;
+    int j, numbins, iorc;
+
+    init_cmaio(pcmaio);
+
+    if (!mode) {
+      /* Error : Invalid open mode */
+      rc = -3;
+      goto finish;
+    }
+
+    Mode = isupper(*mode) ? tolower(*mode) : *mode;
+
+    if (Mode != 'r' && Mode != 'w') {
+      /* Error : Invalid open mode */
+      rc = -3;
+      goto finish;
+    }
+    
+    pcmaio->io.read_only = (Mode == 'r') ? true : false;
+    
+    ALLOC(tmp_filename, len_filename+1);
+    strncpy(tmp_filename, filename, len_filename);
+    tmp_filename[len_filename] = '\0';
+    pcmaio->io.logical_name = IOstrdup(tmp_filename);
+    FREE(tmp_filename);
+
+    if (iostuff_debug) fprintf(stderr,"('%s') :",pcmaio->io.logical_name);
+    
+    iorc = IOgetattr(&pcmaio->io);
+
+    numbins = pcmaio->io.numbins;
+
+    if (iostuff_debug) fprintf(stderr," numbins=%d\n",numbins);
+
+    for (j=0; j<numbins; j++) {
+      IObin *pbin = &pcmaio->io.bin[j];
+      FILE *fp = NULL;
+      
+      if (j == 0) {
+	if (pbin->pipecmd) {
+	  pcmaio->io.scheme = external;
+	}
+	else {
+	  /* The following is quite useless test for READ-ONLY files,
+	     since an automatic sensing will take place later on */
+	  pcmaio->io.scheme = (pcmaio->io.packmethod == 0) ? none : internal;
+	}
+      }
+      
+      if (pcmaio->io.scheme == none || pcmaio->io.scheme == internal) {
+	/* Regular file opening; valid for both none or internal compression */
+	
+	time(&pbin->stat.open_time);	
+	if (iostuff_stat) IOtimes(NULL);
+#ifdef FUJITSU
+	if (!pcmaio->io.read_only && !pcmaio->io.on_mrfs && pbin->prealloc > 0) {
+	  fp = IOprealloc(pbin->true_name,
+			  pbin->prealloc,
+			  pbin->extent,
+			  NULL,
+			  &pbin->fileno);
+	}
+	else {
+	  fp = fopen(pbin->true_name, pcmaio->io.read_only ? "r" : "w");
+	}
+#else
+	fp = fopen(pbin->true_name, pcmaio->io.read_only ? "r" : "w");
+#endif
+	if (!fp) perror(pbin->true_name);
+	if (iostuff_stat) IOtimes(&pbin->stat.t);
+      }
+      else if (pcmaio->io.scheme == external) {
+	/* Data to be accessed via pipe */
+	char cmd[MAXLINE];
+	char *pipecmd = IOknowncmd(pbin->pipecmd, pcmaio->io.read_only);
+	
+	sprintf(cmd, pipecmd, pbin->true_name);
+	
+	if (pipecmd) FREE(pipecmd);
+	
+	time(&pbin->stat.open_time);	
+	if (iostuff_stat) IOtimes(NULL);      
+	fp = popen(cmd, pcmaio->io.read_only ? "r" : "w");
+	if (!fp) perror(pbin->true_name);
+	if (iostuff_stat) IOtimes(&pbin->stat.t);
+	
+	if (fp) pbin->cmd = STRDUP(cmd);
+      }
+
+      if (fp) {
+	if (iostuff_stat) {
+	  pbin->stat.num_trans++;
+	}
+	
+	pbin->fp = fp;
+	pbin->fileno = fileno(fp);
+	
+	/* Set I/O-buffering, if applicable */
+
+	(void) IOsetbuf(fp, pbin->true_name, pcmaio->io.read_only,
+			pcmaio->io.read_only ? &pbin->readbuf : &pbin->writebuf,
+			pcmaio->io.read_only ? &pbin->filesize : NULL,
+			pcmaio->io.read_only ? &pbin->blksize : NULL);
+
+	if (pcmaio->io.scheme == none || pcmaio->io.scheme == internal) {
+
+	  if (pcmaio->io.read_only && j == 0 && pbin->filesize > 0) {
+	    Boolean is_mr2d = false;
+	    long offset = 0;
+	    unsigned int first_word = 0;
+	    int num;
+	    
+	    if (iostuff_stat) IOtimes(NULL);
+	    fread(&first_word, sizeof(unsigned int), 1, fp);
+	    if (iostuff_stat) IOtimes(&pbin->stat.t);
+
+	    num = 1;
+	    pbin->stat.bytes += num * sizeof(unsigned int);
+	    pbin->stat.num_trans++;
+
+	    /* Check for concatenated file */
+
+	    is_mr2d = (first_word == MR2D) ? true : false;
+	    pcmaio->io.is_mrfs2disk = is_mr2d;
+
+	    if (is_mr2d) {
+	      unsigned int nchunks = 0;
+
+	      if (iostuff_stat) IOtimes(NULL);
+	      fread(&nchunks, sizeof(unsigned int), 1, fp);
+	      if (iostuff_stat) IOtimes(&pbin->stat.t);
+
+	      pcmaio->io.concat = nchunks; /* In a normal case remains constant across the bins */
+
+	      pbin->mr2d_infolen = 1 + 2 * nchunks;
+	      ALLOC(pbin->mr2d_info, pbin->mr2d_infolen);
+
+	      pbin->mr2d_info[0] = nchunks;
+
+	      if (iostuff_stat) IOtimes(NULL);
+	      fread(&pbin->mr2d_info[1], sizeof(unsigned int), pbin->mr2d_infolen - 1, fp);
+	      if (iostuff_stat) IOtimes(&pbin->stat.t);
+	      
+	      num = 1 + 2 * nchunks;
+
+	      pbin->stat.bytes += num * sizeof(unsigned int);
+	      pbin->stat.num_trans += 2;
+
+	      offset = sizeof(unsigned int) * (1 + num);
+
+	      if (iostuff_stat) IOtimes(NULL);
+	      fread(&first_word, sizeof(unsigned int), 1, fp);
+	      if (iostuff_stat) IOtimes(&pbin->stat.t);
+
+	      num = 1;
+	      pbin->stat.bytes += num * sizeof(unsigned int);
+	      pbin->stat.num_trans++;
+	    }
+
+	    /* Check for internal compression */
+	    pcmaio->io.scheme = (first_word == PCMA) ? internal : none;
+
+	    fseek(fp, offset, SEEK_SET);
+
+	    pbin->filepos = offset;
+	    pbin->begin_filepos = offset;
+	  }
+	}
+
+	if (j == 0 && pcmaio->io.scheme == internal) {
+	  if (pcmaio->io.read_only) {
+	    /* Due to an automatic sensing the R/O files do not need this */
+	    pcmaio->io.packmethod = -1; 
+	  }
+	  /* ... and for W/O-files the pcmaio->io.packmethod was
+	     already gathered upon IOgetattr() -phase */
+
+	  pcma_blocksize = MAX(pcma_blocksize, pcmaio->io.blocksize);
+	  pcmaio->io.blocksize = pcma_blocksize;
+	}
+
+	if (iostuff_debug) {
+	  static char 
+	    *packname[3] = { "none", "internal", "external" };
+
+	  fprintf(stderr," bin=%d : (packing=%s; method#%d,blk=%d) %s='%s' ; %s",
+		  j,
+		  packname[pcmaio->io.scheme],
+		  (pcmaio->io.scheme == none)     ? 0 : pcmaio->io.packmethod,
+		  (pcmaio->io.scheme == none)     ? 0 : pcmaio->io.blocksize,
+		  (pcmaio->io.scheme == external) ? "pipe" : "file",
+		  (pcmaio->io.scheme == external) ? pbin->cmd : pbin->true_name,
+		  pcmaio->io.read_only ? "READ-ONLY" : "WRITE-ONLY");
+	}
+	
+      }
+      else {
+	/* Error : Couldn't open the file */
+	rc = -1;
+	goto finish;
+      }
+
+      if (iostuff_debug) fprintf(stderr,"\n");
+    } /* for (j=0; j<numbins; j++) */
+    
+    /* Everything ok */
+	
+    pcmaio->io.is_inuse = true;
+    pcmaio->io.is_detached = false;
+    
+    *unit = index;
+    
+    rc = pcmaio->io.numbins;
+  }
+  else {
+    /* Error : Invalid internal file unit */
+    rc = -2;
+  }
+
+ finish:
+
+  if (iostuff_debug) fprintf(stderr," : rc=%d\n",rc);
+
+  /* Upon successful completion now returns no. of bins allocated */
+  *retcode = rc;
+}

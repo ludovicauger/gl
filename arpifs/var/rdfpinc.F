@@ -1,11 +1,11 @@
       SUBROUTINE RDFPINC
 
 !**** *RDFPINC*  - reads in the TL trajectory of the model
-!                from ARPEGE/GRIB files.
+!                  from ARPEGE/GRIB files.
 
 !     Purpose.
 !     --------
-!     Read in the trajectory
+!        Read in the trajectory
 
 !**   Interface.
 !     ----------
@@ -13,7 +13,6 @@
 
 !        Explicit arguments :     none
 !        --------------------
-
 
 !        Implicit arguments :      The state variables of the model
 !        --------------------
@@ -34,7 +33,8 @@
 !        SPECRTDM   - CONVERT TV to T, or T to TV (Distributed Memory).
 !        SUGPQLIMSM - Limit Q to between 0. and QSat
 !        SUGPQLIMDM - Limit Q to between 0. and QSat (Dist Memory)
-!        SUSPQLIM   - Limit Q to between 0. and QSat (.NOT.LGPQ)
+!        SUSPQLIMSM - Limit Q to between 0. and QSat (.NOT.LGPQ)
+!        SUSPQLIMDM - Limit Q to between 0. and QSat (.NOT.LGPQ) (Dist Memory)
 
 !     Reference.
 !     ----------
@@ -51,22 +51,24 @@
 !     Lars Isaksen   : 96-05-05  Adapted for Message Passing
 !     Erik Andersson : 96-07-08  Fujitsu vectorisation
 !     Adrian Simmons : 96-11-25  No humidity increment if dry background
-!     Jean-Noel Thepaut : 97-03-12  No humidity increment above 375 hPa
+!     J.-N. Thepaut  : 97-03-12  No humidity increment above 375 hPa
+!     F. Taillefer   : 98-03-28  Message Passing for MF
+!     F.Bouttier/M.Hortal 98-01-23 Shrink LADJORO constructs to ease maintenance
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
+      USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMCT0   , ONLY : LCRAYPVP ,LIOGPUA  ,LIOGAUX  ,LSPRT    ,
      &            LADJORO  ,LMESSP   ,LALLOPR
       USE YOMCT0B  , ONLY : LECMWF
-      USE YOMDIM   , ONLY : NDGL     ,NFLEV    ,NFLEVL   ,NFLEVG   ,
-     &            NFGPUA   ,NFLSUR   ,NSPEC2   ,NS3D     ,NS2D     ,
-     &            LGPQ     ,LCLDPIN
+      USE YOMDIM   , ONLY : NDGL     ,NFLEVL   ,NFLEVG   ,NFGPUA   ,
+     &            NFLSUR   ,NSPEC2   ,NS3D     ,NS2D     ,LGPQ     ,
+     &            LCLDPIN
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPT      ,SPQ      ,SPSP
       USE YOMNMIA  , ONLY : NITNMI
       USE YOMPHY   , ONLY : LREASUR
       USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU  ,NIOGAUX
       USE YOMGPUAB , ONLY : NLENGUB  ,GPUABUF  ,NSTAGUB
-      USE YOMAUXB  , ONLY : GAUXBUF
+      USE YOMAUXB  , ONLY : GAUXBUF  ,NLENAUXB
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH      ,
      &            NBDYSZ
 
@@ -84,28 +86,24 @@
       END INTERFACE
 
 !     ------------------------------------------------------------------
-
 !*    0.    ALLOCATE TEMPORARY MEMORY FOR SPECTRAL ARRAYS (not CRAY)
 !           --------------------------------------------------------
 
       LLINMEM=LMESSP .OR. .NOT.LCRAYPVP
       LLCOR=.NOT.LGPQ .AND..NOT.LECMWF
+      IF (.NOT.LECMWF) LLSPRT=.FALSE.
       IF (LLINMEM) THEN
-        IF(LADJORO) THEN
-          ALLOCATE(ZZPA3(NFLSUR,NSPEC2,NS3D,2))
-          ALLOCATE(ZZPA2(NSPEC2,NS2D,2))
-        ELSE
-          ALLOCATE(ZZPA3(NFLSUR,NSPEC2,NS3D,1))
-          ALLOCATE(ZZPA2(NSPEC2,NS2D,1))
-        ENDIF
+        ALLOCATE(ZZPA3(NFLSUR,NSPEC2,NS3D,2))
+        ALLOCATE(ZZPA2(NSPEC2,NS2D,2))
         IF (LALLOPR) THEN
           WRITE(NULOUT,9990) 'ZZPA3    ',SIZE(ZZPA3),SHAPE(ZZPA3)
           WRITE(NULOUT,9990) 'ZZPA2    ',SIZE(ZZPA2),SHAPE(ZZPA2)
         ENDIF
       ENDIF
 
+!     ------------------------------------------------------------------
 !*    1.    OLD SPECTRAL ARRAY (BG-HR)
-!           ---------------------------
+!           --------------------------
 
       WRITE(NULOUT,*) ' RDFPINC: NORMS OF HIGH-RES BG'
       CALL SPNORM(0)
@@ -116,15 +114,22 @@
         ZZPA3(:,:,:,1)=SPA3(:,:,:)
         ZZPA2(:,:,1)=SPA2(:,:)
       ELSE
-        IF(LADJORO) THEN
-          CALL WRSPBUF(SPA3,SPA2,1)
-        ENDIF
+        CALL WRSPBUF(SPA3,SPA2,1)
       ENDIF
 
 !*    1.4   IF LGPQ, SAVE GRID-POINT Q (BG-HR)
 !*          ELSE,    SAVE SPECTRAL Q
 
       IF(LGPQ) THEN
+        IF (NLENAUXB.GT.0.AND..NOT.ALLOCATED(GAUXBUF)) THEN
+          ALLOCATE(GAUXBUF(NLENAUXB))
+          IF (LALLOPR) WRITE(NULOUT,9990) 'GAUXBUF  ',
+     &     SIZE(GAUXBUF),SHAPE(GAUXBUF)
+          IF(NLENAUXB.NE.NLENGUB) THEN
+            WRITE(NULERR,*)'NLENAUXB.NE.NLENGUB ',NLENAUXB,NLENGUB
+            CALL ABOR1('RDFPINC')
+          ENDIF
+        ENDIF 
         CALL CPGRIDF(NIOGAUX,NIOGPUA,NFGPUA,GPUABUF,GAUXBUF,
      &               NLENGUB,NSTAGUB,LIOGPUA,LIOGAUX,NPCKFGU,NEXPBGU)
       ELSEIF(LLCOR) THEN
@@ -139,7 +144,7 @@
 
 !*    COMPUTE THE CRITICAL LEVEL TO APPLY Q CORRECTION
 
-        DO JLEV=0,NFLEV
+        DO JLEV=0,NFLEVG
           IF((VAH(JLEV)+VBH(JLEV)*ZPREF).LE.ZPTEST) THEN
             ILEVI=ILEVI+1
           ENDIF
@@ -152,9 +157,8 @@
       ENDIF
 
 !     ------------------------------------------------------------------
-
 !*    2.    nmi(BG-HR), followed by Tv-to-T of BG-HR
-!           ------------------------------------------
+!           ----------------------------------------
 
 !*    2.1   INITIALISE AND SAVE nmi(BG-HR)
 
@@ -164,47 +168,47 @@
         CALL CMAC
         NITNMI=ITNMI
         WRITE(NULOUT,*) ' RDFPINC: NORMS OF NMI(HIGH-RES BG)'
-        CALL SPNORM(0)
+      ELSE  
+        WRITE(NULOUT,*) ' RDFPINC: NORMS OF (HIGH-RES BG)'
+      ENDIF  
+      CALL SPNORM(0)
 
-        IF (LLINMEM) THEN
-          ZZPA3(:,:,:,2)=SPA3(:,:,:)
-          ZZPA2(:,:,2)=SPA2(:,:)
-        ELSE
-          CALL WRSPBUF(SPA3,SPA2,2)
-        ENDIF
+      IF (LLINMEM) THEN
+        ZZPA3(:,:,:,2)=SPA3(:,:,:)
+        ZZPA2(:,:,2)=SPA2(:,:)
+      ELSE
+        CALL WRSPBUF(SPA3,SPA2,2)
+      ENDIF
 
 !*    2.2   Read BG-HR
 
-        IF (LLINMEM) THEN
-          SPA3(:,:,:)=ZZPA3(:,:,:,1)
-          SPA2(:,:)=ZZPA2(:,:,1)
-        ELSE
-          CALL RDSPBUF(SPA3,SPA2,1)
-        ENDIF
+      IF (LLINMEM) THEN
+        SPA3(:,:,:)=ZZPA3(:,:,:,1)
+        SPA2(:,:)=ZZPA2(:,:,1)
+      ELSE
+        CALL RDSPBUF(SPA3,SPA2,1)
+      ENDIF
 
 !*    2.3   Convert BG-HR to T if necessary.
 
-        IF(LSPRT) THEN
-          IF( LMESSP )THEN
-            CALL SPECRTDM(1)
-          ELSE
-            CALL SPECRTSM(1)
-          ENDIF
+      IF(LSPRT) THEN
+        IF( LMESSP )THEN
+          CALL SPECRTDM(1)
+        ELSE
+          CALL SPECRTSM(1)
         ENDIF
-        LLSPRT=LSPRT
-        LSPRT=.FALSE.
       ENDIF
+      LLSPRT=LSPRT
+      LSPRT=.FALSE.
 
 !*    2.4   Copy BG-HR
 
       ZPA3(:,:,:)=SPA3(:,:,:)
       ZPA2(:,:)  =SPA2(:,:)
 
-
 !     ------------------------------------------------------------------
-
 !*    3.    READ AN AND BG-LR AND CONSTITUTE (BG-HR + deltaX)
-!           ------------------------------------------------
+!           -------------------------------------------------
 
 !*    3.0   We're only going to read upper-air fields, AN & BG-LR.
 !           Not cloud fields.
@@ -256,6 +260,10 @@
         CALL CHGRIDF('ADD',LLIMDRYQ,NIOGAUX,NIOGPUA,2
      &              ,NFGPUA,1,NFLEVG,GAUXBUF,GPUABUF
      &              ,NLENGUB,NSTAGUB,LIOGAUX,LIOGPUA,NPCKFGU,NEXPBGU)
+        DEALLOCATE(GAUXBUF)
+        IF (LALLOPR) THEN
+          WRITE(NULOUT,9991) 'GAUXBUF  '
+        ENDIF
       ENDIF
 
 !*    3.9   End of AN and BG-LR read. Re-set temporary switches.
@@ -264,7 +272,6 @@
       LCLDPIN=LLCLDPIN
 
 !     ------------------------------------------------------------------
-
 !*    4.    Adjust Grid-Point specific humidity if LGPQ
 !*          otherwise spectral Q.
 !           -------------------------------------------
@@ -282,9 +289,9 @@
         ENDIF
       ELSE
 
-!*    4.2 OVERWRITE ZSQREF BY THE HUMIDITY INCREMENT AT LEVEL I.
-!*   ZSQREF CONTAINS NOW THE CORRECTION TERM
-!*   ZSTREF CONTAINS THE REFERENCE LEVEL TEMPERATURE
+!*    4.2   OVERWRITE ZSQREF BY THE HUMIDITY INCREMENT AT LEVEL I.
+!*          ZSQREF CONTAINS NOW THE CORRECTION TERM
+!*          ZSTREF CONTAINS THE REFERENCE LEVEL TEMPERATURE
 
         IF (LLCOR) THEN
           ZSQREF(:)=SPQ(ILEVI+1,:)-ZSQREF(:)
@@ -292,23 +299,31 @@
           ALLOCATE(ZSPGP0(NBDYSZ))
           ALLOCATE(ZFQDAT(NSPEC2))
 
-          CALL SPEREESM(1,1,SPSP,ZSPGP0,.FALSE.)
+          IF (LMESSP) THEN
+            CALL SPEREEDM(1,1,SPSP,ZSPGP0,.FALSE.)
+          ELSE
+            CALL SPEREESM(1,1,SPSP,ZSPGP0,.FALSE.)
+            DO JGL=1,NDGL
+              ZSPGP0(0+NSTAGP(JGL)) = ZSPGP0(NLOEN(JGL)+NSTAGP(JGL))
+              ZSPGP0(NLOEN(JGL)+1+NSTAGP(JGL)) = ZSPGP0(1+NSTAGP(JGL))
+              ZSPGP0(NLOEN(JGL)+2+NSTAGP(JGL)) = ZSPGP0(2+NSTAGP(JGL))
+            ENDDO
+          ENDIF
 
-          DO JGL=1,NDGL
-            ZSPGP0(0+NSTAGP(JGL)) = ZSPGP0(NLOEN(JGL)+NSTAGP(JGL))
-            ZSPGP0(NLOEN(JGL)+1+NSTAGP(JGL)) = ZSPGP0(1+NSTAGP(JGL))
-            ZSPGP0(NLOEN(JGL)+2+NSTAGP(JGL)) = ZSPGP0(2+NSTAGP(JGL))
-          ENDDO
-
-          DO JLEV=1,NFLEV
+          DO JLEV=1,NFLEVG
             ZFTDAT(:)=SPT(JLEV,:)
             ZFQDAT(:)=SPQ(JLEV,:)
             ZZSQOLD(:)=ZSQOLD(JLEV,:)
 
 !*    4.3   Modify spectral q so that RH is between 0 and 1 (+ smoothing above 375).
 
-            CALL SUSPQLIM(ZFTDAT,ZFQDAT,ZSPGP0,ZSQREF,
-     &       ZSTREF,ZZSQOLD,JLEV,ILEVI)
+            IF (LMESSP) THEN
+              CALL SUSPQLIMDM(ZFTDAT,ZFQDAT,ZSPGP0,ZSQREF,
+     &                        ZSTREF,ZZSQOLD,JLEV,ILEVI)
+            ELSE
+              CALL SUSPQLIMSM(ZFTDAT,ZFQDAT,ZSPGP0,ZSQREF,
+     &                        ZSTREF,ZZSQOLD,JLEV,ILEVI)
+            ENDIF
             SPQ(JLEV,:)=ZFQDAT(:)
           ENDDO
           DEALLOCATE(ZSPGP0)
@@ -319,67 +334,63 @@
         ENDIF
       ENDIF
 
-!*    4.4   Covert to RT from T, if necessary.
+!*    4.4   Convert to RT from T, if necessary.
 
-      LSPRT  =LLSPRT
+      LSPRT = LLSPRT
       IF(LSPRT) THEN
-          IF( LMESSP )THEN
-            CALL SPECRTDM(0)
-          ELSE
-            CALL SPECRTSM(0)
-          ENDIF
+        IF( LMESSP )THEN
+          CALL SPECRTDM(0)
+        ELSE
+          CALL SPECRTSM(0)
+        ENDIF
       ENDIF
 
 !     ------------------------------------------------------------------
-
 !*    5.    INITIALISE  nmi(BG-HR+delta X), delta X=AN-BG (LR)
 !           otherwise SPA3/SPA2 contains already what we want.
 !           --------------------------------------------------
 
       IF(LADJORO) THEN
-
         ITNMI=NITNMI
         NITNMI=2
         CALL CMAC
         NITNMI=ITNMI
+      ENDIF  
 
 !     ------------------------------------------------------------------
+!*    6.    SUM-UP BG-HR + NMITL(delta X)
+!                = BG-HR + NMI(BG-HR + delta X)-NMI(BG-HR) 
+!           (i.e. we linearize in the vicinity of BG-HR)    
+!           ----------------------------------------------
 
-!*    6.  SUM-UP BG-HR + NMITL(delta X)
-!              = BG-HR + NMI(BG-HR + delta X)-NMI(BG-HR) 
-!         (i.e. we linearize in the vicinity of BG-HR)    
-!         -------------------------------------------------
+!*    6.1   READ NMI(BG-HR)
 
-!*    6.1 READ NMI(BG-HR)
-
-        IF (LLINMEM) THEN
-          ZPA3(:,:,:)=ZZPA3(:,:,:,2)
-          ZPA2(:,:)  =ZZPA2(:,:,2)
-        ELSE
-          CALL RDSPBUF(ZPA3,ZPA2,2)
-        ENDIF
-
-!*    6.2 COMPUTE NMI(BG-HR + delta X)-NMI(BG-HR)
-
-        ZPA3(:,:,:)=SPA3(:,:,:)-ZPA3(:,:,:)
-        ZPA2(:,:)  =SPA2(:,:)  -ZPA2(:,:)
-
-!*    6.3 COMPUTE Xa = BG-HR + NMI(BG-HR + delta X)-NMI(BG-HR)
-
-        IF (LLINMEM) THEN
-          SPA3(:,:,:)=ZZPA3(:,:,:,1)
-          SPA2(:,:)  =ZZPA2(:,:,1)
-        ELSE
-          CALL RDSPBUF(SPA3,SPA2,1)
-        ENDIF
-
-        SPA3(:,:,:)=SPA3(:,:,:)+ZPA3(:,:,:)
-        SPA2(:,:)  =SPA2(:,:)  +ZPA2(:,:)
-
+      IF (LLINMEM) THEN
+        ZPA3(:,:,:)=ZZPA3(:,:,:,2)
+        ZPA2(:,:)  =ZZPA2(:,:,2)
+      ELSE
+        CALL RDSPBUF(ZPA3,ZPA2,2)
       ENDIF
 
-!     ------------------------------------------------------------------
+!*    6.2   COMPUTE NMI(BG-HR + delta X)-NMI(BG-HR)
 
+      ZPA3(:,:,:)=SPA3(:,:,:)-ZPA3(:,:,:)
+      ZPA2(:,:)  =SPA2(:,:)  -ZPA2(:,:)
+
+!*    6.3   COMPUTE Xa = BG-HR + NMI(BG-HR + delta X)-NMI(BG-HR)
+
+      IF (LLINMEM) THEN
+        SPA3(:,:,:)=ZZPA3(:,:,:,1)
+        SPA2(:,:)  =ZZPA2(:,:,1)
+      ELSE
+        CALL RDSPBUF(SPA3,SPA2,1)
+      ENDIF
+      
+      SPA3(:,:,:)=SPA3(:,:,:)+ZPA3(:,:,:)
+      SPA2(:,:)  =SPA2(:,:)  +ZPA2(:,:)
+
+
+!     ------------------------------------------------------------------
 !*    7.    Finished
 !           --------
 
@@ -387,10 +398,8 @@
       CALL SPNORM(0)
       IF (LGPQ) THEN
         CALL GPNORM2(4*NFLEVG,1,NFGPUA,NIOGPUA,GPUABUF,NLENGUB,NSTAGUB
-     &             ,LIOGPUA,NPCKFGU,NEXPBGU)
+     &              ,LIOGPUA,NPCKFGU,NEXPBGU)
       ENDIF
-
-!*    7.1   De-allocate
 
       IF (LLINMEM) THEN
         DEALLOCATE(ZZPA3)
@@ -405,6 +414,5 @@
  9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
 
 !     ------------------------------------------------------------------
-
       RETURN
       END SUBROUTINE RDFPINC

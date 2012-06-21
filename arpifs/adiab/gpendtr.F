@@ -1,14 +1,15 @@
       SUBROUTINE GPENDTR(CDCONF,KST,KEND,LDADNMI,LDMLPP,PDT
-     & ,PSLB2U1 ,PSLB2V1  ,PSLB2T1 ,PSLB2Q1  ,PSLB2L1,PSLB2I1,PSLB2A1
-     & ,PSLB2O31,PSLB2PD1 ,PSLB2VD1,PSLB2SV1 ,PSLB2SP1
+     & ,PSLB2U1 ,PSLB2V1  ,PSLB2T1 ,PSLB2Q1  ,PSLB2O31 ,PSLB2L1,PSLB2I1
+     & ,PSLB2A1 ,PSLB2PD1 ,PSLB2VD1,PSLB2SV1 ,PSLB2SP1
      & ,PSLB2U0 ,PSLB2V0  ,PSLB2T0 ,PSLB2SP0 ,PSLB2VVEL
      & ,PSLB2USI,PSLB2VSI ,PSLB2TSI,PSLB2SPSI,PSLB2PDSI,PSLB2VDSI
-     & ,PUT1    ,PVT1     ,PTT1    ,PQT1     ,PLT1   ,PIT1   ,PAT1
-     & ,PO3T1   ,PSPD1    ,PSVD1   ,PSVT1    ,PSPT1  ,PVVELPP,PTPP)
+     & ,PUT1    ,PVT1     ,PTT1    ,PQT1     ,PO3T1   ,PLT1    ,PIT1   
+     & ,PAT1    ,PSPD1    ,PSVD1   ,PSVT1    ,PSPT1   ,PVVELPP ,PTPP)
 
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,LGPL     ,
-     &            LGPI     ,LGPA     ,LGPO3    ,LSPL     ,LSPI     ,LSPA
+      USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,LGPO3    ,
+     &            LGPL     ,LGPI     ,LGPA     ,LSPO3    ,LSPL     ,
+     &            LSPI     ,LSPA
       USE YOMCT0   , ONLY : LSLAG    ,LSPRT    ,LNHDYN
       USE YOMCST   , ONLY : RD
       USE YOMPPW   , ONLY : NFMP3E
@@ -48,6 +49,8 @@
 !     --------------
 !      Original : 95-03-02 (From CPGLAG)
 !      Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
+!      Modified 98-01-09 by E. Holm : changed order of ozone and 
+!                                     included spectral switch
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -56,10 +59,10 @@
       REAL PSLB2V1  (NPROMA,NFLEVG)
       REAL PSLB2T1  (NPROMA,NFLEVG)
       REAL PSLB2Q1  (NPROMA,NFLEVG)
+      REAL PSLB2O31 (NPROMA,NFLEVG)
       REAL PSLB2L1  (NPROMA,NFLEVG)
       REAL PSLB2I1  (NPROMA,NFLEVG)
       REAL PSLB2A1  (NPROMA,NFLEVG)
-      REAL PSLB2O31 (NPROMA,NFLEVG)
       REAL PSLB2PD1 (NPROMA,NFLEVG)
       REAL PSLB2VD1 (NPROMA,NFLEVG)
       REAL PSLB2SV1 (NPROMA,NFLEVG,NFPASS)
@@ -79,10 +82,10 @@
       REAL PVT1     (NPROMA,NFLEVG)
       REAL PTT1     (NPROMA,NFLEVG)
       REAL PQT1     (NPROMA,NFLEVG)
+      REAL PO3T1    (NPROMA,NFLEVG)
       REAL PLT1     (NPROMA,NFLEVG)
       REAL PIT1     (NPROMA,NFLEVG)
       REAL PAT1     (NPROMA,NFLEVG)
-      REAL PO3T1    (NPROMA,NFLEVG)
       REAL PSPD1    (NPROMA,NFLEVG)
       REAL PSVD1    (NPROMA,NFLEVG)
       REAL PSVT1    (NPROMA,NFLEVG,NFPASS)
@@ -107,6 +110,9 @@
             PVT1(JROF,JLEV)=PSLB2V1(JROF,JLEV)+PSLB2VSI(JROF,JLEV)
             PTT1(JROF,JLEV)=PSLB2T1(JROF,JLEV)+PSLB2TSI(JROF,JLEV)
             PQT1(JROF,JLEV)=PSLB2Q1(JROF,JLEV)
+            IF(LSPO3.OR.LGPO3) THEN
+              PO3T1(JROF,JLEV)=PSLB2O31(JROF,JLEV)
+            ENDIF
             IF(LSPL.OR.LGPL) THEN
               PLT1(JROF,JLEV)=PSLB2L1(JROF,JLEV)
             ENDIF
@@ -115,9 +121,6 @@
             ENDIF
             IF(LSPA.OR.LGPA) THEN
               PAT1(JROF,JLEV)=PSLB2A1(JROF,JLEV)
-            ENDIF
-            IF(LGPO3) THEN
-              PO3T1(JROF,JLEV)=PSLB2O31(JROF,JLEV)
             ENDIF
             IF(LNHDYN) THEN
               PSPD1(JROF,JLEV)=PSLB2PD1(JROF,JLEV)+PSLB2PDSI(JROF,JLEV)
@@ -175,6 +178,9 @@
             PVT1(JROF,JLEV)=PSLB2V1(JROF,JLEV)/PDT
             PTT1(JROF,JLEV)=PSLB2T1(JROF,JLEV)/PDT
             PQT1(JROF,JLEV)=0.
+            IF(LSPO3.OR.LGPO3) THEN
+              PO3T1(JROF,JLEV)=0.
+            ENDIF
             IF(LSPL.OR.LGPL) THEN
               PLT1(JROF,JLEV)=0.
             ENDIF
@@ -183,9 +189,6 @@
             ENDIF
             IF(LSPA.OR.LGPA) THEN
               PAT1(JROF,JLEV)=0.
-            ENDIF
-            IF(LGPO3) THEN
-              PO3T1(JROF,JLEV)=0.
             ENDIF
             IF(LNHDYN) THEN
               PSPD1(JROF,JLEV)=0.
@@ -227,6 +230,9 @@
      &         (PSLB2T1(JROF,JLEV)-PSLB2T0(JROF,JLEV))/PDT
             ENDIF
             PQT1(JROF,JLEV) = 0.
+            IF(LSPO3.OR.LGPO3) THEN
+              PO3T1(JROF,JLEV) = 0.
+            ENDIF
             IF(LSPL.OR.LGPL) THEN
               PLT1(JROF,JLEV) = 0.
             ENDIF
@@ -235,9 +241,6 @@
             ENDIF
             IF(LSPA.OR.LGPA) THEN
               PAT1(JROF,JLEV) = 0.
-            ENDIF
-            IF(LGPO3) THEN
-              PO3T1(JROF,JLEV) = 0.
             ENDIF
             IF(LNHDYN) THEN
               PSPD1(JROF,JLEV) = 0.

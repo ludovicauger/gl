@@ -54,12 +54,13 @@
 
 
       USE COMBUFR  , ONLY : NMXGIBUL ,NMXGRBUL ,NMXBR    ,NPBFLI   ,
-     &            LCONVF   ,LTOVSF   ,LSCATF   ,LSSMIF   ,LAUXBF   ,
-     &            LIBUFMER
-      USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CSCATIO  ,CSSMIIO  ,
-     &            CA1BUIO  ,CFBBOI
-      USE YOMIOD   , ONLY : NOUT     ,NCONVIO  ,NTOVSIO  ,NSCATIO  ,
-     &            NSSMIIO  ,NA1BUIO  ,NFBBOI   ,NIORQTYP ,NFILETYP
+     &            LCONVF   ,LTOVSF   ,LATOVF   ,LSCATF   ,LSSMIF   ,
+     &            LGEOSF   ,LAUXBF   ,LIBUFMER
+      USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CATOVIO  ,CSCATIO  ,
+     &            CSSMIIO  ,CGEOSIO  ,CA1BUIO  ,CFBBOI
+      USE YOMIOD   , ONLY : NOUT     ,NCONVIO  ,NTOVSIO  ,NATOVIO  ,
+     &            NSCATIO  ,NSSMIIO  ,NGEOSIO  ,NA1BUIO  ,NFBBOI   ,
+     &            NIORQTYP ,NFILETYP
 
 #include "implic.h"
       REAL
@@ -113,9 +114,21 @@
         ENDIF
       ENDIF
 
-!*          1.1.3       SCAT. OBS. FILE
+!*          1.1.3       ATOVS OBS. FILE
 
       IF(KPASS.EQ.3)                        THEN
+        IF(LATOVF(KSLOT))                     THEN
+          IFILE  = NATOVIO(KSLOT)
+          CLFILE = CATOVIO(KSLOT)
+          LDFILE = .TRUE.  
+        ELSE
+          LDFILE = .FALSE.  
+        ENDIF
+      ENDIF
+
+!*          1.1.4       SCAT. OBS. FILE
+
+      IF(KPASS.EQ.4)                        THEN
         IF(LSCATF(KSLOT))                     THEN
           IFILE  = NSCATIO(KSLOT)
           CLFILE = CSCATIO(KSLOT)
@@ -125,9 +138,9 @@
         ENDIF
       ENDIF
 
-!*          1.1.4       SSMI OBS. FILE
+!*          1.1.5       SSMI OBS. FILE
 
-      IF(KPASS.EQ.4)                        THEN
+      IF(KPASS.EQ.5)                        THEN
         IF(LSSMIF(KSLOT))                     THEN
           IFILE  = NSSMIIO(KSLOT)
           CLFILE = CSSMIIO(KSLOT)
@@ -137,9 +150,21 @@
         ENDIF
       ENDIF
 
-!*          1.1.5       AUX. OBS. FILE
+!*          1.1.6       GEOS OBS. FILE
 
-      IF(KPASS.EQ.5)                        THEN
+      IF(KPASS.EQ.6)                        THEN
+        IF(LGEOSF(KSLOT))                     THEN
+          IFILE  = NGEOSIO(KSLOT)
+          CLFILE = CGEOSIO(KSLOT)
+          LDFILE = .TRUE.  
+        ELSE
+          LDFILE = .FALSE.  
+        ENDIF
+      ENDIF
+
+!*          1.1.7       AUX. OBS. FILE
+
+      IF(KPASS.EQ.7)                        THEN
         IF(LAUXBF(KSLOT))                     THEN
           IFILE  = NA1BUIO(KSLOT)
           CLFILE = CA1BUIO(KSLOT)
@@ -149,9 +174,9 @@
         ENDIF
       ENDIF
 
-!*          1.1.6       FEEDBACK OBS. FILE
+!*          1.1.8       FEEDBACK OBS. FILE
 
-      IF(KPASS.EQ.6)                        THEN
+      IF(KPASS.EQ.8)                        THEN
 !        IF(LAUXBF)                            THEN
         IFILE  = NFBBOI (KSLOT)
         CLFILE = CFBBOI (KSLOT)

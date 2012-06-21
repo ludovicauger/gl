@@ -1,6 +1,7 @@
       MODULE YOMSDDH
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !     LOGIQUE DIAGNOSTIQUES DOMAINES HORIZONTAUX.

@@ -1,24 +1,5 @@
       SUBROUTINE CUN3
 
-
-      USE YOMLUN   , ONLY : NULOUT   ,NULUSR4
-      USE YOMCT0   , ONLY : NHISTS   ,NCONF    ,NSTART   ,NSTOP    ,
-     &            NFRHIS   ,LOBS     ,LOBSC1   ,LOBSREF  ,LSIMOB
-      USE YOMCT1   , ONLY : N1HIS
-      USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2   ,NSTP
-      USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,VAZX     ,VAZG     ,
-     &            SCALP
-      USE YOMVAR   , ONLY : NSIM4D
-      USE YOMLCZ   , ONLY : NITERL   ,NLANTYPE ,NEIGEVO  ,NINNER   ,
-     &            NJDSTOP  ,XKAPA    ,LEVOLC   ,LOCNORM
-      USE YOMGRB   , ONLY : NSEC1
-      USE YOMMP    , ONLY : MYPROC
-      USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
-      USE YOMJG    , ONLY : LNOQ     ,LSTABAL
-      USE YOMCT3   , ONLY : NSTEP
-      USE YOMSKF   , ONLY : LWRISKF  ,NWRISKF  ,MSKFVEC  ,LTWSKFY  ,
-     &            LTWSKFZ
-
 #ifdef DOC
 
 !**** *CUN3*  - Level 2 control for unstable mode computation
@@ -54,7 +35,6 @@
 !                  SCAAS  - scalar product
 !                  CAININAD - adjoint of inverse Canonical injection
 !                  CNT3AD - controls adjoint integration
-!                  CAINAD - adjoint of Canonical injection
 !                  SULCZ  - Set up the Lanczos variables
 !                  NALAN2 - Connection to Jacobi-Davidson algorithm
 !                  SIM4D  - gradient of costfunction
@@ -69,20 +49,195 @@
 
 !     Modifications.
 !     --------------
-!        Original : 96-09-23
-!        Modified : 97-01-31 M. Fisher - write vectors for SKF
+!        Original       : 96-09-23
+!        Mike Fisher    : 97-01-31 write vectors for SKF
+!        Mike Fisher    : 97-12-03 spectral SCALP for NLANTYPE=5,6,8,9
+!        Mike Fisher    : 97-12-05 call cun3 directly from CNT0
 !     ------------------------------------------------------------------
 #endif
+
+      USE PARDIMO  , ONLY : JPNOTP   ,JPXVAR
+      USE YOMDIM   , ONLY : NFLEV    ,NFLEVG
+      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
+     &            SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,
+     &            SPSV     ,SPSP     ,SPOR
+      USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL  ,NUPTRA   ,
+     &            RDX      ,LTEST    ,LTRREF
+      USE YOMCVA   , ONLY : NVADIM   ,NVAFRE   ,VAZX     ,VAZG     ,
+     &            SCALP_DV ,SCALP    ,WORK_CVS
+      USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LGUESS   ,
+     &            LOBS     ,LOBSREF  ,LSIMOB   ,LELAM    ,NHISTS   ,
+     &            NFRHIS   ,LOBSC1
+      USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI    ,LRFILAF  ,
+     &            N1HIS   
+      USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2   ,NSTP
+      USE YOMLUN   , ONLY : NULOUT   ,NULUSR4
+      USE YOMECTAB , ONLY : NTSLOTNO
+      USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
+      USE YOMLCZ   , ONLY : LJACDAV
+      USE YEMSP    , ONLY : SPUB     ,SPVB
+      USE YOMCOSJO , ONLY : LVARQC
+      USE YOMMP    , ONLY : MYPROC
+      USE YOMLCZ   , ONLY : NITERL   ,NLANTYPE ,NEIGEVO  ,NINNER   ,
+     &            NJDSTOP  ,XKAPA    ,LEVOLC   ,LOCNORM
+      USE YOMGRB   , ONLY : NSEC1
+      USE YOMJG    , ONLY : LSUBFG   ,LSTABAL
+      USE YOMCT3   , ONLY : NSTEP
+      USE YOMSKF   , ONLY : LWRISKF  ,NWRISKF  ,MSKFVEC  ,LTWSKFY  ,
+     &            LTWSKFZ  ,LSKF
+      USE YOMCAIN  , ONLY : CAIN     ,CAININ   ,CAININAD
+      USE YOM_DISTRIBUTED_VECTORS
+      USE YOM_LCZTOIFS
+      USE SUB_SCAAS
+
       IMPLICIT LOGICAL(L)
-!     ------------------------------------------------------------------
-      REAL ZVEIG(NVADIM), ZVAZX(NVADIM), ZVATRA(NVADIM)
+
+      INTERFACE
+#include "suspec.h"
+      END INTERFACE
+
+      REAL :: ZSPUB(1:NFLEV), ZSPVB(1:NFLEV)
+      REAL :: ZVEIG(NVADIM), ZVATRA(NVADIM),ZVAZG(NVADIM)
+      TYPE(DISTRIBUTED_VECTOR) :: ZWEIGHTS
+      EXTERNAL SIM4D
+
 !     ------------------------------------------------------------------
 
 !*    1. Initializations.
 !     -------------------
       WRITE(NULOUT,*) 'ROUTINE CUN3'
 
-!     1.a Setting logicals as used in configuration 601
+
+!        1.1   Initialize level 1 commons.
+!              ---------------------------
+
+      IREP=0
+      CALL SU1YOM
+      ISTART=VAZX%LOCAL_START
+      IEND=VAZX%LOCAL_END
+
+!     ------------------------------------------------------------------
+
+!        2.    SIMULATED OBSERVATIONS.
+!              -----------------------
+
+      IF(LSIMOB)THEN
+         WRITE(NULOUT,*) '--- Setup simulated ',
+     &                'spectral observations ------------'
+        CALL SUALLT7
+        LLINOR=.FALSE.
+        IF(LELAM)THEN
+          LLFIRST=.TRUE.
+          LLSPOR=.FALSE.
+        ENDIF 
+        CALL SUSPEC(LLFIRST,2,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,SPSPD,
+     &   SPSVD,SPSV,SPSP,SPOR,ZSPUB,ZSPVB,LLINOR,LLSPOR)
+        LTRREF=.TRUE.
+        IF(LELAM)THEN
+          DO JLEV=1,NFLEVG
+            SPUB(JLEV)=ZSPUB(JLEV)
+            SPVB(JLEV)=ZSPVB(JLEV)
+          ENDDO
+        ENDIF
+        CALL CNT2
+        LTRREF=.FALSE.
+      ENDIF
+!     ------------------------------------------------------------------
+
+!        3.       REAL OBSERVATIONS
+!                 -----------------
+
+      IF(.NOT.LSIMOB)THEN
+         WRITE(NULOUT,*) '--- Setup observations ',
+     &                '----------------------------------'
+
+!       Define time slot
+        IF(NCONF.EQ.151.OR.(NCONF.EQ.131.AND.NSTOP.EQ.0))    THEN
+          NTSLOTNO=1
+        ENDIF
+!        Initialise observation processing for Jo cost-function
+         IF (LOBS) CALL SUOBS
+      ENDIF
+!     ------------------------------------------------------------------
+
+!        4.       TRAJECTORY FOR LINEARIZATION
+!                 ----------------------------
+
+      IF(NCONF.EQ.131.AND..NOT.LSIMOB) THEN
+        WRITE(NULOUT,*) '--- Setup initial state',
+     &                ' ----------------------------------'
+        WRITE(NULOUT,*) '--- for update no.',NUPTRA
+        IF(NUPTRA.EQ.0) THEN
+          IF(LGUESS) THEN
+            CALL SP7TO3
+          ELSE
+            CALL UPSPEC
+          ENDIF
+        ELSE
+          CALL CAIN (VAZX)
+          CALL CHAVARIN
+        ENDIF
+        IF (LOBS) THEN
+          LOBSREF=.TRUE.
+        ELSE
+          LOBSREF=.FALSE.
+        ENDIF
+
+        WRITE(NULOUT,*) '--- Setup cost-functions ',
+     &                '---------------------------------'
+!   This call should not be needed since it is in su1yom, too.
+!EA     CALL SUCOS
+
+        WRITE(NULOUT,*) '--- Setup linearization ',
+     &                'trajectory -----------------------'
+        LRFILAF=.FALSE.
+        N1POS=0
+        CALL CNT2
+        N1POS=1
+        LOBSREF=.FALSE.
+      ENDIF
+!     ------------------------------------------------------------------
+
+!        6.1 Compute initial cost-function and gradient.
+
+      WRITE(NULOUT,*) '--- Initial call to ',
+     &                'simulator ----------------------------'
+
+!     Variational quality control is not allowed
+      LVARQC(:,:)=.FALSE.
+
+      ZF=0.
+      NSIM4D=0
+      N1POS=1
+      N1SDI=1
+      N1GDI=1
+      CALL SIM4D(4,NVADIM,VAZX,ZF,VAZG,NSIM4D)
+      ZVAZGNO=0.
+      ZFI=ZF
+      CALL SCAAS(NVADIM,VAZG,VAZG,ZVAZGNO)
+      ZGI=ZVAZGNO
+      WRITE(UNIT=NULOUT,FMT='('' INITIAL GRADIENT NORM SQUARED : ''
+     &    ,E14.7,'' COST FUNCTION : '',E14.7)')
+     &     ZGI,ZFI
+
+!        6.2   CHECK GRADIENT.
+
+
+      IF(LTEST) THEN
+         WRITE(NULOUT,*) '--- Test gradient ',
+     &                'minimization ----------------------'
+        NDIAG=0
+        N1POS=0
+        N1SDI=0
+        N1GDI=0
+        NSIM4D=0
+        CALL GRTEST(SIM4D,SCAAS_DV_DV,NVADIM,VAZX,ZF,VAZG,
+     &   RDX,28,NULOUT)
+        NSIM4D=1
+        NDIAG=1
+      ENDIF
+
+!     7.1 Setting logicals as used in configuration 601
 
       WRITE(NULOUT,*) 'VARIATIONAL LOGICALS BEFORE CUN3'
 
@@ -101,10 +256,9 @@
       LSIMOB=.TRUE.
       LOBS=.FALSE.
 
-!     1.b Relevant parameter settings
+!     7.2 Relevant parameter settings
 
       NCONF=601
-      LNOQ=.TRUE.      
       IDIM=NVADIM
 
       NSTOP=NJDSTOP
@@ -113,7 +267,7 @@
       IWEIG=NITERL
       ZKAPA=XKAPA
 
-!     1.1 Initialize YOMCT2
+!     7.3 Initialize YOMCT2
 
       CALL SU2YOM
 
@@ -123,33 +277,18 @@
       CALL SUUNLT
       CALL SUALLT
 
-      IF(LSTABAL) THEN
-        LSTABAL=.FALSE.
-        CALL SUSCAL
-        LSTABAL=.TRUE.
-      ELSE
-        CALL SUSCAL
-      ENDIF
-
       WRITE(NULOUT,*) 'NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2 =',
      &               NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2
 
-!      1.4 Trajectory computation
+!      7.4 Trajectory computation
 
-      CALL CAIN(NVADIM,VAZX)
+      CALL CAIN (VAZX)
       CALL CHAVARIN
-
-      CALL CAININ(NVADIM,ZVAZX)
-      CALL SCAAS(NVADIM,ZVAZX,ZVAZX,ZNORMV0)
-      WRITE(NULOUT,*) NCONF,ZNORMV0
 
       N1HIS=1
       CALL CNT3
-      CALL CAININ(NVADIM,ZVAZX)
-      CALL SCAAS(NVADIM,ZVAZX,ZVAZX,ZNORMV1)
-      WRITE(NULOUT,*) 'ENERGY REF RUN =',ZNORMV0,ZNORMV1
 
-!     1.5 resetting logicals to configuration 131
+!     7.5 resetting logicals to configuration 131
 
       L131TL=.TRUE.
       LOBSTL=.TRUE.
@@ -157,11 +296,11 @@
       LOBS=.TRUE. 
 !     -----------------------------------------------------------------
 
-!*    2. Calculation of the modes that maximize the ratio between the  
+!*    8. Calculation of the modes that maximize the ratio between the  
 !      the SUSCAL (nconf=601) norm and the Hessian norm. 
 !     --------------------------------------------------------------------
 
-!*    2.3 Jacobi-Davidson computation of the eigensystem:
+!*    8.3 Jacobi-Davidson computation of the eigensystem:
 !         - define the parameters
 !           - IDIM    : problem dimension
 !           - NITERL   : maximum number of JD outer iterations
@@ -180,6 +319,8 @@
 !    create starting vector 
 !    scalp is related to 601 inner product 
 
+      NCONF=601
+      CALL SUSCAL      
       DO J=1,NVADIM
         ZVATRA(J)=(1.+SIN(1.+J))*1.E-2
         IF(SCALP(J).EQ.0.0) THEN
@@ -195,7 +336,7 @@
         ENDDO
       ENDIF
 
-! compute gradient VAZG at background VAZX (LNOQ=.TRUE.)
+! compute gradient VAZG at background VAZX
 ! used in OPM
 
       NSIM4D=1
@@ -210,18 +351,16 @@
 
       CALL NALAN2 (IDIM,NITERL,NINNER,IWEIG,ZKAPA,ZVATRA,NVADIM)
 
-!* 3.  Test eigenvector and growth rate 
+!* 9.  Test eigenvector and growth rate 
 !  ------------------------------------
 
       IF(LEVOLC) THEN
         NCONF=601
-        IF(LSTABAL) THEN
-          LSTABAL=.FALSE.
-          CALL SUSCAL
-          LSTABAL=.TRUE.
-        ELSE
-          CALL SUSCAL
-        ENDIF
+        CALL SUSCAL
+        CALL ALLOCATE_VECTOR(ZWEIGHTS,NVADIM)
+        ZWEIGHTS = SCALP_DV
+        NCONF=131
+        CALL SUSCAL
 
 !     Open files: input svifs where SVs(t=0) have been written by NALAN2
 !                 output svevo where to write SVs(t=tend)
@@ -254,7 +393,6 @@
 ! and to allocate sp5 again (suunlt in sim4d)
 
         CALL SU2YOM
-        CALL SUALLT
         WRITE(NULOUT,*) 'NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2 =',
      &   NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2
 
@@ -268,7 +406,7 @@
 !       ---------------------------------------------------------------
           IF(JEIG.LE.IRITZREAD) THEN
 
-!     3.2 Read a perturbation
+!     9.2 Read a perturbation
 
             CALL RDTLLCZ(IINSV,ZVEIG)
 
@@ -293,11 +431,14 @@
 
 !     3.3 Linear model integration
 
-            CALL SCAAS(NVADIM,ZVEIG,ZVEIG,ZPS01)
-            CALL CAIN(NVADIM,ZVEIG)
+            WORK_CVS%LOCAL=ZVEIG(ISTART:IEND)*ZVEIG(ISTART:IEND)*
+     &       ZWEIGHTS%LOCAL
+            ZPS01 = SUM (WORK_CVS)
+
+            CALL CAIN (ZVEIG)
 !JAN            NSIM4D=NSIM4DL
 
-!     3.3.1 TL integration
+!     9.3.1 TL integration
 
             IF (LWRISKF) THEN
               N1HIS=1
@@ -309,19 +450,19 @@
             ENDIF
 
             LTWSKFY=.TRUE.
+            NCONF=601
             CALL CNT3TL
+            NCONF=131
             LTWSKFY=.FALSE.
 
-!     3.3.2 Local projection operator
+!     9.3.2 Output the final state in unit IEV98
 
-!           IF(LOCNORM) CALL LCNORTL
+            CALL CAININ  (VAZG)
+            ZVAZG(:)=VAZG
+            CALL WRTLLCZ (IOUSV,ZVAZG)
 
-!     3.3.3 Output the final state in unit IEV98
-
-            CALL CAININ  (NVADIM,VAZG)
-            CALL WRTLLCZ (IOUSV,VAZG)
-
-            CALL SCAAS(NVADIM,VAZG,VAZG,ZPS03)
+            WORK_CVS%LOCAL=VAZG%LOCAL*VAZG%LOCAL*ZWEIGHTS%LOCAL
+            ZPS03 = SUM (WORK_CVS)
             WRITE(NULOUT,'('' Growth rate test '')')
             WRITE(NULOUT,'('' <x;M*x>       = '',E26.20)') ZPS01
             WRITE(NULOUT,'('' <TL*x;M*TL*x> = '',E26.20)') ZPS03
@@ -329,17 +470,35 @@
             WRITE(NULUSR4,'('' <x;M*x>       = '',E26.20)') ZPS01
             WRITE(NULUSR4,'('' <TL*x;M*TL*x> = '',E26.20)') ZPS03
 
-!      3.3.4 Adjoint integration for Simplified Kalman Filter vectors
+!      9.3.4 Adjoint integration for Simplified Kalman Filter vectors
 
             IF (LWRISKF) THEN
-              CALL CAININAD(NVADIM,VAZG)
+              IF(LOCNORM) CALL LCNORTL
+
+              IF(NLANTYPE.EQ.8 .OR. NLANTYPE.EQ.9) THEN
+                LSUBFG=.FALSE.
+                LLSKF=LSKF
+                LSKF=.FALSE.
+                CALL CHAVAR
+                CALL CHAVARAD
+                LSUBFG=.TRUE.
+                LSKF=LLSKF
+              ELSE
+                CALL CAININ (VAZX)
+                CALL LCZTOIFS (3,VAZX,VAZG)
+                VAZG%LOCAL(:) = VAZG%LOCAL(:)*ZWEIGHTS%LOCAL(:)
+                CALL CAININAD (VAZG)
+              ENDIF
+
               IF (LOCNORM) CALL LCNORAD
               N1HIS=1
               NFRHIS = 1
               NHISTS(0) = 1
               NHISTS(1) = NWRISKF
               LTWSKFZ=.TRUE.
+              NCONF=601
               CALL CNT3AD
+              NCONF=131
               LTWSKFZ=.FALSE.
             ENDIF
 
@@ -348,6 +507,7 @@
 !       --------------------------------------------------------------
         ENDDO
 !       --------------------------------------------------------------
+        CALL DEALLOCATE_VECTOR(ZWEIGHTS)
       ENDIF
 !     -----------------------------------------------------------------
 
@@ -374,7 +534,6 @@
 !     -----------------------------------------------------------------
 
       WRITE(NULOUT,*) 'END OF JACOBI-DAVIDSON'
-      STOP
       RETURN
       END SUBROUTINE CUN3
 !     -----------------------------------------------------------------

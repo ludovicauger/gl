@@ -169,7 +169,17 @@
           IF(KBOT.EQ.NBOTUPAS)                       THEN
             IF(CDNAMES(IQC  ).EQ.
      &       'DELAYED DESCRIPTOR REPLICATION FACTOR') THEN
-              IDRF  = NINT(PVALUES(IQC,KN))
+              IF(.NOT.(PVALUES(IQC    ,KN).GE.RDWMLIM.AND.
+     &         PVALUES(IQC    ,KN).LE.RUPMLIM     ))  THEN
+                IDRF  = NINT(PVALUES(IQC,KN))
+              ELSE
+                WRITE(NOUT,'(''0WARNING IN SUBROUTINE QCCAMAP'')')
+                WRITE(NOUT,'('' PROBLEM WITH WIND SHEAR SECTION'')')
+                WRITE(NOUT,'('' CAN NOT HANDLE QC/BIAS INFO'')')
+                LDQC=.FALSE.
+                LDBIAS = .FALSE.
+                GO TO 2
+              ENDIF
               IF(KBST.EQ.NBUSSTTS.OR.
      &         KBST.EQ.NBUSSTTD.OR.
      &         KBST.EQ.NBUSSTTM.OR.
@@ -188,6 +198,7 @@
 
 !*          1.6         SET BIAS SWITCH (TEMPS ONLY)
 
+ 160  CONTINUE
       LDBIAS = .FALSE.
       ISBPOS = 0
       IOFFSB = 0
@@ -231,8 +242,13 @@
 !*          2.1         POSITION AT THE FLAG SECTION
 
       IPOS = 2*IQC + 1
-      IF(CDNAMES(IPOS  ).EQ.'GENERATING CENTRE'     .AND.
-     &   CDNAMES(IPOS+1).EQ.'GENERATING APPLICATION'     ) THEN
+!     IF(CDNAMES(IPOS  ).EQ.'GENERATING CENTRE'     .AND.
+!    &   CDNAMES(IPOS+1).EQ.'GENERATING APPLICATION'     ) THEN
+      IF(CDNAMES(IPOS  ).EQ.
+     &   'IDENTIFICATION OF ORIGINATING/GENERATING CENTRE'
+     &                  .AND.
+     &   CDNAMES(IPOS+1).EQ.
+     &   'GENERATING APPLICATION'     ) THEN
         IPOS = IPOS + 1
         IF(CDNAMES(IPOS+1).EQ.
      &   'EXTENDED DELAYED DESCRIPTOR REPLICATION FACTOR') THEN
@@ -266,8 +282,13 @@
 !*          3.1         POSITION AT THE SUBSTITUTION SECTION
 
       IPOS = ISBPOS + IOFFSB + 1 + ILIM
-      IF(CDNAMES(IPOS  ).EQ.'GENERATING CENTRE'     .AND.
-     &   CDNAMES(IPOS+1).EQ.'GENERATING APPLICATION'     ) THEN
+!     IF(CDNAMES(IPOS  ).EQ.'GENERATING CENTRE'     .AND.
+!    &   CDNAMES(IPOS+1).EQ.'GENERATING APPLICATION'     ) THEN
+      IF(CDNAMES(IPOS  ).EQ.
+     &   'IDENTIFICATION OF ORIGINATING/GENERATING CENTRE'
+     &                  .AND.
+     &   CDNAMES(IPOS+1).EQ.
+     &   'GENERATING APPLICATION'     ) THEN
         IPOS = IPOS + 1
         IF(CDNAMES(IPOS+1).EQ.
      &   'EXTENDED DELAYED DESCRIPTOR REPLICATION FACTOR') THEN

@@ -1,6 +1,8 @@
-      SUBROUTINE SWTT1 ( KIDIA,KFDIA,KLON,KNU,KABS,KIND
-     &                 , PU
-     &                 , PTR                             )
+      SUBROUTINE SWTT1 
+     &  ( KIDIA,KFDIA,KLON,KNU,KABS,KIND
+     &  , PU
+     &  , PTR 
+     &  )
 
 !**** *SWTT1* - COMPUTES THE SHORTWAVE TRANSMISSION FUNCTIONS
 
@@ -20,9 +22,9 @@
 ! KNU    :                     ; INDEX OF THE SPECTRAL INTERVAL
 ! KABS   :                     ; NUMBER OF ABSORBERS
 ! KIND   : (KABS)              ; INDICES OF THE ABSORBERS
-! PU     : (KLON,KABS)        ; ABSORBER AMOUNT
+! PU     : (KLON,KABS)         ; ABSORBER AMOUNT
 !     ==== OUTPUTS ===
-! PTR    : (KLON,KABS)        ; TRANSMISSION FUNCTION
+! PTR    : (KLON,KABS)         ; TRANSMISSION FUNCTION
 
 !        IMPLICIT ARGUMENTS :   NONE
 !        --------------------

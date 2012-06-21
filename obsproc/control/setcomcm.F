@@ -27,9 +27,10 @@
       USE PARCMA   , ONLY : JPMXGRCL
       USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXDEP   ,NMXUPD   ,
      &            NMXNVO   ,NMXVAR   ,NMXVPL   ,NMXOTP   ,NMXOCT   ,
-     &            NMXSATS  ,NMXTOCH  ,NMXMSUCH ,NMXSSUCH ,NMXSSMCH ,
-     &            NMXBEL   ,NMXBFL   ,NMXBREL  ,NMXTDBL  ,NMXHEL   ,
-     &            NMXFHL   ,NMXTDHL  ,NMXCRL   ,NMXDDRS  ,NMXDCL
+     &            NMXSATS  ,NMXTOCH  ,NMXATOCH ,NMXSSMCH ,NMXMSUCH ,
+     &            NMXSSUCH ,NMXAMSUCH,NMXASSUCH,NMXBEL   ,NMXBFL   ,
+     &            NMXBREL  ,NMXTDBL  ,NMXHEL   ,NMXFHL   ,NMXTDHL  ,
+     &            NMXCRL   ,NMXDDRS  ,NMXDCL
 
 #include "implic.h"
 !*
@@ -67,7 +68,7 @@
 
       NMXOCT  =       11
 
-!*          1.7   MAX. NO. TOVS/SSMI CHANNELS
+!*          1.7   MAX. NO. TOVS/ATOVS/SSMI CHANNELS
 
 
 !*          1.7.1   TOVS CHANNELS
@@ -85,7 +86,22 @@
 
       NMXSSUCH=        3
 
-!*          1.7.2   SSMI CHANNELS
+!*          1.7.2   ATOVS CHANNELS
+
+
+!*          1.7.2.1 MAX. NO. TOVS CHANNELS
+
+      NMXATOCH =       27
+
+!*          1.7.2.2 MAX. NO. OF MSU CHANNELS
+
+      NMXAMSUCH=        4
+
+!*          1.7.2.3 MAX. NO. OF SSU CHANNELS
+
+      NMXASSUCH=        3
+
+!*          1.7.3   SSMI CHANNELS
 
       NMXSSMCH=        7
 
@@ -120,7 +136,8 @@
 !*          1.9.2 MAX. LENGTH OF CMA OBS./CODE TYPE DEPENDENT PART
 !                 OF REPORT HEADER
 
-      NMXTDHL =  2 + 15 + 7 + 8 + 40*5 + 31*4 +15
+!     NMXTDHL =  2 + 15 + 7 + 8 + 40*5 + 31*4 +15
+      NMXTDHL =  2 + 15 + 7 + 16 + 43*7 + 6 + 31*4 + 15
 
 !*          1.9.3 COMBINE
 

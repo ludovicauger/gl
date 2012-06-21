@@ -22,7 +22,7 @@
 !****--------------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,
-     &            NFLEVG   ,NSMAX    ,NPROMA
+     &            NDGSA    ,NFLEVG   ,NSMAX    ,NPROMA
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LRPOLE   ,LELAM    ,
      &            LIOGPP
@@ -31,9 +31,10 @@
       USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,
      &            NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,
      &            VP00     ,NGPTOT   ,NGPTOTG
-      USE YOMOP    , ONLY : CNMCA
       USE YOMDAG   , ONLY : NDATGU   ,NRESGU
       USE YOMMP    , ONLY : MYPROC
+      USE YOMMPI   , ONLY : MINTET
+      USE YOMTAG   , ONLY : MTAGGSUM
       USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
       USE YOMIOS   , ONLY : NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,
      &            NEXPBGP
@@ -64,7 +65,11 @@
 !            adresse dans GPPBUF
       IBUF=MCANRI0+ISBA-1
 
-      IF (MYPROC.EQ.1) THEN
+      IPROLEC=1
+      ITAG=MTAGGSUM+128
+      ITAG2=MTAGGSUM+129
+
+      IF (MYPROC.EQ.IPROLEC) THEN
 
 !**----------------------------------------------------------------------------
 !**   1.    Initialisations.
@@ -96,27 +101,22 @@
         INQUIRE(FILE=CLNOMF,EXIST=LLFILE)
         IF ( .NOT. LLFILE ) THEN
           WRITE(NULOUT,*) ' FICHIER INCREMENTS ABSENT - PAS DE LISSAGE'
+          ICOD=1
+          CALL MPE_BROADCAST(ICOD,1,MINTET,IPROLEC,ITAG2,0,0,0,IERR)
           RETURN
         ENDIF
         WRITE(NULOUT,*) ' OUVERTURE DU FICHIER D INCREMENTS'
  
-!   dans le cas Aladin on lit le fichier avec CNMCA='CADRE ISBA'
- 
-        IF (LELAM) THEN
-          CALL FAITOU(IREP,IUNIT,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.TRUE.,
-     &                1,IARP,IARI,'CADRE ISBA      ')
-        ELSE
-          CALL FAITOU(IREP,IUNIT,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.TRUE.,
-     &                1,IARP,IARI,CNMCA)
-        ENDIF
+        CALL FAITOU(IREP,IUNIT,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.TRUE.,
+     &              1,IARP,IARI,'CADRE ISBA      ')
 
 !*    2.2.  Test de la geometrie 
 
         IF ( .NOT.LELAM )  THEN
-          CALL CHIEN(CNMCA,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGLG,
-     &               NDLON,NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG,VP00,VALH,
-     &               VBH,LRPOLE,NQUAD,-1,NDGSAG,NDGENG,1.E-7,LLPOLE,
-     &               NULOUT)
+          CALL CHIEN('CADRE ISBA      ',NSTTYP,RMUCEN,RLOCEN,RSTRET,
+     &               NSMAX,NDGLG,NDLON,NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG,
+     &               VP00,VALH,VBH,LRPOLE,NQUAD,-1,NDGSAG,NDGENG,1.E-7,
+     &               LLPOLE,NULOUT)
         ELSE
           CALL CCHIEN('CADRE ISBA      ',IUNIT,-1)
           LLPOLE= .FALSE.
@@ -141,6 +141,9 @@
         WRITE(NULOUT,*) '  RESEAU ANALYSE    : ',NRESGU
         IF ( IDATF.NE.NDATGU .OR. IRESF.NE.NRESGU ) THEN
           WRITE(NULOUT,*) ' DATE DES INCREMENTS ERRONEE: PAS DE LISSAGE'
+          CALL FAIRME(IREP,IUNIT,'UNKNOWN')
+          ICOD=1
+          CALL MPE_BROADCAST(ICOD,1,MINTET,IPROLEC,ITAG2,0,0,0,IERR)
           RETURN  
         ENDIF 
 
@@ -150,22 +153,23 @@
 
         WRITE(NULOUT,*) 
      &        ' LECTURE DES INCREMENTS DE CONTENU EN EAU DU SOL'
-
-        NLISSEW=0
+        ICOD=0
+        CALL MPE_BROADCAST(ICOD,1,MINTET,IPROLEC,ITAG2,0,0,0,IERR)
 
         DO J = 1 , 3
           ILEC=ISBA-1+J
           CALL LFINFO(IREP,IUNIT,CCANRI(ILEC),ILEN,IPOS)
           IF ( ILEN.GT.0 ) THEN
-            NLISSEW= NLISSEW + 1
+            NLISSEW=NLISSEW+1
             CALL FACILE(IREP,IUNIT,CCANRI(ILEC)(1:4),0,CCANRI(ILEC)(5:),
      &                  ZREAL(1,J),.FALSE.)
           ELSE
-            IFLD=MAX(1,J-1)
             WRITE(NULOUT,*) CLMESS(J)
-            GOTO 500
           ENDIF
         ENDDO
+
+! Envoi de NLISSEW aux autres processeurs
+        CALL MPE_BROADCAST(NLISSEW,1,MINTET,IPROLEC,ITAG,0,0,0,IERR)
 
 !**----------------------------------------------------------------------------
 !**   4.    Lecture de l'increment moyen de temperature.
@@ -174,15 +178,12 @@
         WRITE(NULOUT,*) ' LECTURE DE INCREMENT MOYEN DE T2M'
 
         ILEC=ILEC+1
-        IND=J+1
         CALL LFINFO(IREP,IUNIT,CCANRI(ILEC),ILEN,IPOS)
         IF ( ILEN.GT.0 ) THEN
           CALL FACILE(IREP,IUNIT,CCANRI(ILEC)(1:4),0,CCANRI(ILEC)(5:),
-     &                ZREAL(1,IND),.FALSE.)
+     &                ZREAL(1,4),.FALSE.)
         ELSE
-          IFLD=IND-1
           WRITE(NULOUT,*) 'PAS INCREMENT DE TEMPERATURE'
-          GOTO 500
         ENDIF
 
 !**----------------------------------------------------------------------------
@@ -192,31 +193,43 @@
         WRITE(NULOUT,*) ' LECTURE DE INCREMENT MOYEN DE Hu2M'
 
         ILEC=ILEC+1
-        IND=J+1
         CALL LFINFO(IREP,IUNIT,CCANRI(ILEC),ILEN,IPOS)
         IF ( ILEN.GT.0 ) THEN
           CALL FACILE(IREP,IUNIT,CCANRI(ILEC)(1:4),0,CCANRI(ILEC)(5:),
-     &                ZREAL(1,IND),.FALSE.)
+     &                ZREAL(1,5),.FALSE.)
         ELSE
-          IFLD=IND-1
           WRITE(NULOUT,*) 'PAS INCREMENT D HUMIDITE'
-          GOTO 500
         ENDIF
 
 !**----------------------------------------------------------------------------
 !**   5.    Fin lecture physique du fichier.
 !**         -------------------------------
 
-      ENDIF
-
- 500  CALL FAIRME(IREP,IUNIT,'UNKNOWN')
+        CALL FAIRME(IREP,IUNIT,'UNKNOWN')
 
 !**----------------------------------------------------------------------------
-!**   6.    Ecriture dans le buffer des champs point de grille.
+!**   6.    Reception de NLISSEW par les processeurs concernes.
+!**         --------------------------------------------------
+
+      ELSE
+        CALL MPE_RECV(ICOD,1,MINTET,IPROLEC,ITAG2,0,0,0,IMSGLEN,
+     &                ISENDR,ITAGR,IERR)
+        IF (ICOD.EQ.0) THEN
+          CALL MPE_RECV(NLISSEW,1,MINTET,1,ITAG,0,0,0,IMSGLEN,ISENDR,
+     &                  ITAGR,IERR)
+        ELSE
+          WRITE(NULOUT,*)
+     &          ' FICHIER INCREMENTS INCORRECT - PAS DE LISSAGE'
+          RETURN
+        ENDIF
+      ENDIF
+
+!**----------------------------------------------------------------------------
+!**   7.    Ecriture dans le buffer des champs point de grille.
 !**         --------------------------------------------------
 
       DO JFLD = 1 , IFLD
-        IF ( MYPROC.EQ.1 ) THEN
+        IF ( MYPROC.EQ.IPROLEC ) THEN
           INDEX=INDEX1
           IROF=1
           DO JGL = 1 , NDGLG
@@ -234,20 +247,20 @@
       ENDDO
 
       ALLOCATE(ZGPP(NPROMA,NGP))
+      IPCT=NLATPBF(1)
+      IST=1
       DO JSTGLO = 1 , NGPTOT , NPROMA
-        IPCT=NLATPBF(1)
-        IST=1
         IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-        CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSAL,GPPBUF,
-     &              NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-IST)*NGP,LIOGPP,
+        CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,GPPBUF,
+     &              NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
      &              IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
         DO JFLD = 1 , IFLD
           DO JL = IST , IEND
             ZGPP(JL,IBUF+JFLD-1)=ZFIELD(JSTGLO+JL-1,JFLD)
           ENDDO
         ENDDO
-        CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSAL,GPPBUF,
-     &              NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-IST)*NGP,LIOGPP,
+        CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,GPPBUF,
+     &              NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
      &              IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
       ENDDO
       DEALLOCATE(ZGPP)

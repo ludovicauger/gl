@@ -97,7 +97,7 @@
 !*       10.   RELEASE ARRAYS USED IN SCREENING OF OBSERVATIONS.
 !              -------------------------------------------------
 
-      CALL DEALSCR
+      CALL DEALSCR(.TRUE.)
 
 !*       11.   RELEASE ARRAYS USED IN MODEL INTEGRATION.
 !              -----------------------------------------

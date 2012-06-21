@@ -133,16 +133,16 @@
 !*          3.2.2  T DEPENDECY
 
         IF(LQERRFT)                    THEN
-          PQERRFTL = (ZEPESRP*R3LES*(RTT-R4LES)/(PT-R4LES)**2*
+          ZQERRFTL = (ZEPESRP*R3LES*(RTT-R4LES)/(PT-R4LES)**2*
      &     (ZDENOM+PRH*ZEPESRP*ZRETV)    /
      &     ZDENOM**2                               ) *
      &     PTERR
-          PQERRFTI = (ZEPESRP*R3IES*(RTT-R4IES)/(PT-R4IES)**2*
+          ZQERRFTI = (ZEPESRP*R3IES*(RTT-R4IES)/(PT-R4IES)**2*
      &     (ZDENOM+PRH*ZEPESRP*ZRETV)    /
      &     ZDENOM**2                               ) *
      &     PTERR
-          PQERRFT = PRH * ( PQERRFTL*FOEALFA(PT)+
-     &     PQERRFTI*(1.-FOEALFA(PT)) )
+          PQERRFT = PRH * ( ZQERRFTL*FOEALFA(PT)+
+     &     ZQERRFTI*(1.-FOEALFA(PT)) )
         ELSE
           PQERRFT = RMDI
         ENDIF

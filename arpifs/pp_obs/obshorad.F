@@ -31,13 +31,14 @@
 !     Modifications
 !     -------------
 !     90-05-19 Original by D. Vasiljevic
-!     92-12-01 Jean Noel Thepaut : change of name conventions.
-!     92-11-03 F. Bouttier : Process just one obs for the E.K.F.
+!     92-12-01 JN.Thepaut  : change of name conventions.
+!     92-11-03 F.Bouttier  : Process just one obs for the E.K.F.
 !     94-09-18 M.Hamrud    : Multi-tasking change
 !     95-09-20 H.Jarvinen  : New CMA- file format
-!     95-12-07 F. Bouttier : Add LDMVO5 option, clean Canari
-!     96-12-01 M.Hamrud : Message passing including 4D-var
+!     95-12-07 F.Bouttier  : Add LDMVO5 option, clean Canari
+!     96-12-01 M.Hamrud    : Message passing including 4D-var
 !     97-05-27 F.Taillefer : Add DL and DM for the wind orientation
+!     97-11-17 E.Andersson : Introduce CIW and O3
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NFLEVG
@@ -63,11 +64,12 @@
 
       INTEGER,INTENT(IN) :: KIBUFP1(NDGSA:NDGEN)
       INTEGER,INTENT(IN) :: KGL1,KGL2
-      REAL,TARGET  :: ZSL(KPROMB,6*NFLEVG+6)
+      REAL,TARGET  :: ZSL(KPROMB,8*NFLEVG+6)
       REAL,POINTER :: ZSLU    (:,:)
       REAL,POINTER :: ZSLV    (:,:)
       REAL,POINTER :: ZSLT    (:,:)
       REAL,POINTER :: ZSLQ    (:,:)
+      REAL,POINTER :: ZSLO3   (:,:)
       REAL,POINTER :: ZSLSP   (:)
       REAL,POINTER :: ZSLTS   (:)
       REAL,POINTER :: ZSLWS   (:)
@@ -75,6 +77,7 @@
       REAL,POINTER :: ZSLZ0   (:)
       REAL,POINTER :: ZSLWL   (:)
       REAL,POINTER :: ZSLCLW  (:,:)
+      REAL,POINTER :: ZSLCIW  (:,:)
       REAL,POINTER :: ZSLCC   (:,:)
       REAL ZSLDL   (KPROMB)
       REAL ZSLDM   (KPROMB)
@@ -82,7 +85,9 @@
       REAL ZSLVMP  (KPROMBMP,NFLEVG)
       REAL ZSLTMP  (KPROMBMP,NFLEVG)
       REAL ZSLQMP  (KPROMBMP,NFLEVG)
+      REAL ZSLO3MP (KPROMBMP,NFLEVG)
       REAL ZSLCLWMP(KPROMBMP,NFLEVG)
+      REAL ZSLCIWMP(KPROMBMP,NFLEVG)
       REAL ZSLCCMP (KPROMBMP,NFLEVG)
       REAL ZSLSPMP (KPROMBMP)
       REAL ZSLTSMP (KPROMBMP)
@@ -115,6 +120,8 @@
       IPT = IPT+NFLEVG
       ZSLSP => ZSL(:,IPT+1)
       IPT = IPT+1
+      ZSLO3=> ZSL(:,IPT+1:IPT+NFLEVG)
+      IPT = IPT+NFLEVG
       ZSLTS => ZSL(:,IPT+1)
       IPT = IPT+1
       ZSLWS => ZSL(:,IPT+1)
@@ -126,6 +133,8 @@
       ZSLWL => ZSL(:,IPT+1)
       IPT = IPT+1
       ZSLCLW => ZSL(:,IPT+1:IPT+NFLEVG)
+      IPT = IPT+NFLEVG
+      ZSLCIW => ZSL(:,IPT+1:IPT+NFLEVG)
       IPT = IPT+NFLEVG
       ZSLCC => ZSL(:,IPT+1:IPT+NFLEVG)
       IPT = IPT+NFLEVG
@@ -205,8 +214,8 @@
 !           ------------------------------------------
 
       CALL INSOBSEQAD(KPROMBMP,IOBNUM,IOBTYP,
-     &                ZSLUMP  ,ZSLVMP  ,ZSLTMP  ,ZSLQMP  ,
-     &                ZSLCLWMP,ZSLCCMP ,
+     &                ZSLUMP  ,ZSLVMP  ,ZSLTMP  ,ZSLQMP  ,ZSLO3MP,
+     &                ZSLCLWMP,ZSLCIWMP,ZSLCCMP ,
      &                ZSLSPMP ,
      &                ZSLDLMP ,ZSLDMMP ,
      &                ZSLTSMP ,ZSLWSMP ,ZSLSNMP ,ZSLZ0MP ,ZSLWLMP)
@@ -215,13 +224,13 @@
 
       IF (LMESSP) THEN
         CALL MPOBSEQAD(KPROMB  ,KPROMBMP,
-     &                 ZSLU    ,ZSLV    ,ZSLT    ,ZSLQ    ,
-     &                 ZSLCLW  ,ZSLCC   ,
+     &                 ZSLU    ,ZSLV    ,ZSLT    ,ZSLQ    ,ZSLO3  ,
+     &                 ZSLCLW  ,ZSLCIW  ,ZSLCC   ,
      &                 ZSLSP   ,
      &                 ZSLDL   ,ZSLDM   ,
      &                 ZSLTS   ,ZSLWS   ,ZSLSN   ,ZSLZ0   ,ZSLWL  ,
-     &                 ZSLUMP  ,ZSLVMP  ,ZSLTMP  ,ZSLQMP  ,
-     &                 ZSLCLWMP,ZSLCCMP ,
+     &                 ZSLUMP  ,ZSLVMP  ,ZSLTMP  ,ZSLQMP  ,ZSLO3MP,
+     &                 ZSLCLWMP,ZSLCIWMP,ZSLCCMP ,
      &                 ZSLSPMP ,
      &                 ZSLDLMP ,ZSLDMMP ,
      &                 ZSLTSMP ,ZSLWSMP ,ZSLSNMP ,ZSLZ0MP ,ZSLWLMP)
@@ -231,7 +240,9 @@
         ZSLV(:,:)  = ZSLVMP(:,:)
         ZSLT(:,:)  = ZSLTMP(:,:)
         ZSLQ(:,:)  = ZSLQMP(:,:)
-        ZSLCLW(:,:)= ZSLQMP(:,:)
+        ZSLO3(:,:) = ZSLO3MP(:,:)
+        ZSLCLW(:,:)= ZSLCLWMP(:,:)
+        ZSLCIW(:,:)= ZSLCIWMP(:,:)
         ZSLCC(:,:) = ZSLCCMP(:,:)
         ZSLSP(:)   = ZSLSPMP(:)
         ZSLTS(:)   = ZSLTSMP(:)

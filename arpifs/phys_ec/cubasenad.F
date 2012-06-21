@@ -146,7 +146,7 @@
 
       REAL     ZQOLD(KLON)
       REAL     ZPH(KLON)
-      LOGICAL  LLFLAG(KLON)
+      LOGICAL  LLFLAG(KLON),           ldbase(klon)
 
 
 
@@ -164,6 +164,7 @@
         LDCUM(JL)=.FALSE.
         KBOTSC(JL)=KLEV+1
         LDSC(JL)=.FALSE.
+        ldbase(jl)=.false.
         PUU5(JL,KLEV)=PUEN5(JL,KLEV)*(PAPH5(JL,KLEV+1)-PAPH5(JL,KLEV))
         PVU5(JL,KLEV)=PVEN5(JL,KLEV)*(PAPH5(JL,KLEV+1)-PAPH5(JL,KLEV))
       ENDDO
@@ -190,6 +191,20 @@
           ZPH5(JL)=PAPH5(JL,JK)
         ENDDO
         IF(IS.EQ.0) CYCLE
+
+!             CALCULATE AVERAGES OF U AND V FOR SUBCLOUD ARA,.
+!             THE VALUES WILL BE USED TO DEFINE CLOUD BASE VALUES.
+
+        IF(LMFDUDV) THEN
+          DO JL=KIDIA,KFDIA
+            IF(.not.ldbase(jl)) THEN
+              PUU5(JL,KLEV)=PUU5(JL,KLEV)+
+     &         PUEN5(JL,JK)*(PAPH5(JL,JK+1)-PAPH5(JL,JK))
+              PVU5(JL,KLEV)=PVU5(JL,KLEV)+
+     &         PVEN5(JL,JK)*(PAPH5(JL,JK+1)-PAPH5(JL,JK))
+            ENDIF
+          ENDDO
+        ENDIF
         DO JL=KIDIA,KFDIA
           IF(LLFLAG(JL)) THEN
             PQU5(JL,JK)=PQU5(JL,JK+1)
@@ -224,6 +239,7 @@
      &         PTENH5(JL,JK)*(1.+RETV  *PQENH5(JL,JK))+0.5
               LLO1=ZBUO5.GT.0..AND.KLAB(JL,JK+1).EQ.1
               IF(LLO1) THEN
+                ldbase(jl)=.true.
                 LDSC(JL)=.TRUE.
                 KBOTSC(JL)=JK
                 KCBOT(JL)=JK
@@ -232,20 +248,6 @@
             ENDIF
           ENDIF
         ENDDO
-
-!             CALCULATE AVERAGES OF U AND V FOR SUBCLOUD ARA,.
-!             THE VALUES WILL BE USED TO DEFINE CLOUD BASE VALUES.
-
-        IF(LMFDUDV) THEN
-          DO JL=KIDIA,KFDIA
-            IF(JK.GE.KCBOT(JL)) THEN
-              PUU5(JL,KLEV)=PUU5(JL,KLEV)+
-     &         PUEN5(JL,JK)*(PAPH5(JL,JK+1)-PAPH5(JL,JK))
-              PVU5(JL,KLEV)=PVU5(JL,KLEV)+
-     &         PVEN5(JL,JK)*(PAPH5(JL,JK+1)-PAPH5(JL,JK))
-            ENDIF
-          ENDDO
-        ENDIF
 
       ENDDO
 

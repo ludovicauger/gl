@@ -8,7 +8,7 @@
 
 !**   Interface.
 !     ----------
-!        *call* *comtide(ptide)*
+!        *call* *comtide(ptide,ksign)*
 
 !        Explicit arguments :  ptide : tidal array (input/output)
 !        --------------------  ksign : +1 in sutide.F  -1 in updtide.F
@@ -22,6 +22,7 @@
 
 !     Externals.
 !     ----------
+!        MPE_SEND, MPE_RECV  -  communication interface
 
 !     Reference.
 !     ----------

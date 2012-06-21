@@ -4,7 +4,7 @@
      &          ,KWISA,KXLAG,KROT,KANTW,KANTT,KANTV,LDPLANE,LDNHDYN
      &          ,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP
      &          ,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD
-     &          ,LDADVL,LDADVI,LDADVA,LDGPO3
+     &          ,LDADVL,LDADVI,LDADVA,LD2TLFF1,LDGPO3
      &          ,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2
      &          ,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM
      &          ,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO
@@ -85,7 +85,7 @@
 !                                to find trajectory.
 !                    KWISA(1)=2 (resp. 3, 4): medium (resp. origin, anterior)
 !                                point interp.
-!                    KWISA(2)=2 (resp. 3): 2D (resp. 3D) model.
+!                    KWISA(2)=3          : 3D model.
 !                    KWISA(3)=0 (resp. 1): semi-lag scheme with (resp. without)
 !                                          vertical interpolations.
 !                    KWISA(4)=0 (resp. 1): linear (resp. cubic) interpolations
@@ -111,6 +111,9 @@
 !          LDADVL  - Advect cloud liquid water.
 !          LDADVI  - Advect cloud ice.
 !          LDADVA  - Advect cloud fraction.
+!          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
+!                    the origin point when there is t-dt (or t in SL2TL)
+!                    physics / Other cases.
 !          LDGPO3  - grid-point prognostic ozone (EC)
 !          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
 !          PDSTRET - 2*c (where c is the stretching factor).
@@ -290,11 +293,11 @@
 !          PUFZ    - Interpolated quantity at the origin or medium point
 !                    in the U component of momentum equation,
 !                    containing the vertical derivative.
-!                    [Also used if LDREFF=.T. in 2TL scheme]
+!                    [Also used if L2TLFF=.T. to store U interpolated at O]
 !          PVFZ    - Interpolated quantity at the origin or medium point
 !                    in the V component of momentum equation,
 !                    containing the vertical derivative.
-!                    [Also used if LDREFF=.T. in 2TL scheme]
+!                    [Also used if L2TLFF=.T. to store V interpolated at O]
 !          PTFZ    - Interpolated quantity at the origin or medium point
 !                    in the temperature equation,
 !                    containing the vertical derivative.
@@ -396,6 +399,10 @@
 !        Modified 97-05-19 by C. Temperton:
 !               - Strange quasi-monotone options removed from SWE model
 !               - and add switch for linear/cubic interp. to find trajectory.
+!        Modified 98-01-19 by C. Temperton:
+!                 2D (SWE) options removed and transferred to LARCIN2
+!        Modified 98-03-20 by K. YESSAD: bug corrections.
+!        Modified 98-05-07 by K. YESSAD: adaptation of L2TLFF to LAGPHY=.F..
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -522,8 +529,7 @@
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
-      IF (KWISA(2).EQ.3) IHOR=1
-      IF (KWISA(2).EQ.2) IHOR=0
+      IHOR=1
 
       IVLAG=KXLAG(1)
       ITLAG=KXLAG(2)
@@ -555,33 +561,30 @@
         INCUD=0
       ENDIF
 
-      IF (KWISA(1).EQ.1.AND.KWISA(2).EQ.3) THEN
+      IF (KWISA(1).EQ.1) THEN
         IWIS=101
-      ELSEIF (KWISA(1).EQ.2.AND.KWISA(2).EQ.3.AND.IVLAG.NE.1.AND.
+      ELSEIF (KWISA(1).EQ.2.AND.IVLAG.NE.1.AND.
      &    (ITLAG.EQ.1.OR.IQLAG.EQ.1.OR.IWLAG.EQ.1.OR.
      &     ISVDLAG.EQ.1.OR.ISPDLAG.EQ.1)) THEN
         IWIS=101
-      ELSEIF (KWISA(1).EQ.4.AND.KWISA(2).EQ.3.AND.KWISA(3).EQ.0.AND.
+      ELSEIF (KWISA(1).EQ.4.AND.KWISA(3).EQ.0.AND.
      &    (IWLAG.EQ.3.AND.ITLAG.EQ.3.AND.IVLAG.EQ.3)) THEN
         IWIS=101
-      ELSEIF (KWISA(1).EQ.2.AND.KWISA(2).EQ.3.AND.IVLAG.EQ.1) THEN
+      ELSEIF (KWISA(1).EQ.2.AND.IVLAG.EQ.1) THEN
         IWIS=102
-      ELSEIF (KWISA(1).EQ.3.AND.KWISA(2).EQ.3.AND.KWISA(3).EQ.0) THEN
+      ELSEIF (KWISA(1).EQ.3.AND.KWISA(3).EQ.0) THEN
         IWIS=103+KHVI
-      ELSEIF (KWISA(1).EQ.4.AND.KWISA(2).EQ.3.AND.KWISA(3).EQ.0.AND.
+      ELSEIF (KWISA(1).EQ.4.AND.KWISA(3).EQ.0.AND.
      &    .NOT.(IWLAG.EQ.3.AND.ITLAG.EQ.3.AND.IVLAG.EQ.3)) THEN
         IWIS=103+KHVI
       ELSEIF (KWISA(1).EQ.0) THEN
         IWIS=201
       ELSEIF (KWISA(1).EQ.-1) THEN
         IWIS=202
-      ELSEIF ((KWISA(1).EQ.1.OR.KWISA(1).EQ.2.OR.KWISA(1).EQ.3).AND.
-     &         KWISA(2).EQ.2) THEN
-        IWIS=203
-      ELSEIF (KWISA(1).EQ.3.AND.KWISA(2).EQ.3.AND.KWISA(3).EQ.1.AND.
+      ELSEIF (KWISA(1).EQ.3.AND.KWISA(3).EQ.1.AND.
      &         IVLAG.EQ.2) THEN
         IWIS=204
-      ELSEIF (KWISA(1).EQ.3.AND.KWISA(2).EQ.3.AND.KWISA(3).EQ.1.AND.
+      ELSEIF (KWISA(1).EQ.3.AND.KWISA(3).EQ.1.AND.
      &         IVLAG.NE.2) THEN
         IWIS=205
       ELSE
@@ -616,7 +619,7 @@
      &     ,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR,KHVI
      &     ,PCOSCO,PSINCO,PLEV
      &     ,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX
-     &     ,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ILH0(1,1,0)
+     &     ,ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0)
      &     ,ILEV,ZDVER,ZVINTW,ZVDERW,ZHVW,ZIL
      &     )
         ELSE
@@ -645,7 +648,7 @@
      &     ,P4JP,PIS2,PLSDEPI,PLATI
      &     ,PIPI0,PIPI1,PIPI2,PLON,PLAT,PLEV
      &     ,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX
-     &     ,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ILH0(1,1,0)
+     &     ,ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0)
      &     ,ILEV,ZDVER,ZVINTW,ZVDERW,ZHVW,ZIL)
         ELSE
           CALL LACUDW(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX
@@ -671,48 +674,18 @@
 
 !*        3.1  3D MODEL.
 
-        IF (KWISA(2).EQ.3) THEN
+!*      3.11 Trilinear interpolations.
 
-!*        3.11 Trilinear interpolations.
-
-          CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
+        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
      &     ,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER
      &     ,PURL0,PUF0)
-          CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
+        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
      &     ,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER
      &     ,PVRL0,PVF0)
-          CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
+        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
      &     ,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER
      &     ,PWRL0,PWF0)
 
-        ENDIF
-
-!*        3.2  2D SHALLOW WATER MODEL.
-
-        IF (KWISA(2).EQ.2) THEN
-
-          LLTDLX=.FALSE.
-          IF (KWISA(4).EQ.1) THEN
-
-!*          3.21 12 points interpolations.
-            CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
-     &       ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
-     &       ,PURL0,PUF0)
-            CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
-     &       ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
-     &       ,PVRL0,PVF0)
-          ELSE
-
-!*          3.22 Linear interpolations.
-            CALL LAIDLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
-     &       ,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1)
-     &       ,PURL0,PUF0)
-            CALL LAIDLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
-     &       ,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1)
-     &       ,PVRL0,PVF0)
-          ENDIF
-
-        ENDIF
 
       ENDIF
 
@@ -721,7 +694,7 @@
 !*       4.    MEDIUM POINT INTERPOLATIONS. 3D MODEL.
 !              --------------------------------------
 
-      IF (KWISA(1).EQ.2.AND.KWISA(2).EQ.3) THEN
+      IF (KWISA(1).EQ.2) THEN
 
 !*       4.01  Trilinear interpolation for 3D term.
 !              4 points interpolation for 2D term.
@@ -803,29 +776,10 @@
 
 !     ------------------------------------------------------------------
 
-!*       5.    MEDIUM POINT INTERPOLATIONS. 2D MODEL.
-!              --------------------------------------
-
-      IF (KWISA(1).EQ.2.AND.KWISA(2).EQ.2.AND.IVLAG.EQ.1) THEN
-
-        LLTDLX=.FALSE.
-
-!*       5.01  12 points interpolations for semi lagrangian terms
-!              in continuity equation (NVLAG=1).
-!              (2D shallow water model).
-
-        CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
-     &   ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
-     &   ,PCSL,PCF)
-
-      ENDIF
-
-!     ------------------------------------------------------------------
-
 !*       6.    ORIGIN POINT INTERPOLATIONS. 3D MODEL.
 !              --------------------------------------
 
-      IF (KWISA(1).EQ.3.AND.KWISA(2).EQ.3) THEN
+      IF (KWISA(1).EQ.3) THEN
 
         IF (KCUD.EQ.1) THEN
 
@@ -833,6 +787,12 @@
 
           ILVP2=KFLEV+2
           IPTX=KFLDN
+          IF (LD2TLFF1) THEN
+            IDUR=IPTX
+            IPTX=IPTX+ILVP2
+            IDVR=IPTX
+            IPTX=IPTX+ILVP2
+          ENDIF
           IDU=IPTX
           IPTX=IPTX+ILVP2
           IDV=IPTX
@@ -928,14 +888,23 @@
      &       ,ZDX1,ZDX2,ZDX3,ZDX4,ZCLA,IL0,ZVINTW,PCUDWM
      &       ,PVSL,PDUR(1,IDV,1),PVF)
             IF(IWLAG.EQ.3) THEN
-!                 Save PUF,PVF in case of refined treatment of
-!                 Coriolis term in 2TL scheme:
-              DO JLEV=1,KFLEV
-                DO JROF=KSTART,KPROF
-                  PUFZ(JROF,JLEV)=PUF(JROF,JLEV)
-                  PVFZ(JROF,JLEV)=PVF(JROF,JLEV)
-                ENDDO
-              ENDDO
+              IF (LD2TLFF1) THEN
+!               Interpolate U, V at the origin point and use PUFZ, PVFZ
+!               to store the interpolated quantities.
+                CALL LAICDT(KASLB1,KPROMA,KSTART,KPROF,KFLEV
+     &           ,KFLDN,KFLDX,KBUF,ZDLAT,ZDLO
+     &           ,ZDX1,ZDX2,ZDX3,ZDX4,ZCLA,IL0,ZVINTW,PCUDWM
+     &           ,PURL0,PDUR(1,IDUR,1),PUFZ)
+                CALL LAICDT(KASLB1,KPROMA,KSTART,KPROF,KFLEV
+     &           ,KFLDN,KFLDX,KBUF,ZDLAT,ZDLO
+     &           ,ZDX1,ZDX2,ZDX3,ZDX4,ZCLA,IL0,ZVINTW,PCUDWM
+     &           ,PVRL0,PDUR(1,IDVR,1),PVFZ)
+              ELSE
+!               Save PUF,PVF in case of refined treatment of
+!               Coriolis term and lagged physics in 2TL scheme:
+                PUFZ(KSTART:KPROF,1:KFLEV)=PUF(KSTART:KPROF,1:KFLEV)
+                PVFZ(KSTART:KPROF,1:KFLEV)=PVF(KSTART:KPROF,1:KFLEV)
+              ENDIF
               CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
      &         ,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER
      &         ,PUSL2,ZUF)
@@ -1028,14 +997,37 @@
      &         ,PVSL,PVF)
             ENDIF
             IF(IWLAG.EQ.3) THEN
-!                 Save PUF,PVF in case of refined treatment of
-!                 Coriolis term in 2TL scheme:
-              DO JLEV=1,KFLEV
-                DO JROF=KSTART,KPROF
-                  PUFZ(JROF,JLEV)=PUF(JROF,JLEV)
-                  PVFZ(JROF,JLEV)=PVF(JROF,JLEV)
-                ENDDO
-              ENDDO
+              IF (LD2TLFF1) THEN
+!               Interpolate U, V at the origin point and use PUFZ, PVFZ
+!               to store the interpolated quantities.
+                IF(.NOT.LDQMHW.AND..NOT.LDQMW) THEN
+                  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
+     &             ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW
+     &             ,PURL0,PUFZ)
+                  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
+     &             ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW
+     &             ,PVRL0,PVFZ)
+                ELSEIF(LDQMW) THEN
+                  CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
+     &             ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW
+     &             ,PURL0,PUFZ)
+                  CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
+     &             ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW
+     &             ,PVRL0,PVFZ)
+                ELSE
+                  CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
+     &             ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW
+     &             ,PURL0,PUFZ)
+                  CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
+     &             ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW
+     &             ,PVRL0,PVFZ)
+                ENDIF
+              ELSE
+!               Save PUF,PVF in case of refined treatment of
+!               Coriolis term and lagged physics in 2TL scheme:
+                PUFZ(KSTART:KPROF,1:KFLEV)=PUF(KSTART:KPROF,1:KFLEV)
+                PVFZ(KSTART:KPROF,1:KFLEV)=PVF(KSTART:KPROF,1:KFLEV)
+              ENDIF
               CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
      &         ,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER
      &         ,PUSL2,ZUF)
@@ -1812,100 +1804,10 @@
 
 !     ------------------------------------------------------------------
 
-!*       7.    ORIGIN POINT INTERPOLATIONS. 2D MODEL.
-!              --------------------------------------
-
-      IF (KWISA(1).EQ.3.AND.KWISA(2).EQ.2) THEN
-
-        IF (KCUD.EQ.1) THEN
-
-!           Initialisation of indices for array PDUR.
-
-          ILVP2=1
-          IPTX=KFLDN
-          IDU=IPTX
-          IPTX=IPTX+ILVP2
-          IDV=IPTX
-          IPTX=IPTX+ILVP2
-          IDC=IPTX
-          IPTX=IPTX+ILVP2
-
-        ENDIF
-
-!*       7.01 Interpolations for semi lagrangian terms
-!              (2D shallow water model).
-
-        LLTDLX=.FALSE.
-        IF (KCUD.EQ.1) THEN
-          CALL LAICDD(KASLB1,KPROMA,KSTART,KPROF,KFLEV
-     &     ,KFLDN,KFLDX,KBUF,ZDLAT,ZDLO
-     &     ,ZDX1,ZDX2,ZDX3,ZDX4,ZCLA,IL0,LLTDLX,KDLX,PCUDWM
-     &     ,PUSL,PDUR(1,IDU,1),PUF)
-          CALL LAICDD(KASLB1,KPROMA,KSTART,KPROF,KFLEV
-     &     ,KFLDN,KFLDX,KBUF,ZDLAT,ZDLO
-     &     ,ZDX1,ZDX2,ZDX3,ZDX4,ZCLA,IL0,LLTDLX,KDLX,PCUDWM
-     &     ,PVSL,PDUR(1,IDV,1),PVF)
-          CALL LAICDD(KASLB1,KPROMA,KSTART,KPROF,KFLEV
-     &     ,KFLDN,KFLDX,KBUF,ZDLAT,ZDLO
-     &     ,ZDX1,ZDX2,ZDX3,ZDX4,ZCLA,IL0,LLTDLX,KDLX,PCUDWM
-     &     ,PCSL,PDUR(1,IDC,1),PCF)
-        ELSE
-          IF(.NOT.LDQMHW.AND..NOT.LDQMW) THEN
-            CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
-     &       ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
-     &       ,PUSL,PUF)
-            CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
-     &       ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
-     &       ,PVSL,PVF)
-          ELSE
-            CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
-     &       ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
-     &       ,PUSL,PUF)
-            CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
-     &       ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
-     &       ,PVSL,PVF)
-          ENDIF
-          IF(.NOT.LDQMHP.AND..NOT.LDQMP) THEN
-            CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
-     &       ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
-     &       ,PCSL,PCF)
-          ELSE
-            CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
-     &       ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
-     &       ,PCSL,PCF)
-          ENDIF
-        ENDIF
-
-        IF (IWLAG.EQ.3) THEN
-          CALL LAIDLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
-     &     ,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1)
-     &     ,PUSL2,ZUF)
-          CALL LAIDLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
-     &     ,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1)
-     &     ,PVSL2,ZVF)
-          DO JROF=KSTART,KPROF
-            PUF(JROF,1)=PUF(JROF,1)+ZUF(JROF,1)
-            PVF(JROF,1)=PVF(JROF,1)+ZVF(JROF,1)
-          ENDDO
-        ENDIF
-
-        IF (IVLAG.EQ.3) THEN
-          CALL LAIDLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN
-     &     ,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1)
-     &     ,PX0,ZTF)
-          DO JROF=KSTART,KPROF
-            PCF(JROF,1)=PCF(JROF,1)+ZTF(JROF,1)
-          ENDDO
-        ENDIF
-
-      ENDIF
-
-!     ------------------------------------------------------------------
-
 !*       8.    ANTERIOR POINT INTERPOLATIONS. 3D MODEL.
 !              ----------------------------------------
 
-      IF (KWISA(1).EQ.4.AND.KWISA(2).EQ.3) THEN
+      IF (KWISA(1).EQ.4) THEN
 
         IF (KCUD.EQ.1) THEN
 
@@ -2084,14 +1986,6 @@
         ENDIF
 
       ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       9.    ANTERIOR POINT INTERPOLATIONS. 2D MODEL.
-!              ----------------------------------------
-
-!C    For two time level scheme if interpolations of t-dt values are needed.
-!C    To be coded later.
 
 !     ------------------------------------------------------------------
 

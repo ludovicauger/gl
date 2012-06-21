@@ -1,6 +1,7 @@
       MODULE YOMRAD15
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 !*    ** *YOMRAD15* - CONTROL OPTIONS FOR RADIATION CONFIGURATION

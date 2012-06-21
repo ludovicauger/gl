@@ -41,9 +41,13 @@
       USE PARCMA   , ONLY : JPMXRE1  ,JPMXRE2  ,JPMXDE1  ,JPMXDE2  ,
      &            JPMXRBLE ,JPMXDBLE
       USE YOMCMA   , ONLY : NODEPT   ,NRESUPD  ,NO1DVLV  ,NO1DVVA  ,
-     &            NO1DVLVS ,NO1DVVAS ,NOMODLV  ,NOMODSV  ,LMODPRF  ,
-     &            LMPSYNOP ,LMPAIREP ,LMPSATOB ,LMPDRIBU ,LMPTEMP  ,
-     &            LMPPILOT ,LMPSATEM ,LMPPAOB  ,LMPSCAT
+     &            NO1DVLVA ,NO1DVVAA ,NO1DVLVS ,NO1DVVAS ,NOMODLV  ,
+     &            NOMODSV  ,LMODPRF  ,LMPSYNOP ,LMPAIREP ,LMPSATOB ,
+     &            LMPDRIBU ,LMPTEMP  ,LMPPILOT ,LMPSATEM ,LMPPAOB  ,
+     &            LMPSCAT  ,LTOVSOH  ,LTOPASS  ,LTO1DVA  ,LTO1DSL  ,
+     &            LTO1DUL  ,LTOBICO  ,LSSMIOH  ,LSSPASS  ,LSS1DVA  ,
+     &            LSS1DSL  ,LATOVOH  ,LATPASS  ,LAT1DVA  ,LAT1DSL  ,
+     &            LAT1DUL  ,LATBICO
       USE YOMGLP   , ONLY : LINCREM  ,LCANARI
       USE YOMCMHDR , ONLY : NCMFHL   ,NCMRLN   ,NCMIRLN  ,NCMHLN   ,
      &            NCMIHLN  ,NCMHFLN  ,NCMFHILN ,NCMFHCLN ,NCMOHILN ,
@@ -61,7 +65,9 @@
      &            NQCSOC   ,NORFBP   ,NORFOC   ,NFLGBP   ,NFLGOC   ,
      &            NCMRACBP ,NCMRACOC ,NCMRPABP ,NCMRPAOC ,NCMRREBP ,
      &            NCMRREOC ,NCMRBLBP ,NCMRBLOC ,NCMINS   ,NCMREV2  ,
-     &            NCMMOPR  ,NCMSBCMM ,NCMSBIUP ,NCMSBDPT ,NCMSOE   ,
+     &            NCMMOPR  ,NCMSBCMM ,NCMSBIUP ,NCMSBDPT ,NCMSBQI1 ,
+     &            NCMSBQI2 ,NCMSBQI3 ,NCMSOE
+      USE YOMCMHDR , ONLY :
      &            NCMCHU   ,NCMDPT   ,NCMSLC   ,NCMVS1   ,NCMOZO   ,
      &            NCMVS2   ,NCMPP1   ,NCMCLC   ,NCMVS3   ,NCMLSQ   ,
      &            NCMHLS   ,NCMSKT   ,NCMPP2   ,NCMVS4   ,NCM1DIT  ,
@@ -70,11 +76,27 @@
      &            NCM1DAST ,NCM1DB2T ,NCM1DA2T ,NCM1DB2Q ,NCM1DA2Q ,
      &            NCM1DBME ,NCM1DAME ,NCM1DBTO ,NCM1DATO ,NCM1DBCP ,
      &            NCM1DACP ,NCM1DBCA ,NCM1DACA ,NCM11DL  ,NCM1DVP  ,
-     &            NCM1DVT1 ,NCM1DVT2 ,NCM1DVQ1 ,NCM1DVQ2 ,NCMSCSAT ,
+     &            NCM1DVT1 ,NCM1DVT2 ,NCM1DVQ1 ,NCM1DVQ2 ,NCM1DVO1 ,
+     &            NCM1DVO2 ,NCM1BCP1 ,NCM1BCP2 ,NCM1BCP3 ,NCM1BCP4 ,
+     &            NCM1BCP5 ,NCM1BCP6 ,NCM1BCP7 ,NCM1BCP8 ,
+     &            NCMSOEA  ,NCMCHUA  ,NCMDPTA  ,
+     &            NCMSLCA  ,NCMVS1A  ,NCMOZOA  ,NCMVS2A  ,NCMPP1A  ,
+     &            NCMCLCA  ,NCMVS3A  ,NCMLSQA  ,NCMHLSA  ,NCMSKTA  ,
+     &            NCMPP2A  ,NCMVS4A  ,NCM1DITA ,NCM1DERA ,NCM1DCUA
+      USE YOMCMHDR , ONLY :
+     &            NCM1DCU1A,NCM1DPFA ,NCM11DINA,NCM11DFIA,NCM11DSA ,
+     &            NCM1DBPA ,NCM1DAPA ,NCM1DBSTA,NCM1DASTA,NCM1DB2TA,
+     &            NCM1DA2TA,NCM1DB2QA,NCM1DA2QA,NCM1DBMEA,NCM1DAMEA,
+     &            NCM1DBTOA,NCM1DATOA,NCM1DBCPA,NCM1DACPA,NCM1DBCAA,
+     &            NCM1DACAA,NCM11DLA ,NCM1DVPA ,NCM1DVT1A,NCM1DVT2A,
+     &            NCM1DVQ1A,NCM1DVQ2A,NCM1DVO1A,NCM1DVO2A,NCM1BCP1A,
+     &            NCM1BCP2A,NCM1BCP3A,NCM1BCP4A,NCM1BCP5A,NCM1BCP6A,
+     &            NCM1BCP7A,NCM1BCP8A,NCMSCSAT ,
      &            NCMSCCNO ,NCMSCPFL ,NCMORNO  ,NCMSLNO  ,NCMPNAS  ,
      &            NCMTOS   ,NCMVSG   ,NCME1LA  ,NCME1LO  ,NCME1TQ  ,
      &            NCME1DA  ,NCME1TI  ,NCME1TS  ,NCME1VS  ,NCME1BT1 ,
-     &            NCME1BT2 ,NCME2LA  ,NCME2LO  ,NCME2TQ  ,NCME2DA  ,
+     &            NCME1BT2 ,NCME2LA  ,NCME2LO  ,NCME2TQ  ,NCME2DA
+      USE YOMCMHDR , ONLY :
      &            NCME2TI  ,NCME2TS  ,NCME2VS  ,NCME2BT1 ,NCME2BT2 ,
      &            NCME3LA  ,NCME3LO  ,NCME3TQ  ,NCME3DA  ,NCME3TI  ,
      &            NCME3TS  ,NCME3VS  ,NCME3BT1 ,NCME3BT2 ,NCM11DSS ,
@@ -108,7 +130,8 @@
      &            NCMIFC1  ,NCMIFC2  ,NCMIOMN  ,NCMIOMSN ,NCMRBVC  ,
      &            NCMRBPIO ,NCMRBOE  ,NCMDEV2  ,NCMSYPC  ,NCMTELID ,
      &            NCMTETII ,NCMTELTI ,NCMTELNI ,NCMPILID ,NCMPITII ,
-     &            NCMPILTI ,NCMPILNI ,NCMTORB  ,NCM1DVC  ,NCMTORDE ,
+     &            NCMPILTI ,NCMPILNI ,NCMTORB  ,NCM1DVC  ,NCMTORDE
+      USE YOMCMBDY , ONLY :
      &            NCMSCBAA ,NCMSCBIA ,NCMSCKP  ,NCMSCIRF ,NCMSCIRS ,
      &            NCMSCDIS ,NTLIDBP  ,NTLIDOC  ,NTMWLBP  ,NTMWLOC  ,
      &            NTTROBP  ,NTTROOC  ,NTDPABP  ,NTDPAOC  ,NTCPABP  ,
@@ -119,10 +142,11 @@
      &            NPCPAOC  ,NPBPABP  ,NPBPAOC  ,NPAPABP  ,NPAPAOC  ,
      &            NPSURBP  ,NPSUROC  ,NPSWLBP  ,NPSWLOC  ,NPSTLBP  ,
      &            NPSTLOC
-      USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
+      USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NSTBCD   ,
+     &            NSTB86   ,NSTB87   ,NDRIBU   ,
      &            NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,
-     &            NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,
-     &            NRARAD
+     &            NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,
+     &            NSCATT   ,NRARAD
       USE YOMVNMB  , ONLY : NVNUMB
       USE YOMNUMC  , ONLY : RADIANS  ,RDEGREE  ,RTT      ,R2ES     ,
      &            R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,
@@ -223,8 +247,9 @@
 
 !*          1.1         PRINT FIXED PART
 
-      WRITE(NOUT,'(''0*************************CMA REPORT*************''
-     &             ''*************'')')
+      WRITE(NOUT,
+     &     '(''0*************************CMA REPORT*************'',
+     &       ''*************'')')
 
       WRITE(NOUT,'(''0'',8(I9,1X))')
      &                   KREPORT(NCMRLN  ),KREPORT(NCMIRLN ),
@@ -423,11 +448,27 @@
 
         ZIDUIP = PREPORT(IOFF+NCMSBIUP)
 
+        IF( ICDTYP.EQ.NSTBCD.OR.
+     &      ICDTYP.EQ.NSTB86     )     THEN
+
 !*          1.5.5       DATA PROC. TECHNIQUE USED
 
-        ZDPTU  = PREPORT(IOFF+NCMSBDPT)
+          ZDPTU  = PREPORT(IOFF+NCMSBDPT)
 
-        WRITE(NOUT,'('' '',3(F9.2,1X))') ZCLMCM,ZIDUIP,ZDPTU
+          WRITE(NOUT,'('' '',3(F9.2,1X))') ZCLMCM,ZIDUIP,ZDPTU
+
+        ELSEIF( ICDTYP.EQ.NSTB87 )     THEN
+
+!*          1.5.6       QUALITY INDICATOR 1,2,3
+
+          ZAMQI1 = PREPORT(IOFF+NCMSBQI1)
+          ZAMQI2 = PREPORT(IOFF+NCMSBQI2)
+          ZAMQI3 = PREPORT(IOFF+NCMSBQI3)
+
+          WRITE(NOUT,'('' '',5(F9.2,1X))')
+     &               ZCLMCM,ZIDUIP,ZAMQI1,ZAMQI2,ZAMQI3
+
+        ENDIF
 
 !*          1.5.6       MODEL PROFILE
 
@@ -610,7 +651,7 @@
           ENDDO
         ENDIF
 
-!*          1.9         SATEM/TOVS/SSMI
+!*          1.9         SATEM/TOVS/ATOVS/SSMI
 
       ELSEIF(IOBTYP.EQ.NSATEM)                THEN
 
@@ -662,7 +703,30 @@
           WRITE(NOUT,'('' '',9(I9,1X))') INSTRTP,IA,IB,IC,IV,IW,IX,
      &     IY,IZ
 
-!*          1.9.1.4     SSMI
+!*          1.9.1.4     ATOVS
+
+        ELSEIF(ICDTYP.EQ.NGTHRB    )     THEN
+          IA    = IBITS(INSSPEC,NTOAABP(ICDSQNO        ),
+     &     NTOAAOC(ICDSQNO        ) )
+          IB    = IBITS(INSSPEC,NTOBBBP(ICDSQNO        ),
+     &     NTOBBOC(ICDSQNO        ) )
+          IC    = IBITS(INSSPEC,NTOCCBP(ICDSQNO        ),
+     &     NTOCCOC(ICDSQNO        ) )
+          IV    = IBITS(INSSPEC,NTOVVBP(ICDSQNO        ),
+     &     NTOVVOC(ICDSQNO        ) )
+          IW    = IBITS(INSSPEC,NTOWWBP(ICDSQNO        ),
+     &     NTOWWOC(ICDSQNO        ) )
+          IX    = IBITS(INSSPEC,NTOXXBP(ICDSQNO        ),
+     &     NTOXXOC(ICDSQNO        ) )
+          IY    = IBITS(INSSPEC,NTOYYBP(ICDSQNO        ),
+     &     NTOYYOC(ICDSQNO        ) )
+          IZ    = IBITS(INSSPEC,NTOZZBP(ICDSQNO        ),
+     &     NTOZZOC(ICDSQNO        ) )
+
+          WRITE(NOUT,'('' '',9(I9,1X))') INSTRTP,IA,IB,IC,IV,IW,IX,
+     &     IY,IZ
+
+!*          1.9.1.5     SSMI
 
         ELSEIF(ICDTYP.EQ.NSSMI )          THEN
           WRITE(NOUT,'('' '',I9)') INSTRTP
@@ -682,8 +746,184 @@
 
         IF(ICDTYP.EQ.NGTHR2.OR.
      &   ICDTYP.EQ.NGTHR1    )            THEN
+          IF(LTOVSOH)                         THEN
 
 !*          1.9.3.1     PASSED ON PARAMETERS
+!                       ( 1. SOLAR ELEVATION
+!                         2. SAT. CHANNEL(S) USED IN COMP.
+!                         3. SAT. DATA PROCESSING TEC. USED)
+!                         4. SATELLITE LOCATION COUNTER
+!                         5. VERTICAL SIGNIFICANCE 1
+!                         6. OZON
+!                         7. VERTICAL SIGNIFICANCE 2
+!                         8. PRESSURE 1
+!                         9. CLOUD COVER
+!                        10. VERTICAL SIGNIFICANCE 3
+!                        12. HEIGHT OF LAND SURFACE
+!                        13. SKIN TEMPERATURE
+!                        14. PRESSURE 2
+!                        15. VERTICAL SIGNIFICANCE 4 )  
+
+            IF(LTOPASS)      THEN  
+              ZSOLEL   = PREPORT(IOFF+NCMSOE )
+              ZSCHAN   = PREPORT(IOFF+NCMCHU )
+              ZSDPT    = PREPORT(IOFF+NCMDPT )
+              ZSATLOC  = PREPORT(IOFF+NCMSLC )
+              ZVERSI1  = PREPORT(IOFF+NCMVS1 )
+              ZOZON    = PREPORT(IOFF+NCMOZO )
+              ZVERSI2  = PREPORT(IOFF+NCMVS2 )
+              ZPRES1   = PREPORT(IOFF+NCMPP1 )
+              ZCLCOV   = PREPORT(IOFF+NCMCLC )
+              ZVERSI3  = PREPORT(IOFF+NCMVS3 )
+              ZLSQUA   = PREPORT(IOFF+NCMLSQ )
+              ZHEILS   = PREPORT(IOFF+NCMHLS )
+              ZSKINT   = PREPORT(IOFF+NCMSKT )
+              ZPRES2   = PREPORT(IOFF+NCMPP2 )
+              ZVERSI4  = PREPORT(IOFF+NCMVS4 )
+
+              WRITE(NOUT,'('' '',6(F9.2,1X))')
+     &         ZSOLEL,ZSCHAN,ZSDPT,ZSATLOC,ZVERSI1,ZOZON
+              WRITE(NOUT,'('' '',6(F9.2,1X))')
+     &         ZVERSI2,ZPRES1,ZCLCOV,ZVERSI3,ZLSQUA,ZHEILS
+              WRITE(NOUT,'('' '',3(F9.2,1X))')
+     &         ZSKINT,ZPRES2,ZVERSI4
+            ENDIF
+
+!*          1.9.3.2     1D VAR PARAMETERS:
+
+            IF(LTO1DVA)        THEN
+
+!*          1.9.3.2.1   VARIAOIUS 1D VAR INFORMATIONS:
+!                        1. ITERRATION NUMBER
+!                        2. ERROR(S)
+!                        3. SATELLITE CHANNEL(S) USED
+!                        4. SATELLITE CHANNEL(S) USED
+!                        5. PRESAT SUMMARY FLAGS
+!                        6. NO. OF ITERATIONS FOR CONVERGENCE
+!                        7. FAILURE INDICATOR
+
+              Z1DVITN= PREPORT(IOFF+NCM1DIT)
+
+              Z1DVER = PREPORT(IOFF+NCM1DER)
+
+              Z1DVCU = PREPORT(IOFF+NCM1DCU )
+              Z1DVCU1= PREPORT(IOFF+NCM1DCU1)
+
+              Z1DVPF = PREPORT(IOFF+NCM1DPF)
+
+              Z1DVIT = PREPORT(IOFF+NCM11DIN)
+
+              Z1DVFI = PREPORT(IOFF+NCM11DFI)
+
+              WRITE(NOUT,'('' '',7(F9.2,1X))')
+     &         Z1DVITN,Z1DVER,Z1DVCU,Z1DVCU1,Z1DVPF,
+     &         Z1DVIT ,Z1DVFI
+            ENDIF
+
+!*          1.9.3.2.2   1D VAR SINGLE LEVEL VARIABLE
+
+            IF(LTO1DSL)        THEN
+              IAUXOFF = IOFF + NCM11DS - 1
+              ZBSURP  = PREPORT(IAUXOFF+NCM1DBP )
+              ZASURP  = PREPORT(IAUXOFF+NCM1DAP )
+              ZBSKIT  = PREPORT(IAUXOFF+NCM1DBST)
+              ZASKIT  = PREPORT(IAUXOFF+NCM1DAST)
+              ZB2MT   = PREPORT(IAUXOFF+NCM1DB2T)
+              ZA2MT   = PREPORT(IAUXOFF+NCM1DA2T)
+              ZB2MQ   = PREPORT(IAUXOFF+NCM1DB2Q)
+              ZA2MQ   = PREPORT(IAUXOFF+NCM1DA2Q)
+              ZBMSE   = PREPORT(IAUXOFF+NCM1DBME)
+              ZAMSE   = PREPORT(IAUXOFF+NCM1DAME)
+              ZBTCO   = PREPORT(IAUXOFF+NCM1DBTO)
+              ZATCO   = PREPORT(IAUXOFF+NCM1DATO)
+              ZBCTP   = PREPORT(IAUXOFF+NCM1DBCP)
+              ZACTP   = PREPORT(IAUXOFF+NCM1DACP)
+              ZBCLA   = PREPORT(IAUXOFF+NCM1DBCA)
+              ZACLA   = PREPORT(IAUXOFF+NCM1DACA)
+
+              WRITE(NOUT,'('' '',8(F9.2,1X))')  
+     &         ZBSURP,ZBSKIT,ZB2MT,ZB2MQ,ZBMSE,ZBTCO,ZBCTP,ZBCLA
+              WRITE(NOUT,'('' '',8(F9.2,1X))')  
+     &         ZASURP,ZASKIT,ZA2MT,ZA2MQ,ZAMSE,ZATCO,ZACTP,ZACLA
+            ENDIF
+
+!*          1.9.3.2.3   1D VAR LEVELS X 5/7 VARIABLES(1. P
+!                                                     2. T
+!                                                     3. T
+!                                                     4. Q
+!                                                     5. Q
+!                                                     6. O
+!                                                     7. O)
+
+            IF(LTO1DUL)       THEN
+              IAUXOFF = IOFF + NCM11DL - 1
+              IF(NO1DVVA.EQ.5.OR.NO1DVVA.EQ.7) THEN
+                DO JLEV = 1 , NO1DVLV
+                  ILEV = JLEV - 1
+
+                  IPPPOIN = NCM1DVP + ILEV*NO1DVVA
+                  Z1DVPP  = PREPORT(IAUXOFF+IPPPOIN)
+
+                  IPPPOIN = NCM1DVT1+ ILEV*NO1DVVA
+                  Z1DVTT1 = PREPORT(IAUXOFF+IPPPOIN)
+
+                  IPPPOIN = NCM1DVT2+ ILEV*NO1DVVA
+                  Z1DVTT2 = PREPORT(IAUXOFF+IPPPOIN)
+
+                  IPPPOIN = NCM1DVQ1+ ILEV*NO1DVVA
+                  Z1DVQQ1 = PREPORT(IAUXOFF+IPPPOIN)
+
+                  IPPPOIN = NCM1DVQ2+ ILEV*NO1DVVA
+                  Z1DVQQ2 = PREPORT(IAUXOFF+IPPPOIN)
+
+                  IF(NO1DVVA.EQ.7) THEN
+                    IPPPOIN = NCM1DVO1+ ILEV*NO1DVVA
+                    Z1DVOO1 = PREPORT(IAUXOFF+IPPPOIN)
+
+                    IPPPOIN = NCM1DVO2+ ILEV*NO1DVVA
+
+                    Z1DVOOO = PREPORT(IAUXOFF+IPPPOIN)
+                    WRITE(NOUT,'('' '',7(F9.2,1X))')
+     &               Z1DVPP ,Z1DVTT1,Z1DVTT2,Z1DVQQ1,Z1DVQQ2,
+     &               Z1DVOO1,Z1DVOOO
+                  ELSE
+                    WRITE(NOUT,'('' '',5(F9.2,1X))')
+     &               Z1DVPP,Z1DVTT1,Z1DVTT2,Z1DVQQ1,Z1DVQQ2
+                  ENDIF
+
+                ENDDO
+              ELSE
+                WRITE(NOUT,'(''0ERROR IN PRTCMA'')')
+                WRITE(NOUT,'('' PROBLEM WITH TOVS'',
+     &           '' 1D VAR NO. OF VARIABLES'')')
+                CALL ENDRUN
+              ENDIF
+            ENDIF
+
+!*          1.9.3.2.4   BIAS CORRECTION SECTION
+
+            IF(LTOBICO)       THEN
+              ZBICOP1= PREPORT(IOFF+NCM1BCP1)
+              ZBICOP2= PREPORT(IOFF+NCM1BCP2)
+              ZBICOP3= PREPORT(IOFF+NCM1BCP3)
+              ZBICOP4= PREPORT(IOFF+NCM1BCP4)
+              ZBICOP5= PREPORT(IOFF+NCM1BCP5)
+              ZBICOP6= PREPORT(IOFF+NCM1BCP6)
+              ZBICOP7= PREPORT(IOFF+NCM1BCP7)
+              ZBICOP8= PREPORT(IOFF+NCM1BCP8)
+              WRITE(NOUT,'('' '',8(F9.2,1X))')
+     &         ZBICOP1,ZBICOP2,ZBICOP3,ZBICOP4,ZBICOP5,ZBICOP6,
+     &         ZBICOP7,ZBICOP8
+            ENDIF
+          ENDIF
+        ENDIF
+
+!*          1.9.4       CHECK IF ATOVS
+
+        IF(ICDTYP.EQ.NGTHRB    )            THEN
+          IF(LATOVOH)                         THEN
+
+!*          1.9.4.1     PASSED ON PARAMETERS
 !                       ( 1. SOLAR ELEVATION
 !                         2. SAT. CHANNEL(S) USED IN COMP.
 !                         3. SAT. DATA PROCESSING TEC. USED)
@@ -700,33 +940,35 @@
 !                        14. PRESSURE 2
 !                        15. VERTICAL SIGNIFICANCE 4 )  
 
-          ZSOLEL   = PREPORT(IOFF+NCMSOE )
-          ZSCHAN   = PREPORT(IOFF+NCMCHU )
-          ZSDPT    = PREPORT(IOFF+NCMDPT )
-          ZSATLOC  = PREPORT(IOFF+NCMSLC )
-          ZVERSI1  = PREPORT(IOFF+NCMVS1 )
-          ZOZON    = PREPORT(IOFF+NCMOZO )
-          ZVERSI2  = PREPORT(IOFF+NCMVS2 )
-          ZPRES1   = PREPORT(IOFF+NCMPP1 )
-          ZCLCOV   = PREPORT(IOFF+NCMCLC )
-          ZVERSI3  = PREPORT(IOFF+NCMVS3 )
-          ZLSQUA   = PREPORT(IOFF+NCMLSQ )
-          ZHEILS   = PREPORT(IOFF+NCMHLS )
-          ZSKINT   = PREPORT(IOFF+NCMSKT )
-          ZPRES2   = PREPORT(IOFF+NCMPP2 )
-          ZVERSI4  = PREPORT(IOFF+NCMVS4 )
+            IF(LATPASS)                         THEN
+              ZSOLEL   = PREPORT(IOFF+NCMSOEA)
+              ZSCHAN   = PREPORT(IOFF+NCMCHUA)
+              ZSDPT    = PREPORT(IOFF+NCMDPTA)
+              ZSATLOC  = PREPORT(IOFF+NCMSLCA)
+              ZVERSI1  = PREPORT(IOFF+NCMVS1A)
+              ZOZON    = PREPORT(IOFF+NCMOZOA)
+              ZVERSI2  = PREPORT(IOFF+NCMVS2A)
+              ZPRES1   = PREPORT(IOFF+NCMPP1A)
+              ZCLCOV   = PREPORT(IOFF+NCMCLCA)
+              ZVERSI3  = PREPORT(IOFF+NCMVS3A)
+              ZLSQUA   = PREPORT(IOFF+NCMLSQA)
+              ZHEILS   = PREPORT(IOFF+NCMHLSA)
+              ZSKINT   = PREPORT(IOFF+NCMSKTA)
+              ZPRES2   = PREPORT(IOFF+NCMPP2A)
+              ZVERSI4  = PREPORT(IOFF+NCMVS4A)
 
-          WRITE(NOUT,'('' '',6(F9.2,1X))')
-     &     ZSOLEL,ZSCHAN,ZSDPT,ZSATLOC,ZVERSI1,ZOZON
-          WRITE(NOUT,'('' '',6(F9.2,1X))')
-     &     ZVERSI2,ZPRES1,ZCLCOV,ZVERSI3,ZLSQUA,ZHEILS
-          WRITE(NOUT,'('' '',3(F9.2,1X))')
-     &     ZSKINT,ZPRES2,ZVERSI4
+              WRITE(NOUT,'('' '',6(F9.2,1X))')
+     &         ZSOLEL,ZSCHAN,ZSDPT,ZSATLOC,ZVERSI1,ZOZON
+              WRITE(NOUT,'('' '',6(F9.2,1X))')
+     &         ZVERSI2,ZPRES1,ZCLCOV,ZVERSI3,ZLSQUA,ZHEILS
+              WRITE(NOUT,'('' '',3(F9.2,1X))')
+     &         ZSKINT,ZPRES2,ZVERSI4
+            ENDIF
 
-!*          1.9.3.2     1D VAR PARAMETERS:
+!*          1.9.4.2     1D VAR PARAMETERS:
 
 
-!*          1.9.3.2.1   VARIAOIUS 1D VAR INFORMATIONS:
+!*          1.9.4.2.1   VARIAOIUS 1D VAR INFORMATIONS:
 !                        1. ITERRATION NUMBER
 !                        2. ERROR(S)
 !                        3. SATELLITE CHANNEL(S) USED
@@ -735,84 +977,128 @@
 !                        6. NO. OF ITERATIONS FOR CONVERGENCE
 !                        7. FAILURE INDICATOR
 
-          Z1DVITN= PREPORT(IOFF+NCM1DIT)
+            IF(LAT1DVA)                         THEN
+              Z1DVITN= PREPORT(IOFF+NCM1DITA)
 
-          Z1DVER = PREPORT(IOFF+NCM1DER)
+              Z1DVER = PREPORT(IOFF+NCM1DERA)
 
-          Z1DVCU = PREPORT(IOFF+NCM1DCU )
-          Z1DVCU1= PREPORT(IOFF+NCM1DCU1)
+              Z1DVCU = PREPORT(IOFF+NCM1DCUA )
+              Z1DVCU1= PREPORT(IOFF+NCM1DCU1A)
 
-          Z1DVPF = PREPORT(IOFF+NCM1DPF)
+              Z1DVPF = PREPORT(IOFF+NCM1DPFA)
 
-          Z1DVIT = PREPORT(IOFF+NCM11DIN)
+              Z1DVIT = PREPORT(IOFF+NCM11DINA)
 
-          Z1DVFI = PREPORT(IOFF+NCM11DFI)
+              Z1DVFI = PREPORT(IOFF+NCM11DFIA)
 
-          WRITE(NOUT,'('' '',7(F9.2,1X))')
-     &     Z1DVITN,Z1DVER,Z1DVCU,Z1DVCU1,Z1DVPF,
-     &     Z1DVIT ,Z1DVFI
+              WRITE(NOUT,'('' '',7(F9.2,1X))')
+     &         Z1DVITN,Z1DVER,Z1DVCU,Z1DVCU1,Z1DVPF,
+     &         Z1DVIT ,Z1DVFI
+            ENDIF
 
-!*          1.9.3.2.2   1D VAR SINGLE LEVEL VARIABLE
+!*          1.9.4.2.2   1D VAR SINGLE LEVEL VARIABLE
 
-          IAUXOFF = IOFF + NCM11DS - 1
-          ZBSURP  = PREPORT(IAUXOFF+NCM1DBP )
-          ZASURP  = PREPORT(IAUXOFF+NCM1DAP )
-          ZBSKIT  = PREPORT(IAUXOFF+NCM1DBST)
-          ZASKIT  = PREPORT(IAUXOFF+NCM1DAST)
-          ZB2MT   = PREPORT(IAUXOFF+NCM1DB2T)
-          ZA2MT   = PREPORT(IAUXOFF+NCM1DA2T)
-          ZB2MQ   = PREPORT(IAUXOFF+NCM1DB2Q)
-          ZA2MQ   = PREPORT(IAUXOFF+NCM1DA2Q)
-          ZBMSE   = PREPORT(IAUXOFF+NCM1DBME)
-          ZAMSE   = PREPORT(IAUXOFF+NCM1DAME)
-          ZBTCO   = PREPORT(IAUXOFF+NCM1DBTO)
-          ZATCO   = PREPORT(IAUXOFF+NCM1DATO)
-          ZBCTP   = PREPORT(IAUXOFF+NCM1DBCP)
-          ZACTP   = PREPORT(IAUXOFF+NCM1DACP)
-          ZBCLA   = PREPORT(IAUXOFF+NCM1DBCA)
-          ZACLA   = PREPORT(IAUXOFF+NCM1DACA)
+            IF(LAT1DSL)                         THEN
+              IAUXOFF = IOFF + NCM11DSA - 1
+              ZBSURP  = PREPORT(IAUXOFF+NCM1DBPA )
+              ZASURP  = PREPORT(IAUXOFF+NCM1DAPA )
+              ZBSKIT  = PREPORT(IAUXOFF+NCM1DBSTA)
+              ZASKIT  = PREPORT(IAUXOFF+NCM1DASTA)
+              ZB2MT   = PREPORT(IAUXOFF+NCM1DB2TA)
+              ZA2MT   = PREPORT(IAUXOFF+NCM1DA2TA)
+              ZB2MQ   = PREPORT(IAUXOFF+NCM1DB2QA)
+              ZA2MQ   = PREPORT(IAUXOFF+NCM1DA2QA)
+              ZBMSE   = PREPORT(IAUXOFF+NCM1DBMEA)
+              ZAMSE   = PREPORT(IAUXOFF+NCM1DAMEA)
+              ZBTCO   = PREPORT(IAUXOFF+NCM1DBTOA)
+              ZATCO   = PREPORT(IAUXOFF+NCM1DATOA)
+              ZBCTP   = PREPORT(IAUXOFF+NCM1DBCPA)
+              ZACTP   = PREPORT(IAUXOFF+NCM1DACPA)
+              ZBCLA   = PREPORT(IAUXOFF+NCM1DBCAA)
+              ZACLA   = PREPORT(IAUXOFF+NCM1DACAA)
 
-          WRITE(NOUT,'('' '',8(F9.2,1X))')  
-     &     ZBSURP,ZBSKIT,ZB2MT,ZB2MQ,ZBMSE,ZBTCO,ZBCTP,ZBCLA
-          WRITE(NOUT,'('' '',8(F9.2,1X))')  
-     &     ZASURP,ZASKIT,ZA2MT,ZA2MQ,ZAMSE,ZATCO,ZACTP,ZACLA
+              WRITE(NOUT,'('' '',8(F9.2,1X))')  
+     &         ZBSURP,ZBSKIT,ZB2MT,ZB2MQ,ZBMSE,ZBTCO,ZBCTP,ZBCLA
+              WRITE(NOUT,'('' '',8(F9.2,1X))')  
+     &         ZASURP,ZASKIT,ZA2MT,ZA2MQ,ZAMSE,ZATCO,ZACTP,ZACLA
+            ENDIF
 
-!*          1.9.3.2.3   1D VAR LEVELS X 5 VARIABLES(1. P
-!                                                   2. T
-!                                                   3. T
-!                                                   4. Q
-!                                                   5. Q)
+!*          1.9.4.2.3   1D VAR LEVELS X 5/7 VARIABLES(1. P
+!                                                     2. T
+!                                                     3. T
+!                                                     4. Q
+!                                                     5. Q
+!                                                     6. O
+!                                                     7. O)
 
-          IAUXOFF = IOFF + NCM11DL - 1
-          DO JLEV = 1 , NO1DVLV
-            ILEV = JLEV - 1
+            IF(LAT1DUL)                         THEN
+              IAUXOFF = IOFF + NCM11DLA - 1
+              IF(NO1DVVAA.EQ.5.OR.NO1DVVAA.EQ.7) THEN
+                DO JLEV = 1 , NO1DVLVA
+                  ILEV = JLEV - 1
 
-            IPPPOIN = NCM1DVP + ILEV*NO1DVVA
-            Z1DVPP  = PREPORT(IAUXOFF+IPPPOIN)
+                  IPPPOIN = NCM1DVPA + ILEV*NO1DVVAA
+                  Z1DVPP  = PREPORT(IAUXOFF+IPPPOIN)
 
-            IPPPOIN = NCM1DVT1+ ILEV*NO1DVVA
-            Z1DVTT1 = PREPORT(IAUXOFF+IPPPOIN)
+                  IPPPOIN = NCM1DVT1A+ ILEV*NO1DVVAA
+                  Z1DVTT1 = PREPORT(IAUXOFF+IPPPOIN)
 
-            IPPPOIN = NCM1DVT2+ ILEV*NO1DVVA
-            Z1DVTT2 = PREPORT(IAUXOFF+IPPPOIN)
+                  IPPPOIN = NCM1DVT2A+ ILEV*NO1DVVAA
+                  Z1DVTT2 = PREPORT(IAUXOFF+IPPPOIN)
 
-            IPPPOIN = NCM1DVQ1+ ILEV*NO1DVVA
-            Z1DVQQ1 = PREPORT(IAUXOFF+IPPPOIN)
+                  IPPPOIN = NCM1DVQ1A+ ILEV*NO1DVVAA
+                  Z1DVQQ1 = PREPORT(IAUXOFF+IPPPOIN)
 
-            IPPPOIN = NCM1DVQ2+ ILEV*NO1DVVA
-            Z1DVQQ2 = PREPORT(IAUXOFF+IPPPOIN)
+                  IPPPOIN = NCM1DVQ2A+ ILEV*NO1DVVAA
+                  Z1DVQQ2 = PREPORT(IAUXOFF+IPPPOIN)
 
-            WRITE(NOUT,'('' '',5(F9.2,1X))')
-     &                   Z1DVPP,Z1DVTT1,Z1DVTT2,Z1DVQQ1,Z1DVQQ2
+                  IF(NO1DVLVA.EQ.7)    THEN
+                    IPPPOIN = NCM1DVO1A+ ILEV*NO1DVVAA
+                    Z1DVOO1 = PREPORT(IAUXOFF+IPPPOIN)
 
-          ENDDO
+                    IPPPOIN = NCM1DVO2A+ ILEV*NO1DVVAA
+                    Z1DVOO2 = PREPORT(IAUXOFF+IPPPOIN)
+                    WRITE(NOUT,'('' '',7(F9.2,1X))')
+     &               Z1DVPP ,Z1DVTT1,Z1DVTT2,Z1DVQQ1,Z1DVQQ2,
+     &               Z1DVOO1,Z1DVOO2
+                  ELSE
+                    WRITE(NOUT,'('' '',5(F9.2,1X))')
+     &               Z1DVPP,Z1DVTT1,Z1DVTT2,Z1DVQQ1,Z1DVQQ2
+                  ENDIF
+
+                ENDDO
+              ELSE
+                WRITE(NOUT,'(''0ERROR IN PRTCMA'')')
+                WRITE(NOUT,'('' PROBLEM WITH ATOVS'',
+     &           '' 1D VAR NO. OF VARIABLES'')')
+                CALL ENDRUN
+              ENDIF
+            ENDIF
+
+!*          1.9.4.2.4   BIAS CORRECTION SECTION
+
+            IF(LATBICO)       THEN
+              ZBICOP1= PREPORT(IOFF+NCM1BCP1A)
+              ZBICOP2= PREPORT(IOFF+NCM1BCP2A)
+              ZBICOP3= PREPORT(IOFF+NCM1BCP3A)
+              ZBICOP4= PREPORT(IOFF+NCM1BCP4A)
+              ZBICOP5= PREPORT(IOFF+NCM1BCP5A)
+              ZBICOP6= PREPORT(IOFF+NCM1BCP6A)
+              ZBICOP5= PREPORT(IOFF+NCM1BCP7A)
+              ZBICOP6= PREPORT(IOFF+NCM1BCP8A)
+              WRITE(NOUT,'('' '',8(F9.2,1X))')
+     &         ZBICOP1,ZBICOP2,ZBICOP3,ZBICOP4,ZBICOP5,ZBICOP6,
+     &         ZBICOP7,ZBICOP8
+            ENDIF
+          ENDIF
         ENDIF
 
-!*          1.9.4       CHECK IF SSMI
+!*          1.9.5       CHECK IF SSMI
 
         IF(ICDTYP.EQ.NSSMI )                THEN
+          IF(LSSMIOH)                         THEN
 
-!*          1.9.4.1     PASSED ON PARAMETERS
+!*          1.9.5.1     PASSED ON PARAMETERS
 !                       ( 1. ORBIT NO.
 !                         2. SCAN LINE NO.
 !                         3. POSITION NUMBER ALONG SCAN
@@ -822,60 +1108,62 @@
 !                   15 - 23. SECOND EXTRA POINT/TIME PARAMETERS
 !                   24 - 32. THIRD EXTRA POINT/TIME PARAMETERS
 
-          ZORBNO   = PREPORT(IOFF+NCMORNO )
-          ZSCANLN  = PREPORT(IOFF+NCMSLNO )
-          ZPNASCA  = PREPORT(IOFF+NCMPNAS )
-          ZTOSUR   = PREPORT(IOFF+NCMTOS  )
-          ZVERSG   = PREPORT(IOFF+NCMVSG  )
-          WRITE(NOUT,'('' '',5(F11.2,1X))')
-     &     ZORBNO,ZSCANLN,ZPNASCA,ZTOSUR,ZVERSG
+            IF(LSSPASS)                         THEN
+              ZORBNO   = PREPORT(IOFF+NCMORNO )
+              ZSCANLN  = PREPORT(IOFF+NCMSLNO )
+              ZPNASCA  = PREPORT(IOFF+NCMPNAS )
+              ZTOSUR   = PREPORT(IOFF+NCMTOS  )
+              ZVERSG   = PREPORT(IOFF+NCMVSG  )
+              WRITE(NOUT,'('' '',5(F11.2,1X))')
+     &         ZORBNO,ZSCANLN,ZPNASCA,ZTOSUR,ZVERSG
 
-          ZLAT1    = PREPORT(IOFF+NCME1LA )
-          ZLON1    = PREPORT(IOFF+NCME1LO )
-          ZTOSUR1  = PREPORT(IOFF+NCME1TS )
-          ZVERSG1  = PREPORT(IOFF+NCME1VS )
-          ZBRT11   = PREPORT(IOFF+NCME1BT1)
-          ZBRT12   = PREPORT(IOFF+NCME1BT2)
-          WRITE(NOUT,'('' '',6(F11.2,1X))')
-     &     ZLAT1,ZLON1,ZTOSUR1,ZVERSG1,ZBRT11,ZBRT12
+              ZLAT1    = PREPORT(IOFF+NCME1LA )
+              ZLON1    = PREPORT(IOFF+NCME1LO )
+              ZTOSUR1  = PREPORT(IOFF+NCME1TS )
+              ZVERSG1  = PREPORT(IOFF+NCME1VS )
+              ZBRT11   = PREPORT(IOFF+NCME1BT1)
+              ZBRT12   = PREPORT(IOFF+NCME1BT2)
+              WRITE(NOUT,'('' '',6(F11.2,1X))')
+     &         ZLAT1,ZLON1,ZTOSUR1,ZVERSG1,ZBRT11,ZBRT12
 
-          ZLAT2    = PREPORT(IOFF+NCME2LA )
-          ZLON2    = PREPORT(IOFF+NCME2LO )
-          ZTOSUR2  = PREPORT(IOFF+NCME2TS )
-          ZVERSG2  = PREPORT(IOFF+NCME2VS )
-          ZBRT21   = PREPORT(IOFF+NCME2BT1)
-          ZBRT22   = PREPORT(IOFF+NCME2BT2)
-          WRITE(NOUT,'('' '',6(F11.2,1X))')
-     &     ZLAT2,ZLON2,ZTOSUR2,ZVERSG2,ZBRT21,ZBRT22
+              ZLAT2    = PREPORT(IOFF+NCME2LA )
+              ZLON2    = PREPORT(IOFF+NCME2LO )
+              ZTOSUR2  = PREPORT(IOFF+NCME2TS )
+              ZVERSG2  = PREPORT(IOFF+NCME2VS )
+              ZBRT21   = PREPORT(IOFF+NCME2BT1)
+              ZBRT22   = PREPORT(IOFF+NCME2BT2)
+              WRITE(NOUT,'('' '',6(F11.2,1X))')
+     &         ZLAT2,ZLON2,ZTOSUR2,ZVERSG2,ZBRT21,ZBRT22
 
-          ZLAT3    = PREPORT(IOFF+NCME3LA )
-          ZLON3    = PREPORT(IOFF+NCME3LO )
-          ZTOSUR3  = PREPORT(IOFF+NCME3TS )
-          ZVERSG3  = PREPORT(IOFF+NCME3VS )
-          ZBRT31   = PREPORT(IOFF+NCME3BT1)
-          ZBRT32   = PREPORT(IOFF+NCME3BT2)
-          WRITE(NOUT,'('' '',6(F11.2,1X))')
-     &     ZLAT3,ZLON3,ZTOSUR3,ZVERSG3,ZBRT31,ZBRT32
+              ZLAT3    = PREPORT(IOFF+NCME3LA )
+              ZLON3    = PREPORT(IOFF+NCME3LO )
+              ZTOSUR3  = PREPORT(IOFF+NCME3TS )
+              ZVERSG3  = PREPORT(IOFF+NCME3VS )
+              ZBRT31   = PREPORT(IOFF+NCME3BT1)
+              ZBRT32   = PREPORT(IOFF+NCME3BT2)
+              WRITE(NOUT,'('' '',6(F11.2,1X))')
+     &         ZLAT3,ZLON3,ZTOSUR3,ZVERSG3,ZBRT31,ZBRT32
 
-          ZTIMQ1   = PREPORT(IOFF+NCME1TQ )
-          ZDATE1   = PREPORT(IOFF+NCME1DA )
-          ZTIME1   = PREPORT(IOFF+NCME1TI )
-          WRITE(NOUT,'('' '',3(F11.2,1X))')
-     &     ZTIMQ1,ZDATE1,ZTIME1
+              ZTIMQ1   = PREPORT(IOFF+NCME1TQ )
+              ZDATE1   = PREPORT(IOFF+NCME1DA )
+              ZTIME1   = PREPORT(IOFF+NCME1TI )
+              WRITE(NOUT,'('' '',3(F11.2,1X))')
+     &         ZTIMQ1,ZDATE1,ZTIME1
 
-          ZTIMQ2   = PREPORT(IOFF+NCME2TQ )
-          ZDATE2   = PREPORT(IOFF+NCME2DA )
-          ZTIME2   = PREPORT(IOFF+NCME2TI )
-          WRITE(NOUT,'('' '',3(F11.2,1X))')
-     &     ZTIMQ2,ZDATE2,ZTIME2
+              ZTIMQ2   = PREPORT(IOFF+NCME2TQ )
+              ZDATE2   = PREPORT(IOFF+NCME2DA )
+              ZTIME2   = PREPORT(IOFF+NCME2TI )
+              WRITE(NOUT,'('' '',3(F11.2,1X))')
+     &         ZTIMQ2,ZDATE2,ZTIME2
 
-          ZTIMQ3   = PREPORT(IOFF+NCME3TQ )
-          ZDATE3   = PREPORT(IOFF+NCME3DA )
-          ZTIME3   = PREPORT(IOFF+NCME3TI )
-          WRITE(NOUT,'('' '',3(F11.2,1X))')
-     &     ZTIMQ3,ZDATE3,ZTIME3
+              ZTIMQ3   = PREPORT(IOFF+NCME3TQ )
+              ZDATE3   = PREPORT(IOFF+NCME3DA )
+              ZTIME3   = PREPORT(IOFF+NCME3TI )
+              WRITE(NOUT,'('' '',3(F11.2,1X))')
+     &         ZTIMQ3,ZDATE3,ZTIME3
+            ENDIF
 
-!*          1.9.4.2     1D VAR/SSMI RELATED PARAMETERS:
+!*          1.9.5.2     1D VAR/SSMI RELATED PARAMETERS:
 !                        1. SSMI SURFACE TYPE
 !                        2. 1D VAR SURFACE TYPE QC
 !                        3. 1D VAR NO. OF ITERATIONS FOR CONVERGENCE
@@ -894,103 +1182,109 @@
 !                       14. INDEPENDENT ESTIMATE OF ERROR FOR CLOUD
 !                           LIQUIED WATER PATH
 
-          ZSURTYP  = PREPORT(IOFF+NCMSSMST)
-          ZSURTQC  = PREPORT(IOFF+NCM1DSTQ)
-          ZNOITER  = PREPORT(IOFF+NCM1DNIT)
-          ZFAILIN  = PREPORT(IOFF+NCM1DFIN)
-          Z1DESSC  = PREPORT(IOFF+NCMIES  )
-          ZSSMISI  = PREPORT(IOFF+NCMSSISI)
-          Z1DVERR  = PREPORT(IOFF+NCM1DERR)
-          ZSSMERR  = PREPORT(IOFF+NCMSSERR)
-          Z1DVETP  = PREPORT(IOFF+NCM1DREP)
-          Z1DVEWI  = PREPORT(IOFF+NCM1DREW)
-          Z1DVECL  = PREPORT(IOFF+NCM1DREC)
-          ZINEETP  = PREPORT(IOFF+NCMIEREP)
-          ZINEEWI  = PREPORT(IOFF+NCMIEREW)
-          ZINEECL  = PREPORT(IOFF+NCMIEREC)
-          WRITE(NOUT,'('' '',7(F11.2,1X))')
-     &     ZSURTYP,ZSURTQC,ZNOITER,ZFAILIN,Z1DESSC,ZSSMISI,Z1DVERR
-          WRITE(NOUT,'('' '',7(F11.2,1X))')
-     &     ZSSMERR,Z1DVETP,Z1DVEWI,Z1DVECL,ZINEETP,ZINEEWI,ZINEECL
+            IF(LSS1DVA)                         THEN
+              ZSURTYP  = PREPORT(IOFF+NCMSSMST)
+              ZSURTQC  = PREPORT(IOFF+NCM1DSTQ)
+              ZNOITER  = PREPORT(IOFF+NCM1DNIT)
+              ZFAILIN  = PREPORT(IOFF+NCM1DFIN)
+              Z1DESSC  = PREPORT(IOFF+NCMIES  )
+              ZSSMISI  = PREPORT(IOFF+NCMSSISI)
+              Z1DVERR  = PREPORT(IOFF+NCM1DERR)
+              ZSSMERR  = PREPORT(IOFF+NCMSSERR)
+              Z1DVETP  = PREPORT(IOFF+NCM1DREP)
+              Z1DVEWI  = PREPORT(IOFF+NCM1DREW)
+              Z1DVECL  = PREPORT(IOFF+NCM1DREC)
+              ZINEETP  = PREPORT(IOFF+NCMIEREP)
+              ZINEEWI  = PREPORT(IOFF+NCMIEREW)
+              ZINEECL  = PREPORT(IOFF+NCMIEREC)
+              WRITE(NOUT,'('' '',7(F11.2,1X))')
+     &         ZSURTYP,ZSURTQC,ZNOITER,ZFAILIN,Z1DESSC,ZSSMISI,Z1DVERR
+              WRITE(NOUT,'('' '',7(F11.2,1X))')
+     &         ZSSMERR,Z1DVETP,Z1DVEWI,Z1DVECL,ZINEETP,ZINEEWI,ZINEECL
+            ENDIF
 
-!*          1.9.4.3     1D VAR SINGLE LEVEL VARIABLE
+!*          1.9.5.3     1D VAR SINGLE LEVEL VARIABLE
 
-          IAUXOFF = IOFF + NCM11DSS - 1
-          ZBSURP  = PREPORT(IAUXOFF+NCM1BPS )
-          ZBSKINT = PREPORT(IAUXOFF+NCM1BSTS)
-          ZB2MTEM = PREPORT(IAUXOFF+NCM1B2TS)
-          WRITE(NOUT,'('' '',3(F11.2,1X))')
-     &     ZBSURP,ZBSKINT,ZB2MTEM
+            IF(LSS1DSL)                         THEN
+              IAUXOFF = IOFF + NCM11DSS - 1
+              ZBSURP  = PREPORT(IAUXOFF+NCM1BPS )
+              ZBSKINT = PREPORT(IAUXOFF+NCM1BSTS)
+              ZB2MTEM = PREPORT(IAUXOFF+NCM1B2TS)
+              WRITE(NOUT,'('' '',3(F11.2,1X))')
+     &         ZBSURP,ZBSKINT,ZB2MTEM
 
-          ZB2MQ   = PREPORT(IAUXOFF+NCM1B2QS)
-          ZA2MQ   = PREPORT(IAUXOFF+NCM1A2QS)
-          WRITE(NOUT,'('' '',2(F11.2,1X))')
-     &     ZB2MQ,ZA2MQ
+              ZB2MQ   = PREPORT(IAUXOFF+NCM1B2QS)
+              ZA2MQ   = PREPORT(IAUXOFF+NCM1A2QS)
+              WRITE(NOUT,'('' '',2(F11.2,1X))')
+     &         ZB2MQ,ZA2MQ
 
-          ZBPWC   = PREPORT(IAUXOFF+NCM1BPWS)
-          ZAPWC   = PREPORT(IAUXOFF+NCM1APWS)
-          ZIPWC   = PREPORT(IAUXOFF+NCMSIPWS)
-          WRITE(NOUT,'('' '',3(F11.2,1X))')
-     &     ZBPWC,ZAPWC,ZIPWC
+              ZBPWC   = PREPORT(IAUXOFF+NCM1BPWS)
+              ZAPWC   = PREPORT(IAUXOFF+NCM1APWS)
+              ZIPWC   = PREPORT(IAUXOFF+NCMSIPWS)
+              WRITE(NOUT,'('' '',3(F11.2,1X))')
+     &         ZBPWC,ZAPWC,ZIPWC
 
-          ZBCLW   = PREPORT(IAUXOFF+NCM1BCLS)
-          ZACLW   = PREPORT(IAUXOFF+NCM1ACLS)
-          ZICLW   = PREPORT(IAUXOFF+NCMSICLS)
-          WRITE(NOUT,'('' '',3(F11.2,1X))')
-     &     ZBCLW,ZACLW,ZICLW
+              ZBCLW   = PREPORT(IAUXOFF+NCM1BCLS)
+              ZACLW   = PREPORT(IAUXOFF+NCM1ACLS)
+              ZICLW   = PREPORT(IAUXOFF+NCMSICLS)
+              WRITE(NOUT,'('' '',3(F11.2,1X))')
+     &         ZBCLW,ZACLW,ZICLW
 
-          ZB10U   = PREPORT(IAUXOFF+NCM1BSUS)
-          ZB10V   = PREPORT(IAUXOFF+NCM1BSVS)
-          ZA10W   = PREPORT(IAUXOFF+NCM1ASWS)
-          ZI10W   = PREPORT(IAUXOFF+NCMSISWS)
-          WRITE(NOUT,'('' '',4(F11.2,1X))')
-     &     ZB10U,ZB10V,ZA10W,ZI10W
+              ZB10U   = PREPORT(IAUXOFF+NCM1BSUS)
+              ZB10V   = PREPORT(IAUXOFF+NCM1BSVS)
+              ZA10W   = PREPORT(IAUXOFF+NCM1ASWS)
+              ZI10W   = PREPORT(IAUXOFF+NCMSISWS)
+              WRITE(NOUT,'('' '',4(F11.2,1X))')
+     &         ZB10U,ZB10V,ZA10W,ZI10W
+            ENDIF
 
-!*          1.9.4.4     1D VAR LEVELS X 7 VARIABLES
+!*          1.9.5.4     1D VAR LEVELS X 7 VARIABLES
 
-          IAUXOFF = IOFF + NCM11DLS - 1
-          DO JLEV = 1 , NO1DVLVS
-            ILEV = JLEV - 1
+            IF(LSS1DSL)                         THEN
+              IAUXOFF = IOFF + NCM11DLS - 1
+              DO JLEV = 1 , NO1DVLVS
+                ILEV = JLEV - 1
 
-            IPPPOIN = NCM1DVPS + ILEV*NO1DVVAS
-            Z1DVPP  = PREPORT(IAUXOFF+IPPPOIN)
+                IPPPOIN = NCM1DVPS + ILEV*NO1DVVAS
+                Z1DVPP  = PREPORT(IAUXOFF+IPPPOIN)
 
-            IPPPOIN = NCM1DVBT + ILEV*NO1DVVAS
-            Z1DVBTT = PREPORT(IAUXOFF+IPPPOIN)
-            IPPPOIN = NCM1DVAT + ILEV*NO1DVVAS
-            Z1DVATT = PREPORT(IAUXOFF+IPPPOIN)
+                IPPPOIN = NCM1DVBT + ILEV*NO1DVVAS
+                Z1DVBTT = PREPORT(IAUXOFF+IPPPOIN)
+                IPPPOIN = NCM1DVAT + ILEV*NO1DVVAS
+                Z1DVATT = PREPORT(IAUXOFF+IPPPOIN)
 
-            IPPPOIN = NCM1DVBQ + ILEV*NO1DVVAS
-            Z1DVBQQ = PREPORT(IAUXOFF+IPPPOIN)
-            IPPPOIN = NCM1DVAQ + ILEV*NO1DVVAS
-            Z1DVAQQ = PREPORT(IAUXOFF+IPPPOIN)
+                IPPPOIN = NCM1DVBQ + ILEV*NO1DVVAS
+                Z1DVBQQ = PREPORT(IAUXOFF+IPPPOIN)
+                IPPPOIN = NCM1DVAQ + ILEV*NO1DVVAS
+                Z1DVAQQ = PREPORT(IAUXOFF+IPPPOIN)
 
-            IPPPOIN = NCM1DVBC + ILEV*NO1DVVAS
-            Z1DVBCL = PREPORT(IAUXOFF+IPPPOIN)
-            IPPPOIN = NCM1DVAC + ILEV*NO1DVVAS
-            Z1DVACL = PREPORT(IAUXOFF+IPPPOIN)
+                IPPPOIN = NCM1DVBC + ILEV*NO1DVVAS
+                Z1DVBCL = PREPORT(IAUXOFF+IPPPOIN)
+                IPPPOIN = NCM1DVAC + ILEV*NO1DVVAS
+                Z1DVACL = PREPORT(IAUXOFF+IPPPOIN)
 
-            WRITE(NOUT,'('' '',7(F11.2,1X))')
-     &            Z1DVPP,Z1DVBTT,Z1DVATT,Z1DVBQQ,Z1DVAQQ
-     &,           Z1DVBCL,Z1DVACL
+                WRITE(NOUT,'('' '',7(F11.2,1X))')
+     &           Z1DVPP,Z1DVBTT,Z1DVATT,Z1DVBQQ,Z1DVAQQ
+     &           ,              Z1DVBCL,Z1DVACL
 
-          ENDDO
-
+              ENDDO
+            ENDIF
+          ENDIF
         ENDIF
 
-!*          1.9.5       MODEL PROFILE
+!*          1.9.6       MODEL PROFILE
 
         IF(LMODPRF.AND.LMPSATEM)     THEN
           IOFFM = IOFF + NCMMOPR(ICDSQNO,IOTSQNO) - 1
 
-!*          1.9.5.1     SURFACE VARIABLES
+!*          1.9.6.1     SURFACE VARIABLES
 
           DO JS = 1 , NOMODSV
             WRITE(NOUT,'('' '',F9.2,1X)') PREPORT(IOFFM+JS)
           ENDDO
           IOFFM = IOFFM + NOMODSV
 
-!*          1.9.5.2     UPPERAIR VARIABLES
+!*          1.9.6.2     UPPERAIR VARIABLES
 
           DO JU = 0 , NOMODLV-1
             WRITE(NOUT,'('' '',4(F9.2,1X))') 
@@ -1448,13 +1742,36 @@
 
           WRITE(NOUT,'('' '',30(I1,1X))') IDATEV2
 
-!*          2.10.2      IF RADIANCE(2. RADIANCE BIAS
-!                                   3. 1D VAR RADIANCE COST
-!                                   4. RADIANCE DEPARTURE  )
+!*          2.10.2      IF TOVS RADIANCE(2. RADIANCE BIAS
+!                                        3. 1D VAR RADIANCE COST
+!                                        4. RADIANCE DEPARTURE  )
 
           IF(ICDTYP.EQ.NGTHR2.OR.
-     &     ICDTYP.EQ.NGTHR1.OR.
-     &     ICDTYP.EQ.NSSMI     )   THEN
+     &     ICDTYP.EQ.NGTHR1    )   THEN
+            ZRADBIA =  PREPORT(ICMATPO+NCMTORB )
+            ZRADCOS =  PREPORT(ICMATPO+NCM1DVC )
+            ZRADDEP =  PREPORT(ICMATPO+NCMTORDE)
+
+            WRITE(NOUT,'('' '',3(F9.2,1X))') ZRADBIA,ZRADCOS,ZRADDEP
+          ENDIF
+
+!*          2.10.3      IF ATOVS RADIANCE(2. RADIANCE BIAS
+!                                         3. 1D VAR RADIANCE COST
+!                                         4. RADIANCE DEPARTURE  )
+
+          IF(ICDTYP.EQ.NGTHRB    )   THEN
+            ZRADBIA =  PREPORT(ICMATPO+NCMTORB )
+            ZRADCOS =  PREPORT(ICMATPO+NCM1DVC )
+            ZRADDEP =  PREPORT(ICMATPO+NCMTORDE)
+
+            WRITE(NOUT,'('' '',3(F9.2,1X))') ZRADBIA,ZRADCOS,ZRADDEP
+          ENDIF
+
+!*          2.10.4      IF SSMI RADIANCE(2. RADIANCE BIAS
+!                                        3. 1D VAR RADIANCE COST
+!                                        4. RADIANCE DEPARTURE  )
+
+          IF(ICDTYP.EQ.NSSMI     )   THEN
             ZRADBIA =  PREPORT(ICMATPO+NCMTORB )
             ZRADCOS =  PREPORT(ICMATPO+NCM1DVC )
             ZRADDEP =  PREPORT(ICMATPO+NCMTORDE)

@@ -6,7 +6,7 @@
      & , PVDIS  ,PVDISG ,PUSTRG
      & , PVSTRG ,PRUISS ,PRUISP
      & , PRESH  ,PRESF  ,PDELP
-     & , PT     ,PQ     ,PL     ,PI     ,PO3    ,POROG  
+     & , PT     ,PQ     ,PO3    ,PL     ,PI     ,POROG  
      & , PDLSP  ,PDCP   ,PDSF   ,PDBLD
      & , PDSSHF ,PDSLHF ,PDMSL
      & , PDSSR  ,PDSTR  ,PDSSRD ,PDSTRD ,PDTSR  ,PDTTR  
@@ -56,9 +56,9 @@
 !        PDELP    : pressure difference across layers
 !        PT       : temperature
 !        PQ       : Q
+!        PO3      : ozone mixing ratio
 !        PL       : Cloud liquid water
 !        PI       : Cloud ice
-!        PO3      : ozone mixing ratio
 !        POROG    : orography
 
 !        PDLSP    : large scale precipitation             (output)
@@ -122,7 +122,7 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NFLEVG   ,LGPL     ,LGPI     ,LGPO3
+      USE YOMDIM   , ONLY : NFLEVG   ,LGPO3    ,LGPL     ,LGPI     
       USE YOMDYN   , ONLY : TSTEP
       USE YOMPPC   , ONLY : M2DGGP   ,NO2DGG
 
@@ -144,8 +144,8 @@
       REAL PRESH (KPROMA,0:NFLEVG),PRESF(KPROMA,NFLEVG)
       REAL PDELP (KPROMA,0:NFLEVG+1)
       REAL PT    (KPROMA,NFLEVG)  ,POROG(KPROMA)
-      REAL PQ    (KPROMA,NFLEVG)  ,PL    (KPROMA,NFLEVG)
-      REAL PI    (KPROMA,NFLEVG)  ,PO3   (KPROMA,NFLEVG)
+      REAL PQ    (KPROMA,NFLEVG)  ,PO3   (KPROMA,NFLEVG)
+      REAL PL    (KPROMA,NFLEVG)  ,PI    (KPROMA,NFLEVG)  
 
       REAL PDLSP  (KPROMA),PDCP   (KPROMA),PDSF   (KPROMA)
       REAL PDBLD  (KPROMA),PDSSHF (KPROMA),PDSLHF (KPROMA)

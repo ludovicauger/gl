@@ -139,14 +139,12 @@
 !*          1.2.3.1     NORMAL IO COMPLITION
 
         IF(ICMAUNT.EQ.-1)          THEN
-          LDEND   = .FALSE.
           GO TO 130
         ENDIF
 
 !*          1.2.3.2     END OF FILE
 
         IF(ICMAUNT.EQ. 0)          THEN
-          LDEND    = .TRUE.
           GO TO 2
         ENDIF
 

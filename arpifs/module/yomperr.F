@@ -1,6 +1,7 @@
       MODULE YOMPERR
 
       IMPLICIT NONE
+      SAVE
 
 
 !*     YOMPERR - PERSISTENCE ERROR

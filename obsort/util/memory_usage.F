@@ -25,7 +25,7 @@ c*    ^^^^ ! Note
       elseif (nitems * bytes_per_item == 0) then
          AD='-'
       else
-         AD = 'a'
+         AD ='a'
       endif
 
       increment       = nitems * bytes_per_item
@@ -34,6 +34,10 @@ c*    ^^^^ ! Note
 
       system_high_water_mark = max(
      $     system_high_water_mark, ihpstat(1) * 8)
+
+#ifdef FUJITSU
+      if (AD /= '-') return
+#endif
 
       write(log_io,'(1x,a29,i11,a,i11,a,i11,a,i11,a)') 
      $     trim(adjustl(label))//

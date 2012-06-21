@@ -4,14 +4,16 @@
 !  ---------   dans l'analyse CANARI
 !  auteur        : P.Moll  01/93
 !  modifications : V.Casse  08/93  Ph.Caille  04/96
+!                  D.Paradis 03/98 (suppression d'une boucle sur les
+!                                   obs et ajout du cas LMESSP=.T.)
 !--------------------------------------------------------------------
 !  Arguments d'entree   : neant
 !  ------------------
 !  Arguments de sortie  : impressions
 !  -------------------
-!  Sous-programme amont : CANADA
+!  Sous-programme amont : CANARI
 !  --------------------
-!  Sous-programmes aval : neant
+!  Sous-programmes aval : CASND1, CASNDR1
 !  --------------------
 !--------------------------------------------------------------------
 
@@ -20,18 +22,22 @@
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MUTILW
       USE YOMANCS  , ONLY : RMDI
       USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMBFL   ,NCMBRIL  ,
-     &            NCMOTP   ,NCMNLV   ,NCMTLA
+     &            NCMOTP   ,NCMNLV   ,NCMTLA   ,NCMSTD
       USE YOMCMBDY , ONLY : NCMVNM   ,NCMFLG   ,NCMESQN  ,NCMRBPIO
       USE YOMVNMB  , ONLY : NVNUMB
       USE QAKEKI   , ONLY : NCQFCO
-      USE YOMCT0   , ONLY : LELAM
+      USE YOMCT0   , ONLY : LELAM    ,LMESSP   ,NPROC
+      USE YOMMP    , ONLY : MYPROC
 
       IMPLICIT LOGICAL(L)
 
       INTEGER   ITOT(18,10,16), IACU(18,10,16), IDIS(18,10,16)
       INTEGER   ITOTT(18,10),   IACUT(18,10),   IDIST(18,10)
       INTEGER   ITOTTT(10),     IACUTT(10),     IDISTT(10)
-      REAL      ZVAR(18,10,16), ZVART(18,10),   ZVARTT(10)
+      INTEGER   ITTTL(3), ITTL(10,3), ITL(18,10,3), IL(18,10,16,3)
+      INTEGER   ITTTG(3), ITTG(10,3), ITG(18,10,3), IG(18,10,16,3)
+      REAL      ZVARL(18,10,16), ZVARTL(18,10),   ZVARTTL(10)
+      REAL      ZVARG(18,10,16), ZVARTG(18,10),   ZVARTTG(10)
       REAL      ZPRESS(15)
       CHARACTER CLNOM(18)*34, CLTYPO(10)*13, CLPRE(16)*34
 
@@ -109,19 +115,19 @@
       IDISTT  = 0
       ITOTTT  = 0
       IACUTT  = 0
-      ZVARTT  = 0.
+      ZVARTTL = 0.
       IDIST   = 0
       ITOTT   = 0
       IACUT   = 0
-      ZVART   = 0.
+      ZVARTL  = 0.
       IDIS    = 0
       ITOT    = 0
       IACU    = 0
-      ZVAR    = 0.
+      ZVARL   = 0.
       IDISTTT = 0
       ITOTTTT = 0
       IACUTTT = 0
-      ZVARTTT = 0.
+      ZVARTTTL= 0.
       IPP     = 0
 
 !--------------------------------------------------------------------
@@ -131,6 +137,12 @@
       DO JOBS = 1 , NOBTOT
         IADO   = MOBPNT(JOBS)
         IF ( LELAM .AND. ROBSAR(IADO+NCMTLA).EQ.RMDI ) CYCLE
+! Retrait du halo dans le cas distribue sur plusieurs procs
+        IF (LMESSP.AND.NPROC.GT.1) THEN
+          ISTD = INTREA(ROBSAR(IADO+NCMSTD))
+          IHALO = KBITLU(ISTD,9,1)
+          IF (IHALO.EQ.1) CYCLE
+        ENDIF
         INLV   = INTREA(ROBSAR(IADO+NCMNLV))
         ITYP   = INTREA(ROBSAR(IADO+NCMOTP))
         ILFW   = INTREA(ROBSAR(IADO+NCMBFL))
@@ -188,88 +200,71 @@
             IDIST(IVVNM,ITYP)    = IDIST(IVVNM,ITYP) + 1
             IDISTT(ITYP)         = IDISTT(ITYP) + 1
             IDISTTT              = IDISTTT + 1
+            ZINU2                = REAL(INUT**2)
+            ZVARL(IVVNM,ITYP,IPP) = ZVARL(IVVNM,ITYP,IPP) + ZINU2
+            ZVARTL(IVVNM,ITYP)    = ZVARTL(IVVNM,ITYP)    + ZINU2
+            ZVARTTL(ITYP)         = ZVARTTL(ITYP)         + ZINU2
+            ZVARTTTL              = ZVARTTTL              + ZINU2
           ENDIF
 
         ENDDO
 
       ENDDO
 
-      DO JOBS = 1 , NOBTOT
-        IADO   = MOBPNT(JOBS)
-        IF ( LELAM .AND. ROBSAR(IADO+NCMTLA).EQ.RMDI ) CYCLE
-        INLV   = INTREA(ROBSAR(IADO+NCMNLV))
-        ITYP   = INTREA(ROBSAR(IADO+NCMOTP))
-        ILFW   = INTREA(ROBSAR(IADO+NCMBFL))
-        ILRIW  = INTREA(ROBSAR(IADO+NCMBRIL))
-        ICMHLN = INTREA(ROBSAR(IADO+NCMHLN))
-        ICMBLN = INTREA(ROBSAR(IADO+NCMBLN))
+!
+! Dans le cas distribue sur plusieurs processeurs, seul un processeur
+! va faire les statistiques, les autres se contentent de lui envoyer
+! leurs calculs intermediaires
+!
+      IF (LMESSP.AND.NPROC.GT.1) THEN
+        ITTTL(1)    = IACUTTT
+        ITTTL(2)    = IDISTTT
+        ITTTL(3)    = ITOTTTT
+        ITTL(:,1)   = IACUTT
+        ITTL(:,2)   = IDISTT
+        ITTL(:,3)   = ITOTTT
+        ITL(:,:,1)  = IACUT
+        ITL(:,:,2)  = IDIST
+        ITL(:,:,3)  = ITOTT
+        IL(:,:,:,1) = IACU
+        IL(:,:,:,2) = IDIS
+        IL(:,:,:,3) = ITOT
+        IDIM = SIZE(ITTTL)
+        CALL CASND1(ITTTL,ITTTG,IDIM,20)
+        IDIM = SIZE(ITTL)
+        CALL CASND1(ITTL,ITTG,IDIM,21)
+        IDIM = SIZE(ITL)
+        CALL CASND1(ITL,ITG,IDIM,22)
+        IDIM = SIZE(IL)
+        CALL CASND1(IL,IG,IDIM,23)
+        IDIM = 1
+        CALL CASNDR1(ZVARTTTL,ZVARTTTG,IDIM,24)
+        IDIM = SIZE(ZVARTTL)
+        CALL CASNDR1(ZVARTTL,ZVARTTG,IDIM,25)
+        IDIM = SIZE(ZVARTL)
+        CALL CASNDR1(ZVARTL,ZVARTG,IDIM,26)
+        IDIM = SIZE(ZVARL)
+        CALL CASNDR1(ZVARL,ZVARG,IDIM,27)
 
-        DO JW = 1 , INLV
-          IADW  = IADO + ICMHLN + (JW-1)*ICMBLN
-          IVNM  = INTREA(ROBSAR(IADW+NCMVNM))
-          ZPIO  = ROBSAR(IADW+ILFW+ILRIW+NCMRBPIO)
-          IVVNM = 18
-          IF ( IVNM.EQ.NVNUMB( 1) ) IVVNM = 1
-          IF ( IVNM.EQ.NVNUMB( 2) ) IVVNM = 2
-          IF ( IVNM.EQ.NVNUMB( 3) ) IVVNM = 3
-          IF ( IVNM.EQ.NVNUMB( 5) ) IVVNM = 4
-          IF ( IVNM.EQ.NVNUMB( 8) ) IVVNM = 5
-          IF ( IVNM.EQ.NVNUMB( 4) ) IVVNM = 6
-          IF ( IVNM.EQ.NVNUMB( 7) ) IVVNM = 7
-          IF ( IVNM.EQ.NVNUMB(10) ) IVVNM = 8
-          IF ( IVNM.EQ.NVNUMB(12) ) IVVNM = 9
-          IF ( IVNM.EQ.NVNUMB(34) ) IVVNM = 10
-          IF ( IVNM.EQ.NVNUMB(46) ) IVVNM = 11
-          IF ( IVNM.EQ.NVNUMB(51) ) IVVNM = 12
-          IF ( IVNM.EQ.NVNUMB(52) ) IVVNM = 13
-          IF ( IVNM.EQ.NVNUMB(53) ) IVVNM = 14
-          IF ( IVNM.EQ.NVNUMB(56) ) IVVNM = 15
-          IF ( IVNM.EQ.NVNUMB(57) ) IVVNM = 16
-          IF ( IVNM.EQ.NVNUMB(58) ) IVVNM = 17
+        IF (MYPROC.NE.1) GOTO 500
 
-          DO JIPP=1,15
-            IPP = JIPP
-            IF ( ZPIO.GE.ZPRESS(JIPP) ) GOTO 206
-          ENDDO
-
-          IPP = 16
- 206      CONTINUE
-
-          INOWU   = INTREA(ROBSAR(IADW+NCMESQN))
-          INUT    = MUTILW(INOWU)
-          IFLG    = INTREA(ROBSAR(IADW+NCMFLG))
-          ICQFCO  = KBITLU(IFLG,NCQFCO,1)
-          ZCON    = 0.
-          ZCONT   = 0.
-          ZCONTT  = 0.
-          ZCONTTT = 0.
-
-          IF ( IDIS(IVVNM,ITYP,IPP).NE.0 ) 
-     &       ZCON = REAL(INUT) - REAL(IACU(IVVNM,ITYP,IPP))
-     &              / REAL(IDIS(IVVNM,ITYP,IPP))
-          IF ( IDIST(IVVNM,ITYP).NE.0 )
-     &       ZCONT = REAL(INUT) - REAL(IACUT(IVVNM,ITYP))
-     &               / REAL(IDIST(IVVNM,ITYP))
-          IF ( IDISTT(ITYP).NE.0 )
-     &       ZCONTT = REAL(INUT) - REAL(IACUTT(ITYP))
-     &                / REAL(IDISTT(ITYP))
-          IF ( IDISTTT.NE.0 )
-     &       ZCONTTT = REAL(INUT) - REAL(IACUTTT)/REAL(IDISTTT)
-
-          IF ( ICQFCO.EQ.1 ) THEN
-            IF ( IDIS(IVVNM,ITYP,IPP).NE.0 ) ZVAR(IVVNM,ITYP,IPP) =
-     &       ZVAR(IVVNM,ITYP,IPP)+(ZCON**2)/REAL(IDIS(IVVNM,ITYP,IPP))
-            IF ( IDIST(IVVNM,ITYP).NE.0 ) ZVART(IVVNM,ITYP) = 
-     &       ZVART(IVVNM,ITYP)+(ZCONT**2)/REAL(IDIST(IVVNM,ITYP))
-            IF ( IDISTT(ITYP).NE.0 ) ZVARTT(ITYP) = 
-     &       ZVARTT(ITYP) + (ZCONTT**2)/REAL(IDISTT(ITYP))
-            IF ( IDISTTT.NE.0 ) ZVARTTT = 
-     &       ZVARTTT + (ZCONTTT**2)/REAL(IDISTTT)
-          ENDIF
-
-        ENDDO
-
-      ENDDO
+        IACUTTT = ITTTG(1)
+        IDISTTT = ITTTG(2)
+        ITOTTTT = ITTTG(3)
+        IACUTT  = ITTG(:,1)
+        IDISTT  = ITTG(:,2)
+        ITOTTT  = ITTG(:,3)
+        IACUT   = ITG(:,:,1)
+        IDIST   = ITG(:,:,2)
+        ITOTT   = ITG(:,:,3)
+        IACU    = IG(:,:,:,1)
+        IDIS    = IG(:,:,:,2)
+        ITOT    = IG(:,:,:,3)
+        ZVARTTTL = ZVARTTTG
+        ZVARTTL  = ZVARTTG
+        ZVARTL   = ZVARTG
+        ZVARL    = ZVARG
+      ENDIF
 
 !--------------------------------------------------------------------
 !  - 3 -  Impressions des diagnostics
@@ -278,27 +273,31 @@
       WRITE (NULOUT,404)
       IF ( IDISTTT.EQ.0 ) GOTO 500
       ZMOYTTT = REAL(IACUTTT)/REAL(IDISTTT)
-      WRITE (NULOUT,408) IACUTTT,IDISTTT,ITOTTTT,ZMOYTTT,SQRT(ZVARTTT)
+      ZVAR = ZVARTTTL/REAL(IDISTTT) - ZMOYTTT**2
+      WRITE (NULOUT,408) IACUTTT,IDISTTT,ITOTTTT,ZMOYTTT,SQRT(ZVAR)
 
       DO JT=1,10
         IF ( IDISTT(JT).EQ.0 ) CYCLE
         WRITE (NULOUT,401) CLTYPO(JT)
         ZMOYTT = REAL(IACUTT(JT))/REAL(IDISTT(JT))
+        ZVAR = ZVARTTL(JT)/REAL(IDISTT(JT)) - ZMOYTT**2
         WRITE (NULOUT,402) IACUTT(JT),IDISTT(JT),ITOTTT(JT),ZMOYTT,
-     &                     SQRT(ZVARTT(JT))
+     &                     SQRT(ZVAR)
         DO JJ=1,18
           IF ( IDIST(JJ,JT).EQ.0 ) CYCLE
           ZMOYT = REAL(IACUT(JJ,JT))/REAL(IDIST(JJ,JT))
+          ZVAR = ZVARTL(JJ,JT)/REAL(IDIST(JJ,JT)) - ZMOYT**2
           WRITE (NULOUT,403) CLNOM(JJ),
      &                       IACUT(JJ,JT),IDIST(JJ,JT),ITOTT(JJ,JT),
-     &                       ZMOYT,SQRT(ZVART(JJ,JT))
+     &                       ZMOYT,SQRT(ZVAR)
 
           DO JA=1,16
             IF ( IDIS(JJ,JT,JA).EQ.0 ) CYCLE
             ZMOY = REAL(IACU(JJ,JT,JA))/REAL(IDIS(JJ,JT,JA))
+            ZVAR = ZVARL(JJ,JT,JA)/REAL(IDIS(JJ,JT,JA)) - ZMOY**2
             WRITE (NULOUT,403) CLPRE(JA),IACU(JJ,JT,JA),
      &                         IDIS(JJ,JT,JA),ITOT(JJ,JT,JA),
-     &                         ZMOY,SQRT(ZVAR(JJ,JT,JA))
+     &                         ZMOY,SQRT(ZVAR)
           ENDDO
 
         ENDDO

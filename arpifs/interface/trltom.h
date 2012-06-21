@@ -1,23 +1,29 @@
-      SUBROUTINE TRLTOM(PFBUF,KFBUFL,KFBUFM,KLENL,KLENM,KSTA,KFIELD)
+      SUBROUTINE TRLTOM(PFBUF,KFBUFL,KLENL,KLENM,KSTA,KFIELD)
 
 !**** *trltom * - transposition in Fourierspace
 
 !     Purpose.
 !     --------
-!              transpose Fourier buffer from partitioning
+!              Transpose Fourier coefficients from partitioning
 !              over latitudes to partitioning over wave numbers
+!              This is done between inverse Legendre Transform
+!              and inverse FFT.
+!              This is the inverse routine of TRMTOL.
 
 !**   Interface.
 !     ----------
-!        *call* *trltom*
+!        *call* *trltom(...)*
 
-!        Explicit arguments : PFBUF  -
-!        -------------------- KFBUFL -
-!                             KFBUFM -
-!                             KLENL  -
-!                             KLENM  -
-!                             KSTA   -
-!                             KFIELD -
+!        Explicit arguments : PFBUF  - Fourier coefficient buffer. It is
+!        --------------------          used for both input and output.
+!                                      KSTA 
+!                             KFBUFL - Dimension of PFBUF
+!                             KLENL  - Size of data sent to other PE's
+!                             KLENM  - Size of data recieved from other
+!                                      PE's
+!                             KSTA   - Start address of data sent to/
+!                                      received from other PE's
+!                             KFIELD - Number of fields communicated
 
 !        Implicit arguments :
 !        --------------------
@@ -53,7 +59,7 @@
 
       IMPLICIT LOGICAL (L)
 
-      INTEGER,INTENT(IN)  :: KFBUFL,KFBUFM,KFIELD
+      INTEGER,INTENT(IN)  :: KFBUFL,KFIELD
       INTEGER,INTENT(IN)  :: KLENL(1:NPROCA+1)
       INTEGER,INTENT(IN)  :: KLENM(1:NPROCA+1)
       INTEGER,INTENT(IN)  :: KSTA (1:NPROCA+1)

@@ -14,6 +14,7 @@
 
 !        Explicit arguments : 
 !        -------------------- 
+!         PVNORMG,PDNORMG,PTHERNG,PPNORMG,PENORMG - global norms
 
 !        Implicit arguments :
 !        --------------------
@@ -24,6 +25,7 @@
 
 !     Externals.
 !     ----------
+!        MPE_RECV  -  Communication interface
 
 !     Reference.
 !     ----------

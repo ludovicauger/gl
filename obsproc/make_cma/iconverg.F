@@ -56,8 +56,8 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXOTP   ,NMXTOCH  ,
-     &            NMXCRL
+      USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXUPD   ,NMXOTP   ,
+     &            NMXTOCH  ,NMXCRL
       USE YOMGLP   , ONLY : NOCMA
       USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
      &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
@@ -83,12 +83,12 @@
 
      & ,KGLOBCMA(NMXGICML                )
 
-     & ,KCOIN   (NMXOTP                  )
-     & ,KCOFAIL (NMXOTP                  )
-     & ,KCVLIN  (NMXOTP  ,NOVARIB,NMXSTLV)
-     & ,KCVLFAIL(NMXOTP  ,NOVARIB,NMXSTLV)
-     & ,KCCIN   (                 NMXTOCH)  
-     & ,KCCFAIL (                 NMXTOCH)
+     & ,KCOIN   (NMXUPD  ,NMXOTP         )
+     & ,KCOFAIL (NMXUPD  ,NMXOTP         )
+     & ,KCVLIN  (NMXUPD  ,NMXOTP  ,NOVARIB,NMXSTLV)
+     & ,KCVLFAIL(NMXUPD  ,NMXOTP  ,NOVARIB,NMXSTLV)
+     & ,KCCIN   (NMXUPD  ,                 NMXTOCH)  
+     & ,KCCFAIL (NMXUPD  ,                 NMXTOCH)
 
 !-----------------------------------------------------------------------
 
@@ -100,20 +100,24 @@
 
 !*          1.1         PRE SET ACCUMULATION ARRAYS
 
-      DO JOT = 1 , NMXOTP
-        KCOIN   (JOT        ) = 0
-        KCOFAIL (JOT        ) = 0
-        DO JVA = 1 , NOVARIB
-          DO JLV = 1 , NMXSTLV
-            KCVLIN  (JOT,JVA,JLV) = 0
-            KCVLFAIL(JOT,JVA,JLV) = 0
+      DO JUP = 1 , NMXUPD
+        DO JOT = 1 , NMXOTP
+          KCOIN   (JUP,JOT        ) = 0
+          KCOFAIL (JUP,JOT        ) = 0
+          DO JVA = 1 , NOVARIB
+            DO JLV = 1 , NMXSTLV
+              KCVLIN  (JUP,JOT,JVA,JLV) = 0
+              KCVLFAIL(JUP,JOT,JVA,JLV) = 0
+            ENDDO
           ENDDO
         ENDDO
       ENDDO
 
-      DO JCH = 1 , NMXTOCH
-        KCCIN   (        JCH) = 0
-        KCCFAIL (        JCH) = 0
+      DO JUP = 1 , NMXUPD
+        DO JCH = 1 , NMXTOCH
+          KCCIN   (JUP,        JCH) = 0
+          KCCFAIL (JUP,        JCH) = 0
+        ENDDO
       ENDDO
 
 !*          1.2         PRE-SET POSITIONS OF GLOBAL CMA

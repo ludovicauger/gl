@@ -11,15 +11,18 @@
 
 !**   Interface.
 !     ----------
-!        *call* *trgtol
+!        *call* *trgtol(...)
 
-!        Explicit arguments : PGLAT    -
-!        -------------------- PGCOL    -
-!                             KLATFLDS -
-!                             KCOLFLDS -
-!                             KVAR     -
-!                             KFIELD   -
-!                             KFLEN    -
+!        Explicit arguments :
+!        --------------------
+!           PGLAT    -  Latitudinal data ready for direct FFT (output)
+!           PGCOL    -  Blocked grid point data    (input)
+!           KLATFLDS -  Latitude range for Fourier data   (input)
+!           KCOLFLDS -  Number of grid point fields  (input)
+!           KBUFLEN  -  Length of communication buffer (input)  
+!           KVAR     -  Number of field types to be transposed   (input)
+!           KFIELD   -  Field range for each field type   (input)
+!           KFLEN    -  dimension     (input)
 
 !        Implicit arguments :
 !        --------------------
@@ -45,6 +48,7 @@
 !     ------------------------------------------------------------------
 
 
+
       USE YOMDIM   , ONLY : NDGLL    ,NDGENL   ,NPROMA   ,NPROMAG  ,
      &            NGPBLKS
       USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB
@@ -52,7 +56,7 @@
      &            NPTRLS   ,MYSENDB  ,MYRECVB  ,MYSENDSETB,MYRECVSETB,
      &            NSTA     ,NONL     ,NGPSET   ,NFRSTLAT ,LSNDS    ,
      &            LRCVS    ,LSNDN    ,LRCVN    ,NSNDS    ,NSNDN    ,
-     &            NPTRFLOFF
+     &            NPTRFLOFF,LSPLIT
       USE YOMTAG   , ONLY : MTAGGL
       USE YOMMPI   , ONLY : MREALT
       USE YOMMPAUX , ONLY : TIMCOM
@@ -61,9 +65,14 @@
 
       IMPLICIT LOGICAL (L)
 
-      REAL PGLAT(NPROMAG,KLATFLDS)
-      REAL PGCOL(NPROMA,KCOLFLDS,NGPBLKS)
-      INTEGER KFIELD(2,KFLEN,NPROCB), KVAR(NPROCB)
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
+
+      REAL,INTENT(OUT)   :: PGLAT(NPROMAG,KLATFLDS)
+      REAL,INTENT(IN)    :: PGCOL(NPROMA,KCOLFLDS,NGPBLKS)
+      INTEGER,INTENT(IN) :: KFIELD(2,KFLEN,NPROCB), KVAR(NPROCB), KFLEN
+      INTEGER,INTENT(IN) :: KLATFLDS,KCOLFLDS,KBUFLEN
 
       REAL ZBUF(NGPTOT)
       REAL ZCOMBUF(KBUFLEN)
@@ -83,7 +92,7 @@
 !     send data to neighbouring sets
 !     ------------------------------
 
-      ZCLOCK = USER_CLOCK()
+      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
       IF( LRCVS )THEN
         ITAG1=MTAGGL+1
         DO JROCB=1,NPROCB
@@ -134,7 +143,8 @@
      &                  0,0,0,IERR)
         ENDDO
       ENDIF
-      TIMCOM(5)=TIMCOM(5)+USER_CLOCK()-ZCLOCK
+      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK2)
+      TIMCOM(5)=TIMCOM(5)+ZCLOCK2-ZCLOCK
 
 !     Transpose data used on local processor
 !     --------------------------------------
@@ -171,7 +181,7 @@
 !     receive data from neighbouring sets
 !     -----------------------------------
 
-      ZCLOCK = USER_CLOCK()
+      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
       IF( LSNDS )THEN
         ITAG1=MTAGGL+2
         DO JSNDS=1,NSNDS
@@ -293,14 +303,15 @@
 ! Perform barrier synchronisation to guarantee all processors have
 ! completed communication
 
-      IF( NPROC.GT.1 )THEN
+      IF( NPROC.GT.1.AND.(LSPLIT.OR.NPROCB.GT.1))THEN
         CALL MPE_BARRIER(IERR)
         IF( IERR.NE.0 )THEN
           CALL ABOR1('TRGTOL: ERROR IN MPE_BARRIER')
         ENDIF
       ENDIF
 
-      TIMCOM(5)=TIMCOM(5)+USER_CLOCK()-ZCLOCK
+      CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK2)
+      TIMCOM(5)=TIMCOM(5)+ZCLOCK2-ZCLOCK
 
       RETURN
       END SUBROUTINE TRGTOL

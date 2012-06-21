@@ -5,6 +5,7 @@
       USE PARFPOS
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 
@@ -19,7 +20,6 @@
 ! MFPGNYO: field pointer for output Y-component of rotation matrix
 ! MFPLSMO: field pointer for output Land-sea mask
 ! MFPFISO: field pointer for output surface geopotential
-! MFPFISI: field pointer for interpolated input surface geopotential
 ! MFPCSTO: field pointer for output climatological surface temperature
 ! MFPCSWO: field pointer for output climatological relative surface moisture
 ! MFPSDO : field pointer for output climatological snow cover
@@ -60,7 +60,6 @@
       INTEGER MFPRSWO 
       INTEGER MFPDSTO 
       INTEGER MFPDSWO 
-      INTEGER MFPFISI 
       INTEGER MFPALBO 
       INTEGER MFPEMIO 
       INTEGER MFPDEVO 

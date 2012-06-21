@@ -1,6 +1,7 @@
       MODULE YOMCOCTP
 
       IMPLICIT NONE
+      SAVE
 
 
 !*     YOMCOCTP - CMA OBS./CODE TYPES
@@ -53,6 +54,8 @@
 !     NSTBCDSQ      I      SATOB REPORT SQ. NO.
 !     NSTB86        I      HIGH RES. VIS WIND SATOB REPORT
 !     NSTB86SQ      I      HIGH RES. VIS WIND SATOB REPORT SQ. NO.
+!     NSTB87        I      AMV REPORT
+!     NSTB87SQ      I      AMV REPORT SQ. NO.
 !     NSST          I      SST REPORT
 !     NSSTSQ        I      SST REPORT SQ. NO.
 !     NDRIBU        I      DRIBU
@@ -188,6 +191,8 @@
       INTEGER NSTBCDSQ 
       INTEGER NSTB86 
       INTEGER NSTB86SQ 
+      INTEGER NSTB87
+      INTEGER NSTB87SQ 
       INTEGER NSST 
       INTEGER NSSTSQ 
       INTEGER NDRIBU 

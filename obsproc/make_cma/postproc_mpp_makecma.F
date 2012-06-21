@@ -1,16 +1,16 @@
-#ifdef PARAL
       SUBROUTINE POSTPROC_MPP_MAKECMA
 
 
       USE YOMCIOD  , ONLY : CA2BUIO  ,CCMAIO   ,CACMAO   ,CTEMPBF
-      USE YOMIOD   , ONLY : NOUT
+      USE YOMIOD   , ONLY : NOUT,
+     &            lnewcmaio, lnewbufrio, lsyncwrite, lsyncread
       USE YOMGLP   , ONLY : LINCREM  ,LCANARI  ,NANDAT   ,NANTIM   ,
      &            NTBMAR   ,NTFMAR
       USE COMRUN   , ONLY : LCOLLECT ,LCMASORT
       USE PARCMA   , ONLY : JPXTSL
       USE YOMMKCMA , ONLY : LIFDBACK ,NOSORTSL
 
-#include "implic.h"
+      implicit none
 
       INTERFACE
 #include "wtfunc_obsort.h"
@@ -26,9 +26,9 @@
       END INTERFACE
 
       integer info(8)
-      integer i_collect_node
+      integer i_collect_node, iret
       integer i_time_delta, i_start_time, i_start_date
-      integer i_yyyy, i_mm, i_day
+      integer i_yyyy,     i_mm,     i_day,     i_day_incr
       integer i_yyyy_new, i_mm_new, i_day_new
       integer i_hour, i_min, i_sec
       character*14 CL_bufrfile_in(1),  CL_cmafile_in(1)
@@ -137,6 +137,11 @@
       CALL setparam_obsort(NOUT,'PRINT_NFIRST_OBS',3,iret)
 
       CALL setparam_obsort(NOUT,'WRITE_MAP',.FALSE.,iret)
+
+      CALL setparam_obsort(NOUT,'USE_NEWCMAIO', lnewcmaio, iret)
+      CALL setparam_obsort(NOUT,'USE_NEWBUFRIO',lnewbufrio, iret)
+      CALL setparam_obsort(NOUT,'SYNC_WRITE',   lsyncwrite, iret)
+      CALL setparam_obsort(NOUT,'SYNC_READ',    lsyncread, iret)
 
 !--   Input files:
       CL_bufrfile_in(1) = CTEMPBF(1)
@@ -253,22 +258,3 @@
 
 
       END SUBROUTINE POSTPROC_MPP_MAKECMA
-#else
-      subroutine dummy_postproc_mpp_makecma
-      USE PARIOD
-      USE YOMCIOD
-      USE YOMIOD
-      USE YOMMPP
-      USE YOMGLP
-      USE COMRUN
-      USE PARBUFR
-      USE COMBUFR
-      USE PARCMA
-      USE YOMCMA
-      USE PARSIM
-      USE YOMSIM
-      USE PARNUMC
-      USE YOMNUMC
-      USE YOMMKCMA
-      end
-#endif

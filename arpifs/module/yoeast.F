@@ -1,6 +1,7 @@
       MODULE YOEAST
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
       REAL RDISSE 

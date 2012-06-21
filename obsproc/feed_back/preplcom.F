@@ -109,7 +109,6 @@
      &   '' BE DONE'' )')
         WRITE(NOUT,'('' KVLENO ='',I10)') KVLENO
         WRITE(NOUT,'('' KPTFELM='',I10)') KPTFELM
-        LDPLCOMP = .FALSE.
         GO TO 3
       ENDIF
 

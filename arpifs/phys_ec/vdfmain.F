@@ -1,6 +1,4 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
+!OPTIONS XOPT(HSFUN)
       SUBROUTINE VDFMAIN( KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,
      &     LDLAND,LDSICE, LDZERO,
      &     PTSPHY,
@@ -13,7 +11,7 @@
      &     PZ0M ,PZ0H ,PQSA,
      &     PVDIS , PAHFLEV,
      &     PAHFLSB,PTHFL ,PQHFL ,PDHFT ,PDHFQ ,PDHFQW,
-     &     PDHFQS,PCVGHL, PFWSB,
+     &     PDHFQS,PQHFLV,PQHFLG, PFWSB,
      &     PU10M ,PV10M ,PT2M  ,PD2M ,PQ2M ,
 !-OUTPUT TENDENCIES
      &     PTE   ,PQE   ,PVOM  ,PVOL  ,PTSKE1,
@@ -138,7 +136,8 @@
 !    *PDHFQ*        D/DWS (JQV+JQG)
 !    *PDHFQW*       D/DWL (JQL)
 !    *PDHFQS*       D/DSN (JQSN)
-!    *PCVGHL*       JQV/(JQV+JQG)
+!    *PQHFLV*       JQV            ; JQV: MOIST.FL. VEGET    KG/(SM2)
+!    *PQHFLG*       JQG            ; JQG: MOIST.FL. BARE S.  KG/(SM2)
 !    *PFWSB*        SOIL EVAPORATION OF SNOW/ICE            KG/(M**2*S)
 !    *PU10M*        U-COMPONENT WIND AT 10 M                      M/S
 !    *PV10M*        V-COMPONENT WIND AT 10 M                      M/S
@@ -207,7 +206,7 @@
 !     ------------------------------------------------------------------
 
       USE YOEVDF   , ONLY : RKAP     ,REPDU2
-      USE YOMCST   , ONLY : RG       ,R        ,RD       ,RCPD     ,RETV
+      USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
       USE YOETHF   , ONLY : RVTMP2
       USE YOEPHLI  , ONLY : LPHYLIN
 
@@ -232,7 +231,8 @@
       REAL    PTE(KLON,KLEV)   ,PQE(KLON,KLEV)
       REAL    PTHFL(KLON)      ,PQHFL(KLON)      ,PFWSB(KLON)      ,
      &        PDHFT(KLON)      ,PDHFQ(KLON)      ,PDHFQW(KLON)     ,
-     &        PDHFQS(KLON)     ,PCVGHL(KLON)     ,PCVS(KLON)       ,
+     &        PDHFQS(KLON)     ,PQHFLV(KLON)     ,PQHFLG(KLON)     ,
+     &        PCVS(KLON)       ,
      &        PCVW(KLON)       ,PWLMX(KLON)      ,PT2M(KLON)       ,
      &        PD2M(KLON)       ,PQ2M(KLON)       ,PU10M(KLON)      ,
      &        PV10M(KLON)
@@ -280,8 +280,8 @@
         DO JL=KIDIA,KFDIA
           ZUP1(JL,JK)=PUM1(JL,JK)
           ZVP1(JL,JK)=PVM1(JL,JK)
-          ZTP1(JL,JK)=PTM1(JL,JK)+PTSPHY*PTE (JL,JK)
-          ZQP1(JL,JK)=PQM1(JL,JK)+PTSPHY*PQE (JL,JK)
+          ZTP1(JL,JK)=PTM1(JL,JK)
+          ZQP1(JL,JK)=PQM1(JL,JK)
           ZQEA(JL,JK)=PQE(JL,JK)
           ZTEA(JL,JK)=PTE(JL,JK)
           ZUEA(JL,JK)=PVOM(JL,JK)
@@ -451,7 +451,7 @@
      &             ZCAIR ,ZCSAT ,ZHUM  ,ZWET  ,ZRS0  ,
      &             ZQSP1 ,ZCPTSP1,PDIFTS(1,KLEV+1) , PAHFLEV,
      &             PAHFLSB,PDIFTQ(1,KLEV+1),PTHFL ,PQHFL ,PDHFT ,
-     &             PDHFQ ,PDHFQW,PDHFQS,PCVGHL,PFWSB)
+     &             PDHFQ ,PDHFQW,PDHFQS,PQHFLV,PQHFLG,PFWSB)
 
 !     -----------------------------------------------------------------
 
@@ -475,13 +475,13 @@
 !              SURFACE ROUGHNESS LENGTH. THE LOCAL ONES ARE FOR
 !              WMO-TYPE WIND STATIONS I.E. OPEN TERRAIN WITH GRASS
 
-      CZ0MWMO=0.03
-      CZ0HWMO=0.003
+      ZZ0MWMO=0.03
+      ZZ0HWMO=0.003
       DO JL=KIDIA,KFDIA
-        IF (LDLAND(JL) .AND. PZ0M(JL) .GT. CZ0MWMO) THEN
-          ZZ0MW(JL)=CZ0MWMO
-          ZZ0HW(JL)=CZ0HWMO
-          ZZ0QW(JL)=CZ0HWMO
+        IF (LDLAND(JL) .AND. PZ0M(JL) .GT. ZZ0MWMO) THEN
+          ZZ0MW(JL)=ZZ0MWMO
+          ZZ0HW(JL)=ZZ0HWMO
+          ZZ0QW(JL)=ZZ0HWMO
         ELSE
           ZZ0MW(JL)=PZ0M(JL)
           ZZ0HW(JL)=PZ0H(JL)

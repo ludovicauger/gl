@@ -81,7 +81,6 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : R
       USE YOECLD   , ONLY : RETAHB   ,RETAMB   ,REPSEC
       USE YOERDI   , ONLY : REPCLC
 

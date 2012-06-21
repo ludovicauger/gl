@@ -1,4 +1,4 @@
-      SUBROUTINE SAVMINI(KTBMIN,PVATRA,PVAZX,KMTRA,KDPROB)
+      SUBROUTINE SAVMINI(KTBMIN,PDIAG,PYBAR,PSBAR,PVAZX,KDPROB,KMUPD)
 
 !***  *SAVMINI* save minimisation algorithm information.
 
@@ -44,7 +44,8 @@
 !        Original : 93-03-04
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !        Modified : 96-02-20 L.Isaksen   Adapted for Message Passing
-!        Modified 96-10-11 by F.Rabier   Do not use MIO if not on Cray
+!        Modified : 96-10-11 F.Rabier    Do not use MIO if not on Cray
+!        Modified : 98-01-10 M.Hamrud    Minimisation parallelized
 !        Modified 97-05    by R. Randriamampianina 3DVAR ALADIN
 !     ------------------------------------------------------------------
 
@@ -65,14 +66,18 @@
       USE YOMSC2   , ONLY : NSLBR
       USE YOMVRTL  , ONLY : L131TL
       USE YOMMP    , ONLY : MYPROC
-      USE YOMMSC   , ONLY : NREALEN
+      USE YOMMSC   , ONLY : NREALEN,NINTLEN
+      USE YOM_DISTRIBUTED_VECTORS
+      USE YOMCAIN  , ONLY : CAIN
 
       IMPLICIT LOGICAL(L)
 
 
       INTEGER KTBMIN(5)
-      REAL PVATRA(KMTRA)
-      REAL PVAZX(KDPROB)
+      TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: PYBAR(KMUPD)
+      TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: PSBAR(KMUPD)
+      TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: PDIAG
+      TYPE (DISTRIBUTED_VECTOR), INTENT(INOUT) :: PVAZX
       CHARACTER CLTIME*8
       CHARACTER CLUPTRA*2
       CHARACTER CLFN*128
@@ -82,6 +87,7 @@
       REAL ZPA3(NFLSUR,NSPEC2,NS3D)
       REAL ZPA2(NSPEC2,NS2D)
       INTEGER LOC
+      REAL ZTBMIN(5)
 
       INTERFACE
 #include "emptb.h"
@@ -151,9 +157,7 @@
 !*    4.  WRITE THE DIAGONAL OF THE HESSIAN (Dk) USING MIO.
 !     -----------------------------------------------------
 
-        DO J=1,KDPROB
-          ZBUF1(J)=PVATRA(J)
-        ENDDO
+        ZBUF1(1:KDPROB)=PDIAG%LOCAL(:)
         CALL MIOBUFR(NFVATRA,IBUFS,ZBUF1,ZBUF1
      &   ,NBLIODK)
         CALL MIOSREC(NFVATRA,-1,0,IMAXRECS,0,0)
@@ -299,7 +303,7 @@
         IF (LELAM) THEN
           CALL ECAIN(KDPROB,PVAZX)
         ELSE
-          CALL CAIN(KDPROB,PVAZX)
+          CALL CAIN(PVAZX)
         ENDIF
 
         IPACK=NPCKFTR
@@ -338,17 +342,43 @@
             WRITE(NULOUT,'(''              IRET='',I10)') IRET
             CALL ABOR1('SAVMINI: PBOPEN FAILED')
           ENDIF
-          IDIMR=(KDPROB*(2*NMUPD+1)+5)*NREALEN
-          DO I=1,5
-            PVATRA(KDPROB*(2*NMUPD+1)+I)=KTBMIN(I)
-          ENDDO
-          CALL PBWRITE(IVATR,PVATRA,IDIMR,IERR)
+          ZTBMIN(:)=KTBMIN(:)
+          ILEN=5*NREALEN
+          CALL PBWRITE(IVATR,ZTBMIN,ILEN,IERR)
           IF(IERR.LT.0) THEN
             WRITE(NULOUT,'('' >> Sub SAVMINI:
      &       PBWRITE FAILED on '',A20)') CFVATRA
             WRITE(NULOUT,'(''              IERR='',I10)') IERR
             CALL ABOR1('SAVMINI: PBWRITE FAILED')
           ENDIF
+          ALLOCATE(ZBUF2(KDPROB))
+          CALL GATHER_VECTOR(PDIAG,PVEC=ZBUF2)
+          IDIMR=KDPROB*NREALEN
+          CALL PBWRITE(IVATR,ZBUF2,IDIMR,IERR)
+          IF(IERR.LT.0) THEN
+            WRITE(NULOUT,'('' >> Sub SAVMINI:
+     &       PBWRITE FAILED on '',A20)') CFVATRA
+            WRITE(NULOUT,'(''              IERR='',I10)') IERR
+            CALL ABOR1('SAVMINI: PBWRITE FAILED')
+          ENDIF
+          DO J=1,KMUPD
+            CALL GATHER_VECTOR(PYBAR(J),PVEC=ZBUF2)
+            CALL PBWRITE(IVATR,ZBUF2,IDIMR,IERR)
+            IF(IERR.LT.0) THEN
+              WRITE(NULOUT,'('' >> Sub SAVMINI:
+     &         PBWRITE FAILED on '',A20)') CFVATRA
+              WRITE(NULOUT,'(''              IERR='',I10)') IERR
+              CALL ABOR1('SAVMINI: PBWRITE FAILED')
+            ENDIF
+            CALL GATHER_VECTOR(PSBAR(J),PVEC=ZBUF2)
+            CALL PBWRITE(IVATR,ZBUF2,IDIMR,IERR)
+            IF(IERR.LT.0) THEN
+              WRITE(NULOUT,'('' >> Sub SAVMINI:
+     &         PBWRITE FAILED on '',A20)') CFVATRA
+              WRITE(NULOUT,'(''              IERR='',I10)') IERR
+              CALL ABOR1('SAVMINI: PBWRITE FAILED')
+            ENDIF
+          ENDDO
           IRET=0
           CALL PBCLOSE(IVATR,IRET)
           IF(IRET.NE.0) THEN
@@ -357,7 +387,12 @@
             WRITE(NULOUT,'(''              IRET='',I10)') IRET
             CALL ABOR1('SAVMINI: PBCLOSE FAILED')
           ENDIF
-
+        ELSE
+          CALL GATHER_VECTOR(PDIAG)
+          DO J=1,KMUPD
+            CALL GATHER_VECTOR(PYBAR(J))
+            CALL GATHER_VECTOR(PSBAR(J))
+          ENDDO
         ENDIF
 
 
@@ -374,8 +409,9 @@
             WRITE(NULOUT,'(''              IRET='',I10)') IRET
             CALL ABOR1('SAVMINI: PBOPEN FAILED')
           ENDIF
+          CALL GATHER_VECTOR(PVAZX,PVEC=ZBUF2)
           IDIMR=KDPROB*NREALEN
-          CALL PBWRITE(ICNTV,PVAZX,IDIMR,IRET)
+          CALL PBWRITE(ICNTV,ZBUF2,IDIMR,IRET)
           IF(IRET.LT.0) THEN
             WRITE(NULOUT,'('' >> Sub SAVMINI:
      &       PBWRITE FAILED on '',A20)') CLFN
@@ -390,6 +426,10 @@
             WRITE(NULOUT,'(''              IRET='',I10)') IRET
             CALL ABOR1('SAVMINI: PBCLOSE FAILED')
           ENDIF
+          DEALLOCATE(ZBUF2)
+        ELSE
+
+          CALL GATHER_VECTOR(PVAZX)
 
         ENDIF
 

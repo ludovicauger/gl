@@ -69,7 +69,8 @@
       USE COMBUFR  , ONLY : NMXBOT   ,NMXBST   ,NMXGIBUL ,NMXGRBUL ,
      &            NMXBR    ,NPBFLI   ,NPSUP    ,NPSEC0   ,NPSEC1   ,
      &            NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,
-     &            NPVALS   ,NPCVALS  ,NBUFRED  ,LBUFRFC  ,LIBUFMER
+     &            NPVALS   ,NPCVALS  ,NBUFRED  ,NPBUFRE  ,LBUFRFC  ,
+     &            LIBUFMER ,LBFCFAIL
       USE YOMGLP   , ONLY : NO6HTSL  ,NOBFPTS
       USE COMSUP   , ONLY : NSP006
       USE COMSEC0  , ONLY : NS0003
@@ -81,10 +82,11 @@
       USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
      &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
      &            EPSMAC
-      USE YOMCIOD  , ONLY : CLUNIT   ,CBUGRE
+      USE YOMCIOD  , ONLY : CBUGRE
       USE YOMIOD   , ONLY : NOUT     ,NBUGRE   ,NIORQTYP ,NFILETYP
 
 #include "implic.h"
+      CHARACTER*14 CLUNIT
       CHARACTER*(*)
      & CDRUN
 
@@ -282,16 +284,20 @@
 
 !*          2.4.1       CHECK BUFR EDITION
 
-      IF(KSEC0(NS0003).NE.NBUFRED)            THEN
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE IRETBUFR'')')
-        WRITE(NOUT,'('' NOT EXPECTED BUFR EDITION'')')
-        WRITE(NOUT,'('' EXPECTED BUFR EDITION:'',I3)') NBUFRED
-        WRITE(NOUT,'('' FOUND BUFR EDITION   :'',I3)') KSEC0(NS0003)
-        CALL ENDRUN
-      ENDIF
+      DO JBE = 1 , NPBUFRE
+        IF(KSEC0(NS0003).EQ.NBUFRED(JBE))            THEN
+          GO TO 250
+        ENDIF
+      ENDDO
+
+      WRITE(NOUT,'(''0ERROR IN SUBROUTINE IRETBUFR'')')
+      WRITE(NOUT,'('' NOT EXPECTED BUFR EDITION'')')
+      WRITE(NOUT,'('' FOUND BUFR EDITION   :'',I3)') KSEC0(NS0003)
+      CALL ENDRUN
 
 !*          2.5         GET BUFR OBS./CODE TYPE
 
+ 250  CONTINUE
       IBOTYP   = KSEC1   (NS1006)
       IBSTYP   = KSEC1   (NS1007)
       IBSTYPSV = IBSTYP
@@ -356,6 +362,9 @@
         IF(LLSWAPST)        THEN
           WRITE(NOUT,'(''0SUBROUTINE IRETBUFR; BUFR SUBTYPE'',
      &     '' CHANGE DID NOT HELP'')')
+          IF(LBFCFAIL)         THEN
+             CALL ENDRUN
+          ENDIF
         ENDIF
         IF(IBOTYP.EQ.NBOTLSUR)          THEN
           IF(IBSTYP.EQ.NBLSSTSY)          THEN
@@ -365,7 +374,9 @@
           ELSEIF(IBSTYP.EQ.NBLSSTAS)     THEN
             IBSTYP = NBLSSTH3
           ELSE
-            CALL ENDRUN
+            IF(LBFCFAIL)         THEN
+              CALL ENDRUN
+            ENDIF
           ENDIF
           LLSWAPST = .TRUE.
 !           WRITE(NOUT,'(''0SUBROUTINE IRETBUFR; BUFR SUBTYPE'',
@@ -377,7 +388,9 @@
           LLPRINT = .TRUE.
           GO TO 283
         ELSE
-          CALL ENDRUN
+          IF(LBFCFAIL)         THEN
+            CALL ENDRUN
+          ENDIF
         ENDIF
       ENDIF
 

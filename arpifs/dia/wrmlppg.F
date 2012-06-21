@@ -47,19 +47,20 @@
 !       Modified : 96-03    A. Untch (grid-point prognostic ozone (EC))
 !       Modified : 96-10-09 F. Rabier (add timestep in PP of increments)
 !       Modified : 97-01-31 M. Fisher write vectors for the SKF
+!       Modified : 97-10-14 G. Mozdzynski support mpi-io
 !     ------------------------------------------------------------------
 
       USE YOMMSC   , ONLY : NINTLEN
-      USE YOMMP    , ONLY : NPRCIDS  ,LSPLITOUT,MYPROC   ,MYSETA   ,
-     &            MYSETB   ,NSTROUT  ,NFLDOUT  ,NPROCM   ,NUMLL    ,
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETA   ,MYSETB   ,
+     &            NSTROUT  ,NFLDOUT  ,NOUTTYPE ,NPROCM   ,NUMLL    ,
      &            NPTRLL   ,NBSETLEV ,NVMODIST ,NBSETSP  ,NCOMBFLEN
       USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
       USE YOMTAG   , ONLY : MTAGDISTSP
       USE YOMMPI   , ONLY : MREALT
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,NSTOP    ,NPROC    ,
-     &            NPROCA   ,LFDBOP   ,LIOGPP   ,LIOGPUA  ,LSPRT    ,
-     &            LOBSC1   ,LMESSP
+     &            NPROCA   ,LIOGPP   ,LIOGPUA  ,LSPRT    ,LOBSC1   ,
+     &            LMESSP
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG   ,NFTHER   ,
      &            NPROMA   ,NFGPUA   ,NSMAX    ,NSPEC2G  ,NSPEC2   ,
@@ -104,27 +105,22 @@
 
       IMPLICIT LOGICAL(L)
       CHARACTER*1 CDCONF
-      CHARACTER CLFNSH*210,CLFNRF*30,CLFANA*30,CLHER*30,CLR1*5,CLR2*4
+      CHARACTER CLFNSH*210,CLFNRF*30,CLFANA*30,CLR1*5,CLR2*4
       CHARACTER CLFBGV*30
       CHARACTER CLFCGL*30
       CHARACTER CLFSKF*30
       CHARACTER CLFNGG*30
-      CHARACTER CLASS*16,CLFLNAM*30
       CHARACTER CLFGRA*30
       CHARACTER CLFINC*30
       CHARACTER CLFDEP*20
-      CHARACTER CLINC*4
-      CHARACTER CLBL0*8,CLDATA*1,CLSTEP*4,CLPAR*3,CLEVEL*4
-      CHARACTER CLDATE*6,CLTIME*2,CLENSFNB*3
+      CHARACTER CLBL0*8,CLDATA*1,CLSTEP*6,CLPAR*3,CLEVEL*4
+      CHARACTER CLDATE*8,CLTIME*2,CLENSFNB*3
       CHARACTER CLSENSJ*1,CLSENSI*2
-      CHARACTER*1 CLMODE
-      CHARACTER*7 CLSHXTRA
-      CHARACTER*4 CLGGXTRA
-      CHARACTER*7 CLGGUXTRA
       REAL ZFPDAT(NSPEC2G)
       REAL ZFPDAT1(NSPEC2G)
       REAL ZREAL(NDLON*(NDGL+2))
       REAL ZBUF (NDLON*(NDGL+2))
+      REAL, ALLOCATABLE :: ZGP(:,:)
       INTEGER IGRIB(2*NSPEC2G),IGRIG(NDLON*NDGL)
       INTEGER ILMO(12),IFLDPT(NGP)
       INTEGER IFLDGB(NGP)
@@ -137,6 +133,7 @@
 
       INTERFACE
 #include "extgpf.h"
+#include "sc2rdg.h"
       END INTERFACE            
 
 !     ------------------------------------------------------------------
@@ -144,17 +141,6 @@
 
 !*       1.    PREPARATIONS.
 !              --------------
-
-      IF( LSPLITOUT )THEN
-        ISTROUT = NSTROUT
-        ISTROUT = MIN(NSTROUT,NPROC)
-        IF( ISTROUT.EQ.0 )THEN
-          ISTROUT = NPROC
-        ENDIF
-      ELSE
-        ISTROUT=1
-      ENDIF
-      CLMODE = 'w'
 
       ISEC  = NSTEP*TSTEP
       IHOUR = ISEC/3600
@@ -165,7 +151,7 @@
 
 !*       1.1   PREPARE FDB
 
-      IF(LFDBOP) THEN
+      IF(NOUTTYPE.EQ.2) THEN
         IF(NTOTENS.GT.0) THEN
           ISTAT = ISETVALFDB(NFDBREF,'stream','enfo')
           WRITE(CLENSFNB,'(I3.3)') NENSFNB
@@ -190,14 +176,13 @@
             IM1    = IMM
             IYYYY1 = IYYYY
           ENDIF
-          IY1    = MOD(IYYYY1,100)
-          IYYMMD = ID1+100*IM1+10000*IY1
-          WRITE(CLDATE,'(I6.6)') IYYMMD
+          IYYMMD = ID1+100*IM1+10000*IYYYY1
+          WRITE(CLDATE,'(I8.8)') IYYMMD
           ISTAT = ISETVALFDB(NFDBREF,'date',CLDATE)
           WRITE(CLTIME,'(I2.2)') IHOUR1
           ISTAT = ISETVALFDB(NFDBREF,'time',CLTIME)
         ENDIF   
-        WRITE(CLSTEP,'(I4.4)') IHOUR
+        WRITE(CLSTEP,'(I6.6)') IHOUR
         ISTAT = ISETVALFDB(NFDBREF,'step',CLSTEP)
       ENDIF
 
@@ -206,7 +191,7 @@
 !*       2.    WRITE SPECTRAL DATA ON MODEL LEVELS.
 !              ------------------------------------
 
-      IF(LFDBOP.AND.NO3DSPM.NE.0) THEN
+      IF(NOUTTYPE.EQ.2.AND.NO3DSPM.NE.0) THEN
         ISTAT = ISETVALFDB(NFDBREF,'repr','sh')
         ISTAT = ISETVALFDB(NFDBREF,'levt','m')
       ENDIF
@@ -307,10 +292,10 @@
 !             performing output using a simple modulo function
 
         DO J=1,ISHMAX
-          IGRIBIOSH(5,J) = MOD(J-1,ISTROUT)+1
+          IGRIBIOSH(5,J) = MOD(J-1,NSTROUT)+1
         ENDDO
 
-        IF(.NOT.LFDBOP .AND. ISHMAX.GT.0 )THEN      
+        IF(NOUTTYPE.NE.2 .AND. ISHMAX.GT.0 )THEN      
 
 !      Open output file
 
@@ -430,14 +415,7 @@
             ENDIF
           ENDIF
 
-          IF( .NOT.LSPLITOUT .AND. MYPROC.EQ.1 )THEN
-            CALL PBOPEN(IUSH,CLFNSH,CLMODE,IERR)
-            IF( IERR.NE.0 )THEN
-              WRITE(NULERR,'(A,1X,A,I4)')
-     &         ' WRMLPPG: SH ERROR ON PBOPEN.1 ',CLFNSH,IERR
-              CALL ABOR1(' WRMLPPG: SH ERROR ON PBOPEN.1 CALL')
-            ENDIF
-          ENDIF
+          CALL PPOPEN(CLFNSH)
 
         ENDIF
 
@@ -447,18 +425,18 @@
 
         ILEVLC = NUMLL(MYSETB)
 
-        IF( LSPLITOUT )THEN
+        IF( NOUTTYPE.EQ.1 )THEN
+          IFLDOUT = 1
+        ELSE
           IF( NFLDOUT.EQ.0 )THEN
             IFLDOUT = ISHMAX
           ELSE
             IFLDOUT = MIN(NFLDOUT,ISHMAX)
           ENDIF
-          IFLDOUT=MAX(1,MIN(IFLDOUT,(NCOMBFLEN*NPROC)/NSPEC2G))
+          IFLDOUT=MAX(1,MIN(IFLDOUT,(NCOMBFLEN/NSPEC2G)*NSTROUT))
           IF( NPROC.EQ.1 )THEN
             IFLDOUT = 1
           ENDIF
-        ELSE
-          IFLDOUT = 1
         ENDIF
 
         DO JFLOOP=1,ISHMAX,IFLDOUT
@@ -529,23 +507,6 @@
                 IPARAM=NGRBZ
                 ILEVEL=2
               ENDIF           
-              IF(.NOT.LFDBOP) THEN      
-
-!      Open output file
-
-                IF( LSPLITOUT )THEN
-                  IFNLEN=INDEX(CLFNSH,' ')-1
-                  WRITE(CLSHXTRA,'(A,I3.3,A,I2.2)')
-     &              '.',IPARAM,'.',ILEVEL
-                  CLFLNAM=CLFNSH(1:IFNLEN)//CLSHXTRA
-                  CALL PBOPEN(IUSH,CLFLNAM,CLMODE,IERR)
-                  IF( IERR.NE.0 )THEN
-                    WRITE(NULERR,'(A,1X,A,I4)')
-     &               ' WRMLPPG: SH ERROR ON PBOPEN.2 ',CLFLNAM,IERR
-                    CALL ABOR1(' WRMLPPG: SH ERROR ON PBOPEN.2 CALL')
-                  ENDIF
-                ENDIF
-              ENDIF
 
 !      Receive spectral field
 
@@ -598,7 +559,7 @@
      &           ' RETURN CODE FOR GRIBEX ',IERR
                 CALL ABOR1(' PB IN WRMLPPG (GRIBEX) ') 
               ENDIF
-              IF(LFDBOP) THEN
+              IF( NOUTTYPE.EQ.2 )THEN
                 WRITE(CLPAR,'(I3.3)') NSEC1(6)
                 ISTAT = ISETVALFDB(NFDBREF,'parameter',CLPAR)
                 WRITE(CLEVEL,'(I4.4)') NSEC1(8)
@@ -609,17 +570,7 @@
                   CALL ABOR1('WRMLPPG: WRITEFDB')
                 ENDIF   
               ELSE
-                CALL PBWRITE(IUSH,IGRIB,IWORD*NINTLEN,IERR)
-                IF( IERR.LT.0 )THEN
-                  WRITE(NULERR,'(A,I4)') ' PBWRITE RETURNS ',IERR
-                  CALL ABOR1(' WRMLPPG: SH ERROR ON PBWRITE CALL')
-                ENDIF
-                IF( LSPLITOUT )THEN
-                  CALL PBCLOSE(IUSH,IERR)
-                  IF( IERR.NE.0 )THEN
-                    CALL ABOR1(' WRMLPPG: SH ERROR ON PBCLOSE.1 CALL')
-                  ENDIF
-                ENDIF
+                CALL PPBUFFER(CLFNSH,IGRIB,IWORD)
               ENDIF
             ENDIF
           ENDDO
@@ -635,13 +586,6 @@
             ENDIF
           ENDIF
         ENDDO
-
-        IF( .NOT.LSPLITOUT .AND. MYPROC.EQ.1 .AND. ISHMAX.GT.0 )THEN
-          CALL PBCLOSE(IUSH,IERR)
-          IF( IERR.NE.0 )THEN
-            CALL ABOR1(' WRMLPPG: SH ERROR ON PBCLOSE.2 CALL')
-          ENDIF
-        ENDIF
 
       ENDIF  
 
@@ -717,7 +661,7 @@
           CALL CODEPS(CLBL0,CLDATA,ILENCH,TIDE(1,1,2),ILENRE,IDDR,
      &     ILENIN,IBYTE,LLDAT,ILENLO,IBLO1,IGRIB,IDIM,
      &     IRSERV,IBIT,IWORD,IROUND,IERR)
-          IF(LFDBOP) THEN
+          IF(NOUTTYPE.EQ.2) THEN
             WRITE(CLPAR,'(I3.3)') IBLO1(5)
             ISTAT = ISETVALFDB(NFDBREF,'parameter',CLPAR)
             WRITE(CLEVEL,'(I4.4)') 1
@@ -736,14 +680,20 @@
 
 !      -----------------------------------------------------------
 
+      LLWRSURF = .NOT.(LTWBGV.OR.LTWCGL.OR.LTWSKFY.OR.LTWSKFZ) .AND.
+     &     (LRSUP.AND.(LMPHYS.OR.LEPHYS).OR.LOBSC1.OR.
+     &      NCONF.EQ.151.OR.NCONF.EQ.131.OR.NCONF.EQ.101)
+
+      IF (LMESSP.AND.(LGPUA.OR.LLWRSURF)) THEN
+        ALLOCATE (ZGP(NPROMA,MAX(NGP,NFGPUA)))
+      ENDIF
+
 !*       4.0   WRITE OUT SURFACE GRID POINT FIELDS
 !              -----------------------------------
 
-      IF ( .NOT.(LTWBGV.OR.LTWCGL.OR.LTWSKFY.OR.LTWSKFZ) .AND.
-     &     (LRSUP.AND.(LMPHYS.OR.LEPHYS).OR.LOBSC1.OR.
-     &      NCONF.EQ.151.OR.NCONF.EQ.131.OR.NCONF.EQ.101) ) THEN
+      IF ( LLWRSURF ) THEN
 
-        IF(LFDBOP) THEN
+        IF(NOUTTYPE.EQ.2) THEN
           ISTAT = ISETVALFDB(NFDBREF,'repr','gg')
           ISTAT = ISETVALFDB(NFDBREF,'levt','s')
         ENDIF
@@ -796,12 +746,10 @@
 ! using a simple modulo function
 
         DO J=1,IGGMAX
-          IGRIBIOGG(2,J) = MOD(J-1,ISTROUT)+1
+          IGRIBIOGG(2,J) = MOD(J-1,NSTROUT)+1
         ENDDO
 
-        IJUMP = MIN(NGPTOT,NPROMA)
-
-        IF(.NOT.LFDBOP .AND. IGGMAX.GT.0 ) THEN
+        IF(NOUTTYPE.NE.2 .AND. IGGMAX.GT.0 ) THEN
           CLFNGG = ' '
           CLR1 = CFNGG(1:5)
           CLR2 = CFNGG(6:9)
@@ -815,28 +763,21 @@
           ELSE
             WRITE(CLFNGG,'(A5,A4,''+'',I6.6)') CLR1,CLR2,IINC
           ENDIF
-          IF( .NOT.LSPLITOUT .AND. MYPROC.EQ.1 )THEN
-            CALL PBOPEN(IUGG,CLFNGG,CLMODE,IERR)
-            IF( IERR.NE.0 )THEN
-              WRITE(NULERR,'(2A,I6)')
-     &         ' WRMLPPG: GG ERROR ON PBOPEN.1 CALL ',CLFNGG,IERR
-              CALL ABOR1(' WRMLPPG: GG ERROR ON PBOPEN.1 CALL')
-            ENDIF
-          ENDIF
+          CALL PPOPEN(CLFNGG)
         ENDIF
 
-        IF( LSPLITOUT )THEN
+        IF( NOUTTYPE.EQ.1 )THEN
+          IFLDOUT = 1
+        ELSE
           IF( NFLDOUT.EQ.0 )THEN
             IFLDOUT = IGGMAX
           ELSE
             IFLDOUT = MIN(NFLDOUT,IGGMAX)
           ENDIF
-          IFLDOUT=MAX(1,MIN(IFLDOUT,(NCOMBFLEN*NPROC)/NGPTOTG))
+          IFLDOUT=MAX(1,MIN(IFLDOUT,(NCOMBFLEN/NGPTOTG)*NSTROUT))
           IF( NPROC.EQ.1 )THEN
             IFLDOUT = 1
           ENDIF
-        ELSE
-          IFLDOUT = 1
         ENDIF
 
         IFIELDST = IPT
@@ -854,15 +795,16 @@
                   ZREAL(JROF) = OROG(JROF)
                 ENDDO
               ELSE
-                II=0
-                DO IST=1,NGPTOT,IJUMP
-                  IEND  = MIN(IST+IJUMP-1,NGPTOT)
-                  ISKIP = IEND-IST+1
-                  DO J=IST,IEND
-                    ZREAL(J) = 
-     &               GPPBUF(II*IJUMP+(IFLDPT(JF)-1)*ISKIP+J-IST+1)
+                IPCT=1
+                DO JSTGLO=1,NGPTOT,NPROMA
+                  IST=1
+                  IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+                  CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
+     &             GPPBUF,NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
+     &             IST,IEND,NPCKFGP,NEXPBGP,ZGP)
+                  DO J=JSTGLO,JSTGLO+IEND-IST+1
+                    ZREAL(J)=ZGP(J-JSTGLO+1,IFLDPT(JF))
                   ENDDO  
-                  II = II+NGP
                 ENDDO
               ENDIF
             ELSE
@@ -945,20 +887,6 @@
 
               IGRIBCD = IGRIBIOGG(1,JF)
 
-              IF(.NOT.LFDBOP) THEN
-                IF( LSPLITOUT )THEN
-                  IFNLEN=INDEX(CLFNGG,' ')-1
-                  WRITE(CLGGXTRA,'(A,I3.3)') '.',IGRIBCD
-                  CLFLNAM=CLFNGG(1:IFNLEN)//CLGGXTRA
-                  CALL PBOPEN(IUGG,CLFLNAM,CLMODE,IERR)
-                  IF( IERR.NE.0 )THEN
-                    WRITE(NULERR,'(2A,I6)')
-     &               ' WRMLPPG: GG ERROR ON PBOPEN.2 CALL ',CLFNGG,IERR
-                    CALL ABOR1(' WRMLPPG: GG ERROR ON PBOPEN.2 CALL')
-                  ENDIF
-                ENDIF
-              ENDIF
-
               CALL ORCVGPF(ZBUF,ZREAL,IGRIBCD,0)
 
 !*       4.3   WRITE SURFACE FIELDS
@@ -973,7 +901,7 @@
                 CALL ABOR1(' PB IN WRMLPPG (GRIBEX) ') 
               ENDIF
 
-              IF(LFDBOP) THEN
+              IF(NOUTTYPE.EQ.2) THEN
                 WRITE(CLPAR,'(I3.3)') NSEC1(6)
                 ISTAT = ISETVALFDB(NFDBREF,'parameter',CLPAR)
                 WRITE(CLEVEL,'(I4.4)') 0
@@ -984,16 +912,7 @@
                   CALL ABOR1('WRMLPPG 4.3')
                 ENDIF   
               ELSE
-                CALL PBWRITE(IUGG,IGRIG,IWORD*NINTLEN,IERR)
-                IF( IERR.LT.0 )THEN
-                  CALL ABOR1(' WRMLPPG: GG ERROR ON PBWRITE CALL')
-                ENDIF
-                IF( LSPLITOUT )THEN
-                  CALL PBCLOSE(IUGG,IERR)
-                  IF( IERR.NE.0 )THEN
-                    CALL ABOR1(' WRMLPPG: GG ERROR ON PBCLOSE.1 CALL')
-                  ENDIF
-                ENDIF
+                CALL PPBUFFER(CLFNGG,IGRIG,IWORD)
               ENDIF
             ENDIF
 
@@ -1012,13 +931,6 @@
 
         ENDDO
 
-        IF( .NOT.LSPLITOUT .AND. MYPROC.EQ.1 .AND. IGGMAX.GT.0 )THEN
-          CALL PBCLOSE(IUGG,IERR)
-          IF( IERR.NE.0 )THEN
-            CALL ABOR1(' WRMLPPG: GG ERROR ON PBCLOSE.2 CALL')
-          ENDIF
-        ENDIF
-
       ENDIF  
 
 
@@ -1026,16 +938,11 @@
 
 !*       5.0   WRITE OUT UPPER AIR GRID POINT FIELDS
 !              --------------------------------------
-      IF( LSPLITOUT )THEN
-        CLMODE = 'w'
-      ELSE
-        CLMODE = 'a'
-      ENDIF
 
       IF (LGPUA) THEN
-        IF(LFDBOP) THEN
+        IF(NOUTTYPE.EQ.2) THEN
           ISTAT = ISETVALFDB(NFDBREF,'repr','gg')
-          ISTAT = ISETVALFDB(NFDBREF,'levt','ml')
+          ISTAT = ISETVALFDB(NFDBREF,'levt','m')
         ENDIF
 
 
@@ -1114,10 +1021,10 @@
 ! Now determine which nodes will be responsible for performing output
 ! using a simple modulo function
         DO J=1,IFIELDST
-          ISENDU(J)=MOD(J-1,ISTROUT)+1
+          ISENDU(J)=MOD(J-1,NSTROUT)+1
         ENDDO
          
-        IF(.NOT.LFDBOP .AND. IFIELDST.GT.0 ) THEN
+        IF(NOUTTYPE.NE.2 .AND. IFIELDST.GT.0 ) THEN
           CLFNGG = ' '
           CLR1 = CFNGG(1:5)
           CLR2 = CFNGG(6:9)
@@ -1133,28 +1040,22 @@
             WRITE(CLFNGG,'(A5,A4,''+'',I6.6)')
      &        CLR1,CLR2,IINC
           ENDIF
-          IF( .NOT.LSPLITOUT .AND. MYPROC.EQ.1 )THEN
-            CALL PBOPEN(IUGG,CLFNGG,CLMODE,IERR)
-            IF( IERR.NE.0 )THEN
-              WRITE(NULERR,'(2A,I6)')
-     &         ' WRMLPPG: GG ERROR ON PBOPEN.1 CALL ',CLFNGG,IERR
-              CALL ABOR1(' WRMLPPG: GGU ERROR ON PBOPEN.1 CALL')
-            ENDIF
-          ENDIF
+          CALL PPOPEN(CLFNGG)
         ENDIF
 
-        IF( LSPLITOUT )THEN
+        IF( NOUTTYPE.EQ.1 )THEN
+          IFLDOUT = 1
+        ELSE
           IF( NFLDOUT.EQ.0 )THEN
             IFLDOUT=IFIELDST
           ELSE
             IFLDOUT=MIN(NFLDOUT,IFIELDST)
           ENDIF
-          IFLDOUT=MAX(1,MIN(IFLDOUT,(NCOMBFLEN*NPROC)/NGPTOTG))
+          IFLDOUT=MAX(1,MIN(IFLDOUT,(NCOMBFLEN/NGPTOTG)*NSTROUT))
           IF( NPROC.EQ.1 )THEN
             IFLDOUT=1
           ENDIF
-        ELSE
-          IFLDOUT = 1
+          IFLDOUT=MAX(IFLDOUT,1)
         ENDIF
 
         DO JFLOOP=1,IFIELDST,IFLDOUT
@@ -1166,15 +1067,17 @@
             IGRIBCD = IGRIBU(JF)
             ILEVEL  = ILEVELU(JF)
             IF(LMESSP) THEN
-              II=0
-              DO IST=1,NGPTOT,IJUMP
-                IEND=MIN(IST+IJUMP-1,NGPTOT)
-                ISKIP=IEND-IST+1
-                DO J=IST,IEND
-                  ZREAL(J) = 
-     &             GPUABUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
+              IPCT=1
+              DO JSTGLO=1,NGPTOT,NPROMA
+                IST=1
+                IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+                CALL SC2RDG(NPROMA,IPCT,NFGPUA,NIOGPUA,NDGSA,
+     &           GPUABUF,NLENGUB,NSTAGUB(IPCT),JSTGLO,LIOGPUA,
+     &           IST,IEND,NPCKFGU,NEXPBGU,ZGP)
+
+                DO J=JSTGLO,JSTGLO+IEND-IST+1
+                  ZREAL(J) = ZGP(J-JSTGLO+1,IFLDPTU(JF))
                 ENDDO  
-                II=II+NFGPUA
               ENDDO
             ELSE
               IBF = JF
@@ -1199,21 +1102,6 @@
               IGRIBCD = IGRIBU (JF)
               ILEVEL  = ILEVELU(JF)
 
-              IF(.NOT.LFDBOP) THEN
-                IF( LSPLITOUT )THEN
-                  IFNLEN=INDEX(CLFNGG,' ')-1
-                  WRITE(CLGGUXTRA,'(A,I3.3,A,I2.2)')
-     &              '.',IGRIBCD,'.',ILEVEL
-                  CLFLNAM=CLFNGG(1:IFNLEN)//CLGGUXTRA
-                  CALL PBOPEN(IUGG,CLFLNAM,CLMODE,IERR)
-                  IF( IERR.NE.0 )THEN
-                    WRITE(NULERR,'(2A,I6)')
-     &               ' WRMLPPG: GG ERROR ON PBOPEN.2 CALL ',CLFlNAM,IERR
-                    CALL ABOR1(' WRMLPPG: GGU ERROR ON PBOPEN.2 CALL')
-                  ENDIF
-                ENDIF
-              ENDIF
-
               CALL ORCVGPF(ZBUF,ZREAL,IGRIBCD,ILEVEL)
 
 !*       5.3   WRITE FIELDS
@@ -1227,7 +1115,7 @@
      &           ' RETURN CODE FOR GRIBEX ',IERR
                 CALL ABOR1(' PB IN WRMLPPG (GRIBEX 2) ') 
               ENDIF
-              IF(LFDBOP) THEN
+              IF(NOUTTYPE.EQ.2) THEN
                 WRITE(CLPAR,'(I3.3)') NSEC1(6)
                 ISTAT = ISETVALFDB(NFDBREF,'parameter',CLPAR)
                 WRITE(CLEVEL,'(I4.4)') ILEVEL
@@ -1238,16 +1126,7 @@
                   CALL ABOR1('WRMLPPG 5.3')
                 ENDIF   
               ELSE
-                CALL PBWRITE(IUGG,IGRIG,IWORD*NINTLEN,IERR)
-                IF( IERR.LT.0 )THEN
-                  CALL ABOR1(' WRMLPPG: GGU ERROR ON PBWRITE CALL')
-                ENDIF
-                IF( LSPLITOUT )THEN
-                  CALL PBCLOSE(IUGG,IERR)
-                  IF( IERR.NE.0 )THEN
-                    CALL ABOR1(' WRMLPPG: GGU ERROR ON PBCLOSE.1 CALL')
-                  ENDIF
-                ENDIF
+                CALL PPBUFFER(CLFNGG,IGRIG,IWORD)
               ENDIF
             ENDIF
 
@@ -1266,13 +1145,10 @@
 
         ENDDO
 
-        IF( .NOT.LSPLITOUT .AND. MYPROC.EQ.1 .AND. IFIELDST.GT.0 )THEN
-          CALL PBCLOSE(IUGG,IERR)
-          IF( IERR.NE.0 )THEN
-            CALL ABOR1(' WRMLPPG: GGU ERROR ON PBCLOSE.2 CALL')
-          ENDIF
-        ENDIF
+      ENDIF
 
+      IF (LMESSP.AND.(LGPUA.OR.LLWRSURF)) THEN
+        IF (ALLOCATED(ZGP)) DEALLOCATE(ZGP)
       ENDIF
 
 !     ---------------------------------------------------------------

@@ -1,0 +1,15 @@
+#!/bin/ksh
+
+ typeset -RZ2 day
+
+
+ for id in 202 206
+ do
+   day=1
+   while (( day < 12 ))
+   do
+     ecp ec:~/jan97/biasprep_${id}d.${day} $SCRATCH/jan97_test/biasprep_${id}.d${day} || exit 1
+     day=$(($day + 1))
+   done
+ done
+ exit 0

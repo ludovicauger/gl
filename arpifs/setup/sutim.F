@@ -25,7 +25,7 @@
 
 !     Externals.
 !     ----------
-!        CLOCK,DATE,JDATE,SECOND,TIMEF,TREMAIN of the CRAY libraries
+!        USER_CLOCK,DATE_AND_TIME
 
 !     Reference.
 !     ----------
@@ -40,7 +40,12 @@
 !        Original : 87-10-15
 !     ------------------------------------------------------------------
 
-      USE YOMTIM   , ONLY : RSTART   ,RTIMEF
+      USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 
       INTEGER IVALUES(8)
       CHARACTER*10 CLDAT(3)
@@ -51,9 +56,9 @@
 !           ------------------
 
 
-      RSTART=SECOND()
-      RTIMEF=TIMEF()
-      RTIMEF=RTIMEF/1000.
+      CALL USER_CLOCK(
+     &     PELAPSED_TIME=RTIMEF,PVECTOR_CP=RVSTART,PTOTAL_CP=RSTART)
+
       CALL DATE_AND_TIME(CLDAT(1),CLDAT(2),CLDAT(3),IVALUES)
 
       WRITE(UNIT=KULOUT,FMT='('' ***   Real world time    ***'')')

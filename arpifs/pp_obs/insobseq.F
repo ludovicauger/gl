@@ -1,7 +1,7 @@
       SUBROUTINE INSOBSEQ(
      &  KPROMBMP  ,KOBNUM    ,KOBTYP    ,KOBNUMA   ,LDMVO5   ,
-     &  PSLUMP    ,PSLVMP    ,PSLTMP    ,PSLQMP    ,
-     &  PSLCLWMP  ,PSLCCMP   ,PSLEZMP   ,PSLEHMP   ,
+     &  PSLUMP    ,PSLVMP    ,PSLTMP    ,PSLQMP    ,PSLO3MP  ,
+     &  PSLCLWMP  ,PSLCIWMP  ,PSLCCMP   ,PSLEZMP   ,PSLEHMP  ,
      &  PSLSPMP   ,PSLESTMP  ,
      &  PSLTSMP   ,PSLWSMP   ,PSLSNMP   ,PSLZ0MP   ,PSLWLMP  ,
      &  PSLCORIMP ,PSLALBEMP ,PSLEMISMP ,PSLLSMAMP ,
@@ -44,6 +44,7 @@
 !                              (surface climatology for Canari)
 !       F.Taillefer 97-06-02  Adds DL and DM arrays
 !       F.Taillefer 97-10-10  Adds model errors arrays
+!       E.Andersson 97-11-08  Introduce O3 and CIW. Flexible GOM arrays.
 !       D. Paradis  98-03-05  Add CANARI with LMESSP=.T. case
 !       J.N Thepaut 98-03-03  avoid filling LS mask with 0 if .lobstl.
 !    -------------------------------------------------------------------
@@ -51,19 +52,31 @@
       USE YOMDIM   , ONLY : NFLEVG
       USE YOMDIMO  , ONLY : NOBTOT
       USE YOMCT0   , ONLY : LCANARI  ,LCASIG   ,LMESSP   ,NPROC
-      USE YOMMVO   , ONLY : GOMU     ,GOMV     ,GOMT     ,GOMQ     ,
-     &            GOMCLW   ,GOMCC    ,GOMU5    ,GOMV5    ,GOMT5    ,
-     &            GOMQ5    ,GOMCLW5  ,GOMCC5   ,GOSP     ,GOSTS    ,
-     &            GOSWS    ,GOSSN    ,GOSZ0    ,GOSWL    ,GOSP5    ,
-     &            GOSTS5   ,GOSWS5   ,GOSSN5   ,GOSZ05   ,GOSWL5   ,
-     &            GSMT     ,GSMQ     ,GSMCLW   ,GSMCC    ,GSMT5    ,
-     &            GSMQ5    ,GSMCLW5  ,GSMCC5   ,GSSP     ,GSSTS    ,
-     &            GSSWS    ,GSSSN    ,GSSZ0    ,GSSWL    ,GSSUL    ,
-     &            GSSVL    ,GSSP5    ,GSSTS5   ,GSSWS5   ,GSSSN5   ,
-     &            GSSZ05   ,GSSWL5   ,GSSUL5   ,GSSVL5   ,GSCU     ,
-     &            GSCV     ,GSCT     ,GSCQ     ,GSCPS    ,GSCTS    ,
-     &            GSCU5    ,GSCV5    ,GSCT5    ,GSCQ5    ,GSCPS5   ,
-     &            GSCTS5
+      USE YOMMVO   , ONLY :
+     &            GOMU     ,GOMV     ,GOMT     ,GOMQ     ,GOMO3    ,
+     &            GOMCLW   ,GOMCIW   ,GOMCC    ,
+     &            GOMU5    ,GOMV5    ,GOMT5    ,GOMQ5    ,GOMO35   ,
+     &            GOMCLW5  ,GOMCIW5  ,GOMCC5   ,
+     &            GOSP     ,GOSTS    ,
+     &            GOSWS    ,GOSSN    ,GOSZ0    ,GOSWL    ,
+     &            GOSP5    ,GOSTS5   ,
+     &            GOSWS5   ,GOSSN5   ,GOSZ05   ,GOSWL5   ,
+     &            GSMU     ,GSMV     ,GSMT     ,GSMQ     ,GSMO3    ,
+     &            GSMCLW   ,GSMCIW   ,GSMCC    ,
+     &            GSMU5    ,GSMV5    ,GSMT5    ,GSMQ5    ,GSMO35   ,
+     &            GSMCLW5  ,GSMCIW5  ,GSMCC5   ,
+     &            GSSP     ,GSSTS    ,GSSWS    ,
+     &            GSSSN    ,GSSZ0    ,GSSWL    ,GSSUL    ,GSSVL    ,
+     &            GSSP5    ,GSSTS5   ,GSSWS5   ,
+     &            GSSSN5   ,GSSZ05   ,GSSWL5   ,GSSUL5   ,GSSVL5   ,
+     &            GSCU     ,GSCV     ,GSCT     ,GSCQ     ,
+     &            GSCPS    ,GSCTS    ,GSCZ0    ,
+     &            GSCU5    ,GSCV5    ,GSCT5    ,GSCQ5    ,
+     &            GSCPS5   ,GSCTS5   ,GSCZ05   ,
+     &            LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,LGOMO3   ,
+     &            LGOMCLW  ,LGOMCIW  ,LGOMCC   ,
+     &            LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,LGSMO3   ,
+     &            LGSMCLW  ,LGSMCIW  ,LGSMCC
       USE YOMPHY   , ONLY : LSOLV
       USE YOMVRTL  , ONLY : LOBSTL
       USE YOMCTOBS , ONLY : ECALBE   ,ECCORI   ,ECEMIS   ,ECLSMA   ,
@@ -90,6 +103,7 @@
       REAL, INTENT(IN) :: PSLVMP    (KPROMBMP,NFLEVG)
       REAL, INTENT(IN) :: PSLTMP    (KPROMBMP,NFLEVG)
       REAL, INTENT(IN) :: PSLQMP    (KPROMBMP,NFLEVG)
+      REAL, INTENT(IN) :: PSLO3MP   (KPROMBMP,NFLEVG)
       REAL, INTENT(IN) :: PSLEZMP   (KPROMBMP,NFLEVG)
       REAL, INTENT(IN) :: PSLEHMP   (KPROMBMP,NFLEVG)
       REAL, INTENT(IN) :: PSLESTMP  (KPROMBMP)
@@ -114,6 +128,7 @@
       REAL, INTENT(IN) :: PSLHVMP   (KPROMBMP)
       REAL, INTENT(IN) :: PSLZ0HMP  (KPROMBMP)
       REAL, INTENT(IN) :: PSLCLWMP  (KPROMBMP,NFLEVG)
+      REAL, INTENT(IN) :: PSLCIWMP  (KPROMBMP,NFLEVG)
       REAL, INTENT(IN) :: PSLCCMP   (KPROMBMP,NFLEVG)
       REAL, INTENT(IN) :: PSLXTSMP  (KPROMBMP)
       REAL, INTENT(IN) :: PSLXWSMP  (KPROMBMP)
@@ -125,17 +140,17 @@
 
 !    -------------------------------------------------------------------
 
-      IF (LCANARI.AND.LMESSP) THEN
+      IF ( LCANARI .AND. LMESSP ) THEN
 
 ! ISELOBS = number of selected obs on MYPROC (without halo)
 ! The non-selected obs are useless (and their eq. obs. too...).
         ISELOBS = 0
         IOFF = NSTAGLOBS(MYPROC,1)
-        DO JOBS = 1,KPROMBMP
+        DO JOBS = 1 , KPROMBMP
           ISELOBS = ISELOBS + NSELOBS(IOFF+JOBS)
         ENDDO
 
-        DO JJOBS = 1,ISELOBS
+        DO JJOBS = 1 , ISELOBS
           IAD = MOBPNT(KOBNUMA(JJOBS))
           ISTD = INTREA(ROBSAR(IAD+NCMSTD))
           JOBS = IBITS(ISTD,9,18)
@@ -148,43 +163,55 @@
      &        ITYP.EQ.NSATOB .OR. ITYP.EQ.NDRIBU .OR.
      &        ITYP.EQ.NTEMP  .OR. ITYP.EQ.NPILOT .OR.
      &        ITYP.EQ.NPAOB  ) THEN
-!OCL NOALIAS
-            DO JLEV=1,NFLEVG
-              IF(LDMVO5) THEN
-                GOMU5  (JLEV,INUM) = PSLUMP  (JOBS,JLEV)
-                GOMV5  (JLEV,INUM) = PSLVMP  (JOBS,JLEV)
-                GOMT5  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
-                GOMQ5  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
-                GOMCLW5(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
-                GOMCC5 (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
+            DO JLEV = 1 , NFLEVG
+              IF (LDMVO5) THEN
+                IF(LGOMU  ) GOMU5  (JLEV,INUM) = PSLUMP  (JOBS,JLEV)
+                IF(LGOMV  ) GOMV5  (JLEV,INUM) = PSLVMP  (JOBS,JLEV)
+                IF(LGOMT  ) GOMT5  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
+                IF(LGOMQ  ) GOMQ5  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
+                IF(LGOMO3 ) GOMO35 (JLEV,INUM) = PSLO3MP (JOBS,JLEV)
+                IF(LGOMCLW) GOMCLW5(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
+                IF(LGOMCIW) GOMCIW5(JLEV,INUM) = PSLCIWMP(JOBS,JLEV)
+                IF(LGOMCC ) GOMCC5 (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
               ELSE  
-                GOMU  (JLEV,INUM) = PSLUMP  (JOBS,JLEV)
-                GOMV  (JLEV,INUM) = PSLVMP  (JOBS,JLEV)
-                GOMT  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
-                GOMQ  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
-                GOMCLW(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
-                GOMCC (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
+                IF(LGOMU  ) GOMU  (JLEV,INUM) = PSLUMP  (JOBS,JLEV)
+                IF(LGOMV  ) GOMV  (JLEV,INUM) = PSLVMP  (JOBS,JLEV)
+                IF(LGOMT  ) GOMT  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
+                IF(LGOMQ  ) GOMQ  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
+                IF(LGOMO3 ) GOMO3 (JLEV,INUM) = PSLO3MP (JOBS,JLEV)
+                IF(LGOMCLW) GOMCLW(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
+                IF(LGOMCIW) GOMCIW(JLEV,INUM) = PSLCIWMP(JOBS,JLEV)
+                IF(LGOMCC ) GOMCC (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
               ENDIF  
             ENDDO
           ELSEIF (ITYP.EQ.NSATEM) THEN
-!OCL NOALIAS
-            DO JLEV=1,NFLEVG
-              IF(LDMVO5) THEN
-                GSMT5  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
-                GSMQ5  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
-                GSMCLW5(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
-                GSMCC5 (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
-              ELSE  
-                GSMT  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
-                GSMQ  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
-                GSMCLW(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
-                GSMCC (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
+            DO JLEV = 1 , NFLEVG
+              IF (LDMVO5) THEN
+                IF(LGSMU  ) GSMU5  (JLEV,INUM) = PSLUMP  (JOBS,JLEV)
+                IF(LGSMV  ) GSMV5  (JLEV,INUM) = PSLVMP  (JOBS,JLEV)
+                IF(LGSMT  ) GSMT5  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
+                IF(LGSMQ  ) GSMQ5  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
+                IF(LGSMO3 ) GSMO35 (JLEV,INUM) = PSLO3MP (JOBS,JLEV)
+                IF(LGSMCLW) GSMCLW5(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
+                IF(LGSMCIW) GSMCIW5(JLEV,INUM) = PSLCIWMP(JOBS,JLEV)
+                IF(LGSMCC ) GSMCC5 (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
+              ELSE
+                IF(LGSMU  ) GSMU  (JLEV,INUM) = PSLUMP  (JOBS,JLEV)
+                IF(LGSMV  ) GSMV  (JLEV,INUM) = PSLVMP  (JOBS,JLEV)
+                IF(LGSMT  ) GSMT  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
+                IF(LGSMQ  ) GSMQ  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
+                IF(LGSMO3 ) GSMO3 (JLEV,INUM) = PSLO3MP (JOBS,JLEV)
+                IF(LGSMCLW) GSMCLW(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
+                IF(LGSMCIW) GSMCIW(JLEV,INUM) = PSLCIWMP(JOBS,JLEV)
+                IF(LGSMCC ) GSMCC (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
               ENDIF
             ENDDO
           ENDIF
         ENDDO
+
       ELSE
-        DO JOBS = 1,KPROMBMP
+
+        DO JOBS = 1 , KPROMBMP
           ITYP = KOBTYP(JOBS)
           INUM = KOBNUM(JOBS)
 
@@ -194,37 +221,47 @@
      &        ITYP.EQ.NSATOB .OR. ITYP.EQ.NDRIBU .OR.
      &        ITYP.EQ.NTEMP  .OR. ITYP.EQ.NPILOT .OR.
      &        ITYP.EQ.NPAOB  ) THEN
-!OCL NOALIAS
-            DO JLEV=1,NFLEVG
-              IF(LDMVO5) THEN
-                GOMU5  (JLEV,INUM) = PSLUMP  (JOBS,JLEV)
-                GOMV5  (JLEV,INUM) = PSLVMP  (JOBS,JLEV)
-                GOMT5  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
-                GOMQ5  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
-                GOMCLW5(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
-                GOMCC5 (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
+            DO JLEV = 1 , NFLEVG
+              IF (LDMVO5) THEN
+                IF(LGOMU  ) GOMU5  (JLEV,INUM) = PSLUMP  (JOBS,JLEV)
+                IF(LGOMV  ) GOMV5  (JLEV,INUM) = PSLVMP  (JOBS,JLEV)
+                IF(LGOMT  ) GOMT5  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
+                IF(LGOMQ  ) GOMQ5  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
+                IF(LGOMO3 ) GOMO35 (JLEV,INUM) = PSLO3MP (JOBS,JLEV)
+                IF(LGOMCLW) GOMCLW5(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
+                IF(LGOMCIW) GOMCIW5(JLEV,INUM) = PSLCIWMP(JOBS,JLEV)
+                IF(LGOMCC ) GOMCC5 (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
               ELSE  
-                GOMU  (JLEV,INUM) = PSLUMP  (JOBS,JLEV)
-                GOMV  (JLEV,INUM) = PSLVMP  (JOBS,JLEV)
-                GOMT  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
-                GOMQ  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
-                GOMCLW(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
-                GOMCC (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
+                IF(LGOMU  ) GOMU  (JLEV,INUM) = PSLUMP  (JOBS,JLEV)
+                IF(LGOMV  ) GOMV  (JLEV,INUM) = PSLVMP  (JOBS,JLEV)
+                IF(LGOMT  ) GOMT  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
+                IF(LGOMQ  ) GOMQ  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
+                IF(LGOMO3 ) GOMO3 (JLEV,INUM) = PSLO3MP (JOBS,JLEV)
+                IF(LGOMCLW) GOMCLW(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
+                IF(LGOMCIW) GOMCIW(JLEV,INUM) = PSLCIWMP(JOBS,JLEV)
+                IF(LGOMCC ) GOMCC (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
               ENDIF  
             ENDDO
           ELSEIF (ITYP.EQ.NSATEM) THEN
-!OCL NOALIAS
-            DO JLEV=1,NFLEVG
-              IF(LDMVO5) THEN
-                GSMT5  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
-                GSMQ5  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
-                GSMCLW5(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
-                GSMCC5 (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
-              ELSE  
-                GSMT  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
-                GSMQ  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
-                GSMCLW(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
-                GSMCC (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
+            DO JLEV = 1 , NFLEVG
+              IF (LDMVO5) THEN
+                IF(LGSMU  ) GSMU5  (JLEV,INUM) = PSLUMP  (JOBS,JLEV)
+                IF(LGSMV  ) GSMV5  (JLEV,INUM) = PSLVMP  (JOBS,JLEV)
+                IF(LGSMT  ) GSMT5  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
+                IF(LGSMQ  ) GSMQ5  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
+                IF(LGSMO3 ) GSMO35 (JLEV,INUM) = PSLO3MP (JOBS,JLEV)
+                IF(LGSMCLW) GSMCLW5(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
+                IF(LGSMCIW) GSMCIW5(JLEV,INUM) = PSLCIWMP(JOBS,JLEV)
+                IF(LGSMCC ) GSMCC5 (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
+              ELSE
+                IF(LGSMU  ) GSMU  (JLEV,INUM) = PSLUMP  (JOBS,JLEV)
+                IF(LGSMV  ) GSMV  (JLEV,INUM) = PSLVMP  (JOBS,JLEV)
+                IF(LGSMT  ) GSMT  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
+                IF(LGSMQ  ) GSMQ  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
+                IF(LGSMO3 ) GSMO3 (JLEV,INUM) = PSLO3MP (JOBS,JLEV)
+                IF(LGSMCLW) GSMCLW(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
+                IF(LGSMCIW) GSMCIW(JLEV,INUM) = PSLCIWMP(JOBS,JLEV)
+                IF(LGSMCC ) GSMCC (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
               ENDIF
             ENDDO
           ENDIF
@@ -232,9 +269,8 @@
       ENDIF
 
 !OCL NOVREC
-!OCL NOALIAS
-      IF (LCANARI.AND.LMESSP) THEN
-        DO JJOBS = 1,ISELOBS
+      IF ( LCANARI .AND. LMESSP ) THEN
+        DO JJOBS = 1 , ISELOBS
           IAD = MOBPNT(KOBNUMA(JJOBS))
           ISTD = INTREA(ROBSAR(IAD+NCMSTD))
           JOBS = IBITS(ISTD,9,18)
@@ -247,7 +283,7 @@
      &        ITYP.EQ.NSATOB .OR. ITYP.EQ.NDRIBU .OR.
      &        ITYP.EQ.NTEMP  .OR. ITYP.EQ.NPILOT .OR.
      &        ITYP.EQ.NPAOB  ) THEN
-            IF(LDMVO5) THEN
+            IF (LDMVO5) THEN
               GOSP5 (INUM) = PSLSPMP(JOBS)
               GOSTS5(INUM) = PSLTSMP(JOBS)
               GOSWS5(INUM) = PSLWSMP(JOBS)
@@ -263,9 +299,9 @@
               GOSWL(INUM) = PSLWLMP(JOBS)
             ENDIF  
           ELSEIF (ITYP.EQ.NSATEM) THEN
-            IF(LDMVO5) THEN
-              GSSUL5(INUM) = PSLUMP (JOBS,NFLEVG)
-              GSSVL5(INUM) = PSLVMP (JOBS,NFLEVG)
+            IF (LDMVO5) THEN
+              IF(.NOT.LGSMU) GSSUL5(INUM) = PSLUMP (JOBS,NFLEVG)
+              IF(.NOT.LGSMV) GSSVL5(INUM) = PSLVMP (JOBS,NFLEVG)
               GSSP5 (INUM) = PSLSPMP(JOBS)
               GSSTS5(INUM) = PSLTSMP(JOBS)
               GSSWS5(INUM) = PSLWSMP(JOBS)
@@ -273,8 +309,8 @@
               GSSZ05(INUM) = PSLZ0MP(JOBS)
               GSSWL5(INUM) = PSLWLMP(JOBS)
             ELSE  
-              GSSUL(INUM) = PSLUMP (JOBS,NFLEVG)
-              GSSVL(INUM) = PSLVMP (JOBS,NFLEVG)
+              IF(.NOT.LGSMU) GSSUL(INUM) = PSLUMP (JOBS,NFLEVG)
+              IF(.NOT.LGSMV) GSSVL(INUM) = PSLVMP (JOBS,NFLEVG)
               GSSP (INUM) = PSLSPMP(JOBS)
               GSSTS(INUM) = PSLTSMP(JOBS)
               GSSWS(INUM) = PSLWSMP(JOBS)
@@ -283,13 +319,14 @@
               GSSWL(INUM) = PSLWLMP(JOBS)
             ENDIF  
           ELSEIF (ITYP.EQ.NSCATT) THEN
-            IF(LDMVO5) THEN
+            IF (LDMVO5) THEN
               GSCU5 (INUM) = PSLUMP (JOBS,NFLEVG)
               GSCV5 (INUM) = PSLVMP (JOBS,NFLEVG)
               GSCT5 (INUM) = PSLTMP (JOBS,NFLEVG)
               GSCQ5 (INUM) = PSLQMP (JOBS,NFLEVG)
               GSCPS5(INUM) = PSLSPMP(JOBS)
               GSCTS5(INUM) = PSLTSMP(JOBS)
+              GSCZ05(INUM) = PSLZ0MP(JOBS)
             ELSE  
               GSCU (INUM) = PSLUMP (JOBS,NFLEVG)
               GSCV (INUM) = PSLVMP (JOBS,NFLEVG)
@@ -297,12 +334,13 @@
               GSCQ (INUM) = PSLQMP (JOBS,NFLEVG)
               GSCPS(INUM) = PSLSPMP(JOBS)
               GSCTS(INUM) = PSLTSMP(JOBS)
+              GSCZ0(INUM) = PSLZ0MP(JOBS)
             ENDIF  
           ENDIF
 
         ENDDO
       ELSE
-        DO JOBS = 1,KPROMBMP
+        DO JOBS = 1 , KPROMBMP
           ITYP = KOBTYP(JOBS)
           INUM = KOBNUM(JOBS)
 
@@ -312,7 +350,7 @@
      &        ITYP.EQ.NSATOB .OR. ITYP.EQ.NDRIBU .OR.
      &        ITYP.EQ.NTEMP  .OR. ITYP.EQ.NPILOT .OR.
      &        ITYP.EQ.NPAOB  ) THEN
-            IF(LDMVO5) THEN
+            IF (LDMVO5) THEN
               GOSP5 (INUM) = PSLSPMP(JOBS)
               GOSTS5(INUM) = PSLTSMP(JOBS)
               GOSWS5(INUM) = PSLWSMP(JOBS)
@@ -328,9 +366,9 @@
               GOSWL(INUM) = PSLWLMP(JOBS)
             ENDIF  
           ELSEIF (ITYP.EQ.NSATEM) THEN
-            IF(LDMVO5) THEN
-              GSSUL5(INUM) = PSLUMP (JOBS,NFLEVG)
-              GSSVL5(INUM) = PSLVMP (JOBS,NFLEVG)
+            IF (LDMVO5) THEN
+              IF(.NOT.LGSMU) GSSUL5(INUM) = PSLUMP (JOBS,NFLEVG)
+              IF(.NOT.LGSMV) GSSVL5(INUM) = PSLVMP (JOBS,NFLEVG)
               GSSP5 (INUM) = PSLSPMP(JOBS)
               GSSTS5(INUM) = PSLTSMP(JOBS)
               GSSWS5(INUM) = PSLWSMP(JOBS)
@@ -338,8 +376,8 @@
               GSSZ05(INUM) = PSLZ0MP(JOBS)
               GSSWL5(INUM) = PSLWLMP(JOBS)
             ELSE  
-              GSSUL(INUM) = PSLUMP (JOBS,NFLEVG)
-              GSSVL(INUM) = PSLVMP (JOBS,NFLEVG)
+              IF(.NOT.LGSMU) GSSUL(INUM) = PSLUMP (JOBS,NFLEVG)
+              IF(.NOT.LGSMV) GSSVL(INUM) = PSLVMP (JOBS,NFLEVG)
               GSSP (INUM) = PSLSPMP(JOBS)
               GSSTS(INUM) = PSLTSMP(JOBS)
               GSSWS(INUM) = PSLWSMP(JOBS)
@@ -348,13 +386,14 @@
               GSSWL(INUM) = PSLWLMP(JOBS)
             ENDIF  
           ELSEIF (ITYP.EQ.NSCATT) THEN
-            IF(LDMVO5) THEN
+            IF (LDMVO5) THEN
               GSCU5 (INUM) = PSLUMP (JOBS,NFLEVG)
               GSCV5 (INUM) = PSLVMP (JOBS,NFLEVG)
               GSCT5 (INUM) = PSLTMP (JOBS,NFLEVG)
               GSCQ5 (INUM) = PSLQMP (JOBS,NFLEVG)
               GSCPS5(INUM) = PSLSPMP(JOBS)
               GSCTS5(INUM) = PSLTSMP(JOBS)
+              GSCZ05(INUM) = PSLZ0MP(JOBS)
             ELSE  
               GSCU (INUM) = PSLUMP (JOBS,NFLEVG)
               GSCV (INUM) = PSLVMP (JOBS,NFLEVG)
@@ -362,6 +401,7 @@
               GSCQ (INUM) = PSLQMP (JOBS,NFLEVG)
               GSCPS(INUM) = PSLSPMP(JOBS)
               GSCTS(INUM) = PSLTSMP(JOBS)
+              GSCZ0(INUM) = PSLZ0MP(JOBS)
             ENDIF  
           ENDIF
 
@@ -369,8 +409,8 @@
       ENDIF
 
 !OCL NOVREC
-!OCL NOALIAS
-      IF (LCANARI.AND.LMESSP) THEN
+      IF ( LCANARI .AND. LMESSP ) THEN
+
 ! IF NPROC > 1 , we have to resize arrays in QARBUR and in YOMCTOBS
 ! to take into account the obs of the halo which have been
 ! added after the first allocation of these arrays.
@@ -447,12 +487,12 @@
           ENDIF
         ENDIF
 
-        DO JJOBS = 1,ISELOBS
+        DO JJOBS = 1 , ISELOBS
           IAD = MOBPNT(KOBNUMA(JJOBS))
           ISTD = INTREA(ROBSAR(IAD+NCMSTD))
           JOBS = IBITS(ISTD,9,18)
           INUMA = KOBNUMA(JJOBS)
-          IF((.NOT.LOBSTL).OR.LDMVO5) THEN
+          IF ( (.NOT.LOBSTL) .OR. LDMVO5 ) THEN
             ECOROG(INUMA) = PSLOROGMP(JOBS)
             ECCORI(INUMA) = PSLCORIMP(JOBS)
             ECALBE(INUMA) = PSLALBEMP(JOBS)
@@ -463,7 +503,7 @@
             ECDM  (INUMA) = PSLDMMP  (JOBS)
           ENDIF
           IF (LCASIG) THEN
-            DO JLEV=1,NFLEVG
+            DO JLEV = 1 , NFLEVG
               EMMZ(JLEV,INUMA) = PSLEZMP(JOBS,JLEV)
               EMMH(JLEV,INUMA) = PSLEHMP(JOBS,JLEV)
             ENDDO
@@ -486,7 +526,7 @@
           ENDIF
         ENDDO    
       ELSE
-        DO JOBS = 1,KPROMBMP
+        DO JOBS = 1 , KPROMBMP
           INUMA = KOBNUMA(JOBS)
           ECOROG(INUMA) = PSLOROGMP(JOBS)
           ECCORI(INUMA) = PSLCORIMP(JOBS)
@@ -497,7 +537,7 @@
           ECDL  (INUMA) = PSLDLMP  (JOBS)
           ECDM  (INUMA) = PSLDMMP  (JOBS)
 
-          IF (LCANARI.AND.LCASIG) THEN
+          IF (LCASIG) THEN
             DO JLEV=1,NFLEVG
               EMMZ(JLEV,INUMA) = PSLEZMP(JOBS,JLEV)
               EMMH(JLEV,INUMA) = PSLEHMP(JOBS,JLEV)
@@ -505,17 +545,15 @@
             EMMST(INUMA) = PSLESTMP(JOBS)
           ENDIF
 
-          IF (LCANARI) THEN
 !        Precipitations and surface climatology for Canari
-            ECPRWA(INUMA) = PSLPRWAMP(JOBS)
-            ECPRSN(INUMA) = PSLPRSNMP(JOBS)
-            ECCLITS(INUMA) = PSLXTSMP(JOBS)
-            ECCLIWS(INUMA) = PSLXWSMP(JOBS)
-            ECCLIWP(INUMA) = PSLXWPMP(JOBS)
-            ECCLISN(INUMA) = PSLXSNMP(JOBS)
-            ECCLITP(INUMA) = PSLXTPMP(JOBS)
-          ENDIF  
-          IF (LCANARI .AND. LSOLV) THEN
+          ECPRWA(INUMA) = PSLPRWAMP(JOBS)
+          ECPRSN(INUMA) = PSLPRSNMP(JOBS)
+          ECCLITS(INUMA) = PSLXTSMP(JOBS)
+          ECCLIWS(INUMA) = PSLXWSMP(JOBS)
+          ECCLIWP(INUMA) = PSLXWPMP(JOBS)
+          ECCLISN(INUMA) = PSLXSNMP(JOBS)
+          ECCLITP(INUMA) = PSLXTPMP(JOBS)
+          IF (LSOLV) THEN
             ECARG (INUMA) = PSLARGMP (JOBS)
             ECSAB (INUMA) = PSLSABMP (JOBS)
             ECHV  (INUMA) = PSLHVMP  (JOBS)

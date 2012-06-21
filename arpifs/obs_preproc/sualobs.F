@@ -33,14 +33,14 @@
 !             B. Urban       20-02-97: allocation of ECCLI*
 !                                      for surface climatology
 !             F. Taillefer   02-06-97: allocation of DL and DM
+!             ERIK ANDERSSON 97-11-14: GOM-variables more flexible
 !             F. Taillefer   97-10-09: allocation of model errors at the obs.
 !                                      point (moved from SUALGES)
 !             F. Veerse      97-12-01: remove the not yet defined LOBCLN !
 !    -------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LCANARI  ,LSIMOB   ,
-     &            LALLOPR
+      USE YOMCT0   , ONLY : NCONF    ,LCANARI  ,LSIMOB   ,LALLOPR
       USE YOMCMA   , ONLY : NMXOTP
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG
       USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,NLATM    ,NMXSOBT  ,
@@ -56,20 +56,30 @@
       USE YOMTVRAD , ONLY : RADPRE   ,MNRCH    ,MCHNUM   ,VCOINV   ,
      &            MNDZL    ,MDZLNH   ,MDZLNL   ,VDZCOR   ,OERRDZ   ,
      &            MNPWCL   ,MPWCLNH  ,MPWCLNL  ,TMINRT   ,TMAXRT   ,
-     &            QMINRT   ,JPSRET
-      USE YOMMVO   , ONLY : GOMU     ,GOMV     ,GOMT     ,GOMQ     ,
-     &            GOMCLW   ,GOMCC    ,GOMU5    ,GOMV5    ,GOMT5    ,
-     &            GOMQ5    ,GOMCLW5  ,GOMCC5   ,GOSP     ,GOSTS    ,
+     &            QMINRT   ,O3CLRT   ,JPSRET
+      USE YOMMVO   , ONLY :
+     &            GOMU     ,GOMV     ,GOMT     ,GOMQ     ,
+     &            GOMO3    ,GOMCLW   ,GOMCIW   ,GOMCC    ,
+     &            GOMU5    ,GOMV5    ,GOMT5    ,GOMQ5    ,
+     &            GOMO35   ,GOMCLW5  ,GOMCIW5  ,GOMCC5   ,
+     &            GOSP     ,GOSTS    ,
      &            GOSWS    ,GOSSN    ,GOSZ0    ,GOSWL    ,GOSP5    ,
      &            GOSTS5   ,GOSWS5   ,GOSSN5   ,GOSZ05   ,GOSWL5   ,
-     &            GSMT     ,GSMQ     ,GSMCLW   ,GSMCC    ,GSMT5    ,
-     &            GSMQ5    ,GSMCLW5  ,GSMCC5   ,GSSP     ,GSSTS    ,
+     &            GSMU     ,GSMV     ,GSMT     ,GSMQ     ,
+     &            GSMO3    ,GSMCLW   ,GSMCIW   ,GSMCC    ,
+     &            GSMU5    ,GSMV5    ,GSMT5    ,GSMQ5    ,
+     &            GSMO35   ,GSMCLW5  ,GSMCIW5  ,GSMCC5   ,
+     &            GSSP     ,GSSTS    ,
      &            GSSWS    ,GSSSN    ,GSSZ0    ,GSSWL    ,GSSUL    ,
      &            GSSVL    ,GSSP5    ,GSSTS5   ,GSSWS5   ,GSSSN5   ,
      &            GSSZ05   ,GSSWL5   ,GSSUL5   ,GSSVL5   ,GSCU     ,
      &            GSCV     ,GSCT     ,GSCQ     ,GSCPS    ,GSCTS    ,
-     &            GSCU5    ,GSCV5    ,GSCT5    ,GSCQ5    ,GSCPS5   ,
-     &            GSCTS5
+     &            GSCZ0    ,GSCU5    ,GSCV5    ,GSCT5    ,GSCQ5    ,
+     &            GSCPS5   ,GSCTS5   ,GSCZ05   ,
+     &            LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,
+     &            LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC   ,
+     &            LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,
+     &            LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC
       USE YOMCTOBS , ONLY : ECALBE   ,ECCORI   ,ECEMIS   ,ECLSMA   ,
      &            ECOROG   ,ECVEGE   ,ECPRWA   ,ECPRSN   ,ECARG    ,
      &            ECSAB    ,ECHV     ,ECZ0H    ,ECDL     ,ECDM     ,
@@ -87,14 +97,14 @@
 !*          1.   OBS ARRAYS AND ITS RELATED TABLES
 !                ---------------------------------
 
-      LLP = NPRINTLEV.GE.1 .OR. LALLOPR
+      LLP = LALLOPR
       IU = NULOUT
       IF (LLP) WRITE(NULOUT,'('' SUALOBS PRINTOUTS '')')
-      IF(NOBSLN.GT.0) THEN
+      IF(NOBSLN.GT.0.AND..NOT.ALLOCATED(ROBSAR)) THEN
         ALLOCATE(ROBSAR (NOBSLN))
         IF(LLP)WRITE(IU,9) 'ROBSAR   ',SIZE(ROBSAR   ),SHAPE(ROBSAR   )
       ENDIF
-      IF(MAX(NMXOTP,NOBFNUM).GT.0) THEN
+      IF(MAX(NMXOTP,NOBFNUM).GT.0.AND..NOT.ALLOCATED(MOBDD1)) THEN
         ALLOCATE(MOBDD1(NLEND1I,MAX(NMXOTP,NOBFNUM)))
         IF(LLP)WRITE(IU,9) 'MOBDD1   ',SIZE(MOBDD1   ),SHAPE(MOBDD1   )
         ALLOCATE(MOBDD2(NLEND2I,MAX(NMXOTP,NOBFNUM)))
@@ -136,18 +146,38 @@
 
       IF(.NOT.(LSIMOB.AND.NCONF.NE.322)) THEN
 
-        ALLOCATE(GOMU  (NFLEVG,NOBNTV))
-        IF(LLP)WRITE(IU,9) 'GOMU     ',SIZE(GOMU     ),SHAPE(GOMU     )
-        ALLOCATE(GOMV  (NFLEVG,NOBNTV))
-        IF(LLP)WRITE(IU,9) 'GOMV     ',SIZE(GOMV     ),SHAPE(GOMV     )
-        ALLOCATE(GOMT  (NFLEVG,NOBNTV))
-        IF(LLP)WRITE(IU,9) 'GOMT     ',SIZE(GOMT     ),SHAPE(GOMT     )
-        ALLOCATE(GOMQ  (NFLEVG,NOBNTV))
-        IF(LLP)WRITE(IU,9) 'GOMQ     ',SIZE(GOMQ     ),SHAPE(GOMQ     )
-        ALLOCATE(GOMCLW(NFLEVG,NOBNTV))
-        IF(LLP)WRITE(IU,9) 'GOMCLW   ',SIZE(GOMCLW   ),SHAPE(GOMCLW   )
-        ALLOCATE(GOMCC (NFLEVG,NOBNTV))
-        IF(LLP)WRITE(IU,9) 'GOMCC    ',SIZE(GOMCC    ),SHAPE(GOMCC    )
+        IF(LGOMU) THEN
+          ALLOCATE(GOMU  (NFLEVG,NOBNTV))
+          IF(LLP)WRITE(IU,9) 'GOMU     ',SIZE(GOMU  ),SHAPE(GOMU  )
+        ENDIF
+        IF(LGOMV) THEN
+          ALLOCATE(GOMV  (NFLEVG,NOBNTV))
+          IF(LLP)WRITE(IU,9) 'GOMV     ',SIZE(GOMV  ),SHAPE(GOMV  )
+        ENDIF
+        IF(LGOMT) THEN
+          ALLOCATE(GOMT  (NFLEVG,NOBNTV))
+          IF(LLP)WRITE(IU,9) 'GOMT     ',SIZE(GOMT  ),SHAPE(GOMT  )
+        ENDIF
+        IF(LGOMQ) THEN
+          ALLOCATE(GOMQ  (NFLEVG,NOBNTV))
+          IF(LLP)WRITE(IU,9) 'GOMQ     ',SIZE(GOMQ  ),SHAPE(GOMQ  )
+        ENDIF
+        IF(LGOMO3) THEN
+          ALLOCATE(GOMO3 (NFLEVG,NOBNTV))
+          IF(LLP)WRITE(IU,9) 'GOMO3    ',SIZE(GOMO3 ),SHAPE(GOMO3 )
+        ENDIF
+        IF(LGOMCLW) THEN
+          ALLOCATE(GOMCLW(NFLEVG,NOBNTV))
+          IF(LLP)WRITE(IU,9) 'GOMCLW   ',SIZE(GOMCLW),SHAPE(GOMCLW)
+        ENDIF
+        IF(LGOMCIW) THEN
+          ALLOCATE(GOMCIW(NFLEVG,NOBNTV))
+          IF(LLP)WRITE(IU,9) 'GOMCIW   ',SIZE(GOMCIW),SHAPE(GOMCIW)
+        ENDIF
+        IF(LGOMCC) THEN
+          ALLOCATE(GOMCC (NFLEVG,NOBNTV))
+          IF(LLP)WRITE(IU,9) 'GOMCC    ',SIZE(GOMCC ),SHAPE(GOMCC )
+        ENDIF
 
         ALLOCATE(GOSP  (NOBNTV))
         IF(LLP)WRITE(IU,9) 'GOSP     ',SIZE(GOSP     ),SHAPE(GOSP     )
@@ -162,14 +192,38 @@
         ALLOCATE(GOSWL (NOBNTV))
         IF(LLP)WRITE(IU,9) 'GOSWL    ',SIZE(GOSWL    ),SHAPE(GOSWL    )
 
-        ALLOCATE(GSMT  (NFLEVG,NOBTOV))
-        IF(LLP)WRITE(IU,9) 'GSMT     ',SIZE(GSMT     ),SHAPE(GSMT     )
-        ALLOCATE(GSMQ  (NFLEVG,NOBTOV))
-        IF(LLP)WRITE(IU,9) 'GSMQ     ',SIZE(GSMQ     ),SHAPE(GSMQ     )
-        ALLOCATE(GSMCLW(NFLEVG,NOBTOV))
-        IF(LLP)WRITE(IU,9) 'GSMCLW   ',SIZE(GSMCLW   ),SHAPE(GSMCLW   )
-        ALLOCATE(GSMCC (NFLEVG,NOBTOV))
-        IF(LLP)WRITE(IU,9) 'GSMCC    ',SIZE(GSMCC    ),SHAPE(GSMCC    )
+        IF(LGSMU) THEN
+          ALLOCATE(GSMU  (NFLEVG,NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSMU     ',SIZE(GSMU  ),SHAPE(GSMU  )
+        ENDIF
+        IF(LGSMV) THEN
+          ALLOCATE(GSMV  (NFLEVG,NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSMV     ',SIZE(GSMV  ),SHAPE(GSMV  )
+        ENDIF
+        IF(LGSMT) THEN
+          ALLOCATE(GSMT  (NFLEVG,NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSMT     ',SIZE(GSMT  ),SHAPE(GSMT  )
+        ENDIF
+        IF(LGSMQ) THEN
+          ALLOCATE(GSMQ  (NFLEVG,NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSMQ     ',SIZE(GSMQ  ),SHAPE(GSMQ  )
+        ENDIF
+        IF(LGSMO3) THEN
+          ALLOCATE(GSMO3 (NFLEVG,NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSMO3    ',SIZE(GSMO3 ),SHAPE(GSMO3 )
+        ENDIF
+        IF(LGSMCLW) THEN
+          ALLOCATE(GSMCLW(NFLEVG,NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSMCLW   ',SIZE(GSMCLW),SHAPE(GSMCLW)
+        ENDIF
+        IF(LGSMCIW) THEN
+          ALLOCATE(GSMCIW(NFLEVG,NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSMCIW   ',SIZE(GSMCIW),SHAPE(GSMCIW)
+        ENDIF
+        IF(LGSMCC) THEN
+          ALLOCATE(GSMCC (NFLEVG,NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSMCC    ',SIZE(GSMCC ),SHAPE(GSMCC )
+        ENDIF
 
         ALLOCATE(GSSP  (NOBTOV))
         IF(LLP)WRITE(IU,9) 'GSSP     ',SIZE(GSSP     ),SHAPE(GSSP     )
@@ -183,10 +237,14 @@
         IF(LLP)WRITE(IU,9) 'GSSZ0    ',SIZE(GSSZ0    ),SHAPE(GSSZ0    )
         ALLOCATE(GSSWL (NOBTOV))
         IF(LLP)WRITE(IU,9) 'GSSWL    ',SIZE(GSSWL    ),SHAPE(GSSWL    )
-        ALLOCATE(GSSUL (NOBTOV))
-        IF(LLP)WRITE(IU,9) 'GSSUL    ',SIZE(GSSUL    ),SHAPE(GSSUL    )
-        ALLOCATE(GSSVL (NOBTOV))
-        IF(LLP)WRITE(IU,9) 'GSSVL    ',SIZE(GSSVL    ),SHAPE(GSSVL    )
+        IF(.NOT.LGSMU) THEN
+          ALLOCATE(GSSUL (NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSSUL    ',SIZE(GSSUL ),SHAPE(GSSUL )
+        ENDIF
+        IF(.NOT.LGSMV) THEN
+          ALLOCATE(GSSVL (NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSSVL    ',SIZE(GSSVL ),SHAPE(GSSVL )
+        ENDIF
 
         ALLOCATE(GSCU  (NOBSCA))
         IF(LLP)WRITE(IU,9) 'GSCU     ',SIZE(GSCU     ),SHAPE(GSCU     )
@@ -200,21 +258,43 @@
         IF(LLP)WRITE(IU,9) 'GSCPS    ',SIZE(GSCPS    ),SHAPE(GSCPS    )
         ALLOCATE(GSCTS (NOBSCA))
         IF(LLP)WRITE(IU,9) 'GSCTS    ',SIZE(GSCTS    ),SHAPE(GSCTS    )
+        ALLOCATE(GSCZ0 (NOBSCA))
+        IF(LLP)WRITE(IU,9) 'GSCZ0    ',SIZE(GSCZ0    ),SHAPE(GSCZ0    )
       ENDIF
 
       IF (LOBSTL) THEN
-        ALLOCATE(GOMU5  (NFLEVG,NOBNTV))
-        IF(LLP)WRITE(IU,9) 'GOMU5    ',SIZE(GOMU5    ),SHAPE(GOMU5    )
-        ALLOCATE(GOMV5  (NFLEVG,NOBNTV))
-        IF(LLP)WRITE(IU,9) 'GOMV5    ',SIZE(GOMV5    ),SHAPE(GOMV5    )
-        ALLOCATE(GOMT5  (NFLEVG,NOBNTV))
-        IF(LLP)WRITE(IU,9) 'GOMT5    ',SIZE(GOMT5    ),SHAPE(GOMU5    )
-        ALLOCATE(GOMQ5  (NFLEVG,NOBNTV))
-        IF(LLP)WRITE(IU,9) 'GOMQ5    ',SIZE(GOMQ5    ),SHAPE(GOMQ5    )
-        ALLOCATE(GOMCLW5(NFLEVG,NOBNTV))
-        IF(LLP)WRITE(IU,9) 'GOMCLW5  ',SIZE(GOMCLW5  ),SHAPE(GOMCLW5  )
-        ALLOCATE(GOMCC5 (NFLEVG,NOBNTV))
-        IF(LLP)WRITE(IU,9) 'GOMCC5   ',SIZE(GOMCC5   ),SHAPE(GOMCC5   )
+        IF(LGOMU) THEN
+          ALLOCATE(GOMU5 (NFLEVG,NOBNTV))
+          IF(LLP)WRITE(IU,9) 'GOMU5    ',SIZE(GOMU5 ),SHAPE(GOMU5 )
+        ENDIF
+        IF(LGOMV) THEN
+          ALLOCATE(GOMV5 (NFLEVG,NOBNTV))
+          IF(LLP)WRITE(IU,9) 'GOMV5    ',SIZE(GOMV5 ),SHAPE(GOMV5 )
+        ENDIF
+        IF(LGOMT) THEN
+          ALLOCATE(GOMT5 (NFLEVG,NOBNTV))
+          IF(LLP)WRITE(IU,9) 'GOMT5    ',SIZE(GOMT5 ),SHAPE(GOMT5 )
+        ENDIF
+        IF(LGOMQ) THEN
+          ALLOCATE(GOMQ5 (NFLEVG,NOBNTV))
+          IF(LLP)WRITE(IU,9) 'GOMQ5    ',SIZE(GOMQ5 ),SHAPE(GOMQ5 )
+        ENDIF
+        IF(LGOMO3) THEN
+          ALLOCATE(GOMO35(NFLEVG,NOBNTV))
+          IF(LLP)WRITE(IU,9) 'GOMO35   ',SIZE(GOMO35),SHAPE(GOMO35)
+        ENDIF
+        IF(LGOMCLW) THEN
+          ALLOCATE(GOMCLW5(NFLEVG,NOBNTV))
+          IF(LLP)WRITE(IU,9) 'GOMCLW5  ',SIZE(GOMCLW5),SHAPE(GOMCLW5)
+        ENDIF
+        IF(LGOMCIW) THEN
+          ALLOCATE(GOMCIW5(NFLEVG,NOBNTV))
+          IF(LLP)WRITE(IU,9) 'GOMCIW5  ',SIZE(GOMCIW5),SHAPE(GOMCIW5)
+        ENDIF
+        IF(LGOMCC) THEN
+          ALLOCATE(GOMCC5(NFLEVG,NOBNTV))
+          IF(LLP)WRITE(IU,9) 'GOMCC5   ',SIZE(GOMCC5),SHAPE(GOMCC5)
+        ENDIF
 
         ALLOCATE(GOSP5  (NOBNTV))
         IF(LLP)WRITE(IU,9) 'GOSP5    ',SIZE(GOSP5    ),SHAPE(GOSP5    )
@@ -229,14 +309,38 @@
         ALLOCATE(GOSWL5 (NOBNTV))
         IF(LLP)WRITE(IU,9) 'GOSWL5   ',SIZE(GOSWL5   ),SHAPE(GOSWL5   )
 
-        ALLOCATE(GSMT5  (NFLEVG,NOBTOV))
-        IF(LLP)WRITE(IU,9) 'GSMT5    ',SIZE(GSMT5    ),SHAPE(GSMT5    )
-        ALLOCATE(GSMQ5  (NFLEVG,NOBTOV))
-        IF(LLP)WRITE(IU,9) 'GSMQ5    ',SIZE(GSMQ5    ),SHAPE(GSMQ5    )
-        ALLOCATE(GSMCLW5(NFLEVG,NOBTOV))
-        IF(LLP)WRITE(IU,9) 'GSMCLW5  ',SIZE(GSMCLW5  ),SHAPE(GSMCLW5  )
-        ALLOCATE(GSMCC5 (NFLEVG,NOBTOV))
-        IF(LLP)WRITE(IU,9) 'GSMCC5   ',SIZE(GSMCC5   ),SHAPE(GSMCC5   )
+        IF(LGSMU) THEN
+          ALLOCATE(GSMU5 (NFLEVG,NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSMU5    ',SIZE(GSMU5 ),SHAPE(GSMU5 )
+        ENDIF
+        IF(LGSMV) THEN
+          ALLOCATE(GSMV5 (NFLEVG,NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSMV5    ',SIZE(GSMV5 ),SHAPE(GSMV5 )
+        ENDIF
+        IF(LGSMT) THEN
+          ALLOCATE(GSMT5 (NFLEVG,NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSMT5    ',SIZE(GSMT5 ),SHAPE(GSMT5 )
+        ENDIF
+        IF(LGSMQ) THEN
+          ALLOCATE(GSMQ5 (NFLEVG,NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSMQ5    ',SIZE(GSMQ5 ),SHAPE(GSMQ5 )
+        ENDIF
+        IF(LGSMO3) THEN
+          ALLOCATE(GSMO35(NFLEVG,NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSMO35   ',SIZE(GSMO35),SHAPE(GSMO35)
+        ENDIF
+        IF(LGSMCLW) THEN
+          ALLOCATE(GSMCLW5(NFLEVG,NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSMCLW5  ',SIZE(GSMCLW5),SHAPE(GSMCLW5)
+        ENDIF
+        IF(LGSMCIW) THEN
+          ALLOCATE(GSMCIW5(NFLEVG,NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSMCIW5  ',SIZE(GSMCIW5),SHAPE(GSMCIW5)
+        ENDIF
+        IF(LGSMCC) THEN
+          ALLOCATE(GSMCC5(NFLEVG,NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSMCC5   ',SIZE(GSMCC5),SHAPE(GSMCC5)
+        ENDIF
 
         ALLOCATE(GSSP5  (NOBTOV))
         IF(LLP)WRITE(IU,9) 'GSSP5    ',SIZE(GSSP5    ),SHAPE(GSSP5    )
@@ -250,10 +354,14 @@
         IF(LLP)WRITE(IU,9) 'GSSZ05   ',SIZE(GSSZ05   ),SHAPE(GSSZ05   )
         ALLOCATE(GSSWL5 (NOBTOV))
         IF(LLP)WRITE(IU,9) 'GSSWL5   ',SIZE(GSSWL5   ),SHAPE(GSSWL5   )
-        ALLOCATE(GSSUL5 (NOBTOV))
-        IF(LLP)WRITE(IU,9) 'GSSUL5   ',SIZE(GSSUL5   ),SHAPE(GSSUL5   )
-        ALLOCATE(GSSVL5 (NOBTOV))
-        IF(LLP)WRITE(IU,9) 'GSSVL5   ',SIZE(GSSVL5   ),SHAPE(GSSVL5   )
+        IF(.NOT.LGSMU) THEN
+          ALLOCATE(GSSUL5 (NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSSUL5   ',SIZE(GSSUL5),SHAPE(GSSUL5)
+        ENDIF
+        IF(.NOT.LGSMV) THEN
+          ALLOCATE(GSSVL5 (NOBTOV))
+          IF(LLP)WRITE(IU,9) 'GSSVL5   ',SIZE(GSSVL5),SHAPE(GSSVL5)
+        ENDIF
 
         ALLOCATE(GSCU5  (NOBSCA))
         IF(LLP)WRITE(IU,9) 'GSCU5    ',SIZE(GSCU5    ),SHAPE(GSCU5    )
@@ -267,6 +375,8 @@
         IF(LLP)WRITE(IU,9) 'GSCPS5   ',SIZE(GSCPS5   ),SHAPE(GSCPS5   )
         ALLOCATE(GSCTS5 (NOBSCA))
         IF(LLP)WRITE(IU,9) 'GSCTS5   ',SIZE(GSCTS5   ),SHAPE(GSCTS5   )
+        ALLOCATE(GSCZ05 (NOBSCA))
+        IF(LLP)WRITE(IU,9) 'GSCZ05   ',SIZE(GSCZ05   ),SHAPE(GSCZ05   )
       ENDIF
 
 !    -------------------------------------------------------------------
@@ -290,6 +400,8 @@
 
       ALLOCATE(RADPRE(NLSAT))
       IF(LLP)WRITE(IU,9) 'RADPRE   ',SIZE(RADPRE   ),SHAPE(RADPRE   )
+      ALLOCATE(O3CLRT(NLSAT))
+      IF(LLP)WRITE(IU,9) 'O3CLRT   ',SIZE(O3CLRT   ),SHAPE(O3CLRT   )
       ALLOCATE(QMINRT(NLSAT))
       IF(LLP)WRITE(IU,9) 'QMINRT   ',SIZE(QMINRT   ),SHAPE(QMINRT   )
       ALLOCATE(TMAXRT(NLSAT))
@@ -348,15 +460,15 @@
         ALLOCATE(ECPRSN(NOBTOT))
         IF(LLP)WRITE(IU,9) 'ECPRSN   ',SIZE(ECPRSN   ),SHAPE(ECPRSN   )
         ALLOCATE(ECCLITS(NOBTOT))
-        WRITE(IU,9) 'ECCLITS  ',SIZE(ECCLITS  ),SHAPE(ECCLITS  )
+        IF(LLP)WRITE(IU,9) 'ECCLITS  ',SIZE(ECCLITS  ),SHAPE(ECCLITS  )
         ALLOCATE(ECCLITP(NOBTOT))
-        WRITE(IU,9) 'ECCLITP  ',SIZE(ECCLITP  ),SHAPE(ECCLITP  )
+        IF(LLP)WRITE(IU,9) 'ECCLITP  ',SIZE(ECCLITP  ),SHAPE(ECCLITP  )
         ALLOCATE(ECCLIWS(NOBTOT))
-        WRITE(IU,9) 'ECCLIWS  ',SIZE(ECCLIWS  ),SHAPE(ECCLIWS  )
+        IF(LLP)WRITE(IU,9) 'ECCLIWS  ',SIZE(ECCLIWS  ),SHAPE(ECCLIWS  )
         ALLOCATE(ECCLIWP(NOBTOT))
-        WRITE(IU,9) 'ECCLIWP  ',SIZE(ECCLIWP  ),SHAPE(ECCLIWP  )
+        IF(LLP)WRITE(IU,9) 'ECCLIWP  ',SIZE(ECCLIWP  ),SHAPE(ECCLIWP  )
         ALLOCATE(ECCLISN(NOBTOT))
-        WRITE(IU,9) 'ECCLISN  ',SIZE(ECCLISN  ),SHAPE(ECCLISN  )
+        IF(LLP)WRITE(IU,9) 'ECCLISN  ',SIZE(ECCLISN  ),SHAPE(ECCLISN  )
       ENDIF  
       IF (LSOLV.AND.NOBTOT.GT.0) THEN
         ALLOCATE(ECARG (NOBTOT))

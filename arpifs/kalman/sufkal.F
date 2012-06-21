@@ -55,7 +55,8 @@
      &            NKALTS   ,NKALTY   ,LVERBAN  ,LCPROB   ,LANOI    ,
      &            LOICR    ,LOICO    ,LOIER    ,LOIGA    ,LOIOB    ,
      &            LOIMO    ,ALACORR  ,ALOCORR  ,THRESCO  ,NKALTIM  ,
-     &            NKALDT   ,NLTRA
+     &            NKALDT   ,NLTRA    ,LEXPJB   ,LVORCOV  ,LNHEMIS  ,
+     &            LWRHESS
 
       IMPLICIT LOGICAL (L)
 #include "namkal.h"
@@ -95,7 +96,7 @@
       ERREDEQ=.7
       NFITVAR=1
 !      Control of interruptions
-      NFRKAL=NSTOP
+      NFRKAL=MAX(1,NSTOP)
       NKALTS(0)=0
       NKALTY(0)=0
       NKALTY(1)=99
@@ -106,8 +107,8 @@
       LCPROB=.TRUE.
 !      Control of the correlation sampling
       NCORREL=1
-      ALOCORR=59.
-      ALACORR=08.
+      ALOCORR(1)=59.
+      ALACORR(1)=08.
       THRESCO=0.15
 !      Control of the global matrix diagnostics
       NCORDIA=0
@@ -119,6 +120,11 @@
       LOIGA=.FALSE.
       LOIOB=.FALSE.
       LOIMO=.FALSE.
+!      Control of Explicit Kalman filter
+      LWRHESS=.FALSE.
+      LVORCOV=.FALSE.
+      LNHEMIS=.FALSE.
+      LEXPJB=.FALSE.
 
 !        1.2 Modify default values according to LECMWF
 
@@ -158,8 +164,8 @@
      & ' LVERBAN=',LVERBAN,' LCPROB=',LCPROB
       WRITE(NULOUT,*) ' Configuration of the correlation samplings :'
       WRITE(NULOUT,*) 'NCORREL=',NCORREL
-      WRITE(NULOUT,*) 'ALOCORR=',(ALOCORR(JJ),JJ=1,100)
-      WRITE(NULOUT,*) 'ALACORR=',(ALACORR(JJ),JJ=1,100)
+      WRITE(NULOUT,*) 'ALOCORR=',(ALOCORR(JJ),JJ=1,NCORREL)
+      WRITE(NULOUT,*) 'ALACORR=',(ALACORR(JJ),JJ=1,NCORREL)
       WRITE(NULOUT,*) ' Configuration of the global diagnostics :'
       WRITE(NULOUT,*) 'NCORDIA=',NCORDIA
       WRITE(NULOUT,*) 'THRESCO=',THRESCO
@@ -168,6 +174,8 @@
       WRITE(NULOUT,*) 'LOICO=',LOICO,' LOIER=',LOIER
       WRITE(NULOUT,*) 'LOIGA=',LOIGA,' LOIOB=',LOIOB
       WRITE(NULOUT,*) 'LOIMO=',LOIMO
+      WRITE(NULOUT,*) 'LWRHESS=',LWRHESS,' LEXPJB=',LEXPJB
+      WRITE(NULOUT,*) 'LVORCOV=',LVORCOV,' LNHEMIS=',LNHEMIS
 !     -------------------------------------------------------
 !*       3. Check it
 

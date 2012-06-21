@@ -63,13 +63,18 @@
 !        Modified 96-02-20 L. Isaksen  : Message passing option added
 !        Modified 97-04-04 M. Janiskova : spectral transforms for rad.coef.
 !        Modified 97-06-05 G. Mozdzynski : New semi-lagrangian communication
+!        Modified 97-11-17 E.Andersson : Introduce O3 and CIW to obs points
+!        Modified 97-12-18 E. Holm: Ozone included in Eulerian model
+!                                   for data assimilation
 !        Modified 97-12-02 F. Taillefer :  add ESIG in COBS calls
+!        Modified 98-01-21 K. YESSAD: merge of some FULL-POS and SL routines
+!           relative to the halo.
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NFLEVL   ,NFLEVG   ,
      &            NFTHER   ,NFPASS   ,NPROMA   ,NFGPUA   ,NGTC     ,
      &            NG2D0    ,NG2D1    ,NG3D0    ,NG3D1    ,NG2D5    ,
-     &            NG3D5    ,NGT0     ,NGT1     ,LSPQ
+     &            NG3D5    ,NGT0     ,NGT1     ,LSPQ     ,LSPO3
       USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NMESSP   ,LMLTSK   ,
      &            LSLAG    ,LRPOLE   ,LOBS     ,LMESSP   ,LRETC    ,
      &            LWRTC
@@ -84,7 +89,10 @@
       USE YOMGC5   , ONLY : OROG5    ,OROG5L   ,OROG5M
       USE YOMRINC  , ONLY : LNEGHYP
       USE YOMVRTL  , ONLY : LOBSTL
-      USE YOMMP    , ONLY : NASLB1   ,NPSP
+      USE YOMMP    , ONLY : NASLB1   ,NSLSTA   ,NSLONL   ,NSLOFF   ,
+     &            NSLPROCS,NSLMPBUFSZ,NSLRPT   ,NSLSPT   ,NSLSENDPOS,
+     &            NSLRECVPOS,NSENDPTR,NRECVPTR ,NSLCOMM  ,
+     &            NPSP
       USE YOMVAR   , ONLY : NSIM4D
       USE QASSET   , ONLY : ESIG
 
@@ -93,7 +101,6 @@
 
       CHARACTER*9 CDCONF
       CHARACTER*1 CLCONF
-      REAL ZSLBUF1(NASLB1,NFLDSLB1,NMESSP)
       REAL PSLBUF2(NPROMA,NFLDSLB2,KSLB2)
       REAL POBBUF1(NPROMA,NFLDOBB1,KOBB1)
       REAL POBBUF5(NPROMA,NFLDOBB1,KOBB1)
@@ -109,8 +116,24 @@
 !    -------------------------------------------------------------------
 !*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
 !              ---------------------------------
-
 !*       1.1 INITIAL SETUP
+! These indices may remain un-defined if corresponding fields
+! are not allocated.
+      IQT0=1
+      IO3T0=1
+      ILT0=1
+      IIT0=1
+      IAT0=1
+      IQT1=1
+      IO3T1=1
+      ILT1=1
+      IIT1=1
+      IAT1=1
+      IQT5=1
+      IO3T5=1
+      ILT5=1
+      IIT5=1
+      IAT5=1
 
       IF(CDCONF(3:3).EQ.'B'.OR. CDCONF(3:3).EQ.'D') THEN
         LLDERR=.FALSE.
@@ -192,19 +215,21 @@
 
 !*       3.15  COMPUTE ADDRESSES FOR T5 AND T0 GRID POINT ARRAYS
 
-          CALL SC2CGAP(IVORT5,IDIVT5,IUT5,IVT5,IUT5L,IVT5L,
-     &     IHVT5,ITT5,IQT5,IWT5,IST5,ISPD5,ISVD5,IHVT5L,ITT5L,IQT5L,
-     &     IWT5L,IST5L,ISPD5L,ISVD5L,IHVT5M,ITT5M,IQT5M,IWT5M,IST5M,
-     &     ISPD5M,ISVD5M,ISVT5,ISVT5L,ISVT5M,ISPT5,ISPT5L,ISPT5M,INUL,
-     &     IAT5,IO3T5,INUL,INUL,INUL,IFLDSGT5,IFLDSFLT,LLDERR,.FALSE.,1,
-     &     NFLEVG)
+          CALL SC2CGAP(IVORT5,IDIVT5,IUT5,IVT5,IUT5L,IVT5L
+     &     ,IHVT5,ITT5,IQT5,IO3T5,ILT5,IIT5,ISPD5,ISVD5
+     &     ,IHVT5L,ITT5L,IQT5L,IO3T5L,ILT5L,IIT5L,ISPD5L,ISVD5L
+     &     ,IHVT5M,ITT5M,IQT5M,IO3T5M,ILT5M,IIT5M,ISPD5M,ISVD5M
+     &     ,ISVT5,ISVT5L,ISVT5M,ISPT5,ISPT5L,ISPT5M,INUL,IAT5,INUL
+     &     ,INUL,INUL,IFLDSGT5,IFLDSFLT,LLDERR,.FALSE.,1,NFLEVG)
+
 
           CALL SC2CGAP(IVORT0,IDIVT0,IUT0,IVT0,IUT0L,IVT0L
-     &     ,IHVT0,ITT0,IQT0,ILT0,IIT0,ISPD0,ISVD0,IHVT0L,ITT0L,IQT0L
-     &     ,ILT0L,IIT0L,ISPD0L,ISVD0L,IHVT0M,ITT0M,IQT0M,ILT0M,IIT0M
-     &     ,ISPD0M,ISVD0M,ISVT0,ISVT0L,ISVT0M,ISPT0,ISPT0L,ISPT0M
-     &     ,INUL,IAT0,IO3T0,INUL,INUL,INUL,IFLDSGT0,IFLDSFLT
-     &     ,LLDERR,.FALSE.,1,NFLEVG)
+     &     ,IHVT0,ITT0,IQT0,IO3T0,ILT0,IIT0,ISPD0,ISVD0
+     &     ,IHVT0L,ITT0L,IQT0L,IO3T0L,ILT0L,IIT0L,ISPD0L,ISVD0L
+     &     ,IHVT0M,ITT0M,IQT0M,IO3T0M,ILT0M,IIT0M,ISPD0M,ISVD0M
+     &     ,ISVT0,ISVT0L,ISVT0M,ISPT0,ISPT0L,ISPT0M,INUL,IAT0,INUL
+     &     ,INUL,INUL,IFLDSGT0,IFLDSFLT,LLDERR,.FALSE.,1,NFLEVG)
+
 
           IF (LRETC) THEN
             CALL SC2CGAPTC(IRAB3C,IRAB4C,IRAB6C,IRAB3N,IRAB4N,IRAB6N
@@ -240,17 +265,19 @@
      &           ,RATATH(IOFF),RATATX(IOFF),OROG(IOFF)
      &           ,ZGT0(1,IVORT0,IBL),ZGT0(1,IDIVT0,IBL),ZGT0(1,IUT0,IBL)
      &           ,ZGT0(1,IVT0,IBL)  ,ZGT0(1,ITT0,IBL)  ,ZGT0(1,IQT0,IBL)
-     &           ,ZGT0(1,ISVT0,IBL) ,ZGT0(1,ISPT0,IBL)
+     &           ,ZGT0(1,IO3T0,IBL) ,ZGT0(1,ISVT0,IBL),ZGT0(1,ISPT0,IBL)
      &           ,ZGT0(1,IUT0L,IBL) ,ZGT0(1,IVT0L,IBL),ZGT0(1,ITT0L,IBL)
-     &           ,ZGT0(1,IQT0L,IBL) ,ZGT0(1,ISVT0L,IBL)
-     &           ,ZGT0(1,ISPT0L,IBL),ZGT0(1,ITT0M,IBL),ZGT0(1,IQT0M,IBL)
+     &           ,ZGT0(1,IQT0L,IBL) ,ZGT0(1,IO3T0L,IBL)
+     &           ,ZGT0(1,ISVT0L,IBL),ZGT0(1,ISPT0L,IBL)
+     &           ,ZGT0(1,ITT0M,IBL),ZGT0(1,IQT0M,IBL),ZGT0(1,IO3T0M,IBL)
      &           ,ZGT0(1,ISVT0M,IBL),ZGT0(1,ISPT0M,IBL)
      &           ,ZGT5(1,IVORT5,IBL),ZGT5(1,IDIVT5,IBL),ZGT5(1,IUT5,IBL)
      &           ,ZGT5(1,IVT5,IBL)  ,ZGT5(1,ITT5,IBL)  ,ZGT5(1,IQT5,IBL)
-     &           ,ZGT5(1,ISVT5,IBL) ,ZGT5(1,ISPT5,IBL)
+     &           ,ZGT5(1,IO3T5,IBL) ,ZGT5(1,ISVT5,IBL),ZGT5(1,ISPT5,IBL)
      &           ,ZGT5(1,IUT5L,IBL) ,ZGT5(1,IVT5L,IBL),ZGT5(1,ITT5L,IBL)
-     &           ,ZGT5(1,IQT5L,IBL) ,ZGT5(1,ISVT5L,IBL)
-     &           ,ZGT5(1,ISPT5L,IBL),ZGT5(1,ITT5M,IBL),ZGT5(1,IQT5M,IBL)
+     &           ,ZGT5(1,IQT5L,IBL) ,ZGT5(1,IO3T5L,IBL)
+     &           ,ZGT5(1,ISVT5L,IBL),ZGT5(1,ISPT5L,IBL)
+     &           ,ZGT5(1,ITT5M,IBL),ZGT5(1,IQT5M,IBL),ZGT5(1,IO3T5M,IBL)
      &           ,ZGT5(1,ISVT5M,IBL),ZGT5(1,ISPT5M,IBL)
      &           ,ZGTC(1,IRAB3C,IBL),ZGTC(1,IRAB4C,IBL)
      &           ,ZGTC(1,IRAB6C,IBL),ZGTC(1,IRAB3N,IBL)
@@ -348,18 +375,22 @@
               ENDDO
             ENDIF
 
-            IGT1 = 1
-            IUT1 = IGT1
-            IVT1 = IUT1 + NFLEVG
-            ISPT1= IVT1 + NFLEVG
-            ITT1 = ISPT1+ 1
-            IPTX = ITT1
+            IGT1    = 1
+            IUT1    = IGT1
+            IVT1    = IUT1 +NFLEVG
+            ISPT1   = IVT1 +NFLEVG
+            ITT1    = ISPT1+1
+            IPTX    = ITT1
             IF( LSPQ ) THEN
-              IQT1 = IPTX + NFLEVG
-              IPTX = IQT1
+              IQT1  = IPTX +NFLEVG
+              IPTX  = IQT1
             ENDIF
-            ISVT1= ISPT1 + 1 + NFTHER*NFLEVG
-            IFLDST1=2*NFLEVG+1+NFTHER*NFLEVG+NFPASS*NFLEVG
+            IF( LSPO3 ) THEN
+              IO3T1 = IPTX +NFLEVG
+              IPTX  = IO3T1
+            ENDIF
+            ISVT1   = IPTX +NFLEVG
+            IFLDST1 = 2*NFLEVG+1+NFTHER*NFLEVG+NFPASS*NFLEVG
 
 !*       3.5   LAGGED PART OF GRIDPOINT COMPUTATIONS.
 
@@ -381,7 +412,8 @@
      &                       ,RCOLON(IOFF),RSILON(IOFF)
      &                       ,ZGT1(1,IUT1,IBL),ZGT1(1,IVT1,IBL)
      &                       ,ZGT1(1,ITT1,IBL),ZGT1(1,IQT1,IBL)
-     &                       ,ZGT1(1,ISVT1,IBL),ZGT1(1,ISPT1,IBL))
+     &                       ,ZGT1(1,IO3T1,IBL),ZGT1(1,ISVT1,IBL)
+     &                       ,ZGT1(1,ISPT1,IBL))
               ELSE
                 CALL CPG2LGTL(CDCONF(4:4),ISTROWL,IENDROWL,ICEND,JKGLO
      &                       ,PSLBUF2,GM(IOFF)
@@ -403,18 +435,22 @@
           IF(NSLBCT(4,IMLATLAG).EQ.1) THEN
             ISTROWL=MAX(1,NSLBCT(1,IMLATLAG))
             IENDROWL=MIN(NDGL,NSLBCT(2,IMLATLAG))
-            IGT1 = 1
-            IUT1 = IGT1
-            IVT1 = IUT1 + NFLEVG
-            ISPT1= IVT1 + NFLEVG
-            ITT1 = ISPT1+ 1
-            IPTX = ITT1
+            IGT1    = 1
+            IUT1    = IGT1
+            IVT1    = IUT1 +NFLEVG
+            ISPT1   = IVT1 +NFLEVG
+            ITT1    = ISPT1+1
+            IPTX    = ITT1
             IF( LSPQ ) THEN
-              IQT1 = IPTX + NFLEVG
-              IPTX = IQT1
+              IQT1  = IPTX +NFLEVG
+              IPTX  = IQT1
             ENDIF
-            ISVT1= ISPT1 + 1 + NFTHER*NFLEVG
-            IFLDST1=2*NFLEVG+1+NFTHER*NFLEVG+NFPASS*NFLEVG
+            IF( LSPO3 ) THEN
+              IO3T1 = IPTX +NFLEVG
+              IPTX  = IO3T1
+            ENDIF
+            ISVT1   = IPTX +NFLEVG
+            IFLDST1 = 2*NFLEVG+1+NFTHER*NFLEVG+NFPASS*NFLEVG
 
             IF (LMESSP) THEN
               IOFFS=0
@@ -501,9 +537,10 @@
      &                         ,GM(IOFF),OROG(IOFF),RCORI(IOFF)
      &                         ,ZGT5(1,IUT5,IBL),ZGT5(1,IVT5,IBL)
      &                         ,ZGT5(1,ITT5,IBL),ZGT5(1,IQT5,IBL)
-     &                         ,ZGT5(1,ISPT5,IBL)
-     &                         ,ZGT5(1,ILT0,IBL),ZGT5(1,IAT0,IBL))
-                    ENDIF
+     &                         ,ZGT5(1,IO3T5,IBL),ZGT5(1,ISPT5,IBL)
+     &                         ,ZGT5(1,ILT5,IBL),ZGT5(1,IIT5,IBL)
+     &                         ,ZGT5(1,IAT5,IBL))
+                     ENDIF
 
 !                 fill perturbation buffers later
                     CALL COBSTL(ISTROW,IENDROW,1,ICEND,JKGLO,POBBUF1
@@ -511,7 +548,9 @@
      &                         ,GM(IOFF),OROG(IOFF),RCORI(IOFF)
      &                         ,ZGT0(1,IUT0,IBL),ZGT0(1,IVT0,IBL)
      &                         ,ZGT0(1,ITT0,IBL),ZGT0(1,IQT0,IBL)
-     &                         ,ZGT0(1,ISPT0,IBL))
+     &                         ,ZGT0(1,IO3T0,IBL),ZGT0(1,ISPT0,IBL)
+     &                         ,ZGT0(1,ILT0,IBL),ZGT0(1,IIT0,IBL)
+     &                         ,ZGT0(1,IAT0,IBL))
                   ELSE
 !                 Do COBS on X5+X0 arrays = X+dX
                     CALL COBS(ISTROW,IENDROW,1,ICEND,JKGLO,.TRUE.
@@ -520,8 +559,9 @@
      &                       ,GM(IOFF),OROG(IOFF),RCORI(IOFF)
      &                       ,ZGT0(1,IUT0,IBL),ZGT0(1,IVT0,IBL)
      &                       ,ZGT0(1,ITT0,IBL),ZGT0(1,IQT0,IBL)
-     &                       ,ZGT0(1,ISPT0,IBL)
-     &                       ,ZGT0(1,ILT0,IBL),ZGT0(1,IAT0,IBL))
+     &                       ,ZGT0(1,IO3T0,IBL),ZGT0(1,ISPT0,IBL)
+     &                       ,ZGT0(1,ILT0,IBL),ZGT0(1,IIT0,IBL)
+     &                       ,ZGT0(1,IAT0,IBL))
                   ENDIF
                 ENDIF
               ENDDO
@@ -537,21 +577,31 @@
               IF (LMESSP) THEN
                 CALL SLADD3P(NFLDOBB1,POBBUF1,ZOBBUF1)
 
-                IF (NPROC.GT.1) CALL SLCOMM(NFLDOBB1,ZOBBUF1)
+                IF (NPROC.GT.1) THEN
+                  CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,
+     &             NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,
+     &             NSLCOMM,NFLDOBB1,ZOBBUF1)
+                ENDIF
 
                 ZPARITY(1:2*NFLEVG) = -1
                 ZPARITY(2*NFLEVG+1:NFLDOBB1) = 1
-                CALL SLEXTPOL(NFLDOBB1,ZOBBUF1,ZPARITY)
+                CALL SLEXTPOL(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,
+     &           NFLDOBB1,ZOBBUF1,ZPARITY)
               ENDIF
 
               IF (LMESSP.AND.LOBSTL.AND.NSIM4D.EQ.0) THEN
                 CALL SLADD3P(NFLDOBB1,POBBUF5,ZOBBUF5)
 
-                IF (NPROC.GT.1) CALL SLCOMM(NFLDOBB1,ZOBBUF5)
+                IF (NPROC.GT.1) THEN
+                  CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,
+     &             NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,
+     &             NSLCOMM,NFLDOBB1,ZOBBUF5)
+                ENDIF
 
                 ZPARITY(1:2*NFLEVG) = -1
                 ZPARITY(2*NFLEVG+1:NFLDOBB1) = 1
-                CALL SLEXTPOL(NFLDOBB1,ZOBBUF5,ZPARITY)
+                CALL SLEXTPOL(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,
+     &           NFLDOBB1,ZOBBUF5,ZPARITY)
               ENDIF
             ENDIF
           ENDIF

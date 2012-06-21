@@ -332,7 +332,7 @@
       ISTAAFPB=NSTAAFPB(KPCT)+NFPROMAL*NAFPOS*(KBSR-1)-1
      &                       +NAFPOS*(KSTGLO-1)
       CALL SC2WRG(NFPROMAL,KFPCT,NAFPOS,NIOFPA,NDGSAL,
-     &            AFPBUF,NLENAFPBL,ISTAAFPB,LIOFPA,
+     &            AFPBUF,NLENAFPBL,ISTAAFPB,1,LIOFPA,
      &            KSTART,KPROF,NPCKFFPA,NEXPBFPA,ZGT2)
 
 !     ------------------------------------------------------------------

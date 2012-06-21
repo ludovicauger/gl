@@ -1,9 +1,9 @@
-C     ------------------------------------------------------------------
-C     NAMELIST DIAGNOSTICS DOMAINES HORIZONTAUX
-C
+!     ------------------------------------------------------------------
+!     NAMELIST DIAGNOSTICS DOMAINES HORIZONTAUX
+!
        NAMELIST /NAMDDH/ LHDGLB, LHDZON, LHDDOP,LHDLFI,
-     W LHDHKS, LHDMCI, LHDENT, LHDEFG, LHDEFZ, LHDEFD, LHDREP,
-     W LHDPRG, LHDPRZ, LHDPRD, NDHZPR,
-     W LHDLIST, NDHKD, LHDVRF, NVDHLO, NVDHGL, BDEDDH,
-     W LHDFIL
-C     ------------------------------------------------------------------
+     & LHDHKS, LHDMCI, LHDENT, LHDEFG, LHDEFZ, LHDEFD, LHDREP,
+     & LHDPRG, LHDPRZ, LHDPRD, NDHZPR,
+     & LHDLIST, NDHKD, LHDVRF, NVDHLO, NVDHGL, BDEDDH,
+     & LHDFIL
+!     ------------------------------------------------------------------

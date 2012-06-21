@@ -77,7 +77,7 @@
 !     --------------
 !        Original : 95-11-09
 !        Modified : 96-05-29 M.Deque  P.Marquet (phasing to cycle 15)
-
+!     98-03-17  R. El Khatib    SPREORD
 !     ------------------------------------------------------------------
 #endif
 
@@ -153,10 +153,10 @@
           WRITE (NULOUT,'(1X,'' FORECAST : '',I4,'' h'')') IDATEF(7)
           WRITE (NULOUT,'(1X,'' '')')
         ELSE
-          CALL ABORT('NINISH FILE DOES NOT EXIST (IN CORMASS)')
+          CALL ABOR1('NINISH FILE DOES NOT EXIST (IN CORMASS)')
         ENDIF
       ELSE
-        CALL ABORT('ERROR IN INQUIRING NINISH FILE (IN CORMASS)')
+        CALL ABOR1('ERROR IN INQUIRING NINISH FILE (IN CORMASS)')
       ENDIF
 
 !*       1.3   OPEN FINAL TRAJECTORY FILE.  (see WRMLPPA*)
@@ -197,10 +197,10 @@
           WRITE (NULOUT,'(1X,'' FORECAST : '',I4,'' h'')') IDATEF(7)
           WRITE (NULOUT,'(1X,'' '')')
         ELSE
-          CALL ABORT('NTRJSH FILE DOES NOT EXIST (IN CORMASS)')
+          CALL ABOR1('NTRJSH FILE DOES NOT EXIST (IN CORMASS)')
         ENDIF
       ELSE
-        CALL ABORT('ERROR IN INQUIRING NTRJSH FILE (IN CORMASS)')
+        CALL ABOR1('ERROR IN INQUIRING NTRJSH FILE (IN CORMASS)')
       ENDIF
 
 !*       1.4   CHECK THE INITIAL TRAJECTORY FILE.  (see CPREP3)
@@ -236,11 +236,9 @@
         IST=1
       ENDIF
       IF (LLFICP.AND.INLATI.NE.NDGL+2) THEN
-        WRITE(NULOUT,*)    '   INTERNAL FILE INCONSISTENCY '
-        CALL ABORT
+        CALL ABOR1('INTERNAL FILE INCONSISTENCY ')
       ELSEIF (.NOT.LLFICP.AND.INLATI.NE.NDGL) THEN
-        WRITE(NULOUT,*)    '   INTERNAL FILE INCONSISTENCY '
-        CALL ABORT
+        CALL ABOR1('INTERNAL FILE INCONSISTENCY ')
       ENDIF
 
 
@@ -277,11 +275,9 @@
         IST=1
       ENDIF
       IF (LLFICP.AND.INLATI.NE.NDGL+2) THEN
-        WRITE(NULOUT,*)    '   INTERNAL FILE INCONSISTENCY '
-        CALL ABORT
+        CALL ABOR1('INTERNAL FILE INCONSISTENCY')
       ELSEIF (.NOT.LLFICP.AND.INLATI.NE.NDGL) THEN
-        WRITE(NULOUT,*)    '   INTERNAL FILE INCONSISTENCY '
-        CALL ABORT
+        CALL ABOR1('INTERNAL FILE INCONSISTENCY')
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -290,9 +286,9 @@
 !              ---------------------------------------------
 
       CALL FACILE(IREP,NINISH,'SURF',1,'PRESSION',ZSPEC,.TRUE.)
-      CALL SPREORD(1,ZSPEC,PSPSPI)
+      CALL SPREORD(1,ZSPEC,PSPSPI,.TRUE.)
       CALL FACILE(IREP,NTRJSH,'SURF',1,'PRESSION',ZSPEC,.TRUE.)
-      CALL SPREORD(1,ZSPEC,PSPSPF)
+      CALL SPREORD(1,ZSPEC,PSPSPF,.TRUE.)
 
 !     CHANGE SURFACE PRESSURE VARIABLE IF NEEDED ACCORDING TO THE MEAN
 !     VALUE : >80000 => SUFACE PRESSURE  ; <80000 => ITS LOGARITHM
@@ -363,7 +359,7 @@
 !        DO JSE=1,MIN(NSEFRE,ISEFRE)
 !           ZSPQ(NSPINDX(JSE)) = ZSPEC(JSE)
 !        END DO
-        CALL SPREORD(1,ZSPEC,ZSPQ)
+        CALL SPREORD(1,ZSPEC,ZSPQ,.TRUE.)
         CALL SPEREESM(1,1,ZSPQ,ZREE,.FALSE.)
         DO JGL=1,NDGL
           DO JLON=1,NLOEN(JGL)
@@ -379,7 +375,7 @@
 !        DO JSE=1,MIN(NSEFRE,ISEFRE)
 !           ZSPQ(NSPINDX(JSE)) = ZSPEC(JSE)
 !        END DO
-        CALL SPREORD(1,ZSPEC,ZSPQ)
+        CALL SPREORD(1,ZSPEC,ZSPQ,.TRUE.)
         CALL SPEREESM(1,1,ZSPQ,ZREE,.FALSE.)
         DO JGL=1,NDGL
           DO JLON=1,NLOEN(JGL)
@@ -507,8 +503,7 @@
           ENDDO
         ENDDO
       ELSE
-        WRITE(NULOUT,*)    '   WRONG VALUE FOR NLOSP '
-        CALL ABORT
+        CALL ABOR1('   WRONG VALUE FOR NLOSP ')
       ENDIF
 
 !     Go back to spectral space (see WRMLPPA*)
@@ -528,7 +523,7 @@
       IF (LLTEST) THEN
 !     ---------------
         CALL FACILE(IREP,NTRJSH,'SURF',1,'PRESSION',ZSPEC,LLT)
-        CALL SPREORD(1,ZSPEC,PSPSPF)
+        CALL SPREORD(1,ZSPEC,PSPSPF,.TRUE.)
         CALL SPEREESM(1,1,PSPSPF,ZREE,.FALSE.)
         DO JGL=1,NDGL
           DO JLON=1,NLOEN(JGL)

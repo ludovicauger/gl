@@ -8,8 +8,8 @@
       USE YOMDYN   , ONLY : TSTEP
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMSP    , ONLY : SPA3     ,SPVOR    ,SPDIV    ,SPT      ,
-     &            SPQ      ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,
-     &            SPSV     ,SPD2D    ,SPSP     ,SPOR
+     &            SPQ      ,SPO3     ,SPW      ,SPS      ,SPSPD    ,
+     &            SPSVD    ,SPSV     ,SPD2D    ,SPSP     ,SPOR
       USE YOMPHY   , ONLY : LMPHYS   ,LREASUR
       USE YOEPHY   , ONLY : LEPHYS
       USE YOMINI   , ONLY : LBIAS    ,LINCR
@@ -77,7 +77,9 @@
 !        L.Isaksen: 95-06-06 reordering of spectral arrays
 !        D.Giard  : 97-02-10 call to ECORSP
 !        M.Siroka : 97-05-26 incremental DFI for LELAM
+!        E. Holm  : 97-11-28 call to SUSPEC changed (incl. ozone)
 !        D. Giard : 98-01-29 LDIFH as argument
+!        R. El Khatib : 98-04-02 : Cleanup arguments to SUSPEC
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -98,11 +100,7 @@
       ZEPS= 1.E-14
       LLINOR =.FALSE.
       LLSPOR =.FALSE.
-      IF (LELAM) THEN
-        LLFIRST=.TRUE.
-      ELSE
-        LLFIRST=.FALSE.
-      ENDIF
+      LLFIRST=.TRUE.
 
       CALL EZEROACU(ZDSPA3,ZDSPD2D,ZDSPA1)
       IF (LELAM)  CALL EINTFAC(ZUVAVG,1)
@@ -215,13 +213,11 @@
      &              ZDSPA3,ZDSPD2D,ZDSPA1,ZCSPA3,ZCSPD2D,ZCSPA1)
         IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
       ELSEIF (LINCR) THEN
-        CALL SUSPEC(LLFIRST,3,SPVOR,SPDIV,SPT,SPQ,SPW,SPS,SPSV,SPSP,
-     &              SPOR,SPSPD,SPSVD,ZSPUB,ZSPVB,LLINOR,LLSPOR)
-
+        CALL SUSPEC(LLFIRST,3,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,SPSPD,
+     &              SPSVD,SPSV,SPSP,SPOR,ZSPUB,ZSPVB,LLINOR,LLSPOR)
         IF (LELAM) CALL EINTFAC(ZUVAVG,1)
         CALL ECORSP(SPA3,SPD2D,ZUVAVG,ZDSPA3,ZDSPD2D,ZDSPA1)
         IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
-
       ELSE
         CALL ECOPSP(SPA3,SPD2D,ZUVAVG,ZDSPA3,ZDSPD2D,ZDSPA1)
         IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)

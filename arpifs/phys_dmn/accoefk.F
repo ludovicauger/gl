@@ -315,7 +315,7 @@
               ZB1=(1.+ZGKU)*ZGKT*(1.+ZAT)+2.*(1.+ZGKT)*ZGKU*(1.-ZAU)
               ZC1=ZDENUM*ZGA
               ZDELTA1=ZB1**2-4.*ZA1*ZC1
-	      ZCRIT1=MAX(SIGN(1.,ZDELTA1),0.)
+              ZCRIT1=MAX(SIGN(1.,ZDELTA1),0.)
               ZTAU=-0.5 * ZCRIT1*(ZB1+SQRT(ABS(ZDELTA1)))/ZA1
               ZCRIT2=MAX(SIGN(1.,XMULAF-ZTAU),0.)
               ZAPRIM=ZMULA2*ZDENUM
@@ -323,9 +323,9 @@
               ZCPRIM=ZMULA2+XMULAF*(ZGKT*(1.+ZAT)+2.*ZGKU*(1.-ZAU))
      &          +ZDENUM*ZGA
               ZSDPRIM=SQRT(ABS(ZBPRIM**2-4.*ZAPRIM*ZCPRIM))
-	      ZBETAP= 0.5*(-ZBPRIM +ZSDPRIM)/ZAPRIM
-	      ZBETA=1.+ZCRIT2*(ZBETAP-1.)
-	      PXUROV(JLON,JLEV)=MAX(PXUROV(JLON,JLEV),ZBETA)
+              ZBETAP= 0.5*(-ZBPRIM +ZSDPRIM)/ZAPRIM
+              ZBETA=1.+ZCRIT2*(ZBETAP-1.)
+              PXUROV(JLON,JLEV)=MAX(PXUROV(JLON,JLEV),ZBETA)
               PXTROV(JLON,JLEV)=MAX(PXTROV(JLON,JLEV),ZBETA)
             ENDIF
           ENDIF

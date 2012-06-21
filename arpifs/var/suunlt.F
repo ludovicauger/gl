@@ -36,11 +36,12 @@
 !     --------------
 !        Original : 88-05-19
 !        Modified : 93-04-13 L.Labbe - Unloc trajectory boundaries array -
+!        Modified : 97-12-01 E. Holm - Ozone included
 !     ------------------------------------------------------------------
 
       USE YOMSP    , ONLY : SP5A3    ,SP5A2    ,SP5VOR   ,SP5DIV   ,
-     &            SP5HV    ,SP5T     ,SP5Q     ,SP5W     ,SP5S     ,
-     &            SP5SV    ,SP5SP    ,SP5C2D   ,SP5OR
+     &            SP5HV    ,SP5T     ,SP5Q     ,SP5O3    ,SP5W     ,
+     &            SP5S     ,SP5SV    ,SP5SP    ,SP5C2D   ,SP5OR
       USE YOMSPT   , ONLY : SPECTRAJ
       USE YOMGC5   , ONLY : OROG5    ,OROG5L   ,OROG5M
       USE YOMVRTL  , ONLY : L131TL
@@ -57,6 +58,7 @@
       IF(ASSOCIATED(SP5HV )) NULLIFY(SP5HV )
       IF(ASSOCIATED(SP5T  )) NULLIFY(SP5T  )
       IF(ASSOCIATED(SP5Q  )) NULLIFY(SP5Q  )
+      IF(ASSOCIATED(SP5O3 )) NULLIFY(SP5O3 )
       IF(ASSOCIATED(SP5W  )) NULLIFY(SP5W  )
       IF(ASSOCIATED(SP5S  )) NULLIFY(SP5S  )
       IF(ASSOCIATED(SP5SV )) NULLIFY(SP5SV )

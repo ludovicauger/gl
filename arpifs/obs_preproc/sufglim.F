@@ -31,8 +31,9 @@
      &            RDF090   ,RDF120
       USE YOMRPLIM , ONLY : RH300    ,RH800    ,RH1700   ,RH2300   ,
      &            RH3700   ,RP500    ,RP700    ,RP850    ,RP1000
-      USE YOMTHLIM , ONLY : NSCIND1  ,NSCIND2  ,RSCAWLI  ,RSCATLI  ,
-     &            RREDTSL  ,RSHIDIS
+      USE YOMTHLIM , ONLY : RSCAWLI  ,RSCATLI  ,RREDTSL  ,RSHIDIS  ,
+     &            RSCAFAC  ,NSCIND1  ,NSCIND2  ,NSCADIS  ,NSCAMIN  ,
+     &            RSCADIS
 
       IMPLICIT LOGICAL(L)
 
@@ -68,9 +69,9 @@
 
 !*          1.5   TEMPERATURE
 
-      RMULTF( 1) =  5.00
-      RMULTF( 2) = 10.00
-      RMULTF( 3) = 12.00
+      RMULTF( 1) =  6.50
+      RMULTF( 2) = 13.00
+      RMULTF( 3) = 15.60
 
 !*          1.6   RELATIVE HUMIDITY
 
@@ -124,7 +125,36 @@
 
       RSCATLI = 273.
 
-!*          3.3   TEMP/SYNOP MASS DATA REDUNDANCY REJ. LIMIT (IN PA)
+!*          3.3   LIMIT FOR SCATT AVERAGE DISTANCE TO THE CONE
+
+      NSCADIS     = 19
+
+      ALLOCATE(RSCADIS(NSCADIS))
+      WRITE(NULOUT,9990) 'RSCADIS  ',SIZE(RSCADIS  ),SHAPE(RSCADIS  )
+
+      NSCAMIN     = 500
+      RSCAFAC     = 1.5
+      RSCADIS( 1) = 0.53
+      RSCADIS( 2) = 0.55
+      RSCADIS( 3) = 0.53
+      RSCADIS( 4) = 0.54
+      RSCADIS( 5) = 0.56
+      RSCADIS( 6) = 0.59
+      RSCADIS( 7) = 0.63
+      RSCADIS( 8) = 0.68
+      RSCADIS( 9) = 0.75
+      RSCADIS(10) = 0.83
+      RSCADIS(11) = 0.92
+      RSCADIS(12) = 0.99
+      RSCADIS(13) = 1.07
+      RSCADIS(14) = 1.17
+      RSCADIS(15) = 1.25
+      RSCADIS(16) = 1.33
+      RSCADIS(17) = 1.42
+      RSCADIS(18) = 1.52
+      RSCADIS(19) = 1.64
+
+!*          3.4   TEMP/SYNOP MASS DATA REDUNDANCY REJ. LIMIT (IN PA)
 
       RREDTSL = 5000.
 
@@ -186,5 +216,8 @@
 !                 ------
       WRITE(NULOUT,'('' *** FIRST GUESS ERROR LIMITS ARE SET '')')
       WRITE(NULOUT,'('' '')')
+
+ 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
       RETURN
       END SUBROUTINE SUFGLIM

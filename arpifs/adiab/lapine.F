@@ -2,7 +2,7 @@
      &                 ,KBUF,KBUFP
      &                 ,PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO
      &                 ,PGNORDL,PGNORDM,PINDX,PINDY
-     &                 ,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL
+     &                 ,PURL0,PVRL0,PWRL0,PURL9,PVRL9,PURL,PVRL,PWRL
      &                 ,PX0,PX9
      &                 ,PUL9,PVL9,PTL9,PQL9
      &                 ,PLL9,PIL9,PAL9,PO3L9,PSVL9,PCL9
@@ -38,7 +38,7 @@
      &            LQMW     ,LQMHW    ,LQMT     ,LQMHT    ,LQMP     ,
      &            LQMHP    ,LQMQ     ,LQMHQ    ,LQMV     ,LQMHV    ,
      &            LQMPD    ,LQMHPD   ,LQMVD    ,LQMHVD   ,L2TLAW   ,
-     &            L2TLAT   ,L2TLFF   ,LHVSV    ,LAVTRA
+     &            L2TLAT   ,L2TLFF   ,LHVSV    ,LSETTLS
       USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
       USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
       USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VDELB    ,VETAF    ,
@@ -49,6 +49,8 @@
       USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
       USE YOMSC2   , ONLY : NSTABUF  ,NSLWIDE
       USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
+      USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
+      USE YOMPHY   , ONLY : LMPHYS
 
 #ifdef DOC
 !**** *LAPINE* - semi-LAgrangian scheme:
@@ -96,6 +98,10 @@
 !          PURL0   - U-component of the wind, to be interpolated.
 !          PVRL0   - V-component of the wind, to be interpolated.
 !          PWRL0   - W-component of the wind, to be interpolated.
+!          PURL9   - U-component of the wind, to be interpolated at the
+!                    origin point if L2TLFF=.T. and not lagged physics.
+!          PVRL9   - V-component of the wind, to be interpolatedat the
+!                    origin point if L2TLFF=.T. and not lagged physics..
 !          PURL    - U-component of the wind for research of medium point.
 !          PVRL    - V-component of the wind for research of medium point.
 !          PWRL    - W-component of the wind for research of medium point.
@@ -347,6 +353,7 @@
 !               option L2TLFF=T.
 !        Modified 97-05-19 by C. Temperton: LCUTRA option added      
 !               (only used for 2D model)
+!        Modified by K. YESSAD (MAY 1998): adaptation of L2TLFF to LAGPHY=.F..
 !     ------------------------------------------------------------------
 #endif
 
@@ -369,6 +376,8 @@
       REAL PURL0 (KASLB1,KFLDN:KFLDX,KBUF)
       REAL PVRL0 (KASLB1,KFLDN:KFLDX,KBUF)
       REAL PWRL0 (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL PURL9 (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL PVRL9 (KASLB1,KFLDN:KFLDX,KBUF)
       REAL PURL  (KASLB1,NFLEVG)
       REAL PVRL  (KASLB1,NFLEVG)
       REAL PWRL  (KASLB1,NFLEVG)
@@ -563,6 +572,9 @@
 !     Dirty specification of LCUTRA:
       LLCUTRA=.FALSE.
 
+      LL2TLFO=L2TLFF.AND.(LMPHYS.OR.LEPHYS).AND.(.NOT.LAGPHY)
+      LL2TLFA=.FALSE.
+
 !     ------------------------------------------------------------------
 
 !*       1.    INTERFACE WITH GLOBAL ARRAYS.
@@ -636,7 +648,7 @@
      &   ,ICUDM,IHVIM,LHVSV
      &   ,NFPASS,NULOUT,KBUF,ISTALAT,KBUFP,NCONF,NLOSP
      &   ,NVLAG,NWLAG,NTLAG,NQLAG,NSVDLAG,NSPDLAG
-     &   ,NITMP,VMAX1,VMAX2,LVENIN,LRPLANE,LAVTRA,LLCUTRA
+     &   ,NITMP,VMAX1,VMAX2,LVENIN,LRPLANE,LSETTLS,LLCUTRA
      &   ,LNHDYN,LQMW,LQMHW,LQMT,LQMHT,LQMP,LQMHP
      &   ,LQMQ,LQMHQ,LQMV,LQMHV,LQMVD,LQMHVD,LQMPD,LQMHPD
      &   ,LLADVL,LLADVI,LLADVA,LGPO3
@@ -673,7 +685,8 @@
      &           ,NVLAG,NWLAG,NTLAG,NQLAG,NSVDLAG,NSPDLAG,LVENIN,LRPLANE
      &           ,LNHDYN,LQMW,LQMHW,LQMT,LQMHT,LQMP,LQMHP,LQMQ,LQMHQ
      &           ,LQMV,LQMHV,LQMVD,LQMHVD,LQMPD,LQMHPD
-     &           ,LLADVL,LLADVI,LLADVA,LGPO3,0,0,0,0
+     &           ,LLADVL,LLADVI,LLADVA,LL2TLFFO,LGPO3,0,0,0,0
+     &           ,PURL9,PVRL9
      &           ,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9
      &           ,PLL9,PIL9,PAL9,PO3L9,PSVL9,PCL9,PX9,PX0
      &           ,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9
@@ -814,12 +827,13 @@
 
       ENDIF
 
-!     Refined treatment of Coriolis term in 2TL scheme:
-!       *** (N.B. : only works for NWLAG=3 at present) ***
-!       *** assumes analytical computation for 2 Omega Vec r (LCORAN=.T.) ***
-!       *** do not work for NSTTYP=2, LAGPHY=.F., LVENIN=.T.,
-!           2TL SL options requiring an anterior point. ***
-!       *** do not work for LRPLANE=.T. ***
+!     Refined treatment of Coriolis term in 2TL scheme (or in 3TL SLI scheme).
+!     Works for the following configurations:
+!      - 3TL SLI scheme, LADVF=.T., LCORAN=.T. or
+!        2TL SL scheme, LADVF=.T., LCORAN=.T.,
+!        no anterior point (NODEC=1, L2TLAW=F, L2TLAT=F).
+!      - NWLAG=3.
+!     !!! Has to be checked for LRPLANE=.T. !!! 
 
       IF (L2TLFF) THEN
         DO JLEV=1,NFLEVG
@@ -838,13 +852,32 @@
             ZPHI=0.5*RTDT*SQRT(ZUT1*ZUT1+ZVT1*ZVT1)/RA
             ZCOPHI=1.0-0.5*ZPHI*ZPHI
             ZSINX=ZCOPHI*RTDT*(1.0-ZPHI*ZPHI/6.0)/RA
-            ZSINLA=PGEMU(JROF)*(2.0*ZCOPHI*ZCOPHI-1.0)
-     &       -ZVT1*PGSQM2(JROF)*ZSINX
-            ZCOSLA=SQRT(1.0-ZSINLA*ZSINLA)
-            ZOAC=2.0*ROMEGA*RA*ZCOSLA
+            PSINLA(JROF,JLEV)=PGEMU(JROF)*(2.0*ZCOPHI*ZCOPHI-1.0)
+     &        -ZVT1*PGSQM2(JROF)*ZSINX
+            PCOSCO(JROF,JLEV)=PGSQM2(JROF)*(2.0*ZCOPHI*ZCOPHI-1.0)
+     &        +ZVT1*PGEMU(JROF)*ZSINX
+            PSINCO(JROF,JLEV)=-ZUT1*ZSINX
+            PCOPHI(JROF,JLEV)=2.0*ZCOPHI*ZCOPHI-1.0
+          ENDDO
+        ENDDO
+        CALL LARCHE(KPROMA,KSTART,KPROF,NFLEVG,NSTTYP,ZDSTRET,
+     &    RC2M1,RC2P1,RPI,ZDEPI,RLOCEN,RMUCEN,
+     &    PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,
+     &    PCOSCO,PSINCO,PSINLA,PCOPHI,1,ZLON,ZLAT,PQX,PQY)
+        CALL LACONE(KPROMA,KSTART,KPROF,NFLEVG,NSTTYP,
+     &    ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN,RA,RPI,
+     &    ZLON,ZLAT,PU9,PV9)
 !            add new estimate of advected Coriolis term:
-            PUT1(JROF,JLEV)=PUT1(JROF,JLEV)+ZPP*ZOAC
-            PVT1(JROF,JLEV)=PVT1(JROF,JLEV)-ZQQ*ZOAC
+        DO JLEV=1,NFLEVG
+          DO JROF=KSTART,KPROF
+            ZPP=PQX(JROF,JLEV)*PGNORDM(JROF)
+     &         -PQY(JROF,JLEV)*PGNORDL(JROF)
+            ZQQ=PQY(JROF,JLEV)*PGNORDM(JROF)
+     &         +PQX(JROF,JLEV)*PGNORDL(JROF)
+            PUT1(JROF,JLEV)=PUT1(JROF,JLEV)
+     &                     +ZPP*PU9(JROF,JLEV)+ZQQ*PV9(JROF,JLEV)
+            PVT1(JROF,JLEV)=PVT1(JROF,JLEV)
+     &                     -ZQQ*PU9(JROF,JLEV)+ZPP*PV9(JROF,JLEV)
           ENDDO
         ENDDO
       ENDIF
@@ -1031,8 +1064,9 @@
      &           ,NVLAG,NWLAG,NTLAG,NQLAG,NSVDLAG,NSPDLAG,LVENIN,LRPLANE
      &           ,LNHDYN,LQMW,LQMHW,LQMT,LQMHT,LQMP,LQMHP,LQMQ,LQMHQ
      &           ,LQMV,LQMHV,LQMVD,LQMHVD,LQMPD,LQMHPD
-     &           ,LLADVL,LLADVI,LLADVA,LGPO3
+     &           ,LLADVL,LLADVI,LLADVA,LL2TLFFA,LGPO3
      &           ,IANTW,IANTT,IANTV,1
+     &           ,PURL9,PVRL9
      &           ,PUL99,PVL99,PUL0,PVL0,PTL99,PTL0,PQL9
      &           ,PLL9,PIL9,PAL9,PO3L9,PSVL9,PCL99,PX99,PX0
      &           ,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9
@@ -1126,6 +1160,17 @@
       ENDIF
 
 !     ------------------------------------------------------------------
+
+!*       9.    FINISH
+!              ------
+
+      IF(LNHDYN) THEN
+        DEALLOCATE (ZSVD0)
+        DEALLOCATE (ZSPD0)
+        DEALLOCATE (ZSVD9)
+        DEALLOCATE (ZSPD9)
+        DEALLOCATE (ZY9)
+      ENDIF
 
       RETURN
       END SUBROUTINE LAPINE

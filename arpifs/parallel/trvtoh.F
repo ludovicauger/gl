@@ -2,15 +2,18 @@
      &                  PSPVOR,PSPDIV,PSPT,
      &                  PSPVORG,PSPDIVG,PSPTG,KBUFLEN,KSIGN)
 
-!**** *trvtoh * - transposition of spectral coefficients
-!                 to vertical columns for a subset of the
-!                 spectral coefficients
+!**** *trvtoh * - Transposition of spectral coefficients
+!                 from vertical columns for a subset of the
+!                 spectral coefficients.
+!                 This routine is needed during NMI computations 
+!                 when vertical modes are distributed among PE's.
+
 
 !     Purpose.
 !     --------
 !              Transpose data from SPXX arrays to SPxxG arrays.
 !              The normal mode calculations require vertical
-!              columns of SPT, SPDIV, and SPSP.
+!              columns of SPT, SPVOR, and SPDIV.
 
 
 !**   Interface.
@@ -60,6 +63,7 @@
 !     ------------------------------------------------------------------
 
 
+
       USE YOMCT0   , ONLY : NPROCB
       USE YOMMP    , ONLY : NPRCIDS  ,MYSETB   ,NLAGB    ,MYSENDB  ,
      &            MYRECVB  ,MYSENDSETB,MYRECVSETB,NVMODIST
@@ -71,13 +75,21 @@
 
       IMPLICIT LOGICAL (L)
 
-      REAL PSPVOR(KCPEC2,KVMODPP),PSPDIV(KCPEC2,KVMODPP)
-      REAL PSPT(KCPEC2,KVMODPP)
-      REAL PSPVORG(KCPEC2V,KVMOD),PSPDIVG(KCPEC2V,KVMOD)
-      REAL PSPTG(KCPEC2V,KVMOD)
-      REAL ZCOMBUF(KBUFLEN)
-      INTEGER KPTRCV(NPROCB+1),KUMVMO(NPROCB)
 
+      INTEGER,INTENT(IN) :: KPTRCV(NPROCB+1), KUMVMO(NPROCB)
+      INTEGER,INTENT(IN) :: KCPEC2,KCPEC2V,KVMOD,KVMODPP,KBUFLEN,
+     &                      KSIGN
+! Fields are INput or OUTput depending on KSIGN
+      REAL,INTENT(INOUT),DIMENSION(KCPEC2,KVMODPP) :: PSPVOR, PSPDIV,
+     &                                                PSPT
+      REAL,INTENT(INOUT),DIMENSION(KCPEC2V,KVMOD) ::  PSPVORG, PSPDIVG,
+     &                                                PSPTG
+
+      REAL ZCOMBUF(KBUFLEN)
+
+      INTERFACE
+#include "user_clock.h"
+      END INTERFACE
 !     ------------------------------------------------------------------
 
 !*       1.    GATHER VERTICAL COLUMNS OF NORMAL MODE COEFFICIENTS
@@ -100,7 +112,7 @@
 
 !   Communicate with other processors
 
-        ZCLOCK=USER_CLOCK()
+        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
 
         DO JROC=1,NPROCB-1+NLAGB
 
@@ -168,7 +180,8 @@
 
         ENDDO
 
-        TIMCOM(12)=TIMCOM(12)+USER_CLOCK()-ZCLOCK
+        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK2)
+        TIMCOM(12)=TIMCOM(12)+ZCLOCK2-ZCLOCK
 
 !     ------------------------------------------------------------------
 
@@ -194,7 +207,7 @@
 
 !   Communicate with other processors
 
-        ZCLOCK=USER_CLOCK()
+        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
 
         DO JROC=1,NPROCB-1+NLAGB
 
@@ -266,7 +279,8 @@
 
         ENDDO
 
-        TIMCOM(13)=TIMCOM(13)+USER_CLOCK()-ZCLOCK
+        CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK2)
+        TIMCOM(13)=TIMCOM(13)+ZCLOCK2-ZCLOCK
 
 !     ------------------------------------------------------------------
 

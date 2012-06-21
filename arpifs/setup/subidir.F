@@ -43,7 +43,7 @@
 !     ------------------------------------------------------------------
       implicit logical (l)
 
-      integer kmysenda(kproca), kmyrecva(kproca)
+      integer kmysenda(kproca-1), kmyrecva(kproca-1)
       integer imatrx(kproca,kproca), icnt(kproca), ictabl(kproca,kproca)
 
 !      -----------------------------------------------------------------

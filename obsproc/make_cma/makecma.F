@@ -74,9 +74,7 @@
       USE YOMMKCMA , ONLY : LSCATINT
       USE YOMGLP   , ONLY : LINCREM  ,LCANARI
       USE YOMIOD   , ONLY : NOUT
-#ifdef PARAL
-      USE YOMMPP   , ONLY : NPROC    ,NPROC
-#endif
+
 
 #include "implic.h"
       CHARACTER*64
@@ -181,7 +179,8 @@
      & ,ISIPROR (JPMXOCT,JPMXOTP)
      & ,ISIREPE (JPMXOCT,JPMXOTP)
 
-     & ,IOCMPROR(JPMXOCT,JPMXOTP)
+      INTEGER
+     & IOCMPROR(JPMXOCT,JPMXOTP)
      & ,IOCMREPE(JPMXOCT,JPMXOTP)
 
      & ,ICMPROR (JPMXOCT,JPMXOTP)
@@ -216,24 +215,10 @@
 
 !-----------------------------------------------------------------------
 
-#ifdef PARAL
-#endif
 !-----------------------------------------------------------------------
 
 #include "stmfun.h"
-#ifdef PARAL
-!*
 
-!**      0.             Check LMPP-flag consistency
-!                       ---------------------------
-
-      if ( .not. LMPP .and. nproc .gt. 1 ) then
-        WRITE(NOUT,'(''0SUBROUTINE MAKECMA;'',
-     &   '' LMPP-flag inconsistent with NPROC'')')
-        WRITE(NOUT,*) 'LMPP=',LMPP,'  NPROC=',nproc
-        call endrun
-      endif
-#endif
 !*
 !-----------------------------------------------------------------------
 
@@ -258,24 +243,22 @@
 !*          1.4         DEFINE RUN
 
 !     CALL DEFRUN (CLRUN)
-#ifdef PARAL
+
 
 !*          1.4.1       Activate LIBUFMER/LOBUFMER/LOCMAMER options in MPP RUN
 
-      CALL memory_usage(NOUT,'@MAKECMA',0,0)
-!--      if (LMPP) then
-      if (LADJMER) then
-        LIBUFMER = .true.      ! Since we have enough memory now; see PREPROC_MPP_MAKECMA
-        LOBUFMER = .false.     ! Due to the unknown data sizes in advance, we use I/O
-        LOCMAMER = .false.     ! Due to the unknown data sizes in advance, we use I/O
-      endif
       if (LMPP) then
-        DO JSIM = 1 , JPX6HTSL
-          LSIMULF(JSIM) = .false.
-        ENDDO
-        LOCMAF=.false.
+         CALL memory_usage(NOUT,'@MAKECMA',0,0) ! OBSORT-routine
+         if (LADJMER) then
+            LIBUFMER = .true.   ! Since we have enough memory now; see PREPROC_MPP_MAKECMA
+            LOBUFMER = .false.  ! Due to the unknown data sizes in advance, we use I/O
+            LOCMAMER = .false.  ! Due to the unknown data sizes in advance, we use I/O
+         endif
+         DO JSIM = 1 , JPX6HTSL
+            LSIMULF(JSIM) = .false.
+         ENDDO
+         LOCMAF=.false.
       endif
-#endif
 
 !*          1.5         DEFINE VARIOUS LIMITS
 
@@ -379,10 +362,6 @@
 !*          3.1         MPP RUN
 
       IF(LMPP     )      THEN
-#ifndef PARAL
-        WRITE(NOUT,'(''0MAKECMA; MPP OPTION NOT AVAILABLE'')')
-        CALL ENDRUN
-#endif
         CALL MKCMAMPP(CLRUN,
      &   IBUFREP ,ZBUFREP ,IBUFSPL ,ZBUFSPL ,
      &   ISUP    ,ISEC0   ,ISEC1   ,ISEC2   ,ISEC3   ,

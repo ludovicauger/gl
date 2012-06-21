@@ -1,6 +1,4 @@
-#ifdef VPP
-@OPTIONS XOPT(HSFUN)
-#endif
+!OPTIONS XOPT(HSFUN)
       SUBROUTINE CUASCN
      &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
      &   , PTSPHY
@@ -133,7 +131,7 @@
       USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
      &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
      &            RALVDCP  ,RALSDCP  ,RALFDCP  ,RTWAT    ,RTBER    ,
-     &            RTICE
+     &            RTBERCU  ,RTICE    ,RTICECU
       USE YOECUMF  , ONLY : RMFCMIN  ,RPRCON   ,LMFDUDV
       USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 
@@ -397,8 +395,8 @@
                 ZOEALFAP  = 0.5*(TANH(RLPAL1*(PTU(JL,JK+1)-RLPTRC))+1.)
                 PLGLAC(JL,JK)=PLU(JL,JK)*((1.-ZOEALFA)-(1.-ZOEALFAP))
               ELSE
-                PLGLAC(JL,JK)=PLU(JL,JK)*((1.-FOEALFA(PTU(JL,JK)))-
-     &           (1.-FOEALFA(PTU(JL,JK+1))))
+                PLGLAC(JL,JK)=PLU(JL,JK)*((1.-FOEALFCU(PTU(JL,JK)))-
+     &           (1.-FOEALFCU(PTU(JL,JK+1))))
               ENDIF   
               PTU(JL,JK)=PTU(JL,JK)+RALFDCP*PLGLAC(JL,JK)
             ENDIF
@@ -474,7 +472,7 @@
 
 !           PARAMETERS FOR BERGERON-FINDEISEN PROCESS (T < -5C)
 
-                ZDT=MIN(RTBER-RTICE,MAX(RTBER-PTU(JL,JK),0.))
+                ZDT=MIN(RTBERCU-RTICECU,MAX(RTBER-PTU(JL,JK),0.))
                 ZCBF=1+CPRC2*SQRT(ZDT)
                 ZZCO=ZPRCON*ZCBF
                 ZLCRIT=CLCRIT/ZCBF
@@ -501,7 +499,7 @@
                 IF (LPHYLIN) THEN
                   ZALFAW=0.5*(TANH(RLPAL1*(PTU(JL,JK)-RLPTRC))+1.)
                 ELSE
-                  ZALFAW=FOEALFA(PTU(JL,JK))
+                  ZALFAW=FOEALFCU(PTU(JL,JK))
                 ENDIF   
                 ZVV=ZALFAW*ZVW+(1.-ZALFAW)*ZVI
                 ZROLD=ZLRAIN(JL,JK)-ZPRECIP(JL)

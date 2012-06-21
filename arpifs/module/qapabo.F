@@ -1,6 +1,7 @@
       MODULE QAPABO
 
       IMPLICIT NONE
+      SAVE
 
 !****----------------------------------------------------------------
 !****  CD QAPABO : Definition geographique des boites d'observations

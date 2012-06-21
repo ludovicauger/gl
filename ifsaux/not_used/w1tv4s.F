@@ -1,0 +1,145 @@
+      SUBROUTINE W1TV4S (PE,KNLONX,KNBLON,KNBLAT,KNBSOR,KOIN,POI,LDHEMN,
+     S                   LDHEMS,LDPOLN,LDPOLS,PS)
+C****
+C***********************************************************************
+C****                                                                  *
+C****   SOUS-PROGRAMME D'INTERPOLATION 4 POINTS, A PARTIR D'UN CHAMP   *
+C****   *SCALAIRE* DEFINI SUR UNE "SEMI-GRILLE": ENSEMBLE DE LATITUDES *
+C****   ET NOMBRE DE POINTS PAR LATITUDE VARIABLE.                     *
+C****                                                                  *
+C****              AUTEUR: F. DUPONT, SCEM/PREVI/NUM, POSTE 7251       *
+C****                      JUIN 1990                                   *
+C****                                                                  *
+C***********************************************************************
+C**
+C**       ARGUMENTS DE CE SOUS-PROGRAMME :
+C**       ------------------------------
+C**
+C**   1) ARGUMENTS D'ENTREE :
+C**
+C**   - PE     ==> TABLEAU (KNLONX+1,0:KNBLAT+1) CONTENANT LE CHAMP
+C**                A INTERPOLER; LES VALEURS UTILES DOIVENT ETRE DANS
+C**                [1:KNLONX,1:KNBLAT], LES SURDIMENSIONNEMENTS SONT LA
+C**                UNIQUEMENT POUR EVITER LES TESTS DANS LE COEUR DE
+C**                L'INTERPOLATION;
+C**
+C**   - KNLONX ==> NOMBRE MAXIMAL DE POINTS PAR LATITUDE DE LA GRILLE
+C**                D'ENTREE
+C**
+C**   - KNBLON ==> TABLEAU (0:KNBLAT+1): NOMBRE DE POINTS POUR CHAQUE
+C**                LATITUDE DE LA GRILLE D'ENTREE
+C**   - KNBLAT ==> NOMBRE DE LATITUDES DANS LA GRILLE D'ENTREE;
+C**
+C**   - KNBSOR ==> NOMBRE DE POINTS EN SORTIE;
+C**
+C**   - KOIN   ==> INDICES DE CALAGE DES POINTS DE SORTIE PAR RAPPORT
+C**                A LA GRILLE D'ENTREE. TABLEAU (KNBSOR,3);
+C**
+C**   - POI    ==> TABLEAU (KNBSOR,4) DES POIDS NORMALISES AFFECTES A
+C**                CHACUN DES 4 POINTS ENCADRANT UN POINT DE SORTIE
+C**                SELECTIONNES POUR L'INTERPOLATION;
+C**
+C**   - LDHEMN ==> VRAI SI LE DOMAINE D'ENTREE DOIT ETRE CONSIDERE
+C**                COMME UNE CALOTTE POLAIRE "NORD";
+C**   - LDHEMS ==> VRAI SI LE DOMAINE D'ENTREE DOIT ETRE CONSIDERE
+C**                COMME UNE CALOTTE POLAIRE "SUD";
+C**
+C**   (SI CES 2 DERNIERS PARAMETRES SONT A VRAI, ALORS LE DOMAINE
+C**    EST CONSIDERE COMME GLOBAL; DES QU'UN DE CES 2 PARAMETRES EST
+C**    A VRAI, ALORS LE DOMAINE EST PERIODIQUE EN LONGITUDE)
+C**
+C**   - LDPOLN ==> VRAI SI LE POLE NORD EST UNE LATITUDE D'ENTREE;
+C**   - LDPOLS ==> VRAI SI LE POLE SUD EST UNE LATITUDE D'ENTREE .
+C**
+C**   2) ARGUMENT DE SORTIE :
+C**
+C**   - PS     ==> TABLEAU CONTENANT LES VALEURS INTERPOLEES EN SORTIE
+C**                (KNBSOR) .
+C**
+C====>  A NOTER QUE LES VALEURS DE "BORDURE" DE PE (CELLES CORRESPON-
+C**     DANT AUX VALEURS NON "UTILES", CF. PLUS HAUT) SONT GARNIES
+C**     PAR CE SOUS-PROGRAMME.
+C**
+C**      TOUS LES ARGUMENTS *AUTRES* QUE PE ET PS DOIVENT ETRE LES
+C**   MEMES QUE CEUX PASSES EN ARGUMENT AU SOUS-PROGRAMME PREPARATOIRE
+C**   *WPRVA4*. KOIN, POI, LDPOLN ET LDPOLS,SONT CALCULES PAR WPRVA4.
+C**
+C**
+C**      METHODE:
+C**      --------
+C**
+C**      L'INTERPOLATION EST BILINEAIRE.
+C**      LES POIDS (TABLEAU POI) PASSES EN ARGUMENT TIENNENT COMPTE
+C**      OU NON DE LA NATURE DES POINTS (TERRE OU MER), SUIVANT QUE
+C**      L'ON PREND POUR POI PXYMAS OU PXY.
+C**
+C*********************************************************************
+C**
+      REAL PE (KNLONX+1,0:KNBLAT+1), PS (KNBSOR)
+      REAL POI (KNBSOR,4)
+C
+      INTEGER KOIN (KNBSOR,3), KNBLON (0:KNBLAT+1)
+C
+      LOGICAL LDHEMN, LDHEMS, LDPOLN, LDPOLS
+C**
+C**   ----------------------------------------------------------------
+C**     1.  -  PRELIMINAIRES : POSITION DES POLES EVENTUELS,
+C**            CALCUL EVENTUEL DE VALEURS POLAIRES, ET "BORDURE"
+C**            DU TABLEAU D'ENTREE *PE* DE MANIERE A PRENDRE EN COMPTE
+C**            LE OU LES POLES AINSI QUE LA PERIODICITE EN LONGITUDE
+C**            DANS LES CAS DE "CALOTTE POLAIRE";
+C**   -----------------------------------------------------------------
+C**
+      ILATN=1
+      IF (LDHEMN.AND..NOT.LDPOLN) THEN
+C
+        ZPOLN=SSUM (KNBLON(1),PE(1,1),1) / FLOAT (KNBLON(1))
+        DO 101 JLON=1,KNBLON(0)
+           PE(JLON,0)=ZPOLN
+101     CONTINUE
+        ILATN=0
+C
+      ENDIF
+C
+      ILATX=KNBLAT
+      IF (LDHEMS.AND..NOT.LDPOLS) THEN
+C
+        ZPOLS=SSUM (KNBLON(KNBLAT),PE(1,KNBLAT),1) /
+     S        FLOAT (KNBLON(KNBLAT))
+        DO 103 JLON=1,KNBLON(KNBLAT+1)
+           PE(JLON,KNBLAT+1)=ZPOLS
+103     CONTINUE
+        ILATX=KNBLAT+1
+C
+      ENDIF
+C
+      IF (LDHEMN.OR.LDHEMS) THEN
+C
+CDIR$ IVDEP
+          DO 105 JLAT=ILATN,ILATX
+             PE(KNBLON(JLAT)+1,JLAT)=PE(1,JLAT)
+  105     CONTINUE
+C
+      ENDIF
+C**
+C**   ----------------------------------------------------------------
+C**     2.  -  INTERPOLATION PROPREMENT DITE .
+C**   -----------------------------------------------------------------
+C**
+      DO 201 J=1,KNBSOR
+C
+C        POSITION DU POINT DE LA GRILLE D'ENTREE JUSTE AU NORD-OUEST
+C        DU POINT DE SORTIE CONSIDERE.
+C
+         ILAT=KOIN(J,1)
+         ILAP1=ILAT+1
+         ILON=KOIN(J,2)
+         ILONP1=KOIN(J,3)
+C
+         PS(J)=POI(J,1)*PE(ILON,ILAT)+POI(J,2)*PE(ILON+1,ILAT)+
+     S         POI(J,3)*PE(ILONP1+1,ILAT+1)+POI(J,4)*PE(ILONP1,ILAT+1)
+C
+201   CONTINUE
+C
+      RETURN
+      END

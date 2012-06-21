@@ -83,8 +83,8 @@
       USE YOMNMCOD , ONLY : NSBI1    ,NSBI2I2
       USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NAIREP   ,
      &            NSATOB   ,NDRIBU   ,NTEMP    ,NPILOT   ,NSATEM   ,
-     &            NSTMCD   ,NSTOVS   ,NGTHR1   ,NGTHR2   ,NSSMI    ,
-     &            NPAOB    ,NSCATT   ,NRARAD
+     &            NSTMCD   ,NSTOVS   ,NGTHRB   ,NGTHR1   ,NGTHR2   ,
+     &            NSSMI    ,NPAOB    ,NSCATT   ,NRARAD
       USE YOMIOD   , ONLY : NOUT
 
 #include "implic.h"
@@ -1140,7 +1140,7 @@
             KINSPEC  = INSERT(KINSPEC,IZ    ,IZBP   )
           ENDIF  
 
-!*          7.3         HIGH RESOLUTION TOVS
+!*          7.3         HIGH RESOLUTION TOVS/RTOVS
 
         ELSEIF(KCDTYP.EQ.NGTHR2.OR.
      &   KCDTYP.EQ.NGTHR1    ) THEN
@@ -1461,12 +1461,332 @@
             KINSPEC  = INSERT(KINSPEC,IZ    ,IZBP   )
           ENDIF  
 
-!*          7.4         SSMI
+!*          7.4         HIGH RESOLUTION ATOVS
+
+        ELSEIF(KCDTYP.EQ.NGTHRB)     THEN
+          IA = 0
+          IB = 0
+          IC = 0
+          IV = 0
+          IW = 0
+          IX = 0
+          IY = 0
+          IZ = 0
+          CALL TOVSHRIS(KBCDTYP,KCHAN,KINS,KDPT,KSTID,
+     &     IA,IB,IC,IV,IW,IX,IY,IZ       )
+
+!*          7.4.1       INST. TYPE
+
+
+!*          7.4.1.1     CHECK IF BIT STRUCTURE DEFINED
+
+          IBPINTP = NCMITBP(KOCMAP,KOTMAP)
+          IBOINTP = NCMITOC(KOCMAP,KOTMAP)
+          IF(IBPINTP.EQ.NMDI.OR.
+     &     IBOINTP.EQ.NMDI    )        THEN
+            WRITE(NOUT,'(''0ERROR IN SUBROUTINE OBINSSP'')')
+            WRITE(NOUT,'('' FOR INS. TYPE'')')
+            LLMESAGE = .TRUE.
+            LLMESLE1 = .TRUE.
+            GO TO 12
+          ENDIF
+
+!*          7.4.1.2     CHECK IF IT CAN BE STORED; IF IT CAN NOT
+!                       SET ALL BITS TO 1
+
+          IF(KINSTP.GT.NBITS (IBOINTP))   THEN
+            IF(KINSTP.NE.NMDI)              THEN
+              WRITE(NOUT,'('' WARNING IN SUBROUTINE OBINSSP'')')
+              WRITE(NOUT,'('' INS. TYPE LONGER THEN NO. OF BITS'',
+     &         '' RESERVED'')')
+              WRITE(NOUT,'('' INS. TYPE  :'',I10)')   KINSTP
+              WRITE(NOUT,'('' NO. OF BITS:'',I10)')   IBOINTP
+              LLMESAGE = .TRUE.
+              LLMESLE2 = .TRUE.
+            ENDIF
+            KINSPEC  = INSERT(KINSPEC,NBITS (IBOINTP),IBPINTP)
+          ELSE
+            KINSPEC  = INSERT(KINSPEC,KINSTP,IBPINTP)
+          ENDIF  
+
+!*          7.4.2       A PARAMETER
+
+
+!*          7.4.2.1     CHECK IF BIT STRUCTURE DEFINED
+
+          IABP   = NTOAABP(KOCMAP       )
+          IABO   = NTOAAOC(KOCMAP       )
+          IF(IABP  .EQ.NMDI.OR.
+     &     IABO  .EQ.NMDI    )        THEN
+            WRITE(NOUT,'(''0ERROR IN SUBROUTINE OBINSSP'')')
+            WRITE(NOUT,'('' FOR A PARAM.'')')
+            LLMESAGE = .TRUE.
+            LLMESLE1 = .TRUE.
+            GO TO 12
+          ENDIF
+
+!*          7.4.2.2     CHECK IF IT CAN BE STORED; IF IT CAN NOT
+!                       SET ALL BITS TO 1
+
+          IF(IA   .GT.NBITS (IABO  ))   THEN
+            IF(IA.NE.NMDI)                THEN
+              WRITE(NOUT,'('' WARNING IN SUBROUTINE OBINSSP'')')
+              WRITE(NOUT,'('' A PARAM. LONGER THEN NO. OF BITS'',
+     &         '' RESERVED'')')
+              WRITE(NOUT,'('' A          :'',I10)')   IA
+              WRITE(NOUT,'('' NO. OF BITS:'',I10)')   IABO
+              LLMESAGE = .TRUE.
+              LLMESLE2 = .TRUE.
+            ENDIF
+            KINSPEC  = INSERT(KINSPEC,NBITS (IABO   ),IABP   )
+          ELSE
+            KINSPEC  = INSERT(KINSPEC,IA    ,IABP   )
+          ENDIF  
+
+!*          7.4.3       B PARAMETER
+
+
+!*          7.4.3.1     CHECK IF BIT STRUCTURE DEFINED
+
+          IBBP   = NTOBBBP(KOCMAP       )
+          IBBO   = NTOBBOC(KOCMAP       )
+          IF(IBBP  .EQ.NMDI.OR.
+     &     IBBO  .EQ.NMDI    )        THEN
+            WRITE(NOUT,'(''0ERROR IN SUBROUTINE OBINSSP'')')
+            WRITE(NOUT,'('' FOR B PARAM.'')')
+            LLMESAGE = .TRUE.
+            LLMESLE1 = .TRUE.
+            GO TO 12
+          ENDIF
+
+!*          7.4.3.2     CHECK IF IT CAN BE STORED; IF IT CAN NOT
+!                       SET ALL BITS TO 1
+
+          IF(IB   .GT.NBITS (IBBO  ))   THEN
+            IF(IB.NE.NMDI)                THEN
+              WRITE(NOUT,'('' WARNING IN SUBROUTINE OBINSSP'')')
+              WRITE(NOUT,'('' B PARAM. LONGER THEN NO. OF BITS'',
+     &         '' RESERVED'')')
+              WRITE(NOUT,'('' B          :'',I10)')   IB
+              WRITE(NOUT,'('' NO. OF BITS:'',I10)')   IBBO
+              LLMESAGE = .TRUE.
+              LLMESLE2 = .TRUE.
+            ENDIF
+            KINSPEC  = INSERT(KINSPEC,NBITS (IBBO   ),IBBP   )
+          ELSE
+            KINSPEC  = INSERT(KINSPEC,IB    ,IBBP   )
+          ENDIF  
+
+!*          7.4.4       C PARAMETER
+
+
+!*          7.4.4.1     CHECK IF BIT STRUCTURE DEFINED
+
+          ICBP      = NTOCCBP(KOCMAP       )
+          ICBO      = NTOCCOC(KOCMAP       )
+          IF(ICBP   .EQ.NMDI.OR.
+     &     ICBO   .EQ.NMDI    )        THEN
+            WRITE(NOUT,'(''0ERROR IN SUBROUTINE OBINSSP'')')
+            WRITE(NOUT,'('' FOR C PARAM.'')')
+            LLMESAGE = .TRUE.
+            LLMESLE1 = .TRUE.
+            GO TO 12
+          ENDIF
+
+!*          7.4.4.2     CHECK IF IT CAN BE STORED; IF IT CAN NOT
+!                       SET ALL BITS TO 1
+
+          IF(IC    .GT.NBITS (ICBO   ))   THEN
+            IF(IC.NE.NMDI)                  THEN
+              WRITE(NOUT,'('' WARNING IN SUBROUTINE OBINSSP'')')
+              WRITE(NOUT,'('' IC PARAM. LONGER THEN NO. OF BITS'',
+     &         '' RESERVED'')')
+              WRITE(NOUT,'('' IC         :'',I10)')   IC
+              WRITE(NOUT,'('' NO. OF BITS:'',I10)')   ICBO
+              LLMESAGE = .TRUE.
+              LLMESLE2 = .TRUE.
+            ENDIF
+            KINSPEC  = INSERT(KINSPEC,NBITS (ICBO   ),ICBP   )
+          ELSE
+            KINSPEC  = INSERT(KINSPEC,IC    ,ICBP   )
+          ENDIF  
+
+!*          7.4.5       V PARAMETER
+
+
+!*          7.4.5.1     CHECK IF BIT STRUCTURE DEFINED
+
+          IVBP    = NTOVVBP(KOCMAP       )
+          IVBO    = NTOVVOC(KOCMAP       )
+          IF(IVBP   .EQ.NMDI.OR.
+     &     IVBO   .EQ.NMDI    )        THEN
+            WRITE(NOUT,'(''0ERROR IN SUBROUTINE OBINSSP'')')
+            WRITE(NOUT,'('' FOR V PARAM.'')')
+            LLMESAGE = .TRUE.
+            LLMESLE1 = .TRUE.
+            GO TO 12
+          ENDIF
+
+!*          7.4.5.2     CHECK IF IT CAN BE STORED; IF IT CAN NOT
+!                       SET ALL BITS TO 1
+
+          IF(IV    .GT.NBITS (IVBO   ))   THEN
+            IF(IV.NE.NMDI)                  THEN
+              WRITE(NOUT,'('' WARNING IN SUBROUTINE OBINSSP'')')
+              WRITE(NOUT,'('' V PARAM. LONGER THEN NO. OF BITS'',
+     &         '' RESERVED'')')
+              WRITE(NOUT,'('' V          :'',I10)')   IV
+              WRITE(NOUT,'('' NO. OF BITS:'',I10)')   IVBO
+              LLMESAGE = .TRUE.
+              LLMESLE2 = .TRUE.
+            ENDIF
+            KINSPEC  = INSERT(KINSPEC,NBITS (IVBO   ),IVBP   )
+          ELSE
+            KINSPEC  = INSERT(KINSPEC,IV    ,IVBP   )
+          ENDIF  
+
+!*          7.4.6       W PARAMETER
+
+
+!*          7.4.6.1     CHECK IF BIT STRUCTURE DEFINED
+
+          IWBP    = NTOWWBP(KOCMAP       )
+          IWBO    = NTOWWOC(KOCMAP       )
+          IF(IWBP   .EQ.NMDI.OR.
+     &     IWBO   .EQ.NMDI    )        THEN
+            WRITE(NOUT,'(''0ERROR IN SUBROUTINE OBINSSP'')')
+            WRITE(NOUT,'('' FOR W PARAM.'')')
+            LLMESAGE = .TRUE.
+            LLMESLE1 = .TRUE.
+            GO TO 12
+          ENDIF
+
+!*          7.4.6.2     CHECK IF IT CAN BE STORED; IF IT CAN NOT
+!                       SET ALL BITS TO 1
+
+          IF(IW    .GT.NBITS (IWBO   ))   THEN
+            IF(IW.NE.NMDI)                  THEN
+              WRITE(NOUT,'('' WARNING IN SUBROUTINE OBINSSP'')')
+              WRITE(NOUT,'('' W PARAM. LONGER THEN NO. OF BITS'',
+     &         '' RESERVED'')')
+              WRITE(NOUT,'('' W          :'',I10)')   IW
+              WRITE(NOUT,'('' NO. OF BITS:'',I10)')   IWBO
+              LLMESAGE = .TRUE.
+              LLMESLE2 = .TRUE.
+            ENDIF
+            KINSPEC  = INSERT(KINSPEC,NBITS (IWBO   ),IWBP   )
+          ELSE
+            KINSPEC  = INSERT(KINSPEC,IW    ,IWBP   )
+          ENDIF  
+
+!*          7.4.7       X PARAMETER
+
+
+!*          7.4.7.1     CHECK IF BIT STRUCTURE DEFINED
+
+          IXBP    = NTOXXBP(KOCMAP       )
+          IXBO    = NTOXXOC(KOCMAP       )
+          IF(IXBP   .EQ.NMDI.OR.
+     &     IXBO   .EQ.NMDI    )        THEN
+            WRITE(NOUT,'(''0ERROR IN SUBROUTINE OBINSSP'')')
+            WRITE(NOUT,'('' FOR X PARAM.'')')
+            LLMESAGE = .TRUE.
+            LLMESLE1 = .TRUE.
+            GO TO 12
+          ENDIF
+
+!*          7.4.7.2     CHECK IF IT CAN BE STORED; IF IT CAN NOT
+!                       SET ALL BITS TO 1
+
+          IF(IX    .GT.NBITS (IXBO   ))   THEN
+            IF(IX.NE.NMDI)                  THEN
+              WRITE(NOUT,'('' WARNING IN SUBROUTINE OBINSSP'')')
+              WRITE(NOUT,'('' X PARAM. LONGER THEN NO. OF BITS'',
+     &         '' RESERVED'')')
+              WRITE(NOUT,'('' X          :'',I10)')   IX
+              WRITE(NOUT,'('' NO. OF BITS:'',I10)')   IXBO
+              LLMESAGE = .TRUE.
+              LLMESLE2 = .TRUE.
+            ENDIF
+            KINSPEC  = INSERT(KINSPEC,NBITS (IXBO   ),IXBP   )
+          ELSE
+            KINSPEC  = INSERT(KINSPEC,IX    ,IXBP   )
+          ENDIF  
+
+!*          7.4.8       Y PARAMETER
+
+
+!*          7.4.8.1     CHECK IF BIT STRUCTURE DEFINED
+
+          IYBP    = NTOYYBP(KOCMAP       )
+          IYBO    = NTOYYOC(KOCMAP       )
+          IF(IYBP   .EQ.NMDI.OR.
+     &     IYBO   .EQ.NMDI    )        THEN
+            WRITE(NOUT,'(''0ERROR IN SUBROUTINE OBINSSP'')')
+            WRITE(NOUT,'('' FOR Y PARAM.'')')
+            LLMESAGE = .TRUE.
+            LLMESLE1 = .TRUE.
+            GO TO 12
+          ENDIF
+
+!*          7.4.8.2     CHECK IF IT CAN BE STORED; IF IT CAN NOT
+!                       SET ALL BITS TO 1
+
+          IF(IY    .GT.NBITS (IYBO   ))   THEN
+            IF(IY.NE.NMDI)                  THEN
+              WRITE(NOUT,'('' WARNING IN SUBROUTINE OBINSSP'')')
+              WRITE(NOUT,'('' Y PARAM. LONGER THEN NO. OF BITS'',
+     &         '' RESERVED'')')
+              WRITE(NOUT,'('' Y          :'',I10)')   IY
+              WRITE(NOUT,'('' NO. OF BITS:'',I10)')   IYBO
+              LLMESAGE = .TRUE.
+              LLMESLE2 = .TRUE.
+            ENDIF
+            KINSPEC  = INSERT(KINSPEC,NBITS (IYBO   ),IYBP   )
+          ELSE
+            KINSPEC  = INSERT(KINSPEC,IY    ,IYBP   )
+          ENDIF  
+
+!*          7.4.9       Z PARAMETER
+
+
+!*          7.4.9.1     CHECK IF BIT STRUCTURE DEFINED
+
+          IZBP    = NTOZZBP(KOCMAP       )
+          IZBO    = NTOZZOC(KOCMAP       )
+          IF(IZBP   .EQ.NMDI.OR.
+     &     IZBO   .EQ.NMDI    )        THEN
+            WRITE(NOUT,'(''0ERROR IN SUBROUTINE OBINSSP'')')
+            WRITE(NOUT,'('' FOR Z PARAM.'')')
+            LLMESAGE = .TRUE.
+            LLMESLE1 = .TRUE.
+            GO TO 12
+          ENDIF
+
+!*          7.4.9.2     CHECK IF IT CAN BE STORED; IF IT CAN NOT
+!                       SET ALL BITS TO 1
+
+          IF(IZ    .GT.NBITS (IZBO   ))   THEN
+            IF(IZ.NE.NMDI)                  THEN
+              WRITE(NOUT,'('' WARNING IN SUBROUTINE OBINSSP'')')
+              WRITE(NOUT,'('' Z PARAM. LONGER THEN NO. OF BITS'',
+     &         '' RESERVED'')')
+              WRITE(NOUT,'('' Z          :'',I10)')   IZ
+              WRITE(NOUT,'('' NO. OF BITS:'',I10)')   IZBO
+              LLMESAGE = .TRUE.
+              LLMESLE2 = .TRUE.
+            ENDIF
+            KINSPEC  = INSERT(KINSPEC,NBITS (IZBO   ),IZBP   )
+          ELSE
+            KINSPEC  = INSERT(KINSPEC,IZ    ,IZBP   )
+          ENDIF  
+
+!*          7.5         SSMI
 
         ELSEIF(KCDTYP.EQ.NSSMI )     THEN
           KINSPEC = NMDI   
 
-!*          7.5         NOT EXPECTED CODE TYPE
+!*          7.6         NOT EXPECTED CODE TYPE
 
         ELSE
           WRITE(NOUT,'(''0ERROR IN SUBROUTINE OBINSSP'')')

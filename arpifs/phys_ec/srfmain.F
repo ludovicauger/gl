@@ -5,7 +5,7 @@
      & , PTSKM1M
      & , PSNM1M  , PTSAM1M
      & , PWLM1M, PWSAM1M
-     & , PCVGHL  , PCVS  ,PCVSNOW, PDHFQ , PDHFQS, PDHFQW
+     & , PQHFLV , PQHFLG , PCVS  ,PCVSNOW, PDHFQ , PDHFQS, PDHFQW
      & , PDHFT   ,  PQHFL
      & , PRSFC   , PRSFL , PEMIS, PSLRFL
      & , PSSRFL, PSSFC , PSSFL ,PTHFL
@@ -81,7 +81,8 @@
 !    *PTSAM1M*    SOIL TEMPERATURE                               K
 !    *PWLM1M*     SKIN RESERVOIR WATER CONTENT                   M
 !    *PWSAM1M*    SOIL MOISTURE                               SCALED M
-!    *PCVGHL*     JQV/(JQV+JQG)
+!    *PQHFLV*       JQV            ; JQV: MOIST.FL. VEGET    KG/(SM2)
+!    *PQHFLG*       JQG            ; JQG: MOIST.FL. BARE S.  KG/(SM2)
 !    *PCVS*       SNOW COVER (GRID BOX FRACTION)
 !    *PCVSNOW*    FRACTION OF THE VEGETATION COVERED BY SNOW
 !    *PDHFQ*      D/DWS (JQV+JQG)                              KG/M**3/S
@@ -153,8 +154,8 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : R
       USE YOETHF   , ONLY : RHOH2O
+      USE YOEVEG   , ONLY : REPEVAP
 
 
 !*         0.1    DECLARATION OF GLOBAL VARIABLES.
@@ -164,7 +165,8 @@
       REAL PTSKM1M(KLON)
       REAL PSNM1M(KLON)   ,PTSAM1M(KLON,KLEVS)   ,
      &     PWLM1M(KLON)   ,PWSAM1M(KLON,KLEVS)
-      REAL PCVGHL(KLON)   ,PCVS(KLON)            ,PCVSNOW(KLON)  ,
+      REAL PQHFLV(KLON)   ,PQHFLG(KLON)          ,PCVS(KLON)     ,
+     &     PCVSNOW(KLON)  ,
      &     PDHFQ(KLON)    ,PDHFQS(KLON)          ,PDHFQW(KLON)   ,
      &     PDHFT(KLON)    ,PQHFL(KLON)           ,PRSFC(KLON)    ,
      &     PRSFL(KLON)    ,PEMIS(KLON)           ,PSLRFL(KLON)   ,
@@ -187,7 +189,7 @@
       REAL ZROS(KLON)     ,ZROD(KLON)            ,ZDHDIF(KLON)   ,
      &     ZCFW(KLON,KLEVS),ZRHSW(KLON,KLEVS), ZWSADIF(KLON,KLEVS),
      &     ZSAWGFL(KLON,KLEVS),ZCTSA(KLON,KLEVS)
-      REAL ZTSFC(KLON),ZTSFL(KLON)
+      REAL ZTSFC(KLON),ZTSFL(KLON),ZCVGHL(KLON)
 
 !     ------------------------------------------------------------------
 
@@ -209,6 +211,12 @@
       DO JL=KIDIA,KFDIA
         PFWEL1(JL)=0.
         PFWE234(JL)=0.
+        IF(LDLAND(JL)) THEN
+          ZCVGHL(JL)=ABS(PQHFLV(JL))/
+     &               MAX(REPEVAP,ABS(PQHFLV(JL))+ABS(PQHFLG(JL)))
+        ELSE
+          ZCVGHL(JL)=1.
+        ENDIF
       ENDDO
 
 
@@ -255,7 +263,7 @@
      &       KIDIA,KFDIA,KLON,KLEVS,
      &       ZTMST,
      &       PWSAM1M,
-     &       PCVGHL,PDHFQ,PQHFL,ZTSFC,ZTSFL,
+     &       ZCVGHL,PDHFQ,PQHFL,ZTSFC,ZTSFL,
      &       PROFS,ZCFW,ZRHSW,ZDHDIF,
      &       ZSAWGFL,PFWEL1,PFWE234,
      &       LDLAND)

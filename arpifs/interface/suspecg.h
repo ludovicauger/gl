@@ -1,24 +1,23 @@
-      SUBROUTINE SUSPECG(KFILE,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,PSPS,
-     & PSPSV,PSPSP,PSPOR,PSPSPD,PSPSVD,LDINOR,LDSPOR)
+      SUBROUTINE SUSPECG(KFILE,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,PSPW,
+     &     PSPS,PSPSPD,PSPSVD,PSPSV,PSPSP,PSPOR,LDINOR,LDSPOR)
 
 
       USE YOMMSC   , ONLY : NINTLEN  ,NREALEN
       USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NULERR
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
-     &            NFLEVL   ,NFLEVG   ,NSMAX    ,NSPECG   ,NSPEC2G  ,
-     &            NSPEC2   ,NS3D     ,NS2D     ,LGPQ     ,LSPQ     ,
-     &            LSPL     ,LSPI     ,LGPQIN
-      USE YOMCST   , ONLY : R
+      USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NFLEVL   ,NFLEVG   ,
+     &            NSMAX    ,NSPECG   ,NSPEC2G  ,NSPEC2   ,NS3D     ,
+     &            NS2D     ,LGPQ     ,LSPQ     ,LSPO3    ,LSPL     ,
+     &            LSPI     ,LGPQIN
       USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,NPRINTLEV,
      &            LMESSP   ,LGPOROG
       USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
      &            CFNFGI   ,CFNANI
       USE YOMGRB   , ONLY : NGRBZ    ,NGRBT    ,NGRBQ    ,NGRBVO   ,
-     &            NGRBLNSP ,NGRBD
+     &            NGRBLNSP ,NGRBD    ,NGRBO3
       USE YOMTAG   , ONLY : MTAGDISTSP
       USE YOMMPI   , ONLY : MINTET   ,MREALT
-      USE YOMMP    , ONLY : NPRCIDS  ,LSPLITIN ,MYPROC   ,MYSETB   ,
-     &            NSTRIN   ,NFLDIN   ,NPROCM   ,NPTRLL   ,NBSETLEV ,
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETB   ,NSTRIN   ,
+     &            NFLDIN   ,NINTYPE  ,NPROCM   ,NPTRLL   ,NBSETLEV ,
      &            NBSETSP  ,NCOMBFLEN
       USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
 
@@ -78,14 +77,17 @@
 !        Modified 95-10-01 by M.Hamrud (F90 style passing of args.)
 !        Modified : 95-12-22 M.Hamrud    Change of ZREEL layout
 !        J.N Thepaut : 96-01-31 new option KFILE=6,7
+!        Modified 97-11-28 by E.Holm (Ozone included)
+!        M. Fisher : 97-05-01 Set PSPSV to zero
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
 
       REAL PSPVOR(:,:),PSPDIV(:,:)
       REAL PSPT  (:,:),PSPQ  (:,:)
-      REAL PSPW  (:,:),PSPS  (:,:)
-      REAL PSPSPD(:,:),PSPSVD(:,:)
+      REAL PSPO3 (:,:),PSPW  (:,:)
+      REAL PSPS  (:,:),PSPSPD(:,:)
+      REAL PSPSVD(:,:)
       REAL PSPSV (:,:,:)
       REAL PSPSP (:),PSPOR(:)
       END SUBROUTINE SUSPECG

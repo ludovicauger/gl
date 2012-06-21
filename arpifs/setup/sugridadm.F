@@ -74,6 +74,7 @@
 !        Original : 96-04-30 (From SUGRIDA)
 !                   97-11-15 D. Giard : cleaning
 !        Modified : 97-12-02 R. El Khatib (RDGPFA)
+!        R. EL Khatib : 98-04-15 Move print out of NFLDPTP to SUPHYDS
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -283,8 +284,6 @@
         ELSE
           IINDEX=0
         ENDIF
-
-        WRITE(NULOUT,*) ' SETUP OF GRIDPOINT FIELDS, NFLDPTP :',NFLDPTP
 
       ENDIF   !  MYPROC.LE.NSTRIN
 

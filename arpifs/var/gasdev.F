@@ -42,14 +42,16 @@
 
 !     Original:   94:12:13
 !     Mike Fisher 96:08:01 - Improved vectorization on the Fujitsu
+!     Mike Fisher 97:07:25 - Avoid failure if random_number returns zero
 
 !-----------------------------------------------------------------------
 
       real pvec(klen),zv(klen+1)
 
-!--- generate random points in the square -1<x<1, -1<y<1
+!--- generate random points in the square 0<x<=1, 0<y<=1
 
       call random_number(zv)
+      zv(:) = 1.0 - zv(:)
 
 !--- generate gaussian deviates using Box-Muller method
 

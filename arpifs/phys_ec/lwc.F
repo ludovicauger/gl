@@ -1,6 +1,9 @@
-      SUBROUTINE LWC ( KIDIA,KFDIA,KLON,KLEV
-     &  , PBINT,PBSUIN,PCLDLD,PCLDLU,PCNTRB,PCTS,PEMIS,PFDN,PFUP
-     &  , PFLUX                                                 )
+      SUBROUTINE LWC 
+     & ( KIDIA , KFDIA, KLON  , KLEV
+     & , PBINT , PBSUI, PCLDLD, PCLDLU
+     & , PCNTRB, PEMIT, PFLUC
+     & , PFLUX                              
+     & )
 
 !**** *LWC*   - LONGWAVE RADIATION, CLOUD EFFECTS
 
@@ -15,17 +18,15 @@
 !        EXPLICIT ARGUMENTS :
 !        --------------------
 !     ==== INPUTS ===
-! PBINT  : (KLON,KLEV+1)     ; HALF LEVEL PLANCK FUNCTION
-! PBSUIN : (KLON)            ; SURFACE PLANCK FUNCTION
-! PCLDLD : (KLON,KLEV)       ; DOWNWARD EFFECTIVE CLOUD FRACTION
-! PCLDLU : (KLON,KLEV)       ; UPWARD EFFECTIVE CLOUD FRACTION
-! PCNTRB : (KLON,KLEV+1,KLEV+1); CLEAR-SKY ENERGY EXCHANGE
-! PCTS   : (KLON,KLEV)       ; CLEAR-SKY LAYER COOLING-TO-SPACE
-! PEMIS  : (KLON)            ; SURFACE EMISSIVITY
-! PFDN   : (KLON,KLEV+1)     ; CLEAR-SKY DOWNWARD FLUX
-! PFUP   : (KLON,KLEV+1)     ; CLEAR-SKY UPWARD FLUX
+! PBINT  : (KLON,KLEV+1)       ; HALF LEVEL PLANCK FUNCTION
+! PBSUI  : (KLON)              ; SURFACE PLANCK FUNCTION
+! PCLDLD : (KLON,KLEV)         ; DOWNWARD EFFECTIVE CLOUD FRACTION
+! PCLDLU : (KLON,KLEV)         ; UPWARD EFFECTIVE CLOUD FRACTION
+! PCNTRB : (KLON,KLEV+1,KLEV+1); CLEAR-SKY ENERGY EXCHANGE MATRIX
+! PEMIT  : (KLON)              ; SURFACE TOTAL LW EMISSIVITY
+! PFLUC  : (KLON,2,KLEV+1)     ; CLEAR-SKY LW RADIATIVE FLUXES
 !     ==== OUTPUTS ===
-! PFLUX(KLON,2,KLEV)         ; RADIATIVE FLUXES :
+! PFLUX  : (KLON,2,KLEV+1)     ; TOTAL SKY LW RADIATIVE FLUXES :
 !                     1  ==>  UPWARD   FLUX TOTAL
 !                     2  ==>  DOWNWARD FLUX TOTAL
 
@@ -58,9 +59,9 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 89-07-14
+!        JJ Morcrette 97-04-18   Cleaning
 !-----------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : R
       USE YOERAD   , ONLY : NOVLP
       USE YOERDI   , ONLY : REPCLC
 
@@ -71,11 +72,12 @@
 !*       0.1   ARGUMENTS
 !              ---------
 
-      REAL PBINT(KLON,KLEV+1),PBSUIN(KLON),PCLDLD(KLON,KLEV)
-     &  ,  PCLDLU(KLON,KLEV)
-     &  ,  PCNTRB(KLON,KLEV+1,KLEV+1), PCTS(KLON,KLEV)
-     &  ,  PFDN(KLON,KLEV+1),PFUP(KLON,KLEV+1)
-     &  ,  PEMIS(KLON)
+      REAL 
+     &     PBINT(KLON,KLEV+1), PBSUI(KLON)    
+     &  ,  PCLDLD(KLON,KLEV) , PCLDLU(KLON,KLEV)
+     &  ,  PCNTRB(KLON,KLEV+1,KLEV+1)
+     &  ,  PEMIT(KLON)
+     &  ,  PFLUC(KLON,2,KLEV+1) 
 
       REAL PFLUX(KLON,2,KLEV+1)
 
@@ -84,131 +86,117 @@
 !*       0.2   LOCAL ARRAYS
 !              ------------
 
-      INTEGER IMX(KLON), IMXP(KLON)
-
-      REAL ZCLEAR(KLON),ZCLOUD(KLON),ZDNF(KLON,KLEV+1,KLEV+1)
-     &  , ZFD(KLON), ZFN10(KLON), ZFU(KLON)
-     &  , ZUPF(KLON,KLEV+1,KLEV+1)
-      REAL ZCLM(KLON,KLEV+1,KLEV+1)
+      REAL ZCLEAR(KLON)            , ZCLOUD(KLON)
+     &  ,  ZCLM(KLON,KLEV+1,KLEV+1), ZDNF(KLON,KLEV+1,KLEV+1)
+     &  ,  ZFD(KLON)               , ZFU(KLON)
+     &  ,  ZUPF(KLON,KLEV+1,KLEV+1)
 
 !     ------------------------------------------------------------------
 
 !*         1.     INITIALIZATION
 !                 --------------
 
+!100  CONTINUE
 
-      IMAXC = 0
-
+!      print *,' Enter LWC '
       DO JL = KIDIA,KFDIA
-        IMX(JL)=0
-        IMXP(JL)=0
         ZCLOUD(JL) = 0.
       ENDDO
 
-!*         1.1    SEARCH THE LAYER INDEX OF THE HIGHEST CLOUD
-!                 -------------------------------------------
-
-
-      DO JK = 1 , KLEV
+      DO JK = 1 , KLEV+1
         DO JL = KIDIA,KFDIA
-          IMX1=IMX(JL)
-          IMX2=JK
-          IF (PCLDLU(JL,JK).GT.REPCLC) THEN
-            IMXP(JL)=IMX2
-          ELSE
-            IMXP(JL)=IMX1
-          ENDIF
-          IMAXC=MAX(IMXP(JL),IMAXC)
-          IMX(JL)=IMXP(JL)
+          PFLUX(JL,1,JK) = PFLUC(JL,1,JK)
+          PFLUX(JL,2,JK) = PFLUC(JL,2,JK)
         ENDDO
       ENDDO
+
 !GM*******
       IMAXC=KLEV
 !GM*******
 
-      DO JK = 1 , KLEV+1
-        DO JL = KIDIA,KFDIA
-          PFLUX(JL,1,JK) = PFUP(JL,JK)
-          PFLUX(JL,2,JK) = PFDN(JL,JK)
-        ENDDO
-      ENDDO
 
 !     ------------------------------------------------------------------
 
 !*         2.      EFFECT OF CLOUDINESS ON LONGWAVE FLUXES
 !                  ---------------------------------------
 
-      IF (IMAXC.GT.0) THEN
 
-        IMXP1 = IMAXC + 1
-        IMXM1 = IMAXC - 1
+      IMXP1 = IMAXC + 1
+      IMXM1 = IMAXC - 1
 
 !*         2.0     INITIALIZE TO CLEAR-SKY FLUXES
 !                  ------------------------------
 
+!200  CONTINUE
 
-        DO JK1=1,KLEV+1
-          DO JK2=1,KLEV+1
-            DO JL = KIDIA,KFDIA
-              ZUPF(JL,JK2,JK1)=PFUP(JL,JK1)
-              ZDNF(JL,JK2,JK1)=PFDN(JL,JK1)
-            ENDDO
+      DO JK1=1,KLEV+1
+        DO JK2=1,KLEV+1
+          DO JL = KIDIA,KFDIA
+            ZUPF(JL,JK2,JK1)=PFLUC(JL,1,JK1)
+            ZDNF(JL,JK2,JK1)=PFLUC(JL,2,JK1)
           ENDDO
         ENDDO
+      ENDDO
+!      print *,' LWC after Initialisation to clear-sky fluxes'
 
 !*         2.1     FLUXES FOR ONE OVERCAST UNITY EMISSIVITY CLOUD
 !                  ----------------------------------------------
 
+!210  CONTINUE
 
-        DO JKC = 1 , IMAXC
-          JCLOUD=JKC
-          JKCP1=JCLOUD+1
+      DO JCLOUD = 1 , IMAXC
+        IKCP1=JCLOUD+1
 
 !*         2.1.1   ABOVE THE CLOUD
 !                  ---------------
 
+!2110 CONTINUE
 
-          DO JK=JKCP1,KLEV+1
-            JKM1=JK-1
-            DO JL = KIDIA,KFDIA
-              ZFU(JL)=0.
-            ENDDO
-            IF (JK .GT. JKCP1) THEN
-              DO JKJ=JKCP1,JKM1
-                DO JL = KIDIA,KFDIA
-                  ZFU(JL) = ZFU(JL) + PCNTRB(JL,JK,JKJ)
-                ENDDO
-              ENDDO
-            ENDIF
-
-            DO JL = KIDIA,KFDIA
-              ZUPF(JL,JKCP1,JK)=PBINT(JL,JK)-ZFU(JL)
-            ENDDO
+        DO JK=IKCP1,KLEV+1
+          IKM1=JK-1
+          DO JL = KIDIA,KFDIA
+            ZFU(JL)=0.
           ENDDO
+
+          IF (JK .GT. IKCP1) THEN
+            DO JKJ=IKCP1,IKM1
+              DO JL = KIDIA,KFDIA
+                ZFU(JL) = ZFU(JL) + PCNTRB(JL,JK,JKJ)
+              ENDDO
+            ENDDO
+          ENDIF
+
+          DO JL = KIDIA,KFDIA
+            ZUPF(JL,IKCP1,JK)=PBINT(JL,JK)-ZFU(JL)
+          ENDDO
+        ENDDO
 
 !*         2.1.2   BELOW THE CLOUD
 !                  ---------------
 
+!2120 CONTINUE
 
-          DO JK=1,JCLOUD
-            JKP1=JK+1
-            DO JL = KIDIA,KFDIA
-              ZFD(JL)=0.
-            ENDDO
-
-            IF (JK .LT. JCLOUD) THEN
-              DO JKJ=JKP1,JCLOUD
-                DO JL = KIDIA,KFDIA
-                  ZFD(JL) = ZFD(JL) + PCNTRB(JL,JK,JKJ)
-                ENDDO
-              ENDDO
-            ENDIF
-            DO JL = KIDIA,KFDIA
-              ZDNF(JL,JKCP1,JK)=-PBINT(JL,JK)-ZFD(JL)
-            ENDDO
+        DO JK=1,JCLOUD
+          IKP1=JK+1
+          DO JL = KIDIA,KFDIA
+            ZFD(JL)=0.
           ENDDO
 
+          IF (JK .LT. JCLOUD) THEN
+            DO JKJ=IKP1,JCLOUD
+              DO JL = KIDIA,KFDIA
+                ZFD(JL) = ZFD(JL) + PCNTRB(JL,JK,JKJ)
+              ENDDO
+            ENDDO
+          ENDIF
+
+          DO JL = KIDIA,KFDIA
+            ZDNF(JL,IKCP1,JK)=-PBINT(JL,JK)-ZFD(JL)
+          ENDDO
         ENDDO
+
+      ENDDO
+!      print *,' LWC after 213: Fluxes for unity emissivity'
 
 
 !*         2.2     CLOUD COVER MATRIX
@@ -217,124 +205,132 @@
 !*    ZCLM(JK1,JK2) IS THE OBSCURATION FACTOR BY CLOUD LAYERS BETWEEN
 !     HALF-LEVELS JK1 AND JK2 AS SEEN FROM JK1
 
+!220  CONTINUE
 
-        DO JK1 = 1 , KLEV+1
-          DO JK2 = 1 , KLEV+1
-            DO JL = KIDIA,KFDIA
-              ZCLM(JL,JK1,JK2) = 0.
-            ENDDO
+      DO JK1 = 1 , KLEV+1
+        DO JK2 = 1 , KLEV+1
+          DO JL = KIDIA,KFDIA
+            ZCLM(JL,JK1,JK2) = 0.
           ENDDO
         ENDDO
+      ENDDO
+!      print *,' LWC after Initialisation CC matrix'
 
 
 
 !*         2.4     CLOUD COVER BELOW THE LEVEL OF CALCULATION
 !                  ------------------------------------------
 
+!240  CONTINUE
 
-        DO JK1 = 2 , KLEV+1
+      DO JK1 = 2 , KLEV+1
+        DO JL = KIDIA,KFDIA
+          ZCLEAR(JL)=1.
+          ZCLOUD(JL)=0.
+        ENDDO
+
+        DO JK = JK1 - 1 , 1 , -1
           DO JL = KIDIA,KFDIA
-            ZCLEAR(JL)=1.
-            ZCLOUD(JL)=0.
-          ENDDO
-          DO JK = JK1 - 1 , 1 , -1
-            DO JL = KIDIA,KFDIA
-              IF (NOVLP.EQ.1) THEN
+            IF (NOVLP.EQ.1) THEN
 !* maximum-random       
-                ZCLEAR(JL)=ZCLEAR(JL)*(1.0-MAX(PCLDLU(JL,JK),
-     &           ZCLOUD(JL)))
-     &           /(1.0-MIN(ZCLOUD(JL),1.-REPCLC))
-                ZCLM(JL,JK1,JK) = 1.0 - ZCLEAR(JL)
-                ZCLOUD(JL) = PCLDLU(JL,JK)
-              ELSEIF (NOVLP.EQ.2) THEN 
+              ZCLEAR(JL)=ZCLEAR(JL)*(1.0-MAX(PCLDLU(JL,JK),ZCLOUD(JL)))
+     &         /(1.0-MIN(ZCLOUD(JL),1.-REPCLC))
+              ZCLM(JL,JK1,JK) = 1.0 - ZCLEAR(JL)
+              ZCLOUD(JL) = PCLDLU(JL,JK)
+            ELSEIF (NOVLP.EQ.2) THEN 
 !* maximum      
-                ZCLOUD(JL) = MAX(ZCLOUD(JL) , PCLDLU(JL,JK))
-                ZCLM(JL,JK1,JK) = ZCLOUD(JL)
-              ELSEIF (NOVLP.EQ.3) THEN
+              ZCLOUD(JL) = MAX(ZCLOUD(JL) , PCLDLU(JL,JK))
+              ZCLM(JL,JK1,JK) = ZCLOUD(JL)
+            ELSEIF (NOVLP.EQ.3) THEN
 !* random      
-                ZCLEAR(JL) = ZCLEAR(JL)*(1.0 - PCLDLU(JL,JK))
-                ZCLOUD(JL) = 1.0 - ZCLEAR(JL)
-                ZCLM(JL,JK1,JK) = ZCLOUD(JL)
-              ENDIF
-            ENDDO
+              ZCLEAR(JL) = ZCLEAR(JL)*(1.0 - PCLDLU(JL,JK))
+              ZCLOUD(JL) = 1.0 - ZCLEAR(JL)
+              ZCLM(JL,JK1,JK) = ZCLOUD(JL)
+            ENDIF
           ENDDO
         ENDDO
+
+      ENDDO
+!      print *,' LWC after 244: CC below level of calculation'
 
 
 !*         2.5     CLOUD COVER ABOVE THE LEVEL OF CALCULATION
 !                  ------------------------------------------
 
+!250  CONTINUE
 
-        DO JK1 = 1 , KLEV
+      DO JK1 = 1 , KLEV
+        DO JL = KIDIA,KFDIA
+          ZCLEAR(JL)=1.
+          ZCLOUD(JL)=0.
+        ENDDO
+
+        DO JK = JK1 , KLEV
           DO JL = KIDIA,KFDIA
-            ZCLEAR(JL)=1.
-            ZCLOUD(JL)=0.
-          ENDDO
-          DO JK = JK1 , KLEV
-            DO JL = KIDIA,KFDIA
-              IF (NOVLP.EQ.1) THEN
+            IF (NOVLP.EQ.1) THEN
 !* maximum-random       
-                ZCLEAR(JL)=ZCLEAR(JL)*(1.0-MAX(PCLDLD(JL,JK),
-     &           ZCLOUD(JL)))
-     &           /(1.0-MIN(ZCLOUD(JL),1.-REPCLC))
-                ZCLM(JL,JK1,JK) = 1.0 - ZCLEAR(JL)
-                ZCLOUD(JL) = PCLDLD(JL,JK)
-              ELSEIF (NOVLP.EQ.2) THEN 
+              ZCLEAR(JL)=ZCLEAR(JL)*(1.0-MAX(PCLDLD(JL,JK),ZCLOUD(JL)))
+     &         /(1.0-MIN(ZCLOUD(JL),1.-REPCLC))
+              ZCLM(JL,JK1,JK) = 1.0 - ZCLEAR(JL)
+              ZCLOUD(JL) = PCLDLD(JL,JK)
+            ELSEIF (NOVLP.EQ.2) THEN 
 !* maximum      
-                ZCLOUD(JL) = MAX(ZCLOUD(JL) , PCLDLD(JL,JK))
-                ZCLM(JL,JK1,JK) = ZCLOUD(JL)
-              ELSEIF (NOVLP.EQ.3) THEN
+              ZCLOUD(JL) = MAX(ZCLOUD(JL) , PCLDLD(JL,JK))
+              ZCLM(JL,JK1,JK) = ZCLOUD(JL)
+            ELSEIF (NOVLP.EQ.3) THEN
 !* random      
-                ZCLEAR(JL) = ZCLEAR(JL)*(1.0 - PCLDLD(JL,JK))
-                ZCLOUD(JL) = 1.0 - ZCLEAR(JL)
-                ZCLM(JL,JK1,JK) = ZCLOUD(JL)
-              ENDIF
-            ENDDO
+              ZCLEAR(JL) = ZCLEAR(JL)*(1.0 - PCLDLD(JL,JK))
+              ZCLOUD(JL) = 1.0 - ZCLEAR(JL)
+              ZCLM(JL,JK1,JK) = ZCLOUD(JL)
+            ENDIF
           ENDDO
         ENDDO
+      ENDDO
+!      print *,' LWC after 254: CC above level of calculation'
 
 
 
 !*         3.      FLUXES FOR PARTIAL/MULTIPLE LAYERED CLOUDINESS
 !                  ----------------------------------------------
 
+!300  CONTINUE
 
 !*         3.1     DOWNWARD FLUXES
 !                  ---------------
 
+!310  CONTINUE
 
-        DO JL = KIDIA,KFDIA
-          PFLUX(JL,2,KLEV+1) = 0.
-        ENDDO
+      DO JL = KIDIA,KFDIA
+        PFLUX(JL,2,KLEV+1) = 0.
+      ENDDO
 
-        DO JK1 = KLEV , 1 , -1
+      DO JK1 = KLEV , 1 , -1
 
 !*                 CONTRIBUTION FROM CLEAR-SKY FRACTION
 
-          DO JL = KIDIA,KFDIA
-            ZFD (JL) = (1. - ZCLM(JL,JK1,KLEV)) * ZDNF(JL,1,JK1)
-          ENDDO
+        DO JL = KIDIA,KFDIA
+          ZFD (JL) = (1. - ZCLM(JL,JK1,KLEV)) * ZDNF(JL,1,JK1)
 
 !*                 CONTRIBUTION FROM ADJACENT CLOUD
 
-          DO JL = KIDIA,KFDIA
-            ZFD(JL) = ZFD(JL) + ZCLM(JL,JK1,JK1) * ZDNF(JL,JK1+1,JK1)
-          ENDDO
+          ZFD(JL) = ZFD(JL) + ZCLM(JL,JK1,JK1) * ZDNF(JL,JK1+1,JK1)
+        ENDDO
 
 !*                 CONTRIBUTION FROM OTHER CLOUDY FRACTIONS
 
-          DO JK = KLEV-1 , JK1 , -1
-            DO JL = KIDIA,KFDIA
-              ZCFRAC = ZCLM(JL,JK1,JK+1) - ZCLM(JL,JK1,JK)
-              ZFD(JL) =  ZFD(JL) + ZCFRAC * ZDNF(JL,JK+2,JK1)
-            ENDDO
-          ENDDO
-
+        DO JK = KLEV-1 , JK1 , -1
           DO JL = KIDIA,KFDIA
-            PFLUX(JL,2,JK1) = ZFD (JL)
+            ZCFRAC = ZCLM(JL,JK1,JK+1) - ZCLM(JL,JK1,JK)
+            ZFD(JL) =  ZFD(JL) + ZCFRAC * ZDNF(JL,JK+2,JK1)
           ENDDO
-
         ENDDO
+
+        DO JL = KIDIA,KFDIA
+          PFLUX(JL,2,JK1) = ZFD (JL)
+        ENDDO
+
+      ENDDO
+!      print *,' LWC after 317: Downward fluxes'
 
 
 
@@ -342,66 +338,48 @@
 !*         3.2     UPWARD FLUX AT THE SURFACE
 !                  --------------------------
 
+!320  CONTINUE
 
-        DO JL = KIDIA,KFDIA
-          PFLUX(JL,1,1) = PEMIS(JL)*PBSUIN(JL)-(1.-PEMIS(JL))*PFLUX(JL,
-     &     2,1)
-        ENDDO
+      DO JL = KIDIA,KFDIA
+        PFLUX(JL,1,1) = PEMIT(JL)*PBSUI(JL)-(1.-PEMIT(JL))*PFLUX(JL,2,1)
+      ENDDO
 
 
 
 !*         3.3     UPWARD FLUXES
 !                  -------------
 
+!330  CONTINUE
 
-        DO JK1 = 2 , KLEV+1
+      DO JK1 = 2 , KLEV+1
 
 !*                 CONTRIBUTION FROM CLEAR-SKY FRACTION
 
-          DO JL = KIDIA,KFDIA
-            ZFU (JL) = (1. - ZCLM(JL,JK1,1)) * ZUPF(JL,1,JK1)
-          ENDDO
+        DO JL = KIDIA,KFDIA
+          ZFU (JL) = (1. - ZCLM(JL,JK1,1)) * ZUPF(JL,1,JK1)
 
 !*                 CONTRIBUTION FROM ADJACENT CLOUD
 
-          DO JL = KIDIA,KFDIA
-            ZFU(JL) =  ZFU(JL) + ZCLM(JL,JK1,JK1-1) * ZUPF(JL,JK1,JK1)
-          ENDDO
+          ZFU(JL) =  ZFU(JL) + ZCLM(JL,JK1,JK1-1) * ZUPF(JL,JK1,JK1)
+        ENDDO
 
 !*                 CONTRIBUTION FROM OTHER CLOUDY FRACTIONS
 
-          DO JK = 2 , JK1-1
-            DO JL = KIDIA,KFDIA
-              ZCFRAC = ZCLM(JL,JK1,JK-1) - ZCLM(JL,JK1,JK)
-              ZFU(JL) =  ZFU(JL) + ZCFRAC * ZUPF(JL,JK  ,JK1)
-            ENDDO
-          ENDDO
-
+        DO JK = 2 , JK1-1
           DO JL = KIDIA,KFDIA
-            PFLUX(JL,1,JK1) = ZFU (JL)
+            ZCFRAC = ZCLM(JL,JK1,JK-1) - ZCLM(JL,JK1,JK)
+            ZFU(JL) =  ZFU(JL) + ZCFRAC * ZUPF(JL,JK  ,JK1)
           ENDDO
-
         ENDDO
 
+        DO JL = KIDIA,KFDIA
+          PFLUX(JL,1,JK1) = ZFU (JL)
+        ENDDO
 
-      ENDIF
-
-
-!*         2.3     END OF CLOUD EFFECT COMPUTATIONS
-
-
-
-
-
-      RETURN
+      ENDDO
+!      print *,' LWC after 337: Upward fluxes'
 
 !-----------------------------------------------------------------------
-!                       FORMATS
-!                       -------
 
- 884  FORMAT (1X,F7.2,18F6.1,F7.2)
- 886  FORMAT (1X,20I5)
- 888  FORMAT (1X,13E9.2)
- 890  FORMAT (1X,2I4,13F9.2)
-
+      RETURN
       END SUBROUTINE LWC

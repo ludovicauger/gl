@@ -111,6 +111,7 @@
       REAL ZSP(NSPEC2G)
       REAL ZREAL(NGPTOTMX)
       REAL ZBUF(NGPTOTG)
+      REAL, ALLOCATABLE :: ZGPAUX(:,:)
       INTEGER LOC
 
       INTERFACE
@@ -329,6 +330,12 @@
 !*       3.    WRITE UPPER-AIR AND SURFACE DATA
 !              --------------------------------
 
+      IF (LMESSP) THEN
+        IPCT=1
+        IMAXFLDS=MAX(NGP,NFGPUA,NFDCFU,NG3D9*NFLEV+NG2D9)
+        ALLOCATE (ZGPAUX(NPROMA,IMAXFLDS))
+      ENDIF
+
       I2=INDEX(CIOTMRF,' ')-1
 
       IF (.NOT.LCRAYPVP) THEN
@@ -349,21 +356,25 @@
 
         IF(LMESSP) THEN
 
-          IJUMP=MIN(NGPTOT,NPROMA)
-
           DO JF=1,IFLDT9
 
 ! Send gridpoint field to processor 1
+! To avoid the need for a full temporary copy of GT9BUF it
+! is necessary to read GT9BUF for every field sent. I.e. the
+! help array is dimensioned using NPROMA : ZGPAUX(NPROMA,IFLDT9)
 
-            II=0
-            DO IST=1,NGPTOT,IJUMP
-              IEND=MIN(IST+IJUMP-1,NGPTOT)
-              ISKIP=IEND-IST+1
-              DO J=IST,IEND
-                ZREAL(J)=GT9BUF(II*IJUMP+(JF-1)*ISKIP+J-IST+1)
+            DO JSTGLO=1,NGPTOT,NPROMA
+              IST=1
+              IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+              CALL SC2RDG(NPROMA,IPCT,IFLDT9,NIOTMDT,NDGSA,
+     &         GT9BUF,NLENGT9B,NSTAGT9B(IPCT),JSTGLO,LIOTMDT,
+     &         IST,IEND,NPCKFT9,NEXPBT9,ZGPAUX)
+              
+              DO J=JSTGLO,JSTGLO+IEND-IST+1
+                ZREAL(J)=ZGPAUX(J-JSTGLO+1,JF)
               ENDDO
-              II=II+IFLDT9
             ENDDO
+
             CALL OSNDGPF(ZREAL,JF,0,1)
 
 ! Receive gridpoint field and write out
@@ -397,7 +408,7 @@
               IPCT    = JJPCT
 
               CALL SC2RDG(NPROMA,IPCT,IFLDT9,NIOTMDT,NDGSA,
-     &         GT9BUF,NLENGT9B,NSTAGT9B(IPCT),LIOTMDT,
+     &         GT9BUF,NLENGT9B,NSTAGT9B(IPCT),1,LIOTMDT,
      &         IST,IEND,NPCKFT9,NEXPBT9,ZGT9)
               ILEN=IFLDT9*NPROMA*NREALEN
               CALL PBWRITE(IUNIT,ZGT9,ILEN,IRET)
@@ -459,10 +470,10 @@
             IEND = NCIEND(IENDROW)
 
             CALL SC2RDG(NPROMA,IPCT,IFLDT9,NIOTMDT,NDGSA,
-     &       GT9BUF,NLENGT9B,NSTAGT9B(IPCT),LIOTMDT,
+     &       GT9BUF,NLENGT9B,NSTAGT9B(IPCT),1,LIOTMDT,
      &       IST,IEND,NPCKFT9,NEXPBT9,ZGT9)
             CALL SC2WRG(NPROMA,IPCT,IFLDT9,NIOTMRF,NDGSA,
-     &       GT9BUF,NLENGT9B,NSTAGT9B(IPCT),.TRUE.,
+     &       GT9BUF,NLENGT9B,NSTAGT9B(IPCT),1,.TRUE.,
      &       IST,IEND,NPCKFT9,NEXPBT9,ZGT9)
           ENDIF
 
@@ -490,20 +501,24 @@
 
         IF(LMESSP) THEN
 !         LMESSP=true, LCRAYPVP=false
-          IJUMP=MIN(NGPTOT,NPROMA)
 
           DO JF=1,NGP
 
 ! Send gridpoint field to processor 1
+! To avoid the need for a full temporary copy of GPPBUF it
+! is necessary to read GPPBUF for every field sent. I.e. the
+! help array is dimensioned using NPROMA : ZGPAUX(NPROMA,NGP)
 
-            II=0
-            DO IST=1,NGPTOT,IJUMP
-              IEND=MIN(IST+IJUMP-1,NGPTOT)
-              ISKIP=IEND-IST+1
-              DO J=IST,IEND
-                ZREAL(J)=GPPBUF(II*IJUMP+(JF-1)*ISKIP+J-IST+1)
+            DO JSTGLO=1,NGPTOT,NPROMA
+              IST=1
+              IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+              CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
+     &         GPPBUF,NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
+     &         IST,IEND,NPCKFGP,NEXPBGP,ZGPAUX)
+              
+              DO J=JSTGLO,JSTGLO+IEND-IST+1
+                ZREAL(J)=ZGPAUX(J-JSTGLO+1,JF)
               ENDDO
-              II=II+NGP
             ENDDO
             CALL OSNDGPF(ZREAL,JF,0,1)
 
@@ -538,7 +553,7 @@
               IEND = NCIEND(IENDROW)
 
               CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &         GPPBUF,NLENGPPB,NSTAGPPB(IPCT),LIOGPP,
+     &         GPPBUF,NLENGPPB,NSTAGPPB(IPCT),1,LIOGPP,
      &         IST,IEND,NPCKFGP,NEXPBGP,ZGP)
               ILEN=NGP*NPROMA*NREALEN
               CALL PBWRITE(IUNIT,ZGP,ILEN,IRET)
@@ -584,10 +599,10 @@
             IEND = NCIEND(IENDROW)
 
             CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &       GPPBUF,NLENGPPB,NSTAGPPB(IPCT),LIOGPP,
+     &       GPPBUF,NLENGPPB,NSTAGPPB(IPCT),1,LIOGPP,
      &       IST,IEND,NPCKFGP,NEXPBGP,ZGP)
             CALL SC2WRG(NPROMA,IPCT,NGP,NIOSURF,NDGSA,
-     &       GPPBUF,NLENGPPB,NSTAGPPB(IPCT),.TRUE.,
+     &       GPPBUF,NLENGPPB,NSTAGPPB(IPCT),1,.TRUE.,
      &       IST,IEND,NPCKFGP,NEXPBGP,ZGP)
           ENDIF
 
@@ -620,21 +635,25 @@
           IF(LMESSP) THEN
 !            LMESSP=true LCRAPPVP=false
 
-            IJUMP=MIN(NGPTOT,NPROMA)
-
             DO JF=1,NFGPUA
 
 ! Send gridpoint field to processor 1
+! To avoid the need for a full temporary copy of GPUABUF it
+! is necessary to read GPUABUF for every field sent. I.e. the
+! help array is dimensioned using NPROMA : ZGPAUX(NPROMA,NFGPUA)
 
-              II=0
-              DO IST=1,NGPTOT,IJUMP
-                IEND=MIN(IST+IJUMP-1,NGPTOT)
-                ISKIP=IEND-IST+1
-                DO J=IST,IEND
-                  ZREAL(J)=GPUABUF(II*IJUMP+(JF-1)*ISKIP+J-IST+1)
+              DO JSTGLO=1,NGPTOT,NPROMA
+                IST=1
+                IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+                CALL SC2RDG(NPROMA,IPCT,NFGPUA,NIOGPUA,NDGSA,
+     &           GPUABUF,NLENGUB,NSTAGUB(IPCT),JSTGLO,LIOGPUA,
+     &           IST,IEND,NPCKFGU,NEXPBGU,ZGPAUX)
+              
+                DO J=JSTGLO,JSTGLO+IEND-IST+1
+                  ZREAL(J)=ZGPAUX(J-JSTGLO+1,JF)
                 ENDDO
-                II=II+NFGPUA
               ENDDO
+
               CALL OSNDGPF(ZREAL,JF,0,1)
 
 ! Receive gridpoint field and write out
@@ -669,7 +688,7 @@
                 IEND = NCIEND(IENDROW)
 
                 CALL SC2RDG(NPROMA,IPCT,NFGPUA,NIOGPUA,NDGSA,
-     &           GPUABUF,NLENGUB,NSTAGUB(IPCT),LIOGPUA,
+     &           GPUABUF,NLENGUB,NSTAGUB(IPCT),1,LIOGPUA,
      &           IST,IEND,NPCKFGU,NEXPBGU,ZGPUA)
                 ILEN=NFGPUA*NPROMA*NREALEN
                 CALL PBWRITE(IUNIT,ZGPUA,ILEN,IRET)
@@ -716,10 +735,10 @@
               IEND = NCIEND(IENDROW)
 
               CALL SC2RDG(NPROMA,IPCT,NFGPUA,NIOGPUA,NDGSA,
-     &         GPUABUF,NLENGUB,NSTAGUB(IPCT),LIOGPUA,
+     &         GPUABUF,NLENGUB,NSTAGUB(IPCT),1,LIOGPUA,
      &         IST,IEND,NPCKFGU,NEXPBGU,ZGPUA)
               CALL SC2WRG(NPROMA,IPCT,NFGPUA,NIOGUARF,NDGSA,
-     &         GPUABUF,NLENGUB,NSTAGUB(IPCT),.TRUE.,
+     &         GPUABUF,NLENGUB,NSTAGUB(IPCT),1,.TRUE.,
      &         IST,IEND,NPCKFGU,NEXPBGU,ZGPUA)
             ENDIF
 
@@ -751,21 +770,25 @@
           IF(LMESSP) THEN
 !            LMESSP=true LCRAYPVP=false
 
-            IJUMP=MIN(NGPTOT,NPROMA)
-
             DO JF=1,NFDCFU
 
 ! Send gridpoint field to processor 1
+! To avoid the need for a full temporary copy of GPUABUF it
+! is necessary to read GPUABUF for every field sent. I.e. the
+! help array is dimensioned using NPROMA : ZGPAUX(NPROMA,NFGPUA)
 
-              II=0
-              DO IST=1,NGPTOT,IJUMP
-                IEND=MIN(IST+IJUMP-1,NGPTOT)
-                ISKIP=IEND-IST+1
-                DO J=IST,IEND
-                  ZREAL(J)=GFUBUF(II*IJUMP+(JF-1)*ISKIP+J-IST+1)
+              DO JSTGLO=1,NGPTOT,NPROMA
+                IST=1
+                IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+                CALL SC2RDG(NPROMA,IPCT,NFDCFU,NIOCFU,NDGSA,
+     &           GFUBUF,NLENGFUB,NSTAGFUB(IPCT),JSTGLO,LIOCFU,
+     &           IST,IEND,NPCKFCF,NEXPBCF,ZGPAUX)
+              
+                DO J=JSTGLO,JSTGLO+IEND-IST+1
+                  ZREAL(J)=ZGPAUX(J-JSTGLO+1,JF)
                 ENDDO
-                II=II+NFDCFU
               ENDDO
+
               CALL OSNDGPF(ZREAL,JF,0,1)
 
 ! Receive gridpoint field and write out
@@ -801,7 +824,7 @@
                 IEND = NCIEND(IENDROW)
 
                 CALL SC2RDG(NPROMA,IPCT,NFDCFU,NIOCFU,NDGSA,
-     &           GFUBUF,NLENGFUB,NSTAGFUB(IPCT),LIOCFU,
+     &           GFUBUF,NLENGFUB,NSTAGFUB(IPCT),1,LIOCFU,
      &           IST,IEND,NPCKFCF,NEXPBCF,ZCFU)
                 ILEN=NFDCFU*NPROMA*NREALEN
                 CALL PBWRITE(IUNIT,ZCFU,ILEN,IRET)
@@ -848,10 +871,10 @@
               IEND = NCIEND(IENDROW)
 
               CALL SC2RDG(NPROMA,IPCT,NFDCFU,NIOCFU,NDGSA,
-     &         GFUBUF,NLENGFUB,NSTAGFUB(IPCT),LIOCFU,
+     &         GFUBUF,NLENGFUB,NSTAGFUB(IPCT),1,LIOCFU,
      &         IST,IEND,NPCKFCF,NEXPBCF,ZCFU)
               CALL SC2WRG(NPROMA,IPCT,NFDCFU,NIOFURF,NDGSA,
-     &         GFUBUF,NLENGFUB,NSTAGFUB(IPCT),.TRUE.,
+     &         GFUBUF,NLENGFUB,NSTAGFUB(IPCT),1,.TRUE.,
      &         IST,IEND,NPCKFCF,NEXPBCF,ZCFU)
             ENDIF
 
@@ -881,21 +904,25 @@
           IF(LMESSP) THEN
 !            LMESSP=true LCRAYPVP=false
 
-            IJUMP=MIN(NGPTOT,NPROMA)
-
             DO JF=1,NFDXFU
 
 ! Send gridpoint field to processor 1
+! To avoid the need for a full temporary copy of GPUABUF it
+! is necessary to read GPUABUF for every field sent. I.e. the
+! help array is dimensioned using NPROMA : ZGPAUX(NPROMA,NFGPUA)
 
-              II=0
-              DO IST=1,NGPTOT,IJUMP
-                IEND=MIN(IST+IJUMP-1,NGPTOT)
-                ISKIP=IEND-IST+1
-                DO J=IST,IEND
-                  ZREAL(J)=XFUBUF(II*IJUMP+(JF-1)*ISKIP+J-IST+1)
+              DO JSTGLO=1,NGPTOT,NPROMA
+                IST=1
+                IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+                CALL SC2RDG(NPROMA,IPCT,NFDXFU,NIOXFU,NDGSA,
+     &           XFUBUF,NLENXFUB,NSTAXFUB(IPCT),JSTGLO,LIOXFU,
+     &           IST,IEND,NPCKFXF,NEXPBXF,ZGPAUX)
+              
+                DO J=JSTGLO,JSTGLO+IEND-IST+1
+                  ZREAL(J)=ZGPAUX(J-JSTGLO+1,JF)
                 ENDDO
-                II=II+NFDXFU
               ENDDO
+
               CALL OSNDGPF(ZREAL,JF,0,1)
 
 ! Receive gridpoint field and write out
@@ -931,7 +958,7 @@
                 IEND = NCIEND(IENDROW)
 
                 CALL SC2RDG(NPROMA,IPCT,NFDXFU,NIOXFU,NDGSA,
-     &           XFUBUF,NLENXFUB,NSTAXFUB(IPCT),LIOXFU,
+     &           XFUBUF,NLENXFUB,NSTAXFUB(IPCT),1,LIOXFU,
      &           IST,IEND,NPCKFXF,NEXPBXF,ZXFU)
                 ILEN=NFDXFU*NPROMA*NREALEN
                 CALL PBWRITE(IUNIT,ZXFU,ILEN,IRET)
@@ -978,10 +1005,10 @@
               IEND = NCIEND(IENDROW)
 
               CALL SC2RDG(NPROMA,IPCT,NFDXFU,NIOXFU,NDGSA,
-     &         XFUBUF,NLENXFUB,NSTAXFUB(IPCT),LIOXFU,
+     &         XFUBUF,NLENXFUB,NSTAXFUB(IPCT),1,LIOXFU,
      &         IST,IEND,NPCKFXF,NEXPBXF,ZXFU)
               CALL SC2WRG(NPROMA,IPCT,NFDXFU,NIOXURF,NDGSA,
-     &         XFUBUF,NLENXFUB,NSTAXFUB(IPCT),.TRUE.,
+     &         XFUBUF,NLENXFUB,NSTAXFUB(IPCT),1,.TRUE.,
      &         IST,IEND,NPCKFXF,NEXPBXF,ZXFU)
             ENDIF
 
@@ -991,6 +1018,10 @@
           CALL MIOCLOSE(NIOXURF,'KEEP')
 
         ENDIF
+      ENDIF
+
+      IF (LMESSP) THEN
+        IF (ALLOCATED(ZGPAUX)) DEALLOCATE(ZGPAUX)
       ENDIF
 
 !*       3.5  WRITE DDH DATA

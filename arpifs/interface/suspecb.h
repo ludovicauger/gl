@@ -89,7 +89,9 @@
 !        Modified : 95-10-12 F.Veerse (add an argument to BALADS interface)
 !        Modified : 96-04-04 L.Isaksen (added an argument to BALADS interface,
 !                                       and adapted for Message Passing)
-
+!        Modified : 98-01-19 L.Isaksen (bugfix)
+!        Modified : 98-01-19 C.Temperton (changed amplitude of R-H wave)
+!        98-03-17: R. EL KHATIB : SPREORD
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)

@@ -50,24 +50,45 @@
 !        1.       INITIALIZE
 !                 ----------
 
-!*          1.0   INTIALIZE
+!*          1.1   INTIALIZE
+
+      INVAL = 1
+
+!*          1.2   POINTERS
 
       IHLN = INTREA(PREPORT(NCMHLN))
       IBLN = INTREA(PREPORT(NCMBLN))
       INLV = INTREA(PREPORT(NCMNLV))
+
+!*          1.3   FOR EXTENDED CMA
+
+      IF(KSQN.LE.INLV) THEN
+        IPOS = IHLN + (KSQN-1)*IBLN
+        ISQN = INTREA(PREPORT(IPOS+NCMESQN))
+        IF(ISQN.EQ.KSQN) GOTO 2
+      ENDIF
+
+!*          1.4   FOR COMPRESSED CMA
+
       DO J = 1, INLV
         IPOS = IHLN + (J-1)*IBLN
         ISQN = INTREA(PREPORT(IPOS+NCMESQN))
-        IF(ISQN.EQ.KSQN) GOTO 100
+        IF(ISQN.EQ.KSQN) GOTO 2
       ENDDO
+
+!*          1.5   SOMETHING IS WRONG
+
       CALL ABOR1(' CHDSTA : SEQUENCE NUMBER NOT FOUND ')
- 100  ICMDSTA = INTREA(PREPORT(IPOS+NCMDSTA))
-      INVAL = 1
 !*
 !     ------------------------------------------------------------------
 
 !        2.       CHANGE DATUM STATUS
 !                 -------------------
+
+!*          2.0   INTIALIZE
+
+ 2    CONTINUE
+      ICMDSTA = INTREA(PREPORT(IPOS+NCMDSTA))
 
 !           2.1   ACTIVE
 

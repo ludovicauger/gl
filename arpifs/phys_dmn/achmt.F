@@ -577,7 +577,7 @@
             PXDROV(JLON)=MAX(PXDROV(JLON),ZBETA)
             PXHROV(JLON)=MAX(PXHROV(JLON),ZBETA)
           ENDIF
-	ENDIF
+        ENDIF
 
       ENDDO
 

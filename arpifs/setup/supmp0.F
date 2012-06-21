@@ -1,5 +1,6 @@
       SUBROUTINE SUPMP0
 
+
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR1
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NSEFRE   ,NSPEC2
@@ -54,6 +55,7 @@
 !                    FACILE    (Logiciel de Fichier ARPEGE)
 !                    FAIRME
 !                    HORIBL    (Horizontal interpolation)
+!                    USER_CLOCK timing
 
 !     Reference.
 !     ----------
@@ -69,10 +71,16 @@
 !        Modifications :  
 !        Yves Bouteloup 96-07-14 : Now SUPMP0 is called by CALICE
 !                         at the end of optimal interpolation job 
+!        D.Dent         97-10-06 : Replace SECOND by USER_CLOCK
 !     ------------------------------------------------------------------
 #endif
 
       IMPLICIT LOGICAL (L)
+
+      INTERFACE
+#include "user_clock.h"
+#include "extgpf.h"
+      END INTERFACE
 
       CHARACTER CLWRIT*16,CLNOMG*16
 
@@ -100,7 +108,7 @@
 !*        1.   Definition of output frame
 !              --------------------------
 
-      CALL SECOND(ZTT1)
+      CALL USER_CLOCK(PTOTAL_CP=ZTT1)
       WRITE(NULOUT,*) '  '
       WRITE(NULOUT,*) 'SUPMP0 : ----> Interpolation of initial stdv'
       WRITE(NULOUT,*) '  '
@@ -297,7 +305,7 @@
 
       CALL FAIRME(IREP,NULUSR1,'UNKNOWN')
 
-      CALL SECOND(ZTT2)
+      CALL USER_CLOCK(PTOTAL_CP=ZTT2)
       WRITE(NULOUT,*) '  '
       WRITE(NULOUT,*) 'Temps passe dans SUPMP0 : ',ZTT2 - ZTT1
       WRITE(NULOUT,*) '  '

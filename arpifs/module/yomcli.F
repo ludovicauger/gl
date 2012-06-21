@@ -1,6 +1,7 @@
       MODULE YOMCLI
 
       IMPLICIT NONE
+      SAVE
 
 !  *YOMCLI* : constants for new configuration 923
 

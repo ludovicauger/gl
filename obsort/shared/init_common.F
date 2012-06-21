@@ -2,53 +2,28 @@
 
 
       USE PARCONST , ONLY : MIN_MSGLEN,MAXTIME_SLOTS,MIN_OBSTYPE,
-     &            MIN_OBSTYPE_BUFR,MAX_OBSTYPE_BUFR,DEFWTMETHOD
-      USE YOMSTDIN , ONLY : NULOUT   ,NIN5     ,NOUT6    ,RUN_TYPE ,
-     &            VERIFY_RUN,DUPLICATE_CHECK,TIMERANGE_CHECK,
-     &            CLUSTER_CHECK,TIMECLUSTER_CHECK,OUT_OF_CORE_ECMA,
-     &            SHUFFLE_CMA,SHUFFLE_BUFR,SORT_DATA,MATCHUP_DATA,
-     &            INCREMENTAL_RUN,CANARI_RUN,MAX_IOBUFLEN,
-     &            NUM_INPUT_FILES,NUM_OUTPUT_FILES,NUM_TIME_SLOTS,
-     &            TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS,TIME_DELTA_4DVAR,
-     &            WRITE_IFS,WRITE_MAP,PRINT_NFIRST_OBS,BACKWARD_TIME,
-     &            FORWARD_TIME,CMA_DDRLEN,CMA_DATALEN,CMA_NOBS ,
-     &            CMA_TOTAL_LEN,CMA_TOTAL_NOBS,CMA_GLOBAL_LEN,
-     &            CMA_GLOBAL_NOBS,BUFR_DATALEN,BUFR_NOBS,BUFR_TOTAL_LEN,
-     &            BUFR_TOTAL_NOBS,BUFR_GLOBAL_LEN,BUFR_GLOBAL_NOBS,
-     &            TSCALE   ,MAXREPLEN,UPDATE_COUNT,MIN_YEAR ,
-     &            NOBS_FROM_BUFR,LOG_FILE ,NMLFILE  ,CMA_INPUT,
-     &            BUFR_INPUT,CMA_OUTPUT,BUFR_OUTPUT,IFS_FILE ,MAP_FILE ,
-     &            PS_MACROS, CLUSTER_TOL
-      USE YOMWT    , ONLY : CWTLABEL ,NWTMETHOD,NWTPARAM ,NWT      ,
-     &            WTSCALING,WTLIST   ,NWTELEMS ,NWT1,NWT2,LWTMETH  ,
-     &            LWTINDEP ,WT1      ,WT2
-      USE YOMSIZEOF, ONLY : SIZEOF_INT4,SIZEOF_INT,SIZEOF_REAL,
-     &            SIZEOF_DP,SIZEOF_LOGICAL,SOME_INT ,SOME_REAL,
-     &            SOME_DP  ,SOME_LOGICAL, SOME_INT4
-      USE YOMKEYS  , ONLY : JP_KEY_MAXKEY,JP_KEY_LAT,JP_KEY_PTR,
-     &            JP_KEY_LON,JP_KEY_LEN,JP_KEY_SEQNO,JP_KEY_PROC,
-     &            JP_KEY_WT,JP_KEY_OWNER_PROC,JP_KEY_TIME,
-     &            JP_KEY_DEST_PROC,JP_KEY_J ,JP_KEY_OBSTYPE,
-     &            JP_KEY_OBS_SUBTYPE,JP_KEY_STATID_PART1,
-     &            JP_KEY_STATID_PART2
-      USE YOMPARALLEL, ONLY : MYPROCA  ,MYPROCB  ,NPROC    ,
-     &            COLLECT_NODE,NPROCA   ,NPROCB   ,MAX_MSGLEN,
-     &            MAX_MSGLAG,NTREE    ,LBARRIER ,LMERGE
-      USE YOMPER   , ONLY : PER_PROC ,PER_TSLOT,PER_TSLOT_OBSTYPE,
-     &            PER_TSLOT_OBSTYPE_LOCAL,TIME_SLOT_YYYYMMDD,
-     &            TIME_SLOT_HHMMSS,TIME_SLOT_DATALEN,TIME_SLOT_NOBS,
-     &            TIME_SLOT_WEIGHT,TIME_SLOT_PART_CORNERS
-      USE YOMSEQNO , ONLY : L_CMP_SEQNO_LIST,NUM_CMP_SEQNO_LIST,
-     &            CMP_SEQNO_LIST, NSEQNO_OBSORT
+     &            MIN_OBSTYPE_BUFR,MAX_OBSTYPE_BUFR,DEFWTMETHOD,
+     &            JP_BIGNUM
+      USE YOMSTDIN
+      USE YOMWT
+      USE YOMSIZEOF
+      USE YOMKEYS
+      USE YOMPARALLEL
+      USE YOMPER
+      USE YOMSEQNO
       USE PARCMA   , ONLY : JPMXOTP
       USE YOMNUMC  , ONLY : NMDI
-
+      USE yomvirt
+      USE yomobsmap
+      USE strhandler, only : toupper
 
       implicit none
       integer, intent(in)       :: log_io
       character*(*), intent(in) :: CDNAME
 ! === END OF INTERFACE BLOCK ===
 
+      integer  mpe_myrank, mpe_nproc
+      external mpe_myrank, mpe_nproc
 
 
       INTERFACE
@@ -58,20 +33,31 @@
 
       integer, parameter :: max_obstype    = JPMXOTP
 
-      integer j, k
+      integer j, k, ilen, itmp
       integer IBIGVALU,ISPEEDUP,INEWKEY
       logical LL_allocate, LL_read_namelist
 
+      character(len=len(CDNAME)) CLNAME
+
+#include "physproc.h"
+
+      CLNAME = CDNAME
+      call toupper(CLNAME)
+
       LL_allocate = .FALSE.
 
-      if (log_io >= 0) write(log_io,*)'INIT_COMMON: '//CDNAME//' ...'
+      if (log_io >= 0) write(log_io,*)'INIT_COMMON: '//CLNAME//' ...'
 
-      if (CDNAME == 'STDIN_DEFAULTS') then
+      if (CLNAME == 'STDIN_DEFAULTS') then
 
 c-----------------------------------------------------------------------
 c**   Defaults before the very first NAMELIST-read from "fort.4"
 
-         LOG_FILE = 'logfile.%p'
+c        LOG_FILE = 'logfile.%p'
+c        call util_cgetenv('PARALLEL_LOGFILE','logfile.%p',
+c    $                     LOG_FILE,ilen)
+         call util_cgetenv('PARALLEL_LOGFILE','-',
+     $                     LOG_FILE,ilen)
          NMLFILE  = 'fort.4'
          NULOUT   = 0
          NIN5     = 5
@@ -80,10 +66,23 @@ c**   Defaults before the very first NAMELIST-read from "fort.4"
          L_CMP_SEQNO_LIST   = .FALSE.
          NUM_CMP_SEQNO_LIST = 0
 
-c-----------------------------------------------------------------------
-c**   General default setting
+      else if (CLNAME == 'PARPROC') then
 
-      else if (CDNAME == 'STDIN') then
+c-----------------------------------------------------------------------
+c**   Minimum initialization for parallel processing
+
+         if (.not. INIT_PARPROC) then
+            MYPROC = MPE_MYRANK()
+            NPROC  = MPE_NPROC()
+            COMMUNICATOR = 0
+            NTREE = 2
+            INIT_PARPROC = .TRUE.
+         endif
+
+      else if (CLNAME == 'STDIN') then
+
+c-----------------------------------------------------------------------
+c**   General defaults
 
          RUN_TYPE = 0
 
@@ -149,14 +148,30 @@ c------------------------------------
          update_count = 0
          nobs_from_bufr = 0
 
-      else if (CDNAME == 'TIMESLOT') then
+         USE_NEWCMAIO  = .TRUE.
+         USE_NEWBUFRIO = .FALSE.
+
+         SYNC_WRITE = .TRUE.
+         SYNC_READ  = .TRUE.
+
+         obsmap_write = .FALSE.
+         obsmap_read  = .FALSE.
+
+         OBSMAP_INPUT = 'OBSMAP_INPUT'
+         OBSMAP_OUTPUT = 'OBSMAP_OUTPUT'
+
+         WRITE_ZERO_BUFR = .TRUE.
+
+      else if (CLNAME == 'TIMESLOT_PHASE#1') then
 
 c-----------------------------------------------------------------------
-c**   Timeslot specific stuff initialization
-c     Note: Must be called AFTER the OBSPROC init to get the
-c     proper NMDI in effect
+c**   Timeslot specific stuff initialization, Phase#1 : Static stuff
+c     Note: Must be called AFTER the OBSPROC init to get
+c           a correct NMDI assigned
 
          NUM_TIME_SLOTS = 1
+
+         SYNC_TIMESLOTS = .TRUE.
 
          min_year = 1970
          TIME_INIT_YYYYMMDD = min_year * 1 00 00 + 0101
@@ -168,8 +183,6 @@ c     proper NMDI in effect
 
          TIME_SLOT_YYYYMMDD(:) = TIME_INIT_YYYYMMDD
          TIME_SLOT_HHMMSS(:)   = TIME_INIT_HHMMSS
-         TIME_SLOT_DATALEN(:)  = NMDI
-         TIME_SLOT_NOBS(:)     = NMDI
          TIME_SLOT_WEIGHT(:)   = NMDI
          TIME_SLOT_PART_CORNERS(:,:) = NMDI
 
@@ -177,7 +190,41 @@ c     proper NMDI in effect
             PER_TSLOT_OBSTYPE_LOCAL(:,:) = NMDI
          endif
 
-      else if (CDNAME == 'SORT') then
+      else if (CLNAME == 'TIMESLOT_PHASE#2') then
+
+c-----------------------------------------------------------------------
+c**   Timeslot specific stuff initialization, Phase#2 : Dynamic stuff
+c     Note: Must be allocated AFTER the VPROC_PHASE#2 to get a correct
+c           VNPROC assigned
+
+         if (allocated(TIME_SLOT_DATALEN)) then
+            call memory_usage(log_io,'TIME_SLOT_DATALEN',
+     $           -size(TIME_SLOT_DATALEN),sizeof_int)
+            deallocate(TIME_SLOT_DATALEN)
+         endif
+
+         if (allocated(TIME_SLOT_NOBS   )) then
+            call memory_usage(log_io,'TIME_SLOT_NOBS',
+     $           -size(TIME_SLOT_NOBS),sizeof_int)
+            deallocate(TIME_SLOT_NOBS   )
+         endif
+
+         allocate(TIME_SLOT_DATALEN(vnproc, NUM_TIME_SLOTS))
+         call ALLOCATE_MSG(log_io,
+     $        'TIME_SLOT_DATALEN', sizeof_int,
+     $        size(TIME_SLOT_DATALEN), 
+     $        shape(TIME_SLOT_DATALEN))
+
+         allocate(TIME_SLOT_NOBS   (vnproc, NUM_TIME_SLOTS))
+         call ALLOCATE_MSG(log_io,
+     $        'TIME_SLOT_NOBS', sizeof_int,
+     $        size(TIME_SLOT_NOBS), 
+     $        shape(TIME_SLOT_NOBS))
+
+         TIME_SLOT_DATALEN(:,:)  = 0
+         TIME_SLOT_NOBS(:,:)     = 0
+
+      else if (CLNAME == 'SORT') then
          
 c-----------------------------------------------------------------------
 c**   SORT-specific stuff
@@ -193,14 +240,14 @@ c**   SORT-specific stuff
          PS_MACROS(1) = 'ps_header'
          PS_MACROS(2) = 'ps_coast'
 
-      else if (CDNAME == 'MATCHUP') then
+      else if (CLNAME == 'MATCHUP') then
          
 c-----------------------------------------------------------------------
 c**   MATCHUP-specific stuff
 
          MATCHUP_DATA = .FALSE.
 
-      else if (CDNAME == 'BUFRSORT') then
+      else if (CLNAME == 'BUFRSORT') then
          
 c-----------------------------------------------------------------------
 c**   BUFRSORT-specific stuff
@@ -216,7 +263,7 @@ c**   BUFRSORT-specific stuff
          PS_MACROS(1) = 'ps_header'
          PS_MACROS(2) = 'ps_coast'
 
-      else if (CDNAME == 'SIZEOF') then
+      else if (CLNAME == 'SIZEOF') then
 
 c-----------------------------------------------------------------------
 c**   Get storage size (in bytes) of the basic data types used
@@ -247,11 +294,11 @@ c
          write(log_io,*)'!!! Logical      storage size (in bytes): ',
      $        sizeof_logical
 
+      else if (CLNAME == 'OBSPROC') then
+
 c-----------------------------------------------------------------------
 c**   Set up pointers to CMA- and BUFR-structures
 c     Initialize all the necessary internal tables used in OBSPROC
-
-      else if (CDNAME == 'OBSPROC') then
 
          LL_read_namelist = .FALSE.
          call SUNUMC(log_io, LL_read_namelist) ! From OBSPROC
@@ -269,29 +316,30 @@ c     Initialize all the necessary internal tables used in OBSPROC
 
          call SETCOMCM(log_io)                 ! From OBSPROC
 
-         call SUCMA(INCREMENTAL_RUN, CANARI_RUN, NMDI) ! From OBSPROC
-
          call SUCMOCTP(log_io)                 ! From OBSPROC
 
+         call SUCMA(INCREMENTAL_RUN, CANARI_RUN, NMDI) ! From OBSPROC
+
+      else if (CLNAME == 'CMASORT_RUN') then
+
 c-----------------------------------------------------------------------
-c**   Initialize jp_key_*'s for SORT
+c**   Initialize jp_key_*'s for pure CMASORT
 
-      else if (CDNAME == 'SORT_RUN') then
-
-         jp_key_maxkey     = 7
+         if (is_virtual) obsmap_write = .TRUE.
+         
+         jp_key_maxkey     = 8
 
          jp_key_lat        = 1
-         jp_key_ptr        = jp_key_lat
          jp_key_lon        = 2
-         jp_key_len        = jp_key_lon
          jp_key_seqno      = 3
          jp_key_proc       = 4
          jp_key_owner_proc = jp_key_proc
          jp_key_wt         = jp_key_proc
          jp_key_time       = 5
          jp_key_dest_proc  = jp_key_time
-         jp_key_j          = 6
-         jp_key_obstype    = 7
+         jp_key_ptr        = 6
+         jp_key_len        = 7
+         jp_key_obstype    = 8
          jp_key_obs_subtype= jp_key_obstype
 
          if (TIMECLUSTER_CHECK) then
@@ -303,29 +351,87 @@ c**   Initialize jp_key_*'s for SORT
             jp_key_statid_part2 = -1
          endif
 
+         jp_key_j          = -1
+
+#ifndef FUJITSU
          write(log_io,*)'!!! jp_key_maxkey      =',jp_key_maxkey     
          write(log_io,*)'!!! jp_key_lat         =',jp_key_lat        
-         write(log_io,*)'!!! jp_key_ptr         =',jp_key_ptr        
          write(log_io,*)'!!! jp_key_lon         =',jp_key_lon        
-         write(log_io,*)'!!! jp_key_len         =',jp_key_len        
          write(log_io,*)'!!! jp_key_seqno       =',jp_key_seqno      
          write(log_io,*)'!!! jp_key_proc        =',jp_key_proc       
          write(log_io,*)'!!! jp_key_wt          =',jp_key_wt         
          write(log_io,*)'!!! jp_key_owner_proc  =',jp_key_owner_proc 
          write(log_io,*)'!!! jp_key_time        =',jp_key_time       
          write(log_io,*)'!!! jp_key_dest_proc   =',jp_key_dest_proc  
-         write(log_io,*)'!!! jp_key_j           =',jp_key_j          
+         write(log_io,*)'!!! jp_key_ptr         =',jp_key_ptr        
+         write(log_io,*)'!!! jp_key_len         =',jp_key_len        
          write(log_io,*)'!!! jp_key_obstype     =',jp_key_obstype    
          write(log_io,*)'!!! jp_key_obs_subtype =',jp_key_obs_subtype    
          write(log_io,*)'!!! jp_key_statid_part1=',jp_key_statid_part1
          write(log_io,*)'!!! jp_key_statid_part2=',jp_key_statid_part2
+         write(log_io,*)'!!! jp_key_j           =',jp_key_j          
+#endif
+
+         LL_allocate = .TRUE.
+
+      else if (CLNAME == 'CMA+BUFRSORT_RUN') then
+
+c-----------------------------------------------------------------------
+c**   Initialize jp_key_*'s for CMA- and CMA-driven BUFRSORT
+
+         jp_key_maxkey     = 9
+
+         jp_key_lat        = 1
+         jp_key_lon        = 2
+         jp_key_seqno      = 3
+         jp_key_proc       = 4
+         jp_key_owner_proc = jp_key_proc
+         jp_key_wt         = jp_key_proc
+         jp_key_time       = 5
+         jp_key_dest_proc  = jp_key_time
+         jp_key_ptr        = 6
+         jp_key_len        = 7
+         jp_key_obstype    = 8
+         jp_key_obs_subtype= jp_key_obstype
+         jp_key_j          = 9
+
+         if (TIMECLUSTER_CHECK) then
+            jp_key_statid_part1 = jp_key_maxkey + 1
+            jp_key_statid_part2 = jp_key_maxkey + 2
+            jp_key_maxkey = jp_key_maxkey + 2
+         else
+            jp_key_statid_part1 = -1
+            jp_key_statid_part2 = -1
+         endif
+
+#ifndef FUJITSU
+         write(log_io,*)'!!! jp_key_maxkey      =',jp_key_maxkey     
+         write(log_io,*)'!!! jp_key_lat         =',jp_key_lat        
+         write(log_io,*)'!!! jp_key_lon         =',jp_key_lon        
+         write(log_io,*)'!!! jp_key_seqno       =',jp_key_seqno      
+         write(log_io,*)'!!! jp_key_proc        =',jp_key_proc       
+         write(log_io,*)'!!! jp_key_wt          =',jp_key_wt         
+         write(log_io,*)'!!! jp_key_owner_proc  =',jp_key_owner_proc 
+         write(log_io,*)'!!! jp_key_time        =',jp_key_time       
+         write(log_io,*)'!!! jp_key_dest_proc   =',jp_key_dest_proc  
+         write(log_io,*)'!!! jp_key_ptr         =',jp_key_ptr        
+         write(log_io,*)'!!! jp_key_len         =',jp_key_len        
+         write(log_io,*)'!!! jp_key_obstype     =',jp_key_obstype    
+         write(log_io,*)'!!! jp_key_obs_subtype =',jp_key_obs_subtype    
+         write(log_io,*)'!!! jp_key_statid_part1=',jp_key_statid_part1
+         write(log_io,*)'!!! jp_key_statid_part2=',jp_key_statid_part2
+         write(log_io,*)'!!! jp_key_j           =',jp_key_j          
+#endif
          
          LL_allocate = .TRUE.
+
+      else if (CLNAME == 'MATCHUP_RUN') then
 
 c-----------------------------------------------------------------------
 c**   Initialize jp_key_*'s for MATCHUP
 
-      else if (CDNAME == 'MATCHUP_RUN') then
+!         SYNC_TIMESLOTS = .TRUE.
+         SYNC_TIMESLOTS = .FALSE.
 
          jp_key_maxkey     = 5
 
@@ -335,12 +441,14 @@ c**   Initialize jp_key_*'s for MATCHUP
          jp_key_owner_proc = 4
          jp_key_dest_proc  = 5
          
+#ifndef FUJITSU
          write(log_io,*)'!!! jp_key_maxkey     =',jp_key_maxkey     
          write(log_io,*)'!!! jp_key_seqno      =',jp_key_seqno      
          write(log_io,*)'!!! jp_key_ptr        =',jp_key_ptr        
          write(log_io,*)'!!! jp_key_len        =',jp_key_len        
          write(log_io,*)'!!! jp_key_owner_proc =',jp_key_owner_proc 
-         write(log_io,*)'!!! jp_key_dest_proc  =',jp_key_dest_proc  
+         write(log_io,*)'!!! jp_key_dest_proc  =',jp_key_dest_proc 
+#endif 
 
 c..   The following has to be set to maximum possible value because
 c     we don't know in advance what the size will be before
@@ -352,52 +460,90 @@ c     the CMA/DDR#1 timeslot data section(s) are read in.
 
          LL_allocate = .TRUE.
 
+      else if (CLNAME == 'VMATCHUP_RUN') then
+
+c-----------------------------------------------------------------------
+c**   Initialize jp_key_*'s for Virtual MATCHUP (VMATCHUP)
+
+         SYNC_TIMESLOTS = .FALSE.
+         obsmap_read = .TRUE.
+
+         jp_key_maxkey     = 5
+
+         jp_key_seqno      = 1
+         jp_key_ptr        = 2
+         jp_key_len        = 3
+         jp_key_owner_proc = 4
+         jp_key_dest_proc  = 4
+         jp_key_proc       = 5
+         
+#ifndef FUJITSU
+         write(log_io,*)'!!! jp_key_maxkey     =',jp_key_maxkey     
+         write(log_io,*)'!!! jp_key_seqno      =',jp_key_seqno      
+         write(log_io,*)'!!! jp_key_ptr        =',jp_key_ptr        
+         write(log_io,*)'!!! jp_key_len        =',jp_key_len        
+         write(log_io,*)'!!! jp_key_owner_proc =',jp_key_owner_proc 
+         write(log_io,*)'!!! jp_key_dest_proc  =',jp_key_dest_proc 
+         write(log_io,*)'!!! jp_key_proc       =',jp_key_proc 
+#endif 
+
+c..   The following has to be set to maximum possible value because
+c     we don't know in advance what the size will be before
+c     the CMA/DDR#1 timeslot data section(s) are read in.
+
+         NUM_TIME_SLOTS = MAXTIME_SLOTS
+
+         write(log_io,*)'!!! New NUM_TIME_SLOTS=',NUM_TIME_SLOTS
+
+         LL_allocate = .TRUE.
+
+      else if (CLNAME == 'BUFRSORT_RUN') then
+
 c-----------------------------------------------------------------------
 c**   Initialize jp_key_*'s for BUFRSORT
 
-      else if (CDNAME == 'BUFRSORT_RUN') then
-
-         jp_key_maxkey     = 7
+         jp_key_maxkey     = 9
 
          jp_key_lat        = 1
-         jp_key_ptr        = jp_key_lat
          jp_key_lon        = 2
-         jp_key_len        = jp_key_lon
          jp_key_seqno      = 3
          jp_key_proc       = 4
          jp_key_owner_proc = jp_key_proc
          jp_key_wt         = jp_key_proc
          jp_key_time       = 5
          jp_key_dest_proc  = jp_key_time
-         jp_key_j          = 6
-         jp_key_obstype    = 7
+         jp_key_ptr        = 6
+         jp_key_len        = 7
+         jp_key_obstype    = 8
          jp_key_obs_subtype= jp_key_obstype
+         jp_key_j          = 9
 
+#ifndef FUJITSU
          write(log_io,*)'!!! jp_key_maxkey     =',jp_key_maxkey     
          write(log_io,*)'!!! jp_key_lat        =',jp_key_lat        
-         write(log_io,*)'!!! jp_key_ptr        =',jp_key_ptr        
          write(log_io,*)'!!! jp_key_lon        =',jp_key_lon        
-         write(log_io,*)'!!! jp_key_len        =',jp_key_len        
          write(log_io,*)'!!! jp_key_seqno      =',jp_key_seqno      
          write(log_io,*)'!!! jp_key_proc       =',jp_key_proc       
          write(log_io,*)'!!! jp_key_wt         =',jp_key_wt         
          write(log_io,*)'!!! jp_key_owner_proc =',jp_key_owner_proc 
          write(log_io,*)'!!! jp_key_time       =',jp_key_time       
          write(log_io,*)'!!! jp_key_dest_proc  =',jp_key_dest_proc  
-         write(log_io,*)'!!! jp_key_j          =',jp_key_j          
+         write(log_io,*)'!!! jp_key_ptr        =',jp_key_ptr        
+         write(log_io,*)'!!! jp_key_len        =',jp_key_len        
          write(log_io,*)'!!! jp_key_obstype    =',jp_key_obstype    
          write(log_io,*)'!!! jp_key_obs_subtype=',jp_key_obs_subtype    
-         
-         NUM_TIME_SLOTS = 1
+         write(log_io,*)'!!! jp_key_j          =',jp_key_j          
+#endif 
 
+         NUM_TIME_SLOTS = 1
          write(log_io,*)'!!! New NUM_TIME_SLOTS=',NUM_TIME_SLOTS
 
          LL_allocate = .TRUE.
 
+      else if (CLNAME == 'WT') then
+
 c-----------------------------------------------------------------------
 c**   Weight function
-
-      else if (CDNAME == 'WT') then
 
 c--   No. 100 became default on June 8, 1997 by S.Saarinen
 c        CWTLABEL  = 'Default weighting function'
@@ -414,6 +560,7 @@ c        NWTMETHOD = 0
          NWT2      = 0
          LWTMETH(:) = .FALSE.
          LWTINDEP   = .FALSE.
+         LWTREMAP   = .FALSE.
          LWTMETH(0) = .TRUE.
          LWTMETH(1) = .TRUE.
          LWTMETH(2) = .TRUE.
@@ -427,10 +574,131 @@ c        NWTMETHOD = 0
          LWTMETH(104) = .TRUE.
          LWTMETH(105) = .TRUE.
 
+      else if (CLNAME == 'VPROC_PHASE#1') then
+
+c-----------------------------------------------------------------------
+c**   Initialize virtual PE handling (phase#1) : VNPROC* -values
+
+c     Get the default VNPROCA & VNPROCB from the environment variables
+
+         CALL util_igetenv('VNPROCA', nprocA, vnprocA) ! Default = nprocA
+         CALL util_igetenv('VNPROCB', nprocB, vnprocB) ! Default = nprocB
+
+c     Get the default FORCED_VIRTUAL value from the environment
+         
+         CALL util_igetenv('FORCED_VIRTUAL', 0, itmp)  ! Default = 0 (false)
+         forced_virtual = (itmp /= 0)
+
+         vnproc = vnprocA * vnprocB
+         is_virtual = (
+     $        forced_virtual .or.
+     $        vnprocA /= nprocA .or. vnprocB /= nprocB)
+
+      else if (CLNAME == 'VPROC_PHASE#2') then
+
+c-----------------------------------------------------------------------
+c**   Initialize virtual PE handling (phase#2) : Local "round-robin" PEs
+
+         vnproc = vnprocA * vnprocB
+         is_virtual = (
+     $        forced_virtual .or.
+     $        vnprocA /= nprocA .or. vnprocB /= nprocB)
+
+         if (allocated(myrrpe)) then
+            call memory_usage(log_io,'MYRRPE',
+     $           -size(myrrpe),sizeof_int)
+            deallocate(myrrpe)
+         endif
+
+         nrrpes = 0
+         do pe=1,vnproc
+            if (myproc == physproc(pe)) nrrpes = nrrpes + 1
+         enddo
+
+         allocate(myrrpe(nrrpes))
+         call ALLOCATE_MSG(log_io,
+     $        'MYRRPE', sizeof_int,
+     $        size(myrrpe), 
+     $        shape(myrrpe))
+
+         k = 0
+         do pe=1,vnproc
+            if (myproc == physproc(pe)) then
+               k = k + 1
+               myrrpe(k) = pe
+            endif
+         enddo
+
+         if (allocated(nrridx)) then
+            call memory_usage(log_io,'NRRIDX',
+     $           -size(nrridx),sizeof_int)
+            deallocate(nrridx)
+         endif
+
+         allocate(nrridx(vnproc))
+         call ALLOCATE_MSG(log_io,
+     $        'NRRIDX', sizeof_int,
+     $        size(nrridx), 
+     $        shape(nrridx))
+
+         nrridx(:) = jp_bignum
+         do k=1,nrrpes
+            pe = myrrpe(k)
+            nrridx(pe) = k
+         enddo
+
+         if (allocated(is_myrrpe)) then
+            call memory_usage(log_io,'IS_MYRRPE',
+     $           -size(is_myrrpe),sizeof_logical)
+            deallocate(is_myrrpe)
+         endif
+
+         allocate(is_myrrpe(vnproc+1))
+         call ALLOCATE_MSG(log_io,
+     $        'IS_MYRRPE', sizeof_logical,
+     $        size(is_myrrpe), 
+     $        shape(is_myrrpe))
+
+         is_myrrpe(:) = .FALSE.
+         do k=1,nrrpes
+            pe = myrrpe(k)
+            is_myrrpe(pe) = .TRUE.
+         enddo
+
+      else if (CLNAME == 'DEALLOCATE') then
+
 c-----------------------------------------------------------------------
 c**   Deallocate some memory
 
-      else if (CDNAME == 'DEALLOCATE') then
+         if (allocated(myrrpe)) then
+            call memory_usage(log_io,'MYRRPE',
+     $           -size(myrrpe),sizeof_int)
+            deallocate(myrrpe)
+         endif
+
+         if (allocated(nrridx)) then
+            call memory_usage(log_io,'NRRIDX',
+     $           -size(nrridx),sizeof_int)
+            deallocate(nrridx)
+         endif
+
+         if (allocated(is_myrrpe)) then
+            call memory_usage(log_io,'IS_MYRRPE',
+     $           -size(is_myrrpe),sizeof_logical)
+            deallocate(is_myrrpe)
+         endif
+
+         if (allocated(TIME_SLOT_DATALEN)) then
+            call memory_usage(log_io,'TIME_SLOT_DATALEN',
+     $           -size(TIME_SLOT_DATALEN),sizeof_int)
+            deallocate(TIME_SLOT_DATALEN)
+         endif
+
+         if (allocated(TIME_SLOT_NOBS   )) then
+            call memory_usage(log_io,'TIME_SLOT_NOBS',
+     $           -size(TIME_SLOT_NOBS),sizeof_int)
+            deallocate(TIME_SLOT_NOBS   )
+         endif
 
          if (ALLOCATED(PER_PROC)) then
             call memory_usage(log_io,'PER_PROC',
@@ -472,14 +740,14 @@ c**   Deallocate some memory
 
       endif
 
+      if (LL_allocate) then
+
 c-----------------------------------------------------------------------
 c**   Allocate memory for couple of work arrays and remove
 c     that burden from the main-stream routines 
 c     MAPSORT, MATCHUP and BUFRSORT
 
-      if (LL_allocate) then
-
-         ALLOCATE(PER_PROC(2,nproc))
+         ALLOCATE(PER_PROC(2,vnproc))
 
          call ALLOCATE_MSG(log_io,
      $        'PER_PROC',sizeof_int,

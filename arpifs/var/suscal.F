@@ -1,7 +1,8 @@
       SUBROUTINE SUSCAL
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NUMP
+      USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NUMP     ,LSPO3    ,
+     &            NFD2D
       USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,SIQR     ,
      &            SIRPRG   ,SIRPRN
       USE YOMLUN   , ONLY : NULOUT
@@ -10,11 +11,14 @@
       USE YOMCST   , ONLY : RCPD     ,RLVTT
       USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,
-     &            SPT      ,SPQ      ,SPSP     ,SPOR
-      USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT
+     &            SPT      ,SPQ      ,SPO3     ,SPSP     ,SPOR
+      USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT,SCALP_DV ,
+     &            SCALPSQRT_DV
       USE YOMLCZ   , ONLY : NLANNORM ,COEQTERM ,LSCALC
       USE YOMMP    , ONLY : MYPROC   ,MYLEVS   ,NPSP
       USE YOMGRB   , ONLY : NSEC1
+      USE YOMCAIN  , ONLY : CAININ
+      USE YOM_DISTRIBUTED_VECTORS
 
 #ifdef DOC
 
@@ -66,6 +70,9 @@
 !     R.Buizza    96-03-08 : More norm choices for conf 601 (SVs)
 !     R.B. & J.F.Mahfouf 96-03-08 : Wq weights for conf 601 (SVs)
 !     E.Andersson 96-08-01 : Precalculate SQRT(SCALP)
+!     E.Holm      97-12-15 : Ozone included 
+!     M.Hamrud    98-01-10 : Scalp etc. also as distributed vectors
+!     M.Hamrud    98-03-06 : Stop over-writing spectral orography 
 !    ----------------------------------------------------------------
 !        Modified R. Buizza 96-07-31 Wq weights written in GRIB (conf 601)
 #endif
@@ -78,7 +85,13 @@
 !*       1.0   DEFAULT VALUES.
 
       SPA3(:,:,:) = 1.0
-      SPA2(:,:)   = 1.0
+      IF(NPSP.EQ.1) THEN       ! I have surface pressure on my processor
+        IF(LOROCTV)THEN
+          SPA2(:,:)   = 1.0
+        ELSE
+          SPA2(:,1:NFD2D)=1.0
+        ENDIF
+      ENDIF
 
 !     Energy in configuration 601 - Modification Roberto Buizza
 !     - if NLANNORM=1 norm=total energy with q-term
@@ -90,11 +103,9 @@
 
 !*       1.1  SCALAR PRODUCT ENERGY 3D
 
-      IF(NCONF.EQ.1.OR.(NCONF.EQ.101.AND..NOT.LGUESS).OR.
-     &                 (NCONF.EQ.131.AND..NOT.LGUESS)
-     &   .OR.NCONF.EQ.301.OR.NCONF.EQ.351
-     &   .OR.NCONF.EQ.401.OR.NCONF.EQ.501
-     &   .OR.NCONF.EQ.601.OR.NCONF.EQ.801) THEN
+      IF((NCONF.EQ.101.AND..NOT.LGUESS).OR.
+     &   (NCONF.EQ.131.AND..NOT.LGUESS).OR.
+     & ANY(SPREAD(NCONF,1,7).EQ.(/1,301,351,401,501,601,801/))) THEN
         DO JMLOC=1,NUMP
           IM=MYMS(JMLOC)
           ZMFACT=1.+REAL(MIN(1,IM))
@@ -114,6 +125,9 @@
                     SPQ(JLEV,INM)=COEQTERM*ZMFACT
      &                            *( (RLVTT**2)/(RCPD*SITR) )
      &                            *SIDELP(ILEV)/2.
+                    IF (LSPO3) THEN
+                      SPO3(JLEV,INM)=0.
+                    ENDIF
                   ELSEIF(NLANNORM.EQ.2) THEN
                     SPVOR(JLEV,INM)=-ZMFACT
      &                              *RLAPIN(JN)*SIDELP(ILEV)/2.
@@ -121,29 +135,44 @@
      &                              *RLAPIN(JN)*SIDELP(ILEV)/2.
                     SPT(JLEV,INM)=0.
                     SPQ(JLEV,INM)=0.
+                    IF (LSPO3) THEN
+                      SPO3(JLEV,INM)=0.
+                    ENDIF
                   ELSEIF(NLANNORM.EQ.3) THEN
                     SPVOR(JLEV,INM)=-ZMFACT
      &                              *SIDELP(ILEV)/2.
                     SPDIV(JLEV,INM)=0.
                     SPT(JLEV,INM)=0.
                     SPQ(JLEV,INM)=0.
+                    IF (LSPO3) THEN
+                      SPO3(JLEV,INM)=0.
+                    ENDIF
                   ELSEIF(NLANNORM.EQ.4) THEN
                     SPVOR(JLEV,INM)=+ZMFACT
      &                              *(RLAPIN(JN)**2)*SIDELP(ILEV)/2.
                     SPDIV(JLEV,INM)=0.
                     SPT(JLEV,INM)=0.
                     SPQ(JLEV,INM)=0.
+                    IF (LSPO3) THEN
+                      SPO3(JLEV,INM)=0.
+                    ENDIF
                   ELSEIF(NLANNORM.EQ.5) THEN
                     SPVOR(JLEV,INM)=-ZMFACT
      &                              *RLAPIN(JN)*SIDELP(ILEV)/2.
                     SPDIV(JLEV,INM)=0.
                     SPT(JLEV,INM)=0.
                     SPQ(JLEV,INM)=0.
+                    IF (LSPO3) THEN
+                      SPO3(JLEV,INM)=0.
+                    ENDIF
                   ELSEIF(NLANNORM.EQ.6) THEN
                     SPVOR(JLEV,INM)=1.
                     SPDIV(JLEV,INM)=1.
                     SPT(JLEV,INM)=1.
                     SPQ(JLEV,INM)=1.
+                    IF (LSPO3) THEN
+                      SPO3(JLEV,INM)=0.
+                    ENDIF
                   ENDIF
                 ELSE
                   SPVOR(JLEV,INM)=-ZMFACT
@@ -157,6 +186,9 @@
                   ELSE
                     SPQ(JLEV,INM)=ZMFACT
      &                            *RLVTT*SIDELP(ILEV)/SIQR/2.
+                  ENDIF
+                  IF (LSPO3) THEN
+                    SPO3(JLEV,INM)=0.
                   ENDIF
                 ENDIF
               ENDDO
@@ -188,9 +220,7 @@
 !*       1.2   VORTICITY EQUATION MODEL
 !           (SCALAR PRODUCT ENSTROPHY OR ENERGY)
 
-      IF(   NCONF.EQ.122.OR.NCONF.EQ.202
-     &  .OR.NCONF.EQ.322.OR.NCONF.EQ.422.OR.NCONF.EQ.522
-     &  .OR.NCONF.EQ.622) THEN
+      IF(ANY(SPREAD(NCONF,1,6).EQ.(/122,202,322,422,522,622/))) THEN
         DO JMLOC=1,NUMP
           IM=MYMS(JMLOC)
           ZMFACT=1.+REAL(MIN(1,IM))
@@ -207,9 +237,7 @@
 
 !*       1.3   SHALLOW-WATER
 
-      IF(NCONF.EQ.121.OR.NCONF.EQ.201
-     &  .OR.NCONF.EQ.321.OR.NCONF.EQ.421.OR.NCONF.EQ.521
-     &  .OR.NCONF.EQ.621.OR.NCONF.EQ.821)THEN
+      IF(ANY(SPREAD(NCONF,1,7).EQ.(/121,201,321,421,521,621,821/))) THEN
         IF(NPSCAL.EQ.1)THEN
 !        --- SCALAR PRODUCT ENERGY ---
           ZRGEO=REFGEO
@@ -254,9 +282,7 @@
 !*       1.4   LINEAR GRAVITY WAVE
 !           (SCALAR PRODUCT ENERGY)
 
-      IF(NCONF.EQ.123.OR.NCONF.EQ.203
-     &  .OR.NCONF.EQ.323.OR.NCONF.EQ.423.OR.NCONF.EQ.523
-     &  .OR.NCONF.EQ.623)THEN
+      IF(ANY(SPREAD(NCONF,1,6).EQ.(/123,203,323,423,523,623/))) THEN
         ZRGEO=1.E+5
         DO JMLOC=1,NUMP
           IM=MYMS(JMLOC)
@@ -300,33 +326,31 @@
 !              --------------------------------
 
 
-      CALL CAININ(NVADIM,SCALP)
+      CALL CAININ (SCALP)
 
 !     2.1   For nconf=801, scalp multiplied by 2 to get the gradient equal to
 !           the final difference field at nstep=nstop
 !           J=SCALP*(Xnstop - Xref)**2 ===> GradJ = Xnstop - Xref
 
       IF (NCONF.EQ.801) THEN
-        DO J=1,NVADIM
-          SCALP(J) = 2.*SCALP(J)
-        ENDDO
+        SCALP(:)=2.0*SCALP(:)
       ENDIF
 
 !*    2.2   Check positivness.
 
       IF(NVADIM.GT.0.) THEN
-        IF(MINVAL(SCALP).LT.0.)THEN
-          WRITE(UNIT=NULOUT,FMT='('' SCALP NEGATIVE '')')
-          CALL ABOR1('SUSCAL')
+        IF(MINVAL(SCALP(:)).LT.0.)THEN
+          CALL ABOR1('SUSCAL:SCALP NEGATIVE')
         ENDIF
       ENDIF
 
 !*    2.3   Precalculate SQRT of SCALP 
 
 !OCL NOALIAS
-      DO J=1,NVADIM
-        SCALPSQRT(J) = SQRT(SCALP(J))
-      ENDDO
+        SCALPSQRT(:) = SQRT(SCALP(:))
+
+        SCALP_DV = SCALP
+        SCALPSQRT_DV = SCALPSQRT
 
 !     2.4   Write the weigth SCALP in unit IESCA 
 

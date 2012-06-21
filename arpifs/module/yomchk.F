@@ -1,6 +1,7 @@
       MODULE YOMCHK
 
       IMPLICIT NONE
+      SAVE
 
 
 !**************  COMDECK YOMCHK  ***************************

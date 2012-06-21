@@ -1,6 +1,7 @@
       MODULE YOMFP4L
 
       IMPLICIT NONE
+      SAVE
 
 !     ------------------------------------------------------------------
 
@@ -28,6 +29,8 @@
 !     NFLDDFPL : field pointers in SPDFP
 !     RLEVAFPL : level values in SPAFP
 !     RLEVDFPL : level values in SPDFP
+!     NCSPAFPL : number of bit when writing out SPAFP
+!     NCSPDFPL : number of bit when writing out SPDFP
 
 ! === GRID POINT ARRAY ===
 
@@ -57,6 +60,8 @@
       REAL,ALLOCATABLE:: RLEVDFPL(:) 
       REAL,ALLOCATABLE:: RLEVFPXL(:) 
       INTEGER,ALLOCATABLE:: NBITFPXL(:) 
+      INTEGER,ALLOCATABLE:: NCSPAFPL(:)
+      INTEGER,ALLOCATABLE:: NCSPDFPL(:)
 
       INTEGER NDYNFPL 
       INTEGER NAUXFPL 

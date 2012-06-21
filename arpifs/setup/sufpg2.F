@@ -102,7 +102,7 @@
 !     ZFPNX1, ZFPNY1   : geographical compass, from the input geometry. 
 
 !     ZMGELAM, ZMGELAT : dummy arrays for EGGX
-!     ZMGM,	       : dummy arrays for EGGX
+!     ZMGM,            : dummy arrays for EGGX
 !     ZMGENORX,ZMGENORY: dummy arrays for EGGX
 !     ZWORK            : dummy array for EGGRVS
 

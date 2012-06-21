@@ -1,6 +1,7 @@
       MODULE QACTEX
 
       IMPLICIT NONE
+      SAVE
 
 !--------------------------------------------------------------------
 !  CD QACTEX : Contient les variables logiques controlant les

@@ -46,18 +46,19 @@
 !        Roberto Buizza : 93-10-28 To apply the covariance matrix constraint
 !                                  when computing the optimal perturbations
 !                                  in conf=601 
-!       L. Isaksen : 95-06-06 - Reordering of spectral arrays
+!        L. Isaksen : 95-06-06 - Reordering of spectral arrays
+!        E. Holm    : 97-12-01 - Ozone included 
 !     ------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : NCNTVAR  ,LGUESS
       USE YOMDIM   , ONLY : NFTHER   ,NFPASS   ,NFD2D    ,NFC2D    ,
      &            NFLSUR   ,NSPEC2   ,NS3D     ,NS2D     ,LSPT     ,
-     &            LSPQ     ,LSPL     ,LSPI
+     &            LSPQ     ,LSPO3    ,LSPL     ,LSPI     
       USE YOMLUN   , ONLY : NULOUT
       USE YOMSP    , ONLY : SP7A3    ,SP7A2    ,SPQPRIME ,SP7VOR   ,
-     &            SP7DIV   ,SP7HV    ,SP7T     ,SP7Q     ,SP7W     ,
-     &            SP7S     ,SP7SV    ,SP7D2D   ,SP7SP    ,SP7C2D   ,
-     &            SP7OR
+     &            SP7DIV   ,SP7HV    ,SP7T     ,SP7Q     ,SP7O3    ,
+     &            SP7W     ,SP7S     ,SP7SV    ,SP7D2D   ,SP7SP    ,
+     &            SP7C2D   ,SP7OR
       USE YOMJG    , ONLY : LBEQLTL  ,LSTABAL
 
       IMPLICIT LOGICAL (L)
@@ -86,6 +87,10 @@
         SP7Q => SP7A3(1:NFLSUR,1:NSPEC2,IPT)
         IPT = IPT+1
       ENDIF    
+      IF(LSPO3) THEN
+        SP7O3 => SP7A3(1:NFLSUR,1:NSPEC2,IPT)
+        IPT = IPT+1
+      ENDIF    
       IF(LSPL) THEN
         SP7W => SP7A3(1:NFLSUR,1:NSPEC2,IPT)
         IPT = IPT+1
@@ -112,7 +117,7 @@
       ENDIF
 
 !     ------------------------------------------------------------------
- 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)     
+ 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',9I8)     
 
       RETURN
       END SUBROUTINE SUALLR

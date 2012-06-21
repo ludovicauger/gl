@@ -1,6 +1,7 @@
       MODULE PTRGP0
 
       IMPLICIT NONE
+      SAVE
 
 !*   Grid point array at time t in the physics
 !     REAL GP0    (NPROMA,NGPP)

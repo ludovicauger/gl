@@ -1,6 +1,7 @@
       MODULE YOMPRAD
 
       IMPLICIT NONE
+      SAVE
 
 !----------------------------------------------------------------
 !*    common block describing radiation interpolation

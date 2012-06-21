@@ -112,6 +112,7 @@
       REAL ZSP(NSPEC2G)
       REAL ZREAL(NGPTOTMX)
       REAL ZBUF(NGPTOTG)
+      REAL, ALLOCATABLE :: ZGPAUX(:,:)
       INTEGER LOC
 
       INTERFACE
@@ -144,7 +145,7 @@
 
 !     ------------------------------------------------------------------
 
-!*       2.    PREPEARE WORK FILES
+!*       2.    PREPARE WORK FILES
 !              -------------------
 
 
@@ -394,6 +395,11 @@
 !*       4.    READ UPPER-AIR AND SURFACE DATA
 !              -------------------------------
 
+      IF (LMESSP) THEN
+        IPCT=1
+        IMAXFLDS=MAX(NGP,NFGPUA,NFDCFU,NG3D9*NFLEVG+NG2D9)
+        ALLOCATE (ZGPAUX(NGPTOT,IMAXFLDS))
+      ENDIF
 
 !*       4.1   READ UPPER-AIR T-DT GRID-POINT DATA
 
@@ -421,8 +427,6 @@
 
             IF(LMESSP) THEN
 
-              IJUMP=MIN(NGPTOT,NPROMA)
-
               DO JF=1,IFLDT9
 
 ! Read in gridpoint field and send to processors
@@ -437,16 +441,7 @@
 
 ! Receive gridpoint field
 
-                CALL IRCVGPF(ZREAL,ZBUF,JF,0,1)
-                II=0
-                DO IST=1,NGPTOT,IJUMP
-                  IEND=MIN(IST+IJUMP-1,NGPTOT)
-                  ISKIP=IEND-IST+1
-                  DO J=IST,IEND
-                    GT9BUF(II*IJUMP+(JF-1)*ISKIP+J-IST+1)=ZREAL(J)
-                  ENDDO
-                  II=II+IFLDT9
-                ENDDO
+                CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
 
 ! Wait for input to complete before going on to next field
 
@@ -457,6 +452,15 @@
                   ENDIF
                 ENDIF
               ENDDO
+
+              IF (IFLDT9.GT.0) THEN
+                DO JSTGLO=1,NGPTOT,NPROMA
+                  ICEND=MIN(JSTGLO+NPROMA-1,NGPTOT)
+                  CALL SC2WRG(NGPTOT,IPCT,IFLDT9,NIOTMDT,NDGSA,
+     &             GT9BUF,NLENGT9B,NSTAGT9B(IPCT),JSTGLO,LIOTMDT,
+     &             JSTGLO,ICEND,NPCKFT9,NEXPBT9,ZGPAUX)
+                ENDDO
+              ENDIF
 
             ELSE
 !              LMESSP=false
@@ -474,7 +478,7 @@
                   ENDIF
 
                   CALL SC2WRG(NPROMA,IPCT,IFLDT9,NIOTMDT,NDGSA,
-     &             GT9BUF,NLENGT9B,NSTAGT9B(IPCT),LIOTMDT,
+     &             GT9BUF,NLENGT9B,NSTAGT9B(IPCT),1,LIOTMDT,
      &             IST,IEND,NPCKFT9,NEXPBT9,ZGT9)
 
                 ENDIF
@@ -515,10 +519,10 @@
                 IEND = NCIEND(IENDROW)
 
                 CALL SC2RDG(NPROMA,IPCT,IFLDT9,NIOTMRF,NDGSA,
-     &           GT9BUF,NLENGT9B,NSTAGT9B(IPCT),.TRUE.,
+     &           GT9BUF,NLENGT9B,NSTAGT9B(IPCT),1,.TRUE.,
      &           IST,IEND,NPCKFT9,NEXPBT9,ZGT9)
                 CALL SC2WRG(NPROMA,IPCT,IFLDT9,NIOTMDT,NDGSA,
-     &           GT9BUF,NLENGT9B,NSTAGT9B(IPCT),LIOTMDT,
+     &           GT9BUF,NLENGT9B,NSTAGT9B(IPCT),1,LIOTMDT,
      &           IST,IEND,NPCKFT9,NEXPBT9,ZGT9)
               ENDIF
 
@@ -546,8 +550,6 @@
 
           IF(LMESSP) THEN
 
-            IJUMP=MIN(NGPTOT,NPROMA)
-
             DO JF=1,NGP
 
 ! Read in gridpoint field and send to processors
@@ -562,16 +564,7 @@
 
 ! Receive gridpoint field
 
-              CALL IRCVGPF(ZREAL,ZBUF,JF,0,1)
-              II=0
-              DO IST=1,NGPTOT,IJUMP
-                IEND=MIN(IST+IJUMP-1,NGPTOT)
-                ISKIP=IEND-IST+1
-                DO J=IST,IEND
-                  GPPBUF(II*IJUMP+(JF-1)*ISKIP+J-IST+1)=ZREAL(J)
-                ENDDO
-                II=II+NGP
-              ENDDO
+              CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
 
 ! Wait for input to complete before going on to next field
 
@@ -582,6 +575,15 @@
                 ENDIF
               ENDIF
             ENDDO
+
+            IF (NGP.GT.0) THEN
+              DO JSTGLO=1,NGPTOT,NPROMA
+                ICEND=MIN(JSTGLO+NPROMA-1,NGPTOT)
+                CALL SC2WRG(NGPTOT,IPCT,NGP,NIOGPP,NDGSA,
+     &           GPPBUF,NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
+     &           JSTGLO,ICEND,NPCKFGP,NEXPBGP,ZGPAUX)
+              ENDDO
+            ENDIF
 
           ELSE
 !            LMESSP=false
@@ -600,7 +602,7 @@
                 ENDIF
 
                 CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &           GPPBUF,NLENGPPB,NSTAGPPB(IPCT),LIOGPP,
+     &           GPPBUF,NLENGPPB,NSTAGPPB(IPCT),1,LIOGPP,
      &           IST,IEND,NPCKFGP,NEXPBGP,ZGP)
               ENDIF
 
@@ -640,10 +642,10 @@
               IEND = NCIEND(IENDROW)
 
               CALL SC2RDG(NPROMA,IPCT,NGP,NIOSURF,NDGSA,
-     &         GPPBUF,NLENGPPB,NSTAGPPB(IPCT),.TRUE.,
+     &         GPPBUF,NLENGPPB,NSTAGPPB(IPCT),1,.TRUE.,
      &         IST,IEND,NPCKFGP,NEXPBGP,ZGP)
               CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &         GPPBUF,NLENGPPB,NSTAGPPB(IPCT),LIOGPP,
+     &         GPPBUF,NLENGPPB,NSTAGPPB(IPCT),1,LIOGPP,
      &         IST,IEND,NPCKFGP,NEXPBGP,ZGP)
             ENDIF
 
@@ -671,8 +673,6 @@
 
             IF(LMESSP) THEN
 
-              IJUMP=MIN(NGPTOT,NPROMA)
-
               DO JF=1,NFGPUA
 
 ! Read in gridpoint field and send to processors
@@ -687,16 +687,7 @@
 
 ! Receive gridpoint field
 
-                CALL IRCVGPF(ZREAL,ZBUF,JF,0,1)
-                II=0
-                DO IST=1,NGPTOT,IJUMP
-                  IEND=MIN(IST+IJUMP-1,NGPTOT)
-                  ISKIP=IEND-IST+1
-                  DO J=IST,IEND
-                    GPUABUF(II*IJUMP+(JF-1)*ISKIP+J-IST+1)=ZREAL(J)
-                  ENDDO
-                  II=II+NFGPUA
-                ENDDO
+                CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
 
 ! Wait for input to complete before going on to next field
 
@@ -707,6 +698,15 @@
                   ENDIF
                 ENDIF
               ENDDO
+
+              IF (NFGPUA.GT.0) THEN
+                DO JSTGLO=1,NGPTOT,NPROMA
+                  ICEND=MIN(JSTGLO+NPROMA-1,NGPTOT)
+                  CALL SC2WRG(NGPTOT,IPCT,NFGPUA,NIOGPUA,NDGSA,
+     &             GPUABUF,NLENGUB,NSTAGUB(IPCT),JSTGLO,LIOGPUA,
+     &             JSTGLO,ICEND,NPCKFGU,NEXPBGU,ZGPAUX)
+                ENDDO
+              ENDIF
 
             ELSE
 !             LMESSP=false
@@ -725,7 +725,7 @@
                   ENDIF
 
                   CALL SC2WRG(NPROMA,IPCT,NFGPUA,NIOGPUA,NDGSA,
-     &             GPUABUF,NLENGUB,NSTAGUB(IPCT),LIOGPUA,
+     &             GPUABUF,NLENGUB,NSTAGUB(IPCT),1,LIOGPUA,
      &             IST,IEND,NPCKFGU,NEXPBGU,ZGPUA)
                 ENDIF
 
@@ -766,10 +766,10 @@
                 IEND = NCIEND(IENDROW)
 
                 CALL SC2RDG(NPROMA,IPCT,NFGPUA,NIOGUARF,NDGSA,
-     &           GPUABUF,NLENGUB,NSTAGUB(IPCT),.TRUE.,
+     &           GPUABUF,NLENGUB,NSTAGUB(IPCT),1,.TRUE.,
      &           IST,IEND,NPCKFGU,NEXPBGU,ZGPUA)
                 CALL SC2WRG(NPROMA,IPCT,NFGPUA,NIOGPUA,NDGSA,
-     &           GPUABUF,NLENGUB,NSTAGUB(IPCT),LIOGPUA,
+     &           GPUABUF,NLENGUB,NSTAGUB(IPCT),1,LIOGPUA,
      &           IST,IEND,NPCKFGU,NEXPBGU,ZGPUA)
               ENDIF
 
@@ -798,8 +798,6 @@
 
             IF(LMESSP) THEN
 
-              IJUMP=MIN(NGPTOT,NPROMA)
-
               DO JF=1,NFDCFU
 
 ! Read in gridpoint field and send to processors
@@ -814,16 +812,7 @@
 
 ! Receive gridpoint field
 
-                CALL IRCVGPF(ZREAL,ZBUF,JF,0,1)
-                II=0
-                DO IST=1,NGPTOT,IJUMP
-                  IEND=MIN(IST+IJUMP-1,NGPTOT)
-                  ISKIP=IEND-IST+1
-                  DO J=IST,IEND
-                    GFUBUF(II*IJUMP+(JF-1)*ISKIP+J-IST+1)=ZREAL(J)
-                  ENDDO
-                  II=II+NFDCFU
-                ENDDO
+                CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
 
 ! Wait for input to complete before going on to next field
 
@@ -834,6 +823,15 @@
                   ENDIF
                 ENDIF
               ENDDO
+
+              IF (NFDCFU.GT.0) THEN
+                DO JSTGLO=1,NGPTOT,NPROMA
+                  ICEND=MIN(JSTGLO+NPROMA-1,NGPTOT)
+                  CALL SC2WRG(NGPTOT,IPCT,NFDCFU,NIOCFU,NDGSA,
+     &             GFUBUF,NLENGFUB,NSTAGFUB(IPCT),JSTGLO,LIOCFU,
+     &             JSTGLO,ICEND,NPCKFCF,NEXPBCF,ZGPAUX)
+                ENDDO
+              ENDIF
             
             ELSE
 !            LMESSP=false LCRAYPVP=false
@@ -853,7 +851,7 @@
                   ENDIF
 
                   CALL SC2WRG(NPROMA,IPCT,NFDCFU,NIOCFU,NDGSA,
-     &             GFUBUF,NLENGFUB,NSTAGFUB(IPCT),LIOCFU,
+     &             GFUBUF,NLENGFUB,NSTAGFUB(IPCT),1,LIOCFU,
      &             IST,IEND,NPCKFCF,NEXPBCF,ZCFU)
                 ENDIF
 
@@ -894,10 +892,10 @@
                 IEND = NCIEND(IENDROW)
 
                 CALL SC2RDG(NPROMA,IPCT,NFDCFU,NIOFURF,NDGSA,
-     &           GFUBUF,NLENGFUB,NSTAGFUB(IPCT),.TRUE.,
+     &           GFUBUF,NLENGFUB,NSTAGFUB(IPCT),1,.TRUE.,
      &           IST,IEND,NPCKFCF,NEXPBCF,ZCFU)
                 CALL SC2WRG(NPROMA,IPCT,NFDCFU,NIOCFU,NDGSA,
-     &           GFUBUF,NLENGFUB,NSTAGFUB(IPCT),LIOCFU,
+     &           GFUBUF,NLENGFUB,NSTAGFUB(IPCT),1,LIOCFU,
      &           IST,IEND,NPCKFCF,NEXPBCF,ZCFU)
               ENDIF
 
@@ -924,8 +922,6 @@
 
             IF(LMESSP) THEN
 
-              IJUMP=MIN(NGPTOT,NPROMA)
-
               DO JF=1,NFDXFU
 
 ! Read in gridpoint field and send to processors
@@ -940,16 +936,7 @@
 
 ! Receive gridpoint field
 
-                CALL IRCVGPF(ZREAL,ZBUF,JF,0,1)
-                II=0
-                DO IST=1,NGPTOT,IJUMP
-                  IEND=MIN(IST+IJUMP-1,NGPTOT)
-                  ISKIP=IEND-IST+1
-                  DO J=IST,IEND
-                    XFUBUF(II*IJUMP+(JF-1)*ISKIP+J-IST+1)=ZREAL(J)
-                  ENDDO
-                  II=II+NFDXFU
-                ENDDO
+                CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
 
 ! Wait for input to complete before going on to next field
 
@@ -960,6 +947,15 @@
                   ENDIF
                 ENDIF
               ENDDO
+
+              IF (NFDXFU.GT.0) THEN
+                DO JSTGLO=1,NGPTOT,NPROMA
+                  ICEND=MIN(JSTGLO+NPROMA-1,NGPTOT)
+                  CALL SC2WRG(NGPTOT,IPCT,NFDXFU,NIOXFU,NDGSA,
+     &             XFUBUF,NLENXFUB,NSTAXFUB(IPCT),JSTGLO,LIOXFU,
+     &             JSTGLO,ICEND,NPCKFXF,NEXPBXF,ZGPAUX)
+                ENDDO
+              ENDIF
 
             ELSE
 !             LMESSP=false LCRAYPVP=false
@@ -979,7 +975,7 @@
                   ENDIF
 
                   CALL SC2WRG(NPROMA,IPCT,NFDXFU,NIOXFU,NDGSA,
-     &             XFUBUF,NLENXFUB,NSTAXFUB(IPCT),LIOXFU,
+     &             XFUBUF,NLENXFUB,NSTAXFUB(IPCT),1,LIOXFU,
      &             IST,IEND,NPCKFXF,NEXPBXF,ZXFU)
                 ENDIF
 
@@ -1019,10 +1015,10 @@
                 IEND = NCIEND(IENDROW)
 
                 CALL SC2RDG(NPROMA,IPCT,NFDXFU,NIOXURF,NDGSA,
-     &           XFUBUF,NLENXFUB,NSTAXFUB(IPCT),.TRUE.,
+     &           XFUBUF,NLENXFUB,NSTAXFUB(IPCT),1,.TRUE.,
      &           IST,IEND,NPCKFXF,NEXPBXF,ZXFU)
                 CALL SC2WRG(NPROMA,IPCT,NFDXFU,NIOXFU,NDGSA,
-     &           XFUBUF,NLENXFUB,NSTAXFUB(IPCT),LIOXFU,
+     &           XFUBUF,NLENXFUB,NSTAXFUB(IPCT),1,LIOXFU,
      &           IST,IEND,NPCKFXF,NEXPBXF,ZXFU)
               ENDIF
 
@@ -1031,6 +1027,10 @@
             CALL MIOCLOSE(NIOXURF,'KEEP')
 
           ENDIF
+        ENDIF
+
+        IF (LMESSP) THEN
+          IF (ALLOCATED(ZGPAUX)) DEALLOCATE (ZGPAUX)
         ENDIF
 
 !*       4.5  READ  DDH DATA

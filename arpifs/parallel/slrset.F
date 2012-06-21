@@ -1,10 +1,36 @@
-      subroutine slrset
+      SUBROUTINE SLRSET(CDSL,KSLWIDE,KASLB1,KSLRPTSUR,KSLSPTSUR,
+     & KSLSTA,KSLONL,KSLOFF,
+     & KSLPROCS,KSLMPBUFSZ,KSLRPT,KSLSPT,
+     & KSLSENDPOS,KSLRECVPOS,KSENDPTR,KRECVPTR,KSLCOMM)
+
+
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NPROCL   ,NSTA     ,
+     &            NONL     ,NPTRFRSTLAT,NFRSTLAT,NLSTLAT ,
+     &            NFRSTLOFF,
+     &            MYFRSTACTLAT,MYLSTACTLAT,NCOMBFLEN
+      USE YOMTAG   , ONLY : MTAGSLAG
+      USE YOMMPI   , ONLY : MINTET
+      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,NPRINTLEV,
+     &            LOUTPUT  ,LMPDIAG  ,LALLOPR
+      USE YOMDIM   , ONLY : NDGLG    ,NDGSUR   ,NDGSAG   ,NDGENG   ,
+     &            NDGSAL   ,NDGENL   ,NDLON
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMGEM   , ONLY : NLOENG
+
+#ifdef DOC
 
 !**** *SLRSET * - Routine to initialize parallel environment
+!                 necessary for horizontal interpolations. 
+!                 Works with a lateral band of KSLWIDE latitudes in the halo. 
+
+!                 For distributed memory computations are DM-local.
+!                 This routine is called only if distributed memory.
+!                 Called only if NPROC>1.
 
 !     Purpose.
 !     --------
-! initialise communication tables and test
+!     initialise communication tables and test for horizontal 
+!     interpolations.
 
 !**   Interface.
 !     ----------
@@ -12,6 +38,39 @@
 
 !        Explicit arguments :
 !        --------------------
+!         INPUT:
+!          CDSL        - two letter code, ex:
+!                        'SL': initialisation of environment based on NSLWIDE.
+!                        'FP': initialisation of environment based on NFPWIDE.
+!          KSLWIDE     - number of rows the model lagged part runs behind.
+!          KASLB1      - local inner dimension of interpolation buffer.
+!          KSLRPTSUR   - integer > or = KSLRPT already computed in SUSC2.
+!          KSLSPTSUR   - integer > or = KSLSPT already computed in SUSC2.
+!          KSLSTA      - interpolation buffer start position of grid columns.
+!          KSLONL      - interpolation buffer number of grid column on latitudes
+!          KSLOFF      - interpolation buffer offset to start of each row in.
+!
+!         OUTPUT:
+!          KSLPROCS    - number of processors to communicate with.
+!          KSLMPBUFSZ  - communications buffer size.
+!          KSLRPT      - dimension for KSLRECVPOS.
+!                        The number of columns received from other PE's when
+!                        computing the halo for interpolations.
+!          KSLSPT      - dimension for KSLSENDPOS.
+!                        The number of columns sent to other PE's when
+!                        computing the halo for interpolations.
+!          KSLSENDPOS  - the addresses within the interpolation buffer
+!                        of point sent from this PE.
+!          KSLRECVPOS  - the addresses within the interpolation buffer
+!                        of point received on this PE.
+!          KSENDPTR    - pointer to the first point for each of the PE's
+!                        that has to receive interpolation halo-data from
+!                        this. Used for addressing KSLSENDPOS().
+!          KRECVPTR    - pointer to the first point for each of the PE's
+!                        that are sending interpolation halo-data to this PE.
+!                        Used for addressing KSLRECVPOS().
+!          KSLCOMM     - list of the processors this processor has to
+!                        communicate with.
 
 !        Implicit arguments :
 !        --------------------
@@ -20,12 +79,16 @@
 !     -------
 !        See documentation
 
-!     Externals.   NONE.
+!     Externals.
 !     ----------
+!      MPE_SEND, MPE_RECV.
+!      Is called by SLCSET.
 
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
+!        Documentation about FULL-POS.
+!        Documentation about distributed memory.
 
 !     Author.
 !     -------
@@ -34,408 +97,498 @@
 !     Modifications.
 !     --------------
 !        Original : 95-10-01
-!        Modified 97-06-05 G. Mozdzynski : New semi-lagrangian communication
-!     ------------------------------------------------------------------
+!        K. YESSAD (JAN 1998), after routine SLRSET of Lars ISAKSEN
+!        and routine SUFPRSET. 
 
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NPROCL   ,NSTA     ,
-     &            NONL     ,NPTRFRSTLAT,NFRSTLAT ,NLSTLAT  ,NSLSTA   ,
-     &            NSLONL   ,NSLOFF   ,NSLSTLAT ,NSLSTLON ,NRLSTLAT ,
-     &            NRLSTLON ,NSENDNUM ,NRECVNUM ,NSLCOMM  ,NASLB1   ,
-     &            NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,NCOMBFLEN,
-     &            NSLPROCS ,NSLPROCSMX,NSLMPBUFSZ
-      USE YOMTAG   , ONLY : MTAGSLAG
-      USE YOMMPI   , ONLY : MINTET
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,LOUTPUT  ,
-     &            LMPDIAG
-      USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDGENL   ,
-     &            NDLON
-      USE YOMSC2   , ONLY : NSLWIDE
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMGEM   , ONLY : NLOENG
+!     ------------------------------------------------------------------
+#endif
 
       IMPLICIT LOGICAL (L)
-      integer irtpro(naslb1), istpro(naslb1)
-      integer ixtpro(naslb1), ixtlat(naslb1), ixtlon(naslb1)
-      integer islbuf(naslb1), ipproc(ndlon)
-      integer ipcnt(nproca*nprocb)
-      integer icombuf(2*naslb1)
 
-! set receive list length to zero, and process list to -1
+!     DUMMY:
+      CHARACTER*2,INTENT(IN) :: CDSL
+      INTEGER, INTENT(IN) :: KSLWIDE
+      INTEGER, INTENT(IN) :: KASLB1
+      INTEGER, INTENT(IN) :: KSLRPTSUR,KSLSPTSUR
+      INTEGER, INTENT(IN) :: KSLSTA(NDGSAL-KSLWIDE:NDGENL+KSLWIDE)
+      INTEGER, INTENT(IN) :: KSLONL(NDGSAL-KSLWIDE:NDGENL+KSLWIDE)
+      INTEGER, INTENT(IN) :: KSLOFF(NDGSAL-KSLWIDE:NDGENL+KSLWIDE)
+      INTEGER, INTENT(OUT) :: KSLPROCS
+      INTEGER, INTENT(OUT) :: KSLMPBUFSZ
+      INTEGER, INTENT(OUT) :: KSLRPT,KSLSPT
+      INTEGER, INTENT(OUT) :: KSLSENDPOS(KSLSPTSUR)
+      INTEGER, INTENT(OUT) :: KSLRECVPOS(KSLRPTSUR)
+      INTEGER, INTENT(OUT) :: KSENDPTR(NPROC+1)
+      INTEGER, INTENT(OUT) :: KRECVPTR(NPROC+1)
+      INTEGER, INTENT(OUT) :: KSLCOMM(NPROC)
+!     LOCAL:
+      INTEGER IRTPRO(KASLB1), ISTPRO(KASLB1)
+      INTEGER IXTPRO(KASLB1), IXTLAT(KASLB1), IXTLON(KASLB1)
+      INTEGER ISLBUF(KASLB1), IPPROC(NDLON)
+      INTEGER IPCNT(NPROC)
+      INTEGER ICOMBUF(2*KASLB1)
+      INTEGER IRLSTLON(KASLB1),IRLSTLAT(KASLB1)
+      INTEGER ISLSTLON(2*KASLB1),ISLSTLAT(2*KASLB1)
+      INTEGER ISENDNUM(NPROC+1),IRECVNUM(NPROC+1)
 
-      irload=0
-      isload=0
+!     ------------------------------------------------------------------
 
-      do jn=1,naslb1
-        islbuf(jn)=-1
-      enddo
+!        1. PRELIMINARY INITIALISATIONS.
+!        -------------------------------
 
-! Determine a-set range of interest, beware of split polar mimics,
-! which might increase the search range
+!     Test NPROC > 1; if NPROC=1 most of the following computations are
+!      useless and may abort due to the use of unitialised variables, 
+!      the remaining (scalar) useful variables are computed in SLCSET.
 
-      ifl=max(max(ndgsag,myfrstactlat-nslwide)-nfrstloff,-nslwide)
-      ill=min(min(ndgeng,mylstactlat +nslwide)-nfrstloff,ndgenl+nslwide)
+      IF (NPROC.EQ.1) CALL ABOR1(' SLRSET: NPROC MUST BE > 1 ')
 
-      ifrstaset=nprocl(ifl+nfrstloff)
-      if (ifrstaset.gt.1) then
-        if (ifl+nfrstloff.le.nlstlat(ifrstaset-1)) ifrstaset=ifrstaset-1
-      endif
-      ilstaset=nprocl(ill+nfrstloff)
-      if (ilstaset.lt.nproca) then
-        if (ill+nfrstloff.ge.nfrstlat(ilstaset+1)) ilstaset=ilstaset+1
-      endif
+!     Set receive list length to zero, and process list to -1.
 
-! set blocks to loop over
+      IRLOAD=0
+      ISLOAD=0
 
-      do jaset=ifrstaset,ilstaset
+      DO JN=1,KASLB1
+        ISLBUF(JN)=-1
+      ENDDO
 
-! determine maximum and minimum extent of data to consider
-! choice between halo and block sizes
+!     Determine a-set range of interest, beware of split polar mimics,
+!     which might increase the search range.
 
-        ifrstl=max(ifl,nfrstlat(jaset)-nfrstloff)
-        ilstl=min(ill,nlstlat (jaset)-nfrstloff)
+      IFL=MAX(MAX(NDGSAG,MYFRSTACTLAT-KSLWIDE)-NFRSTLOFF,-KSLWIDE)
+      ILL=MIN(MIN(NDGENG,MYLSTACTLAT +KSLWIDE)-NFRSTLOFF,NDGENL+KSLWIDE)
+      IF (IFL+NFRSTLOFF.LT.NDGSAG .OR. IFL+NFRSTLOFF.GT.NDGENG) THEN
+        CALL ABOR1(' SLRSET: IFL IS OUT OF BOUNDS ')
+      ENDIF
+      IF (ILL+NFRSTLOFF.LT.NDGSAG .OR. ILL+NFRSTLOFF.GT.NDGENG) THEN
+        CALL ABOR1(' SLRSET: ILL IS OUT OF BOUNDS ')
+      ENDIF
 
-        do jn=ifl,ill
+      IFRSTASET=NPROCL(IFL+NFRSTLOFF)
+      IF (IFRSTASET.GT.1) THEN
+        IF (IFL+NFRSTLOFF.LE.NLSTLAT(IFRSTASET-1)) IFRSTASET=IFRSTASET-1
+      ENDIF
+      ILSTASET=NPROCL(ILL+NFRSTLOFF)
+      IF (ILSTASET.LT.NPROCA) THEN
+        IF (ILL+NFRSTLOFF.GE.NFRSTLAT(ILSTASET+1)) ILSTASET=ILSTASET+1
+      ENDIF
+      IF (IFRSTASET.LT.0 .OR. IFRSTASET.GT.NPROC) THEN
+        CALL ABOR1(' SLRSET: IFRSTASET OUT OF BOUNDS ')
+      ENDIF
+      IF (ILSTASET.LT.0 .OR. ILSTASET.GT.NPROC) THEN
+        CALL ABOR1(' SLRSET: ILSTASET OUT OF BOUNDS ')
+      ENDIF
 
-          ig=jn+nfrstloff
+!     Set blocks to loop over. Computes ISLBUF.
 
-! correct for poles
+      DO JASET=IFRSTASET,ILSTASET
 
-          if (ig.eq.-1) then
-            ilat=2-nfrstloff
-          elseif (ig.eq.0) then
-            ilat=1-nfrstloff
-          elseif (ig.eq.ndglg+1) then
-            ilat=ndglg-nfrstloff
-          elseif (ig.eq.ndglg+2) then
-            ilat=ndglg-1-nfrstloff
-          else
-            ilat=jn
-          endif
+!       Determine maximum and minimum extent of data to consider
+!       choice between halo and block sizes.
 
-! check within current range
+        IFRSTL=MAX(IFL,NFRSTLAT(JASET)-NFRSTLOFF)
+        ILSTL =MIN(ILL,NLSTLAT (JASET)-NFRSTLOFF)
 
-          if (ifrstl.le.ilat.and.ilat.le.ilstl) then
-            if (NSLONL(jn).ne.0) then
-              ilatg=nptrfrstlat(jaset)+ilat+nfrstloff-nfrstlat(jaset)
-              do jla=1,ndlon
-                ipproc(jla)=0
-              enddo
-              do jlp=1,nprocb
-                igs=nsta(ilatg,jlp)
-                igf=igs+nonl(ilatg,jlp)-1
-                do jla=igs,igf
-                  ipproc(jla)=(jlp-1)*nproca+jaset
-                enddo
-              enddo
+        DO JGLLOC=IFL,ILL
 
-! now set islbuf to contain processor numbers
+          IGLGLO=JGLLOC+NFRSTLOFF
 
-              ids=NSLSTA(jn)
-              idf=NSLONL(jn)+ids-1
-              ista=NSLOFF(jn)
-              do jla=ids,idf
-                ipasa=mod(jla-1+nloeng(ig),nloeng(ig))+1
-                if (ipproc(ipasa).lt.0.or.ipproc(ipasa).gt.nproc )then
-                  call abor1(' slrset : ipproc(ipasa) invalid')
-                endif
-                if (ipproc(ipasa).gt.0) then
-                  islbuf(jla-ids+ista+1)=ipproc(ipasa)
-                endif
-              enddo
-            endif
-          endif
+!         Correct for extra-polar latitudes.
 
-        enddo
+          LLNOR=(IGLGLO.GE.NDGSAG).AND.(IGLGLO.LE.0)
+          LLSUD=(IGLGLO.GE.NDGLG+1).AND.(IGLGLO.LE.NDGENG)
+          IF (LLNOR) THEN
+            ILAT=1-IGLGLO-NFRSTLOFF
+          ELSEIF (LLSUD) THEN
+            ILAT=2*NDGLG+1-IGLGLO-NFRSTLOFF
+          ELSE
+            ILAT=JGLLOC
+          ENDIF
+
+!         Check within current range.
+
+          IF (IFRSTL.LE.ILAT.AND.ILAT.LE.ILSTL) THEN
+            IF (KSLONL(JGLLOC).NE.0) THEN
+              ILATG=NPTRFRSTLAT(JASET)+ILAT+NFRSTLOFF-NFRSTLAT(JASET)
+              DO JLON=1,NDLON
+                IPPROC(JLON)=0
+              ENDDO
+              DO JROCB=1,NPROCB
+                IGS=NSTA(ILATG,JROCB)
+                IGF=IGS+NONL(ILATG,JROCB)-1
+                DO JLA=IGS,IGF
+                  IPPROC(JLA)=(JROCB-1)*NPROCA+JASET
+                ENDDO
+              ENDDO
+
+!             Now set ISLBUF to contain processor numbers
+
+              IDS=KSLSTA(JGLLOC)
+              IDF=KSLONL(JGLLOC)+IDS-1
+              ISTA=KSLOFF(JGLLOC)
+              DO JLA=IDS,IDF
+                IPASA=MOD(JLA-1+NLOENG(IGLGLO),NLOENG(IGLGLO))+1
+                IF (IPPROC(IPASA).GT.0) THEN
+                  ISLBUF(JLA-IDS+ISTA+1)=IPPROC(IPASA)
+                ENDIF
+              ENDDO
+            ENDIF
+          ENDIF
+
+        ENDDO
 
       ENDDO
 
-      do jn=ifl,ill
-        ig=jn+nfrstloff
-        ids=NSLSTA(jn)
-        idf=NSLONL(jn)+ids-1
-        if (NSLONL(jn).ne.0) then
-          ista=NSLOFF(jn)
-          do jd=ids,idf
-            isproc=islbuf(jd-ids+ista+1)
-            if (isproc.ne.myproc) then
-              idr=jd
-              idr=mod(idr-1+nloeng(ig),nloeng(ig))+1
-              irload=irload+1
-              if( irload.gt.naslb1 )then
-                call abor1(' slrset ixt arrays too small')
-              endif
-              ixtpro(irload)=isproc
-              if( ig.lt.ndgsag.or.ig.gt.ndgeng )then
-                call abor1(' slrset: ig.lt.ndgsag.or.ig.gt.ndgeng')
-              endif
-              ixtlat(irload)=ig
-              if( idr.lt.1.or.idr.gt.nloeng(ig) )then
-                call abor1(' slrset: idr.lt.1.or.idr.gt.nloeng(ig)')
-              endif
-              ixtlon(irload)=idr
-            endif
-          enddo
-        endif
-      enddo
+!     Computes arrays IXTPRO, IXTLAT, IXTLON.
+
+      DO JGLLOC=IFL,ILL
+        IGLGLO=JGLLOC+NFRSTLOFF
+        IDS=KSLSTA(JGLLOC)
+        IDF=KSLONL(JGLLOC)+IDS-1
+        IF (KSLONL(JGLLOC).NE.0) THEN
+          ISTA=KSLOFF(JGLLOC)
+          DO JD=IDS,IDF
+            ISPROC=ISLBUF(JD-IDS+ISTA+1)
+            IF (ISPROC.NE.MYPROC) THEN
+              IDR=MOD(JD-1+NLOENG(IGLGLO),NLOENG(IGLGLO))+1
+              IRLOAD=IRLOAD+1
+              IF( IRLOAD.GT.KASLB1 )THEN
+                CALL ABOR1(' SLRSET IXT ARRAYS TOO SMALL')
+              ENDIF
+              IXTPRO(IRLOAD)=ISPROC
+              IXTLAT(IRLOAD)=IGLGLO
+              IXTLON(IRLOAD)=IDR
+            ENDIF
+          ENDDO
+        ENDIF
+      ENDDO
+
+!     ------------------------------------------------------------------
+
+!        2. COMPUTES IPCNT, IRTPRO, IRLSTLAT AND IRLSTLON.
+!        -------------------------------------------------
+
+!     Send receive list (lat,lon) to sending processors, but first
+!     get receive list into ascending processor order.
+
+      DO JROC=1,NPROC
+        IPCNT(JROC)=0
+      ENDDO
+
+      DO JVAL=1,IRLOAD
+        IPCNT(IXTPRO(JVAL))=IPCNT(IXTPRO(JVAL))+1
+      ENDDO
+
+      DO JROC=1,NPROC
+        IF (IPCNT(JROC).GT.KASLB1) THEN
+          CALL ABOR1(' SLRSET: KASLB1 HAS AN INSUFFICIENT VALUE ')
+        ENDIF
+      ENDDO
+
+      IOFF=0
+      DO JROC=1,NPROC
+        IF (IPCNT(JROC).NE.0) THEN
+          DO JVAL=1,IRLOAD
+            IF (IXTPRO(JVAL).EQ.JROC) THEN
+              IOFF=IOFF+1
+              IF( IOFF.GT.KASLB1 )THEN
+                CALL ABOR1(' SLRSET IRT/IRLST ARRAYS TOO SMALL')
+              ENDIF
+              IRTPRO  (IOFF)=IXTPRO(JVAL)
+              IRLSTLAT(IOFF)=IXTLAT(JVAL)
+              IRLSTLON(IOFF)=IXTLON(JVAL)
+            ENDIF
+          ENDDO
+        ENDIF
+      ENDDO
+
+!     Optional prints
+
+      IF (LOUTPUT.AND.LMPDIAG) THEN
+        WRITE(NULOUT,*) ' BUFFER SIZE IRLOAD: ',IRLOAD
+        DO JVAL=1,IRLOAD
+          WRITE(NULOUT,FMT='(1X,A8,I4,1X,I4,1X,I4,1X,I4)')
+     &     ' RTABLE ',JVAL,IRTPRO(JVAL),
+     &     IRLSTLAT(JVAL),IRLSTLON(JVAL)
+        ENDDO
+        CALL FLUSH(NULOUT)
+      ENDIF
+
+!     ------------------------------------------------------------------
+
+!        3. COMPUTES ISLOAD, ISTPRO, ISLSTLAT AND ISLSTLON.
+!        --------------------------------------------------
 
 
-! send receive list (lat,lon) to sending processors, but first
-! get receive list into ascending processor order
+!     Now send recv list to processors my processor wants halo data from,
+!     for other processors send a one word message to indicate no halo
+!     data required.
 
+      IOFF=0
+      DO JROC=1,NPROC
+        IF (IPCNT(JROC).NE.0) THEN
+          IPOS=0
+          DO JR=1,IPCNT(JROC)
+            IOFF=IOFF+1
+            IPOS=IPOS+1
+            ICOMBUF(IPOS)=IRLSTLAT(IOFF)
+            IPOS=IPOS+1
+            ICOMBUF(IPOS)=IRLSTLON(IOFF)
+          ENDDO
+          ITAG=MTAGSLAG
+          CALL MPE_SEND(ICOMBUF,IPOS,MINTET,NPRCIDS(JROC),
+     &     ITAG,0,0,0,IERR)
+          IF (IERR.LT.0) THEN
+            CALL ABOR1(' SLRSET: ERROR IN MPE_SEND MY RECV INFO')
+          ENDIF
+        ELSE
+          ITAG=MTAGSLAG
+          ILEN=1
+          ICOMBUF(1)=-999999999
+          CALL MPE_SEND(ICOMBUF,ILEN,MINTET,NPRCIDS(JROC),
+     &     ITAG,0,0,0,IERR)
+          IF (IERR.LT.0) THEN
+            CALL ABOR1(' SLRSET: ERROR IN MPE_SEND NULL INFO')
+          ENDIF
+        ENDIF
+      ENDDO
 
-      do jroc=1,nproca*nprocb
-        ipcnt(jroc)=0
-      enddo
+!     Now receive send list.
 
-      do jr=1,irload
-        ipcnt(ixtpro(jr))=ipcnt(ixtpro(jr))+1
-      enddo
+      DO JROC=1,NPROC
+        ITAG=MTAGSLAG
+        ILEN=KASLB1*2
+        CALL MPE_RECV(ICOMBUF,ILEN,MINTET,NPRCIDS(JROC),
+     &   ITAG,0,0,0,ILRECV,IRCVID,IRCVTG,IERR)
+        IF (IERR.LT.0) THEN
+          CALL ABOR1(' SLRSET: ERROR IN MPE_RECV MY SEND INFO')
+        ENDIF
+        IF ( ILRECV.GT.1 ) THEN
+          IF ( MOD(ILRECV,2).NE.0 ) THEN
+            CALL ABOR1
+     &       (' SLRSET: MESSAGE LENGTH NOT A MULTIPLE OF 2')
+          ENDIF
+          IF ( ILRECV.GT.2*KASLB1 ) THEN
+            CALL ABOR1
+     &       (' SLRSET: MESSAGE LENGTH TOO BIG (KASLB1 INSUFFICIENT) ')
+          ENDIF
+          IPOS=0
+          DO JS=1,ILRECV/2
+            ISLOAD=ISLOAD+1
+            IF ( ISLOAD.GT.2*KASLB1 ) THEN
+              CALL ABOR1(' SLRSET: IST/ISLST ARRAYS TOO SMALL')
+            ENDIF
+            ISTPRO(ISLOAD)=JROC
+            IPOS=IPOS+1
+            ISLSTLAT(ISLOAD)=ICOMBUF(IPOS)
+            IPOS=IPOS+1
+            ISLSTLON(ISLOAD)=ICOMBUF(IPOS)
+          ENDDO
+        ENDIF
+      ENDDO
 
-      ioff=0
-      do jroc=1,nproca*nprocb
-        if (ipcnt(jroc).ne.0) then
-          do jr=1,irload
-            if (ixtpro(jr).eq.jroc) then
-              ioff=ioff+1
-              if( ioff.gt.naslb1 )then
-                call abor1(' slrset irt/nrlst arrays too small')
-              endif
-              irtpro  (ioff)=ixtpro(jr)
-              nrlstlat(ioff)=ixtlat(jr)
-              nrlstlon(ioff)=ixtlon(jr)
-            endif
-          enddo
-        endif
-      enddo
+!     Optional prints
 
-      if (nproc.gt.1) then
+      IF (LOUTPUT.AND.LMPDIAG) THEN
+        WRITE(NULOUT,*) ' BUFFER SIZE ISLOAD: ',ISLOAD
+        DO JVAL=1,ISLOAD
+          WRITE(NULOUT,FMT='(1X,A8,I4,1X,I4,1X,I4,1X,I4)')
+     &     ' STABLE ',JVAL,ISTPRO(JVAL),
+     &     ISLSTLAT(JVAL),ISLSTLON(JVAL)
+        ENDDO
+        CALL FLUSH(NULOUT)
+      ENDIF
 
-! now send recv list to processors my processor wants halo data from,
-! for other processors send a one word message to indicate no halo
-! data required.
+!     ------------------------------------------------------------------
 
-        ioff=0
-        do jroc=1,nproca*nprocb
-          if (ipcnt(jroc).ne.0) then
-            ipos=0
-            do jr=1,ipcnt(jroc)
-              ioff=ioff+1
-              ipos=ipos+1
-              icombuf(ipos)=nrlstlat(ioff)
-              ipos=ipos+1
-              icombuf(ipos)=nrlstlon(ioff)
-            enddo
-            if( ipos.gt.2*naslb1 )then
-              call abor1(' slrset icombuf array too small on send')
-            endif
-            itag=mtagslag
-            call mpe_send(icombuf,ipos,mintet,nprcids(jroc),
-     &       itag,0,0,0,ierr)
-            if (ierr.lt.0) then
-              call abor1(' slrset: Error in mpe_send my recv info')
-            endif
-          else
-            itag=mtagslag
-            ilen=1
-            icombuf(1)=-999999999
-            call mpe_send(icombuf,ilen,mintet,nprcids(jroc),
-     &       itag,0,0,0,ierr)
-            if (ierr.lt.0) then
-              call abor1(' slrset: Error in mpe_send null info')
-            endif
-          endif
-        enddo
+!        4. COMPUTES ISENDNUM AND IRECVNUM; FINAL PRINTS.
+!        ----------------------------------------------------
 
-! now receive send list
+!     Sort into table pointers.
 
-        do jroc=1,nproca*nprocb
-          itag=mtagslag
-          ilen=naslb1*2
-          call mpe_recv(icombuf,ilen,mintet,nprcids(jroc),
-     &     itag,0,0,0,ilrecv,ircvid,ircvtg,ierr)
-          if (ierr.lt.0) then
-            call abor1(' slrset: Error in mpe_recv my send info')
-          endif
-          if( ilrecv.gt.1 )then
-            if( mod(ilrecv,2).ne.0 )then
-              call abor1(' slrset: message length not a multiple of 2')
-            endif
-            ipos=0
-            do js=1,ilrecv/2
-              isload=isload+1
-              if( isload.gt.2*naslb1 )then
-                call abor1(' slrset ist/nslst arrays too small')
-              endif
-              istpro(isload)=jroc
-              ipos=ipos+1
-              nslstlat(isload)=icombuf(ipos)
-              ipos=ipos+1
-              nslstlon(isload)=icombuf(ipos)
-            enddo
-            if( ipos.gt.2*naslb1 )then
-              call abor1(' slrset icombuf array too small on receive')
-            endif
-          endif
-        enddo
+      DO JROC=1,NPROC+1
+        ISENDNUM(JROC)=0
+        IRECVNUM(JROC)=0
+      ENDDO
 
-      endif
+      DO JVAL=1,ISLOAD
+        ISENDNUM(ISTPRO(JVAL))=ISENDNUM(ISTPRO(JVAL))+1
+      ENDDO
 
-! optional diagnostic output of message tables
+      DO JVAL=1,IRLOAD
+        IRECVNUM(IRTPRO(JVAL))=IRECVNUM(IRTPRO(JVAL))+1
+      ENDDO
 
-      if (loutput.and.lmpdiag) write(nulout,*) ' buffer sizes ',isload,
-     &   irload
+      IRPT=1
+      ISPT=1
+      ISEMAX=-1
+      ISEMIN=ISLOAD
+      IREMAX=-1
+      IREMIN=IRLOAD
+      IRNC=0
+      ISNC=0
 
-! sort into table pointers
+      DO JROC=1,NPROC
+        IF (LOUTPUT.AND.LMPDIAG) WRITE(NULOUT,*) ' PROCESSOR ',MYPROC,
+     &      JROC,' SENDS ',ISENDNUM(JROC),' RECVS ',IRECVNUM(JROC)
 
-      do jn=1,nproca*nprocb+1
-        nsendnum(jn)=0
-        nrecvnum(jn)=0
-      enddo
+        IF (IRECVNUM(JROC).GT.0) THEN
+          IRNC=IRNC+1
+          IF (IRECVNUM(JROC).GT.IREMAX) IREMAX=IRECVNUM(JROC)
+          IF (IRECVNUM(JROC).LT.IREMIN) IREMIN=IRECVNUM(JROC)
+        ENDIF
+        IF (ISENDNUM(JROC).GT.0) THEN
+          ISNC=ISNC+1
+          IF (ISENDNUM(JROC).GT.ISEMAX) ISEMAX=ISENDNUM(JROC)
+          IF (ISENDNUM(JROC).LT.ISEMIN) ISEMIN=ISENDNUM(JROC)
+        ENDIF
+        IRSET=IRPT
+        IRPT=IRPT+IRECVNUM(JROC)
+        IRECVNUM(JROC)=IRSET
+        ISSET=ISPT
+        ISPT=ISPT+ISENDNUM(JROC)
+        ISENDNUM(JROC)=ISSET
+      ENDDO
+      IRECVNUM(NPROC+1)=IRPT
+      ISENDNUM(NPROC+1)=ISPT
+      KSLRPT=IRPT-1
+      KSLSPT=ISPT-1
 
-      if (isload.gt.0) then
-        do jval=1,isload
-          if (loutput.and.lmpdiag) write(nulout,520)
-     &     jval,istpro(jval),nslstlat(jval),nslstlon(jval)
- 520      format(1x,' STABLE ',i4,1x,i4,1x,i4,1x,i4)
-          nsendnum(istpro(jval))=nsendnum(istpro(jval))+1
-        enddo
-      endif
+      IF (LOUTPUT.AND.LMPDIAG) THEN
+        WRITE(NULOUT,*) ' MINFO TOTAL SEND SIZE ',ISPT
+        WRITE(NULOUT,*) ' MINFO TOTAL RECV SIZE ',IRPT
+        WRITE(NULOUT,*) ' MINFO SEND ',ISNC,' MAX/MIN ',ISEMAX,ISEMIN
+        WRITE(NULOUT,*) ' MINFO RECV ',IRNC,' MAX/MIN ',IREMAX,IREMIN
 
-      if (irload.gt.0) then
-        do jval=1,irload
-          if (loutput.and.lmpdiag) write(nulout,540)jval,irtpro(jval),
-     &     nrlstlat(jval),nrlstlon(jval)
- 540      format(1x,' RTABLE ',i4,1x,i4,1x,i4,1x,i4)
-          nrecvnum(irtpro(jval))=nrecvnum(irtpro(jval))+1
-        enddo
-      endif
+        DO JROC=1,NPROC+1
+          WRITE(NULOUT,*) ' PROCESSOR POINTER ',MYPROC,JROC,' SENDS ',
+     &     ISENDNUM(JROC),' RECVS ',IRECVNUM(JROC)
+        ENDDO
+        CALL FLUSH(NULOUT)
+      ENDIF
 
-      irpt=1
-      ispt=1
-      ismax=-1
-      ismin=isload
-      irmax=-1
-      irmin=irload
-      irnc=0
-      isnc=0
+!     ------------------------------------------------------------------
 
-      do jn=1,nproca*nprocb
-        if (loutput.and.lmpdiag) write(nulout,*) ' processor ',myproc,
-     &      jn,' sends ',nsendnum(jn),' recvs ',nrecvnum(jn)
+!        5. COMPUTES KSLPROCS AND QUANTITIES DEPENDING ON KSLPROCS.
+!        ----------------------------------------------------------
 
-        if (nrecvnum(jn).gt.0) then
-          irnc=irnc+1
-          if (nrecvnum(jn).gt.irmax) irmax=nrecvnum(jn)
-          if (nrecvnum(jn).lt.irmin) irmin=nrecvnum(jn)
-        endif
-        if (nsendnum(jn).gt.0) then
-          isnc=isnc+1
-          if (nsendnum(jn).gt.ismax) ismax=nsendnum(jn)
-          if (nsendnum(jn).lt.ismin) ismin=nsendnum(jn)
-        endif
-        irset=irpt
-        irpt=irpt+nrecvnum(jn)
-        nrecvnum(jn)=irset
-        isset=ispt
-        ispt=ispt+nsendnum(jn)
-        nsendnum(jn)=isset
-      enddo
-      nrecvnum(nproca*nprocb+1)=irpt
-      nsendnum(nproca*nprocb+1)=ispt
+!     Determine how many processors we need to communicate with.
+!     Initialise KSLCOMM data structure to contain the list of processors
+!     we need to communicate with (either send or receive).
 
-      if (loutput.and.lmpdiag) then
-        write(nulout,*) ' minfo total send size ',ispt
-        write(nulout,*) ' minfo total recv size ',irpt
-        write(nulout,*) ' minfo send ',isnc,' max/min ',ismax,ismin
-        write(nulout,*) ' minfo recv ',irnc,' max/min ',irmax,irmin
+      ISLPROCS=0
+      DO JROC=1,NPROC
+        IF( IRECVNUM(JROC+1)-IRECVNUM(JROC).GT.0 .OR.
+     &      ISENDNUM(JROC+1)-ISENDNUM(JROC).GT.0 )THEN
+          ISLPROCS=ISLPROCS+1
+          KSLCOMM(ISLPROCS)=JROC
+          KRECVPTR(ISLPROCS+1)=IRECVNUM(JROC+1)
+          KRECVPTR(ISLPROCS)=IRECVNUM(JROC)
+          KSENDPTR(ISLPROCS+1)=ISENDNUM(JROC+1)
+          KSENDPTR(ISLPROCS)=ISENDNUM(JROC)
+        ENDIF
+      ENDDO
+      KSLPROCS=ISLPROCS
 
-        do jn=1,nproca*nprocb+1
-          write(nulout,*) ' processor pointer ',myproc,jn,' sends ',
-     &     nsendnum(jn),' recvs ',nrecvnum(jn)
-        enddo
-      endif
+!     If the requested point is on a polar mimic latitude, the data is
+!     extracted from a latitude within the real range 1 to NDGLG (ISLAT).
+ 
+      DO JNUM=1,KSENDPTR(KSLPROCS+1)-1
+        IGLGLO=ISLSTLAT(JNUM)
+        LLNOR=(IGLGLO.GE.NDGSAG).AND.(IGLGLO.LE.0)
+        LLSUD=(IGLGLO.GE.NDGLG+1).AND.(IGLGLO.LE.NDGENG)
+        IF (LLNOR) THEN
+          ISLAT=1-IGLGLO-NFRSTLOFF
+        ELSEIF (LLSUD) THEN
+          ISLAT=2*NDGLG+1-IGLGLO-NFRSTLOFF
+        ELSE
+          ISLAT=IGLGLO-NFRSTLOFF
+        ENDIF
+        KSLSENDPOS(JNUM)=KSLOFF(ISLAT)+ISLSTLON(JNUM)-KSLSTA(ISLAT)+1
+      ENDDO
 
-! determine how many processors we need to communicate with
+      DO JNUM=1,KRECVPTR(KSLPROCS+1)-1
+        IRLATG=IRLSTLAT(JNUM)
+        IRLAT=IRLATG-NFRSTLOFF
+        KSLRECVPOS(JNUM)= MOD(IRLSTLON(JNUM)-KSLSTA(IRLAT)+
+     &                  NLOENG(IRLATG),NLOENG(IRLATG))+KSLOFF(IRLAT)+1
+      ENDDO
 
-      islprocs=0
-      do jn=1,nproca*nprocb
-        if( nrecvnum(jn+1)-nrecvnum(jn).gt.0 .or.
-     &      nsendnum(jn+1)-nsendnum(jn).gt.0 )then
-          islprocs=islprocs+1
-        endif
-      enddo
-      nslprocs=islprocs
+!     Find out the maximum of KSLPROCS over all processors on master
+!     processor and update on all processors.
 
-! initialise nslcomm data structure to contain the list of processors
-! we need to communicate with (either send or receive)
+      IF( MYPROC.EQ.1 )THEN
+        ISLPROCSMX=KSLPROCS
+        ITAG=MTAGSLAG+1
+        ILEN=1
+        DO JROC=2,NPROC
+          CALL MPE_RECV(ICOMBUF,ILEN,MINTET,NPRCIDS(JROC),
+     &                  ITAG,0,0,0,ILRECV,IRCVID,IRCVTG,IERR)
+          IF (IERR.LT.0) THEN
+            CALL ABOR1(' SLRSET: ERROR IN MPE_RECV KSLPROCS MASTER')
+          ENDIF
+          ISLPROCSMX=MAX(ISLPROCSMX,ICOMBUF(1))
+        ENDDO
+        ITAG=MTAGSLAG+2
+        ICOMBUF(1)=ISLPROCSMX
+        DO JROC=2,NPROC
+          CALL MPE_SEND(ICOMBUF,ILEN,MINTET,NPRCIDS(JROC),
+     &                  ITAG,0,0,0,IERR)
+          IF (IERR.LT.0) THEN
+            CALL ABOR1(' SLRSET: ERROR IN MPE_SEND KSLPROCS MASTER')
+          ENDIF
+        ENDDO
+      ELSE
+        ITAG=MTAGSLAG+1
+        ILEN=1
+        ICOMBUF(1)=KSLPROCS
+        CALL MPE_SEND(ICOMBUF,ILEN,MINTET,NPRCIDS(1),
+     &                ITAG,0,0,0,IERR)
+        IF (IERR.LT.0) THEN
+          CALL ABOR1(' SLRSET: ERROR IN MPE_SEND KSLPROCS SLAVE')
+        ENDIF
+        ITAG=MTAGSLAG+2
+        CALL MPE_RECV(ICOMBUF,ILEN,MINTET,NPRCIDS(1),
+     &                ITAG,0,0,0,ILRECV,IRCVID,IRCVTG,IERR)
+        IF (IERR.LT.0) THEN
+          CALL ABOR1(' SLRSET: ERROR IN MPE_RECV KSLPROCS SLAVE')
+        ENDIF
+        ISLPROCSMX=ICOMBUF(1)
+      ENDIF
 
-      allocate(nslcomm(nslprocs))
-      islprocs=0
-      do jn=1,nproca*nprocb
-        if( nrecvnum(jn+1)-nrecvnum(jn).gt.0 .or.
-     &      nsendnum(jn+1)-nsendnum(jn).gt.0 )then
-          islprocs=islprocs+1
-          nslcomm(islprocs)=jn
-        endif
-      enddo
+      IF( ISLPROCSMX.LE.0 )THEN
+        CALL ABOR1(' SLRSET: ERROR, ISLPROCSMX.LE.0')
+      ENDIF
 
-! find out the maximum of nslprocs over all processors on master
-! processor and update on all processors.
+      KSLMPBUFSZ=NCOMBFLEN/(3*ISLPROCSMX-1)
 
-      if( myproc.eq.1 )then
-        nslprocsmx=nslprocs
-        itag=mtagslag+1
-        ilen=1
-        do jroc=2,nproc
-          call mpe_recv(icombuf,ilen,mintet,nprcids(jroc),
-     &                  itag,0,0,0,ilrecv,ircvid,ircvtg,ierr)
-          if (ierr.lt.0) then
-            call abor1(' slrset: Error in mpe_recv nslprocs master')
-          endif
-          nslprocsmx=max(nslprocsmx,icombuf(1))
-        enddo
-        itag=mtagslag+2
-        icombuf(1)=nslprocsmx
-        do jroc=2,nproc
-          call mpe_send(icombuf,ilen,mintet,nprcids(jroc),
-     &                  itag,0,0,0,ierr)
-          if (ierr.lt.0) then
-            call abor1(' slrset: Error in mpe_send nslprocs master')
-          endif
-        enddo
-      else
-        itag=mtagslag+1
-        ilen=1
-        icombuf(1)=nslprocs
-        call mpe_send(icombuf,ilen,mintet,nprcids(1),
-     &                itag,0,0,0,ierr)
-        if (ierr.lt.0) then
-          call abor1(' slrset: Error in mpe_send nslprocs slave')
-        endif
-        itag=mtagslag+2
-        call mpe_recv(icombuf,ilen,mintet,nprcids(1),
-     &                itag,0,0,0,ilrecv,ircvid,ircvtg,ierr)
-        if (ierr.lt.0) then
-          call abor1(' slrset: Error in mpe_recv nslprocs slave')
-        endif
-        nslprocsmx=icombuf(1)
-      endif
+      IF (LOUTPUT) THEN
+        WRITE(NULOUT,'(" SLRSET: N",A2,"PROCS=",I6)') CDSL,KSLPROCS
+        WRITE(NULOUT,'(" SLRSET: N",A2,"MPBUFSZ=",I9)') CDSL,KSLMPBUFSZ
+        WRITE(NULOUT,'(" SLRSET: N",A2,"RPT=",I9)') CDSL,KSLRPT
+        WRITE(NULOUT,'(" SLRSET: N",A2,"SPT=",I9)') CDSL,KSLSPT
+        WRITE(NULOUT,'(" SLRSET: N",A2,"COMM=")') CDSL
+        WRITE(NULOUT,'(10(1X,I6))') KSLCOMM(1:KSLPROCS)
+        IF (LMPDIAG) THEN
+          WRITE(NULOUT,'(" SLRSET: N",A2,"SENDPOS=")') CDSL
+          WRITE(NULOUT,'(10(1X,I6))') KSLSENDPOS(1:KSLSPT)
+          WRITE(NULOUT,'(" SLRSET: N",A2,"RECVPOS=")') CDSL
+          WRITE(NULOUT,'(10(1X,I6))') KSLRECVPOS(1:KSLRPT)
+        ENDIF
+        IF (CDSL.EQ.'SL') THEN
+          WRITE(NULOUT,'(" SLRSET: NSENDPTR=")')
+          WRITE(NULOUT,'(10(1X,I6))') KSENDPTR(1:KSLPROCS+1)
+          WRITE(NULOUT,'(" SLRSET: NRECVPTR=")')
+          WRITE(NULOUT,'(10(1X,I6))') KRECVPTR(1:KSLPROCS+1)
+        ELSE IF (CDSL.EQ.'FP') THEN
+          WRITE(NULOUT,'(" SLRSET: NFPSENDPTR=")')
+          WRITE(NULOUT,'(10(1X,I6))') KSENDPTR(1:KSLPROCS+1)
+          WRITE(NULOUT,'(" SLRSET: NFPRECVPTR=")')
+          WRITE(NULOUT,'(10(1X,I6))') KRECVPTR(1:KSLPROCS+1)
+        ENDIF
+        IF (LMPDIAG) CALL FLUSH(NULOUT)
+      ENDIF
 
-      if( nproc.gt.1.and.nslprocsmx.le.0 )then
-        call abor1(' slrset: Error, nslprocsmx.le.0')
-      endif
+!     ------------------------------------------------------------------
 
-      if( nproc.gt.1 ) then
-        nslmpbufsz=NCOMBFLEN/(3*nslprocsmx-1)
-      else
-        nslmpbufsz=0
-      endif
-
-      if (loutput) then
-        write(nulout,'(" slrset: nslprocs=",i6)')nslprocs
-        write(nulout,'(" slrset: nslprocsmx=",i6)')nslprocsmx
-        write(nulout,'(" slrset: nslmpbufsz=",i9)')nslmpbufsz
-      endif
-
-      return
-      end
+      RETURN
+      END SUBROUTINE SLRSET

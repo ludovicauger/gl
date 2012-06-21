@@ -66,13 +66,13 @@
           istc=1
           iendc=min(NPROMA,NGPTOT-jkglo+1)
           call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
-     &                 NLENANEB,NSTAANEB(ipct)+(jkglo-1)*NOANEF,llioane,
+     &                 NLENANEB,NSTAANEB(ipct),jkglo,llioane,
      &                 istc,iendc,NPCKFANE,NEXPBANE,zane)
           do jk=istc,iendc
             zane(jk,:)=pscale*zane(jk,:)
           enddo 
           call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
-     &                 NLENANEB,NSTAANEB(ipct)+(jkglo-1)*NOANEF,llioane,
+     &                 NLENANEB,NSTAANEB(ipct),jkglo,llioane,
      &                 istc,iendc,NPCKFANE,NEXPBANE,zane)
         enddo 
 
@@ -86,7 +86,7 @@
             istc    = NCIST(istrow)
             iendc   = NCIEND(iendrow)
             call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
-     &                   NLENANEB,NSTAANEB(ipct),llioane,
+     &                   NLENANEB,NSTAANEB(ipct),1,llioane,
      &                   istc,iendc,NPCKFANE,NEXPBANE,zane)
             do jlat=istrow,iendrow
               ilon=NLOEN(jlat)
@@ -100,7 +100,7 @@
               zane(NSTABUF(jlat)+ilon+2,:) = zane(NSTABUF(jlat)+   2,:)
             enddo
             call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,
-     &                   NLENANEB,NSTAANEB(ipct),llioane,
+     &                   NLENANEB,NSTAANEB(ipct),1,llioane,
      &                   istc,iendc,NPCKFANE,NEXPBANE,zane)
           endif
         enddo

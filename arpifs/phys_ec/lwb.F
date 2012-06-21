@@ -1,7 +1,9 @@
-      SUBROUTINE LWB ( KIDIA,KFDIA,KLON,KLEV,KMODE,KFLUX,KRAD
-     &  , PDT0,PTAVE,PTL
-     &  , PB,PBINT,PBSUIN,PBSUR,PBTOP,PDBSL
-     &  , PGA,PGB,PGASUR,PGBSUR,PGATOP,PGBTOP     )
+      SUBROUTINE LWB 
+     & ( KIDIA, KFDIA, KLON  , KLEV  , KMODE 
+     & , PDT0 , PTAVE, PTL
+     & , PB   , PBINT, PBSUR , PBTOP , PDBSL
+     & , PGA  , PGB  , PGASUR, PGBSUR, PGATOP, PGBTOP    
+     & )
 
 !**** *LWB*   - COMPUTES BLACK-BODY FUNCTIONS FOR LONGWAVE CALCULATIONS
 
@@ -15,20 +17,19 @@
 !        EXPLICIT ARGUMENTS :
 !        --------------------
 !     ==== INPUTS ===
-! PDT0   : (KLON)             ; SURFACE TEMPERATURE DISCONTINUITY
+! PDT0   : (KLON)            ; SURFACE TEMPERATURE DISCONTINUITY
 ! PTAVE  : (KLON,KLEV)       ; TEMPERATURE
-! PTL    : (KLON,0:KLEV)     ; HALF LEVEL TEMPERATURE
+! PTL    : (KLON,KLEV+1)     ; HALF LEVEL TEMPERATURE
 !     ==== OUTPUTS ===
 ! PB     : (KLON,NINT,KLEV+1); SPECTRAL HALF LEVEL PLANCK FUNCTION
 ! PBINT  : (KLON,KLEV+1)     ; HALF LEVEL PLANCK FUNCTION
-! PBSUIN : (KLON)             ; SURFACE PLANCK FUNCTION
-! PBSUR  : (KLON,NINT)        ; SURFACE SPECTRAL PLANCK FUNCTION
-! PBTOP  : (KLON,NINT)        ; TOP SPECTRAL PLANCK FUNCTION
+! PBSUR  : (KLON,NINT)       ; SURFACE SPECTRAL PLANCK FUNCTION
+! PBTOP  : (KLON,NINT)       ; TOP SPECTRAL PLANCK FUNCTION
 ! PDBSL  : (KLON,NINT,KLEV*2); SUB-LAYER PLANCK FUNCTION GRADIENT
-! PGA    : (KLON,8,2,KLEV); dB/dT-weighted LAYER PADE APPROXIMANTS
-! PGB    : (KLON,8,2,KLEV); dB/dT-weighted LAYER PADE APPROXIMANTS
-! PGASUR, PGBSUR (KLON,8,2)   ; SURFACE PADE APPROXIMANTS
-! PGATOP, PGBTOP (KLON,8,2)   ; T.O.A. PADE APPROXIMANTS
+! PGA    : (KLON,8,2,KLEV)   ; dB/dT-weighted LAYER PADE APPROXIMANTS
+! PGB    : (KLON,8,2,KLEV)   ; dB/dT-weighted LAYER PADE APPROXIMANTS
+! PGASUR, PGBSUR (KLON,8,2)  ; SURFACE PADE APPROXIMANTS
+! PGATOP, PGBTOP (KLON,8,2)  ; T.O.A. PADE APPROXIMANTS
 
 !        IMPLICIT ARGUMENTS :   NONE
 !        --------------------
@@ -60,8 +61,8 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOELW    , ONLY : MXIXT    ,NINT     ,GA       ,GB       ,
-     &            TINTP    ,TSTAND   ,TSTP     ,XP
+      USE YOELW    , ONLY : MXIXT    ,NINT     ,NIPD     ,PDGA     ,
+     &            PDGB     ,TINTP    ,TSTAND   ,TSTP     ,XP
 
       IMPLICIT LOGICAL (L)
 
@@ -72,20 +73,21 @@
 
       REAL PDT0(KLON),PTAVE(KLON,KLEV),PTL(KLON,KLEV+1)
 
-      REAL PB(KLON,NINT,KLEV+1), PBINT(KLON,KLEV+1)
-     &  ,  PBSUIN(KLON)         , PBSUR(KLON,NINT)
-     &  ,  PBTOP(KLON,NINT)     , PDBSL(KLON,NINT,KLEV*2)
-     &  ,  PGA(KLON,8,2,KLEV), PGB(KLON,8,2,KLEV)
-     &  ,  PGASUR(KLON,8,2), PGBSUR(KLON,8,2)
-     &  ,  PGATOP(KLON,8,2), PGBTOP(KLON,8,2)
+      REAL PB(KLON,NINT,KLEV+1)   , PBINT(KLON,KLEV+1)
+     &  ,  PBSUR(KLON,NINT)       ,  PBTOP(KLON,NINT)   
+     &  ,  PDBSL(KLON,NINT,KLEV*2)
+     &  ,  PGA(KLON,NIPD,2,KLEV)  , PGB(KLON,NIPD,2,KLEV)
+     &  ,  PGASUR(KLON,NIPD,2)    , PGBSUR(KLON,NIPD,2)
+     &  ,  PGATOP(KLON,NIPD,2)    , PGBTOP(KLON,NIPD,2)
 
 !-------------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
-      INTEGER INDB(KLON),INDS(KLON)
-      REAL ZBLAY(KLON,KLEV),ZBLEV(KLON,KLEV+1)
-      REAL ZRES(KLON),ZRES2(KLON),ZTI(KLON),ZTI2(KLON)
+      INTEGER INDB(KLON)   , INDS(KLON)
+      REAL ZBLAY(KLON,KLEV), ZBLEV(KLON,KLEV+1)
+     &  ,  ZRES(KLON)      , ZRES2(KLON)
+     &  ,  ZTI(KLON)       , ZTI2(KLON)
 
 !     ------------------------------------------------------------------
 
@@ -93,22 +95,42 @@
 !*         1.0     PLANCK FUNCTIONS AND GRADIENTS
 !                  ------------------------------
 
+      ILEV2=2*KLEV
+      INUS=1
+      INUE=NINT
+      IF (KMODE.EQ.2) THEN
+        INUS=3
+        INUE=4
+      ENDIF   
 
       DO JK = 1 , KLEV+1
         DO JL = KIDIA,KFDIA
           PBINT(JL,JK) = 0.
         ENDDO
       ENDDO
-      DO JL = KIDIA,KFDIA
-        PBSUIN(JL) = 0.
+ 
+      DO JNU=1,NINT
+        DO JL=KIDIA,KFDIA
+          PBSUR(JL,JNU)=0.
+          PBTOP(JL,JNU)=0.
+        ENDDO
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            PB(JL,JNU,JK)=0.
+          ENDDO
+        ENDDO
+        DO JK=1,ILEV2
+          DO JL=KIDIA,KFDIA
+            PDBSL(JL,JNU,JK)=0.
+          ENDDO
+        ENDDO
       ENDDO
 
-      DO JNU=1,NINT
+      DO JNU=INUS,INUE
 
 
 !*         1.1   LEVELS FROM SURFACE TO KLEV
 !                ----------------------------
-
 
         DO JK = 1 , KLEV
           DO JL = KIDIA,KFDIA
@@ -119,6 +141,7 @@
             PBINT(JL,JK)=PBINT(JL,JK)+ZRES(JL)
             PB(JL,JNU,JK)= ZRES(JL)
             ZBLEV(JL,JK) = ZRES(JL)
+
             ZTI2(JL)=(PTAVE(JL,JK)-TSTAND)/TSTAND
             ZRES2(JL)=XP(1,JNU)+ZTI2(JL)*(XP(2,JNU)+ZTI2(JL)*(XP(3,JNU)
      &       +ZTI2(JL)*(XP(4,JNU)+ZTI2(JL)*(XP(5,JNU)+ZTI2(JL)*(XP(6,
@@ -131,7 +154,6 @@
 
 !*         1.2   TOP OF THE ATMOSPHERE AND SURFACE
 !                ---------------------------------
-
 
         DO JL = KIDIA,KFDIA
           ZTI(JL)=(PTL(JL,KLEV+1)-TSTAND)/TSTAND
@@ -147,13 +169,11 @@
           ZBLEV(JL,KLEV+1) = ZRES(JL)
           PBTOP(JL,JNU) = ZRES(JL)
           PBSUR(JL,JNU) = ZRES2(JL)
-          PBSUIN(JL) = PBSUIN(JL) + ZRES2(JL)
         ENDDO
 
 
 !*         1.3   GRADIENTS IN SUB-LAYERS
 !                -----------------------
-
 
         DO JK = 1 , KLEV
           JK2 = 2 * JK
@@ -168,9 +188,6 @@
 
 !*         2.0   CHOOSE THE RELEVANT SETS OF PADE APPROXIMANTS
 !                ---------------------------------------------
-
-
-
 
       DO JL=KIDIA,KFDIA
         ZDSTO1 = (PTL(JL,KLEV+1)-TINTP(1)) / TSTP
@@ -194,14 +211,14 @@
       ENDDO
 
       DO JF=1,2
-        DO JG=1, 8
+        DO JG=1,NIPD
           DO JL=KIDIA,KFDIA
             INDSU=INDS(JL)
-            PGASUR(JL,JG,JF)=GA(INDSU,2*JG-1,JF)
-            PGBSUR(JL,JG,JF)=GB(INDSU,2*JG-1,JF)
+            PGASUR(JL,JG,JF)=PDGA(INDSU,2*JG-1,JF)
+            PGBSUR(JL,JG,JF)=PDGB(INDSU,2*JG-1,JF)
             INDTP=INDB(JL)
-            PGATOP(JL,JG,JF)=GA(INDTP,2*JG-1,JF)
-            PGBTOP(JL,JG,JF)=GB(INDTP,2*JG-1,JF)
+            PGATOP(JL,JG,JF)=PDGA(INDTP,2*JG-1,JF)
+            PGBTOP(JL,JG,JF)=PDGB(INDTP,2*JG-1,JF)
           ENDDO
         ENDDO
       ENDDO
@@ -221,14 +238,16 @@
         ENDDO
 
         DO JF=1,2
-          DO JG=1, 8
+          DO JG=1,NIPD
             DO JL=KIDIA,KFDIA
               INDT=INDB(JL)
-              PGA(JL,JG,JF,JK)=GA(INDT,2*JG,JF)
-              PGB(JL,JG,JF,JK)=GB(INDT,2*JG,JF)
+              PGA(JL,JG,JF,JK)=PDGA(INDT,2*JG,JF)
+              PGB(JL,JG,JF,JK)=PDGB(INDT,2*JG,JF)
             ENDDO
           ENDDO
         ENDDO
+
+
       ENDDO
 
 !     ------------------------------------------------------------------

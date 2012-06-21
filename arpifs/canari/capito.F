@@ -17,7 +17,7 @@
      &            NLATM    ,NACTIM   ,NMXSOBT  ,NMXAREA  ,NMXOBS   ,
      &            NMXTOV   ,NMXNTV   ,NMXTIM   ,NMXOBF   ,NOBSML   ,
      &            NMXWAG   ,NMXSET   ,NMXLEN   ,NOBTOV   ,NOBNTV   ,
-     &            NOBFNUM  ,NGOMV    ,NGOSV    ,NGSMV    ,NGSSV
+     &            NOBFNUM
       USE YOMCST   , ONLY : RG
       USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
       USE YOMOBA   , ONLY : ROBSAR   ,MOBDD1   ,MPROTP   ,MNBOTP
@@ -180,7 +180,7 @@
      &                   NMXOBS,NMXTOV,NMXNTV,NMXTIM
       WRITE (KUNIT,1112) NMXOBF,NMXWAG,NMXSET,NMXLEN,NOBSML,NOEXLN,
      &                   NOBTOV,NOBNTV
-      WRITE (KUNIT,1113) NOBFNUM,NGOMV,NGOSV,NGSMV,NGSSV,JPNBTM,JPMXVAR
+      WRITE (KUNIT,1113) NOBFNUM,JPNBTM,JPMXVAR
       WRITE (KUNIT,1114) JPNOMV,JPNOSV,JPNSMV,JPNSSV
 
 !--------------------------------------------------------------------
@@ -360,14 +360,6 @@
      &'          NOBNTV   ',I10)
 1113  FORMAT(' Nombre effectif de fichiers d''observations         ',
      &'                 NOBFNUM  ',I10,/,
-     &' Nombre de variables modele aux points d''obs. (multi niv/no',
-     &'n TOVS)   NGOMV    ',I10,/,
-     &' Nombre de variables modele aux points d''obs. (surface/non ',
-     &'TOVS)     NGOSV    ',I10,/,
-     &' Nombre de variables modele aux points d''obs. (multi niv/TO',
-     &'VS)       NGSMV    ',I10,/,
-     &' Nombre de variables modele aux points d''obs. (surface/TOV)',
-     &'S         NGSSV    ',I10,/,
      &' Nombre maximum de types de messages                        ',
      &'                                   JPNBTM   ',I10,/,
      &' Nombre de variables dans NVNUMB                            ',

@@ -39,7 +39,7 @@
 
 !     Externals.
 !     ----------
-!        SUGTO0,CAIN,CAINAD,STEPO,STEPOAD,BALADS
+!        CAIN,CAINAD,STEPO,STEPOAD,BALADS
 
 !     Reference.
 !     ----------
@@ -58,6 +58,7 @@
 !        Modified 95-09-20 H.Jarvinen    New CMA- file format
 !        Modified 95-10-12 F. Veerse     Add an argument to BALADS interface
 !        Modified 96-04-04 L.Isaksen     Add an argument to BALADS interface
+!        Modified 97-11-14 E.Andersson   GOM-Variables more flexible
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEV    ,NFLSUR   ,
@@ -70,17 +71,23 @@
       USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
       USE YOMKAL   , ONLY : LVERBAN
       USE YOMKALO  , ONLY : NKALO
-      USE YOMCVA   , ONLY : NVADIM   ,NOBPAC   ,VAZX     ,VAZG     ,
+      USE YOMCVA   , ONLY : NVADIM   ,NOBPAC   ,VBZX     ,VBZG     ,
      &            VKAH     ,VKAR     ,VKAZ
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MPROTP   ,MNBOTP
       USE YOMCOCTP , ONLY : NTEMP
       USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMNLV   ,NCMLAT   ,
      &            NCMLON
       USE YOMCMBDY , ONLY : NCMVNM   ,NCMFLG   ,NCMVAR   ,NCMOER
-      USE YOMMVO   , ONLY : GOMU     ,GOMV     ,GOMT     ,GOMQ     ,
-     &            GOMCLW   ,GOMCC    ,GOSP     ,GOSTS    ,GOSWS    ,
-     &            GOSSN    ,GOSZ0    ,GOSWL
+      USE YOMMVO   , ONLY :
+     &            GOMU     ,GOMV     ,GOMT     ,GOMQ     ,
+     &            GOMO3    ,GOMCLW   ,GOMCIW   ,GOMCC    ,
+     &            GOSP     ,GOSTS    ,GOSWS    ,
+     &            GOSSN    ,GOSZ0    ,GOSWL    ,
+     &            LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ     ,
+     &            LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC   
       USE YOMANCS  , ONLY : RDEGREES
+      USE YOMCAIN  , ONLY : CAIN     ,CAINAD   ,CAININAD
+      USE SUB_SCAAS
 
       IMPLICIT LOGICAL(L)
       LOGICAL LLFOUND
@@ -163,7 +170,7 @@
 
 !         2.1 Inject model vorticity+z500 into SP5 arrays
 
-          CALL CAIN(NVADIM,VAZG)
+          CALL CAIN (VBZG)
           CALL BALADS(.FALSE.,1./RG,1,1,NUMP,
      &     NSMAX,NASM0,NSPEC2,SPVOR,SPSP)
           SPSP(NASM0(0))=5560.
@@ -213,15 +220,17 @@
 
 !         3.0 Reset everything
 
-          CALL SUGTO0(NVADIM,VAZX)
-          CALL CAININAD(NVADIM,VAZX)
+          VBZX(:)=0.0
+          CALL CAININAD (VBZX)
           DO JJ=1,NFLEV
-            GOMU  (JJ,INDLOC)=0.
-            GOMV  (JJ,INDLOC)=0.
-            GOMT  (JJ,INDLOC)=0.
-            GOMQ  (JJ,INDLOC)=0.
-            GOMCLW(JJ,INDLOC)=0.
-            GOMCC (JJ,INDLOC)=0.
+            IF(LGOMU)   GOMU  (JJ,INDLOC)=0.
+            IF(LGOMV)   GOMV  (JJ,INDLOC)=0.
+            IF(LGOMT)   GOMT  (JJ,INDLOC)=0.
+            IF(LGOMQ)   GOMQ  (JJ,INDLOC)=0.
+            IF(LGOMO3)  GOMO3 (JJ,INDLOC)=0.
+            IF(LGOMCLW) GOMCLW(JJ,INDLOC)=0.
+            IF(LGOMCIW) GOMCIW(JJ,INDLOC)=0.
+            IF(LGOMCC)  GOMCC (JJ,INDLOC)=0.
           ENDDO
           GOSP (INDLOC)=0.
           GOSTS(INDLOC)=0.
@@ -248,13 +257,13 @@
           NKALO=INDLOC
           CALL STEPOAD('0AA00F000')
 
-!         3.3 Adjoint : SPA3/2->VAZX including z500 case
+!         3.3 Adjoint : SPA3/2->VBZX including z500 case
 
           IF(ITYPE.EQ.1)
      &     CALL BALADS(.FALSE.,1./RG,1,1,NUMP,
      &     NSMAX,NASM0,NSPEC2,SPSP,SPVOR)
-          CALL SUGTO0(NVADIM,VAZX)
-          CALL CAINAD(NVADIM,VAZX)
+          VBZX(:)=0.0
+          CALL CAINAD (VBZX)
           IF(LVERBAN) THEN
 
 !*        3.31 Rearrange from control variable form to state variable form
@@ -266,7 +275,7 @@
             DO JN=0,NSMAX
               DO JM=-JN,JN
                 III=III+1
-                ZPSI(NSPINDX(III))=VAZX(III)*RLAPDI(JN)
+                ZPSI(NSPINDX(III))=VBZX(III)*RLAPDI(JN)
               ENDDO
             ENDDO
             CALL SPEREESM(1,1,ZPSI,ZTRA,.FALSE.)
@@ -276,14 +285,14 @@
               ENDDO
             ENDDO
             CALL COVOUT(NULUSR3,'Obs operator/streamfct.   ',JOBS,ZGDPT)
-            CALL SCAAS(NVADIM,VAZX,VAZG,ZCHK)
+            CALL SCAAS(NVADIM,VBZX,VBZG,ZCHK)
             WRITE(NULOUT,*) ' <Model,Obs oper>=',ZCHK
           ENDIF
 
 !        3.4 Copy it into VKAH
 
           DO JS=1,NVADIM
-            VKAH(JOBS,JS)=VAZX(JS)
+            VKAH(JOBS,JS)=VBZX(JS)
           ENDDO
 
 !       The End : increment to point to the next possible obs

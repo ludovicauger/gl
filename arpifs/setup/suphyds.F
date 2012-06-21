@@ -2,8 +2,8 @@
 
       USE PARDIM   , ONLY : JPCSS
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-      USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LARPEGEF ,LCANARI  ,
-     &            LOUTPUT
+      USE YOMCT0   , ONLY : N3DINI   ,NPRINTLEV,LARPEGEF ,LFPART2  ,
+     &            LCANARI  ,LOUTPUT
       USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,
      &            NVSG     ,NVRS     ,NVWV     ,NVXP     ,NVXP2    ,
      &            NCOC     ,NCSS     ,NCSV     ,NCSN     ,NCWV     ,
@@ -99,6 +99,7 @@
 !        J. Bidlot    : 97-06-12 wave field definition
 !        E. Bazile    : 97-11-18 Soil freezing (LFGEL)
 !        C. Madeira   : 97-07-23 ISBA Fields in FULL-POS
+!        R. EL Khatib : 98-04-15 Move print out of NFLDPTP from SUGRIDASM/DM
 !     ------------------------------------------------------------------
 #endif
 
@@ -267,22 +268,27 @@
       ELSE
         CRESVR(1) = 'SKINTEMPERATURE '
         NRESVRGB(1) = NGRBSKT
+        IF( N3DINI.EQ.1) RESVRDF (1)=250.
         CRESVR(2) = 'SKINRESERV.EAU  '
         NRESVRGB(2) = NGRBSRC
         CSOILB(1,1) = 'LEV1TEMPERATURE '
         NSOILBGB(1,1) = NGRBSTL1
+        IF( N3DINI.EQ.1) SOILBDF (1,1)=250.
         CSOILB(1,2) = 'LEV1RESERV.EAU  '
         NSOILBGB(1,2) = NGRBSWL1
         CSOILB(2,1) = 'LEV2TEMPERATURE '
         NSOILBGB(2,1) = NGRBSTL2
+        IF( N3DINI.EQ.1) SOILBDF (2,1)=250.
         CSOILB(2,2) = 'LEV2RESERV.EAU  '
         NSOILBGB(2,2) = NGRBSWL2
         CSOILB(3,1) = 'LEV3TEMPERATURE '
         NSOILBGB(3,1) = NGRBSTL3
+        IF( N3DINI.EQ.1) SOILBDF (3,1)=250.
         CSOILB(3,2) = 'LEV3RESERV.EAU  '
         NSOILBGB(3,2) = NGRBSWL3
         CSOILB(4,1) = 'LEV4TEMPERATURE '
         NSOILBGB(4,1) = NGRBSTL4
+        IF( N3DINI.EQ.1) SOILBDF (4,1)=250.
         CSOILB(4,2) = 'LEV4RESERV.EAU  '
         NSOILBGB(4,2) = NGRBSWL4
       ENDIF
@@ -310,10 +316,13 @@
 
       CVARSF(1) = 'SURFZ0.FOIS.G   '
       NVARSFGB(1) = NGRBSR
+      IF( LECMWF.AND.N3DINI.EQ.1 ) VARSFDF (1)=0.01
       CVARSF(2) = 'SURFALBEDO      '
       NVARSFGB(2) = NGRBAL
+      IF( LECMWF.AND.N3DINI.EQ.1 ) VARSFDF (2)=0.5
       CVARSF(3) = 'SURFEMISSIVITE  '
       NVARSFGB(3) = 17
+      IF( LECMWF.AND.N3DINI.EQ.1 ) VARSFDF (3)=0.995
       CVARSF(4) = 'SURFET.GEOPOTENT'
       NVARSFGB(4) = NGRBSDOR
       CVARSF(5) = 'SURFIND.TERREMER'
@@ -335,6 +344,7 @@
         NVARSFGB(10) = NGRBASQ
         CVARSF(11) = 'SURFLOGZ0H      '
         NVARSFGB(11) = NGRBLSRH
+        IF( N3DINI.EQ.1 ) VARSFDF (11)=9.21
       ENDIF
       IF (LFPART2) THEN
         CVARSF(NVSF) = 'SURFGEOPOTENTIEL'
@@ -667,6 +677,8 @@
         WRITE(NULOUT,'('' VCLIX - '',2X,I4)')NVCLIX
         WRITE(NULOUT,'(1I4,2X,A,2X,I5)')
      &   (J1,CVCLIX(J1),NVCLIXGB(J1),J1=1,NVCLIX)
+        WRITE(NULOUT,*) ' SETUP OF GRIDPOINT FIELDS, NFLDPTP :'
+        WRITE(NULOUT,*) (NFLDPTP(JF),JF=1,NMAXGCOD)
       ENDIF
 
 !     ------------------------------------------------------------------

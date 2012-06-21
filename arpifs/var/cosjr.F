@@ -41,19 +41,20 @@
 !       Modified L.Isaksen  : 95-06-06 Reordering of spectral arrays
 !       Modified M.Hamrud   : 95-10-30 removed CLCONF
 !       Modified L.Isaksen  : 96-04-04 Adapted for Message Passing
+!       Modified E.Holm     : 97-12-01 Ozone included
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVL   ,NF3D     ,NFD2D    ,NSMAX    ,
-     &            NSPEC2   ,NUMP
+     &            NSPEC2   ,NUMP     ,LSPO3
       USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN
       USE YOMLUN   , ONLY : NULOUT   ,NFSPT0
       USE YOMCT3   , ONLY : NSTEP
       USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
       USE YOMCST   , ONLY : RCPD
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,
-     &            SP7VOR   ,SP7DIV   ,SPT      ,SPQ      ,SP5T     ,
-     &            SP5Q     ,SP7T     ,SP7Q     ,SPSP     ,SP5SP    ,
-     &            SP7SP
+     &            SP7VOR   ,SP7DIV   ,SPT      ,SPQ      ,SPO3     ,
+     &            SP5T     ,SP5Q     ,SP5O3    ,SP7T     ,SP7Q     ,
+     &            SP7O3    ,SPSP     ,SP5SP    ,SP7SP
       USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN
       USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,LZOWA    ,LNORT0   ,
      &            LWRIFI
@@ -67,7 +68,7 @@
       REAL ZFSPALT(NFLEVL,NF3D,NUMP), ZFSPSUR(NFD2D,NUMP)
       REAL ZSPVOR(NFLEVL,NSPEC2),ZSPDIV(NFLEVL,NSPEC2)
       REAL ZSPT  (NFLEVL,NSPEC2),ZSPQ  (NFLEVL,NSPEC2)
-      REAL ZSPSP (       NSPEC2)
+      REAL ZSPO3 (NFLEVL,NSPEC2),ZSPSP (       NSPEC2)
 
 !     ZFSPALT(.,.,.) : CONTRIBUTION FOR THE COST FUNCTION FROM COSJR 
 
@@ -96,6 +97,10 @@
       SPT(:,:)=SP5T(:,:)-SP7T(:,:)
       ZSPQ(:,:)=SPQ(:,:)
       SPQ(:,:)=SP5Q(:,:)-SP7Q(:,:)
+      IF (LSPO3) THEN
+        ZSPO3(:,:)=SPO3(:,:)
+        SPO3(:,:)=SP5O3(:,:)-SP7O3(:,:)
+      ENDIF
 
       IF (NPSP.EQ.1) THEN
         ZSPSP(:)=SPSP(:)
@@ -151,6 +156,16 @@
               SPQ(JLEV,INM)=FALTSEL(ILEV,4)*ZQ*SPQ(JLEV,INM)*2.
               FSPALT (JLEV,4,IX)=FSPALT (JLEV,4,IX)+Z
             ENDDO
+            IF (LSPO3) THEN
+              DO JLEV=1,NFLEVL
+                ILEV=MYLEVS(JLEV)
+                ZO3=0.
+!                 Jr & gradJr, Ozone
+                Z=ZMET*ZO3*(SPO3(JLEV,INM))**2
+                SPO3(JLEV,INM)=FALTSEL(ILEV,5)*ZO3*SPO3(JLEV,INM)*2.
+                FSPALT (JLEV,5,IX)=FSPALT (JLEV,5,IX)+Z
+              ENDDO
+            ENDIF
           ENDDO
         ENDDO
       ENDDO
@@ -163,6 +178,7 @@
       SPDIV(:,:)=SPDIV(:,:)+ZSPDIV(:,:)
       SPT(:,:)=SPT(:,:)+ZSPT(:,:)
       SPQ(:,:)=SPQ(:,:)+ZSPQ(:,:)
+      IF (LSPO3) SPO3(:,:)=SPO3(:,:)+ZSPO3(:,:)
 
       IF (NPSP.EQ.1) THEN
         SPSP(:)=SPSP(:)+ZSPSP(:)

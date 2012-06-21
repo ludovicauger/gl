@@ -1,0 +1,8 @@
+! COMMON BLOCK COMBKER
+
+! Brett Harris (Aug 97)
+
+      REAL    :: FCBKERR(JPTLNPF-5,JPTLNPF-5)
+      COMMON /COMBKER/  FCBKERR
+
+

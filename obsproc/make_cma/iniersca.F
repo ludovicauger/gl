@@ -14,14 +14,21 @@
       USE YOMNUMC  , ONLY : NCMBYTES ,NMDI     ,RMDI
       USE YOMIOD   , ONLY : NOUT     ,NSCASPE  ,NSCASIG  ,NSCATAB
 
-#include "implic.h"
+      USE comrun   , ONLY : LMPP
+      USE distio   , ONLY : dist_pbopen, dist_open, dist_close
+
+      implicit none
 
 ! LOCAL VARIABLES
 
       REAL ZVALTT(JPANT,JPCELL)
-#ifdef F90
-      character*10 fort_file
-#endif
+      
+      integer JSAT, JJSAT, JANT, JJANT, JCELL, JSPL
+      integer JJCELL, J, IUNIT, IBUFLIN, IBUFLOUT, IRET
+
+      character(len= 10) fort_file
+      character(len=255) cl_local
+      character(len=  1) CLMODE
 
 ! 1. COMPUTATIONAL CONSTANTS
       A180=180.
@@ -34,7 +41,8 @@
       SIGMAX= 20.
       XKPMAX= 10.
       XMISMAX=10.
-      MBIT=10
+!!LI  MBIT=10
+      MBIT=6
 
 ! 3. INVERSION CONSTANTS
 
@@ -113,7 +121,14 @@
 ! OPEN SIGMA0 BIAS CORRECTION FILE
 
       NSCASIG=98
-      OPEN(NSCASIG,FORM='FORMATTED',ERR=420)
+      
+      if (LMPP) then
+         CALL DIST_OPEN(NSCASIG,FORM='FORMATTED',iostat=IRET,
+     $        localfile=cl_local)
+         if (IRET /= 0) goto 420
+      else
+         OPEN(NSCASIG,FORM='FORMATTED',ERR=420)
+      endif
 
 ! READ THE FILE
 
@@ -125,6 +140,13 @@
      &        (BIASBM(JANT,JCELL,JSAT),JCELL=1,JPCELL)
         ENDDO
       ENDDO
+
+      if (LMPP) then
+         CALL DIST_CLOSE(NSCASIG,file=trim(cl_local))
+      else
+         CLOSE(NSCASIG)
+      endif
+
       GOTO 423
 
 ! TREAT FILE HANDLING ERRORS
@@ -146,20 +168,33 @@
 ! OPEN WIND SPEED BIAS CORRECTION FILE
 
       NSCASPE=99
-      OPEN(NSCASPE,FORM='FORMATTED',ERR=430)
+      if (LMPP) then
+         CALL DIST_OPEN(NSCASPE,FORM='FORMATTED',iostat=IRET,
+     $        localfile=cl_local)
+         if (IRET /= 0) goto 430
+      else
+         OPEN(NSCASPE,FORM='FORMATTED',ERR=430)
+      endif
 
 ! READ THE FILE
 
-      READ(NSCASPE,'(10(F6.3,X))',ERR=431,END=432)
+      READ(NSCASPE,'(10(F6.3,1X))',ERR=431,END=432)
      &          (VALSPL(JSPL),JSPL=1,JPSPL)
       DO JSAT=1,JPSAT
         READ(NSCASPE,'(3X,I1)',ERR=431,END=432)JJSAT
         DO JCELL=1,JPCELL
           READ(NSCASPE,'(I2)',ERR=431,END=432)JJCELL 
-          READ(NSCASPE,'(5(E13.5,X))',ERR=431,END=432)
+          READ(NSCASPE,'(5(E13.5,1X))',ERR=431,END=432)
      &        (XSPL(JSPL,JCELL,JSAT),JSPL=1,JPSPL+5)
         ENDDO
       ENDDO
+
+      if (LMPP) then
+         CALL DIST_CLOSE(NSCASPE,file=trim(cl_local))
+      else
+         CLOSE(NSCASPE)
+      endif
+
       GOTO 433
 
 ! TREAT FILE HANDLING ERRORS
@@ -246,61 +281,84 @@
 ! 6.3 IUNIT NUMBER FOR THE FILE WITH THE TABLE
 
       IUNIT= NSCATAB
-#ifdef F90
+
       write(fort_file,'(a,i2)') 'fort.',IUNIT
-!     call cma_open(IUNIT, fort_file, 'r', iinfo, 0, iret)
       WRITE(NOUT,'(''0SUBROUTINE INIERSCA'')')
       IRET   = 0
       CLMODE = 'r'
-      CALL PBOPEN(IUNIT,fort_file,CLMODE,IRET)
-      IF(IRET.NE.0)                      THEN
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIERSCA'')')
-        WRITE(NOUT,'('' COULD NOT OPEN CMOD4 TABLE FILE'')')
-        WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
-        WRITE(NOUT,'('' FILE UNIT  :'',I10)')  IUNIT
-        WRITE(NOUT,'('' FILE NAME  : '',A)')   fort_file
-        CALL ENDRUN
-      ELSE
-        WRITE(NOUT,'('' CMOD4 TABLE FILE OPENED'')')
-        WRITE(NOUT,'('' FILE UNIT  :'',I10)')  IUNIT
-        WRITE(NOUT,'('' FILE NAME  : '',A)')   fort_file
-      ENDIF
-#endif
+
+      if (LMPP) then
+!     OPEN CMOD4 FILE and READ THE TABLE and CLOSE CMOD4 FILE in a one go
+!     The following DIST_PBOPEN is intended for efficient I/O parallel runs.
+!     In this approach only processor#1 opens and reads the file
+!     into the TAB-array and broadcasts ARRAY to every other processors.
+!     Upon return, the routine automatically closes the CMOD4 file, too.
+!     No channel number needs to be passed since next free channel
+!     is picked up automatically.
+
+         CALL DIST_PBOPEN(file=fort_file,iostat=IRET,
+     $                    ARRAY=TAB(1:JPVIT*JPPHI*JPTETA))
+         IF(IRET.NE.0)                      THEN
+            WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIERSCA'')')
+            WRITE(NOUT,'('' COULD NOT OPEN-READ-CLOSE CMOD4 FILE'')')
+            WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
+            WRITE(NOUT,'('' FILE UNIT  :'',I10)')  IUNIT
+            WRITE(NOUT,'('' FILE NAME  : '',A)')   fort_file
+            CALL ENDRUN
+         ELSE
+            WRITE(NOUT,'('' CMOD4 FILE OPENED, TABLE READ & CLOSED'')')
+            WRITE(NOUT,'('' FILE UNIT  :'',I10)')  IUNIT
+            WRITE(NOUT,'('' FILE NAME  : '',A)')   fort_file
+         ENDIF
+      else
+         CALL PBOPEN(IUNIT,fort_file,CLMODE,IRET)
+         IF(IRET.NE.0)                      THEN
+            WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIERSCA'')')
+            WRITE(NOUT,'('' COULD NOT OPEN CMOD4 TABLE FILE'')')
+            WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
+            WRITE(NOUT,'('' FILE UNIT  :'',I10)')  IUNIT
+            WRITE(NOUT,'('' FILE NAME  : '',A)')   fort_file
+            CALL ENDRUN
+         ELSE
+            WRITE(NOUT,'('' CMOD4 TABLE FILE OPENED'')')
+            WRITE(NOUT,'('' FILE UNIT  :'',I10)')  IUNIT
+            WRITE(NOUT,'('' FILE NAME  : '',A)')   fort_file
+         ENDIF
+      endif
 
 ! READ THE TABLE
 
-#ifdef F90
-!     call cma_read(IUNIT, TAB, size(TAB), -1, iret)
-!     if (iret .ne. size(TAB)) goto 600
-      IBUFLIN  = (JPVIT*JPPHI*JPTETA) * NCMBYTES
-      IBUFLOUT = IBUFLIN
-      IRET     = 0
-      CALL PBREAD(IUNIT,TAB,IBUFLIN,IRET)
-      IF(IRET.LT.-1)                      THEN
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIERSCA'')')
-        WRITE(NOUT,'('' COULD NOT READ CMOD4 TABLE FILE'')')
-        WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
-        WRITE(NOUT,'('' FILE UNIT  : '',I10)') IUNIT
-        WRITE(NOUT,'('' FILE NAME  : '',A)')   fort_file
-        CALL ENDRUN
-      ELSEIF(IRET.EQ.-1)                 THEN
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIERSCA'')')
-        WRITE(NOUT,'('' UNEXPECTED EOF ON CMOD4 TABLE FILE'')')
-        WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
-        WRITE(NOUT,'('' FILE UNIT  : '',I10)') IUNIT
-        WRITE(NOUT,'('' FILE NAME  : '',A)')   fort_file
-        CALL ENDRUN
-      ELSE
-        IF(IBUFLOUT.NE.IBUFLIN) THEN
-          WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIERSCA'')')
-          WRITE(NOUT,'('' CMOD4 TABLE LEN. NOT CONSISTENT'')')
-          CALL ENDRUN
-        ENDIF
-        WRITE(NOUT,'('' CMOD4 TABLE FILE READ'')')
-        WRITE(NOUT,'('' FILE UNIT  :'',I10)')  IUNIT
-        WRITE(NOUT,'('' FILE NAME  : '',A)')   fort_file
-        IBUFLOUT = IRET / NCMBYTES
-      ENDIF
+      if (.not. LMPP) then
+         IBUFLIN  = (JPVIT*JPPHI*JPTETA) * NCMBYTES
+         IBUFLOUT = IBUFLIN
+         IRET     = 0
+         CALL PBREAD(IUNIT,TAB,IBUFLIN,IRET)
+         IF(IRET.LT.-1)                      THEN
+            WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIERSCA'')')
+            WRITE(NOUT,'('' COULD NOT READ CMOD4 TABLE FILE'')')
+            WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
+            WRITE(NOUT,'('' FILE UNIT  : '',I10)') IUNIT
+            WRITE(NOUT,'('' FILE NAME  : '',A)')   fort_file
+            CALL ENDRUN
+         ELSEIF(IRET.EQ.-1)                 THEN
+            WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIERSCA'')')
+            WRITE(NOUT,'('' UNEXPECTED EOF ON CMOD4 TABLE FILE'')')
+            WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
+            WRITE(NOUT,'('' FILE UNIT  : '',I10)') IUNIT
+            WRITE(NOUT,'('' FILE NAME  : '',A)')   fort_file
+            CALL ENDRUN
+         ELSE
+            IF(IBUFLOUT.NE.IBUFLIN) THEN
+               WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIERSCA'')')
+               WRITE(NOUT,'('' CMOD4 TABLE LEN. NOT CONSISTENT'')')
+               CALL ENDRUN
+            ENDIF
+            WRITE(NOUT,'('' CMOD4 TABLE FILE READ'')')
+            WRITE(NOUT,'('' FILE UNIT  :'',I10)')  IUNIT
+            WRITE(NOUT,'('' FILE NAME  : '',A)')   fort_file
+            IBUFLOUT = IRET / NCMBYTES
+         ENDIF
+      endif
 
 #ifdef YCRAY
       IF(LIEEEIN)     THEN
@@ -308,28 +366,22 @@
       ENDIF
 #endif
 
-      IRET   = 0
-      CALL PBCLOSE(IUNIT,IRET)
-      IF(IRET.NE.0)                      THEN
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIERSCA'')')
-        WRITE(NOUT,'('' COULD NOT CLOSE THE FILE'')')
-        WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
-        WRITE(NOUT,'('' FILE UNIT  : '',I10)') IUNIT
-        WRITE(NOUT,'('' FILE NAME  : '',A)')   fort_file
-        CALL ENDRUN
-      ELSE
-        WRITE(NOUT,'('' CMOD4 TABLE FILE CLOSED'')')
-        WRITE(NOUT,'('' FILE UNIT  :'',I10)')  IUNIT
-        WRITE(NOUT,'('' FILE NAME  : '',A)')   fort_file
-      ENDIF
-#else
-      READ(IUNIT,ERR=600)TAB
-#endif
-      GO TO 610
-600   CONTINUE
-!     WRITE(*,*)'PB IN READING THE SIGMA0TABLE'
-      CALL ABORT('PB IN READING THE SIGMA0TABLE')
-610   CONTINUE
+      if (.not. LMPP) then
+         IRET   = 0
+         CALL PBCLOSE(IUNIT,IRET)
+         IF(IRET.NE.0)                      THEN
+            WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIERSCA'')')
+            WRITE(NOUT,'('' COULD NOT CLOSE THE FILE'')')
+            WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
+            WRITE(NOUT,'('' FILE UNIT  : '',I10)') IUNIT
+            WRITE(NOUT,'('' FILE NAME  : '',A)')   fort_file
+            CALL ENDRUN
+         ELSE
+            WRITE(NOUT,'('' CMOD4 TABLE FILE CLOSED'')')
+            WRITE(NOUT,'('' FILE UNIT  :'',I10)')  IUNIT
+            WRITE(NOUT,'('' FILE NAME  : '',A)')   fort_file
+         ENDIF
+      endif
 
 ! 7. Missing value
       RSCAMDI=RMDI
