@@ -1,2 +1,0 @@
-PROGRAM main_testad
-END PROGRAM MAIN_TESTAD

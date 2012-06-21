@@ -1,2 +1,0 @@
-subroutine bufr2odb_rtovs_is_obsolete()
-end subroutine bufr2odb_rtovs_is_obsolete

@@ -1,4 +1,0 @@
-SUBROUTINE ABOR1_BECAME_OBSOLETE_HERE
-! ABOR1 now coded in C and moved to Dummies.c
-! BEXIT is now in its own file Bexit.F90
-END SUBROUTINE ABOR1_BECAME_OBSOLETE_HERE
