@@ -42,6 +42,7 @@ use parkind1  ,only : jpim    ,jprb
 use yomhook   ,only : lhook   ,dr_hook
 use yomlun    ,only : nulnam
 use yhloption ,only : lhl, lhltend, hlprt, jscheme, hloption 
+use yomphy    ,only : LPHSPSH
 
 implicit none
 
@@ -52,6 +53,7 @@ real(kind=jprb)                  :: zhook_handle
 
 #include "posnam.intfb.h"
 #include "namhlopt.h"
+#include "abor1.intfb.h"
 !     ------------------------------------------------------------------
 
 !*       1.    SET DEFAULT VALUES.
@@ -153,6 +155,12 @@ endif
  & WRITE(KULOUT,*) ' WARNING: HLOPTION(2) has illegal value since LHLTEND=T '
     IF( (LHLTEND).AND.((HLOPTION(3) <= 0).OR.(HLOPTION(3) > 3) ) ) &
  & WRITE(KULOUT,*) ' WARNING: HLOPTION(3) has illegal value since LHLTEND=T '
+
+  IF (LPHSPSH .AND. LHLTEND) THEN
+    ! * LPHSPSH requires flux interface.
+    WRITE(KULOUT,'(1X,A)') ' SUHLOPTION: LPHSPSH requires flux interface '
+    CALL ABOR1('SUHLOPTION: LPHSPSH requires flux interface')
+  ENDIF
 !
 IF( HLPRT > 1 ) THEN 
 ! ====================================================================

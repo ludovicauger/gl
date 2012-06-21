@@ -328,6 +328,8 @@ USE YOMCOAPHY   , ONLY : NPHYINT
 !   04-Oct-2006 M. Bellus : added YDAL, YDOM, YUEN, YUAL, YUOM and
 !                           YUNEBH (for L.Gerard's MAC scheme)
 !   01-Jul-2006 M.Hamrud : Revised surface fields
+!   24-Feb-2007 R. Brozkova: autoconversion and prec. evaporation fluxes split
+!                            to resolved and convective contributions.
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -443,10 +445,14 @@ REAL(KIND=JPRB) :: ZFPLCL(NPROMM,0:NFLEVG)           ! cf. PFPLCL in MF_PHYS
 REAL(KIND=JPRB) :: ZFPLCN(NPROMM,0:NFLEVG)           ! cf. PFPLCN in MF_PHYS
 REAL(KIND=JPRB) :: ZFPLSL(NPROMM,0:NFLEVG)           ! cf. PFPLSL in MF_PHYS
 REAL(KIND=JPRB) :: ZFPLSN(NPROMM,0:NFLEVG)           ! cf. PFPLSN in MF_PHYS
-REAL(KIND=JPRB) :: ZFPFPL(NPROMM,0:NFLEVG)           ! cf. PFPFPL in MF_PHYS.
-REAL(KIND=JPRB) :: ZFPFPN(NPROMM,0:NFLEVG)           ! cf. PFPFPN in MF_PHYS.
-REAL(KIND=JPRB) :: ZFPEVPL(NPROMM,0:NFLEVG)          ! cf. PFPEVPL in MF_PHYS.
-REAL(KIND=JPRB) :: ZFPEVPN(NPROMM,0:NFLEVG)          ! cf. PFPEVPN in MF_PHYS.
+REAL(KIND=JPRB) :: ZFPFPSL(NPROMM,0:NFLEVG)          ! cf. PFPFPSL in MF_PHYS.
+REAL(KIND=JPRB) :: ZFPFPSN(NPROMM,0:NFLEVG)          ! cf. PFPFPSN in MF_PHYS.
+REAL(KIND=JPRB) :: ZFPFPCL(NPROMM,0:NFLEVG)          ! cf. PFPFPCL in MF_PHYS.
+REAL(KIND=JPRB) :: ZFPFPCN(NPROMM,0:NFLEVG)          ! cf. PFPFPCN in MF_PHYS.
+REAL(KIND=JPRB) :: ZFPEVPSL(NPROMM,0:NFLEVG)         ! cf. PFPEVPSL in MF_PHYS.
+REAL(KIND=JPRB) :: ZFPEVPSN(NPROMM,0:NFLEVG)         ! cf. PFPEVPSN in MF_PHYS.
+REAL(KIND=JPRB) :: ZFPEVPCL(NPROMM,0:NFLEVG)         ! cf. PFPEVPCL in MF_PHYS.
+REAL(KIND=JPRB) :: ZFPEVPCN(NPROMM,0:NFLEVG)         ! cf. PFPEVPCN in MF_PHYS.
 REAL(KIND=JPRB) :: ZFRSO(NPROMM,0:NFLEVG,NTSSG+1)    ! cf. PFRSO in MF_PHYS
 REAL(KIND=JPRB) :: ZFRTH(NPROMM,0:NFLEVG,NTSSG+1)    ! cf. PFRTH in MF_PHYS
 REAL(KIND=JPRB) :: ZSTRCU(NPROMM,0:NFLEVG)           ! cf. PSTRCU in MF_PHYS
@@ -1023,8 +1029,8 @@ DO JSPLIT=1,ILP
          & ZFHPCL,ZFHPCN,ZFHPSL,ZFHPSN,ZFHSCL,ZFHSCN,ZFHSSL,ZFHSSN, &
          & ZTENDU,ZTENDV, &
          & ZQSOL(1,ILL), &
-         & ZFPFPL,ZFPFPN,ZFPEVPL,ZFPEVPN, &
-         & ZDRNSHF, &
+         & ZFPFPSL,ZFPFPSN,ZFPFPCL,ZFPFPCN,ZFPEVPSL,ZFPEVPSN, &
+         & ZFPEVPCL,ZFPEVPCN,ZDRNSHF, &
          & GFL(1,1,YEZDIAG(1)%MP,IBL), &
          & 'MF_')  
 
@@ -1108,8 +1114,8 @@ DO JSPLIT=1,ILP
            & ZIRCD ,ZIRCL ,ZWVCD ,ZWVCL ,&
            & ZMOCON,ZFDIS, &
            & ZFHPCL,ZFHPCN,ZFHPSL,ZFHPSN,ZFHSCL,ZFHSCN,ZFHSSL,ZFHSSN, &
-           & ZFPFPL,ZFPFPN,ZFPEVPL,ZFPEVPN, &
-           & ZGPAR(1,1,ILL), &
+           & ZFPFPSL,ZFPFPSN,ZFPFPCL,ZFPFPCN,ZFPEVPSL,ZFPEVPSN, &
+           & ZFPEVPCL,ZFPEVPCN,ZGPAR(1,1,ILL), &
            & ZDHCV, ZDRNSHF, &
            & 'CPG_DIA')  
       ENDIF

@@ -495,6 +495,8 @@ IF( IMICRO >= 1 ) THEN
 !
   IF (LBUDGET_TH) THEN
     ZW(:,:,:) = PTHS(:,:,:)*PRHODJ(:,:,:)
+    CALL BUDGET (ZW,4,'HON_BU_RTH')
+    CALL BUDGET (ZW,4,'SFR_BU_RTH')
     CALL BUDGET (ZW,4,'DEPS_BU_RTH')
     CALL BUDGET (ZW,4,'DEPG_BU_RTH')
     CALL BUDGET (ZW,4,'REVA_BU_RTH')
@@ -515,6 +517,7 @@ IF( IMICRO >= 1 ) THEN
   ENDIF
   IF (LBUDGET_RC) THEN
     ZW(:,:,:) = PRCS(:,:,:)*PRHODJ(:,:,:)
+    CALL BUDGET (ZW,7,'HON_BU_RRC')
     CALL BUDGET (ZW,7,'AUTO_BU_RRC')
     CALL BUDGET (ZW,7,'ACCR_BU_RRC')
     CALL BUDGET (ZW,7,'RIM_BU_RRC')
@@ -525,6 +528,7 @@ IF( IMICRO >= 1 ) THEN
   ENDIF
   IF (LBUDGET_RR) THEN
     ZW(:,:,:) = PRRS(:,:,:)*PRHODJ(:,:,:)
+    CALL BUDGET (ZW,8,'SFR_BU_RRR')
     CALL BUDGET (ZW,8,'AUTO_BU_RRR')
     CALL BUDGET (ZW,8,'ACCR_BU_RRR')
     CALL BUDGET (ZW,8,'REVA_BU_RRR')
@@ -536,6 +540,7 @@ IF( IMICRO >= 1 ) THEN
   ENDIF
   IF (LBUDGET_RI) THEN
     ZW(:,:,:) = PRIS(:,:,:)*PRHODJ(:,:,:)
+    CALL BUDGET (ZW,9,'HON_BU_RRI')
     CALL BUDGET (ZW,9,'AGGS_BU_RRI')
     CALL BUDGET (ZW,9,'AUTS_BU_RRI')
     CALL BUDGET (ZW,9,'CFRZ_BU_RRI')
@@ -557,6 +562,7 @@ IF( IMICRO >= 1 ) THEN
   ENDIF
   IF (LBUDGET_RG) THEN
     ZW(:,:,:) = PRGS(:,:,:)*PRHODJ(:,:,:)
+    CALL BUDGET (ZW,11,'SFR_BU_RRG')
     CALL BUDGET (ZW,11,'DEPG_BU_RRG')
     CALL BUDGET (ZW,11,'RIM_BU_RRG')
     CALL BUDGET (ZW,11,'ACC_BU_RRG')
@@ -919,6 +925,18 @@ IMPLICIT NONE
   ENDWHERE
 !
 !!! Need budget call here
+  IF (LBUDGET_TH) CALL BUDGET ( &
+                UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),  &
+                 4,'HON_BU_RTH')
+
+  IF (LBUDGET_RC) CALL BUDGET (                                                &
+                     UNPACK(ZRCS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),   &
+                                                              7,'HON_BU_RRC')
+
+  IF (LBUDGET_RI) CALL BUDGET (                                                &
+                     UNPACK(ZRIS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),   &
+                                                              9,'HON_BU_RRI')
+
 !
 !*       3.3     compute the homogeneous nucleation source: RRHONG
 !
@@ -931,6 +949,16 @@ IMPLICIT NONE
   ENDWHERE
 !
 !!! Need budget call here
+  IF (LBUDGET_TH) CALL BUDGET (                                                &
+                 UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),  &
+                                                              4,'SFR_BU_RTH')
+  IF (LBUDGET_RR) CALL BUDGET (                                                &
+                     UNPACK(ZRRS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),   &
+                                                              8,'SFR_BU_RRR')
+  IF (LBUDGET_RG) CALL BUDGET (                                                &
+                     UNPACK(ZRGS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),   &
+                                                             11,'SFR_BU_RRG')
+
 !
 !*       3.4    compute the deposition, aggregation and autoconversion sources
 !

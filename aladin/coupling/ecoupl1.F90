@@ -53,15 +53,15 @@ CALL GSTATS(1847,0)
  
 ! initialization by a large negative number         
 !$OMP parallel
-!$OMP do
+!$OMP workshare
 ZGT1GMV(1:NEDLST,1:NFLEVG,1:YT0%NDIM)=-9999     
-!$OMP end do
-!$OMP do
+!$OMP end workshare
+!$OMP workshare
 ZGT1GMVS(1:NEDLST,1:YT0%NDIMS)=-9999
-!$OMP end do
-!$OMP do
+!$OMP end workshare
+!$OMP workshare
 ZGT1GFL(1:NEDLST,1:NFLEVG,1:NDIMCPL)=-9999  
-!$OMP end do
+!$OMP end workshare
 
 ! Build up list - NEC jh
 !$OMP do private(IND,ILATG,ILONG)

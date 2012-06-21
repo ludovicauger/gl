@@ -26,7 +26,7 @@ SUBROUTINE CPUTQY ( KPROMA, KSTART, KPROF, KFLEV, PDT,&
 !       PTENDQL ( IDEM ) : TENDANCE DE L'EAU LIQUIDE
 !       PTENDQR ( IDEM ) : TENDANCE DE L'EAU PRECIPITANTE LIQUIDE
 !       PTENDQS ( IDEM ) : TENDANCE DE L'EAU PRECIPITANTE SOLIDE
-!       PTENDPTKE ( IDEM ) : PDT * TENDANCE DU TKE
+!       PTENDPTKE ( IDEM ) : TENDANCE DU TKE
 !       PTENDU, PTENDV (KPROMA,KFLEV) : TENDANCE DU VENT
 !       PTENDTKE : TENDANCE DE L'ENERGIE KINETIQUE TURB.
 !       PTENDT   : TENDANCE DE LA TEMPERATURE SI ON N'UTILISE PAS
@@ -59,6 +59,8 @@ SUBROUTINE CPUTQY ( KPROMA, KSTART, KPROF, KFLEV, PDT,&
 !      30/10/06 Modification par F. Bouyssel (Bug correction found by M.Bellus)
 !      02/10/06 Modification par M. Bellus (PTENDPTKE,LPTKE,L3MT,LSTRAPRO);
 !               + corrected bug in ZTDCP comp. (missing snow, rain parts)
+!      01/02/07 Modification par M.Janousek (ALARO pTKE is not *Dt, adding
+!               pTKE tendency to T and enthalpy diss.flux)
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -112,6 +114,8 @@ INTEGER(KIND=JPIM) :: JLEV, JROF
 REAL(KIND=JPRB) :: ZCPF, ZDEC, ZFLAG, ZH9, ZRDT, ZRRG, ZTDCP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+LOGICAL :: LLPREC, LLTKE
+
 !-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPUTQY',0,ZHOOK_HANDLE)
@@ -121,6 +125,9 @@ IF (LHOOK) CALL DR_HOOK('CPUTQY',0,ZHOOK_HANDLE)
 !  ------------------------------------------------------------
 !   1. CALCUL DE L'EVOLUTION DU VENT , DE Q ET DE LA TEMPERATURE
 !  ------------------------------------------------------------
+
+LLPREC=LPROCLD.OR.L3MT.OR.LSTRAPRO
+LLTKE=LECT.OR.LHL
 
 IF (PDT <= 0.0_JPRB) THEN
   ZFLAG=0.0_JPRB
@@ -151,20 +158,20 @@ DO JLEV = 1, KFLEV
        & (RCS  - RCPD)* PTENDQI(JROF,JLEV)  
     ENDIF
 
-    IF (LCONDWT .AND. (LPROCLD.OR.L3MT.OR.LSTRAPRO)) THEN
+    IF (LLPREC) THEN
       PQRT1(JROF,JLEV)=PQRT1(JROF,JLEV) + PDT*PTENDQR(JROF,JLEV)
       PQST1(JROF,JLEV)=PQST1(JROF,JLEV) + PDT*PTENDQS(JROF,JLEV)
       ZTDCP = ZTDCP + (RCW  - RCPD)* PTENDQR(JROF,JLEV) +&
        & (RCS  - RCPD)* PTENDQS(JROF,JLEV)  
     ENDIF
 
-    IF ((LECT).OR.(LHL)) THEN
+    IF (LLTKE) THEN
       PTKET1(JROF,JLEV)=PTKET1(JROF,JLEV) + PDT*PTENDTKE(JROF,JLEV)
     ENDIF
 
-    ! ALARO-0 PTKE
     IF (LPTKE) THEN
-      PTKET1(JROF,JLEV)= PTKET1(JROF,JLEV) + PTENDPTKE(JROF,JLEV)
+      ! ALARO-0 pTKE
+      PTKET1(JROF,JLEV)=PTKET1(JROF,JLEV) + PDT*PTENDPTKE(JROF,JLEV)
     ENDIF
 
     IF( (LHL).AND.(LHLTEND) ) THEN
@@ -185,8 +192,15 @@ DO JLEV = 1, KFLEV
       ZH9 = PCP9(JROF,JLEV) * PTT9(JROF,JLEV)
 
       PTT1(JROF,JLEV) = PTT1(JROF,JLEV) + ( ZCPF * ( ZH9 - ZDEC &
-      & + PDT * PTENDH(JROF,JLEV) ) - PTT9(JROF,JLEV) ) * ZFLAG  
+      & + PDT * PTENDH(JROF,JLEV) ) - PTT9(JROF,JLEV) ) * ZFLAG
       PFDIS(JROF,JLEV)= PFDIS(JROF,JLEV-1)+ ZRDT*ZRRG*PDELP9(JROF,JLEV)*ZDEC
+
+      IF (LPTKE) THEN
+        PTT1(JROF,JLEV) = PTT1(JROF,JLEV) - &
+           & ZCPF * PDT * PTENDPTKE(JROF,JLEV) * ZFLAG
+        PFDIS(JROF,JLEV)= PFDIS(JROF,JLEV)+ &
+           &ZRDT*ZRRG*PDELP9(JROF,JLEV)*PDT*PTENDPTKE(JROF,JLEV)*ZFLAG
+      ENDIF
 
     ENDIF
 

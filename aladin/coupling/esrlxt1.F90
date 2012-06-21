@@ -128,7 +128,7 @@ IF(NCONF/100 /= 7.AND.(NCURRENT_ITER == 0.OR.LPC_FULL)) THEN
    & ZUSIC,ZVSIC,ZTSIC,ZPDSIC,ZVDSIC,ZSPSIC)   
    
 !$OMP parallel
-!$OMP do
+!$OMP workshare
  
   PGT3GMV(1:NEDLST,1:NFLEVG,YT0%MU)=PGT3GMV(1:NEDLST,1:NFLEVG,YT0%MU) &
    & +ZUSIC(1:NEDLST,1:NFLEVG)   
@@ -138,10 +138,10 @@ IF(NCONF/100 /= 7.AND.(NCURRENT_ITER == 0.OR.LPC_FULL)) THEN
  
   PGT3GMV(1:NEDLST,1:NFLEVG,YT0%MT)=PGT3GMV(1:NEDLST,1:NFLEVG,YT0%MT) &
    & +ZTSIC(1:NEDLST,1:NFLEVG)   
-!$OMP end do nowait
+!$OMP end workshare nowait
  
   IF (LNHDYN) THEN 
-!$OMP do
+!$OMP workshare
     PGT3GMV(1:NEDLST,1:NFLEVG,YT0%MSPD)= &
      & PGT3GMV(1:NEDLST,1:NFLEVG,YT0%MSPD) &
      & +ZPDSIC(1:NEDLST,1:NFLEVG)   
@@ -149,15 +149,15 @@ IF(NCONF/100 /= 7.AND.(NCURRENT_ITER == 0.OR.LPC_FULL)) THEN
     PGT3GMV(1:NEDLST,1:NFLEVG,YT0%MSVD)= &
      & PGT3GMV(1:NEDLST,1:NFLEVG,YT0%MSVD) &
      & +ZVDSIC(1:NEDLST,1:NFLEVG)   
-!$OMP end do nowait
+!$OMP end workshare nowait
  
   ENDIF 
   
-!$OMP do
+!$OMP workshare
   PGT3GMVS(1:NEDLST,YT0%MSP)= &
    & PGT3GMVS(1:NEDLST,YT0%MSP) &
    & +ZSPSIC(1:NEDLST)   
-!$OMP end do
+!$OMP end workshare
 !$OMP end parallel
 
 ENDIF 
@@ -209,11 +209,11 @@ DO JLEV=1,NFLEVG
 ENDDO
 !$OMP end do nowait
 ! about GT1GMVS 
-!$OMP do
+!$OMP workshare
 PGT1GMVS(1:NEDLST,YT0%MSP)= &
  & (1.0_JPRB-PALFA(1:NEDLST,IALFP))* PGT1GMVS(1:NEDLST,YT0%MSP)+ &
  & PALFA(1:NEDLST,IALFP) * PGT3GMVS(1:NEDLST,YT0%MSP)   
-!$OMP end do nowait
+!$OMP end workshare nowait
 
 ! about GT1GFL
 !$OMP do

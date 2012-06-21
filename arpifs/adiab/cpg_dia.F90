@@ -32,8 +32,8 @@ SUBROUTINE CPG_DIA( &
  & PIRCD ,PIRCL ,PWVCD ,PWVCL ,&
  & PMOCON,PFDIS, &
  & PFHPCL,PFHPCN,PFHPSL,PFHPSN,PFHSCL,PFHSCN,PFHSSL,PFHSSN, &
- & PFPFPL,PFPFPN,PFPEVPL,PFPEVPN, &
- & PGPAR, &
+ & PFPFPSL,PFPFPSN,PFPFPCL,PFPFPCN,PFPEVPSL,PFPEVPSN, &
+ & PFPEVPCL,PFPEVPCN,PGPAR, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
  & PDHCV, PDRNSHF, &
@@ -260,10 +260,14 @@ USE YOMLUN   , ONLY : NULOUT
 !        PFHSCN    : sensible heat flux due to snow convective precipitations.
 !        PFHSSL    : sensible heat flux due to liquid stratiform precipitations
 !        PFHSSN    : sensible heat flux due to snow stratiform precipitations.
-!        PFPFPL    : flux of liquid precipitation : the generation term.
-!        PFPFPN    : flux of solid precipitation : the generation term.
-!        PFPEVPL   : precipitation flux due to evaporation.
-!        PFPEVPN   : precipitation flux due to sublimation.
+!        PFPFPSL   : flux of liquid resolved precipitation: the generation term.
+!        PFPFPSN   : flux of solid resolved precipitation: the generation term.
+!        PFPFPCL   : flux of liquid conv. precipitation: the generation term.
+!        PFPFPCN   : flux of solid conv. precipitation: the generation term.
+!        PFPEVPSL  : resolved precipitation flux due to evaporation.
+!        PFPEVPSN  : resolved precipitation flux due to sublimation.
+!        PFPEVPCL  : convective precipitation flux due to evaporation.
+!        PFPEVPCN  : convective precipitation flux due to sublimation.
 
 !     INPUT/OUTPUT:
 !     -------------
@@ -484,10 +488,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHSCL(NPROMM,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHSCN(NPROMM,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHSSL(NPROMM,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHSSN(NPROMM,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPFPL(NPROMM,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPFPN(NPROMM,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPEVPL(NPROMM,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPEVPN(NPROMM,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPFPSL(NPROMM,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPFPSN(NPROMM,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPFPCL(NPROMM,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPFPCN(NPROMM,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPEVPSL(NPROMM,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPEVPSN(NPROMM,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPEVPCL(NPROMM,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPEVPCN(NPROMM,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPAR(NPROMA,NGPAR)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDHCV(NPROMA,0:NFLEVG,NDHCVSUN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDRNSHF(NPROMM)
@@ -726,7 +734,7 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
        & PDIFTQL,PDIFTQN,PDIFCQL,PDIFCQN,PFCQLNG,PFCQNNG,&
        & PFHSCL,PFHSCN,PFHSSL,PFHSSN,&
        & PFCCQL,PFCCQN,PFCSQL,PFCSQN,&
-       & PFPFPL,PFPFPN,PFPEVPL,PFPEVPN,&
+       & PFPFPSL,PFPFPSN,PFPEVPSL,PFPEVPSN,&
        & PHI0,PUCLS,PVCLS,PTCLS,PQCLS,PCLPH,PALB,PGZ0,PGZ0H,&
        & PDHCV,ZDHCS,&
        & 'CPPHDDH')  
