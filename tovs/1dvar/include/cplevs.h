@@ -1,9 +1,0 @@
-! COMMON BLOCK CPLEVS
-
-! Brett Harris (Jun 97)
-
-      REAL :: PPRES(JPRTLEV), DLP(JPRTLEV-1), DP(JPRTLEV-1)
-      COMMON /CPLEVS/ PPRES, DLP, DP
-
-
-
