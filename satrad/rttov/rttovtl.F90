@@ -201,8 +201,7 @@ SUBROUTINE RTTOVTL &
 
   Real(Kind=jprb) :: emissivity       (nchannels)
   Real(Kind=jprb) :: emissivity_tl    (nchannels)
-  ! DEBUG change nchannels to nfrequencies
-  Real(Kind=jprb) :: input_emissivity (nfrequencies)
+  Real(Kind=jprb) :: input_emissivity (nchannels)
 
   Character (len=6)              :: NameOfRoutine = 'rtovtl'
 
@@ -294,7 +293,6 @@ SUBROUTINE RTTOVTL &
      profiles_tl(j) % clw => p_tl__clw(:,j)
   End Do
 
-  ! DEBUG extract this case from previous loop
   if(coef(ksat) % nco2 > 0) then
      Do j = 1, knpf
        profiles(j) % co2 => p__co2(:,j)

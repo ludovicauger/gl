@@ -3,7 +3,7 @@ subroutine sump0(kulout,kulnam)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NCONF    ,NPROC    ,&
- & NPRINTLEV,LFDBOP   ,LALLOPR  ,LWRTCFOU , LELAM 
+ & NPRINTLEV,LFDBOP   ,LALLOPR  ,LWRTCFOU 
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMMP    , ONLY : NPRCIDS  ,LSPLIT    ,&
  & LSPLITOUT,NGATHOUT,NWRTOUT,NBLKOUT,&
@@ -101,10 +101,10 @@ else
 endif
 lslondem_active=.false.
 lsplitout=.false.
-IF ( LELAM ) THEN
-  leq_regions=.FALSE.
-ELSE
+IF ( lecmwf ) THEN
   leq_regions=.true.
+ELSE
+  leq_regions=.false.
 ENDIF
 ngathout=1
 if(lfdbop) then

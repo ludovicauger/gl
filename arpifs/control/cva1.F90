@@ -17,7 +17,7 @@ USE YOMVRTL  , ONLY : L131TL   ,LDRYTL
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
  & LHMTO    ,LNEBCO   ,LNEBT    ,LRAY     ,LSFHYD  ,&
  & LSTRA    ,LTHERMO  ,LVDIF    ,LNEBN    ,LCVPP   
-USE YOMPHY0  , ONLY :    ECMNP  
+USE YOMPHY0  , ONLY : ECMNP    ,GWDCD    ,GWDSE
 USE YOMPHY2  , ONLY : XMULAF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
 USE YOMDYN   , ONLY : LFREIN   ,LFREINF  ,LCHDIF
@@ -104,6 +104,7 @@ USE YOM_YGFL , ONLY : YA, YL, YI
 !                                    microphysics is used
 !        M.Janiskova : 14-Dec-2005 - Set cloud related perturbations to zero 
 !        C. Fischer  : 24-Nov-2005 - Do not DEACT_CLOUD_GFL if 3DVAR FGAT for ARP/ALD
+!        F. Bouyssel : 30-10-06 - changed set-up of MF simplified physics for GWD
 !     ------------------------------------------------------------------
 #endif
 
@@ -151,7 +152,7 @@ IF (LOBS) CALL SUOBS
 WRITE(NULOUT,*) '--- Variational job : setup initial fields ',&
  & '----------------------------'  
 
-CALL SU1YOM  ! Does not call SUVAZX
+CALL SU1YOM  ! Does not call SUVAZX for ECMWF
 
 !     ------------------------------------------------------------------
 
@@ -238,6 +239,8 @@ IF(NCONF == 131) THEN
         LNEIGE=.TRUE.
         LSPHLC=.FALSE.
         ECMNP=7000._JPRB
+        GWDCD=6._JPRB
+        GWDSE=3.5E-03_JPRB
         XMULAF=0.0_JPRB
       ELSE
         LSPHLC=.TRUE.
@@ -260,10 +263,12 @@ IF(NCONF == 131) THEN
     GFL(:,:,YI%MP,:) = 0.0_JPRB
   ENDIF
 
-  CALL SUVAZX
-  IF (NPRINTLEV >=2) THEN
-    WRITE(NULOUT,*) ' CVA1: SUVAZX called '
-    CALL FLUSH(NULOUT)
+  IF(LECMWF)THEN
+    CALL SUVAZX
+    IF (NPRINTLEV >=2) THEN
+      WRITE(NULOUT,*) ' CVA1: SUVAZX called '
+      CALL FLUSH(NULOUT)
+    ENDIF
   ENDIF
 
 ENDIF

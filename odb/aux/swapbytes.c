@@ -59,7 +59,7 @@ swapANYbytes(void *v, int elsize, int n, unsigned int dtype,
 	  u.t.base_type,u.t.other_type);
 #endif
   if (u.t.byte_swappable) {
-    double bits = pow(2,u.t.precision_bits);
+    double bits = (1 << u.t.precision_bits);
 #ifdef DEBUG
     fprintf(stderr,"\tbits=%.20g := 2^%u\n",bits,u.t.precision_bits);
 #endif

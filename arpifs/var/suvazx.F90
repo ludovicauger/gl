@@ -57,6 +57,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFD2D
 USE YOMSP    , ONLY : SPA3     ,SPA2 ,SPA1
 USE YOMCT0   , ONLY : NCONF    ,LSIMOB   ,LELAM
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMVAR   , ONLY : NUPTRA   ,LTOVSCV  ,LMODERR  ,LTSCV
 USE YOMCVA   , ONLY : NVAPARAM, YVAZX
 USE YOMLUN   , ONLY : NULOUT
@@ -108,15 +109,16 @@ IF (LTSCV) TSCVX(:)=0.0_JPRB
 YVAZX=0.0_JPRB
 
 !      ----------------------------------------------------------------
-
-!*       2.    Setup of non-minimization jobs.
-
-IF (NCONF /= 131) THEN
-
+IF (.NOT.LECMWF .OR. (NCONF /= 131) ) THEN
 ! The non-analysed fields are read as in suinif, from ICMGGVAxxIMIN/IMIUA files.
 ! They usually contain the background, but they could be an analysis.
   WRITE(NULOUT,*) 'MODEL FIELDS ARE INITIALIZED BY SUVAZX'
   CALL SUINIF(1)
+ENDIF
+
+!*       2.    Setup of non-minimization jobs.
+
+IF (NCONF /= 131) THEN
 
   WRITE(NULOUT,*) 'SUVAZX: call CHAVAR to fill YVAZX using spa3'
   CALL CHAVAR (YVAZX)

@@ -37,7 +37,8 @@ USE YOMDPHY  , ONLY : &
  & NVEXTR   ,NVXTR2   ,NCEXTR   ,&
  & NVCLIS   ,NTOZ1D   ,&
  & NTOZ2D   ,NTOZ3D   ,NTSSG    ,NTVG     ,&
- & NLOA     ,NLOE     ,NVEXTRDYN
+ & NLOA     ,NLOE     ,NVEXTRDYN,&
+ & LTPROF
 USE YOMGEMS  , ONLY : NCO2
 USE YOMVAR   , ONLY : LJC      ,LJCNMI   ,LJCNMTL  , LMODERR, NUPTRA
 USE YOMMCC   , ONLY : N923     ,LMCC01   ,LMCC02   ,LMCC03   ,&
@@ -318,6 +319,8 @@ USE GEMS_PROFILES, ONLY : NGEMS
 !      Modified by K. Yessad (Oct 2006): do some cleanings and a lot of
 !       'hidden bugs' fixes (GFL attr.) during the merge of CY31T2 and CY31R2.
 !      28-Sep-2006 M. Bellus : defaults for prognostic covection fields (ALARO0)
+!      Modified by A. Alias : 30-11-06 Introduction of severals vertical layers 
+!                                      in deep SOIL (LTPROF)
 !     ----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -438,6 +441,7 @@ NTOZ1D=0
 NTOZ2D=0
 NTOZ3D=0
 NVTEND=0
+LTPROF=.FALSE.
 
 LSPT = .TRUE.
 
@@ -2760,7 +2764,8 @@ WRITE(NULOUT,*)&
  & ' NVTEND =',NVTEND,' NVEXTRDYN = ',NVEXTRDYN  
 WRITE(NULOUT,*) ' NCEXTR= ',NCEXTR
 WRITE(NULOUT,*)' NVCLIS = ',NVCLIS,' NTSSG = ',NTSSG, &
- & 'NTOZ1D = ',NTOZ1D,' NTOZ2D = ',NTOZ2D,' NTOZ3D = ',NTOZ3D
+ & ' NTOZ1D = ',NTOZ1D,' NTOZ2D = ',NTOZ2D,' NTOZ3D = ',NTOZ3D, &
+ & ' LTPROF = ',LTPROF
 
 !*       1.6  Verify values of NCMAX, NTMAX and NXMAX according to YOMNM
 

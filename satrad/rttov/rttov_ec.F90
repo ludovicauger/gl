@@ -47,8 +47,7 @@ SUBROUTINE RTTOV_EC &
 !        01/12/2002  Keep compatibility with RTTOV8 (P Brunel)
 !        12/05/2004  Allocate arrays automatically - for perfomance (J Hague)
 !        17/05/2006  Fix bug in polarisation indexing (N Bormann)
-!        24/08/2006  Change input_emissivity dimension to nfrequencies" in
-!                    order to match incoming pemis shape (E Sevault)
+!        17/05/2006  Fix bug in polarisation indexing (N Bormann)
 !        25/08/2006  Extract test/loop for target assigment for NEC (E Sevault)
 !
 ! Code Description:
@@ -125,7 +124,7 @@ SUBROUTINE RTTOV_EC &
   Real(Kind=jprb) , INTENT(in)    :: pcv(njpncv,knpf)      ! Cloud variables
 
   ! Array  arguments with intent(inout):
-  Real(Kind=jprb) , INTENT(in) :: pemis(knchpf      )         !  surface emissivities
+  Real(Kind=jprb) , INTENT(inout) :: pemis(knchpf      )         !  surface emissivities
 
   ! Scalar arguments with intent(out):
 
@@ -187,7 +186,7 @@ SUBROUTINE RTTOV_EC &
   Real(Kind=jprb)    :: pol_id                                   
 
   Real(Kind=jprb)    :: emissivity       (nchannels)
-  Real(Kind=jprb)    :: input_emissivity (nfrequencies)
+  Real(Kind=jprb)    :: input_emissivity (nchannels)
 
   Character (len=8)               :: NameOfRoutine = 'rttov_ec'
 

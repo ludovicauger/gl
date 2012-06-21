@@ -27,6 +27,10 @@
 !  RCLISST : coef. de rappel vers la climatologie de SST
 !  NSSTLIS : rappel vers la SST americaine (et nb de jours de retard possible)
 !  NSEAICE : utilsation limite glace SSM/I (et nb de jours de retard possible)
+!  RSNSA   : Coefficient pour l'analyse de neige
+!  RSNSB   : Coefficient pour l'analyse de neige
+!  RWPIA   : Coefficient pour l'analyse de l'eau gelee
+!  RWPIB   : Coefficient pour l'analyse de l'eau gelee
 !----------------------------------------------------------------------
 NAMELIST / NACTEX / LAEINC  , LAEOMF  , &
                   & LAEOMN  , LAECHK  , LAEPDS  , LAEUVT  , &
@@ -34,5 +38,6 @@ NAMELIST / NACTEX / LAEINC  , LAEOMF  , &
                   & LAESNM  , LAESST  , LAEICS  , LAECDS  , &
                   & LAESTU  , LAESTA  , LAEWIO  , LAERFO  , &
                   & LAEUPFLG, LVERAL  , NAEINC  , &
-                  & RCLIMCA , RCLISST , NSSTLIS , NSEAICE
+                  & RCLIMCA , RCLISST , NSSTLIS , NSEAICE , &
+                  & RSNSA   , RSNSB   , RWPIA   , RWPIB
 !----------------------------------------------------------------------

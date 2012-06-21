@@ -48,6 +48,7 @@ SUBROUTINE ESRLXT1(KGALEF,PALFA,PGM,PGT3GMV,PGT3GMVS,PGT3GFL,PGT1GMV, &
 !        A. Bogatchev : 03-05-01 B-level - add npsp in tests 
 !        C. Moussy    : New GMV, GMVS, GFL structure
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Y. Seity     : 26-Sept-2006 OMP from NEC
 !---------------------------------------------------------------------- 
  
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
@@ -125,6 +126,9 @@ IF(NCONF/100 /= 7.AND.(NCURRENT_ITER == 0.OR.LPC_FULL)) THEN
    & PGT3GMV(1,1,YT0%MDIV),PGT3GMV(1,1,YT0%MTM), &
    & PGT3GMV(1,1,YT0%MSPDM),PGT3GMVS(1,YT0%MSPM), &
    & ZUSIC,ZVSIC,ZTSIC,ZPDSIC,ZVDSIC,ZSPSIC)   
+   
+!$OMP parallel
+!$OMP do
  
   PGT3GMV(1:NEDLST,1:NFLEVG,YT0%MU)=PGT3GMV(1:NEDLST,1:NFLEVG,YT0%MU) &
    & +ZUSIC(1:NEDLST,1:NFLEVG)   
@@ -134,8 +138,10 @@ IF(NCONF/100 /= 7.AND.(NCURRENT_ITER == 0.OR.LPC_FULL)) THEN
  
   PGT3GMV(1:NEDLST,1:NFLEVG,YT0%MT)=PGT3GMV(1:NEDLST,1:NFLEVG,YT0%MT) &
    & +ZTSIC(1:NEDLST,1:NFLEVG)   
+!$OMP end do nowait
  
   IF (LNHDYN) THEN 
+!$OMP do
     PGT3GMV(1:NEDLST,1:NFLEVG,YT0%MSPD)= &
      & PGT3GMV(1:NEDLST,1:NFLEVG,YT0%MSPD) &
      & +ZPDSIC(1:NEDLST,1:NFLEVG)   
@@ -143,18 +149,24 @@ IF(NCONF/100 /= 7.AND.(NCURRENT_ITER == 0.OR.LPC_FULL)) THEN
     PGT3GMV(1:NEDLST,1:NFLEVG,YT0%MSVD)= &
      & PGT3GMV(1:NEDLST,1:NFLEVG,YT0%MSVD) &
      & +ZVDSIC(1:NEDLST,1:NFLEVG)   
+!$OMP end do nowait
  
   ENDIF 
- 
+  
+!$OMP do
   PGT3GMVS(1:NEDLST,YT0%MSP)= &
    & PGT3GMVS(1:NEDLST,YT0%MSP) &
    & +ZSPSIC(1:NEDLST)   
- 
+!$OMP end do
+!$OMP end parallel
+
 ENDIF 
  
 !-------------------------------------------------------------------- 
 !     2.  COUPLING 
 ! about GT1GMV
+!$OMP parallel
+!$OMP do
 DO JLEV=1,NFLEVG 
 ! U-component 
   PGT1GMV(1:NEDLST,JLEV,YT0%MU)= &
@@ -195,12 +207,16 @@ DO JLEV=1,NFLEVG
     ENDIF
   ENDIF 
 ENDDO
+!$OMP end do nowait
 ! about GT1GMVS 
+!$OMP do
 PGT1GMVS(1:NEDLST,YT0%MSP)= &
  & (1.0_JPRB-PALFA(1:NEDLST,IALFP))* PGT1GMVS(1:NEDLST,YT0%MSP)+ &
  & PALFA(1:NEDLST,IALFP) * PGT3GMVS(1:NEDLST,YT0%MSP)   
+!$OMP end do nowait
 
 ! about GT1GFL
+!$OMP do
 DO JFLD=1,NDIMCPL
   DO JLEV=1, NFLEVG    
     PGT1GFL(1:NEDLST,JLEV,JFLD)=&
@@ -210,5 +226,6 @@ DO JFLD=1,NDIMCPL
      
   ENDDO
 ENDDO
+!$OMP end parallel
 IF (LHOOK) CALL DR_HOOK('ESRLXT1',1,ZHOOK_HANDLE)
 END SUBROUTINE ESRLXT1 

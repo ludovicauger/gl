@@ -309,6 +309,7 @@ USE YOMSIMPHL, ONLY : LSIMPH
 !   20-Mar-2006 A. Alias - introduction of YSDSAT and YCVV
 !   K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !   03-Jul-2006 S. Ivatek-Sahdan: set default LDRY_ECMWF=F for arp/ald
+!   F. Bouyssel, F. Vana 30-Oct-2006 - change SLHD setup for stretched geometry
 !   25-Jul-2006 A. Alias - bugfix in CSLINT setup of YSDSAT and YCVV
 !   29-Sep-2006 M. Bellus: Add prognostic convection variables (ALARO-0)
 ! End Modifications

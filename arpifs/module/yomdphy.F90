@@ -39,6 +39,9 @@ SAVE
 !            flux radiatif a p=0 et p=ps.
 
 !     NVTEND: number of tendencies used in 2.order scheme
+
+!     LTPROF: .T. if more than 1 vertical layer in deep soil
+
 INTEGER(KIND=JPIM) :: NVXP
 INTEGER(KIND=JPIM) :: NVXP2
 INTEGER(KIND=JPIM) :: NCXP
@@ -62,5 +65,6 @@ INTEGER(KIND=JPIM) :: NCHAC
 INTEGER(KIND=JPIM) :: NCHIN
 INTEGER(KIND=JPIM) :: NSIRA
 INTEGER(KIND=JPIM) :: NVTEND
+LOGICAL            :: LTPROF
 !     ------------------------------------------------------------------
 END MODULE YOMDPHY

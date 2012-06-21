@@ -46,6 +46,7 @@ USE SRFROOTFR_MOD
 !     P.Viterbo                   24/10/2004  surf library
 !     P. Viterbo       ECMWF      09/06/2005  move in surf vob
 !     A. BELJAARS      ECMWF      03/12/05    roughness length tables for TOFD
+!     R. El Khatib 08-Feb-2007 protect a possible subscript error on RVROOTSA
 !     ------------------------------------------------------------------
 
 #endif
@@ -169,7 +170,7 @@ RVTRSR(8)=0.00_JPRB     ! Bare soil (SSR transmission does not apply)
 ! Root fraction
 
 IF(.NOT.ALLOCATED(RVROOTSA)) ALLOCATE(RVROOTSA(NCSS,0:NVTYPES))
-CALL SRFROOTFR(NCSS,NVTYPES,RDAW,RVROOTSA(:,1:NVTYPES))
+IF (NCSS >= 1) CALL SRFROOTFR(NCSS,NVTYPES,RDAW,RVROOTSA(:,1:NVTYPES))
 DO JS=1,NCSS
   RVROOTSA(JS,0)=RVROOTSA(JS,8)
 ENDDO

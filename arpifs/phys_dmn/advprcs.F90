@@ -18,6 +18,7 @@ SUBROUTINE ADVPRCS (KIDIA, KFDIA, KLON, KTDIA, KFLEV,&
 
 !     Modifications.
 !     --------------
+!     2006-10-30, F. Bouyssel : Introduction of RHEVAP and ZALPHA
 ! ========================================================
 
 ! ---------------
@@ -86,7 +87,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY    , ONLY : LEVAPP, LCOLLEC
 USE YOMPHY0   , ONLY : RNINTR, RNINTS, RACCEF, RAGGEF, RRIMEF, &
- & TFVR, TFVS
+ & TFVR, TFVS, RHEVAP
 USE YOMPHY2   , ONLY : TSPHY
 USE YOMCST    , ONLY : RG   , RV   , RTT  , RPI  ,&
  & RCS  , RCW  , RCPV , RLVTT, RLSTT, RETV , RALPW, RALPS,&
@@ -134,11 +135,11 @@ REAL(KIND=JPRB) :: ZEPS,ZFVELR,ZFVELS,ZTMELT,ZRHOW,ZNRHOW      &
  & , ZLHFUS,ZSUBSA,ZEVAPPL,ZEVAPPN,ZINT1,ZQMLTX                &
  & , ZTQEVAPPL,ZTQEVAPPN,ZTCOLLL,ZTCOLLN,ZQFPFPL,ZQFPFPN,ZQMLT &
  & , ZQPRTOT,ZQPSTOT,ZQPRTOT1,ZQPSTOT1,ZQPSTOT2,ZQPRTOT2       &
- & , ZZTOP,ZZTOP1,ZZTOP2,ZZ1,ZINDIC                            &
+ & , ZZTOP,ZZTOP1,ZZTOP2,ZZ1,ZINDIC,ZALPHA                     &
  & , ZDZS, ZP1, ZP2, ZP3, ZP3_1,  ZP3_2, ZS1,  ZS2
 
 REAL(KIND=JPRB) :: ZRHO(KLON,KFLEV)                 &
- & , ZALTIH   (KLON,0:KFLEV), ZFROZEN  (KLON,KFLEV) &
+ & , ZALTIH   (KLON,0:KFLEV)                        &
  & , ZDPSG    (KLON,KFLEV)  , ZDPSGDT  (KLON,KFLEV) &
  & , ZMELTED  (KLON,KFLEV)                          &
  & , ZDELT    (KLON,KFLEV)  , ZEFFA    (KLON,KFLEV) &
@@ -243,7 +244,6 @@ IF (TSPHY > 0.0_JPRB) THEN
 
   ZFVEL(:,:) = ZFVELS
   ZMELTED(:,:) = 0.0_JPRB
-  ZFROZEN(:,:) = 1.0_JPRB
 
   DO JLEV = 0, KFLEV
     DO JLON = KIDIA, KFDIA
@@ -294,10 +294,8 @@ IF (TSPHY > 0.0_JPRB) THEN
   DO JLEV=KTDIA,KFLEV
     DO JLON=KIDIA,KFDIA
 
-      ZFROZEN(JLON,JLEV) = 1.0_JPRB - ZMELTED(JLON,JLEV)
-      ZFVEL(JLON,JLEV) = ZFVELS * ZFROZEN(JLON,JLEV) &
-       & + ZFVELR * ZMELTED(JLON,JLEV)
-
+      ZALPHA=MAX(ZEPS,PQS(JLON,JLEV))/MAX(ZEPS,PQR(JLON,JLEV)+PQS(JLON,JLEV))
+      ZFVEL(JLON,JLEV) = ZALPHA*ZFVELS + (1.0_JPRB - ZALPHA)*ZFVELR 
        ! -----------------------------------------------------------
        ! Efficiency for ice aggregation as a function of temperature.
        ! -----------------------------------------------------------
@@ -324,6 +322,7 @@ IF (TSPHY > 0.0_JPRB) THEN
       ZESW = FOEW(PT(JLON,JLEV),0.0_JPRB)
       ZQSATW(JLON,JLEV) = FOQS(ZESW/PAPRSF(JLON,JLEV))
       ZSSATW = 1.0_JPRB - PQ(JLON,JLEV)/ZQSATW(JLON,JLEV)
+      ZSSATW = ZSSATW / ( 1.0_JPRB + ZSSATW * RHEVAP )
 
       ZCONDT = ( FOLH(PT(JLON,JLEV),0.0_JPRB)/PT(JLON,JLEV) )**2 /ZCDARV
       ZDIFFV = ZFACT4 / ZESW
@@ -340,6 +339,7 @@ IF (TSPHY > 0.0_JPRB) THEN
       ZES = FOEW(PT(JLON,JLEV),1.0_JPRB)
       ZQSATI(JLON,JLEV) = FOQS(ZES/PAPRSF(JLON,JLEV))
       ZSSATI = 1.0_JPRB - PQ(JLON,JLEV)/ZQSATI(JLON,JLEV)
+      ZSSATI = ZSSATI / ( 1.0_JPRB + ZSSATI * RHEVAP )
 
       ZCONDT = ( FOLH(PT(JLON,JLEV),1.0_JPRB)/PT(JLON,JLEV) )**2 /ZCDARV
       ZDIFFV = ZFACT4 / ZES

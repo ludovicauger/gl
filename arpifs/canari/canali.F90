@@ -13,6 +13,7 @@ SUBROUTINE CANALI
 ! CAUTION :    modif. :  QC for snow excluded - temporary solution
 !        R. El Khatib : 01-08-07 Pruning options
 !        O.Spaniel    : 03-04-15 cleaning-syntax expression
+!        E. Bazile    : 01-2007 Initialisation of RSNSA, RSNSB, RWPIA, RWPIB
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -36,7 +37,8 @@ USE QACTEX   , ONLY : LAEINC   ,LAEOMF   , &
  & LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,&
  & LAEICS   ,LAECDS   ,LAESTU   ,LAESTA   ,LAEWIO   ,&
  & LAERFO   ,LVERAL   ,LAEUPFLG ,&
- & NAEINC   ,RCLIMCA  ,RCLISST  ,NSSTLIS  ,NSEAICE  
+ & NAEINC   ,RCLIMCA  ,RCLISST  ,NSSTLIS  ,NSEAICE  ,&
+ & RSNSA    ,RSNSB    ,RWPIA    ,RWPIB
 USE QACTAN   , ONLY : NCANLI   ,NCANLS   ,LANMASK  ,ALATNB   ,ALATSB   ,&
  & ALONWB   ,ALONEB  
 USE QACOBS   , ONLY : OROLIM   ,ORODIF
@@ -124,6 +126,10 @@ NSSTLIS = 0
 NSEAICE = 0
 RCLIMCA = 0.0_JPRB
 RCLISST = 0.0_JPRB
+RSNSA = 0.025_JPRB
+RSNSB = 1.0_JPRB
+RWPIA = 0.025_JPRB
+RWPIB = 1.0_JPRB
 
 !  - 2.2 -  lecture de NACTEX
 
@@ -143,7 +149,7 @@ WRITE (NULOUT,802) LAEINC , LAEOMF , LAEOMN , LAECHK , LAEPDS ,&
  & LAESNM  
 WRITE (NULOUT,803) LAESST , LAEICS , LAECDS , LAESTU , LAESTA ,&
  & LAEWIO , LAERFO , LVERAL , NAEINC , RCLIMCA,&
- & RCLISST, NSSTLIS, NSEAICE  
+ & RCLISST, NSSTLIS, NSEAICE , RSNSA, RSNSB, RWPIA, RWPIB 
 
 !--------------------------------------------------------------------
 !  - 3 -  Initialisation et impression de QACOBS et QAPABO.
@@ -566,7 +572,11 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
  & ' RCLIMCA = rappel clim. champs de surface         :   ',F7.5,/,&
  & ' RCLISST = rappel clim. pour la SST               :   ',F7.5,/,&
  & ' NSSTLIS = rappel vers la SST americaine          :   ',I2,/,&
- & ' NSEAICE = limite banquise actualisee (SSMICE)    :   ',I2)  
+ & ' NSEAICE = limite banquise actualisee (SSMICE)    :   ',I2,/,&
+ & ' RSNSA   = coef. pour la correction de neige si T>0 : ',F8.4,/,&
+ & ' RSNSB   = coef. pour la correction de neige si T>0 : ',F8.4,/,&
+ & ' RWPIA   = coef. pour la correction de WPI si T>0 : ',F8.4,/,&
+ & ' RWPIB   = coef. pour la correction de WPI si T>0 : ',F8.4)  
 
 807 FORMAT(&
  & ' NBODLA = longueur d''une boite sur un meridien      :   ',I4,/,&

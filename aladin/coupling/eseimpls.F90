@@ -52,6 +52,7 @@ USE YOMGEM   , ONLY : RSTRET
 !        Modified 96-06-12 : L.D. ->AL06
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        J.Vivoda and K. Yessad 15-May-2006: bug correction + cleanings
+!        Y.Seity 26-Sept.-2006 : OMP from NEC
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -126,7 +127,7 @@ ENDIF
 !              --------------
 
 ! k.y.: not yet properly coded for the future option LESIDG.
-
+!$OMP parallel do
 DO JLEV=1,NFLEVG
   DO JROF=KSTART,KPROF
     ZSID(JROF,JLEV)=-PVIDT0(JROF,JLEV)&
@@ -135,6 +136,8 @@ DO JLEV=1,NFLEVG
     ZSITM(JROF,JLEV)=-PTT0M(JROF,JLEV)
   ENDDO
 ENDDO
+!$OMP end parallel do
+
 IF(LNHDYN) THEN
   DO JLEV=1,NFLEVG
     DO JROF=KSTART,KPROF
@@ -171,6 +174,7 @@ ELSE
 
 ENDIF
 
+!$OMP parallel do
 DO JLEV=1,NFLEVG
   DO JROF=KSTART,KPROF
     PUSIC(JROF,JLEV)= -ZBDT*ZSIDL(JROF,JLEV)*PDT*0.5_JPRB
@@ -178,6 +182,8 @@ DO JLEV=1,NFLEVG
     PTSIC(JROF,JLEV)= -ZBDT*ZSIT(JROF,JLEV)*PDT*0.5_JPRB
   ENDDO
 ENDDO
+!$OMP end parallel do
+
 IF(LNHDYN) THEN
   DO JLEV=1,NFLEVG
     DO JROF=KSTART,KPROF

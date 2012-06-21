@@ -30,16 +30,26 @@ PROGRAM COMBI
 !     Modifications.
 !     --------------
 !        Original : DECEMBER 2004.
-!  ------------------------------------------------------------------
+!        Janvier 2007 : C. Labadie - redefinition des types selon ARPEGE
+!                                    passage en implicit none
+!                                    suppression de la subroutine abor1
+!  -------------------------------------------------------------------------------
 !
-      INTEGER :: NMOD
-      REAL    :: RCOEFF
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+
+ IMPLICIT NONE
+
+      INTEGER(KIND=JPIM) :: NMOD
+      REAL(KIND=JPRB)    :: RCOEFF
+!Ajout
+      REAL(KIND=JPRB)    :: ZMUL(32,8)
+!AJout
 !
 !     Lecture du mode d'execution
 !
 NAMELIST/NAMMOD/NMOD
 !
-ZMUL=0.
+ZMUL=0.0_JPRB
 !
 OPEN(4,FILE='namcombi')
 REWIND (4)
@@ -64,8 +74,5 @@ CLOSE (4)
 !
 END
          subroutine remark2
-         return
-         end
-         subroutine abor1
          return
          end

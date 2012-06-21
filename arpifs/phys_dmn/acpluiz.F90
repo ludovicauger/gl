@@ -236,7 +236,7 @@ IF (LADJCLD) THEN
   CALL ACNEBSM ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
                & ZTL,ZQT,ZERO,ZERO,&
                & PAPHI,PAPRSF,PCP,PR,&
-               & PGM,PVETAF,&
+               & PTS,PNEIJ,PITM,PGM,PVETAF,&
                & ZQCS,ZNEBS,ZQCS0,ZNEBS0 )
 
 ELSE

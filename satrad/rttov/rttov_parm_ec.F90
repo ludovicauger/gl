@@ -13,7 +13,6 @@ Subroutine rttov_parm_ec (&
   ! for the coeff file. These are then used by rttov_indexsetup
   ! to set up channel and polarisation indices. 
   !
-  !
   ! Copyright:
   !
   !    This software was developed within the context of 

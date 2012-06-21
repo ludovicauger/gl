@@ -185,7 +185,7 @@ IF (LAROME) THEN
   YFAR    =YSUFAD('RAIN            ',-1)
   YFAG    =YSUFAD('GRAUPEL         ',-1)
   YFATKE  =YSUFAD('TKE             ',-1)
-  YFACLF  =YSUFAD(' CLOUD FRACTION ',-1)
+  YFACLF  =YSUFAD('CLOUD_FRACTI    ',-1)
   YFASRC  =YSUFAD('SRC             ',-1)
 ENDIF
 !     ------------------------------------------------------------------

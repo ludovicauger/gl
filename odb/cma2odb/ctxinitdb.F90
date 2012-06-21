@@ -865,8 +865,6 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
   do j=1,size(tables)
     if (.not.tables(j)%obsort_mask) cycle
     if (tables(j)%hdr2body_view /= ' ') then
-      write(6,*) 'V1 ', trim(tables(j)%name)
-      write(6,*) trim(tables(j)%viewname), trim(tables(j)%hdr2body_view) ; call flush(6)
       CALL next_context(obsort_//trim(tables(j)%name), version=tables(j)%version, nviews=2)
       do it=1,inumt
         ctx(idctx,it)%PEvar     = '$pe'

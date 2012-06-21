@@ -82,11 +82,11 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
 ! therefore stdout is used (after all this is just for debugging)
 ! if this is not convenient to any other platforms a cpp macro could be used.
 !  write(0,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a)') &
-  write(6,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a)') &
-   & ODBMP_myproc, &
-   & '> GETDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
-   & ', db='//trim(COPENDB(NACTIVEDB))//', set=',iset, &
-   & ', tslot=',itslot,', poolno=',kpoolno, &
+  write(0,'(i4,a,i2,a,i5,a)') &
+   & ODBMP_myproc, '> GETDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
+   & ', db='//trim(COPENDB(NACTIVEDB))
+  write(0,'(a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a)') &
+   & '       set=',iset, ', tslot=',itslot,', poolno=',kpoolno, &
    & ', obstype=',iobstype,', codetype=',icodetype, &
    & ', sensor=',isensor,')' 
 endif
@@ -320,13 +320,13 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
 ! therefore stdout is used (after all this is just for debugging)
 ! if this is not convenient to any other platforms a cpp macro could be used.
 !  write(0,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a,i8)') &
-  write(6,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a,i8)') &
-   & ODBMP_myproc, &
-   & '< GETDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
-   & ', db='//trim(COPENDB(NACTIVEDB))//', set=',iset, &
-   & ', tslot=',itslot,', poolno=',kpoolno, &
+  write(0,'(i4,a,i2,a,i5,a)') &
+   & ODBMP_myproc, '> GETDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
+   & ', db='//trim(COPENDB(NACTIVEDB))
+  write(0,'(a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a)') &
+   & '       set=',iset, ', tslot=',itslot,', poolno=',kpoolno, &
    & ', obstype=',iobstype,', codetype=',icodetype, &
-   & ', sensor=',isensor,')::retcode=',kret 
+   & ', sensor=',isensor,')' 
 endif
 
 IF (LHOOK) CALL DR_HOOK('GETDB',1,ZHOOK_HANDLE)

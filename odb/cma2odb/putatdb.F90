@@ -96,11 +96,11 @@ if (len(cdretr) >= 4) then
 endif
 
 if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
-  write(0,'(i4,a,i2,a,i4,a,i3,a,i2,a,i3,a,i8,a,L1,a)') &
-   & ODBMP_myproc, &
-   & '> PUTATDB[it#',it,'](retr='//trim(cdretr)// &
-   & ', db='//trim(COPENDB(NACTIVEDB))//', set=',iset, &
-   & ', poolno=',ipool, &
+  write(0,'(i4,a,i2,a)') &
+   & ODBMP_myproc, '> PUTATDB[it#',it,'](retr='//trim(cdretr)// &
+   & ', db='//trim(COPENDB(NACTIVEDB))
+   write(0,'(a,i4,a,i3,a,i2,a,i3,a,i8,a,L1,a)') &
+   & '       set=',iset,', poolno=',ipool, &
    & ', obstype=',iobt,', codetype=',icdt, &
    & ', inrow=',inrow,', llput=',llput, &
    & ', cltable='//trim(cltable)//')' 
@@ -362,11 +362,11 @@ if (cltable /= ' ') then
 endif
 
 if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
-  write(0,'(i4,a,i2,a,i4,a,i3,a,i2,a,i3,a,i8,a,L1,a)') &
-   & ODBMP_myproc, &
-   & '< PUTATDB[it#',it,'](retr='//trim(cdretr)// &
-   & ', db='//trim(COPENDB(NACTIVEDB))//', set=',iset, &
-   & ', poolno=',ipool, &
+  write(0,'(i4,a,i2,a)') &
+   & ODBMP_myproc, '> PUTATDB[it#',it,'](retr='//trim(cdretr)// &
+   & ', db='//trim(COPENDB(NACTIVEDB))
+   write(0,'(a,i4,a,i3,a,i2,a,i3,a,i8,a,L1,a)') &
+   & '       set=',iset,', poolno=',ipool, &
    & ', obstype=',iobt,', codetype=',icdt, &
    & ', inrow=',inrow,', llput=',llput, &
    & ', cltable='//trim(cltable)//')' 

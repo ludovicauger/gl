@@ -35,41 +35,58 @@ SUBROUTINE COMBI_PERT
 !     Modifications.
 !     --------------
 !        Original : DECEMBER 2004.
+!        Octobre 2006 : C. Labadie - introduction de la routine CHIEN pour
+!                                    ajouter une tolerance dans la 
+!                                    comparaison des cadres
+!        Janvier 2007 : C. Labadie - redefinition des types selon ARPEGE
+!                                    passage en implicit none
+!                                    rajout de l'appel a ABOR1
 !  ------------------------------------------------------------------
-! declarations
-!
- INTEGER,PARAMETER::NMAX=200000,NVAR=5
- CHARACTER (LEN=12),DIMENSION(NVAR) :: CVAR=(/'PRESSION    ','FONC.COURANT'&
-                                       &,'POT.VITESSE ','HUMI.SPECIFI','TEMPERATURE '/)
- REAL ZPER(NMAX),ZBAS(NMAX),ZOUT(NMAX),ZANA(NMAX)
- INTEGER INUM,NBPERT,NBVECT
- CHARACTER CFI*16,CNOM*12,CNUM*3,CPREF*4,CNAME*20,CPER*3
- INTEGER IDATEF(11)
- INTEGER ,DIMENSION(NVAR) :: NBLEV,NBLEVL
- CHARACTER(LEN=*),PARAMETER :: CADRE1='CADRE1.OUT      '
- CHARACTER(LEN=*),PARAMETER :: CADRE2='CADRE2.OUT      '
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!  ------------------------------------------------------------------
+IMPLICIT NONE
+
+ INTEGER(KIND=JPIM),PARAMETER       :: NMAX=200000,NVAR=5
+ INTEGER(KIND=JPIM)                 :: NBPERT,NBVECT
+ INTEGER(KIND=JPIM)                 :: JVAR,JLEV,INUM,IPERT
+ INTEGER(KIND=JPIM)                 :: IDATEF(11)
+ INTEGER(KIND=JPIM)                 :: NUMFIC
+ INTEGER(KIND=JPIM),DIMENSION(NVAR) :: NBLEV,NBLEVL
+ INTEGER(KIND=JPIM),DIMENSION(NVAR) :: IBAS,IPOS,IREP
+ INTEGER(KIND=JPIM)                 :: IMOINS,IPLUS,ILENSP
+ REAL(KIND=JPRB)                    :: ZPER(NMAX),ZBAS(NMAX)
+ REAL(KIND=JPRB)                    :: ZOUT(NMAX),ZANA(NMAX)
+ CHARACTER (LEN=12),DIMENSION(NVAR) :: CVAR=(/'PRESSION    '&
+                                            &,'FONC.COURANT'&
+                                            &,'POT.VITESSE '&
+                                            &,'HUMI.SPECIFI'&
+                                            &,'TEMPERATURE '/)
+ CHARACTER                          :: CFI*16,CNOM*12,CNUM*3
+ CHARACTER                          :: CPREF*4,CNAME*20,CPER*3
+ CHARACTER(LEN=*),PARAMETER         :: CADRE1='CADRE1.OUT      '
+ CHARACTER(LEN=*),PARAMETER         :: CADRE2='CADRE2.OUT      '
 !
 ! --------------------------------------------------------------------
 ! declarations parametres FACIES et CHIEN
 !
 ! copies dans parkind1.f90, essayer d utiliser USE PARKIND1
-  INTEGER, PARAMETER :: JPRB = SELECTED_REAL_KIND(13,300)
-  INTEGER, PARAMETER :: JPIM = SELECTED_INT_KIND(9)
+!  INTEGER, PARAMETER :: JPRB = SELECTED_REAL_KIND(13,300)
+!  INTEGER, PARAMETER :: JPIM = SELECTED_INT_KIND(9)
 !
-  INTEGER(KIND=JPIM), ALLOCATABLE :: IINLOPA(:),IINOZPA(:)
-  REAL(KIND=JPRB), ALLOCATABLE :: ZZVALH(:),ZZVBH(:)
-  REAL(KIND=JPRB), ALLOCATABLE :: ZZSINLA(:)
-!
-  LOGICAL :: LLLGARD
-  LOGICAL :: LDFICP
-! 
-  INTEGER(KIND=JPIM) :: KQUAD,KULOUT,KINF,KHTYP,KDGEN,KDGSA
-  INTEGER(KIND=JPIM) :: IINIVER,IINLATI,IINXLON,IITRONC,IITYPTR,&
-  & IIMAXLEV,IIMAXGL,IIMAXLON,IIMAXTRUNC 
-!  
-  REAL(KIND=JPRB) :: ZZCLOPO,ZZCODIL,ZEPS,ZZREF,ZZSLAPO,ZZSLOPO
-  REAL(KIND=JPRB) :: PLOCEN
-!
+  INTEGER(KIND=JPIM),ALLOCATABLE    :: IINLOPA(:),IINOZPA(:)
+  INTEGER(KIND=JPIM)                :: KQUAD,KULOUT,KINF,KHTYP,KDGEN,KDGSA
+  INTEGER(KIND=JPIM)                :: IINIVER,IINLATI,IINXLON,IITRONC
+  INTEGER(KIND=JPIM)                :: IITYPTR
+  INTEGER(KIND=JPIM)                :: IIMAXLEV,IIMAXGL,IIMAXLON,IIMAXTRUNC 
+  REAL(KIND=JPRB),ALLOCATABLE       :: ZZVALH(:),ZZVBH(:)
+  REAL(KIND=JPRB),ALLOCATABLE       :: ZZSINLA(:)
+  REAL(KIND=JPRB)                   :: ZZCLOPO,ZZCODIL,ZEPS
+  REAL(KIND=JPRB)                   :: ZZREF,ZZSLAPO,ZZSLOPO
+  REAL(KIND=JPRB)                   :: PLOCEN
+  LOGICAL                           :: LLLGARD
+  LOGICAL                           :: LDFICP
+! --------------------------------------------------------------------
+#include "abor1.intfb.h"
 ! --------------------------------------------------------------------
 NAMELIST/NAMENS/NBPERT,NBVECT,NBLEV,NBLEVL
 !
@@ -83,13 +100,13 @@ CLOSE (4)
 !
 DO IPERT=1, NBPERT
 !
-  ZPER(:)=0.
-  ZBAS(:)=0.
-  ZOUT(:)=0.
+  ZPER(:)=0.0_JPRB
+  ZBAS(:)=0.0_JPRB
+  ZOUT(:)=0.0_JPRB
   WRITE(CPER,FMT='(I3.3)') 0
   CNAME='ICHR_'//TRIM(ADJUSTL(CPER))
   print*,'cname=',cname
-  NUMFIC=20
+  NUMFIC=20_JPIM
   CALL FAITOU(IREP,NUMFIC,.TRUE.,CNAME,'OLD',.TRUE.,&
   &              .TRUE.,2,1,1,CADRE1)
   CALL LFIMST(IREP,NUMFIC,.FALSE.)
@@ -100,13 +117,14 @@ DO IPERT=1, NBPERT
   CALL LFINFO(IREP,20,'SURFPRESSION',ILENSP,IPOS)
   IF(ILENSP.GT.NMAX)THEN
     PRINT*,'ERREUR 1.4 : DIMENSION MEMOIRE INSUFFISANTE, ILEN=',ILENSP
+    CALL ABOR1('ERREUR 1.4 : DIMENSION MEMOIRE INSUFFISANTE')
     STOP
   ENDIF
 !
   WRITE(CPER,FMT='(I3.3)') IPERT
   CNAME='ICHR_'//TRIM(ADJUSTL(CPER))
   print*,'cname=',cname
-  NUMFIC=21
+  NUMFIC=21_JPIM
   CALL FAITOU(IREP,NUMFIC,.TRUE.,CNAME,'OLD',.TRUE.,&
   &              .TRUE.,2,1,1,CADRE1)
   CALL LFIMST(IREP,NUMFIC,.FALSE.)
@@ -135,7 +153,7 @@ DO IPERT=1, NBPERT
   WRITE(CPER,FMT='(I3.3)') IPLUS
   CNAME='ICFC_'//TRIM(ADJUSTL(CPER))
   print*,'cname=',cname
-  NUMFIC=22
+  NUMFIC=22_JPIM
   CALL FAITOU(IREP,NUMFIC,.TRUE.,CNAME,'OLD',.TRUE.,&
   &              .TRUE.,2,1,1,CADRE2)
   CALL LFIMST(IREP,NUMFIC,.FALSE.)
@@ -145,7 +163,7 @@ DO IPERT=1, NBPERT
   WRITE(CPER,FMT='(I3.3)') IMOINS
   CNAME='ICFC_'//TRIM(ADJUSTL(CPER))
   print*,'cname=',cname
-  NUMFIC=23
+  NUMFIC=23_JPIM
   CALL FAITOU(IREP,NUMFIC,.TRUE.,CNAME,'OLD',.TRUE.,&
  &              .TRUE.,2,1,1,CADRE2)
   CALL LFIMST(IREP,NUMFIC,.FALSE.)
@@ -154,14 +172,14 @@ DO IPERT=1, NBPERT
 !
 ! EVALUATION ET COMPARAISON DES CADRES (CADRE1 ET CADRE2) AVEC TOLERANCE ZEPS
 !
-   KQUAD=1 ! 
+   KQUAD=1_JPIM ! 
    LDFICP=.FALSE. ! parametre change dans chien
-   KULOUT=6 ! valeur par defaut en general
-   KINF=0 ! cle pour le type de test
-   KHTYP=2 ! grille reguliere du CEP
+   KULOUT=6_JPIM ! valeur par defaut en general
+   KINF=0_JPIM ! cle pour le type de test
+   KHTYP=2_JPIM ! grille reguliere du CEP
    ZEPS=EPSILON(1.0_JPRB)*10000.0_JPRB
    PLOCEN = SIGN(1.0_JPRB,ZZSLOPO)*ACOS(ZZCLOPO)
-   KDGSA=1
+   KDGSA=1_JPIM
    KDGEN=IINLATI
 !
   CALL CHIEN(CADRE2,IITYPTR,ZZSLAPO,PLOCEN,&
@@ -194,16 +212,16 @@ DO IPERT=1, NBPERT
       CALL FAIENC(IREP,22,CPREF,JLEV,CNOM,ZOUT,.TRUE.)
       ZOUT=ZBAS-(ZPER-ZANA)
       CALL FAIENC(IREP,23,CPREF,JLEV,CNOM,ZOUT,.TRUE.)
-      ZOUT=0.
-      ZPER=0.
-      ZBAS=0.
+      ZOUT=0.0_JPRB
+      ZPER=0.0_JPRB
+      ZBAS=0.0_JPRB
     ENDDO
   ENDDO
 !
 !        3. FERMETURE DES FICHIERS
 !
   DO INUM=1, 4
-    NUMFIC=19+INUM
+    NUMFIC=19_JPIM+INUM
     CALL FAIRME(IREP,NUMFIC,'UNKNOWN')
     CLOSE(NUMFIC)
   ENDDO

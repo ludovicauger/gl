@@ -187,7 +187,7 @@ IF(ICDTYP == NSTRO3 .AND. ICMVNM == NVNUMB(6)) THEN
 ENDIF
 
 !           2.2.5   FOR GPSRO set fg-error = 2*obs-error
-IF(ICMVNM == NVNUMB(76)) THEN
+IF(ICMVNM == NVNUMB(76) .AND. LECMWF) THEN
   ZFGE = 2.0_JPRB*ZFOE            ! FIRST GUESS ERROR sbh
 ENDIF
 
@@ -222,6 +222,13 @@ ENDIF
 !           2.3   CHECK IF SOMETHING IS MISSING
 
 IF(ZDEP == RMDI .OR.ZFOE == RMDI .OR.ZFGE == RMDI) GOTO 4
+
+!           2.5   CHECK THAT DIAGNOSED SIGMAB IS NOT TOO SMALL COMPARED TO SIGMAO
+IF((ZFGE < (0.10_JPRB*ZFOE)).AND..NOT.LECMWF) THEN
+  ZFGE = 0.10_JPRB*ZFOE
+  ROBODY(KBODY,MDBFGE) = ZFGE
+ENDIF
+
 !*
 !     ------------------------------------------------------------------
 

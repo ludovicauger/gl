@@ -32,6 +32,7 @@ SAVE
 !     RAMENER  amount of energy vs. standard Jb (LJBENER option)
 !     RSCENER  scaling of the total energy Jb (LJBENER option)
 !     LCORCOSU enforce compactly supported correlations
+!     LCORCOSU_VCOR compact support on vertical correlations (instead of covariances)
 !     LJGNRSGP normalize forecast gridpoint fields (q and o3) in spectral space
 !     L_JBVCOORD:  .T. ===> correlations in "Jb vertical coordinates"
 !     LJB_UNIVARIATE:    .T. => Jb is univariate. No balance operators.
@@ -124,6 +125,7 @@ LOGICAL :: LJBENER
 LOGICAL :: LFACHRO
 LOGICAL :: LCLMSFCE
 LOGICAL :: LCORCOSU
+LOGICAL :: LCORCOSU_VCOR
 LOGICAL :: LJGNRSGP
 LOGICAL :: L_JBVCOORD
 LOGICAL :: LJB_UNIVARIATE

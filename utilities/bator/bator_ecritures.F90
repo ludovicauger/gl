@@ -1051,13 +1051,12 @@ END SUBROUTINE bator_ecrerrstat
 
 !=======================================================================
 
-SUBROUTINE bator_ecrgene(kpool,KTNBDATA)
+SUBROUTINE bator_ecrgene(kpool)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    01/2000
 
 !  arguments
-!   KTNBDATA : nb de donnees
 !-------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -1076,7 +1075,7 @@ USE CONTEXT, ONLY : mctx_debug_proc
 USE YOMDB
 implicit none
 
-INTEGER(KIND=JPIM), INTENT(IN)  :: kpool, KTNBDATA(INBPOOL,JPNOTP,6)
+INTEGER(KIND=JPIM), INTENT(IN)  :: kpool
 INTEGER(KIND=JPIM) :: j, icd1soh, ioffset, nbarg, iargc
 INTEGER(KIND=JPIM) :: info(2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

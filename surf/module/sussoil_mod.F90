@@ -61,6 +61,7 @@ USE CPTAVE_MOD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     P. Viterbo    24-05-2004      Change surface units
 !     P. Viterbo   ECMWF   03-12-2004  Include user-defined RTHRFRTI
+!     R. El Khatib 08-Feb-2007 protect a possible subscript error on RDAT(1)
 !     ------------------------------------------------------------------
 
 #endif
@@ -101,7 +102,7 @@ IF(.NOT.ALLOCATED(RDAT)) ALLOCATE(RDAT(NCSS))
 IF(.NOT.ALLOCATED(RDAW)) ALLOCATE(RDAW(NCSS))
 IF(.NOT.ALLOCATED(RDAI)) ALLOCATE(RDAI(NCSS))
 
-RDAT(1)=0.07_JPRB
+IF (NCSS >= 1) RDAT(1)=0.07_JPRB
 IF (NCSS >= 2) RDAT(2)=0.21_JPRB
 IF (NCSS >= 3) RDAT(3)=0.72_JPRB
 IF (NCSS >= 4) RDAT(4)=1.89_JPRB

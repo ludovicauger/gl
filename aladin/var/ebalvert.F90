@@ -95,6 +95,7 @@ IF (LHOOK) CALL DR_HOOK('EBALVERT',0,ZHOOK_HANDLE)
 
 IRANKQ=1 !rank of Q among GFL, old YQ%MPSPJB
 ZGFL(:,:,IRANKQ)=YDSPEC%HUM
+IF (NPSP==1) ZSP=YDSPEC%SPR
 
 !     1.    Transpose data to vertical columns
 !           ----------------------------------

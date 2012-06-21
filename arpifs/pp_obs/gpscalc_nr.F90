@@ -1,35 +1,36 @@
-SUBROUTINE gpscalc_nr(K_NLEV,P_ROC,P_LAT,P_ZG,P_REFRAC,P_NR)  
+SUBROUTINE gpscalc_nr(K_NLEV,P_ROC,P_LAT,P_ZG,P_REFRAC,P_NR,P_Z)  
  
 !**** *gpscalc_nr* - part of the GPSRO observation operator.
-!
+
 !     S. Healy             ECMWF          2004/10/26
 !     Based on a EUMETSAT GRAS-SAF routine that was Dr'd automatically by the CY27 merge.  
 
 !     PURPOSE
 !     -------
-!     It calculates the refractive index * radius on the model levels :
+!     It calculates the refractive index * radius , as well as 
+!     geometric heights on the model levels :
 
 !**   INTERFACE
 !     ---------
-!
-!     CALL gpscalc_nr(K_NLEV,P_ROC,P_LAT,P_ZG,P_REFRAC,P_NR)  
-!
+
+!     CALL gpscalc_nr(K_NLEV,P_ROC,P_LAT,P_ZG,P_REFRAC,P_NR,P_Z=P_Z)  
+
 !     WHERE K_NLEV   =  number of full model levels
 !           P_ROC    =  radius of curvature
 !           P_LAT    =  pressure on the full model levels
 !           P_ZG     =  geopotential height on the full model levels
 !           P_REFRAC =  refractivity on full model levels
 !           P_NR     =  refractive index - radius product 
-!
-!
+!           P_Z      =  geometric heights on full model levels (OPTIONAL)
+
+
 !     gpscalc_nr is called from gpsro_op and gpsro_ad
 
 !**   METHOD
 !     ------
-!    
+
 !     1) calculate the geometric and radius of full model levels
 !     2) calculate the refractive index - radius product  
-!    
 
 !**   EXTERNALS
 !     ---------
@@ -39,6 +40,7 @@ SUBROUTINE gpscalc_nr(K_NLEV,P_ROC,P_LAT,P_ZG,P_REFRAC,P_NR)
 !**   MODIFICATIONS
 !     -------------
 !     Sean Healy      2004/10/26 : Original
+!     Paul Poli       2006/09/12 : Added optional calculation of geometric heights
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -58,6 +60,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P_LAT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZG(K_NLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_REFRAC(K_NLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_NR(K_NLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT), OPTIONAL   :: P_Z(K_NLEV)
 
 ! local variables
 
@@ -81,12 +84,17 @@ Z_RADIUS = gpserad(P_LAT)
 
 Z_RAD(:) = RMDI
 P_NR(:)  = RMDI 
+IF (present(P_Z)) P_Z(:)   = RMDI
 
 DO i=1,K_NLEV
 
   IF (P_ZG(i) > 0.0_JPRB .AND. P_REFRAC(i) > 0.0_JPRB ) THEN
 
     zed(i)=P_ZG(i)/(Z_GRAT - P_ZG(i)/Z_RADIUS)
+
+! save geometric height
+
+    IF (present(P_Z)) P_Z(i)=zed(i)
 
 ! calculate radius value
 

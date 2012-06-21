@@ -313,6 +313,9 @@ NSELECT=1
 LAMV_REASSIGN_PASSIVE = .FALSE.
 LREO3_BCOR = .FALSE.
 LPROPTL = .FALSE.
+LCO2=.FALSE.
+LCO2ANER=.FALSE.
+
 
 !     1.2 Modify default values according to LECMWF
 
@@ -434,15 +437,17 @@ IF (LJCDFI .AND. (NCONF==131)) CALL SUEDFI
 LFDBERR = LAVCGL.AND.LECMWF
 
 IF (LAVARC) THEN
+! check: LAVARC requires L131TL
+  IF (.NOT.L131TL) THEN
+    CALL ABOR1('LAVARC requires L131TL true')
+  ENDIF
   CALL SUHCP(KULOUT)
-ENDIF
-!*    check: LAVARC requires L131TL
-IF(LAVARC.AND..NOT.L131TL) THEN
-  CALL ABOR1('LAVARC requires L131TL true')
-ENDIF
-!*    check: LAVARC requires the correction times to be specified
-IF((LAVARC.AND.NHECP(0)==0).OR.(.NOT.LAVARC.AND.NHECP(0)/=0)) THEN
-  CALL ABOR1('LAVARC and correction times NHECP inconsistent')
+! check: LAVARC requires the correction times to be specified
+  IF (NHECP(0)==0) THEN
+    CALL ABOR1('LAVARC and correction times NHECP inconsistent')
+  ENDIF
+ELSE
+  NHECP(:)=0
 ENDIF
 
 IF (.NOT.LTRAJHR) THEN

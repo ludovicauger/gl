@@ -14,6 +14,7 @@ SUBROUTINE CACSTS(KPROMA,KNBPT,KTASK,PT2INC,PH2INC,&
 !****                une fonction continue ZDACW (LSOLV).
 !****      Mod : F. Taillefer 09/02 : mise a jour constantes surface selon SST
 !****      Mod : F. Bouyssel 02/04 : Seuil utilisant l'angle zenithal solaire
+!****      Mod : E. Bazile 01/2007 : Parametre pour la correction PSNS et WPI
 !        M.Hamrud      01-Jul-2006  Revised surface fields
 !****---------------------------------------------------------------------------
 !**  BUT : INITIALISE LES CHAMPS DE SURFACE PROGNOSTIQUES
@@ -71,7 +72,8 @@ USE YOMDAG   , ONLY : NECHGU
 USE YOMCLI   , ONLY : SALBB    ,SALBM    ,SEMIB    ,SEMIM    , &
  & SZZ0B
 USE QACLIM   , ONLY : LCLIM
-USE QACTEX   , ONLY : LAESNM   ,LAEICS   ,RCLIMCA  ,RCLISST
+USE QACTEX   , ONLY : LAEICS   ,RCLIMCA  ,RCLISST , &
+ & RSNSA, RSNSB, RWPIA, RWPIB
 USE QACVEG   , ONLY : VGAT1    ,VGAT2    ,VGAT3    ,VGAH1    ,          &
  & VGAH2    ,VGAH3    ,VGBT1    ,VGBT2    ,VGBT3    ,&
  & VGBH1    ,VGBH2    ,VGBH3    ,VGCT1    ,VGCT2    ,&
@@ -465,15 +467,15 @@ DO JROF = 1 , KNBPT
     PSP_SB(JROF,1,YSP_SB%YQ%MP0) = (1.0_JPRB-ZCLIMCA)*PSP_SB(JROF,1,YSP_SB%YQ%MP0)+    ZCLIMCA  *ZWPC
 
 ! rappel de Sn avec correction eventuelle pour fonte
-    IF ( .NOT. LAESNM ) THEN
-      ZSNA = (1.0_JPRB-RCLIMCA)*PSP_SG(JROF,YSP_SG%YF%MP0)+RCLIMCA*ZSNC
-      ZCOEF= 0.025_JPRB/21600._JPRB * ZECHGU
-      ZMSN = MAX (0.0_JPRB, ZCOEF*(PSP_CI(JROF,YSP_CI%YCI(4)%MP0)-RTT))
-      PSP_SG(JROF,YSP_SG%YF%MP0) = MAX (ZSNA-ZMSN ,0.0_JPRB)
-      IF (LFGEL) THEN
-         PSP_SB(JROF,2,YSP_SB%YQ%MP0)=MAX (ZWPI(JROF)-ZMSN ,0.0_JPRB)
-         PSP_SB(JROF,1,YSP_SB%YQ%MP0)=PSP_SB(JROF,1,YSP_SB%YQ%MP0)-PSP_SB(JROF,2,YSP_SB%YQ%MP0)+ZWPI(JROF)
-      ENDIF
+    ZSNA = (1.0_JPRB-RCLIMCA)*PSP_SG(JROF,YSP_SG%YF%MP0)+RCLIMCA*ZSNC
+    ZCOEF= RSNSA/21600._JPRB * ZECHGU
+    ZMSN = MAX (0.0_JPRB, ZCOEF*(PSP_CI(JROF,YSP_CI%YCI(4)%MP0)-RTT))**RSNSB
+    PSP_SG(JROF,YSP_SG%YF%MP0) = MAX (ZSNA-ZMSN ,0.0_JPRB)
+    IF (LFGEL) THEN
+       ZCOEF= RWPIA/21600._JPRB * ZECHGU
+       ZMSN = MAX (0.0_JPRB, ZCOEF*(PSP_CI(JROF,YSP_CI%YCI(4)%MP0)-RTT))**RWPIB
+       PSP_SB(JROF,2,YSP_SB%YQ%MP0)=MAX (ZWPI(JROF)-ZMSN ,0.0_JPRB)
+       PSP_SB(JROF,1,YSP_SB%YQ%MP0)=PSP_SB(JROF,1,YSP_SB%YQ%MP0)-PSP_SB(JROF,2,YSP_SB%YQ%MP0)+ZWPI(JROF)
     ENDIF
 
 !*   2.5  Rappel de SST, sur mer

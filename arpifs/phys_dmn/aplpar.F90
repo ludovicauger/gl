@@ -703,6 +703,8 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
 !                P. Marquet - Possible call to ACCVIMP_V3 (if LCVRAV3 for Bougeault-V3)
 !                M. Deque   - Zenithal angle bugfix (ACOZONE)
 !                P. Simon   : Introduction du rappel sur l'humidite (ACDRME)
+!     2006-10-30 F.Bouyssel : New ACNEBSM arguments (PTS,PNEIJ,PITM)
+!     2006-10-30 F.Bouyssel : Correction of CY31 phasing bug in ACPLUIZ arguments
 !     2006-08-29 R.Brozkova : pre-phasing of ALARO microphysics
 !     2006-10-01 M. Bellus  : ALARO-0 phasing - 3MT; consistent correction
 !                             of the negative values of water species (D. Banciu)
@@ -740,7 +742,7 @@ USE YOMPHY   , ONLY : LMPHYS   ,LCAPE    ,LCONDWT   ,&
  & LSOLV    ,LSRCON   ,LSRCONT  ,LSTRA    ,LSTRAS   ,&
  & LTHERMO  ,LVDIF    ,LO3ABC   ,LRRGUST  ,LVGSN    ,&
  & NDPSFI   ,LFPCOR   ,LRAYLU   ,CGMIXLEN ,LHUCN   ,LPROCLD,&
- & LECT     ,LCVPGY   ,LCVRAV3  ,&
+ & LECT     ,LCVPGY   ,LCVRAV3  ,LNEIGE   ,&
  & LPTKE    ,LRPROX   ,L3MT  ,LND2DIFF  ,&
  & LPHSPSH ,LSTRAPRO ,LNEWSTAT ,&
  & LAEROSEA ,LAEROLAN ,LAEROSOO ,LAERODES ,&
@@ -2187,7 +2189,7 @@ IF(LMPHYS) THEN
     CALL ACNEBSM ( KIDIA,KFDIA,KLON,NTPLUI,KLEV,&
      &PT,ZQV,ZQL,ZQI,&
      &PAPHI,PAPRSF,PCP,PR,&
-     &PGM,ZVETAF,&
+     &PTS,PNEIJ,PITM,PGM,ZVETAF,&
      &ZQLIS,ZNEBS,ZQLIS0,ZNEBS0 )
   ENDIF
 
@@ -2763,7 +2765,7 @@ IF(LMPHYS) THEN
   IF ( LCONDWT.AND.LPROCLD ) THEN
     CALL ACPLUIZ ( KIDIA,KFDIA,KLON,NTPLUI,KLEV,&
      &PT, ZQV, ZQL, ZQI, PRR, PS,&
-     &PDELP, PAPRSF, PCP, PR, ZNEBS0,ZQLIS0,&
+     &PDELP, PAPRSF, PCP, PR, ZNEBS, ZQLIS,&
      &PAPHI, PDIFTQ, PDIFTS,&
      &PTS, PNEIJ, PITM, PGM, ZVETAF, &
      &PFCSQL, PFCSQN, PFPLSL, PFPLSN,&

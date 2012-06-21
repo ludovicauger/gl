@@ -946,7 +946,7 @@ iret=0
       iterr(4)=iterr(4)+1 
       cycle subset
     endif
-    if (mod(iscn,isaut+1)*mod(ifov,isaut+1) == 0) then 
+    if (mod(((iscn-1)/3)+1,isaut+1) /= 0 .or. mod(((ifov-1)/3)+1,isaut+1) == 0) then
       iterr(7) = iterr(7) + 1
       cycle subset
     endif

@@ -56,6 +56,7 @@ SUBROUTINE GEFGER(KLEN)
 !     M Szyndel 15/8/03:  Use HIRS channels to estimate errors in MSG radiances
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     M Szyndel        23-Mar-2004 Add MTSAT and FY-2
+!     P Poli           28-Aug-2006 Set GPSRO f.g. error for MF
 !     Antje Dethof     12-May-2005 Introduce GRG fields
 !-----------------------------------------------------------------------
 
@@ -64,6 +65,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMCST   , ONLY : RG       ,RV       ,RCPV     ,RETV     ,&
  & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
@@ -116,7 +118,7 @@ LOGICAL, DIMENSION(JPGRG) :: LLGRG
 
 REAL(KIND=JPRB) :: Z, ZCMPPP(1,1), ZCMPRL, ZESOP, ZEXP, ZFGEMIN,&
  & ZFGER, ZMODPS, ZOBLAT(1), ZOBLON(1), ZQS, ZTTT(1,1), &
- & ZW  
+ & ZW   , ZOBER
 
 #include "fcobs.h"
 #include "fcttrm.h"
@@ -727,6 +729,15 @@ SET_LOOP: DO JSET = 1, OBSET(ITID)%NSETOT
 !              2.18.7 GROUND-BASED GPS
         ELSEIF(ICMVNM == NVNUMB(75)) THEN
           ZVALM(1) = 0.0124_JPRB
+
+!              2.18.7 GPS RO
+        ELSEIF ((ICMVNM == NVNUMB(76)).AND.(.NOT.LECMWF)) THEN
+          ZOBER = ROBODY(ILEV,MDBFOE)
+          IF (ZOBER == RMDI) THEN
+            ZVALM(1) = RMDI
+          ELSE
+            ZVALM(1) = 2._JPRB*ZOBER
+          ENDIF
 
 !              2.18.7  RADAR REFLECTIVITY
         ELSEIF(ICMVNM == NVNUMB(74)) THEN

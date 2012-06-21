@@ -301,7 +301,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATE',0,ZHOOK_HANDLE)
      rad % overcast(lev,i) = auxrad%up(lev,i) + transmission % tau_surf(i) * auxrad%skin(i)
 
      !--------------------------------------------
-     !5.3 Interpolate to given cloud-top pressures
+     !5.2 Interpolate to given cloud-top pressures
      !--------------------------------------------
 
      lev = aux_prof(lprofiles(freq)) % nearestlev_ctp
@@ -310,7 +310,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATE',0,ZHOOK_HANDLE)
 
   End Do
 
-     If ( addcloud ) Then
+  If ( addcloud ) Then
 
      Do i = 1, nchannels
 
@@ -319,7 +319,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATE',0,ZHOOK_HANDLE)
         lev = aux_prof(lprofiles(freq)) % nearestlev_surf
 
         !-----------------
-        !5.2 Downward part
+        !5.3 Downward part
         !-----------------
 
         !(takes reflection and upward clear-sky transmission into account)
@@ -335,7 +335,10 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATE',0,ZHOOK_HANDLE)
                   & auxrad%layer(j,i) * transmission % tau_surf(i)/transmission % tau_layer(j,i) ) &
                 & * transmission % tau_surf(i) * (reflectivity(i)) 
         End Do
-
+        ! No specific action for transmission % tau_layer(j,i) <= min_tau or
+	! levels between aux % nearestlev_surf and nlevels
+	! because the array rad % downcld has already 
+	! been init. to 0 in section 1
      End Do
 
   End If

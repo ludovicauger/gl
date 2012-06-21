@@ -53,7 +53,7 @@
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_DATA_COVER,     ONLY : XDATA_NATURE, XDATA_SEA, XDATA_WATER, XDATA_TOWN, &
                                 XDATA_BLD, XDATA_VEGTYPE, XDATA_VEG, XDATA_LAI
-USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER, NVEGTYPE, XCDREF
+USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER, NVEGTYPE,XCDREF
 !
 USE MODI_VEGTYPE_TO_PATCH 
 !
@@ -87,7 +87,7 @@ INTEGER :: JPATCH  ! PATCH index
 !
 
 !
-REAL, DIMENSION(NVEGTYPE)                        :: ZWEIGHT
+REAL, DIMENSION(SIZE(PCOVER,2),NVEGTYPE)         :: ZWEIGHT
 REAL, DIMENSION(SIZE(PCOVER,1),NVEGTYPE)         :: ZCOVER_WEIGHT
 !
 REAL, DIMENSION(SIZE(PCOVER,1),SIZE(PFIELD,2))   :: ZCOVER_WEIGHT_PATCH
@@ -96,6 +96,10 @@ REAL, DIMENSION(NVEGTYPE)                        :: ZDATA
 !
 REAL, DIMENSION(SIZE(PCOVER,1),SIZE(PFIELD,2))   :: ZWORK
 REAL, DIMENSION(SIZE(PCOVER,1),SIZE(PFIELD,2))   :: ZDZ
+
+! NEC jh
+integer ::  patch_list(NVEGTYPE)
+
 !-------------------------------------------------------------------------------
 !
 !*    1.1    field does not exist
@@ -126,43 +130,49 @@ PFIELD(:,:)=XUNDEF
 ZWORK(:,:)=0.
 ZSUM_COVER_WEIGHT_PATCH(:,:)=0.
 !
+! Make a table of the results, instead of calling each time - NEC jh
+do JVEGTYPE=1,NVEGTYPE
+  patch_list(JVEGTYPE) = VEGTYPE_TO_PATCH (JVEGTYPE, IPATCH)
+enddo
+
 !-------------------------------------------------------------------------------
-DO JCOVER=1,ICOVER
 !-------------------------------------------------------------------------------
 !
 !*    2.     Selection of the weighting function for vegtype
 !            -----------------------------------
 !
+! out of outer loop, but array syntax - NEC jh
+
   SELECT CASE (HSFTYPE)
 
      CASE('NAT')
        DO JVEGTYPE=1,NVEGTYPE
-         ZWEIGHT(JVEGTYPE)=XDATA_NATURE(JCOVER)*XDATA_VEGTYPE(JCOVER,JVEGTYPE)
+         ZWEIGHT(:,JVEGTYPE)=XDATA_NATURE(:)*XDATA_VEGTYPE(:,JVEGTYPE)
        END DO
         
      CASE('VEG')
        DO JVEGTYPE=1,NVEGTYPE  
-         ZWEIGHT(JVEGTYPE)=XDATA_NATURE(JCOVER)*XDATA_VEGTYPE(JCOVER,JVEGTYPE)*&
-                           XDATA_VEG(JCOVER,KDECADE,JVEGTYPE)
+         ZWEIGHT(:,JVEGTYPE)=XDATA_NATURE(:)*XDATA_VEGTYPE(:,JVEGTYPE)*&
+                           XDATA_VEG(:,KDECADE,JVEGTYPE)
        END DO
        
      CASE('LAI')
        DO JVEGTYPE=1,NVEGTYPE  
-         ZWEIGHT(JVEGTYPE)=XDATA_NATURE(JCOVER)*XDATA_VEGTYPE(JCOVER,JVEGTYPE)*&
-                           XDATA_LAI(JCOVER,KDECADE,JVEGTYPE)
+         ZWEIGHT(:,JVEGTYPE)=XDATA_NATURE(:)*XDATA_VEGTYPE(:,JVEGTYPE)*&
+                           XDATA_LAI(:,KDECADE,JVEGTYPE)
        END DO
        
       CASE('TRE')
-        ZWEIGHT(:)=0.
-        IF (XDATA_VEGTYPE(JCOVER,NVT_TREE)>0.) THEN
-          ZWEIGHT(NVT_TREE)=XDATA_NATURE(JCOVER) * XDATA_VEGTYPE(JCOVER,NVT_TREE)
-        END IF
-        IF (XDATA_VEGTYPE(JCOVER,NVT_CONI)>0.) THEN
-          ZWEIGHT(NVT_CONI)=XDATA_NATURE(JCOVER) * XDATA_VEGTYPE(JCOVER,NVT_CONI)
-        END IF
-        IF (XDATA_VEGTYPE(JCOVER,NVT_EVER)>0.) THEN
-          ZWEIGHT(NVT_EVER)=XDATA_NATURE(JCOVER) * XDATA_VEGTYPE(JCOVER,NVT_EVER)
-        END IF
+        ZWEIGHT(:,:)=0.
+        where (XDATA_VEGTYPE(:,NVT_TREE)>0.)
+          ZWEIGHT(:,NVT_TREE)=XDATA_NATURE(:) * XDATA_VEGTYPE(:,NVT_TREE)
+        endwhere
+        where (XDATA_VEGTYPE(:,NVT_CONI)>0.)
+          ZWEIGHT(:,NVT_CONI)=XDATA_NATURE(:) * XDATA_VEGTYPE(:,NVT_CONI)
+        endwhere
+        where (XDATA_VEGTYPE(:,NVT_EVER)>0.)
+          ZWEIGHT(:,NVT_EVER)=XDATA_NATURE(:) * XDATA_VEGTYPE(:,NVT_EVER)
+        endwhere
       
       CASE DEFAULT
          STOP
@@ -170,28 +180,28 @@ DO JCOVER=1,ICOVER
 !
 !-------------------------------------------------------------------------------
 !
+
+DO JCOVER=1,ICOVER
 !*    3.     Averaging
 !            ---------
 !
 !*    3.1    Work arrays given for each patch
 !            -----------
 ! 
-  ZCOVER_WEIGHT(:,:)=0. 
   ZCOVER_WEIGHT_PATCH(:,:)=0.
- 
   DO JVEGTYPE=1,NVEGTYPE
-     ZCOVER_WEIGHT(:,JVEGTYPE) =  ZCOVER_WEIGHT(:,JVEGTYPE) +&
-                                  PCOVER(:,JCOVER) * ZWEIGHT(JVEGTYPE)  
 
-     JPATCH= VEGTYPE_TO_PATCH (JVEGTYPE, IPATCH)
+!    do not add to zero, but just set - NEC jh
+     ZCOVER_WEIGHT(:,JVEGTYPE) =  PCOVER(:,JCOVER) * ZWEIGHT(JCOVER,JVEGTYPE)  
+
+     JPATCH= patch_list(JVEGTYPE)
     
      ZCOVER_WEIGHT_PATCH(:,JPATCH) =  ZCOVER_WEIGHT_PATCH(:,JPATCH)+   &
-                                      PCOVER(:,JCOVER) * ZWEIGHT(JVEGTYPE)
+                                      PCOVER(:,JCOVER) * ZWEIGHT(JCOVER,JVEGTYPE)
+
   END DO 
 
-!
   ZSUM_COVER_WEIGHT_PATCH(:,:) = ZSUM_COVER_WEIGHT_PATCH(:,:) + ZCOVER_WEIGHT_PATCH(:,:)
-
 
   ZDATA(:) = PDATA(JCOVER,:)
 
@@ -209,7 +219,7 @@ DO JCOVER=1,ICOVER
     CASE ('ARI')
 !
       DO JVEGTYPE=1,NVEGTYPE
-        JPATCH= VEGTYPE_TO_PATCH (JVEGTYPE,IPATCH)
+        JPATCH= patch_list(JVEGTYPE)
         ZWORK(:,JPATCH) =  ZWORK(:,JPATCH) + ZDATA(JVEGTYPE)          &
                                * ZCOVER_WEIGHT(:,JVEGTYPE)
       END DO
@@ -222,7 +232,7 @@ DO JCOVER=1,ICOVER
     CASE('INV' )
 !
      DO JVEGTYPE=1,NVEGTYPE 
-       JPATCH=VEGTYPE_TO_PATCH (JVEGTYPE,IPATCH)
+       JPATCH=patch_list(JVEGTYPE)
        ZWORK(:,JPATCH)= ZWORK(:,JPATCH) + 1./ ZDATA(JVEGTYPE)     &
                              * ZCOVER_WEIGHT(:,JVEGTYPE)
      END DO    
@@ -236,7 +246,7 @@ DO JCOVER=1,ICOVER
     CASE('CDN')
 !
       DO JVEGTYPE=1,NVEGTYPE
-        JPATCH=VEGTYPE_TO_PATCH (JVEGTYPE,IPATCH)
+        JPATCH=patch_list(JVEGTYPE)
         ZWORK(:,JPATCH)= ZWORK(:,JPATCH) + 1./(LOG(ZDZ(:,JPATCH)/ ZDATA(JVEGTYPE)))**2    &
                             * ZCOVER_WEIGHT(:,JVEGTYPE)
       END DO   

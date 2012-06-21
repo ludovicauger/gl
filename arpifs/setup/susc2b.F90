@@ -320,6 +320,8 @@ IEND=NDGLL
 
 !         2.2.1 Computation of NSLWIDE, NFLDOBB1.
 
+NFLDOBB1 = 0
+
 IF (NCONF/100 == 2.OR. NCONF/10 == 42.OR. NCONF/10  == 52) THEN
   LL2D = .TRUE.
 ELSE

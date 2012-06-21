@@ -11,6 +11,7 @@ SUBROUTINE RRTM_TAUMOL2 (KLEV,P_TAU,P_COLDRY,&
 !     D Salmond   2000-05-15 speed-up
 !     JJMorcrette 2000-05-17 speed-up
 !     JJMorcrette 2000-07-14 bugfix
+!     Y. Seity    2006-09-26 Nec optimisation
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -78,19 +79,23 @@ DO I_LAY = 1, K_LAYTROP
 !  1900 CONTINUE
 !  FRACINT(LAY) = (H2OPARAM-REFPARAM(IFRAC))/&
 !   &(REFPARAM(IFRAC-1)-REFPARAM(IFRAC))
-
+  IFRAC=INDEX(I_LAY)
   IF (Z_H2OPARAM >= REFPARAM(2)) THEN
-    INDEX(I_LAY)=2
+          IFRAC=2
   ELSE
+!cdir unroll=11
     DO JFRAC = 2, 12
       IF (Z_H2OPARAM < REFPARAM(JFRAC)) THEN
-        INDEX(I_LAY)=JFRAC+1
+         IFRAC=JFRAC+1
       ENDIF  
     ENDDO
   ENDIF  
   
 !---- JJM_000714
-  IFRAC=INDEX(I_LAY)
+! set above IFRAC instead of INDEX(I_LAY), store now - NEC jh
+! IFRAC=INDEX(I_LAY)
+  INDEX(I_LAY)=IFRAC
+
   Z_FRACINT(I_LAY) = (Z_H2OPARAM-REFPARAM(IFRAC))/&
    & (REFPARAM(IFRAC-1)-REFPARAM(IFRAC))  
 ENDDO

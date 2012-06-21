@@ -1,40 +1,60 @@
 PROGRAM PREGPSSOL
 
-  !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-  ! Pre-processing package for ground-based GPS ZTD observations
-  ! This package:
-  ! * reads in a list of stations containing:
-  !     () statid,lat,lon,alt,dt,bias,obserr
-  ! * reads in all the ZTD observations for a given synoptic time
-  ! * filters out all the stations for which
-  !     () statid,date,hhmmss,lat,lon,alt,obsvalue,dt is missing
-  !     () statid is not in the list of selected stations
-  !     () lat,lon,alt,dt do not fit the one specified in the list
-  ! * assigns tslot to each observation
-  ! * averages all obs for a given tslot,statid
-  ! * removes a bias from the observations
-  !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-  ! History:
-  !  Aug2005  Paul Poli, METEO FRANCE    Original code
-  !  Mar2006  Paul Poli, METEO FRANCE    Added option ll_blacklist
-  !                             If set, writes station names ....X...
-  !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-  ! SUBROUTINES CALLED: 5
-  !  * read_list_gpssol
-  !  * read_obsoul_gpssol
-  !  * get_tslot_gpssol
-  !  * filter_gpssol
-  !  * superob_gpssol
-  !  * write_obsoul_gpssol
-  !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!**** PROGRAM PREGPSSOL - PRE-PROCESSING PACKAGE FOR GROUND-BASED GPS DATA
+ 
+!          PAUL POLI         MF             10/AUG/2005
 
-  USE parkind1, ONLY:JPRB,JPIM
+!*    PURPOSE
+!     -------
+ 
+!        SELECT GROUND-BASED GPS OBSERVATIONS FROM A PRE-DETERMINED 
+!     LIST OF STATIONS, VERIFY COORDINATES CONSISTENCY, 
+!     APPLY GROSS DATA QUALITY CHECKS, 
+!     AVERAGE DATA BY TIMESLOT (OR SELECT ONLY CLOSEST OBSERVATION IN TIME),
+!     AND APPLY SIMPLE (STATION-DEPENDENT) BIAS CORRECTION.
+
+!*    METHOD
+!     ------
+
+!    Pre-processing package for ground-based GPS ZTD observations
+!   This package:
+!   * reads in a list of stations containing:
+!       () statid,lat,lon,alt,dt,bias,obserr
+!   * reads in all the ZTD observations for a given synoptic time
+!   * filters out all the stations for which
+!       () statid,date,hhmmss,lat,lon,alt,obsvalue,dt is missing
+!       () statid is not in the list of selected stations
+!       () lat,lon,alt,dt do not fit the one specified in the list
+!   * assigns tslot and time difference with central time to each observation
+!   * ARPEGE: averages all obs for a given tslot,statid
+!   * ALADIN: selects observation closest to central time
+!   * removes a bias from the observations
+ 
+!*    EXTERNALS
+!     ---------
+
+!    GET_MODEL_GPSSOL
+!    READ_LIST_GPSSOL
+!    READ_OBSOUL_GPSSOL
+!    GET_TSLOT_GPSSOL
+!    FILTER_GPSSOL
+!    WRITE_OBSOUL_GPSSOL
+ 
+!**   MODIFICATIONS
+!     -------------
+!     P.Poli      13072006 : Added option ll_timediff to select only
+!                            observation closest to central time
+ 
+!     ------------------------------------------------------------------
+
+  USE PARKIND1, ONLY:JPRB,JPIM
 
   implicit none
 
   ! variables
 
   logical, parameter :: ll_blacklist=.TRUE., ll_writerefdata=.TRUE.
+  logical :: ll_ALADIN, ll_timediff
 
   ! in the list of pre-selected stations
   integer(KIND=JPIM), parameter :: nmaxs=2000,nmax=20000
@@ -47,7 +67,7 @@ PROGRAM PREGPSSOL
   ! in the OBSOUL.gpssol file
   integer(KIND=JPIM) :: n,dat0,tim0
   character(len=8),  dimension(nmax)            :: statid
-  integer(KIND=JPIM),dimension(nmax)            :: date,hhmmss,tslot
+  integer(KIND=JPIM),dimension(nmax)            :: date,hhmmss,tslot,timediff
   real   (KIND=JPRB),dimension(nmax)            :: lat,lon,alt,dt,obsvalue
 
   ! selection mask
@@ -59,6 +79,13 @@ PROGRAM PREGPSSOL
                         fic_obsoul_gpssol='OBSOUL.conv', &
                         fic_obsoul_gpssol_out='OBSOUL.gpssol'
 
+  ! external function
+  LOGICAL :: GET_MODEL_GPSSOL
+
+  ! get model
+  ll_ALADIN=GET_MODEL_GPSSOL()
+  ll_timediff=ll_ALADIN
+
   call READ_LIST_GPSSOL(fic_list_gpssol,nmaxs, &
     ns,statids,lats,lons,alts,dts,bias,obserrs)
   
@@ -69,12 +96,12 @@ PROGRAM PREGPSSOL
 
       IF (n .ne. 0) THEN
 
-        call GET_TSLOT_GPSSOL(dat0,tim0,nmax,n,date,hhmmss,tslot,tslot_cent)
-    
-        call FILTER_GPSSOL(nmaxs,ns,statids,lats,lons,alts,dts, &
-          nmax,n,statid,hhmmss,tslot,lat,lon,alt,dt,obsvalue, &
-          nobs,mask)
+        call GET_TSLOT_GPSSOL(dat0,tim0,nmax,n,date,hhmmss,tslot,timediff,tslot_cent)
 
+        call FILTER_GPSSOL(nmaxs,ns,statids,lats,lons,alts,dts, &
+        nmax,n,statid,hhmmss,tslot,timediff,lat,lon,alt,dt,obsvalue, &
+        nobs,mask,ll_timediff)
+    
         IF (SUM(nobs(:,:)) .gt. 0) THEN
           call WRITE_OBSOUL_GPSSOL(fic_obsoul_gpssol_out, &
             nmax,nmaxs,ns,dat0,tim0,statids,date,hhmmss,tslot_cent, &

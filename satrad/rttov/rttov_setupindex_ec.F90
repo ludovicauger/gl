@@ -26,7 +26,6 @@ Subroutine rttov_setupindex_ec (&
   ! 
   !    Copyright 2004, EUMETSAT, All Rights Reserved.
   !
-  !
   ! Current Code Owner: SAF NWP
   !
   ! History:

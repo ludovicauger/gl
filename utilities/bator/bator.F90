@@ -13,6 +13,7 @@ PROGRAM bator
 ! Modifications
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        D.Puech       17/06/2004  nouvelle organisation
+!        R.El khatib & NEC 02-Aug-2006 MPL_END
 !------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -22,6 +23,7 @@ USE YOMDB
 USE YOMCOCTP  , ONLY : NSCATT, NRADAR
 USE CONTEXT, ONLY : mctx_debug_proc
 USE PARDIMO, ONLY : JPNOTP
+USE MPL_MODULE
 
 ! - 0 -  declarations et initialisations
 !--------------------------------------------
@@ -29,7 +31,7 @@ implicit none
 ! definitions bator
 INTEGER(KIND=JPIM), allocatable :: ITNBDATA(:,:,:)
 character(len=256) :: cl_env
-INTEGER(KIND=JPIM) :: inbfic, ilnsup, jfic, jobs, ipwag
+INTEGER(KIND=JPIM) :: inbfic, ilnsup, jfic, jobs, ierr
 ! definitions odb
 character(len=20) :: dbname
 INTEGER(KIND=JPIM) :: info(32), j, ipool, iw0, ilw, jw
@@ -38,6 +40,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! - 0 -  initialisation des modules 
 !------------------------------
 IF (LHOOK) CALL DR_HOOK('BATOR',0,ZHOOK_HANDLE)
+call MPL_INIT
 call SETCOMCM(NULOUT)       ! yomcma
 call SUCMOCTP(NULOUT)       ! yomcoctp
 call SUCMAD1                ! yomcmddr
@@ -61,6 +64,18 @@ call getenv('BATOR_LAMFLAG',cl_env)
   LAMFLAG = (trim(cl_env) == '1')
 ! lecture du contenu de refdata et controles de coherences
 call bator_lecrefdata(inbfic)
+write(NULOUT,100)
+write(NULOUT,*)  'Parametres '
+do jfic=1,inbfic
+  write(NULOUT,*)  '   Lecture   = ',TREF_FICOBS(jfic)%format,'  ', &
+    & TREF_FICOBS(jfic)%nomfic,'-',TREF_FICOBS(jfic)%type
+enddo
+write(NULOUT,*)  '   Type base = ',dbname
+write(NULOUT,*)  '   NB slot   = ',INBSLOT
+write(NULOUT,*)  '   NB pool   = ',INBPOOL
+write(NULOUT,*)  '   Date      = ',NDATE
+write(NULOUT,*)  '   Heure     = ',NRESO
+call flush(NULOUT)
 
 ! - 2 -  lecture initiale des donnees 
 !------------------------------------------
@@ -76,20 +91,6 @@ do jfic=1,inbfic
     call bator_lecgrib0(jfic)
   endif
 enddo 
-write(NULOUT,100)
-write(NULOUT,*)  'Parametres '
-do jfic=1,inbfic
-  ipwag=TREF_FICOBS(jfic)%nbwag
-  if (trim(TREF_FICOBS(jfic)%format) == 'OBSOUL') ipwag=-9
-  write(NULOUT,101)  TREF_FICOBS(jfic)%format, &
-    & TREF_FICOBS(jfic)%nomfic,TREF_FICOBS(jfic)%type,TREF_FICOBS(jfic)%coobs, &
-    & ipwag,TREF_FICOBS(jfic)%ilwag, TREF_FICOBS(jfic)%ilsup
-enddo
-write(NULOUT,*)  '   Type base = ',dbname
-write(NULOUT,*)  '   NB slot   = ',INBSLOT
-write(NULOUT,*)  '   NB pool   = ',INBPOOL
-write(NULOUT,*)  '   Date      = ',NDATE
-write(NULOUT,*)  '   Heure     = ',NRESO
 
 ! - 3 -  allocation des tableaux  
 !----------------------------------------------
@@ -98,19 +99,19 @@ do jfic=1,inbfic
   ilnsup=max0(iabs(ilnsup),iabs(TREF_FICOBS(jfic)%ilsup))
   ilw=max0(ilw,iabs(TREF_FICOBS(jfic)%ilwag))
 enddo
-allocate ( CLSID  (INBOBS) )    
-allocate ( ZENT (INBOBS,NCILET) )
+allocate ( CLSID  (INBOBS) )    ! obsoul
+allocate ( ZENT (INBOBS,NCILET) )  ! obsoul
+  ZENT(:,:)=RABSO
+lexsup=.false.
 if (ilnsup == 999) then
-  allocate ( ZENTSUP (INBOBS,JPNBSUP) )  ! obsoul 
+  allocate ( ZENTSUP (INBOBS,JPNBSUP) )  ! obsoul
+  lexsup=.true. ; ZENTSUP(:,:)=RABSO
 else if (ilnsup /= 0) then
-  allocate ( ZENTSUP (INBOBS,iabs(ilnsup)) ) 
+  allocate ( ZENTSUP (INBOBS,iabs(ilnsup)) )  ! obsoul
+  lexsup=.true. ; ZENTSUP(:,:)=RABSO
 endif
-allocate ( ZWAGON (INBWAG,ilw) ) 
-ZENT(:,:)=RABSO ; ZWAGON(:,:)=RABSO
-if (ubound(ZENTSUP,1) == INBOBS) then
-  ZENTSUP(:,:)=RABSO
-endif
-
+allocate ( ZWAGON (INBWAG,ilw) )  ! obsoul
+  ZWAGON(:,:)=RABSO
 
 ! - 4 -  lecture  des donnees - reajustement INBOBS 
 !---------------------------------------------------
@@ -139,7 +140,7 @@ enddo
 INBOBS=jobs 
 
 WHERE (ZENT(:,:) == RABSI) ZENT(:,:)=RABSO
-if (ubound(ZENTSUP,1) > 0) then
+if (lexsup) then
   WHERE (ZENTSUP(:,:) == RABSI) ZENTSUP(:,:)=RABSO
 endif
 WHERE (ZWAGON(:,:) == RABSI) ZWAGON(:,:)=RABSO
@@ -150,7 +151,7 @@ ZENT(:,NCIZON)=0
 if (LAMFLAG) call bator_lamflag
 if (LELIM.or.LAMFLAG) call bator_elim(ilw)
 if (INBOBS <= 0) then
-  write(NULOUT,802); STOP
+  write(NULOUT,802); STOP 1
 endif
          
 allocate ( ITNBOPO (0:INBPOOL) )
@@ -182,7 +183,7 @@ do ipool=1,INBPOOL
   call bator_ecrloco(ipool,ITNBDATA)
   call bator_ecrbody(ipool,iw0)  
   call bator_ecrerrstat(ipool) 
-  call bator_ecrgene(ipool,ITNBDATA)  ! desc, ddrs
+  call bator_ecrgene(ipool)  ! desc, ddrs
   deallocate ( ZDATAWAG )
   call swapoutdb('*',ipool,.true.)
 enddo
@@ -191,6 +192,7 @@ write(NULOUT,*)
 ! - 8 - fermeture base de donnees
 !---------------------------------
 call closedb(.true.)
+call MPL_END(ierr)
 
 IF (LHOOK) CALL DR_HOOK('BATOR',1,ZHOOK_HANDLE)
 STOP  
@@ -198,7 +200,6 @@ STOP
 ! - 9 - formats
 !---------------------------------
 100 format(/,'****** Traitement initial ****** ')
-101 format('   Lecture   = ',a8,2x,a8,'-',a16,2x,'(',i3,',',i4,',',i2,',',i4,')')
 201 format(/,'Traitement du fichier ',a17)
 202 format(/,'Traitement du fichier ',a17,' - type :',a16)
 203 format(/,'Traitement du fichier ',a17,' - type :',a16)

@@ -96,11 +96,11 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
 ! therefore stdout is used (after all this is just for debugging)
 ! if this is not convenient to any other platforms a cpp macro could be used.
 ! write(0,'(i4,a,i2,a,i4,a,i3,a,i2,a,i3,a,2i8,i4,a,L1,a)') &
-  write(6,'(i4,a,i2,a,i4,a,i3,a,i2,a,i3,a,2i8,i4,a,L1,a)') &
-      ODBMP_myproc, &
-      '> GETATDB[it#',it,'](retr='//trim(cdretr)// &
-      ', db='//trim(COPENDB(NACTIVEDB))//', set=',iset, &
-      ', poolno=',ipool, &
+  write(0,'(i4,a,i2,a)') &
+      ODBMP_myproc, '> GETATDB[it#',it,'](retr='//trim(cdretr)// &
+      ', db='//trim(COPENDB(NACTIVEDB))
+  write(0,'(a,i4,a,i3,a,i2,a,i3,a,2i8,i4,a,L1,a)') &
+      '       set=',iset, ', poolno=',ipool, &
       ', obstype=',iobt,', codetype=',icdt, &
       ', sizes=',inrow,ildrow,incol,', llget=',llget, &
       ', cltable='//trim(cltable)//')'
@@ -388,14 +388,14 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
 ! therefore stdout is used (after all this is just for debugging)
 ! if this is not convenient to any other platforms a cpp macro could be used.
 ! write(0,'(i4,a,i2,a,i4,a,i3,a,i2,a,i3,a,3i8,i4,a,L1,a)') &
-  write(6,'(i4,a,i2,a,i4,a,i3,a,i2,a,i3,a,3i8,i4,a,L1,a)') &
-   & ODBMP_myproc, &
-   & '< GETATDB[it#',it,'](retr='//trim(cdretr)// &
-   & ', db='//trim(COPENDB(NACTIVEDB))//', set=',iset, &
-   & ', poolno=',ipool, &
-   & ', obstype=',iobt,', codetype=',icdt, &
-   & ', sizes=',iret,inrow,ildrow,incol,', llget=',llget, &
-   & ', cltable='//trim(cltable)//')' 
+  write(0,'(i4,a,i2,a)') &
+      ODBMP_myproc, '> GETATDB[it#',it,'](retr='//trim(cdretr)// &
+      ', db='//trim(COPENDB(NACTIVEDB))
+  write(0,'(a,i4,a,i3,a,i2,a,i3,a,2i8,i4,a,L1,a)') &
+      '       set=',iset, ', poolno=',ipool, &
+      ', obstype=',iobt,', codetype=',icdt, &
+      ', sizes=',inrow,ildrow,incol,', llget=',llget, &
+      ', cltable='//trim(cltable)//')'
 endif
 
 if (incol <= 0) then

@@ -56,6 +56,7 @@ SUBROUTINE CPUTQY ( KPROMA, KSTART, KPROF, KFLEV, PDT,&
 !      07/10/04 Modification par F. Bouyssel (Lopez Ql/Qi/Qr prog. scheme)
 !      25/01/06 Modification par F. Bouyssel (PTENDQS, PQST1)
 !      01/06/06 Modification par B. Sass (PTENDTKE,PTKET1,PTENDT) 
+!      30/10/06 Modification par F. Bouyssel (Bug correction found by M.Bellus)
 !      02/10/06 Modification par M. Bellus (PTENDPTKE,LPTKE,L3MT,LSTRAPRO);
 !               + corrected bug in ZTDCP comp. (missing snow, rain parts)
 !-----------------------------------------------------------------------
@@ -154,7 +155,7 @@ DO JLEV = 1, KFLEV
       PQRT1(JROF,JLEV)=PQRT1(JROF,JLEV) + PDT*PTENDQR(JROF,JLEV)
       PQST1(JROF,JLEV)=PQST1(JROF,JLEV) + PDT*PTENDQS(JROF,JLEV)
       ZTDCP = ZTDCP + (RCW  - RCPD)* PTENDQR(JROF,JLEV) +&
-       & (RCS  - RCPD)* PTENDQS(JROF,JLEV)
+       & (RCS  - RCPD)* PTENDQS(JROF,JLEV)  
     ENDIF
 
     IF ((LECT).OR.(LHL)) THEN

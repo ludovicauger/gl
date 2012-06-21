@@ -65,7 +65,7 @@ INTEGER(KIND=JPIM) :: iu(2), iulen, ju
 
 INTEGER(KIND=JPIM), parameter :: nhead = 2
 INTEGER(KIND=JPIM), parameter :: nsets = 6
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE, vmin, vmax, vsum
 
 #include "openmp_obs.h"
 
@@ -477,9 +477,9 @@ do jpool=1,nmypools
       empty_poolnos_len = j
 
       if (glbrows > 0) then
-        write(ju,'(1x,a,2i10)')'> Min & max pool number referred  :',&
-         & int(minval(ROBSU(1:glbrows,MDB_POOLNO_AT_POOLMASK))), &
-         & int(maxval(ROBSU(1:glbrows,MDB_POOLNO_AT_POOLMASK))) 
+        vmin=minval(ROBSU(1:glbrows,MDB_POOLNO_AT_POOLMASK))
+        vmax=maxval(ROBSU(1:glbrows,MDB_POOLNO_AT_POOLMASK))
+        write(ju,'(1x,a,2i10)')'> Min & max pool number referred  :',int(vmin),int(vmax)
       else
         write(ju,'(1x,a,2i10)')'> Min & max pool number referred  :',0,0
       endif
@@ -496,38 +496,38 @@ do jpool=1,nmypools
       endif
 
       if (glbrows > 0) then
-        write(ju,'(1x,a,2i10)')'> Minimum and maximum time slot   :',&
-         & int(minval(ROBSU(1:glbrows,MDB_TSLOT_AT_POOLMASK))), &
-         & int(maxval(ROBSU(1:glbrows,MDB_TSLOT_AT_POOLMASK))) 
+        vmin=minval(ROBSU(1:glbrows,MDB_TSLOT_AT_POOLMASK))
+        vmax=maxval(ROBSU(1:glbrows,MDB_TSLOT_AT_POOLMASK))
+        write(ju,'(1x,a,2i10)')'> Minimum and maximum time slot   :',int(vmin),int(vmax)
       else
         write(ju,'(1x,a,2i10)')'> Minimum and maximum time slot   :',0,0
       endif
 
       if (glbrows > 0) then
-        write(ju,'(1x,a,2i10)')'> Minimum and maximum hdr-count   :',&
-         & int(minval(ROBSU(1:glbrows,MDB_HDR_COUNT_AT_POOLMASK))), &
-         & int(maxval(ROBSU(1:glbrows,MDB_HDR_COUNT_AT_POOLMASK))) 
+        vmin=minval(ROBSU(1:glbrows,MDB_HDR_COUNT_AT_POOLMASK))
+        vmax=maxval(ROBSU(1:glbrows,MDB_HDR_COUNT_AT_POOLMASK))
+        write(ju,'(1x,a,2i10)')'> Minimum and maximum hdr-count   :',int(vmin),int(vmax)
       else
         write(ju,'(1x,a,2i10)')'> Minimum and maximum hdr-count   :',0,0
       endif
 
       if (glbrows > 0) then
-        write(ju,'(1x,a,2i10)')'> Minimum and maximum body-count  :',&
-         & int(minval(ROBSU(1:glbrows,MDB_BODY_COUNT_AT_POOLMASK))), &
-         & int(maxval(ROBSU(1:glbrows,MDB_BODY_COUNT_AT_POOLMASK))) 
+        vmin=minval(ROBSU(1:glbrows,MDB_BODY_COUNT_AT_POOLMASK))
+        vmax=maxval(ROBSU(1:glbrows,MDB_BODY_COUNT_AT_POOLMASK)) 
+        write(ju,'(1x,a,2i10)')'> Minimum and maximum body-count  :',int(vmin),int(vmax)
       else
         write(ju,'(1x,a,2i10)')'> Minimum and maximum body-count  :',0,0
       endif
 
-      write(ju,'(1x,a, i10)')'> Grand total no. of  hdr-entries :',&
-       & int(sum(ROBSU(1:glbrows,MDB_HDR_COUNT_AT_POOLMASK))) 
+      vsum=sum(ROBSU(1:glbrows,MDB_HDR_COUNT_AT_POOLMASK))
+      write(ju,'(1x,a, i10)')'> Grand total no. of  hdr-entries :',int(vsum)
 
-      write(ju,'(1x,a, i10)')'> Grand total no. of body-entries :',&
-       & int(sum(ROBSU(1:glbrows,MDB_BODY_COUNT_AT_POOLMASK))) 
+      vsum=sum(ROBSU(1:glbrows,MDB_BODY_COUNT_AT_POOLMASK))
+      write(ju,'(1x,a, i10)')'> Grand total no. of body-entries :',int(vsum)
 
       if (glbrows > 0) then
-        write(ju,'(1x,a, i10)')'> Grand total maximum body-length :',&
-         & int(maxval(ROBSU(1:glbrows,MDB_MAX_BODYLEN_AT_POOLMASK))) 
+        vmax=maxval(ROBSU(1:glbrows,MDB_MAX_BODYLEN_AT_POOLMASK))
+        write(ju,'(1x,a, i10)')'> Grand total maximum body-length :',int(vmax)
       else
         write(ju,'(1x,a, i10)')'> Grand total maximum body-length :',0
       endif

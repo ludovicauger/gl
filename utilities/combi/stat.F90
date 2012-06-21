@@ -35,43 +35,55 @@
 !     Modifications.
 !     --------------
 !        Original : DECEMBER 2004.
+!        Janvier 2007 : C. Labadie - redefinition des types selon ARPEGE
+!                                    passage en implicit none
 !  ------------------------------------------------------------------
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!  ------------------------------------------------------------------
+IMPLICIT NONE
 
-      PARAMETER (JPACK=280000)
-      DIMENSION ISEC0(2)
-      DIMENSION ISEC1(60)
-      DIMENSION ISEC2(384)
-      DIMENSION ISEC3(2)
-      DIMENSION ISEC4(42)
-      DIMENSION ZSEC2(96)
-      DIMENSION ZSEC3(2)
-      DIMENSION INBUFF(JPACK)
-      CHARACTER*1 YOPER
-      CHARACTER*3 CPER
-      REAL ,INTENT(OUT) :: PCOEFF
-      INTEGER FILE, JCOUNT,TEST !FILEW,
-      INTEGER, PARAMETER :: NPMAX=2000,NPOINT=1784
-      INTEGER, PARAMETER :: NVAR=5,NVARL=4
-      REAL :: RCT,RCU,RCV,RCP
-      INTEGER,DIMENSION(13) , PARAMETER :: P1=(/36,76,122,174,232,294,358,422,486,550,614,678,742/)
-      INTEGER,DIMENSION(13) , PARAMETER :: P2=(/53,94,142,197,257,321,385,449,513,577,641,705,769/)
-      INTEGER NBVECT,NBPERT
-      INTEGER ,DIMENSION(NVAR) :: NBLEV,NBLEVL
-      REAL :: RCOEFFMAX
+      INTEGER(KIND=JPIM),PARAMETER               :: JPACK=280000
+      INTEGER(KIND=JPIM),PARAMETER               :: NPMAX=2000,NPOINT=1784
+      INTEGER(KIND=JPIM),PARAMETER               :: NVAR=5,NVARL=4
+      INTEGER(KIND=JPIM),DIMENSION(13),PARAMETER :: P1=(/36,76,122,174,232&
+                                                        &,294,358,422,486&
+                                                        &,550,614,678,742/)
+      INTEGER(KIND=JPIM),DIMENSION(13),PARAMETER :: P2=(/53,94,142,197,257&
+                                                       &,321,385,449,513&
+                                                       &,577,641,705,769/)
+      INTEGER(KIND=JPIM)                         :: ISEC0(2)
+      INTEGER(KIND=JPIM)                         :: ISEC1(60)
+      INTEGER(KIND=JPIM)                         :: ISEC2(384)
+      INTEGER(KIND=JPIM)                         :: ISEC3(2)
+      INTEGER(KIND=JPIM)                         :: ISEC4(42)
+      INTEGER(KIND=JPIM)                         :: INBUFF(JPACK)
+      INTEGER(KIND=JPIM)                         :: KRET,LENOUT
+      INTEGER(KIND=JPIM)                         :: IERR,ILENB
+      INTEGER(KIND=JPIM)                         :: IPUNP,IWORD
+      INTEGER(KIND=JPIM)                         :: IFILE,JCOUNT,TEST !FILEW,
+      INTEGER(KIND=JPIM)                         :: NBVECT,NBPERT,NBRUN
+      INTEGER(KIND=JPIM)                         :: JLEV,JVAR,JRUN,JPOINT,JP
+      INTEGER(KIND=JPIM),DIMENSION(NVAR)         :: NBLEV,NBLEVL
+      REAL(KIND=JPRB)                            :: ZSEC2(96)
+      REAL(KIND=JPRB)                            :: ZSEC3(2)
+      REAL(KIND=JPRB),INTENT(OUT)                :: PCOEFF
+      REAL(KIND=JPRB)                            :: RCT,RCU,RCV,RCP
+      REAL(KIND=JPRB)                            :: RCOEFFMAX
+      REAL(KIND=JPRB)                            :: XTAB(NPMAX),SIGMAP(NPMAX)
+      REAL(KIND=JPRB)                            :: MOYP(NPMAX),DISPP(NPMAX)
+      CHARACTER*1                                :: YOPER
+      CHARACTER*3                                :: CPER
 
 !     ------------------------------------------------------------------      
-      CHARACTER (LEN=100), ALLOCATABLE :: CNAME(:)
-      REAL               :: XTAB(NPMAX),SIGMAP(NPMAX)
-      REAL               :: MOYP(NPMAX),DISPP(NPMAX)
-      REAL, DIMENSION(:,:), ALLOCATABLE  :: P(:,:),PERTP(:,:)
-      REAL, DIMENSION(:,:,:), ALLOCATABLE  :: U(:,:,:),V(:,:,:),T(:,:,:)
-      REAL, DIMENSION(:,:), ALLOCATABLE  :: MOYU(:,:),MOYV(:,:),MOYT(:,:)
-      REAL, DIMENSION(:,:), ALLOCATABLE  :: DISPU(:,:),DISPV(:,:),DISPT(:,:)
-      REAL, DIMENSION(:,:), ALLOCATABLE  :: PERTU(:,:,:),PERTV(:,:,:),PERTT(:,:,:)
-      REAL, DIMENSION(:,:), ALLOCATABLE  :: SIGMAU(:,:),SIGMAV(:,:),SIGMAT(:,:)
+      REAL(KIND=JPRB),ALLOCATABLE                :: P(:,:),PERTP(:,:)
+      REAL(KIND=JPRB),ALLOCATABLE                :: U(:,:,:),V(:,:,:),T(:,:,:)
+      REAL(KIND=JPRB),ALLOCATABLE                :: MOYU(:,:),MOYV(:,:),MOYT(:,:)
+      REAL(KIND=JPRB),ALLOCATABLE                :: DISPU(:,:),DISPV(:,:),DISPT(:,:)
+      REAL(KIND=JPRB),ALLOCATABLE                :: PERTU(:,:,:),PERTV(:,:,:),PERTT(:,:,:)
+      REAL(KIND=JPRB),ALLOCATABLE                :: SIGMAU(:,:),SIGMAV(:,:),SIGMAT(:,:)
+      CHARACTER (LEN=100),ALLOCATABLE            :: CNAME(:)
       
 !     ------------------------------------------------------------------
-!
 NAMELIST/NAMENS/NBPERT,NBVECT,NBLEV,NBLEVL
 NAMELIST/NAMSTAT/RCT,RCU,RCV,RCP,RCOEFFMAX
 !
@@ -110,17 +122,17 @@ DO JRUN=1, NBPERT+1
 ENDDO
 !
 DO JRUN=0, NBPERT+1
-  CALL PBOPEN(FILE,CNAME(JRUN),'R',KRET)
+  CALL PBOPEN(IFILE,CNAME(JRUN),'R',KRET)
   print*,JRUN,"  ",CNAME(JRUN)
   ILENB = JPACK
   IPUNP = JPACK * 4
   ILENB = ILENB*4
-  JCOUNT = 0
+  JCOUNT = 0_JPIM
   DO JVAR=1,NVARL
     DO JLEV=1,NBLEVL(JVAR)
-      CALL PBGRIB( FILE, INBUFF, ILENB, LENOUT, KRET )
+      CALL PBGRIB( IFILE, INBUFF, ILENB, LENOUT, KRET )
       YOPER = 'D'
-      IERR = 1
+      IERR = 1_JPIM
       CALL GRIBEX (ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,&
      &ZSEC3,ISEC4,XTAB,IPUNP,INBUFF,ILENB,&
      &IWORD,YOPER,IERR)
@@ -144,7 +156,7 @@ DO JRUN=0, NBPERT+1
             T(JRUN,JLEV,:)=XTAB
           ENDIF
         CASE (2)
-          P(JRUN,:)=0
+          P(JRUN,:)=0.0_JPRB
           WHERE ( XTAB > 0 ) P(JRUN,:)=LOG(XTAB)
         CASE (152)
           IF ( JRUN == 0 ) THEN
@@ -155,7 +167,7 @@ DO JRUN=0, NBPERT+1
       END SELECT
     ENDDO
   ENDDO
-  CALL PBCLOSE(FILE, KRET)
+  CALL PBCLOSE(IFILE, KRET)
 ENDDO
 !
 !
@@ -172,16 +184,16 @@ ENDDO
 !   Traitement
 !   ----------
 !
-TEST=0
+TEST=0_JPIM
 PCOEFF=RCOEFFMAX
 DO WHILE ( TEST==0 )
-  TEST=1
+  TEST=1_JPIM
   print*,'PCOEFF=',PCOEFF
-  JPOINT=0
-  DISPU=0
-  DISPV=0
-  DISPT=0
-  DISPP=0
+  JPOINT=0_JPIM
+  DISPU=0.0_JPRB
+  DISPV=0.0_JPRB
+  DISPT=0.0_JPRB
+  DISPP=0.0_JPRB
 !
 ! Perturbations positives
 !
@@ -214,7 +226,7 @@ DO WHILE ( TEST==0 )
    & ( JP .GT. P1(11) .AND. JP .LT. P2(11) ) .OR. &
    & ( JP .GT. P1(12) .AND. JP .LT. P2(12) ) .OR. &
    & ( JP .GT. P1(13) .AND. JP .LT. P2(13) ) ) THEN
-      JPOINT=JPOINT+1
+      JPOINT=JPOINT+1_JPIM
       DO JLEV=1,NBLEVL(2)
         MOYU(JLEV,JPOINT)=SUM(U(1:NBRUN,JLEV,JP))/NBRUN
         MOYV(JLEV,JPOINT)=SUM(V(1:NBRUN,JLEV,JP))/NBRUN
@@ -224,15 +236,15 @@ DO WHILE ( TEST==0 )
         DISPT(JLEV,JPOINT)=SQRT(SUM((MOYT(JLEV,JPOINT)-T(:,JLEV,JP))**2)/NBRUN)
         IF ( DISPT(JLEV,JPOINT) > RCT*SIGMAT(JLEV,JPOINT) ) THEN
           print*,'T trop fort',' ',JP,' ',JLEV,' ',DISPT(JLEV,JPOINT),'  ',RCT*SIGMAT(JLEV,JPOINT)
-          TEST=0
+          TEST=0_JPIM
         ENDIF
         IF ( DISPU(JLEV,JPOINT) > RCU*SIGMAU(JLEV,JPOINT) ) THEN
           print*,'U trop fort',' ',JP,' ',JLEV,' ',DISPU(JLEV,JPOINT),'  ',RCU*SIGMAU(JLEV,JPOINT)
-          TEST=0
+          TEST=0_JPIM
         ENDIF
         IF ( DISPV(JLEV,JPOINT) > RCV*SIGMAV(JLEV,JPOINT) ) THEN
           print*,'V trop fort',' ',JP,' ',JLEV,' ',DISPV(JLEV,JPOINT),'  ',RCV*SIGMAV(JLEV,JPOINT)
-          TEST=0
+          TEST=0_JPIM
         ENDIF
       ENDDO
 !      print*,'max DISPU=',maxval(DISPU),'  max sig=',maxval(RCU*SIGMAU)
@@ -240,12 +252,12 @@ DO WHILE ( TEST==0 )
       DISPP(JPOINT)=SQRT(SUM((MOYP(JPOINT)-P(:,JP))**2)/NBRUN)
       IF ( DISPP(JPOINT) > RCP*SIGMAP(JPOINT) ) THEN
         print*,'P trop fort',' ',JP,' ',JLEV,' ',DISPP(JPOINT),'  ',RCP*SIGMAP(JPOINT)
-        TEST=0
+        TEST=0_JPIM
       ENDIF
     ENDIF
   ENDDO
   IF ( TEST==0 ) THEN
-    PCOEFF=PCOEFF-1
+    PCOEFF=PCOEFF-1_JPRB
   ENDIF
 ENDDO
   print*,'Fin STAT'

@@ -1,0 +1,24 @@
+LOGICAL FUNCTION GET_MODEL_GPSSOL()
+
+IMPLICIT NONE
+
+CHARACTER(LEN=20) :: CLMOD
+LOGICAL :: LL_ALADIN
+
+! get model in  env
+CALL GETENV('MODEL_GPSSOL',CLMOD)
+
+IF (TRIM(CLMOD) == 'ALADIN') THEN
+  LL_ALADIN=.TRUE.
+  WRITE(*,*)'get_model_gpssol: Working with ALADIN'
+ELSE IF (TRIM(CLMOD) == 'ARPEGE') THEN
+  LL_ALADIN=.FALSE.
+  WRITE(*,*)'get_model_gpssol: Working with ARPEGE'
+ELSE
+  LL_ALADIN=.FALSE.
+  WRITE(*,*)'get_model_gpssol: Working with an unknown model'
+END IF
+
+GET_MODEL_GPSSOL=LL_ALADIN
+
+END FUNCTION GET_MODEL_GPSSOL
