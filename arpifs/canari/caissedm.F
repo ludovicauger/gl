@@ -41,19 +41,20 @@
 !     98-02-13  R. El Khatib    SPREORD
 !****------------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGLG    ,NDGSAL   ,NDGENL   ,NDLON    ,
+      USE YOMDIM   , ONLY : NDGSAL   ,NDGENL   ,NDLON    ,NDLUNG   ,
+     &            NDGUNG   ,NDLUXG   ,NDGUXG   ,NDGLG    ,NDGENG   ,
      &            NDLSM    ,NDGUNL   ,NDGUXL   ,NDLUN    ,NDLUX    ,
      &            NFLEVG   ,NFLSUR   ,NSMAX    ,NSEFRE   ,NSPEC2   ,
-     &            NSPEC2G  ,NFLEVL   ,NUMP
+     &            NSPEC2G  ,NFLEVL   ,NUMP     ,NDGSAG
       USE YOMLUN   , ONLY : NULOUT   ,NULASE
       USE YOMCT0   , ONLY : LRPOLE   ,LELAM
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH      ,
-     &            NBDYSZ
+      USE YOMGEM   , ONLY : NSTAGP   ,VBH      ,VAH      ,NGPTOT   ,
+     &            NLOENG   ,NGPTOTG
       USE YOMGC    , ONLY : GELAT
       USE YOMLAP   , ONLY : NASM0    ,MYMS
       USE YOMMP    , ONLY : NSTA     ,NONL     ,NBSETLEV ,NPTRLL   ,
-     &            MYPROC   ,NPTRFLOFF,MYSETB
-      USE YOMOP    , ONLY : NASPIO
+     &            MYPROC   ,NPTRFLOFF,MYSETB,MYLATS
+      USE YOMOP    , ONLY : NASPIO   ,NAGDIO
       USE YOMMPG   , ONLY : NPOSSP
       USE QALORI   , ONLY : RCAPRP   ,NCAMNS   ,NCAPLS
       USE QACTAN   , ONLY : NCANLI   ,NCANLS
@@ -63,8 +64,9 @@
 
       IMPLICIT LOGICAL (L)
 
-      REAL ZEPHI(NBDYSZ,NFLEVG), ZEHU (NBDYSZ,NFLEVG)
-      REAL ZAEPHI(NBDYSZ,NFLEVG)
+      REAL ZEPHI(NGPTOT,NFLEVG), ZEHU (NGPTOT,NFLEVG)
+      REAL ZGESIG(NFLEVG,NGPTOTG)
+      REAL ZAEPHI(NGPTOT,NFLEVG)
       REAL ZIPHI(NFLSUR,NSPEC2), ZIHU(NFLSUR,NSPEC2)
       REAL ZDATA(NSEFRE), ZSPECBUF(NSPEC2G+1), ZSPEC(NSPEC2)
       REAL ZSPHI(NFLSUR,NSPEC2), ZSHU(NFLSUR,NSPEC2)
@@ -74,9 +76,11 @@
       INTEGER ITOT(12,NFLEVG),ITOTL(12),ITOTV(NFLEVG)
       INTEGER ICPH(12,NFLEVG),ICPHL(12),ICPHV(NFLEVG)
       INTEGER ICPB(12,NFLEVG),ICPBL(12),ICPBV(NFLEVG)
+      INTEGER , ALLOCATABLE :: ISTAGP(:)
       CHARACTER *1 CLVAR(10)
 
-      REAL ZZEPHI(1:NDLON,NFLEVG,NDGSAL:NDGENL)
+      REAL ZZEPHI(1:NDLON,NFLEVG,NDGSAL:NDGLG)
+      REAL ZFIELDBUF(NDLON*NDGLG)
 
 #include "qastat.h"
 
@@ -85,15 +89,24 @@
 !**         (en attendant la refonte de CAPDGU selon le masque d'analyse).
 !**         -------------------------------------------------------------
 
-!      ICALOW=NDLUN
-!      ICALOE=NDLUX
-!      IF ( .NOT.LELAM ) THEN
-!        ICAGLN = 1
-!        ICAGLS = NDGL
-!      ELSE
-!        ICAGLN = NDGUN
-!        ICAGLS = NDGUX
-!      ENDIF
+       ICALOW = NDLUNG
+       ICALOE = NDLUXG
+       ICAGLN = 1
+       ICAGLS = NDGENL
+
+!  Le tableau ISTAGP est introduit au lieu de NSTAGP parce que pour
+!  Canari/Aladin (existence de la zone E) NSTAGP est mal initialise dans
+!  SUGEM1B pour LMESSP=.T.
+!  De meme, ce tableau ISTAGP a ete introduit dans CABANE.
+
+       IF (LELAM) THEN
+        ALLOCATE(ISTAGP(1:NDGLG))
+        IROF = 1
+        DO JGL = 1 , NDGLG
+          ISTAGP(JGL)=IROF
+          IROF=IROF+NLOENG(JGL)
+        ENDDO
+       ENDIF
 
 !**--------------------------------------------------------------------------
 !**   1.    Initialisation des champs d'ecart-types d'erreur d'analyse.
@@ -123,7 +136,8 @@
         IF (NASPIO(1,INUM).EQ.MYPROC) THEN
           CALL FACILE(IREP,NULASE,'S',JLEV,'ETAPHI',ZDATA,.TRUE.)
           CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
-          CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUF,LLNOREA)
+          CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &                 LLNOREA)
           IF (IBSET.EQ.MYSETB) THEN
             I=0
             DO JSE = NPOSSP(MYPROC) , NPOSSP(MYPROC+1)-1
@@ -138,7 +152,8 @@
         IF (NASPIO(1,INUM).EQ.MYPROC) THEN
           CALL FACILE(IREP,NULASE,'S',JLEV,'ETAHU',ZDATA,.TRUE.)
           CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
-          CALL DISSPEC(INUM,0,JLEV,NSPEC2G,ZSPECBUF,LLNOREA)
+          CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &                 LLNOREA)
           IF (IBSET.EQ.MYSETB) THEN
             I=0
             DO JSE = NPOSSP(MYPROC) , NPOSSP(MYPROC+1)-1
@@ -159,7 +174,8 @@
         INUM = INUM+1
         IF (NASPIO(1,INUM).NE.MYPROC) THEN
           IF (IBSET.EQ.MYSETB) THEN
-            CALL DISSPEC(INUM,1,JLEV,NSPEC2,ZSPEC,LLNOREA)
+            CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &                   LLNOREA)
             DO JSP = 1 , NSPEC2
               ZIPHI(ILOCLV,JSP) = ZSPEC(JSP)
             ENDDO
@@ -169,8 +185,9 @@
         INUM = INUM+1
         IF (NASPIO(1,INUM).NE.MYPROC) THEN
           IF (IBSET.EQ.MYSETB) THEN
-            CALL DISSPEC(INUM,1,JLEV,NSPEC2,ZSPEC,LLNOREA)
-            DO JSP=1,NSPEC2
+            CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &                   LLNOREA)
+            DO JSP = 1 , NSPEC2
               ZIHU(ILOCLV,JSP) = ZSPEC(JSP)
             ENDDO
           ENDIF
@@ -206,9 +223,9 @@
       DO JN = 1 , NFLEVG
         DO JLA = 1 , NDGENL
           IROF=NSTAGP(JLA)-1
+          IF (LELAM) IROF=ISTAGP(JLA)-1
           DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
-     &              NSTA(NPTRFLOFF+JLA,MYSETB)
-     &                + NONL(NPTRFLOFF+JLA,MYSETB)-1
+     &      NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
             IROF=IROF+1
             ZBID(JLON,JLA,JN)=ZEPHI(IROF,JN)
           ENDDO
@@ -227,17 +244,17 @@
       CLVAR(10)='L'
 
       LL=.FALSE.
-!      CALL CAPDGU(NDLON,NDGL,NFLEVG,
-!     &            ICALOW,ICAGLN,NCANLI,
-!     &            ICALOE,ICAGLS,NCANLS,
-!     &            NULOUT,CLVAR,ZBID,LL)
-      WRITE(NULOUT,*) ' CAPDGU a developper pour DM'
+      CALL CAPDGU(NDLON,NDGENL,NFLEVG,
+     &            ICALOW,ICAGLN,NCANLI,
+     &            ICALOE,ICAGLS,NCANLS,
+     &            NULOUT,CLVAR,ZBID,LL)
       
       DO JN = 1 , NFLEVG
         DO JLA = 1 , NDGENL
           IROF=NSTAGP(JLA)-1
-          DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB),
-     &         NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
+          IF (LELAM) IROF=ISTAGP(JLA)-1
+            DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
+     &      NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
             IROF=IROF+1
             ZBID(JLON,JLA,JN)=ESIG(JN,IROF)
           ENDDO
@@ -256,17 +273,16 @@
       CLVAR(10)='M'
 
       LL=.FALSE.
-!      CALL CAPDGU(NDLON,NDGL,NFLEVG,
-!     &            ICALOW,ICAGLN,NCANLI,
-!     &            ICALOE,ICAGLS,NCANLS,
-!     &            NULOUT,CLVAR,ZBID,LL)
-      WRITE(NULOUT,*) ' CAPDGU a developper pour DM'
+      CALL CAPDGU(NDLON,NDGENL,NFLEVG,
+     &            ICALOW,ICAGLN,NCANLI,
+     &            ICALOE,ICAGLS,NCANLS,
+     &            NULOUT,CLVAR,ZBID,LL)
 
       ZALPHA=1.-FLOAT(KGUESS)*.05
       Z1MALP=1.-ZALPHA
       DO JN = 1 , NFLEVG
         ILEVHU=NFLEVG+JN
-        DO JPG = 1 , NBDYSZ
+        DO JPG = 1 , NGPTOT
           RSGPHI(JN,JPG)=ESIG(JN,JPG)
           RSGHUM(JN,JPG)=ESIG(ILEVHU,JPG)
           ZEPHI(JPG,JN)=MIN(ZEPHI(JPG,JN),ESIG(JN,JPG))
@@ -284,10 +300,11 @@
       ENDDO
 
       DO JN = 1 , NFLEVG
-        DO JLA = 1 , NDGENL
+        DO JLA = 1 , NDGENL 
           IROF=NSTAGP(JLA)-1
-          DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
-     &         NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
+          IF (LELAM) IROF=ISTAGP(JLA)-1
+            DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
+     &      NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
             IROF=IROF+1
             ZBID(JLON,JLA,JN)=ESIG(JN,IROF)
           ENDDO
@@ -306,17 +323,17 @@
       CLVAR(10)='S'
 
       LL=.FALSE.
-!      CALL CAPDGU(NDLON,NDGL,NFLEVG,
-!     &            ICALOW,ICAGLN,NCANLI,
-!     &            ICALOE,ICAGLS,NCANLS,
-!     &            NULOUT,CLVAR,ZBID,LL)
-      WRITE(NULOUT,*) ' CAPDGU a developper pour DM'
+      CALL CAPDGU(NDLON,NDGENL,NFLEVG,
+     &            ICALOW,ICAGLN,NCANLI,
+     &            ICALOE,ICAGLS,NCANLS,
+     &            NULOUT,CLVAR,ZBID,LL)
 
       DO JN = 1 , NFLEVG
         DO JLA = 1 , NDGENL
           IROF=NSTAGP(JLA)-1
-          DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
-     &         NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
+          IF (LELAM) IROF=ISTAGP(JLA)-1
+            DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
+     &      NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
             IROF=IROF+1
             ZBID(JLON,JLA,JN)=RSGPHI(JN,IROF)
           ENDDO
@@ -335,16 +352,17 @@
       CLVAR(10)='S'
 
       LL=.FALSE.
-!      CALL CAPDGU(NDLON,NDGL,NFLEVG,
-!     &            ICALOW,ICAGLN,NCANLI,
-!     &            ICALOE,ICAGLS,NCANLS,
-!     &            NULOUT,CLVAR,ZBID,LL)
-      WRITE(NULOUT,*) ' CAPDGU a developper pour DM'
+      CALL CAPDGU(NDLON,NDGENL,NFLEVG,
+     &            ICALOW,ICAGLN,NCANLI,
+     &            ICALOE,ICAGLS,NCANLS,
+     &            NULOUT,CLVAR,ZBID,LL)
 
       DO JN = 1 , NFLEVG
         DO JLA = 1 , NDGENL
-          DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
-     &         NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
+          IROF=NSTAGP(JLA)-1
+          IF (LELAM) IROF=ISTAGP(JLA)-1
+            DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
+     &      NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
             IROF=IROF+1
             ZBID(JLON,JLA,JN)=RSGHUM(JN,IROF)
           ENDDO
@@ -363,11 +381,10 @@
       CLVAR(10)='M'
 
       LL=.FALSE.
-!      CALL CAPDGU(NDLON,NDGL,NFLEVG,
-!     &            ICALOW,ICAGLN,NCANLI,
-!     &            ICALOE,ICAGLS,NCANLS,
-!     &            NULOUT,CLVAR,ZBID,LL)
-      WRITE(NULOUT,*) ' CAPDGU a developper pour DM'
+      CALL CAPDGU(NDLON,NDGENL,NFLEVG,
+     &            ICALOW,ICAGLN,NCANLI,
+     &            ICALOE,ICAGLS,NCANLS,
+     &            NULOUT,CLVAR,ZBID,LL)
 
 !**--------------------------------------------------------------------------
 !**   3.    Quelques petits diagnostics sur SIGMA P.
@@ -389,9 +406,10 @@
       DO JN = 1 , NFLEVG
         DO JLA = 1 , NDGENL
           IROF=NSTAGP(JLA)-1
-          IILA=(12*(JLA-1))/NDGLG+1
-          DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
-     &         NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
+          IF (LELAM) IROF=ISTAGP(JLA)-1
+          IILA=(12*(JLA-1))/NDGENL+1
+            DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
+     &      NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
             IROF=IROF+1
             ITOT(IILA,JN)=ITOT(IILA,JN)+1
             IF (RSGPHI(JN,IROF).GT.0.40) ICPH(IILA,JN)=ICPH(IILA,JN)+1
@@ -472,31 +490,63 @@
  3005 FORMAT(1X,A3,1X,12(I4,1X),I4)
 
       IF ( LELAM ) THEN
-!******  doubly-periodicisation of sigma phi file
+!****** doubly-periodicisation of sigma phi file
+!****** Passage a un tableau global pour effectuer la biperiodicisation
+!****** puis distribution du nouveau tableau sur les proc
 
-        CALL ABOR1(" THIS PART IS NOT YET IMPEMENTED")
-!        DO JN = 1 , NFLEVG
-!          DO JLA = 1 , NDGL
-!            DO JLON = 1 , NLOEN(JLA)
-!              ZZEPHI(JLON,JN,JLA)=ESIG(JN,JLON+NSTAGP(JLA))
-!            ENDDO
-!          ENDDO
-!        ENDDO
-
-!        CALL ETIBIHI(NDLUN,NDLON,NDGUN,NDGL,NFLEV,NDLUX,NDGUX,0,
-!     &               NDLSM,NDGSA,NDGEN,ZZEPHI,.TRUE.,.TRUE.,NULOUT)
-
-!        DO JN = 1 , NFLEVG
-!          DO JLA = 1 , NDGL
-!            DO JLON = 1 , NLOEN(JLA)
-!              ESIG(JN,JLON+NSTAGP(JLA))=ZZEPHI(JLON,JN,JLA)
-!              ZAEPHI(JLON+NSTAGP(JLA),JN) = ZZEPHI(JLON,JN,JLA)
-!            ENDDO
-!          ENDDO
-!        ENDDO
-
+        IDIMG = NGPTOTG
+        IFLDGP = NFLEVG
+        IPROC = 1
+        ZZEPHI(:,:,:)=0.
+        ZGESIG(:,:)=0.
+        IF (MYPROC.NE.IPROC) THEN
+          DO JFLD = 1 , IFLDGP
+            CALL DIWRGRID(MYPROC,JFLD,0,NGPTOT,ESIG(JFLD,1),.FALSE.)
+          ENDDO
+        ELSE
+          ZGESIG(:,1:NGPTOT)=ESIG(:,1:NGPTOT)
+          DO JFLD = 1 , IFLDGP
+            CALL DIWRGRID(IPROC,JFLD,1,IDIMG,ZGESIG(JFLD,1),.FALSE.)
+          ENDDO
+          DO JFLD = 1 , IFLDGP
+            DO JLA = 1 , NDGLG
+              DO JLON = 1 , NLOENG(JLA)
+                ZZEPHI(JLON,JFLD,JLA)=ZGESIG(JFLD,JLON+ISTAGP(JLA)-1)
+              ENDDO
+            ENDDO
+          ENDDO
+          CALL ETIBIHI(NDLUNG,NDLON,NDGUNG,NDGLG,NFLEVG,NDLUXG,NDGUXG,0,
+     &                 NDLSM,NDGSAG,NDGENG,ZZEPHI,.TRUE.,.TRUE.,NULOUT)
+          DO JFLD = 1 , IFLDGP
+            DO JLA = 1 , NDGLG
+              DO JLON=1,NLOENG(JLA)
+                ZGESIG(JFLD,JLON+ISTAGP(JLA)-1) = ZZEPHI(JLON,JFLD,JLA)
+                IF (JFLD.EQ.27)
+     &           WRITE(0,*)'ZGESIG(',JFLD,',',JLON,'+ISTAGP(',JLA,')-1='
+     &                         ,JLON+ISTAGP(JLA)-1,')=',
+     &                      ZGESIG(JFLD,JLON+ISTAGP(JLA)-1)
+              ENDDO
+            ENDDO
+          ENDDO
+        ENDIF
+        DO JFLD = 1 , IFLDGP
+          IF (MYPROC.EQ.IPROC) THEN
+            ESIG(:,1:NGPTOT) = ZGESIG(:,1:NGPTOT)
+            CALL DIWRGRID(IPROC,JFLD,0,IDIMG,ZGESIG(JFLD,1),.FALSE.) 
+!          ELSE
+!            CALL DIWRGRID(MYPROC,JFLD,1,NGPTOT,ESIG(JFLD,1),.FALSE.)
+          ENDIF
+        ENDDO
+        DO JN = 1 , NFLEVG
+          DO JLA = 1 , NDGENL
+            DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
+     &                NSTA(NPTRFLOFF+JLA,MYSETB) +
+     &                NONL(NPTRFLOFF+JLA,MYSETB)-1
+              ZAEPHI(JLON+ISTAGP(JLA)-1,JN)=ESIG(JN,JLON+ISTAGP(JLA)-1)
+            ENDDO
+          ENDDO
+        ENDDO
       ENDIF
-
       RSGPHI(:,:)=ESIG(1:NFLEVG,:)
 
 !**--------------------------------------------------------------------------
@@ -508,7 +558,7 @@
       IF ( .NOT.LELAM ) THEN
 
         DO JN = 1 , NFLEVG
-          DO JPG = 1 , NBDYSZ
+          DO JPG = 1 , NGPTOT
             ZEPHI(JPG,JN)=RSGPHI(JN,JPG)
           ENDDO
         ENDDO
@@ -533,7 +583,7 @@
         CALL SPEREEDM(NFLSUR,NFLEVL,ZSPHI,ZEPHI,.FALSE.)
 
         DO JN = 1 , NFLEVG
-          DO JPG = 1 , NBDYSZ
+          DO JPG = 1 , NGPTOT
             ESIG(JN,JPG)=ZEPHI(JPG,JN)
           ENDDO
         ENDDO
@@ -547,6 +597,7 @@
       DO JN = 1 , NFLEVG
         DO JLA = 1 , NDGENL
           IROF=NSTAGP(JLA)-1
+          IF (LELAM) IROF=ISTAGP(JLA)-1
           DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
      &         NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
             IROF=IROF+1
@@ -567,17 +618,17 @@
       CLVAR(10)='2'
 
       LL=.FALSE.
-!      CALL CAPDGU(NDLON,NDGL,NFLEVG,
-!     &            ICALOW,ICAGLN,NCANLI,
-!     &            ICALOE,ICAGLS,NCANLS,
-!     &            NULOUT,CLVAR,ZBID,LL)
-      WRITE(NULOUT,*) ' CAPDGU a developper pour DM'
+      CALL CAPDGU(NDLON,NDGENL,NFLEVG,
+     &            ICALOW,ICAGLN,NCANLI,
+     &            ICALOE,ICAGLS,NCANLS,
+     &            NULOUT,CLVAR,ZBID,LL)
 
 !**** LISSAGE SUR LA VERTICALE
 
       ZSTR(:)=1.
       DO JLA = 1 , NDGENL
         IROF=NSTAGP(JLA)-1
+        IF (LELAM) IROF=ISTAGP(JLA)-1
         DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
      &       NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
 
@@ -589,7 +640,7 @@
           DO JLEV=1,NFLEVG
             ZPRESF(JLEV) = LOG( ZPRESF(JLEV) )
           ENDDO
-
+          IGPTSK = 1
           CALL CAINSU(ZLAT,ZPRESF,ZSTR,NFLEVG,IGPTSK)
 
           DO JLEV = 1 , NFLEVG
@@ -626,6 +677,7 @@
       DO JN = 1 , NFLEVG
         DO JLA = 1 , NDGENL
           IROF=NSTAGP(JLA)-1
+          IF (LELAM) IROF=ISTAGP(JLA)-1
           DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
      &         NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
             IROF=IROF+1
@@ -646,11 +698,12 @@
       CLVAR(10)='F'
 
       LL=.FALSE.
-!      CALL CAPDGU(NDLON,NDGL,NFLEVG,
-!     &            ICALOW,ICAGLN,NCANLI,
-!     &            ICALOE,ICAGLS,NCANLS,
-!     &            NULOUT,CLVAR,ZBID,LL)
-      WRITE(NULOUT,*) ' CAPDGU a developper pour DM'
+      CALL CAPDGU(NDLON,NDGENL,NFLEVG,
+     &            ICALOW,ICAGLN,NCANLI,
+     &            ICALOE,ICAGLS,NCANLS,
+     &            NULOUT,CLVAR,ZBID,LL)
+
+      IF (ALLOCATED(ISTAGP)) DEALLOCATE(ISTAGP)
 
 !**--------------------------------------------------------------------------
       RETURN

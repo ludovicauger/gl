@@ -59,6 +59,7 @@
       USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG
       USE YOMLCZ   , ONLY : LOCNORM
       USE YOMCAIN  , ONLY : CAIN, CAINAD
+      USE YEMECAIN , ONLY : ECAIN, ECAINAD
       USE YOM_DISTRIBUTED_VECTORS
       USE SUB_SCAAS
 
@@ -102,7 +103,7 @@
 !              --------------------------------------
 
       IF (LELAM) THEN
-        CALL ECAIN(NVADIM,VAZX)
+        CALL ECAIN(VAZX)
       ELSE
         CALL CAIN (VAZX)
       ENDIF
@@ -116,8 +117,8 @@
       IF(LOCNORM) CALL LCNORTL
 
       IF (LELAM) THEN
-        CALL SUEGTO0(NVADIM,ZVATRA)
-        CALL ECAINAD(NVADIM,ZVATRA)
+	ZVATRA%LOCAL(:)=0.0
+        CALL ECAINAD(ZVATRA)
       ELSE
         ZVATRA%LOCAL(:)=0.0 
         CALL CAINAD (ZVATRA) 
@@ -129,7 +130,7 @@
 !              --------------------------------------
 
       IF (LELAM) THEN
-        CALL ECAIN(NVADIM,VAZG)
+        CALL ECAIN(VAZG)
       ELSE
         CALL CAIN (VAZG)
       ENDIF
@@ -142,8 +143,8 @@
       CALL CNT3AD
       N1HIS=1
       IF (LELAM) THEN
-        CALL SUEGTO0(NVADIM,ZVATRA)
-        CALL ECAINAD(NVADIM,ZVATRA)
+        ZVATRA%LOCAL(:)=0.0
+        CALL ECAINAD(ZVATRA)
       ELSE
         ZVATRA%LOCAL(:)=0.0 
         CALL CAINAD (ZVATRA)

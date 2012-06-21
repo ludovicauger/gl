@@ -1,0 +1,134 @@
+      SUBROUTINE EVERDIA(KPROMA,KSTART,KPROF
+     &    ,PUT0,PVT0,PDIVT0,PVVEL,PGPHL,PGPHM
+     &    ,PLNPR,PALPH,PRT0,PKAP
+     &    ,PVERD)
+
+!**** *EVERDIA* - vertical divergence diagnostics in hydrostatic dynamics
+
+!     Purpose.
+!     --------
+!           To diagnose vertical divergency in a hydrostatic version of
+!           dynamics.
+
+!**   Interface.
+!     ----------
+!        *CALL* *EVERDIA(
+
+!        Explicit arguments :
+!        --------------------
+
+
+!        Implicit arguments : none.
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+!     Reference.
+!     ----------
+!        ARPEGE/ALADIN documentation
+
+!     Author.
+!     -------
+!        Radmila Bubnova *GMAP/COMPAS - stage MRE*
+
+!     Modifications.
+!     --------------
+!        Original : 94-01-28
+!        Modified:  97-06-24 J.Boutahar (FULL-POS NH)
+!     ------------------------------------------------------------------
+
+      USE YOMDIM   , ONLY : NFLEVG
+
+      IMPLICIT LOGICAL (L)
+      CHARACTER*1 CDCONF
+
+
+!     ------------------------------------------------------------------
+
+!*       0.    ARGUMENTS.
+!              ----------
+      REAL PUT0  (KPROMA,NFLEVG), PVT0  (KPROMA,NFLEVG)
+      REAL PDIVT0(KPROMA,NFLEVG)
+      REAL PVVEL (KPROMA,NFLEVG)
+
+      REAL PGPHL (KPROMA,0:NFLEVG), PGPHM (KPROMA,0:NFLEVG)
+
+      REAL PLNPR (KPROMA,NFLEVG), PALPH (KPROMA,NFLEVG)
+      REAL PRT0  (KPROMA,NFLEVG), PKAP  (KPROMA,NFLEVG)
+
+      REAL PVERD (KPROMA,NFLEVG)
+
+      REAL ZD3X0 (KPROMA,NFLEVG)
+
+      REAL ZOMG  (KPROMA,NFLEVG)
+
+      REAL ZLHU  (KPROMA,0:NFLEVG), ZLHV(KPROMA,0:NFLEVG)
+      REAL ZWWW  (KPROMA,NFLEVG)
+
+
+
+!     ------------------------------------------------------------------
+      CALL GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,ZWWW)
+      CALL GPHLUV(KPROMA,KSTART,KPROF,PUT0,PVT0,
+     &           ZLHU,ZLHV,ZWWW)
+
+!*       1.    X - Term
+!              -----------------------------
+
+
+!*       1.2 Prepare 3 Dimensional Divergence
+
+
+      DO JLEV = 1, NFLEVG
+        DO JROF = KSTART, KPROF
+
+          ZDELF0 = PLNPR(JROF,JLEV)*PRT0(JROF,JLEV)
+
+!* term X
+
+          ZD3X0(JROF,JLEV)=((ZLHU(JROF,JLEV)-PUT0(JROF,JLEV))
+     &     *PGPHL(JROF,JLEV)
+     &     +(ZLHV(JROF,JLEV)-PVT0(JROF,JLEV))*PGPHM(JROF,JLEV)
+     &     +(PUT0(JROF,JLEV)-ZLHU(JROF,JLEV-1))*PGPHL(JROF,JLEV-1)
+     &     +(PVT0(JROF,JLEV)-ZLHV(JROF,JLEV-1))*PGPHM(JROF,JLEV-1))
+     &     /ZDELF0
+
+        ENDDO
+      ENDDO
+
+
+!     ------------------------------------------------------------------
+
+!*       2.    OMEGA TERM
+!              ----------
+
+
+      DO JLEV=1,NFLEVG
+        DO JROF=KSTART,KPROF
+          ZCVCP = 1.-PKAP(JROF,JLEV)
+          ZOMG(JROF,JLEV)=(1.-PKAP(JROF,JLEV))*PVVEL(JROF,JLEV)
+        ENDDO
+      ENDDO
+
+
+!     ------------------------------------------------------------------
+
+!*       3.    FINAL CALCULATION.
+!              ------------------
+
+
+      DO JLEV=1,NFLEVG
+        DO JROF=KSTART,KPROF
+          PVERD(JROF,JLEV)=-PDIVT0(JROF,JLEV)-ZD3X0(JROF,JLEV)
+     &     -ZOMG  (JROF,JLEV)
+        ENDDO
+      ENDDO
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE EVERDIA

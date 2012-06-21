@@ -16,7 +16,7 @@
      &            CFNGGG   ,CFNDDH   ,CFPATH   ,CFNBS    ,CFNBGV   ,
      &            CFNCGL   ,CFNFGI   ,CFNANI   ,CFNFGIG  ,CFNANIG  ,
      &            CFNSKFY  ,CFNSKFZ  ,CFNTC    ,CTCCA    ,LINC     ,
-     &            NFDBREF  ,NLPATH   ,MAXFIELD
+     &            NFDBREF  ,NLPATH   ,MAXFIELD ,CFANS
       USE YOMGEM   , ONLY : NLOENG   ,NMENTC   ,NMENG    ,VALH     ,
      &            VBH      ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
       USE YOMLEG   , ONLY : RMU
@@ -150,6 +150,7 @@
       CFNGGG='ICMGG'//CNMEXP(1:4)//'IMIN'//'   '
       CFNDDH='DHFTT'//CNMEXP(1:4)//'IMIN'//'   '
       CFNBS ='ICMSH'//CNMEXP(1:4)//'BIAS'//'   '
+      CFANS ='ICMSH'//CNMEXP(1:4)//'SURF'//'   '
 
       CFNFGI ='ICMSH'//CNMEXP(1:4)//'FGIN'//'   '
       CFNANI ='ICMSH'//CNMEXP(1:4)//'ANIN'//'   '

@@ -3,7 +3,7 @@
 
 
       USE YOMCT0   , ONLY : NPROC    ,LELAM    ,LMESSP
-      USE YOMDIM   , ONLY : NDGLG    ,NDGLL    ,NDGSUR   ,NDGSAG   ,
+      USE YOMDIM   , ONLY : NDGLG    ,NDGSUR   ,NDGSAG   ,
      &            NDGSAL   ,NDGENG   ,NDGENL   ,NDLON    ,NDGUNG   ,
      &            NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGSAFPH ,NDGENFPH ,
      &            NPROMA   ,NGPBLKS  ,NDLUNL   ,NDLUXL
@@ -11,6 +11,7 @@
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NSLBR    ,NFPWIDE  ,
      &            NLATPBF
       USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,
+     &            NLSTLAT  ,MYSETA   ,
      &            NFPSTA   ,NFPONL   ,NFPOFF   ,NFPEXT   ,NAFPB1   ,
      &            NFRSTLOFF,NPTRFLOFF,NFPCOMM  ,
      &            NFPPROCS ,NFPMPBUFSZ,NFPRPT  ,NFPSPT   ,
@@ -88,6 +89,7 @@
 !          - call to FPEXTPOL replaced by call to SLEXTPOL.
 !          - call to FPREAD+FPWRIT replaced by call to SLCOMM.
 !          - call to FPADD3P replaced by a simple memory transfer.
+!        R. El Khatib 98-07-24 : enable LSPLIT=.TRUE.
 !     ------------------------------------------------------------------
 #endif
 
@@ -155,9 +157,9 @@
 
       IB=MYSETB
       IROF0=0
-      DO JGL=1,NDGLL
-        IGLG=JGL+NFRSTLOFF       ! global adressing for latitudes
-        IGLO=JGL+NPTRFLOFF     ! global adressing for NSTA, NONL
+      DO JGL=1,NLSTLAT(MYSETA)-NFRSTLOFF
+        IGLG=JGL+NFRSTLOFF ! global adressing for latitudes
+        IGLO=JGL+NPTRFLOFF ! global adressing for NSTA, NONL... taking into account lat. splitting
         ILEN=NONL(IGLO,IB)
         IROF=IROF0
         DO JLON=NSTA(IGLO,IB),NSTA(IGLO,IB)+ILEN-1

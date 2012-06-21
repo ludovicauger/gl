@@ -124,7 +124,7 @@
 !        Several multitasking routines (LOCK... and EV... routines).
 !        TRMTOL (transpositions for distributed memory).
 !        MIOOPEN (IO scheme).
-!        SUSIZBUF,SUSLB,SLCSET,ESLCSET,SUEFPCSET.
+!        SUSIZBUF,SUSLB,SLCSET
 
 
 !     Author.
@@ -193,6 +193,7 @@
 !        K. YESSAD (JAN 1998): merge of SLCSET and SUFPCSET into
 !         SLCSET + some optimisations of Lars Isaksen.
 !        C.Temperton : 98-01-19 2TL SL scheme for SWE model.
+!        C. Fischer: 98-06-17 remove calls to ESLCSET and SUEFPCSET (Ald)
 !     ------------------------------------------------------------------
 #endif
 
@@ -224,6 +225,14 @@
 !         -----------------------
 
       IF (LMLTSK) THEN
+        NSC2EV=0
+        NSC2EVO=0
+        NSC2EVH=0
+        NSLB1EV=0
+        NSLB2EV=0
+        NOBB1EV=0
+        NFPB1EV=0
+        NFPB2EV=0
         CALL LOCKASGN(NLOCKSL1)
         CALL LOCKASGN(NLOCKSL2)
         CALL LOCKASGN(NLOCKOB1)
@@ -252,6 +261,11 @@
         CALL EVPOST(NFPB2EV)
 
         IF (NCONF/100.EQ.1 .OR. NCONF/100.EQ.3) THEN
+          NSC2EVOU=0
+          NSC2EVOV=0
+          NSC2EVOT=0
+          NSC2EVOQ=0
+          NSC2EVOS=0
           DO J = NDGSA,NDGEN
             CALL EVASGN(NSC2EVOU(J))
             CALL EVASGN(NSC2EVOV(J))
@@ -332,6 +346,7 @@
         ISP = ISP + 1
         NSTABUF(ISP) = 1
         IF (LELAM .AND. ((NCONF.EQ.401).OR.(NCONF.EQ.501).OR.
+     &                   (NCONF.EQ.601).OR.
      &                   (NCONF.EQ.801.AND..NOT.L801TL))) THEN
           NDIST  (ISP)=NSTABUF(ISP) + 1
           NDIEND (ISP)=NSTABUF(ISP) + NLOEN(ISP)
@@ -363,6 +378,7 @@
             ISP = ISP + 1
             NSTABUF(ISP) = 1 + IGLLEN
             IF (LELAM .AND. ((NCONF.EQ.401).OR.(NCONF.EQ.501).OR.
+     &                       (NCONF.EQ.601).OR.
      &                       (NCONF.EQ.801.AND..NOT.L801TL))) THEN
               NDIST  (ISP)=NSTABUF(ISP) + 1
               NDIEND (ISP)=NSTABUF(ISP) + NLOEN(ISP)
@@ -581,15 +597,10 @@
           ALLOCATE(ISENDPTR(NPROC+1))
           ALLOCATE(IRECVPTR(NPROC+1))
           ALLOCATE(ISLCOMM(NPROC))
-          IF(LELAM) THEN
-!           ESLCSET to be updated.
-            CALL ESLCSET
-          ELSE
-            CALL SLCSET('SL',NSLWIDE,ISLRPTSUR,ISLSPTSUR,
+          CALL SLCSET('SL',NSLWIDE,ISLRPTSUR,ISLSPTSUR,
      &       NSLSTA,NSLONL,NSLOFF,NSLEXT,NSLCORE,NASLB1,
      &       NSLPROCS,NSLMPBUFSZ,NSLRPT,NSLSPT,
      &       ISLSENDPOS,ISLRECVPOS,ISENDPTR,IRECVPTR,ISLCOMM)
-          ENDIF
           IF (NPROC.GT.1) THEN
             ALLOCATE(NSLSENDPOS(NSLSPT))
             IF (LLP) WRITE(IU,9) 'NSLSENDPOS',SIZE(NSLSENDPOS),
@@ -633,7 +644,6 @@
 !     -- Allocate arrays based on NFPWIDE and initialised in SLCSET,
 !        call SLCSET.  Arrays NFPSENDPOS, NFPRECVPOS, NFPSENDPTR, NFPRECVPTR,
 !        and NFPCOMM are useless and not initialised if NPROC=1.
-!        call SUEFPCSET in Aladin case.
 
       IF (LFPOS) THEN
 
@@ -660,15 +670,10 @@
           ALLOCATE(IFPSENDPTR(NPROC+1))
           ALLOCATE(IFPRECVPTR(NPROC+1))
           ALLOCATE(IFPCOMM(NPROC))
-          IF (LELAM) THEN
-!           ESLCSET to be updated, SUEFPCSET to be replaced by ESLCSET.
-            CALL SUEFPCSET
-          ELSE
-            CALL SLCSET('FP',NFPWIDE,IFPRPTSUR,IFPSPTSUR,
+          CALL SLCSET('FP',NFPWIDE,IFPRPTSUR,IFPSPTSUR,
      &       NFPSTA,NFPONL,NFPOFF,NFPEXT,NFPCORE,NAFPB1,
      &       NFPPROCS,NFPMPBUFSZ,NFPRPT,NFPSPT,
      &       IFPSENDPOS,IFPRECVPOS,IFPSENDPTR,IFPRECVPTR,IFPCOMM)
-          ENDIF
           IF (NPROC.GT.1) THEN
             ALLOCATE(NFPSENDPOS(NFPSPT))
             IF (LLP) WRITE(IU,9) 'NFPSENDPOS',SIZE(NFPSENDPOS),

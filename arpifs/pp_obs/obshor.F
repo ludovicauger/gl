@@ -86,10 +86,11 @@
 !     97-10-10 F.Taillefer : Add model errors (for CANARI only)
 !     97-11-17 E.Andersson : Introduce CIW and O3
 !     98-03-05 D.Paradis   : Add CANARI with LMESSP=.T. case
+!     98-07-10 F.Taillefer : Adapt previous change to cycle 19
+!     98-06-20 D.Paradis   : Add CANARI/Aladin with LMESSP=.T. case
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NFLEVG
-      USE YOMDIMO  , ONLY : NOBTOT
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : NPROC    ,LELAM    ,LRPLANE  ,LMESSP   ,
      &            LCANARI
@@ -105,7 +106,7 @@
       USE YOMMP    , ONLY : MYPROC
       USE YOMGLOBS , ONLY : NSTAGLOBS,NTYPEOBS ,NSTASEND ,RLATSEND ,
      &            RLONSEND ,NOBTOTP
-      USE YOMGLOBS2, ONLY : NSELOBS
+      USE QARBUR   , ONLY : MORDCA , MTYPCA
 
       IMPLICIT LOGICAL(L)
 
@@ -200,53 +201,32 @@
 
 !*       1.1   EXTRACT LAT., LON., OBS. TYPE AND OBS. NUMBERS
 
-      IF (LMESSP) THEN
+      IF ( LMESSP ) THEN
         IOFFTS = NSTASEND(1,ITS)
-        DO JOBS=1,KPROMB
+        DO JOBS = 1 , KPROMB
           ZLAT(JOBS) = RLATSEND(IOFFTS+JOBS)
           ZLON(JOBS) = RLONSEND(IOFFTS+JOBS)
-          IF (ZLON(JOBS).LT.0.) THEN
-            ZLON(JOBS) = ZLON(JOBS) + 2.*RPI
-          ENDIF
-          IF (ZLON(JOBS).GE.2.*RPI) THEN
-            ZLON(JOBS) = ZLON(JOBS) - 2.*RPI
+          IF ( .NOT. LELAM ) THEN
+            IF (ZLON(JOBS).LT.0.) THEN
+              ZLON(JOBS) = ZLON(JOBS) + 2.*RPI
+            ENDIF
+            IF (ZLON(JOBS).GE.2.*RPI) THEN
+              ZLON(JOBS) = ZLON(JOBS) - 2.*RPI
+            ENDIF
           ENDIF
         ENDDO
         IOFF = NSTAGLOBS(MYPROC,ITS)
         IOFFTOT = NTSLTOBOFF(ITS)
 
         IF (LCANARI) THEN
-
-! For CANARI with LMESSP=T, the obs order in IOBTYP is imposed by MPOBSEQ.
-! In INSOBSEQ, IOBTYP will not be used: ITYP will be calculated again
-          IOBTYP (1:KPROMBMP) = NTYPEOBS (IOFF+1:IOFF+KPROMBMP)
-          INOBS = 0
-
-          DO JOBS=1,NOBTOT
-
-! Halo's obs withdrawal
-            IF (MAPOMM(JOBS).EQ.0) CYCLE
-
-            INOBS = INOBS + 1
-            IOBNUM (INOBS) = MAPOMM(JOBS)
-            IOBNUMA(INOBS) = JOBS
+          DO JOBS = 1 , KPROMBMP
+            IOBS = MORDCA(JOBS)
+            IOBTYP (JOBS) = MTYPCA(JOBS)
+            IOBNUM (JOBS) = MAPOMM(IOBS)
+            IOBNUMA(JOBS) = IOBS
           ENDDO
-
-! INOBS must equal the number of selected obs (without halo's obs)
-          INBSELOBS = 0
-          DO JOBS=1,KPROMBMP
-            INBSELOBS = INBSELOBS + NSELOBS(IOFF+JOBS)
-          ENDDO
-          IF (INOBS.NE.INBSELOBS) THEN
-            WRITE(NULOUT,FMT='('' INOBS AND INBSELOBS DO NOT AGREE'')')
-            WRITE(NULOUT,FMT='(''    INOBS='',I10)') INOBS
-            WRITE(NULOUT,FMT='('' INBSELOBS='',I10)') INBSELOBS
-            CALL ABOR1('OBSHOR')
-          ENDIF
-
-          IOBS = KPROMB
         ELSE
-          DO JOBS=1,KPROMBMP
+          DO JOBS = 1 , KPROMBMP
             IOBS = IOFFTOT + JOBS
             IOBTYP (JOBS) = NTYPEOBS(IOFF+JOBS)
             IOBNUM (JOBS) = MAPOMM(IOBS)
@@ -284,7 +264,7 @@
           IOBTYP (IOBS) = INTREA(ROBSAR(ICURPO+NCMOTP))
           ICMOCH        = INTREA(ROBSAR(ICURPO+NCMOCH))
           ICDTYP (IOBS) = IBITS(ICMOCH, NCDTBP , NCDTOC)
-          IOBNUM(IOBS)  = MAPOMM(IOFFTOT+JOBS)
+          IOBNUM (IOBS) = MAPOMM(IOFFTOT+JOBS)
           IOBNUMA(IOBS) = IOFFTOT+JOBS
         ENDDO
         IF (IOBS.NE.KPROMB) THEN
@@ -329,7 +309,7 @@
 
       IF ( NSTTYP.GT.1 .OR. LELAM ) THEN
         ZEPS=1.E-8
-        DO JOBS = 1 , IOBS
+        DO JOBS = 1 , KPROMB
           IF (ABS(ZSLDL(JOBS)).GT.1.) ZSLDL(JOBS)=SIGN(1.,ZSLDL(JOBS))
           IF (ABS(ZSLDM(JOBS)).GT.1.) ZSLDM(JOBS)=SIGN(1.,ZSLDM(JOBS))
           ZDL2=ZSLDL(JOBS)*ZSLDL(JOBS)
@@ -338,13 +318,13 @@
      &     ZSLDM(JOBS)=SIGN(SQRT(1.-ZDL2),ZSLDM(JOBS))
         ENDDO
         DO JLEV = 1 , NFLEVG
-          DO JOBS = 1 , IOBS
+          DO JOBS = 1 , KPROMB
             ZLON(JOBS) = ZSLU(JOBS,JLEV)*ZSLDM(JOBS) -
      &                   ZSLV(JOBS,JLEV)*ZSLDL(JOBS)
             ZLAT(JOBS) = ZSLU(JOBS,JLEV)*ZSLDL(JOBS) +
      &                   ZSLV(JOBS,JLEV)*ZSLDM(JOBS)
           ENDDO
-          DO JOBS = 1 , IOBS
+          DO JOBS = 1 , KPROMB
             ZSLU(JOBS,JLEV) = ZLON(JOBS)
             ZSLV(JOBS,JLEV) = ZLAT(JOBS)
           ENDDO

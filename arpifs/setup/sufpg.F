@@ -3,7 +3,7 @@
 
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : NPROCA   ,NPROCB   ,LFPOS    ,LELAM    ,
-     &            LMESSP
+     &            LMESSP   ,LALLOPR
       USE YOMDIM   , ONLY : NDGLG    ,NDGUN    ,NDGUX    ,NDLUN    ,
      &            NDLUX    ,NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG
       USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM
@@ -15,7 +15,8 @@
      &            NFPGIV0  ,FPMUCEN  ,FPLOCEN  ,FPSTRET  ,FPBETA   ,
      &            FPVP00   ,FPLX     ,FPLY     ,FPLONR   ,FPLATR   ,
      &            FPLON0   ,FPLAT0   ,FPRPK    ,FPNLGINC ,RFPLA1   ,
-     &            RFPLANLAT1,LFPOLE
+     &            RFPLANLAT1,LFPOLE  ,LFPOSHOR
+      USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
       USE YOMGEM   , ONLY : NLOENG   ,R4JP
       USE YOMCST   , ONLY : RPI
       USE YOMLEG   , ONLY : RLATIG
@@ -76,6 +77,7 @@
 !               and SUFPG2
 !        9703   K. YESSAD: parallelisation of FULL-POS.
 !        971024 C. Fischer - add DM computation of NUMPROCFP for Aladin
+!        9804   J. Latour (Fujitsu) optimizations
 !     ------------------------------------------------------------------
 #endif
 
@@ -87,6 +89,9 @@
 !     ZFPxxx : fields computed on the complete output grid(s)
 !     ZRFPxxx: selected points of the output grid(s)
 
+!     IFPRGPLOC(NPROCA) : number of interpolation points for each processor
+!     INTEGER :: IFPRGPLOC(NPROCA)
+
       REAL,    ALLOCATABLE :: ZFPLA(:), ZFPLO(:)
       REAL,    ALLOCATABLE :: ZFPGM(:), ZFPNORX(:), ZFPNORY(:)
       REAL,    ALLOCATABLE :: ZRFPLA(:), ZRFPLO(:)
@@ -96,7 +101,12 @@
       INTEGER, ALLOCATABLE :: ISTAGPG(:)
 
 !-----------------------------------------------------------------------
-
+!
+!   WARNING !! SUFPG (and FULLPOS) MUST be used only if NPROCB = 1
+!   **************************************************************
+!
+      IF(NPROCB .NE. 1) CALL ABOR1('SUFPG : NPROCB .NE. 1 !!')
+!
 !*       1. COMPUTE PARAMETERS OF OUTPUT GRID(S) (NAMELIST)
 !           -----------------------------------------------
 
@@ -118,15 +128,16 @@
 
 !        2.2 Points inside and points outside the model area
 
-        IF (LELAM.AND.CFPFMT.NE.'MODEL') THEN
+        IF (LELAM.AND.LFPOSHOR) THEN
           ALLOCATE(LLFPIN(IFPRGP))
-          ZEPS=1.E-6
-          ZXMAX=REAL(NDLUX-NDLUN) *EDELX
-          ZYMAX=REAL(NDGUX-NDGUN) *EDELY
+          ZXMAX=REAL(NDLUX-NDLUN-1) *EDELX
+          ZYMAX=REAL(NDGUX-NDGUN-1) *EDELY
+          ZXMIN=EDELX
+          ZYMIN=EDELY
           IFPIN=0
           DO JI=1, IFPRGP
-            IF (ZFPLA(JI).LT.-ZEPS.OR.ZFPLA(JI).GT.ZYMAX+ZEPS.OR.
-     &          ZFPLO(JI).LT.-ZEPS.OR.ZFPLO(JI).GT.ZXMAX+ZEPS    ) THEN
+            IF (ZFPLA(JI).LT.ZYMIN.OR.ZFPLA(JI).GT.ZYMAX.OR.
+     &          ZFPLO(JI).LT.ZXMIN.OR.ZFPLO(JI).GT.ZXMAX    ) THEN
               LLFPIN(JI)=.FALSE.
             ELSE
               LLFPIN(JI)=.TRUE.
@@ -154,7 +165,7 @@
               ENDIF
             ENDIF
           ENDDO
-          CALL ABOR1('THERE ARE POINTS OUT OF THE DOMAIN')
+          CALL ABOR1('SUFPG : THERE ARE POINTS OUT OF THE DOMAIN')
         ELSEIF (IFPIN.GT.0) THEN
           ALLOCATE(ZRFPLA(IFPIN))
           ALLOCATE(ZRFPLO(IFPIN))
@@ -192,7 +203,6 @@
 !           ------------------------
 
         NFPRGPG=IFPIN
-        WRITE(UNIT=NULOUT,FMT='('' NFPRGPG = '',I6)') NFPRGPG
 
 !        3.1 COMPUTATIONS OF THE QUANTITIES RFPLA, RFPLO,
 !            RFPGM, RFPNORX, RFPNORY.
@@ -210,12 +220,14 @@
 
 !         ** Allocate ftn-global DM-global arrays:
 
-          WRITE(NULOUT,'(''  '')')
-          WRITE(NULOUT,'('' DM-GLOBAL ALLOCATIONS IN SUFPG '')')
           IF (NFPRGPG.GT.0) THEN
             ALLOCATE(NUMPROCFP(NFPRGPG))
-            WRITE(NULOUT,9990)
+            IF (LALLOPR) WRITE(NULOUT,9990)
      &       'NUMPROCFP',SIZE(NUMPROCFP),SHAPE(NUMPROCFP)
+!
+            ALLOCATE(NFPRGPNUM(NPROCA))
+            IF (LALLOPR) WRITE(NULOUT,9990)
+     &       'NFPRGPNUM',SIZE(NFPRGPNUM),SHAPE(NFPRGPNUM)
           ENDIF
 
 !         ** Compute the DM-global quantity INUMDOM.
@@ -322,52 +334,46 @@
             NFPSIZEL(JDOM)=0
           ENDDO
 
-          IFPRGPL=0
           DO JJPG=1,NFPRGPG
             IF (NUMPROCFP(JJPG).EQ.MYPROC) THEN
-              IFPRGPL=IFPRGPL+1
               NFPSIZEL(INUMDOM(JJPG))=NFPSIZEL(INUMDOM(JJPG))+1
             ENDIF
           ENDDO
-          NFPRGPL=IFPRGPL
 
 !         ** Compute for the processors other than MYPROC the total number 
 !            of interpolation points IFPRGPL treated, then compute the maximum
 !            value NFPRGPLX reached by all the IFPRGPL.
 
-          NFPRGPLX=NFPRGPL
-
           DO JROCA=1,NPROCA
-            DO JROCB=1,NPROCB
-              IPROC=(JROCB-1)*NPROCA+JROCA
-              IF (IPROC.NE.MYPROC) THEN
-                IFPRGPL=0
-                DO JJPG=1,NFPRGPG
-                  IF (NUMPROCFP(JJPG).EQ.IPROC) THEN
-                    IFPRGPL=IFPRGPL+1
-                  ENDIF
-                ENDDO
-                NFPRGPLX=MAX(NFPRGPLX,IFPRGPL)
-              ENDIF
-            ENDDO
+             NFPRGPNUM(JROCA)=COUNT(NUMPROCFP .EQ. JROCA) 
           ENDDO
+          NFPRGPL=NFPRGPNUM(MYPROC)
+          NFPRGPLX=MAXVAL(NFPRGPNUM)
+
 
 !         ** Allocate the ftn-global DM-local arrays dimensioned with NFPRGPL:
 
-          WRITE(NULOUT,'(''  '')')
-          WRITE(NULOUT,'('' DM-LOCAL ALLOCATIONS IN SUFPG '')')
           IF (NFPRGPL.GT.0) THEN
             ALLOCATE(RFPLA(NFPRGPL))
-            WRITE(NULOUT,9990) 'RFPLA    ',SIZE(RFPLA  ),SHAPE(RFPLA  )
+            IF (LALLOPR) WRITE(NULOUT,9990) 'RFPLA   ',
+     &       SIZE(RFPLA),SHAPE(RFPLA)
             ALLOCATE(RFPLO(NFPRGPL))
-            WRITE(NULOUT,9990) 'RFPLO    ',SIZE(RFPLO  ),SHAPE(RFPLO  )
+            IF (LALLOPR) WRITE(NULOUT,9990) 'RFPLO   ',
+     &       SIZE(RFPLO),SHAPE(RFPLO)
             ALLOCATE(RFPGM(NFPRGPL))
-            WRITE(NULOUT,9990) 'RFPGM    ',SIZE(RFPGM  ),SHAPE(RFPGM  )
+            IF (LALLOPR) WRITE(NULOUT,9990) 'RFPGM   ',
+     &       SIZE(RFPGM),SHAPE(RFPGM)
             ALLOCATE(RFPNORX(NFPRGPL))
-            WRITE(NULOUT,9990) 'RFPNORX  ',SIZE(RFPNORX),SHAPE(RFPNORX)
+            IF (LALLOPR) WRITE(NULOUT,9990) 'RFPNORX ',
+     &       SIZE(RFPNORX),SHAPE(RFPNORX)
             ALLOCATE(RFPNORY(NFPRGPL))
-            WRITE(NULOUT,9990) 'RFPNORY  ',SIZE(RFPNORY),SHAPE(RFPNORY)
+            IF (LALLOPR) WRITE(NULOUT,9990) 'RFPNORY ',
+     &       SIZE(RFPNORY),SHAPE(RFPNORY)
+!
           ENDIF
+          ALLOCATE(NFPRGPIND(NFPRGPLX,NPROCA))
+          IF (LALLOPR) WRITE(NULOUT,9990)'NFPRGPIND',
+     &     SIZE(NFPRGPIND),SHAPE(NFPRGPIND)
 
 !         ** Copy DM-global geometrical arrays into DM-local geometrical arrays.
 
@@ -384,6 +390,29 @@
               ENDIF
             ENDDO
           ENDIF
+!
+!        ** Keep index of global FP grid into NFPRGPIND for gathering
+!           of the distributed fields in diwrgrfp 
+!
+         IF (NFPRGPLX.GT.0) THEN
+
+           DO JROCA=1,NPROCA
+              DO IPL=1,NFPRGPLX
+                 NFPRGPIND(IPL,JROCA)=-9999999
+              ENDDO
+           ENDDO
+
+           DO JROCA=1,NPROCA
+             IPL=0
+             DO JJPG=1,NFPRGPG
+                IF (NUMPROCFP(JJPG).EQ.JROCA) THEN
+                  IPL=IPL+1
+                  NFPRGPIND(IPL,JROCA)=JJPG
+                ENDIF
+             ENDDO 
+           ENDDO
+
+         ENDIF
 
 !         ** Deallocate ftn-local DM-global arrays:
 
@@ -412,19 +441,22 @@
 
 !         ** Allocate ftn-global arrays dimensioned with NFPRGPG:
 
-          WRITE(NULOUT,'(''  '')')
-          WRITE(NULOUT,'('' ALLOCATIONS IN SUFPG '')')
           IF (NFPRGPG.GT.0) THEN
             ALLOCATE(RFPLA(NFPRGPG))
-            WRITE(NULOUT,9990) 'RFPLA    ',SIZE(RFPLA  ),SHAPE(RFPLA  )
+            IF (LALLOPR) WRITE(NULOUT,9990) 'RFPLA   ',
+     &       SIZE(RFPLA),SHAPE(RFPLA)
             ALLOCATE(RFPLO(NFPRGPG))
-            WRITE(NULOUT,9990) 'RFPLO    ',SIZE(RFPLO  ),SHAPE(RFPLO  )
+            IF (LALLOPR) WRITE(NULOUT,9990) 'RFPLO   ',
+     &       SIZE(RFPLO),SHAPE(RFPLO)
             ALLOCATE(RFPGM(NFPRGPG))
-            WRITE(NULOUT,9990) 'RFPGM    ',SIZE(RFPGM  ),SHAPE(RFPGM  )
+            IF (LALLOPR) WRITE(NULOUT,9990) 'RFPGM   ',
+     &       SIZE(RFPGM),SHAPE(RFPGM)
             ALLOCATE(RFPNORX(NFPRGPG))
-            WRITE(NULOUT,9990) 'RFPNORX  ',SIZE(RFPNORX),SHAPE(RFPNORX)
+            IF (LALLOPR) WRITE(NULOUT,9990) 'RFPNORX ',
+     &       SIZE(RFPNORX),SHAPE(RFPNORX)
             ALLOCATE(RFPNORY(NFPRGPG))
-            WRITE(NULOUT,9990) 'RFPNORY  ',SIZE(RFPNORY),SHAPE(RFPNORY)
+            IF (LALLOPR) WRITE(NULOUT,9990) 'RFPNORY ',
+     &       SIZE(RFPNORY),SHAPE(RFPNORY)
           ENDIF
 
 !         ** Compute the quantities RFPLA, RFPLO, RFPGM, RFPNORX and RFPNORY.
@@ -453,8 +485,11 @@
 !        3.2 ADDITIONAL PRINTS.
 
         IF (NFPDOM.GT.0) THEN
-          WRITE(NULOUT,'(''  '')')
-          WRITE(UNIT=NULOUT,FMT='('' NFPRGPL = '',I6)') NFPRGPL
+          WRITE(NULOUT,'('' SUFPG PRINTS OUT : '')')
+          WRITE(UNIT=NULOUT,FMT='('' NFPRGPG = '',I6,
+     &     '' NFPRGPL = '',I6,'' NFPRGPLX = '',I6)') 
+     &     NFPRGPG, NFPRGPL, NFPRGPLX
+          WRITE(NULOUT,*)' NFPRGPNUM = ',NFPRGPNUM
         ENDIF
 
       ENDIF

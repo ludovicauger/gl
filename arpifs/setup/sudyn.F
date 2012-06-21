@@ -11,7 +11,7 @@
       USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LFROG    ,LSLAG    ,
      &            LAPRXPK  ,LTWOTL   ,LVENIN   ,LNHDYN   ,LSIMOB   ,
      &            LELAM    ,LRPLANE  ,LSIDG    ,LCUD     ,LMESSP   ,
-     &            LSITRIC  ,NSTOP    ,LFPART2
+     &            LSITRIC  ,NSTOP    ,LFPART2  ,LRUBC
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,
      &            SIDELP   ,SIRDEL   ,SITLAH   ,SITLAF   ,SIDPHI   ,
@@ -193,6 +193,7 @@
 !        J.Boutahar & R.Elkhatib :97-06-16: NH FULL-POS
 !        K. YESSAD (98-05-07): use of L2TLFF also for non lagged physics,
 !         NSTTYP=2, 3TLSLI scheme. 
+!        J. Boutahar : 98-06-15 : LJBENER to FALSE in case LELAM
 !     ------------------------------------------------------------------
 
 #endif
@@ -670,6 +671,10 @@
           VETAOX=0
         ENDIF
       ENDIF
+     
+      IF (LELAM) THEN
+         LJBENER=.FALSE.
+      ENDIF
 
       RHYDR0=1.0
 
@@ -890,7 +895,17 @@
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
       ENDIF
-
+      IF (LRUBC) THEN
+        IF (.NOT.LELAM) THEN
+          WRITE(KULOUT,*)'Radiative upper boundary not ready for ARPEGE'
+          WRITE(KULOUT,*)'with LRUBC=.T. you can run Aladin only'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ELSEIF (NLOSP.NE.1 .OR. NDLNPR.NE.1 .OR. NSITER.NE.1) THEN  
+          WRITE(KULOUT,*)'for LRUBC' 
+          WRITE(KULOUT,*)'is needed NLOSP=1, NDLNPR=1, NSITER=1'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+      ENDIF
       IF (.NOT.LEVGO) THEN
         RCMSLP0=0.
       ENDIF

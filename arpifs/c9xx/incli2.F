@@ -97,6 +97,7 @@
 !               97-05-26 : old-fashioned fields
 !               97-12-01 : maximum soil depth
 !     E. Bazile 98-03-03 : Use the final land sea mask in INTER10
+!     P. Le Moigne 98-06-09 : optimization under LIEEE switch
 
 #endif
       IMPLICIT LOGICAL(L)
@@ -111,6 +112,7 @@
 
 
       REAL,ALLOCATABLE :: ZFLD (:,:,:),ZITP(:)
+      REAL,ALLOCATABLE :: ZAUX1(:),ZAUX2(:),ZAUX3(:)
       REAL ZRES((NDGL+2)*NDLON,-1:JPNFIX)
       REAL ZLSR((NDGL+2)*NDLON)
       REAL ZCMP((NDGL+2)*NDLON,JPNF),ZCMS((NDGL+2)*NDLON,JPNF)
@@ -223,7 +225,11 @@
 !     2.1 Allocate temporary space
 
       ALLOCATE ( ZFLD (IDATX,IDATY,JPTYVE) )
-      ALLOCATE ( ZITP (NDATX) )
+      IF (LIEEE) THEN
+        ALLOCATE ( ZITP (NDATX*NDATY) )
+      ELSE
+        ALLOCATE ( ZITP (NDATX) )
+      ENDIF
 
 !     2.2 Read data
 
@@ -236,21 +242,32 @@
       ENDDO
 
       OPEN(UNIT=11,FILE='itp_GL',FORM=CLFORM)
-      DO JJ=1,NDATY
-        IY=JJ+JPBY
-        IF (LIEEE) THEN
-          READ(11) (ZITP(J),J=1,NDATX)
-        ELSE
-          READ(11,*) (ZITP(J),J=1,NDATX)
-        ENDIF
-        DO J=1,NDATX
-          IX=J+JPBX
-          ITP=NINT(ZITP(J))
-          IF ((ITP.LE.0) .OR. (ITP.GT.JPTYVE))
-     &     CALL ABOR1(' INCLI2 : INVALID LAND-USE TYPE ! -1-')
-          ZFLD(IX,IY,ITP)=1.
+      IF (LIEEE) THEN
+        READ(11)ZITP
+        DO JJ=1,NDATY
+          IY=JJ+JPBY
+          DO J=1,NDATX
+            IX=J+JPBX
+            IZ=J+(JJ-1)*NDATX
+            ITP=NINT(ZITP(IZ))
+            IF ((ITP.LE.0) .OR. (ITP.GT.JPTYVE))
+     &       CALL ABOR1(' INCLI2 : INVALID LAND-USE TYPE ! -1-')
+             ZFLD(IX,IY,ITP)=1.
+          ENDDO
         ENDDO
-      ENDDO
+      ELSE
+        DO JJ=1,NDATY
+          IY=JJ+JPBY
+          READ(11,*) (ZITP(J),J=1,NDATX)
+          DO J=1,NDATX
+            IX=J+JPBX
+            ITP=NINT(ZITP(J))
+            IF ((ITP.LE.0) .OR. (ITP.GT.JPTYVE))
+     &       CALL ABOR1(' INCLI2 : INVALID LAND-USE TYPE ! -1-')
+            ZFLD(IX,IY,ITP)=1.
+          ENDDO
+        ENDDO
+      ENDIF
       CLOSE(11)
 
 !     2.3 Interpolation -> proportion of each type
@@ -370,15 +387,25 @@
 !     3.1 Allocate temporary space
 
       ALLOCATE ( ZFLD (IDATX,IDATY,3) )
+      IF (LIEEE) THEN
+        ALLOCATE (ZAUX1(NDATX*NDATY))
+        ALLOCATE (ZAUX2(NDATX*NDATY))
+      ENDIF
 
 !     3.2 Read data
 
       OPEN(UNIT=12,FILE='alb_GL',FORM=CLFORM)
       OPEN(UNIT=13,FILE='emi_GL',FORM=CLFORM)
       IF (LIEEE) THEN
+        READ(12)ZAUX1 
+        READ(13)ZAUX2
         DO JJ=1+JPBY,NDATY+JPBY
-          READ(12) (ZFLD(J,JJ,2),J=1+JPBX,NDATX+JPBX)
-          READ(13) (ZFLD(J,JJ,3),J=1+JPBX,NDATX+JPBX)
+          DO J=1,NDATX
+            IX=J+JPBX
+            IZ=J+(JJ-1-JPBY)*NDATX
+            ZFLD(IX,JJ,2)=ZAUX1(IZ)
+            ZFLD(IX,JJ,3)=ZAUX2(IZ)
+          ENDDO
         ENDDO
       ELSE
         READ(12,*)
@@ -429,6 +456,10 @@
 !     3.5 Deallocate temporary space
 
       DEALLOCATE ( ZFLD )
+      IF (LIEEE) THEN
+        DEALLOCATE (ZAUX1)
+        DEALLOCATE (ZAUX2)
+      ENDIF
 
 !     3.6 Add polar values
 
@@ -460,6 +491,11 @@
 !     4.1 Allocate temporary space
 
       ALLOCATE ( ZFLD (IDATX,IDATY,4) )
+      IF (LIEEE) THEN
+        ALLOCATE (ZAUX1(NDATX*NDATY))
+        ALLOCATE (ZAUX2(NDATX*NDATY))
+        ALLOCATE (ZAUX3(NDATX*NDATY))
+      ENDIF
 
 !     4.2 Read data
 
@@ -467,10 +503,17 @@
       OPEN(UNIT=15,FILE='arg_GL',FORM=CLFORM)
       OPEN(UNIT=16,FILE='sab_GL',FORM=CLFORM)
       IF (LIEEE) THEN
+        READ(14)ZAUX1
+        READ(15)ZAUX2
+        READ(16)ZAUX3
         DO JJ=1+JPBY,NDATY+JPBY
-          READ(14) (ZFLD(J,JJ,2),J=1+JPBX,NDATX+JPBX)
-          READ(15) (ZFLD(J,JJ,3),J=1+JPBX,NDATX+JPBX)
-          READ(16) (ZFLD(J,JJ,4),J=1+JPBX,NDATX+JPBX)
+          DO J=1,NDATX
+            IX=J+JPBX
+            IZ=J+(JJ-1-JPBY)*NDATX
+            ZFLD(IX,JJ,2)=ZAUX1(IZ)
+            ZFLD(IX,JJ,3)=ZAUX2(IZ)
+            ZFLD(IX,JJ,4)=ZAUX3(IZ)
+          ENDDO
         ENDDO
       ELSE
         READ(14,*)
@@ -512,6 +555,11 @@
 !     4.5 Deallocate temporary space
 
       DEALLOCATE ( ZFLD )
+      IF (LIEEE) THEN
+        DEALLOCATE (ZAUX1)
+        DEALLOCATE (ZAUX2)
+        DEALLOCATE (ZAUX3)
+      ENDIF
 
 !     4.6 Add polar values
 
@@ -545,6 +593,10 @@
 !     5.1 Allocate temporary space
 
       ALLOCATE ( ZFLD (IDATX,IDATY,4) )
+      IF (LIEEE) THEN
+        ALLOCATE ( ZAUX1(NDATX*NDATY) )
+        ALLOCATE ( ZAUX2(NDATX*NDATY) )
+      ENDIF
 
 !     5.2 Read data
 
@@ -555,9 +607,15 @@
         OPEN(UNIT=18,FILE='z0v_GL',FORM=CLFORM)
       ENDIF
       IF (LIEEE) THEN
+        READ(17)ZAUX1
+        READ(18)ZAUX2
         DO JJ=1+JPBY,NDATY+JPBY
-          READ(17) (ZFLD(J,JJ,2),J=1+JPBX,NDATX+JPBX)
-          READ(18) (ZFLD(J,JJ,4),J=1+JPBX,NDATX+JPBX)
+          DO J=1,NDATX
+            IX=J+JPBX
+            IZ=J+(JJ-1-JPBY)*NDATX
+            ZFLD(IX,JJ,2)=ZAUX1(IZ)
+            ZFLD(IX,JJ,4)=ZAUX2(IZ)
+          ENDDO
         ENDDO
       ELSE
         READ(17,*)
@@ -611,6 +669,10 @@
 !     5.5 Deallocate temporary space
 
       DEALLOCATE ( ZFLD )
+      IF (LIEEE) THEN
+        DEALLOCATE (ZAUX1)
+        DEALLOCATE (ZAUX2)
+      ENDIF
 
 !     5.6 Add polar values
 

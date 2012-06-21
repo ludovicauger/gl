@@ -11,9 +11,9 @@
       USE YOMTAG   , ONLY : MTAGSLAG
       USE YOMMPI   , ONLY : MINTET
       USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,NPRINTLEV,
-     &            LOUTPUT  ,LMPDIAG  ,LALLOPR
+     &            LOUTPUT  ,LMPDIAG  ,LALLOPR  ,LELAM
       USE YOMDIM   , ONLY : NDGLG    ,NDGSUR   ,NDGSAG   ,NDGENG   ,
-     &            NDGSAL   ,NDGENL   ,NDLON
+     &            NDGSAL   ,NDGENL   ,NDGUXG   ,NDGUXL   ,NDLON
       USE YOMLUN   , ONLY : NULOUT
       USE YOMGEM   , ONLY : NLOENG
 
@@ -98,7 +98,9 @@
 !     --------------
 !        Original : 95-10-01
 !        K. YESSAD (JAN 1998), after routine SLRSET of Lars ISAKSEN
-!        and routine SUFPRSET. 
+!         and routine SUFPRSET. 
+!        K. YESSAD (JUNE 1998): adaptation to ALADIN; 
+!         merge of SLRSET and ESLRSET.
 
 !     ------------------------------------------------------------------
 #endif
@@ -142,6 +144,16 @@
 
       IF (NPROC.EQ.1) CALL ABOR1(' SLRSET: NPROC MUST BE > 1 ')
 
+!     Quantities depending on LELAM.
+
+      IF (LELAM .AND. (CDSL.EQ.'SL')) THEN
+        IDGENL=NDGUXL
+        IDGENG=NDGUXG
+      ELSE
+        IDGENL=NDGENL
+        IDGENG=NDGENG
+      ENDIF  
+
 !     Set receive list length to zero, and process list to -1.
 
       IRLOAD=0
@@ -155,11 +167,11 @@
 !     which might increase the search range.
 
       IFL=MAX(MAX(NDGSAG,MYFRSTACTLAT-KSLWIDE)-NFRSTLOFF,-KSLWIDE)
-      ILL=MIN(MIN(NDGENG,MYLSTACTLAT +KSLWIDE)-NFRSTLOFF,NDGENL+KSLWIDE)
-      IF (IFL+NFRSTLOFF.LT.NDGSAG .OR. IFL+NFRSTLOFF.GT.NDGENG) THEN
+      ILL=MIN(MIN(IDGENG,MYLSTACTLAT +KSLWIDE)-NFRSTLOFF,IDGENL+KSLWIDE)
+      IF (IFL+NFRSTLOFF.LT.NDGSAG .OR. IFL+NFRSTLOFF.GT.IDGENG) THEN
         CALL ABOR1(' SLRSET: IFL IS OUT OF BOUNDS ')
       ENDIF
-      IF (ILL+NFRSTLOFF.LT.NDGSAG .OR. ILL+NFRSTLOFF.GT.NDGENG) THEN
+      IF (ILL+NFRSTLOFF.LT.NDGSAG .OR. ILL+NFRSTLOFF.GT.IDGENG) THEN
         CALL ABOR1(' SLRSET: ILL IS OUT OF BOUNDS ')
       ENDIF
 
@@ -194,8 +206,9 @@
 
 !         Correct for extra-polar latitudes.
 
-          LLNOR=(IGLGLO.GE.NDGSAG).AND.(IGLGLO.LE.0)
-          LLSUD=(IGLGLO.GE.NDGLG+1).AND.(IGLGLO.LE.NDGENG)
+          LLNOR=(IGLGLO.GE.NDGSAG).AND.(IGLGLO.LE.0).AND.(.NOT.LELAM)
+          LLSUD=
+     &     (IGLGLO.GE.NDGLG+1).AND.(IGLGLO.LE.IDGENG).AND.(.NOT.LELAM)
           IF (LLNOR) THEN
             ILAT=1-IGLGLO-NFRSTLOFF
           ELSEIF (LLSUD) THEN
@@ -494,8 +507,9 @@
  
       DO JNUM=1,KSENDPTR(KSLPROCS+1)-1
         IGLGLO=ISLSTLAT(JNUM)
-        LLNOR=(IGLGLO.GE.NDGSAG).AND.(IGLGLO.LE.0)
-        LLSUD=(IGLGLO.GE.NDGLG+1).AND.(IGLGLO.LE.NDGENG)
+        LLNOR=(IGLGLO.GE.NDGSAG).AND.(IGLGLO.LE.0).AND.(.NOT.LELAM)
+        LLSUD=
+     &   (IGLGLO.GE.NDGLG+1).AND.(IGLGLO.LE.IDGENG).AND.(.NOT.LELAM)
         IF (LLNOR) THEN
           ISLAT=1-IGLGLO-NFRSTLOFF
         ELSEIF (LLSUD) THEN

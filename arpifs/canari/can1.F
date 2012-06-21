@@ -77,7 +77,13 @@
       CALL SUOBS
 
 !-----------------------------------------------------------------------
-!  - 4 -  CHARGEMENT DE L'EBAUCHE
+!  - 4 -  LECTURE ET IMPRESSIONS DES NAMELIST NECESSAIRES A CANARI
+!         --------------------------------------------------------
+
+      CALL CANALI
+
+!-----------------------------------------------------------------------
+!  - 5 -  CHARGEMENT DE L'EBAUCHE
 !         -----------------------
 
       IF ( LELAM ) THEN
@@ -88,12 +94,6 @@
         CALL SUINIF(IKFILE)
         CALL SPNORM(0)
       ENDIF
-
-!-----------------------------------------------------------------------
-!  - 5 -  LECTURE ET IMPRESSIONS DES NAMELIST NECESSAIRES A CANARI
-!         --------------------------------------------------------
-
-      CALL CANALI
 
 !-----------------------------------------------------------------------
 !  - 6 -  ECHANGE D'OBS ENTRE PROCESSEURS

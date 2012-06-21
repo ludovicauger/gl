@@ -33,7 +33,7 @@
      &            LSCREEN  ,LCOMTIM  ,LREFOUT  ,LIOSSU   ,LIOSCF   ,
      &            LIOSXF   ,LIOSUA   ,LGPOROG  ,LRFRIC   ,LALLOPR  ,
      &            LSITRIC  ,LNOBGON  ,LBLEND   ,LRETC    ,LWRTC    ,
-     &            LREFGEN  ,LNEWFFT  ,LCASIG   ,LRUBC
+     &            LREFGEN  ,LNEWFFT  ,LCASIG   ,LRUBC    ,LVSLWBC
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMFPC   , ONLY : CFPFMT   ,LFPNHPD  ,LFPNHVD
 
@@ -243,6 +243,7 @@
       LGPOROG =.FALSE.
       LOLDPP  =.FALSE.
       LOPDIS  =.TRUE.
+      LVSLWBC =.FALSE.
 
       IF (LECMWF) THEN
         LOLDPP  =.TRUE.
@@ -921,7 +922,21 @@
           CALL ABOR1('SUCT0: ABOR1 CALLED')
         ENDIF
       ENDIF
-
+      IF (LVSLWBC.AND.(.NOT.LNHDYN)) THEN
+          WRITE (KULOUT,*) 'SUCT0: LVSLWBC is done only ',
+     &     'for Non-hydrostatic model'
+          CALL ABOR1('SUCT0: ABOR1 CALLED')
+      ENDIF
+      IF (LVSLWBC.AND.LTWOTL) THEN
+          WRITE (KULOUT,*) 'SUCT0: LVSLWBC is done only ',
+     &     'for 3TL.'
+          CALL ABOR1('SUCT0: ABOR1 CALLED')
+      ENDIF
+      IF (LVSLWBC.AND..NOT.(LSLAG)) THEN
+          WRITE (KULOUT,*) 'SUCT0: LVSLWBC is done only ',
+     &     'for SL mode.'
+          CALL ABOR1('SUCT0: ABOR1 CALLED')
+      ENDIF
 !      -----------------------------------------------------------
 !*       3.    Print final values.
 !              ------------------
@@ -945,6 +960,7 @@
      & LSEPPH,LFROG ,LSLAG,LRPOLE,LMULC2
       WRITE(UNIT=KULOUT,FMT='('' LCUD = '',L2,'' LRUBC = '',L2)') 
      &      LCUD,LRUBC
+      WRITE(UNIT=KULOUT,FMT='('' LVSLWBC = '',L2)') LVSLWBC
       WRITE(UNIT=KULOUT,FMT='('' LSPRT = '',L2,'' LNHDYN = '',L2
      &     ,'' LTWOTL = '',L2,'' LRFRIC = '',L2)')
      &      LSPRT,LNHDYN,LTWOTL,LRFRIC

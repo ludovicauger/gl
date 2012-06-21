@@ -48,7 +48,7 @@
      &            LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,
      &            LAEICS   ,LAECDS   ,LAESTU   ,LAESTA   ,LAEWIO   ,
      &            LAERFO   ,LAEOCH   ,LAEFCQ   ,LAEKAL   ,LCAPACH  ,
-     &            NAEINC   ,RCLIMCA  ,RCLISST  ,RLISWS
+     &            LSONLY   ,NAEINC   ,RCLIMCA  ,RCLISST  ,RLISWS
       USE YOMOBS   , ONLY : NOBSHOR  ,NSUSDO
       USE YOMDPHY  , ONLY : NVCAN
       USE QACOBS   , ONLY : OBNLAT   ,OBSLAT   ,OBWLON   ,OBELON
@@ -138,6 +138,7 @@
       LAEOCH  = .FALSE.
       LAEFCQ  = .FALSE.
       LCAPACH = .FALSE.
+      LSONLY  = .FALSE.
       NAEINC  = 0
       RCLIMCA = 0.0
       RCLISST = 0.0
@@ -155,12 +156,17 @@
      &                   LAEH2M , LAEV1M , LAESNM
       WRITE (NULOUT,803) LAESST , LAEICS , LAECDS , LAESTU , 
      &                   LAESTA , LAEKAL , LAEWIO , LAERFO ,
-     &                   LAEOCH , LAEFCQ , LCAPACH, NAEINC ,
-     &                   RCLIMCA, RCLISST, RLISWS
+     &                   LAEOCH , LAEFCQ , LCAPACH, LSONLY ,
+     &                   NAEINC , RCLIMCA, RCLISST, RLISWS
 
 !  - 2.4 -  Initialisation de ce qu'il faut pour extraire des
 !           variances necessaires a la conf 351 en consommant
 !           le moins de memoire possible      !!!
+
+      IF (LSONLY) THEN
+         LAEUVT  = .FALSE.
+         LAEHUM  = .FALSE.
+      ENDIF
 
       IF (LAEKAL) THEN
 
@@ -333,13 +339,13 @@
       LAVOCQ = .FALSE.
       LAVOAN = .FALSE.
       LAVISO = .FALSE.
-      NBSYVO = 0
-      NBAIVO = 0
-      NBSBVO = 0
-      NBDRVO = 0
-      NBTPVO = 0
-      NBPLVO = 0
-      NBSTVO = 0
+      NBSYVO = 5
+      NBAIVO = 5
+      NBSBVO = 5
+      NBDRVO = 5
+      NBTPVO = 3
+      NBPLVO = 3
+      NBSTVO = 5
       NINDVO = 1
       NBCLVO = 132
 
@@ -629,6 +635,7 @@
      &' LAEOCH  = recopie des obs. retenues            :   .',L1,'.',/,
      &' LAEFCQ  = creation fichier pour codes qualite  :   .',L1,'.',/,
      &' LCAPACH = util. APACHE pour operateurs d''obs.  :   .',L1,'.',/,
+     &' LSONLY =  assimilation de surface uniquement   :   .',L1,'.',/,
      &' NAEINC  = 0-->OMF, 1-->OMF+FC1, 2-->OMN        :   ',I1,/,
      &' RCLIMCA = rappel clim. champs de surface       :   ',F10.5,/,
      &' RCLISST = rappel clim. pour la SST             :   ',F10.5,/,

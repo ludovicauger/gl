@@ -198,6 +198,7 @@
 ! LSITRIC : .T.: if "tridiagonal" solver is used for the vertically
 !           coupled semi-implicit equations
 ! LRUBC   : .T.: if radiational upper boundary condition           
+! LVSLWBC : .T.: if new formulation of LowBC for vert. div.
 
 !========== ASSIMILATION SWITCHES ======================
 
@@ -430,6 +431,7 @@
       LOGICAL LBLEND 
       LOGICAL LRETC 
       LOGICAL LWRTC 
+      LOGICAL LVSLWBC
       LOGICAL LREFGEN 
       LOGICAL LNEWFFT
 

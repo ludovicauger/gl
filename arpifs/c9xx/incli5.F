@@ -107,6 +107,7 @@
 !     -------------
 !     D. Giard 97-10-16 roughness length of vegetation as output
 !              97-12-01 maximum soil depth + root depth
+!     P. Le Moigne 98-06-09 optimization under LIEEE switch
  
 #endif
       IMPLICIT LOGICAL(L)
@@ -128,6 +129,7 @@
      &    ,ZURB1((NDGL+2)*NDLON),ZGZV1((NDGL+2)*NDLON)
      &    ,ZDPS1((NDGL+2)*NDLON)
       REAL ZITP(JPTYVE)
+      REAL ,ALLOCATABLE :: ZAUX1(:), ZAUX2(:)
       CHARACTER CLNOMC*16,CLNOMF*10,CLFORM*12
 
 !     ------------------------------------------------------------------
@@ -306,10 +308,21 @@
 
 !     2.3 Read and check the mask (missing)
 
+      IF (LIEEE) THEN
+        ALLOCATE (ZAUX1(NDATX*NDATY))
+        IF (LLARG.OR.LLVEG.OR.LLLAI) THEN
+          ALLOCATE (ZAUX2(NDATX*NDATY))
+        ENDIF
+      ENDIF
+
       OPEN(UNIT=10,FILE='msk_HR',FORM=CLFORM)
       IF (LIEEE) THEN
+        READ(10)ZAUX1
         DO JJ=1,NDATY
-          READ(10) (ZMSK0(J,JJ),J=1,NDATX)
+          DO J=1,NDATX
+            IZ=J+(JJ-1)*NDATX
+            ZMSK0(J,JJ)=ZAUX1(IZ)
+          ENDDO
         ENDDO
       ELSE
         READ(10,*) ((ZMSK0(J,JJ),J=1,NDATX),JJ=1,NDATY)
@@ -329,8 +342,12 @@
       IF (LLALS) THEN
         OPEN(UNIT=11,FILE='als_HR',FORM=CLFORM)
         IF (LIEEE) THEN
+          READ(11)ZAUX1
           DO JJ=1,NDATY
-            READ(11) (ZALS0(J,JJ),J=1,NDATX)
+            DO J=1,NDATX
+              IZ=J+(JJ-1)*NDATX
+              ZALS0(J,JJ)=ZAUX1(IZ)
+            ENDDO
           ENDDO
         ELSE
           READ(11,*) ((ZALS0(J,JJ),J=1,NDATX),JJ=1,NDATY)
@@ -342,8 +359,12 @@
       IF (LLEMI) THEN
         OPEN(UNIT=12,FILE='emi_HR',FORM=CLFORM)
         IF (LIEEE) THEN
+          READ(12)ZAUX1
           DO JJ=1,NDATY
-            READ(12) (ZEMI0(J,JJ),J=1,NDATX)
+            DO J=1,NDATX
+              IZ=J+(NDATY-JJ)*NDATX
+              ZEMI0(J,JJ)=ZAUX1(IZ)
+            ENDDO
           ENDDO
         ELSE
           READ(12,*) ((ZEMI0(J,JJ),J=1,NDATX),JJ=1,NDATY)
@@ -356,9 +377,14 @@
         OPEN(UNIT=13,FILE='arg_HR',FORM=CLFORM)
         OPEN(UNIT=14,FILE='sab_HR',FORM=CLFORM)
         IF (LIEEE) THEN
+          READ(13)ZAUX1
+          READ(14)ZAUX2
           DO JJ=1,NDATY
-            READ(13) (ZARG0(J,JJ),J=1,NDATX)
-            READ(14) (ZSAB0(J,JJ),J=1,NDATX)
+            DO J=1,NDATX
+              IZ=J+(JJ-1)*NDATX
+              ZARG0(J,JJ)=ZAUX1(IZ)
+              ZSAB0(J,JJ)=ZAUX2(IZ)
+            ENDDO
           ENDDO
         ELSE
           READ(13,*) ((ZARG0(J,JJ),J=1,NDATX),JJ=1,NDATY)
@@ -373,8 +399,12 @@
       IF (LLDPS) THEN
         OPEN(UNIT=15,FILE='dps_HR',FORM=CLFORM)
         IF (LIEEE) THEN
+          READ(15)ZAUX1
           DO JJ=1,NDATY
-            READ(15) (ZDPS0(J,JJ),J=1,NDATX)
+            DO J=1,NDATX
+              IZ=J+(JJ-1)*NDATX
+              ZDPS0(J,JJ)=ZAUX1(IZ)
+            ENDDO
           ENDDO
         ELSE
           READ(15,*) ((ZDPS0(J,JJ),J=1,NDATX),JJ=1,NDATY)
@@ -386,8 +416,12 @@
       IF (LLITP) THEN
         OPEN(UNIT=16,FILE='itp_HR',FORM=CLFORM)
         IF (LIEEE) THEN
+          READ(16)ZAUX1
           DO JJ=1,NDATY
-            READ(16) (ZITP0(J,JJ),J=1,NDATX)
+            DO J=1,NDATX
+              IZ=J+(JJ-1)*NDATX
+              ZITP0(J,JJ)=ZAUX1(IZ)
+            ENDDO
           ENDDO
         ELSE
           READ(16,*) ((ZITP0(J,JJ),J=1,NDATX),JJ=1,NDATY)
@@ -400,9 +434,14 @@
         OPEN(UNIT=17,FILE='vgx_HR',FORM=CLFORM)
         OPEN(UNIT=18,FILE='veg_HR',FORM=CLFORM)
         IF (LIEEE) THEN
+          READ(17)ZAUX1
+          READ(18)ZAUX2
           DO JJ=1,NDATY
-            READ(17) (ZVGX0(J,JJ),J=1,NDATX)
-            READ(18) (ZVEG0(J,JJ),J=1,NDATX)
+            DO J=1,NDATX
+              IZ=J+(JJ-1)*NDATX
+              ZVGX0(J,JJ)=ZAUX1(IZ)
+              ZVEG0(J,JJ)=ZAUX2(IZ)
+            ENDDO
           ENDDO
         ELSE
           READ(17,*) ((ZVGX0(J,JJ),J=1,NDATX),JJ=1,NDATY)
@@ -418,9 +457,14 @@
         OPEN(UNIT=19,FILE='lai_HR',FORM=CLFORM)
         OPEN(UNIT=20,FILE='rsm_HR',FORM=CLFORM)
         IF (LIEEE) THEN
+          READ(19)ZAUX1
+          READ(20)ZAUX2
           DO JJ=1,NDATY
-            READ(19) (ZLAI0(J,JJ),J=1,NDATX)
-            READ(20) (ZRSM0(J,JJ),J=1,NDATX)
+            DO J=1,NDATX
+              IZ=J+(JJ-1)*NDATX
+              ZLAI0(J,JJ)=ZAUX1(IZ)
+              ZRSM0(J,JJ)=ZAUX2(IZ)
+            ENDDO
           ENDDO
         ELSE
           READ(19,*) ((ZLAI0(J,JJ),J=1,NDATX),JJ=1,NDATY)
@@ -435,8 +479,12 @@
       IF (LLZ0V) THEN
         OPEN(UNIT=21,FILE='z0v_HR',FORM=CLFORM)
         IF (LIEEE) THEN
+          READ(21)ZAUX1
           DO JJ=1,NDATY
-            READ(21) (ZZ0V0(J,JJ),J=1,NDATX)
+            DO J=1,NDATX
+              IZ=J+(JJ-1)*NDATX
+              ZZ0V0(J,JJ)=ZAUX1(IZ)
+            ENDDO
           ENDDO
         ELSE
           READ(21,*) ((ZZ0V0(J,JJ),J=1,NDATX),JJ=1,NDATY)
@@ -448,8 +496,12 @@
       IF (LLALV) THEN
         OPEN(UNIT=22,FILE='alv_HR',FORM=CLFORM)
         IF (LIEEE) THEN
+          READ(22)ZAUX1
           DO JJ=1,NDATY
-            READ(22) (ZALV0(J,JJ),J=1,NDATX)
+            DO J=1,NDATX
+              IZ=J+(JJ-1)*NDATX
+              ZALV0(J,JJ)=ZAUX1(IZ)
+            ENDDO
           ENDDO
         ELSE
           READ(22,*) ((ZALV0(J,JJ),J=1,NDATX),JJ=1,NDATY)
@@ -461,8 +513,12 @@
       IF (LLDPR) THEN
         OPEN(UNIT=23,FILE='dpr_HR',FORM=CLFORM)
         IF (LIEEE) THEN
+          READ(23)ZAUX1
           DO JJ=1,NDATY
-            READ(23) (ZDPR0(J,JJ),J=1,NDATX)
+            DO J=1,NDATX
+              IZ=J+(JJ-1)*NDATX
+              ZDPR0(J,JJ)=ZAUX1(IZ)
+            ENDDO
           ENDDO
         ELSE
           READ(23,*) ((ZDPR0(J,JJ),J=1,NDATX),JJ=1,NDATY)
@@ -470,6 +526,15 @@
         CLOSE(23)
         IDPR= 1
       ENDIF
+
+!  Deallocate temporary space
+      IF (LIEEE) THEN
+        DEALLOCATE (ZAUX1)
+        IF (LLARG.OR.LLVEG.OR.LLLAI) THEN
+          DEALLOCATE (ZAUX2)
+        ENDIF
+      ENDIF
+
       IC= IALS + IEMI + IARG + ISAB + IDPS + IITP + IVGX 
      &  + IVEG + ILAI + IRSM + IZ0V + IALV + IDPR
 

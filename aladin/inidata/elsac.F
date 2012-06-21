@@ -1,0 +1,171 @@
+      SUBROUTINE ELSAC
+
+!**** *ELSAC* - LAM Initialization
+!     Purpose :  Read initial and lateral boundary data
+!     -------    to start the integration. Write LBC to the GT3BUF
+!                and optionally launch DFI or NNMI on initial data.
+
+
+!** Interface :
+!   ----------
+!              *CALL* *ELSAC
+!              Explicit arguments :  None
+!              -------------------
+!              Implicit arguments :  None
+!              -------------------
+!     Method.
+!     ------
+!     Externals.
+!     ---------
+!            ELSIRF    : Read  data from Aladin files
+!            ELSIN     : Initialize data
+!            ELSRWBUF  : Write lateral boundary in GT3BUF
+!     Reference.
+!     ---------
+!     Documentation of ARPEGE/ALADIN
+!     Author.
+!     ------
+!        V. Ducrocq    *CNRM/GMAP*  METEO-FRANCE
+
+!     Modifications.
+!     -------------
+!        Original : 92-06-25
+!        V. Ivanovici : 92-11-13
+!        R. Bubnova   : 95-02-09: Lateral boundary conditions differ
+!                                 in principle from the initial ones.
+!                                 Reading LBC forward (suppressed
+!                                 possibility to initialize LBC).
+!        modified : 96-01-08 R. El Khatib (dirty tempo trick LFPART2)
+!                   96-05-06 R.B & G.R. (Reading LBC only if NSTOP gt 0 or NEINI ne 0)
+!                   96-05-22 V.I & L.D  cleaning coupling
+!ms                 97-05-   M.Siroka: Incremental DFI for LELAM
+!                   97-05-09 D.Dvorak quadratic interpolation of LBC
+!----------------------------------------------------------------------
+
+
+      USE YEMDIM   , ONLY : LECOBI
+      USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LFPOS  ,
+     &                      LCANARI
+      USE YEMCT3   , ONLY : LESWLS
+      USE QACTEX   , ONLY : LSONLY
+      USE YOMLUN   , ONLY : NULOUT   ,NEFLS    ,NEFLSS
+      USE YOMINI   , ONLY : NEINI    ,LBIAS
+      USE YEMCT0   , ONLY : LQCPL    ,NDD01
+
+      IMPLICIT LOGICAL (L)
+
+!----------------------------------------------------------------------
+
+!*    1. Save coupling values needed for classical temporal loop
+!    -------------------------------------------------------
+
+
+      IF (LECOBI) THEN
+        IEFLS=NEFLSS
+        NEFLSS=NEFLS
+      ENDIF
+!----------------------------------------------------------------------
+!*    2. Compute the number of initial and boundary data files
+!        and initialize some logicals
+!    -----------------------------------------------------
+
+      ISTEP=1
+
+      IF (LECOBI.AND..NOT.LFPART2.AND.
+     & (NSTOP.NE.0.OR.NEINI.NE.0) ) THEN
+!ms
+!ms  if LBIAS I have to read LBC for date & date-6h (for this in loop JFIC=0)
+!ms
+        IF ( LBIAS ) THEN
+          IFIC=0
+          ISTEP=-1
+        ELSE
+          IFIC=2
+        ENDIF
+      ELSEIF (LECOBI .AND. NCONF .EQ. 701) THEN
+        IFIC=1
+      ELSE
+        IFIC=0
+      ENDIF
+
+      IF (NEINI.EQ.2) THEN
+        LLEDF=.TRUE.
+        LLENMI=.FALSE.
+      ELSE
+        IF (NEINI.EQ.1) THEN
+          LLEDF=.FALSE.
+          LLENMI=.TRUE.
+        ELSE
+          LLEDF=.FALSE.
+          LLENMI=.FALSE.
+        ENDIF
+      ENDIF
+
+      WRITE(UNIT=NULOUT,FMT='(''NMI on INITIAL FIELDS : '',L3)')
+     &   LLENMI
+      WRITE(UNIT=NULOUT,FMT='(''D.F. on INITIAL FIELDS : '',L3)')
+     &   LLEDF
+!----------------------------------------------------------------------
+
+
+!*    3. Loop on the boundary data files: Read/Write.
+!    ------------------------------------------------
+
+
+      LLFIRST=.FALSE.
+      NEFLSS=IEFLS
+      NDD01=0
+!ms
+      DO JFIC=1,IFIC,ISTEP
+
+        CALL ELSIRF(JFIC,LLFIRST)
+
+        IF (JFIC.EQ.1) THEN
+          LESWLS=.TRUE.
+        ELSE
+          LESWLS=.FALSE.
+        ENDIF
+        IECLS=NEFLS+JFIC-1
+
+!*  ndd01 indikates the part of gt3buf, where 0 and T lbc will bi written
+
+        IF (LQCPL.AND.(IFIC.EQ.2)) THEN
+          NDD01=JFIC
+        ENDIF
+        CALL ELSRWBUF
+        NDD01=0
+
+      ENDDO
+
+      NEFLSS=NEFLS 
+!----------------------------------------------------------------------
+!*    4. Initial state :
+!    -------------------
+
+      LLFIRST=.TRUE.
+
+      CALL ELSIRF(1,LLFIRST)
+      IF (LCANARI.AND.LSONLY) CALL ELSIRF(8,LLFIRST)
+
+!*********** temporarly fix ************
+      IF (LFPOS) CALL SU3FPOS
+!****************************************
+
+!*         4.1 Initialisation of initial conditions:
+!              -------------------------------------
+
+      LLINIT=((LLEDF).OR.(LLENMI).AND..NOT.LFPART2)
+      IF (LLINIT) THEN
+        CALL ELSIN(LLENMI,LLEDF)
+      ENDIF
+!----------------------------------------------------------------------
+!*    5. Restore coupling values needed for classical temporal loop
+!    -----------------------------------------------------------
+
+
+      IF(LECOBI) THEN
+        NEFLSS=IEFLS
+      ENDIF
+
+      RETURN
+      END SUBROUTINE ELSAC

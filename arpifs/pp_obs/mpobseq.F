@@ -21,7 +21,6 @@
 !       ------------------   KPROMBMP = number of obs. on my processor (NOBTOT)
 !                            KOBTYP(KPROMBMP) = obs types
 !                            PSLU etc. - interpolated obs eq.
-!                            PSLUMP etc. - interpolated obs eq. for my obs.
 
 !       Implicit arguments : 
 !       ------------------
@@ -38,12 +37,14 @@
 !     96-12-01 M.Hamrud    : 4-D var
 !     97-02-22 B. Urban    : Added PSLXTS,PSLXWS,PSLXWP,PSLXSN,PSLXTP
 !                            (surface climatology for Canari)
-!     97-06-02 F.Taillefer : Adds DL and DM arrays
+!     97-06-02 F.Taillefer : Add DL and DM arrays
 !     97-11-17 E.Andersson : Introduce CIW and O3, Flexinle GOM-arrays.
-!     97-10-10 F.Taillefer : Adds model errors arrays (for Canari)
+!     97-10-10 F.Taillefer : Add model errors arrays (for Canari)
+!     98-07-10 F.Taillefer : Adapt to CANARI (cycle 19 changes)
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG
+      USE YOMDIMO  , ONLY : NOBTOT
       USE YOMCT0   , ONLY : NPROC    ,LCANARI  ,LCASIG
       USE YOMLUN   , ONLY : NULERR
       USE YOMPHY   , ONLY : LSOLV
@@ -51,6 +52,7 @@
      &            NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,NSCATT
       USE YOMGLOBS , ONLY : MAXSENDOBS,MAXRECVOBS,NOBSSEND ,NSTASEND ,
      &            NTYPSEND ,NOBSRECV ,NSTARECV ,NLOCRECV
+      USE YOMGLOBS2, ONLY : NSELOBS
       USE YOMECTAB , ONLY : NTSLOTNO
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
       USE YOMMPI   , ONLY : MREALT
@@ -86,6 +88,7 @@
      &            ECOROG   ,ECVEGE   ,ECPRWA   ,ECPRSN   ,ECARG    ,
      &            ECSAB    ,ECHV     ,ECZ0H    ,ECDL     ,ECDM     ,
      &            ECCLITS  ,ECCLITP  ,ECCLIWS  ,ECCLIWP  ,ECCLISN
+      USE YOMDIMO  , ONLY : NOBTOTG
 
       IMPLICIT LOGICAL(L)
 
@@ -133,10 +136,12 @@
 
       REAL ZBUFS(MAXSENDOBS*(10*NFLEVG+7+15+4)) ! Send buffer
       REAL ZBUFR(MAXRECVOBS*(10*NFLEVG+7+15+4)) ! Receive buffer
+      INTEGER ISEL(NOBTOTG)
+      INTEGER ISEL1(NOBTOTG)
 
 !    -------------------------------------------------------------------
 !*       0.  BUFFER LENGTHS.
-!            ---------------
+!            --------------
 
       IBUFLENS = SIZE(ZBUFS)
       IBUFLENR = SIZE(ZBUFR)
@@ -180,17 +185,98 @@
       IF(LGSMCC)  ISN  =ISCC+1
 
 !    -------------------------------------------------------------------
-!*       1.  EXCHANGE OBS.EQ. WITH OTHER PROCESSORS.
-!            ---------------------------------------
+!*       1.  CANARI RESIZING.
+!            ---------------
 
-      PROCESSOR_LOOP:DO JROC=1,NPROC-1
+! We have to resize arrays in QARBUR and in YOMCTOBS to take into account
+! the obs of the halo which have been added after the first allocation
+! of these arrays.
 
-!*        1.1  SEND
+      IF ( LCANARI .AND. NPROC.GT.1 ) THEN
+        DEALLOCATE(ECOROG)
+        ALLOCATE(ECOROG(NOBTOT))
+        ECOROG(:) = 0.
+        DEALLOCATE(ECCORI)
+        ALLOCATE(ECCORI(NOBTOT))
+        ECCORI(:) = 0.
+        DEALLOCATE(ECALBE)
+        ALLOCATE(ECALBE(NOBTOT))
+        ECALBE(:) = 0.
+        DEALLOCATE(ECEMIS)
+        ALLOCATE(ECEMIS(NOBTOT))
+        ECEMIS(:) = 0.
+        DEALLOCATE(ECLSMA)
+        ALLOCATE(ECLSMA(NOBTOT))
+        ECLSMA(:) = 0.
+        DEALLOCATE(ECVEGE)
+        ALLOCATE(ECVEGE(NOBTOT))
+        ECVEGE(:) = 0.
+        DEALLOCATE(ECDL)
+        ALLOCATE(ECDL(NOBTOT))
+        ECDL(:) = 0.
+        DEALLOCATE(ECDM)
+        ALLOCATE(ECDM(NOBTOT))
+        ECDM(:) = 0.
+        IF (LCASIG) THEN
+          DEALLOCATE(EMMZ)
+          ALLOCATE(EMMZ(NFLEVG,NOBTOT))
+          EMMZ(:,:) = 0.
+          DEALLOCATE(EMMH)
+          ALLOCATE(EMMH(NFLEVG,NOBTOT))
+          EMMH(:,:) = 0.
+          DEALLOCATE(EMMST)
+          ALLOCATE(EMMST(NOBTOT))
+          EMMST(:) = 0.
+        ENDIF
+        DEALLOCATE(ECPRWA)
+        ALLOCATE(ECPRWA(NOBTOT))
+        ECPRWA(:) = 0.
+        DEALLOCATE(ECPRSN)
+        ALLOCATE(ECPRSN(NOBTOT))
+        ECPRSN(:) = 0.
+        DEALLOCATE(ECCLITS)
+        ALLOCATE(ECCLITS(NOBTOT))
+        ECCLITS(:) = 0.
+        DEALLOCATE(ECCLIWS)
+        ALLOCATE(ECCLIWS(NOBTOT))
+        ECCLIWS(:) = 0.
+        DEALLOCATE(ECCLIWP)
+        ALLOCATE(ECCLIWP(NOBTOT))
+        ECCLIWP(:) = 0.
+        DEALLOCATE(ECCLISN)
+        ALLOCATE(ECCLISN(NOBTOT))
+        ECCLISN(:) = 0.
+        DEALLOCATE(ECCLITP)
+        ALLOCATE(ECCLITP(NOBTOT))
+        ECCLITP(:) = 0.
+        IF (LSOLV) THEN
+          DEALLOCATE(ECARG)
+          ALLOCATE(ECARG(NOBTOT))
+          ECARG(:) = 0.
+          DEALLOCATE(ECSAB)
+          ALLOCATE(ECSAB(NOBTOT))
+          ECSAB(:) = 0.
+          DEALLOCATE(ECHV)
+          ALLOCATE(ECHV(NOBTOT))
+          ECHV(:) = 0.
+          DEALLOCATE(ECZ0H)
+          ALLOCATE(ECZ0H(NOBTOT))
+          ECZ0H(:) = 0.
+        ENDIF
+      ENDIF
+
+!    -------------------------------------------------------------------
+!*       2.  EXCHANGE OBS.EQ. WITH OTHER PROCESSORS.
+!            --------------------------------------
+
+      PROCESSOR_LOOP: DO JROC = 1 , NPROC-1
+
+!*        2.1  SEND
 
         ISEND = MOD(MYPROC+JROC-1,NPROC)+1
         IF(NOBSSEND(ISEND,ITS).GT.0) THEN
 
-!*        1.1.1 PACK SEND BUFFER
+!*        2.1.1 PACK SEND BUFFER
 
           IBP = 0
           IOFF = NSTASEND(ISEND,ITS)                   ! Offset within send ar.
@@ -297,7 +383,7 @@
             ENDIF
           ENDDO
 
-!*        1.1.2 SEND MESSAGE
+!*        2.1.2 SEND MESSAGE
 
           ITAG  = MTAGOBSEQ
           ILEN  = IBP
@@ -311,25 +397,34 @@
 
         ENDIF
 
-!*         1.2  RECEIVE
+!*        2.2  RECEIVE
 
         IRECV = MOD(-JROC-1+MYPROC+NPROC,NPROC)+1
         IF (NOBSRECV(IRECV,ITS).GT.0) THEN
 
-!*         1.2.1 RECEIVE MESSAGE
+!*        2.2.1 RECEIVE MESSAGE
 
           ITAG  = MTAGOBSEQ
           CALL MPE_RECV(ZBUFR,IBUFLENR,MREALT,NPRCIDS(IRECV),
      &                  ITAG,0,0,0,ILREC,IRECVID,ITAG,IERR)
           IF (IERR.LT.0) CALL ABOR1(' MPOBSEQ: ERROR IN MPE_RECV')
 
-!*        1.2.2  UNPACK RECEIVE BUFFER
-
+!*        2.2.2  UNPACK RECEIVE BUFFER
           IBP = 0
           IOFF = NSTARECV(IRECV,ITS)
+          JJOBS = 0
           DO JOBS = 1,NOBSRECV(IRECV,ITS)
             IOBS = NLOCRECV(IOFF+JOBS)
             ITYP = KOBTYP(IOBS)
+!*Si on selectionne des obs parmi d'autres il faut ajouter ce test.  
+!*Test indispensable pour Aladin mais necessaire a ARPEGE seulement si des types d'obs ne sont 
+!*pas selectionnes.
+            IF (NSELOBS(IOBS).EQ.1)THEN
+               JJOBS = JJOBS + 1
+               IOBS = JJOBS
+            ELSE
+               CYCLE
+            ENDIF
             INUM = KOBNUM(IOBS)
 
             IF (ITYP.EQ.NSATEM) THEN
@@ -482,15 +577,22 @@
       ENDDO PROCESSOR_LOOP
 
 !    ------------------------------------------------------------------
-!*       2.  COPY YOUR OWN OBS.EQ. TO RECEIVE ARRAYS
+!*       3.  COPY YOUR OWN OBS.EQ. TO RECEIVE ARRAYS.
 !            ---------------------------------------
 
       IOFFS = NSTASEND(MYPROC,ITS)-NSTASEND(1,ITS) ! Offset within timeslot
       IOFFR = NSTARECV(MYPROC,ITS)                 ! Global offset
+      JJOBS = 0
       DO JOBS = 1,NOBSSEND(MYPROC,ITS)
         IOBSL = IOFFS+JOBS
         IOBS  = NLOCRECV(IOFFR+JOBS)
         ITYP = KOBTYP(IOBS)
+        IF(NSELOBS(IOBS).EQ.1)THEN
+          JJOBS = JJOBS + 1
+          IOBS = JJOBS
+        ELSE
+          CYCLE
+        ENDIF
         INUM = KOBNUM(IOBS)
         IF (ITYP.EQ.NSATEM) THEN
           DO J=1,NFLEVG
@@ -540,10 +642,17 @@
       ENDDO
 
 !OCL NOVREC
+      JJOBS = 0
       DO JOBS = 1,NOBSSEND(MYPROC,ITS)
         IOBSL = IOFFS+JOBS
         IOBS  = NLOCRECV(IOFFR+JOBS)
         ITYP = KOBTYP(IOBS)
+        IF(NSELOBS(IOBS).EQ.1)THEN
+          JJOBS = JJOBS + 1
+          IOBS = JJOBS
+        ELSE
+          CYCLE
+        ENDIF
         INUM = KOBNUM(IOBS)
 
 !*          2. Copy model surface variables
@@ -607,10 +716,17 @@
       ENDDO
 
 !OCL NOVREC
+      JJOBS = 0
       DO JOBS = 1,NOBSSEND(MYPROC,ITS)
         IOBSL = IOFFS+JOBS
         IOBS  = NLOCRECV(IOFFR+JOBS)
         ITYP = KOBTYP(IOBS)
+        IF(NSELOBS(IOBS).EQ.1)THEN
+          JJOBS = JJOBS + 1
+          IOBS = JJOBS
+        ELSE
+          CYCLE
+        ENDIF
         INUMA = KOBNUMA(IOBS)
 
         ECOROG(INUMA) = PSLOROG(IOBSL)

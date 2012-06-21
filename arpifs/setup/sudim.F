@@ -41,7 +41,8 @@
      &            NPRTRV   ,LSLAG    ,LRPOLE   ,LTWOTL   ,LFPOS    ,
      &            LSPRT    ,LNHDYN   ,LCANARI  ,LGUESS   ,LOBS     ,
      &            LOBSC1   ,LOBSREF  ,LSIMOB   ,LMDYPP   ,LELAM    ,
-     &            LCUD     ,LMESSP   ,LRETC    ,LWRTC    ,LRUBC
+     &            LCUD     ,LMESSP   ,LRETC    ,LWRTC    ,LRUBC    ,
+     &            LVSLWBC
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMNMIA  , ONLY : NLEX     ,NVMOD    ,NTIDL    ,NFILTN   ,
      &            NOPTDIA  ,NXTIDE   ,LNMIRQ   ,LNMIDB   ,LEXTIDE  ,
@@ -279,7 +280,6 @@
       NFPPYX=JPFPPYX
       NPPM=4
 
-      NFD2D=1
       NFC2D=1
 
       NMSMAX =NSMAX
@@ -661,9 +661,11 @@
       WRITE(UNIT=NULOUT,FMT='('' SUDIM PRINTOUTS'',//)')
       IF(ANY(SPREAD(NCONF,1,18).EQ.(/1,101,131,151,301,351,401,
      & 501,601,701,801,901,902,903,940,951,952,953/))) THEN
-        NFD2D =1
+        IFD2DD=1
         IF(LRUBC) THEN
-          NFD2D = 2
+          IFD2DU=1
+        ELSE
+          IFD2DU=0
         ENDIF
         NFC2D =1
         LVOR=.TRUE.
@@ -767,7 +769,8 @@
         LGPI = .FALSE.
         LGPA = .FALSE.
         NFPASS=0
-        NFD2D =1
+        IFD2DD=1
+        IFD2DU=0
         NFC2D = 1
         NVPD=0
         LVOR=.TRUE.
@@ -794,7 +797,8 @@
         LGPI = .FALSE.
         LGPA = .FALSE.
         NFPASS=0
-        NFD2D =0
+        IFD2DD=0
+        IFD2DU=0
         NFC2D =0
         IWIND =0
         NFPP3M=0
@@ -834,7 +838,8 @@
         LGPI = .FALSE.
         LGPA = .FALSE.
         NFPASS=0
-        NFD2D =0
+        IFD2DD=0
+        IFD2DU=0
         NFC2D =0
         IWIND =0
         NFPP3M=0
@@ -1455,6 +1460,7 @@
       ENDIF
       NFLSA=1-NFLSUL
       NFLEN=NFLEVG+NFLSUL
+      NFD2D=IFD2DD+IFD2DU
       WRITE(NULOUT,'('' NUMBER OF FIELDS '')')
       WRITE(UNIT=NULOUT,FMT='('' NFLEVG ='',I6,'' NFLEVL ='',I6,
      &        '' NPSP='',I6,'' NFTHER='',I6,
@@ -1527,7 +1533,7 @@
         NG3D5=0
         NG3D9=0
 
-        NG2D1=NFD2D
+        NG2D1=IFD2DD
         NG2D5=0
         NG2D9=0
 
@@ -1574,7 +1580,7 @@
           NG2C=17+NFC2D
         ENDIF
         NG52C=0
-        NG2D0=(1+2*IDERI)*NFD2D
+        NG2D0=(1+2*IDERI)*IFD2DD+IFD2DU
         NG2D1=0
         NG2D5=0
         NG2D9=0
@@ -1607,16 +1613,16 @@
 ! (vor) div u v ul vl T q Tl ql tm qm pas pasl pasm
         NG3D0=NF3D+IWIND*IDERI+IVOR+2*IWIND*IUVDER+2*(IGRAQ+NFPASS)
         IF(LOROCTV)THEN
-          NG2D0=(1+2*IDERI)*(NFD2D+NFC2D)
+          NG2D0=(1+2*IDERI)*(IFD2DD+NFC2D) + IFD2DU
           NFLILT0=NFLEVL*(NF3D+IWIND*IDERI+IVOR+(IGRAQ+NFPASS))+
-     &            (1+IDERI)*(NFD2D+NFC2D)*NPSP
+     &            (1+IDERI)*(IFD2DD+NFC2D)*NPSP + IFD2DU*NPSP
         ELSE
-          NG2D0=(1+2*IDERI)*NFD2D
+          NG2D0=(1+2*IDERI)*IFD2DD + IFD2DU
           NFLILT0=NFLEVL*(NF3D+IWIND*IDERI+IVOR+(IGRAQ+NFPASS))+
-     &            (1+IDERI)*NFD2D*NPSP
+     &            (1+IDERI)*IFD2DD*NPSP + IFD2DU*NPSP
         ENDIF
         NG3D1=NF3D+MAX(NFAUX,NFPP3M+IFPP2T3)
-        NG2D1=NFD2D
+        NG2D1=IFD2DD
         NG3D1N=NF3D+NFAUX
         IF((NCONF.EQ.151.OR.(NCONF.EQ.131.AND.NSTOP.EQ.0)
      &     .OR.(LFPOS.AND.NSTOP.EQ.0)) .AND..NOT.LLNMI) THEN
@@ -1633,6 +1639,9 @@
               NG3D9=NG3D9 + 5
             ELSE
               NG3D9=NG3D9 + 4
+              IF (LVSLWBC) THEN
+                NG3D9=NG3D9 + 3
+              ENDIF
             ENDIF
           ENDIF
         ENDIF
@@ -1646,7 +1655,7 @@
             NG2D9=6
           ENDIF
         ELSE
-          NG2D9=3*NFD2D
+          NG2D9=3*IFD2DD
         ENDIF
         IF(NCONF/100.EQ.0.OR.NCONF/100.EQ.2) THEN
           NG3D5=0
@@ -1778,14 +1787,11 @@
 !           ------------------------------------------
 
       NLEI1 =NSMAX+4+MOD(NSMAX+4+1,2)
-      ILEI2 =2*NFLEVL*(4+2*NFPASS+2*NFTHER)+4*NPSP
+      ILEI2 =2*NFLEVL*(4+2*NFPASS+2*NFTHER)+2*(2*IFD2DD+IFD2DU)*NPSP
       NLEI3 =NDGNH+MOD(NDGNH+2,2)
       NLEI4 =NSMAX+2
       IF(LOROCTV)THEN
         ILEI2=ILEI2+4
-      ENDIF
-      IF(LRUBC)THEN
-        ILEI2=ILEI2+2
       ENDIF
 
       IF(LADER)THEN

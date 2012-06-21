@@ -25,6 +25,6 @@
      &               ,NOPGMR,LSIMUL,LCUD,LCOMTIM,LREFOUT
      &               ,LIOSSU,LIOSCF,LIOSXF,LIOSUA,LGPOROG,LOLDPP
      &               ,LBLEND,NI0,NI1
-     &               ,LREFGEN,LRETC,LWRTC,LNEWFFT
+     &               ,LREFGEN,LRETC,LWRTC,LNEWFFT,LVSLWBC
 !
 !     ------------------------------------------------------------------

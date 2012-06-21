@@ -1,0 +1,37 @@
+      SUBROUTINE SCATMSG(CNOMA,KNOMA,KVALCO,KLONGD,MESS,MSGMAX,       
+     &                   CDTYPE,KFPLEV,KZMEAN,KZMIN,KZMAX)
+
+      IMPLICIT LOGICAL (L)
+
+      INTEGER KNOMA,KLONGD
+      INTEGER KVALCO(2*KLONGD)
+      INTEGER MESS(MSGMAX)     
+      CHARACTER*(16) CNOMA
+      CHARACTER*1 CDTYPE
+
+      INTEGER KFPLEV
+      INTEGER KZMEAN(2), KZMIN(2), KZMAX(2)
+ 
+      KNOMA = MESS(1)
+      KLONGD = MESS(2)
+
+      DO J=1,KNOMA
+        CNOMA(J:J)=CHAR(MESS(J+3))
+      ENDDO                               
+      ISHFT=KNOMA+3
+      DO J=1,2*KLONGD
+         KVALCO(J) =  MESS(J+ISHFT)
+      ENDDO
+      
+      ISHFT = ISHFT+(2*KLONGD)
+      CDTYPE(1:1)=CHAR(MESS(ISHFT+1))
+      KFPLEV     =MESS(ISHFT+2)
+      KZMEAN(1)  =MESS(ISHFT+3)
+      KZMEAN(2)  =MESS(ISHFT+4)
+      KZMIN(1)   =MESS(ISHFT+5)
+      KZMIN(2)   =MESS(ISHFT+6)
+      KZMAX(1)   =MESS(ISHFT+7)
+      KZMAX(2)   =MESS(ISHFT+8)
+
+      RETURN
+      END

@@ -30,9 +30,12 @@
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
-      USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR  ,LCANARI
+      USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR  ,LCANARI  ,
+     &                      LELAM
+      USE YOMANCS  , ONLY : RMDI
       USE YOMCST   , ONLY : RPI
-      USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDGENL
+      USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDGENL   ,
+     &                      NDLUN    ,NDLUX    ,NDGUN    
       USE YOMDIMO  , ONLY : NOBTOT   ,NOBTOTG  ,NACTIM   ,NOBTOTM
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETB   ,NSTA     ,
      &            NONL     ,MYLATS   ,NSLSTA   ,NSLONL   ,NFRSTLOFF,
@@ -55,8 +58,6 @@
      &            MAPRECVOBSAD,NUSEQIND
       USE YOMECTAB , ONLY : NTSLPT   ,NTSLTOBG
       USE YOMTAG   , ONLY : MTAGGLOBSI,MTAGGLOBSR
-
-      IMPLICIT NONE
 
       REAL    ZBUFS(2*NOBTOTM)      ! Real send buffer
       REAL    ZBUFR(2*NOBTOTM)      ! Real recieve buffer
@@ -93,7 +94,7 @@
       ILENSI = SIZE(IBUFS)
       ILENRR = SIZE(ZBUFR)
       ILENRI = SIZE(IBUFR)
-
+      
 !     ------------------------------------------------------------------
 !*      0.  ALLOCATIONS OF GLOBAL TABLES + HELP ARRAYS
 !           ------------------------------------------ 
@@ -155,12 +156,30 @@
       DO JTSLOT=1,NACTIM
         IOFF = NSTAGLOBS(MYPROC,JTSLOT)
         ICURPNT = NTSLPT(JTSLOT)
+        IBTOT = 0
+        IF(LELAM) THEN
+          ZLATOBS(:)=RMDI
+          ZLONOBS(:)=RMDI
+          RLATOBS(:)=RMDI
+          RLONOBS(:)=RMDI
+        ENDIF
         DO JOBS=1,NTSLTOBP(MYPROC,JTSLOT)
+          IF(LELAM.AND.ROBSAR(ICURPNT+NCMTLA).NE.RMDI
+     &     .AND.ROBSAR(ICURPNT+NCMTLO).NE.RMDI) THEN
+            IBTOT=IBTOT+1
+          ENDIF
           IF (LCANARI) THEN
-            ZLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)
-            ZLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)
-            RLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)
-            RLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)
+           IF (LELAM.AND.ROBSAR(ICURPNT+NCMTLA).NE.RMDI)THEN
+               RLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)+1.
+               RLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)+1.
+               ZLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)+1.
+               ZLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)+1.
+            ELSE
+               ZLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)
+               ZLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)
+               RLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)
+               RLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)
+            ENDIF
             NPROCOBS(IOFF+JOBS) = MYPROC
           ELSE
             ZLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMLAT)
@@ -275,7 +294,42 @@
 
       LLMYAREA(:)   = .FALSE.
 
-      DO JGL=1,NDGENL
+      IF ( LELAM ) THEN
+!*
+!* Aladin Case (No RLATIG for Aladin)
+!*
+       DO JGL=1,NDGENL
+         IGLG = MYLATS(JGL)
+         IF(IGLG.EQ.NDGUN) THEN
+           ZLATRS = REAL(NDGUN)
+         ELSE
+           ZLATRS = REAL(IGLG-1)
+         ENDIF
+         IF(IGLG.EQ.NDGLG) THEN
+           ZLATRN = REAL(NDGLG)
+         ELSE
+           ZLATRN = REAL(IGLG)
+         ENDIF
+         IPTW = NSTA(NPTRFLOFF+JGL,MYSETB)
+         IPTE = IPTW+NONL(NPTRFLOFF+JGL,MYSETB)-1
+         ZLONW =REAL(MAX(NDLUN,MIN(NDLUX,IPTW)))
+         ZLONE =REAL(MAX(NDLUN,MIN(NDLUX,IPTE)))
+         DO JOBS=1,NOBTOTG
+            ZLAT = ZLATOBS(JOBS)
+            ZLON = ZLONOBS(JOBS)
+            IF(ZLAT.NE.RMDI  .AND.ZLON.NE.RMDI  .AND.
+     &         ZLAT.LE.ZLATRN.AND.ZLAT.GE.ZLATRS.AND.
+     &         ZLON.GE.ZLONW .AND.ZLON.LE.ZLONE  ) THEN
+                 LLMYAREA(JOBS) = .TRUE.
+            ENDIF
+         ENDDO
+       ENDDO
+
+      ELSE
+!
+!* Global model case
+!
+       DO JGL=1,NDGENL
         IGLG  = MYLATS(JGL)
         IF(IGLG.EQ.1) THEN
           ZLATRN = RPI*0.5
@@ -304,11 +358,15 @@
             LLMYAREA(JOBS) = .TRUE.
           ENDIF
         ENDDO
-      ENDDO
+       ENDDO
+
+      ENDIF
 
       IWRONG1 = 0
       IF(NPROC.EQ.1) THEN
         DO JOBS=1,NOBTOTG
+          IF (LELAM.AND.ZLATOBS (JOBS).EQ.RMDI.OR.
+     &                  ZLONOBS (JOBS).EQ.RMDI) CYCLE
           IF(.NOT.LLMYAREA(JOBS)) THEN
             IWRONG1 = IWRONG1+1
             WRITE(NULERR,'(A,I8,A,2F20.15,A)')
@@ -327,7 +385,45 @@
       IF(ILFB+NFRSTLOFF.LT.NDGLG) THEN
         ILFB=ILFB-1
       ENDIF
-      DO JGL=ILSB,ILFB
+
+      IF ( LELAM ) THEN
+!
+!* LAM case
+!
+       DO JGL=ILSB,ILFB
+
+         IGLG = JGL + NFRSTLOFF
+         IF(IGLG.LT.NDGUN.OR.IGLG.GT.NDGLG) CYCLE
+         IF(IGLG.EQ.NDGUN) THEN
+           ZLATRS = REAL(NDGUN)-EPSILON(Z)
+         ELSE
+           ZLATRS = REAL(IGLG-1)
+         ENDIF
+         IF(IGLG.EQ.NDGLG) THEN
+           ZLATRN = REAL(NDGLG)
+         ELSE
+           ZLATRN = REAL(IGLG)
+         ENDIF
+         IPTW = NSLSTA(JGL)
+         IPTE = IPTW+NSLONL(JGL)-1
+         ZLONW =REAL(MAX(NDLUN,MIN(NDLUX,IPTW)))
+         ZLONE =REAL(MAX(NDLUN,MIN(NDLUX,IPTE)))
+         DO JOBS=1,NOBTOTG
+            ZLAT = ZLATOBS(JOBS)
+            ZLON = ZLONOBS(JOBS)
+            IF(ZLAT.NE.RMDI  .AND.ZLON.NE.RMDI  .AND.
+     &         ZLAT.LE.ZLATRN.AND.ZLAT.GT.ZLATRS.AND.
+     &         ZLON.GE.ZLONW .AND.ZLON.LT.ZLONE  ) THEN
+                 LLMYAREAAD(JOBS) = .TRUE.
+            ENDIF
+         ENDDO
+       ENDDO
+
+      ELSE
+!
+!* Global model case
+!
+       DO JGL=ILSB,ILFB
         IGLG = JGL+NFRSTLOFF
         IF(IGLG.LT.1.OR.IGLG.GT.NDGLG) CYCLE
         IF(IGLG.LE.1) THEN
@@ -357,7 +453,8 @@
             LLMYAREAAD(JOBS) = .TRUE.
           ENDIF
         ENDDO
-      ENDDO
+       ENDDO
+      ENDIF
 
       IWRONG2 = 0
       DO JOBS=1,NOBTOTG
@@ -478,8 +575,11 @@
       ENDDO
 
 !*       2.2.5 SORT BY UNIQUE SEQUENCE NUMBER FOR ADJOINT
-
-      DO JTSLOT=1,NACTIM
+!
+! This is not required for Canari/Aladin
+!
+      IF (.NOT. (LELAM.AND.LCANARI)) THEN
+       DO JTSLOT=1,NACTIM
         INOBS = MAPRECVOBSAD(JTSLOT)
         IOFFTS = NSTARECVAD(1,JTSLOT)
         ISTA  = IOFFTS+1
@@ -506,7 +606,8 @@
           ENDDO
 
         ENDIF
-      ENDDO
+       ENDDO
+      ENDIF
 
 !*       2.3   BUILD RECEIVE TABLES (SEND FOR ADJOINT)
 
@@ -633,11 +734,18 @@
         WRITE(NULOUT,'(A,/(10I8))') ' NOBSSENDAD= ',NOBSSENDAD(:,JTSLOT)
         WRITE(NULOUT,'(A,/(10I8))') ' NOBSRECVAD= ',NOBSRECVAD(:,JTSLOT)
       ENDDO
-
-      IF (ICOUNT.NE.NOBTOT) THEN
+!*
+!* In Aladin Case NOBTOT is smaller
+!*
+      IF(LELAM.AND.LCANARI) THEN
+          IOBTOT=IBTOT
+      ELSE
+          IOBTOT=NOBTOT
+      ENDIF
+      IF (ICOUNT.NE.IOBTOT) THEN
         WRITE(NULERR,'(A,2I10)')
      &        ' MKGLOBSTAB: SUM NOBSRECV.NE.NOBTOT',
-     &        ICOUNT,NOBTOT
+     &        ICOUNT,IOBTOT
         CALL ABOR1(' MKGLOBSTAB: SUM NOBSRECV.NE.NOBTOT ')
       ENDIF
 

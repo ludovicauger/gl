@@ -98,7 +98,7 @@
 
 !*       1.2.4  initialize obs. sorting interface
 
-      CALL SUOBSORT
+      IF (.NOT.LCANARI) CALL SUOBSORT
       NMXVAR      = IOLD_NMXVAR
 
 !*       1.3   define obs. persistence errors

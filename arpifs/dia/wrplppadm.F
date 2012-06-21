@@ -46,7 +46,8 @@
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDIM   , ONLY : NFLEV    ,NFPASS   ,NSPEC2G  ,NSPEC2   ,
-     &            NS3D     ,NS2D     ,NFLEVG
+     &            NS3D     ,NS2D     ,NFLEVG   ,NDLON    ,NDGLG    ,
+     &            NSEFRE
       USE YOMLAP   , ONLY : NVALUE   ,RLAPIN
       USE YOMSP    , ONLY : SPAUX    ,SPVOR    ,SPDIV    ,SPT      ,
      &            SPQ      ,SPSV     ,SPSP
@@ -64,10 +65,10 @@
 
       IMPLICIT LOGICAL(L)
 
-
       CHARACTER*1  CDCONF
       CHARACTER*4  CLPREF
-      CHARACTER*16 CLFNSH,CLFLNAM,CLPAS
+      CHARACTER*16 CLFNSH,CLFLNAM,CLPAS,CLFCFIC
+      CHARACTER CLPROC*3
       CHARACTER*16 CLPARA(MAXFIELD)
       CHARACTER*8  CLTYP(MAXFIELD)
       INTEGER      KLEV(MAXFIELD)
@@ -76,8 +77,15 @@
       LOGICAL LLSCVA(NFPASS+1)
       REAL ZFPDAT(NSPEC2)
       REAL ZSPECG(NSPEC2G,NOPLEV)
+      REAL ZDATA(NSEFRE)
 !JPH  REAL ZREAL(NDLON*(NDGL+2))
 
+      REAL ZVALCO(2+NDLON*(NDGLG+2),NOPLEV)
+      REAL ZZVALCO(2+NDLON*(NDGLG+2))
+      CHARACTER CLNOMA*(16) (NOPLEV)
+      CHARACTER CLLNOM*(16)
+      INTEGER ILNOMA (NOPLEV)
+      INTEGER ILONGD (NOPLEV)
 #include "fcttim.h"
 
 
@@ -85,6 +93,8 @@
 
 !*       1.    PREPARATIONS.
 !              --------------
+
+      CLNOMA=""
 
       WRITE(NULOUT,*)' ------------'
       WRITE(NULOUT,*)' IN WRPLPPADM'
@@ -110,6 +120,13 @@
         ENDIF
         WRITE(CLFNSH(7:9),'(I3.3)') NSIM4D
         WRITE(CLFNSH(11:14),'(I4.4)') IINC
+        WRITE(CLPROC,'(I3.3)') MYPROC
+        CLFCFIC=CLFNSH
+        IF (MYPROC.NE.1) THEN
+          CLFNSH=CLPROC//'_'//CLFCFIC
+        ELSE
+          CLFNSH=CLFCFIC
+        ENDIF
         WRITE(UNIT=NULOUT,FMT=
      &   '('' WRITE P-L. DATA ON FILE '',A16)') CLFNSH
         INBARP = NFLEVG * NS3D + NS2D
@@ -568,13 +585,35 @@
           IF (MYPROC.EQ.IOPROC) THEN
              CALL DIWRSPE(IOPROC,IFLD,1,KLEV(IFLD),
      &         NSPEC2G,ZSPECG(1,IFLD))
-             CALL FAIENC(IREP,NPPPSH,CLTYP(IFLD),KLEV(IFLD),CLPARA(IFLD)
-     &         ,ZSPECG(1,IFLD),.TRUE.)
+             CALL SPREORD(1,ZDATA,ZSPECG(1,IFLD),.FALSE.)
+             CALL FACOND (IREP,NPPPSH,CLTYP(IFLD),KLEV(IFLD),
+     &                 CLPARA(IFLD),ZDATA,.TRUE.,
+     &                 CLNOMA(IFLD),ILNOMA(IFLD),
+     &                 ZVALCO(1,IFLD),ILONGD(IFLD))
+             IF (MYPROC.NE.1)
+     &       CALL DICOMOUT(CLNOMA(IFLD),ILNOMA(IFLD),ZVALCO(1,IFLD),
+     &                  ILONGD(IFLD),ILONGD(IFLD),IFLD)
           IF(LOUTPUT)
      &      WRITE(NULOUT,'(2X,A,A,I3.3,'' WRITTEN TO ARPEGE FILE '')')
      &      CLTYP(IFLD),CLPARA(IFLD),KLEV(IFLD)
           ENDIF
         ENDDO
+      ENDIF
+
+      IF (.NOT.LMOVIE) THEN
+        JDIM=2+NDLON*(NDGLG+2)
+        IF (MYPROC.EQ.1) THEN
+          DO IFL=1,NGPAR
+            IF (NASPIO(1,IFL).NE.1)
+     &      CALL DICOMOUT(CLNOMA(IFL),ILNOMA(IFL),ZVALCO(1,IFL),
+     &                    ILONGD(IFL),JDIM,IFL)
+            CLLNOM=CLNOMA(IFL)
+            ZZVALCO=0.
+            ZZVALCO(1:ILONGD(IFL))=ZVALCO(1:ILONGD(IFL),IFL)
+            CALL FAISAN (IREP,NPPPSH,CLLNOM(1:ILNOMA(IFL)),
+     &                   ZZVALCO,ILONGD(IFL))
+          ENDDO
+        ENDIF
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -586,10 +625,14 @@
 ! NOTHING TO DO
       ELSE
         IF(MYPROC.LE.NSTROUT) THEN
-          IF (LRFILAF) THEN
+          IF (LRFILAF.AND.MYPROC.EQ.1) THEN
             CALL LFILAF(IREP,NPPPSH,.FALSE.)
           ENDIF
-          CALL FAIRME(IREP,NPPPSH,'UNKNOWN')
+          IF (MYPROC.EQ.1) THEN
+            CALL FAIRME(IREP,NPPPSH,'KEEP')
+          ELSE
+            CALL FAIRME(IREP,NPPPSH,'DELETE')
+          ENDIF
         ENDIF
       ENDIF
 

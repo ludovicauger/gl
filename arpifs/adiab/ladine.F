@@ -21,6 +21,7 @@
       USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
       USE YOMSC2   , ONLY : NSTABUF  ,NDIST    ,NDIEND
       USE YOMMP    , ONLY : NSLOFF
+      USE YEMGEO   , ONLY : EDELX    ,EDELY
 
 #ifdef DOC
 !**** *LADINE* - semi-LAgrangian scheme:
@@ -146,6 +147,7 @@
 !             - New arguments to LARMES and LAINOR.
 !       Modified 97-05-19 by C. Temperton: LCORAN,LEVGO,LCUTRA options added
 !       Modified 98-01-19 by C. Temperton: 2TL SL; call LARMES2 and LAINOR2
+!       Modified 98-06-11 by C. Fischer: add ELARMES2
 !     ------------------------------------------------------------------
 #endif
 
@@ -209,6 +211,8 @@
       REAL ZZUZ9(KPROMA)         ! To allow L2TLFF option
       REAL ZZVZ9(KPROMA)         ! To allow L2TLFF option
 
+      REAL ZGMDTX(KPROMA)
+      REAL ZGMDTY(KPROMA)
       REAL ZLON   (KPROMA )
       REAL ZLAT   (KPROMA )
       INTEGER ISTALAT(NDGSAH:NDGENH)
@@ -252,6 +256,17 @@
         ICUDO=0
       ENDIF
 
+! caution: for a future implementation in plane geometry, PGEMU
+! must be replaced by PGM and PGM should then be added to the
+! input arguments of LADINE (see LAPINE)
+
+      IF (LRPLANE) THEN
+        DO JROF=ISTART,IPROF
+          ZGMDTX(JROF)=0.5*PGEMU(JROF)*RTDT/EDELX
+          ZGMDTY(JROF)=0.5*PGEMU(JROF)*RTDT/EDELY
+        ENDDO
+      ENDIF
+
 !     Dirty specification of LCUTRA:
       LLCUTRA=.FALSE.
 
@@ -261,7 +276,27 @@
 !              INTERPOLATIONS AT THIS POINT.
 !              ------------------------------------
 
-      CALL LARMES2(KPROMA,KPROMA,ISTART,IPROF,1,NDGSAH,NDGENH
+      IF (LRPLANE) THEN
+        CALL ELARMES2(KPROMA,KPROMA,ISTART,IPROF,1,NDGSAH,NDGENH
+     &           ,KFLDN,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX
+     &           ,NULOUT,KBUF,ISTALAT,KBUFP
+     &           ,NVLAG,NWLAG,NITMP,VMAX1,VMAX2
+     &           ,LRPLANE,LSETTLS,LLCUTRA,LELTRA
+     &           ,PURL0,PVRL0,PURL,PVRL,PCL0
+     &           ,PINDX,PINDY,ZGMDTX,ZGMDTY
+     &           ,NINDLAT,RDLLAT,NRLATX
+     &           ,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2
+     &           ,RDTSA,RDTS62,RDTS22,RTDT
+     &           ,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH)
+     &           ,RIPI1(NDGSAH),RIPI2(NDGSAH),RCUDWM
+     &           ,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO
+     &           ,PGNORDL,PGNORDM
+     &           ,ZLON,ZLAT
+     &           ,ZCOSCO,ZSINCO,ZSINLA,ZCOPHI
+     &           ,ZR,ZS
+     &           ,ZC0)
+      ELSE
+        CALL LARMES2(KPROMA,KPROMA,ISTART,IPROF,1,NDGSAH,NDGENH
      &           ,KFLDN,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX
      &           ,NULOUT,KBUF,ISTALAT,KBUFP
      &           ,NVLAG,NWLAG,NITMP,VMAX1,VMAX2
@@ -278,6 +313,7 @@
      &           ,ZCOSCO,ZSINCO,ZSINLA,ZCOPHI
      &           ,ZR,ZS
      &           ,ZC0)
+      ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -313,9 +349,25 @@
 
       IF (LADVF.AND.LCORAN) THEN
 !     Analytic treatment of the Coriolis term
-        CALL LACONE(KPROMA,ISTART,IPROF,1,NSTTYP
-     &       ,ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN
-     &       ,RA,RPI,ZLON,ZLAT,ZU0,ZV0)
+
+        IF (LRPLANE) THEN
+
+!*        calculation of LACONE done already in ELARCHE -> results are in
+!         zlon, zlat tables.
+
+          DO JROF=ISTART,IPROF
+            ZU0(JROF)=ZLON(JROF)
+            ZV0(JROF)=ZLAT(JROF)
+          ENDDO
+
+        ELSE
+
+          CALL LACONE(KPROMA,ISTART,IPROF,1,NSTTYP
+     &         ,ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN
+     &         ,RA,RPI,ZLON,ZLAT,ZU0,ZV0)
+
+        ENDIF
+
         DO JROF=ISTART,IPROF
           ZU9(JROF)=ZU9(JROF)+ZU0(JROF)
           ZV9(JROF)=ZV9(JROF)+ZV0(JROF)

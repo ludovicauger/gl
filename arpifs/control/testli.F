@@ -57,6 +57,7 @@
       USE YOMCT1   , ONLY : N1HIS
       USE YOMCVA   , ONLY : NVADIM   ,VAZX
       USE YOMCAIN  , ONLY : CAIN     ,CAININ
+      USE YEMECAIN , ONLY : ECAIN    ,ECAININ
       USE YOM_DISTRIBUTED_VECTORS
 
       IMPLICIT LOGICAL(L)
@@ -90,7 +91,7 @@
 !*       1.4   STORAGE OF THE BASIC STATE
 
       IF (LELAM) THEN
-        CALL ECAININ(NVADIM,ZVATRA(5))
+        CALL ECAININ(ZVATRA(5))
       ELSE 
         CALL CAININ(ZVATRA(5))
       ENDIF
@@ -98,14 +99,14 @@
 !*       1.5   COMPUTATION OF THE TRAJECTORY
 
       IF (LELAM) THEN
-        CALL ECAIN(NVADIM,ZVATRA(5))
+        CALL ECAIN(ZVATRA(5))
       ELSE
         CALL CAIN(ZVATRA(5))
       ENDIF
       N1HIS=1
       CALL CNT3
       IF (LELAM) THEN
-        CALL ECAININ(NVADIM,ZVATRA(1))
+        CALL ECAININ(ZVATRA(1))
       ELSE 
         CALL CAININ (ZVATRA(1))
       ENDIF
@@ -117,7 +118,7 @@
 !*       1.7   COMPUTATION OF CNT3TL * PERT
 
       IF (LELAM) THEN
-        CALL ECAIN(NVADIM,ZVATRA(2))
+        CALL ECAIN(ZVATRA(2))
       ELSE
         CALL CAIN(ZVATRA(2))
       ENDIF 
@@ -125,7 +126,7 @@
       CALL CNT3TL
       N1HIS=1
       IF (LELAM) THEN
-        CALL ECAININ(NVADIM,ZVATRA(3))
+        CALL ECAININ(ZVATRA(3))
       ELSE 
         CALL CAININ(ZVATRA(3))
       ENDIF
@@ -144,7 +145,7 @@
 !*       2.2   COMPUTATION OF CNT3 ( STATE + PERT )
 
         IF (LELAM) THEN
-          CALL ECAIN(NVADIM,ZVATRA(4))
+          CALL ECAIN(ZVATRA(4))
         ELSE
           CALL CAIN(ZVATRA(4))
         ENDIF
@@ -152,7 +153,7 @@
         CALL CNT3
         N1HIS=1
         IF (LELAM) THEN
-          CALL ECAININ(NVADIM,ZVATRA(6))
+          CALL ECAININ(ZVATRA(6))
         ELSE 
           CALL CAININ(ZVATRA(6))
         ENDIF

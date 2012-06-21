@@ -21,6 +21,7 @@
 !        Original : 95-09-28
 !        Modified JUN 1997 by K. YESSAD: add missing deallocations.
 !        Modified 97-10-29 by E Holm   : Deallocation ozone included
+!        Modified 98-06-25 by M. Siroka: deallocate ALADIN Jb arrays
 
 
 
@@ -28,8 +29,8 @@
      &            FGEDVNS  ,FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,FGEDVND  ,
      &            FGEGVND  ,FGEDVNQ  ,FGEGVNQ  ,FGEGVNO3 ,FGEDVNO3 ,
      &            EPSBALM  ,EPSBALW  ,FGSPR    ,FCEMN    ,FCEIMN   ,
-     &            FGMWNE   ,STPS     ,SDIV     ,SO3      ,BFACT1   ,
-     &            BFACT2
+     &            FGMWNE   ,STPS     ,SDIV     ,SO3      ,SHUM     ,
+     &            BFACT1   ,BFACT2   ,BFACT
       USE QARBUR   , ONLY : EMMZ     ,EMMH     ,EMMST
       USE QASSET   , ONLY : ESIG
 
@@ -64,9 +65,11 @@
       IF (ALLOCATED(FCEIMN  )) DEALLOCATE(FCEIMN  )
       IF (ALLOCATED(STPS    )) DEALLOCATE(STPS    )
       IF (ALLOCATED(SDIV    )) DEALLOCATE(SDIV    )
+      IF (ALLOCATED(SHUM    )) DEALLOCATE(SHUM    )
       IF (ALLOCATED(SO3     )) DEALLOCATE(SO3     )
       IF (ALLOCATED(BFACT1  )) DEALLOCATE(BFACT1  )
       IF (ALLOCATED(BFACT2  )) DEALLOCATE(BFACT2  )
+      IF (ALLOCATED(BFACT   )) DEALLOCATE(BFACT   )
       IF (ALLOCATED(ESIG )) DEALLOCATE(ESIG )
 
 !-----------------------------------------------------------------------

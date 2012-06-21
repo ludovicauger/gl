@@ -6,6 +6,7 @@
 !   modification : Ph. Caille   04/96  passage du CMAFOC au CMAFOC
 !-----------------------------------------------------------------------
 
+      USE YOMCT0   , ONLY : LELAM    ,LMESSP   ,NPROC
       USE PARDIMO  , ONLY : JPNOTP
       USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RDEGREES
       USE YOMCST   , ONLY : RG
@@ -15,7 +16,7 @@
      &            NCMONM   ,NCMOTP   ,NCMOCH   ,NCMDAT   ,NCMETM   ,
      &            NCMNLV   ,NCMBOX   ,NCMSID   ,NCMSID2  ,NCMSID3  ,
      &            NCMSID4  ,NCMSID5  ,NCMSID6  ,NCMSID7  ,NCMSID8  ,
-     &            NCMLAT   ,NCMLON   ,NCMALT
+     &            NCMLAT   ,NCMLON   ,NCMALT   ,NCMTLA   ,NCMSTD
       USE YOMCMBDY , ONLY : NCMVNM   ,NCMRDFL  ,NCMFLG   ,NCMPPP   ,
      &            NCMPRL   ,NCMVAR   ,NCMOMN   ,NCMOMF   ,NCMFOE   ,
      &            NCMFGE   ,NCMFGC1  ,NCMFGC2  ,NCMRBPIO
@@ -103,6 +104,14 @@
         DO J2=1,IOBS(J1)
           CLINDIC       = '99999999'
           IAD           = MOBPNT(MPROTP(J1)+J2)
+          IF (LELAM.AND.ROBSAR(IAD+NCMTLA).EQ.RMDI) CYCLE
+! Dans le cas du distribue avec plus de 1 proc, on fait attention
+! a ne pas prendre en compte les obs du halo:
+          IF (LMESSP.AND.(NPROC.GT.1)) THEN
+              ISTD = INTREA(ROBSAR(IAD+NCMSTD))
+              IHALO = KBITLU(ISTD,9,1)
+              IF (IHALO.EQ.1) CYCLE
+          ENDIF
           ICMLET        = INT(ROBSAR(IAD+NCMHLN))
           ICMLBO        = INT(ROBSAR(IAD+NCMBLN))
           ILNBFL        = INT(ROBSAR(IAD+NCMBFL))

@@ -68,6 +68,7 @@
 !        970717 R. El Khatib (compute LFPOSHOR)
 !        Modified : 97-31-10 R. El Khatib (Modify default values)
 !        Modified : 98-03-17 P. Le Moigne (Non linear grid truncation)
+!        Modified : 98-06    R. El Khatib LFPOLE=.FALSE. always!
 #endif
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
@@ -104,11 +105,6 @@
           FPMUCEN = RMUCEN
           FPLOCEN = RLOCEN
           NFPQUAD = NQUAD
-          IF (CFPFMT.EQ.'MODEL') THEN
-            LFPOLE = .TRUE.
-          ELSE
-            LFPOLE = .FALSE.
-          ENDIF
           IF (NLAT(1).EQ.NDGLG) THEN
             NFPHTYP = NHTYP
             DO JGL = 1,NDGLG
@@ -145,7 +141,6 @@
           FPMUCEN = 1.
           FPLOCEN = 0.
           NFPQUAD = 1
-          LFPOLE = .FALSE.
           NFPHTYP = 0
           FPNLGINC = 1.         
 
@@ -177,7 +172,6 @@
           FPMUCEN = 1.
           FPLOCEN = 0.
           NFPQUAD = 1
-          LFPOLE = .FALSE.
           NFPHTYP = 0
           DO JGL = 1,NLAT(1)
             NFPRGRI(JGL) = NLON(1)
@@ -249,7 +243,6 @@
           FPMUCEN = 1
           FPLOCEN = 0.
           NFPQUAD = 1
-          LFPOLE = .FALSE.
           NFPHTYP = 0
           DO JGL = 1,NLAT(1)
             NFPRGRI(JGL) = NLON(1)
@@ -280,7 +273,6 @@
           FPMUCEN = 1.
           FPLOCEN = 0.
           NFPQUAD = 1
-          LFPOLE = .FALSE.
           NFPHTYP = 0
           FPNLGINC = 1.         
 
@@ -312,7 +304,6 @@
           FPMUCEN = 1.
           FPLOCEN = 0.
           NFPQUAD = 1
-          LFPOLE = .FALSE.
           NFPHTYP = 0
           DO JGL = 1,NLAT(1)
             NFPRGRI(JGL) = NLON(1)
@@ -354,7 +345,7 @@
 !*       3. CHECK VALUES
 !           ------------
 
-      IF (LFPSPEC.AND..NOT.LFPART2) THEN     ! prepare for horizontal interpolations only
+      IF (LFPSPEC.AND..NOT.LFPART2) THEN     ! horizontal interpolations only
         NFPLEV = NFLEVG
         FPVP00 = VP00
         DO JLEV = 0,NFLEVG
@@ -370,7 +361,6 @@
         FPMUCEN = RMUCEN
         FPLOCEN = RLOCEN
         NFPQUAD = NQUAD
-        LFPOLE = .TRUE.
         NFPHTYP = NHTYP
         DO JGL = 1,NDGLG
           NFPRGRI(JGL) = NLOENG(JGL)
@@ -401,7 +391,6 @@
         FPMUCEN = 1.
         FPLOCEN = 0.
         NFPQUAD = 1
-        LFPOLE = .FALSE.
         NFPHTYP = 0
         FPNLGINC = 1.         
 
@@ -442,7 +431,6 @@
         FPMUCEN = 1.
         FPLOCEN = 0.
         NFPQUAD = 1
-        LFPOLE = .FALSE.
         NFPHTYP = 0
         DO JGL = 1,NLAT(1)
           NFPRGRI(JGL) = NLON(1)
@@ -495,7 +483,6 @@
         FPMUCEN = 1.
         FPLOCEN = 0.
         NFPQUAD = 1
-        LFPOLE = .FALSE.
         NFPHTYP = 0
         DO JGL = 1,NLAT(1)
           NFPRGRI(JGL) = NLON(1)
@@ -660,6 +647,7 @@
         LFPOSHOR=.TRUE.
       ENDIF
 
+      LFPOLE=.FALSE.
 
 
 !*       4. COMPUTE POSSIBLY REDUCED OUTPUT GAUSSIAN GRID
@@ -674,7 +662,7 @@
           ZSQM2(JGL) = SQRT(1.-RFPMU(JGL)*RFPMU(JGL))
         ENDDO
         CALL SUNMEN(NFPMAX(1),NFPHTYP,NLAT(1),NFPRGRI,ZSQM2,1,NLAT(1),
-     &              LFPOLE,NFPMEN,FPNLGINC)
+     &              .FALSE.,NFPMEN,FPNLGINC)
       ENDIF
 
 

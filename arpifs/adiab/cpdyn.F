@@ -162,8 +162,8 @@
           ZFLAG(JROF)=1.
         ENDIF
         IF(LRUBC) THEN
-          PSPT1 (JROF)=PSPT1 (JROF)-PDT*(PSDIV(JROF,NFLEVG)-PEVT(JROF))
-     &                 * ZFLAG(JROF)                     
+          PSPT1(JROF) =PSPT1 (JROF)-(PDT*PSDIV(JROF,NFLEVG)-
+     &                  ABS(PDT)*PEVT(JROF))*ZFLAG(JROF)
         ELSE             
           PSPT1 (JROF)=PSPT1 (JROF)-PDT*PSDIV(JROF,NFLEVG)*ZFLAG(JROF)
         ENDIF

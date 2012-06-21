@@ -1,13 +1,13 @@
       SUBROUTINE LACDYN(CDCONF,KPROMA,KPROMNH,KSTART,KPROF,KFPASS,PDT
      &                 ,PUT9  ,PVT9  ,PTT9  ,PQT9  ,PSVDT9,PSPDT9
      &                 ,PLT9  ,PIT9  ,PAT9  ,PO3T9 ,PSVT9
-     &                 ,PVIDT9,PSPT9 ,PTT9L ,PTT9M ,PSPDT9L,PSPDT9M      
+     &                 ,PDIVT9,PSPT9 ,PTT9L ,PTT9M ,PSPDT9L,PSPDT9M      
      &                 ,PSPT9L,PSPT9M,PRES9
      &                 ,PEDOTT9, PUNLT9, PVNLT9, PTNLT9, PSPNLT9
      &                 ,PSVDNLT9,PSPDNLT9,PYNLT9,PLHU9 , PLHV9
      &                 ,PUT0  ,PVT0  ,PTT0  ,PQT0
      &                 ,PLT0  ,PIT0  ,PAT0  ,PO3T0
-     &                 ,PSVT0 ,PSVDT0,PSPDT0,PVIDT0,PSPT0
+     &                 ,PSVT0 ,PSVDT0,PSPDT0,PDIVT0,PSPT0
      &                 ,PTT0L ,PTT0M ,PSPDT0L,PSPDT0M,PSPT0L,PSPT0M
      &                 ,PRES0 ,PRES0F,PKAP  ,PDELP9
      &                 ,PLNPR0,PLNPR9,PALPH0,PRRED0,PRTR0
@@ -30,7 +30,8 @@
      &                 ,PSVDT1,PSPDT1,PYT1 
      &                 ,PURL0 ,PVRL0 ,PWRL0 ,PURL9 ,PVRL9
      &                 ,PUSI  ,PVSI  ,PTSI  ,PSVDSI,PSPDSI,PSPSI
-     &                 ,PURL  ,PVRL  ,PWRL)
+     &                 ,PURL  ,PVRL  ,PWRL
+     &                 ,PVORT0,PUT0L,PVT0L)
 
 
       USE YOMDIM   , ONLY : NFLEVG   ,NFLSA    ,NFLEN    ,LGPL     ,
@@ -93,7 +94,7 @@
 !          PAT9    - cloud fraction at t-dt.
 !          PO3T9   - ozone mixing ratio at t-dt (EC).
 !          PSVT9   - passive scalars at t-dt.
-!          PVIDT9  - divergence at t-dt.
+!          PDIVT9  - divergence at t-dt.
 !          PSPT9   - ps (NLOSP=1) or ln(ps) (NLOSP=0) at t-dt.
 !          PTT9L   - zonal derivative of the t-dt temperature.
 !          PTT9M   - meridian derivative of the t-dt temperature.
@@ -126,7 +127,7 @@
 !          PSVT0   - passive scalars at t.
 !          PSVDT0  - vertical divergence at t.
 !          PSPDT0  - pressure departure at t.
-!          PVIDT0  - divergence at t.
+!          PDIVT0  - divergence at t.
 !          PSPT0   - ps (NLOSP=1) or ln(ps) (NLOSP=0) at t.
 !          PTT0L   - zonal derivative of the t temperature.
 !          PTT0M   - meridian derivative of the t temperature.
@@ -350,7 +351,10 @@
 !          PYT1    - t+dt term and other final point terms
 !                    for the Y-term in s.i. nh iterations.
 !                    (as input contains zero).
-
+!          PVORT0  - vorticity at time t
+!          PUT0L   - zonal wind at tima t
+!          PVT0L   - meridional wind at time t
+!
 !        OUTPUT:
 !          PURL0   - U-component of the wind used for the
 !                    research of the medium and origin points.
@@ -481,6 +485,7 @@
 !        Modified November 1997 by R. Bubnova:  
 !          - half-level wind computation moved up to CPG
 !        Modified May 1998 by K. YESSAD: adaptation of L2TLFF to LAGPHY=.F..
+!        Modified July 98 by C. Fischer: correct PVIDT. to PDIVT. in arguments
 !  ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -501,7 +506,7 @@
       REAL PAT9(KPROMA,NFLEVG)
       REAL PO3T9(KPROMA,NFLEVG)
       REAL PSVT9(KPROMA,NFLEVG,KFPASS)
-      REAL PVIDT9(KPROMA,NFLEVG)
+      REAL PDIVT9(KPROMA,NFLEVG)
       REAL PSPT9(KPROMA)
       REAL PTT9L(KPROMA,NFLEVG)
       REAL PTT9M(KPROMA,NFLEVG)
@@ -524,7 +529,7 @@
       REAL PSVT0(KPROMA,NFLEVG,KFPASS)
       REAL PSVDT0(KPROMA,NFLEVG)
       REAL PSPDT0(KPROMA,NFLEVG)
-      REAL PVIDT0(KPROMA,NFLEVG)
+      REAL PDIVT0(KPROMA,NFLEVG)
       REAL PSPT0(KPROMA)
       REAL PTT0L(KPROMA,NFLEVG)
       REAL PTT0M(KPROMA,NFLEVG)
@@ -649,6 +654,9 @@
       REAL Z3DIVG(KPROMNH,NFLEVG)
       REAL ZD3Y0 (KPROMNH,NFLEVG)
       REAL ZD3Y9 (KPROMNH,NFLEVG)
+      REAL PVORT0(KPROMA,NFLEVG)
+      REAL PUT0L(KPROMA,NFLEVG)
+      REAL PVT0L(KPROMA,NFLEVG)
 !     * computed in LASURE:
       REAL ZUSDP1(KPROMA,NFLEVG)
       REAL ZUSDP2(KPROMA,NFLEVG)
@@ -677,16 +685,18 @@
 
       IF (LNHDYN) THEN
 
-        CALL GNHPDVD(KPROMA,KSTART,KPROF,NFLEVG
+        CALL GNHPDVD(KPROMA,KPROMNH,KSTART,KPROF,NFLEVG
      &   ,LSLAG ,LTWOTL,LRPLANE                
      &   ,RG,SIDPHI,SITLAF,SIDELP,SIRDEL       
      &   ,PRCORI,PRATAX,PRATAH                 
      &   ,POROGL,POROGM,POROGLL,POROGMM,POROGLM
      &   ,PUT0,PVT0,PLHU0,PLHV0,PUT9,PVT9,PLHU9,PLHV9
-     &   ,PVIDT0,PEVEL,PVVEL,PRDELP,PLNPR0,PLNPR9,PRES0F
+     &   ,PDIVT0,PEVEL,PVVEL,PRDELP,PLNPR0,PLNPR9,PRES0F
      &   ,PRTR0,PRRED0,PSPDT0,PSVDT0,PTT9,PSVDT9        
      &   ,PKAP,PSGRTL,PSGRTM,PGPHL,PGPHM,PGRAWL,PGRAWM  
-     &   ,ZTNDPD,ZTNDVD,Z3DIVG,ZD3Y0,ZD3Y9)  
+     &   ,ZTNDPD,ZTNDVD,Z3DIVG,ZD3Y0,ZD3Y9
+     &   ,PVORT0,PUT0L,PVT0L
+     &   ,PALPH0,PDT,PUL9,PVL9)
 
       ENDIF           
 
@@ -721,8 +731,8 @@
      &   ,RD,SIRPRN,SITR,SIRPRG
      &   ,RG,RCPD,RCVD            
      &   ,SIDELP,SILNPR,SIALPH,SIRDEL
-     &   ,PUT0,PVT0,PVIDT0,PQT0,PLT0,PIT0,PSVDT0,PSPDT0
-     &   ,PUT9,PVT9,PVIDT9,PQT9,PLT9,PIT9,PSVDT9,PSPDT9
+     &   ,PUT0,PVT0,PDIVT0,PQT0,PLT0,PIT0,PSVDT0,PSPDT0
+     &   ,PUT9,PVT9,PDIVT9,PQT9,PLT9,PIT9,PSVDT9,PSPDT9
      &   ,PTT0L,PTT0M,PSPT0L,PSPT0M,PSPDT0L,PSPDT0M
      &   ,PTT9L,PTT9M,PSPT9L,PSPT9M,PSPDT9L,PSPDT9M
      &   ,PRCORI,ZREDIV
@@ -736,8 +746,8 @@
      &   ,LTWOTL,LSPRT,LIMPF
      &   ,RD,RKAPPA,SIRPRN,SITR,SIRPRG
      &   ,SIDELP,SILNPR,SIALPH,SIRDEL
-     &   ,PUT0,PVT0,PVIDT0,PQT0,PLT0,PIT0
-     &   ,PUT9,PVT9,PVIDT9,PQT9,PLT9,PIT9
+     &   ,PUT0,PVT0,PDIVT0,PQT0,PLT0,PIT0
+     &   ,PUT9,PVT9,PDIVT9,PQT9,PLT9,PIT9
      &   ,PTT0L,PTT0M,PSPT0L,PSPT0M
      &   ,PTT9L,PTT9M,PSPT9L,PSPT9M
      &   ,PRCORI
@@ -769,7 +779,7 @@
      &           ,NWLAG,NTLAG,NSPDLAG,NSVDLAG
      &           ,LLADVL,LLADVI,LLADVA,LGPO3,LNHDYN,LCORAN
      &           ,ZDT,ZBT,ZBDT,XIDT
-     &           ,NSTEP,LTWOTL,LADVF,L2TLFF,LRPLANE,LRFRIC
+     &           ,NSTEP,LTWOTL,LSETTLS,LADVF,L2TLFF,LRPLANE,LRFRIC
      &           ,ZCMMIW,ZCMORW,ZCMANW,ZCMMIT,ZCMORT,ZCMANT
      &           ,NODEC,ZESGP,ZESGM,ZESGA,ZESAP,ZESAM,ZESAA
      &           ,ZGAGT0L,ZGAGT0M,ZTOD0,ZSPDS0,ZLPD0
@@ -804,7 +814,7 @@
      &           ,NODEC,ZESGP,ZESGM,ZESGA,ZESAP,ZESAM,ZESAA
      &           ,VDELB,POROG,POROGL,POROGM
      &           ,ZSDIV0,ZSDIV9,PEVEL,PEVT,PDELP0,PRES0,PRES9
-     &           ,PUT0,PVT0,PVIDT0,PSPT0,PSPT0L,PSPT0M,PSPT9
+     &           ,PUT0,PVT0,PDIVT0,PSPT0,PSPT0L,PSPT0M,PSPT9
      &           ,PSPNLT9,PCL0,PX0,PCL9,PX9,PCL99,PX99,PSPT1,PSPSI
      &           )
 
@@ -812,7 +822,7 @@
 
         IYLAG=3
         CALL LATTEY(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,IYLAG
-     &   ,ZBT,NSTEP,LTWOTL,XIDT
+     &   ,ZBT,NSTEP,LTWOTL,LSETTLS,XIDT
      &   ,NODEC,ZESGP,ZESGM,ZESGA
      &   ,ZD3Y0,ZD3Y9,PYNLT9,ZYL0,PYL9,ZYL99,PYT1)
 

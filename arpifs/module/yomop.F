@@ -35,6 +35,7 @@
 ! CFNDDH : pfn des fichiers produits par les diagnostics DDH
 ! CFNHWF : pfn for history witness file
 ! CFNBS  : pfn for bias spectral data file (dig. filtered guess - guess)
+! CFANS  : pfn des fichiers contenant seulement l'ssimilation des champs de surface
 ! CFNBGV : pfn for random background vector file
 ! CFNCGL : pfn for (scaled) eigenvector of the Hessian (CGL algorithm)
 ! CFNSKFY: pfn for 'y' vector of the simplified Kalman filter
@@ -71,6 +72,7 @@
       CHARACTER CFNPL*16 
       CHARACTER CNMCA*16 
       CHARACTER CFNRF*16 
+      CHARACTER CFANS*16
       CHARACTER CFNAN*16 
       CHARACTER CFNGR*16 
       CHARACTER CFNIN*16 

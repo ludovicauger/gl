@@ -1,4 +1,5 @@
-      SUBROUTINE WMOVIESM (CDCOMM,KLEV,PFPDAT,KPARAM)
+      SUBROUTINE WMOVIESM (CDCOMM,KLEV,PFPDAT)
+!     SUBROUTINE WMOVIESM (CDCOMM,KLEV,PFPDAT,KPARAM)
 
 !**** *WMOVIESM* -
 
@@ -8,7 +9,7 @@
 
 !**   Interface.
 !     ----------
-!        *CALL* *WMOVIESM(CDCOMM,KLEV,PFPDAT,KPARAM)
+!        *CALL* *WMOVIESM(CDCOMM,KLEV,PFPDAT)
 
 !        Explicit arguments :     PFPDAT - Spectral array
 !        --------------------
@@ -31,6 +32,8 @@
 !        Modified : 97-08-06 P. Lamboley format 4.2
 !        Modified : 97-12-15 D. Giard call to espeeresm
 !        Modified : 98-03-13 VALPARAISO
+!        Modified : 98-06-28 P.Neytchev - remouving never used last 
+!                                       dummy argument of routine-KPARAM
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NPPPSH

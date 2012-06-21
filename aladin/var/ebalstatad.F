@@ -1,0 +1,97 @@
+      SUBROUTINE EBALSTATAD(KFLEV,KSMAX,KESM0,KSPEC2,
+     &                     PVOR,PDIV,PHUM,
+     &                     PZZP,PFACT)
+
+!**** *EBALSTATAD*  - statistical linear balance equation,adjoint
+
+!     Purpose.
+!     --------
+!           adjoint of
+!           vorticity to equivalent perturbation height (p) and 
+!           divergence conversion
+!           using statistical balance equation
+
+!**   Interface. CALL EBALSTATAD(...)
+!     ----------
+
+!     Explicit arguments :
+!     --------------------
+!      Input:
+!        KFLEV number of fields to process
+!        KSMAX truncation n of spectral arrays
+!        KESM0(0:KSMAX) index of spectral array coeff (n,m) for each m
+!        KSPEC2 dimension of spectral arrays=nspec2
+!        PVOR(KFLEV,KSPEC2) input vorticity fields
+!        PDIV(KFLEV,KSPEC2) input divergence fields
+!        PHUM(KFLEV,KSPEC2) input humidity fields
+!        PFACT(KSPEC2) balance equation coefficients 
+!           Empirically modified
+
+!      Output:
+!        PZZP(KFLEV,KSPEC2) linear balance results
+
+!     Method.
+!     -------
+!       Solve statistical balance equation in spectral space
+!       to convert vorticity into geopotential(P) divergence and spec. hum.
+!            (total = balanced + unbalanced )
+!         The balance leads from correlation space :
+!            (total Vor, unbal Div, unbal T/ps, unbal q)
+!         To model space :
+!            (total Vor, total Div, total T/ps, total q)
+!         In 2 steps :
+
+!       (1)     [P]tot = [A].[Vor]tot  (A=diag matrix for each m)
+!                                      (Pt=total mass)
+
+!       (2)  [T,ps]tot = [T,ps]unbal + [B].[P]tot + [C].[Div]unbal
+!            [Div]tot  = [Div]unbal  + [D].[P]tot
+!            [q]tot  = [q]unbal + [E].[P]tot + [F].[Div]unbal + [G].[T,ps]unbal
+
+!               (B,C,D,E,F,G=full vertical matrices for each n)
+
+!          Adjoint of Step 1.  Step 2 is adjointed in EBALVERTAD
+
+!     Author.   Maria SIROKA (based on balstatad + L. Berre's documentation)
+!     -------
+
+!     Modifications.
+!     --------------
+!        Original : 98-04-21 M. Siroka   
+!     ------------------------------------------------------------------
+
+      USE YOMDIM   , ONLY : NFLSUR   ,NUMP
+      USE YOMLAP   , ONLY : MYMS
+      USE YEMLAP   , ONLY : NCPL4M
+
+      IMPLICIT LOGICAL(L)
+
+      INTEGER,INTENT(IN) :: KFLEV,KSMAX,KESM0(0:KSMAX),KSPEC2
+      REAL,INTENT(INOUT) :: PVOR(NFLSUR,KSPEC2)
+      REAL,INTENT(INOUT) :: PDIV(NFLSUR,KSPEC2)
+      REAL,INTENT(INOUT) :: PHUM(NFLSUR,KSPEC2)
+      REAL,INTENT(IN) :: PFACT(KSPEC2)
+      REAL,INTENT(IN) :: PZZP(NFLSUR,KSPEC2)
+
+!     ------------------------------------------------------------------
+
+!      1. Solve balance equation.
+
+!ms  it should be enough through NSPEC2, but to keep in touch with
+!    L. Berre's calculations, I'll rather do it through jm loop
+!
+!ms      DO INM=1,KSPEC2
+!ms        PVOR(:,INM)=PVOR(:,INM)+PFACT(INM)*PZZP(:,INM)
+!ms      ENDDO
+
+         DO JMLOC=1,NUMP
+           JM=MYMS(JMLOC)
+           DO JN=0,NCPL4M(JM)-1
+             INM=KESM0(JM)+JN
+             PVOR(:,INM)=PVOR(:,INM)+PFACT(INM)*PZZP(:,INM)
+           ENDDO
+         ENDDO
+
+!     ----------------------------
+      RETURN
+      END SUBROUTINE EBALSTATAD

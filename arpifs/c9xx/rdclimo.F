@@ -9,8 +9,8 @@
      &            LFPMOIS
       USE YOMCT0   , ONLY : LELAM    ,CNMEXP
       USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,
-     &            RLONW    ,RLONE    ,NFPSIZEG ,NFPLUN   ,NFPLUX   ,
-     &            NFPGUN   ,NFPGUX   ,NFPZONL  ,NFPZONG
+     &            RLONW    ,RLONE    ,NFPSIZEG ,NFPLUX   ,
+     &            NFPGUX   ,NFPZONL  ,NFPZONG
       USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,
      &            RFPMU    ,RFPDX    ,RFPDY    ,NFPMEN   ,NFPLEV   ,
      &            NFPHTYP  ,NFPTTYP  ,NFPQUAD  ,NMFPMAX  ,NFPROTEQ ,
@@ -69,6 +69,7 @@
 !        K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
 !    R. El Khatib : 97-11-07 : cleanups
 !    R. El Khatib : 98-02-26 : LFPMOIS
+!    R. El Khatib : 98-07-23 : cleanups
 !     ------------------------------------------------------------------
 #endif
 
@@ -218,9 +219,9 @@
           ISTRON=MIN(INSMAX-1,10)
           INLOP  (1)  = ISTRON
           INLOP  (2)  = NDOMFP
-          INLOP  (3)  = NFPLUN
+          INLOP  (3)  = 1
           INLOP  (4)  = NFPLUX
-          INLOP  (5)  = NFPGUN
+          INLOP  (5)  = 1
           INLOP  (6)  = NFPGUX
           INLOP  (7)  = NFPZONL
           INLOP  (8)  = NFPZONG
@@ -263,8 +264,11 @@
           ZBETA=FPBETA*RPI/180.
           CALL ECHIEN(CLLEC,IULFP(JD),NFPMAX(JD),.TRUE.,ITRONC,
      &     NLAT(JD),NLON(JD),INLOP,INOZP,ZSIN,ZBETA,NFPLEV,
-     &     FPVP00,FPVALH,FPVBH,-1,ZEPS,NULOUT)
-          ILENZ = NLON(1)*NLAT(1)
+     &     FPVP00,FPVALH,FPVBH,-3,ZEPS,NULOUT)
+          CALL FACIES(CLLEC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRUN,
+     &                INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZREF,
+     &                ZVALH,ZVBH,.FALSE.)
+          ILENZ=INLATI*INXLON
         ELSE
           CALL ABOR1('INTERNAL ERROR CFPFMT')
         ENDIF
@@ -295,16 +299,26 @@
      &       CDNAME(JFLD)(5:16),ZREAL,.FALSE.)
             ISTCI=0
             ISTAE=0
-            DO JFPGL=NFPGUN,NFPGUX
-              DO JFPLON=NFPLUN,NFPLUX
-                PFIELD(ISTCI+JFPLON-NFPLUN+1,JFLD)=ZREAL(ISTAE+JFPLON)
+            DO JFPGL=1,NFPGUX
+              DO JFPLON=1,NFPLUX
+                PFIELD(ISTCI+JFPLON,JFLD)=ZREAL(ISTAE+JFPLON)
               ENDDO
-              ISTCI=ISTCI+NFPLUX-NFPLUN+1
+              ISTCI=ISTCI+NFPLUX
               ISTAE=ISTAE+INXLON
             ENDDO
           ELSE
+!        Grid lalon with possible extension zone => forget extension zone
             CALL FACILE(IREP,IULFP(JD),CDNAME(JFLD)(1:4),1,
-     &       CDNAME(JFLD)(5:16),PFIELD(IPTR(JD),JFLD),.FALSE.)
+     &       CDNAME(JFLD)(5:16),ZREAL,.FALSE.)
+            ISTCI=0
+            ISTAE=0
+            DO JFPGL=1,NLAT(JD)
+              DO JFPLON=1,NLON(JD)
+                PFIELD(ISTCI+JFPLON+IPTR(JD)-1,JFLD)=ZREAL(ISTAE+JFPLON)
+              ENDDO
+              ISTCI=ISTCI+NLON(JD)
+              ISTAE=ISTAE+INXLON
+            ENDDO
           ENDIF
           WRITE(NULOUT,FMT='('' OUTPUT '',A16,
      &     '' READ FROM ARPEGE/ALADIN CLIMATE FILE '',A7)')

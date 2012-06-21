@@ -5,16 +5,18 @@
 
 
       USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LOUTPUT  ,
-     &            LMPDIAG  ,LALLOPR
+     &            LMPDIAG  ,LALLOPR  ,LELAM
       USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NSLPAD   ,NSTA     ,
      &            NONL     ,NFRSTLAT ,NLSTLAT  ,
      &            NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,NPTRFLOFF
       USE YOMDIM   , ONLY : NDGLG    ,NDGSUR   ,NDGSAG   ,NDGSAL   ,
-     &            NDGENG   ,NDGENL   ,NDLON    ,NDLSUR   ,NPROMA
+     &            NDGENG   ,NDGENL   ,NDGUXG   ,NDLON    ,NDLSUR   ,
+     &            NPROMA
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCST   , ONLY : RPI
+      USE YOMCST   , ONLY : RPI      ,RA
       USE YOMLEG   , ONLY : RMU      ,RSQM2
-      USE YOMGEM   , ONLY : NLOENG   ,NGPTOT
+      USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTA
+      USE YEMGEO   , ONLY : EDELX    ,EDELY
 
 #ifdef DOC
 
@@ -29,6 +31,18 @@
 !     --------
 !     initialise communication tables and test for horizontal 
 !     interpolations.
+
+!     Additional remarks for ALADIN:
+!     - For the semi-Lagrangian or the observations interpolations the
+!       calculations concern the sub-domain C+I; the consequence is that
+!       NGPTOTA and NDGUXG are used instead of NGPTOT and NDGENG 
+!       (NGPTOTA < or = NGPTOT; NDGUXG < or = NDGENG).
+!     - For FULL-POS interpolations the 
+!       calculations concern the whole domain C+I+E
+!     - This program assumes that in ALADIN: NDGSAG=NDGSAL=1, NDGENG=NDGLG,
+!       NLOENG(jgl)=NDLON for all latitudes, so simplications using
+!       hard coded NDLON are not made in order to make the code as common
+!       as possible between ARPEGE and ALADIN.
 
 !**   Interface.
 !     ----------
@@ -109,6 +123,8 @@
 !        K. YESSAD (JAN 1998): merge of old routines SLCSET of Lars ISAKSEN 
 !         and SUFPCSET.
 !        K. YESSAD (MAY 1998): additional cleaning.
+!        K. YESSAD (JUNE 1998): adaptation to ALADIN;
+!         merge of SLCSET and ESLCSET.
 
 !     ------------------------------------------------------------------
 #endif
@@ -147,6 +163,14 @@
       LLP = NPRINTLEV.GE.1 .OR. LALLOPR
       IU = NULOUT
 
+      IF (LELAM .AND. CDSL.EQ.'SL') THEN
+        IDGENG=NDGUXG
+        IGPTOT=NGPTOTA
+      ELSE
+        IDGENG=NDGENG
+        IGPTOT=NGPTOT
+      ENDIF
+
 !     IDLSURWEST: number of extra points at start of complete latitude.
 !     IDLSUREAST: number of extra points at end of complete latitude.
 !     IPERIOD : extra points at start/end of complete latitude to ensure
@@ -178,12 +202,18 @@
 
       ISLWM2=KSLWIDE-NDGSUR+1
       ZISLWM2=REAL(ISLWM2)
-      ZDIST=(RPI*ZISLWM2)/(REAL(NDGLG)+0.5)
+
+!OCL  NOPREEX
+      IF (LELAM) THEN
+        ZDIST=(MIN(EDELX,EDELY)*ZISLWM2)/RA
+      ELSE
+        ZDIST=(RPI*ZISLWM2)/(REAL(NDGLG)+0.5)
+      ENDIF
 
       ILS = MAX(NDGSAG,MYFRSTACTLAT-KSLWIDE)-NFRSTLOFF
-      ILF = MIN(NDGENG,MYLSTACTLAT +KSLWIDE)-NFRSTLOFF
+      ILF = MIN(IDGENG,MYLSTACTLAT +KSLWIDE)-NFRSTLOFF
 
-!     Loop over my processors lats, -/+ KSLWIDE, but bound by NDGSAG,NDGENG.
+!     Loop over my processors lats, -/+ KSLWIDE, but bound by NDGSAG,IDGENG.
 
       DO JGLLOC=ILS,ILF
 
@@ -215,21 +245,30 @@
 !       interpolations, and max angular separation for one grid point 
 !       (for interpolation grid requirements).
 
-        IALSGLO = MAX(NDGSAG,JGLLOC+NFRSTLOFF-KSLWIDE)
-        IALFGLO = MIN(NDGENG,JGLLOC+NFRSTLOFF+KSLWIDE)
+        IF (LELAM) THEN
 
-        Z1GPMAX=0.0
-        ZDLMAX=0.0
+          Z1GPMAX=1./REAL(NDLON)
+          ZDLMAX=ZDIST
 
-        DO JGLGLO2=IALSGLO,IALFGLO
-          Z1GP=1./REAL(NLOENG(JGLGLO2))
-          Z1GPMAX=MAX(Z1GPMAX,Z1GP)
-          ZNUM=COS(ZDIST)-(RMU(JGLGLO2)*RMU(JGLGLO2))
-          ZDEN=RSQM2(JGLGLO2)*RSQM2(JGLGLO2)
-          ZRAP=MIN(1.,MAX(0., ZNUM/ZDEN ))
-          ZDL=ACOS(ZRAP)/(2.*RPI)
-          ZDLMAX=MAX(ZDLMAX,ZDL)
-        ENDDO
+        ELSE
+
+          IALSGLO = MAX(NDGSAG,JGLLOC+NFRSTLOFF-KSLWIDE)
+          IALFGLO = MIN(IDGENG,JGLLOC+NFRSTLOFF+KSLWIDE)
+
+          Z1GPMAX=0.0
+          ZDLMAX=0.0
+
+          DO JGLGLO2=IALSGLO,IALFGLO
+            Z1GP=1./REAL(NLOENG(JGLGLO2))
+            Z1GPMAX=MAX(Z1GPMAX,Z1GP)
+            ZNUM=COS(ZDIST)-(RMU(JGLGLO2)*RMU(JGLGLO2))
+            ZDEN=RSQM2(JGLGLO2)*RSQM2(JGLGLO2)
+            ZRAP=MIN(1.,MAX(0., ZNUM/ZDEN ))
+            ZDL=ACOS(ZRAP)/(2.*RPI)
+            ZDLMAX=MAX(ZDLMAX,ZDL)
+          ENDDO
+
+        ENDIF
 
 !       Add 1 grid point for west and east interpolation grid.
 
@@ -257,9 +296,9 @@
 !       IPTS=FLOOR  (ZMINA*FLOAT(NLOENG(IGLGLO))+ZDLSW)
 !       IPTF=CEILING(ZMAXA*FLOAT(NLOENG(IGLGLO))+ZDLSE-1)
 
-!       Rotate to other side if mimic lats.
+!       Rotate to other side if mimic lats (for ARPEGE only).
 
-        IF( IGLGLO.LT.1 .OR. IGLGLO.GT.NDGLG )THEN
+        IF( (.NOT.LELAM) .AND. (IGLGLO.LT.1 .OR. IGLGLO.GT.NDGLG) )THEN
           IF( IPTS.GT.NLOENG(IGLGLO)/2 )THEN
             IPTS=IPTS-NLOENG(IGLGLO)/2
             IPTF=IPTF-NLOENG(IGLGLO)/2
@@ -280,9 +319,15 @@
 !       will be left initialised to a huge number to trap halo problems
 !       should they occur in the future.
 
-        IF( IPTF-IPTS+1.GE.NLOENG(IGLGLO) .OR.
-     &      (IGLGLO.LE.1+(KSLWIDE-1).OR.
-     &       IGLGLO.LE.NDGLG-(KSLWIDE-1)) )THEN
+        IF (LELAM) THEN
+          LLCOND=IPTF-IPTS+1.GE.NLOENG(IGLGLO)
+        ELSE
+          LLCOND=IPTF-IPTS+1.GE.NLOENG(IGLGLO) .OR.
+     &     (IGLGLO.LE.1+(KSLWIDE-1).OR.
+     &     IGLGLO.LE.NDGLG-(KSLWIDE-1))
+        ENDIF
+
+        IF (LLCOND) THEN
           KSLSTA(JGLLOC)=1
           KSLONL(JGLLOC)=NLOENG(IGLGLO)
           KSLOFF(JGLLOC)=IPTSET+ISLPAD+1
@@ -323,13 +368,16 @@
       IGLLOC=1
       IGPREM=NONL(NPTRFLOFF+IGLLOC,MYSETB)
 
-      DO JNUM=1,NGPTOT,NPROMA
-        ICEND=MIN(JNUM-1+NPROMA,NGPTOT)
+      DO JNUM=1,IGPTOT,NPROMA
+        ICEND=MIN(JNUM-1+NPROMA,IGPTOT)
         DO JROF=JNUM,ICEND
           IF (IGPREM.EQ.0) THEN
- 299        IGLLOC=IGLLOC+1
+            IGLLOC=IGLLOC+1
             IGPREM=NONL(NPTRFLOFF+IGLLOC,MYSETB)
-            IF (IGPREM.LE.0) GOTO 299
+            DO WHILE (IGPREM.LE.0)
+              IGLLOC=IGLLOC+1
+              IGPREM=NONL(NPTRFLOFF+IGLLOC,MYSETB)
+            ENDDO
             IROFINC=IROFINC+IPERIOD
           ENDIF
           IGPREM=IGPREM-1
@@ -353,11 +401,11 @@
       ENDDO
 
       DO JGLGLO=MAX(NDGSAG,NFRSTLAT(MYSETA)-KSLWIDE)
-     &         ,MIN(NDGENG,NLSTLAT(MYSETA)+KSLWIDE)
+     &         ,MIN(IDGENG,NLSTLAT(MYSETA)+KSLWIDE)
         IGLLOC=JGLGLO-NFRSTLAT(MYSETA)+1
         DO JLON=1-NDLON,NDLON+NDLON
           ILON=JLON
-          IF( JGLGLO.LT.1 .OR. JGLGLO.GT.NDGLG )THEN
+          IF( (.NOT.LELAM).AND.(JGLGLO.LT.1 .OR. JGLGLO.GT.NDGLG) )THEN
             ILON=ILON+NLOENG(JGLGLO)/2
           ENDIF
           ILON=MOD(ILON-KSLSTA(IGLLOC)+NLOENG(JGLGLO),

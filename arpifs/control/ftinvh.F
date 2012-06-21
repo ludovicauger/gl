@@ -132,7 +132,7 @@
      &            ,IHVTM,ITTM,IQTM,IO3TM,ILTM,IITM,ISPDM,ISVDM
      &            ,ISVT,ISVTL,ISVTM,ISPT,ISPTL,ISPTM,IEVT,IAT 
      &            ,INUL,INUL,INUL,IFLDSGT,IFLDSFLT,LDERR,.FALSE.
-     &            ,NPSP,NFLEVL)
+     &            ,.FALSE.,NPSP,NFLEVL)
           ELSEIF (CDCONF .EQ. 'P') THEN
             IFLDSGT=NGT0FPB
             IFLDSFLT=NGT0FPB
@@ -341,3 +341,4 @@
 !     ------------------------------------------------------------------
       RETURN
       END SUBROUTINE FTINVH
+

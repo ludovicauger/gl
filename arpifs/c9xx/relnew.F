@@ -1,4 +1,4 @@
-      SUBROUTINE RELNEW(LDITM,KPDG,PZR,PZM)
+      SUBROUTINE RELNEW(LDITM,LDFIT,KPDG,PZR,PZM)
 
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
@@ -8,8 +8,8 @@
       USE YOMCT0   , ONLY : NQUAD    ,LRPOLE   ,LELAM
       USE YOMCST   , ONLY : RG
       USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,
-     &            VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,
-     &            RSTRET   ,VP00
+     &            VBH      ,NBDYSZ   ,NSTTYP   ,NHTYP    ,RMUCEN   ,
+     &            RLOCEN   ,RSTRET   ,VP00
       USE YOMLEG   , ONLY : RMU
       USE YOMLAP   , ONLY : NSPINDX
       USE PTRSPOR  , ONLY : XRNM     ,XREV
@@ -28,6 +28,7 @@
 
 !     CALL RELNEW(LDITM,KPDG,PZR,PZM)
 !         LDITM : Option for reading a new land-sea mask
+!         LDFIT : Option for making spectral fit of orography
 !         KPDG  : Size of the field
 !         PZR   : Orography
 !         PZM   : Land-sea mask
@@ -45,6 +46,7 @@
 !     FAITOU , FACILE , FAIRME
 !     CHIEN  , CCHIEN 
 !     REESPESM , SPEREESM
+!     LFINFO
 
 !     AUTHORS.
 !     --------
@@ -57,12 +59,15 @@
 !     Modified by L.Isaksen    : 95-06-06 Reordering of spectral arrays
 !     Modified by M.Hamrud     : 95-12-22 Change of XREV,XPDS layout
 !     Modified by D.Giard      : 97-03-13 Options LDITM and LELAM 
+!     Modified by P.Le Moigne  : 98-05-26 Read spectral orog. if pdg orog.
+!                                         doesn't exist in input file.
 
 #endif
       IMPLICIT LOGICAL(L)
 
       REAL PZR(KPDG),PZM(KPDG)
-      REAL ZXSNM(NSPEC2),ZW(NDLON*NDGL)
+      REAL ZXSNM(NSPEC2),ZW(NBDYSZ)
+      REAL ZSPEC(NSPEC2)
       CHARACTER*16 CLNOMC
 
       IREP=0
@@ -109,41 +114,101 @@
 
       IF (LELAM) THEN
 ! ALADIN
-        CALL FACILE(IREP,INUM,'SURF',1,'GEOPOTENTIEL',ZW,.FALSE.)
+        CALL LFINFO(IREP,INUM,'SURFGEOPOTENTIEL',ILONG,IPOSEX)
+        LLNOTF=IREP.EQ.0.AND.ILONG.EQ.0.AND.IPOSEX.EQ.0
+        IF (LLNOTF) THEN
+          CALL LFINFO(IREPS,INUM,'SPECSURFGEOPOTEN',ILONGS,IPOSEXS)
+          LLNOTFS=IREPS.EQ.0.AND.ILONGS.EQ.0.AND.IPOSEXS.EQ.0
+          IF (LLNOTFS) THEN
+            CALL ABOR1('RELNEW: NO OROGRAPHY AVAILABLE ')
+          ELSE
+            LDFIT=.FALSE.
+            CALL FACILE(IREP,INUM,'SPECSURF',1,'GEOPOTENTIEL',
+     &                  ZSPEC,.TRUE.)
+            DO J=1,NSEFRE
+              ZXSNM(NSPINDX(J))=ZSPEC(J)
+              XRNM(J)=ZXSNM(NSPINDX(J))/RG
+            ENDDO
+            CALL ESPEREESM(1,1,ZXSNM,ZW)
+            INDEX1 = 0
+            INDEX2 = 0
+            DO JY=NDGUN,NDGUX
+              DO JX=1,IXF
+                PZR(JX+INDEX1) = ZW(JX+1+ISH+INDEX2)/RG
+              ENDDO
+              INDEX1 = INDEX1 + IXF
+              INDEX2 = INDEX2 + INC + 3
+            ENDDO
+            DO JY=1,NDGL
+              DO JX=1,NDLON
+                XREV(JX+NSTAGP(JY))=ZW(JX+NSTAGP(JY))/RG
+              ENDDO
+            ENDDO
+          ENDIF
+        ELSE
+          CALL FACILE(IREP,INUM,'SURF',1,'GEOPOTENTIEL',ZW,.FALSE.)
 
-        INDEX1 = 0
-        INDEX2 = 0
-        DO JY=NDGUN,NDGUX
-          DO JX=1,IXF
-            PZR(JX+INDEX1) = ZW(JX+ISH+INDEX2)/RG
+          INDEX1 = 0
+          INDEX2 = 0
+          DO JY=NDGUN,NDGUX
+            DO JX=1,IXF
+              PZR(JX+INDEX1) = ZW(JX+ISH+INDEX2)/RG
+            ENDDO
+            INDEX1 = INDEX1 + IXF
+            INDEX2 = INDEX2 + INC
           ENDDO
-          INDEX1 = INDEX1 + IXF
-          INDEX2 = INDEX2 + INC
-        ENDDO
+        ENDIF 
       ELSE
 ! ARPEGE
-        CALL FACILE(IREP,INUM,'SURF',1,'GEOPOTENTIEL',PZR,.FALSE.)
+        CALL LFINFO(IREP,INUM,'SURFGEOPOTENTIEL',ILONG,IPOSEX)
+        LLNOTF=IREP.EQ.0.AND.ILONG.EQ.0.AND.IPOSEX.EQ.0
+        IF (LLNOTF) THEN
+          CALL LFINFO(IREPS,INUM,'SPECSURFGEOPOTEN',ILONGS,IPOSEXS)
+          LLNOTFS=IREPS.EQ.0.AND.ILONGS.EQ.0.AND.IPOSEXS.EQ.0
+          IF (LLNOTFS) THEN
+            CALL ABOR1('RELNEW: NO OROGRAPHY AVAILABLE ')
+          ELSE
+            CALL FACILE(IREP,INUM,'SPECSURF',1,'GEOPOTENTIEL',
+     &                  ZSPEC,.TRUE.)
+            CALL SPREORD(1,ZSPEC,ZXSNM,.TRUE.)
+            DO JS=1,NSEFRE
+              ZXSNM(NSPINDX(JS))=ZXSNM(NSPINDX(JS))/RG
+              XRNM(JS)=ZXSNM(NSPINDX(JS))
+            ENDDO
+            CALL SPEREESM(1,1,ZXSNM,XREV,.FALSE.)
 
-        INDIK=0
-        IF(LLPOLE) INDIK=NLOEN(1)
-        DO JJ=1,NDGL
-          DO J=1,NLOEN(JJ)
-            INDIK=INDIK+1
-            XREV(J+NSTAGP(JJ))=PZR(INDIK)/RG
+            INDIK=0
+            DO JJ=1,NDGL
+              DO J=1,NLOEN(JJ)
+                INDIK=INDIK+1
+                PZR(INDIK)=XREV(J+NSTAGP(JJ))
+              ENDDO
+            ENDDO
+          ENDIF
+        ELSE
+          CALL FACILE(IREP,INUM,'SURF',1,'GEOPOTENTIEL',PZR,.FALSE.)
+
+          INDIK=0
+          IF(LLPOLE) INDIK=NLOEN(1)
+          DO JJ=1,NDGL
+            DO J=1,NLOEN(JJ)
+              INDIK=INDIK+1
+              XREV(J+NSTAGP(JJ))=PZR(INDIK)/RG
+            ENDDO
           ENDDO
-        ENDDO
-        CALL REESPESM(1,1,ZXSNM,XREV)
-        DO JS=1,NSEFRE
-          XRNM(JS)=ZXSNM(NSPINDX(JS))
-        ENDDO
-        CALL SPEREESM(1,1,ZXSNM,XREV,.FALSE.)
-        INDIK=0
-        DO JJ=1,NDGL
-          DO J=1,NLOEN(JJ)
-            INDIK=INDIK+1
-            PZR(INDIK)=XREV(J+NSTAGP(JJ))
+          CALL REESPESM(1,1,ZXSNM,XREV)
+          DO JS=1,NSEFRE
+            XRNM(JS)=ZXSNM(NSPINDX(JS))
           ENDDO
-        ENDDO
+          CALL SPEREESM(1,1,ZXSNM,XREV,.FALSE.)
+          INDIK=0
+          DO JJ=1,NDGL
+            DO J=1,NLOEN(JJ)
+              INDIK=INDIK+1
+              PZR(INDIK)=XREV(J+NSTAGP(JJ))
+            ENDDO
+          ENDDO
+        ENDIF
       ENDIF
 
 !     3. READS LAND-SEA MASK.
@@ -167,6 +232,15 @@
         ELSE
 ! ARPEGE
           CALL FACILE(IREP,INUM,'SURF',1,'IND.TERREMER',PZM,.FALSE.)
+          IF (LLPOLE) THEN
+            INDIK=0
+            DO JJ =1,NDGL
+              DO JI=1,NLOEN(JJ)
+                INDIK=INDIK+1
+                PZM(INDIK)=PZM(INDIK+NLOEN(1))
+              ENDDO
+            ENDDO
+          ENDIF
         ENDIF
 
       ENDIF

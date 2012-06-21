@@ -4,7 +4,7 @@
       USE YOMCST   , ONLY : RPI      ,RA
       USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGLL    ,NDGNH    ,
      &            NDGSUR   ,NDGSA    ,NDGSAG   ,NDGENG   ,NDGENL   ,
-     &            NSMAX    ,NTCMAX
+     &            NSMAX    ,NTCMAX   ,NDSUR1
       USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,
      &            NMEN     ,NMENTC   ,NMENG    ,NDGLU    ,NSTAGP   ,
      &            NSTTYP   ,NHTYP    ,NBDYSZ   ,NBDYSZG  ,RMUCEN   ,
@@ -58,6 +58,7 @@
 !        Original : 95-10-01
 !        Modified : 95-11-24 Patrick Le Moigne (default value for TEQREF)
 !        Modified : 97-11-14 M. Janiskova (initialization of NMENTC) 
+!        Modified : 98-07-22 P. Le Moigne (use NDSUR1 for extra longitudes)
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -169,7 +170,7 @@
       ELSE
         DO JGL=ISTALAT,IENDLAT
           NSTAGP(JGL)=IROF
-          IROF=IROF+NLOENG(JGL)+3
+          IROF=IROF+NLOENG(JGL)+NDSUR1
         ENDDO
         NBDYSZG=IROF-1
       ENDIF

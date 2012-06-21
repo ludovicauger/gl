@@ -58,6 +58,7 @@
 !        E. Holm  : 97-11-28 : Ozone included
 !        L. Dragulanescu: 97-05 ALADIN 801
 !        R. El Khatib : 98-04-02 Cleanup ALADIN 801
+!        P. Neytchev : 98-06-28 Removing argument from the call of ESPECRT
 !     -----------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG   ,LGPUA
@@ -130,13 +131,13 @@
       IF (LSPRT) THEN
         IF( LMESSP )THEN
           IF (LELAM) THEN
-            CALL ESPECRT(0)
+            CALL ESPECRT
           ELSE
             CALL SPECRTDM(0)
           ENDIF
         ELSE
           IF (LELAM) THEN
-            CALL ESPECRT(0)
+            CALL ESPECRT
           ELSE
             CALL SPECRTSM(0)
           ENDIF

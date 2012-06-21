@@ -85,6 +85,7 @@
 !     -------------
 !     D. Giard 97-10-16 roughness length from vegetation and urbanisation
 !     E. Bazile 98-03-04 : Use the final land-sea mask in EINTER10
+!     P. Le Moigne 98-06-09 : optimization under LIEEE switch
  
 #endif
       IMPLICIT LOGICAL(L)
@@ -104,6 +105,7 @@
      &    ,ZCMP((NDGL+2)*NDLON,JPNVAR,2),ZCMS((NDGL+2)*NDLON,JPNVAR,2)
      &    ,ZBO(NDGL+1),ZLONG(NDGL),ZMU((NDGL+2)*NDLON),ZSLA(NDGL*NPINT)
      &    ,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL)
+      REAL ,ALLOCATABLE :: ZAUX(:)
       INTEGER INIP(NDGL+2)
       CHARACTER CLPREF(-2:JPNVAR+2)*8,CLSUFF(-2:JPNVAR+2)*12
       CHARACTER CLNOMC*16,CLNOMF*10,CLFORM*12
@@ -145,13 +147,20 @@
 !     2. READING DATA.
 !        -------------
 
+      IF (LIEEE) THEN
+        ALLOCATE (ZAUX(NDATX*NDATY))
+      ENDIF
 
 !    2.1 Datasets
 
       OPEN(UNIT=11,FILE='veg_GL',FORM=CLFORM)
       IF (LIEEE) THEN
+        READ(11)ZAUX
         DO JJ=1,NDATY
-          READ(11) (ZVEG(J,JJ),J=1,NDATX)
+          DO J=1,NDATX
+            IZ=J+(JJ-1)*NDATX
+            ZVEG(J,JJ)=ZAUX(IZ)
+          ENDDO
         ENDDO
       ELSE
         READ(11,*) ((ZVEG(J,JJ),J=1,NDATX),JJ=1,NDATY)
@@ -160,8 +169,12 @@
 
       OPEN(UNIT=12,FILE='z0v_GL',FORM=CLFORM)
       IF (LIEEE) THEN
+        READ(12)ZAUX
         DO JJ=1,NDATY
-          READ(12) (ZZ0V(J,JJ),J=1,NDATX)
+          DO J=1,NDATX
+            IZ=J+(JJ-1)*NDATX
+            ZZ0V(J,JJ)=ZAUX(IZ)
+          ENDDO
         ENDDO
       ELSE
         READ(12,*) ((ZZ0V(J,JJ),J=1,NDATX),JJ=1,NDATY)
@@ -170,8 +183,12 @@
 
       OPEN(UNIT=13,FILE='alv_GL',FORM=CLFORM)
       IF (LIEEE) THEN
+        READ(13)ZAUX
         DO JJ=1,NDATY
-          READ(13) (ZALV(J,JJ),J=1,NDATX)
+          DO J=1,NDATX
+            IZ=J+(JJ-1)*NDATX
+            ZALV(J,JJ)=ZAUX(IZ)
+          ENDDO
         ENDDO
       ELSE
         READ(13,*) ((ZALV(J,JJ),J=1,NDATX),JJ=1,NDATY)
@@ -180,8 +197,12 @@
 
       OPEN(UNIT=14,FILE='lai_GL',FORM=CLFORM)
       IF (LIEEE) THEN
+        READ(14)ZAUX
         DO JJ=1,NDATY
-          READ(14) (ZLAI(J,JJ),J=1,NDATX)
+          DO J=1,NDATX
+            IZ=J+(JJ-1)*NDATX
+            ZLAI(J,JJ)=ZAUX(IZ)
+          ENDDO
         ENDDO
       ELSE
         READ(14,*) ((ZLAI(J,JJ),J=1,NDATX),JJ=1,NDATY)
@@ -190,13 +211,21 @@
 
       OPEN(UNIT=15,FILE='rsm_GL',FORM=CLFORM)
       IF (LIEEE) THEN
+        READ(15)ZAUX
         DO JJ=1,NDATY
-          READ(15) (ZRSM(J,JJ),J=1,NDATX)
+          DO J=1,NDATX
+            IZ=J+(JJ-1)*NDATX
+            ZRSM(J,JJ)=ZAUX(IZ)
+          ENDDO
         ENDDO
       ELSE
         READ(15,*) ((ZRSM(J,JJ),J=1,NDATX),JJ=1,NDATY)
       ENDIF
       CLOSE(15) 
+
+      IF (LIEEE) THEN
+        DEALLOCATE (ZAUX)
+      ENDIF
 
 !    2.2 Arpege file (land use type, initial values for some fields)
 

@@ -51,6 +51,7 @@
 !        F.Bouttier   96-16-12  John Derber's balance option
 !        E.Holm       97-08-20  Ozone included
 !        S.Issara     97-05-09  3DVAR ALADIN
+!        M.Siroka     98-05-04  phasing new Jb + ALADIN
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSMAX    ,
@@ -71,6 +72,8 @@
       INTERFACE
 #include "jghcor.h"
 #include "jgvcor.h"
+#include "ejghcor.h"
+#include "ejgvcor.h"
 #include "trmtos.h"
 #include "trstom.h"
       END INTERFACE

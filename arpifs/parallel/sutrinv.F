@@ -47,7 +47,7 @@
 !        G.Mozdzynski 95-06-20  Make more flexible to permit other
 !                               work configurations.
 
-      USE YOMCT0   , ONLY : NPROCB
+      USE YOMCT0   , ONLY : NPROCB   ,LRUBC
       USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NFPASS   ,LVOR     ,
      &            LGRAQ    ,LADER    ,LUVDER
       USE YOMMP    , ONLY : NUMLL    ,NPTRLL   ,NPSURF
@@ -118,6 +118,13 @@
             IPTR=IPTR+NPTRLL(JROCB)-1
           ENDIF
           IPTR=IPTR+1
+!*       1.5.1   ETA DOT TOP
+          IF(LRUBC)THEN
+            KFIELD(1,IVAR,JROCB)=IPTR
+            KFIELD(2,IVAR,JROCB)=IPTR
+            IVAR=IVAR+1
+            IPTR=IPTR+1
+          ENDIF         
 
 !*       1.6      PASSIVE SCALARS.
           DO JV=1,NFPASS

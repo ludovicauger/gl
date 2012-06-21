@@ -42,6 +42,7 @@
 !     97-11-17 E.Andersson : Introduce CIW and O3
 !     97-12-01 F.Veerse    : quick dirty fix for idlx bug
 !     97-03-15 R. Randriamampianina : ALADIN 3DVAR
+!     98-05-27 M. Siroka   : correction in calling ELASCAW
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,
@@ -130,15 +131,13 @@
 !*          1.2.2  INTERPOLATION/BUFFER PARAMETERS
 
       IF (LRPLANE) THEN
-        CALL ELASCAW(KASLB1,KPROMB,1,KPROMB,NFLEVG,NDGSAH,NDGENH,
-     &   NDLUN,NDLUX,NDGUN,NDGUX,     
-     &   IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,
-     &   R4JP,ZPIS2,ZLSDEPI,RLATI(NDGSAH),
-     &   RIPI0(NDGSAH),RIPI1(NDGSAH),RIPI2(NDGSAH),
-     &   PLON,PLAT,ZLEV,
-     &   ZDUM1,ZDUM1BIS,IDUM1,IDUM2,ZDUM2,1,1.,
-     &   ZDSLAT,ZCSLA,ZDSLON,IL0S,ILH0,ILEV,
-     &   ZDVER,ZDUM3,ZDUM4,ZDUM5,ZIL)
+        CALL ELASCAW(KASLB1,KPROMB,1,KPROMB,1,NDGSAH,NDGENH,
+     &               NDLUN,NDLUX,NDGUN,NDGUX,
+     &               IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,
+     &               PLON,PLAT,ZLEV,
+     &               ZDUM1,ZDUM1BIS,IDUM1,IDUM2,ZDUM2,1,1.,
+     &               ZDSLAT,ZCSLA,ZDSLON,IL0S,ILH0,ILEV,
+     &               ZDVER,ZDUM3,ZDUM4,ZDUM5,ZIL)
       ELSE
         CALL LASCAW(KASLB1,KPROMB,1,KPROMB,1,NDGSAH,NDGENH,
      &               IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,

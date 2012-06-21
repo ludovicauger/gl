@@ -118,6 +118,8 @@
 #endif
 
       USE YOMCAIN , ONLY : CAIN
+      USE YEMECAIN, ONLY : ECAIN
+
       IMPLICIT LOGICAL(L)
       INTEGER ITBMIN  (5)
 
@@ -536,7 +538,7 @@
         IF (LWRISIGF) THEN
           IF (LADVSIGA) THEN
             IF (LELAM) THEN
-              CALL ECAIN (NVADIM,VAZX)
+              CALL ECAIN (VAZX)
             ELSE
               CALL CAIN (VAZX)
             ENDIF

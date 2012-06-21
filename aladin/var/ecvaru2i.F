@@ -1,0 +1,103 @@
+      SUBROUTINE ECVARU2I
+
+#ifdef DOC
+!**** *ECVARU2I*    - INVERSE TRANSFORMATION OF MODEL FIELDS
+
+!     PURPOSE.
+!     --------
+
+!        TRANSFORM FROM T, ln Ps to P - Inverse
+
+!**   INTERFACE.
+!     ----------
+
+!        *CALL* *ECVARU2I*
+
+!        INPUT:
+
+!        OUTPUT:
+
+!     METHOD.
+!     -------
+
+
+!     EXTERNALS.
+!     ----------
+!             *MATMUL*- Fortran 90 intrinsic
+
+!     REFERENCE.
+!     ----------
+
+!        ECMWF Research Department documentation of the IFS
+
+!     AUTHOR.
+!     -------
+
+!        S. ISSARA         *CNRM/GMAP/EXT*   (based on CVARU2I)
+
+!     MODIFICATIONS.
+!     --------------
+!        Original: 97:05:15
+!        Modified: 97:11:13  A. Horanyi  phasing with ARPEGE
+!        Modified: 98:07:08  C. Soci   - phasing with cy19 of ARPEGE
+!     ------------------------------------------------------------------
+#endif
+      USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   ,NSMAX   ,
+     &           NMSMAX
+      USE YOMLAP   , ONLY : NVALUE
+      USE YEMLAP   , ONLY : MVALUE
+      USE YOMSP    , ONLY : SPT      ,SPSP     ,SPO3
+      USE YOMJG    , ONLY : FP2TPS
+      USE YOMMP    , ONLY : MYSETB   ,NPTRSV   ,NSPEC2V
+
+      IMPLICIT LOGICAL(L)
+
+
+      INTERFACE
+#include "trmtos.h"
+#include "trstom.h"
+      END INTERFACE
+#include "fkstar.h"
+
+      REAL ZTPS(NFLEVG+1)
+      REAL ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
+      REAL ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
+      REAL ZSPO3G(NFLEVG,NSPEC2V)
+!     ------------------------------------------------------------------
+
+!*    1.    Transpose data to vertical columns
+!           ----------------------------------
+
+      IBUFLEN=MAX((NFLSUR+1)*NSPEC2,(NFLEVG+1)*NSPEC2V)
+
+      CALL TRMTOS(ZDUML,ZDUML,SPT,ZDUML,SPO3,SPSP,ZDUMG,ZDUMG,
+     &            ZSPTG,ZDUMG,ZSPO3G,ZSPSPG,IBUFLEN,2,.FALSE.)
+
+!*    2.    Convert from P to T and ln(Ps)
+!           ------------------------------
+
+      DO JSP=1,NSPEC2V
+        IN=NVALUE(JSP+NPTRSV(MYSETB)-1)
+        IM=MVALUE(JSP+NPTRSV(MYSETB)-1)
+        IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
+
+!EA     ZTPS(1:NFLEVG+1)=
+!EA  &      MATMUL(FP2TPS(1:NFLEVG+1,1:NFLEVG,IN),ZSPTG(1:NFLEVG,JSP))
+        CALL MXMAOP(FP2TPS(1,1,IKSTAR),1,NFLEVG+1,
+     &              ZSPTG(1,JSP),1,NFLEVG,ZTPS,1,NFLEVG+1,
+     &              NFLEVG+1,NFLEVG,1)
+
+        ZSPTG(1:NFLEVG,JSP) = ZTPS(1:NFLEVG)
+        ZSPSPG(JSP) = ZTPS(NFLEVG+1)
+      ENDDO
+
+!*    3.    Transpose data from vertical columns back to level structure
+!           ------------------------------------------------------------
+
+      CALL TRSTOM(ZDUMG,ZDUMG,ZSPTG,ZDUMG,ZSPO3G,ZSPSPG,ZDUML,ZDUML,
+     &            SPT,ZDUML,SPO3,SPSP,IBUFLEN,2,.FALSE.,.FALSE.)
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE ECVARU2I

@@ -112,6 +112,7 @@
 
 #endif
       USE YOMCAIN , ONLY : CAIN, CAINAD
+      USE YEMECAIN, ONLY : ECAIN, ECAINAD
       IMPLICIT LOGICAL (L)
 
       TYPE (DISTRIBUTED_VECTOR),INTENT(INOUT)  :: PVAZX
@@ -260,7 +261,7 @@
 !        2.3   OVERWRITE WITH ALL, OR PART, OF CONTROL VARIABLE.
 
       IF(LELAM) THEN
-        CALL ECAIN(NVADIM,PVAZX)
+        CALL ECAIN(PVAZX)
       ELSE  
         CALL CAIN (PVAZX)
       ENDIF
@@ -424,7 +425,7 @@
 !        5.4   STORE THE FINAL GRADIENT
 
       IF(LELAM) THEN
-        CALL ECAINAD(NVADIM,PVAZG)
+        CALL ECAINAD(PVAZG)
       ELSE
         CALL CAINAD (PVAZG)
       ENDIF
@@ -460,7 +461,7 @@
           IF (LGRASCAL) THEN
 !           WRITE GRADIENT WITH RESPECT TO SCALP INNER-PRODUCT
             IF(LELAM) THEN
-              CALL ECAIN(NVADIM,PVAZG)
+              CALL ECAIN(PVAZG)
             ELSE
               CALL CAIN(PVAZG)
             ENDIF
@@ -482,7 +483,7 @@
           WRITE(NULOUT,*) '-------Simulator : write analysis ---------',
      &                ' -----------------------------'
           IF(LELAM) THEN
-            CALL ECAIN(NVADIM,PVAZX)
+            CALL ECAIN(PVAZX)
           ELSE
             CALL CAIN(PVAZX)
           ENDIF

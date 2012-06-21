@@ -1,5 +1,5 @@
       SUBROUTINE LATTEY(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KYLAG
-     &                 ,PBT,KSTEP,LDTWOTL,PXI              
+     &                 ,PBT,KSTEP,LDTWOTL,LDSETTLS,PXI              
      &                 ,KNODEC,PESGP,PESGM,PESGA
      &                 ,PD3Y0,PD3Y9,PYNLT9,PYL0,PYL9,PYL99,PYT1
      &                 )
@@ -72,6 +72,7 @@
 !                    time-integration steps of a leap-frog scheme.
 !          KSTEP   - Number of the current time-step.
 !          LDTWOTL - .T./.F.: Two-time level/Three-time level SL scheme.
+           LDSETTLS- .T./.F.: Stable/Conventional extrapolations for SL2TL
 !          PXI     - coeff. for "alternative averaging" in 2TL scheme      
 !          KNODEC  - Order of the decentering (1 or 2).
 !          PESGP   - (1 + decentering factor) for linear terms (SI scheme).
@@ -120,6 +121,9 @@
 !          arrays PESGP, PESGM, PESGA become scalar.
 !        Modified JUL 1997 by R. BUBNOVA: introducing XIDT, new treatment
 !          for 2TL scheme.
+!        Modified June 1998 by Martin Charron: Introduction of 
+!              LSETTLS=.T. and correction of an error on the variable 
+!              PYT1.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -165,8 +169,13 @@
 !CC  S                             -PESGA*ZYNLT9SI
 !CC             ENDIF
 !C           ELSE IF (KYLAG.EQ.2.OR.KYLAG.EQ.3) THEN
-            PYL9(JROF,JLEV)=PESGM*(ZMOYYSI-ZZYSI)
-            PYT1(JROF,JLEV)=PESGP*ZYSI*(1.0+PXI)
+            IF (LDSETTLS) THEN
+              PYL9(JROF,JLEV)=(1.+PXI)*(-PESGM*ZYSI+2.*ZYSI-ZYNLT9SI)
+              PYT1(JROF,JLEV)=ZYSI
+            ELSE
+              PYL9(JROF,JLEV)=PESGM*(ZMOYYSI-ZZYSI)
+              PYT1(JROF,JLEV)=PESGP*ZMOYYSI*(1.0+PXI)
+            ENDIF
 !CC             IF (KNODEC.EQ.2) THEN
 !CC                PYL99(JROF,JLEV)=PYL99(JROF,JLEV)
 !CC  S                             +PESGA*(ZMOYYSI-ZYNLT9SI)

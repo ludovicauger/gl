@@ -1,7 +1,8 @@
       SUBROUTINE CANTIK
 !-----------------------------------------------------------------------
-!  DK CANTIK : Statistiques sommaires a l'issue du controle de qualite
-!  ---------   des observations
+!  CANTIK : Statistiques sommaires a l'issue du controle de qualite
+!  ------   des observations
+!
 !  auteur        : Ph.Caille 05/92
 !  modifications : Ph.Caille 03/96  passage du CMAFOC au CMAFOC
 !-----------------------------------------------------------------------
@@ -45,8 +46,8 @@
       INTEGER   ITOTW(0:JPNVX),  ICORW(0:JPNVX)
       INTEGER   IINCW1(0:JPNVX), IINCW2(0:JPNVX), IINCW3(0:JPNVX)
       INTEGER   IINCW4(0:JPNVX), IINCW5(0:JPNVX)
-      INTEGER   IADWH(500),IADWQ(500)
-      REAL      ZPPPH(500),ZPPPQ(500)
+      INTEGER   IADWH(500),IADWQ(500),IADWT(500)
+      REAL      ZPPPH(500),ZPPPQ(500),ZPPPT(500)
       REAL      ZWTOT(JPNOTP,0:JPNVX),  ZWCOR(JPNOTP,0:JPNVX)
       REAL      ZWINC1(JPNOTP,0:JPNVX), ZWINC2(JPNOTP,0:JPNVX)
       REAL      ZWINC3(JPNOTP,0:JPNVX), ZWINC4(JPNOTP,0:JPNVX)
@@ -98,10 +99,14 @@
       ZINCW3  = 0.
       ZINCW4  = 0.
       ZINCW5  = 0.
+      IZERO   = 0
+      IUN     = 1
+
 !-----------------------------------------------------------------------
 !  - 1 -  Ecriture du flag "code final" au niveau parametre
 !         et calculs divers
 !         -------------------------------------------------
+
       DO JT = 1 , JPNOTP
       LLH2Q = .FALSE.
         IF ( MNBOTP(JT).EQ.0 ) CYCLE
@@ -130,10 +135,13 @@
           IF ( LLH2Q ) THEN
             IADWH  = 0
             IADWQ  = 0
+            IADWT  = 0
             ZPPPH  = 0.
             ZPPPQ  = 0.
+            ZPPPT  = 0.
             INBH   = 0
             INBQ   = 0
+            INBT   = 0
             DO JW = 1 , INBWAG
               IADW = IADO + ICMHLN + (JW-1)*ICMBLN
               IVNM = INTREA(ROBSAR(IADW+NCMVNM))
@@ -145,6 +153,10 @@
                 INBQ        = INBQ + 1
                 IADWQ(INBQ) = JW
                 ZPPPQ(INBQ) = ROBSAR(IADW+NCMPPP)
+              ELSE IF ( IVNM.EQ.NVNUMB(8) .OR. IVNM.EQ.NVNUMB(10) ) THEN
+                INBT        = INBT + 1
+                IADWT(INBT) = JW
+                ZPPPT(INBT) = ROBSAR(IADW+NCMPPP)
               ELSE
                 CYCLE
               ENDIF
@@ -224,30 +236,55 @@
 !  saisie des codes qualite pour les humidites specifiques
 !  -------------------------------------------------------
 
+!   si NCQFCO vaut 1 pour T et Hu, NCQFCO est mis a 1 pour q
+!   sinon NCQFPI vaut 1 pour q
+
           IF ( LLH2Q ) THEN
-            DO JW=1,INBQ
-              IADW   = IADO + ICMHLN + (IADWQ(JW)-1)*ICMBLN
-              IADWHQ = 0
+            DO JW = 1 , INBQ
+              IADQ   = IADO + ICMHLN + (IADWQ(JW)-1)*ICMBLN
+              IWH    = 0
+              IWT    = 0
+              ILEBON = 0
               IF ( JW.LE.INBH .AND. 
      &             NINT(ZPPPQ(JW)*0.1).EQ.NINT(ZPPPH(JW)*0.1) ) THEN
-                IADWHQ = JW
+                IWH = JW
               ELSE
-                DO JWH=1,INBH
+                DO JWH = 1 , INBH
                   IF ( NINT(ZPPPQ(JW)*0.1).EQ.NINT(ZPPPH(JWH)*0.1) )
-     &            IADWHQ = JWH
+     &               IWH = JWH
                 ENDDO
               ENDIF
-              IF ( IADWHQ.NE.0 ) THEN
-                IADWB = IADO + ICMHLN + (IADWH(IADWHQ)-1)*ICMBLN              
-                ROBSAR(IADW+NCMFLG)  = ROBSAR(IADWB+NCMFLG)
-                ROBSAR(IADW+NCMRDFL) = ROBSAR(IADWB+NCMRDFL)
+              IF ( JW.LE.INBT .AND. 
+     &             NINT(ZPPPQ(JW)*0.1).EQ.NINT(ZPPPT(JW)*0.1) ) THEN
+                IWT = JW
               ELSE
-                IFLG  = 0
-                IFLAG = 1
-                IBPF  = NCQFPI
-                IFLG  = KBIT1OU0(IFLG,IFLAG,IBPF)
-                ROBSAR(IADW+NCMFLG) = REAINT(IFLG)
+                DO JWT = 1 , INBT
+                  IF ( NINT(ZPPPQ(JW)*0.1).EQ.NINT(ZPPPT(JWT)*0.1) )
+     &               IWT = JWT
+                ENDDO
               ENDIF
+              IF ( IWH.NE.0 .AND. IWT.NE.0 ) THEN
+                IADH  = IADO + ICMHLN + (IADWH(IWH)-1)*ICMBLN
+                IHFLG = INTREA(ROBSAR(IADH+NCMFLG))
+                IHQF  = KBITLU(IHFLG,NCQFCO,1)
+                IADT  = IADO + ICMHLN + (IADWT(IWT)-1)*ICMBLN
+                ITFLG = INTREA(ROBSAR(IADT+NCMFLG))
+                ITQF  = KBITLU(ITFLG,NCQFCO,1)
+                IF ( IHQF+ITQF.EQ.2 ) ILEBON = 1
+              ENDIF
+              IQFLG = INTREA( ROBSAR(IADQ+NCMFLG) ) 
+              IF ( ILEBON.EQ.1 ) THEN
+                IQFLG = KBIT1OU0(IQFLG,IUN  ,NCQFCO)
+                IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFPC)
+                IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFPI)
+                IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFIN)
+              ELSE
+                IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFCO)
+                IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFPC)
+                IQFLG = KBIT1OU0(IQFLG,IUN  ,NCQFPI)
+                IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFIN)
+              ENDIF
+              ROBSAR(IADQ+NCMFLG) = REAINT(IQFLG)
             ENDDO
           ENDIF
 
@@ -296,7 +333,7 @@
               IF ( ICCFCO.EQ.1 ) THEN
                 IWCORL(JT,IPAR) = IWCORL(JT,IPAR) + 1
                 IF ( ICREPI.EQ.1 )
-     &           IWCQ3L(JT,IPAR) = IWCQ3L(JT,IPAR) + 1
+     &             IWCQ3L(JT,IPAR) = IWCQ3L(JT,IPAR) + 1
               ELSE
                 IF ( ICREIN.EQ.1 ) THEN
                   IWCQ1L(JT,IPAR) =  IWCQ1L(JT,IPAR) + 1
@@ -389,15 +426,17 @@
           ZINCW5(J1) = 100.0 * REAL(IINCW5(J1)) / REAL(ITOTW(J1))
         ENDIF
       ENDDO
-      DO J1=1,JPNOTP
+      DO J1 = 1 , JPNOTP
         DO J2 = 1 , 7
           IF (IOLINOG(J1,J2).NE.0)
-     &      WRITE (CLLINO(J1,J2),'(I9)') IOLINOG(J1,J2)
+     &       WRITE (CLLINO(J1,J2),'(I9)') IOLINOG(J1,J2)
         ENDDO
       ENDDO
+
 !-----------------------------------------------------------------------
 !  - 2 -  Impressions
 !         -----------
+
         WRITE (NULOUT,301)
         DO J1 = 0 , JPNVX
           WRITE (NULOUT,302) CLONE(J1),
@@ -422,9 +461,11 @@
         WRITE (NULOUT,308) (IOBSLNG(JT),JT = 1,7)
 
       ENDIF
+
 !--------------------------------------------------------------------
 !  - 3 -  Formats
 !         -------
+
  301  FORMAT(/,'  **********************************************',
      &       '******************',/,'  *  Statistiques sur les ob',
      &       'servations rejetees  ( s/p CANTIK )  *',/,'  ******',
@@ -447,6 +488,7 @@
      &       ' humidite     ',7(A9,4X),/,' epaisseur    ',7(A9,4X),/,
      &       ' SST          ',7(A9,4X),/,' autres       ',7(A9,4X))
  308  FORMAT(/,' stations     ',7(I9,4X),//)
+
 !--------------------------------------------------------------------
       RETURN
       END SUBROUTINE CANTIK

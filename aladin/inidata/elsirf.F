@@ -1,0 +1,140 @@
+      SUBROUTINE ELSIRF(KFIC,LDFIRST)
+
+!**** *ELSIRF* - Read data.
+!     Purpose : Read initial and lateral boundary data from compacted files.
+!     -------
+
+!** Interface :
+!   ----------
+!              *CALL* *ELSIRF(KFIC,LDFIRST)*
+!   Explicit arguments :
+!   -------------------
+!              KFIC    : the number of file for lateral boundary data
+!              LDFIRST : logical equal to .TRUE. if initial data must be read.
+
+!   Implicit arguments :
+!   -------------------
+!             none
+!   Method.
+!   ------
+
+!   Externals.
+!   ---------
+!              SUSPEC - for initialize the spectral fields
+
+!   Reference.
+!   ---------
+!     Documentation of ARPEGE/ALADIN
+
+!   Author.
+!   ------
+!        V. Ivanovici
+
+!   Modifications.
+!   -------------
+!        Original : 92-06-30
+!        Modified : V. Ducrocq 92-07-16 (some little bugs)
+!        Modified : R. Bubnova 95-02-14 (if LBC, do not read surface
+!                                       variables: they are not coupled)
+!        Checked  : 95-06-04  F90-LD
+!        Modified : R. ElKhatib 95-09-12 (read fluxes if needed)
+!        Modified : R. ElKhatib 96-01-08 (dirty tempo trick LFPART2)
+!ms      Modified : M. Siroka 97-05-?? (incremental DFI => special LBC)
+!        Modified : P. LeMoigne 98-04-16 (call to sugridf with KFIC)
+!        Modified : P. Neytchev 98-06-26 (add Ozone in call to SUSPEC)
+!        Modified : R. ElKhatib 98-04-01 (Remove unuseful communications)
+!-----------------------------------------------------------------------
+
+      USE YEMOP    , ONLY : CEFNLSH
+      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
+     &            SPO3     ,
+     &            SPW      ,SPS      ,SPSPD    ,SPSVD    ,SPSV     ,
+     &            SPSP     ,SPOR
+      USE YEMSP    , ONLY : SPUB     ,SPVB
+      USE YOMPHY   , ONLY : LREASUR
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMCT0   , ONLY : LFPART2  ,LSPRT    ,LFBDAP   ,LMESSP
+      USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
+      USE YOMXFU   , ONLY : LXFU     ,LREAXFU
+
+      IMPLICIT LOGICAL(L)
+
+
+
+!     PROVISIONAL SPECTRAL STATE VARIABLE
+      CHARACTER*3 CLE
+
+      INTERFACE
+#include "suspec.h"
+#include "sugridf.h"
+      END INTERFACE
+
+!----------------------------------------------------------------------
+
+!*    1. Read the spectral fields :
+!        ------------------------
+
+      IF (.NOT.(LDFIRST)) THEN
+        IEFLS=KFIC-1
+!ms
+!ms  special LBC file for incremental DFI (-6h)
+!ms
+        IF ( IEFLS.EQ.-1 ) IEFLS=999
+!ms
+        WRITE(CLE,'(I3.3)') IEFLS
+        CEFNLSH=CEFNLSH(1:13)//CLE
+      ENDIF
+
+      IF (KFIC.NE.8) THEN
+        IF (LFPART2) THEN
+          IF (LMESSP) THEN
+            CALL SPECFITADM
+          ELSE
+            CALL SPECFITASM
+          ENDIF
+        ENDIF
+        LLINOR=.TRUE.
+        CALL SUSPEC(LDFIRST,0,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,
+     &              SPSPD,SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,
+     &              LLINOR,LLSPOR)
+      ENDIF
+
+!*    2. Read gridpoint fields :
+!        ---------------------
+
+      IF (LREASUR.AND.LDFIRST) THEN
+        CALL SUGRIDF(LDFIRST,KFIC,SPOR,LDINOR,LDSPOR)
+      ENDIF
+      IF (LREACFU.AND.LCUMFU.AND.LDFIRST) THEN
+        IF (LFPART2) THEN
+          CALL SUGRCFU(5)
+        ELSE
+          IF(LFBDAP) THEN
+            CALL SUGRCFU(0)
+          ELSE
+            CALL SUGRCFU(6)
+          ENDIF
+        ENDIF
+      ENDIF
+      IF (LREAXFU.AND.LXFU.AND.LDFIRST) THEN
+        IF (LFPART2) THEN
+          CALL SUGRXFU(5)
+        ELSE
+          IF (LFBDAP) THEN
+            CALL SUGRXFU(0)
+          ELSE
+            CALL SUGRXFU(7)
+          ENDIF
+        ENDIF
+      ENDIF
+
+!*    3. Compute spectral coefficients of 'TV'
+!        -------------------------------------
+
+      IF (LSPRT) THEN
+        call abor1('ELSIRF: LSPRT not yet implemented')
+        CALL ESPECRT
+      ENDIF
+
+      RETURN
+      END SUBROUTINE ELSIRF

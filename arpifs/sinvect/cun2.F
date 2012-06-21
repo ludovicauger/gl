@@ -3,9 +3,9 @@
 
       USE YOMDIM   , ONLY : NFGPUA   ,LGPL     ,LGPI     ,LGPA
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : LTRAJ
+      USE YOMCT0   , ONLY : LTRAJ    ,LELAM
       USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,N1SDI
-      USE YOMCVA   , ONLY : NVADIM
+      USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG
       USE YOMVAR   , ONLY : NSIM4D   ,NSIM4DL
       USE YOMLCZ   , ONLY : NITERL   ,NEIGEVO  ,XKAPA    ,LANCZOS  ,
      &            LEVOLC
@@ -48,6 +48,15 @@
 !                  CNT3AD - controls adjoint integration
 !                  SULCZ  - Set up the Lanczos variables
 !                  NALAN1 - Connection to Lanczos algorithm
+!                  SUELLT - Allocate mean wind (Ald)
+!                  ECAIN  - canonical injection (Ald)
+!                  ECAININ- inverse of canonical injection (Ald)
+!                  ESPNORMSM-spectral norm computation (shared memory, Ald)
+!                  RDTLLCZ- read perturbation in grib format
+!                  WRTLLCZ- write perturbation in grib format
+!                  ERDTLLCZ- read perturbation in grib format (Ald)
+!                  EWRTLLCZ- write perturbation in grib format (Ald)
+!
 !     Reference.
 !     ----------
 !        ECMWF research department documentation of the
@@ -65,15 +74,17 @@
 !                      R Buizza  94-11-02 To avoid memory overwrite
 !                      L Isaksen 96-02-20 Change VATRA to ZVATRA
 !                       Buizza   96-06-05 Output in GRIB format 
+!                      C Fischer 98-05-05 Add Aladin specific routines
 !     ------------------------------------------------------------------
 #endif
-      USE YOMCAIN , ONLY : CAIN, CAININ
+      USE YOMCAIN , ONLY : CAIN,  CAININ
+      USE YEMECAIN, ONLY : ECAIN, ECAININ
+      USE YOM_DISTRIBUTED_VECTORS
       USE SUB_SCAAS
       IMPLICIT LOGICAL(L)
 !     ------------------------------------------------------------------
       REAL ZVEIG(NVADIM)
       REAL,ALLOCATABLE :: ZVATRA(:)
-      REAL ZVAZX(NVADIM),ZVAZG(NVADIM)
 !     ------------------------------------------------------------------
 
 !*    1. Initializations.
@@ -86,15 +97,20 @@
 !     1.2  Allocate extra space for trajectory
 
       CALL SUALLT
+      IF (LELAM) CALL SUELLT
 
 !     1.3 Initialization of the perturbation
 
       ZVALU=.000001
-      CALL SUPERT(0,ZVAZX,ZVALU)
+      CALL SUPERT(0,VAZX,ZVALU)
 
 !     1.4 Trajectory computation
 
-      CALL SPNORM(0)
+      IF (LELAM) THEN
+        CALL ESPNORMSM(0)
+      ELSE
+        CALL SPNORM(0)
+      ENDIF
       N1HIS=1
 
 !     Trajectory computation
@@ -174,9 +190,7 @@
         IMTRA=IWRKDIM+2*NITERL+1
         WRITE(NULOUT,*) ' Work array size (ex-NMTRA) = ',IMTRA
         ALLOCATE(ZVATRA(IMTRA))
-        DO J=1,NVADIM
-          ZVATRA(J)=ZVAZX(J)
-        ENDDO
+        ZVATRA(1:NVADIM)=VAZX
 
         CALL NALAN1 (IDIM,IWRKDIM,IITER,IWEIG,ZKAPA,ZVATRA,IMTRA)
       ENDIF
@@ -220,7 +234,11 @@
 
 !     3.2 Read a perturbation
 
-            CALL RDTLLCZ(IINSV,ZVEIG)
+            IF (LELAM) THEN
+              CALL ERDTLLCZ(IINSV,ZVEIG)
+            ELSE
+              CALL RDTLLCZ(IINSV,ZVEIG)
+            ENDIF
 
 !     - control
 
@@ -244,7 +262,11 @@
 !     3.3 Linear model integration
 
             CALL SCAAS(NVADIM,ZVEIG,ZVEIG,ZPS01)
-            CALL CAIN (ZVEIG)
+            IF (LELAM) THEN
+              CALL ECAIN(ZVEIG)
+            ELSE
+              CALL CAIN(ZVEIG)
+            ENDIF
             NSIM4D=NSIM4DL
 
 !     3.3.1 TL integration
@@ -261,10 +283,18 @@
 
 !     3.3.3 Ouput the finale state in unit IEV98
 
-            CALL CAININ (ZVAZG)
-            CALL WRTLLCZ (IOUSV,ZVAZG)
+            IF (LELAM) THEN
+              CALL ECAININ(VAZG)
+            ELSE
+              CALL CAININ(VAZG)
+            ENDIF
+            IF (LELAM) THEN
+              CALL EWRTLLCZ(IOUSV,VAZG)
+            ELSE
+              CALL WRTLLCZ (IOUSV,VAZG)
+            ENDIF
 
-            CALL SCAAS(NVADIM,ZVAZG,ZVAZG,ZPS03)
+            CALL SCAAS(NVADIM,VAZG,VAZG,ZPS03)
             WRITE(NULOUT,'('' Growth rate test '')')
             WRITE(NULOUT,'('' <x;M*x>       = '',E26.19)') ZPS01
             WRITE(NULOUT,'('' <TL*x;M*TL*x> = '',E26.19)') ZPS03

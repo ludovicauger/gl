@@ -1,0 +1,22 @@
+      SUBROUTINE UNPKMSG(CNOMA,KNOMA,KVALCO,KLONGD,MESS,MSGMAX)
+
+      IMPLICIT LOGICAL (L)
+
+      INTEGER KNOMA,KLONGD
+      INTEGER KVALCO(2*KLONGD)
+      INTEGER MESS(MSGMAX)     
+      CHARACTER*(16) CNOMA
+
+      KNOMA = MESS(1)
+      KLONGD = MESS(2)
+
+      DO J=1,KNOMA
+        CNOMA(J:J)=CHAR(MESS(J+3))
+      ENDDO                               
+      ISHFT=KNOMA+3
+      DO J=1,2*KLONGD
+         KVALCO(J) =  MESS(J+ISHFT)
+      ENDDO
+      
+      RETURN
+      END

@@ -79,8 +79,9 @@
 
 !*       3.    INITIALZE MULTI TASKING TRACE HISTORY.
 !              ------------------------
-
+#ifndef SX4
       CALL BUFTUNE('DN'L,'dumpfl'L)
+#endif
       CALL BUFTUNE('FLUSH',IFLUSHI)
       CALL BUFTUNE('INFO',64,'ltinv  starts')
       CALL BUFTUNE('INFO',65,'ltinv  ends  ')

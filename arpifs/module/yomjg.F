@@ -119,6 +119,7 @@
 
 !     STPS(:,:,:),SDIV(:,:,:),SO3(:,:,:),BFACT1(:),BFACT2(:) : coefficients
 !        of the generalized statistical balance operator (J. Derber)
+!     SHUM(:,:,:),BFACT(:) - extension of new JB for ALADIN
 
 !     --------------- Jb internal variables ----------------------------
 
@@ -240,6 +241,8 @@
       REAL,ALLOCATABLE:: SO3(:,:,:) 
       REAL,ALLOCATABLE:: BFACT1(:) 
       REAL,ALLOCATABLE:: BFACT2(:) 
+      REAL,ALLOCATABLE:: SHUM(:,:,:)
+      REAL,ALLOCATABLE:: BFACT(:)
       REAL,ALLOCATABLE:: FMOCVV(:,:,:,:) 
       REAL,ALLOCATABLE:: FMOCVD(:,:,:,:) 
       REAL,ALLOCATABLE:: FMOCVP(:,:,:,:) 

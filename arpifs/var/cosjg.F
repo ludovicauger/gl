@@ -53,6 +53,7 @@
       USE YOMVAR   , ONLY : LJC
       USE YOMVRTL  , ONLY : L131TL
       USE YOMCAIN  , ONLY : CAIN     ,CAININ
+      USE YEMECAIN , ONLY : ECAIN    ,ECAININ
 
       IMPLICIT LOGICAL (L)
       REAL ZRVOR(NFLEVL,NSPEC2),ZRDIV(NFLEVL,NSPEC2)
@@ -87,7 +88,7 @@
 
 !     save gradient of Jo locally.
         IF (LELAM) THEN
-          CALL ECAININ(NVADIM,ZVAZX)
+          CALL ECAININ(ZVAZX)
         ELSE 
           CALL CAININ(ZVAZX)
         ENDIF
@@ -97,7 +98,7 @@
         CALL ADD3TO5         
 !     restore grad Jo in SP3
         IF (LELAM) THEN
-          CALL ECAIN(NVADIM,ZVAZX)
+          CALL ECAIN(ZVAZX)
         ELSE 
           CALL CAIN(ZVAZX)
         ENDIF

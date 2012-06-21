@@ -26,11 +26,14 @@
 !        F. Bouttier   96-07-17   Clean comments
 !        F. Bouttier   96-12-13   Implement LSTABAL option
 !        Mike Fisher   97-02-21   Simplified Kalman Filter
+!        M. Siroka     98-05-13   LELAM for LSTABAL option
 !     ------------------------------------------------------------------
 
       USE YOMJG    , ONLY : LSUBFG   ,LMVCHV   ,LSTABAL  ,LJBENER  ,
-     &            RAMENER  ,BFACT1   ,BFACT2
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV
+     &                      RAMENER  ,BFACT1   ,BFACT2   ,BFACT
+      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPQ
+      USE YOMCT0   , ONLY : LELAM
+      USE YEMLAP   , ONLY : NESM0
       USE YOMLAP   , ONLY : NASM0
       USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NSPEC2
       USE YOMCVA   , ONLY : NVADIM
@@ -64,9 +67,15 @@
 
 !         Integrated inverse statistical balance option :
 !         Infer unbalanced part of (T,ps) and divergence from vorticity
-          CALL BALSTAT(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,
-     &               BFACT1,BFACT2)
-          CALL BALVERTI(ZZP)
+          IF (LELAM) THEN
+            CALL EBALSTAT(NFLEVL,NSMAX,NESM0,NSPEC2,SPVOR,SPDIV,SPQ,
+     &                    ZZP,BFACT)
+            CALL EBALVERTI(ZZP)
+          ELSE
+            CALL BALSTAT(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,
+     &                 BFACT1,BFACT2)
+            CALL BALVERTI(ZZP)
+          ENDIF
         ENDIF
       ENDIF
 

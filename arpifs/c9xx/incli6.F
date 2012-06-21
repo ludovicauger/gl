@@ -63,6 +63,7 @@
 !                             no more interpolation of land-sea mask (for SST)
 !      D. Giard  21/11/1997 : relaxation fields equal to deep ones
 !      E. Bazile 98-03-03 : Use the final land sea mask in INTER10
+!      P. Le Moigne 98-06-09 : optimization under LIEEE switch
 
 #endif
  
@@ -75,6 +76,7 @@
  
 !  Initial and interpolated datasets
       REAL,ALLOCATABLE :: ZITM(:,:),ZREL(:,:),ZMSK(:,:),ZFLD(:,:)
+      REAL,ALLOCATABLE :: ZAUX1(:),ZAUX2(:)
 !  Interpolated data
       REAL ZCMP((NDGL+2)*NDLON,6),ZXMP(NDGL*NDLON),ZCMS(NDGL*NDLON)
 !  Work array
@@ -303,15 +305,24 @@
  
       ALLOCATE ( ZITM(IDATX,IDATY) )
       ALLOCATE ( ZFLD(IDATX,IDATY) )
+      IF (LIEEE) THEN
+        ALLOCATE(ZAUX1(NDATX*NDATY))
+        ALLOCATE(ZAUX2(NDATX*NDATY))
+      ENDIF
  
 !  Read
  
       OPEN(UNIT=11,FILE='itm_GL',FORM=CLFORM)
       OPEN(UNIT=13,FILE='sst_GL',FORM=CLFORM)
       IF (LIEEE) THEN
+        READ(11)ZAUX1
+        READ(13)ZAUX2
         DO JJ=1+JPBY,NDATY+JPBY
-          READ(11) (ZITM(J,JJ),J=1+JPBX,NDATX+JPBX)
-          READ(13) (ZFLD(J,JJ),J=1+JPBX,NDATX+JPBX)
+          DO J=1+JPBX,NDATX+JPBX
+            IZ=J-JPBX+(JJ-1-JPBY)*NDATX
+            ZITM(J,JJ)=ZAUX1(IZ)
+            ZFLD(J,JJ)=ZAUX2(IZ)
+          ENDDO
         ENDDO
       ELSE
         READ(11,*)
@@ -330,6 +341,10 @@
  
       DEALLOCATE ( ZFLD )
       DEALLOCATE ( ZITM )
+      IF (LIEEE) THEN
+        DEALLOCATE (ZAUX1)
+        DEALLOCATE (ZAUX2)
+      ENDIF
  
 !  Add pole points
  
@@ -347,13 +362,20 @@
  320  IF (.NOT.LLRE) GO TO 330
  
       ALLOCATE ( ZREL(IDATX,IDATY) )
+      IF (LIEEE) THEN
+        ALLOCATE(ZAUX1(NDATX*NDATY))
+      ENDIF
  
 !  Read
  
       OPEN(UNIT=12,FILE='rel_GL',FORM=CLFORM)
       IF (LIEEE) THEN
+        READ(12)ZAUX1
         DO JJ=1+JPBY,NDATY+JPBY
-          READ(12) (ZREL(J,JJ),J=1+JPBX,NDATX+JPBX)
+          DO J=1+JPBX,NDATX+JPBX
+            IZ=J-JPBX+(JJ-1-JPBY)*NDATX
+            ZREL(J,JJ)=ZAUX1(IZ)
+          ENDDO
         ENDDO
       ELSE
         READ(12,*)
@@ -361,19 +383,30 @@
       ENDIF
       CLOSE(12)
  
+      IF (LIEEE) THEN
+        DEALLOCATE (ZAUX1)
+      ENDIF
+
 !     3.3 Land Surface Temperature
  
  330  IF (.NOT.LLTS) GO TO 340
  
       ALLOCATE ( ZFLD(IDATX,IDATY) )
       ALLOCATE ( ZMSK(IDATX,IDATY) )
+      IF (LIEEE) THEN
+        ALLOCATE(ZAUX1(NDATX*NDATY))
+      ENDIF
  
 !  Read
  
       OPEN(UNIT=14,FILE='tsl_GL',FORM=CLFORM)
       IF (LIEEE) THEN
+        READ(14)ZAUX1
         DO JJ=1+JPBY,NDATY+JPBY
-          READ(14) (ZFLD(J,JJ),J=1+JPBX,NDATX+JPBX)
+          DO J=1+JPBX,NDATX+JPBX
+            IZ=J-JPBX+(JJ-1-JPBY)*NDATX
+            ZFLD(J,JJ)=ZAUX1(IZ)
+          ENDDO
         ENDDO
       ELSE
         READ(14,*)
@@ -415,6 +448,9 @@
  
       DEALLOCATE ( ZFLD )
       DEALLOCATE ( ZMSK )
+      IF (LIEEE) THEN
+        DEALLOCATE (ZAUX1)
+      ENDIF
  
 !  Add pole points
  
@@ -433,13 +469,20 @@
  
       ALLOCATE ( ZFLD(IDATX,IDATY) )
       ALLOCATE ( ZMSK(IDATX,IDATY) )
+      IF (LIEEE) THEN
+        ALLOCATE (ZAUX1(NDATX*NDATY))
+      ENDIF
  
 !  Read
  
       OPEN(UNIT=15,FILE='tpl_GL',FORM=CLFORM)
       IF (LIEEE) THEN
+        READ(15)ZAUX1
         DO JJ=1+JPBY,NDATY+JPBY
-          READ(15) (ZFLD(J,JJ),J=1+JPBX,NDATX+JPBX)
+          DO J=1+JPBX,NDATX+JPBX
+            IZ=J-JPBX+(JJ-1-JPBY)*NDATX
+            ZFLD(J,JJ)=ZAUX1(IZ)
+          ENDDO
         ENDDO
       ELSE
         READ(15,*)
@@ -481,6 +524,9 @@
  
       DEALLOCATE ( ZFLD )
       DEALLOCATE ( ZMSK )
+      IF (LIEEE) THEN
+        DEALLOCATE (ZAUX1)
+      ENDIF
  
 !  Add pole points
  
@@ -500,13 +546,20 @@
  
       ALLOCATE ( ZFLD(IDATX,IDATY) )
       ALLOCATE ( ZMSK(IDATX,IDATY) )
+      IF (LIEEE) THEN
+        ALLOCATE (ZAUX1(NDATX*NDATY))
+      ENDIF
  
 !  Read
  
       OPEN(UNIT=16,FILE='wsl_GL',FORM=CLFORM)
       IF (LIEEE) THEN
+        READ(16)ZAUX1
         DO JJ=1+JPBY,NDATY+JPBY
-          READ(16) (ZFLD(J,JJ),J=1+JPBX,NDATX+JPBX)
+          DO J=1+JPBX,NDATX+JPBX
+            IZ=J-JPBX+(JJ-1-JPBY)*NDATX
+            ZFLD(J,JJ)=ZAUX1(IZ)
+          ENDDO
         ENDDO
       ELSE
         READ(16,*)
@@ -547,6 +600,9 @@
  
       DEALLOCATE ( ZFLD )
       DEALLOCATE ( ZMSK )
+      IF (LIEEE) THEN
+        DEALLOCATE (ZAUX1)
+      ENDIF
  
 !  Add pole points
  
@@ -559,13 +615,20 @@
  
       ALLOCATE ( ZFLD(IDATX,IDATY) )
       ALLOCATE ( ZMSK(IDATX,IDATY) )
+      IF (LIEEE) THEN
+        ALLOCATE (ZAUX1(NDATX*NDATY))
+      ENDIF
  
 !  Read
  
       OPEN(UNIT=17,FILE='wpl_GL',FORM=CLFORM)
       IF (LIEEE) THEN
+        READ(17)ZAUX1
         DO JJ=1+JPBY,NDATY+JPBY
-          READ(17) (ZFLD(J,JJ),J=1+JPBX,NDATX+JPBX)
+          DO J=1+JPBX,NDATX+JPBX
+            IZ=J-JPBX+(JJ-1-JPBY)*NDATX
+            ZFLD(J,JJ)=ZAUX1(IZ)
+          ENDDO
         ENDDO
       ELSE
         READ(17,*)
@@ -606,6 +669,9 @@
  
       DEALLOCATE ( ZFLD )
       DEALLOCATE ( ZMSK )
+      IF (LIEEE) THEN
+        DEALLOCATE (ZAUX1)
+      ENDIF
  
 !  Add pole points
  
@@ -618,13 +684,20 @@
  
       ALLOCATE ( ZFLD(IDATX,IDATY) )
       ALLOCATE ( ZMSK(IDATX,IDATY) )
+      IF (LIEEE) THEN
+        ALLOCATE (ZAUX1(NDATX*NDATY))
+      ENDIF
  
 !  Read
  
       OPEN(UNIT=18,FILE='snl_GL',FORM=CLFORM)
       IF (LIEEE) THEN
+        READ(18)ZAUX1
         DO JJ=1+JPBY,NDATY+JPBY
-          READ(18) (ZFLD(J,JJ),J=1+JPBX,NDATX+JPBX)
+          DO J=1+JPBX,NDATX+JPBX
+            IZ=J-JPBX+(JJ-1-JPBY)*NDATX
+            ZFLD(J,JJ)=ZAUX1(IZ)
+          ENDDO
         ENDDO
       ELSE
         READ(18,*)
@@ -665,6 +738,9 @@
  
       DEALLOCATE ( ZFLD )
       DEALLOCATE ( ZMSK )
+      IF (LIEEE) THEN
+        DEALLOCATE (ZAUX1)
+      ENDIF
  
 !  Add pole points
  

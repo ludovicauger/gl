@@ -1,0 +1,110 @@
+      SUBROUTINE SUECT0(KULOUT)
+
+!**** *SUECT0*   - Routine to initialize level 0 control common
+!                  for ALADIN, called after SUCT0
+!     Purpose.
+!     --------
+!           Initialize level 0 control commons
+!**   Interface.
+!     ----------
+!        *CALL* *SUECT0(KULOUT)
+
+!        Explicit arguments :
+!        --------------------
+!        KULOUT : Logical unit for the output
+
+!        Implicit arguments :
+!        --------------------
+!        COMMON YEMCT0
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ARPEGE/ALADIN  documentation
+
+!     Author.
+!     -------
+!        V. Ducrocq  *CNRM/GMAP* METEO-FRANCE
+
+!     Modifications.
+!     --------------
+!        Original : 92-07-03
+!        G. Radnoti 94-02-09 new coupling option
+!        Modified : 95-05-30  F90
+!        Modified : 97-01-02 by P. Le Moigne: setup of NGRSP (level of
+!                   packing for history files)
+!        Modified : 97-05-09 D. Dvorak: quadratic interpolation of LBC
+!     ------------------------------------------------------------------
+
+      USE YOMLUN   , ONLY : NULNAM
+      USE YOMCT0   , ONLY : NCONF    ,LNHDYN
+      USE YEMCT0   , ONLY : NLAM     ,NBICOU   ,NBICOT   ,NBICOQ   ,
+     &            NBICOP   ,NBICPD   ,NBICVD   ,NECRIPL  ,NGRSP    ,
+     &            LEIOLS   ,LQCPL
+
+      IMPLICIT LOGICAL(L)
+#include "nemct0.h"
+!      ----------------------------------------------------------------
+
+!*       2.    SET DEFAULT VALUES.
+!              -------------------
+
+
+      LEIOLS=.FALSE.
+      NLAM=1
+      NBICOU = 1
+      NBICOT = 1
+      NBICOQ = 1
+      NBICOP = 1
+      NBICPD = 0
+      NBICVD = 0
+      NECRIPL= 1
+      NGRSP  = 0
+      LQCPL  = .FALSE.
+
+      IF (LNHDYN) THEN
+        NBICPD = 1
+        NBICVD = 1
+      ENDIF
+!      ----------------------------------------------------------------
+
+!*       3.    Modifies default values.
+!              ------------------------
+
+
+      CALL POSNAM(NULNAM,'NEMCT0') 
+      READ(NULNAM,NEMCT0)
+!      -----------------------------------------------------------
+
+!*       4.    Print final values.
+!              -------------------
+
+
+      WRITE(UNIT=KULOUT,FMT='('' COMMON YEMCT0 '')')
+      WRITE(UNIT=KULOUT,FMT='('' LEIOLS = '',L2)') LEIOLS
+      WRITE(UNIT=KULOUT,FMT='('' NLAM   = '',I6)') NLAM
+      WRITE(KULOUT,*) ' == COUPLING SWITCHES == '
+      WRITE(KULOUT,*) ' NBICOU = ',NBICOU,' NBICOT = ',NBICOT,
+     & ' NBICOQ = ',NBICOQ,' NBICOP = ',NBICOP
+      WRITE(KULOUT,*) ' NBICPD = ',NBICPD,' NBICVD = ',NBICVD,
+     & ' LQCPL = ',LQCPL
+      IF (NECRIPL.NE.0.AND.NECRIPL.NE.1.AND.NECRIPL.NE.2) THEN
+        WRITE(KULOUT,*) ' WRONG COUPLING OPTION ***NECRIPL***'
+        CALL ABOR1 ('SUECT0: ABOR1 CALLED')
+      ENDIF
+      IF ((LQCPL).AND.NCONF.EQ.701) THEN
+        WRITE(KULOUT,*) 'LQCPL=.T. NOT PREPARED FOR NCONF=701'
+        CALL ABOR1
+      ENDIF
+      WRITE(UNIT=KULOUT,FMT='('' NECRIPL = '',I2)') NECRIPL
+      WRITE(UNIT=KULOUT,FMT='('' NGRSP   = '',I2)') NGRSP
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE SUECT0

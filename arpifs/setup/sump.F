@@ -38,6 +38,7 @@
 !        L. Isaksen : 96-02-20  NSPEC2MX added
 !        K. YESSAD (APRIL 1997): add NPROCGP.
 !        Modified : ??-??-?? J.Latour ?? tidied up by M.Hamrud
+!        Modified : ??-??-?? J.Latour optimised computation of NPROCGP
 !     ------------------------------------------------------------------
 
       USE YOMMP    , ONLY : LSPLIT   ,MYPROC   ,MYSETA   ,MYSETB   ,
@@ -89,6 +90,7 @@
       INTEGER IDUM2(0:NCMAX), IDUM3(NPROCA+1), IDUM4(NCMAX+1)
       INTEGER, ALLOCATABLE :: INVMODIST(:,:)
       INTEGER INUMSVF(NPRTRV+1)
+      INTEGER IGPTOTL(NPROCA,NPROCB)
       LOGICAL,POINTER :: LLSPLITLAT(:)
 
 !      -----------------------------------------------------------------
@@ -512,16 +514,18 @@
         NBDYSZG=NGPTOTG
       ENDIF
 
-      NGPTOTMX=0
+!  IGPTOTL is the number of grid points in each individual processor
+
       DO JA=1,NPROCA
         DO JB=1,NPROCB
           IGPTOT=0
           DO JGL=NPTRFRSTLAT(JA),NPTRLSTLAT(JA)
             IGPTOT=IGPTOT+NONL(JGL,JB)
           ENDDO
-          NGPTOTMX=MAX(NGPTOTMX,IGPTOT)
+          IGPTOTL(JA,JB)=IGPTOT
         ENDDO
       ENDDO
+      NGPTOTMX=MAXVAL(IGPTOTL)
 
 !  Calculate number of NPROMA-blocks of grid point data
 
@@ -554,11 +558,36 @@
 !       processor which treats this point.
 
       IF (LMESSP.AND.LFPOS) THEN
-
-!     Initialize array NUMPROCGP :
-
-        CALL SUPROCGP
-
+        IF (NPROCB.EQ.1) THEN
+!         check that sum(IGPTOTL) = NGPTOTG
+          IGPTOTT = 0
+          DO JA=1,NPROCA
+            DO JB=1,NPROCB
+              IGPTOTT=IGPTOTT + IGPTOTL(JA,JB)
+            ENDDO
+          ENDDO
+          WRITE(NULOUT,*)'SUMP : IGPTOTL = ',IGPTOTL
+          IF (IGPTOTT .NE. NGPTOTG) THEN
+            WRITE(NULOUT,*)'SUMP : NGPTOTG = ',NGPTOTG
+            WRITE(NULOUT,*)'SUMP : IGPTOTT = ',IGPTOTT
+            CALL ABOR1('SUMP : IGPTOTT .NE. NGPTOTG ! ')
+          ENDIF
+!         Optimised initialization of array NUMPROCGP :
+          IMIN=1
+          DO JA=1,NPROCA
+            DO JB=1,NPROCB
+              IPROC=(JB-1)*NPROCA + JA
+              IMAX=IMIN + IGPTOTL(JA,JB) - 1
+              DO KPROC=IMIN,IMAX
+                NUMPROCGP(KPROC)=IPROC
+              ENDDO
+              IMIN=IMAX+1
+            ENDDO
+          ENDDO
+        ELSE      ! NPROCB test
+!         General case when NPROCB > 1
+          CALL SUPROCGP
+        ENDIF
       ENDIF
 
 

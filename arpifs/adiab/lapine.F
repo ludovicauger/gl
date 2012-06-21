@@ -572,8 +572,8 @@
 !     Dirty specification of LCUTRA:
       LLCUTRA=.FALSE.
 
-      LL2TLFO=L2TLFF.AND.(LMPHYS.OR.LEPHYS).AND.(.NOT.LAGPHY)
-      LL2TLFA=.FALSE.
+      LL2TLFFO=L2TLFF.AND.(LMPHYS.OR.LEPHYS).AND.(.NOT.LAGPHY)
+      LL2TLFFA=.FALSE.
 
 !     ------------------------------------------------------------------
 
@@ -1158,7 +1158,16 @@
         ENDIF
 
       ENDIF
-
+!
+!     Deallocation
+!
+      IF(LNHDYN) THEN
+        IF (ALLOCATED (ZSVD0)) DEALLOCATE (ZSVD0)
+        IF (ALLOCATED (ZSPD0)) DEALLOCATE (ZSPD0)
+        IF (ALLOCATED (ZSVD9)) DEALLOCATE (ZSVD9)
+        IF (ALLOCATED (ZSPD9)) DEALLOCATE (ZSPD9)
+        IF (ALLOCATED (ZY9)) DEALLOCATE (ZY9)
+      ENDIF
 !     ------------------------------------------------------------------
 
 !*       9.    FINISH

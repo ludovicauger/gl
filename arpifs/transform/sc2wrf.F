@@ -104,6 +104,7 @@
             II=IR+1
 !DIR$     IVDEP
 !OCL NOVREC
+!CDIR VECTOR,NODEP
             DO JF=1,KFIELDS
               ZDFBUF(JM*ISTRIDE+2*JF-1) =PGA(IR,JF)
               ZDFBUF(JM*ISTRIDE+2*JF  ) =PGA(II,JF)
@@ -115,6 +116,7 @@
             II=IR+1
 !DIR$    IVDEP
 !OCL NOVREC
+!CDIR VECTOR,NODEP
             DO JF=1,KFIELDS
               PGPB(KSTAB(JGL)+JM*ISTRIDE+2*JF-1) =PGA(IR,JF)
               PGPB(KSTAB(JGL)+JM*ISTRIDE+2*JF  ) =PGA(II,JF)
@@ -128,6 +130,7 @@
 !DIR$    IVDEP
 !OCL NOVREC
             ISTA=(NSTAGT1B(MSTABF(IPROC))+NPNTGTB0(JM,JGL))*2*KFIELDS
+!CDIR VECTOR,NODEP
             DO JF=1,KFIELDS
               PGPB(ISTA+2*JF-1) =PGA(IR,JF)
               PGPB(ISTA+2*JF  ) =PGA(II,JF)

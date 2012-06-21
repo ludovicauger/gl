@@ -1,9 +1,10 @@
       SUBROUTINE CASTRO
 !--------------------------------------------------------------------
-!  DK CASTRO : Selection des observations utilisees dans CANARI
-!     ------
+!   CASTRO : Selection des observations utilisees dans CANARI
+!   ------
 !  auteur        : Ph. Caille  10/91
 !  modifications : Ph. Caille  03/96
+!                : R. AJJAJI   06/98 Canari/Aladin(LMESSP=.T.)
 !--------------------------------------------------------------------
 
 !  But : selection des obs. effectivement utilisees dans CANARI
@@ -20,10 +21,11 @@
 !--------------------------------------------------------------------
 
       USE YOMDIMO  , ONLY : NOBTOTG  ,NOBTOT
-      USE YOMCT0   , ONLY : LMESSP   ,NPROC
+      USE YOMCT0   , ONLY : LMESSP   ,LELAM    ,NPROC
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMOTP   ,NCMOCH   ,NCMLAT   ,
-     &            NCMLON   ,NCDTBP   ,NCDTOC   ,NCMSTD
+     &            NCMLON   ,NCMTLA   ,NCMTLO   ,NCDTBP   ,NCDTOC   ,
+     &            NCMSTD
       USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
      &            NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,
      &            NRARAD
@@ -33,6 +35,7 @@
      &            LADRA
       USE QAOBEX   , ONLY : MOXPNT   ,MNBOTL
       USE YOMMP    , ONLY : MYPROC
+      USE YOMANCS  , ONLY : RMDI
       USE YOMDIMHA , ONLY : NOBSTOTHA
       USE YOMGLOBS , ONLY : NSTAGLOBS
       USE YOMGLOBS2, ONLY : NSELOBS
@@ -53,7 +56,7 @@
 ! redimensionner MOBPNT pour prendre en compte les obs du halo
 ! qui ont ete ajoutees (NOBTOT a ete augmente).
 
-      IF (LMESSP.AND.(NPROC.GT.1)) THEN
+      IF (LMESSP.AND.NPROC.GT.1) THEN
         IF (ALLOCATED(MOBPNT)) DEALLOCATE(MOBPNT)
         ALLOCATE (MOBPNT(NOBTOT))
       ENDIF
@@ -87,18 +90,21 @@
 !  Selection du message
 !  --------------------
         ISELECT = 0
+        IF (ROBSAR(IADO+NCMTLA).NE.RMDI.AND.
+     &      ROBSAR(IADO+NCMTLO).NE.RMDI)  THEN
 
-        IF ((IOTP.EQ.NSYNOP.AND.LADSY).OR.(IOTP.EQ.NAIREP.AND.LADAI).OR.
+         IF((IOTP.EQ.NSYNOP.AND.LADSY).OR.(IOTP.EQ.NAIREP.AND.LADAI).OR.
      &      (IOTP.EQ.NSATOB.AND.LADSB).OR.(IOTP.EQ.NDRIBU.AND.LADDR).OR.
      &      (IOTP.EQ.NTEMP .AND.LADTP).OR.(IOTP.EQ.NPILOT.AND.LADPL).OR.
      &      (IOTP.EQ.NSATEM.AND.LADST).OR.(IOTP.EQ.NPAOB .AND.LADPB).OR.
      &      (IOTP.EQ.NSCATT.AND.LADSC).OR.(IOTP.EQ.NRARAD.AND.LADRA))
      &    CALL CAILLO(IOTP,ICDT,ZLAT,ZLON,ISELECT)
+        ENDIF
 
 !  Initialisation des pointeurs
 !  ----------------------------
-        MOXPNT(JO) = MOBPNT(JO)
         ILEPRI(JO) = ISELECT
+        MOXPNT(JO) = MOBPNT(JO)
 
       ENDDO
 

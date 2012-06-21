@@ -2,10 +2,12 @@
 
 
       USE YOMLUN   , ONLY : NULOUT   ,NULDILA  ,NULCONT
-      USE YOMDIM   , ONLY : NSMAX    ,NCMAX    ,NTMAX
+      USE YOMCT0   , ONLY : LMESSP
+      USE YOMDIM   , ONLY : NSMAX    ,NCMAX    ,NTMAX,   NUMP
       USE YOMFPC   , ONLY : NFPDOM
       USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPMAT
       USE YOMLFI   , ONLY : NIMES    ,NFACTD
+      USE YOMLAP   , ONLY : MYMS
 
 #ifdef DOC
 
@@ -103,7 +105,25 @@
 !*    1.3   Compute filtering matrixes for each zonal wavenumber
 
 
-      DO JM=0,NSMAX
+!     DO JM=0,NSMAX
+!
+! Distinguish : cases Serial or Distributed Memory
+!
+      IF (LMESSP) THEN
+        JMIN=1
+        JMAX=NUMP
+      ELSE
+        JMIN=0
+        JMAX=NSMAX
+      ENDIF
+
+      DO JMLOC=JMIN,JMAX
+
+        IF(LMESSP) THEN
+          JM=MYMS(JMLOC)
+        ELSE
+          JM=JMLOC
+        ENDIF
 
         ISRANGE=NSMAX+1-JM
         ITRANGE=NTMAX+1-JM

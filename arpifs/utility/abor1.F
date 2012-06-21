@@ -31,7 +31,12 @@
           CALL MPEI_ABORT('NO TEXT')
         ENDIF
       ENDIF
+#ifdef SX4
+      CALL MESPUT(CDTEXT,LEN(CDTEXT),1)
+      CALL EXIT
+#else
       CALL ABORT
+#endif
 
       RETURN
       END SUBROUTINE ABOR1

@@ -94,6 +94,15 @@
       CHARACTER*16 CLHER(NFTHER)
       REAL, ALLOCATABLE :: ZREALBUF(:,:)
       REAL, ALLOCATABLE :: ZREALG(:,:)
+      REAL, ALLOCATABLE :: ZVALCO(:,:)
+      INTEGER, ALLOCATABLE :: ILNOMA(:)
+      INTEGER, ALLOCATABLE :: ILONGD(:)
+      CHARACTER, ALLOCATABLE :: CLNOMA*(16)(:)
+      CHARACTER*(16) CLLNOM
+      CHARACTER*(16) CLLNOM1
+      CHARACTER CLLNOM2*(16)
+      CHARACTER CLLNOM3*(16)
+      REAL ZZVALCO(NDLON*(NDGLG+2)+2)
       REAL ZSPECBUF(NSPEC2)
       REAL ZSPECG(NSPEC2G,2+NFLEVG*(2+NFPASS+NFTHER))
       REAL ZGDSP(NBDYSZ),ZGDSP5(NBDYSZ)
@@ -109,17 +118,25 @@
 !              ------------
 
       IMAXFL=NGPP+NVSF+NVCLIP+NVCLIV+NVDIAG
+      IMAXFLSGP=IMAXFL+2+NFLEVG*(2+NFPASS+NFTHER)+3
       ALLOCATE (ZREALBUF(NGPTOT,IMAXFL))
       ALLOCATE (ZREALG(NDLON*(NDGLG+2),IMAXFL))
+      ALLOCATE (ZVALCO(NDLON*(NDGLG+2)+2,IMAXFLSGP))
+      ALLOCATE (ILNOMA(IMAXFLSGP))
+      ALLOCATE (ILONGD(IMAXFLSGP))
+      ALLOCATE (CLNOMA(IMAXFLSGP))
 
       IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM NSTEP=',NSTEP
 
-      CALL INIFAOUT(IINC,CDCONF)
-
       CALL SUARPIO(2)
+
+      CALL INIFAOUT(IINC,CDCONF)
 
       INUML=0
       INUMG=0
+      CLNOMA=""
+      ZVALCO=0.
+      JDIM=2+NDLON*(NDGLG+2)
 
 !     ------------------------------------------------------------
 !*       2.    SEND SPECTRAL DATA ON MODEL LEVELS.
@@ -443,22 +460,19 @@
           IEF=MIN(JCH*IFLDSCH,IFIELDST)
           INF=IEF-IBF+1
           ZREALBUF=0.
-
           
           IFIELM=0
           DO JF=IBF,IEF
+            II=0
             IFIELM=IFIELM+1
-            DO JSTGLO=1,NGPTOT,NPROMA
-              IST=1
-              IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-              CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &         GPPBUF,NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
-     &         IST,IEND,NPCKFGP,NEXPBGP,ZGP)
-              DO J=JSTGLO,JSTGLO+IEND-IST+1
-!JFE                                              IFLDPT(JF)
-!VJ                                               NFLDPTP(JF)
-                ZREALBUF(J,IFIELM)=ZGP(J-JSTGLO+1,NFLDPTP(JF))
+            DO IST=1,NGPTOT,IJUMP
+              IEND=MIN(IST+IJUMP-1,NGPTOT)
+              ISKIP=IEND-IST+1
+              DO J=IST,IEND
+                IINDEX=II*IJUMP+(NFLDPTP(JF)-1)*ISKIP+J-IST+1
+                ZREALBUF(J,IFIELM)=GPPBUF(IINDEX)
               ENDDO
+              II=II+NGP
             ENDDO
           ENDDO
 
@@ -790,8 +804,12 @@
             CALL FAGOTE(IREP,NTRJSH,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,
      &       IDMOPL)
           ENDIF
-          CALL FAIENC(IREP,NTRJSH,CLTYP(IFLD),ILEV(IFLD),CLPARA(IFLD)
-     &     ,ZDATA,.TRUE.)
+          CALL FACOND (IREP,NTRJSH,CLTYP(IFLD),ILEV(IFLD),CLPARA(IFLD),
+     &                 ZDATA,.TRUE.,CLNOMA(IFLD),ILNOMA(IFLD),
+     &                 ZVALCO(1,IFLD),ILONGD(IFLD))
+          IF (MYPROC.NE.1)
+     &    CALL DICOMOUT(CLNOMA(IFLD),ILNOMA(IFLD),ZVALCO(1,IFLD),
+     &               ILONGD(IFLD),JDIM,IFLD)
           IF (CLTYP(IFLD).EQ.'SPECSURF'.AND.
      &     CLPARA(IFLD).EQ.'GEOPOTENTIEL') THEN
             CALL FAGOTE(IREP,NTRJSH,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,
@@ -803,20 +821,56 @@
         ENDIF
       ENDDO
 
+      IF (MYPROC.EQ.1) THEN
+        DO IFL=1,NBSOUT
+          IF (NASPIO(1,IFL).NE.1)
+     &    CALL DICOMOUT(CLNOMA(IFL),ILNOMA(IFL),ZVALCO(1,IFL),
+     &                  ILONGD(IFL),JDIM,IFL)
+          CLLNOM=CLNOMA(IFL)
+          ZZVALCO=0.
+          ZZVALCO(1:ILONGD(IFL))=ZVALCO(1:ILONGD(IFL),IFL)
+          CALL FAISAN (IREP,NTRJSH,CLLNOM(1:ILNOMA(IFL)),
+     &                 ZZVALCO,ILONGD(IFL))
+cjfe &                 ZVALCO(1,IFL),ILONGD(IFL))
+        ENDDO
+      ENDIF
+
       DO IFLD=1,NBGOUT
         JFLD=NBSOUT+IFLD
         IF (NAGDIO(1,IFLD).EQ.MYPROC) THEN
 !  Recv grid point field and write it
           IOPROC=NAGDIO(1,JFLD-NBSOUT)
           CALL DIWRGRID(IOPROC,JFLD,1,IDIMG,ZREALG(1,IFLD),.FALSE.)
-          CALL FAIENC(IREP,NTRJSH,CLTYP(JFLD),1,CLPARA(JFLD)
-     &                ,ZREALG(1,IFLD),.FALSE.)
+          CALL FACOND (IREP,NTRJSH,CLTYP(JFLD),1,CLPARA(JFLD),
+     &                 ZREALG(1,IFLD),.FALSE.,CLNOMA(IFLD),ILNOMA(IFLD),
+     &                 ZVALCO(1,IFLD),ILONGD(IFLD))
+          IF (MYPROC.NE.1)
+     &    CALL DICOMOUT(CLNOMA(IFLD),ILNOMA(IFLD),ZVALCO(1,IFLD),
+     &           ILONGD(IFLD),JDIM,IFLD+3000)
           IF(LOUTPUT)
      &      WRITE(NULOUT,'(2X,A,A,I3.3,'' WRITTEN TO ARPEGE FILE '')')
      &      CLTYP(JFLD),CLPARA(JFLD),ILEV(JFLD)
         ENDIF
       ENDDO
 
+      IF (MYPROC.EQ.1) THEN
+        DO IFL=1,NBGOUT
+          IF (NAGDIO(1,IFL).NE.1)
+     &    CALL DICOMOUT(CLNOMA(IFL),ILNOMA(IFL),ZVALCO(1,IFL),
+     &                  ILONGD(IFL),JDIM,IFL+3000)
+          CLLNOM=CLNOMA(IFL)
+          ZZVALCO=0.
+          ZZVALCO(1:ILONGD(IFL))=ZVALCO(1:ILONGD(IFL),IFL)
+          CALL FAISAN (IREP,NTRJSH,CLLNOM(1:ILNOMA(IFL)),
+     &                 ZZVALCO,ILONGD(IFL))
+cjfe &                 ZVALCO(1,IFL),ILONGD(IFL))
+        ENDDO
+      ENDIF
+
+      DEALLOCATE (ZVALCO)
+      DEALLOCATE (ILNOMA)
+      DEALLOCATE (ILONGD)
+      DEALLOCATE (CLNOMA)
 !      -----------------------------------------------------------
 !*       5.    WRITE OUT UPPER AIR GRID POINT FIELDS.
 !              -------------------------------------
@@ -855,12 +909,16 @@
 !     ------------------------------------------------------------------
 !*       10.    CLOSE FILES
 !              ------------
-      IF (MYPROC.EQ.1) THEN      ! le processeur 1 ecrit CFNHWF
+      IF (MYPROC.LE.NSTROUT) THEN      ! le processeur 1 ecrit CFNHWF
 
-        IF (LRFILAF) THEN
+        IF (LRFILAF.AND.MYPROC.EQ.1) THEN
           CALL LFILAF(IREP,NTRJSH,.FALSE.)
         ENDIF
-        CALL FAIRME(IREP,NTRJSH,'UNKNOWN')
+        IF (MYPROC.EQ.1) THEN
+           CALL FAIRME(IREP,NTRJSH,'KEEP')
+        ELSE
+           CALL FAIRME(IREP,NTRJSH,'DELETE')
+        ENDIF
 
 !*      Fichier increment
  

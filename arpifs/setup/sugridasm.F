@@ -2,7 +2,7 @@
 
 
       USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NFGISH   ,
-     &            NPPPSH
+     &                      NPPPSH   ,NTIDE
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NFLEVG   ,NSMAX    ,NDLUX    ,NDGUX
       USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,
@@ -18,7 +18,8 @@
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
-      USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH
+      USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
+     &            CFANS
       USE YEMOP    , ONLY : CEFNLSH
       USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,
      &            CSNOWG   ,CRESVR   ,CWAVES   ,CEXTRP   ,CXTRP2   ,
@@ -114,6 +115,9 @@
         ELSEIF (KFILE.EQ.5) THEN
           IUNTIN = NPPPSH
           CLFNISH=CFNPL
+        ELSEIF (KFILE.EQ.8) THEN
+            IUNTIN=NTIDE
+            CLFNISH=CFANS
         ELSE
           WRITE(*,'('' SUGRIDF - INVALID ARGUMENT, KFILE='',I3)') KFILE
           CALL ABOR1('SUGRIDASM: ABOR1 CALLED')

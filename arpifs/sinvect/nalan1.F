@@ -7,9 +7,12 @@
       USE YOMGRB   , ONLY : NSEC1
       USE YOMMP    , ONLY : MYPROC
       USE YOMCAIN  , ONLY : CAIN     ,CAININ
+      USE YEMECAIN , ONLY : ECAIN    ,ECAININ
       USE YOM_LCZTOIFS
+      USE YEM_LCZTOALD
       USE SUB_SCAAS
       USE YOMCT0B  , ONLY : LECMWF
+      USE YOMCT0   , ONLY : LELAM
 
 #ifdef DOC
 
@@ -52,6 +55,7 @@
 !        L. Isaksen     : 96-02-20 PVATRA passed as argument
 !        R. Buizza      : 96-06-05 Output in GRIB format    
 !        T. Bergot      : 98-02    Output in FA format
+!        C. Fischer     : 98-05-13 Update for Aladin/LAM model
 !     -----------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -217,7 +221,7 @@
             IF(SCALPSQRT(JN).EQ.0) THEN
               Z=0.
             ELSE
-              Z=1./SCALPSQRT(JN)
+              Z= 1./SCALPSQRT(JN)
             ENDIF
             ZVEIG(JN)=ZVEIG(JN)*Z
           ENDDO
@@ -228,27 +232,43 @@
             DO JN=1,KDIM
               ZWRK(JN)=ZVEIG(JN)
             ENDDO
-            CALL CHNORMTL(ZWRK,ZVEIG)
+            IF (LELAM) THEN
+              CALL ECHNORMTL(ZWRK,ZVEIG)
+            ELSE
+              CALL CHNORMTL(ZWRK,ZVEIG)
+            ENDIF
           ENDIF
         ELSEIF(NLANTYPE.EQ.2.OR.NLANTYPE.EQ.3) THEN
 
 !     - coord transf from real to complex [ R(-1/2) ]
 
           ITYPE=1
-          CALL LCZTOIFS (ITYPE,ZVEIG,ZWRK)
+          IF (LELAM) THEN
+            CALL LCZTOALD (ITYPE,ZVEIG,ZWRK)
+          ELSE
+            CALL LCZTOIFS (ITYPE,ZVEIG,ZWRK)
+          ENDIF
 
 !     - coordinate transformation from the sub-space where the pdf is
 !       isotropic to model variables [ V ]
 
-          CALL CAIN (ZWRK)
+          IF (LELAM) THEN
+            CALL ECAIN (ZWRK)
+          ELSE
+            CALL CAIN (ZWRK)
+          ENDIF
           LLTOUCHQ=.FALSE.
           CALL CVARU3I(LLTOUCHQ)
 
 !     - from P to T,lnps variables
 
-          CALL CVARU2I
-
-          CALL CAININ (ZVEIG)
+          IF (LELAM) THEN
+            CALL ECVARU2I
+	    CALL ECAININ (ZVEIG)
+          ELSE
+            CALL CVARU2I
+	    CALL CAININ (ZVEIG)
+          ENDIF
 
 !     - renormalize vectors so that to have unitary energy norm
 
@@ -282,9 +302,17 @@
 !         format (from IFS format to mars or FA format)
 
         if (LECMWF) then
-          call WRTLLCZ (IINSV,ZVEIG)
+          if (LELAM) then
+            call EWRTLLCZ(IINSV,ZVEIG)
+          else
+            call WRTLLCZ (IINSV,ZVEIG)
+          endif
         else
-          call WRTSV(ZVEIG,KDIM,JEIG)
+          if (LELAM) then
+            call EWRTSV(ZVEIG,KDIM,JEIG)
+          else
+            call WRTSV(ZVEIG,KDIM,JEIG)
+          endif
         endif
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------

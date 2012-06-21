@@ -53,6 +53,11 @@
 
 !      ORIGINAL NORTHERN HEMISPHERE VERSION : 27/2/92
 !      SOUTHERN HEMISPHERE VERSION : 27/1/93
+!     Modified:
+!     --------
+!   
+!            98-05-07: P. Le Moigne :vectorization of eggrvs (LLSTOP)
+!
 
 !-------------------------------------------------------------------
 
@@ -71,6 +76,7 @@
       REAL PGNORY(KPROF)
 
 
+      LLSTOP=.FALSE.
       IF ( NYMGGI.NE.10 ) THEN
 !        METTRE UN CALL ABOR1
         WRITE (KULOUT,*) '*** EGGRVS *** COMMON NON INITIALISE '
@@ -123,10 +129,7 @@
           IF ( ZDIST .LT.ZSECUR ) THEN
 !     THE POLE IS TOO NEAR TO DEFINE LONGITUDE
             ZLON = 0.
-            IF ( XGGPK.NE.1. ) THEN
-              WRITE (KULOUT,*) ' POLE WITHIN LAMBERT DOMAIN '
-              STOP
-            ENDIF
+            IF ( XGGPK.NE.1. ) LLSTOP=.TRUE.
 !     MAP FACTOR AT POLE FOR STEREOGRAPHIC PROJECTION
             ZGM = ( 1. + SIN( XLAT0R ) )/( 1. + SIN( ZLAT ) )
 
@@ -154,6 +157,10 @@
           PGNORX(JJ) = -SIN( ZGAM )
           PGNORY(JJ) = COS( ZGAM )
         ENDDO
+        IF ( LLSTOP ) THEN
+          WRITE (KULOUT,*) ' POLE WITHIN LAMBERT DOMAIN '
+          STOP
+        ENDIF
       ENDIF
 
 !*

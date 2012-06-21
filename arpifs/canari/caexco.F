@@ -22,12 +22,16 @@
 !     Modifications.
 !     --------------
 !        Original   : 97-10-10
+!        Radi AJJAJI: 98-06-20 Implementation of Canari/Aladin case.
 !****-------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
-      USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR
+      USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR,LELAM
       USE YOMCST   , ONLY : RPI
-      USE YOMDIM   , ONLY : NDGLG    ,NDGENL
+      USE YOMANCS  , ONLY : RMDI
+      USE YOMDIM   , ONLY : NDGLG    ,NDGENL   ,NDGUN    ,NDGUX    ,
+     &                                          NDLUN    ,NDLUX
+      USE YEMGEO   , ONLY : ELAT1    ,ELAT2    ,ELON1    ,ELON2 
       USE YOMDIMO  , ONLY : NOBTOT   ,NOBTOTG  ,NOBTOTM
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYLATS
       USE YOMMPI   , ONLY : MINTET   ,MREALT
@@ -35,7 +39,7 @@
       USE YOMOBA   , ONLY : ROBSAR   ,MOBDD1   ,MOBDD2
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMOTP   ,NCMLAT   ,NCMSTD   ,
      &            NCMLON   ,NCMSID   ,NCMSID2  ,NCMSID3  ,NCMSID4  ,
-     &            NCMSID5  ,NCMSID6  ,NCMSID7  ,NCMSID8  ,NCMOCH
+     &            NCMSID5  ,NCMSID6  ,NCMSID7  ,NCMSID8  ,NCMOCH   
       USE YOMGLOBS , ONLY : NOBTOTP  ,
      &            NTSLTOBP ,NSTAGLOBS,RLATOBS  ,RLONOBS  ,NPROCOBS
       USE YOMGLOBS1, ONLY : NOBSUSE  ,RTLAOBS  ,RTLOOBS  ,NADDROBS ,
@@ -211,12 +215,37 @@
 
       LLMYAREACQ(:) = .FALSE.
       IF (LAECHK) THEN
-        ZLATN = MIN( (ROBLATNW(MYPROC)+10.)*RPI/180. , 0.5*RPI)
-        ZLATS = MAX( (ROBLATSE(MYPROC)-10.)*RPI/180. , -0.5*RPI)
+        IF ( LELAM ) THEN
+           ZEXT= (5.*RPI)/180.
+           Z2PI=2.*RPI
+           IF (ELON1.LT.0. .OR. ELON1.GT.Z2PI) CALL ABOR1('ELON1')
+           IF (ELON2.LT.0. .OR. ELON2.GT.Z2PI) CALL ABOR1('ELON2')
+           ZELAT1 = ELAT1 - ZEXT
+           ZELAT2 = ELAT2 + ZEXT
+           ZELON1 = ELON1 - ZEXT
+           ZELON2 = ELON2 + ZEXT
+           ZLATN = MIN(ROBLATNW(MYPROC)*RPI/180.+ ZEXT ,ELAT2 + ZEXT) 
+           ZLATS = MAX(ROBLATSE(MYPROC)*RPI/180.- ZEXT ,ELAT1 + ZEXT) 
+        ELSE
+           ZLATN = MIN( (ROBLATNW(MYPROC)+10.)*RPI/180. , 0.5*RPI)
+           ZLATS = MAX( (ROBLATSE(MYPROC)-10.)*RPI/180. , -0.5*RPI)
+        ENDIF
         DO JOBS = 1 , NOBTOTG
-          ZLAT = MAX( -RPI*0.5 , MIN(RPI*0.5,RLATOBS(JOBS)) )
-          IF (ZLAT.LE.ZLATN.AND.ZLAT.GT.ZLATS) THEN
+          IF(LELAM) THEN
+            ZLAT = RLATOBS(JOBS)
+            ZLON = RLONOBS(JOBS)
+            IF (ZLON.LT.0) ZLON = ZLON + Z2PI
+            IF (ZLON.LT.0. .OR. ZLON.GT.Z2PI) CALL ABOR1('ZLON')
+            ZTLON = (ZLON-ZELON1)*(ZLON-ZELON2)*(ELON2-ELON1)
+          ELSE 
+            ZLAT = MAX( -RPI*0.5 , MIN(RPI*0.5,RLATOBS(JOBS)) )
+          ENDIF
+          IF (.NOT.LELAM.AND.ZLAT.LE.ZLATN.AND.ZLAT.GT.ZLATS) THEN
 ! !!!!!!!!!!!!!  SI DISPO, POSSIBILITE D'AJOUTER UN TEST SUR TYPE OBS
+            LLMYAREACQ(JOBS) = .TRUE.
+          ENDIF
+          IF (LELAM.AND.ZLAT.LE.ZLATN.AND.ZLAT.GT.ZLATS
+     &             .AND.ZTLON.LE.0.) THEN
             LLMYAREACQ(JOBS) = .TRUE.
           ENDIF
         ENDDO
@@ -231,41 +260,74 @@
      &    .OR.LAESNM.OR.LAESST) THEN
 
 ! local stretch factor computation
-        IGLGN = MYLATS(1)
-        IGLGS = MYLATS(NDGENL)
-        IF (IGLGN.EQ.1) THEN
-          ZLATN = RPI * 0.5
-          ZSTREN = 0.
-        ELSE
-          ZLATN = RLATIG(IGLGN)
-          ZSTREN = 0.5*(RSTRET*RSTRET+1)/RSTRET +
-     &             0.5*(RSTRET*RSTRET-1)*SIN(ZLATN)/RSTRET
-        ENDIF
-        IF (IGLGS.EQ.NDGLG) THEN
-          ZLATS = -RPI * 0.5
-          ZSTRES = 0.
-        ELSE
-          ZLATS = RLATIG(IGLGS+1)
-          ZSTRES = 0.5*(RSTRET*RSTRET+1)/RSTRET +
-     &             0.5*(RSTRET*RSTRET-1)*SIN(ZLATS)/RSTRET
-        ENDIF
+        IF (.NOT.LELAM) THEN
+           IGLGN = MYLATS(1)
+           IGLGS = MYLATS(NDGENL)
+           IF (IGLGN.EQ.1) THEN
+             ZLATN = RPI * 0.5
+             ZSTREN = 0.
+           ELSE
+             ZLATN = RLATIG(IGLGN)
+             ZSTREN = 0.5*(RSTRET*RSTRET+1)/RSTRET +
+     &                0.5*(RSTRET*RSTRET-1)*SIN(ZLATN)/RSTRET
+           ENDIF
+           IF (IGLGS.EQ.NDGLG) THEN
+             ZLATS = -RPI * 0.5
+             ZSTRES = 0.
+           ELSE
+             ZLATS = RLATIG(IGLGS+1)
+             ZSTRES = 0.5*(RSTRET*RSTRET+1)/RSTRET +
+     &                0.5*(RSTRET*RSTRET-1)*SIN(ZLATS)/RSTRET
+           ENDIF
 
 ! computation of the width (angle on the transf. sphere) of the
 ! halo in the North and in the South
-        ZDISTN = 1500000.*ZSTREN
-        ZDLATN = ZDISTN/RA
-        ZLATN = MIN( ZLATN+ZDLATN , RPI*0.5 )
-        ZDISTS = 1500000.*ZSTRES
-        ZDLATS = ZDISTS/RA
-        ZLATS = MAX( ZLATS-ZDLATS , -RPI*0.5 )
-        DO JOBS = 1 , NOBTOTG
-          ZLAT = MAX(-RPI*0.5,MIN(RPI*0.5,RTLAOBS (JOBS)))
+           ZDISTN = 1500000.*ZSTREN
+           ZDLATN = ZDISTN/RA
+           ZLATN = MIN( ZLATN+ZDLATN , RPI*0.5 )
+           ZDISTS = 1500000.*ZSTRES
+           ZDLATS = ZDISTS/RA
+           ZLATS = MAX( ZLATS-ZDLATS , -RPI*0.5 )
+           DO JOBS = 1 , NOBTOTG
+             ZLAT = MAX(-RPI*0.5,MIN(RPI*0.5,RTLAOBS (JOBS)))
 ! !!!!!!!!!!!!!  SI DISPO, POSSIBILITE D'AJOUTER UN TEST SUR TYPE OBS
-          IF (ZLAT.LE.ZLATN.AND.ZLAT.GT.ZLATS) THEN
-            LLMYAREAAN(JOBS) = .TRUE.
-          ENDIF
-        ENDDO
+             IF (ZLAT.LE.ZLATN.AND.ZLAT.GT.ZLATS) THEN
+               LLMYAREAAN(JOBS) = .TRUE.
+             ENDIF
+           ENDDO
 
+        ELSE
+! Cas de la conf E701 (Canari Aladin)
+! Ne marche pas si NPROCB>1.
+! Solution: faire pareil que dans mkglobstab pour LLMYAREA
+
+           IGLGN = MYLATS(NDGENL)
+           IGLGS = MYLATS(1)
+           IF(IGLGS.EQ.NDGUN) THEN
+             ZLATS = REAL(NDGUN)
+             ZSTRES = 0.
+           ELSE
+             ZLATS = REAL(IGLGS-1)
+             ZSTRES = 5. 
+           ENDIF
+           IF(IGLGN.GE.NDGUX) THEN
+             ZLATN = REAL(NDGUX)  
+             ZSTREN = 0.
+           ELSE
+             ZLATN = REAL(IGLGN)
+             ZSTREN = 5. 
+           ENDIF
+           ZLATN=MIN(ZLATN+ZSTREN,REAL(NDGUX)) 
+           ZLATS=MAX(ZLATS-ZSTRES,REAL(NDGUN))
+           DO JOBS= 1 , NOBTOTG
+            ZLAT = RTLAOBS (JOBS)
+            ZLON = RTLOOBS (JOBS)
+            IF (ZLAT.LE.ZLATN.AND.ZLAT.GT.ZLATS
+     &            .AND.ZLAT.NE.RMDI.AND.ZLON.NE.RMDI) THEN
+                  LLMYAREAAN(JOBS) = .TRUE.
+            ENDIF
+           ENDDO
+        ENDIF
       ENDIF
 
 !**---------------------------------------------------------------------

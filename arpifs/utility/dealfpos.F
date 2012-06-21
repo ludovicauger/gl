@@ -62,6 +62,7 @@
       USE YOMFPT0  , ONLY : FPTS0
       USE YOMGRB   , ONLY : MSEC2GG
       USE YOMMP    , ONLY : NUMPROCFP
+      USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
 
 #ifdef DOC
 
@@ -108,6 +109,7 @@
 !        Modified JAN 1998 by K. YESSAD: report Lars ISAKSEN modifications
 !         relative to DM environnement arrays NFPSTLAT ,NFPSTLON ,NFPRSTLAT,
 !         NFPRSTLON which are replaced by some others now deallocated in DEALLO.
+!        R. El Khatib : 98-07-21 NFPRGPNUM, NFPRGPIND
 !     ------------------------------------------------------------------
 #endif
 
@@ -368,6 +370,8 @@
 
       IF (ALLOCATED(MSEC2GG)) DEALLOCATE(MSEC2GG)
       IF (ALLOCATED(NUMPROCFP)) DEALLOCATE(NUMPROCFP)
+      IF (ALLOCATED(NFPRGPNUM)) DEALLOCATE(NFPRGPNUM)
+      IF (ALLOCATED(NFPRGPIND)) DEALLOCATE(NFPRGPIND)
 
 
       RETURN

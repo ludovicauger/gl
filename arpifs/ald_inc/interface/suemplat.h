@@ -1,5 +1,5 @@
       SUBROUTINE SUEMPLAT(KMEDIAP,KRESTM,KDGSA,KDGL,KPROCA,KMYSETA,
-     &                   KFRSTLAT,KLSTLAT,KFRSTLOFF,KPTRLAT,
+     &                   KFRSTLAT,KLSTLAT,KFRSTLOFF,
      &                   KPTRFRSTLAT,KPTRLSTLAT,KPTRFLOFF,
      &                   KULTPP,KPROCL,KPTRLS,LDSPLIT,LDSPLITLAT)
 
@@ -28,7 +28,6 @@
 !                          KFRSTLAT   -first latitude row on processor
 !                          KLSTLAT    -last  latitude row on processor
 !                          KFRSTLOFF  -offset for first latitude in set
-!                          KPTRLAT    -pointer to start of latitude
 !                          KPTRFRSTLAT-pointer to first latitude
 !                          KPTRLSTLAT -pointer to last  latitude
 !                          KPTRFLOFF  -offset for pointer to first latitude
@@ -63,6 +62,7 @@
 !     --------------
 !        Original : 95-10-01
 !        David Dent:97-06-02 parameters KFRSTLAT etc added
+!        J.Boutahar:98-07-06 Phasing with CY19 of Arpege
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGSA
@@ -76,7 +76,6 @@
       INTEGER         :: KFRSTLAT(:)
       INTEGER         :: KLSTLAT(:)
       INTEGER         :: KFRSTLOFF
-      INTEGER         :: KPTRLAT(:)
       INTEGER         :: KPTRFRSTLAT(:)
       INTEGER         :: KPTRLSTLAT(:)
       INTEGER         :: KPTRFLOFF

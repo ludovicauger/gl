@@ -1,0 +1,162 @@
+      SUBROUTINE DEELLO
+
+
+      USE YEMDYN   , ONLY : SIEHEL   ,RDIVORE  ,RDIDIVE  ,RDITE    ,
+     &            RDIQE    ,RDIPDE   ,RDIVDE   ,RDISVE   ,RDISPE   ,
+     &            XKCOEF
+      USE YEMFFT   , ONLY : TRIGSE   ,NFAXE    ,TRIGSG   ,NFAXG
+      USE YEMLAP   , ONLY : NCPL2M   ,NCPL4M   ,NCPLM    ,NCPL2N   ,
+     &            NCPL4N   ,NCPLN    ,RLEPDIN  ,RLEPINN  ,RLEPDIM  ,
+     &            RLEPINM  ,NESM0    ,NESRN    ,NPME     ,NPNE     ,
+     &            NCPL2MG  ,NCPL4MG  ,NESM0G   ,MVALUE
+      USE YEMMUL   , ONLY : NFFTIME  ,NFFTDME  ,NSPCE
+      USE YEMSP    , ONLY : SPA1     ,SP5A1
+      USE YEMSPBC  , ONLY : SPEVELT9 ,SPEVELT0
+      USE YEMGT3B  , ONLY : NELOEN   ,GT3BUF   ,NBZONLW  , NBZONLE ,
+     &            NBZONC
+      USE YEMBICU  , ONLY : EALFA    ,REPA     ,NFALFA   ,NEAL     ,
+     &            NNAL     ,NMAL
+      USE YEMIOS   , ONLY : GEIOLS
+      USE YEMGNHB  , ONLY : GPNHBUF  ,NSTAGNB
+      USE YOMCVA   , ONLY : NVA3D    ,NVA2D    ,VAZX     ,VAZG     ,
+     &            RCOVK    ,VKAH     ,VKAR     ,VKAZ     ,VKWEI    ,
+     &            SCALP
+      USE YEMCVA   , ONLY : NVA1D
+      USE YEMSPT   , ONLY : SPA1T
+      USE YOMGEM   , ONLY : NESTAGP
+      USE YOM_DISTRIBUTED_VECTORS
+
+#ifdef DOC
+
+!**** *DEELLO * - Routine to deallocate space for variables in Aladin
+
+!     Purpose.
+!     --------
+!           Deallocate space used in aladin.
+
+!**   Interface.
+!     ----------
+!        *CALL* *DEELLO*
+
+!     Explicit arguments :  None
+!     --------------------
+!        Called by FREEMEM
+
+!     Implicit arguments :
+!     --------------------
+!        Pointers of comdecks
+
+!     Method.
+!     -------
+!        Extraction from SUELLO and others
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        R. El Khatib *METEO-FRANCE*
+
+!     Modifications.
+!     --------------
+!        Original : 96-01-09
+!        Modified : 98-11-21 R. El Khatib remove NCPL2MG, NCPL4MG ;
+!        Modified : 98-04-01 R. El Khatib remove YEMFPSP
+!     ------------------------------------------------------------------
+
+#endif
+      IMPLICIT LOGICAL (L)
+
+
+
+
+!------------------------------------------------------
+
+!*        1.    DEALLOCATE GENERAL VARIABLES
+!               ----------------------------
+
+      IF (ALLOCATED(NESTAGP)) DEALLOCATE(NESTAGP)
+      IF (ALLOCATED(TRIGSE))  DEALLOCATE(TRIGSE)
+      IF (ALLOCATED(NFAXE ))  DEALLOCATE(NFAXE)
+      IF (ALLOCATED(TRIGSG))  DEALLOCATE(TRIGSG)
+      IF (ALLOCATED(NFAXG ))  DEALLOCATE(NFAXG)
+      IF (ALLOCATED(NCPL2M))  DEALLOCATE(NCPL2M )
+      IF (ALLOCATED(NCPL4M )) DEALLOCATE(NCPL4M )
+      IF (ALLOCATED(NCPLM  )) DEALLOCATE(NCPLM  )
+      IF (ALLOCATED(NCPL2N )) DEALLOCATE(NCPL2N )
+      IF (ALLOCATED(NCPL4N )) DEALLOCATE(NCPL4N )
+      IF (ALLOCATED(NCPLN  )) DEALLOCATE(NCPLN  )
+      IF (ALLOCATED(RLEPDIN)) DEALLOCATE(RLEPDIN)
+      IF (ALLOCATED(RLEPINN)) DEALLOCATE(RLEPINN)
+      IF (ALLOCATED(RLEPDIM)) DEALLOCATE(RLEPDIM)
+      IF (ALLOCATED(RLEPINM)) DEALLOCATE(RLEPINM)
+      IF (ALLOCATED(NESM0  )) DEALLOCATE(NESM0  )
+      IF (ALLOCATED(NESM0G )) DEALLOCATE(NESM0G )
+      IF (ALLOCATED(NESRN  )) DEALLOCATE(NESRN  )
+      IF (ALLOCATED(NPME   )) DEALLOCATE(NPME   )
+      IF (ALLOCATED(NPNE   )) DEALLOCATE(NPNE   )
+      IF (ALLOCATED(MVALUE )) DEALLOCATE(MVALUE )
+      IF (ALLOCATED(SPA1))    DEALLOCATE(SPA1)
+      IF (ALLOCATED(NFFTDME)) DEALLOCATE(NFFTDME)
+      IF (ALLOCATED(NFFTIME)) DEALLOCATE(NFFTIME)
+      IF (ALLOCATED(NSPCE))   DEALLOCATE(NSPCE)
+      IF (ALLOCATED(SIEHEL))  DEALLOCATE(SIEHEL)
+      IF (ALLOCATED(RDIVORE)) DEALLOCATE(RDIVORE)
+      IF (ALLOCATED(RDIDIVE)) DEALLOCATE(RDIDIVE)
+      IF (ALLOCATED(RDITE  )) DEALLOCATE(RDITE  )
+      IF (ALLOCATED(RDIQE  )) DEALLOCATE(RDIQE  )
+      IF (ALLOCATED(RDIPDE )) DEALLOCATE(RDIPDE )
+      IF (ALLOCATED(RDIVDE )) DEALLOCATE(RDIVDE )
+      IF (ALLOCATED(RDIPDE )) DEALLOCATE(RDIPDE )
+      IF (ALLOCATED(RDIVDE )) DEALLOCATE(RDIVDE )
+      IF (ALLOCATED(RDISVE )) DEALLOCATE(RDISVE )
+      IF (ALLOCATED(RDISPE )) DEALLOCATE(RDISPE )
+      IF (ALLOCATED(EALFA))   DEALLOCATE(EALFA)
+      IF (ALLOCATED(NFALFA))  DEALLOCATE(NFALFA)
+      IF (ALLOCATED(NEAL   )) DEALLOCATE(NEAL   )
+      IF (ALLOCATED(NNAL   )) DEALLOCATE(NNAL   )
+      IF (ALLOCATED(NMAL   )) DEALLOCATE(NMAL   )
+      IF (ALLOCATED(REPA   )) DEALLOCATE(REPA   )
+      IF (ALLOCATED(NELOEN )) DEALLOCATE(NELOEN )
+      IF (ALLOCATED(NBZONLW)) DEALLOCATE(NBZONLW)
+      IF (ALLOCATED(NBZONLE)) DEALLOCATE(NBZONLE)
+      IF (ALLOCATED(NBZONC )) DEALLOCATE(NBZONC )
+      IF (ALLOCATED(NSTAGNB)) DEALLOCATE(NSTAGNB)
+      IF (ALLOCATED(GEIOLS))  DEALLOCATE(GEIOLS)
+      IF (ALLOCATED(XKCOEF )) DEALLOCATE(XKCOEF )
+      IF (ALLOCATED(SPEVELT9)) DEALLOCATE(SPEVELT9)
+      IF (ALLOCATED(SPEVELT0)) DEALLOCATE(SPEVELT0)
+
+!*        2.    DEALLOCATE SPACE FOR CONTROL VARIABLE
+!               -------------------------------------
+
+      IF (ALLOCATED(NVA3D))   DEALLOCATE(NVA3D)
+      IF (ALLOCATED(NVA2D))   DEALLOCATE(NVA2D)
+      IF (ALLOCATED(NVA1D))   DEALLOCATE(NVA1D)
+      IF (ASSOCIATED(VAZX%LOCAL )) CALL DEALLOCATE_VECTOR(VAZX)
+      IF (ASSOCIATED(VAZG%LOCAL )) CALL DEALLOCATE_VECTOR(VAZG)
+      IF (ALLOCATED(SCALP))   DEALLOCATE(SCALP)
+      IF (ALLOCATED(RCOVK))   DEALLOCATE(RCOVK)
+      IF (ALLOCATED(VKWEI))   DEALLOCATE(VKWEI)
+      IF (ALLOCATED(VKAH))    DEALLOCATE(VKAH)
+      IF (ALLOCATED(VKAR))    DEALLOCATE(VKAR)
+      IF (ALLOCATED(VKAZ))    DEALLOCATE(VKAZ)
+
+!*        3.    DEALLOCATE ADDITIONNAL VARIABLES FOR TRAJECTORY
+!               -----------------------------------------------
+
+      IF (ALLOCATED(SP5A1))   DEALLOCATE(SP5A1)
+      IF (ALLOCATED(SPA1T))   DEALLOCATE(SPA1T)
+
+!*        4.    DEALLOCATE GRIDPOINT BUFFERS
+!               ----------------------------
+
+      IF (ALLOCATED(GT3BUF )) DEALLOCATE(GT3BUF)
+      IF (ALLOCATED(GPNHBUF)) DEALLOCATE(GPNHBUF)
+
+
+      RETURN
+      END SUBROUTINE DEELLO

@@ -78,6 +78,7 @@
 
 !      D. Giard 97-03-12 : cleaning, calls to GEO923 and RELNEW
 !               97-04-29 : urbanization fraction
+!      P. Le Moigne 98-06-04 : new argument to RELNEW (only Aladin)
 !     ------------------------------------------------------------------
 
 #endif
@@ -415,7 +416,8 @@
 !  In this case another orography and a new land-sea mask -if asked- is used.
 !  It is read on an ARPEGE file and, after checking the *CADRE*, it undergoes
 !  a spectral truncation
-        CALL RELNEW(LNLSM,ILENE,ZS(1,2),ZS(1,1))
+        LLFIT=.TRUE.
+        CALL RELNEW(LNLSM,LLFIT,ILENT,ZS(1,2),ZS(1,1))
       ELSE
 
 !  Spectral fit to the orography.

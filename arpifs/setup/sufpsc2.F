@@ -2,17 +2,18 @@
 
 
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-      USE YOMCT0   , ONLY : LELAM    ,LMESSP
-      USE YOMDIM   , ONLY : NDGL     ,NDGSAG   ,NDGENG   ,NDGUN    ,
-     &            NDGUX
+      USE YOMCT0   , ONLY : LELAM    ,LMESSP   ,NPROC
+      USE YOMDIM   , ONLY : NDGLG     ,NDGSAL   ,NDGSAG   ,NDGENG   ,
+     &            NDGUNG   ,NDGUXG
       USE YOMLEG   , ONLY : RLATIG
       USE YOMSC2   , ONLY : NSLBCT   ,NSLBR
-      USE YOMFPG   , ONLY : RFPLA    ,NFPRGPL
+      USE YOMFPG   , ONLY : RFPLA    ,NFPRGPL  ,NFPRGPG
       USE YOMFPSC2 , ONLY : NFPBSR   ,NFPLENR  ,NFPROMAG ,NFPROMAL ,
      &            NFPTBSRL
       USE YEMGEO   , ONLY : EDELY
       USE YOMCST   , ONLY : RPI
-      USE YOMMP    , ONLY : NFRSTLOFF
+      USE YOMMP    , ONLY : MYPROC
+      USE YOMTAG   , ONLY : MTAGPART
 
 #ifdef DOC
 
@@ -63,6 +64,7 @@
 !      Modified by N. WEDI (SUMMER 1997): corrections of bugs in the DM code.
 !      Modified by V. SARAVANE (OCT 1997): some optimisations.
 !      Modified : ??-??-?? J.Latour ?? tidied up by M.Hamrud
+!      R. El Khatib : 98-07-29 Unification SM/DM ; communicate row length
 !     ------------------------------------------------------------------
 #endif
 
@@ -70,141 +72,80 @@
 
 #include "namfpsc2.h"
 
-!     IEMPTY : number of empty pp. rows
-!     ISMALL : index of the smallest pp. row
-!     IBIG   : index of the biggest pp. row
+!     IEMPTY,IACTIV        : number of empty/non-empty pp. rows
+!     ISLBRN,IPROCN,ISMALL : index, processor and length of the smallest pp. row
+!     ISLBRX,IPROCX,IBIG   : index, processor and length of the biggest pp. row
 !     IMEAN  : mean size of non-empty pp. rows
 !     ISTDEV : standard deviation from mean size of non-empty pp. rows
 !     IFPMYBLK(i): block of the point number i.
+!     IFPLENRG : global array containing rows lengths for each processor
+!     ZLATIG : array of global model latitudes values, 
+!              including the latitudes values of the extra-polar rows
+!     IGL1,IGL2 : first and last indexes of latitudes/Y bounds of (local) model packet
+!     ZGL1,ZGL2 : first and last values of latitudes/Y bounds of (local) model packet
 
-      INTEGER, ALLOCATABLE :: IGL1(:)
-      INTEGER, ALLOCATABLE :: IGL2(:)
-      REAL,    ALLOCATABLE :: ZGL1(:)
-      REAL,    ALLOCATABLE :: ZGL2(:)
-      REAL,    ALLOCATABLE :: ZLATI(:)
-      INTEGER :: ISMALL(1), IBIG(1)
-      INTEGER :: IALL, ISTDEVL, IDUMM, IDUMMX, ILSMAL, ILBIG
-      INTEGER :: IFPMYBLK(NFPRGPL)
+      INTEGER IGL1(NDGSAL:NSLBR), IGL2(NDGSAL:NSLBR),IFPMYBLK(NFPRGPL)  
+      REAL    ZGL1(NDGSAL:NSLBR), ZGL2(NDGSAL:NSLBR),ZLATIG(0:NDGLG+1)
 
-!     IFPLENR : Copy of NFPLENR for non empty rows (only if LMESSP=.F.)
-      INTEGER, ALLOCATABLE :: IFPLENR(:)
+      INTEGER IFPLENRG(NDGSAG:NDGENG,NPROC), INFOG(2,NPROC), IWAG(NPROC)
 
 !     ------------------------------------------------------------------
 
-!*       1.    PRELIMINARY INITIALISATIONS AND ALLOCATIONS. 
-!              --------------------------------------------
+!*       1.    PRELIMINARY ALLOCATIONS 
+!              -----------------------
 
-      IF (.NOT.LMESSP) THEN
-!       IGLN,IGLX: bounds of latitudes, including all extra-polar ones.
-!       IGLNN,IGLXX: bounds of latitudes, including one extra-polar latitude.
-!       IGLNNN,IGLXXX: bounds of latitudes without any extra-polar latitude.
-!       ISLBRN,ISLBRX: bounds of numbering of NPROMA-packets.
-        IGLN=NDGSAG
-        IGLX=NDGENG
-        ISLBRN=NDGSAG
-        ISLBRX=NSLBR
-        IGLNN=0
-        IGLXX=NDGL+1
-        IF (LELAM) THEN
-          IGLNNN=NDGUN
-          IGLXXX=NDGUX
-        ELSE
-          IGLNNN=1
-          IGLXXX=NDGL
-        ENDIF
-!       Allocate local arrays:
-        ALLOCATE(IGL1(ISLBRN:ISLBRX))
-        ALLOCATE(IGL2(ISLBRN:ISLBRX))
-        ALLOCATE(ZGL1(ISLBRN:ISLBRX))
-        ALLOCATE(ZGL2(ISLBRN:ISLBRX))
-        ALLOCATE(ZLATI(IGLNN:IGLXX))
-!       used only if LMESSP=.F.
-        ALLOCATE(IFPLENR(ISLBRN:ISLBRX))
-      ELSE
-        ISLBRN=1
-        ISLBRX=NSLBR        
-      ENDIF
-
-
-!     Allocate global arrays local to one processor:
-      ALLOCATE(NFPLENR(ISLBRN:ISLBRX))
-      ALLOCATE(NFPBSR(ISLBRN:ISLBRX))
-      WRITE(UNIT=NULOUT,FMT='(A)') ' '
-      WRITE(UNIT=NULOUT,FMT='(A)')
-     & ' SUFPSC2: ALLOCATIONS OF ARRAYS:'
+      ALLOCATE(NFPLENR(NDGSAL:NSLBR))
+      ALLOCATE(NFPBSR (NDGSAL:NSLBR))
+      WRITE(UNIT=NULOUT,FMT='(A)') ' SUFPSC2: ALLOCATIONS OF ARRAYS:'
       WRITE(NULOUT,9990) 'NFPLENR  ',SIZE(NFPLENR  ),SHAPE(NFPLENR  )
       WRITE(NULOUT,9990) 'NFPBSR   ',SIZE(NFPBSR   ),SHAPE(NFPBSR   )
  9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 !     ------------------------------------------------------------------
 
-!*       2.    FIND THE LENGTH OF EACH OUTPUT ROW
-!              ----------------------------------
+!*       2.    FIND THE LENGTH OF EACH LOCAL OUTPUT ROW
+!              ----------------------------------------
 
-      IF( .NOT.LMESSP ) THEN
-
-        DO JSLBR=ISLBRN,ISLBRX
-          NFPLENR(JSLBR)=0
-          IFPLENR(JSLBR)=0
-        ENDDO
-
-        DO JSLBR=ISLBRN,ISLBRX
-          IGL1(JSLBR)=MAX(IGLNNN,NSLBCT(1,JSLBR))
-          IGL2(JSLBR)=MIN(IGLXXX,NSLBCT(2,JSLBR))
-        ENDDO
-
-        DO JSLBR=ISLBRN,ISLBRX
-          IF (IGL2(JSLBR).EQ.IGLXXX) THEN
-            IGL2(JSLBR)=IGLXXX+1
-          ENDIF
-          IGL1(JSLBR)=IGL1(JSLBR)-1
-        ENDDO
+      IF (NSLBR.GT.NDGSAL) THEN ! There are more than one packet : sort points
 
         IF (LELAM) THEN
-          DO JSLBR=ISLBRN,ISLBRX
-            ZGL1(JSLBR)=EDELY*REAL(IGL1(JSLBR)-IGLNNN)
-            ZGL2(JSLBR)=EDELY*REAL(IGL2(JSLBR)-IGLNNN)
+          CALL SUROWCT(NDGUNG,NDGUXG,1,IGL1,IGL2)
+          DO JSLBR=NDGSAL,NSLBR
+            ZGL1(JSLBR)=EDELY*REAL(IGL1(JSLBR)-NDGUNG)
+            ZGL2(JSLBR)=EDELY*REAL(IGL2(JSLBR)-NDGUNG)
           ENDDO
         ELSE
-          DO JGL=IGLNNN,IGLXXX
-            ZLATI(JGL)=RLATIG(NFRSTLOFF+JGL)
+          CALL SUROWCT(1,NDGLG,1,IGL1,IGL2)
+          DO JGL=1,NDGLG
+            ZLATIG(JGL)=RLATIG(JGL)
           ENDDO
-
-          ZLATI(0)=RPI-RLATIG(1)
-          ZLATI(NDGL+1)=-RPI-RLATIG(NDGL)
-
-          DO JSLBR=ISLBRN,ISLBRX
-            ZGL1(JSLBR)=ZLATI(IGL1(JSLBR))
-            ZGL2(JSLBR)=ZLATI(IGL2(JSLBR))
+          ZLATIG(0)=RPI-RLATIG(1)
+          ZLATIG(NDGLG+1)=-RPI-RLATIG(NDGLG)
+          DO JSLBR=NDGSAL,NSLBR
+            ZGL1(JSLBR)=ZLATIG(IGL1(JSLBR))
+            ZGL2(JSLBR)=ZLATIG(IGL2(JSLBR))
           ENDDO
         ENDIF
 
-        IFPMYBLK=-999
-        DO JSLBR=ISLBRN,ISLBRX
+        NFPLENR(:)=0
+        IFPMYBLK(:)=-999
+        DO JSLBR=NDGSAL,NSLBR
           DO JJP=1,NFPRGPL
             IF (IFPMYBLK(JJP).EQ.-999) THEN
               INCR=NSLBCT(3,JSLBR)
      &         *NINT(MAX(0.,SIGN(1.,(ZGL1(JSLBR)-RFPLA(JJP))
      &         *(RFPLA(JJP)-ZGL2(JSLBR)))))
               IF (INCR.EQ.1) THEN
-                NFPLENR(JSLBR)=NFPLENR(JSLBR)+INCR
+                NFPLENR(JSLBR)=NFPLENR(JSLBR)+1
                 IFPMYBLK(JJP)=JSLBR
               ENDIF
             ENDIF
           ENDDO
         ENDDO
 
-        DEALLOCATE(IGL1)
-        DEALLOCATE(IGL2)
-        DEALLOCATE(ZGL1)
-        DEALLOCATE(ZGL2)
-        DEALLOCATE(ZLATI)
-          
-      ELSE
+      ELSE ! There is only one row : all points are inside
 
-        DO JSLBR=ISLBRN,ISLBRX
-          NFPLENR(JSLBR)=NFPRGPL
-        ENDDO
+        NFPLENR(:)=NFPRGPL
 
       ENDIF
 
@@ -213,132 +154,144 @@
 !*       3. STATISTICS ON THE LENGTHS OF NON-EMPTY OUTPUT ROWS
 !           --------------------------------------------------
 
-!         The case lmessp=.T. is trivial : NFPLENR = constant
+!     Preinitialisation :
+      IFPLENRG(:,:)=-999
 
-      IALL=ISLBRX-ISLBRN+1
+!     Fill my row lengths :
+      IFPLENRG(NDGSAL:NSLBR,MYPROC)=NFPLENR(NDGSAL:NSLBR)
 
-      IF(.NOT.LMESSP) THEN
-
-        IEMPTY=0
-        IMEAN=0
-        ISTDEV=0
-        DO JSLBR=ISLBRN,ISLBRX
-          IMEAN=IMEAN+NFPLENR(JSLBR)
+!     Broadcast the row lengths :
+      IF (LMESSP.AND.NPROC.GT.1) THEN
+        IDIMX=NDGENG-NDGSAG+1
+        DO JROC=1,NPROC
+          ITAG=MTAGPART+NPROC+JROC
+          CALL BROADCINT(IFPLENRG(1,JROC),IDIMX,JROC,ITAG)
         ENDDO
+      ENDIF
 
-        IDUMM=ISLBRN
-        DO JSLBR=ISLBRN,ISLBRX
-          IF (NFPLENR(JSLBR).EQ.0) THEN
-            IEMPTY=IEMPTY+1
-          ELSE
-            IFPLENR(IDUMM)=NFPLENR(JSLBR)
-            IDUMM=IDUMM+1
+!     Number of empty and active rows ; smallest and biggest row :
+      IEMPTY=0
+      IACTIV=0
+      IPROCN=1
+      ISLBRN=NDGSAG
+      ISMALL=NFPRGPG+1
+      IPROCX=1
+      ISLBRX=NDGSAG
+      IBIG=-999
+      DO JROC=1,NPROC
+        DO JSLBR=NDGSAG,NDGENG
+          IF (IFPLENRG(JSLBR,JROC).GE.0) THEN
+            IF (IFPLENRG(JSLBR,JROC).EQ.0) THEN
+              IEMPTY=IEMPTY+1
+            ELSE
+              IACTIV=IACTIV+1
+            ENDIF
+            IF (IFPLENRG(JSLBR,JROC).GT.IBIG) THEN
+              IBIG=IFPLENRG(JSLBR,JROC)
+              ISLBRX=JSLBR
+              IPROCX=JROC
+            ENDIF
+            IF (IFPLENRG(JSLBR,JROC).LT.ISMALL) THEN
+              ISMALL=IFPLENRG(JSLBR,JROC)
+              ISLBRN=JSLBR
+              IPROCN=JROC
+            ENDIF
           ENDIF
         ENDDO
-        IDUMMX=IDUMM-1
+      ENDDO
 
-!     Compute mean value
-
-        IMEAN=NINT(REAL(IMEAN)/REAL(IALL-IEMPTY))
-        ISMALL=MINLOC(NFPLENR)-1+ISLBRN
-        IBIG=MAXLOC(NFPLENR)-1+ISLBRN
-        ILSMAL=ISMALL(1)
-        ILBIG=IBIG(1)
-
-        DO JSLBR=ISLBRN,IDUMMX
-          ISTDEVL=IFPLENR(JSLBR)-IMEAN
-          ISTDEV=ISTDEV+ISTDEVL*ISTDEVL
-        ENDDO
-        ZSTDEV=REAL(ISTDEV)/REAL(IALL-IEMPTY)
-        ISTDEV=NINT(SQRT(ZSTDEV))
-        DEALLOCATE(IFPLENR)
+!     Mean length of active row : 
+      IF (IACTIV.EQ.0) THEN
+        IMEAN=0
       ELSE
+        IMEAN=NINT(REAL(NFPRGPG)/REAL(IACTIV))
+      ENDIF
 
-!     message passing, distributed memory
- 
-        ILSMAL=ISLBRN
-        ILBIG=ISLBRN
-        IMEAN=NFPLENR(ISLBRN)
+!     Standart deviation : 
+      IF (IACTIV.EQ.0) THEN
         ISTDEV=0
-        IF (NFPRGPL .EQ. 0) THEN
-          IEMPTY=IALL
-        ELSE
-          IEMPTY=0
-        ENDIF   
-                     
-      ENDIF
-
-      WRITE(UNIT=NULOUT,FMT='(A)') ' '
-      IF (LMESSP) THEN
-        WRITE(UNIT=NULOUT,FMT='(A)') 
-     &   ' SUFPSC2: LOCAL STATISTICS FOR THE CURRENT PROCESSOR:'
       ELSE
-        WRITE(UNIT=NULOUT,FMT='(A)')
-     &   ' SUFPSC2: GLOBAL STATISTICS FOR ALL POST-PROCESSED POINTS:'
+        ISTDEV=0
+        DO JROC=1,NPROC
+          DO JSLBR=NDGSAG,NDGENG
+            IF (IFPLENRG(JSLBR,JROC).GT.0) THEN
+              ISTDEV=ISTDEV+(IFPLENRG(JSLBR,JROC)-IMEAN)**2 
+            ENDIF
+          ENDDO
+        ENDDO
+        ZSTDEV=REAL(ISTDEV)/REAL(IACTIV)
+        ISTDEV=NINT(SQRT(ZSTDEV))
       ENDIF
-      WRITE(UNIT=NULOUT,FMT='(A,I6,A,I4)')
-     & ' * MINIMUM SIZE OF FULL-POS ROWS= ',NFPLENR(ILSMAL),
-     & '; INDEX=',ILSMAL
-      WRITE(UNIT=NULOUT,FMT='(A,I6,A,I4)')
-     & ' * MAXIMUM SIZE OF FULL-POS ROWS= ',NFPLENR(ILBIG),
-     & '; INDEX=',ILBIG
-      WRITE(UNIT=NULOUT,FMT='(A,I6)')
-     & ' * MEAN SIZE OF FULL-POS ROWS= ',IMEAN
-      WRITE(UNIT=NULOUT,FMT='(A,I6)')
-     & ' * STANDARD DEVIATION FOR SIZE OF FULL-POS ROWS= ',ISTDEV
-      WRITE(UNIT=NULOUT,FMT='(A,I3)')
-     & ' * NUMBER OF EMPTY FULL-POS ROWS= ',IEMPTY
 
 !     ------------------------------------------------------------------
 
-!*       4. COMPUTES NFPROMA, NFPROMAL AND SOME OTHER QUANTITIES 
-!           ----------------------------------------------------
+!*       4. COMPUTES SEGMENTATION AND NUMBER OF SUB-ROWS 
+!           --------------------------------------------
 
       NFPROMAG=IMEAN
-      NFPROMAL=IMEAN
+
       CALL POSNAM(NULNAM,'NAMFPSC2')
       READ(NULNAM,NAMFPSC2)
-      NFPROMAL=MIN(NFPROMAG,NFPLENR(IBIG(1)))
-      NFPROMAL=NFPROMAL+1-MOD(NFPROMAL,2)
 
-!     if NFPROMAL = 0 we are in trouble !
+      IFPROMAL=MIN(NFPROMAG,MAXVAL(NFPLENR))
+      NFPROMAL=MAX(1,IFPROMAL+1-MOD(IFPROMAL,2))
 
-      DO JSLBR=ISLBRN,ISLBRX
-        NFPBSR(JSLBR)=NFPLENR(JSLBR)/NFPROMAL
-        IF (NFPBSR(JSLBR)*NFPROMAL .NE. NFPLENR(JSLBR)) THEN
-          NFPBSR(JSLBR)=NFPBSR(JSLBR)+1
+      NFPTBSRL=0
+      DO JSLBR=NDGSAL,NSLBR
+        IF (NFPLENR(JSLBR).GT.0) THEN
+          NFPBSR(JSLBR)=(NFPLENR(JSLBR)-1)/NFPROMAL +1
+          NFPTBSRL=NFPTBSRL+NFPBSR(JSLBR)
+        ELSE
+          NFPBSR(JSLBR)=0
         ENDIF
       ENDDO
 
-!     if NFPBSR = 0 we are in trouble !
-
-      NFPTBSRL=0
-      DO JSLBR=ISLBRN,ISLBRX
-        NFPTBSRL=NFPTBSRL+NFPBSR(JSLBR)
-      ENDDO
-      IF (NFPTBSRL.EQ.0) THEN
-        ZRATIO=100.
+!     Look how deep the buffers are filled
+      INFOG(1,MYPROC)=NFPRGPL
+      IF (NFPRGPL.NE.0) THEN
+        ZINFO=100.*REAL(NFPRGPL)/REAL(NFPTBSRL*NFPROMAL)
+        INFOG(2,MYPROC)=NINT(ZINFO)
       ELSE
-        ZRATIO=100.*REAL(NFPRGPL)/REAL(NFPTBSRL*NFPROMAL)
+        INFOG(2,MYPROC)=-999
       ENDIF
+      IF (LMESSP.AND.NPROC.GT.1) THEN
+        DO JROC=1,NPROC
+          ITAG=MTAGPART+2*NPROC+JROC
+          CALL BROADCINT(INFOG(1,JROC),2,JROC,ITAG)
+        ENDDO
+      ENDIF
+      DO JROC=1,NPROC
+        ZWAG=100.*INFOG(1,JROC)/NFPRGPG
+        IWAG(JROC)=NINT(ZWAG)
+      ENDDO
 
 !     ------------------------------------------------------------------
 
 !*       5.  PRINT OUT FINAL VALUES
 !            ----------------------
 
-      WRITE(UNIT=NULOUT,FMT='(A)') ' '
+      WRITE(UNIT=NULOUT,FMT='(A)')
+     & ' SUFPSC2: GLOBAL STATISTICS FOR ALL POST-PROCESSED POINTS:'
+      WRITE(UNIT=NULOUT,FMT='('' MINIMUM SIZE OF ROWS = '',I6,
+     & '' INDEX = '',I4,'' PROC # '',I4)') ISMALL,ISLBRN,IPROCN   
+      WRITE(UNIT=NULOUT,FMT='('' MAXIMUM SIZE OF ROWS = '',I6,
+     & '' INDEX = '',I4,'' PROC # '',I4)') IBIG,ISLBRX,IPROCX 
+      WRITE(UNIT=NULOUT,FMT='('' MEAN SIZE OF ROWS '',I6)') IMEAN
+      WRITE(UNIT=NULOUT,FMT='('' STANDARD DEVIATION OF ROWS = '',I6)')
+     & ISTDEV
+      WRITE(UNIT=NULOUT,FMT='('' NUMBER OF EMPTY ROWS = '',I3)') IEMPTY
+      WRITE(NULOUT,
+     & '('' (PROCESSOR  NFPRGPL  WORK AMOUNT(%)  FILL-UP RATIO(%) )'')')
+      WRITE(NULOUT,'('' # '',4I8)') 
+     & (JROC, INFOG(1,JROC), IWAG(JROC), INFOG(2,JROC), JROC=1,NPROC)
+
+      WRITE(NULOUT,'(A)') ' '
       WRITE(NULOUT,'('' COMMON YOMFPSC2 '')')
-      WRITE(UNIT=NULOUT,FMT='(A)') ' * DM-GLOBAL VARIABLES:'
-      WRITE(UNIT=NULOUT,FMT='(A,I6)') '   NFPROMAG = ',NFPROMAG
-      WRITE(UNIT=NULOUT,FMT='(A)') ' * DM-LOCAL VARIABLES:'
-      WRITE(UNIT=NULOUT,FMT='(A,I6,A,I6)') '   NFPROMAL = ',NFPROMAL,
-     &                                     ' ; NFPTBSRL = ',NFPTBSRL
-      WRITE(NULOUT,'(''   POST-PROCESSING BUFFERS ARE FILLED UP TO '',
-     &      F4.1,'' % '')') ZRATIO
-      WRITE(NULOUT,'(''   (JSLBR NFPLENR NFPBSR)'')')
-      WRITE(NULOUT,'(''   '',3I6)')
-     &   (JSLBR,NFPLENR(JSLBR),NFPBSR(JSLBR),JSLBR=ISLBRN,ISLBRX)
+      WRITE(NULOUT,'('' NFPROMAG = '',I6,'' NFPROMAL = '',I6,
+     &  '' NFPTBSR = '',I6)') NFPROMAG, NFPROMAL, NFPTBSRL  
+      WRITE(NULOUT,'('' (JSLBR NFPLENR NFPBSR)'')')
+      WRITE(NULOUT,'(3I6)')
+     &   (JSLBR,NFPLENR(JSLBR),NFPBSR(JSLBR),JSLBR=NDGSAL,NSLBR)
 
 ! -------------------------------------------------------------------
 

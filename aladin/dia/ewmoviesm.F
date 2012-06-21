@@ -1,0 +1,104 @@
+      SUBROUTINE EWMOVIESM (CDCOMM,KLEV,PFPDAT,KPARAM)
+
+!**** *EWMOVIESM* -
+
+!     Purpose.
+!     --------
+!     Movies
+
+!**   Interface.
+!     ----------
+!        *CALL* *EWMOVIESM(CDCOMM,KLEV,PFPDAT,KPARAM)
+
+!        Explicit arguments :     PFPDAT - Spectral array
+!        --------------------
+
+
+!     Method.
+!     -------
+!        See documentation
+
+
+
+!     Author.
+!     -------
+!        Pascal Lamboley *METEO-FRANCE*
+
+!     Modifications.
+!     --------------
+!        Original : 92-06-02
+!        Modified : 95-12-22 M.Hamrud    Change of ZWRK layout
+!        Modified : 97-08-06 P. Lamboley format 4.2
+!        Modified : 97-12-15 D. Giard call to espeeresm
+!        Modified : 98-03-13 VALPARAISO
+!     ------------------------------------------------------------------
+
+      USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
+      USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDLON    ,NSPEC2   ,
+     &            NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDLSUR
+      USE YOMPPC   , ONLY : MPLEV
+      USE YOMDYN   , ONLY : TSTEP
+      USE YOMCT3   , ONLY : NSTEP
+      USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NGPTOTG  ,NBDYSZ   ,
+     &            NGPTOT
+
+      IMPLICIT LOGICAL (L)
+      CHARACTER CDCOMM*(*),CLCOMM *30
+      INTEGER KLEV,ISEC,JI,JJ
+      REAL PFPDAT (NSPEC2)
+      REAL ZWRK(NBDYSZ)
+      REAL ZPDG(NDLON,NDGL)
+      REAL ZTIME
+      INTEGER (KIND=2) ISHORT(NGPTOTG)
+      INTEGER (KIND=4) JLEV,IBITS,ICOMPRESS
+      REAL ZWRKGA(NGPTOTG)
+
+      INQUIRE (NPPPSH,OPENED=LLOPEN)
+      IF (.NOT.LLOPEN) CALL WMOVIEH
+
+!     Write out comments
+      CLCOMM=CDCOMM
+      ISEC=NSTEP*TSTEP
+      ZTIME=REAL(NSTEP)*TSTEP/3600.
+      IF (KLEV.GE.0) THEN
+        WRITE (NULOUT,100) CLCOMM,ZTIME,ISEC,KLEV,MPLEV(KLEV)
+      ELSE
+!      KLEV=-1 : SEA PRESSURE (NO LEVEL !)
+        WRITE (NULOUT,100) CLCOMM,ZTIME,ISEC
+      ENDIF
+100   FORMAT ('WMOVIE : WRITING ',A,'. TIME=',F6.2,' (',I8,'s).',:,
+     &          ' LEVEL ',I2,' (',I6,' Pa ).')
+
+      ZEPS=EPSILON(1.)*100.
+      IBITS=16
+      ICOMPRESS=0
+      CALL ESPEREESM (1,1,PFPDAT,ZWRK)
+      IROF=0
+      KDEL=NDLON
+      DO JGL=NDGUNG,NDGUXG
+        DO JLON=NDLUNG,NDLUXG
+          IROF=IROF+1
+          ZWRKGA(IROF)=ZWRK(KDEL*(JGL-NDGUNG)+JLON)
+        ENDDO
+      ENDDO
+      ZMIN=ZWRKGA(NDLUNG)
+      ZMAX=ZMIN
+      KGPTOTA=(NDLUXG-NDLUNG+1)*(NDGUXG-NDGUNG+1)
+      ZMIN=MIN(ZMIN,MINVAL(ZWRKGA(1:KGPTOTA)))
+      ZMAX=MAX(ZMAX,MAXVAL(ZWRKGA(1:KGPTOTA)))
+      IF (ZMAX-ZMIN.LT.ZEPS) THEN
+        ZRA=1.
+      ELSE
+        ZRA=65534./(ZMAX-ZMIN)
+      ENDIF
+      ZRB=-ZRA*(ZMAX+ZMIN)*0.5
+      IROF=1
+        DO IROF=1,KGPTOTA
+          ISHORT(IROF)=NINT(ZRA*ZWRKGA(IROF)+ZRB)
+        ENDDO
+      JLEV=MPLEV(KLEV)
+      CALL WRIMOPH(NSTEP,TSTEP,JLEV,CLCOMM,IBITS,
+     &             ICOMPRESS,ZRA,ZRB,ISHORT,NGPTOTG,NPPPSH)
+
+      RETURN
+      END SUBROUTINE EWMOVIESM

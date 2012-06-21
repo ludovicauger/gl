@@ -95,6 +95,7 @@
       ITAG = MTAGROB
       ITAG2= MTAGROB+1
       IBLEN = SIZE(IBUF)
+      ILCAN=NPROC*4
 
 !*       1.1   OPEN FILE
 
@@ -146,7 +147,6 @@
             READ(NULTMP,*) IZ,IZ,IZ,IZ,(ZPOS(JROC,J),J=1,4)
             READ(NULTMP,*) (IZ,J=1,IUROTYP)
           ENDDO
-          ILCAN=NPROC*4
         ENDIF
 
         CLOSE(NULTMP)

@@ -50,6 +50,7 @@
 !        L. Isaksen   96-05-05 Adapted for Message Passing
 !        E.Holm       97-08-20 Ozone included
 !        S. Issara    97-05-20 ALADIN 3DVAR
+!        M. Siroka    98-05-04 phasing new Jb + ALADIN
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSMAX    ,
@@ -69,6 +70,8 @@
       INTERFACE
 #include "jghcori.h"
 #include "jgvcoriad.h"
+#include "ejghcori.h"
+#include "ejgvcoriad.h"
 #include "trmtos.h"
 #include "trstom.h"
       END INTERFACE

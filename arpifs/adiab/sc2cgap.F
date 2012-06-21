@@ -4,7 +4,7 @@
      &                   KHVM,KTM,KQM,KO3M,KWM,KSM,KPDM,KVDM,
      &                   KSV,KSVL,KSVM,KSP,KSPL,KSPM,KEVT,KCLD,
      &                   KOR,KORL,KORM,KFIELDS,KFIELDSFL,LDDERR,
-     &                   LDOROG,KPSP,KFLEV)
+     &                   LDOROG,LDEVT,KPSP,KFLEV)
 
 !**** *SC2CGAP* - Compute the pointers for the t0 gridpoint arrays
 
@@ -96,7 +96,7 @@
      &            LADER    ,LUVDER   ,LGPUA    ,LGPQ     ,LGPO3    ,
      &            LGPL     ,LGPI     ,LGPA     ,LSPQ     ,LSPO3    ,
      &            LSPL     ,LSPI
-      USE YOMCT0   , ONLY : LNHDYN   ,LRUBC
+      USE YOMCT0   , ONLY : LNHDYN
 
       IMPLICIT LOGICAL(L)
 
@@ -245,7 +245,7 @@
 
 !*       2.5   ETA DOT_TOP
 
-      IF(LRUBC)THEN
+      IF(LDEVT)THEN
         KEVT=IPTR
         IPTR=IPTR+1
       ENDIF
@@ -366,3 +366,4 @@
 
       RETURN
       END SUBROUTINE SC2CGAP
+

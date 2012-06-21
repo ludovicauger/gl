@@ -1,7 +1,6 @@
       MODULE QACTEX
 
       IMPLICIT NONE
-      SAVE
 
 !--------------------------------------------------------------------
 !  CD QACTEX : Contient les variables logiques controlant les
@@ -34,6 +33,7 @@
       LOGICAL LAEFCQ 
       LOGICAL LAEKAL 
       LOGICAL LCAPACH 
+      LOGICAL LSONLY 
       INTEGER NAEINC 
       REAL RCLIMCA 
       REAL RCLISST 

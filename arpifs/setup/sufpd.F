@@ -65,6 +65,9 @@
 !        MODIFIED : 95-12-15 by P. Le Moigne: Aladin case included.
 !        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
 !        Modified : 97-31-10 R. El Khatib (Modify default values)
+!        Modified : 98-06-09 R. El Khatib (Set default latlon domain inside
+!                   aladin small enough to remain 2 rows within the model area
+!                   in order not to degenerate horizontal interpolations.
 !     ------------------------------------------------------------------
 #endif
 
@@ -479,17 +482,17 @@
      &                  ZLON2,ZLAT2,ZLON0,ZLAT0,ZRPK,NULOUT,ISOTRP,
      &                  IGIV0,ZZGLAM,ZZGLAT,ZGGM,ZZGNX,ZZGNY,0,NDLSUR,
      &                  NDGSA,NDGEN,NDLUN,NDLUX,NDGUN,NDGUX,ZDELX,ZDELY)
-              ZLAMAX= ZZGLAT(NDLUN,NDGUX)
-              ZLAMIN= ZZGLAT(NDLUN,NDGUN)
-              ZLOMAX= ZZGLAM(NDLUX,NDGUN)
-              ZLOMIN= ZZGLAM(NDLUN,NDGUN)
-              DO JI=NDLUN,NDLUX
-                ZLAMAX=MIN(ZZGLAT(JI,NDGUX),ZLAMAX)
-                ZLAMIN=MAX(ZZGLAT(JI,NDGUN),ZLAMIN)
+              ZLAMAX= ZZGLAT(NDLUN+1,NDGUX-1)
+              ZLAMIN= ZZGLAT(NDLUN+1,NDGUN+1)
+              ZLOMAX= ZZGLAM(NDLUX-1,NDGUN+1)
+              ZLOMIN= ZZGLAM(NDLUN+1,NDGUN-1)
+              DO JI=NDLUN+1,NDLUX-1
+                ZLAMAX=MIN(ZZGLAT(JI,NDGUX-1),ZLAMAX)
+                ZLAMIN=MAX(ZZGLAT(JI,NDGUN+1),ZLAMIN)
               ENDDO
-              DO JI=NDGUN,NDGUX
-                ZLOMAX=MIN(ZZGLAM(NDLUX,JI),ZLOMAX)
-                ZLOMIN=MAX(ZZGLAM(NDLUN,JI),ZLOMIN)
+              DO JI=NDGUN+1,NDGUX-1
+                ZLOMAX=MIN(ZZGLAM(NDLUX-1,JI),ZLOMAX)
+                ZLOMIN=MAX(ZZGLAM(NDLUN+1,JI),ZLOMIN)
               ENDDO
               RLATN(J)=(ZLAMAX*180./RPI)-0.01
               RLATS(J)=(ZLAMIN*180./RPI)+0.01

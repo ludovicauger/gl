@@ -32,14 +32,16 @@
 !                codes qualite dans la BDM
 !  LAEKAL  : .T. ecriture des statistiques pour C351 (ICMSHANALSTA3)
 !  LCAPACH : .T. utilisation d'APACHE dans les operateurs d'obs.
+!  LSONLY  : .T. assimilation des champs de surface uniquement.
 !  RCLIMCA : coef. de rappel vers la climatologie des champs de surface
 !  RCLISST : coef. de rappel vers la climatologie de SST
 !  RLISWS  : coef. de lissage pour le rappel diurne de Ws
 !----------------------------------------------------------------------
       NAMELIST / NACTEX / LAEINC  , LAEOBS  , LAERH2Q , LAEOMF  ,
-     &                    LAEOMN  , LAECHK  , LAEPDS  , LAEUVT  ,
-     &                    LAEHUM  , LAET2M  , LAEH2M  , LAEV1M  ,
-     &                    LAESNM  , LAESST  , LAEICS  , LAECDS  ,
-     &                    LAESTU  , LAESTA  , LAEWIO  , LAERFO  ,
-     &                    LAEOCH  , LAEFCQ  , LAEKAL  , NAEINC  ,
-     &                    LCAPACH , RCLIMCA , RCLISST , RLISWS
+     s                    LAEOMN  , LAECHK  , LAEPDS  , LAEUVT  ,
+     s                    LAEHUM  , LAET2M  , LAEH2M  , LAEV1M  ,
+     s                    LAESNM  , LAESST  , LAEICS  , LAECDS  ,
+     s                    LAESTU  , LAESTA  , LAEWIO  , LAERFO  ,
+     s                    LAEOCH  , LAEFCQ  , LAEKAL  , NAEINC  ,
+     s                    LCAPACH , LSONLY  , RCLIMCA , RCLISST ,
+     s                    RLISWS

@@ -119,6 +119,7 @@
 !        C. Temperton 97-02-24: modified first timestep when XIDT>0
 !        R. El Khatib : 98-04-22 call to SUALSPA moved inside RDSPEC
 !        R Buizza and L Isaksen 97-11-20:  Stochastic diabatic forcing
+!        R. El Khatib : 98-07-02 Write model time and program clock on stderr
 #endif
 !     ------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
@@ -974,22 +975,24 @@
 
 !       Write animation file (ISP)
 
-        IF (LLPISP) CALL WMOVPH
-
-        IF (.NOT.LMESSP) THEN
-          CALL USER_CLOCK(PTOTAL_CP=ZT2)
-          CALL DATE_AND_TIME(CLDAT(1),CLTIMEOD,CLDAT(3),IVALUES)
-          ZSEC   = REAL(NSTEP)*TSTEP +0.5
-          IHOUR  = INT( ZSEC/3600. )
-          IMIN   = INT( (ZSEC-REAL(IHOUR)*3600.)/60. )
-          WRITE (UNIT=CLDAYF,
-     &       FMT='(1X,A,'':'',A,'':'',A,'' STEP'',I5,'' H='',I4,'':'',
-     &       I2.2,'' +CPU='',F7.3)')
-     &       CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6)
-     &       ,NSTEP,IHOUR,IMIN,ZT2-ZT1
-          WRITE(NULERR,*) CLDAYF
-          WRITE (UNIT=NULOUT, FMT='(A42)') CLDAYF
+        IF (LLPISP) THEN
+          CALL WMOVPH
         ENDIF
+
+        CALL USER_CLOCK(PTOTAL_CP=ZT2)
+        CALL DATE_AND_TIME(CLDAT(1),CLTIMEOD,CLDAT(3),IVALUES)
+        ZSEC   = REAL(NSTEP)*TSTEP +0.5
+        IHOUR  = INT( ZSEC/3600. )
+        IMIN   = INT( (ZSEC-REAL(IHOUR)*3600.)/60. )
+        WRITE (UNIT=CLDAYF,
+     &     FMT='(1X,A,'':'',A,'':'',A,'' STEP'',I5,'' H='',I4,'':'',
+     &     I2.2,'' +CPU='',F7.3)')
+     &     CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6)
+     &     ,NSTEP,IHOUR,IMIN,ZT2-ZT1
+        IF ((LMESSP.AND.MYPROC.EQ.1).OR..NOT.LMESSP) THEN
+          WRITE(NULERR,*) CLDAYF
+        ENDIF
+        WRITE (UNIT=NULOUT, FMT='(A42)') CLDAYF
 
       ENDDO
 

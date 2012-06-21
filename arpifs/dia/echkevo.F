@@ -65,6 +65,7 @@
 !        L. Isaksen : 95-06-06 reordering of spectral arrays
 !        D. Giard : 95-12-04 LECHKPS to get Ps instead of ln(Ps)
 !        D. Giard : 96-01-29 more informations about geometry
+!        G. Ganev : 98-04-29 bug in call ESPVDUV: missing CDCONF
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -199,7 +200,7 @@
               ZSPVOR(JSE)= SPVOR(ILEV,JSE)
               ZSPDIV(JSE)= SPDIV(ILEV,JSE)
             ENDDO
-            CALL ESPVDUV(1,1,ZSPVOR,ZSPDIV,ZSPEC,ZSPDUMY,ZUM,ZVM)
+            CALL ESPVDUV('A',1,1,ZSPVOR,ZSPDIV,ZUM,ZVM)
             CALL EINTFAC(ZUVM,-1)
           ELSE
             LLCOP=.TRUE.
@@ -219,7 +220,7 @@
               ZSPVOR(JSE)= SPVOR(ILEV,JSE)
               ZSPDIV(JSE)= SPDIV(ILEV,JSE)
             ENDDO
-            CALL ESPVDUV(1,1,ZSPVOR,ZSPDIV,ZSPDUMY,ZSPEC,ZUM,ZVM)
+            CALL ESPVDUV('A',1,1,ZSPVOR,ZSPDIV,ZUM,ZVM)
             CALL EINTFAC(ZUVM,-1)
           ELSE
             LLCOP= .TRUE.

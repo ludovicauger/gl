@@ -140,7 +140,9 @@
 !              1.3  GO TO OUTPUT GEOMETRY
 
           CALL NMICLOSE
+#ifndef SX4 
           CALL ENDIOS
+#endif
           IF(LFDBOP) THEN
             ISTAT=ICLOSEFDB(NFDBREF)
           ENDIF

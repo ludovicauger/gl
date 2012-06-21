@@ -1,0 +1,23 @@
+      SUBROUTINE PACKMSG(CNOMA,KNOMA,KVALCO,KLONGD,MESS,MSGLON)
+
+      IMPLICIT LOGICAL (L)
+
+      INTEGER KNOMA,KLONGD
+      INTEGER KVALCO(2*KLONGD)
+      INTEGER MESS(MSGLON)     
+      CHARACTER*(16) CNOMA
+
+      MESS(1) = KNOMA
+      MESS(2) = KLONGD
+      MESS(3) = MSGLON
+
+      DO J=1,KNOMA
+        MESS(J+3)=ICHAR (CNOMA(J:J))
+      ENDDO                               
+      ISHFT=KNOMA+3
+      DO J=1,2*KLONGD
+         MESS(J+ISHFT) = KVALCO(J)
+      ENDDO
+
+      RETURN
+      END

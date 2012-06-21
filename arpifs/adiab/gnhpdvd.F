@@ -1,14 +1,17 @@
-      SUBROUTINE GNHPDVD(KPROMA,KSTART,KPROF,KFLEV
+      SUBROUTINE GNHPDVD(KPROMA,KPROMNH,KSTART,KPROF,KFLEV
      &                  ,LDSLAG,LDTWOTL,LDPLANE
      &                  ,PRG,PSIDPHI,PSITLAF,PSIDELP,PSIRDEL
      &                  ,PRCORI,PRATAX,PRATAH
      &                  ,POROGL,POROGM,POROGLL,POROGMM,POROGLM
      &                  ,PUT0,PVT0,PLHU0,PLHV0,PUT9,PVT9,PLHU9,PLHV9
-     &                  ,PVIDT0,PEVEL,PVVEL,PRDELP,PLNPR0,PLNPR9,PRES0F
-     &                  ,PRT0,PRRED0,PSPDT0,PSVDT0,PTT9,PSVDT9
+     &                  ,PDIVT0,PEVEL,PVVEL,PRDELP,PLNPR0,PLNPR9,PRES0F
+     &                  ,PRTR0,PRRED0,PSPDT0,PSVDT0,PTT9,PSVDT9
      &                  ,PKAP,PSGRTL,PSGRTM,PGPHL,PGPHM,PGRAWL,PGRAWM
      &                  ,PTNDPD,PTNDVD,P3DIVG,PD3Y0,PD3Y9
-     &                  )
+     &                  ,PVORT0,PUT0L,PVT0L
+     &                  ,PALPH0,PDT,PUL9,PVL9)
+
+      USE YOMCT0   , ONLY : LVSLWBC
 
 #ifdef DOC
 !**** *GNHPDVD* 
@@ -58,14 +61,14 @@
 !          PVT9     - V-component of the wind at t-dt on layers.
 !          PLHU9    - U-component of the wind at t-dt on interlayers.
 !          PLHV9    - V-component of the wind at t-dt on interlayers.
-!          PVIDT0   - divergence at t.
+!          PDIVT0   - divergence at t.
 !          PEVEL    - ETADOT dP/dETA at t.
 !          PVVEL    - w/P a t.
 !          PRDELP   - 1/(pressure depth of layers at t).
 !          PLNPR0   - logarithm of ratio of pressure at t.
 !          PLNPR9   - logarithm of ratio of pressure at t.
 !          PRES0F   - pressure on a layer at t.
-!          PRT0     - RT/(1 + P-hat) at t (R=air constant).
+!          PRTR0     - RT/(1 + P-hat) at t (R=air constant).
 !          PRRED0   - R/(1 + P-hat) at t.
 !          PSPDT0   - rescaled pressure departure "P-hat" at t.
 !          PSVDT0   - rescaled "pseudo" vertical divergence "d" at t.
@@ -78,6 +81,17 @@
 !          PGPHM    - meridian comp. of geopotential gradient on interlayers.
 !          PGRAWL   - zonal comp. of (g*w) gradient on interlayers.
 !          PGRAWM   - meridian comp. of (g*w) gradient on interlayers.
+!          PVORT0   - vorticity at time t
+!          PUT0L    - zonal wind at time t
+!          PVT0L    - meridional wind at time t
+!          PALPH0   - logarithmic pressure depth of half-layers at t
+!          PRTR0    - R*T/(1+Prond) at t
+!          PDT      - for a leap-frog scheme (three time level scheme):
+!                     delta t at the first time-step, 2 delta t otherwise
+!          PUL9     - physics at t-dt
+!          PVL9     - physics at t-dt
+!          KPROMNH  - horizontal dimension of non-hydrostatic work tables
+!                     (KPROMNH= KPROMA if LNHDYN=.TRUE.,)
 
 !        OUTPUT:
 !          PTNDPD   - explicit adiabatic contribution in RHS of "P-hat" eqn.
@@ -114,8 +128,11 @@
 !     Modifications.
 !     --------------
 !        Original : APRIL 1996.
-
+!        Modified : JUNE  1998 by Danijel Cemas (Lower boundary 
+!                   condition for pseudo vertical divergence)
+!        Modified : July  1998 by C. Fischer change PVIDT0 to PDIVT0 for clarity
 #endif
+
       IMPLICIT LOGICAL (L)
 
 !     DUMMY ARRAYS.
@@ -129,25 +146,25 @@
       REAL PRATAH (KPROMA)
       REAL POROGL (KPROMA)
       REAL POROGM (KPROMA)
-      REAL POROGLL(KPROMA)
-      REAL POROGMM(KPROMA)
-      REAL POROGLM(KPROMA)
+      REAL POROGLL(KPROMNH)
+      REAL POROGMM(KPROMNH)
+      REAL POROGLM(KPROMNH)
       REAL PUT0(KPROMA,KFLEV)
       REAL PVT0(KPROMA,KFLEV)
-      REAL PLHU0(KPROMA,0:KFLEV)
-      REAL PLHV0(KPROMA,0:KFLEV)
+      REAL PLHU0(KPROMNH,0:KFLEV)
+      REAL PLHV0(KPROMNH,0:KFLEV)
       REAL PUT9(KPROMA,KFLEV)
       REAL PVT9(KPROMA,KFLEV)
-      REAL PLHU9(KPROMA,0:KFLEV)
-      REAL PLHV9(KPROMA,0:KFLEV)
-      REAL PVIDT0(KPROMA,KFLEV)
+      REAL PLHU9(KPROMNH,0:KFLEV)
+      REAL PLHV9(KPROMNH,0:KFLEV)
+      REAL PDIVT0(KPROMA,KFLEV)
       REAL PEVEL(KPROMA,0:KFLEV)
       REAL PVVEL(KPROMA,KFLEV)
       REAL PRDELP(KPROMA,KFLEV)
       REAL PLNPR0(KPROMA,KFLEV)
       REAL PLNPR9(KPROMA,KFLEV)
       REAL PRES0F(KPROMA,KFLEV)
-      REAL PRT0(KPROMA,KFLEV)
+      REAL PRTR0(KPROMA,KFLEV)
       REAL PRRED0(KPROMA,KFLEV)
       REAL PSPDT0(KPROMA,KFLEV)
       REAL PSVDT0(KPROMA,KFLEV)
@@ -160,6 +177,12 @@
       REAL PGPHM(KPROMA,0:KFLEV)
       REAL PGRAWL(KPROMA,0:KFLEV)
       REAL PGRAWM(KPROMA,0:KFLEV)
+      REAL PVORT0(KPROMA,KFLEV)
+      REAL PUT0L(KPROMA,KFLEV)
+      REAL PVT0L(KPROMA,KFLEV)
+      REAL PALPH0(KPROMA,KFLEV)      
+      REAL PUL9(KPROMA,KFLEV)
+      REAL PVL9(KPROMA,KFLEV)
 !     OUTPUT:
       REAL PTNDPD(KPROMA,KFLEV)
       REAL PTNDVD(KPROMA,KFLEV)
@@ -185,45 +208,115 @@
         ENDDO
       ENDDO
 
-      DO JROF=KSTART,KPROF
+      IF (LVSLWBC) THEN
 
-        IF(LDPLANE) THEN
-          ZACUGF=(PRCORI(JROF)*PVT0(JROF,KFLEV)-PSGRTL(JROF,KFLEV)
-     &        + 0.5*(PVT0(JROF,KFLEV)**2*PRATAX(JROF)
-     &        + PVT0(JROF,KFLEV)*PUT0(JROF,KFLEV)*PRATAH(JROF)))
-     &        * POROGL(JROF)
-          ZACVGF=(-PRCORI(JROF)*PUT0(JROF,KFLEV)-PSGRTM(JROF,KFLEV)
-     &        + 0.5*(PUT0(JROF,KFLEV)**2*PRATAH(JROF)
-     &        + PUT0(JROF,KFLEV)*PVT0(JROF,KFLEV)*PRATAX(JROF)))
-     &        * POROGM(JROF)
-        ELSE
-          ZACUGF=(PRCORI(JROF)*PVT0(JROF,KFLEV)-PSGRTL(JROF,KFLEV))
-     &        * POROGL(JROF)
-          ZACVGF=(-PRCORI(JROF)*PUT0(JROF,KFLEV)-PSGRTM(JROF,KFLEV))
-     &        * POROGM(JROF)
-        ENDIF
+        DO JROF=KSTART,KPROF
 
-        ZJACOB = POROGLL(JROF)*PUT0(JROF,KFLEV)**2
-     &          +POROGMM(JROF)*PVT0(JROF,KFLEV)**2
-     &          +2.*POROGLM(JROF)*PUT0(JROF,KFLEV)*PVT0(JROF,KFLEV)
+          IF(LDPLANE) THEN
+            ZACUGF=(PRCORI(JROF)*PVT0(JROF,KFLEV)-PSGRTL(JROF,KFLEV)
+     &            + 0.5*(PVT0(JROF,KFLEV)**2*PRATAX(JROF)
+     &            + PVT0(JROF,KFLEV)*PUT0(JROF,KFLEV)*PRATAH(JROF)))
+     &            * POROGL(JROF)
+            ZACVGF=(-PRCORI(JROF)*PUT0(JROF,KFLEV)-PSGRTM(JROF,KFLEV)
+     &            + 0.5*(PUT0(JROF,KFLEV)**2*PRATAH(JROF)
+     &            + PUT0(JROF,KFLEV)*PVT0(JROF,KFLEV)*PRATAX(JROF)))
+     &            * POROGM(JROF)
+          ELSE
+            ZACUGF=(PRCORI(JROF)*PVT0(JROF,KFLEV)-PSGRTL(JROF,KFLEV))
+     &            * POROGL(JROF)
+            ZACVGF=(-PRCORI(JROF)*PUT0(JROF,KFLEV)-PSGRTM(JROF,KFLEV))
+     &            * POROGM(JROF)
+          ENDIF
 
-        ZWTL=-PSITLAF(2)/(PRES0F(JROF,2)-PRES0F(JROF,1))
-        ZWSL=-PSITLAF(KFLEV)/(PRES0F(JROF,KFLEV)-PRES0F(JROF,KFLEV-1))
+          ZJACOB = POROGLL(JROF)*PUT0(JROF,KFLEV)**2
+     &           + POROGMM(JROF)*PVT0(JROF,KFLEV)**2
+     &           + 2.*POROGLM(JROF)*PUT0(JROF,KFLEV)*PVT0(JROF,KFLEV)
 
-        PTNDVD(JROF,1)=-ZRG2*ZWTL
-     &                  *(PSPDT0(JROF,1)-PSPDT0(JROF,2))/PSIDPHI(1)
-        PTNDVD(JROF,KFLEV)=( -ZRG2*ZWSL
-     &    *( PSPDT0(JROF,KFLEV)
-     &      -PSITLAF(KFLEV-1)*PSPDT0(JROF,KFLEV-1)/PSITLAF(KFLEV) )
-     &                       -ZACUGF -ZACVGF -ZJACOB
-     &                     ) /PSIDPHI(KFLEV)
+          ZDELTU = (PALPH0(JROF,KFLEV)*PRTR0(JROF,KFLEV)
+     &              /(ZRG2+POROGL(JROF)**2+POROGM(JROF)**2))
+     &           * (2.*POROGL(JROF)*PUT0L(JROF,KFLEV)
+     &              +POROGL(JROF)*(PDIVT0(JROF,KFLEV)-PUT0L(JROF,KFLEV))
+     &              +POROGM(JROF)*(PVT0L(JROF,KFLEV)-PVORT0(JROF,KFLEV))
+     &              +PUT0(JROF,KFLEV)*POROGLL(JROF)
+     &              +PVT0(JROF,KFLEV)*POROGLM(JROF))
 
-      ENDDO
+          ZDELTV = (PALPH0(JROF,KFLEV)*PRTR0(JROF,KFLEV)
+     &              /(ZRG2+POROGL(JROF)**2+POROGM(JROF)**2))
+     &           * ( POROGM(JROF)*PUT0L(JROF,KFLEV)+
+     &             2.*POROGM(JROF)*(PDIVT0(JROF,KFLEV)
+     &              -PUT0L(JROF,KFLEV))
+     &              +POROGL(JROF)*PVT0L(JROF,KFLEV)
+     &              +PUT0(JROF,KFLEV)*POROGLM(JROF)
+     &              +PVT0(JROF,KFLEV)*POROGMM(JROF))
+
+          ZDIFFU = ZDELTU
+     &           * (POROGL(JROF)*PUT0L(JROF,KFLEV)
+     &             +POROGM(JROF)*PVT0L(JROF,KFLEV)
+     &             +PUT0(JROF,KFLEV)*POROGLL(JROF)
+     &             +PVT0(JROF,KFLEV)*POROGLM(JROF))
+
+          ZDIFFV = ZDELTV
+     &           * (POROGL(JROF)*(PVT0L(JROF,KFLEV)-PVORT0(JROF,KFLEV))
+     &             +POROGM(JROF)*(PDIVT0(JROF,KFLEV)-PUT0L(JROF,KFLEV))
+     &             +PUT0(JROF,KFLEV)*POROGLM(JROF)
+     &             +PVT0(JROF,KFLEV)*POROGMM(JROF))
+
+          ZWTL=-PSITLAF(2)/(PRES0F(JROF,2)-PRES0F(JROF,1))
+          ZWSL=-PSITLAF(KFLEV)/(PRES0F(JROF,KFLEV)-PRES0F(JROF,KFLEV-1))
+
+          PTNDVD(JROF,1)=-ZRG2*ZWTL
+     &                    *(PSPDT0(JROF,1)-PSPDT0(JROF,2))/PSIDPHI(1)
+          PTNDVD(JROF,KFLEV)=(-ZRG2*ZWSL
+     &      * ( PSPDT0(JROF,KFLEV)
+     &         -PSITLAF(KFLEV-1)*PSPDT0(JROF,KFLEV-1)/PSITLAF(KFLEV) )
+     &                        -ZACUGF -ZACVGF -ZJACOB +ZDIFFU +ZDIFFV
+     &                       ) / PSIDPHI(KFLEV)
+
+        ENDDO
+
+      ELSE
+
+        DO JROF=KSTART,KPROF
+
+          IF(LDPLANE) THEN
+            ZACUGF=(PRCORI(JROF)*PVT0(JROF,KFLEV)-PSGRTL(JROF,KFLEV)
+     &            + 0.5*(PVT0(JROF,KFLEV)**2*PRATAX(JROF)
+     &            + PVT0(JROF,KFLEV)*PUT0(JROF,KFLEV)*PRATAH(JROF)))
+     &            * POROGL(JROF)
+            ZACVGF=(-PRCORI(JROF)*PUT0(JROF,KFLEV)-PSGRTM(JROF,KFLEV)
+     &            + 0.5*(PUT0(JROF,KFLEV)**2*PRATAH(JROF)
+     &            + PUT0(JROF,KFLEV)*PVT0(JROF,KFLEV)*PRATAX(JROF)))
+     &            * POROGM(JROF)
+          ELSE
+            ZACUGF=(PRCORI(JROF)*PVT0(JROF,KFLEV)-PSGRTL(JROF,KFLEV))
+     &            * POROGL(JROF)
+            ZACVGF=(-PRCORI(JROF)*PUT0(JROF,KFLEV)-PSGRTM(JROF,KFLEV))
+     &            * POROGM(JROF)
+          ENDIF
+
+          ZJACOB = POROGLL(JROF)*PUT0(JROF,KFLEV)**2
+     &           + POROGMM(JROF)*PVT0(JROF,KFLEV)**2
+     &           + 2.*POROGLM(JROF)*PUT0(JROF,KFLEV)*PVT0(JROF,KFLEV)
+
+          ZWTL=-PSITLAF(2)/(PRES0F(JROF,2)-PRES0F(JROF,1))
+          ZWSL=-PSITLAF(KFLEV)/(PRES0F(JROF,KFLEV)-PRES0F(JROF,KFLEV-1))
+
+          PTNDVD(JROF,1)=-ZRG2*ZWTL
+     &                    *(PSPDT0(JROF,1)-PSPDT0(JROF,2))/PSIDPHI(1)
+          PTNDVD(JROF,KFLEV)=(-ZRG2*ZWSL
+     &      * ( PSPDT0(JROF,KFLEV)
+     &         -PSITLAF(KFLEV-1)*PSPDT0(JROF,KFLEV-1)/PSITLAF(KFLEV) )
+     &                        -ZACUGF -ZACVGF -ZJACOB
+     &                       ) / PSIDPHI(KFLEV)
+
+        ENDDO
+
+      ENDIF
 
       DO JLEV=1,KFLEV
         DO JROF=KSTART,KPROF
 
-          ZDELF0 = PLNPR0(JROF,JLEV)*PRT0(JROF,JLEV)
+          ZDELF0 = PLNPR0(JROF,JLEV)*PRTR0(JROF,JLEV)
 
           ZLVG0 = ((PLHU0(JROF,JLEV)-PUT0(JROF,JLEV))*PGPHL(JROF,JLEV)
      &      +(PLHV0(JROF,JLEV)-PVT0(JROF,JLEV))*PGPHM(JROF,JLEV)
@@ -242,7 +335,7 @@
           PD3Y0(JROF,JLEV)=
      &     PSVDT0(JROF,JLEV)*(PSIDPHI(JLEV)/ZDELF0 - 1.)+ZLVG0
 
-          P3DIVG(JROF,JLEV)=PVIDT0(JROF,JLEV)+PSVDT0(JROF,JLEV)
+          P3DIVG(JROF,JLEV)=PDIVT0(JROF,JLEV)+PSVDT0(JROF,JLEV)
      &                + PD3Y0(JROF,JLEV)
 
         ENDDO
