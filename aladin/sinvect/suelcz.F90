@@ -47,13 +47,14 @@ SUBROUTINE SUELCZ
 !                                          Jacobi-Davidson scheme
 !                    C Fischer: 98-04-22 Implement for Aladin
 !                    C Fischer: 99-11-04 Phase with CY21T2_r5 (remove liolan)
+!             Jan Barkmeijer : 00-11-06  LFORCE for computing forcing SVs
 !     -----------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : NCONF    ,LMESSP   ,LBACKG   ,LELAM    ,LCRAYPVP
+USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LELAM    ,NSTART   ,NSTOP
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCST   , ONLY : RPI
 USE YOMLCZ   , ONLY : RLANBUF  ,NITERL   ,NWEIGL   ,&
@@ -64,9 +65,11 @@ USE YOMLCZ   , ONLY : RLANBUF  ,NITERL   ,NWEIGL   ,&
             &COEQTERM ,COENEWQTERM,LANCZOS  ,LEVOLC   ,LSCALC   ,&
             &LOCNORM  ,LSPTRLC0 ,LSPTRLC1 ,LSELU    ,&
             &LSELV    ,LSELT    ,LSELQ    ,LSELSP   ,LNEWNORMT0,&
-            &LJACDAV  ,MEMBFGS  ,GREDBFGS ,LCHSYMEIG
+            &LJACDAV  ,MEMBFGS  ,GREDBFGS ,LCHSYMEIG,&
+            &LFORCE   ,LFORCEWR
 USE YOMCVA   , ONLY : NVADIM
 USE YOMGRB   , ONLY : NSEC1
+USE YOMNMIA  , ONLY : LNMIRQ
 USE YEMGEO   , ONLY : ELON1    ,ELAT1    ,ELON2    ,ELAT2
 
 
@@ -74,7 +77,7 @@ IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IMAXRECS, IUSERS
+INTEGER_M :: IMAXRECS, IUSERS,i,j
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLBEAST, LLBNORTH, LLBSOUTH, LLBWEST
@@ -93,6 +96,8 @@ REAL_B :: ZZALAT1, ZZALAT3, ZZALON1, ZZALON3, ZZELAT1,&
 
 LANCZOS=.TRUE.
 LJACDAV=.FALSE.
+LFORCE=.FALSE.
+LFORCEWR=.FALSE.
 LEVOLC=.TRUE.
 LSCALC=.FALSE.
 LSPTRLC0=.FALSE.
@@ -296,6 +301,7 @@ WRITE(NULOUT,'(''                           5     rot-kin en'')')
 WRITE(NULOUT,'(''                 NLANNORM= '',I10)') NLANNORM
 WRITE(NULOUT,'('' Coeff for q-term in tot-en= '',E26.20)')COEQTERM
 WRITE(NULOUT,'('' Compute the unstable pertur = '',L1)') LANCZOS
+WRITE(NULOUT,'('' NOT initial BUT tendency pertur = '',L1)') LFORCE
 WRITE(NULOUT,'('' Write basic/TL evolution    = '',L1)') LEVOLC
 WRITE(NULOUT,'('' Write the scal prod weight  = '',L1)') LSCALC
 WRITE(NULOUT,'('' Localize the norm computat  = '',L1)') LOCNORM
@@ -335,6 +341,13 @@ ENDIF
 IF(NCONF/100 == 6) THEN
   ALLOCATE(RLANBUF(NVADIM,NITERL+2))
   WRITE(NULOUT,9990) 'RLANBUF  ',SIZE(RLANBUF  ),SHAPE(RLANBUF  )
+ENDIF
+
+! tendency perturbations
+
+IF(LFORCE) THEN
+  IF (LNMIRQ.AND.NCONF/100 == 6) CALL ABOR1('ASSYMETRIC OPK')
+  CALL SUFORCE
 ENDIF
 
 !     5. Redine some parameter of GRIB sector 1 for write SVs in

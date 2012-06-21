@@ -976,9 +976,9 @@ else if (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
     ctx(idctx)%view(2)%mlnkh2b = 4           ! MLNKH2B-creation: Refers to view#4, where MOBODY exists
 
     if (LLminim) then
-      write(ctx(idctx)%view(3)%name,'(a,i1)') 'robody_',kversion
+      ctx(idctx)%view(3)%name = 'robody'
     else if (LLtraj) then
-      write(ctx(idctx)%view(3)%name,'(a,i1)') 'robody_traj_',kversion
+      ctx(idctx)%view(3)%name = 'robody_traj'
     else
       ctx(idctx)%view(3)%name = '?robody?'   ! Will cause a blow-up
     endif

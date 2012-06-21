@@ -73,7 +73,9 @@
       ID=MOBDD1(NCD1OD,1)                   ! date milieu periode
       PREF_NEW%NDATE=ID
       PREF_NEW%NHEUR=MOBDD1(NCD1OT,1)/10000    ! heure  "       "
+      WRITE(6,*) 'NBSATCMA ',NBSATCMA
       DO JSR=1,NBSATCMA
+        WRITE(6,*) 'NUMSAT',MOBDD2(NTINDSAT(JSR,1),1)
         IF(KNUMSAT == MOBDD2(NTINDSAT(JSR,1),1)) THEN
             INBMES=MOBDD2(NTINDSAT(JSR,2),1)
         ENDIF
@@ -101,14 +103,21 @@
             IOBPNT(INBTOVS)=IADO
         ENDIF
       ENDDO
+      WRITE(6,*)'ISATCMA,KNUMSAT,ITPM,INBTOVS,INBMES ',
+     .           ISATCMA,KNUMSAT,ITPM,INBTOVS,INBMES
       IF(INBTOVS == 0) GOTO 901
-      IF(INBTOVS /= INBMES) GOTO 902
+!     IF(INBTOVS /= INBMES) GOTO 902
       PREF_NEW%NBTOVS=INBTOVS
 
 !  - 3 - recuperation des donnees
 
       lecreseau : DO JO=1,INBTOVS
         IADO=IOBPNT(JO)
+!       IF (JO.EQ.1) THEN
+!         DO J=1,500
+!           WRITE(6,*) J,ROBSAR(IADO+J)
+!         ENDDO
+!       ENDIF
 ! date et heure 
         ID=INT(ROBSAR(IADO+NCMDAT))
         PTOVS_NEW(JO)%NDATE=ID
@@ -147,8 +156,9 @@
 ! lecture directe des predicteurs
 	IPOS=NCM11DL+NBNIMOD*NBVALMOD
 	DO J=1,JP_NBPRED
-	  PTOVS_NEW(JO)%PREDE(J)=ROBSAR(IADOP-1+IPOS+8+J)
+	  PTOVS_NEW(JO)%PREDE(J)=ROBSAR(IADOP+IPOS+8+J)   ! elim -1 cf modif man_init
 	ENDDO
+
 ! boucle sur le nb de wagons
         INBW=INT(ROBSAR(IADO+NCMNLV))    ! nb wagon de l'obs
         IHLN=INT(ROBSAR(IADO+NCMHLN))    ! longueur loco
@@ -164,6 +174,11 @@
               PTB_NEW(JO,2,IP)=ROBSAR(IADW+NCMOMF)    ! residus Tb
               ZBIAIS=ROBSAR(IADW+NCMFBL+IRESUPD*4+NCMTORB)
               PTB_NEW(JO,2,IP)=PTB_NEW(JO,2,IP)+ZBIAIS
+!             WRITE(6,*) KNUMSAT,IP,PTB_NEW(JO,2,IP)
+!             IF (IC == 38 ) THEN
+!               WRITE(6,*) PTOVS_NEW(JO)%VLON,
+!    .          PTOVS_NEW(JO)%VLAT,PTOVS_NEW(JO)%NSCAN
+!             ENDIF
 	    ENDIF
           ENDIF
         ENDDO lecwagon

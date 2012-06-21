@@ -1,8 +1,8 @@
-SUBROUTINE ESRLXT1 (CDCONF4,KPROMA,KSTART,KPROF,KFLEV,KGALEF &
+SUBROUTINE ESRLXT1 (KPROMA,KSTART,KPROF,KFLEV,KGALEF &
  &,PALFA,PGM &
- &,PUT3,PVT3,PTT3,PQT3,PLT3,PIT3,PSPD3,PSVD3,PSVT3,PSPT3 &
+ &,PUT3,PVT3,PTT3,PQT3,PO3T3,PLT3,PIT3,PSPD3,PSVD3,PSVT3,PSPT3 &
  &,PVIDT3,PUT3L,PVT3L,PTT3L,PTT3M,PSPD3L,PSPD3M,PSPT3L,PSPT3M &
- &,PUT1,PVT1,PTT1,PQT1,PLT1,PIT1,PSPD1,PSVD1,PSVT1,PSPT1)
+ &,PUT1,PVT1,PTT1,PQT1,PO3T1,PLT1,PIT1,PSPD1,PSVD1,PSVT1,PSPT1)
 
 !**** *ESRLXT1* - Coupling of variables at time t1
 
@@ -27,6 +27,7 @@ SUBROUTINE ESRLXT1 (CDCONF4,KPROMA,KSTART,KPROF,KFLEV,KGALEF &
 !              PVT3      : meridional wind large scale
 !              PTT3      : temperature large scale
 !              PQT3      : humidity large scale
+!              PO3T3     : thermodynamical ozone large scale
 !              PLT3      : liquid water large scale
 !              PIT3      : ice          large scale
 !              PSPD3     : pressure deparure   (nh dyn) large scale
@@ -48,6 +49,7 @@ SUBROUTINE ESRLXT1 (CDCONF4,KPROMA,KSTART,KPROF,KFLEV,KGALEF &
 !              PVT1      : meridional wind time t1
 !              PTT1      : temperature time t1
 !              PQT1      : humidity time t1
+!              PO3T1     : thermodynamical ozone time t1
 !              PLT1      : liquid water time t1
 !              PIT1      : ice          time t1
 !              PSPD1     : pressure deparure   (nh dyn) time t1
@@ -76,13 +78,14 @@ SUBROUTINE ESRLXT1 (CDCONF4,KPROMA,KSTART,KPROF,KFLEV,KGALEF &
 !        Modified : 95-06-03  F90-LD
 !        Modified : 96-06-12  L.D. ->AL06
 !        C. Fischer 00-07-06  change cdonf4/='N' into /='S' (pred/corr)
+!        Modified : 01-03-15 M. Szczech  thermodynamical ozone
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NCONF    ,LNHDYN
-USE YOMDYN   , ONLY : TDT
-USE YOMDIM   , ONLY : NFPASS   ,LSPL     ,LSPI
+USE YOMDYN   , ONLY : TDT      ,NCURRENT_ITER
+USE YOMDIM   , ONLY : NFPASS   ,LSPL     ,LSPI     ,LSPO3
 USE YEMBICU  , ONLY : NFALFA
 
 
@@ -98,7 +101,6 @@ INTEGER_M :: KSTART
 
 
 
-CHARACTER*1 CDCONF4
 
 REAL_B :: PALFA (KPROMA,KGALEF)
 
@@ -106,6 +108,7 @@ REAL_B :: PUT3(KPROMA,KFLEV)
 REAL_B :: PVT3(KPROMA,KFLEV)
 REAL_B :: PTT3(KPROMA,KFLEV)
 REAL_B :: PQT3(KPROMA,KFLEV)
+REAL_B :: PO3T3(KPROMA,KFLEV)
 REAL_B :: PLT3(KPROMA,KFLEV)
 REAL_B :: PIT3(KPROMA,KFLEV)
 REAL_B :: PSPD3(KPROMA,KFLEV)
@@ -126,6 +129,7 @@ REAL_B :: PUT1(KPROMA,KFLEV)
 REAL_B :: PVT1(KPROMA,KFLEV)
 REAL_B :: PTT1(KPROMA,KFLEV)
 REAL_B :: PQT1(KPROMA,KFLEV)
+REAL_B :: PO3T1(KPROMA,KFLEV)
 REAL_B :: PLT1(KPROMA,KFLEV)
 REAL_B :: PIT1(KPROMA,KFLEV)
 REAL_B :: PSPD1(KPROMA,KFLEV)
@@ -143,7 +147,7 @@ REAL_B :: ZSPSIC(KPROMA)
 REAL_B :: PGM(KPROMA)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IALFI, IALFL, IALFP, IALFQ, IALFS, IALFT,&
+INTEGER_M :: IALFI, IALFL, IALFP, IALFQ, IALFO3, IALFS, IALFT,&
              &IALFU, IALPD, IALVD, JFLD, JLEV, JPRO, JROF
 
 !     LOCAL REAL SCALARS
@@ -162,6 +166,9 @@ IF (LNHDYN) THEN
   IALPD = MIN(NFALFA(5),KGALEF)
   IALVD = MIN(NFALFA(6),KGALEF)
 ENDIF
+IF (LSPO3) THEN
+  IALFO3 = IALFQ
+ENDIF
 IF (LSPL) THEN
   IALFL = IALFQ
 ENDIF
@@ -173,8 +180,8 @@ IALFS = IALFQ
 !*
 !--------------------------------------------------------------------
 
-IF(NCONF/100 /= 7.AND.CDCONF4 /= 'S') THEN
-!     No semi implicit corection in case of CANARI
+IF(NCONF/100 /= 7.AND.NCURRENT_ITER.EQ.0) THEN
+!     No semi implicit corection in case of CANARI and ITERATIVE step
 
 !     1. SEMI IMPLICIT CORRECTION ON LARGE SCALE FIELDS
 
@@ -238,6 +245,17 @@ DO JROF = KSTART, KPROF
   PSPT1(JROF) =(_ONE_-PALFA(JROF,IALFP))* PSPT1(JROF) +&
    &PALFA(JROF,IALFP) * PSPT3(JROF)
 ENDDO
+
+! Ozone
+
+IF (LSPO3) THEN
+  DO JLEV = 1, KFLEV
+    DO JROF = KSTART,KPROF
+      PO3T1(JROF,JLEV) =(_ONE_-PALFA(JROF,IALFO3))* PO3T1(JROF,JLEV) +&
+       &PALFA(JROF,IALFO3) * PO3T3(JROF,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
 
 ! Liquid water
 

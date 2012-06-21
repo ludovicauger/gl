@@ -28,7 +28,7 @@ SAVE
 !     MAU2M  : cls U
 !     MAV2M  : cls V
 !     MAT2M  : cls temperature
-!     MAQ2M  : cls specific moisture
+!     MAQ2M  : cls relative moisture
 !     MASD0  : for snow depth
 !     MASW0  : surface water content
 !     MASF0  : surface frost
@@ -39,6 +39,8 @@ SAVE
 !     MATXI  : Tx-Tcls
 !     MATNI  : Tn-Tcls
 !     MATR0  : model thermal surface roughness length
+!     MAHXI  : HUx-HUcls
+!     MAHNI  : HUn-HUcls
 
 CHARACTER*16 CFPVT0(JPOSVSO)
 
@@ -66,6 +68,8 @@ INTEGER_M :: MAVGU
 INTEGER_M :: MATXI
 INTEGER_M :: MATNI
 INTEGER_M :: MATR0
+INTEGER_M :: MAHNI
+INTEGER_M :: MAHXI
 
 !     ------------------------------------------------------------------
 END MODULE PTRFPB2

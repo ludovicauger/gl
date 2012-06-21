@@ -63,6 +63,8 @@ SAVE
 ! NAROIO : to read arpege DM matrotc fields
 ! NBGOUT : number of grid points file for OUTPUT
 ! NBSOUT : number of spectral file for OUTPUT
+! NCADFORM:format of *FA* frames in new limited area files
+!          0=old format, 1=new format
 
 CHARACTER CNAMDB*14
 CHARACTER CIDDB*4
@@ -116,6 +118,8 @@ INTEGER_M :: MAXFIELD
 INTEGER_M :: NBGOUT
 INTEGER_M :: NBSOUT
 LOGICAL :: LTIMEP0
+
+INTEGER_M :: NCADFORM
 
 !     ------------------------------------------------------------------
 END MODULE YOMOP

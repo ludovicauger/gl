@@ -38,6 +38,7 @@ USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,&
             &CNCLSS   ,CNCCSF   ,CNCTO3   ,CNCIRU   ,CNCETP   ,&
             &CNCTP    ,CNX10U   ,CNX10V   ,CNX2T    ,CNX2SH   ,&
             &CNX2RH   ,CNXX2T   ,CNXN2T   ,CNXLSS   ,CNXCSF   ,&
+            &CNXX2HU  ,CNXN2HU  ,&
             &TFP_PD   ,TFP_VD   ,TFP_VW   ,CNIVEG   ,CNRSMIN  ,&
             &CNARG    ,CNSAB    ,CND2     ,CNLAI    ,CNZ0H    ,&
             &TFP_W    ,TFP_S    ,TFP_CLF  ,TFP_O3MX ,&
@@ -47,7 +48,7 @@ USE YOEPHY   , ONLY : LEPHYS
 USE YOMCST   , ONLY : RG
 USE YOMGRB   , ONLY : NGRBSTL1
 USE YOMCT0   , ONLY : CNPPATH  ,CFDIRLST ,LELAM    ,LFPOS    ,&
-           &LARPEGEF ,CNMEXP   ,LNHDYN   ,LRUBC
+           &LARPEGEF ,CNMEXP   ,LNHDYN   ,LRUBC    ,N3DINI
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMARG   , ONLY : NUFLEV
 USE YOMDIM
@@ -129,6 +130,7 @@ USE YOMFA    , ONLY : NVGRIB
 !    J. Boutahar  :2000-03-01 (NFPINDYN=0 , NFPINPHY=0; for
 !        the search of the nearst point instead of the interpolation)
 !    R. El Khatib : 00-08-18 derived type for dynamic fields
+!    R. El Khatib : 01-05-07 control HUn,HUx
 !     ------------------------------------------------------------------
 #endif
 
@@ -815,7 +817,7 @@ ELSEIF (NFPCLI == 2) THEN
   ENDIF
 ENDIF
 
-IF (LFPOS.AND.NFPCT0 /= 0.AND.LARPEGEF) THEN
+IF (LFPOS.AND.NFPCT0 /= 0.AND.LARPEGEF.AND.(NFPCLI >= 2)) THEN
   CLLEC='CADRE LECTURE   '
   INBARI=0
   CLFNISH='ICMSH'//CNMEXP(1:4)//'INIT'
@@ -876,6 +878,7 @@ IF (LMPHYS.AND..NOT.LHMTO ) THEN
     IF (CFPXFU(JFLD) == CNX10U.OR.CFPXFU(JFLD) == CNX10V.OR.&
      &CFPXFU(JFLD) == CNX2T .OR.CFPXFU(JFLD) == CNX2SH.OR.&
      &CFPXFU(JFLD) == CNX2RH.OR.CFPXFU(JFLD) == CNXX2T.OR.&
+     &CFPXFU(JFLD) == CNXX2HU.OR.CFPXFU(JFLD) == CNXN2HU.OR.&
      &CFPXFU(JFLD) == CNXN2T) THEN
       IWARN=IWARN+1
     ENDIF
@@ -908,7 +911,7 @@ IF (LMPHYS.AND..NOT.LSOLV) THEN
   ENDIF
 ENDIF
 
-IF (LFPOS.AND.NFPCT0 /= 0.AND.LARPEGEF) THEN
+IF (LFPOS.AND.NFPCT0 /= 0.AND.LARPEGEF.AND.(N3DINI==0)) THEN
   CLLEC='CADRE LECTURE   '
   INBARI=0
   CLFNISH='ICMSH'//CNMEXP(1:4)//'INIT'

@@ -4,7 +4,6 @@ USE odbmp, only : ODBMP_myproc
 USE yomdb, only : MDIDB
 USE YOMCMA   , ONLY : NMXVAR
 USE PARCMA   , ONLY : JPMXVAR
-USE YOMCT0B, ONLY : LECMWF
 implicit none
 INTEGER_M, intent(in) :: io
 logical  , intent(in) :: init_bufr
@@ -20,7 +19,6 @@ if (.not. obsproc_init_done) then
   LL_canari = .FALSE.
   LL_readnamelist = .FALSE.
   LL_increm = .TRUE.
-  LECMWF = .TRUE.
 
   call SUNUMC(io, LL_readnamelist) 
 

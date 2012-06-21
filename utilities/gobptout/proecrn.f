@@ -28,7 +28,7 @@
 !        Jean-Marc AUDOIN  CNRM/GMAP/EXT     16/7/98
 !
 !        MODIFICATIONS.
-!
+!             JMA  fev 01
 !---------------------------------------------------------------------------
 !     
       IMPLICIT NONE  
@@ -62,13 +62,12 @@
         INTEGER :: IWORD
         INTEGER :: ILENP, ILENG,IARG
         INTEGER :: IBAV, IRET ,IREPON, IDERCZ
-        REAL    :: ZIG,ZMAX,ZMIN
+        REAL    :: ZMAX,ZMIN
         CHARACTER (LEN=1) :: HOPER ='D'
 !                pour dire ce que l'on fait du compactage 
 !
 !      0.0/  INITIALISATION
 !
-	ZIG=1.
 	KSEC1(23)=0
         IARRAY=0
 	IARG=0

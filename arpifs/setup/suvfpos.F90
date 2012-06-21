@@ -1,6 +1,6 @@
 !OCL  SCALAR
 SUBROUTINE SUVFPOS(CDCONF,KFLDGT1,KFLDPDG,KSPA,KSPD,KSPB,KFLDGT0,&
-                   &KFLDYN,KLEI,KLED,&
+                   &KFLDYN,&
                    &KAUX3,KGT03,KFLDFPD,PLEVD,KDOMFPD,&
                    &KINDFPD,KFLDAFP,KFLDDFP,PLEVAFP,PLEVDFP,&
                    &KFLDFPX,PLEVFPX,LDCPDS)
@@ -21,9 +21,7 @@ USE YOM4FPOS , ONLY : NOFPP    ,NOFPH    ,NOFPS    ,NOFPPV   ,&
             &NISFP    ,NPFP     ,NHFP     ,NTFP     ,NVFP     ,&
             &NSFP     ,NOFP2A   ,NC2FP    ,NI2FP    ,NOFP2F   ,&
             &NTFPP    ,NTFPH    ,NTFPTH   ,NTFPPV   ,NTFPS
-USE YOMVPOS  , ONLY : XFPLEV   ,NXFPLEV   ,QFPTYPE  ,LFIT2    ,LFIT3     ,&
-            &LFPSU1   ,LFPSU2   ,LFPSP    ,LFPLNSP  ,NLEVUMOM  ,&
-            &NLEVPSI  ,NLEVDIVE ,NLEVABSV ,NLEVVORT ,NLEVSTDF  ,NLEVSHDF
+USE YOMVPOS  , ONLY : XFPLEV   ,NXFPLEV   ,QFPTYPE
 USE YOMAFPDS , ONLY : NAFPOS   ,MFPFIS2  ,MFPUT2   ,MFPVT2   ,MFPTT2   ,&
            &MFPQT2   ,MFPWT2   ,MFPST2   ,MFPSVT2  ,MFPSPT2  ,MFPAPT2  ,&
            &MFPO3T2  ,MFPPDE2  ,MFPWVE2  ,MFPLPT2  ,MFPWWS2
@@ -70,8 +68,6 @@ USE YOMAFN   , ONLY : TFP_PSI  ,TFP_DIV  ,TFP_VOR  ,TFP_ABS  ,TFP_SP   ,&
 !        KSPB     : number of derived pp. fields to be fited
 !        KFLDGT0  : number of fitted fields to be horizontally post-processed
 !        KFLDYN   : number of post-processed dynamic fields.
-!        KLEI     : number of fields for the inverse Legendre transforms
-!        KLED     : number of fields computed from wind for the dir. Leg. transf
 !        KAUX3    : number of  3D post-processed fields to remain unfitted
 !        KGT03    : number of  3D post-processed fields to be fitted
 !        KFLDFPD  : field pointer in all-fields array
@@ -113,6 +109,7 @@ USE YOMAFN   , ONLY : TFP_PSI  ,TFP_DIV  ,TFP_VOR  ,TFP_ABS  ,TFP_SP   ,&
 !    R. El Khatib : 00-07-31  pointers for horizontally interpolated model fields moved from SUAFPDS
 !    R. El Khatib : 00-08-18 derived type
 !    D. Dent      : 00-04-12  support for computation of Montgomery geopotential
+!    R. El Khatib : 01-04-05 cleaning on YOMVPOS
 !     ------------------------------------------------------------------
 #endif
 
@@ -127,8 +124,6 @@ INTEGER_M :: KFLDGT1
 INTEGER_M :: KFLDPDG
 INTEGER_M :: KFLDYN
 INTEGER_M :: KGT03
-INTEGER_M :: KLED
-INTEGER_M :: KLEI
 INTEGER_M :: KSPA
 INTEGER_M :: KSPB
 INTEGER_M :: KSPD
@@ -181,8 +176,6 @@ KFLDGT1 = 0
 KSPA    = 0
 KSPD    = 0
 KSPB    = 0
-KLED    = 0
-KLEI    = 0
 DO J=1,JPOSDYN
   KFLDPDG = KFLDPDG + (1-QFPTYPE%IFIT(J))*QFPTYPE%ILEV(J)
   KFLDGT1 = KFLDGT1 + QFPTYPE%IFIT(J)*QFPTYPE%ILEV(J)*QFPTYPE%ISKP(J)
@@ -192,14 +185,6 @@ DO J=1,JPOSDYN
 ! later :
 ! DO  JLEV=1, QFPTYPE%ILEV(J)
 !   KSPB  = KSPB  + QFPTYPE%IFIT(J)*QFPTYPE%IDIL(J)*QFPTYPE%IDOM(JLEV,J)
-! ENDDO
-  KLED  = KLED  + 2*QFPTYPE%ILED(J)*QFPTYPE%ILEV(J)
-  KLEI  = KLEI  + 2*QFPTYPE%ILEI(J)*QFPTYPE%ILEV(J) + 2*QFPTYPE%IFIT(J)*&
-   &QFPTYPE%ILEV(J)*((1-QFPTYPE%IDIL(J))+(QFPTYPE%IDIL(J)*NFPDOM))
-! later :
-! DO  JLEV=1, QFPTYPE%ILEV(J)
-!   KLEI  = KLEI  + 2*QFPTYPE%ILEI(J) + 2*QFPTYPE%IFIT(J)*&
-!    &((1-QFPTYPE%IDIL(J))+(QFPTYPE%IDIL(J)*QFPTYPE%IDOM(JLEV,J)))
 ! ENDDO
 ENDDO
 KFLDGT0 = KSPA + KSPB
@@ -212,11 +197,6 @@ DO J=1,JPOSDYN
     KAUX3 = KAUX3 + (1-QFPTYPE%IFIT(J))*QFPTYPE%ILEV(J)
     KGT03 = KGT03 + QFPTYPE%IFIT(J)*QFPTYPE%ILEV(J)*&
      &((1-QFPTYPE%IDIL(J))+(QFPTYPE%IDIL(J)*NFPDOM))
-!   later :
-!   DO  JLEV=1, QFPTYPE%ILEV(J)
-!     KGT03 = KGT03 + QFPTYPE%ILEI(J) + QFPTYPE%IFIT(J)*&
-!      &((1-QFPTYPE%IDIL(J))+(QFPTYPE%IDIL(J)*QFPTYPE%IDOM(JLEV,J)))
-!   ENDDO
   ENDIF
 ENDDO
 
@@ -288,22 +268,6 @@ ENDIF
 
 CALL CPFPDS(IFLDGT1,ILEVGT1,ISDOGT1,ISDPGT1,IFLDAUX,ILEVAUX,ISDOAUX,&
  &ISDPAUX)
-
-
-!*       4.2 DESCRIPTORS FOR VERTICALLY POST-PROCESSED FIELDS
-
-CALL SUFPFIT(CDCONF,LFIT2,LFIT3)
-LFPSU1=QFPTYPE%LL(TFP_UJET%ICOD)
-LFPSU2=QFPTYPE%LL(TFP_VJET%ICOD)
-LFPSP=QFPTYPE%LL(TFP_SP%ICOD)
-LFPLNSP=QFPTYPE%LL(TFP_LNSP%ICOD)
-NLEVUMOM=QFPTYPE%ILEV(TFP_U%ICOD)
-NLEVPSI=QFPTYPE%ILEV(TFP_PSI%ICOD)
-NLEVDIVE=QFPTYPE%ILEV(TFP_DIV%ICOD)
-NLEVABSV=QFPTYPE%ILEV(TFP_ABS%ICOD)
-NLEVVORT=QFPTYPE%ILEV(TFP_VOR%ICOD)
-NLEVSTDF=QFPTYPE%ILEV(TFP_STD%ICOD)
-NLEVSHDF=QFPTYPE%ILEV(TFP_SHD%ICOD)
 
 ISPA2=KFLDGT0-KGT03
 ISPA3=KSPA-ISPA2

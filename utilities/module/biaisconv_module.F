@@ -11,7 +11,7 @@
 !-----------------------------------------------------------------------
 ! Initialisation des variables
 !-----------------------------------------------------------------------
-       INTEGER :: NTNBCANO(15)
+       INTEGER :: NTNBCANO(16)
        INTEGER, PARAMETER :: NMAXCANO=47, NBPRED=4
        INTEGER, PARAMETER :: NBSCAN=18, NBBAND=18
        INTEGER, PARAMETER :: NULOUT=6,NULSCAN=10,NULCOEF=20

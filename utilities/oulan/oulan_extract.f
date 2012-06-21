@@ -6,7 +6,7 @@
 !  Modifications :
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
-
+      PARAMETER ( JP_MAX_MES = 40   , JP_MAX_NB_SAT = 4  )
 
 #include "oulan_pardimo.h"
 #include "oulan_yomdirs.h"
@@ -15,8 +15,10 @@
 #include "oulan_yomnbob.h"
 #include "oulan_yomcsts.h"
 
-      CHARACTER   CLABORT*15,CLTYPM*10,CLNOEC(34)*6,CLMES(30)*12
-      INTEGER     IPLEIN(30)
+      CHARACTER   CLABORT*15,CLTYPM*10
+      CHARACTER   CLNOEC(JP_MAX_MES)*6,CLMES(JP_MAX_MES)*12
+      CHARACTER   CLNBSAT(JP_MAX_NB_SAT)*8
+      INTEGER     IPLEIN(JP_MAX_MES),INBSATEL(JP_MAX_NB_SAT)
 
       CLABORT = 'OULAN_EXTRACT  '
 
@@ -45,8 +47,13 @@
       INBSATEM      = 0
       INBTOVS120    = 0
       INBATOVS      = 0
+      INBSSMI       = 0
       INBERS1UWI    = 0
       IINBERS1      = 0
+      INBCYCLONE    = 0
+      INBTOVSHIRS   = 0
+      INBTOVSMSU    = 0
+      INBTOVSAMSUA  = 0
 
       INBWAG        = 0
 
@@ -57,11 +64,13 @@
       ZLONOAUS      = 110.
       ZLONEAUS      = 160.
 
-      DO J=1,34
+      DO J=1,JP_MAX_MES
         CLNOEC(J) = '      '
-      ENDDO
-      DO J=1,30
         IPLEIN(J) = 0
+      ENDDO
+
+      DO J=1,JP_MAX_NB_SAT
+        INBSATEL(J) = 0
       ENDDO
 
       CLMES( 1) = ' SYNOP      '
@@ -89,18 +98,16 @@
       CLMES(23) = ' SATGEO     '
       CLMES(24) = ' ERS1UWI    '
       CLMES(25) = ' PROFILER   '
-      CLMES(26) = '            '
-      CLMES(27) = '            '
-      CLMES(28) = '            '
-      CLMES(29) = '            '
-      CLMES(30) = '            '
+      CLMES(26) = ' SSMI       '
+      CLMES(27) = ' CYCLONE    '
+      CLMES(28) = ' TOVSHIRS   '
+      CLMES(29) = ' TOVSMSU    '
+      CLMES(30) = ' TOVSAMSUA  '
 
 !-----------------------------------------------------------------------
 
 !  Extractions, zone par zone
 !  --------------------------
-
- 100  CONTINUE
 
       IF ( NINIT.EQ.0 ) THEN
         OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',STATUS='UNKNOWN')
@@ -108,7 +115,7 @@
         CLOSE (NULOBI)
       ENDIF
 
-      DO 102 JZ=1,3
+      BOUCLE_ZONE_GEO: DO JZ=1,3
 
         IF ( JZ.EQ.1 .AND. LZONEA ) THEN
           ZLATN = ALANZA
@@ -126,7 +133,7 @@
           ZLONO = ALOOZC
           ZLONE = ALOEZC
         ELSE
-          GOTO 102
+          CYCLE BOUCLE_ZONE_GEO
         ENDIF
 
         IF ( ZLATN.GT.90. .OR. ZLATS.LT.-90. .OR.
@@ -457,6 +464,99 @@
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
             ENDIF
 
+!  Extraction des donnees CYCLONE
+
+            IF ( LCYCLONE .AND. NBCYCLONE.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 ACCESS='APPEND',STATUS='UNKNOWN')
+               CLTYPM     = 'CYCLONE   '
+               CALL EXT_CYCLONE(NBCYCLONE,INBCYCLONE,CLTYPM,INBWAG,
+     &                       ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(27))
+               IF ( INBCYCLONE.GT.0 ) INBOBS = INBOBS + INBCYCLONE
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des donnees TOVSHIRS
+
+            IF ( LTOVSHIRS .AND. NBTOVSHIRS.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 ACCESS='APPEND',STATUS='UNKNOWN')
+               CLTYPM     = 'TOVSHIRS  '
+               IINBTHIRS  = (NBTOVSHIRS-1)/56 + 1
+               INBTHIRS   = NBTOVSHIRS
+               CALL EXT_TOVSHIRS(IINBTHIRS,INBTHIRS,CLTYPM,INBWAG,
+     &                           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(28))
+               IF ( INBTHIRS.GT.0 ) INBOBS = INBOBS + INBTHIRS
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des donnees TOVSMSU
+
+            IF ( LTOVSMSU .AND. NBTOVSMSU.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 ACCESS='APPEND',STATUS='UNKNOWN')
+               CLTYPM     = 'TOVSMSU   '
+               IINBTMSU   = (NBTOVSMSU-1)/100 + 1
+               INBTMSU    = NBTOVSMSU
+               CALL EXT_TOVSMSU(IINBTMSU,INBTMSU,CLTYPM,INBWAG,
+     &                          ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(29))
+               IF ( INBTMSU.GT.0 ) INBOBS = INBOBS + INBTMSU
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des donnees TOVSAMSUA
+
+            IF ( LTOVSAMSUA .AND. NBTOVSAMSUA.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 ACCESS='APPEND',STATUS='UNKNOWN')
+               CLTYPM     = 'TOVSAMSUA '
+               IINBTAMSUA = (NBTOVSAMSUA-1)/30 + 1
+               INBTAMSUA  = NBTOVSAMSUA
+               CALL EXT_TOVSAMSUA(IINBTAMSUA,INBTAMSUA,CLTYPM,INBWAG,
+     &                           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(30))
+               IF ( INBTAMSUA.GT.0 ) INBOBS = INBOBS + INBTAMSUA
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des donnees SSMI
+
+            IF ( LSSMI .AND. NBSSMI.GT.0 ) THEN
+              CLTYPM   = 'SSMI      '
+              INBT     = ( ZLATN - ZLATS ) / 5 + 1
+              INBSSMIE = MIN( NBSSMI , 50000 )
+              IINBSSMI = (INBSSMIE-1)/64 + 1
+              DO JSSMI=1,INBT
+                IF ( INBSSMI.GE.NBSSMI ) CYCLE
+                IF ( NINIT.EQ.0 )
+     &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                  ACCESS='APPEND',STATUS='UNKNOWN')
+                INBSSMIP = INBSSMIE
+                ZLATNP   = ZLATN - (JSSMI-1)*5.
+                ZLATSP   = ZLATNP - 4.999999
+                CALL EXT_SSMI(IINBSSMI,INBSSMIP,CLTYPM,INBWAG,
+     &            ZLATNP,ZLATSP,ZLONO,ZLONE,INBSATEL,IPLEIN(26))
+                IF ( INBSSMIP.GT.0 ) THEN
+                  INBSSMI = INBSSMI + INBSSMIP
+                  INBOBS  = INBOBS + INBSSMIP
+                ENDIF
+                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+              ENDDO
+              DO J=1,JP_MAX_NB_SAT
+                CLNBSAT(J) = '        '
+                IF ( INBSATEL(J).NE.0 )
+     &            WRITE (CLNBSAT(J),'(I8.0)') INBSATEL(J)
+              ENDDO
+              WRITE (NULOUT,102) CLNBSAT
+ 102          FORMAT(//,' extraction des donnees SSMI ',/,1X,27('-'),
+     &               //,'   numeros des satellites  :',9X,'F13/246 ',
+     &               '   F14/247    F15/247    autres',//,'   nombr',
+     &               'es de messages extraits  : ',4(A8,3X),/)
+            ENDIF
+
 !  Extraction des BATHY
 
             IF ( LBATHY .AND. NBBATHY.GT.0 ) THEN
@@ -514,7 +614,7 @@
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
             ENDIF
 
- 102     CONTINUE
+      ENDDO BOUCLE_ZONE_GEO
 
       IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
 
@@ -563,18 +663,30 @@
       IF ( LSATEM      ) WRITE (CLNOEC(27),'(I6)') INBSATEM
       IF ( LTOVS120    ) WRITE (CLNOEC(28),'(I6)') INBTOVS120
       IF ( LATOVS      ) WRITE (CLNOEC(29),'(I6)') INBATOVS
-      IF ( LSATEM.OR.LTOVS120.OR.LATOVS)
-     &   WRITE (CLNOEC(30),'(I6)') INBSATEM + INBTOVS120 + INBATOVS
-      IF ( LERS1UWI    ) WRITE (CLNOEC(31),'(I6)') INBERS1UWI
-      CLNOEC(32) = CLNOEC(31)
-      IF ( INBOBS.GE.0 ) WRITE (CLNOEC(33),'(I6)') INBOBS
+      IF ( LSSMI       ) WRITE (CLNOEC(30),'(I6)') INBSSMI
+      IF ( LTOVSHIRS   ) WRITE (CLNOEC(31),'(I6)') INBTHIRS
+      IF ( LTOVSMSU    ) WRITE (CLNOEC(32),'(I6)') INBTMSU
+      IF ( LTOVSAMSUA  ) WRITE (CLNOEC(33),'(I6)') INBTAMSUA
+      IF ( LSATEM.OR.LTOVS120.OR.LATOVS.OR.LSSMI.OR.LTOVSHIRS.OR.
+     &     LTOVSMSU.OR.LTOVSAMSUA ) WRITE (CLNOEC(34),'(I6)')
+     &   INBSATEM + INBTOVS120 + INBATOVS + INBSSMI + INBTHIRS +
+     &   INBTMSU  + INBTAMSUA
+      IF ( LCYCLONE ) THEN
+        WRITE (CLNOEC(35),'(I6)') INBCYCLONE
+        CLNOEC(36) = CLNOEC(35)
+      ENDIF
+      IF ( LERS1UWI) THEN
+        WRITE (CLNOEC(37),'(I6)') INBERS1UWI
+        CLNOEC(38) = CLNOEC(37)
+      ENDIF
+      IF ( INBOBS.GE.0 ) WRITE (CLNOEC(39),'(I6)') INBOBS
 
       WRITE (NULOUT,302)
-      DO J=1,25
+      DO J=1,30
          IF ( IPLEIN(J).NE.0 ) WRITE (NULOUT,303) IPLEIN(J),CLMES(J)
       ENDDO
       WRITE (NULOUT,302)
-      WRITE (NULOUT,301) (CLNOEC(J),J=1,33)
+      WRITE (NULOUT,301) (CLNOEC(J),J=1,39)
 
 !-----------------------------------------------------------------------
 
@@ -584,22 +696,33 @@
  300  CONTINUE
 
  301  FORMAT(/,5X,'Nombres de messages extraits',48X,'total cat.',//,
-     &  ' SYNOP      :',A6,'  SHIP',8X,':',A6,'  SYNOR      :',A6,
-     &  23X,A6,/,' AIREP      :',A6,'  AMDAR       :',A6,'  ACAR   ',
-     &  '    :',A6,23X,A6,/,' SATOB      :',A6,'  SATGEO      :',A6,
-     &  43X,A6,/,' BUOY',7X,':',A6,'  BATHY       :',A6,'  TESAC   ',
-     &  '   :',A6,23X,A6,/,' TEMP       :',A6,'  TEMPSHIP    :',A6,
-     &  '  TEMPMOBIL  :',A6,'  TEMPDROP   :',A6,3X,A6,/,' PILOT    ',
-     &  '  :',A6,'  PILOTSHIP   :',A6,'  PILOTMOBIL :',A6,/,' EUROP',
-     &  'ROFIL :',A6,'  PROFILER    :',A6,43X,A6,/,' SATEM      :',A6,
-     &  '  TOVS120     :',A6,'  ATOVS      :',A6,23X,A6,/,' ERS1UWI ',
-     &  '   :',A6,64X,A6,//,' nombre total d''','observations transf',
-     &  'erees : ',A6,/)
+     &  ' SYNOP      : ',A6,'  SHIP',8X,': ',A6,'  SYNOR      : ',A6,
+     &  24X,A6,/,' AIREP      : ',A6,'  AMDAR       : ',A6,'  ACAR   ',
+     &  '    : ',A6,24X,A6,/,' SATOB      : ',A6,'  SATGEO      : ',A6,
+     &  45X,A6,/,' BUOY',7X,': ',A6,'  BATHY       : ',A6,'  TESAC   ',
+     &  '   : ',A6,24X,A6,/,' TEMP       : ',A6,'  TEMPSHIP    : ',A6,
+     &  '  TEMPMOBIL  : ',A6,'  TEMPDROP   : ',A6,3X,A6,/,' PILOT    ',
+     &  '  : ',A6,'  PILOTSHIP   : ',A6,'  PILOTMOBIL : ',A6,/,' EUROP',
+     &  'ROFIL : ',A6,'  PROFILER    : ',A6,45X,A6,/,' SATEM      : ',
+     &  A6,'  TOVS120     : ',A6,'  ATOVS      : ',A6,' SSMI',8X,': ',
+     &  A6,/,' TOVSHIRS   : ',A6,'  TOVSMSU     : ',A6,'  TOVSAMSUA  : '
+     &  ,A6,24X,A6,/,' CYCLONE    : ',A6,67X,A6,/,' ERS1UWI    : ',A6,
+     &  67X,A6,//,' nombre total d''observations transferees : ',A6,/)
  302  FORMAT(/)
- 303  FORMAT(' ATTENTION : le nombre de messages demandes (',I5,') ',
-     &       'est atteint pour la categorie',A12)
+ 303  FORMAT(' ATTENTION : le nombre de messages demandes (',I6,') ',
+     &       'est atteint pour le type',A12)
 
 !-----------------------------------------------------------------------
 
       RETURN
       END
+
+
+
+
+
+
+
+
+
+

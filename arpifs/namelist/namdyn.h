@@ -19,7 +19,8 @@ NAMELIST/NAMDYN/TSTEP ,REPS1 ,REPS2 ,REPSP1,REPSM1,REPSM2 &
       &,LHVSV,LHVO3,VETAON,VETAOX &
       &,LMASPRT,VCFLTORO,RWTORO &
       &,LSIMPLE_FIRST, LSIMPLE_LAST, LSIMPLE_ITER &
-      &,VCPR,VCTR,VCAK,LADVFW
+      &,VCPR,VCTR,VCAK,LADVFW &
+      &,NPDVAR,NVDVAR
 
 !     ------------------------------------------------------------------
 

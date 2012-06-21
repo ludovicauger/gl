@@ -39,7 +39,7 @@
 !        --------------
 !                 
 !                  JMA aout 98
-!
+!                  JMA fev 01
 !------------------------------------------------------------------
 !
         IMPLICIT NONE
@@ -49,9 +49,10 @@
        INTEGER :: KULSOR
        INTEGER,DIMENSION(11) :: KDATE
 !-----------------------------------------------------------------       
-       INTEGER,PARAMETER  ::   NLEV= 50
+       INTEGER,PARAMETER  ::   NLEV=120 
        INTEGER,PARAMETER  ::   NDGL=640 
-!      INTEGER,PARAMETER  ::   NSMAX=319
+       INTEGER,PARAMETER  ::   NSMAX=319
+!-------------------------------------------------------------------
        INTEGER,PARAMETER  :: NDGSUR =1
        INTEGER,PARAMETER  :: NDGSA = 1-NDGSUR
        INTEGER,PARAMETER  :: NDGEN = NDGL+NDGSUR 
@@ -115,6 +116,7 @@
          KINF=1
          KDGSA=NDGSA
          KDGEN=NDGEN
+         KFLEV=NLEV
 !----------------------- appel d'un clone de CHIEN 
              
         CALL PROCHIEN (CADRE,KTYPTR,PSLAPO,PLOCEN,
@@ -133,7 +135,7 @@
         WRITE(KULOUT,*) ' SINUS LONGITUDE DU POLE = ', SIN(PLOCEN)
         WRITE(KULOUT,*) ' FACTEUR d ECHELLE      = ', ZSTRET  
 !         
-!       on multiplie par la pression de refrence la fonction de A verticale
+!       on multiplie par la pression de reference la fonction de A verticale
          DO JLEV=0,KFLEV
          PVALH(JLEV)=PVALH(JLEV)*PREF
          ENDDO

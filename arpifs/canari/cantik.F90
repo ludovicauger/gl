@@ -574,7 +574,7 @@ ENDIF
 304 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  no use')
 305 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  rejet loc')
 309 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  rachat')
-310 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  rejet FG ')
+310 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  rejet FG')
 311 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  no control')
 306 FORMAT(1X,130('-'))
 307 FORMAT(//,' LISTE NOIRE       SYNOP        AIREP  ',&

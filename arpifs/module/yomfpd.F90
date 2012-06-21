@@ -18,6 +18,10 @@ SAVE
 ! NLAT : number of latitudes, poles are not included if Gaussian grid
 !        (DM-global).
 ! NLON : number of longitudes (DM-global).
+! RLATC : domain centre  (DM-global)   !
+! RLONC : domain centre  (DM-global)   !
+! RDELX : resolution in x(DM-global)   !
+! RDELY : resolution in y(DM-global)   !
 ! RLATN : northern limit (DM-global)   !
 ! RLATS : southern limit (DM-global)   !  IN DEGREES !!!!!
 ! RLONW : western limit  (DM-global)   !
@@ -50,5 +54,10 @@ INTEGER_M :: NFPGUN
 INTEGER_M :: NFPGUX
 INTEGER_M :: NFPZONL
 INTEGER_M :: NFPZONG
+
+REAL_B :: RLATC(JPOSDOM)
+REAL_B :: RLONC(JPOSDOM)
+REAL_B :: RDELX(JPOSDOM)
+REAL_B :: RDELY(JPOSDOM)
 !     ------------------------------------------------------------------
 END MODULE YOMFPD

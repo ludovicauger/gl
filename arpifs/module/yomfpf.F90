@@ -15,11 +15,7 @@ SAVE
 
 ! NFMAX  : maximum truncation of the output subdomains
 
-! LFPFIL : .TRUE. if "THX" filter for derived fields is active
-! RFPEPS : maximum relative distance between the asymptot and the filtering
-!          function outside the window
-! NFPWID : width of the window where the filtering function is strongly
-!          decreasing ; defined as a deviation
+! LFPFIL : .TRUE. if "THX" filter for dilated fields is active
 ! RFPFIL : value of the filter for each zonal wavenumber and each subdomain
 ! RFPMAT : filtering matrixes
 
@@ -44,28 +40,22 @@ SAVE
 ! RFPBEH : coefficient of the exponential function in the "bell-shape" filter
 !          for relative moisture
 
-! LFPBED :  .TRUE. if "bell-shape" filter is active for "derivatives"
-! RFPBED : coefficient of the exponential function in the "bell-shape" filter
+! LFPBED :  .TRUE. if "bell-shape" or "THX" filter is active for "derivatives"
+! RFPBED : coefficient of the exponential function in the "bell-shape" or "THX" filter
 !          for "derivatives"
 
 ! LFPBE  : .TRUE. if any of LFPBEx
-
-!      REAL RFPFIL(0:NCMAX,NFPDOM)
-!      REAL RFPMAT((NSMAX+1)*(NSMAX+2)*(2*NSMAX+3)/6,NFPDOM)
 
 INTEGER_M :: NFMAX(JPOSDOM)
 REAL_B,ALLOCATABLE:: RFPFIL(:,:)
 REAL_B,ALLOCATABLE:: RFPMAT(:,:)
 
-INTEGER_M :: NFPWID
-REAL_B :: RFPEPS
 REAL_B :: RFPBEL
 REAL_B :: RFPBEG
 REAL_B :: RFPBET
 REAL_B :: RFPBEP
 REAL_B :: RFPBEH
 REAL_B :: RFPBED
-LOGICAL LFPFIL
 LOGICAL LFPBEL
 LOGICAL LFPBEG
 LOGICAL LFPBET
@@ -73,9 +63,7 @@ LOGICAL LFPBEP
 LOGICAL LFPBEH
 LOGICAL LFPBED
 LOGICAL LFPBE
-
-! -   
-
+LOGICAL LFPFIL
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPF

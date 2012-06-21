@@ -1,4 +1,5 @@
 SUBROUTINE CANACO ( KOPT )
+
 !****-----------------------------------------------------------------------
 !****   CANACO : Chargement des observations pour le coeur de l'analyse
 !****   ------   (called by CANARI) ou relachement de ces obs.

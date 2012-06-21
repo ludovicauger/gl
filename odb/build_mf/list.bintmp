@@ -1,0 +1,13 @@
+aux/ioassign_read.c
+aux/ioassign_write.c
+aux/ioconcat.c
+aux/iocopy.c
+aux/iogetattr.c
+aux/iogetsize.c
+aux/ioknowncmd.c
+aux/ioprealloc.c
+aux/iosetbuf.c
+aux/iostrdup.c
+aux/iostuff_init.c
+aux/iotimes.c
+tools/ioassign.c

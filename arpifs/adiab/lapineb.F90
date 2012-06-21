@@ -830,6 +830,12 @@ IF(LRPLANE) THEN
      &(ZDLUX-PINDX(JROF))))*&
      &MAX(_ZERO_,SIGN(_ONE_,(PINDY(JROF)-ZDGUN)*(ZDGUX-PINDY(JROF))))
   ENDDO
+  ! Retrieve the origin point coordinates from LAPINEA
+  ! for 2 Omega x R recalculation
+  IF(LCORAN) THEN
+    ZLON(KSTART:KPROF,:)=PSINLA(KSTART:KPROF,:)
+    ZLAT(KSTART:KPROF,:)=PCOPHI(KSTART:KPROF,:)
+  ENDIF
 ENDIF
 
 ZESGM=_ONE_-VESL

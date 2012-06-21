@@ -33,7 +33,7 @@
 !
 !        MODIFICATIONS.
 !        --------------
-!
+!         JMA  fev 01
 !------------------------------------------------------------------------
 !--
 	IMPLICIT NONE
@@ -57,6 +57,7 @@
        INTEGER,DIMENSION(22) :: KSEC2PL
        INTEGER,DIMENSION(22) :: KSEC2ML
        INTEGER,DIMENSION(22+KDGL) :: KSEC2GG
+       INTEGER,DIMENSION(22+KDGL) :: KSEC2
        REAL,DIMENSION(10+2*(KLEV+1)) :: PSEC2 
 !        	real parameter for GRIB section 2
         INTEGER,DIMENSION(2) ::  KSEC3
@@ -78,13 +79,6 @@
 	INTEGER :: KNGRIB,KNBITS,KSTRON,KPUILA
 	INTEGER :: IREP,IINDIP,INDEX,JGL,JLON
 !
-!      CHAMPS SPECIAUX FLUX/TENSION avec REGROUPEMENT
-!
-	INTEGER,PARAMETER :: NINDIP=4
-!	
-	LOGICAL,DIMENSION(NINDIP) ::  LINDIP
-	REAL,DIMENSION(KNXLON*(KDGL+2),NINDIP) ::  ZTAMP
-!
 !       CHAMP LU ET ECRIT peut etre
 !
          REAL,DIMENSION(MAX((KTRONC+2)*(KTRONC+1),KNXLON*(KDGL+2)))::ZC
@@ -98,12 +92,11 @@
 !      0.0/ INITIALISATION
 !
 	LDF=.FALSE.
-        LINDIP=.FALSE. 
         KLONGML= (KTRONC+2)*(KTRONC+1)
         KLONGPL= (KTRONC+2)*(KTRONC+1) 
-!       
         KLONGPG= KNXLON*(KDGL+2)   
-
+        ZC=0.
+        ZCN=0.
 !        
 !               PREPARATION DES ARRANGEMENTs d'INDICE 
 !                 CALCUL FAIT UNE SEULE FOIS 
@@ -157,12 +150,13 @@
            IF (KNGRIB.NE.2.AND.LLBAVE) THEN
            WRITE(KULOUT,*) ' FANION -> KNGRIB ', KNGRIB
            ENDIF
-!
-           IF (KFCC.NE.KNBITS.AND.LLBAVE)  THEN
-!--------- on pourrait forcer a la valeur de compactage rentrante
-           WRITE(KULOUT,*) 'POUR ',CDNOMA,' KFCC ',
+!       forcage au compactage grib rentrant 
+           IF (KFCC.NE.KNBITS.AND.KNBITS.NE.0)  THEN
+           IF(LLBAVE) WRITE(KULOUT,*) 'POUR ',CDNOMA,' KFCC ',
      &                  KFCC,' et KNBITS ',KNBITS
+           KFCC=KNBITS
            ENDIF
+!
 !-----------------------------------------------------
 !
 !         2.3 FAcile,va !
@@ -176,23 +170,22 @@
 !
 !      3.0/ ECRITURE SEQUENTIEL
 !
-	    IINDIP=NINDIP
 	    IF (LDF) THEN
 !        3.1/ cas spectral	    
 !             rearrangement spectral	    
 	     CALL PROORDSPE(KTRONC,ISPINDX,ISPZERO,ZC,ZCN)
-!        3.1.1  forcage du compactage spectral 
-             KFCC=24
 !        	     
 	     IF (CDPREF.EQ.'S') THEN
 !        champ sur niveau modele 
+             KSEC2=KSEC2ML
                 CALL PROECRN(KULSOR,ZCN,KLONGML,KLEV,KDGL,KCHALU,
-     &      LLBAVE,KSEC1,KSEC2ML,KSEC3,KSEC4,PSEC2,PSEC3,KFCC)
+     &      LLBAVE,KSEC1,KSEC2,KSEC3,KSEC4,PSEC2,PSEC3,KFCC)
 !
              ELSEIF(CDPREF.EQ.'P') THEN
 !        champ niveau pression          
+              KSEC2=KSEC2PL
                 CALL PROECRN(KULSOR,ZCN,KLONGPL,KLEV,KDGL,KCHALU,
-     &       LLBAVE,KSEC1,KSEC2PL,KSEC3,KSEC4,PSEC2,PSEC3,KFCC)
+     &       LLBAVE,KSEC1,KSEC2,KSEC3,KSEC4,PSEC2,PSEC3,KFCC)
 !        champ sol mais niveau 1 du modele     
              ELSEIF (CDPREF.EQ.'SURF'.OR.(CDPREF.EQ.'SPEC'.AND.
      &       KSEC1(3).NE.777) ) THEN 
@@ -201,8 +194,9 @@
              KSEC1(7)=109
              KSEC1(8)=1
 !
+             KSEC2=KSEC2ML 
              CALL PROECRN(KULSOR,ZCN,KLONGML,KLEV,KDGL,KCHALU,
-     &      LLBAVE,KSEC1,KSEC2ML,KSEC3,KSEC4,PSEC2,PSEC3,KFCC)  
+     &      LLBAVE,KSEC1,KSEC2,KSEC3,KSEC4,PSEC2,PSEC3,KFCC)  
              ENDIF
 !            
            ELSEIF(KSEC1(3).NE.777) THEN 
@@ -221,8 +215,9 @@
          ENDDO 
 !         
            KLONGPG=ILONG       
+           KSEC2=KSEC2GG
               CALL PROECRN(KULSOR,ZCN,KLONGPG,KLEV,KDGL,KCHALU,
-     &         LLBAVE,KSEC1,KSEC2GG,KSEC3,KSEC4,PSEC2,PSEC3,KFCC)
+     &         LLBAVE,KSEC1,KSEC2,KSEC3,KSEC4,PSEC2,PSEC3,KFCC)
 !     
               
              ENDIF

@@ -1,4 +1,5 @@
 SUBROUTINE CAUPFLG(KBUFR,KDIM)
+
 !-----------------------------------------------------------------------
 !   CAUPFLG : Mise a jour du flag d'utilisation des observations dans 
 !   -------   les differentes analyses en memoire distribuee

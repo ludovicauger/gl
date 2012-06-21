@@ -5,7 +5,6 @@ SUBROUTINE SUEJBTEST(KPRT)
 
 USE YOMDIM   , ONLY : NFLEV    ,NFLSUR   ,NSMAX    ,NMSMAX   ,&
             &NSPEC2   ,NS3D     ,NS2D
-USE YOMCT0   , ONLY : LMESSP
 USE YOMJG    , ONLY : LSUBFG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
@@ -74,7 +73,7 @@ REAL_B :: ZS1, ZS1D, ZS1M, ZS1P, ZS1Q, ZS1T, ZS1V,&
 !        1. Preliminary checks
 
 WRITE(NULOUT,*) 'SUJBTEST - Testing Jb components'
-IF (LMESSP) CALL ABOR1('SUEJBTEST cannot do message passing')
+CALL ABOR1('SUEJBTEST cannot do message passing')
 LLSUBFG=LSUBFG
 LSUBFG=.FALSE.
 
@@ -188,8 +187,8 @@ SPA3(:,:,:)=ZX3(:,:,:)
 SPA2(:,:)  =ZX2(:,:)
 SPA1(:,:)  =ZX1(:,:)
 !FB      This tests cvaru3 only
-!FB      CALL CVARU3(.TRUE.)
-!FB      CALL CVARU3I(.TRUE.)
+!FB      CALL CVARU3(VAZX)
+!FB      CALL CVARU3I(VAZX)
 CALL CVAR2(VAZX)
 CALL CVAR2IN(VAZX)
 ZFX3(:,:,:)=SPA3(:,:,:)-ZX3(:,:,:)
@@ -226,8 +225,8 @@ SPA3(:,:,:)=ZY3(:,:,:)
 SPA2(:,:)  =ZY2(:,:)
 SPA1(:,:)  =ZY1(:,:)
 !FB     This tests cvaru3 only
-!FB      CALL CVARU3I(.TRUE.)
-!FB      CALL CVARU3(.TRUE.)
+!FB      CALL CVARU3I(VAZX)
+!FB      CALL CVARU3(VAZX)
 CALL CVAR2IN(VAZX)
 CALL CVAR2(VAZX)
 ZFY3(:,:,:)=SPA3(:,:,:)-ZY3(:,:,:)
@@ -269,8 +268,8 @@ SPA3(:,:,:)=ZX3(:,:,:)
 SPA2(:,:)  =ZX2(:,:)
 SPA1(:,:)  =ZX1(:,:)
 !FB      This tests cvaru3 only
-!FB      CALL CVARU3AD(.TRUE.)
-!FB      CALL CVARU3IAD(.TRUE.)
+!FB      CALL CVARU3AD(VAZG)
+!FB      CALL CVARU3IAD(VAZG)
 CALL CVAR2AD(VAZG)
 CALL CVAR2INAD(VAZG)
 ZFX3(:,:,:)=SPA3(:,:,:)-ZX3(:,:,:)
@@ -307,8 +306,8 @@ SPA3(:,:,:)=ZY3(:,:,:)
 SPA2(:,:)  =ZY2(:,:)
 SPA1(:,:)  =ZY1(:,:)
 !FB      This tests cvaru3 only
-!FB      CALL CVARU3IAD(.TRUE.)
-!FB      CALL CVARU3AD(.TRUE.)
+!FB      CALL CVARU3IAD(VAZG)
+!FB      CALL CVARU3AD(VAZG)
 CALL CVAR2INAD(VAZG)
 CALL CVAR2AD(VAZG)
 ZFY3(:,:,:)=SPA3(:,:,:)-ZY3(:,:,:)

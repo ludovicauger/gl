@@ -48,7 +48,7 @@ USE YOPHNC   , ONLY : LETRAJP  ,LETRAJPT ,LERADI2  ,LERADS2   ,&
             &LECUBM2  ,LECOND2  ,LEQNGT2  ,LESURF2  ,LEKPERT
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LTRAJPST ,&
             &LSMOOTHD ,LSMOOTHA ,LSMOOTHB ,LCVRASP  ,&
-            &LGWDSP   ,LRAYSP   ,LSTRASP  ,LVDIFSP  ,LCLOUDS
+            &LGWDSP   ,LRAYSP   ,LSTRASP  ,LVDIFSP  ,LRRMESSP ,LCLOUDS
 USE YOMRCOEF , ONLY : LRCOEF    ,LTLADDIA ,LGLOBRAD
 USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
 
@@ -123,6 +123,7 @@ USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
 !        Modified by J.M. Piriou  : 99-07-07 Introduce reproductibility in physics (NPHYREP).
 !        Modified by D. Giard     : 00-10-25 LVGSN (snow and vegetation)
 !        Modified by E. Bazile    : 00-11-12 CYCORA's defaul value.      
+!        Modified by F. Bouyssel  : 01-03-03 LRRMESSP     
 !     ------------------------------------------------------------------
 #endif
 
@@ -243,6 +244,7 @@ LGWDSP=.FALSE.
 LRAYSP=.FALSE.
 LSTRASP=.FALSE.
 LVDIFSP=.FALSE.
+LRRMESSP=.FALSE.
 
 LRCOEF=.FALSE.
 LTLADDIA=.FALSE.
@@ -637,8 +639,8 @@ WRITE(UNIT=KULOUT,FMT='('' LSIMPH= '',L5,'' LTRAJPS = '',L5 &
    &LSMOOTHB,LCLOUDS
 WRITE(UNIT=KULOUT,FMT='('' LCVRASP = '',L5,'' LGWDSP = '',L5 &
      &,'' LRAYSP = '',L5,'' LSTRASP = '',L5,'' LVDIFSP = '',L5 &
-     &)')&
-   &LCVRASP,LGWDSP,LRAYSP,LSTRASP,LVDIFSP
+     &,'' LRRMESSP = '',L5)')&
+   &LCVRASP,LGWDSP,LRAYSP,LSTRASP,LVDIFSP,LRRMESSP
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMRCOEF '')')
 WRITE(UNIT=KULOUT,FMT='('' LRCOEF= '',L5 &
    &,'' LTLADDIA = '',L5,'' LGLOBRAD = '',L5)')&

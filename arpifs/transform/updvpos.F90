@@ -119,6 +119,8 @@ USE YOMAFN   , ONLY : TFP_U    ,TFP_V    ,TFP_T    ,TFP_Q    ,TFP_W    ,&
 !    R. El Khatib : 00-07-31 CONF(L,Y) renamed in (Z,E)
 !    R. El Khatib : 00-08-18 derived type
 !    D. Dent      : 00-04-12 Support for computation of Montgomery geopotential
+!    R. El Khatib : 01-03-09 configuration for bi-dimensional fields revisited
+!    R. El Khatib : 01-04-10 Enable post-processing of filtered spectra
 !     ------------------------------------------------------------------
 #endif
 
@@ -173,32 +175,31 @@ CHARACTER(LEN=1) :: CL2CP ! configuration for surface-dependent 2D fields
 !*       1.    SELECT SCAN FOR SURFACE FIELDS
 !              ------------------------------
 
-CL2VH='B'
 IF (CFPFMT == 'MODEL') THEN
-  IF(NFP3S > 0) THEN
+  IF (NFP3S > 0) THEN
     CL2VH='S'
   ELSEIF(NFP3H > 0) THEN
     CL2VH='H'
-  ENDIF
-ELSE
-  IF (NFP3P > 0) THEN
+  ELSEIF (NFP3P > 0 .OR. (NFP3TH == 0 .AND. NFP3PV == 0) ) THEN
     CL2VH='B'
   ELSEIF(NFP3TH > 0) THEN
     CL2VH='T'
   ELSEIF(NFP3PV > 0) THEN
     CL2VH='V'
   ENDIF
-ENDIF
-IF (CFPFMT == 'MODEL') THEN
   CL2CP=CL2VH
 ELSE
-  IF (NFP3H > 0) THEN
+  IF (NFP3P > 0 .OR. (NFP3TH == 0 .AND. NFP3PV == 0) ) THEN
+    CL2VH='B'
+  ELSEIF(NFP3TH > 0) THEN
+    CL2VH='T'
+  ELSEIF(NFP3PV > 0) THEN
+    CL2VH='V'
+  ENDIF
+  IF (NFP3H > 0 .OR. NFP3S == 0) THEN
     CL2CP='Z'
   ELSEIF(NFP3S > 0) THEN
     CL2CP='E'
-  ELSE
-!   Choose anyone you like
-    CL2CP='Z'
   ENDIF
 ENDIF
 
@@ -212,7 +213,7 @@ DO JLEV=1,NFP3S
   ZRFP3S(JLEV)=REAL(NRFP3S(JLEV),JPRB)
 ENDDO
 
-LLDIL=(CDCONF == 'V').AND.(CFPFMT /= 'MODEL')
+LLDIL=(CDCONF == 'V')
 
 IF     (CDCONF == 'B') THEN
   CALL SUVPOS(CDCONF,RFP3P,NFP3P,KC2FP,KOFP2F,KCPFP,KTFPP,KPFP,KOFPP,&

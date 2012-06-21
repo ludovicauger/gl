@@ -20,7 +20,7 @@ USE QAKEKI   , ONLY : NDBCVS   ,NDBCVPR  ,NDBCVF   ,NDBCVCQ  ,&
                      &NCQKPI   ,NCQKIN   ,NCQVCO   ,NCQVPC   ,NCQVPI   ,&
                      &NCQVIN   ,NCLNCO   ,NCLNPC   ,NCLNPI   ,NCLNIN   ,&
                      &NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,NCUH2M   ,&
-                     &NCUV10   ,NCURR    ,NCUSST   ,NCUVAR
+                     &NCUV10   ,NCURR    ,NCUSN    ,NCUSST   ,NCUVAR
 USE QABOIT   , ONLY : MPROBO   ,MNBOBO
 USE QALOLA   , ONLY : RLAB     ,RLOB
 USE QAVARA   , ONLY : NVMXINV
@@ -229,8 +229,9 @@ NCUT2M   = 24
 NCUH2M   = 25
 NCUV10   = 26
 NCURR    = 27
-NCUSST   = 28
-NCUVAR   = 29
+NCUSN    = 28
+NCUSST   = 29
+NCUVAR   = 30
 
 !--------------------------------------------------------------------
 !  - 6 -  Initialisation des niveaux des sorties utiles pour C351

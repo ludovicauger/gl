@@ -1,3 +1,4 @@
+
 PROGRAM odbtools
 
 #include "tsmbkind.h"
@@ -15,9 +16,11 @@ PROGRAM odbtools
 !
 USE odb,    only : ODB_init, ODB_end
 USE yomvar, only : NUPTRA
+USE YOMCT0B, ONLY : LECMWF
 
 implicit none
 character(len=512) clstr
+character(len=256) :: env
 INTEGER_M :: ipos, iloc
 INTEGER_M :: rc, myproc, nproc, pid
 logical :: LL_to_odb, LL_to_ecma, LL_shuffle, LL_finish
@@ -34,6 +37,10 @@ rc = ODB_init(myproc, nproc, pid)
 !   This number is then used in ctxinitdb() as a trigger
 
 NUPTRA = -9999
+
+LECMWF=.true.
+call getenv('TO_ODB_ECMWF',env)
+if (env /= ' ') LECMWF = (trim(env) == '1')
 
 !
 !-- Sense from executable name the tool to be run

@@ -3,8 +3,7 @@ SUBROUTINE ESPCH(CDCONF)
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,LMLTSK,LELAM
-USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
+USE YOMCT0   , ONLY : NCONF
 
 #ifdef DOC
 
@@ -13,7 +12,7 @@ USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
 !     Purpose.
 !     --------
 !        Prepare for calling spectral space computations by setting
-!        up IO-scheme etc. Call ESPCM/SPCM - multi-tasking interface
+!        up IO-scheme etc. Call ESPCM - multi-tasking interface
 !        to spectral space computations.
 
 !**   Interface.
@@ -29,8 +28,8 @@ USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
 !     Method.
 !     -------
 
-!     Externals.   ESPCM/SPCM     - spectral space computations
-!     ----------   SPC2M          - spectral space computations - 2D
+!     Externals.   ESPCM     - spectral space computations
+!     ----------  
 
 !                  Called by STEPO and STEPOTL.
 
@@ -65,11 +64,9 @@ IMPLICIT NONE
 
 CHARACTER*1 CDCONF
 
-EXTERNAL SPCM,SPC2M
 EXTERNAL ESPCM
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: JROC
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LL2D
@@ -79,85 +76,18 @@ LOGICAL :: LL2D
 !*       1.    CALL SPECTRAL COMPUTATIONS.
 !              ---------------------------
 
-!        1.1  Spectral computations multitasked on M (ESPCM/SPCM or SPC2M).
+!        1.1  Spectral computations multitasked on M (ESPCM).
 
 LL2D= NCONF/100 == 2.OR.NCONF/10 == 12.OR.&
       &NCONF/10 == 32.OR.NCONF/10 == 42.OR.NCONF/10 == 52 &
                     &.OR.NCONF/10 == 62.OR.NCONF/10 == 82
 
 
-M=0
-
-IF (LMLTSK) THEN
-
-  DO JROC=1,NTASKS-1
-    NTSKCA(3,JROC)=JROC
-    NTSKCA(5,JROC)=NSTKSZ
-    NTSKCA(7,JROC)=NSTKINC
-    IF (LL2D) THEN
-      IF (LELAM) THEN
-!One day, maybe ...CALL TSKSTART(NTSKCA(1,JROC),ESPC2M,CDCONF)
-        CALL ABOR1('ESPCH : ESPC2M DOES NOT EXIST')
-      ELSE
-#ifdef SX4
-        CALL PTFORK(NTSKCA(2,JROC),NTSKCA(3,JROC),SPC2M,CDCONF)
-#else
-        CALL TSKSTART(NTSKCA(1,JROC),SPC2M,CDCONF)
-#endif
-      ENDIF
-    ELSE
-      IF (LELAM) THEN
-#ifdef SX4
-        CALL PTFORK(NTSKCA(2,JROC),NTSKCA(3,JROC),ESPCM,CDCONF)
-#else
-        CALL TSKSTART(NTSKCA(1,JROC),ESPCM,CDCONF)
-#endif
-      ELSE
-#ifdef SX4
-        CALL PTFORK(NTSKCA(2,JROC),NTSKCA(3,JROC),SPCM,CDCONF)
-#else
-        CALL TSKSTART(NTSKCA(1,JROC),SPCM,CDCONF)
-#endif
-      ENDIF
-    ENDIF
-  ENDDO
-
-  IF (LL2D) THEN
-    IF (LELAM) THEN
+IF (LL2D) THEN
 !One day, maybe ...CALL ESPC2M(CDCONF)
-      CALL ABOR1('ESPCH : ESPC2M DOES NOT EXIST')
-    ELSE
-      CALL SPC2M(CDCONF)
-    ENDIF
-  ELSE
-    IF (LELAM) THEN
-      CALL ESPCM(CDCONF)
-    ELSE
-      CALL SPCM(CDCONF)
-    ENDIF
-  ENDIF
-
-  DO JROC=1,NTASKS-1
-    CALL TSKWAIT(NTSKCA(1,JROC))
-  ENDDO
-
+  CALL ABOR1('ESPCH : ESPC2M DOES NOT EXIST')
 ELSE
-
-  IF (LL2D) THEN
-    IF (LELAM) THEN
-!One day, maybe ...CALL ESPC2M(CDCONF)
-      CALL ABOR1('ESPCH : ESPC2M DOES NOT EXIST')
-    ELSE
-      CALL SPC2M(CDCONF)
-    ENDIF
-  ELSE
-    IF (LELAM) THEN
-      CALL ESPCM(CDCONF)
-    ELSE
-      CALL SPCM(CDCONF)
-    ENDIF
-  ENDIF
-
+  CALL ESPCM(CDCONF)
 ENDIF
 
 

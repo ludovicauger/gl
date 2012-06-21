@@ -1,35 +1,26 @@
-SUBROUTINE ELARMES(CDCONF,LDFULLIMP &
- &,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN &
- &,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
- &,KCUD,KHVI,LDHVSV,LDHVO3,KVSEPC,KVSEPL,LDFINDVSEP &
- &,KFPASS,KULOUT,KBUF,KSTABUF,KBUFP &
- &,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG &
- &,KITER,PVMAX1,PVMAX2,LDVENIN,LDPLANE,LDDAORG,LDSETTLS,LDCUTRA &
+SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF &
+ &,KFLEV,KGLN,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
+ &,KVSEPC,KVSEPL,LDFINDVSEP &
+ &,KULOUT,KBUF,KSTABUF &
+ &,KITER,PVMAX1,PVMAX2,LDVENIN,LDPLANE,LDSETTLS,LDCUTRA &
  &,LDELTRA &
- &,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
- &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD &
- &,LDADVO3,LDADVL,LDADVI,LDADVA &
  &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
- &,PUL0,PVL0,PTL0,PQL0,PSVL0,PCL0,PX,PSVDL0,PSPDL0 &
- &,PUZ0,PVZ0,PTZ0,PQZ0,PO3Z0,PLZ0,PIZ0,PAZ0 &
- &,PDUR &
  &,PINDX,PINDY,PGMDTX,PGMDTY &
  &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
  &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
- &,PDTSA,PDTS62,PDTS22,PDT &
- &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM &
+ &,PDT &
+ &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
  &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
- &,PNORDL,PNORDM,PLON,PLAT &
+ &,PLON,PLAT &
  &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,KDLX &
- &,PR,PS,PDP0,PU0,PV0,PT0,PQ0,PSV0 &
- &,PC0,PSVD0,PSPD0,PUF,PVF,PWF &
- &,PZUZ0,PZVZ0,PZTZ0,PZQZ0,PZO3Z0 &
- &,PZLZ0,PZIZ0,PZAZ0,PB1)
+ &,PR,PS &
+ &,PUF,PVF,PWF &
+ &,KL0,KLH0,PDLO &
+ &,PDLAT,PCLA,KLEV,PDVER,PVINTW)
 
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP
 USE YOMMP    , ONLY : NSLCORE
 
 #ifdef DOC
@@ -53,8 +44,6 @@ USE YOMMP    , ONLY : NSLCORE
 !        --------------------
 
 !        INPUT:
-!          CDCONF    - configuration of work
-!          LDFULLIMP - predictor/corrector activated
 !          KASLB1  - horizontal dimension of SLBUF1.
 !          KPROMA  - horizontal dimension.
 !          KSTART  - first element of arrays where
@@ -69,37 +58,20 @@ USE YOMMP    , ONLY : NSLCORE
 !          KDLUX   - last  column on the cartesian plane grid.
 !          KDGUN   - first row    on the cartesian plane grid.
 !          KDGUX   - last  row    on the cartesian plane grid.
-!          KCUD    - switch for CUD interpolation at departure points,1->ON.
-!          KHVI    - 1/0: Cubic Hermite vertical interpolations are needed/not
-!                         needed.
-!          LDHVSV  - T/F: Hermite cubic/4 points cubic vertical interpolations
-!          LDHVO3  - T/F: Hermite cubic/4 points cubic vertical interpolations
-!                    for thermodynamical ozone.
-!                    for passive scalars.
 !          KVSEPC  - vertical separation (used in S/L adjoint, cubic interp.)
 !          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
 !          LDFINDVSEP - compute KVSEPC, KVSEPL if .TRUE.
-!          KFPASS  - number of passive scalars.
 !          KULOUT  - output logical unit.
 !          KBUF    - number of buffers.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=0,IGL) in the KPROMA arrays.
-!          KBUFP   - position of the latitudes in the buffer.
-!          KVLAG   - Switch for discretization of continuity equation.
-!          KWLAG   - Switch for discretization of momentum equation.
-!          KTLAG   - Switch for discretization of temperature equation.
-!          KQLAG   - Switch for discretization of moisture equation.
-!          KSVDLAG - Switch for discretization of vertical divergence equation.
-!          KSPDLAG - Switch for discretization of pressure departure equation.
 !          KITER   - Number of iterations for computing the medium point.
 !          PVMAX1  - For a wind above this value, print of a warning.
 !          PVMAX2  - For a wind above this value, CALL ABOR1.
 !          LDVENIN - .T.: non interpolating vertical scheme.
 !                    .F.: interpolating vertical scheme.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
-!          LDDAORG - .T./.F.: Doubly spatially averaged orography/no double
-!                    spatial averaging of orography.
 !          LDSETTLS- .T./.F.: Stable/Conventional algorithm of trajectory
 !                    research in the 2TLSL scheme.
 !          LDCUTRA - .T./.F.: Cobic/Trilinear interpolation for wind used in
@@ -107,73 +79,12 @@ USE YOMMP    , ONLY : NSLCORE
 !                    (currently only LDCUTRA=.F. is coded in the 3D model).
 !          LDELTRA - .T./.F.: "Elegant"/Conventional algorithm of trajectory
 !                    research in the 2TLSL scheme.
-!          LDNHDYN - switch: .T. = non-hydrostatic dyn.; .F. = hydrostatic dyn..
-!          LDQM[X] - Use three-dimensional quasi-monotone interpolation
-!                    for field X (Wind,Temp,Pressure,q,passive var., NH var.).
-!          LDQMH[X]- Use quasi-monotone interpolation in the horizontal
-!                    for field X (Wind,Temp,Pressure,q,passive var., NH var.).
-!          LDADVO3 - Advect thermodynamical ozone.
-!          LDADVL  - Advect cloud liquid water.
-!          LDADVI  - Advect cloud ice.
-!          LDADVA  - Advect cloud fraction.
 !          PURL0   - U-component of the wind, to be interpolated.
 !          PVRL0   - V-component of the wind, to be interpolated.
 !          PWRL0   - W-component of the wind, to be interpolated.
 !          PURL    - U-component of the wind.
 !          PVRL    - V-component of the wind.
 !          PWRL    - W-component of the wind.
-!          PUL0    - Quantity to interpolate at the medium point in the
-!                    U-component of the wind equation.
-!          PVL0    - Quantity to interpolate at the medium point in the
-!                    V-component of the wind equation.
-!          PTL0    - Quantity to interpolate at the medium point in the
-!                    temperature equation.
-!          PQL0    - Quantity to interpolate at the medium point in the
-!                    humidity equation.
-!          PSVL0   - Quantity to interpolate at the medium point in the
-!                    passive scalars equations.
-!          PCL0    - 3D quantity to interpolate at the medium point in the
-!                    continuity equation.
-!          PX      - 2D quantity to interpolate at the medium point
-!                    in the continuity equation.
-!          PSVDL0  - 3D quantity to interpolate at the medium point in the
-!                    vertical divergence equation.
-!          PSPDL0  - 3D quantity to interpolate at the medium point in the
-!                    pressure departure equation.
-!          PUZ0    - Quantity to interpolate at the medium point in the
-!                    U-wind equation: part containing
-!                    the semi-lagrangian vertical advection in the case
-!                    of non interpolating vertical scheme.
-!          PVZ0    - Quantity to interpolate at the medium point in the
-!                    V-wind equation: part containing
-!                    the semi-lagrangian vertical advection in the case
-!                    of non interpolating vertical scheme.
-!          PTZ0    - Quantity to interpolate at the medium point in the
-!                    temperature equation: part containing
-!                    the semi-lagrangian vertical advection in the case
-!                    of non interpolating vertical scheme.
-!          PQZ0    - Quantity to interpolate at the medium point in the
-!                    moisture equation: part containing
-!                    the semi-lagrangian vertical advection in the case
-!                    of non interpolating vertical scheme.
-!          PO3Z0   - Quantity to interpolate at the medium point for
-!                    grid-point prognostic ozone: part containing
-!                    the semi-lagrangian vertical advection in the case
-!                    of non interpolating vertical scheme.
-!          PLZ0    - Quantity to interpolate at the medium point for
-!                    cloud liquid water: part containing
-!                    the semi-lagrangian vertical advection in the case
-!                    of non interpolating vertical scheme.
-!          PIZ0    - Quantity to interpolate at the medium point for
-!                    cloud ice: part containing
-!                    the semi-lagrangian vertical advection in the case
-!                    of non interpolating vertical scheme.
-!          PAZ0    - Quantity to interpolate at the medium point for
-!                    cloud fraction: part containing
-!                    the semi-lagrangian vertical advection in the case
-!                    of non interpolating vertical scheme.
-!          PDUR    - Longitudinal derivatives of all fields at the origin point
-!                    for CUD interpolation (not used here).
 !          PINDX   - x coordinate on the plane.
 !          PINDY   - y coordinate on the plane.
 !          PGMDTX  - m * DELTA t / DELTA x.
@@ -196,9 +107,6 @@ USE YOMMP    , ONLY : NSLCORE
 !          PI      - number PI
 !          PDEPI   - 2 * PI
 !          PIS2    - PI / 2
-!          PDTSA   - (0.5 PDT /a)
-!          PDTS62  - (0.5 PDT /a)*(0.5 PDT /a)/6
-!          PDTS22  - (0.5 PDT /a)*(0.5 PDT /a)/2
 !          PDT     - For leap-frog scheme (EU or 3TLSL):
 !                      Delta t at the first time-step.
 !                      2 * Delta t otherwise.
@@ -210,7 +118,6 @@ USE YOMMP    , ONLY : NSLCORE
 !          PIPI0   - coefficients for the bicubic interpolations.
 !          PIPI1   -      "
 !          PIPI2   -      "
-!          PCUDWM  - weights for CUD-5 meridian derivatives.
 !          PCOLON  - cosinus of the grid-point longitude on the
 !                    computational sphere.
 !          PSILON  - sinus of the grid-point longitude on the
@@ -219,10 +126,6 @@ USE YOMMP    , ONLY : NSLCORE
 !          PGSQM2  - cosinus of the grid-point geographical latitude.
 !          PGECLO  - cosinus of the grid-point geographical longitude.
 !          PGESLO  - sinus of the grid-point geographical longitude.
-!          PNORDL  - zonal component of the normalized vector directed
-!                    towards the geographical north pole.
-!          PNORDM  - meridian component of the normalized vector directed
-!                    towards the geographical north pole.
 
 !        OUTPUT:
 !          PLON    - x-coordinate of the "true" origin point.
@@ -242,24 +145,6 @@ USE YOMMP    , ONLY : NSLCORE
 !                     KDLX(JLEV)>0: level(O') may be different from JLEV.
 !          PR      - first element of the wind displacement matrix.
 !          PS      - second element of the wind displacement matrix.
-!          PDP0    - Interpolated 2D quantity at the medium point
-!                    in the continuity equation.
-!          PU0     - Interpolated quantity at the medium point for the
-!                    U-component of the wind equation.
-!          PV0     - Interpolated quantity at the medium point for the
-!                    V-component of the wind equation.
-!          PT0     - Interpolated quantity at the medium point for the
-!                    temperature equation.
-!          PQ0     - Interpolated quantity at the medium point for the
-!                    humidity equation.
-!          PSV0    - Interpolated quantity at the medium point for the
-!                    passive scalars equations.
-!          PC0     - Interpolated 3D quantity at the medium point for the
-!                    continuity equation.
-!          PSVD0   - Interpolated 3D quantity at the medium point for the
-!                    vertical divergence equation.
-!          PSPD0   - Interpolated 3D quantity at the medium point for the
-!                    pressure departure equation.
 !          PUF     - U-wind at the medium point necessary to
 !                    find the positions of the medium and origin points,
 !                    in a local repere linked to computational sphere.
@@ -268,31 +153,21 @@ USE YOMMP    , ONLY : NSLCORE
 !                    in a local repere linked to computational sphere.
 !          PWF     - Vertical velocity at the medium point necessary to
 !                    find the positions of the medium and origin points.
-!          PZUZ0   - Interpolated quantity at the medium point for the
-!                    U-wind equation,
-!                    containing the vertical derivative.
-!          PZVZ0   - Interpolated quantity at the medium point for the
-!                    V-wind equation,
-!                    containing the vertical derivative.
-!          PZTZ0   - Interpolated quantity at the medium point for the
-!                    temperature equation,
-!                    containing the vertical derivative.
-!          PZQZ0   - Interpolated quantity at the medium point for the
-!                    moisture equation,
-!                    containing the vertical derivative.
-!          PZO3Z0  - Interpolated quantity at the medium point for
-!                    grid-point prognostic ozone,
-!                    containing the vertical derivative.
-!          PZLZ0   - Interpolated quantity at the medium point for the
-!                    cloud liquid water,
-!                    containing the vertical derivative.
-!          PZIZ0   - Interpolated quantity at the medium point for the
-!                    cloud ice,
-!                    containing the vertical derivative.
-!          PZAZ0   - Interpolated quantity at the medium point for the
-!                    cloud fraction,
-!                    containing the vertical derivative.
-!          PB1     - Semi-Lagrangian Buffer
+!          KL0     - index of the four western points
+!                    of the 16 points interpolation grid.
+!          KLH0    - second value of index of the four western points
+!                    of the 16 points interpolation grid if needed.
+!          PDLO    - weights (distances) for horizontal interpolation
+!                    on a same longitude.
+!          PDLAT   - weight (distance) for horizontal interpolation
+!                    on a same latitude.
+!          PCLA    - weights (distances) for horizontal cubic interpolation
+!                    on a same latitude.
+!          KLEV    - lower level of the vertical interpolation
+!                    grid needed for vertical interpolations.
+!          PDVER   - weights (distances) for vertical linear interpolation
+!                    on a same vertical.
+!          PVINTW  - Vertical cubic interpolation weights.
 
 !        Implicit arguments :
 !        --------------------
@@ -303,10 +178,10 @@ USE YOMMP    , ONLY : NSLCORE
 
 !     Externals.
 !     ----------
-!        Calls  LARCIN.
-!        Is called by LAPINE (3D model)
+!        Calls  LARCINA.
+!        Is called by LAPINEA (3D model)
 !       !Attention: some input dummies apparently relevant to the spherical
-!        geometry are still present due to the call to LARCIN, even if they
+!        geometry are still present due to the call to LARCINA, even if they
 !        are not really used.
 
 !     Reference.
@@ -337,6 +212,7 @@ USE YOMMP    , ONLY : NSLCORE
 !             - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
 !               'krlatx', 'kindlat' and 'pdllat' become useless.
 !        Modified 00-11-10 by I. GOSPODINOV: phasing.
+!        Modified 01-03-16 by M. Janousek: adaptation to on-demand s-L comm.
 !     ------------------------------------------------------------------
 #endif
 
@@ -344,8 +220,6 @@ IMPLICIT NONE
 
 
 ! INPUT:
-CHARACTER*1 CDCONF
-LOGICAL,INTENT(IN)   ::  LDFULLIMP
 INTEGER_M,INTENT(IN) ::  KASLB1
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KSTART
@@ -359,76 +233,26 @@ INTEGER_M,INTENT(IN) ::  KDLUN
 INTEGER_M,INTENT(IN) ::  KDLUX
 INTEGER_M,INTENT(IN) ::  KDGUN
 INTEGER_M,INTENT(IN) ::  KDGUX
-INTEGER_M,INTENT(IN) ::  KCUD
-INTEGER_M,INTENT(IN) ::  KHVI
-LOGICAL,INTENT(IN) ::  LDHVSV
-LOGICAL,INTENT(IN) ::  LDHVO3
 INTEGER_M,INTENT(INOUT) ::  KVSEPC
 INTEGER_M,INTENT(INOUT) ::  KVSEPL
 LOGICAL,INTENT(IN) ::  LDFINDVSEP
-INTEGER_M,INTENT(IN) ::  KFPASS
 INTEGER_M,INTENT(IN) ::  KULOUT
 INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
-INTEGER_M,INTENT(IN) ::  KBUFP(KGLN:KGLX)
-INTEGER_M,INTENT(IN) ::  KVLAG
-INTEGER_M,INTENT(IN) ::  KWLAG
-INTEGER_M,INTENT(IN) ::  KTLAG
-INTEGER_M,INTENT(IN) ::  KQLAG
-INTEGER_M,INTENT(IN) ::  KSVDLAG
-INTEGER_M,INTENT(IN) ::  KSPDLAG
 INTEGER_M,INTENT(IN) ::  KITER
 REAL_B,INTENT(IN) ::  PVMAX1
 REAL_B,INTENT(IN) ::  PVMAX2
 LOGICAL,INTENT(IN) ::  LDVENIN
 LOGICAL,INTENT(IN) ::  LDPLANE
-LOGICAL,INTENT(IN) ::  LDDAORG
 LOGICAL,INTENT(IN) ::  LDSETTLS
 LOGICAL,INTENT(IN) ::  LDCUTRA
 LOGICAL,INTENT(IN) ::  LDELTRA
-LOGICAL,INTENT(IN) ::  LDNHDYN
-LOGICAL,INTENT(IN) ::  LDQMW
-LOGICAL,INTENT(IN) ::  LDQMHW
-LOGICAL,INTENT(IN) ::  LDQMT
-LOGICAL,INTENT(IN) ::  LDQMHT
-LOGICAL,INTENT(IN) ::  LDQMP
-LOGICAL,INTENT(IN) ::  LDQMHP
-LOGICAL,INTENT(IN) ::  LDQMQ
-LOGICAL,INTENT(IN) ::  LDQMHQ
-LOGICAL,INTENT(IN) ::  LDQMV
-LOGICAL,INTENT(IN) ::  LDQMHV
-LOGICAL,INTENT(IN) ::  LDQMVD
-LOGICAL,INTENT(IN) ::  LDQMHVD
-LOGICAL,INTENT(IN) ::  LDQMPD
-LOGICAL,INTENT(IN) ::  LDQMHPD
-LOGICAL,INTENT(IN) ::  LDADVO3
-LOGICAL,INTENT(IN) ::  LDADVL
-LOGICAL,INTENT(IN) ::  LDADVI
-LOGICAL,INTENT(IN) ::  LDADVA
 REAL_B,INTENT(IN) ::  PURL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PVRL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PWRL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PURL(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PVRL(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PWRL(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PUL0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVL0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PTL0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PQL0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PSVL0(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PCL0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PX   (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PSVDL0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PSPDL0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PUZ0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVZ0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PTZ0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PQZ0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PO3Z0(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PLZ0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PIZ0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PAZ0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PDUR (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PINDX(KPROMA)
 REAL_B,INTENT(IN) ::  PINDY(KPROMA)
 REAL_B,INTENT(IN) ::  PGMDTX(KPROMA)
@@ -448,9 +272,6 @@ REAL_B,INTENT(IN) ::  P4JP
 REAL_B,INTENT(IN) ::  PI
 REAL_B,INTENT(IN) ::  PDEPI
 REAL_B,INTENT(IN) ::  PIS2
-REAL_B,INTENT(IN) ::  PDTSA
-REAL_B,INTENT(IN) ::  PDTS62
-REAL_B,INTENT(IN) ::  PDTS22
 REAL_B,INTENT(IN) ::  PDT
 REAL_B,INTENT(IN) ::  PLOCEN
 REAL_B,INTENT(IN) ::  PMUCEN
@@ -459,15 +280,12 @@ REAL_B,INTENT(IN) ::  PLATI(KGLN:KGLX)
 REAL_B,INTENT(IN) ::  PIPI0(KGLN:KGLX)
 REAL_B,INTENT(IN) ::  PIPI1(KGLN:KGLX)
 REAL_B,INTENT(IN) ::  PIPI2(KGLN:KGLX)
-REAL_B,INTENT(IN) ::  PCUDWM(-3:6,2)
 REAL_B,INTENT(IN) ::  PCOLON(KPROMA)
 REAL_B,INTENT(IN) ::  PSILON(KPROMA)
 REAL_B,INTENT(IN) ::  PGEMU (KPROMA)
 REAL_B,INTENT(IN) ::  PGSQM2(KPROMA)
 REAL_B,INTENT(IN) ::  PGECLO(KPROMA)
 REAL_B,INTENT(IN) ::  PGESLO(KPROMA)
-REAL_B,INTENT(IN) ::  PNORDL(KPROMA)
-REAL_B,INTENT(IN) ::  PNORDM(KPROMA)
 
 ! OUTPUT:
 REAL_B,INTENT(OUT) ::  PLON(KPROMA,KFLEV)
@@ -480,70 +298,46 @@ REAL_B,INTENT(OUT) ::  PLEV  (KPROMA,KFLEV)
 INTEGER_M,INTENT(OUT) ::  KDLX(KFLEV)
 REAL_B,INTENT(OUT) ::  PR (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PS (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PDP0(KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PU0 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PV0 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PT0 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PQ0 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PSV0(KPROMA,KFLEV,KFPASS)
-REAL_B,INTENT(OUT) ::  PC0 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PSVD0 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PSPD0 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PUF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PVF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PWF(KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PZUZ0 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PZVZ0 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PZTZ0 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PZQZ0 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PZO3Z0(KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PZLZ0 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PZIZ0 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PZAZ0 (KPROMA,KFLEV)
-REAL_B             ::  PB1   (KASLB1)
+REAL_B,INTENT(OUT) :: PDLO (KPROMA,KFLEV,0:3)
+INTEGER_M,INTENT(OUT) :: KL0 (KPROMA,KFLEV,0:3)
+INTEGER_M,INTENT(OUT) :: KLH0 (KPROMA,KFLEV,0:3)
+REAL_B,INTENT(OUT) :: PDLAT(KPROMA,KFLEV)
+REAL_B,INTENT(OUT) :: PCLA(KPROMA,KFLEV,2:4)
+INTEGER_M,INTENT(OUT) :: KLEV(KPROMA,KFLEV)
+REAL_B,INTENT(OUT) :: PDVER(KPROMA,KFLEV)
+REAL_B,INTENT(OUT) :: PVINTW(KPROMA,KFLEV,2:4)
 
 ! LOCAL INTEGER:
+INTEGER_M :: IHVI
 INTEGER_M :: ILEV
 INTEGER_M :: ILEVEXP
 INTEGER_M :: ILEVM1
 INTEGER_M :: ILEVP1
-INTEGER_M :: IPTX
 INTEGER_M :: IROFEXP
 INTEGER_M :: IROT
 INTEGER_M :: ISTESB
 INTEGER_M :: ISTEST
 INTEGER_M :: IWISA(4)
-INTEGER_M :: IWIS0
-INTEGER_M :: IXLAG(6)
 INTEGER_M :: JITER
 INTEGER_M :: JLEV
 INTEGER_M :: JROF
 
-! LOCAL LOGICAL:
-LOGICAL :: LL2TLFFM
-
 ! LOCAL REAL:
-REAL_B :: ZA0, ZAL0, ZALP9, ZAP9, ZAZ0
-REAL_B :: ZC0, ZCL0
-REAL_B :: ZDGUN, ZDGUX, ZDLUN, ZDLUX, ZDP, ZDP0, ZDUM(KPROMA,KFLEV)
+REAL_B :: ZDGUN, ZDGUX, ZDLUN, ZDLUX
 REAL_B :: ZEW, ZEWX
 REAL_B :: ZFAC
-REAL_B :: ZI0, ZIL0, ZILP9, ZINDX, ZINDY, ZINEZ, ZINEZV(KPROMA), ZIP9, ZIZ0
-REAL_B :: ZL0, ZLEVB, ZLEVO, ZLEVT, ZLL0, ZLLP9, ZLP9, ZLZ0
+REAL_B :: ZINDX, ZINDY, ZINEZ, ZINEZV(KPROMA)
+REAL_B :: ZLEVB, ZLEVO, ZLEVT
 REAL_B :: ZMILI, ZMILS
 REAL_B :: ZNOR, ZNORX
-REAL_B :: ZO30, ZO3L0, ZO3LP9, ZO3P9, ZO3Z0
 REAL_B :: ZPU, ZPV
-REAL_B :: ZQ0, ZQL0, ZQLP9, ZQP9, ZQZ0
 REAL_B :: ZRAP, ZRAPI, ZRAPS
-REAL_B :: ZSPD0, ZSPDL0, ZSV0, ZSVD0, ZSVDL0, ZSVL0, ZSVZ0
-REAL_B :: ZT0, ZTL0, ZTLP9, ZTP9, ZTXO, ZTYO, ZTZ0
-REAL_B :: ZU0, ZUF0, ZUL0, ZULP9, ZUP9, ZURL0, ZUSDLI, ZUSDLS, ZUZ0
-REAL_B :: ZV0, ZVF0, ZVL0, ZVLP9, ZVMAX1, ZVMAX2, ZVP9, ZVRL0, ZVZ0
-REAL_B :: ZWF0, ZWRL0
-REAL_B :: ZX, ZX0
-REAL_B :: ZY0, ZYL0
-REAL_B :: ZZAZ0, ZZIZ0, ZZLZ0, ZZO3Z0, ZZQZ0, ZZSVZ0, ZZTZ0, ZZUZ0, ZZVZ0
+REAL_B :: ZTXO, ZTYO
+REAL_B :: ZUSDLI, ZUSDLS
+REAL_B :: ZVMAX1, ZVMAX2
 
 !     ------------------------------------------------------------------
 
@@ -581,7 +375,7 @@ ENDDO
 IF (ZNOR > ZVMAX1) THEN
   WRITE(KULOUT,*) ' MAX V WIND=',SQRT(ZNOR)
 ENDIF
-IF (LMESSP.AND.ZEW > ZVMAX1) THEN
+IF (ZEW > ZVMAX1) THEN
   WRITE(KULOUT,*) ' MAX U WIND=',SQRT(ZEW)
 ENDIF
 IF (ZNOR > ZVMAX2) THEN
@@ -602,7 +396,7 @@ IF (ZNOR > ZVMAX2) THEN
   WRITE(KULOUT,*) ' PGEMU = ',PGEMU(IROFEXP)
   CALL ABOR1(' !!!V WIND TOO STRONG, EXPLOSION!!!')
 ENDIF
-IF (LMESSP.AND.ZEW > ZVMAX2) THEN
+IF (ZEW > ZVMAX2) THEN
   ZEW=_ZERO_
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
@@ -632,15 +426,6 @@ IF (LDCUTRA) THEN
 ELSE
   IWISA(4)=0
 ENDIF
-
-IXLAG(1)=KVLAG
-IXLAG(2)=KTLAG
-IXLAG(3)=KQLAG
-IXLAG(4)=KWLAG
-IXLAG(5)=KSVDLAG
-IXLAG(6)=KSPDLAG
-
-LL2TLFFM=.FALSE.
 
 !     ------------------------------------------------------------------
 
@@ -848,114 +633,33 @@ DO JITER=1,KITER
 !   the origin point "O" instead of at the medium point "M".
 !   In the other cases the wind is interpolated at "M".
 
-    IWIS0=0
     IWISA(1)=1
     IWISA(2)=3
+    IHVI=0
     IROT=0
 
-!   Warning: ZX,ZX0,ZUL0,ZVL0,ZTL0,ZDUM,ZQL0,
-!            ZO3L0,ZLL0,ZIL0,ZAL0,ZSVL0,ZCL0,
-!            ZSVDL0,ZSPDL0,ZYL0,
-!            ZUZ0,ZVZ0,ZTZ0,ZQZ0,
-!            ZO3Z0,ZLZ0,ZIZ0,ZAZ0,ZSVZ0,PDUR,
-!            ZULP9,ZVLP9,ZTLP9,ZQLP9,ZO3LP9,ZLLP9,ZILP9,ZALP9,
-!            ZDP,ZDP0,
-!            ZU0,ZV0,ZT0,ZQ0,
-!            ZO30,ZL0,ZI0,ZA0,ZSV0,ZC0,ZSVD0,ZSPD0,ZY0,
-!            ZZUZ0,ZZVZ0,ZZTZ0,ZZQZ0,
-!            ZZO3Z0,ZZLZ0,ZZIZ0,ZZAZ0,ZZSVZ0,
-!            ZUP9,ZVP9,ZTP9,ZQP9,ZO3P9,ZLP9,ZIP9,ZAP9
-!            are not used in this call of LARCIN.
-
-
-    CALL LARCIN(CDCONF,LDFULLIMP &
-     &,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
+    CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
      &,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-     &,KCUD,KHVI,LDHVSV,LDHVO3,KFPASS,KBUF,KSTABUF,KBUFP &
+     &,IHVI,KBUF,KSTABUF &
      &,KVSEPC,KVSEPL,LDFINDVSEP &
-     &,IWISA,IXLAG,IROT,LDDAORG,LDPLANE,LDNHDYN &
-     &,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
-     &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD &
-     &,LDQMPD,LDQMHPD,.FALSE.,LDADVO3,LDADVL,LDADVI,LDADVA,LL2TLFFM &
+     &,IWISA,IROT,LDPLANE &
      &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
-     &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM &
+     &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
      &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
      &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,KDLX &
      &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
-     &,PURL0,PVRL0,PWRL0,ZX,ZX0 &
-     &,ZUL0,ZVL0,ZUL0,ZVL0,ZTL0,ZDUM,ZTL0,ZQL0 &
-     &,ZO3L0,ZLL0,ZIL0,ZAL0,ZSVL0,ZCL0,ZDUM &
-     &,ZSVDL0,ZSVDL0,ZSPDL0,ZSPDL0,ZYL0 &
-     &,ZUZ0,ZVZ0,ZTZ0,ZQZ0 &
-     &,ZO3Z0,ZLZ0,ZIZ0,ZAZ0,ZSVZ0,PDUR &
-     &,ZULP9,ZVLP9,ZTLP9,ZQLP9,ZO3LP9,ZLLP9,ZILP9,ZALP9 &
-     &,IPTX &
+     &,PURL0,PVRL0,PWRL0 &
      &,PLON,PLAT &
      &,PR,PS &
-     &,PUF,PVF,PWF,ZDP,ZDP0 &
-     &,ZU0,ZV0,ZT0,ZDUM,ZQ0 &
-     &,ZO30,ZL0,ZI0,ZA0,ZSV0,ZC0,ZDUM,ZSVD0,ZSPD0,ZY0 &
-     &,ZZUZ0,ZZVZ0,ZZTZ0,ZZQZ0 &
-     &,ZZO3Z0,ZZLZ0,ZZIZ0,ZZAZ0,ZZSVZ0 &
-     &,ZUP9,ZVP9,ZTP9,ZQP9,ZO3P9,ZLP9,ZIP9,ZAP9,PB1)
+     &,PUF,PVF,PWF &
+     &,KL0,KLH0,PDLO &
+     &,PDLAT,PCLA,KLEV,PDVER,PVINTW)
 
   ELSE
 
-    IF(KVLAG == 1.OR.KTLAG == 1.OR.KWLAG == 1.OR.&
-     &((KSVDLAG == 1.OR.KSPDLAG == 1).AND.LDNHDYN).OR.&
-     &(KQLAG == 1.AND.LDVENIN)) THEN
-      IWIS0=0
-      IWISA(1)=2
-      IWISA(2)=3
-      IF(KWLAG == 1) THEN
-        IROT=1
-      ELSE
-        IROT=0
-      ENDIF
-    ELSE
-      IWIS0=-999
-    ENDIF
-
-!   Warning: ZURL0,ZVRL0,ZWRL0,ZX0,ZUL0,ZVL0,ZDUM,ZTL0,
-!            ZO3L0,ZLL0,ZIL0,ZAL0,PSVL0,
-!            PO3Z0,PLZ0,PIZ0,PAZ0,ZSVZ0,PDUR,
-!            ZULP9,ZVLP9,ZTLP9,ZQLP9,ZO3LP9,ZLLP9,ZILP9,ZALP9,
-!            ZUF0,ZVF0,ZWF0,ZDP0,
-!            ZO30,ZL0,ZI0,ZA0,PSV0,
-!            PZO3Z0,PZLZ0,PZIZ0,PZAZ0,ZZSVZ0,
-!            ZUP9,ZVP9,ZTP9,ZQP9,ZO3P9,ZLP9,ZIP9,ZAP9
-!            are not used in this call of LARCIN.
-
-    IF (IWIS0 /= -999) CALL LARCIN(CDCONF,LDFULLIMP &
-     &,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
-     &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-     &,KCUD,KHVI,LDHVSV,LDHVO3,KFPASS,KBUF,KSTABUF,KBUFP &
-     &,KVSEPC,KVSEPL,LDFINDVSEP &
-     &,IWISA,IXLAG,IROT,LDDAORG,LDPLANE,LDNHDYN &
-     &,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
-     &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD &
-     &,LDQMPD,LDQMHPD,.FALSE.,LDADVO3,LDADVL,LDADVI,LDADVA,LL2TLFFM &
-     &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
-     &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM &
-     &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
-     &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,KDLX &
-     &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
-     &,ZURL0,ZVRL0,ZWRL0,PX,ZX0 &
-     &,PUL0,PVL0,ZUL0,ZVL0,PTL0,ZDUM,ZTL0,PQL0 &
-     &,ZO3L0,ZLL0,ZIL0,ZAL0,PSVL0,PCL0,ZDUM &
-     &,PSVDL0,ZSVDL0,PSPDL0,ZSPDL0,ZYL0 &
-     &,PUZ0,PVZ0,PTZ0,PQZ0 &
-     &,PO3Z0,PLZ0,PIZ0,PAZ0,ZSVZ0,PDUR &
-     &,ZULP9,ZVLP9,ZTLP9,ZQLP9,ZO3LP9,ZLLP9,ZILP9,ZALP9 &
-     &,IPTX &
-     &,PLON,PLAT &
-     &,PR,PS &
-     &,ZUF0,ZVF0,ZWF0,PDP0,ZDP0 &
-     &,PU0,PV0,PT0,ZDUM,PQ0 &
-     &,ZO30,ZL0,ZI0,ZA0,PSV0,PC0,ZDUM,PSVD0,PSPD0,ZY0 &
-     &,PZUZ0,PZVZ0,PZTZ0,PZQZ0 &
-     &,PZO3Z0,PZLZ0,PZIZ0,PZAZ0,ZZSVZ0 &
-     &,ZUP9,ZVP9,ZTP9,ZQP9,ZO3P9,ZLP9,ZIP9,ZAP9,PB1)
+!!! There used to be an optional call here to LARCIN to interpolate
+!!! quantities at the medium point for NxLAG=1 options
+!!! - no longer supported (it was broken anyway!)
 
   ENDIF
 

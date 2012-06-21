@@ -49,13 +49,14 @@ SUBROUTINE EWRPLPPDM(CDCONF)
 !        Modified : 99-02-12 JF Estrade - distributed I/O
 !        Modified : 00-04-18 J.Vivoda *VALCO  field allocated dynamically 
 !                                     2d plane model fix
+!                            G. Radnoti 01-03-18 Transpack
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NPPPSH   ,NULFPOS  ,NTRJSH
 USE YOMCT0   , ONLY : CFPNCF   ,NCONF    ,LFDBOP   ,&
-            &LMESSP   ,LOUTPUT
+            &LOUTPUT
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NDGL      ,NDGLG    ,NDGSA    ,NDLON    ,&
@@ -65,6 +66,7 @@ USE YOMDIM   , ONLY : NDGL      ,NDGLG    ,NDGSA    ,NDLON    ,&
 USE YOMLAP   , ONLY : MYMS
 USE YOMSP    , ONLY : SPAUX    ,SPVOR    ,SPDIV    ,SPT      ,&
             &SPQ      ,SPSV     ,SPSP
+USE YEMSP    , ONLY : SPUB, SPVB
 USE YOMDYN   , ONLY : TSTEP
 USE YEMDYN   , ONLY : RBELL1   ,RBELL2
 USE YOMOP    , ONLY : CFNPL    ,CNMCA    ,LINC     ,MAXFIELD ,NAGDIO
@@ -124,8 +126,10 @@ LOGICAL :: LLDIV, LLGEOP, LLMSLP, LLRHUM, LLSHUM, LLTEMP, LLVOR, LLVWND
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZARG, ZDUM, ZTLUM1, ZTLUM2
-
-
+REAL_B :: ZGP(NGPTOT,2*NFLEV,1)
+INTERFACE
+#include "einv_trans.h"
+END INTERFACE
 !     ------------------------------------------------------------------
 !*       1.    PREPARATIONS.
 !              --------------
@@ -244,11 +248,7 @@ ENDIF
 
 DO JMLOC = 1, NUMP
   JM=MYMS(JMLOC)
-  IF (LMESSP) THEN
     KM=JMLOC
-  ELSE
-    KM=JM
-  ENDIF
   DO JN = 0, NCPLM(KM)-1
     ZARG =   REAL(JN,JPRB)**2/REAL(NSMAX,JPRB)**2 + REAL(JM,JPRB)**2/&
      &REAL(NMSMAX,JPRB)**2
@@ -430,9 +430,12 @@ ENDIF
 
 
 IF (LLVOR .AND. LLDIV) THEN
-  CALL ESPVDUV(CDCONF,NFLSUR,NFLEV,SPVOR,SPDIV,ZUCOM,ZVCOM)
-  CALL ESPEREE(NFLSUR,NFLEV,ZUCOM,ZREEU)
-  CALL ESPEREE(NFLSUR,NFLEV,ZVCOM,ZREEV)
+!rg  CALL ESPVDUV(CDCONF,NFLSUR,NFLEV,SPVOR,SPDIV,ZUCOM,ZVCOM)
+!rg  CALL ESPEREE(NFLSUR,NFLEV,ZUCOM,ZREEU)
+!rg  CALL ESPEREE(NFLSUR,NFLEV,ZVCOM,ZREEV)
+  CALL EINV_TRANS(PSPVOR=SPVOR,PSPDIV=SPDIV,KPROMA=NGPTOT,PMEANU=SPUB,PMEANV=SPVB,PGP=ZGP)
+  ZREEU(1:NGPTOT,1:NFLEV)=ZGP(1:NGPTOT,1:NFLEV,1)
+  ZREEV(1:NGPTOT,1:NFLEV)=ZGP(1:NGPTOT,NFLEV+1:2*NFLEV,1)
   IF (.NOT.LMOVIE) THEN
     DO JLEV=1, NOPLEV
       ZUPHYS(1:NGPTOT) = ZREEU(1:NGPTOT,JLEV)*GM(1:NGPTOT)

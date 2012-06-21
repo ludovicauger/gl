@@ -4,13 +4,12 @@ MODULE QAREF
 
 USE QAPASS
 
-
 IMPLICIT NONE
 
 SAVE
 
 !***  ------------------------------------------------------------------
-!****   QAREF : PROFILS DE REFERENCE DES PARAMETRES DU MODELE STATISTIQUE
+!**    QAREF : PROFILS DE REFERENCE DES PARAMETRES DU MODELE STATISTIQUE
 !***  ------------------------------------------------------------------
 !     REF_STAT(x,1) : pression de reference
 !     REF_STAT(x,2) : ecart-type d'erreur de reference pour le geopotentiel
@@ -33,6 +32,8 @@ SAVE
 !     REF_A_VOR1    : portee horizontale de reference pour la vorticite a 10m
 !     REF_A_DIV1    : portee horizontale de reference pour la divergence a 10m
 
+!     REF_AP_SN     : portee "verticale" de reference pour la neige
+
 !     REF_NU_BL     : coefficient d'ageostrophisme dans la couche limite
 !     REF_KP_BL     : coefficient d'extension verticale pour la couche limite
 
@@ -53,6 +54,7 @@ REAL_B :: REF_S_SST, REF_S_SN, REF_S_T2, REF_S_H2, REF_S_V1,&
          &REF_A_SST, REF_A_SN, REF_A_T2, REF_A_H2,&
          &REF_A_VOR1,REF_A_DIV1,REF_NU_BL,REF_KP_BL,&
          &REF_MU1,REF_MU2,REF_MU3,REF_NU1,REF_NU2,REF_NU3,&
-         &REF_PHUD,REF_PHHU,REF_PVH,REF_COEFN,REF_COEFT,REF_COEFS
+         &REF_PHUD,REF_PHHU,REF_PVH,REF_COEFN,REF_COEFT,REF_COEFS,&
+         &REF_AP_SN
 !***  ------------------------------------------------------------------
 END MODULE QAREF

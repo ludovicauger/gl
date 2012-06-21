@@ -51,18 +51,20 @@ SUBROUTINE SUELLO
 !                      set NCPLM, NCPL2M, NCPL4M, NPME as global adresses
 !        Modified : 98-04-01 R. El Khatib replace SPUFP, SPBFP by SPUB, SPVB
 !        Modified : 98-12-11 C.Fischer allocate NESPZERO for yemecain
+!        Modified : 01-03-14 M.Szczech Phasing ->AL15 ( + no more lmessp)
+!        Modified : 01-03-15 M. Szczech allocate RDIO3E (ozone) for yomdim 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NFFTCR   ,NPRGPNS  ,LFPOS    ,LNHDYN   ,LMESSP   ,LRUBC
+USE YOMCT0   , ONLY : NFFTCR   ,NPRGPNS  ,LFPOS    ,LNHDYN   ,LRUBC
 USE YOMDIM   , ONLY : NDGLG    ,NDGSA    ,NDGEN    ,NDLON    ,&
-            &NFLEVG   ,NPROMA   ,NMSMAX   ,NSMAX    ,NSTALB   ,&
-            &NSTAUB   ,NFPXLEV  ,NSPEC2G
+            &NFLEVG   ,NPROMA   ,NMSMAX   ,NSMAX    ,&
+            &NFPXLEV  ,NSPEC2G
 USE YEMDIM   , ONLY : NSECPLG  ,NG3D3    ,NG2D3    ,NGALFU   ,NGALEF
 USE YEMDYN   , ONLY : SIEHEL   ,RDIVORE  ,RDIDIVE  ,RDITE    ,&
-            &RDIQE    ,RDIPDE   ,RDIVDE   ,RDISVE   ,RDISPE   ,&
+            &RDIQE    ,RDIO3E   ,RDIPDE   ,RDIVDE   ,RDISVE   ,RDISPE   ,&
             &XKCOEF
 USE YEMFFT   , ONLY : TRIGSE   ,NFAXE    ,TRIGSG   ,NFAXG
 USE YEMLAP   , ONLY : NCPL2M   ,NCPL4M   ,&
@@ -157,6 +159,8 @@ ALLOCATE(RDITE  (NFLEVG,NSECPLG))
 WRITE(NULOUT,9990) 'RDITE    ',SIZE(RDITE    ),SHAPE(RDITE    )
 ALLOCATE(RDIQE  (NFLEVG,NSECPLG))
 WRITE(NULOUT,9990) 'RDIQE    ',SIZE(RDIQE    ),SHAPE(RDIQE    )
+ALLOCATE(RDIO3E (NFLEVG,NSECPLG))
+WRITE(NULOUT,9990) 'RDIO3E   ',SIZE(RDIO3E   ),SHAPE(RDIO3E   )
 IF(LNHDYN) THEN
   ALLOCATE(RDIPDE (NFLEVG,NSECPLG))
   WRITE(NULOUT,9990) 'RDIPDE   ',SIZE(RDIPDE   ),SHAPE(RDIPDE   )
@@ -190,15 +194,6 @@ WRITE(NULOUT,9990) 'NMAL     ',SIZE(NMAL     ),SHAPE(NMAL     )
 ALLOCATE(REPA   (NGALEF))
 WRITE(NULOUT,9990) 'REPA     ',SIZE(REPA     ),SHAPE(REPA     )
 
-!*       1.7   Scan 2 -  YEMGT3B  +  YEMGNHB
-
-IF (.NOT.LMESSP) THEN
-  NSTALB=NDGSA
-  NSTAUB=NDGEN
-ELSE
-  NSTALB=1
-  NSTAUB=NPRGPNS+1
-ENDIF
 
 !     ------------------------------------------------------------------
 

@@ -1,53 +1,46 @@
       SUBROUTINE OULAN_CAROBS(KTYPO,CDTYPM,KTYPSTA,KSYSNAV,KPHVOL,
-     S                        KSATSB,KTYPINS,KNUACOUV,KMETINV,PLAT,
-     S                        KNCMOCH)
-C-----------------------------------------------------------------------
-C  SP OULAN_CAROBS : initialisation du descripteur du message (NCMOCH)
-C  ---------------   en fonction du type de message
-C  Auteur        : Ph. Caille                                    11/94
-C  Modifications :
-C-----------------------------------------------------------------------
-C  KTYPSTA :  0  station automatique
-C             1  station dotee de personnel
-C             2  station mixte, automatique et dotee de personnel
-C             3  information manquante
-C
-C  KSYSNAV :  0  systeme de navigation par inertie
-C             1  OMEGA
-C             7  donnèe manquante
-C
-C  KPHVOL  :  3  niveau de vol, observation de routine
-C             4  niveau de vol, observation de maximum de vent
-C             5  phase ascendante
-C             6  phase descendante
-C             7  donnee manquante
-C-----------------------------------------------------------------------
-C
-C  - 0 -  Declaration et initialisations des variables
-C         --------------------------------------------
-C
+     &                        KSATSB,KTYPINS,KNUACOUV,KMETINV,PLAT,
+     &                        KNCMOCH)
+!-----------------------------------------------------------------------
+!  SP OULAN_CAROBS : initialisation du descripteur du message (NCMOCH)
+!  ---------------   en fonction du type de message
+!  Auteur        : Ph. Caille                                    11/94
+!  Modifications :
+!-----------------------------------------------------------------------
+!  KTYPSTA :  0  station automatique
+!             1  station dotee de personnel
+!             2  station mixte, automatique et dotee de personnel
+!             3  information manquante
+!
+!  KSYSNAV :  0  systeme de navigation par inertie
+!             1  OMEGA
+!             7  donnèe manquante
+!
+!  KPHVOL  :  3  niveau de vol, observation de routine
+!             4  niveau de vol, observation de maximum de vent
+!             5  phase ascendante
+!             6  phase descendante
+!             7  donnee manquante
+!-----------------------------------------------------------------------
+
+!  - 0 -  Declaration et initialisations des variables
+!         --------------------------------------------
 
 #include "oulan_pardimo.h"
 #include "oulan_yomtomv.h"
 #include "oulan_yomcsts.h"
 
-C
       CHARACTER   CDTYPM*10,CLABORT*15
-C
+
       CLABORT = 'OULAN_CAROBS   '
       KNCMOCH = 0
-C
-C
-C--------------------------------------------------------------------
-C
-C  - 1 -  Initialisation du code de message
-C         ---------------------------------
-C
- 100  CONTINUE
-C
-C
+
+!--------------------------------------------------------------------
+
+!  - 1 -  Initialisation du code de message
+!         ---------------------------------
+
          IF ( CDTYPM.EQ.'SYNOP     ' ) THEN
-C
             IF ( KTYPSTA.EQ.0 ) THEN
                KNCMOCH = NATSCD
             ELSE IF ( KTYPSTA.EQ.1 ) THEN
@@ -57,9 +50,7 @@ C
             ELSE
                KNCMOCH = NSRSCD
             ENDIF
-C
          ELSE IF ( CDTYPM.EQ.'SHIP      ' ) THEN
-C
             IF ( KTYPSTA.EQ.0 ) THEN
                KNCMOCH = NATSHS
             ELSE IF ( KTYPSTA.EQ.1 ) THEN
@@ -69,7 +60,6 @@ C
             ELSE
                KNCMOCH = NSHSCD
             ENDIF
-C
          ELSE IF ( CDTYPM.EQ.'SYNOR     ' ) THEN
             KNCMOCH = NSYNOR
          ELSE IF ( CDTYPM.EQ.'SPEMET    ' ) THEN
@@ -114,6 +104,10 @@ C
             KNCMOCH = NSTMCD
          ELSE IF ( CDTYPM.EQ.'TOVS120   ' ) THEN
             KNCMOCH = NGTHR1
+         ELSE IF ( CDTYPM.EQ.'ATOVS     ' ) THEN
+            KNCMOCH = NGTHR1
+         ELSE IF ( CDTYPM.EQ.'SSMI      ' ) THEN
+            KNCMOCH = NSSMI
          ELSE IF ( CDTYPM.EQ.'RADIANCE  ' ) THEN
             KNCMOCH = NRARA1
          ELSE IF ( CDTYPM.EQ.'WAVEOB    ' ) THEN
@@ -126,20 +120,25 @@ C
             KNCMOCH = NABSI
          ELSE IF ( CDTYPM.EQ.'ERS1UWI   ' ) THEN
             KNCMOCH = NSCAT1
+         ELSE IF ( CDTYPM.EQ.'CYCLONE   ' ) THEN
+            KNCMOCH = NTYPHO
+         ELSE IF ( CDTYPM.EQ.'TOVSHIRS  ' ) THEN
+            KNCMOCH = NGTHRB
+         ELSE IF ( CDTYPM.EQ.'TOVSMSU   ' ) THEN
+            KNCMOCH = NGTHRB
+         ELSE IF ( CDTYPM.EQ.'TOVSAMSUA ' ) THEN
+            KNCMOCH = NGTHRB
          ELSE
             KNCMOCH = NABSI
          ENDIF
-C
-C
-C--------------------------------------------------------------------
-C
-C  - 2 -  Initialisation du type d'instrument
-C         -----------------------------------
-C
- 200  CONTINUE
-C
+
+!--------------------------------------------------------------------
+
+!  - 2 -  Initialisation du type d'instrument
+!         -----------------------------------
+
          IF ( KTYPO.EQ.NSYNOP .OR. KTYPO.EQ.NDRIBU .OR.
-     S        KTYPO.EQ.NTEMP  .OR. KTYPO.EQ.NPILOT      ) THEN
+     &        KTYPO.EQ.NTEMP  .OR. KTYPO.EQ.NPILOT      ) THEN
             KNCMOCH = KNCMOCH + KTYPSTA*1000
          ELSE IF ( KTYPO.EQ.NAIREP ) THEN
             KNCMOCH = KNCMOCH + KSYSNAV*1000 + KPHVOL*10000
@@ -148,29 +147,23 @@ C
          ELSE IF ( KTYPO.EQ.NSATEM ) THEN
             KNCMOCH = KNCMOCH + KTYPINS*1000
          ENDIF
-C
-C
-C--------------------------------------------------------------------
-C
-C  - 3 -  Initialisation de la technique d'inversion
-C         ------------------------------------------
-C
- 300  CONTINUE
-C
+
+!--------------------------------------------------------------------
+
+!  - 3 -  Initialisation de la technique d'inversion
+!         ------------------------------------------
+
          IF ( KTYPO.EQ.NSATOB ) THEN
             KNCMOCH = KNCMOCH + KMETINV*100000
          ELSE IF ( KTYPO.EQ.NSATEM ) THEN
             KNCMOCH = KNCMOCH + KNUACOUV*100000 + KMETINV*1000000
          ENDIF
-C
-C
-C--------------------------------------------------------------------
-C
-C  - 4 -  Initialisation de la zone gèographique
-C         --------------------------------------
-C
- 400  CONTINUE
-C
+
+!--------------------------------------------------------------------
+
+!  - 4 -  Initialisation de la zone gèographique
+!         --------------------------------------
+
          IF ( PLAT.LE.90. .AND. PLAT.GT.20. ) THEN
             KNCMOCH = KNCMOCH + 10000000
          ELSE IF ( PLAT.LE.20. .AND. PLAT.GT.-20. ) THEN
@@ -178,9 +171,8 @@ C
          ELSE IF ( PLAT.LE.-20. .AND. PLAT.GE.-90. ) THEN
             KNCMOCH = KNCMOCH + 30000000
          ENDIF
-C
-C
-C-----------------------------------------------------------------------
-C
+
+!-----------------------------------------------------------------------
+
       RETURN
       END

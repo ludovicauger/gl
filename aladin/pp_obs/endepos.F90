@@ -72,6 +72,7 @@ See above USE
 !        R. Randriamampianina remove all *IO* 
 !        R. El Khatib : 00-08-23 CFPVT0
 !        R. El Khatib : 00-08-18 derived type
+!        R. El Khatib : 01-03-26 change IKIND to prevent unexpected abort
 !     ------------------------------------------------------------------
 #endif
 
@@ -256,7 +257,7 @@ ELSE
      &ZRFPE,NRFPOS,CLP)
   ENDIF
   ALLOCATE(IKIND(IFIELDS))
-  IKIND(:)=1
+  IKIND(:)=-9
   CALL FPNILPHY(IFIELDS,IST,IEND,ZROWE,IFLDROW,NFPROMEL,LLNIL,&
    &ZAUXE,NFPVT0,CLP,IKIND)
   DEALLOCATE(IKIND)

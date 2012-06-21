@@ -40,6 +40,8 @@ USE YOMLUN   , ONLY : NULOUT
 !     97-11-?? Original
 !     98-04-20 : M. Siroka : adaptation of new Jb
 !     99-07-06 : M. Siroka : cleanning NONSEP93
+!     01-03-16 : C. Fischer: SUEJBBAL and SUJBWAVELET now called directly
+!                           from SU0YOMB.
 !     ------------------------------------------------------------------
 #endif
 
@@ -104,11 +106,9 @@ ENDIF
 !     Set up main correlation operator (spectral)
 CALL SUEJBCOR(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
              &SIZE(ZCOVP,1),SIZE(ZCOVP,3))
-!     Set up standard error operator 
+!     Set up standard error profiles
 CALL SUEJBSTD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
              &SIZE(ZCOVP,1),SIZE(ZCOVP,3))
-!     Set up balance constraints (multivariate correlations)
-CALL SUEJBBAL(CLJBTYPE,NJBVERB)
 !     Set up modification operators
 CALL SUEJBMOD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,SIZE(ZCOVP,1),SIZE(ZCOVP,3))
 

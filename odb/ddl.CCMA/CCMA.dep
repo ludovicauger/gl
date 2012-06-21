@@ -44,9 +44,11 @@ VIEWS=\
 	prtgom \
 	robhdr \
 	robhdr_tc \
+	robody \
 	robody_0 \
 	robody_1 \
 	robody_tc \
+	robody_traj \
 	robody_traj_1 \
 	robody_traj_2 \
 	sat_atovs \

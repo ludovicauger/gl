@@ -7,10 +7,9 @@ USE YOMLUN   , ONLY : NSCRTCH  ,NULOUT
 USE YOMDIM   , ONLY : NSPEC2   ,NSPEC2G  ,NSEFRE
 USE YOMLAP   , ONLY : NSPINDX
 USE YOMOP    , ONLY : CNMCA
-USE YOMCT0   , ONLY : NPROC    ,LOUTPUT   ,LELAM
+USE YOMCT0   , ONLY : NPROC    ,LOUTPUT  ,NPRTRW
 USE YOMMPG   , ONLY : NPOSSP
-USE YOMMP    , ONLY : MYPROC   ,MYSETA
-USE YEMCT0   , ONLY : NGRSP
+USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NBSETSP
 
 #ifdef DOC
 
@@ -61,38 +60,35 @@ USE YEMCT0   , ONLY : NGRSP
 !        Modified : 98-12-31 R. El Khatib Additive arguments to NEWFA
 !        Modified : 99-07-21 R. El Khatib less arguments to NEWFA
 !        Modified : 00-04-19 J.Vivoda do not call routine if LELAM and NGRSP=0
+!    R. El Khatib : 01-03-16 No I/O in packing ; (LELAM and NGRSP) moved to PRESPFPOS
+!        Modified : 01-03-20 S. Ivatek-Sahdan call DIWRSPE -> call DIWRSPE0
+!                                           & call DISSPEC -> call DISSPEC0
 !     ------------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
 
-
 INTEGER_M, INTENT(IN)    :: KFIELDG
 REAL_B,    INTENT(INOUT) :: PSPEC(NSPEC2,KFIELDG)
 
-CHARACTER*16 CLSCRTCH
+INTEGER_M, PARAMETER :: JPFAOVRSZ=2
+
 INTEGER_M :: IASPIO(KFIELDG)
-INTEGER_M :: IDATE(11)
-REAL_B :: ZSPFILE(NSEFRE)
+REAL_B :: ZSPFILE(NSEFRE), ZVALCO(NSEFRE+JPFAOVRSZ)
 
 REAL_B, ALLOCATABLE :: ZSPECBUF(:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IFIELDS, IREP, ISPN, ISPX, JF, JS
+INTEGER_M :: IFIELDS, IREP, ISPN, ISPX, JF, JS, INBARI, INOMA, ILONGA
 
+CHARACTER(LEN=16) :: CLSCRTCH, CLNOMA
 
 !     IASPIO(j): Processor number which packs fields #j
 !     IFIELDS  : Number of fields packed by MYPROC
 !     ZSPECBUF : Spectral BUFFER array (NOT global but sized as global)
 
 !     ------------------------------------------------------------------
-
-!*jv if ngrsp and lelam then no packing
-
-IF(NGRSP==0.AND.LELAM) RETURN
-
-
 
 !*       1.1 DISTRIBUTE FIELDS
 !            -----------------
@@ -113,13 +109,12 @@ IF(NGRSP==0.AND.LELAM) RETURN
     WRITE(NULOUT,'(15(1X,I4))') IASPIO
   ENDIF
 
-!*       1.2 OPEN A SCRATCH FILE ARPEGE
-!            --------------------------
+!*       1.2 MAKE AN ARPEGE FILE ENVIRONMENT
+!            -------------------------------
 
   IF (IFIELDS > 0) THEN
-    WRITE(UNIT=CLSCRTCH,FMT='(''SCRATCH.'',I4.4)') MYPROC
-    CALL SUPPDATE(0,IDATE)
-    CALL NEWFA(1,CNMCA,NSCRTCH,CLSCRTCH,.FALSE.,0,' ',IDATE)
+    CALL FANOUV(IREP,NSCRTCH,.FALSE.,CLSCRTCH,'NEW',.TRUE.,.TRUE.,1,1,INBARI,&
+     &CNMCA)
   ENDIF
 
 !*       1.3 PACK DATA THROUGH WRITE AND READ
@@ -131,25 +126,25 @@ IF(NGRSP==0.AND.LELAM) RETURN
 
   DO JF=1,KFIELDG
     IF (IASPIO(JF) /= MYPROC) THEN
-      CALL DIWRSPE(IASPIO(JF),JF,0,0,NSPEC2,PSPEC(1,JF))
+      CALL DIWRSPE0(IASPIO(JF),NBSETSP,1,0,NSPEC2,1,NPOSSP,NPRTRW,PSPEC(1,JF))
     ENDIF
   ENDDO
 
 !*       1.3.2 For my fields : receive, pack and send them back
-
-!*jv packing off/on
 
   DO JF=1,KFIELDG
     IF (IASPIO(JF) == MYPROC) THEN
       DO JS=ISPN,ISPX
         ZSPECBUF(JS)=PSPEC(JS-ISPN+1,JF)
       ENDDO
-      CALL DIWRSPE(IASPIO(JF),JF,1,0,NSPEC2G,ZSPECBUF)
+      CALL DIWRSPE0(IASPIO(JF),NBSETSP,1,1,NSPEC2G,1,NPOSSP,NPRTRW,ZSPECBUF)
       CALL SPREORD(1,ZSPFILE,ZSPECBUF,.FALSE.)
-      CALL FAIENC(IREP,NSCRTCH,'S',0,'FIELD',ZSPFILE,.TRUE.)
-      CALL FACILE(IREP,NSCRTCH,'S',0,'FIELD',ZSPFILE,.TRUE.)
+      CALL FACOND(IREP,NSCRTCH,'S',0,'FIELD',ZSPFILE,.TRUE.,CLNOMA,INOMA,&
+       &ZVALCO,ILONGA)
+      CALL FADECO(IREP,NSCRTCH,'S',0,'FIELD',.TRUE.,CLNOMA,INOMA,ZVALCO,&
+       &ILONGA,ZSPFILE)
       CALL SPREORD(1,ZSPFILE,ZSPECBUF,.TRUE.)
-      CALL DISSPEC(IASPIO(JF),JF,0,0,NSPEC2G,ZSPECBUF,.FALSE.)
+      CALL DISSPEC0(IASPIO(JF),NBSETSP,1,0,NSPEC2G,1,NPOSSP,NPRTRW,ZSPECBUF)
       DO JS=ISPN,ISPX
         PSPEC(JS-ISPN+1,JF)=ZSPECBUF(JS)
       ENDDO
@@ -160,17 +155,17 @@ IF(NGRSP==0.AND.LELAM) RETURN
 
   DO JF=1,KFIELDG
     IF (IASPIO(JF) /= MYPROC) THEN
-      CALL DISSPEC(IASPIO(JF),JF,1,0,NSPEC2,PSPEC(1,JF),.FALSE.)
+      CALL DISSPEC0(IASPIO(JF),NBSETSP,1,1,NSPEC2,1,NPOSSP,NPRTRW,PSPEC(1,JF))
     ENDIF
   ENDDO
 
   DEALLOCATE(ZSPECBUF)
 
-!*       1.4 CLOSE AND DELETE THE SCRATCH FILE
-!            ---------------------------------
+!*       1.4 REMOVE THE ARPEGE FILE ENVIRONMENT
+!            ----------------------------------
 
   IF (IFIELDS > 0) THEN
-    CALL FAIRME(IREP,NSCRTCH,'DELETE')
+    CALL FAIRNO(IREP,NSCRTCH,'DELETE')
   ENDIF
 
 

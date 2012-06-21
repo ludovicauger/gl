@@ -3,9 +3,13 @@ SUBROUTINE STEPOAD(CDCONF)
 
 #include "tsmbkind.h"
 
+USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOPDIS
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOPDIS&
+                    &,LELAM    ,LNHDYN
+USE YEMDIM   , ONLY : LECOBI
+USE YEMCT0   , ONLY : NECRIPL  ,NECOAD
 USE YOMCT3   , ONLY : NSTEP
 
 #ifdef DOC
@@ -25,13 +29,19 @@ USE YOMCT3   , ONLY : NSTEP
 !     CHARACTER*9 CDCONF
 !   1 : configuration of IOPACK      write or read the trajectory
 !   2 : configuration of TRANSINVHAD  inverse Legendre transform
+!   2 : configuration of ETRANSINVHAD inverse North/South Fourier tr. (LAM)
 !   3 : configuration of TRANSINVHAD  inverse Fourier transform
+!   3 : configuration of ETRANSINVHAD inverse East/West Fourier tr. (LAM)
 !   4 : configuration of GPCAD      grid point computations
 !  (5 : configuration of POS        post processing           )
 !  (6 : configuration of OBS        grid point calculations for analysis)
 !   7 : configuration of TRANSDIRHAD  direct Fourier transform
+!   7 : configuration of ETRANSDIRHAD direct East/West Fourier tr. (LAM)
 !   8 : configuration of TRANSDIRHAD  direct Legendre transform
+!   8 : configuration of ETRANSDIRHAD direct North/South Fourier tr. (LAM)
 !   9 : configuration of SPCAD      spectral space computations
+!   9 : configuration of ESPCHAD      spectral space computations (LAM)
+!   9 : configuration of ESPAYAD/ESPAWRAD spectral space computations (LAM/NHS)
 
 
 !        Implicit arguments :
@@ -44,8 +54,12 @@ USE YOMCT3   , ONLY : NSTEP
 
 !     Externals.    IOPACK       - input/output
 !     ----------    TRANSINVHAD  - inverse spectral transform - adjoint
+!                   ETRANSINVHAD - inverse spectral transform (LAM) - adjoint
 !                   TRANSDIRHAD  - direct spectral transform - adjoint
+!                   ETRANSDIRHAD - direct spectral transform (LAM) - adjoint
 !                   SPCHAD       - spectral space computations - adjoint
+!                   ESPCHAD      - spectral space comp. (LAM) - adjoint
+!                   ESPAYAD/ESPAWRAD - spectral space comp. (LAM/NHS) - adjoint
 !                   USER_CLOCK   - timing
 !        Called by CNT4AD and:
 !                   COVOPOB,CVAR2AD,CVAR2INAD,CVARBLAD.
@@ -68,6 +82,8 @@ USE YOMCT3   , ONLY : NSTEP
 !        M.Hamrud : 95-10-30 (New form for CDCONF)
 !        M.Hamrud : 97-02-18  cleaning
 !        M.Hamrud : 00-10-25 implementation of transform package
+!        C.Fischer: 01-03-14 merge Aladin with Arp/IFS version
+!        G. Radnoti  : 01-03-15 Aladin spectral transform package
 !     ------------------------------------------------------------------
 #endif
 
@@ -76,6 +92,9 @@ IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IJUM
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLCPL
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCT, ZJUM, ZVT, ZWT
@@ -112,6 +131,13 @@ IF (LOPDIS) THEN
   CALL OPDIS(CDCONF,'STEPOAD ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
 ENDIF
 
+!        0.1   Define configurations for coupling LBC in LAM
+
+LLCPL = (LELAM.AND.LECOBI.AND.NECRIPL == 1) .AND.&
+        &((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
+        &CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0') .AND.&
+         &(NECOAD < 0)
+
 !     ------------------------------------------------------------------
 
 !*       1.    READ TRAJECTORY (NOT NORMALLY DONE HERE ANY LONGER).
@@ -126,7 +152,20 @@ ENDIF
 !              ----------------------
 
 IF(CDCONF(9:9) /= '0')THEN
-  CALL SPCHAD(CDCONF(9:9))
+  IF (.NOT.LELAM) THEN
+    CALL SPCHAD(CDCONF(9:9))
+  ELSE
+!*      standard spectral computations
+    CALL ESPCHAD(CDCONF(9:9))
+!*      iteration of S.-I. solver if required
+    IF (LNHDYN.AND.(NSITER > 0)) THEN
+      IF (NCURRENT_ITER == 0) THEN
+        CALL ESPAWRAD
+      ELSEIF (NCURRENT_ITER /= 0) THEN
+        CALL ESPAYAD(CDCONF(9:9))
+      ENDIF
+    ENDIF
+  ENDIF
 ENDIF
 !     ------------------------------------------------------------------
 
@@ -134,7 +173,11 @@ ENDIF
 !              ------------------
 
 IF(CDCONF(8:8) /= '0')THEN
-  CALL TRANSDIRHAD(CDCONF)
+  IF (LELAM) THEN
+    CALL ETRANSDIRHAD(CDCONF,LLCPL)
+  ELSE
+    CALL TRANSDIRHAD(CDCONF)
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -157,7 +200,11 @@ ENDIF
 !              -------------------
 
 IF(CDCONF(2:2) /= '0')THEN
-  CALL TRANSINVHAD(CDCONF)
+  IF (LELAM) THEN
+    CALL ETRANSINVHAD(CDCONF)
+  ELSE
+    CALL TRANSINVHAD(CDCONF)
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

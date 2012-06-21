@@ -119,7 +119,7 @@
 !     ------------------------------------------------------------------
 
 
-      PARAMETER(JPMXXLEV=100,JPMXXLAT=322)
+      PARAMETER(JPMXXLEV=120,JPMXXLAT=640)
       CHARACTER*16 CDNAMC
 
       INTEGER KNLOPA(KDGSA:KDGEN),KNOZPA(KDGSA:KDGEN)

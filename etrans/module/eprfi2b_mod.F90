@@ -68,14 +68,14 @@ INTEGER_M :: IJR,IJI
 !              ------------------------------------------------
 !DIR$ IVDEP
 !OCL    NOVREC
-DO JF =1,KFIELD
-  IJR = 2*(JF-1)+1
-  IJI = IJR+1
-  DO JGL=1,R%NDGL
-   ISTAN = (D%NSTAGT1B(D%NPROCL(JGL) )+D%NPNTGTB1(KMLOC,JGL ))*2*KFIELD
+DO JGL=1,R%NDGL
+ ISTAN = (D%NSTAGT1B(D%NPROCL(JGL) )+D%NPNTGTB1(KMLOC,JGL ))*2*KFIELD
+ DO JF =1,KFIELD
+   IJR = 2*(JF-1)+1
+   IJI = IJR+1
    PFFT(JGL,IJR) = FOUBUF(ISTAN+IJR)
    PFFT(JGL,IJI) = FOUBUF(ISTAN+IJI)
-  ENDDO
+ ENDDO
 ENDDO
 
 !     ------------------------------------------------------------------

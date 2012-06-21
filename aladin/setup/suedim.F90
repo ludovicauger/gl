@@ -42,6 +42,7 @@ SUBROUTINE SUEDIM
 !        J.Boutahar:95-12-14 FOR FULLPOS OF ALADIN
 !        R. EL Khatib : 96-05-13 NDGLSUR for "under-linear" grid
 !        R. EL Khatib : 98-02-04 remove NFGPNH already in SUDIM
+!        Ryad El Khatib  00-12-20: Remove erroneous prints after reading command line
 !     ------------------------------------------------------------------
 
 
@@ -57,7 +58,7 @@ USE YEMDIM   , ONLY : NS3DFD   ,NS2DFD   ,NS3DFI   ,NS2DFI   ,&
             &NSECPLG  ,NBZONG   ,NBZONL   ,NG3D3    ,NG2D3    ,&
             &NGALFU   ,NGALEF   ,NEDOM    ,LECOBI   ,NAS1B    ,&
             &NAS1E
-USE YOMCT0   , ONLY : LNHDYN
+USE YOMCT0   , ONLY : LNHDYN   ,LFPART2
 USE YEMCT0   , ONLY : NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
             &NBICPD   ,NBICVD   ,NECRIPL
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
@@ -80,10 +81,16 @@ INTEGER_M :: IAL1, IAL2, IDGLSUR, IDGSUR1, IFTHER, JA
 
 !*       1.1 SET DEFAULT VALUES.
 
-NBZONG=8
-NBZONL=8
+IF (NARGS /= 0.OR.LFPART2) THEN
+  NBZONL=NULIM(7)
+  NBZONG=NULIM(8)
+  NEDOM=NULIM(2) 
+ELSE
+  NBZONG=8
+  NBZONL=8
+  NEDOM  = 1
+ENDIF
 NGALEF = 0
-NEDOM  = 1
 NGALFU = 1 + NFTHER + NFPASS + 1
 
 
@@ -94,7 +101,7 @@ READ(NULNAM,NEMDIM)
 
 !*        1.3 MODIFY DEFAULT VALUES WITH COMMAND LINE
 
-IF (NARGS /= 0) THEN
+IF (NARGS /= 0.OR.LFPART2) THEN
   IF (NBZONL /= NULIM(7)) THEN
     NBZONL=NULIM(7)
     WRITE(NULERR,*) 'NBZONL OVERWRITTEN BY COMMAND LINE'

@@ -41,6 +41,7 @@ SUBROUTINE ISNDEZON(PSND,PFLD,KPARAM,KLEVEL)
 !     Modifications.
 !     --------------
 !        Original : 97-07-28
+!        C. Fischer 01-03-16 new mpl message passing
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -50,6 +51,7 @@ USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMMPI   , ONLY : MREALT
 USE YOMFPG   , ONLY : NFPLEV
 USE YOMFPEZO , ONLY : NFPEG, NFPEX, NSTREFP, NFPSTAE
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -87,10 +89,9 @@ DO J=1,NSTREFP
     ENDDO
 
     IF( ILEN > 0 )THEN
-      CALL MPE_SEND(PFLD,ILEN,MREALT,NPRCIDS(ISND),ITAG,0,0,0,IERR)
-      IF( IERR < 0 )THEN
-        CALL ABOR1(' ISNDEZON:ERROR IN MPE_SEND')
-      ENDIF
+      CALL MPL_SEND(PFLD(1:ILEN),KDEST=NPRCIDS(ISND),KTAG=ITAG,&
+              &     CDSTRING='ISNDEZON:')
+
     ENDIF
   ELSE
     DO JJ=1,NFPEG

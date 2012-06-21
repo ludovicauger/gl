@@ -8,16 +8,17 @@
       INTEGER KTADAT(4,KNELIS), KNIVAU(KNELIS)
       CHARACTER *12 CDGRIL
       CHARACTER *12 CDMODL(KNELIS),CDPARM(KNELIS),CDTNIV(KNELIS)
+      REAL ZMAX,ZMIN,ZSEUIL1,ZSEUIL2
       REAL PECHEA(KNELIS), PCHAMP(KDILON,KDILAT,KNELIS)
       REAL*8 PCHAMP8(KDILON,KDILAT,KNELIS)
 
-      INTEGER IOPTVAL, GETOPT, GETVARG
+      INTEGER IOPTVAL, GET_OPT, GETVARG
       CHARACTER*16  :: CLOPTP='y:m:d:r:'
       CHARACTER*40  :: CLARG
       CHARACTER*1   :: CLOPT
       INTEGER IYYYY, IMM, IDD, IRR
 
-      IOPTVAL=GETOPT(CLOPTP,CLARG)
+      IOPTVAL=GET_OPT(CLOPTP,CLARG)
       DO WHILE(IOPTVAL > 0)
         CLOPT=CHAR(IOPTVAL)
         IF(CLOPT == 'y') THEN
@@ -32,10 +33,10 @@
           PRINT*, 'ERREUR SUR OPTIONS DE LIGNE DE COMMANDE'
           STOP 'ERREUR'
         ENDIF
-        IOPTVAL=GETOPT(CLOPTP,CLARG)
+        IOPTVAL=GET_OPT(CLOPTP,CLARG)
       ENDDO
 
-      KREPON=1
+      KREPON=10
       CDGRIL='GLOBUS10'
       KOPZON=0
       DO JI=1,6
@@ -60,7 +61,23 @@
       PRINT*,'  KCODCH = ',KCODCH
       PRINT*,'  '
       IF (KREPON.LE.0) THEN
-        STOP 'ERROR EXTRACTION'
+        KOPZON=1
+        PRINT*,' probleme interne BDAP durant l''extraction --> fin'
+      ELSEIF (KCODCH.NE.0) THEN
+        KOPZON=1
+        PRINT*,' probleme: champ non extrait --> fin'
+      ELSE
+        ZMAX=MAXVAL(PCHAMP)
+        ZMIN=MINVAL(PCHAMP)
+        ZSEUIL1=200.
+        ZSEUIL2=350.
+        IF (ZMIN.LE.ZSEUIL1.OR.ZMAX.GE.ZSEUIL2) THEN
+          KOPZON=1
+          PRINT*,' probleme: champ final aberrant --> fin'
+        ENDIF
+      ENDIF
+      IF (KOPZON.GT.0) THEN
+        STOP 2
       ENDIF
 
       PCHAMP8 = PCHAMP

@@ -15,14 +15,13 @@ USE YOMAFN   , ONLY : CNCLSP   ,CNCCP    ,CNCLSS   ,CNCCSF   ,&
             &CNCCVV   ,CNCCVQ   ,CNCCVS   ,CNCTUQ   ,CNCTUS   ,&
             &CNCSOC   ,CNCTHC   ,CNCSOP   ,CNCTOP   ,CNCSOD   ,&
             &CNCTHD   ,CNCFON   ,CNCCHS   ,CNCEAS   ,CNCSRU   ,&
-            &CNCCAPE  ,CNCMOCO  ,CNCTSOC  ,CNCTTHC  ,&
+            &CNCCAPE  ,CNCMOCO  ,CNCTSOC  ,CNCTTHC  ,CNCDUTP  ,&
             &CNCDRU   ,CNCIRU   ,CNCETP   ,CNCTP    ,CNCSMR
 USE YOMFPC   , ONLY : CFPCFU   ,NFPCFU
-USE YOMCFU   , ONLY : NFRRC    ,LCUMFU   ,LREACFU  ,LSTRD    ,&
-            &LSTRC    ,LSTRT    ,LFPLC    ,LFPLS    ,LFR      ,&
-            &LNEB     ,LAMIP    ,LRAYS    ,LNEBTT   ,LFSF     ,&
-            &LCICV    ,&
-            &LFSOIL   ,LNEBPAR
+USE YOMCFU   , ONLY : LFRRC    ,LCUMFU   ,LREACFU  ,LSTRD    ,LSTRC    ,&
+           &LSTRT    ,LFPLC    ,LFPLS    ,LFR      ,LNEB     ,LAMIP    ,&
+           &LRAYS    ,LNEBTT   ,LFSF     ,LCICV    ,LMOON    ,LFSOIL   ,&
+           &LNEBPAR  ,LFDUTP
 
 #ifdef DOC
 
@@ -65,6 +64,7 @@ USE YOMCFU   , ONLY : NFRRC    ,LCUMFU   ,LREACFU  ,LSTRD    ,&
 !        ORIGINAL : 94-04-08
 !        Modified 99-04-19 by J.M. Piriou: Moon radiation.
 !    R. El Khatib : 00-03-22 Support for convection indexes out of the model
+!        R. El Khatib : 01-05-04 Duration of total precipitations
 !     ------------------------------------------------------------------
 #endif
 
@@ -159,7 +159,7 @@ IF (NFPCFU > 0) THEN
     ELSEIF (CFPCFU(JFLD) == CNCQTO) THEN
       LAMIP=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCTO3) THEN
-!           there is no switch for ozone as cumulated flux
+      LAMIP=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCTME) THEN
       LAMIP=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCICE) THEN
@@ -181,13 +181,13 @@ IF (NFPCFU > 0) THEN
     ELSEIF (CFPCFU(JFLD) == CNCTUS) THEN
       LSTRT=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCSOC) THEN
-      IF (NFRRC == 0) CALL ABOR1('CAN''T CHOOSE NFRRC MYSELF !')
+      LFRRC=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCTHC) THEN
-      IF (NFRRC == 0) CALL ABOR1('CAN''T CHOOSE NFRRC MYSELF !')
+      LFRRC=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCTSOC) THEN
-      IF (NFRRC == 0) CALL ABOR1('CAN''T CHOOSE NFRRC MYSELF !')
+      LFRRC=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCTTHC) THEN
-      IF (NFRRC == 0) CALL ABOR1('CAN''T CHOOSE NFRRC MYSELF !')
+      LFRRC=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCSOP) THEN
       LRAYS=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCTOP) THEN
@@ -197,7 +197,7 @@ IF (NFPCFU > 0) THEN
     ELSEIF (CFPCFU(JFLD) == CNCTHD) THEN
       LRAYS=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCSMR) THEN
-      LRAYS=.TRUE.
+      LMOON=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCFON) THEN
       LFSOIL=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCCHS) THEN
@@ -218,6 +218,8 @@ IF (NFPCFU > 0) THEN
       LCICV=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCMOCO) THEN
       LCICV=.TRUE.
+    ELSEIF (CFPCFU(JFLD) == CNCDUTP) THEN
+      LFDUTP=.TRUE.
     ELSE
       CLMARK=CFPCFU(JFLD)//' NOT FOUND '
       WRITE(NULERR,*) CLMARK

@@ -15,7 +15,6 @@ USE YOMCST   , ONLY : RPI      ,RG
 USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
 USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCT0   , ONLY : LMESSP
 
 #ifdef DOC
 !**** *EINCLI5*
@@ -120,6 +119,7 @@ USE YOMCT0   , ONLY : LMESSP
 !                       albedo of vegetation saved in clim file
 !                       adjusting urbanisation to vegetation in part 2
 !     D. Giard 00-10-20 new name for bare-ground albedo (both names kept)
+!     M. Szczech 01-03-15 Phasing ->AL15 (no more lmessp)
 
 #endif
 
@@ -224,11 +224,7 @@ ZZ0U= LOG(SZZ0U)
 ZZ0D= LOG(SZZ0D)
 ZLISSE= _ONE_/REAL(NPINT,JPRB)
 
-IF (LMESSP) THEN
-  ID= 1
-ELSE
-  ID= 0
-ENDIF
+ID= 1
 
 !     1.2 Type of data files
 

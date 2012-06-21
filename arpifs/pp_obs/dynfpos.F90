@@ -9,7 +9,7 @@ USE YOMDIM   , ONLY : NSMAX    ,NPMAX    ,NFPAUXB  ,NFPSPA   ,&
 USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,LTRACEFP
 USE YOMFP4   , ONLY : NGT1FP   ,NAUXFPB  ,NSPAFP   ,NSPBFP   ,&
             &NSPDFP   ,NGT0FPB  ,NDYNFPB  ,&
-            &NLEIFP   ,NLEDFP   ,NAUX3FP  ,&
+            &NAUX3FP  ,&
             &NGT03FP
 USE YOMFP4L  , ONLY : NFLDFPL  ,NDOMFPL  ,NINDFPL  ,&
             &RLEVFPL  ,NFLDAFPL ,NFLDDFPL ,NFLDFPXL ,RLEVAFPL ,&
@@ -18,7 +18,6 @@ USE YOMFP4L  , ONLY : NFLDFPL  ,NDOMFPL  ,NINDFPL  ,&
 USE PTRFP4   , ONLY : NFLDFPD  ,NDOMFPD  ,NINDFPD  ,&
             &RLEVFPD  ,NFLDAFP  ,NFLDDFP  ,NFLDFPX  ,RLEVAFP  ,&
             &RLEVDFP  ,RLEVFPX
-USE YOMFPF   , ONLY : LFPBE
 USE YOMCT0   , ONLY : NPRINTLEV
 
 #ifdef DOC
@@ -65,6 +64,7 @@ USE YOMCT0   , ONLY : NPRINTLEV
 !    R. El Khatib : 98-04-06  Tunable spectral packing
 !    R. El Khatib 98-08-14 Simplify(?) scan controls
 !    R. El Khatib : 00-08-25 remove arrays for packing
+!    R. El Khatib : 01-04-10 systematic go to spectral space if any spectral fit
 !     ------------------------------------------------------------------
 #endif
 
@@ -121,24 +121,24 @@ DO JSCAN=IST,IEN
 !         Normal scan
     LLCPDS=.TRUE.
     CALL SUVFPOS(CLVFP,NGT1FP,NAUXFPB,NSPAFP,NSPDFP,NSPBFP,&
-     &NGT0FPB,NDYNFPB,NLEIFP,&
-     &NLEDFP,NAUX3FP,NGT03FP,NFLDFPD,RLEVFPD,&
+     &NGT0FPB,NDYNFPB,&
+     &NAUX3FP,NGT03FP,NFLDFPD,RLEVFPD,&
      &NDOMFPD,NINDFPD,NFLDAFP,NFLDDFP,RLEVAFP,RLEVDFP,&
      &NFLDFPX,RLEVFPX,LLCPDS)
   ELSE
 !         Find first is lagged vertical pp is effective :
     LLCPDS=.FALSE.
     CALL SUVFPOS(CLLFP,NGT1FP,NAUXFPB,NSPAFP,NSPDFP,NSPBFP,&
-     &NGT0FPB,NDYNFPB,NLEIFP,&
-     &NLEDFP,NAUX3FP,NGT03FP,NFLDFPD,RLEVFPD,&
+     &NGT0FPB,NDYNFPB,&
+     &NAUX3FP,NGT03FP,NFLDFPD,RLEVFPD,&
      &NDOMFPD,NINDFPD,NFLDAFP,NFLDDFP,RLEVAFP,RLEVDFP,&
      &NFLDFPX,RLEVFPX,LLCPDS)         
     IF (NDYNFPB > 0) THEN
 !           scan starts on model fields
       LLCPDS=.TRUE.
       CALL SUVFPOS(CLVFP,NGT1FP,NAUXFPB,NSPAFP,NSPDFP,NSPBFP,&
-       &NGT0FPB,NDYNFPB,NLEIFP,&
-       &NLEDFP,NAUX3FP,NGT03FP,NFLDFPD,RLEVFPD,&
+       &NGT0FPB,NDYNFPB,&
+       &NAUX3FP,NGT03FP,NFLDFPD,RLEVFPD,&
        &NDOMFPD,NINDFPD,NFLDAFP,NFLDDFP,RLEVAFP,RLEVDFP,&
        &NFLDFPX,RLEVFPX,LLCPDS)
     ELSE
@@ -160,8 +160,6 @@ DO JSCAN=IST,IEN
        &,'' NAUXFPB = '',I4,'' NSPAFP = '',I4,'' NSPDFP = '',I4 &
        &,'' NSPBFP = '',I4,'' NGT0FPB = '',I4,'' NDYNFPB = '',I4)')&
        &NGT1FP,NAUXFPB,NSPAFP,NSPDFP,NSPBFP,NGT0FPB,NDYNFPB
-      WRITE(UNIT=NULOUT,FMT='('' NLEIFP = '',I4,'' NLEDFP = '',I4)')&
-       &NLEIFP,NLEDFP
       WRITE(UNIT=NULOUT,FMT='('' NAUX3FP = '',I4, '' NGT03FP = '',&
        &I4)') NAUX3FP,NGT03FP
 
@@ -180,11 +178,7 @@ DO JSCAN=IST,IEN
     IF (NSPAFP+NSPDFP > 0) THEN
       CDCONF(7:7)='P'
       CDCONF(8:8)='P'
-      IF ((NSPDFP > 0)     .OR.(NPMAX < NSMAX)  .OR.(LFPBE)) THEN
-        CDCONF(9:9)='P'
-      ELSE
-        CDCONF(9:9)='0'
-      ENDIF
+      CDCONF(9:9)='P'
     ELSE
       CDCONF(7:9)='000'
     ENDIF
@@ -211,8 +205,8 @@ DO JSCAN=IST,IEN
         LLCPDS=.TRUE.
         CALL SUVFPOS(CLLFP,NGT1FP,NAUXFPB,NSPAFP,NSPDFP,NSPBFP,&
          &NGT0FPB,&
-         &NDYNFPB,NLEIFP,&
-         &NLEDFP,NAUX3FP,NGT03FP,NFLDFPD,RLEVFPD,&
+         &NDYNFPB,&
+         &NAUX3FP,NGT03FP,NFLDFPD,RLEVFPD,&
          &NDOMFPD,NINDFPD,NFLDAFP,NFLDDFP,RLEVAFP,RLEVDFP,&
          &NFLDFPX,RLEVFPX,LLCPDS)
         IF (LTRACEFP .AND. NPRINTLEV == 2) THEN
@@ -223,9 +217,6 @@ DO JSCAN=IST,IEN
            &,'' NSPDFP = '',I4,'' NSPBFP = '',I4 &
            &,'' NGT0FPB = '',I4,'' NDYNFPB = '',I4)')&
            &NGT1FP,NAUXFPB,NSPAFP,NSPDFP,NSPBFP,NGT0FPB,NDYNFPB
-          WRITE(UNIT=NULOUT,FMT='('' NLEIFP = '',I4 &
-           &,'' NLEDFP = '',I4)')&
-           &NLEIFP,NLEDFP
           WRITE(UNIT=NULOUT,FMT='('' NAUX3FP = '',I4 &
            &, '' NGT03FP = '',I4)') NAUX3FP,NGT03FP
         ENDIF

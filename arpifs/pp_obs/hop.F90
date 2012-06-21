@@ -7,28 +7,26 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET)
 
 !     PURPOSE
 !     -------
-
-!     Treats one set of observations, performing the following tasks:
-!   1. Prepare for interpolation in vertical
-!   2. Extract observed pressures and variable numbers
-!   3. Perform post-processing for the required parameters
-!   4. Compute departures
-!   5. Calculate the cost function incorporating variational quality control
+!        Treats one set of observations, performing the following tasks:
+!     1. Prepare for interpolation in vertical
+!     2. Extract observed pressures and variable numbers
+!     3. Perform post-processing for the required parameters
+!     4. Compute departures
+!     5. Calculate the cost function incorporating variational quality control
 
 !     This routine can be used by FRENCH and ECMWF VAR.
 
 !**   INTERFACE
 !     ---------
-!     *CALL* *HOP(KDLEN,KDBDY,KSET)*
+!        *CALL* *HOP(KDLEN,KDBDY,KSET)*
 !     WHERE KDLEN = First dimension: Max number of observations, this set
 !           KDBDY = Second dimension: Max number of bodies, this set
 !           KSET  = Number (numero) of the obs set to be treated (INPUT)
 !                   task (INPUT/OUTPUT).
 
-!        Also the contents of YOMMVO, YOMOBA, YOMOBSET are implicit
-!     inputs.
+!     Also the contents of YOMMVO, YOMOBA, YOMOBSET are implicit inputs.
      
-!        HOP is called from TASKOB
+!     HOP is called from TASKOB
 
 !**   METHOD
 !     ------
@@ -88,6 +86,7 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET)
 !     F.Bouttier      00/03/27 : Add incremental obs filter
 !     Xu Li           00/05/23 : (1) Add offset for VTPR1 and VTPR 2
 !                                (2) Transfer Satellite sensor array to HJO    
+!     L.Gaytandjieva  00/11/01 : Add ZTS5 as input param. in PPOBSN
 !     -------------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -659,7 +658,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
     CALL PPOBSN(KDLEN,ILEN,IMXCOUNT,CLV(JVNM),KSET,IOBSTYPE,ICOUNT,&
                &ZOROGOB,ZOROG5,ZPRESH5,ZPRESF5,ZUF5,ZVF5,ZTF5,ZQF5,&
-               &IDF,ZXPP)
+               &ZTS5,IDF,ZXPP)
 
 !*          4.5.3 Surface pressure, with height as vertical coordinate
 !                 ZVPOBS is height

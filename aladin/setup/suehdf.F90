@@ -46,6 +46,7 @@ SUBROUTINE SUEHDF
 !        Modified : 98-11-21 R. El Khatib set BACK NCPLM, NPME as global adresses
 !        L. Gerard & D. Banciu: 98-11-30:
 !            RPRESCR additional critical level for enhanced diffusion
+!        M. Szczech 01-03-15 thermodynamical ozone
 !     ------------------------------------------------------------------
 
 
@@ -53,10 +54,10 @@ SUBROUTINE SUEHDF
 
 USE YOMDIM   , ONLY : NFLEVG   ,NMSMAX   ,NSMAX    ,NUMP
 USE YOMDYN   , ONLY : REXPDH   ,HDIRVOR  ,HDIRDIV  ,HDIRT    ,&
-            &HDIRQ    ,HDIRPD   ,HDIRVD   ,HDIRSV   ,HDIRSP   ,&
+            &HDIRQ    ,HDIRO3   ,HDIRPD   ,HDIRVD   ,HDIRSV   ,HDIRSP   ,&
             &FRANDH   ,SLEVDH   ,RPRESCR
-USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,RDIQE    ,&
-            &RDIPDE   ,RDIVDE   ,RDISVE   ,RDISPE
+USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,RDIQE    ,RDIO3E    ,&
+	    &RDIPDE   ,RDIVDE   ,RDISVE   ,RDISPE
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPLM    ,NPME
 USE YOMCT0   , ONLY : LNHDYN
@@ -112,6 +113,11 @@ IF(NFLEVG == 1) THEN
         RDIQE  (1,IN)=BDISPE(IM,JN)/HDIRQ
       ELSE
         RDIQE  (1,IN)=_ZERO_
+      ENDIF
+      IF (HDIRO3 > _ONE_) THEN
+        RDIO3E  (1,IN)=BDISPE(IM,JN)/HDIRO3
+      ELSE
+        RDIO3E  (1,IN)=_ZERO_
       ENDIF
       IF(LNHDYN) THEN
         IF (HDIRPD > _ONE_) THEN
@@ -182,6 +188,11 @@ ELSE
           RDIQE  (JLEV,IN)=ZPKDH/HDIRQ
         ELSE
           RDIQE  (JLEV,IN)=_ZERO_
+        ENDIF
+        IF (HDIRO3 > _ONE_) THEN
+          RDIO3E  (JLEV,IN)=ZPKDH/HDIRO3
+        ELSE
+          RDIO3E  (JLEV,IN)=_ZERO_
         ENDIF
         IF(LNHDYN) THEN
           IF (HDIRPD > _ONE_) THEN

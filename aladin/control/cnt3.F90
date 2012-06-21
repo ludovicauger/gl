@@ -15,6 +15,9 @@ USE YOMVAR   , ONLY : LTEST
 USE YOMVFP   , ONLY : LREFFP
 USE YOMMP    , ONLY : NUMVMO
 USE YOEPHY   , ONLY : LEO3CH
+USE YOMSTOPH , ONLY : LFORCENL 
+USE YOMSP    , ONLY : SPA3     ,SPA2
+USE TRAJECTORY, ONLY: LTRAJSAVE, STORE_TRAJ_SPEC
 
 #ifdef DOC
 
@@ -75,6 +78,7 @@ USE YOEPHY   , ONLY : LEO3CH
 !        Modified : 97-10-02 D. Dent      - replace SECOND with USER_CLOCK
 !        Modified : 98-10-05 A. Untch     - setup ozone chemistry if restart
 !        Modified : 99-09-17 M. Fisher    - Don't modify SITR and SIPR
+!        Modified : 00-11-06 J. Barkmeijer- Use perturbed tendencies
 !     ------------------------------------------------------------------
 #endif
 
@@ -86,7 +90,6 @@ LOGICAL :: LLOVER
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCT, ZVT, ZWT
-
 
 INTERFACE
 #include "user_clock.h"
@@ -133,6 +136,8 @@ IF (.NOT.LELAM) THEN
 !              ------
 
   IF(LNF) THEN
+    IF (LFORCENL) CALL SUFORCE
+
     CALL CSTA
   ENDIF
 
@@ -157,6 +162,9 @@ IF (.NOT.LELAM) THEN
     ENDIF
 
   ENDIF
+
+  IF(LTRAJSAVE) CALL STORE_TRAJ_SPEC(SPA3,SPA2)
+  IF(LTRAJSAVE.AND.LELAM) CALL ECOPTRA('T')
 
 !      -----------------------------------------------------------
 

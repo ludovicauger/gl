@@ -164,6 +164,7 @@
        KCRD=1
        NTNBCANO(1:14) = 27
        NTNBCANO(15) = 47
+       NTNBCANO(16) = 47
 
 ! traitement des coefficients
        WRITE(CLFIC,'(''data_coef.'',A1)') CDREF
@@ -180,6 +181,8 @@
            INSAT=14
          CASE(206)
            INSAT=15
+         CASE(207)
+           INSAT=16
          CASE DEFAULT
            INSAT=0
        END SELECT

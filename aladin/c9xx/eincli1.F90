@@ -22,7 +22,6 @@ USE YEMGEO   , ONLY : NROTEQ   ,NSOTRP   ,NGIV0    ,ERPK     ,&
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLAP   , ONLY : NSPINDX
 USE PTRSPOR  , ONLY : XRNM     ,XSNM     ,XREV
-USE YOMCT0   , ONLY : LMESSP
 
 #ifdef DOC
 !**** *EINCLI1*
@@ -102,6 +101,7 @@ USE YOMCT0   , ONLY : LMESSP
 !     D. Giard 00-09-15 : message passing
 !     D. Giard 00-03-10 : new interface to ELISLAP
 !     D. Giard 00-09-26 : control of urbanisation fraction
+!     M. Szczech 01-03-14 : Phasing ->AL15 (no more lmessp)
 
 #endif
 
@@ -148,11 +148,7 @@ REAL_B :: Z1, Z2, ZCM, ZCODIL, ZCV, ZEPS, ZPOR, ZPOZ, ZSURF
 !     1.1 Constants, initial setup of arrays.
 
 ZEPS=1.E-06_JPRB
-IF (LMESSP) THEN
-  ID=1
-ELSE
-  ID=0
-ENDIF
+ID=1
 
 ! Characteristic lengths for smoothing (z0, h)
 

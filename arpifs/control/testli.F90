@@ -53,6 +53,7 @@ SUBROUTINE TESTLI
 !        E.Holm     : 98-04-26 Ozone included
 !        C.Temperton: 99-06-18 Code change to avoid compiler problem on SGI
 !        C.Fischer  : 00-01-11 Add nonhydrostatic option and correct DM
+!	 Modified by R. El Khatib  : 01-05-09 reset yomct2 after changing NSTOP
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -155,6 +156,7 @@ IF (LTLADDIA) THEN
     ISTOP=NSTOP
     LSIMPH=.FALSE.
     NSTOP=2
+    CALL SU2YOM
     LTRAJPS=.FALSE.
 
     CALL CNT3
@@ -168,6 +170,7 @@ IF (LTLADDIA) THEN
     LMPHYS=.FALSE.
     LSIMPH=.TRUE.
     NSTOP=ISTOP
+    CALL SU2YOM
   ENDIF
 ENDIF
 

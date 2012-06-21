@@ -55,10 +55,10 @@ SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PSPCM,PORTEE)
 !        D. Giard       15/09/2000 : message passing
 !        D. Giard       10/03/2000 : LOG conversion outside of LISLAP (for use 
 !              with other fields), characteristic length as argument, cleaning.
+!        M. Szczech     15/03/2001 : phasing->al15 (lmessp cleaning)
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMDIM   , ONLY : NDGUN    ,NDLUN
 USE YOMGEM   , ONLY : NSTAGP
@@ -89,11 +89,7 @@ REAL_B :: ZDELTA, ZDX2, ZDY2, ZPO2, ZSF
 !     1.  SET INITIAL VALUES
 !         ------------------
 
-IF (LMESSP) THEN
-  ID=1
-ELSE
-  ID=0
-ENDIF
+ID=1
  
 ZDX2=EDELX**2
 ZDY2=EDELY**2

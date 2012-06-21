@@ -11,14 +11,15 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LALLOPR  ,&
             &LCRAYPVP ,LFPOS    ,LOPDIS  ,LCANARI  ,LOBS     ,&
             &LOBSC1   ,LOBSREF  ,LNHDYN   ,LFULLIMP ,&
-            &LELAM
+            &LELAM    ,LRUBC
+USE YEMDIM   , ONLY : LECOBI
+USE YEMCT0   , ONLY : NECRIPL  ,NECOTL
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLDDH  , ONLY : LSDDH    ,LHDVRF   ,LHDOUFG  ,LHDOUFZ  ,&
             &LHDOUFD  ,LHDOUP
 USE YOMECTAB , ONLY : NTSLPT   ,NTSLOTNO
 USE YOMSP    , ONLY : SPA3     ,SPAUX
-USE YOMFPC   , ONLY : CFPFMT
 USE YOMFP4   , ONLY : NDYNFPB  ,NAUXFPB
 USE YOMDFPB  , ONLY : NLENDFPBL,GDFPBUF
 USE YOMAFPB  , ONLY : NLENAFPBL,AFPBUF
@@ -48,13 +49,19 @@ USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
 !     CHARACTER*9 CDCONF
 !   1 : configuration of IOPACK     IO handling
 !   2 : configuration of TRANSINVH  inverse Legendre transform
+!   2 : configuration of ETRANSINVH inverse North/South Fourier tr. (LAM)
 !   3 : configuration of TRANSINVH  inverse Fourier transform
+!   3 : configuration of ETRANSINVH inverse East/West Fourier tr. (LAM)
 !   4 : configuration of CPG        grid point computations   (under SCAN2M*)
 !   5 : configuration of POS        post processing           (under SCAN2M*)
 !   6 : configuration of OBS        comparison to observations(under SCAN2M*)
 !   7 : configuration of TRANSDIRH  direct Fourier transform
+!   7 : configuration of ETRANSDIRH direct East/West Fourier tr. (LAM)
 !   8 : configuration of TRANSDIRH  direct Legendre transform
+!   8 : configuration of ETRANSDIRH direct North/South Fourier tr. (LAM)
 !   9 : configuration of SPC        spectral space computations
+!   9 : configuration of ESPCH      spectral space computations (LAM)
+!   9 : configuration of ESPAY/ESPAWR spectral space computations (LAM/NHS)
 
 
 !        Implicit arguments :
@@ -67,9 +74,13 @@ USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
 
 !     Externals.    IOPACK    - IO handling
 !     ----------    TRANSINVH - inverse spectral transform
+!                   ETRANSINVH - inverse spectral transform (LAM)
 !                   OBSM      - comparison to observations
 !                   TRANSDIRH - direct spectral transform
+!                   ETRANSDIRH - direct spectral transform (LAM)
 !                   SPCH      - spectral space computations.
+!                   ESPCH      - spectral space computations. (LAM)
+!                   ESPAY/ESPAWR - spectral space computations. (LAM/NHS)
 !                   SCAN2H    - interface grid-point computations
 !                   SUALSPA   - allocate spectral array
 !                   WRSPEC    - write out spectral arrays
@@ -124,6 +135,10 @@ USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
 !        M.Hamrud     : 00-10-25 implementation of transform package
 !        R. El Khatib : 00-04-10 GDFPBUF allocated here only if SM
 !        R. El Khatib : 00-07-31 reorganize fullpos conf. (5:5)
+!        R. El Khatib : 00-12-22 cleaning conf. (9:9)
+!        R. El Khatib : 01-04-10 More cleaning conf. (9:9)
+!        C. Fischer   : 01-03-14 merge Aladin with Arp/IFS version
+!        G. Radnoti   : 01-03-15 Aladin spectral transform package
 !     ------------------------------------------------------------------
 #endif
 
@@ -132,10 +147,10 @@ IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IADDRC, IJUM
+INTEGER_M :: IJUM
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLFGAT, LLHFP, LLVPP
+LOGICAL :: LLFGAT, LLHFP, LLVPP, LLCPL
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCT, ZJUM, ZVT, ZWT
@@ -187,6 +202,17 @@ LLVPP=(CDCONF(5:5) == 'B').OR.(CDCONF(5:5) == 'H')&
 LLHFP=(CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'I')
 LLFGAT=(NCONF == 1).AND.(NSTOP <= 1).AND.(NTSLOTNO > 1).AND.LOBSC1
 
+!        0.1   Define configurations for coupling LBC in LAM
+
+LLCPL = (LELAM.AND.LECOBI.AND.NECRIPL == 1.AND.&
+        &.NOT.(LRUBC.AND.CDCONF(9:9) /= 'T')) .AND.&
+        &((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
+        &CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0') .AND.&
+        &(NCONF/100 == 0.OR.NCONF/100 == 2.OR.&
+         &NCONF/100 == 7.OR.NCONF == 801.OR.&
+         &(NECOTL < 0.AND.(NCONF == 401.OR.&
+         &NCONF == 501.OR.NCONF == 601)))
+
 !     ------------------------------------------------------------------
 
 !*       1.    IO (TRAJECTORY,POST-PROC.,RESTART)
@@ -199,10 +225,6 @@ ENDIF
 IF (ALLOCATED(SPAUX)) THEN
   DEALLOCATE(SPAUX)
   IF (LALLOPR) WRITE(NULOUT,9991) 'SPAUX    '
-ENDIF
-IF (CFPFMT == 'MODEL'.AND.ALLOCATED(SPDFP)) THEN
-  DEALLOCATE(SPDFP)
-  IF (LALLOPR) WRITE(NULOUT,9991) 'SPDFP    '
 ENDIF
 IF (ALLOCATED(GDFPBUF)) THEN
   DEALLOCATE(GDFPBUF)
@@ -229,7 +251,11 @@ IF (ALLOCATED(SPAFP).AND.(CDCONF(2:2) /= 'P')) THEN
 ENDIF
 
 IF(CDCONF(2:2) /= '0') THEN
-  CALL TRANSINVH(CDCONF)
+  IF (LELAM) THEN
+    CALL ETRANSINVH(CDCONF)
+  ELSE
+    CALL TRANSINVH(CDCONF)
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -386,7 +412,11 @@ IF(CDCONF(8:8) /= '0')THEN
     ENDIF
   ENDIF
 
-  CALL TRANSDIRH(CDCONF)
+  IF (LELAM) THEN
+    CALL ETRANSDIRH(CDCONF,LLCPL)
+  ELSE
+    CALL TRANSDIRH(CDCONF)
+  ENDIF
 
 ENDIF
 
@@ -395,22 +425,45 @@ ENDIF
 !*       9.    SPECTRAL COMPUTATIONS.
 !              ----------------------
 
-IF(CDCONF(9:9) /= '0')THEN
-  IF (CFPFMT /= 'MODEL') THEN
-    IF ((CDCONF(9:9) == 'P').AND.(NFPSPD > 0)) THEN
-      IF (NFPSPB > 0.AND..NOT.ALLOCATED(SPBFP)) THEN
-        ALLOCATE(SPBFP(NFPSPB,NSPEC2))
-        IF (LALLOPR) WRITE(NULOUT,9990) 'SPBFP    ',SIZE(SPBFP),SHAPE(SPBFP)
+IF (CDCONF(9:9) /= '0') THEN
+
+  IF (CDCONF(9:9) == 'P') THEN
+    IF (NFPSPB > 0.AND..NOT.ALLOCATED(SPBFP)) THEN
+      ALLOCATE(SPBFP(NFPSPB,NSPEC2))
+      IF (LALLOPR) WRITE(NULOUT,9990) 'SPBFP    ',SIZE(SPBFP),SHAPE(SPBFP)
+    ENDIF
+  ENDIF
+  IF (CDCONF(9:9) /= 'P') THEN
+!*      iteration of S.-I. solver if required
+    IF (NSITER > 0.AND.LNHDYN) THEN
+      IF (NCURRENT_ITER == 0) THEN
+        IF (LELAM) THEN
+          CALL ESPAWR
+        ELSE
+          CALL ABOR1('STEPO : ESPAWR NOT FOR ARPEGE/IFS')
+        ENDIF
+      ELSEIF (NCURRENT_ITER /= 0) THEN
+        IF (LELAM) THEN
+          CALL ESPAY(CDCONF(9:9))
+        ELSE
+          CALL ABOR1('STEPO : ESPAY NOT FOR ARPEGE/IFS')
+        ENDIF
       ENDIF
     ENDIF
   ENDIF
+!*      standard spectral computations
+  IF (LELAM) THEN
+    CALL ESPCH(CDCONF(9:9))
+  ELSE
+    CALL SPCH(CDCONF(9:9))
+  ENDIF
+  
 
-  CALL SPCH(CDCONF(9:9))
-
-  IF (ALLOCATED(SPDFP).AND.CFPFMT /= 'MODEL') THEN
+  IF (ALLOCATED(SPDFP)) THEN
     DEALLOCATE (SPDFP)
     IF (LALLOPR) WRITE(NULOUT,9991) 'SPDFP    '
   ENDIF
+
 ENDIF
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

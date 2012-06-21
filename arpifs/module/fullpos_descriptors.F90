@@ -4,35 +4,48 @@ MODULE FULLPOS_TYPES
 !     --------
 !        FULLPOS_TYPES defines the types used for the post-processing control :
 !        "fullpos_descriptor", giving : 
-!         - the ARPEGE field name,
-!         - the GRIB code,
-!         - the number of bits for packing before writing out to file,
-!         - the kind of horizontal interpolation (quadratic, bilinear, nearest point)
-!         - the horizontal derivative order of the field 
+!         - %CLNAME : the ARPEGE field name,
+!         - %IGRIB  : the GRIB code,
+!         - %IBITS  : the number of bits for packing before writing out to file,
+!         - %INTER  : the kind of horizontal interpolation (quadratic, bilinear, nearest point)
+!         - %IORDR  : the horizontal derivative order of the field 
 !           (0=scalar, 1=vector, 2=horizontal derivative on vector quantity)
 !           (9=scalar quantity computed from horizontal derivatives)
-!         - the horizontal representation : gridpoint (T) or spectral (F)
-!         - an INTERNAL code number to localize a specific field among all fields
-!         - the INTERNAL list of STEPO(5:5) configurations not working for this field
-!         - an INTERNAL code number telling whether or not the field is primitive 
+!         - %LLGP   : the horizontal representation : gridpoint (T) or spectral (F)
+!         - %ICOD an INTERNAL code number to localize a specific field among all fields
+!         - %CLNIL  : the INTERNAL list of STEPO(5:5) configurations not working for this field
+!         - %ILMOD  : an INTERNAL code number telling whether or not the field is primitive 
 !           or not for the post-processing, and if so : whether it is a suface field or not.
 !         ... and much, much more later on !?
 !         "fullpos_request", giving :
-!         - whether or not the computation is requested
-!         - whether the field is a 2D field (.T.) or a 3D field (.F.)
-!         - whether or not the field is to be fitted (1) or not (0)
-!         - whether the field should be dilated on the the max. resolution
+!         - %LL    : whether or not the computation is requested
+!         - %LLSRF : whether the field is a 2D field (.T.) or a 3D field (.F.)
+!         - %IFIT  : whether or not the field is to be fitted (1) or not (0)
+!         - %IDIL  : whether the field should be dilated on the the max. resolution
 !           spectral space (1) or not (0)
-!         - the number of extra fields to be reserved for the vertical interpolation
-!         - the number of extra fields to be reserved for the direct spectral transforms
-!         - the number of extra fields to be reserved for the inverse spectral transforms
-!         - the number of vertical levels
-!         - the vertical levels pointers
-!         - the number of subdomains for each level
-!         - the subdomains pointers for each level
-!         - the data array pointers for gridpoint fields (GAUX)
-!         - the data array pointers for fields to be spectrally fitted (GT1)
-!         - the data array pointers for horizontally interpolated fields (DYNFP)
+!         - %ISKP  : the number of fields to be reserved for the computation in gridpoint space
+!         - %ILED  : Information about the operations to perform in the direct spectral transforms : 
+!            0 : "scalar" 
+!            1 : vector 1st momentum
+!           -j : vector 2nd momentum corresponding to the field nr j
+!            2 : Vorticity as (U,V)
+!            3 : Divergence as (U,V)
+!         - %ILEI  : the special computation to be applied after the spectral direct transforms :
+!            j >= 0 : scalar
+!            1 : multiply by inverse of Laplacian
+!            j <= 0 : vector
+!            -1 : Vor to be transformed into (U,V)
+!            -2 : Div to be transformed into (U,V)
+!         - %ILEV  : the number of vertical levels
+!         - %ILVP  : the vertical levels pointers
+!         - %IDOM  : the number of subdomains for each level
+!         - %IDMP  : the subdomains pointers for each level
+!         - %IGPX  : the data array pointers for gridpoint fields (GAUX)
+!         - %IGT1(:)  : the data array pointers for spectrally fitted fields : 
+!            (0) : pointer after spectral fit (GT0)
+!            (1) : main field pointer before spectral fit (GT1)
+!            (2) : secondary field pointer before spectral fit (GT1)
+!         - %IGFP  : the data array pointers for horizontally interpolated fields (DYNFP)
 !        
 !           
 !     Author.
@@ -42,7 +55,7 @@ MODULE FULLPOS_TYPES
 !     Modifications.
 !     --------------
 !        Original : 2000-08-18
-
+!    R. El Khatib : 01-03-28 Redefinition of QFPTYPE%ILED, QFPTYPE%ILEI
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -84,7 +97,7 @@ TYPE fullpos_request
   INTEGER_M, POINTER :: IDOM(:,:)
   INTEGER_M, POINTER :: IDMP(:,:,:)
   INTEGER_M, POINTER :: IGPX(:)
-  INTEGER_M, POINTER :: IGT1(:)
+  INTEGER_M, POINTER :: IGT1(:,:)
   INTEGER_M, POINTER :: IGFP(:)
 END TYPE fullpos_request
 
@@ -146,7 +159,7 @@ CONTAINS
   ALLOCATE(PTYPE%IDOM(KLEV,KDIM))
   ALLOCATE(PTYPE%IDMP(KDOM,KLEV,KDIM))
   ALLOCATE(PTYPE%IGPX(KDIM))
-  ALLOCATE(PTYPE%IGT1(KDIM))
+  ALLOCATE(PTYPE%IGT1(KDIM,0:2))
   ALLOCATE(PTYPE%IGFP(KDIM))
 
   END SUBROUTINE ALLOCATE_FULLPOS_REQUEST

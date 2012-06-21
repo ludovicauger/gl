@@ -12,6 +12,7 @@
 !
 !=====================================================================
 !  05/10/1999 : V08 : separation data_tovs et Tb
+!  28/02/2001 : D.P. (?) : verrue pour 206 lecdata_0
 !#####################################################################==
 
 
@@ -56,10 +57,16 @@
       ENDIF
       READ(NULTOVS,ERR=902,IOSTAT=numerr)  (REF(J), J=1,INBRES) 
 ! initialisation
-      IF ( NUMSAT <= 205 ) THEN
+      IF ( NUMSAT == 205 ) THEN
 	NBORSCAN=2
+      ELSE IF ( NUMSAT == 206 ) THEN
+    	NBORSCAN=3
+	NCCL(1:31)=0; NCNU(1:31)=0; NCMER(1:31)=0
+	NCTER(1:31)=0; NCICE(1:31)=0
+      ELSE IF ( NUMSAT == 207 ) THEN
+        NBORSCAN=3
       ELSE
-	NBORSCAN=3
+        WRITE(NULOUT,1006)
       ENDIF
 
 !  - 3 -  Traitement des dates
@@ -137,6 +144,7 @@
  1002 FORMAT('     Satellite n = ',I3,'  NOAA ',I2)
  1003 FORMAT('     Nb de reseaux = ',I4)
  1005 FORMAT(' WAR_date ')
+ 1006 FORMAT(' SAT ID NOT REGISTERED IN BIAS_LECDATA')
  9001 FORMAT(' ERR : biais_lecdata_0 : Pas de fichier data_tovs',/)
  9002 FORMAT(' ERR : biais_lecdata_0 : Pb de lecture',/)
  9003 FORMAT(' ERR : biais_lecdata_0 : Pas de donnees utilisables',/)

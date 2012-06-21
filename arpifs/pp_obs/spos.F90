@@ -1,19 +1,18 @@
-SUBROUTINE SPOS(KSTA,KEND)
+SUBROUTINE SPOS
 
 
 #include "tsmbkind.h"
 
 USE YOMAFN   , ONLY : TFP_Z    ,TFP_T    ,TFP_HU   ,TFP_MSL
-USE YOMDIM   , ONLY : NSMAX    ,NPMAX    ,NCMAX    ,NUMP
+USE YOMDIM   , ONLY : NSMAX    ,NPMAX    ,NCMAX    ,NUMP     ,NSPEC2
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
 USE YOMFPSP  , ONLY : SPAFP    ,SPBFP    ,SPDFP
-USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM
+USE YOMFPC   , ONLY : NFPDOM
 USE YOMFP4   , ONLY : NSPAFP   ,NSPBFP   ,NSPDFP   ,NGT0FPB  ,NGT03FP
 USE PTRFP4   , ONLY : NFLDAFP
-USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPMAT   ,NFPWID   ,&
-            &RFPEPS   ,RFPBEL   ,RFPBEG   ,RFPBET   ,RFPBEP   ,&
-            &RFPBEH   ,LFPFIL   ,LFPBEL   ,LFPBEG   ,LFPBET   ,&
-            &LFPBEP   ,LFPBEH
+USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPMAT   ,RFPBED   ,RFPBEL   ,&
+           &RFPBEG   ,RFPBET   ,RFPBEP   ,RFPBEH   ,LFPBED   ,LFPBEL   ,&
+           &LFPBEG   ,LFPBET   ,LFPBEP   ,LFPBEH
 
 #ifdef DOC
 
@@ -31,9 +30,6 @@ USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPMAT   ,NFPWID   ,&
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!          INPUT:
-!           KSTA     : first spectral coefficient processed
-!           KEND     : last spectral coefficient processed
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -62,6 +58,7 @@ USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPMAT   ,NFPWID   ,&
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
 !        Modified : 97-06-09 K. YESSAD  - A-parallelisation, F90 rewriting.
 !        R. El Khatib : 00-08-18 derived types
+!    R. El Khatib : 01-04-10 Enable post-processing of filtered spectra + cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -69,10 +66,6 @@ USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPMAT   ,NFPWID   ,&
 IMPLICIT NONE
 
 
-!     DUMMY:
-INTEGER_M,INTENT(IN) :: KSTA,KEND
-
-!     LOCAL:
 !     II    : =1 if IM=0 ; =2 if not
 !     ZSPD  : ALL input derivatives for the working wavenumber
 !     ZSPD  : ALL output derivatives of ONE subdomain for the working wavenumber
@@ -101,9 +94,9 @@ REAL_B :: ZB, ZK
 !*       2.    FILTERING OF DERIVATIVES.
 !              -------------------------
 
-IF (NSPDFP > 0.AND.CFPFMT /= 'MODEL') THEN
+IF (NSPDFP > 0) THEN
 
-  IF (LFPFIL) THEN
+  IF (LFPBED) THEN
 
 !*       2.1   FILTER.
 
@@ -169,14 +162,14 @@ IF (NSPDFP > 0.AND.CFPFMT /= 'MODEL') THEN
       DO JDOM=1,NFPDOM
         IF (NFMAX(JDOM) < NSMAX) THEN
           DO JF=1,NSPDFP
-            DO JSE=KSTA,KEND
+            DO JSE=1,NSPEC2
               IN=NVALUE(JSE)
               SPBFP((JF-1)*NFPDOM+JDOM,JSE  )=SPDFP(JF,JSE  )*RFPFIL(IN,JDOM)
             ENDDO
           ENDDO
         ELSE
           DO JF=1,NSPDFP
-            DO JSE=KSTA,KEND
+            DO JSE=1,NSPEC2
               SPBFP((JF-1)*NFPDOM+JDOM,JSE  )=SPDFP(JF,JSE  )
             ENDDO
           ENDDO
@@ -191,7 +184,7 @@ IF (NSPDFP > 0.AND.CFPFMT /= 'MODEL') THEN
 
     DO JDOM=1,NFPDOM
       DO JF=1,NSPDFP
-        DO JSE=KSTA,KEND
+        DO JSE=1,NSPEC2
           SPBFP((JF-1)*NFPDOM+JDOM,JSE  )=SPDFP(JF,JSE  )
         ENDDO
       ENDDO
@@ -231,7 +224,7 @@ DO JFLD=1,NSPAFP
     ENDIF
   ENDIF
   IF (LLBEL) THEN
-    DO JSE=KSTA,KEND
+    DO JSE=1,NSPEC2
       IN=NVALUE(JSE)
       SPAFP(JFLD,JSE  )=SPAFP(JFLD,JSE  )*EXP(ZB*REAL(IN,JPRB)*REAL(IN,JPRB))
     ENDDO
@@ -245,43 +238,22 @@ ENDDO
 
 IF (NPMAX < NSMAX) THEN
 
-  IF (NSPAFP > 0) THEN
-    ZK=LOG((_ONE_-RFPEPS)/RFPEPS)/REAL(NFPWID,JPRB)
-    DO JN=0,NSMAX
-      ZPFIL(JN)=_HALF_*(_ONE_-TANH(ZK*REAL(JN-NPMAX,JPRB)))
+  ZK=EXP(-RFPBED)
+  DO JN=0,NSMAX
+    ZPFIL(JN)=_HALF_*(_ONE_-TANH(ZK*REAL(JN-NPMAX,JPRB)))
+  ENDDO
+  DO JFLD=1,NSPAFP
+    DO JSE=1,NSPEC2
+      IN=NVALUE(JSE)
+      SPAFP(JFLD,JSE  )=SPAFP(JFLD,JSE  )*ZPFIL(IN)
     ENDDO
-    DO JFLD=1,NSPAFP
-      DO JSE=KSTA,KEND
-        IN=NVALUE(JSE)
-        SPAFP(JFLD,JSE  )=SPAFP(JFLD,JSE  )*ZPFIL(IN)
-      ENDDO
+  ENDDO
+  DO JFLD=1,NSPBFP
+    DO JSE=1,NSPEC2
+      IN=NVALUE(JSE)
+      SPBFP(JFLD,JSE  )=SPBFP(JFLD,JSE  )*ZPFIL(IN)
     ENDDO
-  ENDIF
-
-  IF (NSPDFP > 0) THEN
-    ZK=LOG((_ONE_-RFPEPS)/RFPEPS)/REAL(NFPWID,JPRB)
-    DO JN=0,NPMAX
-      ZPFIL(JN)=_ONE_
-    ENDDO
-    DO JN=NPMAX+1,NSMAX
-      ZPFIL(JN)=_HALF_*(_ONE_-TANH(ZK*REAL(JN-NPMAX,JPRB)))
-    ENDDO
-    IF (CFPFMT == 'MODEL') THEN
-      DO JFLD=1,NSPBFP
-        DO JSE=KSTA,KEND
-          IN=NVALUE(JSE)
-          SPDFP(JFLD,JSE  )=SPDFP(JFLD,JSE  )*ZPFIL(IN)
-        ENDDO
-      ENDDO
-    ELSE
-      DO JFLD=1,NSPBFP
-        DO JSE=KSTA,KEND
-          IN=NVALUE(JSE)
-          SPBFP(JFLD,JSE  )=SPBFP(JFLD,JSE  )*ZPFIL(IN)
-        ENDDO
-      ENDDO
-    ENDIF
-  ENDIF
+  ENDDO
 
 ENDIF
 

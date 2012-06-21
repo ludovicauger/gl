@@ -28,9 +28,9 @@
       DOUBLE PRECISION  DL_MIN_LAT , DL_MAX_LAT
       DOUBLE PRECISION  DL_MIN_LON , DL_MAX_LON
 
-      CHARACTER  CLINDIC*12,CLSAT(30)*12
+      CHARACTER  CLINDIC*12,CLSAT(30)*12,CLSATOUT(10)*3,CLNBSATOUT(10)*6
       INTEGER    IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR),INCQ(0:3)
-      INTEGER    INBMSB(30),ISTNUM(30)
+      INTEGER    INBMSB(30),ISTNUM(30),INBSATOUT(10)
       REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
 
 
@@ -63,6 +63,14 @@
 
       ICQUN    = 1
       INUMST   = 0
+
+      DO J=1,10
+        CLNBSATOUT(J) = '      '
+        CLSATOUT(J)   = '   '
+        INBSATOUT(J)  = 0
+      ENDDO
+
+      I_NB_SAT_OUT = 0
 
 !-----------------------------------------------------------------------
 
@@ -211,6 +219,26 @@
           INOSAT = 0
           IINDIC = NINT( Z_DONNEES(1,JO) )
           WRITE (CLINDIC(8:10),'(I3.3)') IINDIC
+          ILPREND = 0
+          DO JSAT=1,MNBSATSEL(N_SATGEO)
+            IF ( IINDIC.EQ.MNOSATSEL(N_SATGEO,JSAT) ) ILPREND = 1
+          ENDDO
+          IF ( ILPREND.EQ.0 ) THEN
+            ILYEST = 0
+            DO JSAT=1,I_NB_SAT_OUT
+              IF ( CLINDIC(8:10).EQ.CLSATOUT(JSAT) ) ILYEST = JSAT
+            ENDDO
+            IF ( ILYEST.EQ.0 ) THEN
+              I_NB_SAT_OUT = I_NB_SAT_OUT + 1
+              IF ( I_NB_SAT_OUT.LE.10 ) THEN
+                CLSATOUT(I_NB_SAT_OUT)  = CLINDIC(8:10)
+                INBSATOUT(I_NB_SAT_OUT) = 1
+              ENDIF
+            ELSE IF ( ILYEST.LE.10 ) THEN
+              INBSATOUT(ILYEST) = INBSATOUT(ILYEST) + 1
+            ENDIF
+            CYCLE
+          ENDIF
           ILENVE = 0
           DO JNST=1,INUMST
             IF ( IINDIC.EQ.ISTNUM(JNST) ) ILENVE = JNST
@@ -341,10 +369,17 @@
         ENDDO
         WRITE (NULOUT,303)
       ENDIF
+      DO J=1,10
+        IF ( INBSATOUT(J).GT.0 )
+     &    WRITE (CLNBSATOUT(J),'(I6)') INBSATOUT(J)
+      ENDDO
+      IF ( I_NB_SAT_OUT.GT.0 ) WRITE (NULOUT,304) CLSATOUT,CLNBSATOUT
 
  301  FORMAT(/,4X,' Extraction des messages SATGEO ',/,5X,30('-'),/)
  302  FORMAT(2X,'satellite ',I3.3,5X,I5)
  303  FORMAT(//)
+ 304  FORMAT(/,' Satellites extraits, non retenus : ',10(3X,A3,2X),/,
+     &       36X,10(A6,2X))
 
 !-----------------------------------------------------------------------
 

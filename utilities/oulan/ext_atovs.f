@@ -41,8 +41,9 @@
       DOUBLE PRECISION  DL_MIN_LAT , DL_MAX_LAT
       DOUBLE PRECISION  DL_MIN_LON , DL_MAX_LON
 ! locales traitement
-      CHARACTER*12  CLLAT, CLLON, CLINDIC  * 12
-      INTEGER IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR)
+      CHARACTER*12  CLLAT, CLLON
+      CHARACTER  CLINDIC*12,CLSATOUT(10)*3,CLNBSATOUT(10)*6
+      INTEGER IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR),INBSATOUT(10)
       INTEGER ISTCLC(30,0:3),ISTLSQ(30,0:3),ISTNUM(30)
       INTEGER ICODCN(0:63),ICODMI(0:3),INCQ(0:3)
       INTEGER ITNIV(4),ITARCH(3)
@@ -91,6 +92,14 @@
       ENDDO
 
       INUMST = 0
+
+      DO J=1,10
+        CLNBSATOUT(J) = '      '
+        CLSATOUT(J)   = '   '
+        INBSATOUT(J)  = 0
+      ENDDO
+
+      I_NB_SAT_OUT = 0
 
 !-----------------------------------------------------------------------
 
@@ -197,10 +206,31 @@
         IBLA=1        
         ITARCH(1)=1        ! hirs
         ITARCH(2)=1        ! amsua
- !      ITARCH(3)=1        ! amsub
+!       ITARCH(3)=1        ! amsub
       ENDIF
 
-      DO JO=1,I_NB_MESS
+      I_NB_NESDIS    = 0
+      I_NB_LANNION   = 0
+      I_NB_AUTRE     = 0
+      I_NB_NESDIS_P  = 0
+      I_NB_LANNION_P = 0
+      I_NB_AUTRE_P   = 0
+
+      BOUCLE_MESSAGE: DO JO=1,I_NB_MESS
+        IF ( CL_DONNEES(3,JO)(1:2).EQ.'KW' ) THEN
+          I_NB_NESDIS  = I_NB_NESDIS + 1
+        ELSE IF ( CL_DONNEES(3,JO)(1:2).EQ.'LF' ) THEN
+          I_NB_LANNION = I_NB_LANNION + 1
+        ELSE
+          I_NB_AUTRE   = I_NB_AUTRE + 1
+        ENDIF
+
+!  Selection en fonction du producteur
+
+      IF (  ( CL_DONNEES(3,JO)(1:2).EQ.'KW' .AND. .NOT.L_ATOVS_NESDIS  ) 
+     & .OR. ( CL_DONNEES(3,JO)(1:2).EQ.'LF' .AND. .NOT.L_ATOVS_LANNION )
+     &   ) CYCLE BOUCLE_MESSAGE
+
         IRLN    = NABSO
         IOTP    = NABSO
         IOCH    = NABSO
@@ -254,6 +284,12 @@
 	    INUACOUV = 32
 	  CASE (128)
 	    INUACOUV = 8
+	  CASE (32)
+	    INUACOUV = 32
+	  CASE (16)
+	    INUACOUV = 16
+	  CASE (8)
+	    INUACOUV = 8
           CASE DEFAULT
 	    INUACOUV = 0
           END SELECT
@@ -278,12 +314,12 @@
           IPBSC2 = IPBSC2 + 1
           ILSAUTE = 1
         ENDIF
-        IF ( ILSAUTE.EQ.1 ) CYCLE
+        IF ( ILSAUTE.EQ.1 ) CYCLE BOUCLE_MESSAGE
 
         IRETOVS = IRETOVS + 1
 
 ! appel pour format TOVS120	
-        CDTYPM='TOVS120   '
+        CDTYPM='ATOVS     '
         CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,IZERO,IZERO,IZERO,
      &                    IZERO,INCV,IMTINV,ZLAT,IOCH)
 
@@ -301,7 +337,29 @@
         IF ( Z_DONNEES(1,JO).NE.RABSI ) THEN
           IINDIC = NINT( Z_DONNEES(1,JO) )
           WRITE (CLINDIC(8:10),'(I3.3)') IINDIC
+          ILPREND = 0
+          DO JSAT=1,MNBSATSEL(N_ATOVS)
+            IF ( IINDIC.EQ.MNOSATSEL(N_ATOVS,JSAT) ) ILPREND = 1
+          ENDDO
+          IF ( ILPREND.EQ.0 ) THEN
+            ILYEST = 0
+            DO JSAT=1,I_NB_SAT_OUT
+              IF ( CLINDIC(8:10).EQ.CLSATOUT(JSAT) ) ILYEST = JSAT
+            ENDDO
+            IF ( ILYEST.EQ.0 ) THEN
+              I_NB_SAT_OUT = I_NB_SAT_OUT + 1
+              IF ( I_NB_SAT_OUT.LE.10 ) THEN
+                CLSATOUT(I_NB_SAT_OUT)  = CLINDIC(8:10)
+                INBSATOUT(I_NB_SAT_OUT) = 1
+              ENDIF
+            ELSE IF ( ILYEST.LE.10 ) THEN
+              INBSATOUT(ILYEST) = INBSATOUT(ILYEST) + 1
+            ENDIF
+            CYCLE BOUCLE_MESSAGE
+          ENDIF
+
 ! incrementation pour decompte
+
           ILENVE = 0
           DO JNST=1,INUMST
             IF ( IINDIC.EQ.ISTNUM(JNST) ) ILENVE = JNST
@@ -313,6 +371,8 @@
             ISTNUM(INUMST) = IINDIC
             INOSAT = INUMST
           ENDIF
+        ELSE
+          CYCLE
         ENDIF
 
         IF ( Z_DONNEES(5,JO).NE.RABSI )
@@ -439,6 +499,14 @@
 !  Copie de l'observation sur le fichier d'obs.
 
           IF ( INBP.GT.3 ) THEN
+            IF ( CL_DONNEES(3,JO)(1:2).EQ.'KW' ) THEN
+              I_NB_NESDIS_P  = I_NB_NESDIS_P + 1
+            ELSE IF ( CL_DONNEES(3,JO)(1:2).EQ.'LF' ) THEN
+              I_NB_LANNION_P = I_NB_LANNION_P + 1
+            ELSE
+              I_NB_AUTRE_P   = I_NB_AUTRE_P + 1
+            ENDIF
+
             WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
      &                     IDAT,IETM,ZALT,INLV,IRFL,ISTD,
      &                     (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
@@ -446,10 +514,9 @@
             KNBMECR = KNBMECR + 1
             KNBWAG  = KNBWAG + 1
           ENDIF
-	ENDDO       ! boucle eclatement
+	ENDDO
 
- 666   continue
-      ENDDO
+      ENDDO BOUCLE_MESSAGE
 
 !-----------------------------------------------------------------------
 
@@ -469,6 +536,13 @@ C
      &            ISTLSQ(JNST,2) + ISTLSQ(JNST,3)
         WRITE (NULOUT,303) ISTNUM(JNST),(ISTLSQ(JNST,J),J=0,3),ILSQTOT
       ENDDO
+      WRITE (NULOUT,305) I_NB_NESDIS,I_NB_NESDIS_P,I_NB_LANNION,
+     &                   I_NB_LANNION_P,I_NB_AUTRE,I_NB_AUTRE_P
+      DO J=1,10
+        IF ( INBSATOUT(J).GT.0 )
+     &    WRITE (CLNBSATOUT(J),'(I6)') INBSATOUT(J)
+      ENDDO
+      IF ( I_NB_SAT_OUT.GT.0 ) WRITE (NULOUT,306) CLSATOUT,CLNBSATOUT
 
  301  FORMAT(/,' Nombre total de TOVS extraits   : ',I6,/,
      & ' Nombre de TOVS retenus',10X,': ',I6,'   ( ',F6.2,' % )',//,
@@ -481,6 +555,11 @@ C
  303  FORMAT(' satellite ',I3,5X,4(I9,4X),I13)
  304  FORMAT(/,' masque terre/mer       terre',9X,'mer',10X,'cote',7X,
      &       'pas d''info.      total',/,85('-'))
+ 305  FORMAT(/,'   producteur      nombre de messages extraits     nom','
+     & 'bre de messsages retenus',//,5X,'NESDIS',20X,I5,27X,I5,/,5X,
+     & 'Lannion',19X,I5,27X,I5,/,5X,'autre',21X,I5,27X,I5,/)
+ 306  FORMAT(/,' Satellites extraits, non retenus : ',10(3X,A3,2X),/,
+     &       36X,10(A6,2X))
 
 !-----------------------------------------------------------------------
 

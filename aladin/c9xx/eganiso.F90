@@ -45,12 +45,12 @@ SUBROUTINE EGANISO(KPDG,P1,P2,P3,PGAMA,PTHETA)
 !     E. Cordo 96-12-10: concerning ZSECUR in PTHETA and sign of P3
 !                        (GTOPT suplies -P3 in case of Aladin)
 !     D. Giard 00-09-15: message passing
+!     M. Szczech 01-03-14: Phasing ->AL15 (no more lmessp)
 !     ---------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP
 USE YOMCST   , ONLY : RPI
 USE YOMDIM   , ONLY : NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
 USE YOMGEM   , ONLY : NSTAGP
@@ -72,11 +72,7 @@ INTEGER_M :: IAD, ID, IPT, J, JI, JJ
 REAL_B :: Z, ZGAMA, ZP3, ZPHI, ZSECUR, ZZ
 
 
-IF (LMESSP) THEN
-  ID=1
-ELSE
-  ID=0
-ENDIF
+ID=1
 
 !  1. PROCESSING
 !  ------------

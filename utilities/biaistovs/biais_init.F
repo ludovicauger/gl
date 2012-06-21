@@ -20,6 +20,7 @@
 !     25/10/1999 : changement num canaux - cht limite canal 8
 !     10/03/2000 : chg init canaux  terre=+35 glace de mer= -33,-34
 !     13/03/2000 : cht limite canal 8 -> -4/6
+!     03/04/2001 : add NOAA16 (satid 207) - E. Gerard
 !     
 !====================================================================
 
@@ -104,8 +105,8 @@
 !  - 4 -  initialisation common REFSAT
 
       NTSAT(:)=NABSI
-! satellite 200 (NOAA 8) a 206 (NOAA 15)
-      NTSAT(0:6)=(/ 8,9,10,11,12,14,15 /)
+! satellite 200 (NOAA 8) a 207 (NOAA 16)
+      NTSAT(0:7)=(/ 8,9,10,11,12,14,15,16 /)
 ! bornes canal 8
       VT8(:,:)=RABSI
 

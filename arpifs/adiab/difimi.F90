@@ -1,4 +1,4 @@
-SUBROUTINE DIFIMI(KLTST,KLATMX,KLATP,KLEV,PVER,PSCD,PAL,PDV)
+SUBROUTINE DIFIMI(KLTST,KLATMX,KLATP,KLEV,KDIM2,PVER,PSCD,PAL,PDV)
 
 !  Implicit fourth-order horizontal diffusion for wavenumber KM#0
 
@@ -10,6 +10,7 @@ SUBROUTINE DIFIMI(KLTST,KLATMX,KLATP,KLEV,PVER,PSCD,PAL,PDV)
 !        KLATMX - first dimension of array
 !        KLATP - length of computations in latitude
 !        KLEV - vertical dimension
+!        KDIM2 - second dimension of PDV
 !        PVER - vertical dependency of K
 !        PSCD - scaling factor
 !        PAL  - precomputed array for matrix inversion
@@ -41,12 +42,13 @@ INTEGER_M :: KLATMX
 INTEGER_M :: KLATP
 INTEGER_M :: KLEV
 INTEGER_M :: KLTST
+INTEGER_M :: KDIM2
 
 REAL_B :: PAL(9,KLEV,0:KLATP)
 REAL_B :: PSCD(0:KLATP)
 REAL_B :: PVER(KLEV)
 !   INPUT/OUTPUT:
-REAL_B :: PDV(2,KLEV,0:KLATMX)
+REAL_B :: PDV(2,KDIM2,0:KLATMX)
 !   LOCAL:
 REAL_B :: ZD1(KLEV,0:KLATP),ZD2(KLEV,0:KLATP)
 REAL_B :: ZB(KLEV,4)

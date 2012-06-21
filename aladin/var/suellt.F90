@@ -41,14 +41,13 @@ SUBROUTINE SUELLT
 !        Original : 95-07-19
 !     Modified: 98-03-25 by C. Fischer and C. Soci - add test for allocations -
 !     Modified: 99-11-05 by C. Fischer - prune out NTSPL -
-
+!     Modified: 01-03-16 by C. Fischer - remove ntraje
 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NSTART   ,NSTOP
-USE YOMCT1   , ONLY : NTRAJE
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVL
 USE YEMSP    , ONLY : SP5A1    ,SP5UB    ,SP5VB
@@ -70,15 +69,10 @@ ENDIF
 WRITE(NULOUT,9990) 'SP5A1    ',SIZE(SP5A1    ),SHAPE(SP5A1    )
 SP5UB => SP5A1(1:NFLEVL,1)
 SP5VB => SP5A1(1:NFLEVL,2)
-IF(NTRAJE == 0.OR.NTRAJE == 1) THEN
-  IF (.NOT.ALLOCATED(SPA1T)) THEN
-    ALLOCATE(SPA1T(NFLEVL,2,(NSTART-NITNMI):NSTOP))
-  ENDIF
-  WRITE(NULOUT,9990) 'SPA1T    ',SIZE(SPA1T    ),SHAPE(SPA1T    )
-ELSE
-  WRITE(UNIT=NULOUT,FMT='('' NTRAJE IS NOT CORRECT FOR ALADIN '')')
-  CALL ABOR1('SUELLT')
+IF (.NOT.ALLOCATED(SPA1T)) THEN
+  ALLOCATE(SPA1T(NFLEVL,2,(NSTART-NITNMI):NSTOP))
 ENDIF
+WRITE(NULOUT,9990) 'SPA1T    ',SIZE(SPA1T    ),SHAPE(SPA1T    )
 
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

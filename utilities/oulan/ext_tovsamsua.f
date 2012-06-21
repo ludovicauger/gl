@@ -1,0 +1,393 @@
+      SUBROUTINE EXT_TOVSAMSUA(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
+     &                         PLATN,PLATS,PLONO,PLONE,KPLEIN)
+!-----------------------------------------------------------------------
+
+      IMPLICIT LOGICAL(L)
+
+#include "oulan_pardimo.h"
+#include "oulan_yomtomv.h"
+#include "oulan_yompin.h"
+#include "oulan_yomdirs.h"
+#include "oulan_yomnbob.h"
+#include "oulan_yomdate.h"
+#include "oulan_yomcsts.h"
+
+      PARAMETER ( JP_NBX_PAR = 20      , JP_DIM_STRUCT = 30*132       )
+
+      CHARACTER  CLLAT            * 12 , CLLON                     * 12
+      CHARACTER  CDTYPM           * 10 , CL_NULL                   *  5
+
+      CHARACTER  CL_TYPE_MESS     * 20 , CL_VERS_MESS              * 20
+      CHARACTER  CL_MIN_DATE      * 14 , CL_MAX_DATE               * 14
+      CHARACTER  CL_LAST_ARRIVED  *  1 , CL_LISTE_PARAM(1)         * 15
+      CHARACTER  CL_LISTE_STAT(1) *  4 , CL_DONNEES(30*5,KNBMESS)  * 80
+      CHARACTER  CL_AUTORISATION  * 30
+      INTEGER    I_PAS_DE_TPS , I_NB_PARAM , I_TYPE_SORTIE , I_NBRE_STAT
+      INTEGER    I_CQ_BDM(JP_DIM_STRUCT,KNBMESS)
+      INTEGER    I_CODE_RETOUR_EXT , I_NB_MESS
+      REAL       Z_DONNEES(JP_DIM_STRUCT,KNBMESS)
+
+      DOUBLE PRECISION  DL_MIN_LAT , DL_MAX_LAT
+      DOUBLE PRECISION  DL_MIN_LON , DL_MAX_LON
+
+      CHARACTER CLINDIC*12,CLSATOUT(10)*3,CLNBSATOUT(10)*6
+      INTEGER   INBSATOUT(10)
+      INTEGER   ICODM(KNBMESS),IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR)
+      INTEGER   INCQ(0:3),ICODL(0:3),ICODC(0:18),INOSAT(30),INBSAT(30)
+      REAL      ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
+
+#include "oulan_yombitu.h"
+
+      CL_NULL  = 'NULL'//CHAR(0)
+
+      INCQ(0) = 0
+      INCQ(1) = 2
+      INCQ(2) = 3
+      INCQ(3) = 1
+
+      ICODL(0) = 0
+      ICODL(1) = 1
+      ICODL(2) = 0
+      ICODL(3) = 0
+
+      ICODC( 0) = 1
+      ICODC( 1) = 0
+      ICODC( 2) = 0
+      ICODC( 3) = 1
+      ICODC( 4) = 0
+      ICODC( 5) = 0
+      ICODC( 6) = 0
+      ICODC( 7) = 1
+      ICODC( 8) = 0
+      ICODC( 9) = 0
+      ICODC(10) = 0
+      ICODC(11) = 1
+      ICODC(12) = 0
+      ICODC(13) = 0
+      ICODC(14) = 0
+      ICODC(15) = 1
+      ICODC(16) = 0
+      ICODC(17) = 0
+      ICODC(18) = 0
+
+      IZERO     = 0
+      ICQUN     = 1
+
+      DO J=1,30
+        INOSAT(J) = 0
+        INBSAT(J) = 0
+      ENDDO
+
+      INUMST   = 0
+      INBEXTOT = 0
+      INBRETOT = 0
+
+      DO J=1,10
+        CLNBSATOUT(J) = '      '
+        CLSATOUT(J)   = '   '
+        INBSATOUT(J)  = 0
+      ENDDO
+
+      I_NB_SAT_OUT = 0
+
+!-----------------------------------------------------------------------
+
+!  Initialisations des arguments de la fonction d'extraction
+!  ---------------------------------------------------------
+
+      CL_TYPE_MESS( 1:10) = CDTYPM
+      CL_TYPE_MESS(11:20) = '          '
+      CL_VERS_MESS        = '%                   '
+      CL_MIN_DATE         = CDATDEB(2)
+      CL_MAX_DATE         = CDATFIN(2)
+      CL_AUTORISATION     = 'OPER                          '
+      CL_LAST_ARRIVED     = 'Y'
+      CL_LISTE_STAT(1)    = 'NULL'
+      CL_LISTE_PARAM(1)   = 'NULL           '
+
+      I_PAS_DE_TPS        = 0
+      I_NB_PARAM          = 0
+      I_TYPE_SORTIE       = 3
+      I_NBRE_STAT         = 0
+      I_NB_MESS           = KNBMESS
+      I_NB_MESS_DEM       = KNBMECR
+
+      DL_MIN_LAT          = PLATS
+      DL_MAX_LAT          = PLATN
+      DL_MIN_LON          = PLONO
+      DL_MAX_LON          = PLONE
+
+      DO J2=1,KNBMESS
+        DO J1=1,150
+          CL_DONNEES(J1,J2) = '                              '//
+     &    '                                                     '
+        ENDDO
+        DO J1=1,JP_DIM_STRUCT
+          Z_DONNEES(J1,J2) = RABSI
+          I_CQ_BDM(J1,J2)  = NABSI
+        ENDDO
+      ENDDO
+
+      KNBMECR = 0
+      KPLEIN  = 0
+
+!-----------------------------------------------------------------------
+
+!  Extraction
+!  ----------
+
+      PRINT *,' '
+      PRINT *,' Extraction des ',CDTYPM
+      PRINT *,' '
+
+      CALL RDLLTDOMAINDECOD( CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
+     S                       CL_MAX_DATE , CL_AUTORISATION ,
+     S                       CL_LAST_ARRIVED , I_PAS_DE_TPS ,
+     S                       CL_NULL , I_NB_PARAM , Z_DONNEES ,
+     S                       CL_DONNEES , CL_NULL , I_TYPE_SORTIE ,
+     S                       I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
+     S                       DL_MIN_LON , DL_MAX_LON , CL_NULL ,
+     S                       I_NBRE_STAT , I_CODE_RETOUR_EXT )
+
+      PRINT *,' '
+      PRINT *,' Fin de l''extraction '
+      PRINT *,' '
+
+         IF ( I_CODE_RETOUR_EXT.NE.0 .AND.
+     S        I_CODE_RETOUR_EXT.NE.1       ) THEN
+            PRINT 101,CDTYPM,I_CODE_RETOUR_EXT
+ 101        FORMAT(/,' Probleme lors de l''extraction des ',A10,
+     S             ' I_CODE_RETOUR_EXT = ',I2,/)
+            RETURN
+         ENDIF
+
+      IF ( NINIT.EQ.1 ) RETURN
+
+!-----------------------------------------------------------------------
+
+!  Traitements
+!  -----------
+
+! 30 messages par paquet, 126 valeurs pour 1 message
+
+      BOUCLE_PAQUET: DO JOP=1,I_NB_MESS
+        IFIN = 30
+        IYET = I_NB_MESS_DEM - (JOP-1)*30
+        IF ( IYET.LT.30 ) IFIN = IYET
+
+        BOUCLE_MESSAGE: DO JO=1,IFIN
+          INBEXTOT  = INBEXTOT + 1
+          JOD       = (JO-1)*132
+          IRLN      = NABSO
+          IOTP      = NABSO
+          IOCH      = NABSO
+          ZLAT      = RABSO
+          ZLON      = RABSO
+          IDAT      = NABSO
+          IETM      = NABSO
+          ZALT      = RABSO
+          INLV      = NABSO
+          IRFL      = 11111
+          ISTD      = 0
+          CLINDIC   = 12H '        '
+          CLLAT     = 12H
+          CLLON     = 12H
+          ICQLAT    = 1
+          ICQLON    = 1
+          ICQDAT    = 1
+          ICQETM    = 1
+          ICQALT    = 1
+
+          DO JA=1,JP_NBX_PAR
+            IVNM(JA) = NABSO
+            ZPOB(JA) = RABSO
+            ZPRL(JA) = RABSO
+            ZVAR(JA) = RABSO
+            IFLG(JA) = NABSO
+          ENDDO
+
+!  Saisie de la locomotive
+
+          IOTP = NSATEM
+          ZLAT = Z_DONNEES(JOD+27,JOP)
+          ZLON = Z_DONNEES(JOD+28,JOP)
+          IF ( I_CQ_BDM(JOD+27,JOP).EQ.2 .OR.
+     &         I_CQ_BDM(JOD+28,JOP).EQ.2 ) CYCLE BOUCLE_MESSAGE
+          WRITE (CLLAT(2:11),'(F10.5)') ZLAT
+          WRITE (CLLON(2:11),'(F10.5)') ZLON
+
+          CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,IZERO,IZERO,IZERO,
+     &                      IZERO,IZERO,IZERO,ZLAT,IOCH)
+
+          IDAT = NINT( Z_DONNEES(JOD+21,JOP) ) * 10000  +
+     &           NINT( Z_DONNEES(JOD+22,JOP) ) * 100    +
+     &           NINT( Z_DONNEES(JOD+23,JOP) )
+          IETM = NINT( Z_DONNEES(JOD+24,JOP) ) * 10000  +
+     &           NINT( Z_DONNEES(JOD+25,JOP) ) * 100    +
+     &           NINT( Z_DONNEES(JOD+26,JOP) )
+
+          IF ( Z_DONNEES(JOD+12,JOP).NE.RABSI ) THEN
+            IINDIC = NINT( Z_DONNEES(JOD+12,JOP) )
+            WRITE (CLINDIC(8:10),'(I3.3)') IINDIC
+            ILPREND = 0
+            DO JSAT=1,MNBSATSEL(N_TOVSAMSUA)
+              IF ( IINDIC.EQ.MNOSATSEL(N_TOVSAMSUA,JSAT) ) ILPREND = 1
+            ENDDO
+            IF ( ILPREND.EQ.0 ) THEN
+              ILYEST = 0
+              DO JSAT=1,I_NB_SAT_OUT
+                IF ( CLINDIC(8:10).EQ.CLSATOUT(JSAT) ) ILYEST = JSAT
+              ENDDO
+              IF ( ILYEST.EQ.0 ) THEN
+                I_NB_SAT_OUT = I_NB_SAT_OUT + 1
+                IF ( I_NB_SAT_OUT.LE.10 ) THEN
+                  CLSATOUT(I_NB_SAT_OUT)  = CLINDIC(8:10)
+                  INBSATOUT(I_NB_SAT_OUT) = 1
+                ENDIF
+              ELSE IF ( ILYEST.LE.10 ) THEN
+                INBSATOUT(ILYEST) = INBSATOUT(ILYEST) + 1
+              ENDIF
+              CYCLE BOUCLE_MESSAGE
+            ENDIF
+            ILENVE = 0
+            DO JNST=1,INUMST
+              IF ( IINDIC.EQ.INOSAT(JNST) ) ILENVE = JNST
+            ENDDO
+            IF ( ILENVE.EQ.0 ) THEN
+              INUMST = INUMST + 1
+              ILENVE = INUMST
+              INOSAT(INUMST) = IINDIC
+            ENDIF
+          ELSE
+            CYCLE BOUCLE_MESSAGE
+          ENDIF
+
+          IF ( I_CQ_BDM(JOD+27,JOP).NE.NABSI )
+     &      ICQLAT = INCQ(I_CQ_BDM(JOD+27,JOP))
+          IF ( I_CQ_BDM(JOD+28,JOP).NE.NABSI )
+     &      ICQLON = INCQ(I_CQ_BDM(JOD+28,JOP))
+          IF ( I_CQ_BDM(JOD+21,JOP).NE.NABSI .AND.
+     &         I_CQ_BDM(JOD+22,JOP).NE.NABSI .AND.
+     &         I_CQ_BDM(JOD+23,JOP).NE.NABSI )
+     &      ICQDAT = MAX0( INCQ(I_CQ_BDM(JOD+21,JOP)) ,
+     &                     MAX0( INCQ(I_CQ_BDM(JOD+22,JOP)) ,
+     &                           INCQ(I_CQ_BDM(JOD+23,JOP)) ) )
+          IF ( I_CQ_BDM(JOD+24,JOP).NE.NABSI .AND.
+     &         I_CQ_BDM(JOD+25,JOP).NE.NABSI .AND.
+     &         I_CQ_BDM(JOD+26,JOP).NE.NABSI )
+     &      ICQETM = MAX0( INCQ(I_CQ_BDM(JOD+24,JOP)) ,
+     &                     MAX0( INCQ(I_CQ_BDM(JOD+25,JOP)) ,
+     &                           INCQ(I_CQ_BDM(JOD+26,JOP)) ) )
+          IRFL = ICQALT*10000 + ICQETM*1000 + ICQDAT*100 + ICQLON*10 +
+     &           ICQLAT
+
+          IF ( Z_DONNEES(JOD+10,JOP).NE.RABSI )
+     &      ISTD = INT(Z_DONNEES(JOD+10,JOP)+REPSILON)
+
+
+!  informations auxiliaires
+
+! info 1  NCMSSIA, NCMSCLA, NCMFOVA
+
+          IVNM(1) = NVNUMB(59)
+          IF ( Z_DONNEES(JOD+13,JOP).NE.RABSI )
+     &      ZPOB(1) = Z_DONNEES(JOD+13,JOP)  
+          IF ( Z_DONNEES(JOD+16,JOP).NE.RABSI )
+     &      ZPRL(1) = Z_DONNEES(JOD+16,JOP)
+          IF ( Z_DONNEES(JOD+17,JOP).NE.RABSI )
+     &      ZVAR(1) = Z_DONNEES(JOD+17,JOP)
+
+! info 2  NCMSTHA, NCMSAZA, NCMSABA
+
+          IVNM(2) = NVNUMB(59)
+          IF ( Z_DONNEES(JOD+29,JOP).NE.RABSI )
+     &      ZPOB(2) = Z_DONNEES(JOD+29,JOP)
+          IF ( Z_DONNEES(JOD+30,JOP).NE.RABSI )
+     &      ZPRL(2) = Z_DONNEES(JOD+30,JOP)
+          IF ( Z_DONNEES(JOD+31,JOP).NE.RABSI )
+     &      ZVAR(2) = Z_DONNEES(JOD+31,JOP)
+
+! info 3  NCMSOZA, NCMSOBA
+
+          IVNM(3) = NVNUMB(59)
+          IF ( Z_DONNEES(JOD+32,JOP).NE.RABSI )
+     &      ZPOB(3) = Z_DONNEES(JOD+32,JOP)
+          IF ( Z_DONNEES(JOD+33,JOP).NE.RABSI )
+     &      ZPRL(3) = Z_DONNEES(JOD+33,JOP)
+
+          INBP = 3
+
+!  Saisie des wagons
+
+!  composition du code qualite (IFLG) :
+
+!     bits 1 et 2   code qualite coordonnee verticale
+!     bits 3 et 4   code qualite parametre mesure
+!     bit    16     coordonnee verticale : numero de canal
+
+          ICQCV = 3
+          ICQPA = 3
+          BOUCLE_TB: DO JTB=1,15
+            IF ( .NOT.LTAMSUATB(JTB) ) CYCLE BOUCLE_TB
+            ID = JOD+42 + (JTB-1)*6
+            IF ( Z_DONNEES(ID+6,JOP).NE.RABSI ) THEN
+              INBP = INBP + 1
+              IVNM(INBP) = NVNUMB(50)
+!             ZPOB(INBP) = Z_DONNEES(ID+1,JOP)
+              ZPOB(INBP) = FLOAT(JTB)
+              ZPRL(INBP) = RABSO
+              ZVAR(INBP) = Z_DONNEES(ID+6,JOP)
+              ICQPA      = 3
+              IF ( I_CQ_BDM(ID+6,JOP).NE.NABSI )
+     &          ICQPA = I_CQ_BDM(ID+6,JOP)
+              IFLG(INBP) = 0
+              IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
+              IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)
+              IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,16)
+            ENDIF
+          ENDDO BOUCLE_TB
+          INLV = INBP
+          IRLN = NCILET + INLV*NCILBO
+
+!  Copie de l'observation sur le fichier d'obs.
+
+          IF ( INBP.GT.3 ) THEN
+            INBRETOT       = INBRETOT + 1
+            INBSAT(ILENVE) = INBSAT(ILENVE) + 1
+            WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
+     &                       IDAT,IETM,ZALT,INLV,IRFL,ISTD,
+     &                       (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
+     &                       IFLG(J),J=1,INBP)
+            KNBMECR = KNBMECR + 1
+            KNBWAG  = KNBWAG + 1
+          ENDIF
+
+        ENDDO BOUCLE_MESSAGE
+
+      ENDDO BOUCLE_PAQUET
+
+      IF ( KNBMECR.EQ.I_NB_MESS_DEM ) KPLEIN = KNBMECR
+
+!-----------------------------------------------------------------------
+
+      WRITE (NULOUT,301) INBEXTOT,INBRETOT
+      DO JNST=1,INUMST
+        WRITE (NULOUT,302) INOSAT(JNST),INBSAT(JNST)
+      ENDDO
+      WRITE (NULOUT,303)
+      DO J=1,10
+        IF ( INBSATOUT(J).GT.0 )
+     &    WRITE (CLNBSATOUT(J),'(I6)') INBSATOUT(J)
+      ENDDO
+      IF ( I_NB_SAT_OUT.GT.0 ) WRITE (NULOUT,304) CLSATOUT,CLNBSATOUT
+
+ 301  FORMAT(/,'     Extraction des donnees TOVSAMSUA',/,5X,32('-'),//,
+     &  ' Nombre messages extraits   : ',I6,/,' Nombre messages rete',
+     &  'nus    : ',I6,/)
+ 302  FORMAT(' Satellite :  ',I3,6X,I6,' messages')
+ 303  FORMAT(/)
+ 304  FORMAT(/,' Satellites extraits, non retenus : ',10(3X,A3,2X),/,
+     &       36X,10(A6,2X))
+
+      RETURN
+      END

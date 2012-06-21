@@ -1,4 +1,4 @@
-	SUBROUTINE PROFAC(KDATE,KNUMOD,PLATS,PLATN,
+	SUBROUTINE PROFAC(KDATE,KNUMOD,KSCI,PLATS,PLATN,
      &                     PLONW,PLONE,KNXLON,KNLATI,
      &      KSEC1,KSEC2)
 !
@@ -22,11 +22,13 @@
 !        JMA 29/5/97 an 2000 =/ du 21 siecle
 !        JMA 1/98 f90 etc...
 !        JMA 7/9/99 modification jour/heure pour previ saisonniere
+!        JMA 24/01/01 ajout pour previ saisonniere indice suplementaire
 !-------------------------------------------------------------------
         IMPLICIT NONE    
 !
         INTEGER,DIMENSION(11) :: KDATE	
         INTEGER :: KNUMOD
+        INTEGER :: KSCI
 	REAL    :: PLATS
 	REAL    :: PLATN
 	REAL    :: PLONW
@@ -92,7 +94,7 @@
 !
 !          IDENTIFICATION D'ORIGINE  ... Cocorico
 !
-           KSEC1(2) =  85
+           KSEC1(2) = KSCI 
 !
 !          And NOW ANNEE MOIS JOUR HEURE DU RESEAU
 !
@@ -110,7 +112,10 @@
 !
        	    KSEC1(21)= ( 1 + (KDATE(1)-1)/100 )
 !       modification pour les prevision saisonnieres
-            IF(KNUMOD.EQ.75) THEN
+            IF(( KSCI.EQ.85.AND.KNUMOD.EQ.75).OR.
+     &   (KSCI.EQ.84.AND.(KNUMOD.GE.101.AND.KNUMOD.LE.131)))
+     &                              THEN
+
 !           d  heure en jour  !
             KDATE(6)=2
             KDATE(7)=KDATE(7)/24

@@ -55,6 +55,7 @@ USE YOMFPC   , ONLY : NFPCLI
 !    Ryad El Khatib 00-04-13 - IKIND for fpnilphy
 !    Ryad El Khatib 00-08-23 - CFPVT0
 !    R. El Khatib : 00-08-18 derived type
+!    R. El Khatib : 01-03-26 change IKIND to prevent unexpected abort
 !     ------------------------------------------------------------------
 #endif
 
@@ -117,7 +118,7 @@ ENDIF
 
 LLNIL (:)=.FALSE.
 IF (.NOT.LDBUF2) THEN
-  IKIND(:)=1
+  IKIND(:)=-9
   CALL FPNILPHY(KFIELDS,IST,IEND,ZROW,KFIELDS,IPROMA,LLNIL,ZAUX,&
    &NFPVT0,CLNAME,IKIND)
 ENDIF

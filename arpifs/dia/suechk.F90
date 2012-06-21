@@ -43,6 +43,8 @@ USE YOMCHK   , ONLY : JPGPCHK  ,JPFLDCHK ,LECHKEVO ,LECHKTND ,&
 !        Modified by D. Giard     : 95-02-20 tend. diagn. optional (LECHKTND)
 !                                            freq. of diagnostics (NFRQCHK)
 !        Modified by D. Giard     : 95-12-04 Ps instead of ln(PS) if LECHKPS 
+!        C.Fisher, L. Gaytandjieva : 01-04-02 provisional initialization of
+!                                             nchktend
 !     ------------------------------------------------------------------
 #endif
 
@@ -111,6 +113,9 @@ IF (LECHKEVO) THEN
 ENDIF
 
 !        2.3 Compute additional values
+
+! Provisional initialization of NCHKTEND
+! NCHKTEND will be reset in echkevo
 
 IF (LECHKTND) THEN
   NCHKTEND= NFLDCHK*NDLON*NDGLG

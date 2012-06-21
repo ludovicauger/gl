@@ -139,8 +139,10 @@ VIEWS=\
 	robhdr_obsort \
 	robhdr_screen \
 	robhdr_tc \
+	robody \
 	robody_screen \
 	robody_tc \
+	robody_traj \
 	robody_traj_0 \
 	robody_traj_1 \
 	robody_traj_2 \

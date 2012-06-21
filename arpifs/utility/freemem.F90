@@ -47,6 +47,7 @@ USE YOMCT0   , ONLY : LELAM
 !        Modified : 97-06-17 K. YESSAD (add missing deallocations).
 !        Modified : 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !        Modified : 00-10-25 M Hamrud (transform package)
+!                   01-04-18 G Radnoti (ald transform package)
 !     ------------------------------------------------------------------
 #endif
 
@@ -128,9 +129,11 @@ IF (LELAM) CALL DEELLO
 
 !*       15.    RELEASE SPACE ALLOCATED BY TRANSFORM PACKAGE
 !               --------------------------------------------
-
-CALL TRANS_END
-
+IF (LELAM) THEN
+  CALL ETRANS_END
+ELSE
+  CALL TRANS_END
+ENDIF
 !     ------------------------------------------------------------------
 
 RETURN

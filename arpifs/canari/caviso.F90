@@ -29,7 +29,7 @@ USE QAKEKI   , ONLY : NDBPAF   ,NDBPACQ  ,NDBPAACQ ,NDBPAAU  ,&
                      &NCQEPC   ,NCQEPI   ,NCQEIN   ,NCQKCO   ,NCQKPC   ,&
                      &NCQKPI   ,NCQKIN   ,NCLNCO   ,NCLNPC   ,NCLNPI   ,&
                      &NCLNIN   ,NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,&
-                     &NCUH2M   ,NCUV10   ,NCURR    ,NCUSST
+                     &NCUH2M   ,NCUV10   ,NCUSN    ,NCUSST
 
 
 IMPLICIT NONE
@@ -308,7 +308,7 @@ DO J1 = 1,JPNOTP
         ICQU( 4) = KBITLU(IFLG,NCUT2M,1)
         ICQU( 5) = KBITLU(IFLG,NCUH2M,1)
         ICQU( 6) = KBITLU(IFLG,NCUV10,1)
-        ICQU( 7) = KBITLU(IFLG,NCURR ,1)
+        ICQU( 7) = KBITLU(IFLG,NCUSN ,1)
         ICQU( 8) = KBITLU(IFLG,NCUSST,1)
 
         DO JCQ=1,8

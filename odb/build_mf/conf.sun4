@@ -1,0 +1,27 @@
+
+# cpp
+
+CPP=/lib/cpp
+
+# compilers
+
+VCCNAME=cc
+FRTNAME=/net/detritus/export/opt/SUNWspro/bin/f90
+
+# flags
+
+VCCFLAGS="-g -DSUN4"
+VCCPXFLAGS=$VCCFLAGS
+VCCLDFLAGS="-g"
+F90FLAGS="-c -g -xpp=cpp -DSUN4"
+ODB98FLAGS="-lm"
+
+# includes
+
+VCCINCL="-I. -I../include"
+
+# ioassign
+
+ODB_IOASSIGN_PARAMS="-r 1m -w 1m"
+ODB_IOASSIGN_MAXPROC=256
+

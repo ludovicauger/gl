@@ -5,10 +5,10 @@ SUBROUTINE SUVPOS(CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
 #include "tsmbkind.h"
 
 USE PARFPOS  , ONLY : JPOSDYN
-USE YOMCT0   , ONLY : LELAM
 USE YOMDIM   , ONLY : NFPXLEV
 USE YOMAFN   , ONLY : TFP_DYNDS,TFP_U    ,TFP_V    ,TFP_PSI  ,TFP_KHI  ,&
-           &TFP_ABS  ,TFP_VOR  ,TFP_DIV  ,TFP_TN   ,TFP_TX
+           &TFP_ABS  ,TFP_VOR  ,TFP_DIV  ,TFP_TN   ,TFP_TX   ,TFP_HUN  ,&
+           &TFP_HUX
 USE YOMFPC   , ONLY : NFPDOM   ,LFPUVDZ  ,LFPUVKP  ,CFPFMT
 USE YOMVPOS  , ONLY : QFPTYPE
 
@@ -78,6 +78,7 @@ USE YOMVPOS  , ONLY : QFPTYPE
 !    D.Dent       : 99-05-06  support for log surface pressure
 !    R. El Khatib : 00-08-18 derived type
 !    D. Dent      : 00-04-12  support for computation of Montgomery geopotential
+!    R. El Khatib : 01-05-07 control HUn,HUx
 !     ------------------------------------------------------------------
 #endif
 
@@ -201,7 +202,7 @@ QFPTYPE%IDIL(TFP_V%ICOD) = 0
 QFPTYPE%IDIL(TFP_PSI%ICOD) = 0
 QFPTYPE%IDIL(TFP_KHI%ICOD) = 0
 
-!        3.2   Add missing requests
+!        3.2   Add missing requests : this is important to make the spectral direct transform work !!
 
 DO JTEST=1,4
   IF (JTEST == 1) THEN
@@ -233,36 +234,37 @@ DO JTEST=1,4
   ENDIF
 ENDDO
 
-!        3.3   Number of fields needed in each space : 
+!        3.3   Number of fields needed in each space and special computations :
 
 QFPTYPE%ISKP(:)=1
 QFPTYPE%ILED(:)=0
 QFPTYPE%ILEI(:)=0
 
-IF (LDFIT3) THEN
-  IF (QFPTYPE%LL(TFP_U%ICOD).AND.QFPTYPE%LL(TFP_V%ICOD)) THEN
-!   Save space for vor/div computed from wind in spectral space
-    QFPTYPE%ILED(TFP_U%ICOD)=1
-    QFPTYPE%ILED(TFP_V%ICOD)=1
-    QFPTYPE%ILEI(TFP_U%ICOD)=1
-    QFPTYPE%ILEI(TFP_V%ICOD)=1
-  ENDIF
-  IF (LFPUVKP) THEN
-!   Save space for Psi/Khi computed from wind in spectral space
-    QFPTYPE%ILED(TFP_PSI%ICOD)=1
-    QFPTYPE%ILED(TFP_KHI%ICOD)=1
-  ENDIF
-  IF (LFPUVDZ) THEN
-!   Save space for auxilary vor/div in gridpoint space
-    QFPTYPE%ISKP(TFP_ABS%ICOD)=2
-    QFPTYPE%ISKP(TFP_VOR%ICOD)=2
-    QFPTYPE%ISKP(TFP_DIV%ICOD)=2
-!   Save space for auxilary vor/div in spectral space
-    QFPTYPE%ILED(TFP_ABS%ICOD)=2
-    QFPTYPE%ILED(TFP_VOR%ICOD)=2
-    QFPTYPE%ILED(TFP_DIV%ICOD)=2
-  ENDIF
+IF (LFPUVKP) THEN
+! Khi and Psi are computed from U and V rather than from Vor and Div
+  QFPTYPE%ILED(TFP_KHI%ICOD)=QFPTYPE%IFIT(TFP_KHI%ICOD)
+  QFPTYPE%ILED(TFP_PSI%ICOD)=-QFPTYPE%IFIT(TFP_PSI%ICOD)*TFP_KHI%ICOD
 ENDIF
+QFPTYPE%ILEI(TFP_KHI%ICOD)=1*QFPTYPE%IFIT(TFP_KHI%ICOD)
+QFPTYPE%ILEI(TFP_PSI%ICOD)=1*QFPTYPE%IFIT(TFP_PSI%ICOD)
+
+IF (LFPUVDZ) THEN
+! Vor and Div are computed from U and V
+  QFPTYPE%ISKP(TFP_ABS%ICOD)=1+QFPTYPE%IFIT(TFP_ABS%ICOD)
+  QFPTYPE%ISKP(TFP_VOR%ICOD)=1+QFPTYPE%IFIT(TFP_VOR%ICOD)
+  QFPTYPE%ISKP(TFP_DIV%ICOD)=1+QFPTYPE%IFIT(TFP_DIV%ICOD)
+  QFPTYPE%ILED(TFP_ABS%ICOD)=2*QFPTYPE%IFIT(TFP_ABS%ICOD)
+  QFPTYPE%ILED(TFP_VOR%ICOD)=2*QFPTYPE%IFIT(TFP_VOR%ICOD)
+  QFPTYPE%ILED(TFP_DIV%ICOD)=3*QFPTYPE%IFIT(TFP_DIV%ICOD)
+ENDIF
+IF (.NOT.LLMODEL) THEN
+! U and V will be spectrally fitted as Vor and Div
+  QFPTYPE%ILED(TFP_U%ICOD)=QFPTYPE%IFIT(TFP_U%ICOD)
+  QFPTYPE%ILED(TFP_V%ICOD)=-QFPTYPE%IFIT(TFP_V%ICOD)*TFP_U%ICOD
+  QFPTYPE%ILEI(TFP_U%ICOD)=-1*QFPTYPE%IFIT(TFP_U%ICOD)
+  QFPTYPE%ILEI(TFP_V%ICOD)=-2*QFPTYPE%IFIT(TFP_V%ICOD)
+ENDIF
+  
 
 !        3.4   Special difficulties if spectral outputs : 
 
@@ -272,29 +274,14 @@ IF (LLMODEL.AND.LDFIT3) THEN
 !   Better remove it for the time being ... (cf ESPFP)
     QFPTYPE%LL(TFP_ABS%ICOD)=.FALSE.
   ENDIF
-  IF (LELAM) THEN
-    IF (QFPTYPE%LL(TFP_VOR%ICOD).OR.QFPTYPE%LL(TFP_DIV%ICOD)) THEN
-!     => (Vor,Div) will be available as (U,V) out of spectral space
-!     so more computation is needed to recover them
-!     Better remove them for the time being ... (cf ESPFP)
-      QFPTYPE%LL(TFP_VOR%ICOD)=.FALSE.
-      QFPTYPE%LL(TFP_DIV%ICOD)=.FALSE.
-    ENDIF
-  ELSE
-    IF (QFPTYPE%LL(TFP_U%ICOD).OR.QFPTYPE%LL(TFP_V%ICOD)) THEN
-!     => (U,V) will be available as (Vor,Div) out of spectral space
-!     so more computation is needed to recover them
-!     Better remove them for the time being ... (cf ESPFP)
-      QFPTYPE%LL(TFP_U%ICOD)=.FALSE.
-      QFPTYPE%LL(TFP_V%ICOD)=.FALSE.
-    ENDIF
-  ENDIF
 ENDIF
 
 IF (LLMODEL) THEN
-! Computation of Extreme temperatures are out of object since Tcls is at disposal.
+! Computation of Extrema are out of object since cls fields are at disposal.
   QFPTYPE%LL(TFP_TX%ICOD)=.FALSE.
   QFPTYPE%LL(TFP_TN%ICOD)=.FALSE.
+  QFPTYPE%LL(TFP_HUX%ICOD)=.FALSE.
+  QFPTYPE%LL(TFP_HUN%ICOD)=.FALSE.
 ENDIF
 
 !        3.4   Nullify all dimensionning parameters for non-requested fields

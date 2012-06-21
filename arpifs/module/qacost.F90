@@ -1,8 +1,8 @@
 MODULE QACOST
 
 !****-------------------------------------------------------------------
-!**** CD QACOST  :   COEFFICIENTS POUR LA MODELISATION STATISTIQUE
-!     modif      :   LG 03/00 QPOHSN added
+!****   QACOST :   COEFFICIENTS POUR LA MODELISATION STATISTIQUE
+!****   ------
 !****-------------------------------------------------------------------
 !  PARAMETRES DEVANT ETRE INITIALISES POUR CHAQUE POINT D'ANALYSE A
 !  PARTIR DES VALEURS DE "QACOSS" VIA LA ROUTINE "CAINSU".
@@ -33,5 +33,6 @@ REAL_B :: QPOVORBL(JPTASM)
 REAL_B :: QPODIVBL(JPTASM)
 REAL_B :: QNUBL(JPTASM)
 REAL_B :: QKPBL(JPTASM)
+REAL_B :: QPOHPSN(JPTASM)
 !****-------------------------------------------------------------------
 END MODULE QACOST

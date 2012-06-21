@@ -41,7 +41,7 @@ USE QACTEX   , ONLY : LAEINC   ,LAEOMF   ,&
                      &LAEOMN   ,LAECHK   ,LAEPDS   ,LAEUVT   ,LAEHUM   ,&
                      &LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,&
                      &LAEICS   ,LAECDS   ,LAESTA   ,LAEWIO   ,LAERFO   ,&
-                     &NAEINC
+                     &LVERAL   ,NAEINC
 USE QAIMPO   , ONLY : LAVISO   ,LAVOLO   ,LAVORO   ,LAVOCQ   ,          &
                      &LAVOAN   ,NBSYVO   ,NBAIVO   ,NBSBVO   ,NBDRVO   ,&
                      &NBTPVO   ,NBPLVO   ,NBSTVO   ,NINDVO
@@ -237,7 +237,7 @@ ENDIF
 
 !  - 6.2 -  Synthese des codes qualite
 
-CALL CANTIK
+IF (.NOT.LVERAL) CALL CANTIK
 
 !  - 6.3 -  Impressions
 
@@ -317,9 +317,9 @@ IF (ALLOCATED(RZDSELG)) DEALLOCATE(RZDSELG)
           &  3X,'*   debut analyses   *',/, &
           &  3X,'**********************',/)
 
-702 FORMAT(3X,'********************',/, &
-          &3X,'*   fin analyses   *',/, &
-          &3X,'********************',/)
+702 FORMAT(/,3X,'********************',/, &
+          &  3X,'*   fin analyses   *',/, &
+          &  3X,'********************',/)
 
 !---------------------------------------------------------------------------
 !  - 8 -  Ecriture du fichier analyse

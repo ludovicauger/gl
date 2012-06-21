@@ -5,7 +5,6 @@ SUBROUTINE ESPAREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
 
 USE YOMDIM   , ONLY : NSMAX    ,NMSMAX    ,NSEFRE   ,NSPEC2G
 USE YOMLAP   , ONLY : NSPINDX
-USE YOMCT0   , ONLY : LMESSP
 USE YOMMPG   , ONLY : NDIM0G
 
 #ifdef DOC
@@ -54,6 +53,7 @@ USE YOMMPG   , ONLY : NDIM0G
 !     --------------
 !        Original : 95-06-10
 !        R. El Khatib : 98-02-13 : direct and reverse order ; DM aspect.
+!        R. El Khatib : 01-03-15 : remove shared memory code
 !     ------------------------------------------------------------------
 #endif
 
@@ -74,46 +74,27 @@ INTEGER_M :: IFTM, II, ISP, JLEV, JM, JN, JSP
 !*       1.   Rearrange spectral data structure
 !             ---------------------------------
 
-IF (LMESSP) THEN
-
-  CALL ELLIPS(NSMAX,NMSMAX,ISNAX,ISMAX)
-  DO JLEV=1,KFLEV
-    II=0
-    DO JN=0,NSMAX
-      DO JM=0,ISMAX(JN)
-        IF (LD_FILE_TO_MODEL) THEN
-          DO IFTM=0,3
-            ISP=NDIM0G(JM)+4*JN+IFTM
-            II=II+1
-            PSPBUF(JLEV,ISP)=PSPFILE(JLEV,II)
-          ENDDO
-        ELSE
-          DO IFTM=0,3
-            ISP=NDIM0G(JM)+4*JN+IFTM
-            II=II+1
-            PSPFILE(JLEV,II)=PSPBUF(JLEV,ISP)
-          ENDDO
-        ENDIF
-      ENDDO
+CALL ELLIPS(NSMAX,NMSMAX,ISNAX,ISMAX)
+DO JLEV=1,KFLEV
+  II=0
+  DO JN=0,NSMAX
+    DO JM=0,ISMAX(JN)
+      IF (LD_FILE_TO_MODEL) THEN
+        DO IFTM=0,3
+          ISP=NDIM0G(JM)+4*JN+IFTM
+          II=II+1
+          PSPBUF(JLEV,ISP)=PSPFILE(JLEV,II)
+        ENDDO
+      ELSE
+        DO IFTM=0,3
+          ISP=NDIM0G(JM)+4*JN+IFTM
+          II=II+1
+          PSPFILE(JLEV,II)=PSPBUF(JLEV,ISP)
+        ENDDO
+     ENDIF
     ENDDO
   ENDDO
-
-ELSE
-
-  DO JLEV=1,KFLEV
-    IF (LD_FILE_TO_MODEL) THEN
-      DO JSP=1,NSEFRE
-        PSPBUF(JLEV,NSPINDX(JSP))=PSPFILE(JLEV,JSP)
-      ENDDO
-    ELSE
-      DO JSP=1,NSEFRE
-        PSPFILE(JLEV,JSP)=PSPBUF(JLEV,NSPINDX(JSP))
-      ENDDO
-    ENDIF
-  ENDDO
-
-ENDIF
-
+ENDDO
 
 !     ------------------------------------------------------------------
 

@@ -41,6 +41,7 @@ SUBROUTINE SUEOPH
 !        R. El Khatib : 98-01-30  : "exact" majoration for MAXFIELD
 !        R. El Khatib : 99-12-06 : short formula for unpacked subtruncation
 !        R. El Khatib : 00-06-05 : LTIMEP0
+!        M. Szczech   : 01-03-14 : Phasing ->AL15 ( + no more lmessp)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -50,7 +51,7 @@ USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NMSMAX   ,&
             &NSMAX    ,NS3D     ,NS2D     ,NDGUNG   ,NDGUXG   ,&
             &NDLUNG   ,NDLUXG   ,NFGPUA
 USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NEDOM
-USE YOMCT0   , ONLY : CNMEXP   ,LARPEGEF ,LMESSP   ,NCONF 
+USE YOMCT0   , ONLY : CNMEXP   ,LARPEGEF ,NCONF 
 USE YOMCST   , ONLY : RDAY
 USE YOMOP    , ONLY : CFNSH    ,CFNTLSH  ,CFNGG    ,CFNISH   ,&
             &CFNIGG   ,CFNPL    ,CNMCA    ,CFNRF    ,CFNAN    ,&
@@ -90,14 +91,10 @@ LOGICAL :: LLGARD
 !              ---------------------
 
 IF(LARPEGEF) THEN
-  IF (.NOT.LMESSP) THEN
-    MAXFIELD=1
-  ELSE
-    MAXFIELD=MAX(NS3D+NFGPUA,NFP3DF)*JPMXLE&
-     &+MAX(NS2D,NFP2DF)  +MAX(NGP,NFPPHY)&
-     &+MAX(NFDCFU,NFPCFU)+MAX(NFDXFU,NFPXFU)
-    CALL SUARPIO(1)
-  ENDIF
+  MAXFIELD=MAX(NS3D+NFGPUA,NFP3DF)*JPMXLE&
+   &+MAX(NS2D,NFP2DF)  +MAX(NGP,NFPPHY)&
+   &+MAX(NFDCFU,NFPCFU)+MAX(NFDXFU,NFPXFU)
+  CALL SUARPIO(1)
 ENDIF
 
 !*       1.1  WORK FILES AND DIAGNOSTIC OUTPUT

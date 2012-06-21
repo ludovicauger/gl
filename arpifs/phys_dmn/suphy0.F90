@@ -68,6 +68,7 @@ SUBROUTINE SUPHY0(KULOUT)
 !        Modified by J.M. Piriou: 2000-08-23 (cloud core buoyancy as a fraction of an undilute plume (GCVNU)).
 !        Modified by J.M. Piriou: 2000-10-06 (exponent USURIDE).
 !        Modified by E. Bazile  : 2000-12-12 CYCORA's default value. 
+!        Modified by J.M. Piriou: 2001-04-05 (introduce GCVMLT).
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -96,7 +97,7 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,&
             &USURICE  ,USURICL  ,VCHRNK   ,&
             &VKARMN   ,VZ0CM    ,XNBMAX   ,LSUDW    ,LSUPR    ,&
             &RICRLM   ,XBLM     ,XMINLM   ,&
-            &XMAXLM   ,XWSALM   ,XWSBLM   ,GCVNU
+            &XMAXLM   ,XWSALM   ,XWSBLM   ,GCVNU    ,GCVMLT
 
 
 IMPLICIT NONE
@@ -133,6 +134,7 @@ GCOMOD=0._JPRB
 GCVADS=0.8_JPRB
 GCVALFA=0.7E-4_JPRB
 GCVBETA=0.2_JPRB
+GCVMLT=-_ONE_
 GCVNU=_ZERO_
 GCVPSI=_ZERO_
 GDDEVA=0.25_JPRB
@@ -290,8 +292,9 @@ WRITE(UNIT=KULOUT,FMT='('' XWSALM = '',E10.4,'' XWSBLM = '',E10.4 &
  &,'' GCVALFA= '',E10.4,'' GCVPSI = '',E10.4 &
  &,'' USURICL= '',E10.4,'' USURICE= '',E10.4,/ &
  &,'' USURID= '',E10.4,'' USURIDE= '',E10.4,'' GCVNU= '',E10.4 &
+ &,'' GCVMLT= '',E10.4 &
      &)')&
- &XWSALM,XWSBLM,GCVALFA,GCVPSI,USURICL,USURICE,USURID,USURIDE,GCVNU
+ &XWSALM,XWSBLM,GCVALFA,GCVPSI,USURICL,USURICE,USURID,USURIDE,GCVNU,GCVMLT
 
 !     ------------------------------------------------------------------
 

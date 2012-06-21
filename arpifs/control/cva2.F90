@@ -315,8 +315,7 @@ N1GDI=0
 !              Instead, use normal MX-files, produced by STEPO elsewhere.
 !              SAVMINI not needed for 3d-var.
 
-IF ( (.NOT.LN1CG1).AND.&
-     &((NCONF==131).OR.(NCONF==101).OR.(NCONF==151)) ) THEN
+IF ( ((NCONF==131).OR.(NCONF==101).OR.(NCONF==151)) ) THEN
   WRITE(NULOUT,*) '--- Variational job : write estimate ',&
    &'of the Hessian -----------------------'
 

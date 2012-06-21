@@ -36,6 +36,8 @@
 !        --------------
 !                         JMA nov 98 
 !                         JMA  fev 99 ( Hoper argument)
+!                         JMA  oct 2000 ( avancee de lecture
+!                                      en cas de plantage FACILE)
 !
 !---------------------------------------------------------------------------
 !--
@@ -144,7 +146,9 @@
 !
 	  IF(IREP.NE.0.OR.LDF) THEN
 	   WRITE(KULOUT,*) ' PROB FACILE ',IREP,CDPREF,' ',KNIV,' ',
-     &                  CDSUFF,' ',CDNOMA,' LDF ',LDF
+     &                  CDSUFF,' ',CDNOMA,' LDF Spectral ',LDF
+!          avanc≈e d'un article pour ne pas boucler     
+            IF(IREP.NE.0) CALL LFILAS(IREP,KULA,CDNOMA,ZCHAMP,ILONG)
            ELSE
 !
 !      3.0/ ECRITURE SEQUENTIEL

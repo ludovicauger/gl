@@ -1,7 +1,7 @@
 SUBROUTINE CANAPE
 !****------------------------------------------------------------------------
-!****  CANAPE : DEFINITION DU MODELE STATISTIQUE
-!****           (called by CALIFE).
+!****  CANAPE : DEFINITION DU MODELE STATISTIQUE  (called by CALIFE)
+!****  ------
 !****------------------------------------------------------------------------
 !  BUT : INITIALISATION DES DIFFERENTS COEFFICIENTS POUR LA DEFINITION DU
 !  ---   MODELE STATISTIQUE (module QAREF):
@@ -22,7 +22,7 @@ USE QAREF    , ONLY : REF_STAT ,&
                      &REF_A_DIV1,REF_NU_BL,REF_KP_BL,&
                      &REF_MU1  ,REF_MU2  ,REF_MU3  ,REF_NU1  ,&
                      &REF_NU2  ,REF_NU3  ,REF_PHUD ,REF_PHHU ,&
-                     &REF_PVH  ,REF_COEFN,REF_COEFT,REF_COEFS
+                     &REF_PVH  ,REF_COEFN,REF_COEFT,REF_COEFS,REF_AP_SN
 
 IMPLICIT NONE
 
@@ -148,6 +148,8 @@ REF_A_H2  =  50000._JPRB
 REF_A_VOR1=  50000._JPRB
 REF_A_DIV1=  50000._JPRB
 
+REF_AP_SN = 0.05_JPRB
+
 REF_NU_BL = 1._JPRB
 REF_KP_BL = 100._JPRB
 
@@ -196,6 +198,7 @@ WRITE(NULOUT,'(/,A63,/,A15,F6.2,(4F10.2),/,A12,(5F10.0),/)')&
      &'                 SST      neige       T2        H2       vent  ',&
      &'  ecart-type   ',REF_S_SST, REF_S_SN, REF_S_T2, REF_S_H2, REF_S_V1,&
      &'  portee (m)',REF_A_SST, REF_A_SN, REF_A_T2, REF_A_H2, REF_A_VOR1
+WRITE(NULOUT,'(A12,F7.2)') '  ref_ap_sn = ', REF_AP_SN
 WRITE(NULOUT,'(A12,F7.2)') '  ref_nu_bl = ', REF_NU_BL
 WRITE(NULOUT,'(A12,F7.2)') '  ref_kp_bl = ', REF_KP_BL
 WRITE(NULOUT,'(A12,F7.2)') '  ref_mu1   = ', REF_MU1

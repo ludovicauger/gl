@@ -3,9 +3,13 @@ SUBROUTINE STEPOTL(CDCONF)
 
 #include "tsmbkind.h"
 
+USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOPDIS
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOPDIS&
+                    &,LELAM    ,LNHDYN   ,LRUBC
+USE YEMDIM   , ONLY : LECOBI
+USE YEMCT0   , ONLY : NECRIPL  ,NECOTL
 USE YOMCT3   , ONLY : NSTEP
 
 #ifdef DOC
@@ -25,13 +29,19 @@ USE YOMCT3   , ONLY : NSTEP
 !     CHARACTER*9 CDCONF
 !   1 : configuration of IOPACK      write the trajectory
 !   2 : configuration of TRANSINVH  inverse Legendre transform
+!   2 : configuration of ETRANSINVH inverse North/South Fourier tr. (LAM)
 !   3 : configuration of TRANSINVH  inverse Fourier transform
+!   3 : configuration of ETRANSINVH inverse East/West Fourier tr. (LAM)
 !   4 : configuration of CPCTL      lin. tan. grid point computations
 !   5 : configuration of POSTL      post processing
 !   6 : configuration of OBSVTL     comparison to observations
 !   7 : configuration of TRANSDIRH  direct Fourier transform
+!   7 : configuration of ETRANSDIRH direct East/West Fourier tr. (LAM)
 !   8 : configuration of TRANSDIRH  direct Legendre transform
+!   8 : configuration of ETRANSDIRH direct North/South Fourier tr. (LAM)
 !   9 : configuration of SPC        spectral space computations
+!   9 : configuration of ESPCH      spectral space computations (LAM)
+!   9 : configuration of ESPAY/ESPAWR spectral space computations (LAM/NHS)
 
 
 !        Implicit arguments :
@@ -63,6 +73,8 @@ USE YOMCT3   , ONLY : NSTEP
 !        M.Hamrud    : 97-02-24 Use OBSVTL instead of OBSV
 !        D.Dent      : 97-10-02 Replace SECOND by USER_CLOCK 
 !        M.Hamrud    : 00-10-25 implementation of transform package
+!        C. Fischer  : 01-03-14 merge Aladin with Arp/IFS version
+!        G. Radnoti  : 01-03-15 Aladin spectral transform package
 !     --------------------------------------------------- 
 #endif
 
@@ -71,6 +83,9 @@ IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IJUM
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLCPL
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCT, ZJUM, ZVT, ZWT
@@ -106,6 +121,18 @@ ENDIF
 IF (LOPDIS) THEN
   CALL OPDIS(CDCONF,'STEPOTL ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
 ENDIF
+
+!        0.1   Define configurations for coupling LBC in LAM
+
+LLCPL = (LELAM.AND.LECOBI.AND.NECRIPL == 1.AND.&
+        &.NOT.(LRUBC.AND.CDCONF(9:9) /= 'T')) .AND.&
+        &((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
+        &CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0') .AND.&
+        &(NCONF/100 == 0.OR.NCONF/100 == 2.OR.&
+         &NCONF/100 == 7.OR.NCONF == 801.OR.&
+         &(NECOTL < 0.AND.(NCONF == 401.OR.&
+         &NCONF == 501.OR.NCONF == 601)))
+
 !     ------------------------------------------------------------------
 
 !*       1.    READ TRAJECTORY (NOT NORMALLY DONE HERE ANY LONGER).
@@ -123,7 +150,11 @@ ENDIF
 
 IF(CDCONF(2:2) /= '0')THEN
 
-  CALL TRANSINVH(CDCONF)
+  IF (LELAM) THEN
+    CALL ETRANSINVH(CDCONF)
+  ELSE
+    CALL TRANSINVH(CDCONF)
+  ENDIF
 
 ENDIF
 !     ------------------------------------------------------------------
@@ -149,7 +180,11 @@ ENDIF
 
 IF(CDCONF(8:8) /= '0')THEN
 
-  CALL TRANSDIRH(CDCONF)
+  IF (LELAM) THEN
+    CALL ETRANSDIRH(CDCONF,LLCPL)
+  ELSE
+    CALL TRANSDIRH(CDCONF)
+  ENDIF
 
 ENDIF
 !     ------------------------------------------------------------------
@@ -159,7 +194,20 @@ ENDIF
 
 IF(CDCONF(9:9) /= '0')THEN
 
-  CALL SPCH(CDCONF(9:9))
+  IF(.NOT.LELAM) THEN
+    CALL SPCH(CDCONF(9:9))
+  ELSE
+!*      iteration of S.-I. solver if required
+    IF (LNHDYN.AND.(NSITER > 0)) THEN
+      IF (NCURRENT_ITER == 0) THEN
+        CALL ESPAWR
+      ELSEIF (NCURRENT_ITER /= 0) THEN
+        CALL ESPAY(CDCONF(9:9))
+      ENDIF
+    ENDIF
+!*      standard spectral computations
+    CALL ESPCH(CDCONF(9:9))
+  ENDIF
 
 ENDIF
 !     ------------------------------------------------------------------

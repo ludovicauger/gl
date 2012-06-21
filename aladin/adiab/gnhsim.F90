@@ -1,6 +1,6 @@
 SUBROUTINE GNHSIM(KSTART,KPROF,&
                   &POROGL, POROGM,&
-                  &PUT1 ,PVT1  ,PTT1  ,PSVD1 ,&
+                  &PUT1 ,PVT1  ,PTT1  ,PSPD1 ,PSVD1, PREF1,&
                   &PLHU ,PLHV  ,PLNPR,&
                   &PE3Y ,PERR ,PEGHL ,PEGHM ,&
                   &PGSPD1) 
@@ -10,7 +10,8 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL      
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : SIDPHI   ,TDT      ,BETADT   ,VESL     ,XIDT
+USE YOMDYN   , ONLY : SIDPHI   ,TDT      ,BETADT   ,VESL     ,XIDT,&
+            &SITLAF  ,SITR     ,NPDVAR   , NVDVAR
 
 #ifdef DOC
 !**** *GNHSIM* - Prepare the "Y" non linear term of D3 in elastic dyn.
@@ -36,7 +37,9 @@ USE YOMDYN   , ONLY : SIDPHI   ,TDT      ,BETADT   ,VESL     ,XIDT
 !        PUT1      : x- component of wind "guess"
 !        PVT1      : y- component of wind "guess"
 !        PTT1      : temperature "guess"
-!        PSVD1     : vertical divergence "guess"
+!        PSPD1     : pressure departure "guess"
+!        PSVD1     : pseudo vert. divergence "guess"
+!        PREF1     : full level pressure "guess"
 !        PLHU      : u-half-level wind "guess"
 !        PLHV      : v-half-level wind "guess"
 !        PLNPR     : log press thickness "guess"
@@ -80,6 +83,8 @@ USE YOMDYN   , ONLY : SIDPHI   ,TDT      ,BETADT   ,VESL     ,XIDT
 !      Modified : 99-02-01  M. Charron : non-hydrostatic
 !      Modified : 99-04-08  by R. El Khatib GPGEOTOP
 !      Modified : 00-10-02  C. Fischer : move call inside cpg
+!      Modified : 01-03-30  P.Smolikova : term Y comp. for diff. variables 
+!                            for pseudo vert. divergence (according to NVDVAR)
 !     ----------------------------------------------------------------------
 #endif
 
@@ -96,7 +101,9 @@ REAL_B :: POROGL(NPROMA), POROGM(NPROMA)
 REAL_B :: PUT1  (NPROMA,  NFLEVG)
 REAL_B :: PVT1  (NPROMA,  NFLEVG)
 REAL_B :: PTT1  (NPROMA,  NFLEVG)
+REAL_B :: PSPD1 (NPROMA,  NFLEVG)
 REAL_B :: PSVD1 (NPROMA,  NFLEVG)
+REAL_B :: PREF1 (NPROMA,  NFLEVG)
 REAL_B :: PE3Y  (NPROMA,  NFLEVG)
 REAL_B :: PERR  (NPROMA,  NFLEVG)
 REAL_B :: PEGHL (NPROMA,  NFLEVG)
@@ -118,7 +125,7 @@ REAL_B :: ZYY        (NPROMA,  NFLEVG)
 INTEGER_M :: IITFIELDS, JLEV, JROF
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZBDT, ZDELF, ZLVG1
+REAL_B :: ZBDT, ZDELF, ZLVG1, ZPPI
 
 
 !     ------------------------------------------------------------------
@@ -160,7 +167,29 @@ DO JLEV=1,NFLEVG
      &+(PVT1(JROF,JLEV)-PLHV(JROF,JLEV-1))*ZGPHM(JROF,JLEV-1)&
      &)/ZDELF
 !* term Y at the time levels 1
-    ZYY(JROF,JLEV) = PSVD1(JROF,JLEV)*(SIDPHI(JLEV)/ZDELF - _ONE_)+ ZLVG1
+
+!   calculation of p/pi for diff. variables for pressure departure
+      IF (NPDVAR==0) THEN
+	ZPPI = PSPD1(JROF,JLEV)*SITLAF(JLEV) &
+         &/PREF1(JROF,JLEV) + _ONE_
+      ELSEIF (NPDVAR==1) THEN
+        ZPPI = PSPD1(JROF,JLEV) + _ONE_
+      ELSEIF (NPDVAR==2) THEN
+        ZPPI = EXP( PSPD1(JROF,JLEV) )
+      ENDIF
+
+      IF (NVDVAR==0) THEN
+        ZYY(JROF,JLEV) = PSVD1(JROF,JLEV)*&
+	 &(SIDPHI(JLEV)/ZDELF - _ONE_)+ ZLVG1
+      ELSEIF (NVDVAR==1) THEN
+        ZYY(JROF,JLEV) = PSVD1(JROF,JLEV)*&
+	 &((PTT1(JROF,JLEV)*SIDPHI(JLEV))/(SITR*ZDELF) - _ONE_)+ ZLVG1
+      ELSEIF (NVDVAR==2) THEN
+        ZYY(JROF,JLEV) = PSVD1(JROF,JLEV)*(ZPPI - _ONE_)+ ZLVG1
+      ELSEIF (NVDVAR==3) THEN
+        ZYY(JROF,JLEV) = ZLVG1
+      ENDIF
+
 !* Semi - implicit combination   Y(1) + Y(9) - 2* Y(0)
 !  multiplied by 0.5 * beta * delta(t), decentralized
 !  if semi-Lagrangian scheme

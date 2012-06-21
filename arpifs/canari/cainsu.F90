@@ -1,7 +1,7 @@
 SUBROUTINE CAINSU (PLAT, PRESS, PSTRET, KLEV, KTASK)
-!****-------------------------------------------------------------------
+!****---------------------------------------------------------------------------
 !****  CAINSU : determiner les parametres du modele statistique en un point
-!****-------------------------------------------------------------------
+!****---------------------------------------------------------------------------
 !*** ENTREES:  PLAT  : LAT DU PT
 !*** -------   PRESS : PRESSIONS DU PT
 !***           PSTRET: Fonction de l'etirement
@@ -12,22 +12,24 @@ SUBROUTINE CAINSU (PLAT, PRESS, PSTRET, KLEV, KTASK)
 !*** SORTIE:   COMMON "QACOST"
 !*** -------
 !*** COMMONS:  YOMCST - QAPASS - QACOSS - QACOST
-!    Modif  :  LG 03/00 parameters for the statistical model of snow analyses added
-!****-------------------------------------------------------------------
+!*** -------
+!*** Modif. :  LG 03/00 parameters for the statistical model of snow analyses added
+!*** -----     LG 11/00 param. for the vert.part of the stat.model of SN anal. added
+!****---------------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCST   , ONLY : RPI
 USE QAPASS   , ONLY : JPNVS    ,JPBLS
 USE QACOSS   , ONLY : XPPRS    ,XPLRS    ,XPOHZ    ,XPOHUD   ,&
-            &XPOHHU  ,XRMU     ,XRNU     ,XPOSST   ,XPOVZ    ,&
-            &XPOVH   ,XPOHT2   ,XPOHH2   ,XPOVORBL ,XPODIVBL ,&
-            &XNUBL   ,XKPBL    ,XPOHSN
+                     &XPOHHU   ,XRMU     ,XRNU     ,XPOSST   ,XPOVZ    ,&
+                     &XPOVH    ,XPOHT2   ,XPOHH2   ,XPOVORBL ,XPODIVBL ,&
+                     &XNUBL    ,XKPBL    ,XPOHSN   ,XPOHPSN
   
 USE QACOST   , ONLY : QPOHZ    ,QPOHUD   ,QPOHHU   ,QRMU     ,&
-            &QRNU    ,QPOSST   ,QPOVZ    ,QPOVH    ,QPOHT2   ,&
-            &QPOHH2  ,QPOVORBL ,QPODIVBL ,QNUBL    ,QKPBL    ,&
-            &QPOHSN
+                     &QRNU     ,QPOSST   ,QPOVZ    ,QPOVH    ,QPOHT2   ,&
+                     &QPOHH2   ,QPOVORBL ,QPODIVBL ,QNUBL    ,QKPBL    ,&
+                     &QPOHSN   ,QPOHPSN
 
 IMPLICIT NONE
 
@@ -66,8 +68,6 @@ DO JLEV = 1 , KLEV
     ZPSUP(JLEV) = ZTPRESPS(JLEV) - XPPRS(JNIV-1)
     ZPDLP(JLEV) = _ONE_/ (XPPRS(JNIV) - XPPRS(JNIV-1))
   ENDIF
-  !print*,'JLEV ZTPRESPS ...',&
-  !      &JLEV,ZTPRESPS(JLEV),ILEV(JLEV),ZPINF(JLEV),ZPSUP(JLEV),ZPDLP(JLEV)
 ENDDO
 
 ! pression moyenne et niveau moyen de reference
@@ -104,29 +104,34 @@ IF ( ILATS  ==  -JPBLS-1.OR. ILATS  ==  JPBLS+1) THEN
   IF (ILATS  == JPBLS+1) ILATR = ILATS
 
   DO JLEV = 0 , KLEV
-    QPOHZ(JLEV,KTASK)   = (XPOHZ(ILATR,ILEV(JLEV)  )*ZPSUP(JLEV)+&
-     &XPOHZ(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV))* ZPDLP(JLEV) * PSTRET(2)
-    QPOHUD(JLEV,KTASK)  = (XPOHUD(ILATR,ILEV(JLEV)  )*ZPSUP(JLEV)+&
-     &XPOHUD(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV))* ZPDLP(JLEV) * PSTRET(2)
-    QRMU(JLEV,KTASK)    = (XRMU(ILATR,ILEV(JLEV)  )*ZPSUP(JLEV)+&
-     &XRMU(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV))* ZPDLP(JLEV)
-    QRNU(JLEV,KTASK)    = (XRNU(ILATR,ILEV(JLEV)  )*ZPSUP(JLEV)+&
-     &XRNU(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV))* ZPDLP(JLEV) / PSTRET(1)
-    QPOHHU(JLEV,KTASK)  = (XPOHHU(ILATR,ILEV(JLEV)  )*ZPSUP(JLEV)+&
-     &XPOHHU(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV))* ZPDLP(JLEV) * PSTRET(2)
-    QPOVZ(JLEV,KTASK)  = (XPOVZ(ILATR,ILEV(JLEV)  )*ZPSUP(JLEV)+&
-     &XPOVZ(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV))* ZPDLP(JLEV)
-    QPOVH(JLEV,KTASK)  = (XPOVH(ILATR,ILEV(JLEV)  )*ZPSUP(JLEV)+&
-     &XPOVH(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV))* ZPDLP(JLEV)
+    QPOHZ(JLEV,KTASK)  = ( XPOHZ(ILATR,ILEV(JLEV))*ZPSUP(JLEV)+&
+                          &XPOHZ(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) &
+                       & * ZPDLP(JLEV) * PSTRET(2)
+    QPOHUD(JLEV,KTASK) = ( XPOHUD(ILATR,ILEV(JLEV))*ZPSUP(JLEV)+&
+                          &XPOHUD(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) &
+                       & * ZPDLP(JLEV) * PSTRET(2)
+    QRMU(JLEV,KTASK)   = ( XRMU(ILATR,ILEV(JLEV))*ZPSUP(JLEV)+&
+                          &XRMU(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) * ZPDLP(JLEV)
+    QRNU(JLEV,KTASK)   = ( XRNU(ILATR,ILEV(JLEV))*ZPSUP(JLEV)+&
+                          &XRNU(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) &
+                       & * ZPDLP(JLEV) / PSTRET(1)
+    QPOHHU(JLEV,KTASK) = ( XPOHHU(ILATR,ILEV(JLEV))*ZPSUP(JLEV)+&
+                          &XPOHHU(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) &
+                       & * ZPDLP(JLEV) * PSTRET(2)
+    QPOVZ(JLEV,KTASK)  = ( XPOVZ(ILATR,ILEV(JLEV))*ZPSUP(JLEV)+&
+                          &XPOVZ(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) * ZPDLP(JLEV)
+    QPOVH(JLEV,KTASK)  = ( XPOVH(ILATR,ILEV(JLEV))*ZPSUP(JLEV)+&
+                          &XPOVH(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) * ZPDLP(JLEV)
   ENDDO
-  QPOSST(KTASK)  =  XPOSST(ILATR) * PSTRET(2)
-  QPOHT2(KTASK)  =  XPOHT2(ILATR) * PSTRET(2)
-  QPOHH2(KTASK)  =  XPOHH2(ILATR) * PSTRET(2)
-  QPOHSN(KTASK)  =  XPOHSN(ILATR) * PSTRET(2)
-  QPOVORBL(KTASK)=  XPOVORBL(ILATR) * PSTRET(2)
-  QPODIVBL(KTASK)=  XPODIVBL(ILATR) * PSTRET(2)
-  QNUBL(KTASK)   =  XNUBL(ILATR)
-  QKPBL(KTASK)   =  XKPBL(ILATR)
+  QPOSST(KTASK)   = XPOSST(ILATR) * PSTRET(2)
+  QPOHT2(KTASK)   = XPOHT2(ILATR) * PSTRET(2)
+  QPOHH2(KTASK)   = XPOHH2(ILATR) * PSTRET(2)
+  QPOHSN(KTASK)   = XPOHSN(ILATR) * PSTRET(2)
+  QPOHPSN(KTASK)  = XPOHPSN(ILATR)
+  QPOVORBL(KTASK) = XPOVORBL(ILATR) * PSTRET(2)
+  QPODIVBL(KTASK) = XPODIVBL(ILATR) * PSTRET(2)
+  QNUBL(KTASK)    = XNUBL(ILATR)
+  QKPBL(KTASK)    = XKPBL(ILATR)
 ELSE
   DO JLEV = 0 , KLEV
     QPOHZ(JLEV,KTASK)  =(( (XPOHZ(ILATS,ILEV(JLEV)  )*ZPSUP(JLEV)+&
@@ -165,14 +170,15 @@ ELSE
      &XPOVH(ILATN,ILEV(JLEV)-1)*ZPINF(JLEV))&
      &) * ZPON ) * ZPDLP(JLEV)
   ENDDO
-  QPOSST(KTASK) = ( XPOSST(ILATS)*ZPOS + XPOSST(ILATN)*ZPON )* PSTRET(2)
-  QPOHT2(KTASK) = ( XPOHT2(ILATS)*ZPOS + XPOHT2(ILATN)*ZPON )* PSTRET(2) 
-  QPOHH2(KTASK) = ( XPOHH2(ILATS)*ZPOS + XPOHH2(ILATN)*ZPON )* PSTRET(2) 
-  QPOHSN(KTASK) = ( XPOHSN(ILATS)*ZPOS + XPOHSN(ILATN)*ZPON )* PSTRET(2)
-  QPOVORBL(KTASK)=( XPOVORBL(ILATS)*ZPOS + XPOVORBL(ILATN)*ZPON)* PSTRET(2)
-  QPODIVBL(KTASK)=( XPODIVBL(ILATS)*ZPOS + XPODIVBL(ILATN)*ZPON)* PSTRET(2)
-  QNUBL(KTASK) = ( XNUBL(ILATS)*ZPOS + XNUBL(ILATN)*ZPON ) 
-  QKPBL(KTASK) = ( XKPBL(ILATS)*ZPOS + XKPBL(ILATN)*ZPON ) 
+  QPOSST(KTASK)   = ( XPOSST(ILATS)*ZPOS + XPOSST(ILATN)*ZPON ) * PSTRET(2)
+  QPOHT2(KTASK)   = ( XPOHT2(ILATS)*ZPOS + XPOHT2(ILATN)*ZPON ) * PSTRET(2) 
+  QPOHH2(KTASK)   = ( XPOHH2(ILATS)*ZPOS + XPOHH2(ILATN)*ZPON ) * PSTRET(2) 
+  QPOHSN(KTASK)   = ( XPOHSN(ILATS)*ZPOS + XPOHSN(ILATN)*ZPON ) * PSTRET(2)
+  QPOHPSN(KTASK)  = XPOHPSN(ILATS)*ZPOS + XPOHPSN(ILATN)*ZPON
+  QPOVORBL(KTASK) = ( XPOVORBL(ILATS)*ZPOS + XPOVORBL(ILATN)*ZPON ) * PSTRET(2)
+  QPODIVBL(KTASK) = ( XPODIVBL(ILATS)*ZPOS + XPODIVBL(ILATN)*ZPON ) * PSTRET(2)
+  QNUBL(KTASK)    = XNUBL(ILATS)*ZPOS + XNUBL(ILATN)*ZPON
+  QKPBL(KTASK)    = XKPBL(ILATS)*ZPOS + XKPBL(ILATN)*ZPON
 ENDIF
 
 !**------------------------------------------------------------------------

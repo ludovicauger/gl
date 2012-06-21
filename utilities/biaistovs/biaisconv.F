@@ -25,10 +25,11 @@
 !  - 1 -  Initialisations generales
 
       NBSUBTYPE=2
-      NBSAT=2
+      NBSAT=3
       NOFFSET=13
       NTNBCANO(1:14) = 27
       NTNBCANO(15) = 47
+      NTNBCANO(16) = 47
 
       WRITE(NULOUT,1000)
       OPEN(NULNAM,FILE='NAMECONV',STATUS='OLD',FORM='FORMATTED'
@@ -55,6 +56,8 @@
           INSAT=14
         CASE(206)
           INSAT=15
+        CASE(207)
+          INSAT=16
         CASE DEFAULT
           INSAT=0
       END SELECT

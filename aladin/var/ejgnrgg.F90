@@ -1,4 +1,4 @@
-SUBROUTINE EJGNRGG (LDTOUQ,KGL1,KGL2,KSTART,KPROF,PVARGP,&
+SUBROUTINE EJGNRGG (LDTOUQ,KPROF,PVARGP,&
  &PVORT0,PDIVT0,PTT0,PQT0,PSPT0,&
  &PVORPP,PDIVPP,PTPP,PQPP,PSPPP)
 
@@ -18,9 +18,6 @@ SUBROUTINE EJGNRGG (LDTOUQ,KGL1,KGL2,KSTART,KPROF,PVARGP,&
 !        EXPLICIT ARGUMENTS :
 !        --------------------
 !        LDTOUQ    : switch to touch specific humidity         (input)
-!        KGL1      : first latitude of computations            (input)
-!        KGL2      : last latitude of computations             (input)
-!        KSTART    : first point of computations               (input)
 !        KPROF     : last  point of computations               (input)
 !        PVARGP    : weights for the projection                (input)
 !        PVORT0    : vorticity time t                          (input)
@@ -64,15 +61,13 @@ SUBROUTINE EJGNRGG (LDTOUQ,KGL1,KGL2,KSTART,KPROF,PVARGP,&
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 2000-01-10
+!        C. Fischer:01-03-14 remove lmessp
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMJG    , ONLY : LNOQ     ,NFCEMVO  ,NFCEMD   ,&
-            &NFCEMTU  ,NFCEMQ   ,FCEMN    ,FCEMNPU
-USE YOMCT0   , ONLY : LMESSP
-USE YOMSC2   , ONLY : NDIST    ,NDIEND
+USE YOMJG    , ONLY : LNOQ     ,FCEMN
 
 
 
@@ -80,9 +75,7 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M, INTENT(IN) :: KGL1, KGL2
 INTEGER_M, INTENT(IN) :: KPROF
-INTEGER_M, INTENT(IN) :: KSTART
 
 !     DUMMY LOGICAL
 LOGICAL LDTOUQ
@@ -102,28 +95,23 @@ INTEGER_M :: JL, JLEV, JROF, IST, IEND
 
 !     ------------------------------------------------------------------
 
-IF (LMESSP) THEN
-  IST=KSTART
-  IEND=KPROF
-ELSE
-  IST=NDIST(KGL1)
-  IEND=NDIEND(KGL2)
-ENDIF
+IST=1
+IEND=KPROF
 
 !*     1. Project input perturbations
 !      ------------------------------
 
 DO JROF=IST,IEND
-  PSPPP(JROF)=PSPT0(JROF)/(FCEMNPU*(_ONE_-PVARGP(JROF)))
+  PSPPP(JROF)=PSPT0(JROF)/(FCEMN%PSU*(_ONE_-PVARGP(JROF)))
 ENDDO
 
 DO JLEV=1,NFLEVG
   DO JL=IST,IEND
-    PVORPP(JL,JLEV)=PVORT0(JL,JLEV)/(FCEMN(JLEV,NFCEMVO)*(_ONE_-PVARGP(JL)))
-    PDIVPP(JL,JLEV)=PDIVT0(JL,JLEV)/(FCEMN(JLEV,NFCEMD)*(_ONE_-PVARGP(JL)))
-    PTPP(JL,JLEV)=PTT0(JL,JLEV)/(FCEMN(JLEV,NFCEMTU)*(_ONE_-PVARGP(JL)))
+    PVORPP(JL,JLEV)=PVORT0(JL,JLEV)/(FCEMN%VO(JLEV)*(_ONE_-PVARGP(JL)))
+    PDIVPP(JL,JLEV)=PDIVT0(JL,JLEV)/(FCEMN%D (JLEV)*(_ONE_-PVARGP(JL)))
+    PTPP(JL,JLEV)=PTT0(JL,JLEV)/(FCEMN%TU(JLEV)*(_ONE_-PVARGP(JL)))
     IF (LDTOUQ .AND. .NOT.LNOQ) THEN
-      PQPP(JL,JLEV)=PQT0(JL,JLEV)/(FCEMN(JLEV,NFCEMQ)*(_ONE_-PVARGP(JL)))
+      PQPP(JL,JLEV)=PQT0(JL,JLEV)/(FCEMN%Q (JLEV)*(_ONE_-PVARGP(JL)))
     ENDIF
   ENDDO
 ENDDO

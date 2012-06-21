@@ -2,8 +2,10 @@ SUBROUTINE CANCER
 !-----------------------------------------------------------------------
 !   CANCER : Verification des residus et ecriture des flags
 !   ------
+!-----------------------------------------------------------------------
 !  auteur        :  P. Moll 06/91
 !  modifications :  VC 07/93, Ph.C 11/93, VC 04/94, Ph.C 03/96, FT 09/00
+!                   MS 03/01  adds LVERAL
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -34,6 +36,7 @@ USE QAMCOK   , ONLY : RCOEFK
 USE QAKEKI   , ONLY : NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,&
                      &NCQECO   ,NCQEPC   ,NCQEPI   ,NCQEIN   ,NCLNIN
 USE QAVARA   , ONLY : NVXINV   ,NVMXINV
+USE QACTEX   , ONLY : LVERAL
 
 IMPLICIT NONE
 
@@ -287,7 +290,7 @@ DO JOBS = 1 , NOBTOT
 
 !  ecriture des flags de rejet
 !  ---------------------------
-    IF ( LRESCPL ) THEN
+    IF ( LRESCPL .AND. .NOT. LVERAL ) THEN
       IFLAG = 0
       IFLG  = KBIT1OU0(IFLG,IFLAG,NCQFCO)
       IFLG  = KBIT1OU0(IFLG,IFLAG,NCQFPC)
@@ -334,7 +337,7 @@ CALL CASND1(INBCLL,INBCLG,IDIM,10,1)
 IDIM=JPMXVAR*JPNOTP*2
 CALL CASNDR1(ZMREL,ZMREG,IDIM,11)
 
-CALL CASND1(IOROL,IOROG,2,12,1)
+CALL CASND1(IOROL,IOROG,2,12)
 
 DO JTY = 1 , JPNOTP
   DO JNM = 1 , JPMXVAR
@@ -346,7 +349,7 @@ DO JTY = 1 , JPNOTP
   ENDDO
 ENDDO
 
-IF ( .NOT.LRESCPL ) GOTO 400
+IF ( .NOT.LRESCPL .AND. .NOT. LVERAL ) GOTO 400
 
 !-----------------------------------------------------------------------
 ! - 3 - Rejet des vents dont une composante a ete rejetee.
@@ -414,7 +417,7 @@ ENDDO
 400 CONTINUE
 
 IDIM=JPMXVAR*JPNOTP*2
-CALL CASND1(IREJL,IREJG,IDIM,13,1)
+CALL CASND1(IREJL,IREJG,IDIM,13)
 
 IF (MYPROC == 1) THEN
 

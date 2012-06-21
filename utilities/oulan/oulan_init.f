@@ -1,33 +1,29 @@
       SUBROUTINE OULAN_INIT
-C
-C-------------------------------------------------------------------
-C Modifications
-C   24/08/1999 : Puech D. : elimination yomlwp, yomddrp, yomctpm
-C-------------------------------------------------------------------
-C
-C  - 0 -  Declaration et initialisations des variables
-C         --------------------------------------------
-C
+
+!-------------------------------------------------------------------
+! Modifications
+!-------------------------------------------------------------------
+
+!  - 0 -  Declaration et initialisations des variables
+!         --------------------------------------------
+
       IMPLICIT LOGICAL(L)
-C
 
 #include "oulan_pardimo.h"
 #include "oulan_yomtomv.h"
 #include "oulan_yompin.h"
 #include "oulan_yomcsts.h"
 #include "oulan_yomdirs.h"
-C
+
       REAL*8   ZUN
-C
+
       ZUN = 1.
-C
-C--------------------------------------------------------------------
-C
-C  - 1 -  initialisation comdeck YOMTOMV
-C         ------------------------------
-C
- 100  CONTINUE
-C
+
+!--------------------------------------------------------------------
+
+!  - 1 -  initialisation comdeck YOMTOMV
+!         ------------------------------
+
       NSYNOP   =    1
       NAIREP   =    2
       NSATOB   =    3
@@ -38,7 +34,7 @@ C
       NPAOB    =    8
       NSCATT   =    9
       NRAWRA   =   10
-C
+
       NSRSCD   =   11
       NATSCD   =   14
       NSYNOR   =   15
@@ -84,16 +80,17 @@ C
       NGTHR2   =  212
       NSSMI    =  215
       NPABCD   =  180
+      NTYPHO   =  181
       NSCAT1   =    8
       NSCAT2   =  122
       NSCAT3   =  123
       NRARA1   =    1
-C
+
       NPRESVC  =    1
       NHEIGVC  =    2
       NTOVCVC  =    3
       NSCACVC  =    4
-C
+
       NVNUMB( 1) =   3
       NVNUMB( 2) =   4
       NVNUMB( 3) =   1
@@ -162,54 +159,116 @@ C
       NVNUMB(66) =   8
       NVNUMB(67) =  56
       NVNUMB(68) = 130
-C
-C--------------------------------------------------------------------
-C
-C  - 2 -  initialisation comdeck YOMCSTS
-C         ------------------------------
-C
- 200  CONTINUE
-C
-C  2.1  unites logiques
-C       ---------------
-C
+
+      N_SYNOP       =  1
+      N_SHIP        =  2
+      N_SYNOR       =  3
+      N_AIREP       =  4
+      N_AMDAR       =  5
+      N_ACAR        =  6
+      N_SATOB       =  7
+      N_SATGEO      =  8
+      N_BUOY        =  9
+      N_BATHY       = 10
+      N_TESAC       = 11
+      N_TEMP        = 12
+      N_TEMPSHIP    = 13
+      N_TEMPDROP    = 14
+      N_TEMPMOBIL   = 15
+      N_PILOT       = 16
+      N_PILOTSHIP   = 17
+      N_PILOTMOBIL  = 18
+      N_EUROPROFIL  = 19
+      N_PROFILER    = 20
+      N_SATEM       = 21
+      N_TOVS120     = 22
+      N_ATOVS       = 23
+      N_TOVSHIRS    = 24
+      N_TOVSMSU     = 25
+      N_TOVSAMSUA   = 26
+      N_CYCLONE     = 27
+      N_SSMI        = 28
+      N_ERS1UWI     = 29
+
+      DO J=1,40
+        CDTPMBDM(J)  = '          '
+      ENDDO
+
+      CDTPMBDM( 1)  = 'SYNOP     '
+      CDTPMBDM( 2)  = 'SHIP      '
+      CDTPMBDM( 3)  = 'SYNOR     '
+      CDTPMBDM( 4)  = 'AIREP     '
+      CDTPMBDM( 5)  = 'AMDAR     '
+      CDTPMBDM( 6)  = 'ACAR      '
+      CDTPMBDM( 7)  = 'SATOB     '
+      CDTPMBDM( 8)  = 'SATGEO    '
+      CDTPMBDM( 9)  = 'BUOY      '
+      CDTPMBDM(10)  = 'BATHY     '
+      CDTPMBDM(11)  = 'TESAC     '
+      CDTPMBDM(12)  = 'TEMP      '
+      CDTPMBDM(13)  = 'TEMPSHIP  '
+      CDTPMBDM(14)  = 'TEMPDROP  '
+      CDTPMBDM(15)  = 'TEMPMOBIL '
+      CDTPMBDM(16)  = 'PILOT     '
+      CDTPMBDM(17)  = 'PILOTSHIP '
+      CDTPMBDM(18)  = 'PILOTMOBIL'
+      CDTPMBDM(19)  = 'EUROPROFIL'
+      CDTPMBDM(20)  = 'PROFILER  '
+      CDTPMBDM(21)  = 'SATEM     '
+      CDTPMBDM(22)  = 'TOVS120   '
+      CDTPMBDM(23)  = 'ATOVS     '
+      CDTPMBDM(24)  = 'TOVSHIRS  '
+      CDTPMBDM(25)  = 'TOVSMSU   '
+      CDTPMBDM(26)  = 'TOVSAMSUA '
+      CDTPMBDM(27)  = 'CYCLONE   '
+      CDTPMBDM(28)  = 'SSMI      '
+      CDTPMBDM(29)  = 'ERS1UWI   '
+
+!--------------------------------------------------------------------
+
+!  - 2 -  initialisation comdeck YOMCSTS
+!         ------------------------------
+
+!  2.1  unites logiques
+!       ---------------
+
       NULOUT   = 6
       NULOBI   = 1
       NULNAM   = 5
-C
-C  2.2  valeurs manquantes
-C       ------------------
-C
+
+!  2.2  valeurs manquantes
+!       ------------------
+
       NABSI    = 999999
       RABSI    = 1.7000E+38
       NABSO    = NABSI
       RABSO    = RABSI
-C
-C  2.3  constantes fondamentales
-C       ------------------------
-C
+
+!  2.3  constantes fondamentales
+!       ------------------------
+
       RPI   = 2. * ASIN(1.)
       RCLUM = 299792458.
       RHPLA = 6.6260755E-34
       RKBOL = 1.380658E-23
       RNAVO = 6.0221367E+23
-C
-C  2.4  constantes relatives a la geoide
-C       --------------------------------
-C
+
+!  2.4  constantes relatives a la geoide
+!       --------------------------------
+
       RG    = 9.80665
       RA    = 6371229.
       R1SA  = SNGL(1.D0/DBLE(RA))
-C
-C  2.5  constantes radiatives
-C        ---------------------
-C
+
+!  2.5  constantes radiatives
+!       ---------------------
+
       RSIGMA = 2. * RPI**5 * RKBOL**4 / ( 15.* RCLUM**2 * RHPLA**3 )
       RI0    = 1370.
-C
-C  2.6  constantes thermodynamique, phase gazeuse
-C       -----------------------------------------
-C
+
+!  2.6  constantes thermodynamique, phase gazeuse
+!       -----------------------------------------
+
       R      = RNAVO * RKBOL
       RMD    = 28.9644
       RMV    = 18.0153
@@ -222,20 +281,20 @@ C
       RCVV   = RCPV - RV
       RKAPPA = RD / RCPD
       RETV   = RV / RD - 1.
-C
-C  2.7  constante thermodynamique, phase liquide
-C       ----------------------------------------
-C
+
+!  2.7  constante thermodynamique, phase liquide
+!       ----------------------------------------
+
       RCW    = 4218.
-C
-C  2.8  constante thermodynamique, phase solide
-C       ----------------------------------------
-C
+
+!  2.8  constante thermodynamique, phase solide
+!       ----------------------------------------
+
       RCS    = 2106.
-C
-C  2.9  constantes thermodynamiques, transition de phases
-C       -------------------------------------------------
-C
+
+!  2.9  constantes thermodynamiques, transition de phases
+!       -------------------------------------------------
+
       RTT    = 273.16
       RDT    = 11.82
       RLVTT  = 2.5008E+6
@@ -244,10 +303,10 @@ C
       RLSZER = RLSTT + RTT * (RCS-RCPV)
       RLMLT  = RLSTT - RLVTT
       RATM   = 100000.
-C
-C  2.10  tension de vapeur saturante
-C        ---------------------------
-C
+
+!  2.10  tension de vapeur saturante
+!        ---------------------------
+
       RESTT  = 611.14
       RGAMW  = (RCW-RCPV) / RV
       RBETW  = RLVTT/RV + RGAMW*RTT
@@ -258,168 +317,255 @@ C
       RGAMD  = RGAMS - RGAMW
       RBETD  = RBETS - RBETW
       RALPD  = RALPS - RALPW
-C
-C  2.11  autres constantes
-C        -----------------
-C
+
+!  2.11  autres constantes
+!        -----------------
+
       RDERAD   = RPI / 180.
       RADDEG   = 180. / RPI
       RLOG10   = ALOG(10.)
       RCOEF    = RD * RLOG10 / RG
       REPSILON = 1.E-15
-C
-C--------------------------------------------------------------------
-C
-C  - 3 -  initialisation des NAMELIST NADIRS et NANBOB
-C         --------------------------------------------
-C
- 300  CONTINUE
-C
-C  - 3.1 -  initialisation  NADIRS
-C           ----------------------
-      NDATE        = 0
-      NRESO        = 0
-      NDIFFM1      = 0
-      NDIFFP1      = 0
-      NDIFFM2      = 0
-      NDIFFP2      = 0
-      NRESUPD      = 0
-      NODEPT       = 0
-      NINIT        = 0
-C
-      LSYNOP       = .FALSE.
-      LSHIP        = .FALSE.
-      LSYNOR       = .FALSE.
-      LAIREP       = .FALSE.
-      LAMDAR       = .FALSE.
-      LSATOB       = .FALSE.
-      LSATGEO      = .FALSE.
-      LBUOY        = .FALSE.
-      LBATHY       = .FALSE.
-      LTESAC       = .FALSE.
-      LTEMP        = .FALSE.
-      LTEMPSHIP    = .FALSE.
-      LTEMPMOBIL   = .FALSE.
-      LPILOT       = .FALSE.
-      LPILOTSHIP   = .FALSE.
-      LPILOTMOBIL  = .FALSE.
-      LEUROPROFIL  = .FALSE.
-      LPROFILER    = .FALSE.
-      LSATEM       = .FALSE.
-      LMOD1C       = .FALSE.
-      LTOVS120     = .FALSE.
-      LHIRS        = .FALSE.
-      LMSU         = .FALSE.
-      LSSU         = .FALSE.
-      LTVQEP       = .FALSE.
-      LATOVS       = .FALSE.
-      LHIRSA       = .FALSE.
-      LAMSUA       = .FALSE.
-      LAMSUB       = .FALSE.
-      LERS1UWI     = .FALSE.
-      LZONEA       = .TRUE.
-      LZONEB       = .FALSE.
-      LZONEC       = .FALSE.
-      LNIVPA       = .FALSE.
-      LNIVPB       = .FALSE.
-      LNIVPC       = .FALSE.
-      LINCRE       = .FALSE.
-      LRH2Q        = .FALSE.
-      LFTSYSUP     = .FALSE.
-C
-      ALANZA       = 90.
-      ALASZA       = -90.
-      ALOOZA       = -180.
-      ALOEZA       = 180.
-C
-      ALANZB       = 0.
-      ALASZB       = 0.
-      ALOOZB       = 0.
-      ALOEZB       = 0.
-C
-      ALANZC       = 0.
-      ALASZC       = 0.
-      ALOOZC       = 0.
-      ALOEZC       = 0.
-C
-      NIVPHA       = 1
-      NIVPBA       = 200000
-C
-      NIVPHB       = 0
-      NIVPBB       = 0
-C
-      NIVPHC       = 0
-      NIVPBC       = 0
-C
+
+!--------------------------------------------------------------------
+
+!  - 3 -  initialisation des NAMELIST NADIRS et NANBOB
+!         --------------------------------------------
+
+!  - 3.1 -  initialisation  NADIRS
+!           ----------------------
+
+      NDATE           = 0
+      NRESO           = 0
+      NDIFFM1         = 0
+      NDIFFP1         = 0
+      NDIFFM2         = 0
+      NDIFFP2         = 0
+      NINIT           = 0
+
+      LSYNOP          = .FALSE.
+      LSHIP           = .FALSE.
+      LSYNOR          = .FALSE.
+      LCYCLONE        = .FALSE.
+      LAIREP          = .FALSE.
+      LAMDAR          = .FALSE.
+      LSATOB          = .FALSE.
+      LSATGEO         = .FALSE.
+      LBUOY           = .FALSE.
+      LBATHY          = .FALSE.
+      LTESAC          = .FALSE.
+      LTEMP           = .FALSE.
+      LTEMPSHIP       = .FALSE.
+      LTEMPMOBIL      = .FALSE.
+      LPILOT          = .FALSE.
+      LPILOTSHIP      = .FALSE.
+      LPILOTMOBIL     = .FALSE.
+      LEUROPROFIL     = .FALSE.
+      LPROFILER       = .FALSE.
+      LSATEM          = .FALSE.
+      LMOD1C          = .FALSE.
+      LTOVS120        = .FALSE.
+      LHIRS           = .FALSE.
+      LMSU            = .FALSE.
+      LSSU            = .FALSE.
+      LTVQEP          = .FALSE.
+      LATOVS          = .FALSE.
+      LHIRSA          = .FALSE.
+      LAMSUA          = .FALSE.
+      LAMSUB          = .FALSE.
+      LTOVSHIRS       = .FALSE.
+      LTOVSMSU        = .FALSE.
+      LTOVSAMSUA      = .FALSE.
+      L_TOVS_NESDIS   = .TRUE.
+      L_TOVS_LANNION  = .FALSE.
+      L_ATOVS_NESDIS  = .TRUE.
+      L_ATOVS_LANNION = .FALSE.
+      LERS1UWI        = .FALSE.
+      LSSMI           = .FALSE.
+      LSSMIECH        = .TRUE.
+      NSSMISAUT       = 4
+      LZONEA          = .TRUE.
+      LZONEB          = .FALSE.
+      LZONEC          = .FALSE.
+      LNIVPA          = .FALSE.
+      LNIVPB          = .FALSE.
+      LNIVPC          = .FALSE.
+      LRH2Q           = .FALSE.
+      LFTSYSUP        = .FALSE.
+
+      DO J=1,19
+        LTHIRSTB(J) = .TRUE.
+      ENDDO
+
+      DO J=1,4
+        LTMSUTB(J) = .TRUE.
+      ENDDO
+
+      DO J=1,15
+        LTAMSUATB(J) = .TRUE.
+      ENDDO
+
+      ALANZA          = 90.
+      ALASZA          = -90.
+      ALOOZA          = -180.
+      ALOEZA          = 180.
+
+      ALANZB          = 0.
+      ALASZB          = 0.
+      ALOOZB          = 0.
+      ALOEZB          = 0.
+
+      ALANZC          = 0.
+      ALASZC          = 0.
+      ALOOZC          = 0.
+      ALOEZC          = 0.
+
+      NIVPHA          = 1
+      NIVPBA          = 200000
+
+      NIVPHB          = 0
+      NIVPBB          = 0
+
+      NIVPHC          = 0
+      NIVPBC          = 0
+
       DO JST=1,JPXSTSAT
          MSTSATID(JST) = 0
       ENDDO
-C
+
       DO JST=1,JPXSTPRD
          MSTPRDID(JST) = 0
       ENDDO
-C
-      NBSTSAT      = 3
-C
-C  1 --> NOAA-11
-C  2 --> NOAA-14
-C  3 --> NOAA-15
-C
-      NBSTPRD      = 2
-C
-C  1 --> Lannion
-C  2 --> Nesdis
-C
-      MSTSATID(1)  = 203
-      MSTSATID(2)  = 205
-      MSTSATID(3)  = 206
-      MSTPRDID(1)  = 211
-      MSTPRDID(2)  =   7
-C
-C  - 6.2 -  initialisation  NANBOB
-C           ----------------------
-C
-      NBSYNOP      = 0
-      NBSHIP       = 0
-      NBSYNOR      = 0
-      NBAIREP      = 0
-      NBAMDAR      = 0
-      NBACAR       = 0
-      NBSATOB      = 0
-      NBSATGEO     = 0
-      NBBUOY       = 0
-      NBBATHY      = 0
-      NBTESAC      = 0
-      NBTEMP       = 0
-      NBTEMPSHIP   = 0
-      NBTEMPDROP   = 0
-      NBTEMPMOBIL  = 0
-      NBPILOT      = 0
-      NBPILOTSHIP  = 0
-      NBPILOTMOBIL = 0
-      NBSATEM      = 0
-      NBTOVS120    = 0
-      NBATOVS      = 0
-      NBERS1UWI    = 0
-      NBEUROPROFIL = 0
-      NBPROFILER   = 0
-C
-C--------------------------------------------------------------------
-C
-C  - 4 -  initialisation comdeck YOMPIN
-C         -----------------------------
-C
- 400  CONTINUE
-C
-      NCILET   =   12
-      NCILBO   =    5
 
-C--------------------------------------------------------------------
-C
-C  - 5 -  fin du sous-programme
-C          ---------------------
-C
- 500  CONTINUE
-C
+      NBSTSAT         = 3
+
+!  1 --> NOAA-11
+!  2 --> NOAA-14
+!  3 --> NOAA-15
+
+      NBSTPRD         = 2
+
+!  1 --> Lannion
+!  2 --> Nesdis
+
+      MSTSATID(1)     = 203
+      MSTSATID(2)     = 205
+      MSTSATID(3)     = 206
+      MSTPRDID(1)     = 211
+      MSTPRDID(2)     =   7
+
+      DO J=1,40
+        MNBSATSEL(J) = 0
+        DO JJ=1,10
+          MNOSATSEL(J,JJ)  = 0
+        ENDDO
+      ENDDO
+
+!  selection des satellites pour les SATOB
+
+      MNBSATSEL(N_SATOB)       = 6
+      MNOSATSEL(N_SATOB,1)     = 052
+      MNOSATSEL(N_SATOB,2)     = 054
+      MNOSATSEL(N_SATOB,3)     = 152
+      MNOSATSEL(N_SATOB,4)     = 252
+      MNOSATSEL(N_SATOB,5)     = 254
+      MNOSATSEL(N_SATOB,6)     = 420
+
+!  selection des satellites pour les SATGEO
+
+      MNBSATSEL(N_SATGEO)      = 2
+      MNOSATSEL(N_SATGEO,1)    = 052
+      MNOSATSEL(N_SATGEO,2)    = 054
+
+!  selection des satellites pour les SATEM
+
+      MNBSATSEL(N_SATEM)       = 8
+      MNOSATSEL(N_SATEM,1)     = 036
+      MNOSATSEL(N_SATEM,2)     = 037
+      MNOSATSEL(N_SATEM,3)     = 038
+      MNOSATSEL(N_SATEM,4)     = 039
+      MNOSATSEL(N_SATEM,5)     = 236
+      MNOSATSEL(N_SATEM,6)     = 237
+      MNOSATSEL(N_SATEM,7)     = 238
+      MNOSATSEL(N_SATEM,8)     = 239
+
+!  selection des satellites pour les TOVS120
+
+      MNBSATSEL(N_TOVS120)     = 1
+      MNOSATSEL(N_TOVS120,1)   = 205
+
+!  selection des satellites pour les ATOVS
+
+      MNBSATSEL(N_ATOVS)       = 2
+      MNOSATSEL(N_ATOVS,1)     = 206
+      MNOSATSEL(N_ATOVS,2)     = 207
+
+!  selection des satellites pour les TOVSHIRS
+
+      MNBSATSEL(N_TOVSHIRS)    = 1
+      MNOSATSEL(N_TOVSHIRS,1)  = 206
+
+!  selection des satellites pour les TOVSMSU
+
+      MNBSATSEL(N_TOVSMSU)     = 1
+      MNOSATSEL(N_TOVSMSU,1)   = 206
+
+!  selection des satellites pour les TOVSAMSUA
+
+      MNBSATSEL(N_TOVSAMSUA)   = 1
+      MNOSATSEL(N_TOVSAMSUA,1) = 206
+
+!  selection des satellites pour les SSMI
+
+      MNBSATSEL(N_SSMI)        = 2
+      MNOSATSEL(N_SSMI,1)      = 246
+      MNOSATSEL(N_SSMI,2)      = 247
+
+!  - 6.2 -  initialisation  NANBOB
+!           ----------------------
+
+      NBSYNOP         = 0
+      NBSHIP          = 0
+      NBSYNOR         = 0
+      NBAIREP         = 0
+      NBAMDAR         = 0
+      NBACAR          = 0
+      NBSATOB         = 0
+      NBSATGEO        = 0
+      NBBUOY          = 0
+      NBBATHY         = 0
+      NBTESAC         = 0
+      NBTEMP          = 0
+      NBTEMPSHIP      = 0
+      NBTEMPDROP      = 0
+      NBTEMPMOBIL     = 0
+      NBPILOT         = 0
+      NBPILOTSHIP     = 0
+      NBPILOTMOBIL    = 0
+      NBSATEM         = 0
+      NBTOVS120       = 0
+      NBATOVS         = 0
+      NBERS1UWI       = 0
+      NBEUROPROFIL    = 0
+      NBPROFILER      = 0
+      NBSSMI          = 0
+      NBCYCLONE       = 0
+      NBTOVSHIRS      = 0
+      NBTOVSMSU       = 0
+      NBTOVSAMSUA     = 0
+
+!--------------------------------------------------------------------
+ 
+!  - 4 -  initialisation comdeck YOMPIN
+!         -----------------------------
+ 
+      NCILET      =   12
+      NCILBO      =    5
+
+!--------------------------------------------------------------------
+
+!  - 5 -  fin du sous-programme
+!          ---------------------
+
       RETURN
       END

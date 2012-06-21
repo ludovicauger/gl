@@ -48,7 +48,8 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
             &RTEMRB   ,VMAXTORO ,VCFLTORO ,RWTORO   ,RHYDR0   ,&
             &LSIMPLE_FIRST, LSIMPLE_LAST, LSIMPLE_ITER, NCURRENT_ITER,&
             &LVERFLT  ,REPSVFVO ,REPSVFDI ,NLEVVF,&
-            &VCAK     ,VCTR     ,VCPR     ,LADVFW
+            &VCAK     ,VCTR     ,VCPR     ,LADVFW,&
+	    &NPDVAR   ,NVDVAR
 USE YOMFIMP  , ONLY : BCOR     ,BCOR_VERT,BCOR_HORIZ
 USE YOMCST   , ONLY : RG       ,R        ,RD       ,RA       ,RPI
 USE YOMJG    , ONLY : LJBENER  ,SIBI
@@ -107,6 +108,7 @@ USE YOMCVER  , ONLY : LVERTFE  ,RINTE   ,NVSCH
 !     SUHDF  - setup horizontal diffusion
 !     SUXDHV,SUGMRA,SUGMRD,SUGMRE,SUHDU: unified horizontal diffusion scheme.
 !     SUHDOC - compute default values for horizontal diffusion coefficients.
+!     SUDFHD - default values for Fourier horizontal diffusion coefficients.
 !     SUFGPHD - setup for Fourier space horizontal diffusion
 
 !     Called by SU0YOMB.
@@ -246,6 +248,8 @@ USE YOMCVER  , ONLY : LVERTFE  ,RINTE   ,NVSCH
 !        M. SZCZECH : 00-04-18: new variables for thermodynamic ozon.
 !        D. Giard : 00-07-10 : control of NSITER
 !        K. YESSAD:  00-08-07: relaxation of thin layer hypothesis.
+!        J. PADILLA BARBOSA: 01-03-12: Subroutine SUDFHD
+!        P. Smolikova : 01-03-30: options NPDVAR,NVDVAR for variables in NH.
 
 !     ------------------------------------------------------------------
 
@@ -509,18 +513,15 @@ IF(LECMWF) THEN
   IF(.NOT.LSLAG) HDIRDIV=HDIRDIV/2.5_JPRB 
 ELSE
   FRANDH=0._JPRB
+  IF (NOPGMR.EQ.0.OR.NOPGMR.EQ.2) THEN
   CALL SUHDOC(NSMAX,RSTRET,REXPDH,REXPDHU &
    &,HDIRDIV,HDIRVOR,HDIRT,HDIRQ,HDIRO3,HDIRSV &
    &,HDIRSP,HDIRPD,HDIRVD &
    &,HDURDIV,HDURVOR,HDURT,HDURQ,HDURO3,HDURSV &
    &,HDURSP,HDURPD,HDURVD)
-  HDFRDIV = 0.8_JPRB*HDURDIV
-  HDFRVOR = 0.8_JPRB*HDURVOR
-  HDFRT = 0.8_JPRB*HDURT
-  HDFRQ = 0.8_JPRB*HDURQ
-  HDFRO3 = 0.8_JPRB*HDURO3
-  HDFRSP = 0.8_JPRB*HDURSP
-  HDFRSV = 0.8_JPRB*HDURSV
+  ELSE IF (NOPGMR.EQ.4)  THEN !Fourier Horiz. Diffusion
+   CALL SUDFHD
+  ENDIF
 ENDIF
 
 RPRESCR=0._JPRB
@@ -814,6 +815,14 @@ ELSE
   VCTR=0._JPRB
   LADVFW=.FALSE.
 ENDIF
+
+!        * variables for pressure departure and
+!          pseudo vert. divergence in NH : P_hat,d_hat
+IF (LNHDYN) THEN
+  NPDVAR=0
+  NVDVAR=0
+ENDIF
+
 
 !*       1.7 Physical fields for animation.
 
@@ -1207,6 +1216,11 @@ IF (.NOT.LVERCOR) THEN
   LADVFW=.FALSE.
 ENDIF
 
+! Use of NPDVAR/=0 or NVDVAR/=0 is dangerous.
+IF ((NPDVAR /= 0).OR.(NVDVAR /= 0)) THEN
+  CALL ABOR1('SUDYN: NPDVAR OR NVDVAR DIFFERENT FROM 0 ARE DANGEROUS')
+ENDIF
+
 !*       2.4   INITIALIZE STANDARD ATMOSPHERE.
 
 CALL SUSTA
@@ -1355,6 +1369,8 @@ WRITE(UNIT=KULOUT,FMT='('' VCPR ='',E14.8)') VCPR
 WRITE(UNIT=KULOUT,FMT='('' VCAK ='',E14.8)') VCAK
 WRITE(UNIT=KULOUT,FMT='('' VCTR ='',E14.8)') VCTR
 WRITE(UNIT=KULOUT,FMT='('' LADVFW = '',L2)') LADVFW
+WRITE(UNIT=KULOUT,FMT='('' NPDVAR = '',I8 &
+     &,'' NVDVAR = '',I8)') NPDVAR,NVDVAR
 
 !     ------------------------------------------------------------------
 

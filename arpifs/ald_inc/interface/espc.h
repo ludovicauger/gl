@@ -1,5 +1,5 @@
 SUBROUTINE ESPC(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
-     &PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
+     &PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
      &PSPSVG,PSPSPDG,PSPSVDG)
 
 !**** *ESPC* - SPECTRAL SPACE COMPUTATIONS FOR DISTRIBUTED MEMORY
@@ -25,6 +25,7 @@ SUBROUTINE ESPC(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
 !                              PSPDIVG- divergence columns
 !                              PSPTG  - temperature columns
 !                              PSPQG  - specific humidity columns
+!                              PSPO3G - thermodynamical ozone columns
 !                              PSPSPG - surface pressure
 !                              PSPSVG - scalar tracer columns
 !                              PSPSPDG- nhs pressure departure col.
@@ -55,13 +56,14 @@ SUBROUTINE ESPC(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
 !        Modified : 96-05-?? S. Issara create ESPCDM
 !        Modified : 98-11-21 R. El Khatib set BACK NCPLM, NPME as global adresses
 !        Modified : 99-04-13 C. Fischer merge DM and SM routines
-
+!        Modified : 01-03-29 M.Szczech  ozon introduced
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  ,NSPEC2V
-USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NSPEC2   ,NUMP     ,LGPQ
+USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NSPEC2   ,NUMP     ,&
+	   &LGPQ     ,LSPO3
 USE YOMCST   , ONLY : RPI      ,RG       ,RD       ,RCPD     ,RCVD
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN
 USE YOMDYN   , ONLY : RCORDIT  ,TSTEP    ,TDT      ,BETADT   ,&
@@ -69,7 +71,7 @@ USE YOMDYN   , ONLY : RCORDIT  ,TSTEP    ,TDT      ,BETADT   ,&
            &LFREIN
 USE YOMVX    , ONLY : VMAX
 USE YEMDYN   , ONLY : SIEHEL   ,RDIVORE  ,RDIDIVE  ,RDITE    ,&
-           &RDIQE    ,RDIPDE   ,RDIVDE   ,RDISVE   ,RDISPE
+           &RDIQE    ,RDIO3E   ,RDIPDE   ,RDIVDE   ,RDISVE   ,RDISPE
 USE YOMLAP   , ONLY : NVALUE   ,MYMS
 USE YEMLAP   , ONLY : NCPLM    ,RLEPDIM  ,NESM0    ,NPME     ,&
            &MVALUE
@@ -87,6 +89,7 @@ REAL_B,INTENT(INOUT) :: PSPVORG(NFLEVG,KSTA:KEND)
 REAL_B,INTENT(INOUT) :: PSPDIVG(NFLEVG,KSTA:KEND)
 REAL_B,INTENT(INOUT) :: PSPTG(NFLEVG,KSTA:KEND)
 REAL_B,INTENT(INOUT) :: PSPQG(NFLEVG,KSTA:KEND)
+REAL_B,INTENT(INOUT) :: PSPO3G(NFLEVG,KSTA:KEND)
 REAL_B,INTENT(INOUT) :: PSPSPG(KSTA:KEND)
 REAL_B,INTENT(INOUT) :: PSPSVG(NFLEVG,KSTA:KEND,NFPASS)
 REAL_B,INTENT(INOUT) :: PSPSPDG(NFLEVG,KSTA:KEND)

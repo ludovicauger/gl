@@ -29,7 +29,7 @@ USE PTRGPD   , ONLY : MVVHV    ,MVFZ0F   ,MVVSAB   ,&
            &MVFITM   ,MVVZ0H   ,MVFVEG   ,MVVIVEG  ,MVVARG   ,MVVD2
 USE YOMXFUB  , ONLY : XFUBUF
 USE YOMXFU   , ONLY : NFDXFU
-USE PTRXFU   , ONLY : MXQCLS   ,MXTCLS
+USE PTRXFU   , ONLY : MXRHCLS   ,MXTCLS
 USE YOMFPC   , ONLY : CFPFMT
 
 #ifdef DOC
@@ -129,6 +129,7 @@ USE YOMFPC   , ONLY : CFPFMT
 !    R. El Khatib : 99-08-25 Bugfix on surface temperatures 
 !    R. El Khatib : 00-07-28 Cleaning
 !       D. Dent   : 00-04-12 Support for computation of Montgomery geopotential
+!    R. El Khatib : 01-04-23 send RHcls instead of Qcls to PHYMFPOS
 !     ------------------------------------------------------------------
 #endif
 
@@ -296,7 +297,7 @@ IF (LMPHYS .AND. (CFPFMT == 'MODEL')) THEN
    &ZGPP(1,MVVHV),  ZGPP(1,MVFZ0F), ZGPP(1,MVFITM), ZGPP(1,MVVZ0H),&
    &ZGPP(1,MVFVEG), ZGPP(1,MVVIVEG),ZGPP(1,MVVARG), ZGPP(1,MVVD2),&
    &ZGPP(1,MVVSAB),&
-   &ZXFU(1,MXTCLS),ZXFU(1,MXQCLS),&
+   &ZXFU(1,MXTCLS),ZXFU(1,MXRHCLS),&
    &ZAUX,KFLDAUX)
 ENDIF
 

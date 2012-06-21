@@ -49,6 +49,7 @@ SUBROUTINE SUECRAD (KULOUT, KLEV, PETAH )
 !        000118 JJMorcrette variable concentr. uniformly mixed gases
 !        990525 JJMorcrette GISS volcanic and new tropospheric aerosols
 !        990831 JJMorcrette RRTM
+!        R. El Khatib 01-02-02 proper initialization of NFRRC moved in SUCFU
 !        010129 JJMorcrette clean-up LERAD1H, NLNGR1H
 !     ------------------------------------------------------------------
 
@@ -60,7 +61,6 @@ USE YOMDIM   , ONLY : NDLON    ,NSMAX    ,LGPO3
 USE YOMDYN   , ONLY : TSTEP
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCST   , ONLY : RDAY     ,RG       ,RCPD
-USE YOMCFU   , ONLY : NFRRC
 USE YOMPHY   , ONLY : LRAYFM
 USE YOEPHY   , ONLY : LEPHYS   ,LERADI
 USE YOERAD   , ONLY : NAER     ,NMODE    ,NOZOCL   ,&
@@ -359,10 +359,6 @@ IF(LRAYFM) THEN
   NRPROMA=NDLON+6+(1-MOD(NDLON,2))
 ENDIF
 
-IF(NFRRC /= 0) THEN
-  NFRRC=NRADFR
-ENDIF
-
 
 !      ----------------------------------------------------------------
 
@@ -409,10 +405,6 @@ IF (LOUTPUT) THEN
    &,'' LOIFUEC= '',L5 &
    &)')&
    &LONEWSW,LOWASYF,LOWHSSS,LOIFUEC
-  WRITE(UNIT=KULOUT,FMT='('' WARNING! NFRRC SET EQUAL TO NRADFR:''&
-   &,'' NFRRC   = '',I2 &
-   &)')&
-   &NFRRC
   WRITE(UNIT=KULOUT,FMT='('' WARNING! CLOUD OVERLAP ASSUMPT. IS''&
    &,'' NOVLP   = '',I2 &
    &)')&

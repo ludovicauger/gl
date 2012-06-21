@@ -101,6 +101,7 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,LSPQ     ,&
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !        Modified 99-04-16 by R. El Khatib suspecasm+dm => suspeca + suspecabld
 !        Modified 00-04-18 by M. SZCZECH: spectral thermodynamic ozon
+!        Modified 01-04-20 by R. El Khatib : LARPEGEF + N3DINI for tests
 !     ------------------------------------------------------------------
 #endif
 
@@ -170,7 +171,7 @@ ELSEIF(NCONF == 1.OR.NCONF == 101.OR.NCONF == 151 &
    &.OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 701 &
    &.OR.NCONF == 131.OR.NCONF == 801) THEN
 
-  IF (LARPEGEF) THEN
+  IF (LARPEGEF.AND.(N3DINI == 0)) THEN
 
 !*       2.1   INITIALIZE SPECTRAL FIELDS FROM *FA* FILE.
 
@@ -182,18 +183,21 @@ ELSEIF(NCONF == 1.OR.NCONF == 101.OR.NCONF == 151 &
     ENDIF
     LDSPOR=.TRUE.
 
-  ELSE
+  ELSEIF ( N3DINI == 0 ) THEN
 
-!*       2.2   INITIALIZE SPECTRAL FIELDS FROM GRIB FILES OR
-!              ARTIFICIAL DATA
+!*       2.2   INITIALIZE SPECTRAL FIELDS FROM GRIB FILES
 
-    IF( N3DINI == 0 )THEN
+
       CALL SUSPECG(KFILE,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,PSPW,PSPS,&
        &PSPSPD,PSPSVD,PSPSV,PSPSP,PSPOR,LDINOR,LDSPOR)
-    ELSE
+
+  ELSE
+
+!*       2.2   INITIALIZE SPECTRAL FIELDS FROM ARTIFICIAL DATA
+
       CALL SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,PSPW,PSPS,&
        &PSPSP,PSPOR,LDINOR,LDSPOR)
-    ENDIF
+
   ENDIF
 
 !*       2.3   INITIALIZE OVERDIMENSIONED SPECTRAL FIELDS

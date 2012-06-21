@@ -6,6 +6,7 @@ SUBROUTINE SU0YOMA
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,LELAM    ,NPROC
+USE MPL_MODULE
 
 #ifdef DOC
 
@@ -63,8 +64,6 @@ USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,LELAM    ,NPROC
 !      SUECHK - INITIALIZE GRIDPOINT EVOLUTION DIAGNOSTICS
 !      SUJB   - INITIALIZE Jb parameters
 !      SU0PHY - INITIALIZE Physics switches
-!      SUCFU  - INITIALIZE Cumulated diagnostics switches
-!      SUXFU  - INITIALIZE Instantaneous diagnostics switches
 !      SUGPPRP- INITIALIZE Relative pointers
 !      SUALLO - ALLOCATE SPACE FOR ARRAYS
 !      SUECT0   INITIALIZE CONTROL COMMON BLOCK OF LEVEL 0 FOR ALADIN
@@ -101,6 +100,10 @@ USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,LELAM    ,NPROC
 !        M. Deque      :96-07-01 Call to nudging set-up
 !        R. El Khatib  :98-10-12 Move suafpos into subfpos
 !        D.Dent        :99-05-06 More flexible FULL-POS post-processing options
+!        C.Jakob       :00-05-15 Add setup of character arrays for DDH-SUCDDH
+!        D.Dent        : 00-09-01  MPE to MPL conversion
+!        R. El Khatib  : 01-01-26 SUCDDH moved inside SUNDDH
+!        R. El Khatib  : 01-02-01 SUCFU/XFU moved from su0yoma to su0yomb after calling susta
 !     ------------------------------------------------------------------
 #endif
 
@@ -121,10 +124,7 @@ IF( .NOT.LFPART2 ) THEN
   CALL SUMPINI(NULNAM)
 ELSE
   IF( NPROC > 1 )THEN
-    CALL MPE_BARRIER(IERR)
-    IF( IERR /= 0 )THEN
-      CALL ABOR1(' SU0YOMA: ERROR IN MPE_BARRIER')
-    ENDIF
+    CALL MPL_BARRIER(CDSTRING='SU0YOMA:')
   ENDIF
 ENDIF
 
@@ -234,14 +234,6 @@ CALL SUECHK
 !*    Initialize Jb parameters
 WRITE(NULOUT,*) '------ Set up Jb parameters ------------',CLINE
 CALL SUJB
-
-!*    Initialize switches for cumulated fluxes
-WRITE(NULOUT,*) '------ Set up cumulated fluxes diags ---',CLINE
-CALL SUCFU(NULOUT)
-
-!*    Initialize switches for instantaneous fluxes
-WRITE(NULOUT,*) '------ Set up instantaneous fluxes diags ',CLINE
-CALL SUXFU(NULOUT)
 
 !*    Initialize relative pointers for physics arrays
 WRITE(NULOUT,*) '------ Set up physics array pointers ---',CLINE

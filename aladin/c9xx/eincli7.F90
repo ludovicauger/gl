@@ -14,7 +14,6 @@ USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY1  , ONLY : TMERGL
 USE YOMSTA   , ONLY : RDTDZ1
-USE YOMCT0   , ONLY : LMESSP
 
 #ifdef DOC
 !**** *EINCLI7*
@@ -91,6 +90,7 @@ USE YOMCT0   , ONLY : LMESSP
 !     D. Giard    00-01-28 control of smoothing
 !     D. Giard    00-09-15 message passing
 !     S. Kertesz  00-04-26 bug in height correction
+!     M. Szczech  01-03-15 Phasing ->AL15 (no more lmessp)
 
 #endif
 
@@ -164,11 +164,7 @@ ZEPS= 1.E-10_JPRB
 ZGST= RDTDZ1/RG
 ZLIS= _ONE_/REAL(NPINT,JPRB)
 
-IF (LMESSP) THEN
-  ID= 1
-ELSE
-  ID= 0
-ENDIF
+ID= 1
 
 !     1.2 Type of data files
 

@@ -33,11 +33,6 @@ SAVE
 !     NASCAFP: number of scalar underived vertically pp. fields to be fited
 !     NBSCAFP: number of scalar derived vertically pp. fields to be fited,
 
-!     NLEIFP : number of fields in the working arrays for the inverse
-!          Legendre transforms.
-!     NLEDFP : number of fields in the working arrays for the direct
-!          Legendre transforms.
-
 ! === DIMENSIONS FOR PHYSIC AND FLUXES POST-PROCESSING ===
 
 !     NPHYFPB : number of physical fields
@@ -62,8 +57,6 @@ INTEGER_M :: NAVECFP
 INTEGER_M :: NBVECFP
 INTEGER_M :: NASCAFP
 INTEGER_M :: NBSCAFP
-INTEGER_M :: NLEIFP
-INTEGER_M :: NLEDFP
 INTEGER_M :: NPHYFPB
 INTEGER_M :: NCFUFPB
 INTEGER_M :: NXFUFPB

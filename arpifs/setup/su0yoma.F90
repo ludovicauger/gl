@@ -64,8 +64,6 @@ USE MPL_MODULE
 !      SUECHK - INITIALIZE GRIDPOINT EVOLUTION DIAGNOSTICS
 !      SUJB   - INITIALIZE Jb parameters
 !      SU0PHY - INITIALIZE Physics switches
-!      SUCFU  - INITIALIZE Cumulated diagnostics switches
-!      SUXFU  - INITIALIZE Instantaneous diagnostics switches
 !      SUGPPRP- INITIALIZE Relative pointers
 !      SUALLO - ALLOCATE SPACE FOR ARRAYS
 
@@ -99,6 +97,7 @@ USE MPL_MODULE
 !        M. Deque      :96-07-01 Call to nudging set-up
 !        R. El Khatib  :98-10-12 Move suafpos into subfpos
 !        D.Dent        :99-05-06 More flexible FULL-POS post-processing options
+!        R. El Khatib  : 01-02-01 SUCFU/XFU moved from su0yoma to su0yomb after calling susta
 !        C.Jakob       :00-05-15 Add setup of character arrays for DDH-SUCDDH
 !        D.Dent        : 00-09-01  MPE to MPL conversion
 !        R. El Khatib  : 01-01-26 SUCDDH moved inside SUNDDH
@@ -230,14 +229,6 @@ CALL SUECHK
 !*    Initialize Jb parameters
 WRITE(NULOUT,*) '------ Set up Jb parameters ------------',CLINE
 CALL SUJB
-
-!*    Initialize switches for cumulated fluxes
-WRITE(NULOUT,*) '------ Set up cumulated fluxes diags ---',CLINE
-CALL SUCFU(NULOUT)
-
-!*    Initialize switches for instantaneous fluxes
-WRITE(NULOUT,*) '------ Set up instantaneous fluxes diags ',CLINE
-CALL SUXFU(NULOUT)
 
 !*    Initialize relative pointers for physics arrays
 WRITE(NULOUT,*) '------ Set up physics array pointers ---',CLINE

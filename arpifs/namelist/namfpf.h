@@ -1,5 +1,5 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMFPF/NFMAX,LFPFIL,RFPEPS,NFPWID,LFPBEL,RFPBEL &
+NAMELIST/NAMFPF/NFMAX,LFPBEL,RFPBEL &
               &,LFPBEG,RFPBEG,LFPBET,RFPBET,LFPBEP,RFPBEP &
               &,LFPBEH,RFPBEH,LFPBED,RFPBED
 !     ------------------------------------------------------------------

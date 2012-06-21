@@ -17,6 +17,7 @@
 !                     supression NBNIHU
 !                     modif initialisation niveaux de pression
 !  29/09/1999 : V04 : elim NBCANO - init liste canaux
+!  03/04/2001 : Add NOAA16 (satid 207) - E. Gerard
 !
 !#####################################################################
 
@@ -46,8 +47,8 @@
 !      contient tous les satellites utilisables
 
       NBRESM = 80
-      NBSAT = 2
-      NTSAT(1:2)=(/ 205,206 /)
+      NBSAT = 3
+      NTSAT(1:3)=(/ 205,206,207 /)
 
 !  - 3 -  initialisation common REFDATA
 
@@ -58,6 +59,9 @@
      &   (/ (I,I=1,8) , (I+1,I=9,14) , (I+7,I=15,20) /)
       NTNBCANO(206)=25      ! NOAA15 hirs-amsua
       NTNUMCANO(206,1:NTNBCANO(206))=
+     &   (/ (I,I=1,8) , (I+1,I=9,14) , (I+17,I=15,25) /)
+      NTNBCANO(207)=25      ! NOAA16 hirs-amsua
+      NTNUMCANO(207,1:NTNBCANO(207))=
      &   (/ (I,I=1,8) , (I+1,I=9,14) , (I+17,I=15,25) /)
 
 !  - 4 -  Initialisation niveaux pression

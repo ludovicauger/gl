@@ -4,8 +4,8 @@ SUBROUTINE DEELLO
 #include "tsmbkind.h"
 
 USE YEMDYN   , ONLY : SIEHEL   ,RDIVORE  ,RDIDIVE  ,RDITE    ,&
-            &RDIQE    ,RDIPDE   ,RDIVDE   ,RDISVE   ,RDISPE   ,&
-            &XKCOEF
+            &RDIQE    ,RDIO3E   ,RDIPDE   ,RDIVDE   ,RDISVE   ,&
+            &RDISPE   ,XKCOEF
 USE YEMFFT   , ONLY : TRIGSE   ,NFAXE    ,TRIGSG   ,NFAXG
 USE YEMLAP   , ONLY : NCPL2M   ,NCPL4M   ,NCPLM    ,NCPL2N   ,&
             &NCPL4N   ,NCPLN    ,RLEPDIN  ,RLEPINN  ,RLEPDIM  ,&
@@ -73,6 +73,7 @@ USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
 !        Modified : 98-12-11 H.HADDOUCH deallocate NTSTAGP
 !        Modified : 00-02-24 C.Fischer deallocate GVARGP (e131),SP7A1 (e801)
 !        Modified : 00-04-05 C.Soci deallocate GT3GRD
+!        Modified : 01-03-15 M. Szczech deallocate RDIO3E
 !     ------------------------------------------------------------------
 
 #endif
@@ -120,6 +121,7 @@ IF (ALLOCATED(RDIVORE)) DEALLOCATE(RDIVORE)
 IF (ALLOCATED(RDIDIVE)) DEALLOCATE(RDIDIVE)
 IF (ALLOCATED(RDITE  )) DEALLOCATE(RDITE  )
 IF (ALLOCATED(RDIQE  )) DEALLOCATE(RDIQE  )
+IF (ALLOCATED(RDIO3E )) DEALLOCATE(RDIO3E )
 IF (ALLOCATED(RDIPDE )) DEALLOCATE(RDIPDE )
 IF (ALLOCATED(RDIVDE )) DEALLOCATE(RDIVDE )
 IF (ALLOCATED(RDIPDE )) DEALLOCATE(RDIPDE )

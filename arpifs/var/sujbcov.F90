@@ -8,7 +8,6 @@ USE YOMJG    , ONLY : LNONSEP  ,LJBTEST  ,LJBENER  ,NJBVERB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : LEKF
 USE YOMKAL   , ONLY : LEXPJB
-USE YOMCT0   , ONLY : LELAM
 
 #ifdef DOC
 !**** *SUJBCOV* - Setup of the background error constraint Jb

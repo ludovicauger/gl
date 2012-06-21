@@ -1,6 +1,7 @@
       SUBROUTINE EXT_SATEM(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
      S                     PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
+      IMPLICIT LOGICAL(L)
 
 #include "oulan_pardimo.h"
 #include "oulan_yompin.h"
@@ -27,12 +28,12 @@
       DOUBLE PRECISION  DL_MIN_LAT , DL_MAX_LAT
       DOUBLE PRECISION  DL_MIN_LON , DL_MAX_LON
 
-      CHARACTER CLINDIC*12,CLPROVI(JPXSTPRD+1)*5
-      CHARACTER CLPRP(JPXSTPRD+2)*5,CLPRS*5
+      CHARACTER CLINDIC*12,CLPROVI(JPXSTPRD+1)*5,CLSATOUT(10)*3
+      CHARACTER CLPRP(JPXSTPRD+2)*5,CLPRS*5,CLNBSATOUT(10)*6
       CHARACTER CLSAT(JPXSTSAT,JPXSTPRD+1)*3,CLSATF*3
       CHARACTER CLPROD(JPXSTSAT,JPXSTPRD+1)*3
       INTEGER   ICODM(KNBMESS),IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR)
-      INTEGER   INCQ(0:3),INBSAT(JPXSTSAT,JPXSTPRD+1)
+      INTEGER   INCQ(0:3),INBSAT(JPXSTSAT,JPXSTPRD+1),INBSATOUT(10)
       INTEGER   IPTOP(JPXSTPRD+1),IPTOS(JPXSTSAT)
       REAL      ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
 
@@ -63,6 +64,14 @@
 
       INOSAT  = 0
       ICQUN   = 1
+
+      DO J=1,10
+        CLNBSATOUT(J) = '      '
+        CLSATOUT(J)   = '   '
+        INBSATOUT(J)  = 0
+      ENDDO
+
+      I_NB_SAT_OUT = 0
 
 !-----------------------------------------------------------------------
 
@@ -146,12 +155,12 @@
 !  Traitements
 !  -----------
 
-      DO JO=1,I_NB_MESS
+      BOUCLE_MESSAGE: DO JO=1,I_NB_MESS
 
 !  recherche pour suppression des parties C des messages SATEM (temporaire)
 
         IF ( Z_DONNEES(17,JO).LE.1000. ) ICODM(JO) = 1
-        IF ( ICODM(JO).EQ.1 ) CYCLE
+        IF ( ICODM(JO).EQ.1 ) CYCLE BOUCLE_MESSAGE
 
         ICODM(JO) = 1
         IRLN      = NABSO
@@ -187,7 +196,8 @@
         IOTP = NSATEM
         ZLAT = Z_DONNEES(15,JO)
         ZLON = Z_DONNEES(16,JO)
-        IF ( I_CQ_BDM(15,JO).EQ.2 .OR. I_CQ_BDM(16,JO).EQ.2 ) CYCLE
+        IF ( I_CQ_BDM(15,JO).EQ.2 .OR. I_CQ_BDM(16,JO).EQ.2 )
+     &    CYCLE BOUCLE_MESSAGE
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT
         WRITE (CLLON(2:11),'(F10.5)') ZLON
         IOCH     = 0
@@ -255,6 +265,27 @@
 
         IF ( Z_DONNEES(1,JO).NE.RABSI ) THEN
           IINDIC = NINT( Z_DONNEES(1,JO) )
+          WRITE (CLINDIC(8:10),'(I3.3)') IINDIC
+          ILPREND = 0
+          DO JSAT=1,MNBSATSEL(N_SATEM)
+            IF ( IINDIC.EQ.MNOSATSEL(N_SATEM,JSAT) ) ILPREND = 1
+          ENDDO
+          IF ( ILPREND.EQ.0 ) THEN
+            ILYEST = 0
+            DO JSAT=1,I_NB_SAT_OUT
+              IF ( CLINDIC(8:10).EQ.CLSATOUT(JSAT) ) ILYEST = JSAT
+            ENDDO
+            IF ( ILYEST.EQ.0 ) THEN
+              I_NB_SAT_OUT = I_NB_SAT_OUT + 1
+              IF ( I_NB_SAT_OUT.LE.10 ) THEN
+                CLSATOUT(I_NB_SAT_OUT)  = CLINDIC(8:10)
+                INBSATOUT(I_NB_SAT_OUT) = 1
+              ENDIF
+            ELSE IF ( ILYEST.LE.10 ) THEN
+              INBSATOUT(ILYEST) = INBSATOUT(ILYEST) + 1
+            ENDIF
+            CYCLE BOUCLE_MESSAGE
+          ENDIF
           IOLD   = 0
           IF ( IINDIC.EQ.037 .OR. IINDIC.EQ.038 .OR.
      &         IINDIC.EQ.236 .OR. IINDIC.EQ.238 .OR.
@@ -271,14 +302,14 @@
             ELSE IF ( ISATNO.EQ.39 ) THEN
               INSAT = 206
             ELSE
-              CYCLE
+              CYCLE BOUCLE_MESSAGE
             ENDIF
             IF ( ISATPR.EQ.0 ) THEN
               INPRO = 211
             ELSE IF ( ISATPR.EQ.2 ) THEN
               INPRO = 7
             ELSE
-              CYCLE
+              CYCLE BOUCLE_MESSAGE
             ENDIF
           ELSE
             IOLD  = 0
@@ -293,13 +324,13 @@
           DO JST=1,NBSTSAT
             IF ( INSAT.EQ.MSTSATID(JST) ) ILVESAT = JST
           ENDDO
-          IF ( ILVESAT.EQ.0 ) CYCLE
+          IF ( ILVESAT.EQ.0 ) CYCLE BOUCLE_MESSAGE
             ILVEPRD = 0
           IF ( INPRO.EQ.211 .OR. INPRO.EQ.7 ) THEN
             DO JST=1,NBSTPRD
               IF ( INPRO.EQ.MSTPRDID(JST) ) ILVEPRD = JST
             ENDDO
-            IF ( ILVEPRD.EQ.0 ) CYCLE
+            IF ( ILVEPRD.EQ.0 ) CYCLE BOUCLE_MESSAGE
           ELSE IF ( IOLD.EQ.0 .AND. INPRO.EQ.0 ) THEN
             ILVEPRD = JPXSTPRD + 1
           ENDIF
@@ -325,10 +356,12 @@
 
 !  finalement on ne prend pas les SATEM NOAA15 Lannion
 
-          IF ( IOIND.EQ.040 ) CYCLE
+          IF ( IOIND.EQ.040 ) CYCLE BOUCLE_MESSAGE
         ELSE
-          CYCLE
+          CYCLE BOUCLE_MESSAGE
         ENDIF
+
+        IINDIC = IOIND
 
         IF ( I_CQ_BDM(15,JO).NE.NABSI ) ICQLAT = INCQ(I_CQ_BDM(15,JO))
         IF ( I_CQ_BDM(16,JO).NE.NABSI ) ICQLON = INCQ(I_CQ_BDM(16,JO))
@@ -475,7 +508,7 @@
           KNBWAG  = KNBWAG + 1
         ENDIF
 
-      ENDDO
+      ENDDO BOUCLE_MESSAGE
 
 !-----------------------------------------------------------------------
 
@@ -516,6 +549,11 @@
         WRITE (CLPRP(JPXSTPRD+2),'(I5)') ITOT
         WRITE (NULOUT,303) CLPRP
       ENDIF
+      DO J=1,10
+        IF ( INBSATOUT(J).GT.0 )
+     &    WRITE (CLNBSATOUT(J),'(I6)') INBSATOUT(J)
+      ENDDO
+      IF ( I_NB_SAT_OUT.GT.0 ) WRITE (NULOUT,304) CLSATOUT,CLNBSATOUT
 
  301  FORMAT(/,4X,' Extraction des messages SATEM ',/,5X,29('-'),//,
      &       28X,'------- producteurs ------- ',/,'    num. satel',
@@ -523,6 +561,8 @@
      &       '      Totaux ',/)
  302  FORMAT(10X,A3,12X,A5,9X,A5,9X,A5,13X,A5)
  303  FORMAT(/,8X,'Totaux',11X,A5,9X,A5,9X,A5,13X,A5,///)
+ 304  FORMAT(/,' Satellites extraits, non retenus : ',10(3X,A3,2X),/,
+     &       36X,10(A6,2X))
 
 !-----------------------------------------------------------------------
 

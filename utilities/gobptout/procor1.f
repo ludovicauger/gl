@@ -2,7 +2,7 @@
      &   KSEC1,KFCC)
 !
 !    CE SOUS PROGRAMME  RENVOIE LES CODES CHAMPS GRIB CORRESPONDANT ET
-!                          LE PREFIX ET SUFFIXE D ARPEGE
+!                          LE PREFIXE ET SUFFIXE D ARPEGE
 !
 !       BUT :
 !       -----
@@ -35,7 +35,16 @@
 !                             et de Tempe_potent et pot_vorticit
 !                  le 3/04/97 modif code iso pv et  pot_vorticit
 !    31/12/97 modif cod niv isentro ( 29/12/97 recommendation J clochard)
-!     9/02/98  modif SURF.RESERV.EAU et .GLACE
+!     9/02/98  modif SURF.RESERV.EAU et PROF .GLACE
+!     20/12/00   mise a niveau par rapport a procor2.f
+!          modif SURF.RESERV.GLACE SURF.RAYT.LUNE.DE
+!               HUMI.SPECIFI niveau isobare
+!               modif sur TEMPE.POTE niveau isobar
+!                et rajout 2 niveaux isobare 700 500
+!               SURF.CAPE et RAFALES ET CLPGEOP0.
+!              ajout  niveau p et h non standards
+!              SURFTOT.WAT.VAPO 
+!      01/01   changement indice neige
 !------------------------------------------------------------------------------
 !     
          IMPLICIT NONE
@@ -43,7 +52,7 @@
         CHARACTER  CDNOMA*(*)
 	CHARACTER  CDPREF*(*)
 	CHARACTER  CDSUFF*(*)
-        CHARACTER  (LEN=8) :: CDOMT
+        CHARACTER  CDOMT*(*)
         INTEGER,DIMENSION(11)  :: KDATE	
 ! 
        INTEGER,DIMENSION(37) :: KSEC1
@@ -52,7 +61,7 @@
 !                     nombre de bits de compactage 
 	INTEGER :: KNIV	
 !                                    nombre de niveau 	 
-         INTEGER,PARAMETER :: JPNZP=20
+         INTEGER,PARAMETER :: JPNZP=22
     	 INTEGER,PARAMETER :: JPNZH=9 
 !             nombre des niveaux pression hauteur
 !
@@ -61,7 +70,7 @@
      &               , 80000,70000, 60000, 50000
      &               , 40000, 30000, 25000, 20000
      &              , 15000, 10000,  7000,  5000
-     &              , 3000 , 2000 ,1000 /)
+     &            , 3000 , 2000 ,1000, 700, 500 /)
 !     
     	 INTEGER, DIMENSION(JPNZH) ::  INIVH=
      &     (/   20,   50,  100,  250,  500,  750, 1000
@@ -90,7 +99,7 @@
         KSEC1(ICO+10)= KDATE(ICO+1)
         ENDDO
 !
-!       BUG FULLPOS ___________________BUG FULLPOS
+!        pour corriger une valeur interne des fichiers FA  
         IF(KDATE(9).EQ.10) KSEC1(18)=0
 !
 !	1./ ON TRAITE D ABORD LES CHAMPS MONO NIVEAU
@@ -126,6 +135,7 @@
            KFCC=16 
 	  ELSE
 !	                    Champs non reference
+          WRITE(*,*)' Champs sans reference grib ', CDNOMA
 	    KSEC1(6)=-999
 	  ENDIF
 !
@@ -141,9 +151,10 @@
 !
 	  IF(CDSUFF.EQ.'RESERV.NEIGE') THEN
 !				Contenu en neige superficielle
-             KSEC1(6)=66
+             KSEC1(6)=65
 !
              KSEC1(7)=1
+             KSEC1(8)=0
              KFCC=16
 	  ELSEIF(CDSUFF.EQ.'RESERV.EAU') THEN
 !	                     Contenu en eau liquide superficielle
@@ -153,6 +164,13 @@
              KSEC1(8)=0
 	     KSEC1(9)=1
              KFCC=16
+          ELSEIF(CDSUFF.EQ.'RESERV.GLACE') THEN
+!				Contenu en glace en surface
+             KSEC1(6)=152 
+             KSEC1(7)=112
+             KSEC1(8)=0
+	     KSEC1(9)=1 
+             KFCC=16 
 	  ELSEIF(CDSUFF.EQ.'GEOPOTENTIEL') THEN
 !	                        GEOPOTENTIEL
              KSEC1(6)=8
@@ -186,6 +204,10 @@
 !				Pression Sol
               KSEC1(6)=1
               KFCC=16
+          ELSEIF(CDSUFF.EQ.'TOT.WAT.VAPO') THEN
+!    contenu int≈gr≈ en vapeur d'eau  instantan≈  kg/m**2 Vapeur  
+              KSEC1(6)=167
+              KFCC=12
 	  ELSEIF(CDSUFF.EQ.'PREC.EAU.CON')THEN
 !				Precipitation eau convective
                KSEC1(6)=63
@@ -238,7 +260,11 @@
 !				Nebulosite Basse
                  KSEC1(6)=73
                  KFCC=8
-	  ELSEIF(CDSUFF.EQ.'FLU.RAY.SOLA') THEN
+	  ELSEIF(CDSUFF.EQ.'CAPE.MOD.XFU') THEN
+!		Energie potentielle instantane convective
+                 KSEC1(6)=160
+                 KFCC=16
+ 	  ELSEIF(CDSUFF.EQ.'FLU.RAY.SOLA') THEN
 !	 			Rayonnement solaire au sol
                  KSEC1(6)=111
                  KFCC=16
@@ -249,6 +275,14 @@
 	  ELSEIF(CDSUFF.EQ.'FLU.RAY.THER') THEN
 !				Rayonnement thermique au sol
                  KSEC1(6)=112
+                 KFCC=16
+!              champs cumule depuis le depart ....
+                 KSEC1(18)=4
+                 KSEC1(17)=KSEC1(16)
+                 KSEC1(16)=0
+          ELSEIF(CDSUFF.EQ.'RAYT.LUNE.DE') THEN
+!                               Rayonnement lunaire descendant  au sol
+                 KSEC1(6)=158
                  KFCC=16
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
@@ -336,6 +370,7 @@
                  KSEC1(16)=0
 	  ELSE
 !				Autres
+          WRITE(*,*)' Champs sans reference grib ', CDNOMA
 	 	 KSEC1(6)=-999
 	  ENDIF
 !
@@ -393,6 +428,18 @@
           KSEC1(6)=34
           KSEC1(8)=10
           KFCC=12
+ 	  ELSEIF(CDSUFF.EQ.'U.RAF.MOD.XFU') THEN
+! 				Vent en rafale U
+          KSEC1(6)=163
+!          attention au niveau 10m        
+          KSEC1(8)=10
+          KFCC=12
+	  ELSEIF(CDSUFF.EQ.'V.RAF.MOD.XFU') THEN
+!				Vent en rafale V
+          KSEC1(6)=164
+!         attention au niveau  10 m         
+          KSEC1(8)=10
+          KFCC=12         
 	  ELSEIF(CDSUFF.EQ.'MINI.TEMPERAT') THEN
 !				Temperature mini
           KSEC1(6)=16
@@ -410,13 +457,14 @@
            KSEC1(6)=52
            KSEC1(8)=2
            KFCC=12
-	  ELSEIF(CDSUFF.EQ.'HUMI.SPECIFIQUE') THEN
+	  ELSEIF(CDSUFF.EQ.'HUMI.SPECIFIQ') THEN
 !				  Humidite specifique
            KSEC1(6)=51
            KSEC1(8)=2
            KFCC=12
 	  ELSE
 !			 	Autres  Arret pour l instant
+            WRITE(*,*)' Champs sans reference grib ', CDNOMA
 	    KSEC1(6)=-999
           ENDIF
 !
@@ -436,10 +484,32 @@
 !			Autres
          KSEC1(6)=-999
          ENDIF
+	ELSEIF(CDNOMA(1:3).EQ.'CLP') THEN
+!
+!	1.6 / CHAMPS  coucle limite planetaire 
+	CDPREF=CDNOMA(1:3)
+	CDSUFF=CDNOMA(4:)
+!
+	 IF(CDSUFF.EQ.'GEOPO.MOD.XFU'
+     &	 .OR.CDSUFF.EQ.'MHAUT.MOD.XFU') THEN
+!             hauteur couche limite 
+	 KSEC1(6)=165
+         KSEC1(7)=1
+         KFCC=16
+         ELSEIF(CDSUFF.EQ.'MOCON.MOD.XFU') THEN
+!             Diagnostic instantane de convergence d'humidite
+         KSEC1(6)=166
+         KSEC1(7)=1
+         KFCC=16  
+         ELSE
+!			Autres
+         WRITE(*,*)' Champs sans reference grib ', CDNOMA
+         KSEC1(6)=-999
+         ENDIF         
 !
 	ELSEIF(CDNOMA(1:4).EQ.'ICAO') THEN
 !
-!	1.6/ CHAMPS AU NIVEAU DE ICAO (JOKE)
+!	1.7/ CHAMPS AU NIVEAU DE ICAO (JOKE)
 !
 	CDPREF=CDNOMA(1:4)
 	CDSUFF=CDNOMA(5:)
@@ -462,7 +532,7 @@
 !
 	ELSEIF(CDNOMA(1:3).EQ.'JET') THEN
 !
-!	1.7/ CHAMPS AU NIVEAU DU JET
+!	1.8/ CHAMPS AU NIVEAU DU JET
 !
 	CDPREF=CDNOMA(1:3)
 	CDSUFF=CDNOMA(4:)
@@ -504,8 +574,7 @@
              GO TO 212
 	     ENDIF
           ENDDO
-	  KSEC1(6)=-999
-	  RETURN
+          WRITE(*,*) 'attention NIVEAU NON STANDARD'
 212	  CONTINUE
           CDSUFF=CDNOMA(7:)//'  '
           KSEC1(7)=100
@@ -524,6 +593,10 @@
 !      			humidite relative
           KSEC1(6)=52
           KFCC=12
+          ELSEIF(CDSUFF.EQ.'HUMI.SPECI') THEN
+!				  Humidite specifique
+           KSEC1(6)=51
+           KFCC=12          
 	  ELSEIF(CDSUFF.EQ.'VENT_ZONAL') THEN
 !      			Vent V
           KSEC1(6)=33
@@ -540,7 +613,7 @@
 ! 				THETA PRIM
           KSEC1(6)=14
           KFCC=12
-	  ELSEIF(CDSUFF.EQ.'TEMPE_POTENT') THEN
+	  ELSEIF(CDSUFF.EQ.'TEMPE_POTE') THEN
 ! 				temperature potentielle
           KSEC1(6)=13
           KFCC=12
@@ -576,8 +649,7 @@
              GO TO 221
 	     ENDIF
           ENDDO
-	  KSEC1(6)=-999
-	  RETURN
+          WRITE(*,*) 'attention NIVEAU NON STANDARD'         
 221	  CONTINUE
 !
           KSEC1(7)=105
@@ -595,9 +667,25 @@
 !      			humidite relative
           KSEC1(6)=52
           KFCC=12
-
-	  ELSE
+          ELSEIF(CDSUFF.EQ.'HUMI.SPECI') THEN
+!				  Humidite specifique
+           KSEC1(6)=51
+           KFCC=12                   
+	  ELSEIF(CDSUFF.EQ.'VENT_ZONAL') THEN
+!      			Vent V
+          KSEC1(6)=33
+          KFCC=12
+	  ELSEIF(CDSUFF.EQ.'VENT_MERID') THEN
+! 				Vent U
+          KSEC1(6)=34
+          KFCC=12
+	  ELSEIF(CDSUFF.EQ.'THETA_PRIM') THEN
+! 				THETA PRIM
+          KSEC1(6)=14
+          KFCC=12
+	  ELSE          	  
 !      			Autres
+          WRITE(*,*)' Champs sans reference grib ', CDNOMA
 	  KSEC1(6)=-999
 	  ENDIF
 !
@@ -630,6 +718,10 @@
 !      			humidite relative
           KSEC1(6)=52
           KFCC=12
+          ELSEIF(CDSUFF.EQ.'HUMI.SPECI') THEN
+!				  Humidite specifique
+           KSEC1(6)=51
+           KFCC=12                   
 	  ELSEIF(CDSUFF.EQ.'VENT_ZONAL') THEN
 !      			Vent V
           KSEC1(6)=33
@@ -656,6 +748,7 @@
           KFCC=16
 	  ELSE
 !      			Autres
+          WRITE(*,*)' Champs sans reference grib ', CDNOMA
 	  KSEC1(6)=-999
 	  ENDIF
 !
@@ -683,6 +776,10 @@
 !      			humidite relative
           KSEC1(6)=52
           KFCC=12
+          ELSEIF(CDSUFF.EQ.'HUMI.SPECIFI') THEN
+!				  Humidite specifique
+           KSEC1(6)=51
+           KFCC=12                    
 	  ELSEIF(CDSUFF.EQ.'VENT_ZONAL') THEN
 !      			Vent V
           KSEC1(6)=33
@@ -710,12 +807,13 @@
           KFCC=16
 	  ELSE
 !      			Autres
+          WRITE(*,*)' Champs sans reference grib ', CDNOMA
 	  KSEC1(6)=-999
 	  ENDIF
 !	  
 	ELSEIF(CDNOMA(1:1).EQ.'S') THEN
 !
-!      2.1/  CHAMP  sur NIVEAUX MODELES en principe spectraux
+!      2.1/  CHAMP SPECTRAUX ou NIVEAU MODELE 
 !       
          IF(CDNOMA(2:).EQ.'PECSURFGEOPOTEN ') THEN
 !	        SPECTRAL   RELIEF     GEOPOTENTIEL
@@ -732,6 +830,7 @@
           CDSUFF=CDNOMA(5:)//'    '
           KSEC1(7)=109
           KSEC1(8)= KNIV
+
 !
 	  IF(CDSUFF.EQ.'FONC.COURANT') THEN
 !      			fonction de courant 
@@ -739,7 +838,7 @@
           KFCC=16
           ELSEIF(CDSUFF.EQ.'POT.VITESSE') THEN
           KSEC1(6)=36
-          KFCC=16          
+          KFCC=16
           ELSEIF(CDSUFF.EQ.'TEMPERATURE') THEN
 !      			temperature
           KSEC1(6)=11
@@ -747,7 +846,7 @@
           ELSEIF(CDSUFF.EQ.'HUMI.SPECIFI') THEN
 !				  Humidite specifique
            KSEC1(6)=51
-           KFCC=12          
+           KFCC=12
           ELSEIF(CDSUFF.EQ.'VENT_ZONAL') THEN
 !      			Vent V
           KSEC1(6)=33
@@ -764,11 +863,14 @@
 ! 				Divergence
           KSEC1(6)=44
           KFCC=16
-	  ELSE
-!      			Autres
-	  KSEC1(6)=-999
-          ENDIF
-         ENDIF            
+          ELSE
+!        Autres champs non referencee
+         WRITE(*,*)' Champs sans reference grib ', CDNOMA
+	 CDPREF=CDNOMA(1:4)
+	 CDSUFF=CDNOMA(4:)
+	 KSEC1(6)=-999
+           ENDIF 
+          ENDIF            
 !           
 !        EXOTISME !!!!
 !	  
@@ -787,10 +889,10 @@
 ! 
 
 	  ELSE
-          WRITE(*,*) CDNOMA
 !
 !        Autres champs non referencee
 !
+         WRITE(*,*)' Champs sans reference grib ', CDNOMA
 	CDPREF=CDNOMA(1:4)
 	CDSUFF=CDNOMA(4:)
 	KSEC1(6)=-999

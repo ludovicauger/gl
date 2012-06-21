@@ -12,6 +12,7 @@ SAVE
 !  ---------   dans les codes qualite parametre
 !  Auteur                : Ph. Caille  05/90
 !  Derniere modification : Ph. Caille  05/96
+!                          F.Taillefer 02/01  ajout NCUSN
 !-----------------------------------------------------------------------
 
 !  Code qualite base de donnees      NCMRDFL
@@ -62,9 +63,10 @@ SAVE
 !        NCUT2M         24      code d'utilisation analyse T 2m
 !        NCUH2M         25      code d'utilisation analyse Hu 2m
 !        NCUV10         26      code d'utilisation analyse V 10m
-!        NCURR          27      code d'utilisation analyse precip.
-!        NCUSST         28      code d'utilisation analyse SST
-!        NCUVAR         29      code d'utilisation 3D var.
+!        NCURR          27      code d'utilisation analyse precipitations
+!        NCUSN          28      code d'utilisation analyse neige
+!        NCUSST         29      code d'utilisation analyse SST
+!        NCUVAR         30      code d'utilisation 3D var.
 !-----------------------------------------------------------------------
 INTEGER_M :: NDBCVS
 INTEGER_M :: NDBCVPR
@@ -107,6 +109,7 @@ INTEGER_M :: NCUT2M
 INTEGER_M :: NCUH2M
 INTEGER_M :: NCUV10
 INTEGER_M :: NCURR
+INTEGER_M :: NCUSN
 INTEGER_M :: NCUSST
 INTEGER_M :: NCUVAR
 END MODULE QAKEKI

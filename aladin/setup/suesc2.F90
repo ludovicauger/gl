@@ -35,6 +35,7 @@ SUBROUTINE SUESC2
 !        Modified : 99-03-30 R. El Khatib SP3UBC
 !        Modified : 00-01-05 C. Fischer modify default initialization for nstagnb
 !        Modified : 00-10-23 C. Fischer change GPNHBUF to gridpoint_buffer type
+!        Modified : 01-03-14 M. Szczech Phasing ->AL15 ( + no more lmessp)
 !     ------------------------------------------------------------------
 
 
@@ -44,12 +45,11 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGSAL   ,NDGENL   ,NFLEVG   ,NFGPNH   ,&
             &NDGUXG   ,NDLUNG   ,NDLUXG   ,NSPEC2
 USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NG3D3    ,NG2D3    ,LECOBI
-USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LNHDYN   ,LMESSP   ,&
+USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LNHDYN   ,&
             &NPRINTLEV,LALLOPR
 USE YEMCT0   , ONLY : LQCPL
 USE YOMGEM   , ONLY : NLOEN    ,NGPTOT
 USE YEMIOS   , ONLY : NPCKFGN  ,NEXPBGN
-USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NSLBR
 USE YEMGT3B  , ONLY : NBZONLW  ,NBZONLE  ,NELOEN   ,NBZONC   ,&
             &NLENGT3B ,NEDLST   ,GT3BUF   ,NSP3UBC  ,SP3UBC
 USE YEMGNHB  , ONLY : GPNHBUF

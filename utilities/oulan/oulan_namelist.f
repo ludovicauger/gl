@@ -1,29 +1,34 @@
       SUBROUTINE OULAN_NAMELIST
-C-----------------------------------------------------------------------
-C  SP OULAN_NAMELIST : lecture des NAMELISTS
-C  -----------------
-C  Auteur        : Ph. Caille                                   11/94
-C  Modifications :
-C-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
+!  SP OULAN_NAMELIST : lecture des NAMELISTS
+!  -----------------
+!  Auteur        : Ph. Caille                                   11/94
+!  Modifications :
+!-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
-C
+
+      PARAMETER ( JP_NB_TYPE_OBS = 29 )
 
 #include "oulan_pardimo.h"
-#include "oulan_nanbob.h"
 #include "oulan_yomdirs.h"
 #include "oulan_nadirs.h"
 #include "oulan_yomnbob.h"
+#include "oulan_nanbob.h"
 #include "oulan_yomdate.h"
+#include "oulan_yomtomv.h"
 #include "oulan_yomcsts.h"
-C
+
       CHARACTER   CL_EXP_RESS_UTIL*31,CL_DATE_RESS_PROD*14
       CHARACTER   CL_DATE_RUTIL*14
-      CHARACTER   CLTYPO(26)*3,CLMOIS(12)*9,CLADAT*20,CLERESO*10
+      CHARACTER   CLTYPO(JP_NB_TYPE_OBS)*3,CLNBOB(JP_NB_TYPE_OBS)*6
+      CHARACTER   CLMOIS(12)*9,CLADAT*20,CLERESO*10
       CHARACTER   CLIMP1*90,CLIMP2*90,CLIMP3*90,CLIMP4*90,CLIMP5*90
-      CHARACTER   CLBLAN*30,CLNBOB(26)*5,CLABORT*15
-      CHARACTER   CLINCR*3,CLRH2Q*3,CLFTSY*3
+      CHARACTER   CLBLAN*30,CLABORT*15
+      CHARACTER   CLRH2Q*3,CLFTSY*3,CLSSMIECH*3
+      CHARACTER   CLSATSEL(10)*3
+      CHARACTER   CL_T_NE*3,CL_T_LA*3,CL_AT_NE*3,CL_AT_LA*3
       INTEGER     ILNMOIS(12)
-C
+
       CLADAT        = '                    '
       CLERESO       = '   heures '
       CLABORT       = 'EXT_NAME       '
@@ -31,7 +36,7 @@ C
       CDATDEB(2)    = '              '
       CDATFIN(1)    = '              '
       CDATFIN(2)    = '              '
-C
+
       CLMOIS( 1)    = 'janvier  '
       CLMOIS( 2)    = 'fevrier  '
       CLMOIS( 3)    = 'mars     '
@@ -44,7 +49,7 @@ C
       CLMOIS(10)    = 'octobre  '
       CLMOIS(11)    = 'novembre '
       CLMOIS(12)    = 'decembre '
-C
+
       ILNMOIS( 1)   =  8
       ILNMOIS( 2)   =  8
       ILNMOIS( 3)   =  5
@@ -57,7 +62,7 @@ C
       ILNMOIS(10)   =  9
       ILNMOIS(11)   = 10
       ILNMOIS(12)   = 10
-C
+
       CLIMP1( 1:45) = '  lat. nord zone A  : -xxx.xx   lat. nord zon'
       CLIMP1(46:90) = 'e B  : -xxx.xx   lat. nord zone C  : -xxx.xx '
       CLIMP2( 1:45) = '  lat. sud zone A   : -xxx.xx   lat. sud zone'
@@ -69,109 +74,108 @@ C
       CLIMP5( 1:30) = '         LZONEA = .F.         '
       CLIMP5(31:60) = '         LZONEB = .F.         '
       CLIMP5(61:90) = '         LZONEC = .F.         '
-C
+
       CLBLAN        = '                              '
-C
-C-----------------------------------------------------------------------
-C
- 100  CONTINUE
-C
+      CLTYPO        = '   '
+      CLNBOB        = '      '
+
+!-----------------------------------------------------------------------
+
       OPEN (NULNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED')
       READ (NULNAM,NADIRS,ERR=101,END=102)
       REWIND (NULNAM)
       READ (NULNAM,NANBOB,ERR=103,END=104)
       CLOSE (NULNAM)
-      GOTO 200
-C
+      GOTO 105
+
  101  WRITE (NULOUT,407)
       CALL OULAN_ERREUR(CLABORT)
-C
+
  102  WRITE (NULOUT,408)
       CALL OULAN_ERREUR(CLABORT)
-C
+
  103  WRITE (NULOUT,409)
       CALL OULAN_ERREUR(CLABORT)
-C
+
  104  WRITE (NULOUT,410)
       CALL OULAN_ERREUR(CLABORT)
-C
-C-----------------------------------------------------------------------
-C
- 200  CONTINUE
-C
-C  Utilisation de la date passee en NAMELIST
-C  -----------------------------------------
-C
-         IF ( NDATE.NE.0 ) THEN
-            IANNEE = NDATE / 10000
-            IMOIS  = MOD( NDATE/100 , 100 )
-            IJOUR  = MOD( NDATE , 100 )
-            IHEURE = NRESO
-C
-C  Calcul de la date d'utilisation des ressources
-C  ----------------------------------------------
-C
-         ELSE
-            CL_EXP_RESS_UTIL  = 'heure -00 0000                 '
-            CL_DATE_RESS_PROD = CHAR(0)
-            I_FORMAT          = 1
-            CALL DMT_GET_DU_F( CL_EXP_RESS_UTIL , CL_DATE_RESS_PROD ,
-     S                         I_FORMAT , CL_DATE_RUTIL , I_STATUS )
-C
-               IF ( I_STATUS.EQ.0 ) THEN
-                  READ (CL_DATE_RUTIL( 1: 4),'(I4)') IANNEE
-                  READ (CL_DATE_RUTIL( 5: 6),'(I2)') IMOIS
-                  READ (CL_DATE_RUTIL( 7: 8),'(I2)') IJOUR
-                  READ (CL_DATE_RUTIL( 9:10),'(I2)') IHEURE
-                  NDATE = IANNEE*10000 + IMOIS*100 + IJOUR
-                  NRESO = IHEURE
-               ELSE
-                  WRITE (NULOUT,*) ' Probleme DMT_GET_DU_F ',
-     S                             '  status = ',I_STATUS
-                  CALL OULAN_ERREUR(CLABORT)
-               ENDIF
-C
-         ENDIF
-C
-C  Calcul des fourchettes temporelles
-C  ----------------------------------
-C
+
+ 105  CONTINUE
+
+!-----------------------------------------------------------------------
+
+!  Utilisation de la date passee en NAMELIST
+!  -----------------------------------------
+
+      IF ( NDATE.NE.0 ) THEN
+        IANNEE = NDATE / 10000
+        IMOIS  = MOD( NDATE/100 , 100 )
+        IJOUR  = MOD( NDATE , 100 )
+        IHEURE = NRESO
+
+!  Calcul de la date d'utilisation des ressources
+!  ----------------------------------------------
+
+      ELSE
+        CL_EXP_RESS_UTIL  = 'heure -00 0000                 '
+        CL_DATE_RESS_PROD = CHAR(0)
+        I_FORMAT          = 1
+        CALL DMT_GET_DU_F( CL_EXP_RESS_UTIL , CL_DATE_RESS_PROD ,
+     &                     I_FORMAT , CL_DATE_RUTIL , I_STATUS )
+
+        IF ( I_STATUS.EQ.0 ) THEN
+          READ (CL_DATE_RUTIL( 1: 4),'(I4)') IANNEE
+          READ (CL_DATE_RUTIL( 5: 6),'(I2)') IMOIS
+          READ (CL_DATE_RUTIL( 7: 8),'(I2)') IJOUR
+          READ (CL_DATE_RUTIL( 9:10),'(I2)') IHEURE
+          NDATE = IANNEE*10000 + IMOIS*100 + IJOUR
+          NRESO = IHEURE
+        ELSE
+          WRITE (NULOUT,*) ' Probleme DMT_GET_DU_F ',
+     &                     '  status = ',I_STATUS
+          CALL OULAN_ERREUR(CLABORT)
+        ENDIF
+      ENDIF
+
+!  Calcul des fourchettes temporelles
+!  ----------------------------------
+
       IHHMNM1 = NDIFFM1
       IHHMNP1 = NDIFFP1
       IHHMNM2 = NDIFFM2
       IHHMNP2 = NDIFFP2
-C
+
       CALL OULAN_FOUR(IANNEE,IMOIS,IJOUR,IHEURE,IHHMNM1,IHHMNP1,
-     S                IHHMNM2,IHHMNP2,CDATDEB,CDATFIN)
-C
-C  Preparation des impressions
-C  ---------------------------
-C
-         IF ( IJOUR.LE.9 ) THEN
-            WRITE (CLADAT(1:1),'(I1)') IJOUR
-            ID = 3
-         ELSE
-            WRITE (CLADAT(1:2),'(I2)') IJOUR
-            ID = 4
-         ENDIF
-C
+     &                IHHMNM2,IHHMNP2,CDATDEB,CDATFIN)
+
+!  Preparation des impressions
+!  ---------------------------
+
+      IF ( IJOUR.LE.9 ) THEN
+        WRITE (CLADAT(1:1),'(I1)') IJOUR
+        ID = 3
+      ELSE
+        WRITE (CLADAT(1:2),'(I2)') IJOUR
+        ID = 4
+      ENDIF
+
       CLADAT(ID:ID+8) = CLMOIS(IMOIS)
       ID = ID + ILNMOIS(IMOIS)
       WRITE (CLADAT(ID:ID+3),'(I4)') IANNEE
-C
-         IF ( NRESO.LE.9 ) THEN
-            CLERESO(1:1) = '0'
-            WRITE (CLERESO(2:2),'(I1)') NRESO
-            IF ( NRESO.LE.1 ) CLERESO(9:9) = ' '
-         ELSE
-            WRITE (CLERESO(1:2),'(I2)') NRESO
-         ENDIF
-C
-         DO 201 J=1,26
-         CLTYPO(J) = '   '
-         CLNBOB(J) = '     '
- 201     CONTINUE
-C
+
+      IF ( NRESO.LE.9 ) THEN
+        CLERESO(1:1) = '0'
+        WRITE (CLERESO(2:2),'(I1)') NRESO
+        IF ( NRESO.LE.1 ) CLERESO(9:9) = ' '
+      ELSE
+        WRITE (CLERESO(1:2),'(I2)') NRESO
+      ENDIF
+
+      DO J=1,26
+        CLTYPO(J) = '   '
+        CLNBOB(J) = '      '
+      ENDDO
+
       IF ( LSYNOP      ) CLTYPO( 1) = '.T.'
       IF ( LSHIP       ) CLTYPO( 2) = '.T.'
       IF ( LSYNOR      ) CLTYPO( 3) = '.T.'
@@ -195,125 +199,153 @@ C
       IF ( LSATEM      ) CLTYPO(21) = '.T.'
       IF ( LTOVS120    ) CLTYPO(22) = '.T.'
       IF ( LATOVS      ) CLTYPO(23) = '.T.'
-      IF ( LERS1UWI    ) CLTYPO(24) = '.T.'
-C
-         IF ( LZONEA ) THEN
-            WRITE (CLIMP1(23:26),'(I4)') INT(ALANZA)
-            WRITE (CLIMP1(27:29),'(I3)') MOD(NINT(ALANZA*100.),100)+100
-            CLIMP1(27:27) = '.'
-            WRITE (CLIMP2(23:26),'(I4)') INT(ALASZA)
-            WRITE (CLIMP2(27:29),'(I3)') MOD(NINT(ALASZA*100.),100)+100
-            CLIMP2(27:27) = '.'
-            WRITE (CLIMP3(23:26),'(I4)') INT(ALOOZA)
-            WRITE (CLIMP3(27:29),'(I3)') MOD(NINT(ALOOZA*100.),100)+100
-            CLIMP3(27:27) = '.'
-            WRITE (CLIMP4(23:26),'(I4)') INT(ALOEZA)
-            WRITE (CLIMP4(27:29),'(I3)') MOD(NINT(ALOEZA*100.),100)+100
-            CLIMP4(27:27) = '.'
-            CLIMP5(20:20) = 'T'
-         ELSE
-            CLIMP1( 1:30) = CLBLAN
-            CLIMP2( 1:30) = CLBLAN
-            CLIMP3( 1:30) = CLBLAN
-            CLIMP4( 1:30) = CLBLAN
-         ENDIF
-C
-         IF ( LZONEB ) THEN
-            WRITE (CLIMP1(53:56),'(I4)') INT(ALANZB)
-            WRITE (CLIMP1(57:59),'(I3)') MOD(NINT(ALANZB*100.),100)+100
-            CLIMP1(57:57) = '.'
-            WRITE (CLIMP2(53:56),'(I4)') INT(ALASZB)
-            WRITE (CLIMP2(58:59),'(I3)') MOD(NINT(ALASZB*100.),100)+100
-            CLIMP2(57:57) = '.'
-            WRITE (CLIMP3(53:56),'(I4)') INT(ALOOZB)
-            WRITE (CLIMP3(58:59),'(I3)') MOD(NINT(ALOOZB*100.),100)+100
-            CLIMP3(57:57) = '.'
-            WRITE (CLIMP4(53:56),'(I4)') INT(ALOEZB)
-            WRITE (CLIMP4(58:59),'(I3)') MOD(NINT(ALOEZB*100.),100)+100
-            CLIMP4(57:57) = '.'
-            CLIMP5(50:50) = 'T'
-         ELSE
-            CLIMP1(31:60) = CLBLAN
-            CLIMP2(31:60) = CLBLAN
-            CLIMP3(31:60) = CLBLAN
-            CLIMP4(31:60) = CLBLAN
-         ENDIF
-C
-         IF ( LZONEC ) THEN
-            WRITE (CLIMP1(83:86),'(I4)') INT(ALANZC)
-            WRITE (CLIMP1(87:89),'(I3)') MOD(NINT(ALANZC*100.),100)+100
-            CLIMP1(87:87) = '.'
-            WRITE (CLIMP2(83:86),'(I4)') INT(ALASZC)
-            WRITE (CLIMP2(87:89),'(I3)') MOD(NINT(ALASZC*100.),100)+100
-            CLIMP2(87:87) = '.'
-            WRITE (CLIMP3(83:86),'(I4)') INT(ALOOZC)
-            WRITE (CLIMP3(87:89),'(I3)') MOD(NINT(ALOOZC*100.),100)+100
-            CLIMP3(87:87) = '.'
-            WRITE (CLIMP4(83:86),'(I4)') INT(ALOEZC)
-            WRITE (CLIMP4(87:89),'(I3)') MOD(NINT(ALOEZC*100.),100)+100
-            CLIMP4(87:87) = '.'
-            CLIMP5(80:80) = 'T'
-         ELSE
-            CLIMP1(61:90) = CLBLAN
-            CLIMP2(61:90) = CLBLAN
-            CLIMP3(61:90) = CLBLAN
-            CLIMP4(61:90) = CLBLAN
-         ENDIF
-C
-         IF ( LINCRE ) THEN
-            NRESUPD  = 1
-            NODEPT   = 0
-            CLINCR   = '.T.'
-         ELSE
-            NRESUPD = 0
-            NODEPT  = 0
-            CLINCR  = '.F.'
-         ENDIF
-C
-         IF ( LRH2Q ) THEN
-            CLRH2Q  = '.T.'
-         ELSE
-            CLRH2Q  = '.F.'
-         ENDIF
-C
-         IF ( LFTSYSUP ) THEN
-            CLFTSY  = '.T.'
-         ELSE
-            CLFTSY  = '.F.'
-         ENDIF
-C
-      IF ( LSYNOP      ) WRITE (CLNBOB( 1),'(I5)') NBSYNOP
-      IF ( LSHIP       ) WRITE (CLNBOB( 2),'(I5)') NBSHIP
-      IF ( LSYNOR      ) WRITE (CLNBOB( 3),'(I5)') NBSYNOR
-      IF ( LAIREP      ) WRITE (CLNBOB( 4),'(I5)') NBAIREP
-      IF ( LAMDAR      ) WRITE (CLNBOB( 5),'(I5)') NBAMDAR
-      IF ( LACAR       ) WRITE (CLNBOB( 6),'(I5)') NBACAR
-      IF ( LSATOB      ) WRITE (CLNBOB( 7),'(I5)') NBSATOB
-      IF ( LSATGEO     ) WRITE (CLNBOB( 8),'(I5)') NBSATGEO
-      IF ( LBUOY       ) WRITE (CLNBOB( 9),'(I5)') NBBUOY
-      IF ( LBATHY      ) WRITE (CLNBOB(10),'(I5)') NBBATHY
-      IF ( LTESAC      ) WRITE (CLNBOB(11),'(I5)') NBTESAC
-      IF ( LTEMP       ) WRITE (CLNBOB(12),'(I5)') NBTEMP
-      IF ( LTEMPSHIP   ) WRITE (CLNBOB(13),'(I5)') NBTEMPSHIP
-      IF ( LTEMPDROP   ) WRITE (CLNBOB(14),'(I5)') NBTEMPDROP
-      IF ( LTEMPMOBIL  ) WRITE (CLNBOB(15),'(I5)') NBTEMPMOBIL
-      IF ( LPILOT      ) WRITE (CLNBOB(16),'(I5)') NBPILOT
-      IF ( LPILOTSHIP  ) WRITE (CLNBOB(17),'(I5)') NBPILOTSHIP
-      IF ( LPILOTMOBIL ) WRITE (CLNBOB(18),'(I5)') NBPILOTMOBIL
-      IF ( LEUROPROFIL ) WRITE (CLNBOB(19),'(I5)') NBEUROPROFIL
-      IF ( LPROFILER   ) WRITE (CLNBOB(20),'(I5)') NBPROFILER
-      IF ( LSATEM      ) WRITE (CLNBOB(21),'(I5)') NBSATEM
-      IF ( LTOVS120    ) WRITE (CLNBOB(22),'(I5)') NBTOVS120
-      IF ( LATOVS      ) WRITE (CLNBOB(23),'(I5)') NBATOVS   
-      IF ( LERS1UWI    ) WRITE (CLNBOB(24),'(I5)') NBERS1UWI
-C
-C-----------------------------------------------------------------------
-C
-C  Impressions
-C  -----------
-C
- 300  CONTINUE
-C
+      IF ( LSSMI       ) CLTYPO(24) = '.T.'
+      IF ( LTOVSHIRS   ) CLTYPO(25) = '.T.'
+      IF ( LTOVSMSU    ) CLTYPO(26) = '.T.'
+      IF ( LTOVSAMSUA  ) CLTYPO(27) = '.T.'
+      IF ( LCYCLONE    ) CLTYPO(28) = '.T.'
+      IF ( LERS1UWI    ) CLTYPO(29) = '.T.'
+
+      IF ( LZONEA ) THEN
+        WRITE (CLIMP1(23:26),'(I4)') INT(ALANZA)
+        WRITE (CLIMP1(27:29),'(I3)') MOD(NINT(ALANZA*100.),100)+100
+        CLIMP1(27:27) = '.'
+        WRITE (CLIMP2(23:26),'(I4)') INT(ALASZA)
+        WRITE (CLIMP2(27:29),'(I3)') MOD(NINT(ALASZA*100.),100)+100
+        CLIMP2(27:27) = '.'
+        WRITE (CLIMP3(23:26),'(I4)') INT(ALOOZA)
+        WRITE (CLIMP3(27:29),'(I3)') MOD(NINT(ALOOZA*100.),100)+100
+        CLIMP3(27:27) = '.'
+        WRITE (CLIMP4(23:26),'(I4)') INT(ALOEZA)
+        WRITE (CLIMP4(27:29),'(I3)') MOD(NINT(ALOEZA*100.),100)+100
+        CLIMP4(27:27) = '.'
+        CLIMP5(20:20) = 'T'
+      ELSE
+        CLIMP1( 1:30) = CLBLAN
+        CLIMP2( 1:30) = CLBLAN
+        CLIMP3( 1:30) = CLBLAN
+        CLIMP4( 1:30) = CLBLAN
+      ENDIF
+
+      IF ( LZONEB ) THEN
+        WRITE (CLIMP1(53:56),'(I4)') INT(ALANZB)
+        WRITE (CLIMP1(57:59),'(I3)') MOD(NINT(ALANZB*100.),100)+100
+        CLIMP1(57:57) = '.'
+        WRITE (CLIMP2(53:56),'(I4)') INT(ALASZB)
+        WRITE (CLIMP2(58:59),'(I3)') MOD(NINT(ALASZB*100.),100)+100
+        CLIMP2(57:57) = '.'
+        WRITE (CLIMP3(53:56),'(I4)') INT(ALOOZB)
+        WRITE (CLIMP3(58:59),'(I3)') MOD(NINT(ALOOZB*100.),100)+100
+        CLIMP3(57:57) = '.'
+        WRITE (CLIMP4(53:56),'(I4)') INT(ALOEZB)
+        WRITE (CLIMP4(58:59),'(I3)') MOD(NINT(ALOEZB*100.),100)+100
+        CLIMP4(57:57) = '.'
+        CLIMP5(50:50) = 'T'
+      ELSE
+        CLIMP1(31:60) = CLBLAN
+        CLIMP2(31:60) = CLBLAN
+        CLIMP3(31:60) = CLBLAN
+        CLIMP4(31:60) = CLBLAN
+      ENDIF
+
+      IF ( LZONEC ) THEN
+        WRITE (CLIMP1(83:86),'(I4)') INT(ALANZC)
+        WRITE (CLIMP1(87:89),'(I3)') MOD(NINT(ALANZC*100.),100)+100
+        CLIMP1(87:87) = '.'
+        WRITE (CLIMP2(83:86),'(I4)') INT(ALASZC)
+        WRITE (CLIMP2(87:89),'(I3)') MOD(NINT(ALASZC*100.),100)+100
+        CLIMP2(87:87) = '.'
+        WRITE (CLIMP3(83:86),'(I4)') INT(ALOOZC)
+        WRITE (CLIMP3(87:89),'(I3)') MOD(NINT(ALOOZC*100.),100)+100
+        CLIMP3(87:87) = '.'
+        WRITE (CLIMP4(83:86),'(I4)') INT(ALOEZC)
+        WRITE (CLIMP4(87:89),'(I3)') MOD(NINT(ALOEZC*100.),100)+100
+        CLIMP4(87:87) = '.'
+        CLIMP5(80:80) = 'T'
+      ELSE
+        CLIMP1(61:90) = CLBLAN
+        CLIMP2(61:90) = CLBLAN
+        CLIMP3(61:90) = CLBLAN
+        CLIMP4(61:90) = CLBLAN
+      ENDIF
+
+      IF ( LRH2Q ) THEN
+        CLRH2Q  = '.T.'
+      ELSE
+        CLRH2Q  = '.F.'
+      ENDIF
+
+      IF ( LFTSYSUP ) THEN
+        CLFTSY  = '.T.'
+      ELSE
+        CLFTSY  = '.F.'
+      ENDIF
+
+      IF ( LSSMIECH ) THEN
+        CLSSMIECH = '.T.'
+      ELSE
+        CLSSMIECH = '.F.'
+      ENDIF
+
+      IF ( L_TOVS_NESDIS ) THEN
+        CL_T_NE  = '.T.'
+      ELSE
+        CL_T_NE  = '.F.'
+      ENDIF
+
+      IF ( L_TOVS_LANNION ) THEN
+        CL_T_LA  = '.T.'
+      ELSE
+        CL_T_LA  = '.F.'
+      ENDIF
+
+      IF ( L_ATOVS_NESDIS ) THEN
+        CL_AT_NE  = '.T.'
+      ELSE
+        CL_AT_NE  = '.F.'
+      ENDIF
+
+      IF ( L_ATOVS_LANNION ) THEN
+        CL_AT_LA  = '.T.'
+      ELSE
+        CL_AT_LA  = '.F.'
+      ENDIF
+
+      IF ( LSYNOP      ) WRITE (CLNBOB( 1),'(I6)') NBSYNOP
+      IF ( LSHIP       ) WRITE (CLNBOB( 2),'(I6)') NBSHIP
+      IF ( LSYNOR      ) WRITE (CLNBOB( 3),'(I6)') NBSYNOR
+      IF ( LAIREP      ) WRITE (CLNBOB( 4),'(I6)') NBAIREP
+      IF ( LAMDAR      ) WRITE (CLNBOB( 5),'(I6)') NBAMDAR
+      IF ( LACAR       ) WRITE (CLNBOB( 6),'(I6)') NBACAR
+      IF ( LSATOB      ) WRITE (CLNBOB( 7),'(I6)') NBSATOB
+      IF ( LSATGEO     ) WRITE (CLNBOB( 8),'(I6)') NBSATGEO
+      IF ( LBUOY       ) WRITE (CLNBOB( 9),'(I6)') NBBUOY
+      IF ( LBATHY      ) WRITE (CLNBOB(10),'(I6)') NBBATHY
+      IF ( LTESAC      ) WRITE (CLNBOB(11),'(I6)') NBTESAC
+      IF ( LTEMP       ) WRITE (CLNBOB(12),'(I6)') NBTEMP
+      IF ( LTEMPSHIP   ) WRITE (CLNBOB(13),'(I6)') NBTEMPSHIP
+      IF ( LTEMPDROP   ) WRITE (CLNBOB(14),'(I6)') NBTEMPDROP
+      IF ( LTEMPMOBIL  ) WRITE (CLNBOB(15),'(I6)') NBTEMPMOBIL
+      IF ( LPILOT      ) WRITE (CLNBOB(16),'(I6)') NBPILOT
+      IF ( LPILOTSHIP  ) WRITE (CLNBOB(17),'(I6)') NBPILOTSHIP
+      IF ( LPILOTMOBIL ) WRITE (CLNBOB(18),'(I6)') NBPILOTMOBIL
+      IF ( LEUROPROFIL ) WRITE (CLNBOB(19),'(I6)') NBEUROPROFIL
+      IF ( LPROFILER   ) WRITE (CLNBOB(20),'(I6)') NBPROFILER
+      IF ( LSATEM      ) WRITE (CLNBOB(21),'(I6)') NBSATEM
+      IF ( LTOVS120    ) WRITE (CLNBOB(22),'(I6)') NBTOVS120
+      IF ( LATOVS      ) WRITE (CLNBOB(23),'(I6)') NBATOVS   
+      IF ( LSSMI       ) WRITE (CLNBOB(24),'(I6)') NBSSMI
+      IF ( LTOVSHIRS   ) WRITE (CLNBOB(25),'(I6)') NBTOVSHIRS
+      IF ( LTOVSMSU    ) WRITE (CLNBOB(26),'(I6)') NBTOVSMSU
+      IF ( LTOVSAMSUA  ) WRITE (CLNBOB(27),'(I6)') NBTOVSAMSUA
+      IF ( LCYCLONE    ) WRITE (CLNBOB(28),'(I6)') NBCYCLONE
+      IF ( LERS1UWI    ) WRITE (CLNBOB(29),'(I6)') NBERS1UWI
+
+!-----------------------------------------------------------------------
+
+!  Impressions
+!  -----------
+
       IF ( LFTSYSUP ) THEN
         WRITE (NULOUT,401) CLADAT,CLERESO,CDATDEB(1),CDATFIN(1),
      &                     CDATDEB(2),CDATFIN(2),CDATDEB(3),CDATFIN(3)
@@ -322,19 +354,110 @@ C
      &                     CDATDEB(2),CDATFIN(2)
       ENDIF
       WRITE (NULOUT,402)
-      WRITE (NULOUT,403) (CLTYPO(J),J=1,24)
+      WRITE (NULOUT,403) (CLTYPO(J),J=1,JP_NB_TYPE_OBS)
       WRITE (NULOUT,404) CLIMP5,CLIMP1,CLIMP2,CLIMP3,CLIMP4
       WRITE (NULOUT,405)
-      WRITE (NULOUT,403) (CLNBOB(J),J=1,24)
-      WRITE (NULOUT,411) CLRH2Q,CLINCR,NRESUPD,NODEPT,CLFTSY,NINIT
-C
-C-----------------------------------------------------------------------
-C
-C  Formats
-C  -------
-C
- 400  CONTINUE
-C
+      WRITE (NULOUT,403) (CLNBOB(J),J=1,JP_NB_TYPE_OBS)
+      WRITE (NULOUT,411) CLRH2Q,CLFTSY,NINIT,CLSSMIECH,NSSMISAUT
+      WRITE (NULOUT,412) CL_T_NE,CL_T_LA,CL_AT_NE,CL_AT_LA
+
+      WRITE (NULOUT,413)
+      IF ( LSATOB ) THEN
+        DO J=1,10
+          CLSATSEL(J) = '   '
+        ENDDO
+        DO J=1,MNBSATSEL(N_SATOB)
+          WRITE (CLSATSEL(J),'(I3)') MNOSATSEL(N_SATOB,J)
+        ENDDO
+        WRITE (NULOUT,414) CDTPMBDM(N_SATOB),
+     &                     MNBSATSEL(N_SATOB),CLSATSEL
+      ENDIF
+      IF ( LSATGEO ) THEN
+        DO J=1,10
+          CLSATSEL(J) = '   '
+        ENDDO
+        DO J=1,MNBSATSEL(N_SATGEO)
+          WRITE (CLSATSEL(J),'(I3)') MNOSATSEL(N_SATGEO,J)
+        ENDDO
+        WRITE (NULOUT,414) CDTPMBDM(N_SATGEO),
+     &                     MNBSATSEL(N_SATGEO),CLSATSEL
+      ENDIF
+      IF ( LSATEM ) THEN
+        DO J=1,10
+          CLSATSEL(J) = '   '
+        ENDDO
+        DO J=1,MNBSATSEL(N_SATEM)
+          WRITE (CLSATSEL(J),'(I3)') MNOSATSEL(N_SATEM,J)
+        ENDDO
+        WRITE (NULOUT,414) CDTPMBDM(N_SATEM),
+     &                     MNBSATSEL(N_SATEM),CLSATSEL
+      ENDIF
+      IF ( LTOVS120 ) THEN
+        DO J=1,10
+          CLSATSEL(J) = '   '
+        ENDDO
+        DO J=1,MNBSATSEL(N_TOVS120)
+          WRITE (CLSATSEL(J),'(I3)') MNOSATSEL(N_TOVS120,J)
+        ENDDO
+        WRITE (NULOUT,414) CDTPMBDM(N_TOVS120),
+     &                     MNBSATSEL(N_TOVS120),CLSATSEL
+      ENDIF
+      IF ( LATOVS ) THEN
+        DO J=1,10
+          CLSATSEL(J) = '   '
+        ENDDO
+        DO J=1,MNBSATSEL(N_ATOVS)
+          WRITE (CLSATSEL(J),'(I3)') MNOSATSEL(N_ATOVS,J)
+        ENDDO
+        WRITE (NULOUT,414) CDTPMBDM(N_ATOVS),
+     &                     MNBSATSEL(N_ATOVS),CLSATSEL
+      ENDIF
+      IF ( LTOVSHIRS ) THEN
+        DO J=1,10
+          CLSATSEL(J) = '   '
+        ENDDO
+        DO J=1,MNBSATSEL(N_TOVSHIRS)
+          WRITE (CLSATSEL(J),'(I3)') MNOSATSEL(N_TOVSHIRS,J)
+        ENDDO
+        WRITE (NULOUT,414) CDTPMBDM(N_TOVSHIRS),
+     &                     MNBSATSEL(N_TOVSHIRS),CLSATSEL
+      ENDIF
+      IF ( LTOVSMSU ) THEN
+        DO J=1,10
+          CLSATSEL(J) = '   '
+        ENDDO
+        DO J=1,MNBSATSEL(N_TOVSMSU)
+          WRITE (CLSATSEL(J),'(I3)') MNOSATSEL(N_TOVSMSU,J)
+        ENDDO
+        WRITE (NULOUT,414) CDTPMBDM(N_TOVSMSU),
+     &                     MNBSATSEL(N_TOVSMSU),CLSATSEL
+      ENDIF
+      IF ( LTOVSAMSUA ) THEN
+        DO J=1,10
+          CLSATSEL(J) = '   '
+        ENDDO
+        DO J=1,MNBSATSEL(N_TOVSAMSUA)
+          WRITE (CLSATSEL(J),'(I3)') MNOSATSEL(N_TOVSAMSUA,J)
+        ENDDO
+        WRITE (NULOUT,414) CDTPMBDM(N_TOVSAMSUA),
+     &                     MNBSATSEL(N_TOVSAMSUA),CLSATSEL
+      ENDIF
+      IF ( LSSMI ) THEN
+        DO J=1,10
+          CLSATSEL(J) = '   '
+        ENDDO
+        DO J=1,MNBSATSEL(N_SSMI)
+          WRITE (CLSATSEL(J),'(I3)') MNOSATSEL(N_SSMI,J)
+        ENDDO
+        WRITE (NULOUT,414) CDTPMBDM(N_SSMI),
+     &                     MNBSATSEL(N_SSMI),CLSATSEL
+      ENDIF
+
+!-----------------------------------------------------------------------
+
+!  Formats
+!  -------
+
  401  FORMAT(//,'     C O N S T I T U T I O N    D E S    F I C H I E ',
      &       'R S    D '' O B S E R V A T I O N S ',//,25X,' P O U R  ',
      &       '  A R P E G E   -   O U L A N ',///,'  Date demandee',13X,
@@ -342,16 +465,18 @@ C
      &       'es d''extraction  : ',A14,' - ',A14,/,30X,A14,' - ',A14,/,
      &       30X,A14,' - ',A14,/)
  402  FORMAT(/,'     Messages a extraire ')
- 403  FORMAT(/'  SYNOP      : ',A5,'    SHIP        : ',A5,'    SYNOR ',
-     &  '     : ',A5,/,'  AIREP      : ',A5,'    AMDAR       : ',A5,
-     &  '    ACAR       : ',A5,/,'  SATOB      : ',A5,'    SATGEO     ',
-     &  ' : ',A5,/,'  BUOY       : ',A5,'    BATHY       : ',A5,'    T',
-     &  'ESAC      : ',A5,/,'  TEMP       : ',A5,'    TEMPSHIP    : ',
-     &  A5,'    TEMPDROP   : ',A5,'    TEMPMOBIL  : ',A5,/,'  PILOT   ',
-     &  '   : ',A5,'    PILOTSHIP   : ',A5,'    PILOTMOBIL : ',A5,/,
-     &  '  EUROPROFIL : ',A5,'    PROFILER    : ',A5,/,'  SATEM      :',
-     &  ' ',A5,'    TOVS120     : ',A5,'    ATOVS      : ',A5,/,'  ERS',
-     &  '1UWI    : ',A5,/)
+ 403  FORMAT(/'  SYNOP      : ',A6,'   SHIP        : ',A6,'   SYNOR ',
+     &  '     : ',A6,/,'  AIREP      : ',A6,'   AMDAR       : ',A6,
+     &  '   ACAR       : ',A6,/,'  SATOB      : ',A6,'   SATGEO     ',
+     &  ' : ',A6,/,'  BUOY       : ',A6,'   BATHY       : ',A6,'   T',
+     &  'ESAC      : ',A6,/,'  TEMP       : ',A6,'   TEMPSHIP    : ',
+     &  A6,'   TEMPDROP   : ',A6,'   TEMPMOBIL  : ',A6,/,'  PILOT   ',
+     &  '   : ',A6,'   PILOTSHIP   : ',A6,'   PILOTMOBIL : ',A6,/,
+     &  '  EUROPROFIL : ',A6,'   PROFILER    : ',A6,/,'  SATEM      :',
+     &  ' ',A6,'   TOVS120     : ',A6,'   ATOVS      : ',A6,'   SSMI',
+     &  '       : ',A6,/,'  TOVSHIRS   : ',A6,'   TOVSMSU     : ',A6,
+     &  '   TOVSAMSUA  : ',A6,/,'  CYCLONE    : ',A6,/,
+     &  '  ERS1UWI    : ',A6,/)
  404  FORMAT('     Zones geographiques de recherche ',//,
      &       A90,//,A90,/,A90,/,A90,/,A90,/)
  405  FORMAT(/,'     Nombres maximum de messages a extraire ')
@@ -364,11 +489,14 @@ C
  408  FORMAT(/,' Fin du fichier des NAMELIST sans la NAMELIST NADIRS',/)
  409  FORMAT(/,' Erreur de lecture sur la NAMELIST NANBOB ',/)
  410  FORMAT(/,' Fin du fichier des NAMELIST sans la NAMELIST NANBOB',/)
- 411  FORMAT(/,' LRH2Q     = ',A3,/,' LINCRE    = ',A3,'     NRESUPD = '
-     &       ,I1,/,21X,'NODEPT  = ',I1,/,' LFTSYSUP  = ',A3,//,' NINIT '
-     &       ,'    = ',I2,/)
-C
-C-----------------------------------------------------------------------
-C
+ 411  FORMAT(/,' LRH2Q     = ',A3,/,' LFTSYSUP  = ',A3,//,' NINIT '
+     &       ,'    = ',I2,//,' LSSMIECH  = ',A3,/,' NSSMISAUT = ',I2,/)
+ 412  FORMAT(/,' L_TOVS_NESDIS    = ',A3,/,' L_TOVS_LANNION   = ',A3,/,
+     &         ' L_ATOVS_NESDIS   = ',A3,/,' L_ATOVS_LANNION  = ',A3,/)
+ 413  FORMAT(/,'  selection des satellites',/,2X,24('-'),/)
+ 414  FORMAT(5X,A10,4X,I2,' |  ',10(A3,2X))
+
+!-----------------------------------------------------------------------
+
       RETURN
       END

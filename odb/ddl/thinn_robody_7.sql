@@ -14,6 +14,6 @@ CREATE VIEW thinn_robody_7 AS
   FROM   index, hdr, body
   WHERE	 (obstype = $satem)
     AND  (obschar.codetype = $satem500)
-    AND  (tslot = $tslot)
+    AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
 //  AND  (status.active@hdr = 1) AND (tslot = $tslot)
 ;

@@ -1,6 +1,6 @@
-SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
+SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
                   &PSPSPDG,PSPSVDG,&
-                  &PPVOR,PPDIV,PPT,PPQ,PPSP,PPSPD,PPSVD,KBUFLEN)
+                  &PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PPSPD,PPSVD,KBUFLEN)
 
 !**** *etrstom * - transposition from vertical to horizontal spectral
 !                 coefficients
@@ -20,6 +20,7 @@ SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
 !        -------------------- PSPDIVG - divergence columns
 !                             PSPTG   - temperature columns
 !                             PSPQG   - specific humidity columns
+!                             PSPO3G  - thermodynamical ozone columns
 !                             PSPSPG  - surface pressure
 !                             PSPSPDG - pressure departure columns (NHS)
 !                             PSPSVDG - pseudo-vertical divergence columns (NHS)
@@ -27,6 +28,7 @@ SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
 !                             PPDIV   - distributed divergence
 !                             PPT     - distributed temperature
 !                             PPQ     - distributed humidity
+!                             PPO3    - distributed ozone
 !                             PPSP    - distributed surface pressure
 !                             PPSPD   - distributed pressure departure
 !                             PPSVD   - distributed pseudo-vertical divergence
@@ -57,12 +59,13 @@ SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
 !        98-12-09 C.Fischer Phasing with CY20 (removal of NPROCB etc ...)
 !        99-11-03 C.Fischer Phasing with CY21T2_r5 (OpenMP + barrier)
 !        00-04-11 C.Fischer Phase with CY22T1_r2 (remove mysendn etc)
+!        01-03-30 M.Szczech Ozone introduced
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVL   ,LGPQ
+USE YOMDIM   , ONLY : NFLEVL   ,LGPQ     ,LSPO3
 USE YOMCT0   , ONLY : NPROC    ,NPRTRN   ,NPRTRV   ,LNHDYN
 USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,&
            &NUMLL    ,NPTRLL   ,&
@@ -82,11 +85,11 @@ INTEGER_M :: KBUFLEN
 
 REAL_B,INTENT(IN) :: PSPVORG(:,:), PSPDIVG(:,:)
 REAL_B,INTENT(IN) :: PSPTG  (:,:), PSPQG  (:,:)
-REAL_B,INTENT(IN) :: PSPSPG (:)
+REAL_B,INTENT(IN) :: PSPO3G(:,:), PSPSPG (:)
 REAL_B,INTENT(IN) :: PSPSPDG(:,:),PSPSVDG(:,:)
 
 REAL_B,INTENT(OUT) :: PPVOR(:,:),PPDIV(:,:)
 REAL_B,INTENT(OUT) :: PPT  (:,:),PPQ  (:,:)
-REAL_B,INTENT(OUT) :: PPSP (:)
+REAL_B,INTENT(OUT) :: PPO3 (:,:),PPSP (:)
 REAL_B,INTENT(OUT) :: PPSPD(:,:),PPSVD(:,:)
 END SUBROUTINE ETRSTOM

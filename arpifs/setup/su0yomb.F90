@@ -87,6 +87,8 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !      SUJBBAL - INITIALIZE Jb Balance operators
 !      SUINFCE - INITIALIZE Jb gridpoint background error standard deviations
 !      SUSCAL - INITIALIZE SCALAR PRODUCT
+!      SUCFU  - INITIALIZE Cumulated diagnostics switches
+!      SUXFU  - INITIALIZE Instantaneous diagnostics switches
 
 !     REFERENCE.
 !     ----------
@@ -139,6 +141,7 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !        C. Temperton  : 00-04-12 SUPHY etc. avoided for shallow water model
 !        M. Fisher     : 00-10-26 Reorganize Jb setup
 !        D. Giard      : 00-09-15 SUSC2A/B called by configuration 923
+!        R. El Khatib  : 01-02-01 SUCFU/XFU moved from su0yoma to su0yomb after calling susta
 !        P. Saez       : 00-12-12 SUSC2B, SUALSPA  not called by
 !                         configuration 901
 !     ------------------------------------------------------------------
@@ -295,6 +298,14 @@ IF (.NOT.LL2D) THEN
   WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
   CALL SUMCC(NULOUT)
 ENDIF
+
+!*    Initialize cumulated fluxes requests
+WRITE(NULOUT,*) '------ Set up cumulated fluxes diags ---',CLINE
+CALL SUCFU(NULOUT)
+
+!*    Initialize instantaneous fluxes requests
+WRITE(NULOUT,*) '------ Set up instantaneous fluxes diags ',CLINE
+CALL SUXFU(NULOUT)
 
 !*    Initialize GRIB coding parameters
 WRITE(NULOUT,*) '---- Set up files : GRIB parameters -',CLINE

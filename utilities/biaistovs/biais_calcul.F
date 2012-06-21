@@ -413,7 +413,7 @@ C  - 4 -  Fin du sous-programme
       WRITE(NULOUT,1003)
 
       docanal2 : DO JC=1,NBCANO
-        IF (ITNB(JC) /= 0 ) THEN
+        IF (ITNB(JC) > 1 ) THEN
           ZNB=FLOAT(ITNB(JC))
           ZTYMOY(JC) = ZTYMOY(JC)/ZNB
           ZTYCOV(JC) = (ZTYCOV(JC)/ZNB) - ZTYMOY(JC)*ZTYMOY(JC)
@@ -431,7 +431,7 @@ C  - 4 -  Fin du sous-programme
 !  - 4 - Calcul des coefficients
 
       docanal4 : DO JC=1,NBCANO
-        IF (ITNB(JC) == 0) THEN
+        IF (ITNB(JC) <= 1) THEN
           WRITE(NULOUT,9011) JC
           CYCLE docanal4
         ENDIF

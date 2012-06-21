@@ -27,6 +27,7 @@ SUBROUTINE INIFAOUT(KINC,CDCONF)
 !        C. Fischer:99-05-19 debug ltwlcz key for nconf=601
 !        D. Giard : 99-07-19 LINITER moved from YOMNMIA to YOMINI
 !        D. Giard : 00-07-11 new temporary file for finalisation
+!    R. El Khatib : 01-03-16 IDATEF(10)=time of previous event
 !     ------------------------------------------------------------------
 
 
@@ -39,7 +40,8 @@ USE YOMOP    , ONLY : CFNSH    ,CNMCA    ,CFNRF    ,CFNAN    ,&
            &NLPATH   ,NBGOUT   ,NBSOUT
 USE YOMDIM   , ONLY : NFLEVG   ,NS3D     ,NS2D
 USE YOMVAR   , ONLY : NSIM4D   ,LTRREF   ,LTWANA   ,LTWGRA   ,LTWLCZ
-USE YOMCT0   , ONLY : NCONF    ,LOBSC1   ,LELAM    ,LOUTPUT
+USE YOMCT0   , ONLY : NCONF    ,LOBSC1   ,LELAM    ,LOUTPUT  ,NHISTS  ,&
+           &NFRHIS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMDYN   , ONLY : TSTEP
@@ -229,7 +231,7 @@ IF ( MYPROC <= NSTROUT ) THEN
 !            -----------------------------
 
   IDTIME=0
-  CALL SUPPDATE(IDTIME,IDATEF)
+  CALL SUPPDATE(IDTIME,NHISTS,NFRHIS,IDATEF)
   CALL FANDAR(IREP,NTRJSH,IDATEF)
 
 !  IDENTIFICATEUR DES FICHIERS D EBAUCHES

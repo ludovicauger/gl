@@ -53,6 +53,7 @@ SUBROUTINE TESADJ
 !        Modified by M.Hamrud      : 98-01-10 Minimisation parallelized
 !        Modified by M.Janiskova   : 99-03-02 additional call for CNT3 to
 !                                    compute rad.coef. for MF simpl.physics
+!        Modified by R. El Khatib  : 01-05-09 reset yomct2 after changing NSTOP
 !     ----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -130,6 +131,7 @@ IF (LTLADDIA) THEN
     ISTOP=NSTOP
     LSIMPH=.FALSE.
     NSTOP=2
+    CALL SU2YOM
     LTRAJPS=.FALSE.
 
     N1HIS=1
@@ -139,6 +141,7 @@ IF (LTLADDIA) THEN
     LMPHYS=.FALSE.
     LSIMPH=.TRUE.
     NSTOP=ISTOP
+    CALL SU2YOM
 
 !         Re-covering the initial state
 

@@ -3,7 +3,8 @@ SUBROUTINE PRESPFPOS(CDCONF,LDVPP,LDHFP,LDRESP)
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LFPOS    ,&
-            &NSTOP    ,LALLOPR
+            &NSTOP    ,LALLOPR ,LELAM
+USE YEMCT0   , ONLY : NGRSP
 USE YOMSP    , ONLY : SPA2     ,SPA3
 USE YOMDIM   , ONLY : NSPEC2   ,NFGPUA   ,NFLEVL   ,NS2D     ,NS3D
 USE YOMGPSK  , ONLY : GPSUABUF
@@ -17,6 +18,7 @@ USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
                              & ALLOCATE_GRIDPOINT_BUFFER,  &
                              & DEALLOCATE_GRIDPOINT_BUFFER
 USE YOMFPC   , ONLY : NFPINCR
+
 
 #ifdef DOC
 
@@ -79,6 +81,7 @@ USE YOMFPC   , ONLY : NFPINCR
 !     Modifications.
 !     --------------
 !        Original : 98-01-28 from STEPO
+!    R. El Khatib : 01-03-16 Control with NGRSP for aladin
 !     ------------------------------------------------------------------
 #endif
 
@@ -158,7 +161,13 @@ IF (LFPOS.OR.LDVPP) THEN
         ENDDO
       ENDDO
       IF (LARPEGEF) THEN
-        CALL PKSPECA(ZSPEC,IFLD)
+        IF (LELAM) THEN
+          IF (NGRSP /= 0) THEN
+            CALL PKSPECA(ZSPEC,IFLD)
+          ENDIF
+        ELSE
+          CALL PKSPECA(ZSPEC,IFLD)
+        ENDIF
       ELSE
         CALL PKSPECG(ZSPEC,IFLD)
       ENDIF

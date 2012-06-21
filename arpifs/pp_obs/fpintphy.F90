@@ -18,8 +18,8 @@ USE YOMAFN   , ONLY : CNXX2T   ,CNXN2T   ,CNGFIS   ,CNSDOG   ,&
             &CNCE     ,CNCS     ,CNCQTO   ,CNCTO3   ,CNCTME   ,&
             &CNPCAAG  ,CNPCAPG  ,CNCTSOC  ,CNCTTHC  ,CNCCAPE  ,&
             &CNCMOCO  ,CNXCAPE  ,CNXMOCO  ,CNXCLPH  ,CNXGUST  ,&
-            &CNXUGST  ,CNXVGST  ,CNPFSU   ,CNHV     ,&
-            &CNCICE   ,CNCLI    ,TFP_FIS 
+            &CNXUGST  ,CNXVGST  ,CNPFSU   ,CNHV     ,CNCDUTP  ,&
+            &CNCICE   ,CNCLI    ,TFP_FIS  ,CNXN2HU  ,CNXX2HU
 USE YOMFPC   , ONLY : NFPINPHY
 USE YOMSC2   , ONLY : NFPWIDE
 
@@ -105,6 +105,7 @@ USE YOMSC2   , ONLY : NFPWIDE
 !             - Search of the nearst point, instead of the interpolation.
 !       R. El Khatib : 00-12-06 Monotonic interpolations for resistance to evapotranspiration
 !       R. El Khatib : 00-12-18 Monotonic interpolations for interpolated roughness length
+!       R. El Khatib : 01-05-04 Duration of total precipitations,HUn,HUx
 !     ------------------------------------------------------------------
 #endif
 
@@ -159,6 +160,7 @@ LLMONO(:)=.FALSE.
 DO JF=1,KFIELDS
   IF (CDNAM(JF) == CNCLSP.OR.CDNAM(JF) == CNCCP .OR.&
    &CDNAM(JF) == CNCLSS.OR.CDNAM(JF) == CNCCSF.OR.&
+   &CDNAM(JF) == CNCDUTP.OR.&
    &CDNAM(JF) == CNXLSP.OR.CDNAM(JF) == CNXCP .OR.&
    &CDNAM(JF) == CNXLSS.OR.CDNAM(JF) == CNXCSF) THEN
     LLMONO(JF)=.TRUE.
@@ -170,7 +172,7 @@ DO JF=1,KFIELDS
     LLMONO(JF)=.TRUE.
   ENDIF
 ENDDO
-! Interpolated roughness length are monotonic :
+! Interpolated roughness length is monotonic :
 DO JF=1,KFIELDS
   IF (CDNAM(JF) == 'INTSURFZ0.FOIS.G' .OR. &
    &CDNAM(JF) == 'INTSURFGZ0.THERM') THEN
@@ -180,9 +182,12 @@ ENDDO
 
 !     Option "nearest point" : 
 LLMNMX(:)=(NFPINPHY == 0)
-!     For temperature extrema, always nearest point :
+!     For temperature or moisture extrema (as well as the increments), always nearest point :
 DO JF=1,KFIELDS
-  IF (CDNAM(JF) == CNXX2T.OR.CDNAM(JF) == CNXN2T) THEN
+  IF (CDNAM(JF) == CNXX2T.OR.CDNAM(JF) == CNXN2T.OR.&
+   &CDNAM(JF) =='SURFINCREMENT.TX'.OR.CDNAM(JF) =='SURFINCREMENT.TN'.OR.&
+   &CDNAM(JF) =='SURFINCREMENT.HX'.OR.CDNAM(JF) =='SURFINCREMENT.HN'.OR.&
+   &CDNAM(JF) == CNXX2HU.OR.CDNAM(JF) == CNXN2HU) THEN
     LLMNMX(JF)=.TRUE.
   ENDIF
 ENDDO
@@ -211,6 +216,7 @@ DO JF=1,KFIELDS
 !            Precipitations : 
     LLLSM(JF)=.FALSE.
   ELSEIF (CDNAM(JF) == CNCTCC.OR.CDNAM(JF) == CNXTCC.OR.&
+   &CDNAM(JF) == CNCDUTP.OR.&
    &CDNAM(JF) == CNCC.OR.CDNAM(JF) == CNXC.OR.&
    &CDNAM(JF) == CNCCCC.OR.CDNAM(JF) == CNXCCC.OR.&
    &CDNAM(JF) == CNCHCC.OR.CDNAM(JF) == CNXHCC.OR.&

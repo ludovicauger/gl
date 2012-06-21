@@ -1,6 +1,6 @@
 !****-------------------------------------------------------------------
-!**** CD QASTAT: Fonctions in-line modelisant les correlations entre les erreurs
-!**** ---------  de l'ebauche
+!****   QASTAT: Fonctions in-line modelisant les correlations entre les
+!****   ------  erreurs de l'ebauche
 !****-------------------------------------------------------------------
 !***  HYPOTHESES DE BASE: MODELE SEPARABLE
 !***  ------------------
@@ -38,6 +38,8 @@
 !   - POZ    : CARRE DE LA PORTEE HORIZONTALE POUR L'HUMIDITE
 !   - POST   : CARRE DE LA PORTEE HORIZONTALE POUR LE CHAMP DE SST
 
+!   - POS    : CARRE DE LA PORTEE "VERTICALE" POUR LE CHAMP DE NEIGE SN
+
 !   - PK     : COEFFICIENT K DE LA CORRELATION VERTICALE POUR UN CHAMP
 !   - PKZ    : COEFFICIENT K DE LA CORRELATION VERTICALE DU GEOPOTENTIEL
 !   - PKH    : COEFFICIENT K DE LA CORRELATION VERTICALE DE L'HUMIDITE
@@ -58,6 +60,10 @@ FDLP2(P1,P2) = (P2-P1) * (P2-P1)
 REAL_B :: FH
 REAL_B :: PD2,POR
 FH(PD2,POR) = EXP ( -_HALF_*PD2 / POR )
+! SUR LA "VERTICALE" pour le champ de neige SN:
+REAL_B :: FHP
+REAL_B :: PP2,POS
+FHP(PP2,POS) = EXP ( -_HALF_*PP2 / POS )
 ! SUR LA VERTICALE:
 REAL_B :: FV
 REAL_B :: PK
@@ -80,8 +86,9 @@ REAL_B :: FRHHH,FRHH2H2
 FRHHH(PD2,POZ) = FH(PD2,POZ)
 FRHH2H2(PD2,POZ) =  FRHHH(PD2,POZ)
 ! NEIGE SN:
-REAL_B :: FRHSNSN
+REAL_B :: FRHSNSN,FRHPSNSN
 FRHSNSN(PD2,POZ) = FH(PD2,POZ)
+FRHPSNSN(PP2,POS) = FHP(PP2,POS)
 ! SST:
 REAL_B :: FRHSTST
 FRHSTST(PD2,POZ) = FH(PD2,POZ)
@@ -219,4 +226,3 @@ FRVVDZ(P1,P2S,P2I,PETZ2S,PETZ2I,PKZ) =&
 !                                                      *****************
 !                                                      * FIN DE QASTAT *
 !****--------------------------------------------------*****************
-

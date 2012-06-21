@@ -240,10 +240,6 @@ SAVE
 ! NFPASCA: max. number of scalar underived vertically pp. fields to be fited
 ! NFPBSCA: max. number of scalar derived vertically pp. fields to be fited,
 !          given the max. number of horizontal subdomains.
-! NFPLEI : max. number of useful fields in the working arrays for the inverse
-!          Legendre transforms.
-! NFPLED : max. number of useful fields in the working arrays for the direct
-!          Legendre transforms on wind.
 ! NFPPHYB: max. number of post-processed physical fields.
 
 ! === DISTRIBUTED MEMORY DIMENSIONS ===
@@ -491,8 +487,6 @@ INTEGER_M :: NFPAVEC
 INTEGER_M :: NFPBVEC
 INTEGER_M :: NFPASCA
 INTEGER_M :: NFPBSCA
-INTEGER_M :: NFPLEI
-INTEGER_M :: NFPLED
 
 !     ------------------------------------------------------------------
 END MODULE YOMDIM

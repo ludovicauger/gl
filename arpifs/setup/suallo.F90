@@ -63,7 +63,6 @@ USE YOMOZOSM , ONLY : TOZ1D    ,TOZ2D    ,TOZ3DB
 USE YOMSPHB  , ONLY : NSTASPHB
 USE YOMHOUB  , ONLY : NSTAHOUB
 USE YOMPINB  , ONLY : NSTAPINB
-USE YOMCHK   , ONLY : LECHKEVO ,TENDCHK  ,NCHKTEND
 USE YOMSSG   , ONLY : TSSGB
 USE YOMJG    , ONLY : LFGNMI
 USE YOMSIMPHL, ONLY : LTRAJPS  ,LTRAJPST
@@ -207,6 +206,7 @@ USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,RINTE
 !       - 'ndgsa' becomes 'ndgsag'.
 !       - 'ndgen' becomes 'ndgeng'.
 !       - 'nflev' becomes 'nflevg'.
+!      C.Fisher, L. Gaytandjieva 01-04-02 remove allocation of tendchk
 !     ------------------------------------------------------------------
 
 #endif
@@ -408,12 +408,6 @@ IF(LLP)WRITE(IU,9) 'VDELB    ',SIZE(VDELB    ),SHAPE(VDELB    )
 
 CALL SUALZDI
 
-!*       1.8   TIME EVOLUTION DIAGNOSTICS
-
-IF (LECHKEVO) THEN
-  ALLOCATE(TENDCHK(NCHKTEND))
-  IF(LLP)WRITE(IU,9) 'TENDCHK  ',SIZE(TENDCHK),SHAPE(TENDCHK)
-ENDIF
 
 !*       1.9   DYNAMICS
 

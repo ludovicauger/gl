@@ -1,6 +1,5 @@
 MODULE YEMGEO
 
-
 #include "tsmbkind.h"
 
 IMPLICIT NONE
@@ -51,6 +50,8 @@ SAVE
 !                              corner of useful domain
 !   ELAT2                    : FI1G geographic latitude of the north-east
 !                              corner of useful domain
+!   ELONC                    : geographic longitude of the centre of domain
+!   ELATC                    : geographic latitude of the centre of domain
 !   ELON0                    : LA0 geographic longitude of reference for
 !                              the projection
 !                              (it is not required when NGIV0=1 or 3)
@@ -73,6 +74,10 @@ SAVE
 !        .F. : Biperiodicisation is not done in x (resp. y) direction
 
 
+!   LEGGNEWC                 : key on the format of the cadre of a new file
+!                  .T.   all new files will have cadres in the new format
+!                                (ELONC,ELATC,ELON0,ELAT0,EDELX,EDELY)
+!                  .F.   all new files will have cadres in the old format
 
 
 
@@ -88,6 +93,8 @@ REAL_B :: ELON2
 REAL_B :: ELAT2
 REAL_B :: ELON0
 REAL_B :: ELAT0
+REAL_B :: ELONC
+REAL_B :: ELATC
 REAL_B :: EDELX
 REAL_B :: EDELY
 REAL_B :: ELX
@@ -98,6 +105,7 @@ REAL_B :: EBETA
 LOGICAL LMAP
 LOGICAL LBIPX
 LOGICAL LBIPY
+LOGICAL LEGGNEWC
 
 
 !     ------------------------------------------------------------------

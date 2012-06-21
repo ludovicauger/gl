@@ -10,6 +10,7 @@ USE YOMFPCT0 , ONLY : FPINCR   ,NFPCT0
 USE YEMFPG   , ONLY : NFPLOC
 USE YOMFPG   , ONLY : NFPRGPG
 USE YOMAFN   , ONLY : TFP_SP
+USE YOMCT0   , ONLY : NPOSTS   ,NFRPOS
 
 !**** *EXARP*  - extraction of arpege background data to which post-processed
 !                data are to be added/substracted
@@ -63,6 +64,7 @@ USE YOMAFN   , ONLY : TFP_SP
 !     --------------
 !        ORIGINAL : 99-01-15
 !    R. El Khatib : 00-08-18 derived type
+!    R. El Khatib : 01-03-16 IDATEF(10)=time of previous event
 !     ------------------------------------------------------------------
 
 
@@ -116,7 +118,7 @@ REAL_B :: ZMEAN
 IFPCT0=2
 CALL INI3WRFP(CLFPFN,CLLEC,IULFP,INBARP,IFPCT0)
 IDTIME=1
-CALL SUPPDATE(IDTIME,IDATEF)
+CALL SUPPDATE(IDTIME,NPOSTS,NFRPOS,IDATEF)
 LLCOSP=.FALSE.
 IFILE=0
 

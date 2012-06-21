@@ -1,6 +1,6 @@
-SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
+SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
                    &PSPSPDG,PSPSVDG,&
-                   &PPVOR,PPDIV,PPT,PPQ,PPSP,PPSPD,PPSVD,KBUFLEN)
+                   &PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PPSPD,PPSVD,KBUFLEN)
 
 !**** *etrstom * - transposition from vertical to horizontal spectral
 !                 coefficients
@@ -20,6 +20,7 @@ SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
 !        -------------------- PSPDIVG - divergence columns
 !                             PSPTG   - temperature columns
 !                             PSPQG   - specific humidity columns
+!                             PSPO3G  - thermodynamical ozone columns
 !                             PSPSPG  - surface pressure
 !                             PSPSPDG - pressure departure columns (NHS)
 !                             PSPSVDG - pseudo-vertical divergence columns (NHS)
@@ -27,6 +28,7 @@ SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
 !                             PPDIV   - distributed divergence
 !                             PPT     - distributed temperature
 !                             PPQ     - distributed humidity
+!                             PPO3    - thermodynamical ozone 
 !                             PPSP    - distributed surface pressure
 !                             PPSPD   - distributed pressure departure
 !                             PPSVD   - distributed pseudo-vertical divergence
@@ -57,12 +59,14 @@ SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
 !        98-12-09 C.Fischer Phasing with CY20 (removal of NPROCB etc ...)
 !        99-11-03 C.Fischer Phasing with CY21T2_r5 (OpenMP + barrier)
 !        00-04-11 C.Fischer Phase with CY22T1_r2 (remove mysendn etc)
+!        01-03-16 C.Fischer new mpl message passing
+!        01-03-16 M. Szczech thermodynamical ozone
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVL   ,LGPQ
+USE YOMDIM   , ONLY : NFLEVL   ,LGPQ     ,LSPO3
 USE YOMCT0   , ONLY : NPROC    ,NPRTRN   ,NPRTRV   ,LNHDYN
 USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,&
             &NUMLL    ,NPTRLL   ,&
@@ -70,6 +74,7 @@ USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,&
             &NPSURF   ,NPSP     ,NSPEC2V ,MYSETW   ,MYSETM
 USE YOMTAG   , ONLY : MTAGSM
 USE YOMMPI   , ONLY : MREALT
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -82,12 +87,12 @@ INTEGER_M :: KBUFLEN
 
 REAL_B,INTENT(IN) :: PSPVORG(:,:), PSPDIVG(:,:)
 REAL_B,INTENT(IN) :: PSPTG  (:,:), PSPQG  (:,:)
-REAL_B,INTENT(IN) :: PSPSPG (:)
+REAL_B,INTENT(IN) :: PSPO3G (:,:), PSPSPG (:)
 REAL_B,INTENT(IN) :: PSPSPDG(:,:),PSPSVDG(:,:)
 
 REAL_B,INTENT(OUT) :: PPVOR(:,:),PPDIV(:,:)
 REAL_B,INTENT(OUT) :: PPT  (:,:),PPQ  (:,:)
-REAL_B,INTENT(OUT) :: PPSP (:)
+REAL_B,INTENT(OUT) :: PPO3 (:,:), PPSP (:)
 REAL_B,INTENT(OUT) :: PPSPD(:,:),PPSVD(:,:)
 
 ! === END OF INTERFACE BLOCK ===
@@ -113,6 +118,9 @@ IF (NPRTRN == 1) THEN
   IF (.NOT.LGPQ) THEN
     PPQ(:,:)=PSPQG(:,:)
   ENDIF
+  IF (LSPO3) THEN
+    PPO3(:,:)=PSPO3G(:,:)
+  ENDIF
   IF (NPSP == 1) THEN
     PPSP(:)=PSPSPG(:)
   ENDIF
@@ -134,6 +142,9 @@ ELSE
       PPT(JL,ISP)=PSPTG(IVERLL,JVERSP)
       IF (.NOT.LGPQ) THEN
         PPQ(JL,ISP)=PSPQG(IVERLL,JVERSP)
+      ENDIF
+      IF (LSPO3) THEN
+        PPO3(JL,ISP)=PSPO3G(IVERLL,JVERSP)
       ENDIF
       IF (LNHDYN) THEN
         PPSPD(JL,ISP)=PSPSPDG(IVERLL,JVERSP)
@@ -174,6 +185,10 @@ DO JROCB=1,NPRTRN-1+NLAGB
           IPOS=IPOS+1
           ZCOMBUF(IPOS)=PSPQG(JL,JSP)
         ENDIF
+        IF (LSPO3) THEN
+          IPOS=IPOS+1
+          ZCOMBUF(IPOS)=PSPO3G(JL,JSP)
+        ENDIF
         IF (LNHDYN) THEN
           IPOS=IPOS+1
           ZCOMBUF(IPOS)=PSPSPDG(JL,JSP)
@@ -192,8 +207,8 @@ DO JROCB=1,NPRTRN-1+NLAGB
 
     IF (IPOS > 0) THEN
       IF (IPOS > KBUFLEN) CALL ABOR1(' ETRSTOM: MESSAGE LONGER THAN KBUFLEN')
-      CALL MPE_SEND(ZCOMBUF,IPOS,MREALT,NPRCIDS(ISEND),MTAGSM,0,0,0,IERR)
-      IF (IERR < 0) CALL ABOR1(' ETRSTOM : ERROR IN MPE_SEND')
+      CALL MPL_SEND(ZCOMBUF(1:IPOS),KDEST=NPRCIDS(ISEND),KTAG=MTAGSM,&
+              &     CDSTRING='ETRSTOM:')
     ENDIF
 
   ENDIF
@@ -208,9 +223,9 @@ DO JROCB=1,NPRTRN-1+NLAGB
 
 !*        receive message (if not empty)
 
-      CALL MPE_RECV(ZCOMBUF,KBUFLEN,MREALT,NPRCIDS(IRECV),&
-       &MTAGSM,0,0,0,ILRECV,IRECVD,ITAGR,IERR)
-      IF (IERR < 0) CALL ABOR1(' ETRSTOM : ERROR IN MPE_RECV')
+      CALL MPL_RECV(ZCOMBUF(1:KBUFLEN),KSOURCE=NPRCIDS(IRECV),KTAG=MTAGSM,&
+       & KOUNT=ILRECV,KFROM=IRECVD,CDSTRING='ETRSTOM:')
+
 
 !*        copy data from buffer to spectral arrays
 
@@ -226,6 +241,10 @@ DO JROCB=1,NPRTRN-1+NLAGB
           IF (.NOT.LGPQ) THEN
             IPOS=IPOS+1
             PPQ(JL,JSP)=ZCOMBUF(IPOS)
+          ENDIF
+          IF (LSPO3) THEN
+            IPOS=IPOS+1
+            PPO3(JL,JSP)=ZCOMBUF(IPOS)
           ENDIF
           IF (LNHDYN) THEN
             IPOS=IPOS+1
@@ -258,10 +277,8 @@ ENDDO
 ! completed communication
 
 IF ( NPRTRN > 1 .AND. NPROC > 1 ) THEN
-  CALL MPE_BARRIER(IERR)
-  IF( IERR /= 0 )THEN
-    CALL ABOR1('ETRSTOM: ERROR IN MPE_BARRIER')
-  ENDIF
+  CALL MPL_BARRIER(CDSTRING='ETRSTOM:')
+
 ENDIF
 
 RETURN

@@ -73,6 +73,8 @@ USE YOMGEM   , ONLY : RSTRET
 !        M. TOLSTYKH (OCT 1996): Fourier space horizontal diffusion.
 !        Modified 97-05-21 by C. Temperton: LIMPF option added
 !        Modified 98-01-19 by L. Isaksen: bugfix
+!        J.PADILLA-BARBOSA 2001-03-12 numerical component of Fourier
+!                                     Horizontal Diffusion removed.
 
 !     ------------------------------------------------------------------
 #endif
@@ -394,7 +396,7 @@ ENDIF
 
 IF (CDCONF == 'A') THEN
 
-  IF (NOPGMR == 0.OR.NOPGMR == 4) THEN
+  IF (NOPGMR == 0) THEN
 
 !             5.1  Horizontal diffusion on work sphere.
 

@@ -2,7 +2,7 @@ SUBROUTINE CALICO
 !--------------------------------------------------------------------
 !   CALICO : Initialisation des ecart-types d'erreur d'observation
 !   ------   et des ecart-types d'erreur de representativite
-
+!--------------------------------------------------------------------
 !  auteur        :  Ph. Caille  04/90
 !  modifications :  Ph. Caille  05/93  passage du FOC au CMAFOC
 !                   Ph. Caille  03/96  passage du CMAFOC au CMAFOC
@@ -34,7 +34,8 @@ USE QAKEKI   , ONLY : NDBCVF   ,NCQFCO   ,NCQFPC   ,NCQFPI   ,&
                     & NCQFIN   ,NCQECO   ,NCQEPC   ,NCQEPI   ,NCQEIN   ,&
                     & NCQKCO   ,NCQKPC   ,NCQKPI   ,NCQKIN   ,NCUPS    ,&
                     & NCUUVT   ,NCUHU    ,NCUT2M   ,NCUH2M   ,NCUV10   ,&
-                    & NCURR    ,NCUSST
+                    & NCURR    ,NCUSN    ,NCUSST
+USE QACTEX   , ONLY : LVERAL
 
 #ifdef DOC
 !  But : initialisation  des ecart-types d'erreur d'observation et des
@@ -45,7 +46,7 @@ USE QAKEKI   , ONLY : NDBCVF   ,NCQFCO   ,NCQFPC   ,NCQFPI   ,&
 !  ----------------
 !  Sous-programme amont : CAMELO
 !  --------------------
-!  COMMON utilises      : YOMDIMO  - YOMOBA   - QAETEO
+!  COMMON utilises      : YOMDIMO  - YOMOBA   - QAETEO  - QAKEKI
 !  ---------------        YOMCMHDR - YOMCMBDY - YOMVNMB - YOMOCTP
 !  Algorithme :
 !  ----------
@@ -261,29 +262,30 @@ DO JO = 1 , NOBTOT
 
 !  - 4.6 -  reinitialisation des codes qualite pour CANARI/ALADIN (via LELAM)
 
-    IF ( LELAM ) THEN
+    IF ( LELAM .AND. .NOT. LVERAL ) THEN
       IFLG = MOBODY(IWAG,MDBFLG)
       IVAL = 0
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCQFCO)
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCQFPC)
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCQFPI)
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCQFIN)
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCQECO)
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCQEPC)
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCQEPI)
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCQEIN)
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCQKCO)
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCQKPC)
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCQKPI)
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCQKIN)
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCUPS)
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCUUVT)
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCUHU)
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCUT2M)
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCUH2M)
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCUV10)
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCURR)
-      IFLG  = KBIT1OU0(IFLG,IVAL,NCUSST)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCQFCO)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCQFPC)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCQFPI)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCQFIN)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCQECO)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCQEPC)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCQEPI)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCQEIN)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCQKCO)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCQKPC)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCQKPI)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCQKIN)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCUPS)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCUUVT)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCUHU)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCUT2M)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCUH2M)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCUV10)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCURR)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCUSN)
+      IFLG = KBIT1OU0(IFLG,IVAL,NCUSST)
       MOBODY(IWAG,MDBFLG) = IFLG
     ENDIF
 

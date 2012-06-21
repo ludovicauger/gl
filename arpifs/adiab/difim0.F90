@@ -1,4 +1,4 @@
-SUBROUTINE DIFIM0(KLATP,KLEV,PKD,PVER,PSCD,PAL,PDV)
+SUBROUTINE DIFIM0(KLATP,KLEV,KDIM2,PKD,PVER,PSCD,PAL,PDV)
 
 !  Implicit fourth-order horizontal diffusion for wavenumber KM=0
 
@@ -8,6 +8,7 @@ SUBROUTINE DIFIM0(KLATP,KLEV,PKD,PVER,PSCD,PAL,PDV)
 !      -----
 !        KLATP = KDGL+1
 !        KLEV - vertical dimension
+!        KDIM2 - second dimension of PDV
 !        PKD  - diffusion coefficient 
 !        PVER - vertical dependency of K
 !        PSCD - scaling factor
@@ -37,13 +38,14 @@ IMPLICIT NONE
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KLATP
 INTEGER_M :: KLEV
+INTEGER_M :: KDIM2
 
 REAL_B :: PAL(9,KLEV,0:KLATP)
 REAL_B :: PSCD(0:KLATP)
 REAL_B :: PVER(KLEV)
 REAL_B :: PKD
 !   INPUT/OUTPUT:
-REAL_B :: PDV(2,KLEV,0:KLATP)
+REAL_B :: PDV(2,KDIM2,0:KLATP)
 !   LOCAL:
 REAL_B :: ZB(KLEV,4)
 REAL_B :: ZD1(KLEV,0:KLATP),ZTT(2,KLEV,0:KLATP)

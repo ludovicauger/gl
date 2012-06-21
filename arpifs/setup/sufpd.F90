@@ -5,7 +5,7 @@ SUBROUTINE SUFPD
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,&
-            &NDLSUR   ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
+            &NDLSUR   ,NDGUX    ,NDLUX
 USE YEMDIM   , ONLY : NBZONG   ,NBZONL
 USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,NDOMFP   ,&
             &LTRACEFP
@@ -77,6 +77,7 @@ USE YOMARG   , ONLY : NARGS    ,UGEMU    ,UBETA    ,USTRET
 !        Modified : 98-10-01  R. El Khatib (Remove NFPGP)
 !        Modified : 98-11-27 P. Le Moigne (bug correction)
 !        Modified : 99-01-14  R. El Khatib (Remove tests out of object)
+!        Modified : 01-03-26  R. El Khatib (More controls + modified default values for aladin)
 !     ------------------------------------------------------------------
 #endif
 
@@ -133,19 +134,18 @@ ELSEIF (LELAM.AND.(CFPFMT == 'LELAM'.OR.CFPFMT == 'MODEL')) THEN
     ELON2=MOD(UGEMU(6)*180._JPRB/RPI,360._JPRB)
   ENDIF
 !       Default values as the LAM model
-  IF (NDOMFP == 0) THEN
-    NLAT(1)=NDGUX-NDGUN+1
-    NLON(1)=NDLUX-NDLUN+1
-  ELSE
-    NLAT(1)=NDGL
-    NLON(1)=NDLON
-  ENDIF
-  NFPLUN=NDLUN
+  NLAT(1)=NDGL
+  NLON(1)=NDLON
+  NFPLUN=1
   NFPLUX=NDLUX
-  NFPGUN=NDGUN
+  NFPGUN=1
   NFPGUX=NDGUX
   NFPZONL=NBZONL
   NFPZONG=NBZONG
+  IF (NDOMFP == 0) THEN
+    NLAT(1)=NDGUX
+    NLON(1)=NDLUX
+  ENDIF
   RLATS(1)=ELAT1
   IF (RLATS(1) > 180._JPRB+ZEPS) THEN
     RLATS(1)=RLATS(1)-360._JPRB
@@ -174,12 +174,11 @@ ELSEIF (.NOT.LELAM.AND.CFPFMT == 'LELAM') THEN
     NFPGUN=1
     NFPZONL=8
     NFPZONG=8
+    NFPLUX=61
+    NFPGUX=61
     IF (NDOMFP == 0) THEN
-      NFPLUX=72
-      NFPGUX=72
-    ELSE
-      NFPLUX=61
-      NFPGUX=61
+      NLAT(1)=61
+      NLON(1)=61
     ENDIF
   ELSEIF (CFPDOM(1) == 'SLOV') THEN
     NLAT(1)=48
@@ -192,12 +191,11 @@ ELSEIF (.NOT.LELAM.AND.CFPFMT == 'LELAM') THEN
     NFPGUN=1
     NFPZONL=8
     NFPZONG=8
+    NFPLUX=37
+    NFPGUX=37
     IF (NDOMFP == 0) THEN
-      NFPLUX=48
-      NFPGUX=48
-    ELSE
-      NFPLUX=37
-      NFPGUX=37
+      NLAT(1)=37
+      NLON(1)=37
     ENDIF
   ELSEIF (CFPDOM(1) == 'MARO') THEN
     NLAT(1)=160
@@ -210,12 +208,11 @@ ELSEIF (.NOT.LELAM.AND.CFPFMT == 'LELAM') THEN
     NFPGUN=1
     NFPZONL=8
     NFPZONG=8
+    NFPLUX=149
+    NFPGUX=149
     IF (NDOMFP == 0) THEN
-      NFPLUX=160
-      NFPGUX=160
-    ELSE
-      NFPLUX=149
-      NFPGUX=149
+      NLAT(1)=149
+      NLON(1)=149
     ENDIF
   ELSEIF (CFPDOM(1) == 'OPMA') THEN
     NLAT(1)=108
@@ -228,12 +225,11 @@ ELSEIF (.NOT.LELAM.AND.CFPFMT == 'LELAM') THEN
     NFPGUN=1
     NFPZONL=8
     NFPZONG=8
+    NFPLUX=97
+    NFPGUX=97
     IF (NDOMFP == 0) THEN
-      NFPLUX=108
-      NFPGUX=108
-    ELSE
-      NFPLUX=97
-      NFPGUX=97
+      NLAT(1)=97
+      NLON(1)=97
     ENDIF
   ELSEIF (CFPDOM(1) == 'LACE') THEN
     NLAT(1)=192
@@ -246,12 +242,11 @@ ELSEIF (.NOT.LELAM.AND.CFPFMT == 'LELAM') THEN
     NFPGUN=1
     NFPZONL=8
     NFPZONG=8
+    NFPGUX=181
+    NFPLUX=205
     IF (NDOMFP == 0) THEN
-      NFPLUX=216
-      NFPGUX=192
-    ELSE
-      NFPLUX=205
-      NFPGUX=181
+      NLAT(1)=181
+      NLON(1)=205
     ENDIF
   ELSEIF (CFPDOM(1) == 'ROUM') THEN
     NLAT(1)=72
@@ -266,12 +261,11 @@ ELSEIF (.NOT.LELAM.AND.CFPFMT == 'LELAM') THEN
     NFPGUX=61
     NFPZONL=8
     NFPZONG=8
+    NFPLUX=61
+    NFPGUX=61
     IF (NDOMFP == 0) THEN
-      NFPLUX=72
-      NFPGUX=72
-    ELSE
-      NFPLUX=61
-      NFPGUX=61
+      NLAT(1)=61
+      NLON(1)=61
     ENDIF
   ELSEIF (CFPDOM(1) == 'FRAN') THEN
     NLAT(1)=200
@@ -286,15 +280,14 @@ ELSEIF (.NOT.LELAM.AND.CFPFMT == 'LELAM') THEN
     NFPGUX=189
     NFPZONL=8
     NFPZONG=8
+    NFPLUX=189
+    NFPGUX=189
     IF (NDOMFP == 0) THEN
-      NFPLUX=200
-      NFPGUX=200
-    ELSE
-      NFPLUX=189
-      NFPGUX=189
+      NLAT(1)=189
+      NLON(1)=189
     ENDIF
   ELSE
-!           Old domain ALADIN-FRANCE
+!   Old domain ALADIN-FRANCE
     NLAT(1)=180
     NLON(1)=180
     RLATN(1)=55.02332687_JPRB
@@ -307,12 +300,11 @@ ELSEIF (.NOT.LELAM.AND.CFPFMT == 'LELAM') THEN
     NFPGUX=169
     NFPZONL=8
     NFPZONG=8
+    NFPLUX=169
+    NFPGUX=169
     IF (NDOMFP == 0) THEN
-      NFPLUX=180
-      NFPGUX=180
-    ELSE
-      NFPLUX=169
-      NFPGUX=169
+      NLAT(1)=169
+      NLON(1)=169
     ENDIF
   ENDIF
 ELSEIF (LELAM.AND.CFPFMT == 'GAUSS') THEN
@@ -458,14 +450,13 @@ ELSE
       RLONE(J)=100._JPRB
     ELSE
       IF (LELAM) THEN
+        NLAT(J)=NDGL
+        NLON(J)=NDLON
         IF (NDOMFP == 0) THEN
-          NLAT(J)=NDGUX-NDGUN+1
-          NLON(J)=NDLUX-NDLUN+1
-        ELSE
-          NLAT(J)=NDGL
-          NLON(J)=NDLON
+          NLAT(J)=NDGUX
+          NLON(J)=NDLUX
         ENDIF
-!             Find largest LALON domain included
+!       Find largest LALON domain included
         IF (NARGS /= 0.OR.LFPART2) THEN
           IROTEQ=INT(UGEMU(1))
           ZLONR=UGEMU(2)
@@ -518,18 +509,18 @@ ELSE
         CALL EGGX(RPI,RA,IROTEQ,ZLONR,ZLATR,ZBETA,ZLON1,ZLAT1,&
          &ZLON2,ZLAT2,ZLON0,ZLAT0,ZRPK,NULOUT,ISOTRP,&
          &IGIV0,ZZGLAM,ZZGLAT,ZGGM,ZZGNX,ZZGNY,0,NDLSUR,&
-         &NDGSA,NDGEN,NDLUN,NDLUX,NDGUN,NDGUX,ZDELX,ZDELY)
-        ZLAMAX= ZZGLAT(NDLUN+1,NDGUX-1)
-        ZLAMIN= ZZGLAT(NDLUN+1,NDGUN+1)
-        ZLOMAX= ZZGLAM(NDLUX-1,NDGUN+1)
-        ZLOMIN= ZZGLAM(NDLUN+1,NDGUN+1)
-        DO JI=NDLUN+1,NDLUX-1
+         &NDGSA,NDGEN,1,NDLUX,1,NDGUX,ZDELX,ZDELY)
+        ZLAMAX= ZZGLAT(2,NDGUX-1)
+        ZLAMIN= ZZGLAT(2,2)
+        ZLOMAX= ZZGLAM(NDLUX-1,2)
+        ZLOMIN= ZZGLAM(2,2)
+        DO JI=2,NDLUX-1
           ZLAMAX=MIN(ZZGLAT(JI,NDGUX-1),ZLAMAX)
-          ZLAMIN=MAX(ZZGLAT(JI,NDGUN+1),ZLAMIN)
+          ZLAMIN=MAX(ZZGLAT(JI,2),ZLAMIN)
         ENDDO
-        DO JI=NDGUN+1,NDGUX-1
+        DO JI=2,NDGUX-1
           ZLOMAX=MIN(ZZGLAM(NDLUX-1,JI),ZLOMAX)
-          ZLOMIN=MAX(ZZGLAM(NDLUN+1,JI),ZLOMIN)
+          ZLOMIN=MAX(ZZGLAM(2,JI),ZLOMIN)
         ENDDO
         RLATN(J)=(ZLAMAX*180._JPRB/RPI)-0.01_JPRB
         RLATS(J)=(ZLAMIN*180._JPRB/RPI)+0.01_JPRB
@@ -637,6 +628,16 @@ IF (CFPFMT == 'LELAM') THEN
     ELSEIF(NDOMFP /= 0.AND.IFPEG == 0) THEN
       IERR=IERR+1
       WRITE(UNIT=CL,FMT='(''EXTENTION ZONE REQUESTED BUT MISSING !'')')
+      WRITE(NULERR,*) CL
+    ENDIF
+    IF (NFPGUX > NLAT(J)) THEN
+      IERR=IERR+1
+      WRITE(UNIT=CL,FMT='(''ERROR : NFPGUX > NLAT('',I2,'')'')') J
+      WRITE(NULERR,*) CL
+    ENDIF
+    IF (NFPLUX > NLON(J)) THEN
+      IERR=IERR+1
+      WRITE(UNIT=CL,FMT='(''ERROR : NFPLUX > NLON('',I2,'')'')') J
       WRITE(NULERR,*) CL
     ENDIF
   ENDDO

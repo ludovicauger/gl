@@ -53,12 +53,12 @@ SUBROUTINE ERELSPE(KPDG,POCE,PREL,PSPCM)
 !        D. Giard , 990611 : biperiodisation already performed
 !        V. Ivanovici, 990921 : call of ECHKREL
 !        D. Giard, 000915 : message passing
+!        M. Szczech 01-03-15 : phasing->al15 (lmessp cleaning)
 
 #endif
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP
 USE YOMLUN   , ONLY : NULOUT
 USE PTRSPOR  , ONLY : XRNM     ,XSNM     ,XREV    ,XENM
 USE YOMDIM   , ONLY : NDGUN    ,NDGUX    ,NDLUN    ,NDLUX    ,&
@@ -216,11 +216,7 @@ CALL ESPEREE(1,1,ZRNM,XREV)
 
 !*    EXTRACT THE OROGRAPHY FOR C+I DOMAIN
 
-IF (LMESSP) THEN
-  ID= 1
-ELSE
-  ID= 0
-ENDIF
+ID= 1
 
 INDIC=0
 DO JY=NDGUN,NDGUX

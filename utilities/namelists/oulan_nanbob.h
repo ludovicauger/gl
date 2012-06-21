@@ -3,11 +3,12 @@
 !  Auteur        : Ph. Caille 11/94
 !  Modifications :
 !     24/08/1999 : D. Puech : atovs
+!     01.01.2001 : Ph. Caille  CYCLONE, TOVS HIRS, MSU et AMSU
 !-----------------------------------------------------------------------
-      NAMELIST / NANBOB / NBSYNOP,NBSHIP,NBSYNOR,NBAIREP,NBAMDAR,
-     &                    NBACAR,NBSATOB,NBSATGEO,NBBUOY,NBBATHY,
-     &                    NBTESAC,NBTEMP,NBTEMPSHIP,NBTEMPDROP,
-     &                    NBTEMPMOBIL,NBPILOT,NBPILOTSHIP,
-     &                    NBPILOTMOBIL,NBSATEM,NBTOVS120,NBATOVS,
-     &                    NBERS1UWI,NBEUROPROFIL,NBPROFILER
+      NAMELIST / NANBOB / 
+     & NBSYNOP,NBSHIP,NBSYNOR,NBAIREP,NBAMDAR,NBACAR,NBSATOB,NBSATGEO,
+     & NBBUOY,NBBATHY,NBTESAC,NBTEMP,NBTEMPSHIP,NBTEMPDROP,NBTEMPMOBIL,
+     & NBPILOT,NBPILOTSHIP,NBPILOTMOBIL,NBEUROPROFIL,NBPROFILER,NBSATEM,
+     & NBTOVS120,NBATOVS,NBSSMI,NBTOVSHIRS,NBTOVSMSU,NBTOVSAMSUA,
+     & NBCYCLONE,NBERS1UWI
 !-----------------------------------------------------------------------

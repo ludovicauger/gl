@@ -1,5 +1,5 @@
-SUBROUTINE ELSCOT1 (CDCONF4,KGL,PGM,POROG,PALFA,&
- &PUT1,PVT1,PTT1,PQT1,PLT1,PIT1,PSPD1,PSVD1,PSVT1,PSPT1)
+SUBROUTINE ELSCOT1 (KGL,PGM,POROG,PALFA,&
+ &PUT1,PVT1,PTT1,PQT1,PO3T1,PLT1,PIT1,PSPD1,PSVD1,PSVT1,PSPT1)
 
 !**** *ELSCOT1* - Coupling and Doubly-periodicisation on time level t1
 
@@ -19,6 +19,7 @@ SUBROUTINE ELSCOT1 (CDCONF4,KGL,PGM,POROG,PALFA,&
 !              PVT1      : meridional wind time t1
 !              PTT1      : temperature time t1
 !              PQT1      : humidity time t1
+!              PO3T1     : thermodynamical ozone time t1
 !              PLT1      : liquid water time t1
 !              PIT1      : ice          time t1
 !              PSPD1     : pressure deparure   (nh dyn) time t1
@@ -50,16 +51,17 @@ SUBROUTINE ELSCOT1 (CDCONF4,KGL,PGM,POROG,PALFA,&
 !        Modified 98-06-15 : P. Le Moigne (AL09, add pointers for ozone)
 !        Modified 98-12-02: C. Fischer - test the call to ESC2R for TL model
 !        R. El Khatib 99-04-07 : modified ESC2R
+!        Modified : 01-03-15 M. Szczech thermodynamical O3
+!        G. Radnoti   01-04-18 : make sure coupling with zeros in iter step
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP   ,LRUBC    ,LCANARI  ,NCONF
-USE YOMDYN   , ONLY : NLOSP
+USE YOMCT0   , ONLY : LRUBC    ,LCANARI  ,NCONF
+USE YOMDYN   , ONLY : NLOSP    ,NCURRENT_ITER
 USE YEMCT0   , ONLY : NECOTL
 USE YOMDIM   , ONLY : NDLON    ,NFLEVG   ,NFPASS   ,NPROMA
 USE YEMDIM   , ONLY : NG3D3    ,NG2D3    ,NGALEF
-USE YOMSC2   , ONLY : NCIST    ,NCIEND
 USE YOMMP    , ONLY : MYSETB   ,NONL     ,NPTRFLOFF
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VDELB    ,VC
 
@@ -77,6 +79,7 @@ REAL_B :: PUT1(NDLON,NFLEVG)
 REAL_B :: PVT1(NDLON,NFLEVG)
 REAL_B :: PTT1(NDLON,NFLEVG)
 REAL_B :: PQT1(NDLON,NFLEVG)
+REAL_B :: PO3T1(NDLON,NFLEVG)
 REAL_B :: PLT1(NDLON,NFLEVG)
 REAL_B :: PIT1(NDLON,NFLEVG)
 REAL_B :: PSPD1(NDLON,NFLEVG)
@@ -87,7 +90,6 @@ REAL_B :: PGM(NDLON)
 REAL_B :: POROG(NDLON)
 REAL_B :: PALFA(NDLON,NGALEF)
 
-CHARACTER*1 CDCONF4
 
 REAL_B :: ZGT3 (NDLON,NG3D3*NFLEVG+NG2D3)
 
@@ -111,7 +113,6 @@ LOGICAL :: LLDER, LLGP, LLNO_TIME_INTER
 
 !-----------------------------------------------------------------------
 
-CALL TSKVAL(ITASK,IGPTSK)
 IFIELDS=NG3D3*NFLEVG+NG2D3
 
 !------------------------------------------------------------------------
@@ -158,7 +159,7 @@ IF (.NOT.LLNO_TIME_INTER) THEN
   LLGP=.TRUE.
   CALL ESC2R(ITIMLEV,LLGP,KGL,IFIELDS,ZGT3,NDLON)
 ENDIF
-
+IF (NCURRENT_ITER>0) ZGT3=_ZERO_
 !-----------------------------------------------------------------------
 !*     4. RELAXATION AND DOUBLY PERIODICISATION
 !        -------------------------------------
@@ -168,24 +169,16 @@ ENDIF
 
 !          4.2  RELAXATION
 !               ----------
-IF (LMESSP) THEN
-  IST =1
-  IEND=NONL(NPTRFLOFF+KGL,MYSETB)
-ELSE
-!jfe        IST =NCIST(KGL)-1
-!jfe        IEND=NCIEND(KGL)-1
-  IFIN=NPROMA/NDLON
-  IST = 1
-  IEND=NCIEND(KGL)-NCIST(KGL)+1
-ENDIF
-CALL ESRLXT1(CDCONF4,NDLON,IST,IEND,NFLEVG,NGALEF &
+IST =1
+IEND=NONL(NPTRFLOFF+KGL,MYSETB)
+CALL ESRLXT1(NDLON,IST,IEND,NFLEVG,NGALEF &
  &,PALFA,PGM &
- &,ZGT3(1,IUT3),ZGT3(1,IVT3),ZGT3(1,ITT3),ZGT3(1,IQT3)&
+ &,ZGT3(1,IUT3),ZGT3(1,IVT3),ZGT3(1,ITT3),ZGT3(1,IQT3),ZGT3(1,IO3T3)&
  &,ZGT3(1,ILT3),ZGT3(1,IIT3),ZGT3(1,ISPD3),ZGT3(1,ISVD3)&
  &,ZGT3(1,ISVT3),ZGT3(1,ISPT3),ZGT3(1,IVIDT3),ZGT3(1,IUT3L)&
  &,ZGT3(1,IVT3L),ZGT3(1,ITT3L),ZGT3(1,ITT3M),ZGT3(1,ISPD3L)&
  &,ZGT3(1,ISPD3M),ZGT3(1,ISPT3L),ZGT3(1,ISPT3M)&
- &,PUT1,PVT1,PTT1,PQT1,PLT1,PIT1,PSPD1,PSVD1,PSVT1,PSPT1)
+ &,PUT1,PVT1,PTT1,PQT1,PO3T1,PLT1,PIT1,PSPD1,PSVD1,PSVT1,PSPT1)
 
 
 !---------------------------------------------------------------

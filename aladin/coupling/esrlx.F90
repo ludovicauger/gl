@@ -1,7 +1,7 @@
 SUBROUTINE ESRLX (KPROMA,KSTART,KPROF,KFLEV,KGALEF &
  &,PALFA &
- &,PUT3,PVT3,PTT3,PQT3,PLT3,PIT3,PSPD3,PSVD3,PSVT3,PSPT3 &
- &,PUT0,PVT0,PTT0,PQT0,PLT0,PIT0,PSPD0,PSVD0,PSVT0,PSPT0)
+ &,PUT3,PVT3,PTT3,PQT3,PO3T3,PLT3,PIT3,PSPD3,PSVD3,PSVT3,PSPT3 &
+ &,PUT0,PVT0,PTT0,PQT0,PO3T0,PLT0,PIT0,PSPD0,PSVD0,PSVT0,PSPT0)
 
 !**** *ESRLX* - Coupling of variables
 
@@ -28,6 +28,7 @@ SUBROUTINE ESRLX (KPROMA,KSTART,KPROF,KFLEV,KGALEF &
 !              PVT3      : meridional wind large scale
 !              PTT3      : temperature large scale
 !              PQT3      : humidity large scale
+!              PO3T3     : thermodynamical ozone large scale
 !              PLT3      : liquid water large scale
 !              PIT3      : ice          large scale
 !              PSPD3     : pressure deparure   (nh dyn) large scale
@@ -39,6 +40,7 @@ SUBROUTINE ESRLX (KPROMA,KSTART,KPROF,KFLEV,KGALEF &
 !              PVT0      : meridional wind time t
 !              PTT0      : temperature time t
 !              PQT0      : humidity time t
+!              PO3T0     : thermodynamical ozone time t
 !              PLT0      : liquid water time t
 !              PIT0      : ice          time t
 !              PSPD0     : pressure deparure   (nh dyn) time t
@@ -66,12 +68,13 @@ SUBROUTINE ESRLX (KPROMA,KSTART,KPROF,KFLEV,KGALEF &
 !        09/02/95 : R. Bubnova: new variables and suppressing derivatives
 !        Modified : 95-06-04  F90-LD
 !        Modified : 96-06-12  L.D. ->AL06
+!        Modified : 01-03-16  M. Szczech thermodynamical ozone
 !------------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMDIM   , ONLY : NFPASS   ,LSPL     ,LSPI
+USE YOMDIM   , ONLY : NFPASS   ,LSPL     ,LSPI     ,LSPO3
 USE YEMBICU  , ONLY : NFALFA
 
 
@@ -94,6 +97,7 @@ REAL_B :: PUT3(KPROMA,KFLEV)
 REAL_B :: PVT3(KPROMA,KFLEV)
 REAL_B :: PTT3(KPROMA,KFLEV)
 REAL_B :: PQT3(KPROMA,KFLEV)
+REAL_B :: PO3T3(KPROMA,KFLEV)
 REAL_B :: PLT3(KPROMA,KFLEV)
 REAL_B :: PIT3(KPROMA,KFLEV)
 REAL_B :: PSPD3(KPROMA,KFLEV)
@@ -105,6 +109,7 @@ REAL_B :: PUT0(KPROMA,KFLEV)
 REAL_B :: PVT0(KPROMA,KFLEV)
 REAL_B :: PTT0(KPROMA,KFLEV)
 REAL_B :: PQT0(KPROMA,KFLEV)
+REAL_B :: PO3T0(KPROMA,KFLEV)
 REAL_B :: PLT0(KPROMA,KFLEV)
 REAL_B :: PIT0(KPROMA,KFLEV)
 REAL_B :: PSPD0(KPROMA,KFLEV)
@@ -113,7 +118,7 @@ REAL_B :: PSVT0(KPROMA,KFLEV,NFPASS)
 REAL_B :: PSPT0(KPROMA)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IALFI, IALFL, IALFP, IALFQ, IALFS, IALFT,&
+INTEGER_M :: IALFI, IALFL, IALFP, IALFQ, IALFO3, IALFS, IALFT,&
              &IALFU, IALPD, IALVD, JFLD, JLEV, JROF
 
 
@@ -128,6 +133,9 @@ IALFP = MIN(NFALFA(4),KGALEF)
 IF (LNHDYN) THEN
   IALPD = MIN(NFALFA(5),KGALEF)
   IALVD = MIN(NFALFA(6),KGALEF)
+ENDIF
+IF (LSPO3) THEN
+  IALFO3 = IALFQ
 ENDIF
 IF (LSPL) THEN
   IALFL = IALFQ
@@ -186,7 +194,22 @@ IF (LNHDYN) THEN
 ENDIF
 
 !--------------------------------------------------------------------
-!*    3.- LIQUID WATER
+!*    3.- OZONE 
+
+
+IF (LSPO3) THEN
+
+  DO JLEV = 1, KFLEV
+    DO JROF = KSTART, KPROF
+      PO3T0(JROF,JLEV) = PO3T0(JROF,JLEV) + PALFA(JROF,IALFO3)*&
+       &( PO3T3(JROF,JLEV) - PO3T0 (JROF,JLEV) )
+    ENDDO
+  ENDDO
+
+ENDIF
+
+!--------------------------------------------------------------------
+!*    4.- LIQUID WATER
 
 
 IF (LSPL) THEN
@@ -201,7 +224,7 @@ IF (LSPL) THEN
 ENDIF
 
 !--------------------------------------------------------------------
-!*    4.- ICE
+!*    5.- ICE
 
 
 IF (LSPI) THEN
@@ -216,7 +239,7 @@ IF (LSPI) THEN
 ENDIF
 
 !--------------------------------------------------------------------
-!*    5.- PASSIVE SCALARS
+!*    6.- PASSIVE SCALARS
 
 
 

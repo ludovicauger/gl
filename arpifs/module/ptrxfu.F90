@@ -29,23 +29,15 @@ INTEGER_M :: MXRSO   ! FLUX RAYONNEMENT SOLAIRE
 INTEGER_M :: MXRTH   ! FLUX RAYONNEMENT TERRESTRE                          
 INTEGER_M :: MXNEB   ! NEBULOSITE DE ARANEB                                
 INTEGER_M :: MXNEBT  ! NEBULOSITE TOTALE                                   
-INTEGER_M :: MXTS    ! TEMPERATURE DE SURFACE                              
-INTEGER_M :: MXTP    ! TEMPERATURE MINIMALE A 2M                           
-INTEGER_M :: MXWS    ! TEMPERATURE MAXIMALE A 2M                           
-INTEGER_M :: MXWP    ! TEMPERATURE PROFONDE                                
-INTEGER_M :: MXSNS   ! RESERVOIR D'EAU DE SURFACE                          
-INTEGER_M :: MXUCLS  ! RESERVOIR D'EAU PROFOND                             
-INTEGER_M :: MXVCLS  ! NEIGE AU SOL                                        
-INTEGER_M :: MXTCLS  ! U 10M                                               
-INTEGER_M :: MXQCLS  ! V 10M                                               
-INTEGER_M :: MXRHCLS ! T 2M                                                
-INTEGER_M :: MXPHIFB ! Q 2M                                                
-INTEGER_M :: MXUB    ! HUMIDITE RELATIVE 2M                                
-INTEGER_M :: MXVB    ! GEOPOTENTIEL NIVEAU DU BAS                          
-INTEGER_M :: MXTB    ! U NIVEAU DU BAS                                     
-INTEGER_M :: MXQB    ! V NIVEAU DU BAS                                     
-INTEGER_M :: MXTN    ! T NIVEAU DU BAS                                     
-INTEGER_M :: MXTX    ! Q NIVEAU DU BAS                                     
+INTEGER_M :: MXUCLS  ! U 10M
+INTEGER_M :: MXVCLS  ! V 10M
+INTEGER_M :: MXTCLS  ! T 2M
+INTEGER_M :: MXQCLS  ! Q 2M
+INTEGER_M :: MXRHCLS ! HUMIDITE RELATIVE 2M
+INTEGER_M :: MXTN    ! TEMPERATURE MINIMALE A 2M
+INTEGER_M :: MXTX    ! TEMPERATURE MAXIMALE A 2M
+INTEGER_M :: MXHUX   ! HUMIDITE RELATIVE MAXIMALE A 2M
+INTEGER_M :: MXHUN   ! HUMIDITE RELATIVE MINIMALE A 2M
 INTEGER_M :: MXNBCON ! CONVECTIVE CLOUDINESS                               
 INTEGER_M :: MXNBHAU ! HIGH STAGE CLOUDINESS                               
 INTEGER_M :: MXNBMOY ! MEAN STAGE CLOUDINESS                               

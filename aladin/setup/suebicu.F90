@@ -29,6 +29,7 @@ SUBROUTINE SUEBICU
 !        Modified   92-10-05 by I. Ihasz *MICECO* new coupling method
 !        94-01-20 G. Radnoti set EALFA=1 in E-zone after spectral transforms
 !        Modified : 96-06-11 L.D. ->AL06
+!        01-03-14 M. Szczech : Phasing ->AL15 (no more lmessp)
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -38,7 +39,7 @@ USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,&
             &NDLON    ,NDLSM    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
             &NDLUXG
 USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NGALEF   ,LECOBI
-USE YOMCT0   , ONLY : LNHDYN   ,LMESSP   ,LOUTPUT
+USE YOMCT0   , ONLY : LNHDYN   ,LOUTPUT
 USE YEMCT0   , ONLY : NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
             &NBICPD   ,NBICVD
 USE YEMBICU  , ONLY : EALFA    ,REPA     ,NFALFA   ,NEAL     ,NNAL     ,NMAL
@@ -340,15 +341,6 @@ IF (LECOBI) THEN
 !*            Feed the extra-longitudes and latitudes
 !         -------------------------------------------
 
-      IF (.NOT.LMESSP) THEN
-        DO JGL = NDGSAG, NDGENG
-          ZEALFA(0,JFLD,JGL) = ZEALFA(NLOEN(JGL),JFLD,JGL)
-          ZEALFA(NLOEN(JGL)+1,JFLD,JGL) = ZEALFA(1,JFLD,JGL)
-          ZEALFA(NLOEN(JGL)+2,JFLD,JGL) = ZEALFA(2,JFLD,JGL)
-        ENDDO
-
-      ENDIF
-
       DO JGL=NDGUNG+NBZONG,NDGUXG-NBZONG
         DO JLON=NDLUNG+NBZONL,NDLUXG-NBZONL
           ZEALFA(JLON,JFLD,JGL)=_ZERO_
@@ -362,26 +354,14 @@ IF (LECOBI) THEN
 
   DO JFLD=1,NGALEF
 
-    IF (LMESSP) THEN
-      ISTLAT=1
-      IENDLAT=NDGENL
-    ELSE
-      ISTLAT=NDGSAG
-      IENDLAT=NDGENG
-    ENDIF
+    ISTLAT=1
+    IENDLAT=NDGENL
 
     IROF=1
     DO JGL=ISTLAT,IENDLAT
-      IF (LMESSP) THEN
-        IGLG=MYLATS(JGL)
-        ISTLON=NSTA(NPTRFLOFF+JGL,MYSETB)
-        IENDLON=NSTA(NPTRFLOFF+JGL,MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
-      ELSE
-        IGLG=JGL
-        IROF=NSTAGP(JGL)
-        ISTLON=0
-        IENDLON=NDLSM
-      ENDIF
+      IGLG=MYLATS(JGL)
+      ISTLON=NSTA(NPTRFLOFF+JGL,MYSETB)
+      IENDLON=NSTA(NPTRFLOFF+JGL,MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
       DO JLON=ISTLON,IENDLON
         EALFA(IROF,JFLD)=ZEALFA(JLON,JFLD,IGLG)
         IROF=IROF+1

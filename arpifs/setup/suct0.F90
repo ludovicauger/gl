@@ -136,6 +136,7 @@ USE YEMCT0   , ONLY : NFRLSG
 !        C. Temperton : 00-11-06 LSLPHY only allowed if LTWOTL is true.
 !        Modified 00-08-07 by K. YESSAD: relaxation of thin layer hypothesis.
 !        Modified 00-12-18 by P. SAEZ: only 1 proc with C901 and C923
+!        R. El Khatib  : 01-03-19 N3DINI+LFPART2 for tests
 !     ------------------------------------------------------------------
 #endif
 
@@ -687,6 +688,7 @@ IF(ICONF == 9.OR.LFPART2) THEN
 ENDIF
 
 IF (LFPART2) THEN
+  N3DINI=0
   LSLAG=.FALSE.
   LFPOS=.TRUE.
   CTYPE='an'

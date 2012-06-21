@@ -101,6 +101,9 @@ TYPE(fullpos_descriptor) :: TFP_VJET  !ICAO jet V
 TYPE(fullpos_descriptor) :: TFP_PJET  !ICAO jet pressure
 TYPE(fullpos_descriptor) :: TFP_TCAO  !ICAO tropopause temperature
 TYPE(fullpos_descriptor) :: TFP_PCAO  !ICAO tropopause pressure
+TYPE(fullpos_descriptor) :: TFP_PT0B  ! Pressure of iso-T=0 Kelvin, from bottom
+TYPE(fullpos_descriptor) :: TFP_HT0B  ! altitude of iso-T=0 Kelvin, from bottom
+TYPE(fullpos_descriptor) :: TFP_HTPW  ! altitude of iso-T'w=0 Kelvin, from bottom
 TYPE(fullpos_descriptor) :: TFP_FSU(JPOSFSU) !Free surface field
 
 
@@ -349,5 +352,10 @@ CHARACTER*16 CNXGUST ; INTEGER :: NBXGUST !Gusts out of the model
 CHARACTER*16 CNXUGST ; INTEGER :: NBXUGST !U-momentum of gusts out of the model
 CHARACTER*16 CNXVGST ; INTEGER :: NBXVGST !V-momentum of gusts out of the model
 
+CHARACTER*16 CNCDUTP ; INTEGER :: NBCDUTP !Duration of total precipitations
+CHARACTER*16 CNXX2HU ; INTEGER :: NBXX2HU !Maximum relative moisture at 2 meters
+CHARACTER*16 CNXN2HU ; INTEGER :: NBXN2HU !Minimum relative moisture at 2 meters
+TYPE(fullpos_descriptor) :: TFP_HUX  ! Recomputed maximum relative moisture at 2 meters
+TYPE(fullpos_descriptor) :: TFP_HUN  ! Recomputed minimum relative moisture at 2 meters
 !     ------------------------------------------------------------------
 END MODULE YOMAFN

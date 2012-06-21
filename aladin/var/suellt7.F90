@@ -39,14 +39,13 @@ SUBROUTINE SUELLT7
 !     Modifications.
 !     --------------
 !        Original : 98-11-05
-
+!        C. Fischer:01-03-16 remove ntraje
 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NSTART   ,NSTOP
-USE YOMCT1   , ONLY : NTRAJE
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVL
 USE YOMNMIA  , ONLY : NITNMI
@@ -61,15 +60,10 @@ IMPLICIT NONE
 !*       1.    ALLOCATE SPACE FOR ARRAYS.
 !              --------------------------
 
-IF(NTRAJE == 0.OR.NTRAJE == 1) THEN
-  IF (.NOT.ALLOCATED(SPA1T7)) THEN
-    ALLOCATE(SPA1T7(NFLEVL,2,(NSTART-NITNMI):NSTOP))
-  ENDIF
-  WRITE(NULOUT,9990) 'SPA1T7   ',SIZE(SPA1T7   ),SHAPE(SPA1T7   )
-ELSE
-  WRITE(UNIT=NULOUT,FMT='('' NTRAJE IS NOT CORRECT FORALADIN '')')
-  CALL ABOR1('SUELLT7')
+IF (.NOT.ALLOCATED(SPA1T7)) THEN
+  ALLOCATE(SPA1T7(NFLEVL,2,(NSTART-NITNMI):NSTOP))
 ENDIF
+WRITE(NULOUT,9990) 'SPA1T7   ',SIZE(SPA1T7   ),SHAPE(SPA1T7   )
 
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

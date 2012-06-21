@@ -1,0 +1,27 @@
+
+# cpp
+
+CPP=/lib/cpp
+
+# compilers
+
+VCCNAME=c89
+FRTNAME=f90
+
+# flags
+
+VCCFLAGS="-g -DHPPA -D_HPUX_SOURCE +e +Z"
+VCCPXFLAGS=$VCCFLAGS
+VCCLDFLAGS="-g"
+F90FLAGS="-c"
+ODB98FLAGS="-lm -lc -lPW"
+
+# includes
+
+VCCINCL="-I. -I../include"
+
+# ioassign
+
+ODB_IOASSIGN_PARAMS="-r 1m -w 1m"
+ODB_IOASSIGN_MAXPROC=256
+

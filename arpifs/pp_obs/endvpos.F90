@@ -13,7 +13,7 @@ USE YOMAFPDS , ONLY : NAFPOS   ,MFPFIS2  ,MFPUT2   ,MFPVT2   ,MFPTT2   ,&
            &MFPO3T2  ,MFPPDE2  ,MFPWVE2  ,MFPLPT2  ,MFPWWS2
 USE PTRFPB2  , ONLY : NFPVT0   ,MATS0    ,MATSI    ,MATXI    ,MATNI    ,&
            &MASD0    ,MASW0    ,MASF0    ,MAHV0    ,MASR0    ,MAT2M    ,&
-           &MAQ2M    ,MATR0
+           &MAQ2M    ,MATR0    ,MAHXI    ,MAHNI
 USE YOMRFPDS , ONLY : NRFPOS   ,MFPFISO  ,MFPLSMO  ,MFPGZ0O  ,&
             &MFPVEGO ,MFPIVEGO ,MFPARGO  ,MFPD2O   ,MFPSABO  ,MFPGMO
 USE YOMAFPB  , ONLY : NLENAFPBL,AFPBUF   ,NSTAAFPB
@@ -70,6 +70,7 @@ USE YOMVPOS  , ONLY : NXFPLEV ,XFPLEV
 !        R. El Khatib : 98-10-07 Simplified scanning
 !        D.Dent       : 99-05-06 Support for log surface pressure
 !        R. El Khatib : 00-07-31 Now reads horizontally interpolated model fields
+!        R. El Khatib : 01-05-04 HUn, HUx
 !     ------------------------------------------------------------------
 #endif
 
@@ -164,7 +165,7 @@ DO JBSR=1,NFPBSR(KPCT)
    &ZPST2,&
    &ZAUX(1,MATS0),ZAUX(1,MATSI),ZAUX(1,MASD0),ZAUX(1,MATXI),ZAUX(1,MATNI),&
    &ZAUX(1,MASW0),ZAUX(1,MASF0),ZAUX(1,MAHV0),ZAUX(1,MASR0),ZAUX(1,MAT2M),&
-   &ZAUX(1,MAQ2M),ZAUX(1,MATR0),&
+   &ZAUX(1,MAQ2M),ZAUX(1,MATR0),ZAUX(1,MAHXI),ZAUX(1,MAHNI),&
    &ZCLI(1,MFPFISO),ZCLI(1,MFPLSMO),ZCLI(1,MFPVEGO),ZCLI(1,MFPIVEGO),&
    &ZCLI(1,MFPARGO),ZCLI(1,MFPD2O) ,ZCLI(1,MFPSABO),ZCLI(1,MFPGMO),&
    &ZDFP)

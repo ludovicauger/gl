@@ -38,6 +38,7 @@
 !                JMA 7/9/99  previ saisonniere
 !                JMA 7/04/2000 tableau d echeance nouvelle formule
 !                           et appel a un fichier pour affiner     
+!                JMA 24/01/00 previ saisonniere suite
 !------------------------------------------------------------------------------
 !     
         IMPLICIT NONE
@@ -132,8 +133,13 @@
  
 !         3. Cas Previ saisonniere
 !
-          IF(KSEC1(15).EQ.2.AND.KSEC1(3).EQ.75) THEN
-!         previ saisonniere ( ce sont des jours + num modele=75 )
+          IF(KSEC1(15).EQ.2.AND.
+     & (KSEC1(2).EQ.85.AND.KSEC1(3).EQ.75).OR.
+     & (KSEC1(2).EQ.84.AND.(KSEC1(3).GE.101.AND.KSEC1(3).LE.131)))
+     &                                            THEN
+!
+!         previ saisonniere ( ce sont des jours + num modele=75 
+!                 ou 101 à 131 avec n de centre 84 (au lieu de 85)
 !         on sort d'une gestion par tableau  car nb de jours > 100
            IDEB=MAX(0,(KSEC1(16)-1))
            IFIN=KSEC1(16)

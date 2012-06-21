@@ -47,7 +47,7 @@
 !        --------------
 !                 
 !                  JMA aout 98
-!
+!                  JMA fevr 01
 !------------------------------------------------------------------
 !
         IMPLICIT NONE
@@ -57,9 +57,6 @@
         INTEGER,PARAMETER  ::  JPMAX=12	
 !                        Contenu namelist 
 !  
-        INTEGER,PARAMETER  ::   NLEV= 31
-        INTEGER,PARAMETER  ::   NDGL=240
-        INTEGER,PARAMETER  ::   NSMAX=319
 !
         INTEGER :: INUMOD
 	LOGICAL  :: LLBAVE
@@ -116,6 +113,8 @@
 !
 !       A la date du 20/02/96
 !                     177 aladin France
+!       a une date indeterminee 
+!                     777 analyse pour le cep sert a eliminer les pt de grille
 !
 !                      Valeur par defaut de NAMELIST
 !

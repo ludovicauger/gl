@@ -15,7 +15,7 @@ SUBROUTINE CABANE
 !  ARGUMENTS DE SORTIE :   common  QACOSS
 !  -------------------
 !  MODIFICATIONS :  LG 03/00  XPOHSN added
-!  -------------
+!  -------------    LG 11/00  XPOHPSN added
 !-------------------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -33,12 +33,13 @@ USE QAREF    , ONLY : REF_STAT ,REF_A_SST,REF_A_T2 ,REF_A_H2 ,REF_A_SN ,&
                      &REF_S_SN ,REF_S_T2 ,REF_S_H2 ,REF_S_V1 ,&
                      &REF_MU1  ,REF_MU2  ,REF_MU3  ,REF_NU1  ,&
                      &REF_NU2  ,REF_NU3  ,REF_PHUD ,REF_PHHU ,&
-                     &REF_PVH  ,REF_COEFN,REF_COEFT,REF_COEFS
+                     &REF_PVH  ,REF_COEFN,REF_COEFT,REF_COEFS,REF_AP_SN
   
 USE QACOSS   , ONLY : XPPRS    ,XPLRS    ,XPOHZ    ,&
                      &XPOHUD   ,XPOSST   ,XPOHHU   ,XRMU     ,XRNU     ,&
                      &XPOVZ    ,XPOVH    ,XPOHT2   ,XPOHH2   ,&
-                     &XPOVORBL ,XPODIVBL ,XNUBL    ,XKPBL    ,XPOHSN
+                     &XPOVORBL ,XPODIVBL ,XNUBL    ,XKPBL    ,&
+                     &XPOHSN   ,XPOHPSN
 
 IMPLICIT NONE
 
@@ -85,11 +86,11 @@ DO JB = 1 , JPNVS
     ZXL  = REAL(JL,JPRB) - _HALF_
 ! coefficient d'ageostrophisme par latitude
     XRMU(JL,JB) = (REF_MU1-MAX(_ZERO_,REF_MU2*(XPPRS(JB)-REF_MU3) &
-                & / (XPPRS(1)-REF_MU3))) &
+                & / (XPPRS(JPNVS)-REF_MU3))) &
                 & * SIN(RADIANS*ZXL*10._JPRB)
 ! rapport E.T. vent divergent / E.T. vent rotationnel par latitude
     XRNU(JL,JB) = (REF_NU1+MAX(_ZERO_,REF_NU2*(XPPRS(JB)-REF_NU3) &
-                & / (XPPRS(1)-REF_NU3))) &
+                & / (XPPRS(JPNVS)-REF_NU3))) &
                 & * MAX(COS(RADIANS*ZXL*10._JPRB),SQRT(3._JPRB)*_HALF_)
     XPOVZ(JL,JB) = ZFPVZ * REF_STAT(JPNVS+1-JB,6)
     XPOVH(JL,JB) = ZFPVH * REF_STAT(JPNVS+1-JB,6)
@@ -108,6 +109,7 @@ XPOSST   = REF_A_SST * ZCOEF
 XPOHT2   = REF_A_T2  * ZCOEF
 XPOHH2   = REF_A_H2  * ZCOEF
 XPOHSN   = REF_A_SN  * ZCOEF
+XPOHPSN  = REF_AP_SN
 XPOVORBL = REF_A_VOR1* ZCOEF
 XPODIVBL = REF_A_DIV1* ZCOEF
 XNUBL    = REF_NU_BL

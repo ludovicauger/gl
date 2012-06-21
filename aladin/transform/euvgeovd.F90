@@ -3,12 +3,9 @@ SUBROUTINE EUVGEOVD(KFLSUR,KLEV,PVOR,PDIV,PMEANU,PMEANV,PU,PV)
 
 #include "tsmbkind.h"
 
-USE YOMLAP   , ONLY : MYMS
-USE YOMDIM   , ONLY : NSPEC2   ,NDGLG    ,NUMP
-USE YOMGEM   , ONLY : NGPTOT   ,NBDYSZ   ,NSTAGP   ,NLOENG
+USE YOMDIM   , ONLY : NSPEC2  
+USE YOMGEM   , ONLY : NGPTOT  
 USE YOMGC    , ONLY : GM
-USE YEMDIM   , ONLY : NDGLSUR
-USE YOMCT0   , ONLY : LMESSP
 
 #ifdef DOC
 
@@ -56,6 +53,7 @@ USE YOMCT0   , ONLY : LMESSP
 !     Modifications.
 !     --------------
 !        Original : 98-03-30 from espuvvd etc.
+!                   01-03-11 G. Radnoti transpack+remove LMESSP
 !     ------------------------------------------------------------------
 #endif
 
@@ -68,17 +66,16 @@ REAL_B, INTENT(OUT)   :: PMEANU(KFLSUR), PMEANV(KFLSUR)
 
 
 ! === END OF INTERFACE BLOCK ===
-REAL_B :: ZUB(KFLSUR), ZVB(KFLSUR)
-REAL_B, ALLOCATABLE :: ZUVR(:,:), ZSPEC(:,:)
+REAL_B, ALLOCATABLE :: ZUR(:,:),ZVR(:,:),ZUVR(:,:,:),ZSPEC(:,:)
+REAL_B, ALLOCATABLE :: ZSPVOR(:,:),ZSPDIV(:,:)
 REAL_B, ALLOCATABLE :: ZFFTUV(:,:), ZFFTVD(:,:)
-
+REAL_B, ALLOCATABLE :: ZMEANU(:),ZMEANV(:)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IDIV, ILED, IM, IU, IV, IVOR, JGL, JLEV, JLON, JMLOC
 
 
 INTERFACE
-#include "eprfi1b.h"
-#include "eupdspb.h"
+#include "edir_trans.h"
 END INTERFACE
 !      -----------------------------------------------------------
 
@@ -86,99 +83,44 @@ END INTERFACE
 !              -------------------------
 
 ALLOCATE(ZSPEC(KFLSUR,NSPEC2))
-
-IF (LMESSP) THEN
-
-  ALLOCATE(ZUVR(NGPTOT,KLEV))
-
-  ZSPEC(:,:)=PU(:,:) ! copy to avoid an explicit interface
-  CALL ESPEREE(KFLSUR,KLEV,ZSPEC,ZUVR)
-  DO JLEV = 1,KLEV
-    ZUVR(1:NGPTOT,JLEV) = ZUVR(1:NGPTOT,JLEV)/GM(1:NGPTOT)
-  ENDDO
-  CALL EREESPE(KFLSUR,KLEV,ZSPEC,ZUVR)
-  PU(:,:)=ZSPEC(:,:) ! copy to avoid an explicit interface
-
-  ZSPEC(:,:)=PV(:,:) ! copy to avoid an explicit interface
-  CALL ESPEREE(KFLSUR,KLEV,ZSPEC,ZUVR)
-  DO JLEV = 1,KLEV
-    ZUVR(1:NGPTOT,JLEV) = ZUVR(1:NGPTOT,JLEV)/GM(1:NGPTOT)
-  ENDDO
-  CALL EREESPE(KFLSUR,KLEV,ZSPEC,ZUVR)
-  PV(:,:)=ZSPEC(:,:) ! copy to avoid an explicit interface
-
-ELSE
-
-  ALLOCATE(ZUVR(NBDYSZ,KLEV))
-
-  ZSPEC(:,:)=PU(:,:) ! copy to avoid an explicit interface
-  CALL ESPEREE(KFLSUR,KLEV,ZSPEC,ZUVR)
-  DO JGL = 1, NDGLG
-    DO JLEV = 1, KLEV
-      DO JLON = 1, NLOENG(JGL)
-        ZUVR(JLON+NSTAGP(JGL),JLEV) = ZUVR(JLON+NSTAGP(JGL),JLEV)&
-         &/GM(JLON+NSTAGP(JGL))
-      ENDDO
-    ENDDO
-  ENDDO
-  CALL EREESPE(KFLSUR,KLEV,ZSPEC,ZUVR)
-  PU(:,:)=ZSPEC(:,:) ! copy to avoid an explicit interface
-
-  ZSPEC(:,:)=PV(:,:) ! copy to avoid an explicit interface
-  CALL ESPEREE(KFLSUR,KLEV,ZSPEC,ZUVR)
-  DO JGL = 1, NDGLG
-    DO JLEV = 1, KLEV
-      DO JLON = 1, NLOENG(JGL)
-        ZUVR(JLON+NSTAGP(JGL),JLEV) = ZUVR(JLON+NSTAGP(JGL),JLEV)&
-         &/GM(JLON+NSTAGP(JGL))
-      ENDDO
-    ENDDO
-  ENDDO
-  CALL EREESPE(KFLSUR,KLEV,ZSPEC,ZUVR)
-  PV(:,:)=ZSPEC(:,:) ! copy to avoid an explicit interface
-
-ENDIF
-
-DEALLOCATE(ZUVR)
-DEALLOCATE(ZSPEC)
-
-
-!*       2.    TRANSFORM VOR, DIV & MEAN WIND INTO REDUCED WIND
-!              ------------------------------------------------
-
-IVOR=1
-IDIV=2*KLEV+1
-IU  =1
-IV  =2*KLEV+1
-
-ILED=4*KLEV
-ALLOCATE(ZFFTUV(ILED,NDGLSUR))
-ALLOCATE(ZFFTVD(ILED,NDGLSUR))
-
-DO JMLOC=1,NUMP
-
-  IM=MYMS(JMLOC)
-  ZFFTUV(:,:)=_ZERO_
-  ZFFTVD(:,:)=_ZERO_
-
-  CALL EPRFI1B(IM,ZFFTUV,IU,ILED,PU,1,KLEV)
-  CALL EPRFI1B(IM,ZFFTUV,IV,ILED,PV,1,KLEV)
-
-  CALL EUVVD(KLEV,IM,JMLOC,KLEV,ZFFTUV,IU,IV,ILED,&
-   &ZFFTVD,IVOR,IDIV,ILED,ZUB,ZVB,.TRUE.)
-  IF (JMLOC == 1) THEN
-    PMEANU(1:KLEV)=ZUB(1:KLEV) ! copy to avoid an explicit interface
-    PMEANV(1:KLEV)=ZVB(1:KLEV) ! copy to avoid an explicit interface
-  ENDIF
-
-  CALL EUPDSPB(IM,1,KLEV,ZFFTVD,IVOR,ILED,PVOR)
-  CALL EUPDSPB(IM,1,KLEV,ZFFTVD,IDIV,ILED,PDIV)
-
+ALLOCATE(ZUR(NGPTOT,KLEV))
+ALLOCATE(ZVR(NGPTOT,KLEV))
+ALLOCATE(ZUVR(NGPTOT,2*KLEV,1))
+ALLOCATE(ZSPVOR(KLEV,NSPEC2))
+ALLOCATE(ZSPDIV(KLEV,NSPEC2))
+ALLOCATE(ZMEANU(KLEV))
+ALLOCATE(ZMEANV(KLEV))
+ZSPEC(:,:)=PU(:,:) ! copy to avoid an explicit interface
+CALL ESPEREE(KFLSUR,KLEV,ZSPEC,ZUR)
+DO JLEV = 1,KLEV
+    ZUR(1:NGPTOT,JLEV) = ZUR(1:NGPTOT,JLEV)/GM(1:NGPTOT)
 ENDDO
-
-DEALLOCATE(ZFFTUV)
-DEALLOCATE(ZFFTVD)
-
+ZSPEC(:,:)=PV(:,:) ! copy to avoid an explicit interface
+CALL ESPEREE(KFLSUR,KLEV,ZSPEC,ZVR)
+DO JLEV = 1,KLEV
+    ZVR(1:NGPTOT,JLEV) = ZVR(1:NGPTOT,JLEV)/GM(1:NGPTOT)
+ENDDO
+DO JLEV = 1,KLEV
+    ZUVR(1:NGPTOT,JLEV,1) = ZUR(1:NGPTOT,JLEV)
+    ZUVR(1:NGPTOT,KLEV+JLEV,1) = ZVR(1:NGPTOT,JLEV)
+ENDDO
+CALL EREESPE(KFLSUR,KLEV,ZSPEC,ZUR)
+PU(:,:)=ZSPEC(:,:) ! copy to avoid an explicit interface
+CALL EREESPE(KFLSUR,KLEV,ZSPEC,ZVR)
+PV(:,:)=ZSPEC(:,:) ! copy to avoid an explicit interface
+CALL EDIR_TRANS(PSPVOR=ZSPVOR,PSPDIV=ZSPDIV,KPROMA=NGPTOT,PGP=ZUVR,PMEANU=ZMEANU,PMEANV=ZMEANV)
+PVOR(1:KLEV,:)=ZSPVOR
+PDIV(1:KLEV,:)=ZSPDIV
+PMEANU(1:KLEV)=ZMEANU
+PMEANV(1:KLEV)=ZMEANV
+DEALLOCATE(ZSPEC)
+DEALLOCATE(ZSPVOR)
+DEALLOCATE(ZSPDIV)
+DEALLOCATE(ZUR)
+DEALLOCATE(ZVR)
+DEALLOCATE(ZUVR)
+DEALLOCATE(ZMEANU)
+DEALLOCATE(ZMEANV)
 !     ------------------------------------------------------------------
 
 RETURN

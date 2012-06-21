@@ -10,7 +10,9 @@ USE YOMAFN   , ONLY : CNACOT   ,CNDPAT   ,TFP_FIS  ,CNLSM    ,CNSDOG   ,&
            &CNX10U   ,CNX10V   ,CNXGUST  ,CNXUGST  ,CNXVGST  ,CNX10FF  ,&
            &CNST     ,CNX2RH   ,TFP_SP   ,TFP_LNSP ,TFP_WWS  ,TFP_UCLS ,&
            &TFP_VCLS ,TFP_TCLS ,TFP_QCLS ,TFP_RCLS ,TFP_FCLS ,TFP_TX   ,&
-           &TFP_TN   ,TFP_CAPE ,TFP_CIEN ,CNX2SH
+           &TFP_TN   ,TFP_CAPE ,TFP_CIEN ,TFP_UGST ,TFP_VGST ,TFP_FGST ,&
+           &TFP_HT0B ,TFP_PT0B ,TFP_HTPW ,TFP_HUX  ,TFP_HUN  ,CNX2RH   ,&
+           &CNXX2HU  ,CNXN2HU
 USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY   ,CFPXFU   ,NFPXFU   ,CFP2DF   ,&
            &NFP2DF   ,NFP3H    ,NFP3S    ,LTRACEFP ,NFPCLI   ,RFP3H    ,&
            &CFPFMT   ,NFPCAPE
@@ -19,7 +21,7 @@ USE PTRFPB2  , ONLY : NFPVT0   ,CFPVT0   ,MATS0    ,MATSI    ,MAHS0    ,&
            &MASDO    ,MADOU    ,MADOV    ,MAACT    ,MAFIS    ,MASD0    ,&
            &MASW0    ,MASF0    ,MAHV0    ,MASR0    ,MAT2M    ,MAU2M    ,&
            &MAV2M    ,MAUGU    ,MAVGU    ,MATXI    ,MATNI    ,MAQ2M    ,&
-           &MATR0
+           &MATR0    ,MAHNI    ,MAHXI
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
 
@@ -70,6 +72,8 @@ USE YOEPHY   , ONLY : LEPHYS
 !        R. El Khatib,W. Owcarz : 00-04-20 - descriptor array + new fields
 !     R. El Khatib : 00-07-24 MAT2M (debug Tx - Tn)
 !        D.Dent :   00-01-10 control prints with LTRACEFP
+!     R. El Khatib : 01-01-05 plug-in FPCICA
+!     R. El Khatib : 01-04-23 MAQ2M -> relative moisture ; HUn,HUx
 !     ------------------------------------------------------------------
 #endif
 
@@ -82,9 +86,12 @@ INTEGER_M :: JFLD
 LOGICAL :: LLDYPP ! Surface-dependent vertical post-processing is expected
 LOGICAL :: LLTS   ! Physical surface temperature requested
 LOGICAL :: LLTCLS ! Physical PBL temperature requested
+LOGICAL :: LLRHCLS! Physical PBL relative moisture requested
+LOGICAL :: LLRHSRF! Surface relative moisture requested
 LOGICAL :: LLORO  ! Interpolated orography requested for physical fields
 LOGICAL :: LLPBL  ! Recomputation of PBL fields
-INTEGER :: IPBLCAPE ! CAPE & CIN option (0 <=> no request needed here)
+LOGICAL :: LLCAPE ! Computation of cape
+LOGICAL :: LLDY2D ! any dynamical surface-dependant 2D-fields
 
 !     ------------------------------------------------------------------
 
@@ -112,58 +119,63 @@ MAUGU = 0
 MAVGU = 0
 MATXI = 0
 MATNI = 0
+MAHXI = 0
+MAHNI = 0
 
-IPBLCAPE=0
+!*       2.  COMPUTE MAIN LOGICAL KEYS
+!            -------------------------
+
+LLCAPE=.FALSE.
 DO JFLD=1,NFP2DF
   IF (CFP2DF(JFLD)==TFP_CAPE%CLNAME.OR.CFP2DF(JFLD)==TFP_CIEN%CLNAME) THEN
-    IF (NFPCAPE == 3 .OR. NFPCAPE == 4) THEN
-      IPBLCAPE = NFPCAPE
-    ENDIF
+    LLCAPE=.TRUE.
+    EXIT
   ENDIF
 ENDDO
+
+LLPBL=LLCAPE.AND.(NFPCAPE==3.OR.NFPCAPE==4)
 DO JFLD=1,NFP2DF
   IF (CFP2DF(JFLD)==TFP_UCLS%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_VCLS%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_TCLS%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_QCLS%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_RCLS%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_TX%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_TN%CLNAME .OR. &
-     &(IPBLCAPE == 3) .OR. &
-     &CFP2DF(JFLD)==TFP_FCLS%CLNAME ) THEN
-    IF (.NOT.LMPHYS) THEN
-      CALL ABOR1('SUFPTR2 : PBL POST-PROCESSING NEEDS LMPHYS=.TRUE.')
-    ELSE
-      IF (CFPFMT /= 'MODEL' .AND. NFPCLI < 3) THEN
+   &CFP2DF(JFLD)==TFP_VCLS%CLNAME .OR. &
+   &CFP2DF(JFLD)==TFP_TCLS%CLNAME .OR. &
+   &CFP2DF(JFLD)==TFP_QCLS%CLNAME .OR. &
+   &CFP2DF(JFLD)==TFP_RCLS%CLNAME .OR. &
+   &CFP2DF(JFLD)==TFP_TX%CLNAME .OR. &
+   &CFP2DF(JFLD)==TFP_TN%CLNAME .OR. &
+   &CFP2DF(JFLD)==TFP_HUX%CLNAME .OR. &
+   &CFP2DF(JFLD)==TFP_HUN%CLNAME .OR. &
+   &CFP2DF(JFLD)==TFP_UGST%CLNAME .OR. &
+   &CFP2DF(JFLD)==TFP_VGST%CLNAME .OR. &
+   &CFP2DF(JFLD)==TFP_FGST%CLNAME .OR. &
+   &CFP2DF(JFLD)==TFP_FCLS%CLNAME ) THEN
+    IF (LMPHYS) THEN
+      IF (CFPFMT == 'MODEL' .OR. NFPCLI >= 3) THEN
+        LLPBL=.TRUE.
+        EXIT
+      ELSE
         CALL ABOR1('SUFPTR2 : PBL POST-PROCESSING NEEDS NFPCLI=3')
       ENDIF
+    ELSE
+      CALL ABOR1('SUFPTR2 : PBL POST-PROCESSING NEEDS LMPHYS=.TRUE.')
     ENDIF
   ENDIF
 ENDDO
 
-!*       1.    SEARCH FOR SURFACE-DEPENDENT VERTICAL POST-PROCESSING
-!              -----------------------------------------------------
+LLDY2D=.FALSE.
+DO JFLD=1,NFP2DF
+  IF (CFP2DF(JFLD)==TFP_SP%CLNAME .OR. &
+   &CFP2DF(JFLD)==TFP_LNSP%CLNAME .OR. &
+   &CFP2DF(JFLD)==TFP_WWS%CLNAME  .OR. &
+   &CFP2DF(JFLD)==TFP_PT0B%CLNAME .OR. &
+   &CFP2DF(JFLD)==TFP_HT0B%CLNAME .OR. &
+   &CFP2DF(JFLD)==TFP_HTPW%CLNAME ) THEN
+    LLDY2D=.TRUE.
+    EXIT
+  ENDIF
+ENDDO
 
 IF (CFPFMT /= 'MODEL') THEN
-  LLDYPP = MAX(NFP3H,NFP3S) > 0
-  DO JFLD=1,NFP2DF
-    IF (CFP2DF(JFLD)==TFP_SP%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_LNSP%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_WWS%CLNAME  .OR. &
-     &CFP2DF(JFLD)==TFP_UCLS%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_VCLS%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_TCLS%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_QCLS%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_RCLS%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_TX%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_TN%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_CAPE%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_CIEN%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_FCLS%CLNAME ) THEN
-      LLDYPP = .TRUE.
-      EXIT
-    ENDIF
-  ENDDO
+  LLDYPP = (MAX(NFP3H,NFP3S) > 0).OR.LLDY2D.OR.LLPBL.OR.LLCAPE
 ELSE
   LLDYPP = .FALSE.
 ENDIF
@@ -225,7 +237,7 @@ IF (LMPHYS.OR.LEPHYS) THEN
   ENDIF
 
 ! Cls temperature needed for XFU extreme temperatures and sometimes CAPE
-  LLTCLS=(IPBLCAPE==4)
+  LLTCLS=(LLCAPE.AND.NFPCAPE==4)
   IF (NFPCLI > 0 .OR. LFPOSHOR .OR. LFPEZO) THEN
     DO JFLD=1,NFPXFU
       IF (CFPXFU(JFLD)==CNXX2T.OR.CFPXFU(JFLD)==CNXN2T) THEN
@@ -239,11 +251,19 @@ IF (LMPHYS.OR.LEPHYS) THEN
     CFPVT0(NFPVT0)=CNX2T
   ENDIF
 
-! Cls specific moisture needed for CAPE sometimes
-  IF (IPBLCAPE==4) THEN
+! Cls relative moisture needed for XFU extreme moistures and CAPE sometimes
+  LLRHCLS=(LLCAPE.AND.NFPCAPE==4)
+  IF (NFPCLI > 0 .OR. LFPOSHOR .OR. LFPEZO) THEN
+    DO JFLD=1,NFPXFU
+      IF (CFPXFU(JFLD)==CNXX2HU.OR.CFPXFU(JFLD)==CNXN2HU) THEN
+        LLRHCLS=.TRUE.
+      ENDIF
+    ENDDO
+  ENDIF
+  IF (LLRHCLS) THEN
     NFPVT0=NFPVT0+1
     MAQ2M=NFPVT0
-    CFPVT0(NFPVT0)=CNX2SH
+    CFPVT0(NFPVT0)=CNX2RH
   ENDIF
 
 ! Output surface temperature is needed for surface-dependent 
@@ -322,33 +342,22 @@ IF (LMPHYS.OR.LEPHYS) THEN
   ENDDO
 
 ! Surface relative moisture needed for cls relative moisture
+  LLRHSRF=LLRHCLS
   IF (NFPCLI > 0 .OR. LFPOSHOR .OR. LFPEZO) THEN
     DO JFLD=1,NFPXFU
       IF (CFPXFU(JFLD)==CNX2RH) THEN
-        NFPVT0=NFPVT0+1
-        MAHS0=NFPVT0 
-        CFPVT0(NFPVT0)=CNPSRHU
+        LLRHSRF=.TRUE.
         EXIT
       ENDIF
     ENDDO
   ENDIF
+  IF (LLRHSRF) THEN
+    NFPVT0=NFPVT0+1
+    MAHS0=NFPVT0 
+    CFPVT0(NFPVT0)=CNPSRHU
+  ENDIF
 
 ! Advanced PBL post-processing for U,V,T,Q & HU :
-  LLPBL=(IPBLCAPE==3)
-  DO JFLD=1,NFP2DF
-    IF (&
-     &CFP2DF(JFLD)==TFP_UCLS%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_VCLS%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_TCLS%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_QCLS%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_RCLS%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_TX%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_TN%CLNAME .OR. &
-     &CFP2DF(JFLD)==TFP_FCLS%CLNAME ) THEN
-      LLPBL=.TRUE.
-      EXIT
-    ENDIF
-  ENDDO
   IF (LLPBL) THEN
 !   Model snow depth :
     NFPVT0=NFPVT0+1
@@ -393,6 +402,24 @@ IF (LMPHYS.OR.LEPHYS) THEN
       EXIT
     ENDIF
   ENDDO
+  DO JFLD=1,NFP2DF
+    IF (CFP2DF(JFLD)==TFP_HUX%CLNAME) THEN
+!     Increment to maxi temperature :
+      NFPVT0=NFPVT0+1
+      MAHXI=NFPVT0
+      CFPVT0(NFPVT0)='SURFINCREMENT.HX'
+      EXIT
+    ENDIF
+  ENDDO
+  DO JFLD=1,NFP2DF
+    IF (CFP2DF(JFLD)==TFP_HUN%CLNAME) THEN
+!     Increment to mini temperature :
+      NFPVT0=NFPVT0+1
+      MAHNI=NFPVT0
+      CFPVT0(NFPVT0)='SURFINCREMENT.HN'
+      EXIT
+    ENDIF
+  ENDDO
 
 ENDIF
 
@@ -411,10 +438,10 @@ IF(LTRACEFP) THEN
    &,'' MASD0 = '',I4,'' MASW0 = '',I4,'' MASF0 = '',I4,'' MAHV0 = '',I4 &
    &,'' MASR0 = '',I4,'' MAT2M = '',I4,'' MAU2M = '',I4,'' MAV2M = '',I4 &
    &,'' MAUGU = '',I4,'' MAVGU = '',I4,'' MATXI = '',I4,'' MATNI = '',I4 &
-   &,'' MATR0 = '',I4 &
+   &,'' MATR0 = '',I4,'' MAHXI = '',I4,'' MAHNI = '',I4 &
    &)') NFPVT0,&
    &MATS0,MAHS0,MATSI,MASDO,MADOU,MADOV,MAACT,MAFIS,MASD0,MASW0,MASF0,MAHV0,&
-   &MASR0,MAT2M,MAU2M,MAV2M,MAUGU,MAVGU,MATXI,MATNI,MATR0
+   &MASR0,MAT2M,MAU2M,MAV2M,MAUGU,MAVGU,MATXI,MATNI,MATR0,MAHXI,MAHNI
   IF (NFPVT0 > 0) THEN
     WRITE(UNIT=NULOUT,FMT='('' (JF CFPVT0 )'')')
     WRITE(UNIT=NULOUT,FMT='(6('' ('',I2,1X,A16,'')''))')&

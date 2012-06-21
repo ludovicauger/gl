@@ -1,9 +1,9 @@
 SUBROUTINE CAVERT(KFLEV,POHUZ,POHUR,POHUD,PRNU,PRESF,KLA,KLO &
-                  &,PHUZ,PHUR,PHUD,PNU)
+                 &,PHUZ,PHUR,PHUD,PNU)
 !****---------------------------------------------------------------------------
-!****  DK CAVERT : Interpolation verticale de ecarts-types !!!
-!****     ------
-!****  Auteur :       Y. Bouteloup  01/96
+!****    CAVERT : Interpolation verticale de ecarts-types !!!
+!****    ------
+!****    Auteur :       Y. Bouteloup  01/96
 !****---------------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -43,14 +43,8 @@ USE QACOSS   , ONLY : XPPRS
 
 IMPLICIT NONE
 
-
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KLA
-INTEGER_M :: KLO
-
-
-
+INTEGER_M :: KFLEV, KLA, KLO
 
 REAL_B :: POHUR(KFLEV,NDLON,NDGL),POHUD(KFLEV,NDLON,NDGL)
 REAL_B :: PRNU(KFLEV,NDLON,NDGL),POHUZ(KFLEV,NDLON,NDGL)
@@ -63,11 +57,9 @@ INTEGER_M :: ILEV, JN
 !     LOCAL REAL SCALARS
 REAL_B :: ZCOEF
 
-
 !**--------------------------------------------------------------------------
 !**   1.    Interpolation verticale des ecart-types de PHI et HU.
 !**         ----------------------------------------------------
-!**
 
 ILEV=JPNVS
 DO  JN = KFLEV , 1 , -1

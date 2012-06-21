@@ -43,7 +43,7 @@ SUBROUTINE SUECRAD15 (KULOUT, KLEV, PETAH )
 
 !     MODIFICATIONS.
 !     --------------
-
+!        R. El Khatib 01-02-02 proper initialization of NFRRC moved in SUCFU
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -53,7 +53,6 @@ USE YOMDIM   , ONLY : NDLON    ,NSMAX
 USE YOMDYN   , ONLY : TSTEP
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCST   , ONLY : RDAY     ,RG       ,R        ,RCPD
-USE YOMCFU   , ONLY : NFRRC
 USE YOMPHY   , ONLY : LRAYFM15
 USE YOEPHY   , ONLY : LEPHYS   ,LERADI
 USE YOMRAD15 , ONLY : NAER15   ,NFLUX15  ,NMODE15  ,NRAD15   ,&
@@ -262,11 +261,6 @@ IF(LRAYFM15) THEN
   NRPROMA15=NDLON+6+(1-MOD(NDLON,2))
 ENDIF
 
-IF(NFRRC /= 0) THEN
-  NFRRC=NRADFR15
-ENDIF
-
-
 !      ----------------------------------------------------------------
 
 !*       9.    PRINT FINAL VALUES.
@@ -294,10 +288,6 @@ IF (LOUTPUT) THEN
    &,'' NRAD15  = '',I2 &
    &)')&
    &LERADHS15,NMODE15,NAER15,NFLUX15,NRAD15
-  WRITE(KULOUT,FMT='('' WARNING! NFRRC SET EQUAL TO NRADFR15:''&
-   &,'' NFRRC   = '',I2 &
-   &)')&
-   &NFRRC
   WRITE(KULOUT,FMT='('' WARNING! CLOUD OVERLAP ASSUMPTION IS''&
    &,'' NOVLP15   = '',I2 &
    &)')&

@@ -4,7 +4,7 @@ SUBROUTINE APLPARS ( KIDIA , KFDIA  , KLON  ,  KTDIA , KLEV   ,&
 !---------------------------------------------------------------------
 ! - INPUT .
  &PAPHI  , PAPRS  , PAPHIF , PAPRSF , PDELP  , PRDELP ,&
- &PU     , PV     , PT     , PQ     , PCVGQ  ,&
+ &PU     , PV     , PT     , PQ     , PCP    , PCVGQ  ,&
  &PSNS   , PTS    , PQS    ,&
  &PTS1   , PQS1   ,&
  &PGETRL , PITM   , PVEG   , PGZ0F  , PVRLAN , PVRLDI ,&
@@ -18,6 +18,7 @@ SUBROUTINE APLPARS ( KIDIA , KFDIA  , KLON  ,  KTDIA , KLEV   ,&
  &PFCCQL , PFCCQN , PFCSQL , PFCSQN ,&
  &PFPLCL , PFPLCN , PFPLSL , PFPLSN , PFRSO  , PFRTH  ,&
  &PSTRCU , PSTRCV , PSTRDU , PSTRDV , PSTRTU , PSTRTV ,&
+ &PSTRMU , PSTRMV , PFRMH  ,&
 ! - LOCK ARGUMENTS .
  &CDLOCK)
 
@@ -64,6 +65,7 @@ SUBROUTINE APLPARS ( KIDIA , KFDIA  , KLON  ,  KTDIA , KLEV   ,&
 ! PV         : Y-COMPONENT OF WIND.
 ! PT         : TEMPERATURE.
 ! PQ         : SPECIFIC HUMIDITY OF WATER VAPOUR.
+! PCP        : SPECIFIC HEAT AT CONSTANT PRESSURE FOR AIR.
 ! PCVGQ      : CONVERGENCE OF HUMIDITY.
 
 ! - 1D (PROGNOSTIC QUANTITIES) .
@@ -140,6 +142,9 @@ SUBROUTINE APLPARS ( KIDIA , KFDIA  , KLON  ,  KTDIA , KLEV   ,&
 ! PSTRDV     : GRAVITY WAVE DRAG FLUX "V".
 ! PSTRTU     : TURBULENT FLUX OF MOMENTUM "U".
 ! PSTRTV     : TURBULENT FLUX OF MOMENTUM "V".
+! PSTRMU     : MESOSPHERIC FLUX FOR "U"-MOMENTUM.
+! PSTRMV     : MESOSPHERIC FLUX FOR "V"-MOMENTUM.
+! PFRMH      : MESOSPHERIC ENTHALPY FLUX.
 
 
 !-----------------------------------------------------------------------
@@ -178,6 +183,7 @@ SUBROUTINE APLPARS ( KIDIA , KFDIA  , KLON  ,  KTDIA , KLEV   ,&
 !        98-01, code optimalization and cleaning - M. Janiskova
 !        99-02, changed option for calling the radiation - M. Janiskova
 !        98-11, Replace TEQA by TEQK - L. Gerard
+!        01-03, mesospheric drag - F. Bouyssel
 
 !-----------------------------------------------------------------------
 
@@ -187,7 +193,9 @@ USE YOMGEM   , ONLY : TEQK
 USE YOMPHY   , ONLY : LMPHYS   ,LCONDWT  ,LNEIGE
 USE YOMCST   , ONLY : RG
 USE YOMPHY1  , ONLY : ALCRIN   ,ALRCN1   ,ALRCN2   ,EMCRIN   ,WCRIN
-USE YOMSIMPHL, ONLY : LCVRASP  ,LGWDSP   ,LRAYSP   ,LSTRASP  ,LVDIFSP
+USE YOMTOPH  , ONLY : RMESOU   ,RMESOT
+USE YOMSTA   , ONLY : STTEM
+USE YOMSIMPHL, ONLY : LCVRASP  ,LGWDSP   ,LRAYSP   ,LSTRASP  ,LVDIFSP, LRRMESSP
 USE YOMRCOEF , ONLY : LTLADDIA
 
 
@@ -216,7 +224,7 @@ REAL_B :: PAPHI(KLON,0:KLEV),PAPRS(KLON,0:KLEV)
 REAL_B :: PAPHIF(KLON,KLEV) , PAPRSF(KLON,KLEV)
 REAL_B :: PDELP(KLON,KLEV)  , PRDELP(KLON,KLEV)
 REAL_B :: PU(KLON,KLEV), PV(KLON,KLEV), PT(KLON,KLEV), PQ(KLON,KLEV)
-REAL_B :: PCVGQ(KLON,KLEV)
+REAL_B :: PCP(KLON,KLEV), PCVGQ(KLON,KLEV)
 
 REAL_B :: PTS(KLON)  ,PSNS(KLON)  ,PQS(KLON)   ,&
      &PTS1(KLON) ,PQS1(KLON)  ,PGETRL(KLON),PITM(KLON)  ,&
@@ -241,7 +249,8 @@ REAL_B :: PDIFCS(KLON,0:KLEV),PDIFTS(KLON,0:KLEV),&
    &PFRSO(KLON,0:KLEV,KSGST+1),PFRTH(KLON,0:KLEV,KSGST+1),&
    &PSTRCU(KLON,0:KLEV),&
    &PSTRCV(KLON,0:KLEV),PSTRDU(KLON,0:KLEV),PSTRDV(KLON,0:KLEV),&
-   &PSTRTU(KLON,0:KLEV),PSTRTV(KLON,0:KLEV)
+   &PSTRTU(KLON,0:KLEV),PSTRTV(KLON,0:KLEV),&
+   &PSTRMU(KLON,0:KLEV),PSTRMV(KLON,0:KLEV),PFRMH (KLON,0:KLEV)
 
 REAL_B :: PFCCQN(KLON,0:KLEV),PFCCQL(KLON,0:KLEV),&
      &PFCSQN(KLON,0:KLEV),PFCSQL(KLON,0:KLEV)
@@ -353,6 +362,11 @@ IF (LMPHYS) THEN
     PFRSO(:,:,:) = _ZERO_
     PFRTH(:,:,:) = _ZERO_
   ENDIF
+  IF (LRRMESSP) THEN
+    PSTRMU(:,:) = _ZERO_
+    PSTRMV(:,:) = _ZERO_
+    PFRMH (:,:) = _ZERO_
+  ENDIF
 
 ELSE
   PDIFCQ(:,:) = _ZERO_
@@ -373,6 +387,9 @@ ELSE
   PSTRDV(:,:) = _ZERO_
   PSTRTU(:,:) = _ZERO_
   PSTRTV(:,:) = _ZERO_
+  PSTRMU(:,:) = _ZERO_
+  PSTRMV(:,:) = _ZERO_
+  PFRMH (:,:) = _ZERO_
 
   PFRSO(:,:,:) = _ZERO_
   PFRTH(:,:,:) = _ZERO_
@@ -518,11 +535,26 @@ IF (LRAYSP.AND.(KSTEP > 1.OR.LTLADDIA)) THEN
    &PFRSO,PFRTH,'ACRADS ')
 ENDIF
 
+
 !*
 !     ------------------------------------------------------------------
-!     VIII - COMPUTATION OF THE FLUXES OF ENTHALPY AND SENSIBLE HEAT
-!            (THE FUNCTION OF THE FLUXES OF PRECIPITATIONS AND
-!             CONDENSATION)
+!     VIII - COMPUTES THE MOMENTUM FLUX DUE TO A MESOSPHERIC DRAG AND 
+!            THE HEAT FLUX CORRESPONDING TO A RELAXATION OF TEMPERATURE 
+!            TOWARDS THE STANDARD ATMOSPHERE
+!     ------------------------------------------------------------------
+
+IF ( LRRMESSP ) THEN
+  CALL ACDRME ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+   &PCP,PDELP,PT,PU,PV,&
+   &PFRMH,PSTRMU,PSTRMV,&
+   &RMESOT,RMESOU,STTEM,'ACDRME ')
+ENDIF
+
+!*
+!     ------------------------------------------------------------------
+!     IX - COMPUTATION OF THE FLUXES OF ENTHALPY AND SENSIBLE HEAT
+!          (THE FUNCTION OF THE FLUXES OF PRECIPITATIONS AND
+!           CONDENSATION)
 !     ------------------------------------------------------------------
 
 !      - IF IT IS NOT LIQUID WATER, THEN

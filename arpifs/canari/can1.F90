@@ -20,8 +20,8 @@ SUBROUTINE CAN1
 !    - SPNORM : impression des normes des champs spectraux
 !    - ABOR1  : arret si erreur d'execution
 
-!  COMMON utilises : YOMCT0 - YOMCT3 - YOMLUN - YOMMP - YOMMPI -
-!  ---------------   YOMTAG - YOMDAG
+!  COMMON utilises : YOMCT0 - YOMCT3 - YOMLUN - YOMMP - YOMTAG -
+!  ---------------   YOMDAG
 
 !  Algorithme :  - controle de la configuration
 !  ----------    - initialisation des COMMON et autres variables
@@ -37,7 +37,6 @@ USE YOMCT0   , ONLY : NCONF    ,LELAM    ,NPROC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NSTRIN   ,MYPROC   ,NPRCIDS
-USE YOMMPI   , ONLY : MINTET
 USE YOMTAG   , ONLY : MTAGGLOBSI
 USE YOMDAG
 USE YOMCMA   , ONLY : LECFIO
@@ -50,7 +49,7 @@ IMPLICIT NONE
 INTEGER_M :: IBUFR(4), IBUFS(4)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, IKFILE,  ITAG, JP
+INTEGER_M :: IKFILE, ITAG, JP
 
 !-----------------------------------------------------------------------
 !  - 1 -  CONTROLE DE LA CONFIGURATION

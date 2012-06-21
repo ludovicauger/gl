@@ -79,6 +79,7 @@ USE YOMFPG   , ONLY : LFPOSHOR
 !      Vanda Costa  00-10-20 Resistance to evapotranspiration and interception
 !                            content removed
 !        D. Giard   00-10-25 Two more fields for ISBA
+!      R. El Khatib 01-03-26 Modified test on KIND to prevent abort in Aladin E-zone
 !     ------------------------------------------------------------------
 #endif
 
@@ -108,7 +109,7 @@ LOGICAL :: LLPOSHOR ! .TRUE. if there are actual interpolations
 !*       1. LOOP ON PHYSICAL FIELDS
 !           -----------------------
 
-LLPOSHOR=LFPOSHOR.AND.(KIND /= 0)
+LLPOSHOR=LFPOSHOR.AND.(KIND > 0)
 IERR=0
 
 LDNIL(:)=.TRUE.

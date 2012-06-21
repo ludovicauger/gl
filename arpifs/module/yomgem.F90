@@ -13,7 +13,7 @@ SAVE
 !*    Number of grid points
 
 !     NGPTOT   : Total number of grid columns on a PE
-!     NGPTOTA  : Size of grid points arrays for ALADIN
+!     NGPTOT_CAP  : Size of grid points arrays for ALADIN
 !     NGPTOTMX : Maximum number of grid columns on any of the PEs
 !     NGPTOTG  : Total number of grid columns on the Globe
 !     NBDYSZ : Size of boundary field array ( NGPTOT + possible EW halo of 3)
@@ -134,7 +134,7 @@ INTEGER_M,ALLOCATABLE:: NVAUTN(:)
 INTEGER_M :: NSTTYP
 INTEGER_M :: NHTYP
 INTEGER_M :: NGPTOT
-INTEGER_M :: NGPTOTA
+INTEGER_M :: NGPTOT_CAP
 INTEGER_M :: NGPTOTG
 INTEGER_M :: NGPTOTMX
 INTEGER_M :: NBDYSZ

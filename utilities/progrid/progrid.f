@@ -48,7 +48,7 @@
 !                  JMA  nov 98
 !                  JMA  fev 99
 !                  JMA  sep 99
-!
+!                  JMA  jan 01
 !------------------------------------------------------------------
 !
         IMPLICIT NONE
@@ -59,7 +59,9 @@
 !    
         INTEGER :: ILEC=97
         INTEGER :: INUMOD
+        INTEGER :: ISCI
         CHARACTER (LEN=4) :: CAT
+        CHARACTER (LEN=5) :: CATS
         CHARACTER (LEN=7) :: CBAVAR
         CHARACTER (LEN=3) :: CBAVE
         CHARACTER (LEN=6) :: COMPA
@@ -128,16 +130,22 @@
 !
 !       En septembre 99 
 !                      75 previ saisonniere
+!       en janvier 01 
+!                101 à 131 reserve pour la previ saisonniere
+!                mais pour un centre emetteur 84
 !
 !                      Valeur par defaut de DAPDIR
         LLBAVE=.FALSE.
         INUMOD=-999
+        ISCI=85   
         CHOPER='C'
 !
         OPEN(UNIT=ILEC,FILE='DAPDIR',FORM='FORMATTED',ERR=100)
         READ(UNIT=ILEC,FMT='(A4,I3.3)',ERR=100,END=100) CAT,INUMOD
         READ(UNIT=ILEC,FMT='(A6,A1)',ERR=100,END=100) COMPA,CHOPER
         READ(UNIT=ILEC,FMT='(A7,A3)',ERR=100,END=100) CBAVAR,CBAVE
+!    test pour previ saisonniere
+         READ(UNIT=ILEC,FMT='(A5,I3.3)',ERR=100,END=100) CATS,ISCI
 !
 100     CONTINUE
 !
@@ -149,6 +157,13 @@
         IF(CHOPER.NE.'C'.AND.CHOPER.NE.'K') THEN
         CHOPER='C'
         ENDIF
+        IF(ISCI.NE.84.and.ISCI.NE.85) THEN
+        ISCI=85
+        WRITE(KULOUT,*) ' *********************************** '
+        WRITE(KULOUT,*) '   Attention forcage Numero de centre'
+        WRITE(KULOUT,*) ' ************************************ '
+        ENDIF
+
 !
 !
 !       1./RECUPERATION DU CADRE DU FICHIER ARPEGE EN ENTREE
@@ -170,22 +185,8 @@
         CALL FAITOU(IREP,IUFD,LLNOMM,' ','UNKNOWN',LLERFA,
      &            LLIMST,INIMES,IBARP,IBARI,CADRE)
 !
-!      1.2/ TEST FICHIER FULLPOS OU CLIMATOLOGIE DE SURFACE
 !
-        IF(INUMOD.NE.255.AND.INUMOD.NE.75) THEN
-!       cas non climatique  et non saisonnier 
-! remarque : climatique et saisonnier on suppose que l on sait ce qu'on lit 
-           CALL LFINFO(IREP,IUFD,'FULLPOS',ILGA,IPOSEX)
-!
-        	IF (IREP.NE.0) THEN
-        	GOTO 1002
-                ELSEIF (ILGA.NE.1) THEN
-        	IREP=-61
-        	GOTO 1002
-                ENDIF
-        ENDIF
-!
-!       1.3/ LECTURE  ET TEST DU CADRE DU FICHIER ARPEGE
+!       1.2/ LECTURE  ET TEST DU CADRE DU FICHIER ARPEGE
 !
         IF (LLBAVE)  THEN
           LLOUT=.TRUE.
@@ -247,6 +248,13 @@
         WRITE(KULOUT,*) ' DATE LUE SUR LE FICHIER A TRAITER'
         WRITE(KULOUT,*) (KDATE(JJ),JJ=1,11)
         WRITE(KULOUT,*) '---------------------------------------'
+        IF(ISCI.EQ.84) THEN
+        WRITE(KULOUT,*) ' '
+        WRITE(KULOUT,*) ' PREVISION SPECIALE  Indice Run ',INUMOD
+        WRITE(KULOUT,*) '  '
+
+        WRITE(KULOUT,*) '  ' 
+        ENDIF
 !
 !       3.0/ DETERMINATION DU DOMAINE ET CONTROLE
 !
@@ -267,7 +275,7 @@
 !
 !    	5.0/ PREFACE DU FICHIER GRIB
 !
-	CALL PROFAC(KDATE,INUMOD,PLATS,PLATN,
+	CALL PROFAC(KDATE,INUMOD,ISCI,PLATS,PLATN,
      &      PLONW,PLONE,INXLON,INLATI,KSEC1,KSEC2,KFCC)
 !
 !      6.0 / TRAITEMENT DES CHAMPS
@@ -294,8 +302,6 @@
         STOP 
 1001    WRITE(KULOUT,*) ' ERREUR DANS LE FICHIER LFI : ',IREP
         STOP 11
-1002    WRITE(KULOUT,*) ' CE N EST PAS UN FICHIER FULLPOS'
-        STOP 12
 1003    WRITE(KULOUT,*) ' PROBLEME FICHIER SORTIE ',IULSOR,IREPON
 	STOP 13
         END

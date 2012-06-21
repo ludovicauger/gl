@@ -1,5 +1,5 @@
       SUBROUTINE EXT_SATOB(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
-     S                     PLATN,PLATS,PLONO,PLONE,KPLEIN)
+     &                     PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
 
 #include "oulan_pardimo.h"
@@ -30,8 +30,9 @@
       DOUBLE PRECISION  DL_MIN_LON , DL_MAX_LON
 
       CHARACTER  CLINDIC*12,CLIDSB*12,CLNOSAT(8)*3
+      CHARACTER  CLSATOUT(10)*3,CLNBSATOUT(10)*6
       INTEGER    IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR),INCQ(0:3)
-      INTEGER    INBMSB(8)
+      INTEGER    INBMSB(8),INBSATOUT(10)
       INTEGER    ICMASAT(0:9)
       REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
 
@@ -74,6 +75,14 @@
       INCQ(3)  = 1
 
       ICQUN    = 1
+
+      DO J=1,10
+        CLNBSATOUT(J) = '      '
+        CLSATOUT(J)   = '   '
+        INBSATOUT(J)  = 0
+      ENDDO
+
+      I_NB_SAT_OUT = 0
 
 !-----------------------------------------------------------------------
 
@@ -231,10 +240,31 @@
 !   autre             ?                             69
 
         IF ( Z_DONNEES(1,JO).NE.RABSI ) THEN
-          WRITE (CLINDIC(8:10),'(I3.3)') NINT( Z_DONNEES(1,JO) )
-          IBDMSAT = NINT( Z_DONNEES(1,JO) ) / 100
-          IF ( IBDMSAT.GE.0 .AND. IBDMSAT.LE.9 )
-     &      INOSAT = ICMASAT(IBDMSAT)
+          IINDIC = NINT( Z_DONNEES(1,JO) )
+          WRITE (CLINDIC(8:10),'(I3.3)') IINDIC
+          ILPREND = 0
+          DO JSAT=1,MNBSATSEL(N_SATOB)
+            IF ( IINDIC.EQ.MNOSATSEL(N_SATOB,JSAT) ) ILPREND = 1
+          ENDDO
+          IF ( ILPREND.EQ.0 ) THEN
+            ILYEST = 0
+            DO JSAT=1,I_NB_SAT_OUT
+              IF ( CLINDIC(8:10).EQ.CLSATOUT(JSAT) ) ILYEST = JSAT
+            ENDDO
+            IF ( ILYEST.EQ.0 ) THEN
+              I_NB_SAT_OUT = I_NB_SAT_OUT + 1
+              IF ( I_NB_SAT_OUT.LE.10 ) THEN
+                CLSATOUT(I_NB_SAT_OUT)  = CLINDIC(8:10)
+                INBSATOUT(I_NB_SAT_OUT) = 1
+              ENDIF
+            ELSE IF ( ILYEST.LE.10 ) THEN
+              INBSATOUT(ILYEST) = INBSATOUT(ILYEST) + 1
+            ENDIF
+            CYCLE OBS_BCLE
+          ENDIF
+          ICODPROD = IINDIC / 100
+          IF ( ICODPROD.GE.0 .AND. ICODPROD.LE.9 )
+     &      INOSAT = ICMASAT(ICODPROD)
           IF ( INOSAT.EQ.60 ) THEN
             IF ( CLINDIC(9:10).EQ.'52' ) THEN
               I252 = I252 + 1
@@ -383,10 +413,17 @@
         ENDDO
         WRITE (NULOUT,303)
       ENDIF
+      DO J=1,10
+        IF ( INBSATOUT(J).GT.0 )
+     &    WRITE (CLNBSATOUT(J),'(I6)') INBSATOUT(J)
+      ENDDO
+      IF ( I_NB_SAT_OUT.GT.0 ) WRITE (NULOUT,304) CLSATOUT,CLNBSATOUT
 
  301  FORMAT(/,4X,' Extraction des messages SATOB ',/,5X,29('-'),/)
  302  FORMAT(2X,A12,2X,A3,5X,I5)
  303  FORMAT(//)
+ 304  FORMAT(/,' Satellites extraits, non retenus : ',10(3X,A3,2X),/,
+     &       36X,10(A6,2X))
 
 !-----------------------------------------------------------------------
 

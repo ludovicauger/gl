@@ -36,6 +36,8 @@ SAVE
 !               phys. parametrization (ACQWLSR)
 !    LVDIFSP  : key for calling the vertical turbulent diffusion
 !               of simpl. phys. param. (ACTSEC,ACDIFSP)
+!    LRRMESSP : key for calling the mesospheric drag
+!               of simpl. phys. param. (ACDRME)
 !    LCLOUDS  : key for cloud parametrization
 
 
@@ -52,6 +54,7 @@ LOGICAL LGWDSP
 LOGICAL LRAYSP
 LOGICAL LSTRASP
 LOGICAL LVDIFSP
+LOGICAL LRRMESSP
 LOGICAL LCLOUDS
 
 !   ----------------------------------------------------------------

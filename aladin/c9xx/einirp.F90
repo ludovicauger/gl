@@ -8,7 +8,6 @@ USE YOMGEM  , ONLY : NLOEN   ,NSTAGP  ,NBDYSZ
 USE YOMLAP  , ONLY : NSPINDX ,NASN0
 USE YEMLAP  , ONLY : NESM0   ,NCPL4M 
 USE PTRSPOR , ONLY : XENM    ,XPDE
-USE YOMCT0   , ONLY : LMESSP
 
 #ifdef DOC
 !**** *EINIRP*
@@ -35,6 +34,7 @@ USE YOMCT0   , ONLY : LMESSP
 !     MODIFICATIONS.
 !     --------------
 !     D. Giard  00-09-15 message passing
+!     M. Szczech 01-03-15 Phasing ->AL15 (no more lmessp)
 
 #endif
 
@@ -58,11 +58,7 @@ LOGICAL LLBIP(8),LLWRI(8)
 
 !     ------------------------------------------------------------------
 
-IF (LMESSP) THEN
-  ID= 1
-ELSE
-  ID= 0
-ENDIF
+ID= 1
 
 IF (LNEWORO3) THEN
 

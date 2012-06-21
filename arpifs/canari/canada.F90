@@ -64,7 +64,7 @@ USE YOMOBA   , ONLY : MUTILW
 USE YOMLUN   , ONLY : NULOUT
 USE QACOST   , ONLY : QPOHZ    ,QRNU     ,QPOVZ
 USE QAKEKI   , ONLY : NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,&
-                     &NCUH2M   ,NCUV10   ,NCUSST   ,NCURR
+                     &NCUH2M   ,NCUV10   ,NCUSST   ,NCUSN
 
 IMPLICIT NONE
 
@@ -223,7 +223,7 @@ DO JH = 1 , KNBPH
         ELSEIF ( LDFLAI(JPPXST) ) THEN
           IBP = NCUSST
         ELSEIF ( LDFLAI(JPPXSN) ) THEN
-          IBP = NCURR 
+          IBP = NCUSN 
         ELSE
           GOTO 233
         ENDIF
@@ -395,7 +395,7 @@ DO JH = 1 , KNBPH
           ELSEIF ( LDFLAI(JPPXU1) .OR. LDFLAI(JPPXV1) ) THEN
             IBP = NCUV10
           ELSEIF ( LDFLAI(JPPXSN) ) THEN
-            IBP = NCURR
+            IBP = NCUSN
           ELSE
             GOTO 318
           ENDIF

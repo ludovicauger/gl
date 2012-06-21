@@ -30,8 +30,9 @@
       ZTCOEF(:,:)=0.
       NTNBCANO(1:14) = 27
       NTNBCANO(15) = 47
+      NTNBCANO(16) = 47
       NBSUBTYPE=2
-      NBSAT=2
+      NBSAT=3
       NOFFSET=13
 
 !  - 2 -  Lecture Namelist

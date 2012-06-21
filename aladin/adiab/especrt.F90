@@ -1,27 +1,28 @@
-SUBROUTINE ESPECRT
+SUBROUTINE ESPECRT(KDIR)
 
-!**** *ESPECRT* - Computes spectral coeffs of 'TV' (TV defined as RT/Rd)
+!**** *ESPECRT* - Computes spectral coeffs of 'TV' (TV defined as RT/Rd) or
+!                spectral coeffs of T from TV and Q
 
 !     Purpose.
 !     --------
-!           COMPUTES SPECTRAL COEFFICIENTS OF 'TV' (i.e., RT/Rd)
+!           COMPUTES SPECTRAL COEFFICIENTS OF 'TV' (i.e., RT/Rd) or T
 
 !**   Interface.
 !     ----------
-!        *CALL* *ESPECRT
+!        *CALL* *ESPECRT(KDIR)
 
 !        Explicit arguments :
 !        --------------------
 !        None
 
-!        Implicit arguments :
+!        Implicit arguments :  
 !        --------------------
 
 !     Method.
 !     -------
 !        See documentation
 
-!     Externals.
+!     Externals.  
 !     ----------
 
 !     Reference.
@@ -30,22 +31,19 @@ SUBROUTINE ESPECRT
 
 !     Author.
 !     -------
-!        P. Le Moigne CNRM/GMAP/EXT (based on SPECRT)
+!       M. Szczech CNRM/GMAP stage (based on SPECRTDM) 
 
 !     Modifications.
 !     --------------
-!        Original : 95-02-20
-!        Modified : 00-11-07 R. Randriamampianina Optional communications in extgpf
+!        Original : 01-03-20
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP, NPROC
 USE YOMSP    , ONLY : SPT      ,SPQ      ,SPW      ,SPS
-USE YOMGEM   , ONLY : NGPTOTG  ,NLOEN
-USE YOMDIM   , ONLY : NDGL     ,NDGSAG   ,NDGENG   ,NDLON    ,&
-            &NDLSM    ,NFLEVG   ,NFLSUR   ,LGPQ     ,&
-            &LGPL     ,LGPI     ,LSPL     ,LSPI
+USE YOMGEM   , ONLY : NGPTOT   ,NBDYSZ
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFGPUA   ,NFLSUR   ,&
+            &LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LSPL     ,LSPI
 USE YOMCST   , ONLY : RD
 USE YOMGPUAB , ONLY : GPUABUF
 
@@ -53,104 +51,136 @@ USE YOMGPUAB , ONLY : GPUABUF
 IMPLICIT NONE
 
 
-REAL_B :: ZT(0:NDLSM,NDGSAG:NDGENG), ZQ(0:NDLSM,NDGSAG:NDGENG)
-REAL_B :: ZL(0:NDLSM,NDGSAG:NDGENG), ZI(0:NDLSM,NDGSAG:NDGENG)
-REAL_B :: ZCP(NDLON), ZR(NDLON), ZKAP(NDLON),ZREAL(NGPTOTG,1)
-INTEGER_M :: IFLDPT(1)
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDIR
+
+
+
+REAL_B :: ZT(NGPTOT,NFLEVG)
+REAL_B :: ZQ(NGPTOT,NFLEVG)
+REAL_B :: ZL(NGPTOT,NFLEVG)
+REAL_B :: ZI(NGPTOT,NFLEVG)
+REAL_B :: ZCP (NGPTOT,NFLEVG)
+REAL_B :: ZR  (NGPTOT,NFLEVG)
+REAL_B :: ZKAP(NGPTOT,NFLEVG)
+REAL_B :: ZGPP(NPROMA,NFGPUA)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBF, IFLP, INF, IROF, JGL, JLEV, JLON
-INTEGER_M :: INFL, IZVAL, INFD(NPROC), IFLDOFF(NPROC)
-LOGICAL :: LLCOM
+INTEGER_M :: IEND, IFLP, IGPI, IGPL, IGPQ, IOFF, IPCT, IST, JKGLO, JL, JLEV
 
+
+INTERFACE
+#include "sc2rdg.h"
+END INTERFACE
 !     ------------------------------------------------------------------
 
-!*       1.    COMPUTES SPECTRAL COEFFS OF 'TV'
-!              --------------------------------
+!*       1.    COMPUTES SPECTRAL COEFFS OF 'TV' OR T
+!              -------------------------------------
 
-!     (One model level at a time, to avoid enormous arrays)
-IF (LMESSP) THEN
+IPCT=1
+IFLP=0
+IF(LGPQ)THEN
+  IGPQ=IFLP
+  IFLP=IFLP+NFLEVG
+ENDIF
+IF(LGPO3) IFLP=IFLP+NFLEVG
+IF(LGPL)THEN
+  IGPL=IFLP
+  IFLP=IFLP+NFLEVG
+ENDIF
+IF(LGPI)THEN
+  IGPI=IFLP
+  IFLP=IFLP+NFLEVG
+ENDIF
 
-!       Not yet prepared for message passing option
-
-  CALL ABOR1('ESPECRT: ESPECRTDM NOT YET CODED ')
-ELSE
-  DO JLEV=1,NFLEVG
-    IFLP=0
-    CALL ESPEREE(NFLSUR,1,SPT(JLEV,1),ZT)
-    IF(LGPQ) THEN
-      INF=1
-      IBF=1
-      INFL=1
-      IZVAL=NGPTOTG
-      LLCOM=.FALSE.
-      IFLDPT(1)=IFLP+JLEV
-      CALL EXTGPF(INF,GPUABUF,IFLDPT,IBF,ZREAL,INFL,IZVAL&
-       &,INFD,IFLDOFF,LLCOM)
-      IROF=NLOEN(1)
-      DO JGL=1,NDGL
-        DO JLON=1,NLOEN(JGL)
-          IROF=IROF+1
-          ZQ(JLON,JGL)=ZREAL(IROF,1)
-        ENDDO
-      ENDDO
-      IFLP=IFLP+NFLEVG
-    ELSE
-      CALL ESPEREE(NFLSUR,1,SPQ(JLEV,1),ZQ)
-    ENDIF
-    IF(LGPL) THEN
-      INF=1
-      IBF=1
-      INFL=1
-      IZVAL=NGPTOTG
-      LLCOM=.FALSE.
-      IFLDPT(1)=IFLP+JLEV
-      CALL EXTGPF(INF,GPUABUF,IFLDPT,IBF,ZREAL,INFL,IZVAL&
-       &,INFD,IFLDOFF,LLCOM)
-      IROF=NLOEN(1)
-      DO JGL=1,NDGL
-        DO JLON=1,NLOEN(JGL)
-          IROF=IROF+1
-          ZL(JLON,JGL)=ZREAL(IROF,1)
-        ENDDO
-      ENDDO
-      IFLP=IFLP+NFLEVG
-    ELSEIF(LSPL) THEN
-      CALL ESPEREE(NFLSUR,1,SPW(JLEV,1),ZL)
-    ENDIF
-    IF(LGPI) THEN
-      INF=1
-      IBF=1
-      INFL=1
-      IZVAL=NGPTOTG
-      LLCOM=.FALSE.
-      IFLDPT(1)=IFLP+JLEV
-      CALL EXTGPF(INF,GPUABUF,IFLDPT,IBF,ZREAL,INFL,IZVAL&
-       &,INFD,IFLDOFF,LLCOM)
-      IROF=NLOEN(1)
-      DO JGL=1,NDGL
-        DO JLON=1,NLOEN(JGL)
-          IROF=IROF+1
-          ZI(JLON,JGL)=ZREAL(IROF,1)
-        ENDDO
-      ENDDO
-    ELSEIF(LSPI) THEN
-      CALL ESPEREE(NFLSUR,1,SPS(JLEV,1),ZI)
-    ENDIF
-    DO JGL=1,NDGL
-      CALL GPRCP(NDLON,1,NLOEN(JGL),1,ZQ(1,JGL),ZI(1,JGL),ZL(1,&
-       &JGL)&
-       &,ZCP,ZR,ZKAP)
-      DO JLON=1,NLOEN(JGL)
-        ZT(JLON,JGL)=ZR(JLON)*ZT(JLON,JGL)/RD
+CALL ESPEREE(NFLSUR,NFLEVG,SPT,ZT)
+IF(LGPQ) THEN
+!$OMP PARALLEL DO &
+!$OMP&PRIVATE(JKGLO,IST,IEND,IOFF,ZGPP,JLEV,JL)
+  DO JKGLO=1,NGPTOT,NPROMA
+    IST =1
+    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+    IOFF=JKGLO
+    CALL SC2RDG(GPUABUF,IPCT,JKGLO,IST,IEND,ZGPP)
+    DO JLEV=1,NFLEVG
+      DO JL=IST,IEND
+        ZQ(JL+IOFF-1,JLEV)=ZGPP(JL,IGPQ+JLEV)
       ENDDO
     ENDDO
-    CALL EREESPE(NFLSUR,1,SPT(JLEV,1),ZT)
   ENDDO
-
-!       --------------------------------------------------------------
-
+!$OMP END PARALLEL DO
+ELSE
+  CALL ESPEREE(NFLSUR,NFLEVG,SPQ,ZQ)
 ENDIF
+IF(LGPL) THEN
+!$OMP PARALLEL DO &
+!$OMP&PRIVATE(JKGLO,IST,IEND,IOFF,ZGPP,JLEV,JL)
+  DO JKGLO=1,NGPTOT,NPROMA
+    IST =1
+    IOFF=JKGLO
+    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+    CALL SC2RDG(GPUABUF,IPCT,JKGLO,IST,IEND,ZGPP)
+    DO JLEV=1,NFLEVG
+      DO JL=IST,IEND
+        ZL(JL+IOFF-1,JLEV)=ZGPP(JL,IGPL+JLEV)
+      ENDDO
+    ENDDO
+  ENDDO
+!$OMP END PARALLEL DO
+ELSEIF(LSPL) THEN
+  CALL ESPEREE(NFLSUR,NFLEVG,SPW,ZL)
+ENDIF
+IF(LGPI) THEN
+!$OMP PARALLEL DO &
+!$OMP&PRIVATE(JKGLO,IST,IEND,IOFF,ZGPP,JLEV,JL)
+  DO JKGLO=1,NGPTOT,NPROMA
+    IOFF=JKGLO
+    IST =1
+    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+    CALL SC2RDG(GPUABUF,IPCT,JKGLO,IST,IEND,ZGPP)
+    DO JLEV=1,NFLEVG
+      DO JL=IST,IEND
+        ZI(JL+IOFF-1,JLEV)=ZGPP(JL,IGPI+JLEV)
+      ENDDO
+    ENDDO
+  ENDDO
+!$OMP END PARALLEL DO
+ELSEIF(LSPI) THEN
+  CALL ESPEREE(NFLSUR,NFLEVG,SPS,ZI)
+ENDIF
+
+
+!$OMP PARALLEL DO PRIVATE(JKGLO,IEND)
+DO JKGLO=1,NGPTOT,NPROMA
+  IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+  CALL GPRCP(NGPTOT,JKGLO,JKGLO+IEND-1,NFLEVG,ZQ,ZI,ZL,ZCP,ZR,ZKAP)
+ENDDO
+!$OMP END PARALLEL DO
+
+!GM CALL GPRCP(NGPTOT,1,NGPTOT,NFLEVG,ZQ,ZI,ZL,ZCP,ZR,ZKAP)
+
+IF (KDIR == 0) THEN
+!$OMP PARALLEL DO PRIVATE(JL,JLEV)
+  DO JL=1,NGPTOT
+    DO JLEV=1,NFLEVG
+      ZT(JL,JLEV)=ZR(JL,JLEV)*ZT(JL,JLEV)/RD
+    ENDDO
+  ENDDO
+!$OMP END PARALLEL DO
+ELSE
+!$OMP PARALLEL DO PRIVATE(JL,JLEV)
+  DO JL=1,NGPTOT
+    DO JLEV=1,NFLEVG
+      ZT(JL,JLEV)=RD*ZT(JL,JLEV)/ZR(JL,JLEV)
+    ENDDO
+  ENDDO
+!$OMP END PARALLEL DO
+ENDIF
+
+CALL REESPE(NFLSUR,NFLEVG,SPT,ZT)
+
+
+!     ------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE ESPECRT

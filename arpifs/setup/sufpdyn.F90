@@ -178,6 +178,11 @@ INTEGER_M :: I, I2DF, I3DF, IDIM, IERR, IXD, J, JDOM,&
 
 IXD=JPOSDOM
 
+IF (LECMWF) THEN
+! Prepare internal codes list from grib numbers : 
+  
+ENDIF
+
 !        Post-processing on P levels :
 KTFPP=NFP3DFP
 DO JFLD=1,KTFPP

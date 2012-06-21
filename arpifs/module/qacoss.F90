@@ -4,15 +4,13 @@ MODULE QACOSS
 
 USE QAPASS
 
-
 IMPLICIT NONE
 
 SAVE
 
 !****-------------------------------------------------------------------
-!**** CD QACOSS : Parametres servant au calcul des covariances d'erreur de
-!**** ---------   prevision et niveaux pression sur lesquels ils sont definis
-!     modif     : LG 03/00  XPOHSN added
+!****   QACOSS : Parametres servant au calcul des covariances d'erreur de
+!****   ------   prevision et niveaux pression sur lesquels ils sont definis
 !****-------------------------------------------------------------------
 !***  XPPRS  : PRESSION DES JPNVS NIVEAUX
 !***  XPLRS  : LOG(XPPRS)
@@ -25,6 +23,7 @@ SAVE
 !***  XRNU   : RAPPORT (ECART-TYPE DU VENT ROT / E.-T. DU VENT DIV)
 !***  XPOVZ  : PORTEE VERTICALE POUR LE GEOPOTENTIEL
 !***  XPOVH  : PORTEE VERTICALE POUR L'HUMIDITE
+!***  XPOHPSN: PORTEE "VERTICALE" POUR LA NEIGE SN
 !****-------------------------------------------------------------------
 REAL_B :: XPPRS(JPNVS)
 REAL_B :: XPLRS(JPNVS)
@@ -44,5 +43,6 @@ REAL_B :: XPOVORBL(-JPBLS:JPBLS+1)
 REAL_B :: XPODIVBL(-JPBLS:JPBLS+1)
 REAL_B :: XNUBL(-JPBLS:JPBLS+1)
 REAL_B :: XKPBL(-JPBLS:JPBLS+1)
+REAL_B :: XPOHPSN(-JPBLS:JPBLS+1)
 !****-------------------------------------------------------------------
 END MODULE QACOSS

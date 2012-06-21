@@ -31,25 +31,38 @@ SUBROUTINE TRANSINV_FP(PGP)
 !     Modifications.
 !     --------------
 !        Original : 00-10-25
-
+!    R. El Khatib : 01-03-07 Fix
+!    R. El Khatib : 01-03-28 optimisation
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
+USE PARFPOS  , ONLY : JPOSDYN
+USE YOMVPOS  , ONLY : QFPTYPE
 USE YOMFPSP  , ONLY : SPAFP    ,SPBFP
+USE YOMDIM   , ONLY : NSPEC2   ,NPROMA
 USE YOMFPC   , ONLY : NFPDOM
-USE YOMFP4   , ONLY : NSPAFP   ,NSPBFP   ,NGT0FPB  ,NGT03FP
-USE YOMVPOS  , ONLY : NLEVUMOM ,NLEVDIVE ,NLEVABSV ,NLEVVORT ,LFIT3
-USE YOMDIM   , ONLY : NPROMA   ,NSPEC2
 
 IMPLICIT NONE
 REAL_B :: PGP(:,:,:)
 
 ! === END OF INTERFACE BLOCK ===
 
-INTEGER_M :: IFIELDS, IFIRST,ILAST,ISPA2FP, ISPA3FP,IST,JJ
-REAL_B :: ZSP(NSPAFP+NSPBFP,NSPEC2)
+INTEGER_M :: J, INC
+
+REAL_B, ALLOCATABLE :: ZSPSCA(:,:), ZSPVOR(:,:), ZSPDIV(:,:)
+
+INTEGER_M, ALLOCATABLE :: IVSETSC(:), IVSETVD(:)
+
+INTEGER_M :: IDIMSCA  ! Number of scalar fields for the spectral transforms
+INTEGER_M :: IDIMGT0  ! Number of fields in output gridpoint array
+INTEGER_M :: IDIMVD   ! Number of vorticity/divergence fields for the spectral direct transforms
+INTEGER_M :: IVOR     ! last pointer of vorticity fields in ZSPVOR
+INTEGER_M :: IDIV     ! last pointer of divergence fields in ZSPDIV
+INTEGER_M :: ISCA     ! last pointer of scalar fields in ZSPSCA
+INTEGER_M :: ISPA     ! last pointer of divergence fields in SPAFP
+INTEGER_M :: ISPB     ! last pointer of scalar fields in SPBFP
 
 INTERFACE
 #include "inv_trans.h"
@@ -57,54 +70,117 @@ END INTERFACE
 
 !     ------------------------------------------------------------------
 
-ISPA2FP = NGT0FPB-NGT03FP
-ISPA3FP = NSPAFP-ISPA2FP
+!    1. Count fields
 
-! No provision yet for vertical distribution of spectral fields
-IF (NLEVUMOM > 0.AND.LFIT3) THEN
-  IFIELDS = ISPA3FP-2*NLEVUMOM
+IDIMGT0=0
+IDIMSCA=0
+DO J=1,JPOSDYN
+  INC=1+QFPTYPE%IDIL(J)*(NFPDOM-1)
+! later :
+! INC=0
+! DO  JLEV=1, QFPTYPE%ILEV(J)
+!   INC  = INC  + (1+QFPTYPE%IDIL(J)*(QFPTYPE%IDOM(JLEV,J)-1))
+! ENDDO
+  IDIMSCA = IDIMSCA + QFPTYPE%IFIT(J)*QFPTYPE%ILEV(J)*INC*&
+   &MIN(1,MAX(QFPTYPE%ILEI(J)+1,0))
+  IDIMGT0 = IDIMGT0 + QFPTYPE%IFIT(J)*QFPTYPE%ILEV(J)*INC
+ENDDO
+IF (MOD(IDIMGT0-IDIMSCA,2) /= 0) THEN
+  CALL ABOR1('TRANSINV_FP : INTERNAL ERROR ON IDIMGT0-IDIMSCA => SEE SUVPOS')
 ELSE
-  IFIELDS = ISPA3FP
+  IDIMVD=(IDIMGT0-IDIMSCA)/2
 ENDIF
-IFIRST = ISPA3FP-IFIELDS+1
-ILAST  = ISPA3FP
 
-IST = 1
-IF (IFIELDS > 0) THEN
-  ZSP(IST:IST+IFIELDS-1,:) = SPAFP(IFIRST:ILAST,:)
-  IST = IST+IFIELDS
-ENDIF
-IF (NSPBFP > 0) THEN
-  ZSP(IST:IST+NSPBFP-1,:) = SPBFP(:,:)
-  IST = IST+NSPBFP
-ENDIF
-IF(ISPA2FP > 0) THEN
-  IFIRST=NSPAFP-ISPA2FP+1
-  ILAST=NSPAFP
-  ZSP(IST:IST+ISPA2FP-1,:) = SPAFP(IFIRST:ILAST,:)
-  IST = IST+ISPA2FP
-ENDIF
-IST = IST-1
+!    2. Allocation & setups
 
-IF (NLEVUMOM > 0.AND.LFIT3) THEN
-  IF (IST > 0) THEN
-    CALL INV_TRANS(PSPVOR=SPAFP(1:NLEVUMOM,:),&
-     &PSPDIV=SPAFP(NLEVUMOM+1:2*NLEVUMOM,:),PSPSCALAR=ZSP(1:IST,:),&
-     KPROMA=NPROMA,PGP=PGP)
-  ELSE
-    CALL INV_TRANS(PSPVOR=SPAFP(1:NLEVUMOM,:),&
-     &PSPDIV=SPAFP(NLEVUMOM+1:2*NLEVUMOM,:),&
-     KPROMA=NPROMA,PGP=PGP)
+ALLOCATE(ZSPVOR(IDIMVD,NSPEC2))
+ALLOCATE(ZSPDIV(IDIMVD,NSPEC2))
+ALLOCATE(ZSPSCA(IDIMSCA,NSPEC2))
+ALLOCATE(IVSETSC(IDIMSCA))
+ALLOCATE(IVSETVD(IDIMVD))
+
+IF (IDIMSCA > 0) THEN
+  IVSETSC(:)=1 ! temporary
+ENDIF
+IF (IDIMVD > 0) THEN
+  IVSETVD(:)=1 ! temporary
+ENDIF
+
+!    3. Transfer from the post-processing spectral arrays
+
+IVOR=1
+IDIV=1
+ISCA=1
+ISPA=1
+ISPB=1
+DO J=1,JPOSDYN
+  IF (QFPTYPE%LL(J) .AND. (QFPTYPE%IFIT(J) == 1)) THEN
+    INC=QFPTYPE%ILEV(J)*(1+QFPTYPE%IDIL(J)*(NFPDOM-1))
+! later :
+! INC=0
+! DO  JLEV=1, QFPTYPE%ILEV(J)
+!   INC  = INC  + (1+QFPTYPE%IDIL(J)*(QFPTYPE%IDOM(JLEV,J)-1))
+! ENDDO 
+    IF (QFPTYPE%ILEI(J) >= 0) THEN
+!     Scalar
+      IF (QFPTYPE%IDIL(J) == 0) THEN
+        ZSPSCA(ISCA:ISCA+INC-1,:)=SPAFP(ISPA:ISPA+INC-1,:)
+        ISPA=ISPA+INC
+      ELSE
+        ZSPSCA(ISCA:ISCA+INC-1,:)=SPBFP(ISPB:ISPB+INC-1,:)
+        ISPB=ISPB+INC
+      ENDIF
+      ISCA=ISCA+INC
+    ELSEIF(QFPTYPE%ILEI(J)== -1) THEN
+!     "Vor" to be transformed into (U,V) => treated at the same time as "Div" for (U,V)
+      CYCLE
+    ELSEIF(QFPTYPE%ILEI(J) == -2) THEN
+!     "Div" to be transform into (U,V) => treat Vor as well
+      IF (QFPTYPE%IDIL(-QFPTYPE%ILED(J)) == 0) THEN
+        ZSPVOR(IVOR:IVOR+INC-1,:)=SPAFP(ISPA:ISPA+INC-1,:)
+        ISPA=ISPA+INC
+      ELSE
+        ZSPVOR(IVOR:IVOR+INC-1,:)=SPBFP(ISPB:ISPB+INC-1,:)
+        ISPB=ISPB+INC
+      ENDIF
+      IVOR=IVOR+INC
+      IF (QFPTYPE%IDIL(J) == 0) THEN
+        ZSPDIV(IDIV:IDIV+INC-1,:)=SPAFP(ISPA:ISPA+INC-1,:)
+        ISPA=ISPA+INC
+      ELSE
+        ZSPDIV(IDIV:IDIV+INC-1,:)=SPBFP(ISPB:ISPB+INC-1,:)
+        ISPB=ISPB+INC
+      ENDIF
+      IDIV=IDIV+INC
+    ENDIF
   ENDIF
+ENDDO
+
+!    4. Spectral transforms
+
+IF (IDIMSCA > 0 .AND. IDIMVD > 0) THEN
+  CALL INV_TRANS(PSPVOR=ZSPVOR(:,:),PSPDIV=ZSPDIV(:,:),PSPSCALAR=ZSPSCA(:,:),&
+   &KPROMA=NPROMA,KVSETUV=IVSETVD(:),KVSETSC=IVSETSC(:),PGP=PGP(:,:,:))
+ELSEIF (IDIMSCA > 0 ) THEN
+  CALL INV_TRANS(PSPSCALAR=ZSPSCA(:,:),KPROMA=NPROMA,KVSETSC=IVSETSC(:),&
+   &PGP=PGP(:,:,:))
+ELSEIF (IDIMVD > 0) THEN
+  CALL INV_TRANS(PSPVOR=ZSPVOR(:,:),PSPDIV=ZSPDIV(:,:),KPROMA=NPROMA,&
+   &KVSETUV=IVSETVD(:),PGP=PGP(:,:,:))
 ELSE
-  IF (IST > 0) THEN
-    CALL INV_TRANS(PSPSCALAR=ZSP(1:IST,:),KPROMA=NPROMA,PGP=PGP)
-  ENDIF
+  CALL ABOR1('TRANSINV_FP : NO FIELDS TO TRANSFORM')
 ENDIF
+
+!    5. Deallocations
+
+DEALLOCATE(ZSPVOR)
+DEALLOCATE(ZSPDIV)
+DEALLOCATE(ZSPSCA)
+DEALLOCATE(IVSETSC)
+DEALLOCATE(IVSETVD)
 
 !     ------------------------------------------------------------------
 
 RETURN
 
 END SUBROUTINE TRANSINV_FP
-

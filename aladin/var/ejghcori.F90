@@ -52,7 +52,7 @@ SUBROUTINE EJGHCORI(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,&
 !        ORIGINAL    97-05-20
 !        Modified    97-11-13  A. Horanyi:  Phasing with ARPEGE
 !        C. Fischer  99-11-04  Phase with CY21T2_r5 (remove lstabal)
-
+!        C. Fischer  01-03-16  fgscnm now a f90 structure
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -89,11 +89,11 @@ DO JLV=1,NFLEVL
     IN=KNVALUE(JNM)
     IM= MVALUE(JNM)
     IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
-    PSPVOR(JLV,JNM) = PSPVOR(JLV,JNM)/FGSCNM(ILV,IKSTAR)
-    PSPDIV(JLV,JNM) = PSPDIV(JLV,JNM)/FGSCNM(ILV+NFLEVG,IKSTAR)
-    PSPT(JLV,JNM)   = PSPT(JLV,JNM)  /FGSCNM(ILV+2*NFLEVG,IKSTAR)
+    PSPVOR(JLV,JNM) = PSPVOR(JLV,JNM)/FGSCNM%VOR(ILV,IKSTAR)
+    PSPDIV(JLV,JNM) = PSPDIV(JLV,JNM)/FGSCNM%DIV(ILV,IKSTAR)
+    PSPT(JLV,JNM)   = PSPT(JLV,JNM)  /FGSCNM%TU (ILV,IKSTAR)
     IF (LDTOUQ .AND. .NOT.LNOQ) THEN
-      PSPQ(JLV,JNM) = PSPQ(JLV,JNM)/FGSCNM(ILV+3*NFLEVG,IKSTAR)
+      PSPQ(JLV,JNM) = PSPQ(JLV,JNM)/FGSCNM%Q(ILV,IKSTAR)
     ENDIF
   ENDDO
 ENDDO
@@ -102,7 +102,7 @@ DO JNM=KSPSTA,KSPEND
   IN= KNVALUE(JNM)
   IM= MVALUE(JNM)
   IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
-  PSPSP(JNM) = PSPSP(JNM)/FGSCNM(1+5*NFLEVG,IKSTAR)
+  PSPSP(JNM) = PSPSP(JNM)/FGSCNM%PSU(IKSTAR)
 ENDDO
 
 !     ------------------------------------------------------------------

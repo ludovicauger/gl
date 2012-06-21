@@ -32,7 +32,7 @@ USE QACTEX   , ONLY : LAEINC   ,LAEOMF   ,&
                      &LAEOMN   ,LAECHK   ,LAEPDS   ,LAEUVT   ,LAEHUM   ,&
                      &LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,&
                      &LAEICS   ,LAECDS   ,LAESTU   ,LAESTA   ,LAEWIO   ,&
-                     &LAERFO   ,LAEKAL   ,&
+                     &LAERFO   ,LAEKAL   ,LVERAL   ,&
                      &NAEINC   ,RCLIMCA  ,RCLISST  ,NSSTLIS
 USE QACTAN   , ONLY : NCANLI   ,NCANLS
 USE YOMDPHY  , ONLY : NVCAN
@@ -116,6 +116,7 @@ LAESTA  = .FALSE.
 LAEKAL  = .FALSE.
 LAEWIO  = .FALSE.
 LAERFO  = .FALSE.
+LVERAL  = .FALSE.
 NAEINC  = 0
 NSSTLIS = 0
 RCLIMCA = _ZERO_
@@ -138,7 +139,7 @@ WRITE (NULOUT,802) LAEINC , LAEOMF , LAEOMN ,&
                   &LAECHK , LAEPDS , LAEUVT , LAEHUM ,&
                   &LAET2M , LAEH2M , LAEV1M , LAESNM
 WRITE (NULOUT,803) LAESST , LAEICS , LAECDS , LAESTU ,&
-                  &LAESTA , LAEKAL , LAEWIO , LAERFO ,&
+                  &LAESTA , LAEKAL , LAEWIO , LAERFO , LVERAL ,&
                   &NAEINC , RCLIMCA, RCLISST, NSSTLIS
 
 !  - 2.4 -  Initialisation de ce qu'il faut pour extraire des
@@ -205,11 +206,6 @@ ENDIF
 OROLIM=10000._JPRB
 ORODIF=10000._JPRB
 
-CALL POSNAM(NULNAM,'NACOBS')
-READ(NULNAM,NACOBS)
-
-WRITE (NULOUT,814) OROLIM,ORODIF
-
 IF (LELAM) THEN
   NBODLA=5
   NBODLO=5
@@ -217,6 +213,11 @@ ELSE
   NBODLA=10
   NBODLO=10
 ENDIF
+
+CALL POSNAM(NULNAM,'NACOBS')
+READ(NULNAM,NACOBS)
+
+WRITE (NULOUT,814) OROLIM,ORODIF
 
 NBONLA=(JPBLAN-JPBLAS)/NBODLA
 NBONLO=(JPBLOE-JPBLOW)/NBODLO
@@ -527,34 +528,35 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 802 FORMAT(/,' Impression de NACTEX ',/,&
           &  ' -------------------- ',/,&
 &' LAEINC  = lecture 3 fichiers modele (incremental): .',L1,'.',/,&
-&' LAEOMF  = calcul des residus NCMFGE            :   .',L1,'.',/,&
-&' LAEOMN  = calcul des residus NCMOMN            :   .',L1,'.',/,&
-&' LAECHK  = controle qualite des observations    :   .',L1,'.',/,&
-&' LAEPDS  = analyse pression de surface          :   .',L1,'.',/,&
-&' LAEUVT  = analyse vent/temperature             :   .',L1,'.',/,&
-&' LAEHUM  = analyse humidite                     :   .',L1,'.',/,&
-&' LAET2M  = analyse temperature a 2 metres       :   .',L1,'.',/,&
-&' LAEH2M  = analyse humidite a 2 metres          :   .',L1,'.',/,&
-&' LAEV1M  = analyse vent a 10 metres             :   .',L1,'.',/,&
-&' LAESNM  = analyse hauteur de neige             :   .',L1,'.')
+&' LAEOMF  = calcul des residus NCMFGE             :   .',L1,'.',/,&
+&' LAEOMN  = calcul des residus NCMOMN             :   .',L1,'.',/,&
+&' LAECHK  = controle qualite des observations     :   .',L1,'.',/,&
+&' LAEPDS  = analyse pression de surface           :   .',L1,'.',/,&
+&' LAEUVT  = analyse vent/temperature              :   .',L1,'.',/,&
+&' LAEHUM  = analyse humidite                      :   .',L1,'.',/,&
+&' LAET2M  = analyse temperature a 2 metres        :   .',L1,'.',/,&
+&' LAEH2M  = analyse humidite a 2 metres           :   .',L1,'.',/,&
+&' LAEV1M  = analyse vent a 10 metres              :   .',L1,'.',/,&
+&' LAESNM  = analyse hauteur de neige              :   .',L1,'.')
 
 803 FORMAT(&
-&' LAESST  = analyse temperature surface mer      :   .',L1,'.',/,&
-&' LAEICS  = initialisation champs de surface     :   .',L1,'.',/,&
-&' LAECDS  = calcul champs diagnostics surface    :   .',L1,'.',/,&
-&' LAESTU  = utilisation de stat. assimilees      :   .',L1,'.',/,&
-&' LAESTA  = assimilation des statistiques        :   .',L1,'.',/,&
-&' LAEKAL  = ecriture des statistiques pour C351  :   .',L1,'.',/,&
-&' LAEWIO  = ecriture du fichier resultat         :   .',L1,'.',/,&
-&' LAERFO  = recopie du fichier CMAFOC            :   .',L1,'.',/,&
-&' NAEINC  = 0-->OMF, 1-->OMF+FC1, 2-->OMN        :   ',I2,/,&
-&' RCLIMCA = rappel clim. champs de surface       :   ',F7.5,/,&
-&' RCLISST = rappel clim. pour la SST             :   ',F7.5,/,&
-&' NSSTLIS = rappel vers la SST americaine        :   ',I2)
+&' LAESST  = analyse temperature surface mer       :   .',L1,'.',/,&
+&' LAEICS  = initialisation champs de surface      :   .',L1,'.',/,&
+&' LAECDS  = calcul champs diagnostics surface     :   .',L1,'.',/,&
+&' LAESTU  = utilisation de stat. assimilees       :   .',L1,'.',/,&
+&' LAESTA  = assimilation des statistiques         :   .',L1,'.',/,&
+&' LAEKAL  = ecriture des statistiques pour C351   :   .',L1,'.',/,&
+&' LAEWIO  = ecriture du fichier resultat          :   .',L1,'.',/,&
+&' LAERFO  = recopie du fichier CMAFOC             :   .',L1,'.',/,&
+&' LVERAL  = aucune action sur flags de qualite    :   .',L1,'.',/,&
+&' NAEINC  = 0-->OMF, 1-->OMF+FC1, 2-->OMN         :   ',I2,/,&
+&' RCLIMCA = rappel clim. champs de surface        :   ',F7.5,/,&
+&' RCLISST = rappel clim. pour la SST              :   ',F7.5,/,&
+&' NSSTLIS = rappel vers la SST americaine         :   ',I2)
 
 807 FORMAT(&
-&' NBODLA = longueur d''une boite sur un meridien       :  ',I4,/,&
-&' NBODLO = longueur d''une boite sur un parallele      :  ',I4)
+&' NBODLA = longueur d''une boite sur un meridien      :   ',I4,/,&
+&' NBODLO = longueur d''une boite sur un parallele     :   ',I4)
 
 809 FORMAT(/,' Contenu de QAIMPO apres controle ',/,&
             &' -------------------------------- ',/,&

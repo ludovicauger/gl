@@ -11,7 +11,7 @@ USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,&
             &NMEN     ,NMENTC   ,NMENG    ,NSTAGP   ,&
             &NHTYP    ,NBDYSZ   ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
             &R4JP     ,RC2P1    ,RC2M1    ,RCOR0    ,RCOR1    ,&
-            &RCOR2    ,RNLGINC  ,REFLCAPE ,REFLKUO  ,TEQC     ,&
+            &RCOR2    ,REFLCAPE ,REFLKUO  ,TEQC     ,&
             &TEQK     ,NBDYSZG
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,&
             &LOUTPUT  ,LALLOPR  ,LRETC    ,LWRTC    ,&

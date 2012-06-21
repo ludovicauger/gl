@@ -60,6 +60,7 @@ SUBROUTINE SUINIF(KFILE)
 !        R. El Khatib : 98-04-02 Cleanup ALADIN 801
 !        P. Neytchev : 98-06-28 Removing argument from the call of ESPECRT
 !        R. El Khatib : 00-12-01 Fix for the adiabatic model
+!        M. Szczech : 01-03-20 Adding argument for the call of ESPECRT
 !     -----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -140,7 +141,7 @@ ENDIF
 !*       2.3   COMPUTE RT FROM T AND Q
 IF (LSPRT) THEN
   IF (LELAM) THEN
-    CALL ESPECRT
+    CALL ESPECRT(0)
   ELSE
     CALL SPECRTDM(0)
   ENDIF

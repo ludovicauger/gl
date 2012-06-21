@@ -1,19 +1,17 @@
 SUBROUTINE CNT4TL
 
-
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
-            &NFRCAN   ,NFRGRA   ,NSIM4DL  ,LTWANA, LJCDFI
+           &NFRCAN   ,NFRGRA   ,NSIM4DL  ,LTWANA, LJCDFI, LTRREF
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NFRPOS   ,NFRISP   ,&
-            &NFRHIS   ,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,&
-            &NFRDHFD  ,NFRDHP   ,NOPGMR   ,NPRINTLEV,NFRMASSCON,&
-            &LFDBOP   ,LTWOTL   ,LFPOS    ,LSIDG    ,&
-            &LSITRIC  ,LOBS     ,LMESSP   ,LELAM    ,LNHDYN
-USE YOMCT1   , ONLY : LTRAJGP
+           &NFRHIS   ,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,&
+           &NFRDHFD  ,NFRDHP   ,NOPGMR   ,NPRINTLEV,NFRMASSCON,&
+           &LFDBOP   ,LTWOTL   ,LFPOS    ,LSIDG    ,&
+           &LSITRIC  ,LOBS     ,LELAM    ,LNHDYN
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,NCURRENT_ITER
@@ -35,9 +33,10 @@ USE YOMTNEWT , ONLY : LIDMODEL
 
 USE YOMDFI     , ONLY : NSTDFI
 USE YOMJCDFI   , ONLY : RACCSPA3, RACCSPA2, RACCSPA1 &
-                       &,RSTOSPA3, RSTOSPA2, RSTOSPA1
-USE YOMSP    , ONLY: SPA3, SPD2D
+                      &,RSTOSPA3, RSTOSPA2, RSTOSPA1
+USE YOMSP    , ONLY: SPA3, SPD2D, SP5A3, SP5A2
 USE YEMSP    , ONLY: SPA1
+USE TRAJECTORY, ONLY : LTRAJGP, GET_TRAJ_SPEC
 
 #ifdef DOC
 
@@ -96,6 +95,7 @@ USE YEMSP    , ONLY: SPA1
 !        C. Temperton 99-08-16: removed redundant RKROMA
 !        P. GAUTHIER  99-07-21: introduction of JC-DFI
 !        C. Soci:00-04-05 array for large scale gradients timesteps managing
+!        Y.Tremolet   00-08-11: use module TRAJECTORY
 !     ------------------------------------------------------------------
 #endif
 
@@ -111,8 +111,6 @@ CHARACTER*9 CLCONF
 !   7 : configuration of FTDIR      direct Fourier transform
 !   8 : configuration of LTDIR      direct Legendre transform
 !   9 : configuration of SPC        spectral space computations
-
-CHARACTER*120 CLYFILE
 
 INTEGER_M :: IPOSTS(0:NSTOP/NFRPOS)
 INTEGER_M :: IPISPS(0:NSTOP/NFRISP)
@@ -132,13 +130,11 @@ INTEGER_M :: IMASSCONS(0:NSTOP/NFRMASSCON)
 INTEGER_M :: ILSGTS(0:NSTOP/NFRLSG)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IACTIM, IDIGLST, IOUTTYPE, ISTM1, ISTOP, ITIME,&
+INTEGER_M :: IACTIM, IDIGLST, IOUTTYPE, ISTM1, ISTOP,&
  & J, JS, JSITER, JSTEP
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LL3DVAR,LLCOLA, LLCONF, LLDIAB, LLDONE, LLFDBOP,&
-           &LLMLPP, LLNOPPFIL, LLPLPP, LLSLOT
-
+LOGICAL :: LL3DVAR, LLDIAB, LLFDBOP, LLMLPP, LLPLPP, LLSLOT
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCT, ZVT, ZWT
@@ -177,8 +173,6 @@ LL3DVAR=NCONF == 151.OR.(NCONF == 131.AND.NSTOP == 0)
 !*       2.    Prepare occurences of I/O events.
 !              ---------------------------------
 
-
-
 CALL MONIO(IPOSTS,IPISPS,IHISTS,IGDITS,ISDITS,IDHFGTS,IDHFZTS,&
            &IDHFDTS,IDHPTS,ICFUTS,IXFUTS,IRESTS,IMASSCONS )
 CALL MONVAR(IREFTS,ICANTS,IANATS,IGRATS)
@@ -212,7 +206,6 @@ IACTIM=1
 
 !*       3.    Tangent-linear integration.
 !              ---------------------------
-
 
 !*    3.1 Main temporal loop
 
@@ -329,7 +322,13 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
 !* 53.7 Manage trajectory
 
   IF(.NOT.LTRAJGP) THEN
-    CLCONF(1:1)='B'
+    IF (LTRREF) THEN
+      CLCONF(1:1)='B'
+    ELSE
+      CALL GET_TRAJ_SPEC(SP5A3,SP5A2,JSTEP)
+      IF(LELAM) CALL ECOPTRA('B')
+      CLCONF(1:1)='0'
+    ENDIF
     IF(LL3DVAR) THEN
       CLCONF(2:2)='K'
     ELSE
@@ -473,7 +472,7 @@ ENDDO TEMPORAL_LOOP
 
 ! Computations in observation space
 
-IF(LOBS.AND.LMESSP.AND.NOBTOTG > 0) THEN
+IF(LOBS .AND. NOBTOTG > 0) THEN
   CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
   ZCT=ZCT-RSTART
   ZVT=ZVT-RVSTART

@@ -6,7 +6,7 @@ SUBROUTINE ESPOS(KM)
 USE YOMAFN   , ONLY : TFP_Z    ,TFP_T    ,TFP_HU   ,TFP_MSL
 USE YOMDIM   , ONLY : NMSMAX   ,NSMAX
 USE YOMFPSP  , ONLY : SPAFP    ,SPBFP    ,SPDFP
-USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM
+USE YOMFPC   , ONLY : NFPDOM
 USE YOMFP4   , ONLY : NSPAFP   ,NSPDFP   ,NGT0FPB  ,NGT03FP
 USE PTRFP4   , ONLY : NFLDAFP
 USE YOMFPF   , ONLY : RFPBEL   ,RFPBEG   ,RFPBET   ,RFPBEP   ,&
@@ -56,6 +56,7 @@ USE YEMLAP   , ONLY : NCPL4M   ,NESM0
 !        Modified : 96-02-16 Andras Horanyi, reordering of spectral arrays
 !      R. El Khatib 99-12-06 Protections for 2D model
 !      R. El Khatib : 00-08-18 derived type
+!      R. El Khatib : 01-05-04 Enable post-processing of filtered spectra
 !     ------------------------------------------------------------------
 #endif
 
@@ -141,7 +142,7 @@ IF (LFPBED) THEN
     ENDDO
   ENDDO
 ENDIF
-IF (NSPDFP > 0.AND.CFPFMT /= 'MODEL') THEN
+IF (NSPDFP > 0) THEN
   DO JDOM=1,NFPDOM
     DO JF=1,NSPDFP
       DO JM=1,IEWRT

@@ -8,6 +8,7 @@ SUBROUTINE CPTENDSM( KPROMA, KSTART, KPROF, KFLEV,&
                      &PFRSO  , PFRTH  ,&
                      &PSTRCU , PSTRCV , PSTRDU , PSTRDV ,&
                      &PSTRTU , PSTRTV , &
+                     &PSTRMU , PSTRMV , PFRMH  ,&
                      &PRDELP , PAPHIF , &
                      &PU     , PV     , PT     , PQ     ,          &
 !  INPUT 1D 
@@ -65,6 +66,9 @@ SUBROUTINE CPTENDSM( KPROMA, KSTART, KPROF, KFLEV,&
 !     PSTRDV     : GRAVITY WAVE DRAG FLUX "V".
 !     PSTRTU     : TURBULENT FLUX OF MOMENTUM "U".
 !     PSTRTV     : TURBULENT FLUX OF MOMENTUM "V".
+!     PSTRMU     : MESOSPHERIC FLUX FOR "U"-MOMENTUM.
+!     PSTRMV     : MESOSPHERIC FLUX FOR "V"-MOMENTUM.
+!     PFRMH      : MESOSPHERIC ENTHALPY FLUX.
 
 ! - 2D (1:KFLEV).
 !   --------------
@@ -115,6 +119,7 @@ SUBROUTINE CPTENDSM( KPROMA, KSTART, KPROF, KFLEV,&
 !        95-11, merging CPFHPFS and CPTEND together and excluding 
 !               the compuations which are not necessary for simplified
 !               physical parametrization (M. Janiskova)
+!        01-03, mesospheric drag - F. Bouyssel
 
 
 !------------------------------------------------------------------------
@@ -149,7 +154,8 @@ REAL_B :: PDIFTQ (KPROMA,0:KFLEV), PDIFCQ (KPROMA,0:KFLEV),&
 REAL_B :: PFRSO  (KPROMA,0:KFLEV), PFRTH  (KPROMA,0:KFLEV)
 REAL_B :: PSTRCU (KPROMA,0:KFLEV), PSTRCV (KPROMA,0:KFLEV),&
  &PSTRDU (KPROMA,0:KFLEV), PSTRDV (KPROMA,0:KFLEV),&
- &PSTRTU (KPROMA,0:KFLEV), PSTRTV (KPROMA,0:KFLEV)
+ &PSTRTU (KPROMA,0:KFLEV), PSTRTV (KPROMA,0:KFLEV),&
+ &PSTRMU (KPROMA,0:KFLEV), PSTRMV (KPROMA,0:KFLEV), PFRMH (KPROMA,0:KFLEV)
 
 REAL_B :: PRDELP(KPROMA,KFLEV),PAPHIF(KPROMA,KFLEV),&
  &PU(KPROMA,KFLEV),PV(KPROMA,KFLEV),PT(KPROMA,KFLEV),&
@@ -330,11 +336,13 @@ DO JLEV = 1, KFLEV
     PTENDU(JROF,JLEV) = ZGSDP(JROF,JLEV)&
      &*((PSTRCU(JROF,JLEV-1) - PSTRCU(JROF,JLEV)) &
      &+ (PSTRDU(JROF,JLEV-1) - PSTRDU(JROF,JLEV)) &
+     &+ (PSTRMU(JROF,JLEV-1) - PSTRMU(JROF,JLEV)) &
      &+ (PSTRTU(JROF,JLEV-1) - PSTRTU(JROF,JLEV)))
 
     PTENDV(JROF,JLEV) = ZGSDP(JROF,JLEV)&
      &*((PSTRCV(JROF,JLEV-1) - PSTRCV(JROF,JLEV)) &
      &+ (PSTRDV(JROF,JLEV-1) - PSTRDV(JROF,JLEV)) &
+     &+ (PSTRMV(JROF,JLEV-1) - PSTRMV(JROF,JLEV)) &
      &+ (PSTRTV(JROF,JLEV-1) - PSTRTV(JROF,JLEV)))
 
     PTENDQ(JROF,JLEV) = ZGSDP(JROF,JLEV)&
@@ -348,6 +356,7 @@ DO JLEV = 1, KFLEV
     PTENDH(JROF,JLEV) = ZGSDP(JROF,JLEV)&
      &*((PFRSO (JROF,JLEV-1) - PFRSO (JROF,JLEV)) &
      &+ (PFRTH (JROF,JLEV-1) - PFRTH (JROF,JLEV)) &
+     &+ (PFRMH (JROF,JLEV-1) - PFRMH (JROF,JLEV)) &
      &+ (PDIFTS(JROF,JLEV-1) - PDIFTS(JROF,JLEV)) &
      &+ (PDIFCS(JROF,JLEV-1) - PDIFCS(JROF,JLEV)) &
      &+ (ZFHP  (JROF,JLEV-1) - ZFHP  (JROF,JLEV)))

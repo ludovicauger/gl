@@ -25,7 +25,8 @@ USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,ROBODY   ,MOBODY   ,MLNKH2B  ,&
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCT0   , ONLY : LELAM
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
-USE QAKEKI   , ONLY : NCQFCO   ,NCUPS    ,NCUUVT   ,NCUHU    ,&
+USE YOMCT0   , ONLY : LELAM
+USE QAKEKI   , ONLY : NCQFCO   ,NCUPS    ,NCUUVT   ,NCUHU    ,NCUSN    ,&
                      &NCUT2M   ,NCUH2M   ,NCUV10   ,NCURR    ,NCUSST
 
 IMPLICIT NONE
@@ -52,24 +53,24 @@ REAL_B :: ZLAT, ZPCTD, ZPCTU, ZPIO
 !  - 1 -  Initialisations diverses
 !         ------------------------
 
-CLNOM( 1)  =  ' vent zonal                     : '
-CLNOM( 2)  =  ' vent meridien                  : '
-CLNOM( 3)  =  ' geopotentiel                   : '
-CLNOM( 4)  =  ' humidite relative (niveau)     : '
-CLNOM( 5)  =  ' temperature                    : '
-CLNOM( 6)  =  ' epaisseur                      : '
-CLNOM( 7)  =  ' humidite relative a 2 metres   : '
-CLNOM( 8)  =  ' temperature a 2 metres         : '
-CLNOM( 9)  =  ' temperature de surface         : '
-CLNOM(10)  = ' taux de precipitations         : '
-CLNOM(11)  = ' quantite de neige              : '
-CLNOM(12)  = ' radiance brute                 : '
-CLNOM(13)  = ' fraction nuageuse              : '
-CLNOM(14)  = ' scatterometre                  : '
-CLNOM(15)  = ' vent zonal a 10 metres         : '
-CLNOM(16)  = ' vent meridien a 10 metres      : '
-CLNOM(17)  = ' humidite relative de couche    : '
-CLNOM(18)  = ' non repertorie                 : '
+CLNOM( 1) = ' vent zonal                     : '
+CLNOM( 2) = ' vent meridien                  : '
+CLNOM( 3) = ' geopotentiel                   : '
+CLNOM( 4) = ' humidite relative (niveau)     : '
+CLNOM( 5) = ' temperature                    : '
+CLNOM( 6) = ' epaisseur                      : '
+CLNOM( 7) = ' humidite relative a 2 metres   : '
+CLNOM( 8) = ' temperature a 2 metres         : '
+CLNOM( 9) = ' temperature de surface         : '
+CLNOM(10) = ' taux de precipitations         : '
+CLNOM(11) = ' quantite de neige              : '
+CLNOM(12) = ' radiance brute                 : '
+CLNOM(13) = ' fraction nuageuse              : '
+CLNOM(14) = ' scatterometre                  : '
+CLNOM(15) = ' vent zonal a 10 metres         : '
+CLNOM(16) = ' vent meridien a 10 metres      : '
+CLNOM(17) = ' humidite relative de couche    : '
+CLNOM(18) = ' non repertorie                 : '
 
 CLTYPO( 1) = 'SYNOP        '
 CLTYPO( 2) = 'AIREP        '
@@ -82,22 +83,22 @@ CLTYPO( 8) = 'PAOB         '
 CLTYPO( 9) = 'SCATTEROMETRE'
 CLTYPO(10) = 'RADIANCE     '
 
-CLPRE( 1)  = '        superieure a 1000 hPa   : '
-CLPRE( 2)  = '       entre 1000 et  850 hPa   : '
-CLPRE( 3)  = '       entre  850 et  700 hPa   : '
-CLPRE( 4)  = '       entre  700 et  500 hPa   : '
-CLPRE( 5)  = '       entre  500 et  400 hPa   : '
-CLPRE( 6)  = '       entre  400 et  300 hPa   : '
-CLPRE( 7)  = '       entre  300 et  250 hPa   : '
-CLPRE( 8)  = '       entre  250 et  200 hPa   : '
-CLPRE( 9)  = '       entre  200 et  150 hPa   : '
-CLPRE(10)  = '       entre  150 et  100 hPa   : '
-CLPRE(11)  = '       entre  100 et   70 hPa   : '
-CLPRE(12)  = '       entre   70 et   50 hPa   : '
-CLPRE(13)  = '       entre   50 et   30 hPa   : '
-CLPRE(14)  = '       entre   30 et   20 hPa   : '
-CLPRE(15)  = '       entre   20 et   10 hPa   : '
-CLPRE(16)  = '        inferieure a   10 hPa   : '
+CLPRE( 1) = '        superieure a 1000 hPa   : '
+CLPRE( 2) = '       entre 1000 et  850 hPa   : '
+CLPRE( 3) = '       entre  850 et  700 hPa   : '
+CLPRE( 4) = '       entre  700 et  500 hPa   : '
+CLPRE( 5) = '       entre  500 et  400 hPa   : '
+CLPRE( 6) = '       entre  400 et  300 hPa   : '
+CLPRE( 7) = '       entre  300 et  250 hPa   : '
+CLPRE( 8) = '       entre  250 et  200 hPa   : '
+CLPRE( 9) = '       entre  200 et  150 hPa   : '
+CLPRE(10) = '       entre  150 et  100 hPa   : '
+CLPRE(11) = '       entre  100 et   70 hPa   : '
+CLPRE(12) = '       entre   70 et   50 hPa   : '
+CLPRE(13) = '       entre   50 et   30 hPa   : '
+CLPRE(14) = '       entre   30 et   20 hPa   : '
+CLPRE(15) = '       entre   20 et   10 hPa   : '
+CLPRE(16) = '        inferieure a   10 hPa   : '
 
 ZPRESS( 1) = LOG(100000._JPRB)
 ZPRESS( 2) = LOG( 85000._JPRB)
@@ -115,11 +116,11 @@ ZPRESS(13) = LOG(  3000._JPRB)
 ZPRESS(14) = LOG(  2000._JPRB)
 ZPRESS(15) = LOG(  1000._JPRB)
 
-CLZON( 1)  = '            zone  60 / 90 dg    : '
-CLZON( 2)  = '            zone  20 / 60 dg    : '
-CLZON( 3)  = '            zone -20 / 20 dg    : '
-CLZON( 4)  = '            zone -60 / -20 dg   : '
-CLZON( 5)  = '            zone -90 / -60 dg   : '
+CLZON( 1) = '            zone  60 / 90 dg    : '
+CLZON( 2) = '            zone  20 / 60 dg    : '
+CLZON( 3) = '            zone -20 / 20 dg    : '
+CLZON( 4) = '            zone -60 / -20 dg   : '
+CLZON( 5) = '            zone -90 / -60 dg   : '
 
 IDISTTT  = 0
 ITOTTTT  = 0
@@ -174,18 +175,21 @@ DO JOBS = 1 , NOBTOTG
     IF ( IVNM == NVNUMB(56) ) IVVNM = 15
     IF ( IVNM == NVNUMB(57) ) IVVNM = 16
     IF ( IVNM == NVNUMB(58) ) IVVNM = 17
+    IF ( IVNM == NVNUMB(61) ) IVVNM =  1
+    IF ( IVNM == NVNUMB(62) ) IVVNM =  2
 
     IFLG      = MOBODY(IADW,MDBFLG)
     IUTILT(1) = KBITLU(IFLG,NCUPS,1)
     IUTILT(2) = KBITLU(IFLG,NCUUVT,1)
     IUTILT(3) = KBITLU(IFLG,NCUHU,1)
-    IUTILT(5) = KBITLU(IFLG,NCUT2M,1)
-    IUTILT(6) = KBITLU(IFLG,NCUH2M,1)
-    IUTILT(7) = KBITLU(IFLG,NCUV10,1)
-    IUTILT(8) = KBITLU(IFLG,NCUSST,1)
-    IUTILT(9) = KBITLU(IFLG,NCURR,1)
-    ICQUTIL   = MAX(IUTILT(1),IUTILT(2),IUTILT(3),IUTILT(5),&
-                   &IUTILT(6),IUTILT(7),IUTILT(8),IUTILT(9))
+    IUTILT(4) = KBITLU(IFLG,NCUT2M,1)
+    IUTILT(5) = KBITLU(IFLG,NCUH2M,1)
+    IUTILT(6) = KBITLU(IFLG,NCUV10,1)
+    IUTILT(7) = KBITLU(IFLG,NCUSST,1)
+    IUTILT(8) = KBITLU(IFLG,NCURR,1)
+    IUTILT(9) = KBITLU(IFLG,NCUSN,1)
+    ICQUTIL   = MAX(IUTILT(1),IUTILT(2),IUTILT(3),IUTILT(4),&
+                   &IUTILT(5),IUTILT(6),IUTILT(7),IUTILT(8),IUTILT(9))
     ICQFCO    = KBITLU(IFLG,NCQFCO,1)
 
     DO JIPP = 1 , 15

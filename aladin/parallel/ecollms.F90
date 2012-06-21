@@ -50,6 +50,7 @@ subroutine ecollms(pvnorm,pdnorm,penorm,pspnorm,pthern,prpassn,&
 !     --------------
 !        Original : 95-10-01
 !        98-12-09 : C.Fischer phase with cy20 (remove nproca etc ...)
+!        01-03-16 : C.Fischer new mpl message passing
 !     ------------------------------------------------------------------
 
 
@@ -60,6 +61,7 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NUMLL    ,NPTRLL   ,NPSURF   ,NPSP
 USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NFPASS   ,NFPP3M   ,NMSMAX   ,NUMP
 USE YOMMPI   , ONLY : MREALT
 USE YOMLAP   , ONLY : MYMS
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -159,9 +161,9 @@ if (imyfather /= -1) then
   ibfpos = irblst+ipos+1
   do json=1,insons
     ibflen = ibuflen-ibfpos+1
-    call mpe_recv(zbuf(ibfpos),ibflen,mrealt,-1,ktag1,0,0,0,&
-     &imsgln,isendr,itagr,ierr)
-    if (ierr < 0) call abor1(' ecollms : Error in mpe_recv')
+    call mpl_recv(zbuf(ibfpos:ibuflen),ktag=ktag1,&
+     &kount=imsgln,kfrom=isendr,cdstring='ecollms:')
+
     if (imsgln > ibflen.or.imsgln <= 0)call abor1('ecollms : zbuf too small')
     ibfpos = ibfpos + imsgln
   enddo
@@ -170,8 +172,8 @@ if (imyfather /= -1) then
     call abor1(' ecollms: send buffer too small')
   endif
 
-  call mpe_send(zbuf,ibfpos-1,mrealt,imyfather,ktag1,0,0,0,ierr)
-  if (ierr < 0) call abor1(' ecollms : Error in mpe_send')
+  call mpl_send(zbuf(1:ibfpos-1),kdest=imyfather,ktag=ktag1,&
+          &     cdstring='ecollms:')
 else
 
 !*  unpack data from buffer
@@ -179,9 +181,9 @@ else
   ibfpos = 1
   do json=1,insons
     ibflen = ibuflen-ibfpos+1
-    call mpe_recv(zbuf(ibfpos),ibflen,mrealt,-1,ktag1,0,0,0,&
-     &imsgln,isendr,itagr,ierr)
-    if (ierr < 0) call abor1(' ecollms : Error in mpe_recv')
+    call mpl_recv(zbuf(ibfpos:ibuflen),ktag=ktag1,&
+     &kount=imsgln,kfrom=isendr,cdstring='ecollms:')
+
     if (imsgln > ibflen.or.imsgln <= 0)call abor1('ecollms : zbuf too small')
     ibfpos = ibfpos + imsgln
   enddo

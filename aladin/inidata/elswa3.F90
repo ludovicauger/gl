@@ -32,10 +32,8 @@ SUBROUTINE ELSWA3
 
 !     Externals.
 !     ----------
-!               ELINVM and below  - inverse y-Fourier transform
 !               SC2CGAP           - compute pointers for gridpoint array
-!               SC2RDF and below  - read in fourier data
-!               FTINV  and below  - inverse Fourier tranform
+!               ETRANSINVH        - inverse Fourier tranform
 !               EPAK3W            - selection and transfer of E+I area of domain
 
 !       NOTE : THIS VERSION IGNORES THE I/O SCHEMES ON FOURIER DATA
@@ -63,22 +61,27 @@ SUBROUTINE ELSWA3
 !        Modified 99-11-21 : G. Radnoti no use of NSLBCT if LMESSP
 !        Modified 00-04-05 : C. Soci add call of ERDLSGRAD
 !        Modified 00-11-14 : C. Fischer remove LIO features
+!                 01-03-19 : G. Radnoti: significant rewriting
+!                            to be package-conform: filling GT3BUF done below
+!                            the package (true passed to etransinvh means that),
+!                            after that only RUBC business + ERDLSGRAD
+!                           
+
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NDGLG    ,NDGL, NDGSAL   ,NDLON    ,NDLSUR   ,&
-            &NFLEVG   ,NPROMAG  ,NGT0     ,NGT1     ,LADER    ,&
+USE YOMDIM   , ONLY : NDGENL, NDGLG    ,NDGL, NDGSAL   ,NDLON    ,NDLSUR   ,&
+            &NFLEVG   ,NGT0     ,NGT1     ,LADER    ,&
             &NPROMA   ,NGPBLKS  ,NSPEC2   ,NG2D0    ,NG2D1    ,&
             &NG3D0    ,NG3D1    ,NMSMAX   ,NSMAX    ,NUMP
 USE YEMDIM   , ONLY : NG3D3    ,NG2D3
-USE YOMCT0   , ONLY : NCONF    ,NFFTCR   ,LMESSP   ,NPRTRV   ,LRUBC
+USE YOMCT0   , ONLY : NCONF    ,NFFTCR   ,NPRTRV   ,LRUBC, NPRGPEW
 USE YOMIOS   , ONLY : NUBLITB  ,NUBLITD
-USE YOMSC2   , ONLY : NSLBCT   ,NCIST    ,NCIEND   ,NSLBR
+USE YOMSC2   , ONLY : NCIST    ,NCIEND   ,NSLBR
 USE YOMFFT   , ONLY : NFFTW
-USE YOMGT0B  , ONLY : NLENGT0B ,GT0BUF   ,NSTAGT0B
 USE YEMGT3B  , ONLY : NLENGT3B ,NEDLST
 USE YOMGEM   , ONLY : NBDYSZ   ,NGPTOT   ,NGPTOTMX ,NSTAGP
 USE YOMDYN   , ONLY : NRUBC
@@ -86,9 +89,9 @@ USE YOMGC    , ONLY : OROG
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPL4M   ,NESM0
 USE YEMDYN   , ONLY : HDRUBC
-USE YOMMP    , ONLY : NULTPP   ,MYSETW
+USE YOMMP    , ONLY : MYSETW, LSPLIT
 USE YEMCT0   , ONLY : LRDLSG
-
+USE YOMOMPDIST, ONLY : GPP
 IMPLICIT NONE
 
 
@@ -104,7 +107,7 @@ INTEGER_M :: IAT0, IBL, IBUFLEN, IDIVT0, IDUM, IEND, IENDROW,&
              &ISVD0L, ISVD0M, ISVT0, ISVT0L, ISVT0M, ITT0, &
              &ITT0L, ITT0M, IUT0, IUT0L, IVORT0, IVT0, &
              &IVT0L, IWORK, J4N, JGL, JKGLO, JMLOC, JSLBR, &
-             &JI, JJ
+             &JI, JJ, JFLD
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLDER, LLEVT, LLGP, LLOROG
@@ -113,20 +116,12 @@ LOGICAL :: LLDER, LLEVT, LLGP, LLOROG
 REAL_B :: ZARG
 
 
-INTERFACE
-#include "sc2rdf.h"
-END INTERFACE
 
-!     ZGT0F  : gp data out of fourrier transforms
-!     ZGT0   : gridpoint data row
-!     ZGT3   : gridpoint data row shaped for E+I extraction
 !     ZGEOTOP: gridpoint geopotential on top of the atmosphere
 
-REAL_B, ALLOCATABLE :: ZGT0F(:,:), ZGT0(:,:,:), ZGT3(:,:),ZGT0FR(:,:)
-REAL_B, ALLOCATABLE :: ZGEOTOP(:), ZSPEC(:)
+REAL_B, ALLOCATABLE :: ZGEOTOP(:), ZSPEC(:),ZGT3(:,:),ZGP(:,:)
 
-REAL_B, ALLOCATABLE :: PWORK (:)
-CHARACTER*1 CLCONF
+CHARACTER*9 CLCONF
 
 INTEGER_M, ALLOCATABLE :: ITABLE0(:,:,:)
 INTEGER_M :: IVAR0(NPRTRV)
@@ -145,116 +140,37 @@ WRITE (NULOUT,*) ' '
 
 !     1.     GENERAL SETUP
 !            -------------
-
-IF ( NCONF /= 701 ) THEN
-  CLCONF = 'A'
+CLCONF='0AA000000'
+IF ( NCONF /= 701 ) THEN 
   LLDER=.TRUE.
-  IGT0=NGT0
-  IFLEN0=NG3D0+NG2D0
-  IFLDSGTMX = NG3D0*((NFLEVG-1)/NPRTRV+1)+NG2D0
 ELSE
-  CLCONF = '1'
   LLDER=.FALSE.
-  IGT0=NGT1
-  IFLEN0=NG3D1+NG2D1
-  IFLDSGTMX = NG3D1*((NFLEVG-1)/NPRTRV+1)+NG2D1
 ENDIF
-LLOROG=.FALSE.
-LLEVT=.FALSE.
+CALL ETRANSINVH(CLCONF)
 IPSP=1
-IWORK=NDLSUR*NFFTW*NFFTCR
-IBUFLEN=NGPTOTMX*IFLDSGTMX
-ALLOCATE(ITABLE0(2,IFLEN0,NPRTRV))
-ISPFIELDS=1
-
-
-!     2.     FIRST FOURIER TRANSFORMS
-!            ------------------------
-
-CALL ELINVH(CLCONF)
-
-!     3.     SECOND FOURIER TRANSFORMS & GRIDOINT COMPUTATION
-!            ------------------------------------------------
-
-ALLOCATE(PWORK(IWORK))
-ALLOCATE(ZGT0F(IGT0,NPROMAG))
-ALLOCATE(ZGT3(NDLON,IGT0))
-IF (NRUBC == 2) THEN
-  ALLOCATE(ZGT0(NPROMA,IGT0,NGPBLKS))
-  ALLOCATE(ZGEOTOP(NBDYSZ))
-  ALLOCATE(ZGT0FR(NPROMAG,IGT0))
-ENDIF
-
-SM_PACKETS_LOOP : DO JSLBR=NDGSAL,NSLBR
-
-  IMLAT=JSLBR
-  IF (LMESSP.OR.NSLBCT(3,IMLAT)  ==  1) THEN
-
-! i   3.1 PREPARATION
-    IF (LMESSP) THEN
-      ISTROW=1
-      IENDROW=MIN(NDGL,NULTPP(MYSETW))
-    ELSE
-      ISTROW=MAX(1,NSLBCT(1,IMLAT))
-      IENDROW=MIN(NDGLG,NSLBCT(2,IMLAT))
-    ENDIF
-    ZGT0F(:,:)=_ZERO_
-
-!*    3.2   COMPUTE ADRESSES & DIMENSION
-
-    CALL SC2CGAP(IVORT0,IDIVT0,IUT0,IVT0,IUT0L,IVT0L &
+LLEVT=.FALSE.
+LLOROG=.FALSE.
+CALL SC2CGAP(IVORT0,IDIVT0,IUT0,IVT0,IUT0L,IVT0L &
      &,IHVT0,ITT0,IQT0,IO3T0,ILT0,IIT0,ISPD0,ISVD0 &
      &,IHVT0L,ITT0L,IQT0L,IO3T0L,ILT0L,IIT0L,ISPD0L,ISVD0L &
      &,IHVT0M,ITT0M,IQT0M,IO3T0M,ILT0M,IIT0M,ISPD0M,ISVD0M &
      &,ISVT0,ISVT0L,ISVT0M,ISPT0,ISPT0L,ISPT0M,IEVT0,IAT0,INUL &
      &,INUL,INUL,IFLDSGT0,IFLDSFLT,LLDER,LLOROG,LLEVT,IPSP &
      &,NFLEVG)
+IF (NRUBC > 0) THEN
+        IFLDSFLT=IFLDSFLT+1
 
-!dd   for LMESSP is not taken into account ISTRIDE, it is supposed
-!dd   to be 2*IFLDSFLT, so IFLDSFLT must be increased in the case
-!dd   of NRUBC>0, because GT0BUF has longer stride
-    IF (NRUBC > 0.AND.LMESSP) THEN
-      IFLDSFLT=IFLDSFLT+1
-    ENDIF
 
-!     3.3    READ IN FOURIER DATA (AND UPPER AIR GRIDPOINT).
+!       GRIDPOINT COMPUTATION
 
-    IF (.NOT.((CLCONF == 'A').OR.(CLCONF == '1'))) THEN
-      CALL ABOR1('ELSWA3 : INTERNAL ERROR CLCONF')
-    ENDIF
-    IF (LADER.AND.LLDER) THEN
-      ISTRIDE=NUBLITD
-    ELSE
-      ISTRIDE=NUBLITB
-    ENDIF
-    CALL SC2RDF(ISTROW,IENDROW,IFLDSFLT,NSTAGT0B &
-     &,GT0BUF,NLENGT0B,ZGT0F,ISTRIDE,IGT0)
+!      Radiative upper boundary condition
 
-!     3.4   COMPUTE DERIVATIVES IN FOURIER SPACE
-
-    IF (LLDER) THEN
-      CALL ESC2XD(ISTROW,IENDROW,LLDER &
-       &,ZGT0F(IUT0,1),ZGT0F(IVT0,1),ZGT0F(IHVT0,1)&
-       &,ZGT0F(ISVT0,1),ZGT0F(ISPT0,1),ZGT0F(IUT0L,1)&
-       &,ZGT0F(IVT0L,1),ZGT0F(IHVT0L,1),ZGT0F(ISVT0L,1)&
-       &,ZGT0F(ISPT0L,1),IGT0)
-    ENDIF
-
-!     3.5   INVERSE FOURIER TRANSFORM
-
-    CALL FTINV(ISTROW,IENDROW,ZGT0F,PWORK,IWORK,IFLDSGT0,IGT0)
-
-!     3.6   GRIDPOINT COMPUTATION
-
-!     3.6.1 Radiative upper boundary condition
-
-!         Compute gridpoint geopotential on top of the atmosphere if
+!         Compute gridpoint geopotential on top of the atmosphere if 
 !         Radiative upper boundary condition on departure from coupling files
-    IF (NRUBC == 2) THEN
-      IF (LMESSP) THEN
+        IFLEN0=NG3D1+NG2D1
+        ALLOCATE(ITABLE0(2,IFLEN0,NPRTRV))
+        ISPFIELDS=1 
 !             Transpose the longitudinal fft data structure to grid columns
-        CALL SUTRINV(CLCONF,IVAR0,ITABLE0,IFLEN0,LLDER,LLOROG)
-        CALL TRLTOG(ZGT0F,ZGT0,IFLDSGT0,IGT0,IBUFLEN,IVAR0,ITABLE0,IFLEN0,IGT0)
 !             Loop on NPROMA-sized rows :
         IROF=0
         DO JKGLO=1,NGPTOT,NPROMA
@@ -262,54 +178,44 @@ SM_PACKETS_LOOP : DO JSLBR=NDGSAL,NSLBR
           IGEND=MIN(NPROMA,NGPTOT-JKGLO+1)
           IBL=(JKGLO-1)/NPROMA+1
           IOFF=JKGLO
-          CALL GPGEOTOP(IGST,IGEND,OROG(IOFF),ZGT0(1,ITT0,IBL),&
-           &ZGT0(1,IQT0,IBL),ZGT0(1,ILT0,IBL),ZGT0(1,IIT0,IBL),&
-           &ZGT0(1,ISPT0,IBL),ZGEOTOP(IOFF))
+!RG: GPP is provided by inv_transforms  
+          CALL GPGEOTOP(IGST,IGEND,OROG(IOFF),GPP(1,ITT0,IBL),&
+           &GPP(1,IQT0,IBL),GPP(1,ILT0,IBL),GPP(1,IIT0,IBL),&
+           &GPP(1,ISPT0,IBL),ZGEOTOP(IOFF))
         ENDDO
-      ELSE
-!             Compute the current packet :
-        IGST=NCIST(ISTROW)
-        IGEND=NCIEND(IENDROW)
-        IOFF=NSTAGP(NSLBCT(1,IMLAT))
-        DO JJ=1,IGT0
-          DO JI=IST,IEND
-            ZGT0FR(JI,JJ)=ZGT0F(JJ,JI)
-          ENDDO
-        ENDDO
-        CALL GPGEOTOP(IGST,IGEND,OROG(IOFF),ZGT0FR(1,ITT0),&
-         &ZGT0FR(1,IQT0),ZGT0FR(1,ILT0),ZGT0FR(1,IIT0),&
-         &ZGT0FR(1,ISPT0),ZGEOTOP(IOFF))
-      ENDIF
-    ENDIF
-
-!     3.6.2 Transfer of I+E area to GT3BUF for this packet
-
-    LLGP=.TRUE.
-    DO JGL=ISTROW,IENDROW
-      IST = NCIST(JGL)
-      IEND = NCIEND(JGL)
+ENDIF
+IF ( NCONF /= 701 ) THEN
+  IGT0=NGT0
+ELSE
+  IGT0=NGT1
+ENDIF
+!RG: The loops below mimic trltog in case of no communications needed
+IF (LSPLIT.OR.NPRTRV>1.OR.NPRGPEW>1) CALL ABOR1('ELSWA3: LSPLIT OR B-LEVEL PARAL. NOT READY')
+ALLOCATE(ZGT3(NDLON,IGT0))
+ALLOCATE(ZGP(NGPTOT,IGT0))
+DO JFLD=1,IGT0 
+DO JKGLO=1,NGPTOT,NPROMA 
+    IBL=(JKGLO-1)/NPROMA+1
+    IGEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+    DO JI=1,IGEND
+     ZGP(NPROMA*(IBL-1)+JI,JFLD)=GPP(JI,JFLD,IBL)
+    ENDDO 
+ENDDO
+ENDDO
+IENDROW=NDGENL
+DO JGL=1,IENDROW
       DO JJ=1,IGT0
-        DO JI=IST,IEND
-          ZGT3(JI-IST+1,JJ)=ZGT0F(JJ,JI)
+        IST=(JGL-1)*NDLON+1
+        IEND=JGL*NDLON
+        DO JI=IST,IEND 
+          ZGT3(JI-IST+1,JJ)=ZGP(JI,JJ)
         ENDDO
       ENDDO
-      CALL EPAK3W(ZGT3,NDLON,IFLDSGT0,JGL,LLGP)
-    ENDDO
-
-  ENDIF
-
-ENDDO SM_PACKETS_LOOP
-
-DEALLOCATE(PWORK)
+      CALL EPAK3W(ZGT3,NDLON,IFLDSGT0,JGL,.TRUE.)
+ENDDO
 DEALLOCATE(ZGT3)
-DEALLOCATE(ZGT0F)
-IF (NRUBC == 2) THEN
-  DEALLOCATE(ZGT0)
-  DEALLOCATE(ZGT0FR)
-ENDIF
-IF (LMESSP.AND.ALLOCATED(GT0BUF)) THEN
-  DEALLOCATE(GT0BUF)
-ENDIF
+DEALLOCATE(ZGP)
+
 IF (LRDLSG .AND. NCONF==1) THEN
   CALL ERDLSGRAD
 ENDIF
@@ -336,9 +242,9 @@ IF (NRUBC == 2) THEN
   LLGP=.FALSE.
   CALL EPAK3W(ZSPEC,NSPEC2,ISPFIELDS,IDUM,LLGP)
   DEALLOCATE(ZSPEC)
+  DEALLOCATE(ZGEOTOP)
+  DEALLOCATE(ITABLE0)
 ENDIF
-
-DEALLOCATE(ITABLE0)
 
 RETURN
 END SUBROUTINE ELSWA3

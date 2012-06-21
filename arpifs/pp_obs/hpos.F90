@@ -5,7 +5,7 @@ SUBROUTINE HPOS(CDCONF,KNUMB,KSTGLO,PRCORI,&
 
 #include "tsmbkind.h"
 
-USE PARFPOS  , ONLY : JPOSFSU
+USE PARFPOS  , ONLY : JPOSDYN  ,JPOSFSU
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGLG    ,NDGSUR   ,NDGSAG   ,NDGSAL   ,&
             &NDGENG   ,NFLEVG   ,NPROMA   ,NFPAUXB
@@ -37,7 +37,8 @@ USE PTRGPD   , ONLY : MVFZ0F   ,MVFALBF  ,MVFEMISF ,MVFGETRL ,&
             &MVFTVH   ,MVDTCW   ,MVVALS   ,MVVALV   ,MVDBLH   ,&
             &MVDSUND  ,MVDTTRC  ,MVDTSRC  ,MVDSTRC  ,MVDSSRC  ,&
             &MVDES    ,MVDSMLT  ,MVD10FG  ,MVDLSPF
-USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LHMTO    ,LOZONE   ,LSOLV
+USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LHMTO    ,LOZONE   ,LSOLV, LFGEL,&
+            &LFGELS
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMCFU   , ONLY : NFDCFU   ,LTSTRD   ,LTSTRC   ,LTSTRT   ,&
             &LTFPLC   ,LTFPLS   ,LTFR     ,LTNEB
@@ -48,23 +49,22 @@ USE PTRGFU   , ONLY : MSTRDU   ,MSTRDV   ,MSTRCU   ,MSTRCV   ,&
             &MFRSO    ,MFRSOLU  ,MFRTH    ,MFNEB    ,MWS      ,MSNS     ,&
             &MQTOT    ,MFNEBT   ,MOZONT   ,MSPRES   ,MFCL     ,&
             &MFCS     ,MFDISH   ,MFTOPH   ,MQICE    ,MQLI     ,&
-            &MFRSOC   ,MFRTHC   ,MFRSOPS  ,MFRSOPT  ,MFRSODS  ,&
+            &MFRSOC0  ,MFRTHC0  ,MFRSOPS  ,MFRSOPT  ,MFRSODS  ,&
             &MFRTHDS  ,MFCLL    ,MFCLN    ,MFEVL    ,MFEVN    ,&
             &MFONTE   ,MFCHSP   ,MFEVV    ,MFLWSP   ,MFTR     ,&
             &MRUISL   ,MRUISP   ,MRUISS   ,MNEBCON  ,MNEBHAU  ,&
-            &MFCAPE   ,MFMOCON  ,&
-            &MNEBMOY  ,MNEBBAS
+            &MFCAPE   ,MFMOCON  ,MFRSOC1  ,MFRTHC1  ,&
+            &MNEBMOY  ,MNEBBAS  ,MFDUTP
 USE YOMXFU   , ONLY : NFDXFU   ,LTXTRD   ,LTXTRC   ,LTXTRT   ,&
             &LTXPLC   ,LTXPLS   ,LTXR     ,LTXNEB
 USE YOMXFUB  , ONLY : XFUBUF
 USE PTRXFU   , ONLY : MXTRDU   ,MXTRDV   ,MXTRCU   ,MXTRCV   ,&
             &MXDICQ   ,MXDICS   ,MXTRTU   ,MXTRTV   ,MXDITQ   ,&
             &MXDITS   ,MXPLCL   ,MXPLSL   ,MXPLCN   ,MXPLSN   ,&
-            &MXRSO    ,MXRTH    ,MXNEB    ,MXNEBT   ,MXTS     ,&
-            &MXTP     ,MXWS     ,MXWP     ,MXSNS    ,MXUCLS   ,&
-            &MXVCLS   ,MXTCLS   ,MXQCLS   ,MXRHCLS  ,MXPHIFB  ,&
-            &MXUB     ,MXVB     ,MXTB     ,MXQB     ,MXTN     ,&
+            &MXRSO    ,MXRTH    ,MXNEB    ,MXNEBT   ,MXUCLS   ,&
+            &MXVCLS   ,MXTCLS   ,MXQCLS   ,MXRHCLS  ,MXTN     ,&
             &MXCAPE   ,MXMOCON  ,MXCLPH   ,MXGUST   ,MXUGST   ,MXVGST   ,&
+            &MXHUX    ,MXHUN    ,&
             &MXTX     ,MXNBCON  ,MXNBHAU  ,MXNBMOY  ,MXNBBAS
 USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS  ,CNLSM    ,&
             &CNGFIS   ,CNST     ,CNDST    ,CNRDST   ,CNSSW    ,&
@@ -84,7 +84,7 @@ USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS  ,CNLSM    ,&
             &CNPSRHU  ,CNPADOU  ,CNPADOV  ,CNPCAAG  ,CNPCAPG  ,&
             &CNPVX2   ,CNPFSU   ,TFP_FIS  ,&
             &CNSSRD   ,CNSTRD   ,CNTCO3   ,CNCHAR   ,&
-            &CNCLSP   ,CNCCP    ,&
+            &CNCLSP   ,CNCCP    ,CNCDUTP  ,&
             &CNCLSS   ,CNCCSF   ,CNCUSS   ,CNCVSS   ,CNCSSH   ,&
             &CNCSLH   ,CNCTSP   ,CNCTCC   ,CNCBLD   ,CNCSSR   ,&
             &CNCSTR   ,CNCTSR   ,CNCTTR   ,CNCCCC   ,CNCHCC   ,&
@@ -103,12 +103,12 @@ USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS  ,CNLSM    ,&
             &CNXTUQ   ,CNXTUS   ,CNXGDU   ,CNXGDV   ,CNXLSP   ,&
             &CNXCP    ,CNXLSS   ,CNXCSF   ,CNXSSR   ,CNXSTR   ,&
             &CNX10FF  ,CNXCAPE  ,CNXMOCO  ,CNXCLPH  ,CNXGUST  ,&
-            &CNXUGST  ,CNXVGST  ,&
+            &CNXUGST  ,CNXVGST  ,CNXX2HU  ,CNXN2HU  ,&
             &CNXTSR   ,CNXTTR   ,&
             &CNBAAL   ,CNBSR    ,CNSNDE   ,CNALS    ,CNALV    ,&
             &CNALSN   ,CNIC     ,CNZ0H    ,CNHV     ,CNLAI    ,&
             &CND2     ,CNSAB    ,CNARG    ,CNRSMIN  ,CNIVEG   ,&
-            &CNFSSW   ,CNFDSW   ,TFP_SP   ,&
+            &CNFSSW   ,CNFDSW   ,TFP_DYNDS,TFP_SP   ,&
             &TFP_UJET ,TFP_VJET ,TFP_U    ,TFP_V    ,TFP_STD  ,&
             &TFP_SHD  ,TFP_VOR  ,TFP_DIV  ,TFP_ABS  ,CNCSMR   ,&
             &CNTCWV   ,TFP_LNSP ,CNTSN    ,CNASN    ,CNRSN    ,&
@@ -118,11 +118,9 @@ USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS  ,CNLSM    ,&
             &CNSTRC   ,CNES     ,CNSMLT   ,CN10FG   ,CNLSPF
 USE YOMFPC   , ONLY : NFPDOM   ,NFPCLI   ,LFPLOSP,&
             &WSXI     ,WDXI     ,RFPCORR  ,RFPCSAB  ,RFPCD2
-USE YOMFP4   , ONLY : NAUX3FP  ,NGT03FP
-USE PTRFP4   , ONLY : NFLDFPP  ,NFLDFPX
-USE YOMVPOS  , ONLY : NLEVUMOM ,NLEVDIVE ,NLEVABSV ,NLEVSTDF ,&
-            &NLEVSHDF ,NLEVVORT ,LFPSP    ,LFPSU1   ,LFPSU2   ,&
-            &LFIT2    ,LFIT3    ,LFPLNSP
+USE YOMFP4   , ONLY : NGT03FP
+USE PTRFP4   , ONLY : NFLDFPP
+USE YOMVPOS  , ONLY : QFPTYPE
 USE YOMCST   , ONLY : RPI      ,RG
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMDYN   , ONLY : NLOSP
@@ -221,6 +219,8 @@ USE PTRFPB2  , ONLY : NFPVT0, CFPVT0
 !    R. El Khatib : 00-07-24 debug Tx - Tn
 !    R. El Khatib : 00-07-28 Buffer 2 only if fields exists inside
 !    R. El Khatib : 00-08-07 conf 'G' for auxilary surface fields
+!    R. El Khatib : 01-04-03 Derived type  - cleanings
+!    R. El Khatib : 01-05-04 Duration of total precipitations,HUn,HUx
 !     ------------------------------------------------------------------
 #endif
 
@@ -247,24 +247,19 @@ REAL_B :: ZGPP(NPROMA,NGP)
 REAL_B :: ZGFU(NPROMA,NFDCFU)
 REAL_B :: ZXFU(NPROMA,NFDXFU)
 REAL_B :: ZDIF(NPROMA)
-REAL_B :: ZWFC(NPROMA),ZWPMX(NPROMA),ZWSAT(NPROMA),ZWSMX(NPROMA),&
-     &ZWWILT(NPROMA)
+REAL_B :: ZWFC(NPROMA),ZWPMX(NPROMA),ZWSAT(NPROMA),ZWSMX(NPROMA),ZWWILT(NPROMA)
 REAL_B :: ZDUMM(NPROMA)
+REAL_B :: ZGM2(NPROMA)
 CHARACTER  CL2FIELD*16
 
 !     LOCAL INTEGER SCALARS
 
-INTEGER_M :: IADDABS, IADDDIV, IADDEND, IADDSHD, IADDSTD,&
-             &IADDPS, IADDLNPS,&
-             &IADDVOR,  IEND, IENDM, &
-             &IFLD, IGL1, IGL2, INFLEV, IPCT, IPCTY, IPCTY2, &
-             &IST, ISTM, ITS0, IUSE, IUSE2, IUSEY, &
-             &JVAR, IVARSU, IEXTR2, &
-             &IFLDPHY, IFLDXFU, &
-             &IUSEY2, IX, IY, JFLD, JGL, JROF, ICOD
+INTEGER_M :: INC, I0, IORDER, IG0, IGX, IFLD, IPCT, IST, IEND, IG2
+INTEGER_M :: INFLEV, IVARSU, IEXTR2, IFLDPHY, IFLDXFU
+INTEGER_M :: J, JVAR, JFLD, JROF
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLCONV, LLHMT, LLNEWB, LLU, LLV
+LOGICAL :: LLCONV, LLHMT, LLU, LLV
 
 !     LOCAL REAL SCALARS
 REAL_B :: Z1SWDX, Z1SWSX, ZDIFMAX, ZDTSGDZ
@@ -280,252 +275,100 @@ END INTERFACE
 !     IPCT    : model packet pointer
 !     IST     : first adress in post-processing buffers to read
 !     IEND    : last  adress in post-processing buffers to read
-!     ISTM    : first adress in model buffers to read
-!     IENDM   : last  adress in model buffers to read
 !     ZAUX    : unfitted fields array
-!     IADDSTD : start adress of stretching def.
-!     IADDSHD : start adress of shearing def.
-!     IADDABS : start adress of absolute vorticity
-!     IADDVOR : start adress of relative vorticity
-!     IADDDIV : start adress of divergence
-!     IADDEND : adress of the last 3D-field +1
 !     ------------------------------------------------------------------
 
 !*       1. PRELIMINARY INITIALISATIONS.
 !           ----------------------------
 
-ZDUMM(:)=_ONE_
 
 IPCT=1
 
 IST=1
-ISTM=1
 IEND=KNUMB
-IENDM=KNUMB
-
-IFLD=0
-IF (LFIT3) THEN
-  IADDSTD=NGT03FP-NFPDOM*(NLEVDIVE+NLEVVORT+NLEVABSV+NLEVSHDF+NLEVSTDF)+1
-  IADDSHD=NGT03FP-NFPDOM*(NLEVDIVE+NLEVVORT+NLEVABSV+NLEVSHDF)+1
-  IADDABS=NGT03FP-NFPDOM*(NLEVDIVE+NLEVVORT+NLEVABSV)+1
-  IADDVOR=NGT03FP-NFPDOM*(NLEVDIVE+NLEVVORT)+1
-  IADDDIV=NGT03FP-NFPDOM*(NLEVDIVE)+1
-  IADDEND=NGT03FP+1
-ELSE
-  IADDSTD=NAUX3FP-(NLEVDIVE+NLEVVORT+NLEVABSV+NLEVSHDF+NLEVSTDF)+1
-  IADDSHD=NAUX3FP-(NLEVDIVE+NLEVVORT+NLEVABSV+NLEVSHDF)+1
-  IADDABS=NAUX3FP-(NLEVDIVE+NLEVVORT+NLEVABSV)+1
-  IADDVOR=NAUX3FP-(NLEVDIVE+NLEVVORT)+1
-  IADDDIV=NAUX3FP-(NLEVDIVE)+1
-  IADDEND=NAUX3FP+1
-ENDIF
-IF (LFIT2) THEN
-  IF (LFPSP) THEN
-    IADDPS=NGT03FP+1
-    IF (LFPLNSP) THEN
-      IADDLNPS=NGT03FP+2 
-    ELSE
-      IADDLNPS=-999
-    ENDIF
-  ELSE
-    IADDPS=-999
-    IF (LFPLNSP) THEN
-      IADDLNPS=NGT03FP+1
-    ELSE
-      IADDLNPS=-999
-    ENDIF
-  ENDIF
-ELSE
-  IADDPS=-999
-  IADDLNPS=-999
-ENDIF
 
 !     ------------------------------------------------------------------
 
+!*       3. DYNAMICS
+!           --------
 
-!*       3. COPY FITTED FIELDS FROM MODEL ARRAYS/WORKFILES TO BUFFER PFPBUF1.
-!           -----------------------------------------------------------------
+IF (CDCONF == 'A' .OR. CDCONF == 'I') THEN
 
-DO JFLD=1,KGT0FPB
-
-  IFLD=IFLD+1
-  IF (LFIT3.AND.NLEVUMOM > 0.AND.JFLD <= NLEVUMOM) THEN
-!           u momentum :
-    IF (LFPOSHOR) THEN
-      PFPBUF1(IST:IEND,IFLD)=PGT0(IST:IEND,JFLD)*PGM(IST:IEND)
-    ELSE
-      PFPBUF1(IST:IEND,IFLD)=PGT0(IST:IEND,JFLD)
-    ENDIF
-    PARFP1(IFLD)=-_ONE_
-  ELSEIF (LFIT3.AND.NLEVUMOM > 0.AND.&
-   &NLEVUMOM < JFLD.AND.JFLD <= 2*NLEVUMOM) THEN
-!           v momentum :
-    IF (LFPOSHOR) THEN
-      PFPBUF1(IST:IEND,IFLD)=PGT0(IST:IEND,JFLD)*PGM(IST:IEND)
-    ELSE
-      PFPBUF1(IST:IEND,IFLD)=PGT0(IST:IEND,JFLD)
-    ENDIF
-    PARFP1(IFLD)=-_ONE_
-  ELSEIF (LFIT3.AND.NLEVSTDF > 0.AND.IADDSTD <= JFLD.AND.JFLD < IADDSHD) THEN
-!           stretching deformation :
-    IF (LFPOSHOR) THEN
-      PFPBUF1(IST:IEND,IFLD)=PGT0(IST:IEND,JFLD)&
-       &*PGM(IST:IEND)*PGM(IST:IEND)
-    ELSE
-      PFPBUF1(IST:IEND,IFLD)=PGT0(IST:IEND,JFLD)
-    ENDIF
-  ELSEIF (LFIT3.AND.NLEVSHDF > 0.AND.IADDSHD <= JFLD.AND.JFLD < IADDABS) THEN
-!           shearing deformation :
-    IF (LFPOSHOR) THEN
-      PFPBUF1(IST:IEND,IFLD)=PGT0(IST:IEND,JFLD)&
-       &*PGM(IST:IEND)*PGM(IST:IEND)
-    ELSE
-      PFPBUF1(IST:IEND,IFLD)=PGT0(IST:IEND,JFLD)
-    ENDIF
-  ELSEIF (LFIT3.AND.NLEVABSV > 0.AND.IADDABS <= JFLD.AND.JFLD < IADDVOR) THEN
-!           absolute vorticity :
-    IF (LFPOSHOR) THEN
-      PFPBUF1(IST:IEND,IFLD)=PGT0(IST:IEND,JFLD)&
-       &*PGM(IST:IEND)*PGM(IST:IEND)&
-       &+ PRCORI(IST:IEND)
-    ELSE
-      PFPBUF1(IST:IEND,IFLD)=PGT0(IST:IEND,JFLD)&
-       &+ PRCORI(IST:IEND)/PGM(IST:IEND)/PGM(IST:IEND)
-    ENDIF
-  ELSEIF (LFIT3.AND.NLEVVORT > 0.AND.IADDVOR <= JFLD.AND.JFLD < IADDDIV) THEN
-!           relative vorticity :
-    IF (LFPOSHOR) THEN
-      PFPBUF1(IST:IEND,IFLD)=PGT0(IST:IEND,JFLD)&
-       &*PGM(IST:IEND)*PGM(IST:IEND)
-    ELSE
-      PFPBUF1(IST:IEND,IFLD)=PGT0(IST:IEND,JFLD)
-    ENDIF
-  ELSEIF (LFIT3.AND.NLEVDIVE > 0.AND.IADDDIV <= JFLD.AND.JFLD < IADDEND) THEN
-!           divergence :
-    IF (LFPOSHOR) THEN
-      PFPBUF1(IST:IEND,IFLD)=PGT0(IST:IEND,JFLD)&
-       &*PGM(IST:IEND)*PGM(IST:IEND)
-    ELSE
-      PFPBUF1(IST:IEND,IFLD)=PGT0(IST:IEND,JFLD)
-    ENDIF
-  ELSEIF(JFLD == IADDPS ) THEN
-!           Ps :
-    IF (LFPOSHOR) THEN
-!     True interpolations => store Ln(Ps) : 
-      IF (LFPLOSP .AND. NLOSP == 0) THEN
-        PFPBUF1(IST:IEND,IFLD)=PGT0(IST:IEND,JFLD)
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=LOG(PGT0(IST:IEND,JFLD))
-      ENDIF
-    ELSE
-!     Sampling or identity => store Ps as it is
-      PFPBUF1(IST:IEND,IFLD)=PGT0(IST:IEND,JFLD)
-    ENDIF
-  ELSEIF(JFLD == IADDLNPS ) THEN
-    IF (LFPOSHOR) THEN
-!     True interpolations => store Ln(Ps) :
-      IF (.NOT.LFPLOSP .AND. NLOSP == 1) THEN
-        PFPBUF1(IST:IEND,IFLD)=LOG(PGT0(IST:IEND,JFLD))
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=PGT0(IST:IEND,JFLD)
-      ENDIF
-    ELSE
-!     Sampling or identity => store Ln(Ps) as it is
-      PFPBUF1(IST:IEND,IFLD)=PGT0(IST:IEND,JFLD)
-    ENDIF
-  ELSE
-!           other fields :
-    PFPBUF1(IST:IEND,IFLD)=PGT0(IST:IEND,JFLD)
+  IF (KFLDAUX > 0) THEN
+    CALL SC2RDG(GAUXBUF,IPCT,KSTGLO,IST,IEND,ZAUX)
   ENDIF
 
-ENDDO
+  ZGM2(IST:IEND)=PGM(IST:IEND)**2
 
-!     ------------------------------------------------------------------
-
-!*       4. COPY UNFITTED FIELDS FROM MODEL ARRAYS/WORKFILES TO BUFFER PFPBUF1.
-!           -------------------------------------------------------------------
-
-IF (KFLDAUX > 0) THEN
-
-!*       4.1 Read vertically post-processed fields
-
-  CALL SC2RDG(GAUXBUF,IPCT,KSTGLO,IST,IEND,ZAUX)
-
-!*       4.2 Initialize parity array and fill buffer
-
-  DO JFLD=1,NAUX3FP
-    ICOD=NFLDFPX(JFLD)
-    IFLD=IFLD+1
-    IF (ICOD == TFP_U%ICOD .OR. ICOD == TFP_V%ICOD) THEN
-!           Vector, 1st order derivatives
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZAUX(IST:IEND,JFLD)*PGM(IST:IEND)
+  IG0=1
+  IGX=KGT0FPB+1
+  DO J=1, JPOSDYN
+    IF (QFPTYPE%LL(J)) THEN
+      INC=QFPTYPE%ILEV(J)*(1+QFPTYPE%IFIT(J)*QFPTYPE%IDIL(J)*(NFPDOM-1))
+!     later :
+!     INC=0
+!     DO  JLEV=1, QFPTYPE%ILEV(J)
+!       INC=INC+(1+QFPTYPE%IFIT(J)*QFPTYPE%IDIL(J)*(QFPTYPE%IDOM(JLEV,J)-1))
+!     ENDDO
+      IORDER=TFP_DYNDS(J)%IORDR
+      IF (QFPTYPE%IFIT(J) == 1) THEN
+!       Spectrally fitted data
+        I0=QFPTYPE%IGT1(J,0)
+        IFLD=IG0
+        PFPBUF1(IST:IEND,IFLD:IFLD+INC-1)=PGT0(IST:IEND,I0:I0+INC-1)
+        IG0=IG0+INC
       ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZAUX(IST:IEND,JFLD)
+!       Non-spectrally fitted data
+        I0=QFPTYPE%IGPX(J)
+        IFLD=IGX
+        PFPBUF1(IST:IEND,IFLD:IFLD+INC-1)=ZAUX(IST:IEND,I0:I0+INC-1)
+        IGX=IGX+INC
       ENDIF
-      PARFP1(IFLD)=-_ONE_
-    ELSEIF (ICOD == TFP_STD%ICOD.OR.ICOD == TFP_SHD%ICOD.OR.&
-     &ICOD == TFP_VOR%ICOD.OR.ICOD == TFP_DIV%ICOD) THEN
-!           Scalars, 2nd order derivatives
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZAUX(IST:IEND,JFLD)&
-         &*PGM(IST:IEND)*PGM(IST:IEND)
+!     Tensors aspects : 
+      IF (IORDER == 1 .AND. LFPOSHOR) THEN
+!       Vectors => multiply by map factor if actual horizontal interpolations
+        DO JFLD=IFLD,IFLD+INC-1
+          PFPBUF1(IST:IEND,JFLD)=PFPBUF1(IST:IEND,JFLD)*PGM(IST:IEND)
+        ENDDO
+        PARFP1(IFLD:IFLD+INC-1)=-_ONE_        
+      ELSEIF (IORDER == 1 .AND. .NOT.LFPOSHOR) THEN
+!       Vectors but no actual horizontal interpolations
+        PARFP1(IFLD:IFLD+INC-1)=-_ONE_
+      ELSEIF (IORDER == 2 .AND. LFPOSHOR) THEN
+!       2nd order derivatives => multiply by square map factor if actual horizontal interpolations
+        DO JFLD=IFLD,IFLD+INC-1
+          PFPBUF1(IST:IEND,JFLD)=PFPBUF1(IST:IEND,JFLD)*ZGM2(IST:IEND)
+        ENDDO
+        PARFP1(IFLD:IFLD+INC-1)=+_ONE_
       ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZAUX(IST:IEND,JFLD)
+!       Scalar fields
+        PARFP1(IFLD:IFLD+INC-1)=+_ONE_
+      ENDIF 
+!     Particular cases :
+      IF (J==TFP_ABS%ICOD .AND. LFPOSHOR) THEN
+!       Absolute vorticity => add Coriolis parameter
+        DO JFLD=IFLD,IFLD+INC-1
+          PFPBUF1(IST:IEND,JFLD)=PFPBUF1(IST:IEND,JFLD)+PRCORI(IST:IEND)
+        ENDDO
+      ELSEIF (J==TFP_ABS%ICOD .AND. .NOT.LFPOSHOR) THEN
+!       (Reduced) Absolute vorticity => add (Reduced) Coriolis parameter
+        DO JFLD=IFLD,IFLD+INC-1
+          PFPBUF1(IST:IEND,JFLD)=PFPBUF1(IST:IEND,JFLD)&
+           &+PRCORI(IST:IEND)/ZGM2(IST:IEND)
+        ENDDO
+      ELSEIF (J==TFP_SP%ICOD .AND. LFPOSHOR .AND. &
+       &(.NOT.LFPLOSP .OR. NLOSP ==1) ) THEN
+!       Ps => Ln(Ps)
+        DO JFLD=IFLD,IFLD+INC-1
+          PFPBUF1(IST:IEND,JFLD)=LOG(PFPBUF1(IST:IEND,JFLD))
+        ENDDO
+      ELSEIF (J==TFP_LNSP%ICOD .AND. LFPOSHOR .AND. &
+       &(.NOT.LFPLOSP .AND. NLOSP == 1) ) THEN
+!       Ps => Ln(Ps)
+        DO JFLD=IFLD,IFLD+INC-1
+          PFPBUF1(IST:IEND,JFLD)=LOG(PFPBUF1(IST:IEND,JFLD))
+        ENDDO
       ENDIF
-    ELSEIF (ICOD == TFP_ABS%ICOD) THEN
-!           Absolute vorticity => add Coriolis parameter
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZAUX(IST:IEND,JFLD)&
-         &*PGM(IST:IEND)*PGM(IST:IEND)&
-         &+ PRCORI(IST:IEND)
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZAUX(IST:IEND,JFLD)&
-         &+ PRCORI(IST:IEND)/PGM(IST:IEND)/PGM(IST:IEND)
-      ENDIF
-    ELSE
-!           other fields :
-      PFPBUF1(IST:IEND,IFLD)=ZAUX(IST:IEND,JFLD)
-    ENDIF
-  ENDDO
-  DO JFLD=NAUX3FP+1,KFLDAUX
-    ICOD=NFLDFPX(JFLD)
-    IFLD=IFLD+1
-    IF (ICOD == TFP_SP%ICOD) THEN
-      IF (LFPOSHOR) THEN
-!       True interpolations => store Ln(Ps) : 
-        IF (LFPLOSP .AND. NLOSP == 0) THEN
-          PFPBUF1(IST:IEND,IFLD)=ZAUX(IST:IEND,JFLD)
-        ELSE
-          PFPBUF1(IST:IEND,IFLD)=LOG(ZAUX(IST:IEND,JFLD))
-        ENDIF
-      ELSE
-!       Sampling or identity => store Ps as it is
-        PFPBUF1(IST:IEND,IFLD)=ZAUX(IST:IEND,JFLD)
-      ENDIF
-    ELSEIF(ICOD == TFP_LNSP%ICOD) THEN
-      IF (LFPOSHOR) THEN
-!       True interpolations => store Ln(Ps) :
-        IF (.NOT.LFPLOSP .AND. NLOSP == 1) THEN
-          PFPBUF1(IST:IEND,IFLD)=LOG(ZAUX(IST:IEND,JFLD))
-        ELSE
-          PFPBUF1(IST:IEND,IFLD)=ZAUX(IST:IEND,JFLD)
-        ENDIF
-      ELSE
-!       Sampling or identity => store Ln(Ps) as it is
-        PFPBUF1(IST:IEND,IFLD)=ZAUX(IST:IEND,JFLD)
-      ENDIF
-    ELSEIF(ICOD == TFP_UJET%ICOD.OR.ICOD == TFP_VJET%ICOD) THEN
-!           ICAO jet wind :
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZAUX(IST:IEND,JFLD)*PGM(IST:IEND)
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZAUX(IST:IEND,JFLD)
-      ENDIF
-      PARFP1(IFLD)=-_ONE_
-    ELSE
-!           other fields :
-      PFPBUF1(IST:IEND,IFLD)=ZAUX(IST:IEND,JFLD)
     ENDIF
   ENDDO
 
@@ -542,7 +385,7 @@ IF (NGP > 0) THEN
 
 !*       5.1 Read model fields.
 
-  CALL SC2RDG(GPPBUF,IPCT,KSTGLO,ISTM,IENDM,ZGPP)
+  CALL SC2RDG(GPPBUF,IPCT,KSTGLO,IST,IEND,ZGPP)
 
   IF (NFPCLI >= 2) THEN
     ZDIF(IST:IEND)=ABS(POROG(IST:IEND)-ZGPP (IST:IEND,MVXORO))
@@ -601,6 +444,10 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
   ELSE
     IFLDPHY=NFPVT0
   ENDIF
+
+  ZDUMM(:)=_ONE_
+
+  IFLD=0
 
   DO JFLD=1,IFLDPHY
 
@@ -777,30 +624,39 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
          &/ZWPMX(IST:IEND)-ZGPP(IST:IEND,MVXPWP)
       ENDIF
     ELSEIF (CL2FIELD == CNFSSW) THEN
-      IF (NFPCLI <= 2) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MWRENU0+2)
-      ELSE
+      IF (LFGELS) THEN
+        IF (NFPCLI <= 2) THEN
+          PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MWRENU0+2)
+        ELSE
 !              ISBA option
-        LLHMT=.FALSE.
-        CLLOCK='ACSOLW '
-        CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),&
-         &ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,&
-         &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
-!             Interpolation of Wsf/Wsmax
-        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MWRENU0+2)/ZWSMX(IST:IEND)
+          LLHMT=.FALSE.
+          CLLOCK='ACSOLW '
+          CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),&
+           &ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,&
+           &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
+!               Interpolation of Wsf/Wsmax
+          PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MWRENU0+2)/ZWSMX(IST:IEND)
+        ENDIF
+      ELSE
+        PFPBUF1(IST:IEND,IFLD)=_ZERO_  
       ENDIF
     ELSEIF (CL2FIELD == CNFDSW) THEN
-      IF (NFPCLI <= 2) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MQLINU0+NCSS)
-      ELSE
+      IF (LFGEL) THEN
+        IF (NFPCLI <= 2) THEN
+          PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MQLINU0+NCSS)
+        ELSE
 !              ISBA option
-        LLHMT=.FALSE.
-        CLLOCK='ACSOLW '
-        CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),&
-         &ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,&
-         &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
+          LLHMT=.FALSE.
+          CLLOCK='ACSOLW '
+          CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),&
+           &ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,&
+           &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
 !             Interpolation of Wdf/Wdmax
-        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MQLINU0+NCSS)/ZWPMX(IST:IEND)
+          PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MQLINU0+NCSS)&
+           &/ZWPMX(IST:IEND)
+        ENDIF
+      ELSE
+        PFPBUF1(IST:IEND,IFLD)=_ZERO_
       ENDIF
     ELSEIF (CL2FIELD == CNCSSW) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVXWSC)
@@ -1056,7 +912,7 @@ IF (CDCONF == 'P'.AND. KFLDCFU > 0) THEN
 
 !*       7.1 Read model fields
 
-  CALL SC2RDG(GFUBUF,IPCT,KSTGLO,ISTM,IENDM,ZGFU)
+  CALL SC2RDG(GFUBUF,IPCT,KSTGLO,IST,IEND,ZGFU)
 
 !*       7.2 Fill buffer
 
@@ -1279,13 +1135,13 @@ IF (CDCONF == 'P'.AND. KFLDCFU > 0) THEN
       ENDIF
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MFDITS)
     ELSEIF (CL2FIELD == CNCTSOC) THEN
-      PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRSOC)
+      PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRSOC0)
     ELSEIF (CL2FIELD == CNCSOC) THEN
-      PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRSOC+1)
+      PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRSOC1)
     ELSEIF (CL2FIELD == CNCTTHC) THEN
-      PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRTHC)
+      PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRTHC0)
     ELSEIF (CL2FIELD == CNCTHC) THEN
-      PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRTHC+1)
+      PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRTHC1)
     ELSEIF (CL2FIELD == CNCSOP) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRSOPS)
     ELSEIF (CL2FIELD == CNCTOP) THEN
@@ -1314,6 +1170,8 @@ IF (CDCONF == 'P'.AND. KFLDCFU > 0) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFCAPE)
     ELSEIF (CL2FIELD == CNCMOCO) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFMOCON)
+    ELSEIF (CL2FIELD == CNCDUTP) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFDUTP)
     ELSE
       PFPBUF1(IST:IEND,IFLD)=_ZERO_
     ENDIF
@@ -1332,7 +1190,7 @@ IF (NFDXFU > 0) THEN
 
 !*       8.1 Read model fields
 
-  CALL SC2RDG(XFUBUF,IPCT,KSTGLO,ISTM,IENDM,ZXFU)
+  CALL SC2RDG(XFUBUF,IPCT,KSTGLO,IST,IEND,ZXFU)
 
 ENDIF
 
@@ -1428,10 +1286,26 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
       ELSE
         PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXTN)
       ENDIF
+    ELSEIF (CL2FIELD == CNXX2HU.AND.LHMTO) THEN
+      IF (LFPOSHOR.OR.NFPCLI > 0) THEN
+        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXHUX)-ZXFU(IST:IEND,MXRHCLS)
+      ELSE
+        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXHUX)
+      ENDIF
+    ELSEIF (CL2FIELD == CNXN2HU.AND.LHMTO) THEN
+      IF (LFPOSHOR.OR.NFPCLI > 0) THEN
+        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXHUN)-ZXFU(IST:IEND,MXRHCLS)
+      ELSE
+        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXHUN)
+      ENDIF
     ELSEIF (CL2FIELD == 'SURFINCREMENT.TX'.AND.LHMTO) THEN
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXTX)-ZXFU(IST:IEND,MXTCLS)
     ELSEIF (CL2FIELD == 'SURFINCREMENT.TN'.AND.LHMTO) THEN
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXTN)-ZXFU(IST:IEND,MXTCLS)
+    ELSEIF (CL2FIELD == 'SURFINCREMENT.HN'.AND.LHMTO) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXHUN)-ZXFU(IST:IEND,MXRHCLS)
+    ELSEIF (CL2FIELD == 'SURFINCREMENT.HX'.AND.LHMTO) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXHUX)-ZXFU(IST:IEND,MXRHCLS)
     ELSEIF (CL2FIELD == CNXC  ) THEN
 !           Cloudiness from ARANEB
       IF(LTXNEB)THEN
@@ -1632,18 +1506,12 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
 
   ENDDO
 
+  IF (IFLD /= KFLDFPB .AND. CDCONF /= 'G') THEN
+    WRITE(NULOUT,*) 'HPOS : ',IFLD,KFLDFPB,CDCONF
+    CALL ABOR1(' HPOS : INTERNAL ERROR : FIELDS ARE MISSING !!')
+  ENDIF
+
 ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       9. INTERNAL CONTROL.
-!           -----------------
-
-IF (IFLD /= KFLDFPB .AND. CDCONF /= 'G') THEN
-  WRITE(NULOUT,*) 'HPOS : ',IFLD,KFLDFPB,CDCONF
-  CALL ABOR1(' HPOS : INTERNAL ERROR : FIELDS ARE MISSING !!')
-ENDIF
-
 
 !     ------------------------------------------------------------------
 

@@ -8,7 +8,7 @@ USE PARFPOS  , ONLY : JPOSFSU
 USE YOMAFN   , ONLY : CNLSM    ,CNST     ,CNDST    ,CNCVGW   ,&
             &CNSSW    ,CNDSW    ,CNSD     ,CNSR     ,CNCUGW   ,&
             &CNAL     ,CNEMIS   ,CNSDOG   ,CNVEG    ,CNSWL1   ,&
-            &CNSWL2   ,CNSWL3   ,CNSWL4   ,CNSRC    ,&
+            &CNSWL2   ,CNSWL3   ,CNSWL4   ,CNSRC    ,CNCDUTP  ,&
             &CNCHAR   ,CNCLSP   ,CNCCP    ,CNCLSS   ,CNIC     ,&
             &CNCCSF   ,CNCSSR   ,CNCSMR   ,CNCTSR   ,CNXTCC   ,CNX2T    ,&
             &CNX2RH   ,CNXCCC   ,CNXHCC   ,CNXMCC   ,CNXLCC   ,&
@@ -21,6 +21,7 @@ USE YOMAFN   , ONLY : CNLSM    ,CNST     ,CNDST    ,CNCVGW   ,&
             &CNCCAPE  ,CNXCAPE  ,CNXGUST  ,CNXCLPH  ,CNHV     ,&
             &CNZ0H    ,CNLAI    ,CNBLH    ,CNSUND   ,CNCI     ,&
             &CNASN    ,CNRSN    ,CNCVL    ,CNCVH    ,CNTVL    ,&
+            &CNXX2HU  ,CNXN2HU  ,&
             &CNTVH    ,CNFSSW   ,CNACOT   ,CNALS    ,CNALV    ,CNBAAL
 USE YOMFPC   , ONLY : WSXO     ,WDXO     ,NFPCLI    ,LFPLAKE
 USE YOMCST   , ONLY : RG       ,RTT
@@ -39,7 +40,7 @@ USE YOMRFPDS , ONLY : MFPLSMO  ,MFPFISO  ,MFPCSTO  ,MFPCSWO  ,&
             &MFPSABO  ,MFPD2O   ,MFPVEGO  ,MFPGZ0O  ,MFPBSRO  ,&
             &MFPDEVO  ,MFPLAIO
 USE PTRFPB2  , ONLY : MATS0    ,MAHS0    ,MAFIS    ,MAACT    ,MASDO  ,&
-            &MAT2M
+            &MAT2M   ,MAQ2M
 USE YOMCLI   , ONLY : SMASK    ,SZZ0N    ,SALBN    ,SALBX    ,&
             &SALBM    ,SEMIN    ,SEMIX    ,SEMIM    ,SDEPN    ,&
             &SDEPX    ,SARGN    ,SARGX    ,SSABN    ,SSABX    ,&
@@ -119,6 +120,7 @@ USE YOMCLI   , ONLY : SMASK    ,SZZ0N    ,SALBN    ,SALBX    ,&
 !      R. El Khatib: 00-08-04 Fix : clim snow depth to be corrected with clim surf. temperature
 !      R. El Khatib : 00-07-24 Fix on Tx/Tn
 !      R. El Khatib : 00-08-09 Search in aux row first.
+!      R. El Khatib : 01-05-04 Duration of total precipitations,HUn,HUx
 !     ------------------------------------------------------------------
 #endif
 
@@ -147,6 +149,7 @@ REAL_B,  INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
 !     ZRHS  : surface relative moisture
 !     ZTS   : surface temperature
 !     ZTCLS : cls temperature
+!     ZRHCLS: cls relative moisture
 !     ZSTDV : standard deviation of orography
 !     ZD2   : soil depth
 !     ZARG  : Clay
@@ -166,20 +169,20 @@ REAL_B :: ZSAB(KFPROMA),ZIVG (KFPROMA),ZD2  (KFPROMA),ZWSMX (KFPROMA)
 REAL_B :: ZWFC(KFPROMA),ZWPMX(KFPROMA),ZWSAT(KFPROMA),ZWWILT(KFPROMA)
 REAL_B :: ZCSN(KFPROMA),ZCSSW(KFPROMA),ZCDSW(KFPROMA)
 REAL_B :: ZLAI(KFPROMA),ZVEG(KFPROMA)
-REAL_B :: ZTCLS(KFPROMA)
+REAL_B :: ZTCLS(KFPROMA),ZRHCLS(KFPROMA)
 CHARACTER CLLOCK*7
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IAACT, IAARG, IAD2, IADSW, IAFIS, IAHS0,IAT2M,&
              &IAIVG, IASAB, IASDO, IASSW, IATS0, ICOR, &
-             &IAVEG, IALAI, &
+             &IAVEG, IALAI, IAQ2M, &
              &JF, JI
 INTEGER_M :: IVARSU, JVAR
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLALT, LLARG, LLCDSW, LLCSN, LLCSSW, LLD2,&
            &LLHMT, LLIVG, LLRHS, LLSAB, LLSM, LLSTDV, &
-           &LLTS, LLWX, LLDONE, LLVEG, LLLAI, LLTCLS
+           &LLTS, LLWX, LLDONE, LLVEG, LLLAI, LLTCLS,LLRHCLS
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZD, ZDTSGDZ
@@ -210,6 +213,7 @@ IADSW=-999
 IALAI=-999
 IAVEG=-999
 IAT2M=-999
+IAQ2M=-999
 DO JF=1,KFIELDS
   IF (CDNAME(JF) == TFP_FIS%CLNAME) THEN
 !         Interpolated orography
@@ -217,6 +221,9 @@ DO JF=1,KFIELDS
   ELSEIF (CDNAME(JF) == CNX2T) THEN
 !         Cls temperature
     IAT2M=JF
+  ELSEIF (CDNAME(JF) == CNX2RH) THEN
+!         Cls relative moisture
+    IAQ2M=JF
   ELSEIF (CDNAME(JF) == CNLSM) THEN
 !         Land-sea mask
     IAACT=JF
@@ -473,7 +480,7 @@ ELSE
   LLWX=.FALSE.
 ENDIF
 
-!     3.2 Relative surface moisture
+!     3.2 Relative surface moisture & cls moisture
 
 LLRHS=.TRUE.
 LLDONE=.FALSE.
@@ -499,6 +506,37 @@ IF (LLRHS.AND..NOT.LLDONE) THEN
 ENDIF
 IF (IAHS0 > 0) THEN
   PROW(KST:KEND,IAHS0)=ZRHS(KST:KEND)
+ENDIF
+
+LLRHCLS=.TRUE.
+LLDONE=.FALSE.
+IF(LDUSE.AND.MAQ2M > 0) THEN
+  ZRHCLS(KST:KEND)=PAUX(KST:KEND,MAQ2M)
+  LLDONE=.TRUE.
+ELSEIF (IAQ2M > 0) THEN
+  ZRHCLS(KST:KEND)=PROW(KST:KEND,IAQ2M)
+ELSE
+  LLRHCLS=.FALSE.
+ENDIF
+IF (LLRHCLS.AND..NOT.LLDONE) THEN
+! Anomaly HU2m-HUs => HU2m
+  IF (LLRHS) THEN
+    ZRHCLS(KST:KEND)=ZRHCLS(KST:KEND)+ZRHS(KST:KEND)
+    IF (LMPHYS) THEN
+      ICOR=6
+      ZMIN(KST:KEND)=_ZERO_
+      ZMAX(KST:KEND)=_ONE_
+    ELSE
+      ICOR=0
+    ENDIF
+    CALL FPHOR12(1,KST,KEND,ZRHCLS,1,KFPROMA,ICOR,ZSEA,ZLSM,ZMIN,&
+     &ZMAX,ZSCAL,ZTT)
+  ELSE
+    CALL ABOR1('FPCORPHY : CANNOT FIND SURF. REL MOISTURE')
+  ENDIF
+ENDIF
+IF (IAQ2M > 0) THEN
+  PROW(KST:KEND,IAQ2M)=ZRHCLS(KST:KEND)
 ENDIF
 
 !     3.3 Altitude correction for interpolated fields
@@ -1159,6 +1197,7 @@ DO JF=1,KFIELDS
 
   ELSEIF (CDNAME(JF) == CNCLSP.OR.CDNAME(JF) == CNCCP &
    &.OR.CDNAME(JF) == CNCLSS.OR.CDNAME(JF) == CNCCSF &
+   &.OR.CDNAME(JF) == CNCDUTP &
    &.OR.CDNAME(JF) == CNXLSP.OR.CDNAME(JF) == CNXCP &
    &.OR.CDNAME(JF) == CNXLSS.OR.CDNAME(JF) == CNXCSF) THEN
     IF (LMPHYS) THEN
@@ -1191,22 +1230,17 @@ DO JF=1,KFIELDS
     ZMIN(KST:KEND)=_ZERO_
     ICOR=4
 
-!     4.33 Relative moisture at 2 meters
+!     4.32 Extrema of relative moisture at 2 meters
 
-  ELSEIF (CDNAME(JF) == CNX2RH) THEN
-!         Anomaly HU2m-HUs => HU2m
-    IF (LLRHS) THEN
-      PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+ZRHS(KST:KEND)
-      IF (LMPHYS) THEN
-        ICOR=6
-        ZMIN(KST:KEND)=_ZERO_
-        ZMAX(KST:KEND)=_ONE_
-      ELSE
-        ICOR=0
-      ENDIF
+  ELSEIF (CDNAME(JF) == CNXX2HU.OR.CDNAME(JF) == CNXN2HU) THEN
+    IF (LLRHCLS) THEN
+      PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+ZRHCLS(KST:KEND)
     ELSE
-      CALL ABOR1('FPCORPHY : CANNOT FIND SURF. REL MOISTURE')
+      CALL ABOR1('FPCORPHY : CAN T FIND CLS RELATIVE MOISTURE')
     ENDIF
+    ICOR=6
+    ZMIN(KST:KEND)=_ZERO_
+    ZMAX(KST:KEND)=_ONE_
 
 !     4.34 Cloudiness
 

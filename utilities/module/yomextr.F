@@ -5,6 +5,7 @@
 !  Auteur        : D. Puech  CNRM/GMAP/AAD
 !=======================================================================
 ! 29/09/1999 : V04 : nb canaux, liste canaux par satellite
+! 03/04/2001 : Add NOAA16 (satid 207) - E. Gerard
 !=======================================================================
 
       MODULE YOMEXTR
@@ -27,7 +28,7 @@
 ! references donnees
       INTEGER, PARAMETER :: JP_NBCANO=25
       INTEGER NBCANO, NBPRED
-      INTEGER NTNBCANO(205:206), NTNUMCANO(205:206,JP_NBCANO)
+      INTEGER NTNBCANO(205:207), NTNUMCANO(205:207,JP_NBCANO)
 ! references modeles
       INTEGER NBNIMOD, NBVALMOD
 ! references fichier CMA

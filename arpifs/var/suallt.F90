@@ -49,6 +49,7 @@ SUBROUTINE SUALLT
 !      Modified 99-12-06 by C. Fischer - allocate sp5velt1 pointer
 !      Modified 00-02-15 by C. Temperton - allocate semi-Lag. trajectory
 !      Modified 00-08-09 by Y. Tremolet - use module TRAJECTORY
+!      Modified 01-05-03 by C. Fischer - allocate_traj under key for 801
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -72,7 +73,7 @@ USE YOMGT0B  , ONLY : GPDEPART
 USE YOMTNEWT , ONLY : LTNEWT
 USE YOMTRSL  , ONLY : NLENGTSLB,TRAJSL
 USE YOMVAR   , ONLY : L3DFGAT
-USE TRAJECTORY, ONLY: allocate_trajectory
+USE TRAJECTORY, ONLY: allocate_trajectory,LTRAJSAVE
 
 IMPLICIT NONE
 
@@ -137,7 +138,9 @@ IF(NFC2D > 0) THEN
   SP5OR   => SP5A2(1:NSPEC2,NFD2D+1)
 ENDIF
 
-CALL ALLOCATE_TRAJECTORY
+IF (.NOT.LTRAJSAVE) THEN
+  CALL ALLOCATE_TRAJECTORY
+ENDIF
 
 IF (LSLAG.AND..NOT.ALLOCATED(TRAJSL)) THEN
   ALLOCATE(TRAJSL(NLENGTSLB,0:NSTOP))

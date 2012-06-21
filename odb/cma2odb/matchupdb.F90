@@ -14,8 +14,8 @@ logical,   intent(in) :: LDfintraj_ECMA
 
 INTEGER_M, parameter :: imult = 100
 character(len=4) dbCCMA, dbECMA
-INTEGER_M :: jt, jt1, jt2, itslot, iret, info(0), ictype(2), jtype, itype
-REAL_B :: ZMDI, Z, ZINFO
+INTEGER_M:: jt, jt1, jt2, itslot, iret, info(0), ictype(2), jtype, itype
+REAL_B:: ZMDI, Z, ZINFO
 
 !== Initialize and open databases : 
 !   #1 == CCMA (input DB)
@@ -173,9 +173,9 @@ USE yomdb, only : NROWS_MOBSU , NCOLS_MOBSU
 USE yomdb, only : NROWS_MOBHDR, NCOLS_MOBHDR
 USE yomdb, only : MDBONM, MDBRST, MDBREV1, MOBHDR
 implicit none
-INTEGER_M :: seqno_Ccma(NROWS_MOBSU,2)
-INTEGER_M :: seqno_Ecma(NROWS_MOBHDR,3)
-INTEGER_M :: jCcma, jEcma, ikey, icount, jrow, jcol
+INTEGER_M:: seqno_Ccma(NROWS_MOBSU,2)
+INTEGER_M:: seqno_Ecma(NROWS_MOBHDR,3)
+INTEGER_M:: jCcma, jEcma, ikey, icount, jrow, jcol
 
 if (NCOLS_MOBSU /= NCOLS_MOBHDR) then
   CALL abortdb('MATCHUPDB(matchup_hdr)',&
@@ -240,9 +240,9 @@ USE yomdb, only : NROWS_ROBSU , NCOLS_ROBSU
 USE yomdb, only : NROWS_ROBODY, NCOLS_ROBODY
 USE yomdb, only : MDBONM, MDBESQN, ROBODY, MDBOMN
 implicit none
-INTEGER_M :: seqno_Ccma(NROWS_ROBSU,3)
-INTEGER_M :: seqno_Ecma(NROWS_ROBODY,4)
-INTEGER_M :: jCcma, jEcma, mkeys(2), icount, jrow, jcol
+INTEGER_M:: seqno_Ccma(NROWS_ROBSU,3)
+INTEGER_M:: seqno_Ecma(NROWS_ROBODY,4)
+INTEGER_M:: jCcma, jEcma, mkeys(2), icount, jrow, jcol
 
 if (NCOLS_ROBSU /= NCOLS_ROBODY) then
   CALL abortdb('MATCHUPDB(matchup_body)',&
@@ -314,9 +314,9 @@ USE yomdb, only : NROWS_ROBSU , NCOLS_ROBSU
 USE yomdb, only : NROWS_ROBHDR, NCOLS_ROBHDR
 USE yomdb, only : MDBONM, MDB1BCPTS1, ROBHDR
 implicit none
-INTEGER_M :: seqno_Ccma(NROWS_ROBSU,2)
-INTEGER_M :: seqno_Ecma(NROWS_ROBHDR,3)
-INTEGER_M :: jCcma, jEcma, ikey, icount, jrow, jcol
+INTEGER_M:: seqno_Ccma(NROWS_ROBSU,2)
+INTEGER_M:: seqno_Ecma(NROWS_ROBHDR,3)
+INTEGER_M:: jCcma, jEcma, ikey, icount, jrow, jcol
 
 if (NCOLS_ROBSU /= NCOLS_ROBHDR) then
   CALL abortdb('MATCHUPDB(matchup_sat)',&

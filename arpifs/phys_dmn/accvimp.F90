@@ -182,7 +182,7 @@ SUBROUTINE ACCVIMP ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !      2000-08, Cloud core buoyancy as a fraction of an undilute plume (GCVNU). - J.M. Piriou.
 !      2000-08, Stop convection if the lifting condensation level is not reached (uses SCO). - J.M. Piriou.
 !      2000-08, Introduce a qsat normalization into the smoothing of the Jq term (under LCVLIS=T). - J.M. Piriou.
-!      2001-02, Hysteresis of precipitations melting/freezing (uses temporarily USDMLT). - J.M. Piriou.
+!      2001-02, Hysteresis of precipitations melting/freezing (uses GCVMLT). - J.M. Piriou.
 
 !-----------------------------------------------------------------------
 
@@ -198,7 +198,7 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
             &RGAMD
 USE YOMPHY0  , ONLY : ECMNP    ,SCO      ,TENTR    ,TENTRX   ,&
             &TUDGP    ,USDMLT   ,GCVADS   ,GCVBETA  ,GCVPSI   ,&
-            &GCVALFA  ,GCVNU
+            &GCVALFA  ,GCVNU, GCVMLT
 USE YOMPHY2  , ONLY : TSPHY
 
 
@@ -448,7 +448,7 @@ ZENTRN=TENTR*SQRT(SQRT(TENTR/TENTRX))
 
 ! TEMPORARY SWITCH LLNEWM: TRUE IF THE NEW APPROACH FOR THE MELTING/FREEZING 
 ! OF CONVECTIVE PRECIPITATIONS IS USED.
-LLNEWM=USDMLT < _ZERO_
+LLNEWM=GCVMLT > _ZERO_
 
 IF(LNEIGE .AND. LLNEWM) THEN
   !
@@ -462,7 +462,7 @@ IF(LNEIGE .AND. LLNEWM) THEN
   ENDDO
   DO JLEV=2,KLEV
     DO JLON=KIDIA,KFDIA
-      ZSNP(JLON,JLEV)=MAX(_ZERO_,MIN(_ONE_,ZSNP(JLON,JLEV-1)-USDMLT &
+      ZSNP(JLON,JLEV)=MAX(_ZERO_,MIN(_ONE_,ZSNP(JLON,JLEV-1)+GCVMLT &
        &*(RTT-PT(JLON,JLEV))*(PAPHI(JLON,JLEV-1)-PAPHI(JLON,JLEV))))
     ENDDO
   ENDDO

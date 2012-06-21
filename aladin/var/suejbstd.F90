@@ -4,16 +4,15 @@ SUBROUTINE SUEJBSTD(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,KLEV,KNUMB)
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NMSMAX
-USE YOMCT0   , ONLY : LMESSP   ,NPROC
-USE YOMJG    , ONLY : NFCEMVO  ,NFCEMU   ,NFCEMZ   ,NFCEMQ   ,&
-            &NFCEMT   ,NFCEMTU  ,NFCEMD   ,REDNMC   ,FCEMN    ,&
-            &FCEMNP   ,FCEMNPU
+USE YOMCT0   , ONLY : NPROC
+USE YOMJG    , ONLY : REDNMC   ,FCEMN
 USE YEMLAP   , ONLY : NCPLM    ,NPME     ,RLEPDIN  ,RLEPINN
 USE YOMGEM   , ONLY : VP00
 USE YOMDYN   , ONLY : NLOSP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : ROMEGA
 USE YEMGEO   , ONLY : ERPK
+USE MPL_MODULE
 
 #ifdef DOC
 !**** *SUEJBSTD* - Prepare gdpt standard errors for background constraint Jb
@@ -54,6 +53,8 @@ USE YEMGEO   , ONLY : ERPK
 !     98-04-21 : M. Siroka : new Jb implementation
 !     99-06-10 : C. Fischer: update for al11t2
 !     99-06-16 : M. Siroka : remove 'NONSEP93'
+!     01-03-15 : C. Fischer: FCEMN is now a f90 structure. SUECGES is now
+!                           called directly from SU0YOMB.
 !     ------------------------------------------------------------------
 #endif
 
@@ -75,7 +76,6 @@ REAL_B, INTENT(IN) :: PCOVTPS(KLEV+1,KLEV+1,0:KNUMB-1),&
 REAL_B :: ZVARP(NFLEVG),ZVARD(NFLEVG),ZVARQ(NFLEVG),&
      &ZVART(NFLEVG),ZVARTU(NFLEVG),ZVARSP,ZVARSPU
 REAL_B :: ZVARVO(NFLEVG),ZVARU(NFLEVG)
-REAL_B :: ZLENP(NFLEVG),ZLENVO(NFLEVG)
 INTEGER_M :: INUMKSTAR (0:NSMAX)
 
 !     LOCAL INTEGER SCALARS
@@ -174,45 +174,37 @@ ZVARSP=ZVARSPU*4._JPRB
 !             variances to agree with typical 6-hour forecast errors.
 !             The f-plane approximation is ok for z except near the ground.
 
-NFCEMVO=1
-NFCEMD =2
-NFCEMU =3
-NFCEMZ =4
-NFCEMT =5
-NFCEMTU=6
-NFCEMQ =7
-
 DO JJ=1,NFLEVG
-  FCEMN(JJ,NFCEMVO)=REDNMC*SQRT(ZVARVO(JJ))
-  FCEMN(JJ,NFCEMD )=REDNMC*SQRT(ZVARD(JJ))
-  FCEMN(JJ,NFCEMU )=REDNMC*SQRT(ZVARU(JJ))
-  FCEMN(JJ,NFCEMZ )=REDNMC*SQRT(ZVARP(JJ))
-  FCEMN(JJ,NFCEMT )=REDNMC*SQRT(ZVART(JJ))
-  FCEMN(JJ,NFCEMTU)=REDNMC*SQRT(ZVARTU(JJ))
+  FCEMN%VO(JJ)=REDNMC*SQRT(ZVARVO(JJ))
+  FCEMN%D (JJ)=REDNMC*SQRT(ZVARD(JJ))
+  FCEMN%U (JJ)=REDNMC*SQRT(ZVARU(JJ))
+  FCEMN%Z (JJ)=REDNMC*SQRT(ZVARP(JJ))
+  FCEMN%T (JJ)=REDNMC*SQRT(ZVART(JJ))
+  FCEMN%TU(JJ)=REDNMC*SQRT(ZVARTU(JJ))
 ! for ALADIN, Q should be always rescaled - not phased with CY22T1_r2 
-  FCEMN(JJ,NFCEMQ )=REDNMC*SQRT(ZVARQ(JJ))
+  FCEMN%Q (JJ)=REDNMC*SQRT(ZVARQ(JJ))
 ENDDO
-FCEMNPU= REDNMC*SQRT(ZVARSPU)
-FCEMNP = REDNMC*SQRT(ZVARSP)
-IF (NLOSP==1) FCEMNPU = FCEMNPU*VP00
-IF (NLOSP==1) FCEMNP  = FCEMNP *VP00
+FCEMN%PSU= REDNMC*SQRT(ZVARSPU)
+FCEMN%PS = REDNMC*SQRT(ZVARSP)
+IF (NLOSP==1) FCEMN%PSU = FCEMN%PSU*VP00
+IF (NLOSP==1) FCEMN%PS  = FCEMN%PS *VP00
 
 ! is this usefull (and correct) for ALADIN ? (errors of wind, mass etc.)
 
 IF(KPRT>=1)THEN
   WRITE(NULOUT,*) 'Reducing NMC stdev by factor ',REDNMC
   WRITE(NULOUT,*) 'Jb preliminary vertical stdev profiles:'
-  IF (NLOSP==0) WRITE(NULOUT,*) ' unbal ps : ',FCEMNPU*VP00
-  IF (NLOSP==1) WRITE(NULOUT,*) ' unbal ps : ',FCEMNPU
-  IF (NLOSP==0) WRITE(NULOUT,*) ' total ps : ',FCEMNP*VP00
-  IF (NLOSP==1) WRITE(NULOUT,*) ' total ps : ',FCEMNP
+  IF (NLOSP==0) WRITE(NULOUT,*) ' unbal ps : ',FCEMN%PSU*VP00
+  IF (NLOSP==1) WRITE(NULOUT,*) ' unbal ps : ',FCEMN%PSU
+  IF (NLOSP==0) WRITE(NULOUT,*) ' total ps : ',FCEMN%PS *VP00
+  IF (NLOSP==1) WRITE(NULOUT,*) ' total ps : ',FCEMN%PS
   WRITE(NULOUT,*) '       Vor      unbal Div  '//&
    &'    Wind        mass    '//&
    &'     T       unbal T         Q'
   DO JJ=1,NFLEVG
-    WRITE(NULOUT,'(I3,7(1X,G11.4))') JJ,FCEMN(JJ,NFCEMVO),&
-     &FCEMN(JJ,NFCEMD),FCEMN(JJ,NFCEMU) ,FCEMN(JJ,NFCEMZ),&
-     &FCEMN(JJ,NFCEMT),FCEMN(JJ,NFCEMTU),FCEMN(JJ,NFCEMQ)
+    WRITE(NULOUT,'(I3,7(1X,G11.4))') JJ,FCEMN%VO(JJ),&
+     &FCEMN%D(JJ),FCEMN%U(JJ) ,FCEMN%Z(JJ),&
+     &FCEMN%T(JJ),FCEMN%TU(JJ),FCEMN%Q(JJ)
   ENDDO
 ENDIF
 
@@ -223,12 +215,9 @@ ENDIF
 
 WRITE(NULOUT,*) '2.Read sigma-b fields from GRIB gdpt file'
 CALL FLUSH(NULOUT)
-IF (LMESSP.AND.(NPROC>1)) THEN
-  CALL MPE_BARRIER(IERR)
-  IF (IERR/=0) CALL ABOR1(' SUEJBSTD: ERROR IN MPE_BARRIER')
+IF (NPROC>1) THEN
+  CALL MPL_BARRIER(CDSTRING='SUEJBSTD:')
 ENDIF
-CALL SUECGES
-
 
 RETURN
 END SUBROUTINE SUEJBSTD

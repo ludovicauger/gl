@@ -1,5 +1,5 @@
 SUBROUTINE SUFPDIM(KFPGT1,KFPAUXB,KFPSPA,KFPSPD,KFPSPB,KFPGT0B,&
-                   &KFPDYNB,KFPLEI,KFPLED,KAFPOS,KFPXLEV)
+                   &KFPDYNB,KAFPOS,KFPXLEV)
 
 
 #include "tsmbkind.h"
@@ -47,10 +47,6 @@ USE YOMCT0B  , ONLY : LECMWF
 !          max. number of horizontal subdomains.
 ! KFPGT0B: max. number of fields to be horizontally post-processed
 ! KFPDYNB: max. number of post-processed dynamic fields.
-! KFPLEI : max. number of useful fields in the working arrays for the inverse
-!          Legendre transforms.
-! KFPLED : max. number of fields computed from wind in the working arrays for
-!          the direct Legendre transforms.
 ! KAFPOS : number of fields in buffer containing the horizontally interpolated model fields
 ! KFPXLEV: max. number of post-processing levels
 
@@ -97,7 +93,7 @@ IMPLICIT NONE
 !     DUMMY INTEGER SCALARS
 INTEGER_M, INTENT(IN) :: KFPXLEV
 INTEGER_M, INTENT(OUT) :: KFPSPA, KFPSPB
-INTEGER_M, INTENT(OUT) :: KFPSPD,  KFPLED,  KFPLEI,  KFPGT1, KFPGT0B
+INTEGER_M, INTENT(OUT) :: KFPSPD,  KFPGT1, KFPGT0B
 INTEGER_M, INTENT(OUT) :: KFPAUXB, KFPDYNB, KAFPOS
 
 
@@ -178,10 +174,6 @@ REAL_B :: ZFPLEV(KFPXLEV)
 !     ISPDFP : number of useful fields in SPDFP
 !     IGT0FPB: number of fields in GT0BUF during an horizontal pp. time step
 !     IDYNFPB: number of fields in GDFPBUF
-!     ILEIFP : number of fields in the working arrays for the inverse
-!          Legendre transforms.
-!     ILEDFP : number of fields in the working arrays for the direct
-!          Legendre transforms.
 
 !     ===== OTHER LOCAL VARIABLES =====
 
@@ -189,7 +181,7 @@ CHARACTER*1 CLVFP,CLHFP,CLLFP,CLWFP, CL
 CHARACTER*120 CLYFILE
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAUXFPB,IDYNFPB,IEN,IFPLEV,IGT0FPB,IGT1FP,ILEDFP,ILEIFP,&
+INTEGER_M :: IAUXFPB,IDYNFPB,IEN,IFPLEV,IGT0FPB,IGT1FP,&
  &IOFP2F,ISPAFP,ISPBFP,ISPDFP,IST,ITFPP,ITFPH,ITFPPV,ITFPS,ITFPTH,JSCAN, J
 
 !     LOCAL LOGICAL SCALARS
@@ -267,8 +259,6 @@ KFPSPD =0
 KFPSPB =0
 KFPGT0B=0
 KFPDYNB=0
-KFPLEI =0
-KFPLED =0
 KAFPOS =0
 
 CALL ALLOCATE_FULLPOS_REQUEST(QFPTYPE,NFPDOM,KFPXLEV,JPOSDYN)  
@@ -303,8 +293,6 @@ DO WHILE (JSCAN >= IST)
   ISPAFP  = 0
   ISPDFP  = 0
   ISPBFP  = 0
-  ILEDFP  = 0
-  ILEIFP  = 0
   DO J=1,JPOSDYN
     IAUXFPB = IAUXFPB + (1-QFPTYPE%IFIT(J))*QFPTYPE%ILEV(J)
     IGT1FP  = IGT1FP  + QFPTYPE%IFIT(J)*QFPTYPE%ILEV(J)*QFPTYPE%ISKP(J)
@@ -314,14 +302,6 @@ DO WHILE (JSCAN >= IST)
 !   later : 
 !   DO  JLEV=1, QFPTYPE%ILEV(J)
 !     ISPBFP  = ISPBFP  + QFPTYPE%IFIT(J)*QFPTYPE%IDIL(J)*QFPTYPE%IDOM(JLEV,J)
-!   ENDDO
-    ILEDFP  = ILEDFP  + 2*QFPTYPE%ILED(J)*QFPTYPE%ILEV(J)
-    ILEIFP  = ILEIFP  + 2*QFPTYPE%ILEI(J)*QFPTYPE%ILEV(J) + 2*QFPTYPE%IFIT(J)*&
-     &QFPTYPE%ILEV(J)*((1-QFPTYPE%IDIL(J))+(QFPTYPE%IDIL(J)*NFPDOM))
-!   later : 
-!   DO  JLEV=1, QFPTYPE%ILEV(J)
-!     ILEIFP  = ILEIFP  + 2*QFPTYPE%ILEI(J) + 2*QFPTYPE%IFIT(J)*&
-!      &((1-QFPTYPE%IDIL(J))+(QFPTYPE%IDIL(J)*QFPTYPE%IDOM(JLEV,J)))
 !   ENDDO
   ENDDO
   IGT0FPB = ISPAFP + ISPBFP
@@ -337,8 +317,6 @@ DO WHILE (JSCAN >= IST)
   IF (CLVFP == 'M') THEN
     KAFPOS =MAX(KAFPOS,IDYNFPB)
   ENDIF
-  KFPLEI =MAX(KFPLEI ,ILEIFP)
-  KFPLED =MAX(KFPLED ,ILEDFP)
 
   IF (IDYNFPB > 0.AND.CLLFP /= '0') THEN
 !   There are height or eta levels pp. => add preliminary scan

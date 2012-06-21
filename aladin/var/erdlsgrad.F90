@@ -6,7 +6,7 @@ USE YOMLUN   ,ONLY : NULOUT   ,NULUSR1
 USE YOMDIM   ,ONLY : NDGLL    ,NDGLG     ,NDLON   ,NFLEVG   ,&
             &LSPT     ,LSPQ   ,NDGSAL   ,NDGENL
 USE YOMCT0   ,ONLY : CNMEXP   ,LNHDYN  ,NPRINTLEV ,NPROC    ,NPRGPNS , &
-            &NPRGPEW  ,LOUTPUT,LMESSP
+            &NPRGPEW  ,LOUTPUT
 USE YOMOP    ,ONLY : CNMCA 
 USE YOMCT3   ,ONLY : NSTEP
 USE YOMCT2   ,ONLY : NSTAR2
@@ -22,6 +22,8 @@ USE YEMGT3B  ,ONLY : NBZONLW  ,NBZONLE  ,NELOEN   ,NBZONC   ,&
             &NEDLST   ,GT3GRD ,NLENGT3B
 USE YEMCT0   ,ONLY : NECRILSG 
 USE YOMOP    ,ONLY : NAGDIO
+USE MPL_MODULE
+
 
 !**** *ERDLSGRAD* - read gradient with respect to lateral boundaries in e801
 
@@ -53,6 +55,7 @@ USE YOMOP    ,ONLY : NAGDIO
 
 !     EXTERNALS.
 !     ----------
+!        MPL_SEND, MPL_RECV  -  communication interface
 
 !          NONE
 
@@ -68,6 +71,7 @@ USE YOMOP    ,ONLY : NAGDIO
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 2000-03-08
+!        C. Fischer 01-03-15 : new MPL message passing
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -294,8 +298,8 @@ IF (LLEXIST .AND. LLRDLSG) THEN
            ZBUF(IOFFLD:IOFFLD+ILST-1)=ZGBUFR(IFST:IFST+ILST-1,JFLD)
          ENDDO
 
-         CALL MPE_SEND(ZBUF,IDIM_BUF,MREALT,JPROC,ITAG,0,0,0,IERR)
-         IF (IERR < 0)CALL ABOR1('ERDLSGRAD:ERROR IN MPE_SEND')
+         CALL MPL_SEND(ZBUF(1:IDIM_BUF),KDEST=JPROC,KTAG=ITAG, &
+             &   CDSTRING='ERDLSGRAD:')
 
          IF (NPRINTLEV >= 1) THEN
            WRITE(NULOUT,*)'ERDLSGRAD => send gridpoint field to proc ',&
@@ -325,9 +329,8 @@ IF (LLEXIST .AND. LLRDLSG) THEN
 
     ITAG=MTAGDISTGP+INUML*IOMASTER*NPROC+MYPROC
 
-    CALL MPE_RECV(ZBUF,ILENMES,MREALT,IOMASTER,ITAG,&
-           &0,0,0,ILENR,ISENDER,ITAGR,IERR)
-    IF(IERR < 0) CALL ABOR1('ERDLSGRAD:ERROR IN MPE_RECV')
+    CALL MPL_RECV(ZBUF(1:ILENMES),KSOURCE=IOMASTER,KTAG=ITAG, &
+           & KOUNT=ILENR,KFROM=ISENDER,CDSTRING='ERDLSGRAD:')
 
     IF (NPRINTLEV >= 1) THEN
       WRITE(NULOUT,*) 'ERDLSGRAD => recv gridpoint field from proc '&

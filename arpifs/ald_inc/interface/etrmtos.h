@@ -1,5 +1,5 @@
-SUBROUTINE ETRMTOS(PPVOR,PPDIV,PPT,PPQ,PPSP,PPSPD,PPSVD,&
-                  &PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
+SUBROUTINE ETRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PPSPD,PPSVD,&
+                  &PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
                   &PSPSPDG,PSPSVDG,KBUFLEN)
 
 !**** *etrmtos * - transposition from horizontal to vertical spectral
@@ -20,6 +20,7 @@ SUBROUTINE ETRMTOS(PPVOR,PPDIV,PPT,PPQ,PPSP,PPSPD,PPSVD,&
 !        -------------------- PPDIV   -  distributed divergence
 !                             PPT     -  distributed temperature
 !                             PPQ     -  distributed humidity
+!                             PPO3    -  distributed ozone
 !                             PPSP    -  distributed surface pressure
 !                             PPSPD   -  distributed pressure departure (NHS)
 !                             PPSVD   -  distributed vertical divergence (NHS)
@@ -27,6 +28,7 @@ SUBROUTINE ETRMTOS(PPVOR,PPDIV,PPT,PPQ,PPSP,PPSPD,PPSVD,&
 !                             PSPDIVG -  divergence columns
 !                             PSPTG   -  temperature columns
 !                             PSPQG   -  humidity columns
+!                             PSPO3G  -  thermodynamical ozone columns
 !                             PSPSPG  -  surface pressure
 !                             PSPSPDG -  pressure departure columns
 !                             PSPSVDG -  vertical divergence columns
@@ -57,12 +59,13 @@ SUBROUTINE ETRMTOS(PPVOR,PPDIV,PPT,PPQ,PPSP,PPSPD,PPSVD,&
 !        98-12-09 C.Fischer Phasing with CY20 (removal of NPROCB etc ...)
 !        99-11-03 C.Fischer Phasing with CY21T2_r5 (OpenMP + barrier)
 !        00-04-11 F.Fischer Phase with CY22T1_r2 (remove mysendn,mysendv etc)
+!        01-03-30 M.Szczech Ozon introduced
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVL   ,LGPQ
+USE YOMDIM   , ONLY : NFLEVL   ,LGPQ     ,LSPO3
 USE YOMCT0   , ONLY : NPROC    ,NPRTRV   ,NPRTRN   ,LNHDYN
 USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,&
            &NPTRLL   ,MYSETV   ,MYSETN   ,&
@@ -81,9 +84,10 @@ INTEGER_M :: KBUFLEN
 
 REAL_B,INTENT(IN)  :: PPVOR(:,:),PPDIV(:,:)
 REAL_B,INTENT(IN)  :: PPT(:,:),PPQ(:,:),PPSP(:)
+REAL_B,INTENT(IN)  :: PPO3(:,:)
 REAL_B,INTENT(IN)  :: PPSPD(:,:),PPSVD(:,:)
 REAL_B,INTENT(OUT) :: PSPVORG(:,:),PSPDIVG (:,:)
 REAL_B,INTENT(OUT) :: PSPTG (:,:),PSPQG (:,:)
-REAL_B,INTENT(OUT) :: PSPSPG (:)
+REAL_B,INTENT(OUT) :: PSPO3G (:,:),PSPSPG (:)
 REAL_B,INTENT(OUT) :: PSPSPDG(:,:),PSPSVDG(:,:)
 END SUBROUTINE ETRMTOS

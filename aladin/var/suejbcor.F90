@@ -15,7 +15,6 @@ USE YOMLEG   , ONLY : RMU
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
 USE YOMMP    , ONLY : MYPROC   ,MYSETW
 USE YEMMP    , ONLY : NUEMP    ,NEPROCN
-USE YOMCT0   , ONLY : LMESSP
 
 #ifdef DOC
 !**** *SUEJBCOR* - Prepare spectral correlations for background constraint Jb
@@ -50,6 +49,7 @@ USE YOMCT0   , ONLY : LMESSP
 !     99-06-10 : C. Fischer: update for cy21t2
 !     99-06-16 : M. Siroka : remove 'NONSEP93'
 !     00-04-10 : J. Vivoda : clean ALADIN DM in YEMMP
+!     01-03-14 : C. Fischer: remove lmessp / fgscnm becomes a structure
 !     ------------------------------------------------------------------
 #endif
 
@@ -98,7 +98,7 @@ INTEGER_M :: IFIL, IFLEV, IK,&
              &INLOC
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZPI, ZPOLE, ZSUM, ZX, ZZZ, ZMOVERN
+REAL_B :: ZPI, ZPOLE, ZSUM, ZX, ZZZ, ZMOVERN, ZWEIGHT
 
 !     -----------------------------------------------------------------
 #include "fkstar.h"
@@ -198,14 +198,14 @@ DO JN=0,KNUMB-1
 
 
   CALL EIGENMD(ZCORP,ZFGEDVNS(1,1,INLOC),ZEIGVAL,NFLEVG)
-  ZFGEGVNS(:,INLOC)=_ONE_/ZEIGVAL(:)
+  ZFGEGVNS(:,INLOC)=_ONE_/SQRT(ZEIGVAL(:))
   CALL EIGENMD(ZCORD,ZFGEDVND(1,1,INLOC),ZEIGVAL,NFLEVG)
-  ZFGEGVND(:,INLOC)=_ONE_/ZEIGVAL(:)
+  ZFGEGVND(:,INLOC)=_ONE_/SQRT(ZEIGVAL(:))
   CALL EIGENMD(ZCORQ,ZFGEDVNQ(1,1,INLOC),ZEIGVAL,NFLEVG)
-  ZFGEGVNQ(:,INLOC)=_ONE_/ZEIGVAL(:)
+  ZFGEGVNQ(:,INLOC)=_ONE_/SQRT(ZEIGVAL(:))
   IF (CDJBTYPE=='STABAL96') THEN
     CALL EIGENMD(ZCORTPS,ZFGEDVNU(1,1,INLOC),ZEIGVAL2,NFLEVG+1)
-    ZFGEGVNU(:,INLOC)=_ONE_/ZEIGVAL2(:)
+    ZFGEGVNU(:,INLOC)=_ONE_/SQRT(ZEIGVAL2(:))
   ENDIF
 
 ENDDO
@@ -338,23 +338,29 @@ HORIZ_LOOP : DO JFIL=1,IVARMAX
 
   ZMOVERN = REAL(NMSMAX,JPRB)/REAL(NSMAX,JPRB)
 
-  DO JLEV=1,IFLEV
-    IFIL=JLEV+(JFIL-1)*NFLEVG
-    DO JN=0,NSMAX
-      IF (JN /= 0 .AND. JN /= NSMAX) THEN
-        FGSCNM(IFIL,JN)=MAX( 1.E-20_JPRB , ZSPEC(JLEV,JN)/&
-         &(_TWO_*ZPI*JN*ZMOVERN))
-      ELSEIF (JN == 0) THEN
-        FGSCNM(IFIL,JN)=MAX( 1.E-20_JPRB , ZSPEC(JLEV,JN)/&
-         &(ZPI*ZMOVERN/4._JPRB))
-      ELSEIF (JN == NSMAX) THEN
-        FGSCNM(IFIL,JN)=MAX( 1.E-20_JPRB , ZSPEC(JLEV,JN)/&
-         &(ZPI*(REAL(NSMAX,JPRB)-0.25_JPRB)*ZMOVERN))
-      ENDIF
-      FGSCNM(IFIL,JN)=_ONE_/SQRT(FGSCNM(IFIL,JN))
-    ENDDO
-    IF(MINVAL(FGSCNM(IFIL,0:NSMAX)) <= TINY(ZZZ))&
-     &CALL ABOR1('SUEJBCOR ERROR : Non positive Ch operator')
+  DO JN=0,NSMAX
+    IF (JN /= 0 .AND. JN /= NSMAX) THEN
+      ZWEIGHT=_TWO_*ZPI*JN*ZMOVERN
+    ELSEIF (JN == 0) THEN
+      ZWEIGHT=ZPI*ZMOVERN/4._JPRB
+    ELSEIF (JN == NSMAX) THEN
+      ZWEIGHT=ZPI*(REAL(NSMAX,JPRB)-0.25_JPRB)*ZMOVERN
+    ENDIF
+    IF (JFIL==1) THEN
+      FGSCNM%VOR(:,JN)= 1.0_JPRB / SQRT( ZSPEC(:,JN)/ZWEIGHT )
+    ELSE IF (JFIL==2) THEN
+      FGSCNM%DIV(:,JN)= 1.0_JPRB / SQRT( ZSPEC(:,JN)/ZWEIGHT )
+    ELSE IF (JFIL==3) THEN
+      FGSCNM%TU (:,JN)= 1.0_JPRB / SQRT( ZSPEC(:,JN)/ZWEIGHT )
+    ELSE IF (JFIL==4) THEN
+      FGSCNM%Q  (:,JN)= 1.0_JPRB / SQRT( ZSPEC(:,JN)/ZWEIGHT )
+    ELSE IF (JFIL==5) THEN
+      FGSCNM%TU (:,JN)= 1.0_JPRB / SQRT( ZSPEC(:,JN)/ZWEIGHT )
+    ELSE IF (JFIL==6) THEN
+      FGSCNM%PSU(JN)  = 1.0_JPRB / SQRT( ZSPEC(1,JN)/ZWEIGHT )
+    ELSE
+      CALL ABOR1 ('UNEXPECTED JFIL WHEN FILLING FGSCNM')
+    ENDIF
   ENDDO
 
 ENDDO HORIZ_LOOP
@@ -458,7 +464,18 @@ VARIABLE_LOOP : DO JFIL=1,IVARMAX
       IFIL=JLEV+(JFIL-1)*NFLEVG
       ZSUM=_ZERO_
       DO JN=0,NSMAX
-        ZSUM=ZSUM+RLEPDIN(NPME(1)+JN)/(FGSCNM(IFIL,JN)**2)
+        IF (JFIL==1) ZSUM=ZSUM+RLEPDIN(NPME(1)+JN) &
+                    &                    /(FGSCNM%VOR(JLEV,JN)**2)
+        IF (JFIL==2) ZSUM=ZSUM+RLEPDIN(NPME(1)+JN) &
+                    &                    /(FGSCNM%DIV(JLEV,JN)**2)
+        IF (JFIL==3) ZSUM=ZSUM+RLEPDIN(NPME(1)+JN) &
+                    &                    /(FGSCNM%TU(JLEV,JN)**2)
+        IF (JFIL==4) ZSUM=ZSUM+RLEPDIN(NPME(1)+JN) &
+                    &                    /(FGSCNM%Q(JLEV,JN)**2)
+        IF (JFIL==5) ZSUM=ZSUM+RLEPDIN(NPME(1)+JN) &
+                    &                    /(FGSCNM%TU(JLEV,JN)**2)
+        IF (JFIL==6) ZSUM=ZSUM+RLEPDIN(NPME(1)+JN) &
+                    &                    /(FGSCNM%PSU(JN)**2)
       ENDDO
       ZSPLSC(JLEV)=SQRT( -_TWO_/ ZSUM )
     ENDDO
@@ -477,7 +494,12 @@ VARIABLE_LOOP : DO JFIL=1,IVARMAX
       WRITE(NULTMP,*) ' log10(n) log10(var)  n        var'
       IFIL=JLEV+(JFIL-1)*NFLEVG
       DO JN=0,NSMAX
-        ZX=_ONE_/(FGSCNM(IFIL,JN)**2)
+        IF (JFIL==1) ZX=_ONE_/(FGSCNM%VOR(JLEV,JN)**2)
+        IF (JFIL==2) ZX=_ONE_/(FGSCNM%DIV(JLEV,JN)**2)
+        IF (JFIL==3) ZX=_ONE_/(FGSCNM%TU (JLEV,JN)**2)
+        IF (JFIL==4) ZX=_ONE_/(FGSCNM%Q  (JLEV,JN)**2)
+        IF (JFIL==5) ZX=_ONE_/(FGSCNM%TU (JLEV,JN)**2)
+        IF (JFIL==6) ZX=_ONE_/(FGSCNM%PSU(JN)**2)
         WRITE(NULTMP,FMT='(E11.4,1X,E11.4,1X,I3,1X,E11.4)')&
          &LOG10(MAX(TINY(ZZZ),REAL(JN,JPRB))),LOG10(ZX),JN,ZX
       ENDDO
@@ -496,7 +518,12 @@ VARIABLE_LOOP : DO JFIL=1,IVARMAX
     DO JLEV=1,IFLEV
       IFIL=JLEV+(JFIL-1)*NFLEVG
       DO JN=0,NSMAX
-        ZSPECS(JLEV,JN+1)=_ONE_/(FGSCNM(IFIL,JN)**2)
+        IF (JFIL==1) ZSPECS(JLEV,JN+1)=_ONE_/(FGSCNM%VOR(JLEV,JN)**2)
+        IF (JFIL==2) ZSPECS(JLEV,JN+1)=_ONE_/(FGSCNM%DIV(JLEV,JN)**2)
+        IF (JFIL==3) ZSPECS(JLEV,JN+1)=_ONE_/(FGSCNM%TU (JLEV,JN)**2)
+        IF (JFIL==4) ZSPECS(JLEV,JN+1)=_ONE_/(FGSCNM%Q  (JLEV,JN)**2)
+        IF (JFIL==5) ZSPECS(JLEV,JN+1)=_ONE_/(FGSCNM%TU (JLEV,JN)**2)
+        IF (JFIL==6) ZSPECS(JLEV,JN+1)=_ONE_/(FGSCNM%PSU(JN)**2)
       ENDDO
     ENDDO
     CALL ESPEREE(NFLEVG,IFLEV,ZSPECS,ZREEL)

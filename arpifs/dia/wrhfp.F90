@@ -4,7 +4,7 @@ SUBROUTINE WRHFP(CDCONF)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC
+USE YOMCT0   , ONLY : NPROC    ,NPOSTS   ,NFRPOS   ,N3DINI
 USE YOMDIM   , ONLY : NFPPHYB  ,NFPDYNB  ,NFPAUXB
 USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
 USE YOMFPC   , ONLY : CFPIDEN  ,NFPDOM   ,NFPGRIB  ,LFPNORM  ,&
@@ -72,6 +72,7 @@ USE MPL_MODULE
 !    R. El Khatib : 00-03-03 Fixes on IO handling for bogussing
 !    D.Dent       : 00-09-01 convert from MPE to MPL
 !    R. El Khatib : 00-11-02 Proper merge with extgpf
+!    R. El Khatib : 01-03-16 IDATEF(10)=time of previous event ; N3DINI for tests
 !     ------------------------------------------------------------------
 #endif
 
@@ -203,8 +204,8 @@ IF (MYPROC == IOUTPROC) THEN
   INIMES = 0
   LLIMST=.TRUE.
   CALL INI3WRFP(CLFPFN,CLFPCA,IULFP,INBARP,NFPCT0)
-  IDTIME=1
-  CALL SUPPDATE(IDTIME,IDATEF)
+  IDTIME=1-N3DINI
+  CALL SUPPDATE(IDTIME,NPOSTS,NFRPOS,IDATEF)
 ENDIF
 
 !*       2. EXTRACT DATA, DISTRIBUTE IT TO "I/O" PROCS. THEN WRITE OUT

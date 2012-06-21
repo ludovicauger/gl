@@ -3,8 +3,6 @@ SUBROUTINE ESPCHAD(CDCONF)
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NTASKS   ,LMLTSK
-USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
 
 #ifdef DOC
 
@@ -14,7 +12,7 @@ USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
 !     Purpose.
 !     --------
 !        Prepare for calling spectral space computations by setting
-!        up IO-scheme etc. Call ESPCM - multi-tasking interface
+!        up IO-scheme etc. Call ESPCMAD - multi-tasking interface
 !        to spectral space computations.
 
 !**   Interface.
@@ -59,7 +57,6 @@ CHARACTER*1 CDCONF
 EXTERNAL ESPCMAD
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: JROC
 
 !     ------------------------------------------------------------------
 
@@ -69,27 +66,7 @@ INTEGER_M :: JROC
 
 !        1.0  Spectral computations multitasked on N
 
-M=0
-IF(LMLTSK) THEN
-  DO JROC=1,NTASKS-1
-    NTSKCA(3,JROC)=JROC
-    NTSKCA(5,JROC)=NSTKSZ
-    NTSKCA(7,JROC)=NSTKINC
-#ifdef SX4
-    CALL PTFORK(NTSKCA(2,JROC),NTSKCA(3,JROC),ESPCMAD,CDCONF)
-#else
-    CALL TSKSTART(NTSKCA(1,JROC),ESPCMAD,CDCONF)
-#endif
-  ENDDO
-
-  CALL ESPCMAD(CDCONF)
-
-  DO JROC=1,NTASKS-1
-    CALL TSKWAIT(NTSKCA(1,JROC))
-  ENDDO
-ELSE
-  CALL ESPCMAD(CDCONF)
-ENDIF
+CALL ESPCMAD(CDCONF)
 
 !     ------------------------------------------------------------------
 

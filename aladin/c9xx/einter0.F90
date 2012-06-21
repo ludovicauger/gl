@@ -4,7 +4,7 @@ SUBROUTINE EINTER0(KPX,KPY,KPINT)
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
-USE YOMCT0   , ONLY : LRPLANE  ,LMESSP
+USE YOMCT0   , ONLY : LRPLANE
 USE YOMGEM   , ONLY : NSTAGP
 USE YEMGEO   , ONLY : ELAT1    ,ELAT2    ,EDELX    ,EDELY
 USE YOMGC    , ONLY : GM
@@ -36,6 +36,7 @@ USE YOMCST   , ONLY : RPI      ,RA
 
 !         D. Giard  MARCH 97 (from INCLI0)
 !         Modified 00/09/15 by D. Giard (message passing)
+!         Modified 01/03/15 by M. Szczech phasing->al15 (lmessp cleaning)
 
 #endif
 
@@ -57,11 +58,7 @@ REAL_B :: ZD, ZEPS, ZM, ZP, ZR
 
 
 ZEPS=1.E-12_JPRB
-IF (LMESSP) THEN
-  ID=1
-ELSE
-  ID=0
-ENDIF
+ID=1
 
 IF (LRPLANE) THEN
   ZM= 1.E10_JPRB

@@ -55,6 +55,7 @@ USE YOMCT0B  , ONLY : LECMWF
 !      R. El Khatib : 00-03-22 Support for new phys. fields
 !        D. Giard : 00-10-25 Albedos for bare ground and vegetation
 !      R. El Khatib : 00-08-18 derived type for dynamic fields
+!        R. El Khatib : 01-05-04 Duration of total precipitations,HUn,HUx
 !     ------------------------------------------------------------------
 #endif
 
@@ -81,37 +82,37 @@ WRITE(UNIT=NULOUT,FMT='(3X,''Description'',12X,'' : '','' TYPE NAME  '',&
 
 ILIMIT=3
 I=NULOUT
-WRITE(I,9) '             Geopotential','TFP_Z   ',TFP_Z
-WRITE(I,9) '              Temperature','TFP_T   ',TFP_T
-WRITE(I,9) '       U-momentum of wind','TFP_U   ',TFP_U
-WRITE(I,9) '       V-momentum of wind','TFP_V   ',TFP_V
-WRITE(I,9) '        Specific humidity','TFP_Q   ',TFP_Q
-WRITE(I,9) '        Relative humidity','TFP_HU  ',TFP_HU
-WRITE(I,9) '        Vertical velocity','TFP_VV  ',TFP_VV
-WRITE(I,9) '                Vorticity','TFP_VOR ',TFP_VOR
-WRITE(I,9) '               Divergence','TFP_DIV ',TFP_DIV
-WRITE(I,9) '       velocity potential','TFP_PSI ',TFP_PSI
-WRITE(I,9) '          Stream function','TFP_KHI ',TFP_KHI
-WRITE(I,9) ' atmospheric liquid water','TFP_W   ',TFP_W
-WRITE(I,9) '  atmospheric solid water','TFP_S   ',TFP_S
-WRITE(I,9) '    Potential temperature','TFP_TH  ',TFP_TH
+WRITE(I,9) 'Geopotential.............','TFP_Z   ',TFP_Z
+WRITE(I,9) 'Temperature..............','TFP_T   ',TFP_T
+WRITE(I,9) 'U-momentum of wind.......','TFP_U   ',TFP_U
+WRITE(I,9) 'V-momentum of wind.......','TFP_V   ',TFP_V
+WRITE(I,9) 'Specific humidity........','TFP_Q   ',TFP_Q
+WRITE(I,9) 'Relative humidity........','TFP_HU  ',TFP_HU
+WRITE(I,9) 'Vertical velocity........','TFP_VV  ',TFP_VV
+WRITE(I,9) 'Vorticity................','TFP_VOR ',TFP_VOR
+WRITE(I,9) 'Divergence...............','TFP_DIV ',TFP_DIV
+WRITE(I,9) 'Velocity potential.......','TFP_PSI ',TFP_PSI
+WRITE(I,9) 'Stream function..........','TFP_KHI ',TFP_KHI
+WRITE(I,9) 'Atmospheric liquid water.','TFP_W   ',TFP_W
+WRITE(I,9) 'Atmospheric solid water..','TFP_S   ',TFP_S
+WRITE(I,9) 'Potential temperature....','TFP_TH  ',TFP_TH
 WRITE(I,9) 'Wet bulb pot. temperature','TFP_THPW',TFP_THPW
-WRITE(I,9) '           cloud fraction','TFP_CLF ',TFP_CLF
-WRITE(I,9) '                    ozone','TFP_O3MX',TFP_O3MX
-WRITE(I,9) '            Wind velocity','TFP_WND ',TFP_WND
-WRITE(I,9) '  Equiv. pot. temperature','TFP_ETH ',TFP_ETH
-WRITE(I,9) '       Absolute Vorticity','TFP_ABS ',TFP_ABS
-WRITE(I,9) '   Stretching Deformation','TFP_STD ',TFP_STD
-WRITE(I,9) '      Potential Vorticity','TFP_PV  ',TFP_PV
-WRITE(I,9) '     Shearing Deformation','TFP_SHD ',TFP_SHD
-WRITE(I,9) '                 Pressure','TFP_P   ',TFP_P
-WRITE(I,9) '       Pressure Departure','TFP_PD  ',TFP_PD
-WRITE(I,9) '     Montgomery potential','TFP_MG  ',TFP_MG
+WRITE(I,9) 'Cloud fraction...........','TFP_CLF ',TFP_CLF
+WRITE(I,9) 'Ozone....................','TFP_O3MX',TFP_O3MX
+WRITE(I,9) 'Wind velocity............','TFP_WND ',TFP_WND
+WRITE(I,9) 'Equiv. pot. temperature..','TFP_ETH ',TFP_ETH
+WRITE(I,9) 'Absolute Vorticity.......','TFP_ABS ',TFP_ABS
+WRITE(I,9) 'Stretching Deformation...','TFP_STD ',TFP_STD
+WRITE(I,9) 'Potential Vorticity......','TFP_PV  ',TFP_PV
+WRITE(I,9) 'Shearing Deformation.....','TFP_SHD ',TFP_SHD
+WRITE(I,9) 'Pressure.................','TFP_P   ',TFP_P
+WRITE(I,9) 'Pressure Departure.......','TFP_PD  ',TFP_PD
+WRITE(I,9) 'Montgomery potential.....','TFP_MG  ',TFP_MG
 WRITE(I,9) 'Pseudo Vertic. Divergence','TFP_VD  ',TFP_VD
 WRITE(I,9) 'True Vertical NH Velocity','TFP_VW  ',TFP_VW
 DO JVAR=1,JPOSSCVA
-  WRITE(I,8) '     Passive scalar nr ',JVAR,'TFP_SCVA(',&
-   &JVAR,')',TFP_SCVA(JVAR)  
+  WRITE(I,8) 'Passive scalar nr ',JVAR,'TFP_SCVA(',&
+   &JVAR,').....',TFP_SCVA(JVAR)  
   IF (JVAR == ILIMIT) THEN
     WRITE(I,7) '(truncated list - ',JPOSSCVA,' variables)'
     EXIT
@@ -128,37 +129,42 @@ ENDDO
 
 WRITE(UNIT=NULOUT,FMT='(/,'' SURFACE FIELDS FROM DYNAMIC :'')')
 
-WRITE(I,9) '         Surface pressure','TFP_SP  ',TFP_SP
-WRITE(I,9) '  Mean sea level pressure','TFP_MSL ',TFP_MSL
-WRITE(I,9) '     Surface geopotential','TFP_FIS ',TFP_FIS
-WRITE(I,9) '               Map factor','TFP_GM  ',TFP_GM
-WRITE(I,9) ' Tropo. Folding Indicator','TFP_FOL ',TFP_FOL
-WRITE(I,9) '   U-momentum of ICAO jet','TFP_UJET',TFP_UJET
-WRITE(I,9) '   V-momentum of ICAO jet','TFP_VJET',TFP_VJET
-WRITE(I,9) '        ICAO jet pressure','TFP_PJET',TFP_PJET
-WRITE(I,9) ' ICAO Tropopause pressure','TFP_PCAO',TFP_PCAO
-WRITE(I,9) '  ICAO Tropo. temperature','TFP_TCAP',TFP_TCAO
+WRITE(I,9) 'Surface pressure.........','TFP_SP  ',TFP_SP
+WRITE(I,9) 'Mean sea level pressure..','TFP_MSL ',TFP_MSL
+WRITE(I,9) 'Surface geopotential.....','TFP_FIS ',TFP_FIS
+WRITE(I,9) 'Map factor...............','TFP_GM  ',TFP_GM
+WRITE(I,9) 'Tropo. Folding Indicator.','TFP_FOL ',TFP_FOL
+WRITE(I,9) 'U-momentum of ICAO jet...','TFP_UJET',TFP_UJET
+WRITE(I,9) 'V-momentum of ICAO jet...','TFP_VJET',TFP_VJET
+WRITE(I,9) 'ICAO jet pressure........','TFP_PJET',TFP_PJET
+WRITE(I,9) 'ICAO Tropopause pressure.','TFP_PCAO',TFP_PCAO
+WRITE(I,9) 'ICAO Tropo. temperature..','TFP_TCAO',TFP_TCAO
+WRITE(I,9) 'Pressure of iso-t=0 .....','TFP_PT0B',TFP_PT0B
+WRITE(I,9) 'altitude of iso-t=0 .....','TFP_HT0B',TFP_HT0B
+WRITE(I,9) 'altitude of iso-tprimw=0 ','TFP_HTPW',TFP_HTPW
 WRITE(I,9) 'Surface Vertical Velocity','TFP_WWS ',TFP_WWS
-WRITE(I,9) ' Log. of Surface pressure','TFP_LNSP',TFP_LNSP
-WRITE(I,9) '                    U cls','TFP_UCLS',TFP_UCLS
-WRITE(I,9) '                    V cls','TFP_VCLS',TFP_VCLS
-WRITE(I,9) '                    T cls','TFP_TCLS',TFP_TCLS
-WRITE(I,9) '                    Q cls','TFP_QCLS',TFP_QCLS
-WRITE(I,9) '                   HU cls','TFP_RCLS',TFP_RCLS
-WRITE(I,9) '       module of wind cls','TFP_FCLS',TFP_FCLS
-WRITE(I,9) ' Maxi. temperature in cls','TFP_TX  ',TFP_TX
-WRITE(I,9) ' Mini. temperature in cls','TFP_TN  ',TFP_TN
-WRITE(I,9) '                     CAPE','TFP_CAPE',TFP_CAPE
-WRITE(I,9) '                     CIEN','TFP_CIEN',TFP_CIEN
-WRITE(I,9) '                    MOCON','TFP_MOCO',TFP_MOCO
-WRITE(I,9) '       Total water vapour','TFP_TWV ',TFP_TWV
-WRITE(I,9) '                  U gusts','TFP_UGST',TFP_UGST
-WRITE(I,9) '                  V gusts','TFP_VGST',TFP_VGST
-WRITE(I,9) '          module of gusts','TFP_FGST',TFP_FGST
-WRITE(I,9) '        Height of the PBL','TFP_HCLP',TFP_HCLP
+WRITE(I,9) 'Log. of Surface pressure.','TFP_LNSP',TFP_LNSP
+WRITE(I,9) 'U cls....................','TFP_UCLS',TFP_UCLS
+WRITE(I,9) 'V cls....................','TFP_VCLS',TFP_VCLS
+WRITE(I,9) 'T cls....................','TFP_TCLS',TFP_TCLS
+WRITE(I,9) 'Q cls....................','TFP_QCLS',TFP_QCLS
+WRITE(I,9) 'HU cls...................','TFP_RCLS',TFP_RCLS
+WRITE(I,9) 'Module of wind cls.......','TFP_FCLS',TFP_FCLS
+WRITE(I,9) 'Maxi. temperature in cls.','TFP_TX  ',TFP_TX
+WRITE(I,9) 'Mini. temperature in cls.','TFP_TN  ',TFP_TN
+WRITE(I,9) 'Maxi. rel. moist. in cls.','TFP_HUX ',TFP_HUX
+WRITE(I,9) 'Mini. rel. moist. in cls.','TFP_HUN ',TFP_HUN
+WRITE(I,9) 'CAPE.....................','TFP_CAPE',TFP_CAPE
+WRITE(I,9) 'CIEN.....................','TFP_CIEN',TFP_CIEN
+WRITE(I,9) 'MOCON....................','TFP_MOCO',TFP_MOCO
+WRITE(I,9) 'Total water vapour.......','TFP_TWV ',TFP_TWV
+WRITE(I,9) 'U gusts..................','TFP_UGST',TFP_UGST
+WRITE(I,9) 'V gusts..................','TFP_VGST',TFP_VGST
+WRITE(I,9) 'Module of gusts..........','TFP_FGST',TFP_FGST
+WRITE(I,9) 'Height of the PBL........','TFP_HCLP',TFP_HCLP
 DO JVAR=1,JPOSFSU
-  WRITE(I,8) ' Free surface field nr ',JVAR,'TFP_FSU(',&
-   &JVAR,')',TFP_FSU(JVAR)  
+  WRITE(I,8) 'Free surface field nr ',JVAR,'TFP_FSU(',&
+   &JVAR,').',TFP_FSU(JVAR)  
   IF (JVAR == ILIMIT) THEN
     WRITE(I,7) '(truncated list - ',JPOSFSU,' variables)'
     EXIT
@@ -494,6 +500,9 @@ WRITE(UNIT=NULOUT,FMT=&
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNCMOCO= '',A16,''   NBCMOCO= '',I2)')&
  &'MOCON out of the model',CNCMOCO,NBCMOCO
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNCDUTP= '',A16,''   NBCDUTP= '',I2)')&
+ &'Duration of total precipitations',CNCDUTP,NBCDUTP
 
 WRITE(UNIT=NULOUT,FMT='(/,'' INSTANTANEOUS DIAGNOSTICS :'')')
 WRITE(UNIT=NULOUT,FMT=&
@@ -610,6 +619,12 @@ WRITE(UNIT=NULOUT,FMT=&
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNXVGST= '',A16,''   NBXVGST= '',I2)')&
  &'V-momentum of gusts out of the model',CNXVGST,NBXVGST
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNXX2HU= '',A16,''   NBXX2HU= '',I2)')&
+ &'Maximum relative moisture at 2 meters',CNXX2HU,NBXX2HU
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNXN2HU= '',A16,''   NBXN2HU= '',I2)')&
+ &'Minimum relative moisture at 2 meters',CNXN2HU,NBXN2HU
 
 
 WRITE(UNIT=NULOUT,FMT='(4('' ('',I5,'')''))')(MNAMPDS(J),J=1,JPOSPHY)
