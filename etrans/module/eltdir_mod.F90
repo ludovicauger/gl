@@ -1,7 +1,9 @@
 MODULE ELTDIR_MOD
 CONTAINS
 SUBROUTINE ELTDIR(KM,KMLOC,KF_FS,KF_UV,KF_SCALARS,KLED2,&
- & PSPVOR,PSPDIV,PSPSCALAR,KFLDPTRUV,KFLDPTRSC,PSPMEANU,PSPMEANV)
+ & PSPVOR,PSPDIV,PSPSCALAR,&
+ & PSPSC3A,PSPSC3B,PSPSC2 , &
+ & KFLDPTRUV,KFLDPTRSC,PSPMEANU,PSPMEANV)
 
 
 #include "tsmbkind.h"
@@ -18,7 +20,7 @@ USE EUPDSP_MOD
  
 #ifdef DOC
 
-!**** *ELTDIR* - Control meridional transform step
+!**** *ELTDIR* - Control of Direct Legendre transform step
 
 !     Purpose.
 !     --------
@@ -56,6 +58,7 @@ USE EUPDSP_MOD
 !     Author.
 !     -------
 !        Mats Hamrud and Philippe Courtier  *ECMWF*
+
 !     Modifications.
 !     --------------
 !        Original : 87-11-24
@@ -70,8 +73,8 @@ USE EUPDSP_MOD
 !        K. YESSAD (AUGUST 1996): 
 !               - Legendre transforms for transmission coefficients.
 !        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
-!                   01-03-14 G. Radnoti aladin version
-!        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
+!		    01-03-14 G. Radnoti aladin version
+!	 01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !     ------------------------------------------------------------------
 #endif
 
@@ -86,10 +89,13 @@ INTEGER_M,INTENT(IN)   :: KF_FS,KF_UV,KF_SCALARS,KLED2
 REAL_B  ,OPTIONAL, INTENT(OUT) :: PSPVOR(:,:)
 REAL_B  ,OPTIONAL, INTENT(OUT) :: PSPDIV(:,:)
 REAL_B  ,OPTIONAL, INTENT(OUT) :: PSPSCALAR(:,:)
+REAL_B   ,OPTIONAL,INTENT(OUT) :: PSPSC2(:,:)
+REAL_B   ,OPTIONAL,INTENT(OUT) :: PSPSC3A(:,:,:)
+REAL_B   ,OPTIONAL,INTENT(OUT) :: PSPSC3B(:,:,:)
 INTEGER_M,OPTIONAL,INTENT(IN)  :: KFLDPTRUV(:)
 INTEGER_M,OPTIONAL,INTENT(IN)  :: KFLDPTRSC(:)
-REAL_B  ,OPTIONAL, INTENT(OUT) :: PSPMEANU(:)
-REAL_B  ,OPTIONAL, INTENT(OUT) :: PSPMEANV(:)
+REAL_B	,OPTIONAL, INTENT(OUT) :: PSPMEANU(:)
+REAL_B	,OPTIONAL, INTENT(OUT) :: PSPMEANV(:)
 
 
 !     LOCAL INTEGER SCALARS
@@ -99,10 +105,9 @@ INTEGER_M :: IFC
 REAL_B :: ZFFT(RALD%NDGLSUR,KLED2), ZVODI(RALD%NDGLSUR,MAX(4*KF_UV,1))
 
 !     ------------------------------------------------------------------
-!     ------------------------------------------------------------------
 
-!*       1.    PREPARE WORK ARRAYS.
-!              --------------------
+!*	 1.    PREPARE WORK ARRAYS.
+!		--------------------
 ZFFT=_ZERO_
 ZVODI=_ZERO_
 CALL EPRFI2(KM,KMLOC,KF_FS,ZFFT)
@@ -110,9 +115,9 @@ CALL EPRFI2(KM,KMLOC,KF_FS,ZFFT)
 
 !     ------------------------------------------------------------------
 
-!*       2.    DIRECT LEGENDRE TRANSFORM.
-!              --------------------------
-IFC = 2*KF_FS 
+!*	 2.    DIRECT LEGENDRE TRANSFORM.
+!		--------------------------
+IFC = 2*KF_FS
 CALL ELEDIR(KM,IFC,KLED2,ZFFT)
 
 !     ------------------------------------------------------------------
@@ -128,9 +133,8 @@ ENDIF
 
 !*       6.    UPDATE SPECTRAL ARRAYS.
 !              -----------------------
-
 CALL EUPDSP(KM,KF_UV,KF_SCALARS,ZFFT,ZVODI, &
- & PSPVOR,PSPDIV,PSPSCALAR,KFLDPTRUV,KFLDPTRSC)
+ & PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2 ,KFLDPTRUV,KFLDPTRSC)
 
 !     ------------------------------------------------------------------
 

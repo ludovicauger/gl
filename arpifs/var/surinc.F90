@@ -45,20 +45,14 @@ SUBROUTINE SURINC
 !        A. Horanyi:   92-11-03 3DVAR ALADIN
 !        M. Torki  :   99-04-16 Option to use Multi-incremental
 !        A. Peuch  :   00-08-21 Introduction of LO3FILT,O3NLMINO3 and O3NLCURV
+!        Y. Tremolet:  03-01-13 Clean-up
 !     --------------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NPROMA   ,NSMAX   ,NSEFRE, NFLEVG   ,&
-                 &    NS3D,  NS2D  ,LSPO3
-USE YOMDPHY  , ONLY : NGPP     ,NVPD
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : LELAM    ,NCONF
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMRINC  , ONLY : QNLMINQ  ,QNLCURV
-USE YOMVAR   , ONLY : LTOVSCV
-USE YOMCVA   , ONLY : NVA3D    ,NVA2D   ,NVATOV
-USE YOMWAVELET, ONLY : LJBWAVELET, N_WAVELET_CUTOFFS,N_WAVELET_SCALES
 
 IMPLICIT NONE
 

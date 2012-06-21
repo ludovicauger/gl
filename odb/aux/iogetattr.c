@@ -45,6 +45,10 @@ IOgetattr(IOstuff *iostuff)
       int i = 0;
       Ioassign *p = ioassign_start;
       char *env = NULL;
+
+      /* Scan first with respect to internal hash */
+      p = IOassign_lookup(iostuff->logical_name, p);
+      if (!p) p = ioassign_start;
       
       while ( p ) {
 	int nproc = 0;

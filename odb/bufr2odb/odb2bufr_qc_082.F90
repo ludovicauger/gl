@@ -105,7 +105,8 @@
     INTEGER_M                  :: qcv
     INTEGER_M                  :: iqcv
     REAL_B                    :: qc_val
-    INTEGER_M                  :: rdbtype
+    INTEGER_M                  :: rdbtype, ios
+    INTEGER_M                  :: iword
 
 
     INTEGER_M, parameter     :: number_of_qc=11
@@ -114,7 +115,7 @@
                                                  033250, 033251/)
     INTEGER_M, dimension(number_of_qc) :: f033xxx
     INTEGER_M                  :: isubs
-    INTEGER_M,parameter        :: subsets_to_pack=250
+    INTEGER_M                  :: subsets_to_pack
 
 !-------------------------------------------------------------------------------
 ! subroutine interface
@@ -156,6 +157,8 @@ implicit none
       ktdlst=0
       template=0
       templateidx=0
+
+      subsets_to_pack=250
 
 !     Create content of section 2
 
@@ -367,6 +370,14 @@ implicit none
           jbufr = jbufr + 1
           tmpbufr(1:bufrlen(jbufr)) = bufr(bufroff(jbufr)+1:bufroff(jbufr)+bufrlen(jbufr),1)
           bufr_offset = hdr(jhdr,1)
+!
+          iword=bufrlen(jbufr)/8+1
+          call bus012(iword,tmpbufr,ksup,ksec0,ksec1,ksec2,ierr)
+          if(ierr /= 0) then
+              print*,'bus012 : ierr=',ierr
+              call bexit(2)
+          end if
+
         endif
 !----------------------
 !       Create bufr message containing analysis variables and departures
@@ -391,7 +402,14 @@ implicit none
          second=reminder - minute*100
 
          yident=transfer(hdr(jhdr,i_statid),yident)
-         read(yident,'(i8)') station_o
+         read(yident,'(i8)',iostat=ios) station_o
+         if(ios /= 0) then
+            print*,'Internal read error ',ios
+            print*,'Statid =',yident , ' Subtype =',isubtype
+            print*,'station_o set to zero'
+            station_o=0
+         end if
+
 
          latitude=hdr(jhdr,i_lat)
          longitude=hdr(jhdr,i_lon)
@@ -656,7 +674,7 @@ implicit none
                    rdbtype=3
                 case  (  2)
                     rdbtype=5
-                   if(ksec1(6) >= 91 .and. ksec1(6) <= 97) rdbtype=4
+                   if(ksec1(7) >= 91 .and. ksec1(7) <= 97) rdbtype=4
                 case  ( 31)
                    rdbtype=6
                 case  (  4)

@@ -56,7 +56,7 @@ USE YOMCST   , ONLY : RPI
 USE YOMCT0   , ONLY : LRPLANE
 USE YOMGEM   , ONLY : NLOENG   ,R4JP
 USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
-USE YOMSC2   , ONLY : NSLWIDE  ,NOBB1    ,NFLDOBB1
+USE YOMSC2   , ONLY : NSLWIDE  ,NFLDOBB1
 USE YOMOBS   , ONLY : NOBSHOR
 USE YOMMP    , ONLY : NSLONL   ,NSLOFF   ,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT
 USE YOMMVO   , ONLY : LGOMO3   ,LGSMO3
@@ -78,7 +78,7 @@ INTEGER_M, INTENT(IN) ::  KIBUFP1(NDGSAH:NDGENH)
 REAL_B, INTENT(IN) ::  PLAT(KPROMB,NFLEVG)
 REAL_B, INTENT(IN) ::  PLON(KPROMB,NFLEVG)
 
-REAL_B, INTENT(INOUT) :: POBB1 (KASLB1,NFLDOBB1,NOBB1)
+REAL_B, INTENT(INOUT) :: POBB1 (KASLB1,NFLDOBB1)
 
 REAL_B, INTENT(IN) :: PSL    (KPROMB,8*NFLEVG+6)
 
@@ -95,12 +95,12 @@ INTEGER_M :: IL0ULI(KPROMB,2,2)   ,IL0UDI(KPROMB,0:3,0:3)
 INTEGER_M :: ITRANS(0:KASLB1)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDUM1, IEND, IFIELDS, IFLDN, IFLDX,&
+INTEGER_M :: IDUM1(1), IEND, IFIELDS, IFLDN, IFLDX,&
              &IGLGLO, IHOR, IHVI, ILFB, ILSB, IST, IWIS, &
              &J, J1, JGL, JL, JLAT
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZDEPI, ZDUM1, ZDUM1BIS, ZDUM2, ZDUM3, ZDUM4, ZDUM5, ZPIS2
+REAL_B :: ZDEPI, ZDUM1(1), ZDUM1BIS(1), ZDUM2(1), ZDUM3(1), ZDUM4(1), ZDUM5(1), ZPIS2
 
 
 !    -------------------------------------------------------------------
@@ -111,6 +111,7 @@ REAL_B :: ZDEPI, ZDUM1, ZDUM1BIS, ZDUM2, ZDUM3, ZDUM4, ZDUM5, ZPIS2
 
 !*          1.2.1  PRESET:
 
+CALL GSTATS(1869,0)
 IWIS = NOBSHOR
 IF ( IWIS /= 201.AND. IWIS /= 203 ) THEN
   CALL ABOR1('SLINTAD: UNKNOWN INTERPOL. NO:')
@@ -200,6 +201,7 @@ ELSEIF( IWIS == 203) THEN
   ENDDO
 
 ENDIF
+CALL GSTATS(1869,1)
 
 
 !*          1.3    UPPER-AIR FIELDS INTERPOLATION+PS
@@ -211,12 +213,12 @@ ELSE
 ENDIF
 IF(IWIS == 201)         THEN
   CALL LAIDLIOBSAD(KASLB1,KPROMB,1,KPROMB,IFIELDS,&
-   &IFLDN,IFLDX,NOBB1,&
+   &IFLDN,IFLDX,&
    &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
    &POBB1,PSL)
 ELSEIF(IWIS == 203)    THEN
   CALL LAIDDIOBSAD(KASLB1,KPROMB,1,KPROMB,IFIELDS,&
-   &IFLDN,IFLDX,NOBB1,&
+   &IFLDN,IFLDX,&
    &ZCSLA,ZDSLON,IL0UDI,&
    &POBB1,PSL)
 ELSE
@@ -277,12 +279,12 @@ ENDIF
 
 !CC      IF(IWIS.EQ.201)         THEN
 !CC         CALL LAIDLIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,NOBB1,
+!CC     S                 IFLDN,IFLDX,
 !CC     1                 ZDSLAT,ZDSLON(1,1,1),IL0ULI,
 !CC     2                 POBB1TS0,PSLTS)
 !CC      ELSE IF(IWIS.EQ.203)    THEN
 !CC         CALL LAIDDIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,NOBB1,
+!CC     S                 IFLDN,IFLDX,
 !CC     1                 ZCSLA,ZDSLON,IL0S,
 !CC     2                 POBB1TS0,PSLTS)
 !CC      ELSE
@@ -297,12 +299,12 @@ ENDIF
 
 !CC      IF(IWIS.EQ.201)         THEN
 !CC         CALL LAIDLIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,NOBB1,
+!CC     S                 IFLDN,IFLDX,
 !CC     1                 ZDSLAT,ZDSLON(1,1,1),IL0ULI,
 !CC     2                 POBB1WS0,PSLWS)
 !CC      ELSE IF(IWIS.EQ.203)    THEN
 !CC         CALL LAIDDIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,NOBB1,
+!CC     S                 IFLDN,IFLDX,
 !CC     1                 ZCSLA,ZDSLON,IL0S,
 !CC     2                 POBB1WS0,PSLWS)
 !CC      ENDIF
@@ -312,12 +314,12 @@ ENDIF
 
 !CC      IF(IWIS.EQ.201)         THEN
 !CC        CALL LAIDLIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,NOBB1,
+!CC     S                 IFLDN,IFLDX,
 !CC     1                 ZDSLAT,ZDSLON(1,1,1),IL0ULI,
 !CC     2                 POBB1SN0,PSLSN)
 !CC      ELSE IF(IWIS.EQ.203)    THEN
 !CC         CALL LAIDDIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,NOBB1,
+!CC     S                 IFLDN,IFLDX,
 !CC     1                 ZCSLA,ZDSLON,IL0S,
 !CC     2                 POBB1SN0,PSLSN)
 !CC      ENDIF
@@ -327,12 +329,12 @@ ENDIF
 
 !CC      IF(IWIS.EQ.201)         THEN
 !CC         CALL LAIDLIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,NOBB1,
+!CC     S                 IFLDN,IFLDX,
 !CC     1                 ZDSLAT,ZDSLON(1,1,1),IL0ULI,
 !CC     2                 POBB1Z00,PSLZ0)
 !CC      ELSE IF(IWIS.EQ.203)    THEN
 !CC         CALL LAIDDIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,NOBB1,
+!CC     S                 IFLDN,IFLDX,
 !CC     1                 ZCSLA,ZDSLON,IL0S,
 !CC     2                 POBB1Z00,PSLZ0)
 !CC      ENDIF
@@ -342,12 +344,12 @@ ENDIF
 
 !CC      IF(IWIS.EQ.201)         THEN
 !CC         CALL LAIDLIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,NOBB1,
+!CC     S                 IFLDN,IFLDX,
 !CC     1                 ZDSLAT,ZDSLON(1,1,1),IL0ULI,
 !CC     2                 POBB1WL0,PSLWL)
 !CC      ELSE IF(IWIS.EQ.203)    THEN
 !CC         CALL LAIDDIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,NOBB1,
+!CC     S                 IFLDN,IFLDX,
 !CC     1                 ZCSLA,ZDSLON,IL0S,
 !CC     2                 POBB1WL0,PSLWL)
 !CC      ENDIF
@@ -362,7 +364,7 @@ ENDIF
 
 !CC      IF(LGOMCLW .OR. LGSMCLW) CALL LAIDLICA(
 !CC     1              KASLB1,KPROMB,1,KPROMB,NFLEVG,
-!CC     2              IFLDN,IFLDX,NOBB1,
+!CC     2              IFLDN,IFLDX,
 !CC     3              ZDULAT,ZDSLON,IL0U(1,1,1),
 !CC     4              POBB1LW0,PSLCLW)
 
@@ -370,7 +372,7 @@ ENDIF
 
 !CC      IF(LGOMCIW .OR. LGSMCIW) CALL LAIDLICA(
 !CC     1              KASLB1,KPROMB,1,KPROMB,NFLEVG,
-!CC     2              IFLDN,IFLDX,NOBB1,
+!CC     2              IFLDN,IFLDX,
 !CC     3              ZDULAT,ZDSLON,IL0U(1,1,1),
 !CC     4              POBB1LW0,PSLCLW)
 
@@ -378,7 +380,7 @@ ENDIF
 
 !CC      IF(LGOMCC .OR. LGSMCC) CALL LAIDLICA(
 !CC     1             KASLB1,KPROMB,1,KPROMB,NFLEVG,
-!CC     2             IFLDN,IFLDX,NOBB1,
+!CC     2             IFLDN,IFLDX,
 !CC     3             ZDULAT,ZDULON(1,1,1),IL0U(1,1,1),
 !CC     4             POBB1CC0,PSLCC)
 

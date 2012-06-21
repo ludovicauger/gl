@@ -1,4 +1,4 @@
-SUBROUTINE CVARU3I (PVAZX)
+SUBROUTINE CVARU3I(KDIM,PCV)
 
 !**** *CVARU3I*    - TRANSFORMATION OF MODEL FIELDS
 
@@ -18,7 +18,7 @@ SUBROUTINE CVARU3I (PVAZX)
 
 !     EXTERNALS.
 !     ----------
-!             *STEPO* - division by forecast errors - grid-point space
+!             *STEPOTL* - division by forecast errors - grid-point space
 !             *JGNRS* - division by forecast errors spectral space
 !             *JGCORI*- multiplication by SQRT of correlations (multitasked)
 
@@ -48,13 +48,13 @@ SUBROUTINE CVARU3I (PVAZX)
 !        98-08-18 E.Andersson  TOVS control variable
 !        00-05-15 F.Bouttier   spectral q and o3 normalization
 !        00-01-13 C. Fischer   Gridpoint normalization in LAM
-!        02-08-05 Y.Tremolet   Use control_vectors.
+!        01-09-14 E.Holm       Move forecast error division to STEPOTL
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMVAR   , ONLY : LTOVSCV
-USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NFLEVL   ,NUMP, LSPO3
+USE YOMVAR   , ONLY : LTOVSCV, LMODERR
+USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NFLEVL   ,NUMP
 USE YOMLAP   , ONLY : MYMS     ,NASM0
 USE YEMLAP   , ONLY : NESM0
 USE YOMSP    , ONLY : SPVOR    ,SPDIV, SPQ, SPO3
@@ -65,13 +65,14 @@ USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER
 USE YOMANCS  , ONLY : RMDI
 USE YEMVARGP , ONLY : LEVARGP
 USE YOMMP    , ONLY : MYLEVS
-USE CONTROL_VECTORS
+USE YOM_YGFL , ONLY : YO3
 
 IMPLICIT NONE
 
-TYPE(control_vector),INTENT(INOUT) :: PVAZX
+INTEGER_M, INTENT(IN) :: KDIM
+REAL_B, INTENT(IN) :: PCV(KDIM)
 
-INTEGER_M :: IDUM,IBIDON,IREP,IM,JMLOC,ILV,JLV
+INTEGER_M :: IDUM,IBIDON,IREP,IM,JMLOC,ILV,JLV,ii
 
 !     ------------------------------------------------------------------
 
@@ -80,14 +81,14 @@ INTEGER_M :: IDUM,IBIDON,IREP,IM,JMLOC,ILV,JLV
 !           SUBSET OF SPECTRAL COEFFICIENTS FOR ALL OTHER CASES
 !           ---------------------------------------------------
 IF(NGEOCOR == 1) THEN
-  CALL JGCORI(.TRUE.,1,NSPEC2,PVAZX)
+  CALL JGCORI(.TRUE.,1,NSPEC2,KDIM,PCV)
 ELSEIF(NGEOCOR == 2)THEN
   IDUM=-99
   CALL LFIOUV(IREP,NULDILA,.TRUE.,'MATDILA','UNKNOWN',.TRUE.,&
    &.FALSE.,1,NSMAX+1,IBIDON)
   CALL LFIOUV(IREP,NULCONT,.TRUE.,'MATCONT','UNKNOWN',.TRUE.,&
    &.FALSE.,1,NSMAX+1,IBIDON)
-  CALL JGCORI(.TRUE.,IDUM,IDUM,PVAZX)
+  CALL JGCORI(.TRUE.,IDUM,IDUM,KDIM,PCV)
   CALL LFIFER(IREP,NULDILA,'UNKNOWN')
   CALL LFIFER(IREP,NULCONT,'UNKNOWN')
 ENDIF
@@ -102,7 +103,7 @@ IF (NCONF  ==  131.AND. LELAM) THEN
   IF (LSPFCE.AND.(.NOT.LEVARGP)) THEN
     CALL JGNRSI
   ELSE
-    CALL STEPO('0AA00XAG0')
+    CALL STEPOTL('0AA00XAG0')
   ENDIF
 ELSE
   IF (LSPFCE) THEN
@@ -112,10 +113,10 @@ ELSE
       DO JLV=1,NFLEVL
         ILV=MYLEVS(JLV)
         SPQ(JLV,:) = SPQ(JLV,:)*FCEMN%Q(ILV)
-        IF (LSPO3) SPO3(JLV,:) = SPO3(JLV,:)*FCEMN%O3(ILV)
+        IF (YO3%LSP) SPO3(JLV,:) = SPO3(JLV,:)*FCEMN%O3(ILV)
       ENDDO
     ENDIF
-    CALL STEPO('0AA00XAG0')
+    CALL STEPOTL('0AA00XAG0')
   ENDIF
 ENDIF
 
@@ -131,8 +132,6 @@ DO JMLOC=1,NUMP
     ENDIF
   ENDIF
 ENDDO
-
-IF(LTOVSCV) WHERE(TOVSCVER(:,:) /= RMDI)TOVSCVX(:,:)=TOVSCVX(:,:)*TOVSCVER(:,:)
 
 !     ------------------------------------------------------------------
 

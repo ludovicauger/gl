@@ -113,7 +113,7 @@ REAL_B :: ZX(2,KM:NSMAX)
 INTEGER_M :: II, IL, ILO, IS0, IS02, ISE, JI, JL, JN
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLSHW, LLVEQ
+LOGICAL :: LLSHW
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZAL, ZBDT, ZBDT2, ZEM, ZEN, ZF, ZTEMP
@@ -126,9 +126,8 @@ IS0=NSE0(KM)
 IS02=0
 
 LLSHW=NCONF == 201.OR.NCONF == 421.OR.NCONF == 521
-LLVEQ=NCONF == 202.OR.NCONF == 422.OR.NCONF == 522
 
-IF(.NOT.(LLSHW.OR.LLVEQ))THEN
+IF(.NOT.LLSHW) THEN
   CALL ABOR1(' = SPC2 = ERROR NCONF ')
 ENDIF
 
@@ -354,20 +353,6 @@ IF(CDCONF == 'A'.OR.CDCONF == 'I')THEN
   ENDIF
 ENDIF
 
-!     ------------------------------------------------------------------
-
-!*       3.    SPECTRAL COMPUTATIONS FOR VORTICITY EQ. MODEL.
-!              ----------------------------------------------
-
-
-IF (LLVEQ) THEN
-  DO JI=1,II
-    DO JN=KM,NSMAX
-      ZSPDIV(JN,JI)=_ZERO_
-      ZSPSP (JN,JI)=_ZERO_
-    ENDDO
-  ENDDO
-ENDIF
 
 
 !     ------------------------------------------------------------------
@@ -439,11 +424,6 @@ DO JI=1,II
     SPSP(ISE)=ZSPSP(JN,JI)
   ENDDO
 ENDDO
-IF(LLVEQ)THEN
-  CALL BALADSM(_ONE_,KM,NSMAX,SPVOR(1,NASM0(KM)),SPSP(NASM0(KM)))
-  IF(KM == 0) SPSP(NASM0(0))=REFGEO
-ENDIF
-
 !     ------------------------------------------------------------------
 
 RETURN

@@ -47,7 +47,7 @@
   INTEGER :: I3DVAR1, I3DVAR2
   INTEGER :: ITIM, IRET,  IUNIT, ICODE, IST, IEND, IK
   INTEGER :: IROW, ICOL, ICOL1, IIST1, IIST3, IIEND1, IIEND3
-  INTEGER :: ICOLST(5)
+  INTEGER :: ICOLST(5), icol_4dstart
   INTEGER :: KERR, KPMISS, KPRUS, KBUFL, KEL, KTDLEN, KTDEXL
   INTEGER :: KBOX, KAPP, KLEN, KN
   INTEGER :: NRECF1, NRECF2, NREC
@@ -73,7 +73,7 @@
 
   INTEGER :: count = 1
 
-  LOGICAL :: OPRT, OENC
+  LOGICAL :: OPRT, OENC 
 
 !---------------------------------------------------------------------------
 ! INITIALIZE CONSTANTS AND VARIABLES.
@@ -85,6 +85,7 @@
   INTEGER :: NR = 150
   INTEGER :: IZCOUNT1 = 0, IZCOUNT2 = 0
   REAL    :: RVIND = 1.7E38
+  REAL    :: LWP
   LOGICAL :: lfirst = .TRUE.
   LOGICAL :: found_3d , found_4d
   LOGICAL ::    LL4DVAR
@@ -122,7 +123,7 @@
   INTEGER ::  IVARQC, IMCIDAS, NUMSATS,                           & ! Namelist
               IYEAR0, IMON0, IDAY0, ITIM0,                        & ! start date
               IYEARZ, IMONZ, IDAYZ, ITIMZ, IDYINC,                & ! end date
-              JX
+              JX,IDS
 
   NAMELIST /INPUTS/ IVARQC, IMCIDAS, NUMSATS,                &
                     IYEAR0, IMON0, IDAY0, ITIM0, IHOURLY,    &
@@ -178,16 +179,36 @@ CBODY(20)='CH20 FI20 RD20 DI20 BI20 '
 !---------------------------------------------------------------------------
   IF ( IMCIDAS == 1 ) THEN
 
-     OPEN(UNIT=5000,FILE='txt_hirs')
-     OPEN(UNIT=5001,FILE='txt_msu')
-     OPEN(UNIT=5002,FILE='txt_ssu')
-     OPEN(UNIT=5003,FILE='txt_amsua')
-     OPEN(UNIT=5004,FILE='txt_amsub')
-     write(5000,'((a35),(20a25))')CHEAD,CBODY
-     write(5001,'((a35),(20a25))')CHEAD,CBODY
-     write(5002,'((a35),(20a25))')CHEAD,CBODY
-     write(5003,'((a35),(20a25))')CHEAD,CBODY
-     write(5004,'((a35),(20a25))')CHEAD,CBODY
+     OPEN(UNIT=2050,FILE='txt_hirs_15')
+     OPEN(UNIT=2060,FILE='txt_hirs_14')
+     OPEN(UNIT=2070,FILE='txt_hirs_16')
+     OPEN(UNIT=2080,FILE='txt_hirs_17')
+     OPEN(UNIT=2061,FILE='txt_msu')
+     OPEN(UNIT=2062,FILE='txt_ssu')
+     OPEN(UNIT=2053,FILE='txt_amsua_15')
+     OPEN(UNIT=2073,FILE='txt_amsua_16')
+     OPEN(UNIT=2083,FILE='txt_amsua_17')
+     OPEN(UNIT=2223,FILE='txt_amsua_20')
+     OPEN(UNIT=2074,FILE='txt_amsub_16')
+     OPEN(UNIT=2084,FILE='txt_amsub_17')
+     OPEN(UNIT=2466,FILE='txt_ssmi_13')
+     OPEN(UNIT=2476,FILE='txt_ssmi_14')
+     OPEN(UNIT=2486,FILE='txt_ssmi_15')
+     write(2050,'((a35),(20a25))')CHEAD,CBODY
+     write(2060,'((a35),(20a25))')CHEAD,CBODY
+     write(2070,'((a35),(20a25))')CHEAD,CBODY
+     write(2080,'((a35),(20a25))')CHEAD,CBODY
+     write(2061,'((a35),(20a25))')CHEAD,CBODY
+     write(2062,'((a35),(20a25))')CHEAD,CBODY
+     write(2053,'((a35),(20a25))')CHEAD,CBODY
+     write(2073,'((a35),(20a25))')CHEAD,CBODY
+     write(2083,'((a35),(20a25))')CHEAD,CBODY
+     write(2223,'((a35),(20a25))')CHEAD,CBODY
+     write(2074,'((a35),(20a25))')CHEAD,CBODY
+     write(2084,'((a35),(20a25))')CHEAD,CBODY
+     write(2466,'((a35),(20a25))')CHEAD,CBODY
+     write(2476,'((a35),(20a25))')CHEAD,CBODY
+     write(2486,'((a35),(20a25))')CHEAD,CBODY
 
      WRITE (7,201) IYEAR0,IMON0,IDAY0,IYEARZ,IMONZ,IDAYZ,IDYINC
      WRITE (8,201) IYEAR0,IMON0,IDAY0,IYEARZ,IMONZ,IDAYZ,IDYINC
@@ -284,9 +305,8 @@ readloop:&
           IRET = 0
           CALL PBBUFR(IUNIT,KBUFF,JBYTE,KBUFL,IRET)
           IF (IRET == -1) THEN
-!           PRINT *,'NUMBER OF SUBSETS     ',iobs
-!           PRINT *,'NUMBER OF MESSAGES    ',n
-!           PRINT *,'NUMBER OF SELECTIONS  ',isamp
+            PRINT *,'NUMBER OF SUBSETS     ',iobs
+            PRINT *,'NUMBER OF MESSAGES    ',n
             EXIT readloop
           ENDIF
           IF (IRET == -2) STOP 'File handling problem'
@@ -332,19 +352,19 @@ readloop:&
 !         IF (KERR /= 0) CALL EXIT(2)
           CALL BUSEL(KTDLEN,KTDLST,KTDEXL,KTDEXP,KERR)
           IF (KERR /= 0) CALL EXIT(2)
-!if(nrec == 1     )then
-!        print * ,' bufrx  ',KEL
-!        do  IROW = 1,KEL 
-!        print '(i6,f10.3,i12)',irow,values(irow),ktdexp(irow)
-!         enddo 
-!      endif
+ if(nrec == 1     )then
+         print * ,' bufrx  ',KEL
+         do  IROW = 1,KEL 
+         print '(i6,f10.3,i12)',irow,values(irow),ktdexp(irow)
+          enddo 
+       endif
 !---------------------------------------------------------------------------
 !         4.6 PRINT SECTION 4 (DATA).
    
           IST = 1
-          IEND =52 
+          IEND =ksec3(3)               
+
           ICODE = 0                                   ! Print data
-          IF (iend > ksec3(3)) iend = ksec3(3)        ! Resolve bit maps
   
 getdata:&
           DO IK=IST, IEND
@@ -369,9 +389,9 @@ getdata:&
                ,IA3VFGER,IA3VOBER,IA3VPEER,IA3VFIER,IA3VREER,LLFAIL)
 
       IF(LLFAIL.ne.0) THEN
-!
-!       WRITE(6,'(1X,A,3I6,1X,A8,2F8.2)') &
-!         ' No feedback in report number: ',IOBS,IERR 
+ 
+        WRITE(6,'(1X,A,3I6,1X,A8,2F8.2)') &
+          ' No feedback in report number: ',IOBS,IERR 
      ENDIF
   
 
@@ -392,6 +412,7 @@ getdata:&
   IF( IRTYPE == 2 ) OBS_CHAN=3 
   IF( IRTYPE == 3 ) OBS_CHAN=15
   IF( IRTYPE == 4 ) OBS_CHAN=5
+  IF( IRTYPE == 6 ) OBS_CHAN=7
   IF( IRTYPE == 7 ) OBS_CHAN=8
   IF( IRTYPE == 8 ) OBS_CHAN=8
             outunit=-1
@@ -495,40 +516,37 @@ colloop3d:&
               ENDDO colloop3d
              IF(.NOT.found_3d)THEN            ! See if 4DVAR
 colloop4d:&
-              DO ICOL = 1,KAPP                    ! Now see if 4DVAR columns.......       
+              DO ICOL = 1,KAPP                    ! Now see if 4DVAR columns.......
                  IF((VALS(1+(ICOL-1)*KLEN) == 225000.0) .AND. &
-                    (VALS(3+(ICOL-1)*KLEN) == 65.0) .AND. &
-                    (VALS(4+(ICOL-1)*KLEN) == 32.0)) THEN
-!       print * ,' found 4d-var columns '
+                    (VALS(3+(ICOL-1)*KLEN) == 65.0) ) THEN
+                    found_4d = .TRUE.
+                    icol_4dstart=ICOL-1
+                    if(lfirst) print * ,' found 4d-var columns, start at ',icol_4dstart
+
                   DO IROW = iist3 , iiend3
                     IF (KBOXR(IROW+(ICOL-1)*KLEN) == 225255) THEN
-                      if(lfirst)WRITE(6,*) '   found 4dvar data ',ICOL,IROW
-                      ICOLST(1) = ICOL-1
-                      found_4d = .TRUE.
-col4dvar:&                      
-                      DO ICOL1 = ICOLST(1)+1,KAPP               
-!                      if(lfirst)print * , '4dvar search ',ICOL1 
-                        IF((VALS(1+(ICOL1)*KLEN) == 225000.0) .AND. &
-                          (VALS(3+(ICOL1)*KLEN) == 65.0) .AND. &
-                          (VALS(4+(ICOL1)*KLEN) == 33.0) .AND. &
-                          (VALS(5+(ICOL1)*KLEN) == 1.0) .AND. &
-                          (VALS(6+(ICOL1)*KLEN) == 1001.0)) THEN
-                          ICOLST(2) = ICOL1
-                          ICOLST(3) = ICOL1+1
-!                        
-                        ELSEIF ((VALS(1+(ICOL1)*KLEN) == 225000.0) .AND. &
-                          (VALS(3+(ICOL1)*KLEN) == 65.0) .AND. &
-                          (VALS(4+(ICOL1)*KLEN) == 33.0) .AND. &
-                          (VALS(5+(ICOL1)*KLEN) == 2.0) .AND. &
-                          (VALS(6+(ICOL1)*KLEN) == 999.0)) THEN
-                          ICOLST(4) = ICOL1
-!                        
-                        ELSEIF ((VALS(1+(ICOL1)*KLEN) == 225000.0) .AND. &
-                          (VALS(3+(ICOL1)*KLEN) == 65.0) .AND. &
-                          (VALS(4+(ICOL1)*KLEN) == 33.0) .AND. &
-                          (VALS(5+(ICOL1)*KLEN) == 9.0) .AND. &
-                          (VALS(6+(ICOL1)*KLEN) == 999.0)) THEN
-                          ICOLST(5) = ICOL1
+!                     IF(lfirst) WRITE(6,*) '   found 4dvar data ',ICOL,IROW
+
+col4dvar:&
+                      DO ICOL1 = icol_4dstart,KAPP
+!                       if(lfirst)print * , '4dvar search ',ICOL1
+                        IF ((VALS(1+(ICOL1)*KLEN) == 225000.0) .AND. &
+                            (VALS(3+(ICOL1)*KLEN) == 65.0) ) THEN
+
+                           IF (VALS(4+(ICOL1)*KLEN) == 39.0) THEN
+                               ICOLST(1)=ICOL1+1       ! later ICOLST(1)-1 is used....
+                               if(lfirst) print * ,' found bias corr at column:',ICOL1
+
+                           ELSEIF(VALS(4+(ICOL1)*KLEN) == 32.0 ) THEN
+                               ICOLST(2)=ICOL1+1       ! later ICOLST(2)-1 is used....
+                               if(lfirst) print * ,' found OBS-FG  at column:',ICOL1
+
+                           ELSEIF ((VALS(4+(ICOL1)*KLEN) == 33.0) .AND. &
+                                   (VALS(5+(ICOL1)*KLEN) == 9.0) .AND. &
+                                   (VALS(6+(ICOL1)*KLEN) == 999.0)) THEN
+                               ICOLST(5) = ICOL1
+                               if(lfirst) print * ,' found OBS-AN  at column:',ICOL1
+                           ENDIF
                         ENDIF
                       ENDDO col4dvar
                       EXIT colloop4d
@@ -537,15 +555,21 @@ col4dvar:&
                 ENDIF
               ENDDO colloop4d
              ENDIF
+
+
 !               
              IF (.NOT. found_3d ) THEN
-                if(lfirst)WRITE(6,*)' Warning no 3DVAR  column offsets not found'
+                if(lfirst)WRITE(6,*)' Warning : 3DVAR column offsets NOT found'
              ENDIF
              IF (.NOT.  found_4d) THEN
-                if(lfirst)WRITE(6,*)' Warning no  4DVAR column offsets not found'
+                if(lfirst)WRITE(6,*)' Warning : 4DVAR column offsets NOT found'
              ENDIF
-             IF(FOUND_3D.and.lfirst)WRITE(6,*)' 3DVAR FEEDBACK FILE'
-             IF(FOUND_4D.and.lfirst)WRITE(6,*)' 4DVAR FEEDBACK FILE'
+             IF(FOUND_3D.and.lfirst) WRITE(6,*)' 3DVAR FEEDBACK FILE'
+             IF(FOUND_4D.and.lfirst) THEN
+                 WRITE(6,*)' 4DVAR FEEDBACK FILE'
+                 ICOLST(3)=-9
+                 ICOLST(4)=-9
+             ENDIF
              if(lfirst)WRITE(6,*)' COLUMN OFFSETS ',ICOLST(1),ICOLST(2),ICOLST(3),ICOLST(4) &
                 ,ICOLST(5)
           obs_rad=iist3
@@ -674,7 +698,7 @@ col4dvar:&
 
 ! set missing data and bad data to missing
     DO jx=1,obs_chan
-       IF(input_tovs%brig_temp(jx) < 150. .or. input_tovs%brig_temp(jx) > 400. ) THEN
+       IF(input_tovs%brig_temp(jx) <  50. .or. input_tovs%brig_temp(jx) > 400. ) THEN
           input_tovs%brig_temp(jx) = RVIND
           input_tovs%deviation(jx) = RVIND
           input_tovs%an_deviation(jx) = RVIND
@@ -691,18 +715,23 @@ col4dvar:&
 !           input_tovs%deviation(1)=0.
 !   endif
 
-    if (  IMCIDAS == 1 ) then
+!  get additional bias section from fb starting at 163
+            input_tovs%bias_section(1:max_bias_section)=vals(bias_off:bias_off+max_bias_section)
+ 
+!     if (  IMCIDAS == 1 .and. input_tovs%lat > -5. .and. input_tovs%lat < 10.  ) then
+!   if (  IMCIDAS == 1 ) then
 !
-
- write(5000+irtype,'(2i2.2,i4,3i5,3f7.1,20(i6,1x,i6,3f7.2))')    &
+ ids=isat*10
+ write(ids +irtype,'(2i2.2,i4,3(1x,i5) ,3(1x,f7.1),20(1x,i6,1x,i6,3(1x,f7.2)))')    &
               input_tovs%month,input_tovs%day,input_tovs%hour,isat,        &
-              int( input_tovs%scan_pos),input_tovs%land,input_tovs%T_skin,input_tovs%lat,mclon,       &
+!             int( input_tovs%scan_pos),input_tovs%land,input_tovs%T_skin,input_tovs%lat,mclon,       &
+              int( input_tovs%scan_pos),input_tovs%land,input_tovs%bias_section(5)*100,input_tovs%lat,mclon,       &
          (jx,ifsflag(jx),&
          input_tovs%brig_temp(jx),&
          input_tovs%deviation(jx)-input_tovs%bias_corr(jx),&
          input_tovs%bias_corr(jx),&
           jx=1,obs_chan)
-   endif
+!  endif
 
 ! print * ,' input_tovs%brig_temp,input_tovs%deviation,input_tovs%bias_corr ' , &
 !                     ((jx,ifsflag(jx),                                                &
@@ -712,9 +741,7 @@ col4dvar:&
                         
 
 
-!  get additional bias section from fb starting at 163
 
-            input_tovs%bias_section(1:max_bias_section)=vals(bias_off:bias_off+max_bias_section)
    
 !---------------------------------------------------------------------------
   
@@ -731,19 +758,41 @@ col4dvar:&
                   EXIT readloop
                 ENDIF
                 IZCOUNT1 = IZCOUNT1 + 1
-  if(outunit .ne. -1 )then
+
+  if(irtype == 6 )then
+
+! delect  clw > .01
+
+          lwp=99.
+
+      if (input_tovs%brig_temp (3) < 280.0 .and. input_tovs%brig_temp  (4) < 280.0) then
+
+         lwp = 4.2993 + 0.399635 * log(280.0 - input_tovs%brig_temp (3)) - 1.406920 * &
+                    log(280.0 - input_tovs%brig_temp (4))
+
+      endif
+  endif
+
+ if(irtype == 6 .and. lwp > .01 )then
+
+    LFIRST = .FALSE.
+    cycle   getdata
+
+  else
+
+   if(outunit .ne. -1 )then
       if(ivarqc == 1 )then 
           if(ifsflag(8)  == 111) CALL WRITE_BIAS(UNIT=OUTUNIT,RADS=input_tovs)
         else
               CALL WRITE_BIAS(UNIT=OUTUNIT,RADS=input_tovs)
        endif
+   endif
   endif
               LFIRST = .FALSE.
-          ENDDO getdata
-        ENDDO readloop
+ ENDDO getdata
+ENDDO readloop
 
         CALL PBCLOSE(IUNIT,IRET)
-!       CALL SYSTEM(YDEL)
 
 
 !---------------------------------------------------------------------------

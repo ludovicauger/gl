@@ -76,14 +76,14 @@
 !   Local variable
 
 
-    INTEGER_M, parameter      :: eps=1.0E-6_JPRB
+    REAL_B, parameter         :: eps=1.0E-6_JPRB
     INTEGER_M                 :: i,ix,ii,iii,n,j,k,iy,jj
     INTEGER_M                 :: narg
     INTEGER_M                 :: ic
     INTEGER_M                 :: ir
     INTEGER_M                 :: iunit
     INTEGER_M                 :: ierr
-    INTEGER_M                 :: ibst
+    INTEGER_M                 :: ibst, ios
     INTEGER_M                 :: ik
     INTEGER_M                 :: iword
     INTEGER_M                 :: kel
@@ -414,8 +414,36 @@
       end if
 
       if(i_001001 /= 0) then
+!        Check for missing block and station number
+         if(abs(vals(i_001001)-rvind) < eps .or. abs(vals(i_001002)-rvind) < eps) then
+            print*,'Missing block and station number found.'
+            print*,'This observation is skipped.'
+            deallocate(errstat)
+            deallocate(body)
+            deallocate(hdr)
+            deallocate(bufr)
+            return
+         elseif(vals(i_001001) > 99. .or. vals(i_001002) > 999.) then
+            print*,'Block number greater than 99/999.'
+            print*,'The observation is skipped.'
+            deallocate(errstat)
+            deallocate(body)
+            deallocate(hdr)
+            deallocate(bufr)
+            return
+         end if
+
          ibst=my_nint(vals(i_001001)*1000+vals(i_001002))
-         write(csgn(i),'(i5.5)') ibst
+         write(csgn(i),'(i5.5)',iostat=ios) ibst
+         if(ios /= 0 ) then
+            print*,'Internal write error.'
+            print*,'The observation is skipped.'
+            deallocate(errstat)
+            deallocate(body)
+            deallocate(hdr)
+            deallocate(bufr)
+            return
+         end if
       elseif(i_001011 /= 0) then
          ibst=my_nint(vals(i_001011))/1000
          csgn(i)=cvals(ibst)
@@ -524,7 +552,8 @@
           if(ktdlst(k) == 013020) ksec17=18
          end do
       end if
-      hdr(iobs,i_subtype) = ksec17        ! subtype
+      hdr(iobs,i_satinst) = ksec17
+      hdr(iobs,i_subtype) = ksec1(7)        ! subtype
       hdr(iobs,i_bufrtype)= ksec1(6)        ! bufr_type
       hdr(iobs,i_date)    = idate           ! date
       hdr(iobs,i_time)    = itime           ! time

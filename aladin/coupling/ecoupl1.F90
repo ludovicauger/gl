@@ -1,130 +1,208 @@
-SUBROUTINE ECOUPL1
-!**** *ECOUPL1* - Control routine for t1 coupling (caller of elscot1)
-!     Purpose.   Calls t1 coupling 
-!     --------
-!**   Interface.
-!     ----------
-!        *CALL* *ECOUPL1 ()
-!     Author.
-!     -------
-!       G. Radnoti
-!     Modifications.
-!      G. Radnoti 19-11-01: bug correction: mandatory argument kptrgp
-!      P.Smolikova 02-09-30 : interface to SC2CGAP for d4 in NH
-!      P. Termonia 03-04-03: implement Radnoti's new coupling design
-!        A. Bogatchev : 03-05-01 B-level - no modification
-!      R. Brozkova 03-05-17: implement coupling of GPUA arrays
-!     --------------
-!        Original : 01-03-12
+SUBROUTINE ECOUPL1 
+!**** *ECOUPL1* - Control routine for t1 coupling (caller of elscot1) 
+!     Purpose.   Calls t1 coupling  
+!     -------- 
+!**   Interface. 
+!     ---------- 
+!        *CALL* *ECOUPL1 () 
+!     Author. 
+!     ------- 
+!       G. Radnoti 
+!     Modifications. 
+!      G. Radnoti 19-11-01: bug correction: mandatory argument kptrgp 
+!      P.Smolikova 02-09-30 : interface to SC2CGAP for d4 in NH 
+!      P. Termonia 03-04-03: implement Radnoti's new coupling design 
+!        A. Bogatchev : 03-05-01 B-level - no modification 
+!      R. Brozkova 03-05-17: implement coupling of GPUA arrays 
+!      C. Moussy   03-10-01:  allocation ZGT1GMV, ZGT1GMVS, ZGT1GFL, and 
+!                            fill with GMVT1, GMVST1, GFLT1
+!     -------------- 
+!        Original : 01-03-12 
+ 
+#include "tsmbkind.h" 
+ 
+USE YOMDIM   , ONLY : NDLON, NFLEVG, NDLUXL,NGPBLKS, NPROMA, NDLUXG, &
+                      & NDGUXG, NUNDEFLD 
+USE YOMMP    , ONLY : NPSP,  MYSETB, NONL, NPTRFLOFF 
+USE YOMGC    , ONLY : GM       ,OROG 
+USE YEMDIM   , ONLY : NGALEF,NBZONL,NBZONG 
+USE YEMDYN   , ONLY : NDIMCPL
+USE YEMGT3B   , ONLY : GMGT3, EALFAGT3,NEDLST,NLATGPP,NLONGPP 
+USE YEMBICU  , ONLY : EALFA 
+USE YOMGEM   , ONLY : NLOEN,NGPTOT 
 
-#include "tsmbkind.h"
+USE YOMLUN   , ONLY : NULOUT 
+ 
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC 
+USE YOMGFL   , ONLY : GFLT1 
+USE YOMGMV   , ONLY : GMVT1,GMVT1S, YT1 , YT0 
+ 
+ 
 
-USE YOMDIM   , ONLY : NDLON, NFLEVG, NDLUXL,NGPBLKS, NPROMA, NDLUXG, NDGUXG&
-            &        ,LGPUA    ,NFGPUA 
-USE YOMMP    , ONLY : NPSP,  MYSETB, NONL, NPTRFLOFF
-USE YOMGC    , ONLY : GM       ,OROG
-USE YEMDIM   , ONLY : NGALEF,NBZONL,NBZONG
-USE YEMGT3B   , ONLY : GMGT3, EALFAGT3,NEDLST,NLATGPP,NLONGPP
-USE YOMOMPDIST,ONLY : GPP
-USE YEMBICU  , ONLY : EALFA
-USE YOMGEM   , ONLY : NLOEN,NGPTOT
-USE YOMGPUAB , ONLY : GPUABUF
-USE PTRGPP   , ONLY : MGPUA
-USE YOMLUN   , ONLY : NULOUT
-!
-IMPLICIT NONE
+ 
+! 
+IMPLICIT NONE 
+ 
+! Local variables 
+INTEGER_M :: JGPBLKS, JPROMA,ILATG,ILONG,IND,ICPL,JFL 
+             
+REAL_B, ALLOCATABLE ::   ZGT1GMV(:,:,:),ZGT1GMVS(:,:),ZGT1GFL(:,:,:) 
+ 
+ ALLOCATE(ZGT1GMV(NEDLST,NFLEVG,YT0%NDIM)) 
+ ALLOCATE(ZGT1GMVS(NEDLST,YT0%NDIMS)) 
+ ALLOCATE(ZGT1GFL(NEDLST,NFLEVG,NDIMCPL)) 
+ 
+ 
+! initialization by a large negative number         
+ 	ZGT1GMV(1:NEDLST,1:NFLEVG,1:YT0%NDIM)=-9999     
+ 	ZGT1GMVS(1:NEDLST,1:YT0%NDIMS)=-9999
+ 	ZGT1GFL(1:NEDLST,1:NFLEVG,1:NDIMCPL)=-9999  
+ 	 
+IND=0 
+DO JGPBLKS=1,NGPBLKS 
+  DO JPROMA=1,NPROMA 
+     IF (NLATGPP(JPROMA,JGPBLKS) > 0) THEN 
+        ILATG=NLATGPP(JPROMA,JGPBLKS) 
+        ILONG=NLONGPP(JPROMA,JGPBLKS) 
+        
+           IF (ILONG.LE.NBZONL.OR.ILONG.GT.NDLUXG-NBZONL.OR.&
+           & ILATG.LE.NBZONG.OR.ILATG.GT.NDGUXG-NBZONG) THEN 
+                      
+            IND=IND+1 
+                
+! remplissage pour les champs GMVT1    
+		IF (YT1%MU.NE.NUNDEFLD) THEN            
+             	ZGT1GMV(IND,1:NFLEVG,YT0%MU)=& 
+      		&  GMVT1(JPROMA,1:NFLEVG,YT1%MU,JGPBLKS)   
+      		ENDIF
+      		 
+      		IF (YT1%MV.NE.NUNDEFLD) THEN   
+             	ZGT1GMV(IND,1:NFLEVG,YT0%MV)=& 
+      		&  GMVT1(JPROMA,1:NFLEVG,YT1%MV,JGPBLKS)  
+       		ENDIF 
+        
+      	        IF (YT1%MT.NE.NUNDEFLD) THEN   
+        	ZGT1GMV(IND,1:NFLEVG,YT0%MT)=& 
+      		&  GMVT1(JPROMA,1:NFLEVG,YT1%MT,JGPBLKS)     
+         	ENDIF 
+          
+         	IF (YT1%MSPD.NE.NUNDEFLD) THEN       
+          	ZGT1GMV(IND,1:NFLEVG,YT0%MSPD)=& 
+      		&  GMVT1(JPROMA,1:NFLEVG,YT1%MSPD,JGPBLKS)   
+      		ENDIF 
+       
+      		IF (YT1%MSVD.NE.NUNDEFLD) THEN   
+        	ZGT1GMV(IND,1:NFLEVG,YT0%MSVD)=& 
+      		&  GMVT1(JPROMA,1:NFLEVG,YT1%MSVD,JGPBLKS)    
+      		ENDIF 
+       
+!      		IF (YT1%MVOR.NE.NUNDEFLD) THEN   
+!        	ZGT1GMV(IND,1:NFLEVG,YT0%MVOR)=& 
+!      		&  GMVT1(JPROMA,1:NFLEVG,YT1%MVOR,JGPBLKS)   
+!      		ENDIF 
+       
+!      		IF (YT1%MDIV.NE.NUNDEFLD) THEN   
+!        	ZGT1GMV(IND,1:NFLEVG,YT0%MDIV)=& 
+!      		&  GMVT1(JPROMA,1:NFLEVG,YT1%MDIV,JGPBLKS)       
+!      		ENDIF 
+       
+! remplissage pour les champs GMVT1S       
+     		 IF (YT1%MSP.NE.NUNDEFLD) THEN   
+        	 ZGT1GMVS(IND,YT0%MSP)=& 
+      		&  GMVT1S(JPROMA,YT1%MSP,JGPBLKS)   
+      		ENDIF 
+     
+              
+! remplissage pour les champs GFLT1                    
+                
+     	  ICPL=0 
+       	  DO JFL=1,YGFL%NUMFLDS 
+   	  	IF (YGFLC(JFL)%LCOUPLING) THEN 
+         	   ICPL=ICPL+1 
+           	   ZGT1GFL(IND,1:NFLEVG,ICPL)=& 
+          	   & GFLT1(JPROMA,1:NFLEVG,YGFLC(JFL)%MP1,JGPBLKS) 
+           	ENDIF 
+      	  ENDDO          
+                 
+        ENDIF 
+    ENDIF 
+  ENDDO 
+ENDDO 
+ 
+CALL ELSCOT1(GMGT3,EALFAGT3,ZGT1GMV,ZGT1GMVS,ZGT1GFL) 
+ 
+ 
+! Orography was passed but never used, so pruned here 
+IND=0 
+DO JGPBLKS=1,NGPBLKS 
+  DO JPROMA=1,NPROMA 
+     IF (NLATGPP(JPROMA,JGPBLKS) > 0) THEN 
+          ILATG=NLATGPP(JPROMA,JGPBLKS) 
+          ILONG=NLONGPP(JPROMA,JGPBLKS) 
+            IF (ILONG.LE.NBZONL.OR.ILONG.GT.NDLUXG-NBZONL.OR.&
+              &ILATG.LE.NBZONG.OR.ILATG.GT.NDGUXG-NBZONG) THEN 
+              IND=IND+1   
+! remplissage pour les champs GMVT1    
+		IF (YT1%MU.NE.NUNDEFLD) THEN                        
+       		GMVT1(JPROMA,1:NFLEVG,YT1%MU,JGPBLKS) =& 
+        	& ZGT1GMV(IND,1:NFLEVG,YT0%MU) 
+      		ENDIF 
+       
+      		IF (YT1%MV.NE.NUNDEFLD) THEN              
+       		GMVT1(JPROMA,1:NFLEVG,YT1%MV,JGPBLKS) =& 
+       		&  ZGT1GMV(IND,1:NFLEVG,YT0%MV) 
+       		ENDIF 
+        
+       		IF (YT1%MT.NE.NUNDEFLD) THEN   
+        	GMVT1(JPROMA,1:NFLEVG,YT1%MT,JGPBLKS)=& 
+        	&  ZGT1GMV(IND,1:NFLEVG,YT0%MT)    
+         	ENDIF 
+          
+         	IF (YT1%MSPD.NE.NUNDEFLD) THEN                
+         	GMVT1(JPROMA,1:NFLEVG,YT1%MSPD,JGPBLKS) =& 
+         	& ZGT1GMV(IND,1:NFLEVG,YT0%MSPD)  
+      		ENDIF 
+       
+      		IF (YT1%MSVD.NE.NUNDEFLD) THEN          
+        	GMVT1(JPROMA,1:NFLEVG,YT1%MSVD,JGPBLKS) =& 
+        	& ZGT1GMV(IND,1:NFLEVG,YT0%MSVD)  
+      		ENDIF 
 
-! Local variables
-REAL_B, ALLOCATABLE ::ZGT1(:,:)
-INTEGER_M :: IAT1,IDIVT1,&
-             &IEND, IFLDSFLT, IFLDSGT1,IBL,&
-             &JKGLO,IPCT, IFIELDS,IADGPUA,&
-             &IHVT1, IHVT1L, IHVT1M, IIT1, &
-             &IIT1L, IIT1M,ILT1, &
-             &ILT1L, ILT1M, INUL, IO3T1, IO3T1L, IO3T1M, &
-             &IQT1, IQT1L, IQT1M, ISPD1, ISPD1L, &
-             &ISPD1M, ISPT1, ISPT1L, ISPT1M, IST, &
-             &ISVD1, ISVD1L, ISVD1M, ISVT1, ISVT1L, &
-             &ISVT1M, ITT1, ITT1L, ITT1M, IUT1, IUT1L, &
-             &IVORT1, IVT1, IVT1L, JGPBLKS, JPROMA,ILATG,ILONG,IND
+!ab             no coupling of VOR and DIV here
+!ab      		IF (YT1%MVOR.NE.NUNDEFLD) THEN       
+!ab        	GMVT1(JPROMA,1:NFLEVG,YT1%MVOR,JGPBLKS) =& 
+!ab        	&   ZGT1GMV(IND,1:NFLEVG,YT0%MVOR) 
+!ab      		ENDIF 
+       
+!ab      		IF (YT1%MDIV.NE.NUNDEFLD) THEN          
+!ab        	GMVT1(JPROMA,1:NFLEVG,YT1%MDIV,JGPBLKS)=& 
+!ab        	& ZGT1GMV(IND,1:NFLEVG,YT0%MDIV)       
+!ab      		ENDIF 
+       
+! remplissage pour les champs GMVT1S       
+      		IF (YT1%MSP.NE.NUNDEFLD) THEN         
+        	GMVT1S(JPROMA,YT1%MSP,JGPBLKS)=&  
+        	& ZGT1GMVS(IND,YT0%MSP) 
+      		ENDIF 
+                          
+! remplissage pour les champs GFLT1                    
+                
+      		ICPL=0 
+     		   DO JFL=1,YGFL%NUMFLDS 
+   	  	    IF (YGFLC(JFL)%LCOUPLING) THEN 
+            	     ICPL=ICPL+1 
+            
+           	      GFLT1(JPROMA,1:NFLEVG,YGFLC(JFL)%MP1,JGPBLKS)=& 
+           	      &  ZGT1GFL(IND,1:NFLEVG,ICPL) 
+          	    ENDIF 
+      		   ENDDO          
+ 	    ENDIF 
+     ENDIF 
+  ENDDO 
+ENDDO 
+DEALLOCATE(ZGT1GMV)
+DEALLOCATE(ZGT1GMVS)
+DEALLOCATE(ZGT1GFL)
 
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
-
-
-CALL SC2CGAP(IVORT1,IDIVT1,IUT1,IVT1,IUT1L,IVT1L &
-           &,IHVT1,ITT1,IQT1,IO3T1,ILT1,IIT1,ISPD1,ISVD1 &
-           &,IHVT1L,ITT1L,IQT1L,IO3T1L,ILT1L,IIT1L,ISPD1L,ISVD1L &
-           &,IHVT1M,ITT1M,IQT1M,IO3T1M,ILT1M,IIT1M,ISPD1M,ISVD1M &
-           &,ISVT1,ISVT1L,ISVT1M,ISPT1,ISPT1L,ISPT1M,INUL,IAT1,INUL &
-           &,INUL,INUL,IFLDSGT1,IFLDSFLT,.FALSE.,.FALSE.,.FALSE.&
-           &,NPSP,NFLEVG,INUL,INUL,INUL,INUL)
-
-!read grid-point bufer for coupling
-IPCT=1
-IF (LGPUA) THEN
-  IADGPUA = IFLDSGT1+1
-  IF(MGPUA /= IADGPUA) THEN
-    WRITE(NULOUT,*) 'coupling: bad address of gpua arrays'
-    WRITE(NULOUT,*) 'MGPUA = ',MGPUA,' IADGPUA = ',IADGPUA
-    CALL ABOR1('ECOUPL1 ERROR: bad address GPUA')
-  ENDIF
-!$OMP PARALLEL DO PRIVATE(JKGLO,IBL,IST,IEND)
-  DO JKGLO=1,NGPTOT,NPROMA
-    IBL=(JKGLO-1)/NPROMA+1
-    IST =1
-    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-    CALL SC2RDG(GPUABUF,IPCT,JKGLO,IST,IEND,GPP(1,MGPUA,IBL))
-  ENDDO
-!$OMP END PARALLEL DO
-ENDIF
-IFIELDS = IFLDSGT1 + NFGPUA
-ALLOCATE(ZGT1(NEDLST,IFIELDS))
-IND=0
-DO JGPBLKS=1,NGPBLKS
-  DO JPROMA=1,NPROMA
-     IF (NLATGPP(JPROMA,JGPBLKS) > 0) THEN
-        ILATG=NLATGPP(JPROMA,JGPBLKS)
-        ILONG=NLONGPP(JPROMA,JGPBLKS)
-        IF (ILONG.LE.NBZONL.OR.ILONG.GT.NDLUXG-NBZONL.OR.ILATG.LE.NBZONG.OR.ILATG.GT.NDGUXG-NBZONG) THEN
-                IND=IND+1
-                ZGT1(IND,1:IFIELDS)=GPP(JPROMA,1:IFIELDS,JGPBLKS)
-        ENDIF
-     ENDIF
-  ENDDO
-ENDDO
-
-CALL ELSCOT1(GMGT3,EALFAGT3,&
-             &ZGT1(1,IUT1),ZGT1(1,IVT1),ZGT1(1,ITT1)&
-             &,ZGT1(1,IQT1),ZGT1(1,IO3T1),ZGT1(1,ILT1),ZGT1(1,IIT1)&
-             &,ZGT1(1,ISPD1),ZGT1(1,ISVD1),ZGT1(1,ISVT1)&
-             &,ZGT1(1,ISPT1))
-! Orography was passed but never used, so pruned here
-IND=0
-DO JGPBLKS=1,NGPBLKS
-  DO JPROMA=1,NPROMA
-     IF (NLATGPP(JPROMA,JGPBLKS) > 0) THEN
-          ILATG=NLATGPP(JPROMA,JGPBLKS)
-          ILONG=NLONGPP(JPROMA,JGPBLKS)
-          IF (ILONG.LE.NBZONL.OR.ILONG.GT.NDLUXG-NBZONL.OR.ILATG.LE.NBZONG.OR.ILATG.GT.NDGUXG-NBZONG) THEN
-             IND=IND+1
-             GPP(JPROMA,1:IFIELDS,JGPBLKS)= ZGT1(IND,1:IFIELDS)
-          ENDIF
-     ENDIF
-  ENDDO
-ENDDO
-! write out grid-point buffer
-IF(LGPUA) THEN
-!$OMP PARALLEL DO PRIVATE(JKGLO,IBL,IST,IEND)
-	DO JKGLO=1,NGPTOT,NPROMA
-	IBL = (JKGLO-1)/NPROMA+1
-	IST  = 1
-	IEND = MIN(NPROMA,NGPTOT-JKGLO+1)
-	CALL SC2WRG(GPUABUF,IPCT,JKGLO,IST,IEND,GPP(1,MGPUA,IBL))
-      ENDDO
-!$OMP END PARALLEL DO
-ENDIF
-RETURN
-END SUBROUTINE ECOUPL1
+RETURN 
+END SUBROUTINE ECOUPL1 

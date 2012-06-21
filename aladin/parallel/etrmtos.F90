@@ -1,5 +1,5 @@
-SUBROUTINE ETRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PPSPD,PPSVD,PPSVDAUX,&
-                   &PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
+SUBROUTINE ETRMTOS(PPVOR,PPDIV,PPT,PPGFL,PPSP,PPSPD,PPSVD,PPSVDAUX,&
+                   &PSPVORG,PSPDIVG,PSPTG,PSPGFLG,PSPSPG,&
                    &PSPSPDG,PSPSVDG,PSPSVDAUXG,KBUFLEN)
 
 !**** *etrmtos * - transposition from horizontal to vertical spectral
@@ -19,8 +19,7 @@ SUBROUTINE ETRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PPSPD,PPSVD,PPSVDAUX,&
 !        Explicit arguments : PPVOR   -  distributed vorticity
 !        -------------------- PPDIV   -  distributed divergence
 !                             PPT     -  distributed temperature
-!                             PPQ     -  distributed humidity
-!                             PPO3    -  distributed thermodynamical ozone
+!                             PPGFL   -  distributed spectral GFL
 !                             PPSP    -  distributed surface pressure
 !                             PPSPD   -  distributed pressure departure (NHS)
 !                             PPSVD   -  distributed vertical divergence (NHS)
@@ -28,8 +27,7 @@ SUBROUTINE ETRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PPSPD,PPSVD,PPSVDAUX,&
 !                             PSPVORG -  vorticity columns
 !                             PSPDIVG -  divergence columns
 !                             PSPTG   -  temperature columns
-!                             PSPQG   -  humidity columns
-!                             PSPO3G  -  thermodynamical ozone columns
+!                             PSPGFLG -  GFL columns
 !                             PSPSPG  -  surface pressure
 !                             PSPSPDG -  pressure departure columns
 !                             PSPSVDG -  vertical divergence columns
@@ -70,7 +68,7 @@ SUBROUTINE ETRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PPSPD,PPSVD,PPSVDAUX,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVL   ,LGPQ     ,LSPO3
+USE YOMDIM   , ONLY : NFLEVL
 USE YOMDYNA  , ONLY : NVDVAR
 USE YOMCT0   , ONLY : NPROC    ,NPRTRV   ,NPRTRN   ,LNHDYN
 USE YOMMP    , ONLY : NPRCIDS  ,NPTRSV   ,&
@@ -78,6 +76,7 @@ USE YOMMP    , ONLY : NPRCIDS  ,NPTRSV   ,&
             &NPSURF   ,NPSP     ,NSPEC2V  ,MYSETW  ,MYSETM
 USE YOMTAG   , ONLY : MTAGMS
 USE YOMMPI   , ONLY : MREALT
+USE YOM_YGFL , ONLY : YGFL
 USE MPL_MODULE
 
 !     ------------------------------------------------------------------
@@ -87,13 +86,12 @@ IMPLICIT NONE
 ! * DUMMY:
 INTEGER_M,INTENT(IN) :: KBUFLEN
 REAL_B,INTENT(IN)  :: PPVOR(:,:),PPDIV(:,:)
-REAL_B,INTENT(IN)  :: PPT(:,:),PPQ(:,:),PPSP(:)
-REAL_B,INTENT(IN)  :: PPO3(:,:)
+REAL_B,INTENT(IN)  :: PPT(:,:),PPGFL  (:,:,:),PPSP(:)
 REAL_B,INTENT(IN)  :: PPSPD(:,:),PPSVD(:,:)
 REAL_B,INTENT(IN)  :: PPSVDAUX(:,:)
 REAL_B,INTENT(OUT) :: PSPVORG(:,:),PSPDIVG (:,:)
-REAL_B,INTENT(OUT) :: PSPTG (:,:),PSPQG (:,:)
-REAL_B,INTENT(OUT) :: PSPO3G (:,:),PSPSPG (:)
+REAL_B,INTENT(OUT) :: PSPTG (:,:),PSPGFLG(:,:,:)
+REAL_B,INTENT(OUT) :: PSPSPG (:)
 REAL_B,INTENT(OUT) :: PSPSPDG(:,:),PSPSVDG(:,:)
 REAL_B,INTENT(OUT) :: PSPSVDAUXG(:,:)
 ! === END OF INTERFACE BLOCK ===
@@ -106,7 +104,7 @@ REAL_B :: ZCOMBUF(KBUFLEN)
 ! * LOCAL INTEGER SCALARS:
 INTEGER_M :: ILRECV, IPOS, IRECV, IRECVD, IRECVSET,&
              &ISEND, ISENDSET, ISP, IVERLL, JL, JROCB, &
-             &JSP, JVERSP
+             &JSP, JVERSP,JGFL
 
 ! * INTEGER FUNCTIONS:
 INTEGER_M :: MYSENDSET,MYRECVSET
@@ -120,11 +118,8 @@ IF (NPRTRV == 1) THEN
   PSPVORG(:,:)=PPVOR(:,:)
   PSPDIVG(:,:)=PPDIV(:,:)
   PSPTG  (:,:)=PPT  (:,:)
-  IF (.NOT.LGPQ) THEN
-    PSPQG(:,:)=PPQ(:,:)
-  ENDIF
-  IF (LSPO3) THEN
-    PSPO3G(:,:)=PPO3(:,:)
+  IF (YGFL%NUMSPFLDS>0) THEN
+    PSPGFLG(:,:,:)=PPGFL(:,:,:)
   ENDIF
   IF (LNHDYN) THEN
     PSPSPDG(:,:)=PPSPD(:,:)
@@ -148,11 +143,8 @@ ELSE
       PSPVORG(IVERLL,JVERSP)=PPVOR(JL,ISP)
       PSPDIVG(IVERLL,JVERSP)=PPDIV(JL,ISP)
       PSPTG(IVERLL,JVERSP)=PPT(JL,ISP)
-      IF (.NOT.LGPQ) THEN
-        PSPQG(IVERLL,JVERSP)=PPQ(JL,ISP)
-      ENDIF
-      IF (LSPO3) THEN
-        PSPO3G(:,:)=PPO3(:,:)
+      IF (YGFL%NUMSPFLDS>0) THEN
+        PSPGFLG(IVERLL,JVERSP,:)=PPGFL(JL,ISP,:)
       ENDIF
       IF (LNHDYN) THEN
         PSPSPDG(IVERLL,JVERSP)=PPSPD(JL,ISP)
@@ -189,13 +181,13 @@ DO JROCB=1,NPRTRV-1
         ZCOMBUF(IPOS)=PPDIV(JL,JSP)
         IPOS=IPOS+1
         ZCOMBUF(IPOS)=PPT(JL,JSP)
-        IF (.NOT.LGPQ) THEN
-          IPOS=IPOS+1
-          ZCOMBUF(IPOS)=PPQ(JL,JSP)
-        ENDIF
-        IF (LSPO3) THEN
-          IPOS=IPOS+1
-          ZCOMBUF(IPOS)=PPO3(JL,JSP)
+        IF (YGFL%NUMSPFLDS > 0) THEN
+            IF (UBOUND(PPGFL,3) < YGFL%NUMSPFLDS)&
+             & CALL ABOR1('ETRMTOS: PPGFL TOO SMALL')
+            DO JGFL=1,YGFL%NUMSPFLDS
+              IPOS=IPOS+1
+              ZCOMBUF(IPOS)=PPGFL(JL,JSP,JGFL)
+            ENDDO
         ENDIF
         IF (LNHDYN) THEN
           IPOS=IPOS+1
@@ -246,13 +238,13 @@ DO JROCB=1,NPRTRV-1
           PSPDIVG(JL,JSP)=ZCOMBUF(IPOS)
           IPOS=IPOS+1
           PSPTG(JL,JSP)=ZCOMBUF(IPOS)
-          IF (.NOT.LGPQ) THEN
-            IPOS=IPOS+1
-            PSPQG(JL,JSP)=ZCOMBUF(IPOS)
-          ENDIF
-          IF (LSPO3) THEN
-            IPOS=IPOS+1
-            PSPO3G(JL,JSP)=ZCOMBUF(IPOS)
+          IF (YGFL%NUMSPFLDS > 0) THEN
+           IF (UBOUND(PSPGFLG,3) < YGFL%NUMSPFLDS)&
+            & CALL ABOR1('ETRMTOS: PSPGFLG TOO SMALL')
+           DO JGFL=1,YGFL%NUMSPFLDS
+             IPOS=IPOS+1
+             PSPGFLG(JL,JSP,JGFL)=ZCOMBUF(IPOS)
+           ENDDO
           ENDIF
           IF (LNHDYN) THEN
             IPOS=IPOS+1

@@ -2,7 +2,7 @@ SUBROUTINE ECHKREL(KSTEP)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NSEFRE   ,NSMAX   ,NMSMAX
+USE YOMDIM   , ONLY : NSMAX   ,NMSMAX
 USE YOMLAP   , ONLY : NASN0
 USE YEMLAP   , ONLY : NESM0    ,NCPL4M  ,NCPLN   
 USE PTRSPOR  , ONLY : XRNM     ,XENM    ,XDIAN   ,XDIAM   ,XDIA
@@ -27,6 +27,7 @@ USE YOMLUN   , ONLY : NULOUT
 !     AUTHORS.
 !     --------
 !      V. Ivanovici 99-09-21 from the CHKREL of ARPEGE
+!      A. Bogatchev 03-09-26 Phasing to CY26_r4
 
 !     MODIFICATIONS.
 !     --------------

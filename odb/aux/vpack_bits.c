@@ -3,6 +3,8 @@
 
 /* Author: Sami Saarinen, ECMWF, sometime in 2001 meant mainly for packing method = 1 */
 
+/* Thanks to John Chambers (ECMWF) for discussions & program extracts on how GRIB-packing works */
+
 /* == Check for thread-safeness of this utility ; looks bad says author ;-( == */
 
 #include "odb.h"

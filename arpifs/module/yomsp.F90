@@ -16,20 +16,21 @@ SAVE
 REAL_B,ALLOCATABLE,TARGET :: SPA3(:,:,:)
 REAL_B,ALLOCATABLE,TARGET :: SPA2(:,:)
 REAL_B,ALLOCATABLE,TARGET :: SPAUX(:,:,:)
+! -   MEAN VALUES OF THE WIND COMPONENTS (LAM)
+REAL_B,ALLOCATABLE,TARGET :: SPA1(:,:)
 
 ! -   TRAJECTORY
 
 REAL_B,ALLOCATABLE,TARGET:: SP5A3(:,:,:)
 REAL_B,ALLOCATABLE,TARGET:: SP5A2(:,:)
+REAL_B,ALLOCATABLE,TARGET:: SP5A1(:,:)
 
 ! -   STARTING POINT OF THE MINIMIZATION
 
 REAL_B,ALLOCATABLE,TARGET:: SP7A3(:,:,:)
 REAL_B,ALLOCATABLE,TARGET:: SP7A2(:,:)
+REAL_B,ALLOCATABLE,TARGET:: SP7A1(:,:)
 
-! -   "EXTRA Q FOR SAVING PURPOSES"
-
-REAL_B,ALLOCATABLE:: SPQPRIME(:,:)
 
 ! -   "EXTRA SPECTRAL ARRAYS FOR SAVING PURPOSES"
 
@@ -53,15 +54,18 @@ REAL_B,POINTER:: SP7DIV(:,:)
 !  === Thermodynamical variables ===
 REAL_B,POINTER:: SPHV(:,:,:)
 REAL_B,POINTER:: SPT(:,:)
+REAL_B,POINTER:: SPSPD(:,:)
+REAL_B,POINTER:: SPSVD(:,:)
+
+REAL_B,POINTER:: SPGFL(:,:,:)
 REAL_B,POINTER:: SPQ(:,:)
 REAL_B,POINTER:: SPO3(:,:)
 REAL_B,POINTER:: SPW(:,:)
 REAL_B,POINTER:: SPS(:,:)
-REAL_B,POINTER:: SPSPD(:,:)
-REAL_B,POINTER:: SPSVD(:,:)
 
 REAL_B,POINTER:: SP5HV(:,:,:)
 REAL_B,POINTER:: SP5T(:,:)
+REAL_B,POINTER:: SP5GFL(:,:,:)
 REAL_B,POINTER:: SP5Q(:,:)
 REAL_B,POINTER:: SP5O3(:,:)
 REAL_B,POINTER:: SP5W(:,:)
@@ -71,6 +75,7 @@ REAL_B,POINTER:: SP5SVD(:,:)
 
 REAL_B,POINTER:: SP7HV(:,:,:)
 REAL_B,POINTER:: SP7T(:,:)
+REAL_B,POINTER:: SP7GFL(:,:,:)
 REAL_B,POINTER:: SP7Q(:,:)
 REAL_B,POINTER:: SP7O3(:,:)
 REAL_B,POINTER:: SP7W(:,:)
@@ -79,10 +84,6 @@ REAL_B,POINTER:: SP7SPD(:,:)
 REAL_B,POINTER:: SP7SVD(:,:)
 ! === Passive scalar variables ===
 REAL_B,POINTER:: SPSV(:,:,:)
-
-REAL_B,POINTER:: SP5SV(:,:,:)
-
-REAL_B,POINTER:: SP7SV(:,:,:)
 
 ! -   Splitting of the array SPA2
 
@@ -104,22 +105,15 @@ REAL_B,POINTER:: SP7VELT1(:)
 ! === Boundary conditions ===
 REAL_B,POINTER:: SPC2D(:,:)
 REAL_B,POINTER:: SPOR(:)
-! These arrays are here for future use of the orography as control
-! variable. This cannot be implemented without a modification
-! in SUSPEC and CNT3, the grid point values of the orography
-! (OROG,OROGL,OROGM) should be computed within CNT3. In
-! CNT3TL and CNT3AD the actual value of the orography should
-! be put in SP5OR and the gradient with respect to orography
-! in SPOR.
-REAL_B,POINTER:: SP5C2D(:,:)
-REAL_B,POINTER:: SP5OR(:)
 
-REAL_B,POINTER:: SP7C2D(:,:)
-REAL_B,POINTER:: SP7OR(:)
+! -   Splitting of the array SPA1,SP5A1,SP7A1
 
-! -   
-
-
+REAL_B,POINTER:: SPUB(:)
+REAL_B,POINTER:: SPVB(:)
+REAL_B,POINTER:: SP5UB(:)
+REAL_B,POINTER:: SP5VB(:)
+REAL_B,POINTER:: SP7UB(:)
+REAL_B,POINTER:: SP7VB(:)
 
 !     ------------------------------------------------------------------
 END MODULE YOMSP

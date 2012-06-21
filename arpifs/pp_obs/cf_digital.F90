@@ -36,7 +36,7 @@ SUBROUTINE CF_DIGITAL(KNCH,PDBT,KINDEX,KCHAN_HIGH,KCHAN_LOW,PTHRESH_DT,&
 
 #include "tsmbkind.h"
 
-!USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
 
 IMPLICIT NONE
 
@@ -55,8 +55,9 @@ REAL_B, INTENT(IN) :: PDBT(KNCH)         ! Input ranked DBT signal
 !* 0.2 Local arrays
 REAL_B :: ZDBTA(KNCH+5)                  ! Smoothed-ranked DBT signal (extended to
                                       ! allow for detection algorithm).
-INTEGER_M JCH,ICLLEV
-LOGICAL LLCOLD / .FALSE. / 
+INTEGER_M JCH,ICLLEV,JMIN(1)
+INTEGER_M KCHAN_START     ! channel to start filtering 
+LOGICAL LLCOLD / .TRUE. / 
 !WRITE(6,*) 'CF_DIGITAL: Sorted dBTs-'
 !WRITE(6,10) PDBT(KINDEX)
 
@@ -68,11 +69,35 @@ ZDBTA(1:5)=ZDBTA(6)
 !WRITE(6,10) ZDBTA(6:KNCH+5) 
 
 !3.  Detection
-!3.1 Identify warm or cold start
-JCH=KCHAN_LOW+5
-IF ((ZDBTA(JCH-1)-ZDBTA(JCH+1)) > 0.0) LLCOLD=.TRUE.
-! write(10,*) JCH-5,ZDBTA(JCH-1),ZDBTA(JCH+1),(ZDBTA(JCH-1)-ZDBTA(JCH+1)),LLCOLD
-! write(6,*) JCH-5,' Start',ZDBTA(JCH-1),ZDBTA(JCH+1),(ZDBTA(JCH-1)-ZDBTA(JCH+1)),LLCOLD
+
+!Find KCHAN_START - channel to start filtering process
+   JMIN=MINLOC(ZDBTA(KCHAN_HIGH+5:KNCH+5))
+   KCHAN_START=KCHAN_HIGH+5+JMIN(1)-1
+   KCHAN_START=MIN(KCHAN_START,KNCH+4) !to allow grad check at bounds
+
+
+ IF (ABS(ZDBTA(KCHAN_START)) < PTHRESH_DT .AND. ZDBTA(KNCH+5) < PTHRESH_DT ) THEN
+  !Quick exit
+  KCLOUDF(KINDEX(1:KNCH))=0
+  RETURN
+
+ ELSEIF (ABS(ZDBTA(KCHAN_START)) < PTHRESH_DT .AND. ZDBTA(KNCH+5) > PTHRESH_DT ) THEN
+  !Warm cloud start at bottom channel
+  LLCOLD=.FALSE.
+  KCHAN_START=KNCH+4
+
+ ELSEIF (ZDBTA(KCHAN_START) < -1.0_JPRB * PTHRESH_DT) THEN
+  !Cold cloud start at min KCHAN_START 
+  LLCOLD=.TRUE.
+  
+ ELSEIF (ZDBTA(KCHAN_START) > PTHRESH_DT ) THEN
+  !Warm cloud start at KSTART
+  LLCOLD=.FALSE.
+ ENDIF
+
+
+
+JCH=KCHAN_START
  
 !3.2 if Cold then Progress towards higher channels whilst -ve difference is decreasing  
 IF (LLCOLD) THEN

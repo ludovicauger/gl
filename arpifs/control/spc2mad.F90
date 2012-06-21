@@ -28,8 +28,7 @@ USE YOMLAP   , ONLY : MYMS
 !     -------
 
 !     Externals.   SPC2AD - Adjoint of spectral space computations - 2-D case
-!     ----------   INCINT - increment integer under lock
-!                  Called by SPCHAD.
+!     ----------   Called by SPCHAD.
 
 !     Reference.
 !     ----------
@@ -49,10 +48,12 @@ USE YOMLAP   , ONLY : MYMS
 
 IMPLICIT NONE
 
+! * DUMMY:
+CHARACTER*1,INTENT(IN) :: CDCONF
 
-CHARACTER*1 CDCONF
+!     ------------------------------------------------------------------
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: JM, IM
 
 !     ------------------------------------------------------------------

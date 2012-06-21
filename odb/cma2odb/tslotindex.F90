@@ -6,6 +6,13 @@ USE yomdb
 use odb_module
 
 IMPLICIT NONE
+INTERFACE
+#include "getactivedb.h"
+#include "getdb.h"
+#include "putdb.h"
+#include "getatdb.h"
+#include "putatdb.h"
+END INTERFACE
 INTEGER_M, INTENT(IN)  :: KPOOLNO
 INTEGER_M, INTENT(IN)  :: KANDAT, KANTIM, KNUMTSL
 INTEGER_M, INTENT(IN)  :: KTSL(0:KNUMTSL,2)
@@ -16,7 +23,6 @@ INTEGER_M :: IREP, INFO(2), J
 INTEGER_M :: IHH, IMM, ISS, ilen
 REAL_B :: ZINFO(0)
 INTEGER_M :: iret, ihandle
-INTEGER_M,external :: getactivedb
 
 #include "openmp_obs.h"
 

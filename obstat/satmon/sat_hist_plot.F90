@@ -1,44 +1,47 @@
 PROGRAM sat_hist_plot
 
 !-------------------------------------------------------------------------------
-!
+
 ! Description:
 !   Program to plot standard OBS-FG plot from history netCDF files
 !    produced by sat_monitor
 !
-!   - reads nerCDF file
+!   - reads netCDF file
 !   - plots a number of fields fields, selection is fixed in program
 !
-! Three different plot versions depending on namelist parameter:
+! Different plot versions depending on namelist parameter:
+!    The following is valid for all data except radiances. Panels will be plotted
+!    in a different order for those modes.
+!
 !  NAMLIST : 1) curves=obs_fg :
 ! -----------------------------
 !     1st panel : OBS, FG                      |
 !     2nd panel : OBS-FG, bias corr. OBS-FG    |   statistics for data for
 !     3rd panel : stdv(OBS-FG)                 |
-!     4th panel : n_obs_tot,n_obs, n_active, n_used
-!     4th panel if mode==o3 : n_obs_tot,n_obs, n_active, n_used, n_not_active
+!     4th panel : n_all,n_displayed, n_active, n_used
+!     4th panel if mode==o3 : n_all,n_displayed, n_active, n_used, n_not_active
 !  NAMLIST : 2) curves=obs_fg_an :
 ! --------------------------------
 !     1st panel : OBS, FG, ANA                 |
 !     2nd panel : OBS-FG                       |   statistics for data for
 !                 OBS-AN                       |    the selected flag
 !     3rd panel : stdv(OBS-FG), stdv(OBS-AN)                 |
-!     4th panel : n_obs_tot,n_obs, n_active, n_used
-!     4th panel if mode==o3 : n_obs_tot,n_obs, n_active, n_used, n_not_active
+!     4th panel : n_all,n_displayed, n_active, n_used
+!     4th panel if mode==o3 : n_all,n_displayed, n_active, n_used, n_not_active
 !  NAMLIST : 3) curves=obs_fg_an_bcor :
 ! -------------------------------------
 !     1st panel : OBS, FG, ANA                 |
 !     2nd panel : OBS-FG, bias corr. OBS-FG    |   statistics for data for
 !                 OBS-AN, bias corr. OBS-AN    |    the selected flag
 !     3rd panel : stdv(OBS-FG), stdv(OBS-AN)                 |
-!     4th panel : n_obs_tot,n_obs, n_active, n_used
-!     4th panel if mode==o3 : n_obs_tot,n_obs, n_active, n_used, n_not_active
+!     4th panel : n_all,n_displayed, n_active, n_used
+!     4th panel if mode==o3 : n_all,n_displayed, n_active, n_used, n_not_active
 !  NAMLIST : 4) curves=obs_fg_bcor :
 ! -------------------------------------
 !     1st panel : OBS, FG,                     |
 !     2nd panel : OBS-FG, bias corr. OBS-FG    |   statistics for data for
 !     3rd panel : stdv(OBS-FG)                |
-!     4th panel : n_obs_tot,n_obs, n_active, n_used
+!     4th panel : n_all,n_displayed, n_active, n_used
 !
 !
 ! Selection of channels, area, surface type through namelist
@@ -56,17 +59,25 @@ PROGRAM sat_hist_plot
 !            20020419   Antje Dethof: Combine Christina's and Antje's versions
 !            20020529   Niels Bormann: Added obs_fg_bcor plotting option
 !            20020730   Antje Dethof: Changes in subroutine in_hist_nc, so that
-!									  only requested fields are read (not whole 
-!                                     arrays). Changes in main program to 
-!									  plotarray, which now only contains data 
-!									  for requested plot_flag.
+!                            only requested fields are read (not whole arrays). 
+!                            Changes in main program to plotarray, which now only
+!                            contains data for requested plot_flag.
 !            20021031   Antje Dethof: Include modes temp and pwc.
-!            20021204   Niels Bormann: Bugfixes regarding time arrays/selection
+!            20021204   Niels Bormann: Bugfixes regarding time arrays/selection.
+!            20030205   Pauline Butterworth: order of panels changed for radiances,
+!                            maxsurf is increased to 4.
+!            20030408   Matt Szyndel : Alter channel frequencies for GOES-12 on
+!            20030429   Jonathan Smith :  use of mod_sat_common added  
 !
 !===============================================================================
 !
 ! Declarations:
 !===============================================================================
+! Module used:    
+!-------------------------------------------------------------------------------
+
+USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for one single measurement
+
 ! Local parameters, scalars, arrays:
 !-------------------------------------------------------------------------------
 
@@ -81,9 +92,7 @@ PROGRAM sat_hist_plot
   INTEGER, PARAMETER  :: &
     npanel=4   ,& ! number of panels on plot page (currently fixed)
     maxlines=5 ,& ! maximal number of lines per panel
-    maxchan=40 ,&! maximal number of channels/levels for one single measurement
-                 ! at a certain lat/lon/time
-    maxsurf=3  ,&! maximal number of surface types for one single measurement
+    maxsurf=4  ,&! maximal number of surface types for one single measurement
     maxarea=15 ,&! maximal number of bands/areas for history file output
     maxflag=15 ,&! maximal number of flag types for history file output
     max_alldata_flag=10 ,&! maximal number of flag types for history file output
@@ -95,6 +104,7 @@ PROGRAM sat_hist_plot
     nfields      ,&! number of fields to plot
     nselect      ,&! number of channels/levels to treat 
     isel_chan(maxchan)=0  ,&! list of channels/levels to treat
+    ind_chan(maxchan)     ,&! array positions of found channels
     narea        ,&! number of areas to treat
     isel_area(maxarea)=0 ,&! list of areas to treat
     nsurf        ,&! number of surface types to treat
@@ -118,6 +128,7 @@ PROGRAM sat_hist_plot
 !-------------------------------------------------------------------------------
   INTEGER  :: &
     sensor               ,&! sensor number (read from netCDF file)
+    satellite            ,&! satellite number (read from netCDF file)
     isel_flag(maxflag)=0 ,&! list of flags to read (= all flags in netCDF file)
     numflag              ,&! number of flags found in netcdf file 
     dtime,ndates,i,ierr
@@ -151,9 +162,10 @@ PROGRAM sat_hist_plot
     ichan,isel,iarea,isurf,iflag,indflag,jf,jj    ,&
     yy1,mm1,dd1,hh1              ,&! start date
     yy2,mm2,dd2,hh2              ,&! end date
+    chan_index, 		  &! index for plot ranges (needed for AIRS with "missing" channels) 
     ncurves(npanel)
 
-  INTEGER  :: ist, ien
+  INTEGER  :: ist, ien, ii
 
   REAL      :: &
     cint_1(maxchan)=-99.   ,&! contour interval (for field 1)
@@ -170,6 +182,17 @@ PROGRAM sat_hist_plot
     cmax_4(maxchan)=-99.   ,&! maximum value for field 4 (=-99. if +/- plot)
     fac_data=1.            ,&! scaling factor for all fields
     fac(maxfields)=1.        ! scaling factor for each field read
+
+  REAL      :: &           ! to hold above values before swapping order
+    cintdummy_1(maxchan)   ,&! contour interval (for field 1)
+    cintdummy_2(maxchan)   ,&! contour interval (for field 2)
+    cintdummy_3(maxchan)   ,&! contour interval (for field 3)
+    cmindummy_1(maxchan)   ,&! minimum value for field 1 
+    cmaxdummy_1(maxchan)   ,&! maximum value for field 1 
+    cmindummy_2(maxchan)   ,&! minimum value for field 2 
+    cmaxdummy_2(maxchan)   ,&! maximum value for field 2 
+    cmindummy_3(maxchan)   ,&! minimum value for field 3 
+    cmaxdummy_3(maxchan)     ! maximum value for field 3 
 
   REAL      :: &
     cmin(npanel)=1.        ,&! min value per panel
@@ -232,6 +255,42 @@ PROGRAM sat_hist_plot
 !---------------
   fac(:)=fac_data
 
+
+!-------------------------------------------------------------------------------
+! Section 0.1: Change cint_1 etc values into correctly named array for radiance
+!              modes. This is due to panels shifting places.  Have done this way to
+!              avoid the editing of 
+!              established plot-options files.
+!-------------------------------------------------------------------------------
+
+  SELECT CASE(TRIM(mode))
+    CASE('noaa','geos','dmsp')
+      PRINT*,'Swapping axis parameters'
+      DO ii=1,maxchan
+
+      cintdummy_3(ii)=cint_1(ii)
+      cintdummy_1(ii)=cint_2(ii)
+      cintdummy_2(ii)=cint_3(ii)
+      cmindummy_3(ii)=cmin_1(ii)
+      cmindummy_1(ii)=cmin_2(ii)
+      cmindummy_2(ii)=cmin_3(ii)
+      cmaxdummy_3(ii)=cmax_1(ii)
+      cmaxdummy_1(ii)=cmax_2(ii)
+      cmaxdummy_2(ii)=cmax_3(ii)
+
+      cint_1(ii)=cintdummy_1(ii)
+      cint_2(ii)=cintdummy_2(ii)
+      cint_3(ii)=cintdummy_3(ii)
+      cmin_1(ii)=cmindummy_1(ii)
+      cmin_2(ii)=cmindummy_2(ii)
+      cmin_3(ii)=cmindummy_3(ii)
+      cmax_1(ii)=cmaxdummy_1(ii)
+      cmax_2(ii)=cmaxdummy_2(ii)
+      cmax_3(ii)=cmaxdummy_3(ii)
+
+      ENDDO
+   END SELECT
+
 !-------------------------------------------------------------------------------
 ! Section 1: Initialise fields to be plotted per panel (depending on 'choice')
 !            Define panel legends (corresponding field selection is done
@@ -239,6 +298,7 @@ PROGRAM sat_hist_plot
 !-------------------------------------------------------------------------------
 
   SELECT CASE(TRIM(curves))
+!==============================
   CASE('obs_fg_an')
   ! fields to be retrieved from netCDF file
   !-----------------------------------------
@@ -248,46 +308,77 @@ PROGRAM sat_hist_plot
     cfieldname(3) = 'an'
     cfieldname(4) = 'fg_dep'
     cfieldname(5) = 'an_dep'
-  
+
+   SELECT CASE(TRIM(mode))
+    CASE ('noaa','geos','dmsp')
   ! 1st panel
   !-----------
+    ncurves(1) = 2
+    clegend(1,1) = 'OBS-FG'       ; ccolor(1,1)='BLUE'    ; cstyle(1,1)='SOLID'
+    clegend(1,2) = 'OBS-AN'       ; ccolor(1,2)='RED'      ; cstyle(1,2)='SOLID'
+!    clegend(1,3) = 'bcor OBS-FG'  ; ccolor(1,3)='BLUE'     ; cstyle(1,3)='DOT'
+!    clegend(1,4) = 'bcor OBS-AN'  ; ccolor(1,4)='RED'  ; cstyle(1,4)='DOT'
+
+  ! 2nd panel
+  !-----------
+    ncurves(2) = 3
+    clegend(2,1) = 'stdv(OBS-FG)' ; ccolor(2,1)='BLUE' ; cstyle(2,1)='SOLID'
+    clegend(2,2) = 'stdv(OBS-AN)' ; ccolor(2,2)='RED'   ; cstyle(2,2)='SOLID'
+    clegend(2,3) = 'stdv(OBS)'    ; ccolor(2,3)='KELLY_GREEN'  ; cstyle(2,3)='SOLID'
+
+  ! 3rd panel
+  !-----------
+
+    ncurves(3) = 3
+    clegend(3,1) = 'OBS'          ; ccolor(3,1)='KELLY_GREEN' ; cstyle(3,1)='SOLID'
+    clegend(3,2) = 'FG'           ; ccolor(3,2)='BLUE'; cstyle(3,2)='SOLID'
+    clegend(3,3) = 'ANA'          ; ccolor(3,3)='RED'  ; cstyle(3,3)='SOLID'
+
+  ! 4th panel
+  !-----------
+    ncurves(4) = 4      ! this is updated below if not all flags are found in file !
+    clegend(4,1) = 'n_displayed'  ; ccolor(4,1)='MAGENTA'     ; cstyle(4,1)='SOLID'
+    clegend(4,2) = 'n_all'        ; ccolor(4,2)='BLUE'        ; cstyle(4,2)='DASH'
+    clegend(4,3) = 'n_active'     ; ccolor(4,3)='RED'         ; cstyle(4,3)='DOT'
+    clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
+   !clegend(4,5) = 'n_not_active' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
+
+
+  CASE DEFAULT
+   ! 1st panel
+  !-----------
     ncurves(1) = 3
-    clegend(1,1) = 'OBS'          ; ccolor(1,1)='BLUE' ; cstyle(1,1)='SOLID'
-    clegend(1,2) = 'FG'           ; ccolor(1,2)='GREEN'; cstyle(1,2)='SOLID'
+    clegend(1,1) = 'OBS'          ; ccolor(1,1)='KELLY_GREEN' ; cstyle(1,1)='SOLID'
+    clegend(1,2) = 'FG'           ; ccolor(1,2)='BLUE'; cstyle(1,2)='SOLID'
     clegend(1,3) = 'ANA'          ; ccolor(1,3)='RED'  ; cstyle(1,3)='SOLID'
   ! 2nd panel
   !-----------
     ncurves(2) = 2
-    clegend(2,1) = 'OBS-FG'       ; ccolor(2,1)='GREEN'    ; cstyle(2,1)='SOLID'
+    clegend(2,1) = 'OBS-FG'       ; ccolor(2,1)='BLUE'    ; cstyle(2,1)='SOLID'
     clegend(2,2) = 'OBS-AN'       ; ccolor(2,2)='RED'      ; cstyle(2,2)='SOLID'
 !    clegend(2,3) = 'bcor OBS-FG'  ; ccolor(2,3)='BLUE'     ; cstyle(2,3)='DOT'
-!    clegend(2,4) = 'bcor OBS-AN'  ; ccolor(2,4)='MAGENTA'  ; cstyle(2,4)='DOT'
+!    clegend(2,4) = 'bcor OBS-AN'  ; ccolor(2,4)='RED'  ; cstyle(2,4)='DOT'
   ! 3rd panel
   !-----------
     ncurves(3) = 3
-    clegend(3,1) = 'stdv(OBS-FG)' ; ccolor(3,1)='GREEN' ; cstyle(3,1)='SOLID'
+    clegend(3,1) = 'stdv(OBS-FG)' ; ccolor(3,1)='BLUE' ; cstyle(3,1)='SOLID'
     clegend(3,2) = 'stdv(OBS-AN)' ; ccolor(3,2)='RED'   ; cstyle(3,2)='SOLID'
-    clegend(3,3) = 'stdv(OBS)'    ; ccolor(3,3)='BLUE'  ; cstyle(3,3)='SOLID'
+    clegend(3,3) = 'stdv(OBS)'    ; ccolor(3,3)='KELLY_GREEN'  ; cstyle(3,3)='SOLID'
+
   ! 4th panel
   !-----------
-    ncurves(4) = 4      ! this is updated below if not all flags are found in file !
-    clegend(4,1) = 'n_obs_tot'    ; ccolor(4,1)='BLUE'     ; cstyle(4,1)='SOLID'
-    clegend(4,2) = 'n_obs'        ; ccolor(4,2)='MAGENTA'  ; cstyle(4,2)='SOLID'
-    clegend(4,3) = 'n_active'     ; ccolor(4,3)='RED'      ; cstyle(4,3)='SOLID'
-    clegend(4,4) = 'n_used'       ; ccolor(4,4)='GREEN'    ; cstyle(4,4)='SOLID'
-!   clegend(4,5) = 'n_not_active' ; ccolor(4,5)='GREEN'    ; cstyle(4,5)='SOLID'
-    IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc') THEN
-     ! 4th panel
-     !-----------
-       ncurves(4) = 5      ! this is updated below if not all flags are found in file !
-       clegend(4,1) = 'n_obs_tot'    ; ccolor(4,1)='NAVY'     ; cstyle(4,1)='SOLID'
-       clegend(4,2) = 'n_obs'        ; ccolor(4,2)='BLUE'     ; cstyle(4,2)='SOLID'
-       clegend(4,3) = 'n_active'     ; ccolor(4,3)='RED'      ; cstyle(4,3)='SOLID'
-       clegend(4,4) = 'n_used'       ; ccolor(4,4)='MAGENTA'  ; cstyle(4,4)='SOLID'
-       clegend(4,5) = 'n_not_active' ; ccolor(4,5)='GREEN'    ; cstyle(4,5)='SOLID'
-    ENDIF
+    ncurves(4) = 5      ! this is updated below if not all flags are found in file !
+    clegend(4,1) = 'n_displayed'  ; ccolor(4,1)='MAGENTA'     ; cstyle(4,1)='SOLID'
+    clegend(4,2) = 'n_all'        ; ccolor(4,2)='BLUE'        ; cstyle(4,2)='DASH'
+    clegend(4,3) = 'n_active'     ; ccolor(4,3)='RED'         ; cstyle(4,3)='DOT'
+    clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
+    clegend(4,5) = 'n_not_active' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
 
+    END SELECT
+
+!==============================
   CASE('obs_fg_an_bcor')
+
   ! fields to be retrieved from netCDF file
     nfields=5
     cfieldname(1) = 'obs'
@@ -295,45 +386,74 @@ PROGRAM sat_hist_plot
     cfieldname(3) = 'an'
     cfieldname(4) = 'fg_dep'
     cfieldname(5) = 'an_dep'
-  
-  ! 1st panel
-  !-----------
-    ncurves(1) = 3
-    clegend(1,1) = 'OBS'          ; ccolor(1,1)='BLUE' ; cstyle(1,1)='SOLID'
-    clegend(1,2) = 'FG'           ; ccolor(1,2)='GREEN'; cstyle(1,2)='SOLID'
-    clegend(1,3) = 'ANA'          ; ccolor(1,3)='RED'  ; cstyle(1,3)='SOLID'
-  ! 2nd panel
-  !-----------
-    ncurves(2) = 4
-    clegend(2,1) = 'OBS-FG'       ; ccolor(2,1)='GREEN'    ; cstyle(2,1)='SOLID'
-    clegend(2,2) = 'OBS-AN'       ; ccolor(2,2)='RED'      ; cstyle(2,2)='SOLID'
-    clegend(2,3) = 'bcor OBS-FG'  ; ccolor(2,3)='BLUE'     ; cstyle(2,3)='DOT'
-    clegend(2,4) = 'bcor OBS-AN'  ; ccolor(2,4)='MAGENTA'  ; cstyle(2,4)='DOT'
-  ! 3rd panel
-  !-----------
-    ncurves(3) = 3
-    clegend(3,1) = 'stdv(OBS-FG)' ; ccolor(3,1)='GREEN' ; cstyle(3,1)='SOLID'
-    clegend(3,2) = 'stdv(OBS-AN)' ; ccolor(3,2)='RED'   ; cstyle(3,2)='SOLID'
-    clegend(3,3) = 'stdv(OBS)'    ; ccolor(3,3)='BLUE'  ; cstyle(3,3)='SOLID'
-  ! 4th panel
-  !-----------
-    ncurves(4) = 4      ! this is updated below if not all flags are found in file !
-    clegend(4,1) = 'n_obs_tot'    ; ccolor(4,1)='BLUE'     ; cstyle(4,1)='SOLID'
-    clegend(4,2) = 'n_obs'        ; ccolor(4,2)='MAGENTA'  ; cstyle(4,2)='SOLID'
-    clegend(4,3) = 'n_active'     ; ccolor(4,3)='RED'      ; cstyle(4,3)='SOLID'
-    clegend(4,4) = 'n_used'       ; ccolor(4,4)='GREEN'    ; cstyle(4,4)='SOLID'
-!   clegend(4,5) = 'n_not_active' ; ccolor(4,5)='GREEN'    ; cstyle(4,5)='SOLID'
-    IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc') THEN
+   
+   SELECT CASE(TRIM(mode))
+   CASE ('noaa','geos','dmsp')
+
+     ! 1st panel
+     !-----------
+       ncurves(1) = 4
+       clegend(1,1) = 'OBS-FG'       ; ccolor(1,1)='BLUE'     ; cstyle(1,1)='SOLID'
+       clegend(1,2) = 'OBS-AN'       ; ccolor(1,2)='RED'      ; cstyle(1,2)='SOLID'
+       clegend(1,3) = 'bcor OBS-FG'  ; ccolor(1,3)='BLUE'     ; cstyle(1,3)='DOT'
+       clegend(1,4) = 'bcor OBS-AN'  ; ccolor(1,4)='RED'      ; cstyle(1,4)='DOT'
+
+     ! 2nd panel
+     !-----------
+       ncurves(2) = 3
+       clegend(2,1) = 'stdv(OBS-FG)' ; ccolor(2,1)='BLUE'        ; cstyle(2,1)='SOLID'
+       clegend(2,2) = 'stdv(OBS-AN)' ; ccolor(2,2)='RED'         ; cstyle(2,2)='SOLID'
+       clegend(2,3) = 'stdv(OBS)'    ; ccolor(2,3)='KELLY_GREEN' ; cstyle(2,3)='SOLID'
+     ! 3rd panel
+     !-----------
+       ncurves(3) = 3
+       clegend(3,1) = 'OBS'          ; ccolor(3,1)='KELLY_GREEN' ; cstyle(3,1)='SOLID'
+       clegend(3,2) = 'FG'           ; ccolor(3,2)='BLUE'        ; cstyle(3,2)='SOLID'
+       clegend(3,3) = 'ANA'          ; ccolor(3,3)='RED'         ; cstyle(3,3)='SOLID'
+
      ! 4th panel
      !-----------
-       ncurves(4) = 5      ! this is updated below if not all flags are found in file !
-       clegend(4,1) = 'n_obs_tot'    ; ccolor(4,1)='NAVY'     ; cstyle(4,1)='SOLID'
-       clegend(4,2) = 'n_obs'        ; ccolor(4,2)='BLUE'     ; cstyle(4,2)='SOLID'
-       clegend(4,3) = 'n_active'     ; ccolor(4,3)='RED'      ; cstyle(4,3)='SOLID'
-       clegend(4,4) = 'n_used'       ; ccolor(4,4)='MAGENTA'  ; cstyle(4,4)='SOLID'
-       clegend(4,5) = 'n_not_active' ; ccolor(4,5)='GREEN'    ; cstyle(4,5)='SOLID'
-    ENDIF
+       ncurves(4) = 4      ! this is updated below if not all flags are found in file !
+       clegend(4,1) = 'n_displayed'  ; ccolor(4,1)='MAGENTA'     ; cstyle(4,1)='SOLID'
+       clegend(4,2) = 'n_all'        ; ccolor(4,2)='BLUE'        ; cstyle(4,2)='DASH'
+       clegend(4,3) = 'n_active'     ; ccolor(4,3)='RED'         ; cstyle(4,3)='DOT'
+       clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
+      !clegend(4,5) = 'n_not_active' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
 
+    CASE DEFAULT
+ 
+     ! 1st panel   
+     !-----------
+       ncurves(1) = 3
+       clegend(1,1) = 'OBS'          ; ccolor(1,1)='KELLY_GREEN'   ; cstyle(1,1)='SOLID'
+       clegend(1,2) = 'FG'           ; ccolor(1,2)='BLUE'          ; cstyle(1,2)='SOLID'
+       clegend(1,3) = 'ANA'          ; ccolor(1,3)='RED'           ; cstyle(1,3)='SOLID'
+     ! 2nd panel
+     !-----------
+       ncurves(2) = 4
+       clegend(2,1) = 'OBS-FG'       ; ccolor(2,1)='BLUE'     ; cstyle(2,1)='SOLID'
+       clegend(2,2) = 'OBS-AN'       ; ccolor(2,2)='RED'      ; cstyle(2,2)='SOLID'
+       clegend(2,3) = 'bcor OBS-FG'  ; ccolor(2,3)='BLUE'     ; cstyle(2,3)='DOT'
+       clegend(2,4) = 'bcor OBS-AN'  ; ccolor(2,4)='RED'      ; cstyle(2,4)='DOT'
+     ! 3rd panel
+     !-----------
+       ncurves(3) = 3
+       clegend(3,1) = 'stdv(OBS-FG)' ; ccolor(3,1)='BLUE'         ; cstyle(3,1)='SOLID'
+       clegend(3,2) = 'stdv(OBS-AN)' ; ccolor(3,2)='RED'          ; cstyle(3,2)='SOLID'
+       clegend(3,3) = 'stdv(OBS)'    ; ccolor(3,3)='KELLY_GREEN'  ; cstyle(3,3)='SOLID'
+
+      ! 4th panel
+      !-----------
+       ncurves(4) = 5      ! this is updated below if not all flags are found in file !
+       clegend(4,1) = 'n_displayed'  ; ccolor(4,1)='MAGENTA'     ; cstyle(4,1)='SOLID'
+       clegend(4,2) = 'n_all'        ; ccolor(4,2)='BLUE'        ; cstyle(4,2)='DASH'
+       clegend(4,3) = 'n_active'     ; ccolor(4,3)='RED'         ; cstyle(4,3)='DOT'
+       clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
+       clegend(4,5) = 'n_not_active' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
+
+    END SELECT
+
+!==============================
   CASE('obs_fg_bcor')
   ! fields to be retrieved from netCDF file
   !-----------------------------------------
@@ -342,31 +462,60 @@ PROGRAM sat_hist_plot
     cfieldname(2) = 'fg'
     cfieldname(3) = 'fg_dep'
   
+   SELECT CASE(TRIM(mode))
+   CASE ('noaa','geos','dmsp')
+
   ! 1st panel
   !-----------
     ncurves(1) = 2
-    clegend(1,1) = 'OBS'          ; ccolor(1,1)='BLUE' ; cstyle(1,1)='SOLID'
-    clegend(1,2) = 'FG'          ; ccolor(1,2)='RED'  ; cstyle(1,2)='SOLID'
+    clegend(1,1) = 'OBS-FG'       ; ccolor(1,1)='BLUE'    ; cstyle(1,1)='SOLID'
+    clegend(1,2) = 'bcor OBS-FG'  ; ccolor(1,2)='BLUE'     ; cstyle(1,2)='DOT'
 
   ! 2nd panel
   !-----------
     ncurves(2) = 2
-    clegend(2,1) = 'OBS-FG'       ; ccolor(2,1)='GREEN'    ; cstyle(2,1)='SOLID'
+    clegend(2,1) = 'stdv(OBS-FG)' ; ccolor(2,1)='BLUE' ; cstyle(2,1)='SOLID'
+    clegend(2,2) = 'stdv(OBS)'    ; ccolor(2,2)='KELLY_GREEN'  ; cstyle(2,2)='SOLID'
+
+  ! 3rd panel
+  !-----------
+    ncurves(3) = 2
+    clegend(3,1) = 'OBS'          ; ccolor(3,1)='KELLY_GREEN' ; cstyle(3,1)='SOLID'
+    clegend(3,2) = 'FG'          ; ccolor(3,2)='BLUE'  ; cstyle(3,2)='SOLID'
+
+    CASE DEFAULT
+
+  ! 1st panel
+  !-----------
+    ncurves(1) = 2
+    clegend(1,1) = 'OBS'          ; ccolor(1,1)='KELLY_GREEN' ; cstyle(1,1)='SOLID'
+    clegend(1,2) = 'FG'          ; ccolor(1,2)='BLUE'  ; cstyle(1,2)='SOLID'
+
+  ! 2nd panel
+  !-----------
+    ncurves(2) = 2
+    clegend(2,1) = 'OBS-FG'       ; ccolor(2,1)='BLUE'    ; cstyle(2,1)='SOLID'
     clegend(2,2) = 'bcor OBS-FG'  ; ccolor(2,2)='BLUE'     ; cstyle(2,2)='DOT'
 
   ! 3rd panel
   !-----------
     ncurves(3) = 2
-    clegend(3,1) = 'stdv(OBS-FG)' ; ccolor(3,1)='GREEN' ; cstyle(3,1)='SOLID'
-    clegend(3,2) = 'stdv(OBS)'    ; ccolor(3,2)='BLUE'  ; cstyle(3,2)='SOLID'
-  ! 4th panel
+    clegend(3,1) = 'stdv(OBS-FG)' ; ccolor(3,1)='BLUE' ; cstyle(3,1)='SOLID'
+    clegend(3,2) = 'stdv(OBS)'    ; ccolor(3,2)='KELLY_GREEN'  ; cstyle(3,2)='SOLID'
+
+   END SELECT
+
+  ! 4th panel   this panel same for all modes for this option
   !-----------
     ncurves(4) = 4      ! this is updated below if not all flags are found in file !
-    clegend(4,1) = 'n_obs_tot'    ; ccolor(4,1)='BLUE'     ; cstyle(4,1)='SOLID'
-    clegend(4,2) = 'n_obs'        ; ccolor(4,2)='MAGENTA'  ; cstyle(4,2)='SOLID'
-    clegend(4,3) = 'n_active'     ; ccolor(4,3)='RED'      ; cstyle(4,3)='SOLID'
-    clegend(4,4) = 'n_used'       ; ccolor(4,4)='GREEN'    ; cstyle(4,4)='SOLID'
+    clegend(4,1) = 'n_displayed'  ; ccolor(4,1)='MAGENTA'     ; cstyle(4,1)='SOLID'
+    clegend(4,2) = 'n_all'        ; ccolor(4,2)='BLUE'        ; cstyle(4,2)='DASH'
+    clegend(4,3) = 'n_active'     ; ccolor(4,3)='RED'         ; cstyle(4,3)='DOT'
+    clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
+   !clegend(4,5) = 'n_not_active' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
 
+
+!==============================
   CASE('obs_fg')
   ! fields to be retrieved from netCDF file
   !-----------------------------------------
@@ -375,40 +524,68 @@ PROGRAM sat_hist_plot
     cfieldname(2) = 'fg'
     cfieldname(3) = 'fg_dep'
 
+   SELECT CASE(TRIM(mode))
+
+   CASE ('noaa','geos','dmsp')
+
   ! 1st panel
   !-----------
-    ncurves(1) = 2
-    clegend(1,1) = 'OBS'          ; ccolor(1,1)='BLUE' ; cstyle(1,1)='SOLID'
-    clegend(1,2) = 'FG'           ; ccolor(1,2)='GREEN'; cstyle(1,2)='SOLID'
+    ncurves(1) = 1
+    clegend(1,1) = 'OBS-FG'       ; ccolor(1,1)='BLUE'    ; cstyle(1,1)='SOLID'
+
   ! 2nd panel
   !-----------
-    ncurves(2) = 1
-    clegend(2,1) = 'OBS-FG'       ; ccolor(2,1)='GREEN'    ; cstyle(2,1)='SOLID'
+    ncurves(2) = 2
+    clegend(2,1) = 'stdv(OBS)'    ; ccolor(2,1)='KELLY_GREEN'  ; cstyle(2,1)='SOLID'
+    clegend(2,2) = 'stdv(OBS-FG)' ; ccolor(2,2)='BLUE' ; cstyle(2,2)='SOLID'
+
   ! 3rd panel
   !-----------
     ncurves(3) = 2
-    clegend(3,1) = 'stdv(OBS)'    ; ccolor(3,1)='BLUE'  ; cstyle(3,1)='SOLID'
-    clegend(3,2) = 'stdv(OBS-FG)' ; ccolor(3,2)='GREEN' ; cstyle(3,2)='SOLID'
+    clegend(3,1) = 'OBS'          ; ccolor(3,1)='KELLY_GREEN' ; cstyle(3,1)='SOLID'
+    clegend(3,2) = 'FG'           ; ccolor(3,2)='BLUE'; cstyle(3,2)='SOLID'
+
+
   ! 4th panel
   !-----------
     ncurves(4) = 4      ! this is updated below if not all flags are found in file !
-    clegend(4,1) = 'n_obs_tot'    ; ccolor(4,1)='BLUE'     ; cstyle(4,1)='SOLID'
-    clegend(4,2) = 'n_obs'        ; ccolor(4,2)='MAGENTA'  ; cstyle(4,2)='SOLID'
-    clegend(4,3) = 'n_active'     ; ccolor(4,3)='RED'      ; cstyle(4,3)='SOLID'
-    clegend(4,4) = 'n_used'       ; ccolor(4,4)='GREEN'    ; cstyle(4,4)='SOLID'
-!   clegend(4,5) = 'n_not_active' ; ccolor(4,5)='GREEN'    ; cstyle(4,5)='SOLID'
-    IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc') THEN
-     ! 4th panel
-     !-----------
-       ncurves(4) = 5      ! this is updated below if not all flags are found in file !
-       clegend(4,1) = 'n_obs_tot'    ; ccolor(4,1)='NAVY'     ; cstyle(4,1)='SOLID'
-       clegend(4,2) = 'n_obs'        ; ccolor(4,2)='BLUE'     ; cstyle(4,2)='SOLID'
-       clegend(4,3) = 'n_active'     ; ccolor(4,3)='RED'      ; cstyle(4,3)='SOLID'
-       clegend(4,4) = 'n_used'       ; ccolor(4,4)='MAGENTA'  ; cstyle(4,4)='SOLID'
-       clegend(4,5) = 'n_not_active' ; ccolor(4,5)='GREEN'    ; cstyle(4,4)='SOLID'
-    ENDIF
-  END SELECT
+    clegend(4,1) = 'n_displayed'  ; ccolor(4,1)='MAGENTA'     ; cstyle(4,1)='SOLID'
+    clegend(4,2) = 'n_all'        ; ccolor(4,2)='BLUE'        ; cstyle(4,2)='DASH'
+    clegend(4,3) = 'n_active'     ; ccolor(4,3)='RED'         ; cstyle(4,3)='DOT'
+    clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
+   !clegend(4,5) = 'n_not_active' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
 
+    CASE DEFAULT
+
+  ! 1st panel
+  !-----------
+    ncurves(1) = 2
+    clegend(1,1) = 'OBS'          ; ccolor(1,1)='KELLY_GREEN' ; cstyle(1,1)='SOLID'
+    clegend(1,2) = 'FG'           ; ccolor(1,2)='BLUE'; cstyle(1,2)='SOLID'
+
+  ! 2nd panel
+  !-----------
+    ncurves(2) = 1
+    clegend(2,1) = 'OBS-FG'       ; ccolor(2,1)='BLUE'    ; cstyle(2,1)='SOLID'
+  ! 3rd panel
+  !-----------
+    ncurves(3) = 2
+    clegend(3,1) = 'stdv(OBS)'    ; ccolor(3,1)='KELLY_GREEN'  ; cstyle(3,1)='SOLID'
+    clegend(3,2) = 'stdv(OBS-FG)' ; ccolor(3,2)='BLUE' ; cstyle(3,2)='SOLID'
+
+  ! 4th panel
+  !-----------
+    ncurves(4) = 5      ! this is updated below if not all flags are found in file !
+    clegend(4,1) = 'n_displayed'  ; ccolor(4,1)='MAGENTA'     ; cstyle(4,1)='SOLID'
+    clegend(4,2) = 'n_all'        ; ccolor(4,2)='BLUE'        ; cstyle(4,2)='DASH'
+    clegend(4,3) = 'n_active'     ; ccolor(4,3)='RED'         ; cstyle(4,3)='DOT'
+    clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
+    clegend(4,5) = 'n_not_active' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
+
+
+    END SELECT
+
+  END SELECT
 !-------------------------------------------------------------------------------
 ! Section 2: Read the data
 !-------------------------------------------------------------------------------
@@ -465,13 +642,14 @@ PROGRAM sat_hist_plot
 ! Read history file
 !-------------------
   CALL in_hist_nc(file_nc1                                                   ,&
+                  satellite                                                  ,&
                   maxchan,maxarea,maxsurf,maxflag,max_alldata_flag           ,&
                   nselect,isel_chan,nfields,cfieldname,narea,isel_area       ,&
                   nsurf,isel_surf,date_start,date_end,delt,ndates            ,&
                   fac(1:nfields),plot_flag,numflag,isel_flag                 ,&
                   array,array_num,array_stdv,array_cor,default         	     ,&
                   pres_t,pres_b,cfieldname_stdv,cfieldname_cor               ,&
-                  ctitle,ctitle_area,csat_qc_all,times,sensor)
+                  ctitle,ctitle_area,csat_qc_all,times,sensor, ind_chan)
 
 !-------------------------------------------------------------------------------
 ! Section 3: Plot the fields
@@ -548,10 +726,16 @@ PROGRAM sat_hist_plot
 !-------------------------------------------------------------------------------
      isel=isel_chan(ichan)
 
-     cmin(1)=cmin_1(isel)  ; cmax(1)=cmax_1(isel)  ; cint(1)=cint_1(isel)
-     cmin(2)=cmin_2(isel)  ; cmax(2)=cmax_2(isel)  ; cint(2)=cint_2(isel)
-     cmin(3)=cmin_3(isel)  ; cmax(3)=cmax_3(isel)  ; cint(3)=cint_3(isel)
-     cmin(4)=cmin_4(isel)  ; cmax(4)=cmax_4(isel)  ; cint(4)=cint_4(isel)
+       if (TRIM(mode) == 'airs') then  !for AIRS use array index to get scaling (set out of 324, not 2377)
+       chan_index = ind_chan(ichan) 
+     else 
+       chan_index = isel 
+     end if 
+    
+     cmin(1)=cmin_1(chan_index)  ; cmax(1)=cmax_1(chan_index)  ; cint(1)=cint_1(chan_index)
+     cmin(2)=cmin_2(chan_index)  ; cmax(2)=cmax_2(chan_index)  ; cint(2)=cint_2(chan_index)
+     cmin(3)=cmin_3(chan_index)  ; cmax(3)=cmax_3(chan_index)  ; cint(3)=cint_3(chan_index)
+     cmin(4)=cmin_4(chan_index)  ; cmax(4)=cmax_4(chan_index)  ; cint(4)=cint_4(chan_index)
 
 !-------------------------------------------------------------------------------
 ! Section 3.2: Fill selection dependant titles 
@@ -563,26 +747,31 @@ PROGRAM sat_hist_plot
      WRITE(cbot,'(F7.2)') pres_bb
      chpres=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' hPa'
      
-     WRITE(ctitle2,'(a,i2)') 'Channel = ',isel
-     ctitle2=TRIM(ctitle2)//'  ,  '//TRIM(cdata)
+     WRITE(ctitle2,'(i6)') isel
+     ctitle2='Channel = '//TRIM(ADJUSTL(ctitle2))//',  '//TRIM(cdata)
      SELECT CASE (TRIM(mode))
      CASE('geos')
-        IF (sensor == 20) THEN
+        IF (satellite >= 50 .and. satellite < 60) THEN
           IF(isel == 1) write(ctitle2,'(a)')'Channel = WV'
           IF(isel == 2) write(ctitle2,'(a)')'Channel = IR'
-        ELSEIF (sensor == 21 .OR. sensor == 22) THEN     ! sensor ID changes from IFS 25r1 to 25r3
+        ELSEIF (satellite >=250 .and. satellite <= 255) THEN
           IF(isel == 1) write(ctitle2,'(a)')'Channel = IR3.9'
           IF(isel == 2) write(ctitle2,'(a)')'Channel = WV6.7'
           IF(isel == 3) write(ctitle2,'(a)')'Channel = IR10.7'
           IF(isel == 4) write(ctitle2,'(a)')'Channel = IR12.0'
+        ELSEIF (satellite >=256 .and. satellite < 260) THEN
+          IF(isel == 1) write(ctitle2,'(a)')'Channel = IR3.9'
+          IF(isel == 2) write(ctitle2,'(a)')'Channel = WV6.7'
+          IF(isel == 3) write(ctitle2,'(a)')'Channel = IR10.7'
+          IF(isel == 4) write(ctitle2,'(a)')'Channel = IR13.3'
         ENDIF
-        ctitle2=TRIM(ctitle2)//'  ,  '//TRIM(cdata)
+        ctitle2=TRIM(ctitle2)//',  '//TRIM(cdata)
      CASE('o3','pwc')
         WRITE(ctitle2,'(a,i2,a)') 'Layer = ',isel,', '//TRIM(chpres)
-        ctitle2=TRIM(ctitle2)//'  ,  '//TRIM(cdata)
+        ctitle2=TRIM(ctitle2)//',  '//TRIM(cdata)
      CASE('temp')
         WRITE(ctitle2,'(a,i2,a)') 'Level = ',isel,', '//TRIM(ctop)//' hPa'
-        ctitle2=TRIM(ctitle2)//'  ,  '//TRIM(cdata)
+        ctitle2=TRIM(ctitle2)//',  '//TRIM(cdata)
      CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir')
         WRITE(ctitle2,'(a,a)') 'Level = ',TRIM(chpres)
         ctitle2=TRIM(ctitle2)//',  '//TRIM(cdata)
@@ -590,63 +779,151 @@ PROGRAM sat_hist_plot
      IF (isel_surf(isurf) == 1) ctitle3=TRIM(ctitle_area(iarea))//' (all surface types)'
      IF (isel_surf(isurf) == 2) ctitle3=TRIM(ctitle_area(iarea))//' (over land)'
      IF (isel_surf(isurf) == 3) ctitle3=TRIM(ctitle_area(iarea))//' (over sea)'
+     IF (isel_surf(isurf) == 4) ctitle3=TRIM(ctitle_area(iarea))//' (over sea-ice)'
 
 !-------------------------------------------------------------------------------
 ! Section 3.2: Fill in the fields
 !-------------------------------------------------------------------------------
      PRINT *,'Plot the fields for selection ichan/iarea/isurf :',isel,iarea,isurf
-
-     print*
+     PRINT*
 
      SELECT CASE(TRIM(curves))
+
      CASE('obs_fg_an')
       fill_obs_fg_an : DO jj=1,ndates
-        plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,1)    ! obs
-        plotarray(jj,2,1)=array(ichan,iarea,isurf,jj,2)    ! fg
-        plotarray(jj,3,1)=array(ichan,iarea,isurf,jj,3)    ! an
 
-        plotarray(jj,1,2)=array(ichan,iarea,isurf,jj,4)    ! fg_dep
-        plotarray(jj,2,2)=array(ichan,iarea,isurf,jj,5)    ! an_dep
+     SELECT CASE(TRIM(mode))
 
-        plotarray(jj,1,3)=array_stdv(ichan,iarea,isurf,jj,4) ! stdv fg_dep
-        plotarray(jj,2,3)=array_stdv(ichan,iarea,isurf,jj,5) ! stdv an_dep
-        plotarray(jj,3,3)=array_stdv(ichan,iarea,isurf,jj,1) ! stdv obs
+    CASE ('noaa','geos','dmsp')
 
-        plotarray(jj,1,4)=array_num(ichan,iarea,isurf,1,jj)        ! all
-        plotarray(jj,2,4)=array_num(ichan,iarea,isurf,indflag,jj)    ! number in sel. stats
-        IF (ANY(isel_flag == 3)) plotarray(jj,3,4)=array_num(ichan,iarea,isurf,2,jj)  ! active
-        IF (ANY(isel_flag == 4)) plotarray(jj,4,4)=array_num(ichan,iarea,isurf,3,jj)  ! used
+           plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,4)    ! fg_dep
+           plotarray(jj,2,1)=array(ichan,iarea,isurf,jj,5)    ! an_dep
+
+           plotarray(jj,1,2)=array_stdv(ichan,iarea,isurf,jj,4) ! stdv fg_dep
+           plotarray(jj,2,2)=array_stdv(ichan,iarea,isurf,jj,5) ! stdv an_dep
+           plotarray(jj,3,2)=array_stdv(ichan,iarea,isurf,jj,1) ! stdv obs
+
+           plotarray(jj,1,3)=array(ichan,iarea,isurf,jj,1)    ! obs
+           plotarray(jj,2,3)=array(ichan,iarea,isurf,jj,2)    ! fg
+           plotarray(jj,3,3)=array(ichan,iarea,isurf,jj,3)    ! an
+
+           plotarray(jj,1,4)=array_num(ichan,iarea,isurf,indflag,jj)    ! number in sel. stats
+           plotarray(jj,2,4)=array_num(ichan,iarea,isurf,1,jj)        ! all
+
+           IF (ANY(isel_flag == 2)) plotarray(jj,3,4)=array_num(ichan,iarea,isurf,2,jj)  ! active
+           IF (ANY(isel_flag == 3)) plotarray(jj,4,4)=array_num(ichan,iarea,isurf,3,jj)  ! used
+
+    CASE DEFAULT
+
+           plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,1)    ! obs
+           plotarray(jj,2,1)=array(ichan,iarea,isurf,jj,2)    ! fg
+           plotarray(jj,3,1)=array(ichan,iarea,isurf,jj,3)    ! an
+
+           plotarray(jj,1,2)=array(ichan,iarea,isurf,jj,4)    ! fg_dep
+           plotarray(jj,2,2)=array(ichan,iarea,isurf,jj,5)    ! an_dep
+
+           plotarray(jj,1,3)=array_stdv(ichan,iarea,isurf,jj,4) ! stdv fg_dep
+           plotarray(jj,2,3)=array_stdv(ichan,iarea,isurf,jj,5) ! stdv an_dep
+           plotarray(jj,3,3)=array_stdv(ichan,iarea,isurf,jj,1) ! stdv obs
+
+           plotarray(jj,1,4)=array_num(ichan,iarea,isurf,indflag,jj)    ! number in sel. stats
+           plotarray(jj,2,4)=array_num(ichan,iarea,isurf,1,jj)        ! all
+
+           IF (ANY(isel_flag == 2)) plotarray(jj,3,4)=array_num(ichan,iarea,isurf,2,jj)  ! active
+           IF (ANY(isel_flag == 3)) plotarray(jj,4,4)=array_num(ichan,iarea,isurf,3,jj)  ! used
+
         IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc') THEN
-           IF (ANY(isel_flag == 5)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,7,jj)  ! not active
+           IF (ANY(isel_flag == 7)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,7,jj)  ! not active
         ENDIF
+
+    END SELECT
+
       ENDDO fill_obs_fg_an
 
+!==================================
      CASE('obs_fg_an_bcor')
       fill_obs_fg_an_bcor : DO jj=1,ndates
-        plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,1)    ! obs
-        plotarray(jj,2,1)=array(ichan,iarea,isurf,jj,2)    ! fg
-        plotarray(jj,3,1)=array(ichan,iarea,isurf,jj,3)    ! an
 
-        plotarray(jj,1,2)=array(ichan,iarea,isurf,jj,4)    ! fg_dep
-        plotarray(jj,2,2)=array(ichan,iarea,isurf,jj,5)    ! an_dep
-        plotarray(jj,3,2)=array_cor(ichan,iarea,isurf,jj,4) ! bcor fg_dep
-        plotarray(jj,4,2)=array_cor(ichan,iarea,isurf,jj,5) ! bcor an_dep
+       SELECT CASE(TRIM(mode))
+         CASE ('noaa','geos','dmsp')
 
-        plotarray(jj,1,3)=array_stdv(ichan,iarea,isurf,jj,4) ! stdv fg_dep
-        plotarray(jj,2,3)=array_stdv(ichan,iarea,isurf,jj,5) ! stdv an_dep
-        plotarray(jj,3,3)=array_stdv(ichan,iarea,isurf,jj,1) ! stdv obs
+           plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,4)    ! fg_dep
+           plotarray(jj,2,1)=array(ichan,iarea,isurf,jj,5)    ! an_dep
+           plotarray(jj,3,1)=array_cor(ichan,iarea,isurf,jj,4) ! bcor fg_dep
+           plotarray(jj,4,1)=array_cor(ichan,iarea,isurf,jj,5) ! bcor an_dep
 
-        plotarray(jj,1,4)=array_num(ichan,iarea,isurf,1,jj)        ! all
-        plotarray(jj,2,4)=array_num(ichan,iarea,isurf,indflag,jj)    ! number in sel. stats
-        IF (ANY(isel_flag == 3)) plotarray(jj,3,4)=array_num(ichan,iarea,isurf,2,jj)  ! active
-        IF (ANY(isel_flag == 4)) plotarray(jj,4,4)=array_num(ichan,iarea,isurf,3,jj)  ! used
-        IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc') THEN
-           IF (ANY(isel_flag == 5)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,7,jj)  ! not active
-        ENDIF
+           plotarray(jj,1,2)=array_stdv(ichan,iarea,isurf,jj,4) ! stdv fg_dep
+           plotarray(jj,2,2)=array_stdv(ichan,iarea,isurf,jj,5) ! stdv an_dep
+           plotarray(jj,3,2)=array_stdv(ichan,iarea,isurf,jj,1) ! stdv obs
+
+           plotarray(jj,1,3)=array(ichan,iarea,isurf,jj,1)    ! obs
+           plotarray(jj,2,3)=array(ichan,iarea,isurf,jj,2)    ! fg
+           plotarray(jj,3,3)=array(ichan,iarea,isurf,jj,3)    ! an
+   
+           plotarray(jj,1,4)=array_num(ichan,iarea,isurf,indflag,jj)    ! number in sel. stats
+           plotarray(jj,2,4)=array_num(ichan,iarea,isurf,1,jj)        ! all
+
+           IF (ANY(isel_flag == 2)) plotarray(jj,3,4)=array_num(ichan,iarea,isurf,2,jj)  ! active
+           IF (ANY(isel_flag == 3)) plotarray(jj,4,4)=array_num(ichan,iarea,isurf,3,jj)  ! used
+
+         CASE DEFAULT
+
+           plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,1)    ! obs
+           plotarray(jj,2,1)=array(ichan,iarea,isurf,jj,2)    ! fg
+           plotarray(jj,3,1)=array(ichan,iarea,isurf,jj,3)    ! an
+
+           plotarray(jj,1,2)=array(ichan,iarea,isurf,jj,4)    ! fg_dep
+           plotarray(jj,2,2)=array(ichan,iarea,isurf,jj,5)    ! an_dep
+           plotarray(jj,3,2)=array_cor(ichan,iarea,isurf,jj,4) ! bcor fg_dep
+           plotarray(jj,4,2)=array_cor(ichan,iarea,isurf,jj,5) ! bcor an_dep
+
+           plotarray(jj,1,3)=array_stdv(ichan,iarea,isurf,jj,4) ! stdv fg_dep
+           plotarray(jj,2,3)=array_stdv(ichan,iarea,isurf,jj,5) ! stdv an_dep
+           plotarray(jj,3,3)=array_stdv(ichan,iarea,isurf,jj,1) ! stdv obs
+
+           plotarray(jj,1,4)=array_num(ichan,iarea,isurf,indflag,jj)    ! number in sel. stats
+           plotarray(jj,2,4)=array_num(ichan,iarea,isurf,1,jj)        ! all
+
+           IF (ANY(isel_flag == 2)) plotarray(jj,3,4)=array_num(ichan,iarea,isurf,2,jj)  ! active
+           IF (ANY(isel_flag == 3)) plotarray(jj,4,4)=array_num(ichan,iarea,isurf,3,jj)  ! used
+
+           IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc') THEN
+              IF (ANY(isel_flag == 7)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,7,jj)  ! not active
+           ENDIF
+
+        END SELECT
+
+
       ENDDO fill_obs_fg_an_bcor
 
+!==================================
      CASE('obs_fg_bcor')
       fill_obs_fg_bcor : DO jj=1,ndates
+
+      SELECT CASE(TRIM(mode))
+
+       CASE ('noaa','geos','dmsp')  
+
+        plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,3)    ! fg_dep
+        plotarray(jj,2,1)=array_cor(ichan,iarea,isurf,jj,3) ! bcor fg_dep
+
+        plotarray(jj,1,2)=array_stdv(ichan,iarea,isurf,jj,3) ! stdv fg_dep
+        plotarray(jj,2,2)=array_stdv(ichan,iarea,isurf,jj,1) ! stdv obs
+
+
+        plotarray(jj,1,3)=array(ichan,iarea,isurf,jj,1)    ! obs
+        plotarray(jj,2,3)=array(ichan,iarea,isurf,jj,2)    ! fg
+
+        plotarray(jj,1,4)=array_num(ichan,iarea,isurf,indflag,jj)    ! number in sel. stats
+        plotarray(jj,2,4)=array_num(ichan,iarea,isurf,1,jj)        ! all
+
+        IF (ANY(isel_flag == 2)) plotarray(jj,3,4)=array_num(ichan,iarea,isurf,2,jj)  ! active
+        IF (ANY(isel_flag == 3)) plotarray(jj,4,4)=array_num(ichan,iarea,isurf,3,jj)  ! used
+!       IF (ANY(isel_flag == 7)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,7,jj)  ! not active
+
+        
+        CASE DEFAULT
+ 
         plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,1)    ! obs
         plotarray(jj,2,1)=array(ichan,iarea,isurf,jj,2)    ! fg
 
@@ -656,35 +933,69 @@ PROGRAM sat_hist_plot
         plotarray(jj,1,3)=array_stdv(ichan,iarea,isurf,jj,3) ! stdv fg_dep
         plotarray(jj,2,3)=array_stdv(ichan,iarea,isurf,jj,1) ! stdv obs
 
-        plotarray(jj,1,4)=array_num(ichan,iarea,isurf,1,jj)        ! all
-        plotarray(jj,2,4)=array_num(ichan,iarea,isurf,indflag,jj)    ! number in sel. stats
-        IF (ANY(isel_flag == 3)) plotarray(jj,3,4)=array_num(ichan,iarea,isurf,2,jj)  ! active
-        IF (ANY(isel_flag == 4)) plotarray(jj,4,4)=array_num(ichan,iarea,isurf,3,jj)  ! used
-!       IF (ANY(isel_flag == 5)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,7,jj)  ! not active
+        plotarray(jj,1,4)=array_num(ichan,iarea,isurf,indflag,jj)    ! number in sel. stats
+        plotarray(jj,2,4)=array_num(ichan,iarea,isurf,1,jj)        ! all
+
+        IF (ANY(isel_flag == 2)) plotarray(jj,3,4)=array_num(ichan,iarea,isurf,2,jj)  ! active
+        IF (ANY(isel_flag == 3)) plotarray(jj,4,4)=array_num(ichan,iarea,isurf,3,jj)  ! used
+!       IF (ANY(isel_flag == 7)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,7,jj)  ! not active
+
+       END SELECT
+
       ENDDO fill_obs_fg_bcor
 
+!==================================
      CASE('obs_fg')
       fill_obs_fg : DO jj=1,ndates
-        plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,1)    ! obs
-        plotarray(jj,2,1)=array(ichan,iarea,isurf,jj,2)    ! fg
 
-        plotarray(jj,1,2)=array(ichan,iarea,isurf,jj,3)    ! fg_dep
+       SELECT CASE(TRIM(mode))
+       CASE ('noaa','geos','dmsp')   
 
-        plotarray(jj,1,3)=array_stdv(ichan,iarea,isurf,jj,1) ! stdv obs
-        plotarray(jj,2,3)=array_stdv(ichan,iarea,isurf,jj,3) ! stdv fg_dep
+           plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,3)    ! fg_dep
 
-        plotarray(jj,1,4)=array_num(ichan,iarea,isurf,1,jj)        ! all
-        plotarray(jj,2,4)=array_num(ichan,iarea,isurf,indflag,jj)    ! number in sel. stats
-        IF (ANY(isel_flag == 3)) plotarray(jj,3,4)=array_num(ichan,iarea,isurf,2,jj)  ! active
-        IF (ANY(isel_flag == 4)) plotarray(jj,4,4)=array_num(ichan,iarea,isurf,3,jj)  ! used
-        IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc') THEN
-           IF (ANY(isel_flag == 5)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,7,jj)  ! not active
-        ENDIF
+           plotarray(jj,1,2)=array_stdv(ichan,iarea,isurf,jj,1) ! stdv obs
+           plotarray(jj,2,2)=array_stdv(ichan,iarea,isurf,jj,3) ! stdv fg_dep
+
+           plotarray(jj,1,3)=array(ichan,iarea,isurf,jj,1)    ! obs
+           plotarray(jj,2,3)=array(ichan,iarea,isurf,jj,2)    ! fg
+
+           plotarray(jj,1,4)=array_num(ichan,iarea,isurf,indflag,jj)    ! number in sel. stats
+           plotarray(jj,2,4)=array_num(ichan,iarea,isurf,1,jj)        ! all
+
+           IF (ANY(isel_flag == 2)) plotarray(jj,3,4)=array_num(ichan,iarea,isurf,2,jj)  ! active
+           IF (ANY(isel_flag == 3)) plotarray(jj,4,4)=array_num(ichan,iarea,isurf,3,jj)  ! used
+
+        
+        CASE DEFAULT
+
+           plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,1)    ! obs
+           plotarray(jj,2,1)=array(ichan,iarea,isurf,jj,2)    ! fg
+
+           plotarray(jj,1,2)=array(ichan,iarea,isurf,jj,3)    ! fg_dep
+
+           plotarray(jj,1,3)=array_stdv(ichan,iarea,isurf,jj,1) ! stdv obs
+           plotarray(jj,2,3)=array_stdv(ichan,iarea,isurf,jj,3) ! stdv fg_dep
+
+           plotarray(jj,1,4)=array_num(ichan,iarea,isurf,indflag,jj)    ! number in sel. stats
+           plotarray(jj,2,4)=array_num(ichan,iarea,isurf,1,jj)        ! all
+
+           IF (ANY(isel_flag == 2)) plotarray(jj,3,4)=array_num(ichan,iarea,isurf,2,jj)  ! active
+           IF (ANY(isel_flag == 3)) plotarray(jj,4,4)=array_num(ichan,iarea,isurf,3,jj)  ! used
+
+       IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc') THEN
+          IF (ANY(isel_flag == 7)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,7,jj)  ! not active
+       ENDIF
+
+
+       END SELECT
+
       ENDDO fill_obs_fg
 
      END SELECT
 
-     CALL mag_hist_plot(ndates,maxlines,npanel,plotarray,clegend  ,&
+ !----------------------
+
+     CALL mag_hist_plot(MODE,ndates,maxlines,npanel,plotarray,clegend  ,&
                        cint,cmin,cmax,ncurves,ccolor,cstyle      ,&
                        cstart,cend,times                         ,&
                        ctitle1,ctitle2,ctitle3,ctext,y_tit)
@@ -699,13 +1010,14 @@ CONTAINS
 !------------------------------------------------------------------------------
 
 SUBROUTINE in_hist_nc(file_nc                                            ,&
+                     satellite                                           ,&
                      maxchan,maxarea,maxsurf,maxflag,max_alldata_flag    ,&
                      nselect,isel,nfields,cfieldname,narea,isel_a        ,&
                      nsurf,isel_s,date_start,date_end,delt,ndates        ,&
                      fac,plot_flag,numflag,isel_f                        ,&
                      array,array_num,array_stdv,array_cor,default        ,&
                      pres_t,pres_b,cfieldname_stdv,cfieldname_cor        ,&
-                     ctitle,ctitle_area,csat_qc_all,times,sensor)
+                     ctitle,ctitle_area,csat_qc_all,times,sensor,ind_chan)
 !-------------------------------------------------------------------------------
 ! Read requested fields from history netCDF file
 !
@@ -719,6 +1031,7 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
 !  20020409  Antje Dethof: Introduced flexible time interval. Netcdf data do not
 !                          have to be there at every time step.
 !  20020730  Antje Dethof: Changed reading sections to read only the selected data
+!  20030205  Pauline Butterworth: coded some obvious area names
 !-------------------------------------------------------------------------------
 
   IMPLICIT NONE
@@ -751,8 +1064,10 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
 
   INTEGER, INTENT(OUT)  :: &
     numflag            ,&
+    ind_chan(nselect)            ,&!
     times(ndates)      ,&
-    sensor
+    sensor             ,&
+    satellite
 
   CHARACTER (LEN=80), INTENT(OUT)  ::  ctitle
   CHARACTER (LEN=80), INTENT(OUT)  ::  ctitle_area(narea)
@@ -777,7 +1092,6 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
     varid_field(nfields)         ,&!
     varid_field_stdv(nfields)    ,&!
     varid_field_cor(nfields)     ,&!
-    ind_chan(nselect)            ,&!
     ind_surf(nsurf)              ,&!
     ind_flag(maxflag)            ,&!
     ich                          ,&!
@@ -951,7 +1265,7 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
       allocate(ival(attlen))
       iret=nf_get_att_int(ncid,NF_GLOBAL,attnam,ival)
       PRINT *,attnam,(ival(k),k=1,attlen)
-      IF (attlen > 100 ) STOP 'problem ival1: attlen larger nchan'
+      IF (attlen > maxchan ) STOP 'problem ival1: attlen larger nchan'
       ival1(1:attlen)=ival(1:attlen)
       deallocate(ival)
     ELSE                                                  ! any numerical attr.
@@ -966,6 +1280,9 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
 ! check/get information on file contents (satellite, sensor, grid position, size)
      IF (attnam == 'sensor') THEN
         sensor=ival1(1)
+     ENDIF
+     IF (attnam == 'satellite') THEN
+        satellite=ival1(1)
      ENDIF
 !    IF (attnam == 'expver' .and. TRIM(expver) /= text1(1:attlen)) THEN
 !      STOP 'Wrong expver in netCDF file'
@@ -1111,12 +1428,14 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
   PRINT *,'      Indices of chans :',ind_chan(1:nselect)
 
   DO iarea=1,narea
+
     write(carea(1,iarea),'(F6.1)') lon_w(iarea)
     write(carea(2,iarea),'(F6.1)') lon_e(iarea)
     write(carea(3,iarea),'(F6.1)') lat_n(iarea)
     write(carea(4,iarea),'(F6.1)') lat_s(iarea)
     ctitle_area(iarea)='Area: lon_w='//TRIM(carea(1,iarea))//', lon_e='//TRIM(carea(2,iarea))// &
     ', lat_n='//TRIM(carea(3,iarea))//', lat_s='//TRIM(carea(4,iarea))
+
   ENDDO
 
 !-------------------------------------------------------------------------------
@@ -1195,7 +1514,7 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
           allocate(ival(attlen))
           iret=nf_get_att_int(ncid,varid_lev,attnam,ival)
           PRINT *,attnam,(ival(k),k=1,attlen)
-          IF (attlen > 100 ) STOP 'problem ival1: attlen larger nchan'
+          IF (attlen > maxchan ) STOP 'problem ival1: attlen larger nchan'
           ival1(1:attlen)=ival(1:attlen)
           deallocate(ival)
         ELSE                                                  ! any numerical attr.
@@ -1359,6 +1678,11 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
             IF( index_s > 0 ) index_e = i
         ENDIF
      ENDDO
+     IF (index_s==0 .AND. index_e==0) THEN
+       PRINT*,'IN_HIST_NC: No data in netcdf file for selected time period.'
+       PRINT*,'No plot produced.'
+       CALL EXIT(1)
+     ENDIF
      start_t = index_s
      count_t = index_e - index_s +1
   ENDIF
@@ -1669,7 +1993,7 @@ RETURN
 !-------------------------------------------------------------------------------
 END SUBROUTINE check_err
 
-SUBROUTINE mag_hist_plot(ndates,nlines,npanels,array,clegend  ,&
+SUBROUTINE mag_hist_plot(MODE,ndates,nlines,npanels,array,clegend  ,&
                        cint,cmin,cmax,ncurves,ccolor,cstyle   ,&
                        cstart,cend,times                      ,&
                        ctitle1,ctitle2,ctitle3,ctext,y_tit)
@@ -1686,6 +2010,7 @@ SUBROUTINE mag_hist_plot(ndates,nlines,npanels,array,clegend  ,&
 ! Version    cdate       Name
 ! ---------- ---------- ----
 ! Initial    20010813   Christina K"opken
+!            20030313   mod   Removing drop out of missing data from geos
 !===============================================================================
 !
 ! Declarations:
@@ -1704,7 +2029,7 @@ SUBROUTINE mag_hist_plot(ndates,nlines,npanels,array,clegend  ,&
     ncurves(npanels)   ,&!
     times(ndates)
 
-  CHARACTER(LEN=*),INTENT(IN) :: ctitle1,ctitle2,ctitle3,ctext
+  CHARACTER(LEN=*),INTENT(IN) :: MODE,ctitle1,ctitle2,ctitle3,ctext
   CHARACTER(LEN=*),INTENT(IN) :: y_tit(npanels)
   CHARACTER(LEN=30),INTENT(IN) :: clegend(npanel,nlines), &
                                   ccolor(npanel,nlines),cstyle(npanel,nlines)
@@ -1856,7 +2181,7 @@ SUBROUTINE mag_hist_plot(ndates,nlines,npanels,array,clegend  ,&
     ENDIF
 
     IF (ncurves(nplot) > 0)  &
-    CALL panel_plot(xpos(nplot),ypos(nplot),ndates,cstart,cend       ,&
+    CALL panel_plot(MODE,xpos(nplot),ypos(nplot),ndates,cstart,cend       ,&
                   cmin(nplot),cmax(nplot),cint(nplot),ncurves(nplot)   ,&
                   array(1:ndates,1:ncurves(nplot),nplot), &
                   cdate,ccolor(nplot,1:ncurves(nplot))   ,&
@@ -1875,7 +2200,7 @@ RETURN
 END SUBROUTINE mag_hist_plot
 
 !-------------------------------------------------------------------------------
-SUBROUTINE panel_plot(xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
+SUBROUTINE panel_plot(MODE,xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
                       ncurves,z,cdate,ccolor,cstyle              ,&
                       cylab,cy2lab,clegend)
 !-------------------------------------------------------------------------------
@@ -1890,7 +2215,7 @@ SUBROUTINE panel_plot(xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
 
   CHARACTER(LEN=30),INTENT(IN):: clegend(ncurves)
   CHARACTER(LEN=30),INTENT(IN):: ccolor(ncurves),cstyle(ncurves)
-  CHARACTER(LEN=*), INTENT(IN):: cylab,cy2lab
+  CHARACTER(LEN=*), INTENT(IN):: MODE,cylab,cy2lab
   CHARACTER(LEN=19),INTENT(IN):: cstart,cend,cdate(ndates)
 
 
@@ -1937,7 +2262,7 @@ SUBROUTINE panel_plot(xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
   CALL PSETC('AXIS_MINOR_TICK','OFF')       ! makes sense if AXIS_DATE_TYPE=DAYS
 ! CALL PSETI('AXIS_MINOR_TICK_COUNT',4)
   CALL PSETC('AXIS_GRID','ON')
-  CALL PSETC('AXIS_GRID_COLOUR','YELLOW')
+  CALL PSETC('AXIS_GRID_COLOUR','GREY')
 
   CALL PSETC('AXIS_LINE','ON')
   CALL PSETI('AXIS_LINE_THICKNESS',4)
@@ -1987,9 +2312,9 @@ SUBROUTINE panel_plot(xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
   CALL PSETI('AXIS_MINOR_TICK_COUNT',1)
 
   CALL PSETC('AXIS_GRID','ON')                    ! Gridding Lines
-  CALL PSETC('AXIS_GRID_COLOUR','BLACK')
+  CALL PSETC('AXIS_GRID_COLOUR','GREY')
   CALL PSETI('AXIS_GRID_THICKNESS',1)
-  CALL PSETC('AXIS_GRID_LINE_STYLE','DASH')
+  CALL PSETC('AXIS_GRID_LINE_STYLE','SOLID')
 
   CALL PSETC('AXIS_LINE','ON')
   CALL PSETI('AXIS_LINE_THICKNESS',4)
@@ -2029,25 +2354,7 @@ SUBROUTINE panel_plot(xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
   CALL PSETC('GRAPH_CURVE_METHOD','STRAIGHT')
   CALL PSETR('GRAPH_Y_SUPPRESS_BELOW',ymin)
   CALL PSETR('GRAPH_Y_SUPPRESS_ABOVE',ymax)
-  CALL PSETC('GRAPH_MISSING_DATA_MODE','DROP')
-! blanks miss data  CALL PSETC('GRAPH_MISSING_DATA_MODE','IGNORE')
 
-! Curves
-!-------
-  DO i=1,ncurves
-     CALL PSET1C('GRAPH_CURVE_DATE_X_VALUES',cdate,ndates)
-     CALL PSETI('GRAPH_LINE_THICKNESS',4)
-     CALL PSETI('GRAPH_MISSING_DATA_THICKNESS',4)
-     CALL PSETC('GRAPH_LINE_STYLE',cstyle(i))
-     CALL PSETC('GRAPH_MISSING_DATA_STYLE',cstyle(i))
-     CALL PSETC('GRAPH_LINE_COLOUR',ccolor(i))
-     CALL PSETC('GRAPH_MISSING_DATA_COLOUR',ccolor(i))
-     CALL PSETC('LEGEND_ENTRY','ON')
-     CALL PSETC('LEGEND_USER_TEXT',clegend(i))
-!     CALL PSET1R('GRAPH_CURVE_Y_VALUES',z(:,i),ndates)
-     CALL PSET1R('GRAPH_CURVE_Y_VALUES',z(1,i),ndates)
-     CALL PGRAPH
-  ENDDO
 
 ! Zero line
 !-----------
@@ -2061,6 +2368,35 @@ SUBROUTINE panel_plot(xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
   CALL PSETI('GRAPH_LINE_THICKNESS',4)
   CALL PSETC('GRAPH_LINE_COLOUR','BLACK')
   CALL PGRAPH
+
+
+! Curves
+!-------
+  DO i=1,ncurves
+     CALL PSET1C('GRAPH_CURVE_DATE_X_VALUES',cdate,ndates)
+ 
+    IF ((TRIM(MODE) == 'geos') .OR. (TRIM(MODE) == 'noaa') &
+        .OR. (TRIM(MODE) == 'dmsp'))  THEN
+      CALL PSETC('GRAPH_MISSING_DATA_MODE','IGNORE')  ! set missing data to white 
+                                                      !   space in radiance departures
+                                                      !   for geos only
+    ELSE
+      CALL PSETC('GRAPH_MISSING_DATA_MODE','DROP')
+      CALL PSETI('GRAPH_MISSING_DATA_THICKNESS',1)
+      CALL PSETC('GRAPH_MISSING_DATA_STYLE',cstyle(i))
+      CALL PSETC('GRAPH_MISSING_DATA_COLOUR',ccolor(i))
+    ENDIF
+
+     CALL PSETI('GRAPH_LINE_THICKNESS',4)
+     CALL PSETC('GRAPH_LINE_STYLE',cstyle(i))
+     CALL PSETC('GRAPH_LINE_COLOUR',ccolor(i))
+     CALL PSETC('LEGEND_ENTRY','ON')
+     CALL PSETC('LEGEND_USER_TEXT',clegend(i))
+!     CALL PSET1R('GRAPH_CURVE_Y_VALUES',z(:,i),ndates)
+     CALL PSET1R('GRAPH_CURVE_Y_VALUES',z(1,i),ndates)
+     CALL PGRAPH
+  ENDDO
+
   CALL PSETC('SUBPAGE_FRAME','ON')
   CALL PNEW('PAGE')
 
@@ -2069,3 +2405,5 @@ SUBROUTINE panel_plot(xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
 
 
 END PROGRAM sat_hist_plot
+
+

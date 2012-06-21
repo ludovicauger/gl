@@ -14,12 +14,13 @@ use globvar
 use bufrvar
 use obsdata
 use stathard
+use msgpass
 
 implicit none
 
 !   Local variables
 
-integer ifbHandle,k1,k2,k3,ictread
+integer ifbHandle,k1,k2,k3,ictread,iret
 logical lrecysave
 real ztime,ztot
 character (len=8)  :: cdate
@@ -28,10 +29,14 @@ character (len=10) :: ctime
 
 !    Initializations
 
-print*,' Welcome to Obstat, the obs statistics calculation'
-call date_and_time(cdate,ctime)
-print*,'obstat: initial date and UTC time: ',cdate,' ',ctime
-print*,' '
+iret = ODB_init(myproc=myproc, nproc=nproc)
+
+if (myproc == 1) then
+  print*,' Welcome to Obstat, the obs statistics calculation'
+  call date_and_time(cdate,ctime)
+  print*,'obstat: initial date and UTC time: ',cdate,' ',ctime
+  print*,' '
+endif
 
 call iniglob              ! set program global parameters & obs data structure
 call inigene              ! setup general preferences
@@ -41,7 +46,7 @@ call inihard              ! preset hard stats
 
 ! If a second set (overlay) statistics is requested, read in soft stats
 
-write(6,*) 'iunitairs obstat ',iunitairs
+print*,'iunitairs obstat ',iunitairs
 if (cstat2Fname/='none') then
   print*,'obstat: Load auxiliary stats first'
   lrecysave=lrecycle           ! temporarily force recycling of the auxil stats
@@ -85,7 +90,7 @@ if (lupdstat) then
 ! ODB/CMA: read and process one pool of CMA/ODB data per call.
 
   if (cobsformat=='ODB') then
-    call odbread
+    call odbread(imaxread)
   else
     ictread=0
     do
@@ -94,12 +99,13 @@ if (lupdstat) then
       select case (cobsformat)
         case('BUFR')
           call buread(ifbHandle)
-        case('ODB')
-          call odbread
         case('CMA')
           call cmaread(ifbHandle)
       end select
       if (lendfile) exit
+
+      call updhard
+      call updsoft
 
       if ((iverb>3).and.(iverb/=7)) &
         call abor1('obstat: abort to avoid huge printout (iverb>3)')
@@ -107,6 +113,7 @@ if (lupdstat) then
     enddo
     print*,'obstat: number of reads=',ictread
   endif
+
 endif
 
 !    Print & plot statistics
@@ -114,6 +121,10 @@ endif
 ! Diagnostic output only produced on request
 
 if ((iverb>1).or.lprthard) call prthard
+
+! Message pass stat & pop by accumulation
+
+if (lupdstat .and. nproc > 1) call mpsoft()
 
 ! Write ASCII text files with the statistics for the data in the file
 
@@ -150,8 +161,12 @@ if (iverb>0) then
   print*,'obstat: timer obsdecode=',timdeco,'    (',timdeco/ztot*100.,'% )'
   print*,'obstat: untimed=',ztime-ztfirst-timhard-timsoft-timread-timdeco
 endif
-call date_and_time(cdate,ctime)
-print*,'obstat: final date and UTC time: ',cdate,' ',ctime
 
-stop
+if (myproc==1) then
+  call date_and_time(cdate,ctime)
+  print*,'obstat: final date and UTC time: ',cdate,' ',ctime
+endif
+
+iret = ODB_end()
+
 end

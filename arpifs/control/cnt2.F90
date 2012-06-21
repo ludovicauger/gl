@@ -39,6 +39,7 @@ SUBROUTINE CNT2
 !        Modified : 91-09-25 Jean-Noel THEPAUT. cleaning of TL and AD.
 !        Modified : 96-09-25 Florence Rabier. allocation for nconf=801
 !        Modified : 98-08    Thierry Bergot. allocation for nconf=601 
+!        Modified : 03-09-30 C. Fischer remove call to suellt
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -55,25 +56,26 @@ IMPLICIT NONE
 
 !*       1.1   Initialize YOMCT2.
 
+CALL GSTATS(1973,0)
 CALL SU2YOM
 
 !*       1.2   ALLOCATE EXTRA SPACE FOR TRAJECTORY.
 
 IF(NCONF/100 == 1.OR.NCONF == 801.OR.NCONF == 601) THEN
   CALL SUALLT
-  IF (LELAM) CALL SUELLT
 ENDIF
+CALL GSTATS(1973,1)
 
 IF (LTRAJHR) THEN
+  CALL GSTATS(1973,0)
   IF (LIFSTRAJ) THEN
-    CALL GSTATS(15,0)
     CALL allocate_trajectory
-    CALL GSTATS(15,1)
   ENDIF
   IF (LIFSMIN) THEN
     LTRAJSAVE=.false.
     LTRAJSAVE_CST =.true.
   ENDIF
+  CALL GSTATS(1973,1)
 ENDIF
 !     ------------------------------------------------------------------
 

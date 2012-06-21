@@ -22,9 +22,6 @@ SAVE
 !   --------
 
 !     RADPRE  : PRESSURE LEVELS USED IN THE RAD. TRANSF. MODEL
-!     MNRCH   : ACTUAL NUMBER OF CHANNELS USED FOR EACH TOVS CATEGORY
-!     MCHNUM  : CHANNEL NUMBERS (NUMEROS) USED FOR EACH TOVS CATEGORY
-!               FOR CLEAR RADIANCES IN EACH TOVS CATEGORY.
 !     VDZCOR  : SATEM THICKNESS CORRELATION MATRIX
 !     OERRDZ  : SATEM THICKNESS OBSERVATION ERRORS
 !     OERRPWCREL: SATEM PWC OBSERVATION ERROR, relative to SPWC
@@ -52,9 +49,6 @@ SAVE
 !  RESPECTIVELY DEFINED IN COMDECKS "YOMDIMO" AND "PARDIMO".
 
 !      REAL RADPRE (NLSAT)
-!      INTEGER MNRCH  (NSATGRP)
-!      INTEGER MCHNUM (NMXTCHU,NSATGRP)
-
 !      INTEGER MNDZL  (NSATGRP)
 !      INTEGER MDZLNH (NDZLAY,NSATGRP)
 !      INTEGER MDZLNL (NDZLAY,NSATGRP)
@@ -64,9 +58,6 @@ SAVE
 !      INTEGER MPWCLNH (NDZLAY,NSATGRP)
 
 REAL_B,ALLOCATABLE:: RADPRE(:)
-INTEGER_M,ALLOCATABLE:: MNRCH(:)
-INTEGER_M,ALLOCATABLE:: MCHNUM(:,:)
-
 INTEGER_M,ALLOCATABLE:: MNDZL(:)
 INTEGER_M,ALLOCATABLE:: MDZLNH(:,:)
 INTEGER_M,ALLOCATABLE:: MDZLNL(:,:)
@@ -174,6 +165,9 @@ CHARACTER(LEN=8), PARAMETER :: CHSENSOR(0:MXSENSOR) = &
 ! Define channel numbering offsets, by sensor.
 INTEGER_M, PARAMETER :: MSENSOR_CHANOFFL(0:MXSENSOR)= &
  &  (/0,20,24,27,42,0,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0/)
+INTEGER_M, PARAMETER :: MSENSOR_CHANCOUNT(0:MXSENSOR)= &
+ &  (/20,4,3,15,5,0,7,8,8,0,0,2378,0,0,0,0,0,0,0,0,2,0,4,0,0,0,0,0,0,0,0/)
+! AIRS could be 2378 or 324 ?
 
 ! Define for which sensors cloudy radiance calculations should be performed.
 LOGICAL :: LCLD_RTCALC(0:MXSENSOR)= &
@@ -197,6 +191,8 @@ TYPE satgrp_t
   INTEGER_M         :: rtid_ix                  ! SatID index (for getbias)
   INTEGER_M         :: rtseries_ix              ! Series index (for getbias)
   INTEGER_M         :: rtsubtype_ix             ! Subtype index (for getbias)
+  INTEGER_M         :: nrtchannels              ! No. of channels, this sensor
+  INTEGER_M,POINTER :: rtchan_list(:)           ! Chans that RTTOV can compute
 END TYPE satgrp_t
 TYPE(satgrp_t), ALLOCATABLE :: SATGRP_TABLE(:)  ! Sat data group admin table
 INTEGER_M :: NSATGRP                            ! Size of SATGRP_TABLE

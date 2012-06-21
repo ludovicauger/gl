@@ -44,31 +44,32 @@ subroutine writesd (cdfile,cdtype)
 USE YOMMSC   , ONLY : NINTLEN
 USE YOMCT0   , ONLY : CTYPE    ,NPROC
 USE YOMCST   , ONLY : RDAY     ,RG
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,LSPO3
-USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC3    ,NSEC4    ,&
-            &RSEC3    ,NSEC2GG  ,RSEC2
+            &RSEC3    ,NSEC2GG  ,RSEC2   ,&
+            &NGRBLNSP ,NGRBSP   ,NGRBT    ,NGRBU    ,&
+            &NGRBV    ,NGRBVO   ,NGRBGH   ,NGRBQ    ,NGRBTBT  ,&
+            &NGRBO3   ,NGRBTCWV ,NGRBR    ,NGRB10U  ,NGRB10V  ,&
+            &NGRB2T   ,NGRBTCO3
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NGPTOTMX
 USE YOMOP    , ONLY : NFDBREF
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN ,LBGM     ,LFDBERR
-USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,&
+USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,NANEBR ,&
             &NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,&
             &NANEVARS ,ANEBUF   ,NANEBRAD ,NANEBTCW ,&
             &NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANEBTO3 ,&
             &NANERADS ,NANERADL
 USE YOMMP    , ONLY : MYPROC   ,NSTROUT
-USE YOMGRB   , ONLY : NGRBLNSP ,NGRBSP   ,NGRBT    ,NGRBU    ,&
-            &NGRBV    ,NGRBVO   ,NGRBGH   ,NGRBQ    ,NGRBTBT  ,&
-            &NGRBO3   ,NGRBTCWV ,NGRBR    ,NGRB10U  ,NGRB10V  ,&
-            &NGRB2T   ,NGRBTCO3
 USE MPL_MODULE
+USE YOMGSTATS, ONLY : LSYNCSTATS
 
 
 IMPLICIT NONE
 
 !     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: ISETVALFDB
+INTEGER_M, EXTERNAL :: ISETVALFDB, IFLUSHFDB, ISETFIELDCOUNTFDB,IWRITEFDB
 
 CHARACTER*(*), INTENT(IN) :: cdfile
 CHARACTER*2,   INTENT(IN) :: cdtype
@@ -89,14 +90,15 @@ CHARACTER*4   clstep
 !--- FDB will fetch the fields in the same order as a MARS retrieve from
 !--- the IBM.
 
-INTEGER_M, PARAMETER :: JPVARS=15
+INTEGER_M, PARAMETER :: JPVARS=16
 INTEGER_M, DIMENSION(JPVARS) :: ioff_l,icodes
 INTEGER_M :: istrout &
        &,iyyyymmdd,iyyyy,imm,idd,ihour,imin,icc,iyy &
        &,iret,ifile,ioff,ilevx,igrcode &
        &,ipct,istc,iendc,ikl &
-       &,ilevc,ilenp,ileng,iword,IWRITEFDB,istep,iwritepe &
+       &,ilevc,ilenp,ileng,iword,istep,iwritepe &
        &,j,JVAR,jkglo,jkg,jlev
+INTEGER_M :: iglobal,ilocal
 REAL_B :: zdum(1)
 LOGICAL LLRAD,LLSFC
 
@@ -108,10 +110,10 @@ INTERFACE
 END INTERFACE
 
 ioff_l=(/NANEBSP,NANEBT,NANEBU,NANEBV,NANEBVO &
-        &,NANEBZ,NANEBQ,NANEBO3,NANEBTO3,NANEBRAD,NANEBTCW &
+        &,NANEBZ,NANEBQ,NANEBR,NANEBO3,NANEBTO3,NANEBRAD,NANEBTCW &
         &,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/)
 icodes=(/NGRBSP,NGRBT,NGRBU,NGRBV,NGRBVO &
-        &,NGRBGH,NGRBQ,NGRBO3,NGRBTCO3,NGRBTBT,NGRBTCWV &
+        &,NGRBGH,NGRBQ,NGRBR,NGRBO3,NGRBTCO3,NGRBTBT,NGRBTCWV &
         &,NGRBR,NGRB10U,NGRB10V,NGRB2T/)
 icodes(1)=NGRBLNSP
 
@@ -159,6 +161,7 @@ endif
 !--- set up FDB parameters or open output file
 
 if (LFDBERR) then
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1998,0)
   write (cldate,'(i8.8)') iyyyymmdd
   iret = ISETVALFDB (NFDBREF,'DATE',cldate)
   write (cltime,'(i2.2)') ihour
@@ -167,9 +170,12 @@ if (LFDBERR) then
   iret = ISETVALFDB (NFDBREF,'REPR','gg')
   write (clstep,'(i4.4)') istep
   iret = ISETVALFDB (NFDBREF,'STEP',clstep)
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1998,1)
 
 else if (MYPROC == istrout) then
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1727,0)
   call PBOPEN (ifile,cdfile,'w',iret)
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1727,1)
   if (iret /= 0) then
     write (NULOUT,*) 'WRITESD: PBOPEN returned error code ',iret
     call ABOR1 ('WRITESD: error opening grib file')
@@ -208,8 +214,23 @@ VARIABLE_LOOP : do jvar=1,JPVARS
 
   igrcode=icodes(jvar)
 
+  IF(LFDBERR) THEN
+
+    iglobal = ilevx
+    ilocal = 0
+
+    do jlev=1,ilevx
+     iwritepe=isendu(jlev+ioff)
+     if(MYPROC == iwritepe) ilocal = ilocal + 1
+    enddo
+
+    iret = ISETFIELDCOUNTFDB(NFDBREF,iglobal,ilocal)
+
+  ENDIF
+
   do jlev=1,ilevx
     ipct=1
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1996,0)
     MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
       istc=1
       iendc=min(NPROMA,NGPTOT-jkglo+1)
@@ -220,17 +241,22 @@ VARIABLE_LOOP : do jvar=1,JPVARS
         if (igrcode == NGRBGH) zsigl(jkg) = zsigl(jkg)/RG
       enddo
     enddo MESSP_LOOP
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1996,1)
 
 !   The iwritepe handles the writing of this variable/level
 
     iwritepe=isendu(jlev+ioff)
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1996,0)
     call OSNDGPF(zsigl,iwritepe)
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1996,1)
 
     if (MYPROC == iwritepe) then
 
 !  zsigl is the local subset and zsig is the global gathered data
 
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1999,0)
       call ORCVGPF(zsig,zsigl)
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1999,1)
 
       if(LLRAD) then
         ilevc=NANERADL(jlev)
@@ -240,7 +266,6 @@ VARIABLE_LOOP : do jvar=1,JPVARS
       CALL PREGRBENC(IGRCODE,ILEVC,'GG',CLLEVT,&
        & ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,&
        & ZDUM)
-       call MODNSEC (igrcode,ilevc,'GG',cllevt,zdum)
 
       ISEC1(15) = 1
       ISEC1(16) = istep
@@ -270,12 +295,15 @@ VARIABLE_LOOP : do jvar=1,JPVARS
       ilenp = ngptotg
       ileng = ngptotg
       iret  = 0
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,0)
       call gribex (ISEC0,ISEC1,ISEC2,RSEC2,ISEC3,RSEC3,ISEC4,&
        &zsig,ilenp,igrib,ileng,iword,'C',iret)
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,1)
 
 !--- output
 
       if (LFDBERR) then
+        IF (.NOT.LSYNCSTATS) CALL GSTATS(1998,0)
         write (clpar,'(i3.3)') ISEC1(6)
         iret = ISETVALFDB (NFDBREF,'PARAMETER',clpar)
         IF(LLRAD) THEN
@@ -293,8 +321,11 @@ VARIABLE_LOOP : do jvar=1,JPVARS
           write (NULOUT,*) 'WRITESD: IWRITEFDB error, code =',iret
           call ABOR1 ('WRITESD: IWRITEFDB failed')
         endif
+        IF (.NOT.LSYNCSTATS) CALL GSTATS(1998,1)
       else
+        IF (.NOT.LSYNCSTATS) CALL GSTATS(1728,0)
         call PBWRITE (ifile,igrib,iword*NINTLEN,iret)
+        IF (.NOT.LSYNCSTATS) CALL GSTATS(1728,1)
         if (iret < 0) then
           write(NULOUT,*) 'WRITESD: PBWRITE returns error code ',iret
           call ABOR1 ('WRITESD: PBWRITE failed')
@@ -306,7 +337,9 @@ VARIABLE_LOOP : do jvar=1,JPVARS
 ! all the processor are ready, in particular those that had to do
 ! output
     if (NPROC > 1) then
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(724,0)
       call mpl_barrier(CDSTRING='WRITESD:')
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(724,1)
     endif
   enddo
 enddo VARIABLE_LOOP
@@ -317,10 +350,13 @@ if (LFDBERR) then
   write (cldate,'(i6.6)') iyyyymmdd
   write (cltime,'(i2.2)') ihour
 
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1998,0)
   iret = ISETVALFDB (NFDBREF,'TYPE',ctype(1:2))
   iret = ISETVALFDB (NFDBREF,'DATE',cldate)
   iret = ISETVALFDB (NFDBREF,'TIME',cltime)
   iret = ISETVALFDB (NFDBREF,'CHANNEL','off')
+  iret = IFLUSHFDB(NFDBREF)
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1998,1)
 
 else
   if (MYPROC == istrout) then

@@ -62,11 +62,5 @@ REAL_B,ALLOCATABLE:: GAW(:)
 INTEGER_M,ALLOCATABLE:: NGPLAT(:)
 INTEGER_M,ALLOCATABLE:: NUNIQUEGP(:)
 
-! -    containing pointers
-
-! GCS        : ???
-
-REAL_B :: GCS
-
 !      ----------------------------------------------------------------
 END MODULE YOMGC

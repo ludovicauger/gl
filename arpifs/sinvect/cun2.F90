@@ -2,20 +2,22 @@ SUBROUTINE CUN2
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFGPUA   ,LGPL     ,LGPI     ,LGPA     ,LGPUA
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LELAM    ,NCONF, LOPDIS
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,N1SDI
 USE YOMVAR   , ONLY : NSIM4D   ,NSIM4DL
 USE YOMLCZ   , ONLY : NITERL   ,NEIGEVO  ,XKAPA    ,LANCZOS  ,LEVOLC,&
-                     &LFORCE   ,LFORCEWR ,LRAIN    ,LSELSP   ,LSYMCHECK
+                     &LFORCE   ,LFORCEWR ,LOCNORM  ,LSPTRLC1 ,NWTRMAX1, LSYMCHECK, &
+                     &NWTRMIN1 ,NLANTYPE, NSEC1STORE, LRAIN    ,LSELSP, L_USE_CONGRAD, &
+                     &NWEIGL
 USE YOMGRB   , ONLY : NSEC1
 USE YOMMP    , ONLY : MYPROC
 USE YOMSP    , ONLY : SPSP
-USE YOMCAIN  , ONLY : CAIN, CAININ
+USE YOMVCGL  , ONLY : VCGLEV, RCGLEV, NVCGLEV
 USE CONTROL_VECTORS_COMM
 USE CONTROL_VECTORS
+USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
 
 #ifdef DOC
 
@@ -53,7 +55,6 @@ USE CONTROL_VECTORS
 !                  CNT3AD - controls adjoint integration
 !                  SULCZ  - Set up the Lanczos variables
 !                  NALAN1 - Connection to Lanczos algorithm
-!                  SUELLT - Allocate mean wind (Ald)
 !                  SPNORM -spectral norm computation
 !                  RDTLLCZ- read perturbation in grib format
 !                  WRTLLCZ- write perturbation in grib format
@@ -82,6 +83,7 @@ USE CONTROL_VECTORS
 !                                         + traj in cun1
 !        R. El Khatib 99-02-05 ESPNORMSM => SPNORM
 !                      Y Tremolet 02-08-08 Use control_vectors.
+!        C. Fischer 03-09-30 remove call to suellt
 !     ------------------------------------------------------------------
 #endif
 
@@ -118,7 +120,6 @@ CALL SU2YOM
 
 IF (LECMWF) THEN
   CALL SUALLT
-  IF (LELAM) CALL SUELLT
 ENDIF
 
 !     1.3 Initialization of the perturbation
@@ -154,27 +155,10 @@ LOPDIS=.false.
 !     run TL and AD
 
 WRITE(NULOUT,'('' >> Sub CUN2 '')')
-WRITE(NULOUT,'('' Progn cloud scheme: traj computed with:'')')
-WRITE(NULOUT,'('' LGPUA ='',L1)') LGPUA
-WRITE(NULOUT,'('' LGPL  ='',L1)') LGPL
-WRITE(NULOUT,'('' LGPI  ='',L1)') LGPI
-WRITE(NULOUT,'('' LGPA  ='',L1)') LGPA
-WRITE(NULOUT,'('' NFGPUA='',I5)') NFGPUA
-WRITE(NULOUT,'('' Re-set these variables to run TL-AD'')')
 
-LGPUA=.FALSE.
-LGPL=.FALSE.
-LGPI=.FALSE.
-LGPA=.FALSE.
-NFGPUA=0
+CALL DEACT_CLOUD_GFL
 CALL SUSLB
 
-WRITE(NULOUT,'('' Progn cloud scheme: TL/AD computed with:'')')
-WRITE(NULOUT,'('' LGPUA ='',L1)') LGPUA
-WRITE(NULOUT,'('' LGPL  ='',L1)') LGPL
-WRITE(NULOUT,'('' LGPI  ='',L1)') LGPI
-WRITE(NULOUT,'('' LGPA  ='',L1)') LGPA
-WRITE(NULOUT,'('' NFGPUA='',I5)') NFGPUA
 
 IF (LSYMCHECK) THEN
   WRITE(NULOUT,*)'OPK SYMMETRIC?'
@@ -232,9 +216,13 @@ IF(LANCZOS) THEN
 !     number of wanted eigenvalues has been set equal to the maximum 
 !     number of iterations (R Buizza - 02/11/94)
 
-!       IWEIG=NWEIGL
+!     Yet another reason to use CONGRAD!!!! (Mike)
 
-  IWEIG=NITERL
+  IF (L_USE_CONGRAD) THEN
+    IWEIG=NWEIGL
+  ELSE
+    IWEIG=NITERL
+  ENDIF
 
   IWRKDIM=6*IDIM+10+4*IITER+IITER*IITER
   ZKAPA=XKAPA
@@ -289,14 +277,17 @@ IF(LEVOLC .AND. LECMWF) THEN
 !       ---------------------------------------------------------------
     IF(JEIG <= IRITZREAD) THEN
 
-!     3.2 Read a perturbation
-
-      IF (LELAM) THEN
-        CALL ERDTLLCZ(IINSV,ZVEIG)
+!     3.2 Read a perturbation from file / memory
+      IF (.NOT.LANCZOS) THEN
+        IF (LELAM) THEN
+          CALL ERDTLLCZ(IINSV,ZVEIG)
+        ELSE
+          CALL RDTLLCZ(IINSV,ZVEIG)
+        ENDIF
       ELSE
-        CALL RDTLLCZ(IINSV,ZVEIG)
+        ZVEIG = VCGLEV(JEIG)
+        NSEC1(:) = NSEC1STORE(:,JEIG)
       ENDIF
-
 !     - control
 
 !     NSEC1(42) = singular vector number
@@ -335,7 +326,36 @@ IF(LEVOLC .AND. LECMWF) THEN
 !     3.3.1 TL integration
 
       N1HIS=0
-      CALL CNT3TL
+      IF (NLANTYPE==10) THEN
+        CALL CNT3TL
+        CALL CNT3TL
+      ELSE IF (NLANTYPE==11) THEN
+        CALL CNT3TL
+        IF (LOCNORM) CALL LCNORTL
+        IF (LSPTRLC1) THEN
+          CALL CAININ (ZVAZX)
+          ZVAZG=ZVAZX
+          CALL SPTRLCZ(ZVAZG,NWTRMIN1,NWTRMAX1)
+          CALL CAIN (ZVAZG)
+        ENDIF
+        CALL CAININ (ZVAZG)
+        CALL CAININAD (ZVAZG)
+          IF(LSPTRLC1) THEN
+          CALL CAINAD (ZVAZX)
+          ZVAZG=ZVAZX
+          CALL SPTRLCZ(ZVAZG,NWTRMIN1,NWTRMAX1)
+          CALL CAININAD (ZVAZG)
+        ENDIF
+        IF(LOCNORM) CALL LCNORAD
+        CALL CNT3AD
+        ZVAZG%data(:) = 0.0_JPRB
+        CALL CAINAD (ZVAZG)
+        ZRITZ = RCGLEV(JEIG)
+        ZVAZG%data(:) = ZVAZG%data(:)/SQRT(ZRITZ)
+        CALL CAIN   (ZVAZG)
+      ELSE
+        CALL CNT3TL
+      ENDIF
       N1HIS=1
 
 !     3.3.2 Local projection operator
@@ -366,10 +386,16 @@ IF(LEVOLC .AND. LECMWF) THEN
         CALL WRTLLCZ (IOUSV,ZVAZG)
       ENDIF
 
-      CALL SCAAS(idum,ZVAZG,ZVAZG,ZPS03)
-      WRITE(NULOUT,'('' Growth rate test '')')
-      WRITE(NULOUT,'('' <x;M*x>       = '',E26.19)') ZPS01
-      WRITE(NULOUT,'('' <TL*x;M*TL*x> = '',E26.19)') ZPS03
+      IF (NLANTYPE==11) THEN
+        CALL SCAAS(idum,ZVEIG,ZVAZG,ZPS03)
+        WRITE(NULOUT,*) 'Inner product of Y and X (should be one)=',ZPS03
+      ELSE
+        CALL SCAAS(idum,ZVAZG,ZVAZG,ZPS03)
+        WRITE(NULOUT,'('' Growth rate test '')')
+        WRITE(NULOUT,'('' <x;M*x>       = '',E26.19)') ZPS01
+        WRITE(NULOUT,'('' <TL*x;M*TL*x> = '',E26.19)') ZPS03
+      ENDIF
+
     ENDIF
 !       --------------------------------------------------------------
   ENDDO
@@ -398,6 +424,15 @@ IF(LEVOLC .AND. LECMWF) THEN
       CALL ABOR1('CUN2: PBCLOSE FAILED')
     ENDIF
   ENDIF
+  
+  IF (ALLOCATED(VCGLEV) ) THEN
+    DO JEIG=1,SIZE(VCGLEV)
+      CALL DEALLOCATE_CTLVEC(VCGLEV(JEIG))
+    ENDDO
+    DEALLOCATE (VCGLEV)
+  ENDIF
+  IF (ALLOCATED(RCGLEV) )   DEALLOCATE (RCGLEV)
+  IF (ALLOCATED(NSEC1STORE))DEALLOCATE (NSEC1STORE)
 !       --------------------------------------------------------------
 ENDIF
 !     -----------------------------------------------------------------

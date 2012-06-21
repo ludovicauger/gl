@@ -22,7 +22,6 @@
 
 ! AUTHOR.
 ! -------
-! J.R.EYRE       *ECMWF*      22/05/91.
 
 ! MODIFICATIONS.
 ! --------------
@@ -49,11 +48,12 @@
   INTEGER :: ISAT, ISURF=1                 ! Namelist
   INTEGER :: ISEL(5) = (/1,3,4,1,1/)
 ! INTEGER :: ISEL(5) = (/1,4,10,2,2/)
-
+  REAL ::   KEYIN,KEY(1000000)
+  INTEGER :: ISKIP,IKEY,I
   NAMELIST /INPUTS/ ISAT, ISURF, ISEL            ! ISURF=1 : sea only
                                                    ! ISURF=2 : land + sea
                                                    ! ISURF=3 : land only
-  print * ,' start cycle_biassele_1c '
+  print * ,' start cycle_biassele_1c thin aqua '
   READ(5,INPUTS,END=100)
 
   100  CONTINUE
@@ -69,6 +69,8 @@
 
   NBUF = JPBUF
   count=0
+  IKEY =1
+  KEY(1)=9999
 readloop:&
   DO
     CALL READ_BIAS(UNIT=10,RADS=tovs,IERR=ierr)                       ! Read in data
@@ -79,13 +81,31 @@ readloop:&
       PRINT *, 'BIASPREP ID = ', tovs%sat_no
       STOP 777
     ENDIF
+    ISKIP=0
     NSUM = NSUM + 1
     JBAND = INT(tovs%lat/30.000001) + 3
     JLAND = tovs%land + 1
     NSEL(JBAND,JLAND) = NSEL(JBAND,JLAND) + 1
 
+    IF(tovs%sat_no == 222 )THEN
+
+      KEYIN=tovs%lat+tovs%long
+       ISKIP=0
+       DO I=1,IKEY
+         IF(abs(KEYIN-KEY(I)) == 0.0   ) ISKIP=1
+         IF(abs(KEYIN-KEY(I)) == 0.0 )  cycle
+         if(tovs%lat < 0. .and. tovs%lat > .01 )print *, ISKIP,tovs%lat,tovs%long,KEYIN,IKEY
+       ENDDO
+
+       IF( ISKIP == 0 )THEN
+         IKEY=IKEY+1
+         KEY(IKEY)=KEYIN
+       ENDIF    
+    ENDIF    
+
     IF (count < 2  ) THEN
       CALL PRINT_BIAS(tovs)
+    IF(ISKIP == 1 )EXIT readloop
       count = count + 1
     ENDIF
 
@@ -93,7 +113,7 @@ readloop:&
                              (ISURF == 2)  .OR. &        ! land + sea
          ((JLAND == 1) .AND. (ISURF == 3)) ) THEN        ! land only
 
-      IF (tovs%proc_flag /= n_star) THEN
+      IF (tovs%proc_flag /= n_star .and.  ISKIP == 0) THEN
         KSEL(JBAND,JLAND) = KSEL(JBAND,JLAND) + 1
         KSUM = KSUM + 1
         IF (MOD(NSEL(JBAND,JLAND),ISEL(JBAND)) == 0) THEN
@@ -102,8 +122,8 @@ readloop:&
 !            (  ((tovs%hour >= 3) .AND. (tovs%hour <= 8)) .OR. &
 !               ((tovs%hour >= 15) .AND. (tovs%hour <= 20)) ) ) THEN
           MSEL(JBAND,JLAND) = MSEL(JBAND,JLAND) + 1
-          MSUM = MSUM + 1
-          CALL WRITE_BIAS(UNIT=11,RADS=tovs)
+          IF(ISKIP == 0 )MSUM = MSUM + 1
+          IF(ISKIP == 0 )CALL WRITE_BIAS(UNIT=11,RADS=tovs)
         ENDIF
       ENDIF
     ENDIF
@@ -117,6 +137,7 @@ readloop:&
   270 FORMAT (/1X,5I10/1X,5I10//1X,5I10/1X,5I10)
   271 FORMAT (/1X,'INPUT RECORDS   ',I10)
 
+  print * ,' non dup rec ',ikey
   WRITE (6,273) KSUM
   WRITE (6,270) KSEL
   273 FORMAT (/1X,'SELECTED RECORDS   ',I10)

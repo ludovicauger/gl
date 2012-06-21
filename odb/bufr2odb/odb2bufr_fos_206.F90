@@ -86,11 +86,11 @@
     INTEGER_M                  :: i_004003, i_004004, i_004005, i_005001
     INTEGER_M                  :: i_006001, i_007004, i_015020, i_031001,i_031002
     INTEGER_M                  :: i_224000, i_236000, i_031031, i_001031
-    INTEGER_M                  :: i_001032, i_008023
+    INTEGER_M                  :: i_001032, i_008023, i_013098, i_012101
     INTEGER_M                  :: i_033211
     INTEGER_M                  :: i_224255, i_237000
     INTEGER_M                  :: i_224000old, i_008023old,i_224255old,i_237000old
-    INTEGER_M                  :: i_007004old, i_015020old
+    INTEGER_M                  :: i_007004old, i_015020old, i_013098old, i_012101old
 
 !   Local variable
 
@@ -103,15 +103,15 @@
     INTEGER_M                  :: ioffset
     INTEGER_M                  :: n
     INTEGER_M                  :: jbodyold
-    INTEGER_M                  :: rdbtype
+    INTEGER_M                  :: rdbtype, ios
 
     INTEGER_M, parameter     :: number_of_fos=5
     INTEGER_M, dimension(number_of_fos) :: fos=(/35, 33, 34, 36, 32/)
 
     INTEGER_M                  :: isubs
-    INTEGER_M,parameter        :: subsets_to_pack=250
-    INTEGER_M, parameter      :: no_var_206=6
-    INTEGER_M                  :: no_layers
+    INTEGER_M,parameter        :: subsets_to_pack=1
+    INTEGER_M                  :: no_var_206
+    INTEGER_M                  :: no_layers, novar
 
 !-------------------------------------------------------------------------------
 ! subroutine interface
@@ -150,10 +150,26 @@ implicit none
       jbufr       =  0
       bufr_offset = -1
 
-      no_layers=6
-      if(hdr(1,i_satinst) == 170) no_layers=1
 
-!     Create content of section 2
+      do jhdr=1,nrows_hdr
+
+
+      novar=3
+      no_var_206=1
+      no_layers=nint(hdr(jhdr,i_numlev))
+      satinst  =hdr(jhdr,i_satinst)
+      if(satinst == 161 .or. satinst == 172) then
+         novar=5
+         no_var_206=3
+      end if
+
+
+      kdata( 1)=no_layers  
+      kdata( 2)=novar*no_layers 
+      do i=3,7
+      kdata(i)=no_layers*no_var_206
+      end do
+      kdleng=7
 
 
 
@@ -181,7 +197,11 @@ implicit none
       n=n+1
       ktdlst( n)=006001
       n=n+1
-      ktdlst( n)=107000
+      if(satinst == 161 .or. satinst == 172) then
+         ktdlst( n)=109000
+      else
+         ktdlst( n)=107000
+      end if
       n=n+1
       ktdlst( n)=031001
       n=n+1
@@ -198,6 +218,13 @@ implicit none
       ktdlst( n)=201000
       n=n+1
       ktdlst( n)=015020
+      if(satinst == 161 .or. satinst == 172) then
+!        Add temperature and integrated water vapour
+         n=n+1
+         ktdlst( n)=012101
+         n=n+1
+         ktdlst( n)=013098
+      end if
       n=n+1
       ktdlst( n)=224000
       n=n+1
@@ -268,6 +295,12 @@ implicit none
       template(n)=007004
       n=n+1
       template(n)=015020
+      if(satinst == 161 .or.satinst == 172) then
+         n=n+1
+         template(n)=012101
+         n=n+1
+         template(n)=013098
+      end if
       n=n+1
       template(n)=224000
       n=n+1
@@ -281,14 +314,6 @@ implicit none
       n=n+1
       template(n)=237000
 
-      no_layers=6
-
-      kdata( 1)=no_layers  !6
-      kdata( 2)=3*no_layers !18
-      do i=3,7
-      kdata(i)=no_layers !6
-      end do
-      kdleng=7
 
       call get_templateidx(subtype,ktdlen,ktdlst,kdleng,kdata,template,templateidx)
 
@@ -319,6 +344,12 @@ implicit none
       i_007004=templateidx(n)
       n=n+1
       i_015020=templateidx(n)
+      if(satinst == 161 .or. satinst == 172) then
+         n=n+1
+         i_012101=templateidx(n)
+         n=n+1
+         i_013098=templateidx(n)
+      end if
       n=n+1
       i_224000=templateidx(n)
       n=n+1
@@ -334,29 +365,10 @@ implicit none
 
 
 
-      kel=108
-      first=1
+      kel=10000
       values=rvind
+      first=1
       isubs=0
-
-      i_007004old=i_007004
-      i_015020old=i_015020
-      i_224255old=i_224255
-
-      i_224000old=i_224000
-      i_008023old=i_008023
-      i_237000old=i_237000
-
-
-      do jhdr=1,nrows_hdr
-
-      i_007004=i_007004old
-      i_015020=i_015020old
-      i_224255=i_224255old
-
-      i_224000=i_224000old
-      i_008023=i_008023old
-      i_237000=i_237000old
 
 
 
@@ -397,7 +409,14 @@ implicit none
          second=reminder - minute*100
 
          yident=transfer(hdr(jhdr,i_statid),yident)
-         read(yident,'(i8)') station_o
+         read(yident,'(i8)',iostat=ios) station_o
+         if(ios /= 0) then
+            print*,'Internal read error ',ios
+            print*,'Statid =',yident , ' Subtype =',isubtype
+            print*,'station_o set to zero'
+            station_o=0
+         end if
+
 
          latitude=hdr(jhdr,i_lat)
          longitude=hdr(jhdr,i_lon)
@@ -432,7 +451,7 @@ implicit none
             ksec1( 12)=hour
             ksec1( 13)=minute
             ksec1( 14)=0        ! bufr master table
-            ksec1( 15)=6        ! version number of master tables used
+            ksec1( 15)=11        ! version number of master tables used
             ksec1( 16)=0        ! Originating subcentre
             ksec1( 17)=0
             ksec1( 18)=0
@@ -465,7 +484,7 @@ implicit none
          values(i_224000+iptsub)=_ZERO_
          if(i == 1) then
             values(i_236000+iptsub)=_ZERO_
-            values(i_236000+1+iptsub)=3*no_layers !18.0_JPRB delayed replication bit map
+            values(i_236000+1+iptsub)=novar*no_layers !18.0_JPRB delayed replication bit map
          else
             values(i_237000+iptsub)=_ZERO_
          end if
@@ -473,14 +492,14 @@ implicit none
          values(i_008023-2+iptsub)=98.0_JPRB
          values(i_008023-1+iptsub)=65.0_JPRB    ! 4Dvar
          values(i_008023 +iptsub)=fos(i)
-         values(i_008023+1+iptsub)=no_layers   !6.0_JPRB delayed replication
+         values(i_008023+1+iptsub)=no_layers*no_var_206    !delayed replication
 
          k=0
 
          do while (body(jbody,1) == bufr_offset)
 
          k=k+1
-         if( k > no_var_206 ) exit
+         if( k > no_var_206*no_layers ) exit
 
            select case ( nint(body(jbody,j_varno)))
 
@@ -491,18 +510,42 @@ implicit none
                      if(body(jbody,j_vertco_type) == _ONE_) then
                         values(i_007004+iptsub)=body(jbody,j_press)
                         values(i_007004+1+iptsub)=body(jbody,j_press_rl)
-                        i_007004=i_007004+3
+                        i_007004=i_007004+novar
                      end if
 
                     values(i_015020+iptsub)=body(jbody,j_obsvalue)
                     values(i_224255+iptsub)= errstat(jbody,errstatidx(i))
-                    i_015020=i_015020+3
+                    i_015020=i_015020+novar
                     i_224255=i_224255+1
                  else
                     values(i_224255+iptsub)= errstat(jbody,errstatidx(i))
                     i_224255=i_224255+1
                  end if
 
+
+               case (  2 )
+!                             Temperature
+                 if(i == 1) then
+                    values(i_012101+iptsub)=body(jbody,j_obsvalue)
+                    values(i_224255+iptsub)= errstat(jbody,errstatidx(i))
+                    i_012101=i_012101+novar
+                    i_224255=i_224255+1
+                 else
+                    values(i_224255+iptsub)= errstat(jbody,errstatidx(i))
+                    i_224255=i_224255+1
+                 end if
+
+               case (  9 )
+!                             PWC
+                 if(i == 1) then
+                    values(i_013098+iptsub)=body(jbody,j_obsvalue)
+                    values(i_224255+iptsub)= errstat(jbody,errstatidx(i))
+                    i_013098=i_013098+novar
+                    i_224255=i_224255+1
+                 else
+                    values(i_224255+iptsub)= errstat(jbody,errstatidx(i))
+                    i_224255=i_224255+1
+                 end if
 
 
                case default
@@ -517,7 +560,7 @@ implicit none
          enddo ! do while (body ...
 
          if(i /=1 ) then
-            i_237000=i_237000+12
+            i_237000=i_237000+6+no_layers*no_var_206
          end if
          i_224000=i_237000-1
          i_008023=i_237000+3
@@ -530,19 +573,20 @@ implicit none
 
 !        Set bitmap
 !        -----------
-         no_elements=3*no_layers !18
+         no_elements=novar*no_layers 
 
          call create_bitmap(i_031031,no_elements,isubs,kel, values)
 
          do iii=1,isubs
-         jj=i_031031-3+(iii-1)*kel
+         jj=i_031031-novar+(iii-1)*kel
          do ii=1,no_layers !6
-         jj=jj+3
+         jj=jj+novar
          values(jj)=_ONE_
          values(jj+1)=_ONE_
          end do
          end do
 
+          
 
 !        Back into BUFR format
 !        ---------------------
@@ -566,6 +610,7 @@ implicit none
             print*,'BUXDES : error. Aborting'
             call bexit(2)
          end if
+
 
          select case (ksec1(6))
 

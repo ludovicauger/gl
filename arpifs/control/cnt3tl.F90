@@ -47,11 +47,14 @@ SUBROUTINE CNT3TL
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LNPROJ
-USE YOMDIM   , ONLY : LGPUA, LGPL, LGPI, LGPA, NFGPUA
 USE YOMMP    , ONLY : NUMVMO
-
+USE YOM_YGFL , ONLY : YGFL
+USE YOEPHLI , ONLY  : LPHYLIN
 
 IMPLICIT NONE
+
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LLPHYLIN
 
 !      -----------------------------------------------------------
 
@@ -61,10 +64,12 @@ IMPLICIT NONE
 WRITE(UNIT=NULOUT,FMT='('' START CNT3TL'')')
 CALL SU3YOM
 
-IF (LGPUA.OR.LGPL.OR.LGPI.OR.LGPA.OR.(NFGPUA>0)) &
-  CALL ABOR1('ERROR CNT3TL - clouds not yet supported by TL model')
-
+IF( YGFL%NUMGPFLDS>0 ) THEN
+  CALL ABOR1('ERROR CNT3TL - upper air GP fields not yet supported by TL model')
+ENDIF
 CALL CSTA
+LLPHYLIN=LPHYLIN
+LPHYLIN=.TRUE.
 
 !      -----------------------------------------------------------
 
@@ -89,6 +94,7 @@ ENDIF
 CALL CNT4TL
 !      -----------------------------------------------------------
 
+LPHYLIN=LLPHYLIN
 WRITE(UNIT=NULOUT,FMT='('' END CNT3TL'')')
 
 RETURN

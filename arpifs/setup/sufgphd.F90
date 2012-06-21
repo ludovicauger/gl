@@ -4,8 +4,7 @@ SUBROUTINE SUFGPHD
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDLON    ,NFLEVL   ,&
-            &NFLEVG  ,NSMAX    ,NFTHER   ,NFPASS   ,LGPQ    ,&
-	    &LGPO3   ,LSPQ     ,LSPO3 
+            &NFLEVG  ,NSMAX    ,NFTHER   ,NFPASS
 USE YOMGEM   , ONLY : NDGLU, RSTRET ,RC2P1  ,RC2M1  ,VP00, NLOENG 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NOPGMR
@@ -24,6 +23,7 @@ USE YOMFHD   , ONLY : RKDMN   ,RKVMN   ,RKTMN   ,RKQMN    ,&
             &RSCRT   ,RSCRQ   ,RSCRO3  ,RSCRS   ,RFDAL    ,&
             &RFVAL   ,RFTAL   ,RFQAL   ,RFO3AL  ,RFSAL   ,RFDAAM
 USE YOMMP    , ONLY : MYLEVS
+USE YOM_YGFL , ONLY : YQ,YO3
 
 
 #ifdef DOC
@@ -350,7 +350,7 @@ IF (HDUTIME /= ZDT.AND.NOPGMR == 4) THEN
 
 ! array for q diffusion
 
-      IF (LSPQ) THEN
+      IF (YQ%LSP) THEN
         DO JL = 1, NFLEVL
           DO JJ = IJST,IJEN
             ZBD(3,JL,JJ) = - RSCRQ(JJ)*RKQMN
@@ -362,7 +362,7 @@ IF (HDUTIME /= ZDT.AND.NOPGMR == 4) THEN
 
 ! array for O3 diffusion
 
-      IF (LSPO3) THEN
+      IF (YO3%LSP) THEN
         DO JL = 1, NFLEVL
           DO JJ = IJST,IJEN
             ZBD(3,JL,JJ) = - RSCRO3(JJ)*RKO3MN
@@ -467,7 +467,7 @@ IF (HDUTIME /= ZDT.AND.NOPGMR == 4) THEN
 
 ! array for q diffusion
 
-    IF (LSPQ) THEN
+    IF (YQ%LSP) THEN
       DO JL = 1, NFLEVL
         DO JJ = 1, NDGLG
           ZBD(2,JL,JJ) = RSCRQ(JJ)/RFHDQ(JL)
@@ -481,7 +481,7 @@ IF (HDUTIME /= ZDT.AND.NOPGMR == 4) THEN
 
 ! array for O3 diffusion
 
-    IF (LSPO3) THEN
+    IF (YO3%LSP) THEN
       DO JL = 1, NFLEVL
         DO JJ = 1, NDGLG
           ZBD(2,JL,JJ) = RSCRO3(JJ)/RFHDO3(JL)

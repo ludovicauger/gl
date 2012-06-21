@@ -324,7 +324,8 @@ DO JFL=1,KNCH
       JY=J+1
       JK=MAX(1,MIN(KNPT,JY))
 !               beginning of the test
-      135 IF(((PSEA2(J) <= PSPCM.AND.PSEA2(JK) > PSPCM).OR.&
+      135 CONTINUE
+      IF(((PSEA2(J) <= PSPCM.AND.PSEA2(JK) > PSPCM).OR.&
        &(PSEA2(J) > PSPCM.AND.PSEA2(JK) <= PSPCM)).AND.&
        &(PZI(JK,JFL) >= -9998._JPRB)) GO TO 137
 
@@ -335,11 +336,13 @@ DO JFL=1,KNCH
       JK=MAX(1,MIN(KNPT,JY))
       GOTO 135
 !                The point is of the same category and PZS <> -9999
-      136 IF (PZS(J,JFL) <= -9998.) PZS(J,JFL)=PZS(JK,JFL)
+      136 CONTINUE
+      IF (PZS(J,JFL) <= -9998.) PZS(J,JFL)=PZS(JK,JFL)
       IF (PZI(J,JFL) <= -9998._JPRB) PZI(J,JFL)=PZI(JK,JFL)
       GO TO 138
 !                The point is of the opposite category
-      137 PZS(J,JFL)=PZI(JK,JFL)
+      137 CONTINUE
+      PZS(J,JFL)=PZI(JK,JFL)
       138 CONTINUE
     ENDIF
   ENDDO

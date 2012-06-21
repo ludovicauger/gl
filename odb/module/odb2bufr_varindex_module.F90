@@ -1,3 +1,4 @@
+
  MODULE odb2bufr_varindex_module
 #include "tsmbkind.h"
 
@@ -24,7 +25,7 @@
 !   body table
 !   ----------
 
-    INTEGER_M, parameter :: bodylen=19
+    INTEGER_M, parameter :: bodylen=20
 
     character(len=64) , dimension(bodylen) :: bodyname
     INTEGER_M           , dimension(bodylen) :: bodyidx
@@ -34,6 +35,7 @@
     INTEGER_M                                :: j_press,j_press_rl, j_obsvalue
     INTEGER_M                                :: j_aux1, j_event2, j_ppcode, j_level
     INTEGER_M                                :: j_an_depar,j_fg_depar,j_fg_check_1, j_fg_check_2
+    INTEGER_M                                :: j_biascorr
 
 !   errstat table
 !   -------------
@@ -77,11 +79,42 @@
 !   satob table
 !   -----------
 
-!   integer, parameter :: satoblen=6
+!   INTEGER_M, parameter :: satoblen=6
 
-!   character(len=64) , dimension(satoblen)    :: satobname
-!   integer           , dimension(satoblen)    :: satobidx
-!   integer                                    :: m_comp_method, m_instdata, m_dataproc, m_p_old, m_u_old, m_v_old
+!   character(len=64)   , dimension(satoblen)    :: satobname
+!   INTEGER_M           , dimension(satoblen)    :: satobidx
+!   INTEGER_M                                    :: m_comp_method, m_instdata, m_dataproc, m_p_old, m_u_old, m_v_old
  
+!   atovs_pred table
+!   ----------------
+
+    INTEGER_M, parameter :: atovs_predlen=17
+    character(len=64) , dimension(atovs_predlen) :: atovs_predname
+    INTEGER_M         , dimension(atovs_predlen) :: atovs_predidx
+    INTEGER_M                                    :: i_predictor_1, i_predictor_2, i_predictor_3, i_predictor_4 
+    INTEGER_M                                    :: i_predictor_5, i_predictor_6, i_predictor_7, i_predictor_8
+    INTEGER_M                                    :: i_predictor_9, i_predictor_10, i_predictor_11, i_predictor_12
+    INTEGER_M                                    :: i_predictor_13, i_predictor_14, i_predictor_15, i_predictor_16
+    INTEGER_M                                    :: i_skintemp
+
+
+!   scatt_body table
+!   ----------------
+
+    INTEGER_M, parameter ::  scatt_bodylen=9
+    character(len=64) , dimension(scatt_bodylen) :: scatt_bodyname
+    INTEGER_M         , dimension(scatt_bodylen) :: scatt_bodyidx
+    INTEGER_M                                    :: m_azimuth, m_incidence, m_Kp, m_invresid_1, m_invresid_2 
+    INTEGER_M                                    :: m_dirskill, m_mpc, m_wvc_qf, m_nretr_amb
+
+!   scatt table
+!   -----------
+
+    INTEGER_M, parameter :: scattlen=5
+    character(len=64) , dimension(scattlen) :: scattname
+    INTEGER_M         , dimension(scattlen) :: scattidx
+    INTEGER_M                               :: l_track
+    INTEGER_M                               :: l_cellno, l_prodflag, l_uwi_esa_1, l_uwi_esa_2 
+
 
 END MODULE odb2bufr_varindex_module

@@ -30,20 +30,17 @@ subroutine suskf
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLSUR   ,NSMAX    ,NSEFRE   ,NS3D     ,&
-            &NS2D    ,LSPO3
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPQ      ,SPVOR    ,&
-            &SPDIV   ,SPO3
-USE YOMLAP   , ONLY : NSPINDX  ,NASM0    ,MYMS
-USE YOMCVA   , ONLY : NVAFRE   ,SCALP_DV , SCALPSQRT_DV, RSCALPSQRT_DV
-USE YOMJG    , ONLY : LSUBFG   ,LSPFCE
+USE YOMSP    , ONLY : SPVOR    ,SPDIV   ,SPGFL
+USE YOMLAP   , ONLY : NASM0    ,MYMS
+USE YOMCVA   , ONLY : SCALP_DV , SCALPSQRT_DV, RSCALPSQRT_DV
+USE YOMJG    , ONLY : LSUBBG   ,LSPFCE
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMSKF   , ONLY : LSKF     ,LWRISKF  ,NSKFVECS ,NWRISKF  ,&
-            &SKFROT  ,SKFMAT   ,SKFSUBMAT,CINSKFY  ,CINSKFZ
+            &SKFROT  ,SKFMAT   ,SKFSUBMAT,CINSKFY  ,CINSKFZ  ,LROKF, &
+            &CINCOVARX, CINCOVARY, COUTCOVARZ, NCOVARVECS, L_SCALE_Y
 USE YOMDYN   , ONLY : TSTEP
 USE YOMOP    , ONLY : CFNSKFY  ,CFNSKFZ
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
-USE YOMCAIN  , ONLY : CAIN, CAININ
 USE CONTROL_VECTORS
 USE CONTROL_VECTORS_COMM
 
@@ -51,8 +48,6 @@ IMPLICIT NONE
 
 #include "namskf.h"
 
-REAL_B :: zave3d(NFLSUR,NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS3D),&
-     &zave2d(NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS2D)
 REAL_B, ALLOCATABLE, DIMENSION(:,:) :: zU,zmat
 REAL_B, ALLOCATABLE, DIMENSION(:)   :: zlam,zwork1,zwork2
 TYPE(control_vector), ALLOCATABLE :: zzvecs(:)
@@ -72,10 +67,16 @@ END INTERFACE
 
 LSKF     =.false.
 LWRISKF  =.false.
+L_SCALE_Y = .false.
 NSKFVECS =10
 NWRISKF  = 6*3600/TSTEP
 CINSKFY  = CFNSKFY
 CINSKFZ  = CFNSKFZ
+LROKF    =.false.
+NCOVARVECS=0
+CINCOVARX = 'inputx'
+CINCOVARY = 'inputy'
+COUTCOVARZ = 'outptz'
 
 !       2. Read the Namelist
 
@@ -108,15 +109,7 @@ ALLOCATE (zlam   (NSKFVECS))
 ALLOCATE (zwork1 (NSKFVECS))
 ALLOCATE (zwork2 (NSKFVECS))
 
-do jj=NVAFRE+1,NSEFRE
-  zave3d(:,jj,:) = SPA3(:,NSPINDX(jj),:)
-enddo
-
-do jj=NVAFRE+1,NSEFRE
-  zave2d(jj,:) = SPA2(NSPINDX(jj),:)
-enddo
-
-LSUBFG = .false.
+LSUBBG = .false.
 LLSPFCE= LSPFCE
 LSPFCE = .true.
 
@@ -127,18 +120,18 @@ CALL GET_CVINDEX(SKFROT(1), jndx)
 !          (to Euclidean control space)
 
 do jvec=1,NSKFVECS
-  do jj=NVAFRE+1,NSEFRE
-    SPA3(:,NSPINDX(jj),:) = 0.0_JPRB
-    SPA2(  NSPINDX(jj),:) = 0.0_JPRB
-  enddo
-
   LSKF   = .true.
   clfile = CINSKFY
   write(clfile(7:9),'(I3.3)') jvec
   call readvec (clfile,zritz)
-  zlam(jvec) = zritz
-  SPQ(:,:) = 0.0_JPRB
-  IF (LSPO3) SPO3(:,:)=0.0_JPRB
+
+  if (L_SCALE_Y) then
+    zlam(jvec) = zritz
+  else
+    zlam(jvec) = 1.0_JPRB
+  endif
+
+  SPGFL(:,:,:) = 0.0_JPRB
 
   LSKF   = .false.
   call CHAVAR (SKFROT(jvec))
@@ -150,40 +143,39 @@ do jvec=1,NSKFVECS
     SPDIV(:,NASM0(0)) = 0.0_JPRB
   endif
   call CAININ (SKFROT(jvec))
-  SKFROT(jvec)%data(SKFROT(jvec)%end_ic+1:SKFROT(jvec)%nsizel) = _ZERO_
-
-  do jj=NVAFRE+1,NSEFRE
-    SPA3(:,NSPINDX(jj),:) = 0.0_JPRB
-    SPA2(  NSPINDX(jj),:) = 0.0_JPRB
-  enddo
+  IF (SKFROT(jvec)%lmoderr) SKFROT(jvec)%moderr(:) = _ZERO_
+  IF (SKFROT(jvec)%ltovscv) SKFROT(jvec)%tovscv(:) = _ZERO_
+  IF (SKFROT(jvec)%lam1d  ) SKFROT(jvec)%lamcv(:)  = _ZERO_
+  IF (SKFROT(jvec)%npara>0) SKFROT(jvec)%params(:) = _ZERO_
 
   LSKF   = .true.
   clfile = CINSKFZ
   write(clfile(7:9),'(I3.3)') jvec
   call readvec (clfile)
-  SPQ(:,:) = 0.0_JPRB
-  IF (LSPO3) SPO3(:,:)=0.0_JPRB
+  SPGFL(:,:,:) = 0.0_JPRB
 
   LSKF   = .false.
   call CAININ (zzvecs(jvec))
-  zzvecs(jvec)%data = zzvecs(jvec)%data * SCALP_DV%data /zlam(jvec)
+  WHERE (SCALP_DV%data(:) /= 0.0_JPRB )
+    zzvecs(jvec)%data(:) = zzvecs(jvec)%data(:) /SCALP_DV%data(:) /zlam(jvec)
+  ELSEWHERE
+    zzvecs(jvec)%data(:) = 0.0_JPRB
+  ENDWHERE
   call CAIN (zzvecs(jvec))
   zzvecs(jvec) = _ZERO_
   call CHAVARINAD (zzvecs(jvec))
-  zzvecs(jvec)%data = zzvecs(jvec)%data * RSCALPSQRT_DV%data
-  zzvecs(jvec)%data(zzvecs(jvec)%end_ic+1:zzvecs(jvec)%nsizel)=_ZERO_
+  zzvecs(jvec)%initcv(:) = zzvecs(jvec)%initcv(:) * SCALPSQRT_DV%data(:)
+  IF (zzvecs(jvec)%lmoderr) zzvecs(jvec)%moderr(:) = _ZERO_
+  IF (zzvecs(jvec)%ltovscv) zzvecs(jvec)%tovscv(:) = _ZERO_
+  IF (zzvecs(jvec)%lam1d  ) zzvecs(jvec)%lamcv(:)  = _ZERO_
+  IF (zzvecs(jvec)%npara>0) zzvecs(jvec)%params(:) = _ZERO_
 enddo
 
 WRITE (NULOUT,*) 'Eigenvalues are: ',zlam(1:NSKFVECS)
 
-LSUBFG = .true.
+LSUBBG = .true.
 LSKF   = .true.
 LSPFCE = LLSPFCE
-
-do jj=NVAFRE+1,NSEFRE
-  SPA3(:,NSPINDX(jj),:) = zave3d(:,jj,:)
-  SPA2(  NSPINDX(jj),:) = zave2d(  jj,:)
-enddo
 
 !       6. Generate the Housholder transformations which rotate
 !          coordinates so that SKFROT is upper triangular. Save
@@ -218,7 +210,7 @@ do jj=1,NSKFVECS
       CALL ALLGATHER_CVSECTION(SKFROT(ji),zwork2(1:jj-1),1,jj-1)
       zps = zps - DOT_PRODUCT (zwork1(1:jj-1),zwork2(1:jj-1))
     endif
-    WHERE (jndx(:)>=jj) SKFROT(ji)%data(:) = - zps * SKFROT(jj)%data(:)
+    WHERE (jndx(:)>=jj) SKFROT(ji)%data(:) = SKFROT(ji)%data(:) - zps * SKFROT(jj)%data(:)
   enddo
 enddo
 
@@ -255,8 +247,11 @@ do jj=1,NSKFVECS
   CALL ALLGATHER_CVSECTION(SKFMAT(jj),zU(:,jj),1,NSKFVECS)
   WRITE (NULOUT,*) 'column ',jj,':'
   WRITE (NULOUT,*) zU(:,jj)
+enddo
+
+do jj=1,NSKFVECS
   if (zU(jj,jj) <= 0.0_JPRB) then
-    write (NULOUT,*) 'Error: non-positive diagonal element'
+    write (NULOUT,*) 'Error: non-positive diagonal element. Element ',jj,' is ',zU(jj,jj)
     call ABOR1 ('SUSKF: non-positive diagonal element')
   endif
 enddo
@@ -268,8 +263,8 @@ do jj=1,NSKFVECS
   enddo
 enddo
 
-itries=4
-zalpha = 1.0_JPRB
+itries=1
+zalpha = 0.0_JPRB
 DO jtry=1,itries+1
 
   do jj=1,NSKFVECS

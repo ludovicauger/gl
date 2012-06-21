@@ -1,5 +1,5 @@
 SUBROUTINE LAIDDIOBS(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
-                 &,KFLDN,KFLDX,KBUF &
+                 &,KFLDN,KFLDX &
                  &,PCLA,PDLO,KL0,LDTDLX,KDLX &
                  &,PXSL,PXF)
 
@@ -14,7 +14,7 @@ SUBROUTINE LAIDDIOBS(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !**   Interface.
 !     ----------
 !        *CALL* *LAIDDIOBS(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                      ,KFLDN,KFLDX,KBUF
+!                      ,KFLDN,KFLDX
 !                      ,PCLA,PDLO,KL0,LDTDLX,KDLX
 !                      ,PXSL,PXF)
 
@@ -31,7 +31,6 @@ SUBROUTINE LAIDDIOBS(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !          KFLEV   - vertical dimension.
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
-!          KBUF    - number of buffers.
 !          PDLAT   - latitudinal distance
 !          PCLA    - weights (distances) for horizontal cubic interpolation
 !                    on a same latitude.
@@ -86,7 +85,6 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KBUF
 INTEGER_M :: KDLX
 INTEGER_M :: KFLDN
 INTEGER_M :: KFLDX
@@ -105,7 +103,7 @@ LOGICAL LDTDLX
 REAL_B :: PCLA (KPROMB,2:4)
 REAL_B :: PDLO (KPROMB,0:3)
 INTEGER_M :: KL0(KPROMB,0:3,0:3)
-REAL_B :: PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
+REAL_B :: PXSL(KPROMA*(KFLDX-KFLDN+1))
 !     OUTPUT:
 REAL_B :: PXF (KPROMB,KFLEV)
 
@@ -124,11 +122,12 @@ REAL_B :: FCLO3
 REAL_B :: FCLO4
 
 
+REAL_B,PARAMETER :: Z6_R=_ONE_/6._JPRB
 !     FUNCTIONS:
-FCLO1(PD)=-PD*(PD-_ONE_)*(PD-_TWO_)/6._JPRB
+FCLO1(PD)=-PD*(PD-_ONE_)*(PD-_TWO_)*Z6_R
 FCLO2(PD)= _HALF_*(PD+_ONE_)*(PD-_TWO_)*(PD-_ONE_)
 FCLO3(PD)=-_HALF_*(PD+_ONE_)*(PD-_TWO_)* PD
-FCLO4(PD)=PD*(PD-_ONE_)*(PD+_ONE_)/6._JPRB
+FCLO4(PD)=PD*(PD-_ONE_)*(PD+_ONE_)*Z6_R
 
 !     ------------------------------------------------------------------
 

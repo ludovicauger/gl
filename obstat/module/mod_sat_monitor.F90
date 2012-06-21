@@ -21,6 +21,7 @@ MODULE mod_sat_monitor
 !      GEOS  : METEOSAT, GOES
 !      OZONE : TOMS, GOME, SBUV, MIPAS, GOMOS, SCIAMACHY
 !      AMVs  : MET-5/7,GOES-8/10,GMS-5,MODIS-winds, all comp_methods
+!      AQUA  : AMSU-A, AIRS (324 channel subset)
 !
 !    Subroutines :
 !      init_var           : initialize variables and set defaults for namelist
@@ -35,6 +36,7 @@ MODULE mod_sat_monitor
 !      fbdatin_temp     : input of temp data from fb files
 !      fbdatin_amv      : input of AMVs from cracked fb
 !      odb_datin_amv    : input of AMVs from ODB
+!      odb_datin_airs   : input of AIRS radiances from ODB 
 !      read_bcor_ext    : subroutine to read external bias correction : not fully tested
 !                         for satellites other than GEOS, use at your own risk...
 !
@@ -48,9 +50,11 @@ MODULE mod_sat_monitor
 !      satqc_amsu       : rain check for AMSU-A/B data
 !      satqc_csr        : additional quality checks for clear sky radiances
 !      satqc_amv        : additional quality checks for AMVs
+!      satqc_airs       : additional quality checks for AIRS 
 !      satqc_o3         : additional quality checks for O3
 !      satqc_pwc        : additional quality checks for water vapour
 !      satqc_temp       : additional quality checks for temp
+!      satqc_ssmi       : additional quality checks for SSM/I
 !
 !      add_alldata_flag : sum up the alldata_flags (regardless of qc)
 !      add_hist         : bin data into areas for history file output
@@ -90,7 +94,7 @@ MODULE mod_sat_monitor
 !                           to avoid confusion
 !            20020201   Niels Bormann: Port to IMB/rs6000, ODB static linking
 !            20020408   Antje Dethof: Remove time check for time increment in 
-!						 	out_hist_nc and out_hov_nc
+!                                                       out_hist_nc and out_hov_nc
 !            20020413   Christina Koepken: apply basic rain check for AMSU-A
 !                           to channels 9-14 only 
 !            20020418   Niels Bormann: Binary scat files for AMVs (for pvwave)
@@ -107,6 +111,9 @@ MODULE mod_sat_monitor
 !                       satellite retrievals of integrated water vapour and
 !                       temperature from ENVISAT (GOMOS,MIPAS) and UARS (MLS).
 !                       New reading routines and qc routines.
+!            20030205   Pauline Butterworth: Include satqc_ssmi.
+!            20030613   Jonathan Smith  Add in AIRS types
+!            20030724   Gerald v/d Grijn: Introduced AMSU-A onboard Aqua (mode=NOAA)
 !
 ! Code Description:
 ! Language: Fortran 90.
@@ -121,6 +128,7 @@ MODULE mod_sat_monitor
 
 USE mod_rad_bias_1c
 USE mod_netcdf
+USE mod_sat_common
 
 !-------------------------------------------------------------------------------
 ! Local declarations     ( variables needed by several module procedures )
@@ -149,9 +157,10 @@ IMPLICIT NONE
                 ! (remark: for satellite radiances nobs=nchan)
     nchan_in    ! maximal number of input channels/levels in a set of measurements
 
-  CHARACTER (LEN=8)   :: &
+  CHARACTER (LEN=16)   :: &
     cname_sat      ,&! name of satellite
     cname_instr      ! name of satellite instrument
+
 
 ! 1. Structure for additional info on radiance data
 !--------------------------------------------------
@@ -225,6 +234,14 @@ IMPLICIT NONE
     REAL     :: tb
   END TYPE info_amv
 
+! 4a. Structure for additional input data for AIRS 
+!--------------------------------------------------
+  TYPE info_airs      
+    INTEGER  :: scan_pos                   ! position across scan, "fov" in ODB
+    REAL     :: solar_zenith  
+    REAL     :: trip_level(airs_chan_num)  ! array, element for each channel of model level 
+  END TYPE info_airs                         ! => where sensitive to cloud, "lores[1]" in ODB
+     
 ! 5. Structures for flag information on data usage (from IFS)
 !------------------------------------------------------------
   TYPE info_flag     
@@ -249,7 +266,7 @@ IMPLICIT NONE
                  fgrej       ,&! fg rejected data
                  rdbrej      ,&! rdb rejected data
                  redundant   ,&! redundant data
-				 passive     ,&! passive data          
+                 passive     ,&! passive data          
                  missing       ! missing
   END TYPE info_alldata_flag     
   TYPE(info_alldata_flag), ALLOCATABLE :: alldata_flag(:,:) ! accumulated alldata_flag information
@@ -411,7 +428,7 @@ IMPLICIT NONE
     satellite    ,&! satellite to treat
     sensor       ,&! instrument to treat
     codetype     ,&! subtype of data
-    nsurf        ,&! number of surface types to treat (1=all, 2=land, 3=sea, ....)
+    nsurf        ,&! number of surface types to treat (1=all,2=land,3=sea,4=sea-ice)
     isel_surf(maxsurf)    ,&! list of surface types to trea
     nselect      ,&! number of channels/levels to treat
     isel_chan(maxchan)    ,&! list of channels/levels to treat
@@ -478,7 +495,7 @@ IMPLICIT NONE
 
 !-------------------------------------------------------------------------------
 ! Section 1. variables defining the grid for template_geo, add_geo, out_geo_nc,
-! 			 add_hov,out_hov
+!                        add_hov,out_hov
 !-------------------------------------------------------------------------------
     nlat=180      ! number of latitude lines in grid
     nlon=360      ! number of longitude lines in grid
@@ -598,7 +615,11 @@ SUBROUTINE  init_sat_info_files(mode,satellite,sensor,class_sat,l_inter,&
 ! Version    Date       Name
 ! ---------- ---------- ----
 ! Initial      20001125  Christina K"opken
-!              20010625  Niels Bormann:     Introduced "mode" switch + AMVs
+!              20010625  Niels Bormann:    Introduced "mode" switch + AMVs
+!              20030227  Lueder v. Bremen  Allow MODIS AQUA Satid (=784) for AMVs
+!                                          cname_sat, cname_instr LEN=8-->LEN=16
+!              20030401  Jonathan Smith    Add in AIRS
+!              20030724  Gerald v/d Grijn  Added AMSU-A onboard AQUA
 !
 !===============================================================================
 
@@ -631,7 +652,10 @@ IMPLICIT NONE
   INTEGER, PARAMETER  :: mxcomp_method = 5! Number of AMV computational methods
   CHARACTER(LEN=8), DIMENSION(0:mxcomp_method), PARAMETER :: &
     amv_comp_method =      & ! Sensible names for AMV computational methods
-    (/'WV cloud','IR      ','VIS     ','WV mix  ','mix     ','WVMV    ' /)
+    (/'WVCL    ','IR      ','VIS     ','WVMIX   ','COM_CHAN','WVMV    ' /)
+
+  INTEGER:: IDCHANNEL_PER_METHOD, IMETHOD
+  CHARACTER(LEN=8)::CHIDCHANNEL_PER_METHOD
 
 ! lists of satellite series names and 'real-life' satellite numbers
 !------------------------------------------------------------------
@@ -644,17 +668,17 @@ IMPLICIT NONE
 !               Real - life numbers           IFS number
 !               OD/RD          E4
 !---------------------------------------------------------------
-  DATA isat_num/1              ,1			,& ! 1       ERS-1
-                2              ,2			,& ! 2       ERS-2
+  DATA isat_num/1              ,1                       ,& ! 1       ERS-1
+                2              ,2                       ,& ! 2       ERS-2
                 47*-9          ,47*-9       ,& ! 3-49
                 3              ,3           ,& ! 50      METEOSAT
                 4              ,4           ,& ! 51      METEOSAT
-                5              ,5			,& ! 52      METEOSAT
-                6              ,6			,& ! 53      METEOSAT
-                7              ,7			,& ! 54      METEOSAT
+                5              ,5                       ,& ! 52      METEOSAT
+                6              ,6                       ,& ! 53      METEOSAT
+                7              ,7                       ,& ! 54      METEOSAT
                 4*-9           ,4*-9        ,& ! 55-58 
-                2              ,2			,& ! 59      METEOSAT
-                1              ,1			,& ! 60      ENVISAT
+                2              ,2                       ,& ! 59      METEOSAT
+                1              ,1                       ,& ! 60      ENVISAT
                 10*-9          ,10*-9       ,& ! 61-70
                 1              ,1           ,& ! 71      MSG
                 2              ,2           ,& ! 72      MSG
@@ -664,24 +688,26 @@ IMPLICIT NONE
                 31*-9          ,31*-9       ,& ! 121-151
                 5              ,5           ,& ! 152     GMS
                 47*-9          ,47*-9       ,& ! 153-199
-                -9             ,8			,& ! 200     NOAA
-                11             ,9			,& ! 201     NOAA
-                -9             ,10			,& ! 202     NOAA
-                -9             ,11			,& ! 203     NOAA
-                -9             ,12			,& ! 204     NOAA
-                15             ,14			,& ! 205     NOAA
-                14             ,15			,& ! 206     NOAA
-                16             ,16			,& ! 207     NOAA
-                17             ,17			,& ! 208
-                32*-9          ,32*-9       ,& ! 209-240
-                -9             ,8 			,& ! 241     DMSP
-                -9             ,-9			,& ! 242     DMSP
-                -9             ,10			,& ! 243     DMSP
-                -9             ,11			,& ! 244     DMSP
-                -9             ,-9			,& ! 245     DMSP
-                13             ,13			,& ! 246     DMSP
-                14             ,14			,& ! 247     DMSP
-                15             ,15			,& ! 248     DMSP
+                -9             ,8                       ,& ! 200     NOAA
+                11             ,9                       ,& ! 201     NOAA
+                -9             ,10                      ,& ! 202     NOAA
+                -9             ,11                      ,& ! 203     NOAA
+                -9             ,12                      ,& ! 204     NOAA
+                15             ,14                      ,& ! 205     NOAA
+                14             ,15                      ,& ! 206     NOAA
+                16             ,16                      ,& ! 207     NOAA
+                17             ,17                      ,& ! 208     NOAA
+                13*-9          ,13*-9                   ,& ! 209-221
+                20             ,20                      ,& ! 222     AQUA
+                18*-9          ,18*-9       ,& ! 223-240
+                -9             ,8                       ,& ! 241     DMSP
+                -9             ,-9                      ,& ! 242     DMSP
+                -9             ,10                      ,& ! 243     DMSP
+                -9             ,11                      ,& ! 244     DMSP
+                -9             ,-9                      ,& ! 245     DMSP
+                13             ,13                      ,& ! 246     DMSP
+                14             ,14                      ,& ! 247     DMSP
+                15             ,15                      ,& ! 248     DMSP
                 -9             ,-9          ,& ! 249
                 6              ,6           ,& ! 250     GOES
                 7              ,7           ,& ! 251     GOES
@@ -745,7 +771,9 @@ IMPLICIT NONE
                 'NOAA'         ,'NOAA'      ,& ! 206     NOAA
                 'NOAA'         ,'NOAA'      ,& ! 207     NOAA
                 'NOAA'         ,'NOAA'      ,& ! 208     NOAA
-                32*'-9'        ,32*'-9'     ,& ! 209-240
+                13*'-9'        ,13*'-9'     ,& ! 209-221
+                'AQUA'         ,'AQUA'      ,& ! 222     AQUA
+                18*'-9'        ,18*'-9'     ,& ! 223-240
                 '-9'           ,'DMSP'      ,& ! 241     DMSP
                 '-9'           ,'DMSP'      ,& ! 242     DMSP
                 '-9'           ,'DMSP'      ,& ! 243     DMSP
@@ -829,8 +857,8 @@ IMPLICIT NONE
         nchan = COUNT( pres_t /= rundef .AND. pres_b /= rundef )
       ENDIF
       SELECT CASE (satellite)
-        CASE (52,53,54,252,253,254,152)               ! BUFR-satids
-          WRITE(cname_sat,'(a4,a1,i2)') &
+      CASE (52,53,54,71,252,253,254,256,152)               ! BUFR-satids
+          WRITE(cname_sat,'(a,a1,i2)') &
             TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
       CASE (105,125,145)                              ! IFS-invented satids
         cname_sat = 'GMS-5'
@@ -840,20 +868,41 @@ IMPLICIT NONE
         cname_sat = 'GOES'
       CASE (272,292)
         cname_sat = 'GOES-8'
+      CASE (273,293)
+        cname_sat = 'GOES-9'
       CASE (274,294)
         cname_sat = 'GOES-10'
+      CASE (276,296)
+        cname_sat = 'GOES-12'
       CASE (1)
         cname_sat = 'MET-2old'
       CASE (59)
         cname_sat = 'MET-2new'
       CASE (783)
         cname_sat = 'MODIS (TERRA)'
+      CASE (784)
+        cname_sat = 'MODIS (AQUA)'
       CASE DEFAULT
         PRINT*, 'init_sat_info_files: Unimplemented satellite for mode '//TRIM(mode)
         CALL EXIT(1)
       END SELECT
-      IF (sensor >=0 .AND. sensor <= mxcomp_method) THEN
-        cname_instr=amv_comp_method(sensor)
+
+      IDCHANNEL_PER_METHOD=sensor/100
+      IMETHOD=MOD(sensor,100)
+
+      IF (IMETHOD >=0 .AND. IMETHOD <= mxcomp_method) THEN
+         CHIDCHANNEL_PER_METHOD=''
+         IF(IDCHANNEL_PER_METHOD == 0) THEN
+            cname_instr=TRIM(amv_comp_method(IMETHOD))
+         ELSEIF(IDCHANNEL_PER_METHOD > 0 .AND. IDCHANNEL_PER_METHOD <= 9) THEN
+            WRITE(CHIDCHANNEL_PER_METHOD,'(I1)') IDCHANNEL_PER_METHOD
+            cname_instr=TRIM(amv_comp_method(IMETHOD))//' ch.'//TRIM(CHIDCHANNEL_PER_METHOD)
+         ELSE
+            PRINT*, 'init_sat_info_files: Unimplemented channel identifier (',&
+            IDCHANNEL_PER_METHOD,') given by computational method (',&
+            sensor,') for '//TRIM(mode)
+            CALL EXIT(1)
+         ENDIF
       ELSE
         PRINT*, 'init_sat_info_files: Unimplemented computational method for '//TRIM(mode)
         CALL EXIT(1)
@@ -894,13 +943,17 @@ IMPLICIT NONE
 ! Section 1.1.3: NOAA data
 !-------------------------------------------------------------------------------
   ELSEIF (TRIM(mode) == 'noaa') THEN
-    WRITE(cname_sat,'(a4,a1,i2)') &
+    IF(satellite == 222) THEN
+      WRITE(cname_sat,'(a4)')'AQUA'
+    ELSE
+      WRITE(cname_sat,'(a4,a1,i2)') &
           TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
+    ENDIF
     SELECT CASE (sensor)
     CASE(0)
       cname_instr='HIRS'
-      nchan=19
-      nobs=19
+      nchan=20
+      nobs=20
       n_sat_qc=5                         ! currently defined QCs in subroutine satqc_hirs
       c_sat_qc(1) = 'clear'
       c_sat_qc(2) = ' used'
@@ -911,10 +964,17 @@ IMPLICIT NONE
       cname_instr='MSU'
       nchan=4
       nobs=4
+      n_sat_qc=5                         ! currently defined QCs in subroutine satqc_amsu
+      c_sat_qc(1) = 'clear'
+      c_sat_qc(2) = ' used'
+      c_sat_qc(3) = 'black'
+      c_sat_qc(4) = 'fgrej'
+      c_sat_qc(5) = 'VarQC'
     CASE(2)
       cname_instr='SSU'
       nchan=3
       nobs=3
+      ! no sat-specific QC for SSU, since not active and no cloud-clearing necessary
     CASE(3)
       cname_instr='AMSU-A'
       nchan=15
@@ -929,7 +989,7 @@ IMPLICIT NONE
       cname_instr='AMSU-B'
       nchan=5
       nobs=5
-      n_sat_qc=5                         ! currently defined QCs in subroutine satqc_amsu
+      n_sat_qc=5                    ! currently defined QCs in subroutine satqc_amsu
       c_sat_qc(1) = 'clear'
       c_sat_qc(2) = ' used'
       c_sat_qc(3) = 'black'
@@ -951,6 +1011,12 @@ IMPLICIT NONE
       cname_instr='SSM/I'
       nchan=7
       nobs=7
+      n_sat_qc=5                    ! currently defined QCs in subroutine satqc_ssmi
+      c_sat_qc(1) = 'clear'
+      c_sat_qc(2) = ' used'
+      c_sat_qc(3) = 'black'
+      c_sat_qc(4) = 'fgrej'
+      c_sat_qc(5) = 'VarQC' 
     CASE DEFAULT
       PRINT*, 'init_sat_info_files: Unimplemented sensor for mode '//TRIM(mode)
       CALL EXIT(1)
@@ -1091,7 +1157,30 @@ IMPLICIT NONE
       PRINT*, 'init_sat_info_files: Unimplemented sensor for mode '//TRIM(mode)
       CALL EXIT(1)
     END SELECT
-  ENDIF
+  
+!-------------------------------------------------------------------------------
+! Section 1.1.5: AIRS data
+!-------------------------------------------------------------------------------
+  ELSEIF (TRIM(mode) == 'airs') THEN
+    WRITE(cname_sat,'(a4)') 'Aqua'
+    SELECT CASE (sensor)
+    CASE(7)
+      cname_instr='AIRS' 
+      nchan= 324     
+      nobs = nchan 
+      n_sat_qc=5                    ! currently defined QCs in subroutine satqc_ssmi
+      c_sat_qc(1) = 'clear'
+      c_sat_qc(2) = ' used'
+      c_sat_qc(3) = 'black'
+      c_sat_qc(4) = 'fgrej'
+      c_sat_qc(5) = 'VarQC' 
+    CASE DEFAULT
+      PRINT*, 'init_sat_info_files: Unimplemented sensor for mode '//TRIM(mode)
+      CALL EXIT(1)
+    END SELECT
+
+  ENDIF  ! for "IF ( TRIM(mode)" - see "Section 1.1.1: AMVs"  
+
   IF (cname_sat == '-9') THEN
      PRINT*, 'init_sat_info_files: Unimplemented satellite :',satellite
      CALL EXIT(1)
@@ -1133,13 +1222,13 @@ IMPLICIT NONE
 
 ! NetCDF files
 !-------------------------------------------------------------------------------
-  WRITE(file_nc_hist,'(a5,i3.3,a1,i3.3,a3)') 'hist_',satellite,'_',sensor,'.nc'
-  WRITE(file_nc_geo_w,'(a9,i3.3,a1,i3.3,a3)')  &
-                      'geo_week_',satellite,'_',sensor,'.nc'
-  WRITE(file_nc_geo_m,'(a10,i3.3,a1,i3.3,a3)')  &
-                      'geo_month_',satellite,'_',sensor,'.nc'
-  WRITE(file_nc_hov,'(a4,i3.3,a1,i3.3,a3)') 'hov_',satellite,'_',sensor,'.nc'
-  WRITE(file_nc_histo,'(a6,i3.3,a1,i3.3,a3)') 'histo_',satellite,'_',sensor,'.nc'
+  WRITE(file_nc_hist,'(a5,a,a1,i3.3,a1,i3.3,a3)') 'hist_',TRIM(mode),'_',satellite,'_',sensor,'.nc'
+  WRITE(file_nc_geo_w,'(a9,a,a1,i3.3,a1,i3.3,a3)')  &
+                      'geo_week_',TRIM(mode),'_',satellite,'_',sensor,'.nc'
+  WRITE(file_nc_geo_m,'(a10,a,a1,i3.3,a1,i3.3,a3)')  &
+                      'geo_month_',TRIM(mode),'_',satellite,'_',sensor,'.nc'
+  WRITE(file_nc_hov,'(a4,a,a1,i3.3,a1,i3.3,a3)') 'hov_',TRIM(mode),'_',satellite,'_',sensor,'.nc'
+  WRITE(file_nc_histo,'(a6,a,a1,i3.3,a1,i3.3,a3)') 'histo_',TRIM(mode),'_',satellite,'_',sensor,'.nc'
 
 !-------------------------------------------------------------------------------
 END SUBROUTINE  init_sat_info_files
@@ -1389,20 +1478,20 @@ IMPLICIT NONE
 ! Pointers to entries in BUFR feedback file  
 !------------------------------------------
   INTEGER    :: &
-    IPSTID=iundef  ,&! Pointer to satellite/station id		001007
-    IPLAT=iundef   ,&! Pointer to latitude					005001
-    IPLON=iundef   ,&! Pointer to longitude					006001
-    IPYEAR=iundef  ,&! Pointer to year						004001
-    IPANREV=iundef ,&! Analysis report event flags			033220
-    IPANRSTF=iundef,&! Analysis report satus flags			033233
-    IPSSIOB=iundef ,&! Instrument specification for RAD-1C	002019
+    IPSTID=iundef  ,&! Pointer to satellite/station id          001007
+    IPLAT=iundef   ,&! Pointer to latitude                                      005001
+    IPLON=iundef   ,&! Pointer to longitude                                     006001
+    IPYEAR=iundef  ,&! Pointer to year                                          004001
+    IPANREV=iundef ,&! Analysis report event flags                      033220
+    IPANRSTF=iundef,&! Analysis report satus flags                      033233
+    IPSSIOB=iundef ,&! Instrument specification for RAD-1C      002019
     ippt=iundef    ,&! product type                         002172
     ipsol=iundef   ,&! Solar elevaton                       007022
     ipfov=iundef   ,&! Field of view number                 005043
     ipcc=iundef    ,&! cloud cover                          020010
     ipctp=iundef   ,&! cloud top pressure                   020016
     ipqc=iundef    ,&! Data qc flag                         033003
-    IPNLEV=iundef    ! Number of O3 layers to follow		010040
+    IPNLEV=iundef    ! Number of O3 layers to follow            010040
 
 ! Other parameters, scalars, arrays:
 !-----------------------------------
@@ -1638,20 +1727,20 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 2b: FIND POINTERS TO LAT, LONG, DATE, STATION ID, etc
 !-------------------------------------------------------------------------------
-      IPSTID=NVIND      ! Pointer to satellite/station id		001007
-      IPLAT=NVIND       ! Pointer to latitude					005001
-      IPLON=NVIND       ! Pointer to longitude					006001
-      IPYEAR=NVIND      ! Pointer to year						004001
-      IPANREV=NVIND     ! Analysis report event flags			033220
-      IPANRSTF=NVIND    ! Analysis report satus flags			033233
-      IPSSIOB=NVIND     ! Instrument specification           	002019
+      IPSTID=NVIND      ! Pointer to satellite/station id               001007
+      IPLAT=NVIND       ! Pointer to latitude                                   005001
+      IPLON=NVIND       ! Pointer to longitude                                  006001
+      IPYEAR=NVIND      ! Pointer to year                                               004001
+      IPANREV=NVIND     ! Analysis report event flags                   033220
+      IPANRSTF=NVIND    ! Analysis report satus flags                   033233
+      IPSSIOB=NVIND     ! Instrument specification              002019
       ippt=NVIND        ! product type                          002172
       ipsol=NVIND       ! Solar elevaton                        007022
       ipfov=NVIND       ! Field of view number                  005043
       ipcc=NVIND        ! cloud cover                           020010
       ipctp=NVIND       ! cloud_top_pressure                    020016
       ipqc=NVIND        ! Data qc flag                          033003
-      IPNLEV=NVIND      ! Number of O3 layers to follow			010040
+      IPNLEV=NVIND      ! Number of O3 layers to follow                 010040
 
       DO JE=1,KTDEXL
         IF(KTDEXP(JE).EQ.001007) IPSTID=JE
@@ -2131,7 +2220,11 @@ IMPLICIT NONE
        ENDDO
 
 ! Set output flags = 1 if one of the input layers has flag=1
+! Set output used/active flags = 0 if one of the input layers has flag=0
 !-----------------------------------------------------------
+       obs(j)%flag%varqc_num =0
+       obs(j)%flag%used = 1
+       obs(j)%flag%active = 1
        DO ilev=ilev_t,ilev_b
           IF(flag_in(ilev)%passive == 1)     obs(j)%flag%passive = 1
           IF(flag_in(ilev)%blacklisted == 1) obs(j)%flag%blacklisted = 1
@@ -2139,9 +2232,10 @@ IMPLICIT NONE
           IF(flag_in(ilev)%fgrej == 1)       obs(j)%flag%fgrej = 1
           IF(flag_in(ilev)%redundant == 1)   obs(j)%flag%redundant = 1
           IF(flag_in(ilev)%varqc == 1)       obs(j)%flag%varqc = 1
-          IF(flag_in(ilev)%varqc_num == 1)   obs(j)%flag%varqc_num = 1
-          IF(flag_in(ilev)%used == 1)        obs(j)%flag%used = 1
-          IF(flag_in(ilev)%active == 1)      obs(j)%flag%active = 1
+          IF(flag_in(ilev)%varqc_num >= 1)   obs(j)%flag%varqc_num =   &
+                                             MAX(obs(j)%flag%varqc_num,flag_in(ilev)%varqc_num)
+          IF(flag_in(ilev)%used == 0)        obs(j)%flag%used = 0
+          IF(flag_in(ilev)%active == 0)      obs(j)%flag%active = 0
        ENDDO
     ENDDO level_loop
   ENDIF
@@ -2284,20 +2378,20 @@ IMPLICIT NONE
 ! Pointers to entries in BUFR feedback file  
 !------------------------------------------
   INTEGER    :: &
-    IPSTID=iundef  ,&! Pointer to satellite/station id		001007
-    IPLAT=iundef   ,&! Pointer to latitude					005001
-    IPLON=iundef   ,&! Pointer to longitude					006001
-    IPYEAR=iundef  ,&! Pointer to year						004001
-    IPANREV=iundef ,&! Analysis report event flags			033220
-    IPANRSTF=iundef,&! Analysis report satus flags			033233
-    IPSSIOB=iundef ,&! Instrument specification for RAD-1C	002019
+    IPSTID=iundef  ,&! Pointer to satellite/station id          001007
+    IPLAT=iundef   ,&! Pointer to latitude                                      005001
+    IPLON=iundef   ,&! Pointer to longitude                                     006001
+    IPYEAR=iundef  ,&! Pointer to year                                          004001
+    IPANREV=iundef ,&! Analysis report event flags                      033220
+    IPANRSTF=iundef,&! Analysis report satus flags                      033233
+    IPSSIOB=iundef ,&! Instrument specification for RAD-1C      002019
     ippt=iundef    ,&! product type                         002172
     ipsol=iundef   ,&! Solar elevaton                       007022
     ipfov=iundef   ,&! Field of view number                 005043
     ipcc=iundef    ,&! cloud cover                          020010
     ipctp=iundef   ,&! cloud top pressure                   020016
     ipqc=iundef    ,&! Data qc flag                         033003
-    IPNLEV=iundef    ! Number of O3 layers to follow		010040
+    IPNLEV=iundef    ! Number of O3 layers to follow            010040
 
 ! Other parameters, scalars, arrays:
 !-----------------------------------
@@ -2533,20 +2627,20 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 2b: FIND POINTERS TO LAT, LONG, DATE, STATION ID, etc
 !-------------------------------------------------------------------------------
-      IPSTID=NVIND      ! Pointer to satellite/station id		001007
-      IPLAT=NVIND       ! Pointer to latitude					005001
-      IPLON=NVIND       ! Pointer to longitude					006001
-      IPYEAR=NVIND      ! Pointer to year						004001
-      IPANREV=NVIND     ! Analysis report event flags			033220
-      IPANRSTF=NVIND    ! Analysis report satus flags			033233
-      IPSSIOB=NVIND     ! Instrument specification           	002019
+      IPSTID=NVIND      ! Pointer to satellite/station id               001007
+      IPLAT=NVIND       ! Pointer to latitude                                   005001
+      IPLON=NVIND       ! Pointer to longitude                                  006001
+      IPYEAR=NVIND      ! Pointer to year                                               004001
+      IPANREV=NVIND     ! Analysis report event flags                   033220
+      IPANRSTF=NVIND    ! Analysis report satus flags                   033233
+      IPSSIOB=NVIND     ! Instrument specification              002019
       ippt=NVIND        ! product type                          002172
       ipsol=NVIND       ! Solar elevaton                        007022
       ipfov=NVIND       ! Field of view number                  005043
       ipcc=NVIND        ! cloud cover                           020010
       ipctp=NVIND       ! cloud_top_pressure                    020016
       ipqc=NVIND        ! Data qc flag                          033003
-      IPNLEV=NVIND      ! Number of O3 layers to follow			010040
+      IPNLEV=NVIND      ! Number of O3 layers to follow                 010040
 
       DO JE=1,KTDEXL
         IF(KTDEXP(JE).EQ.001007) IPSTID=JE
@@ -2730,7 +2824,7 @@ IMPLICIT NONE
         read_one_level: DO WHILE(kboxr(je) /= 7004 .and. je <= kbox)
 ! search for pwc entry  
 !-----------------------------
-           IF(kboxr(je) /= 13080) THEN
+           IF(kboxr(je) /= 13098) THEN
              je = je + 1
              CYCLE read_one_level
            ELSE
@@ -3028,7 +3122,11 @@ IMPLICIT NONE
        ENDDO
 
 ! Set output flags = 1 if one of the input layers has flag=1
+! Set output used/active flags = 0 if one of the input layers has flag=0
 !-----------------------------------------------------------
+       obs(j)%flag%varqc_num = 0
+       obs(j)%flag%used = 1
+       obs(j)%flag%active = 1
        DO ilev=ilev_t,ilev_b
           IF(flag_in(ilev)%passive == 1)     obs(j)%flag%passive = 1
           IF(flag_in(ilev)%blacklisted == 1) obs(j)%flag%blacklisted = 1
@@ -3036,9 +3134,10 @@ IMPLICIT NONE
           IF(flag_in(ilev)%fgrej == 1)       obs(j)%flag%fgrej = 1
           IF(flag_in(ilev)%redundant == 1)   obs(j)%flag%redundant = 1
           IF(flag_in(ilev)%varqc == 1)       obs(j)%flag%varqc = 1
-          IF(flag_in(ilev)%varqc_num == 1)   obs(j)%flag%varqc_num = 1
-          IF(flag_in(ilev)%used == 1)        obs(j)%flag%used = 1
-          IF(flag_in(ilev)%active == 1)      obs(j)%flag%active = 1
+          IF(flag_in(ilev)%varqc_num >= 1)   obs(j)%flag%varqc_num =   &
+                                             MAX(obs(j)%flag%varqc_num,flag_in(ilev)%varqc_num)
+          IF(flag_in(ilev)%used == 0)        obs(j)%flag%used = 0
+          IF(flag_in(ilev)%active == 0)      obs(j)%flag%active = 0
        ENDDO
     ENDDO level_loop
   ENDIF
@@ -3181,20 +3280,20 @@ IMPLICIT NONE
 ! Pointers to entries in BUFR feedback file  
 !------------------------------------------
   INTEGER    :: &
-    IPSTID=iundef  ,&! Pointer to satellite/station id		001007
-    IPLAT=iundef   ,&! Pointer to latitude					005001
-    IPLON=iundef   ,&! Pointer to longitude					006001
-    IPYEAR=iundef  ,&! Pointer to year						004001
-    IPANREV=iundef ,&! Analysis report event flags			033220
-    IPANRSTF=iundef,&! Analysis report satus flags			033233
-    IPSSIOB=iundef ,&! Instrument specification for RAD-1C	002019
+    IPSTID=iundef  ,&! Pointer to satellite/station id          001007
+    IPLAT=iundef   ,&! Pointer to latitude                                      005001
+    IPLON=iundef   ,&! Pointer to longitude                                     006001
+    IPYEAR=iundef  ,&! Pointer to year                                          004001
+    IPANREV=iundef ,&! Analysis report event flags                      033220
+    IPANRSTF=iundef,&! Analysis report satus flags                      033233
+    IPSSIOB=iundef ,&! Instrument specification for RAD-1C      002019
     ippt=iundef    ,&! product type                         002172
     ipsol=iundef   ,&! Solar elevaton                       007022
     ipfov=iundef   ,&! Field of view number                 005043
     ipcc=iundef    ,&! cloud cover                          020010
     ipctp=iundef   ,&! cloud top pressure                   020016
     ipqc=iundef    ,&! Data qc flag                         033003
-    IPNLEV=iundef    ! Number of O3 layers to follow		010040
+    IPNLEV=iundef    ! Number of O3 layers to follow            010040
 
 ! Other parameters, scalars, arrays:
 !-----------------------------------
@@ -3211,7 +3310,7 @@ IMPLICIT NONE
     ilev_b,ilev_t  ,&
     irow_o3(nmax_o3),&!
     i,ilev,j,je,jt,k,kl,kn,kerr,iret,iread,&
-    ileva,ilevb	   ,&!
+    ileva,ilevb    ,&!
     iadd,ke,ja,jj,ist,iend        ,&
     ioffo3         ,&!
     iobtype        ,&!
@@ -3433,20 +3532,20 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 2b: FIND POINTERS TO LAT, LONG, DATE, STATION ID, etc
 !-------------------------------------------------------------------------------
-      IPSTID=NVIND      ! Pointer to satellite/station id		001007
-      IPLAT=NVIND       ! Pointer to latitude					005001
-      IPLON=NVIND       ! Pointer to longitude					006001
-      IPYEAR=NVIND      ! Pointer to year						004001
-      IPANREV=NVIND     ! Analysis report event flags			033220
-      IPANRSTF=NVIND    ! Analysis report satus flags			033233
-      IPSSIOB=NVIND     ! Instrument specification           	002019
+      IPSTID=NVIND      ! Pointer to satellite/station id               001007
+      IPLAT=NVIND       ! Pointer to latitude                                   005001
+      IPLON=NVIND       ! Pointer to longitude                                  006001
+      IPYEAR=NVIND      ! Pointer to year                                               004001
+      IPANREV=NVIND     ! Analysis report event flags                   033220
+      IPANRSTF=NVIND    ! Analysis report satus flags                   033233
+      IPSSIOB=NVIND     ! Instrument specification              002019
       ippt=NVIND        ! product type                          002172
       ipsol=NVIND       ! Solar elevaton                        007022
       ipfov=NVIND       ! Field of view number                  005043
       ipcc=NVIND        ! cloud cover                           020010
       ipctp=NVIND       ! cloud_top_pressure                    020016
       ipqc=NVIND        ! Data qc flag                          033003
-      IPNLEV=NVIND      ! Number of O3 layers to follow			010040
+      IPNLEV=NVIND      ! Number of O3 layers to follow                 010040
 
       DO JE=1,KTDEXL
         IF(KTDEXP(JE).EQ.001007) IPSTID=JE
@@ -3906,7 +4005,11 @@ IMPLICIT NONE
     ENDIF
 
 ! Set output flags = 1 if one of the input layers has flag=1
+! Set output used/active flags = 0 if one of the input layers has flag=0
 !-----------------------------------------------------------
+       obs(j)%flag%varqc_num = 0
+       obs(j)%flag%used = 1
+       obs(j)%flag%active = 1
        DO ilev=ileva,ilevb
           IF(flag_in(ilev)%passive == 1)     obs(j)%flag%passive = 1
           IF(flag_in(ilev)%blacklisted == 1) obs(j)%flag%blacklisted = 1
@@ -3914,9 +4017,10 @@ IMPLICIT NONE
           IF(flag_in(ilev)%fgrej == 1)       obs(j)%flag%fgrej = 1
           IF(flag_in(ilev)%redundant == 1)   obs(j)%flag%redundant = 1
           IF(flag_in(ilev)%varqc == 1)       obs(j)%flag%varqc = 1
-          IF(flag_in(ilev)%varqc_num == 1)   obs(j)%flag%varqc_num = 1
-          IF(flag_in(ilev)%used == 1)        obs(j)%flag%used = 1
-          IF(flag_in(ilev)%active == 1)      obs(j)%flag%active = 1
+          IF(flag_in(ilev)%varqc_num >= 1)   obs(j)%flag%varqc_num =   &
+                                             MAX(obs(j)%flag%varqc_num,flag_in(ilev)%varqc_num)
+          IF(flag_in(ilev)%used == 0)        obs(j)%flag%used = 0
+          IF(flag_in(ilev)%active == 0)      obs(j)%flag%active = 0
        ENDDO
     ENDDO level_loop
   ENDIF
@@ -4197,6 +4301,7 @@ SUBROUTINE fbdatin_radiance(iunit,mode,satellite,sensor,begintime,endtime,&! inp
 !            20010711   Christina K"opken: generalized for MET, HIRS, AMSU
 !            20011108   Niels Bormann: Revised selection by (begintime,endtime]
 !            20011120   Christina K"opken: updated for GOES radiances
+!            20030205   Pauline Butterworth: test for sea-ice added
 !===============================================================================
 !
 ! Declarations:
@@ -4211,7 +4316,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 
   CHARACTER (LEN=*), INTENT(IN)  :: &
-    mode         ! monitoring mode, here it can have values: geos or noaa
+    mode         ! monitoring mode, here it can have values: geos,noaa,dmsp
 
   INTEGER, INTENT(IN)  :: &
     iunit      ,&! unit number
@@ -4227,7 +4332,7 @@ IMPLICIT NONE
     bcor_ext         ! structure with values for external bias correction
     
   INTEGER, INTENT(OUT) :: &
-    surf_typ       ,&! surface type (2=land,3=sea)
+    surf_typ       ,&! surface type (2=land,3=sea,4=sea-ice)
     ierr             ! error flag 0/1=ok/error
 
   REAL, INTENT(OUT)    :: &
@@ -4289,7 +4394,7 @@ IMPLICIT NONE
       ierr=1
       RETURN
     ENDIF
-  CASE('noaa')
+  CASE('noaa','dmsp')
     IF (tovs%sat_no /= satellite .or. tovs%sensor /= sensor ) THEN
       ierr=1
       RETURN
@@ -4314,14 +4419,23 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 2: extract necessary information
 !-------------------------------------------------------------------------------
-! Section 2a: position, obs and FG, AN departures
+! Section 2a: position, surface, obs and FG, AN departures
 !-------------------------------------------------------------------------------
 
   rlat=tovs%lat
   rlon=tovs%long
 
-  IF (tovs%land == 0) surf_typ=2       ! land
-  IF (tovs%land == 1) surf_typ=3       ! sea
+  IF (tovs%land == 1) THEN     ! sea surface
+
+     IF (tovs%bias_section(3) >= 271. ) THEN  ! check on model sfc temp
+        surf_typ = 3            ! sea
+     ELSE 
+        surf_typ = 4            ! sea-ice if temp<-2 deg C
+     ENDIF
+
+  ELSE IF( tovs%land == 0) THEN 
+     surf_typ = 2               ! land
+  ENDIF
 
   obs%obs_dat  = tovs%brig_temp(1:mchan)
   obs%fg_dep   = tovs%deviation(1:mchan)
@@ -4759,8 +4873,7 @@ SUBROUTINE odb_datin_amv(mode,satellite,sensor,endtime,tslot_h,     & ! input
 ! Modules used:   
 !===============================================================================
 
-USE odb
-USE odbutil
+USE odb_module
 
 IMPLICIT NONE
 
@@ -4987,7 +5100,8 @@ IMPLICIT NONE
       PRINT*, 'WARNING: No AMVs in pool.'
       rc = odb_cancel(h, TRIM(view_flag), poolno=poolno)
       rc = odb_cancel(h, TRIM(view), poolno=poolno)
-      rc = odb_swapout(h, '*', poolno=poolno)
+!      rc = odb_swapout(h, '*', poolno=poolno)
+      rc = odb_release(h, poolno=poolno) ! better than swapout with new I/O-method
 
       ierr = 1
       RETURN
@@ -5010,7 +5124,8 @@ IMPLICIT NONE
     rc = odb_cancel(h, view_flag, poolno=poolno)
     rc = odb_cancel(h, view, poolno=poolno)
 
-    rc = odb_swapout(h, '*', poolno=poolno)
+!    rc = odb_swapout(h, '*', poolno=poolno)
+    rc = odb_release(h, poolno=poolno) ! better than swapout with new I/O-method
 
 !----------------------------------------------
 !  Section 2: Post-process data read
@@ -5482,6 +5597,263 @@ IMPLICIT NONE
 END SUBROUTINE odb_datin_amv2 
 !-------------------------------------------------------------------------------
 
+SUBROUTINE odb_datin_airs( unit_in, airs_chan, begintime, endtime,   & ! input
+                           airs_chan_num,               &
+                           rlat, rlon, surf_typ, obs, obs_airs,      & ! output
+                           ierr, lend)
+!-------------------------------------------------------------------------------
+!
+! Description:
+!   Reads AIRS information for one view from binary file extracted from the ODB. 
+! Author : Jonathan Smith 
+!
+! History:
+! Version    Date      Name
+! ---------- --------- ----
+! Original   20030402  Jonathan Smith (based on odb_datin_amv2 by Niels Bormann)
+!            20030609  Jonathan Smith use "redundant datum" flag in EVENT1 
+!                                     rather than active flag as "clear" 
+!                                              (will work even if not used)
+!                                     remove bias correction from departures
+!                                                 (to match rest of Satmon) 
+!            20030613  Jonathan Smith set "clear" flag as NOT of "redundant datum"
+!                                                                    (from Event1)
+!                                     remove bias from an_dep & fg_dep 
+!                                                      (to match rest of satmon)
+!            20030818  Jonathan Smith removed two print statements     
+!===============================================================================
+!
+! Declarations:
+!-------------------------------------------------------------------------------
+! Modules used:   
+!===============================================================================
+
+IMPLICIT NONE
+
+!===============================================================================
+! Local parameters, scalars, arrays:
+!-------------------------------------------------------------------------------
+
+  INTEGER, INTENT(IN)  :: &
+    unit_in          ,&! Input file unit
+    airs_chan(:)     ,&! ordered array of channel numbers (out of the total 2,378 for AIRS instrument) 
+    begintime        ,&! End time (yyyymmddhh) of monitoring interval (inclusive)
+    endtime          ,&! End time (yyyymmddhh) of monitoring interval (inclusive)
+    airs_chan_num      ! maximum number of AIRS channels sent in BUFR  
+  
+  REAL, INTENT(OUT)    :: &
+    rlat, rlon         ! location of data
+
+  INTEGER, INTENT(OUT) :: &
+    surf_typ       ! surface type (2=land,3=sea) Sea ice not implemented
+
+  TYPE(obs_data),  INTENT(OUT) ::  & 
+    obs(:)       ! Data for all channels
+
+  TYPE(info_airs), INTENT(OUT) ::  & 
+    obs_airs     ! Additional AIRS specific data for this fov
+
+  INTEGER, INTENT(OUT) :: &
+    ierr             ! error flag 0/1=ok/error
+
+  LOGICAL, INTENT(OUT) ::  &
+    lend         ! .false.=end of file
+
+! Local Parameters:
+!-----------------
+
+  INTEGER, PARAMETER    ::        &     ! Index pointers to items retrieved from ODB (compare with parameters in get_airs_odb.F90)
+    ilat           = 1              ,&      
+    ilon           = 2              ,&          ! ( see get_airs_odb.f90 where this     
+    ichannels      = 3              ,&          !   order is defined by data in "view" )
+    isolar_zen     = 4              ,&    
+    iscan_ang      = 5              ,&    
+    itime          = 6              ,&    
+    iland_sea      = 7              ,&  ! end of header data 
+    idate          = 8              ,&         ! just needed to set parameters below 
+    ichan_id       = 9  - idate     ,&  ! start of per channel data - back to 1 as written separately
+    iradiance      = 10 - idate     ,&  
+    ifg_depar      = 11 - idate     ,&    
+    ian_depar      = 12 - idate     ,&    
+    icloud_trip    = 13 - idate     ,&        
+    ibias          = 14 - idate     ,&    
+    iactive        = 1              ,&  ! start of flag positions (per channel)    
+    ipassive       = 2              ,&  !    (order defined in "view_flag")    
+    irejected      = 3              ,&                                         
+    iblacklisted   = 4              ,&    
+    irdb_rejected  = 5              ,&    
+    idat_redundant = 6              ,&    
+    ilev_redundant = 7              ,&    
+    iduplicate     = 8              ,&    
+    iredundant     = 9              ,&     
+    ivarqc         = 10             ,&         
+    ifg            = 11             ,& !end of index pointers 
+    odb_sea        = 0              ,& ! value of sea in ODB 
+    odb_land       = 1              ,& !   "   "  land "  "  
+    sat_sea        = 3              ,& ! value of sea for sat_mon 
+    sat_land       = 2              ,& !   "   "  land "     "    
+    max_airs_ch    = 2378              ! maximum ID number of AIRS channels 
+  REAL (KIND=8), PARAMETER :: &
+    hundred        =100.            ,& !to multiply date to give an offset from time 
+    tenthousand    =10000.             !to  divide  time  "   "   "    "     "  date 
+! Local variables:
+!-----------------
+  REAL (KIND=8)     :: in_time                     ! time & date combined 
+  REAL (KIND=8)     :: date                        ! date as a number to be read in from file
+
+  REAL              :: data_header( 1:iland_sea )  ! "Header" array of data for one fov
+  REAL              :: ch_data( ichan_id:ibias )         ! data per channel (per fov)
+
+  INTEGER           :: ch_data_flag( iactive:ifg )       ! array for ODB flag info 
+  INTEGER           :: ioerr, num_chan, channel, skip, slot, chan_id, surface 
+
+  LOGICAL           :: found                       !for locating slot in the 324 possible
+
+!-------------------------------------------------------------------------------
+! 1. (within odb_datin_airs) 
+!----------------------------
+!      Begin subroutine. Read one header from binary file & exit if wrong time
+ ! print *, 'In odb_datin_airs '
+  ierr = 0
+  lend = .FALSE.
+  READ(unit_in, IOSTAT=ioerr) date, data_header
+  IF (ioerr /= 0) THEN
+      print *, ioerr, '=err from read @ ', date, data_header
+      lend=.true.
+      ierr=1
+      RETURN
+  END IF   
+  !get number of channels
+  num_chan = data_header(ichannels)
+  ! combine time & date
+  in_time = ( date*hundred ) + ( DBLE(data_header(itime)) / tenthousand )
+!  print *, num_chan, ' channels found at ', in_time
+  ! check time & date 
+  IF (begintime >= in_time .OR. endtime < in_time) THEN
+    ! Removed 19/8/03 print *, 'Time outside that wanted - skipping ...', begintime, endtime, ' skipping ...', in_time
+    ierr=1
+    skip_all : do skip = 1, num_chan                    ! read to start of next field of view 
+      read( unit_in, IOSTAT=ioerr) ch_data, ch_data_flag        !   do not store the data 
+    !   print *, skip
+    !   print *, ch_data, ch_data_flag  
+    end do skip_all
+! READ(unit_in, IOSTAT=ioerr) date, data_header
+! print *, ioerr, '=err from read @ ', date, data_header
+! stop
+    RETURN
+  END IF
+
+  FORALL (slot=1:airs_chan_num) 
+    obs(slot)%flag%nodata = 1  ! set all 324 channels as missing - overwritten if channel found 
+  END FORALL 
+! 2. (within odb_datin_airs) 
+!----------------------------
+!      Read rest of data for this view, obs & flags and assign to correct channel slot 
+  channels : do channel = 1, num_chan                   !read data & flags for each channel together
+    read( unit_in, IOSTAT=ioerr) ch_data, ch_data_flag
+! print *, 'read in ', ch_data, ioerr
+    IF (ioerr /= 0) THEN
+      PRINT*, 'WARNING: end of I/O on AIRS data file'
+      lend=.true.
+      ierr=1
+      RETURN
+    END IF 
+    chan_id = NINT(ch_data( ichan_id )) 
+    ! find position in output array, if number is realistic     
+    good_id : IF ((chan_id > max_airs_ch) .OR. (chan_id < 1)) THEN 
+      PRINT*, 'WARNING: rejecting AIRS with unrealistic channel number'
+      ierr=1
+    ELSE 
+      slot = 0  
+      found = .false. 
+      findslot : DO WHILE ( (slot < airs_chan_num) .AND. (.not. found) )
+        slot = slot + 1 
+        IF (airs_chan(slot) == chan_id) found = .true.
+      END DO findslot
+      in_array : IF (slot <= airs_chan_num) THEN   ! allow arrays to be less than 324 - only assign if slot within array 
+        obs(slot)%obs_dat  = ch_data( iradiance )                   !real data  - for obs
+        obs(slot)%fg_dep   = ch_data( ifg_depar ) + ch_data( ibias ) ! remove bias to match rest of Satmon  
+        obs(slot)%an_dep   = ch_data( ian_depar ) + ch_data( ibias )                                        
+        obs(slot)%bias_cor = ch_data( ibias     )
+        obs_airs%trip_level(slot) = ch_data( icloud_trip ) ! & for obs_airs
+        obs(slot)%level    = chan_id                               !integer (already extracted)
+        !flag data
+        obs(slot)%flag%nodata = 0                     !this channel was found 
+        ! "clear" flag from NOT redundant datum in Event1 (set in ~ifs/pp_obs/hretr.F90)
+        IF (ch_data_flag(idat_redundant) == 0 ) THEN 
+          obs(slot)%flag%active = 1            
+        ELSE 
+          obs(slot)%flag%active = 0 
+        END IF            
+        ! used flag from active & NOT rejected 
+        IF ( ch_data_flag(irejected) == 0 .AND. ch_data_flag(iactive) == 1) THEN 
+          obs(slot)%flag%used = 1
+        ELSE
+           obs(slot)%flag%used=0
+        END IF
+        ! VarQC-Flag
+        IF ( ch_data_flag(ivarqc) > 0 ) THEN
+          obs(slot)%flag%varqc     = 1
+          obs(slot)%flag%varqc_num = ch_data_flag(ivarqc)
+        ELSE 
+          obs(slot)%flag%varqc=0
+          obs(slot)%flag%varqc_num=0
+        END IF
+        ! redundancy
+        obs(slot)%flag%redundant =  ch_data_flag(iredundant)     + ch_data_flag(idat_redundant)  &
+                                     + ch_data_flag(ilev_redundant) + ch_data_flag(iduplicate)
+        ! FG-rejection
+        IF (  (ch_data_flag(irejected) == 1) .AND.  &
+            ( ch_data_flag(ifg) == 2 .OR. ch_data_flag(ifg) == 3) ) THEN
+          obs(slot)%flag%fgrej   =  1
+        ELSE    
+          obs(slot)%flag%fgrej   =  0
+        END IF
+        ! RDB-rejection
+        obs(slot)%flag%rdbrej      = ch_data_flag(irdb_rejected)
+        ! blacklisted
+        obs(slot)%flag%blacklisted = ch_data_flag(iblacklisted)
+        ! blacklisted
+        obs(slot)%flag%passive     = ch_data_flag(ipassive)
+              !print   *, 'end of "if less than" airs_chan_num '
+      END IF in_array
+    END IF good_id
+  end do channels
+! Removed 19/8/03 print *, 'end of going through channels '
+! 3. (within odb_datin_airs) 
+!----------------------------
+!      Now assign the fov data  
+  !lat. & long. 
+  rlat  = data_header(ilat)
+  rlon  = data_header(ilon)
+  IF(rlat > 90. .OR. rlat < -90. .OR. rlon > 360. .OR. rlon < -360.)THEN
+    PRINT*, 'WARNING: rejecting AIRS with unrealistic lat/lon'
+    ierr = 1
+    RETURN
+  END IF
+  !surface 
+  surface  = NINT( data_header( iland_sea ) )
+  IF (surface == odb_sea) THEN 
+    surf_typ = sat_sea 
+  ELSE  
+    IF (surface == odb_land) THEN 
+      surf_typ = sat_land 
+    ELSE 
+      surf_typ = iundef
+    END IF
+  END IF        
+  !solar zenith 
+  obs_airs%solar_zenith = data_header( isolar_zen ) 
+  !scan position
+  obs_airs%scan_pos = data_header( iscan_ang ) 
+  ! print *,'leaving odb_datin_airs'
+  RETURN
+
+END SUBROUTINE odb_datin_airs 
+!-------------------------------------------------------------------------------
+
+
+
 SUBROUTINE qc1_rad_ir(obs_dat,l_qc,n_qc)
 !-------------------------------------------------------------------------------
 !
@@ -5565,7 +5937,7 @@ SUBROUTINE qc1_rad_mw(obs_dat,l_qc,n_qc)
 !   The channels are checked individually.
 !
 ! Method: TB outside rather wide min,max values, currently constant
-!         and set to tbmin=150, tbmax=350 K
+!         and set to tbmin=50, tbmax=350 K
 !         Values outside that range are flagged as bad data (l_qc=false).
 !
 ! Author : Ch. Ko"pken
@@ -5574,6 +5946,7 @@ SUBROUTINE qc1_rad_mw(obs_dat,l_qc,n_qc)
 ! Version    Date       Name
 ! ---------- ---------- ----
 ! Initial    20001010   stc / Ch. Ko"pken
+!            20030205   Pauline Butterworth: changing Tbmin to accommodate SSMI
 !
 !===============================================================================
 !
@@ -5602,7 +5975,7 @@ IMPLICIT NONE
     tbmin(40)   ,&! minimal tolerated TB (IR, WV + more MSG2 channels lateron)
     tbmax(40)     ! maximal tolerated TB
 
-  DATA tbmin/40*100./   
+  DATA tbmin/40*50./   
   DATA tbmax/40*350./   
     
 !-------------------------------------------------------------------------------
@@ -5864,7 +6237,7 @@ IMPLICIT NONE
   TYPE(obs_data), INTENT(IN)    ::   &
     obs(:)            ! obs data, fg_dep, bcor etc per channel
   INTEGER, INTENT(IN) ::   &
-    surf_typ          ! surface type    2=land, 3=sea
+    surf_typ          ! surface type    2=land, 3=sea, 4=sea-ice
 
   INTEGER, INTENT(IN) ::   &
     max_satqc         ! number of additional QCs possible
@@ -6540,7 +6913,7 @@ IMPLICIT NONE
   TYPE(obs_data), INTENT(IN)    ::   &
     obs(:)            ! obs data, fg_dep, bcor etc per channel
   INTEGER, INTENT(IN) ::   &
-    surf_typ          ! surface type    2=land, 3=sea
+    surf_typ          ! surface type    2=land, 3=sea, 4=sea-ice
 
   INTEGER, INTENT(IN) ::   &
     max_satqc         ! number of additional QCs possible
@@ -6575,6 +6948,7 @@ IMPLICIT NONE
      ENDIF
 !        sat_qc(:)%l_qc(1) = .true.
 !        sat_qc(:)%nflag_qc(1)=sat_qc(:)%nflag_qc(1) + 1
+
   ELSEIF (TRIM(cname_instr) == 'AMSU-B') THEN
      ch_window=2
      IF (SIZE(obs%fg_dep) < ch_window) THEN
@@ -6587,6 +6961,7 @@ IMPLICIT NONE
          sat_qc(:)%l_qc(1) = .true.
          sat_qc(:)%nflag_qc(1)=sat_qc(:)%nflag_qc(1) + 1
      ENDIF
+
   ELSEIF (TRIM(cname_instr) == 'MSU')    THEN
      ch_window=1
      test_value=obs(ch_window)%fg_dep - obs(ch_window)%bias_cor
@@ -6630,6 +7005,211 @@ IMPLICIT NONE
 
 !-------------------------------------------------------------------------------
 END SUBROUTINE satqc_amsu
+
+
+SUBROUTINE satqc_ssmi(cname_instr,obs,surf_typ,max_satqc,sat_qc)
+!-------------------------------------------------------------------------------
+!
+! Description:
+!   Select SSMI radiances according to following criteria :
+!   1. SSMI radiances passing a simple cloud check (window channel FG-departure)
+!       as well as a liquid water path check (channels 3 and 4)
+!   2. Used SSMI radiances
+!   3. Blacklisted radiances
+!   4. FG rejected radiances
+!   5. VarQC rejected SSMI radiances
+!
+! Method: Departure of window channel radiance (bias corrected) 
+!         from predicted (FG) value is checked using a threshold value.
+!          LWP calculation included.
+!
+! Author : Ch. Ko"pken
+!
+! History:
+! Version    Date       Name
+! ---------- ---------- ----
+! Initial    20001010   stc / Ch. Ko"pken
+!            20030205   P. Butterworth & P. Bauer: SSMI QC based on AMSU-B
+!
+!===============================================================================
+!
+! Declarations:
+!===============================================================================
+
+IMPLICIT NONE
+
+!===============================================================================
+! Input/output scalars, arrays:
+!-------------------------------------------------------------------------------
+   
+  CHARACTER (LEN=*), INTENT(IN)  :: &
+    cname_instr       ! instrument name
+  TYPE(obs_data), INTENT(IN)    ::   &
+    obs(:)            ! obs data, fg_dep, bcor etc per channel
+  INTEGER, INTENT(IN) ::   &
+    surf_typ          ! surface type    2=land, 3=sea, 4=sea-ice
+
+  INTEGER, INTENT(IN) ::   &
+    max_satqc         ! number of additional QCs possible
+  TYPE(qc_checks), INTENT(OUT)    ::   &
+    sat_qc(:)         ! quality flagging results on each channel
+
+  INTEGER      :: i,ch_window
+  REAL         :: test_value,test_limit,test_lwp
+
+!-------------------------------------------------------------------------------
+! Begin Subroutine satqc_ssmi
+!-------------------------------------------------------------------------------
+
+  DO i=1,max_satqc
+     sat_qc(:)%l_qc(i) = .false.
+  ENDDO
+
+  IF (TRIM(cname_instr) == 'SSM/I') THEN
+     ch_window=3
+     IF (SIZE(obs%fg_dep) < ch_window) THEN
+        PRINT *,'satqc_ssmi: Less than ',ch_window,' channels in data set, some error...'
+        CALL EXIT(1)
+     ENDIF
+
+
+! FG check depending on window channel
+!-------------------------------------------------------------------------------
+     test_value=obs(ch_window)%fg_dep - obs(ch_window)%bias_cor
+     test_limit=20.
+
+! Test for LWP depending on channels 3 and 4
+!-------------------------------------------------------------------------------
+     test_lwp=4.2993 + 0.399635 * LOG(280.0 - obs(3)%obs_dat) &
+       &             - 1.406920 * LOG(280.0 - obs(4)%obs_dat)
+
+! Allow ob through if passes both previous checks = clear-sky data
+!-------------------------------------------------------------------------------
+     IF ( (abs(test_value) < test_limit) .AND. (test_lwp <= 0.01) ) THEN
+         sat_qc(:)%l_qc(1) = .true.
+         sat_qc(:)%nflag_qc(1)=sat_qc(:)%nflag_qc(1) + 1
+     ENDIF
+
+ENDIF
+
+! until implementation of splitting of geo/hov files according to
+! usage flags : selection of special data possible by these satqc - options
+
+! Selection depending on data usage: used data
+!---------------------------------------------
+  WHERE ( obs(:)%flag%used == 1 )
+       sat_qc(:)%l_qc(2) = .true.
+       sat_qc(:)%nflag_qc(2)=sat_qc(:)%nflag_qc(2) + 1
+  ENDWHERE
+! Selection depending on data usage: blacklisted data
+!----------------------------------------------------
+  WHERE ( obs(:)%flag%blacklisted == 1 )
+       sat_qc(:)%l_qc(3) = .true.
+       sat_qc(:)%nflag_qc(3)=sat_qc(:)%nflag_qc(3) + 1
+  ENDWHERE
+! Selection depending on data usage: fg rejected data
+!----------------------------------------------------
+  WHERE ( obs(:)%flag%fgrej == 1 )
+       sat_qc(:)%l_qc(4) = .true.
+       sat_qc(:)%nflag_qc(4)=sat_qc(:)%nflag_qc(4) + 1
+  ENDWHERE
+! Selection depending on data usage: VarQC rejected data
+!----------------------------------------------------
+  WHERE ( obs(:)%flag%varqc == 1 .and. obs(:)%flag%varqc_num == 3 )
+       sat_qc(:)%l_qc(5) = .true.
+       sat_qc(:)%nflag_qc(5)=sat_qc(:)%nflag_qc(5) + 1
+  ENDWHERE
+
+
+  RETURN
+
+!-------------------------------------------------------------------------------
+END SUBROUTINE satqc_ssmi
+
+SUBROUTINE satqc_airs( obs, max_satqc, sat_qc )
+!-------------------------------------------------------------------------------
+!
+! Description:
+!   Transfer over flags from obs%flag to sat_qc 
+! 
+!
+! Method: Pass over flags from AIRS status & event flags
+!     sat_qc(1) 'clear'   => active     flag 
+!     sat_qc(2) ' used'   =  used        "
+!     sat_qc(3) 'black'   =  blaclisted  "
+!     sat_qc(4) 'fgrej'   =  first guess "
+!     sat_qc(5) 'VarQC'   =  Var QC      "
+!
+! Author : Jonathan Smith 
+!
+! History:
+! Version    Date       Name
+! ---------- ---------- ----
+! Initial    20030407   sts / Jonathan Smith ! 
+!                                (based on satqc_amsu by Ch. Ko"pken)
+!
+!===============================================================================
+!
+! Declarations:
+!===============================================================================
+
+IMPLICIT NONE
+
+!===============================================================================
+! Input/output scalars, arrays:
+!-------------------------------------------------------------------------------
+  TYPE(obs_data), INTENT(IN)    ::   &
+    obs(:)            ! obs data, fg_dep, bcor etc per channel
+
+  INTEGER, INTENT(IN) ::   &
+    max_satqc         ! number of additional QCs possible
+  TYPE(qc_checks), INTENT(OUT)    ::   &
+    sat_qc(:)         ! quality flagging results on each channel
+
+  INTEGER      :: ii
+
+!-------------------------------------------------------------------------------
+! Begin Subroutine satqc_airs
+!-------------------------------------------------------------------------------
+  
+  DO ii=1,max_satqc
+     sat_qc(:)%l_qc(ii) = .false.
+  END DO
+! Selection depending on channel passed as clear, equivalent to active flag
+!--------------------------------------------------------------------------
+  WHERE ( obs(:)%flag%active == 1 )
+       sat_qc(:)%l_qc(1) = .true.
+       sat_qc(:)%nflag_qc(1)=sat_qc(:)%nflag_qc(1) + 1
+  END WHERE
+! Selection depending on data usage: used data
+!---------------------------------------------
+  WHERE ( obs(:)%flag%used == 1 )
+       sat_qc(:)%l_qc(2) = .true.
+       sat_qc(:)%nflag_qc(2)=sat_qc(:)%nflag_qc(2) + 1
+  END WHERE
+! Selection depending on data usage: blacklisted data
+!----------------------------------------------------
+  WHERE ( obs(:)%flag%blacklisted == 1 )
+       sat_qc(:)%l_qc(3) = .true.
+       sat_qc(:)%nflag_qc(3)=sat_qc(:)%nflag_qc(3) + 1
+  END WHERE
+! Selection depending on data usage: fg rejected data
+!----------------------------------------------------
+  WHERE ( obs(:)%flag%fgrej == 1 )
+       sat_qc(:)%l_qc(4) = .true.
+       sat_qc(:)%nflag_qc(4)=sat_qc(:)%nflag_qc(4) + 1
+  END WHERE
+! Selection depending on data usage: VarQC rejected data
+!----------------------------------------------------
+  WHERE ( obs(:)%flag%varqc == 1 .and. obs(:)%flag%varqc_num == 3 )
+       sat_qc(:)%l_qc(5) = .true.
+       sat_qc(:)%nflag_qc(5)=sat_qc(:)%nflag_qc(5) + 1
+  END WHERE
+
+  RETURN
+
+!-------------------------------------------------------------------------------
+END SUBROUTINE satqc_airs
 
 SUBROUTINE qc1_o3(obs_dat,l_qc1,n_qc1)
 !-------------------------------------------------------------------------------
@@ -6824,6 +7404,59 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 END SUBROUTINE qc1_temp
 
+SUBROUTINE qc2_airs( obs_nodata, l_qc2, n_qc2 )
+!-------------------------------------------------------------------------------
+!
+! Description:
+!   Pass missing channel flag to QC2, so not included in sat_monitor statistics
+!
+! Method: If obs%flag%no_data set true then set QC2 to false 
+!
+! Author : Jonathan Smith 
+!
+! History:
+! Version    Date       Name
+! ---------- ---------- ----
+! initial    20030407   sts / Jonathan Smith 
+!                        ( based on qc1_temp by Antje Dethof )
+!
+!===============================================================================
+!
+! Declarations:
+!===============================================================================
+
+IMPLICIT NONE
+
+!===============================================================================
+! Input/output scalars, arrays:
+!-------------------------------------------------------------------------------
+  INTEGER, INTENT(IN)    :: &
+    obs_nodata(:)  ! observations for each channel/level
+
+  INTEGER, INTENT(INOUT)  :: &
+    n_qc2(:)    ! total number of rejected data in each channel
+
+  LOGICAL, INTENT(OUT)  :: &
+    l_qc2(:)    ! .true./.false. = data present / missing 
+
+! Local parameters, scalars, arrays:
+!------------------------------------
+  INTEGER  :: ich      !
+
+
+!-------------------------------------------------------------------------------
+! Begin Subroutine qc2_airs
+  l_qc2 = .true.
+  DO ich = 1, SIZE(obs_nodata)
+     IF ( obs_nodata(ich) .ne. 0 ) THEN
+       l_qc2(ich) = .false.
+       n_qc2(ich) = n_qc2(ich) + 1
+     END IF
+  END DO
+
+  RETURN
+!-------------------------------------------------------------------------------
+END SUBROUTINE qc2_airs
 
 SUBROUTINE  add_alldata_flag (mode,isel,surf_typ,obs)                             
 !-------------------------------------------------------------------------------
@@ -6990,6 +7623,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
   xlon = rlon
   IF (xlon < 0.0) xlon = xlon + 360.0
+  IF (xlon == 360.) xlon = 0.           ! has to stay after previous line
 
 !-------------------------------------------------------------------------------
 ! Section 2: add data to area bins
@@ -7165,6 +7799,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
   xlon = rlon
   IF (xlon < 0.0) xlon = xlon + 360.0
+  IF (xlon == 360.) xlon = 0.           ! has to stay after previous line
   ilon = INT((xlon-rwest)/dlon) + 1
   ilat = INT((rlat-rnorth)/dlat) + 1
 
@@ -7439,7 +8074,8 @@ IMPLICIT NONE
              WHERE (sat_qc(ich)%l_qc) isat_qc=1
 
 
-             WRITE(unit,'(i10.10,1x,f6.2,1x,f7.2,1x,i1,1x,f4.1,3(1x,f5.1),1x,f5.1,2(1x,f5.1),1x,f5.2,9(1x,i1),f6.2)') &
+
+WRITE(unit,'(i10.10,1x,f6.2,1x,f7.2,1x,i1,1x,f4.1,3(1x,f5.1),1x,f5.1,2(1x,f5.1),1x,f5.2,9(1x,i1),f6.2)') &
                NINT(in_time),rlat,rlon,surf_typ,data_tovs%zangle   ,&  ! date,lat,lon,surf,zangle
 !              csr_qi(ich)%qi1,csr_qi(ich)%qi2,csr_qi(ich)%qitot   ,&  ! QI1, QI2, QItot
                zdat,z_fg,z_an,obs(ich)%fg_dep-obs(ich)%bias_cor    ,&  ! obs,fg,an,fg_dep_bcor
@@ -7461,7 +8097,7 @@ IMPLICIT NONE
              isat_qc=0
              WHERE (sat_qc(ich)%l_qc) isat_qc=1
              WRITE(unit,'(i10.10,1x,f6.2,1x,f7.2,1x,i1,1x,f4.1,3(1x,f5.1),1x,f6.2,3(1x,f5.1),15(1x,i1))') &
-!with QI     WRITE(unit,'(i10.10,1x,f6.2,1x,f7.2,1x,i1,1x,f4.1,3(1x,f5.1),3(1x,f5.1),1x,f5.2,2(1x,f5.1),15(1x,i1))') &
+!with QI WRITE(unit,'(i10.10,1x,f6.2,1x,f7.2,1x,i1,1x,f4.1,3(1x,f5.1),3(1x,f5.1),1x,f5.2,2(1x,f5.1),15(1x,i1))') &
                 NINT(in_time),rlat,rlon,surf_typ,data_tovs%zangle   ,&  ! date,lat,lon,surf,zangle
 !with QI        csr_qi(ich)%qi1,csr_qi(ich)%qi2,csr_qi(ich)%qitot   ,&  ! QI1, QI2, QItot
                 zdat,z_fg,z_an,obs(ich)%fg_dep-obs(ich)%bias_cor    ,&  ! obs,fg,an,fg_dep_bcor
@@ -7471,7 +8107,7 @@ IMPLICIT NONE
                 obs(ich)%flag%blacklisted,obs(ich)%flag%used           ,& ! blackl, used
                 isat_qc(1:3)                                              ! satqc 1-3
           ENDIF
-        CASE('noaa')
+        CASE('noaa','dmsp','airs')
           WRITE(unit,'(i8.8,1x,i2.2,1x,f6.2,1x,f7.2,i3,(5(1x,f8.3)),7i2)') &
                day,hh,rlat,rlon,surf_typ,      &
                zdat,z_fg,z_an,zdat-bcor,obs(ich)%fg_dep-bcor    ,&
@@ -7487,9 +8123,6 @@ IMPLICIT NONE
 !         WRITE(unit,'(2f8.2,i4,i4,/,19(i3,2f8.3,i3,/))') &
 !              rlat,rlon,surf_typ,data_tovs%iscan_pos      ,&
 !              (k,obs(k)%obs_dat,obs(k)%fg_dep,sat_qc(k)%l_qc(1),k=1,SIZE(obs))
-        CASE('dmsp')
-          WRITE(unit,'(I10.10,1x,2F8.2,(3(1x,E10.3)))') &
-               midtime,rlat,rlon,zdat,z_fg,z_an
         CASE('amv_speed','amv_dir','amv_u','amv_v','amv_vd')
           WRITE(unit) 413,sensor, 40-20*obs(ich)%flag%used,  &
              INT(midtime/100), MOD(midtime,100)*10000, &
@@ -8256,7 +8889,7 @@ INCLUDE 'netcdf.inc'
 ! Begin Subroutine out_hov_nc
 !-------------------------------------------------------------------------------
   PRINT*,'Begin of out_hov_nc.f90'
-  PRINT *,'netcdf file :',file_nc
+  PRINT *,'netcdf file :',TRIM(file_nc)
   nlat_h=INT(180/dlat_h)  ! number of latitude lines in grid (=180/dlat_h)
   ierr = 0
 
@@ -8264,7 +8897,7 @@ INCLUDE 'netcdf.inc'
 ! Section 1: open netCDF file, Inquire about the global attributes
 !            and carry out checks.
 !-------------------------------------------------------------------------------
-  iret = nf_open(file_nc,nf_write,ncid)
+  iret = nf_open(TRIM(file_nc),nf_write,ncid)
   IF(iret /= nf_noerr) CALL check_err(iret)
 
   iret=nf_inq(ncid,ndims,nvars,natts,recdim)
@@ -9465,7 +10098,6 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Begin subroutine  set_lev_boundaries
 !-------------------------------------------------------------------------------
-
   SELECT CASE (TRIM(mode)) 
 !-------------------------------------------------------------------------------
 ! Section 1: Set default values for temperature
@@ -10311,3 +10943,4 @@ END FUNCTION def_scanpos
 ! End of module
 !-------------------------------------------------------------------------------
 END MODULE mod_sat_monitor
+

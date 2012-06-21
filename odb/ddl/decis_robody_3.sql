@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'decis_robody_3.sql'
 //
-//   Last updated:  17-May-2001
+//   Last updated:  07-Mar-2003
 //
 
 READONLY; // .. except those marked with  UPDATED
@@ -20,5 +20,4 @@ CREATE VIEW decis_robody_3 AS
   FROM   index, hdr, body, errstat
   WHERE	 (obstype = $airep)
     AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
-//WHERE	 (obstype = $airep) AND (status.active@hdr = 1) AND (tslot = $tslot)
 ;

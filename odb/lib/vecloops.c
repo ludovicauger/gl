@@ -36,6 +36,20 @@ codb_test_index_range_(const int vec[],
     for (j=0; j<N; j++) {
       if (vec[j] < Lo || vec[j] > Hi) rc++;
     }
+    if (rc > 0) {
+      int it = get_thread_id_();
+      int myproc = 0;
+      codb_procdata_(&myproc, NULL, NULL);
+      fprintf(stderr,
+	      "*** Error: %d incides (of total %d) are out of bounds [%d,%d] on thread@task = %d@%d\n",
+	      rc, N, Lo, Hi, it, myproc);
+      for (j=0; j<N; j++) {
+	if (vec[j] < Lo || vec[j] > Hi) fprintf(stderr,
+						">>> %d@%d: index[%d] = %d\n",
+						it, myproc,j,vec[j]);
+      }
+      errtra_();
+    }
   }
 
   *retcode = rc;

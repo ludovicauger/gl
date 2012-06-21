@@ -89,7 +89,7 @@ SUBROUTINE CUDDRAFN &
 #include "tsmbkind.h"
 
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
-USE YOECUMF  , ONLY : ENTRDD   ,RMFCMIN  ,LMFDUDV
+USE YOECUMF  , ONLY : ENTRDD   ,RMFCMIN  ,LMFDUDV  ,NJKT3
 
 
 IMPLICIT NONE
@@ -139,6 +139,7 @@ REAL_B :: zrho                       ! density
 REAL_B :: zdelz                      ! layer thickness
 
 
+ITOPDE=NJKT3
 !----------------------------------------------------------------------
 
 !     1.           CALCULATE MOIST DESCENT FOR CUMULUS DOWNDRAFT BY
@@ -180,11 +181,11 @@ DO JK=3,KLEV
     ENDIF
   ENDDO
 
-  IF(KLEV == 60.OR.KLEV == 40) THEN
-    ITOPDE=KLEV-6
-  ELSE
-    ITOPDE=KLEV-2
-  ENDIF
+! IF(KLEV == 60.OR.KLEV == 40) THEN
+!   ITOPDE=KLEV-6
+! ELSE
+!   ITOPDE=KLEV-2
+! ENDIF
 
   IF(JK > ITOPDE) THEN
     DO JL=KIDIA,KFDIA

@@ -163,21 +163,22 @@ ENDDO
 !*         2.1   CLEAR-SKY FRACTION OF THE COLUMN
 !                --------------------------------
 
-
-CALL SWCLR ( KIDIA , KFDIA , KLON, KLEV, KAER, KNU &
-  &, PAER   , PALBP , PDSIG , ZRAYL, PSEC &
-  &, ZCGAZ  , ZPIZAZ, ZRAY1 , ZRAY2, ZREFZ, ZRJ0 &
-  &, ZRK0   , ZRMU0 , ZTAUAZ, ZTRA1, ZTRA2           )
+CALL ABOR1('SW2S: SWCLR CALLED WITH WRONG NUMBER OF ARGUMENTS')
+!CALL SWCLR ( KIDIA , KFDIA , KLON, KLEV, KAER, KNU &
+!  &, PAER   , PALBP , PDSIG , ZRAYL, PSEC &
+!  &, ZCGAZ  , ZPIZAZ, ZRAY1 , ZRAY2, ZREFZ, ZRJ0 &
+!  &, ZRK0   , ZRMU0 , ZTAUAZ, ZTRA1, ZTRA2           )
 
 
 !*         2.2   CLOUDY FRACTION OF THE COLUMN
 !                -----------------------------
 
 
-CALL SWR  ( KIDIA , KFDIA, KLON, KLEV , KAER , KNU &
-  &, PALBD , PCG   , PCLD , PDSIG, POMEGA, PSEC , PTAU &
-  &, ZCGAZ , ZPIZAZ, ZRAY1, ZRAY2, ZREFZ , ZRJ  , ZRK, ZRMUE &
-  &, ZTAUAZ, ZTRA1 , ZTRA2 )
+CALL ABOR1('SW2S: SWR CALLED WITH WRONG ARGUMENTS')
+!CALL SWR  ( KIDIA , KFDIA, KLON, KLEV , KAER , KNU &
+!  &, PALBD , PCG   , PCLD , PDSIG, POMEGA, PSEC , PTAU &
+!  &, ZCGAZ , ZPIZAZ, ZRAY1, ZRAY2, ZREFZ , ZRJ  , ZRK, ZRMUE &
+!  &, ZTAUAZ, ZTRA1 , ZTRA2 )
 
 
 !     ------------------------------------------------------------------

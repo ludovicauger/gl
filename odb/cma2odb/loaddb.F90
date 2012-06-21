@@ -3,9 +3,11 @@ SUBROUTINE loaddb(kpoolno)
 USE yomdb
 USE odb_module
 implicit none
+INTERFACE
+#include "getactivedb.h"
+END INTERFACE
 INTEGER_M, intent(in) :: kpoolno
 INTEGER_M ihandle, iret
-INTEGER_M,external :: getactivedb
 ihandle = getactivedb()
 call helber('Begin LOADDB on db='//trim(COPENDB(NACTIVEDB)))
 iret = ODB_load(ihandle, poolno=kpoolno)

@@ -20,7 +20,9 @@ integer, intent(in) :: iout,idx
 logical, intent(in) :: lhuman
 
 character ctyp*50,cpar*50,citm*50,cins*50
+logical llbufr
 
+llbufr= (cobsformat=='BUFR')
 
 ! Dump the soft stat definition
 ! The format for lhuman=.false. must match exactly the inisoftdef routine.
@@ -70,7 +72,7 @@ endif
 if (.not.lhuman) write(iout,'(''nbtypparitm='',3(i10))') &
         sta(idx)%nbtyp,sta(idx)%nbpar,sta(idx)%nbitm
 
-if (lwrbufrtypes) then
+if (lwrbufrtypes.and..not.llbufr) then
   write(iout,'(''types='',10(i6))')  &
    (sta(idx)%bufrtyp(jj),jj=1,sta(idx)%nbtyp)
 else
@@ -88,7 +90,7 @@ if (lhuman) then
   enddo
 endif
 
-if (lwrbufrtypes) then
+if (lwrbufrtypes.and..not.llbufr) then
   write(iout,'(''params='',10(i6))') &
    (sta(idx)%bufrpar(jj),jj=1,sta(idx)%nbpar)
 else
@@ -141,8 +143,9 @@ if (lhuman) then
   if (sta(idx)%flagsel==7) write(iout,*) 'flagfilter=7 (blacklisted data)'
   if (sta(idx)%flagsel==8) write(iout,*) 'flagfilter=8 (failed data only)'
   if (sta(idx)%flagsel==9) write(iout,*) 'flagfilter=9 (not fg-rejected data)'
+  if (sta(idx)%flagsel==10) write(iout,*) 'flagfilter=10 (not rejected data)'
 else
-  write(iout,'(''flagfilter='',i2)') sta(idx)%flagsel
+  write(iout,'(''flagfilter='',i3)') sta(idx)%flagsel
 endif
 
 if (sta(idx)%sizebin/=0) &

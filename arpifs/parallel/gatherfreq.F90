@@ -1,19 +1,19 @@
-SUBROUTINE GATHERFREQ(PLFREQ,PFREQ,PFREQ2,KVIMOD,KLCFRQ,KCHECK)
+SUBROUTINE GATHERFREQ(PLFREQ,PFREQ,KVIMOD,KLCFRQ,KCHECK)
 
 !**** *GATHERFREQ*  - Gather partitioned frequency arrays to global form
 
 !     Purpose.
 !     --------
-!           Gather global versions of FREQ and FREQ2 arrays on each PE
+!           Gather global versions of FREQ and arrays on each PE
 
 !**   Interface.
 !     ----------
-!        *CALL* *GATHERFREQ(PLFREQ,PFREQ,PFREQ2,KVIMOD,KLCFRQ,KCHECK)
+!        *CALL* *GATHERFREQ(PLFREQ,PFREQ,KVIMOD,KLCFRQ,KCHECK)
 
 !        Explicit arguments :
 !        --------------------
 !        PLFREQ          : Local frequency array  (input)
-!        PFREQ,PFREQ2    : Global frequency arrays (output)
+!        PFREQ           : Global frequency arrays (output)
 !        KCHECK          : Global check sum
 
 !        Implicit arguments :
@@ -67,7 +67,7 @@ INTEGER_M :: KVIMOD
 
 
 REAL_B,INTENT(IN) :: PLFREQ(KVIMOD,KLCFRQ)
-REAL_B,INTENT(OUT) :: PFREQ(NXPECG*3,KVIMOD),PFREQ2(NXPECG*6,KVIMOD)
+REAL_B,INTENT(OUT) :: PFREQ(NXPECG*3,KVIMOD)
 
 REAL_B,ALLOCATABLE :: ZRECVBUF(:,:)
 
@@ -97,8 +97,6 @@ DO JMLOC=1,NUMXP
 !OCL NOVREC
     DO J=1,IORDR
       PFREQ (ICFRQ+J,JK)=PLFREQ(JK,ILCFRQ+J)
-      PFREQ2(ICFREQ+2*(J-1)+1,JK)=PLFREQ(JK,ILCFRQ+J)
-      PFREQ2(ICFREQ+2*(J-1)+2,JK)=PLFREQ(JK,ILCFRQ+J)
     ENDDO
   ENDDO
 
@@ -140,8 +138,6 @@ DO JROCA=1,NPRTRW-1
 !OCL NOVREC
       DO J=1,IORDR
         PFREQ (ICFRQ+J         ,JK)=ZRECVBUF(JK,IRCFRQ+J)
-        PFREQ2(ICFREQ+2*(J-1)+1,JK)=ZRECVBUF(JK,IRCFRQ+J)
-        PFREQ2(ICFREQ+2*(J-1)+2,JK)=ZRECVBUF(JK,IRCFRQ+J)
       ENDDO
     ENDDO
 
@@ -151,6 +147,8 @@ DO JROCA=1,NPRTRW-1
 ENDDO
 
 KCHECK=ICFRQTOT*2
+
+IF (ALLOCATED(ZRECVBUF)) DEALLOCATE(ZRECVBUF)
 
 !     ------------------------------------------------------------------
 

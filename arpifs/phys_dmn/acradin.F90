@@ -5,7 +5,6 @@ SUBROUTINE ACRADIN(KIDIA,KFDIA,KLON,KGL1,KGL2,KTDIA,KLEV &
 !        ENTREES
          &, KRPROMA &
          &, KMODE , KFLUX , KRAD &
-         &, LDLAND &
          &, PALBD , PALBP , PAPRS , PAPRSF, PCCO2 , PNEB &
          &, PQO3  , PAER &
          &, PCCC  , PHCC  , PLCC  , PMCC  , PTCC &
@@ -73,6 +72,9 @@ SUBROUTINE ACRADIN(KIDIA,KFDIA,KLON,KGL1,KGL2,KTDIA,KLEV &
 !        97-05, M. Deque (d'apres Ph. Dandin) gel de FMR               
 !        98-01, M. Deque - mise en place du verrou                     
 !        98-07, JPh. Piedelievre - memoire distribuee
+!      2003-04, M. Bellus - input argument LDLAND removed
+!                    while it is computed locally (not in APLPAR)
+!      2003-10-06 Y. Bouteloup : RECMWF interface to ecmwf radiation code
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -151,11 +153,16 @@ REAL_B :: PTRSO(KLON,KLEV+1)
 REAL_B ::  ZECPO3(KLON,KLEV)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ISPROMA, JGL
+INTEGER_M :: ISPROMA, JGL, JLON
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
 IF (CDLOCK /= 'ACRADIN') CALL ABOR1('ACRADIN:BAD NUMB OF ARGS!')
+
+!  LAND MASK
+DO JLON=KIDIA,KFDIA
+  LDLAND(JLON)=PITM(JLON) > _HALF_
+ENDDO
 
 !  FULL RADIATION COMPUTATIONS
 
@@ -165,19 +172,14 @@ DO JGL=KGL1,KGL2
 ENDDO
 
 IF (LRAYFM) THEN
-  CALL RADINT &
-   &( KIDIA  , KFDIA , KGL1   , KGL2   , KLON &
-   &, KTDIA  , KLEV  , KRPROMA, ISPROMA, KMODE , KFLUX , KRAD &
-   &, LDLAND &
-   &, PALBD  , PALBP , PAPRS , PAPRSF, PCCO2, PNEB &
-   &, PQO3   , PAER &
-   &, PCLON  , PSLON &
-   &, PDELP  , PEMIS , PGEMU , PMU0  , PQ &
-   &, PQSAT  , PQICE , PQLI  , PITM  , PT &
-   &, ZECPO3 &
-   &, PTS    &
-   &, PEMTD  , PEMTU , PTRSO &
-   &, ZTH    , ZCTRSO, ZCEMTR, ZTRSOD)
+  CALL RECMWF (KIDIA  , KFDIA  , KLON , KTDIA, KLEV &
+  &, KMODE &
+  &, PALBD  , PALBP , PAPRS , PAPRSF, PCCO2, PNEB &
+  &, PQO3  , PAER  , PDELP  , PEMIS , PGEMU , PMU0 &
+  &, PQ    , PQSAT   , PQICE  , PQLI  , PITM  , PT    , PTS &
+  &, PEMTD , PEMTU , PTRSO &
+  &, ZTH    , ZCTRSO, ZCEMTR, ZTRSOD &
+  &, PFRTHC , PFRTH , PFRSOC, PFRSO)
 ELSEIF (LRAYFM15) THEN
     CALL RFMR &
      &( KIDIA  , KFDIA  , KLON , KTDIA, KLEV &
@@ -193,17 +195,17 @@ ENDIF
 
 !  PERFORM RADIATION DIAGNOSTICS
 
-IF (LRAYFM) THEN
-  CALL RADDIAG &
-   &( KIDIA , KFDIA , KGL1  , KGL2  , KLON  , KLEV &
-   &, LDLAND &
-   &, PALBD , PALBP , PAPRS , PAPRSF, PNEB &
-   &, PCCC  , PHCC  , PLCC  , PMCC  , PTCC &
-   &, PDELP , PEMIS , PGEMU , PMU0  , PITM &
-   &, PT    , PTS   , PQICE , PQLI &
-   &, PEMTD , PEMTU , PTRSO &
-   &, PFRTHC, PFRTH , PFRSOC, PFRSO &
-   &, ZTH   , ZCTRSO, ZCEMTR  )
+!IF (LRAYFM) THEN
+!  CALL RADDIAG &
+!   &( KIDIA , KFDIA , KGL1  , KGL2  , KLON  , KLEV &
+!   &, LDLAND &
+!   &, PALBD , PALBP , PAPRS , PAPRSF, PNEB &
+!   &, PCCC  , PHCC  , PLCC  , PMCC  , PTCC &
+!   &, PDELP , PEMIS , PGEMU , PMU0  , PITM &
+!   &, PT    , PTS   , PQICE , PQLI &
+!   &, PEMTD , PEMTU , PTRSO &
+!   &, PFRTHC, PFRTH , PFRSOC, PFRSO &
+!   &, ZTH   , ZCTRSO, ZCEMTR  )
 !ELSEIF (LRAYFM15.AND.(.NOT.LMESSP)) THEN
 !  CALL RADDIAG15 &
 !   &( KIDIA , KFDIA , KGL1  , KGL2  , KLON  , KLEV &
@@ -215,7 +217,7 @@ IF (LRAYFM) THEN
 !   &, PEMTD , PEMTU , PTRSO &
 !   &, PFRTHC, PFRTH , PFRSOC, PFRSO &
 !   &, ZTH   , ZCTRSO, ZCEMTR  )
-ENDIF
+!ENDIF
 
 RETURN
 END SUBROUTINE ACRADIN

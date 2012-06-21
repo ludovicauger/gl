@@ -55,12 +55,13 @@ SUBROUTINE TESTLI
 !        Modified by R. El Khatib  : 01-05-09 reset yomct2 after changing NSTOP
 !        Y.Tremolet : 02-08-08 Use control_vectors.
 !        C. Soci/C. Fischer:03-05-21 Reorder fields for prints + lam mean wind
+!        C. Fischer : 03-09-30 remove call to suellt
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLSUR   ,NSEFRE   ,LSPO3
+USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2G  ,NSEFRE
 USE YOMCT0   , ONLY : LELAM    ,NSTOP    ,NCONF   ,N2DINI,&
             &LNHDYN  ,NPROC
 USE YOMCT1   , ONLY : N1HIS
@@ -70,26 +71,33 @@ USE YOMSIMPHL, ONLY : LSIMPH   ,LRAYSP   ,LTRAJPS
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMRCOEF , ONLY : LRCOEF   ,LTLADDIA
 USE YOEPHLI  , ONLY : LPHYLIN
-USE YOMCAIN  , ONLY : CAIN, CAININ
 USE CONTROL_VECTORS_COMM
 USE CONTROL_VECTORS
+USE YOM_YGFL , ONLY : YO3
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+! * LOCAL TYPE "control_vector" VARIABLES:
 TYPE(control_vector) :: ZVATRA(8)
+
+! * LOCAL REAL ARRAYS:
 REAL_B, ALLOCATABLE :: ZVATRA_ND(:,:)
 
-      INTERFACE
-#include "sugridf.h"
-      END INTERFACE
-
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: INMAS, IPARA, ISTOP, JJ, JLAMDA, JNME, IPST, IPEND
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZVALU
 
-LOGICAL LLFIRST, LLINOR, LLSPOR, LLSHW, LLVEQ, LL2D
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LLFIRST, LLINOR, LLSPOR, LLSHW, LLVEQ, LL2D
+
+!     ------------------------------------------------------------------
+
+INTERFACE
+#include "sugridf.h"
+END INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -120,7 +128,6 @@ CALL SU2YOM
 !*       1.2   ALLOCATE EXTRA SPACE FOR TRAJECTORY.
 
 CALL SUALLT
-IF (LELAM) CALL SUELLT
 
 !*       1.3   INITIALIZATION OF THE BASIC PERTURBATION
 
@@ -227,7 +234,7 @@ DO JLAMDA=IPST,IPEND,-1
   WRITE(UNIT=NULOUT,FMT='('' TEST OF THE TANGENT LINEAR '')')
   WRITE(UNIT=NULOUT,FMT='('' LAMBDA =  '',I3)') -JLAMDA
   INMAS=VAZX%NSIZEG/50
-  IPARA=NFLSUR*NSEFRE
+  IPARA=NFLSUR*NSPEC2G
   DO JNME=1,VAZX%NSIZEG,INMAS
     IF(JNME <= NSEFRE) THEN
       WRITE(UNIT=NULOUT,FMT='('' PRES.  I = '',I7,'' RAT = '',&
@@ -269,7 +276,7 @@ DO JLAMDA=IPST,IPEND,-1
        &ZVATRA_ND(JNME,6),ZVATRA_ND(JNME,5),&
        &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
        &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
-    ELSEIF(JNME <= (5*IPARA+NSEFRE) .AND. LSPO3) THEN
+    ELSEIF(JNME <= 5*IPARA+NSEFRE .AND. YO3%LSP) THEN
       WRITE(UNIT=NULOUT,FMT='('' OZONE  I = '',I7,'' RAT = '',&
        &E22.16,2X,&
        &7(E11.5,1X))')&
@@ -321,10 +328,10 @@ DO JLAMDA=IPST,IPEND,-1
 
 ENDDO
 
+IF (ALLOCATED(ZVATRA_ND)) DEALLOCATE(ZVATRA_ND)
 DO JJ=1,8
   CALL DEALLOCATE_CTLVEC(ZVATRA(JJ))
 ENDDO
-DEALLOCATE(ZVATRA_ND)
 
 !     ------------------------------------------------------------------
 RETURN

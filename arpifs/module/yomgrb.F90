@@ -53,6 +53,10 @@ SAVE
 ! NGRBSMLT -  45 Snow melt
 ! NGRB10FG -  49 gust at 10 m level
 ! NGRBLSPF -  50 large scale precipitation fraction 
+
+! NGRBSPAR -  57 surface PARadiation
+! NGRBSUVB -  58 surface UV-B radiation
+! NGRBCAPE -  59 convect.avail.potential energy
 !
 ! Codes for 2D and 3D extra fields
 ! NGRBMINXTRA  to NGRBMAXXTRA
@@ -177,6 +181,8 @@ SAVE
 ! NGRBMONT - 053 Montgomery Geopotential
 ! NGRBPTHPV- 054 Pressure on Theta and PV surfaces
 
+! NGRBSP2, NGRBSP3 - Grib codes for fields in SPA2 and SPA3
+
 INTEGER_M, PARAMETER :: JPN3SP=10
 INTEGER_M, PARAMETER :: JPN2SP=4
 
@@ -206,6 +212,8 @@ REAL_B :: SSEC3(2)
 
 INTEGER_M,ALLOCATABLE:: MSEC2GG(:)
 REAL_B,ALLOCATABLE:: SSEC2(:)
+
+INTEGER_M, ALLOCATABLE :: NGRBSP2(:), NGRBSP3(:)
 
 INTEGER_M :: NLOCGRB
 INTEGER_M :: NTOTENS
@@ -258,6 +266,9 @@ INTEGER_M :: NGRBES   = 44
 INTEGER_M :: NGRBSMLT = 45
 INTEGER_M :: NGRB10FG = 49
 INTEGER_M :: NGRBLSPF = 50
+INTEGER_M :: NGRBSPAR = 57
+INTEGER_M :: NGRBSUVB = 58
+INTEGER_M :: NGRBCAPE = 59
 INTEGER_M :: NGRBPV   = 60
 
 INTEGER_M :: NGRBMINXTRA  = 080

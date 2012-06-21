@@ -45,6 +45,7 @@ subroutine sumpini(kulnam)
 !        Modified 02-09-06 by C. Moussy    :LTENC    ,LALLTC   ,RTENC 
 !        Modified 02-05-21 by Y.Tremolet: Added MPI groups
 !        Modified 03-01-23 by R. El Khatib : Fix for LMPOFF
+!        Modified 03-01-03 by J.Hague: Added MASS VF Option (N_VMASS)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -90,6 +91,7 @@ USE YOM_DISTRIBUTED_VECTORS
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH     ,LVSPLIP
 USE YOMSLPHY  , ONLY : LSLPHY
 USE YOMSLREP  , ONLY : LSLADREP,  LVECADIN
+USE YOMJFH , ONLY : N_VMASS
 USE YOMPLDSW , ONLY : LOPT_SCALAR,LOPT_RS6K
 USE MPL_MODULE
 
@@ -105,6 +107,8 @@ INTEGER_M :: IDV_CHUNK_SIZE, isqr, ja, ib
 ! - the following ones are normally in different modules.
 !   (why not "use" the corresponding module???)
 INTEGER_M :: NPROCA,NPROCB,NTRACE_STATS
+INTEGER_M :: NSTATS_MEM
+LOGICAL   :: LSTATS_MEM,LSTATS_ALLOC
 
 ! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LTRACE_STATS
@@ -136,17 +140,22 @@ idv_chunk_size = 1023
 
 lstats = .false.
 lstatscpu = .false.
-lsyncstats = .true.
+lsyncstats = .false.
 ldetailed_stats = .false.
 lstats_omp = .false.
 lstats_comms = .false.
+nstats_mem = 0
+lstats_mem = .false.
+lstats_alloc = .false.
 ltrace_stats = .false.
 ntrace_stats = 0
 mp_type=JP_BLOCKING_STANDARD
 mbx_size=0
 limp=.false.
+N_VMASS=0
 IF(LOPT_RS6K) THEN
   limp_noolap=.TRUE.
+  N_VMASS=8
 ELSE
   limp_noolap=.false.
 ENDIF  
@@ -251,9 +260,10 @@ call sutag
 
 call gstats_setup(nproc,myproc,nprcids,&
 &lstats,lstatscpu,lsyncstats,ldetailed_stats,&
-&lstats_omp,lstats_comms,&
+&lstats_omp,lstats_comms,lstats_mem,nstats_mem,lstats_alloc,&
 &ltrace_stats,ntrace_stats)
 call gstats_psut
+call gstats_label_ifs
 
 call setup_distvec(nproc,myproc,mintet,mrealt,&
     &mt_distributed_vector,idv_chunk_size,nprcids)

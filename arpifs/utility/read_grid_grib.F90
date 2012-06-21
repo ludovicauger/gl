@@ -22,6 +22,7 @@ USE YOMDIM, ONLY : NPROMA, NGPBLKS, NFLEVG
 USE YOMGEM, ONLY : NGPTOTG
 USE YOMMSC, ONLY : nintlen
 USE MPL_MODULE
+USE YOMGSTATS, ONLY : LSYNCSTATS
 USE GRIB_HEADER_DEF
 
 IMPLICIT NONE
@@ -45,7 +46,9 @@ IF (MYPROC==ioproc) THEN
   ALLOCATE(zgrid(NGPTOTG))
   ALLOCATE(igrib(NGPTOTG))
   CALL allocate_grib_header(gribh)
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1754,0)
   CALL PBOPEN(iunit,cfile,'r',ierr)
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1754,1)
   IF(ierr /= 0) THEN
     WRITE(nulerr,*)'READ_GRID_GRIB: PBOPEN returned error code',ierr
     CALL ABOR1('READ_GRID_GRIB: error in PBOPEN')
@@ -56,7 +59,9 @@ DO jf=1,kfld
   zbuf=_ZERO_
   IF (MYPROC==ioproc) THEN
     ibyte=nintlen*NGPTOTG
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1755,0)
     CALL PBGRIB(iunit,igrib,ibyte,ilen,ierr)
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1755,1)
     IF(ierr /= 0) THEN
       WRITE(nulerr,*)'READ_GRID_GRIB: PBGRIB returned error code',ierr
       WRITE(nulerr,*)'READ_GRID_GRIB: file,jf,kfld=',cfile,jf,kfld
@@ -64,6 +69,7 @@ DO jf=1,kfld
     ENDIF
 
     ilen = ilen/nintlen
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,0)
     CALL GRIBEX(gribh%nsec0,gribh%nsec1,gribh%nsec2gg, &
               & gribh%rsec2,gribh%nsec3,gribh%rsec3,gribh%nsec4gg, &
               & zgrid,NGPTOTG,igrib,ilen,iword,'D',ierr)
@@ -73,9 +79,12 @@ DO jf=1,kfld
     ENDIF
 
     CALL ISNDGPF(zgrid,zbuf)
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,1)
   ENDIF
 
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,0)
   CALL IRCVGPF(zbuf,zgrid,ioproc)
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,1)
 
   ii=0
   DO jb=1,ngpblks
@@ -85,12 +94,18 @@ DO jf=1,kfld
     ENDDO
   ENDDO
 
-  IF (NPROC>1) CALL MPL_BARRIER(CDSTRING='READ_GRID_GRIB:')
+  IF (NPROC>1) THEN
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(717,0)
+    CALL MPL_BARRIER(CDSTRING='READ_GRID_GRIB:')
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(717,1)
+  ENDIF
 ENDDO
 
 IF (MYPROC==ioproc) THEN
   DEALLOCATE(igrib)
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1756,0)
   CALL PBCLOSE(iunit,ierr)
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1756,1)
   IF (ierr /= 0) THEN
     write(nulerr,*) 'READ_GRID_GRIB: PBCLOSE returned error code ',ierr
     CALL ABOR1 ('READ_GRID_GRIB: error in PBCLOSE')

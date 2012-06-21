@@ -43,6 +43,7 @@ SUBROUTINE SUFPF
 !     R. El Khatib : 01-04-09 : enable filtering for ECMWF and for spectra + cleanings
 !     R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 03-04-17 Fullpos improvments
+!    R. El Khatib : 03-08-26 LFPMAT (bugfix)
 !     ------------------------------------------------------------------
 
 #endif
@@ -51,14 +52,14 @@ SUBROUTINE SUFPF
 
 USE PARFPOS  , ONLY : JPOSDOM
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMDIM   , ONLY : NCMAX
+USE YOMDIM   , ONLY : NCMAX    ,NSMAX
 USE YOMCT0   , ONLY : LELAM
 USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,LTRACEFP
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,RLONW    ,&
           & RLONE
-USE YOMFPG   , ONLY : NFPMAX   ,FPSTRET
+USE YOMFPG   , ONLY : NFPMAX   ,FPSTRET  ,NMFPMAX
 USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPBED   ,RFPLTF   ,LFPFIL   ,&
-          & LFPBED
+          & LFPBED   ,LFPMAT
 
 IMPLICIT NONE
 
@@ -85,7 +86,7 @@ SELECT CASE (LELAM)
   CASE(.TRUE.)
     RFPBED=_ZERO_
     RFPLTF=6._JPRB
-    NFMAX(1:NFPDOM)=0
+    NFMAX(1:NFPDOM)=MIN(NFPMAX(1),NMFPMAX)
   CASE DEFAULT
 !   Default value of RFPBED for continuity with the previous formulation ;
 !   gives roughly RFPBED = 3.08
@@ -134,7 +135,7 @@ SELECT CASE (LELAM)
 !       "THX" filters only if the output resolution is coarser than the model :
         ZK=EXP(-RFPBED)
         DO JDOM=1,NFPDOM
-          IF (NFMAX(JDOM) < NCMAX) THEN
+          IF (NFMAX(JDOM) > 0 .AND. NFMAX(JDOM) < NCMAX) THEN
             LFPFIL(JDOM)=.TRUE.
             DO JN=0,NCMAX
               RFPFIL(JN,JDOM)=_HALF_*(_ONE_-TANH(ZK*REAL(JN-NFMAX(JDOM),JPRB)))
@@ -158,18 +159,20 @@ SELECT CASE (LELAM)
         ENDDO
         IF (.NOT.ANY(LFPFIL)) THEN
           WRITE(NULOUT,'(2A)') ' GAUSSIAN FILTER ON DERIVATIVES HAS BEEN DISABLED', &
-           & ' BY NEGATIVE TRUNCATION IN NAMELIST'
+           & ' BY NEGATIVE OR NULL TRUNCATIONS IN NAMELIST'
         ENDIF
   END SELECT 
 END SELECT
+
+LFPMAT=(NCMAX > NSMAX)
 
 !*       4.    PRINT OUT FINAL VALUES
 !              ----------------------
 
 IF(LTRACEFP) THEN
-  WRITE(UNIT=NULOUT,FMT='('' COMMON YOMFPF'')')
-  WRITE(UNIT=NULOUT,FMT='('' LFPBED = '',L2,'' RFPBED = '',E14.7, &
-   & '' RFPLTF = '',E14.7)') LFPBED, RFPBED, RFPLTF
+  WRITE(UNIT=NULOUT,FMT='('' MODULE YOMFPF'')')
+  WRITE(UNIT=NULOUT,FMT='('' LFPMAT = '',L2,'' LFPBED = '',L2,'' RFPBED = '', &
+   & E14.7,'' RFPLTF = '',E14.7)') LFPMAT, LFPBED, RFPBED, RFPLTF
   IF (NFPDOM > 0) THEN
     WRITE(UNIT=NULOUT,FMT='('' (J, NFMAX, LFPFIL) '')')
     WRITE(UNIT=NULOUT,FMT='(10('' ('',I2,I5,L2,'')''))') &

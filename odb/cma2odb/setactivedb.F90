@@ -2,6 +2,9 @@ SUBROUTINE setactivedb(cdname)
 #include "tsmbkind.h"
 USE yomdb
 implicit none
+INTERFACE
+#include "abortdb.h"
+END INTERFACE
 character(len=*), intent(in) :: cdname
 INTEGER_M :: j
 if (NUMSIMDB > 0) then

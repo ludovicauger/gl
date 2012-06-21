@@ -15,19 +15,18 @@ USE YOMCVA   , ONLY : SCALPSQRT_DV, RSCALPSQRT_DV
 USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ   ,LNPROJ
 USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NSIM4D   ,NDIAG    ,&
             &NFRREF   ,NFRANA   ,NFRGRA   ,NSIM4DL  , LAVARC ,&
-            &NITER4D  ,LJC      ,LTWANA   ,LTWGRA   ,LTWINC   ,&
+            &NITER4D  ,LJC      ,LTWANA   ,LTWGRA   ,LTWINC   ,LMODERR,&
             &LGRASCAL, LJCDFI   ,LTOVSCV  ,LMPCGL   ,LAVCGL   ,LCONGRAD
-USE YOMSP    , ONLY : SPQPRIME ,SPVOR    ,SPDIV    ,SPT      ,&
-            &SPQ      ,SPO3     ,SPW      ,SPS      ,SPSPD    ,&
-            &SPSVD    ,SPSV     ,SPSP     ,SPOR
-USE YEMSP    , ONLY : SPUB     ,SPVB
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,&
+            &SPGFL    ,SPSPD    ,&
+            &SPSVD    ,SPSP     ,SPOR     ,SPUB     ,SPVB
 USE YOMVRTL  , ONLY : L131TL   ,L801TL   ,LTLINT
 USE YOMWAVELET,ONLY : LJBWAVELET,N_WAVELET_CUTOFFS,N_WAVELET_SCALES
 USE YOMLCZ   ,ONLY  : LFORCE   ,LFORCEWR
 USE YOMAUX   ,ONLY  : SPVDAUX
-USE YOMJG    , ONLY : LSUBFG
+USE YOMJG    , ONLY : LSUBBG
+USE MODEL_ERROR, ONLY: FJQCOST
 USE CONTROL_VECTORS
-USE YOMCAIN, ONLY: CAIN, CAININ
 
 #ifdef DOC
 
@@ -121,33 +120,44 @@ USE YOMCAIN, ONLY: CAIN, CAININ
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        Y.Tremolet    02-08-07 : Use control_vectors.
 !        P. Smolikova 02-09-30 : interface to SUSPEC for d4 in NH
+!        C. Fischer   03-09-30 : add zjblam to Jb and remove call to suellt
 !     ----------------------------------------------------------------------
-
 #endif
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M, INTENT(IN) :: KDPROB
-INTEGER_M, INTENT(IN) :: KINDIC
-
+! * DUMMY:
+INTEGER_M, INTENT(IN)               :: KINDIC
+INTEGER_M, INTENT(IN)               :: KDPROB
 TYPE(control_vector),INTENT(INOUT)  :: PVAZX
+REAL_B,INTENT(OUT)                  :: PZF
 TYPE(control_vector),INTENT(INOUT)  :: PVAZG
-REAL_B,INTENT(OUT) :: PZF
-INTEGER_M,INTENT(IN) :: KITER
+INTEGER_M,INTENT(IN)                :: KITER
 
-!        IANATS/IGRATS : ARRAY CONTAINING ITERATIONS FOR WHICH THE
-!        ANALYSIS/GRADIENT WILL BE WRITTEN TO FILE
+!     ------------------------------------------------------------------
 
+! * LOCAL INTEGER ARRAYS:
+!   IANATS/IGRATS : ARRAY CONTAINING ITERATIONS FOR WHICH THE
+!   ANALYSIS/GRADIENT WILL BE WRITTEN TO FILE
 INTEGER_M :: IANATS(0:NSIM4DL/NFRANA),IGRATS(0:NSIM4DL/NFRGRA)
 INTEGER_M :: IREFTS(0:NSTOP/NFRREF)
 INTEGER_M :: IHECPS(0:NSTOP)
 
+! * LOCAL TYPE "control_vector" VARIABLES:
 TYPE(control_vector) :: ZWORK
 
+! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLFIRST, LLINOR, LLSPOR
+
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: ICONF, INSCALES, J, IDUM
-REAL_B :: ZPSC
+
+! * LOCAL REAL SCALARS:
+REAL_B :: ZPSC, zjbtovs, zjblam, zjbpara
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "suspec.h"
@@ -176,6 +186,7 @@ IF(NSIM4D == 0) THEN
 ENDIF
 
 CALL SU2YOM
+NSTEP=0
 
 !        1.2   RE-INITIALISE COST FUNCTIONS
 
@@ -195,8 +206,11 @@ IF(LGUESS)THEN
 
   IF (LJBWAVELET) CALL ABOR1('Jb wavelet not implemented yet.')
 
-  CALL JB_NORM(PVAZX, FJBCOST)  ! The metric is in the spectral norm
-  PVAZG%data = _TWO_ * PVAZX%data
+  CALL CTLVEC_SQNORM(PVAZX, FJBCOST, FJQCOST, zjbtovs, zjblam, zjbpara)
+  FJBCOST = FJBCOST + zjbtovs + zjblam
+  FJQCOST = FJQCOST + zjbpara
+
+  PVAZG%data(:) = _TWO_ * PVAZX%data(:)
 
 ELSE     ! if not(LGUESS) - it happens e.g. for sensitivity computations
   WRITE(NULOUT,*) '-------Simulator : no Jb, gradient set to zero ------',&
@@ -209,7 +223,6 @@ CALL GSTATS(49,1)
 
 IF(NCONF == 801.AND..NOT.L131TL.AND..NOT.L801TL) THEN
   CALL SUALLT
-  IF(LELAM) CALL SUELLT
 ENDIF
 
 !     .   1.5  Initialize the digital filter when the Jc is formulated
@@ -230,8 +243,8 @@ CALL GSTATS(50,0)
 LLINOR=.FALSE.
 LLFIRST=.TRUE.
 IF(ICONF /= 1) THEN
-  CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,SPSPD,&
-   &SPSVD,SPVDAUX,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
+  CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPGFL,SPSPD,&
+   &SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
   CALL ALLOCATE_CTLVEC(ZWORK)
   CALL CHAVAR(ZWORK)
   CALL CAIN  (ZWORK)
@@ -260,11 +273,11 @@ IF (L801TL) THEN
   IF(LBACKG) THEN
     CALL ALLOCATE_CTLVEC(ZWORK)
     CALL CAININ(ZWORK)
-    LSUBFG=.FALSE.
+    LSUBBG=.FALSE.
     NCNTVAR=2
     CALL CHAVARIN(ZWORK)
     NCNTVAR=1
-    LSUBFG=.TRUE.
+    LSUBBG=.TRUE.
     CALL DEALLOCATE_CTLVEC(ZWORK)
   ENDIF
 
@@ -335,9 +348,9 @@ CALL GSTATS(50,3)
 IF (L801TL.AND.LBACKG) THEN
   WRITE(NULOUT,*) 'APPLY SQRT B'
   NCNTVAR=2
-  LSUBFG=.FALSE.
+  LSUBBG=.FALSE.
   CALL CHAVARINAD (PVAZG)
-  LSUBFG=.TRUE.
+  LSUBBG=.TRUE.
   NCNTVAR=1
 ELSE
   CALL CHAVARINAD (PVAZG)
@@ -422,9 +435,13 @@ ENDIF
 !             of variable, so don't do anything here if LAVCGL==.true.)
 
 IF (LMPCGL .AND. .NOT.(LAVCGL .OR. LCONGRAD)) THEN
+  CALL GSTATS(1885,0)
   PVAZG%data = PVAZG%data * SCALPSQRT_DV%data
+  CALL GSTATS(1885,1)
   CALL PRECOND(PVAZG,-1)
+  CALL GSTATS(1885,0)
   PVAZG%data = PVAZG%data * RSCALPSQRT_DV%data
+  CALL GSTATS(1885,1)
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -3,6 +3,9 @@ FUNCTION getactivedb()
 #include "tsmbkind.h"
 USE yomdb
 implicit none
+INTERFACE
+#include "abortdb.h"
+END INTERFACE
 INTEGER_M :: getactivedb
 if (NUMSIMDB > 0 .AND. NACTIVEDB >= 1 .AND. NACTIVEDB <= JPMAXSIMDB) then
   getactivedb = NHANDLEDB(NACTIVEDB)

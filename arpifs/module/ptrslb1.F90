@@ -19,12 +19,8 @@ SAVE
 !     * MSLB1U9   : pointer for U-wind eqn term to be interpolated at O.
 !     * MSLB1V9   : pointer for V-wind eqn term to be interpolated at O.
 !     * MSLB1T9   : pointer for T eqn term to be interpolated at O.
-!     * MSLB1Q9   : pointer for q eqn term to be interpolated at O.
-!     * MSLB1O39  : pointer for ozone eqn term to be interpolated at O.
-!     * MSLB1O3SP9 : pointer for spline rep. of O3 needed for spline int. at O.
-!     * MSLB1L9   : pointer for liq water eqn term to be interpolated at O.
-!     * MSLB1I9   : pointer for ice eqn term to be interpolated at O.
-!     * MSLB1A9   : pointer for cloudiness eqn term to be interpolated at O.
+!     * MSLB1GFL9 : pointer for unified_treatment grid-point fields
+!     * MSLB1GFLSP9 : pointer for spline rep. of gfl needed for spline int. at O.
 !     * MSLB1SV9  : pointer for passive scalar eqn term to be interpolated at O.
 !     * MSLB1PD9  : pointer for P-hat eqn term to be interpolated at O (NH).
 !     * MSLB1VD9  : pointer for d-hat eqn term to be interpolated at O (NH).
@@ -36,6 +32,13 @@ SAVE
 !                   Coriolis term refined recalculation (L2TLFF=T).
 !     * MSLB1VR9  : pointer for t-dt V-wind to be interpolated at O for
 !                   Coriolis term refined recalculation (L2TLFF=T).
+!     * MSLB1DBBC9: pointer for intermediate quantity ((p/mRT)*Jacobian part
+!                   of Laplacian in Lth level) to be interpolated at O
+!                   for diagnostic BBC in NH.
+!     * MSLB1DPHI9: pointer for (p/mRT) to be interpolated at O for
+!                   diagnostic BBC in NH.
+!     * MSLB1GWS9 : pointer for (gw_s) for high-order horizontal interp.
+!                   at O(L) for diagnostic BBC in NH.
 !     * MSLB1U0   : pointer for U-wind eq term to be interpolated linearly at O.
 !     * MSLB1V0   : pointer for V-wind eq term to be interpolated linearly at O.
 !     * MSLB1T0   : pointer for T eqn term to be interpolated linearly at O.
@@ -47,38 +50,15 @@ SAVE
 !                   linearly at O.
 !     * MSLB1C0   : pointer for 3D continuity eqn term to be interpolated
 !                   linearly at O.
-!     * MSLB1UR05 : as MSLB1UR0 but for trajectory (used in TL/AD)
-!     * MSLB1VR05 : as MSLB1VR0 but for trajectory (used in TL/AD)
-!     * MSLB1WR05 : as MSLB1WR0 but for trajectory (used in TL/AD)
-!     * MSLB1UR95 : as MSLB1UR9 but for trajectory (used in TL/AD)
-!     * MSLB1VR95 : as MSLB1VR9 but for trajectory (used in TL/AD)
-!     * MSLB1U05  : as MSLB1U0 but for trajectory (used in TL/AD)
-!     * MSLB1V05  : as MSLB1V0 but for trajectory (used in TL/AD)
-!     * MSLB1T05  : as MSLB1T0 but for trajectory (used in TL/AD)
-!     * MSLB1C05  : as MSLB1C0 but for trajectory (used in TL/AD)
-!     * MSLB1SP05 : as MSLB1SP0 but for trajectory (used in TL/AD)
-!     * MSLB1U95  : as MSLB1U9 but for trajectory (used in TL/AD)
-!     * MSLB1V95  : as MSLB1V9 but for trajectory (used in TL/AD)
-!     * MSLB1T95  : as MSLB1T9 but for trajectory (used in TL/AD)
-!     * MSLB1Q95  : as MSLB1Q9 but for trajectory (used in TL/AD)
-!     * MSLB1O395 : as MSLB1O39 but for trajectory (used in TL/AD)
-!     * MSLB1C95  : as MSLB1C9 but for trajectory (used in TL/AD)
-!     * MSLB1SP95 : as MSLB1SP9 but for trajectory (used in TL/AD)
+!     * MSLB1DEF0 : pointer for horizontal flow deformation at time 0
+!                   used by the SLHD.
 !     * MSLB1UP9  : pointer for U-wind eqn term to be interpolated at O:
 !                   tendency in split physics (if LSLPHY=.T. only). 
 !     * MSLB1VP9  : pointer for V-wind eqn term to be interpolated at O:
 !                   tendency in split physics (if LSLPHY=.T. only). 
 !     * MSLB1TP9  : pointer for T eqn term to be interpolated at O:
 !                   tendency in split physics (if LSLPHY=.T. only). 
-!     * MSLB1QP9  : pointer for q eqn term to be interpolated at O:
-!                   tendency in split physics (if LSLPHY=.T. only). 
-!     * MSLB1O3P9 : pointer for ozone eqn term to be interpolated at O:
-!                   tendency in split physics (if LSLPHY=.T. only). 
-!     * MSLB1LP9  : pointer for ql eqn term to be interpolated at O:
-!                   tendency in split physics (if LSLPHY=.T. only). 
-!     * MSLB1IP9  : pointer for qi eqn term to be interpolated at O:
-!                   tendency in split physics (if LSLPHY=.T. only). 
-!     * MSLB1AP9  : pointer for qa eqn term to be interpolated at O:
+!     * MSLB1GFLP9: pointer for unified_treatment grid-point fields
 !                   tendency in split physics (if LSLPHY=.T. only). 
 !     * MSLB1RSSA9: pointer for quantity (rs/a)(t-dt) to be interpolated at O.
 ! 
@@ -95,12 +75,8 @@ INTEGER_M :: MSLBUF1
 INTEGER_M :: MSLB1U9
 INTEGER_M :: MSLB1V9
 INTEGER_M :: MSLB1T9
-INTEGER_M :: MSLB1Q9
-INTEGER_M :: MSLB1O39
-INTEGER_M :: MSLB1O3SP9
-INTEGER_M :: MSLB1L9
-INTEGER_M :: MSLB1I9
-INTEGER_M :: MSLB1A9
+INTEGER_M :: MSLB1GFL9
+INTEGER_M :: MSLB1GFLSP9
 INTEGER_M :: MSLB1SV9
 INTEGER_M :: MSLB1PD9
 INTEGER_M :: MSLB1VD9
@@ -110,6 +86,9 @@ INTEGER_M :: MSLB1VR0
 INTEGER_M :: MSLB1WR0
 INTEGER_M :: MSLB1UR9
 INTEGER_M :: MSLB1VR9
+INTEGER_M :: MSLB1DBBC9
+INTEGER_M :: MSLB1DPHI9
+INTEGER_M :: MSLB1GWS9
 INTEGER_M :: MSLB1U0
 INTEGER_M :: MSLB1V0
 INTEGER_M :: MSLB1T0
@@ -119,31 +98,11 @@ INTEGER_M :: MSLB1C9
 INTEGER_M :: MSLB1SP9
 INTEGER_M :: MSLB1SP0
 INTEGER_M :: MSLB1C0
-INTEGER_M :: MSLB1UR05
-INTEGER_M :: MSLB1VR05
-INTEGER_M :: MSLB1WR05
-INTEGER_M :: MSLB1UR95
-INTEGER_M :: MSLB1VR95
-INTEGER_M :: MSLB1U05
-INTEGER_M :: MSLB1V05
-INTEGER_M :: MSLB1T05
-INTEGER_M :: MSLB1C05
-INTEGER_M :: MSLB1SP05
-INTEGER_M :: MSLB1U95
-INTEGER_M :: MSLB1V95
-INTEGER_M :: MSLB1T95
-INTEGER_M :: MSLB1Q95
-INTEGER_M :: MSLB1O395
-INTEGER_M :: MSLB1C95
-INTEGER_M :: MSLB1SP95
+INTEGER_M :: MSLB1DEF0
 INTEGER_M :: MSLB1UP9
 INTEGER_M :: MSLB1VP9
 INTEGER_M :: MSLB1TP9
-INTEGER_M :: MSLB1QP9
-INTEGER_M :: MSLB1O3P9
-INTEGER_M :: MSLB1LP9
-INTEGER_M :: MSLB1IP9
-INTEGER_M :: MSLB1AP9
+INTEGER_M :: MSLB1GFLP9
 INTEGER_M :: MSLB1RSSA9
 INTEGER_M :: MSLB1PCU9
 INTEGER_M :: MSLB1PCV9

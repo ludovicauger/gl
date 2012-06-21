@@ -36,7 +36,7 @@ IF ((MYSETW==NPROCM(0)).AND.(.NOT.LELAM)) THEN   ! IFS imaginary coeffs
     ii=(jf-1)*zspec%nspec2
     DO jn=0,zspec%NSMAX
       ii=ii+2  ! skip real part
-      cv%data(ii)=_ZERO_
+      cv%initcv(ii)=_ZERO_
     ENDDO
   ENDDO
   j3d=zspec%ns2d*zspec%nspec2
@@ -45,7 +45,7 @@ IF ((MYSETW==NPROCM(0)).AND.(.NOT.LELAM)) THEN   ! IFS imaginary coeffs
     DO jn=0,zspec%NSMAX
       joff=ioff+(2*jn+1)*zspec%nflevl  ! skip real part
       DO jl=1,zspec%nflevl
-        cv%data(joff+jl)=_ZERO_
+        cv%initcv(joff+jl)=_ZERO_
       ENDDO
     ENDDO
   ENDDO
@@ -53,21 +53,20 @@ IF ((MYSETW==NPROCM(0)).AND.(.NOT.LELAM)) THEN   ! IFS imaginary coeffs
 
   IF (cv%lmoderr) THEN
     CALL inq_spec(zspec,cv%nserr,cv%nserr,cv%ns3d,cv%ns2d,cv%ns1d)
-    ioff=cv%bgn_me-1
     DO jf=1,zspec%ns2d
-      ii=ioff+(jf-1)*zspec%nspec2
+      ii=(jf-1)*zspec%nspec2
       DO jn=0,zspec%NSMAX
         ii=ii+2  ! skip real part
-        cv%data(ii)=_ZERO_
+        cv%moderr(ii)=_ZERO_
       ENDDO
     ENDDO
-    j3d=cv%bgn_me+zspec%ns2d*zspec%nspec2-1
+    j3d=zspec%ns2d*zspec%nspec2-1
     DO jf=1,zspec%ns3d
       ioff=j3d+(jf-1)*zspec%nspec2*zspec%nflevl
       DO jn=0,zspec%NSMAX
         joff=ioff+(2*jn+1)*zspec%nflevl  ! skip real part
         DO jl=1,zspec%nflevl
-          cv%data(joff+jl)=_ZERO_
+          cv%moderr(joff+jl)=_ZERO_
         ENDDO
       ENDDO
     ENDDO
@@ -79,9 +78,9 @@ ELSEIF ((MYSETW==NPROCM(0)).AND.(LELAM)) THEN   ! Aladin imaginary coeffs m=0
     ii=(jf-1)*zspec%nspec2
     DO jn=0,zspec%NSMAX
       ii=ii+3  ! skip real part to coeff number 3
-      cv%data(ii)=_ZERO_
+      cv%initcv(ii)=_ZERO_
       ii=ii+1  ! skip real part to coeff number 4
-      cv%data(ii)=_ZERO_
+      cv%initcv(ii)=_ZERO_
     ENDDO
   ENDDO
   j3d=zspec%ns2d*zspec%nspec2
@@ -90,8 +89,8 @@ ELSEIF ((MYSETW==NPROCM(0)).AND.(LELAM)) THEN   ! Aladin imaginary coeffs m=0
     DO jn=0,zspec%NSMAX
       joff=ioff+(4*jn+2)*zspec%nflevl  ! skip real part from coeffs 1 and 2
       DO jl=1,zspec%nflevl
-        cv%data(joff+jl)=_ZERO_              ! go to imaginary part of coeff number 3
-        cv%data(joff+jl+zspec%nflevl)=_ZERO_ ! go to imaginary part of coeff number 4
+        cv%initcv(joff+jl)=_ZERO_              ! go to imaginary part of coeff number 3
+        cv%initcv(joff+jl+zspec%nflevl)=_ZERO_ ! go to imaginary part of coeff number 4
       ENDDO
     ENDDO
   ENDDO
@@ -99,24 +98,23 @@ ELSEIF ((MYSETW==NPROCM(0)).AND.(LELAM)) THEN   ! Aladin imaginary coeffs m=0
 
   IF (cv%lmoderr) THEN
     CALL inq_spec(zspec,cv%nserr,cv%nserr,cv%ns3d,cv%ns2d,cv%ns1d)
-    ioff=cv%bgn_me-1
     DO jf=1,zspec%ns2d
-      ii=ioff+(jf-1)*zspec%nspec2
+      ii=(jf-1)*zspec%nspec2
       DO jn=0,zspec%NSMAX
         ii=ii+3  ! skip real part to coeff number 3
-        cv%data(ii)=_ZERO_
+        cv%moderr(ii)=_ZERO_
         ii=ii+1  ! skip real part to coeff number 4
-        cv%data(ii)=_ZERO_
+        cv%moderr(ii)=_ZERO_
       ENDDO
     ENDDO
-    j3d=cv%bgn_me+zspec%ns2d*zspec%nspec2-1
+    j3d=zspec%ns2d*zspec%nspec2-1
     DO jf=1,zspec%ns3d
       ioff=j3d+(jf-1)*zspec%nspec2*zspec%nflevl
       DO jn=0,zspec%NSMAX
         joff=ioff+(4*jn+2)*zspec%nflevl  ! skip real part from coeffs 1 and 2
         DO jl=1,zspec%nflevl
-          cv%data(joff+jl)=_ZERO_              ! go to imaginary part of coeff number 3
-          cv%data(joff+jl+zspec%nflevl)=_ZERO_ ! go to imaginary part of coeff number 4
+          cv%moderr(joff+jl)=_ZERO_              ! go to imaginary part of coeff number 3
+          cv%moderr(joff+jl+zspec%nflevl)=_ZERO_ ! go to imaginary part of coeff number 4
         ENDDO
       ENDDO
     ENDDO
@@ -131,9 +129,9 @@ IF (LELAM) THEN   ! Aladin imaginary coeffs n=0
     DO jm=1,zspec%NUMP
       im=MYMS(jm)
       ii=ii+zspec%NESM0(im)+1  ! go to imaginary part of coeff number 2
-      cv%data(ii)=_ZERO_
+      cv%initcv(ii)=_ZERO_
       ii=ii+2                  ! go to imaginary part of coeff number 4
-      cv%data(ii)=_ZERO_
+      cv%initcv(ii)=_ZERO_
     ENDDO
   ENDDO
   j3d=zspec%ns2d*zspec%nspec2
@@ -144,8 +142,8 @@ IF (LELAM) THEN   ! Aladin imaginary coeffs n=0
       im=MYMS(jm)
       joff=joff+(zspec%NESM0(im)-1)*zspec%nflevl  ! skip to next segment n=0
       DO jl=1,zspec%nflevl
-        cv%data(joff+jl+zspec%nflevl)=_ZERO_    ! go to imaginary part of coeff number 2
-        cv%data(joff+jl+3*zspec%nflevl)=_ZERO_  ! go to imaginary part of coeff number 4
+        cv%initcv(joff+jl+zspec%nflevl)=_ZERO_    ! go to imaginary part of coeff number 2
+        cv%initcv(joff+jl+3*zspec%nflevl)=_ZERO_  ! go to imaginary part of coeff number 4
       ENDDO
     ENDDO
   ENDDO
@@ -153,18 +151,17 @@ IF (LELAM) THEN   ! Aladin imaginary coeffs n=0
 
   IF (cv%lmoderr) THEN
     CALL inq_spec(zspec,cv%nserr,cv%nserr,cv%ns3d,cv%ns2d,cv%ns1d)
-    ioff=cv%bgn_me-1
     DO jf=1,zspec%ns2d
-      ii=ioff+(jf-1)*zspec%nspec2
+      ii=(jf-1)*zspec%nspec2
       DO jm=1,zspec%NUMP
         im=MYMS(jm)
         ii=ii+zspec%NESM0(im)+1  ! go to imaginary part of coeff number 2
-        cv%data(ii)=_ZERO_
+        cv%moderr(ii)=_ZERO_
         ii=ii+2                  ! go to imaginary part of coeff number 4
-        cv%data(ii)=_ZERO_
+        cv%moderr(ii)=_ZERO_
       ENDDO
     ENDDO
-    j3d=cv%bgn_me+zspec%ns2d*zspec%nspec2-1
+    j3d=zspec%ns2d*zspec%nspec2-1
     DO jf=1,zspec%ns3d
       ioff=j3d+(jf-1)*zspec%nspec2*zspec%nflevl
       joff=ioff
@@ -172,8 +169,8 @@ IF (LELAM) THEN   ! Aladin imaginary coeffs n=0
         im=MYMS(jm)
         joff=joff+(zspec%NESM0(im)-1)*zspec%nflevl  ! skip to next segment n=0
         DO jl=1,zspec%nflevl
-          cv%data(joff+jl+zspec%nflevl)=_ZERO_    ! go to imaginary part of coeff number 2
-          cv%data(joff+jl+3*zspec%nflevl)=_ZERO_  ! go to imaginary part of coeff number 4
+          cv%moderr(joff+jl+zspec%nflevl)=_ZERO_    ! go to imaginary part of coeff number 2
+          cv%moderr(joff+jl+3*zspec%nflevl)=_ZERO_  ! go to imaginary part of coeff number 4
         ENDDO
       ENDDO
     ENDDO

@@ -5,13 +5,13 @@ SUBROUTINE SUEJBTEST(KPRT)
 
 USE YOMDIM   , ONLY : NFLEVG    ,NFLSUR   ,NSMAX    ,NMSMAX   ,&
             &NSPEC2   ,NS3D     ,NS2D
-USE YOMJG    , ONLY : LSUBFG
+USE YOMJG    , ONLY : LSUBBG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
-            &SPT      ,SPQ      ,SPSP
-USE YEMSP    , ONLY : SPA1
+            &SPT      ,SPQ      ,SPSP     ,SPA1
 USE YEMLAP   , ONLY : NESM0    ,NESPZERO
 USE YOMCVA   , ONLY : VAZX     ,VAZG
+USE RANDOM_NUMBERS
 
 #ifdef DOC
 !**** *SUEJBTEST* - Test technical correctness of background contraint Jb
@@ -46,6 +46,7 @@ USE YOMCVA   , ONLY : VAZX     ,VAZG
 !     99-06-10  C. Fischer update for al11t2
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !    C. Fischer : 03-06-02 Modified layout of nespzero
+!     02-09-30 M.FIsher   : RANDOM_NUMBERS
 !     ------------------------------------------------------------------
 #endif
 
@@ -63,7 +64,7 @@ REAL_B :: ZFY3(NFLSUR,NSPEC2,NS3D),ZFY2(NSPEC2,NS2D),ZFY1(NFLEVG,2)
 INTEGER_M :: JL, JXY, JJ
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLSUBFG
+LOGICAL :: LLSUBBG
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZS1, ZS1D, ZS1M, ZS1P, ZS1Q, ZS1T, ZS1V,&
@@ -76,27 +77,28 @@ REAL_B :: ZS1, ZS1D, ZS1M, ZS1P, ZS1Q, ZS1T, ZS1V,&
 
 WRITE(NULOUT,*) 'SUJBTEST - Testing Jb components'
 CALL ABOR1('SUEJBTEST cannot do message passing')
-LLSUBFG=LSUBFG
-LSUBFG=.FALSE.
+LLSUBBG=LSUBBG
+LSUBBG=.FALSE.
 
 !        2. Create 2 random spectral perturbations
 
 LOOPXY : DO JXY=1,2
   DO JL=1,NFLEVG
-    CALL RANDOM_NUMBER1(ZRAND,NSPEC2)
+    CALL UNIFORM_DISTRIBUTION (ZRAND)
     SPVOR(JL,:) = _ONE_-_TWO_*ZRAND(:)
     SPVOR(JL,NESM0(0)) = _ZERO_
-    CALL RANDOM_NUMBER1(ZRAND,NSPEC2)
+    CALL UNIFORM_DISTRIBUTION (ZRAND)
     SPDIV(JL,:) = _ONE_-_TWO_*ZRAND(:)
     SPDIV(JL,NESM0(0)) = _ZERO_
-    CALL RANDOM_NUMBER1(ZRAND,NSPEC2)
+    CALL UNIFORM_DISTRIBUTION (ZRAND)
     SPT  (JL,:) = _ONE_-_TWO_*ZRAND(:)
-    CALL RANDOM_NUMBER1(ZRAND,NSPEC2)
+    CALL UNIFORM_DISTRIBUTION (ZRAND)
     SPQ  (JL,:) = _ONE_-_TWO_*ZRAND(:)
-    CALL RANDOM_NUMBER1(ZRANDM,2)
+    CALL UNIFORM_DISTRIBUTION (ZRANDM)
     SPA1 (JL,:) = _ONE_ -_TWO_*ZRANDM(:)
   ENDDO
-  CALL RANDOM_NUMBER1(ZRAND,NSPEC2)
+
+  CALL UNIFORM_DISTRIBUTION (ZRAND)
   SPSP(:) = _ONE_-_TWO_*ZRAND(:)
 !
 !  force mean value coefficients to zero - only global
@@ -342,7 +344,7 @@ IF (KPRT>=1) THEN
 ENDIF
 
 
-LSUBFG=LLSUBFG
+LSUBBG=LLSUBBG
 !       Stop here because SPA3/2/1 may now be unsuitable for the subsequent job
 WRITE(NULOUT,*) 'End of testing, bye.'
 STOP

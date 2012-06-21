@@ -18,7 +18,7 @@ do
   endif
   if (llinloop) then
     if (cltext(12:19) .ne. 'cat stat') &
-     & write(6,'(A)') trim(cltext)
+     & print '(A)', trim(cltext)
   endif
 
 enddo
@@ -26,3 +26,4 @@ enddo
 999 continue
 
 end
+ 

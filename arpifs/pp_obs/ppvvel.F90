@@ -143,7 +143,7 @@ LOGICAL :: LLVERCOR
 
 !     LOCAL REAL SCALARS
 ! * useless dummy arguments if "lvercor=.f.":
-REAL_B :: ZVCRSSAF,ZVCRSSAH,ZVCASRSF,ZVCASRSH,ZVCRSSAFL,ZVCRSSAFM
+REAL_B :: ZVCRSSAF(1),ZVCRSSAH(1),ZVCASRSF(1),ZVCASRSH(1),ZVCRSSAFL(1),ZVCRSSAFM(1)
 
 !     ------------------------------------------------------------------
 

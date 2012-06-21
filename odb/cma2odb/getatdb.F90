@@ -11,17 +11,23 @@ USE odbshared, only : ODB_lda
 USE context, only : mctx_debug_proc
 
 implicit none
+INTERFACE
+#include "getactivedb.h"
+#include "abortdb.h"
+#include "append_num.h"
+#include "mapvardb.h"
+END INTERFACE
 
 character(len=*), intent(in) :: cdretr
 INTEGER_M         , intent(in) :: kset, kinfolen
 INTEGER_M      , intent(inout) :: kinfo(kinfolen)
-INTEGER_M :: ipool, iret, inrow, incol, ildrow, itype, inra, inrow_dummy
+INTEGER_M :: ipool, iret, inrow, incol, INCOLV(1),ildrow, itype, inra, inrow_dummy
 INTEGER_M, parameter :: imult = 100
 INTEGER_M :: iobt, icdt, ihandle
 INTEGER_M :: iset
 logical llget
 character(len=80) cltable
-INTEGER_M,external :: getactivedb
+character(len=80) cltablev(1)
 
 #include "openmp_obs.h"
 
@@ -417,7 +423,9 @@ if (incol <= 0) then
 endif
 
 if (incol > 0.and. cltable /= ' ') then
-  CALL mapvardb(1, cltable, incol)
+  incolv(1)=incol
+  cltablev(1)=cltable
+  CALL mapvardb(1, cltablev, incolv)
 endif
 
 CACTIVERETR = cdretr

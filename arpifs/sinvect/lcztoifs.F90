@@ -42,12 +42,14 @@ SUBROUTINE LCZTOIFS(KTYPE,PVIN,PVOUT)
 !        J.Barkmeijer/L.Isaksen : 96-01-28 Bug fix and rewrite
 !        M.Fisher  : 99-04-15 TOVS control variable
 !        Y.Tremolet: 02-08-13 Use control_vectors.
+!        M.Leutbecher: 03-04-23 Bug fix
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN, ONLY: NULERR
 USE YOMMP , ONLY: MYSETW, NPROCM
+USE YOMGRB, ONLY: NGRBSP2, NGRBSP3
 USE SPECTRAL_FIELDS
 USE CONTROL_VECTORS
 
@@ -55,7 +57,7 @@ IMPLICIT NONE
 
 TYPE(control_vector), INTENT(IN)    :: PVIN
 TYPE(control_vector), INTENT(INOUT) :: PVOUT
-TYPE(spectral_field) :: zspec
+TYPE(spectral_field) :: zspecin,zspecout
 INTEGER_M, INTENT(IN)  :: KTYPE
 REAL_B :: ZZ, ZFACTOR
 INTEGER_M :: jf, jir, js, jn
@@ -78,9 +80,12 @@ ELSEIF (KTYPE == 4) THEN
   ZFACTOR=ZZ
 ENDIF
 
-CALL get_cv_init(pvin,zspec)
-zspec%sp3d = ZFACTOR * zspec%sp3d
-zspec%sp2d = ZFACTOR * zspec%sp2d
+CALL allocate_spec(zspecin,pvin%nsmax,pvin%nmsmax,pvin%ns3d,pvin%ns2d,pvin%ns1d,NGRBSP3,NGRBSP2)
+CALL allocate_spec(zspecout,pvin%nsmax,pvin%nmsmax,pvin%ns3d,pvin%ns2d,pvin%ns1d,NGRBSP3,NGRBSP2)
+zspecin=pvin%initcv(:)
+
+zspecout%sp3d = ZFACTOR * zspecin%sp3d
+zspecout%sp2d = ZFACTOR * zspecin%sp2d
 
 ! Special case for M==0
 ! ---------------------
@@ -96,29 +101,33 @@ IF (MYSETW == NPROCM(0)) THEN
     ZFACTOR=ZZ
   ENDIF
 
-  DO jf=1,zspec%ns3d
-    DO jn=0,zspec%nsmax
+  DO jf=1,zspecin%ns3d
+    DO jn=0,zspecin%nsmax
       DO jir=0,1
-        js=zspec%NASM0(0)+jn*2+jir
-        zspec%sp3d(:,js,jf) = zfactor * zspec%sp3d(:,js,jf)
+        js=zspecin%NASM0(0)+jn*2+jir
+        zspecout%sp3d(:,js,jf) = zfactor * zspecin%sp3d(:,js,jf)
       ENDDO
     ENDDO
   ENDDO
 
-  DO jf=1,zspec%ns2d
-    DO jn=0,zspec%nsmax
+  DO jf=1,zspecin%ns2d
+    DO jn=0,zspecin%nsmax
       DO jir=0,1
-        js=zspec%NASM0(0)+jn*2+jir
-        zspec%sp2d(js,jf) = zfactor * zspec%sp2d(js,jf)
+        js=zspecin%NASM0(0)+jn*2+jir
+        zspecout%sp2d(js,jf) = zfactor * zspecin%sp2d(js,jf)
       ENDDO
     ENDDO
   ENDDO
 ENDIF
 
-CALL set_cv_init(pvout,zspec)
-CALL DEALLOCATE_SPEC(zspec)
+pvout%initcv(:)=zspecout
+IF (PVIN%lmoderr) PVOUT%moderr(:) = PVIN%moderr(:)
+IF (PVIN%ltovscv) PVOUT%tovscv(:) = PVIN%tovscv(:)
+IF (PVIN%lam1d  ) PVOUT%lamcv (:) = PVIN%lamcv (:)
+IF (PVIN%npara>0) PVOUT%params(:) = PVIN%params(:)
 
-PVOUT%data(pvout%end_ic+1:pvout%nsizel)=PVIN%data(pvin%end_ic+1:pvin%nsizel)
+CALL DEALLOCATE_SPEC(zspecin)
+CALL DEALLOCATE_SPEC(zspecout)
 
 RETURN
 END SUBROUTINE LCZTOIFS

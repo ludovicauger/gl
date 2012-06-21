@@ -10,20 +10,16 @@ end subroutine hpbug_getarg
 
 PROGRAM viewer
 #include "tsmbkind.h"
-USE odb
-USE odbshared, only : ODB_abort
-USE odbutil, only : ODB_getnames
-USE odbmp, only : ODBMP_sync
-USE str, only : sadjustl, sadjustr
+USE odb_module
 USE MPL_MODULE
 implicit none
 
 REAL_B, allocatable :: A_matrix(:,:)
 REAL_B :: A_buffer(10)
 
-INTEGER_M, parameter :: maxstrlen = 32
+INTEGER_M, parameter :: kmaxstrlen = 32
 
-character(len=maxstrlen), allocatable ::ctables(:), cviews(:)
+character(len=kmaxstrlen), allocatable ::ctables(:), cviews(:)
 INTEGER_M :: ntables, nviews, nall
 INTEGER_M :: maxcols, offset, jj
 
@@ -176,7 +172,7 @@ rc = ODB_getnames(h, '*', 'table', ctables)
 if (myproc == 1) then
   write(0,*)'ODB_getnames[tables]: ntables=',ntables
   do j=1,ntables
-    write(0,*)'ctables(',j,')="'//ctables(j)//'"'
+    write(0,*)'ctables(',j,')="'//trim(ctables(j))//'"'
   enddo
 endif
 
@@ -537,7 +533,7 @@ FOREVER: do
     if (myproc == 1) then
       write(0,*)'ODB_getnames[views]: nviews=',nviews
       do j=1,nviews
-        write(0,*)'cviews(',j,')="'//cviews(j)//'"'
+        write(0,*)'cviews(',j,')="'//trim(cviews(j))//'"'
       enddo
     endif
 
@@ -781,11 +777,7 @@ SUBROUTINE trajplot(h, pid, myproc, nproc, poolno,cview, &
                     is_table, is_pipe, output, &
                     numsetvar, setvar, pvalues, has_reporter)
 #include "tsmbkind.h"
-USE odb, only : ODB_select, ODB_get, ODB_cancel, ODB_swapout
-USE odbutil, only : ODB_varindex, ODB_duplchk
-USE odbmp, only : ODBMP_global, ODBMP_testready
-USE odbshared, only : ODB_abort
-USE odbsort, only : keysort
+USE odb_module
 USE MPL_MODULE
 implicit none
 INTEGER_M,        intent(in) :: h, pid, myproc, nproc, poolno

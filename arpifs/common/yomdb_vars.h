@@ -286,6 +286,11 @@ INTEGER_M :: mdb_tslot_at_index  ! 'tslot@index'
 INTEGER_M :: mdb_abnob_at_index  ! 'abnob@index' 
 INTEGER_M :: mdb_mapomm_at_index ! 'mapomm@index'
 INTEGER_M :: mdb_ident_at_hdr ! 'ident@hdr' 
+!INTEGER_M :: mdb_thinningkey_at_hdr(3) ! 'thinningkey[3]@hdr' 
+INTEGER_M :: mdb_thinningboxkey1_at_hdr ! 'thinningboxkey1@hdr' 
+INTEGER_M :: mdb_thinningboxkey2_at_hdr ! 'thinningboxkey2@hdr' 
+INTEGER_M :: mdb_thinningboxkey3_at_hdr ! 'thinningboxkey3@hdr' 
+INTEGER_M :: mdb_thinningtimekey_at_hdr ! 'thinningtimekey@hdr' 
 INTEGER_M :: mlnk_index2hdr(2) 
 INTEGER_M :: mlnk_hdr2body(2) 
 INTEGER_M :: mlnk_hdr2update(2,jpmxup) 
@@ -464,3 +469,6 @@ INTEGER_M :: mdb_csr_pcloudy_at_body ! 'csr_pcloudy@body'
 !*** New @body entries proposed by Tony McNally [29/11/2002]
 INTEGER_M :: mdb_rank_cld_at_body ! 'rank_cld@body'
 INTEGER_M :: mdb_rank_an_at_body  ! 'rank_an@body'
+!*** New @desc & @hdr entries pushed in by Sami Saarinen [17/02/2004]
+INTEGER_M :: mdb_mxup_traj_at_desc ! 'mxup_traj@desc'
+INTEGER_M :: mdb_source_at_hdr     ! 'source@hdr'

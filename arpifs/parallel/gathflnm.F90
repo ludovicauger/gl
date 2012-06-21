@@ -1,5 +1,5 @@
-SUBROUTINE GATHFLNM(KIND,KTAG,KNFL,KDOM,CDNOMA,KNOMA,KVALCO,&
-                    &KLONGA,KMASK,KDIM,KAVE,KMIN,KMAX,LDNORM,KPTR)
+SUBROUTINE GATHFLNM(KIND,KTAG,KNFL,KDOM,CDNOMA,KNOMA,PVALCO,&
+                    &KLONGA,KMASK,KDIM,PAVE,PMIN,PMAX,LDNORM,KPTR)
 
 
 !**** *GATHFLNM*  Communicate arrays of packed fields, Arpege fields names and norms 
@@ -9,8 +9,8 @@ SUBROUTINE GATHFLNM(KIND,KTAG,KNFL,KDOM,CDNOMA,KNOMA,KVALCO,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *GATHFLNM(KTAG,KNFL,KDOM,CDNOMA,KNOMA,KVALCO,KLONGA,KDIM,
-!                         KAVE,KMIN,KMAX,LDNORM)
+!        *CALL* *GATHFLNM(KTAG,KNFL,KDOM,CDNOMA,KNOMA,PVALCO,KLONGA,KDIM,
+!                         PAVE,PMIN,PMAX,LDNORM)
 
 !        Explicit arguments :
 !        --------------------
@@ -20,13 +20,13 @@ SUBROUTINE GATHFLNM(KIND,KTAG,KNFL,KDOM,CDNOMA,KNOMA,KVALCO,&
 !         KDOM   : number of subdomains
 !         CDNOMA : name of the fields
 !         KNOMA  : effective length of CDNOMA
-!         KVALCO : packed fields
-!         KLONGA : effective length (in REAL 64 bits) of KVALCO for each subdomain
+!         PVALCO : packed fields
+!         KLONGA : effective length (in REAL 64 bits) of PVALCO for each subdomain
 !         KMASK  : binary mask ; =0 to skip the field (no write out) ; else =1
-!         KDIM   : Declared dimension of KVALCO in calling routine
-!         KAVE   : mean of field
-!         KMIN   : min of field
-!         KMAX   : max of field
+!         KDIM   : Declared dimension of PVALCO in calling routine
+!         PAVE   : mean of field
+!         PMIN   : min of field
+!         PMAX   : max of field
 !         LDNORM : .TRUE. to communicate norms
 !         KPTR   : subdomains first point adress
 
@@ -75,8 +75,8 @@ INTEGER_M, INTENT(IN)    :: KDIM, KIND, KTAG, KNFL, KDOM
 INTEGER_M, INTENT(IN)    :: KPTR(KDOM)
 LOGICAL,   INTENT(IN)    :: LDNORM
 CHARACTER(LEN=16), INTENT(INOUT) :: CDNOMA(KNFL,KDOM)
-INTEGER_M, INTENT(INOUT) :: KVALCO(2*KDIM,KNFL), KAVE(2,KNFL,KDOM)
-INTEGER_M, INTENT(INOUT) :: KMIN(2,KNFL,KDOM), KMAX(2,KNFL,KDOM)
+REAL_B, INTENT(INOUT)    :: PVALCO(KDIM,KNFL), PAVE(KNFL,KDOM)
+REAL_B, INTENT(INOUT)    :: PMIN(KNFL,KDOM), PMAX(KNFL,KDOM)
 INTEGER_M, INTENT(INOUT) :: KLONGA(KNFL,KDOM), KMASK(KNFL,KDOM)
 INTEGER_M, INTENT(INOUT) :: KNOMA(KNFL,KDOM)
 
@@ -87,30 +87,25 @@ INTEGER_M, INTENT(INOUT) :: KNOMA(KNFL,KDOM)
 INTEGER_M, ALLOCATABLE :: IMESS(:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, ILEN, ILENMAX, ILONGA, ILONGNOM, INOMAX, INORM, IMASK, &
-             &ITAG, IWORD, JCHAR, JDOM, JFLD, JW, ILENFLD
-
-INTEGER_M :: IOFF(KDOM)
-
+INTEGER_M :: JI, ILEN, ILENMAX, ILONGA, ILONGNOM, INOMAX, INORM, IMASK, &
+             &ITAG, IWORD, JCHAR, JDOM, JFLD, JW, ILENFLD, ISIZE, ISIZEFLD, &
+             & IST, IEND, IZST, IZEND
 !     ------------------------------------------------------------------
 
 !*     1. PREPARATIONS
 !         ------------
 
 ! Count the maximum number of words :
+ISIZE=2 ! Actually should be the number of words a real variable is coded on.
 IMASK=1
 ILONGNOM=1
 INOMAX=16
 INORM=6
 ILONGA=1
-ILENFLD=2*KDIM
+ILENFLD=ISIZE*KDIM
 ILENMAX = KNFL*KDOM*(IMASK+ILONGNOM+INOMAX+INORM+ILONGA+ILENFLD)
 ALLOCATE(IMESS(ILENMAX))
 ITAG=MTAGPART+KTAG
-! Offset to current subdomain in KVALCO : 
-DO JDOM=1,KDOM
-  IOFF(JDOM)=(KPTR(JDOM)-1)*2
-ENDDO
 
 !*     2. CONCATENATE & SEND, OR RECIEVE & SPLIT
 !         --------------------------------------
@@ -138,22 +133,30 @@ IF (KIND == 0) THEN
         IWORD=IWORD+KNOMA(JFLD,JDOM)
 !       write norms        
         IF (LDNORM) THEN
-          IMESS(IWORD+1) = KAVE(1,JFLD,JDOM)
-          IMESS(IWORD+2) = KAVE(2,JFLD,JDOM)
-          IMESS(IWORD+3) = KMIN(1,JFLD,JDOM)
-          IMESS(IWORD+4) = KMIN(2,JFLD,JDOM)
-          IMESS(IWORD+5) = KMAX(1,JFLD,JDOM)
-          IMESS(IWORD+6) = KMAX(2,JFLD,JDOM)
-          IWORD=IWORD+6
+          IST=IWORD+1
+          IEND=IWORD+ISIZE
+          IMESS(IST:IEND)=TRANSFER(PAVE(JFLD,JDOM),IMESS,ISIZE)
+          IWORD=IWORD+ISIZE
+          IST=IWORD+1
+          IEND=IWORD+ISIZE
+          IMESS(IST:IEND)=TRANSFER(PMIN(JFLD,JDOM),IMESS,ISIZE)
+          IWORD=IWORD+ISIZE
+          IST=IWORD+1
+          IEND=IWORD+ISIZE
+          IMESS(IST:IEND)=TRANSFER(PMAX(JFLD,JDOM),IMESS,ISIZE)
+          IWORD=IWORD+ISIZE
         ENDIF
 !       write field length
         IMESS(IWORD+1) = KLONGA(JFLD,JDOM)
         IWORD=IWORD+1
 !       write field        
-        DO JW=1,2*KLONGA(JFLD,JDOM)
-          IMESS(IWORD+JW) = KVALCO(IOFF(JDOM)+JW,JFLD)
-        ENDDO
-        IWORD=IWORD+(2*KLONGA(JFLD,JDOM))
+        ISIZEFLD=ISIZE*KLONGA(JFLD,JDOM)
+        IST=IWORD+1
+        IEND=IWORD+ISIZEFLD
+        IZST=KPTR(JDOM)
+        IZEND=KPTR(JDOM)+KLONGA(JFLD,JDOM)-1
+        IMESS(IST:IEND)=TRANSFER(PVALCO(IZST:IZEND,JFLD),IMESS,ISIZEFLD)
+        IWORD=IWORD+ISIZEFLD
       ENDIF
 
     ENDDO
@@ -192,22 +195,30 @@ ELSE
         IWORD=IWORD+KNOMA(JFLD,JDOM)
 !       Read norms
         IF (LDNORM) THEN
-          KAVE(1,JFLD,JDOM) = IMESS(IWORD+1)
-          KAVE(2,JFLD,JDOM) = IMESS(IWORD+2)
-          KMIN(1,JFLD,JDOM) = IMESS(IWORD+3)
-          KMIN(2,JFLD,JDOM) = IMESS(IWORD+4)
-          KMAX(1,JFLD,JDOM) = IMESS(IWORD+5)
-          KMAX(2,JFLD,JDOM) = IMESS(IWORD+6)
-          IWORD=IWORD+6
+          IST=IWORD+1
+          IEND=IWORD+ISIZE
+          PAVE(JFLD,JDOM)=TRANSFER(IMESS(IST:IEND),PAVE(JFLD,JDOM))
+          IWORD=IWORD+ISIZE
+          IST=IWORD+1
+          IEND=IWORD+ISIZE
+          PMIN(JFLD,JDOM)=TRANSFER(IMESS(IST:IEND),PAVE(JFLD,JDOM))
+          IWORD=IWORD+ISIZE
+          IST=IWORD+1
+          IEND=IWORD+ISIZE
+          PMAX(JFLD,JDOM)=TRANSFER(IMESS(IST:IEND),PAVE(JFLD,JDOM))
+          IWORD=IWORD+ISIZE
         ENDIF
 !       Read field length
         KLONGA(JFLD,JDOM) = IMESS(IWORD+1)
         IWORD=IWORD+1
 !       Read field 
-        DO JW=1,2*KLONGA(JFLD,JDOM)
-          KVALCO(IOFF(JDOM)+JW,JFLD) = IMESS(IWORD+JW)
-        ENDDO
-        IWORD=IWORD+(2*KLONGA(JFLD,JDOM))
+        ISIZEFLD=ISIZE*KLONGA(JFLD,JDOM)
+        IST=IWORD+1
+        IEND=IWORD+ISIZEFLD
+        IZST=KPTR(JDOM)
+        IZEND=KPTR(JDOM)+KLONGA(JFLD,JDOM)-1
+        PVALCO(IZST:IZEND,JFLD)=TRANSFER(IMESS(IST:IEND),PVALCO,ISIZEFLD)
+        IWORD=IWORD+ISIZEFLD
       ENDIF 
 
     ENDDO

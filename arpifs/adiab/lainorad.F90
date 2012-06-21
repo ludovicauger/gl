@@ -1,13 +1,13 @@
 SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-          &,KFPASS,KBUF,KSTABUF,KBUFP,KVSEPC,KVSEPL &
+          &,KSTABUF,KVSEPC,KVSEPL &
           &,KVLAG,KWLAG,KTLAG,LDPLANE &
-          &,LDSLPHY,LDADVO3,LD2TLFF1 &
-          &,KFLDSLB1,KSLB1,PSLBUF1 &
-          &,PURL,PVRL,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9 &
-          &,PO3L9,PSVL9,PCL9,PCL0,PX,PX0 &
-          &,PURL5,PVRL5,PUL95,PVL95,PUL05,PVL05,PTL95,PTL05,PQL95 &
-          &,PO3L95,PCL95,PCL05,PX5,PX05 &
+          &,LDSLPHY,LD2TLFF1 &
+          &,KFLDSLB1,PSLBUF1 &
+          &,PURL,PVRL,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PGFLL9 &
+          &,PCL9,PCL0,PX,PX0 &
+          &,PURL5,PVRL5,PUL95,PVL95,PUL05,PVL05,PTL95,PTL05,PGFLL95 &
+          &,PCL95,PCL05,PX5,PX05 &
           &,PINDX,PINDY,PVETAF,PVETAH,PVETAON,PVETAOX &
           &,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
@@ -17,15 +17,15 @@ SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5 &
           &,PLON,PLAT &
           &,PO,PQ &
-          &,PDP9,PDP0,PU9,PV9,PT9,PQ9 &
-          &,PO39,PSV9,PC9 &
+          &,PDP9,PU9,PV9,PT9,PGFL9 &
+          &,PC9 &
           &,PZUZ9,PZVZ9 &
           &,PLON5,PLAT5 &
           &,PO5,PQ5 &
-          &,PDP95,PDP05,PU95,PV95,PT95,PQ95 &
-          &,PO395,PC95,PZUZ95,PZVZ95 &
-          &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9 &
-          &,PUP9,PVP9,PTP9,PQP9,PO3P9 &
+          &,PDP95,PU95,PV95,PT95,PGFL95 &
+          &,PC95,PZUZ95,PZVZ95 &
+          &,PULP9,PVLP9,PTLP9,PGFLLP9 &
+          &,PUP9,PVP9,PTP9,PGFLP9 &
           &,KLOCK,CDLOCK)
 
 #ifdef DOC
@@ -70,12 +70,9 @@ SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !          KDLUX   - last  column on the cartesian plane grid.
 !          KDGUN   - first row    on the cartesian plane grid.
 !          KDGUX   - last  row    on the cartesian plane grid.
-!          KFPASS  - number of passive scalars.
-!          KBUF    - number of buffers.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
-!          KBUFP   - position of the latitudes in the buffer.
 !          KVSEPC  - vertical separation for use in LARCINAD (cubic interp.)
 !          KVSEPL  - vertical separation for use in LARCINAD (linear interp.)
 !          KVLAG   - switch for discretization of continuity equation.
@@ -83,12 +80,10 @@ SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !          KTLAG   - switch for discretization of temperature equation.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
 !          LDSLPHY - split physics in semi lagrangian mode
-!          LDADVO3 - .T. if advection of thermodynamic ozone.
 !          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
 !                    the origin point when there is t-dt (or t in SL2TL)
 !                    physics / Other cases.
 !          KFLDSLB1- second dimension of PSLBUF1
-!          KSLB1   - third dimension of PSLBUF1
 ! ------------------------- trajectory variables -----------------------
 !          PURL5   - U-component of the wind to be interpolated at the
 !                    origin point (if LD2TLFF1=.T. only).
@@ -106,10 +101,7 @@ SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !                    temperature equation.
 !          PTL05   - Second quantity to interpolate at the origin point
 !                    in the temperature equation (if NTLAG=3).
-!          PQL95   - Quantity to interpolate at the origin point in the
-!                    humidity equation.
-!          PO3L95  - Quantity to interpolate at the origin point for
-!                    grid-point prognostic ozone.
+!          PGFLL95 - Quantity to interpolate at the origin point -GFL
 !          PCL95   - 3D quantity to interpolate at the origin point
 !                    in the continuity equation.
 !          PCL05   - 3D quantity to interpolate at the origin point
@@ -159,20 +151,13 @@ SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !          PGESLO  - sinus of the grid-point geographical longitude.
 !          PDP9    - Interpolated 2D quantity at the origin point
 !                    for the continuity equation.
-!          PDP0    - Second interpolated 2D quantity at the origin point
-!                    for the continuity equation (NVLAG=3).
 !          PU9     - Interpolated quantity at the origin point for the
 !                    U-component of the wind equation.
 !          PV9     - Interpolated quantity at the origin point for the
 !                    V-component of the wind equation.
 !          PT9     - Interpolated quantity at the origin point for the
 !                    temperature equation.
-!          PQ9     - Interpolated quantity at the origin point for the
-!                    humidity equation.
-!          PO39    - Interpolated quantity at the origin point for
-!                    grid-point prognostic ozone.
-!          PSV9    - Interpolated quantity at the origin point for the
-!                    passive scalar equations.
+!          PGFL9   - Interpolated quantity at the origin point for GFL
 !          PC9     - Interpolated 3D quantity at the origin point
 !                    for the continuity equation.
 !          PZUZ9   - Interpolated quantity at the origin point for the
@@ -224,12 +209,7 @@ SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !                    temperature equation.
 !          PTL0    - Second quantity to interpolate at the origin point
 !                    in the temperature equation (if NTLAG=3).
-!          PQL9    - Quantity to interpolate at the origin point in the
-!                    humidity equation.
-!          PO3L9   - Quantity to interpolate at the origin point for
-!                    grid-point prognostic ozone.
-!          PSVL9   - Quantity to interpolate at the origin point in the
-!                    passive scalars equations.
+!          PGFLL9  - Quantity to interpolate at the origin point K- GFLin the
 !          PCL9    - 3D quantity to interpolate at the origin point
 !                    in the continuity equation.
 !          PCL0    - 3D quantity to interpolate at the origin point
@@ -252,18 +232,13 @@ SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !          PQ5     - second element of the wind displacement matrix.
 !          PDP95   - Interpolated 2D quantity at the origin point
 !                    for the continuity equation.
-!          PDP05   - Second interpolated 2D quantity at the origin point
-!                    for the continuity equation (NVLAG=3).
 !          PU95    - Interpolated quantity at the origin point for the
 !                    U-component of the wind equation.
 !          PV95    - Interpolated quantity at the origin point for the
 !                    V-component of the wind equation.
 !          PT95    - Interpolated quantity at the origin point for the
 !                    temperature equation.
-!          PQ95    - Interpolated quantity at the origin point for the
-!                    humidity equation.
-!          PO395   - Interpolated quantity at the origin point for
-!                    grid-point prognostic ozone.
+!          PGFL95  - Interpolated quantity at the origin point -GFL
 !          PC95    - Interpolated 3D quantity at the origin point
 !                    for the continuity equation.
 !          PZUZ95  - Interpolated quantity at the origin point for the
@@ -308,10 +283,13 @@ SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !      Modified 00-06-12 by C. Temperton: Bugfixes related to vertical
 !                                         bounding of departure point.
 !      Modified 00-06-15 by C. Temperton: NVSEP -> NVSEPC,NVSEPL.
+!      Modified 03-04-14 by D. Salmond FIX for event logic
 !     ------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
+
+USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
@@ -336,34 +314,28 @@ INTEGER_M,INTENT(IN) ::  KDLUN
 INTEGER_M,INTENT(IN) ::  KDLUX
 INTEGER_M,INTENT(IN) ::  KDGUN
 INTEGER_M,INTENT(IN) ::  KDGUX
-INTEGER_M,INTENT(IN) ::  KFPASS
-INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
-INTEGER_M,INTENT(IN) ::  KBUFP(KGLN:KGLX)
 INTEGER_M,INTENT(IN) ::  KVSEPC
 INTEGER_M,INTENT(IN) ::  KVSEPL
 INTEGER_M,INTENT(IN) ::  KVLAG
 INTEGER_M,INTENT(IN) ::  KWLAG
 INTEGER_M,INTENT(IN) ::  KTLAG
 LOGICAL,INTENT(IN) ::  LDPLANE
-LOGICAL,INTENT(IN) ::  LDADVO3
 LOGICAL,INTENT(IN) ::  LD2TLFF1
 INTEGER_M,INTENT(IN) ::  KFLDSLB1
-INTEGER_M,INTENT(IN) ::  KSLB1
-REAL_B,INTENT(IN) ::  PURL5 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVRL5 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PUL95 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVL95 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PUL05 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVL05 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PTL95 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PTL05 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PQL95 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PO3L95(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PCL95 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PCL05 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PX5   (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PX05  (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(INOUT) ::  PURL5 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PVRL5 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PUL95 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PVL95 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PUL05 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PVL05 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PTL95 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PTL05 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PGFLL95 (KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS)
+REAL_B,INTENT(INOUT) ::  PCL95 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PCL05 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PX5   (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PX05  (KASLB1,KFLDN:KFLDX)
 REAL_B,INTENT(IN) ::  PINDX(KPROMA)
 REAL_B,INTENT(IN) ::  PINDY(KPROMA)
 REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
@@ -395,25 +367,21 @@ REAL_B,INTENT(IN) ::  PGEMU (KPROMA)
 REAL_B,INTENT(IN) ::  PGSQM2(KPROMA)
 REAL_B,INTENT(IN) ::  PGECLO(KPROMA)
 REAL_B,INTENT(IN) ::  PGESLO(KPROMA)
-REAL_B,INTENT(IN) ::  PO3LP9(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(INOUT) ::  PGFLLP9(KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS)
 
 REAL_B,INTENT(IN) ::  PDP9(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PDP0(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PU9 (KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PV9 (KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PT9 (KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PQ9 (KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PO39(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PSV9(KPROMA,KFLEV,KFPASS)
-REAL_B,INTENT(IN) ::  PC9 (KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) ::  PU9 (KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) ::  PV9 (KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) ::  PT9 (KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) ::  PGFL9 (KPROMA,KFLEV,YGFL%NUMFLDS)
+REAL_B,INTENT(INOUT) ::  PC9 (KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PZUZ9 (KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PZVZ9 (KPROMA,KFLEV)
 
 REAL_B,INTENT(IN) ::  PUP9 (KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PVP9 (KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PTP9 (KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PQP9 (KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PO3P9(KPROMA,KFLEV)
+REAL_B,INTENT(IN) ::  PGFLP9 (KPROMA,KFLEV,YGFL%NUMFLDS)
 
 !     INPUT AND OUTPUT:
 REAL_B,INTENT(INOUT) ::  PCOSCO(KPROMA,KFLEV)
@@ -426,27 +394,24 @@ REAL_B,INTENT(INOUT) ::  PSINCO5(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PSINLA5(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PCOPHI5(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PLEV5  (KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) ::  PSLBUF1(KASLB1,KFLDSLB1,KSLB1)
-REAL_B,INTENT(INOUT) ::  PURL (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(INOUT) ::  PVRL (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(INOUT) ::  PUL9 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(INOUT) ::  PVL9 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(INOUT) ::  PUL0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(INOUT) ::  PVL0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(INOUT) ::  PTL9 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(INOUT) ::  PTL0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(INOUT) ::  PQL9 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(INOUT) ::  PO3L9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(INOUT) ::  PSVL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(INOUT) ::  PCL9 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(INOUT) ::  PCL0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(INOUT) ::  PX   (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(INOUT) ::  PX0  (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(INOUT) ::  PSLBUF1(KASLB1,KFLDSLB1)
+REAL_B,INTENT(INOUT) ::  PURL (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PVRL (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PUL9 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PVL9 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PUL0 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PVL0 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PTL9 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PTL0 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PGFLL9 (KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS)
+REAL_B,INTENT(INOUT) ::  PCL9 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PCL0 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PX   (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PX0  (KASLB1,KFLDN:KFLDX)
 
-REAL_B,INTENT(INOUT) ::  PULP9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(INOUT) ::  PVLP9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(INOUT) ::  PTLP9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(INOUT) ::  PQLP9(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(INOUT) ::  PULP9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PVLP9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(INOUT) ::  PTLP9(KASLB1,KFLDN:KFLDX)
 
 !     OUTPUT:
 REAL_B,INTENT(OUT) ::  PLON(KPROMA,KFLEV)
@@ -459,12 +424,10 @@ REAL_B,INTENT(OUT) ::  PLAT5(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PO5(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PQ5(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PDP95(KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PDP05(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PU95 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PV95 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PT95 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PQ95 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PO395(KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PGFL95 (KPROMA,KFLEV,YGFL%NUMFLDS)
 REAL_B,INTENT(OUT) ::  PC95 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PZUZ95 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PZVZ95 (KPROMA,KFLEV)
@@ -483,8 +446,8 @@ INTEGER_M :: IXLAG(6)
 INTEGER_M :: IINC, IROT, JLEV, JROF
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZUF0, ZVETAON, ZVETAOX, ZVF0, ZWF0, ZWRL0, &
-          &ZUF05, ZVF05, ZWF05, ZWRL05
+REAL_B :: ZUF0(1), ZVETAON, ZVETAOX, ZVF0(1), ZWF0(1), ZWRL0(1), &
+          &ZUF05(1), ZVF05(1), ZWF05(1), ZWRL05(1)
 
 !     LOCAL REAL ARRAYS
 REAL_B :: ZCOSCO5(KPROMA,KFLEV)
@@ -492,6 +455,8 @@ REAL_B :: ZSINCO5(KPROMA,KFLEV)
 REAL_B :: ZSINLA5(KPROMA,KFLEV)
 REAL_B :: ZCOPHI5(KPROMA,KFLEV)
 
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLOCK_UP
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
@@ -574,10 +539,9 @@ ENDIF
 IROT=1
 
 ! Compute number of updates for LARCINAD:
-! 3D-cubic interpolations, 32 each (4 basic ones to start with):
-IINC=128
+! 3D-cubic interpolations, 32 each (3 basic ones to start with):
+IINC=96+YGFL%NUMFLDS*32
 IF (LD2TLFF1) IINC=IINC+64
-IF (LDADVO3) IINC=IINC+32
 IF (KVLAG == 2) IINC=IINC+32
 ! 3D-linear interpolations, 8 each :
 IF (KWLAG == 3) IINC=IINC+16
@@ -589,39 +553,40 @@ IINC=IINC+12
 !  Warning: ZWRL0,ZUF0,ZVF0,ZWF0,ZWRL05,ZUF05,ZVF05,ZWF05,ZWRL05  are not
 !              used in this call to LARCINAD.
 
+LLOCK_UP=.TRUE.
 CALL LARCINAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX &
            &,KDLUN,KDLUX,KDGUN,KDGUX &
-           &,KFPASS,KBUF,KSTABUF,KBUFP,IWISA,IXLAG,IROT &
+           &,KSTABUF,IWISA,IXLAG,IROT &
            &,KVSEPC,KVSEPL,LDPLANE &
-           &,LDSLPHY,LDADVO3,LD2TLFF1 &
+           &,LDSLPHY,LD2TLFF1 &
            &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
            &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
            &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
            &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
            &,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5 &
            &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
-           &,IINC,KFLDSLB1,KSLB1,PSLBUF1 &
+           &,IINC,KFLDSLB1,PSLBUF1 &
            &,PURL,PVRL,ZWRL0 &
-           &,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9 &
-           &,PO3L9,PSVL9,PCL9,PCL0 &
+           &,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PGFLL9 &
+           &,PCL9,PCL0 &
            &,PURL5,PVRL5,ZWRL05 &
-           &,PUL95,PVL95,PUL05,PVL05,PTL95,PTL05,PQL95 &
-           &,PO3L95,PCL95,PCL05 &
+           &,PUL95,PVL95,PUL05,PVL05,PTL95,PTL05,PGFLL95 &
+           &,PCL95,PCL05 &
            &,PLON,PLAT &
            &,PO,PQ &
-           &,ZUF0,ZVF0,ZWF0,PDP9,PDP0 &
-           &,PU9,PV9,PT9,PQ9 &
-           &,PO39,PSV9,PC9 &
+           &,ZUF0,ZVF0,ZWF0,PDP9 &
+           &,PU9,PV9,PT9,PGFL9 &
+           &,PC9 &
            &,PZUZ9,PZVZ9 &
            &,PLON5,PLAT5 &
            &,PO5,PQ5 &
-           &,ZUF05,ZVF05,ZWF05,PDP95,PDP05 &
-           &,PU95,PV95,PT95,PQ95 &
-           &,PO395,PC95 &
+           &,ZUF05,ZVF05,ZWF05,PDP95 &
+           &,PU95,PV95,PT95,PGFL95 &
+           &,PC95 &
            &,PZUZ95,PZVZ95 &
-           &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9 &
-           &,PUP9,PVP9,PTP9,PQP9,PO3P9 &
-           &,KLOCK,'LARCINAD')
+           &,PULP9,PVLP9,PTLP9,PGFLLP9 &
+           &,PUP9,PVP9,PTP9,PGFLP9 &
+           &,KLOCK,LLOCK_UP,'LARCINAD')
 
 !     ------------------------------------------------------------------
 
@@ -685,7 +650,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
 END SUBROUTINE LAINORAD
 
 

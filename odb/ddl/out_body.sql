@@ -8,7 +8,7 @@ SET $sensor = -1;
 
 SET $press = -1;
 
-CREATE VIEW out_body
+CREATE VIEW out_body AS
   SELECT boxid,  // Must be the first entry
          modoro, // Must be the second entry
          "*@body"

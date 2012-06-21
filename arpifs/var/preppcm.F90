@@ -34,6 +34,8 @@ subroutine preppcm
 !     M. Fisher    96-08-01 : Optionally store vectors in memory
 !     M. Fisher    97-11-26 : USE YOM_DISTRIBUTED_VECTORS
 !     Y.Tremolet   02-08-06 : Use control_vectors.
+!     K. Yessad    03-10-01 : bugfix for congrad (after M. Fisher)
+!     M.Hamrud     01-10-03 : Remove Fortran 66 constructs
 !-----------------------------------------------------------------------
 
 
@@ -41,20 +43,20 @@ subroutine preppcm
 
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
+USE YOMDIM   , ONLY : NFD2D
 USE YOMCVA   , ONLY : SCALPSQRT_DV
 USE YOMVAR   , ONLY : CFNPCV   ,NPCVECS  ,LMPCGL, LEVECCNTL, LEVECGRIB,&
                   &   R_MAX_CNUM_PC
-USE YOMJG    , ONLY : LSUBFG
+USE YOMJG    , ONLY : LSUBBG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,NVCGLPC
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
-USE YOMCAIN  , ONLY : CAIN, CAININ
 USE CONTROL_VECTORS_COMM
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-type(control_vector) :: zcglwk(NPCVECS)
+type(control_vector) :: ylcglwk(NPCVECS)
 
 INTEGER_M :: indarr(NPCVECS), istart, iend
 REAL_B :: zq(NPCVECS),zlam(NPCVECS),zU(NPCVECS,NPCVECS),&
@@ -62,7 +64,7 @@ REAL_B :: zq(NPCVECS),zlam(NPCVECS),zU(NPCVECS,NPCVECS),&
 character*16 clfile
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: i, info, ik, inpcv, iu, J, ji, jj, jk, jvec
+INTEGER_M :: i, info, ik, inpcv, J, ji, jj, jk, jvec, ii
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLINV, llp
@@ -76,51 +78,58 @@ INTERFACE
 END INTERFACE
 
 llp = NPRINTLEV >= 1.OR. LALLOPR
-iu = NULOUT
 
 !--- assign work file
 
+CALL GSTATS(1993,0)
 DO J=1,NPCVECS
-  CALL ALLOCATE_CTLVEC(zcglwk(J))
+  CALL ALLOCATE_CTLVEC(ylcglwk(J))
 ENDDO
+CALL GSTATS(1993,1)
 
+CALL GSTATS(1994,0)
 SPA3(:,:,:) = _ZERO_
-SPA2(  :,:) = _ZERO_
+SPA2(  :,1:NFD2D) = _ZERO_
+CALL GSTATS(1994,1)
 
 !--- read vectors, apply change of variable and copy to work file
 
-LSUBFG = .false.
+LSUBBG = .false.
 
 do jvec=1,NPCVECS
+  CALL GSTATS(1993,0)
   clfile = CFNPCV
   write(clfile(7:9),'(I3.3)') jvec
+  CALL GSTATS(1993,1)
   if (LEVECGRIB) then
     call readvec (clfile)
     if (LEVECCNTL) then
-      call CAININ (zcglwk(jvec))
+      call CAININ (ylcglwk(jvec))
     else
-      call CHAVAR (zcglwk(jvec))
+      call CHAVAR (ylcglwk(jvec))
     endif
   else
-    call getmini (zcglwk(jvec),clfile)
+    call getmini (ylcglwk(jvec),clfile)
     if (.not.LEVECCNTL) then
-      call CAIN (zcglwk(jvec))
-      call CHAVAR (zcglwk(jvec))
+      call CAIN (ylcglwk(jvec))
+      call CHAVAR (ylcglwk(jvec))
     endif
   endif
 
-  zcglwk(jvec)%data = zcglwk(jvec)%data * scalpsqrt_dv%data
+  CALL GSTATS(1993,0)
+  ylcglwk(jvec)%data = ylcglwk(jvec)%data * scalpsqrt_dv%data
+  CALL GSTATS(1993,1)
 ENDDO
 
-LSUBFG = .true.
+LSUBBG = .true.
 
 !--- Perform Householder transformations to reduce the matrix of vectors
 !--- to upper triangular
 
 do jj=1,NPCVECS
-  CALL ALLGATHER_CVSECTION(zcglwk(jj),zq(1:jj),1,jj)
+  CALL ALLGATHER_CVSECTION(ylcglwk(jj),zq(1:jj),1,jj)
 
-  zps = DOT_PRODUCT(zcglwk(jj),zcglwk(jj)) - DOT_PRODUCT(zq(1:jj),zq(1:jj))
+  zps = DOT_PRODUCT(ylcglwk(jj),ylcglwk(jj)) - DOT_PRODUCT(zq(1:jj),zq(1:jj))
 
   if (zq(jj) < _ZERO_) then
     zU(jj,jj) = -sqrt(zps+zq(jj)*zq(jj))
@@ -138,17 +147,17 @@ do jj=1,NPCVECS
 
   zzz(1:jj-1)=_ZERO_
   zzz(jj)=zq(jj)
-  CALL SET_CVSECTION(zzz(1:jj),zcglwk(jj),1,jj)
+  CALL SET_CVSECTION(zzz(1:jj),ylcglwk(jj),1,jj)
 
-  zcglwk(jj)%data = zcglwk(jj)%data * sqrt(2.0_JPRB/zps)
+  ylcglwk(jj)%data = ylcglwk(jj)%data * sqrt(2.0_JPRB/zps)
 
-!--- we now have the Householder vector in zcglwk(jj), and the non-zero
+!--- we now have the Householder vector in ylcglwk(jj), and the non-zero
 !--- elements of the transformed vector in ZU. Now apply the Householder
 !--- transformations to the remaining vectors.
 
   do ji=jj+1,NPCVECS
-    zps = DOT_PRODUCT (zcglwk(jj),zcglwk(ji))
-    zcglwk(ji)%data = zcglwk(ji)%data - zps*zcglwk(jj)%data
+    zps = DOT_PRODUCT (ylcglwk(jj),ylcglwk(ji))
+    ylcglwk(ji)%data = ylcglwk(ji)%data - zps*ylcglwk(jj)%data
   ENDDO
 ENDDO
 
@@ -205,17 +214,22 @@ do jj=2,NPCVECS
   za = zlam(jj)
   ik = indarr(jj)
   do ji=jj-1,1,-1
-    if (zlam(ji)>1.0_JPRB .and. (zlam(ji)>=za .or. za<=1.0_JPRB)) goto 7400
+    if (zlam(ji)>1.0_JPRB .and. (zlam(ji)>=za .or. za<=1.0_JPRB)) then
+      ii=ji
+      exit
+    else
+      ii=0
+    endif
     zlam(ji+1) = zlam(ji)
     indarr(ji+1) = indarr(ji)
   ENDDO
-  ji = 0
-  7400 zlam(ji+1) = za
-  indarr(ji+1) = ik
+  zlam(ii+1) = za
+  indarr(ii+1) = ik
 ENDDO
 
 inpcv = NPCVECS
-7600 if (zlam(inpcv) <= _ZERO_) then
+
+do while (zlam(inpcv) <= _ZERO_) 
   write (NULOUT,*) 'Warning - eigenvalue less than 1: ',zlam(inpcv)
   inpcv = inpcv-1
   if (inpcv == 0) then
@@ -225,8 +239,7 @@ inpcv = NPCVECS
     LMPCGL = .false.
     return
   endif
-  goto 7600
-endif
+enddo
 
 write (NULOUT,*)'Number of preconditioning vectors selected is ',inpcv
 
@@ -240,7 +253,7 @@ DO i=1,inpcv
 ENDDO
 
 ALLOCATE (RCGLPC(inpcv))
-IF (LLP) WRITE(IU,9) 'RCGLPC   ',SIZE(RCGLPC   ),SHAPE(RCGLPC   )
+IF (LLP) WRITE(NULOUT,9) 'RCGLPC   ',SIZE(RCGLPC   ),SHAPE(RCGLPC   )
 
 NVCGLPC = inpcv
 RCGLPC(:) = MIN(R_MAX_CNUM_PC,zlam(1:inpcv))
@@ -253,13 +266,13 @@ DO jj=1,inpcv
   CALL SET_CVSECTION(zuut(1:NPCVECS,indarr(jj)),VCGLPC(jj),1,NPCVECS)
 
   do ji=NPCVECS,1,-1
-    zps = DOT_PRODUCT (zcglwk(ji),VCGLPC(jj))
-    VCGLPC(jj)%data = VCGLPC(jj)%data - zps*zcglwk(ji)%data
+    zps = DOT_PRODUCT (ylcglwk(ji),VCGLPC(jj))
+    VCGLPC(jj)%data = VCGLPC(jj)%data - zps*ylcglwk(ji)%data
   ENDDO
 ENDDO
 
 DO J=1,NPCVECS
-  CALL DEALLOCATE_CTLVEC(zcglwk(J))
+  CALL DEALLOCATE_CTLVEC(ylcglwk(J))
 ENDDO
 
 NPCVECS = inpcv

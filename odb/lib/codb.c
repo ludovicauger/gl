@@ -17,13 +17,15 @@
 
 #include "odb.h"
 
-#define POOLMASK_SET (p->pm && p->pm->poolmask[it-1][0] == 1)
+#define IT (it-1)
+
+#define POOLMASK_SET (p->pm && p->pm->poolmask[IT][0] == 1)
 
 #define MATCHING \
   (p->inuse \
    && p->handle == Handle \
    && (AnyPool || Poolno == p->poolno || POOLMASK_SET) \
-   && (!POOLMASK_SET || (p->pm && p->pm->poolmask[it-1][p->poolno])) \
+   && (!POOLMASK_SET || (p->pm && p->pm->poolmask[IT][p->poolno])) \
    )
 
 void 
@@ -482,11 +484,12 @@ codb_pc_filter_(const char *in,
 		const int out_len)
 {
   int rc = 0;
-  DECL_FTN_CHAR(in);
-  DECL_FTN_CHAR(out);
 
   if (out_len > 0) {
     char *s;
+    DECL_FTN_CHAR(in);
+    DECL_FTN_CHAR(out);
+
     ALLOC_FTN_CHAR(in);
     ALLOC_OUTPUT_FTN_CHAR(out);
 
@@ -510,6 +513,61 @@ codb_pc_filter_(const char *in,
     FREE_FTN_CHAR(in);
   }
 
+  *retcode = rc;
+}
+
+
+PUBLIC void
+codb_consider_table_(const int *handle,
+		     const char *tblname, /* Must begin with '@' in front of */
+		     int *option_code,
+		     int *retcode,
+		     /* Hidden arguments */
+		     int tblname_len)
+{
+  int rc = -1;
+  int Handle = *handle;
+  int Opcode = *option_code; /* -1=get info, 1/0=set consider/not_consider'ness */
+  DECL_FTN_CHAR(tblname);
+
+  ALLOC_FTN_CHAR(tblname);
+
+  if (IS_TABLE(p_tblname) && (Opcode == -1 || Opcode == 0 || Opcode == 1)) {
+    boolean all_done = 0;
+    int Poolno = -1;
+    boolean AnyPool = (Poolno == -1);
+    int it = get_thread_id_();
+    ODB_Pool *p;
+    const int off = 0;
+    int oldvalue;
+
+    /* switch off poolmasking temporarely */
+    codb_toggle_poolmask_(&Handle, &off, &oldvalue);
+
+    FORPOOL {
+      if (MATCHING) {
+	ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_tblname);
+
+	if (pf && pf->is_table && strequ(pf->name, p_tblname)) {
+	  rc = pf->is_considered; /* get existing value for rc */
+	  if (Opcode == -1) { /* get info */
+	    all_done = 1;
+	  }
+	  else if (Opcode == 0 || Opcode == 1) { /* set value */
+	    pf->is_considered = Opcode; /* Update */
+	  }
+	} /* if (pf && pf->is_table && strequ(pf->name, p_tblname)) */
+
+	if (all_done) break; /* FORPOOL */
+      } /* if (MATCHING) */
+    } /* FORPOOL */
+
+    /* reset poolmasking status to whatever it was before */
+    codb_toggle_poolmask_(&Handle, &oldvalue, NULL);
+
+  } /* if (IS_TABLE(p_tblname) && (Opcode == ... */
+
+  FREE_FTN_CHAR(tblname);
   *retcode = rc;
 }
 
@@ -1209,7 +1267,7 @@ codb_putindex_(const int *handle,
       if (pf) {
 	if (*idxlen > 0) {
 	  void *data = pf->data;
-         rc = pf->putindex(data, p_tablename, *idxlen, (int *)idx, 0);
+	  rc = pf->putindex(data, p_tablename, *idxlen, (int *)idx, 0);
 	  break; /* for now (... since works only for one pool at a time) */
 	}
       } /* if (pf) */
@@ -1247,6 +1305,7 @@ codb_getsize_(const int *handle,
 	      /* Hidden arguments */
 	      int dataname_len)
 {
+  static int recur = 0; /* Not thread-safe */
   int rc = 0;
   int Handle = *handle;
   int Poolno = *poolno;
@@ -1276,6 +1335,37 @@ codb_getsize_(const int *handle,
   } /* FORPOOL */
 
  finish:
+
+  if (rc >=0 && Ncols == 0 && ncols && recur == 0) { 
+    /* If no match so far, then must get the correct Ncols at least */
+    const int off = 0;
+    int oldvalue;
+    const int some_pool = -1;
+    int dummy;
+
+    /* switch off poolmasking temporarely */
+    codb_toggle_poolmask_(&Handle, &off, &oldvalue);
+
+    recur++; /* Increase recursion level to prevent infinite call-nesting */
+    codb_getsize_(handle,
+		  &some_pool,
+		  p_dataname,
+		  &dummy,
+		  &Ncols,
+		  &dummy,
+		  /* Hidden arguments */
+#ifdef USE_CTRIM
+		  strlen(p_dataname)+1
+#else
+		  strlen(p_dataname)
+#endif
+		  );
+    recur--;
+
+    /* reset poolmasking status to whatever it was before */
+    codb_toggle_poolmask_(&Handle, &oldvalue, NULL);
+  }
+
   FREE_FASTFTN_CHAR(dataname);
 
   *nrows = Nrows;
@@ -1429,7 +1519,7 @@ codb_getnames_(const int *handle,
   DECL_FTN_CHAR(output);
 
   ALLOC_FASTFTN_CHAR(dataname);
-  if (output_len > 0) ALLOC_OUTPUT_FTN_CHAR(output);
+  ALLOC_OUTPUT_FTN_CHAR(output);
 
   if (What == 3 && (*p_dataname != '*' && *p_dataname != '@')) {
     /* Get table names associated with this view */
@@ -1580,8 +1670,8 @@ codb_getnames_(const int *handle,
   FREE_FASTFTN_CHAR(dataname);
   if (output_len > 0) {
     COPY_2_FTN_CHAR(output);
-    FREE_FTN_CHAR(output);
   }
+  FREE_FTN_CHAR(output);
 
   *retcode = rc;
 }
@@ -2068,13 +2158,69 @@ codb_filesize_(const char *filename,
 
 PUBLIC void
 codb_remove_file_(const char *filename,
+		  int *retcode,
                   /* Hidden arguments */
                   int filename_len)
 {
+  int rc;
   DECL_FTN_CHAR(filename);
+
   ALLOC_FTN_CHAR(filename);
-  remove_file_(p_filename);
+
+  rc = remove_file_(p_filename);
+  if (retcode) *retcode = rc;
+
   FREE_FTN_CHAR(filename);
+}
+
+PUBLIC void
+codb_rename_file_(const char *oldfile,
+		  const char *newfile,
+		  int *retcode,
+                  /* Hidden arguments */
+                  int oldfile_len,
+                  int newfile_len)
+{
+  int rc;
+  DECL_FTN_CHAR(oldfile);
+  DECL_FTN_CHAR(newfile);
+
+  ALLOC_FTN_CHAR(oldfile);
+  ALLOC_FTN_CHAR(newfile);
+
+  rc = rename_file_(p_oldfile, p_newfile);
+  if (retcode) *retcode = rc;
+
+  FREE_FTN_CHAR(oldfile);
+  FREE_FTN_CHAR(newfile);
+}
+
+PUBLIC void
+codb_remove_tablefile_(const char *dbname,
+		       const char *table,
+		       const int  *poolno,
+		       int *retcode,
+		       /* Hidden arguments */
+		       int dbname_len,
+		       int table_len)
+{
+  char *name;
+  int rc, Poolno = *poolno;
+  DECL_FTN_CHAR(dbname);
+  DECL_FTN_CHAR(table);
+
+  ALLOC_FTN_CHAR(dbname);
+  ALLOC_FTN_CHAR(table);
+
+  MakeFileName(name, p_dbname, p_table, Poolno); /* A macro */
+
+  FREE_FTN_CHAR(dbname);
+  FREE_FTN_CHAR(table);
+
+  rc = remove_file_(name);
+
+  FREEX(name);
+  *retcode = rc;
 }
 
 PUBLIC void
@@ -2102,8 +2248,7 @@ codb_tablesize_(const char *dbname,
 
   codb_filesize_(name, &size, strlen(name));
 
-  FREE(name)
-  
+  FREEX(name);
   *retcode = size;
 }
 

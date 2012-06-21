@@ -62,7 +62,6 @@ USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RDEGREES ,RADIANS  ,&
             &         RMINPHOU ,RREDPERR ,EPSMAC   ,&
             &         RMDB     ,RUPMLIM  ,RDWMLIM  ,EPSBUFR
 USE YOMVNMB  , ONLY : NVNUMB
-USE YOMNMCOD , ONLY : NPRESVC
 USE YOMMKODB , ONLY : LERRPERS ,NMKCMVSE ,NTBMAR   ,NTFMAR   ,LTOTREM
 USE YOMLIM   , ONLY : RLAT20   ,RP700    ,RP250
 USE YOMNMCOD , ONLY : NPRESVC  ,NHEIGVC
@@ -142,7 +141,7 @@ REAL_B :: ZAU, ZAUPRES, ZAUPRL, &
 !-----------------------------------------------------------------------
 
 #include "fcobs.h"
-#include "stmfun.h"
+#include "stmfun_ifs.h"
 #include "openmp_obs.h"
 !*
 

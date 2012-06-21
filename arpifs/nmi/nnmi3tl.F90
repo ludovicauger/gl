@@ -5,17 +5,17 @@ SUBROUTINE NNMI3TL
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NCPEC    ,&
             &NCPEC2   ,NTMAX    ,NTPEC2
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP,&
+            &SP5A3, SP5A2
 USE YOMDYN   , ONLY : TSTEP    ,TDT
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,&
-            &NVMODPP  ,LRPIMP   ,LSPNDG   ,LRSPSL   ,LEULNMI
+            &NVMODPP  ,LRPIMP   ,LSPNDG   ,LRSPSL
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NSTART   ,LSLAG    ,LTWOTL
 USE YOMCT1   , ONLY : N1SDI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLAP   , ONLY : NASM0    ,NSTREL   ,NSPZERO
 USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
-USE YOMSP    , ONLY : SP5A3, SP5A2
 USE YOMVAR   , ONLY : LTRREF
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
@@ -30,6 +30,8 @@ LOGICAL :: LLRSPSL, LLSLAGX, LLTWOTLX
 !     LOCAL REAL SCALARS
 REAL_B :: ZT1, ZT2
 
+!    DUMMY REAL
+REAL_B :: ZDUM(1,1)
 
 #ifdef DOC
 
@@ -91,7 +93,7 @@ REAL_B :: ZT1, ZT2
 !        L Isaksen : 96-02-02 : Message Passing option added
 !        D.Dent     : 97-10-03 : Changed SECOND to USER_CLOCK
 !        C.Temperton: 01-01-24 : Add LEULNMI to TL code
-!	 G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
+!        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 !***************************************************************************
 #endif
 
@@ -99,9 +101,6 @@ REAL_B :: ZT1, ZT2
 INTERFACE
 #include "user_clock.h"
 END INTERFACE
-
-!    DUMMY REAL
-REAL_B :: ZDUM(1,1)
 
 !*******************************************************
 !**  ARRAYS ON THE T"NSMAX" OF THE TRANSFORMED SPHERE **
@@ -170,12 +169,10 @@ ENDIF
 ! Convert to Eulerian model for computation of tendencies,
 ! having first saved the value of the semi-Lagrangian switch.
 
-IF (LEULNMI) THEN
-  LLSLAGX  = LSLAG
-  LSLAG  = .FALSE.
-  LLTWOTLX = LTWOTL
-  LTWOTL = .FALSE.
-ENDIF
+LLSLAGX  = LSLAG
+LSLAG  = .FALSE.
+LLTWOTLX = LTWOTL
+LTWOTL = .FALSE.
 
 !     ------------------------------------------------------------------
 !     *******************************
@@ -269,6 +266,7 @@ ITERATION_LOOP: DO JITER=1,NITNMI
   CALL MO3DPRJ(IMODE,ISPACE,NVMOD,NVMODPP,NUMVMO,ZVORDI,ZDIVDI,&
    &ZTDI,ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)
 
+
 !     ------------------------------------------------------------------
 
 !*       4.    UPDATE STATE VARIABLES.
@@ -335,10 +333,8 @@ CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
 
 !*    5.1   RESET SEMI-LAGRANGIAN SWITCH.
 
-IF (LEULNMI) THEN
-  LSLAG  = LLSLAGX
-  LTWOTL = LLTWOTLX
-ENDIF
+LSLAG  = LLSLAGX
+LTWOTL = LLTWOTLX
 
 997 FORMAT (1X,A,'':'',A,'':'',A,1X,F11.5,' CPU S IN ITERATION')
 998 FORMAT (' INITIAL. , 3D NNMI : ITERATION ',I2,' / ',I2)

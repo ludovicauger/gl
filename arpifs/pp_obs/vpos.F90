@@ -1,105 +1,100 @@
-SUBROUTINE VPOS(CDCONF,KST,KEND,KPCT,KSTGLO,KFLDSPP,&
-                &KFLDAUX,&
-                &PVALH,PVBH,KFPLEV,&
-                &PUT0 ,PUT0L ,PVIDT0,PVT0 ,PVT0L ,PVORT0,&
-                &PTT0 ,PTT0L ,PTT0M ,PQT0 ,PQT0L ,PQT0M ,&
-                &PLT0 ,PLT0L ,PLT0M ,PIT0 ,PIT0L ,PIT0M ,&
-                &PSPT0,PSPT0L,PSPT0M,PSVT0,PAT0  ,PO3T0 ,PSPD0 ,PSVD0,&
-                &PEVT0,POROG,PRCORI,PGM   ,POROGL,POROGM,&
-                &PXLEV,KOPLEV,PGPP)
+SUBROUTINE VPOS(CDCONF,KST,KEND,KSTGLO,                                   &
+ & PU,PUL,PVID,PV,PVL,PVOR,PT,PTL,PTM,PSPD,PSVD,PEV,PSP,PSPL,PSPM,        &
+ & LDQ,   PQ,   LDQDER,   PQL,  PQM,  LDL,   PL,   LDLDER,   PLL,  PLM,   &
+ & LDI,   PI,   LDIDER,   PIL,  PIM,  LDA,   PA,   LDADER,   PAL,  PAM,   &
+ & LDO3,  PO3,  LDO3DER,  PO3L, PO3M, LDEXT, PEXT, LDEXTDER, PEXTL,PEXTM, &
+ & POROG,PRCORI,PGM,POROGL,POROGM)
 
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LFPART2
-USE YOMDIM   , ONLY : NDGSAL   ,NFLEVG   ,NFPASS   ,NPROMA
-USE YOMFPDIM , ONLY : NFPAUXB
+USE YOMDIM   , ONLY : NDGSAL   ,NFLEVG   ,NPROMA
+USE YOMFPDIM , ONLY : NFPGT1   ,NFPAUXB
 USE YOMDPHY  , ONLY : NGP      ,NVRS     ,NVSF     ,NVEXTR   ,NCEXTR
 USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMGPPB  , ONLY : GPPBUF
 USE PTRGP0   , ONLY : MRESVR0  ,MTRENU0  ,MFSNNU0  ,MWRENU0
-USE PTRGPD   , ONLY : MVARSF   ,MVEXTRA
 USE YOMCST   , ONLY : RG
 USE YOMSTA   , ONLY : RDTDZ1   ,NLEXTRAP
 USE YOMGEM   , ONLY : VBH      ,VAH
 USE PTRGPD   , ONLY : MVVHV    ,MVFZ0F   ,MVVSAB   ,&
-           &MVFITM   ,MVVZ0H   ,MVFVEG   ,MVVIVEG  ,MVVARG   ,MVVD2
+           &MVFITM   ,MVVZ0H   ,MVFVEG   ,MVVIVEG  ,MVVARG   ,MVVD2 ,&
+           &MVARSF   ,MVEXTRA
 USE YOMXFUB  , ONLY : XFUBUF
 USE YOMXFU   , ONLY : NFDXFU
 USE PTRXFU   , ONLY : MXRHCLS   ,MXTCLS  ,MXUCLS   ,MXVCLS
+USE YOMFPG   , ONLY : FPVALH   ,FPVBH    ,NFPLEV
+USE YOMVPOS  , ONLY : XFPLEV   ,NXFPLEV
+USE YOMOMPDIST , ONLY : GPP
+USE YOM_YGFL , ONLY : NGFL_EXT
 
 #ifdef DOC
 
 !**** *VPOS*  - VERTICAL POST-PROCESSING - FULL POS
 
-!     PURPOSE.
-!     --------
-!        Full-POS interface to POS, to store the post-processed fields
-!        one after the other in PGPP. Each post-processed field is treated
-!        independently.
+! PURPOSE.
+! --------
+!  Full-POS interface to POS.
 
-!**   INTERFACE.
-!     ----------
-!       *CALL* *VPOS*
+! INTERFACE.
+! ----------
+!   *CALL* *VPOS*
 
-!        EXPLICIT ARGUMENTS
-!        --------------------
-!               INPUT :
-!               ------
-!        CDCONF    : configuration of work
-!        KST,KEND  : first and last column of computations
-!        KPCT      : packet number
-!        KSTGLO    : end   position in computation vector
-!        KFLDSPP   : number of post-processed fields in PGPP
-!        KFLDAUX   : number of post-processed in fields
-!            For APACHE :
-!        PVALH     : output vertical function *A*
-!        PVBH      : output vertical function *B*
-!        KFPLEV    : number of output vertical levels
-!             -----------
-!        PUT0      : zonal wind time t
-!        PVT0      : meridional wind time t
-!        PTT0      : temperature time t
-!        PQT0      : humidity time t
-!        PVIDT0    : divergence  time t
-!        PVORT0    : vorticity  time t
-!        PSVT0     : passiv scalars time t
-!        PSPT0     : surface pressure variable time t
-!        PLT0      : liquid water time t
-!        PIT0      : solid water time t
-!        PEVT0     : <eta dot dp/deta> on top of the atmosphere
-!   --  Grid point help arrays
-!        POROG     : Orography
-!        PRCORI    : Coriolis force
-!        PGM       : Map factor
-!   --  longitudinal derivatives ---
-!        PTT0L     : temperature time t
-!        PSPT0L    : surface pressure variable time t
-!        PUT0L     : longitudl gradient of u compenent
-!        PVT0L     : longitudl gradient of v component
-!        POROGL    : orography
-!   --  meridional derivatives ---
-!        PTT0M     : temperature time t
-!        PSPT0M    : surface pressure variable time t
-!        POROGM    : orography
-!        PXLEV     : values of the post-processing levels
-!        KOPLEV    : maximum number of post-processing levels
-!               OUTPUT :
-!               ------
-!        PGPP      : array containing the pp field to be fitted
+! EXPLICIT ARGUMENTS
+! --------------------
+! CDCONF       : Configuration of work
+! KST,KEND     : First and last adress of computation in NPROMA-sized arrays
+! KSTGLO       : Start adress of computation in NGPTOT-sized arrays
+! PU, PUL      : Zonal/x wind, its longitudinal/x derivative
+! PVID         : Divergence
+! PVOR         : Vorticity
+! PT           : Temperature (or virtual temperature if LSPRT)
+! PTL,PTM      : Temperature (or virtual temperature if LSPRT) longitudinal/x and meridional/y derivatives
+! PSPD,PSVD    : NH scaled pressure departure and vertical divergence
+! PEV          : <eta dot dp/deta> on top of the atmosphere
+! PSP,PSPL,PSPM: Surface pressure, its longitudinal/x and meridional/y derivatives
+! LDQ          : .TRUE. if humidity present
+! PQ           : Humidity
+! LDQDER       : .TRUE. if humidity derivatives present
+! PQL,PQM      : Humidity longitudinal/x and meridional/y derivatives
+! LDL          : .TRUE. if liquid water present
+! PL           : Liquid water
+! LDLDER       : .TRUE. if liquid water derivatives present
+! PLL,PLM      : Liquid water longitudinal/x and meridional/y derivatives
+! LDI          : .TRUE. if ice present
+! PI           : Ice
+! LDIDER       : .TRUE. if ice derivatives present
+! PIL,PIM      : Ice longitudinal/x and meridional/y derivatives
+! LDA          : .TRUE. if cloud fraction present
+! PA           : Cloud fraction
+! LDADER       : .TRUE. if cloud fraction derivative present
+! PAL,PAM      : Cloud fraction longitudinal/x and meridional/y derivatives
+! LDO3         : .TRUE. if ozone present
+! PO3          : Ozone
+! LDO3DER      : .TRUE. if ozone derivatives present
+! PO3L,PO3M    : Ozone longitudinal/x and meridional/y derivatives
+! LDEXT        : .TRUE. if extra fields present
+! PEXT         : Extra fields
+! LDEXTDER     : .TRUE. if extra fields derivatives present
+! PEXTL,PEXTM  : Extra fields longitudinal/x and meridional/y derivatives
+! POROG        : Surface geopotential
+! PRCORI       : Coriolis force
+! PGM          : Map factor
+! POROGL,POROGM: Surface geopotential longitudinal/x and meridional/y derivatives
 
 
-!        IMPLICIT ARGUMENTS
-!        --------------------
+! IMPLICIT ARGUMENTS
+! --------------------
 
-!     METHOD.
-!     -------
-!        SEE DOCUMENTATION
+! METHOD.
+! -------
+!   SEE DOCUMENTATION
 
-!     EXTERNALS.
-!     ----------
+! EXTERNALS.
+! ----------
 
 !     REFERENCE.
 !     ----------
@@ -118,7 +113,7 @@ USE PTRXFU   , ONLY : MXRHCLS   ,MXTCLS  ,MXUCLS   ,MXVCLS
 !        Modified : MARCH 1997 by K. YESSAD (parallelisation).
 !    R. El Khatib : 97-06-02  3 NH fields
 !    R. El Khatib : 98-08-27  Adiabatic pp.
-!    R. El Khatib : 99-04-01 PEVT0
+!    R. El Khatib : 99-04-01 PEV
 !    D.Dent       : 99-05-06  Support for log surface pressure
 !    R. El Khatib : 99-08-25 Bugfix on surface temperatures 
 !    R. El Khatib : 00-07-28 Cleaning
@@ -127,6 +122,7 @@ USE PTRXFU   , ONLY : MXRHCLS   ,MXTCLS  ,MXUCLS   ,MXVCLS
 !    R. El Khatib : 01-04-23 send RHcls instead of Qcls to PHYMFPOS
 !    R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!    R. El Khatib : 03-08-12 gfl
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !     ------------------------------------------------------------------
 #endif
@@ -134,73 +130,48 @@ USE PTRXFU   , ONLY : MXRHCLS   ,MXTCLS  ,MXUCLS   ,MXVCLS
 
 IMPLICIT NONE
 
+CHARACTER(LEN=1), INTENT(IN) :: CDCONF
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KEND
-INTEGER_M :: KFLDAUX
-INTEGER_M :: KFLDSPP
-INTEGER_M :: KFPLEV
-INTEGER_M :: KOPLEV
-INTEGER_M :: KPCT
-INTEGER_M :: KST
-INTEGER_M :: KSTGLO
+INTEGER_M, INTENT(IN) :: KST,KEND,KSTGLO
 
+REAL_B, INTENT(IN) :: PU(NPROMA,NFLEVG),PUL(NPROMA,NFLEVG),PVID(NPROMA,NFLEVG)
+REAL_B, INTENT(IN) :: PV(NPROMA,NFLEVG),PVL(NPROMA,NFLEVG),PVOR(NPROMA,NFLEVG)
+REAL_B, INTENT(IN) :: PT(NPROMA,NFLEVG),PTL(NPROMA,NFLEVG),PTM(NPROMA,NFLEVG)
+REAL_B, INTENT(IN) :: PSPD(NPROMA,NFLEVG),PSVD(NPROMA,NFLEVG),PEV(NPROMA)
+REAL_B, INTENT(IN) :: PSP(NPROMA),PSPL(NPROMA),PSPM(NPROMA)
+REAL_B, INTENT(IN) :: PQ(NPROMA,NFLEVG),PQL(NPROMA,NFLEVG),PQM(NPROMA,NFLEVG)
+REAL_B, INTENT(IN) :: PL(NPROMA,NFLEVG),PLL(NPROMA,NFLEVG),PLM(NPROMA,NFLEVG)
+REAL_B, INTENT(IN) :: PI(NPROMA,NFLEVG),PIL(NPROMA,NFLEVG),PIM(NPROMA,NFLEVG)
+REAL_B, INTENT(IN) :: PA(NPROMA,NFLEVG),PAL(NPROMA,NFLEVG),PAM(NPROMA,NFLEVG)
+REAL_B, INTENT(IN) :: PO3(NPROMA,NFLEVG) 
+REAL_B, INTENT(IN) :: PO3L(NPROMA,NFLEVG),PO3M(NPROMA,NFLEVG)
+REAL_B, INTENT(IN) :: PEXT(NPROMA,NFLEVG,NGFL_EXT)
+REAL_B, INTENT(IN) :: PEXTL(NPROMA,NFLEVG,NGFL_EXT),PEXTM(NPROMA,NFLEVG,NGFL_EXT)
+REAL_B, INTENT(IN) :: POROG(KEND),POROGL(KEND),POROGM(KEND)
+REAL_B, INTENT(IN) :: PRCORI(KEND),PGM(KEND)
 
-!     ==== CONTROL VARIABLES ===
-
-CHARACTER*1 CDCONF
-REAL_B :: PXLEV(KOPLEV)
-REAL_B :: PVALH(0:KFPLEV), PVBH(0:KFPLEV)
-
-
-!     ==== MODEL FIELDS ===
-
-REAL_B :: PUT0  (NPROMA,NFLEVG), PUT0L (NPROMA,NFLEVG)
-REAL_B :: PVT0  (NPROMA,NFLEVG), PVT0L (NPROMA,NFLEVG)
-REAL_B :: PVIDT0(NPROMA,NFLEVG), PVORT0(NPROMA,NFLEVG)
-REAL_B :: PTT0  (NPROMA,NFLEVG), PQT0(NPROMA,NFLEVG)
-REAL_B :: PLT0  (NPROMA,NFLEVG), PIT0(NPROMA,NFLEVG)
-REAL_B :: PTT0L (NPROMA,NFLEVG), PTT0M(NPROMA,NFLEVG)
-REAL_B :: PQT0L (NPROMA,NFLEVG), PQT0M(NPROMA,NFLEVG)
-REAL_B :: PLT0L (NPROMA,NFLEVG), PLT0M(NPROMA,NFLEVG)
-REAL_B :: PIT0L (NPROMA,NFLEVG), PIT0M(NPROMA,NFLEVG)
-REAL_B :: PSPD0 (NPROMA,NFLEVG), PSVD0(NPROMA,NFLEVG)
-REAL_B :: PAT0  (NPROMA,NFLEVG), PO3T0(NPROMA,NFLEVG) 
-REAL_B :: PSVT0(NPROMA,NFLEVG,NFPASS)
-
-REAL_B :: PSPT0(NPROMA), PSPT0L(NPROMA), PSPT0M(NPROMA)
-REAL_B :: PEVT0(NPROMA)
-
-REAL_B :: POROG(KEND), PRCORI(KEND), PGM(KEND)
-REAL_B :: POROGL(KEND),POROGM(KEND)
-
-!     External orography and surface temperature for post-processing :
-REAL_B :: ZTSO(NPROMA)
-REAL_B :: ZIOROG(NPROMA), ZTSI(NPROMA)
-REAL_B :: ZGPP(NPROMA,0:NGP)
-REAL_B :: ZXFU(NPROMA,0:NFDXFU)
-
-!    Warning: if LSPRT is .TRUE., then PTT0L and PTT0M contain the
-!             gradients of 'TV' rather than those of T
+LOGICAL, INTENT(IN) :: LDQ, LDQDER
+LOGICAL, INTENT(IN) :: LDL, LDLDER
+LOGICAL, INTENT(IN) :: LDI, LDIDER
+LOGICAL, INTENT(IN) :: LDA, LDADER
+LOGICAL, INTENT(IN) :: LDO3, LDO3DER
+LOGICAL, INTENT(IN) :: LDEXT(NGFL_EXT), LDEXTDER(NGFL_EXT)
 
 
-!     ==== POST-PROCESSED FIELDS ===
+INTEGER_M :: IEXTPTR, JFLD, JROF, IMSFROST0, JL, IPCT, IBL
 
-REAL_B ::     PGPP(NPROMA,KFLDSPP)
-REAL_B ::     ZAUX(NPROMA,NFPAUXB)
+REAL_B :: ZDTDZSG    ! dT/g.dZ
 
-!     ==== WORKING ARRAYS ===
+REAL_B :: ZTSO(NPROMA)           ! Output surface temperature
+REAL_B :: ZIOROG(NPROMA)         ! Interpolated surface geopotential
+REAL_B :: ZTSI(NPROMA)           ! Interpolated surface temperature
+REAL_B :: ZGPP(NPROMA,0:NGP)     ! Surface gripoint fields
+REAL_B :: ZXFU(NPROMA,0:NFDXFU)  ! Instantaneous fields
+REAL_B :: ZAUX(NPROMA,NFPAUXB)   !
+REAL_B :: ZOROG(NPROMA),ZOROGL(NPROMA),ZOROGM(NPROMA)
+REAL_B :: ZRCORI(NPROMA),ZGM(NPROMA)
 
 REAL_B,ALLOCATABLE :: ZIPH(:,:), ZIPF(:,:), ZTSEA(:)
-REAL_B :: ZOROG(NPROMA), ZRCORI(NPROMA), ZGM   (NPROMA)
-REAL_B :: ZOROGL(NPROMA),ZOROGM(NPROMA)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IEXTPTR, JROF, IMSFROST0
-
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZDTDZSG
 
 INTERFACE
 #include "sc2rdg.h"
@@ -212,11 +183,15 @@ END INTERFACE
 !*       1.    PREPARATIONS
 !              ------------
 
+IPCT=1
+
+IBL=(KSTGLO-1)/NPROMA+1
+
 IEXTPTR=1
 ZDTDZSG=RDTDZ1/RG
 
 IF (NGP > 0) THEN
-  CALL SC2RDG(GPPBUF,KPCT,KSTGLO,KST,KEND,ZGPP(1:NPROMA,1:NGP))
+  CALL SC2RDG(GPPBUF,IPCT,KSTGLO,KST,KEND,ZGPP(1:NPROMA,1:NGP))
 ENDIF
 
 DO JROF=KST,KEND
@@ -250,10 +225,10 @@ ELSE
   ALLOCATE(ZIPF(NPROMA,NFLEVG))
   ALLOCATE(ZTSEA(NPROMA))
   DO JROF=KST,KEND
-    ZIPH(JROF,NFLEVG)=EXP(PSPT0(JROF))
+    ZIPH(JROF,NFLEVG)=EXP(PSP(JROF))
   ENDDO
   CALL GPPRE(NPROMA,KST,KEND,NFLEVG,VAH,VBH,ZIPH,ZIPF)
-  CALL CTSTAR(NPROMA,KST,KEND,PTT0(1,NLEXTRAP),ZIPH(1,NFLEVG), &
+  CALL CTSTAR(NPROMA,KST,KEND,PT(1,NLEXTRAP),ZIPH(1,NFLEVG), &
    & ZIPF(1,NLEXTRAP),ZIOROG,ZTSI,ZTSEA)
   DO JROF=KST,KEND
     ZTSO(JROF)=ZTSEA(JROF)+ZDTDZSG*ZOROG(JROF)
@@ -268,40 +243,36 @@ IF ( NVEXTR > 0.AND.NCEXTR > 0 ) THEN
 ENDIF
 
 IF (NFDXFU > 0) THEN
-  CALL SC2RDG(XFUBUF,KPCT,KSTGLO,KST,KEND,ZXFU(1:NPROMA,1:NFDXFU))
+  CALL SC2RDG(XFUBUF,IPCT,KSTGLO,KST,KEND,ZXFU(1:NPROMA,1:NFDXFU))
 ENDIF
 
 
 !*       4.    PERFORM VERTICAL POST-PROCESSING
 !              --------------------------------
 
-CALL POS(CDCONF,KST,KEND,PXLEV,KOPLEV,&
- &PVALH,PVBH,KFPLEV,ZIOROG,ZTSI,ZTSO,&
- &PUT0  ,PUT0L ,PVIDT0,PVT0  ,PVT0L ,PVORT0,PTT0  ,PTT0L ,&
- &PTT0M ,PQT0  ,PQT0L ,PQT0M ,PLT0  ,PLT0L ,PLT0M ,PIT0  ,&
- &PIT0L ,PIT0M ,PSPT0 ,PSPT0L,PSPT0M,PSVT0 ,PAT0  ,PO3T0 ,PSPD0 ,&
- &PSVD0 ,PEVT0 ,ZOROG ,ZRCORI,ZGM   ,ZOROGL,ZOROGM,&
- &PGPP,KFLDSPP,ZAUX,KFLDAUX,&
- &ZGPP(1,IEXTPTR))
+CALL POS(CDCONF,KST,KEND,XFPLEV,NXFPLEV,FPVALH,FPVBH,NFPLEV,ZIOROG,ZTSI,ZTSO, &
+ & PU,PUL,PVID,PV,PVL,PVOR,PT,PTL,PTM,LDQ,PQ,LDQDER,PQL,PQM,LDL,PL,LDI,PI,    &
+ & PSP,PSPL,PSPM,LDEXT,PEXT,LDEXTDER,PEXTL,PEXTM,LDA,PA,LDO3,PO3,PSPD,PSVD,   &
+ & PEV,ZOROG,ZRCORI,ZGM,ZOROGL,ZOROGM,GPP(1,1,IBL),NFPGT1,ZAUX,NFPAUXB,       &
+ & ZGPP(1,IEXTPTR))
 
 !*       5.    PERFORM PHYSICO-DYNAMIC POST-PROCESSING OVER THE MODEL SURFACE
 !              --------------------------------------------------------------
 
 IMSFROST0=MWRENU0+2
-CALL PHYMFPOS(NPROMA,KST,KEND,ZOROG ,ZGM   ,PUT0  ,PVT0  ,PTT0  ,PQT0  , &
- & PLT0  ,PIT0  ,PSPT0 ,                                                 &
- & ZGPP(1,MTRENU0),ZGPP(1,MFSNNU0),ZGPP(1,MWRENU0),ZGPP(1,IMSFROST0),    &
- & ZGPP(1,MVVHV),  ZGPP(1,MVFZ0F), ZGPP(1,MVFITM), ZGPP(1,MVVZ0H),       &
- & ZGPP(1,MVFVEG), ZGPP(1,MVVIVEG),ZGPP(1,MVVARG), ZGPP(1,MVVD2),        &
- & ZGPP(1,MVVSAB),                                                       &
- & ZXFU(1,MXTCLS), ZXFU(1,MXRHCLS),ZXFU(1,MXUCLS), ZXFU(1,MXVCLS),       &
- & ZAUX,KFLDAUX,PGPP,KFLDSPP)
+CALL PHYMFPOS(NPROMA,KST,KEND,ZOROG,ZGM,PU,PV,PT,LDQ,PQ,LDL,PL,LDI,PI,PSP, &
+ & ZGPP(1,MTRENU0),ZGPP(1,MFSNNU0),ZGPP(1,MWRENU0),ZGPP(1,IMSFROST0),      &
+ & ZGPP(1,MVVHV),  ZGPP(1,MVFZ0F), ZGPP(1,MVFITM), ZGPP(1,MVVZ0H),         &
+ & ZGPP(1,MVFVEG), ZGPP(1,MVVIVEG),ZGPP(1,MVVARG), ZGPP(1,MVVD2),          &
+ & ZGPP(1,MVVSAB),                                                         &
+ & ZXFU(1,MXTCLS),ZXFU(1,MXRHCLS),ZXFU(1,MXUCLS), ZXFU(1,MXVCLS),          &
+ & ZAUX,NFPAUXB,GPP(1,1,IBL),NFPGT1)
 
 !*       6.    WRITE OUT GRIDPOINT FIELDS INTO BUFFERS/WORKFILES
 !              -------------------------------------------------
 
-IF (KFLDAUX > 0) THEN
-  CALL SC2WRG(GAUXBUF,KPCT,KSTGLO,KST,KEND,ZAUX)
+IF (NFPAUXB > 0) THEN
+  CALL SC2WRG(GAUXBUF,IPCT,KSTGLO,KST,KEND,ZAUX)
 ENDIF
 
 !     ------------------------------------------------------------------

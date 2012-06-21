@@ -1,5 +1,6 @@
-subroutine congrad (px,pgrad,planc1,preduc,kmaxit,&
-                    &pgolubu,pgolubl,ldevecs,ldanerr,ldsolve)
+subroutine congrad (px,pgrad,planc1,preduc,pkappa,kmaxit,kmaxevecs,&
+                  & pgolubu_inv,pgolubl_inv,pgolubu_log,pgolubl_log, &
+                  & ldevecs,ldsolve,lgolub)
 
 !-----------------------------------------------------------------------
 !   CONGRAD - Lanczos algorithm linear equation and eigenvalue solver
@@ -9,38 +10,44 @@ subroutine congrad (px,pgrad,planc1,preduc,kmaxit,&
 
 !   Interface.
 !   ----------
-!      CALL CONGRAD (px,pgrad,planc,preduc,kmaxit,pgolubu,pgolubl)
+!      CALL CONGRAD (px,pgrad,planc1,preduc,pkappa,kmaxit,pgolubu_inv,pgolubl_inv,&
+!                  & ldevecs,ldsolve)
 
 !      Explicit arguments: 
 
-!      Inputs: px      -- guess at the vector which minimizes the cost.
-!              pgrad   -- gradient of then cost function at initial 'px'.
-!              planc1  -- Initial Lanczos vector
-!              preduc  -- required reduction in gradient norm.
-!              kmaxit  -- iteration stops if number of iterations
-!                         exceeds this value.
-!              ldevecs -- calculate eigenvectors?
-!              ldanerr -- calculate analysis error?
-!              ldsolve -- minimize the cost function?
-!      Outputs: px     -- improved guess at the vector which minimizes
-!                         the cost.
-!               pgrad  -- estimate of the gradient of the cost function at final 'px'.
-!               preduc -- achieved estimated reduction in gradient norm.
-!               pgolubu -- upper bound for: (planc1)' (J'')^-1 planc1
-!               pgolubl -- lower bound for: (planc1)' (J'')^-1 planc1
-!               kmaxit  -- the number of iterations actually performed
+!      Inputs: px           -- guess at the vector which minimizes the cost.
+!              pgrad        -- gradient of then cost function at initial 'px'.
+!              planc1       -- Initial Lanczos vector
+!              preduc       -- required reduction in gradient norm.
+!              pkappa       -- required precision for eigenvectors.
+!              kmaxit       -- iteration stops if number of iterations
+!                              exceeds this value.
+!              kmaxevecs    -- iteration stops when this number of eigenpairs have converged
+!              ldevecs      -- calculate eigenvectors?
+!              ldsolve      -- minimize the cost function?
+!              lgolub       -- calculate bounds on d=N - (planc1)' (J'')^-1 planc1
+!                              and S=-(planc1)' log_2[(J'')^-1] planc1 /2 ?
+!      Outputs: px          -- improved guess at the vector which minimizes
+!                              the cost.
+!               pgrad       -- estimate of the gradient of the cost function at final 'px'.
+!               preduc      -- achieved estimated reduction in gradient norm.
+!               pgolubu_inv -- upper bound for: N - (planc1)' (J'')^-1 planc1
+!               pgolubl_inv -- lower bound for: N - (planc1)' (J'')^-1 planc1
+!               pgolubu_log -- upper bound for: -(planc1)' log_2[(J'')^-1] planc1 /2
+!               pgolubl_log -- lower bound for: -(planc1)' log_2[(J'')^-1] planc1 /2
+!               kmaxit      -- the number of iterations actually performed
+!               kmaxevecs   -- the number of eigenpairs actually converged
 
 !      Implicit input:  SCALP from YOMCVA
 
+!      Implicit output: eigenvalues and eigenvectors are written by wrevecs to
+!                       RCGLEV and VCGLEV in module YOMVCGL
 
-!      Implicit output: eigenvalues and eigenvectors are written to
-!                       file CEVCGL
-!   Externals.   SIM4D
+!   Externals.   SIM4D (or OPK)
 !   ----------   SSTEQR/DSTEQR (LAPACK eigen-decomposition routine)
 !                SPTSV/DPTSV   (LAPACK symmetric tri-diagonal solver)
 !                PRECOND
 !                WREVECS
-!                XFORMEV
 !                ABOR1
 
 !   Reference.
@@ -67,46 +74,47 @@ subroutine congrad (px,pgrad,planc1,preduc,kmaxit,&
 #include "tsmbkind.h"
 #include "hugekind.h"
 
+USE YOMCT0   , ONLY : NCONF
 USE YOMCVA   , ONLY : SCALPSQRT_DV, RSCALPSQRT_DV
-USE YOMVAR   , ONLY : NPCVECS  ,EVBCGL   ,LMPCGL
+USE YOMVAR   , ONLY : NPCVECS  ,LMPCGL
 USE YOMLUN   , ONLY : NULOUT
-USE YOMVCGL  , ONLY : VCGLEV   ,RCGLEV
+USE YOMLCZ   , ONLY : XMIN_RITZ
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-type(control_vector), INTENT(INOUT) :: px,pgrad
+logical,              INTENT(IN)    :: ldevecs, ldsolve, lgolub
 type(control_vector), INTENT(IN)    :: planc1
-REAL_B,               INTENT(INOUT) :: preduc,pgolubu,pgolubl
-INTEGER_M,            INTENT(INOUT) :: kmaxit
-logical,              INTENT(IN)    :: ldevecs, ldanerr, ldsolve
+type(control_vector), INTENT(INOUT) :: px,pgrad
+INTEGER_M,            INTENT(INOUT) :: kmaxit, kmaxevecs
+REAL_B,               INTENT(INOUT) :: preduc,pgolubu_inv,pgolubl_inv, &
+                                     & pgolubu_log,pgolubl_log
+REAL_B,               INTENT(IN)    :: pkappa
 
-REAL_B :: zbeta(2:kmaxit+1),zdelta(kmaxit),zv(kmaxit,kmaxit),&
-     &zbnds(kmaxit),zritz(kmaxit),zwork(kmaxit,3),ztheta(kmaxit),&
-     &zqg0(kmaxit+1),zdummy,&
-     &zsstwrk(2*(kmaxit-1))
+REAL_B :: zbeta(2:kmaxit+1),zdelta(kmaxit),zv(kmaxit+1,kmaxit+1),&
+     &zbnds(kmaxit),zritz(kmaxit+1),zwork(kmaxit+1,4),ztheta(kmaxit),&
+     &zqg0(kmaxit+1),zdummy, zsstwrk(2*kmaxit)
 
 REAL_H :: dla
 
 type(control_vector) zx0,zgrad0,zw,zcglwk(kmaxit+1)
 
+LOGICAL :: ll_inv_ok, ll_log_ok
+
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: i, idum, indic, ing, ingood,&
-             &intot, iter, itheta1, j, jm
+INTEGER_M :: i, idum, indic, ing, ingood, idprob, iter, itheta1, j, jm, imaxevecs
 
 !     LOCAL REAL SCALARS
 REAL_B :: zbbarj, zbhatj, zbj, zbjm1, zbndlm, zbuj,&
           &zcj, zcjm1, zdbarj, zdbarjm1, zdhatj, zdhatjm1, &
           &zdj, zdjm1, zeta, zgamuj2, zgnorm, znorm2l1, &
-          &zobarj, zohatj, zouj, zreqrd, ztheta1
+          &zobarj, zohatj, zouj, zreqrd, ztheta1, za, &
+          &zl_inv, zu_inv, zl_log, zu_log
 
-
+CALL GSTATS(1819,0)
 write (NULOUT,*) '---- Lanczos Solver ----'
 
-if (ldanerr .and. .not.ldevecs) then
-  write (NULOUT,*) 'Error: ldevecs must be set if ldanerr is set'
-  call ABOR1 ('congrad: ldanerr requires ldevecs')
-endif
+idprob = px%nsizeg
 
 !--- allocate distributed storage
 
@@ -129,6 +137,7 @@ zreqrd = preduc
 !--- change of variable to account for scalar product and preconditioning
 
 px%data = px%data * scalpsqrt_dv%data
+CALL GSTATS(1819,1)
 
 if (LMPCGL) call precond(px,+2)
 
@@ -137,7 +146,13 @@ if (LMPCGL) call precond(px,+2)
 !---  J''b = 2I, whereas CONGRAD defines J to be half of this value,
 !---- so that J''b = I.)
 
-pgrad%data = _HALF_ * pgrad%data * scalpsqrt_dv%data
+CALL GSTATS(1819,0)
+if (NCONF == 131) THEN
+  pgrad%data = _HALF_ * pgrad%data * scalpsqrt_dv%data
+else
+  pgrad%data = pgrad%data * scalpsqrt_dv%data
+endif
+CALL GSTATS(1819,1)
 zgnorm  = SQRT( DOT_PRODUCT (pgrad,pgrad))
 
 if (ldsolve) then
@@ -147,15 +162,19 @@ endif
 
 if (LMPCGL) call precond(pgrad,-2)
 
-zcglwk(1)%data = _HALF_ * planc1%data * scalpsqrt_dv%data
+CALL GSTATS(1819,0)
+zcglwk(1)%data = planc1%data * scalpsqrt_dv%data
+CALL GSTATS(1819,1)
 if (LMPCGL) call precond(zcglwk(1),-2)
 znorm2l1 = DOT_PRODUCT(zcglwk(1),zcglwk(1))
+CALL GSTATS(1819,0)
 zcglwk(1)%data = zcglwk(1)%data / SQRT(znorm2l1)
 
 !--- save initial control vector and gradient
 
 zgrad0 = pgrad
 zx0    = px
+CALL GSTATS(1819,1)
 
 zqg0(1) = DOT_PRODUCT (zcglwk(1),zgrad0)
 
@@ -167,48 +186,65 @@ Lanczos_loop : DO
 
 !--- evaluate the Hessian applied to the latest Lanczos vector
 
+  CALL GSTATS(1819,0)
   zw%data = zx0%data + zcglwk(iter)%data
+  CALL GSTATS(1819,1)
 
   if (LMPCGL) call precond(zw,-2)
 
-  zw%data = zw%data * rscalpsqrt_dv%data
 
-  idum = -999
-  indic = 4
-  call sim4d(indic,idum,zw,zdummy,pgrad,iter)
-
-  pgrad%data = _HALF_ * pgrad%data * scalpsqrt_dv%data
+  if (NCONF == 131) then
+    CALL GSTATS(1819,0)
+    zw%data = zw%data * rscalpsqrt_dv%data
+    CALL GSTATS(1819,1)
+    idum = -999
+    indic = 4
+    call sim4d(indic,idum,zw,zdummy,pgrad,iter)
+    CALL GSTATS(1819,0)
+    pgrad%data = _HALF_ * pgrad%data * scalpsqrt_dv%data
+    CALL GSTATS(1819,1)
+  else
+    call OPK (zw,pgrad)
+  endif
 
   if (LMPCGL) call precond(pgrad,-2)
 
+  CALL GSTATS(1819,0)
   pgrad%data = pgrad%data - zgrad0%data
+  CALL GSTATS(1819,1)
 
 !--- calculate zdelta
 
   zdelta(iter) = DOT_PRODUCT (zcglwk(iter),pgrad)
 
   if (zdelta(iter) <= _ZERO_) then
+    write(NULOUT,*)'congrad stopping: J" not positive definite',zdelta(iter)
     iter = iter-1
-    write (NULOUT,*) 'congrad stopping: J" not positive definite'
     EXIT Lanczos_loop
   endif
 
 !--- Calculate the new Lanczos vector (This is the Lanczos recurrence)
 
+  CALL GSTATS(1819,0)
   pgrad%data = pgrad%data - zdelta(iter) * zcglwk(iter)%data
 
   if (iter > 1) pgrad%data = pgrad%data -zbeta(iter) * zcglwk(iter-1)%data
+  CALL GSTATS(1819,1)
 
 !--- orthonormalize gradient against previous gradients
 
   do jm=iter,1,-1
     dla = DOT_PRODUCT(pgrad,zcglwk(jm))
+    CALL GSTATS(1819,0)
     pgrad%data = pgrad%data - dla*zcglwk(jm)%data
+    CALL GSTATS(1819,1)
   enddo
 
   zbeta(iter+1) = SQRT(DOT_PRODUCT(pgrad,pgrad))
 
+  CALL GSTATS(1819,0)
   zcglwk(iter+1)%data = pgrad%data / zbeta(iter+1)
+  CALL GSTATS(1819,1)
 
   zqg0(iter+1) = DOT_PRODUCT (zcglwk(iter+1),zgrad0)
 
@@ -216,15 +252,17 @@ Lanczos_loop : DO
 
   if (ldsolve) then
     zwork(1:iter,1) =  zdelta(1:iter)
-    zwork(2:iter,2) =  zbeta (2:iter+1)
+    zwork(2:iter,2) =  zbeta (2:iter)
     zwork(1:iter,3) = -zqg0  (1:iter)
 
     call ptsv
 
+    CALL GSTATS(1819,0)
     zw%data = zgrad0%data + zbeta(iter+1)*zcglwk(iter+1)%data*zwork(iter,3)
     do j=1,iter
       zw%data = zw%data - zcglwk(j)%data*zqg0(j)
     enddo
+    CALL GSTATS(1819,1)
 
     if (LMPCGL) call precond(zw,+2)
 
@@ -240,14 +278,17 @@ Lanczos_loop : DO
 
 !--- determine eigenvalues and eigenvectors of the tri-diagonal problem
 
-  zritz(1:iter)     = zdelta(1:iter)
-  zwork(1:iter-1,1) = zbeta(2:iter)
+  CALL GSTATS(1819,0)
+  zwork(1:iter  ,4) = zdelta(1:iter)
+  zwork(1:iter-1,1) = zbeta (2:iter)
 
   if (iter /= 1) then
     call steqr
   else
     zv(1,1) = _ONE_
   endif
+
+  zritz(1:iter) = zwork(1:iter,4)
 
   write (NULOUT,*) 'congrad: ritz values are: ',zritz(1:iter)
 
@@ -257,13 +298,15 @@ Lanczos_loop : DO
 
   zbnds(1:iter) = abs(zbeta(iter+1)*zv(iter,1:iter))
   write (NULOUT,*) 'congrad: error bounds are: ',zbnds(1:iter)
+  CALL GSTATS(1819,1)
 
 !--- Check for exploding or negative Ritz values
 
   if (ANY(zritz(1:iter) < _ZERO_)) then
+    CALL GSTATS(1819,0)
     write (NULOUT,*) 'congrad stopping: negative ritz value'
     iter = iter-1
-    zritz(1:iter)     = zdelta(1:iter)
+    zwork(1:iter  ,4) = zdelta(1:iter)
     zwork(1:iter-1,1) = zbeta(2:iter)
 
     if (iter > 1) then
@@ -272,10 +315,14 @@ Lanczos_loop : DO
       zv(1,1) = _ONE_
     endif
 
+    zritz(1:iter) = zwork(1:iter,4)
+
     zbnds(1:iter) = abs(zbeta(iter+1)*zv(iter,1:iter))
+    CALL GSTATS(1819,1)
     EXIT Lanczos_loop
   endif
 
+  CALL GSTATS(1819,0)
   if (ingood > 0) then
     if (zritz(itheta1) > 1.01_JPRB*ztheta1) then
       write (NULOUT,*) 'congrad stopping: ritz values exploding'
@@ -300,6 +347,8 @@ Lanczos_loop : DO
 
 !--- save leading converged eigenvalue for explosion test
 
+  CALL GSTATS(1819,1)
+
   if (ingood > 0) then
     do jm=iter,1,-1
       if (zbnds(jm) <= zbndlm) then
@@ -314,6 +363,20 @@ Lanczos_loop : DO
   write (NULOUT,'(/)')
 
   if (iter >= kmaxit .or. preduc <= zreqrd) EXIT Lanczos_loop
+
+!--- count how many eigenpairs have converged to PKAPPA precision and have eigenvalue > xmin_ritz (which is 1 by default)
+!--- (For the analysis, all eigenvalues should be >1. For the singular vector calculation,
+!--- we are not interested in decaying modes.)
+!--- However, when SVs are computed with projection operators, 1 may not 
+!    be an appropriate choice for xmin_ritz
+
+  imaxevecs = COUNT(zbnds(1:iter)/zritz(1:iter) <= pkappa .AND. zritz(1:iter) > xmin_ritz)
+
+  if (imaxevecs >= kmaxevecs) then
+    write (NULOUT,*) imaxevecs,' eigenpairs converged to precision ',pkappa
+    write (NULOUT,'(/)')
+    EXIT Lanczos_loop
+  endif
 
   iter = iter+1
   if (ingood > 0) itheta1 = itheta1+1
@@ -332,16 +395,17 @@ if (ldsolve) then
     write (NULOUT,*)&
      &'   *** Failed to achieve required reduction in gradient ***'
   endif
+  write (NULOUT,*) '   Number of sufficiently-converged eigenpairs: ',imaxevecs
 endif
 
 !--- Calculate sufficiently converged eigenvectors of the
 !--- preconditioned Hessian
 
 if (ldevecs) then
-  zbndlm = EVBCGL
+  zbndlm = pkappa
   zbnds(1:iter) = zbnds(1:iter)/zritz(1:iter)
 
-  call wrevecs(iter,kmaxit,zritz,zbnds,zbndlm,&
+  call wrevecs(iter,kmaxit,zritz,zbnds,zbndlm,xmin_ritz,&
    &zv,zcglwk,ingood,ztheta)
 
   if (ingood == 0) then
@@ -350,57 +414,114 @@ if (ldevecs) then
 
   write (NULOUT,*)&
    &'number of eigenpairs converged to requested accuracy=',ingood
+
+  kmaxevecs = ingood
 endif
 
-!--- Determine bounds on the quadratic form: v'*inv(J'')*v
-!--- (where v=zgrad0) using theorem 5.3 of Golub and Meurant 1994.
+!--- Calculate bounds on (planc1)' (J'')^-1 planc1 and (planc1)' log[(J'')^-1] planc1
 
-zbjm1  = _ONE_/zdelta(1)
-zdjm1  = zdelta(1)
-zcjm1  = _ONE_
-zdhatjm1 = zdelta(1) - _ONE_
-zdbarjm1 = zdelta(1) - ztheta1
+if (lgolub) then
+  CALL GSTATS(1819,0)
+  pgolubu_inv=0.0_JPRB
+  pgolubu_log=0.0_JPRB
+  do jm=1,iter
+    pgolubu_inv = pgolubu_inv + zv(1,jm)*zv(1,jm) / zritz(jm)
+    pgolubu_log = pgolubu_log + zv(1,jm)*zv(1,jm)*log(zritz(jm))
+  enddo
 
-do j=2,iter
-!--- zbj is the Gauss rule lower bound:
+!--- For the Gauss-Radau rule, za is a non-zero lower bound on the eigenvalues
+!--- For the analysis Hessian, za=1. For the model, we have to guess.
 
-  zbj = zbjm1 + zbeta(j)*zbeta(j)*zcjm1*zcjm1 &
-   &/(zdjm1*(zdelta(j)*zdjm1-zbeta(j)*zbeta(j)))
+  if (NCONF==131) then
+    za = 1.0_JPRB
+  else
+    za = 1.0E-8_JPRB
+  endif
 
-  zdj = zdelta(j) - zbeta(j)*zbeta(j)/zdjm1
-  zcj  = zcjm1*zbeta(j)/zdjm1
-  zdhatj = zdelta(j) - _ONE_ - zbeta(j)*zbeta(j)/zdhatjm1
-  zdbarj = zdelta(j) - ztheta1 - zbeta(j)*zbeta(j)/zdbarjm1
-  zohatj = _ONE_ + zbeta(j+1)*zbeta(j+1)/zdhatj
-  zobarj = ztheta1 + zbeta(j+1)*zbeta(j+1)/zdbarj
+  zwork(1:iter,1)   =  zdelta(1:iter) -za
+  zwork(2:iter,2)   =  zbeta (2:iter)
+  zwork(1:iter-1,3) =  0.0_JPRB
+  zwork(iter,3)     =  zbeta(iter+1)*zbeta(iter+1)
 
-!--- zbhatj is the Gauss-Radau rule upper bound:
-!--- zbbarj is the Gauss-Radau rule lower bound:
+  call ptsv
 
-  zbhatj = zbj + zbeta(j+1)*zbeta(j+1)*zcj*zcj &
-   &/(zdj*(zohatj*zdj-zbeta(j+1)*zbeta(j+1)))
-  zbbarj = zbj + zbeta(j+1)*zbeta(j+1)*zcj*zcj &
-   &/(zdj*(zobarj*zdj-zbeta(j+1)*zbeta(j+1)))
+  zwork(1:iter,4) = zdelta(1:iter)
+  zwork(iter+1,4) = za + zwork(iter,3)
+  zwork(1:iter,1) = zbeta(2:iter+1)
 
-!--- zbuj is the Gauss-Lobatto rule upper bound:
+  iter=iter+1
+  call steqr
+  iter=iter-1
 
-  zouj = zdhatj*zdbarj*(ztheta1/zdhatj - _ONE_/zdbarj)/(zdbarj-zdhatj)
-  zgamuj2 = zdhatj*zdbarj*(ztheta1 - _ONE_)/(zdbarj-zdhatj)
+  pgolubl_inv=0.0_JPRB
+  pgolubl_log=0.0_JPRB
+  do jm=1,iter+1
+    pgolubl_inv = pgolubl_inv + zv(1,jm)*zv(1,jm) / zwork(jm,4)
+    pgolubl_log = pgolubl_log + zv(1,jm)*zv(1,jm)*log(zwork(jm,4))
+  enddo
 
-  zbuj = zbj + zgamuj2*zcj*zcj/(zdj*(zouj*zdj-zgamuj2))
+!--- Calculate what the bounds were at the first iteration
 
-  zbjm1 = zbj
-  zdjm1 = zdj
-  zcjm1 = zcj
-  zdhatjm1 = zdhatj
-  zdbarjm1 = zdbarj
-enddo
+  zwork(1,4) = zdelta(1)
+  zwork(2,4) = za + zbeta(2)*zbeta(2)/(zdelta(1) -za)
+  zwork(1,1) = zbeta(2)
 
-pgolubl = max(zbbarj,zbj)  * znorm2l1
-pgolubu = min(zbhatj,zbuj) * znorm2l1
+  i=iter
+  iter=2
+  call steqr
+  iter=i
+
+  zl_inv = zv(1,1)*zv(1,1)/zwork(1,4) + zv(1,2)*zv(1,2)/zwork(2,4)
+  zl_log = zv(1,1)*zv(1,1)*log(zwork(1,4)) + zv(1,2)*zv(1,2)*log(zwork(2,4))
+
+  zu_inv = 1.0/zdelta(1)
+  zu_log = log(zdelta(1))
+
+!--- check that the bounds have converged towards each other.
+!--- Failure to converge may indicate that za is too large. za must be
+!--- less than the smallest eigenvalue.
+
+  ll_inv_ok = (zl_inv      < pgolubl_inv .AND. &
+             & pgolubl_inv < pgolubu_inv .AND. &
+             & pgolubu_inv < zu_inv              ) .OR. &
+             &(zl_inv      > pgolubl_inv .AND. &
+             & pgolubl_inv > pgolubu_inv .AND. &
+             & pgolubu_inv > zu_inv              )
+
+  ll_log_ok = (zl_log      < pgolubl_log .AND. &
+             & pgolubl_log < pgolubu_log .AND. &
+             & pgolubu_log < zu_log              ) .OR. &
+             &(zl_log      > pgolubl_log .AND. &
+             & pgolubl_log > pgolubu_log .AND. &
+             & pgolubu_log > zu_log              )
+
+  if (.NOT.(ll_inv_ok .AND. ll_log_ok)) then
+    write (nulout,*) 'Bounds on traces have not converged towards each other'
+    write (nulout,*) 'Bounds on trace of inverse:'
+    write (nulout,*) '  first lower bound = ',zl_inv
+    write (nulout,*) '  final lower bound = ',pgolubl_inv
+    write (nulout,*) '  final upper bound = ',pgolubu_inv
+    write (nulout,*) '  first upper bound = ',zu_inv
+    write (nulout,*) 'Bounds on trace of log:'
+    write (nulout,*) '  first lower bound = ',zl_log
+    write (nulout,*) '  final lower bound = ',pgolubl_log
+    write (nulout,*) '  final upper bound = ',pgolubu_log
+    write (nulout,*) '  first upper bound = ',zu_log
+    call ABOR1 ('Bounds on traces have not converged towards each other')
+  endif
+
+!--- convert bounds to degrees of freedom for signal and entropy
+
+  pgolubu_inv = znorm2l1 * (1.0_JPRB - pgolubu_inv)
+  pgolubl_inv = znorm2l1*(1.0_JPRB - pgolubl_inv)
+  pgolubu_log = 0.5_JPRB * znorm2l1 * pgolubu_log / log(2.0_JPRB)
+  pgolubl_log = 0.5_JPRB * znorm2l1 * pgolubl_log / log(2.0_JPRB)
+  CALL GSTATS(1819,1)
+endif
 
 !--- Calculate the solution vector and gradient
 
+CALL GSTATS(1819,0)
 if (ldsolve) then
   zwork(1:iter,1) =  zdelta(1:iter)
   zwork(2:iter,2) =  zbeta (2:iter)
@@ -419,18 +540,11 @@ else
   pgrad = zgrad0
   px    = zx0
 endif
+CALL GSTATS(1819,1)
 
 DO i=1,kmaxit+1
   call deallocate_ctlvec(zcglwk(i))
 ENDDO
-
-!--- Determine eigenpairs of the un-preconditioned Hessian in 'chi'
-!--- space, transform to model variable space and write out.
-
-if (ldevecs) then
-  intot = NPCVECS + ingood
-  if (intot > 0) call xformev(intot,ldanerr)
-endif
 
 !--- transform control variable and gradient back to space with scalar
 !--- product SCAAS
@@ -440,22 +554,16 @@ if (LMPCGL) then
   call precond(pgrad,+2)
 endif
 
+CALL GSTATS(1819,0)
 pgrad%data = _TWO_*pgrad%data*rscalpsqrt_dv%data
 px%data    =       px   %data*rscalpsqrt_dv%data
+CALL GSTATS(1819,1)
 
 !--- close files, etc.
 
 call deallocate_ctlvec(zx0)
 call deallocate_ctlvec(zgrad0)
 call deallocate_ctlvec(zw)
-
-if (ALLOCATED(VCGLEV)) then
-  DO i=1,SIZE(VCGLEV)
-    call deallocate_ctlvec(VCGLEV(i))
-  ENDDO
-  DEALLOCATE (VCGLEV)
-endif
-if (ALLOCATED(RCGLEV)) DEALLOCATE (RCGLEV)
 
 !--- return the number of iterations actually performed
 
@@ -474,9 +582,9 @@ CONTAINS
   INTEGER_M :: info
 
   if (JPRB == N_DEFAULT_REAL_KIND) then
-    call SSTEQR ('I',iter,zritz,zwork,zv,kmaxit,zsstwrk,info)
+    call SSTEQR ('I',iter,zwork(1,4),zwork,zv,kmaxit+1,zsstwrk,info)
   else if (JPRB == N_DOUBLE_KIND) then
-    call DSTEQR ('I',iter,zritz,zwork,zv,kmaxit,zsstwrk,info)
+    call DSTEQR ('I',iter,zwork(1,4),zwork,zv,kmaxit+1,zsstwrk,info)
   else
     call ABOR1 ('REAL_B is neither default real nor double precision')
   endif
@@ -499,9 +607,9 @@ CONTAINS
   INTEGER_M :: info
 
   if (JPRB == N_DEFAULT_REAL_KIND) then
-    call SPTSV (iter,1,zwork(1,1),zwork(2,2),zwork(1,3),kmaxit,info)
+    call SPTSV (iter,1,zwork(1,1),zwork(2,2),zwork(1,3),kmaxit+1,info)
   else if (JPRB == N_DOUBLE_KIND) then
-    call DPTSV (iter,1,zwork(1,1),zwork(2,2),zwork(1,3),kmaxit,info)
+    call DPTSV (iter,1,zwork(1,1),zwork(2,2),zwork(1,3),kmaxit+1,info)
   else
     call ABOR1 ('REAL_B is neither default real nor double precision')
   endif

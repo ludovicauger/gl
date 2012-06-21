@@ -80,7 +80,7 @@
     INTEGER_M                 :: IBIGVAL1, ISPEEDUP, INEWKEY, IBIGVAL2
     INTEGER_M                 :: IDUMMY1, IDUMMY2, IDUMMY3, IDUMMY4
 
-    character(len=256), dimension(100) :: carg
+    character(len=256), dimension(300) :: carg
     character(len=10)                 :: copen
     character(len=256)                :: file
     character(len=12)                 :: cdigit
@@ -89,38 +89,8 @@
     character(len=6)        :: no_mess
 
     INTEGER_M, parameter      :: nmax_stype = 255
-    logical                 :: lstype(nmax_stype)
+    logical                   :: lstype(nmax_stype), LL_error
     INTEGER_M                 :: istype, istype_prev
-
-!   Subroutine interface
-
-    interface
-
-         subroutine bufr2odb_aircraft(h,message_number,kerr)
-#include "tsmbkind.h"
-implicit none
-             INTEGER_M              , intent(inout):: h
-             INTEGER_M              , intent(inout):: message_number
-             INTEGER_M              , intent(inout):: kerr
-         end subroutine bufr2odb_aircraft
-
-         subroutine bufr2odb_satob(h,message_number,kerr)
-#include "tsmbkind.h"
-implicit none
-             INTEGER_M              , intent(inout):: h
-             INTEGER_M              , intent(inout):: message_number
-             INTEGER_M              , intent(inout):: kerr
-         end subroutine bufr2odb_satob
-
-         subroutine bufr2odb_paob(h,message_number,kerr)
-#include "tsmbkind.h"
-implicit none
-             INTEGER_M              , intent(inout):: h
-             INTEGER_M              , intent(inout):: message_number
-             INTEGER_M              , intent(inout):: kerr
-         end subroutine bufr2odb_paob
-
-    end interface
 
 !----------------------------------------------------------------------------------
 !   Initialize parallel processing
@@ -130,6 +100,7 @@ implicit none
 !   pid    ---
 
     rc=ODB_init(myproc=myproc,nproc=nproc,pid=pid)
+
 
 !----------------------------------------------------------------------------------
 
@@ -147,20 +118,11 @@ implicit none
     input_file=' '
 
     narg=iargc()
+    LL_error = (narg < 2)
 
-    if(narg < 2) then
-       print*,'Usage -- bufr2odb -i inputfile -p add_pool -s number_of_pools  &
-&                                 -n -d thinning -l db '
-       print*,'      inputfile   -- input file name'
-       print*,'      add_pool    -- 0 no additional pools; 1 add new pools'
-       print*,'      number_of_pools -- number of pools default=1'
-       print*,'      n           -- new db created, default=unknown'
-       print*,'      db          -- data base name, default=ECMA'
-       CALL ODB_abort('bufr2odb', 'Invalid input args')
-    end if
-
+    narg = min(narg,size(carg))
     do  j=1,narg
-    call getarg(j,carg(j))
+      call getarg(j,carg(j))
     end do
 
     copen='UNKNOWN'
@@ -168,23 +130,36 @@ implicit none
     thinning=1
     total_pools=1
 
-    do j=1,narg
-    if(carg(j) == '-i') then
+  j = 1
+  do while (j <= narg)
+    if(carg(j) == '-i' .AND. j < narg) then
        input_file=carg(j+1)
-    elseif(carg(j) == '-s') then
+       j = j + 1
+    elseif(carg(j) == '-s' .AND. j < narg) then
        read(carg(j+1),*) number_of_pools
-    elseif(carg(j) == '-p') then
+       j = j + 1
+    elseif(carg(j) == '-p' .AND. j < narg) then
        read(carg(j+1),*) add_pool
-    elseif(carg(j) == '-d') then
+       j = j + 1
+    elseif(carg(j) == '-d' .AND. j < narg) then
        read(carg(j+1),*) thinning
+       j = j + 1
     elseif(carg(j) == '-n') then
        copen='NEW'
-    elseif(carg(j) == '-l') then
+    elseif(carg(j) == '-l' .AND. j < narg) then
        dbase=carg(j+1)
+       j = j + 1
     else
-       cycle
+      if (myproc == 1) write(0,*) '***Error: Unrecognized arg#',j,' "'//trim(carg(j))//'"'
+      LL_error = .TRUE.
     end if
-    end do
+    j = j + 1
+  end do ! do while (j <= narg)
+
+  if (LL_error) then
+    CALL usage()
+    CALL ODB_abort('bufr2odb', 'Invalid command line args')
+  endif
 
 !
 !-- Open new database for creation (set it to use number_of_pools )
@@ -202,6 +177,8 @@ implicit none
          call bexit(2)
       end if
     end if
+
+    call getmemstat(0, 'BUFR2ODB after ODB_OPEN')
 
 !   if(copen == 'UNKNOWN') then
 !      excess_pools= number_of_pools
@@ -243,6 +220,7 @@ implicit none
 
     call getval(h)
 
+    n=0
     pool_no=pool_number
 
     POOL_LOOP: do pool_no_default=1,number_of_pools
@@ -275,7 +253,6 @@ implicit none
        CALL ODB_abort('Invalid open mode specified', trim(file), iret)
     end if
 
-    n=0
     iret=0
 
     do while(iret == 0)
@@ -385,6 +362,17 @@ implicit none
         call bufr2odb_grad(h,n,thinning,ierr)
         if(ierr /= 0) then
            print*,'Error in bufr2odb_grad'
+           call bexit(2)
+        end if
+
+      case ( 189 )
+
+!     MSG 12 channel radiances
+!     ------------------------
+
+      call bufr2odb_msg(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_msg'
            call bexit(2)
         end if
 
@@ -509,8 +497,6 @@ implicit none
 
 !-- finish with poolno=pool_number (release it also from memory -- after save)
 
-!-- Close database with save
-
     rc = ODB_swapout(h, '*', poolno=pool_number, save=.TRUE.)
 
     end do POOL_LOOP ! do pool_no_default=1,number_of_pools
@@ -518,8 +504,29 @@ implicit none
     print*,myproc,': Number of bufr messages processed ', n
     if (myproc == 1) print*,'Thinning applied ', thinning
 
+!-- Close database with save
+
+    call getmemstat(0, 'BUFR2ODB before ODB_CLOSE')
+
     rc = ODB_close(h, save=.TRUE.)
+
     rc = ODB_end()
 
+CONTAINS
+
+SUBROUTINE usage()
+implicit none
+if (myproc == 1) then
+  write(0,*)'Usage -- bufr2odb -i inputfile -p add_pool -s number_of_pools'
+  write(0,*)'                  -n -d thinning -l db'
+  write(0,*)'      inputfile   -- input file name'
+  write(0,*)'      add_pool    -- 0 no additional pools; 1 add new pools'
+  write(0,*)'      number_of_pools -- number of pools default=1'
+  write(0,*)'      -n          -- new db created, default=unknown'
+  write(0,*)'      db          -- data base name, default=ECMA'
+else
+  call sleep(20)
+endif
+END SUBROUTINE usage
 
  END PROGRAM bufr2odb

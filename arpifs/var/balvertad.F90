@@ -43,15 +43,17 @@ SUBROUTINE BALVERTAD(PSPZZP)
 !        J. Derber     96-10-07 write original
 !        F. Bouttier   96-12-13 cleaning
 !        E. Holm       97-10-01 include ozone balance
+!        M.Hamrud      03-08-01 GFL introduction
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   ,LSPO3
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2
 USE YOMLAP   , ONLY : NVALUE
-USE YOMSP    , ONLY : SPDIV    ,SPT      ,SPO3     ,SPSP
+USE YOMSP    , ONLY : SPDIV    ,SPT      ,SPSP   ,SPGFL
 USE YOMJG    , ONLY : STPS     ,SDIV     ,SO3
 USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
+USE YOM_YGFL , ONLY : YGFL     ,YO3
 
 
 IMPLICIT NONE
@@ -70,24 +72,18 @@ REAL_B,INTENT(OUT) :: PSPZZP(NFLSUR,NSPEC2)
 REAL_B :: ZIN(2*NFLEVG),ZBUF(NFLEVG)
 REAL_B :: ZTPS(NFLEVG+1),ZDIV(NFLEVG),ZO3(NFLEVG)
 REAL_B :: ZSZPG(NFLEVG,NSPEC2V), ZSDIVG(NFLEVG,NSPEC2V)
-REAL_B :: ZSPTG(NFLEVG,NSPEC2V), ZSO3G(NFLEVG,NSPEC2V)
+REAL_B :: ZSPTG(NFLEVG,NSPEC2V), ZSGFLG(NFLEVG,NSPEC2V,YGFL%NUMSPFLDS)
 REAL_B :: ZSPSPG(NSPEC2V)
-REAL_B :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
+REAL_B :: ZDUML(NFLSUR,NSPEC2)
 !     ------------------------------------------------------------------
 
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
 
 ZDUML(:,:)=_ZERO_
-IF (LSPO3) THEN
-  CALL TRMTOS(ZDUML,SPDIV, SPT,  ZDUML,SPO3, SPSP,&
-   &ZSZPG,ZSDIVG,ZSPTG,ZDUMG,ZSO3G,ZSPSPG,&
+CALL TRMTOS(ZDUML,SPDIV, SPT,  SPGFL, SPSP,&
+   &ZSZPG,ZSDIVG,ZSPTG,ZSGFLG,ZSPSPG,&
    &1,.FALSE.)
-ELSE
-  CALL TRMTOS(ZDUML,SPDIV, SPT,  ZDUML,ZDUML,SPSP,&
-   &ZSZPG,ZSDIVG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,&
-   &1,.FALSE.)
-ENDIF
 
 !     2.    Convert from P and unbalanced fields to full fields
 !           ---------------------------------------------------
@@ -95,11 +91,11 @@ ENDIF
 !           2.3 Ozone
 
 CALL GSTATS(1092,0)
-IF (LSPO3) THEN
-!$OMP PARALLEL DO PRIVATE(JSP,IN,ZO3,ZBUF)
+IF (YO3%LSP) THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JSP,IN,ZO3,ZBUF)
   DO JSP=1,NSPEC2V
     IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
-    ZO3(1:NFLEVG) = ZSO3G(1:NFLEVG,JSP)
+    ZO3(1:NFLEVG) = ZSGFLG(1:NFLEVG,JSP,YO3%MPSP)
     CALL MXMAOP(SO3(1,1,IN),NFLEVG,1,&
      &ZO3,1,NFLEVG,ZBUF,1,NFLEVG,&
      &NFLEVG,NFLEVG,1)
@@ -108,7 +104,7 @@ IF (LSPO3) THEN
 !$OMP END PARALLEL DO
 ENDIF
 
-!$OMP PARALLEL DO PRIVATE(JSP,IN,ZDIV,ZBUF,ZTPS,ZIN)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JSP,IN,ZDIV,ZBUF,ZTPS,ZIN)
 DO JSP=1,NSPEC2V
   IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
 
@@ -136,15 +132,9 @@ CALL GSTATS(1092,1)
 !     3.    Transpose data from vertical columns back to level structure
 !           ------------------------------------------------------------
 
-IF (LSPO3) THEN
-  CALL TRSTOM(ZSZPG, ZSDIVG,ZSPTG,ZDUMG,ZSO3G,ZSPSPG,&
-   &PSPZZP,SPDIV, SPT,  ZDUML,SPO3, SPSP,&
-   &1,.FALSE.,.FALSE.)
-ELSE
-  CALL TRSTOM(ZSZPG, ZSDIVG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,&
-   &PSPZZP,SPDIV, SPT,  ZDUML,ZDUML,SPSP,&
-   &1,.FALSE.,.FALSE.)
-ENDIF
+CALL TRSTOM(ZSZPG, ZSDIVG,ZSPTG,ZSGFLG,ZSPSPG,&
+ &PSPZZP,SPDIV, SPT, SPGFL, SPSP,&
+ &1,.FALSE.,.FALSE.)
 
 !     ------------------------------------------------------------------
 

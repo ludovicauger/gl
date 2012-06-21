@@ -47,7 +47,7 @@ TYPE(FULLPOS_TYPE) :: TFP_PD    ! Pressure departure (NH)
 TYPE(FULLPOS_TYPE) :: TFP_VD    ! Vertical Divergence (NH)
 TYPE(FULLPOS_TYPE) :: TFP_VW    ! true vertical velocity w (NH)
 TYPE(FULLPOS_TYPE) :: TFP_FUA(JPOSVX2)  ! Free upper air fields
-TYPE(FULLPOS_TYPE) :: TFP_SCVA(JPOSSCVA) ! Passive scalars
+TYPE(FULLPOS_TYPE) :: TFP_GFL(JPOSSCVA) ! Passive scalars
 
 
 ! Individual 2D dynamic :
@@ -232,6 +232,9 @@ TYPE(FPDSPHY) :: GFP_ES    !Evaporation of snow
 TYPE(FPDSPHY) :: GFP_SMLT  !Snow melt
 TYPE(FPDSPHY) :: GFP_LSPF  !large scale precipitation fraction
 TYPE(FPDSPHY) :: GFP_10FG  !Wind gust at 10 m (max since previous pp)
+TYPE(FPDSPHY) :: GFP_SPAR  !Surface PARadiation
+TYPE(FPDSPHY) :: GFP_SUVB  !Surface UV-B radiation
+TYPE(FPDSPHY) :: GFP_CAPE  !Conv.avail.potential energy
 
 ! Individual surface cumulated fluxes :
 

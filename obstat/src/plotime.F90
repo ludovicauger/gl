@@ -17,7 +17,7 @@ real, intent(in) :: xdim,ydim   ! dimension of allocated plot page
 logical, intent(in) :: lpublish ! alters plot for publishing
 
 real, allocatable :: zvalx(:),zvaly(:)
-character (len=7), allocatable :: cpop(:),cpop2(:),ctim(:)
+character (len=8), allocatable :: cpop(:),cpop2(:),ctim(:)
 
 real, parameter :: yamtit=0.2       ! amount of y space used for title
 real, parameter :: yamsub=0.2       ! amount of y space used for subtitles
@@ -114,7 +114,7 @@ ymax=0.
 do jitm=1,min(2,sta(js)%nbitm)
   do jbin=1,sta(js)%nbbin
     ipop=sta(js)%pop(jbin,jitm)
-    write(cpop(jbin),'(i7)') ipop
+    write(cpop(jbin),'(i8)') ipop
     if (ipop>0) then
 !!!      zval=sta(js)%stat(jbin,jitm,idxavg)/float(ipop) !for average
         if (lstdev) then
@@ -129,7 +129,7 @@ do jitm=1,min(2,sta(js)%nbitm)
     if (loverlay) then
       ipop=sta2(js2)%pop(jbin,jitm)
       ! for overlay, red pop is the signed diff w.r.t. the ref dataset.
-      write(cpop2(jbin),'(sp,i7)') sta(js)%pop(jbin,jitm)-ipop
+      write(cpop2(jbin),'(sp,i8)') sta(js)%pop(jbin,jitm)-ipop
       if (ipop>0) then
 !!!        zval=sta2(js2)%stat(jbin,jitm,idxavg)/float(ipop) !for average
         if (lstdev) then

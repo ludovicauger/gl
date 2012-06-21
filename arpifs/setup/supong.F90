@@ -78,8 +78,7 @@ SUBROUTINE SUPONG
 
 USE YOMCST   , ONLY : RPI    , RG
 USE YOMCT0   , ONLY : LNHDYN , NPROC
-USE YOMDIM   , ONLY : NPROMA , NDGLG  , NFLEVG , NMSMAX  , LSPT   , &
-                    & LSPQ   , LSPI   , LSPL
+USE YOMDIM   , ONLY : NPROMA , NDGLG  , NFLEVG , NMSMAX  , LSPT
 USE YOMDYNA  , ONLY : NPDVAR
 USE YOMDYN   , ONLY : TSTEP  , SITLAF , SIDPHI
 USE YOMGEM   , ONLY : VAH    , VBH    , VDELB  , VC
@@ -88,8 +87,8 @@ USE YOMPONG  , ONLY : NSPONGE, REPONBT, REPONTP, REPONTAU, REPONGF, &
                     & REPONGH, RT_SPNG, RU_SPNG, RV_SPNG , RT00   , &
                     & RU00   , RV00
 USE YOMSP    , ONLY : SPOR   , SPSP   , SPT    , SPQ     , SPW    , &
-                    & SPS    , SPSPD
-USE YEMSP    , ONLY : SPUB   , SPVB
+                    & SPS    , SPSPD  , SPUB   , SPVB
+USE YOM_YGFL , ONLY : YQ,Yl,YI
 
 IMPLICIT NONE
 
@@ -287,21 +286,21 @@ ELSEIF ( NSPONGE == 2 ) THEN
   RV_SPNG(1:NFLEVG) = SPVB(1:NFLEVG)
 
   ! specific humidity
-  IF ( LSPQ ) THEN
+  IF ( YQ%LSP ) THEN
     ZQ(1:NFLEVG) = SPQ(1:NFLEVG, 1)
   ELSE
     ZQ(1:NFLEVG) = _ZERO_
   ENDIF
 
   ! liquid water
-  IF ( LSPL ) THEN
+  IF ( YL%LSP ) THEN
     ZL(1:NFLEVG) = SPW(1:NFLEVG, 1)
   ELSE
     ZL(1:NFLEVG) = _ZERO_
   ENDIF
 
   ! ice
-  IF ( LSPI ) THEN
+  IF ( YI%LSP ) THEN
     ZI(1:NFLEVG) = SPS(1:NFLEVG, 1)
   ELSE
     ZI(1:NFLEVG) = _ZERO_

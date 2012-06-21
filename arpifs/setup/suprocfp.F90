@@ -41,7 +41,7 @@ REAL_B :: ZFRL, ZLOO, ZLSDEPI
 !                        characteristics
 !         PLA, PLO : global latitudes, longitudes of all output points
 !         OUTPUT : 
-KPROCFP  : processor number each point belongs
+!         KPROCFP  : processor number each point belongs
 
 !        IMPLICIT ARGUMENTS
 !        --------------------

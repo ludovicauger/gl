@@ -1,4 +1,4 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMDFHD/RRDXTAU, RDAMPDIV, REXPKDX, REXPQG, ROOFRP
+NAMELIST/NAMDFHD/ REXPKDX, REXPQG, ROOFRP
 
 !     ------------------------------------------------------------------

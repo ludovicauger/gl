@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'redun_robody_1.sql'
 //
-//   Last updated:  16-Oct-2001
+//   Last updated:  07-Mar-2003
 //
 
 READONLY;
@@ -18,5 +18,4 @@ CREATE VIEW redun_robody_1 AS
   WHERE	 (obstype = $synop
     OR    obstype = $paob)
     AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
-//  AND  (status.active@hdr = 1) AND (tslot = $tslot)
 ;

@@ -55,7 +55,8 @@ SUBROUTINE SUVAR(KULOUT)
 !        Modified by M. Torki     : 99-02-20 N1CG1 (precond. CG) parameters
 !        Modified by Y. Tremolet  : 00-03-20 Added call to SUEDFI and
 !                                            default switches for Jc-DFI.
-!        Modified by N. Bormann:     01-09-21 Initialise lamv_reassign_passive
+!        Modified by N. Bormann   : 01-09-21 Initialise lamv_reassign_passive
+!        Modified by A. Dethof    : 03-04240 Initialise lreo3_bcor
 !     -------------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -66,7 +67,7 @@ USE YOMVAR   , ONLY : JPNRFT   ,NREFTS   ,NANATS   ,NGRATS   ,&
             &NITER    ,NSIMU    ,NINFRA   ,&
             &NMIMP    ,NSIM4D   ,NDIAG    ,&
             &NFRREF   ,NFRANA   ,NFRGRA   ,NSIM4DL  ,&
-            &NUPTRA   ,NPCVECS  ,NBGVECS  ,NWRIEVEC ,&
+            &NUPTRA   ,MUPTRA   ,NPCVECS  ,NBGVECS  ,NWRIEVEC ,&
             &NFGFCLEN ,RDX      ,ALPHAG   ,ALPHAV, RXMIN ,EVBCGL   ,&
             &RCVGE    ,R_NORM_REDUCTION_ABORT_LEVEL ,R_MAX_CNUM_PC ,&
             &LTEST    ,LTRREF   ,LZOWA    ,LTESTVAR ,&
@@ -81,7 +82,8 @@ USE YOMVAR   , ONLY : JPNRFT   ,NREFTS   ,NANATS   ,NGRATS   ,&
             &LJCDFI  , LUSEJCDFI,LUSEJCNMI,ZEPSNEG  ,&
             &LN1CG1   ,N1IMP    ,NSELECT  ,&
             &NPRECO   ,NBFGSB   ,L3DFGAT  ,LCONGRAD ,LAMV_REASSIGN_PASSIVE,&
-            &LSKIPMIN ,LMODERR, LREPRO4DVAR, LAVARC
+            &LSKIPMIN ,LMODERR, LREPRO4DVAR, LREO3_BCOR, LAVARC, &
+            &L_INFO_CONTENT, N_INFO_CONTENT_METHOD, N_INFO_CONTENT_SEED
 USE YOMHCP   , ONLY : NHECP
 USE YOMJR
 USE YOMSENS  , ONLY : LGRVOL   ,NJROPT   ,LMINI     ,LBSENS
@@ -136,6 +138,10 @@ LUSEJCDFI = .FALSE.
 LTRAJHR   = .false.
 LTRAJGP   = .false.
 
+L_INFO_CONTENT = .false.
+N_INFO_CONTENT_METHOD = 1
+N_INFO_CONTENT_SEED = 0
+
 LAVARC=.FALSE.
 LTRREF=.FALSE.
 LAVCGL=.FALSE.
@@ -168,7 +174,7 @@ NMIMP=4
 NSIM4D=0
 NSIM4DL=999
 NDIAG=1
-RDX=1.E-11_JPRB
+RDX=1.0E-12_JPRB
 ALPHAG=1.E+6_JPRB
 ALPHAV=_ONE_
 RXMIN = SQRT(EPSILON(Z))
@@ -187,6 +193,7 @@ ENDDO
 
 LGRASCAL=.FALSE.
 NUPTRA=99999
+MUPTRA=2
 IF(NCONF == 131) THEN
   NBGVECS=50
   LBGTRUNC=.TRUE.
@@ -258,6 +265,7 @@ NPRECO=0
 NBFGSB=2
 NSELECT=1
 LAMV_REASSIGN_PASSIVE = .FALSE.
+LREO3_BCOR = .FALSE.
 
 !      ----------------------------------------------------------------
 
@@ -275,6 +283,8 @@ READ(NULNAM,NAMSENS)
 
 CALL POSNAM(NULNAM,'NAMVFP')
 READ(NULNAM,NAMVFP)
+
+!      ----------------------------------------------------------------
 
 IF(.NOT.LJCNMI.AND..NOT.LJCNMTL) THEN
   LJC=.FALSE.
@@ -311,6 +321,8 @@ IF (LAVCGL .AND. NCONF /= 131) CALL ABOR1 ('LAVCGL requires config 131')
 !*    check: NUPTRA must be specified in the namelist for security
 IF ( (LOBSC1.OR.(NCONF==131)) .AND. (NUPTRA==99999) )&
   &CALL ABOR1('NUPTRA must be specified in NAMVAR (e.g.-1)')
+IF ( (LOBSC1.OR.(NCONF==131)) .AND. (NUPTRA>MUPTRA) )&
+  &CALL ABOR1('NUPTRA must be smaller or equal to MUPTRA')
 
 !*    check: LBGOBS and LBGM require randomisation
 IF(LBGOBS .AND. NBGVECS == 0)&
@@ -381,16 +393,16 @@ WRITE(KULOUT,'('' NFRREF = '',I6,'' NFRANA = '',I6 &
 WRITE(KULOUT,*)' NREFTS = ',NREFTS(0),(NREFTS(J),J=1,ABS(NREFTS(0)))
 WRITE(KULOUT,*)' NANATS = ',NANATS(0),(NANATS(J),J=1,ABS(NANATS(0)))
 WRITE(KULOUT,*)' NGRATS = ',NGRATS(0),(NGRATS(J),J=1,ABS(NGRATS(0)))
-WRITE(KULOUT,'('' NUPTRA = '',I6,'' NBGVECS= '',I6 &
+WRITE(KULOUT,'('' NUPTRA = '',I6,'' MUPTRA = '',I6,'' NBGVECS= '',I6 &
     &,'' LBGTRUNC= '',L2,'' NBGTRUNC= '',I6 &
     &,'' LBGOBS= '',L2,'' LBGM= '',L2)')&
-    &NUPTRA,NBGVECS,LBGTRUNC,NBGTRUNC,LBGOBS,LBGM
+    &NUPTRA,MUPTRA,NBGVECS,LBGTRUNC,NBGTRUNC,LBGOBS,LBGM
 WRITE(KULOUT,*) ' LTOVSCV=',LTOVSCV
 WRITE(KULOUT,*) ' L_CHECK_CONVERGENCE = ',L_CHECK_CONVERGENCE
 WRITE(KULOUT,*) ' R_NORM_REDUCTION_ABORT_LEVEL = ',&
                   &R_NORM_REDUCTION_ABORT_LEVEL
-WRITE(KULOUT,*) ' LTRAJHR=',LTRAJHR
-WRITE(KULOUT,*) ' LTRAJGP=',LTRAJGP
+WRITE(KULOUT,'('' LTRAJHR= '',L2,'' LTRAJGP= '',L2)') LTRAJHR,LTRAJGP
+WRITE(KULOUT,'('' LMODERR= '',L2)') LMODERR
 WRITE(KULOUT,'('' LREPRO4DVAR= '',L2,'' LSLADREP= '',L2,'' LTOVSREP= '',L2)')&
     & LREPRO4DVAR, LSLADREP, LTOVSREP
 

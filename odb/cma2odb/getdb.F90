@@ -20,6 +20,13 @@ USE odbshared, ONLY : UNDEFDB_actual
 USE context, only : mctx_debug_proc
 
 implicit none
+INTERFACE
+#include "getactivedb.h"
+#include "abortdb.h"
+#include "ctxinitdb.h"
+#include "ctxgetdb.h"
+#include "lnkdb.h"
+END INTERFACE
 
 character(len=*),   intent(in) :: cdretr
 INTEGER_M      ,    intent(in) :: kversion
@@ -40,13 +47,14 @@ INTEGER_M :: iexecv, ihandle, itmp, lenretr, imxupd
 INTEGER_M :: infotrace(10), iobstype, icodetype, isensor
 INTEGER_M :: rc, idctx, ihdr_min, ihdr_max, iall
 INTEGER_M :: iset, itslot
-INTEGER_M,external :: getactivedb
 
 #include "openmp_obs.h"
 
 !$OMP CRITICAL
 
 ihandle = getactivedb()
+
+idctx = -1
 
 lenretr = len(cdretr)
 
@@ -116,10 +124,13 @@ if (rc < 0) then
                kversion)
 endif
 
-!-- The following will evolve; a bit hardcoded now ;-(
-CALL setpoolmaskdb(ihandle, idctx, 2, &  ! We want to use poolmask version#2, where the tslot is present
-                   ktslot, iobstype, icodetype, isensor, &
-                   MDIDB, MDIDB)         ! We don't care about (subtype, bufrtype) here
+!-- The following may evolve ...
+CALL setpoolmaskdb(ihandle, idctx, &
+                   ! We want to use the poolmask-view, version#1, where the tslot is NOT present
+                   1, &
+                   trim(cdretr), kversion, &
+                   -1, iobstype, icodetype, isensor, & ! Note: -1 ==> any tslot
+                   -1, -1, -1)  ! We don't care about (subtype, bufrtype, satinst) now
 
 kret = 0
 
@@ -247,6 +258,8 @@ if (kret == 0) then
 !-- OBS_BOXES only
     CALL postproc_obs_boxes(kret)
   endif
+
+  CALL unsetpoolmaskdb(ihandle, idctx) !... since you may not be always calling PUTDB() ...
 endif
 
 if (db_trace) then
@@ -296,7 +309,7 @@ END SUBROUTINE preproc_hopxx
 
 SUBROUTINE preproc_hretr()
 implicit none
-LLexecv(5:12) = .FALSE.
+LLexecv(5:13) = .FALSE.
 if (LLRAD1C) then
   LLexecv(5) = .TRUE.   ! for 'sathdr_screen_atovs'
 else if (LLTOVCC) then
@@ -309,6 +322,8 @@ else if (LLSSMI) then
   LLexecv(11) = .TRUE.  ! for 'satmlev_screen_ssmi'
 else if (LLSATOB) then
   LLexecv(12) = .TRUE.  ! for 'sathdr_screen_satob'
+else if (LLREO3) then
+  LLexecv(13) = .TRUE.  ! for 'sathdr_screen_reo3'
 endif
 END SUBROUTINE preproc_hretr
 
@@ -418,7 +433,7 @@ if (cdretr == trim(maxobsort)//'HDR') then
 
   allocate(iparent(ipa))
   iparent(1:ipa) = ROBSU(1:ipa,MDBONM)
-  CALL lnkdb(iparent, ipa, MOBSU(1,MDBONM), ich, MLNKH2B, iret)
+  CALL lnkdb(iparent, ipa, MOBSU(1:,MDBONM), ich, MLNKH2B, iret)
   deallocate(iparent)
 
   DO JLOOP=1,NROWS_ROBSU

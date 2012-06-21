@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'thinn_robhdr_5.sql'
 //
-//   Last updated:  17-May-2001
+//   Last updated:  05-Mar-2003
 //
 
 READONLY;
@@ -22,9 +22,9 @@ CREATE VIEW thinn_robhdr_5 AS
          dataproc,                     // r/o
          trlat, trlon,                 // r/o
 	 lat, lon
-  FROM   index, hdr, sat, satob
-  WHERE	 (obstype = $satob)
+  FROM   timeslot_index, index, hdr, sat, satob
+  WHERE	 (status.passive@hdr + status.rejected@hdr + status.blacklisted@hdr == 0)
+    AND  (obstype = $satob)
     AND  (obschar.codetype =  90)
-    AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
-//  AND  (status.active = 1) AND (tslot = $tslot)
+    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

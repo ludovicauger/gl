@@ -1,7 +1,9 @@
 MODULE EFTDIR_CTL_MOD
 CONTAINS
-SUBROUTINE EFTDIR_CTL(PGP,KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_GPB, &
- & KVSETUV,KVSETSC,KPTRGP,CPL_PROC,AUX_PROC)
+SUBROUTINE EFTDIR_CTL(KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_GPB, &
+ & KVSETUV,KVSETSC,KPTRGP,&
+ & KVSETSC3A,KVSETSC3B,KVSETSC2,&
+ & PGP,PGPUV,PGP3A,PGP3B,PGP2,AUX_PROC)
 
 
 !**** *EFTDIR_CTL - Direct Fourier transform control
@@ -19,7 +21,7 @@ SUBROUTINE EFTDIR_CTL(PGP,KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_GPB, &
 !     KF_SCALARS_G - global number of scalar spectral fields
 !     KF_GP        - total number of output gridpoint fields
 !     KF_FS        - total number of fields in fourier space
-!     KF_GPB       - total global number of output gridpoint fields
+!     KF_GPB	   - total global number of output gridpoint fields
 !     PGP     -  gridpoint array
 !     KVSETUV - "B" set in spectral/fourier space for
 !                u and v variables
@@ -41,10 +43,10 @@ SUBROUTINE EFTDIR_CTL(PGP,KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_GPB, &
 !     Modifications.
 !     --------------
 !        Original : 00-03-03
-!           G. Radnoti 01-03-13 adaptation to aladin (coupling)
-!        01-08-28 : G. Radnoti & R. El Khatib Fix for NPROMATR /= 0
-!        19-11-01 : G. Radnoti  bug corection by introducing cpl_int interface
-!        02-09-30 : P. Smolikova  AUX_PROC for d4 in NH
+!	    G. Radnoti 01-03-13 adaptation to aladin (coupling)
+!	 01-08-28 : G. Radnoti & R. El Khatib Fix for NPROMATR /= 0
+!	 19-11-01 : G. Radnoti	bug corection by introducing cpl_int interface
+!	 02-09-30 : P. Smolikova  AUX_PROC for d4 in NH
 
 !     ------------------------------------------------------------------
 
@@ -59,52 +61,71 @@ USE TPM_DISTR
 USE TRGTOL_MOD
 USE FOURIER_OUT_MOD
 USE FTDIR_MOD
-
-USE CPL_INT_MOD
+USE YOMGSTATS, ONLY : LSYNCSTATS
 
 IMPLICIT NONE
 
 ! Dummy arguments
-REAL_B , INTENT(IN) :: PGP(:,:,:)
+
 INTEGER_M,INTENT(IN) :: KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_GPB
 INTEGER_M ,OPTIONAL, INTENT(IN) :: KVSETUV(:)
 INTEGER_M ,OPTIONAL, INTENT(IN) :: KVSETSC(:)
 INTEGER_M ,OPTIONAL, INTENT(IN) :: KPTRGP(:)
-EXTERNAL CPL_PROC
-OPTIONAL CPL_PROC
+INTEGER_M ,OPTIONAL, INTENT(IN) :: KVSETSC3A(:)
+INTEGER_M ,OPTIONAL, INTENT(IN) :: KVSETSC3B(:)
+INTEGER_M ,OPTIONAL, INTENT(IN) :: KVSETSC2(:)
+REAL_B,OPTIONAL    , INTENT(IN) :: PGP(:,:,:)
+REAL_B,OPTIONAL    , INTENT(IN) :: PGPUV(:,:,:,:)
+REAL_B,OPTIONAL    , INTENT(IN) :: PGP3A(:,:,:,:)
+REAL_B,OPTIONAL    , INTENT(IN) :: PGP3B(:,:,:,:)
+REAL_B,OPTIONAL    , INTENT(IN) :: PGP2(:,:,:)
 EXTERNAL AUX_PROC
 OPTIONAL AUX_PROC
+
 ! Local variables
 REAL_B,ALLOCATABLE :: ZGTF(:,:)
 REAL_B :: ZDUM
-
-INTEGER_M :: IST, INUL, JGL,IGL
+INTEGER_M :: IST,INUL,JGL,IGL
 INTEGER_M :: IVSETUV(KF_UV_G)
 INTEGER_M :: IVSETSC(KF_SCALARS_G)
 INTEGER_M :: IVSET(KF_GP)
+INTEGER_M :: IFGP2,IFGP3A,IFGP3B,IOFF,J3
+
 !     ------------------------------------------------------------------
 
 ! Field distribution in Spectral/Fourier space
 
-IF(LALLOPERM) THEN
-  IF(ALLOCATED(ZGTF)) THEN
-    IF( .NOT. (SIZE(ZGTF,1) == KF_FS .AND. SIZE(ZGTF,2) ==  D%NLENGTF) ) THEN
-      DEALLOCATE(ZGTF)
-    ENDIF
-  ENDIF
-ENDIF
-IF(.NOT.ALLOCATED(ZGTF)) THEN
-  ALLOCATE(ZGTF(KF_FS,D%NLENGTF))
-ENDIF
+ALLOCATE(ZGTF(KF_FS,D%NLENGTF))
+
 IF(PRESENT(KVSETUV)) THEN
   IVSETUV(:) = KVSETUV(:)
 ELSE
   IVSETUV(:) = -1
 ENDIF
+IVSETSC(:) = -1
 IF(PRESENT(KVSETSC)) THEN
   IVSETSC(:) = KVSETSC(:)
 ELSE
-  IVSETSC(:) = -1
+  IOFF=0
+  IF(PRESENT(KVSETSC2)) THEN
+    IFGP2=UBOUND(KVSETSC2,1)
+    IVSETSC(1:IFGP2)=KVSETSC2(:)
+    IOFF=IOFF+IFGP2
+  ENDIF
+  IF(PRESENT(KVSETSC3A)) THEN
+    IFGP3A=UBOUND(KVSETSC3A,1)
+    DO J3=1,UBOUND(PGP3A,3)
+      IVSETSC(IOFF+1:IOFF+IFGP3A)=KVSETSC3A(:)
+      IOFF=IOFF+IFGP3A
+    ENDDO
+  ENDIF
+  IF(PRESENT(KVSETSC3B)) THEN
+    IFGP3B=UBOUND(KVSETSC3B,1)
+    DO J3=1,UBOUND(PGP3B,3)
+      IVSETSC(IOFF+1:IOFF+IFGP3B)=KVSETSC3B(:)
+      IOFF=IOFF+IFGP3B
+    ENDDO
+  ENDIF
 ENDIF
 
 IST = 1
@@ -122,27 +143,23 @@ ENDIF
 ! Transposition
 
 CALL GSTATS(158,0)
-CALL TRGTOL(ZGTF,PGP,KF_FS,KF_GP,IVSET,KPTRGP)
+CALL TRGTOL(ZGTF,KF_FS,KF_GP,KF_SCALARS_G,IVSET,KPTRGP,&
+ &PGP,PGPUV,PGP3A,PGP3B,PGP2)
 CALL GSTATS(158,1)
 CALL GSTATS(106,0)
 
 ! Periodization of auxiliary fields in x direction
-IF (PRESENT(AUX_PROC)) THEN 
+IF (PRESENT(AUX_PROC)) THEN
   CALL AUX_PROC(ZGTF,ZDUM,KF_FS,D%NLENGTF,1,D%NDGL_FS,0,.TRUE.,&
-   & D%NSTAGTF,INUL,INUL,INUL)
+	& D%NSTAGTF,INUL,INUL,INUL)
 ENDIF
+
 
 ! Fourier transform
-IF(LALLOPERM) THEN
-  IF(ALLOCATED(FOUBUF_IN)) THEN
-    IF(SIZE(FOUBUF_IN) < D%NLENGT0B*2*KF_FS) THEN
-      DEALLOCATE(FOUBUF_IN)
-    ENDIF
-  ENDIF
-ENDIF
-IF(.NOT.ALLOCATED(FOUBUF_IN)) ALLOCATE(FOUBUF_IN(D%NLENGT0B*2*KF_FS))
 
-CALL GSTATS(1740,0)
+ALLOCATE(FOUBUF_IN(D%NLENGT0B*2*KF_FS))
+
+IF (.NOT.LSYNCSTATS) CALL GSTATS(1640,0)
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JGL,IGL)
 DO JGL=1,D%NDGL_FS
   IGL = JGL
@@ -155,10 +172,8 @@ DO JGL=1,D%NDGL_FS
   CALL FOURIER_OUT(ZGTF,KF_FS,IGL)
 ENDDO
 !$OMP END PARALLEL DO
-CALL GSTATS(1740,1)
-IF(.NOT.LALLOPERM) THEN
-  DEALLOCATE(ZGTF)
-ENDIF
+IF (.NOT.LSYNCSTATS) CALL GSTATS(1640,1)
+DEALLOCATE(ZGTF)
 CALL GSTATS(106,1)
 
 !     ------------------------------------------------------------------

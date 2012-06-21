@@ -13,7 +13,7 @@ USE YOMPHY   , ONLY : NBITER   ,NOIR, NDPSFI, NPHYREP ,LMPHYS   ,LREASUR  ,&
             &LRRMES   ,LSFHYD   ,LSNV     ,LSOLV    ,LFGEL    ,&
             &LSRCON   ,LSRCONT  ,LSLC     ,LRRGUST  ,&
             &LO3ABC   ,LSTRA    ,LSTRAS   ,LTHERMO  ,LVDIF    ,&
-            &LRAYLU   ,LREWS	,LRAYPL	  ,LCVLIS   ,LCVCAS   ,&
+            &LRAYLU   ,LREWS    ,LRAYPL   ,LCVLIS   ,LCVCAS   ,&
             &LVGSN    ,LNEBNXR  ,LFPCOR   ,LNOIAS
 USE YOEPHY   , ONLY : LEPHYS    ,&
             &LECOND   ,LECUMF   ,LEDCLD   ,LEEVAP   ,LEGWDG   ,&
@@ -30,7 +30,6 @@ USE YOPHLC   , ONLY : ALPHA    ,AH0      ,USTARL   ,&
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,&
             &LRETCFOU ,LWRTCFOU
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMNMIA  , ONLY : LNMIRQ   ,LNMIDB   ,LTIDCEP
 USE YOMINI   , ONLY : NEINI
 USE YOMDFI   , ONLY : NEDFI
 USE YOMVRTL  , ONLY : L131TL
@@ -42,7 +41,7 @@ USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LTRAJPST ,&
             &LSMOOTHD ,LSMOOTHA ,LSMOOTHB ,LCVRASP  ,&
             &LGWDSP   ,LRAYSP   ,LSTRASP  ,LVDIFSP  ,LRRMESSP ,LCLOUDS
 USE YOMRCOEF , ONLY : LRCOEF    ,LTLADDIA ,LGLOBRAD
-USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
+USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95, NG2D95, NG3D95, NG3P95, NG3S95
 USE YOMDYNA  , ONLY : LGWADV
 
 #ifdef DOC
@@ -125,24 +124,22 @@ USE YOMDYNA  , ONLY : LGWADV
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model. 
 !        Modified by F. Bouyssel  : 2002-12-18 Cleaning of LCVPPLIS
-!        Modified by E. Bazile	  : 2003-02-13 LFPCOR
-!        Modified by E. Bazile	  : 2003-02-18 LNOIAS
+!        Modified by E. Bazile    : 2003-02-13 LFPCOR
+!        Modified by E. Bazile    : 2003-02-18 LNOIAS
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+! * DUMMY:
+INTEGER_M,INTENT(IN) :: KULOUT
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KULOUT
+!     ------------------------------------------------------------------
 
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: NG2D95, NG3D95, NG3P95, NG3S95, NG3T95
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IERR
 
-
+!     ------------------------------------------------------------------
 #include "namphy.h"
 #include "naephy.h"
 #include "naphlc.h"
@@ -321,23 +318,23 @@ RDEGREW=1.5_JPRB
 
 
 IF (LECMWF) THEN
+  LEPCLD=.TRUE.
+  LEVDIF=.TRUE.
+  LESURF=.TRUE.
+  LECOND=.FALSE.
+  LECUMF=.TRUE.
+  LEEVAP=.TRUE.
+  LEGWDG=.TRUE.
+  LEOZOC=.TRUE.
+  LEQNGT=.TRUE.
+  LERADI=.TRUE.
+  LERADS=.TRUE.
+  LESICE=.TRUE.
+  LEDCLD=.TRUE.
+  LEO3CH=.FALSE.
+  LEMETHOX=.TRUE.
   IF(NCONF == 1) THEN
     LEPHYS=.TRUE.
-    LEPCLD=.TRUE.
-    LEVDIF=.TRUE.
-    LESURF=.TRUE.
-    LECOND=.FALSE.
-    LECUMF=.TRUE.
-    LEEVAP=.TRUE.
-    LEGWDG=.TRUE.
-    LEOZOC=.TRUE.
-    LEQNGT=.TRUE.
-    LERADI=.TRUE.
-    LERADS=.TRUE.
-    LESICE=.TRUE.
-    LEDCLD=.TRUE.
-    LEO3CH=.FALSE.
-    LEMETHOX=.TRUE.
   ENDIF
   IF(NCONF == 131) THEN
     LERADI2 = .TRUE.
@@ -348,18 +345,8 @@ IF (LECMWF) THEN
     LECOND2 = .TRUE.
     IF(L131TL) THEN
       LEPHYS=.TRUE.
-      LEVDIF=.TRUE.
-      LESURF=.TRUE.
       LECOND=.TRUE.
-      LECUMF=.TRUE.
-      LEEVAP=.TRUE.
-      LEGWDG=.TRUE.
-      LEOZOC=.TRUE.
-      LEQNGT=.TRUE.
-      LERADI=.TRUE.
-      LERADS=.TRUE.
-      LESICE=.TRUE.
-      LEDCLD=.TRUE.
+      LEPCLD=.FALSE.
     ENDIF
     LSPHLC=.TRUE.
     LVDFLC=.TRUE.
@@ -367,26 +354,25 @@ IF (LECMWF) THEN
     LZMCON=.TRUE.
     LKEXP =.TRUE.
   ENDIF
+  IF (NCONF == 401 .OR. NCONF == 501) THEN
+    LEPHYS = .TRUE.
+    LECOND = .TRUE.
+    LEPCLD = .FALSE.
+
+    LETRAJP = .TRUE.
+    LERADI2 = .TRUE.
+    LERADS2 = .TRUE.
+    LEVDIF2 = .TRUE.
+    LEGWDG2 = .TRUE.
+    LECUMF2 = .TRUE.
+    LECOND2 = .TRUE.
+  ENDIF
+
   IF(NCONF == 601.OR.NCONF == 801) THEN
 
 !      Full physics when computing the trajectory
 
     LEPHYS=.TRUE.
-    LEPCLD=.TRUE.
-    LEVDIF=.TRUE.
-    LESURF=.TRUE.
-    LECOND=.FALSE.
-    LECUMF=.TRUE.
-    LEEVAP=.TRUE.
-    LEGWDG=.TRUE.
-    LEOZOC=.TRUE.
-    LEQNGT=.TRUE.
-    LERADI=.TRUE.
-    LERADS=.TRUE.
-    LESICE=.TRUE.
-    LEDCLD=.TRUE.
-    LEO3CH=.FALSE.
-    LEMETHOX=.TRUE.
 
 !      Simple scheme for TL and ADJ
 
@@ -480,6 +466,13 @@ READ(NULNAM,NAMSIMPHL)
 
 CALL POSNAM(NULNAM,'NAMRCOEF')
 READ(NULNAM,NAMRCOEF)
+
+!
+!-------------------------------------------------
+! Initialize profile extractions for the Single Column Model .
+!-------------------------------------------------
+!
+CALL SUSCM(KULOUT)
 
 !     ------------------------------------------------------------------
 
@@ -604,7 +597,7 @@ WRITE(UNIT=KULOUT,FMT='('' LCVRA = '',L5 ,'' LFPCOR = '',L5&
      &,'' LSNV = '',L5,'' LSOLV = '',L5,'' LFGEL = '',L5,/&
      &,'' LVGSN ='',L5,/&
      &,'' LNEBN = '',L5,'' LNEBNXR = '',L5,'' LSTRAS = '',L5,/&
-     &,'' LGWDC	 = '',L5,'' LRAYFM = '',L5,'' LRAYFM15= '',L5,/&
+     &,'' LGWDC  = '',L5,'' LRAYFM = '',L5,'' LRAYFM15= '',L5,/&
      &,'' LRAYLU  = '',L5,'' LREWS  = '',L5,'' LRAYPL = '',L5 &
      &)')&
  &LCVRA,LFPCOR,LNOIAS,LGWD,LHMTO,LRAY,LSFHYD,LSTRA,LTHERMO,LVDIF,LNEBCO,&
@@ -651,11 +644,6 @@ ENDIF
 !     TESTS OF CONSISTENCY BETWEEN YOMPHY AND INITIALIZATION
 
 IF (.NOT.LMPHYS.AND..NOT.LEPHYS) THEN
-! Normal Mode Initialisation
-  IF (LNMIRQ.AND.LNMIDB.AND.LTIDCEP) THEN
-    WRITE(NULOUT,FMT='('' YOMPHY AND YOMNMIA ARE NOT COMPATIBLE'')')
-    CALL ABOR1(' DIABATIC NMI WITHOUT PHYSICS !')
-  ENDIF
 ! Digital Filter Initialisation
   IF ((NEINI == 2.OR.NEINI == 4).AND.NEDFI >= 2) THEN
     IF (NEDFI <= 5) THEN

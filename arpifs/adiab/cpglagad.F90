@@ -1,20 +1,25 @@
-SUBROUTINE CPGLAGAD (CDCONF,KNUMB,KSTGLO,KNUMBE,KSLB2,PB2,&
+SUBROUTINE CPGLAGAD (CDCONF,KNUMB,KSTGLO,KNUMBE,&
+ &PB2,&
  &PGM,&
- &PUT1,PVT1,PTT1,PQT1,PO3T1,PSVT1,&
- &PSPT1,PSPD1,PSVD1)
-
+ &PGMV,PGMVS,PGFL,&
+ &PGMVT1,PGMVT1S,PGFLT1)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,LGPO3    ,LSPO3
-USE YOMCT0   , ONLY : LNHDYN   ,LPC_OLD  ,LPC_NOTR, LPC_FULL
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE YOMCT0   , ONLY : LNHDYN   ,LPC_OLD  ,LPC_NOTR, LPC_FULL,LFULLIMP,&
+ &LTWOTL
+USE YOMCT2   , ONLY : NSTOP2
+USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMGEM   , ONLY : RSTRET   ,NSTTYP
 USE YOMSC2   , ONLY : NFLDSLB2
-USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
-            &MSLB2O31 ,MSLB2SV1 ,MSLB2PD1 ,MSLB2VD1 ,MSLB2SP1 ,&
+USE PTRSLB2  , ONLY : &  
             &MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,&
             &MSLB2PDSI,MSLB2VDSI
+USE YOMGMV    , ONLY : YT0,YT9,YT1,NDIMGMV,NDIMGMVS
+USE YOM_YGFL , ONLY : YGFL  ,YGFLC
+
 
 #ifdef DOC
 !**** *CPGLAGAD* - Grid point calculations lagged part.adjoint.
@@ -30,24 +35,20 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
 !        Explicit arguments :
 !        --------------------
 
-!        Remark: KSLB2, KNUMBE and KSTGLO are currently not used.
-
 !        CDCONF    : configuration of work
 !        KNUMB     : number of elements of arrays for which computations
 !                    are performed (used in message passing version)
 !        KSTGLO    : Global offset for surface fields
 !        KNUMBE    : number of elements of arrays for which buffer write/read
 !                    are performed (used in message passing version)
-!        PGM       : map factor      (input)
-!        PUT1      : u at time t+dt
-!        PVT1      : v at time t+dt
-!        PTT1      : T at time t+dt
-!        PQT1      : Q at time t+dt
-!        PO3T1     : ozone at time t+dt
-!        PSVT1     : passiv scalar var at time t+dt
-!        PSPT1     : surface pressure variable at time t+dt
-!        PSPD1     : pressure departure in nh at time t+dt
-!        PSVD1     : pseudo vertical divergence in nh at time t+dt
+!        PB2       : "SLBUF2" buffer.
+!        PGM       : mapping factor.
+!        PGMV      : "t-dt" and "t" GMV upper air variables.
+!        PGMVS     : "t-dt" and "t" GMV surface variables.
+!        PGFL      : "t-dt" and "t" GFL variables.
+!        PGMVT1    : "t+dt" GMV upper air variables.
+!        PGMVT1S   : "t+dt" GMV surface variables.
+!        PGFLT1    : "t+dt" GFL variables.
 
 !        Implicit arguments :
 !        --------------------
@@ -87,30 +88,27 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
 
 IMPLICIT NONE
 
-
 ! * DUMMY:
-INTEGER_M :: KNUMB
-INTEGER_M :: KNUMBE
-INTEGER_M :: KSTGLO
-INTEGER_M :: KSLB2
-CHARACTER*1 CDCONF
-REAL_B :: PB2  (NPROMA,NFLDSLB2)
-REAL_B :: PGM  (NPROMA)
-REAL_B :: PUT1 (NPROMA,NFLEVG)
-REAL_B :: PVT1 (NPROMA,NFLEVG)
-REAL_B :: PTT1 (NPROMA,NFLEVG)
-REAL_B :: PQT1 (NPROMA,NFLEVG)
-REAL_B :: PO3T1(NPROMA,NFLEVG)
-REAL_B :: PSVT1(NPROMA,NFLEVG,NFPASS)
-REAL_B :: PSPT1(NPROMA)
-REAL_B :: PSPD1(NPROMA,NFLEVG)
-REAL_B :: PSVD1(NPROMA,NFLEVG)
+CHARACTER*1,INTENT(IN) :: CDCONF
+INTEGER_M,INTENT(IN)   :: KNUMB
+INTEGER_M,INTENT(IN)   :: KSTGLO
+INTEGER_M,INTENT(IN)   :: KNUMBE
+REAL_B,INTENT(INOUT)   :: PB2(NPROMA,NFLDSLB2)
+REAL_B,INTENT(IN)      :: PGM(NPROMA)
+REAL_B,INTENT(INOUT)   :: PGMV(NPROMA,NFLEVG,NDIMGMV)
+REAL_B,INTENT(INOUT)   :: PGMVS(NPROMA,NDIMGMVS)
+REAL_B,INTENT(INOUT)   :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
+REAL_B,INTENT(INOUT)   :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
+REAL_B,INTENT(INOUT)   :: PGMVT1S(NPROMA,YT1%NDIMS)
+REAL_B,INTENT(INOUT)   :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1)
+
+!     ------------------------------------------------------------------
 
 ! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IEND, ILEV, IST, JLEV, JROF, JVAR
+INTEGER_M :: IEND, ILEV, IST, JLEV, JROF, JVAR,JGFL
 
 ! * LOCAL LOGICAL SCALARS:
-LOGICAL :: LLNHSITER, LLNHSFIRST, LLNOTR, LLPC_FULL_C
+LOGICAL :: LLNHSITER, LLNHSFIRST, LLNOTR, LLPC_FULL_C, LLLSTEP
 
 !     ------------------------------------------------------------------
 
@@ -130,6 +128,15 @@ LLNOTR = (LNHDYN.AND.LPC_OLD).OR.LPC_NOTR
 ! Non-hydrostatic iteration after Bubnova et al. (1995) for LAM
 LLNHSITER=(NCURRENT_ITER >= 1).AND.LLNOTR.AND.(CDCONF == 'S')
 
+IF(NSTEP < NSTOP2-1) THEN
+  LLLSTEP=.FALSE.
+ELSE
+  LLLSTEP=.TRUE.
+ENDIF
+IF(CDCONF == 'F') THEN
+  LLLSTEP=.TRUE.
+ENDIF
+
 
 !------------------------------------------------------------------------
 
@@ -138,8 +145,8 @@ LLNHSITER=(NCURRENT_ITER >= 1).AND.LLNOTR.AND.(CDCONF == 'S')
 IF(.NOT.(ABS(RSTRET-_ONE_) < EPSILON(_ONE_)*100._JPRB .AND. NSTTYP == 1)) THEN
   DO JLEV=1,NFLEVG
     DO JROF=IST,IEND
-      PUT1(JROF,JLEV) = PUT1(JROF,JLEV)/PGM(JROF)
-      PVT1(JROF,JLEV) = PVT1(JROF,JLEV)/PGM(JROF)
+      PGMVT1(JROF,JLEV,YT1%MU) = PGMVT1(JROF,JLEV,YT1%MU)/PGM(JROF)
+      PGMVT1(JROF,JLEV,YT1%MV) = PGMVT1(JROF,JLEV,YT1%MV)/PGM(JROF)
     ENDDO
   ENDDO
 ENDIF
@@ -151,51 +158,69 @@ IF (.NOT.LLNHSITER) THEN
   DO JLEV=1,NFLEVG
     ILEV = JLEV-1
     DO JROF=IST,IEND
-      PB2(JROF,MSLB2U1+ILEV) = PB2(JROF,MSLB2U1+ILEV)+PUT1(JROF,JLEV)
-      PB2(JROF,MSLB2V1+ILEV) = PB2(JROF,MSLB2V1+ILEV)+PVT1(JROF,JLEV)
-      PB2(JROF,MSLB2T1+ILEV) = PB2(JROF,MSLB2T1+ILEV)+PTT1(JROF,JLEV)
-      PB2(JROF,MSLB2Q1+ILEV) = PB2(JROF,MSLB2Q1+ILEV)+PQT1(JROF,JLEV)
-      IF (LGPO3.OR.LSPO3) THEN
-        PB2(JROF,MSLB2O31+ILEV) = PB2(JROF,MSLB2O31+ILEV)+PO3T1(JROF,JLEV)
-      ENDIF
+      PB2(JROF,MSLB2USI+ILEV) = PB2(JROF,MSLB2USI+ILEV)+PGMVT1(JROF,JLEV,YT1%MU)
+      PB2(JROF,MSLB2VSI+ILEV) = PB2(JROF,MSLB2VSI+ILEV)+PGMVT1(JROF,JLEV,YT1%MV)
+      PB2(JROF,MSLB2TSI+ILEV) = PB2(JROF,MSLB2TSI+ILEV)+PGMVT1(JROF,JLEV,YT1%MT)
       IF(LNHDYN) THEN
-        PB2(JROF,MSLB2PD1+ILEV) = PB2(JROF,MSLB2PD1+ILEV) +PSPD1(JROF,JLEV)
-        PB2(JROF,MSLB2PDSI+ILEV)= PB2(JROF,MSLB2PDSI+ILEV)+PSPD1(JROF,JLEV)
-        PB2(JROF,MSLB2VD1+ILEV) = PB2(JROF,MSLB2VD1+ILEV) +PSVD1(JROF,JLEV)
-        PB2(JROF,MSLB2VDSI+ILEV)= PB2(JROF,MSLB2VDSI+ILEV)+PSVD1(JROF,JLEV)
+        PB2(JROF,MSLB2PDSI+ILEV)= PB2(JROF,MSLB2PDSI+ILEV)+&
+         &PGMVT1(JROF,JLEV,YT1%MSPD)
+        PB2(JROF,MSLB2VDSI+ILEV)= PB2(JROF,MSLB2VDSI+ILEV)+&
+         &PGMVT1(JROF,JLEV,YT1%MSVD)
       ENDIF
-      PB2(JROF,MSLB2USI+ILEV) = PB2(JROF,MSLB2USI+ILEV)+PUT1(JROF,JLEV)
-      PB2(JROF,MSLB2VSI+ILEV) = PB2(JROF,MSLB2VSI+ILEV)+PVT1(JROF,JLEV)
-      PB2(JROF,MSLB2TSI+ILEV) = PB2(JROF,MSLB2TSI+ILEV)+PTT1(JROF,JLEV)
     ENDDO
   ENDDO
   DO JROF=IST,IEND
-    PB2(JROF,MSLB2SP1)  = PB2(JROF,MSLB2SP1) +PSPT1(JROF)
-    PB2(JROF,MSLB2SPSI) = PB2(JROF,MSLB2SPSI)+PSPT1(JROF)
-  ENDDO
-  DO JVAR=1,NFPASS
-    DO JLEV=1,NFLEVG
-      ILEV = NFLEVG*(JVAR-1)+JLEV-1
-      DO JROF=IST,IEND
-        PB2(JROF,MSLB2SV1+ILEV) = PB2(JROF,MSLB2SV1+ILEV)+&
-         &PSVT1(JROF,JLEV,JVAR)
-      ENDDO
-    ENDDO
+    PB2(JROF,MSLB2SPSI) = PB2(JROF,MSLB2SPSI)+PGMVT1S(JROF,YT1%MSP)
   ENDDO
 
 ENDIF
 
 
+!*    4.    TIME FILTER (PART 1).
+!           ---------------------
+
+! switch off time filter at T if NHS iteratixon is on
+
+IF(.NOT.(LFULLIMP.AND.CDCONF.EQ.'T').AND..NOT.(LPC_FULL.AND.CDCONF=='S'))THEN
+  IF (.NOT.LLNHSITER ) THEN
+    IF(LTWOTL) THEN
+      IF(LLLSTEP) THEN
+        PGMV(:,:,YT0%NDIM+1:) = _ZERO_
+        PGMVS(:,YT0%NDIMS+1:) = _ZERO_
+        DO JGFL=1,YGFL%NUMFLDS
+          IF(YGFLC(JGFL)%LT9) THEN
+            PGFL(:,:,YGFLC(JGFL)%MP9) = _ZERO_
+          ENDIF
+        ENDDO
+      ENDIF
+      DO JLEV=1,NFLEVG
+        DO JROF=IST,IEND
+          PGMV(JROF,JLEV,YT0%MU)=PGMV(JROF,JLEV,YT0%MU)+PGMV(JROF,JLEV,YT9%MU)
+          PGMV(JROF,JLEV,YT9%MU)=_ZERO_
+          PGMV(JROF,JLEV,YT0%MV)=PGMV(JROF,JLEV,YT0%MV)+PGMV(JROF,JLEV,YT9%MV)
+          PGMV(JROF,JLEV,YT9%MV)=_ZERO_
+        ENDDO
+      ENDDO
+    ELSE
+      CALL GPTF1AD(IST,IEND,LLLSTEP,&
+       &PGMV,PGMVS,PGFL,&
+       &'GPTF1AD')
+    ENDIF
+  ENDIF
+ENDIF
+
+!     ------------------------------------------------------------------
 !*       1.5  DYNAMICS (provisional ?) for non-hydrostatic iteration
 
 IF(LLNHSITER) THEN
 
-  DO JLEV=1,NFLEVG
-    ILEV = JLEV-1
-    DO JROF=IST,IEND
-      PB2(JROF,MSLB2PD1+ILEV) = PB2(JROF,MSLB2PD1+ILEV)+PSPD1(JROF,JLEV)
-    ENDDO
-  ENDDO
+! NOT NEEDED ANY LONGER/GFL
+!!$  DO JLEV=1,NFLEVG
+!!$    ILEV = JLEV-1
+!!$    DO JROF=IST,IEND
+!!$      PB2(JROF,MSLB2PD1+ILEV) = PB2(JROF,MSLB2PD1+ILEV)+PSPD1(JROF,JLEV)
+!!$    ENDDO
+!!$  ENDDO
 
 ENDIF
 

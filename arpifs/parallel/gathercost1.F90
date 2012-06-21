@@ -83,6 +83,7 @@ IBUFRECV=SIZE(ZCOMRECV)
 !     1.    Store this PE's cost function contributions in global array
 !           -----------------------------------------------------------
 
+CALL GSTATS(668,0)
 DO JMLOC=1,NUMP
   IM=MYMS(JMLOC)
   PFJCCOSTG(:,IM)=PJCCOST(:,JMLOC)
@@ -128,6 +129,7 @@ DO JROC=1,NPRTRW-1
   ENDDO
 
 ENDDO
+CALL GSTATS(668,1)
 
 RETURN
 END SUBROUTINE GATHERCOST1

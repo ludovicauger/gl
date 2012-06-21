@@ -107,15 +107,16 @@ END SUBROUTINE DEALLOCATE_TRAJECTORY
 
 !-----------------------------------------------------------------------
 
-SUBROUTINE READ_TRAJECTORY(kstep)
+SUBROUTINE READ_TRAJECTORY(kstep,LASTRAJ)
 
 INTEGER_M, INTENT(IN) :: kstep
+LOGICAL, INTENT(IN) :: LASTRAJ
 INTEGER_M :: istep
 
 istep=MSTEPTRAJW(kstep)
 
 IF (istep>0) THEN
-  CALL read_traj_main(istep)
+  CALL read_traj_main(istep,LASTRAJ)
   CALL read_traj_sfc(istep)
 ENDIF
 
@@ -145,7 +146,7 @@ DO i=nstart-nitnmi,nstart-1
 ENDDO
 DO i=nstart,nstop
   itime=(i-nstart)*itstephr
-  IF (mod(itime,itsteplr)==0) THEN
+  IF (mod(itime,MAX(itsteplr,1))==0) THEN
     nsteptraj=nsteptraj+1
     MSTEPTRAJW(i)=nsteptraj
   ELSE

@@ -2,8 +2,6 @@
 /* qtar_sub.c */
 
 #include "qtar.h"
-#include <sys/types.h>
-#include <sys/stat.h>
 
 #define QTAR_FLAGS "b:cCdDf:H:m:MR:stuvVx"
 

@@ -1,23 +1,20 @@
 SUBROUTINE SPCHORAD(CDCONF,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
-                    &PSPQ,PSPO3,PSPSV,PSPSP,PSPAUX,PSPTALLG)
+                    &PSPGFL,PSPSP,PSPTALLG)
 
 
 #include "tsmbkind.h"
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,&
-            &NSMAX    ,NUMP     ,LSPQ    ,LSPO3
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,&
+            &NSMAX    ,NUMP    ,NS3D
 USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,NPRTRV
-USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
-            &RDIO3    ,&
-            &RDISV    ,RDISP    ,RCORDIT  ,RDHU    ,&
+USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,&
+            &RDISP    ,RCORDIT  ,RDHU    ,&
             &TDT      ,LFREIN
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,&
             &RLAPDI   ,RLAPIN
-USE YOMNMIA  , ONLY : LNMIRQ
-USE YOMVAR   , ONLY : LJC
 USE YOMNUD   , ONLY : LNUDG
-
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 #ifdef DOC
 !     ------------------------------------------------------------------
 
@@ -37,11 +34,9 @@ USE YOMNUD   , ONLY : LNUDG
 !                              PSPVOR - Vorticity columns
 !                              PSPDIV - Divergence columns
 !                              PSPT   - Temperature columns
-!                              PSPQ   - Humidity columns
-!                              PSPO3  - Thermodynamical ozone columns
+!                              PSPGFL - GFL columns
 !                              PSPSV  - Passive Scalar columns
 !                              PSPSP  - Surface Pressure
-!                              PSPAUX - Auxiliary Fields
 !                              PSPTALLG - Temperature for all levels
 
 
@@ -84,11 +79,8 @@ INTEGER_M,INTENT(IN)     :: KSTA,KEND
 REAL_B,INTENT(INOUT)     :: PSPVOR(:,:)
 REAL_B,INTENT(INOUT)     :: PSPDIV(:,:)
 REAL_B,INTENT(INOUT)     :: PSPT  (:,:)
-REAL_B,INTENT(INOUT)     :: PSPQ  (:,:)
-REAL_B,INTENT(INOUT)     :: PSPO3 (:,:)
-REAL_B,INTENT(INOUT)     :: PSPSV (:,:,:)
+REAL_B,INTENT(INOUT)     :: PSPGFL(:,:,:)
 REAL_B,INTENT(INOUT)     :: PSPSP (:)
-REAL_B,INTENT(INOUT)     :: PSPAUX(:,:,:)
 REAL_B,INTENT(IN)        :: PSPTALLG(:,:)
 
 END SUBROUTINE SPCHORAD

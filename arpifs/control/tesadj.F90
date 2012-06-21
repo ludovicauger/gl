@@ -55,7 +55,9 @@ SUBROUTINE TESADJ
 !                                    compute rad.coef. for MF simpl.physics
 !        Modified by R. El Khatib  : 01-05-09 reset yomct2 after changing NSTOP
 !        Modified by Y.Tremolet    : 02-08-08 use control_vectors
-!     ----------------------------------------------------------------------
+!        Modified by M.Janiskova   : 03-07-01 using 2 spectral intervals for sw
+!        Modified by C. Fischer    : 03-09-30 remove call to suellt
+!     ------------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
@@ -67,25 +69,37 @@ USE YOMLCZ   , ONLY : LOCNORM
 USE YOMSIMPHL, ONLY : LSIMPH   ,LRAYSP   ,LTRAJPS
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMRCOEF , ONLY : LRCOEF   ,LTLADDIA
-USE YOMCAIN  , ONLY : CAIN, CAININ, CAINAD
+USE YOERAD   , ONLY : NSW      ,NTSW
+USE YOPHNC   , ONLY : LERADSW2
+USE YOMDIM   , ONLY : NFLEVG
 USE CONTROL_VECTORS
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+! * LOCAL TYPE "control_vector" VARIABLES:
 TYPE(control_vector) :: ZVATRA
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZPS01, ZPS02, ZZ
 
+! * PARAMETER INTEGER SCALARS:
 INTEGER_M, PARAMETER :: JPKS=KIND(ZZ)
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: ISTOP, idum
+INTEGER_M :: ISW
+
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LLSWR2
 
 !     ------------------------------------------------------------------
 
 !*       1.    Initializations.
 !              ----------------
+
+LLSWR2=.FALSE.
 
 CALL ALLOCATE_CTLVEC(ZVATRA)
 idum=-999
@@ -100,7 +114,6 @@ IF(LOCNORM) CALL SULCZ
 !*       1.2   ALLOCATE EXTRA SPACE FOR TRAJECTORY.
 
 CALL SUALLT
-IF (LELAM) CALL SUELLT
 
 !*       1.3   INITIALIZATION OF THE TWO PERTURBATIONS
 
@@ -147,6 +160,18 @@ CALL CNT3
 !*       2.    CALCULATION OF < CNT3TL.VAZX , VAZG >.
 !              --------------------------------------
 
+! Change to just 2 spectral intervals for shortwave radiation
+
+IF (LERADSW2 .AND. NSW > 2) THEN
+  LLSWR2=.TRUE.
+
+  ISW=NSW
+  NSW=2
+  CALL SUSWN   (NTSW,NSW)
+  CALL SUCLOPN (NTSW,NSW,NFLEVG)
+  CALL SUAERSN (NTSW,NSW)
+ENDIF
+
 CALL CAIN (VAZX)
 N1HIS=0
 CALL CNT3TL
@@ -177,6 +202,15 @@ N1HIS=1
 ZVATRA=_ZERO_
 CALL CAINAD (ZVATRA)
 CALL SCAAS(idum,ZVATRA,VAZX,ZPS02)
+
+! Change back to original number of spectral intervals for sw
+
+IF (LLSWR2) THEN
+  NSW=ISW
+  CALL SUSWN   (NTSW,NSW)
+  CALL SUCLOPN (NTSW,NSW,NFLEVG)
+  CALL SUAERSN (NTSW,NSW)
+ENDIF
 
 !     ------------------------------------------------------------------
 

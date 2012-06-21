@@ -820,8 +820,7 @@ INTEGER_M :: IRECVCOUNTS(NPROC)
 
 
 call gstats(1170,0)
-!$OMP PARALLEL PRIVATE(j,ichnk,i2,jj)
-!$OMP DO SCHEDULE(DYNAMIC,1)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(j,ichnk,i2,jj)
 DO j=1,myend-mystart+1,ndv_chunk_size
   ichnk=(j-1)/ndv_chunk_size+1
   i2=MIN(j-1+ndv_chunk_size,myend-mystart+1)
@@ -830,8 +829,7 @@ DO j=1,myend-mystart+1,ndv_chunk_size
     zbuf(ichnk)=zbuf(ichnk)+pvec1(jj)*pvec2(jj)
   enddo
 ENDDO
-!$OMP END DO
-!$OMP END PARALLEL
+!$OMP END PARALLEL DO
 call gstats(1170,1)
 
 

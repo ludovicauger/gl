@@ -101,11 +101,11 @@ PROGRAM GEOS_SCREEN
 ! 2. Variables and arrays for thinning/QC
 !----------------------------------------
   CHARACTER(LEN=80)  :: bufr_input,bufr_output    ! input/output files
-  INTEGER_M, PARAMETER :: mdatsat=45000,maxsat=9,mdat=mdatsat*maxsat*24,maxid=260
+  INTEGER_M, PARAMETER :: mdatsat=75000,maxsat=10,mdat=mdatsat*maxsat*24,maxid=260
 
   INTEGER_M ::       &
     nsat=maxsat                ,&! default : 4 satellites to treat
-    numsat(1:maxsat)=(/59,50,51,52,53,54,252,253,254/)  ,&
+    numsat(1:maxsat)=(/59,50,51,52,53,54,252,253,254,256/)  ,&
                                   ! index for satellites to treat
     indtbwv(maxsat)            ,& ! array for position of TBWV in input BUFR per sat
     indd_tbwv(maxid)              ! index for position of TBWV in input BUFR
@@ -113,7 +113,7 @@ PROGRAM GEOS_SCREEN
 
   DATA indd_tbwv/49*-9,10*66,190*-9,10*74,1*-9/
   REAL_B     ::      &
-    thinbox(maxsat)=(/0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8/)   ! size of thinning box
+    thinbox(maxsat)=(/0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8/)   ! size of thinning box
 
   INTEGER_M ::       &
     IUNIT=10        ,& ! input unit
@@ -168,8 +168,9 @@ PROGRAM GEOS_SCREEN
    READ(5,'(a)') bufr_output
    READ(5,*) nsat
    IF (nsat > maxsat) THEN
-     PRINT *,'Too many satellites, increase maxsat in geos_prescreen.F90'
-     CALL EXIT(1)
+     WRITE(0,*)'Too many satellites, increase maxsat in geos_prescreen.F90'
+     WRITE(0,*)'Recompilation will be necessary!'
+     CALL ABOR1('GEOS_PRESCREEN: too many satellites')
    ENDIF
    READ(5,*) numsat(1:nsat)
    READ(5,*) thinbox(1:nsat)
@@ -181,9 +182,10 @@ PROGRAM GEOS_SCREEN
 
    DO isat=1,nsat
       IF (numsat(isat) > maxid) THEN
-         PRINT *,'Requested satellite id bigger than maxid : ',numsat(isat),maxid
-         PRINT *,'Increase/update array indd_tbwv(1:maxid) and rerun' 
-         CALL EXIT(1)
+         WRITE(0,*) 'Requested satellite id bigger than maxid : ',numsat(isat),maxid
+         WRITE(0,*) 'Increase/update array indd_tbwv(1:maxid) and rerun' 
+         WRITE(0,*)'Recompilation will be necessary!'
+         CALL ABOR1('GEOS_PRESCREEN: Requested Sat ID beyond known range')
       ENDIF
       indtbwv(isat)=indd_tbwv(numsat(isat))
    ENDDO
@@ -210,8 +212,7 @@ PROGRAM GEOS_SCREEN
   lsel = .true.
 
   IF (ierr /= 0) THEN
-     STOP 'Error allocating fields '
-     CALL EXIT (1)
+     CALL ABOR1('GEOS_PRESCREEN: Error allocating fields ')
   ENDIF
 
 !--------------------------------------------------------------------------------
@@ -220,10 +221,10 @@ PROGRAM GEOS_SCREEN
   IRET=0 
   CALL PBOPEN(IUNIT,bufr_input,'r',IRET)
 
-  IF(IRET.EQ.-1) STOP 'open failed'
-  IF(IRET.EQ.-2) STOP 'Invalid file name'
-  IF(IRET.EQ.-3) STOP 'Invalid open mode specified'
-  If(IRET /= 0) CALL EXIT (1)
+  IF(IRET.EQ.-1) CALL ABOR1('open failed')
+  IF(IRET.EQ.-2) CALL ABOR1('Invalid file name')
+  IF(IRET.EQ.-3) CALL ABOR1('Invalid open mode specified')
+  If(IRET /= 0) CALL ABOR1('GEOS_PRESCREEN: PBOPEN failure')
 
   IF (lout_asc) THEN
      OPEN (30,FILE='/scratch/rd/stc/cimss/bufrin.asc')
@@ -270,7 +271,7 @@ PROGRAM GEOS_SCREEN
     END IF
 
     CALL BUSEL(KTDLEN,KTDLST,KTDEXL,KTDEXP,KERR)
-    IF(KERR.NE.0) CALL EXIT(2)
+    IF(KERR.NE.0) CALL ABOR1('GEOS_PRESCREEN: Error in BUSEL')
 
 !   print*,'input pack contains:',KSUP(6),' subs: len=',KEL
 
@@ -281,19 +282,19 @@ PROGRAM GEOS_SCREEN
       ict=ict+1
 
       ISAT=NINT( min(1000.0_JPRB,VALUES((IK-1)*KEL+1)) )
-      ISAT=NINT( max(   0.0_JPRB,VALUES((IK-1)*KEL+1)) )
-      IYEAR=NINT( min(1000.0_JPRB,VALUES((IK-1)*KEL+6)) )
-      IYEAR=NINT( max(-1.0_JPRB,VALUES((IK-1)*KEL+6)) )
+      ISAT= max(   0_JPIM,ISAT)
+      IYEAR=NINT( min(2100.0_JPRB,VALUES((IK-1)*KEL+6)) )
+      IYEAR= max(-1_JPIM,IYEAR) 
       IMON=NINT( min(1000.0_JPRB,VALUES((IK-1)*KEL+7)) )
-      IMON=NINT( max(-1.0_JPRB,VALUES((IK-1)*KEL+7)) )
+      IMON= max(-1_JPIM,IMON)
       IDAY=NINT( min(1000.0_JPRB,VALUES((IK-1)*KEL+8)) )
-      IDAY=NINT( max(-1.0_JPRB,VALUES((IK-1)*KEL+8)) )
+      IDAY= max(-1_JPIM,IDAY)
       IHOUR=NINT( min(1000.0_JPRB,VALUES((IK-1)*KEL+9)) )
-      IHOUR=NINT( max(-1.0_JPRB,VALUES((IK-1)*KEL+9)) )
+      IHOUR= max(-1_JPIM,IHOUR)
       IMIN=NINT( min(1000.0_JPRB,VALUES((IK-1)*KEL+10)) )
-      IMIN=NINT( max(-1.0_JPRB,VALUES((IK-1)*KEL+10)) )
+      IMIN= max(-1_JPIM,IMIN)
       ISEC=NINT( min(1000.0_JPRB,VALUES((IK-1)*KEL+11)) )
-      ISEC=NINT( max(-1.0_JPRB,VALUES((IK-1)*KEL+11)) )
+      ISEC= max(-1_JPIM,ISEC)
       XLAT=VALUES((IK-1)*KEL+12)
       XLON=VALUES((IK-1)*KEL+13)
 
@@ -307,7 +308,7 @@ PROGRAM GEOS_SCREEN
          PRINT *,'    [increase maxsat in program if total number of satellites to treat > maxsat  '
          PRINT *,' - and specify it as default in geos_prescreen (numsat, thinbox)] ',&
                  ' - and rerun !'
-         CALL EXIT (1)
+         CALL ABOR1('GEOS_PRESCREEN: Unknown satellite ID')
       ENDIF
 
       TBWV=VALUES((IK-1)*KEL+indtbwv(ind))
@@ -362,9 +363,12 @@ PROGRAM GEOS_SCREEN
       ndatsat(itime,ind)=ndatsat(itime,ind) + 1
 
       IF (ndatsat(itime,ind) > mdatsat) THEN
-         PRINT *,'Too many data points for satellite ',numsat(ind)
-         PRINT *,'Increase mdatsat in geos_prescreen and rerun !'
-         CALL EXIT (1)
+         WRITE(0,*) 'Too many data points for satellite ',numsat(ind)
+         WRITE(0,*) ndatsat(itime,ind), ' data found at time ',itime
+         WRITE(0,'(A40)') 'Check that data has not been duplicated!'
+         WRITE(0,'(A46)') 'Increase mdatsat in geos_prescreen and rerun !'
+         WRITE(0,*)'Recompilation will be necessary!'
+         CALL ABOR1('GEOS_PRESCREEN: Too many data points')
       ENDIF
       indinp(ndatsat(itime,ind),itime,ind) = ict
       olat  (ndatsat(itime,ind),itime,ind)   = xlat
@@ -422,8 +426,7 @@ PROGRAM GEOS_SCREEN
   ialloc = 0
   ALLOCATE ( lboxfull(maxbox,0:23) , STAT=ialloc ) 
   IF (ialloc /= 0) THEN
-     STOP 'Error allocating field'
-     CALL EXIT (1)
+     CALL ABOR1('GEOS_PRESCREEN: Error allocating field')
   ENDIF
 
   DO isat=1,nsat
@@ -495,10 +498,10 @@ PROGRAM GEOS_SCREEN
   CALL PBOPEN(IUNIT,bufr_input,'r',IRET)
   CALL PBOPEN(OUNIT,bufr_output,'w',IRET)
 
-  IF(IRET.EQ.-1) STOP 'open failed'
-  IF(IRET.EQ.-2) STOP 'Invalid file name'
-  IF(IRET.EQ.-3) STOP 'Invalid open mode specified'
-  IF(IRET /= 0) CALL EXIT (1)
+  IF(IRET.EQ.-1) CALL ABOR1('open failed')
+  IF(IRET.EQ.-2) CALL ABOR1('Invalid file name')
+  IF(IRET.EQ.-3) CALL ABOR1('Invalid open mode specified')
+  IF(IRET /= 0) CALL ABOR1('GEOS_PRESCREEN: Error in PBOPEN')
 
 ! Read message and split into subsets
 !-------------------------------------
@@ -536,7 +539,7 @@ PROGRAM GEOS_SCREEN
     END IF
 
     CALL BUSEL(KTDLEN,KTDLST,KTDEXL,KTDEXP,KERR)
-    IF(KERR.NE.0) CALL EXIT(2)
+    IF(KERR.NE.0) CALL ABOR1('GEOS_PRESCREEN: Error in BUSEL')
 
 !   print*,'INPUT pack contains:',KSUP(6),' subs: len=',KEL
 
@@ -655,8 +658,7 @@ REAL_B :: ZLAT, ZLON
   ISCALE=1500
   !IF(PBSIZE < 360./ISCALE) CALL ABOR1('THIBOX: PBSIZE OR ISCALE TOO SMALL')
   IF(PBSIZE < 360./ISCALE) THEN
-    PRINT *,'PBSIZE OR ISCALE TOO SMALL'
-    CALL EXIT (1)
+    CALL ABOR1('GEOBOX: PBSIZE or ISCALE too small')
   ENDIF
 
   DO J=1,KLEN

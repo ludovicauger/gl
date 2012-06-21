@@ -58,6 +58,7 @@ INTEGER_M :: ilens(NPROC),idisps(NPROC),ilenr,ileng,jp
 ! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 
 CALL GSTATS(254,0)
+CALL GSTATS(1838,0)
 IF (myproc==kproc) THEN
   IF (SIZE(pcv)/=cv%nsizeg) CALL ABOR1('SCATTER_CTLVEC: pcv wrong size')
 ENDIF
@@ -71,7 +72,7 @@ DO jp=2,NPROC
 ENDDO
 ilenr=cv%nsizel
 
-ileng=SUM(ilens(:))  ! ileng is NOT cv%nsizeg because LAM var is duplicated.
+ileng=SUM(ilens(:))  ! ileng is NOT cv%nsizeg because LAM and PARAM var are duplicated.
 !?cf I don't understand this comment for the LAM ?
 IF (myproc==kproc) THEN
   ALLOCATE(zbuf(ileng))
@@ -89,6 +90,7 @@ CALL MPL_SCATTERV(precvbuf=cv%data,kroot=kproc,psendbuf=zbuf,&
  & ksendcounts=ilens,cdstring='control_vectors_comm:')
 
 DEALLOCATE(zbuf)
+CALL GSTATS(1838,1)
 CALL GSTATS(254,1)
 
 RETURN
@@ -120,7 +122,7 @@ INTEGER_M :: ilenr(NPROC),ileng
 
 ! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 
-CALL GSTATS(253,0)
+CALL GSTATS(661,0)
 IF (myproc==kproc) THEN
   IF (SIZE(pcv)/=cv%nsizeg) CALL ABOR1('GATHER_CTLVEC: pcv wrong size')
 ENDIF
@@ -146,7 +148,7 @@ IF (myproc==kproc) THEN
   CALL unpack_cv(cv,ileng,zbuf,cv%nsizeg,pcv)
 ENDIF
 DEALLOCATE(zbuf)
-CALL GSTATS(253,1)
+CALL GSTATS(661,1)
 
 RETURN
 END SUBROUTINE GATHER_CTLVEC
@@ -173,7 +175,7 @@ IF (SIZE(pcv)/=cv%nsizeg) CALL ABOR1('ALLGATHER_CTLVEC: pcv wrong size')
 ! -------------------------
 CALL get_cvlengths(cv,ilenr)
 ilens=cv%nsizel
-ileng=SUM(ilenr(:))   ! ileng is NOT cv%nsizeg because LAM var is duplicated.
+ileng=SUM(ilenr(:))   ! ileng is NOT cv%nsizeg because LAM and PARAM var are duplicated.
 !?cf I don't understand this comment for the LAM ?
 ALLOCATE(zbuf(ileng))
 
@@ -235,6 +237,7 @@ ELSE
 ENDIF
 
 IF (kend<=isplen) THEN
+  CALL GSTATS(1871,0)
   CALL inq_spec(zspec,cv%nsmax,cv%nmsmax,cv%ns3d,cv%ns2d,cv%ns1d)
   jj=0
   DO iv=1,NPRTRV
@@ -263,15 +266,22 @@ IF (kend<=isplen) THEN
     psec(kstart:kend)=cv%data(kstart:kend)
   ENDIF
   it=MT_DISTRIBUTED_VECTOR
+  CALL GSTATS(1871,1)
+  CALL GSTATS(615,0)
   CALL MPL_BROADCAST(psec(kstart:kend),KROOT=jp,KTAG=it,CDSTRING='CVSECTION')
+  CALL GSTATS(615,1)
 ELSE
+  CALL GSTATS(1871,0)
   write(nulout,*)'WARNING: CVSECTION using inefficient version, '// &
                & 'kstart, kend=',kstart,kend
   ALLOCATE(zwork(cv%nsizeg))
   CALL ALLGATHER_CTLVEC(cv, zwork)
   psec(kstart:kend)=zwork(kstart:kend)
   DEALLOCATE(zwork)
+  CALL GSTATS(1871,1)
 ENDIF
+CALL GSTATS(1871,0)
+CALL GSTATS(1871,1)
 CALL GSTATS(252,1)
 
 RETURN
@@ -368,7 +378,7 @@ TYPE(control_vector), INTENT(IN) :: cv
 INTEGER_M, INTENT(OUT) :: kindx(:)
 
 TYPE(SPECTRAL_FIELD) :: zspec
-INTEGER_M :: ja,jb,ia,ib,ii,jf,jfoff,jm,im,ilen,jsoff,jn,il,jl,jj
+INTEGER_M :: ja,jb,ia,ib,ii,jf,jfoff,jm,im,ilen,jsoff,jn,il,jl,jj,ifoff
 
 IF (SIZE(kindx)/=cv%nsizel) CALL ABOR1('GET_CVINDEX: kindx wrong size')
 
@@ -448,34 +458,35 @@ CALL deallocate_spec(zspec)
 ! ---------------------
 IF (cv%lmoderr) THEN
   CALL inq_spec(zspec,cv%nserr,cv%nserr,cv%ns3d,cv%ns2d,cv%ns1d)
+  ifoff=jfoff
   IF (.NOT.LELAM) THEN
     DO jf=1,zspec%ns2d
       DO jm=1,zspec%NUMP
         im=zspec%ms_proc(jm,ja)
         ilen=2*(zspec%nsmax-im+1)
-        jsoff=jfoff+zspec%NASM0G(im)-1
+        jsoff=ifoff+zspec%NASM0G(im)-1
         DO jn=1,ilen
           ii=ii+1
           kindx(ii)=jsoff+jn
         ENDDO
       ENDDO
-      jfoff=jfoff+zspec%nspec2g
+      ifoff=ifoff+zspec%nspec2g
     ENDDO
   ELSE
     DO jf=1,zspec%ns2d
       DO jm=1,zspec%NUMP
         im=zspec%ms_proc(jm,ja)
         ilen=zspec%ncpl4m(im)
-        jsoff=jfoff+zspec%NESM0G(im)-1
+        jsoff=ifoff+zspec%NESM0G(im)-1
         DO jn=1,ilen
           ii=ii+1
           kindx(ii)=jsoff+jn
         ENDDO
       ENDDO
-      jfoff=jfoff+zspec%nspec2g
+      ifoff=ifoff+zspec%nspec2g
     ENDDO
   ENDIF
-  jfoff=zspec%nspec2g*zspec%ns2g
+  jfoff=jfoff+zspec%nspec2g*zspec%ns2g
   IF (.NOT.LELAM) THEN
     DO jf=1,zspec%ns3d
       DO jm=1,zspec%NUMP
@@ -537,6 +548,16 @@ IF (cv%lam1d) THEN
     ENDDO
     jfoff=jfoff+NFLEVG
   ENDDO
+ENDIF
+
+! PARAM variable if needed
+! ------------------------
+IF (cv%npara>0) THEN
+  DO jf=1,cv%npara
+    ii=ii+1
+    kindx(ii)=jfoff+jf
+  ENDDO
+  jfoff=jfoff+cv%npara
 ENDIF
 
 IF (ii/=cv%nsizel) CALL ABOR1('GET_CVINDEX: ii /= nsizel')
@@ -614,6 +635,11 @@ DO jp=1,NPROC
   IF (cv%lam1d) THEN
     klen(jp)=klen(jp)+cv%ns1d*numll(jb)
   ENDIF
+
+! PARAM variable
+! --------------
+  klen(jp)=klen(jp)+cv%npara
+
 ENDDO
 
 RETURN
@@ -631,7 +657,7 @@ REAL_B, INTENT(IN)  :: pcv(kcv)
 REAL_B, INTENT(OUT) :: pbuf(kbuf)
 
 TYPE(SPECTRAL_FIELD) :: zspec
-INTEGER_M :: jp,ja,jb,ia,ib,ii,jf,jfoff,jm,im,ilen,jsoff,jn,il,jl,jj
+INTEGER_M :: jp,ja,jb,ia,ib,ii,jf,jfoff,jm,im,ilen,jsoff,jn,il,jl,jj,ifoff
 
 ii=0
 DO jp=1,NPROC
@@ -710,34 +736,35 @@ DO jp=1,NPROC
 ! --------------------------
   IF (cv%lmoderr) THEN
     CALL inq_spec(zspec,cv%nserr,cv%nserr,cv%ns3d,cv%ns2d,cv%ns1d)
+    ifoff=jfoff
     IF (.NOT.LELAM) THEN
       DO jf=1,zspec%ns2l(jb)
         DO jm=1,zspec%NUMPP(ja)
           im=zspec%ms_proc(jm,ja)
           ilen=2*(zspec%nsmax-im+1)
-          jsoff=jfoff+zspec%NASM0G(im)-1
+          jsoff=ifoff+zspec%NASM0G(im)-1
           DO jn=1,ilen
             ii=ii+1
             pbuf(ii)=pcv(jsoff+jn)
           ENDDO
         ENDDO
-        jfoff=jfoff+zspec%nspec2g
+        ifoff=ifoff+zspec%nspec2g
       ENDDO
     ELSE
       DO jf=1,zspec%ns2l(jb)
         DO jm=1,zspec%NUMPP(ja)
           im=zspec%ms_proc(jm,ja)
           ilen=zspec%ncpl4m(im)
-          jsoff=jfoff+zspec%NESM0G(im)-1
+          jsoff=ifoff+zspec%NESM0G(im)-1
           DO jn=1,ilen
             ii=ii+1
             pbuf(ii)=pcv(jsoff+jn)
           ENDDO
         ENDDO
-        jfoff=jfoff+zspec%nspec2g
+        ifoff=ifoff+zspec%nspec2g
       ENDDO
     ENDIF
-    jfoff=zspec%nspec2g*zspec%ns2g
+    jfoff=jfoff+zspec%nspec2g*zspec%ns2g
     IF (.NOT.LELAM) THEN
       DO jf=1,zspec%ns3d
         DO jm=1,zspec%NUMPP(ja)
@@ -801,6 +828,16 @@ DO jp=1,NPROC
     ENDDO
   ENDIF
 
+! Pack PARAM variable if needed
+! -----------------------------
+  IF (cv%npara>0) THEN
+    DO jf=1,cv%npara
+      ii=ii+1
+      pbuf(ii)=pcv(jfoff+jf)
+    ENDDO
+    jfoff=jfoff+cv%npara
+  ENDIF
+
 ENDDO
 
 RETURN
@@ -818,7 +855,7 @@ REAL_B, INTENT(IN)  :: pbuf(kbuf)
 REAL_B, INTENT(OUT) :: pcv(kcv)
 
 TYPE(SPECTRAL_FIELD) :: zspec
-INTEGER_M :: jp,ja,jb,ia,ib,ii,jf,jfoff,jm,im,ilen,jsoff,jn,il,jl,jj
+INTEGER_M :: jp,ja,jb,ia,ib,ii,jf,jfoff,jm,im,ilen,jsoff,jn,il,jl,jj,ifoff
 
 ii=0
 DO jp=1,NPROC
@@ -897,34 +934,35 @@ DO jp=1,NPROC
 ! ----------------------------
   IF (cv%lmoderr) THEN
     CALL inq_spec(zspec,cv%nserr,cv%nserr,cv%ns3d,cv%ns2d,cv%ns1d)
+    ifoff=jfoff
     IF (.NOT.LELAM) THEN
       DO jf=1,zspec%ns2l(jb)
         DO jm=1,zspec%NUMPP(ja)
           im=zspec%ms_proc(jm,ja)
           ilen=2*(zspec%nsmax-im+1)
-          jsoff=jfoff+zspec%NASM0G(im)-1
+          jsoff=ifoff+zspec%NASM0G(im)-1
           DO jn=1,ilen
             ii=ii+1
             pcv(jsoff+jn)=pbuf(ii)
           ENDDO
         ENDDO
-        jfoff=jfoff+zspec%nspec2g
+        ifoff=ifoff+zspec%nspec2g
       ENDDO
     ELSE
       DO jf=1,zspec%ns2l(jb)
         DO jm=1,zspec%NUMPP(ja)
           im=zspec%ms_proc(jm,ja)
           ilen=zspec%ncpl4m(im)
-          jsoff=jfoff+zspec%NESM0G(im)-1
+          jsoff=ifoff+zspec%NESM0G(im)-1
           DO jn=1,ilen
             ii=ii+1
             pcv(jsoff+jn)=pbuf(ii)
           ENDDO
         ENDDO
-        jfoff=jfoff+zspec%nspec2g
+        ifoff=ifoff+zspec%nspec2g
       ENDDO
     ENDIF
-    jfoff=zspec%nspec2g*zspec%ns2g
+    jfoff=jfoff+zspec%nspec2g*zspec%ns2g
     IF (.NOT.LELAM) THEN
       DO jf=1,zspec%ns3d
         DO jm=1,zspec%NUMPP(ja)
@@ -986,6 +1024,16 @@ DO jp=1,NPROC
       ENDDO
       jfoff=jfoff+NFLEVG
     ENDDO
+  ENDIF
+
+! Unpack PARAM variable if needed
+! -------------------------------
+  IF (cv%npara>0) THEN
+    DO jf=1,cv%npara
+      ii=ii+1
+      pcv(jfoff+jf)=pbuf(ii)
+    ENDDO
+    jfoff=jfoff+cv%npara
   ENDIF
 
 ENDDO

@@ -5,6 +5,9 @@ SUBROUTINE intcoldb(khandle, cdview, kintcol, ldbad)
 #include "tsmbkind.h"
 USE odbutil, only : ODB_getnames
 implicit none
+INTERFACE
+#include "abortdb.h"
+END INTERFACE
 INTEGER_M    , intent(in)    :: khandle
 character(len=*), intent(in) :: cdview
 INTEGER_M    , intent(out)   :: kintcol

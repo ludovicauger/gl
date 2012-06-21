@@ -8,15 +8,20 @@ use globvar
 use obsdata
 use statsoft
 use bufrcodes
+use msgpass
+
 implicit none
-integer iout,js,ji,jp,ipop,jbin,ibin
-real zpop,zlo,zhi
 
 logical, intent(in) :: lhuman
-logical :: lprtempty
+
+integer iout,js,ji,jp,ipop,jbin,ibin,ityp,ipar,iins
+real zpop,zlo,zhi
+
+logical :: llbufr,llairs,lldata
 logical loddbin          ! true if the histogram has an odd number of bins
 
 
+if (myproc > 1) return
 if (insdef==0) return
 print*,'-----------------------------------------------------------------'
 print*,'--------- OBS SOFT STATISTICS SUMMARY ---------------------------'
@@ -26,8 +31,10 @@ else
   print*,' Writing to file : ',trim(cstatoutFname)
   iout=iunit
   open(iout,file=cstatoutFname,form='formatted')
-  write(iout,'(a)') '#obstat version 0'
+  write(iout,'(a)') '#obstat version 1'
 endif
+
+llbufr= (cobsformat=='BUFR')
 
 loopstat : do js=1,insdef
   if (.not.lhuman) write(iout,'(''#####################################'')')
@@ -38,6 +45,16 @@ loopstat : do js=1,insdef
   call wrsoftdef(iout,lhuman,js)      ! print the stat definition
   if (.not.lhuman) write(iout,'(''END STATDEF'')')
 
+  ityp=sta(js)%typ(1)  ! obs type (well, the first in the list, really)
+  ipar=sta(js)%par(1)  ! parameter type (well, the first in the list, really)
+  iins=sta(js)%instrum(1) ! instrument type
+
+  if  (iins==78411) then
+    llairs=.true.
+  else
+    llairs=.false.
+  endif 
+
 
       ! Dump the soft stat contents, one per item.
 
@@ -45,45 +62,46 @@ loopstat : do js=1,insdef
 
   if (sta(js)%kind==1) then
     do ji=1,sta(js)%nbitm
+      lldata=(sum(sta(js)%pop(:,ji))>0)
       if (.not.lhuman) write(iout,'(''BEGIN STATITEM'',i3)') ji
-      write(iout,'(a)') '#item: ' // cobit(sta(js)%itm(ji))
+      if (lldata) write(iout,'(a)') '#item: ' // cobit(sta(js)%itm(ji))
       ! Different prints are required depending on the vertical binning
       if (sta(js)%nbbin==0) then
         ! Use standard pressure binning
-        if (lstdev) then
-          write(iout,'(a)') '#Pressure    number     min            max' // &
-                            '           avg          stdev'
-        else
-          write(iout,'(a)') '#Pressure    number     min            max' // &
-                            '           avg            rms'
-        endif
+        if (lldata) &
+         write(iout,'(a)') '#Pressure    number     min            max' // &
+                           '           avg            rms'
         ! we strip the dataless, topmost layers off the human printout.
-        lprtempty=.not.(lhuman)
         do jp=1,inpress
           ipop=sta(js)%pop(jp,ji)
-          if (ipop>0) lprtempty=.true.
-          if (lprtempty) write(iout,'(f7.1,i9,4(1x,g14.4))') &
+          if (ipop>0) then
+            write(iout,'(f7.1,i9,4(1x,g14.4))') &
               zrmspress(jp),ipop, &
               sta(js)%stat(jp,ji,idxmin),sta(js)%stat(jp,ji,idxmax),   &
               sta(js)%stat(jp,ji,idxavg)/(float(ipop)+ztiny),      &
               sqrt( sta(js)%stat(jp,ji,idxrms)/(float(ipop)+ztiny) )
+          endif
         enddo
       else
         ! write according to ad hoc binning, without beautification
-        if (lstdev) then
-          write(iout,'(a)') '#index       number       min         max' // &
-                            '            avg          stdev'
-        else
-          write(iout,'(a)') '#index       number       min         max' // &
-                            '            avg            rms'
-        endif
+        if (lldata) &
+         write(iout,'(a)') '#index       number       min         max' // &
+                           '            avg            rms'
         do jp=1,sta(js)%nbbin
           ipop=sta(js)%pop(jp,ji)
-          write(iout,'(f7.1,i9,4(1x,g14.4))') &
-              float(jp),ipop, &
-              sta(js)%stat(jp,ji,idxmin),sta(js)%stat(jp,ji,idxmax),   &
-              sta(js)%stat(jp,ji,idxavg)/(float(ipop)+ztiny),      &
-              sqrt( sta(js)%stat(jp,ji,idxrms)/(float(ipop)+ztiny) )
+          if (ipop>0) then
+            if (llairs) then
+              write(iout,'(f7.4,i9,4(1x,g14.4))') airsfreq(jp),ipop, &
+               sta(js)%stat(jp,ji,idxmin),sta(js)%stat(jp,ji,idxmax),   &
+               sta(js)%stat(jp,ji,idxavg)/(float(ipop)+ztiny),      &
+               sqrt( sta(js)%stat(jp,ji,idxrms)/(float(ipop)+ztiny) )
+            else
+              write(iout,'(f7.1,i9,4(1x,g14.4))') float(jp),ipop, &
+               sta(js)%stat(jp,ji,idxmin),sta(js)%stat(jp,ji,idxmax),   &
+               sta(js)%stat(jp,ji,idxavg)/(float(ipop)+ztiny),      &
+               sqrt( sta(js)%stat(jp,ji,idxrms)/(float(ipop)+ztiny) )
+            endif
+          endif
         enddo
       endif
       if (.not.lhuman) write(iout,'(''END STATITEM'',i3)') ji
@@ -96,8 +114,9 @@ loopstat : do js=1,insdef
     loddbin=.false.
     if (mod(sta(js)%nbbin,2)==1) loddbin=.true.
     do ji=1,sta(js)%nbitm
+      lldata=(sum(sta(js)%pop(:,ji))>0)
       if (.not.lhuman) write(iout,'(''BEGIN STATITEM'',i3)') ji
-      write(iout,'(a)') '#item: ' // cobit(sta(js)%itm(ji))
+      if (lldata) write(iout,'(a)') '#item: ' // cobit(sta(js)%itm(ji))
       zpop=float(sum(sta(js)%pop(:,ji)))
       zpop=max(zpop,ztiny)    ! security
       if (lhuman) then
@@ -107,14 +126,16 @@ loopstat : do js=1,insdef
         write(iout,'(''mean='',g14.3,''    rms='',g14.3)')  &
           sta(js)%stat(1,ji,idxavg)/zpop,sqrt(sta(js)%stat(1,ji,idxrms)/zpop)
       else             ! machines don't like pretty printouts 
-        write(iout,'(a)') &
-          '#                pop      min        max        mean        rms'
-        write(iout,'(i12,4(1x,g14.3))') int(zpop), &
-           sta(js)%stat(1,ji,idxmin),sta(js)%stat(1,ji,idxmax),  &
-           sta(js)%stat(1,ji,idxavg)/zpop,sqrt(sta(js)%stat(1,ji,idxrms)/zpop)
+        if (lldata) then
+          write(iout,'(a)') &
+            '#                pop      min        max        mean        rms'
+          write(iout,'(i12,4(1x,g14.3))') int(zpop), &
+             sta(js)%stat(1,ji,idxmin),sta(js)%stat(1,ji,idxmax),  &
+             sta(js)%stat(1,ji,idxavg)/zpop,sqrt(sta(js)%stat(1,ji,idxrms)/zpop)
+        endif
       endif
 
-      write(iout,'(a)') '#bin   population     minvalue    maxvalue'
+      if (lldata) write(iout,'(a)') '#bin   population     minvalue    maxvalue'
       do jbin=1,sta(js)%nbbin
         ibin=jbin
         ! Invert magic formulae to find the bin boundaries
@@ -129,7 +150,8 @@ loopstat : do js=1,insdef
         if (jbin==1) zlo=-0.999e9
         if (jbin==sta(js)%nbbin) zhi=0.999e9
 
-        write(iout,'(i2,1x,i12,2(1x,g14.4))') jbin,sta(js)%pop(jbin,ji),zlo,zhi
+        if (sta(js)%pop(jbin,ji)>0) &
+         write(iout,'(i2,1x,i12,2(1x,g14.4))') jbin,sta(js)%pop(jbin,ji),zlo,zhi
       enddo
       if (.not.lhuman) write(iout,'(''END STATITEM'',i3)') ji
       if (lhuman) write(iout,'(1x)')

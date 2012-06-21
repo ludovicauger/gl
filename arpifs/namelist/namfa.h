@@ -1,5 +1,7 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMFA/ NVGRIB, NBITPG ,NBITCS ,NSTRON
+NAMELIST/NAMFA/ NVGRIB, NBITPG ,NBITCS ,NSTRON, YFAOROG, YFASP, YFAPSI, &
+ & YFAKHI, YFAUGEO, YFAVGEO, YFAT, YFAPD, YFAVD, YFAQ, YFAL, YFAI, YFAO3, &
+ & YFACLF
 
 !     ------------------------------------------------------------------
 

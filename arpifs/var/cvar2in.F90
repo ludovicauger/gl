@@ -1,11 +1,11 @@
-SUBROUTINE CVAR2IN (PVAZX)
+SUBROUTINE CVAR2IN(PVAZX)
 
 !     CVAR2IN : Transformation of model fields, inverse
 
 !     Purpose: Transform from Jb-normalized departures w.r.t. background
 !     --------           to model variables
 
-!     Externals: CVARU3I CVARU2I MLTEPSIN BALSTAT BALVERT ADDFGS
+!     Externals: CVARU3I CVARU2I BALSTAT BALVERT ADDBGS
 !     ----------
 
 !     Author.    W. HECKLEY    *ECMWF*
@@ -21,7 +21,7 @@ SUBROUTINE CVAR2IN (PVAZX)
 !                                 part of the control variable.
 !        Bill Heckley, Erik Andersson, Philippe Courtier 07:06:93 - revised
 !                                 approach to 2 delta eta noise problem
-!        Mike Fisher   95-01-20   LSUBFG and CALL MLTEPSIN
+!        Mike Fisher   95-01-20   LSUBBG and CALL MLTEPSIN
 !        Mike Fisher   95-09-20   LMVCHV switch
 !        Mats Hamrud   95-12-15   Remove NFGM .ne. 1,cleaning
 !        Mike Fisher   96-05-30   Reverse order of CVARU2I and MLTEPSIN
@@ -38,17 +38,14 @@ SUBROUTINE CVAR2IN (PVAZX)
 
 #include "tsmbkind.h"
 
-USE YOMJG    , ONLY : LSUBFG    ,LJBENER  ,L_JBVCOORD, &
-                      &RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
-                      &LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPQ       ,SPT, SP7VOR, SP7T
-USE YOMJGPV  , ONLY : LBALPV
-USE YOMCT0   , ONLY : LELAM
-USE YEMLAP   , ONLY : NESM0
-USE YOMLAP   , ONLY : NASM0
-USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
-USE YOMCVA   , ONLY : SCALPSQRT_DV, RSCALPSQRT_DV
+USE YOMJG    , ONLY : LSUBBG
+USE YOMCVA   , ONLY : SCALPSQRT_DV, RSCALPSQRT_DV, NVAPARAM
 USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,SKFROT   ,SKFMAT   ,SKFSUBMAT
+USE YOMANCS  , ONLY : RMDI
+USE YOMVAR   , ONLY : LTOVSCV, LMODERR
+USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER
+USE ESTIM_PARAM, ONLY: ESTPARAM, EPARAMMN
+USE MODEL_ERROR, ONLY: LQEQB, SPMODERR
 USE CONTROL_VECTORS
 USE CONTROL_VECTORS_COMM
 
@@ -56,23 +53,20 @@ IMPLICIT NONE
 
 TYPE(control_vector) ,INTENT(IN) :: PVAZX
 
-REAL_B :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2)
 REAL_B :: ZWORK1(NSKFVECS)
 TYPE(control_vector) :: ZVAZX
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JI, JJ
-
-!     LOCAL REAL SCALARS
+INTEGER_M :: ii, JI, JJ, idim
 REAL_B :: ZPS
 
 !     ------------------------------------------------------------------
+
+CALL ALLOCATE_CTLVEC(ZVAZX)
 
 !     4.    Simplified Kalman Filter
 !           ------------------------
 
 IF (LSKF) THEN
-  CALL ALLOCATE_CTLVEC(ZVAZX)
   ZVAZX%data = PVAZX%data * SCALPSQRT_DV%data
 
   DO JJ=1,NSKFVECS
@@ -90,7 +84,7 @@ IF (LSKF) THEN
   ENDDO
 
   DO jj=1,NSKFVECS
-    ZVAZX%data = ZVAZX%data - SKFMAT(jj)%data * ZWORK1(jj)
+    ZVAZX%data = ZVAZX%data + SKFMAT(jj)%data * ZWORK1(jj)
   ENDDO
 
   CALL SET_CVSECTION(ZWORK1,ZVAZX,1,NSKFVECS)
@@ -101,48 +95,41 @@ IF (LSKF) THEN
   ENDDO
 
   ZVAZX%data = ZVAZX%data * RSCALPSQRT_DV%data
-
-!     3.    Square root of correlation operator
-!           -----------------------------------
-  CALL CVARU3I(ZVAZX)
-  CALL DEALLOCATE_CTLVEC(ZVAZX)
 ELSE
-  CALL CVARU3I(PVAZX)
+  ZVAZX = PVAZX
 ENDIF
 
-!     2.5   Interpolate from Jb vertical coordinate to model levels
+!     3.    Apply B matrix (inverse)
+!           ------------------------
+idim=SIZE(ZVAZX%initcv)
+CALL SQRTBIN(idim,ZVAZX%initcv)
 
-IF (L_JBVCOORD) CALL STEPO ('0AA00MAA0')
-
-!     2.    P to (T,ps) and balance transforms
-!           ----------------------------------
-
-IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
-!         Integrated statistical balance option :
-!         Infer balanced part of (T,ps) and divergence from vorticity
-  IF (LELAM) THEN
-    CALL EBALSTAT(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP,BFACT)
-    CALL EBALVERT(ZZP)
-  ELSEIF (LBALPV) THEN
-    CALL BALSTATPV
-  ELSE
-    IF (LJB_NONLINEAR_BALANCE) THEN
-      CALL BALNONLINTL (SPVOR,SP7VOR,ZZP)
-    ELSE
-      CALL BALSTAT(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
-    ENDIF
-    CALL BALVERT(ZZP)
-    IF (LJB_OMEGA_BALANCE) THEN
-      CALL BALOMEGATL (SPVOR,SPT,SP7VOR,SP7T,ZDIV)
-      SPDIV(:,:) = SPDIV(:,:) + ZDIV(:,:)
-    ENDIF
-  ENDIF
+IF (LMODERR.AND.LQEQB) THEN
+  idim=SIZE(ZVAZX%moderr)
+  CALL SQRTBIN(idim,ZVAZX%moderr)
 ENDIF
 
-!     1.    Convert X into X+Xb : add first-guess
+! Store in proper arrays
+CALL CAIN(ZVAZX)
+
+IF (LMODERR) CALL CVARMERRIN(SPMODERR)
+
+IF (LTOVSCV) THEN
+  WHERE (TOVSCVER(:,:)/=RMDI) TOVSCVX(:,:)=TOVSCVX(:,:)*TOVSCVER(:,:)
+ENDIF
+
+DO ii=1,NVAPARAM 
+  ESTPARAM(ii) = ESTPARAM(ii) * EPARAMMN(ii)
+ENDDO
+
+CALL DEALLOCATE_CTLVEC(ZVAZX)
+
+!     1.    Convert X into X+Xb : add background
 !           -------------------------------------
 
-IF (LSUBFG) CALL ADDFGS
+CALL GSTATS(1844,0)
+IF (LSUBBG) CALL ADDBGS
+CALL GSTATS(1844,1)
 
 RETURN
 END SUBROUTINE CVAR2IN

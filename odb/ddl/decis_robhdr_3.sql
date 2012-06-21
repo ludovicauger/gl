@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'decis_robhdr_3.sql'
 //
-//   Last updated:  17-May-2001
+//   Last updated:  07-Mar-2003
 //
 
 READONLY; // .. except those marked with  UPDATED
@@ -21,5 +21,4 @@ CREATE VIEW decis_robhdr_3 AS
   FROM   index, hdr
   WHERE	 (obstype = $airep)
     AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
-//WHERE	 (obstype = $airep) AND (status.active = 1) AND (tslot = $tslot)
 ;

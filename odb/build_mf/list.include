@@ -7,6 +7,7 @@ ddl/varno.h
 ddl/vertco_type.h
 include/alloc.h
 include/cma_read.h
+include/cma_seek.h
 include/cma_write.h
 include/cmaio.h
 include/codb.h
@@ -28,6 +29,6 @@ include/pcma.h
 include/pcma_extern.h
 include/privpub.h
 include/qtar.h
+include/srcs.h
 include/svipc.h
 include/timerdefs.h
-preodb/srcs.h

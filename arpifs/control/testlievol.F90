@@ -46,49 +46,53 @@ SUBROUTINE TESTLIEVOL
 !     --------------
 !        ORIGINAL : 2000-06-01 - based on testli.F90
 !        Y.Tremolet : 02-10-01 Use control_vectors.
+!        M.Janiskova: 03-05    lphylin=false for NL computation
+!        C. Fischer : 03-09-30 remove call to suellt
 !
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLSUR   ,NSEFRE   , NFLEVG  , LSPO3, &
-             &NFGPUA ,LGPL     ,LGPI     ,LGPA, &
-             &LGPQ   ,LSPQ     ,LGPUA    ,LCLDPIN
+USE YOMDIM   , ONLY : NFLSUR   ,NSEFRE   , NFLEVG
 USE YOMCT0   , ONLY : LELAM
 USE YOMCT1   , ONLY : N1HIS
 USE YOMCVA   , ONLY : VAZX
-USE YOMCAIN  , ONLY : CAIN     ,CAININ
 USE YOMVAR   , ONLY : NSIM4D
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
-            &SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,&
-            &SPSV     ,SPSP     ,SPOR
-USE YEMSP    , ONLY : SPUB     ,SPVB
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPGFL      ,&
+            &SPSPD    ,SPSVD    ,&
+            &SPSP     ,SPOR     ,SPUB     ,SPVB
 USE YOEPHY   , ONLY : LEPCLD
 USE YOPHNC   , ONLY : LERADSW2
 USE YOERAD   , ONLY : NSW      ,NTSW
 USE YOMAUX   , ONLY : SPVDAUX
+USE YOEPHLI  , ONLY : LPHYLIN
 USE CONTROL_VECTORS
+USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL,REACT_CLOUD_GFL
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+! * LOCAL TYPE "control_vector" VARIABLES:
 TYPE(control_vector) :: ZVATRA(8)
+
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: INMAS, IPARA, JJ, JLAMDA, JNME
+INTEGER_M :: INFGPUA, ISW
+
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LLFIRST, LLINOR, LLSPOR, LLPCLD, LLSWR2
+
+! * LOCAL REAL SCALARS:
+REAL_B :: ZVALU
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "suspec.h"
 #include "sugridf.h"
 END INTERFACE
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: INMAS, IPARA, JJ, JLAMDA, JNME
-INTEGER_M :: INFGPUA, ISW
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLFIRST, LLINOR, LLSPOR, LLPCLD, LLSWR2
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZVALU
-
 
 !     ------------------------------------------------------------------
 
@@ -109,7 +113,6 @@ CALL SU2YOM
 !*       1.2   ALLOCATE EXTRA SPACE FOR TRAJECTORY.
 
 CALL SUALLT
-IF (LELAM) CALL SUELLT
 
 !*       1.3   INITIALIZATION OF THE BASIC PERTURBATION
 
@@ -141,8 +144,8 @@ CALL CAININ(ZVATRA(1))
 
 LLINOR=.FALSE.
 LLSPOR=.FALSE.
-CALL SUSPEC(LLFIRST,2,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,&
-     &SPSPD,SPSVD,SPVDAUX,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,&
+CALL SUSPEC(LLFIRST,2,SPVOR,SPDIV,SPT,SPGFL,&
+     &SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,&
      &LLSPOR)
 
 WRITE (NULOUT,*) 'NORM AFTER SUSPEC - ANALYSIS'
@@ -163,14 +166,7 @@ ZVATRA(2)%data = VAZX%data - ZVATRA(5)%data
 IF (LEPCLD) THEN
   LEPCLD=.FALSE.
   LLPCLD=.TRUE.
-
-  LGPL=.FALSE.
-  LGPI=.FALSE.
-  LGPA=.FALSE.
-  LGPUA=.FALSE.
-  LCLDPIN=.FALSE.
-  INFGPUA=NFGPUA
-  NFGPUA=0
+  CALL DEACT_CLOUD_GFL
 ENDIF
 
 ! Change to just 2 spectral intervals for shortwave radiation
@@ -209,15 +205,7 @@ CALL CAININ(ZVATRA(3))
 
 IF (LLPCLD) THEN
   LEPCLD=.TRUE.
-  LGPQ=.FALSE.
-  LSPQ=.TRUE.
-
-  LGPL=.TRUE.
-  LGPI=.TRUE.
-  LGPA=.TRUE.
-  LCLDPIN=.TRUE.
-  LGPUA=.TRUE.
-  NFGPUA=INFGPUA
+  CALL REACT_CLOUD_GFL
 ENDIF
 
 ! Change back to original number of spectral intervals for sw
@@ -229,6 +217,7 @@ IF (LLSWR2) THEN
   CALL SUAERSN (NTSW,NSW)
 ENDIF
 
+LPHYLIN=.FALSE.
 
 !     DO JLAMDA=10,0,-1
 JLAMDA=0

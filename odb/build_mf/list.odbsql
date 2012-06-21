@@ -4,6 +4,7 @@ aux/cma_filesize.c
 aux/cma_open.c
 aux/cma_stat.c
 aux/fileutil.c
+aux/ioassign_hash.c
 aux/ioassign_read.c
 aux/ioconcat.c
 aux/iogetattr.c
@@ -16,6 +17,7 @@ aux/iostuff_init.c
 aux/iotimes.c
 aux/memory.c
 compiler/cmd.c
+compiler/copyfile.c
 compiler/defines.c
 compiler/genc.c
 compiler/lex.l

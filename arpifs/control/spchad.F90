@@ -4,7 +4,6 @@ SUBROUTINE SPCHAD(CDCONF)
 
 USE YOMCT0   , ONLY : NCONF
 USE YOMDYN   , ONLY : TDT
-USE YOMCAIN  , ONLY : CAININ
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMLCZ   , ONLY : LFORCE   ,RSPFORCE
@@ -65,14 +64,15 @@ USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-CHARACTER*1 CDCONF
+! * DUMMY:
+CHARACTER*1,INTENT(IN) :: CDCONF
 
-!     LOCAL INTEGER SCALARS
+!     ------------------------------------------------------------------
 
-!     LOCAL REAL 
+! * LOCAL TYPE "control vector" VARIABLES:
 TYPE(control_vector) :: ZVAGR
 
-!     LOCAL LOGICAL SCALARS
+! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LL2D
 
 !     ------------------------------------------------------------------

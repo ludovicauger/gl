@@ -1,4 +1,6 @@
-SUBROUTINE matchupdb(num_time_slots, LDfintraj_ECMA, LD_internal_odb2ecma, knmxupd)
+SUBROUTINE matchupdb(num_time_slots, &
+                     LDfintraj_ECMA, LD_internal_odb2ecma, &
+                     knmxupd)
 
 #include "tsmbkind.h"
 
@@ -9,6 +11,17 @@ USE odbmp, ONLY : ODBMP_myproc, ODBMP_nproc
 USE yomvar, only : NUPTRA
 
 implicit none
+INTERFACE
+#include "opendb.h"
+#include "setactivedb.h"
+#include "getdb.h"
+#include "putdb.h"
+#include "swapoutdb.h"
+#include "append_num.h"
+#include "closedb.h"
+#include "storedb.h"
+#include "abortdb.h"
+END INTERFACE
 
 INTEGER_M, intent(in) :: num_time_slots, knmxupd
 logical,   intent(in) :: LDfintraj_ECMA, LD_internal_odb2ecma
@@ -17,7 +30,12 @@ INTEGER_M, parameter :: imult = 100
 character(len=4) dbCCMA, dbECMA
 INTEGER_M :: jt, jt1, jt2, itslot, iret, info(0), ictype(2), jtype, itype, ipid
 INTEGER_M :: info_ccma(2), info_ecma(2), ipools, imxupd, jup, iuptra, iupd
-REAL_B :: ZMDI, Z, ZINFO
+INTEGER_M :: ictype_len
+INTEGER_M :: iobstype, icodetype, isensor, ipoolno, itsl_sensor_len, jj
+INTEGER_M, parameter :: jploc_tsl    = 1
+INTEGER_M, parameter :: jploc_sensor = 2
+INTEGER_M, allocatable :: itsl_sensor(:,:) ! no. of distinct & *active* ATOVS-sensors x 2
+REAL_B :: ZMDI, Z, ZINFO(0)
 INTEGER_M, parameter :: discard_default = 0
 INTEGER_M :: discard
 character(len=64) CLtblname
@@ -30,7 +48,7 @@ logical LLmkcmarpl
 !   #1 == CCMA (input DB)
 !   #2 == ECMA (output DB; to be updated)
 
-call obsproc_init(0, .FALSE.)
+call obsproc_init(0)
 
 ZMDI = abs(MDIDB)
 
@@ -44,7 +62,7 @@ CALL OPENDB(dbECMA,      'OLD', info_ecma, 2)
 
 call util_igetenv('ODB_DISCARD_UPDATE_TABLES',discard_default,discard)
 
-!-- Is makecma replacement run ?
+!-- Is this a makecma replacement run ?
 call codb_getenv('MKCMARPL',CLmkcmarpl)
 LLmkcmarpl = (CLmkcmarpl == 'true' .or. CLmkcmarpl == '1')   ! should do this better one day ;-(
 
@@ -62,9 +80,33 @@ if (num_time_slots == -1) then
   jt2 = -1
 endif
 
+!== Get ATOVS-sensorlist from CCMA into temporary MOBSU
+
+itsl_sensor_len = 0
+if (LLmkcmarpl) then
+  CALL setactivedb(dbCCMA)
+
+  iobstype = NSATEM
+  icodetype = NGTHRB
+  ipoolno = 1
+  CALL GETDB('MATCHUP_SENSORLIST', 0, iret, info, 0, ZINFO, 0, &
+              MDIDB, -1, ipoolno, iobstype, icodetype, MDIDB)
+
+  if (iret > 0) then
+    itsl_sensor_len = iret
+    allocate(itsl_sensor(itsl_sensor_len, 2))
+    do jj=1,itsl_sensor_len
+      itsl_sensor(jj, jploc_tsl)    = MOBSU(jj, MDB_TSLOT_AT_POOLMASK)
+      itsl_sensor(jj, jploc_sensor) = MOBSU(jj, MDB_SENSOR_AT_POOLMASK)
+    enddo
+  endif
+
+  CALL PUTDB('MATCHUP_SENSORLIST', 0, iret, info, 0, ZINFO, 0)
+endif
+
 !== Header flags, statuses etc. non-floating point values (and thus MOBSU)
 
-do jt=jt1,jt2
+HDR_LOOP: do jt=jt1,jt2
   itslot = jt
   if (ODBMP_myproc == 1) write(0,*)'Processing MATCHUP_HDR, timeslot#',jt,' of ',jt2
 
@@ -83,6 +125,8 @@ do jt=jt1,jt2
     deallocate(MOBSU)
     nullify(MOBSU)
   endif
+
+  if (iret == 0) cycle HDR_LOOP
 
 !== Grab my PE's ECMA (all pools that belong to me) to ROBHDR
 
@@ -104,11 +148,11 @@ do jt=jt1,jt2
   iret = 0
   CALL PUTDB('MATCHUP_HDR', 0, iret, info, 0, ZINFO, 0)
 
-enddo
+enddo HDR_LOOP
 
 !== BODY-contributions
 
-do jt=jt1,jt2
+BODY_LOOP: do jt=jt1,jt2
   itslot = jt
   if (ODBMP_myproc == 1) write(0,*)'Processing MATCHUP_BODY, timeslot#',jt,' of ',jt2
 
@@ -132,6 +176,8 @@ do jt=jt1,jt2
     nullify(ROBSU)
   endif
 
+  if (iret == 0) cycle BODY_LOOP
+
 !== Grab my PE's ECMA (all pools that belong to me) to ROBODY
 
   CALL setactivedb(dbECMA)
@@ -152,15 +198,15 @@ do jt=jt1,jt2
   iret = 0
   CALL PUTDB('MATCHUP_BODY', 0, iret, info, 0, ZINFO, 0)
 
-enddo
+enddo BODY_LOOP
 
 !== UPDATE-table(s) contributions (unless discard flag was on)
 
 iupd = imxupd
 if (discard == 1) iupd = 0
 
-do jup=1,iupd
- do jt=jt1,jt2
+UPD_LOOP: do jup=1,iupd
+ TIME_UPD_LOOP: do jt=jt1,jt2
   itslot = jt
   if (ODBMP_myproc == 1) write(0,*)'Processing MATCHUP_UPDATE, timeslot#',jt,' of ',jt2,&
                                    ', update#',jup,' of ',iupd
@@ -186,6 +232,8 @@ do jup=1,iupd
     nullify(ROBSU)
   endif
 
+  if (iret == 0) cycle TIME_UPD_LOOP
+
 !== Grab my PE's ECMA (all pools that belong to me) to ROBODY
 
   CALL setactivedb(dbECMA)
@@ -206,21 +254,23 @@ do jup=1,iupd
   iret = 0
   CALL PUTDB('MATCHUP_UPDATE', jup, iret, info, 0, ZINFO, 0)
 
- enddo
-enddo
+ enddo TIME_UPD_LOOP
+enddo UPD_LOOP
 
 !== The update-dependent skin temperatures
 
-ictype(1) = NGTHRB 
-ictype(2) = NGTHR1
+if (LLmkcmarpl .AND. itsl_sensor_len > 0) then 
+ ! new-way : sweep over *active* ATOVS (tslot,sensor)-pairs found from CCMA
+ iobstype = NSATEM
+ icodetype = NGTHRB
+ itype = icodetype * imult + iobstype
 
-do jtype=1,2
-  itype=ictype(jtype)* imult + NSATEM
+ TSL_SENSOR_LOOP: do jj=1,itsl_sensor_len
+    itslot  = itsl_sensor(jj, jploc_tsl)
+    isensor = itsl_sensor(jj, jploc_sensor)
 
-  do jt=jt1,jt2
-    itslot = jt
-    if (ODBMP_myproc == 1) write(0,*)'Processing MATCHUP_SAT, timeslot#',jt,' of ',jt2,&
-                                   ', itype#',itype
+    if (ODBMP_myproc == 1) write(0,*)'Processing MATCHUP_SAT [new], timeslot#',itslot,&
+                                   ', itype#',itype, ', sensor=',isensor
 
 !== Grab my PE's CCMA (all pools that belong to me) to ROBSU
 
@@ -228,7 +278,7 @@ do jtype=1,2
 
     iret = 0
     CALL GETDB('MATCHUP_SAT', itype, iret, info, 0, ZINFO, 0, &
-                MDIDB, itslot, -1, NSATEM, ictype(jtype), MDIDB)
+                MDIDB, itslot, -1, iobstype, icodetype, isensor)
 
     CACTIVERETR = ' '
     LACTIVERETR = .FALSE.
@@ -237,13 +287,15 @@ do jtype=1,2
       nullify(ROBSU)
     endif
 
+    if (iret == 0) cycle TSL_SENSOR_LOOP
+
 !== Grab my PE's ECMA (all pools that belong to me) to ROBHDR
 
     CALL setactivedb(dbECMA)
 
     iret = 0
     CALL GETDB('MATCHUP_SAT', itype, iret, info, 0, ZINFO, 0, &
-                MDIDB, itslot, -1, NSATEM, ictype(jtype), MDIDB)
+                MDIDB, itslot, -1, iobstype, icodetype, isensor)
 
     if (iret == 0) then
       CACTIVERETR = 'MATCHUP_SAT'
@@ -257,8 +309,65 @@ do jtype=1,2
     iret = 0
     CALL PUTDB('MATCHUP_SAT', itype, iret, info, 0, ZINFO, 0)
 
-  enddo
-enddo
+ enddo TSL_SENSOR_LOOP
+
+else 
+ ! old-way
+
+ ictype(1) = NGTHRB 
+ ictype(2) = NGTHR1
+ ictype_len = size(ictype)
+ if (LLmkcmarpl) ictype_len = 1 ! ... since in the new way RTOVS support dropped
+
+ SATTYPE_LOOP: do jtype=1,ictype_len
+  itype=ictype(jtype)* imult + NSATEM
+
+  TIME_SATTYPE_LOOP: do jt=jt1,jt2
+    itslot = jt
+
+    if (ODBMP_myproc == 1) write(0,*)'Processing MATCHUP_SAT [old], timeslot#',jt,' of ',jt2,&
+                                   ', itype#',itype
+
+!== Grab my PE's CCMA (all pools that belong to me) to ROBSU
+
+    CALL setactivedb(dbCCMA)
+
+    iret = 0
+    CALL GETDB('MATCHUP_SAT', itype, iret, info, 0, ZINFO, 0, &
+                MDIDB, itslot, -1, NSATEM, ictype(jtype), -1)
+
+    CACTIVERETR = ' '
+    LACTIVERETR = .FALSE.
+    if (iret == 0 .and. associated(ROBSU)) then
+      deallocate(ROBSU)
+      nullify(ROBSU)
+    endif
+
+    if (iret == 0) cycle TIME_SATTYPE_LOOP
+
+!== Grab my PE's ECMA (all pools that belong to me) to ROBHDR
+
+    CALL setactivedb(dbECMA)
+
+    iret = 0
+    CALL GETDB('MATCHUP_SAT', itype, iret, info, 0, ZINFO, 0, &
+                MDIDB, itslot, -1, NSATEM, ictype(jtype), -1)
+
+    if (iret == 0) then
+      CACTIVERETR = 'MATCHUP_SAT'
+      LACTIVERETR = .TRUE.
+    endif
+    CALL matchup_sat()
+    if (associated(ROBSU)) then
+      deallocate(ROBSU)
+      nullify(ROBSU)
+    endif
+    iret = 0
+    CALL PUTDB('MATCHUP_SAT', itype, iret, info, 0, ZINFO, 0)
+
+  enddo TIME_SATTYPE_LOOP
+ enddo SATTYPE_LOOP
+endif ! if (LLmkcmarpl .AND. itsl_sensor_len > 0) then ... else ...
 
 if (ODBMP_myproc == 1) write(0,*)'MATCHUP processing finished.'
 
@@ -273,7 +382,7 @@ CALL setactivedb(dbECMA)
 
 !!!if (LLmkcmarpl) CALL dotransf(.FALSE., -1)  ! (lat,lon) back to degrees & left-justify STATID (for odb2bufr)
 
-if (LD_internal_odb2ecma) then
+if (LD_internal_odb2ecma .AND. .NOT.LLmkcmarpl) then
   CALL storedb(-1)
   CALL cODB_getpid(ipid)
   ipools = info_ecma(1)
@@ -298,6 +407,8 @@ CALL CLOSEDB(.TRUE.)
 
 !== Restore non-translator (or whatever was previous) mode
 NUPTRA = iuptra
+
+if (allocated(itsl_sensor)) deallocate(itsl_sensor)
 
 CONTAINS
 

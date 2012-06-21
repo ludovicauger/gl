@@ -461,3 +461,12 @@
 !*** New @body entries proposed by Tony McNally [29/11/2002]
 #define MDB_RANK_CLD_AT_BODY     o_(it)%mdb_rank_cld_at_body
 #define MDB_RANK_AN_AT_BODY      o_(it)%mdb_rank_an_at_body
+!*** New @desc & @hdr entries pushed in by Sami Saarinen [17/02/2004]
+#define MDB_MXUP_TRAJ_AT_DESC    o_(it)%mdb_mxup_traj_at_desc
+#define MDB_SOURCE_AT_HDR        o_(it)%mdb_source_at_hdr
+!*** New items added for storing thinning keys
+!#define MDB_THINNINGKEY_AT_HDR        o_(it)%mdb_thinningkey_at_hdr
+#define MDB_THINNINGBOXKEY1_AT_HDR        o_(it)%mdb_thinningboxkey1_at_hdr
+#define MDB_THINNINGBOXKEY2_AT_HDR        o_(it)%mdb_thinningboxkey2_at_hdr
+#define MDB_THINNINGBOXKEY3_AT_HDR        o_(it)%mdb_thinningboxkey3_at_hdr
+#define MDB_THINNINGTIMEKEY_AT_HDR        o_(it)%mdb_thinningtimekey_at_hdr

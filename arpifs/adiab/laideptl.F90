@@ -1,6 +1,6 @@
 SUBROUTINE LAIDEPTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-          &,KBUF,KSTABUF,LDPLANE &
+          &,KSTABUF,LDPLANE &
           &,PINDX,PINDY,PVETAF,PVETAH,PVETAON,PVETAOX &
           &,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
@@ -56,7 +56,6 @@ SUBROUTINE LAIDEPTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !          KDLUX   - last  column on the cartesian plane grid.
 !          KDGUN   - first row    on the cartesian plane grid.
 !          KDGUX   - last  row    on the cartesian plane grid.
-!          KBUF    - number of buffers.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
@@ -215,7 +214,6 @@ INTEGER_M,INTENT(IN) ::  KDLUN
 INTEGER_M,INTENT(IN) ::  KDLUX
 INTEGER_M,INTENT(IN) ::  KDGUN
 INTEGER_M,INTENT(IN) ::  KDGUX
-INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
 LOGICAL,INTENT(IN) ::  LDPLANE
 REAL_B,INTENT(IN) ::  PINDX(KPROMA)
@@ -299,9 +297,9 @@ INTEGER_M :: IWISA
 INTEGER_M :: IROT, JLEV, JROF
 
 ! * LOCAL REAL SCALARS:
-REAL_B :: ZUF0, ZVETAON, ZVETAOX, ZVF0, ZWF0, ZWRL0, &
-          &ZUF05, ZVF05, ZWF05, ZWRL05, &
-          &ZURL,ZURL5,ZVRL,ZVRL5
+REAL_B :: ZUF0(1), ZVETAON, ZVETAOX, ZVF0(1), ZWF0(1), ZWRL0(1), &
+          &ZUF05(1), ZVF05(1), ZWF05(1), ZWRL05(1), &
+          &ZURL(1),ZURL5(1),ZVRL(1),ZVRL5(1)
 
 !     ------------------------------------------------------------------
 
@@ -373,7 +371,7 @@ IROT=1
 
 CALL LARCINATL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX &
            &,KDLUN,KDLUX,KDGUN,KDGUX &
-           &,KBUF,KSTABUF,IWISA,IROT &
+           &,KSTABUF,IWISA,IROT &
            &,LDPLANE &
            &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
            &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &

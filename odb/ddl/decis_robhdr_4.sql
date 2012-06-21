@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'decis_robhdr_4.sql'
 //
-//   Last updated:  17-May-2001
+//   Last updated:  07-Mar-2003
 //
 
 READONLY; // .. except those marked with  UPDATED
@@ -24,5 +24,4 @@ CREATE VIEW decis_robhdr_4 AS
   WHERE	 (obstype = $scatt)
     AND  (kset = $kset OR $kset = -1)
     AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
-//WHERE	 (status.active = 1) AND (kset = $kset) AND (tslot = $tslot)
 ;

@@ -63,7 +63,7 @@ REAL_B :: ZPRESFLN(KNBPT,NFLEVG), Zxxx
 REAL_B :: ZT2INC(KNBPT), ZH2INC(KNBPT)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IQUOI, ITYP, Ixx
+INTEGER_M :: IQUOI, ITYP, Ixx(1)
 
 !**------------------------------------------------------------------------
 !**  - 1 - PREPARATIFS.

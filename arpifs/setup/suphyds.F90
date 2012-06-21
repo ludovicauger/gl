@@ -28,7 +28,7 @@ USE YOMGRB   , ONLY : NGRBZ    ,NGRBTCW  ,NGRBTCWV ,NGRBSTL1 ,          &
                     & NGRBISHF ,NGRBIE   ,NGRBLSRH ,NGRBSKT  ,&
                     & NGRBSTL4 ,NGRBSWL4 ,NGRBCSF  ,NGRBLSF  ,NGRBFAL  ,&
                     & NGRBFSR  ,NGRBFLSR ,NGRBCLWC ,NGRBCC   ,&
-                    & NGRBBLH  ,NGRBSUND ,&
+                    & NGRBBLH  ,NGRBSUND ,NGRBSPAR ,NGRBSUVB ,NGRBCAPE ,&
                     & NGRBCVL  ,NGRBCVH  ,NGRBTVL  ,NGRBTVH  ,&
                     & NGRBISTL1,NGRBISTL2,NGRBISTL3,NGRBISTL4,&
                     & NGRBASN  ,NGRBRSN  ,NGRBTSN  ,&
@@ -45,7 +45,7 @@ USE YOMPHYDS , ONLY : JPVOC    ,JPVSO    ,JPVEG    ,JPVSC    ,          &
                     & CVEGET   ,CSNOWC   ,CSNOWG   ,CRESVR   ,CWAVES   ,&
                     & CEXTRP   ,CXTRP2   ,CVARSF   ,CVCLIP   ,CVCLIV   ,&
                     & CVDIAG   ,CVRADF   ,CVEXTRA  ,CVEXTR2  ,CVCLIX   ,&
-		    & CVO3ABC  ,                                        &
+                    & CVO3ABC  ,                                        &
                     & NOCEANGB ,NSOILBGB ,NVEGETGB ,NSNOWCGB ,NSNOWGGB ,&
                     & NRESVRGB ,NWAVESGB ,NEXTRPGB ,NXTRP2GB ,NVARSFGB ,&
                     & NVCLIPGB ,NVCLIVGB ,NVDIAGGB ,NVRADFGB ,NVEXTRAGB,&
@@ -60,7 +60,7 @@ USE PTRGP0   , ONLY : MOCEAN0  ,MSOILB0  ,MVEGET0  ,MSNOWC0  ,          &
                     & MCANRI0
 USE PTRGPD   , ONLY : MVARSF   ,MVCLIP   ,MVCLIV   ,MVRADF   ,MVO3A    ,&
                     & MVO3B    ,MVO3C    ,MVEXTRA  ,MVEXTR2  ,MVDIAG   ,&
-		    & MVCLIX   ,MVO3ABC
+                    & MVCLIX   ,MVO3ABC
 USE YOMCT0B  , ONLY : LECMWF
 
 #ifdef DOC
@@ -119,6 +119,7 @@ USE YOMCT0B  , ONLY : LECMWF
 !        D. Giard     : 00-10-25 Albedos for vegetation and bare-ground
 !        R. El Khatib : 01-08-07 Pruning options
 !        D.Dent       : 02-05-15 Checks for extra field codes
+!        JJMorcrette  : 02-09-30 ECMWF PAR, UV, CAPE
 !        Y. Bouteloup : 02-03-29 Climatological ozone profiles (xxO3ABC)
 !        E. Bazile    : 02-09-04 New snow scheme (LVGSN).
 !    R. El Khatib : 03-04-17 Cleanups
@@ -128,9 +129,13 @@ USE YOMCT0B  , ONLY : LECMWF
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IFIELD, J1, J2, JC, JF, JLEV, JV
+
+! * LOCAL EXTERNAL INTEGER FUNCTIONS:
 INTEGER_M, EXTERNAL :: ISRCHEQ
+
+!     ------------------------------------------------------------------
 
 #include "namphyds.h"
 
@@ -534,6 +539,10 @@ IF(LEPHYS) THEN
   NVDIAGGB(42) = NGRBSTRD
   NVDIAGGB(43) = NGRBBLH
   NVDIAGGB(44) = NGRBSUND
+!-- par, uvb, cape  
+  NVDIAGGB(45) = NGRBSPAR
+  NVDIAGGB(46) = NGRBSUVB
+  NVDIAGGB(47) = NGRBCAPE
 ! The 5 diagnostic tile fields are here (5*8 fields)
   NVDIAGGB(85) = NGRBTSRC
   NVDIAGGB(86) = NGRBTTRC

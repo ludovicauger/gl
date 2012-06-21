@@ -121,6 +121,8 @@
             KNCMOCH = NGTHRB
          ELSE IF ( CDTYPM.EQ.'TOVSAMSUA ' ) THEN
             KNCMOCH = NGTHRB
+         ELSE IF ( CDTYPM.EQ.'TOVSAMSUB ' ) THEN
+            KNCMOCH = NGTHRB
          ELSE IF ( CDTYPM.EQ.'AIRSBT    ' ) THEN
             KNCMOCH = NGTHRB
          ELSE

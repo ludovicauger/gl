@@ -1,4 +1,4 @@
-SUBROUTINE SURAD 
+SUBROUTINE SURAD
 
 !**** *SURAD  - Set up all the logistic for TOVS/SATEM cost function
 !****           computation in the 3D VAR.
@@ -61,12 +61,13 @@ SUBROUTINE SURAD
 !     Erik Andersson : 01-09-21 Allow RT-calculations for SATOBs
 !     Antje Dethof   : 02-07-03 Add ozone sensors for MLS and ENVISAT
 !     O.Spaniel      : 03-04-15 cleaning-a same named entity from modules
+!     Antje Dethof   : 03-04-28 Tidy up JO-table entry for ozone data
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMDIMO  , ONLY : NLSAT    ,NMXTCH   ,NMXTCHU  ,NDZLAY,  JPXVAR
+USE YOMDIMO  , ONLY : NLSAT    ,NMXTCH   ,NDZLAY,  JPXVAR
 USE YOMOBA   , ONLY : MOBDD2
 USE YOMCT0   , ONLY : LCANARI  ,LSCREEN  ,NPRINTLEV,LALLOPR
 USE YOMCT0B  , ONLY : LECMWF
@@ -74,9 +75,9 @@ USE YOMCMDDR , ONLY : NCD2SAI1 ,NCD2SAT1 ,NCD2SAI2 ,NCD2SAT2 ,&
             &NCD2SAI3 ,NCD2SAT3 ,NCD2SAI4 ,NCD2SAT4 ,NCD2SAI5 ,&
             &NCD2SAT5 ,NCD2SAI6 ,NCD2SAT6
 USE YOMVAR   , ONLY : LBGOBS
-USE YOMTVRAD , ONLY : RADPRE   ,MNRCH    ,MCHNUM   ,&
+USE YOMTVRAD , ONLY : RADPRE   ,&
             &MNDZL    ,MDZLNH   ,MDZLNL   ,VDZCOR   ,OERRDZ   ,&
-            &MNPWCL   ,MPWCLNH  ,MPWCLNL  ,&
+            &MNPWCL   ,MPWCLNH  ,MPWCLNL  ,NVALCHAN ,&
             &NJPPF    ,OERRPWCREL,&
             &ORERPWC  ,JPFLAY   ,JPSLAY   ,JPSRET   ,&
             &MSATDIM  ,MSUBDIM  ,MBSATID  ,CHSENSOR ,&
@@ -86,7 +87,9 @@ USE YOMTVRAD , ONLY : RADPRE   ,MNRCH    ,MCHNUM   ,&
             &TVTSBGE_LAND,TVTSBGE_SEA,TVTSBGE_ICE,CHSERIES,&
             &SATOBGRP_TABLE,NSATOBGRP,CHMETHOD,CHGEOSATN,MXGEOSATN,&
             &MBGE_SATID_TOVS    ,MBGE_SATID_ATOVS , MBGE_SATID_SSMI ,&
-            &MBGE_RTCOEF_TOVS   ,MBGE_RTCOEF_ATOVS, MBGE_RTCOEF_SSMI
+            &MBGE_RTCOEF_TOVS   ,MBGE_RTCOEF_ATOVS, MBGE_RTCOEF_SSMI,&
+            &NSATOBGRP,SATOBGRP_TABLE,&
+            &MSENSOR_CHANCOUNT  ,MSENSOR_CHANOFFL, MXSENSOR
 USE YOMOBS   , ONLY : LMFSCREEN
 USE YOMCST   , ONLY : RG
 USE YOMANCS  , ONLY : NMDI
@@ -102,26 +105,32 @@ REAL_B :: ZVCODZ(JPSLAY,JPSLAY)&
     &,ZERRDZ(JPSLAY,2*JPSRET)&
     &,ZFCODZ(JPFLAY,JPFLAY)
 SAVE ZVCODZ
-INTEGER_M :: IRET,INFO,ICDTYP,ICDTYP_LAST,ICOEF,IL,ISENSOR
+INTEGER_M :: IRET,INFO(1),ICDTYP,ICDTYP_LAST,ICOEF,IL,ISENSOR,ICH,JCH,ICH_COUNT
 
 INTEGER_M         :: JISERIES,JISATID,JISUBTYPE  ! Counter variables
 INTEGER_M         :: ISERIES   ! Satellite series number
 INTEGER_M, ALLOCATABLE :: ISATIDLIST(:,:)
 INTEGER_M, ALLOCATABLE :: ISAT(:,:)
-LOGICAL LLP
+LOGICAL LLP, LLABORT
 INTEGER_M :: IPRT,I,ILAY,ILAYB,IDUM,ILEN,ISATID &
-       &,IU,ISRCHEQ,IX,J,JGRP,JCH,JL1,JL2,JLAY,JLAYB,JRET,IS,IGRPX
-REAL_B :: ZM1,ZM12,ZM2,ZRR,ZDUM(200),ZINFO
+       &,IU,ISRCHEQ,IX,J,JGRP,JL1,JL2,JLAY,JLAYB,JRET,IS
+REAL_B :: ZM1,ZM12,ZM2,ZRR,ZDUM(200),ZINFO(1)
 INTEGER_M, PARAMETER :: JPNWMO=16
 INTEGER_M :: ISATWMO(JPNWMO,2)
+
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+#include "abortdb.h"
+END INTERFACE
 
 #include "openmp_obs.h"
 
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 
-ISATWMO(:,1)=(/702,703,704,705,708,706,707,200,201,202,203,204,205,206,207,0/)
-ISATWMO(:,2)=(/  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 14, 15, 16,0/)
+ISATWMO(:,1)=(/702,703,704,705,708,706,707,200,201,202,203,204,205,206,207,208/)
+ISATWMO(:,2)=(/  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 14, 15, 16, 17/)
 
 !     ------------------------------------------------------------------
 
@@ -169,6 +178,12 @@ DO J=2,IRET
 ENDDO
 NSATGRP=ILEN
 
+WRITE(IU,*)'SURAD: NSATGRP=',NSATGRP
+IF (NSATGRP > 99) THEN
+  WRITE(NULERR,*)'***PROGRAMMING ERROR IN SURAD: NSATGRP > 99'
+  CALL ABORTDB('SURAD','NSATGRP > 99',NSATGRP)
+ENDIF
+
 ALLOCATE(ISATIDLIST(MAX(NSATGRP+NSATOBGRP,1),2))
 ISATIDLIST(:,:)=-9
 ALLOCATE(SATGRP_TABLE(NSATGRP))
@@ -181,14 +196,10 @@ NJOTTSZ = NJOTTSZ + NSATGRP * (NJOTITEMS*JPXVAR)
 IF(LSCREEN) THEN
   ND1DQS = 1000
 
-  ALLOCATE(NA1DQS(NSATGRP,ND1DQS))
-  WRITE(IU,9990) 'NA1DQS   ',SIZE(NA1DQS   ),SHAPE(NA1DQS   )
   ALLOCATE(CA1DQS(NSATGRP))
   WRITE(IU,9990) 'CA1DQS   ',SIZE(CA1DQS   ),SHAPE(CA1DQS   )
-
-  DO J=1,NSATGRP
-    WRITE(CA1DQS(J),'(I8)') MOBSU(j,MDB_SATID_AT_SAT)
-  ENDDO
+  ALLOCATE(NA1DQS(NSATGRP,ND1DQS))
+  WRITE(IU,9990) 'NA1DQS   ',SIZE(NA1DQS   ),SHAPE(NA1DQS   )
   NA1DQS(:,:) = 0
 ENDIF
 
@@ -204,6 +215,7 @@ do j=1,NSATGRP
   SATGRP_TABLE(J)%codetype = ICDTYP
   SATGRP_TABLE(J)%sensor   = ISENSOR
   SATGRP_TABLE(J)%satgroup = j
+  IF(LSCREEN) WRITE(CA1DQS(J),'(I8)') SATGRP_TABLE(J)%bufrid
 
   SATGRP_TABLE(J)%rtid         = -9
   SATGRP_TABLE(J)%rtseries     = -9
@@ -212,6 +224,7 @@ do j=1,NSATGRP
   SATGRP_TABLE(J)%rtid_ix      = -9
   SATGRP_TABLE(J)%rtseries_ix  = -9
   SATGRP_TABLE(J)%rtsubtype_ix = -9
+  SATGRP_TABLE(J)%nrtchannels  = -9
 
   JOT(NSATEM)%jost(J)%codetype    = ICDTYP
   JOT(NSATEM)%jost(J)%cost(:)     = _ZERO_
@@ -233,19 +246,22 @@ do j=1,NSATGRP
     ENDIF
     WRITE(JOT(NSATEM)%jost(J)%sname(9:10),'(I2)') SATGRP_TABLE(J)%rtid
  
-! This hardcoding should be replaced when sensor is available,
-! which can only be done when Bufr2ODB has been implemented.
-    IF(ISATID >= 300) THEN
+    JOT(NSATEM)%jost(J)%sname(18:24) = 'SENSOR='
+    WRITE(JOT(NSATEM)%jost(J)%sname(25:28),'(I4)') SATGRP_TABLE(J)%sensor
+    IF(SATGRP_TABLE(J)%sensor == 431) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=TOMS    '
-    ELSEIF(ISATID >= 200) THEN
+    ELSEIF(SATGRP_TABLE(J)%sensor == 624) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=SBUV    '
-    ELSE
+    ELSEIF(SATGRP_TABLE(J)%sensor == 170) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=GOME    '
-    ENDIF
-    IF(ISATID == 781) THEN
+    ELSEIF(SATGRP_TABLE(J)%sensor == 386) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=MLS     '
-    ELSEIF(ISATID == 060) THEN
-      JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=GO/MI/SC'
+    ELSEIF(SATGRP_TABLE(J)%sensor == 161) THEN
+      JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=MIPAS'
+    ELSEIF(SATGRP_TABLE(J)%sensor == 172) THEN
+      JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=GOMOS'
+    ELSEIF(SATGRP_TABLE(J)%sensor == 175) THEN
+      JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=SCIA'
     ENDIF 
   ENDIF
 enddo
@@ -262,9 +278,13 @@ ENDDO
 
 ILEN=SIZE(ISATIDLIST,DIM=1)
 CALL GETSATID(ILEN,ISATIDLIST(1,1),ISATIDLIST(1,2))
+IF(MNSERIES /= 0) CALL RTSETUP
 
-!*    1.2 PRINT
+!*    1.2 PRINT and fill in the SATGRP_TABLE
+IF (ALLOCATED(ISATIDLIST)) DEALLOCATE(ISATIDLIST)
 
+
+LLABORT = .FALSE.
 ICOEF = 0
 DO JISERIES = 1,MNSERIES
   ISERIES = MKSERIES(JISERIES)
@@ -298,16 +318,33 @@ DO JISERIES = 1,MNSERIES
           SATGRP_TABLE(J)%rtseries_ix  = JISERIES
           SATGRP_TABLE(J)%rtsubtype_ix = JISUBTYPE
 
+          ISENSOR=SATGRP_TABLE(J)%sensor
+          IF (ISENSOR < 0 .OR. ISENSOR > MXSENSOR) THEN
+            WRITE(IU,*)'***ERROR IN SURAD: ISENSOR=',ISENSOR,&
+                      &' OUT OF RANGE IN SATGRP_TABLE(J): J,bufrid,codetype=',&
+                      &J,SATGRP_TABLE(J)%bufrid,SATGRP_TABLE(J)%codetype
+            LLABORT = .TRUE.
+            CYCLE ! DO J=1,NSATGRP ...
+          ENDIF
+
+          ICH_COUNT=0
+          DO JCH=1,MSENSOR_CHANCOUNT(ISENSOR)
+           ICH=JCH+MSENSOR_CHANOFFL(ISENSOR)
+           IF( ANY(NVALCHAN(ICH_COUNT+1:,ICOEF) == ICH)) THEN
+             ICH_COUNT=ICH_COUNT+1
+             NVALCHAN(ICH_COUNT,ICOEF) = ICH
+           ENDIF
+          ENDDO
+          SATGRP_TABLE(J)%nrtchannels  = ICH_COUNT
+          ALLOCATE(SATGRP_TABLE(J)%rtchan_list(ICH_COUNT))
+          SATGRP_TABLE(J)%rtchan_list(:)=NVALCHAN(1:ICH_COUNT,ICOEF)
+
           JOT(NSATEM)%jost(J)%sname(1:8)=CHSERIES(ISERIES)(1:8)
           WRITE(JOT(NSATEM)%jost(J)%sname(9:10),'(I2)') &
          &    SATGRP_TABLE(J)%rtid
 
-          ISENSOR=SATGRP_TABLE(J)%sensor
-
           JOT(NSATEM)%jost(J)%sname(18:24) = 'SENSOR='
-          IF(ISENSOR /= NMDI) THEN
-            JOT(NSATEM)%jost(J)%sname(25:32) = CHSENSOR(ISENSOR)
-          ENDIF
+          JOT(NSATEM)%jost(J)%sname(25:32) = CHSENSOR(ISENSOR)
         ENDIF
       ENDDO
       
@@ -345,6 +382,8 @@ DO JISERIES = 1,MNSERIES
   ENDDO
 ENDDO
 
+IF (LLABORT) CALL ABORTDB('SURAD', 'ISENSOR(S) OUT OF RANGE', -1)
+
 !*          1.4 FIND OLD-STYLE SATEM SAT ID
 IL=6
 ALLOCATE(ISAT(IL,2))
@@ -360,10 +399,13 @@ DO J=1,NSATGRP
     WRITE(JOT(NSATEM)%jost(J)%sname(9:10),'(I2)') ISAT(IX,2)
   ENDIF
 ENDDO
+
+IF (ALLOCATED(ISAT)) DEALLOCATE(ISAT)
+
 CALL PUTDB('GETSATID', 0, IRET, INFO, 0, ZINFO, 0)
 
 do j=1,NSATGRP
-  WRITE(IU,'(1x,2A,/,8(A,I7,/))')&
+  WRITE(IU,'(1x,2A,8(/A,I7))')&
              & ' JOT-sname: ',JOT(NSATEM)%jost(J)%sname,&
              &' SATGRP_TABLE%satgroup: ',  SATGRP_TABLE(J)%satgroup,&
              &'             %codetype: ',  SATGRP_TABLE(J)%codetype,&
@@ -372,7 +414,12 @@ do j=1,NSATGRP
              &'             %rtid: ',      SATGRP_TABLE(J)%rtid,&
              &'             %rtsubtype: ', SATGRP_TABLE(J)%rtsubtype,&
              &'             %rtcoef_pos: ',SATGRP_TABLE(J)%rtcoef_pos,&
-             &'             %rtseries: ',  SATGRP_TABLE(J)%rtseries
+             &'             %rtseries: ',  SATGRP_TABLE(J)%rtseries  
+  IF(SATGRP_TABLE(J)%nrtchannels > 0 ) THEN
+    WRITE(IU,'(1x,1(A,I7,/),A,15(30I3/))')&
+             & '            %nrtchannels: ',SATGRP_TABLE(J)%nrtchannels,&
+             &'             %rtchan_list: ',SATGRP_TABLE(J)%rtchan_list(:)
+  ENDIF
 enddo
 
 !*    1.3 Call of suadvar which is the routine setting up the
@@ -383,26 +430,13 @@ enddo
 
 
 IF (MNSERIES /= 0) THEN
-
 ! The first two arguments should be removed from SUADVAR.
 ! Also the last one can be removed.
-  IF (LSCREEN)&
-   &CALL SUADVAR(IDUM,ZDUM,MSATDIM,MSUBDIM,MNSERIES,&
-   &MNSATID,MNSUBTYPE,MKSERIES,MKSATID,MKSUBTYPE,NJPPF)
-
-  CALL RTSETUP
-
+  IF(LSCREEN) CALL SUADVAR(IDUM,ZDUM,MSATDIM,MSUBDIM,MNSERIES,&
+   &               MNSATID,MNSUBTYPE,MKSERIES,MKSATID,MKSUBTYPE,NJPPF)
 ELSE
   WRITE(IU,*)'SURAD: NO SATEMS IN CMA'
 ENDIF
-
-IF(.NOT.ALLOCATED(MNRCH)) THEN
-  ALLOCATE(MNRCH(NSATGRP))
-  IF(LLP)WRITE(IU,9) 'MNRCH    ',SIZE(MNRCH    ),SHAPE(MNRCH    )
-ENDIF
-
-WRITE(IU,*) ' SURAD NJPPF = ',NJPPF ,' NLSAT  = ',NLSAT
-WRITE(IU,*) ' SURAD NMXTCH= ',NMXTCH,' NMXTCHU= ',NMXTCHU
 
 !     ------------------------------------------------------------------
 !*       2. SET UP LOGISTIC PARAMETRES FOR TOVS RAD COST FUNCTIONS
@@ -431,32 +465,6 @@ ALLOCATE(MPWCLNH(NDZLAY,NSATGRP))
 IF(LLP)WRITE(IU,9) 'MPWCLNH  ',SIZE(MPWCLNH  ),SHAPE(MPWCLNH  )
 ALLOCATE(MPWCLNL(NDZLAY,NSATGRP))
 IF(LLP)WRITE(IU,9) 'MPWCLNL  ',SIZE(MPWCLNL  ),SHAPE(MPWCLNL  )
-
-!*  All other Sat data groups, same as the first one.
-
-MNRCH(:)=NMXTCHU
-DO JGRP=3,NSATGRP
-  DO JCH=1,MNRCH(JGRP)
-    MCHNUM(JCH,JGRP) = MCHNUM(JCH,2)
-  ENDDO
-ENDDO
-
-IPRT=1000
-IF(LECMWF) IPRT=1
-WRITE(IU,*) ' LIST OF TOVS CHANNELS: '
-IF (ISENSOR == MSENSOR_AIRS) THEN
-  IGRPX = 2
-ELSE
-  IGRPX = 1
-ENDIF
-DO JGRP = 1,MIN(NSATGRP,IPRT)
-    WRITE(IU,'(1x,2(A,I3),A,13(/,25I5))')&
-     &' NO: ',MNRCH(JGRP),' SatGroup: ',JGRP  &
-     &,' CHAN: ',(MCHNUM(JCH,IGRPX),JCH=1,MNRCH(JGRP))
-    IF(MNRCH(JGRP) > NMXTCHU) THEN
-      CALL ABOR1('SURAD:TOO MANY TOVS CHANNELS!')
-    ENDIF
-ENDDO
 
 !*          2.2  INTERCHANNEL CORRELATION MATRICES ARE NO LONGER SET
 !*       3. SET UP LOGISTIC PARAMETRES FOR SATEM DZ COST FUNCTIONS
@@ -507,6 +515,9 @@ ELSE
     ENDDO
   ENDIF
 ENDIF
+
+IPRT=1000
+IF(LECMWF) IPRT=1
 
 WRITE(IU,*) ' NO. OF SATEM THICKNESS LAYERS TO BE USED: '
 DO JGRP = 1,MIN(NSATGRP,IPRT)

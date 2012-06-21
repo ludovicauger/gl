@@ -63,10 +63,10 @@ INTEGER_M :: INM(1), INBPR(KNBPT), INXI(1), INLXI
 REAL_B :: ZSIGPS(KNBPT), ZRESIA(KNBPT), ZSIGA(KNBPT)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IANTY, IQUOI, Ixx, JROF
+INTEGER_M :: IANTY, IQUOI, Ixx(JPNOTP), JROF
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZCORMIN, ZDELPI, Zxxx
+REAL_B :: ZCORMIN, ZDELPI, Zxxx(JPNOTP)
 
 
 !**---------------------------------------------------------------------

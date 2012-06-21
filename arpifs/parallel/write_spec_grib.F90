@@ -25,6 +25,7 @@ USE YOMTAG, ONLY : MTAGDISTSP
 USE YOMLUN, ONLY : NULERR
 USE YOMMSC, ONLY : nintlen
 USE MPL_MODULE
+USE YOMGSTATS, ONLY : LSYNCSTATS
 USE GRIB_HEADER_DEF
 USE SPECTRAL_FIELDS
 
@@ -157,10 +158,12 @@ ELSE    ! On processor ioproc
        & grib_head%nsec3,grib_head%nsec4sp, &
        & zspecg(:,jf),KSMAX=spec%nsmax)
 
+    CALL GSTATS(1704,0)
     CALL GRIBEX(grib_head%nsec0,grib_head%nsec1,grib_head%nsec2sp, &
               & grib_head%rsec2,grib_head%nsec3,grib_head%rsec3, &
               & grib_head%nsec4sp,zspecg(:,jf), &
               & spec%nspec2g,igrib,spec%nspec2g,iword,'C',ierr)
+    CALL GSTATS(1704,1)
     IF (ierr /= 0) THEN
       write(nulerr,*) 'WRITE_SPEC_GRIB: GRIBEX 2D returned error code ',ierr
       CALL ABOR1 ('WRITE_SPEC_GRIB: error in GRIBEX')
@@ -267,10 +270,12 @@ DO jf=1,spec%ns3d
          & grib_head%nsec3,grib_head%nsec4sp, &
          & zspecg(:,jl),KSMAX=spec%nsmax)
 
+      CALL GSTATS(1704,0)
       CALL GRIBEX(grib_head%nsec0,grib_head%nsec1,grib_head%nsec2sp, &
                 & grib_head%rsec2,grib_head%nsec3,grib_head%rsec3, &
                 & grib_head%nsec4sp,zspecg(:,jl), &
                 & spec%nspec2g,igrib,spec%nspec2g,iword,'C',ierr)
+      CALL GSTATS(1704,1)
       IF (ierr /= 0) THEN
         write(nulerr,*) 'WRITE_SPEC_GRIB: GRIBEX returned error code ',ierr
         CALL ABOR1 ('WRITE_SPEC_GRIB: error in GRIBEX')
@@ -284,7 +289,9 @@ DO jf=1,spec%ns3d
   ENDIF
 
 ! Because there isn't enough memory for communication buffers...
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(705,0)
   CALL MPL_BARRIER(CDSTRING='WRITE_SPEC_GRIB:')
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(705,1)
 ENDDO
 
 ! Release memory
@@ -303,7 +310,9 @@ IF (myproc==ioproc) THEN
   CALL deallocate_grib_header(grib_head)
 ENDIF
 
+IF (.NOT.LSYNCSTATS) CALL GSTATS(705,0)
 CALL MPL_BARRIER(CDSTRING='WRITE_SPEC_GRIB:')
+IF (.NOT.LSYNCSTATS) CALL GSTATS(705,1)
 
 RETURN
 END SUBROUTINE WRITE_SPEC_GRIB

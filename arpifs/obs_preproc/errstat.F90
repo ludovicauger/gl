@@ -95,7 +95,7 @@ REAL_B :: PLAT, PLON, PTIMDIF, PPRES, PPRL, PPERR, POERR, PFERR, PWEIGHT
 !-----------------------------------------------------------------------
 
 #include "fcobs.h"
-#include "stmfun.h"
+#include "stmfun_ifs.h"
 
 !*
 

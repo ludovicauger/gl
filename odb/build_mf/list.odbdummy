@@ -10,3 +10,4 @@ lib/Errtra.F90
 lib/Magics_dummy.F90
 lib/POSTODB_static_init.c
 lib/PREODB_static_init.c
+lib/static.c

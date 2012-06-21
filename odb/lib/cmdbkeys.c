@@ -117,14 +117,13 @@ cmdb_name_(const char *colname,
 	   const int mdbname_len)
 {
   int rc = 0;
-  int it = 1;
-
-  DECL_FTN_CHAR(colname);
-  DECL_FTN_CHAR(mdbname);
 
   if (mdbname_len > 0) {
+    int it = 1;
     uint index;
     MDB_Hash_Table *p;
+    DECL_FTN_CHAR(colname);
+    DECL_FTN_CHAR(mdbname);
 
     ALLOC_FTN_CHAR(colname);
     ALLOC_OUTPUT_FTN_CHAR(mdbname);
@@ -164,7 +163,7 @@ cmdb_name_(const char *colname,
   finish:
     COPY_2_FTN_CHAR(mdbname);
     FREE_FTN_CHAR(colname);
-  }
+  } /* if (mdbname_len > 0) */
 
   *retcode = rc;
 }

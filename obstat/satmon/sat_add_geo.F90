@@ -38,8 +38,17 @@ PROGRAM sat_add_geo
 ! Version    Date       Name
 ! ---------- ---------- ----
 ! Initial    20010705   Christina K"opken
-!
+!            20030227  Lueder v. Bremen  cname_sat, cname_instr LEN=8 --> LEN=16
+!            20030508  Jonathan Smith declaration of maxchan moved to mod_sat_common
 !===============================================================================
+
+! Modules used:    
+!-------------------------------------------------------------------------------
+
+USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for one single measurement
+
+! Local parameters, scalars, arrays:
+!-------------------------------------------------------------------------------
 
   IMPLICIT NONE
 
@@ -48,8 +57,6 @@ PROGRAM sat_add_geo
   INTEGER, PARAMETER  :: &
     n_newcomment=2 ,&! number of new comments to netCDF file
     maxfile=24  ,&! maximal number of input files
-    maxchan =40 ,&! maximal number of channels/levels for one single measurement
-                  ! at a certain lat/lon/time
     maxfields=10,&! max number of 3D geo-fields in netCDF files
     maxdates=366*24  ! maximal number of data entries in dates array in both
                      ! each input file and all of them combined
@@ -134,7 +141,8 @@ PROGRAM sat_add_geo
 
   CHARACTER (LEN=8)   :: &
     mode           ,&! mode of program run
-    class_sat          ,&! class_sat of data treated (different satellite numbering !)
+    class_sat        ! class_sat of data treated (different satellite numbering !)
+  CHARACTER (LEN=16)   :: &
     cname_sat      ,&! name of satellite
     cname_instr      ! name of satellite instrument
 
@@ -862,7 +870,7 @@ SUBROUTINE out_update_geo_nc(file_nc,l_check                         ,&
     dates(:)               ,&! number of dtaes in input
     num_tot(:,:)             ! number of dtaes in input
 
-  REAL, INTENT(IN)      ::  &
+  REAL, INTENT(OUT)     ::  &
 !    array(grid_def%nlon,grid_def%nlat,maxchan,maxfields)     ,&!
      array(:,:,:,:)   
 
@@ -1252,6 +1260,8 @@ SUBROUTINE init_sat_info(mode,class_sat,satellite,sensor,&
 ! Version    Date       Name
 ! ---------- ---------- ----
 ! Initial    20010802  Christina K"opken
+!            20030227  Lueder v. Bremen  Allow MODIS Aqua Satid (=784) for AMVs
+!                                        cname_sat, cname_instr LEN=8 --> LEN=16
 !-------------------------------------------------------------------------------
 IMPLICIT NONE
 
@@ -1262,7 +1272,7 @@ IMPLICIT NONE
     satellite      ,&!
     sensor           !
 
-  CHARACTER (LEN=8), INTENT(OUT)   :: &
+  CHARACTER (LEN=16), INTENT(OUT)   :: &
     cname_sat      ,&! name of satellite
     cname_instr      ! name of satellite instrument
 
@@ -1273,8 +1283,11 @@ IMPLICIT NONE
     nobs        ! maximal number of channels/levels in a set of measurements
 
   INTEGER, PARAMETER  :: mxcomp_method = 5
-  CHARACTER(LEN=8), DIMENSION(0:mxcomp_method), PARAMETER :: amv_comp_method = &
-    (/'WV cloud','IR      ','VIS     ','WV mix  ','mix     ','WVMV    ' /)
+  CHARACTER(LEN=8), DIMENSION(0:mxcomp_method), PARAMETER :: amv_comp_method =&
+      (/'WVCL    ','IR      ','VIS     ','WVMIX   ','COM_CHAN','WVMV    ' /)
+
+  INTEGER:: IDCHANNEL_PER_METHOD, IMETHOD
+  CHARACTER(LEN=4)::CHIDCHANNEL_PER_METHOD
 
 ! lists of satellite series names and 'real-life' satellite numbers
 !------------------------------------------------------------------
@@ -1289,16 +1302,22 @@ IMPLICIT NONE
 !---------------------------------------------------------------
   DATA isat_num/1              ,1			,& ! 1       ERS-1
                 2              ,2			,& ! 2       ERS-2
-                47*-9          ,47*-9       ,& ! 3-49
-                3              ,3           ,& ! 50      METEOSAT
-                4              ,4           ,& ! 51      METEOSAT
+                47*-9          ,47*-9                   ,& ! 3-49
+                3              ,3                       ,& ! 50      METEOSAT
+                4              ,4                       ,& ! 51      METEOSAT
                 5              ,5			,& ! 52      METEOSAT
                 6              ,6			,& ! 53      METEOSAT
                 7              ,7			,& ! 54      METEOSAT
-                4*-9           ,4*-9        ,& ! 55-58 
-                2              ,2           ,& ! 59      METEOSAT
+                4*-9           ,4*-9                    ,& ! 55-58 
+                2              ,2                       ,& ! 59      METEOSAT
                 1              ,1			,& ! 60      ENVISAT
-                91*-9          ,91*-9                   ,& ! 61-151
+                10*-9          ,10*-9                   ,& ! 61-70
+                1              ,1                       ,& ! 71      MSG
+                2              ,2                       ,& ! 72      MSG
+                3              ,3                       ,& ! 73      MSG
+                46*-9          ,46*-9                   ,& ! 74-119
+                1              ,1                       ,& ! 120     ADEOS
+                31*-9          ,31*-9                   ,& ! 121-151
                 5              ,5                       ,& ! 152     GMS
                 47*-9          ,47*-9                   ,& ! 153-199
                 -9             ,8			,& ! 200     NOAA
@@ -1359,7 +1378,13 @@ IMPLICIT NONE
                 4*'-9'         ,4*'-9'      ,& ! 55-58
                 'MET'          ,'MET'       ,& ! 59      METEOSAT
                 'ENVISAT'      ,'ENVISAT'   ,& ! 60      ENVISAT
-                91*'-9'        ,91*'-9'     ,& ! 61-151
+                10*'-9'        ,10*'-9'     ,& ! 61-70
+                'MSG'          ,'MSG'       ,& ! 71      MSG
+                'MSG'          ,'MSG'       ,& ! 72      MSG
+                'MSG'          ,'MSG'       ,& ! 73      MSG
+                46*'-9'        ,46*'-9'     ,& ! 74-119
+                'ADEOS'        ,'ADEOS'     ,& ! 120     ADEOS
+                31*'-9'        ,31*'-9'     ,& ! 121-151
                 'GMS'          ,'GMS'       ,& ! 152     GMS
                 47*'-9'        , 47*'-9'    ,& ! 153-199
                 '-9'           ,'NOAA'      ,& ! 200     NOAA
@@ -1431,23 +1456,44 @@ IMPLICIT NONE
 !       nchan = COUNT( pres_t /= rundef .AND. pres_b /= rundef )
 !     ENDIF
       SELECT CASE (satellite)
-        CASE (52,53,54,252,253,254,152)               ! BUFR-satids
+      CASE (52,53,54,71,252,253,254,256,152)               ! BUFR-satids
           WRITE(cname_sat,'(a4,a1,i2)') &
             TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
       CASE (105,125,145)                              ! IFS-invented satids
         cname_sat = 'GMS-5'
       CASE (272,292)
         cname_sat = 'GOES-8'
+      CASE (273,293)
+        cname_sat = 'GOES-9'
       CASE (274,294)
         cname_sat = 'GOES-10'
+      CASE (276,296)
+        cname_sat = 'GOES-12'
       CASE (783)
-        cname_sat = 'MODIS'
+        cname_sat = 'MODIS (TERRA)'
+      CASE (784)
+        cname_sat = 'MODIS (AQUA)'
       CASE DEFAULT
         PRINT*, 'Unimplemented satellite for mode '//TRIM(mode)
         STOP
       END SELECT
-      IF (sensor >=0 .AND. sensor <= mxcomp_method) THEN
-        cname_instr=amv_comp_method(sensor)
+
+      IDCHANNEL_PER_METHOD=sensor/100
+      IMETHOD=MOD(sensor,100)
+
+      IF (IMETHOD >=0 .AND. IMETHOD <= mxcomp_method) THEN
+         CHIDCHANNEL_PER_METHOD=''
+         IF(IDCHANNEL_PER_METHOD == 0) THEN
+            cname_instr=amv_comp_method(IMETHOD)
+         ELSEIF(IDCHANNEL_PER_METHOD > 0 .AND. IDCHANNEL_PER_METHOD <= 9) THEN
+            WRITE(CHIDCHANNEL_PER_METHOD,'(I1)') IDCHANNEL_PER_METHOD
+            cname_instr=TRIM(amv_comp_method(IMETHOD))//' ch.'//TRIM(CHIDCHANNEL_PER_METHOD)
+         ELSE
+            PRINT*, 'init_sat_info_files: Unimplemented channel identifier (',&
+            IDCHANNEL_PER_METHOD,') given by computational method (',&
+            sensor,') for '//TRIM(mode)
+            CALL EXIT(1)
+         ENDIF
       ELSE
         PRINT*, 'Unimplemented computational method for '//TRIM(mode)
         STOP
@@ -1545,3 +1591,4 @@ IMPLICIT NONE
 END SUBROUTINE init_sat_info
 
 END PROGRAM sat_add_geo
+

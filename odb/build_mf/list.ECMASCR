@@ -4,12 +4,15 @@ ddl/check_linksdb.sql
 ddl/cma.h
 ddl/date_time.sql
 ddl/ddrdata.sql
+ddl/fb_getatovs_pred.sql
 ddl/fb_getbody.sql
 ddl/fb_getbufr.sql
 ddl/fb_geterrstat.sql
 ddl/fb_gethdr.sql
 ddl/fb_getreo3.sql
 ddl/fb_getsatob.sql
+ddl/fb_getscatt.sql
+fddl/b_getscatt_body.sql
 ddl/fb_gettypes.sql
 ddl/fb_getupdate_1.sql
 ddl/fb_getupdate_2.sql
@@ -60,6 +63,7 @@ ddl/reprod_seqno_1.sql
 ddl/robhdr_obsort.sql
 ddl/robhdrca_obsort.sql
 ddl/sensor.h
+ddl/small.sql
 ddl/ssa_robhdr_2m.sql
 ddl/ssa_robhdr_snow.sql
 ddl/ssa_robody_2m.sql
@@ -76,4 +80,3 @@ ddl/vertco_type.h
 include/alloc.h
 include/odb.h
 include/privpub.h
-ddl/small.sql

@@ -104,7 +104,10 @@ SAVE
 ! VNTOP   - index of convective cloud top           (ECMWF)
 ! VNBAS   - index of convective cloud base          (ECMWF)
 ! VNACPR  - averaged convective precipitaion rate   (ECMWF)
-! VNNEBH  - convective cloudiness                   (DMN)
+! VNTCCH  - convective cloudiness                   (DMN)
+! VNSCCH  - convective cloudiness top               (DMN)
+! VNBCCH  - convective cloudiness bottom            (DMN)
+! VNPBLH  - PBL height                              (DMN)
 
 ! VAESEA  - aerosol : sea                           (DMN)
 ! VAELAN  - aerosol : land                          (DMN)
@@ -189,6 +192,10 @@ SAVE
 ! VD10FG  - gust at 10 m level                      (ECMWF)
 ! VDLSPF  - large scale precipitation fraction      (ECMWF)
 
+! VDSPAR  - surface downward PARadiation            (ECMWF)
+! VDSUVB  - surface downward UV-B radiation         (ECMWF)
+! VDCAPE  - CAPE                                    (ECMWF)
+
 ! VXTSC   - climatological surface temperature
 ! VXWSC   - climatological surface moisture
 ! VXSNO   - climatological snow cover
@@ -244,7 +251,10 @@ SAVE
 !     REAL VNTOP  (NPROMA)
 !     REAL VNBAS  (NPROMA)
 !     REAL VNACPR (NPROMA)
-!     REAL VNNEBH (NPROMA,NVCLIN)
+!     REAL VNTCCH (NPROMA)
+!     REAL VNSCCH (NPROMA)
+!     REAL VNBCCH (NPROMA)
+!     REAL VNPBLH (NPROMA)
 
 !     REAL VAESEA (NPROMA)
 !     REAL VAELAN (NPROMA)
@@ -316,6 +326,10 @@ SAVE
 !     REAL VDSTRD (NPROMA)
 !     REAL VDTCO3 (NPROMA)
 
+!     REAL VDSPAR (NPROMA)
+!     REAL VDSUVB (NPROMA)
+!     REAL VDCAPE (NPROMA)
+
 !     REAL VXTSC  (NPROMA)
 !     REAL VXWSC  (NPROMA)
 !     REAL VXSNO  (NPROMA)
@@ -372,7 +386,10 @@ INTEGER_M :: MVPWPC
 INTEGER_M :: MVNTOP
 INTEGER_M :: MVNBAS
 INTEGER_M :: MVNACPR
-INTEGER_M :: MVNNEBH
+INTEGER_M :: MVTCCH
+INTEGER_M :: MVSCCH
+INTEGER_M :: MVBCCH
+INTEGER_M :: MVPBLH
 INTEGER_M :: MVAESEA
 INTEGER_M :: MVAELAN
 INTEGER_M :: MVAEURB
@@ -442,6 +459,9 @@ INTEGER_M :: MVDSSRD
 INTEGER_M :: MVDSTRD
 INTEGER_M :: MVDBLH
 INTEGER_M :: MVDSUND
+INTEGER_M :: MVDSPAR
+INTEGER_M :: MVDSUVB
+INTEGER_M :: MVDCAPE
 INTEGER_M :: MVDEWSSTL
 INTEGER_M :: MVDNSSSTL
 INTEGER_M :: MVDSSHFTL

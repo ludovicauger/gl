@@ -42,6 +42,7 @@
 !             ajout d'un masque pour un numero de modele 178
 !                et pour certains champs valeur masque -500
 !      JMA 23/08/02 ajout des options de compactages Max (X) et Maxlight (L)
+!      JMA 05/08/03 modif pour les iso en m
 !---------------------------------------------------------------------------
 !     
       IMPLICIT NONE  
@@ -112,7 +113,9 @@
 !
 !           pour le relief
 !
-        IF (KSEC1(6).EQ. 8.OR.KSEC1(6).EQ. 83) ZIG=1./9.80665
+        IF (KSEC1(1).NE.128.AND.(KSEC1(6).EQ. 8.OR.KSEC1(6).EQ. 83))
+     &               ZIG=1./9.80665
+
 !
          PSEC4(:,:)= ZIG* ( PCHAMP(:,KLAT:1:-1) )
 !     

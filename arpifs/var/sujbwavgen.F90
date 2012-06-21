@@ -28,7 +28,7 @@ USE YOMLUN,     ONLY : NULOUT
 USE YOMLAP,     ONLY : NASM0    ,MYMS     ,NSPINDXG ,NVALUE
 USE YOMDIMO,    ONLY : NOBTOVG
 USE YOMDIM,     ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NSPEC2,&
-                       &LSPO3    ,NSPEC2G  ,NFLEVG   ,NS3D,&
+                       &NSPEC2G  ,NFLEVG   ,NS3D,&
                        &NS2D     ,NUMP     ,NPROMA
 USE YOMGEM,     ONLY : NGPTOT
 USE YOMSP,      ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV,&
@@ -48,6 +48,8 @@ USE YOMWAVELET, ONLY : CINFCDF  ,CINREF, N_FCDIFFS, N_DIFFS_PER_REF, &
                        &VCORVO, VCORD, VCORTPS, VCORQ, VCORO3,&
                        &LJBWFDMEM, WAVELET_VCOR_STRUCT
 USE MPL_MODULE
+USE YOMGSTATS, ONLY : LSYNCSTATS
+USE YOM_YGFL , ONLY : YO3
 
 IMPLICIT NONE
 
@@ -149,7 +151,7 @@ DO j=1,N_FCDIFFS
   ENDIF
   IF (LJB_NONLINEAR_BALANCE) THEN
     CALL ABOR1 ('this won''t work: SP7VOR and SP7T are not defined...')
-    CALL BALNONLIN (SPVOR,SP7VOR,ZZP)
+!    CALL BALNONLIN(SPVOR,SP7VOR,ZZP)
   ELSE
     CALL BALSTAT  (NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
   ENDIF
@@ -283,45 +285,42 @@ DO j=1,N_FCDIFFS
 
   IF (NPROC > 1) THEN
     CALL GATHERSPA (ZGSPA3,ZGSPA2,ZGTOVSCV)
+    IF (ALLOCATED(ZGTOVSCV)) DEALLOCATE(ZGTOVSCV)
   ELSE
     ZGSPA3(:,:,:) = SPA3(:,:,:)
     ZGSPA2(:,:)   = SPA2(:,:)
   ENDIF
 
   inf3d=0
-  DO jfie=1,NS3D
-    IF (NVA3D(jfie) == 1) THEN
-      inf3d=inf3d+1
-      DO jlev=1,NFLEVG
-        ifl=jlev+(inf3d-1)*NFLEVG
-        inm=0
-        DO jn=0,NSMAX
-          DO jm=-jn,jn
-            inm=inm+1
-            ZFGSCNM(ifl,jn) = ZFGSCNM(ifl,jn)&
-             &+ (_ONE_+REAL(MIN(1,ABS(jm)),JPRB) )&
-             &*(ZGSPA3(jlev,NSPINDXG(inm),jfie)**2)
-          ENDDO
-        ENDDO
-      ENDDO
-    ENDIF
-  ENDDO
-
-  IF (inf3d > 5) CALL ABOR1 ('sujbwavgen inf3d>5')
-
-  DO jfie=1,NS2D
-    IF (NVA2D(jfie) == 1) THEN
-      ifl=1 + inf3d*NFLEVG
+  DO jfie=1,NVA3D
+    inf3d=inf3d+1
+    DO jlev=1,NFLEVG
+      ifl=jlev+(inf3d-1)*NFLEVG
       inm=0
       DO jn=0,NSMAX
         DO jm=-jn,jn
           inm=inm+1
           ZFGSCNM(ifl,jn) = ZFGSCNM(ifl,jn)&
            &+ (_ONE_+REAL(MIN(1,ABS(jm)),JPRB) )&
-           &*(ZGSPA2(NSPINDXG(inm),jfie)**2)
+           &*(ZGSPA3(jlev,NSPINDXG(inm),jfie)**2)
         ENDDO
       ENDDO
-    ENDIF
+    ENDDO
+  ENDDO
+
+  IF (inf3d > 5) CALL ABOR1 ('sujbwavgen inf3d>5')
+
+  DO jfie=1,NVA2D
+    ifl=1 + inf3d*NFLEVG
+    inm=0
+    DO jn=0,NSMAX
+      DO jm=-jn,jn
+        inm=inm+1
+        ZFGSCNM(ifl,jn) = ZFGSCNM(ifl,jn)&
+         &+ (_ONE_+REAL(MIN(1,ABS(jm)),JPRB) )&
+         &*(ZGSPA2(NSPINDXG(inm),jfie)**2)
+      ENDDO
+    ENDDO
   ENDDO
 
 !   calculate the vertical covariance matrices 
@@ -355,9 +354,14 @@ DO j=1,N_FCDIFFS
     ELSE
       CALL JBVCOR_WAVELET ('SUJBWAVVC',JSCALE)
     ENDIF
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(722,0)
     CALL MPL_BARRIER (CDSTRING='SUJBWAVGEN:')
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(722,1)
   ENDDO
 ENDDO
+
+IF (ALLOCATED(ZSP3REF)) DEALLOCATE(ZSP3REF)
+IF (ALLOCATED(ZSP2REF)) DEALLOCATE(ZSP2REF)
 
 !      Divide by the number of samples to get the power spectrum
 
@@ -383,7 +387,7 @@ FCEMN%VO(:) = FCEIMN(NFCEBVO+1:NFCEBVO+NFLEVG)
 FCEMN%D (:) = FCEIMN(NFCEBD +1:NFCEBD +NFLEVG)
 FCEMN%TU(:) = FCEIMN(NFCEBTU+1:NFCEBTU+NFLEVG)
 FCEMN%Q (:) = FCEIMN(NFCEBQ +1:NFCEBQ +NFLEVG)
-IF (LSPO3) FCEMN%O3(:) = FCEIMN(NFCEBO3+1:NFCEBO3+NFLEVG)
+IF (YO3%LSP) FCEMN%O3(:) = FCEIMN(NFCEBO3+1:NFCEBO3+NFLEVG)
 FCEMN%PSU   = FCEIMN(NFCEBSPU+1)
 
 !       Calculate the covariance power spectrum as the product of the
@@ -394,7 +398,7 @@ DO jlev=1,NFLEVG
   ZPSPEC(jlev+  NFLEVG,:) = ZFGSCNM(jlev+  NFLEVG,:) * FCEMN%D (jlev)**2
   ZPSPEC(jlev+2*NFLEVG,:) = ZFGSCNM(jlev+2*NFLEVG,:) * FCEMN%TU(jlev)**2
   ZPSPEC(jlev+3*NFLEVG,:) = ZFGSCNM(jlev+3*NFLEVG,:) * FCEMN%Q (jlev)**2
-  IF (LSPO3) &
+  IF (YO3%LSP) &
    & ZPSPEC(jlev+4*NFLEVG,:)= ZFGSCNM(jlev+4*NFLEVG,:)*FCEMN%O3(jlev)**2
 ENDDO
 
@@ -416,7 +420,7 @@ DO jlev=1,NFLEVG
   FGSCNM%DIV(jlev,:) = ZFGSCNM(jlev+  NFLEVG,:)
   FGSCNM%TU (jlev,:) = ZFGSCNM(jlev+2*NFLEVG,:)
   FGSCNM%Q  (jlev,:) = ZFGSCNM(jlev+3*NFLEVG,:)
-  IF (LSPO3) FGSCNM%O3(jlev,:) = ZFGSCNM(jlev+4*NFLEVG,:)
+  IF (YO3%LSP) FGSCNM%O3(jlev,:) = ZFGSCNM(jlev+4*NFLEVG,:)
 ENDDO
 
 FGSCNM%PSU(:) = ZFGSCNM(1+inf3d*NFLEVG,:)
@@ -439,7 +443,7 @@ DO JSCALE=1,N_WAVELET_SCALES+1
   CALL MERGE_VCOR (VCORTPS (JSCALE))
   CALL MERGE_VCOR (VCORD   (JSCALE))
   CALL MERGE_VCOR (VCORQ   (JSCALE))
-  IF (LSPO3) CALL MERGE_VCOR (VCORO3 (JSCALE))
+  IF (YO3%LSP) CALL MERGE_VCOR (VCORO3 (JSCALE))
 ENDDO
 
 !       Calculate the eigenvalues and eigenvectors of the matrices
@@ -449,7 +453,7 @@ DO JSCALE=1,N_WAVELET_SCALES+1
   CALL EIGENDECOMPOSE_VCOR (VCORTPS(JSCALE))
   CALL EIGENDECOMPOSE_VCOR (VCORD  (JSCALE))
   CALL EIGENDECOMPOSE_VCOR (VCORQ  (JSCALE))
-  IF (LSPO3) CALL EIGENDECOMPOSE_VCOR (VCORO3(JSCALE))
+  IF (YO3%LSP) CALL EIGENDECOMPOSE_VCOR (VCORO3(JSCALE))
 ENDDO
 
 !       Write out the background error statistics

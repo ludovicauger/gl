@@ -28,7 +28,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,          &
                      &NTEMP    ,NPILOT   ,NSATEM
 USE YOMCT0   , ONLY : LELAM
 USE YOMDPHY  , ONLY : NVCAN
-USE YEMGEO   , ONLY : ELON1    ,ELON2	 ,ELAT1	   ,ELAT2
+USE YEMGEO   , ONLY : ELON1    ,ELON2    ,ELAT1    ,ELAT2
 USE YOMANCS  , ONLY : RDEGREES
 USE QALORI   , ONLY : RCALPH   ,RCAPRP   ,NCAMNS   ,NCAPLS
 USE QACTEX   , ONLY : LAEINC   ,LAEOMF   ,& 
@@ -36,7 +36,7 @@ USE QACTEX   , ONLY : LAEINC   ,LAEOMF   ,&
                      &LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,&
                      &LAEICS   ,LAECDS   ,LAESTU   ,LAESTA   ,LAEWIO   ,&
                      &LAERFO   ,LVERAL   ,&
-                     &NAEINC   ,RCLIMCA  ,RCLISST  ,NSSTLIS
+                     &NAEINC   ,RCLIMCA  ,RCLISST  ,NSSTLIS  ,NSEAICE
 USE QACTAN   , ONLY : NCANLI   ,NCANLS   ,LANMASK  ,ALATNB   ,ALATSB   ,&
                      &ALONWB   ,ALONEB
 USE QACOBS   , ONLY : OROLIM   ,ORODIF
@@ -115,6 +115,7 @@ LAERFO  = .FALSE.
 LVERAL  = .FALSE.
 NAEINC  = 0
 NSSTLIS = 0
+NSEAICE = 0
 RCLIMCA = _ZERO_
 RCLISST = _ZERO_
 
@@ -131,12 +132,12 @@ ENDIF
 
 !  - 2.3 -  impression de NACTEX
 
-WRITE (NULOUT,802) LAEINC , LAEOMF , LAEOMN ,&
-                  &LAECHK , LAEPDS , LAEUVT , LAEHUM ,&
-                  &LAET2M , LAEH2M , LAEV1M , LAESNM
-WRITE (NULOUT,803) LAESST , LAEICS , LAECDS , LAESTU ,&
-                  &LAESTA , LAEWIO , LAERFO , LVERAL ,&
-                  &NAEINC , RCLIMCA, RCLISST, NSSTLIS
+WRITE (NULOUT,802) LAEINC , LAEOMF , LAEOMN , LAECHK , LAEPDS ,&
+                  &LAEUVT , LAEHUM , LAET2M , LAEH2M , LAEV1M ,&
+                  &LAESNM
+WRITE (NULOUT,803) LAESST , LAEICS , LAECDS , LAESTU , LAESTA ,&
+                  &LAEWIO , LAERFO , LVERAL , NAEINC , RCLIMCA,&
+                  &RCLISST, NSSTLIS, NSEAICE
 
 !--------------------------------------------------------------------
 !  - 3 -  Initialisation et impression de QACOBS et QAPABO.
@@ -231,7 +232,7 @@ ENDIF
 WRITE (NULOUT,813) LANMASK,ALATNB,ALATSB,ALONWB,ALONEB
 
 !  - 4.6 -  verification de la taille du buffer des champs points de
-!	    grille speciaux pour CANARI
+!           grille speciaux pour CANARI
 
 IF (NVCAN < 8) THEN
   WRITE (NULOUT,*) ' --> probleme sur NVCAN = ',NVCAN
@@ -455,56 +456,68 @@ GOTO 800
 !  - 7 -  Erreur de lecture des NAMELIST.
 !         ------------------------------
 
-701 WRITE (NULOUT,702)
+701 CONTINUE
+WRITE (NULOUT,702)
 702 FORMAT(/,' ** Pb dans CANALI erreur de lecture NALORI ** ',/)
 CALL ABOR1(' ** Pb dans CANALI erreur de lecture NALORI ** ')
 
-703 WRITE (NULOUT,704)
+703 CONTINUE
+WRITE (NULOUT,704)
 704 FORMAT(/,' ** Pb dans CANALI erreur de lecture NACTEX ** ',/)
 CALL ABOR1(' ** Pb dans CANALI erreur de lecture NACTEX ** ')
 
-707 WRITE (NULOUT,708)
+707 CONTINUE
+WRITE (NULOUT,708)
 708 FORMAT(/,' ** Pb dans CANALI erreur de lecture NACTAN ** ',/)
 CALL ABOR1(' ** Pb dans CANALI erreur de lecture NACTAN ** ')
 
-709 WRITE (NULOUT,710)
+709 CONTINUE
+WRITE (NULOUT,710)
 710 FORMAT(/,' ** Pb dans CANALI erreur de lecture NAIMPO ** ',/)
 CALL ABOR1(' ** Pb dans CANALI erreur de lecture NAIMPO ** ')
 
-711 WRITE (NULOUT,712)
+711 CONTINUE
+WRITE (NULOUT,712)
 712 FORMAT(/,' ** Pb dans CANALI erreur de lecture NAMCOK ** ',/)
 CALL ABOR1(' ** Pb dans CANALI erreur de lecture NAMCOK ** ')
 
-713 WRITE (NULOUT,714)
+713 CONTINUE
+WRITE (NULOUT,714)
 714 FORMAT(/,' ** Pb dans CANALI - fin du fich. sans NAMELIST ',' &
           &NALORI ** ',/)
 CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NALORI **')
 
-715 WRITE (NULOUT,716)
+715 CONTINUE
+WRITE (NULOUT,716)
 716 FORMAT(/,' ** Pb dans CANALI - fin du fich. sans NAMELIST ',' &
           &NACTEX ** ',/)
 CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NACTEX **')
 
-719 WRITE (NULOUT,720)
+719 CONTINUE
+WRITE (NULOUT,720)
 720 FORMAT(/,' ** Pb dans CANALI - fin du fich. sans NAMELIST ',' &
-	  &NACTAN ** ',/)
+          &NACTAN ** ',/)
 CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NACTAN **')
 
-721 WRITE (NULOUT,722)
+721 CONTINUE
+WRITE (NULOUT,722)
 722 FORMAT(/,' ** Pb dans CANALI - fin du fich. sans NAMELIST ',' &
           &NAIMPO ** ',/)
 CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NAIMPO **')
 
-723 WRITE (NULOUT,724)
+723 CONTINUE
+WRITE (NULOUT,724)
 724 FORMAT(/,' ** Pb dans CANALI - fin du fich. sans NAMELIST ',' &
           &NAMCOK ** ',/)
 CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NAMCOK **')
 
-729 WRITE (NULOUT,730)
+729 CONTINUE
+WRITE (NULOUT,730)
 730 FORMAT(/,' ** Pb dans CANALI erreur de lecture NADOCK ** ',/)
 CALL ABOR1(' ** Pb dans CANALI erreur de lecture NADOCK ** ')
 
-731 WRITE (NULOUT,732)
+731 CONTINUE
+WRITE (NULOUT,732)
 732 FORMAT(/,' ** Pb dans CANALI - fin du fich. sans NAMELIST ',' &
           &NADOCK ** ',/)
 CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
@@ -546,7 +559,8 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 &' NAEINC  = 0-->OMF, 1-->OMF+FC1, 2-->OMN          :   ',I2,/,&
 &' RCLIMCA = rappel clim. champs de surface         :   ',F7.5,/,&
 &' RCLISST = rappel clim. pour la SST               :   ',F7.5,/,&
-&' NSSTLIS = rappel vers la SST americaine          :   ',I2)
+&' NSSTLIS = rappel vers la SST americaine          :   ',I2,/,&
+&' NSEAICE = limite banquise actualisee (SSMICE)    :   ',I2)
 
 807 FORMAT(&
 &' NBODLA = longueur d''une boite sur un meridien      :   ',I4,/,&

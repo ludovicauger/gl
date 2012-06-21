@@ -1,5 +1,5 @@
 SUBROUTINE LAIDLIOBSAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
-                   &,KFLDN,KFLDX,KBUF &
+                   &,KFLDN,KFLDX &
                    &,PDLAT,PDLO,KL0 &
                    &,PXSL,PXF)
 
@@ -14,7 +14,7 @@ SUBROUTINE LAIDLIOBSAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !**   Interface.
 !     ----------
 !        *CALL* *LAIDLIAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                        ,KFLDN,KFLDX,KBUF
+!                        ,KFLDN,KFLDX
 !                        ,PDLAT,PDLO,KL0
 !                        ,PXSL,PXF)
 
@@ -31,7 +31,6 @@ SUBROUTINE LAIDLIOBSAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !          KFLEV   - vertical dimension.
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
-!          KBUF    - number of buffers.
 !          PDLAT   - weight (distance) for horizontal linear interpolation
 !                    on a same latitude.
 !          PDLO    - weights (distances) for horizontal linear interpolation
@@ -80,7 +79,6 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KBUF
 INTEGER_M :: KFLDN
 INTEGER_M :: KFLDX
 INTEGER_M :: KFLEV
@@ -92,7 +90,7 @@ INTEGER_M :: KSTART
 REAL_B :: PDLAT(KPROMB)
 REAL_B :: PDLO (KPROMB,1:2)
 INTEGER_M :: KL0(KPROMB,2,2)
-REAL_B :: PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
+REAL_B :: PXSL(KPROMA*(KFLDX-KFLDN+1))
 !     OUTPUT:
 REAL_B :: PXF (KPROMB,KFLEV)
 
@@ -110,7 +108,8 @@ REAL_B :: ZDLAT, ZDLO1, ZDLO2, ZVALL01, ZVALL02
 
 IF(LOPT_SCALAR)THEN
   CALL GSTATS(1085,0)
-!$OMP PARALLEL DO PRIVATE(JLEV,JROF,ZDLAT,ZDLO1,ZDLO2,ZVALL01,ZVALL02) &
+!$OMP PARALLEL DO SCHEDULE(STATIC,1)&
+!$OMP&PRIVATE(JLEV,JROF,ZDLAT,ZDLO1,ZDLO2,ZVALL01,ZVALL02) &
 !$OMP&            PRIVATE(IP11,IP12,IP21,IP22)
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF

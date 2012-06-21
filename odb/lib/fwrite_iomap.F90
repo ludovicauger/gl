@@ -1,0 +1,128 @@
+SUBROUTINE fwrite_iomap(khandle, kret)
+
+#include "tsmbkind.h"
+
+USE odb_module
+
+implicit none
+
+INTEGER_M, intent(in)    :: khandle
+INTEGER_M, intent(out)   :: kret
+
+INTEGER_M, parameter :: fmt  = 1 ! Format/flavor of iomap-file(s)
+INTEGER_M, parameter :: npad = 1 ! Always pad daya bytes to the next INTEGER*4 boundary
+INTEGER_M, parameter :: lenmult = 1 ! Unit of offsets & lengths is 1 byte
+character(len=*), parameter :: NL  = char(10)  ! Newline-character
+character(len=*), parameter :: TAB = char( 9)  ! TAB-character
+INTEGER_M, parameter :: EOR = -1 ! End of record -marker
+INTEGER_M :: jfblk, io, rc, ntables, npools, ilen, nfblk
+INTEGER_M :: jt, j, ipools, imax, imin, ngrpsize, io_method
+INTEGER_M :: nrows, ncols
+!!logical LL_dormant
+character(len=80) CLbuf
+character(len=maxfilen) :: CLiomap_file
+character(len=maxvarlen), allocatable :: cltable(:)
+INTEGER_M, POINTER :: ioaid(:,:,:) ! Shorthand
+
+kret = 0
+
+if (db(khandle)%naid > 0 .AND. ODBMP_myproc == 1) then ! Metadata written by PE#1 only
+  ntables = ODB_getnames(khandle, '*', 'table')
+  allocate(cltable(ntables))
+  ntables = ODB_getnames(khandle, '*', 'table', cltable)
+
+  npools = db(khandle)%glbNpools
+
+  nfblk = db(khandle)%nfileblocks
+  io_method = db(khandle)%io_method
+
+  ioaid => db(khandle)%ioaid
+
+  IOMAP_BLOCK_LOOP: do jfblk=1,nfblk
+    if (      COUNT(ioaid(:,:,IOAID_FBLOCK) == jfblk) > 0  ) then
+      imax = MAXVAL(ioaid(:,:,IOAID_POOLNO), &
+               MASK=ioaid(:,:,IOAID_FBLOCK) == jfblk)
+      imin = MINVAL(ioaid(:,:,IOAID_POOLNO), &
+               MASK=ioaid(:,:,IOAID_FBLOCK) == jfblk)
+      imin = max(1,imin)
+      ipools = imax - imin + 1
+    else
+      ipools = 0
+    endif
+    
+    if (ipools <= 0) cycle IOMAP_BLOCK_LOOP ! Quite bad ;-( Shouldn't we abort ??
+
+    CLiomap_file = db(khandle)%ciomap(jfblk)
+    ngrpsize = db(khandle)%grpsize(jfblk)
+    io = -1
+    write(0,'(a)') "Opening IOMAP-file='"//trim(CLiomap_file)//"' for writing"
+    CALL cma_open(io, trim(CLiomap_file), "w", rc)
+
+    write(CLbuf,'(i15)') fmt
+    write(0,'(a,i1)') TAB//'Format=',fmt
+    ilen = len_trim(CLbuf)
+    CALL cma_writeb(io, CLbuf(1:ilen)//NL, ilen+1, rc)
+
+    CLbuf = CLiomap_file
+    ilen = len_trim(CLbuf)
+    CALL cma_writeb(io, CLbuf(1:ilen)//NL, ilen+1, rc)
+
+    write(CLbuf,'(3i15)') ntables, ipools, ngrpsize ! Can't have Npools here
+    ilen = len_trim(CLbuf)
+    CALL cma_writeb(io, CLbuf(1:ilen)//NL, ilen+1, rc)
+
+    write(CLbuf,'(3i15)') npad, io_method, lenmult
+    ilen = len_trim(CLbuf)
+    CALL cma_writeb(io, CLbuf(1:ilen)//NL, ilen+1, rc)
+
+    write(0,'(a,i2,a,i3,a,i5,a,i5)') &
+      TAB//'File block#',jfblk,': tables=',ntables,&
+      ', maxpools=',ipools,', grpsize=',ngrpsize
+
+    TABLE_LOOP: do jt=1,ntables
+      ncols = MAXVAL(ioaid(1:npools,jt,IOAID_NCOLS))
+      if (ncols <= 0) ncols = EOR
+      write(CLbuf,'(2i15,1x,a)') jt, ncols, trim(cltable(jt))
+      ilen = len_trim(CLbuf)
+      CALL cma_writeb(io, CLbuf(1:ilen)//NL, ilen+1, rc)
+
+!!      LL_dormant = .TRUE.
+      do j=1,npools
+        if (ioaid(j,jt,IOAID_FBLOCK) == jfblk .AND. &
+            ioaid(j,jt,IOAID_LENGTH) > 0) then
+          write(CLbuf,'(5i15)') &
+            ioaid(j,jt,IOAID_POOLNO), & ! Original LOCAL pool#
+            ioaid(j,jt,IOAID_FILENO), & ! IO_GRPSIZE'd file number; should be okay ?
+            ioaid(j,jt,IOAID_OFFSET), &
+            ioaid(j,jt,IOAID_LENGTH), &
+            ioaid(j,jt,IOAID_NROWS)
+          ilen = len_trim(CLbuf)
+          CALL cma_writeb(io, CLbuf(1:ilen)//NL, ilen+1, rc)
+!!          LL_dormant = .FALSE. ! At least one record
+        endif ! if (ioaid(j,jt,IOAID_FBLOCK) == jfblk ...
+      enddo ! j=1,npools
+
+!!      if (LL_dormant) then
+!!        write(0,'(a)') TAB//">>> Warning: Dormant table='"//trim(cltable(jt))//"'"
+!!      endif
+
+      write(CLbuf,'(5i15)') EOR, EOR, EOR, EOR, EOR
+      ilen = len_trim(CLbuf)
+      CALL cma_writeb(io, CLbuf(1:ilen)//NL, ilen+1, rc)
+    enddo TABLE_LOOP ! jt=1,ntables
+
+    !-- End of tables (and EOF) for this iomap-file
+    write(CLbuf,'(2i15,1x,a)') EOR, EOR, 'EOF'
+    ilen = len_trim(CLbuf)
+    CALL cma_writeb(io, CLbuf(1:ilen)//NL, ilen+1, rc)
+
+    CALL cma_close(io, rc)
+    io = -1
+  enddo IOMAP_BLOCK_LOOP
+  
+  deallocate(cltable)
+  nullify(ioaid)
+endif
+
+END SUBROUTINE fwrite_iomap
+

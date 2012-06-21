@@ -1,4 +1,3 @@
-
 SUBROUTINE fcqodb_PILOT(nombase)
 
 !==========================================================================
@@ -36,7 +35,7 @@ implicit none
   boucle_data : do jdata=1,5 
     info(:)=0
     nbobs=0
-    call getdb('FCQ',0,nbobs,info,0,zinfo,0,-1,-1,-1,6,ictyp(jdata))  ! version 0  choix obstype, codetype
+    call getdb('FCQ',0,nbobs,info,0,zinfo,0,-1,-1,-1,6,ictyp(jdata),-1)  ! version 0  choix obstype, codetype
   
     if (nbobs == 0) goto 100
     allocate (itabniv(nbobs,MLNKH2B(nbobs+1),2))  ! nb et num de wagons de niv pilot - Z
@@ -47,23 +46,23 @@ implicit none
     do jobs=1,nbobs
       znivp = -1 ; inivt = 0 ; inbniv = 0
       do jw=MLNKH2B(jobs),MLNKH2B(jobs+1)-1
-	zprl = ROBODY(jw,MDBPRL)
-	if (zprl /= znivp) then  ! nouveau niveau de pilot
+        zprl = ROBODY(jw,MDBPRL)
+        if (zprl /= znivp) then  ! nouveau niveau de pilot
           if (inivt > 0) then
-	    itabniv(jobs,jw-inbniv:jw-1,1) = inbniv
-	  endif
+            itabniv(jobs,jw-inbniv:jw-1,1) = inbniv
+          endif
           nbm = nbm + 1
-	  inivt = 0
-	  znivp = zprl
-	  inbniv = 0 
-	endif
-	inivt = inivt + 1
-	itabniv(jobs,jw,2) = inivt
-	inbniv = inbniv + 1 
-	jw0=jw
+          inivt = 0
+          znivp = zprl
+          inbniv = 0 
+        endif
+        inivt = inivt + 1
+        itabniv(jobs,jw,2) = inivt
+        inbniv = inbniv + 1 
+        jw0=jw
         if ((jw == MLNKH2B(jobs+1)-1).and.(inbniv > 0)) then
-	  itabniv(jobs,jw0-inbniv+1:jw0,1) = inbniv
-	endif
+          itabniv(jobs,jw0-inbniv+1:jw0,1) = inbniv
+        endif
       enddo
     enddo
 
@@ -127,12 +126,12 @@ implicit none
           endif
         endif
         ip=IPOS(MOBHDR(jobs,MDBOTP),ivnm)
-	if (ip /= 20 ) then
+        if (ip /= 20 ) then
           icq(ip)= icln*10 + icql
           ilela(ip) = 0
           icq(ip+1) = icu
           ilela(ip+1) = 0
-	endif
+        endif
         
         if (itabniv(jobs,jw,1) == itabniv(jobs,jw,2)) then  ! niveau d'ecriture
 ! mise a jour pour dd/ff a partir de u/v
@@ -155,13 +154,13 @@ implicit none
           endif
           icq(6) = icq(4)
      
-	  icq(1:2)=0
-	  if ((iflg >=5).and.(iflg <=9)) then
-	    icq(2) = int(ROBODY(jw,MDBPRL))
-	  else
-	    icq(1) = int(ROBODY(jw,MDBPRL))
-	  endif
-	  ilela(1:2) = 0
+          icq(1:2)=0
+          if ((iflg >=5).and.(iflg <=9)) then
+            icq(2) = int(ROBODY(jw,MDBPRL))
+          else
+            icq(1) = int(ROBODY(jw,MDBPRL))
+          endif
+          ilela(1:2) = 0
 
           write(centete,301) zlat,zlon,idatobs,iheurobs,clindic
 301 format(2(f11.5,1x),1x,'''',i8.8,i6.6,''' ''',a8,'  ''')

@@ -35,7 +35,7 @@ type strucstatsoft
   integer, dimension(:), pointer :: par       ! selected parameters
   integer, dimension(:), pointer :: bufrpar   ! selected parameters as BUFR
   integer, dimension(:), pointer :: instrum   ! selected instruments
-  integer, dimension(:), pointer :: itm       ! selected items (index in zfbk)
+  integer, dimension(:), pointer :: itm       ! selected items (index in rfbk)
   real, dimension(:,:,:), pointer :: stat     ! actual statistics
               ! the stat index meaning depends on the kind.
               ! for (1)rms profile : (PressBinIndex,ItemIndex,StatIndex)
@@ -62,7 +62,7 @@ type strucstatsoft
                     !       by obs index in report (i.e. radiance channel index)
                     !       rather than by pressure bins.
   integer :: coorditem  !item used as bin coordinate (0=default behaviour)
-                       !this is an index in zfbk                  
+                        !this is an index in rfbk                  
   character (len=40) :: areatag      ! area name string if available
   logical :: ispeed    ! true if speed of vector is considered
   logical :: isvect    ! true if vector departures are considered
@@ -107,10 +107,11 @@ real, allocatable :: zrmstop(:),zrmsbot(:) !pressure bin bounds of rms plots
 
 integer, allocatable :: ipointer_set2(:)
 
-integer, parameter :: jpairschannels=2378
-integer iairsindex(jpairschannels) ! index to the available AIRS channels
-real airsfreq(jpairschannels)  ! Frequency of available AIRS channels
+integer, allocatable :: mairsindex(:) ! index to the available AIRS channels
+real,    allocatable :: airsfreq(:)   ! Frequency of available AIRS channels
 
 end module statsoft
 
 !----------------------------------------------------------------
+
+ 

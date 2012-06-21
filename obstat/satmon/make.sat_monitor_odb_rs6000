@@ -1,6 +1,8 @@
-# This makefile is for the IBMs
-# Do "use newnetcdf" before using
-# the make facility.
+# Niels Bormann, 26 February 2002
+# You need to do
+# use newnetcdf
+# use xlf_7112
+# before using the make facility.
 #
 # Niels Bormann, 26 February 2002
 #================================================
@@ -12,8 +14,9 @@
 #--------------------------------
 f90 = xlf90_r
 FRT = xlf90
-FLAGS = -qsuffix=f=f90 -O3 -qstrict -qarch=pwr3
-FFLAGS= -g  -O3 -qstrict -qmaxmem=8192 -qflttrap=overflow:zerodivide:enable -qsuffix=f=f90 -qfree=f90
+FRT_REALNAME=xlf_7112
+FLAGS = -qsuffix=f=F90 -O3 -qstrict -qarch=pwr3
+FFLAGS= -g  -O3 -qstrict -qmaxmem=8192 -qflttrap=overflow:zerodivide:enable -qsuffix=f=F90 -qfree=f90
 cc  = xlc_r -DRS6K -qarch=pwr3 -O2
 link=xlC
 LGEN=-lessl
@@ -22,17 +25,19 @@ LGEN=-lessl
 # Use "make -e" to overwrite the following
 # with imported environment variables.
 #-----------------------------------------
-IFS_CYCLE=25r2
+IFS_CYCLE=25r5
 ABS = $(SCRATCH)/bin/$(ARCH)
 OBJ = $(SCRATCH)/lib/$(ARCH)
 
 # Various directories and libraries
 #-----------------------------------
 DBNAME=ECMA
-MODULEDIR_ODB=/vol/rdx_dir/$(ARCH)/module/$(FRT)/$(IFS_CYCLE)/odb
-LIBDIR_ODB=/vol/rdx_dir/$(ARCH)/lib/$(IFS_CYCLE)
+#MODULEDIR_ODB=/vol/rdx_dir/$(ARCH)/module/$(FRT_REALNAME)/$(IFS_CYCLE)/odb
+MODULEDIR_ODB=/vol/rdx_dir/$(ARCH)/module/$(FRT_REALNAME)/$(IFS_CYCLE)_odb/odb
+#LIBDIR_ODB=/vol/rdx_dir/$(ARCH)/lib/$(IFS_CYCLE)
+LIBDIR_ODB=/vol/rdx_dir/$(ARCH)/lib/$(IFS_CYCLE)_odb
 INC = -I$(MODULEDIR_ODB) -I${netCDF}/include
-LIB = -L${netCDF}/lib -lnetcdf -L/cc/share/$(ARCH)/lib/$(IFS_CYCLE) -lodb  
+LIB = -L${netCDF}/lib -lnetcdf -L$(LIBDIR_ODB) -lodb  
 INC2 = -I${netCDF}/include
 LIB2 = -L${netCDF}/lib -lnetcdf
 
@@ -41,12 +46,12 @@ LIB2 = -L${netCDF}/lib -lnetcdf
 
 # Top level selections
 #---------------------
-mon_all:    sat_monitor sat_create_netcdf get_odb_info get_amv_odb \
-            biasprep_fbcrack_geos cycle_biasprep_1c
+mon_all:    sat_monitor sat_create_netcdf get_odb_info get_amv_odb fbcrack_dmsp \
+            biasprep_fbcrack_geos cycle_biasprep_1c get_airs_odb
 
 mon_plot:   sat_normalize_geo sat_add_geo sat_geo_plot \
-            sat_hist_plot sat_histo_plot sat_hov_plot sat_scat_plot
-
+            sat_hist_plot sat_histo_plot sat_hov_plot sat_scat_plot \
+            sat_overview_hist_plot sat_hist_profile_plot 
 clean:	
 	rm -f $(OBJ)/*.o
 	rm -f *.mod
@@ -57,21 +62,20 @@ clean:
 sat_monitor: $(OBJ)/mod_netcdf.o mod_netcdf.mod \
 	  $(OBJ)/mod_rad_bias_1c.o rad_bias_1c.mod \
           $(OBJ)/mod_sat_monitor.o mod_sat_monitor.mod \
-          $(OBJ)/sat_monitor.o  $(OBJ)/libsql_extra.a
+          $(OBJ)/sat_monitor.o  
 	$(f90) $(FLAGS) -g -o $(ABS)/sat_monitor \
 		$(OBJ)/sat_monitor.o  \
 		$(OBJ)/mod_sat_monitor.o \
 		$(OBJ)/mod_rad_bias_1c.o \
                 $(OBJ)/mod_netcdf.o \
 	       $(ECLIB) $(EMOSLIB) -lm  $(INC) $(LIB) \
-	       -L$(OBJ) -lsql_extra \
 	       -l$(DBNAME) -lifsaux -lmpi_serial -lodbdummy $(LGEN)
 
 sat_create_netcdf: $(OBJ)/mod_netcdf.o mod_netcdf.mod \
 	  $(OBJ)/mod_rad_bias_1c.o rad_bias_1c.mod \
           $(OBJ)/mod_sat_monitor.o mod_sat_monitor.mod \
           $(OBJ)/mod_sat_create_netcdf.o mod_sat_create_netcdf.mod \
-          $(OBJ)/sat_create_netcdf.o  $(OBJ)/libsql_extra.a
+          $(OBJ)/sat_create_netcdf.o  
 	$(f90) $(FLAGS) -g -o $(ABS)/sat_create_netcdf \
 		$(OBJ)/sat_create_netcdf.o  \
  		$(OBJ)/mod_sat_create_netcdf.o \
@@ -79,87 +83,72 @@ sat_create_netcdf: $(OBJ)/mod_netcdf.o mod_netcdf.mod \
 		$(OBJ)/mod_rad_bias_1c.o\
                 $(OBJ)/mod_netcdf.o \
                $(ECLIB) $(EMOSLIB) -lm  $(INC) $(LIB) \
-	        -L$(OBJ) -lsql_extra \
 	       -l$(DBNAME) -lifsaux -lmpi_serial -lodbdummy $(LGEN)
 
-get_odb_info: $(OBJ)/get_odb_info.o $(OBJ)/libsql_extra.a
+get_odb_info: $(OBJ)/get_odb_info.o 
 	$(f90) $(FLAGS) -g -o $(ABS)/get_odb_info \
 		$(OBJ)/get_odb_info.o \
-	       $(INC) $(LIB) \
-	        -L$(OBJ) -lsql_extra \
+	     $(ECLIB)  $(INC) $(LIB) \
 		-l$(DBNAME) -lifsaux -lmpi_serial -lodbdummy $(LGEN)
 
-get_amv_odb: $(OBJ)/get_amv_odb.o $(OBJ)/libsql_extra.a
+get_amv_odb: $(OBJ)/get_amv_odb.o 
 	$(f90) $(FLAGS) -g -o $(ABS)/get_amv_odb  \
 		$(OBJ)/get_amv_odb.o \
-	        -L$(OBJ) -lsql_extra \
-		-I$(MODULEDIR_ODB) -L/cc/share/$(ARCH)/lib/$(IFS_CYCLE) -lodb \
+        $(ECLIB) -I$(MODULEDIR_ODB) -L$(LIBDIR_ODB) -lodb \
 		  -l$(DBNAME) -lifsaux -lmpi_serial -lodbdummy $(LGEN)
 
-get_amv_odb_ascii: $(OBJ)/get_amv_odb_ascii.o $(OBJ)/libsql_extra.a
-	$(f90) $(FLAGS) -g -o $(ABS)/get_amv_odb_ascii \
-        $(OBJ)/get_amv_odb_ascii.o \
-            -L$(OBJ) -lsql_extra \
-        -I$(MODULEDIR_ODB) -L/cc/share/$(ARCH)/lib/$(IFS_CYCLE) -lodb \
-          -l$(DBNAME) -lifsaux -lmpi_serial -lodbdummy $(LGEN)
+get_airs_odb: $(OBJ)/get_airs_odb.o 
+	$(f90) $(FLAGS) -g -o $(ABS)/get_airs_odb  \
+		$(OBJ)/get_airs_odb.o \
+        $(ECLIB) -I$(MODULEDIR_ODB) -L$(LIBDIR_ODB) -lodb \
+		  -l$(DBNAME) -lifsaux -lmpi_serial -lodbdummy $(LGEN)
 
 # Object files of programs
 #-----------------------------------------
 
-$(OBJ)/sat_monitor.o: sat_monitor.f90 mod_sat_monitor.f90
-	$(f90) $(FLAGS) -g -c sat_monitor.f90
+$(OBJ)/sat_monitor.o: sat_monitor.F90 mod_sat_monitor.F90
+	$(f90) $(FLAGS) -g -c sat_monitor.F90
 	mv sat_monitor.o $(OBJ)
 
-$(OBJ)/sat_create_netcdf.o: sat_create_netcdf.f90 mod_sat_create_netcdf.f90 \
-                            mod_sat_monitor.f90 mod_rad_bias_1c.f90
-	$(f90) $(FLAGS) -g -c sat_create_netcdf.f90 
+$(OBJ)/sat_create_netcdf.o: sat_create_netcdf.F90 mod_sat_create_netcdf.F90 \
+                            mod_sat_monitor.F90 mod_rad_bias_1c.F90
+	$(f90) $(FLAGS) -g -c sat_create_netcdf.F90 
 	mv sat_create_netcdf.o $(OBJ)
 
-$(OBJ)/get_odb_info.o: get_odb_info.f90 
-	$(f90) $(FLAGS) -g -c get_odb_info.f90 $(INC)
+$(OBJ)/get_odb_info.o: get_odb_info.F90 
+	$(f90) $(FLAGS) -g -c get_odb_info.F90 $(INC)
 	mv get_odb_info.o $(OBJ)
 
-$(OBJ)/get_amv_odb.o: get_amv_odb.f90
-	$(f90) $(FLAGS) -g -c get_amv_odb.f90 $(INC)
+$(OBJ)/get_amv_odb.o: get_amv_odb.F90
+	$(f90) $(FLAGS) -g -c get_amv_odb.F90 $(INC)
 	mv get_amv_odb.o $(OBJ)
 
-$(OBJ)/get_amv_odb_ascii.o: get_amv_odb_ascii.f90
-	$(f90) $(FLAGS) -g -c get_amv_odb_ascii.f90 $(INC)
+$(OBJ)/get_amv_odb_ascii.o: get_amv_odb_ascii.F90
+	$(f90) $(FLAGS) -g -c get_amv_odb_ascii.F90 $(INC)
 	mv get_amv_odb_ascii.o $(OBJ)
+
+$(OBJ)/get_airs_odb.o: get_airs_odb.F90
+	$(f90) $(FLAGS) -g -c get_airs_odb.F90 $(INC)
+	mv get_airs_odb.o $(OBJ)
 
 # Modules
 #-----------------------------------------
 
-$(OBJ)/mod_rad_bias_1c.o rad_bias_1c.mod: mod_rad_bias_1c.f90
-	$(f90) $(FLAGS) -g -c mod_rad_bias_1c.f90
+$(OBJ)/mod_rad_bias_1c.o rad_bias_1c.mod: mod_rad_bias_1c.F90
+	$(f90) $(FLAGS) -g -c mod_rad_bias_1c.F90
 	mv mod_rad_bias_1c.o $(OBJ)
 
-$(OBJ)/mod_sat_monitor.o mod_sat_monitor.mod: mod_rad_bias_1c.f90 mod_sat_monitor.f90
-	$(f90) $(FLAGS) -g -c mod_sat_monitor.f90 $(INC)
+$(OBJ)/mod_sat_monitor.o mod_sat_monitor.mod: mod_rad_bias_1c.F90 mod_sat_monitor.F90
+	$(f90) $(FLAGS) -g -c mod_sat_monitor.F90 $(INC)
 	mv mod_sat_monitor.o $(OBJ)
 
-$(OBJ)/mod_sat_create_netcdf.o mod_sat_create_netcdf.mod: mod_sat_create_netcdf.f90
-	$(f90) $(FLAGS) -g -c mod_sat_create_netcdf.f90  $(INC)
+$(OBJ)/mod_sat_create_netcdf.o mod_sat_create_netcdf.mod: mod_sat_create_netcdf.F90
+	$(f90) $(FLAGS) -g -c mod_sat_create_netcdf.F90  $(INC)
 	mv mod_sat_create_netcdf.o $(OBJ)
 
-$(OBJ)/mod_netcdf.o mod_netcdf.mod: mod_netcdf.f90
-	$(f90) $(FLAGS) -g -c mod_netcdf.f90 $(INC)
+$(OBJ)/mod_netcdf.o mod_netcdf.mod: mod_netcdf.F90
+	$(f90) $(FLAGS) -g -c mod_netcdf.F90 $(INC)
 	mv mod_netcdf.o $(OBJ)
-
-# SQLs
-#-----------------------------------------
-
-$(OBJ)/libsql_extra.a: sat_monitor.sql 
-	env ODB_COMPILER=~rdx/bin/$(ARCH)/$(IFS_CYCLE)/odb98.x" -V -O3 -I $(MODULEDIR_ODB)" \
-	   ODB_COMPILER_FLAGS=$(MODULEDIR_ODB)/odb98.flags \
-	   ODB_CC="$(cc) -I $(MODULEDIR_ODB)" \
-	 /home/rd/rdx/bin/$(ARCH)/$(IFS_CYCLE)/odb98.x -V -O3 -I $(MODULEDIR_ODB) -w -l $(DBNAME) -c -s sat_monitor.sql
-	ar -r $(OBJ)/libsql_extra.a $(DBNAME)_amv.o $(DBNAME)_amv_flag.o \
-	  $(DBNAME)_odb_info.o $(DBNAME)_amv2.o $(DBNAME)_amv_flag2.o    \
-	  $(DBNAME)_Sstatic.o
-	rm -f $(DBNAME)_amv.o  $(DBNAME)_amv_flag.o \
-	  $(DBNAME)_odb_info.o $(DBNAME)_amv2.o $(DBNAME)_amv_flag2.o    \
-	  $(DBNAME)_Sstatic.o
 
 #----------------------------------
 # FB - cracking program
@@ -171,9 +160,21 @@ biasprep_fbcrack_geos:	$(OBJ)/mod_rad_bias_1c.o  $(OBJ)/biasprep_fbcrack_geos.o\
                                            $(OBJ)/mod_rad_bias_1c.o \
                                            $(ECLIB) $(EMOSLIB) -lX11 -lm 
     
-$(OBJ)/biasprep_fbcrack_geos.o:	biasprep_fbcrack_geos.f90 mod_rad_bias_1c.f90
-	$(FRT) $(FFLAGS) -g -c biasprep_fbcrack_geos.f90 
+$(OBJ)/biasprep_fbcrack_geos.o:	biasprep_fbcrack_geos.F90 mod_rad_bias_1c.F90
+	$(FRT) $(FFLAGS) -g -c biasprep_fbcrack_geos.F90 
 	mv biasprep_fbcrack_geos.o $(OBJ)
+
+
+
+fbcrack_dmsp:	$(OBJ)/mod_rad_bias_1c.o  $(OBJ)/fbcrack_dmsp.o\
+                       rad_bias_1c.mod
+	$(FRT) -o $(ABS)/fbcrack_dmsp $(OBJ)/fbcrack_dmsp.o \
+                                           $(OBJ)/mod_rad_bias_1c.o \
+                                           $(ECLIB) $(EMOSLIB) -lX11 -lm 
+    
+$(OBJ)/fbcrack_dmsp.o:	fbcrack_dmsp.F90 mod_rad_bias_1c.F90
+	$(FRT) $(FFLAGS) -g -c fbcrack_dmsp.F90 
+	mv fbcrack_dmsp.o $(OBJ)
 
 
 cycle_biasprep_1c:	$(OBJ)/mod_rad_bias_1c.o  $(OBJ)/cycle_biasprep_1c.o\
@@ -182,8 +183,8 @@ cycle_biasprep_1c:	$(OBJ)/mod_rad_bias_1c.o  $(OBJ)/cycle_biasprep_1c.o\
                                            $(OBJ)/mod_rad_bias_1c.o \
                                            $(ECLIB) $(EMOSLIB) -lX11 -lm 
     
-$(OBJ)/cycle_biasprep_1c.o:	cycle_biasprep_1c.f90 mod_rad_bias_1c.f90
-	$(FRT) $(FFLAGS) -g -c cycle_biasprep_1c.f90 
+$(OBJ)/cycle_biasprep_1c.o:	cycle_biasprep_1c.F90 mod_rad_bias_1c.F90
+	$(FRT) $(FFLAGS) -g -c cycle_biasprep_1c.F90 
 	mv cycle_biasprep_1c.o $(OBJ)
 
 
@@ -203,14 +204,14 @@ sat_add_geo:  $(OBJ)/sat_add_geo.o
 # Object files of geo programs
 #-----------------------------
 
-$(OBJ)/sat_add_geo.o:	sat_add_geo.f90 
-			$(f90) $(FLAGS) -g -c sat_add_geo.f90 $(INC2)
+$(OBJ)/sat_add_geo.o:	sat_add_geo.F90 
+			$(f90) $(FLAGS) -g -c sat_add_geo.F90 $(INC2)
 			mv sat_add_geo.o $(OBJ)
 
 #---------------
 
-$(OBJ)/sat_normalize_geo.o:	sat_normalize_geo.f90 
-			$(f90) $(FLAGS) -g -c sat_normalize_geo.f90 $(INC2)
+$(OBJ)/sat_normalize_geo.o:	sat_normalize_geo.F90 
+			$(f90) $(FLAGS) -g -c sat_normalize_geo.F90 $(INC2)
 			mv sat_normalize_geo.o $(OBJ)
 
 
@@ -223,18 +224,24 @@ sat_geo_plot:	$(OBJ)/sat_geo_plot.o
                       $(EMOSLIB) $(MAGLIB) -lm  $(LIB2)
 
 
-sat_hist_plot:	$(OBJ)/sat_hist_plot.o $(OBJ)/magics_correction.o
-			$(link) -g -o $(ABS)/sat_hist_plot $(OBJ)/sat_hist_plot.o  \
-                          $(OBJ)/magics_correction.o \
+sat_hist_plot:	$(OBJ)/sat_hist_plot.o 
+			$(link) -g -o $(ABS)/sat_hist_plot $(OBJ)/sat_hist_plot.o \
+                      $(EMOSLIB) $(MAGLIB) $(ECLIB) -lm $(LIB2)
+
+sat_hist_profile_plot:	$(OBJ)/sat_hist_profile_plot.o 
+			$(link) -g -o $(ABS)/sat_hist_profile_plot $(OBJ)/sat_hist_profile_plot.o \
+                      $(EMOSLIB) $(MAGLIB) $(ECLIB) -lm $(LIB2)
+
+sat_overview_hist_plot:	$(OBJ)/sat_overview_hist_plot.o
+			$(link) -g -o $(ABS)/sat_overview_hist_plot $(OBJ)/sat_overview_hist_plot.o  \
                       $(EMOSLIB) $(MAGLIB) $(ECLIB) -lm $(LIB2)
 
 sat_histo_plot:	$(OBJ)/sat_histo_plot.o 
 			$(link) -g -o $(ABS)/sat_histo_plot $(OBJ)/sat_histo_plot.o  \
                       $(EMOSLIB) $(MAGLIB) -lm $(LIB2)
 
-sat_hov_plot:	$(OBJ)/sat_hov_plot.o $(OBJ)/magics_correction.o
+sat_hov_plot:	$(OBJ)/sat_hov_plot.o $(OBJ)
 			$(link) -g -o $(ABS)/sat_hov_plot $(OBJ)/sat_hov_plot.o \
-                          $(OBJ)/magics_correction.o \
                       $(EMOSLIB) $(MAGLIB) $(ECLIB) -lm $(LIB2)
 
 sat_scat_plot:	$(OBJ)/sat_scat_plot.o   
@@ -252,49 +259,55 @@ sat_hist_read:	$(OBJ)/sat_hist_read.o
 # Object files of plotting programs
 #-----------------------------
 
-$(OBJ)/sat_geo_plot.o: sat_geo_plot.f90 
-	$(f90) $(FLAGS) -g -c sat_geo_plot.f90 $(INC2)
+$(OBJ)/sat_geo_plot.o: sat_geo_plot.F90 
+	$(f90) $(FLAGS) -g -c sat_geo_plot.F90 $(INC2)
 	mv sat_geo_plot.o $(OBJ)
 
 #---------------
 
-$(OBJ)/sat_hist_read.o:	sat_hist_read.f90
-			$(f90) $(FLAGS) -g -c sat_hist_read.f90 $(INC2)
+$(OBJ)/sat_hist_read.o:	sat_hist_read.F90
+			$(f90) $(FLAGS) -g -c sat_hist_read.F90 $(INC2)
 			mv sat_hist_read.o $(OBJ)
 
 #---------------
 
-$(OBJ)/magics_correction.o:	/home/rd/stc/job/monitor/src/magics_correction.f 
-			$(f90) -qfixed -g -c /home/rd/stc/job/monitor/src/magics_correction.f \
-                         $(MAGLIB) $(EMOSLIB)
-			mv magics_correction.o $(OBJ)
-
-#---------------
-
-$(OBJ)/sat_hist_plot.o:	sat_hist_plot.f90 
-			$(f90) $(FLAGS) -g -c sat_hist_plot.f90 $(INC2)
+$(OBJ)/sat_hist_plot.o:	sat_hist_plot.F90 
+			$(f90) $(FLAGS) -g -c sat_hist_plot.F90 $(INC2)
 			mv sat_hist_plot.o $(OBJ)
 
 #---------------
 
-$(OBJ)/sat_histo_plot.o:	sat_histo_plot.f90 
-			$(f90) $(FLAGS) -g -c sat_histo_plot.f90 $(INC2)
+$(OBJ)/sat_hist_profile_plot.o:	sat_hist_profile_plot.F90 
+			$(f90) $(FLAGS) -g -c sat_hist_profile_plot.F90 $(INC2)
+			mv sat_hist_profile_plot.o $(OBJ)
+
+#---------------
+
+$(OBJ)/sat_overview_hist_plot.o:	sat_overview_hist_plot.F90 
+			$(f90) $(FLAGS) -g -c sat_overview_hist_plot.F90 $(INC2)
+			mv sat_overview_hist_plot.o $(OBJ)
+
+#---------------
+
+$(OBJ)/sat_histo_plot.o:	sat_histo_plot.F90 
+			$(f90) $(FLAGS) -g -c sat_histo_plot.F90 $(INC2)
 			mv sat_histo_plot.o $(OBJ)
 
 #---------------
 
-$(OBJ)/sat_hov_plot.o:	sat_hov_plot.f90 
-			$(f90) $(FLAGS) -g -c sat_hov_plot.f90 $(INC2)
+$(OBJ)/sat_hov_plot.o:	sat_hov_plot.F90 
+			$(f90) $(FLAGS) -g -c sat_hov_plot.F90 $(INC2)
 			mv sat_hov_plot.o $(OBJ)
 
 #---------------
 
-$(OBJ)/sat_scat_plot.o:	sat_scat_plot.f90 
-			$(f90) $(FLAGS) -g -c sat_scat_plot.f90 $(INC2)
+$(OBJ)/sat_scat_plot.o:	sat_scat_plot.F90 
+			$(f90) $(FLAGS) -g -c sat_scat_plot.F90 $(INC2)
 			mv sat_scat_plot.o $(OBJ)
 
-$(OBJ)/sat_scat_plot_bw.o:	sat_scat_plot_bw.f90 
-			$(f90) $(FLAGS) -g -c sat_scat_plot_bw.f90 $(INC2)
+$(OBJ)/sat_scat_plot_bw.o:	sat_scat_plot_bw.F90 
+			$(f90) $(FLAGS) -g -c sat_scat_plot_bw.F90 $(INC2)
 			mv sat_scat_plot_bw.o $(OBJ)
 
 #---------------
+

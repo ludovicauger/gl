@@ -13,6 +13,15 @@ USE odbutil, only : ODB_getval
 USE yomcma, only : NRESUPD
 
 implicit none
+INTERFACE
+#include "getactivedb.h"
+#include "getdb.h"
+#include "putdb.h"
+#include "abortdb.h"
+#include "append_num.h"
+#include "getatdb.h"
+#include "putatdb.h"
+END INTERFACE
 character(len=*), intent(in) :: dbname_in, dbname_out
 logical, intent(out)  :: LDtransform
 INTEGER_M, intent(in) :: log_io, KANDAT, KANTIM, knmxupd, kpools, knumtsl
@@ -30,7 +39,6 @@ INTEGER_M, allocatable :: mypools(:)
 INTEGER_M :: ihandle, nmypools, jpool, ipoolno, jup, maxpoolno, itsl, jtsl
 INTEGER_M :: nrows, ncols
 INTEGER_M :: imxupd_db
-INTEGER_M,external :: getactivedb
 character(len=64) :: CLtblname
 INTEGER_M :: INSERT,INVAR,INVAL,INBIT
 INSERT(INVAR,INVAL,INBIT) = IOR(INVAR,ISHFT(INVAL,INBIT))

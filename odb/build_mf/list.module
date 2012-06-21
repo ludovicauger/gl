@@ -9,7 +9,9 @@ module/odb.F90
 module/odb2bufr_varindex_module.F90
 module/odb_module.F90
 module/odbaccess_module.F90
+module/odbiomap.F90
 module/odbmp.F90
+module/odbprint.F90
 module/odbshared.F90
 module/odbsort.F90
 module/odbutil.F90

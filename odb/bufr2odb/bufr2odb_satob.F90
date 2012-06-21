@@ -298,7 +298,9 @@
      nrows_satob=number_of_subsets
 
     if(.not. allocated(satob)) allocate(satob(nrows_satob, 0:ncols_satob))
-    satob=0
+    !-- initialize @satob carefully
+    satob(1:nrows_satob,0) = 0
+    satob(1:nrows_satob,1:ncols_satob) = -nvind
 
 !   Allocate memory for identifiers
 
@@ -454,6 +456,16 @@
          hdr(iobs,i_subsetno)= i
       else
          hdr(iobs,i_subsetno)= 0
+      end if
+      hdr(iobs,i_satinst)=nvind
+      if(ksec1(7) == 87 .and. ibst >=200 .and. ibst <=299) then
+         hdr(iobs,i_satinst)=998                     ! goes HD winds
+      elseif(ksec1(7) == 87 .and. ibst == 783) then
+         hdr(iobs,i_satinst)=997                     ! terra satellite modis winds
+      elseif(ksec1(7) == 87 .and. ibst >=0 .and. ibst <=99) then
+         hdr(iobs,i_satinst)=996                     ! Eumetsat HD winds
+      elseif(ksec1(7) == 87 .and. ibst == 784) then
+         hdr(iobs,i_satinst)=995                     ! aqua satellite modis winds
       end if
 
 
@@ -917,7 +929,7 @@
          sat(iobs,k_satob+1         ) = 1
 
       end if
-      
+
 
       if(B_header_idx(2) /= 0 ) then
          satob(iobs,idx_satob%l_comp_method   ) = vals(B_header_idx(2))

@@ -6,6 +6,7 @@ use globvar
 use obsdata
 use statsoft
 use bufrcodes
+use msgpass
 
 implicit none
 
@@ -24,9 +25,10 @@ logical lpublish             ! to activate EPS publishing options
 integer js,jk,ityp,ipar,iins,ipoptot,is2
 logical lloverlay_save, llfirstplot
 
+if (myproc > 1) return
 if (insdef==0) return
-write(6,*) '-----------------------------------------------------------------'
-write(6,*) '--------- PLOT OF SOFT STATS ------------------------------------'
+print*, '-----------------------------------------------------------------'
+print*, '--------- PLOT OF SOFT STATS ------------------------------------'
 
       ! Select type of layout
       ! & Preset plot size for each plot type.
@@ -40,7 +42,7 @@ call psetc('LAYOUT','POSITIONAL')
 select case(clayout)
   case('A3')
 
-    call psetc('WORKSTATION_1','ps_col_a3') ! MF a3 driver
+    call psetc('WORKSTATION_1','PS_COL_A3') ! MF a3 driver
     lpublish=.false.
     xpage=41.
     ypage=28.
@@ -51,7 +53,7 @@ select case(clayout)
     call psetc('SUPER_PAGE_FRAME','ON')
   case('A4')
 
-    call psetc('WORKSTATION_1','ps_col')    ! MF a4 driver
+    call psetc('WORKSTATION_1','PS_COL')    ! MF a4 driver
     lpublish=.false.
     xpage=19.4
     ypage=28.
@@ -60,10 +62,10 @@ select case(clayout)
     xpan=xpage-2.*xgap
     ypan=(ypage-2.*ygap)/3.      !1 column, 3 lines
     call psetc('SUPER_PAGE_FRAME','ON')
-    call psetc('WORKSTATION_1','ps_col')
+    call psetc('WORKSTATION_1','PS_COL')
   case('EPS')
 
-    call psetc('WORKSTATION_1','ps_col')   ! MF a4 driver
+    call psetc('WORKSTATION_1','PS_COL')   ! MF a4 driver
     lpublish=.true.
     xpage=21.
     ypage=29.
@@ -72,7 +74,7 @@ select case(clayout)
     xpan=xpage-2.*xgap
     ypan=ypage-2.*ygap          !1 panel per page
     call psetc('SUPER_PAGE_FRAME','OFF')
-    call psetc('WORKSTATION_1','ps_col')
+    call psetc('WORKSTATION_1','PS_COL')
   case default
 
     call abor1('plotsoft: unknown plot layout')
@@ -80,7 +82,7 @@ select case(clayout)
     ! add your own layout here and reset clayout to A4, A3 or EPS.
 end select
 
-call psetc('PS_FILE_NAME','ps')
+call psetc('PS_FILE_NAME','PS')
 call psetr('SUPER_PAGE_X_LENGTH',xpage)
 call psetr('SUPER_PAGE_Y_LENGTH',ypage)
 
@@ -101,8 +103,6 @@ llfirstplot=.true.
 
 loopstat : do js=1,insdef
 
-  write(6,*) 'plotsoft: plot for soft stat no.',js
-
   ipoptot=sum(sta(js)%pop(:,:))
   if(loverlay) then
     is2=ipointer_set2(js)
@@ -111,7 +111,7 @@ loopstat : do js=1,insdef
     is2=js
   endif
   if ( (ipoptot==0).and. .not.(lplotempty) ) then
-    write(6,*) 'plotsoft: No data. SKIPPING plot for soft stat no.',js
+    print*, 'plotsoft: No data. SKIPPING plot for soft stat no.',js
     cycle
   endif
 
@@ -173,6 +173,8 @@ loopstat : do js=1,insdef
       cflagsel='failed'
     case(9)
       cflagsel='not fg-rejected'
+    case(10)
+      cflagsel='not rejected'
     case default
       cflagsel='(unknown flag filter)'
   end select
@@ -233,29 +235,29 @@ loopstat : do js=1,insdef
 
   select case (sta(js)%kind)
     case(1)
-      write(6,*) 'plotsoft: generate rms plot for soft stat no.',js
+      print*, 'plotsoft: generate rms plot for soft stat no.',js
       call plotrms(js,is2,xsize,ysize,ctypar,cpif,lpublish)
       call pnew('PAGE')
     case(2)
-      write(6,*) 'plotsoft: generate histogram plot for soft stat no.',js
+      print*, 'plotsoft: generate histogram plot for soft stat no.',js
       call plothis(js,is2,xsize,ysize,ctypar,cpif,lpublish)
       call pnew('PAGE')
     case(3)
-      write(6,*) 'plotsoft: generate usage chart plot for soft stat no.',js
+      print*, 'plotsoft: generate usage chart plot for soft stat no.',js
       call plotusage(js,is2,xsize,ysize,ctypar,cpif,lpublish)
       call pnew('PAGE')
     case(4)
       ! Nothing to plot for obs listing
     case(5)
-      write(6,*) 'plotsoft: generate timeprofile plot for soft stat no.',js
+      print*, 'plotsoft: generate timeprofile plot for soft stat no.',js
       call plotime(js,is2,xsize,ysize,ctypar,cpif,lpublish)
       call pnew('PAGE')
     case(6)
-      write(6,*) 'plotsoft: generate autocov plot for soft stat no.',js
+      print*, 'plotsoft: generate autocov plot for soft stat no.',js
       call plotcov(js,xsize,ysize,ctypar,cpif,lpublish)
       call pnew('PAGE')
     case(7)
-      write(6,*) 'plotsoft: pagebreak'
+      print*, 'plotsoft: pagebreak'
       xsize=0.
       ysize=0.
       if (clayout=='A3') then
@@ -298,3 +300,4 @@ call pclose
 
 end
 
+ 

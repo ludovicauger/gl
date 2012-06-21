@@ -362,6 +362,10 @@ extern void dump_c(FILE *cfp, int lineno, ODB_Tree *pnode);
 extern void   ODB_put_define(const char *s);
 extern double ODB_get_define(const char *s);
 
+extern int ODB_copyfile(FILE *fpout, const char *file,
+			const char *start_mark, const char *end_mark,
+			Boolean backslash_dblquote);
+
 #ifndef THIS_IS_YACC_FILE
 #include "y.tab.h"
 #endif

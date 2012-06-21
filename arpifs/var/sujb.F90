@@ -55,30 +55,30 @@ SUBROUTINE SUJB
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NCMAX    ,LGPO3    ,LSPO3
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NCMAX
 USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LOBSC1   ,LELAM,&
             &LBACKG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMJG    , ONLY : &
             &L3DBGERR ,LCFCE    ,&
-            &LNOQ     ,LSUBFG   ,&
+            &LSUBBG   ,&
             &LRDQERR  ,&
             &LJBTEST  ,LSPFCE   ,LJBENER  ,LFACHRO  ,&
             &LCLMSFCE ,LCORCOSU ,&
             &LJB_OMEGA_BALANCE  ,LJB_NONLINEAR_BALANCE ,&
-            &NGEOBAL  ,NGEOCOR  ,NJBVERB  ,&
+            &LJB_NONLINEAR_CVHUM,NGEOBAL  ,NGEOCOR  ,NJBVERB  ,&
             &REDNMC   ,&
             &RAMENER  ,&
             &RSCENER  ,NOFCEF   ,&
             &LJGNRSGP ,L_JBVCOORD
-USE YOMJGPV  , ONLY : LBALPV
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODF   ,NVMODF1  ,&
             &NVMODF2  ,NVMODM   ,NVMOD    ,NVMODJB  ,LNMIRQ   ,&
             &LRPIMP   ,LNPROJ   ,LCONMO   ,LCOIMP
 USE YOMWAVELET,ONLY : LJBWAVELET, LJBWSTATS, CINFCDF, CINREF,&
             &N_FCDIFFS, N_DIFFS_PER_REF, LJBWFDMEM, N_WAVELET_CUTOFFS,&
             &N_WAVELET_SCALES, NSMIN_WAVELET
+USE YOM_YGFL , ONLY : YO3
 
 
 IMPLICIT NONE
@@ -107,11 +107,11 @@ RAMENER = -_ONE_
 RSCENER = 0.1_JPRB
 LCFCE   = .FALSE.
 LSPFCE  = .FALSE.
-LNOQ    = .FALSE.
-LSUBFG  = .TRUE.
+LSUBBG  = .TRUE.
 L_JBVCOORD = .FALSE.
 LJB_OMEGA_BALANCE = .FALSE.
 LJB_NONLINEAR_BALANCE = .FALSE.
+LJB_NONLINEAR_CVHUM = .FALSE.
 LJGNRSGP= .FALSE.
 LFACHRO = .TRUE.
 LRDQERR = .FALSE.
@@ -146,13 +146,13 @@ IF (LECMWF) THEN
   ENDIF
   LJB_OMEGA_BALANCE = .TRUE.
   LJB_NONLINEAR_BALANCE = .TRUE.
+  LJB_NONLINEAR_CVHUM = .TRUE.
 ELSE
   L3DBGERR= .FALSE.
   LCLMSFCE= .FALSE.
   LCORCOSU= .FALSE.
 ENDIF
 
-LBALPV=.FALSE.
 
 !      -----------------------------------------------------------
 
@@ -211,7 +211,7 @@ WRITE(NULOUT,FMT='('' NVMODJB ='',I3)') NVMODJB
 
 !        3.3 Size of Background Error Buffer
 
-IF (LSPO3) THEN
+IF (YO3%LSP) THEN
   NOFCEF = 5*NFLEVG+1
 ELSE
   NOFCEF = 4*NFLEVG+1
@@ -279,6 +279,9 @@ IF (LJB_OMEGA_BALANCE) &
 
 IF (LJB_NONLINEAR_BALANCE) &
   &  WRITE(NULOUT,'('' Mass-wind balance is linearized nonlinear balance'')')
+
+IF (LJB_NONLINEAR_CVHUM) &
+  &  WRITE(NULOUT,'('' Nonlinear normalized relative humidity control variable'')')
 
 WRITE (NULOUT,'(/)')
 !      -----------------------------------------------------------------

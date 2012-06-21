@@ -53,6 +53,7 @@
  INTEGER_M , intent(inout)    :: output_unit
  INTEGER_M , intent(inout)    :: error
 
+ INTEGER_M                  :: status, event1,rejected,not_analysis_varno
 
     INTEGER_M                  :: year,iyear
     INTEGER_M                  :: month
@@ -103,7 +104,7 @@
     INTEGER_M                  :: qcv
     INTEGER_M                  :: iqcv
     REAL_B                    :: qc_val
-    INTEGER_M                  :: rdbtype
+    INTEGER_M                  :: rdbtype, ios
 
     INTEGER_M, parameter     :: number_of_qc=11
     INTEGER_M, dimension(number_of_qc) :: qc_var=(/033209, 033208, 033207, 033206, 033205, &
@@ -404,10 +405,14 @@ implicit none
          second=reminder - minute*100
 
          yident=transfer(hdr(jhdr,i_statid),yident)
-         if( subtype >= 1 .and. subtype <=8 ) then
-             read(yident,'(i8)') station_o
-         elseif(subtype == 21 ) then
-             read(yident,'(i8)') station_o
+         if(subtype == 21 ) then
+             read(yident,'(i8)',iostat=ios) station_o
+             if(ios /= 0) then
+               print*,'Internal read error ',ios
+               print*,'Statid =',yident , ' Subtype =',isubtype
+               print*,'station_o set to zero'
+               station_o=0
+             end if
          end if
 
          latitude=hdr(jhdr,i_lat)
@@ -584,19 +589,43 @@ implicit none
 
                case (  110 )
 !                            Pressure
-                 if(i == 1 ) then 
-                    values(i_007004+iptsub)=rvind
+                 if(i == 1 ) then
                     if(body(jbody,j_obsvalue) /= rvind) then
-                       values(i_007004+iptsub)=body(jbody,j_obsvalue)
-                    end if
-                    if(body(jbody,j_ppcode) == _ZERO_) then    ! only station level pressure
-                       values(i_033yyy+iptsub)= qc_val
+                       status=nint(body(jbody,j_status))
+                       event1=nint(body(jbody,j_event1))
+                       call gbyte(status,rejected,29,1)
+                       call gbyte(event1,not_analysis_varno,15,1)
+                       if( rejected == 1 .and. not_analysis_varno == 1) then
+                       else
+                          values(i_007004+iptsub)=body(jbody,j_obsvalue)
+                          values(i_033yyy+iptsub)= qc_val
+                       end if
                     end if
                  else
-                    if(body(jbody,j_ppcode) == _ZERO_) then
+                    status=nint(body(jbody,j_status))
+                    event1=nint(body(jbody,j_event1))
+                    call gbyte(status,rejected,29,1)
+                    call gbyte(event1,not_analysis_varno,15,1)
+                    if( rejected == 1 .and. not_analysis_varno == 1) then
+                    else
                        values(i_033yyy+iptsub)= qc_val
                     end if
                  end if
+
+!                if(i == 1 ) then 
+
+!                   values(i_007004+iptsub)=rvind
+!                   if(body(jbody,j_obsvalue) /= rvind) then
+!                      values(i_007004+iptsub)=body(jbody,j_obsvalue)
+!                   end if
+!                   if(body(jbody,j_ppcode) == _ZERO_) then    ! only station level pressure
+!                      values(i_033yyy+iptsub)= qc_val
+!                   end if
+!                else
+!                   if(body(jbody,j_ppcode) == _ZERO_) then
+!                      values(i_033yyy+iptsub)= qc_val
+!                   end if
+!                end if
 
                case (   41 )
 !                            u wind component 10 m
@@ -610,9 +639,9 @@ implicit none
                     values(i_033yyy+1+iptsub)= qc_val
                     end if
                  end if
-                 if(values(i_007004+iptsub) == rvind) then
-                    values(i_007004+iptsub)=body(jbody,j_press)
-                 end if
+!                if(values(i_007004+iptsub) == rvind) then
+!                   values(i_007004+iptsub)=body(jbody,j_press)
+!                end if
 
                case (   42 )
 !                            v wind component 10 m
@@ -722,7 +751,7 @@ implicit none
                    rdbtype=3
                 case  (  2)
                     rdbtype=5
-                   if(ksec1(6) >= 91 .and. ksec1(6) <= 97) rdbtype=4
+                   if(ksec1(7) >= 91 .and. ksec1(7) <= 97) rdbtype=4
                 case  ( 31)
                    rdbtype=6
                 case  (  4)

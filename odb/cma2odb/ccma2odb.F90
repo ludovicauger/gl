@@ -17,6 +17,13 @@ USE YOMCMA
 USE YOMCOCTP
 USE YOMCMA, ONLY : NMXUPD
 IMPLICIT NONE  
+INTERFACE
+#include "getatdb.h"
+#include "create_statid.h"
+#include "uniquenumdb.h"
+#include "abortdb.h"
+#include "putatdb.h"
+END INTERFACE
 !-- please look at ddl/CMA.inc, too
 INTEGER_M, PARAMETER :: bit_other  =  0 ! bit#0 for non-categorized variable no.
 INTEGER_M, PARAMETER :: bit_ps     =  1 ! surface pressure
@@ -59,15 +66,15 @@ INTEGER_M :: INFO(3), ICNT, IVERTCO, NUMLEV
 INTEGER_M :: MINVARNO, MAXVARNO, IBIT, IVARNO_PRESENCE
 INTEGER_M :: ICMRLN, ICMFHL, ICMRBLN, ICMFBL, IUPD, maxlev
 INTEGER_M, allocatable :: IVARNO_BIT(:)
+#ifdef DEBUG
+REAL_B, external :: array_bounds_db
+#endif
 REAL_B, allocatable :: press(:,:)
 !INTEGER_M :: IHH, IMM, ISS
 CHARACTER(LEN=8) :: CLSTATID
 INTEGER_M, ALLOCATABLE :: ISTATID(:)
 REAL_B :: RAD2DEG, ZARG, ZU, ZV, ZFORCE, ZDIR, ZVALUE
 LOGICAL :: LLSATOB, LLSCATT
-#ifdef DEBUG
-REAL_B, external :: array_bounds_db
-#endif
 ! RAD2DEG(ZARG) = 57.295779513082323_JPRB * ZARG
 RAD2DEG(ZARG) = RDEGREE * ZARG
 

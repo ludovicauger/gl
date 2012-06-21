@@ -19,6 +19,13 @@ USE yomcma
 !  here in READONLY mode
 
 implicit none
+INTERFACE
+#include "abortdb.h"
+#include "shuffle_odb.h"
+#include "opendb.h"
+#include "setactivedb.h"
+#include "closedb.h"
+END INTERFACE
 INTEGER_M, intent(in) :: myproc, nproc, pid
 INTEGER_M :: nproca, nprocb, log_io
 character(len=20) inbase, outbase
@@ -49,6 +56,8 @@ numtsl = -1 ! Means: not defined
 cfintraj = 'ECMA'
 LLmandalay=.FALSE.
 mxup_traj = -1 ! Means: not defined
+call codb_getenv('MXUP_TRAJ',env)
+if (env /= ' ') read(env,*) mxup_traj ! a better initial value
 LL_internal_odb2ecma = .FALSE.
 iwtmethod = 107
 LLWTINDEP = .true.

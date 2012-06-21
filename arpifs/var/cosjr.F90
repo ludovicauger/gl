@@ -49,9 +49,9 @@ SUBROUTINE COSJR
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL   ,NF3D     ,NFD2D    ,NSMAX    ,&
-            &NSPEC2   ,NUMP     ,LSPO3
+            &NSPEC2   ,NUMP
 USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN
-USE YOMLUN   , ONLY : NULOUT   ,NFSPT0
+USE YOMLUN   , ONLY : NULOUT
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
 USE YOMCST   , ONLY : RCPD     ,RLVTT
@@ -66,6 +66,7 @@ USE YOMOP    , ONLY : CFNPT0
 USE YOMLCZ   , ONLY : LOCNORM  ,COENEWQTERM
 USE YOMMP    , ONLY : MYLEVS   ,NPSP
 USE MPL_MODULE
+USE YOM_YGFL , ONLY : YO3
 
 
 IMPLICIT NONE
@@ -106,7 +107,7 @@ ZSPVOR(:,:)=SPVOR(:,:)
 ZSPDIV(:,:)=SPDIV(:,:)
 ZSPT(:,:)  =SPT(:,:)
 ZSPQ(:,:)  =SPQ(:,:)
-IF (LSPO3)   ZSPO3(:,:)=SPO3(:,:)
+IF (YO3%LSP)   ZSPO3(:,:)=SPO3(:,:)
 IF (NPSP==1) ZSPSP(:)=SPSP(:)
 
 !                          compute dX - Xfcast - Xref
@@ -117,7 +118,7 @@ IF (L801TL) THEN
   SPDIV(:,:)=SP5DIV(:,:)-SP7DIV(:,:)+SPDIV(:,:)
   SPT(:,:)=  SP5T(:,:)-SP7T(:,:)+SPT(:,:)
   SPQ(:,:)=  SP5Q(:,:)-SP7Q(:,:)+SPQ(:,:)
-  IF (LSPO3)   SPO3(:,:)=SP5O3(:,:)-SP7O3(:,:)+SPO3(:,:)
+  IF (YO3%LSP)   SPO3(:,:)=SP5O3(:,:)-SP7O3(:,:)+SPO3(:,:)
   IF (NPSP==1) SPSP(:)=SP5SP(:)-SP7SP(:)+SPSP(:)
 
 !                          or, compute X - Xref (works at any time)
@@ -126,7 +127,7 @@ ELSE
   SPDIV(:,:)=SP5DIV(:,:)-SP7DIV(:,:)
   SPT(:,:)=  SP5T(:,:)-SP7T(:,:)
   SPQ(:,:)=  SP5Q(:,:)-SP7Q(:,:)
-  IF (LSPO3)   SPO3(:,:)=SP5O3(:,:)-SP7O3(:,:)
+  IF (YO3%LSP)   SPO3(:,:)=SP5O3(:,:)-SP7O3(:,:)
   IF (NPSP==1) SPSP(:)=SP5SP(:)-SP7SP(:)
 ENDIF
 
@@ -162,8 +163,7 @@ DO JMLOC=1,NUMP
         ZVOR=-RLAPIN(JN)*SIDELP(ILEV)/_TWO_
         ZDIV=-RLAPIN(JN)*SIDELP(ILEV)/_TWO_
         ZT  =RCPD*SIDELP(ILEV)/SITR/_TWO_
-        ZQ=COENEWQTERM*&
-           &*( (RLVTT**2)/(RCPD*SITR) )&
+        ZQ=COENEWQTERM**( (RLVTT**2)/(RCPD*SITR) )&
            &*SIDELP(ILEV)/_TWO_
 !               Jr & gradJr, Vorticity
         Z=ZMET*ZVOR*(SPVOR(JLEV,INM))**2
@@ -182,7 +182,7 @@ DO JMLOC=1,NUMP
         SPQ(JLEV,INM)=FALTSEL(ILEV,4)*ZQ*SPQ(JLEV,INM)*_TWO_
         FSPALT (JLEV,4,IX)=FSPALT (JLEV,4,IX)+Z
       ENDDO
-      IF (LSPO3) THEN
+      IF (YO3%LSP) THEN
         DO JLEV=1,NFLEVL
           ILEV=MYLEVS(JLEV)
           ZO3=_ZERO_
@@ -204,7 +204,7 @@ SPVOR(:,:)=SPVOR(:,:)+ZSPVOR(:,:)
 SPDIV(:,:)=SPDIV(:,:)+ZSPDIV(:,:)
 SPT(:,:)=SPT(:,:)+ZSPT(:,:)
 SPQ(:,:)=SPQ(:,:)+ZSPQ(:,:)
-IF (LSPO3) SPO3(:,:)=SPO3(:,:)+ZSPO3(:,:)
+IF (YO3%LSP) SPO3(:,:)=SPO3(:,:)+ZSPO3(:,:)
 
 IF (NPSP == 1) THEN
   SPSP(:)=SPSP(:)+ZSPSP(:)

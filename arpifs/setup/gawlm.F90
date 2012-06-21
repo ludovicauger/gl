@@ -28,7 +28,7 @@ SUBROUTINE GAWLM(PL,DDL,PW,PEPS,KN,KITER,PMOD)
 !     -------
 
 !     Externals.   GAWL  - Computes Gaussian latitudes and weights
-!     ----------   INCINT - increment integer under lock
+!     ----------   
 
 !     Reference.
 !     ----------
@@ -72,11 +72,13 @@ INTEGER_M :: JGL, IGL, INS2
 !              ---------------------------
 
 INS2=KN/2+MOD(KN,2)
-!$OMP PARALLEL DO PRIVATE(JGL)
+CALL GSTATS(1401,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JGL)
 DO JGL=1,INS2
   CALL GAWL(PL(JGL),DDL(JGL),PW(JGL),PEPS,KN,KITER(JGL),PMOD(JGL))
 ENDDO
 !$OMP END PARALLEL DO
+CALL GSTATS(1401,1)
 
 !     ------------------------------------------------------------------
 

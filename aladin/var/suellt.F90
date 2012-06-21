@@ -42,6 +42,8 @@ SUBROUTINE SUELLT
 !     Modified: 98-03-25 by C. Fischer and C. Soci - add test for allocations -
 !     Modified: 99-11-05 by C. Fischer - prune out NTSPL -
 !     Modified: 01-03-16 by C. Fischer - remove ntraje
+!     Modified: 03-09-30 by C. Fischer - remove spa1t
+!     Modified: 03-09-30 by C. Fischer - suellt becomes obsolete in CY27
 
 !     ------------------------------------------------------------------
 
@@ -50,9 +52,8 @@ SUBROUTINE SUELLT
 USE YOMCT0   , ONLY : NSTART   ,NSTOP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVL
-USE YEMSP    , ONLY : SP5A1    ,SP5UB    ,SP5VB
+USE YOMSP    , ONLY : SP5A1    ,SP5UB    ,SP5VB
 USE YOMNMIA  , ONLY : NITNMI
-USE YEMSPT   , ONLY : SPA1T
 
 
 IMPLICIT NONE
@@ -63,16 +64,7 @@ IMPLICIT NONE
 !*       1.    ALLOCATE SPACE FOR ARRAYS.
 !              --------------------------
 
-IF (.NOT.ALLOCATED(SP5A1)) THEN
-  ALLOCATE(SP5A1(NFLEVL,2))
-ENDIF
-WRITE(NULOUT,9990) 'SP5A1    ',SIZE(SP5A1    ),SHAPE(SP5A1    )
-SP5UB => SP5A1(1:NFLEVL,1)
-SP5VB => SP5A1(1:NFLEVL,2)
-IF (.NOT.ALLOCATED(SPA1T)) THEN
-  ALLOCATE(SPA1T(NFLEVL,2,(NSTART-NITNMI):NSTOP))
-ENDIF
-WRITE(NULOUT,9990) 'SPA1T    ',SIZE(SPA1T    ),SHAPE(SPA1T    )
+CALL ABOR1('SUELLT IS OBSOLETE')
 
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

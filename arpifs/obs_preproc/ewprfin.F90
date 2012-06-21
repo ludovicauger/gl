@@ -62,7 +62,6 @@ USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RDEGREES ,RADIANS  ,&
             &         RMINPHOU ,RREDPERR ,EPSMAC   ,&
             &         RMDB     ,RUPMLIM  ,RDWMLIM  ,EPSBUFR
 USE YOMVNMB  , ONLY : NVNUMB
-USE YOMNMCOD , ONLY : NPRESVC
 USE YOMMKODB , ONLY : LERRPERS ,NMKCMVSE ,NTBMAR   ,NTFMAR   ,LTOTREM
 USE YOMLIM   , ONLY : RLAT20   ,RP700    ,RP250
 USE YOMNMCOD , ONLY : NPRESVC  ,NHEIGVC
@@ -156,7 +155,7 @@ REAL_B :: ZAU, ZAUPRES, ZAUPRL, &
 !-----------------------------------------------------------------------
 
 #include "fcobs.h"
-#include "stmfun.h"
+#include "stmfun_ifs.h"
 #include "openmp_obs.h"
 !*
 
@@ -173,6 +172,27 @@ ISTID  = 0
 READ(CLSTID(1:8),'(A8)') ISTID
 IREPST = MOBHDR(KPILP,MDBRST)
 INOEPLE= 4 
+
+!LLFAIL   = .FALSE.
+!LLREMOVE = .FALSE.
+!CALL PRLMCHK(KOBTYP,KCDTYP,ZLAT,ZLON,IOBDATE,IOBTIME,IREPST,ZTIMDIF,&
+!           &LDMESAGE,LLFAIL,LLREMOVE)
+
+!*          3.1.0       UPDATE REPORT STATUS
+
+!MOBHDR(KPILP,MDBRST) = IREPST
+
+!*          3.1.1       FAILED REPORT
+
+!IF(LLFAIL  ) THEN
+!  IF(LTOTREM) GO TO 7
+!ENDIF
+
+!*          3.1.2       REMOVED REPORT
+
+!IF(LLREMOVE) THEN
+!  IF(LTOTREM) GO TO 7
+!ENDIF
 
 !*
 !-----------------------------------------------------------------------

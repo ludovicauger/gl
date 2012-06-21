@@ -162,7 +162,7 @@ SUBROUTINE RTINT2 &
   !* 1.2  Set up surface emissivities.
   !
   CALL emiss(knchpf, kchan, kprof, tausfc, ems, refl, ksat,nstype,&
-  xpath,snad2,cnad2,czen,czen2,szen2,surfw,ts,emis,emis1,plandfastem,&
+  xpath,snad2,cnad2,czen,czen2,szen2,surfw,ts,emis,emis1,&
   plandfastem)
   !
   !* 1.3  Set up cloud fractional coverage

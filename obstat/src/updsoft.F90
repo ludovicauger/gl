@@ -10,18 +10,18 @@ use bufrcodes
 implicit none
 
 integer k1,k2,k3,jd,ityp,ipar,iins,iitm,js,istatus,iflag,jj,ibin,jp,ji,j2
-integer ihhmm,idatumevent,ii,ij,jq,jt,iairschan
-real zitem,zitem2,zitemwind,zlowinc,zit(10),zrhum(nbfbk)
+integer ihhmm,idatumevent,ii,ij,jq,jt,iairschan,iairsarraysize
+real zitem,zitem2,zitemwind,zlowinc,zit(10),zrhum(nbfbk_real+nbfbk_int)
 real ztime,zlat,zlon,zpre,zreal,zffm,zhour,zhmod
-real zvitem(nbfbk+1:nbfbk+nvirtual)   !virtual items
-real zvitem2(nbfbk+1:nbfbk+nvirtual)   !virtual items for other wind component
+real zvitem(nbfbk_real+nbfbk_int+1:nbfbk_real+nbfbk_int+nvirtual)  !virtual items
+real zvitem2(nbfbk_real+nbfbk_int+1:nbfbk_real+nbfbk_int+nvirtual) !virtual items for other wind component
 real zfgtemp,zantemp,zfghumi,zanhumi,zobrhum,zfgrhum,zanrhum,relhum
 character(len=8) :: cstatus  ! clear-text status for obs listing
 character*100 cfmt,cstr
 
-logical ltypok,lparok,litmok,lpassive,lactive,lbest,lrejected,lbklisted,lundef
+logical ltypok,lparok,litmok,lpassive,lactive,lrejected,lbklisted,lundef
 logical lfgqcflagged, lnotvcons, lfgrejected
-logical linstok,lwind,lworstwind,lwildcarded,llbufr
+logical linstok,lwind,lbestwind,lwildcarded,llbufr
 logical loddbin          ! true if the histogram has an odd number of bins
 logical llairs           ! true if it is AIRS data
 logical ltypeok(-99:1001)
@@ -43,6 +43,10 @@ else
   ztime=0.
 endif
 ztprev=ztime
+
+llbufr= (cobsformat=='BUFR')
+
+iairsarraysize=size(mairsindex)
 
 ltypeok(:)=.false.
 do js=1,insdef
@@ -69,31 +73,39 @@ loopdata : do jd=1,nbdata
 
   if (iverb>2) print*,'updsoft: loopdata index=',jd
   lwildcarded=.false.
-  ityp=int(zfbk(jd,irtyp))
+  ityp=int(rfbk(jd,irtyp))
   if (.not.ltypeok(ityp)) cycle loopdata
-  ipar=int(zfbk(jd,idtyp))
-  iins=int(zfbk(jd,irins))
-  zlat=zfbk(jd,irlat)
-  zlon=zfbk(jd,irlon)
-  if (zfbk(jd,idsta)==rindef) then
+  ipar=int(rfbk(jd,idtyp))
+  iins=int(rfbk(jd,irins))
+  zlat=rfbk(jd,irlat)
+  zlon=rfbk(jd,irlon)
+  if (mfbk(jd,idsta)==nindef) then
     lundef=.true.  ! protect against obs that do not have a status
   else
     lundef=.false.
-    istatus=int(zfbk(jd,idsta))
+    istatus=mfbk(jd,idsta)
     lactive=  btest(istatus,31-30)
     lpassive= btest(istatus,31-29)
     lrejected=btest(istatus,31-28)
     lbklisted=btest(istatus,31-27)
   endif
+ 
+  ! for scat select the correct ambiguity
 
-  if (zfbk(jd,idevt)==rindef) then
-    lworstwind=.false.
-  else
-    idatumevent=int(zfbk(jd,idevt))
-    lworstwind=btest(idatumevent,31-10)
+  if (llbufr.and.(ityp==122.or.ityp==136.or.ityp==137).or. &
+      .not.llbufr.and.(ityp==122.or.ityp==300.or.ityp==301)) then 
+    if (mfbk(jd,idevt)/=nindef) then
+      idatumevent=mfbk(jd,idevt)
+      lbestwind=btest(idatumevent,31-10)
+
+      lactive=lactive.and.lbestwind
+      lrejected=lrejected.or..not.lbestwind
+    endif
   endif
 
+
   zrhum(:)=rindef
+
 
   loopstat : do js=1,insdef
 
@@ -102,6 +114,7 @@ loopdata : do jd=1,nbdata
 
     !    Filter the data
 
+    if (zlon>180.) zlon=zlon-360.
     if ((zlat>sta(js)%north).or.(zlat<=sta(js)%south)) cycle loopstat
     if (sta(js)%east>sta(js)%west) then
       if ((zlon>sta(js)%east ).or.(zlon<=sta(js)%west )) cycle loopstat
@@ -109,21 +122,23 @@ loopdata : do jd=1,nbdata
       if ((zlon<sta(js)%west).and.(zlon>sta(js)%east)) cycle loopstat
     endif
 
+ 
     if ((sta(js)%vmin/=-abs(rindef)).and.(sta(js)%vmax/=abs(rindef))) then
-      zpre=zfbk(jd,idpre)
-      if (zpre.lt.0. .or. zpre .ge. 110000.) then
+      zpre=rfbk(jd,idpre)
+      if (zpre==-abs(rindef)) cycle loopstat
+      if (zpre.lt.-1000. .or. zpre .ge. 110000.) then
         write(0,*) 'updsoft: pressure problems - data skipped',zpre
         write(0,*) 'updsoft: js,ityp,ipar,iins ',js,ityp,ipar,iins
         cycle loopstat 
       endif
       if ((zpre<sta(js)%vmin).or.(zpre>=sta(js)%vmax)) cycle loopstat
     endif
+ 
     
     ! Filter with respect to flag spec
     if (sta(js)%flagsel==1) then        ! filter active obs only --------
       if (lundef) cycle loopstat
       if (.not.lactive) cycle loopstat
-      if (lworstwind) cycle loopstat
     elseif (sta(js)%flagsel==2) then    ! accept all obs ----------------
       ! all obs selected, no filtering
     elseif (sta(js)%flagsel==3) then    ! filter not active obs only ----
@@ -132,15 +147,9 @@ loopdata : do jd=1,nbdata
     elseif (sta(js)%flagsel==4) then    ! best active wind --------------
       if (lundef) cycle loopstat
       if (.not.lactive) cycle loopstat
-      if (lworstwind) cycle loopstat
-      if (zfbk(jd,idflg)==rindef) cycle loopstat
-      iflag=int(zfbk(jd,idflg))        ! must be best wind
-      lbest=btest(iflag,31-15)
-      if (.not.lbest) cycle loopstat
     elseif (sta(js)%flagsel==5) then    ! used obs ----------------------
       if (lundef) cycle loopstat
       if (.not.(lactive.and..not.lrejected)) cycle loopstat
-      if (lworstwind) cycle loopstat
     elseif (sta(js)%flagsel==6) then    ! varqc-rejected obs ------------
       if (lundef) cycle loopstat
       if (.not.(lactive.and.lrejected)) cycle loopstat
@@ -152,14 +161,19 @@ loopdata : do jd=1,nbdata
       if (.not.(lrejected.and..not.lbklisted)) cycle loopstat
     elseif (sta(js)%flagsel==9) then    ! not fg-rejected obs --------
       if (lundef) cycle loopstat
-      if (zfbk(jd,idflg)==rindef) cycle loopstat
-      iflag=int(zfbk(jd,idflg))        ! check if fg QC flag is 2 or 3
-      lfgqcflagged= btest(iflag,31-(24+2)) .or. &
-                   & btest(iflag,31-(24+3))
-      if (zfbk(jd,idevt)==rindef) cycle loopstat
-      lnotvcons = btest(int(zfbk(jd,idevt)),31-9)
+      if (mfbk(jd,idflg)==nindef) cycle loopstat
+      iflag=mfbk(jd,idflg)              ! check if fg QC flag is 2 or 3
+      lfgqcflagged= (llbufr.and. (btest(iflag,31-(24+2)) .or. &
+                                & btest(iflag,31-(24+3)))) .or. &
+               (.not.llbufr.and. (ibits(iflag,31-(24+3),2)==2 .or. &
+                                  ibits(iflag,31-(24+3),2)==3) )
+      if (mfbk(jd,idevt)==nindef) cycle loopstat
+      lnotvcons = btest(mfbk(jd,idevt),31-9)
       lfgrejected = lrejected .and. (lfgqcflagged .or. lnotvcons)
       if (lfgrejected) cycle loopstat
+    elseif (sta(js)%flagsel==10) then    ! all non rejected obs ----------
+      if (lundef) cycle loopstat
+      if (lrejected) cycle loopstat
     endif
 
     ! Filter with respect to type, param, inst spec
@@ -227,24 +241,23 @@ loopdata : do jd=1,nbdata
       ! find the other wind component (if not found, abort)
       ! assuming U comes before V  except for scatterometer winds in ODB  !!!
       j2=jd
-      llbufr= (cobsformat=='BUFR')
-      if (llbufr.and.ipar==11003.and.zfbk(min(jd+1,nbdata),idtyp)==11004 .or. &
-       &  .not.llbufr.and.ipar==3.and.zfbk(min(jd+1,nbdata),idtyp)==4) j2=jd+1
-      if (llbufr.and.ipar==11004.and.zfbk(max(jd-1,1)     ,idtyp)==11003 .or. &
-       &  .not.llbufr.and.ipar==4.and.zfbk(max(jd-1,1),idtyp)==3) j2=jd-1
-      if (llbufr.and.ipar==11192.and.zfbk(min(jd+1,nbdata),idtyp)==11193 .or. &
-       &  .not.llbufr.and.ipar==41.and.zfbk(min(jd+1,nbdata),idtyp)==42) j2=jd+1
-      if (llbufr.and.ipar==11193.and.zfbk(max(jd-1,1)     ,idtyp)==11192 .or. &
-       &  .not.llbufr.and.ipar==42.and.zfbk(max(jd-1,1),   idtyp)==41) j2=jd-1
-      if (.not.llbufr.and.ipar==125.and.zfbk(min(jd+1,nbdata),idtyp)==124) j2=jd+1
-      if (.not.llbufr.and.ipar==124.and.zfbk(max(jd-1,1),idtyp)==125) j2=jd-1
+      if (llbufr.and.ipar==11003.and.rfbk(min(jd+1,nbdata),idtyp)==11004 .or. &
+       &  .not.llbufr.and.ipar==3.and.rfbk(min(jd+1,nbdata),idtyp)==4) j2=jd+1
+      if (llbufr.and.ipar==11004.and.rfbk(max(jd-1,1)     ,idtyp)==11003 .or. &
+       &  .not.llbufr.and.ipar==4.and.rfbk(max(jd-1,1),idtyp)==3) j2=jd-1
+      if (llbufr.and.ipar==11192.and.rfbk(min(jd+1,nbdata),idtyp)==11193 .or. &
+       &  .not.llbufr.and.ipar==41.and.rfbk(min(jd+1,nbdata),idtyp)==42) j2=jd+1
+      if (llbufr.and.ipar==11193.and.rfbk(max(jd-1,1)     ,idtyp)==11192 .or. &
+       &  .not.llbufr.and.ipar==42.and.rfbk(max(jd-1,1),   idtyp)==41) j2=jd-1
+      if (.not.llbufr.and.ipar==125.and.rfbk(min(jd+1,nbdata),idtyp)==124) j2=jd+1
+      if (.not.llbufr.and.ipar==124.and.rfbk(max(jd-1,1),idtyp)==125) j2=jd-1
       j2=min(max(1,j2),nbdata)  ! security
       if (j2==jd) then
         print*,'updsoft error: wind vector processing was requested'
         print*,'               but V does not follow U.'
         print*,'updsoft statindex=',js,' typ=',ityp
-        print*,'ipar, zfbk(min(jd+1,nbdata),idtyp)',ipar, zfbk(min(jd+1,nbdata),idtyp)
-        print*,'ipar, zfbk(max(jd-1,1),idtyp)',ipar, zfbk(max(jd-1,1),idtyp)
+        print*,'ipar, rfbk(min(jd+1,nbdata),idtyp)',ipar, rfbk(min(jd+1,nbdata),idtyp)
+        print*,'ipar, rfbk(max(jd-1,1),idtyp)',ipar, rfbk(max(jd-1,1),idtyp)
         print*,'llbufr,nbdata,j2,jd ',llbufr,nbdata,j2,jd
         call abor1('updsoft: Error - V does not follow U')
       endif
@@ -256,82 +269,90 @@ loopdata : do jd=1,nbdata
     zvitem2(:)=rindef    ! Security
 
     ! iubfg=background departure against un-bias-corrected observation
-    if ((zfbk(jd,ifgdp)/=rindef).and.(zfbk(jd,ibcor)/=rindef)) then
-      zvitem(iubfg)=zfbk(jd,ifgdp)+zfbk(jd,ibcor)
-      if (lwind) zvitem2(iubfg)=zfbk(j2,ifgdp)+zfbk(j2,ibcor)
+    if ((rfbk(jd,ifgdp)/=rindef).and.(rfbk(jd,ibcor)/=rindef)) then
+      zvitem(iubfg)=rfbk(jd,ifgdp)+rfbk(jd,ibcor)
+      if (lwind) zvitem2(iubfg)=rfbk(j2,ifgdp)+rfbk(j2,ibcor)
     endif
 
     ! iwind=observed wind speed (same for both components !)
     if (lwind) then
-      zvitem(iwind)=sqrt(zfbk(jd,idval)**2+zfbk(j2,idval)**2)
-      zvitem2(iwind)=sqrt(zfbk(jd,idval)**2+zfbk(j2,idval)**2)
+      zvitem(iwind)=sqrt(rfbk(jd,idval)**2+rfbk(j2,idval)**2)
+      zvitem2(iwind)=sqrt(rfbk(jd,idval)**2+rfbk(j2,idval)**2)
     endif
 
     ! inccv=incremental convergence in 1st inner loop
     ! done only for large enough increments
     !  Encoding precision for bufr feedback was on 990323:
     !  0.1K, 0.1m/s, 1%RH, .1hPa, q<1.e-5kg/kg, gz<1m2s-2
-    if ((zfbk(jd,ifgdp)/=rindef).and.(zfbk(jd,il1dp)/=rindef).and. &
-        (zfbk(jd,ih1dp)/=rindef).and.(zfbk(jd,iober)/=rindef)) then
-      zlowinc=(zfbk(jd,ifgdp)-zfbk(jd,il1dp))  ! lores increment 1
-      if ((zfbk(jd,iober)>0.).and.(zlowinc>zfbk(jd,iober)/5.)) then
-        zvitem(inccv)=(zfbk(jd,ifgdp)-zfbk(jd,ih1dp))/zlowinc
+    if ((rfbk(jd,ifgdp)/=rindef).and.(rfbk(jd,il1dp)/=rindef).and. &
+        (rfbk(jd,ih1dp)/=rindef).and.(rfbk(jd,iober)/=rindef)) then
+      zlowinc=(rfbk(jd,ifgdp)-rfbk(jd,il1dp))  ! lores increment 1
+      if ((rfbk(jd,iober)>0.).and.(zlowinc>rfbk(jd,iober)/5.)) then
+        zvitem(inccv)=(rfbk(jd,ifgdp)-rfbk(jd,ih1dp))/zlowinc
       endif
     endif
 
     if (lwind) then
-      if ((zfbk(j2,ifgdp)/=rindef).and.(zfbk(j2,il1dp)/=rindef).and. &
-        (zfbk(j2,ih1dp)/=rindef).and.(zfbk(j2,iober)/=rindef)) then
-        zlowinc=(zfbk(j2,ifgdp)-zfbk(j2,il1dp))  ! lores increment 1
-        if ((zfbk(j2,iober)>0.).and.(zlowinc>zfbk(j2,iober)/5.)) then
-          zvitem2(inccv)=(zfbk(j2,ifgdp)-zfbk(j2,ih1dp))/zlowinc
+      if ((rfbk(j2,ifgdp)/=rindef).and.(rfbk(j2,il1dp)/=rindef).and. &
+        (rfbk(j2,ih1dp)/=rindef).and.(rfbk(j2,iober)/=rindef)) then
+        zlowinc=(rfbk(j2,ifgdp)-rfbk(j2,il1dp))  ! lores increment 1
+        if ((rfbk(j2,iober)>0.).and.(zlowinc>rfbk(j2,iober)/5.)) then
+          zvitem2(inccv)=(rfbk(j2,ifgdp)-rfbk(j2,ih1dp))/zlowinc
         endif
       endif
     endif
 
     ! ibent=Bennett's diagnostic i.e. normalised bg departure
-    if ((zfbk(jd,ifgdp)/=rindef).and.(zfbk(jd,ifger)/=rindef).and. &
-        (zfbk(jd,iober)/=rindef)) then
-      if (min(zfbk(jd,ifger),zfbk(jd,iober))>abs(zfbk(jd,ifgdp))/10000.) then
-        zvitem(ibent)=zfbk(jd,ifgdp)/sqrt(zfbk(jd,ifger)**2+zfbk(jd,iober)**2)
+    if ((rfbk(jd,ifgdp)/=rindef).and.(rfbk(jd,ifger)/=rindef).and. &
+        (rfbk(jd,iober)/=rindef)) then
+      if (min(rfbk(jd,ifger),rfbk(jd,iober))>abs(rfbk(jd,ifgdp))/10000.) then
+        zvitem(ibent)=rfbk(jd,ifgdp)/sqrt(rfbk(jd,ifger)**2+rfbk(jd,iober)**2)
       endif
       if (lwind) then
-        if (lwind.and.(zfbk(j2,ifgdp)/=rindef).and. &
-            min(zfbk(jd,ifger),zfbk(jd,iober))>abs(zfbk(j2,ifgdp))/10000.) then
-         zvitem2(ibent)=zfbk(j2,ifgdp)/sqrt(zfbk(jd,ifger)**2+zfbk(jd,iober)**2)
+        if (lwind.and.(rfbk(j2,ifgdp)/=rindef).and. &
+            min(rfbk(jd,ifger),rfbk(jd,iober))>abs(rfbk(j2,ifgdp))/10000.) then
+         zvitem2(ibent)=rfbk(j2,ifgdp)/sqrt(rfbk(jd,ifger)**2+rfbk(jd,iober)**2)
         endif
       endif
     endif
 
     ! iafit=normalised analysis fit i.e. an departure div by sigma-o
-    if ((zfbk(jd,iandp)/=rindef).and.(zfbk(jd,iober)/=rindef)) then
-      if (zfbk(jd,iober)>abs(zfbk(jd,iandp))/10000.) then
-        zvitem(iafit)=zfbk(jd,iandp)/zfbk(jd,iober)
+    if ((rfbk(jd,iandp)/=rindef).and.(rfbk(jd,iober)/=rindef)) then
+      if (rfbk(jd,iober)>abs(rfbk(jd,iandp))/10000.) then
+        zvitem(iafit)=rfbk(jd,iandp)/rfbk(jd,iober)
         if (lwind) then
-          if (zfbk(j2,iandp)/=rindef) then 
-            zvitem2(iafit)=zfbk(j2,iandp)/zfbk(jd,iober)
+          if (rfbk(j2,iandp)/=rindef) then 
+            zvitem2(iafit)=rfbk(j2,iandp)/rfbk(jd,iober)
           endif
         endif
       endif
     endif
 
 
+    ! ihbhr=sqrt(HBH+R), i.e.   sqrt(sigma_b2 + sigma_o2)
+    if (rfbk(jd,ifger)/=rindef.and.rfbk(jd,iober)/=rindef) then
+      zvitem(ihbhr)=sqrt(rfbk(jd,ifger)**2+rfbk(jd,iober)**2)
+      if (lwind) then
+        zvitem2(ihbhr)=sqrt(rfbk(jd,ifger)**2+rfbk(jd,iober)**2)
+      endif
+    endif
+
     if (sta(js)%irhum) then
 
       if ((llbufr.and.(ityp.ge.101 .and. ityp .le.106)) .or. &
      &    (.not.llbufr.and.(ityp.ge.35.and.ityp.le.40.or.ityp.eq.135))) then
         if ((llbufr.and.ipar.eq.13001).or.(.not.llbufr.and.ipar.eq.7) &
-       &    .and. zfbk(jd,idval)/=rindef .and. &
-       &    zfbk(jd,ifgdp)/=rindef .and. zfbk(jd,iandp)/=rindef) then
+       &    .and. rfbk(jd,idval)/=rindef .and. &
+       &    rfbk(jd,ifgdp)/=rindef .and. rfbk(jd,iandp)/=rindef) then
   
           ii=mod(ii,2)+1
           zq(ii)%itype=ityp 
-          zq(ii)%pres=zfbk(jd,idpre)
-          zq(ii)%alat=zfbk(jd,irlat)
-          zq(ii)%alon=zfbk(jd,irlon)
-          zq(ii)%dval=zfbk(jd,idval) 
-          zq(ii)%fgdp=zfbk(jd,ifgdp) 
-          zq(ii)%andp=zfbk(jd,iandp) 
+          zq(ii)%pres=rfbk(jd,idpre)
+          zq(ii)%alat=rfbk(jd,irlat)
+          zq(ii)%alon=rfbk(jd,irlon)
+          zq(ii)%dval=rfbk(jd,idval) 
+          zq(ii)%fgdp=rfbk(jd,ifgdp) 
+          zq(ii)%andp=rfbk(jd,iandp) 
   
           do jt=1,2
             if (ityp.eq.zt(jt)%itype .and. zq(ii)%pres.eq.zt(jt)%pres .and. &
@@ -354,17 +375,17 @@ loopdata : do jd=1,nbdata
           enddo
   
         elseif ((llbufr.and.ipar.eq.12001).or.(.not.llbufr.and.ipar.eq.2) &
-       &        .and. zfbk(jd,idval)/=rindef .and. &
-       &        zfbk(jd,ifgdp)/=rindef .and. zfbk(jd,iandp)/=rindef) then
+       &        .and. rfbk(jd,idval)/=rindef .and. &
+       &        rfbk(jd,ifgdp)/=rindef .and. rfbk(jd,iandp)/=rindef) then
   
           ij=mod(ij,2)+1
           zt(ij)%itype=ityp 
-          zt(ij)%pres=zfbk(jd,idpre)
-          zt(ij)%alat=zfbk(jd,irlat)
-          zt(ij)%alon=zfbk(jd,irlon)
-          zt(ij)%dval=zfbk(jd,idval) 
-          zt(ij)%fgdp=zfbk(jd,ifgdp) 
-          zt(ij)%andp=zfbk(jd,iandp) 
+          zt(ij)%pres=rfbk(jd,idpre)
+          zt(ij)%alat=rfbk(jd,irlat)
+          zt(ij)%alon=rfbk(jd,irlon)
+          zt(ij)%dval=rfbk(jd,idval) 
+          zt(ij)%fgdp=rfbk(jd,ifgdp) 
+          zt(ij)%andp=rfbk(jd,iandp) 
   
           do jq=1,2
             if (ityp.eq.zq(jq)%itype .and. zt(ij)%pres.eq.zq(jq)%pres .and. &
@@ -398,8 +419,8 @@ loopdata : do jd=1,nbdata
       ! First, locate pressure bin if nbbin=0, otherwise set bin index 
       if (sta(js)%nbbin==0) then  !find pressure bin defined by zrmstop/zrmsbot
         ibin=nindef
-        zpre=zfbk(jd,idpre)
-        if (zpre.lt.0. .or. zpre.gt. 110000. ) then
+        zpre=rfbk(jd,idpre)
+        if (zpre.lt.-1000. .or. zpre.gt. 109999. ) then
           write(0,*) 'updsoft: pressure problems',zpre
           write(0,*) 'updsoft: js,ityp,ipar,iins ',js,ityp,ipar,iins
           cycle loopstat
@@ -415,28 +436,33 @@ loopdata : do jd=1,nbdata
       else 
         if (sta(js)%coorditem==0) then  
           !the default bin index is the vertcoord itself i.e. the channel index
+          if  (iins==78411) then
+            llairs=.true.
+          else
+            llairs=.false.
+          endif 
           if (llairs) then
-            iairschan=int(zfbk(jd,idpre))
-            if (iairschan.lt.1 .or. iairschan.gt.jpairschannels) then
-              write(6,*) 'upsoft: iairschan: ',iairschan
+            iairschan=int(rfbk(jd,idpre))
+            if (iairschan.lt.1 .or. iairschan.gt.iairsarraysize) then
+              print*,'upsoft: iairschan: ',iairschan
               call abor1('upsoft: unacceptable AIRS channel number')
             else
-              ibin=iairsindex(iairschan)
+              ibin=mairsindex(iairschan)
               if (ibin.lt.0) then
-                write(6,*) 'upsoft: AIRS channel ',iairschan, &
+                print*,'upsoft: AIRS channel ',iairschan, &
                  'not expected '
                 call abor1('upsoft: unexpected AIRS channel number')
               endif
             endif
           else
-            ibin=int(zfbk(jd,idpre))
+            ibin=int(rfbk(jd,idpre))
           endif
         else
           ! the binning is according to parameter sta(js)%coorditem
-          if (sta(js)%coorditem<=nbfbk) then
-            zpre=zfbk(jd,sta(js)%coorditem)
-          elseif ((sta(js)%coorditem>nbfbk).and. &
-                  (sta(js)%coorditem<=nbfbk+nvirtual)) then
+          if (sta(js)%coorditem<=nbfbk_real+nbfbk_int) then
+            zpre=rfbk(jd,sta(js)%coorditem)
+          elseif ((sta(js)%coorditem>nbfbk_real+nbfbk_int).and. &
+                  (sta(js)%coorditem<=nbfbk_real+nbfbk_int+nvirtual)) then
             zpre=zvitem(sta(js)%coorditem)
           else
             call abor1('Error updsoft:coorditem is out of bounds.')
@@ -452,12 +478,12 @@ loopdata : do jd=1,nbdata
 
         ! Get the item value
         iitm=sta(js)%itm(ji)
-        if (iitm<=nbfbk) then
+        if (iitm<=nbfbk_real+nbfbk_int) then
           if (sta(js)%irhum) then
             zitem=zrhum(iitm)
           else
-            zitem=zfbk(jd,iitm)
-            if (lwind) zitem2=zfbk(j2,iitm)
+            zitem=rfbk(jd,iitm)
+            if (lwind) zitem2=rfbk(j2,iitm)
           endif
         else
           zitem=zvitem(iitm)
@@ -466,8 +492,8 @@ loopdata : do jd=1,nbdata
         if (lwind) then  ! vector wind item
           if (j2<jd) cycle loopitem1     ! do not process same vector twice
           call winditem(sta(js)%ispeed,sta(js)%isvect,sta(js)%itm(ji), &
-                        zfbk(jd,idval),zitem, &
-                        zfbk(j2,idval),zitem2,zitemwind)
+                        rfbk(jd,idval),zitem, &
+                        rfbk(j2,idval),zitem2,zitemwind)
           zitem=zitemwind
         endif
 
@@ -490,12 +516,12 @@ loopdata : do jd=1,nbdata
 
         ! Get the item value
         iitm=sta(js)%itm(ji)
-        if (iitm<=nbfbk) then
+        if (iitm<=nbfbk_real+nbfbk_int) then
           if (sta(js)%irhum) then
             zitem=zrhum(iitm)
           else
-            zitem=zfbk(jd,iitm)
-            if (lwind) zitem2=zfbk(j2,iitm)
+            zitem=rfbk(jd,iitm)
+            if (lwind) zitem2=rfbk(j2,iitm)
           endif
         else
           zitem=zvitem(iitm)
@@ -504,8 +530,8 @@ loopdata : do jd=1,nbdata
         if (lwind) then  ! vector wind item
           if (j2<jd) cycle loopitem2     ! do not process same vector twice
           call winditem(sta(js)%ispeed,sta(js)%isvect,sta(js)%itm(ji), &
-                        zfbk(jd,idval),zitem, &
-                        zfbk(j2,idval),zitem2,zitemwind)
+                        rfbk(jd,idval),zitem, &
+                        rfbk(j2,idval),zitem2,zitemwind)
           zitem=zitemwind
         endif
 
@@ -538,12 +564,12 @@ loopdata : do jd=1,nbdata
       loopitem : do ji=1,sta(js)%nbitm
         ! Get the item value
         iitm=sta(js)%itm(ji)
-        if (iitm<=nbfbk) then
+        if (iitm<=nbfbk_real+nbfbk_int) then
           if (sta(js)%irhum) then
             zitem=zrhum(iitm)
           else
-            zitem=zfbk(jd,iitm)
-            if (lwind) zitem2=zfbk(j2,iitm)
+            zitem=rfbk(jd,iitm)
+            if (lwind) zitem2=rfbk(j2,iitm)
           endif
         else
           zitem=zvitem(iitm)
@@ -552,8 +578,8 @@ loopdata : do jd=1,nbdata
         if (lwind) then  ! vector wind item
           if (j2<jd) cycle loopitem     ! do not process same vector twice
           call winditem(sta(js)%ispeed,sta(js)%isvect,sta(js)%itm(ji), &
-                        zfbk(jd,idval),zitem, &
-                        zfbk(j2,idval),zitem2,zitemwind)
+                        rfbk(jd,idval),zitem, &
+                        rfbk(j2,idval),zitem2,zitemwind)
           zitem=zitemwind
         endif
 
@@ -607,17 +633,17 @@ loopdata : do jd=1,nbdata
               cstatus='rej'
               ! further explanation of rejection of non-blaklisted data
               ! using the datum & report events, the most likely is last
-              if (zfbk(jd,idevt)/=rindef) then
-                if (btest(int(zfbk(jd,idevt)),31-6 )) cstatus='rejbyT'
-                if (btest(int(zfbk(jd,idevt)),31-9 )) cstatus='rejvcons'
-                if (btest(int(zfbk(jd,idevt)),31-13)) cstatus='rejdupli'
-                if (btest(int(zfbk(jd,idevt)),31-17)) cstatus='rejredlv'
-                if (btest(int(zfbk(jd,idevt)),31-21)) cstatus='rejfgchk'
-                if (btest(int(zfbk(jd,idevt)),31-27)) cstatus='rejRDB'
-                if (btest(int(zfbk(jd,idevt)),31-5 )) cstatus='rejrept'
+              if (mfbk(jd,idevt)/=nindef) then
+                if (btest(mfbk(jd,idevt),31-6 )) cstatus='rejbyT'
+                if (btest(mfbk(jd,idevt),31-9 )) cstatus='rejvcons'
+                if (btest(mfbk(jd,idevt),31-13)) cstatus='rejdupli'
+                if (btest(mfbk(jd,idevt),31-17)) cstatus='rejredlv'
+                if (btest(mfbk(jd,idevt),31-21)) cstatus='rejfgchk'
+                if (btest(mfbk(jd,idevt),31-27)) cstatus='rejRDB'
+                if (btest(mfbk(jd,idevt),31-5 )) cstatus='rejrept'
               endif
-              if (zfbk(jd,irevt)/=rindef) then
-                if (btest(int(zfbk(jd,irevt)),31-23)) cstatus='rejthin'
+              if (mfbk(jd,irevt)/=nindef) then
+                if (btest(mfbk(jd,irevt),31-23)) cstatus='rejthin'
               endif
             endif
           endif
@@ -630,16 +656,16 @@ loopdata : do jd=1,nbdata
         cfmt=trim(cfmt)//'x,f11.3,'
       enddo
       cfmt=trim(cfmt)//'x,a8,x,a10)'
-      ihhmm=100*int(zfbk(jd,irtim))+int(60.*mod(zfbk(jd,irtim),1.))
+      ihhmm=100*int(rfbk(jd,irtim))+int(60.*mod(rfbk(jd,irtim),1.))
       zit(:)=0.
       do ji=1,min(sta(js)%nbitm,10)
         iitm=sta(js)%itm(ji)
-        if (iitm<=nbfbk) then
+        if (iitm<=nbfbk_real+nbfbk_int) then
           if (sta(js)%irhum) then
             zit(ji)=zrhum(iitm)
           else
-            zit(ji)=zfbk(jd,iitm)
-            if (lwind) zitem2=zfbk(j2,iitm)
+            zit(ji)=rfbk(jd,iitm)
+            if (lwind) zitem2=rfbk(j2,iitm)
           endif
         else
           zit(ji)=zvitem(iitm)
@@ -647,10 +673,10 @@ loopdata : do jd=1,nbdata
         endif
       enddo
       write(igeop,cfmt) js, &
-             zfbk(jd,irlat),zfbk(jd,irlon),int(zfbk(jd,idpre)), &
-             int(zfbk(jd,idate)),ihhmm,  &
+             rfbk(jd,irlat),rfbk(jd,irlon),int(rfbk(jd,idpre)), &
+             int(rfbk(jd,idate)),ihhmm,  &
              (zit(jj),jj=1,min(sta(js)%nbitm,10) ), &
-             cstatus,zstid(jd)
+             cstatus,chstid(jd)
 
     elseif (sta(js)%kind==5) then
 
@@ -666,7 +692,7 @@ loopdata : do jd=1,nbdata
       !  e.g. 6h-4DVar 3-9UTC time slotting: refval=3 sizebin=1 nbbin=6+1=7
 
       ! First, locate time bin.
-      zhour=zfbk(jd,irtim)
+      zhour=rfbk(jd,irtim)
       if ((zhour<0.).or.(zhour>24.)) then
         print*,'updsoft error: time of obs (hours)=',zhour
         call abor1('Error updsoft: impossible observation time.')
@@ -690,12 +716,12 @@ loopdata : do jd=1,nbdata
       loopitem5 : do ji=1,sta(js)%nbitm
         ! Get the item value
         iitm=sta(js)%itm(ji)
-        if (iitm<=nbfbk) then
+        if (iitm<=nbfbk_real+nbfbk_int) then
           if (sta(js)%irhum) then
             zitem=zrhum(iitm)
           else
-            zitem=zfbk(jd,iitm)
-            if (lwind) zitem2=zfbk(j2,iitm)
+            zitem=rfbk(jd,iitm)
+            if (lwind) zitem2=rfbk(j2,iitm)
           endif
         else
           zitem=zvitem(iitm)
@@ -704,8 +730,8 @@ loopdata : do jd=1,nbdata
         if (lwind) then  ! vector wind item
           if (j2<jd) cycle loopitem5     ! do not process same vector twice
           call winditem(sta(js)%ispeed,sta(js)%isvect,sta(js)%itm(ji), &
-                        zfbk(jd,idval),zitem, &
-                        zfbk(j2,idval),zitem2,zitemwind)
+                        rfbk(jd,idval),zitem, &
+                        rfbk(j2,idval),zitem2,zitemwind)
           zitem=zitemwind
         endif
 

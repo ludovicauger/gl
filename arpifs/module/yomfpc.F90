@@ -80,16 +80,10 @@ SAVE
 !     MFP2DYN : max. number of 2D-dynamic fields neeeded for LFPART2
 !     NFPDPHY : maximum number of physical fields
 
-!     The next keys are telling to create the primitive variables
-!     it the don t exist in the model :
-!     LFPNHPD : .TRUE. if pp of NH pressure departure is requested   
-!     LFPNHVD : .TRUE. if pp of NH vertical divergence is requested
-!     LFPNHVW : .TRUE. if pp of NH true vertical velocity is requested   
-!     LFPHUM  : .TRUE. if pp of humidity is reqested
-!     LFPWAT  : .TRUE. if pp of liquid water is reqested
-!     LFPICE  : .TRUE. if pp of ice is reqested
-!     LFPCFR  : .TRUE. if pp of cloud fraction is reqested
-!     LFPO3   : .TRUE. if pp of ozone mixing ratio is requested
+!     The next keys force variables to be primitive for the post-processing :
+!     LFPNHPD : .TRUE. if pp of NH pressure departure
+!     LFPNHVD : .TRUE. if pp of NH vertical divergence
+!     LFPNHVW : .TRUE. if pp of NH true vertical velocity
 
 !     LFPLOSP : .TRUE. = Fill Ps array with Log(Ps)
 !     LFPRH100 : .TRUE. to convert relative humidity in percent
@@ -234,11 +228,6 @@ LOGICAL LFPNHPD
 LOGICAL LFPNHVD
 LOGICAL LFPNHVW
 LOGICAL LFPMOIS
-LOGICAL LFPHUM
-LOGICAL LFPWAT
-LOGICAL LFPICE
-LOGICAL LFPCFR
-LOGICAL LFPO3
 LOGICAL LFPLOSP
 LOGICAL LFPRH100
 INTEGER_M :: NFPLAKE

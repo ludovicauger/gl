@@ -1,13 +1,16 @@
 SUBROUTINE CPG2LGAD(CDCONF,KNUMB,&
-     &KSTGLO,KSLB2,PB2,&
+     &KSTGLO,KSLB2,PGMV,PGMVS,&
      &PGM,&
      &PUT1,PVT1,PSPT1)
 
 #include "tsmbkind.h"
 
+USE YOMCT0   , ONLY : LTWOTL
 USE YOMDIM   , ONLY : NPROMA
+USE YOMCT2   , ONLY : NSTOP2
+USE YOMCT3   , ONLY : NSTEP
 USE YOMSC2   , ONLY : NFLDSLB2
-USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2SP1
+USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9
 
 #ifdef DOC
 !**** *CPG2LGAD* - Grid point calculations 2D lagged part .(ADJ.)
@@ -25,12 +28,13 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2SP1
 
 !        Remark: KSLB2, KSTGLO, CDCONF are currently useless.
 
-!        ASSOCIATED WITH INPUT IN CPG2LAG:
+!        ASSOCIATED WITH INPUT or INPUT-OUTPUT IN CPG2LAG:
 !         CDCONF    : configuration of work (currently useless).          (I)
 !         KNUMB     : number of elements of arrays for which computations (I)
 !                     are performed (used in message passing version).
 !         KSTGLO    : global offset (used in message passing version).    (I)
-!         PB2       : buffer for quantities at the arrival grid-point.    (O)
+!         PGMV      : "t-dt" and "t" upper air GMV variables.             (IO)
+!         PGMVS     : "t-dt" and "t" surface GMV variables.               (IO)
 !         PGM       : mapping factor.                                     (I)
 
 !        ASSOCIATED WITH OUTPUT IN CPG2LAG:
@@ -75,13 +79,13 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2SP1
 
 IMPLICIT NONE
 
-
-! * ASSOCIATED WITH INPUT IN CPG2LAG:
+! * ASSOCIATED WITH INPUT or INPUT-OUTPUT IN CPG2LAG:
 CHARACTER*1,INTENT(IN) ::  CDCONF
 INTEGER_M,INTENT(IN) ::  KNUMB
 INTEGER_M,INTENT(IN) ::  KSTGLO
 INTEGER_M,INTENT(IN) ::  KSLB2
-REAL_B,INTENT(INOUT) ::  PB2  (NPROMA,NFLDSLB2)
+REAL_B,INTENT(INOUT)   :: PGMV(NPROMA,1,NDIMGMV)
+REAL_B,INTENT(INOUT)   :: PGMVS(NPROMA,NDIMGMVS)
 REAL_B,INTENT(IN) ::  PGM  (NPROMA)
 
 ! * ASSOCIATED WITH OUTPUT IN CPG2LAG:
@@ -89,8 +93,12 @@ REAL_B,INTENT(INOUT) ::  PUT1(NPROMA)
 REAL_B,INTENT(INOUT) ::  PVT1(NPROMA)
 REAL_B,INTENT(INOUT) ::  PSPT1(NPROMA)
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IST,  IEND, JROF
+!------------------------------------------------------------------
+
+! * LOCAL:
+INTEGER_M :: IST, IEND, JROF
+LOGICAL ::  LLLSTEP
+REAL_B :: ZDUMARR(1,1,1)
 
 !------------------------------------------------------------------
 
@@ -99,25 +107,40 @@ INTEGER_M :: IST,  IEND, JROF
 
 IST   = 1
 IEND  = KNUMB
+IF(NSTEP < NSTOP2-1) THEN
+  LLLSTEP=.FALSE.
+ELSE
+  LLLSTEP=.TRUE.
+ENDIF
+
 
 
 !*       2.   LAGGED PART OF GRIDPOINT COMPUTATIONS
 !             -------------------------------------
-
-!*       2.4  DIVIDE BY MAP FACTOR
+ !*       2.4  DIVIDE BY MAP FACTOR
 
 DO JROF=IST,IEND
   PUT1(JROF)=PUT1(JROF)/PGM(JROF)
   PVT1(JROF)=PVT1(JROF)/PGM(JROF)
 ENDDO
 
-!*       2.2  COMMON PART FOR LAGGED EUL AND SL CALCULATIONS.
+IF(LTWOTL) THEN
+  IF(LLLSTEP) THEN
+    PGMV(:,:,YT0%NDIM+1:) = _ZERO_
+    PGMVS(:,YT0%NDIMS+1:) = _ZERO_
+  ENDIF
+  DO JROF=IST,IEND
+    PGMV(JROF,1,YT0%MU)=PGMV(JROF,1,YT0%MU)+PGMV(JROF,1,YT9%MU)
+    PGMV(JROF,1,YT9%MU)=_ZERO_
+    PGMV(JROF,1,YT0%MV)=PGMV(JROF,1,YT0%MV)+PGMV(JROF,1,YT9%MV)
+    PGMV(JROF,1,YT9%MV)=_ZERO_
+  ENDDO
+ELSE
+  CALL GPTF1AD(IST,IEND,LLLSTEP,&
+   &PGMV,PGMVS,ZDUMARR,&
+   &'GPTF1AD')
+ENDIF
 
-DO JROF=IST,IEND
-  PB2(JROF,MSLB2U1)=PB2(JROF,MSLB2U1)+PUT1(JROF)
-  PB2(JROF,MSLB2V1)=PB2(JROF,MSLB2V1)+PVT1(JROF)
-  PB2(JROF,MSLB2SP1)=PB2(JROF,MSLB2SP1)+PSPT1(JROF)
-ENDDO
 
 RETURN
 END SUBROUTINE CPG2LGAD

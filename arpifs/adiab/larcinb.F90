@@ -1,13 +1,13 @@
 SUBROUTINE LARCINB(CDCONF &
           &,KASLB1,KPROMA,KPROMVC &
           &,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
-          &,KHVI,LDHVSV,LDHVO3,KFPASS,KBUF &
+          &,KHVI&
           &,LDFINDVSEP &
           &,LDVERCOR,LDADVFW &
           &,KWISA,KXLAG,KROT,LDPLANE,LDNHDYN &
           &,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
-          &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD &
-          &,LDSLPHY,LDADVO3,LDADVL,LDADVI,LDADVA,LD2TLFF1 &
+          &,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD &
+          &,LDSLPHY,LD2TLFF1 &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI &
           &,PLOCEN,PMUCEN &
           &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
@@ -16,29 +16,32 @@ SUBROUTINE LARCINB(CDCONF &
           &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS &
           &,PVDERW,PHVW &
           &,PURL0,PVRL0,PX &
-          &,PUSL,PVSL,PUSL2,PVSL2,PTSL,PTSL2,PQSL &
-          &,PO3SL,PO3SPSL,PLSL,PISL,PASL,PSVSL,PCSL &
+          &,PUSL,PVSL,PUSL2,PVSL2,PTSL,PTSL2 &
+          &,PGFLSL,PGFLSPSL,PCSL &
           &,PSVDSL,PSVDSL2,PSVDAUXSL,PSPDSL,PSPDSL2,PYSL &
           !-------- PC_NOTR arrays (jv 03/2002) --
           &,PCUSL  , PCVSL  ,PCTSL  &
           &,PCSPDSL, PCSVDSL,PCSPSL &
           !---------------------------------------
           &,PVCRSSASL &
-          &,PUSLP,PVSLP,PTSLP,PQSLP,PO3SLP,PLSLP,PISLP,PASLP &
+          &,PUSLP,PVSLP,PTSLP,PGFLSLP &
+          &,PDBBC,PDPHI,PGWS &
+          &,POSC &
           ! --- INPUT/OUTPUT --------------------------------------------------
           &,KVSEPC,KVSEPL &
           ! --- OUTPUT --------------------------------------------------------
           &,PLON,PLAT,PO,PQ &
           &,PDP &
-          &,PUF,PVF,PTF,PQF &
-          &,PO3F,PLF,PIF,PAF,PSVF,PCF,PSVDF,PSVDAUXF,PSPDF,PYF &
+          &,PUF,PVF,PTF &
+          &,PGFLF,PCF,PSVDF,PSVDAUXF,PSPDF,PYF &
           !-------- PC_NOTR arrays (jv 03/2002) --
           &,PCUF  , PCVF  ,PCTF &
           &,PCSPDF, PCSVDF,PCSPF &
           !---------------------------------------
           &,PVCRSSAF &
           &,PUFZ,PVFZ &
-          &,PUPF,PVPF,PTPF,PQPF,PO3PF,PLPF,PIPF,PAPF &
+          &,PUPF,PVPF,PTPF,PGFLPF &
+          &,PDBBCF,PDPHIF,PGWSF &
           ! --- INPUT-TEST ----------------------------------------------------
           &,CDLOCK)
 
@@ -70,22 +73,14 @@ SUBROUTINE LARCINB(CDCONF &
 !          KFLDN       - number of the first field.
 !          KFLDX       - number of the last field.
 !          KHVI        - 1/0: Cubic Hermite vert. interp. are needed/not needed.
-!          LDHVSV      - T/F: Hermite/4 points cubic vertical interpolations
-!                        for passive scalars.
-!          LDHVO3      - T/F: Hermite/4 points cubic vertical interpolations
-!                        for thermodynamical ozone.
-!          KFPASS      - number of passive scalars.
-!          KBUF        - number of buffers.
 !          LDFINDVSEP  - compute KVSEPC, KVSEPL if .TRUE.
 !          LDVERCOR    - .T./.F.: thin layer hypothesis relaxed/applied.
 !          LDADVFW     - .T./.F.: (Rochas implicit)/(No Rochas implicit)
 !                        formulation for "- 2 Omega Vec W k" Coriolis term.
 !          KWISA       - switch :
-!                        KWISA=1: interpolations for wind to find trajectory.
 !                        KWISA=3: origin point interp.
 !                        KWISA=4: origin point interpolations, U and V only
 !                                    (used in adjoint of semi-Lagrangian scheme)
-!                        KWISA=3: 3D model.
 !          KXLAG       - array containing switches concerning discretisations
 !                        of equations (NVLAG,NTLAG,NWLAG,NSVDLAG,NSPDLAG).
 !          KROT        - KROT=1: computation of the elements po and pq
@@ -100,10 +95,6 @@ SUBROUTINE LARCINB(CDCONF &
 !                        for field X (Wind,Temp,Pressure,Q,passive Variables,
 !                        NH variables).
 !          LDSLPHY     - split physics in semi lagrangian mode.
-!          LDADVO3     - Advect thermodynamical ozone.
-!          LDADVL      - Advect cloud liquid water.
-!          LDADVI      - Advect cloud ice.
-!          LDADVA      - Advect cloud fraction.
 !          LD2TLFF1    - .T./.F.: Refined treatement of (2*Omega Vec r) at
 !                        the origin point when there is t-dt (or t in SL2TL)
 !                        physics / Other cases.
@@ -149,7 +140,7 @@ SUBROUTINE LARCINB(CDCONF &
 !          PDVER       - weights (distances) for vertical linear interpolation
 !                        on a same vertical.
 !          PVINTW      - Vertical cubic interpolation weights.
-!          PVINTW      - Vertical spline interpolation weights.
+!          PVINTWS     - Vertical spline interpolation weights.
 !          PVDERW      - weights to compute vertical derivatives necessary for
 !                        Hermite cubic vertical interpolation.
 !          PHVW        - Hermite vertical cubic interpolation weights.
@@ -167,14 +158,9 @@ SUBROUTINE LARCINB(CDCONF &
 !          PTSL        - Quantity to interpolate at O in temperature eqn.
 !          PTSL2       - Second quantity to interpolate at O
 !                        (if NTLAG=3) in the temperature equation.
-!          PQSL        - Quantity to interpolate at O in humidity eqn.
-!          PO3SL       - Quantity to interpolate at O in "O3"-eqn.
-!          PO3SPSL     - Spline representation of PO3SL.
-!          PLSL        - Quantity to interpolate at O in "ql"-eqn.
-!          PISL        - Quantity to interpolate at O in "qi"-eqn.
-!          PASL        - Quantity to interpolate at O in "qa"-eqn.
-!          PSVSL       - Quantity to interpolate at O in 
-!                        passive scalars equations.
+!          PGFLSL      - Quantity to interpolate at O in 
+!                         unified_treatment grid-point fields
+!          PGFLSPSL    - Spline representation of above.
 !          PCSL        - 3D quantity to interpolate at O in continuity eqn.
 !          PSVDSL      - 3D quantity to interpolate at O in vert.div. eqn.
 !          PSVDSL2     - Second quantity to interpolate at O
@@ -193,16 +179,12 @@ SUBROUTINE LARCINB(CDCONF &
 !                        to be interpolated at O (if LDSLPHY=.T. only).
 !          PTSLP       - additional quantity in T eqn for split physics
 !                        to be interpolated at O (if LDSLPHY=.T. only).
-!          PQSLP       - additional quantity in q eqn for split physics
+!          PGFLSLP     - additional quantity in unified_treatment g.p. fields
 !                        to be interpolated at O (if LDSLPHY=.T. only).
-!          PO3SLP      - additional quantity in ozone eqn for split physics
-!                        to be interpolated at O (if LDSLPHY=.T. only).
-!          PLSLP       - additional quantity in ql eqn for split physics
-!                        to be interpolated at O (if LDSLPHY=.T. only).
-!          PISLP       - additional quantity in qi eqn for split physics
-!                        to be interpolated at O (if LDSLPHY=.T. only).
-!          PASLP       - additional quantity in qa eqn for split physics
-!                        to be interpolated at O (if LDSLPHY=.T. only).
+!          PDBBC       - (dgw_s/dt)/pressure depth (3D) to interpolate at O.
+!          PDPHI       - (p/mRT) (3D) to interpolate at O.
+!          PGWS        - 2D quantity (gw_s) to interpolate at O(L).
+!          POSC        - kappa function controlling mergence in the SLHD scheme.
 
 !        INPUT/OUTPUT:
 !          KVSEPC      - vertical separation (used in SL adjoint, cubic interp.)
@@ -217,13 +199,8 @@ SUBROUTINE LARCINB(CDCONF &
 !          PUF         - Interpolated quantity at O in the U-wind eqn.
 !          PVF         - Interpolated quantity at O in the V-wind eqn.
 !          PTF         - Interpolated quantity at O in the temperature eqn.
-!          PQF         - Interpolated quantity at O in the humidity eqn.
-!          PO3F        - Interpolated quantity at O in the "O3" eqn.
-!          PLF         - Interpolated quantity at O in the "ql" eqn.
-!          PIF         - Interpolated quantity at O in the "qi" eqn.
-!          PAF         - Interpolated quantity at O in the "qa" eqn.
-!          PSVF        - Interpolated quantity at O in the 
-!                        passive scalars equations.
+!          PGFLF       - Interpolated quantity at O in the 
+!                          unified_treatment grid-point fields
 !          PCF         - Interpolated 3D quantity at O in the cont. eqn.
 !          PSVDF       - Interpolated 3D quantity at O in vert.div. eqn.
 !          PSVDAUXF    - Interpolated 3D quantity at O in auxiliary
@@ -241,16 +218,11 @@ SUBROUTINE LARCINB(CDCONF &
 !                        for split physics (if LDSLPHY=.T. only).
 !          PTPF        - Interpolated quantity at O in T eqn
 !                        for split physics (if LDSLPHY=.T. only).
-!          PQPF        - Interpolated quantity at O in q eqn
-!                        for split physics (if LDSLPHY=.T. only).
-!          PO3PF       - Interpolated quantity at O in ozone eqn
-!                        for split physics (if LDSLPHY=.T. only).
-!          PLPF        - Interpolated quantity at O in ql eqn
-!                        for split physics (if LDSLPHY=.T. only).
-!          PIPF        - Interpolated quantity at O in qi eqn
-!                        for split physics (if LDSLPHY=.T. only).
-!          PAPF        - Interpolated quantity at O in qa eqn
-!                        for split physics (if LDSLPHY=.T. only).
+!          PGFLPF      - Interpolated quantity at O in 
+!                        unified_treatment grid-point fields.
+!          PDBBCF      - interpolated (dgw_s/dt)/(pressure depth)_L at O.
+!          PDPHIF      - interpolated (p/mRT)_L at O.
+!          PGWSF       - interpolated (gw_s) at O(L).
 
 !        INPUT-TEST:
 !          CDLOCK      - contains the name of the current subroutine;
@@ -270,6 +242,7 @@ SUBROUTINE LARCINB(CDCONF &
 !        Calls LARCHE, LAITRI, LAITQMH, LAITQM, LAITLI,
 !              LAIDDI, ELARCHE,
 !              LAIHVT, LAIHVTQM, LAIHVTQMH.
+!              LAITSLD.
 
 !     Reference.
 !     ----------
@@ -383,14 +356,17 @@ SUBROUTINE LARCINB(CDCONF &
 !        J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
+!        Modified 2003-03-16 M.Hamrud/M.Hortal - Revised data flow (GFL)
+!        Modified 2003-08-19 by F. Vana: SL difusion.
 !     ------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
 
-USE YOMCVER  , ONLY : LVSPLIP
 USE YOMCT0   , ONLY : LPC_OLD, LPC_NOTR
-USE YOMDYNA  , ONLY : LGWADV  ,NVDVAR
+USE YOMDYNA  , ONLY : LGWADV  ,LRDBBC   ,NVDVAR   ,LSLHD
+USE YOM_YGFL , ONLY : YGFL    ,YGFLC    ,YQ       ,YO3
+USE YOMDYN   , ONLY : NSITER  ,NCURRENT_ITER
 
 !     ------------------------------------------------------------------
 
@@ -408,10 +384,6 @@ INTEGER_M,INTENT(IN)      :: KFLEV
 INTEGER_M,INTENT(IN)      :: KFLDN
 INTEGER_M,INTENT(IN)      :: KFLDX
 INTEGER_M,INTENT(IN)      :: KHVI
-LOGICAL,INTENT(IN)        :: LDHVSV
-LOGICAL,INTENT(IN)        :: LDHVO3
-INTEGER_M,INTENT(IN)      :: KFPASS
-INTEGER_M,INTENT(IN)      :: KBUF
 LOGICAL,INTENT(IN)        :: LDFINDVSEP
 LOGICAL,INTENT(IN)        :: LDVERCOR
 LOGICAL,INTENT(IN)        :: LDADVFW
@@ -426,19 +398,11 @@ LOGICAL,INTENT(IN)        :: LDQMT
 LOGICAL,INTENT(IN)        :: LDQMHT
 LOGICAL,INTENT(IN)        :: LDQMP
 LOGICAL,INTENT(IN)        :: LDQMHP
-LOGICAL,INTENT(IN)        :: LDQMQ
-LOGICAL,INTENT(IN)        :: LDQMHQ
-LOGICAL,INTENT(IN)        :: LDQMV
-LOGICAL,INTENT(IN)        :: LDQMHV
 LOGICAL,INTENT(IN)        :: LDQMVD
 LOGICAL,INTENT(IN)        :: LDQMHVD
 LOGICAL,INTENT(IN)        :: LDQMPD
 LOGICAL,INTENT(IN)        :: LDQMHPD
 LOGICAL,INTENT(IN)        :: LDSLPHY
-LOGICAL,INTENT(IN)        :: LDADVO3
-LOGICAL,INTENT(IN)        :: LDADVL
-LOGICAL,INTENT(IN)        :: LDADVI
-LOGICAL,INTENT(IN)        :: LDADVA
 LOGICAL,INTENT(IN)        :: LD2TLFF1
 INTEGER_M,INTENT(IN)      :: KSTTYP
 REAL_B,INTENT(IN)         :: PDSTRET
@@ -469,46 +433,42 @@ REAL_B,INTENT(IN)         :: PVINTW(KPROMA,KFLEV,2:4)
 REAL_B,INTENT(IN)         :: PVINTWS(KPROMA,KFLEV,1:4)
 REAL_B,INTENT(IN)         :: PVDERW(KPROMA,KFLEV,2*KHVI,2*KHVI)
 REAL_B,INTENT(IN)         :: PHVW(KPROMA,KFLEV,4*KHVI)
-REAL_B,INTENT(IN)         :: PURL0(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PVRL0(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PX(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PUSL(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PVSL(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PUSL2(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PVSL2(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PTSL(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PTSL2(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PQSL(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PO3SL(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PO3SPSL(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PLSL(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PISL(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PASL(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PSVSL(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PCSL(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PSVDSL(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PSVDSL2(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PSVDAUXSL(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PSPDSL(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PSPDSL2(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PYSL(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         :: PURL0(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PVRL0(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PX(KASLB1,1)
+REAL_B,INTENT(IN)         :: PUSL(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PVSL(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PUSL2(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PVSL2(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PTSL(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PTSL2(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PGFLSL(KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS)
+REAL_B,INTENT(IN)         :: PGFLSPSL(KASLB1,KFLDN:KFLDX,YGFL%NDIM_SPL)
+REAL_B,INTENT(IN)         :: PCSL(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PSVDSL(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PSVDSL2(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PSVDAUXSL(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PSPDSL(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PSPDSL2(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PYSL(KASLB1,KFLDN:KFLDX)
 
-REAL_B,INTENT(IN)         :: PCUSL  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PCVSL  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PCTSL  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PCSPDSL(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PCSVDSL(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PCSPSL (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         :: PCUSL  (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PCVSL  (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PCTSL  (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PCSPDSL(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PCSVDSL(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PCSPSL (KASLB1,KFLDN:KFLDX)
 
-REAL_B,INTENT(IN)         :: PVCRSSASL(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PUSLP(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PVSLP(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PTSLP(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PQSLP(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PO3SLP(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PLSLP(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PISLP(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PASLP(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         :: PVCRSSASL(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PUSLP(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PVSLP(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PTSLP(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PGFLSLP(KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS)
+
+REAL_B,INTENT(IN)         :: PDBBC(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PDPHI(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PGWS(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: POSC(KPROMA,KFLEV)
 
 ! * INPUT/OUTPUT:
 INTEGER_M,INTENT(INOUT)   :: KVSEPC
@@ -523,12 +483,7 @@ REAL_B,INTENT(OUT)        :: PDP(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PUF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PVF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PTF(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)        :: PQF(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)        :: PO3F(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)        :: PLF(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)        :: PIF(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)        :: PAF(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)        :: PSVF(KPROMA,KFLEV,KFPASS)
+REAL_B,INTENT(OUT)        :: PGFLF(KPROMA,KFLEV,YGFL%NUMFLDS)
 REAL_B,INTENT(OUT)        :: PCF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PSVDF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PSVDAUXF(KPROMA,KFLEV)
@@ -546,11 +501,10 @@ REAL_B,INTENT(OUT)        :: PVFZ(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PUPF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PVPF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PTPF(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)        :: PQPF(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)        :: PO3PF(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)        :: PLPF(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)        :: PIPF(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)        :: PAPF(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)        :: PGFLPF(KPROMA,KFLEV,YGFL%NUMFLDS)
+REAL_B,INTENT(OUT)        :: PDBBCF(KPROMA)
+REAL_B,INTENT(OUT)        :: PDPHIF(KPROMA)
+REAL_B,INTENT(OUT)        :: PGWSF(KPROMA)
 
 ! * INPUT-TEST:
 CHARACTER*7,INTENT(IN)    :: CDLOCK
@@ -566,13 +520,17 @@ REAL_B,ALLOCATABLE :: ZSVDF(:,:)
 REAL_B,ALLOCATABLE :: ZSPDF(:,:)
 
 ! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IFLDN, &
-             &ISPDLAG, &
+INTEGER_M :: ISPDLAG, &
              &ISVDLAG, ITLAG, IVLAG, IWLAG, JLEV, &
-             &JROF, JVAR, IMINSEP, IVSEP
+             &JROF, JVAR, IMINSEP, IVSEP, JGFL
 
 ! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLDONE
+LOGICAL :: LLSLHD_W                 ! for U and V
+LOGICAL :: LLSLHD_T                 ! for T
+LOGICAL :: LLSLHD_SPD               ! for NH pressure departure
+LOGICAL :: LLSLHD_SVD               ! for NH vertical divergence
+LOGICAL :: LLSLHD_GFL(YGFL%NUMFLDS) ! for GFL variables
 
 !     ------------------------------------------------------------------
 
@@ -584,7 +542,6 @@ IF(CDLOCK /= 'LARCINB') CALL ABOR1('LARCINB: BAD NUMBER OF ARGUMENTS!')
 
 !*       1.    PRELIMINARY INITIALISATIONS + ALLOCATIONS.
 !              ------------------------------------------
-
 
 ! * I[X]LAG:
 IVLAG=KXLAG(1)
@@ -598,21 +555,66 @@ ELSE
   ISPDLAG=0
 ENDIF
 
+! * SL horizontal diffusion:
+IF (NSITER == 0 ) THEN
+  ! * GMV variables:
+  LLSLHD_W = LSLHD 
+  LLSLHD_T = LSLHD 
+  LLSLHD_SPD = LSLHD 
+  LLSLHD_SVD = LSLHD 
+  ! * GFL variables (currently SLHD can be activated only for q and O3):
+  LLSLHD_GFL(1:YGFL%NUMFLDS)=.FALSE.
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(JGFL == YQ%MP .AND. YGFLC(JGFL)%LADV) THEN
+      ! * the current GFL is "q" and is advected.
+      LLSLHD_GFL(JGFL) = LSLHD
+    ENDIF
+    IF(JGFL == YO3%MP .AND. YGFLC(JGFL)%LADV) THEN
+      ! * the current GFL is "O3" and is advected.
+      LLSLHD_GFL(JGFL) = LSLHD
+    ENDIF
+  ENDDO
+ELSE
+
+  ! - In this case the PC scheme is activated and the SLHD interpolations
+  !   are activated at the last iteration of the corrector step only.
+
+  ! * GMV variables:
+  LLSLHD_W = LSLHD .AND. (NSITER == NCURRENT_ITER)
+  LLSLHD_T = LSLHD .AND. (NSITER == NCURRENT_ITER)
+  LLSLHD_SPD = LSLHD .AND. (NSITER == NCURRENT_ITER)
+  LLSLHD_SVD = LSLHD .AND. (NSITER == NCURRENT_ITER)
+  ! * GFL variables (currently SLHD can be activated only for q and O3):
+  LLSLHD_GFL(1:YGFL%NUMFLDS)=.FALSE.
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(JGFL == YQ%MP .AND. YGFLC(JGFL)%LADV) THEN
+      ! * the current GFL is "q" and is advected.
+      LLSLHD_GFL(JGFL) = LSLHD .AND. (NSITER == NCURRENT_ITER)
+    ENDIF
+    IF(JGFL == YO3%MP .AND. YGFLC(JGFL)%LADV) THEN
+      ! * the current GFL is "O3" and is advected.
+      LLSLHD_GFL(JGFL) = LSLHD .AND. (NSITER == NCURRENT_ITER)
+    ENDIF
+  ENDDO
+ENDIF
+
 ! * Allocations:
 IF (LDNHDYN.AND.(.NOT.LGWADV).AND.(ISVDLAG == 3)) ALLOCATE (ZSVDF(KPROMA,KFLEV))
 IF (LDNHDYN.AND.(ISPDLAG == 3)) ALLOCATE (ZSPDF(KPROMA,KFLEV))
 
-!     ------------------------------------------------------------------
+! ===================================================================
 
-!*       2.    COMPUTATION OF LAT LON OF THE INTERPOLATION POINT.
-!              IF KROT=1 COMPUTATION OF THE WIND DISPLACEMENT MATRIX
-!              FROM THE INTERPOLATION POINT TO THE FINAL POINT.
-!              ( T FOR LATITUDE THETA, L FOR LONGITUDE LAMBDA).
-!              PO = ( 1 / (1+cos(PHI)) )
-!                  *( cos(TG)*cos(T) + (1+sin(TG)*sin(T))*cos(L-LG) )
-!              PQ = (-1 / (1+cos(PHI)) )
-!                  *( sin(TG)+sin(T) ) * sin(L-LG)
-!     ------------------------------------------------------------------
+! * Remark about this piece of code: it provides PLON,PLAT,PO,PQ
+!   which has already been computed in the sequence
+!   lapinea -> laidep -> larcina,
+!   so the calculation has become useless here (this useless
+!   extra-calculation adds at least a 2% overhead on the model cost
+!   for ARPEGE with nsttyp=2).
+!   A cleaning must be done in the future, with removing PLON,PLAT,PO,PQ
+!   (and also some input arguments of ELARCHE and LARCHE,
+!   i.e. KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI,PLOCEN,PMUCEN,PCOLON,PSILON,
+!   PGEMU,PGSQM2,PGECLO,PGESLO,PCOSCO,PSINCO,PSINLA,PCOPHI,KROT)+LDPLANE
+!   from all the code of LARCINB.
 
 IF (LDPLANE) THEN
 
@@ -633,6 +635,9 @@ ELSE
 
 ENDIF
 
+! ===================================================================
+
+! * calculation of KVSEPC and KVSEPL:
 IF (LDFINDVSEP) THEN
 
   IVSEP=KVSEPC-1
@@ -685,513 +690,655 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       5.    ORIGIN POINT INTERPOLATIONS.
-!              ----------------------------
+!*       2.    ORIGIN POINT INTERPOLATIONS FOR GMV VARIABLES.
+!              ----------------------------------------------
+
+! * The interpolations are tri-dimensional ones.
+!   Remark: the available "high order" interpolators are
+!   LAITRI,LAITQM,LAITQMH and LAITSLD for these variables;
+!   the trilinear interpolator is LAITLI.
+!   For each quantity [X] which has to be interpolated by a
+!   "high order" interpolation, the code is generally written as follows:
+!     IF (LLSLHD_[X]) THEN
+!       CALL LAITSLD
+!     ELSEIF(LDQM[X]) THEN
+!       CALL LAITQM
+!     ELSEIF(LDQMH[X]) THEN
+!       CALL LAITQMH
+!     ELSE
+!       CALL LAITRI
+!     ENDIF
 
 IF (KWISA == 3) THEN
 
-!         5.1   Vertical interpolating scheme.
+  !
+  ! * U-Momentum equation:
+  !
 
-!*        5.1.1 Tridimensional interpolations:
-!                 - for the U-wind equation quantity.
-!                 - for the V-wind equation quantity.
-!                 - for the temperature equation quantity.
-!                 - for the humidity equation quantity.
-!                 - for the liquid water equation quantity.
-!                 - for the ice equation quantity.
-!                 - for the cloudiness equation quantity.
-!                 - for the prognostic ozone equation quantity.
-!                 - for the passive scalar equation quantity
-!                 - for the vertical divergence equation quantity
-!                 - for the aux.vert.div. equation quantity
-!                 - for the pressure departure equation quantity
-!                 - for the Y-term (s.-i. n.-h. iterations) quantity
-!                   if vertical interpolating scheme.
-!                 - for "rs/a" for some options of "lvercor=t"
+  ! --- part of the RHS requiring a "high order" interpolation:
+  IF(LLSLHD_W) THEN
+    CALL LAITSLD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+     &,POSC,PUSL,PUF)
+  ELSEIF(LDQMW) THEN
+    CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+     &,PUSL,PUF)
+  ELSEIF(LDQMHW) THEN
+    CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+     &,PUSL,PUF)
+  ELSE
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+     &,PUSL,PUF)
+  ENDIF
 
-!   * Momentum equation.
-    IF(.NOT.LDQMHW.AND..NOT.LDQMW) THEN
-      CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-       &,PUSL,PUF)
-      CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-       &,PVSL,PVF)
-    ELSEIF(LDQMW) THEN
-      CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-       &,PUSL,PUF)
-      CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-       &,PVSL,PVF)
-    ELSE
-      CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-       &,PUSL,PUF)
-      CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-       &,PVSL,PVF)
-    ENDIF
-    IF(IWLAG == 3.OR.IWLAG == 4) THEN
-      IF (LD2TLFF1) THEN
-!       Interpolate U, V at the origin point and use PUFZ, PVFZ
-!       to store the interpolated quantities.
-        IF(.NOT.LDQMHW.AND..NOT.LDQMW) THEN
-          CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-           &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-           &,PURL0,PUFZ)
-          CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-           &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-           &,PVRL0,PVFZ)
-        ELSEIF(LDQMW) THEN
-          CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-           &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-           &,PURL0,PUFZ)
-          CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-           &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-           &,PVRL0,PVFZ)
-        ELSE
-          CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-           &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-           &,PURL0,PUFZ)
-          CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-           &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-           &,PVRL0,PVFZ)
-        ENDIF
+  ! --- save U in some cases:
+  IF(IWLAG == 3.OR.IWLAG == 4) THEN
+    ! remark: IWLAG == 4 is an obsolescent feature (lfullimp).
+    IF (LD2TLFF1) THEN
+      ! Interpolate U at the origin point and use PUFZ
+      ! to store the interpolated quantities.
+      IF(LLSLHD_W) THEN
+        CALL LAITSLD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+         &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+         &,POSC,PURL0,PUFZ)
+      ELSEIF(LDQMW) THEN
+        CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+         &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+         &,PURL0,PUFZ)
+      ELSEIF(LDQMHW) THEN
+        CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+         &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+         &,PURL0,PUFZ)
       ELSE
-!       Save PUF,PVF in case of refined treatment of
-!       Coriolis term and lagged physics in 2TL scheme:
-        PUFZ(KSTART:KPROF,1:KFLEV)=PUF(KSTART:KPROF,1:KFLEV)
-        PVFZ(KSTART:KPROF,1:KFLEV)=PVF(KSTART:KPROF,1:KFLEV)
+        CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+         &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+         &,PURL0,PUFZ)
       ENDIF
-      IF(IWLAG == 3) THEN
-        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-         &,PUSL2,ZUF)
-        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-         &,PVSL2,ZVF)
-        DO JLEV=1,KFLEV
-          DO JROF=KSTART,KPROF
-            PUF(JROF,JLEV)=PUF(JROF,JLEV) +ZUF(JROF,JLEV)
-            PVF(JROF,JLEV)=PVF(JROF,JLEV) +ZVF(JROF,JLEV)
-          ENDDO
-        ENDDO
-      ENDIF
-      IF(LDSLPHY) THEN
-        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-         &,PUSLP,PUPF)              
-        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-         &,PVSLP,PVPF) 
-      ENDIF
-    ENDIF
-!   * Temperature equation.
-    IF(.NOT.LDQMHT.AND..NOT.LDQMT) THEN
-      CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-       &,PTSL,PTF)
-    ELSEIF(LDQMT) THEN
-      CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-       &,PTSL,PTF)
     ELSE
-      CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-       &,PTSL,PTF)
+      ! Save PUF in case of refined treatment of
+      ! Coriolis term and lagged physics in 2TL scheme:
+      PUFZ(KSTART:KPROF,1:KFLEV)=PUF(KSTART:KPROF,1:KFLEV)
     ENDIF
-    IF(ITLAG == 3) THEN
+  ENDIF
+
+  ! --- part of the RHS requiring a trilinear interpolation:
+  IF(IWLAG == 3) THEN
+    CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+     &,PUSL2,ZUF)
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KPROF
+        PUF(JROF,JLEV)=PUF(JROF,JLEV) +ZUF(JROF,JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
+
+  ! --- Split physics requiring a trilinear interpolation:
+  IF(IWLAG == 3.OR.IWLAG == 4) THEN
+    ! remark: IWLAG == 4 is an obsolescent feature (lfullimp).
+    IF(LDSLPHY) THEN
       CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-       &,PTSL2,ZTF)
+       &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+       &,PUSLP,PUPF)              
+    ENDIF
+  ENDIF
+   
+  !
+  ! * V-Momentum equation:
+  !
+
+  ! --- part of the RHS requiring a "high order" interpolation:
+  IF(LLSLHD_W) THEN
+    CALL LAITSLD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+     &,POSC,PVSL,PVF)
+  ELSEIF(LDQMW) THEN
+    CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+     &,PVSL,PVF)
+  ELSEIF(LDQMHW) THEN
+    CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+     &,PVSL,PVF)
+  ELSE
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+     &,PVSL,PVF)
+  ENDIF
+
+  ! --- save V in some cases:
+  IF(IWLAG == 3.OR.IWLAG == 4) THEN
+    ! remark: IWLAG == 4 is an obsolescent feature (lfullimp).
+    IF (LD2TLFF1) THEN
+      ! Interpolate V at the origin point and use PVFZ
+      ! to store the interpolated quantities.
+      IF(LLSLHD_W) THEN
+        CALL LAITSLD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+         &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+         &,POSC,PVRL0,PVFZ)
+      ELSEIF(LDQMW) THEN
+        CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+         &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+         &,PVRL0,PVFZ)
+      ELSEIF(LDQMHW) THEN
+        CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+         &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+         &,PVRL0,PVFZ)
+      ELSE
+        CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+         &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+         &,PVRL0,PVFZ)
+      ENDIF
+    ELSE
+      ! Save PVF in case of refined treatment of
+      ! Coriolis term and lagged physics in 2TL scheme:
+      PVFZ(KSTART:KPROF,1:KFLEV)=PVF(KSTART:KPROF,1:KFLEV)
+    ENDIF
+  ENDIF
+
+  ! --- part of the RHS requiring a trilinear interpolation:
+  IF(IWLAG == 3) THEN
+    CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+     &,PVSL2,ZVF)
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KPROF
+        PVF(JROF,JLEV)=PVF(JROF,JLEV) +ZVF(JROF,JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
+
+  ! --- Split physics requiring a trilinear interpolation:
+  IF(IWLAG == 3.OR.IWLAG == 4) THEN
+    ! remark: IWLAG == 4 is an obsolescent feature (lfullimp).
+    IF(LDSLPHY) THEN
+      CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+       &,PVSLP,PVPF)              
+    ENDIF
+  ENDIF
+
+  !
+  ! * Temperature equation:
+  !
+
+  ! --- part of the RHS requiring a "high order" interpolation:
+  IF(LLSLHD_T) THEN
+    CALL LAITSLD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+     &,POSC,PTSL,PTF)
+  ELSEIF(LDQMT) THEN
+    CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+     &,PTSL,PTF)
+  ELSEIF(LDQMHT) THEN
+    CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+     &,PTSL,PTF)
+  ELSE
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+     &,PTSL,PTF)
+  ENDIF
+
+  ! --- part of the RHS requiring a trilinear interpolation:
+  IF(ITLAG == 3) THEN
+    CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+     &,PTSL2,ZTF)
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KPROF
+        PTF(JROF,JLEV)=PTF(JROF,JLEV) + ZTF(JROF,JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
+
+  ! --- Split physics requiring a trilinear interpolation:
+  IF(ITLAG == 3 .OR. ITLAG == 4) THEN
+    ! remark: ITLAG == 4 is an obsolescent feature (lfullimp).
+    IF(LDSLPHY) THEN
+      CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+       &,PTSLP,PTPF)
+    ENDIF
+  ENDIF
+
+  !
+  ! * Pressure departure variable equation (NH model):
+  !
+
+  IF (LDNHDYN) THEN
+
+    ! --- part of the RHS requiring a "high order" interpolation:
+    IF(LLSLHD_SPD) THEN
+      CALL LAITSLD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+       &,POSC,PSPDSL,PSPDF)
+    ELSEIF(LDQMPD) THEN
+      CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+       &,PSPDSL,PSPDF)
+    ELSEIF(LDQMHPD) THEN
+      CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+       &,PSPDSL,PSPDF)
+    ELSE
+      CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+       &,PSPDSL,PSPDF)
+    ENDIF
+
+    ! --- part of the RHS requiring a trilinear interpolation:
+    IF(ISPDLAG == 3) THEN
+      CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+       &,PSPDSL2,ZSPDF)
       DO JLEV=1,KFLEV
         DO JROF=KSTART,KPROF
-          PTF(JROF,JLEV)=PTF(JROF,JLEV) + ZTF(JROF,JLEV)
+          PSPDF(JROF,JLEV)=PSPDF(JROF,JLEV)+ZSPDF(JROF,JLEV)
         ENDDO
       ENDDO
     ENDIF
-    IF(ITLAG == 3 .OR. ITLAG == 4) THEN
-      IF(LDSLPHY) THEN
-        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-         &,PTSLP,PTPF)
-      ENDIF
-    ENDIF
-!   * Humidity equation.
-    IF(.NOT.LDQMHQ.AND..NOT.LDQMQ) THEN
-      CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-       &,PQSL,PQF)
-    ELSEIF(LDQMQ) THEN
+
+  ENDIF
+
+  !
+  ! * Vertical divergence equation (NH model):
+  !
+
+  IF (LDNHDYN.AND.(.NOT.LGWADV)) THEN
+
+    ! --- part of the RHS requiring a "high order" interpolation:
+    IF(LLSLHD_SVD) THEN
+      CALL LAITSLD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+       &,POSC,PSVDSL,PSVDF)
+    ELSEIF(LDQMVD) THEN
       CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-       &,PQSL,PQF)
-    ELSE
+       &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+       &,PSVDSL,PSVDF)
+    ELSEIF(LDQMHVD) THEN
       CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-       &,PQSL,PQF)
-    ENDIF
-    IF(LDSLPHY) THEN
-      CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-       &,PQSLP,PQPF)
-    ENDIF
-!   * Prognostic ozone equation.
-    IF(LDADVO3) THEN
-      IF(LVSPLIP) THEN
-        CALL LAITVSPCQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),KLEV,PDVER,PVINTWS &
-         &,PO3SPSL,PO3F,PO3SL)
-      ELSE
-        IF (LDHVO3) THEN
-          IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
-            CALL LAIHVT(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-             &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVDERW &
-             &,PHVW,PO3SL,PO3F)
-          ELSEIF(LDQMV) THEN
-            CALL LAIHVTQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-             &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVDERW &
-             &,PHVW,PO3SL,PO3F)
-          ELSE
-            CALL LAIHVTQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
-             &,KFLDN &
-             &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVDERW &
-             &,PHVW,PO3SL,PO3F)
-          ENDIF
-        ELSE
-          IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
-            CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-             &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-             &,PO3SL,PO3F)
-          ELSEIF(LDQMV) THEN
-            CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-             &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-             &,PO3SL,PO3F)
-          ELSE
-            CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-             &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-             &,PO3SL,PO3F)
-          ENDIF
-        ENDIF
-      ENDIF
-      IF(LDSLPHY) THEN
-        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-         &,PO3SLP,PO3PF)
-      ENDIF
-    ENDIF
-!   * Liquid water equation.
-    IF(LDADVL) THEN
-      IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
-        CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
-         &,KFLDN,KFLDX &
-         &,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PLSL,PLF)
-      ELSEIF(LDQMV) THEN
-        CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
-         &,KFLDN,KFLDX &
-         &,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PLSL,PLF)
-      ELSE
-        CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
-         &,KFLDN,KFLDX &
-         &,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PLSL,PLF)
-      ENDIF
-      IF(LDSLPHY) THEN
-        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-         &,PLSLP,PLPF)
-      ENDIF
-    ENDIF
-!   * Ice equation.
-    IF(LDADVI) THEN
-      IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
-        CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
-         &,KFLDN,KFLDX &
-         &,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PISL,PIF)
-      ELSEIF(LDQMV) THEN
-        CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
-         &,KFLDN,KFLDX &
-         &,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PISL,PIF)
-      ELSE
-        CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
-         &,KFLDN,KFLDX &
-         &,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PISL,PIF)
-      ENDIF
-      IF(LDSLPHY) THEN
-        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-         &,PISLP,PIPF)
-      ENDIF
-    ENDIF
-!   * Cloudiness equation.
-    IF(LDADVA) THEN
-      IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
-        CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
-         &,KFLDN,KFLDX &
-         &,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PASL,PAF)
-      ELSEIF(LDQMV) THEN
-        CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
-         &,KFLDN,KFLDX &
-         &,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PASL,PAF)
-      ELSE
-        CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
-         &,KFLDN,KFLDX &
-         &,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PASL,PAF)
-      ENDIF
-      IF(LDSLPHY) THEN
-        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-         &,PASLP,PAPF)
-      ENDIF
-    ENDIF
-!   * Passive scalar equation.
-    DO JVAR=1,KFPASS
-      IFLDN=KFLDN+(JVAR-1)*(KFLEV+2)
-      IF (LDHVSV) THEN
-        IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
-          CALL LAIHVT(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-           &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVDERW &
-           &,PHVW,PSVSL(1,IFLDN,1),PSVF(1,1,JVAR))
-        ELSEIF(LDQMV) THEN
-          CALL LAIHVTQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-           &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVDERW &
-           &,PHVW,PSVSL(1,IFLDN,1),PSVF(1,1,JVAR))
-        ELSE
-          CALL LAIHVTQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
-           &,KFLDN &
-           &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVDERW &
-           &,PHVW,PSVSL(1,IFLDN,1),PSVF(1,1,JVAR))
-        ENDIF
-      ELSE
-        IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
-          CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-           &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-           &,PSVSL(1,IFLDN,1),PSVF(1,1,JVAR))
-        ELSEIF(LDQMV) THEN
-          CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-           &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-           &,PSVSL(1,IFLDN,1),PSVF(1,1,JVAR))
-        ELSE
-          CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-           &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-           &,PSVSL(1,IFLDN,1),PSVF(1,1,JVAR))
-        ENDIF
-      ENDIF
-    ENDDO
-!   * Additional NH variables equations.
-    IF (LDNHDYN.AND.(.NOT.LGWADV)) THEN
-!     * Vertical divergence equation.
-      IF(.NOT.LDQMHVD.AND..NOT.LDQMVD) THEN
-        CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PSVDSL,PSVDF)
-      ELSEIF(LDQMVD) THEN
-        CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PSVDSL,PSVDF)
-      ELSE
-        CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PSVDSL,PSVDF)
-      ENDIF
-!     * Auxiliary variable in vert. div. eq.
-      IF (NVDVAR == 4) THEN
-        IF(.NOT.LDQMHVD.AND..NOT.LDQMVD) THEN
-          CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-           &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-           &,PSVDAUXSL,PSVDAUXF)
-        ELSEIF(LDQMVD) THEN
-          CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-           &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-           &,PSVDAUXSL,PSVDAUXF)
-        ELSE
-          CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-           &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-           &,PSVDAUXSL,PSVDAUXF)
-        ENDIF
-      ENDIF
-      IF(ISVDLAG == 3) THEN
-        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-         &,PSVDSL2,ZSVDF)
-        DO JLEV=1,KFLEV
-          DO JROF=KSTART,KPROF
-            PSVDF(JROF,JLEV)=PSVDF(JROF,JLEV)+ZSVDF(JROF,JLEV)
-          ENDDO
-        ENDDO
-      ENDIF
-    ENDIF
-    IF (LDNHDYN) THEN
-!     * Pressure departure equation.
-      IF(.NOT.LDQMHPD.AND..NOT.LDQMPD) THEN
-        CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PSPDSL,PSPDF)
-      ELSEIF(LDQMPD) THEN
-        CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PSPDSL,PSPDF)
-      ELSE
-        CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PSPDSL,PSPDF)
-      ENDIF
-      IF(ISPDLAG == 3) THEN
-        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-         &,PSPDSL2,ZSPDF)
-        DO JLEV=1,KFLEV
-          DO JROF=KSTART,KPROF
-            PSPDF(JROF,JLEV)=PSPDF(JROF,JLEV)+ZSPDF(JROF,JLEV)
-          ENDDO
-        ENDDO
-      ENDIF
-    ENDIF
-
-    IF( LPC_OLD.AND.LDNHDYN )THEN
-!     * Semi-implicit Y-term.
-      CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-       &,PYSL,PYF)
-    ELSEIF( LPC_NOTR )THEN
- 
-      CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-       &,PCUSL,PCUF)
-
-      CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-       &,PCVSL,PCVF)
-
-      CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-       &,PCTSL,PCTF)
-
-      IF( LDNHDYN )THEN
-        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-         &,PCSPDSL,PCSPDF)
-      ENDIF
-
-      IF( LDNHDYN.AND.(.NOT.LGWADV) )THEN
-        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-         &,PCSVDSL,PCSVDF)
-      ENDIF
-
-      CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-       &,PCSPSL,PCSPF)
-    ENDIF
-
-!   * "rs/a":
-    IF (LDVERCOR.AND.LDADVFW) THEN
-      IF(.NOT.LDQMHW.AND..NOT.LDQMW) THEN
-        CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PVCRSSASL,PVCRSSAF)
-      ELSEIF(LDQMW) THEN
-        CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PVCRSSASL,PVCRSSAF)
-      ELSE
-        CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PVCRSSASL,PVCRSSAF)
-      ENDIF
-    ENDIF
-
-!*        5.1.2 Tridimensional interpolation
-!               for the 3D continuity equation quantity
-!               if vertical interpolating scheme.
-
-    IF(IVLAG == 2) THEN
-
-      IF(.NOT.LDQMHP.AND..NOT.LDQMP) THEN
-        CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
-         &,KFLDN,KFLDX &
-         &,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PCSL,PCF)
-      ELSEIF(LDQMP) THEN
-        CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
-         &,KFLDN,KFLDX &
-         &,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PCSL,PCF)
-      ELSE
-        CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
-         &,KFLDN,KFLDX &
-         &,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-         &,PCSL,PCF)
-      ENDIF
-
-    ENDIF
-
-    IF(IVLAG == 3) THEN
-
-      CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
-       &,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-       &,PCSL,PCF)
-
-    ENDIF
-
-    IF(IVLAG == 4) THEN
-
-      CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
-       &,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
-       &,PCSL,PCF)
-
-    ENDIF
-
-
-!*        5.1.3 Interpolation for 2D terms of continuity equation
-!               if vertical interpolating scheme.
-
-    IF(.NOT.LDQMP.AND..NOT.LDQMHP) THEN
-      CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KLH0(1,1,0) &
-       &,PX,PDP)
+       &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+       &,PSVDSL,PSVDF)
     ELSE
-      CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KLH0(1,1,0) &
-       &,PX,PDP)
+      CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+       &,PSVDSL,PSVDF)
     ENDIF
 
+    ! --- auxiliary variable requiring a "high order" interpolation,
+    !     present only if NVDVAR=4 (the SLHD interpolation is never
+    !     applied to this quantity):
+    IF (NVDVAR == 4) THEN
+      IF(LDQMVD) THEN
+        CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+         &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+         &,PSVDAUXSL,PSVDAUXF)
+      ELSEIF(LDQMHVD) THEN
+        CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+         &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+         &,PSVDAUXSL,PSVDAUXF)
+      ELSE
+        CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+         &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+         &,PSVDAUXSL,PSVDAUXF)
+      ENDIF
+    ENDIF
+
+    ! --- part of the RHS requiring a trilinear interpolation:
+    IF(ISVDLAG == 3) THEN
+      CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+       &,PSVDSL2,ZSVDF)
+      DO JLEV=1,KFLEV
+        DO JROF=KSTART,KPROF
+          PSVDF(JROF,JLEV)=PSVDF(JROF,JLEV)+ZSVDF(JROF,JLEV)
+        ENDDO
+      ENDDO
+    ENDIF
+
+  ENDIF
 
 ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       6.    ORIGIN POINT INTERPOLATIONS.
-!              ----------------------------
+!*       3.    ORIGIN POINT INTERPOLATIONS FOR GFL VARIABLES.
+!              ----------------------------------------------
+
+! * The interpolations are tri-dimensional ones.
+!   Remark: the available "high order" interpolators are
+!   LAIHVT,LAIHVTQM,LAIHVTQMH,LAITVSPCQM,LAITRI,LAITQM,LAITQMH and LAITSLD
+!   for these variables; the trilinear interpolator is LAITLI.
+
+IF (KWISA == 3) THEN
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(YGFLC(JGFL)%LADV) THEN
+
+      ! --- part of the RHS requiring a "high order" interpolation:
+      IF(YGFLC(JGFL)%CSLINT == 'LAIHVT    ' ) THEN
+        CALL LAIHVT(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+         &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVDERW &
+         &,PHVW,PGFLSL(1,KFLDN,JGFL),PGFLF(1,1,JGFL))
+      ELSEIF(YGFLC(JGFL)%CSLINT == 'LAIHVTQM  ' ) THEN
+        CALL LAIHVTQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+         &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVDERW &
+         &,PHVW,PGFLSL(1,KFLDN,JGFL),PGFLF(1,1,JGFL))
+      ELSEIF(YGFLC(JGFL)%CSLINT == 'LAIHVTQMH ' ) THEN
+        CALL LAIHVTQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
+         &,KFLDN &
+         &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVDERW &
+         &,PHVW,PGFLSL(1,KFLDN,JGFL),PGFLF(1,1,JGFL))
+      ELSEIF(YGFLC(JGFL)%CSLINT == 'LAITVSPCQM' ) THEN
+        CALL LAITVSPCQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+         &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),KLEV,PDVER,PVINTWS &
+         &,PGFLSPSL(1,KFLDN,YGFLC(JGFL)%MP_SPL),PGFLF(1,1,JGFL)&
+         &,PGFLSL(1,KFLDN,JGFL))
+      ELSEIF(YGFLC(JGFL)%CSLINT == 'LAITRI    ' ) THEN
+        CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
+         &,KFLDN,KFLDX &
+         &,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+         &,PGFLSL(1,KFLDN,JGFL),PGFLF(1,1,JGFL))
+      ELSEIF(YGFLC(JGFL)%CSLINT == 'LAITQM    ' ) THEN
+        CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
+         &,KFLDN,KFLDX &
+         &,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+         &,PGFLSL(1,KFLDN,JGFL),PGFLF(1,1,JGFL))
+      ELSEIF(YGFLC(JGFL)%CSLINT == 'LAITQMH   ' ) THEN
+        CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
+         &,KFLDN,KFLDX &
+         &,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+         &,PGFLSL(1,KFLDN,JGFL),PGFLF(1,1,JGFL))
+      ELSEIF(YGFLC(JGFL)%CSLINT == 'LAITSLD   ' ) THEN
+        IF (LLSLHD_GFL(JGFL)) THEN
+          ! * is currently called for "q", or "O3", if nsiter=0
+          !   or at the last step of the corrector step if nsiter>0.
+          CALL LAITSLD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+           &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+           &,POSC,PGFLSL(1,KFLDN,JGFL),PGFLF(1,1,JGFL))
+        ELSE
+          CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
+           &,KFLDN,KFLDX &
+           &,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+           &,PGFLSL(1,KFLDN,JGFL),PGFLF(1,1,JGFL))
+        ENDIF
+      ELSE
+        CALL ABOR1('LARCINB: UNKNOWN INTERPOLATION TYPE')
+      ENDIF
+
+      ! --- Split physics requiring a trilinear interpolation:
+      IF(LDSLPHY) THEN
+        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+         &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+         &,PGFLSLP(1,KFLDN,JGFL),PGFLPF(1,1,JGFL))
+      ENDIF
+
+    ENDIF
+  ENDDO
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       4.    ORIGIN POINT INTERPOLATIONS FOR GMVS VARIABLES.
+!              -----------------------------------------------
+
+! * The interpolations are tri-dimensional and 2D ones.
+!   Remark: the available 3D "high order" interpolators are
+!   LAITRI,LAITQM and LAITQMH for these variables;
+!   the 3D trilinear interpolator is LAITLI;
+!   the available 2D "high order" interpolators are
+!   LAIDDI and LAIDQM.
+!   The SLHD interpolator is never applied on continuity equation.
+
+IF (KWISA == 3) THEN
+
+  !
+  ! * Continuity equation:
+  !
+
+  ! --- 3D part of the RHS requiring a "high order" interpolation:
+  IF(IVLAG == 2) THEN
+    IF(.NOT.LDQMHP.AND..NOT.LDQMP) THEN
+      CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
+       &,KFLDN,KFLDX &
+       &,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+       &,PCSL,PCF)
+    ELSEIF(LDQMP) THEN
+      CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
+       &,KFLDN,KFLDX &
+       &,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+       &,PCSL,PCF)
+    ELSE
+      CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
+       &,KFLDN,KFLDX &
+       &,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+       &,PCSL,PCF)
+    ENDIF
+  ENDIF
+  IF(IVLAG == 4) THEN
+    ! remark: IVLAG == 4 is an obsolescent feature (lfullimp).
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
+     &,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+     &,PCSL,PCF)
+  ENDIF
+
+  ! --- 3D part of the RHS requiring a trilinear interpolation:
+  IF(IVLAG == 3) THEN
+    CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
+     &,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+     &,PCSL,PCF)
+  ENDIF
+
+  ! --- 2D part of the RHS requiring a "high order" interpolation:
+  IF(.NOT.LDQMP.AND..NOT.LDQMHP) THEN
+    CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PCLA,PDLO,KLH0(1,1,0) &
+     &,PX,PDP)
+  ELSE
+    CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PCLA,PDLO,KLH0(1,1,0) &
+     &,PX,PDP)
+  ENDIF
+
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       5.    ORIGIN POINT INTERPOLATIONS FOR SOME MISCELLANEOUS VARIABLES.
+!              -------------------------------------------------------------
+
+! * The interpolations are tri-dimensional ones (excepted for
+!   the horizontal quantity "GWD" which requires a horizontal
+!   interpolation).
+!   Remark: the available 3D "high order" interpolators are
+!   LAITRI,LAITQM and LAITQMH for these variables;
+!   the 3D trilinear interpolator is LAITLI;
+!   the available 2D "high order" interpolators are
+!   LAIDDI and LAIDQM.
+!   The SLHD interpolator is never applied on these variables.
+
+IF (KWISA == 3) THEN
+
+  !
+  ! * 3D term "Y" used in the "LPC_OLD" PC-scheme (NH only):
+  !   It requires a trilinear interpolation.
+  !
+  IF( LPC_OLD.AND.LDNHDYN )THEN
+    CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+     &,PYSL,PYF)
+  ENDIF
+
+  !
+  ! * Additional GMV and GMVS 3D terms required in the "LPC_NOTR" PC-scheme:
+  !   They require trilinear interpolations.
+  !   Remark: the option "LPC_NOTR" is obsolescent.
+  !
+  IF( LPC_NOTR )THEN
+
+    ! - U-momentum equation. 
+    CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+     &,PCUSL,PCUF)
+    
+    ! - V-momentum equation. 
+    CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+     &,PCVSL,PCVF)
+
+    ! - Temperature equation. 
+    CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+     &,PCTSL,PCTF)
+
+    ! - Pressure departure equation. 
+    IF( LDNHDYN )THEN
+      CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+       &,PCSPDSL,PCSPDF)
+    ENDIF
+
+    ! - Vertical divergence equation. 
+    IF( LDNHDYN.AND.(.NOT.LGWADV) )THEN
+      CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+       &,PCSVDSL,PCSVDF)
+    ENDIF
+
+    ! - Continuity equation. 
+    CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+     &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+     &,PCSPSL,PCSPF)
+
+  ENDIF
+
+  !
+  ! * Term "rs/a" used for the deep atmosphere formulation of equations:
+  !   It requires a "high order" interpolation.
+  !
+  IF (LDVERCOR.AND.LDADVFW) THEN
+    IF(.NOT.LDQMHW.AND..NOT.LDQMW) THEN
+      CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+       &,PVCRSSASL,PVCRSSAF)
+    ELSEIF(LDQMW) THEN
+      CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+       &,PVCRSSASL,PVCRSSAF)
+    ELSE
+      CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+       &,PVCRSSASL,PVCRSSAF)
+    ENDIF
+  ENDIF
+
+  !
+  ! * Additional terms required for diagnostic BBC in NH model.
+  !   - Quantity "GWS" requires a 2D horizontal "high order" interpolation.
+  !   - If NSVDLAG=2, quantities "DBBC" and "DPHI" requires a "high order"
+  !     interpolation (SLHD interpolations, vertical Hermite cubic and
+  !     vertical spline cubic interpolations are not coded for these
+  !     quantities).
+  !   - If NSVDLAG=3, quantities "DBBC" and "DPHI" requires a trilinear
+  !     interpolation.
+  !   - Note that the calculation which is done for "DBBC" and "DPHI"
+  !     only provides the interpolated value for the bottom full layer.
+  !
+  IF (LDNHDYN.AND.LRDBBC) THEN
+
+    IF(.NOT.LDQMHVD.AND..NOT.LDQMVD) THEN
+      CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
+      &,KFLDX,PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4) &
+      &,PDLO(1:KPROMA,KFLEV,0:3),KLH0(1:KPROMA,KFLEV,0:3),PGWS,PGWSF)
+    ELSE
+      CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
+      &,KFLDX,PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4) &
+      &,PDLO(1:KPROMA,KFLEV,0:3),KLH0(1:KPROMA,KFLEV,0:3),PGWS,PGWSF)
+    ENDIF
+
+    IF (ISVDLAG == 2) THEN
+
+      IF(.NOT.LDQMHVD.AND..NOT.LDQMVD) THEN
+        CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
+         &,KFLDX,PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4) &
+         &,PDLO(1:KPROMA,KFLEV,0:3),KL0(1:KPROMA,KFLEV,0:3) &
+         &,PDVER(1:KPROMA,KFLEV),PVINTW(1:KPROMA,KFLEV,2:4) &
+         &,PDBBC,PDBBCF)
+        CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
+         &,KFLDX,PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4) &
+         &,PDLO(1:KPROMA,KFLEV,0:3),KL0(1:KPROMA,KFLEV,0:3) &
+         &,PDVER(1:KPROMA,KFLEV),PVINTW(1:KPROMA,KFLEV,2:4) &
+         &,PDPHI,PDPHIF)
+      ELSEIF(LDQMVD) THEN
+        CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
+         &,KFLDX,PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4) &
+         &,PDLO(1:KPROMA,KFLEV,0:3),KL0(1:KPROMA,KFLEV,0:3) &
+         &,PDVER(1:KPROMA,KFLEV),PVINTW(1:KPROMA,KFLEV,2:4) &
+         &,PDBBC,PDBBCF)
+        CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
+         &,KFLDX,PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4) &
+         &,PDLO(1:KPROMA,KFLEV,0:3),KL0(1:KPROMA,KFLEV,0:3) &
+         &,PDVER(1:KPROMA,KFLEV),PVINTW(1:KPROMA,KFLEV,2:4) &
+         &,PDPHI,PDPHIF)
+      ELSE
+        CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
+         &,KFLDX,PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4) &
+         &,PDLO(1:KPROMA,KFLEV,0:3),KL0(1:KPROMA,KFLEV,0:3) &
+         &,PDVER(1:KPROMA,KFLEV),PVINTW(1:KPROMA,KFLEV,2:4) &
+         &,PDBBC,PDBBCF)
+        CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
+         &,KFLDX,PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4) &
+         &,PDLO(1:KPROMA,KFLEV,0:3),KL0(1:KPROMA,KFLEV,0:3) &
+         &,PDVER(1:KPROMA,KFLEV),PVINTW(1:KPROMA,KFLEV,2:4) &
+         &,PDPHI,PDPHIF)
+      ENDIF
+
+    ELSEIF (ISVDLAG == 3) THEN
+
+      CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
+       &,KFLDX,PDLAT(1:KPROMA,KFLEV),PDLO(1:KPROMA,KFLEV,1:2) &
+       &,KL0(1:KPROMA,KFLEV,1:2),PDVER(1:KPROMA,KFLEV) &
+       &,PDBBC,PDBBCF)
+      CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
+       &,KFLDX,PDLAT(1:KPROMA,KFLEV),PDLO(1:KPROMA,KFLEV,1:2) &
+       &,KL0(1:KPROMA,KFLEV,1:2),PDVER(1:KPROMA,KFLEV) &
+       &,PDPHI,PDPHIF)
+
+    ENDIF
+
+  ENDIF
+
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       6.    ORIGIN POINT INTERPOLATIONS FOR U AND V.
+!              ----------------------------------------
+
 !  (U and V only; used in adjoint of semi-Lagrangian. Assumes NWLAG=3,
 !  simple cubic and linear interpolations)
 
 IF (KWISA == 4) THEN
 
   CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-    &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+    &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
     &,PUSL,PUF)
   CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-    &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+    &,KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
     &,PVSL,PVF)
-!       Save PUF,PVF in case of refined treatment of
-!       Coriolis term and lagged physics in 2TL scheme:
+  ! * Save PUF,PVF in case of refined treatment of
+  !   Coriolis term and lagged physics in 2TL scheme:
   PUFZ(KSTART:KPROF,1:KFLEV)=PUF(KSTART:KPROF,1:KFLEV)
   PVFZ(KSTART:KPROF,1:KFLEV)=PVF(KSTART:KPROF,1:KFLEV)
   CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-    &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+    &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
     &,PUSL2,ZUF)
   CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-    &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+    &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
     &,PVSL2,ZVF)
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
@@ -1205,6 +1352,7 @@ ENDIF
 !     ------------------------------------------------------------------
 
 !*       7.    DESALLOCATIONS.
+!              ---------------
 
 IF (ALLOCATED(ZSVDF)) DEALLOCATE(ZSVDF)
 IF (ALLOCATED(ZSPDF)) DEALLOCATE(ZSPDF)

@@ -23,28 +23,15 @@ SAVE
 !     NFGISH :   unit number for first-guess spectral data
 !     NFGIGG :   unit number for first-guess grid-point data
 !     NPOSSH :   output unit number (spectral fields)              CPREP1
-!     NFREQ2 :   unit number for freqencies arrays FREQ and FREQ2 (YOMNMI)
-!     NSAVSP :   unit number for saving spectral arrays           (CNMI)
 !     NTIDE  :   unit number for the LFI file containing the total tendencies
-!     NLTYPE :   unit number for LTYPGR, LTYPDB and LTYPTD arrays (YOMNMI)
 !     NPDIRL :   unit number for post-processing directory listing
 !     NPPPSH :   unit number for post-processed spherical harmonics WRPLPP
-
-!     NFFUNC :   unit number for Fspalt(1,jlev,jvar) and Fspsur(1,1) with the
-!                number of simulations.                             EVCOST
-!     NFSPNC :   unit number for Fspalt(jlev,jvar,jn) and Fspsur(1,jn)
-!                with the number of simulations.                    EVCOST
-!     NFDIT0 :   unit number for global distance at t0 with the
-!                number of simulations.                              SIM4D
-!     NFSPT0 :   unit number for distance at t0 (by field and wave number)
-!                at the begining and at the end of the minimisation COSTRA
 
 
 !     NULDILA:   unit number for dilatation matrix (SUDIL,DILAT,SPDILA)
 !     NULCONT:   unit number for contraction matrix (SUDIL,DILAT,SPDILA)
 !     NULROTC:   unit number for upper troncature rotation matrix (SUROT,SPORTS)
 
-!     NULLEG :   unit number for Legendre polynomials
 !     NULCO  :   unit number for coupled fields (ICMCO)
 !     NPODDH :   unit number for mask diagnostic files (DDH)
 !     NULRCF :   unit number for restart control file
@@ -85,8 +72,6 @@ INTEGER_M :: NULOUT
 INTEGER_M :: NULNAM
 INTEGER_M :: NCMAFL(10)
 INTEGER_M :: NPOSSH
-INTEGER_M :: NFREQ2
-INTEGER_M :: NLTYPE
 INTEGER_M :: NTIDE
 INTEGER_M :: NTRJSH
 INTEGER_M :: NINMSH
@@ -97,12 +82,6 @@ INTEGER_M :: NFGIGG
 INTEGER_M :: NPPPSH
 INTEGER_M :: NULTMP
 INTEGER_M :: NPODDH
-INTEGER_M :: NULLEG
-INTEGER_M :: NSAVSP
-INTEGER_M :: NFFUNC
-INTEGER_M :: NFSPNC
-INTEGER_M :: NFDIT0
-INTEGER_M :: NFSPT0
 INTEGER_M :: NULCL1
 INTEGER_M :: NULCL2
 INTEGER_M :: NULASE

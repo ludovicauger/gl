@@ -104,7 +104,7 @@ LOGICAL LDBIASCVT   !LDBIASCVT = BIAS CORRECTED VALUE TAKEN SWITCH
 
 !-----------------------------------------------------------------------
 
-#include "stmfun2.h"
+#include "stmfun.h"
 !*
 
 !        0.             PRESET

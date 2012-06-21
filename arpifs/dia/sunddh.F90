@@ -60,6 +60,7 @@ SUBROUTINE SUNDDH
 !     00-05-15. C. Jakob: new surface DDH (Tiles et al.)
 !     01-01-26 R. El Khatib sucddh moved from su0yoma and called under LECMWF
 !        R. El Khatib : 01-08-07 Pruning options
+!     02-09-30  JJMorcrette: ECMWF PAR, UV, CAPE
 !     ------------------------------------------------------------------
 
 
@@ -339,7 +340,8 @@ IF (LECMWF) THEN
 
 !      number of free-style fuxes
 
-  NDHFFS = 18
+!  NDHFFS = 18
+  NDHFFS = 21
 
 ELSE
 

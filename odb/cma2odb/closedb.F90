@@ -5,9 +5,11 @@ USE odb_module
 USE yomlun, only : NULOUT
 USE context, only : mctx_debug_proc
 implicit none
+INTERFACE
+#include "getactivedb.h"
+END INTERFACE
 logical         , intent(in)    :: ldsave
 INTEGER_M :: j, iret, ihandle
-INTEGER_M,external :: getactivedb
 
 #include "openmp_obs.h"
 
@@ -21,6 +23,8 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
 endif
 
 if (ldsave) CALL update_desc(-1)
+
+call getmemstat(0,'In CLOSEDB before ODB_close() of '//trim(COPENDB(NACTIVEDB)))
 
 iret = ODB_close(ihandle, save=ldsave)
 NHANDLEDB(NACTIVEDB) = 0

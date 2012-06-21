@@ -1,0 +1,524 @@
+MODULE GFL_SUBS
+
+!     Purpose.
+!     --------
+
+!      GFL_SUBS contains routines to do basic manipulatutions of GFL descriptors 
+
+!     Author.
+!     -------
+!     Mats Hamrud(ECMWF)
+
+!     Modifications.
+!     --------------
+!        Original : 2003-03-01
+!        Modifications:
+!        03/07/09 C. Fischer - add Arome/Aladin attributes
+
+!-------------------------------------------------------------------------
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE TYPE_GFLS ,ONLY : TYPE_GFL_COMP 
+USE YOM_YGFL , ONLY : YGFL,JPGFL,YGFLC,YL,YI,YA
+
+IMPLICIT NONE
+SAVE
+
+PRIVATE
+PUBLIC DEFINE_GFL_COMP,PRINT_GFL,SET_GFL_ATTR,DEACT_CLOUD_GFL,REACT_CLOUD_GFL
+
+! For internal use
+TYPE(TYPE_GFL_COMP),POINTER :: YLASTGFLC ! Pointer to last defined field
+TYPE(TYPE_GFL_COMP),POINTER :: YPTRC     ! Temporary field pointer
+TYPE(TYPE_GFL_COMP)  :: YL_SAVE ! For saving status of cloud fields
+TYPE(TYPE_GFL_COMP)  :: YI_SAVE ! For saving status of cloud fields
+TYPE(TYPE_GFL_COMP)  :: YA_SAVE ! For saving status of cloud fields
+
+CONTAINS
+
+SUBROUTINE DEFINE_GFL_COMP(YDGFLC,CDNAME,KGRIB,LDGP,LDREQIN,LDERS,LD5,LDT1,&
+ & LDGPINGP)
+
+!**** *DEFINE_GFL_COMP*  - Setup indivual GFL field
+ 
+!     Purpose.
+!     --------
+!     Basic allocation of GFL descriptor structure (on first call)
+!     Setup basic attributes of individual GFL component
+
+!        Explicit arguments :
+!        --------------------
+
+!        YDGFLC  - field handle
+!        CDNAME  - field ARPEGE name
+!        KGRIB   - GRIB code
+!        LDGP    - if TRUE gridpoint field
+!        LDREQIN - TRUE if required in input
+!        LDERS   - TRUE if derivatives required (only possible for spectral field)
+!        LD5     - TRUE if field needs to be present in trajectory (T5)
+!        LD1     - TRUE if field needs to be present in t+dt array (GFLT1) 
+
+!     Author.
+!     -------
+!      Mats Hamrud  *ECMWF*
+
+!     Modifications.
+!     --------------
+!      Original : 2003-03-01
+!      Modifications:
+!      03/07/09 C. Fischer - add Arome/Aladin attributes
+
+!-------------------------------------------------------------------------
+
+TYPE(TYPE_GFL_COMP),TARGET :: YDGFLC
+CHARACTER(LEN=16),INTENT(IN) :: CDNAME
+INTEGER_M,INTENT(IN) :: KGRIB
+LOGICAL,INTENT(IN) ::   LDREQIN
+LOGICAL,INTENT(IN) ::   LDGP
+LOGICAL,INTENT(IN) ::   LDERS 
+LOGICAL,INTENT(IN) ::   LD5 
+LOGICAL,INTENT(IN) ::   LDT1
+LOGICAL,INTENT(IN),OPTIONAL ::   LDGPINGP
+ 
+INTEGER_M :: JGFL, IFL, IPT, ICURFLDPT
+LOGICAL,SAVE :: LLFIRSTCALL = .TRUE.
+
+!-------------------------------------------------------------------------
+
+!       1. Initialization of YGFL on first call to this routine
+!          ----------------------------------------------------
+
+IF(LLFIRSTCALL) THEN
+  YGFL%NUMFLDS     = 0
+  YGFL%NUMFLDS9    = 0
+  YGFL%NUMFLDS1    = 0
+  YGFL%NUMFLDS5    = 0
+  YGFL%NUMFLDSSLP  = 0
+  YGFL%NUMFLDS_SPL = 0
+  YGFL%NDIM        = 0
+  YGFL%NDIM0       = 0
+  YGFL%NDIM9       = 0
+  YGFL%NDIM1       = 0
+  YGFL%NDIM5       = 0
+  YGFL%NDIMSLP     = 0
+  YGFL%NDIM_SPL    = 0
+  YGFL%NDERS       = 0
+  YGFL%NUMSPFLDS   = 0
+  YGFL%NUMGPFLDS   = 0
+  YGFL%NUMSPFLDS1  = 0
+  DO JGFL=1,JPGFL
+    YGFLC(JGFL)%CNAME=''
+    YGFLC(JGFL)%LADV = .FALSE.
+    YGFLC(JGFL)%IGRBCODE = -999
+    YGFLC(JGFL)%LREQIN = .FALSE.
+    YGFLC(JGFL)%LGPINGP = .TRUE.
+    YGFLC(JGFL)%LGP = .FALSE.
+    YGFLC(JGFL)%LSP = .FALSE.
+    YGFLC(JGFL)%LCDERS = .FALSE.
+    YGFLC(JGFL)%LT9 = .FALSE.
+    YGFLC(JGFL)%LT1 = .FALSE.
+    YGFLC(JGFL)%LT5 = .FALSE.
+    YGFLC(JGFL)%LSLP = .FALSE.
+    YGFLC(JGFL)%LADJUST0 = .FALSE.
+    YGFLC(JGFL)%LADJUST1 = .FALSE.
+    YGFLC(JGFL)%LCOUPLING = .FALSE.
+    YGFLC(JGFL)%LBIPER = .FALSE.
+    YGFLC(JGFL)%CSLINT=''
+    YGFLC(JGFL)%MP = -99
+    YGFLC(JGFL)%MPL = -99
+    YGFLC(JGFL)%MPM = -99
+    YGFLC(JGFL)%MP9 = -99
+    YGFLC(JGFL)%MP1 = -99
+    YGFLC(JGFL)%MP5 = -99
+    YGFLC(JGFL)%MP5L = -99
+    YGFLC(JGFL)%MP5M = -99
+    YGFLC(JGFL)%MPSLP = -99
+    YGFLC(JGFL)%MP_SPL = -99
+    YGFLC(JGFL)%MPSP = -99
+  ENDDO
+  NULLIFY(YLASTGFLC)
+  LLFIRSTCALL = .FALSE.
+ENDIF
+
+!-------------------------------------------------------------------------
+
+!      2. Define GFL component
+!         --------------------
+
+!      2.1 Some checks
+IF(LDGP) THEN
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(.NOT. YGFLC(JGFL)%LGP) THEN
+      !        Grid-point fields should be defined before any spectral field 
+      CALL ABOR1('YOMMFL:DEFINE_GFL_COMP:GRIDPOINT BEFORE SPECTRAL')
+    ENDIF
+  ENDDO
+ENDIF
+IF(LDGP) THEN
+  IF(LDERS) THEN
+    !      Derivatives can only be defined for spectral fields
+    CALL ABOR1('YOMMFL:DEFINE_GFL_COMP:DERIVATIVES ONLY WITH SPECTRAL')
+  ENDIF
+ENDIF
+IF(YGFL%NUMFLDS == JPGFL) THEN
+  WRITE(NULOUT,*) ' MAXIMUM NUMBER OF FIELDS ALREADY DEFINED'
+  CALL ABOR1('YOMMFL: EXCEED NUMBER OF FIELDS')
+ENDIF
+
+!      2.2 Define field attributes
+
+ICURFLDPT = YGFL%NUMFLDS+1
+
+YDGFLC%LACTIVE = .TRUE.
+YDGFLC%CNAME = CDNAME
+YDGFLC%IGRBCODE = KGRIB
+YDGFLC%LREQIN = LDREQIN
+YDGFLC%LGP = LDGP
+YDGFLC%LSP= .NOT. YDGFLC%LGP
+YDGFLC%LT5 = LD5
+YDGFLC%LT1 = LDT1
+YDGFLC%LCDERS  = LDERS
+IF(PRESENT(LDGPINGP)) YDGFLC%LGPINGP=LDGPINGP
+
+!    2.3  Numbers of fields and dimensions
+YGFL%NUMFLDS = YGFL%NUMFLDS+1
+IF (YDGFLC%LT5) YGFL%NUMFLDS5 = YGFL%NUMFLDS5+1
+
+IF(YDGFLC%LCDERS) THEN
+  YGFL%NDIM = YGFL%NDIM+3
+  YGFL%NDIM0 = YGFL%NDIM0+3
+  YGFL%NDERS = YGFL%NDERS+1
+  IF (YDGFLC%LT5) YGFL%NDIM5 = YGFL%NDIM5+3
+ELSE
+  YGFL%NDIM = YGFL%NDIM+1
+  YGFL%NDIM0 = YGFL%NDIM0+1
+  IF (YDGFLC%LT5) YGFL%NDIM5 = YGFL%NDIM5+1
+ENDIF
+
+IF(YDGFLC%LSP) THEN
+  YGFL%NUMSPFLDS =YGFL%NUMSPFLDS+1
+ELSE
+  YGFL%NUMGPFLDS =YGFL%NUMGPFLDS+1
+ENDIF
+
+IF (YDGFLC%LT1)  THEN
+  YGFL%NUMFLDS1 = YGFL%NUMFLDS1+1
+  YGFL%NDIM1 = YGFL%NDIM1+1
+  IF (YDGFLC%LSP) YGFL%NUMSPFLDS1 =YGFL%NUMSPFLDS1+1
+ENDIF  
+
+!    2.4  Define field "pointers"
+YDGFLC%MP5 = -99
+IF (YDGFLC%LGP) THEN
+  YDGFLC%MP = YGFL%NDIM0
+  IF (YDGFLC%LT5) YDGFLC%MP5 = YGFL%NDIM5
+ELSE
+  YDGFLC%MP = YGFL%NUMFLDS
+  IF (YDGFLC%LT5) YDGFLC%MP5 = YGFL%NUMFLDS5
+ENDIF
+IF (YDGFLC%LCDERS) THEN
+  YDGFLC%MPM = YDGFLC%MP+YGFL%NDERS
+  YDGFLC%MPL = YDGFLC%MP+2*YGFL%NDERS
+  IF(YDGFLC%LT5) THEN
+    YDGFLC%MP5M = YDGFLC%MP5+YGFL%NDERS
+    YDGFLC%MP5L = YDGFLC%MP5+2*YGFL%NDERS
+  ENDIF
+ELSE
+  YDGFLC%MPL = -99
+  YDGFLC%MPM = -99
+  YDGFLC%MP5L = -99
+  YDGFLC%MP5M = -99
+ENDIF
+
+IF(YDGFLC%LSP) THEN
+  YDGFLC%MPSP = YGFL%NUMSPFLDS
+ELSE
+  YDGFLC%MPSP = -99
+ENDIF
+
+IF (YDGFLC%LT1)  THEN
+  YDGFLC%MP1 = YGFL%NUMFLDS1
+ELSE
+  YDGFLC%MP1 = -99
+ENDIF  
+  
+
+!      2.6  Possibly reassign pointers (needed for multiple fields with derivatives)
+
+IF(ASSOCIATED(YLASTGFLC)) THEN
+  YPTRC=>YLASTGFLC
+  DO
+    IF(.NOT.LDGP) THEN
+      IF(YPTRC%LCDERS) THEN
+        YPTRC%MPM = YPTRC%MPM+1
+        IF(LDERS)THEN
+          YPTRC%MPL = YPTRC%MPL+2
+        ELSE
+          YPTRC%MPL = YPTRC%MPL+1
+        ENDIF
+      ENDIF
+      WRITE(NULOUT,*)' DEFINE_GFL_COMP:CHECKING ',YPTRC%CNAME
+      WRITE(NULOUT,*)' REASSIGNED MPL=',YPTRC%MPL,' MPM=',YPTRC%MPM
+      IF (YDGFLC%LT5) THEN
+        IF(YPTRC%LT5) THEN
+          IF(YPTRC%LCDERS) THEN
+            YPTRC%MP5M = YPTRC%MP5M+1
+            IF(LDERS)THEN
+              YPTRC%MP5L = YPTRC%MP5L+2
+            ELSE
+              YPTRC%MP5L = YPTRC%MP5L+1
+            ENDIF
+          ENDIF
+          WRITE(NULOUT,*)' REASSIGNED MP5L=',YPTRC%MP5L,' MP5M=',YPTRC%MP5M
+        ENDIF
+      ENDIF
+
+    ENDIF
+    IF(.NOT.ASSOCIATED(YPTRC%PREVIOUS)) EXIT
+    YPTRC=>YPTRC%PREVIOUS
+  ENDDO
+ENDIF
+
+!    2.7  Point to last defined field
+YDGFLC%PREVIOUS=>YLASTGFLC
+YLASTGFLC => YDGFLC
+
+!     ------------------------------------------------------------------
+END SUBROUTINE DEFINE_GFL_COMP
+
+!=========================================================================
+
+SUBROUTINE SET_GFL_ATTR(YDGFLC,LDADV,LDT9,LDSLP,LDADJUST0,LDADJUST1,&
+                       &LDCOUPLING,LDBIPER,CDSLINT)
+
+!**** *SET_GFL_ATTR* Add attributes to previously setup GFL components
+
+!     Purpose.
+!     --------
+!     Add further attributes to previously setup, by call to DEFINE_GFL_COMP, GFL components
+
+!        Explicit arguments :
+!        --------------------
+!        LDADV   - TRUE if field to be advected
+!        LDT9    - TRUE if field present in t-dt
+!        LDSLP   - TRUE if field present S.L. physics
+!        LDADJUST0  - TRUE if field to be adjusted at t
+!        LDADJUST1  - TRUE if field to be adjusted at t+dt
+!        LDCOUPLING - TRUE if field to be coupled
+!        LDBIPER    - TRUE if field to be biperiodised
+!        CDSLINT - S.L. interpolator
+
+!     Author.
+!     -------
+!      Mats Hamrud  *ECMWF*
+
+!     Modifications.
+!     --------------
+!      Original : 2003-03-01
+!      Modifications:
+!      03/07/09 C. Fischer - add Arome/Aladin attributes
+!-------------------------------------------------------------------------
+
+TYPE(TYPE_GFL_COMP),TARGET :: YDGFLC
+LOGICAL,INTENT(IN),OPTIONAL :: LDADV
+LOGICAL,INTENT(IN),OPTIONAL :: LDT9 
+LOGICAL,INTENT(IN),OPTIONAL :: LDSLP
+LOGICAL,INTENT(IN),OPTIONAL :: LDADJUST0
+LOGICAL,INTENT(IN),OPTIONAL :: LDADJUST1
+LOGICAL,INTENT(IN),OPTIONAL :: LDCOUPLING
+LOGICAL,INTENT(IN),OPTIONAL :: LDBIPER
+CHARACTER(LEN=10),INTENT(IN),OPTIONAL  :: CDSLINT
+
+INTEGER_M :: IGFLPTR
+
+!-------------------------------------------------------------------------
+
+IF(YDGFLC%MP < 1 .OR. YDGFLC%MP > YGFL%NUMFLDS) THEN
+  CALL ABOR1('SET_GFL_ATTR: GFL COMPONENT NOT SET UP')
+ELSE
+  IGFLPTR=YDGFLC%MP
+ENDIF
+
+IF(PRESENT(LDADV)) THEN
+  YDGFLC%LADV = LDADV
+ENDIF
+
+! Other timelevels etc.
+
+IF(PRESENT(LDT9)) THEN
+  YDGFLC%LT9 = LDT9
+ENDIF
+IF(YDGFLC%LT9 .AND. YDGFLC%MP9 == -99 ) THEN
+  YGFL%NUMFLDS9 = YGFL%NUMFLDS9+1
+  YGFL%NDIM  = YGFL%NDIM+1
+  YGFL%NDIM9 = YGFL%NDIM9+1
+  YDGFLC%MP9 = YGFL%NDIM0+YGFL%NUMFLDS9
+ELSE
+  YDGFLC%MP9 = YDGFLC%MP
+  WRITE(NULOUT,*) 'WARNING YDGFLC%MP9 = YDGFLC%MP',YDGFLC%MP9,YDGFLC%MP
+ENDIF
+
+IF(PRESENT(LDSLP)) THEN
+  YDGFLC%LSLP = LDSLP
+ENDIF
+IF(YDGFLC%MPSLP == -99) THEN
+  IF(YDGFLC%LSLP) THEN
+    YGFL%NUMFLDSSLP = YGFL%NUMFLDSSLP+1
+    YGFL%NDIMSLP = YGFL%NDIMSLP+1
+    YDGFLC%MPSLP = YGFL%NUMFLDSSLP
+  ENDIF
+ENDIF
+
+! LAM attributes (do not involve extra dimensioning or pointers)
+
+IF(PRESENT(LDADJUST0)) THEN
+  YDGFLC%LADJUST0 = LDADJUST0
+ENDIF
+IF(PRESENT(LDADJUST1)) THEN
+  YDGFLC%LADJUST1 = LDADJUST1
+ENDIF
+IF(PRESENT(LDCOUPLING)) THEN
+  YDGFLC%LCOUPLING = LDCOUPLING
+ENDIF
+IF(PRESENT(LDBIPER)) THEN
+  YDGFLC%LBIPER = LDBIPER
+ENDIF
+
+IF(PRESENT(CDSLINT)) THEN
+  YDGFLC%CSLINT=CDSLINT
+  IF(YDGFLC%MP_SPL == -99) THEN
+    IF(CDSLINT == 'LAITVSPCQM') THEN
+      YGFL%NUMFLDS_SPL = YGFL%NUMFLDS_SPL+1
+      YGFL%NDIM_SPL = YGFL%NDIM_SPL+1
+      YDGFLC%MP_SPL = YGFL%NUMFLDS_SPL
+    ENDIF
+  ENDIF
+ENDIF
+
+!     -------------------------------------------------------------------
+END SUBROUTINE SET_GFL_ATTR
+
+!=========================================================================
+
+SUBROUTINE PRINT_GFL
+
+!**** *PRINT_GFL*  - Print GFL attributes
+
+!     -------------------------------------------------------------------
+
+WRITE(NULOUT,*) ' ---- GFL COMPONENT ATTRIBUTES ----'
+IF(ASSOCIATED(YLASTGFLC)) THEN
+  YPTRC=>YLASTGFLC
+  DO
+    WRITE(NULOUT,*) ' GFL COMPONENT DEFINED - NAME=',&
+     & YPTRC%CNAME,' GRIBCODE=', YPTRC%IGRBCODE
+    WRITE(NULOUT,*)' LGP=',YPTRC%LGP,' LREQIN=',YPTRC%LREQIN,' LCDERS=',&
+     & YPTRC%LCDERS,' LADV=',YPTRC%LADV,' LSLP=',YPTRC%LSLP
+    WRITE(NULOUT,*)' LADJUST0=',YPTRC%LADJUST0,' LADJUST1=',YPTRC%LADJUST1,&
+     &' LCOUPLING=',YPTRC%LCOUPLING,' LBIPER=',YPTRC%LBIPER
+    WRITE(NULOUT,*)' CSLINT=',YPTRC%CSLINT
+    WRITE(NULOUT,*)' MP=',YPTRC%MP,' MPL=',YPTRC%MPL,&
+     & ' MPM=',YPTRC%MPM,' MP9=',YPTRC%MP9,' MP1=',YPTRC%MP1,&
+     & ' MP5=',YPTRC%MP5,' MP5L=',YPTRC%MP5L,' MP5M=',YPTRC%MP5M, &
+     & ' MPSLP=',YPTRC%MPSLP,' MPSP=',YPTRC%MPSP
+    IF(.NOT.ASSOCIATED(YPTRC%PREVIOUS)) EXIT
+    YPTRC=>YPTRC%PREVIOUS
+  ENDDO
+ENDIF
+
+WRITE(NULOUT,*) ' ---- YGFL ATTRIBUTES ----'
+WRITE(NULOUT,*) ' YGFL%NUMFLDS=',YGFL%NUMFLDS,&
+&' YGFL%NUMSPFLDS=',YGFL%NUMSPFLDS,' YGFL%NDERS=',YGFL%NDERS 
+WRITE(NULOUT,*) ' YGFL%NDIM=',YGFL%NDIM,' YGFL%NDIM0=',YGFL%NDIM0,&
+ & ' YGFL%NDIM9=',YGFL%NDIM9,' YGFL%NDIM1=',YGFL%NDIM1,&
+ & ' YGFL%NDIM5=',YGFL%NDIM5,' YGFL%NDIMSLP=',YGFL%NDIMSLP
+!!$WRITE(NULOUT,*) ' YGFL%CNAMES=',YGFL%CNAMES(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%IGRBCODE=',YGFL%IGRBCODE(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%LREQIN=',YGFL%LREQIN(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%LADV=',YGFL%LADV(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%CSLINT=',YGFL%CSLINT(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%MP=',YGFL%MP(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%LSP=',YGFL%LSP(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%MPSP=',YGFL%MPSP(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%LCDERS=',YGFL%LCDERS(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%MPL=',YGFL%MPL(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%MPM=',YGFL%MPM(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%LT9=',YGFL%LT9(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%MP9=',YGFL%MP9(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%LT1=',YGFL%LT1(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%MP1=',YGFL%MP1(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%LT5=',YGFL%LT5(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%MP5=',YGFL%MP5(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%MP5L=',YGFL%MP5L(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%MP5M=',YGFL%MP5M(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%LSLP=',YGFL%LSLP(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%MPSLP=',YGFL%MPSLP(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%LADJUST0=',YGFL%LADJUST0(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%LADJUST1=',YGFL%LADJUST1(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%LCOUPLING=',YGFL%LCOUPLING(1:YGFL%NUMFLDS)
+!!$WRITE(NULOUT,*) ' YGFL%LBIPER=',YGFL%LBIPER(1:YGFL%NUMFLDS)
+WRITE(NULOUT,*) ' --------------------------------------------'
+END SUBROUTINE PRINT_GFL
+
+!=========================================================================
+
+SUBROUTINE DEACT_CLOUD_GFL
+
+!**** *DEACT_CLOUD_GFL* Deactivate prognostic cloud variables
+
+!     ------------------------------------------------------------------
+
+INTEGER_M :: JGFL
+
+YL_SAVE%LACTIVE=YL%LACTIVE
+YL_SAVE%LADV=YL%LADV
+YL_SAVE%LGP=YL%LGP
+IF(YL%LGP) YGFL%NUMGPFLDS=YGFL%NUMGPFLDS-1
+YL%LACTIVE=.FALSE.
+YL%LADV=.FALSE.
+YL%LGP=.FALSE.
+YI_SAVE%LACTIVE=YI%LACTIVE
+YI_SAVE%LADV=YI%LADV
+YI_SAVE%LGP=YI%LGP
+IF(YI%LGP) YGFL%NUMGPFLDS=YGFL%NUMGPFLDS-1
+YI%LACTIVE=.FALSE.
+YI%LADV=.FALSE.
+YI%LGP=.FALSE.
+YA_SAVE%LACTIVE=YA%LACTIVE
+YA_SAVE%LADV=YA%LADV
+YA_SAVE%LGP=YA%LGP
+IF(YA%LGP) YGFL%NUMGPFLDS=YGFL%NUMGPFLDS-1
+YA%LACTIVE=.FALSE.
+YA%LADV=.FALSE.
+YA%LGP=.FALSE.
+
+END SUBROUTINE DEACT_CLOUD_GFL
+
+!=========================================================================
+
+SUBROUTINE REACT_CLOUD_GFL
+!**** *REACT_CLOUD_GFL* Reactivate prognostic cloud variables
+
+INTEGER_M :: JGFL
+
+!     ------------------------------------------------------------------
+YL%LACTIVE=YL_SAVE%LACTIVE
+YL%LADV=YL_SAVE%LADV
+YL%LGP=YL_SAVE%LGP
+IF(YL%LGP) YGFL%NUMGPFLDS=YGFL%NUMGPFLDS+1
+YI%LACTIVE=YI_SAVE%LACTIVE
+YI%LADV=YI_SAVE%LADV
+YI%LGP=YI_SAVE%LGP
+IF(YI%LGP) YGFL%NUMGPFLDS=YGFL%NUMGPFLDS+1
+YA%LACTIVE=YA_SAVE%LACTIVE
+YA%LADV=YA_SAVE%LADV
+YA%LGP=YA_SAVE%LGP
+IF(YA%LGP) YGFL%NUMGPFLDS=YGFL%NUMGPFLDS+1
+
+!     ------------------------------------------------------------------
+END SUBROUTINE REACT_CLOUD_GFL
+
+!=========================================================================
+
+END MODULE GFL_SUBS

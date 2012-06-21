@@ -88,6 +88,7 @@ SAVE
 !         : 2 ===> Selection by the Rayleigh quotient
 ! ZEPSNEG : N1CG1 : control the positivity of the Hessian during the minimization
 ! LAMV_REASSIGN_PASSIVE : Passive calculation of predictors for AMV bias correction
+! LREO3_BCOR: Switch for ozone bias correction
 
 !========= SIMULATED OBSERVATION EVENTS MANAGEMENT==================
 
@@ -120,6 +121,7 @@ SAVE
 
 !========= ASSIMILATION WITH THE T.L. MODEL (nconf 131) ==========
 ! NUPTRA  : number of updates of the trajectory during the minimisation.
+! MUPTRA  : Maximum number of updates of the trajectory during the minimisation
 
 !========= Combined conjugate-gradient and Lanczos algorithm =====
 ! LAVCGL  : .T. ====> use combined conjugate-gradient / Lanczos scheme
@@ -134,6 +136,11 @@ SAVE
 ! LGCVJO  : (Internal) calculate Jo gradient for random departues.
 ! GCVJO   : (Internal) Jo at analysis point
 ! LFDBERR :  .T. => write bg and an error estimates to FDB
+
+! L_INFO_CONTENT      : .T. => Calculate information content (degrees of freedom for signal, etc.)
+! N_INFO_CONTENT_METHOD : 1 => Use Bai et al's algorthm
+!                         2 => Use analysis-difference method
+! N_INFO_CONTENT_SEED : Random number seed for randomized trace estimate.
 
 INTEGER_M, PARAMETER :: JPNRFT=40
 INTEGER_M :: NREFTS(0:JPNRFT)
@@ -154,6 +161,7 @@ INTEGER_M :: NFRANA
 INTEGER_M :: NFRGRA
 INTEGER_M :: NSIM4DL
 INTEGER_M :: NUPTRA
+INTEGER_M :: MUPTRA
 INTEGER_M :: NPCVECS
 INTEGER_M :: NBGVECS
 INTEGER_M :: MCGLVEC
@@ -220,6 +228,10 @@ LOGICAL L3DFGAT
 LOGICAL LFDBERR
 LOGICAL LAVARC
 LOGICAL :: LAMV_REASSIGN_PASSIVE
+LOGICAL :: LREO3_BCOR
+LOGICAL :: L_INFO_CONTENT
+INTEGER_M :: N_INFO_CONTENT_METHOD
+INTEGER_M :: N_INFO_CONTENT_SEED
 INTEGER_M :: N1IMP
 INTEGER_M :: NPRECO
 INTEGER_M :: NBFGSB

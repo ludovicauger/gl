@@ -13,6 +13,7 @@ integer iret           ! error code
 character*3 cerr       ! string to hold error code
 
 ibufrProdsize=50000
+ibufrProdsize=100000
 print*,'buopen:presetting bufr product size=',ibufrProdsize
 if (allocated(ibufrProduct)) deallocate(ibufrProduct)
 allocate(ibufrProduct(ibufrProdsize))
@@ -28,3 +29,4 @@ print*,' '
 
 return
 end
+ 

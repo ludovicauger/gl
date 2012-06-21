@@ -35,9 +35,14 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 
 IMPLICIT NONE
 
-INTEGER_M :: INFO, IRET
-REAL_B :: ZINFO
+INTEGER_M :: INFO(1), IRET
+REAL_B :: ZINFO(1)
 
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+#include "abortdb.h"
+END INTERFACE
 
 WRITE (NULOUT,501)
 

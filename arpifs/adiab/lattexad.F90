@@ -1,6 +1,5 @@
-SUBROUTINE LATTEXAD(KPROMA,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
+SUBROUTINE LATTEXAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA &
                  &,KFLEN,KWLAG,KTLAG &
-                 &,LDADVO3 &
                  &,PDTS2,PBT,PBDT,PXI &
                  &,KSTEP,KTRSLTYPE,LDTWOTL,LDSETTLS &
                  &,LDADVF,LD2TLFF &
@@ -9,11 +8,11 @@ SUBROUTINE LATTEXAD(KPROMA,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
                  &,PSGRTL,PSGRTM,PRCORI,POMVRL,POMVRM,PCMSLP0 &
                  &,POROG,POROGL,POROGM,PTSUR,PRD,PCORDIH,PCORDIF &
                  &,PKAP,PVVEL,PRDELP,PEVEL &
-                 &,PUT0,PVT0,PTT0,PQT0,PO3T0,PSVT0 &
+                 &,PUT0,PVT0,PTT0,PGFL &
                  &,PKAP5,PVVEL5,PRDELP5,PEVEL5,PTT5 &
                  &,PUNLT9,PVNLT9,PTNLT9 &
                  &,PUL0,PVL0,PTL0 &
-                 &,PUL9,PVL9,PTL9,PQL9,PO3L9,PSVL9 &
+                 &,PUL9,PVL9,PTL9,PGFLL9 &
                  &,PUT1,PVT1,PTT1 &
                  &,PUSI,PVSI,PTSI &
                  &,CDLOCK)
@@ -62,13 +61,11 @@ SUBROUTINE LATTEXAD(KPROMA,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
 !          KPROMA  - horizontal dimension.
 !          KSTART  - first element of work.
 !          KPROF   - depth of work.
-!          KFPASS  - number of passive scalars in grid-point space.
 !          KFLEV   - number of layers.
 !          KFLSA   - lower number of layer for arrays with extra-layers.
 !          KFLEN   - upper number of layer for arrays with extra-layers.
 !          KWLAG   - type of SL discretisation for momentum equation.
 !          KTLAG   - type of SL discretisation for temperature equation.
-!          LDADVO3 - advection of thermodynamic ozone.
 !          PDTS2   - 0.5*time step for the first time-integration step of
 !                    a leap-frog scheme or all time-integration steps of
 !                    a two-time level scheme; time step for the following
@@ -120,9 +117,7 @@ SUBROUTINE LATTEXAD(KPROMA,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
 !          PUT0    - U-component of the wind on layers at t.
 !          PVT0    - V-component of the wind on layers at t.
 !          PTT0    - temperature on layers at t.
-!          PQT0    - humidity on layers at t.
-!          PO3T0   - ozone mixing ratio "O3" on layers at t.
-!          PSVT0   - passive scalars on layers at t.
+!          PGFL    - GFL on layers at t.
 !          PUNLT9  - nonlinear term in U-equn at t-dt.
 !          PVNLT9  - nonlinear term in V-equn at t-dt.
 !          PTNLT9  - nonlinear term in T-equn at t-dt.
@@ -138,10 +133,7 @@ SUBROUTINE LATTEXAD(KPROMA,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
 !          PUL9    - SL quantity to be interpolated at O for U-wind eqn.
 !          PVL9    - SL quantity to be interpolated at O for V-wind eqn.
 !          PTL9    - SL quantity to be interpolated at O for "T" equation.
-!          PQL9    - SL quantity to be interpolated at O for "q" equation.
-!          PO3L9   - SL quantity to be interpolated at O for "O3" equation.
-!          PSVL9   - SL quantity to be interpolated at O
-!                    for the passive scalar equations.
+!          PGFLL9  - SL quantity to be interpolated at O for "GFL" equations.
 !          PUT1    - t+dt term and other final point terms for U-wind eqn.
 !          PVT1    - t+dt term and other final point terms for V-wind eqn.
 !          PTT1    - t+dt term and other final point terms for "T" eqn.
@@ -189,6 +181,7 @@ SUBROUTINE LATTEXAD(KPROMA,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
 #include "tsmbkind.h"
 
 USE YOMCVER  , ONLY : LVERTFE
+USE YOM_YGFL , ONLY : YGFL    ,YGFLC
 
 IMPLICIT NONE
 
@@ -197,13 +190,11 @@ IMPLICIT NONE
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KSTART
 INTEGER_M,INTENT(IN) ::  KPROF
-INTEGER_M,INTENT(IN) ::  KFPASS
 INTEGER_M,INTENT(IN) ::  KFLEV
 INTEGER_M,INTENT(IN) ::  KFLSA
 INTEGER_M,INTENT(IN) ::  KFLEN
 INTEGER_M,INTENT(IN) ::  KWLAG
 INTEGER_M,INTENT(IN) ::  KTLAG
-LOGICAL,INTENT(IN) ::  LDADVO3
 REAL_B,INTENT(IN) ::  PDTS2
 REAL_B,INTENT(IN) ::  PBT
 REAL_B,INTENT(IN) ::  PBDT(KPROMA)
@@ -243,9 +234,7 @@ REAL_B,INTENT(INOUT) ::  PEVEL(KPROMA,0:KFLEV)
 REAL_B,INTENT(INOUT) ::  PUT0(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PVT0(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PTT0(KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) ::  PQT0(KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) ::  PO3T0(KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) ::  PSVT0(KPROMA,KFLEV,KFPASS)
+REAL_B,INTENT(INOUT) ::  PGFL(KPROMA,KFLEV,YGFL%NDIM)
 REAL_B,INTENT(INOUT) ::  PUNLT9(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PVNLT9(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PTNLT9(KPROMA,KFLEV)
@@ -255,9 +244,7 @@ REAL_B,INTENT(INOUT) ::  PTL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PUL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PTL9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PQL9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PO3L9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PSVL9(KPROMA,KFLSA:KFLEN,KFPASS)
+REAL_B,INTENT(INOUT) ::  PGFLL9(KPROMA,KFLSA:KFLEN,YGFL%NUMFLDS)
 REAL_B,INTENT(INOUT) ::  PUT1(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PVT1(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PTT1(KPROMA,KFLEV)
@@ -294,7 +281,7 @@ REAL_B :: ZWT0(KPROMA)
 REAL_B :: ZWT5(KPROMA)
 
 ! * LOCAL INTEGER SCALARS:
-INTEGER_M :: JLEV, JVAR
+INTEGER_M :: JLEV, JVAR,JGFL
 
 ! * LOCAL REAL SCALARS:
 REAL_B :: ZCMSLP, ZXIGM, ZXIGP
@@ -734,36 +721,22 @@ ELSE         !!! T/L OF THREE-TIME-LEVEL SCHEME NOT DONE !!!
 ENDIF
 
 !*       3.   Other thermodynamic equations: 
-!             - Moisture equation.
-!             - Prognostic ozone equation.
-!             - Liquid water, ice and cloudiness equations (AD not yet coded).
+!             - GFL
 
 IF (LDTWOTL) THEN
 
-  PQT0(KSTART:KPROF,1:KFLEV) = PQT0(KSTART:KPROF,1:KFLEV)&
-   &+PQL9(KSTART:KPROF,1:KFLEV)
-  IF (LDADVO3) THEN
-    PO3T0(KSTART:KPROF,1:KFLEV) = PO3T0(KSTART:KPROF,1:KFLEV)&
-     &+PO3L9(KSTART:KPROF,1:KFLEV)
-  ENDIF
-
-ELSE    !!! TL/AD OF THREE-TIME-LEVEL SCHEME NOT DONE !!!
-
-ENDIF
-
-!*       4.   Passive scalars equations.
-
-IF (LDTWOTL) THEN
-
-  DO JVAR=1,KFPASS
-    PSVT0(KSTART:KPROF,1:KFLEV,JVAR)=&
-     &PSVT0(KSTART:KPROF,1:KFLEV,JVAR)&
-     &+PSVL9(KSTART:KPROF,1:KFLEV,JVAR)
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(YGFLC(JGFL)%LADV) THEN
+      PGFL(KSTART:KPROF,1:KFLEV,YGFLC(JGFL)%MP) = &
+       &PGFL(KSTART:KPROF,1:KFLEV,YGFLC(JGFL)%MP)+&
+       &PGFLL9(KSTART:KPROF,1:KFLEV,JGFL)
+    ENDIF
   ENDDO
 
 ELSE    !!! TL/AD OF THREE-TIME-LEVEL SCHEME NOT DONE !!!
 
 ENDIF
+
 
 !*       5.   Anhydrostatic variables equations.
 
@@ -771,7 +744,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
 END SUBROUTINE LATTEXAD
 
 

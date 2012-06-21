@@ -1,18 +1,69 @@
-SUBROUTINE ESLEXTPOL(KASLB1,KFLDSLB1,PB1A)
-!****----------------------------------------------------------------------
-!**** *ESLEXTPOL* - Semi-Lagrangian communication: Special Bound. treatment
-!****----------------------------------------------------------------------
+SUBROUTINE ESLEXTPOL(KSLWIDE,KSLSTA,KSLONL,KSLOFF,KASLB1,&
+   &KDGLG,KDGSAG,KDGENG,KDGSAL,KDGENL,KLOENG,&
+   &KFRSTLOFF,KYFRSTACTLAT,KYLSTACTLAT,&
+   &KFIXFLD,KMASK1,KMASK2,&
+   &KFLDSLB,PB1A,PARSLB)
+
+
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NDLUXG,NDGUXG
+#ifdef DOC
+
+!****-------------------------------------------------------------------
+!**** *ESLEXTPOL* - Communication for horizontal interpolations: 
+!                  Special Bound. treatment
+
+!                  This routine is called only if distributed memory.
+!                  Computations are DM-local.
+!                  This routine assumes that there are exactly three 
+!                  extra-longitudes: jlon=0, jlon=ndlon+1, jlon=ndlon+2.
+!****-------------------------------------------------------------------
 !     Purpose.
 !     --------
 !**   Interface.
 !     ----------
-!        *CALL* *ESLEXTPOL
+!        *CALL* *ESLEXTPOL(...)*
 
-!        Explicit arguments :  None.
+!        Explicit arguments :
+!        --------------------
+!        INPUT:
+!        - KSLWIDE    : number of rows the model lagged part runs behind.
+!        - KSLSTA     : interpolation buffer start position of grid columns 
+!                       on latitudes.
+!        - KSLONL     : interpolation buffer number of grid column on latitudes.
+!        - KSLOFF     : interpolation buffer offset to start of each row in
+!                       the interpolation buffer.
+!        - KASLB1     : local inner dimension of interpolation buffer.
+!        - KFLDSLB    : number of fields.
+!        - PARSLB     : parity for extra-polar calculations.
+!        - KDGLG      : number of latitude rows
+!        - KDGSAG     : Global version of KDGSA
+!        - KDGENG     : Global version of KDGEN
+!        - KDGSAL     : Local version of KDGSA , always 1
+!        - KDGENL     : No. of latitude rows for which this process has grid points
+!        - KLOENG     : Number of grid points per latitude
+!        - KFRSTLOFF  : offset for first lat of own a-set in grid-point space,
+!                        i.e. kfrstloff=kfrstlat(myseta)-1
+!        - KYFRSTACTLAT: first actual lat on this PE in grid-point space,
+!                        it is kfrstlat(myseta)
+!        - KYLSTACTLAT : last actual lat on this PE in grid-point space,
+!                        it is klstlat(myseta)
+!        - KFIXFLD    : description of 'fixed' fields (not used)
+!        - KMASK1     : Mask1 for on demand-comms (not used)
+!        - KMASK2     : Mask2 for on demand-comms (not used)
+
+!        INPUT/OUTPUT:
+!        - PB1A       : fields to be computed at the extra-polar latitudes.
+
+!        Implicit arguments :
 !        --------------------
 
-!        Implicit arguments :  None.
-!        --------------------
+!     Externals.
+!     ----------
+!      None.
+!      Is called by SCAN2MDM, SCAN2MTL, CPCLIMI, CPCLIMO, FPMODPREC.
 
 !     Method.
 !     -------
@@ -20,65 +71,103 @@ SUBROUTINE ESLEXTPOL(KASLB1,KFLDSLB1,PB1A)
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
+!        Documentation about distributed memory.
 
 !     Author.
 !     -------
-!        MPP Group *ECMWF*, adjusted by Radmila Bubnova for Aladin
+!    Lars ISAKSEN (ECMWF), OCTOBER 1995. adjusted by Radmila Bubnova for Aladin
 
 !     Modifications.
 !     --------------
 !        Original : 96-06-28
 !        C. Fischer - 99-11-03 - add OpenMP directives
 !        R. Ajjaji  - 03-05-19 - correct OpenMP directives for IBM/Casa
+!        M. Janousek+G. Radnoti: 03-09-11 : b-level fix: copy instead of using
+!             halo values at east and west border
+!        G. Radnoti: 23-09-23: phase up to ARPEGE/IFS slextpol:
+!             I intentionally kept even the arguments necessary only
+!             for ARPE./IFS  to keep the code close to its parent,
 !     ------------------------------------------------------------------
-
-#include "tsmbkind.h"
-
-USE YOMSC2   , ONLY : NSLWIDE
-USE YOMMP    , ONLY : NSLONL   ,NSLOFF   ,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT
-USE YOMDIM   , ONLY : NDGSAG   ,NDLON    ,NDGUXG   ,NDLUXG
+#endif
 
 
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KASLB1
-INTEGER_M :: KFLDSLB1
-
-
-
-REAL_B :: PB1A(KASLB1,KFLDSLB1)
+!     INPUT:
+INTEGER_M,INTENT(IN) :: KSLWIDE
+INTEGER_M,INTENT(IN) :: KSLSTA(KDGSAL-KSLWIDE:KDGENL+KSLWIDE)
+INTEGER_M,INTENT(IN) :: KSLONL(KDGSAL-KSLWIDE:KDGENL+KSLWIDE)
+INTEGER_M,INTENT(IN) :: KSLOFF(KDGSAL-KSLWIDE:KDGENL+KSLWIDE)
+INTEGER_M,INTENT(IN) :: KASLB1
+INTEGER_M,INTENT(IN) :: KFLDSLB
+INTEGER_M,INTENT(IN) :: KDGLG
+INTEGER_M,INTENT(IN) :: KDGSAG
+INTEGER_M,INTENT(IN) :: KDGENG
+INTEGER_M,INTENT(IN) :: KDGSAL
+INTEGER_M,INTENT(IN) :: KDGENL
+INTEGER_M,INTENT(IN) :: KFRSTLOFF
+INTEGER_M,INTENT(IN) :: KYFRSTACTLAT
+INTEGER_M,INTENT(IN) :: KYLSTACTLAT
+INTEGER_M,INTENT(IN) :: KLOENG (KDGSAG:KDGENG)
+INTEGER_M,INTENT(IN) :: KFIXFLD(2)
+INTEGER_M            :: KMASK1(KASLB1+4)
+INTEGER_M            :: KMASK2(KASLB1+4)
+REAL_B,INTENT(IN) :: PARSLB(KFLDSLB)
+!     INPUT/OUTPUT:
+REAL_B,INTENT(INOUT) :: PB1A(KASLB1,KFLDSLB,1)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, ILFB, ILSB, IST, JFLD, JL
+INTEGER_M :: IEND, IGLGLO, IGLLOC, IGLSGLO, IGLSLOC, ILFB,&
+             &ILPT, ILSB, IPT, IPTF, IST, JFLD, JGLLOC, &
+             &JLP
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLNOR, LLSUD
 
 
-! Search through all latitudes within halo region
+!     ** Search through all latitudes within halo region.
 
-ILSB=MAX(NDGSAG,MYFRSTACTLAT-NSLWIDE)-NFRSTLOFF
-ILFB=MIN(NDGUXG,MYLSTACTLAT +NSLWIDE)-NFRSTLOFF
+ILSB=MAX(KDGSAG,KYFRSTACTLAT-KSLWIDE)-KFRSTLOFF
+ILFB=MIN(NDGUXG,KYLSTACTLAT +KSLWIDE)-KFRSTLOFF
 
-! there is no pole mimics for aladin : we just extend the
-! domain by one column to the left and by two column to the
-! right as does EXTX in vectorial version.
+!     ** Fix extra data required that has not been communicated:
+!         end of latitude star copies (extmerb equivalent operations).
 
-!$OMP PARALLEL&
-!$OMP& PRIVATE(JL,IST,IEND,JFLD)
-!$OMP DO
-DO JL=ILSB,ILFB
-  IF (NDLON == NSLONL(JL)) THEN
-    IST =NSLOFF(JL)-1
-    IEND=NSLOFF(JL)+NDLUXG
-    DO JFLD=1,KFLDSLB1
-      PB1A(IST +1,JFLD)=PB1A(IST+2 ,JFLD)
-      PB1A(IEND+1,JFLD)=PB1A(IEND,JFLD)
-      PB1A(IEND+2,JFLD)=PB1A(IEND,JFLD)
+
+!     ** If complete latitude present we correct for additional points
+!        required at start/finish for interpolation star.
+CALL GSTATS(1133,0)
+!$OMP DO SCHEDULE(STATIC)
+DO JGLLOC=ILSB,ILFB
+  IF (KLOENG(JGLLOC+KFRSTLOFF) == KSLONL(JGLLOC)) THEN
+    IST =KSLOFF(JGLLOC)-1
+    IEND=KSLOFF(JGLLOC)+NDLUXG
+    DO JFLD=1,KFLDSLB
+      PB1A(IST +1,JFLD,1)=PB1A(IST+2 ,JFLD,1)
+      PB1A(IEND+1,JFLD,1)=PB1A(IEND,JFLD,1)
+      PB1A(IEND+2,JFLD,1)=PB1A(IEND,JFLD,1)
+    ENDDO
+! b-level modifs below /MJ+GR/
+  ELSEIF (KSLSTA(JGLLOC) <= 1) THEN
+    IST =KSLOFF(JGLLOC)-KSLSTA(JGLLOC)+1
+    DO JFLD=1,KFLDSLB
+      PB1A(IST,JFLD,1)=PB1A(IST+1,JFLD,1)
+    ENDDO
+  ELSEIF (KSLSTA(JGLLOC)+KSLONL(JGLLOC)-1 >= NDLUXG) THEN
+    IEND=KSLOFF(JGLLOC)-KSLSTA(JGLLOC)+1+NDLUXG
+    DO JFLD=1,KFLDSLB
+      PB1A(IEND+1,JFLD,1)=PB1A(IEND,JFLD,1)
+      PB1A(IEND+2,JFLD,1)=PB1A(IEND,JFLD,1)
     ENDDO
   ENDIF
 ENDDO
 !$OMP END DO
+
 !$OMP END PARALLEL
+CALL GSTATS(1133,1)
+
+!     ------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE ESLEXTPOL

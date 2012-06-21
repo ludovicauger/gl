@@ -24,6 +24,10 @@ INTEGER_M :: ipos, iloc
 INTEGER_M :: rc, myproc, nproc, pid
 logical :: LL_to_odb, LL_to_ecma, LL_shuffle, LL_finish
 
+INTERFACE
+#include "abortdb.h"
+END INTERFACE
+
 !-- The very first thing: initialize parallel- and ODB processing
 
 CALL SET_ERR_TRAP

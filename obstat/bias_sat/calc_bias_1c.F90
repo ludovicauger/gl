@@ -19,7 +19,6 @@
 
 ! AUTHOR.
 ! -------
-! J.R.Eyre       *ECMWF*        13/05/93.
 !
 ! MODIFICATIONS.
 ! --------------
@@ -137,6 +136,7 @@
   INTEGER :: IRTYPE = 0                                   ! Sensor type
   INTEGER :: IPRED = 0,NUMCH                              ! Switch to use predictors from feedback
   INTEGER :: IRADDP= 0                                    ! Switch to use FG AN DEP                    
+  INTEGER :: IRADREG = 1                                  ! Switch to use Fixed Biases 0 fixed      
   INTEGER :: NUM_FLAGS = 0                       ! Switch for output of numbers of flagged data
                                                  ! in history files
 
@@ -144,7 +144,7 @@
                     NX, NY, IYREG, ICLR, INST, ICLD, LNDCH, NXEIG, &
                     QC, ISURF, JMASK, QC_stat, Calc_Bias, ICH8, IRTYPE, &
                     VDHL8_sea, VDLL8_sea, VDHL8_land, VDLL8_land, VDHL8_ice, VDLL8_ice, &
-                    FAC, IPRED, CDATE, IRADDP, NUM_FLAGS, l_geos_qc
+                    FAC, IPRED, CDATE, IRADDP, NUM_FLAGS, l_geos_qc,IRADREG
  print * ,'  '
  print * ,' start program calc_bias_1c '
  print * ,'  '
@@ -157,18 +157,17 @@
 
   100 CONTINUE
   
-! VTPR radiances : isat 200 - 204 (no IRTYPE)
-  IF (ISAT >= 200 .AND. ISAT <= 204 ) THEN
-     NUMCH = 8
 ! METEOSAT radiances
-  ELSEIF(IRTYPE == 0 .AND. ISAT >= 50 .AND. ISAT <= 59 ) THEN
+      IF(IRTYPE == 0 .AND. ISAT >= 50 .AND. ISAT <= 59 ) THEN
      NUMCH = 2
 ! GOES Imager radiances
   ELSEIF(IRTYPE == 0 .AND. ISAT >= 250 .AND. ISAT < 260 ) THEN
      NUMCH = 4
 ! NOAA radiances
-  ELSEIF(IRTYPE == 0 .AND. ISAT > 204 .AND. ISAT < 250 ) THEN
-     NUMCH = 20
+  ELSEIF(IRTYPE == 0 .AND. ISAT > 704 .AND. ISAT < 709 ) THEN
+     NUMCH = 15
+  ELSEIF(IRTYPE == 0 .AND. ISAT > 200 .AND. ISAT < 250 ) THEN
+     NUMCH = 15
 ! MSG radiances : SEVIRI
   ELSEIF(IRTYPE == 0 .AND. ISAT >= 70 .AND. ISAT <= 79 ) THEN
      NUMCH = 8
@@ -178,6 +177,8 @@
   IF(IRTYPE == 3 ) NUMCH = 15
   IF(IRTYPE == 4 ) NUMCH = 5
   IF(IRTYPE == 6 ) NUMCH = 7
+  IF(IRTYPE == 7 ) NUMCH = 8
+  IF(IRTYPE == 8 ) NUMCH = 8
 
   IF (ISCAN /= 0) lscan = .TRUE.
 
@@ -358,9 +359,11 @@
 
     DO JJ=1,NY
       J = IYREG(JJ)
+      if(iradreg == 0 )coef0(JJ) = vmean_dep(JJ)
       xcoef0(J) = coef0(JJ)
       xreser(J) = reserr(JJ)
       DO I=1, NX
+        if(iradreg == 0 )coef(JJ,I) = 0.00000001   
         xcoef(J,I) = coef(JJ,I)
       ENDDO
     ENDDO
@@ -376,7 +379,7 @@
 !   coef_month = REAL(MOD(CDATE,1000000)/10000)
 !   coef_day   = REAL(MOD(CDATE,10000)/100)                  ! Set date 
 !   coef_time  = REAL(MOD(CDATE,100))                 
-
+  IF(IRADREG == 1)THEN
     WRITE (6,*)
     WRITE (6,502) coef_sat, coef_year, coef_month, coef_day,coef_time
     502  FORMAT (/1X, 'SAT',F7.0,'   YEAR',F5.0,'   MONTH',F5.0,'   DAY',F5.0,' TIME',F6.0,//&
@@ -405,6 +408,17 @@
       WRITE (6,510) (rescov(I,J),I=1,NY)
     ENDDO
 
+  ELSE
+    
+
+   WRITE (6,*)
+    WRITE (6,502) coef_sat, coef_year, coef_month, coef_day,coef_time
+
+    DO I=1, NUMCH
+      WRITE (6,505) I,vmean_dep(I),vstd_dep(I),xreser(I),(xcoef(I,J),J=1,NX),xcoef0(I)
+    ENDDO
+
+  ENDIF
 
 ! output of coefficients of calculated regression
 !     WRITE(11) coef_sat, coef_year, coef_month, coef_day, NX, IRTYPE, KSCAN, JBAND  
@@ -577,7 +591,7 @@ loop3:&
     DO J=1, NY                                               ! Reject silly values
 !     IF ( USE_CHAN(J,tovs%land,tovs%proc_flag,iband,ssel,lsel) ) THEN
         jv = IYREG(J)
-        IF ((vec_abs(jv) > VMAX) .OR. (vec_abs(jv) < VMIN) .OR. (tovs%scan_pos > KSCAN) ) THEN
+        IF ((vec_abs(jv) > VMAX) .OR. (vec_abs(jv) < VMIN)  ) THEN
           nsel(4) = nsel(4) + 1
           IF ((tovs%proc_flag == clear) .AND. (reuse_clear)) clear_fail = .TRUE.
           CYCLE loop3

@@ -38,10 +38,10 @@ SUBROUTINE SWAP53
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   ,NS3D     ,NS2D
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2    ,&
+                     &SPA1     ,SP5A1
 USE YOMMP    , ONLY : NPSP
 USE YOMCT0   , ONLY : LELAM
-USE YEMSP    , ONLY : SPA1, SP5A1
 
 
 IMPLICIT NONE

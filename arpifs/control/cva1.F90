@@ -2,10 +2,7 @@ SUBROUTINE CVA1
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,LGPUA, LGPL, LGPI, LGPA, NFGPUA
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
-           &SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,&
-           &SPSV     ,SPSP     ,SPOR
+USE YOMDIM   , ONLY : NFLEVG
 USE YOMVAR   , ONLY : LTRREF   ,LAVCGL
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LOBS     ,NPROC    ,&
            &LOBSREF  ,LELAM
@@ -26,12 +23,12 @@ USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
 USE YOMPHY0  , ONLY : USURIC   ,ECMNP    ,ALMAV    ,BEDIFV   ,UHDIFV
 USE YOMPHY2  , ONLY : XMULAF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
-USE YEMSP    , ONLY : SPUB     ,SPVB
-USE YOMDYN   , ONLY : LFREIN   ,LFREINF  ,LCHDIF   ,LADVAMV
+USE YOMDYN   , ONLY : LFREIN   ,LFREINF  ,LCHDIF
 USE TRAJECTORY, ONLY: LTRAJSAVE, LTRAJSAVE_SLAG, LTRAJSAVE_PHYS, LTRAJSAVE_CST
 USE YOMCST   , ONLY : RV, RD, RCPV, RCPD
 USE YOERAD   , ONLY : NSW      ,NTSW
-
+USE YOMSKF   , ONLY : LROKF
+USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
 #ifdef DOC
 
 !     *CVA1*  - Controls variational assimilation job at level 1.
@@ -51,6 +48,8 @@ USE YOERAD   , ONLY : NSW      ,NTSW
 !                  CVA2   - Minimization
 !                  TEST_VAR        - Test variational subroutines
 !                  FORECAST_ERROR  - Forecast error computation
+!                  ROKFCOVAR       - Propagate the covariance matrix for the Farrell/Ioannou
+!                                    Reduced-Order Kalman Filter.
 
 !     Reference.
 !     ----------
@@ -105,8 +104,6 @@ USE YOERAD   , ONLY : NSW      ,NTSW
 
 IMPLICIT NONE
 
-INTEGER_M :: istop, istop2
-
 !     Note : the call to bgvecs has been moved to su0yomb
 !     ------------------------------------------------------------------
 
@@ -115,6 +112,7 @@ INTEGER_M :: istop, istop2
 
 CALL GSTATS(20,0)
 
+CALL GSTATS(1847,0)
 !     ------------------------------------------------------------------
 
 !        3.       REAL OBSERVATIONS
@@ -127,6 +125,7 @@ WRITE(NULOUT,*) '--- Variational job : setup observations ',&
 IF((NCONF == 131.AND.NSTOP == 0))    THEN
   NTSLOTNO=1
 ENDIF
+CALL GSTATS(1847,1)
 !        Initialise observation processing for Jo cost-function
 IF (LOBS) CALL SUOBS
 !     ------------------------------------------------------------------
@@ -253,12 +252,7 @@ IF(NCONF == 131) THEN
   ENDIF
   IF(LECMWF)THEN
     ! TL and AD models do not support cloud fields. yet.
-    LGPUA=.FALSE.
-    LGPL=.FALSE.
-    LGPI=.FALSE.
-    LGPA=.FALSE.
-    LADVAMV=.FALSE.
-    NFGPUA=0
+    CALL DEACT_CLOUD_GFL
     ! SUSLB need to be called again to make things consistent
     CALL SUSLB
   ENDIF
@@ -270,6 +264,8 @@ ENDIF
 
 IF (LAVCGL) THEN
   CALL FORECAST_ERROR
+ELSE IF (LROKF) THEN
+  CALL ROKFCOVAR
 ELSE
   CALL CVA2
 ENDIF

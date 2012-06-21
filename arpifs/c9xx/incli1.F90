@@ -91,6 +91,7 @@ USE PTRSPOR  , ONLY : XRNM
 !      D. Giard 00-09-26 : control of urbanisation fraction
 !      D. Giard 00-10-19 : new interface to LISLAP
 !      D. Giard 01-11-19 : message passing
+!    R. El Khatib : 03-08-18 Roughness lengths not packed
 !     ------------------------------------------------------------------
 
 #endif
@@ -115,6 +116,7 @@ INTEGER_M :: I8, IARI, IARP, IBCSP, IBPDG, ICO, IFLD,&
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCOSP, LLFIT, LLIMST, LLKEEP
+LOGICAL :: LLPACK(0:9)
 
 !     LOCAL REAL SCALARS
 REAL_B :: Z, Z1, Z2, ZCM, ZCV, ZDENV, ZEPS, ZMENV, ZPOZ, ZSURF
@@ -528,6 +530,10 @@ CLSUFF( 7)='PROP.TERRE  '
 CLSUFF( 8)='PROP.URBANIS'
 CLSUFF( 9)='Z0.FOIS.G   '
 CLSUFF( 0)='GEOPOTEN    '
+LLPACK(:)=.TRUE.
+LLPACK( 0)=.FALSE.
+LLPACK( 6)=.FALSE.
+LLPACK( 9)=.FALSE.
 
 !  Set-up for ARPEGE files
 
@@ -568,6 +574,7 @@ IBCSP=0
 ITRON=0
 ILAP=0
 IMOD=0
+LLCOSP=.FALSE.
 
 !  Define the CADRE
 
@@ -588,26 +595,33 @@ CALL FAVEUR(IREP,INUM,IGRIBC,IBPDG,IBCSP,ITRON,ILAP,IMOD)
 DO J=1,8
 !  Orography is not packed at all, in order to keep the 2 representations of
 !  this field in spectral agreement.
-  IF (CLPREF(J) == 'SURF'.AND.CLSUFF(J) == 'GEOPOTENTIEL') THEN
-!  Change GRIB level of coding to "none"
+  IF (.NOT.LLPACK(J)) THEN
+!   Change GRIB level of coding to "none"
     CALL FAGOTE(IREP,INUM,IGRIBO,IBPDG,IBCSP,ITRON,ILAP,IMOD)
-!  Grid-point orography
-    LLCOSP=.FALSE.
-    CALL FAIENC(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZS(1,J),LLCOSP)
-!  Spectral orography
+  ENDIF
+  CALL FAIENC(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZS(1,J),LLCOSP)
+  IF (CLPREF(J) == 'SURF'.AND.CLSUFF(J) == 'GEOPOTENTIEL') THEN
+!   Spectral orography
     LLCOSP=.TRUE.
     CALL FAIENC(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),XRNM   ,LLCOSP)
-!  Reset previous GRIB options
-    CALL FAGOTE(IREP,INUM,IGRIBC,IBPDG,IBCSP,ITRON,ILAP,IMOD)
-!  Standard case.
-  ELSE
     LLCOSP=.FALSE.
-    CALL FAIENC(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZS(1,J),LLCOSP)
+  ENDIF
+! Reset previous GRIB options
+  IF (.NOT.LLPACK(J)) THEN
+    CALL FAGOTE(IREP,INUM,IGRIBC,IBPDG,IBCSP,ITRON,ILAP,IMOD)
   ENDIF
 ENDDO
-!  At this stage, the roughness length is that of topography
-LLCOSP=.FALSE.
+
+! At this stage, the roughness length is that of topography
+IF (.NOT.LLPACK(9)) THEN
+! Change GRIB level of coding to "none"
+  CALL FAGOTE(IREP,INUM,IGRIBO,IBPDG,IBCSP,ITRON,ILAP,IMOD)
+ENDIF
 CALL FAIENC(IREP,INUM,CLPREF(9),INIV,CLSUFF(9),ZS(1,6),LLCOSP)
+! Reset previous GRIB options
+IF (.NOT.LLPACK(9)) THEN
+  CALL FAGOTE(IREP,INUM,IGRIBC,IBPDG,IBCSP,ITRON,ILAP,IMOD)
+ENDIF
 
 CALL LFILAF(IREP,INUM,.TRUE.)
 CALL FAIRME(IREP,INUM,'KEEP')

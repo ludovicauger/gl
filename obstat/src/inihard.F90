@@ -12,7 +12,7 @@ real zzz
 
 ! security
 
-if (nbfbk/=nbfbk2) call abor1('inihard:modules obsdata/stathard inconsistent')
+if (nbfbk_real+nbfbk_int/=nbfbk2) call abor1('inihard:modules obsdata/stathard inconsistent')
 
 print*,'inihard: preinitializing hard-coded statistics counters'
 
@@ -32,7 +32,7 @@ ictstat(:)=0   ! counter of status bit combinations
 icthr=0        ! has hr feedback
 ictlr=0        ! has lr feedback
 ictnobox=0     ! failed report box parsing
-ictitem(:)=0   ! non-indef items in all zfbk columns
+ictitem(:)=0   ! non-indef items in all mfbk/rfbk columns
 iorall(:)=0    ! preset all bits to zero
 
 ! hard stats stratified per t.p.i triplet (type,parameter,instrument)
@@ -50,3 +50,4 @@ ztpistuse(:,:,idxavg)=0.              ! stats of hr omb/oma mean
 ztpistuse(:,:,idxrms)=0.              ! stats of hr omb/oma rms 
 
 end
+ 

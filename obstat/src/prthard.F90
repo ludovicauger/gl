@@ -34,13 +34,13 @@ print*,'nb report parsing failures:',ictnobox
 
 if (ictdata>0) then
   print*,'  Availability of each feedback data item: (except parsing failures)'
-  do jj=1,nbfbk
+  do jj=1,nbfbk_real+nbfbk_int
     print '(i9,'' ('',f6.2,''%) '',a)', &
        ictitem(jj),float(ictitem(jj))/float(ictdata)*100., &
            cobit(jj)
   enddo
   print*,' Global binary OR of all bitmaps :'
-  do jj=idsta,idspe
+  do jj=idsta,idevt
     print '(a,'' : '',b32.32)',cobit(jj),iorall(jj)
   enddo
   print*,' Occurences of datum status bit combinations : (pas,blk,act,rej)'
@@ -156,3 +156,4 @@ print*,'END TPI STATISTICS'
 
 return
 end
+ 

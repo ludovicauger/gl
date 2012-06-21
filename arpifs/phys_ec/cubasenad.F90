@@ -50,8 +50,8 @@ SUBROUTINE CUBASENAD &
 
 !    INPUT PARAMETERS (REAL):
 
-!    *PTENH5*       ENV. TEMPERATURE (T+1) ON HALF LEVELS         (Trajectory)  K	
-!    *PQENH5*       ENV. SPEC. HUMIDITY (T+1) ON HALF LEVELS      (Trajectory) KG/KG	
+!    *PTENH5*       ENV. TEMPERATURE (T+1) ON HALF LEVELS         (Trajectory)  K
+!    *PQENH5*       ENV. SPEC. HUMIDITY (T+1) ON HALF LEVELS      (Trajectory) KG/KG
 !    *PQHFL5*       MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)        (Trajectory) KG/(SM2)
 !    *PAHFS5*       SENSIBLE HEAT FLUX                            (Trajectory) W/M2
 !    *PSSTRU5*      KINEMATIC surface U-MOMENTUM FLUX             (Trajectory) (M/S)^2
@@ -68,8 +68,8 @@ SUBROUTINE CUBASENAD &
 !    *PQHFL5*       MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)        (Trajectory) KG/(SM2)
 !    *PAHFS5*       SENSIBLE HEAT FLUX                            (Trajectory) W/M2
 
-!    *PTENH*        ENV. TEMPERATURE (T+1) ON HALF LEVELS           K	
-!    *PQENH*        ENV. SPEC. HUMIDITY (T+1) ON HALF LEVELS      KG/KG	
+!    *PTENH*        ENV. TEMPERATURE (T+1) ON HALF LEVELS           K
+!    *PQENH*        ENV. SPEC. HUMIDITY (T+1) ON HALF LEVELS      KG/KG
 !    *PQHFL*        MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)        KG/(SM2)
 !    *PAHFS*        SENSIBLE HEAT FLUX                            W/M2
 !    *PSSTRU*       KINEMATIC surface U-MOMENTUM FLUX             (M/S)^2
@@ -114,7 +114,7 @@ SUBROUTINE CUBASENAD &
 
 !    *KCBOT*       CLOUD BASE LEVEL !    
 !    *KCTOP*       CLOUD TOP LEVEL = HEIGHEST HALF LEVEL 
-!				     WITH A NON-ZERO CLOUD UPDRAFT.
+!                                    WITH A NON-ZERO CLOUD UPDRAFT.
 !    *KBOTSC*      CLOUD BASE LEVEL OF BL-CLOUDS
 !    *KDPL*        DEPARTURE LEVEL
 
@@ -179,7 +179,7 @@ REAL_B ::     PTENH(KLON,KLEV),       PQENH(KLON,KLEV),&
              &pwubase(klon)
 
 INTEGER_M ::  KLAB(KLON,KLEV),        KCTOP(KLON),&
-              KCBOT(KLON),	      KBOTSC(KLON),&
+              KCBOT(KLON),            KBOTSC(KLON),&
               KDPL(KLON)
 
 INTEGER_M ::  ICTOP(KLON),            ICBOT(KLON),&
@@ -193,7 +193,7 @@ LOGICAL   ::  LDCUM(KLON),            LDSC(KLON),&
 !             LOCAL STORAGE
 !             ----- -------
 
-LOGICAL ::     LLFLAG(KLON), 	LDBASE(KLON),&
+LOGICAL ::     LLFLAG(KLON),    LDBASE(KLON),&
              & LLGO_ON(KLON),   LDFLUX,&
              & LLDEEP(KLON),    LLDCUM(KLON),& !*UPG PB
              & LLDSC(KLON),     LLFIRST(KLON)
@@ -211,8 +211,8 @@ REAL_B    :: ZS5(KLON,KLEV),&
             &ZSUH5(KLON,KLEV),&
             &ZWU2H5(KLON,KLEV),&
             &ZBUOH5(KLON,KLEV)
-REAL_B ::   ZQOLD5(KLON),	ZPH5(KLON)
-REAL_B :: ZMIX5(KLON)	   
+REAL_B ::   ZQOLD5(KLON),ZPH5(KLON)
+REAL_B :: ZMIX5(KLON)
 REAL_B :: ZDZ5(KLON),zcbase5(klon)
 
 REAL_B    :: ZS(KLON,KLEV),&
@@ -221,8 +221,8 @@ REAL_B    :: ZS(KLON,KLEV),&
             &ZSUH (KLON,KLEV),&
             &ZWU2H(KLON,KLEV),&
             &ZBUOH(KLON,KLEV)
-REAL_B ::   ZQOLD(KLON),	ZPH(KLON)
-REAL_B :: ZMIX(KLON)	   
+REAL_B ::   ZQOLD(KLON),ZPH(KLON)
+REAL_B :: ZMIX(KLON)
 REAL_B :: ZDZ(KLON),zcbase(klon)
 
 REAL_B ::    ZLU5(KLON,KLEV),   ZQU5(KLON,KLEV),&
@@ -231,13 +231,13 @@ REAL_B ::    ZLU5(KLON,KLEV),   ZQU5(KLON,KLEV),&
 
 
 REAL_B :: ZBUOF5, ZZ5, ZC15, ZC25, ZEPSADD5
-REAL_B :: ZRHO5		! DENSITY AT SURFACE    		(KG/M^3) 
-REAL_B :: ZUST5		! U_STAR  				(M/S)
-REAL_B :: ZKHVFL5	! SURFACE BUOYANCY FLUX			(K M/S)
-REAL_B :: ZWS5	    ! SIGMA_W            AT LOWEST MODEL HALFLEVEL	(M/S)
-REAL_B :: ZQEXC5    ! HUMIDITY    EXCESS AT LOWEST MODEL HALFLEVEL	(#)
-REAL_B :: ZTEXC5    ! TEMPERATURE EXCESS AT LOWEST MODEL HALFLEVEL	(K)
-REAL_B :: ZEPS5	    ! FRACTIONAL ENTRAINMENT RATE   [M^-1]
+REAL_B :: ZRHO5     ! DENSITY AT SURFACE (KG/M^3) 
+REAL_B :: ZUST5     ! U_STAR (M/S)
+REAL_B :: ZKHVFL5   ! SURFACE BUOYANCY FLUX (K M/S)
+REAL_B :: ZWS5      ! SIGMA_W            AT LOWEST MODEL HALFLEVEL (M/S)
+REAL_B :: ZQEXC5    ! HUMIDITY    EXCESS AT LOWEST MODEL HALFLEVEL (#)
+REAL_B :: ZTEXC5    ! TEMPERATURE EXCESS AT LOWEST MODEL HALFLEVEL (K)
+REAL_B :: ZEPS5     ! FRACTIONAL ENTRAINMENT RATE   [M^-1]
 REAL_B :: ZTVENH5   ! ENVIRONMENT VIRTUAL TEMPERATURE AT HALF LEVELS (K)  
 REAL_B :: ZTVUH5    ! UPDRAFT VIRTUAL TEMPERATURE AT HALF LEVELS     (K)
 REAL_B :: ZLGLAC5   ! UPDRAFT LIQUID WATER FROZEN IN ONE LAYER
@@ -332,7 +332,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
      ZUU5(JL,JKK) =PUEN5(JL,JKK)*(PAPH5(JL,JKK+1)-PAPH5(JL,JKK))
      ZVU5(JL,JKK) =PVEN5(JL,JKK)*(PAPH5(JL,JKK+1)-PAPH5(JL,JKK))
      ZRHO5  = PAPH5(JL,JKK+1)/(RD*(PTEN5(JL,JKK)*(1.+RETV*PQEN5(JL,JKK))))
-     ZUST5  = MAX(SQRT(PSSTRU5(JL)**2 + PSSTRV5(JL)**2),REPUST)
+   ! ZUST5  = MAX(SQRT(PSSTRU5(JL)**2 + PSSTRV5(JL)**2),REPUST)
+     ZUST5  = .1_JPRB
      ZKHVFL5  = (PAHFS5(JL,JKK+1)/RCPD+&
       &  RETV*PTEN5(JL,JKK)*PQHFL5(JL,JKK+1)&
       &  )/ZRHO5
@@ -380,7 +381,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
        ZTVUH5            = (_ONE_+RETV*ZQU5(JL,JKK))*ZTU5(JL,JKK)
        ZBUOH5(JL,JKK) = (ZTVUH5-ZTVENH5)*RG/ZTVENH5
      ELSE
-       LLGO_ON(JL)=.FALSE.	! non-convective point
+       LLGO_ON(JL)=.FALSE.     ! non-convective point
      ENDIF
     ENDIF
    ENDDO

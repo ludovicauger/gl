@@ -16,11 +16,11 @@
     INTEGER_M, parameter :: jsec3=   4
     INTEGER_M, parameter :: jsec4=   2
     INTEGER_M, parameter :: jelem=80000
-    INTEGER_M, parameter :: jbufl=323840
+    INTEGER_M, parameter :: jbufl=300000
     INTEGER_M, parameter :: jbpw =  32
     INTEGER_M, parameter :: jwork=360000
     INTEGER_M, parameter :: jkey=46
-    INTEGER_M, parameter :: jbyte=80000
+    INTEGER_M, parameter :: jbyte=300000
     INTEGER_M, parameter :: kelem=80000
     INTEGER_M, parameter :: kvals=360000
 

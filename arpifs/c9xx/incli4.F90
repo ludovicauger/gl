@@ -97,6 +97,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !                       adjusting urbanisation to vegetation in part 2
 !     D. Giard 01-11-15 reduced memory cost; better consistency between masks
 !     D. Giard 01-11-23 add lake type
+!    R. El Khatib : 03-08-18 Roughness lengths not packed
 
 #endif
 
@@ -132,9 +133,11 @@ CHARACTER CLNOMC*16,CLNOMF*10,CLFORM*12
 INTEGER_M :: IARI, IARP, IC, ICF, ICN, ICO, IDATX, IDATY, IINF,&
              &IIQ, IJQ, ILENE, ILENT, IMES, INIV, &
              &INUM, IREP, IV, IX, IY, IZ, J, JF, JJ
+INTEGER_M :: INGRIG,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCOSP, LLIMST, LLPOLE
+LOGICAL :: LLPACK(-2:JPNVAR+3)
 
 !     LOCAL REAL SCALARS
 REAL_B :: Z0, ZA, ZEPS, ZFZ, ZL, ZR, ZU, ZV, ZVI
@@ -171,7 +174,7 @@ CALL GEO923(NPINT,ILENE,ZBO,ZLONG,ZMU,ZSLA,ZSLO,ZCLO)
 !     1.4 Miscellaneous.
 
 ZFZ= SFCZ0*RG
-
+LLPACK(:)=.TRUE.
 !     ------------------------------------------------------------------
 
 !     2. READING INITIAL ARPEGE CLIM FILE.
@@ -212,6 +215,7 @@ CLSUFF( 0)='IND.VEG.DOMI'
 CLSUFF( 1)='PROP.VEGETAT'
 CLSUFF( 2)='Z0.FOIS.G   '
 CLSUFF( 3)='ALBEDO      '
+LLPACK( 2)=.FALSE.
 DO J=-2,3
   CLPREF(J)='SURF    '
   CALL FACILE(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),LLCOSP)
@@ -619,8 +623,21 @@ CLSUFF(6)='GZ0.THERM   '
 CLSUFF(7)='Z0VEG.FOIS.G'
 CLSUFF(8)='ALBEDO.VEG  '
 
+LLPACK(6)=.FALSE.
+LLPACK(7)=.FALSE.
+
 DO J=1,JPNVAR+3
+  IF (.NOT.LLPACK(J)) THEN
+!   Do not pack roughness lengths
+    CALL FAVEUR(IREP,INUM,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+    INGRIG=0
+    CALL FAGOTE(IREP,INUM,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+  ENDIF
   CALL FAIENC(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),LLCOSP)
+  IF (.NOT.LLPACK(J)) THEN
+!   Reset packing after the treatment of roughness lengths
+    CALL FAGOTE(IREP,INUM,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+  ENDIF
 ENDDO
 
 CALL CHK923(INUM)

@@ -19,24 +19,27 @@ PROGRAM controdb
 #include "tsmbkind.h"
 USE YOMDB
 implicit none
-#include "openmp_obs.h"
 
 ! definitions odb
   character(len=4) :: nombase = 'ECMA'
-  character clig*100
-  character*15 cmess(1300),cmess0,nomfic
-  character*1 cpr(1300,4),cpr0(4)
-  INTEGER_M :: info(32), ligne, k, jcdt, ierr, il, indic
-  INTEGER_M :: nbobs, NULOUT, jobs, icdt, icsat, idate, iheure
-  INTEGER_M :: nbv0(4),nbval(1300,4), inbobs(1300)
+  character clig*100, cprod*3
+  character*15 cmess(50),cmess0,nomfic
+  character*1 cpr(50,4),cpr0(4)
+  INTEGER_M :: info(32), ligne, k, ierr, indic, iprod
+  INTEGER_M :: ji, lmax, jerr, iterr(0:50,2), nberr, i0, ipb
+  INTEGER_M :: nbobs, NULOUT, jobs, icdt, idate, iheure
+  INTEGER_M :: nbv0(4), nbval(50,4), inbobs(50)
+  INTEGER_M :: iobstype, itsum(50,3), NSATEM, NSATOB
+
+#include "openmp_obs.h"
 
 !  - 1 - initialisations
 !-----------------------------------
   NULOUT=6
-  ierr=0
-  il=0
-  inbobs(:)=0
-  nbval(:,:)=0; cmess(:)=''; cpr(:,:)=''
+  ierr=0; lmax=0; iterr(:,:)=0; nberr=0
+  inbobs(:)=0; nbval(:,:)=0; cmess(:)=''; cpr(:,:)='';  itsum(:,:)=0
+  NSATOB=3; NSATEM=7
+
   nomfic='fic_nbobs'
   open(11,FILE=nomfic,FORM='FORMATTED',STATUS='OLD',ERR=901)
   do ligne=1,4
@@ -45,23 +48,16 @@ implicit none
   do ligne=1,120
     read(11,'(a100)',ERR=902,END=902) clig
     if (clig(1:1) == '!' ) exit
-    read(clig,'(i3,1x,a12,i3,1x,4a1,2x,4i7)',ERR=903)  &
-        & icdt,cmess0,indic,(cpr0(k),k=1,4),(nbv0(k),k=1,4)
-    if (indic > 0) then
-      select case (icdt)
-	case (88) ; icdt=indic+900
-	case (211) ; icdt=indic+100
-	case (210) ; icdt=indic+100
-	case default ; write(NULOUT,8001) icdt
-      end select
-      write(cmess(icdt),'(a6,1x,i3)') cmess0(1:6),indic
-    else
-      cmess(icdt)=cmess0
-    endif
+    read(clig,'(i3,1x,a12,2(i3,1x),4a1,2x,4i7)',ERR=903)  &
+        & icdt,cmess0,indic,iprod,(cpr0(k),k=1,4),(nbv0(k),k=1,4)
+    cmess(ligne)=cmess0
+    if(indic > 0) write(cmess(ligne),'(a6,1x,i3)') cmess0(1:6),indic
     do k=1,4
-      cpr(icdt,k)=cpr0(k)
-      nbval(icdt,k)=nbv0(k)
+      cpr(ligne,k)=cpr0(k)
+      nbval(ligne,k)=nbv0(k)
     enddo
+    itsum(ligne,1)=icdt; itsum(ligne,2)=indic; itsum(ligne,3)=iprod
+    lmax=ligne
   enddo
   close(11)
 
@@ -83,82 +79,84 @@ implicit none
   call getatdb('@HDR',-1,info,2)
   nbobs=info(1)
 
-!  - 3 -  verifications
+!  - 3 -  decompte des obs
 !------------------------------------------------------------------
-  do jobs=1,nbobs    ! decompte des obs
+  do jobs=1,nbobs    
     icdt=IBITS(int(ROBHDR(jobs,MDBOCH)),0,10)
     if (icdt == 14) icdt=11
     if ( (icdt >= 21).and.(icdt <= 24) ) icdt=21
-    if ((icdt == 88).or.(icdt == 211).or.(icdt == 210)) then     
-      if (icdt == 88) then
-        icsat=int(ROBHDR(jobs,MDB_IDENT_AT_HDR))+900
-      else
-	icsat=int(ROBHDR(jobs,MDB_IDENT_AT_HDR))+100
-      endif
-      if (cmess(icsat)(1:1) == ' ') then    
-        write(cmess(icsat),'(a6,1x,i3)') cmess(icdt)(1:6),int(ROBHDR(jobs,MDB_IDENT_AT_HDR))
-        do k=1,4
-          cpr(icsat,k)=cpr(icdt,k)
-	  nbval(icsat,k)=nbval(icdt,k)
-        enddo
-      endif
-      inbobs(icsat)=inbobs(icsat)+1
+    iprod=0; indic=0
+    iobstype=int(ROBHDR(jobs,MDBOTP))
+    if ( (iobstype == NSATOB).or.(iobstype == NSATEM) ) then
+      iprod=IBITS(int(ROBHDR(jobs,MDBOCH)),10,10)
+      indic=int(ROBHDR(jobs,MDB_IDENT_AT_HDR))
     endif
-    inbobs(icdt)=inbobs(icdt)+1
+    ipb=1
+    do ji=1,lmax
+      if (itsum(ji,1) == icdt) then 
+        if ((itsum(ji,2) == indic).or.(itsum(ji,2) == 0)) then
+	  if ((itsum(ji,3) == iprod).or.(itsum(ji,3) == 0)) then
+	    inbobs(ji)=inbobs(ji)+1
+            ipb=0
+	  endif
+        endif
+      endif
+    enddo
+    if (ipb == 1) then
+      i0=icdt+indic*1000+iprod*1000000
+      jerr=0
+21    jerr=jerr+1
+      if ((i0 /= iterr(jerr,1)).and.(jerr <= nberr)) go to 21
+      iterr(jerr,1)=i0
+      iterr(jerr,2)=iterr(jerr,2)+1
+      if(jerr > nberr) nberr=jerr
+    endif
   enddo
-  if (inbobs(88) /= 0) then
-    cmess(88)='';cpr(88,1)='';cpr(88,2)='';cpr(88,3)='';cpr(88,4)='';inbobs(88)=0
-  endif
-  if (inbobs(211) /= 0) then
-    cmess(211)='';cpr(211,1)='';cpr(211,2)='';cpr(211,3)='';cpr(211,4)='';inbobs(211)=0
-  endif
-  if (inbobs(210) /= 0) then
-    cmess(210)='';cpr(210,1)='';cpr(210,2)='';cpr(210,3)='';cpr(210,4)='';inbobs(210)=0
-  endif
-  write(NULOUT,112)
 
-  do jcdt=1,1300
-    cmess0=cmess(jcdt)
-    if (cpr(jcdt,iheure/6+1) == 'T' ) write(NULOUT,113) cmess0  
-  enddo
-  write(NULOUT,114)
-  do jcdt=1,1300
-    if ((inbobs(jcdt) == 0).and.(cpr(jcdt,iheure/6+1) /= 'T')) cycle
-    cmess0=cmess(jcdt)
-    write(NULOUT,115) cmess0,inbobs(jcdt),nbval(jcdt,iheure/6+1),&
-      & cpr(jcdt,iheure/6+1)
-    if ((inbobs(jcdt) < nbval(jcdt,iheure/6+1)).and.(cpr(jcdt,iheure/6+1) == 'T')) then   ! erreur
-      if (ierr == 0) then
-        ierr=1
-	nomfic='CTR_O_MESS'
-        open(11,FILE=nomfic,FORM='FORMATTED',STATUS='NEW',ERR=901)
-        write(11,111) mod(idate,100),mod(idate/100,100),idate/10000,iheure 
-	write(11,114)
+! infos - messages indispensables
+!----------------------------------
+  write(NULOUT,112)  
+  do ji=1,lmax
+    cmess0=cmess(ji)
+    if (cpr(ji,iheure/6+1) == 'T' ) then
+      if (itsum(ji,3) == 0) then
+        write(NULOUT,113) itsum(ji,1),cmess0
+      else
+       write(NULOUT,114) itsum(ji,1),cmess0,itsum(ji,3)
       endif
-      cmess0=cmess(jcdt)
-      write(11,115) cmess0,inbobs(jcdt),nbval(jcdt,iheure/6+1),&
-        & cpr(jcdt,iheure/6+1)
     endif
   enddo
-  do jcdt=1,1300
-    cmess0=cmess(jcdt)
-    if ((cmess0  == '' ).and.(inbobs(jcdt) > 0)) then
-      if (ierr == 0) then
-        ierr=1
-	nomfic='CTR_O_MESS'
-        open(11,FILE=nomfic,FORM='FORMATTED',STATUS='NEW',ERR=901)
-        write(11,111) mod(idate,100),mod(idate/100,100),idate/10000,iheure 
+        
+! decompte des valeurs
+!----------------------------
+  write(NULOUT,115)
+  do ji=1,lmax
+    icdt=itsum(ji,1); indic=itsum(ji,2); iprod=itsum(ji,3)
+    cprod=''; if(iprod /= 0) write(cprod,'(i3)') iprod
+    cmess0=cmess(ji)
+    write(NULOUT,116) cmess0,cprod,inbobs(ji),nbval(ji,iheure/6+1),cpr(ji,iheure/6+1)
+    if (cpr(ji,iheure/6+1) == 'T' ) then
+      if (inbobs(ji) < nbval(ji,iheure/6+1)) then   ! erreur
+        if (ierr == 0) call open_ctr(NULOUT,idate,iheure,ierr)
+        write(11,116) cmess0,cprod,inbobs(ji),nbval(ji,iheure/6+1),cpr(ji,iheure/6+1)
       endif
-      if (il == 0) then
-	write(11,*)
-	il=1
-      endif
-      write(11,117) inbobs(jcdt),jcdt
     endif
   enddo
-  write(NULOUT,116)
+
+! valeurs "inconnues"
+!-------------------------
+  write(11,*); write(6,*) 
+  if (nberr > 0) then
+    do jerr=1,nberr
+      icdt=mod(iterr(jerr,1),1000); indic=mod(iterr(jerr,1)/1000,1000) ; iprod=iterr(jerr,1)/1000000
+      write(6,117) icdt,indic,iprod,iterr(jerr,2)
+      write(11,117) icdt,indic,iprod,iterr(jerr,2)
+    enddo
+  endif
+
+  write(NULOUT,118)
   if (ierr == 1) then
-    write(11,116)
+    write(11,118)
     close(11)
   endif
   info(1)=-1
@@ -178,11 +176,12 @@ implicit none
        &     ' fichier initial d''observation (input screening arpege) ',/, &
        &     ' date et heure  : ',2(i2.2,'/'),i4,' a ',i2.2,' h ',/)
  112  format(' Liste des types de messages indispensables : ',/,1x,42('-'))
- 113  format(4x,a15)
- 114  format(/,' type message',5x,'nb. mess.',4x,'nb mini',4x,'controle',/,1x,50('-'))
- 115  format(4x,a15,i6,6x,i6,8x,'.',a1,'.')
- 116  format(//,10x,10('*'),' Fin du controle ',36('*'))
- 117  format(' Donnee inconnue - nbval =',i6,' - codetype = ',i3)
+ 113  format(4x,i3,1x,a15)
+ 114  format(4x,i3,1x,a15,' prod = ',i3)
+ 115  format(/,18x,'centre',/,' type message',4x,'producteur',4x,'nb messages',6x,'nb mini',/,1x,60('-'))
+ 116  format(4x,a14,a6,2(9x,i6),1x,a1)
+ 117  format(' Donnee inconnue - codetype = ',i3,' - indic = ',i3,' - code prod. = ',i3,' - nbval =',i6)
+ 118  format(//,10x,10('*'),' Fin du controle ',36('*'))
  8001 format(' Warning : pas d''indicatif pour ce type de donnees - ',i3)
  9001 format(' Probleme lors de l''ouverture du fichier ',a15)
  9002 format(' Probleme lors de la lecture du fichier ',a15)
@@ -190,9 +189,36 @@ implicit none
 
 !  - 6 -  Erreurs
 
- 901  write(NULOUT,9001) nomfic 
+ 901  write(NULOUT,9001) nomfic
  902  write(NULOUT,9002) nomfic
  903  write(NULOUT,9003) nomfic
 
 END PROGRAM controdb
+
+!----------------------------------------------------------------------------
+SUBROUTINE open_ctr(NULOUT,kdate,kheure,kerr)
+
+#include "tsmbkind.h"
+implicit none
+  INTEGER_M, INTENT(IN) :: NULOUT,kdate, kheure
+  INTEGER_M, INTENT(INOUT) :: kerr
+  character*15 nomfic
+
+  nomfic='CTR_O_MESS'
+  open(11,FILE=nomfic,FORM='FORMATTED',STATUS='NEW',ERR=901)
+  write(11,111) mod(kdate,100),mod(kdate/100,100),kdate/10000,kheure
+  write(11,114)
+  kerr=1
+  RETURN
+
+111  format(//,10x,10('*'),' Debut du controle du nombre d''observations ',10('*'),//, &
+      &     ' fichier initial d''observation (input screening arpege) ',/, &
+      &     ' date et heure  : ',2(i2.2,'/'),i4,' a ',i2.2,' h ',/)
+114  format(/,18x,'centre',/,' type message',4x,'producteur',4x,'nb messages',6x,'nb mini',/,1x,60('-'))
+
+901  write(NULOUT,9001) nomfic
+9001 format(' Probleme lors de l''ouverture du fichier ',a15)
+
+END SUBROUTINE open_ctr
+!----------------------------------------------------------------------------
 

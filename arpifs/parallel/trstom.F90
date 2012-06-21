@@ -1,5 +1,5 @@
-SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
-                  &PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,&
+SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPGFLG,PSPSPG,&
+                  &PPVOR,PPDIV,PPT,PPGFL,PPSP,&
                   &KTYPE,LDFULLM,LDNEEDPS)
 
 !**** *trstom * - Transposition from vertical to horizontal spectral
@@ -21,14 +21,12 @@ SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
 !        Explicit arguments : PSPVORG - vorticity columns
 !        -------------------- PSPDIVG - divergence columns
 !                             PSPTG   - temperature columns
-!                             PSPQG   - humidity columns
-!                             PSPO3G  - ozone columns
+!                             PSPGFLG - GFL columns
 !                             PSPSPG  - surface pressure
 !                             PPVOR   - distributed vorticity
 !                             PPDIV   - distributed divergence
 !                             PPT     - distributed temperature
-!                             PPQ     - distributed humidity
-!                             PPO3    - distributed ozone
+!                             PPGFL   - distributed humidity
 !                             PPSP    - distributed surface pressure
 !                             KTYPE   - 1=transpose all fields
 !                                       2=transpose T and Ps
@@ -72,7 +70,7 @@ SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,LGPQ     ,LSPO3
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG
 USE YOMCT0   , ONLY : NPROC    ,NPRTRN,  NPRTRV,  NPRTRW
 USE YOMMP    , ONLY : NPRCIDS  ,NPTRSV   ,NCOMBFLEN,   &
             &NPTRSVF  ,NUMLL    ,NPTRLL   ,&
@@ -82,8 +80,9 @@ USE YOMMP    , ONLY : NPRCIDS  ,NPTRSV   ,NCOMBFLEN,   &
 USE YOMTAG   , ONLY : MTAGSM
 USE YOMMPI   , ONLY : MREALT
 USE YOMLUN   , ONLY : NULOUT
+USE YOM_YGFL , ONLY : YGFL
 USE MPL_MODULE
-
+USE YOMGSTATS, ONLY : LSYNCSTATS
 
 IMPLICIT NONE
 
@@ -91,12 +90,12 @@ INTEGER_M,INTENT(IN) :: KTYPE
 LOGICAL,INTENT(IN) :: LDFULLM,LDNEEDPS
 
 REAL_B,INTENT(IN)    :: PSPVORG(:,:), PSPDIVG(:,:)
-REAL_B,INTENT(IN)    :: PSPTG  (:,:), PSPQG  (:,:)
-REAL_B,INTENT(IN)    :: PSPO3G (:,:), PSPSPG (:)
+REAL_B,INTENT(IN)    :: PSPTG  (:,:), PSPGFLG(:,:,:)
+REAL_B,INTENT(IN)    :: PSPSPG (:)
 
 REAL_B,INTENT(OUT)   :: PPVOR(:,:),PPDIV(:,:)
-REAL_B,INTENT(OUT)   :: PPT  (:,:),PPQ  (:,:)
-REAL_B,INTENT(OUT)   :: PPO3 (:,:),PPSP (:)
+REAL_B,INTENT(OUT)   :: PPT  (:,:),PPGFL(:,:,:)
+REAL_B,INTENT(OUT)   :: PPSP (:)
 
 
 ! === END OF INTERFACE BLOCK ===
@@ -123,7 +122,7 @@ INTEGER_M :: ILRECV(NPRTRV-1), INSFREC, IPOS, IRECV, &
              &IRECVSET, ISEND, ISENDSET, ISP, ISPEC2V, ILEVMIN, &
              &IVERLL, JL, JR, JROCB, JSP, JVERSP, ILEV, IISP, &
              &IBUFLENR, IBUFLENS, &
-             &IPROCS_COMM_MAX, ICOMBFLEN, IHEAD, ISPNUM
+             &IPROCS_COMM_MAX, ICOMBFLEN, IHEAD, ISPNUM,JGFL
 INTEGER_M :: JS, JPOS(NPRTRV-1)
 
 !     LOCAL LOGICAL SCALARS
@@ -137,6 +136,15 @@ INTEGER_M :: MYSENDSET,MYRECVSET
 
 !     ------------------------------------------------------------------
 
+IF(KTYPE == 1) THEN
+  IF (YGFL%NUMSPFLDS > 0) THEN
+    IF (UBOUND(PPGFL,3) < YGFL%NUMSPFLDS)&
+     & CALL ABOR1('TRMTOS: PPGFL TOO SMALL')
+    IF (UBOUND(PSPGFLG,3) < YGFL%NUMSPFLDS)&
+     & CALL ABOR1('TRMTOS: PSPGFLG TOO SMALL')
+  ENDIF
+ENDIF
+
 IF (NPRTRN == 1) THEN
 
 !       If all PE's have all levels only a plain copy is necessary
@@ -147,11 +155,8 @@ IF (NPRTRN == 1) THEN
     ENDIF
     PPDIV(1:NFLEVG,:)=PSPDIVG(1:NFLEVG,:)
     PPT(1:NFLEVG,:)=PSPTG(1:NFLEVG,:)
-    IF (.NOT.LGPQ.AND.KTYPE /= 4) THEN
-      PPQ(1:NFLEVG,:)=PSPQG(1:NFLEVG,:)
-    ENDIF
-    IF (LSPO3.AND.KTYPE /= 4) THEN
-      PPO3(1:NFLEVG,:)=PSPO3G(1:NFLEVG,:)
+    IF (YGFL%NUMSPFLDS>0 .AND. KTYPE /= 4) THEN
+      PPGFL(1:NFLEVG,:,:)=PSPGFLG(1:NFLEVG,:,:)
     ENDIF
   ELSE
     PPT(1:NFLEVG,:)=PSPTG(1:NFLEVG,:)
@@ -175,7 +180,7 @@ ELSE
 !       Transpose data used on local processor
 
 CALL GSTATS(1109,0)
-!$OMP PARALLEL DO PRIVATE(JVERSP,ISP,JL,IVERLL)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JVERSP,ISP,JL,IVERLL)
   DO JVERSP=1,ISPEC2V
     ISP=IPTRSV(MYSETN)-1+JVERSP
     DO JL=1,NFLEVL
@@ -186,11 +191,8 @@ CALL GSTATS(1109,0)
         ENDIF
         PPDIV(JL,ISP)=PSPDIVG(IVERLL,JVERSP)
         PPT(JL,ISP)=PSPTG(IVERLL,JVERSP)
-        IF (.NOT.LGPQ.AND.KTYPE /= 4) THEN
-          PPQ(JL,ISP)=PSPQG(IVERLL,JVERSP)
-        ENDIF
-        IF (LSPO3.AND.KTYPE /= 4) THEN
-          PPO3(JL,ISP)=PSPO3G(IVERLL,JVERSP)
+        IF (YGFL%NUMSPFLDS>0.AND.KTYPE /= 4) THEN
+          PPGFL(JL,ISP,:)=PSPGFLG(IVERLL,JVERSP,:)
         ENDIF
       ELSE
         PPT(JL,ISP)=PSPTG(IVERLL,JVERSP)
@@ -222,11 +224,8 @@ CALL GSTATS(1109,1)
         IPOS=IPOS+1
       ENDIF
       IPOS=IPOS+2
-      IF (.NOT.LGPQ.AND.KTYPE /= 4) THEN
-        IPOS=IPOS+1
-      ENDIF
-      IF (LSPO3.AND.KTYPE /= 4) THEN
-        IPOS=IPOS+1
+      IF (KTYPE /= 4) THEN
+        IPOS=IPOS+YGFL%NUMSPFLDS
       ENDIF
     ELSE
       IPOS=IPOS+1
@@ -301,7 +300,7 @@ IF(LIMP_NOOLAP)THEN
 
   CALL GSTATS(1110,0)
   JPOS=0
-!$OMP PARALLEL DO PRIVATE(J,JR,ISENDSET,IPOS,ISPNUM)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J,JR,ISENDSET,IPOS,ISPNUM)
   DO J=1,INSEND
     JR=JSEND(J)
     ISENDSET=MYSENDSET(NPRTRN,MYSETN,JR)
@@ -350,7 +349,8 @@ IF(LIMP_NOOLAP)THEN
 !      Unpack loop .................................................
 
   CALL GSTATS(1111,0)
-!$OMP PARALLEL DO PRIVATE(J,JR,IRECVSET,IPOS,IRECV_START,IRECV_END,ISPNUM)
+!$OMP PARALLEL DO SCHEDULE(STATIC)&
+!$OMP&PRIVATE(J,JR,IRECVSET,IPOS,IRECV_START,IRECV_END,ISPNUM)
   DO J=1,INRECV
     JR=JRECV(J)
     IRECVSET=MYRECVSET(NPRTRV,MYSETV,JR)
@@ -497,7 +497,9 @@ ENDIF
 ! completed communication
 
   IF( NPROC > 1 )THEN
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(703,0)
     CALL MPL_BARRIER(CDSTRING='TRSTOM:')
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(703,1)
   ENDIF
 
 ENDIF
@@ -508,7 +510,7 @@ CONTAINS
 SUBROUTINE STOM_PACK(JR,ISENDSET,IPOS,ISPNUM)
 
 INTEGER_M :: JR,ISENDSET,IPOS,ISPNUM
-INTEGER_M :: JSP,JL
+INTEGER_M :: JSP,JL,JGFL
 
 IF ((NPSURF(ISENDSET) == 1.AND.KTYPE /= 3).OR.LDNEEDPS) THEN
   IF (ISENT(JR) == 0) THEN
@@ -537,13 +539,11 @@ DO JSP=1,ISPEC2V
         ZCOMBUFS(IPOS,JR)=PSPDIVG(JL,JSP)
         IPOS=IPOS+1
         ZCOMBUFS(IPOS,JR)=PSPTG(JL,JSP)
-        IF (.NOT.LGPQ.AND.KTYPE /= 4) THEN
-          IPOS=IPOS+1
-          ZCOMBUFS(IPOS,JR)=PSPQG(JL,JSP)
-        ENDIF
-        IF (LSPO3.AND.KTYPE /= 4) THEN
-          IPOS=IPOS+1
-          ZCOMBUFS(IPOS,JR)=PSPO3G(JL,JSP)
+        IF (KTYPE /= 4) THEN
+          DO JGFL=1,YGFL%NUMSPFLDS
+            IPOS=IPOS+1
+            ZCOMBUFS(IPOS,JR)=PSPGFLG(JL,JSP,JGFL)
+          ENDDO
         ENDIF
       ELSE
         IPOS=IPOS+1
@@ -558,7 +558,7 @@ END SUBROUTINE STOM_PACK
 SUBROUTINE STOM_UNPACK(JR,IRECVSET,IPOS,IRECV_START,IRECV_END,ISPNUM)
 
 INTEGER_M :: JR,IRECVSET,IPOS,IRECV_START,IRECV_END,ISPNUM
-INTEGER_M :: JSP,JL
+INTEGER_M :: JSP,JL,JGFL
 
 IF (IRECV_START == 0 ) THEN
 !            buffer contains extra surface spectral field
@@ -584,13 +584,11 @@ DO JSP=IPTRSV(IRECVSET),IPTRSV(IRECVSET+1)-1
         PPDIV(JL,JSP)=ZCOMBUFR(IPOS,JR)
         IPOS=IPOS+1
         PPT(JL,JSP)=ZCOMBUFR(IPOS,JR)
-        IF (.NOT.LGPQ.AND.KTYPE /= 4) THEN
-          IPOS=IPOS+1
-          PPQ(JL,JSP)=ZCOMBUFR(IPOS,JR)
-        ENDIF
-        IF (LSPO3.AND.KTYPE /= 4) THEN
-          IPOS=IPOS+1
-          PPO3(JL,JSP)=ZCOMBUFR(IPOS,JR)
+        IF (KTYPE /= 4) THEN
+          DO JGFL=1,YGFL%NUMSPFLDS
+            IPOS=IPOS+1
+            PPGFL(JL,JSP,JGFL)=ZCOMBUFR(IPOS,JR)
+          ENDDO
         ENDIF
       ELSE
         IPOS=IPOS+1

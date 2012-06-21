@@ -6,7 +6,7 @@ SET $obstype = -1;
 SET $codetype = -1;
 SET $sensor = -1;
 
-CREATE VIEW out_desc
+CREATE VIEW out_desc AS
   SELECT *
     FROM desc
 //   WHERE utc = $utc

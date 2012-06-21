@@ -46,7 +46,7 @@
   INTEGER :: ITIM, IRET,  IUNIT, ICODE, IST, IEND, IK
   INTEGER :: iistmd, iiendmd
   INTEGER :: IROW, ICOL, ICOL1, IIST1, IIST3, IIEND1, IIEND3
-  INTEGER :: ICOLST(5),  I, ICOLQI(5)
+  INTEGER :: ICOLST(5),  I, ICOLQI(5), icol_4dstart
   INTEGER :: KERR, KPMISS, KPRUS, KBUFL, KEL, KTDLEN, KTDEXL
   INTEGER :: KBOX, KAPP, KLEN, KN
   INTEGER :: NRECF1, NRECF2, NREC
@@ -386,9 +386,9 @@ readloop:&               ! read until end of file is found : iret=-1
 !---------------------------------------------------------------------------
    
           IST = 1
-          IEND =52          ! ??
+          IEND =ksec3(3)               ! corrected 27 Jan 2003
+!         IF (iend > ksec3(3)) iend = ksec3(3)        ! Resolve bit maps
           ICODE = 0                                   ! Print data
-          IF (iend > ksec3(3)) iend = ksec3(3)        ! Resolve bit maps
   
 getdata:&                     ! get subsections of the BUFR message
           DO IK=IST, IEND
@@ -431,7 +431,11 @@ getdata:&                     ! get subsections of the BUFR message
 ! control satellite number, set output unit (for total 6h (and hourly output file))
 !   in case of hourly output file 00 UTC contains data 23.01 ... 00.00
 !                                 01 UTC contains data 00.01 ... 01.00
-!---------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
+
+! THIS IS A SATELLITE DEPENDANT HARDCODED MESS WHICH SHOULD BE REMOVED AND
+! PUT INTO A SCRIPT WHEN I GET TIME! MDES
+
             isat=vals(7)
             IF (isat >=  50 .and. isat <= 60 ) obs_chan=2    ! METEOSAT
             IF (isat >= 250 .and. isat <= 260 ) obs_chan=4  ! GOES
@@ -446,11 +450,16 @@ getdata:&                     ! get subsections of the BUFR message
             ELSEIF (isat == 254 .and. vals(10+6) > 0.) THEN
                 ih=NINT(vals(9+6))+1 
                 IF (ih == 24) ih=00
+! GOES-09  : between hh.25 and hh.49 or hh.13 and hh.37.
+            ELSEIF (isat == 253) THEN
+              ih=NINT(vals(9+6) + vals(10+6)/60.0)
+              IF (ih == (itim0-1) ) ih=itim0
+              IF (ih == 24) ih=00
 ! GOES-08  : between hh.45 and hh+1.09, mapped to one hour (no cut of image):
-!            e.g. data of 3.45 UTC and 4.05 UTC in file ih=4
-!           put GOES-08 data at start of fb-file into first file: following
+! and        e.g. data of 3.45 UTC and 4.05 UTC in file ih=4
+! GOES-12    put GOES-08 data at start of fb-file into first file: following
 !           program may then decide what to do further (using hh.min info)
-            ELSEIF (isat == 252) THEN
+            ELSEIF (isat == 252 .or. isat == 256) THEN
                 ih=NINT(vals(9+6) + vals(10+6)/60.)
                 IF (ih == (itim0-1) ) ih=itim0
                 IF (ih == 24) ih=00
@@ -576,38 +585,35 @@ colloop3d:&
 colloop4d:&
               DO ICOL = 1,KAPP                    ! Now see if 4DVAR columns.......       
                  IF((VALS(1+(ICOL-1)*KLEN) == 225000.0) .AND. &
-                    (VALS(3+(ICOL-1)*KLEN) == 65.0) .AND. &
-                    (VALS(4+(ICOL-1)*KLEN) == 32.0)) THEN
-!                   if(lfirst) print * ,' found 4d-var columns '
+                    (VALS(3+(ICOL-1)*KLEN) == 65.0) ) THEN
+                    found_4d = .TRUE.
+                    icol_4dstart=ICOL-1
+                    if(lfirst) print * ,' found 4d-var columns, start at ',icol_4dstart
+
                   DO IROW = iist3 , iiend3
                     IF (KBOXR(IROW+(ICOL-1)*KLEN) == 225255) THEN
-!                     if(lfirst)WRITE(6,*) '   found 4dvar data ',ICOL,IROW
-                      ICOLST(1) = ICOL-1
-                      found_4d = .TRUE.
+!                     IF(lfirst) WRITE(6,*) '   found 4dvar data ',ICOL,IROW
+
 col4dvar:&                      
-                      DO ICOL1 = ICOLST(1)+1,KAPP               
-!                      if(lfirst)print * , '4dvar search ',ICOL1 
-                        IF((VALS(1+(ICOL1)*KLEN) == 225000.0) .AND. &
-                          (VALS(3+(ICOL1)*KLEN) == 65.0) .AND. &
-                          (VALS(4+(ICOL1)*KLEN) == 33.0) .AND. &
-                          (VALS(5+(ICOL1)*KLEN) == 1.0) .AND. &
-                          (VALS(6+(ICOL1)*KLEN) == 1001.0)) THEN
-                          ICOLST(2) = ICOL1
-                          ICOLST(3) = ICOL1+1
-!                        
-                        ELSEIF ((VALS(1+(ICOL1)*KLEN) == 225000.0) .AND. &
-                          (VALS(3+(ICOL1)*KLEN) == 65.0) .AND. &
-                          (VALS(4+(ICOL1)*KLEN) == 33.0) .AND. &
-                          (VALS(5+(ICOL1)*KLEN) == 2.0) .AND. &
-                          (VALS(6+(ICOL1)*KLEN) == 999.0)) THEN
-                          ICOLST(4) = ICOL1
-!                        
-                        ELSEIF ((VALS(1+(ICOL1)*KLEN) == 225000.0) .AND. &
-                          (VALS(3+(ICOL1)*KLEN) == 65.0) .AND. &
-                          (VALS(4+(ICOL1)*KLEN) == 33.0) .AND. &
-                          (VALS(5+(ICOL1)*KLEN) == 9.0) .AND. &
-                          (VALS(6+(ICOL1)*KLEN) == 999.0)) THEN
-                          ICOLST(5) = ICOL1
+                      DO ICOL1 = icol_4dstart,KAPP               
+!                       if(lfirst)print * , '4dvar search ',ICOL1 
+                        IF ((VALS(1+(ICOL1)*KLEN) == 225000.0) .AND. &
+                            (VALS(3+(ICOL1)*KLEN) == 65.0) ) THEN
+
+                           IF (VALS(4+(ICOL1)*KLEN) == 39.0) THEN
+                               ICOLST(1)=ICOL1+1       ! later ICOLST(1)-1 is used....
+                               if(lfirst) print * ,' found bias corr at column:',ICOL1
+
+                           ELSEIF(VALS(4+(ICOL1)*KLEN) == 32.0 ) THEN
+                               ICOLST(2)=ICOL1+1       ! later ICOLST(2)-1 is used....
+                               if(lfirst) print * ,' found OBS-FG  at column:',ICOL1
+
+                           ELSEIF ((VALS(4+(ICOL1)*KLEN) == 33.0) .AND. &
+                                   (VALS(5+(ICOL1)*KLEN) == 9.0) .AND. &
+                                   (VALS(6+(ICOL1)*KLEN) == 999.0)) THEN
+                               ICOLST(5) = ICOL1
+                               if(lfirst) print * ,' found OBS-AN  at column:',ICOL1
+                           ENDIF
                         ENDIF
                       ENDDO col4dvar
                       EXIT colloop4d
@@ -616,15 +622,20 @@ col4dvar:&
                 ENDIF
               ENDDO colloop4d
              ENDIF
+
 !               
              IF (.NOT. found_3d ) THEN
-                if(lfirst)WRITE(6,*)' Warning no 3DVAR  column offsets not found'
+                if(lfirst)WRITE(6,*)' Warning : 3DVAR column offsets NOT found'
              ENDIF
              IF (.NOT.  found_4d) THEN
-                if(lfirst)WRITE(6,*)' Warning no  4DVAR column offsets not found'
+                if(lfirst)WRITE(6,*)' Warning : 4DVAR column offsets NOT found'
              ENDIF
-             IF(FOUND_3D.and.lfirst)WRITE(6,*)' 3DVAR FEEDBACK FILE'
-             IF(FOUND_4D.and.lfirst)WRITE(6,*)' 4DVAR FEEDBACK FILE'
+             IF(FOUND_3D.and.lfirst) WRITE(6,*)' 3DVAR FEEDBACK FILE'
+             IF(FOUND_4D.and.lfirst) THEN
+                 WRITE(6,*)' 4DVAR FEEDBACK FILE'
+                 ICOLST(3)=-9
+                 ICOLST(4)=-9
+             ENDIF
              if(lfirst)WRITE(6,*)' COLUMN OFFSETS ',ICOLST(1),ICOLST(2),ICOLST(3),ICOLST(4) &
                 ,ICOLST(5)
 

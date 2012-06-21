@@ -1,4 +1,4 @@
-SUBROUTINE READ_SPEC(cfile, spec)
+SUBROUTINE READ_SPEC(cfile, spec,kstep)
 
 !     Purpose.
 !     --------
@@ -22,11 +22,14 @@ USE YOMMP , ONLY: MYPROC, MYSETV, MYSETW
 USE MPL_MODULE
 USE GRIB_HEADER_DEF
 USE SPECTRAL_FIELDS
+USE PARDIM, ONLY: JPMXLE
+USE YOMGSTATS, ONLY : LSYNCSTATS
 
 IMPLICIT NONE
 
 CHARACTER(LEN=*), INTENT(IN) :: cfile
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: spec
+INTEGER_M, INTENT(IN) :: KSTEP
 
 REAL_B, ALLOCATABLE :: zspecg(:,:), zbufs(:), zbufr(:)
 INTEGER_M, ALLOCATABLE :: ispec2l(:), ilens(:), ilenr(:), ioffr(:)
@@ -37,12 +40,14 @@ CHARACTER(LEN=3) :: clev
 LOGICAL :: llrecv
 INTEGER_M, ALLOCATABLE :: igrib(:)
 TYPE(grib_header) :: gribh
+INTEGER_M,SAVE :: IUNITML(JPMXLE),IUNITSL
 
 ! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 
 IF (LELAM) CALL ABOR1(' READ_SPEC: lelam case not implemented ')
 
 ALLOCATE(ispec2l(NPRTRW))
+CALL GSTATS(1845,0)
 ispec2l(:)=0
 DO ja=1,NPRTRW
   DO jm=1,spec%numpp(ja)
@@ -51,12 +56,12 @@ DO ja=1,NPRTRW
   ENDDO
 ENDDO
 ispec2l(:)=2*ispec2l(:)
+CALL GSTATS(1845,1)
 
 ALLOCATE(ilens(NPRTRW))
 ALLOCATE(ilenr(NPRTRW))
 ALLOCATE(ioffr(NPRTRW))
 ALLOCATE(zspecg(spec%nspec2g,spec%ns3d))
-
 ALLOCATE(zbufr(spec%nspec2g*spec%ns3d))
 
 ALLOCATE(igrib(spec%nspec2g))
@@ -87,43 +92,53 @@ DO jlev=1,imaxlev
     cfilelev=cfile//'L'//clev
 
 !   Read fields
-    CALL PBOPEN(iunit,cfilelev,'r',ierr)
-    IF (ierr /= 0) THEN
-      write(nulerr,*) 'READ_SPEC: PBOPEN returned error code ',ierr
-      CALL ABOR1 ('READ_SPEC: error in PBOPEN')
+    IF(KSTEP == 1) THEN
+      write(0,*) 'read_spec:opening',il,cfilelev
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1764,0)
+      CALL PBOPEN(IUNITML(IL),cfilelev,'r',ierr)
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1764,1)
+      IF (ierr /= 0) THEN
+        write(nulerr,*) 'READ_SPEC: PBOPEN returned error code ',ierr
+        CALL ABOR1 ('READ_SPEC: error in PBOPEN')
+      ENDIF
     ENDIF
 
     ibyte=nintlen*spec%nspec2g
     DO jf=1,spec%ns3d
-!     CALL PBREAD2(iunit,zspecg(:,jf),NREALEN*spec%nspec2g,ierr)
+!     CALL PBREAD2(IUNITML,zspecg(:,jf),NREALEN*spec%nspec2g,ierr)
 !     IF (ierr < 0) THEN
 !       write(nulerr,*) 'READ_SPEC: PBREAD2 returned error code ',ierr
 !       CALL ABOR1 ('READ_SPEC: error in PBREAD2')
 !     ENDIF
 
-      CALL PBGRIB(iunit,igrib,ibyte,ilen,ierr)
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1765,0)
+      CALL PBGRIB(IUNITML(IL),igrib,ibyte,ilen,ierr)
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1765,1)
       IF(ierr /= 0) THEN
         WRITE(nulerr,*)'READ_SPEC_GRIB: PBGRIB returned error code',ierr
         CALL ABOR1('READ_SPEC_GRIB: error in PBGRIB')
       ENDIF
       ilen = ilen/nintlen
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,0)
       CALL GRIBEX(gribh%nsec0,gribh%nsec1,gribh%nsec2sp, &
                 & gribh%rsec2,gribh%nsec3,gribh%rsec3,gribh%nsec4sp, &
                 & zspecg(:,jf),spec%nspec2g,igrib,ilen,iword,'D',ierr)
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,1)
       IF (ierr /= 0) THEN
         write(nulerr,*) 'READ_SPEC_GRIB: GRIBEX returned error code ',ierr
         CALL ABOR1 ('READ_SPEC_GRIB: error in GRIBEX')
       ENDIF
     ENDDO
 
-    CALL PBCLOSE(iunit,ierr)
-    IF (ierr /= 0) THEN
-      write(nulerr,*) 'READ_SPEC: PBCLOSE returned error code ',ierr
-      CALL ABOR1 ('READ_SPEC: error in PBCLOSE')
-    ENDIF
+!    CALL PBCLOSE(IUNITML,ierr)
+!    IF (ierr /= 0) THEN
+!      write(nulerr,*) 'READ_SPEC: PBCLOSE returned error code ',ierr
+!      CALL ABOR1 ('READ_SPEC: error in PBCLOSE')
+!    ENDIF
 
 !   Pack messages
     ii=0
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1845,0)
     DO ja=1,NPRTRW
       DO jf=1,spec%ns3d
         DO jm=1,spec%numpp(ja)
@@ -138,6 +153,7 @@ DO jlev=1,imaxlev
         ENDDO
       ENDDO
     ENDDO
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1845,1)
   ENDIF
 
   ALLOCATE(zbufs(spec%nspec2*spec%ns3d*idone))
@@ -146,12 +162,15 @@ DO jlev=1,imaxlev
   ilens(1:idone)=spec%nspec2*spec%ns3d
   ilens(idone+1:NPRTRW)=0
 
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(690,0)
   CALL MPL_ALLTOALLV(&
    & PSENDBUF=zbufr,KSENDCOUNTS=ilenr,PRECVBUF=zbufs,KRECVCOUNTS=ilens,&
    & KCOMM=MPL_ALL_MS_COMM,CDSTRING='READ_SPEC:')
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(690,1)
 
 ! Unpack messages
   ii=0
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1845,0)
   DO jl=1,idone
     il=ilev+jl
     DO jf=1,spec%ns3d
@@ -161,6 +180,7 @@ DO jlev=1,imaxlev
       ENDDO
     ENDDO
   ENDDO
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1845,1)
 
   DEALLOCATE(zbufs)
 
@@ -185,42 +205,51 @@ IF (spec%ns2d>0) THEN
     cfilelev=cfile//'L'//clev
 
 !   Read fields
-    CALL PBOPEN(iunit,cfilelev,'r',ierr)
-    IF (ierr /= 0) THEN
-      write(nulerr,*) 'READ_SPEC: PBOPEN returned error code ',ierr
-      CALL ABOR1 ('READ_SPEC: error in PBOPEN')
+    IF(KSTEP == 1) THEN
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1764,0)
+      CALL PBOPEN(IUNITSL,cfilelev,'r',ierr)
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1764,1)
+      IF (ierr /= 0) THEN
+        write(nulerr,*) 'READ_SPEC: PBOPEN returned error code ',ierr
+        CALL ABOR1 ('READ_SPEC: error in PBOPEN')
+      ENDIF
     ENDIF
 
     ibyte=nintlen*spec%nspec2g
     DO jf=1,spec%ns2d
-!     CALL PBREAD2(iunit,zspecg(:,jf),NREALEN*spec%nspec2g,ierr)
+!     CALL PBREAD2(IUNITSL,zspecg(:,jf),NREALEN*spec%nspec2g,ierr)
 !     IF (ierr < 0) THEN
 !       write(nulerr,*) 'READ_SPEC: PBREAD2 returned error code ',ierr
 !       CALL ABOR1 ('READ_SPEC: error in PBREAD2')
 !     ENDIF
-      CALL PBGRIB(iunit,igrib,ibyte,ilen,ierr)
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1765,0)
+      CALL PBGRIB(IUNITSL,igrib,ibyte,ilen,ierr)
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1765,1)
       IF(ierr /= 0) THEN
         WRITE(nulerr,*)'READ_SPEC_GRIB: PBGRIB returned error code',ierr
         CALL ABOR1('READ_SPEC_GRIB: error in PBGRIB')
       ENDIF
       ilen = ilen/nintlen
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,0)
       CALL GRIBEX(gribh%nsec0,gribh%nsec1,gribh%nsec2sp, &
                 & gribh%rsec2,gribh%nsec3,gribh%rsec3,gribh%nsec4sp, &
                 & zspecg(:,jf),spec%nspec2g,igrib,ilen,iword,'D',ierr)
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,1)
       IF (ierr /= 0) THEN
         write(nulerr,*) 'READ_SPEC_GRIB: GRIBEX returned error code ',ierr
         CALL ABOR1 ('READ_SPEC_GRIB: error in GRIBEX')
       ENDIF
     ENDDO
 
-    CALL PBCLOSE(iunit,ierr)
-    IF (ierr /= 0) THEN
-      write(nulerr,*) 'READ_SPEC: PBCLOSE returned error code ',ierr
-      CALL ABOR1 ('READ_SPEC: error in PBCLOSE')
-    ENDIF
+!    CALL PBCLOSE(IUNITSL,ierr)
+!    IF (ierr /= 0) THEN
+!      write(nulerr,*) 'READ_SPEC: PBCLOSE returned error code ',ierr
+!      CALL ABOR1 ('READ_SPEC: error in PBCLOSE')
+!    ENDIF
 
 !   Pack message
     ii=0
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1845,0)
     DO ja=1,NPRTRW
       DO jf=1,spec%ns2d
         DO jm=1,spec%numpp(ja)
@@ -235,6 +264,7 @@ IF (spec%ns2d>0) THEN
         ENDDO
       ENDDO
     ENDDO
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1845,1)
 
     DEALLOCATE(zspecg)
 
@@ -254,19 +284,23 @@ IF (spec%ns2d>0) THEN
   ilen=spec%nspec2*spec%ns2d
   ALLOCATE(zbufs(ilen))
 
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(670,0)
   CALL MPL_SCATTERV(zbufs(1:ilen),NPRTRW,zbufr,ilenr,ioffr,&
    & KCOMM=MPL_ALL_MS_COMM,CDSTRING='READ_SPEC:')
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(670,1)
 
   DEALLOCATE(zbufr)
 
 ! Unpack message
   ii=0
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1845,0)
   DO jf=1,spec%ns2d
     DO js=1,spec%nspec2
       ii=ii+1
       spec%sp2d(js,jf)=zbufs(ii)
     ENDDO
   ENDDO
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1845,1)
 
   DEALLOCATE(zbufs)
 ENDIF
@@ -274,6 +308,7 @@ ENDIF
 DEALLOCATE(ispec2l)
 DEALLOCATE(ilenr)
 DEALLOCATE(ioffr)
+IF (ALLOCATED(IGRIB)) DEALLOCATE(IGRIB)
 
 RETURN
 END SUBROUTINE READ_SPEC

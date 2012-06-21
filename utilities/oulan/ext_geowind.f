@@ -21,6 +21,8 @@
       CHARACTER  CL_MIN_DATE      *  14 , CL_MAX_DATE             *   14
       CHARACTER  CL_LAST_ARRIVED  *   1 , CL_LISTE_PARAM(1)       *   15
       CHARACTER  CL_LISTE_STAT(1) *   4 , CL_DONNEES(5,KNBMESS)   *   80
+      CHARACTER  CL_FROM          *   1 , CL_ORDER                *    1
+      CHARACTER  CL_BASE          *   1 , CL_WHERE                * 1023
       CHARACTER  CL_AUTORISATION  *  30
       INTEGER    I_PAS_DE_TPS , I_NB_PARAM , I_TYPE_SORTIE , I_NBRE_STAT
       INTEGER    I_CODE_RETOUR_EXT , I_NB_MESS
@@ -74,6 +76,23 @@
       CL_LAST_ARRIVED     = 'Y'
       CL_LISTE_STAT(1)    = 'NULL'
       CL_LISTE_PARAM(1)   = 'NULL           '
+
+      CL_WHERE            = ' '
+      CL_FROM             = '?'
+      CL_ORDER            = '?'
+      CL_BASE             = 'Y'
+
+      CL_WHERE(1:22) = ' AND LLTBUFR_VAL IN ('''
+      ID = 22
+      DO J=1,MNBSATSEL(N_GEOWIND)
+        WRITE (CL_WHERE(ID+1:ID+3),'(I3)') MNOSATSEL(N_GEOWIND,J)
+        IF ( J.LT.MNBSATSEL(N_GEOWIND) ) THEN
+          CL_WHERE(ID+4:ID+6) = ''','''
+          ID = ID + 6
+        ELSE
+          CL_WHERE(ID+4:ID+5) = ''')'
+        ENDIF
+      ENDDO
 
       I_PAS_DE_TPS        = 0
       I_NB_PARAM          = 0
@@ -133,6 +152,11 @@
 !--------------------------------------------------------------------------
 
 !  Selection en fonction du type de message
+
+!   ELW   Expanded Low resolution cloud motion Winds
+!   HRV   High Resolution Visible winds
+!   HWW   High resolution Water vapor Winds
+!   WVW   clear sky Wator Vapor Winds
 
 !  methode de calcul du vent                1       2       3       5
 !                              ----------------------------------------
@@ -214,11 +238,12 @@
 !  ---------------------------------------------------------------------------
 !   Meteosat-5      005         052    254         254   052     Europe
 !   Meteosat-6      006         053    254         254   053     Europe
-!   Meteosat-7                  054    254         254   054     Europe
+!   Meteosat-7      007         054    254         254   054     Europe
 !   GMS-5           105         152     34          34   152     Japon
+!   GOES-9          253         253      7           7   253     Japon
 !   GOES-8        221/252       252      7           7   252     Etats-Unis
-!   GOES-9        222/253       253      7           7   253     Etats-Unis
 !   GOES-10         254         254      7           7   254     Etats-Unis
+!   GOES-12         256         256      7           7   256     Etats-Unis
 !   Indsat          420                                  420     Inde
 
         IF ( Z_DONNEES(2,JO).NE.RABSI ) THEN

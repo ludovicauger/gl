@@ -1,12 +1,18 @@
 //
 //-- ODB/SQL file 'fb_gethdr.sql'
 //
-//   Last updated:  15-Oct-2001
+//   Last updated:  17-Feb-2003
 //
 
 SET $subtype  = -1;
 SET $bufrtype = -1;
 SET $satinst   = -1;
+
+SET $use_twindow = 0;
+SET $refdate=0; // Reference date (yyyymmdd)
+SET $reftime=0; // Reference time (hhmmss)
+SET $refdt_l=0; // Left delta margin  (usually : - hh0000/2 + 1 minute)
+SET $refdt_r=0; // Right delta margin (usually : + hh0000/2 ... exact)
 
 READONLY;
 
@@ -16,4 +22,7 @@ CREATE VIEW fb_gethdr AS // Assumes data gathering from one pool at a time
    WHERE (subtype  = $subtype  OR $subtype  = -1)
      AND (bufrtype = $bufrtype OR $bufrtype = -1)
      AND (satinst   = $satinst   OR $satinst   = -1)
+     AND (( $use_twindow = 0) OR
+           ($use_twindow > 0 AND
+             twindow(date,time,$refdate,$reftime,$refdt_l,$refdt_r)))
 ;

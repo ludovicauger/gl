@@ -30,7 +30,7 @@ character (len=80) :: cbuf       ! buffer string for subtitles
 integer jitm,jbin,ibin
 real zpop,zpop2,zlo,xsubdim,zzz,zylen
 real zavg,zstd,zavg2,zstd2
-real zx(14),zy(14),zx2(14),zxz(2),zyz(2)
+real zx(14),zy(14),zx2(14),zy2(14),zxz(2),zyz(2)
 
    ! A classic histogram plot contains 5 subpages/text boxes :
    !          ------------------------------------------
@@ -149,6 +149,7 @@ ymax=maxval(sta(js)%pop(:,1:min(2,sta(js)%nbitm)))
 if (loverlay) ymax2=maxval(sta2(js2)%pop(:,1:min(2,sta2(js2)%nbitm)))
 if (loverlay) ymax=max(ymax,ymax2)
 if (abs(ymin-ymax)<1.e-6) ymax=ymin+0.9  ! security
+if (lwhiskers) ymax=ymax*1.08
 call defaxis(ymin,ymax,yint)
 
 loopitems : do jitm=1,min(2,sta(js)%nbitm)
@@ -234,11 +235,11 @@ if(lwhiskers)then
         zavg,zavg,zavg-zstd,zavg+zstd,zavg,zavg, &
         zavg+zstd,zavg+zstd,zavg+zstd, &
         min(sta(js)%stat(1,jitm,idxmax),zvalx(sta(js)%nbbin)) /)
-  zy(:)=(/.9, &
-        .9,.8,1., &
-        1.,.8,.8,.8,.8,1., &
-        1.,.8,.9, &
-        .9/)*ymax
+  zy(:)=(/.97, &
+        .97,.94,1., &
+        1.,.94,.94,.94,.94,1., &
+        1.,.94,.97, &
+        .97/)*ymax
   if(loverlay)then
     zpop2=float(sum(sta2(js2)%pop(:,jitm)))
     if (zpop2==0.) zpop2=ztiny      ! security
@@ -253,7 +254,8 @@ if(lwhiskers)then
     call pseti('GRAPH_LINE_THICKNESS',iplthick(max(1,size(iplthick)  )))
     call psetc('GRAPH_LINE_COLOUR',cplcolour(  max(1,size(cplcolour) )))
     call pset1r('GRAPH_CURVE_X_VALUES',zx2,14)
-    call pset1r('GRAPH_CURVE_Y_VALUES',zy,14)
+    zy2(:)=zy(:)*.98
+    call pset1r('GRAPH_CURVE_Y_VALUES',zy2,14)
     call pgraph
   endif
   call psetc('GRAPH_LINE_STYLE',cplstyle(min(1,size(cplstyle))) )

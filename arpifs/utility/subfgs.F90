@@ -40,15 +40,16 @@ SUBROUTINE SUBFGS
 !        Modified : 98-07-06 E.Andersson- TOVS control variable
 !        Modified : 00-08-04 Y.Tremolet - use module TRAJECTORY
 !        Modified : 01-08-20 C. Fischer - get mean wind for LAM/Var
-!	 G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
+!        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
+!     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LELAM
 USE YOMDIM   , ONLY : NFD2D
 USE YOMMP    , ONLY : NPSP
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2
-USE YEMSP    , ONLY : SPA1     ,SP5A1
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2    ,&
+                     &SPA1     ,SP5A1
 USE YOMVAR   , ONLY : LTOVSCV
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVX5
 USE YOMANCS  , ONLY : RMDI
@@ -62,11 +63,12 @@ IMPLICIT NONE
 !           ------------------------------------------------------------
 
 CALL GSTATS(15,0)
-CALL get_traj_spec(SP5A3,SP5A2,SP5A1)
+CALL GET_TRAJ_SPEC(SP5A3,SP5A2,SP5A1)
 CALL GSTATS(15,1)
 
 !     3-D FIELDS
 
+CALL GSTATS(1863,0)
 SPA3(:,:,:) = SPA3(:,:,:) - SP5A3(:,:,:)
 
 !     2-D FIELDS
@@ -83,8 +85,9 @@ ENDIF
 
 !     TOVS CONTROL VARIABLE
 IF(LTOVSCV) THEN
-  WHERE(TOVSCVX5(:,:) /= RMDI)TOVSCVX(:,:)=TOVSCVX(:,:)-TOVSCVX5(:,:)
+  WHERE(TOVSCVX5(:,:) /= RMDI) TOVSCVX(:,:)=TOVSCVX(:,:)-TOVSCVX5(:,:)
 ENDIF
+CALL GSTATS(1863,1)
 
 !     ------------------------------------------------------------------
 

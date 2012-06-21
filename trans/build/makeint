@@ -4,7 +4,7 @@ do
   fileint=`basename $file .F90`.h
   echo $file $fileintp
   ./interface.pl <$file >$TMPDIR/$fileint
-  fileintp=$CCPATH/interface/$fileint
+  fileintp=../interface/$fileint
   if [ -f $fileintp ]
   then
     cleardiff -status_only $TMPDIR/$fileint $fileintp
@@ -22,11 +22,11 @@ do
     read answer
     if [ "$answer" = "yes" ]
     then
-      cleartool co -nc $CCPATH/interface
+      cleartool co -nc ../interface
       cp $TMPDIR/$fileint $fileintp
       cleartool mkelem -nc -eltype text_file -ci $fileintp
       cleartool protect -chmod 555 $fileintp
-      cleartool checkin -nc $CCPATH/interface
+      cleartool checkin -nc ../interface
     else
       echo not
     fi

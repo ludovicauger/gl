@@ -27,7 +27,6 @@ subroutine xformev(kmxvec,ldanerr)
 !              PPCLOSE
 !              PPFLUSH
 !              SETRAN
-!              GASDEV
 !              SIM4D
 !              SCALEAE
 !              SAVMINI
@@ -52,23 +51,20 @@ subroutine xformev(kmxvec,ldanerr)
 !       M.Hamrud    98-01-10 - Minimisation fully parallelized
 !       E.Andersson 98-05-19 - Sigma_b and BgQC for radiances
 !       Y.Tremolet  00-08-15 - use module TRAJECTORY
-!	G.Desroziers 02-09-16 - also treat Aladin mean wind trajectory
+!       G.Desroziers 02-09-16 - also treat Aladin mean wind trajectory
 !       Y.Tremolet  02-08-06 - Use control_vectors.
 !-----------------------------------------------------------------------
 
-
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLSUR   ,NSEFRE   ,NS3D     ,NS2D    ,NPROMA
+USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2
-USE YOMLAP   , ONLY : NSPINDX
+USE YOMSP    , ONLY : SP5A3    ,SP5A2
 USE YOMCT0   , ONLY : LFDBOP   ,LOBS
-USE YOMCVA   , ONLY : NVAFRE   ,RSCALPSQRT_DV
+USE YOMCVA   , ONLY : RSCALPSQRT_DV
 USE YOMVAR   , ONLY : MCGLVEC  ,LMPCGL   ,LTWCGL   ,LWRIEVEC ,LBGM ,NOANEF ,&
                     & LEVECCNTL,LEVECGRIB,NWRIEVEC
-USE YOMJG    , ONLY : LSUBFG
-USE YOMJGPV  , ONLY : LBALPV
+USE YOMJG    , ONLY : LSUBBG
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,VCGLEV   ,&
             &RCGLEV   ,NVCGLPC  ,NVCGLEV
@@ -79,7 +75,6 @@ USE YOMANEB  , ONLY : ANEBUF
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE TRAJECTORY, ONLY: ltrajgp, get_traj_spec
 USE YOMOP    , ONLY : CFNCGL
-USE YOMCAIN  , ONLY : CAIN, CAININ
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
@@ -92,9 +87,7 @@ type(control_vector) :: zy
 INTEGER_M, INTENT(IN) :: kmxvec
 LOGICAL,   INTENT(IN) :: ldanerr
 
-REAL_B :: zlam(kmxvec),zmat(kmxvec,kmxvec),&
-     &zave3d(NFLSUR,NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS3D),&
-     &zave2d(NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS2D)
+REAL_B :: zlam(kmxvec),zmat(kmxvec,kmxvec)
 REAL_B, ALLOCATABLE :: zbge(:,:),zane(:,:)
 INTEGER_M :: inpcvs,invecs,invtot,i,info &
        &,IOUTTYPE,ipct,istc,iendc,ikl
@@ -143,10 +136,12 @@ ENDDO
 
 !--- copy and transform eigenvectors of preconditioned Hessian
 
+call gstats(1818,0)
 do jk=1,invecs
   zz=sqrt(zlam(jk+inpcvs)-_ONE_)
   zcglwk(jk+inpcvs)%data = zz * VCGLEV(jk)%data
 ENDDO
+call gstats(1818,1)
 
 !---  form the inner matrix for the Shermann-Morrison-Woodbury inversion
 
@@ -155,11 +150,14 @@ do jj=1,invtot
     zmat(ji,jj) = DOT_PRODUCT (zcglwk(jj),zcglwk(ji))
   ENDDO
 
+  call gstats(1818,0)
   zmat(jj,jj) = zmat(jj,jj) + _ONE_
+  call gstats(1818,1)
 ENDDO
 
 !--- Cholesky decompose
 
+call gstats(1818,0)
 if (JPRB == N_DEFAULT_REAL_KIND) then
   call SPOTRF ('L',invtot,zmat,kmxvec,info)
 else if (JPRB == N_DOUBLE_KIND) then
@@ -167,6 +165,7 @@ else if (JPRB == N_DOUBLE_KIND) then
 else
   call ABOR1 ('REAL_B is neither default real nor double precision')
 endif
+call gstats(1818,1)
 
 if (info /= 0) then
   write (NULERR,*)'xformev: error computing Cholesky decomposition'
@@ -176,6 +175,7 @@ endif
 
 !--- transform vectors
 
+call gstats(1818,0)
 do ji=1,invtot
   do jm=1,ji-1
     zcglwk(ji)%data = zcglwk(ji)%data - zmat(ji,jm)*zcglwk(jm)%data
@@ -185,21 +185,7 @@ ENDDO
 
 !--- Apply the change of variable to the eigenvectors and accumulate
 
-do jk=1,NS3D
-  do jj=NVAFRE+1,NSEFRE
-    do ji=1,NFLSUR
-      zave3d(ji,jj,jk) = SPA3(ji,NSPINDX(jj),jk)
-      SPA3(ji,NSPINDX(jj),jk)   = _ZERO_
-    ENDDO
-  ENDDO
-ENDDO
-
-do jk=1,NS2D
-  do jj=NVAFRE+1,NSEFRE
-    zave2d(jj,jk) = SPA2(NSPINDX(jj),jk)
-    SPA2(NSPINDX(jj),jk)   = _ZERO_
-  ENDDO
-ENDDO
+call gstats(1818,1)
 
 if (LWRIEVEC .AND. LEVECGRIB) then
   LTWCGL = .true.
@@ -227,6 +213,7 @@ IF (ldanerr .and. LBGM) THEN
   ALLOCATE(zbge(NGPTOT,NOANEF))
   ALLOCATE(zane(NPROMA,NOANEF))
   ipct=1
+  call gstats(1818,0)
   do jkglo=1,NGPTOT,NPROMA
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
@@ -236,6 +223,7 @@ IF (ldanerr .and. LBGM) THEN
       zbge(jkg,:) = zane(ikl,:)
     enddo
   enddo
+  call gstats(1818,1)
 ENDIF
 
 LL131TL=L131TL
@@ -246,7 +234,9 @@ LOBS=.FALSE.
 DO jj=1,invtot
   MCGLVEC = jj
 
+  call gstats(1818,0)
   zy%data = zcglwk(jj)%data * rscalpsqrt_dv%data
+  call gstats(1818,1)
 
   if (LWRIEVEC .AND. LEVECCNTL .AND. jj<=NWRIEVEC) then
     if (LEVECGRIB) then
@@ -261,9 +251,9 @@ DO jj=1,invtot
     endif
   endif
 
-  LSUBFG = .false.
+  LSUBBG = .false.
   call CHAVARIN (zy)
-  LSUBFG = .true.
+  LSUBBG = .true.
 
   if (LWRIEVEC .AND. .NOT.LEVECCNTL .AND. jj<=NWRIEVEC) then
     if (LEVECGRIB) then
@@ -282,10 +272,6 @@ DO jj=1,invtot
   IF(LBGM) call CNT3TL
 
 !--- transform to grid space and accumulate
-! Remove unbalanced vorticity from data
-  IF (LBALPV) THEN
-    call balstpvinv
-  ENDIF
 
 !--- radiance computation needs trajectory, so use TL routines.
 
@@ -303,6 +289,7 @@ LOBS=LLOBS
 IF (ldanerr .and. LBGM) THEN
   za2bmin_ratio=(0.30_JPRB**_TWO_)
   ipct=1
+  call gstats(1818,0)
   do jkglo=1,NGPTOT,NPROMA
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
@@ -313,6 +300,7 @@ IF (ldanerr .and. LBGM) THEN
     enddo
     call SC2WRG(ANEBUF,ipct,jkglo,istc,iendc,zane)
   enddo
+  call gstats(1818,1)
   DEALLOCATE(zane)
   DEALLOCATE(zbge)
 ENDIF
@@ -324,20 +312,6 @@ if (LWRIEVEC .AND. LEVECGRIB) then
   LPPTSF = LLPPTSF
   call SUPP (' ')
 endif
-
-do jk=1,NS3D
-  do jj=NVAFRE+1,NSEFRE
-    do ji=1,NFLSUR
-      SPA3(ji,NSPINDX(jj),jk)   = zave3d(ji,jj,jk)
-    ENDDO
-  ENDDO
-ENDDO
-
-do jk=1,NS2D
-  do jj=NVAFRE+1,NSEFRE
-    SPA2(NSPINDX(jj),jk) = zave2d(jj,jk)
-  ENDDO
-ENDDO
 
 DO i=1,SIZE(zcglwk)
   CALL deallocate_ctlvec(zcglwk(i))

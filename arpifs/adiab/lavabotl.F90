@@ -1,14 +1,14 @@
 SUBROUTINE LAVABOTL(KPROMA &
-                 &,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KFPASS &
+                 &,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
                  &,KVLAG,KWLAG,KTLAG &
-                 &,LDSLPHY,LD2TLFF1,LDADVO3 &
-                 &,PUL9,PVL9,PTL9,PQL9,PO3L9,PCL9,PSVL9 &
-                 &,PUL95,PVL95,PTL95,PQL95,PO3L95,PCL95 &
+                 &,LDSLPHY,LD2TLFF1 &
+                 &,PUL9,PVL9,PTL9,PGFLL9,PCL9 &
+                 &,PUL95,PVL95,PTL95,PGFLL95,PCL95 &
                  &,PUL0,PVL0,PTL0 &
                  &,PURL0,PVRL0,PWRL0,PURL9,PVRL9 &
                  &,PUL05,PVL05,PTL05 &
                  &,PURL05,PVRL05,PWRL05,PURL95,PVRL95 &
-                 &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9 &
+                 &,PULP9,PVLP9,PTLP9,PGFLLP9 &
                  &,CDLOCK)
 
 #ifdef DOC
@@ -35,7 +35,6 @@ SUBROUTINE LAVABOTL(KPROMA &
 !          KFLEV   - last precomputed level.
 !          KFLSA   - first level for dimensioning.
 !          KFLEN   - last level for dimensioning.
-!          KFPASS  - number of passive scalars.
 !          KVLAG   - type of discretization of continuity equation.
 !          KWLAG   - type of discretization of momentum equations.
 !          KTLAG   - type of discretization of temperature equation.
@@ -49,17 +48,13 @@ SUBROUTINE LAVABOTL(KPROMA &
 !          PUL9    - SL quantity to be interpolated at O for U-wind eqn.
 !          PVL9    - SL quantity to be interpolated at O for V-wind eqn.
 !          PTL9    - SL quantity to be interpolated at O for "T" equation.
-!          PQL9    - SL quantity to be interpolated at O for "q" equation.
-!          PO3L9   - SL quantity to be interpolated at O for "O3" equation.
+!          PGFLL9  - SL quantity to be interpolated at O 
 !          PCL9    - 3D SL quantity to be interpolated at O for continuity eqn.
-!          PSVL9   - SL quantity to be interpolated at O
-!                    for the passive scalar equations.
 ! ------------------------ trajectory variables -----------------------
 !          PUL95   - SL quantity to be interpolated at O for U-wind eqn.
 !          PVL95   - SL quantity to be interpolated at O for V-wind eqn.
 !          PTL95   - SL quantity to be interpolated at O for "T" equation.
-!          PQL95   - SL quantity to be interpolated at O for "q" equation.
-!          PO3L95  - SL quantity to be interpolated at O for "O3" equation.
+!          PGFLL95 - SL quantity to be interpolated at O 
 !          PCL95   - 3D SL quantity to be interpolated at O for continuity eqn.
 ! ---------------------------------------------------------------------
 !          PUL0    - second SL quantity to be
@@ -138,6 +133,8 @@ SUBROUTINE LAVABOTL(KPROMA &
 
 #include "tsmbkind.h"
 
+USE YOM_YGFL , ONLY : YGFL    ,YGFLC
+
 IMPLICIT NONE
 
 ! * INPUT:
@@ -147,27 +144,22 @@ INTEGER_M,INTENT(IN) ::  KPROF
 INTEGER_M,INTENT(IN) ::  KFLEV
 INTEGER_M,INTENT(IN) ::  KFLSA
 INTEGER_M,INTENT(IN) ::  KFLEN
-INTEGER_M,INTENT(IN) ::  KFPASS
 INTEGER_M,INTENT(IN) ::  KVLAG
 INTEGER_M,INTENT(IN) ::  KWLAG
 INTEGER_M,INTENT(IN) ::  KTLAG
 LOGICAL,INTENT(IN) ::  LDSLPHY
 LOGICAL,INTENT(IN) ::  LD2TLFF1
-LOGICAL,INTENT(IN) ::  LDADVO3
 
 ! * INPUT/OUTPUT:
 REAL_B,INTENT(INOUT) ::  PUL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PTL9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PQL9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PO3L9(KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PGFLL9(KPROMA,KFLSA:KFLEN,YGFL%NUMFLDS)
 REAL_B,INTENT(INOUT) ::  PCL9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PSVL9(KPROMA,KFLSA:KFLEN,KFPASS)
 REAL_B,INTENT(INOUT) ::  PUL95(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVL95(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PTL95(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PQL95(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PO3L95(KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PGFLL95(KPROMA,KFLSA:KFLEN,YGFL%NUMFLDS)
 REAL_B,INTENT(INOUT) ::  PCL95(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PUL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVL0(KPROMA,KFLSA:KFLEN)
@@ -188,11 +180,13 @@ REAL_B,INTENT(INOUT) ::  PVRL95(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PULP9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVLP9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PTLP9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PQLP9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PO3LP9(KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PGFLLP9(KPROMA,KFLSA:KFLEN,YGFL%NUMFLDS)
 
 ! * INPUT-TEST:
 CHARACTER*8,INTENT(IN) :: CDLOCK
+
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: JGFL
 
 !     ------------------------------------------------------------------
 
@@ -235,15 +229,16 @@ ENDIF
 PUL9(KSTART:KPROF,0)=_ZERO_
 PVL9(KSTART:KPROF,0)=_ZERO_
 PTL9(KSTART:KPROF,0)=_ZERO_
-PQL9(KSTART:KPROF,0)=_ZERO_
+DO JGFL=1,YGFL%NUMFLDS
+  IF(YGFLC(JGFL)%LADV) PGFLL9(KSTART:KPROF,0,JGFL)=_ZERO_
+ENDDO
 PUL95(KSTART:KPROF,0)=_ZERO_
 PVL95(KSTART:KPROF,0)=_ZERO_
 PTL95(KSTART:KPROF,0)=_ZERO_
-PQL95(KSTART:KPROF,0)=_ZERO_
-IF(LDADVO3) THEN
-  PO3L9(KSTART:KPROF,0)=_ZERO_
-  PO3L95(KSTART:KPROF,0)=_ZERO_
-ENDIF
+DO JGFL=1,YGFL%NUMFLDS
+  IF(YGFLC(JGFL)%LADV) PGFLL95(KSTART:KPROF,0,JGFL)=_ZERO_
+ENDDO
+
 IF (KWLAG /= 2) THEN
   PUL0(KSTART:KPROF,0)=_ZERO_
   PVL0(KSTART:KPROF,0)=_ZERO_
@@ -257,15 +252,16 @@ ENDIF
 PUL9(KSTART:KPROF,KFLEV+1)=_ZERO_
 PVL9(KSTART:KPROF,KFLEV+1)=_ZERO_
 PTL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-PQL9(KSTART:KPROF,KFLEV+1)=_ZERO_
+DO JGFL=1,YGFL%NUMFLDS
+  IF(YGFLC(JGFL)%LADV) PGFLL9(KSTART:KPROF,KFLEV+1,JGFL)=_ZERO_
+ENDDO
 PUL95(KSTART:KPROF,KFLEV+1)=_ZERO_
 PVL95(KSTART:KPROF,KFLEV+1)=_ZERO_
 PTL95(KSTART:KPROF,KFLEV+1)=_ZERO_
-PQL95(KSTART:KPROF,KFLEV+1)=_ZERO_
-IF(LDADVO3) THEN
-  PO3L9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  PO3L95(KSTART:KPROF,KFLEV+1)=_ZERO_
-ENDIF
+DO JGFL=1,YGFL%NUMFLDS
+  IF(YGFLC(JGFL)%LADV) PGFLL95(KSTART:KPROF,KFLEV+1,JGFL)=_ZERO_
+ENDDO
+
 IF (KWLAG /= 2) THEN
   PUL0(KSTART:KPROF,KFLEV+1)=_ZERO_
   PVL0(KSTART:KPROF,KFLEV+1)=_ZERO_
@@ -276,16 +272,16 @@ IF (KTLAG /= 2) THEN
   PTL0(KSTART:KPROF,KFLEV+1)=_ZERO_
   PTL05(KSTART:KPROF,KFLEV+1)=_ZERO_
 ENDIF
-PSVL9(KSTART:KPROF,0,1:KFPASS)=_ZERO_
-PSVL9(KSTART:KPROF,KFLEV+1,1:KFPASS)=_ZERO_
 
 IF( LDSLPHY ) THEN   !!! T/L NOT YET CODED !!!
   PULP9(KSTART:KPROF,KFLEV+1)=_ZERO_
   PVLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
   PTLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  PQLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
-
-  IF(LDADVO3) PO3LP9(KSTART:KPROF,KFLEV+1)=_ZERO_
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(YGFLC(JGFL)%LADV) THEN
+      PGFLLP9(KSTART:KPROF,KFLEV+1,JGFL)=_ZERO_
+    ENDIF
+  ENDDO
 ENDIF
 
 !        1.2   Continuity equation terms.

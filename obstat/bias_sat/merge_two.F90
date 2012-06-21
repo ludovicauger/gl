@@ -30,3 +30,4 @@ readloop1:&
   PRINT *, 'MERGE COMPLETE, TOTAL RECORDS WRITTEN : ', tot_rec
 
   END PROGRAM MERGE_TWO
+ 

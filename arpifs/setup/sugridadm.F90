@@ -11,7 +11,7 @@ USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,&
             &NVSG     ,NVRS     ,NVWV     ,NVXP     ,NVXP2    ,&
             &NCOC     ,NCSS     ,NCSV     ,NCSN     ,NCWV     ,&
             &NCXP     ,NVSF     ,NVCLIP   ,NVCLIV   ,NVCAN    ,&
-	    &NVO3ABC
+            &NVO3ABC
 USE YOMCST   , ONLY : RDAY
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
             &NSTTYP   ,NHTYP    ,NGPTOT   ,NGPTOTG  ,RMUCEN   ,&
@@ -26,7 +26,7 @@ USE YEMOP    , ONLY : CEFNLSH
 USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,&
             &CSNOWG   ,CRESVR   ,CWAVES   ,CEXTRP   ,CXTRP2   ,&
             &CVARSF   ,CVCLIP   ,CVCLIV   ,NFLDPTP  ,CCANRI   ,&
-	    &CVO3ABC
+            &CVO3ABC
 USE YOMMCC   , ONLY : LMCC01
 USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NSTRIN   ,NFRSTLAT ,NLSTLAT
 

@@ -9,9 +9,10 @@ SUBROUTINE RADHEATN &
   &,  PFRSO  , PFRTH  , PFRSOD , PFRTHD &
   &,  PEMTEC , PTRSOC , PFRSOC , PFRTHC , PINCSR &
   &,  PSUDU  , PSDUR  , PDSRP &
+  &,  PUVDFI , PPARFI , PUVDF  , PPARF  &
   &)
 
-!**** *RADHEAT* - COMPUTES TEMPERATURE CHANGES DUE TO RADIATION.
+!**** *RADHEATN* - COMPUTES TEMPERATURE CHANGES DUE TO RADIATION.
 
 !     PURPOSE.
 !     --------
@@ -67,6 +68,7 @@ SUBROUTINE RADHEATN &
 !     J.-J. MORCRETTE  E.C.M.W.F. 95/04/18.   output downward surf. flux
 !     JJMorcrette 990128 sunshine duration
 !     JJMorcrette      ECMWF      990714      clear-sky heating rates
+!     JJMorcrette      ECMWF      02-09-01    UV & PAR
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -119,7 +121,8 @@ REAL_B ::&
   &,  PFRSOD(KLON)        , PFRTHD(KLON)&
 
   &,  PFRSOC(KLON,2), PFRTHC(KLON,2), PINCSR(KLON)&
-  &,  PSUDU(KLON)   , PSDUR(KLON)   , PDSRP(KLON)
+  &,  PSUDU(KLON)   , PSDUR(KLON)   , PDSRP(KLON) &
+  &,  PUVDFI(KLON),PUVDF(KLON), PPARFI(KLON),PPARF(KLON)
 
 !-----------------------------------------------------------------------
 
@@ -262,6 +265,8 @@ ENDDO
 
 DO JL=KIDIA,KFDIA
   PFRSOD(JL)=ZI0(JL)*PTRSOD(JL)
+  PUVDF (JL)=ZI0(JL)*PUVDFI(JL)
+  PPARF (JL)=ZI0(JL)*PPARFI(JL)
 
   PDSRP(JL)=ZI0(JL)*PSUDU(JL)
   IF (PDSRP(JL) >= RSUNDUR) THEN

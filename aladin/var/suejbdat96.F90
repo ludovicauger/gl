@@ -100,6 +100,7 @@ REAL_B :: ZLAT0, ZLAT1, ZLAT2, ZLON0, ZLON1, ZLON2, ZDUMMY
 
 !       0. Describe initialization method
 
+CALL GSTATS(1921,0)
 IF((KLEV /= NFLEVG).OR.(KNUMB-1 /= NSMAX))&
        &CALL ABOR1('BAD INTERFACE TO SUEJBDAT96')
 IFLEVG=KLEV
@@ -243,6 +244,7 @@ ELSE
   CALL ABOR1(' *** Unknown options for SUEJBDAT96 ! ***')
 
 ENDIF
+CALL GSTATS(1921,1)
 
 !---------------------------------------------------------------------------
 
@@ -254,6 +256,7 @@ IF (NFLEVG/=IFLEVG) CALL ABOR1(&
 
 ! P is vor, D is unbal div, TPS is unbal (T,Lnps), Q is unbal q.
 
+CALL GSTATS(1921,0)
 IMN=MIN(NSMAX,ITRUNC)
 PCOVP(:,:,0:IMN)  =ZFCOVP(:,:,0:IMN)
 PCOVD(:,:,0:IMN)  =ZFCOVD(:,:,0:IMN)
@@ -268,6 +271,7 @@ DO JJ=1,NFLEVG
   PCOVP(JJ,JJ,0)=_ONE_
   PCOVD(JJ,JJ,0)=_ONE_
 ENDDO
+CALL GSTATS(1921,1)
 
 ! here - for Arpege - they reset q correlations above 100hPa to 0 
 ! nothing done for ALADIN ? (ms)
@@ -277,11 +281,18 @@ ENDDO
 !       5.1  Make covariance matrices compactly supported
 
 IF (LCORCOSU) THEN
+  CALL GSTATS(1921,0)
   IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
     CALL SUEJBCOSU(NJBVERB,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
                   &SIZE(PCOVP,1),SIZE(PCOVP,3))
   ENDIF
+  CALL GSTATS(1921,1)
 ENDIF
+
+IF (ALLOCATED(ZFCOVTPS)) DEALLOCATE(ZFCOVTPS)
+IF (ALLOCATED(ZFCOVD)) DEALLOCATE(ZFCOVD)
+IF (ALLOCATED(ZFCOVQ)) DEALLOCATE(ZFCOVQ)
+IF (ALLOCATED(ZFCOVP)) DEALLOCATE(ZFCOVP)
 
 RETURN
 END SUBROUTINE SUEJBDAT96

@@ -184,9 +184,9 @@ if (.not.llbufr .and. .not.lodbstat) then
         exit
       endif
     enddo
-    ! Dirty solution: In BUFR scatterometer winds have the unual U and V
+    ! Dirty solution: In BUFR scatterometer winds have the usual U and V
     !  identifiers 11192 and 11193, but in ODB scatterometer winds have
-    !  their own codetypes 124 and 125 ( and not the usual 41 and 42).
+    !  their own codetypes 124 and 125 (and not the usual 41 and 42).
     !  This is handled by the code here.
     if (any(sta(idx)%typ(1)==(/122,300,301/))) then
       if(sta(idx)%par(jl1)==11192) iodbpartype=125 ! zonal ambiguous wind (m/s)
@@ -196,7 +196,7 @@ if (.not.llbufr .and. .not.lodbstat) then
     ! SATEM require special attention
     ! SATEM geopotential height is varno=57 in ODB, not 1
     if (iodbpartype==1 .and. sta(idx)%typ(1)==86) iodbpartype=57
-    if (iodbpartype==1 .and. sta(idx)%typ(1)==86) write(6,*) 'iodbpartype=57'
+    if (iodbpartype==1 .and. sta(idx)%typ(1)==86) print*, 'iodbpartype=57'
 
     sta(idx)%par(jl1)=iodbpartype
   enddo
@@ -213,10 +213,10 @@ if ( (sta(idx)%nbitm<1).or.(sta(idx)%nbitm>100) ) &
 allocate( sta(idx)%itm(sta(idx)%nbitm) )   ! list of items
 read(cline,err=992,end=992,fmt=*) ckey, &
   (sta(idx)%itm(jk),jk=1,sta(idx)%nbitm)
-if ( (maxval(sta(idx)%itm(:))>nbfbk+nvirtual).or. &
+if ( (maxval(sta(idx)%itm(:))>nbfbk_real+nbfbk_int+nvirtual).or. &
      (minval(sta(idx)%itm(:))<1) ) then
   print*,'inisoftdef: read itemlist=',(sta(idx)%itm(jj),jj=1,sta(idx)%nbitm)
-  print*,'inisoftdef: item indices should be between 1 and ',nbfbk+nvirtual
+  print*,'inisoftdef: item indices should be between 1 and ',nbfbk_real+nbfbk_int+nvirtual
   call abor1('Error inisoftdef: impossible item list')
 endif
 
@@ -239,9 +239,9 @@ if (iverb>3) print*,'inisoftdef: processing spec: flagfilter'
 read(iunit,err=992,end=992,fmt=*) ckey, &
   sta(idx)%flagsel
 if (ckey/='flagfilter=') call abor1('inisoft:bad flagfilter spec')
-if ( (sta(idx)%flagsel<1).or.(sta(idx)%flagsel>9) ) then
+if ( (sta(idx)%flagsel<1).or.(sta(idx)%flagsel>10) ) then
   print*,'inisoftdef: read flagfilter=',sta(idx)%flagsel
-  print*,'inisoftdef: it should be between 1 and 9 (1=active,2=all).'
+  print*,'inisoftdef: it should be between 1 and 10 (1=active,2=all).'
   call abor1('Error inisoftdef: unrecognized flagfilter')
 endif
 
@@ -324,9 +324,9 @@ backspace(iunit)
 if (ckey=='coorditem=') then
   if (iverb>3) print*,'inisoftdef: processing spec: coorditem'
   read(iunit,err=992,end=992,fmt=*) ckey,sta(idx)%coorditem
-  if ((sta(idx)%coorditem<1).or.(sta(idx)%coorditem>nbfbk+nvirtual)) then
+  if ((sta(idx)%coorditem<1).or.(sta(idx)%coorditem>nbfbk_real+nbfbk_int+nvirtual)) then
     print*,'inisoftdef: read coordinate item=',sta(idx)%coorditem
-    print*,'inisoftdef: item indices should be between 1 and ',nbfbk+nvirtual
+    print*,'inisoftdef: item indices should be between 1 and ',nbfbk_real+nbfbk_int+nvirtual
     call abor1('Error inisoftdef: impossible choice of coordinate item')
   endif
   if ((sta(idx)%coorditem>0).and.(sta(idx)%nbbin==0)) &
@@ -375,3 +375,4 @@ return
 992 call abor1('inisoftdef:problem when parsing the statdef specifications.')
 993 call abor1('inisoftdef:problem when parsing area limit numbers N/S/E/W')
 end
+ 

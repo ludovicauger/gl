@@ -10,15 +10,16 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP
 USE YOMLAP   , ONLY : NASM0    ,NSTREL   ,NSPINDX  ,NSPZERO  ,NSPNSUM
 USE YOMDYN   , ONLY : TSTEP    ,TDT
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,&
-            &NFILTM   ,NVMODPP  ,RTACUMT  ,LNMIDB   ,LEXTIDE  ,&
-            &LTIDEDG  ,LTIDCEP  ,LRPIMP   ,LSPNDG   ,&
-            &LRSPSL   ,LICONV   ,LEULNMI  ,LASSI
+            &NFILTM   ,NVMODPP  ,&
+            &LRPIMP   ,LSPNDG   ,&
+            &LRSPSL   ,LICONV   ,LASSI
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC    ,LSLAG    ,&
             &LTWOTL   ,LFPOS   ,LFULLIMP
 USE YOMCT1   , ONLY : N1SDI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
+USE GMV_SUBS  , ONLY : SETUP_GMV
 
 #ifdef DOC
 
@@ -207,14 +208,13 @@ ENDIF
 ! Convert to Eulerian model for computation of tendencies,
 ! having first saved the value of the semi-Lagrangian switch.
 
-IF (LEULNMI) THEN
-  LLSLAGX  = LSLAG
-  LSLAG  = .FALSE.
-  LLTWOTLX = LTWOTL
-  LTWOTL = .FALSE.
-  LLFULLIMPX  = LFULLIMP
-  LFULLIMP  = .FALSE.
-ENDIF
+LLSLAGX  = LSLAG
+LSLAG  = .FALSE.
+LLTWOTLX = LTWOTL
+LTWOTL = .FALSE.
+LLFULLIMPX  = LFULLIMP
+LFULLIMP  = .FALSE.
+CALL SETUP_GMV
 
 !     ------------------------------------------------------------------
 !     *******************************
@@ -231,14 +231,6 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
   LLRSPSL= LRSPSL
   IF (JITER == NITNMI) LLRSPSL= .FALSE.
 
-  IF (LEXTIDE .AND. LTIDCEP .AND. (JITER == 1)) THEN
-
-! CEP scheme : diagnostic of the tides at the first iteration
-
-    LTIDEDG = .TRUE.
-  ELSE
-    LTIDEDG = .FALSE.
-  ENDIF
 !     ------------------------------------------------------------------
 
 !*       1.    SAVE STATE VARIABLES.
@@ -257,11 +249,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
 !              -------------------
 
   NSTEP= NSTART-NITNMI-1+JITER
-  IF (LSLAG) THEN
-    CALL UPDTIM(0,RTACUMT,RTACUMT,.FALSE.)
-  ELSE
-    CALL UPDTIM(0,TSTEP,TSTEP,.FALSE.)
-  ENDIF
+  CALL UPDTIM(0,TSTEP,TSTEP,.FALSE.)
 
 ! Allocate space for spectral tendencies
 
@@ -434,11 +422,10 @@ CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
 
 !*    5.1   RESET SEMI-LAGRANGIAN SWITCH.
 
-IF (LEULNMI) THEN
-  LSLAG  = LLSLAGX
-  LTWOTL = LLTWOTLX
-  LFULLIMP  = LLFULLIMPX
-ENDIF
+LSLAG  = LLSLAGX
+LTWOTL = LLTWOTLX
+LFULLIMP  = LLFULLIMPX
+CALL SETUP_GMV
 
 997 FORMAT (1X,A,'':'',A,'':'',A,1X,F11.5,' CPU S IN ITERATION')
 998 FORMAT (' INITIAL. , 3D NNMI : ITERATION ',I2,' / ',I2)

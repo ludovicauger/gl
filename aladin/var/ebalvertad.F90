@@ -44,6 +44,7 @@ SUBROUTINE EBALVERTAD(PSPZZP)
 !        Original : 98-04-20 M. Siroka
 !        Modified : 98-06-22 M. Siroka : change call of TRMTOS, TRSTOM
 !    R. El Khatib : 01-12-06 Cleaning sm variables
+!        M.Hamrud      03-08-01 GFL introduction
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -51,9 +52,10 @@ SUBROUTINE EBALVERTAD(PSPZZP)
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2  ,NSMAX    ,NMSMAX
 USE YOMLAP   , ONLY : NVALUE
 USE YEMLAP   , ONLY : MVALUE
-USE YOMSP    , ONLY : SPDIV    ,SPT      ,SPSP    ,SPQ
+USE YOMSP    , ONLY : SPDIV    ,SPT      ,SPSP    ,SPGFL
 USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM
 USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
+USE YOM_YGFL , ONLY : YGFL     ,YQ
 
 
 IMPLICIT NONE
@@ -74,8 +76,8 @@ REAL_B :: ZTPS(NFLEVG+1),ZDIV(NFLEVG),ZHUM(NFLEVG)
 REAL_B :: ZIN(2*NFLEVG),ZIH(3*NFLEVG+1)
 REAL_B :: ZSZPG(NFLEVG,NSPEC2V)
 REAL_B :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
-REAL_B :: ZSDIVG(NFLEVG,NSPEC2V),ZSHUMG(NFLEVG,NSPEC2V)
-REAL_B :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
+REAL_B :: ZSDIVG(NFLEVG,NSPEC2V), ZSGFLG(NFLEVG,NSPEC2V,YGFL%NUMSPFLDS)
+REAL_B :: ZDUML(NFLSUR,NSPEC2)
 
 !     ------------------------------------------------------------------
 
@@ -83,15 +85,15 @@ REAL_B :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
 !           ----------------------------------
 
 ZDUML(:,:)=_ZERO_
-CALL TRMTOS(ZDUML,SPDIV, SPT,  SPQ,   ZDUML,SPSP,&
-            &ZSZPG,ZSDIVG,ZSPTG,ZSHUMG,ZDUMG,ZSPSPG,&
+CALL TRMTOS(ZDUML,SPDIV, SPT, SPGFL, SPSP,&
+            &ZSZPG,ZSDIVG,ZSPTG,ZSGFLG,ZSPSPG,&
             &1,.FALSE.)
 
 !  2.    Convert from P and unbalanced fields to full fields
 !        ---------------------------------------------------
 
 CALL GSTATS(1092,0)
-!$OMP PARALLEL DO PRIVATE(JSP,IN,IM,IKSTAR,ZDIV,ZTPS,ZIN,ZHUM,ZIH)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JSP,IN,IM,IKSTAR,ZDIV,ZTPS,ZIN,ZHUM,ZIH)
 DO JSP=1,NSPEC2V
   IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
   IM=MVALUE(JSP+NPTRSV(MYSETN)-1)
@@ -118,7 +120,7 @@ DO JSP=1,NSPEC2V
 
 !  2.3  humidity
 
-  ZHUM(1:NFLEVG) = ZSHUMG(1:NFLEVG,JSP)
+  ZHUM(1:NFLEVG) = ZSGFLG(1:NFLEVG,JSP,YQ%MPSP)
   CALL MXMAOP(SHUM(1,1,IKSTAR),NFLEVG,1,&
    &ZHUM,1,NFLEVG,&
    &ZIH,1,3*NFLEVG+1,&
@@ -135,8 +137,8 @@ CALL GSTATS(1092,1)
 !  3.  Transpose data from vertical columns back to level structure
 !      ------------------------------------------------------------
 
-CALL TRSTOM(ZSZPG, ZSDIVG,ZSPTG,ZSHUMG,ZDUMG,ZSPSPG,&
-            &PSPZZP,SPDIV, SPT,  SPQ,   ZDUMG,SPSP,&
+CALL TRSTOM(ZSZPG, ZSDIVG,ZSPTG,ZSGFLG,ZSPSPG,&
+            &PSPZZP,SPDIV, SPT, SPGFL, SPSP,&
             &1,.FALSE.,.FALSE.)
 
 !     ------------------------------------------------------------------

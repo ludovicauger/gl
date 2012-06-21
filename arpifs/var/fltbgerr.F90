@@ -66,6 +66,7 @@ END INTERFACE
 
 !--- copy analysis errors into zreel
 
+CALL GSTATS(1919,0)
 ipct=1
 MESSP_LOOP_1 : do jkglo=1,NGPTOT,NPROMA
   istc=1
@@ -78,13 +79,17 @@ MESSP_LOOP_1 : do jkglo=1,NGPTOT,NPROMA
     enddo
   enddo
 enddo MESSP_LOOP_1
+CALL GSTATS(1919,1)
 
 
 !--- filter
 
+CALL GSTATS(1919,0)
 zspec(:,:) = _ZERO_   ! Protection for NPRGPEW > 1
+CALL GSTATS(1919,1)
 call REESPE (NOANEF,NOANEF,zspec,zreel)
 
+CALL GSTATS(1919,0)
 DO jmloc=1,NUMP
   im=MYMS(jmloc)
   do jir=0,MIN(1,im)
@@ -97,6 +102,7 @@ DO jmloc=1,NUMP
     enddo
   enddo
 enddo
+CALL GSTATS(1919,1)
 
 
 call SPEREE (NOANEF,NOANEF,zspec,zreel)
@@ -105,6 +111,7 @@ call SPEREE (NOANEF,NOANEF,zspec,zreel)
 
 
 ipct=1
+CALL GSTATS(1919,0)
 MESSP_LOOP_2 : do jkglo=1,NGPTOT,NPROMA
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
@@ -119,7 +126,7 @@ MESSP_LOOP_2 : do jkglo=1,NGPTOT,NPROMA
   ENDDO
   call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
 enddo MESSP_LOOP_2
-
+CALL GSTATS(1919,1)
 
 return
 end

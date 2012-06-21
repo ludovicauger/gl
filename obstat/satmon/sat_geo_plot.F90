@@ -19,11 +19,18 @@ PROGRAM sat_geo_plot
 !            20011128   Christina K"opken, introduce options to plot fg_dep_bcor
 !                         an_dep_bcor fields
 !            20021031   Antje Dethof: Introduce modes temp and pwc.  
+!            20030205   Pauline Butterworth: introduce mode dmsp.  
+!            20030429   Jonathan Smith :  use of mod_sat_common added 
 !
 !===============================================================================
 !
 ! Declarations:
 !-------------------------------------------------------------------------------
+! Module used:    
+!-------------------------------------------------------------------------------
+
+USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for one single measurement
+ 
   IMPLICIT NONE
 
 ! 1. Variables for grid specification
@@ -41,10 +48,7 @@ PROGRAM sat_geo_plot
     rwest=0.    ,&! western edge of grid
     rnorth=90.    ! northern edge of grid
 
-  INTEGER, PARAMETER  :: &
-    maxchan=40 ,&! maximal number of channels/levels for one single measurement
-                 ! at a certain lat/lon/time
-    maxfields=10
+  INTEGER, PARAMETER  ::  maxfields=10
 
 ! 2. Namelist variables 
 !-------------------------------------------------------------------------------
@@ -422,16 +426,28 @@ PRINT *,cfieldname
        IF (satellite >= 50 .and. satellite < 60) THEN
           IF(ichan == 1) write(cdummy,'(a)')' ,  Channel = WV'
           IF(ichan == 2) write(cdummy,'(a)')' ,  Channel = IR'
-       ELSEIF (satellite >= 250 .and. satellite < 260) THEN
+       ELSEIF (satellite >= 250 .and. satellite <= 255) THEN
           IF(ichan == 1) write(cdummy,'(a)')' , Channel = IR3.9'
           IF(ichan == 2) write(cdummy,'(a)')' , Channel = WV6.7'
           IF(ichan == 3) write(cdummy,'(a)')' , Channel = IR10.7'
           IF(ichan == 4) write(cdummy,'(a)')' , Channel = IR12.0'
+       ELSEIF (satellite >= 256 .and. satellite <= 260) THEN
+          IF(ichan == 1) write(cdummy,'(a)')' , Channel = IR3.9'
+          IF(ichan == 2) write(cdummy,'(a)')' , Channel = WV6.7'
+          IF(ichan == 3) write(cdummy,'(a)')' , Channel = IR10.7'
+          IF(ichan == 4) write(cdummy,'(a)')' , Channel = IR13.3'
        ENDIF
        ctitle1=TRIM(ctitle1)//TRIM(cdummy)
        IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
        ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
      CASE('noaa')
+       write(cdummy,'(a3,I2.2)')' - ',ichan
+       ctitle1=TRIM(ctitle1)//TRIM(cdummy)
+       cdummy2=""
+       IF (TRIM(csat_qc(i)) /= "basic") cdummy2=TRIM(csat_qc(i))
+       IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
+       ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
+     CASE('dmsp')
        write(cdummy,'(a3,I2.2)')' - ',ichan
        ctitle1=TRIM(ctitle1)//TRIM(cdummy)
        cdummy2=""
@@ -457,7 +473,7 @@ PRINT *,cfieldname
            ctitle2=TRIM(cfieldname(jf))//' '//TRIM(unit)//' '//cdummy2
        ENDIF
        ctitle1=TRIM(ctitle1)//TRIM(cdummy)
-       ctext_h='EXP = '//cexp//', Level = '//clev//', '//TRIM(ctop)//' hPa'
+       ctext_h='EXP = '//cexp//', Level = '//clev//', '//TRIM(ADJUSTL(ctop))//' hPa'
      CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir')
        cdummy='Level = '//TRIM(cpres)
        ctext_h=TRIM(ctext_h)//', '//TRIM(cdummy)
@@ -714,8 +730,12 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
   IF (sensor == 20) ioffset=16
   ! for goes : length of QC comment is 11+comma
   IF (sensor == 21 .OR. sensor == 22) ioffset=12
-  ! for noaa : length of QC comment is 5+comma
-  IF (sensor == 0 .OR. sensor == 3 .OR. sensor ==4) ioffset=6
+  ! for noaa : normal length of QC comment is 5+comma
+  IF (sensor == 0 .OR. sensor == 1 .OR. sensor == 3 .OR. sensor == 4) ioffset=6
+  ! for noaa SSU : length of QC comment is 8+comma
+  IF (sensor == 2) ioffset=9
+  ! for dmsp : length of QC comment is 5+comma
+  IF (sensor == 6) ioffset=6
   ! for o3 : length of QC comment is 8+comma
   IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'pwc' .or.TRIM(mode) == 'temp') ioffset=9
 
@@ -1188,3 +1208,4 @@ PRINT *,'geo_plot : plot section lon/lat:',anwlon,aselon,aselat,anwlat
 !---------------------------------------------------------------------------- ---
 
 END PROGRAM sat_geo_plot
+

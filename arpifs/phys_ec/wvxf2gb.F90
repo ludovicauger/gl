@@ -104,8 +104,8 @@ INTERFACE
 #include "pregrbenc.h"
 END INTERFACE
 
-FIELDS = 0.
-
+!cjfe
+!cjfeFIELDS = 0.
 
 ! 1* Copy the grid definition from NSEC2GG, NDLON, and NDGLG and then
 !    Prepare the time of the fields using NSEC1: 
@@ -141,6 +141,9 @@ ISEC1(18)=10
 ! 2* Read the work file from the grid-point-buffer:
 ! 2.1* READ WORK FILE
 
+CALL GSTATS(1425,0)
+!$OMP PARALLEL PRIVATE(JSTGLO,IST,IEND,IPCT,I,IFLD,JGL,ZGP)
+!$OMP DO SCHEDULE(STATIC)
 DO JSTGLO=1,NGPTOT,NPROMA
   IST    = 1
   IEND   = MIN(NPROMA,NGPTOT-JSTGLO+1)
@@ -156,6 +159,9 @@ DO JSTGLO=1,NGPTOT,NPROMA
     ENDDO
   ENDDO
 ENDDO
+!$OMP END DO
+!$OMP END PARALLEL
+CALL GSTATS(1425,1)
 
 ! 3* Collect the fields from all PE's to all PEs:
 

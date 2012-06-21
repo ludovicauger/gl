@@ -1,4 +1,4 @@
-SUBROUTINE makedesc(KPOOLNO, KANDAT, KANTIM)
+SUBROUTINE makedesc(KPOOLNO, KANDAT, KANTIM, KNMXUPD)
 
 #include "tsmbkind.h"
 
@@ -6,14 +6,18 @@ USE odb_module
 USE yomdb
 
 implicit none
+INTERFACE
+#include "getactivedb.h"
+#include "getatdb.h"
+#include "putatdb.h"
+END INTERFACE
 
-INTEGER_M, intent(in) :: KPOOLNO, KANDAT, KANTIM
+INTEGER_M, intent(in) :: KPOOLNO, KANDAT, KANTIM, KNMXUPD
 
 CHARACTER(LEN=8) :: CLENV
-INTEGER_M ihandle, rc, idummy, ilen, info(2)
+INTEGER_M ihandle, rc, idummy, ilen, info(2),imxup_traj
 INTEGER_M len_ddrs, len_index, len_timeslot_index
 INTEGER_M CreationDate, CreationTime
-INTEGER_M,external :: getactivedb
 
 #include "openmp_obs.h"
 
@@ -44,6 +48,9 @@ if (CLENV == ' ') CLENV = '#unknown'
 CLENV = sadjustr(CLENV)
 ROBHDR(1,MDB_CREABY_AT_DESC) = TRANSFER(CLENV,ROBHDR(1,MDB_CREABY_AT_DESC))
 ROBHDR(1,MDB_MODBY_AT_DESC) = TRANSFER(CLENV,ROBHDR(1,MDB_MODBY_AT_DESC))
+
+call util_igetenv('MXUP_TRAJ',KNMXUPD,imxup_traj)
+ROBHDR(1,MDB_MXUP_TRAJ_AT_DESC) = imxup_traj
 
 CALL cODB_datetime(CreationDate, CreationTime)
 ROBHDR(1,MDB_CREADATE_AT_DESC) = CreationDate

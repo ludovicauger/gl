@@ -10,9 +10,10 @@ SUBROUTINE LARCHE5(KPROMA,KSTART,KPROF,KFLEV,KLEV &
                  &,PCOSLR5,PCOSLA5,PXX5,PYY5,PZW5,PZA5,PDECO5,P1ST5)
 
 #ifdef DOC
-!**** *LARCHE  -  semi-LAgrangian scheme:
+!**** *LARCHE5 -  semi-LAgrangian scheme:
 !                 Research of the Coordinates (of the medium or origin
 !                 point).
+!                 Computation of trajectory.
 
 !     Purpose.
 !     --------
@@ -26,12 +27,7 @@ SUBROUTINE LARCHE5(KPROMA,KSTART,KPROF,KFLEV,KLEV &
 
 !**   Interface.
 !     ----------
-!        *CALL* *LARCHE(KPROMA,KSTART,KPROF,KFLEV
-!                      ,KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI
-!                      ,PLOCEN,PMUCEN,PCOLON,PSILON
-!                      ,PGEMU,PGSQM2,PGECLO,PGESLO
-!                      ,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5
-!                      ,KROT,PLON,PLAT,PO,PQ)
+!        *CALL* *LARCHE5(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -73,8 +69,21 @@ SUBROUTINE LARCHE5(KPROMA,KSTART,KPROF,KFLEV,KLEV &
 !                    of the wind displacement matrix.
 !                    KROT=0: no computation.
 
-!        OUTPUT:
-
+!        OUTPUT (trajectory):
+!          PLON5   - longitude of the interpolation point in the
+!                    computational sphere.
+!          PLAT5   - latitude of the interpolation point in the
+!                    computational sphere.
+!          PO5     - first element of the wind displacement matrix.
+!          PQ5     - second element of the wind displacement matrix.
+!          PCOSLR5 -
+!          PCOSLA5 -
+!          PXX5    -
+!          PYY5    -
+!          PZW5    -
+!          PZA5    -
+!          PDECO5  -
+!          P1ST5   -
 
 !        Implicit arguments :
 !        --------------------
@@ -102,60 +111,73 @@ SUBROUTINE LARCHE5(KPROMA,KSTART,KPROF,KFLEV,KLEV &
 !        Original : FEBRUARY 1992.
 !     ------------------------------------------------------------------
 #endif
-!     INPUT:
 
 #include "tsmbkind.h"
 
+USE YOMJFH, ONLY : N_VMASS
+
 IMPLICIT NONE
 
+!     ------------------------------------------------------------------
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KROT
-INTEGER_M :: KSTART
-INTEGER_M :: KSTTYP
-INTEGER_M :: KLEV
+! * INPUT:
+INTEGER_M,INTENT(IN)  :: KPROMA
+INTEGER_M,INTENT(IN)  :: KSTART
+INTEGER_M,INTENT(IN)  :: KPROF
+INTEGER_M,INTENT(IN)  :: KFLEV
+INTEGER_M,INTENT(IN)  :: KLEV
+INTEGER_M,INTENT(IN)  :: KSTTYP
+REAL_B,INTENT(IN)     :: PDSTRET
+REAL_B,INTENT(IN)     :: PC2M1
+REAL_B,INTENT(IN)     :: PC2P1
+REAL_B,INTENT(IN)     :: PI
+REAL_B,INTENT(IN)     :: PDEPI
+REAL_B,INTENT(IN)     :: PLOCEN
+REAL_B,INTENT(IN)     :: PMUCEN
+REAL_B,INTENT(IN)     :: PCOLON(KPROMA)
+REAL_B,INTENT(IN)     :: PSILON(KPROMA)
+REAL_B,INTENT(IN)     :: PGEMU (KPROMA)
+REAL_B,INTENT(IN)     :: PGSQM2(KPROMA)
+REAL_B,INTENT(IN)     :: PGECLO(KPROMA)
+REAL_B,INTENT(IN)     :: PGESLO(KPROMA)
+! ------- (trajectory) ---------------------------
+REAL_B,INTENT(IN)     :: PCOSCO5(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PSINCO5(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PSINLA5(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PCOPHI5(KPROMA,KFLEV)
+INTEGER_M,INTENT(IN)  :: KROT
+! ------------------------------------------------
 
-!     DUMMY REAL SCALARS
-REAL_B :: PC2M1
-REAL_B :: PC2P1
-REAL_B :: PDEPI
-REAL_B :: PDSTRET
-REAL_B :: PI
-REAL_B :: PLOCEN
-REAL_B :: PMUCEN
+! * OUTPUT (trajectory):
+REAL_B,INTENT(OUT)    :: PCOSLR5(KPROMA)
+REAL_B,INTENT(OUT)    :: PCOSLA5(KPROMA)
+REAL_B,INTENT(OUT)    :: PXX5(KPROMA)
+REAL_B,INTENT(OUT)    :: PYY5(KPROMA)
+REAL_B,INTENT(OUT)    :: PZW5(KPROMA)
+REAL_B,INTENT(OUT)    :: PZA5(KPROMA)
+REAL_B,INTENT(OUT)    :: PDECO5(KPROMA)
+REAL_B,INTENT(OUT)    :: P1ST5(KPROMA)
+REAL_B,INTENT(OUT)    :: PLAT5(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)    :: PLON5(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)    :: PO5(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)    :: PQ5(KPROMA,KFLEV)
 
-REAL_B :: PCOLON(KPROMA)
-REAL_B :: PSILON(KPROMA)
-REAL_B :: PGEMU (KPROMA)
-REAL_B :: PGSQM2(KPROMA)
-REAL_B :: PGECLO(KPROMA)
-REAL_B :: PGESLO(KPROMA)
-REAL_B :: PCOSCO5(KPROMA,KFLEV)
-REAL_B :: PSINCO5(KPROMA,KFLEV)
-REAL_B :: PSINLA5(KPROMA,KFLEV)
-REAL_B :: PCOPHI5(KPROMA,KFLEV)
-!     OUTPUT:
-REAL_B :: PCOSLR5(KPROMA)
-REAL_B :: PCOSLA5(KPROMA)
-REAL_B :: PXX5(KPROMA)
-REAL_B :: PYY5(KPROMA)
-REAL_B :: PZW5(KPROMA)
-REAL_B :: PZA5(KPROMA)
-REAL_B :: PDECO5(KPROMA)
-REAL_B :: P1ST5(KPROMA)
-REAL_B :: PLAT5(KPROMA,KFLEV)
-REAL_B :: PLON5(KPROMA,KFLEV)
-REAL_B :: PO5(KPROMA,KFLEV)
-REAL_B :: PQ5(KPROMA,KFLEV)
+!     ------------------------------------------------------------------
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JROF
+! Vector MASS unrolling factor
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL ARRAYS:
+! Temporaries for fast path
+REAL_B :: ZTMP0(KPROF-KSTART+N_VMASS)
+REAL_B :: ZTMP1(KPROF-KSTART+N_VMASS)
+REAL_B :: ZTMP2(KPROF-KSTART+N_VMASS)
+REAL_B :: ZTMP3(KPROF-KSTART+N_VMASS)
+REAL_B :: ZTMP4(KPROF-KSTART+N_VMASS)
 
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: JROF, JLEN
+
+! * LOCAL REAL SCALARS:
 REAL_B :: ZEPS,ZMU5
 
 !     ------------------------------------------------------------------
@@ -177,34 +199,97 @@ IF(KSTTYP == 1.AND.ABS(PC2M1) < ZEPS) THEN
 
 !        NO POLE STRETCHING, NO POLE TILTING.
 
-  DO JROF=KSTART,KPROF
-    PCOSLR5(JROF)=SQRT(PCOSCO5(JROF,KLEV)*PCOSCO5(JROF,KLEV)&
-     &+PSINCO5(JROF,KLEV)*PSINCO5(JROF,KLEV))
-    PCOSLR5(JROF)=MAX(PCOSLR5(JROF),ZEPS)
-    PCOSLA5(JROF)=PCOSLR5(JROF)
-    PXX5(JROF)=PCOLON(JROF)*PCOSCO5(JROF,KLEV)&                    
-     &-PSILON(JROF)*PSINCO5(JROF,KLEV)
-    PYY5(JROF)=PSILON(JROF)*PCOSCO5(JROF,KLEV)&
-     &+PCOLON(JROF)*PSINCO5(JROF,KLEV)
-    ZMU5=PSINLA5(JROF,KLEV)
-    IF (ABS(ZMU5) >= _ONE_) THEN
-      ZMU5=SIGN(_ONE_,ZMU5)
-    ENDIF
-    PLAT5(JROF,KLEV)=ASIN(ZMU5)
-    PZW5(JROF)=PXX5(JROF)/PCOSLA5(JROF)
-    IF (ABS(PZW5(JROF)) >= _ONE_) THEN
-      PZW5(JROF) = SIGN(_ONE_,PZW5(JROF))
-    ENDIF
+  IF(N_VMASS <= 0) THEN  ! Not using VMASS lib
+
+    DO JROF=KSTART,KPROF
+      PCOSLR5(JROF)=SQRT(PCOSCO5(JROF,KLEV)*PCOSCO5(JROF,KLEV)&
+       &+PSINCO5(JROF,KLEV)*PSINCO5(JROF,KLEV))
+      PCOSLR5(JROF)=MAX(PCOSLR5(JROF),ZEPS)
+      PCOSLA5(JROF)=PCOSLR5(JROF)
+      PXX5(JROF)=PCOLON(JROF)*PCOSCO5(JROF,KLEV)&                    
+       &-PSILON(JROF)*PSINCO5(JROF,KLEV)
+      PYY5(JROF)=PSILON(JROF)*PCOSCO5(JROF,KLEV)&
+       &+PCOLON(JROF)*PSINCO5(JROF,KLEV)
+      ZMU5=PSINLA5(JROF,KLEV)
+      IF (ABS(ZMU5) >= _ONE_) THEN
+        ZMU5=SIGN(_ONE_,ZMU5)
+      ENDIF
+      PLAT5(JROF,KLEV)=ASIN(ZMU5)
+      PZW5(JROF)=PXX5(JROF)/PCOSLA5(JROF)
+      IF (ABS(PZW5(JROF)) >= _ONE_) THEN
+        PZW5(JROF) = SIGN(_ONE_,PZW5(JROF))
+      ENDIF
+      
+      PLON5(JROF,KLEV)=MOD(PI+SIGN(_ONE_,PYY5(JROF))*&
+       & (ACOS(PZW5(JROF))-PI),PDEPI)
+      
+      PZA5(JROF)=PYY5(JROF)/PCOSLA5(JROF)
+      IF (ABS(PZA5(JROF)) >= _ONE_) THEN
+        PZA5(JROF) = SIGN(_ONE_,PZA5(JROF))
+      ENDIF
+    ENDDO
     
-    PLON5(JROF,KLEV)=MOD(PI+SIGN(_ONE_,PYY5(JROF))*&
-     & (ACOS(PZW5(JROF))-PI),PDEPI)
+  ELSE  ! Using VMASS lib
+
+    JLEN=KPROF-KSTART+N_VMASS-MOD(KPROF-KSTART,N_VMASS)
+
+    DO JROF=KSTART,KPROF
+      PCOSLR5(JROF)=SQRT(PCOSCO5(JROF,KLEV)*PCOSCO5(JROF,KLEV)&
+       &+PSINCO5(JROF,KLEV)*PSINCO5(JROF,KLEV))
+      PCOSLR5(JROF)=MAX(PCOSLR5(JROF),ZEPS)
+      PCOSLA5(JROF)=PCOSLR5(JROF)
+!     ZTMP1(JROF-KSTART+1)=PCOSLR5(JROF)
+    ENDDO
+!   IF(KPROF-KSTART+1 < JLEN) THEN
+!     ZTMP1(KPROF+1:KSTART+JLEN-1)=_ONE_
+!   ENDIF
+!   CALL VREC(ZTMP0,ZTMP1,JLEN)     ! Not used in order to get bit reproducibility
+    DO JROF=KSTART,KPROF
+      PXX5(JROF)=PCOLON(JROF)*PCOSCO5(JROF,KLEV)&                    
+       &-PSILON(JROF)*PSINCO5(JROF,KLEV)
+      PYY5(JROF)=PSILON(JROF)*PCOSCO5(JROF,KLEV)&
+       &+PCOLON(JROF)*PSINCO5(JROF,KLEV)
+      ZMU5=PSINLA5(JROF,KLEV)
+      IF (ABS(ZMU5) >= _ONE_) THEN
+        ZMU5=SIGN(_ONE_,ZMU5)
+      ENDIF
+      ZTMP1(JROF-KSTART+1)=ZMU5
+      PZW5(JROF)=PXX5(JROF)/PCOSLA5(JROF)
+!     PZW5(JROF)=PXX5(JROF)*ZTMP0(JROF-KSTART+1)
+      IF (ABS(PZW5(JROF)) >= _ONE_) THEN
+        PZW5(JROF) = SIGN(_ONE_,PZW5(JROF))
+      ENDIF
+      ZTMP2(JROF-KSTART+1)=PZW5(JROF)
+    ENDDO
     
-    PZA5(JROF)=PYY5(JROF)/PCOSLA5(JROF)
-    IF (ABS(PZA5(JROF)) >= _ONE_) THEN
-      PZA5(JROF) = SIGN(_ONE_,PZA5(JROF))
+    IF(KPROF-KSTART+1 < JLEN) THEN
+      ZTMP1(KPROF+1:KSTART+JLEN-1)=_HALF_
+      ZTMP2(KPROF+1:KSTART+JLEN-1)=_HALF_
     ENDIF
-  ENDDO
-    
+    CALL VASIN(ZTMP3,ZTMP1,JLEN)
+    CALL VACOS(ZTMP4,ZTMP2,JLEN)
+!   DO JROF=KSTART,KPROF
+!     ZTMP3(JROF)=(PI/_TWO_)-ACOS(ZTMP1(JROF))
+!     ZTMP4(JROF)=ACOS(ZTMP2(JROF))
+!   ENDDO
+  
+    DO JROF=KSTART,KPROF
+      PLAT5(JROF,KLEV)=ZTMP3(JROF-KSTART+1)
+      PLON5(JROF,KLEV)=PI+SIGN(_ONE_,PYY5(JROF))*(ZTMP4(JROF-KSTART+1)-PI)
+      PZA5(JROF)=PYY5(JROF)/PCOSLA5(JROF)
+!     PZA5(JROF)=PYY5(JROF)*ZTMP0(JROF-KSTART+1)
+      IF (ABS(PZA5(JROF)) >= _ONE_) THEN
+        PZA5(JROF) = SIGN(_ONE_,PZA5(JROF))
+      ENDIF
+    ENDDO
+  
+    CALL JFH_VMOD(PLON5(KSTART,KLEV),PDEPI,KPROF-KSTART+1)
+!   DO JROF=KSTART,KPROF
+!     PLON5(JROF,KLEV)=MOD(PLON5(JROF,KLEV),PDEPI)
+!   ENDDO
+
+  ENDIF
+      
   IF (KROT == 1) THEN
     DO JROF=KSTART,KPROF
       PDECO5(JROF)=_ONE_/(_ONE_+PCOPHI5(JROF,KLEV))

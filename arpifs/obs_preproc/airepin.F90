@@ -160,7 +160,7 @@ REAL_B :: zval, zp, zprl, zomf, zfge, zpe, zoe, zre, zfe, zf1, zf2
 !-----------------------------------------------------------------------
 
 #include "fcobs.h"
-#include "stmfun.h"
+#include "stmfun_ifs.h"
 #include "openmp_obs.h"
 !*
 

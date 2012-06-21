@@ -30,8 +30,8 @@ do js=1,insdef2
   sta2(js)%itm(:)=sta(js)%itm(:)
   sta2(js)%stat(:,:,:)=sta(js)%stat(:,:,:)
   sta2(js)%pop(:,:)=sta(js)%pop(:,:)
-  print*,'copysoft: transferred stat arrays at index ',js
 enddo
+print*,'copysoft: transferred stat arrays for index range: 1 to ',js
 
 ! Deallocate sta, releasing all space allocated with it.
 do js=1,insdef
@@ -41,3 +41,4 @@ deallocate(sta)
 
 return
 end
+ 

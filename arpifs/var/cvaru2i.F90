@@ -71,14 +71,15 @@ END INTERFACE
 REAL_B :: ZTPS(NFLEVG+1)
 REAL_B :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
 REAL_B :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
+REAL_B :: ZDUMG3(NFLEVG,NSPEC2V,1), ZDUML3(NFLSUR,NSPEC2,1)
 
 !     ------------------------------------------------------------------
 
 !*    1.    Transpose data to vertical columns
 !           ----------------------------------
 
-CALL TRMTOS(ZDUML,ZDUML,SPT,ZDUML,ZDUML,SPSP,&
-            &ZDUMG,ZDUMG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,&
+CALL TRMTOS(ZDUML,ZDUML,SPT,ZDUML3,SPSP,&
+            &ZDUMG,ZDUMG,ZSPTG,ZDUMG3,ZSPSPG,&
             &2,.FALSE.)
 
 !*    2.    Convert from P to T and ln(Ps)
@@ -103,8 +104,8 @@ ENDDO
 !*    3.    Transpose data from vertical columns back to level structure
 !           ------------------------------------------------------------
 
-CALL TRSTOM(ZDUMG,ZDUMG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,&
-            &ZDUML,ZDUML,SPT,ZDUML,ZDUML,SPSP,&
+CALL TRSTOM(ZDUMG,ZDUMG,ZSPTG,ZDUMG3,ZSPSPG,&
+            &ZDUML,ZDUML,SPT,ZDUML3,SPSP,&
             &2,.FALSE.,.FALSE.)
 
 !     ------------------------------------------------------------------

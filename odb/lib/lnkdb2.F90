@@ -7,7 +7,7 @@ INTEGER_M, intent(in)  :: koffset
 INTEGER_M, intent(in)  :: klda, krows, kcol1, kcol2, ktarget
 INTEGER_M, intent(in)  :: karr_in(klda, kcol1:kcol2)
 INTEGER_M, intent(out) :: karr_out(krows + 1)
-integer j, imin, imax
+INTEGER_M j, imin, imax
 if (krows > 0) then
   imin =  huge(krows)
   imax = -huge(krows)

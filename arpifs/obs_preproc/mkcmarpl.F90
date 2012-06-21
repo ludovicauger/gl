@@ -1,4 +1,4 @@
-SUBROUTINE MKCMARPL(KTSLOT)
+SUBROUTINE MKCMARPL(KTSLOT, KPOOLNO)
 
 !**** SUBROUTINE MKCMARPL - MKCMA FUNCTIONS PERFORMED IN IFS
 
@@ -54,7 +54,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KTSLOT
+INTEGER_M :: KTSLOT, KPOOLNO
 
 
 INTEGER_M :: INFO, IRET
@@ -86,7 +86,7 @@ CALL FLUSH(NULOUT)
 
 WRITE(NULOUT,'(''     GET CONVENTIONAL OBS'')')
 CALL FLUSH(NULOUT)
-CALL CONVENTIONAL_OB(KTSLOT)
+CALL CONVENTIONAL_OB(KTSLOT, KPOOLNO)
 
 !     ------------------------------------------------------------------
 
@@ -95,7 +95,7 @@ CALL CONVENTIONAL_OB(KTSLOT)
 
 WRITE(NULOUT,'(''     GET SATOB OBS'')')
 CALL FLUSH(NULOUT)
-CALL SATOB_OB       (KTSLOT)
+CALL SATOB_OB       (KTSLOT, KPOOLNO)
 
 !     ------------------------------------------------------------------
 
@@ -104,7 +104,7 @@ CALL SATOB_OB       (KTSLOT)
 
 WRITE(NULOUT,'(''     GET TOVS/RTOVS OBS'')')
 CALL FLUSH(NULOUT)
-CALL TOVSRTOVS_OB   (KTSLOT)
+CALL TOVSRTOVS_OB   (KTSLOT, KPOOLNO)
 
 !     ------------------------------------------------------------------
 
@@ -113,7 +113,7 @@ CALL TOVSRTOVS_OB   (KTSLOT)
 
 WRITE(NULOUT,'(''     GET LEVEL 1C/GEOS OBS'')')
 CALL FLUSH(NULOUT)
-CALL LEVEL1CGEOS_OB (KTSLOT)
+CALL LEVEL1CGEOS_OB (KTSLOT, KPOOLNO)
 
 !     ------------------------------------------------------------------
 
@@ -122,7 +122,7 @@ CALL LEVEL1CGEOS_OB (KTSLOT)
 
 WRITE(NULOUT,'(''     GET OZONE OBS'')')
 CALL FLUSH(NULOUT)
-CALL OZONE_OB       (KTSLOT)
+CALL OZONE_OB       (KTSLOT, KPOOLNO)
 
 !     ------------------------------------------------------------------
 
@@ -131,7 +131,7 @@ CALL OZONE_OB       (KTSLOT)
 
 WRITE(NULOUT,'(''     GET SCAT OBS'')')
 CALL FLUSH(NULOUT)
-CALL SCAT_OB        (KTSLOT)
+CALL SCAT_OB        (KTSLOT, KPOOLNO)
 
 !     ------------------------------------------------------------------
 
@@ -140,7 +140,7 @@ CALL SCAT_OB        (KTSLOT)
 
 WRITE(NULOUT,'(''     GET SSMI/TRMM OBS'')')
 CALL FLUSH(NULOUT)
-CALL SSMITRMM_OB    (KTSLOT)
+CALL SSMITRMM_OB    (KTSLOT, KPOOLNO)
 
 !*
 !     ------------------------------------------------------------------

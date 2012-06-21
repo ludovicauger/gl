@@ -37,6 +37,10 @@ SAVE
 ! HDIRSV   : for numerical diffusion of passive scalars.
 ! HDIRSP   : for numerical diffusion of surface pressure.
 
+! RRDXTAU  : overall intensity of HD 
+! RDAMPDIV : coefficient for enhancing divergence HD
+! LNEWHD   : only for ECMWF: "new" or "historical" values of HD set-up
+
 ! REXPDH   : order of the numerical diffusion 
 !            (exponent for the wavenumber dependency).
 ! FRANDH   : threshold for the wavenumber dependency.
@@ -48,8 +52,7 @@ SAVE
 ! RDIVOR(NFLEVL,0:NSMAX) : for numerical diffusion of vorticity.
 ! RDIDIV(NFLEVL,0:NSMAX) : for numerical diffusion of divergence.
 ! RDITG (NFLEVG,0:NSMAX) : for numerical diffusion of temperature.
-! RDIQ  (NFLEVL,0:NSMAX) : for numerical diffusion of humidity.
-! RDIO3 (NFLEVL,0:NSMAX) : for numerical diffusion of thermodynamic ozon.
+! RDIGFL(NFLEVL,0:NSMAX) : for numerical diffusion of GFL vars.
 ! RDIPD (NFLEVL,0:NSMAX) : for numerical diffusion of pressure departure (NH).
 ! RDIVD (NFLEVL,0:NSMAX) : for numerical diffusion of vertical divergence (NH).
 ! RDISV (NFLEVL,0:NSMAX) : for numerical diffusion of passive scalars.
@@ -89,7 +92,7 @@ SAVE
 ! RDUSV (NFLEVL,0:NSMAX) : for geographical diffusion of passive scalars.
 ! RDUSP (0:NSMAX)        : for geographical diffusion of surface pressure.
 
-! RDHU(NFLEVL*(2+NFTHER+NFPASS)+1,(NSMAX+1)*(NSMAX+2)/2,5): unified horizontal
+! RDHU(NFLEVL*NF3D+1,(NSMAX+1)*(NSMAX+2)/2,5): unified horizontal
 !  diffusion operator.
 
 ! HDUTIME: TDT (if not, the unified horizontal diffusion operator
@@ -107,6 +110,38 @@ SAVE
 ! HDFRVD   : for Fourier diffusion of vertical divergence (non hydrostatic).
 ! HDFRSV   : for Fourier diffusion of passive scalars.
 ! HDFRSP   : for Fourier diffusion of surface pressure.
+
+!====== SEMI-LAGRANGIAN HORIZONTAL DIFFUSION SCHEME (SLHD) ====================
+
+! SLHDA   :    Scaling factor of the deformation in f(d) function
+!              (including the model resolution correction)
+! SLHDB   :    Exponent of the deformation in f(d) function
+! SLHDAB  :    Increment of SLHDA for the points with
+!              origine point outside the model domain
+! SLHDD0  :    Treshold for deformation tensor enhancement
+! HHDx    :    Ratio estimating the e-fold. time of refference
+!              spectral diffusion (i.e. for levels where 
+!              Pst > SLEVDH * Pref . The true values of HDIRx
+!              for such levels will be given as: HDIRx/HHDx)
+! HHDVOR  :    relevant to HDIRVOR
+! HHDDIV  :    relevant to HDIRDIV
+! HHDT    :    relevant to HDIRT
+! HHDQ    :    relevant to HDIRQ
+! HHDO3   :    relevant to HDIRO3
+! HHDPD   :    relevant to HDIRPD
+! HHDVD   :    relevant to HDIRVD
+! REXPDHT :    The minimum order of spectral horizontal 
+!              diffusion reached above VPSHDOT
+! VPSHDOT :    Vertical profile of spectral horizontal diffusion
+!              threshold. Above this value of PDILEV, the
+!              spectral HD will be of REXPDHTth order and
+!              HDIRx/HHDx e-folding time. 
+! ALPHINT :    Limit for the interval of enhancing linear
+!              S-L interpolation by smoother (should be
+!              within the interval <0,0.5>)
+! GAMMAX  :    Maximum value for the Gamma function (the weight
+!              of the smoother for the diffusive S-L interpolator)
+! SLHDKMAX:    Maximum value for the Kappa function
 
 !================== SPECTRAL ENHANCED DIFFUSION ===============================
 
@@ -322,6 +357,9 @@ REAL_B :: HDIRPD
 REAL_B :: HDIRVD
 REAL_B :: HDIRSV
 REAL_B :: HDIRSP
+REAL_B :: RRDXTAU
+REAL_B :: RDAMPDIV
+LOGICAL LNEWHD
 REAL_B :: REXPDH
 REAL_B :: FRANDH
 REAL_B :: SLEVDH
@@ -330,8 +368,7 @@ INTEGER_M :: NSREFDH
 REAL_B,ALLOCATABLE:: RDIVOR(:,:)
 REAL_B,ALLOCATABLE:: RDIDIV(:,:)
 REAL_B,ALLOCATABLE:: RDITG(:,:)
-REAL_B,ALLOCATABLE:: RDIQ(:,:)
-REAL_B,ALLOCATABLE:: RDIO3(:,:)
+REAL_B,ALLOCATABLE:: RDIGFL(:,:,:)
 REAL_B,ALLOCATABLE:: RDIPD(:,:)
 REAL_B,ALLOCATABLE:: RDIVD(:,:)
 REAL_B,ALLOCATABLE:: RDISV(:,:)
@@ -373,6 +410,23 @@ REAL_B :: HDFRPD
 REAL_B :: HDFRVD
 REAL_B :: HDFRSV
 REAL_B :: HDFRSP
+
+REAL_B :: SLHDA
+REAL_B :: SLHDB
+REAL_B :: SLHDAB
+REAL_B :: SLHDD0
+REAL_B :: HHDVOR
+REAL_B :: HHDDIV
+REAL_B :: HHDT
+REAL_B :: HHDQ
+REAL_B :: HHDO3
+REAL_B :: HHDPD
+REAL_B :: HHDVD
+REAL_B :: REXPDHT
+REAL_B :: VPSHDOT
+REAL_B :: ALPHINT
+REAL_B :: GAMMAX
+REAL_B :: SLHDKMAX
 
 LOGICAL LFREIN
 REAL_B :: FLCCRI

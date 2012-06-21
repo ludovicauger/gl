@@ -222,17 +222,11 @@ codb_ui_unique_(const int *nval,
   *is_unique = 1;
 
   if (n > 0) {
-    static int last_dlen = 0;
-    static double *d = NULL;
-
-    if (!d || last_dlen < n) {
-      FREE(d);
-      ALLOC(d, n);
-      last_dlen = n;
-    }
-
+    double *d = NULL;
+    ALLOC(d, n);
     ODB_uint2dbl(d, ui, n);
     codb_d_unique_(nval, d, hash, is_unique, tag, hash_out);
+    FREE(d);
   }
 }
 
@@ -249,17 +243,11 @@ codb_r_unique_(const int *nval,
   *is_unique = 1;
 
   if (n > 0) {
-    static int last_dlen = 0;
-    static double *d = NULL;
-
-    if (!d || last_dlen < n) {
-      FREE(d);
-      ALLOC(d, n);
-      last_dlen = n;
-    }
-
+    double *d = NULL;
+    ALLOC(d, n);
     ODB_float2dbl(d, r, n);
     codb_d_unique_(nval, d, hash, is_unique, tag, hash_out);
+    FREE(d);
   }
 }
 
@@ -269,15 +257,8 @@ ODB_Unique(const int n, ...)
 {
   int is_unique = 1;
   if (n > 0) {
-    static int last_dlen = 0;
-    static double *d = NULL;
-
-    if (!d || last_dlen < n) {
-      FREE(d);
-      ALLOC(d, n);
-      last_dlen = n;
-    }
-
+    double *d = NULL;
+    ALLOC(d, n);
     {
       int j;
       va_list ap;
@@ -287,8 +268,8 @@ ODB_Unique(const int n, ...)
       }
       va_end(ap);
     }
-
     codb_d_unique_(&n, d, NULL, &is_unique, NULL, NULL);
+    FREE(d);
   }
   return is_unique;
 }

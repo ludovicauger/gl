@@ -12,6 +12,12 @@ USE odbmp, only : ODBMP_myproc
 USE odbshared, only : ODB_lda, UNDEFDB_actual
 
 implicit none
+INTERFACE
+#include "setactivedb.h"
+#include "getdb.h"
+#include "abortdb.h"
+#include "putatdb.h"
+END INTERFACE
 
 INTEGER_M, intent(in) :: khandle_in, khandle_out, kall, ktype, kpools
 INTEGER_M, intent(in) :: kpoolids(kpools)

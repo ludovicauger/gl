@@ -93,7 +93,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG
 !-----------------------------------------------------------------------
 
 #include "fcobs.h"
-#include "stmfun.h"
+#include "stmfun_ifs.h"
 !*
 
 !        1.             CHANNEL COMBINATIONS

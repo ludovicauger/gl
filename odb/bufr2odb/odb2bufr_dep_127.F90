@@ -103,7 +103,7 @@
     INTEGER_M                  :: ioffset
     INTEGER_M                  :: n
     INTEGER_M                  :: jbodyold
-    INTEGER_M                  :: rdbtype
+    INTEGER_M                  :: rdbtype, ios
 
     INTEGER_M, parameter      :: number_of_departures=4
 
@@ -407,7 +407,14 @@ implicit none
          second=reminder - minute*100
 
          yident=transfer(hdr(jhdr,i_statid),yident)
-         read(yident,'(i8)') station_o
+         read(yident,'(i8)',iostat=ios) station_o
+         if(ios /= 0) then
+            print*,'Internal read error ',ios
+            print*,'Statid =',yident , ' Subtype =',isubtype
+            print*,'station_o set to zero'
+            station_o=0
+         end if
+
 
 
          latitude=hdr(jhdr,i_lat)

@@ -1,7 +1,7 @@
 SUBROUTINE LAPINEA( &
  ! --- INPUT ------------------------------------------------------------------
  & KSTART,KPROF,KASLB1 &
- &,KPROMA,KFLDN,KFLDX,KBUF &
+ &,KPROMA,KFLDN,KFLDX &
  &,PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO &
  &,PGNORDL,PGNORDM,PINDX,PINDY &
  &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
@@ -15,7 +15,7 @@ SUBROUTINE LAPINEA( &
  &,KL0H,PDLOH &
  &,PDLATH,PCLAH,PDVERH,PVINTWH &
  &,PCOSCO,PSINCO,PCOPHI,PSINLA &
- &,PVDERW,PHVW & 
+ &,PVDERW,PHVW,POUT & 
  ! --- INPUT-TEST -------------------------------------------------------------
  &,CDLOCK)
 
@@ -23,13 +23,13 @@ SUBROUTINE LAPINEA( &
 
 USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,&
             &NDGENG   ,NDGENL   ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
-            &NDLUXG   ,NFLEVG   ,NFPASS   ,NDGSAH   ,NDGENH   ,&
-            &NRLEVX   ,LGPO3    ,LSPO3
+            &NDLUXG   ,NFLEVG   ,NDGSAH   ,NDGENH   ,&
+            &NRLEVX
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LRPLANE  ,LVERCOR  ,LNHDYN
 USE YOMDYNA  , ONLY : LGWADV
 USE YOMDYN   , ONLY : NITMP    ,VMAX1    ,VMAX2    ,VETAON   ,&
-            &VETAOX   ,LHVSV    ,LHVO3    ,LSETTLS  ,LELTRA   ,LADVF
+            &VETAOX   ,LSETTLS  ,LELTRA   ,LADVF
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
 USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VETAF    ,VCUICO   ,VCUICOH  ,&
@@ -40,6 +40,7 @@ USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
 USE YOMSC2   , ONLY : NSLWIDE
 USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 USE YOMSEP   , ONLY : LFINDVSEP
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
 #ifdef DOC
 !**** *LAPINEA* - semi-LAgrangian scheme(Trajectory):
@@ -67,7 +68,6 @@ USE YOMSEP   , ONLY : LFINDVSEP
 !          KPROMA  - horizontal dimension.
 !          KFLDN   - number of the first field for semi-lag variables.
 !          KFLDX   - number of the last field for semi-lag variables.
-!          KBUF    - number of buffers.
 !          PCOLON  - cos(computational sphere longitude).
 !          PSILON  - sin(computational sphere longitude).
 !          PGM     - mapping factor.
@@ -136,6 +136,9 @@ USE YOMSEP   , ONLY : LFINDVSEP
 !          PVDERW  - weights to compute vertical derivatives necessary for
 !                    Hermite cubic vertical interpolation.
 !          PHVW    - Hermite vertical cubic interpolation weights.
+!          POUT    - in ARPEGE, always zero.
+!                    in ALADIN, =1 if O is out of the C+I zone, zero elsewhere.
+
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -257,6 +260,7 @@ USE YOMSEP   , ONLY : LFINDVSEP
 !        R. El Khatib : 01-08-07 Pruning options
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
+!        Modified 2003-08-19 by F. Vana: SL difusion.
 !     ------------------------------------------------------------------
 #endif
 
@@ -270,7 +274,6 @@ INTEGER_M,INTENT(IN) ::  KASLB1
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KFLDN
 INTEGER_M,INTENT(IN) ::  KFLDX
-INTEGER_M,INTENT(IN) ::  KBUF
 REAL_B,INTENT(IN) ::  PCOLON (KPROMA )
 REAL_B,INTENT(IN) ::  PSILON (KPROMA )
 REAL_B,INTENT(IN) ::  PGM    (KPROMA )
@@ -282,9 +285,9 @@ REAL_B,INTENT(IN) ::  PGNORDL(KPROMA )
 REAL_B,INTENT(IN) ::  PGNORDM(KPROMA )
 REAL_B,INTENT(IN) ::  PINDX  (KPROMA )
 REAL_B,INTENT(IN) ::  PINDY  (KPROMA )
-REAL_B,INTENT(IN) ::  PURL0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVRL0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PWRL0 (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN) ::  PURL0 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PVRL0 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PWRL0 (KASLB1,KFLDN:KFLDX)
 REAL_B,INTENT(IN) ::  PURL  (KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PVRL  (KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PWRL  (KPROMA,NFLEVG)
@@ -321,9 +324,12 @@ REAL_B,INTENT(OUT)      :: PCOPHI(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)      :: PSINLA(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)      :: PVDERW(KPROMA,NFLEVG,2,2)
 REAL_B,INTENT(OUT)      :: PHVW(KPROMA,NFLEVG,4)
+REAL_B,INTENT(OUT)      :: POUT(KPROMA,NFLEVG)
 
 ! * INPUT-TEST:
 CHARACTER*7,INTENT(IN)  :: CDLOCK
+
+!     ------------------------------------------------------------------
 
 ! * LOCAL INTEGER:
 INTEGER_M :: IGLGLO
@@ -331,11 +337,10 @@ INTEGER_M :: IHVIO
 INTEGER_M :: ISTALAT(NDGSAH:NDGENH)
 INTEGER_M :: JGL
 INTEGER_M :: JROF
+INTEGER_M :: JGFL
 
 ! * LOCAL LOGICAL:
 LOGICAL :: LLADJO
-LOGICAL :: LLHVSV
-LOGICAL :: LLHVO3
 LOGICAL :: LLSETTLS
 
 ! * LOCAL REAL:
@@ -370,13 +375,14 @@ DO JGL=MAX(NDGSAG,NDGSAL+NFRSTLOFF-NSLWIDE)-NFRSTLOFF,&
   ZLSDEPI(JGL)=REAL(NLOENG(IGLGLO),JPRB)/ZDEPI
 ENDDO
 
-LLHVO3=(LSPO3.OR.LGPO3).AND.LHVO3
-LLHVSV=(NFPASS > 0).AND.LHVSV
-IF (LLHVO3.OR.LLHVSV) THEN
-  IHVIO=1
-ELSE
-  IHVIO=0
-ENDIF
+IHVIO=0
+DO JGFL=1,YGFL%NUMFLDS
+  IF(YGFLC(JGFL)%CSLINT == 'LAIHVT    ' .OR. &
+   & YGFLC(JGFL)%CSLINT == 'LAIHVTQM  ' .OR. &
+   & YGFLC(JGFL)%CSLINT == 'LAIHVTQMH ' ) THEN
+    IHVIO=1
+  ENDIF
+ENDDO
 
 LLADJO=.FALSE.      ! tells LAINOR it's being called from LAPINE
 
@@ -397,13 +403,14 @@ ENDDO
 !              --------------------------------
 
 LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
+POUT(KSTART:KPROF,1:NFLEVG)=_ZERO_
 
 IF (LRPLANE) THEN
 
   CALL ELARMES(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH &
    &,NDGENH,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
    &,LVERCOR,LFINDVSEP &
-   &,NULOUT,KBUF,ISTALAT &
+   &,NULOUT,ISTALAT &
    &,NITMP,VMAX1,VMAX2 &
    &,LRPLANE,LLSETTLS,LELTRA &
    &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
@@ -420,7 +427,7 @@ IF (LRPLANE) THEN
    &,PR,PS &
    &,PUF,PVF &
    &,KL0,KLH0,PDLO &
-   &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS &
+   &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,POUT &
    &,'ELARMES')
 
 ! * Use PSINLA and PCOPHI to transfer origin point coordinates to LAPINEB
@@ -436,7 +443,7 @@ ELSE
    &,NDGENH,KFLDN,KFLDX &
    &,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
    &,LVERCOR,LFINDVSEP &
-   &,NULOUT,KBUF,ISTALAT &
+   &,NULOUT,ISTALAT &
    &,NITMP,VMAX1,VMAX2 &
    &,LRPLANE,LLSETTLS,LELTRA &
    &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
@@ -469,7 +476,7 @@ ENDIF
 
 CALL LAIDEP(KASLB1,KPROMA,KSTART,KPROF,NFLEVG &
  &,NDGSAH,NDGENH,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
- &,IHVIO,LFINDVSEP,KBUF,ISTALAT &
+ &,IHVIO,LFINDVSEP,ISTALAT &
  &,LLADJO,LRPLANE &
  &,PINDX,PINDY &
  &,VETAF,VETAH,VETAON,VETAOX &

@@ -62,12 +62,14 @@ SUBROUTINE EJGNRGGI (LDTOUQ,KPROF,PVARGP,&
 !     --------------
 !        ORIGINAL : 2000-01-12
 !        C. Fischer:01-03-14 remove lmessp
+!       A.Bogatchev: 03-10-06 remove LNOQ
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMJG    , ONLY : LNOQ     ,FCEMN
+USE YOMJG    , ONLY : FCEMN
+USE YOM_YGFL , ONLY : YGFL      ,YQ
 
 
 
@@ -110,7 +112,7 @@ DO JLEV=1,NFLEVG
     PVORPP(JL,JLEV)=PVORT0(JL,JLEV)*(FCEMN%VO(JLEV)*(_ONE_-PVARGP(JL)))
     PDIVPP(JL,JLEV)=PDIVT0(JL,JLEV)*(FCEMN%D (JLEV)*(_ONE_-PVARGP(JL)))
     PTPP(JL,JLEV)=PTT0(JL,JLEV)*(FCEMN%TU(JLEV)*(_ONE_-PVARGP(JL)))
-    IF (LDTOUQ .AND. .NOT.LNOQ) THEN
+    IF (LDTOUQ .AND.YQ%LSP) THEN
       PQPP(JL,JLEV)=PQT0(JL,JLEV)*(FCEMN%Q (JLEV)*(_ONE_-PVARGP(JL)))
     ENDIF
   ENDDO

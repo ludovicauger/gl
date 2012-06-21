@@ -4,11 +4,16 @@ SUBROUTINE SUFA
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NSCRTCH  ,NINISH   ,NPPPSH
 USE YOMCT0   , ONLY : LARPEGEF ,NCONF
-USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
+         &  YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
+         &  YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
+         &  YFAO3    ,YFACLF
 USE YOMARG   , ONLY : NARGS    ,CUNMEXP
 USE YOMMP    , ONLY : MYPROC
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMOP    , ONLY : CFNPL
+USE TYPE_FADS, ONLY : YSUFAD
 
 #ifdef DOC
 
@@ -59,6 +64,7 @@ USE YOMOP    , ONLY : CFNPL
 !        ORIGINAL : 99-07-27
 !        Modified by D. Paradis 00-08-03: NVGRIB variable introduction
 !       R. El Khatib 01-01-25 Cleanings
+!       R. El Khatib 03-08-19
 !     ------------------------------------------------------------------
 #endif
 
@@ -96,6 +102,29 @@ ELSE
 
 ENDIF
 
+YFAOROG =YSUFAD('SPECSURFGEOPOTEN',.FALSE.)
+YFASP   =YSUFAD('SURFPRESSION    ',.TRUE.)
+YFAPSI  =YSUFAD('POT.VITESSE     ',.TRUE.)
+YFAKHI  =YSUFAD('FONC.COURANT    ',.TRUE.)
+YFAUGEO =YSUFAD('WIND.U.PHYS     ',.TRUE.)
+YFAVGEO =YSUFAD('WIND.V.PHYS     ',.TRUE.)
+YFAT    =YSUFAD('TEMPERATURE     ',.TRUE.)
+YFAPD   =YSUFAD('PRESS.DEPART    ',.TRUE.)
+YFAVD   =YSUFAD('VERTIC.DIVER    ',.TRUE.)
+SELECT CASE(LECMWF)
+  CASE (.TRUE.)
+    YFAQ    =YSUFAD(' HUMIDITY       ',.TRUE.)
+    YFAL    =YSUFAD(' LIQUID WATER   ',.TRUE.)
+    YFAI    =YSUFAD(' ICE WATER      ',.TRUE.)
+    YFAO3   =YSUFAD(' OZONE          ',.TRUE.)
+    YFACLF  =YSUFAD(' CLOUD FRACTION ',.TRUE.)
+  CASE DEFAULT
+    YFAQ    =YSUFAD('HUMI.SPECIFI    ',.TRUE.)
+    YFAL    =YSUFAD('LIQUID_WATER    ',.TRUE.)
+    YFAI    =YSUFAD('SOLID_WATER     ',.TRUE.)
+    YFAO3   =YSUFAD('OZONE           ',.TRUE.)
+    YFACLF  =YSUFAD('CLOUD_FRACTI    ',.TRUE.)
+END SELECT
 
 !     ------------------------------------------------------------------
 
@@ -148,6 +177,10 @@ WRITE(UNIT=NULOUT,FMT=&
  &     '(''   NVGRIB ='',I2,''   NBITPG ='',I3,''   NBITCS ='',I3,&
  &       ''   NSTRON ='',I4,''   NPULAP ='',I2,/)')&
  &     NVGRIB,NBITPG, NBITCS, NSTRON, NPULAP
+WRITE(UNIT=NULOUT,FMT='(3(''( '',A16,1X,L2,'') ''))') &
+ &  YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
+ &  YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
+ &  YFAO3, YFACLF
 
 !     ------------------------------------------------------------------
 

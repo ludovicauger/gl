@@ -41,46 +41,67 @@ SUBROUTINE CVA2
 USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NINFRA   ,NMIMP    ,&
            &NSIM4D   ,NDIAG    ,NSIM4DL  ,NUPTRA   ,RDX      ,&
            &RXMIN    ,RCVGE    ,R_NORM_REDUCTION_ABORT_LEVEL ,&
-           &L_CHECK_CONVERGENCE,LTEST    ,LCONGRAD           ,&
+           &L_CHECK_CONVERGENCE,LTEST    ,LCONGRAD ,NPCVECS  ,&
            &L3DFGAT  ,ZEPSNEG  ,LN1CG1   ,N1IMP    ,NSELECT  ,&
-           &NPRECO   ,NBFGSB   ,LWRIEVEC ,LSKIPMIN
-USE YOMCVA   , ONLY : VAZX     ,VAZG
+           &NPRECO   ,NBFGSB   ,LWRIEVEC ,LSKIPMIN           ,&
+           &L_INFO_CONTENT     ,N_INFO_CONTENT_METHOD        ,&
+           &N_INFO_CONTENT_SEED          ,LTOVSCV  ,EVBCGL
+USE YOMCVA   , ONLY : VAZX     ,VAZG, SCALPSQRT_DV ,RSCALPSQRT_DV
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LBACKG   ,LOBS     ,&
-           &NSTOP
+           &NSTOP ,LELAM
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMIOMI  , ONLY : NMUPD    ,LWARM_RD ,LWARM_WR
 USE YOMCOSJO , ONLY : LVARQC   ,NITERQC
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP    , ONLY : MYPROC   ,NPSP
 USE YOMTNEWT , ONLY : LIDMODEL
 USE YOMCMA   , ONLY : NRESUPD
+USE YOMDIM   , ONLY : NFD2D
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,SPA1     ,SP7A1
+USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVBG
+USE YOMANCS  , ONLY : RMDI
+USE YOMVCGL  , ONLY : VCGLEV, RCGLEV, NVCGLEV
 USE CONTROL_VECTORS
+USE RANDOM_NUMBERS
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER_M :: IADDRC, ITBMIN(5), ISTORE0,ISTORE1,IILM0,IILM1,&
-        &ILM0(NMUPD+3),ILM1(NMUPD+3)
+! * LOCAL EXTERNAL FUNCTIONS:
+EXTERNAL SIM4D,CTONB,CTCAB,PROSCA
 
-REAL_B :: ZSIZE0,ZSIZE1
-
+! * LOCAL TYPE "control_vector" VARIABLES:
 TYPE(control_vector) :: ZYBAR0(NMUPD),ZSBAR0(NMUPD)
 TYPE(control_vector) :: ZYBAR1(NMUPD),ZSBAR1(NMUPD)
 TYPE(control_vector) :: ZYBAR(NMUPD),ZSBAR(NMUPD)
-TYPE(control_vector) :: ZDIAG, ZLANCZOS
+TYPE(control_vector) :: ZDIAG, ZLANCZOS, ZVAZXAN, ZVAZGAN
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IMP, INDIC, INFO, INMUPD, IIO, ISIM, itdone, ITER, JUPD, &
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IMP, INDIC, INFO, INMUPD, IIO, ISIM, ITER, JUPD, &
            & IDUM, IVADIM
+INTEGER_M :: IADDRC, ISTORE0,ISTORE1,IILM0,IILM1,INEVECS,J
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZDF1, ZDX, ZEPS, ZF, ZFE, ZFI, ZGE, ZGI, ZVAZGNO, ZGOLUBL, ZGOLUBU
+! * LOCAL INTEGER ARRAYS:
+INTEGER_M :: ITBMIN(5),ILM0(NMUPD+3),ILM1(NMUPD+3)
 
-EXTERNAL SIM4D,CTONB,CTCAB,PROSCA
+! * LOCAL REAL SCALARS:
+REAL_B :: ZDF1, ZDX, ZEPS, ZF, ZFE, ZFI, ZGE, ZGI, ZVAZGNO, ZGOLUBL_INV, ZGOLUBU_INV, &
+        & ZGOLUBL_LOG, ZGOLUBU_LOG
+REAL_B :: ZSIZE0,ZSIZE1
+REAL_B :: zzb, zzq, zzt, zzl, zzp
+
+! * LOCAL REAL ARRAYS:
+REAL_B, ALLOCATABLE :: ZRAND(:)
+
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LLGOLUB
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "savmini.h"
 END INTERFACE
-
 
 !     ------------------------------------------------------------------
 
@@ -108,6 +129,11 @@ ZGI=ZVAZGNO
 WRITE(UNIT=NULOUT,FMT='('' INITIAL GRADIENT NORM SQUARED : ''&
     &,E14.7,'' COST FUNCTION : '',E14.7)')&
      &ZGI,ZFI
+
+IF (VAZX%LMODERR) THEN
+  CALL CTLVEC_SQNORM(VAZX,zzb,zzq,zzt,zzl,zzp)
+  WRITE(NULOUT,*)'CVA2 NORM INIT, NORM MODERR=',SQRT(zzb),SQRT(zzq),SQRT(zzp)
+ENDIF
 
 !        1.2   CHECK GRADIENT.
 
@@ -205,11 +231,106 @@ ELSEIF (LN1CG1) THEN
     ENDDO
   ENDIF
 ELSE IF (LCONGRAD) THEN
-   CALL ALLOCATE_CTLVEC(ZLANCZOS)
-   ZLANCZOS = VAZG
-   CALL CONGRAD (VAZX,VAZG,ZLANCZOS,ZEPS,ITER,ZGOLUBU,ZGOLUBL, &
-               & LWRIEVEC, .FALSE., .TRUE.)
-   CALL DEALLOCATE_CTLVEC(ZLANCZOS)
+  CALL ALLOCATE_CTLVEC(ZLANCZOS)
+
+  IF (L_INFO_CONTENT) THEN
+
+!== For the analysis-difference method, compute and save the unperturbed analysis
+
+    IF (N_INFO_CONTENT_METHOD==2) THEN
+      ITER=NITER/2
+      INEVECS=ITER+1
+      CALL CONGRAD (VAZX,VAZG,ZLANCZOS,ZEPS,EVBCGL,ITER,INEVECS, &
+                  & ZGOLUBU_INV, ZGOLUBL_INV, ZGOLUBU_LOG, ZGOLUBL_LOG, &
+                  & .FALSE., .TRUE., .FALSE.)
+      CALL ALLOCATE_CTLVEC(ZVAZXAN)
+      ZVAZXAN=VAZX
+    ENDIF
+
+!== generate a random vector in the Euclidean inner-prouct space
+
+    ALLOCATE (ZRAND(ZLANCZOS%nsizeg))
+    CALL SETRAN (N_INFO_CONTENT_SEED)
+    CALL UNIFORM_DISTRIBUTION (ZRAND)
+    WHERE (ZRAND(:)>0.5_JPRB)
+      ZRAND(:)=1.0_JPRB
+    ELSEWHERE
+      ZRAND(:)=-1.0_JPRB
+    END WHERE
+    ZLANCZOS = ZRAND(:)
+    DEALLOCATE (ZRAND)
+    ZLANCZOS%data = ZLANCZOS%data * RSCALPSQRT_DV%data
+
+    IF (N_INFO_CONTENT_METHOD==1) THEN
+      LLGOLUB = .TRUE.
+    ELSE IF (N_INFO_CONTENT_METHOD==2) THEN
+      ITER = NITER/2
+
+!== save the perturbation
+      CALL ALLOCATE_CTLVEC(ZVAZGAN)
+      ZVAZGAN=ZLANCZOS
+
+!== take the perturbation to model space and perturb the background
+      ZLANCZOS%data = -ZLANCZOS%data * RSCALPSQRT_DV%data
+      CALL CHAVARIN (ZLANCZOS)
+      SP7A3(:,:,:) = SPA3(:,:,:)
+      IF(NPSP == 1) SP7A2(:,1:NFD2D) = SPA2(:,1:NFD2D)
+      IF (LELAM) SP7A1(:,:) = SPA1(:,:)
+      IF(LTOVSCV) THEN
+        WHERE(TOVSCVBG(:,:) /= RMDI) TOVSCVBG(:,:) = TOVSCVX(:,:)
+      ENDIF
+
+!== calculate starting gradient for the perturbed analysis
+      VAZX=0.0_JPRB
+      CALL SIM4D(4,IDUM,VAZX,ZF,VAZG,NSIM4D)
+      ZLANCZOS = VAZG
+      LLGOLUB = .FALSE.
+    ENDIF
+  ELSE
+    ZLANCZOS = VAZG
+    LLGOLUB = .FALSE.
+  ENDIF
+
+  WRITE(NULOUT,*) '--- Variational job : minimization ',&
+   &'(Lanczos method)------------------'
+
+  INEVECS=ITER+1
+  CALL CONGRAD (VAZX,VAZG,ZLANCZOS,ZEPS,EVBCGL,ITER,INEVECS, &
+              & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG, ZGOLUBL_LOG, &
+              & LWRIEVEC, .TRUE.,LLGOLUB)
+  CALL DEALLOCATE_CTLVEC(ZLANCZOS)
+
+  IF (L_INFO_CONTENT) THEN
+    IF (N_INFO_CONTENT_METHOD==1) THEN
+      WRITE (NULOUT,*) 'Entropy reduction (upper bound) =',ZGOLUBU_LOG
+      WRITE (NULOUT,*) 'Entropy reduction (lower bound) =',ZGOLUBL_LOG
+      WRITE (NULOUT,*) 'Degrees of freedom for signal (upper bound) =',ZGOLUBU_INV
+      WRITE (NULOUT,*) 'Degrees of freedom for signal (lower bound) =',ZGOLUBL_INV
+    ELSE
+      VAZX%data=(VAZX%data-ZVAZXAN%data) * SCALPSQRT_DV%data
+      ZVAZGNO = -DOT_PRODUCT (ZVAZGAN,VAZX)
+      WRITE (NULOUT,*) 'Degrees of freedom for signal = ',ZVAZGNO
+      CALL DEALLOCATE_CTLVEC(ZVAZXAN)
+      CALL DEALLOCATE_CTLVEC(ZVAZGAN)
+    ENDIF
+  ENDIF
+
+!--- calculate and write out preconditioner vectors
+
+  IF (LWRIEVEC) THEN
+    INEVECS = NPCVECS + NVCGLEV
+    IF (INEVECS>0) CALL XFORMEV (INEVECS,.FALSE.)
+  ENDIF
+
+!--- deallocate the eigenvector arrays
+
+  IF (ALLOCATED(VCGLEV)) THEN
+    DO J=1,SIZE(VCGLEV)
+      CALL deallocate_ctlvec(VCGLEV(J))
+    ENDDO
+    DEALLOCATE (VCGLEV)
+  ENDIF
+  IF (ALLOCATED(RCGLEV)) DEALLOCATE (RCGLEV)
 ELSE
 
     WRITE(NULOUT,*) '--- Variational job : minimization ',&
@@ -303,7 +424,9 @@ WRITE(UNIT=NULOUT,FMT='('' RATIO FINAL/INITIAL  GRADIENT : ''&
     &,E14.7,'' COST FUNCTION : '',E14.7)')&
      &ZGE/ZGI,ZFE/ZFI
 
-IF (ZGE/ZGI  >  R_NORM_REDUCTION_ABORT_LEVEL .AND. .NOT. LSKIPMIN) THEN
+IF (ZGE/ZGI  >  R_NORM_REDUCTION_ABORT_LEVEL .AND. &
+  & .NOT. LSKIPMIN .AND. &
+  & .NOT.(L_INFO_CONTENT .AND. N_INFO_CONTENT_METHOD==1)) THEN
   WRITE (NULERR,*) 'CONVERGENCE CHECK FAILS:'
   WRITE (NULERR,*) 'REDUCTION IN GRADIENT NORM SQUARED EXCEEDS',&
    &R_NORM_REDUCTION_ABORT_LEVEL
@@ -317,6 +440,11 @@ ENDIF
 N1SDI=0
 N1GDI=0
 
+IF (VAZX%LMODERR) THEN
+  CALL CTLVEC_SQNORM(VAZX,zzb,zzq,zzt,zzl,zzp)
+  WRITE(NULOUT,*)'CVA2 NORM INIT, NORM MODERR=',SQRT(zzb),SQRT(zzq),SQRT(zzp)
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !      4.  Save results of variational job.
@@ -329,12 +457,13 @@ N1GDI=0
 !              SAVMINI not needed for 3d-var.
 
 IF (NCONF==131) THEN
-  WRITE(NULOUT,*) '--- Variational job : write the control',&
-   &' vector ----------------------------'
-
   IF(NSTOP > 0.AND.NUPTRA /= NRESUPD-1) THEN
+    WRITE(NULOUT,*) '--- Variational job : write the control',&
+     &' vector ----------------------------'
     CALL SAVMINI (VAZX)
   ENDIF
+  IF (VAZX%LMODERR) CALL WRMODERR(VAZX)
+  IF (VAZX%NPARA>0) CALL WRVAPARAM(VAZX)
 ENDIF
 
 !      4.2 Save observation files with feed-back diagnostics.

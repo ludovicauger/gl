@@ -1,0 +1,313 @@
+SUBROUTINE POST_THINNER(KLEN,CD_MODE,&
+                       &KOBSTYPE_RQ,KCDTYPE_RQ,KSENSOR_RQ,KVNM_RQ)
+
+!**** SUBROUTINE POST_THINNER - HORIZONTAL THINNING OF SATELLITE DATA
+
+!          HEIKKI JARVINEN   ECMWF          15/08/1995
+!          DRASKO VASILJEVIC ECMWF          21/10/1999
+!          ERIK ANDERSSON    ECMWF          01/02/2000
+
+!*    PURPOSE
+!     -------
+
+!        REDUCE THE NUMBER OF SATELLITE REPORTS TO A SUITABLE DENSITY.
+
+!**   INTERFACE
+!     ---------
+
+!     ***CALL*POST_THINNER(KLEN,CD_MODE,&
+!           &         KOBSTYPE_RQ,KCDTYPE_RQ,KSENSOR_RQ,KVNM_RQ)
+!     WHERE KLEN       = Length of observation array
+!           CD_MODE    = Modus operandii
+!           KOBSTYPE_RQ= Observation type to process (-1 means ANY)
+!           KCDTYPE_RQ = Code type to process        (-1 means ANY)
+!           KSENSOR_RQ = Sensor type to process      (-1 means ANY)
+!           KVNM_RQ    = Variable number to process  (-1 means whole report)
+
+!        POST_THINNER IS CALLED BY SUBROUTINE THINN
+
+!*    METHOD
+!     ------
+
+!        THINNING IS PERFORMED WITH AID OF A GLOBAL
+!     ARRAY IN EACH PROCESSOR OF AN MPP-COMPUTER.
+!     EACH PROCESSOR PERFORMS THE THINNING OF THE GLOBAL SET OF DATA.
+!     THE ARRAY OF DATA IS SORTED ACCORDING TO A KEY, THE CONTENT OF WHICH
+!     DEPENDS ON WHICH DATA TYPE IS BEING THINNED.
+
+!        ONLY ONE REPORT PER BOX IS ALLOWED THE ONE THAT HAS THE HIGHEST
+!     SELECTION PRIORITY WITHIN THE BOX IS COSEN.
+!     AT THE FIRST CALL OF POST_THINNER, A STRINGENT CRITERION FOR THE BOX
+!     SIZE IS APPLIED (~50KM) TO ENSURE A MINIMUM DISTANCE BETWEEN RE-
+!     PORTS.  AT THE SECOND CALL THE THINNING GOES DOWN TO ~250KM RE-
+!     SOLUTION (PBOXSZ) DEPENDING ON DATA TYPE.
+
+!*    EXTERNALS
+!     ---------
+
+!        REFTIM - REFERENCE DATE
+!        THIBOX - THINNING BOX INDEX
+
+!**   MODIFICATIONS
+!     -------------
+!     27/08/2001  CHRISTINA KOPKEN  ECMWF Introduce percent of clear
+!                    pixels of CSR into thinning for geos-radiances/METEOSAT.
+!     30/10/2001  CHRISTINA KOPKEN  ECMWF introduce goes img, similar to meteosat
+!     17/04/2002  CHRISTINA KOPKEN  ECMWF introduce thinning criteria for goesimg
+
+!     ------------------------------------------------------------------
+
+
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMANA   , ONLY : NANDAT   ,NANTIM
+USE YOMANCS  , ONLY : RMDI     ,RDEGREES
+USE YOMNMEV  , ONLY : ND1EVENT ,NR1EVENT
+USE YOMCT0   , ONLY : LALLOPR
+USE YOMVNMB  , ONLY : NVNUMB
+USE YOMTVRAD , ONLY : MSENSOR_HIRS,MSENSOR_MSU,MSENSOR_AMSUA,&
+            &         MSENSOR_VTPR1,MSENSOR_VTPR2, &
+            &         MSENSOR_METEOSAT,MSENSOR_GOESIMG, &
+            &         MXSENSOR,CHSENSOR
+USE YOMCOCTP , ONLY : NGTHRB
+USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC   ,NRETTBP  ,NRETTOC
+USE YOMDB
+USE YOMOBS
+USE ECSORT   , ONLY : KEYSORT
+USE YOMGSTATS, ONLY : LSYNCSTATS
+
+IMPLICIT NONE
+
+!     DUMMY VARIABLES
+INTEGER_M, INTENT(IN)   :: KLEN,KOBSTYPE_RQ,KCDTYPE_RQ,KSENSOR_RQ,KVNM_RQ
+CHARACTER*(*), INTENT(IN) :: CD_MODE
+
+!     LOCAL VARIABLES
+REAL_B   , ALLOCATABLE :: ZKEY(:,:)
+INTEGER_M, PARAMETER   :: icolumns=4,ibx=2,itm=3,isq=4,ijo=1
+INTEGER_M, PARAMETER   :: mkey(icolumns-1)=(/ibx,itm,isq/)
+
+INTEGER_M :: ITIME_DIFF, ISENSOR, ISAZA, ICHAN, JPR, &
+            &IANRTM, IKEY, ILSQ, ITOS, IOBSTYPE, &
+            &IOLDKEY, ILEN, IACTIVE, ICOUNT, IDPTU, &
+            &IRET, IOCH, ICDTYPE, ICLD, IOBRTM, IND_PRESS, ITHINNED
+INTEGER_M :: IRSTA(KLEN,4),IBOX(KLEN),ITIME_UNITS(KLEN),INADA,ICV(KLEN),IREVN1(32)
+INTEGER_M :: IWIN_CHAN(0:MXSENSOR)
+INTEGER_M :: JBODY,JOBS,JACTIVE,J,ICHANC,ICHC
+REAL_B    :: ZSTDEV,ZCLEAR,ZCLEAR_WIN,ZOBPPP,ZPRESS_DIFF,ZOBQI1
+REAL_B    :: ZWINTB,ZBGDEP,ZOBS
+REAL_B ,DIMENSION(20)   :: ZVBGDEP             
+INTEGER_M  ,DIMENSION(20)   :: ICHLA               
+CHARACTER(LEN=8) :: CDSENSOR
+
+LOGICAL, DIMENSION(KLEN) :: LL_ACTIVE,LL_TYPE
+LOGICAL :: LL_TOSS254,LL_JUST254,LLBGDEP,LLSQ
+LOGICAL :: LL_SATOB
+LOGICAL :: LL_PRINT
+
+#include "fcobs.h"
+
+#include "openmp_obs.h"
+!*
+!     ------------------------------------------------------------------
+
+!        0.       INITIALIZE
+!                 ----------
+!*
+!           1.1   LOCAL VARIABLES
+
+LL_PRINT=LTHINNER_PRINT
+ILEN= KLEN
+LL_TOSS254=.FALSE.
+LL_JUST254=.FALSE.
+LL_SATOB = (CD_MODE == 'SATOB' .OR. CD_MODE == 'SATAM')
+
+IF(CD_MODE == 'STMCD') THEN
+! Do nothing
+ELSEIF(CD_MODE == 'TOVS') THEN
+! Do nothing
+ELSEIF(CD_MODE == 'RAD1C') THEN
+! Do nothing
+ELSEIF(CD_MODE == 'GEOS') THEN
+! Do nothing
+ELSEIF(CD_MODE == 'SSMI') THEN
+! Do nothing
+ELSEIF(CD_MODE == 'SATOB') THEN
+  LL_TOSS254=.TRUE.
+ELSEIF(CD_MODE == 'SATAM') THEN
+  LL_JUST254=.TRUE.
+ELSEIF(CD_MODE == 'SCATT') THEN
+! Do nothing
+ELSE
+  WRITE(NULERR,'(''BAD THINNING MODE IN POST_THINNER '',A5)') CD_MODE
+  CALL ABOR1('POST_THINNER: BAD THINNING MODE')
+ENDIF
+
+IF(KSENSOR_RQ >= 0 .AND. KSENSOR_RQ <= MXSENSOR) THEN
+  CDSENSOR=CHSENSOR(KSENSOR_RQ)
+ELSE
+  CDSENSOR='        '
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!        1.       LOOP OBSERVATIONS
+!                 -----------------
+
+!           1.1   INDICATE WHICH JOBS ARE THE REQUESTED TYPE OF DATA
+
+DO JOBS = 1,ILEN
+  IOBSTYPE  = MOBHDR(JOBS,MDBOTP)
+  IOCH      = MOBHDR(JOBS,MDBOCH)
+  ICDTYPE   = IBITS(IOCH,NCDTBP,NCDTOC)
+  IF(ICDTYPE == NGTHRB) THEN
+    ISENSOR = MOBHDR(JOBS,MDBSSIA)
+  ELSE
+    ISENSOR = 0
+  ENDIF
+
+  LL_TYPE(JOBS)=(IOBSTYPE == KOBSTYPE_RQ.OR. KOBSTYPE_RQ== -1) .AND. &
+  &             (ICDTYPE  == KCDTYPE_RQ .OR. KCDTYPE_RQ == -1) .AND. &
+  &             (ISENSOR  == KSENSOR_RQ .OR. KSENSOR_RQ == -1)
+
+  IF(LL_TOSS254 .OR. LL_JUST254) THEN
+    IDPTU  = MOBHDR(JOBS,MDBSBDPT)
+    IF(LL_TOSS254 .AND. IDPTU == 254) LL_TYPE(JOBS)=.FALSE.
+    IF(LL_JUST254 .AND. IDPTU /= 254) LL_TYPE(JOBS)=.FALSE.
+  ENDIF
+ENDDO
+
+ICOUNT=COUNT(LL_TYPE(1:ILEN))
+IF (.NOT.LSYNCSTATS) CALL GSTATS(1932,0)
+WRITE(NULOUT,'(''     POST_THINNER: MATCHING REQUEST COUNT - '',I8,2I4,2(1X,A8))') &
+    & ICOUNT,KOBSTYPE_RQ,KCDTYPE_RQ,CDSENSOR,CD_MODE
+IF (.NOT.LSYNCSTATS) CALL GSTATS(1932,1)
+CALL FLUSH(NULOUT)
+IF(ICOUNT == 0)  GO TO 8
+LL_ACTIVE(:)=.FALSE.
+CALL GERSTA_V(ILEN,MOBHDR(:,MDBRST),ICV,IRSTA)
+ OBS_LOOP1: DO JOBS = 1,ILEN
+   IF(.NOT.LL_TYPE(JOBS)) CYCLE OBS_LOOP1
+
+
+!*          1.3.1 STATUS
+
+   IF(IRSTA(JOBS,2) == 1 .OR. IRSTA(JOBS,3) == 1 .OR. IRSTA(JOBS,4) == 1) CYCLE OBS_LOOP1
+    
+   CALL NGENADA(JOBS,INADA)
+   IF(INADA == 0) CYCLE OBS_LOOP1
+
+!*          1.3.2 DEFINE "ACTIVE" REPORT FOR NOW
+
+   LL_ACTIVE(JOBS)=.TRUE.
+
+ENDDO OBS_LOOP1
+
+ICOUNT=COUNT(LL_ACTIVE(1:ILEN))
+WRITE(NULOUT,'(''     POST_THINNER: ACTIVE DATA COUNT      - '',I8,2I4,2(1X,A8))') &
+    & ICOUNT,KOBSTYPE_RQ,KCDTYPE_RQ,CDSENSOR,CD_MODE
+CALL FLUSH(NULOUT)
+IF(ICOUNT == 0)  GO TO 8
+
+!     ------------------------------------------------------------------
+
+!        3.       LOOP OVER OBSERVATIONS
+!                 ----------------------
+
+IF(KVNM_RQ == -1 ) THEN
+  IF(KSENSOR_RQ == MSENSOR_HIRS) THEN
+
+!*          6.4.2.0 REJECT THE INDIVIDUAL HIRS CLOUDY DATUM
+
+    DO J = 1,ILEN
+      IF(LL_ACTIVE(J)) THEN
+       IF(LL_PRINT) THEN
+          WRITE(NULOUT,'('' '',I10,1X,I5,1X,2(F15.2,1X))') &
+               &MOBHDR(J,MDBONM),&
+               &J,&
+               &ROBHDR(J,MDBLAT)*RDEGREES,ROBHDR(J,MDBLON)*RDEGREES
+               CALL FLUSH(NULOUT)
+        ENDIF
+        ICHANC=0
+        ICHLA(:)=0
+        DO JBODY=MLNKH2B(J),MLNKH2B(J+1)-1
+          IF(LL_PRINT) THEN
+            WRITE(NULOUT,'('' BEFORE HIRS_CLD'',2(I5,1X),2(F15.2,1x))') &
+            &MOBODY(JBODY,MDBVNM),NINT(ROBODY(JBODY,MDBPPP)),&
+            &ROBODY(JBODY,MDBVAR),ROBODY(JBODY,MDBOMF)
+          ENDIF
+          IF(MOBODY(JBODY,MDBVNM) /= NVNUMB(50)) CYCLE
+          ICHAN=NINT(ROBODY(JBODY,MDBPPP))
+          IF(ICHAN .GE. 1 .AND. ICHAN .LE. 15) THEN
+            ZVBGDEP(ICHAN)= ROBODY(JBODY,MDBOMF)
+            ICHANC=ICHANC+1
+          ENDIF
+
+!            if all channels there and chan 15
+
+          IF(ICHANC == 15 .AND. ICHAN == 15)THEN
+            CALL HIRS_CLD(ZVBGDEP,ICHC,ICHLA)
+            IF(LL_PRINT) THEN
+              WRITE(NULOUT,'('' CALL HIRS_CLD'',I5,1X,2(F15.2,1x))') &
+              &NINT(ROBODY(JBODY,MDBPPP)),&
+              &ROBODY(JBODY,MDBVAR),ROBODY(JBODY,MDBOMF)
+              WRITE(NULOUT,'('' '',20(I2,1x))') ICHLA
+            ENDIF
+          ENDIF
+        ENDDO
+        DO JBODY = MLNKH2B(J),MLNKH2B(J+1)-1
+          IF(MOBODY(JBODY,MDBVNM) /= NVNUMB(50)) CYCLE
+          ICHAN=NINT(ROBODY(JBODY,MDBPPP))
+          IF(ICHAN .LT. 1 ) CYCLE
+          IF(ICHAN .GT. 15 ) CYCLE
+
+!  reject cloudy data
+
+          IF(ICHLA(ICHAN) == 1 )THEN
+            IF(LL_PRINT) THEN
+              WRITE(NULOUT,'('' '',I10,1X,2(I5,1X),2(F15.2,1X),I5,1X,F15.2)') &
+              &MOBHDR(J,MDBONM),&
+              &J,j,&
+              &ROBHDR(J,MDBLAT)*RDEGREES,ROBHDR(J,MDBLON)*RDEGREES,&
+              &NINT(ROBODY(JBODY,MDBPPP)),&
+              &ROBODY(JBODY,MDBVAR)
+              CALL FLUSH(NULOUT)
+            ENDIF
+            MOBODY(JBODY,MDBDSTA) = ICHSTAT_REJECT( MOBODY(JBODY,MDBDSTA))
+            MOBODY(JBODY,MDBDEV1) = ICHEV1        ( MOBODY(JBODY,MDBDEV1),ND1EVENT(13))
+          ENDIF
+        ENDDO 
+      ENDIF
+    ENDDO
+  ENDIF
+
+!       6.4.2.1 Thinning of INDIVIDUAL DATUM, if KVNM_RQ set
+
+ELSE
+  DO J = 1,ICOUNT
+    IF(.NOT.LL_ACTIVE(J)) THEN
+      DO JBODY = MLNKH2B(J),MLNKH2B(J+1)-1
+        IF(MOBODY(JBODY,MDBVNM) == KVNM_RQ) THEN
+          MOBODY(JBODY,MDBDSTA) = ICHSTAT_REJECT( MOBODY(JBODY,MDBDSTA))
+          MOBODY(JBODY,MDBDEV1) = ICHEV1( MOBODY(JBODY,MDBDEV1),ND1EVENT(13))
+        ENDIF
+      ENDDO
+    ENDIF
+  ENDDO
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!        7.       RELEASE WORK SPACE
+!                 ------------------
+
+
+
+!     ------------------------------------------------------------------
+
+!        8.       RETURN
+!                 ------
+8 CONTINUE
+RETURN
+END SUBROUTINE POST_THINNER

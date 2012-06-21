@@ -1,4 +1,4 @@
-SUBROUTINE EJGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,&
+SUBROUTINE EJGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,&
                  &KSPSTA,KSPEND,KNVALUE)
 
 !**** *EJGHCOR*    - MULTIPLICATION OF NORMALISED BACKGROUND ERRORS
@@ -21,7 +21,7 @@ SUBROUTINE EJGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,&
 !               PSPVOR : Vorticity
 !               PSPDIV : Divergence
 !               PSPT   : Temperature
-!               PSPQ   : Humidity
+!               PSPGFL : GFL
 !               PSPSP  : Surface Pressure
 !               KSPSTA : First spectral coefficient treated
 !               KSPEND : Last spectral coefficient treated
@@ -51,15 +51,16 @@ SUBROUTINE EJGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,&
 !        ORIGINAL 97-05-09
 !        Modified: 97-11-12 A. Horanyi   phasing with ARPEGE
 !        C. Fischer 99-11-04 Phase with CY21T2_r5 (remove lstabal)
+!        C. Fischer 01-03-16 fgscnm now a f90 structure
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX   ,NMSMAX
-USE YOMJG    , ONLY : LNOQ     ,FGSCNM
-USE YOMMP    , ONLY : MYLEVS
+USE YOMJG    , ONLY : FGSCNM
+USE YOMMP    , ONLY : MYLEVS, NPSP
 USE YEMLAP   , ONLY : MVALUE
-
+USE YOM_YGFL , ONLY : YQ
 
 IMPLICIT NONE
 
@@ -67,5 +68,5 @@ IMPLICIT NONE
 LOGICAL,INTENT(IN) :: LDTOUQ
 INTEGER_M,INTENT(IN) :: KSPSTA,KSPEND,KNVALUE(:)
 REAL_B,INTENT(INOUT) :: PSPVOR(:,:),PSPDIV(:,:)
-REAL_B,INTENT(INOUT) :: PSPT(:,:),PSPQ(:,:),PSPSP(:)
+REAL_B,INTENT(INOUT) :: PSPT(:,:),PSPGFL(:,:,:),PSPSP(:)
 END SUBROUTINE EJGHCOR

@@ -49,7 +49,7 @@ REAL_B :: ZWINC5(JPNOTP,0:JPNVX)
 REAL_B :: ZTOTW(0:JPNVX),ZCORW(0:JPNVX)
 REAL_B :: ZINCW1(0:JPNVX),ZINCW2(0:JPNVX),ZINCW3(0:JPNVX)
 REAL_B :: ZINCW4(0:JPNVX),ZINCW5(0:JPNVX)
-REAL_B :: ZINFO
+REAL_B :: ZINFO(1)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IADH, IADQ, IADT, IADU, IADV, IADW,&
@@ -57,7 +57,7 @@ INTEGER_M :: IADH, IADQ, IADT, IADU, IADV, IADW,&
             &ICCKPI, ICFORC, ICLINO, ICPRET, &
             &ICRECO, ICREIN, ICREPC, ICREPI, IDIM, IFLAG, &
             &IFLG, IHFLG, IHQF, ILEBON, INBH, INBQ, &
-            &INBT, INBU, INBV, INBWAG, INFO, IOLN, IPAR, IQFLG, &
+            &INBT, INBU, INBV, INBWAG, INFO(1), IOLN, IPAR, IQFLG, &
             &IRDFL, IRET, ITFLG, ITQF, IUFLG, IUN, IUQF1, &
             &IUQF2, IUQF3, IUQF4, IUQFL, IVFLG, IVNM, &
             &IVQF1, IVQF2, IVQF3, IVQF4, IVQFL, IWH, IWT, &
@@ -65,6 +65,11 @@ INTEGER_M :: IADH, IADQ, IADT, IADU, IADV, IADW,&
             &JWT, JWU, JWV
 
 #include "qabitu.h"
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+END INTERFACE
+
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------

@@ -1,3 +1,4 @@
+
 ! Program to create netCDF templates for monitoring programs
 !-------------------------------------------------------------------------------
 
@@ -23,6 +24,8 @@ PROGRAM sat_create_netcdf
 !           14 Dec 2001 Christina Koepken: rename class to class_sat to
 !                          avoid confusion
 !            1 Feb 2002 Niels Bormann: Port to IBM/rs6000
+!           10 Feb 2003 Pauline Butterworth: maxsurf increased to 4
+!	     8 May 2003 Jonathan Smith:  moved maxchan declaration to mod_sat_common
 !
 !===============================================================================
 !
@@ -32,6 +35,8 @@ PROGRAM sat_create_netcdf
 !-------------------------------------------------------------------------------
 
 USE  mod_sat_create_netcdf
+ 
+USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for one single measurement
 
 USE  mod_sat_monitor, ONLY : init_sat_info_files  ,& ! initialize info on satellite
                              set_lev_boundaries ,& !set level boundaries for o3
@@ -59,9 +64,7 @@ IMPLICIT NONE
 ! Local parameters:
 !--------------
   INTEGER, PARAMETER  :: &
-    maxchan=40   ,&! maximal number of channels/levels for one single measurement
-                   ! at a certain lat/lon/time
-    maxsurf=3  ,&! maximal number of surface types for one single measurement
+    maxsurf=4  ,&! maximal number of surface types for one single measurement
     maxarea=15 ,&! maximal number of bands/areas for history file output
     maxflag=10+max_satqc ,&! maximal number of flag types for history file output
     max_alldata_flag=10    ! maximal number of flag types for count off all obs (no qc)
@@ -78,7 +81,7 @@ IMPLICIT NONE
     nselect           ,&! number of channels/levels to treat
     isel_chan(maxchan),&! list of channels/levels to treat
 !  arrays for history files
-    nsurf             ,&! number of surface types to treat (1=all, 2=land, 3=sea, ....)
+    nsurf             ,&! number of surface types to treat (1=all,2=land,3=sea,4=sea-ice)
     isel_surf(maxsurf),&! list of surface types to treat
     narea             ,&! number of bands/areas to treat
     isel_area(maxarea),&! list of bands/areas to treat
@@ -372,3 +375,4 @@ IMPLICIT NONE
   PRINT*
 !-------------------------------------------------------------------------------
 END PROGRAM sat_create_netcdf
+

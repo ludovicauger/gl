@@ -103,23 +103,25 @@ enddo looprobs
 if (iverb>0) print*,'cmaread: buffer contains ',inbrep,' reports and ', &
                                                 nbdata,' items'
 
-! Prepare zfbk array
-if (.not.allocated(zfbk)) allocate (zfbk(nfbkdim,nbfbk))
-if (.not.allocated(zstid)) allocate (zstid(nfbkdim))
-zfbk(:,:)=rindef
-zstid(:)=' '  ! security
-if (nbdata>nfbkdim) then   ! Need to reallocate zfbk
+! Prepare mfbk/rfbk array
+if (.not.allocated(rfbk)) allocate (rfbk(nfbkdim,nbfbk_real))
+if (.not.allocated(mfbk)) allocate (mfbk(nfbkdim,nbfbk_real+1:nbfbk_real+nbfbk_int))
+if (.not.allocated(chstid)) allocate (chstid(nfbkdim))
+if (nbdata>nfbkdim) then   ! Need to reallocate mfbk/rfbk
   nfbkdim=nbdata*2
-  print*,'cmaread: enlarging zfbk/zstid to ',nfbkdim
-  deallocate(zfbk)
-  deallocate(zstid)
-  allocate(zfbk(nfbkdim,nbfbk))
-  allocate(zstid(nfbkdim))
-  zfbk(:,:)=rindef
-  zstid(:)=' '  ! security
+  print*,'cmaread: enlarging mfbk/rfbk/chstid to ',nfbkdim
+  deallocate(mfbk)
+  deallocate(rfbk)
+  deallocate(chstid)
+  allocate(rfbk(nfbkdim,nbfbk_real))
+  allocate(mfbk(nfbkdim,nbfbk_real+1:nbfbk_real+nbfbk_int))
+  allocate(chstid(nfbkdim))
 endif
+rfbk(:,:)=rindef
+mfbk(:,:)=nindef
+chstid(:)=' '  ! security
 
-!    Extract valid items from robsar CMA array into zfbk array
+!    Extract valid items from robsar CMA array into mfbk/rfbk array
 
 iadd=0
 idx=0
@@ -208,36 +210,38 @@ do jj=1,inbrep
     ! RTOVS= mixture of 4 satem-dz and 27 Tb (correctly indexed by zdpre)
     if((zreptyp==211.).and.(zdtyp==57.)) zdpre=jbod  ! satem-4 layers
 
-    ! Load data into zfbk array
+    ! Load data into mfbk/rfbk array
     idx=idx+1
-    if (idx>nbdata) call abor1('cmaread: internal zfbk indexing error.')
-    zfbk(idx,irtyp)=zreptyp
-    zfbk(idx,idtyp)=zdtyp
-    zfbk(idx,irins)=zinstrum
-    zfbk(idx,irlat)=zreplat
-    zfbk(idx,irlon)=zreplon
-    zfbk(idx,idpre)=zdpre   ! might be undefined
-    zfbk(idx,irtim)=zreptim
-    zfbk(idx,idval)=zdval
-    zfbk(idx,ifgdp)=zfgdp
-    zfbk(idx,iandp)=zandp
-    zfbk(idx,iober)=zober
-    zfbk(idx,ifger)=zfger
-    zfbk(idx,il1dp)=robsar(ia+25) ! might be undefined
-    zfbk(idx,ih1dp)=robsar(ia+27) ! might be undefined
-    zfbk(idx,il2dp)=robsar(ia+29) ! might be undefined
+    if (idx>nbdata) call abor1('cmaread: internal mfbk/rfbk indexing error.')
+    ! Real part:
+    rfbk(idx,irtyp)=zreptyp
+    rfbk(idx,idtyp)=zdtyp
+    rfbk(idx,irins)=zinstrum
+    rfbk(idx,irlat)=zreplat
+    rfbk(idx,irlon)=zreplon
+    rfbk(idx,idpre)=zdpre   ! might be undefined
+    rfbk(idx,irtim)=zreptim
+    rfbk(idx,idval)=zdval
+    rfbk(idx,ifgdp)=zfgdp
+    rfbk(idx,iandp)=zandp
+    rfbk(idx,iober)=zober
+    rfbk(idx,ifger)=zfger
+    rfbk(idx,il1dp)=robsar(ia+25) ! might be undefined
+    rfbk(idx,ih1dp)=robsar(ia+27) ! might be undefined
+    rfbk(idx,il2dp)=robsar(ia+29) ! might be undefined
                                   ! h2dp is 31, l3dp is 33 (not used)
-    zfbk(idx,ipbgr)=robsar(ia+19)
-    zfbk(idx,ipval)=robsar(ia+20)
-    zfbk(idx,idsta)=real(ishft(int(zdsta),1))
-    zfbk(idx,irsta)=zrepsta ! ditto
-    zfbk(idx,irevt)=zrepevt ! ditto
-    zfbk(idx,irspe)=0.  ! not supported yet
-    zfbk(idx,idflg)=zdflg
-    zfbk(idx,idevt)=zdevt
-    zfbk(idx,ibcor)=0.  ! not supported yet
-    zfbk(idx,idate)=zrepday
-    zstid(idx)=cstatid
+    rfbk(idx,ipbgr)=robsar(ia+19)
+    rfbk(idx,ipval)=robsar(ia+20)
+    rfbk(idx,ibcor)=0.  ! not supported yet
+    rfbk(idx,idate)=zrepday
+    ! Integer part:
+    mfbk(idx,idsta)=ishft(int(zdsta),1)
+    mfbk(idx,irsta)=int(zrepsta) ! ditto
+    mfbk(idx,irevt)=int(zrepevt) ! ditto
+    mfbk(idx,irspe)=0  ! not supported yet
+    mfbk(idx,idflg)=int(zdflg)
+    mfbk(idx,idevt)=int(zdevt)
+    chstid(idx)=cstatid
   enddo
   iadd=iadd+ilenrep
   if ((iadd<=0).or.(iadd>ilenrobs)) &
@@ -282,3 +286,4 @@ if(iverb==5) call abor1('cmaread: iverb=5, stopping to avoid huge printout.')
 return
 995 call abor1('cmaread error: a satellite ID is non-numeric:'//cstatid)
 end
+ 

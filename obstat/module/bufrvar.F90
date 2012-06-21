@@ -6,9 +6,8 @@ module bufrvar                        !   bufr-specific stuff
 !
 integer isecsup(9),isec0(3),isec1(40), &
         isec2(64),isec3(4),isec4(2)           ! bufr header arrays
-!parameter(jelem=20000,jwork=80000,jvals=80000) ! bufr magic numbers
-parameter(jelem=40000,jwork=350000,jvals=350000) ! bufr magic numbers
-parameter(kelem=30000,kvals=350000) ! bufr magic numbers
+parameter(jelem=80000,jwork=360000,jvals=360000) ! bufr magic numbers
+parameter(kelem=80000,kvals=360000) ! bufr magic numbers
 character(len=64) :: cnames(kelem)            ! bufr strings
 character(len=24) :: cunits(kelem)            ! bufr strings
 real values(jvals)                            ! element values
@@ -29,3 +28,5 @@ real, allocatable :: ibufrProduct(:)    ! will be ibufrProduct(ibufrProdsize)
 end module bufrvar
 
 !-----------------------------------------------------------------------
+
+ 

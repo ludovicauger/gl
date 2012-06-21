@@ -134,6 +134,7 @@ USE varindex_module
     bodyname(17)='fg_depar'
     bodyname(18)='fg_check_1'
     bodyname(19)='fg_check_2'
+    bodyname(20)='biascorr'
 
     rc = ODB_varindex(h, '@body', bodyname(1:bodylen), bodyidx(1:bodylen))
 
@@ -156,6 +157,7 @@ USE varindex_module
     j_fg_depar   =bodyidx(17)
     j_fg_check_1 =bodyidx(18)
     j_fg_check_2 =bodyidx(19)
+    j_biascorr   =bodyidx(20)
 
 !-- Get ODBtable components for errstat
 
@@ -400,18 +402,24 @@ USE varindex_module
     scatt_bodyname( 1)='azimuth'
     scatt_bodyname( 2)='incidence'
     scatt_bodyname( 3)='kp'
-    scatt_bodyname( 4)='mpc'
-    scatt_bodyname( 5)='invresid_1'
-    scatt_bodyname( 6)='nretr_amb'
+    scatt_bodyname( 4)='invresid_1'
+    scatt_bodyname( 5)='invresid_2'
+    scatt_bodyname( 6)='dirskill'
+    scatt_bodyname( 7)='mpc'
+    scatt_bodyname( 8)='wvc_qf'
+    scatt_bodyname( 9)='nretr_amb'
 
     rc = ODB_varindex(h, '@scatt_body', scatt_bodyname(1:scatt_bodylen), scatt_bodyidx(1:scatt_bodylen))
 
     idx_scatt_body%m_azimuth    = scatt_bodyidx( 1)
     idx_scatt_body%m_incidence  = scatt_bodyidx( 2)
     idx_scatt_body%m_kp         = scatt_bodyidx( 3)
-    idx_scatt_body%m_mpc        = scatt_bodyidx( 4)
-    idx_scatt_body%m_invresid_1 = scatt_bodyidx( 5)
-    idx_scatt_body%m_nretr_amb  = scatt_bodyidx( 6)
+    idx_scatt_body%m_invresid_1 = scatt_bodyidx( 4)
+    idx_scatt_body%m_invresid_2 = scatt_bodyidx( 5)
+    idx_scatt_body%m_dirskill   = scatt_bodyidx( 6)
+    idx_scatt_body%m_mpc        = scatt_bodyidx( 7)
+    idx_scatt_body%m_wvc_qf     = scatt_bodyidx( 8)
+    idx_scatt_body%m_nretr_amb  = scatt_bodyidx( 9)
 
 !-- Get ODBtable components for reo3
 

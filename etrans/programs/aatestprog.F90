@@ -63,7 +63,7 @@ REAL_B,ALLOCATABLE :: zbuf_mean(:,:)
 !REAL_B,ALLOCATABLE :: zbufr_data(:)
 REAL_B,DIMENSION(1536) :: zbufr_data
 REAL_B,ALLOCATABLE :: zbufr_mean(:,:)
-INTEGER :: jproc,irank,itag,itag_data,itag_mean
+INTEGER :: jproc,irank,itag_data,itag_mean
 INTEGER_M ,allocatable :: NPRCIDS(:)
 !*********************************************************************
 
@@ -180,6 +180,7 @@ nloen(:) = ndlon
 call setup_trans0(ldimp=.true.,kpromatr=4,kout=nout,kerr=0,kprintlev=2,kmax_resol=2,&
                  &     KPRGPNS=nprgpns,KPRGPEW=nprgpew,KPRTRW=nprtrw)
 write(nout,*) myproc,'after setup_trans0'
+
 exwn=0.3926377e-05
 eywn=0.5453301e-05
 call esetup_trans(KMSMAX=nmsmax,KSMAX=nsmax,KDGL=ndgl,KDGUX=ndgux,KLOEN=nloen,LDSPLIT=lsplit,KAPSETS=0,pexwn=exwn,peywn=eywn)

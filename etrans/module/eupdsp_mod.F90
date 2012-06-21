@@ -1,9 +1,11 @@
 MODULE EUPDSP_MOD
 CONTAINS
 SUBROUTINE EUPDSP(KM,KF_UV,KF_SCALARS,PFFT,PVODI, &
- & PSPVOR,PSPDIV,PSPSCALAR,KFLDPTRUV,KFLDPTRSC)
+ & PSPVOR,PSPDIV,PSPSCALAR,&
+ & PSPSC3A,PSPSC3B,PSPSC2 , &
+ & KFLDPTRUV,KFLDPTRSC)
 
-!**** *UPDSP* - Update spectral arrays after direct meridional transform
+!**** *EUPDSP* - Update spectral arrays after direct Legendre transform
 
 !     Purpose.
 !     --------
@@ -29,7 +31,7 @@ SUBROUTINE EUPDSP(KM,KF_UV,KF_SCALARS,PFFT,PVODI, &
 !     Method.
 !     -------
 
-!     Externals.  EUPDSPB - basic transfer routine
+!     Externals.  UPDSPB - basic transfer routine
 !     ----------
 
 !     Reference.
@@ -69,11 +71,14 @@ REAL_B , INTENT(IN)  :: PVODI(:,:)
 REAL_B  ,OPTIONAL, INTENT(OUT) :: PSPVOR(:,:)
 REAL_B  ,OPTIONAL, INTENT(OUT) :: PSPDIV(:,:)
 REAL_B  ,OPTIONAL, INTENT(OUT) :: PSPSCALAR(:,:)
+REAL_B   ,OPTIONAL,INTENT(OUT) :: PSPSC2(:,:)
+REAL_B   ,OPTIONAL,INTENT(OUT) :: PSPSC3A(:,:,:)
+REAL_B   ,OPTIONAL,INTENT(OUT) :: PSPSC3B(:,:,:)
 INTEGER_M,OPTIONAL,INTENT(IN)  :: KFLDPTRUV(:)
 INTEGER_M,OPTIONAL,INTENT(IN)  :: KFLDPTRSC(:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IVORS, IVORE, IDIVS, IDIVE, IST ,IEND
+INTEGER_M :: IVORS, IVORE, IDIVS, IDIVE, IST ,IEND,IDIM1,IDIM3,J3
 
 
 !     ------------------------------------------------------------------
@@ -84,7 +89,9 @@ INTEGER_M :: IVORS, IVORE, IDIVS, IDIVE, IST ,IEND
 
 !*       1.1      VORTICITY AND DIVERGENCE.
 
+IST = 1
 IF (KF_UV > 0) THEN
+  IST = IST+4*KF_UV
   IVORS = 1
   IVORE = 2*KF_UV
   IDIVS = 2*KF_UV+1
@@ -96,14 +103,35 @@ ENDIF
 !*       1.2   SCALARS
 
 IF (KF_SCALARS > 0) THEN
-  IST = 1
-  IEND = 2*KF_SCALARS
-  IF(KF_UV > 0) THEN
-    IST = IST+4*KF_UV
-    IEND = IEND+4*KF_UV
+  IF(PRESENT(PSPSCALAR)) THEN
+    IEND = IST+2*KF_SCALARS-1
+    CALL EUPDSPB(KM,KF_SCALARS,PFFT(:,IST:IEND),PSPSCALAR,KFLDPTRSC)
+  ELSE
+    IF(PRESENT(PSPSC2) .AND. NF_SC2 > 0) THEN
+      IDIM1 = NF_SC2
+      IEND  = IST+2*IDIM1-1
+      CALL EUPDSPB(KM,IDIM1,PFFT(:,IST:IEND),PSPSC2)
+      IST=IST+2*IDIM1
+    ENDIF
+    IF(PRESENT(PSPSC3A) .AND. NF_SC3A > 0) THEN
+      IDIM1=NF_SC3A
+      IDIM3=UBOUND(PSPSC3A,3)
+      DO J3=1,IDIM3
+        IEND = IST+2*IDIM1-1
+        CALL EUPDSPB(KM,IDIM1,PFFT(:,IST:IEND),PSPSC3A(:,:,J3))
+        IST=IST+2*IDIM1
+      ENDDO
+    ENDIF
+    IF(PRESENT(PSPSC3B) .AND. NF_SC3B > 0) THEN
+      IDIM1=NF_SC3B
+      IDIM3=UBOUND(PSPSC3B,3)
+      DO J3=1,IDIM3
+        IEND = IST+2*IDIM1-1
+        CALL EUPDSPB(KM,IDIM1,PFFT(:,IST:IEND),PSPSC3B(:,:,J3))
+        IST=IST+2*IDIM1
+      ENDDO
+    ENDIF
   ENDIF
-  CALL EUPDSPB(KM,KF_SCALARS,PFFT(:,IST:IEND),PSPSCALAR,KFLDPTRSC)
-
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -139,7 +139,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZQCCO1, ZQCCO2
 
 !-----------------------------------------------------------------------
 
-#include "stmfun2.h"
+#include "stmfun.h"
 
 !        1.             INITIALISE PROCESSING
 !                       ---------------------

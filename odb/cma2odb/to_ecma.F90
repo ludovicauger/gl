@@ -6,6 +6,11 @@ USE yomcmddr
 USE yomcma
 USE yomct0b, only : LECMWF
 implicit none
+INTERFACE
+#include "getactivedb.h"
+#include "abortdb.h"
+#include "opendb.h"
+END INTERFACE
 INTEGER_M, intent(in) :: myproc, nproc, pid, kpools, knmxupd
 logical :: LLchunk_by_chunk = .FALSE.
 character(len=20) :: dbname = 'ECMA'
@@ -19,7 +24,6 @@ INTEGER_M :: ireps
 logical LL_readnamelist
 logical LL_increm
 logical LL_internal_odb2ecma
-INTEGER_M,external :: getactivedb
 INTEGER_M :: ITOVSOH, ITOPASS, ITO1DVA, ITO1DSL, ITO1DUL, ITOBICO, &
     ISSMIOH, ISSPASS, ISS1DVA, ISS1DSL, ISS1DUL, IATOVOH, IATPASS, &
     IAT1DVA, IAT1DSL, IAT1DUL, IATBICO

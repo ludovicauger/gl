@@ -11,21 +11,22 @@ MODULE PARAM_1DVAR
 !  Parameter statements
 
       ! Total number of satellite series and subtypes available
-      ! 1=NOAA, 2=DMSP, 3=METEOSAT, 4=GOES, 5=GMS
-      INTEGER_M, PARAMETER :: JPTSERIES  = 5
+      ! 1=NOAA, 2=DMSP, 3=METEOSAT, 4=GOES, 5=GMS, 6=NASA
+      INTEGER_M, PARAMETER :: JPTSERIES  = 6
       INTEGER_M, PARAMETER :: JPTSUBTYPE = 3
 
       ! Maximum possible number of channels
-      INTEGER_M, PARAMETER :: JPTCHAN = 47
+!     INTEGER_M, PARAMETER :: JPTCHAN = 47
+      INTEGER_M, PARAMETER :: JPTCHAN = 324
 
       ! Window channel selection
       INTEGER_M, PARAMETER :: JPTWINCHAN(JPTSERIES,JPTSUBTYPE) = &
-       RESHAPE((/ 10, 0, 0, 0, 0 ,&
-                   8, 0, 0, 0, 0 ,&
-                   8, 0, 0, 0, 0 /) ,  (/JPTSERIES,JPTSUBTYPE/))
+       RESHAPE((/ 10, 0, 0, 0, 0, 0 ,&
+                   8, 0, 0, 0, 0, 0 ,&
+                   8, 0, 0, 0, 0, 0 /) ,  (/JPTSERIES,JPTSUBTYPE/))
 
       ! Maximum number of satellite series used
-      INTEGER_M, PARAMETER :: JPTSERIES_USED = 5
+      INTEGER_M, PARAMETER :: JPTSERIES_USED = 6
       ! Maximum number of satellites used per series
       INTEGER_M, PARAMETER :: JPTSATID_USED   = 10
       ! Maximum number of subtypes used per series

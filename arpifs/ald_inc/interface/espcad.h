@@ -1,6 +1,6 @@
 SUBROUTINE ESPCAD(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
-     &PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
-     &PSPSVG,PSPSPDG,PSPSVDG)
+     &PSPVORG,PSPDIVG,PSPTG,PSPGFL,&
+     &PSPSPDG,PSPSVDG)
 
 !**** *ESPCAD* - SPECTRAL SPACE COMPUTATIONS FOR DISTRIBUTED MEMORY
 !              AND SHARED MEMORY  FOR ALADIN - ADJOINT
@@ -24,7 +24,7 @@ SUBROUTINE ESPCAD(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
 !                              PSPVORG- sensitivity to vorticity - columns
 !                              PSPDIVG- sens. to divergence - columns
 !                              PSPTG  - sens. to temperature - columns
-!                              PSPQG  - sens. to specific humidity - columns
+!                              PSPGFL  - sens.  GFL
 !                              PSPSPG - sens. to surface pressure
 !                              PSPSVG - sens. to scalar tracer - columns
 !                              PSPSPDG- sens. to nhs pressure departure - col.
@@ -58,7 +58,7 @@ SUBROUTINE ESPCAD(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
 #include "tsmbkind.h"
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  ,NSPEC2V
-USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NSPEC2   ,NUMP     ,LGPQ
+USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NSPEC2   ,NUMP
 USE YOMCST   , ONLY : RPI      ,RG       ,RD       ,RCPD     ,RCVD
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN
 USE YOMDYN   , ONLY : RCORDIT  ,TSTEP    ,TDT      ,BETADT   ,&
@@ -66,7 +66,7 @@ USE YOMDYN   , ONLY : RCORDIT  ,TSTEP    ,TDT      ,BETADT   ,&
            &LFREIN
 USE YOMVX    , ONLY : VMAX
 USE YEMDYN   , ONLY : SIEHEL   ,RDIVORE  ,RDIDIVE  ,RDITE    ,&
-           &RDIQE    ,RDIPDE   ,RDIVDE   ,RDISVE   ,RDISPE
+           &RDIEGFL  ,RDIPDE   ,RDIVDE   ,RDISVE   ,RDISPE
 USE YOMLAP   , ONLY : NVALUE   ,MYMS
 USE YEMLAP   , ONLY : NCPLM    ,RLEPDIM  ,NESM0    ,NPME     ,&
            &MVALUE
@@ -83,9 +83,7 @@ LOGICAL,INTENT(IN) :: LDONEM
 REAL_B,INTENT(INOUT) :: PSPVORG(NFLEVG,KSTA:KEND)
 REAL_B,INTENT(INOUT) :: PSPDIVG(NFLEVG,KSTA:KEND)
 REAL_B,INTENT(INOUT) :: PSPTG(NFLEVG,KSTA:KEND)
-REAL_B,INTENT(INOUT) :: PSPQG(NFLEVG,KSTA:KEND)
-REAL_B,INTENT(INOUT) :: PSPSPG(KSTA:KEND)
-REAL_B,INTENT(INOUT) :: PSPSVG(NFLEVG,KSTA:KEND,NFPASS)
+REAL_B,INTENT(INOUT) :: PSPGFL(:,:,:)
 REAL_B,INTENT(INOUT) :: PSPSPDG(NFLEVG,KSTA:KEND)
 REAL_B,INTENT(INOUT) :: PSPSVDG(NFLEVG,KSTA:KEND)
 ! === END OF INTERFACE BLOCK ===

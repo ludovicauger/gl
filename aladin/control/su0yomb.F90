@@ -12,7 +12,7 @@ USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LFDBOP   ,LFPART2  ,LELAM,&
 USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RSTRET
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
 USE YOMLDDH  , ONLY : LSDDH
-USE YOMVAR   , ONLY : LAVCGL   ,NBGVECS  ,LWRISIGB ,CFNSIGB  ,LMPCGL
+USE YOMVAR   , ONLY : LAVCGL   ,NBGVECS  ,LWRISIGB ,CFNSIGB  ,LMPCGL, LMODERR
 USE YOMJG    , ONLY : NJBVERB  ,LJBENER
 USE YOMWAVELET , ONLY : LJBWAVELET
 USE YEMGEO   , ONLY : LMAP
@@ -169,6 +169,7 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !        Y. Tremolet   : 02-08-14 Moved SUALCTV here.
 !        A. Bogatchev  : 03-04-06 Phasing to CY26
+!        C. Fischer    : 03-09-30 Phase to CY27 and remove call to suellr
 !     ------------------------------------------------------------------
 #endif
 
@@ -195,6 +196,7 @@ REAL_B :: ZLATI
 
 !     ------------------------------------------------------------------
 
+CALL GSTATS(1902,0)
 CLINE='----------------------------------'
 
 ICONF=NCONF/100
@@ -216,6 +218,7 @@ WRITE(NULOUT,*) '---- Set up I/O scheme --------------',CLINE
 CALL SUIOS
 IF (LELAM) CALL SUEIOS
 
+CALL GSTATS(1902,1)
 !*    Initialize geometry (very first part)
 IF (.NOT.LELAM) THEN
   WRITE(NULOUT,*) '---- Set up geometry, part 1a -------',CLINE
@@ -235,6 +238,8 @@ IF (LELAM) THEN
 ELSE
   CALL SUTRANS
 ENDIF
+
+CALL GSTATS(1902,0)
 !     Initialize distributed memory partitioning parameters
 WRITE(NULOUT,*) '-- Set up distributed mem partition -',CLINE
 IF (LELAM) THEN
@@ -242,24 +247,31 @@ IF (LELAM) THEN
 ELSE
   CALL SUMP
 ENDIF
-
-!     Allocate space for control variable
-IF (NCONF/100 /= 9 .AND. NCONF /= 1) THEN
-  CALL SUALCTV
-ENDIF
+CALL GSTATS(1902,1)
 
 !     Allocate spectral arrays
 WRITE(NULOUT,*) '-- Set up spectral arrays allocation-',CLINE
-IF(NCONF /= 1.AND.NCONF /= 911.AND.NCONF /= 912.AND.NCONF /= 923 &
-   &.AND.NCONF /= 901) THEN
+IF(NCONF /= 901.AND.NCONF /= 911.AND.NCONF /= 912.AND.NCONF /= 923) THEN
   CALL SUALSPA
 ENDIF
 CALL SUALSPA1
+CALL GSTATS(1902,0)
 IF (ICONF == 1.OR.ICONF == 5.OR.ICONF == 6.OR.ICONF == 8) THEN
   CALL SUALLR
-  IF(LELAM) CALL SUELLR
 ENDIF
 CALL SUALCOS
+
+!     Allocate space for control variable
+IF (NCONF/100 /= 9 .AND. NCONF /= 1) THEN
+  WRITE(NULOUT,*) '-- Allocate control variable-',CLINE
+  CALL SUALCTV
+ENDIF
+
+!     Allocate model error arrays
+IF (LMODERR) THEN
+  WRITE(NULOUT,*) '-- Setup model error arrays-',CLINE
+  CALL SUMODERR
+ENDIF
 
 !     Allocate Fourier arrays containing transmission coefficients.
 IF (LRETCFOU.OR.LWRTCFOU.OR.(NUNDEFLD > 0)) THEN
@@ -283,9 +295,13 @@ IF (LELAM) CALL SUELAP
 IF (.NOT.LELAM) THEN
   WRITE(NULOUT,*) '---- Set up geometry, part 1b -------',CLINE
   CALL SUVERT
+ENDIF
+CALL GSTATS(1902,1)
+IF (.NOT.LELAM) THEN
   WRITE(NULOUT,*) '---- Set up Legendre polynomials ----',CLINE
   CALL SUGEM
 ENDIF
+CALL GSTATS(1902,0)
 
 !*    Allocate background constraint arrays
 WRITE(NULOUT,*) '------- Allocate Jb arrays ----------',CLINE
@@ -323,12 +339,15 @@ IF (.NOT.LELAM) THEN
   ENDIF
 ENDIF
 
+CALL GSTATS(1902,1)
+
 !*    Initialize geometry (second part)
 IF (.NOT.LELAM) THEN
   WRITE(NULOUT,*) '---- Set up geometry, part 2 --------',CLINE
   CALL SUGEM2
 ENDIF
 
+CALL GSTATS(1902,0)
 !*    Initialize basis of Fourier coefficients for 'TC' coefficients.
 IF (LRETCFOU.OR.LWRTCFOU.OR.NUNDEFLD >= 1) THEN
   WRITE(NULOUT,*) '---- Set up basis of Fourier for TC -',CLINE
@@ -386,6 +405,8 @@ ENDIF
 WRITE(NULOUT,*) '---- Set up model dynamics ----------',CLINE
 CALL SUDYN(NULOUT)
 IF (LELAM) CALL SUEDYN
+CALL GSTATS(1902,1)
+
 IF (.NOT.LL2D) THEN
 !*    Initialize Physics
   WRITE(NULOUT,*) '---- Set up model physics -----------',CLINE
@@ -394,6 +415,7 @@ IF (.NOT.LL2D) THEN
   WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
   CALL SUMCC(NULOUT)
 ENDIF
+CALL GSTATS(1902,0)
 
 !*    Initialize cumulated fluxes requests
 WRITE(NULOUT,*) '------ Set up cumulated fluxes diags ---',CLINE
@@ -457,6 +479,7 @@ IF(.NOT.(ICONF == 0.OR.ICONF == 2)) THEN
     CALL SULCZ
   ENDIF
 ENDIF
+CALL GSTATS(1902,1)
 
 !*    Initialize Jb error covariance model
 IF (LBACKG) THEN
@@ -484,12 +507,17 @@ IF (LBACKG) THEN
     ENDIF
   ENDIF
 
-  IF(.NOT.(ICONF == 8)) THEN
+  IF(.NOT.(ICONF == 8) .AND..NOT.(ICONF == 6)) THEN
    WRITE(NULOUT,*) '---- Set up Background fields --',CLINE
    CALL SUECGES
 
    WRITE(NULOUT,*) '---- Set up Jb gridpoint background error stdev --',CLINE
    IF(.NOT.LELAM) CALL SUINFCE
+  ENDIF
+
+  IF (LMODERR) THEN
+    WRITE(NULOUT,*) '---- Set up Jq error covariances --',CLINE
+    CALL SUJQ
   ENDIF
 ENDIF
 
@@ -503,11 +531,13 @@ IF(.NOT.(NCONF == 1.OR.ICONF == 2.OR.ICONF == 9.OR.ICONF == 7 )) THEN
   ENDIF
 ENDIF
 
+CALL GSTATS(1902,0)
 !     Set up Simplified Kalman Filter
 IF (LBACKG) THEN
   WRITE(NULOUT,*) '-- Set up Simplified Kalman Filter --',CLINE
   CALL SUSKF
 ENDIF
+CALL GSTATS(1902,1)
 
 !     Preconditioner for minimization, etc.
 IF (LMPCGL) THEN
@@ -523,6 +553,7 @@ ENDIF
 !EA   ENDIF
 
 !     Set up Stochastic Physics
+CALL GSTATS(1902,0)
 IF (.NOT.LFPART2) CALL SURAND1
 
 WRITE(NULOUT,*) '-------------------------------------',CLINE
@@ -531,6 +562,8 @@ WRITE(NULOUT,*) '-------------------------------------',CLINE
 WRITE(NULOUT,*) ' '
 WRITE(NULOUT,*) ' '
 CALL FLUSH(NULOUT)
+
+CALL GSTATS(1902,1)
 
 !     ------------------------------------------------------------------
 

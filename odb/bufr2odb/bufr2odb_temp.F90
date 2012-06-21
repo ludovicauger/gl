@@ -85,7 +85,7 @@
     INTEGER_M                 :: ir
     INTEGER_M                 :: iunit
     INTEGER_M                 :: ierr
-    INTEGER_M                 :: ibst
+    INTEGER_M                 :: ibst, ios
     INTEGER_M                 :: ind_008024,ind_222000
     INTEGER_M                 :: ind_pressure
     INTEGER_M                 :: ik
@@ -393,8 +393,34 @@
       end if
 
       if(i_001001 /= 0) then
+!        Check for missing block and station number
+         if(abs(vals(i_001001)-rvind) < eps .or. abs(vals(i_001002)-rvind) < eps) then
+            print*,'Missing block or station number found.'
+            print*,'This observation is skipped.'
+            deallocate(errstat)
+            deallocate(body)
+            deallocate(hdr)
+            deallocate(bufr)
+            return
+         elseif(vals(i_001001) > 99. .or. vals(i_001002) > 999.) then
+            print*,'Block/station number greater than 99/999'
+            print*,'This observation is skipped.'
+            deallocate(errstat)
+            deallocate(body)
+            deallocate(hdr)
+            deallocate(bufr)
+            return
+         end if
          ibst=my_nint(vals(i_001001)*1000+vals(i_001002))
-         write(csgn(i),'(i5.5)') ibst
+         write(csgn(i),'(i5.5)',iostat=ios) ibst
+         if(ios /= 0 ) then
+            print*,'Wrong ident. Observation skipped.'
+            deallocate(errstat)
+            deallocate(body)
+            deallocate(hdr)
+            deallocate(bufr)
+            return
+          end if
       elseif(i_001011 /= 0) then
          ibst=my_nint(vals(i_001011))/1000
          csgn(i)=cvals(ibst)

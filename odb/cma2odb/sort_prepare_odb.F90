@@ -27,10 +27,10 @@ INTERFACE
 END INTERFACE
 
 INTEGER_M :: weight
-INTEGER_M :: j, number_of_obs, nbodies
+INTEGER_M :: j, number_of_obs, nbodies1, nbodies2
 INTEGER_M :: iodate, iotime, obs_type, code_type
 INTEGER_M :: latitude, longitude, isensor
-INTEGER_M :: i_reftime, init_ref_time, itmp
+INTEGER_M :: i_reftime, init_ref_time, itmp1, itmp2
 REAL_B    :: rlat, rlon
 
 !**   From radians to degrees & degrees to radians
@@ -86,15 +86,14 @@ do j=1,number_of_obs
 enddo
 
 if (NWTMETHOD == 107) then
-  itmp = MLNK_HDR2BODY(2) ! leads to too large nbodies; need a specific attribute in @hdr
+  itmp1 = MLNK_HDR2BODY(2)      ! body.len (total no. of bodies in ECMA; active/rejected/...)
+  itmp2 = MDB_NUMACTIVEB_AT_HDR ! active number of bodies (i.e those with status.active@body == 1)
   do j=1,number_of_obs
     obs_type = MOBHDR(j,jp_key_obstype)
-    nbodies = MOBHDR(j,itmp)  ! nbodies is temporarely wrong; refers to ALL bodies, also to non-active ones ;-(
-    if (obs_type == NSATEM) then
-      weight = max(2,nbodies)
-    else
-      weight = 1
-    endif
+    nbodies1 = MOBHDR(j,itmp1)
+    nbodies2 = MOBHDR(j,itmp2)
+    if (nbodies2 <= 0) nbodies2 = nbodies1 ! just in case it wasn't set in ifs/obs_preproc/upecma.F90
+    weight = MIN(nbodies1, nbodies2)
     MOBHDR(j,jp_key_wt) = weight
     code_type  = MOBHDR(j, MDB_OBSCHAR_D_CODETYPE_AT_HDR)
     isensor = MOBHDR(j, MDBSSIA)

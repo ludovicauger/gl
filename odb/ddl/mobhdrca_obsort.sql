@@ -11,7 +11,7 @@ SET $pe = 0;
 
 CREATE VIEW mobhdrca_obsort AS
   SELECT seqno,                  //  r/o
-         obstype, obschar,       //  r/o
+         obstype , obschar.codetype,  sensor, //  r/o
          date, time,             //  r/o
          body.len,               //  r/o
          target UPDATED,         //  this is the "dest_proc" and will be updated

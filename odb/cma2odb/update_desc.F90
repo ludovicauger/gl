@@ -9,6 +9,10 @@ USE odb_module
 USE yomvar, only : NUPTRA
 
 implicit none
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+END INTERFACE
 INTEGER_M, intent(in) :: kpoolno
 INTEGER_M :: j, iret, ilen
 INTEGER_M :: ipoolno, iversion, info(0)

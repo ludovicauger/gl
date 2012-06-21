@@ -12,6 +12,9 @@ USE yomlun, only : NULOUT, NULERR
 USE odb_module
 
 implicit none
+INTERFACE
+#include "abortdb.h"
+END INTERFACE
 
 INTEGER_M, intent(in)  :: khandle, kctxid
 INTEGER_M, intent(out) :: kretcode

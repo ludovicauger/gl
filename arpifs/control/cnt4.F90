@@ -1,7 +1,7 @@
 SUBROUTINE CNT4
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NG3D5    ,NSMAX    ,LADER
+USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NSMAX    ,LADER
 USE YOMLUN   , ONLY : NULOUT   ,NULFPOS  ,NULERR
 USE YOMCT0   , ONLY : CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
             &NFRPOS   ,NFRISP   ,NFRHIS   ,NFRGDI   ,NFRSDI   ,&
@@ -15,7 +15,7 @@ USE YOMCT0   , ONLY : CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
-            &NFRGRA   ,NSIM4DL  ,LTWANA  ,LAVARC
+            &NFRGRA   ,NSIM4DL  ,LTWANA, LMODERR  ,LAVARC
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER ,&
             &LSIMPLE_FIRST, LSIMPLE_ITER, LSIMPLE_LAST, NCURRENT_ITER
 USE YOMLDDH  , ONLY : LSDDH    ,LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
@@ -24,7 +24,6 @@ USE YOMXFU   , ONLY : NFRXFU   ,LXFU     ,LRESET   ,LREAXFU
 USE YOMRES   , ONLY : NFRRES
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPPC   , ONLY : NO2DGGL  ,LOPPCNT
-USE YOMPPW   , ONLY : NFMP3E
 USE YOMCHK   , ONLY : LECHKEVO ,NFRQCHK
 USE YOMPHY   , ONLY : LMPHYS   ,LRAYFM   ,LRAYFM15
 USE YOMINI   , ONLY : NEINI    ,LSCRINI
@@ -39,15 +38,19 @@ USE YOMMASS  , ONLY : LMASCOR
 USE YOMSTOPH , ONLY : LSTOPH   ,NFRSTOPH
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
-USE YOMOMPDIST , ONLY : LOMPDIST, GPP
+USE YOMOMPDIST , ONLY : GPP
 USE YOMTLEVOL, ONLY : LTLEVOL
 USE YOMSEP   , ONLY : LFINDVSEP,NVSEPC,NVSEPL
 USE YOMFIMP  , ONLY : LFULLIMP_PP
 USE MPL_MODULE
+USE YOMGSTATS, ONLY : LSYNCSTATS
 USE YOMECTAB , ONLY : NTSLOTNO ,NTSLOTNOS,NTSLOTNOE
-USE YOMSP    , ONLY : SPA3,   SPSP
-USE YEMSP    , ONLY : SPA1
-USE TRAJECTORY, ONLY: LTRAJGP, LTRAJHR, GET_TRAJ_SPEC, READ_TRAJECTORY
+USE YOMSP    , ONLY : SPA3,   SPSP, SPA1
+USE TRAJECTORY, ONLY: LTRAJGP, LTRAJHR, LTRAJSAVE_CST, &
+                    & GET_TRAJ_SPEC, READ_TRAJECTORY
+USE YOMCVA, ONLY: NVA3GP, NVAPARAM
+USE MODEL_ERROR, ONLY: SPMODERR, GPMODERR, SPMODER5, GPMODER5
+USE ESTIM_PARAM, ONLY: ESTPARAM, ESTPARA5
 USE YOMXFUB  , ONLY : XFUBUF
 USE YOMGFUB  , ONLY : GFUBUF
 USE YOMSIG   , ONLY : RESTART
@@ -142,26 +145,36 @@ USE YOMHCP   , ONLY : NHECP
 !        R. El Khatib  01-07-11 : use LNF to fix restart
 !        R. El Khatib : 01-08-07 Pruning options
 !        J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys)
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!        R. El Khatib : 03-04-17 Fullpos improvemnts
 #endif
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
+! * EXTERNAL INTEGER FUNCTIONS:
 INTEGER_M, EXTERNAL :: IFLUSHFDB
 INTEGER_M, EXTERNAL :: ISHELL
 
-
+! * LOCAL CHARACTER SCALARS:
 CHARACTER*20 CLSETEV
+CHARACTER*9 CLCONF
+CHARACTER*42 CLDAYF
+CHARACTER*120 CLYFILE
+CHARACTER*20 CLCOMMAND
+CHARACTER*10 CLTIMEOD,CLDAT(3)
+CHARACTER*256 CLSMSNAME
 
-!     LOCAL INTEGER SCALARS
+! * PARAMETER CHARACTER SCALARS:
+CHARACTER *  7 CPENV
+PARAMETER ( CPENV = "SMSNAME" )
+
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IACTIM, ICPLEN, IERR, IHOUR, IINC, IAVARE,&
              &IMIN, IOUTTYPE, IPPTR, IRET, ISTAT, ISTEP, &
              &ISTOP, ITIME, J, JSTEP, JSITER
 
-!     LOCAL LOGICAL SCALARS
+! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LL2D,  LLCFU, LLCOLA,&
            &LLECH, LLECRAD, LLFDBOP, &
            &LLGRID, LLMLPP, LLMLPPL, &
@@ -169,23 +182,15 @@ LOGICAL :: LL2D,  LLCFU, LLCOLA,&
            &LLPLPP, LLRQCFU, LLRQXFU, LLSLOT, &
            &LLSPNRM, LLSTOP, LLSTRC, LLWRRC, LLWRRE, &
            &LLWRRW, LLWRTRA, LLWVTIME, LLXFU, LLFPOS, LLOBSC1, &
-           &LLTLEVOL
+           &LLTLEVOL,LLASTRAJ
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZCT, ZSEC, ZT1, ZT2, ZVT, ZWT
 
-INTERFACE
-#include "user_clock.h"
-END INTERFACE
+! * LOCAL REAL ARRAYS:
 
-!      ----------------------------------------------------------------
-
-CHARACTER*9 CLCONF
-CHARACTER*42 CLDAYF
-CHARACTER*120 CLYFILE
-CHARACTER*20 CLCOMMAND
-CHARACTER*10 CLTIMEOD,CLDAT(3)
-INTEGER_M :: IVALUES(9)
+! * LOCAL INTEGER ARRAYS:
+! - IVALUES: array containing configurations of WRTRA to SPC
 !   1 : configuration of WRTRA      write the trajectory
 !   2 : configuration of LTINV      inverse Legendre transform
 !   3 : configuration of FTINV      inverse Fourier transform
@@ -195,47 +200,44 @@ INTEGER_M :: IVALUES(9)
 !   7 : configuration of FTDIR      direct Fourier transform
 !   8 : configuration of LTDIR      direct Legendre transform
 !   9 : configuration of SPC        spectral space computations
-
-!     CLVFP : Full-POS conf. for separate vertical scans - vertical part
-!     CLHFP : Full-POS conf. for separate vertical scans - horizontal part
-
+INTEGER_M :: IVALUES(9)
+! - IPOSTS : ARRAY CONTAINING POST-PROCESSING TIME STEPS
 INTEGER_M :: IPOSTS(0:NSTOP/NFRPOS)
+! - IPISPS : ARRAY CONTAINING ISP (Animation !) TIME STEPS
 INTEGER_M :: IPISPS(0:NSTOP/NFRISP)
+! - IHISTS : ARRAY CONTAINING TRAJECTORY TIME STEPS
 INTEGER_M :: IHISTS(0:NSTOP/NFRHIS)
+! - IMASSCONS: ARRAY CONTAINING mass conservation fixup time steps
 INTEGER_M :: IMASSCONS(0:NSTOP/NFRMASSCON)
+! - IRESTS : ARRAY CONTAINING RESTART    TIME STEPS
 INTEGER_M :: IRESTS(0:NSTOP/NFRRES)
+! - IGDITS : GRID POINT DIAGNOSTICS TIME STEPS
 INTEGER_M :: IGDITS(0:NSTOP/NFRGDI)
+! - ISDITS : SPECTRAL DIAGNOSTICS TIME STEPS
 INTEGER_M :: ISDITS(0:NSTOP/MAX(1,NFRSDI))
+! - IDHFGTS : WRITE OUT TIME STEPS FOR GLOBAL MEANS DDH
 INTEGER_M :: IDHFGTS(0:NSTOP/NFRDHFG)
+! - IDHFZTS : WRITE OUT TIME STEPS FOR ZONAL MEANS DDH
 INTEGER_M :: IDHFZTS(0:NSTOP/NFRDHFZ)
+! - IDHFDTS : WRITE OUT TIME STEPS FOR LIMITED AREAS DDH
 INTEGER_M :: IDHFDTS(0:NSTOP/NFRDHFD)
+! - IDHPTS : PAS DE TEMPS DE SORTIES IMPRIMEES DES DDH
 INTEGER_M :: IDHPTS(0:NSTOP/NFRDHP)
+! - ICFUTS : CONTROLS ACCUMULATED FLUX WRITE-UP
 INTEGER_M :: ICFUTS(0:NSTOP/NFRCFU)
+! - IXFUTS : CONTROLS INSTANTANEOUS FLUX WRITE-UP
 INTEGER_M :: IXFUTS(0:NSTOP/NFRXFU)
-INTEGER_M :: IANATS(0:NSIM4DL/NFRANA),IGRATS(0:NSIM4DL/NFRGRA)
+! - IANATS : ARRAY CONTAINING ITERATIONS FOR WHICH THE ANALYSIS
+INTEGER_M :: IANATS(0:NSIM4DL/NFRANA)
+INTEGER_M :: IGRATS(0:NSIM4DL/NFRGRA)
 INTEGER_M :: IREFTS(0:NSTOP/NFRREF)
 INTEGER_M :: IHECPS(0:NSTOP)
-!        IPOSTS : ARRAY CONTAINING POST-PROCESSING TIME STEPS
-!        IPISPS : ARRAY CONTAINING ISP (Animation !) TIME STEPS
-!        IHISTS : ARRAY CONTAINING TRAJECTORY TIME STEPS
-!        IMASSCONS: ARRAY CONTAINING mass conservation fixup time steps
-!        IRESTS : ARRAY CONTAINING RESTART    TIME STEPS
-!        IGDITS : GRID POINT DIAGNOSTICS TIME STEPS
-!        ISDITS : SPECTRAL DIAGNOSTICS TIME STEPS
-!        IDHFGTS : WRITE OUT TIME STEPS FOR GLOBAL MEANS DDH
-!        IDHFZTS : WRITE OUT TIME STEPS FOR ZONAL MEANS DDH
-!        IDHFDTS : WRITE OUT TIME STEPS FOR LIMITED AREAS DDH
-!        IDHPTS : PAS DE TEMPS DE SORTIES IMPRIMEES DES DDH
-!        ICFUTS : CONTROLS ACCUMULATED FLUX WRITE-UP
-!        IXFUTS : CONTROLS INSTANTANEOUS FLUX WRITE-UP
-!        IANATS : ARRAY CONTAINING ITERATIONS FOR WHICH THE ANALYSIS
-!        MUST BE WRITTEN ON FILE, POST-PROCESSED TO PRESSURE LEVELS.
 
-!      -----------------------------------------------------------
+!      ----------------------------------------------------------------
 
-CHARACTER *  7 CPENV
-CHARACTER *256 CLSMSNAME
-PARAMETER ( CPENV = "SMSNAME" )
+INTERFACE
+#include "user_clock.h"
+END INTERFACE
 
 !      -----------------------------------------------------------
 
@@ -338,7 +340,7 @@ IF (NPRINTLEV >= 1) THEN
   WRITE(NULOUT,'('' AN WRITE-OUT EVENTS, IANATS '')')
   WRITE(NULOUT,'(40I2)') (IANATS(J),J=0,NSIMU/NFRANA)
 ENDIF
-LLWRTRA=NG3D5 /= 0
+LLWRTRA=.NOT.(NCONF/100 == 0.OR.NCONF/100 == 2)
 IACTIM=1
 
 !      -----------------------------------------------------------
@@ -350,9 +352,23 @@ IACTIM=1
 !*       3.1   Main temporal loop
 
 IF(NPROC > 1) THEN
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(737,0)
   CALL MPL_BARRIER(CDSTRING='CNT4:')
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(737,1)
 ENDIF
 CALL GSTATS(1,0)
+
+IF (LTRAJSAVE_CST) THEN
+  IF (LMODERR) THEN
+    SPMODER5=SPMODERR
+    IF (NVA3GP>0) THEN
+      GPMODER5=GPMODERR
+    ENDIF
+  ENDIF
+  IF (NVAPARAM>0) THEN
+    ESTPARA5=ESTPARAM
+  ENDIF
+ENDIF
 
 IF(NSTOP2 == NSTOP)THEN
 ! For final time step (diagnostics, post-processing)
@@ -412,21 +428,21 @@ DO JSTEP=NSTAR2,ISTOP
   IF (NOPGMR == 4) CALL SUFGPHD
   LFGPHD = .FALSE.
 
-!       3.4.1 Generate new random numbers for Stochastic Physics
-!             if LSTOPH is true, and if it is a model integration
-!             after time step 0, with frequency NFRSTOPH
+!        3.5 Generate new random numbers for Stochastic Physics
+!            if LSTOPH is true, and if it is a model integration
+!            after time step 0, with frequency NFRSTOPH
 
   IF (LSTOPH .AND. JSTEP >= 0 .AND. MOD(JSTEP,NFRSTOPH) == 0) THEN
     CALL SURAND2
   ENDIF
 
-!*       3.5   Reset YOMCT3
+!*       3.6   Reset YOMCT3
 
   IF (.NOT.LFPART2) THEN
     NSTEP=JSTEP
   ENDIF
 
-!*       3.6   Reset time dependent variables
+!*       3.7   Reset time dependent variables
 
   LRESET=.FALSE.
   LLSPNRM=ISDITS(JSTEP/MAX(1,NFRSDI)) == 1.AND.MOD(JSTEP,MAX(1,NFRSDI)) == 0
@@ -449,83 +465,58 @@ DO JSTEP=NSTAR2,ISTOP
      &.AND.JSTEP > NSTPW
   ENDIF
 
-!*	 3.60  Prepare for AVARC
+!*       3.7.0  Prepare for AVARC
   IF(LLWRTRA.AND.LAVARC.AND.IHECPS(JSTEP)== 1) THEN
     WRITE (NULOUT,*) 'traj JSTEP = ', 'avarc active: event = ',IAVARE
     IF(IAVARE > NHECP(0)) THEN
-	CALL ABOR1('AVARC ERROR : IAVARE > NHECP(0) ')
+      CALL ABOR1('AVARC ERROR : IAVARE > NHECP(0) ')
     ENDIF
     CALL AVARCT(IAVARE)
     IAVARE = IAVARE + 1
   ENDIF
 
-!*       3.61  Prepare Full post-processing
+!*       3.7.1  Prepare Full post-processing
 
   IF (LFPOS.AND.LLPLPP) THEN
     ITIME=JSTEP*TSTEP+_HALF_
     CALL SU4FPOS(ITIME)
   ENDIF
 
-!*       3.62  Diagnostics
+!*       3.7.2  Diagnostics
 
   IF(LLSPNRM) CALL SPNORM(0)
 
-!*       3.63  Fluxes outputs
+!*       3.7.3  Fluxes outputs
 
   IF(LLCFU.AND.LLRQCFU) CALL WRCFUPP
   IF(LLXFU.AND.LLRQXFU) CALL WRXFUPP
 
-!*       3.64  Gridpoint evolution diagnostics
+!*       3.7.4  Gridpoint evolution diagnostics
 
   LLECH= MOD( NINT(JSTEP*TSTEP) , NFRQCHK )  == 0
   IF (LECHKEVO.AND.LLECH) CALL ECHKEVO(JSTEP,TSTEP)
 
-!*       3.65  Not-lagged Full-post-processing on physics and fluxes
+!*       3.7.5  Not-lagged Full-post-processing on physics and fluxes
 
   IF (LFPOS.AND.NFPCT0 >= 1.AND.LLPLPP) THEN
     CALL GRIDFPOS(LLRQCFU,LLRQXFU,.FALSE.)
   ENDIF
 
-!*       3.66  Prepare for post-processing
-
-  IF(LOPPCNT.AND.(LLPLPP.OR.LLMLPP).AND..NOT.LFPOS) THEN
-    ITIME=JSTEP*TSTEP+_HALF_
-    CALL PPREQ(ITIME,LLNOPPFIL,CLYFILE)
-    IF(LLNOPPFIL) THEN
-      LLPLPP=.FALSE.
-      LLMLPP=.FALSE.
-    ENDIF
-  ENDIF
-
-  IF(LLMLPP.AND.NFMP3E > 0) THEN
-    LLMLPPL=.TRUE.
-  ELSE
-    LLMLPPL=.FALSE.
-  ENDIF
-  IF(LLMLPP.AND.NO2DGGL > 0) THEN
-    LLMLPPLG=.TRUE.
-  ELSE
-    LLMLPPLG=.FALSE.
-  ENDIF
   IF(LLPLPP.AND.LFPOS ) THEN
     LLFPOS=.TRUE.
   ELSE
     LLFPOS=.FALSE.
   ENDIF
-  IF(LLMLPPL.OR.LLMLPPLG) THEN
-    LLMLPPLO=.TRUE.
-  ELSE
-    LLMLPPLO=.FALSE.
-  ENDIF
 
-  LLCOLA=(LSDDH.AND.LADER).OR.LLMLPPLO
+  LLCOLA=(LSDDH.AND.LADER)
 
   IF (LIFSMIN.AND.LTRAJHR) THEN
-    CALL GSTATS(15,0)
-    CALL READ_TRAJECTORY(nstep)
+    LLASTRAJ=.FALSE.
+    CALL READ_TRAJECTORY(nstep,LLASTRAJ)
 !   Recomputing SLAG and PHYS trajectories.
 !   Using the fact that just after READ_TRAJECTORY, spectral traj is still
 !   there even if LTRAJGP.
+    CALL GSTATS(15,0)
     IF (LTRAJGP) THEN
       CALL GET_TRAJ_SPEC(SPA3,SPSP,SPA1)
     ELSE
@@ -534,13 +525,13 @@ DO JSTEP=NSTAR2,ISTOP
     CALL GSTATS(15,1)
   ENDIF
 
-!*       3.7   Post-processing time step
+!*       3.8   Post-processing time step
 
   IF (LLPLPP.AND.&
    &((IANATS(NSIM4D/NFRANA) == 1.AND.MOD(NSIM4D,NFRANA) == 0)&
    &.OR. NSIM4D == NSIM4DL)        ) THEN
 
-!*       3.7.1 Variational analysis on model levels will be written first
+!*       3.8.1 Variational analysis on model levels will be written first
 
     IF(NCONF/100 == 1.OR.LLTLEVOL) THEN
       CLCONF(1:9)='A00000000'
@@ -559,7 +550,7 @@ DO JSTEP=NSTAR2,ISTOP
       LTWANA=.FALSE.
     ENDIF
 
-!*       3.7.2 Post-processing
+!*       3.8.2 Post-processing
 
     IF(LLWRTRA) THEN
       CLCONF(1:1)='T'
@@ -575,36 +566,7 @@ DO JSTEP=NSTAR2,ISTOP
       CLCONF(1:1)='0'
     ENDIF
 
-    IF (.NOT.LFPOS) THEN
-!        Ordinary post-processing
-
-      CLCONF(2:2)='A'
-      CLCONF(3:3)='A'
-      CLCONF(4:4)='0'
-      CLCONF(5:5)='B'
-      CLCONF(6:6)='0'
-      CLCONF(7:7)='B'
-      CLCONF(8:8)='B'
-      CLCONF(9:9)='0'
-      IF(LLGRID) CLCONF(9:9)='F'
-
-      IF(LL2D.AND.(NCONF/10 == 52)) THEN
-        CLCONF(1:1)='T'
-      ELSE
-!        The PL PP does not work in ECMWF 3D-Var minimisation.
-!        I will try to fix the problem sometime.../Erik
-        IF(NCONF == 131.OR.NCONF/100 == 5) THEN
-          write(NULOUT,*) ' CNT4 call to STEPO ',CLCONF,' avoided!!'
-          CLCONF(1:1)='T'
-        ELSE
-          CALL STEPO(CLCONF)
-!                 Provisional, but it works !
-!                 CALL SPNORM(1)
-          CLCONF(1:1)='C'
-        ENDIF
-      ENDIF
-
-    ELSE
+    IF (LFPOS) THEN
 !        Advanced Full Post-processing !!!
 
       IF (NFPCT0 >= 1) THEN
@@ -620,7 +582,7 @@ DO JSTEP=NSTAR2,ISTOP
     IF(JSTEP < NSTOP.OR.(JSTEP == NSTOP.AND.LLCOLA))THEN
       CLCONF(2:2)='A'
       CLCONF(3:3)='A'
-      IF(LLMLPPLG.OR.LLFPOS) THEN
+      IF(LLFPOS) THEN
         CLCONF(4:4)='B'
       ELSE
         CLCONF(4:4)='A'
@@ -633,7 +595,7 @@ DO JSTEP=NSTAR2,ISTOP
     CLCONF(5:5)='0'
     CLCONF(6:6)='0'
 
-!*       3.7.5 Comparison to observations when LLOBSC1 or LOBSREF.
+!*       3.8.3 Comparison to observations when LLOBSC1 or LOBSREF.
 
 
     IF(LLOBSC1.OR.LOBSREF) THEN
@@ -648,23 +610,13 @@ DO JSTEP=NSTAR2,ISTOP
     ENDIF
 
     IF(JSTEP < NSTOP)THEN
-      IF(LLMLPPL) THEN
-        CLCONF(7:7)='C'
-        CLCONF(8:8)='C'
-      ELSE
-        CLCONF(7:7)='A'
-        CLCONF(8:8)='A'
-      ENDIF
+      CLCONF(7:7)='A'
+      CLCONF(8:8)='A'
       CLCONF(9:9)='A'
       LFGPHD = .TRUE.
     ELSE
-      IF(LLMLPPL) THEN
-        CLCONF(7:7)='C'
-        CLCONF(8:8)='C'
-      ELSE
-        CLCONF(7:7)='0'
-        CLCONF(8:8)='0'
-      ENDIF
+      CLCONF(7:7)='0'
+      CLCONF(8:8)='0'
       CLCONF(9:9)='0'
       LFGPHD = .FALSE.
     ENDIF
@@ -685,16 +637,16 @@ DO JSTEP=NSTAR2,ISTOP
     IF (CLCONF/='000000000') CALL STEPO(CLCONF)
   ELSE
 
-!*       3.8   Ordinary time step
+!*       3.9   Ordinary time step
 
-!*       3.8.1 fic HIST
+!*       3.9.1 fic HIST
 
     IF (NCONF == 601.AND. LLMLPP .AND. LLWRTRA) THEN
       CLCONF(1:9)='A00000000'
       CALL STEPO(CLCONF)
     ENDIF
 
-!*       3.8.2 Traj will be written first
+!*       3.9.2 Traj will be written first
 
     IF(LLWRTRA) THEN
       CLCONF(1:1)='T'
@@ -713,7 +665,7 @@ DO JSTEP=NSTAR2,ISTOP
     IF(JSTEP < NSTOP.OR.(JSTEP == NSTOP.AND.LLCOLA))THEN
       CLCONF(2:2)='A'
       CLCONF(3:3)='A'
-      IF(LLMLPPLG.OR.LLFPOS.AND..NOT.LL2D) THEN
+      IF(LLFPOS.AND..NOT.LL2D) THEN
         CLCONF(4:4)='B'
       ELSE
         CLCONF(4:4)='A'
@@ -732,7 +684,7 @@ DO JSTEP=NSTAR2,ISTOP
     CLCONF(5:5)='0'
     CLCONF(6:6)='0'
 
-!*       3.8.5 Comparison to observations when LLOBSC1 or LOBSREF.
+!*       3.9.3 Comparison to observations when LLOBSC1 or LOBSREF.
 
     IF(LLOBSC1.OR.LOBSREF) THEN
       LLSLOT   = .FALSE.
@@ -744,18 +696,13 @@ DO JSTEP=NSTAR2,ISTOP
         CLCONF(6:6)='V'
       ENDIF
     ELSEIF(LAVARC) THEN
-	CLCONF(2:2)='A'
-	CLCONF(3:3)='A'
+      CLCONF(2:2)='A'
+      CLCONF(3:3)='A'
     ENDIF
 
     IF(JSTEP < NSTOP)THEN
-      IF(LLMLPPL.AND..NOT.LL2D) THEN
-        CLCONF(7:7)='C'
-        CLCONF(8:8)='C'
-      ELSE
-        CLCONF(7:7)='A'
-        CLCONF(8:8)='A'
-      ENDIF
+      CLCONF(7:7)='A'
+      CLCONF(8:8)='A'
 
       NCURRENT_ITER=0
 
@@ -769,13 +716,8 @@ DO JSTEP=NSTAR2,ISTOP
 
       LFGPHD = .TRUE.
     ELSE
-      IF(LLMLPPL.AND..NOT.LL2D) THEN
-        CLCONF(7:7)='C'
-        CLCONF(8:8)='C'
-      ELSE
-        CLCONF(7:7)='0'
-        CLCONF(8:8)='0'
-      ENDIF
+      CLCONF(7:7)='0'
+      CLCONF(8:8)='0'
       CLCONF(9:9)='0'
       LFGPHD = .FALSE.
     ENDIF
@@ -788,13 +730,6 @@ DO JSTEP=NSTAR2,ISTOP
     IF (CLCONF/='000000000') CALL STEPO(CLCONF)
   ENDIF
 
-!*       3.10  Lagged model-level PP. output
-
-  IF(LLMLPPLO.AND..NOT.LLWRTRA.AND..NOT.LFPOS) THEN
-    CLCONF(1:9)='L00000000'
-    LFGPHD = .FALSE.
-    CALL STEPO(CLCONF)
-  ENDIF
 !       3.10.0  Corrector step
 
   IF(JSTEP < NSTOP .AND. (LPC_OLD.OR.LPC_NOTR.OR.LPC_FULL.OR.LFULLIMP) .AND. NSITER > 0)THEN
@@ -834,26 +769,35 @@ DO JSTEP=NSTAR2,ISTOP
 
   ENDIF
 
+  IF (LMODERR) CALL ADDMODERR
 
 !*       3.10.1 Lagged Full-post-processing on physics and fluxes
 
   IF (LFPOS.AND.NFPCT0 >= 1.AND.LLPLPP) THEN
     IF (LAGPHY .AND. (NSTOP > 0) .AND. LEPHYS) THEN 
+      CALL GSTATS(17,0)
       CALL GRIDFPOS(LLRQCFU,LLRQXFU,.TRUE.)
+      CALL GSTATS(17,1)
     ENDIF
   ENDIF
 
-
 !*       3.10.2 Signal SMS event for completion of post_processing
+
+  IF(LLPLPP.OR.LLMLPP) THEN
+    IF(NOUTTYPE == 2) THEN
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1903,0)
+      ISTAT=IFLUSHFDB(NFDBREF)
+      CALL MPL_BARRIER(CDSTRING='CNT4:')
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1903,1)
+      IF(ISTAT /= 0) THEN
+        WRITE(NULOUT,'(A,I4)')' ERROR FLUSHING FDB, ERROR= ',ISTAT
+      ENDIF
+    ENDIF
+  ENDIF
 
   IF(LSMSSIG) THEN
     IF(LLPLPP.OR.LLMLPP) THEN
-      IF(NOUTTYPE == 2) THEN
-        ISTAT=IFLUSHFDB(NFDBREF)
-        IF(ISTAT /= 0) THEN
-          WRITE(NULOUT,'(A,I4)')' ERROR FLUSHING FDB, ERROR= ',ISTAT
-        ENDIF
-      ELSE
+      IF(NOUTTYPE /= 2) THEN
         CALL PPFLUSH
         IF( LPPTSF )THEN
           CALL PPCLOSE
@@ -867,6 +811,7 @@ DO JSTEP=NSTAR2,ISTOP
         CLSMSNAME="                                             "
         CALL UTIL_CGETENV(CPENV, 'NOSMS', CLSMSNAME, ICPLEN)
 
+        IF (.NOT.LSYNCSTATS) CALL GSTATS(1941,0)
         IF (ICPLEN > 0.AND.CLSMSNAME(1:5) /= 'NOSMS') THEN
           IRET=ISHELL(CLSETEV)
           WRITE(UNIT=NULOUT,FMT='('' SMS meter '',I5,'' posted '')') IPPTR
@@ -876,6 +821,7 @@ DO JSTEP=NSTAR2,ISTOP
            &'' not posted  because SMSNAME is not defined. LEN='',&
            &I3,A16)') IPPTR, ICPLEN, CLSMSNAME
         ENDIF
+        IF (.NOT.LSYNCSTATS) CALL GSTATS(1941,1)
       ENDIF
     ENDIF
   ELSE
@@ -890,6 +836,7 @@ DO JSTEP=NSTAR2,ISTOP
   ENDIF
   IF (LFPOS.AND.NFPCT0 >= 1) THEN
     IF (LLPLPP .AND. MYPROC == 1)  THEN
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1941,0)
       OPEN (UNIT=NULFPOS,FILE=CFPNCF,FORM='FORMATTED')
       REWIND(NULFPOS)
       ISTEP=NSTEP
@@ -900,6 +847,7 @@ DO JSTEP=NSTAR2,ISTOP
       ENDIF
       WRITE(NULFPOS,'(I6.6)') IINC
       CLOSE(UNIT=NULFPOS,STATUS='KEEP')
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1941,1)
     ENDIF
   ENDIF
 
@@ -968,8 +916,7 @@ DO JSTEP=NSTAR2,ISTOP
     IF(NSTEP > 0.AND.LWCOU)CALL GSTATS(38,1)
   ENDIF
 
-
-!       Write animation file (ISP)
+!*       3.15  Write animation file (ISP)
 
   IF (LLPISP) THEN
     CALL WMOVPH
@@ -991,9 +938,8 @@ DO JSTEP=NSTAR2,ISTOP
 ENDDO        ! End of main loop over time steps
 
 IF (LIFSMIN.AND.LTRAJGP.AND.LTRAJHR) THEN
-  CALL GSTATS(15,0)
-  CALL READ_TRAJECTORY(nstar2)
-  CALL GSTATS(15,1)
+  LLASTRAJ=.TRUE.
+  CALL READ_TRAJECTORY(nstar2,LLASTRAJ)
 ENDIF
 
 IF ( ((LLOBSC1.AND.LOBS) .OR. &
@@ -1008,6 +954,7 @@ IF ( ((LLOBSC1.AND.LOBS) .OR. &
   RTIMEF=RTIMEF+ZWT
   WRITE(NULOUT,'('' NSTEP ='',I6,'' OBSV    '',A9,3F8.3)')&
    &NSTEP,CLCONF,ZVT,ZCT,ZWT
+  IF(LLOBSC1) CALL DEALMOD
   CALL OBSV('DI')
   CALL UPDOBS(1)
 ENDIF
@@ -1018,9 +965,7 @@ IF (LFINDVSEP) THEN
 ENDIF
 LFINDVSEP=.FALSE.
 
-IF (LOMPDIST) THEN
-  IF (ALLOCATED(GPP)    ) DEALLOCATE(GPP)
-ENDIF
+IF (ALLOCATED(GPP)    ) DEALLOCATE(GPP)
 
 !     ------------------------------------------------------------------
 

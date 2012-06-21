@@ -34,7 +34,7 @@ INTEGER_M :: IASET, IBSET, IEND, IFIRST, IFRSTGP, IGL1,&
 !        EXPLICIT ARGUMENTS
 !        --------------------
 !         OUTPUT : 
-KPROCGP : processor number corresponding to each point
+!         KPROCGP : processor number corresponding to each point
 
 !        IMPLICIT ARGUMENTS
 !        --------------------

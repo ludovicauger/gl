@@ -24,6 +24,7 @@ USE YOMGEM, ONLY : NGPTOTG
 USE YOMMSC, ONLY : NINTLEN
 USE YOMGRB, ONLY : NSEC2GG
 USE MPL_MODULE
+USE YOMGSTATS, ONLY : LSYNCSTATS
 USE GRIB_HEADER_DEF
 
 IMPLICIT NONE
@@ -73,7 +74,9 @@ IF (MYPROC==ioproc) THEN
     zout => zgrid
   ENDIF
   ALLOCATE(igrib(igpout))
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1721,0)
   CALL PBOPEN(iunit,cfile,'w',ierr)
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1721,1)
   IF (ierr /= 0) THEN
     write(nulerr,*)'WRITE_GRID_GRIB: PBOPEN error code ',ierr
     CALL ABOR1('WRITE_GRID_GRIB: error opening grib file')
@@ -86,17 +89,20 @@ DO jf=1,k3d
 DO jl=1,NFLEVG
   ifld=ifld+1
   ii=0
+  CALL GSTATS(1946,0)
   DO jb=1,ngpblks
     DO jj=1,nproma
       ii=ii+1
       zbuf(ii)=pgrid(jj,ifld,jb)
     ENDDO
   ENDDO
+  CALL GSTATS(1946,1)
 
   CALL GATHERGPF(zbuf,zgrid,1,ioproc)
 
   IF (MYPROC==ioproc) THEN
 
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1989,0)
     IF (linterp) THEN
       IF (ldcubic) THEN
         CALL grid_bicubic (ilats,ilons,zlats,zgrid,igpout,zlowres)
@@ -104,74 +110,97 @@ DO jl=1,NFLEVG
         CALL grid_bilinear(ilats,ilons,zlats,zgrid,igpout,zlowres)
       ENDIF
     ENDIF
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1989,1)
 
     CALL PREGRBENC(ktype(jf),jl,'GG','ML', &
        & grib_head%nsec0,grib_head%nsec1,isec2gg, &
        & grib_head%nsec3,grib_head%nsec4gg, &
        & zzz,KPTS=igpout)
 
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,0)
     CALL GRIBEX(grib_head%nsec0,grib_head%nsec1,grib_head%nsec2gg, &
               & grib_head%rsec2,grib_head%nsec3,grib_head%rsec3, &
               & grib_head%nsec4gg,zout,igpout,igrib,igpout,iword,'C',ierr)
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,1)
     IF (ierr /= 0) THEN
       write(nulerr,*)'WRITE_GRID_GRIB: GRIBEX error code ',ierr
       CALL ABOR1('WRITE_GRID_GRIB: error in GRIBEX')
     ENDIF
 
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1745,0)
     CALL PBWRITE(iunit,igrib,iword*NINTLEN,ierr)
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1745,1)
     IF (ierr < 0) THEN
       write(nulerr,*)'WRITE_GRID_GRIB: PBWRITE error code ',ierr
       CALL ABOR1('WRITE_GRID_GRIB: PBWRITE failed')
     ENDIF
   ENDIF
 
-  IF (NPROC>1) CALL MPL_BARRIER(CDSTRING='WRITE_GRID_GRIB:')
+  IF (NPROC>1) THEN
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(719,0)
+    CALL MPL_BARRIER(CDSTRING='WRITE_GRID_GRIB:')
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(719,1)
+  ENDIF
 ENDDO
 ENDDO
 
 DO jf=1,k2d
   ifld=ifld+1
   ii=0
+  CALL GSTATS(1946,0)
   DO jb=1,ngpblks
     DO jj=1,nproma
       ii=ii+1
       zbuf(ii)=pgrid(jj,ifld,jb)
     ENDDO
   ENDDO
+  CALL GSTATS(1946,1)
 
   CALL GATHERGPF(zbuf,zgrid,1,ioproc)
 
   IF (MYPROC==ioproc) THEN
 
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1989,0)
     IF (linterp) THEN
       CALL grid_bilinear(ilats,ilons,zlats,zgrid,igpout,zlowres)
     ENDIF
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1989,1)
 
     CALL PREGRBENC(ktype(k3d+jf),1,'GG','SFC', &
        & grib_head%nsec0,grib_head%nsec1,isec2gg, &
        & grib_head%nsec3,grib_head%nsec4gg, &
        & zzz,KPTS=igpout)
 
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,0)
     CALL GRIBEX(grib_head%nsec0,grib_head%nsec1,grib_head%nsec2gg, &
               & grib_head%rsec2,grib_head%nsec3,grib_head%rsec3, &
               & grib_head%nsec4gg,zout,igpout,igrib,igpout,iword,'C',ierr)
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,1)
     IF (ierr /= 0) THEN
       write(nulerr,*)'WRITE_GRID_GRIB: GRIBEX error code ',ierr
       CALL ABOR1('WRITE_GRID_GRIB: error in GRIBEX')
     ENDIF
 
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1745,0)
     CALL PBWRITE(iunit,igrib,iword*NINTLEN,ierr)
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1745,1)
     IF (ierr < 0) THEN
       write(nulerr,*)'WRITE_GRID_GRIB: PBWRITE error code ',ierr
       CALL ABOR1('WRITE_GRID_GRIB: PBWRITE failed')
     ENDIF
   ENDIF
 
-  IF (NPROC>1) CALL MPL_BARRIER(CDSTRING='WRITE_GRID_GRIB:')
+  IF (NPROC>1) THEN
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(719,0)
+    CALL MPL_BARRIER(CDSTRING='WRITE_GRID_GRIB:')
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(719,1)
+  ENDIF
 ENDDO
 
 IF (MYPROC==ioproc) THEN
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1726,0)
   CALL PBCLOSE(iunit,ierr)
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1726,1)
   IF (ierr /= 0) THEN
     write(nulerr,*)'WRITE_GRID_GRIB: PBCLOSE error code ',ierr
     CALL ABOR1('WRITE_GRID_GRIB: error closing grib file')

@@ -1,6 +1,6 @@
 #include "defs.h"
 
-static char vers[] = "v1.24Oct2002";
+static char vers[] = "v1.17Feb2003";
 static char date_str[] = __DATE__;
 static char time_str[] = __TIME__;
 
@@ -726,7 +726,6 @@ main(int cmdline_argc, char *cmdline_argv[])
   char **def_argv = NULL;
   int k,j;
   char *tmpfile = NULL;
-  const char ODBSQL_tmpfile[] = "_ODBSQL_tmpfile_";
 
   (void) ODB_std_mem_alloc(1); /* Always enforce standard memory alloc
 				  since some yacc/lex malloc()'s are out
@@ -928,7 +927,7 @@ main(int cmdline_argc, char *cmdline_argv[])
     fprintf(stderr,"ECMWF ODB/SQL Compiler, Revision %s, %s, %s   %s\n",
 	    vers, date_str, time_str,
 	    system_name);
-    fprintf(stderr,"Copyright (c) 1998-2002 ECMWF. All Rights Reserved. ");
+    fprintf(stderr,"Copyright (c) 1998-2003 ECMWF. All Rights Reserved. ");
     fprintf(stderr,"Author: Sami Saarinen.\n");
   }
 
@@ -948,14 +947,21 @@ main(int cmdline_argc, char *cmdline_argv[])
     sprintf(tmpfile,"%s%d",ODBSQL_tmpfile,getpid());
     fp_out = FOPEN(tmpfile,"w");
     for ( ; optind < argc; optind++) {
-      fprintf(fp_out,"#include \"%s\"\n",argv[optind]);
+      char *sqlfile = argv[optind];
+      /* fprintf(fp_out,"#include \"%s\"\n",sqlfile); */
+      if (ODB_copyfile(fp_out, sqlfile, NULL, NULL, 0) <= 0) {
+	fprintf(stderr,
+		"***Error: Problems including SQL-file='%s' into tmpfile='%s'\n", 
+		sqlfile, tmpfile);
+	exit(1);
+      }
     }
     FCLOSE(fp_out);
     if (verbose) fprintf(stderr,"*** tmpfile='s%' created\n", tmpfile);
     odb_source = STRDUP(tmpfile);
   }
 
-  if (filter_cmd) {
+  if (filter_cmd) { /* Not tested */
     /* Apply CPP + PERL filtering (or some other filterings)
        Reason: Enable more relaxed input of KEYWORDs (say, in lowercase) */
     char *cmd;
@@ -1032,7 +1038,7 @@ main(int cmdline_argc, char *cmdline_argv[])
   yyin = FOPEN(odb_source,"r");
 
   if (views_only) {
-    fpsrc = NULL; /* Since we are not writing out anything */
+    fpsrc = NULL; /* Since we are not writing anything out */
     if (!scan_include(yyin, odb_label)) {
       extern FILE *LEX_open_include(const char *filename);
 

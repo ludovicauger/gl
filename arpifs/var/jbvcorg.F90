@@ -1,6 +1,6 @@
 SUBROUTINE JBVCORG (CDCONF,KSCALE,KNUMB,PLON,PLAT,&
-                    &PVORT0,PDIVT0,PTT0,PQT0,PO3T0,PSVT0,PSPT0,&
-                    &PVORT1,PDIVT1,PTT1,PQT1,PO3T1,PSVT1,PSPT1)
+                    &PVORT0,PDIVT0,PTT0,PQT0,PO3T0,PSPT0,&
+                    &PVORT1,PDIVT1,PTT1,PQT1,PO3T1,PSPT1)
 
 !      JBVCOR - Vertical correlations in gridpoint (wavelet) space
 
@@ -19,7 +19,6 @@ SUBROUTINE JBVCORG (CDCONF,KSCALE,KNUMB,PLON,PLAT,&
 !       PTT0   - temperature at time t
 !       PQT0   - specific humidity at time t
 !       PO3T0  - ozone at time t
-!       PSVT0  - passive tracer at time t
 !       PSPT0  - surface pressure variable at time t
 !     Output:
 !       PVORT1 - zonal wind at time t + dt
@@ -27,7 +26,6 @@ SUBROUTINE JBVCORG (CDCONF,KSCALE,KNUMB,PLON,PLAT,&
 !       PTT1   - temperature at time t + dt
 !       PQT1   - specific humidity at time t + dt
 !       PO3T1  - ozone at time t + dt
-!       PSVT1  - passive tracer at time t + dt
 !       PSPT1  - surface pressure variable at time t + dt
 
 !     Author:  M. Fisher  *ECMWF* (based on JGNR and JGVCOR)
@@ -40,11 +38,11 @@ SUBROUTINE JBVCORG (CDCONF,KSCALE,KNUMB,PLON,PLAT,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,LSPO3
-USE YOMJG    , ONLY : LNOQ
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 
 USE YOMWAVELET,ONLY : WAVELET_VCOR_STRUCT,&
                     & VCORVO, VCORTPS, VCORD, VCORQ, VCORO3
+USE YOM_YGFL , ONLY : YQ,YO3
 
 IMPLICIT NONE
 
@@ -56,13 +54,11 @@ REAL_B, DIMENSION(NPROMA,NFLEVG), INTENT(IN)  :: PVORT0, PDIVT0,&
                                                &PTT0,   PQT0,&
                                                &PO3T0
 REAL_B, DIMENSION(NPROMA),        INTENT(IN)  :: PSPT0,PLON,PLAT
-REAL_B, DIMENSION(NPROMA,NFLEVG,NFPASS), INTENT(IN)  :: PSVT0
 
 REAL_B, DIMENSION(NPROMA,NFLEVG), INTENT(OUT) :: PVORT1, PDIVT1,&
                                                &PTT1,   PQT1,&
                                                &PO3T1
 REAL_B, DIMENSION(NPROMA),        INTENT(OUT) :: PSPT1
-REAL_B, DIMENSION(NPROMA,NFLEVG,NFPASS), INTENT(OUT) :: PSVT1
 
 REAL_B :: ZTPS0(NPROMA,NFLEVG+1),ZTPS1(NPROMA,NFLEVG+1)
 REAL_B, ALLOCATABLE, DIMENSION(:,:,:) :: ZVCMAT, ZVCMATU
@@ -100,21 +96,18 @@ PSPT1(1:KNUMB)          = ZTPS1(1:KNUMB,NFLEVG+1)
 
 !                 Specific humidity
 
-IF (.NOT.LNOQ) THEN
+IF (YQ%LSP) THEN
   CALL INTERP    (VCORQ(KSCALE), ZVCMAT)
   CALL MULTBYMAT (ZVCMAT,NFLEVG,PQT0,PQT1)
 ENDIF
 
 !                 Ozone
 
-IF (LSPO3) THEN
+IF (YO3%LSP) THEN
   CALL INTERP    (VCORO3(KSCALE), ZVCMAT)
   CALL MULTBYMAT (ZVCMAT,NFLEVG,PO3T0,PO3T1)
 ENDIF
 
-!                 Passive Tracer
-
-PSVT1(1:KNUMB,:,:) = _ZERO_
 
 !     ------------------------------------------------------------------
 

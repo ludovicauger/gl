@@ -7,12 +7,16 @@ USE YOMCMDDR
 USE odb_module
 
 implicit none
+INTERFACE
+#include "getactivedb.h"
+#include "getatdb.h"
+#include "putatdb.h"
+END INTERFACE
 
 INTEGER_M, intent(in) :: KPOOLNO, KDDR
 REAL_B, intent(in) :: PDDR(KDDR)
 INTEGER_M :: info(2), J, IOFF
 INTEGER_M :: iret, ihandle
-INTEGER_M,external :: getactivedb
 
 #include "openmp_obs.h"
 

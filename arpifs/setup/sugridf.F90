@@ -20,7 +20,7 @@ USE YOMPHYDS , ONLY : OCEANDF  ,SOILBDF  ,VEGETDF  ,SNOWCDF  ,&
 USE PTRGPD   , ONLY : MVARSF   ,MVFZ0F   ,MVFALBF  ,&
            &MVFEMISF ,MVFVEG   ,MVCLIV   ,MVVRSMIN ,MVVLAI   ,&
            &MVVHV    ,MVVZ0H   ,MVVALV   ,MVO3A    ,MVO3B    ,&
-	   MVO3C     ,MVO3ABC
+           &MVO3C    ,MVO3ABC
 
 #ifdef DOC
 
@@ -36,6 +36,7 @@ USE PTRGPD   , ONLY : MVARSF   ,MVFZ0F   ,MVFALBF  ,&
 
 !        Explicit arguments :
 !        --------------------
+!        LDFIRST
 !        KFILE : an indicator for which file is to be read
 !               KFILE = 0 the CFNISH file is read
 !               KFILE = 1 the CFNGSH file is read
@@ -44,6 +45,10 @@ USE PTRGPD   , ONLY : MVARSF   ,MVFZ0F   ,MVFALBF  ,&
 !               KFILE = 5 the CFNPL  file is read
 !               KFILE = 6 a climat. file is read
 !               KFILE = 8 the CFANS  file is read
+!        PSPOR
+!        LDINOR
+!        LDSPOR
+!        PBLH
 
 !        Implicit arguments :
 !        --------------------
@@ -102,30 +107,32 @@ USE PTRGPD   , ONLY : MVARSF   ,MVFZ0F   ,MVFALBF  ,&
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFILE
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDFIRST
-LOGICAL LDINOR
-LOGICAL LDSPOR
-
-REAL_B :: PSPOR(:)
+! * DUMMY:
+LOGICAL,INTENT(IN)   :: LDFIRST
+INTEGER_M,INTENT(IN) :: KFILE
+REAL_B,INTENT(IN)    :: PSPOR(:)
+LOGICAL,INTENT(IN)   :: LDINOR !! currently useless (in sugridg also)
+LOGICAL,INTENT(OUT)  :: LDSPOR
 REAL_B, INTENT(OUT), OPTIONAL :: PBLH(NGPTOT)
 
 ! === END OF INTERFACE BLOCK ===
+
+!     ----------------------------------------------------------------------
+
+! * LOCAL REAL ARRAYS:
 REAL_B :: ZFIELD(NGPTOT,NGPP+NVSF+NVCLIP+NVCLIV+NVCLIX+NVO3ABC)
 REAL_B :: ZGPP(NPROMA,NGP)
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IDEB, IEND, IFIELD, IFIELDS, IFIN, IFIRST,&
              &IGLN, IGLS, &
              &IPCT, IST, JC, JF, JFLD, &
              &JGP, JL, JROF, JSTGLO, JV, ICLI
 
-!     LOCAL REAL SCALARS
-
+! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLINT
+
+!     ----------------------------------------------------------------------
 
 INTERFACE
 #include "sc2wrg.h"
@@ -138,20 +145,24 @@ END INTERFACE
 !*       1.    SET DEFAULT VALUES FOR PROGNOSTIC FIELDS.
 !              ----------------------------------------
 
+CALL GSTATS(26,0)
 IFIELDS=NGPP+NVSF+NVCLIP+NVCLIV+NVCLIX+NVO3ABC
-!$OMP PARALLEL DO PRIVATE(JFLD,JROF)
+CALL GSTATS(1407,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JFLD,JROF)
 DO JROF=1,NGPTOT
   DO JFLD=1,IFIELDS
     ZFIELD(JROF,JFLD)=_ZERO_
   ENDDO
 ENDDO
 !$OMP END PARALLEL DO
+CALL GSTATS(1407,1)
 
 IGLN=1
 IGLS=NDGLG
 
 !*       1.1   OCEAN
 
+CALL GSTATS(1954,0)
 IFIELD=0
 DO JC=1,NCOC
   DO JV=1,NVOC
@@ -302,6 +313,7 @@ DO JV=1,NVCLIX
   ENDDO
 ENDDO
 
+CALL GSTATS(1954,1)
 
 IF (KFILE == 6) IFIELD=NVSF+NVCLIP+NVCLIV+NVO3ABC
 
@@ -347,7 +359,9 @@ IF (.NOT.LARPEGEF.AND.N3DINI == 0) THEN
   ENDIF
 ENDIF
 
-!$OMP PARALLEL DO PRIVATE(JSTGLO,IEND,IST,IPCT,JROF,JGP,JF,JL,ZGPP)
+CALL GSTATS(1408,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC)&
+!$OMP&PRIVATE(JSTGLO,IEND,IST,IPCT,JROF,JGP,JF,JL,ZGPP)
   DO JSTGLO=1,NGPTOT,NPROMA
     IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
     IST=1
@@ -377,29 +391,29 @@ ENDIF
     ELSE
       CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGPP)
       DO JL=1,IEND
-! VARSF : VFZ0F   g*surface roughness length
+!       * VARSF : VFZ0F   g*surface roughness length
         ZGPP(JL,MVFZ0F  ) = ZFIELD(JSTGLO+JL-1,MVFZ0F  -MVARSF+1)
-! VARSF : VFALBF  albedo
+!       * VARSF : VFALBF  albedo
         ZGPP(JL,MVFALBF ) = ZFIELD(JSTGLO+JL-1,MVFALBF -MVARSF+1)
-! VARSF : VFEMISF emissivity
+!       * VARSF : VFEMISF emissivity
         ZGPP(JL,MVFEMISF) = ZFIELD(JSTGLO+JL-1,MVFEMISF-MVARSF+1)
-! VARSF : VFVEG   fraction of vegetation
+!       * VARSF : VFVEG   fraction of vegetation
         ZGPP(JL,MVFVEG  ) = ZFIELD(JSTGLO+JL-1,MVFVEG  -MVARSF+1)
-! VCLIV : VVRSMIN minimum surface resistance
+!       * VCLIV : VVRSMIN minimum surface resistance
         ZGPP(JL,MVVRSMIN) = ZFIELD(JSTGLO+JL-1,MVVRSMIN-MVARSF+1)
-! VCLIV : VVLAI   leaf area index
+!       * VCLIV : VVLAI   leaf area index
         ZGPP(JL,MVVLAI  ) = ZFIELD(JSTGLO+JL-1,MVVLAI  -MVARSF+1)
-! VCLIV : VVZ0H   g*thermal roughness length
+!       * VCLIV : VVZ0H   g*thermal roughness length
         IF (NVCLIV >= 8)&
          &ZGPP(JL,MVVZ0H) = ZFIELD(JSTGLO+JL-1,MVVZ0H  -MVARSF+1) 
-! VCLIV : VVALV   albedo of vegetation
+!       * VCLIV : VVALV   albedo of vegetation
         IF (NVCLIV >= 10)&
          &ZGPP(JL,MVVALV) = ZFIELD(JSTGLO+JL-1,MVVALV  -MVARSF+1) 
         IF (LO3ABC) THEN
           ZGPP(JL,MVO3A) = ZFIELD(JSTGLO+JL-1,MVO3A -MVARSF+1)
           ZGPP(JL,MVO3B) = ZFIELD(JSTGLO+JL-1,MVO3B -MVARSF+1)
           ZGPP(JL,MVO3C) = ZFIELD(JSTGLO+JL-1,MVO3C -MVARSF+1)
-	ENDIF  
+        ENDIF  
       ENDDO
     ENDIF
 
@@ -408,6 +422,7 @@ ENDIF
     CALL SC2WRG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGPP)
   ENDDO
 !$OMP END PARALLEL DO
+CALL GSTATS(1408,1)
 
 
 !     ------------------------------------------------------------------
@@ -432,6 +447,7 @@ IF (LO3ABC) THEN
   CALL GPNORM2(NVO3ABC,MVO3ABC,GPPBUF)
 ENDIF
 
+CALL GSTATS(26,1)
 
 !     ------------------------------------------------------------------
 RETURN

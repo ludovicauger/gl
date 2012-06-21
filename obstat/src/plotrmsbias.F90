@@ -1,4 +1,5 @@
-subroutine plotrmsbias(js,js2,inbin,cbin,zvaly,itop,xdim,ydim,yamtitle,xampop,zgap)
+subroutine plotrmsbias(js,js2,inbin,cbin,zvaly,ztop,zbot,xdim,ydim, &
+                       yamtitle,xampop,zgap,lairs)
 
    ! Generate the 'bias' part of a classic rms plot for stat no.js
 
@@ -11,21 +12,25 @@ use bufrcodes
 implicit none
 
 integer, intent(in) :: js,js2   ! index of soft stat to plot
-integer, intent(in) :: itop     ! top pressure index
 integer, intent(in) :: inbin    ! number of vertical bins
 character (len=7), intent(in) :: cbin(inbin) ! pressure or bin name string
+real, intent(in) :: ztop,zbot   ! top and bottom vertical limits
 real, intent(in) :: zvaly(inbin)    ! y-axis values (computed by plotrms)
 real zvalx(inbin)               ! x-axis values (computed here)
 real, intent(in) :: xdim,ydim  ! dimension of allocated plot page
 real, intent(in) :: yamtitle   ! amount of Y space dedicated to title
 real, intent(in) :: xampop     ! amount of X space dedicated to population
 real, intent(in) :: zgap       ! amount of x & y space used as margin
+logical, intent(in) :: lairs   ! True if AIRS data is plotted
 
 real zval,xmin,xmax,xint             ! min,max,interval for x-axes
 integer, parameter :: itmpop=1     ! item from which the population is printed
 logical lisol                     ! true if any data is isolated
-logical llbufr,llairs
+logical llbufr
 integer jp,jitm,ipop,ipb,ipa,ipopb,ipopa
+integer ithick1, ithick2 ! Thickness of lines: general and AIRS
+character (len=10) clplstyle1,clplstyle2 ! Style of lines: general and AIRS
+character (len=15) clplcolour1,clplcolour2 ! Style of lines: general and AIRS
 
 !if (size(zvaly)/=inbin) call abor1('ERROR plotrmsbias: bad arg dim of zvaly')
 
@@ -68,26 +73,44 @@ if (lfixaxes) then            ! option to override axes with hard-coded values.
   if (.not.llbufr.and.((sta(js)%par(1)==3).or.(sta(js)%par(1)==4).or. &
      (sta(js)%par(1)==112) ) .or. &
       llbufr.and.((sta(js)%par(1)==11003).or.(sta(js)%par(1)==11004).or.&
-        (sta(js)%par(1)==11012)) ) then   ! wind rms
+        (sta(js)%par(1)==11012)) ) then   ! wind bias
     xmin=-6.
     xmax=6.
     xint=2.
+  elseif (sta(js)%typ(1)==187) then  ! DWL LOS wind speed
+    xmin=-6.                                     
+    xmax=6.
+    xint=2.
   elseif (.not.llbufr.and.sta(js)%par(1)==1 .or. &
-          llbufr.and.sta(js)%par(1)==10195) then  ! geop rms 
+          llbufr.and.sta(js)%par(1)==10195) then  ! geop bias
     xmin=-50.                                     
     xmax=50.
     xint=10.
-  elseif (sta(js)%irhum) then            ! Relative humidity rms [%]
+  elseif (sta(js)%irhum) then            ! Relative humidity bias[%]
     xmin=-20.
     xmax=20.
     xint=5.
   elseif (.not.llbufr.and.sta(js)%par(1)==2 .or. &
-          llbufr.and.sta(js)%par(1)==12001) then    ! T rms
+          llbufr.and.sta(js)%par(1)==12001) then    ! T bias
     xmin=-3.
     xmax=3.
     xint=1.
+  elseif (lairs) then  ! AIRS Tb bias
+    if (sta(js)%flagsel==5.or.sta(js)%flagsel==10) then 
+      xmin=-1.                            ! AIRS used or cloud cleared
+      xmax=1.
+      xint=0.2
+    elseif (sta(js)%flagsel==9) then
+      xmin=-4.                           ! not fg rejected data limits
+      xmax=4.
+      xint=1.0
+    else           
+      xmin=-25.                           ! AIRS cloudy data limits
+      xmax=5.
+      xint=5.0
+    endif
   elseif (.not.llbufr.and.sta(js)%par(1)==119 .or. &
-          llbufr.and.sta(js)%par(1)==12062) then    ! Tb rms
+          llbufr.and.sta(js)%par(1)==12062) then    ! Tb bias
     if (sta(js)%instrum(1)/1000 == 24) then
       xmin=-6.                ! SSM/I's are in the 24x range
       xmax=6.
@@ -98,15 +121,15 @@ if (lfixaxes) then            ! option to override axes with hard-coded values.
       xint=0.2
     endif
   elseif (.not.llbufr.and.sta(js)%par(1)==7 .or. &
-          llbufr.and.sta(js)%par(1)==13001) then    ! q rms
+          llbufr.and.sta(js)%par(1)==13001) then    ! q bias
     xmin=-0.0009
     xmax=0.0009
     xint=0.0003
-  elseif (.not.llbufr.and.(sta(js)%par(1)==29.or.sta(js)%par(1)==58)) then ! RH rms
+  elseif (.not.llbufr.and.(sta(js)%par(1)==29.or.sta(js)%par(1)==58)) then ! RH bias
     xmin=-0.5
     xmax=0.5
     xint=0.1
-  elseif (llbufr.and.(sta(js)%par(1)==13193.or.sta(js)%par(1)==13192)) then    ! RH rms
+  elseif (llbufr.and.(sta(js)%par(1)==13193.or.sta(js)%par(1)==13192)) then    ! RH bias
     xmin=-50
     xmax=50.
     xint=10.
@@ -160,22 +183,17 @@ call psetc('AXIS_TITLE','OFF')
 call psetc('AXIS_LINE', 'ON')
 call psetc('AXIS_TICK', 'ON')
 call psetc('AXIS_TICK_LABEL','ON')
-if (llairs) then
-  call psetr('AXIS_TICK_INTERVAL',30.)
-else
-  call psetr('AXIS_TICK_INTERVAL',1.)
-endif
+call psetr('AXIS_TICK_INTERVAL',1.)
 call psetr('AXIS_TICK_LABEL_HEIGHT',ydim*zgap/5. )
-call psetc('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
-call pset1c('AXIS_TICK_LABEL_LIST',cbin,inbin)
-! vertical axis = pressure classes or obs index (with different ordering)
-if (sta(js)%nbbin==0) then
-  call psetr('AXIS_MAX_VALUE',float(itop))
-  call psetr('AXIS_MIN_VALUE',float(inbin))
+if (lairs) then
+  call psetc('AXIS_TICK_LABEL_TYPE','NUMBER')
 else
-  call psetr('AXIS_MAX_VALUE',float(inbin))
-  call psetr('AXIS_MIN_VALUE',float(itop))
+  call psetc('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
+  call pset1c('AXIS_TICK_LABEL_LIST',cbin,inbin)
 endif
+! vertical axis = pressure classes or obs index (with different ordering)
+call psetr('AXIS_MAX_VALUE',ztop)
+call psetr('AXIS_MIN_VALUE',zbot)
 
 call paxis
 
@@ -192,11 +210,20 @@ do jitm=1,sta(js)%nbitm
       zvalx(jp)=zhuge
       if(ipop>=minpop)zvalx(jp)=sta2(js2)%stat(jp,jitm,idxavg)/float(ipop)
     enddo
+    if (lairs) then
+      ithick2    = iplthick_airs(max(1,size(iplthick_airs)-jitm+1))
+      clplstyle2 = cplstyle_airs(max(1,size(cplstyle_airs)-jitm+1))
+      clplcolour2=cplcolour_airs(max(1,size(cplcolour_airs)-jitm+1 ))
+    else
+      ithick2    = iplthick(max(1,size(iplthick)-jitm+1))
+      clplstyle2 = cplstyle(max(1,size(cplstyle)-jitm+1))
+      clplcolour2=cplcolour(max(1,size(cplcolour)-jitm+1))
+    endif
     call psetc('GRAPH_SYMBOL','OFF')
     call psetc('LEGEND','OFF')
-    call psetc('GRAPH_LINE_STYLE',cplstyle(    max(1,size(cplstyle)-jitm+1  )))
-    call pseti('GRAPH_LINE_THICKNESS',iplthick(max(1,size(iplthick)-jitm+1  )))
-    call psetc('GRAPH_LINE_COLOUR',cplcolour(  max(1,size(cplcolour)-jitm+1 )))
+    call psetc('GRAPH_LINE_STYLE',clplstyle2)
+    call pseti('GRAPH_LINE_THICKNESS',ithick2)
+    call psetc('GRAPH_LINE_COLOUR',clplcolour2)
     call pset1r('GRAPH_CURVE_X_VALUES',zvalx,inbin)
     call pgraph
   endif
@@ -206,11 +233,20 @@ do jitm=1,sta(js)%nbitm
     zvalx(jp)=zhuge
     if (ipop>=minpop) zvalx(jp)=sta(js)%stat(jp,jitm,idxavg)/float(ipop)
   enddo
+  if (lairs) then
+    ithick1    = iplthick_airs(min(jitm,size(iplthick_airs)))
+    clplstyle1 = cplstyle_airs(min(jitm,size(iplthick_airs)))
+    clplcolour1=cplcolour_airs(min(jitm,size(iplthick_airs)))
+  else
+    ithick1    = iplthick(min(jitm,size(iplthick)))
+    clplstyle1 = cplstyle(min(jitm,size(iplthick)))
+    clplcolour1=cplcolour(min(jitm,size(iplthick)))
+  endif
   call psetc('GRAPH_SYMBOL','OFF')
   call psetc('LEGEND','OFF')
-  call psetc('GRAPH_LINE_STYLE',cplstyle(min(jitm,size(cplstyle))) )
-  call pseti('GRAPH_LINE_THICKNESS',iplthick(min(jitm,size(iplthick))) )
-  call psetc('GRAPH_LINE_COLOUR',cplcolour(min(jitm,size(cplcolour))) )
+  call psetc('GRAPH_LINE_STYLE',clplstyle1)
+  call pseti('GRAPH_LINE_THICKNESS',ithick1)
+  call psetc('GRAPH_LINE_COLOUR',clplcolour1)
   call pset1r('GRAPH_CURVE_X_VALUES',zvalx,inbin)
   call pgraph
 
@@ -262,8 +298,8 @@ do jitm=1,sta(js)%nbitm
   if (lisol.and.lplotisol) then
     call psetc('GRAPH_SYMBOL','ON')
     call psetc('LEGEND','OFF')
-    call penqc('GRAPH_LINE_COLOUR',cplcolour(min(jitm,size(cplcolour))) )
-    call psetc('GRAPH_SYMBOL_COLOUR',cplcolour(min(jitm,size(cplcolour))) )
+    call penqc('GRAPH_LINE_COLOUR',clplcolour1)
+    call psetc('GRAPH_SYMBOL_COLOUR',clplcolour1)
     call pseti('GRAPH_SYMBOL_MARKER_INDEX',jitm+2)
     call psetr('GRAPH_X_SUPPRESS_ABOVE',999.)
     call psetc('GRAPH_MISSING_DATA_MODE','IGNORE')
@@ -287,3 +323,4 @@ call psetc('LEGEND','OFF')
 call psetc('GRAPH_SYMBOL','OFF')
 
 end
+ 

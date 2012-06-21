@@ -48,25 +48,25 @@ SUBROUTINE ELSIRF(KFIC,LDFIRST)
 !        Modified : R. ElKhatib 99-07-29 IFILE for SUSPEC etc
 !        Modified : P. Smolikova 02-09-30 (interface to SUSPEC for d4 in NH)
 !        R. El Khatib : 02-02-19 SPECFITADM rewritten
+!        Modified : G. Hello 03-09-19 call to gnhpdvdconv with LNHDYN
+!        Modified : G. Radnoti 03-10-02 LGPUA replaced by YGFL%NUMGPFLDS>0 
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YEMOP    , ONLY : CEFNLSH
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
-            &SPO3     ,&
-            &SPW      ,SPS      ,SPSPD    ,SPSVD    ,SPSV     ,&
-            &SPSP     ,SPOR
-USE YEMSP    , ONLY : SPUB     ,SPVB
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPGFL      ,&
+            &SPSPD    ,SPSVD    ,&
+            &SPSP     ,SPOR     ,SPUB     ,SPVB
 USE YOMPHY   , ONLY : LREASUR
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,LFPART2  ,LSPRT    ,LFBDAP
+USE YOMCT0   , ONLY : NCONF    ,LFPART2  ,LSPRT    ,LFBDAP,&
+             &LNHDYN
 USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU
-USE YOMDIM   , ONLY : LGPUA
 USE YOMDPHY  , ONLY : NGP
 USE YOMAUX   , ONLY : SPVDAUX
-
+USE YOM_YGFL , ONLY : YGFL
 IMPLICIT NONE
 
 !     EXTERNAL INTEGER FUNCTIONS
@@ -133,8 +133,8 @@ IF (KFIC /= 8.OR.NCONF /= 701) THEN
     RETURN
   ENDIF
   LLINOR=.TRUE.
-  CALL SUSPEC(LDFIRST,IFILE,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,&
-   &SPSPD,SPSVD,SPVDAUX,SPSV,SPSP,SPOR,SPUB,SPVB,&
+  CALL SUSPEC(LDFIRST,IFILE,SPVOR,SPDIV,SPT,SPGFL,&
+   &SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,&
    &LLINOR,LLSPOR)
 ENDIF
 
@@ -162,15 +162,22 @@ ENDIF
 !*    3. Read gridpoint upper air fields
 !        -------------------------------
 
-IF (LGPUA) THEN
+IF ( YGFL%NUMGPFLDS>0 ) THEN
   CALL SUGRIDU(IFILE)
 ENDIF
-
-!*    4. Compute spectral coefficients of 'TV'
+!*    4. Convert PD,VD for NH runs
+!        -------------------------
+IF (LNHDYN) THEN
+         IF (.NOT.LFPART2) THEN
+!     Inside the post-processing the variables are not scaled
+!     in order to remain independent from the model SI scheme.
+         CALL GNHPDVDCONV(.FALSE.)
+         ENDIF
+ENDIF
+!*    5. Compute spectral coefficients of 'TV'
 !        -------------------------------------
 
 IF (LSPRT) THEN
-  call abor1('ELSIRF: LSPRT not yet implemented')
   CALL ESPECRT(0)
 ENDIF
 

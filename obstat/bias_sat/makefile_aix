@@ -34,7 +34,7 @@ $(OBJ)/cycle_biasprep_1c.o:	 cycle_biasprep_1c.f90 mod_rad_bias_1c.f90
 	
 #---------------
 
-cycle_biasprep_ssmi:  $(OBJ)/mod_rad_bias_1c.o $(OBJ)/cycle_biasprep_ssmi.o 
+cycle_biasprep_ssmi:  $(OBJ)/mod_rad_bias_1c.o $(OBJ)/cycle_biasprep_ssmi.o
 	$(f90) $(FFLAGS) -o $(ABS)/cycle_biasprep_ssmi $(OBJ)/cycle_biasprep_ssmi.o  $(OBJ)/mod_rad_bias_1c.o \
  $(ECLIB) $(EMOSLIB) -lX11 -lm 
 	

@@ -53,6 +53,9 @@
 
 
     implicit none
+INTERFACE
+#include "append_num.h"
+END INTERFACE
 
 
 ! Local variables
@@ -69,7 +72,7 @@
     INTEGER_M                 :: ilen
     INTEGER_M                 :: ioffset
 
-    character(len=256), dimension(100) :: carg
+    character(len=256), dimension(300) :: carg
     character(len=10)                 :: copen
     character(len=256)                :: file
     character(len=256)                :: output_file
@@ -79,6 +82,14 @@
 
     INTEGER_M, parameter :: nsubtypes = 255
     logical LLtake(nsubtypes)
+    INTEGER_M :: i_twindow, i_refdate, i_reftime, i_refdt(2), i_sign
+    logical LL_use_twindow, LL_error
+    character(len=10) CL_basedate ! in format YYYYMMDDHH
+
+    INTEGER_M, parameter :: nfb_views_max = 20
+    character(len=32) fb_views(nfb_views_max)
+    INTEGER_M nfb_views
+    INTEGER_M, allocatable :: idtfix(:,:)
 
     INTEGER_M, parameter :: hdrfix_len = 3
     INTEGER_M hdrfix(hdrfix_len), ii_lat, ii_lon, ii_statid
@@ -93,7 +104,13 @@
  
 !----------------------------------------------------------------------------------------
 
-!   Gete program argiuments
+! Initialize ODB
+! --------------
+
+ rc = ODB_init(myproc=myproc, nproc=nproc, pid=pid)
+
+
+!   Get program arguments
 
 
  file=' '
@@ -101,14 +118,7 @@
  current_no_updates=' '
 
  narg=iargc()
-
- if(narg < 2) then
-    print*,'Usage -- odb2bufr -o outputfile -l db -u cnu -I include_subtype -E exclude_subtype'
-    print*,'      outputfile   -- output file name'
-    print*,'      db           -- data base name'
-    print*,'      cnu          -- current number of updates'
-    stop
- end if
+ LL_error = (narg < 2)
 
  narg = min(narg,size(carg))
  do  j=1,narg
@@ -118,32 +128,53 @@
  copen='UNKNOWN'
  LLtake(:) = .FALSE.
  number_of_updates = 0
+ LL_use_twindow = .FALSE.
+ i_twindow = 6
 
- do j=1,narg
-   if(carg(j) == '-o') then
+ j = 1
+ do while (j <= narg)
+   if(carg(j) == '-o' .AND. j < narg) then
       output_file=carg(j+1)
-   elseif(carg(j) == '-l') then
+      j = j + 1
+   elseif(carg(j) == '-l' .AND. j < narg) then
       dbname=carg(j+1)
-   elseif(carg(j) == '-u') then
+      j = j + 1
+   elseif(carg(j) == '-u' .AND. j < narg) then
       current_no_updates=carg(j+1)
       read(current_no_updates,*) number_of_updates
-   elseif(carg(j) == '-I') then
+      j = j + 1
+   elseif(carg(j) == '-I' .AND. j < narg) then
       read(carg(j+1),*) subtype
       if (subtype > 0 .and. subtype <= nsubtypes) then
         LLtake(subtype) = .TRUE.
-      else if (subtype == 0) then
+      else if (subtype == 0) then ! take ALL
         LLtake(:) = .TRUE.
       endif
-   elseif(carg(j) == '-E') then
+      j = j + 1
+   elseif(carg(j) == '-E' .AND. j < narg) then
       read(carg(j+1),*) subtype
       if (subtype > 0 .and. subtype <= nsubtypes) LLtake(subtype) = .FALSE.
+      j = j + 1
+   elseif(carg(j) == '-B' .AND. j < narg) then
+      CL_basedate=carg(j+1)
+      LL_use_twindow = .TRUE.
+      j = j + 1
+   elseif(carg(j) == '-T' .AND. j < narg) then
+      read(carg(j+1),*) i_twindow
+      j = j + 1
    else
-!      print*,'***Warning: Unrecognized argument="'//trim(carg(j))//'"'
-      cycle
+      if (myproc == 1) write(0,*) '***Error: Unrecognized arg#',j,' "'//trim(carg(j))//'"'
+      LL_error = .TRUE.
    end if
- end do
+   j = j + 1
+ end do ! 
 
-  print*,'Number of updates =',number_of_updates
+  if (LL_error) then
+    CALL usage()
+    CALL ODB_abort('odb2bufr', 'Invalid command line args')
+  endif
+
+  if (myproc == 1) print*,'Number of updates =',number_of_updates
 
   call getenv("SUMMARY",quality)
   if(quality == 'true') then
@@ -169,12 +200,6 @@
   else
      dep=.false.
   end if
-
-
-! Initialize ODB
-! --------------
-
- rc = ODB_init(myproc=myproc, nproc=nproc, pid=pid)
 
 
 !  Open output file
@@ -230,23 +255,66 @@
     call bexit(2)
  end if
 
-
  npools = 0
  h = ODB_open(dbname, 'READONLY', npools, old_npools) ! Readonly access mode
+
+ CALL getmemstat(0, 'ODB2BUFR after ODB_OPEN')
 
 !-- Add views (works for static and dynamic modes)
 !   For dynamic mode corresponding *.so files must
 !   be found under $ODB_RLDPATH
 
- rc = ODB_addview(h, 'fb_gettypes') ! unique (subtype,bufrtype)-pairs
- rc = ODB_addview(h, 'fb_getbufr')
- rc = ODB_addview(h, 'fb_gethdr')
- rc = ODB_addview(h, 'fb_getbody')
- rc = ODB_addview(h, 'fb_geterrstat')
- rc = ODB_addview(h, 'fb_getupdate_1')
- rc = ODB_addview(h, 'fb_getupdate_2')
- rc = ODB_addview(h, 'fb_getupdate_3')
- rc = ODB_addview(h, 'fb_getreo3')
+ fb_views( 1) = 'fb_gettypes' ! unique (subtype,bufrtype,satinst)-triplet
+ fb_views( 2) = 'fb_getbufr'
+ fb_views( 3) = 'fb_gethdr'
+ fb_views( 4) = 'fb_getbody'
+ fb_views( 5) = 'fb_geterrstat'
+ fb_views( 6) = 'fb_getreo3'
+ fb_views( 7) = 'fb_getatovs_pred'
+ fb_views( 8) = 'fb_getupdate_1'
+ fb_views( 9) = 'fb_getupdate_2'
+ fb_views(10) = 'fb_getupdate_3'
+ fb_views(11) = 'fb_getscatt'
+ fb_views(12) = 'fb_getscatt_body'
+ nfb_views = 12 ! Increase this as necessary, up to nfb_views_max
+
+ do j=1,nfb_views
+   rc = ODB_addview(h, fb_views(j))
+ enddo
+
+!-- Using time window for data selection in order to construct 6 hourly outputs ?
+
+ if (LL_use_twindow) then
+   rc = ODB_addview(h, 'fix_date_and_time')
+   i_twindow = i_twindow * 3600 ! Now in seconds
+   read(CL_basedate, '(i8)') i_refdate ! Reference date (BASEDATE's yyyymmdd)
+   read(CL_basedate, '(8x,i2)')  i_reftime
+   i_reftime = i_reftime * 10000         ! Reference time (BASEDATE's hhmmss)
+   i_refdt(1) = -i_twindow/2 + 60   ! Left delta margin in secs  (- TWINDOW/2 + 1 minute)
+   i_refdt(2) = +i_twindow/2 +  0   ! Right delta margin in secs (+ TWINDOW/2 ... exact)
+   do j=1,size(i_refdt)
+     i_sign = 1
+     if (i_refdt(j) < 0) i_sign = -1
+     i_refdt(j) = abs(i_refdt(j))
+     i_refdt(j) = (i_refdt(j)/3600) * 10000 + &
+                   (mod(i_refdt(j),3600)/60) * 100 + mod(i_refdt(j),60)
+     i_refdt(j) = i_refdt(j) * i_sign ! Now in hhmmss, + or -
+   enddo
+
+   do j=1,nfb_views
+     rc = ODB_setval(h, '$refdate', i_refdate, viewname=fb_views(j)) ! in yyyymmdd
+     rc = ODB_setval(h, '$reftime', i_reftime, viewname=fb_views(j)) ! in hhmmss
+     rc = ODB_setval(h, '$refdt_l', i_refdt(1), viewname=fb_views(j)) ! in +/-hhmmss
+     rc = ODB_setval(h, '$refdt_r', i_refdt(2), viewname=fb_views(j)) ! in +/-hhmmss
+     rc = ODB_setval(h, '$use_twindow', 1, viewname=fb_views(j))
+   enddo
+
+   if (myproc == 1) then
+     print '(1x,a,i8.8,1x,i6.6," ",i7.6,a,i8.8,1x,i6.6,"+",i7.6,a)',       &
+       'Using time window from [',i_refdate, i_reftime, i_refdt(1),' to ', &
+                                  i_refdate, i_reftime, i_refdt(2),']'
+   endif
+ endif
 
 
 !   Get variable indices
@@ -273,6 +341,21 @@
   poolno = mypools(jpool) ! pool number in concern
   print*, myproc,': Processing pool#',poolno
 
+  if (LL_use_twindow) then
+    rc = ODB_select(h,'fix_date_and_time', nrows_hdr, ncols_hdr, nra=nra, poolno=poolno)
+    if (nrows_hdr > 0 .and. ncols_hdr == 2) then
+      allocate(idtfix(nra,0:ncols_hdr))
+      rc = ODB_get(h,'fix_date_and_time', idtfix, nrows_hdr, ncols_hdr, poolno=poolno)
+      do j=1,nrows_hdr
+        if (idtfix(j,2) >= 60) idtfix(j,2) = 59 ! A quick fix: force seconds to be 59
+      enddo
+      !-- the following does *NOT* go to disk, but memory, since dbase is READONLY
+      rc = ODB_put(h,'fix_date_and_time', idtfix, nrows_hdr, ncols_hdr, poolno=poolno)
+      rc = ODB_cancel(h,'fix_date_and_time', poolno=poolno)
+      deallocate(idtfix)
+    endif
+  endif ! if (LL_use_twindow)
+
   viewname = 'fb_gettypes'
   rc = ODB_select(h, viewname, nrows_types, ncols_types, nra=nra, poolno=poolno)
   allocate(types(nra,0:ncols_types))
@@ -280,7 +363,7 @@
   rc = ODB_cancel(h, viewname, poolno=poolno)
 
 
-  !-- Sweep over unique (subtype,bufrtype)-pairs
+  !-- Sweep over unique (subtype,bufrtype,satinst)-triplet
 
   LOOP: do jtypes=1,nrows_types    !-----------------------------------------------------
 
@@ -289,7 +372,7 @@
     satinst   = types(jtypes, 3) ! Hard coded column#3 ; use ODB_varindex instead !!
 
     if (.not.LLtake(subtype)) then
-      print*,'Subtype ',subtype, ' will be NOT Processed, since in exclusion list'
+      print*,'Subtype ',subtype, ' will NOT be Processed, since in exclusion list'
       cycle LOOP
     endif
 
@@ -339,11 +422,10 @@
     do j=1,nrows_hdr   ! This vectorizes
       hdr(j, ii_lat) = RAD2DEG(hdr(j, ii_lat))
       hdr(j, ii_lon) = RAD2DEG(hdr(j, ii_lon))
-      print*,'lon=',hdr(j, ii_lon)
     enddo
 
-    where( hdr(1:nrows_hdr,1:ncols_hdr) == -nvind)
-       hdr(1:nrows_hdr,1:ncols_hdr) = rvind
+    where( hdr(1:nrows_hdr,3:ncols_hdr) == -nvind)
+       hdr(1:nrows_hdr,3:ncols_hdr) = rvind
     end where
 
 !-- Get bufr
@@ -410,8 +492,8 @@
     rc = ODB_get(h, viewname, body, nrows_body, ncols_body, poolno=poolno)
     rc = ODB_cancel(h, viewname, poolno=poolno)
 
-    where( body(1:nrows_body,1:ncols_body) == -nvind)
-       body(1:nrows_body,1:ncols_body)= rvind
+    where( body(1:nrows_body,3:ncols_body) == -nvind)
+       body(1:nrows_body,3:ncols_body)= rvind
     end where
 
 !-- Get errstat
@@ -424,8 +506,8 @@
     rc = ODB_get(h, viewname, errstat, nrows_errstat, ncols_errstat, poolno=poolno)
     rc = ODB_cancel(h, viewname, poolno=poolno)
 
-    where( errstat(1:nrows_errstat,1:ncols_errstat) == -nvind)
-       errstat(1:nrows_errstat,1:ncols_errstat) = rvind
+    where( errstat(1:nrows_errstat,3:ncols_errstat) == -nvind)
+       errstat(1:nrows_errstat,3:ncols_errstat) = rvind
     end where
    
 
@@ -437,7 +519,7 @@
 !-- Get update_1
 !   ------------
 
-    if (number_of_updates == 1) then
+    if (number_of_updates >= 1) then
     viewname = 'fb_getupdate_1'
     rc = ODB_select(h, viewname, nrows_update_1,ncols_update_1, nra=nra, poolno=poolno, &
                     setvars=cvar, values=z)
@@ -446,18 +528,15 @@
     rc = ODB_cancel(h, viewname, poolno=poolno)
 ! rc = ODB_swapout(h, '@update_1', poolno=poolno)
 
-    where( update_1(1:nrows_update_1,1:ncols_update_1)  == -nvind)
-        update_1(1:nrows_update_1,1:ncols_update_1) = rvind
+    where( abs(update_1(1:nrows_update_1,3:ncols_update_1))  == nvind)
+        update_1(1:nrows_update_1,3:ncols_update_1) = rvind
     end where
-    where( update_1(1:nrows_update_1,1:ncols_update_1)  == nvind)
-        update_1(1:nrows_update_1,1:ncols_update_1) = rvind
-    end where
-    endif ! if (number_of_updates == 1) then
+    endif ! if (number_of_updates >= 1) then
 
 !-- Get update_2
 !   ------------
 
-    if (number_of_updates == 2) then
+    if (number_of_updates >= 2) then
     viewname = 'fb_getupdate_2'
     rc = ODB_select(h, viewname, nrows_update_2,ncols_update_2, nra=nra, poolno=poolno, &
                     setvars=cvar, values=z)
@@ -466,19 +545,16 @@
     rc = ODB_cancel(h, viewname, poolno=poolno)
 ! rc = ODB_swapout(h, '@update_2', poolno=poolno)
 
-    where( update_2(1:nrows_update_2,1:ncols_update_2)  == -nvind)
-        update_2(1:nrows_update_2,1:ncols_update_2) = rvind
-    end where
-    where( update_2(1:nrows_update_2,1:ncols_update_2)  == nvind)
-        update_2(1:nrows_update_2,1:ncols_update_2) = rvind
+    where( abs(update_2(1:nrows_update_2,3:ncols_update_2))  == nvind)
+        update_2(1:nrows_update_2,3:ncols_update_2) = rvind
     end where
 
-    endif ! if (number_of_updates == 2) then
+    endif ! if (number_of_updates >= 2) then
 
 !-- Get update_3
 !   ------------
 
-    if (number_of_updates == 3) then
+    if (number_of_updates >= 3) then
     viewname = 'fb_getupdate_3'
     rc = ODB_select(h, viewname, nrows_update_3,ncols_update_3, nra=nra, poolno=poolno, &
                     setvars=cvar, values=z)
@@ -487,13 +563,10 @@
     rc = ODB_cancel(h, viewname, poolno=poolno)
 ! rc = ODB_swapout(h, '@update_3', poolno=poolno)
 
-    where( update_3(1:nrows_update_3,1:ncols_update_3)  == -nvind)
-        update_3(1:nrows_update_3,1:ncols_update_3) = rvind
+    where( abs(update_3(1:nrows_update_3,3:ncols_update_3))  == nvind)
+        update_3(1:nrows_update_3,3:ncols_update_3) = rvind
     end where
-    where( update_3(1:nrows_update_3,1:ncols_update_3)  == nvind)
-        update_3(1:nrows_update_3,1:ncols_update_3) = rvind
-    end where
-    endif ! if (number_of_updates == 3) then
+    endif ! if (number_of_updates >= 3) then
 
 !-- Get reo3
 !   --------
@@ -505,9 +578,88 @@
     rc = ODB_get(h, viewname, reo3, nrows_reo3, ncols_reo3, poolno=poolno)
     rc = ODB_cancel(h, viewname, poolno=poolno)
 
-    where( reo3(1:nrows_reo3,1:ncols_reo3) == -nvind)
-           reo3(1:nrows_reo3,1:ncols_reo3) = rvind
+    where( reo3(1:nrows_reo3,3:ncols_reo3) == -nvind)
+           reo3(1:nrows_reo3,3:ncols_reo3) = rvind
     end where
+
+    if( subtype == 54 .or. subtype == 55 .or. subtype == 57 .or. &
+        subtype == 89 .or. subtype == 189 ) then
+
+!-- Get sat
+!   -------
+
+!      viewname = 'fb_getsat'
+!      rc = ODB_select(h, viewname, nrows_sat,ncols_sat, nra=nra, poolno=poolno, &
+!                      setvars=cvar, values=z)
+!      allocate(sat(nra,0:ncols_sat))
+!      rc = ODB_get(h, viewname, sat, nrows_sat, ncols_sat, poolno=poolno)
+!      rc = ODB_cancel(h, viewname, poolno=poolno)
+
+!      where( sat(1:nrows_sat,3:ncols_sat) == -nvind)
+!             sat(1:nrows_sat,3:ncols_sat) = rvind
+!      end where
+
+!-- Get atovs
+!   ---------
+
+!      viewname = 'fb_getatovs'
+!      rc = ODB_select(h, viewname, nrows_atovs,ncols_atovs, nra=nra, poolno=poolno, &
+!                      setvars=cvar, values=z)
+!      allocate(atovs(nra,0:ncols_atovs))
+!      rc = ODB_get(h, viewname, atovs, nrows_atovs, ncols_atovs, poolno=poolno)
+!      rc = ODB_cancel(h, viewname, poolno=poolno)
+
+!      where( atovs(1:nrows_atovs,3:ncols_atovs) == -nvind)
+!             atovs(1:nrows_atovs,3:ncols_atovs) = rvind
+!      end where
+
+!-- Get atovs_pred
+!   --------------
+
+       viewname = 'fb_getatovs_pred'
+       rc = ODB_select(h, viewname, nrows_atovs_pred,ncols_atovs_pred, nra=nra, poolno=poolno, &
+                       setvars=cvar, values=z)
+       allocate(atovs_pred(nra,0:ncols_atovs_pred))
+       rc = ODB_get(h, viewname, atovs_pred, nrows_atovs_pred, ncols_atovs_pred, poolno=poolno)
+       rc = ODB_cancel(h, viewname, poolno=poolno)
+
+       where( atovs_pred(1:nrows_atovs_pred,3:ncols_atovs_pred) == -nvind)
+              atovs_pred(1:nrows_atovs_pred,3:ncols_atovs_pred) = rvind
+       end where
+
+    end if
+
+    if( subtype == 122 ) then
+
+!-- Get scatt
+!   --------------
+
+       viewname = 'fb_getscatt'
+       rc = ODB_select(h, viewname, nrows_scatt, ncols_scatt, nra=nra, poolno=poolno, &
+                       setvars=cvar, values=z)
+       allocate(scatt(nra,0:ncols_scatt))
+       rc = ODB_get(h, viewname, scatt, nrows_scatt, ncols_scatt, poolno=poolno)
+       rc = ODB_cancel(h, viewname, poolno=poolno)
+
+       where( scatt(1:nrows_scatt,3:ncols_scatt) == -nvind)
+              scatt(1:nrows_scatt,3:ncols_scatt) = rvind
+       end where
+
+!-- Get scatt_body
+!   --------------
+
+       viewname = 'fb_getscatt_body'
+       rc = ODB_select(h, viewname, nrows_scatt_body, ncols_scatt_body, nra=nra, poolno=poolno, &
+                       setvars=cvar, values=z)
+       allocate(scatt_body(nra,0:ncols_scatt_body))
+       rc = ODB_get(h, viewname, scatt_body, nrows_scatt_body, ncols_scatt_body, poolno=poolno)
+       rc = ODB_cancel(h, viewname, poolno=poolno)
+
+       where( scatt_body(1:nrows_scatt_body,3:ncols_scatt_body) == -nvind)
+              scatt_body(1:nrows_scatt_body,3:ncols_scatt_body) = rvind
+       end where
+
+    end if
 
 !   ************* Main task ****************
 
@@ -541,7 +693,7 @@
 !            Buoy 
 !            ----
 
-             print*,'BUOY processing----------> ',subtype
+            print*,'BUOY processing----------> ',subtype
 
             if(summary) then
                call odb2bufr_summary(iunit1,ierr)
@@ -613,6 +765,7 @@
 !            -----
 
              print*,'SATOB processing -------> ',subtype
+
              if(summary) then
                 call odb2bufr_summary(iunit1,ierr)
              end if
@@ -634,7 +787,7 @@
 !            Temp
 !            ----
 
-             print*,'TEMP processing ---------> ',subtype
+            print*,'TEMP processing ---------> ',subtype
 
             if(summary) then
                call odb2bufr_summary(iunit1,ierr)
@@ -657,7 +810,7 @@
 !            Pilot and wind profiler
 !            -----------------------
 
-             print*,'PILOT processing --------> ',subtype
+            print*,'PILOT processing --------> ',subtype
 
             if(summary) then
                call odb2bufr_summary(iunit1,ierr)
@@ -751,6 +904,7 @@
 !            ------------------------
 
              print*,'Grad processing ------> ',subtype
+
              if(summary) then
                 call odb2bufr_summary(iunit1,ierr)
              end if
@@ -767,12 +921,36 @@
                 call odb2bufr_dep_089(iunit4,ierr)
              end if
 
+           case(  189 )
+
+!            MSG Geiostationary radiances
+!            ------------------------
+
+             print*,'Msg processing ------> ',subtype
+
+             if(summary) then
+                call odb2bufr_summary(iunit1,ierr)
+             end if
+
+             if(qc) then
+                call odb2bufr_qc_189(iunit2,ierr)
+             end if
+
+             if(fos) then
+                call odb2bufr_fos_189(iunit3,ierr)
+             end if
+
+             if(dep) then
+                call odb2bufr_dep_189(iunit4,ierr)
+             end if
+
            case(  54:55 )
 
 !            rad1C
 !            -----
 
              print*,'Atovs processing ------> ', subtype
+
              if(summary) then
                 call odb2bufr_summary(iunit1,ierr)
              end if
@@ -789,12 +967,36 @@
                 call odb2bufr_dep_054(iunit4,ierr)
              end if
 
+           case(  57 )
+
+!            rad1C
+!            -----
+
+             print*,'Airs processing ------> ', subtype
+
+             if(summary) then
+                call odb2bufr_summary(iunit1,ierr)
+             end if
+
+             if(qc) then
+                call odb2bufr_qc_057(iunit2,ierr)
+             end if
+
+             if(fos) then
+                call odb2bufr_fos_057(iunit3,ierr)
+             end if
+
+             if(dep) then
+                call odb2bufr_dep_057(iunit4,ierr)
+             end if
+
            case(  122 )
 
 !            wind scatterometer
 !            ------------------
 
              print*,'Wind scat processing ------> ', subtype
+
              if(summary) then
                 call odb2bufr_summary(iunit1,ierr)
              end if
@@ -818,6 +1020,7 @@
 !            ------------------
 
              print*,'QSCA processing ------> ', subtype
+
              if(summary) then
                 call odb2bufr_summary(iunit1,ierr)
              end if
@@ -861,12 +1064,23 @@
     if (allocated(update_2)) deallocate(update_2)
     if (allocated(update_3)) deallocate(update_3)
     if (allocated(reo3)) deallocate(reo3)
+    if( subtype == 54 .or. subtype == 55 .or. subtype == 57 .or. &
+        subtype == 89 .or. subtype == 189 ) then
+!       if (allocated(sat)) deallocate(sat)
+!       if (allocated(atovs)) deallocate(atovs)
+        if (allocated(atovs_pred)) deallocate(atovs_pred)
+    end if
 
+    if( subtype == 122 ) then
+        if (allocated(scatt)) deallocate(scatt)
+        if (allocated(scatt_body)) deallocate(scatt_body)
+    end if
   enddo LOOP ! do jtypes=1,nrows_types
 
   deallocate(types)
 
-  rc = ODB_swapout(h, '*', poolno=poolno)
+!  rc = ODB_swapout(h, '*', poolno=poolno)
+  rc = ODB_release(h, poolno=poolno)
 
  enddo ! do jpool=1,nmypools
 
@@ -875,9 +1089,32 @@
  call pbclose(iunit3,ierr)
  call pbclose(iunit4,ierr)
  
+ call getmemstat(0, 'ODB2BUFR before ODB_CLOSE')
 
- rc = ODB_close(h) ! Doesn't save anything; see ODB_open()
+ rc = ODB_close(h) ! Doesn't save anything; see ODB_open( ... 'READONLY' ...)
 
  rc = ODB_end()
+
+CONTAINS
+
+SUBROUTINE usage()
+implicit none
+if (myproc == 1) then
+  write(0,*)'Usage :  odb2bufr -o outputfile -l db -u cnu '
+  write(0,*)'                  -I include_subtype -E exclude_subtype'
+  write(0,*)'                  -B basetime -T time_window_length'
+  write(0,*)'      outputfile   -- output file name'
+  write(0,*)'      db           -- data base name'
+  write(0,*)'      cnu          -- current number of updates'
+  write(0,*)'include_subtype    -- subtypes to be included; 0 == accept ALL subtypes'
+  write(0,*)'                      can/should be supplied multiple times'
+  write(0,*)'exclude_subtype    -- subtypes NOT to be included'
+  write(0,*)'                      can/should be supplied multiple times'
+  write(0,*)'basetime           -- basetime for data extraction from ODB; in YYYYMMDDHH'
+  write(0,*)'time_window_length -- time window length in hours (by default 6)'
+else
+  call sleep(20)
+endif
+END SUBROUTINE usage
  
 END PROGRAM odb2bufr

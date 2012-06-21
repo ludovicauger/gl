@@ -101,7 +101,7 @@
     INTEGER_M                 :: ioffset
     INTEGER_M                 :: n, temp, flag, o2b_f008001
     INTEGER_M                 :: jbodyold
-    INTEGER_M                  :: rdbtype
+    INTEGER_M                  :: rdbtype, ios
 
     INTEGER_M, parameter     :: number_of_fos=5
     INTEGER_M, dimension(number_of_fos) :: fos=(/35, 33, 34, 36, 32/)
@@ -430,7 +430,13 @@ implicit none
 
          yident=transfer(hdr(jhdr,i_statid),yident)
          if(subtype /= 92 ) then
-             read(yident,'(i8)') station_o
+             read(yident,'(i8)',iostat=ios) station_o
+             if(ios /= 0) then
+               print*,'Internal read error ',ios
+               print*,'Statid =',yident , ' Subtype =',isubtype
+               print*,'station_o set to zero'
+               station_o=0
+             end if
          end if
 
          latitude=hdr(jhdr,i_lat)

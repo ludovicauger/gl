@@ -70,6 +70,7 @@ CLINE='----------------------------------'
 
 !           1.1 Select and describe type of Jb configuration
 
+CALL GSTATS(1887,0)
 IF (LJBENER) THEN
   CLJBTYPE='TOTENRGY'
   WRITE(NULOUT,*) ' Using a total energy formulation ',CLJBTYPE
@@ -97,6 +98,7 @@ IF ((CLJBTYPE == 'STABAL96').OR.&
 ELSE
   CALL ABOR1('SUJBCOV:BAD CLJBTYPE FOR ARRAY ALLOCATION')
 ENDIF
+CALL GSTATS(1887,1)
 
 !     Read data from ad hoc files for model geometry & variables
 !     Also compute the P->(T,Ps) operator when converting covTPs into covP

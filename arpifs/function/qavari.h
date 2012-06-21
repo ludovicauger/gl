@@ -9,7 +9,7 @@
 !*** PETZSR est le rapport entre EC.TYPE de Z et la constante R des gaz parfaits
 !****-------------------------------------------------------------------
 REAL_B :: FSIGU, FSIGPSI ,FSIGT
-REAL_B :: PETPSI,POZ1,PNU2X,PSVENT,PETZSR
+REAL_B :: PETPSI,POZ1,PNU2X,PSVENT,PETZSR,PKZ1
 FSIGU(PETPSI,POZ1,PNU2X) = SQRT((1+PNU2X)/POZ1) * PETPSI
 FSIGPSI(PSVENT,POZ1,PNU2X) = PSVENT * SQRT(POZ1/(1+PNU2X))
 FSIGT(PETZSR,PKZ1) = SQRT(_TWO_*PKZ1) * PETZSR

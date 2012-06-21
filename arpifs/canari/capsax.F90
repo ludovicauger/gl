@@ -71,10 +71,10 @@ REAL_B :: ZCP(KNBPT), ZR(KNBPT), ZKAP(KNBPT)
 REAL_B :: ZQI(KNBPT), ZQL(KNBPT)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IANTY, IQUOI, Ixx, JROF
+INTEGER_M :: IANTY, IQUOI, Ixx(JPNOTP), JROF
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZCORMIN, ZDELPI, Zxxx
+REAL_B :: ZCORMIN, ZDELPI, Zxxx(JPNOTP)
 
 !**----------------------------------------------------------------------
 !**       1. Initialisations.

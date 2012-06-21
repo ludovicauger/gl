@@ -5,13 +5,19 @@ USE YOMDB
 use odb_module
 
 IMPLICIT NONE
+INTERFACE
+#include "getactivedb.h"
+#include "getdb.h"
+#include "putdb.h"
+#include "getatdb.h"
+#include "putatdb.h"
+END INTERFACE
 INTEGER_M, INTENT(IN)  :: KPOOLNO, KNUMTSL
 
 INTEGER_M :: iret, info(2), jts
 REAL_B :: zinfo(0)
 INTEGER_M, allocatable :: icounts(:), itsl(:)
 INTEGER_M ihandle, ilen
-INTEGER_M,external :: getactivedb
 INTEGER_M,parameter :: timesort_index_default = 1 ! == yes ; see putatdb.F90 for consistency
 INTEGER_M,save      :: timesort_index = timesort_index_default
 logical, save :: first_time = .TRUE.

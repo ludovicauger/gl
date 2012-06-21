@@ -65,7 +65,8 @@ PROGRAM BUFR_SCREEN
       
       INTEGER_M :: KTDLST(JELEM),KTDEXP(JELEM),KRQ(KELEM)
       INTEGER_M :: KDATA(KDLEN),KBOXR(JELEM*4)
-      INTEGER_M :: IPOS(20),XZEN,XALT,ICHAN,EX_SATS(10)
+      INTEGER_M :: IPOS(20),ICHAN,EX_SATS(10)
+      REAL_B :: ZDATE,XZEN,XALT
       
       
       INTEGER_M :: HIRS,HIRS_LINE_THIN,HIRS_FOV_THIN,HIRS_DTLIM,&
@@ -78,7 +79,7 @@ PROGRAM BUFR_SCREEN
                    VTPR1,VTPR1_LINE_THIN,VTPR1_FOV_THIN,VTPR1_DTLIM,&
                    VTPR2,VTPR2_LINE_THIN,VTPR2_FOV_THIN,VTPR2_DTLIM,&
                    AIRS,AIRS_LINE_THIN,AIRS_FOV_THIN,AIRS_DTLIM,&
-                   AIRS_LINE_THIN_U,AIRS_FOV_THIN_U,IDAIRS
+                   AIRS_LINE_THIN_U,AIRS_FOV_THIN_U,IDAIRS,iac,icc,iccn
 
      
       INTEGER_M :: IUNIT, OUNIT, NVIND, N, IRET,IRETO, IERR, KBUFL, KERR, KEL, KTDLEN, KTDEXL, NPASS, IK
@@ -99,6 +100,7 @@ PROGRAM BUFR_SCREEN
 !                                                                       
 !     ------------------------------------------------------------------
 !  SET PARAMETERS FOR PRE-SCREENING
+      iccn=0
       READ(5,*)HIRS,HIRS_LINE_THIN,HIRS_FOV_THIN,HIRS_DTLIM
       READ(5,*)MSU , MSU_LINE_THIN, MSU_FOV_THIN, MSU_DTLIM
       READ(5,*)SSU , SSU_LINE_THIN, SSU_FOV_THIN, SSU_DTLIM
@@ -200,7 +202,7 @@ PROGRAM BUFR_SCREEN
      IDAIRS=999 
      IF (VALUES((IK-1)*KEL+1).LT.XMISS) IDAIRS=NINT( VALUES((IK-1)*KEL+1) )
 
-     IF(IDAIRS.EQ.784) THEN !AIRS DATA
+     IF(IDAIRS.EQ.784 .and. VALUES((IK-1)*KEL+8).ne.3) THEN !AIRS DATA
 !     print*,'** IN AIRS LOOP **'
       IF (VALUES((IK-1)*KEL+1).LT.XMISS) THEN
       ISAT=NINT( VALUES((IK-1)*KEL+1) )
@@ -268,13 +270,36 @@ PROGRAM BUFR_SCREEN
       IF(XLAT.GT. 90. .OR. XLAT.LT. -90. .OR.&
          XLON.GT.180. .OR. XLON.LT.-180. .OR.&
          IFOV.GT. 90  .OR. IFOV.LT. -90  .OR.&
-         XZEN.GT. 90  .OR. XZEN.LT. -90  .OR.&
+         XZEN.GT. 65  .OR. XZEN.LT. -65  .OR.&
          LINE.GT.100000 .OR. LINE.LT.0) THEN
          PRINT*,'REJECTING:',ISAT,XLAT,XLON,ISSI,IFOV,LINE,ISAT,XZEN
+ 
          ISSI=999
       ENDIF
 
       IOK=1
+
+!  if aqua change to noaa 20 and fix channels index
+
+        zdate= (VALUES((IK-1)*KEL+16) - 2000.)* 1000000. + VALUES((IK-1)*KEL+17)*10000. &
+             + VALUES((IK-1)*KEL+18)* 100. + VALUES((IK-1)*KEL+19)
+
+!  fix of bad bufr data chan position
+
+
+
+      IF(VALUES((IK-1)*KEL+7) == 784 .and. VALUES((IK-1)*KEL+8).eq.3) THEN
+
+        VALUES((IK-1)*KEL+7) = 222
+
+        IF(ZDATE < 3062612)THEN
+
+          DO I = 1,15
+            VALUES((IK-1)*KEL+(I-1)*6+38) = 27+I
+          ENDDO
+
+        ENDIF
+      ENDIF
 
       IF(HIRS.EQ.1.AND.ISSI.EQ.0)THEN  !HIRS DATA
 
@@ -516,7 +541,6 @@ PROGRAM BUFR_SCREEN
 
          IF(MOD(LINE,AIRS_LINE_THIN).EQ.0.AND.&
          MOD(IFOV,AIRS_FOV_THIN).EQ.0)THEN
-         print*,'*** passed AIRS data for spot ***',IFOV,LINE
          IOK=0
          ENDIF
 
@@ -524,7 +548,40 @@ PROGRAM BUFR_SCREEN
 
       IF(IHOUR.EQ.24) IOK=1 !reject funny time data
 
+!  reject period when bufr switch occured
+
+      IF(ZDATE >= 3062612 .and. ZDATE < 3062613                  &
+       .and. VALUES((IK-1)*KEL+7) == 222 .and. VALUES((IK-1)*KEL+8).eq.3)IOK=1
+
+      IF(ZDATE >= 3062612 .and. ZDATE < 3062613  .and. VALUES((IK-1)*KEL+7) == 222 &
+              .and. VALUES((IK-1)*KEL+8).eq.3) &
+                 PRINT *,' rej aqua amsua ',ZDATE ,VALUES((IK-1)*KEL+7),VALUES((IK-1)*KEL+8)
+!  reject all missing airs
+
+  IF(IDAIRS.EQ.784 .and. VALUES((IK-1)*KEL+8).ne.3) THEN !AIRS DATA
+  iac=0
+
+  do icc=1,300
+
+     IF (VALUES( (IK-1)*KEL+42+(icc-1)*4)  .ge. 40.  .and.  &
+         VALUES( (IK-1)*KEL+42+(icc-1)*4)  .le. 500. )iac=iac+1
+
+!    IF ( (VALUES( (IK-1)*KEL+42+(icc-1)*4)  .lt. 40.  .or.  &
+!        VALUES( (IK-1)*KEL+42+(icc-1)*4)  .ge. 500. ))      &
+!       print *,xlat,xlon,VALUES( (IK-1)*KEL+39+(icc-1)*4),VALUES( (IK-1)*KEL+42+(icc-1)*4),iac
+
+  enddo
+   if( iac .ne. 300 .and. mod(iccn,500) == 0 ) print *,' airs bt   err ',xlat,xlon,iac,VALUES( (IK-1)*KEL+42)
+   if( iac .ne. 300 ) iccn=iccn+1
+   if( iac .ne. 300 ) iok=1          
+
+  ENDIF
+
+
+
       IF(IOK.EQ.0)THEN
+
+
          NPASS=NPASS+1 
          DO IE=1,KEL
             XVALUES((NPASS-1)*KEL+IE)=VALUES((IK-1)*KEL+IE)
@@ -567,6 +624,7 @@ PROGRAM BUFR_SCREEN
 !
  400     print*,'Number of messages    ',n,' IRET=',IRET
          print*,'Number of messages out',ireto            
+         print*,'Number of messages airs missing all ',iccn
          print*,' end of pre screening'
 
       CALL PBCLOSE(IUNIT,IRET)

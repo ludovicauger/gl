@@ -34,6 +34,7 @@ SUBROUTINE HDEPART(KDOBS,KLEN,KDBDY,KMXBDY,KCDTYP_TOVS,&
 !**   MODIFICATIONS
 !     -------------
 !     Erik Andersson  01/04/99 : Original
+!     Antje Dethof    28/04/03 : Add bias correction for REO3 data
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -104,7 +105,9 @@ DO JBODY=1,KMXBDY
     ZOBSE=ROBODY(IBODY,MDBFOE)
     IF(LOBSTL) THEN
       ZBIAS=_ZERO_
-    ELSEIF(IIVNM == NVNUMB(50)) THEN
+    ELSEIF(IIVNM == NVNUMB(50)) THEN   ! brightness temp.
+      ZBIAS=ROBODY(IBODY,MDBTORB)
+    ELSEIF(IIVNM == NVNUMB(68)) THEN   ! reo3
       ZBIAS=ROBODY(IBODY,MDBTORB)
     ELSE
       ZBIAS=_ZERO_

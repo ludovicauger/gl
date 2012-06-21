@@ -17,7 +17,7 @@ NAMELIST/NAMJG/&
              &LJB_OMEGA_BALANCE, LJB_NONLINEAR_BALANCE, &
              &LJBENER, LCORCOSU, LSPFCE,&
              &LCLMSFCE,LJBWAVELET, LJBWSTATS, &
-             &LJBWFDMEM, LBALPV
+             &LJBWFDMEM
 
 !     ------------------------------------------------------------------
 

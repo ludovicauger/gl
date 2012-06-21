@@ -58,11 +58,11 @@ subroutine vec2gp (cdconf,knumb,kstglo &
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,LSPO3
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMVAR   , ONLY : NOANEF   ,NPCKFANE ,NEXPBANE ,&
             &LBGOBS
-USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,&
+USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,NANEBR ,&
             &NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBSP  ,ANEBUF   ,&
             &NANEBRAD ,NANEBTCW ,NANEBO3  ,NANEBTO3 ,&
             &NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANERADS ,&
@@ -76,6 +76,7 @@ USE YOEVEG   , ONLY : RVCOV
 USE YOMCT3   , ONLY : NSTEP
 USE YOMTVRAD , ONLY : MBGE_RTCOEF_TOVS,MBGE_RTCOEF_ATOVS,MBGE_RTCOEF_SSMI
 USE TRAJECTORY, ONLY: GET_TRAJ_SFC, NGP5, NTRAJ_CST
+USE YOM_YGFL , ONLY : YO3
 
 IMPLICIT NONE
 
@@ -86,11 +87,12 @@ INTEGER_M, INTENT(IN) :: knumb,kstglo
 REAL_B, INTENT(IN), DIMENSION(NPROMA,NFLEVG) ::&
       &pu ,pv ,pt ,pq ,pvor ,po3 &
      &,pu5,pv5,pt5,pq5,pvor5,po35
-REAL_B, INTENT(IN), DIMENSION(NPROMA)        :: psp,psp5,porog,ppertts
+REAL_B, INTENT(IN), DIMENSION(NPROMA)        :: psp5,porog
+REAL_B, INTENT(INOUT), DIMENSION(NPROMA)     :: psp,ppertts
 
 !--- locals
 
-REAL_B, DIMENSION(NPROMA,NFLEVG)  ::ZUPP,ZVPP,ZTPP,ZQPP,ZZPP,ZO3PP
+REAL_B, DIMENSION(NPROMA,NFLEVG)  ::ZUPP,ZVPP,ZTPP,ZRPP,ZQPP,ZZPP,ZO3PP
 REAL_B, DIMENSION(NPROMA)         ::ZTCW,ZRH2M,ZU10M,ZV10M,ZT2M,ZTO3,ZCI,ZVEG
 REAL_B, DIMENSION(NPROMA,NANERADS) :: ZRADM
 INTEGER_M :: ICH(NANERADS)
@@ -98,6 +100,7 @@ REAL_B,TARGET  :: zane   (NPROMA,NOANEF)
 REAL_B,POINTER :: zaneu  (:,:)
 REAL_B,POINTER :: zanev  (:,:)
 REAL_B,POINTER :: zanez  (:,:)
+REAL_B,POINTER :: zaner  (:,:)
 REAL_B,POINTER :: zaneq  (:,:)
 REAL_B,POINTER :: zanet  (:,:)
 REAL_B,POINTER :: zanevor(:,:)
@@ -132,14 +135,15 @@ zanevor=> zane(:,NANEBVO+1 : NANEBVO+NFLEVG)
 zanesp => zane(:,NANEBSP+1)
 IF(LBGOBS) THEN
   zanerad=> zane(:,NANEBRAD+1: NANEBRAD+NANERADS)
+  zaner  => zane(:,NANEBR +1 : NANEBR +NFLEVG)
   zanetcw=> zane(:,NANEBTCW+1)
   zanerh2=> zane(:,NANEBRH2+1)
   zaneu10=> zane(:,NANEBU10+1)
   zanev10=> zane(:,NANEBV10+1)
   zanet2 => zane(:,NANEBT2 +1)
 ENDIF
-IF(LSPO3) zaneo3 => zane(:,NANEBO3+1 : NANEBO3+NFLEVG)
-IF(LSPO3.AND. LBGOBS)  zaneto3=> zane(:,NANEBTO3+1)
+IF(YO3%LSP) zaneo3 => zane(:,NANEBO3+1 : NANEBO3+NFLEVG)
+IF(YO3%LSP.AND. LBGOBS)  zaneto3=> zane(:,NANEBTO3+1)
 
 IF(MBGE_RTCOEF_TOVS > 0 .OR. MBGE_RTCOEF_ATOVS > 0 &
                       & .OR. MBGE_RTCOEF_SSMI  > 0) THEN
@@ -166,10 +170,8 @@ call SC2RDG (ANEBUF,ipct,kstglo,istc,iendc,zane)
 
 !--- read surface fields
 
-CALL GSTATS(15,0)
 iblk=(kstglo-1)/NPROMA+1
 CALL GET_TRAJ_SFC(ZGP5,ZGP5CST,NSTEP,IBLK,IST,IEND)
-CALL GSTATS(15,1)
 
 !--- calculate observed quantites, at g.p.
 !--- prepare request of a number of tovs channels and channel numbers
@@ -207,7 +209,7 @@ IF(LBGOBS) THEN
    &,PU5(ist,1),PV5(ist,1),PT5(ist,1)&
    &,PQ5(ist,1),PO35(ist,1),PSP5(ist)&
    &,ZUPP(ist,1),ZVPP(ist,1),ZTPP(ist,1)&
-   &,ZQPP(ist,1),ZO3PP(ist,1)&
+   &,ZRPP(ist,1),ZQPP(ist,1),ZO3PP(ist,1)&
    &,ZRADM(ist,1),ZZPP(ist,1),ZTCW(ist),ZTO3(ist)&
    &,ZRH2M(ist),ZU10M(ist),ZV10M(ist),ZT2M(ist))
 ELSE
@@ -219,7 +221,7 @@ ELSE
       ZVPP(jrof,jlev)=pv(jrof,jlev)
       ZTPP(jrof,jlev)=pt(jrof,jlev)
       ZQPP(jrof,jlev)=pq(jrof,jlev)
-      IF(LSPO3) ZO3PP(jrof,jlev)=po3(jrof,jlev)
+      IF(YO3%LSP) ZO3PP(jrof,jlev)=po3(jrof,jlev)
     enddo
   enddo
 ENDIF
@@ -233,9 +235,10 @@ do jlev=1,NFLEVG
     zanev  (jrof,jlev) = zanev(jrof,jlev)+zsign*ZVPP(jrof,jlev)**2
     zanet  (jrof,jlev) = zanet(jrof,jlev)+zsign*ZTPP(jrof,jlev)**2
     zanez  (jrof,jlev) = zanez(jrof,jlev)+zsign*ZZPP(jrof,jlev)**2
+    zaner  (jrof,jlev) = zaner(jrof,jlev)+zsign*ZRPP(jrof,jlev)**2
     zaneq  (jrof,jlev) = zaneq(jrof,jlev)+zsign*ZQPP(jrof,jlev)**2
     zanevor(jrof,jlev) = zanevor(jrof,jlev)+zsign*pvor(jrof,jlev)**2
-    IF(LSPO3) zaneo3(jrof,jlev) = zaneo3(jrof,jlev)+zsign*ZO3PP(jrof,jlev)**2
+    IF(YO3%LSP) zaneo3(jrof,jlev) = zaneo3(jrof,jlev)+zsign*ZO3PP(jrof,jlev)**2
   enddo
 enddo
 
@@ -261,7 +264,7 @@ do jrof=ist,iend
     zaneu10(jrof) = zaneu10(jrof) + zsign*ZU10M(jrof)**2
     zanev10(jrof) = zanev10(jrof) + zsign*ZV10M(jrof)**2
     zanet2 (jrof) = zanet2 (jrof) + zsign*ZT2M(jrof)**2
-    IF(LSPO3) zaneto3(jrof) = zaneto3(jrof) + zsign*ZTO3(jrof)**2
+    IF(YO3%LSP) zaneto3(jrof) = zaneto3(jrof) + zsign*ZTO3(jrof)**2
   ENDIF
 enddo
 

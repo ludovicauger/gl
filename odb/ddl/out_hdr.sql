@@ -6,7 +6,7 @@ SET $obstype = -1;
 SET $codetype = -1;
 SET $sensor = -1;
 
-CREATE VIEW out_hdr
+CREATE VIEW out_hdr AS
   SELECT "*@hdr" // boxid@hdr is implicitly the first entry
     FROM desc, hdr
    WHERE utc = $utc

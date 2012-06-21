@@ -4,7 +4,7 @@ SUBROUTINE STEPO(CDCONF)
 #include "tsmbkind.h"
 
 USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
-USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NSAUX
+USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2
 USE YOMFPDIM , ONLY : NFPAUXB  ,NFPDYNB
 USE YOMFPSC2 , ONLY : NFPROMA  ,NFPBLOCS
 USE YOMLUN   , ONLY : NULOUT
@@ -20,12 +20,10 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,&
             &LHDOUFD  ,LHDOUP
 USE YOMECTAB , ONLY : NTSLPT   ,NTSLOTNO
-USE YOMSP    , ONLY : SPAUX
 USE YOMDFPB  , ONLY : HFPBUF   ,NSTAHFPB ,HEFPBUF  ,NESTAHFP ,NELENHFP
 USE YOMAFPB  , ONLY : NLENAFPBL,AFPBUF   ,NSTAAFPB
 USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
-USE YOMOMPDIST , ONLY : LOMPDIST
 USE YOMIOS   , ONLY : NPCKFGX
 USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
                              & ALLOCATE_GRIDPOINT_BUFFER,  &
@@ -144,43 +142,49 @@ USE YOMFPEZO , ONLY : NFPROMEL ,NFPEBLKS
 !        R. El Khatib : 01-08-07 Pruning options
 !        J.Vivoda     : 03-2002  PC schemes for NH dynamics (LPC_XXXX keys)
 !        V.Guidard&C.Fischer: 02-09-30 3dfgat coupling switched on for Aladin
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!        R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !        P.Termonia   : 03-04-15 call ecoupl1 out of transform package
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!    R. El Khatib : 03-04-18 Phasing aladin with improved fullpos
+!        R. El Khatib : 03-04-17 Fullpos improvemnts
+!        R. El Khatib : 03-04-18 Phasing aladin with improved fullpos
 !     ------------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
 
+! * DUMMY:
+CHARACTER*9,INTENT(IN) :: CDCONF
 
-!     LOCAL INTEGER SCALARS
+!      -----------------------------------------------------------
+
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IJUM
 
-!     LOCAL LOGICAL SCALARS
+! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLFGAT, LLHFP, LLVPP, LLCPL
+LOGICAL,SAVE :: LLRESP=.FALSE.
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZCT, ZJUM, ZVT, ZWT
 
+! * LOCAL EXTERNAL FUNCTIONS:
+INTEGER_B, EXTERNAL :: GETHWM
+
+! * LOCAL CHARACTER SCALARS:
+CHARACTER(LEN=1) :: CLCONF
+
+!      -----------------------------------------------------------
 
 INTERFACE
 #include "user_clock.h"
 END INTERFACE
-
-CHARACTER*9 CDCONF
-
-INTEGER_B, EXTERNAL :: GETHWM
-LOGICAL,SAVE :: LLRESP=.FALSE.
-
-CHARACTER(LEN=1) :: CLCONF
 
 !      -----------------------------------------------------------
 
 !*       0.    VARIOUS INITIALIZATION
 !              ----------------------
 
+CALL GSTATS(1980,0)
 CALL USER_CLOCK(PELAPSED_TIME=ZWT,PTOTAL_CP=ZCT,PVECTOR_CP=ZVT)
 ZCT=ZCT-RSTART
 ZVT=ZVT-RVSTART
@@ -194,6 +198,7 @@ IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0.OR.NCONF == 1)THEN
   WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPO   '',A9,3F8.3,I15)')&
    &NSTEP,CDCONF,ZVT,ZCT,ZWT,GETHWM()
 ENDIF
+CALL GSTATS(1980,1)
 
 IF (LOPDIS) THEN
   CALL OPDIS(CDCONF,'STEPO   ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
@@ -225,10 +230,6 @@ LLCPL = (LELAM.AND.LECOBI.AND.NECRIPL == 1.AND.&
 
 IF(CDCONF(1:1) /= '0')THEN
   CALL IOPACK(CDCONF(1:1))
-ENDIF
-IF (ALLOCATED(SPAUX)) THEN
-  DEALLOCATE(SPAUX)
-  IF (LALLOPR) WRITE(NULOUT,9991) 'SPAUX    '
 ENDIF
 IF (ALLOCATED(HFPBUF)) THEN
   DEALLOCATE(NSTAHFPB,HFPBUF)
@@ -270,6 +271,7 @@ ENDIF
 
 IF(CDCONF(3:7) /= '00000') THEN
 
+  CALL GSTATS(1980,0)
   IF (LLVPP) THEN
     IF (ALLOCATED_GRIDPOINT_BUFFER(GAUXBUF)) THEN
       CALL DEALLOCATE_GRIDPOINT_BUFFER(GAUXBUF)
@@ -290,6 +292,7 @@ IF(CDCONF(3:7) /= '00000') THEN
       ENDIF
     ENDIF
   ENDIF
+  CALL GSTATS(1980,1)
 
   CALL SCAN2H(CDCONF)
 
@@ -371,19 +374,12 @@ ENDIF
 !              ------------------
 
 IF(CDCONF(8:8) /= '0')THEN
-  IF (CDCONF(8:8) == 'B' .OR. CDCONF(8:8) == 'C') THEN
-    IF(.NOT.ALLOCATED(SPAUX)) THEN
-      ALLOCATE(SPAUX(NFLSUR,NSPEC2,NSAUX))
-      IF (LALLOPR) WRITE(NULOUT,9990) 'SPAUX    ',SIZE(SPAUX),SHAPE(SPAUX)
-    ENDIF
-  ENDIF
   IF (LLCPL) CALL ECOUPL1
   IF (LELAM) THEN
-    CALL ETRANSDIRH(CDCONF,.FALSE.)
+    CALL ETRANSDIRH(CDCONF)
   ELSE
     CALL TRANSDIRH(CDCONF)
   ENDIF
-
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -423,6 +419,8 @@ IF (CDCONF(9:9) /= '0') THEN
   ENDIF
 
 ENDIF
+
+!     ------------------------------------------------------------------
 
 !*       10.    FULLPOS RESIDUAL COMPUTATIONS
 !               -----------------------------

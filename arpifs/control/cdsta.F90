@@ -45,10 +45,20 @@ SUBROUTINE CDSTA
 USE YOMCT0   , ONLY : NCONF    ,LELAM
 USE YOMVRTL  , ONLY : L801TL
 USE YOMTNEWT , ONLY : LIDMODEL
-USE YOMGT0B  , ONLY : GPDEPART
-
+USE YOMGMV   , ONLY : GMV_DEPART,GMVS_DEPART
+USE YOMGFL   , ONLY : GFL_DEPART
+USE YOMVAR, ONLY: LMODERR
+USE MODEL_ERROR, ONLY: SPMODERR
+USE YOMCVA, ONLY: NVAPARAM
+USE ESTIM_PARAM, ONLY: ESTPARAM
+USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
+
+!      -----------------------------------------------------------------
+
+! * LOCAL:
+INTEGER_M :: JI
 
 !      -----------------------------------------------------------------
 
@@ -61,8 +71,17 @@ IF(NCONF/100 /= 4 .AND. NCONF/100 /= 6 .AND. .NOT. L801TL)THEN
 ENDIF
 
 IF (LIDMODEL) THEN
-  GPDEPART(:,:,:) = _ZERO_
+  IF(.NOT.ALLOCATED(GMV_DEPART)) CALL ABOR1('CDSTA:GMV_DEPART NOT ALLOCATED')
+  GMV_DEPART (:,:,:,:) = _ZERO_
+  GMVS_DEPART(:,:,:)   = _ZERO_
+  GFL_DEPART (:,:,:,:) = _ZERO_
 ENDIF
+
+IF (LMODERR) SPMODERR=_ZERO_
+
+DO JI=1,NVAPARAM
+  ESTPARAM(JI)=_ZERO_
+ENDDO
 
 !      -----------------------------------------------------------------
 

@@ -61,7 +61,8 @@ INTEGER_M :: KNOSOL
 INTEGER_M :: IOBTYP, ICDTYP, IOBSQNO, ICDSQNO,&
             &JSCAT, ISCAT, ICMOCH
 
-!     DUMMY LOGICAL SCALARS
+!     LOGICAL SCALARS
+LOGICAL      LLMESAGE, LLTAKEN
 
 !-----------------------------------------------------------------------
 #include "openmp_obs.h"
@@ -90,19 +91,25 @@ SCAT_LOOP: DO JSCAT = 1, MLNSET(KSET)
 
   IF(ICDTYP == NSCAT1 .OR. ICDTYP == NSCAT2      )         THEN
 
-    CALL ERSIN(ISCAT,KNOSOL)
+    CALL ERSIN(ISCAT,&
+              &IOBTYP,ICDTYP,IOBSQNO,ICDSQNO,&
+              &LLMESAGE,LLTAKEN,KNOSOL)
 
 !*         1.2          NSCAT
 
   ELSEIF(ICDTYP  == NSCAT4  )         THEN
 
 !   CALL NSCATIN(ISCAT,KNOSOL)
+!               &IOBTYP,ICDTYP,IOBSQNO,ICDSQNO,&
+!               &LLMESAGE,LLTAKEN)
 
 !*         1.3          QSCAT
 
   ELSEIF(ICDTYP  == NSCAT5  )         THEN
 
-!   CALL QSCATIN(ISCAT,KNOSOL)
+!   CALL QSCATIN(ISCAT,&
+!               &IOBTYP,ICDTYP,IOBSQNO,ICDSQNO,&
+!               &LLMESAGE,LLTAKEN)
 
 !*          1.4         UNKNOWN SCAT CODETYPE
 

@@ -1,13 +1,13 @@
-SUBROUTINE LACDYNTL(CDCONF,KPROMA,KSTART,KPROF,KFPASS,PDT &
+SUBROUTINE LACDYNTL(CDCONF,KPROMA,KSTART,KPROF,PDT &
                  &,PUT9  ,PVT9 &
                  &,PUT95 ,PVT95 &
-                 &,PUT0  ,PVT0  ,PTT0  ,PQT0  ,PO3T0 &
-                 &,PSVT0 ,PDIVT0,PSPT0 &
+                 &,PUT0  ,PVT0  ,PTT0  ,PGFL &
+                 &,PDIVT0,PSPT0 &
                  &,PTT0L ,PTT0M ,PSPT0L,PSPT0M &
                  &,PRES0 &
                  &,PKAP  &
                  &,PDELP0,PRDELP,PEVEL ,PVVEL ,PSGRTL,PSGRTM &
-                 &,PUT5  ,PVT5  ,PTT5  ,PQT5  ,PO3T5 &
+                 &,PUT5  ,PVT5  ,PTT5  ,PGFL5  &
                  &,PDIVT5,PSPT5 &
                  &,PTT5L ,PTT5M ,PSPT5L,PSPT5M &
                  &,PRES5 ,PKAP5 &
@@ -16,10 +16,10 @@ SUBROUTINE LACDYNTL(CDCONF,KPROMA,KSTART,KPROF,KFPASS,PDT &
                  &,POROG ,POROGL,POROGM &
                  &,PEDOTT9, PUNLT9, PVNLT9, PTNLT9, PSPNLT9 &
                  &,PEDOTT95, PUNLT95, PVNLT95, PTNLT95, PSPNLT95 &
-                 &,PUL9  ,PVL9  ,PTL9  ,PQL9 &
-                 &,PO3L9 ,PSVL9 ,PCL9 &
-                 &,PUL95 ,PVL95 ,PTL95 ,PQL95 &
-                 &,PO3L95,PCL95 &
+                 &,PUL9  ,PVL9  ,PTL9  ,PGFLL9 &
+                 &,PCL9 &
+                 &,PUL95 ,PVL95 ,PTL95 ,PGFLL95 &
+                 &,PCL95 &
                  &,PUL0  ,PVL0  ,PTL0  ,PX9 &
                  &,PUL05 ,PVL05 ,PTL05 ,PX95 &
                  &,PUT1  ,PVT1  ,PTT1  ,PSPT1 &
@@ -27,7 +27,7 @@ SUBROUTINE LACDYNTL(CDCONF,KPROMA,KSTART,KPROF,KFPASS,PDT &
                  &,PURL0 ,PVRL0 ,PWRL0 ,PURL9 ,PVRL9 &
                  &,PUSI  ,PVSI  ,PTSI  ,PSPSI &
                  &,PURL05,PVRL05,PWRL05,PURL95,PVRL95 &
-                 &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9 &
+                 &,PULP9,PVLP9,PTLP9,PGFLLP9 &
                  &,PURL  ,PVRL  ,PWRL &
                  &,PURL5 ,PVRL5 ,PWRL5 &
                  &,CDLOCK)
@@ -35,11 +35,9 @@ SUBROUTINE LACDYNTL(CDCONF,KPROMA,KSTART,KPROF,KFPASS,PDT &
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSA    ,NFLEN    ,LGPO3    ,&
-            &LGPL     ,LGPI     ,LGPA     ,LSPO3    ,LSPL     ,&
-            &LSPI     ,LSPA
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSA    ,NFLEN
 USE YOMSLPHY , ONLY : LSLPHY
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,&
+USE YOMCT0   , ONLY : LTWOTL   ,LSPRT    ,&
             &LNHDYN   ,LRPLANE  ,LSIDG   ,LVSLWBC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD     ,&
@@ -47,13 +45,14 @@ USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD     ,&
 USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,NVLAG    ,&
             &NWLAG    ,NTLAG   ,&
             &BETADT   ,VESL    ,XIDT     ,&
-            &LADVAMV  ,LADVF   ,LIMPF    ,L2TLFF   ,&
+            &LADVF   ,LIMPF    ,L2TLFF   ,&
             &LSETTLS  ,LELTRA  ,RCMSLP0
 USE YOMSTA   , ONLY : RTSUR
 USE YOMGEM   , ONLY : VETAH    ,VDELB    ,RSTRET
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 USE YOMTRSL  , ONLY : NTRSLTYPE
+USE YOM_YGFL , ONLY : YGFL, YQ
 
 #ifdef DOC
 !**** *LACDYNTL* Semi-Lagrangian scheme.  (tangent-linear version)
@@ -88,10 +87,6 @@ USE YOMTRSL  , ONLY : NTRSLTYPE
 !          KPROMA  - horizontal dimension.
 !          KSTART  - first element of work.
 !          KPROF   - depth of work.
-!          KFPASS  - number of passive scalars in grid-point space.
-!                    (currently matches with NFPASS, so this is the
-!                    number of passive scalars which are also transformed
-!                    in spectral space).
 !          PDT     - For a leap-frog scheme (three time level scheme):
 !                     'dt' at the first time-step, '2 dt' otherwise.
 !                    For a 2TL SL scheme: timestep 'dt'.
@@ -100,9 +95,6 @@ USE YOMTRSL  , ONLY : NTRSLTYPE
 !          PUT0    - U-component of the wind on layers at t.
 !          PVT0    - V-component of the wind on layers at t.
 !          PTT0    - temperature on layers at t.
-!          PQT0    - humidity "q" on layers at t.
-!          PO3T0   - ozone mixing ratio "O3" on layers at t.
-!          PSVT0   - passive scalars on layers at t.
 !          PDIVT0  - semi-reduced divergence "(M**2 D')" on layers at t.
 !          PSPT0   - ln(prehyds) at t.
 !          PTT0L   - zonal derivative of the t temperature.
@@ -136,9 +128,8 @@ USE YOMTRSL  , ONLY : NTRSLTYPE
 !          PUL9    - SL quantity to be interpolated at O for U-wind eqn.
 !          PVL9    - SL quantity to be interpolated at O for V-wind eqn.
 !          PTL9    - SL quantity to be interpolated at O for "T" equation.
-!          PQL9    - SL quantity to be interpolated at O for "q" equation.
+!          PGFLL9  - SL quantity to be interpolated at O 
 !          PO3L9   - SL quantity to be interpolated at O for "O3" equation.
-!          PSVL9   - SL quantity to be interpolated at O
 !                    for the passive scalar equations.
 !          PCL9    - 3D SL quantity to be interpolated at O
 !                    for the continuity equation.
@@ -233,7 +224,6 @@ CHARACTER*1,INTENT(IN) ::  CDCONF
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KSTART
 INTEGER_M,INTENT(IN) ::  KPROF
-INTEGER_M,INTENT(IN) ::  KFPASS
 ! * quantities linked with timestep.
 REAL_B,INTENT(IN) ::  PDT
 ! * t-dt quantities.
@@ -245,9 +235,7 @@ REAL_B,INTENT(IN) ::  PVT95(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PUT0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PVT0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PTT0(KPROMA,NFLEVG)
-REAL_B,INTENT(IN) ::  PQT0(KPROMA,NFLEVG)
-REAL_B,INTENT(IN) ::  PO3T0(KPROMA,NFLEVG)
-REAL_B,INTENT(IN) ::  PSVT0(KPROMA,NFLEVG,KFPASS)
+REAL_B,INTENT(IN) ::  PGFL(KPROMA,NFLEVG,YGFL%NDIM)
 REAL_B,INTENT(IN) ::  PDIVT0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PSPT0(KPROMA)
 REAL_B,INTENT(IN) ::  PTT0L(KPROMA,NFLEVG)
@@ -258,8 +246,7 @@ REAL_B,INTENT(IN) ::  PRES0(KPROMA,0:NFLEVG)
 REAL_B,INTENT(IN) ::  PUT5(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PVT5(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PTT5(KPROMA,NFLEVG)
-REAL_B,INTENT(IN) ::  PQT5(KPROMA,NFLEVG)
-REAL_B,INTENT(IN) ::  PO3T5(KPROMA,NFLEVG)
+REAL_B,INTENT(IN) ::  PGFL5(KPROMA,NFLEVG,YGFL%NDIM5)
 REAL_B,INTENT(IN) ::  PDIVT5(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PSPT5(KPROMA)
 REAL_B,INTENT(IN) ::  PTT5L(KPROMA,NFLEVG)
@@ -307,9 +294,7 @@ REAL_B,INTENT(INOUT) ::  PSPNLT95(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PUL9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PVL9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PTL9(KPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PQL9(KPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PO3L9(KPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PSVL9(KPROMA,NFLSA:NFLEN,KFPASS)
+REAL_B,INTENT(INOUT) ::  PGFLL9(KPROMA,NFLSA:NFLEN,YGFL%NUMFLDS)
 REAL_B,INTENT(INOUT) ::  PCL9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PUL0(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PVL0(KPROMA,NFLSA:NFLEN)
@@ -318,8 +303,7 @@ REAL_B,INTENT(INOUT) ::  PX9(KPROMA)
 REAL_B,INTENT(INOUT) ::  PUL95(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PVL95(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PTL95(KPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PQL95(KPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PO3L95(KPROMA,NFLSA:NFLEN)
+REAL_B,INTENT(INOUT) ::  PGFLL95(KPROMA,NFLSA:NFLEN,YGFL%NUMFLDS)
 REAL_B,INTENT(INOUT) ::  PCL95(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PUL05(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PVL05(KPROMA,NFLSA:NFLEN)
@@ -335,8 +319,7 @@ REAL_B,INTENT(INOUT) ::  PVT15(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PULP9 (KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PVLP9 (KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PTLP9 (KPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PQLP9 (KPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PO3LP9(KPROMA,NFLSA:NFLEN)
+REAL_B,INTENT(INOUT) ::  PGFLLP9 (KPROMA,NFLSA:NFLEN,YGFL%NUMFLDS)
 
 ! * OUTPUT:
 REAL_B,INTENT(OUT) ::  PURL0(KPROMA,NFLSA:NFLEN)
@@ -379,7 +362,7 @@ REAL_B :: ZSDIV5(KPROMA)
 INTEGER_M :: IDPSFI
 
 ! * LOCAL LOGICAL SCALARS:
-LOGICAL :: LL2TLFF1, LLADVA, LLADVI, LLADVL, LLSETTLS, LLADVO3
+LOGICAL :: LL2TLFF1, LLSETTLS
 
 ! * LOCAL REAL SCALARS:
 REAL_B :: ZBETA, ZBT, ZDTS2, ZESGM, ZESGP
@@ -401,15 +384,12 @@ IF(CDLOCK /= 'LACDYNTL') CALL ABOR1('LACDYNTL: BAD NUMBER OF ARGUMENTS!')
 
 CALL LASURE(CDCONF,BETADT,LSIDG &
            &,KPROMA,KSTART,KPROF,NFLEVG,RSTRET,PDT,VESL &
-           &,LSPL,LSPI,LSPA,LGPL,LGPI,LGPA,LADVAMV &
            &,LEPHYS,LMPHYS,LAGPHY,NDPSFI,L2TLFF &
            &,PGM &
            &,ZDTS2,ZBETA,ZBT &
-           &,LLADVL,LLADVI,LLADVA,IDPSFI,LL2TLFF1 &
+           &,IDPSFI,LL2TLFF1 &
            &,ZBDT,ZREDIV,ZESGP,ZESGM &
            &)
-! In semi-Lagrangian, ozone is always advected if present:
-LLADVO3=LSPO3.OR.LGPO3     !! also set in LAPINETL
 
 !     ------------------------------------------------------------------
 
@@ -419,9 +399,9 @@ LLADVO3=LSPO3.OR.LGPO3     !! also set in LAPINETL
 CALL LASSIETL(KPROMA,KSTART,KPROF,NFLEVG &
  &,LTWOTL,LSPRT,LIMPF &
  &,RD,RV &
- &,PUT0,PVT0,PDIVT0,PQT0 &
+ &,PUT0,PVT0,PDIVT0,PGFL(1,1,YQ%MP) &
  &,PTT0L,PTT0M,PSPT0L,PSPT0M &
- &,PUT5,PVT5,PDIVT5,PQT5 &
+ &,PUT5,PVT5,PDIVT5,PGFL5(1,1,YQ%MP5) &
  &,PTT5L,PTT5M,PSPT5L,PSPT5M &
  &,PRCORI &
  &,ZSDIV0,ZTOD0,ZGAGT0L,ZGAGT0M &
@@ -451,8 +431,8 @@ CALL LAVENTTL(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN &
 !*       4.    COMPUTATION OF THE 3D-EQUATIONS RIGHT-HAND SIDE TERMS.
 !              ------------------------------------------------------
 
-CALL LATTEXTL(KPROMA,KSTART,KPROF,KFPASS,NFLEVG,NFLSA,NFLEN &
-           &,NWLAG,NTLAG,LLADVO3 &
+CALL LATTEXTL(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN &
+           &,NWLAG,NTLAG&
            &,ZDTS2,ZBT,ZBDT,XIDT &
            &,NSTEP,NTRSLTYPE,LTWOTL,LSETTLS,LADVF,L2TLFF &
            &,ZESGP,ZESGM &
@@ -460,18 +440,18 @@ CALL LATTEXTL(KPROMA,KSTART,KPROF,KFPASS,NFLEVG,NFLSA,NFLEN &
            &,PSGRTL,PSGRTM,PRCORI,POMVRL,POMVRM,RCMSLP0 &
            &,POROG,POROGL,POROGM,RTSUR,RD,RCORDIH,RCORDIF &
            &,PKAP,PVVEL,PRDELP,PEVEL &
-           &,PUT0,PVT0,PTT0,PQT0,PO3T0,PSVT0 &
+           &,PUT0,PVT0,PTT0,PGFL &
            &,ZGAGT5L,ZGAGT5M,ZTOD5,PSGRT5L,PSGRT5M &
            &,PKAP5,PVVEL5,PRDELP5,PEVEL5 &
-           &,PUT5,PVT5,PTT5,PQT5,PO3T5 &
+           &,PUT5,PVT5,PTT5,PGFL5 &
            &,PUNLT9,PVNLT9,PTNLT9 &
            &,PUL0,PVL0,PTL0 &
-           &,PUL9,PVL9,PTL9,PQL9,PO3L9,PSVL9 &
+           &,PUL9,PVL9,PTL9,PGFLL9 &
            &,PUT1,PVT1,PTT1 &
            &,PUSI,PVSI,PTSI &
            &,PUNLT95,PVNLT95,PTNLT95 &
            &,PUL05,PVL05,PTL05 &
-           &,PUL95,PVL95,PTL95,PQL95,PO3L95 &
+           &,PUL95,PVL95,PTL95,PGFLL95 &
            &,PUT15,PVT15 &
            &,'LATTEXTL')
 
@@ -501,16 +481,16 @@ CALL LATTESTL(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN &
 !*       7.    UPPER AND LOWER LATERAL BOUNDARIES CONDITIONS.
 !              ----------------------------------------------
 
-CALL LAVABOTL(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,KFPASS &
+CALL LAVABOTL(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN &
            &,NVLAG,NWLAG,NTLAG &
-           &,LSLPHY,LL2TLFF1,LGPO3 &
-           &,PUL9,PVL9,PTL9,PQL9,PO3L9,PCL9,PSVL9 &
-           &,PUL95,PVL95,PTL95,PQL95,PO3L95,PCL95 &
+           &,LSLPHY,LL2TLFF1 &
+           &,PUL9,PVL9,PTL9,PGFLL9,PCL9 &
+           &,PUL95,PVL95,PTL95,PGFLL95,PCL95 &
            &,PUL0,PVL0,PTL0 &
            &,PURL0,PVRL0,PWRL0,PURL9,PVRL9 &
            &,PUL05,PVL05,PTL05 &
            &,PURL05,PVRL05,PWRL05,PURL95,PVRL95 &
-           &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9 &
+           &,PULP9,PVLP9,PTLP9,PGFLLP9 &
            &,'LAVABOTL')
 
 !     ------------------------------------------------------------------

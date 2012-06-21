@@ -1,8 +1,11 @@
-SUBROUTINE dot_product_ctlvec(cv1,cv2,prod)
+SUBROUTINE dot_product_ctlvec(cv1,cv2,prod1,prod2,prod3,prod4,prod5,ldnorm)
 
 !   Purpose.
 !   --------
 !     Scalar product for distributed control variable
+
+! DO NOT CALL THIS SUBROUTINE DIRECTLY. USE INTERFACE PROVIDED
+! IN MODULE CONTROL_VECTORS INSTEAD.
 !
 !   Author.
 !   -------
@@ -35,16 +38,16 @@ USE MPL_MODULE
 IMPLICIT NONE
 
 TYPE (control_vector), INTENT(IN) :: cv1,cv2
-REAL_B, INTENT(OUT) :: prod
+REAL_B, INTENT(OUT) :: prod1,prod2,prod3,prod4,prod5
+LOGICAL, INTENT(IN) :: ldnorm
 
 TYPE(SPECTRAL_FIELD) :: zspic, zspme
-INTEGER_M :: iflds,ioff,ilic,ilme,iltv,ilens,ja,jb,jp,ilevl,ilevg,itvw,ileng
+INTEGER_M :: iflds,ioff,ilic,ilme,iltv,ilens,ja,jb,jp,ilevl,ilevg,itvw,ileng,ii
 INTEGER_M :: ilenr(NPRTRW),idisp(NPRTRW),inumlev(NPRTRV),jdisp(NPRTRV)
-REAL_B :: zz
 REAL_B, ALLOCATABLE :: zprodms(:), zallms(:), zloclevs(:), zalllevs(:)
 
 CALL GSTATS(255,0)
-CALL check(cv1,cv2)
+CALL GSTATS(1923,0)
 
 CALL inq_spec(zspic,cv1%nsmax,cv1%nmsmax,cv1%ns3d,cv1%ns2d,cv1%ns1d)
 iflds=zspic%nflevl
@@ -107,40 +110,45 @@ IF (cv1%lam1d) THEN
 ENDIF
 ALLOCATE(zprodms(ilens))
 
-CALL pack_loc_ms(zspic,cv1%data(cv1%bgn_ic:cv1%end_ic), &
-               & cv2%data(cv2%bgn_ic:cv2%end_ic),zprodms(1:ilic))
+CALL GSTATS(1923,1)
+
+CALL pack_loc_ms(zspic,cv1%initcv(:),cv2%initcv(:),zprodms(1:ilic))
 ioff=ilic
 
 IF (cv1%lmoderr) THEN
-  CALL pack_loc_ms(zspic,cv1%data(cv1%bgn_me:cv1%end_me), &
-                 & cv2%data(cv2%bgn_me:cv2%end_me),zprodms(ioff+1:ioff+ilme))
+  CALL pack_loc_ms(zspme,cv1%moderr(:),cv2%moderr(:),zprodms(ioff+1:ioff+ilme))
   ioff=ioff+ilme
 ENDIF
 
 IF (cv1%ltovscv) THEN
-  CALL pack_loc_tovs(cv1%data(cv1%bgn_tv:cv1%end_tv),&
-                   & cv2%data(cv2%bgn_tv:cv2%end_tv),zprodms(ioff+1:ioff+iltv))
+  CALL pack_loc_tovs(cv1%tovscv(:),cv2%tovscv(:),zprodms(ioff+1:ioff+iltv))
 ENDIF
 
 ! Get all the Ms
 ! --------------
+CALL GSTATS(1923,0)
 ileng=SUM(ilenr(:))
 ALLOCATE(zallms(ileng))
+CALL GSTATS(1923,1)
 
+CALL GSTATS(656,0)
 CALL MPL_ALLGATHERV(PSENDBUF=zprodms(1:ilens),PRECVBUF=zallms,&
  & KRECVCOUNTS=ilenr,KCOMM=MPL_ALL_MS_COMM,CDSTRING='DOT_PRODUCT_CTLVEC:')
+CALL GSTATS(656,1)
 
+CALL GSTATS(1923,0)
 IF (ALLOCATED(zprodms)) DEALLOCATE(zprodms)
 idisp(1)=0
 DO ja=2,NPRTRW
   idisp(ja)=idisp(ja-1)+ilenr(ja-1)
 ENDDO
 ALLOCATE(zloclevs(ilevl))
+CALL GSTATS(1923,1)
 
-CALL pack_all_ms(zspic,zallms,zloclevs(1:iflds),idisp)
+CALL pack_all_ms(zspic,zallms,zloclevs(1:iflds),idisp,ldnorm)
 ioff=iflds
 IF (cv1%lmoderr) THEN
-  CALL pack_all_ms(zspme,zallms,zloclevs(ioff+1:ioff+iflds),idisp)
+  CALL pack_all_ms(zspme,zallms,zloclevs(ioff+1:ioff+iflds),idisp,ldnorm)
   ioff=ioff+iflds
 ENDIF
 IF (cv1%ltovscv) THEN
@@ -150,44 +158,64 @@ ENDIF
 IF (ALLOCATED(zallms)) DEALLOCATE(zallms)
 IF (cv1%lam1d) THEN
 ! Nothing until now because this stuff is already on all procs
-  CALL pack_loc_lam(zspic,cv1%data(cv1%bgn_la:cv1%end_la), &
-                  & cv2%data(cv2%bgn_la:cv2%end_la), &
+  CALL pack_loc_lam(zspic,cv1%lamcv(:),cv2%lamcv(:), &
                   & zloclevs(ioff+1:ioff+zspic%nflevl))
 ENDIF
 
 ! Gather values for all levels
 ! ----------------------------
+CALL GSTATS(1923,0)
 ALLOCATE(zalllevs(ilevg))
+CALL GSTATS(1923,1)
 
+CALL GSTATS(656,0)
 CALL MPL_ALLGATHERV(PSENDBUF=zloclevs(1:ilevl),PRECVBUF=zalllevs, &
  & KRECVCOUNTS=inumlev,KCOMM=MPL_ALL_LEVS_COMM,CDSTRING='DOT_PRODUCT_CTLVEC:')
+CALL GSTATS(656,1)
 
+CALL GSTATS(1923,0)
 IF (ALLOCATED(zloclevs)) DEALLOCATE(zloclevs)
 jdisp(1)=0
 DO jb=2,NPRTRV
   jdisp(jb)=jdisp(jb-1)+inumlev(jb-1)
 ENDDO
 
-CALL sum_all_levs(zspic,zalllevs,jdisp,prod)
+CALL sum_all_levs(zspic,zalllevs,jdisp,prod1)
+
 IF (cv1%lmoderr) THEN
-  CALL sum_all_levs(zspme,zalllevs,jdisp,zz)
-  prod=prod+zz
+  CALL sum_all_levs(zspme,zalllevs,jdisp,prod2)
+ELSE
+  prod2=_ZERO_
 ENDIF
+
 IF (cv1%ltovscv) THEN
-  CALL sum_all_tovs(zalllevs,jdisp,zz)
-  prod=prod+zz
+  CALL sum_all_tovs(zalllevs,jdisp,prod3)
+ELSE
+  prod3=_ZERO_
 ENDIF
+
 IF (cv1%lam1d) THEN
   zspic%ns2g=0
   zspic%ns2d=0
   zspic%ns2l(:)=0
-  CALL sum_all_levs(zspic,zalllevs,jdisp,zz)
-  prod=prod+zz
+  CALL sum_all_levs(zspic,zalllevs,jdisp,prod4)
+ELSE
+  prod4=_ZERO_
+ENDIF
+
+IF (cv1%npara>0) THEN
+  prod5=_ZERO_
+  DO ii=1,cv1%npara
+    prod5=prod5+cv1%params(ii)*cv2%params(ii)
+  ENDDO
+ELSE
+  prod5=_ZERO_
 ENDIF
 
 CALL deallocate_spec(zspic)
 IF (cv1%lmoderr) CALL deallocate_spec(zspme)
 IF (ALLOCATED(zalllevs)) DEALLOCATE(zalllevs)
+CALL GSTATS(1923,1)
 
 CALL GSTATS(255,1)
 
@@ -221,7 +249,11 @@ prodms(:)=_ZERO_
 ! For OpenMP, parallelisation on jf loop will NOT give
 ! reproducible results, parallelisation on jm will. YT
 j2d=spec%ns2d*spec%nspec2
+
+CALL GSTATS(1054,0)
 IF (.NOT.LELAM) THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC)&
+!$OMP&PRIVATE(JM,JF,JFOFF,JMOFF,IM,JS1,ILEN,JS,JSOFF,JL)
   DO jm=1,spec%NUMP
     DO jf=1,spec%ns3d
       jfoff=j2d+(jf-1)*spec%nspec2*spec%nflevl
@@ -237,7 +269,10 @@ IF (.NOT.LELAM) THEN
       ENDDO
     ENDDO
   ENDDO
+!$OMP END PARALLEL DO
 ELSE
+!$OMP PARALLEL DO SCHEDULE(STATIC)&
+!$OMP&PRIVATE(JM,JF,JFOFF,JMOFF,IM,JS1,ILEN,JS,JSOFF,JL)
   DO jm=1,spec%NUMP
     DO jf=1,spec%ns3d
       jfoff=j2d+(jf-1)*spec%nspec2*spec%nflevl
@@ -253,11 +288,13 @@ ELSE
       ENDDO
     ENDDO
   ENDDO
+!$OMP END PARALLEL DO
 ENDIF
 
 j3d=0
 jmoff=spec%nflevl*spec%NUMP
 IF (.NOT.LELAM) THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JM,JF,JFOFF,IM,ILEN,JS,JSOFF)
   DO jm=1,spec%NUMP
     DO jf=1,spec%ns2d
       jfoff=j3d+(jf-1)*spec%nspec2
@@ -269,7 +306,9 @@ IF (.NOT.LELAM) THEN
       ENDDO
     ENDDO
   ENDDO
+!$OMP END PARALLEL DO
 ELSE
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JM,JF,JFOFF,IM,ILEN,JS,JSOFF)
   DO jm=1,spec%NUMP
     DO jf=1,spec%ns2d
       jfoff=j3d+(jf-1)*spec%nspec2
@@ -281,18 +320,21 @@ ELSE
       ENDDO
     ENDDO
   ENDDO
+!$OMP END PARALLEL DO
 ENDIF
+CALL GSTATS(1054,1)
 
 END SUBROUTINE pack_loc_ms
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE pack_all_ms(spec,pallms,prodsp,kdisp)
+SUBROUTINE pack_all_ms(spec,pallms,prodsp,kdisp,ldnorm)
 
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: spec
 REAL_B, INTENT(IN) :: pallms(:)
 REAL_B, INTENT(OUT) :: prodsp(:)
 INTEGER_M, INTENT(INOUT) :: kdisp(NPRTRW)
+LOGICAL, INTENT(IN) :: ldnorm
 
 INTEGER_M :: jm, jl, ja, iflds, im, jj, iiismax
 REAL_B, ALLOCATABLE :: zallms(:,:)
@@ -334,10 +376,12 @@ ENDDO
 
 ! Total scalar products
 ! ---------------------
-prodsp(:) = zallms(:,0)
+prodsp(:) = _ZERO_
 DO jm=1,iiismax
   prodsp(:) = prodsp(:) + zallms(:,jm)
 ENDDO
+IF (LDNORM.AND..NOT.LELAM) prodsp(:) = _TWO_ * prodsp(:)
+prodsp(:) = prodsp(:) + zallms(:,0)
 
 IF (ALLOCATED(zallms)) DEALLOCATE(zallms)
 
@@ -400,6 +444,7 @@ INTEGER_M :: ii,jj
 
 ! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 
+CALL GSTATS(1942,0)
 prods(:)=_ZERO_
 IF (LTOVSREP) THEN
   IF (SIZE(prods)/=NOBTOV) CALL ABOR1('prods wrong size NOBTOV')
@@ -413,6 +458,7 @@ ELSE
     prods(1) = prods(1) + tovscv1(ii)*tovscv2(ii)
   ENDDO
 ENDIF
+CALL GSTATS(1942,1)
 
 END SUBROUTINE pack_loc_tovs
 

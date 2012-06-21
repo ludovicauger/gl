@@ -13,7 +13,7 @@ NAMELIST/NAMPHY1/&
 &HSOL     , HSOLIWR  , HSOLIT0  , OMTPRO   , OMWPRO   , RC1MAX   ,&
 &RCTGLA   , RCGMAX   , RCTVEG   , RD1      , RD2GLA   , RD2MER   ,&
 &RGL      , RHOMAX   , RHOMIN   , RSMAX    , RTINER   , RZ0GLA   ,&
-&RZ0MER   , RZHGLA   , RZHMER   , TMERGL   , TOEXP    , TOLIN    ,&
+&RZ0MER   , RZHZ0G   , RZHZ0M   , TMERGL   , TOEXP    , TOLIN    ,&
 &TREF4    , SODELX   , WCRIN    , WCRINC   , WCRING   , WNEW     ,&
 &WPMX     , WSMX     , XCRINR   , XCRINV   ,&
 &LIMC     , LIMW     , LC1VAP   ,&

@@ -24,7 +24,8 @@
 !  LVERAL  : .T. non mise a jour des flags de qualite des observations
 !  RCLIMCA : coef. de rappel vers la climatologie des champs de surface
 !  RCLISST : coef. de rappel vers la climatologie de SST
-!  NSSTLIS : rappel vers la SST americaine (et nb de jours de retard possibles)
+!  NSSTLIS : rappel vers la SST americaine (et nb de jours de retard possible)
+!  NSEAICE : utilsation limite glace SSM/I (et nb de jours de retard possible)
 !----------------------------------------------------------------------
 NAMELIST / NACTEX / LAEINC  , LAEOMF  , &
                   & LAEOMN  , LAECHK  , LAEPDS  , LAEUVT  , &
@@ -32,5 +33,5 @@ NAMELIST / NACTEX / LAEINC  , LAEOMF  , &
                   & LAESNM  , LAESST  , LAEICS  , LAECDS  , &
                   & LAESTU  , LAESTA  , LAEWIO  , LAERFO  , &
                   & LVERAL  , NAEINC  , &
-                  & RCLIMCA , RCLISST , NSSTLIS
+                  & RCLIMCA , RCLISST , NSSTLIS , NSEAICE
 !----------------------------------------------------------------------

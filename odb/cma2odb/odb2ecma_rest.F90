@@ -3,6 +3,11 @@ SUBROUTINE odb2ecma_rest(KPOOLNO,PDDR,KDDR)
 USE yomdb
 USE YOMCMDDR, ONLY : NLENCD1, NLENCD2
 IMPLICIT NONE
+INTERFACE
+#include "getatdb.h"
+#include "abortdb.h"
+#include "putatdb.h"
+END INTERFACE
 INTEGER_M, INTENT(IN)  :: KDDR, KPOOLNO
 REAL_B,    INTENT(OUT) :: PDDR(KDDR)
 

@@ -11,6 +11,14 @@ USE yomct0b, only : LECMWF
 USE yomcoctp, only : NEWPPCD
 USE odbmp, only : ODBMP_global
 implicit none
+INTERFACE
+#include "getactivedb.h"
+#include "opendb.h"
+#include "abortdb.h"
+#include "shuffle_rest.h"
+#include "swapoutdb.h"
+#include "closedb.h"
+END INTERFACE
 INTEGER_M, intent(in) :: myproc, nproc, pid
 character(len=20) :: dbname = 'ECMA'
 character(len=256) :: cmafile, arg, env
@@ -26,7 +34,6 @@ logical LL_catfile, LL_ngiven
 logical LLtransform, LLsave
 INTEGER_M :: numtsl, stepsize, t, tslot, ioffset, numtsl_saved
 INTEGER_M, allocatable :: tsl(:,:) ! numtsl x 2
-INTEGER_M,external :: getactivedb
 INTEGER_M :: ITOVSOH, ITOPASS, ITO1DVA, ITO1DSL, ITO1DUL, ITOBICO, &
     ISSMIOH, ISSPASS, ISS1DVA, ISS1DSL, ISS1DUL, IATOVOH, IATPASS, &
     IAT1DVA, IAT1DSL, IAT1DUL, IATBICO
@@ -286,7 +293,8 @@ do jj=jsta,jend
 
     !-- Do the rest
     LLtransform = .FALSE.
-    CALL shuffle_rest(poolno,NANDAT,NANTIM,lenddrs,ddrs,LLtransform,numtsl)
+    CALL shuffle_rest(poolno,NANDAT,NANTIM,&
+                      lenddrs,ddrs,LLtransform,numtsl,NRESUPD)
 
     deallocate(robsar)
     deallocate(tsl)

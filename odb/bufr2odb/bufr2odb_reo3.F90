@@ -115,14 +115,15 @@
     INTEGER_M                                :: i_027001, i_028001
     INTEGER_M                                :: i_007022, i_005043, i_020010, i_020016, i_033003
     INTEGER_M                                :: i_010040, i_007004, i_015020, i_010002
+    INTEGER_M                                :: i_012101, i_013098
     
 
 
     INTEGER_M                                :: val
     INTEGER_M                                :: number_of_variables
 
-    INTEGER_M, dimension( 3)                 :: B_index
-    INTEGER_M, dimension( 3)                 :: B_list=(/007004, 015020, 010002/)
+    INTEGER_M, dimension( 5)                 :: B_index
+    INTEGER_M, dimension( 5)                 :: B_list=(/007004, 015020, 010002, 012101, 013098/)
 
 
 
@@ -138,6 +139,7 @@
     INTEGER_M                                :: total_bufr_size
     INTEGER_M                                :: offset,start,inc
     INTEGER_M                                :: number_of_levels_1
+    INTEGER_M                                :: sat_inst_idx
 
     character(len=256), dimension(:), allocatable :: csgn
 
@@ -186,16 +188,29 @@
 !   Set number of variables for temp and pilot
 !   ------------------------------------------
    
+    call busel(ktdlen,ktdlst,ktdexl,ktdexp,ierr)
+    if(ierr.ne.0) call bexit(2)
+
+!   Find position of satellite instrument
+
+    sat_inst_idx=0
+    do i=1,ktdexl
+      if(ktdexp(i) == 002019) then
+        sat_inst_idx=i
+        exit
+      end if
+    end do
+
     if(ksec1(7) == 206 ) then
        number_of_variables=1
+       if(nint(values(sat_inst_idx)) ==  161 .or. &
+          nint(values(sat_inst_idx)) ==  172) number_of_variables=3
     else
        print*,'Wrong subtype for reo3 data ', ksec1(7)
        call bexit(2)
     end if
 
 
-    call busel(ktdlen,ktdlst,ktdexl,ktdexp,ierr)
-    if(ierr.ne.0) call bexit(2)
 
     if( thinning > 1 ) then
 
@@ -456,6 +471,8 @@
       i_010002=0
       i_015020=0
       i_007004=0
+      i_012101=0
+      i_013098=0
 
 
       do ix=1,kbox 
@@ -584,39 +601,63 @@
       else
          hdr(iobs,i_subsetno)= 0
       end if
-      if(ibst == 2) then
-        hdr(iobs,i_sensor)= nvind
-        hdr(iobs,i_satinst)=170    ! GOMI/I
-      else
-        hdr(iobs,i_satinst)= 363   ! SBUV/I
-        hdr(iobs,i_sensor)= nvind
-      end if
+
+      hdr(iobs,i_sensor)= nvind
+       hdr(iobs,i_satinst)=nint(vals(i_002019))
+
+!     if(ibst == 2) then
+!       hdr(iobs,i_sensor)= nvind
+!       hdr(iobs,i_satinst)=170    ! GOMI/I
+!     elseif(ibst == 60) then    
+!       hdr(iobs,i_sensor)= nvind
+!       hdr(iobs,i_satinst)=vals(i_002019)  ! Envisat ( gomos 172, mipas 161, sciamachy 175)
+!     else
+!       hdr(iobs,i_satinst)= 363   ! SBUV/I
+!       hdr(iobs,i_sensor)= nvind
+!     end if
       
       
 
 !     Set body table 
 
-!     Loop through all levels
-!     ------------------------
-
-
-
 !     Ozone
 !     -----
 
       entry_number=0
-      start=30
+      if(hdr(iobs,i_satinst) == 161) then
+        start=28
+        inc=5
+      elseif( hdr(iobs,i_satinst) == 172) then
+        start=28
+        inc=5
+      else
+         start=30
+         inc=3
+      end if
+
       number_of_levels_1=nint(vals(i_010040))
-      inc=3
+
+!     Loop through all levels
+!     ------------------------
 
       do k=1,number_of_levels_1
 
-      start=start+4
+      if(hdr(iobs,i_satinst) == 172) then
+!        GOMOS
+         start=start+6
+      elseif(hdr(iobs,i_satinst) == 161) then
+!        MIPAS
+         start=start+6
+      else
+         start=start+4
+      end if
 
       B_index = 0
       i_007004=0
       i_015020=0
       i_010002=0
+      i_012101=0
+      i_013098=0
 
 
       do iy=start,start+inc
@@ -628,12 +669,16 @@
            if(B_list(ix) == 007004 .and. i_007004 == 0 ) i_007004=B_index(ix)
            if(B_list(ix) == 015020 ) i_015020=B_index(ix)
            if(B_list(ix) == 010002 ) i_010002=B_index(ix)
+           if(B_list(ix) == 012101 ) i_012101=B_index(ix)
+           if(B_list(ix) == 013098 ) i_013098=B_index(ix)
         end if
       end do
       end do
 
       
 
+!     Loop through variables
+!     ----------------------
 
       do j=1,size(B_list)
 
@@ -680,6 +725,81 @@
            errstat(jobs, m_pers_error     ) = -nvind
            errstat(jobs, m_fg_error       ) = -nvind
 
+       case( 012101)
+
+!          Temprerature
+!          --------
+
+           jobs=jobs+1
+           entry_number=entry_number+1
+
+           val= g_t
+           body(jobs,j_varno)  = val
+           body(jobs,j_vertco_type) = g_pressure
+
+           br=i_012101
+           ival=0
+           irval=0
+
+           skip=27
+           width=2
+           call sbyte(irval,ival,skip,width)
+           body(jobs,j_rdbflag)=irval
+           body(jobs,j_entryno)=entry_number
+           body(jobs,j_press)=vals(i_007004)
+           body(jobs,j_press_rl)=vals(i_007004+1)
+           body(jobs,j_obsvalue)=vals(i_012101)
+           body(jobs,j_an_depar)=-nvind
+           body(jobs,j_fg_depar)=-nvind
+           body(jobs,j_fg_check_1)=-nvind
+           body(jobs,j_fg_check_2)=-nvind
+
+!          Height in aux1
+           body(jobs,j_aux1)=vals(i_010002)
+
+           errstat(jobs, m_final_obs_error) = -nvind
+           errstat(jobs, m_obs_error      ) = vals(i_012101+klen)
+           errstat(jobs, m_repres_error   ) = -nvind
+           errstat(jobs, m_pers_error     ) = -nvind
+           errstat(jobs, m_fg_error       ) = -nvind
+
+       case( 013098)
+
+!          PWC
+!          --------
+
+           jobs=jobs+1
+           entry_number=entry_number+1
+
+           val= g_pwc
+           body(jobs,j_varno)  = val
+           body(jobs,j_vertco_type) = g_pressure
+
+           br=i_013098
+           ival=0
+           irval=0
+
+           skip=27
+           width=2
+           call sbyte(irval,ival,skip,width)
+           body(jobs,j_rdbflag)=irval
+           body(jobs,j_entryno)=entry_number
+           body(jobs,j_press)=vals(i_007004)
+           body(jobs,j_press_rl)=vals(i_007004+1)
+           body(jobs,j_obsvalue)=vals(i_013098)
+           body(jobs,j_an_depar)=-nvind
+           body(jobs,j_fg_depar)=-nvind
+           body(jobs,j_fg_check_1)=-nvind
+           body(jobs,j_fg_check_2)=-nvind
+
+!          Height in aux1
+           body(jobs,j_aux1)=vals(i_010002)
+
+           errstat(jobs, m_final_obs_error) = -nvind
+           errstat(jobs, m_obs_error      ) = vals(i_013098+klen)
+           errstat(jobs, m_repres_error   ) = -nvind
+           errstat(jobs, m_pers_error     ) = -nvind
+           errstat(jobs, m_fg_error       ) = -nvind
 
 
        case default

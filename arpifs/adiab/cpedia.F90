@@ -1,6 +1,6 @@
 SUBROUTINE CPEDIA(CDCONF,KPROMA,KIDIA,KFDIA,LDFSTEP,LDMLPP,LDRSACC &
  &, PFPLCL ,PFPLCN ,PFPLSL ,PFPLSN &
- &, PFRSO  ,PFRSOD ,PFRTH  ,PFRTHD &
+ &, PFRSO  ,PFRSOD ,PFRTH  ,PFRTHD ,PUVDF  , PPARF  , PCAPE &
  &, PDIFTS ,PDIFTQ ,PSTRTU ,PSTRTV &
  &, PFCLL  ,PFCLN  ,PTCLS  ,PISUND &
  &, PVDIS  ,PVDISG ,PUSTRG &
@@ -12,6 +12,7 @@ SUBROUTINE CPEDIA(CDCONF,KPROMA,KIDIA,KFDIA,LDFSTEP,LDMLPP,LDRSACC &
  &, PVTTRC ,PVTSRC ,PVSTRC ,PVSSRC ,PVES, PVSMLT, PV10FG, PVLSPF&
  &, PDSSHF ,PDSLHF ,PDMSL &
  &, PDSSR  ,PDSTR  ,PDSSRD ,PDSTRD ,PDTSR  ,PDTTR  &
+ &, PDUVDF ,PDPARF ,PDCAPE &
  &, PDEWSS ,PDNSSS ,PDE    ,PDLGWS &
  &, PDMGWS ,PDGWD  ,PDMX2T ,PDMN2T ,PDRO  &
  &, PDCSF  ,PDLSSF &
@@ -46,6 +47,9 @@ SUBROUTINE CPEDIA(CDCONF,KPROMA,KIDIA,KFDIA,LDFSTEP,LDMLPP,LDRSACC &
 !        PFRTH    : longwave radiative flux.
 !        PFRSOD   : downward shortwave radiative flux at surface.
 !        PFRTHD   : downward longwave radiative flux at surface.
+!        PUVDF    : downward UV flux at surface
+!        PPARF    : downward PAR flux at surface
+!        PCAPE    : CAPE
 !        PDIFTS   : sensible heat flux from vertical diffusion
 !        PDIFTQ   : moisture flux from vertical diffusion
 !        PSTRTU   : flux of u momentum from vertical diffusion
@@ -85,6 +89,9 @@ SUBROUTINE CPEDIA(CDCONF,KPROMA,KIDIA,KFDIA,LDFSTEP,LDMLPP,LDRSACC &
 !        PDSTRD   : surface thermal radiation downwards   (output)
 !        PDTSR    : top solar radiation                   (output)
 !        PDTTR    : top thermal radiation                 (output)
+!        PDUVDF   : surface UV                            (output)
+!        PDPARF   : surface PAR                           (output)
+!        PDCAPE   : CAPE                                  (output)
 !        PDEWSS   : U-sterss                              (output)
 !        PDNSSS   : V-stress                              (output)
 !        PDE      : evaporation                           (output)
@@ -141,18 +148,20 @@ SUBROUTINE CPEDIA(CDCONF,KPROMA,KIDIA,KFDIA,LDFSTEP,LDMLPP,LDRSACC &
 !      Modified     : 00-03-06 by A.Beljaars: PP of TTRC,TSRC,STRC,SSRC,ES,SMLT,10FG,LSPF
 !      Modified     : 00-11-27 S. Abdalla: Force MSL computations at first step (line~350)
 !      Modified     : 15-10-01 D.Salmond FULLIMP mods
+!      Modified     : 02-09-01 JJMorcrette UV, PAR, CAPE
 
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG ,LGPO3 ,LGPL ,LGPI
+USE YOMDIM   , ONLY : NFLEVG 
 USE YOMDYN   , ONLY : TSTEP
 USE YOMSTA   , ONLY : NLEXTRAP
 USE YOMPPC   , ONLY : M2DGGP ,NO2DGG
 USE YOMFPC   , ONLY : MFPPHY ,NFPPHY
-USE YOMCT0   , ONLY : LFPOS  
+USE YOMCT0   , ONLY : LFPOS
+USE YOM_YGFL, ONLY :  YO3, YL, YI   
 
 
 IMPLICIT NONE
@@ -180,6 +189,7 @@ REAL_B :: PFPLCN(KPROMA,0:NFLEVG), PFPLSL(KPROMA,0:NFLEVG)
 REAL_B :: PFPLSN(KPROMA,0:NFLEVG)
 REAL_B :: PFRSO (KPROMA,0:NFLEVG), PFRSOD(KPROMA)
 REAL_B :: PFRTH (KPROMA,0:NFLEVG), PFRTHD(KPROMA)
+REAL_B :: PUVDF (KPROMA), PPARF(KPROMA), PCAPE(KPROMA)
 REAL_B :: PDIFTS(KPROMA,0:NFLEVG), PDIFTQ(KPROMA,0:NFLEVG)
 REAL_B :: PSTRTU(KPROMA,0:NFLEVG), PSTRTV(KPROMA,0:NFLEVG)
 REAL_B :: PVDIS (KPROMA)
@@ -200,6 +210,7 @@ REAL_B :: PDMSL  (KPROMA)
 REAL_B :: PDSSR  (KPROMA),PDSTR  (KPROMA),PDTSR  (KPROMA)
 REAL_B :: PDSSRD (KPROMA),PDSTRD (KPROMA)
 REAL_B :: PDTTR  (KPROMA),PDEWSS (KPROMA),PDNSSS (KPROMA)
+REAL_B :: PDUVDF (KPROMA),PDPARF (KPROMA),PDCAPE (KPROMA)
 REAL_B :: PDE    (KPROMA)
 REAL_B :: PDLGWS (KPROMA)
 REAL_B :: PDMGWS (KPROMA),PDGWD  (KPROMA),PDMX2T (KPROMA)
@@ -263,6 +274,9 @@ IF(LDRSACC.AND.(LDFSTEP.OR.LDMLPP)) THEN
     PDTSR (JROF)= PFRSO (JROF,0     )*ZTSTEP
     PDTTR (JROF)= PFRTH (JROF,0     )*ZTSTEP
     PSUND (JROF)= PISUND(JROF)       *ZTSTEP
+    PDUVDF(JROF)= PUVDF (JROF)       *ZTSTEP
+    PDPARF(JROF)= PPARF (JROF)       *ZTSTEP
+!    PDCAPE(JROF)= PCAPE (JROF)       *ZTSTEP
 
     PVTTRC(JROF)= PITTRC(JROF)       *ZTSTEP
     PVTSRC(JROF)= PITSRC(JROF)       *ZTSTEP
@@ -298,6 +312,9 @@ ELSE
     PDTSR (JROF)=PDTSR (JROF)+ PFRSO (JROF,0     )*ZTSTEP
     PDTTR (JROF)=PDTTR (JROF)+ PFRTH (JROF,0     )*ZTSTEP
     PSUND (JROF)=PSUND (JROF)+ PISUND(JROF)       *ZTSTEP
+    PDUVDF(JROF)=PDUVDF(JROF)+ PUVDF (JROF)       *ZTSTEP
+    PDPARF(JROF)=PDPARF(JROF)+ PPARF (JROF)       *ZTSTEP
+!    PDCAPE(JROF)=PDCAPE(JROF)+ PCAPE (JROF)       *ZTSTEP
 
     PVTTRC(JROF)=PVTTRC(JROF)+ PITTRC(JROF)       *ZTSTEP
     PVTSRC(JROF)=PVTSRC(JROF)+ PITSRC(JROF)       *ZTSTEP
@@ -376,11 +393,13 @@ IF(LDMLPP ) THEN
   CALL GPPWC(KPROMA,KIDIA,KFDIA,NFLEVG,ZWCH,PQ,PRESH)
   DO JROF=KIDIA,KFDIA
     PDTCWV(JROF)=ZWCH(JROF,NFLEVG)
+    PDCAPE(JROF)=PCAPE(JROF)
   ENDDO
-  IF (LGPL.AND.LGPI) THEN
+  IF (YL%LACTIVE .AND. YI%LACTIVE) THEN
     DO JK=1,NFLEVG
       DO JROF=KIDIA,KFDIA
         ZWVLI(JROF,JK)=((PI(JROF,JK))+PL(JROF,JK))+PQ(JROF,JK)
+
       ENDDO
     ENDDO
     CALL GPPWC(KPROMA,KIDIA,KFDIA,NFLEVG,ZWCH,ZWVLI,PRESH)
@@ -392,7 +411,7 @@ ENDIF
 
 !*       1.5  TOTAL COLUMN OZONE
 
-IF(LDMLPP .AND.LGPO3) THEN
+IF(LDMLPP .AND. YO3%LACTIVE) THEN
   CALL GPTCO3(KPROMA,KIDIA,KFDIA,NFLEVG,PDELP,PO3,PDTCO3)
 ENDIF
 

@@ -99,7 +99,7 @@ INTEGER_M :: IOBDATE, &
              &IOBTIME, &
              &IVNM, IREPST, IOBCHAR, ISTID, ISATID, &
              &IVERFLG, IERR, &
-             &IORBITNO, ISCANLNO, ISCANLNO, IPOASCAN, ITOOSURF, IVERSIGN, &
+             &IORBITNO, ISCANLNO, IPOASCAN, ITOOSURF, IVERSIGN, &
              &IEXVSG1, IEXVSG2, IEXVSG3, IEXDAT1, IEXDAT2, IEXDAT3, &
              &IEXTIM1, IEXTIM2, IEXTIM3, JSSMIL, ISSMIL
 
@@ -173,7 +173,7 @@ REAL_B :: ZAU, ZAUPRES, ZAUPRL, &
 !-----------------------------------------------------------------------
 
 #include "fcobs.h"
-#include "stmfun.h"
+#include "stmfun_ifs.h"
 #include "openmp_obs.h"
 !*
 

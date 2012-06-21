@@ -41,11 +41,12 @@ SUBROUTINE WRBUDG
 !       Original : 93-08-15
 !       M.Hamrud : 95-12-12 Cleaning
 !       Modified : 00-09-01 D.Dent: convert from MPE to MPL
+!       P.Towers 23-04-03 - Added ISETFIELDCOUNTFDB logic
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMLUN   , ONLY : NULOUT
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMMSC   , ONLY : NINTLEN
 USE YOMCT0   , ONLY : CNMEXP   ,CFCLASS  ,CTYPE    ,NCYCLE   ,&
             &NPROC    ,LFDBOP   ,LGRBOP  ,LFPOS
@@ -66,9 +67,7 @@ IMPLICIT NONE
 !     EXTERNAL INTEGER FUNCTIONS
 INTEGER_M, EXTERNAL :: ISETVALFDB
 INTEGER_M, EXTERNAL :: IWRITEFDB
-
-
-
+INTEGER_M, EXTERNAL :: ISETFIELDCOUNTFDB
 !     LOCAL INTEGER PARAMETERS
 INTEGER_M :: JPLENR
 INTEGER_M :: JPMAXFL
@@ -192,6 +191,7 @@ ZRDAT(ILENRE-29) = XSP
 !*       3.    MESSAGE PASSING
 !              ---------------
 
+CALL GSTATS(612,0)
 IF (NPROC > 1) THEN
   IRECVCOUNTS(:)=JPLENR
   CALL MPL_GATHERV(ZRDAT,KROOT=1,&
@@ -203,6 +203,7 @@ IF (NPROC > 1) THEN
     ENDDO
   ENDIF
 ENDIF
+CALL GSTATS(612,1)
 
 
 !     ------------------------------------------------------------------
@@ -210,6 +211,7 @@ ENDIF
 !*       3.    CODE IN PSEUDO-GRIB
 !              -------------------
 
+CALL GSTATS(1701,0)
 IF (MYPROC == 1) THEN
   IBYTE   = 2
   IBIT    = NINTLEN*8
@@ -233,6 +235,11 @@ IF (MYPROC == 1) THEN
       ISTAT = ISETVALFDB(NFDBREF,'parameter',CLPAR)
       WRITE(CLEVEL,'(I4.4)') IBLO1(7)
       ISTAT = ISETVALFDB(NFDBREF,'level',CLEVEL)
+      ISTAT = ISETFIELDCOUNTFDB(NFDBREF,1,1)
+      IF(ISTAT /= 0) THEN
+         WRITE(NULERR,'(A,I4)') ' ISETFIELDCOUNTFDB RETURNS ',ISTAT
+         CALL ABOR1('WRBUDG: ISETFIELDCOUNTFDB')
+      ENDIF
       ISTAT = IWRITEFDB(NFDBREF,IGRIB,IWORD)
       IF(ISTAT /= 0) THEN
         WRITE(NULOUT,'(A,I4)') ' IWRITEFDB RETURNS ',ISTAT
@@ -269,6 +276,7 @@ IF (MYPROC == 1) THEN
   ENDIF
 
 ENDIF
+CALL GSTATS(1701,1)
 
 X1APNH = _ZERO_
 X2APNH = _ZERO_

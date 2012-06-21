@@ -198,6 +198,7 @@
       N_QUIKSCAT    = 32
       N_SSMICE      = 33
       N_AIRSBT      = 34
+      N_TOVSAMSUB   = 35
 
       DO J=1,40
         CDTPMBDM(J)  = '          '
@@ -237,6 +238,7 @@
       CDTPMBDM(32)  = 'QUIKSCAT  '
       CDTPMBDM(33)  = 'SSMICE    '
       CDTPMBDM(34)  = 'AIRSBT    '
+      CDTPMBDM(35)  = 'TOVSAMSUB '
 
 !--------------------------------------------------------------------
 
@@ -393,6 +395,7 @@
       LTOVSHIRS         = .FALSE.
       LTOVSMSU          = .FALSE.
       LTOVSAMSUA        = .FALSE.
+      LTOVSAMSUB        = .FALSE.
       LAIRSBT           = .FALSE.
       LERS1UWI          = .FALSE.
       LSSMI             = .FALSE.
@@ -402,31 +405,46 @@
       LSSMIECH          = .TRUE.
       NSSMISAUT         = 4
       LAMSUAECH         = .TRUE.
-      NAMSUASAUT        = 2
+      NAMSUASAUT        = 1
+      LAMSUBECH         = .TRUE.
+      NAMSUBSAUT        = 1
       LHIRSECH          = .TRUE.
-      NHIRSSAUT         = 4
+      NHIRSSAUT         = -1
 
       L_TOVS_NESDIS     = .TRUE.
       L_TOVS_LANNION    = .FALSE.
+
       L_ATOVS_NESDIS    = .TRUE.
       L_ATOVS_LANNION   = .FALSE.
+
       L_TAMSUA_BRACK    = .TRUE.
       L_TAMSUA_CEP      = .FALSE.
       L_TAMSUA_LANNION  = .FALSE.
       L_TAMSUA_EUMETSAT = .FALSE.
+
+      L_TAMSUB_BRACK    = .TRUE.
+      L_TAMSUB_CEP      = .FALSE.
+      L_TAMSUB_LANNION  = .FALSE.
+      L_TAMSUB_EUMETSAT = .FALSE.
+
       L_THIRS_BRACK     = .TRUE.
       L_THIRS_CEP       = .FALSE.
       L_THIRS_LANNION   = .FALSE.
+      L_THIRS_EUMETSAT  = .FALSE.
 
       L_GW_ELW          = .TRUE.
       L_GW_HRV          = .TRUE.
       L_GW_HWW          = .TRUE.
-      L_GW_WVW          = .TRUE.
+      L_GW_WVW          = .FALSE.
 
       L_AIRSBT_AIRS     = .TRUE.
       L_AIRSBT_AMSUA    = .TRUE.
       L_AIRSBT_HSB      = .FALSE.
 
+      L_CUTOFF_C        = .FALSE.
+      L_CUTOFF_L        = .FALSE.
+
+      L_SAUT_DATE       = .FALSE.
       LCUTOFF           = .FALSE.
       LZONEA            = .TRUE.
       LZONEB            = .FALSE.
@@ -434,7 +452,7 @@
       LNIVPA            = .FALSE.
       LNIVPB            = .FALSE.
       LNIVPC            = .FALSE.
-      LRH2Q             = .FALSE.
+      LRH2Q             = .TRUE.
       LFTSYSUP          = .FALSE.
 
       DO J=1,19
@@ -447,6 +465,10 @@
 
       DO J=1,15
         LTAMSUATB(J) = .TRUE.
+      ENDDO
+
+      DO J=1,15
+        LTAMSUBTB(J) = .TRUE.
       ENDDO
 
       ALANZA          = 90.
@@ -507,13 +529,11 @@
 
 !  selection des satellites pour les SATOB
 
-      MNBSATSEL(N_SATOB)       = 6
-      MNOSATSEL(N_SATOB,1)     = 052
-      MNOSATSEL(N_SATOB,2)     = 054
-      MNOSATSEL(N_SATOB,3)     = 152
-      MNOSATSEL(N_SATOB,4)     = 254
-      MNOSATSEL(N_SATOB,5)     = 256
-      MNOSATSEL(N_SATOB,6)     = 420
+      MNBSATSEL(N_SATOB)       = 4
+      MNOSATSEL(N_SATOB,1)     = 253
+      MNOSATSEL(N_SATOB,2)     = 254
+      MNOSATSEL(N_SATOB,3)     = 256
+      MNOSATSEL(N_SATOB,4)     = 420
 
 !  selection des satellites pour les SATGEO
 
@@ -552,10 +572,9 @@
 
 !  selection des satellites pour les TOVSHIRS
 
-      MNBSATSEL(N_TOVSHIRS)    = 3
-      MNOSATSEL(N_TOVSHIRS,1)  = 206
-      MNOSATSEL(N_TOVSHIRS,2)  = 207
-      MNOSATSEL(N_TOVSHIRS,3)  = 208
+      MNBSATSEL(N_TOVSHIRS)    = 2
+      MNOSATSEL(N_TOVSHIRS,1)  = 207
+      MNOSATSEL(N_TOVSHIRS,2)  = 208
 
 !  selection des satellites pour les TOVSMSU
 
@@ -564,10 +583,15 @@
 
 !  selection des satellites pour les TOVSAMSUA
 
-      MNBSATSEL(N_TOVSAMSUA)   = 3
+      MNBSATSEL(N_TOVSAMSUA)   = 2
       MNOSATSEL(N_TOVSAMSUA,1) = 206
       MNOSATSEL(N_TOVSAMSUA,2) = 207
-      MNOSATSEL(N_TOVSAMSUA,3) = 208
+
+!  selection des satellites pour les TOVSAMSUB
+
+      MNBSATSEL(N_TOVSAMSUB)   = 2
+      MNOSATSEL(N_TOVSAMSUB,1) = 207
+      MNOSATSEL(N_TOVSAMSUB,2) = 208
 
 !  selection des satellites pour les SSMI
 
@@ -627,6 +651,7 @@
       NBTOVSHIRS      = 0
       NBTOVSMSU       = 0
       NBTOVSAMSUA     = 0
+      NBTOVSAMSUB     = 0
       NBAIRSBT        = 0
 
 !--------------------------------------------------------------------

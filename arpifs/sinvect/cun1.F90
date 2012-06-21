@@ -51,11 +51,13 @@ USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
             &LSFHYD   ,LSTRA    ,LTHERMO  ,LVDIF
 USE YOMDYN   , ONLY : LFREIN
 USE YOMLUN   , ONLY : NULOUT
+USE YOMLCZ   , ONLY : NITERL, NWEIGL, XKAPA, L_BALANCED_REDUCTION
 
 
 IMPLICIT NONE
 
-
+INTEGER_M :: IITERL, IWEIGL
+REAL_B :: ZKAPA
 
 !     ------------------------------------------------------------------
 
@@ -94,7 +96,14 @@ ENDIF
 
 !*  2.2 : unstable mode
 
-CALL CUN2
+IF (.NOT.L_BALANCED_REDUCTION) THEN
+  CALL CUN2
+ELSE
+  IITERL=NITERL
+  IWEIGL=NWEIGL
+  ZKAPA=XKAPA
+  CALL BALANCED_REDUCTION (XKAPA,IITERL,IWEIGL)
+ENDIF
 !      ------------------------------------------------------------------
 
 RETURN

@@ -1,4 +1,4 @@
-SUBROUTINE ETRANSDIRHAD(CDCONF,LDCPL)
+SUBROUTINE ETRANSDIRHAD(CDCONF)
 
 !**** *TRANSDIRHAD * - Direct transforms adjoint
 
@@ -33,25 +33,16 @@ SUBROUTINE ETRANSDIRHAD(CDCONF,LDCPL)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NPROMA    ,NGT1   ,NFGPUA    ,NGPBLKS
-USE YOMOMPDIST , ONLY : LOMPDIST, GT1
 
 IMPLICIT NONE
 CHARACTER*9 CDCONF
-LOGICAL LDCPL
-INTERFACE
-#include "etransdir_mdlad.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 
-IF(.NOT.ALLOCATED(GT1)) ALLOCATE(GT1(NPROMA,NGT1+NFGPUA,NGPBLKS))
-GT1(:,:,:) = _ZERO_
 
-CALL ETRANSDIR_MDLAD(CDCONF(8:8),GT1,LDCPL)
+CALL ETRANSDIR_MDLAD(CDCONF(8:8))
 
 !     ------------------------------------------------------------------
 
-RETURN
 
 END SUBROUTINE ETRANSDIRHAD

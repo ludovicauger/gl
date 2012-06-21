@@ -44,6 +44,7 @@ INTEGER_M, parameter :: def_flag    = flag_update ! i.e. GET all, PUT all cols
 
 INTEGER_M, parameter :: maxstrlen = 32767 ! 65536
 INTEGER_M, parameter :: maxvarlen = 64
+INTEGER_M, parameter :: maxfilen  = 256
 INTEGER_M, parameter :: dbnamelen = 80
 REAL_B,    parameter :: rmaxint = 2147483647.0_JPRB
 
@@ -108,11 +109,17 @@ INTEGER_M :: scalef
 INTEGER_M :: maxrows
 INTEGER_M :: iounit
 INTEGER_M :: ntables
+INTEGER_M :: naid  ! 0 or 5 for io_method=4
+INTEGER_M :: nfileblocks ! ... of nested iomap-files
 INTEGER_M :: CreationDT(0:1)
 INTEGER_M :: AnalysisDT(0:1)
 !!INTEGER_M, pointer :: fsize(:,:) ! glbNpools x ntables
 character(len=dbnamelen) :: name
 INTEGER_M, pointer :: poolidx(:)
+INTEGER_M, pointer :: ioaid(:,:,:) ! glbNpools x ntables x naid
+INTEGER_M, pointer :: grpsize(:)   ! IO_GRPSIZE per each ciomap-file ; maxsize <= glbNpools
+character(len=maxvarlen), pointer :: ctables(:) ! cached tablenames; size=ntables
+character(len=maxfilen) , pointer :: ciomap(:) ! Aux. FBLOCK I/O-map files; maxsize <= glbNpools
 END TYPE db_t
 
 TYPE(db_t), allocatable :: db(:)
@@ -150,11 +157,12 @@ if (use_method == 0) then
 else if (use_method == 1) then
   lda = m
 else if (use_method == 2) then
-!-- the same as #1, but also checks that m is not a power of 2 i.e. 2**int_x, int_x = [1..31]
-  if (any(m == (/2,4,8,16,32,64,128,256,512,&
-                &1024,2048,4096,8192,16384,32768,65536,131072,262144,&
-                &524288,1048576,2097152,4194304,8388608,16777216,33554432,67108864,&
-                &134217728,268435456,536870912,1073741824/))) m = m + 1
+!-- the same as #1, but also checks that m is not a power of 2 
+!   i.e. 2**int_x, int_x = [1..31] ; otherwise bad on some RISC-machines
+  if (ANY(m == (/2,4,8,16,32,64,128,256,512,&
+          &1024,2048,4096,8192,16384,32768,65536,131072,262144,&
+          &524288,1048576,2097152,4194304,8388608,16777216,33554432,67108864,&
+          &134217728,268435456,536870912,1073741824/))) m = m + 1
   lda = m
 else
   lda = m
@@ -219,7 +227,7 @@ INTEGER_M, intent(in), optional :: poolno
 INTEGER_M :: ipoolno, j, locNpools
 logical valid
 
-ipoolno = -1              ! By default: Any pool that "ODBMP_myproc" is responsible for
+ipoolno = -1 ! By default: Any pool that "ODBMP_myproc" is responsible for
 
 if (present(poolno)) then
   if (poolno > 0) then
@@ -352,11 +360,17 @@ do j=1,maxhandle
   db(j)%maxrows = 0
   db(j)%iounit = -1
   db(j)%ntables = 0
+  db(j)%naid = 0
+  db(j)%nfileblocks = 0
   db(j)%CreationDT(:) = 0
   db(j)%AnalysisDT(:) = 0
 !!  nullify(db(j)%fsize)
   db(j)%name = '(not defined)'
   nullify(db(j)%poolidx)
+  nullify(db(j)%ioaid)
+  nullify(db(j)%ctables)
+  nullify(db(j)%ciomap)
+  nullify(db(j)%grpsize)
 enddo
 
 pint      = prt_t( 1, 13, '(a12)')
@@ -371,7 +385,7 @@ pdbidx    = prt_t( 9, 12, '(i12)' )
 punknown  = prt_t(-1, 12, '("<what>")')
 
 !-- Enforce some routines into executable even if they
-!   were not directly.
+!   were not directly called.
 !   They may be used by the dynamically linked objects.
 !   These externals will in turn bring more code in.
 

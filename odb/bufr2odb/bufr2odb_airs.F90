@@ -342,6 +342,10 @@
        case( 420 )
 !            aqua airs
           number_of_levels=my_nint(values(38))
+          if(number_of_levels /= 324 ) then
+             print*,'The airs data does not contain 324 channels. Message skipped.'
+             return
+          end if
        case( 570 )                
 !            aqua amsu-a
           number_of_levels=15
@@ -572,6 +576,7 @@
       hdr(iobs,i_time)    = itime           ! time
       hdr(iobs,i_rdbflag) = irval           ! reports flags
       hdr(iobs,i_ident)  = ibst
+      hdr(iobs,i_statid)  = transfer(csgn(i),str_real8)
       if(i_005001 /= 0 .and. i_006001 /= 0) then
          hdr(iobs,i_lat)     = vals(i_005001)        ! latitude
          hdr(iobs,i_lon)     = vals(i_006001)        ! longitude
@@ -592,7 +597,7 @@
          hdr(iobs,i_subsetno)= 0
       end if
       hdr(iobs,i_satinst)= my_nint(vals(i_002019))
-      hdr(iobs,i_sensor )= my_nint(vals(i_002019))
+      hdr(iobs,i_sensor )= 11
       
 
       

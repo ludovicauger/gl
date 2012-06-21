@@ -67,9 +67,9 @@ SUBROUTINE WRRESF
 USE YOMLUN   , ONLY : NULOUT   ,NULRCF   ,NPPPSH
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS, NPRGPEW, NPRTRW   ,NPRTRV
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFGPUA   ,NFLSUR   ,NG2D9    ,&
-           &NG3D9    ,NG3DH9   ,NSPEC2G  ,NSPEC2   ,NS3D     ,NS2D     ,&
-           &NGPBLKS  ,NSMAX    ,LGPUA
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFLSUR   ,&
+           &NSPEC2G  ,NSPEC2   ,NS3D     ,NS2D     ,&
+           &NGPBLKS  ,NSMAX
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOMDPHY  , ONLY : NGP
 USE YOMIOS   , ONLY : CIOSPRF  ,CIOTMRF  ,CIOSURF  ,CIOFURF  ,CIODDHRF ,&
@@ -78,7 +78,6 @@ USE YOMOP    , ONLY : LINC
 USE YOMDYN   , ONLY : TSTEP
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NGPTOTMX
 USE YOMGPPB  , ONLY : GPPBUF
-USE YOMGT9B  , ONLY : GT9BUF
 USE YOMRES   , ONLY : JPNRF    ,CRFTIME  ,CTIME    ,CSTEP    ,&
             &N1RFS    ,N2RFS    ,LSDHM, LFASTRES
 USE YOMCFU   , ONLY : NFDCFU   ,LCUMFU
@@ -89,7 +88,8 @@ USE YOMLDDH  , ONLY : LSDDH
 USE YOMMDDH  , ONLY : NDHIDH   ,NDHCS    ,NDHCV
 USE YOMTDDH  , ONLY : HDCVB0   ,HDCVB1   ,HDCS0    ,HDCS1
 USE YOMGRB   , ONLY : NSTEPLPP
-USE YOMGPUAB , ONLY : GPUABUF
+USE YOMGFL   , ONLY : GFL,GFLSLP
+USE YOM_YGFL , ONLY : YGFL
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETV   ,NPTRLL   ,&
             &NBSETLEV ,NBSETSP, NPROCM,  LSPLIT
 USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
@@ -102,7 +102,9 @@ USE YOMSLPHY , ONLY : SAVTEND, NVTEND, LSLPHY
 USE YOMRADF  , ONLY : EMTD, TRSW, EMTC, TRSC, &
             &SRSWD    ,SRSWDCS ,EDRO
 USE YOEPHY   , ONLY : LEPHYS
+USE YOMGMV   , ONLY : GMV,GMVS,YT0,YT9
 USE MPL_MODULE
+USE YOMGSTATS, ONLY : LSYNCSTATS
 
 !     ------------------------------------------------------------------
 
@@ -125,11 +127,10 @@ REAL_B :: ZBUF(NGPTOTG)
 REAL_B, ALLOCATABLE :: ZGPAUX(:,:)
 
 ! * LOCAL INTEGER SCALARS:
-! * LOCAL INTEGER SCALARS:
 INTEGER_M :: I1,I2,I3,I4,I5,I6,I7,I8,IDAY, IEND, IFCTIM, IFLDT9, IHOUR, &
              &IINC, ILEN, ILOCLV, IMAXFLDS, IMIN, INUM, IPCT, IRCV, IRET, &
              &ISND, IST, IT, ITAG, ITEMP, IUNIT, J, JA, JF, JLEV, JSTGLO, &
-             &JVAR, IBLK, IFLD, ILEV, II  ,ISP  ,JM  ,JN
+             &JVAR, IBLK, IFLD, ILEV, II  ,ISP  ,JM  ,JN, IBL
 INTEGER_M, EXTERNAL :: ISHELL
 
 ! * LOCAL LOGICAL SCALARS:
@@ -255,7 +256,9 @@ IF (.NOT.LFASTRES) THEN
 ! Wait for output to complete before going on to next field
 
       IF( NPROC > 1 )THEN
+        IF (.NOT.LSYNCSTATS) CALL GSTATS(720,0)
         CALL MPL_BARRIER(CDSTRING='WRRESF:')
+        IF (.NOT.LSYNCSTATS) CALL GSTATS(720,1)
       ENDIF
     ENDDO
   ENDDO
@@ -323,7 +326,9 @@ IF (.NOT.LFASTRES) THEN
 ! Wait for output to complete before going on to next field
 
     IF( NPROC > 1 )THEN
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(720,0)
       CALL MPL_BARRIER(CDSTRING='WRRESF:')
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(720,1)
     ENDIF
   
   ENDDO
@@ -357,7 +362,7 @@ ENDIF
 !              --------------------------------
 
 IPCT=1
-IMAXFLDS=MAX(NGP,NFGPUA,NFDCFU,NG3D9*NFLEVG+NG3DH9*(NFLEVG+1)+NG2D9)
+IMAXFLDS=MAX(NGP,NFDCFU)
 ALLOCATE (ZGPAUX(NPROMA,IMAXFLDS))
 
 I2=INDEX(CIOTMRF,' ')-1
@@ -375,38 +380,72 @@ IF( MYPROC == 1 .OR. LFASTRES )THEN
   ENDIF
 ENDIF
 
-IFLDT9=NG3D9*NFLEVG+NG3DH9*(NFLEVG+1)+NG2D9
-
 IF( LFASTRES ) THEN
 
   DO JSTGLO=1,NGPTOT,NPROMA
 
+    IBL=(JSTGLO-1)/NPROMA+1
     IST=1
     IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-    CALL SC2RDG(GT9BUF,IPCT,JSTGLO,IST,IEND,ZGPAUX)
-    CALL PBWRITE(IUNIT,ZGPAUX,IFLDT9*NPROMA*NREALEN,IRET)
+    IFLDT9=YT9%NDIM*NFLEVG
+    CALL PBWRITE(IUNIT,GMV(1,1,YT0%NDIM+1,IBL),IFLDT9*NPROMA*NREALEN,IRET)
     IF( IRET < 0 )THEN
-      CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - GT9')
+      CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - GMV9')
     ENDIF
- 
+    IFLDT9=YT9%NDIMS
+    CALL PBWRITE(IUNIT,GMVS(1,YT0%NDIMS+1,IBL),IFLDT9*NPROMA*NREALEN,IRET)
+    IF( IRET < 0 )THEN
+      CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - GMVS9')
+    ENDIF
+    IFLDT9=YGFL%NDIM9
+    CALL PBWRITE(IUNIT,GFL(1,1,YGFL%NDIM0+1,IBL),IFLDT9*NPROMA*NREALEN,IRET)
+    IF( IRET < 0 )THEN
+      CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - GFL')
+    ENDIF
+  
   ENDDO
 
 ELSE 
 
-  DO JF=1,IFLDT9
-      
-!   Send gridpoint field to processor 1
-!   To avoid the need for a full temporary copy of GT9BUF it
-!   is necessary to read GT9BUF for every field sent. I.e. the
-!   help array is dimensioned using NPROMA : ZGPAUX(NPROMA,IFLDT9)
+!   Send gridpoint field to processor 1 (GMV)
+  DO JF=1,YT9%NDIM
+    DO JLEV=1,NFLEVG
+      DO JSTGLO=1,NGPTOT,NPROMA
+        IBL=(JSTGLO-1)/NPROMA+1
+        IST=1
+        IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+        DO J=IST,IEND
+          ZREAL(J+JSTGLO-1)=GMV(J,JLEV,YT0%NDIM+JF,IBL)
+        ENDDO
+      ENDDO
 
+      CALL OSNDGPF(ZREAL,1)
+
+! Receive gridpoint field and write out
+
+      IF( MYPROC == 1 )THEN
+        CALL ORCVGPF(ZBUF,ZREAL)
+        CALL PBWRITE(IUNIT,ZBUF,NGPTOTG*NREALEN,IRET)
+        IF( IRET < 0 )THEN
+          CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - GT9')
+        ENDIF
+      ENDIF
+
+! Wait for output to complete before going on to next field
+
+      IF( NPROC > 1 )THEN
+        CALL MPL_BARRIER(CDSTRING='WRRESF:')
+      ENDIF
+    ENDDO
+  ENDDO
+!   Send gridpoint field to processor 1 (GMVS)
+  DO JF=1,YT9%NDIMS
     DO JSTGLO=1,NGPTOT,NPROMA
+      IBL=(JSTGLO-1)/NPROMA+1
       IST=1
       IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-      CALL SC2RDG(GT9BUF,IPCT,JSTGLO,IST,IEND,ZGPAUX)
-    
       DO J=IST,IEND
-        ZREAL(J+JSTGLO-1)=ZGPAUX(J,JF)
+        ZREAL(J+JSTGLO-1)=GMVS(J,YT0%NDIMS+JF,IBL)
       ENDDO
     ENDDO
 
@@ -425,9 +464,43 @@ ELSE
 ! Wait for output to complete before going on to next field
 
     IF( NPROC > 1 )THEN
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(720,0)
       CALL MPL_BARRIER(CDSTRING='WRRESF:')
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(720,1)
     ENDIF
+  ENDDO
 
+!   Send gridpoint field to processor 1 (GFL)
+
+  DO JF=1,YGFL%NDIM9
+    DO JLEV=1,NFLEVG
+      DO JSTGLO=1,NGPTOT,NPROMA
+        IBL=(JSTGLO-1)/NPROMA+1
+        IST=1
+        IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+        DO J=IST,IEND
+          ZREAL(J+JSTGLO-1)=GFL(J,JLEV,YGFL%NDIM0+JF,IBL)
+        ENDDO
+      ENDDO
+
+      CALL OSNDGPF(ZREAL,1)
+
+! Receive gridpoint field and write out
+
+      IF( MYPROC == 1 )THEN
+        CALL ORCVGPF(ZBUF,ZREAL)
+        CALL PBWRITE(IUNIT,ZBUF,NGPTOTG*NREALEN,IRET)
+        IF( IRET < 0 )THEN
+          CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - GT9')
+        ENDIF
+      ENDIF
+
+! Wait for output to complete before going on to next field
+
+      IF( NPROC > 1 )THEN
+        CALL MPL_BARRIER(CDSTRING='WRRESF:')
+      ENDIF
+    ENDDO
   ENDDO
 
 ENDIF
@@ -502,7 +575,9 @@ ELSE
 !   Wait for output to complete before going on to next field
 
     IF( NPROC > 1 )THEN
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(720,0)
       CALL MPL_BARRIER(CDSTRING='WRRESF:')
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(720,1)
     ENDIF
   ENDDO
 
@@ -519,7 +594,7 @@ ENDIF
 !*       3.3   WRITE UPPER-AIR T GRID-POINT DATA
 
 
-IF(LGPUA) THEN
+IF(YGFL%NUMGPFLDS > 0) THEN
   I4=INDEX(CIOGUARF,' ')-1
 
   CLFN=CIOGUARF(1:I4)//CTIME(1:IT)//CMYPROC
@@ -535,55 +610,48 @@ IF(LGPUA) THEN
   ENDIF
 
   IF( LFASTRES ) THEN
-
     DO JSTGLO=1,NGPTOT,NPROMA
-      IST=1
-      IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-      CALL SC2RDG(GPUABUF,IPCT,JSTGLO,IST,IEND,ZGPAUX)
-      CALL PBWRITE(IUNIT,ZGPAUX,NPROMA*NFGPUA*NREALEN,IRET)
+      IBL=(JSTGLO-1)/NPROMA+1
+      CALL PBWRITE(IUNIT,GFL(1,1,1,IBL),NPROMA*YGFL%NUMGPFLDS*NFLEVG*NREALEN,IRET)
       IF( IRET < 0 )THEN
-        CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - GPUA')
+        CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - GFL T0')
       ENDIF
     ENDDO
 
   ELSE
-
-    DO JF=1,NFGPUA
+    DO JF=1,YGFL%NUMGPFLDS
+      DO JLEV=1,NFLEVG
 
 !   Send gridpoint field to processor 1
-!   To avoid the need for a full temporary copy of GPUABUF it
-!   is necessary to read GPUABUF for every field sent. I.e. the
-!   help array is dimensioned using NPROMA : ZGPAUX(NPROMA,NFGPUA)
 
-      DO JSTGLO=1,NGPTOT,NPROMA
-        IST=1
-        IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-        CALL SC2RDG(GPUABUF,IPCT,JSTGLO,IST,IEND,ZGPAUX)
-      
-        DO J=IST,IEND
-          ZREAL(J+JSTGLO-1)=ZGPAUX(J,JF)
+        DO JSTGLO=1,NGPTOT,NPROMA
+          IST=1
+          IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+          IBL=(JSTGLO-1)/NPROMA+1
+          DO J=IST,IEND
+            ZREAL(J+JSTGLO-1)=GFL(J,JLEV,JF,IBL)
+          ENDDO
         ENDDO
-      ENDDO
 
-      CALL OSNDGPF(ZREAL,1)
+        CALL OSNDGPF(ZREAL,1)
 
 ! Receive gridpoint field and write out
 
-      IF( MYPROC == 1 )THEN
-        CALL ORCVGPF(ZBUF,ZREAL)
-        CALL PBWRITE(IUNIT,ZBUF,NGPTOTG*NREALEN,IRET)
-        IF( IRET < 0 )THEN
-          CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - GPUA')
+        IF( MYPROC == 1 )THEN
+          CALL ORCVGPF(ZBUF,ZREAL)
+          CALL PBWRITE(IUNIT,ZBUF,NGPTOTG*NREALEN,IRET)
+          IF( IRET < 0 )THEN
+            CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - GPUA')
+          ENDIF
         ENDIF
-      ENDIF
 
 ! Wait for output to complete before going on to next field
 
-      IF( NPROC > 1 )THEN
-        CALL MPL_BARRIER(CDSTRING='WRRESF:')
-      ENDIF
+        IF( NPROC > 1 )THEN
+          CALL MPL_BARRIER(CDSTRING='WRRESF:')
+        ENDIF
+      ENDDO
     ENDDO
-
   ENDIF
 
   IF( MYPROC == 1 .OR. LFASTRES )THEN
@@ -616,9 +684,9 @@ IF (LCUMFU) THEN
   DO JF=1,NFDCFU
 
 ! Send gridpoint field to processor 1
-! To avoid the need for a full temporary copy of GPUABUF it
-! is necessary to read GPUABUF for every field sent. I.e. the
-! help array is dimensioned using NPROMA : ZGPAUX(NPROMA,NFGPUA)
+! To avoid the need for a full temporary copy of GFUBUF it
+! is necessary to read GFUBUF for every field sent. I.e. the
+! help array is dimensioned using NPROMA : ZGPAUX(NPROMA,NFDCFU)
 
     IF( LFASTRES ) THEN
 
@@ -626,7 +694,7 @@ IF (LCUMFU) THEN
         IST=1
         IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         CALL SC2RDG(GFUBUF,IPCT,JSTGLO,IST,IEND,ZGPAUX)
-        CALL PBWRITE(IUNIT,ZGPAUX,NPROMA*NFGPUA*NREALEN,IRET)
+        CALL PBWRITE(IUNIT,ZGPAUX,NPROMA*NGPTOT*NREALEN,IRET)
         IF( IRET < 0 )THEN
           CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - GFU')
         ENDIF
@@ -659,7 +727,9 @@ IF (LCUMFU) THEN
 !   Wait for output to complete before going on to next field
 
       IF( NPROC > 1 )THEN
+        IF (.NOT.LSYNCSTATS) CALL GSTATS(720,0)
         CALL MPL_BARRIER(CDSTRING='WRRESF:')
+        IF (.NOT.LSYNCSTATS) CALL GSTATS(720,1)
       ENDIF
 
     ENDIF
@@ -695,9 +765,9 @@ IF (LXFU) THEN
   DO JF=1,NFDXFU
 
 ! Send gridpoint field to processor 1
-! To avoid the need for a full temporary copy of GPUABUF it
-! is necessary to read GPUABUF for every field sent. I.e. the
-! help array is dimensioned using NPROMA : ZGPAUX(NPROMA,NFGPUA)
+! To avoid the need for a full temporary copy of XFUBUF it
+! is necessary to read XFUBUF for every field sent. I.e. the
+! help array is dimensioned using NPROMA : ZGPAUX(NPROMA,NFDXFU)
 
     IF( LFASTRES ) THEN
 
@@ -705,7 +775,7 @@ IF (LXFU) THEN
         IST=1
         IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         CALL SC2RDG(XFUBUF,IPCT,JSTGLO,IST,IEND,ZGPAUX)
-        CALL PBWRITE(IUNIT,ZGPAUX,NPROMA*NFGPUA*NREALEN,IRET)
+        CALL PBWRITE(IUNIT,ZGPAUX,NPROMA*NGPTOT*NREALEN,IRET)
         IF( IRET < 0 )THEN
           CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - XFU')
         ENDIF
@@ -738,7 +808,9 @@ IF (LXFU) THEN
 !   Wait for output to complete before going on to next field
 
       IF( NPROC > 1 )THEN
+        IF (.NOT.LSYNCSTATS) CALL GSTATS(720,0)
         CALL MPL_BARRIER(CDSTRING='WRRESF:')
+        IF (.NOT.LSYNCSTATS) CALL GSTATS(720,1)
       ENDIF
 
     ENDIF
@@ -780,7 +852,15 @@ IF (LEPHYS) THEN
 
       CALL PBWRITE(IUNIT,SAVTEND,SIZE(SAVTEND)*NREALEN,IRET)
       IF( IRET < 0 )THEN
-        CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - XTRA')
+        CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - SAVTEND')
+      ENDIF
+      IF(ALLOCATED(GFLSLP)) THEN
+        IF(SIZE(GFLSLP) > 0) THEN
+          CALL PBWRITE(IUNIT,GFLSLP,SIZE(GFLSLP)*NREALEN,IRET)
+          IF( IRET < 0 )THEN
+            CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - GFLSLP')
+          ENDIF
+        ENDIF
       ENDIF
 
     ELSE
@@ -792,6 +872,36 @@ IF (LEPHYS) THEN
             IEND=MIN(NPROMA,NGPTOT-(IST-1))
             DO J=1,IEND
               ZREAL(J+IST-1)=SAVTEND(J,ILEV,IFLD,IBLK)
+            ENDDO
+            IST=IST+NPROMA
+          ENDDO
+
+          CALL OSNDGPF(ZREAL,1)
+
+!         Receive gridpoint field and write out
+
+          IF( MYPROC == 1 )THEN
+            CALL ORCVGPF(ZBUF,ZREAL)
+            CALL PBWRITE(IUNIT,ZBUF,NGPTOTG*NREALEN,IRET)
+            IF( IRET < 0 )THEN
+              CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - XTRA')
+            ENDIF
+          ENDIF
+
+!         Wait for output to complete before going on to next field
+
+          IF( NPROC > 1 )THEN
+            CALL MPL_BARRIER(CDSTRING='WRRESF:')
+          ENDIF
+
+        ENDDO
+
+        DO IFLD=1,YGFL%NUMFLDSSLP
+          IST=1
+          DO IBLK=1,NGPBLKS
+            IEND=MIN(NPROMA,NGPTOT-(IST-1))
+            DO J=1,IEND
+              ZREAL(J+IST-1)=GFLSLP(J,ILEV,IFLD,IBLK)
             ENDDO
             IST=IST+NPROMA
           ENDDO
@@ -974,7 +1084,9 @@ IF (LMOVPH) THEN
     ENDIF
   ENDIF
   IF (NPROC > 1) THEN
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(720,0)
     CALL MPL_BARRIER(CDSTRING='WRRESF:')
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(720,1)
   ENDIF
 ENDIF
 
@@ -1030,10 +1142,10 @@ IF((MYPROC == 1 .OR. LFASTRES) .AND.INUM >= 1) THEN
   CLOSE(ITEMP,STATUS='DELETE')
   OPEN (ITEMP,FILE=CIOSURF(1:I3)//CRFTIME(N1RFS)//CMYPROC)
   CLOSE(ITEMP,STATUS='DELETE')
-  IF(LGPUA) THEN
-    OPEN (ITEMP,FILE=CIOGUARF(1:I4)//CRFTIME(N1RFS)//CMYPROC)
-    CLOSE(ITEMP,STATUS='DELETE')
-  ENDIF
+!!$  IF(LGPUA) THEN
+!!$    OPEN (ITEMP,FILE=CIOGUARF(1:I4)//CRFTIME(N1RFS)//CMYPROC)
+!!$    CLOSE(ITEMP,STATUS='DELETE')
+!!$  ENDIF
   IF(LCUMFU) THEN
     OPEN (ITEMP,FILE=CIOFURF(1:I5)//CRFTIME(N1RFS)//CMYPROC)
     CLOSE(ITEMP,STATUS='DELETE')

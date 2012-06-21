@@ -17,7 +17,7 @@ USE YOMDB
 
 IMPLICIT NONE
 
-INTEGER_M :: IRET, INFO
+INTEGER_M :: IRET, INFO(1)
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KO2N
@@ -32,11 +32,16 @@ INTEGER_M :: ICLN, ICLNCO, ICQE, ICQECO,&
              &INCQK, INCQV, IRBLE, IREV1, JO, JW
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZINFO
+REAL_B :: ZINFO(1)
 
 
 #include "fcobs.h"
 #include "qabitu.h"
+
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+END INTERFACE
 
 #include "openmp_obs.h"
 

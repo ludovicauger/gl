@@ -1,30 +1,33 @@
-SUBROUTINE CPGLAG(KCURRENT_ITER,LDNHDYN,CDCONF,&
+SUBROUTINE CPGLAG(KCURRENT_ITER,CDCONF,&
  &KNUMB,KSTGLO,KNUMBE,&
- &PB2,PB2AUX,PGM,&
- &PUT1,PVT1,PTT1,PQT1,PO3T1,PLT1,PIT1,PSPD1,&
- &PSVD1,PSVDAUX1,PSVT1,PSPT1,&
- &PAT1,PVVELPP,PTPP)
+ &PGMV,PGMVS,&
+ &PGM,&
+ &PB2,PB2AUX,PGFLT1,&
+ &PGMVT1,&
+ &PGMVT1S,&
+ &PGFL,&
+ &CDLOCK)
 
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   
-USE YOMCT0   , ONLY : LSLAG    ,LPC_OLD   ,LPC_NOTR, LPC_FULL
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   
+USE YOMCT0   , ONLY : LSLAG    ,LPC_OLD   ,LPC_NOTR, LPC_FULL,LFULLIMP,&
+& LNHDYN
+USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : NSITER   ,TSTEP    ,TDT      
-USE YOMNMIA  , ONLY : NACUMTS  ,NACUMTF  ,RTACUMT  ,LACUMTND
 USE YOMSC2   , ONLY : NFLDSLB2
-USE YOMTEND  , ONLY : GTENDU   ,GTENDV   ,GTENDT   ,GTNDPS 
-USE YOMAUX   , ONLY : MSLB2VDAUX1, NFLDSLB2AUX
+USE YOMAUX   , ONLY : MSLB2VDAUX1, NFLDSLB2AUX, MSVDAUXT0
 USE YOMGEM   , ONLY : RSTRET   ,NSTTYP
-USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
-            &MSLB2O31 ,MSLB2L1  ,MSLB2I1  ,MSLB2A1  ,MSLB2PD1 ,&
-            &MSLB2VD1 ,MSLB2Y1  ,MSLB2SV1 ,MSLB2SP1 ,MSLB2U0  ,&
-            &MSLB2V0  ,MSLB2T0  ,MSLB2SP0 ,&
+USE YOM_YGFL , ONLY : YGFL
+USE PTRSLB2  , ONLY : &
+            &MSLB2Y1  ,&
             &MSLB2USI ,MSLB2VSI ,MSLB2TSI ,&
-            &MSLB2PDSI,MSLB2VDSI,MSLB2SPSI,MSLB2VVEL ,&
+            &MSLB2PDSI,MSLB2VDSI,MSLB2SPSI,&
             &MSLB2PCU1, MSLB2PCV1, MSLB2PCT1 ,&
             &MSLB2PCPD1, MSLB2PCVD1, MSLB2PCSP1
+USE YOMGMV    , ONLY : YT0,YT9,YT1,NDIMGMV,NDIMGMVS
 
 #ifdef DOC
 !**** *CPGLAG* - Grid point calculations - lagged part.
@@ -40,31 +43,25 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
 !        Explicit arguments :
 !        --------------------
 !
-!        --- KCURRENT_ITER,LDNHDYN : missing some comments ---
-!        CDCONF    : configuration of work
-!        KNUMB     : number of elements of arrays for which computations
-!                    are performed (used in message passing version)
-!        KSTGLO    : global offset (used in message passing version)
-!        --- KNUMBE : missing some comments ---
-!        PB2       : "SLB2" second buffer.
-!        PB2AUX    : auxiliary "SLB2" buffer.
-!        PGM       : mapping factor.
-!        PUT1      : u at time t+dt
-!        PVT1      : v at time t+dt
-!        PTT1      : T at time t+dt
-!        PQT1      : q at time t+dt
-!        PO3T1     : ozone mixing ratio at time t+dt
-!        PLT1      : ql at time t+dt
-!        PIT1      : qi at time t+dt
-!        PSPD1     : pressure departure at time t+dt
-!        PSVD1     : vertical divergence at time t+dt
-!        PSVDAUX1  : auxiliary vertical divergence at time t+dt
-!        PSVT1     : passive scalar var at time t+dt
-!        PSPT1     : surface pressure variable at time t+dt
-!        PAT1      : cloud fraction at time t+dt
-!        PVVELPP   : vertical velocity
-!        PTPP      : T for model-level post-processing (needed in case
-!                                                    of spectral RT)
+!        KCURRENT_ITER : current iteration for the PC scheme.
+!        CDCONF        : configuration of work
+!        KNUMB         : number of elements of arrays for which computations
+!                        are performed (used in message passing version)
+!        KSTGLO        : global offset (used in message passing version)
+!        KNUMBE        : number of elements of arrays for which buffer write/read
+!                        are performed (used in message passing version)
+!        PGMV          : "t-dt" and "t" GMV upper air variables.
+!        PGMVS         : "t-dt" and "t" GMV surface variables.
+!        PGM           : mapping factor.
+!        PB2           : "SLB2" second buffer.
+!        PB2AUX        : auxiliary "SLB2" buffer.
+!        PGFLT1        : "t+dt" GFL variables.
+!        PGMVT1        : "t+dt" GMV upper air variables.
+!        PGMVT1S       : "t+dt" GMV surface variables.
+!        PGFL          : "t-dt" and "t" GFL variables.
+
+!        CDLOCK        : to control the number of dummy arguments.
+
 
 !        Implicit arguments :
 !        --------------------
@@ -145,6 +142,7 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
 !      Modified 01-08-07 by R. El Khatib - Pruning options
 !      03-2002 J.Vivoda PC schemes for NH dynamics (LPC_XXXX keys)
 !      Modified 02-09-30 by P. Smolikova - variable d4 in NH
+!      Modified 03-07-17 by C. Fischer - psvd1aux goes into pgmvt1(yt1%msvdaux)
 !     ------------------------------------------------------------------
 #endif
 
@@ -153,30 +151,21 @@ IMPLICIT NONE
 !     ------------------------------------------------------------------
 
 ! * DUMMY:
-INTEGER_M :: KCURRENT_ITER
-LOGICAL LDNHDYN
-CHARACTER*1 CDCONF
-INTEGER_M :: KNUMB
-INTEGER_M :: KSTGLO
-INTEGER_M :: KNUMBE
-REAL_B :: PB2  (NPROMA,NFLDSLB2)
-REAL_B :: PB2AUX(NPROMA,NFLDSLB2AUX)
-REAL_B :: PGM  (NPROMA)
-REAL_B :: PUT1 (NPROMA,NFLEVG)
-REAL_B :: PVT1 (NPROMA,NFLEVG)
-REAL_B :: PTT1 (NPROMA,NFLEVG)
-REAL_B :: PQT1 (NPROMA,NFLEVG)
-REAL_B :: PO3T1(NPROMA,NFLEVG)
-REAL_B :: PLT1 (NPROMA,NFLEVG)
-REAL_B :: PIT1 (NPROMA,NFLEVG)
-REAL_B :: PSPD1(NPROMA,NFLEVG)
-REAL_B :: PSVD1(NPROMA,NFLEVG)
-REAL_B :: PSVDAUX1(NPROMA,NFLEVG)
-REAL_B :: PSVT1(NPROMA,NFLEVG,NFPASS)
-REAL_B :: PSPT1(NPROMA)
-REAL_B :: PAT1 (NPROMA,NFLEVG)
-REAL_B :: PVVELPP(NPROMA,NFLEVG)
-REAL_B :: PTPP (NPROMA,NFLEVG)
+INTEGER_M,INTENT(IN)   :: KCURRENT_ITER
+CHARACTER*1,INTENT(IN) :: CDCONF
+INTEGER_M,INTENT(IN)   :: KNUMB
+INTEGER_M,INTENT(IN)   :: KSTGLO
+INTEGER_M,INTENT(IN)   :: KNUMBE
+REAL_B,INTENT(INOUT)   :: PGMV (NPROMA,NFLEVG,NDIMGMV)
+REAL_B,INTENT(INOUT)   :: PGMVS(NPROMA,NDIMGMVS)
+REAL_B,INTENT(IN)      :: PGM  (NPROMA)
+REAL_B,INTENT(IN)      :: PB2  (NPROMA,NFLDSLB2)
+REAL_B,INTENT(IN)      :: PB2AUX(NPROMA,NFLDSLB2AUX)
+REAL_B,INTENT(IN)      :: PGFLT1 (NPROMA,NFLEVG,YGFL%NDIM1)
+REAL_B,INTENT(INOUT)   :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
+REAL_B,INTENT(INOUT)   :: PGMVT1S(NPROMA,YT1%NDIMS)
+REAL_B,INTENT(INOUT)   :: PGFL (NPROMA,NFLEVG,YGFL%NDIM)
+CHARACTER*6,INTENT(IN) :: CDLOCK
 
 !     ------------------------------------------------------------------
 
@@ -184,13 +173,18 @@ REAL_B :: PTPP (NPROMA,NFLEVG)
 INTEGER_M :: IEND, IENDC, ILEV, IPCT, IST, ISTC, JLEV, JROF
 
 ! * LOCAL LOGICAL SCALARS:
-LOGICAL :: LLADNMI, LLMLPP, LLNHSFIRST, LLNHSITER, LLNOTR, LLPC_FULL_C
+LOGICAL :: LLADNMI, LLNHSFIRST, LLNHSITER, LLNOTR, LLPC_FULL_C
+LOGICAL :: LLLSTEP
 
 ! * LOCAL REAL SCALARS:
 REAL_B :: ZDT, ZNORM
+REAL_B :: ZDUM
 
 !     ------------------------------------------------------------------
 
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'CPGLAG') CALL ABOR1('CPGLAG: BAD NUMBER OF ARGUMENTS!')
 
 !*       1.    Interface to global arrays.
 !              ---------------------------
@@ -202,7 +196,7 @@ IPCT = 1
 
 ! corrector of full iterative process 
 LLPC_FULL_C=LPC_FULL.AND.CDCONF == 'S'
-LLNOTR = (LDNHDYN.AND.LPC_OLD).OR.LPC_NOTR
+LLNOTR = (LNHDYN.AND.LPC_OLD).OR.LPC_NOTR
 ! Initial predictive step in the case of NHS iterations to come afterwards
 LLNHSFIRST=LLNOTR.AND.NSITER > 0.AND.KCURRENT_ITER == 0
 ! Non-hydrostatic iteration after Bubnova et al. (1995) for LAM
@@ -210,31 +204,36 @@ LLNHSITER=(KCURRENT_ITER >= 1).AND.LLNOTR.AND.(CDCONF == 'S')
 
 ! Adiabatic NNMI iteration
 LLADNMI = CDCONF == 'E' .OR. CDCONF == 'F'
-! NNMI iteration or initial fluxes
-! Time-step for tendencies (dyn.:TSTEP (eul) or RTACUMT (slag), total:RTACUMT)
 IF (LLADNMI) THEN
-  IF (LSLAG) THEN
-    ZDT = RTACUMT
-  ELSE
-    ZDT = TSTEP
-  ENDIF
-ELSEIF (CDCONF == 'M') THEN
-  ZDT = RTACUMT
+  ZDT = TSTEP
 ELSE
   ZDT= TDT
 ENDIF
 
-IF(CDCONF == 'B') THEN
-  LLMLPP = .TRUE.
+IF(NSTEP < NSTOP2 .AND. .NOT. LLADNMI) THEN
+  LLLSTEP=.FALSE.
 ELSE
-  LLMLPP = .FALSE.
+  LLLSTEP=.TRUE.
 ENDIF
+
 
 IST   = 1
 IEND  = KNUMB
 ISTC  = 1
 IENDC = KNUMBE
 
+!*    4.    TIME FILTER (PART 1).
+!           ---------------------
+
+! switch off time filter at T if NHS iteratixon is on
+
+IF(.NOT.(LFULLIMP.AND.CDCONF.EQ.'T').AND..NOT.(LPC_FULL.AND.CDCONF=='S'))THEN
+  IF (.NOT.LLNHSITER .AND. .NOT. LLADNMI) THEN
+    CALL GPTF1(IST,IEND,LLLSTEP,&
+     &PGMV,PGMVS,PGFL,&
+     &'GPTF1')
+  ENDIF
+ENDIF
 !     ------------------------------------------------------------------
 
 !*       5.   FINISH
@@ -244,39 +243,18 @@ IENDC = KNUMBE
 
 IF(LLNHSITER) THEN
 
-  IF( LPC_OLD.AND.LDNHDYN)THEN
+  IF( LPC_OLD.AND.LNHDYN)THEN
 
-    DO JLEV=1,NFLEVG
-      ILEV = JLEV-1
-      DO JROF=IST,IEND
-        PSPD1(JROF,JLEV) = PB2(JROF,MSLB2PD1+ILEV)
-      ENDDO
-    ENDDO
+!this should not be needed any longer
+!!$    DO JLEV=1,NFLEVG
+!!$      ILEV = JLEV-1
+!!$      DO JROF=IST,IEND
+!!$        PSPD1(JROF,JLEV) = PB2(JROF,MSLB2PD1+ILEV)
+!!$      ENDDO
+!!$    ENDDO
 
   ELSEIF( LPC_NOTR )THEN
-
-    DO JLEV=1,NFLEVG
-     ILEV = JLEV-1
-     DO JROF=IST,IEND
-       PUT1(JROF,JLEV)  = PB2(JROF,MSLB2U1+ILEV)
-       PVT1(JROF,JLEV)  = PB2(JROF,MSLB2V1+ILEV)
-       PTT1(JROF,JLEV)  = PB2(JROF,MSLB2T1+ILEV)
-     ENDDO
-    ENDDO
-
-    IF( LDNHDYN )THEN
-      DO JLEV=1,NFLEVG
-        ILEV = JLEV-1
-        DO JROF=IST,IEND
-          PSPD1(JROF,JLEV) = PB2(JROF,MSLB2PD1+ILEV)
-          PSVD1(JROF,JLEV) = PB2(JROF,MSLB2VD1+ILEV)
-        ENDDO
-      ENDDO
-    ENDIF
-  
-    DO JROF=IST,IEND
-      PSPT1(JROF) = PB2(JROF,MSLB2SP1)
-    ENDDO 
+    ! Nothing needs to done any longer
 
   ENDIF
 
@@ -284,18 +262,16 @@ IF(LLNHSITER) THEN
 ELSE
 
   CALL GPENDTR(CDCONF &
-   &,IST,IEND,LLADNMI,LLMLPP,ZDT &
-   &,PB2(1,MSLB2U1)  ,PB2(1,MSLB2V1)  ,PB2(1,MSLB2T1)&
-   &,PB2(1,MSLB2Q1)  ,PB2(1,MSLB2O31) ,PB2(1,MSLB2L1)&
-   &,PB2(1,MSLB2I1)  ,PB2(1,MSLB2A1)&
-   &,PB2(1,MSLB2PD1) ,PB2(1,MSLB2VD1) ,PB2AUX(1,MSLB2VDAUX1)&
-   &,PB2(1,MSLB2SV1) ,PB2(1,MSLB2SP1)&
-   &,PB2(1,MSLB2U0)  ,PB2(1,MSLB2V0)  ,PB2(1,MSLB2T0)&
-   &,PB2(1,MSLB2SP0) ,PB2(1,MSLB2VVEL)&
+   &,IST,IEND,LLADNMI,ZDT &
+   &,PGFLT1 &
+   &,PB2AUX(1,MSLB2VDAUX1)&
+   &,PGMV(1,1,YT0%MU) ,PGMV(1,1,YT0%MV)  ,PGMV(1,1,YT0%MT)&
+   &,PGMVS(1,YT0%MSP) &
    &,PB2(1,MSLB2USI) ,PB2(1,MSLB2VSI) ,PB2(1,MSLB2TSI)&
    &,PB2(1,MSLB2SPSI),PB2(1,MSLB2PDSI),PB2(1,MSLB2VDSI)&
-   &,PUT1    ,PVT1     ,PTT1    ,PQT1   ,PO3T1  ,PLT1   ,PIT1  ,PAT1 &
-   &,PSPD1   ,PSVD1    ,PSVDAUX1,PSVT1   ,PSPT1  ,PVVELPP,PTPP)
+   &,PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT) &
+   &,PGMVT1(1,1,YT1%MSPD),PGMVT1(1,1,YT1%MSVD),PGMVT1(1,1,YT1%MSVDAUX),PGMVT1S(1,YT1%MSP),PGFL &
+   &,'GPENDTR')
 
 ENDIF
 
@@ -308,40 +284,13 @@ IF (LLNHSFIRST.AND.LSLAG) THEN
 ENDIF
 
 
-!*       5.5  LAST STEP IN ACCUMULATION OF DIABATIC TENDENCIES
-
-IF (LACUMTND.AND.NSTEP == NACUMTF-1.AND..NOT.LLNHSITER.AND..NOT.LLPC_FULL_C) THEN
-  ZNORM = _ONE_ / REAL(NACUMTF - NACUMTS + 1,JPRB)
-  DO JLEV=1,NFLEVG
-    DO JROF=IST,IEND
-      PTT1(JROF,JLEV) = GTENDT(JROF+KSTGLO-1,JLEV) * ZNORM
-      PUT1(JROF,JLEV) = GTENDU(JROF+KSTGLO-1,JLEV) * ZNORM
-      PVT1(JROF,JLEV) = GTENDV(JROF+KSTGLO-1,JLEV) * ZNORM
-    ENDDO
-  ENDDO
-
-  DO JROF=IST,IEND
-    PSPT1(JROF) = GTNDPS(JROF+KSTGLO-1) * ZNORM
-  ENDDO
-!     ------------------------------------------------------------------
-
-!*       5.54  SET Q ARRAY TO 0.
-!              -----------------
-
-  DO JLEV=1,NFLEVG
-    DO JROF=IST,IEND
-      PQT1(JROF,JLEV) = _ZERO_
-    ENDDO
-  ENDDO
-ENDIF
-
-!*       5.6  DIVIDE BY MAP FACTOR
+!*       5.6  DIVIDE U AND V BY MAP FACTOR
 
 IF(.NOT.(ABS(RSTRET-_ONE_) < EPSILON(_ONE_)*100._JPRB .AND. NSTTYP == 1)) THEN
   DO JLEV=1,NFLEVG
     DO JROF=IST,IEND
-      PUT1(JROF,JLEV) = PUT1(JROF,JLEV)/PGM(JROF)
-      PVT1(JROF,JLEV) = PVT1(JROF,JLEV)/PGM(JROF)
+      PGMVT1(JROF,JLEV,YT1%MU) = PGMVT1(JROF,JLEV,YT1%MU)/PGM(JROF)
+      PGMVT1(JROF,JLEV,YT1%MV) = PGMVT1(JROF,JLEV,YT1%MV)/PGM(JROF)
     ENDDO
   ENDDO
 ENDIF

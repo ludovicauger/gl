@@ -41,6 +41,12 @@ character(len=8) source, bywhom
 
 INTEGER_M, external :: getactivedb
 
+INTERFACE
+#include "opendb.h"
+#include "closedb.h"
+#include "abortdb.h"
+END INTERFACE
+
 io = 0
 
 !**   Get number of args in the command line
@@ -140,7 +146,7 @@ L_debug = (trim(env) == '1')
 
 !-- Initialize OBSPROC
 
-CALL obsproc_init(0, .TRUE.)
+CALL obsproc_init(0)
 
 !-- Read CMA into memory
 
@@ -343,6 +349,12 @@ LOGICAL :: LL_has_sec2
 boxid(zlat,zlon) = &
   min(180,max(1,nint(90_JPRB-zlat))) * &
   min(360,max(1,nint(zlon+180_JPRB)))
+
+INTERFACE
+#include "getatdb.h"
+#include "putatdb.h"
+#include "abortdb.h"
+END INTERFACE
 
 #include "openmp_obs.h"
 

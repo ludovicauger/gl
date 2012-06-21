@@ -4,7 +4,7 @@ SUBROUTINE SUEJBCOSU (KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,LSPO3    ,NDGUNG   ,NDGUXG   ,&
+USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NDGUNG   ,NDGUXG   ,&
             &NDLUNG   ,NDLUXG   ,NSPEC2   ,NDLON    ,NSPEC2G  ,NPROMA  ,&
             &NGPBLKS
 USE YOMGEM   , ONLY : NGPTOT
@@ -21,6 +21,7 @@ USE YOMTAG   , ONLY : MTAGFCE
 USE YOMMPI   , ONLY : MREALT
 USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM     ,BFACT
 USE MPL_MODULE
+USE YOM_YGFL , ONLY : YO3
 
 #ifdef DOC
 !**** *SUEJBCOSU* - Enforce compactly supported correlations
@@ -213,7 +214,7 @@ WRITE(NULOUT,*) '     2 : vorticity'
 WRITE(NULOUT,*) '     3 : unbalanced divergence'
 WRITE(NULOUT,*) '     4 : specific humidity'
 IVARMAX=4
-IF(LSPO3)THEN
+IF(YO3%LSP)THEN
   WRITE(NULOUT,*) '     5 : unbalanced ozone '
   CALL ABOR1(' SUEJBCOSU : No Ozone implemented in Aladin 3DVAR ')
   IVARMAX=5
@@ -493,7 +494,7 @@ WRITE(NULOUT,*) '     1 : unbalanced temperature and surface pressure'
 WRITE(NULOUT,*) '     2 : unbalanced divergence'
 WRITE(NULOUT,*) '     3 : specific humidity'
 IVARMAX=3
-IF(LSPO3)THEN
+IF(YO3%LSP)THEN
   WRITE(NULOUT,*) '     4 : unbalanced ozone '
   CALL ABOR1(' SUEJBCOSU : No Ozone implemented in Aladin 3DVAR ')
   IVARMAX=4

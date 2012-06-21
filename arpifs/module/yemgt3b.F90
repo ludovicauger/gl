@@ -8,8 +8,10 @@ IMPLICIT NONE
 SAVE
 
 ! ------------------------------------------------------
-!   GT3BUF (NLENGT3B) : Buffer for lateral boundary fields.
-!         it is just a local buffer          
+!   GMVCPL, GMVSCPL, GFLCPL replace GT3BUF. They are built like 
+!             GMV with dimension YT0%NDIM, 
+!             GMVS with dimension YT0%NDIMS,
+!             GFL with dimension NDIMCPL  
 !   GT3GRD (NLENGT3B) : Buffer for gradients of lateral boundary fields.
 !   NLENGT3B : Length of the  buffer for lateral boundary fields.
 !   NEDLST   : Nb. of points in E+I area (local var.) 
@@ -30,7 +32,9 @@ INTEGER_M,ALLOCATABLE:: NLONGT3(:)
 INTEGER_M :: NLENGT3B
 INTEGER_M :: NEDLST
 
-REAL_B,ALLOCATABLE:: GT3BUF(:)
+REAL_B,ALLOCATABLE:: GMVCPL(:,:,:,:)
+REAL_B,ALLOCATABLE:: GMVSCPL(:,:,:)
+REAL_B,ALLOCATABLE:: GFLCPL(:,:,:,:)
 REAL_B,ALLOCATABLE:: GT3GRD(:)
 REAL_B,ALLOCATABLE:: EALFAGT3(:,:)
 REAL_B,ALLOCATABLE:: GMGT3(:)

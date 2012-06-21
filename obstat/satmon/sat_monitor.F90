@@ -9,6 +9,7 @@ PROGRAM sat_monitor
 !   implemented are radiances from NOAA, DMSP, GEOSTATIONARY satellites,
 !   AMVs and Ozone (total columns and retrieve ozone layers).
 !   Water Vapour (total columns and integrated layers), temperature.
+!   AIRS radiances from the Aqua satellite.
 !   Statistics are computed in the form of time series of area averages 
 !   (over any rectangular area for different surface types/analysis and QC flags) 
 !   (output to so-calld history files), time-latitude time series (longitude means)
@@ -45,6 +46,14 @@ PROGRAM sat_monitor
 !            20020704   Antje Dethof: Included mode PWC and TEMP, to account for
 !                       satellite retrievals of integrated water vapour and
 !                       temperature from ENVISAT (GOMOS,MIPAS) and UARS (MLS)
+!            20030205   Pauline Butterworth: add more QC for SSM/I and increase
+!                            maxsurf to 4.
+!            20030224   Antje Dethof: Included mode in ASCII file names          
+!            20030331   Jonathan Smith  Added AIRS 
+!            20030613      "       "    Skip set_lev_boundaries for AIRS 
+!                          "       "    Let tslot_h=12 for AIRS (restrain to T+3)
+!                          "       "    Use index i for AIRS geo & hov QC 
+!            20030717      "       "    move set_airs_channels call & remove prints
 !
 !===============================================================================
 !
@@ -64,9 +73,7 @@ IMPLICIT NONE
 ! Local parameters:
 !--------------
   INTEGER, PARAMETER  :: &
-    maxchan=40 ,&! maximal number of channels/levels for one single measurement
-                 ! at a certain lat/lon/time
-    maxsurf=3  ,&! maximal number of surface types for one single measurement
+    maxsurf=4  ,&! maximal number of surface types for one single measurement
     maxarea=15 ,&! maximal number of bands/areas for history file output
     maxflag=10+max_satqc ,&! maximal number of flag types for history file output
     max_alldata_flag=10    ! maximal number of flag types for count of all obs (no qc)
@@ -83,7 +90,7 @@ IMPLICIT NONE
     midtime            ,&! Mid time of monitoring interval (yyyymmddhh), shifted 
                          ! towards later time for odd interval hours
  !  arrays for history files
-    nsurf              ,&! number of surface types to treat (1=all, 2=land, 3=sea, ....)
+    nsurf              ,&! number of surface types to treat(1=all,2=land,3=sea,4=sea-ice)
     isel_surf(maxsurf) ,&! list of surface types to treat
     nselect            ,&! number of channels/levels to treat
     isel_chan(maxchan) ,&! list of channels/levels to treat
@@ -126,7 +133,7 @@ IMPLICIT NONE
     lhov_bcor      ! hovmoeller time-lat file: output of bias correction
 
   CHARACTER (LEN=80):: &
-    mode                 ,&! Monitoring mode (one of 'noaa','o3','pwc','temp','amv','geos',...)
+    mode                 ,&! Monitoring mode (one of 'noaa','o3','pwc','temp','amv','geos','dmsp','airs'.)
     expver               ,&! experiment ID
     class_sat                ,&! experiment class_sat (e4,od,rd)
     file_in              ,&! fb input file or ECMA file
@@ -169,6 +176,7 @@ IMPLICIT NONE
   INTEGER         :: &
     unit_in=10       ,&! input file unit number
     unit_bcor=11     ,&! external bias correction file unit number
+        unit_airs=122    ,&! AIRS channel input file unit number
     unit_hist=20     ,&! first output unit history files
     unit_hovlat=30   ,&! first output unit hovmueller (lat-time) files
     unit_hovlev=40   ,&! first output unit hovmueller (lev-time) files
@@ -184,6 +192,7 @@ IMPLICIT NONE
     mm1,mm2          ,&! variable for month
     dd1,dd2          ,&! variable for day 
     hh1,hh2          ,&! variable for hour
+    addtime          ,&! time to add to observation hour (to be +3 or less)
     iallo,ierr       ,&! error flags
     i,iu               ! loop index
 
@@ -204,7 +213,7 @@ IMPLICIT NONE
   TYPE(info_amv),    ALLOCATABLE :: obs_amv(:) ! QI info etc. for AMVs
 
   INTEGER ::   &
-    surf_typ        ! surface type:   1=all, 2=land, 3=sea
+    surf_typ        ! surface type:   1=all, 2=land, 3=sea, 4=sea-ice
 
 ! Extra fields for o3
 !---------------------
@@ -213,6 +222,11 @@ IMPLICIT NONE
   REAL, ALLOCATABLE ::  &
     zheight(:)      ! additional ozone layer height information in m 
 
+! Extra fields for AIRS
+!---------------------
+  INTEGER         ::  airs_chan( airs_chan_num )  ! array of the 324 AIRS channel's numbers 
+  REAL            ::  airs_wavel( airs_chan_num ) ! array of wavelengths for channels (micron)
+  TYPE(info_airs) ::  obs_airs                    ! stores extra data for the fov 
 
 ! 4. Quality control / data selection
 !------------------------------------
@@ -222,7 +236,7 @@ IMPLICIT NONE
 ! Begin program sat_monitor
 !-------------------------------------------------------------------------------
   PRINT*,'Begin of sat_monitor'
-
+         
 !-------------------------------------------------------------------------------
 ! Section 1: Set definition variables and steering parameters (from namelist)
 !-------------------------------------------------------------------------------
@@ -232,14 +246,14 @@ IMPLICIT NONE
        expver,class_sat,l_bcor_ext                            ,&!NAMELIST input
        maxsurf,maxchan,maxarea,maxflag                    ,&
        nsurf,isel_surf                                    ,&!NAMELIST surface_type
-       l_history,l_hov,l_geomean,l_histo,l_scatter 	  ,&!NAMELIST output_type
+       l_history,l_hov,l_geomean,l_histo,l_scatter        ,&!NAMELIST output_type
        narea,lon_west,lon_east,lat_north,lat_south        ,&! NAMELIST history_area
-       lh_fg_dep,lh_an_dep 				  ,&!NAMELIST history_type
-       lgeo_obs,lgeo_fg_dep,lgeo_an_dep,lgeo_bcor  	  ,&!NAMELIST geo_means
+       lh_fg_dep,lh_an_dep                                ,&!NAMELIST history_type
+       lgeo_obs,lgeo_fg_dep,lgeo_an_dep,lgeo_bcor         ,&!NAMELIST geo_means
        lgeo_obs_rms,lgeo_fg_rms,lgeo_an_rms,lgeo_bcor_rms ,&!NAMELIST geo_means
-       lhov_obs,lhov_fg_dep,lhov_an_dep,lhov_bcor 	  ,&!NAMELIST hov_lat
-       nselect,isel_chan,l_inter,pres_t,pres_b		  ,&!NAMELIST sel_lev
-       nflag,isel_flag  				  ,&!NAMELIST sel_flag
+       lhov_obs,lhov_fg_dep,lhov_an_dep,lhov_bcor         ,&!NAMELIST hov_lat
+       nselect,isel_chan,l_inter,pres_t,pres_b            ,&!NAMELIST sel_lev
+       nflag,isel_flag                                    ,&!NAMELIST sel_flag
        isel_satqc                                         ,&!NAMELIST sel_satqc
        lgeo_weekly,lgeo_monthly,lgeo_tslot,midtime,tslot_h) !NAMELIST time_average
 
@@ -273,8 +287,14 @@ IMPLICIT NONE
 
   SELECT CASE (tslot_h)
     CASE (1,2,3,6)
-    CASE DEFAULT
+    CASE (12)
+      IF (TRIM(mode) /= 'airs') THEN 
       PRINT*, 'SAT_MONITOR: tslot_h should be 1,2,3 or 6 for '//&
+               TRIM(mode)//', not ',tslot_h
+        CALL EXIT(1)
+      END IF
+    CASE DEFAULT
+      PRINT*, 'SAT_MONITOR: tslot_h should be 1,2,3 or 6 (or 12 - AIRS only) for '//&
                TRIM(mode)//', not ',tslot_h
       CALL EXIT(1)
   END SELECT
@@ -342,10 +362,13 @@ IMPLICIT NONE
   IF (l_scatter) THEN
     ALLOCATE(file_asc_scat(nselect))
     DO i = 1,nselect
-      WRITE(file_asc_scat(i),'(a5,i3.3,a1,i3.3,a1,i2.2,a4)') &
-            'scat_',satellite,'_',sensor,'_',isel_chan(i),'.asc'
+      WRITE(file_asc_scat(i),'(a5,a,a1,i3.3,a1,i3.3,a1,i2.2,a4)') &
+            'scat_',TRIM(mode),'_',satellite,'_',sensor,'_',isel_chan(i),'.asc'
     ENDDO
   ENDIF
+! If AIRS, get channel number order & wavelength 
+  if ( TRIM(mode) == 'airs') & 
+    CALL set_airs_channels( airs_chan, airs_wavel,  airs_chan_num, unit_airs )
   
 !-------------------------------------------------------------------------------
 ! Section 2b: Setup of begin/end time of monitoring interval
@@ -355,7 +378,9 @@ IMPLICIT NONE
   mm1=(midtime - yy1*1000000)/10000
   dd1=(midtime - yy1*1000000 - mm1*10000)/100
   hh1=midtime - yy1*1000000 - mm1*10000 - dd1*100
-  CALL HOURINCR(yy1,mm1,dd1,hh1,INT(tslot_h/2),yy2,mm2,dd2,hh2,ierr)
+  addtime = INT(tslot_h/2)
+  IF (addtime > 3) addtime = 3   ! stay within data cutoff at +3 hours 
+  CALL HOURINCR(yy1,mm1,dd1,hh1,addtime,yy2,mm2,dd2,hh2,ierr)
   IF(ierr /= 0) THEN
     PRINT*,'SAT_MONITOR: ERROR in call to HOURINCR. STOP.'
     CALL EXIT(1)
@@ -375,7 +400,6 @@ IMPLICIT NONE
   begintime=yy2*1000000+mm2*10000+dd2*100+hh2
 
   PRINT *,'Date treated, interval start/mid/endtime: ',begintime,midtime,endtime
-
 !-------------------------------------------------------------------------------
 ! Section 3: allocate data arrays and further setup
 !-------------------------------------------------------------------------------
@@ -384,7 +408,6 @@ IMPLICIT NONE
   ierr=0
 ! allocate arrays for data input
   ALLOCATE ( obs(nobs) , STAT=iallo ) ; ierr = ierr + iallo
-
   obs%obs_dat = 0.      ; obs%fg_dep = 0.       ; obs%an_dep = 0. ; obs%bias_cor = 0.
   obs%l_qc1 = .true.    ; obs%nflag_qc1 = 0     ; obs%l_qc = .true.
   obs%l_qc2 = .true.    ; obs%nflag_qc2 = 0
@@ -403,7 +426,6 @@ IMPLICIT NONE
 ! allocate extra fields for O3  
   ALLOCATE ( zheight(nobs) , STAT=iallo ) ; ierr = ierr + iallo
   zheight = 0.
-
   ALLOCATE (lev_t(nselect), STAT=iallo )  ; ierr = ierr + iallo
   ALLOCATE (lev_b(nselect), STAT=iallo )  ; ierr = ierr + iallo
 
@@ -427,7 +449,6 @@ IMPLICIT NONE
   CALL alloc_init(l_history,l_hov,l_geomean,l_histo     ,&
                   nchan,nselect,narea,maxsurf,maxflag,ierr)
   ierr = ierr + iallo
-
   IF (ierr /= 0) THEN
      PRINT *,'SAT_MONITOR: Error in allocating data arrays !'
      CALL EXIT(1)
@@ -436,10 +457,12 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 3c: Set up monitoring layers/levels (used for O3, AMVs)
 !-------------------------------------------------------------------------------
-  CALL set_lev_boundaries(mode,satellite,sensor                       ,&
+  IF ( TRIM(mode) /= 'airs' ) THEN  
+    CALL set_lev_boundaries(mode,satellite,sensor                     ,&
                           l_inter, isel_chan(1:nselect)               ,&
                           pres_t(1:nchan),pres_b(1:nchan),lev_t,lev_b ,&
                           ierr)
+  END IF 
 !-------------------------------------------------------------------------------
 ! Section 4: Open input files (data, external bias corection)
 !
@@ -464,6 +487,13 @@ IMPLICIT NONE
           STATUS='old',IOSTAT=ierr)
 
   CASE ('amv_speed','amv_dir','amv_u','amv_v','amv_vd')
+       IF (.NOT. l_odb) THEN
+       PRINT *,file_in
+       OPEN(unit_in,FILE=file_in,FORM='UNFORMATTED', &
+          STATUS='old',IOSTAT=ierr)
+     ENDIF
+
+  CASE ('airs')
      IF (.NOT. l_odb) THEN
        PRINT *,file_in
        OPEN(unit_in,FILE=file_in,FORM='UNFORMATTED', &
@@ -583,6 +613,19 @@ IMPLICIT NONE
 
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite/sensor/time/...
 
+    CASE ('airs')
+      IF ( l_odb ) THEN
+        PRINT *, 'SAT_MONITOR: Direct READ from ODB for AIRS not implemented'
+        CALL EXIT(1)
+      ELSE
+        CALL odb_datin_airs( unit_in, airs_chan, begintime, endtime,    & ! input
+                             airs_chan_num,                             &
+                       rlat, rlon, surf_typ, obs, obs_airs, ierr, lend )  ! output
+      
+      END IF            
+
+      IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite, or sensor, or time, or.. .
+
     CASE DEFAULT
       PRINT*, 'SAT_MONITOR: Unimplemented monitoring mode: '//TRIM(mode)
       CALL EXIT(1)
@@ -614,7 +657,7 @@ IMPLICIT NONE
     CASE ('geos','noaa','dmsp')
 
       SELECT CASE (TRIM(cname_instr))
-      CASE('CSR','HIRS','SSU')                 !! ok for ssu ?!?
+      CASE('CSR','HIRS','SSU')          ! basic check only for SSU
 
         CALL qc1_rad_ir(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
 
@@ -628,14 +671,11 @@ IMPLICIT NONE
 
       CASE ('SSM/I')
 
-        CALL qc1_rad_mw(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)  
+         CALL satqc_ssmi(cname_instr,obs,surf_typ,max_satqc,sat_qc)
+         CALL qc1_rad_mw(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)  
 
-      CASE ('MSU')
 
-        CALL qc1_rad_mw(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
-        CALL satqc_amsu(cname_instr,obs,surf_typ,max_satqc,sat_qc)
-
-      CASE ('AMSU-A','AMSU-B')
+      CASE ('AMSU-A','AMSU-B','MSU')
 
         CALL qc1_rad_mw(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)  
         CALL satqc_amsu(cname_instr,obs,surf_typ,max_satqc,sat_qc)
@@ -656,6 +696,11 @@ IMPLICIT NONE
 
     CASE ('amv_speed','amv_dir','amv_u','amv_v','amv_vd')
       CALL satqc_amv(obs,obs_amv,sat_qc)
+
+    CASE ('airs')                          
+      CALL qc1_temp( obs%obs_dat, obs%l_qc1, obs%nflag_qc1)      ! gross BT check for QC1
+      CALL qc2_airs( obs%flag%nodata, obs%l_qc2, obs%nflag_qc2) ! missing channel for QC2
+      CALL satqc_airs( obs, max_satqc, sat_qc )                  ! set flags in sat_qc 
 
     END SELECT
 
@@ -688,7 +733,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
     IF(l_history) CALL add_hist(rlat,rlon                           ,&
                     isel_chan(1:nselect),narea                      ,&
-                    maxsurf,maxflag 		                        ,&
+                    maxsurf,maxflag                                     ,&
                     obs,surf_typ,sat_qc                             ,&
                     lon_west(1:narea),lon_east(1:narea),             &
                     lat_north(1:narea),lat_south(1:narea))
@@ -697,11 +742,20 @@ IMPLICIT NONE
 ! Section 9b: hovmoeller history : lat - time
 !             !! use data according to quality check chosen in isel_satqc
 !-------------------------------------------------------------------------------
+    if (trim(mode) == 'airs') then 
+      do i=1,nselect                    ! use "do loop" index as AIRS channel numbers not continuos 
+        if (isel_satqc(i) > 0) then 
+           obs(i)%l_qc = obs(i)%l_qc .and. sat_qc(i)%l_qc(isel_satqc(i))
+        end if
+        ! print *, i, isel_satqc(i), obs(i)%l_qc, sat_qc(i)%l_qc(isel_satqc(i)), ' -?',isel_chan(i)
+      end do
+    else 
     DO i=1,nselect 
       IF (isel_satqc(i) > 0) &
          obs(isel_chan(i))%l_qc = obs(isel_chan(i))%l_qc .and. &
                                   sat_qc(isel_chan(i))%l_qc(isel_satqc(i)) 
     ENDDO
+    end if 
 
     IF(l_hov) CALL add_hov(rlat,isel_chan(1:nselect)  ,&
                          obs)
@@ -750,8 +804,8 @@ IMPLICIT NONE
     PRINT *,'Number of data selected in sat_qc',i,' :',sat_qc%nflag_qc(i)
   ENDDO
   PRINT*,''
-  PRINT*,'Data usage (total/ land/ sea):'
-  DO surf_typ=1,3
+  PRINT*,'Data usage (total/ land/ sea/ sea-ice):'
+  DO surf_typ=1,maxsurf
     PRINT *,'SURFACE : surf_typ=',surf_typ
     print*,'all',alldata_flag(:,surf_typ)%all 
     print*,'used',alldata_flag(:,surf_typ)%used
@@ -852,4 +906,67 @@ IMPLICIT NONE
   PRINT*,'End of sat_monitor.f90'
   PRINT*
 !-------------------------------------------------------------------------------
+! end of main code in PROGRAM sat_monitor
+
+CONTAINS
+SUBROUTINE   set_airs_channels( airs_channels, airs_wavelengths,  airs_chan_num, chan_io_unit )
+!-------------------------------------------------------------------------------
+!
+! Description:
+!   Read in the numbers of the AIRS channels in the 324 subset stored in ODB and
+!   at the same time store the wavelength for each. (AIRS has 2,378 channels in total)
+!   Output as two arrays 
+!   Required by odb_datin_airs to assign data to correct slots. 
+!                                       
+! Author : Jonathan Smith 
+!
+! History:
+! Version    Date       Name
+! ---------- ---------- ----
+! initial    20030403   sts / Jonathan Smith 
+!===============================================================================
+
+! Declarations:
+IMPLICIT NONE
+!===============================================================================
+  INTEGER, INTENT(IN)   :: airs_chan_num,   &   ! number of AIRS channels to be read in 
+                           chan_io_unit  
+  INTEGER, INTENT(INOUT)  :: airs_channels(:)           ! channel numbers - out of 2,378  
+  REAL,    INTENT(INOUT)  :: airs_wavelengths(:)        !    "    wavelengths (microns) 
+
+! internal variables 
+  REAL :: x2
+  INTEGER               :: chanall, chan_count,  x1,           &        ! loop counter
+                           number324,       &   ! leading index out of 324 (not required)
+                           io_err
+  CHARACTER (LEN=40), PARAMETER  :: channel_file = '/ws/scratch/rd/sts/airs_ch.txt'
+
+! Begin Subroutine set_airs_channels 
+!-------------------------------------------------------------------------------
+    PRINT *, 'Opening AIRS channel data file : unit=', chan_io_unit, '##', channel_file, '##' 
+    OPEN( chan_io_unit, file=channel_file, form='formatted', status='old', action='read', iostat=io_err )
+    print *, io_err
+    do chan_count=1,airs_chan_num
+!      print*, chan_count 
+      READ( chan_io_unit, FMT='(2I8,F16.)' ) number324, x1, x2 
+!     print *, number324,  x1, x2
+     airs_channels(chan_count) =  x1 
+     airs_wavelengths(chan_count) =  x2   
+    end do 
+    CLOSE( chan_io_unit )
+    IF (io_err /= 0) THEN 
+      FORALL (chanall=1:airs_chan_num)
+        airs_channels(chanall) = -9999
+        airs_wavelengths(chanall) = -9999.
+      END FORALL 
+      PRINT *, 'I/O error for AIRS channel data in', channel_file, ' and unit ', chan_io_unit 
+    ELSE 
+      PRINT *, 'AIRS channel data read in and closed unit ', chan_io_unit     
+    END IF
+  RETURN
+!-------------------------------------------------------------------------------
+END SUBROUTINE set_airs_channels
+
+!-------------------------------------------------------------------------------
 END PROGRAM sat_monitor
+

@@ -50,6 +50,12 @@ INTEGER_M :: IRET, IEXPECT, IMAPOMM, IOTP, ICDTYP
 LOGICAL   :: LLABORT
 REAL_B :: ZINFO(0)
 
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+#include "abortdb.h"
+END INTERFACE
+
 #include "openmp_obs.h"
 
 write(nulout,*)'suobsaddr: KTSLOTNO, NACTIM=',KTSLOTNO, NACTIM

@@ -564,7 +564,13 @@
     rads%long   = rads%header(9)
 
     rads%proc_flag = NINT(rads%header(12))
-    rads%scan_pos  = GET_SCAN_RTOVS(NINT(rads%header(13)),NINT(rads%sensor))
+
+    if (rads%sensor == 0 .or. rads%sensor == 4 .or. rads%sensor == 6 )then
+        rads%scan_pos  = GET_SCAN_RTOVS(NINT(rads%header(13)),NINT(rads%sensor))
+     else
+        rads%scan_pos  = NINT(rads%header(13))
+    endif
+
     rads%land      = NINT(rads%header(20))
 
     RETURN
@@ -587,38 +593,48 @@
     RETURN
     END FUNCTION GET_SCAN
 
-
-    INTEGER FUNCTION GET_SCAN_RTOVS(scan,sens)
+   INTEGER FUNCTION GET_SCAN_RTOVS(scan,sens)
 
     INTEGER, INTENT(IN) :: scan   ,sens
 
 
-   IF( sens == 0 )then
-    IF ((scan > 56) .OR. (scan < 1)) THEN
-      PRINT *, ' UNRECOGNIZED SCAN POSITION:ISCAN', scan
-      GET_SCAN_RTOVS = 56
-    ELSE
-      GET_SCAN_RTOVS = MIN(1+(scan-2)/3,18)
-    ENDIF
-   ENDIF
+    SELECT CASE (sens)
+    CASE(0)     ! HIRS
+      IF ((scan > 56) .OR. (scan < 1)) THEN
+        PRINT *, ' UNRECOGNIZED SCAN POSITION:ISCAN', scan
+        GET_SCAN_RTOVS = 56
+      ELSE
+        GET_SCAN_RTOVS = MIN(1+(scan-2)/3,18)
+      ENDIF
 
+    CASE(4)    ! AMSUB
+      IF ((scan > 90) .OR. (scan < 1)) THEN
+        PRINT *, ' UNRECOGNIZED SCAN POSITION:ISCAN', scan
+        GET_SCAN_RTOVS = 90
+      ELSE
 
-   IF( sens == 4 )then
+!       GET_SCAN_RTOVS = (scan+2)/3-2
+        GET_SCAN_RTOVS = MAX(INT(scan/3),1)
+      ENDIF
 
-    IF ((scan > 90) .OR. (scan < 1)) THEN
-      PRINT *, ' UNRECOGNIZED SCAN POSITION:ISCAN', scan
-      GET_SCAN_RTOVS = 90
-    ELSE
+    CASE(3)    ! AMSUA
+       GET_SCAN_RTOVS = scan
 
-      GET_SCAN_RTOVS = (scan+2)/3-2
-      IF(GET_SCAN_RTOVS .lt. 1 )GET_SCAN_RTOVS=1
-    ENDIF
-   ENDIF
-!     PRINT *, '  SCAN POSITION:ISCAN', scan,sens
+    CASE(6)     ! SSMI
+      IF ((scan > 64) .OR. (scan < 1)) THEN
+        PRINT *, ' UNRECOGNIZED SCAN POSITION:ISCAN', scan
+        GET_SCAN_RTOVS = 64
+      ELSE
+        GET_SCAN_RTOVS = MIN(1+(scan-2)/5,13)
+      ENDIF
+
+    CASE DEFAULT
+       PRINT *,'GET_SCAN_RTOVS : sensor not defined, sensor=',sens
+       CALL EXIT(1)
+    END SELECT
 
     RETURN
     END FUNCTION GET_SCAN_RTOVS
-
   SUBROUTINE MASK(PLAT,PLONG,LMASK)
 
 ! ROUTINE TO ACCESS RADIOSONDE MASK:

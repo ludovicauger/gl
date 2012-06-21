@@ -1,5 +1,5 @@
 SUBROUTINE LAIDLIC(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
-                  &,KFLDN,KFLDX,KBUF &
+                  &,KFLDN,KFLDX &
                   &,PDLAT,PDLO,KL0 &
                   &,PXSL,PXF)
 
@@ -14,7 +14,7 @@ SUBROUTINE LAIDLIC(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !**   Interface.
 !     ----------
 !        *CALL* *LAIDLIC(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                       ,KFLDN,KFLDX,KBUF
+!                       ,KFLDN,KFLDX
 !                       ,PDLAT,PDLO,KL0
 !                       ,PXSL,PXF)
 
@@ -31,7 +31,6 @@ SUBROUTINE LAIDLIC(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !          KFLEV   - vertical dimension.
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
-!          KBUF    - number of buffers.
 !          PDLAT   - weight (distance) for horizontal linear interpolation
 !                    on a same latitude.
 !          PDLO    - weights (distances) for horizontal linear interpolation
@@ -81,30 +80,31 @@ SUBROUTINE LAIDLIC(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 
 IMPLICIT NONE
 
+! * INPUT:
+INTEGER_M,INTENT(IN) :: KPROMA
+INTEGER_M,INTENT(IN) :: KPROMB
+INTEGER_M,INTENT(IN) :: KSTART
+INTEGER_M,INTENT(IN) :: KPROF
+INTEGER_M,INTENT(IN) :: KFLEV
+INTEGER_M,INTENT(IN) :: KFLDN
+INTEGER_M,INTENT(IN) :: KFLDX
+REAL_B,INTENT(IN)    :: PDLAT(KPROMB)
+REAL_B,INTENT(IN)    :: PDLO(KPROMB,1:2)
+INTEGER_M,INTENT(IN) :: KL0(KPROMB,2,2)
+REAL_B,INTENT(IN)    :: PXSL(KPROMA*(KFLDX-KFLDN+1))
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KBUF
-INTEGER_M :: KFLDN
-INTEGER_M :: KFLDX
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KPROMB
-INTEGER_M :: KSTART
+! * OUTPUT:
+REAL_B,INTENT(OUT)   :: PXF (KPROMB,KFLEV)
 
-REAL_B :: PDLAT(KPROMB)
-REAL_B :: PDLO (KPROMB,1:2)
-INTEGER_M :: KL0(KPROMB,2,2)
-REAL_B :: PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
-!     OUTPUT:
-REAL_B :: PXF (KPROMB,KFLEV)
-!     LOCAL ARRAYS:
+!     ------------------------------------------------------------------
+
+! * LOCAL INTEGER ARRAYS:
 INTEGER_M :: IPOINT(KPROMB)
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IOFF, IPNT1, IPNT2, JLEV, JROF
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZDLAT, ZDLO1, ZDLO2, ZW11, ZW12, ZW21, ZW22, ZWMAX
 
 

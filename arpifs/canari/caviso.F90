@@ -41,14 +41,19 @@ REAL_B :: ZVAL(10)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBODY, IBOX, ICQ, ID, IDAT, IETM, IFLG, IN, IINT, &
-            &IRET, INFO, IMSV, INBWAG, INLV, IOCH, &
+            &IRET, INFO(1), IMSV, INBWAG, INLV, IOCH, &
             &IONM, IOTP, IPHV, IRDFL, ISYN, ITPM, &
             &IVNM, J1, J2, J3, JCQ, JVAL
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZLAT, ZLON, ZMULTI, ZONM, ZINFO
+REAL_B :: ZLAT, ZLON, ZMULTI, ZONM, ZINFO(1)
 
 #include "qabitu.h"
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+END INTERFACE
+
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------

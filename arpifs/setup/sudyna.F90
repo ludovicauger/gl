@@ -6,8 +6,10 @@ SUBROUTINE SUDYNA(KULOUT)
 
 USE YOMCT0 , ONLY : LVSLWBC  ,LFULLIMP ,LELAM    ,LRUBC    ,&
        & LPC_FULL ,LPC_NESC ,LPC_XIDT ,LPC_NOTR ,LPC_OLD ,LSLAG    ,LNHDYN
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN , ONLY : NULNAM
-USE YOMDYNA, ONLY : LGWADV  ,LNEWHDU, NPDVAR   ,NVDVAR   ,ND4SYS
+USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,LNEWHDU  ,NPDVAR   ,NVDVAR   ,&
+       &ND4SYS   ,LSLHD
 
 #ifdef DOC
 
@@ -62,6 +64,8 @@ USE YOMDYNA, ONLY : LGWADV  ,LNEWHDU, NPDVAR   ,NVDVAR   ,ND4SYS
 !     Modifications.
 !     --------------
 !        Original : September 2002
+!        Modified 03-08-20 by F. Vana: option LSLHD
+!        Modified August 2003: option LRDBBC.
 !     ------------------------------------------------------------------
 
 #endif
@@ -84,10 +88,12 @@ INTEGER_M :: IERR
 !              -------------------
 
 LGWADV=.FALSE.
+LRDBBC=.FALSE.
 LNEWHDU=.FALSE.
 NVDVAR=0
 NPDVAR=0
 ND4SYS=0
+LSLHD=.FALSE.
 
 !     ------------------------------------------------------------------
 
@@ -104,6 +110,8 @@ READ(NULNAM,NAMDYNA)
 IF(.NOT.LNHDYN) THEN
   ! * lgwadv=true has a sense only in the NH model.
   LGWADV=.FALSE.
+  ! * LRDBBC=.TRUE. has a sense only in the NH model.
+  LRDBBC=.FALSE.
   ! * NPDVAR>0 has a sense only in the NH model.
   NPDVAR=0
   ! * NVDVAR>0 has a sense only in the NH model.
@@ -221,9 +229,52 @@ IF ( LGWADV .AND. .NOT.(NVDVAR == 0) ) THEN
   WRITE(KULOUT,*) ' Option LGWADV=T can be currently used only for NVDVAR=0!'
 ENDIF
 
+!* --- Tests on LRDBBC ---
+IF ( LRDBBC.AND.LGWADV ) THEN
+  ! * Use of lrdbbc=true with lgwadv=true makes no sense!'
+  IERR=IERR+1
+  WRITE(KULOUT,*) ' Options LGWADV=T and LRDBBC=T make no sense together!'
+ENDIF
+IF (LRDBBC.AND.(.NOT.LSLAG)) THEN
+  ! * Use Eulerian scheme when LRDBBC=true?
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' !!! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LRDBBC=true is the S.-L. discretization of BBC'
+ENDIF
+
+!* --- Tests on LSLHD ---
+
+IF (LSLHD.AND.(.NOT.LSLAG)) THEN
+  ! * Use unavailable option LSLHD=T with Eulerian scheme?
+  IERR=IERR+1
+  WRITE (KULOUT,*) ' SLHD acts only with SL advection.'
+ENDIF
+
+IF (LSLHD.AND.LECMWF) THEN
+  ! * Use unavailable option LSLHD=T for ECMWF options for horizontal diffusion?
+  IERR=IERR+1
+  WRITE (KULOUT,*) ' SLHD can be currently used for LECMWF=F only.'
+ENDIF
+
+IF (LSLHD.AND.LGWADV) THEN
+  ! * Use unavailable option LSLHD=T for LGWADV=T?
+  IERR=IERR+1
+  WRITE (KULOUT,*) ' In NH model, SLHD can be currently used for LGWADV=F only.'
+ENDIF
+
 IF (IERR >= 1) THEN
   CALL FLUSH(KULOUT)
   CALL ABOR1(' SUDYNA: ABOR1 CALLED')
+ENDIF
+
+!*       2.4   Some warnings
+
+!* --- Tests on LSLHD ---
+
+IF (LSLHD.AND.(.NOT.LELAM)) THEN
+  WRITE (KULOUT,*) ' SUDYNA: caution!!!:'
+  WRITE (KULOUT,*) '         the setup of SLHD has not yet completely been'
+  WRITE (KULOUT,*) '         updated for spherical geometry.'
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -233,10 +284,12 @@ ENDIF
 
 WRITE(UNIT=KULOUT,FMT='('' YOMDYNA '')')
 WRITE(UNIT=KULOUT,FMT='('' LGWADV = '',L2)') LGWADV
+WRITE(UNIT=KULOUT,FMT='('' LRDBBC = '',L2)') LRDBBC
 WRITE(UNIT=KULOUT,FMT='('' LNEWHDU = '',L2)') LNEWHDU
 WRITE(UNIT=KULOUT,FMT='('' NPDVAR = '',I2)') NPDVAR
 WRITE(UNIT=KULOUT,FMT='('' NVDVAR = '',I2)') NVDVAR
 WRITE(UNIT=KULOUT,FMT='('' ND4SYS = '',I2)') ND4SYS
+WRITE(UNIT=KULOUT,FMT='('' LSLHD = '',L2)') LSLHD
 
 !     ------------------------------------------------------------------
 

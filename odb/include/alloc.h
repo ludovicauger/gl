@@ -7,6 +7,9 @@
 #ifdef USE_MALLOC_H
 #include <malloc.h>
 #endif
+#ifdef USE_ALLOCA_H
+#include <alloca.h>
+#endif
 #include <stdlib.h>
 #include <signal.h>
 
@@ -23,6 +26,19 @@
 
 #undef RNDUP
 #define RNDUP(i,n) (( ( (i) + (n) - 1 ) / (n) ) * (n))
+
+#if defined(INTERCEPT_ALLOC)
+#define malloc  __malloc
+extern void *__malloc(ll_t size);
+#define calloc  __calloc
+extern void *__calloc(ll_t nelem, ll_t elsize);
+#define realloc __realloc
+extern void *__realloc(void *p, ll_t size);
+#define strdup  __strdup
+extern char *__strdup(const char *s);
+#define free    __free
+extern void __free(void *p);
+#endif
 
 extern int ODB_std_mem_alloc(int onoff);
 extern void *ODB_reserve_zeromem(int size_elem, int num_elem, const char *var, const char *file, int linenum);
@@ -45,28 +61,44 @@ int file_exist_(const char *s);
 int rename_file_(const char *in, const char *out);
 int remove_file_(const char *filename);
 
-#if STD_MEM_ALLOC == 1
-
-/* Memory allocation via standard route (not necessarely the default; pls. check config/Makefiles) */
-
 #define ALLOC_ABORT(x, bytes, via) { \
-  fprintf(stderr,"***Error: Unable to allocate %d bytes via '%s' for %s at %s:%d\n", \
-                  bytes, via, #x, __FILE__, __LINE__); \
+  fprintf(stderr,"***Error: Unable to allocate %lld bytes via '%s' for %s at %s:%d\n", \
+                  (ll_t)(bytes), via, #x, __FILE__, __LINE__); \
   raise(SIGABRT); \
 }
 
+/* Since ALLOCA uses alloca(), don't encapsulate the ALLOCA around {}'s */
+#define ALLOCA(x,size) \
+  x = alloca((ll_t)MAX(1,(size)) * sizeof(*(x))); \
+  if (!x) ALLOC_ABORT(x, MAX(1,(size)) * sizeof(*(x)), "alloca()"); \
+  { extern ll_t getstk_(); /* From IFSAUX */ \
+         (void) getstk_(); /* Keep track of stacksizes */ }
+
+#ifdef USE_ALLOCA_H
+#define ALLOCX ALLOCA
+#define FREEX(x) (x) = NULL
+#else
+#define ALLOCX ALLOC
+#define FREEX  FREE
+#endif
+
+#if STD_MEM_ALLOC == 1
+
+/* Memory allocation via standard route 
+   (not necessarely the default; pls. check config/Makefiles) */
+
 #define CALLOC(x,size) { \
-  int _nelem_x = MAX(1,(size)); \
+  ll_t _nelem_x = MAX(1,(size)); \
   x = calloc(_nelem_x, sizeof(*(x))); \
   if (!x) ALLOC_ABORT(x, _nelem_x * sizeof(*(x)), "calloc()"); }
 
-#define  ALLOC(x,size) { \
-  int _nelem_x = MAX(1,(size)); \
+#define ALLOC(x,size) { \
+  ll_t _nelem_x = MAX(1,(size)); \
   x = malloc(_nelem_x * sizeof(*(x))); \
   if (!x) ALLOC_ABORT(x, _nelem_x * sizeof(*(x)), "malloc()"); }
 
 #define REALLOC(x,size) { \
-  int _nelem_x = MAX(1,(size)); \
+  ll_t _nelem_x = MAX(1,(size)); \
   x = realloc(x, _nelem_x * sizeof(*(x))); \
   if (!x) ALLOC_ABORT(x, _nelem_x * sizeof(*(x)), "realloc()"); }
 
@@ -104,32 +136,34 @@ int remove_file_(const char *filename);
 
 #define DECL_FTN_CHAR(x)  char *p_##x = NULL
 
-#define ALLOC_FTN_CHAR(x) { \
-  int _plen = x##_len; /* try not to alter the value of x##_len */ \
+/* Keep ALLOCX's outside {}'s since may be an alloca() */
+
+#define ALLOC_FTN_CHAR(x) \
+  ALLOCX(p_##x, x##_len + 1); \
+  { ll_t _plen = x##_len; /* try not to alter the value of x##_len */ \
   /* skip leading blanks */ \
   while ((_plen > 0) && (*x != '\0') && (*x == ' ')) { x++; _plen--; } \
-  ALLOC(p_##x, _plen + 1); \
   memcpy(p_##x, x, _plen); \
   p_##x[_plen] = '\0'; \
   /* strip trailing blanks */ \
   while (_plen > 0) { if (p_##x[_plen-1] == ' ' || p_##x[_plen-1] == '\0') _plen--; else break; } \
   p_##x[_plen] = '\0'; }
 
-#define ALLOC_OUTPUT_FTN_CHAR(x) ALLOC(p_##x, x##_len + 1)
+#define ALLOC_OUTPUT_FTN_CHAR(x) ALLOCX(p_##x, x##_len + 1)
 
-#define COPY_2_FTN_CHAR(x) { \
-  int _plen = MIN(x##_len, strlen(p_##x)); \
+#define COPY_2_FTN_CHAR(x) if ((p_##x) && (x)) { \
+  ll_t _plen = MIN(x##_len, strlen(p_##x)); \
   memset(x, ' ', x##_len); \
   memcpy(x, p_##x, _plen); }
 
-#define FREE_FTN_CHAR(x)  FREE(p_##x)
+#define FREE_FTN_CHAR(x)  FREEX(p_##x)
 
 #ifdef USE_CTRIM
 /* Faster macros ; assume FTN input strings are char(0) terminated 
    Assume that -DUSE_CTRIM is used both in C and Fortran90 compilations */
 
 #define ALLOC_FASTFTN_CHAR(x) { \
-  int _plen = x##_len;  /* try not to alter the value of x##_len */ \
+  ll_t _plen = x##_len;  /* try not to alter the value of x##_len */ \
   p_##x = (char *)x; \
   if (_plen > 0 && p_##x[_plen-1] == '\0') _plen--; \
 }

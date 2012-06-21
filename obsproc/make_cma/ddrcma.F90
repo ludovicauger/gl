@@ -91,7 +91,7 @@ INTEGER_M ::&
 
 REAL_B :: zddrs(size(ZCMDDR1) + size(ZCMDDR2))
 
-#include "stmfun2.h"
+#include "stmfun.h"
 
 !        0.       GET CMA DDRS         
 !                 ------------

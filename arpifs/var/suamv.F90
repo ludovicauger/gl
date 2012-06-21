@@ -78,7 +78,8 @@ USE yomlun   , ONLY : nulout, nulerr
 USE yomana   , ONLY : nandat
 USE YOMANCS  , ONLY : NMDI
 USE yomvar   , ONLY : lamv_reassign_passive
-USE YOMTVRAD , ONLY : SATOBGRP_TABLE,NSATOBGRP, MXGEOSATN, CHGEOSATN,CHMETHOD
+USE YOMTVRAD , ONLY : SATOBGRP_TABLE,NSATOBGRP, MXGEOSATN, CHGEOSATN,CHMETHOD,&
+                    & MXMETHOD
 USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTITEMS
 USE YOMCOCTP , ONLY : NSATOB   ,CCMOOTP
 USE YOMDB
@@ -102,8 +103,8 @@ CHARACTER(LEN=256)     :: cldum
 LOGICAL, ALLOCATABLE, DIMENSION(:)   :: llgood_pc_info
 LOGICAL               :: llfileok
 
-INTEGER_M :: IRET_SATOB,IMETHOD,INFO,ILEN,ICDTYP,ICDTYP_LAST,J,IGEOSATN
-REAL_B    :: ZINFO
+INTEGER_M :: IRET_SATOB,IMETHOD,INFO(1),ILEN,ICDTYP,ICDTYP_LAST,J,IGEOSATN
+REAL_B    :: ZINFO(1)
 
 ! Namelist variables
 INTEGER_M                   :: isat_id          ! SATID for which cor. is valid
@@ -121,6 +122,12 @@ REAL_B                      :: zoerr_factor       ! Factor for obs error tuning
 NAMELIST  /amv_pcor_in/  isat_id, icomp_method_number, ipreds,&
  &  clpred_names, zsat_lon, clobs_oper, zsigma, lasym_fgcheck,zrejmod_factor,&
  &  zoerr_factor
+
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+#include "abortdb.h"
+END INTERFACE
 
 #include "openmp_obs.h"
 
@@ -158,6 +165,12 @@ DO J=2,IRET_SATOB
   ENDIF
 ENDDO
 NSATOBGRP=ILEN
+
+WRITE(nulout,*) 'SUAMV: NSATOBGRP=',NSATOBGRP
+IF (NSATOBGRP > 99) THEN
+  WRITE(nulerr,*)'***PROGRAMMING ERROR IN SUAMV: NSATOBGRP > 99'
+  CALL ABORTDB('SURAD','NSATOBGRP > 99',NSATOBGRP)
+ENDIF
 
 ALLOCATE(SATOBGRP_TABLE(NSATOBGRP))
 ALLOCATE(JOT(NSATOB)%jost(NSATOBGRP))
@@ -202,7 +215,12 @@ do J=1,NSATOBGRP
   ENDIF
   JOT(NSATOB)%jost(J)%sname(18:24) = 'METHOD='
   IF(ABS(IMETHOD) /= NMDI) THEN
-    JOT(NSATOB)%jost(J)%sname(25:32) = CHMETHOD(IMETHOD)
+    IF (IMETHOD >= 0 .AND. IMETHOD <= MXMETHOD) THEN
+      JOT(NSATOB)%jost(J)%sname(25:32) = CHMETHOD(IMETHOD)
+    ELSE
+      WRITE(nulerr,*) '***ERROR IN SUAMV: IMETHOD=',IMETHOD,' OUT OF RANGE'
+      CALL ABORTDB('SUAMV','IMETHOD OUT OF RANGE', IMETHOD)
+    ENDIF
   ENDIF
 enddo
 CALL PUTDB('GETSATOBID', 0, IRET_SATOB, INFO, 0, ZINFO, 0)

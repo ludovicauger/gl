@@ -1,5 +1,5 @@
-SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
-                  &PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,&
+SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPGFLG,PSPSPG,&
+                  &PPVOR,PPDIV,PPT,PPGFL,PPSP,&
                   &KTYPE,LDFULLM,LDNEEDPS)
 
 !**** *trstom * - Transposition from vertical to horizontal spectral
@@ -21,14 +21,12 @@ SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
 !        Explicit arguments : PSPVORG - vorticity columns
 !        -------------------- PSPDIVG - divergence columns
 !                             PSPTG   - temperature columns
-!                             PSPQG   - humidity columns
-!                             PSPO3G  - ozone columns
+!                             PSPGFLG - GFL columns
 !                             PSPSPG  - surface pressure
 !                             PPVOR   - distributed vorticity
 !                             PPDIV   - distributed divergence
 !                             PPT     - distributed temperature
-!                             PPQ     - distributed humidity
-!                             PPO3    - distributed ozone
+!                             PPGFL   - distributed humidity
 !                             PPSP    - distributed surface pressure
 !                             KTYPE   - 1=transpose all fields
 !                                       2=transpose T and Ps
@@ -72,7 +70,7 @@ SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,LGPQ     ,LSPO3
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG
 USE YOMCT0   , ONLY : NPROC    ,NPRTRN,  NPRTRV,  NPRTRW
 USE YOMMP    , ONLY : NPRCIDS  ,NPTRSV   ,NCOMBFLEN,   &
             &NPTRSVF  ,NUMLL    ,NPTRLL   ,&
@@ -82,6 +80,7 @@ USE YOMMP    , ONLY : NPRCIDS  ,NPTRSV   ,NCOMBFLEN,   &
 USE YOMTAG   , ONLY : MTAGSM
 USE YOMMPI   , ONLY : MREALT
 USE YOMLUN   , ONLY : NULOUT
+USE YOM_YGFL , ONLY : YGFL
 USE MPL_MODULE
 
 
@@ -91,12 +90,12 @@ INTEGER_M,INTENT(IN) :: KTYPE
 LOGICAL,INTENT(IN) :: LDFULLM,LDNEEDPS
 
 REAL_B,INTENT(IN)    :: PSPVORG(:,:), PSPDIVG(:,:)
-REAL_B,INTENT(IN)    :: PSPTG  (:,:), PSPQG  (:,:)
-REAL_B,INTENT(IN)    :: PSPO3G (:,:), PSPSPG (:)
+REAL_B,INTENT(IN)    :: PSPTG  (:,:), PSPGFLG(:,:,:)
+REAL_B,INTENT(IN)    :: PSPSPG (:)
 
 REAL_B,INTENT(OUT)   :: PPVOR(:,:),PPDIV(:,:)
-REAL_B,INTENT(OUT)   :: PPT  (:,:),PPQ  (:,:)
-REAL_B,INTENT(OUT)   :: PPO3 (:,:),PPSP (:)
+REAL_B,INTENT(OUT)   :: PPT  (:,:),PPGFL(:,:,:)
+REAL_B,INTENT(OUT)   :: PPSP (:)
 
 
 END SUBROUTINE TRSTOM

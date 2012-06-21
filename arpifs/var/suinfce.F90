@@ -48,12 +48,13 @@ SUBROUTINE SUINFCE
 !        Mike Fisher: 00-10-26  Removed PFIELD argument.
 !        Mike Fisher: 00-10-26  Allocation of FCEBUF removed to SUALGES.
 !        R. El Khatib : 01-08-07 Pruning options
+!        M.Hamrud   : 03-08-01  GFL introduction
 !-----------------------------------------------------------------------
 #endif
 #include "tsmbkind.h"
 
 USE YOMLEG   , ONLY : RMU
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,LSPO3, LGPUA
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCT0   , ONLY : NPROC    ,LELAM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMJG    , ONLY : L3DBGERR ,LCFCE    ,LJBENER  ,LRDQERR  ,&
@@ -69,7 +70,7 @@ USE YOMGRB   , ONLY : NGRBVO   ,NGRBU    ,NGRBGH   ,NGRBT    ,&
             &NGRBLNSP ,NGRBQ    ,NGRB21   ,NGRB22   ,NGRB23   ,&
             &NGRBO3
 USE YOMSP    , ONLY : SP7SP
-
+USE YOM_YGFL , ONLY : YO3
 
 IMPLICIT NONE
 
@@ -105,7 +106,7 @@ INTEGER_M :: IENDC, IFLDOFF, &
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLDIV, LLFIRST, LLLNSPU, LLO3,&
-           &LLQ, LLTU, LLU, LLVORT, LLGPUA, LLFILLED
+           &LLQ, LLTU, LLU, LLVORT, LLFILLED
 
 
 INTERFACE
@@ -132,6 +133,7 @@ CALL COMMFCE1(IDATE,ITIME,INROWS,INVARS,ILEVTYP,ILONE,IFIELDS,&
               &INLEVS,ZLON0E,ZLATE,ZA,ZB,JPMAXLAT,JPMAXVAR,&
               &JPMAXLEV)
 
+CALL GSTATS(1865,0)
 ZDLONE(1:INROWS) = 2.0_JPRB * RPI / ILONE(1:INROWS)
 
 !       1.5   Test which fields are in the file
@@ -155,6 +157,7 @@ INPTE = SUM(ILONE(1:INROWS))
 INFLDS = SUM(INLEVS(1:INVARS))
 
 ALLOCATE (ZEGRID(INPTE,INFLDS))
+CALL GSTATS(1865,1)
 
 IF (MYPROC == IOMASTER) THEN
 
@@ -163,6 +166,8 @@ IF (MYPROC == IOMASTER) THEN
   CALL READGRIB(CLFILE,INVARS,IFIELDS,INLEVS,ZA,ZB,ZEGRID)
 
 ENDIF
+CALL GSTATS(1865,0)
+CALL GSTATS(1865,1)
 IF (NPROC>1) CALL COMMFCE2(ZEGRID,INPTE,INFLDS)
 
 !     3.    Interpolate in the horizontal
@@ -219,7 +224,7 @@ VARIABLE_LOOP : DO JVAR=1,INVARS
   ELSEIF (IFIELDS(JVAR) == NGRB21) THEN
     IOFF = NFCEBTU
   ELSEIF (IFIELDS(JVAR) == NGRBO3) THEN
-    IF (.NOT.LSPO3) CYCLE VARIABLE_LOOP
+    IF (.NOT.YO3%LSP) CYCLE VARIABLE_LOOP
     IOFF = NFCEBO3
   ELSEIF (IFIELDS(JVAR) == NGRB22) THEN
     IOFF = NFCEBSPU
@@ -331,7 +336,7 @@ VARIABLE_LOOP : DO JVAR=1,INVARS
 
 !     CALCULATE UNBALANCED OZONE IF NOT AVAILABLE
 
-    IF (LLFIRST .AND. .NOT.LLO3.AND. LSPO3) THEN
+    IF (LLFIRST .AND. .NOT.LLO3.AND. YO3%LACTIVE) THEN
       DO JLEV=1,NFLEVG
         DO JK=ISTC,IENDC
           ZFCE(JK,NFCEBO3+JLEV) = FCEMN%O3(JLEV)
@@ -381,9 +386,7 @@ IF (.NOT.(LLQ.AND.LRDQERR)) THEN
     LRDQERR = .FALSE.
   ENDIF
   NSTEP=-999
-  LLGPUA=LGPUA ; LGPUA=.FALSE.     ! protect against uninitialized UA fields
   CALL STEPO('0IB00Z000')
-  LGPUA=LLGPUA
 ENDIF
 
 !*    8.  Calculate Horizontal Pattern or Vertical Profile of bg error
@@ -396,11 +399,8 @@ ENDIF
 
 !*    9.  Apply map factor to U and V and do separation
 
-LLGPUA=LGPUA ; LGPUA=.FALSE.     ! protect against uninitialized UA fields
 CALL STEPO('00000Y000')
-LGPUA=LLGPUA
 
 !     ------------------------------------------------------------------
 
-RETURN
 END SUBROUTINE SUINFCE

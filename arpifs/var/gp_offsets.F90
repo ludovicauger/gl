@@ -1,4 +1,4 @@
-SUBROUTINE GP_OFFSETS (KVOR, KDIV, KT, KQ, KO3, KSV, KSP)
+SUBROUTINE GP_OFFSETS (KVOR, KDIV, KT, KQ, KO3, KSP)
 
 !**** *GP_OFFSETS* offsets into the gridpoint arrays for transinv_wavelet
 
@@ -10,14 +10,13 @@ SUBROUTINE GP_OFFSETS (KVOR, KDIV, KT, KQ, KO3, KSV, KSP)
 !**   INTERFACE.
 !     ----------
 
-!        CALL GP_OFFSETS (KVOR, KDIV, KT, KQ, KO3, KSV, KSP)
+!        CALL GP_OFFSETS (KVOR, KDIV, KT, KQ, KO3, KSP)
 
 !            KVOR    -   index of start of vorticity fields
 !            KDIV    -   index of start of divergence fields
 !            KT      -   index of start of temperature fields
 !            KQ      -   index of start of humidity fields
 !            KO3     -   index of start of ozone fields
-!            KSV     -   index of start of passive tracer fields
 !            KSP     -   index of start of surface pressure field
 
 !     METHOD.
@@ -46,14 +45,15 @@ SUBROUTINE GP_OFFSETS (KVOR, KDIV, KT, KQ, KO3, KSV, KSP)
 
 #include "tsmbkind.h"
 
-USE YOMDIM , ONLY : NUNDEFLD, NFTHER, LSPT, LSPQ, LSPO3, NFD2D, NFLEVG, NFPASS
-USE YOMCVA , ONLY : NVA3D, NVA2D
+USE YOMDIM , ONLY : NUNDEFLD, NFTHER, LSPT, NFD2D, NFLEVG
+USE YOMCVA , ONLY : NVA3SP, NVA2D
+USE YOM_YGFL , ONLY : YQ, YO3
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(OUT) :: KVOR, KDIV, KT, KQ, KO3, KSV, KSP
+INTEGER_M, INTENT(OUT) :: KVOR, KDIV, KT, KQ, KO3, KSP
 
-INTEGER_M :: I, ISPVOR, ISPDIV, ISPT, ISPQ, ISPO3, ISPSV, ISPSP, IUNDEF
+INTEGER_M :: I, ISPVOR, ISPDIV, ISPT, ISPQ, ISPO3, ISPSP, IUNDEF
 
 !     ------------------------------------------------------------------
 
@@ -72,25 +72,20 @@ ELSE
   ISPT   = IUNDEF
 ENDIF
 
-IF (LSPQ) THEN
+IF (YQ%LSP) THEN
   I=I+1
   ISPQ   = I
 ELSE
   ISPQ   = IUNDEF
 ENDIF
 
-IF (LSPO3) THEN
+IF (YO3%LSP) THEN
   I=I+1
   ISPO3   = I
 ELSE
   ISPO3   = IUNDEF
 ENDIF
 
-IF (NFPASS>0) THEN
-  ISPSV  = 2+NFTHER+1
-ELSE
-  ISPSV  = IUNDEF
-ENDIF
 
 IF(NFD2D > 0) THEN
   ISPSP  = 1
@@ -104,7 +99,7 @@ I=1
 IF (ISPVOR==IUNDEF) THEN
   KVOR = NUNDEFLD
 ELSE
-  IF (NVA3D(ISPVOR)==1) THEN
+  IF (NVA3SP>=ISPVOR) THEN
     KVOR = I
     I=I+NFLEVG
   ELSE
@@ -115,7 +110,7 @@ ENDIF
 IF (ISPDIV==IUNDEF) THEN
   KDIV = NUNDEFLD
 ELSE
-  IF (NVA3D(ISPDIV)==1) THEN
+  IF (NVA3SP>=ISPDIV) THEN
     KDIV = I
     I=I+NFLEVG
   ELSE
@@ -126,7 +121,7 @@ ENDIF
 IF (ISPT==IUNDEF) THEN
   KT = NUNDEFLD
 ELSE
-  IF (NVA3D(ISPT)==1) THEN
+  IF (NVA3SP>=ISPT) THEN
     KT = I
     I=I+NFLEVG
   ELSE
@@ -137,7 +132,7 @@ ENDIF
 IF (ISPQ==IUNDEF) THEN
   KQ = NUNDEFLD
 ELSE
-  IF (NVA3D(ISPT)==1) THEN
+  IF (NVA3SP>=ISPQ) THEN
     KQ = I
     I=I+NFLEVG
   ELSE
@@ -148,7 +143,7 @@ ENDIF
 IF (ISPO3==IUNDEF) THEN
   KO3 = NUNDEFLD
 ELSE
-  IF (NVA3D(ISPO3)==1) THEN
+  IF (NVA3SP>=ISPO3) THEN
     KO3 = I
     I=I+NFLEVG
   ELSE
@@ -156,23 +151,13 @@ ELSE
   ENDIF
 ENDIF
 
-IF (ISPSV==IUNDEF) THEN
-  KSV = NUNDEFLD
-ELSE
-  IF (NVA3D(ISPSV)==1) THEN
-    KSV = I
-    I=I+NFLEVG
-  ELSE
-    KSV = NUNDEFLD
-  ENDIF
-ENDIF
 
 !     Now match up the surface fields with the NVA2D
 
 IF (ISPSP==IUNDEF) THEN
   KSP = NUNDEFLD
 ELSE
-  IF (NVA2D(ISPSP)==1) THEN
+  IF (NVA2D>=ISPSP) THEN
     KSP = I
     I=I+1
   ELSE

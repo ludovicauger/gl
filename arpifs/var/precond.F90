@@ -70,6 +70,7 @@ TYPE(control_vector) :: px
 INTEGER_M :: jk
 
 IF (LMPCGL) THEN
+  CALL GSTATS(1883,0)
   if (kmat ==  1) then
     zevals(:) = RCGLPC(:)
   else if (kmat == -1) then
@@ -82,14 +83,17 @@ IF (LMPCGL) THEN
     write (NULOUT,*) 'Error: invalid value for kmat in precond: ',kmat
     call ABOR1('PRECOND: invalid value for kmat' )
   endif
+  CALL GSTATS(1883,1)
 
   do jk=1,NVCGLPC
     zdp(jk) = DOT_PRODUCT(px,VCGLPC(jk))
   enddo
 
+  CALL GSTATS(1883,0)
   do jk=1,NVCGLPC
     px%data = px%data + VCGLPC(jk)%data * ((zevals(jk)-1.0_JPRB)*zdp(jk))
   ENDDO
+  CALL GSTATS(1883,1)
 
 ENDIF
 return

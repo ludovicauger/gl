@@ -22,10 +22,18 @@ PROGRAM sat_hov_plot
 !                                     only requested fields and channels are read 
 !                                     (not whole arrays).
 !            20021031   Antje Dethof: Include modes temp and pwc.
+!            20030205   Pauline Butterworth: include mode dmsp.
+!            20030429   Jonathan Smith :  use of mod_sat_common added 
 !===============================================================================
 !
 ! Declarations:
 !===============================================================================
+
+! Module used:    
+!-------------------------------------------------------------------------------
+
+USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for one single measurement
+
 ! Local parameters, scalars, arrays:
 !-------------------------------------------------------------------------------
 
@@ -38,8 +46,6 @@ PROGRAM sat_hov_plot
 
 
   INTEGER, PARAMETER  :: &
-    maxchan=40 ,&! maximal number of channels/levels for one single measurement
-                 ! at a certain lat/lon/time
     maxfields=7,&!
     maxlev=20    ! maximum number of contour levels 
 
@@ -197,8 +203,8 @@ PROGRAM sat_hov_plot
      IF(cfieldname(jf) == 'per_fg_dep') ifg=jf
      IF(cfieldname(jf) == 'per_an_dep') iana=jf
   ENDDO
-  IF (ifg  /= 0 .and. iobs == 0) STOP 'You have to select the 2 fields per_fg_dep AND obs to calculate percentages!!'
-  IF (iana /= 0 .and. iobs == 0) STOP 'You have to select the 2 fields per_an_dep AND obs to calculate percentages!!'
+  IF (ifg  /= 0 .and. iobs == 0) STOP 'Select per_fg_dep AND obs to calculate percentages!!'
+  IF (iana /= 0 .and. iobs == 0) STOP 'Select per_an_dep AND obs to calculate percentages!!'
 !-------------------------------------------------------------------------------
 ! Section 1b: Set times
 !-------------------------------------------------------------------------------
@@ -341,21 +347,27 @@ PROGRAM sat_hov_plot
           IF (satellite >= 50 .and. satellite < 60) THEN
              IF(ichan == 1) ctitle3='Channel = WV'
              IF(ichan == 2) ctitle3='Channel = IR'
-          ELSEIF (satellite >= 250 .and. satellite < 260) THEN
+          ELSEIF (satellite >= 250 .and. satellite <= 255) THEN
              IF(ichan == 1) ctitle3='Channel = IR3.9'
              IF(ichan == 2) ctitle3='Channel = WV6.7'
              IF(ichan == 3) ctitle3='Channel = IR10.7'
              IF(ichan == 4) ctitle3='Channel = IR12.0'
+          ELSEIF (satellite >= 256 .and. satellite < 260) THEN
+             IF(ichan == 1) ctitle3='Channel = IR3.9'
+             IF(ichan == 2) ctitle3='Channel = WV6.7'
+             IF(ichan == 3) ctitle3='Channel = IR10.7'
+             IF(ichan == 4) ctitle3='Channel = IR13.3'
           ENDIF
           IF(LEN_TRIM(cdummy2) > 0 ) ctitle2=TRIM(ctitle2)//'  '//TRIM(cdummy2)
+ 
         CASE('noaa','dmsp')
           ctitle1=TRIM(ctitle)
           ctitle2=TRIM(cfieldname(jf))//' '//cunit_h
           write(cdummy,'(I2.2)') ichan
           ctitle3='Channel = '//cdummy
-          IF (TRIM(csat_qc(i)) /= "basic") cdummy2=TRIM(csat_qc(i))
-          IF(LEN_TRIM(cdummy2) > 0 ) ctitle2=TRIM(ctitle2)//'  '//TRIM(cdummy2)
-        CASE('o3','temp','pwc')
+          ctitle2=TRIM(ctitle2)//'  '//TRIM(csat_qc(i))
+
+        CASE('o3','pwc')
 !ADE          cdummy2=""
 !ADE          IF (LEN_TRIM(csat_qc) > 0 .and. csat_qc(1:5) /= 'basic') &
 !ADE              cdummy2=' ('//TRIM(csat_qc)//')'
@@ -369,7 +381,15 @@ PROGRAM sat_hov_plot
           print*,'ctitle2 ',ctitle2
           print*,'ctitle3 ',ctitle3
           print*,'cdummy2 ',cdummy2
-
+        CASE('temp')
+          cdummy2=""
+          print*,'csat_qc(i),i ',csat_qc(i),i
+          IF (TRIM(csat_qc(i)) /= "(basic QC)") cdummy2=TRIM(csat_qc(i))
+          ctitle2='Level = '//clev//', '//TRIM(ADJUSTL(ctop))//' hPa'
+          ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//cdummy2
+          print*,'ctitle2 ',ctitle2
+          print*,'ctitle3 ',ctitle3
+          print*,'cdummy2 ',cdummy2
         CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir')
           cdummy2=""
 !         ien=-1
@@ -810,8 +830,11 @@ PRINT*, "%%%%%%%%%%%%%%%%%%%%%%%%%%",ncid
   IF (sensor == 20) ioffset=16
   ! for goes : length of QC comment is 11+comma
   IF (sensor == 21 .or. sensor == 22) ioffset=12
-  ! for noaa : length of QC comment is 5+comma
-  IF (sensor == 0 .OR. sensor == 3 .OR. sensor ==4) ioffset=6
+  ! for noaa,dmsp : length of QC comment is 5+comma
+  IF (sensor == 0 .OR. sensor == 1 .OR.  &
+      sensor == 3 .OR. sensor == 4 .OR. sensor == 6 ) ioffset=6
+  ! noaa SSU, basic qc only
+  IF (sensor == 2 ) ioffset=9
   ! for o3,pwc,temp : length of QC comment is 8+comma
   IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'pwc' .or.TRIM(mode) == 'temp') ioffset=9
 
@@ -1028,6 +1051,11 @@ PRINT*, "%%%%%%%%%%%%%%%%%%%%%%%%%%",ncid
             index_e = i
         ENDIF
      ENDDO
+     IF (index_s==0 .AND. index_e==0) THEN
+       PRINT*,'IN_HOV_NC: No data in netcdf file for selected time period.'
+       PRINT*,'No plot produced.'
+       CALL EXIT(1)
+     ENDIF
      start_t = index_s
      count_t = index_e - index_s +1
   ENDIF
@@ -1622,3 +1650,4 @@ IMPLICIT NONE
       END SUBROUTINE mag_hov
 
 END PROGRAM sat_hov_plot
+

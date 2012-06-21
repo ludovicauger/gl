@@ -44,17 +44,18 @@ MODULE CONTROL_VECTORS
 
 #include "tsmbkind.h"
 
-USE CONTROL_VECTORS_DATA, ONLY: nsmax, nmsmax, nserr, nobtov, nobtovg, nvatovv, &
+USE CONTROL_VECTORS_DATA, ONLY: nsmax, nmsmax, nserr, nobtov, nobtovg, nvatovv, nparam, &
                               & nflevl, nflevg, mytovoff, nctl3, nctl2, nctl1, &
                               & ngrb3, ngrb2, mylevs, ltovscv, lmoderr, lelam
 USE SPECTRAL_FIELDS
 USE MPL_MODULE
+USE YOMGSTATS, ONLY : LSYNCSTATS
 
 IMPLICIT NONE
 PRIVATE
 PUBLIC control_vector, setup_ctlvec, allocate_ctlvec, deallocate_ctlvec, &
      & ASSIGNMENT(=), OPERATOR(.EQV.), OPERATOR(.NEQV.), INVERSE, &
-     & DOT_PRODUCT, MAXVAL, MINVAL, SUM, get_cv_init, set_cv_init, check
+     & DOT_PRODUCT, MAXVAL, MINVAL, SUM, CTLVEC_SQNORM
 
 ! ------------------------------------------------------------------
 
@@ -63,11 +64,12 @@ TYPE CONTROL_VECTOR
   LOGICAL :: lalloc = .false.
   INTEGER_M :: nsizel, nsizeg
   LOGICAL :: lmoderr, ltovscv, lam1d
-  INTEGER_M :: bgn_ic, end_ic
-  INTEGER_M :: bgn_tv, end_tv
-  INTEGER_M :: bgn_me, end_me
-  INTEGER_M :: bgn_la, end_la
-  INTEGER_M :: nsmax, nmsmax, nserr, ns3d, ns2d, ns1d
+  INTEGER_M :: nsmax, nmsmax, nserr, ns3d, ns2d, ns1d, npara
+  REAL_B, POINTER :: initcv(:) => NULL()
+  REAL_B, POINTER :: moderr(:) => NULL()
+  REAL_B, POINTER :: tovscv(:) => NULL()
+  REAL_B, POINTER :: lamcv (:) => NULL()
+  REAL_B, POINTER :: params(:) => NULL()
 END TYPE CONTROL_VECTOR
 
 ! ------------------------------------------------------------------
@@ -86,6 +88,10 @@ END INTERFACE
 
 INTERFACE DOT_PRODUCT
 MODULE PROCEDURE dot_product_cv_cv, dot_product_weight
+END INTERFACE
+
+INTERFACE CTLVEC_SQNORM
+MODULE PROCEDURE cv_sqnorm1, cv_sqnorm4
 END INTERFACE
 
 INTERFACE MAXVAL
@@ -118,11 +124,11 @@ CONTAINS
 
 SUBROUTINE setup_ctlvec(kctl3,kctl2,kctl1,kgrb3,kgrb2,ksmax,kmsmax,ldmerr,kserr, &
                       & ldtovs,kobtov,kobtovg,kvatovv,ldlam,kflevl,kflevg, &
-                      & kvatovoff,kylevs)
+                      & kvatovoff,kylevs,kparam)
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: kctl3,kctl2,kctl1,ksmax,kmsmax,kserr
+INTEGER_M, INTENT(IN) :: kctl3,kctl2,kctl1,ksmax,kmsmax,kserr,kparam
 INTEGER_M, INTENT(IN) :: kgrb3(kctl3),kgrb2(kctl2)
 LOGICAL, INTENT(IN) :: ldmerr, ldtovs
 INTEGER_M, INTENT(IN) :: kobtov, kobtovg, kvatovv
@@ -151,23 +157,25 @@ nflevg=kflevg
 mytovoff=kvatovoff
 IF (.NOT.ALLOCATED(MYLEVS)) ALLOCATE(MYLEVS(nflevl))
 MYLEVS(:)=kylevs(:)
+nparam=kparam
 
 write(*,*)'SETUP_CTLVEC: CONTROL_VECTOR type has been setup.'
 write(*,*)'SETUP_CTLVEC: LMODERR, LTOVSCV, LELAM=',lmoderr,ltovscv,lelam
+write(*,*)'SETUP_CTLVEC: NPARAM=',nparam
 
 RETURN
 END SUBROUTINE setup_ctlvec
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE allocate_cv(cv,ksmax,kmsmax,kserr,ldmerr,ldtovs,ldlam,ks3d,ks2d,ks1d)
+SUBROUTINE allocate_cv(cv,ksmax,kmsmax,kserr,kparam,ldmerr,ldtovs,ldlam,ks3d,ks2d,ks1d)
 
 TYPE(control_vector), INTENT(OUT) :: cv
-INTEGER_M, OPTIONAL, INTENT(IN) :: ksmax,kmsmax,kserr
+INTEGER_M, OPTIONAL, INTENT(IN) :: ksmax,kmsmax,kserr,kparam
 LOGICAL, OPTIONAL, INTENT(IN) :: ldmerr,ldtovs,ldlam
 INTEGER_M, OPTIONAL, INTENT(IN) :: ks3d, ks2d, ks1d
 
-INTEGER_M :: ilen
+INTEGER_M :: ilen,bgn_ic,end_ic,bgn_me,end_me,bgn_tv,end_tv,bgn_la,end_la,bgn_pa,end_pa
 TYPE(SPECTRAL_FIELD) :: zfld
 
 ! Default values
@@ -180,6 +188,7 @@ cv%lam1d  =lelam
 cv%ns2d  = nctl2
 cv%ns3d  = nctl3
 cv%ns1d  = nctl1
+cv%npara = nparam
 
 ! Check for optional arguments
 IF (PRESENT(ksmax)) cv%nsmax=ksmax
@@ -191,58 +200,62 @@ IF (PRESENT(ldlam )) cv%lam1d  =ldlam
 IF (PRESENT(ks2d)) cv%ns2d=ks2d
 IF (PRESENT(ks3d)) cv%ns3d=ks3d
 IF (PRESENT(ks1d)) cv%ns1d=ks1d
+IF (PRESENT(kparam)) cv%npara=kparam
 
 !cf To avoid stupid array bound violation
 IF (cv%ns1d==0) cv%lam1d=.false.
 
 CALL inq_spec(zfld,cv%nsmax,cv%nmsmax,cv%ns3d,cv%ns2d,cv%ns1d)
 ilen=zfld%nspsizel
-cv%bgn_ic=1
-cv%end_ic=ilen
+bgn_ic=1
+end_ic=ilen
 cv%nsizel=ilen
 ilen=zfld%nspsizeg
 cv%nsizeg=ilen
 CALL deallocate_spec(zfld)
 
 IF (cv%lmoderr) THEN
-  CALL ABOR1('Trying to allocate model error CV')
   CALL inq_spec(zfld,cv%nserr,cv%nserr,cv%ns3d,cv%ns2d,cv%ns1d)
   ilen=zfld%nspsizel
-  cv%bgn_me = cv%nsizel + 1
-  cv%end_me = cv%nsizel + ilen
+  bgn_me = cv%nsizel + 1
+  end_me = cv%nsizel + ilen
   cv%nsizel = cv%nsizel + ilen
   ilen=zfld%nspsizeg
   cv%nsizeg = cv%nsizeg + ilen
   CALL deallocate_spec(zfld)
-ELSE
-  cv%bgn_me = -1
-  cv%end_me = -1
 ENDIF
 
 IF (cv%ltovscv) THEN
   ilen = nobtov*nvatovv
-  cv%bgn_tv = cv%nsizel + 1
-  cv%end_tv = cv%nsizel + ilen
+  bgn_tv = cv%nsizel + 1
+  end_tv = cv%nsizel + ilen
   cv%nsizel = cv%nsizel + ilen
   cv%nsizeg = cv%nsizeg + nobtovg*nvatovv
-ELSE
-  cv%bgn_tv = -1
-  cv%end_tv = -1
 ENDIF
 
 IF (cv%lam1d) THEN
   ilen=nflevl*cv%ns1d
-  cv%bgn_la = cv%nsizel + 1
-  cv%end_la = cv%nsizel + ilen
+  bgn_la = cv%nsizel + 1
+  end_la = cv%nsizel + ilen
   cv%nsizel = cv%nsizel + ilen
   cv%nsizeg = cv%nsizeg + nflevg*cv%ns1d
-ELSE
-  cv%bgn_la = -1
-  cv%end_la = -1
+ENDIF
+
+IF (cv%npara>0) THEN
+  bgn_pa = cv%nsizel + 1
+  end_pa = cv%nsizel + cv%npara
+  cv%nsizel = cv%nsizel + cv%npara
+  cv%nsizeg = cv%nsizeg + cv%npara
 ENDIF
 
 ALLOCATE(cv%data(1:cv%nsizel))
 cv%lalloc = .true.
+
+cv%initcv => cv%data(bgn_ic:end_ic)
+IF (cv%lmoderr) cv%moderr => cv%data(bgn_me:end_me)
+IF (cv%ltovscv) cv%tovscv => cv%data(bgn_tv:end_tv)
+IF (cv%lam1d  ) cv%lamcv  => cv%data(bgn_la:end_la)
+IF (cv%npara>0) cv%params => cv%data(bgn_pa:end_pa)
 
 RETURN
 END SUBROUTINE allocate_cv
@@ -258,7 +271,7 @@ llmerr=cvin%lmoderr
 lltovs=cvin%ltovscv
 lllam =cvin%lam1d
 
-CALL allocate_cv(cv, ksmax=cvin%nsmax, kmsmax=cvin%nmsmax, kserr=cvin%nserr, &
+CALL allocate_cv(cv, ksmax=cvin%nsmax, kmsmax=cvin%nmsmax, kserr=cvin%nserr, kparam=cvin%npara, &
                & ldmerr=llmerr, ldtovs=lltovs, ldlam=lllam, &
                & ks3d=cvin%ns3d, ks2d=cvin%ns2d, ks1d=cvin%ns1d)
 
@@ -270,6 +283,11 @@ END SUBROUTINE allocate_cv_cv
 SUBROUTINE deallocate_ctlvec(cv)
 TYPE(control_vector), INTENT(INOUT) :: cv
 
+IF (ASSOCIATED(cv%initcv)) NULLIFY(cv%initcv)
+IF (ASSOCIATED(cv%moderr)) NULLIFY(cv%moderr)
+IF (ASSOCIATED(cv%tovscv)) NULLIFY(cv%tovscv)
+IF (ASSOCIATED(cv%lamcv )) NULLIFY(cv%lamcv )
+IF (ASSOCIATED(cv%params)) NULLIFY(cv%params)
 IF (ASSOCIATED(cv%data)) DEALLOCATE(cv%data)
 cv%lalloc = .false.
 
@@ -294,34 +312,37 @@ IF ((cv1%nsmax==cv2%nsmax) .AND. (cv1%nserr==cv2%nserr) .AND. &
   cv1%data = cv2%data
 ELSE
   IF (cv1%nsmax==cv2%nsmax .AND. ((cv1%nmsmax==cv2%nmsmax).OR.(.NOT.LELAM))) THEN
-    cv1%data(cv1%bgn_ic:cv1%end_ic) = cv2%data(cv2%bgn_ic:cv2%end_ic)
+    cv1%initcv(:) = cv2%initcv(:)
   ELSE
     CALL allocate_spec(zspec1,cv1%nsmax,cv1%nmsmax,cv1%ns3d,cv1%ns2d,cv1%ns1d,ngrb3,ngrb2)
     CALL allocate_spec(zspec2,cv2%nsmax,cv2%nmsmax,cv2%ns3d,cv2%ns2d,cv2%ns1d,ngrb3,ngrb2)
-    zspec2=cv2%data(cv2%bgn_ic:cv2%end_ic)
+    zspec2=cv2%initcv(:)
     zspec1=zspec2  ! spectral_field type does change of resolution
-    cv1%data(cv1%bgn_ic:cv1%end_ic)=zspec1
+    cv1%initcv(:)=zspec1
     CALL deallocate_spec(zspec1)
     CALL deallocate_spec(zspec2)
   ENDIF
   IF (cv1%lmoderr) THEN
     IF (cv1%nserr==cv2%nserr) THEN
-      cv1%data(cv1%bgn_me:cv1%end_me) = cv2%data(cv2%bgn_me:cv2%end_me)
+      cv1%moderr(:) = cv2%moderr(:)
     ELSE
       CALL allocate_spec(zspec1,cv1%nserr,cv1%nserr,cv1%ns3d,cv1%ns2d,cv1%ns1d,ngrb3,ngrb2)
       CALL allocate_spec(zspec2,cv2%nserr,cv2%nserr,cv2%ns3d,cv2%ns2d,cv2%ns1d,ngrb3,ngrb2)
-      zspec2=cv2%data(cv2%bgn_me:cv2%end_me)
+      zspec2=cv2%moderr(:)
       zspec1=zspec2  ! spectral_field type does change of resolution
-      cv1%data(cv1%bgn_me:cv1%end_me)=zspec1
+      cv1%moderr(:)=zspec1
       CALL deallocate_spec(zspec1)
       CALL deallocate_spec(zspec2)
     ENDIF
   ENDIF
   IF (cv1%ltovscv) THEN
-    cv1%data(cv1%bgn_tv:cv1%end_tv) = cv2%data(cv2%bgn_tv:cv2%end_tv)
+    cv1%tovscv(:) = cv2%tovscv(:)
   ENDIF
   IF (cv1%lam1d) THEN
-    cv1%data(cv1%bgn_la:cv1%end_la) = cv2%data(cv2%bgn_la:cv2%end_la)
+    cv1%lamcv(:) = cv2%lamcv(:)
+  ENDIF
+  IF (cv1%npara>0) THEN
+    cv1%params(:) = cv2%params(:)
   ENDIF
 ENDIF
 
@@ -356,37 +377,43 @@ ELSEIF (SIZE(pvec) == cv%nsizeg) then
   CALL allocate_spec(zfld,cv%nsmax,cv%nmsmax,cv%ns3d,cv%ns2d,cv%ns1d,ngrb3,ngrb2)
   ilen=zfld%nspsizeg
   zfld=pvec(1:ilen)
-  cv%data(cv%bgn_ic:cv%end_ic)=zfld
+  cv%initcv(:)=zfld
   ioff=ilen
   CALL deallocate_spec(zfld)
   IF (cv%lmoderr) THEN
     CALL allocate_spec(zfld,cv%nserr,cv%nserr,cv%ns3d,cv%ns2d,cv%ns1d,ngrb3,ngrb2)
     ilen=zfld%nspsizeg
     zfld=pvec(ioff+1:ioff+ilen)
-    cv%data(cv%bgn_me:cv%end_me)=zfld
+    cv%moderr(:)=zfld
     ioff=ioff+ilen
     CALL deallocate_spec(zfld)
   ENDIF
   IF (cv%ltovscv) THEN
-    jl=cv%bgn_tv-1
+    jl=0
     DO jf=1,NVATOVV
       DO jj=1,NOBTOV
         jl=jl+1
-        cv%data(jl)=pvec(ioff+mytovoff+jj)
+        cv%tovscv(jl)=pvec(ioff+mytovoff+jj)
       ENDDO
       ioff=ioff+NOBTOVG
     ENDDO
   ENDIF
   IF (cv%lam1d) THEN
-    jj=cv%bgn_la-1
+    jj=0
     DO jf=1,cv%ns1d
       DO jl=1,NFLEVL
         il=MYLEVS(jl)
         jj=jj+1
-        cv%data(jj)=pvec(ioff+il)
+        cv%lamcv(jj)=pvec(ioff+il)
       ENDDO
       ioff=ioff+NFLEVG
     ENDDO
+  ENDIF
+  IF (cv%npara>0) THEN
+    DO jf=1,cv%npara
+      cv%params(jf)=pvec(ioff+jf)
+    ENDDO
+    ioff=ioff+cv%npara
   ENDIF
 ELSE 
   CALL ABOR1('Error: cannot assign array to control vector')
@@ -407,8 +434,7 @@ IF (SIZE(pvec) == cv%nsizel) then
 ELSEIF (SIZE(pvec) == cv%nsizeg) then
 !  This case has to come after the preceeding one so that it isn't
 !  executed if running on one processor.
-  CALL ABOR1('Assign vector to global array is very expensive, '// &
-          &  'if you really want to do it, please use ALLGATHER_CTLVEC.')
+  CALL ABOR1('Assign vector to global array would be very expensive')
 ELSE 
   CALL ABOR1('Error: cannot assign control vector to array')
 ENDIF
@@ -503,6 +529,7 @@ ll = ll .AND. (cv1%lam1d  .EQV.cv2%lam1d  )
 ll = ll .AND. (cv1%ns2d == cv2%ns2d)
 ll = ll .AND. (cv1%ns3d == cv2%ns3d)
 ll = ll .AND. (cv1%ns1d == cv2%ns1d)
+ll = ll .AND. (cv1%npara== cv2%npara)
 
 equiv_cv=ll
 END FUNCTION equiv_cv
@@ -521,11 +548,12 @@ END FUNCTION nequiv_cv
 
 REAL_B FUNCTION dot_product_cv_cv(cv1,cv2)
 TYPE (control_vector), INTENT(IN) :: cv1,cv2
-REAL_B :: zz
+REAL_B :: zz1,zz2,zz3,zz4,zz5
 
-CALL dot_product_ctlvec(cv1,cv2,zz)
+CALL check(cv1,cv2)
+CALL dot_product_ctlvec(cv1,cv2,zz1,zz2,zz3,zz4,zz5,.false.)
 
-dot_product_cv_cv=zz
+dot_product_cv_cv=zz1+zz2+zz3+zz4+zz5
 
 END FUNCTION dot_product_cv_cv
 
@@ -533,67 +561,53 @@ END FUNCTION dot_product_cv_cv
 
 REAL_B FUNCTION dot_product_weight(cv1,cv2,cvw)
 TYPE (control_vector), INTENT(IN) :: cv1,cv2,cvw
-REAL_B :: zz
+REAL_B :: zz1,zz2,zz3,zz4,zz5
 TYPE (control_vector) :: zcv
 
+IF (.NOT.LSYNCSTATS) CALL GSTATS(1933,0)
 CALL check(cv1,cvw)
 CALL check(cv2,cvw)
 
 CALL ALLOCATE_CTLVEC(zcv,cvw)
 
 zcv%data = cv1%data * cv2%data
-CALL dot_product_ctlvec(zcv,cvw,zz)
+IF (.NOT.LSYNCSTATS) CALL GSTATS(1933,1)
+CALL dot_product_ctlvec(zcv,cvw,zz1,zz2,zz3,zz4,zz5,.false.)
 
 CALL DEALLOCATE_CTLVEC(zcv)
 
-dot_product_weight=zz
+dot_product_weight=zz1+zz2+zz3+zz4+zz5
 
 END FUNCTION dot_product_weight
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE get_cv_init(cv,spec)
-TYPE(control_vector), INTENT(IN) :: cv
-TYPE(spectral_field), INTENT(INOUT) :: spec
-INTEGER_M :: ii, jf, jl, il
+SUBROUTINE cv_sqnorm1(cv,pnorm)
+TYPE (control_vector), INTENT(IN) :: cv
+REAL_B, INTENT(OUT) :: pnorm
+REAL_B :: zz1,zz2,zz3,zz4,zz5
 
-CALL allocate_spec(spec,cv%nsmax,cv%nmsmax,cv%ns3d,cv%ns2d,cv%ns1d,ngrb3,ngrb2)
-spec=cv%data(cv%bgn_ic:cv%end_ic)
-IF (lelam) THEN
-  ii=1
-  DO jf=1,cv%ns1d
-    DO jl=1,NFLEVL
-      il=MYLEVS(jl)
-      spec%sp1d(il,jf)=cv%data(cv%bgn_la+ii)
-      ii=ii+1
-    ENDDO
-  ENDDO
-ENDIF
+IF (.NOT.LSYNCSTATS) CALL GSTATS(1827,0)
+CALL check(cv)
+IF (.NOT.LSYNCSTATS) CALL GSTATS(1827,1)
+CALL dot_product_ctlvec(cv,cv,zz1,zz2,zz3,zz4,zz5,.true.)
 
-RETURN
-END SUBROUTINE get_cv_init
+pnorm=zz1+zz2+zz3+zz4+zz5
+
+END SUBROUTINE cv_sqnorm1
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE set_cv_init(cv,spec)
-TYPE(spectral_field), INTENT(IN) :: spec
-TYPE(control_vector), INTENT(INOUT) :: cv
-INTEGER_M :: ii, jf, jl, il
+SUBROUTINE cv_sqnorm4(cv,pnorm1,pnorm2,pnorm3,pnorm4,pnorm5)
+TYPE (control_vector), INTENT(IN) :: cv
+REAL_B, INTENT(OUT) :: pnorm1,pnorm2,pnorm3,pnorm4,pnorm5
 
-cv%data(cv%bgn_ic:cv%end_ic)=spec
-IF (cv%lam1d) THEN
-  ii=1
-  DO jf=1,spec%ns1d
-    DO jl=1,NFLEVL
-      il=MYLEVS(jl)
-      cv%data(cv%bgn_la+ii)=spec%sp1d(il,jf)
-      ii=ii+1
-    ENDDO
-  ENDDO
-ENDIF
+IF (.NOT.LSYNCSTATS) CALL GSTATS(1827,0)
+CALL check(cv)
+IF (.NOT.LSYNCSTATS) CALL GSTATS(1827,1)
+CALL dot_product_ctlvec(cv,cv,pnorm1,pnorm2,pnorm3,pnorm4,pnorm5,.true.)
 
-RETURN
-END SUBROUTINE set_cv_init
+END SUBROUTINE cv_sqnorm4
 
 ! ------------------------------------------------------------------
 
@@ -601,11 +615,11 @@ REAL_B FUNCTION maxval_cv(cv)
 TYPE (control_vector), INTENT(IN) :: cv
 REAL_B :: zz
 
-CALL GSTATS(256,0)
+IF (.NOT.LSYNCSTATS) CALL GSTATS(256,0)
 zz = MAXVAL(cv%data)
 CALL MPL_ALLREDUCE(zz,'MAX')
 maxval_cv=zz
-CALL GSTATS(256,1)
+IF (.NOT.LSYNCSTATS) CALL GSTATS(256,1)
 
 END FUNCTION maxval_cv
 
@@ -615,11 +629,11 @@ REAL_B FUNCTION minval_cv(cv)
 TYPE (control_vector), INTENT(IN) :: cv
 REAL_B :: zz
 
-CALL GSTATS(256,0)
+IF (.NOT.LSYNCSTATS) CALL GSTATS(256,0)
 zz = MINVAL(cv%data)
 CALL MPL_ALLREDUCE(zz,'MIN')
 minval_cv=zz
-CALL GSTATS(256,1)
+IF (.NOT.LSYNCSTATS) CALL GSTATS(256,1)
 
 END FUNCTION minval_cv
 
@@ -633,11 +647,11 @@ REAL_B :: zz
 ! m1qn3 if impres>=5 which is not the case in the IFS by default.
 ! It is NOT reproducible.
 
-CALL GSTATS(256,0)
+IF (.NOT.LSYNCSTATS) CALL GSTATS(256,0)
 zz=SUM(cv%data(:))
 CALL MPL_ALLREDUCE(zz,'SUM',LDREPROD=.false.)
 sum_cv = zz
-CALL GSTATS(256,1)
+IF (.NOT.LSYNCSTATS) CALL GSTATS(256,1)
 
 END FUNCTION sum_cv
 

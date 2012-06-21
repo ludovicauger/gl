@@ -33,6 +33,8 @@ SUBROUTINE SUEBICU
 !        R. El Khatib : 01-08-07 Pruning options
 !        02-09-09 C. Moussy : Calculate the derivatives of EALFA, set them to zero when EALFA=1 or EALFA=0
 !        R. El Khatib : 03-05-19 B-level distribution + cleaning
+!        C. Fischer:03-10-01 set nnal according to width of I zone in order to
+!                   allow systematically the convergence of the iterative alpha
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -72,7 +74,7 @@ REAL_B, ALLOCATABLE :: ZGP(:,:,:), ZSPM(:,:)
 INTEGER_M :: IVSETSC(NGALEF), INFD(NPROC) ,IFLDOFF(NPROC)
 
 INTEGER_M :: IA, IENDLON, IGLG, IIA, IJA, IK, IROF, ISTLON, ISUP, JA, JFLD, & 
-          & JGL, JIA, JJA, JLON, JL, IFLD, IL, IM, ILF
+          & JGL, JIA, JJA, JLON, JL, IFLD, IL, IM, ILF, IBZONGL
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZA, ZE, ZEPS, ZO, ZRZONG, ZRZONL, ZT, ZXA, ZYA
@@ -101,6 +103,7 @@ IF (LECOBI) THEN
   NFALFA=1
   ZEPS=1.E-4_JPRB
   ISUP=100
+  IBZONGL=MAX(NBZONL,NBZONG)
 
   IF( NBICOU == 2.OR. NBICOT == 2.OR. NBICOQ == 2.OR.&
    &NBICOP == 2.OR. NBICPD == 2.OR. NBICVD == 2 ) THEN
@@ -167,6 +170,18 @@ IF (LECOBI) THEN
       ENDIF
     ENDIF
 
+  ENDIF
+
+!------------------------------------------------------------------
+!*  1.5 Re-set NNAL to ensure convergence
+!       -----------------------------------
+
+  IF (IBZONGL>=11 .AND. IBZONGL<=26) THEN
+    NNAL(:)=2
+    WRITE(NULOUT,*) 'NNAL FORCED TO 2 FOR CONVERGENCE'
+  ELSEIF (IBZONGL>=27) THEN
+    NNAL(:)=1
+    WRITE(NULOUT,*) 'NNAL FORCED TO 1 FOR CONVERGENCE'
   ENDIF
 
 !-------------------------------------------------------------
@@ -275,7 +290,7 @@ IF (LECOBI) THEN
             IF (ZT <= ZEPS) GOTO 514
             IF(IK == ISUP) THEN
               WRITE(NULOUT,*) 'NO CONVERGENCE FOR EALFA'
-              CALL ABOR1('SUEBIG : NO CONVERGENCE FOR EALFA')
+              CALL ABOR1('SUEBICU : NO CONVERGENCE FOR EALFA')
             ENDIF
             ZA=(ZA+ZO)/_TWO_
             ZO=ZA

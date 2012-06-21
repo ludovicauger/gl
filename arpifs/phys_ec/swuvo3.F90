@@ -48,12 +48,14 @@ SUBROUTINE SWUVO3 &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 00-12-18
+!        Modified J. HAGUE          03-01-03 MASS Vector Functions       
    
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOESW    , ONLY : NEXPO3, REXPO3
+USE YOMJFH   , ONLY : N_VMASS
 
 
 IMPLICIT NONE
@@ -80,24 +82,51 @@ REAL_B :: PTR(KLON,KABS)
 !              ------------
 
 REAL_B :: ZU(KLON)
+REAL_B :: ZTMP1(KFDIA-KIDIA+N_VMASS)
+REAL_B :: ZTMP2(KFDIA-KIDIA+N_VMASS)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IA, JA, JL, IEXP, JX
-
+INTEGER_M :: IA, JA, JL, IEXP, JX, JLEN
 
 IEXP=NEXPO3(KNU)
+
+IF(N_VMASS > 0) THEN
+  JLEN=KFDIA-KIDIA+N_VMASS-MOD(KFDIA-KIDIA,N_VMASS)
+  IF(KFDIA-KIDIA+1.NE.JLEN) THEN
+    ZTMP1(KFDIA-KIDIA+2:JLEN) = _ZERO_
+  ENDIF
+ENDIF
 
 DO JA = 1,KABS
   DO JL=KIDIA,KFDIA
     PTR(JL,JA)=_ZERO_
   END DO
-    
-  DO JX=1,IEXP
-    DO JL = KIDIA,KFDIA
-      ZU(JL) = PU(JL,JA)
-      PTR(JL,JA) = PTR(JL,JA)+REXPO3(KNU,1,JX)*EXP(-REXPO3(KNU,2,JX)*ZU(JL))
+  
+  IF(N_VMASS <= 0) THEN ! Do not use Vector Mass
+
+    DO JX=1,IEXP
+      DO JL = KIDIA,KFDIA
+        ZU(JL) = PU(JL,JA)
+        PTR(JL,JA) = PTR(JL,JA)+REXPO3(KNU,1,JX)*EXP(-REXPO3(KNU,2,JX)*ZU(JL))
+      END DO
     END DO
-  END DO    
+
+  ELSE  ! Use Vector MASS
+
+    DO JX=1,IEXP
+      DO JL = KIDIA,KFDIA
+        ZTMP1(JL-KIDIA+1)=-REXPO3(KNU,2,JX)*PU(JL,JA)
+      ENDDO
+  
+      CALL VEXP(ZTMP2,ZTMP1,JLEN)
+  
+      DO JL = KIDIA,KFDIA
+        PTR(JL,JA) = PTR(JL,JA)+REXPO3(KNU,1,JX)*ZTMP2(JL-KIDIA+1)
+      END DO
+    END DO    
+
+  ENDIF
+
 ENDDO
 
 RETURN

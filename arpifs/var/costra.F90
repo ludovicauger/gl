@@ -48,13 +48,16 @@ SUBROUTINE COSTRA
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFTHER
+USE YOMDIM   , ONLY : NFTHER  ,LSPT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF   ,LELAM
 USE YOMSENS  , ONLY : NJROPT
-
+USE YOM_YGFL , ONLY : YGFL    ,YQ
 
 IMPLICIT NONE
+
+! * LOCAL:
+LOGICAL :: LL3DHYD_SPQ
 
 !      -----------------------------------------------------------
 !     ZFSPALT(.,.,.) : CONTRIBUTION FOR THE COST FUNCTION OF EACH SET
@@ -65,7 +68,12 @@ IMPLICIT NONE
 !*       1. Select cost-function
 !           --------------------
 
-IF(NCONF == 801.AND.NFTHER == 2)THEN
+! * LL3DHYD_SPQ=T =>
+!   3D primitive equation model, with spectral specific humidity
+!   and no other spectral GFL variable.
+LL3DHYD_SPQ=(NFTHER == 1 .AND. LSPT).AND.(YGFL%NUMSPFLDS == 1 .AND. YQ%LSP)
+
+IF(NCONF == 801.AND.LL3DHYD_SPQ)THEN
   IF(NJROPT == 1)THEN
 !           Usual 3D quadratic spectral cost-function
     WRITE(NULOUT,*) ' COSTRA ====       '

@@ -16,7 +16,7 @@ SUBROUTINE ACNEBXRS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *ACNEBXR*
+!        *CALL* *ACNEBXRS*
 
 ! -   ARGUMENTS D'ENTREE.
 !     -------------------

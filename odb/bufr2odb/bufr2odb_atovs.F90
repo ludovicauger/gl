@@ -82,7 +82,7 @@
 !   Local variable
 
 
-    INTEGER_M, parameter      :: eps=1.0E-6_JPRB
+    REAL_B, parameter         :: eps=1.0E-6_JPRB
     INTEGER_M                 :: i,ix,ii,iii,n,j,k,iy
     INTEGER_M                 :: narg
     INTEGER_M                 :: ic

@@ -90,8 +90,8 @@ INTEGER_M :: ITEST,IBEST,IDIG,JJ,idum,isave1,isave2
 idum=-999
 isave1=NITER4D
 isave2=NSIM4D
-NITER4D=0
-NSIM4D=0
+NITER4D=1
+NSIM4D=1
 
 !       printing output unit number
 WRITE(KOUT,*) 'GRTEST: TEST COST-FUNCTION AND ITS GRADIENT'

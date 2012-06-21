@@ -1,6 +1,6 @@
 SUBROUTINE LAINORH( &
           ! --- INPUT ---------------------------------------------------------
-          & KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KBUF &
+          & KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
           &,KSVDLAG,LDQMVD,LDQMHVD &
           &,PVWVL9,PVWVL0 &
           &,KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH &
@@ -37,7 +37,6 @@ SUBROUTINE LAINORH( &
 !          KFLEV       - vertical dimension.
 !          KFLDN       - number of the first field for semi-lag variables.
 !          KFLDX       - number of the last field for semi-lag variables.
-!          KBUF        - number of buffers.
 !          KSVDLAG     - type of interpolations in the RHS of "vwv" equation.
 !          LDQM[X]     - Use three-dimensional quasi-monotone interpolation
 !                        for field X (Wind,Temp,Pressure,Q,passive Variables,
@@ -105,12 +104,11 @@ INTEGER_M,INTENT(IN)      :: KPROF
 INTEGER_M,INTENT(IN)      :: KFLEV
 INTEGER_M,INTENT(IN)      :: KFLDN
 INTEGER_M,INTENT(IN)      :: KFLDX
-INTEGER_M,INTENT(IN)      :: KBUF
 INTEGER_M,INTENT(IN)      :: KSVDLAG
 LOGICAL,INTENT(IN)        :: LDQMVD
 LOGICAL,INTENT(IN)        :: LDQMHVD
-REAL_B,INTENT(IN)         :: PVWVL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PVWVL0(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         :: PVWVL9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PVWVL0(KASLB1,KFLDN:KFLDX)
 INTEGER_M,INTENT(IN)      :: KL0H(KPROMA,0:KFLEV,0:3)
 REAL_B,INTENT(IN)         :: PDLOH(KPROMA,0:KFLEV,0:3)
 REAL_B,INTENT(IN)         :: PDLATH(KPROMA,0:KFLEV)
@@ -144,7 +142,7 @@ IWIS=3
 
 CALL LARCINHB( &
           ! --- INPUT ---------------------------------------------------------
-          & KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KBUF &
+          & KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
           &,IWIS,KSVDLAG &
           &,LDQMVD,LDQMHVD &
           &,KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH &

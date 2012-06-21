@@ -16,12 +16,14 @@ SUBROUTINE BLACKCLN(KSET)
 !     Modifications :
 !       07/2000 : passage a odb
 !        R. El Khatib : 01-08-07 Pruning options
+!       07/2003 : blacklist of the GEOWINDs, subtype of the NSATOB data
+!        C. Payan
 !
 !-------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC 
+USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC   ,NRETTBP  ,NRETTOC 
 USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCST   , ONLY : RG
@@ -29,7 +31,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMOBSET , ONLY : MLNSET   
 USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NAIREP   ,&
  &NTEMP    ,NLDTCD   ,NTDROP   ,NROCOB   ,NPILOT   ,NLDPCD   ,&
- &NSCATT   ,NSATEM   ,NSATOB
+ &NSCATT   ,NSATEM   ,NSATOB   ,NSTB87
 USE YOMOBS   , ONLY : LSLREJ   ,LSLRW10  ,LSLRT2   ,&
  &LSLRRH2  ,LHDREJ   ,LHDRW10  ,LHDRT2   ,LHDRRH2  
 USE YOMCTOBS , ONLY : ECLSMA
@@ -42,7 +44,7 @@ IMPLICIT NONE
 
 INTEGER_M, INTENT(IN) :: KSET
 INTEGER_M :: JOBS, JBODY, JNLV
-INTEGER_M :: IOBTYP,ICMOCH,ICDTYP,IVNM,IME,IABNOB,IMAPOMM
+INTEGER_M :: IOBTYP,ICMOCH,ICDTYP,IVNM,IME,IABNOB,IMAPOMM,ICDRET,IQI1
 REAL_B :: ZSTHE,ZOROG,ZDIF,ZSLM5,ZPRESH5,ZUVLIM,ZTLIM,ZRHLIM
 REAL_B :: ZSLLIM,ZPRES,ZPRLIM,ZVAR,ZDZ,ZCMLAT,ZCMLON
 LOGICAL :: LLPF
@@ -66,6 +68,7 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
 IOBTYP = MOBHDR(JOBS,MDBOTP)
 ICMOCH = MOBHDR(JOBS,MDBOCH)
 ICDTYP = IBITS(ICMOCH, NCDTBP, NCDTOC)
+ICDRET = IBITS(ICMOCH, NRETTBP, NRETTOC)
 
 IF(IOBTYP == NSATEM) CYCLE REPORT_LOOP
 IF(IOBTYP == NSCATT) CYCLE REPORT_LOOP
@@ -95,6 +98,34 @@ ZDZ    = 9999999._JPRB
     ZCMLAT = ROBHDR(JOBS,MDBLAT)*RDEGREES
     ZCMLON = ROBHDR(JOBS,MDBLON)*RDEGREES
     IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
+!*  GEOWINDs treatment
+    IF ( ICDTYP == NSTB87 ) THEN
+       IQI1 = SATHDR(JOBS,MDBSBQI1)
+!*  Data with QI < 85 or WVW (clear-sky WV canal) data blacklisted
+       IF ( IQI1 < 85 .OR. ICDRET == 5 ) THEN
+          ILMETSURLN = 1
+       ELSE
+!*  Recuperation of the pressure on the U-composant
+          BODY_P_NSTB87_LOOP: DO JBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
+               IVNM  = MOBODY(JBODY,MDBVNM)
+               IF ( IVNM == NVNUMB(1) ) ZPRES = ROBODY(JBODY,MDBPPP)
+          ENDDO BODY_P_NSTB87_LOOP
+!*  High Resolution Visible data
+          IF ( ICDRET == 2 .AND. ZPRES <= 70000. )              ILMETSURLN = 1
+!*  HWV (cloudy WV canal)
+          IF ( ICDRET == 3 .AND.                                              &
+&            ( ZPRES > 40000.                                            .OR. &
+&              (ABS(ZCMLAT) < 20. .AND. ZPRES <= 40000. .AND. IQI1 < 90) ) )  &
+&                                                               ILMETSURLN = 1
+!*  For all canals, blacklist over land in low levels (pressure > 700 hPa)
+          IF ( ECLSMA(IABNOB) > 0.1 .AND. ZPRES > 70000.)       ILMETSURLN = 1
+!*  For all canals, blacklist in extratropics for 350 hPa <= pressure < 800 hPa
+          IF ( ABS(ZCMLAT) >= 20. .AND. ZPRES < 80000. .AND. ZPRES >= 35000. )&
+&                                                               ILMETSURLN = 1
+       ENDIF
+    ENDIF
+!*  End of the specific treatment for GEOWINDs
+!*  Blacklist valid for data in Satob and Bufr (GEOWINDs) format
     IF ( ECLSMA(IABNOB) > 0.1 .AND. ZCMLAT > 30.) ILMETSURLN = 1
     IF ( ZCMLAT > 30. .AND. &
   &      ( ZCMLON > -100. .AND. ZCMLON < -55. ) ) ILMETSURLN = 1

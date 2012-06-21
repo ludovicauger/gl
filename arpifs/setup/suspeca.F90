@@ -1,23 +1,23 @@
-SUBROUTINE SUSPECA(KFILE,LDATA,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,PSPS,PSPSV,&
-                  &PSPSP,PSPOR,PSPSPD,PSPSVD,PSPVDAUX,PSPO3,PSPUB,PSPVB,&
-                  &LDINOR)
+SUBROUTINE SUSPECA(KFILE,LDATA,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,PSPOR,PSPSPD,& 
+ & PSPSVD,PSPVDAUX,PSPUB,PSPVB,LDINOR)
 
 
 #include "tsmbkind.h"
 
+USE YOMAFN   , ONLY : TFP_FIS
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NFLSUR   ,NSPEC2G  ,&
-           &NSPEC2   ,LSPQ     ,LSPL     ,LSPI     ,LSPO3    ,&
-           &NSEFRE   ,NS3D
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2G  ,NSPEC2   ,&
+          & NSEFRE   ,NF3D
 USE YOMLAP   , ONLY : NVALUE   ,RLAPDI
 USE YOMCT0   , ONLY : N3DINI   ,NPROC    ,LNHDYN   ,LELAM    ,NPRTRV   ,&
            &NPRTRW   ,LFPART2
 USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NSTRIN   ,NPTRLL   ,NBSETLEV ,&
            &NBSETSP  ,MYSETW
 USE YOMMPG   , ONLY : NPOSSP
-USE YOMAFN   , ONLY : TFP_SP   ,TFP_FIS  ,TFP_T    ,TFP_Q    ,TFP_W    ,&
-           &TFP_S    ,TFP_SCVA ,TFP_PSI  ,TFP_KHI  ,TFP_PD   ,TFP_VD   ,&
-           &TFP_O3MX
+USE YOMFA    , ONLY : YFAOROG  ,YFAQ     ,YFAL     ,YFAI     ,YFAO3    , &
+          & YFACLF   ,YFAPSI   ,YFAKHI   ,YFAT     ,YFAPD    ,YFAVD    , &
+          & YFASP    ,YFAUGEO  ,YFAVGEO
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
 #ifdef DOC
 
@@ -74,8 +74,10 @@ USE YOMAFN   , ONLY : TFP_SP   ,TFP_FIS  ,TFP_T    ,TFP_Q    ,TFP_W    ,&
 !      C. Fischer   : 02-03-08 Removed test on n3dini when calling gnhpdvdconv
 !      P. Smolikova : 02-09-30 rescaling of d4 if NH
 !      K. YESSAD    : 02-11-14 some cleanings
-!    R. El Khatib : 03-04-17 Cleanups
-!    R. El Khatib : 03-05-14 New interfaces euvgeovd
+!      R. El Khatib : 03-08-05 gfl
+!      R. El Khatib : 03-04-17 Cleanups
+!      R. El Khatib : 03-05-14 New interfaces euvgeovd
+!      G. Hello : supress the call to gnhpdvdconv at this level
 !     ----------------------------------------------------------------------------
 #endif
 
@@ -86,16 +88,12 @@ INTEGER_M, INTENT(IN)  :: KFILE
 LOGICAL,   INTENT(IN)  :: LDINOR
 
 ! * OUTPUT:
-LOGICAL,   INTENT(OUT) :: LDATA
-REAL_B,    INTENT(OUT) :: PSPVOR(NFLSUR,NSPEC2),PSPDIV(NFLSUR,NSPEC2)
-REAL_B,    INTENT(OUT) :: PSPT  (NFLSUR,NSPEC2),PSPQ  (NFLSUR,NSPEC2)
-REAL_B,    INTENT(OUT) :: PSPW  (NFLSUR,NSPEC2),PSPS  (NFLSUR,NSPEC2)
-REAL_B,    INTENT(OUT) :: PSPSPD(NFLSUR,NSPEC2),PSPSVD(NFLSUR,NSPEC2)
-REAL_B,    INTENT(OUT) :: PSPVDAUX(NFLSUR,NSPEC2)
-REAL_B,    INTENT(OUT) :: PSPSV (NFLSUR,NSPEC2,NFPASS)
-REAL_B,    INTENT(OUT) :: PSPO3 (NFLSUR,NSPEC2)
-REAL_B,    INTENT(OUT) :: PSPSP (NSPEC2),PSPOR(NSPEC2)
-REAL_B,    INTENT(OUT) :: PSPUB (NFLSUR),PSPVB(NFLSUR)
+LOGICAL,INTENT(OUT) :: LDATA
+REAL_B, INTENT(OUT) :: PSPVOR(:,:),PSPDIV(:,:)
+REAL_B, INTENT(OUT) :: PSPT  (:,:),PSPGFL  (:,:,:)
+REAL_B, INTENT(OUT) :: PSPSPD(:,:),PSPSVD(:,:),PSPVDAUX(:,:)
+REAL_B, INTENT(OUT) :: PSPSP (:),PSPOR(:)
+REAL_B, INTENT(OUT) :: PSPUB (:),PSPVB(:)
 
 ! === END OF INTERFACE BLOCK ===
 
@@ -121,17 +119,14 @@ REAL_B,    INTENT(OUT) :: PSPUB (NFLSUR),PSPVB(NFLSUR)
 !                   while receiving, it contain local spectra
 !     ISPOFF : offset of spectral coefficient
 !     JACTION: action : 0 to read and send ; 1 to receive.
-!     CLU    : local name for wind, component along x axis
-!     CLV    : local name for wind, component along y axis
 
-INTEGER_M :: IFLDSPG, ICHUNKS, JCH, ICHOFF, IPT, JV, JVAR, JSP, ISPOFF, I3DINI
+INTEGER_M :: IFLDSPG, ICHUNKS, JCH, ICHOFF, IPT, JV, JGFL, JSP, ISPOFF, I3DINI
 INTEGER_M :: JFLD, IFLDG, JACTION, ISEND, IRECV, IDEB, IFIN, IINDEX, JROC
 INTEGER_M :: INFD(NPROC), IFLDOFF(NPROC), IREP, IUNTIN
 INTEGER_M :: IDATEF(11)
 LOGICAL   :: LLCOSP = .TRUE.
 LOGICAL   :: LLFILE_TO_MODEL = .TRUE.
 LOGICAL   :: LLINOR, LLSPOR
-CHARACTER*12 :: CLU, CLV
 
 INTEGER_M,    ALLOCATABLE :: ILEVG (:), IVSET (:), ILEVL (:), IVDIS(:) 
 INTEGER_M,    ALLOCATABLE :: ILEVG2(:), IVSET2(:), ILEVL2(:), IFLDSCH(:)
@@ -179,7 +174,6 @@ IF (LELAM) THEN
   ALLOCATE(ZSPV(NFLSUR,NSPEC2))
 ENDIF
 
-
 !        1.3 Count fields
 
 IFLDSPG=0
@@ -189,7 +183,7 @@ IF (LLINOR) THEN
 ENDIF
 ! Ps and 3D fields :
 IF (I3DINI == 0) THEN
-  IFLDSPG = IFLDSPG + 1 + NS3D*NFLEVG
+  IFLDSPG = IFLDSPG + 1 + NF3D*NFLEVG
 ENDIF
 
 !     ----------------------------------------------------------------------------
@@ -201,8 +195,6 @@ IF (IFLDSPG > 0) THEN
 
 !        2.1 Setup various local variables related to file
 
-  CLU='WIND.U.PHYS'
-  CLV='WIND.V.PHYS'
   ALLOCATE(CLPREF(IFLDSPG))
   ALLOCATE(CLSUFF(IFLDSPG))
   ALLOCATE(ILEVG (IFLDSPG))
@@ -212,31 +204,23 @@ IF (IFLDSPG > 0) THEN
 
   ! Orography :
   IF (LLINOR) THEN
-    IF (IPT+1 > IFLDSPG) THEN
-      CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
-    ELSE
-      IPT=IPT+1
-      CLPREF(IPT)=TFP_FIS%CLNAME(1:4)
-      ILEVG (IPT)=0
-      ILEVL (IPT)=0
-      CLSUFF(IPT)=TFP_FIS%CLNAME(5:)
-      IVSET (IPT)=NBSETSP
-    ENDIF
+    IPT=IPT+1
+    CLPREF(IPT)=TFP_FIS%CLNAME(1:4)
+    ILEVG (IPT)=0
+    ILEVL (IPT)=0
+    CLSUFF(IPT)=TFP_FIS%CLNAME(5:)
+    IVSET (IPT)=NBSETSP
   ENDIF
 
   ! Ps and 3D fields :
   IF (I3DINI == 0) THEN
-    IF (IPT+1 > IFLDSPG) THEN
-      CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
-    ELSE
-      IPT=IPT+1
-      CLPREF(IPT)=TFP_SP%CLNAME(1:4)
-      ILEVG (IPT)=0
-      ILEVL (IPT)=0
-      CLSUFF(IPT)=TFP_SP%CLNAME(5:)
-      IVSET (IPT)=NBSETSP
-    ENDIF
-    IF (NS3D > 0) THEN
+    IPT=IPT+1
+    CLPREF(IPT)=YFASP%CLNAME(1:4)
+    ILEVG (IPT)=0
+    ILEVL (IPT)=0
+    CLSUFF(IPT)=YFASP%CLNAME(5:)
+    IVSET (IPT)=NBSETSP
+    IF (NF3D > 0) THEN
       CLPREF(IPT+1:)='S   '
       DO JFLD=IPT+1, IFLDSPG
         ILEVG (JFLD) = MOD(JFLD-(IPT+1),NFLEVG) + 1
@@ -244,80 +228,30 @@ IF (IFLDSPG > 0) THEN
         ILEVL (JFLD) = ILEVG(JFLD)-NPTRLL(IVSET(JFLD))+1 
       ENDDO 
   !   Psi & Khi or U & V :
-      IF (IPT+2*NFLEVG > IFLDSPG) THEN
-        CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
+      IF (LELAM) THEN
+        CLSUFF(IPT+1:IPT+NFLEVG)=YFAUGEO%CLNAME(1:12)
+        CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=YFAVGEO%CLNAME(1:12)
       ELSE
-        IF (LELAM) THEN
-          CLSUFF(IPT+1:IPT+NFLEVG)=CLU
-          CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=CLV
-        ELSE
-          CLSUFF(IPT+1:IPT+NFLEVG)=TFP_PSI%CLNAME(1:12)
-          CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=TFP_KHI%CLNAME(1:12)
-        ENDIF
-        IPT=IPT+2*NFLEVG
+        CLSUFF(IPT+1:IPT+NFLEVG)=YFAPSI%CLNAME(1:12)
+        CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=YFAKHI%CLNAME(1:12)
       ENDIF
+      IPT=IPT+2*NFLEVG
   !   Temperature :
-      IF (IPT+NFLEVG > IFLDSPG) THEN
-        CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
-      ELSE
-        CLSUFF(IPT+1:IPT+NFLEVG)=TFP_T%CLNAME(1:12)
-        IPT=IPT+NFLEVG
-      ENDIF
-  !   Humidity :
-      IF (LSPQ) THEN
-        IF (IPT+NFLEVG > IFLDSPG) THEN
-          CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
-        ELSE
-          CLSUFF(IPT+1:IPT+NFLEVG)=TFP_Q%CLNAME(1:12)
-          IPT=IPT+NFLEVG
-        ENDIF
-      ENDIF
-  !   Liquid water :
-      IF (LSPL) THEN
-        IF (IPT+NFLEVG > IFLDSPG) THEN
-          CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
-        ELSE
-          CLSUFF(IPT+1:IPT+NFLEVG)=TFP_W%CLNAME(1:12)
-          IPT=IPT+NFLEVG
-        ENDIF
-      ENDIF
-  !   Ice :
-      IF (LSPI) THEN
-        IF (IPT+NFLEVG > IFLDSPG) THEN
-          CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
-        ELSE
-          CLSUFF(IPT+1:IPT+NFLEVG)=TFP_S%CLNAME(1:12)
-          IPT=IPT+NFLEVG
-        ENDIF
-      ENDIF
+      CLSUFF(IPT+1:IPT+NFLEVG)=YFAT%CLNAME(1:12)
+      IPT=IPT+NFLEVG
   !   Pressure departure & Vertical divergence:
       IF (LNHDYN) THEN
-        IF (IPT+2*NFLEVG > IFLDSPG) THEN
-          CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
-        ELSE
-          CLSUFF(IPT+1:IPT+NFLEVG)=TFP_PD%CLNAME(1:12)
-          CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=TFP_VD%CLNAME(1:12)
-          IPT=IPT+2*NFLEVG
-        ENDIF
+        CLSUFF(IPT+1:IPT+NFLEVG)=YFAPD%CLNAME(1:12)
+        CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=YFAVD%CLNAME(1:12)
+        IPT=IPT+2*NFLEVG
       ENDIF
-  !   Passive scalars :
-      DO JVAR=1,NFPASS
-        IF (IPT+NFLEVG > IFLDSPG) THEN
-          CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
-        ELSE
-          CLSUFF(IPT+1:IPT+NFLEVG)=TFP_SCVA(JVAR)%CLNAME(1:12)
+  !   other prognostic variables :
+      DO JGFL=1, YGFL%NUMFLDS
+        IF (YGFLC(JGFL)%LSP) THEN
+          CLSUFF(IPT+1:IPT+NFLEVG)=YGFLC(JGFL)%CNAME(1:12)
           IPT=IPT+NFLEVG
         ENDIF
       ENDDO
-  !   Ozone :
-      IF (LSPO3) THEN
-        IF (IPT+NFLEVG > IFLDSPG) THEN
-          CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
-        ELSE
-          CLSUFF(IPT+1:IPT+NFLEVG)=TFP_O3MX%CLNAME(1:12)
-          IPT=IPT+NFLEVG
-        ENDIF
-      ENDIF
     ENDIF
   ENDIF
 
@@ -437,75 +371,58 @@ IF (IFLDSPG > 0) THEN
               DO JSP=1,NSPEC2
                 PSPOR(JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == TFP_SP%CLNAME(5:)) THEN
+            ELSEIF (CLSUFF(IFLDG) == YFASP%CLNAME(5:)) THEN
 !             Surface pressure :
               DO JSP=1,NSPEC2
                 PSPSP(JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == CLU      ) THEN
+            ELSEIF (CLSUFF(IFLDG) == YFAUGEO%CLNAME(1:12)) THEN
 !             Wind/x momentum
               DO JSP=1,NSPEC2
                 ZSPU(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == CLV      ) THEN
+            ELSEIF (CLSUFF(IFLDG) == YFAVGEO%CLNAME(1:12)) THEN
 !             Wind/y momentum :
               DO JSP=1,NSPEC2
                 ZSPV(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == TFP_PSI%CLNAME(1:12)) THEN
+            ELSEIF (CLSUFF(IFLDG) == YFAPSI%CLNAME(1:12)) THEN
 !             Psi : 
               DO JSP=1,NSPEC2
                 PSPDIV(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)*&
                  &RLAPDI(NVALUE(JSP))
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == TFP_KHI%CLNAME(1:12)) THEN
+            ELSEIF (CLSUFF(IFLDG) == YFAKHI%CLNAME(1:12)) THEN
 !             Khi :
               DO JSP=1,NSPEC2
                 PSPVOR(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)*&
                  &RLAPDI(NVALUE(JSP))
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == TFP_T%CLNAME(1:12)) THEN
+            ELSEIF (CLSUFF(IFLDG) == YFAT%CLNAME(1:12)) THEN
 !             Temperature :
               DO JSP=1,NSPEC2
                 PSPT(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == TFP_Q%CLNAME(1:12)) THEN
-!             Humidity :
-              DO JSP=1,NSPEC2
-                PSPQ(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
-              ENDDO
-            ELSEIF (CLSUFF(IFLDG) == TFP_W%CLNAME(1:12)) THEN
-!             Liquid water :
-              DO JSP=1,NSPEC2
-                PSPW(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
-              ENDDO
-            ELSEIF (CLSUFF(IFLDG) == TFP_S%CLNAME(1:12)) THEN
-!             Ice :
-              DO JSP=1,NSPEC2
-                PSPS(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
-              ENDDO
-            ELSEIF (CLSUFF(IFLDG) == TFP_PD%CLNAME(1:12)) THEN
+            ELSEIF (CLSUFF(IFLDG) == YFAPD%CLNAME(1:12)) THEN
 !             NH Pressure departure :
               DO JSP=1,NSPEC2
                 PSPSPD(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == TFP_VD%CLNAME(1:12)) THEN
+            ELSEIF (CLSUFF(IFLDG) == YFAVD%CLNAME(1:12)) THEN
 !             NH vertical divergence :
               DO JSP=1,NSPEC2
                 PSPSVD(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == TFP_O3MX%CLNAME(1:12) .AND. LSPO3) THEN
-!             Ozone :
-              DO JSP=1,NSPEC2
-                PSPO3(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
-              ENDDO
             ELSE
-!             Passive scalars :
-              DO JVAR=1,NFPASS
-                IF (CLSUFF(IFLDG) == TFP_SCVA(JVAR)%CLNAME(1:12)) THEN
-                  DO JSP=1,NSPEC2
-                    PSPSV(ILEVL(IFLDG),JSP,JVAR)=ZSPBUF(JSP+ISPOFF,JFLD)
-                  ENDDO
+!             Other prognostic variables :
+              DO JGFL=1, YGFL%NUMFLDS
+                IF (YGFLC(JGFL)%LSP) THEN
+                  IF (CLSUFF(IFLDG) == YGFLC(JGFL)%CNAME(1:12)) THEN
+                    DO JSP=1,NSPEC2
+                      PSPGFL(ILEVL(IFLDG),JSP,YGFLC(JGFL)%MPSP) = &
+                       & ZSPBUF(JSP+ISPOFF,JFLD)
+                    ENDDO
+                  ENDIF  
                 ENDIF
               ENDDO
             ENDIF
@@ -556,27 +473,16 @@ IF (IFLDSPG > 0) THEN
     CALL EUVGEOVD(ZSPU,ZSPV,PSPVOR,PSPDIV,PSPUB,PSPVB)
   ENDIF
 
-!       2.7 Scale NH variables
-
-  IF ( LNHDYN ) THEN
-    IF (.NOT.LFPART2) THEN
-!     Inside the post-processing the variables are not scaled 
-!     in order to remain independent from the model SI scheme. 
-      CALL GNHPDVDCONV(PSPSP,PSPT,PSPVOR,PSPDIV,PSPSPD,PSPSVD,&
-                       & PSPVDAUX,PSPQ,PSPW,PSPS,.FALSE.)
-    ENDIF
-  ENDIF
-
 ENDIF ! (IFLDSPG > 0)
 
-!       2.8 Release conditionnally allocated arrays
+!       2.7 Release conditionnally allocated arrays
 
 IF (LELAM) THEN
   DEALLOCATE(ZSPU)
   DEALLOCATE(ZSPV)
 ENDIF
 
-!       2.9 Close file and release descriptors
+!       2.8 Close file and release descriptors
 
 IF (MYPROC <= NSTRIN) THEN
   CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
@@ -590,10 +496,10 @@ ENDIF
 
 IF (I3DINI /= 0) THEN
   LLINOR=.FALSE.
-  IF (LELAM .OR. LNHDYN .OR. LSPO3 .OR. (NFPASS > 0)) THEN
+  IF (LELAM .OR. LNHDYN) THEN
     CALL ABOR1('SUSPECA : MISSING CODE IN SUSPECG1')
   ENDIF
-  CALL SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,PSPW,PSPS,PSPSP,PSPOR,&
+  CALL SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,PSPOR,&
    &LLINOR,LLSPOR)
 ENDIF
 

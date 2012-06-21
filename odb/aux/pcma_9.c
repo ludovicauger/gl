@@ -57,7 +57,13 @@ pcma_9_driver(int method, /* ignored */
 
   if (!similar) {
     /* Switch to a more effective packing */
-    return pcma_2_driver(2, fp_out, cma, lencma, nmdi, rmdi, pbuf);
+#ifdef VPP
+    rc = pcma_2_driver(2, fp_out, cma, lencma, nmdi, rmdi, pbuf);
+#else
+    /* Use packing#3 from 28-Feb-2003 onwards on non-VPPs/vector machines. By SS. */
+    rc = pcma_3_driver(3, fp_out, cma, lencma, nmdi, rmdi, pbuf);
+#endif
+    return rc;
   }
 
   /* Otherwise replication is okay! */

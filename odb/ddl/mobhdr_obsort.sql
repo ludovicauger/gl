@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'mobhdr_obsort.sql'
 //
-//   Last updated:  18-Sep-2002
+//   Last updated:  11-Mar-2003
 //
 
 READONLY;
@@ -13,6 +13,7 @@ CREATE VIEW mobhdr_obsort AS
          obstype , obschar.codetype,  sensor, //  r/o
          date, time,         //  r/o
          body.len,           //  r/o
+         numactiveb,         //  r/o
          target  UPDATED,          //  this is the "dest_proc" and will be updated
     FROM index, hdr
    WHERE (   ($all = 1)

@@ -185,7 +185,8 @@ endif
 
 ! --- start the CG iterations at 100, end at 1000
 
-100 iter=iter+1
+100 CONTINUE
+iter=iter+1
 
 !     --- check iter (force convergence, however)
 
@@ -374,7 +375,8 @@ endif
 
 !     --- FR beta, new v, v2=|v|^2
 
-80 beta=prr/pprr
+80 continue 
+beta=prr/pprr
 v%data = -rm%data + beta*v%data
 call dpseuclid (n,v,v,v2)
 

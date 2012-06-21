@@ -1,13 +1,14 @@
 MODULE ELTDIRAD_MOD
 CONTAINS
 SUBROUTINE ELTDIRAD(KM,KMLOC,KF_FS,KF_UV,KF_SCALARS,KLED2,&
- & PSPVOR,PSPDIV,PSPSCALAR,KFLDPTRUV,KFLDPTRSC,PSPMEANU,PSPMEANV)
+ & PSPVOR,PSPDIV,PSPSCALAR,&
+ & PSPSC3A,PSPSC3B,PSPSC2 , &
+ & KFLDPTRUV,KFLDPTRSC,PSPMEANU,PSPMEANV)
 
 
 #include "tsmbkind.h"
 
 USE TPM_DIM
-
 USE TPMALD_DIM
 
 USE PRLE2AD_MOD
@@ -76,7 +77,8 @@ USE EUPDSPAD_MOD
 !        K. YESSAD (AUGUST 1996): 
 !               - Legendre transforms for transmission coefficients.
 !        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
-!        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
+!	 01-08-27 : R. El Khatib Fix for NPROMATR /= 0
+
 !     ------------------------------------------------------------------
 #endif
 
@@ -91,17 +93,20 @@ INTEGER_M,INTENT(IN)   :: KF_FS,KF_UV,KF_SCALARS,KLED2
 REAL_B  ,OPTIONAL, INTENT(INOUT) :: PSPVOR(:,:)
 REAL_B  ,OPTIONAL, INTENT(INOUT) :: PSPDIV(:,:)
 REAL_B  ,OPTIONAL, INTENT(INOUT) :: PSPSCALAR(:,:)
+REAL_B   ,OPTIONAL,INTENT(INOUT) :: PSPSC2(:,:)
+REAL_B   ,OPTIONAL,INTENT(INOUT) :: PSPSC3A(:,:,:)
+REAL_B   ,OPTIONAL,INTENT(INOUT) :: PSPSC3B(:,:,:)
 INTEGER_M,OPTIONAL,INTENT(IN)    :: KFLDPTRUV(:)
 INTEGER_M,OPTIONAL,INTENT(IN)    :: KFLDPTRSC(:)
-
-REAL_B  ,OPTIONAL, INTENT(INOUT) :: PSPMEANU(:)
-REAL_B  ,OPTIONAL, INTENT(INOUT) :: PSPMEANV(:)
+REAL_B	,OPTIONAL, INTENT(INOUT) :: PSPMEANU(:)
+REAL_B	,OPTIONAL, INTENT(INOUT) :: PSPMEANV(:)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IFC
 
 !     LOCAL REALS
 REAL_B :: ZFFT(RALD%NDGLSUR,KLED2), ZVODI(RALD%NDGLSUR,MAX(4*KF_UV,1))
+
 
 !     ------------------------------------------------------------------
 
@@ -111,34 +116,39 @@ REAL_B :: ZFFT(RALD%NDGLSUR,KLED2), ZVODI(RALD%NDGLSUR,MAX(4*KF_UV,1))
 ZFFT=_ZERO_
 ZVODI=_ZERO_
 
+
+
 !     ------------------------------------------------------------------
 
 !*       6.    UPDATE SPECTRAL ARRAYS.
 !              -----------------------
 
 CALL EUPDSPAD(KM,KF_UV,KF_SCALARS,ZFFT,ZVODI, &
- & PSPVOR,PSPDIV,PSPSCALAR,KFLDPTRUV,KFLDPTRSC)
+ & PSPVOR,PSPDIV,PSPSCALAR,&
+ & PSPSC3A,PSPSC3B,PSPSC2 , &
+ & KFLDPTRUV,KFLDPTRSC)
 
 !     ------------------------------------------------------------------
 
 !*       5.    COMPUTE VORTICITY AND DIVERGENCE.
 !              ---------------------------------
-
 IF( KF_UV > 0 ) THEN
   CALL ELDSPC2AD(KM,KF_UV,KMLOC,KFLDPTRUV,ZFFT,ZVODI,PSPMEANU,PSPMEANV)
 ENDIF
+
 
 !     ------------------------------------------------------------------
 
 !*       4.    DIRECT LEGENDRE TRANSFORM.
 !              --------------------------
-IFC = 2*KF_FS 
+IFC = 2*KF_FS
 CALL ELEDIRAD(KM,IFC,KLED2,ZFFT)
 
 !     ------------------------------------------------------------------
 
 !*       3.    FOURIER SPACE COMPUTATIONS.
 !              ---------------------------
+
 
 !     ------------------------------------------------------------------
 
@@ -152,3 +162,4 @@ CALL EPRFI2AD(KM,KMLOC,KF_FS,ZFFT)
 
 END SUBROUTINE ELTDIRAD
 END MODULE ELTDIRAD_MOD
+

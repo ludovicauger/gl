@@ -36,9 +36,10 @@ SUBROUTINE SP3TO7
 
 #include "tsmbkind.h"
 
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2
+USE YOMDIM   , ONLY : NFD2D 
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,&
+                     &SPA1     ,SP7A1
 USE YOMCT0   , ONLY : LELAM
-USE YEMSP    , ONLY : SPA1     ,SP7A1
 
 
 IMPLICIT NONE
@@ -53,7 +54,7 @@ IMPLICIT NONE
 SP7A3(:,:,:) = SPA3(:,:,:)
 
 !     2-D FIELDS
-SP7A2(:,:) = SPA2(:,:)
+SP7A2(:,1:NFD2D) = SPA2(:,1:NFD2D)
 
 !     1-D FIELDS
 IF (LELAM) THEN

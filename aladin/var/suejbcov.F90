@@ -67,6 +67,7 @@ REAL_B,ALLOCATABLE :: ZCOVQ(:,:,:)      ! Specific humidity
 
 !           1.1 Select and describe type of Jb configuration
 
+CALL GSTATS(1887,0)
 CLJBTYPE='STABAL96'
 WRITE(NULOUT,*) ' Using stat balance formulation ',CLJBTYPE
 WRITE(NULOUT,*) ' developed at ECMWF in 1996 ','by J. Derber'
@@ -87,6 +88,7 @@ IF (CLJBTYPE == 'STABAL96') THEN
 ELSE
   CALL ABOR1('SUEJBCOV:BAD CLJBTYPE FOR ARRAY ALLOCATION')
 ENDIF
+CALL GSTATS(1887,1)
 
 !     Read data from ad hoc files for model geometry & variables
 !     Also compute the P->(T,Ps) operator when converting covTPs into covP

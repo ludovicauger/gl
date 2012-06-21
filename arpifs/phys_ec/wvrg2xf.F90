@@ -88,6 +88,9 @@ DO IFLD=1,NWVFIELDS
 ENDDO
 
 !*       READ WORK FILE
+CALL GSTATS(1426,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC)&
+!$OMP&PRIVATE(JSTGLO,IST,IEND,IPCT,IFLD,ICHFLD,ICHFLD9,JROF,ZGP)
 DO JSTGLO=1,NGPTOT,NPROMA
   IST    = 1
   IEND   = MIN(NPROMA,NGPTOT-JSTGLO+1)
@@ -106,10 +109,14 @@ DO JSTGLO=1,NGPTOT,NPROMA
   ENDDO
   CALL SC2WRG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP)
 ENDDO
+!$OMP END PARALLEL DO
+CALL GSTATS(1426,1)
 
-WRITE(NULOUT,*) ' In WVRG2XF : Grid point norm for Charnock '
-ICHFLD = MWAVES0
-CALL GPNORM2(1,ICHFLD,GPPBUF)
+!!! for efficiency the norm is now computed in WAM
+!!! But it is the norm on the wave model grid !!!!
+!!!WRITE(NULOUT,*) ' In WVRG2XF : Grid point norm for Charnock '
+!!!ICHFLD = MWAVES0
+!!!CALL GPNORM2(1,ICHFLD,GPPBUF)
 
 !     ------------------------------------------------------------------
 

@@ -18,6 +18,7 @@ SAVE
 ! NANEBV                : locates v errors in buffer
 ! NANEBZ                : locates geopotential errors in buffer
 ! NANEBQ                : locates Q errors in buffer
+! NANEBR                : locates RH errors in buffer
 ! NANEBT                : locates T errors in buffer
 ! NANEBVO               : locates vorticity errors in buffer
 ! NANEBRAD              : locates TOVS radiance errors in buffer
@@ -37,6 +38,7 @@ INTEGER_M :: NANEBU
 INTEGER_M :: NANEBV
 INTEGER_M :: NANEBZ
 INTEGER_M :: NANEBQ
+INTEGER_M :: NANEBR
 INTEGER_M :: NANEBT
 INTEGER_M :: NANEBVO
 INTEGER_M :: NANEBRAD

@@ -1,3 +1,4 @@
+
 ! Module for reading satellite feedback, extracting monitoring info into files
 !-------------------------------------------------------------------------------
 
@@ -34,6 +35,7 @@ MODULE mod_sat_create_netcdf
 !            20020704   Antje Dethof: Included mode PWC and TEMP, to account for
 !                          satellite retrievals of integrated water vapour and
 !                          temperature from ENVISAT (GOMOS,MIPAS) and UARS (MLS)
+!            20030407   Jonathan Smith : added 'airs' mode (same as 'noaa', .. .)
 !
 ! Code Description:
 ! Language: Fortran 90.
@@ -201,7 +203,7 @@ IMPLICIT NONE
   title='Title'
 
   SELECT CASE (TRIM(mode))
-  CASE ('noaa','dmsp','geos')
+  CASE ('noaa','dmsp','geos','airs')
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('o3')
      title='Statistics for Ozone from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
@@ -278,11 +280,17 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 2c: define dimensions
 !-------------------------------------------------------------------------------
+  print*,ncid,nlat_h,id_lat
+  print*,ncid,nselect,id_level
+  print*,time_len,id_time
   iret = nf_def_dim(ncid, 'lat', nlat_h, id_lat) 
+  print*,iret
   call check_err(iret)
   iret = nf_def_dim(ncid, 'level', nselect, id_level)  
+  print*,iret
   call check_err(iret)
   iret = nf_def_dim(ncid, 'time', time_len, id_time)
+  print*,iret
   call check_err(iret)
 
   print*,'dimensions defined '
@@ -366,7 +374,7 @@ IMPLICIT NONE
     cunit = 'kg/m2'
   CASE ('temp')
     cunit = 'K'
-  CASE ('noaa','geos','dmsp')
+  CASE ('noaa','geos','dmsp','airs')
     cunit = 'K'
   CASE ('amv_speed','amv_vd','amv_u','amv_v')
     cunit = 'm/s'
@@ -506,6 +514,7 @@ SUBROUTINE template_geo(file_net,satellite,sensor,codetype,expver         ,&
 !            20010625   Niels Bormann:      Introduced "mode" switch & AMVs
 !            20010903   Christina K"opken:  Introduced comment for QC selection
 !            20011108   Niels Bormann:      More flexible time interval
+!            20030520   Jonathan Smith:     Removed most cubic, redundant, "a_*" arrays  
 !
 !===============================================================================
 !
@@ -564,20 +573,20 @@ IMPLICIT NONE
     hh1,hh2     ,&! variable for hour
     i             ! loop index
 
-  REAL                 :: &
-    rlon(nlon)  ,&! array with longitudes of grid (middle of grid square)
-    rlat(nlat)    ! array with latitudes of grid (middle of grid square)
+  REAL, ALLOCATABLE, DIMENSION(:)         :: &
+    rlon       ,&! array with longitudes of grid (middle of grid square)
+    rlat         ! array with latitudes of grid (middle of grid square)
 
-  REAL, DIMENSION(nselect,nlat,nlon)   ::  &
-    a_number    ,&! arrays for the mean and rms fields per channel/lat/lon
-    a_obs       ,&!
-    a_fg_dep    ,&!
-    a_an_dep    ,&!
-    a_bcor      ,&!
-    a_obs_rms   ,&!
-    a_fg_dep_rms,&!
-    a_an_dep_rms,&!
-    a_bcor_rms    !
+  REAL, ALLOCATABLE, DIMENSION(:,:,:)   ::  &    ! WAS DIMENSION(nselect,nlat,nlon) 
+    a_number                    ! array for the mean and rms fields per channel/lat/lon
+    !a_obs       ,&!
+    !a_fg_dep    ,&!
+    !a_an_dep    ,&!
+    !a_bcor      ,&!
+    !a_obs_rms   ,&!
+    !a_fg_dep_rms,&!
+    !a_an_dep_rms,&!
+    !a_bcor_rms    !
 
 ! 2. NetCDF parameters defining dimensions of fields
 !----------------------------------------------------
@@ -634,13 +643,16 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 1: Titles, satellite dependent setup
 !-------------------------------------------------------------------------------
+  print *, 'Starting template_geo .....'
+  ALLOCATE( rlon(nlon) )
+  ALLOCATE( rlat(nlat) )
   datatype='Mean fields on geographical grid'
   title='Title'
   
   ierr = 0
 
   SELECT CASE (TRIM(mode))
-  CASE ('noaa','dmsp','geos')
+  CASE ('noaa','dmsp','geos','airs')
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('o3')
      title='Statistics for Ozone from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
@@ -859,7 +871,7 @@ IMPLICIT NONE
     cunit = 'kg/m2'
   CASE ('temp')
     cunit = 'K'
-  CASE ('noaa','geos','dmsp')
+  CASE ('noaa','geos','dmsp','airs')
     cunit = 'K'
   CASE ('amv_speed','amv_vd','amv_u','amv_v')
     cunit = 'm/s'
@@ -1032,15 +1044,16 @@ IMPLICIT NONE
   count(3)=nlon
 
   
+  ALLOCATE( a_number(nselect,nlat,nlon) )
   a_number    = miss_nc
-  a_obs       = miss_nc
-  a_fg_dep    = miss_nc
-  a_an_dep    = miss_nc
-  a_bcor      = miss_nc
-  a_obs_rms   = miss_nc
-  a_fg_dep_rms= miss_nc
-  a_an_dep_rms= miss_nc
-  a_bcor_rms  = miss_nc
+!  a_obs       = miss_nc
+!  a_fg_dep    = miss_nc
+!  a_an_dep    = miss_nc
+!  a_bcor      = miss_nc
+!  a_obs_rms   = miss_nc
+!  a_fg_dep_rms= miss_nc
+!  a_an_dep_rms= miss_nc
+!  a_bcor_rms  = miss_nc
 
   PRINT *
   PRINT *,'Write : number of obs'
@@ -1048,45 +1061,46 @@ IMPLICIT NONE
   call check_err(iret)
   IF (lgeo_obs) THEN
      PRINT *,'Write : obs'
-     iret=nf_put_vara_real(ncid, varid_obs, start, count, a_obs)
+     iret=nf_put_vara_real(ncid, varid_obs, start, count, a_number)
      call check_err(iret)
   ENDIF
   IF (lgeo_fg_dep) THEN
      PRINT *,'Write : fg_dep'
-     iret=nf_put_vara_real(ncid, varid_fg_dep, start, count, a_fg_dep)
+     iret=nf_put_vara_real(ncid, varid_fg_dep, start, count, a_number)
      call check_err(iret)
   ENDIF
   IF (lgeo_an_dep) THEN
      PRINT *,'Write : an_dep'
-     iret=nf_put_vara_real(ncid, varid_an_dep, start, count, a_an_dep)
+     iret=nf_put_vara_real(ncid, varid_an_dep, start, count, a_number)
      call check_err(iret)
   ENDIF
   IF (lgeo_bcor) THEN
      PRINT *,'Write : bcor'
-     iret=nf_put_vara_real(ncid, varid_bcor, start, count, a_bcor)
+     iret=nf_put_vara_real(ncid, varid_bcor, start, count, a_number)
      call check_err(iret)
   ENDIF
   IF (lgeo_obs_rms) THEN
      PRINT *,'Write : obs_rms'
-     iret=nf_put_vara_real(ncid, varid_obs_rms, start, count, a_obs_rms)
+     iret=nf_put_vara_real(ncid, varid_obs_rms, start, count, a_number)
      call check_err(iret)
   ENDIF
   IF (lgeo_fg_rms) THEN
      PRINT *,'Write : fg_dep_rms'
-     iret=nf_put_vara_real(ncid, varid_fg_rms, start, count, a_fg_dep_rms)
+     iret=nf_put_vara_real(ncid, varid_fg_rms, start, count, a_number)
      call check_err(iret)
   ENDIF
   IF (lgeo_an_rms) THEN
      PRINT *,'Write : an_dep_rms'
-     iret=nf_put_vara_real(ncid, varid_an_rms, start, count, a_an_dep_rms)
+     iret=nf_put_vara_real(ncid, varid_an_rms, start, count, a_number)
      call check_err(iret)
   ENDIF
   IF (lgeo_bcor_rms) THEN
      PRINT *,'Write : bcor_rms'
-     iret=nf_put_vara_real(ncid, varid_bcor_rms, start, count, a_bcor_rms)
+     iret=nf_put_vara_real(ncid, varid_bcor_rms, start, count, a_number)
      call check_err(iret)
   ENDIF
 
+  DEALLOCATE(a_number) 
 !-------------------------------------------------------------------------------
 ! Section 9: Close netCDF file
 !-------------------------------------------------------------------------------
@@ -1124,6 +1138,7 @@ SUBROUTINE template_hist(file_net,satellite,sensor,codetype,expver        ,&
 ! ---------- ---------- ----
 ! Original   200010??   Antje Dethof
 !            20010625   Niels Bormann:      Introduced "mode" switch & AMVs
+!	     20030611   Jonathan Smith: Add channel detail & "clear" for AIRS 
 !            20010903   Christina K"opken:  Introduced comment for QC selection
 !            20011108   Niels Bormann:      More flexible time interval
 !
@@ -1254,7 +1269,7 @@ IMPLICIT NONE
   title='Title'
 
   SELECT CASE (TRIM(mode))
-  CASE ('noaa','dmsp','geos')
+  CASE ('noaa','dmsp','geos','airs')
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('o3')
      title='Statistics for Ozone from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
@@ -1321,6 +1336,9 @@ IMPLICIT NONE
   iret = nf_put_att_int (ncid, NF_GLOBAL, 'codetype', NF_INT, 1, codetype)
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'nlev', NF_INT, 1, nselect)
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'levels', NF_INT, nselect, isel_chan)
+  IF (TRIM(mode) == 'airs') THEN     ! dummy data test at the moment 
+    iret = nf_put_att_int(ncid, NF_GLOBAL, 'wavelengths', NF_FLOAT, nselect, 10.0 * REAL(isel_chan))
+  END IF
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'narea', NF_INT, 1, narea)
   iret = nf_put_att_real(ncid, NF_GLOBAL, 'lon_west', NF_FLOAT, narea, lon_west)
   call check_err(iret)
@@ -1332,12 +1350,17 @@ IMPLICIT NONE
   call check_err(iret)
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'nsurf', NF_INT, 1, nsurf)
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'surface_types', NF_INT, nsurf, isel_surf)
-  cname='1=all, 2=land, 3=sea'
+  cname='1=all, 2=land, 3=sea, 4=sea-ice'
   iret = nf_put_att_text(ncid, NF_GLOBAL, 'surface_types_info', LEN_TRIM(cname),cname)
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'nflag', NF_INT, 1, nflag)
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'flag_types', NF_INT, nflag, isel_flag)
+  IF (TRIM(mode) == 'airs') THEN 
+    cname='1=all, 2=clear, 3=used, 4=varqc rejected, 5=blacklisted, '// &
+          '6=fg rejected, 7=not active, 8=failed' 
+  ELSE
   cname='1=all, 2=active, 3=used, 4=varqc rejected, 5=blacklisted, '// &
         '6=fg rejected, 7=not active, 8=failed' 
+  END IF
   k=SIZE(c_sat_qc)
   DO i=1,k
      WRITE(cdummy,'(a2,i2,a1,a)') ', ',10+i,'=',TRIM(c_sat_qc(i))
@@ -1510,7 +1533,7 @@ IMPLICIT NONE
     cunit = 'kg/m2'
   CASE ('temp')
     cunit = 'K'
-  CASE ('noaa','geos','dmsp')
+  CASE ('noaa','geos','dmsp','airs')
     cunit = 'K'
   CASE ('amv_speed','amv_vd','amv_u','amv_v')
     cunit = 'm/s'
@@ -1720,3 +1743,4 @@ RETURN
 END SUBROUTINE check_err
 
 END MODULE mod_sat_create_netcdf
+

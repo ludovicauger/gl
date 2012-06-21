@@ -66,6 +66,7 @@ SUBROUTINE SUEGEO2
 !         NTCMAX=NDLON/2.
 !        Modified 03-04-14 by A.Bogatchev NLOEN after G.R. b-level
 !        Modified 03-12-03 by JM.AUDOIN incorrect merge for NGPLAT 
+!        Modified 03-08-25 by F. Vana: Geographical correction for SLHD
 !     ------------------------------------------------------------------
 
 
@@ -74,7 +75,7 @@ SUBROUTINE SUEGEO2
 USE YOMDIM   , ONLY : NDLUNL   ,NDLUXL   ,NDGLG    ,&
             &NDGENL   ,NDLON    ,NDLSUR   ,NDLSM    ,NDGUNG   ,&
             &NDGUXG   ,NDLUNG   ,NDLUXG   ,NDSUR1   ,NTCMAX   ,&
-            &NSMAX    ,NMSMAX
+            &NSMAX    ,NMSMAX   ,NDGLL
 USE YEMDIM   , ONLY : NGALEF
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
             &RATATH   ,RATATX   ,REFLCAPE ,REFLKUO ,&
@@ -83,10 +84,11 @@ USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
             &NGPTOT   ,NGPTOTG  ,NBEEGP   ,NBNEGP   ,&
             &RMUCEN   ,RLOCEN   ,RSTRET   ,RNLGINC  ,NMENTC   ,&
             &NTSTAGP
-USE YEMGEO   , ONLY : LMAP
+USE YEMGEO   , ONLY : LMAP     ,ELX      ,ELY
 USE YEMBICU  , ONLY : EALFA,  EALFAL  ,EALFAM
 USE YOMCT0   , ONLY : LNHDYN   ,LRPLANE  ,LOUTPUT   ,NPRINTLEV,&
-            &LRETCFOU ,LWRTCFOU  , LTENC
+            &LRETCFOU ,LWRTCFOU  ,LTENC
+USE YOMDYNA  , ONLY : LSLHD
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLEG   , ONLY : RMU      ,RSQM2    ,RLATIG
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
@@ -98,6 +100,7 @@ USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,&
 USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NPTRLS   ,NSTA     ,&
             &NONL     ,MYLATS   ,NPTRFLOFF,NFRSTLAT ,NLSTLAT ,&
             &MYSETW
+USE YOMSLD   , ONLY : SLHDP
 
 !     ------------------------------------------------------------------
 
@@ -117,7 +120,7 @@ INTEGER_M :: IENDL, IENDLAT, IENDLON, IEROF, IGLG, IGLGLO,&
 
 
 ISTAL=1
-IENDL=NDGENL
+IENDL=NDGLL
 
 ! * Compute NMEN and NLOEN:
 DO JGL=ISTAL,IENDL
@@ -386,6 +389,16 @@ IF (LOUTPUT) THEN
   WRITE(NULOUT,'('' RLATIG= '',E14.7,'' RMU= '',E14.7)')RLATIG(1), RMU(1)
 ENDIF
 
+
+!     ------------------------------------------------------------------
+
+!*      6.   Resolution correction for SLHD
+!            ------------------------------
+
+IF (LSLHD) THEN
+  SLHDP= SQRT(ELX*ELX/(FLOAT(NMSMAX)*FLOAT(NMSMAX)) + &
+    &         ELY*ELY/(FLOAT(NSMAX) *FLOAT(NSMAX) ) ) 
+ENDIF
 
 !     ------------------------------------------------------------------
 

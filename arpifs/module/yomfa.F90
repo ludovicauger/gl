@@ -3,6 +3,8 @@ MODULE YOMFA
 
 #include "tsmbkind.h"
 
+USE TYPE_FADS, ONLY : FAD
+
 IMPLICIT NONE
 
 SAVE
@@ -27,6 +29,23 @@ INTEGER_M :: NBITPG
 INTEGER_M :: NBITCS
 INTEGER_M :: NSTRON
 INTEGER_M :: NPULAP
+
+!     Fields descriptors
+
+TYPE(FAD) :: YFAOROG ! Surface geopotential
+TYPE(FAD) :: YFASP   ! Surface pressure
+TYPE(FAD) :: YFAPSI  ! Velocity potential
+TYPE(FAD) :: YFAKHI  ! Stream function
+TYPE(FAD) :: YFAUGEO ! U-Geographical wind
+TYPE(FAD) :: YFAVGEO ! V-Geographical wind
+TYPE(FAD) :: YFAT    ! Temperature
+TYPE(FAD) :: YFAPD   ! Pressure departure (NH)
+TYPE(FAD) :: YFAVD   ! Vertical divergence (NH)
+TYPE(FAD) :: YFAQ    ! Specific humidity
+TYPE(FAD) :: YFAL    ! Liquid water
+TYPE(FAD) :: YFAI    ! Ice
+TYPE(FAD) :: YFAO3   ! Ozone mixing ratio
+TYPE(FAD) :: YFACLF  ! Cloud fraction
 
 !     ------------------------------------------------------------------
 END MODULE YOMFA

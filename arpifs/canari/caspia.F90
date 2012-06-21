@@ -310,5 +310,6 @@ ENDDO
        &') pour JVAR=',I3,' en un point pres.:',F8.1)
 
 !--------------------------------------------------------------------
-300 RETURN
+300 CONTINUE
+RETURN
 END SUBROUTINE CASPIA

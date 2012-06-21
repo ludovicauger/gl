@@ -155,13 +155,13 @@ GEN_GET(const int *handle,
   rc = Nrows_total;
 
  finish:
-  FREE_FASTFTN_CHAR(dataname);
-
   if (do_debug) {
     printf("<<<%s(view=%s, myproc=%d, Poolno=%d, ProcID=%d, LdimD=%d, Doffset=%d, Nrows=%d, Ncols=%d, rc=%d)\n",
 	   GEN_GETNAME, p_dataname, myproc, Poolno, ProcID, LdimD, Doffset, Nrows, Ncols, rc);
     fflush(stdout);
   }
+
+  FREE_FASTFTN_CHAR(dataname);
 
   *retcode = rc;
 }
@@ -315,13 +315,13 @@ GEN_PUT(const int *handle,
   rc = Nrows_total;
 
  finish:
-  FREE_FASTFTN_CHAR(dataname);
-
   if (do_debug) {
     printf("<<<%s(view=%s, myproc=%d, Poolno=%d, ProcID=%d, LdimD=%d, Doffset=%d, Nrows=%d, Ncols=%d, rc=%d)\n",
 	   GEN_PUTNAME, p_dataname, myproc, Poolno, ProcID, LdimD, Doffset, Nrows, Ncols, rc);
     fflush(stdout);
   }
+
+  FREE_FASTFTN_CHAR(dataname);
 
   *retcode = rc;
 }

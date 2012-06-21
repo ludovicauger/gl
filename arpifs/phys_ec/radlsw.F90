@@ -1,4 +1,3 @@
-! PCCO2  :                   ; CONCENTRATION IN CO2 (KG/KG)
 SUBROUTINE RADLSW &
  &( KIDIA, KFDIA , KLON , KTDIA, KLEV  , KMODE, KAER &
  &, PRII0 &
@@ -8,7 +7,8 @@ SUBROUTINE RADLSW &
  &, PQ   , PQIWP , PQLWP, PQS  , PQRAIN, PRAINT &
  &, PTH  , PT    , PTS  , PNBAS, PNTOP &
 
- &, PEMIT, PFCT  , PFLT , PFCS , PFLS  , PFRSOD, PSUDU  &
+ &, PEMIT, PFCT  , PFLT , PFCS , PFLS  &
+ &, PFRSOD,PSUDU , PUVDF, PPARF &
  &)
 
 !**** *RADLSW* - INTERFACE TO ECMWF LW AND SW RADIATION SCHEMES
@@ -56,6 +56,8 @@ SUBROUTINE RADLSW &
 ! PFRSOD : (KLON)            ; TOTAL-SKY SURFACE SW DOWNWARD FLUX
 ! PEMIT  : (KLON)            ; SURFACE TOTAL LONGWAVE EMISSIVITY
 ! PSUDU  : (KLON)            ; SOLAR RADIANCE IN SUN'S DIRECTION
+! PPARF  : (KLON)            ; PHOTOSYNTHETICALLY ACTIVE RADIATION
+! PUVDF  : (KLON)            ; UV(-B) RADIATION
 
 !        IMPLICIT ARGUMENTS :   NONE
 !        --------------------
@@ -89,6 +91,7 @@ SUBROUTINE RADLSW &
 !        JJMorcrette : 011108 Safety checks
 !        JJMorcrette : 011108 Safety checks
 !        DJSalmond   : 020211 Check before R-To-R
+!        JJMorcrette : 020901 PAR & UV
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -119,7 +122,6 @@ USE YOERRTWN , ONLY : NG        ,NSPA      ,NSPB      ,WAVENUM1  ,&
            &WAVENUM2  ,DELWAVE   ,TOTPLNK   ,TOTPLK16
 
 USE YOMMP    , ONLY : MYPROC
-USE YOMCT3   , ONLY : NSTEP           
 
 IMPLICIT NONE
 
@@ -161,7 +163,7 @@ REAL_B :: PAER (KLON,6,KLEV)
 REAL_B :: PFCS(KLON,KLEV+1), PFCT(KLON,KLEV+1)
 REAL_B :: PFLS(KLON,KLEV+1), PFLT(KLON,KLEV+1)
 REAL_B :: PFRSOD(KLON)     , PEMIT(KLON)
-REAL_B :: PSUDU(KLON)
+REAL_B :: PSUDU(KLON)      , PPARF(KLON)        , PUVDF(KLON)
 
 !     -----------------------------------------------------------------
 
@@ -205,7 +207,7 @@ REAL_B ::&
   &, ZRAINT(KLON)       , ZRES(KLON)&
   &, ZTICE(KLON)        , ZEMIT(KLON),  ZBICFU(KLON)&
   &, ZKICFU1(KLON)      , ZKICFU2(KLON)
-REAL_B :: ZSUDU(KLON)
+REAL_B :: ZSUDU(KLON)   , ZPARF(KLON)       , ZUVDF(KLON)
 REAL_B :: ZTMP1(KLON)
 
 !     LOCAL INTEGER SCALARS
@@ -263,7 +265,8 @@ DO JL = KIDIA,KFDIA
   ZPMB(JL,1) = ZPSOL(JL) / 100._JPRB
   ZDT0(JL) = PTS(JL) - PTH(JL,KLEV+1)
   PSUDU(JL) = _ZERO_
-  PSUDU(JL) = _ZERO_
+  PPARF(JL) = _ZERO_
+  PUVDF(JL) = _ZERO_
   IBAS(JL) = INT ( 0.01_JPRB + PNBAS(JL) )
   ITOP(JL) = INT ( 0.01_JPRB + PNTOP(JL) )
 ENDDO
@@ -937,7 +940,7 @@ ENDDO
    &, ZFSDWN, ZFSUP , ZFCDWN, ZFCUP  &
    &, ZFSDNN, ZFSDNV, ZFSUPN, ZFSUPV &
    &, ZFCDNN, ZFCDNV, ZFCUPN, ZFCUPV &
-   &, ZSUDU &
+   &, ZSUDU , ZUVDF , ZPARF &
    &)
 
 !ENDIF
@@ -962,7 +965,13 @@ DO JL = KIDIA,KFDIA
   PFRSOD(JL)=ZFSDWN(JL,1)
   PEMIT (JL)=ZEMIT (JL)
   PSUDU (JL)=ZSUDU (JL)
+  PUVDF (JL)=ZUVDF (JL)
+  PPARF (JL)=ZPARF (JL)
 ENDDO
+!print 9501,(PUVDF(JL),JL=KIDIA,KFDIA)
+9501 format(1x,'Radlsw PUVDF: ',30f6.1)
+!print 9502,(PPARF(JL),JL=KIDIA,KFDIA)
+9502 format(1x,'Radlsw PPARF: ',30f6.1)
 
 !     --------------------------------------------------------------
 

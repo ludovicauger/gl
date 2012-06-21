@@ -56,13 +56,14 @@ SUBROUTINE SUPHY1(KULOUT)
 !        Modified by E. Bazile   : 97-12-08 Soil freezing.
 !        Modified by E. Bazile   : 00-12-12 Default value for soil freezing.
 !        Modified by E. Bazile   : 02-10-29 Defaults for the snow scheme LVGSN.
+!        Modified by F. Bouyssel : 03-10-09 RZHZ0M,RZHZ0G replace RZHMER,RZHGLA.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RCS
-USE YOMDPHY  , ONLY : NCSS
+USE YOMDPHY  , ONLY : NCSS     ,NVCLIV
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMPHY1  , ONLY : GF3      ,GF4      ,TREF4    ,RCTVEG   ,&
             &RGL      ,SODELX   ,GCZ0H    ,ALBGLA   ,ALBMAX   ,&
@@ -79,7 +80,7 @@ USE YOMPHY1  , ONLY : GF3      ,GF4      ,TREF4    ,RCTVEG   ,&
             &HSOLIWR  ,HSOLIT0  ,OMTPRO   ,OMWPRO   ,RC1MAX   ,&
             &RCTGLA   ,RCGMAX   ,RD1      ,RD2GLA   ,RD2MER   ,&
             &RHOMAX   ,RHOMIN   ,RSMAX    ,RTINER   ,RZ0GLA   ,&
-            &RZ0MER   ,RZHGLA   ,RZHMER   ,TMERGL   ,TOEXP    ,&
+            &RZ0MER   ,RZHZ0G   ,RZHZ0M   ,TMERGL   ,TOEXP    ,&
             &TOLIN    ,WCRIN    ,WCRINC   ,WCRING   ,WNEW     ,&
             &WPMX     ,WSMX     ,XCRINR   ,XCRINV   ,LIMC     ,&
             &LIMW     ,LC1VAP   ,NTVGLA   ,NTVMER   ,GCGELS   ,&
@@ -131,8 +132,8 @@ EMMGLA=.97_JPRB
 EMMMER=.96_JPRB
 RZ0GLA=.001_JPRB
 RZ0MER=.001_JPRB
-RZHGLA=.001_JPRB
-RZHMER=.001_JPRB
+RZHZ0G=_ONE_
+RZHZ0M=_ONE_
 !  Usual - soil
 HSOL=1.0E-05_JPRB
 HSOLIT0=0.35_JPRB
@@ -296,11 +297,16 @@ CALL POSNAM(NULNAM,'NAMVDOZ')
 READ(NULNAM,NAMVDOZ)
 
 
-!        2.5   Control for ISBA C1 Vapour phase
-!              --------------------------------
+!        2.5   Check consistency
+!              -----------------
 IF (GC1Y1 > 60._JPRB) THEN
   CALL ABOR1 ('GC1Y1 FOR C1-VAPOUR PHASE IS BIGGER THAN 60.')
 ENDIF
+
+IF ((NVCLIV < 8).AND.(RZHZ0M /= _ONE_)) THEN
+  CALL ABOR1('NVCLIV<8 IMPLIES RZHZ0M=_ONE_ !...')
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       3.    Print final values.
@@ -317,10 +323,11 @@ WRITE(UNIT=KULOUT,FMT='(&
     &'' NTVMER ='',I3,'' NTVGLA ='',I3 &
    &,'' RD2MER ='',E10.4,'' ALBMER='',E10.4,'' EMMMER ='',E10.4,/&
    &,'' RD2GLA ='',E10.4,'' ALBGLA='',E10.4,'' EMMGLA ='',E10.4,/&
-   &,'' RZ0MER ='',E10.4,'' RZHMER='',E10.4 &
-   &,'' RZ0GLA ='',E10.4,'' RZHGLA='',E10.4)')&
+   &,'' RZ0MER ='',E10.4,'' RZHZ0M='',E10.4 &
+   &,'' RZ0GLA ='',E10.4,'' RZHZ0G='',E10.4)')&
  &NTVMER,NTVGLA,RD2MER,ALBMER,EMMMER &
-&,RD2GLA,ALBGLA,EMMGLA,RZ0MER,RZHMER,RZ0GLA,RZHGLA
+&,RD2GLA,ALBGLA,EMMGLA,RZ0MER,RZHZ0M,RZ0GLA,RZHZ0G
+
 WRITE(UNIT=KULOUT,FMT='(&
     &'' RTINER ='',E10.4,'' HSOL ='',E10.4,'' HSOLIT0 ='',E10.4 &
    &,'' HSOLIWR ='',E10.4,'' WPMX ='',E10.4 &

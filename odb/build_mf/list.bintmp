@@ -1,3 +1,4 @@
+aux/ioassign_hash.c
 aux/ioassign_read.c
 aux/ioassign_write.c
 aux/ioconcat.c

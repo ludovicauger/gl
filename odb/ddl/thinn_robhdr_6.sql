@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'thinn_robhdr_6.sql'
 //
-//   Last updated:  17-Dec-2001
+//   Last updated:  05-Mar-2003
 //
 
 READONLY;
@@ -19,9 +19,9 @@ CREATE VIEW thinn_robhdr_6 AS
          event1  UPDATED,                       // possibly updated (in ECMA)
          trlat, trlon,                 // r/o
 	 lat, lon
-  FROM   index, hdr
-  WHERE	 (obstype = $scatt)
+  FROM   timeslot_index, index, hdr
+  WHERE	 (status.passive@hdr + status.rejected@hdr + status.blacklisted@hdr == 0)
+    AND  (obstype = $scatt)
     AND  (obschar.codetype =  122)
-    AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
-//  AND  (status.active = 1) AND (tslot = $tslot)
+    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

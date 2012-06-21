@@ -18,8 +18,8 @@ integer handle
 
 khandle = ODB_open(odbfiletype, 'READONLY', ntotchunk)
 print*,'iniodb: number of pools=',ntotchunk
-rc=ODB_addview(khandle, 'obstat')
 
 return
 end
 
+ 

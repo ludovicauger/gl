@@ -95,7 +95,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZDENOM, ZDENOM2,&
 
 
 
-#include "stmfun.h"
+#include "stmfun_ifs.h"
 !*
 
 !        1.       INITIATE

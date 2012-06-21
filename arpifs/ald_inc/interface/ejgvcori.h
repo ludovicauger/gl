@@ -1,4 +1,4 @@
-SUBROUTINE EJGVCORI(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,KSPSTA,KSPEND)
+SUBROUTINE EJGVCORI(PSPVORG,PSPDIVG,PSPTG,PSPGFLG,PSPSPG,KSPSTA,KSPEND)
 
 !**** *EJGVCORI*    - TRANSFORMATION OF MODEL FIELDS
 
@@ -18,7 +18,7 @@ SUBROUTINE EJGVCORI(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,KSPSTA,KSPEND)
 !        PSPVORG Vorticity columns                      (input/output)
 !        PSPDIVG Divergence columns                     (input/output)
 !        PSPTG   Temperature columns                    (input/output)
-!        PSPQG   Humidity columns                       (input/output)
+!        PSPGFL  GFL columns                            (input/output)
 !        PSPSPG  Surface pressure                       (input/output)
 !        KSPSTA  First Spectral column                  (input)
 !        KSPEND  Last Spectral column                   (input)
@@ -48,25 +48,25 @@ SUBROUTINE EJGVCORI(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,KSPSTA,KSPEND)
 !     Modified  97-11-13 A. Horanyi: phasing with ARPEGE
 !     C. Fischer 99-11-04 Phase with CY21T2_r5 (remove lstabal,lvtpec)
 !                         and make it self-adjoint (direct+transpose mxva)
+!     C. Fischer 03-04-08 Restructured for cy26 ... in a scalar way (IBM)
 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NMSMAX
-USE YOMJG    , ONLY : LNOQ     ,FGEDVNS  ,&
+USE YOMJG    , ONLY : FGEDVNS  ,&
            &FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,FGEDVND  ,FGEGVND  ,&
            &FGEDVNQ  ,FGEGVNQ
 USE YOMLAP   , ONLY : NVALUE
 USE YEMLAP   , ONLY : MVALUE
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV
+USE YOM_YGFL , ONLY : YQ
 
 
 IMPLICIT NONE
 
-
-
 INTEGER_M,INTENT(IN) :: KSPSTA,KSPEND
 REAL_B,INTENT(INOUT) :: PSPVORG(:,:),PSPDIVG(:,:)
-REAL_B,INTENT(INOUT) :: PSPTG(:,:),PSPQG(:,:),PSPSPG(:)
+REAL_B,INTENT(INOUT) :: PSPTG(:,:),PSPGFLG(:,:,:),PSPSPG(:)
 END SUBROUTINE EJGVCORI

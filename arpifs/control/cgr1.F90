@@ -56,11 +56,11 @@ SUBROUTINE CGR1
 !        Modified : 00-10-10 by C. Temperton (to allow clouds etc. in    
 !                                  trajectory while not in semi-Lag. TL/AD)
 !        Modified : 02-08-08 by Y.Tremolet (use control_vectors)
+!        Modified : 03-09-30 by C. Fischer remove calls to suellt, suellt7
 !     --------------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFGPUA   ,LGPL     ,LGPI     ,LGPA,   LGPUA
 USE YOMCT0   , ONLY : NCONF    ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVA   , ONLY : VAZX     ,VAZG
@@ -82,25 +82,32 @@ USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
             &LSFHYD   ,LSTRA    ,LTHERMO  ,LVDIF
 USE YOMDYN   , ONLY : LFREIN
 USE YOPHNC   , ONLY : LETRAJP
-USE YOMCAIN, ONLY: CAIN
 USE CONTROL_VECTORS
+USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER_M :: ITBMIN(5),IILM,ILM(NMUPD+3)
+! * EXTERNALS:
+EXTERNAL SIM4D,CTONB,CTCAB,SCAAS
+
+! * LOCAL TYPE "control_vector":
 TYPE(control_vector) ZVAZX2,ZVAZG2,ZD
 TYPE(control_vector) :: ZYBAR(NMUPD),ZSBAR(NMUPD)
 TYPE(control_vector) :: ZDIAG
+
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: I, IMP, INDIC, INFO, INMUPD, IO, ISIM, ITER, JUPD, &
+           & IDUM, IVADIM, IILM
+
+! * LOCAL INTEGER ARRAYS:
+INTEGER_M :: ITBMIN(5),ILM(NMUPD+3)
+
+! * LOCAL REAL SCALARS:
+REAL_B :: ZDF1, ZDX, ZEPS, ZF, ZFI, ZG2, ZGF, ZGI, ZGN
 REAL_B :: ZCOST2,ZSTEP,ZTRIAL
 REAL_B :: ZSIZE
-EXTERNAL SIM4D,CTONB,CTCAB,SCAAS
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I, IMP, INDIC, INFO, INMUPD, IO, ISIM, ITER, JUPD, &
-           & IDUM, IVADIM
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZDF1, ZDX, ZEPS, ZF, ZFI, ZG2, ZGF, ZGI, ZGN
 
 !     ------------------------------------------------------------------
 
@@ -135,7 +142,6 @@ IVADIM=VAZX%NSIZEG
 !             --------------------------------
 IF(L801TL) THEN
   CALL SUALLT7
-  IF (LELAM) CALL SUELLT7
   CALL CNT2
   IF (LECMWF) THEN
     LEPHYS=.FALSE.
@@ -154,11 +160,8 @@ IF(L801TL) THEN
     LAGPHY=.FALSE.
     LEO3CH=.FALSE.
     LEPCLD=.FALSE.
-    LGPL=.FALSE.
-    LGPI=.FALSE.
-    LGPA=.FALSE.
-    LGPUA=.FALSE.
-    NFGPUA=0
+   ! TL and AD models do not support cloud fields. yet.
+    CALL DEACT_CLOUD_GFL
   ELSE
     LMPHYS=.FALSE.
     LTHERMO=.FALSE.
@@ -190,7 +193,6 @@ ENDIF
 !!
 IF (LELAM) THEN
   CALL SUALLT
-  CALL SUELLT
 ENDIF
 !!
 ZF=_ZERO_

@@ -1,5 +1,5 @@
-SUBROUTINE PPOBSAC(KDLEN,KLEN,KDCOUNT,CDPAR,KSET,KOBSTYPE,KCOUNT,PZ0SC,&
-                  &PALTI,POROG,PRESH5,PRESF5,PGEOPH5,PGEOPF5,&
+SUBROUTINE PPOBSAC(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KSET,KOBSTYPE,KCOUNT,&
+                  &PZ0SC,PALTI,POROG,PRESH5,PRESF5,PGEOPH5,PGEOPF5,&
                   &PCP5,PRF5,PUF5,PVF5,PTF5,PQF5,&
                   &PTS5,PSST5,PWS5,PVEG5,PSN5,PSLM5,PZ05,&
                   &KDPP,PXPP)
@@ -57,6 +57,9 @@ SUBROUTINE PPOBSAC(KDLEN,KLEN,KDCOUNT,CDPAR,KSET,KOBSTYPE,KCOUNT,PZ0SC,&
 !     F. Taillefer 00/10/20 : Land/sea mask for surface obs rejection
 !     R. El Khatib 01-08-07 : Pruning options
 !     J.M. Piriou / J.F Geleyn  01-08-23 : New definition and use of the thermal mixing length.
+!     M. Bellus  2003-04-24 : Change of arguments in ACHMT calling
+!                             + removing LSOLV and some cleaning
+!     M. Tudor   2003-10-21 : Change args in ACHMT, reintroduce LSOLV
 !****-------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -78,7 +81,7 @@ USE YOMPHY1  , ONLY : EWFC     ,GWFC
 USE YOMPHY2  , ONLY : HTCLS    ,HVCLS
 USE YOMPHY   , ONLY : LSOLV    ,LFGEL
 USE YOMDPHY  , ONLY : NVCLIV
-USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
+USE YOMCOCTP , ONLY : NSYNOP   ,NSATEM   ,NSCATT
 USE YOMDB
 
 
@@ -124,10 +127,10 @@ REAL_B :: ZVCLS(KDLEN),                 ZVEG(KDLEN)
 REAL_B :: ZXDROV(KDLEN),                ZXHROV(KDLEN)
 REAL_B :: ZURAF(KDLEN),                 ZVRAF(KDLEN)
 REAL_B :: ZPCLS(KDLEN),                 ZWSI(KDLEN)
-
+REAL_B :: PINTH(KDLEN)
 REAL_B :: ZRHMAX,ZRHMIN,ZINCR(KDLEN),ZREJ(KDLEN),ZZARG,ZEPS,ZS1,ZS2
 INTEGER_M :: JROF,IABNOB,IMXCNT,JC,ILEN
-LOGICAL LLDCLS,LLDHMT,LLDZ0H,LLRGUST
+LOGICAL LLDCLS,LLDHMT
 
 #include "openmp_obs.h"
 
@@ -169,14 +172,18 @@ ENDIF
 ZDPHIT(1:ILEN) = RG*HTCLS
 ZDPHIV(1:ILEN) = RG*HVCLS
 
+IF(KOBSTYPE.EQ.NSYNOP)THEN
+  DO JROF = 1 , ILEN
+    ZDPHIV(JROF)=PINTH(JROF)
+  ENDDO
+ENDIF 
+
 ZEPS=1.E-1
 ZS1=0.5_JPRB
 ZS2=1.5_JPRB
 
 LLDCLS=.FALSE.
 LLDHMT=.TRUE.
-LLDZ0H=LSOLV .AND. NVCLIV >= 8
-LLRGUST = .FALSE.
 
 ! Calculs preliminaires pour le schema sol-vegetation (WFC,HV)
 IF ( LSOLV ) THEN
@@ -184,7 +191,7 @@ IF ( LSOLV ) THEN
     IABNOB = MOBHDR(JROF,MDB_ABNOB_AT_INDEX)
     ZARG(JROF) = ECARG(IABNOB)
     ZHV(JROF)  = ECHV (IABNOB)
-    IF (LLDZ0H) ZZ0H(JROF) = ECZ0H(IABNOB)
+    IF ((NVCLIV >= 8).AND.LSOLV) ZZ0H(JROF) = ECZ0H(IABNOB)
     IF (LFGEL) ZWSI(JROF) = ECSAB(IABNOB)
     IF ( PSLM5(JROF) <= _HALF_ ) THEN
       ZWFC(JROF) = _ONE_
@@ -211,11 +218,11 @@ ENDIF
 !**  - 2 - Appel pour le calcul des parametres aux hauteurs meteo.
 !**        ------------------------------------------------------
 
-CALL ACHMT(1,ILEN,KDLEN,0,NFLEVG,&
+CALL ACHMT(1,ILEN,KDLEN,0,NFLEVG,NVCLIV,&
           &PGEOPH5,PGEOPF5,PRESH5,PRESF5,PCP5,PQF5(1,1),PRF5,PTF5(1,1),&
           &PUF5(1,1),PVF5(1,1),ZFPLSH,ZFPLCH,ZDPHIT,ZDPHIV,PZ05,ZZ0H,ZGZ0R,&
           &ZHV,PSLM5,ZNEIJG,ZNEIJV,PSN5,PTS5,PVEG5,ZWFC,PWS5,ZWSI,&
-          &LLDCLS,LLDHMT,LLDZ0H,LLRGUST,&
+          &LLDCLS,LLDHMT,&
           &ZNBVNO,ZCD,ZCDN,ZCDROV,ZCH,ZCHROV,ZCPS,ZDQSTS,ZGWDCS,&
           &ZGZ0,ZGZ0H,ZHQ,ZHU,ZNEIJ,ZQCLS,ZQS,ZQSATS,ZRHCLS,ZRS,&
           &ZSTAB,ZTCLS,ZUCLS,ZVCLS,ZPCLS,ZVEG,ZXDROV,ZXHROV,ZURAF,ZVRAF,&

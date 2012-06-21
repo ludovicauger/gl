@@ -12,15 +12,20 @@ SUBROUTINE GPRCP(KPROMA,KSTART,KPROF,KFLEV,PQ,PQI,PQL,PCP,PR,PKAP)
 
 !        Explicit arguments :
 !        --------------------
-!                              KPROMA    dimensioning
-!                              KSTART    start of work
-!                              KPROF     depth of work
-!                              PQ(KPROMA,KFLEV)    - Q
-!                              PQI(KPROMA,KFLEV)   - QICE
-!                              PQL(KPROMA,KFLEV)   - QLIQUID
-!                              PCP(KPROMA,KFLEV)    - CP
-!                              PR(KPROMA,KFLEV)     - R
-!                              PKAP(KPROMA,KFLEV)   - KAPPA
+!
+!        INPUT:
+!          KPROMA               - dimensioning.
+!          KSTART               - start of work.
+!          KPROF                - depth of work.
+!          KFLEV                - number of layers.
+!          PQ(KPROMA,KFLEV)     - specific humidity.
+!          PQI(KPROMA,KFLEV)    - ice.
+!          PQL(KPROMA,KFLEV)    - liquid water.
+!
+!        OUTPUT:
+!          PCP(KPROMA,KFLEV)    - CP
+!          PR(KPROMA,KFLEV)     - R
+!          PKAP(KPROMA,KFLEV)   - KAPPA
 
 !        Implicit arguments :  Physical constants from YOMCST
 !        --------------------
@@ -49,24 +54,29 @@ SUBROUTINE GPRCP(KPROMA,KSTART,KPROF,KFLEV,PQ,PQI,PQL,PCP,PR,PKAP)
 #include "tsmbkind.h"
 
 USE YOMCST   , ONLY : RD       ,RV       ,RCPD     ,RCPV     ,RCW      ,RCS
-USE YOMDIM   , ONLY : LGPL     ,LGPI     ,LSPL     ,LSPI
+USE YOM_YGFL , ONLY : YL, YI
 
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+! * INPUT:
+INTEGER_M,INTENT(IN) :: KPROMA
+INTEGER_M,INTENT(IN) :: KSTART
+INTEGER_M,INTENT(IN) :: KPROF
+INTEGER_M,INTENT(IN) :: KFLEV
+REAL_B,INTENT(IN)    :: PQ(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PQI(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PQL(KPROMA,KFLEV)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KSTART
+! * OUTPUT:
+REAL_B,INTENT(OUT) :: PCP(KPROMA,KFLEV)
+REAL_B,INTENT(OUT) :: PR(KPROMA,KFLEV)
+REAL_B,INTENT(OUT) :: PKAP(KPROMA,KFLEV)
 
+!     ------------------------------------------------------------------
 
-REAL_B :: PQ(KPROMA,KFLEV),PR(KPROMA,KFLEV),PCP(KPROMA,KFLEV)
-REAL_B :: PQI(KPROMA,KFLEV),PQL(KPROMA,KFLEV)
-REAL_B :: PKAP(KPROMA,KFLEV)
-
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: JLEV, JLON
 
 !     ------------------------------------------------------------------
@@ -75,7 +85,7 @@ INTEGER_M :: JLEV, JLON
 !              ----------------------------
 
 DO JLEV=1,KFLEV
-  IF ((LSPL.OR.LGPL).AND.(LSPI.OR.LGPI)) THEN
+  IF (YL%LACTIVE.AND.YI%LACTIVE) THEN
     DO JLON=KSTART,KPROF
       PR(JLON,JLEV) =RD*(_ONE_-PQ(JLON,JLEV)-PQL(JLON,JLEV)-PQI(JLON,JLEV))&
                   & +RV*PQ(JLON,JLEV)
@@ -84,7 +94,7 @@ DO JLEV=1,KFLEV
                   & +RCS*PQI(JLON,JLEV)
       PKAP(JLON,JLEV)=PR(JLON,JLEV)/PCP(JLON,JLEV)
     ENDDO
-  ELSE IF(LSPL.OR.LGPL) THEN
+  ELSEIF(YL%LACTIVE) THEN
     DO JLON=KSTART,KPROF
       PR(JLON,JLEV) =RD*(_ONE_-PQ(JLON,JLEV)-PQL(JLON,JLEV))&
                   & +RV*PQ(JLON,JLEV)
@@ -92,7 +102,7 @@ DO JLEV=1,KFLEV
                   & +RCPV*PQ(JLON,JLEV) + RCW*PQL(JLON,JLEV)
       PKAP(JLON,JLEV)=PR(JLON,JLEV)/PCP(JLON,JLEV)
     ENDDO
-  ELSE IF(LSPI.OR.LGPI) THEN
+  ELSEIF(YI%LACTIVE) THEN
     DO JLON=KSTART,KPROF
       PR(JLON,JLEV) =RD*(_ONE_-PQ(JLON,JLEV)-PQI(JLON,JLEV))&
                   &+ RV*PQ(JLON,JLEV)

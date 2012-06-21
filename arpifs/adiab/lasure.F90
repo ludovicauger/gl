@@ -1,11 +1,9 @@
 SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
                  &,KPROMA,KSTART,KPROF,KFLEV,PSTRET,PDT,PVESL &
-                 &,LDSPL,LDSPI,LDSPA &
-                 &,LDGPL,LDGPI,LDGPA,LDADVAMV &
                  &,LDEPHYS,LDMPHYS,LDAGPHY,KNDPSFI,LD2TLFF &
                  &,PGM &
                  &,PDTS2,PBETA,PBT &
-                 &,LDADVL,LDADVI,LDADVA,KDPSFI,LD2TLFF1 &
+                 &,KDPSFI,LD2TLFF1 &
                  &,PBDT,PREDIV,PESGP,PESGM )
 
 #ifdef DOC
@@ -39,20 +37,6 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
 !                    a two-time level scheme; 2*time step for the following
 !                    time-integration steps of a leap-frog scheme.
 !          PVESL   - uncentering factor.
-!          LDSPL   - .T./.F.: Spectral computations/No spectral computations
-!                    on liquid water.
-!          LDSPI   - .T./.F.: Spectral computations/No spectral computations
-!                    on ice.
-!          LDSPA   - .T./.F.: Spectral computations/No spectral computations
-!                    on cloudiness.
-!          LDGPL   - .T./.F.: Grid-pt computations/No grid-pt computations
-!                    on liquid water.
-!          LDGPI   - .T./.F.: Grid-pt computations/No grid-pt computations
-!                    on ice.
-!          LDGPA   - .T./.F.: Grid-pt computations/No grid-pt computations
-!                    on cloudiness.
-!          LDADVAMV- .T./.F.: advection/no advection of liquid water, ice,
-!                    ozone, cloudiness.
 !          LDEPHYS - .T./.F.: ECMWF physics/no ECMWF physics activated.
 !          LDMPHYS - .T./.F.: MF physics/no MF physics activated.
 !          LDAGPHY - .T./.F.: Physics at final/origin point.
@@ -65,9 +49,6 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
 !          PDTS2   - 0.5*PDT.
 !          PBETA   - PBETADT or zero according to the value of CDCONF.
 !          PBT     - PDTS2*PBETA.
-!          LDADVL  - advection of liquid water activated.
-!          LDADVI  - advection of ice activated.
-!          LDADVA  - activation of cloudiness activated.
 !          KDPSFI  - option "delta m = 1" activated in computation of
 !                    vertical residual advections, according to value of
 !                    KNDPSFI, CDCONF and some physics switches.
@@ -136,13 +117,6 @@ INTEGER_M,INTENT(IN) ::  KFLEV
 REAL_B,INTENT(IN) ::  PSTRET
 REAL_B,INTENT(IN) ::  PDT
 REAL_B,INTENT(IN) ::  PVESL
-LOGICAL,INTENT(IN) ::  LDSPL
-LOGICAL,INTENT(IN) ::  LDSPI
-LOGICAL,INTENT(IN) ::  LDSPA
-LOGICAL,INTENT(IN) ::  LDGPL
-LOGICAL,INTENT(IN) ::  LDGPI
-LOGICAL,INTENT(IN) ::  LDGPA
-LOGICAL,INTENT(IN) ::  LDADVAMV
 LOGICAL,INTENT(IN) ::  LDEPHYS
 LOGICAL,INTENT(IN) ::  LDMPHYS
 LOGICAL,INTENT(IN) ::  LDAGPHY
@@ -154,9 +128,6 @@ REAL_B,INTENT(IN) ::  PGM   (KPROMA)
 REAL_B,INTENT(OUT) ::  PDTS2
 REAL_B,INTENT(OUT) ::  PBETA
 REAL_B,INTENT(OUT) ::  PBT
-LOGICAL,INTENT(OUT) ::  LDADVL
-LOGICAL,INTENT(OUT) ::  LDADVI
-LOGICAL,INTENT(OUT) ::  LDADVA
 INTEGER_M,INTENT(OUT) ::  KDPSFI
 LOGICAL,INTENT(OUT) ::  LD2TLFF1
 REAL_B,INTENT(OUT) ::  PBDT(KPROMA)
@@ -202,16 +173,6 @@ ENDIF
 PESGP = _ONE_ + PVESL
 PESGM = _ONE_ - PVESL
 
-!     * Switches for advection of ozonem liquid water, ice and cloudiness.
-
-LDADVL = .FALSE.
-LDADVI = .FALSE.
-LDADVA = .FALSE.
-IF (LDADVAMV) THEN
-  IF(LDSPL.OR.LDGPL) LDADVL = .TRUE.
-  IF(LDSPI.OR.LDGPI) LDADVI = .TRUE.
-  IF(LDSPA.OR.LDGPA) LDADVA = .TRUE.
-ENDIF
 
 !     * Switch to activate option "delta m = 1".
 

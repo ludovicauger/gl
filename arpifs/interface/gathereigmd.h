@@ -1,6 +1,6 @@
 SUBROUTINE GATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
                        &PFGEGVNQ,PFGEDVNQ,PFGEGVNU,PFGEDVNU,&
-                       &PFGEGVNO3,PFGEDVNO3)
+                       &PFGEGVNO3,PFGEDVNO3,LDOZJB)
 
 
 !**** *GATHEREIGMD*  - Gather partitioned eigenvectors to global form
@@ -17,7 +17,6 @@ SUBROUTINE GATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
 !        Explicit arguments :
 !        --------------------
 !        PFGExxxx        : Local Eigenvector arrays  (input)
-!        LPBAL96TOT      : Jb correlation configuration control (input)
 
 !        Implicit arguments :
 !        --------------------
@@ -52,7 +51,7 @@ SUBROUTINE GATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NSMAX    ,NUMP     ,LSPO3
+USE YOMDIM   , ONLY : NSMAX    ,NUMP
 USE YOMCT0   , ONLY : NPRTRW
 USE YOMLAP   , ONLY : MYMS
 USE YOMMP    , ONLY : NPRCIDS  ,NUMPP    ,NPTRMS   ,NALLMS   ,&
@@ -73,4 +72,5 @@ REAL_B,INTENT(IN)    :: PFGEGVNS (:,:), PFGEDVNS (:,:,:),&
                       &PFGEGVNU (:,:), PFGEDVNU (:,:,:),&
                       &PFGEGVNO3(:,:), PFGEDVNO3(:,:,:)
 
+LOGICAL,INTENT(IN)    :: LDOZJB 
 END SUBROUTINE GATHEREIGMD

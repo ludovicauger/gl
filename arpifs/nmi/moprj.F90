@@ -8,14 +8,10 @@ SUBROUTINE MOPRJ(PVORI,PDIVI,PHGTI,PVORO,PDIVO,PHGTO,&
 USE YOMDIM   , ONLY : NCMAX    ,NXMAX
 USE YOMCST   , ONLY : ROMEGA
 USE YOMCT0   , ONLY : NPRINTLEV
-USE YOMLUN   , ONLY : NULOUT   ,NTIDE    ,NULERR
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMDYN   , ONLY : SIVP
-USE YOMNMIA  , ONLY : NLEX     ,NTIDLEN  ,NVMODT   ,NTIDL    ,&
-            &NTIDMIN  ,NOPTEME  ,NOPTDIA  ,LNMIDB   ,LEXTIDE  ,&
-            &LTIDEDG  ,LTIDCEP  ,LRPIMP   ,LFLTBAL  ,&
-            &LIFILT
-USE YOMNMIB  , ONLY : LTYPGR   ,LTYPDB   ,LTYPTD   ,FREQ     ,&
-            &FREQ2    ,FILT     ,TIDET    ,TIDE
+USE YOMNMIA  , ONLY : NLEX     ,LRPIMP   ,LFLTBAL
+USE YOMNMIB  , ONLY : LTYPGR   ,FREQ
 USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NPROCM
 
 #ifdef DOC
@@ -59,12 +55,8 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NPROCM
 !        IMPLICIT ARGUMENTS :
 !        --------------------
 !    LRPIMP (YOMNMIA) : .T. if IMPLICIT or MIXED NMI req. (otherwise EXPLICIT)
-!    LTIDEDG (YOMNMIA): .T. ->  CEP scheme : if diagnostic of TIDES req.
-!              In such case the total tendencies are first set up in TIDE array.
-!                           ->  EME scheme : if diabatic treatments req.
-!              (including exclusion of tides)
+
 !    LFLTBAL (YOMNMIA): .T. if Hough filtering in variational analysis
-!    other logical switches in YOMNMIA (LNMIDB,LEXTIDE,LTIDCEP,LTIDEME,LIFILT)
 !    NLEX   (YOMNMIA) : IMPLICIT NMI above N=NLEX
 !    LTYPGR (YOMNMIB) : .F. ==> ROSSBY, .T. ==> GRAVITY
 !    LTYPDB (YOMNMIB) : .T. for diabatic components
@@ -72,16 +64,7 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NPROCM
 !    FREQ(2)(YOMNMIB) : Frequencies of HOUGH modes
 !   used for CEP scheme only :
 !    FILT   (YOMNMIB) : Filtered diabatic tendencies
-!    TIDET  (YOMNMIB) : Time-filtered tidal signal to be excluded
-!    TIDE   (YOMNMIB) : Tidal signal (time series)
-!    NOPTDIA(YOMNMIA) -> contents of the tidal file
 !   used for EMERAUDE scheme only :
-!    NOPTEME(YOMNMIA) : filtering of total tendencies at the last iteration :
-!         1 : no filtering
-!         2 : explicit components only
-!         3 : diabatic (explicit) components only (according to LTYPDB)
-
-!   (LTYPxx, FILT, TIDET, TIDE, FREQ and FREQ2 are arrays, see YOMNMIB)
 
 
 !     METHOD.   THE FIELDS ARE REORDERED AND NORMALIZED. WE GO INTO NORMAL
@@ -100,7 +83,6 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NPROCM
 !                 MULTF   - MULTIPLY BY IMPLICIT OPERATOR "F"
 !                 SGTSL   - CRAY ROUTINE TO SOLVE TRIDIAG. LINEAR SYSTEMS
 !                           (A LINPACK SUBROUTINE)
-!                 FTIDEME - MODIFY TENDENCIES FOR TIDAL WAVES (EME)
 
 !     REFERENCE.
 !     ----------
@@ -146,10 +128,6 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NPROCM
 
 IMPLICIT NONE
 
-!     EXTERNAL REAL FUNCTIONS
-REAL_B, EXTERNAL :: FTIDEME
-
-
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KM
@@ -180,7 +158,7 @@ REAL_B :: ZF1(6*(NXMAX+1)),ZF2(6*(NXMAX+1))
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ICPEC, IJ, ILEN, IMAX, IMAXT, IMOD4, IMPVAL,&
-             &INFO, IREVAL, IS, ISKIP, ITIDE, IXMVAL, IXPEC, &
+             &INFO, IREVAL, IS, ISKIP, IXMVAL, IXPEC, &
              &J, JD, JJ, JN
 
 !     LOCAL LOGICAL SCALARS
@@ -200,236 +178,22 @@ LLPRINT=KM == 1.OR.(MYPROC == 1.AND.KM == 0.AND.NPROCM(1) /= MYSETW)
 !*    *** BEGINING OF THE EXPLICIT PART ***
 IF ( ((.NOT.LRPIMP) .OR. (LRPIMP.AND.NLEX /= 0)).AND.KM <= NXMAX) THEN
 
-! Pointers :
-! IXMVAL = index in arrays LTYPGR, LTYPDB, FREQ2, FILT
-! IXPEC  = number of meridional modes  = number of Hough components to handle/6
-! ISKIP  = index in array LTYPTD (m=1,2)
-! ITIDE  = index in arrays TIDE/TIDET (m=1,2)
-! IMAXT  = number of Hough components to handle in arrays TIDE/TIDET (m=1,2)
-
-!                       m=0        m=1       m=2
-!                     --------   -------   -------
-! m=1   IXMVAL   = 6*( NXMAX+1                     )
-!       IXPEC*6  = 6*(            NXMAX            )
-!       ISKIP    = 6*          (                   ) = 0
-!       ITIDE    = 6*          (                   ) = 0  NOPTDIA=1 or 3
-!       IMAXT    = 6*          (  NXMAX            ) = 0
-!       ITIDE    = 4*          (                   ) = 0  NOPTDIA=2 or 4
-!       IMAXT    = 4*          ( NTIDL+1           ) = 0
-
-! m=2   IXMVAL   = 6*( NXMAX+1 +  NXMAX            )
-!       IXPEC*6  = 6*(                     NXMAX-1 )
-!       ISKIP    = 6*          (  NXMAX            )
-!       ITIDE    = 6*          (  NXMAX            )      NOPTDIA=1 or 3
-!       IMAXT    = 6*          (           NXMAX-1 )
-!       ITIDE    = 4*          ( NTIDL+1           )      NOPTDIA=2 or 4
-!       IMAXT    = 4*          (           NTIDL+1 )
 
   IXMVAL=(KM*(NXMAX+1)-KM*(KM-1)/2)*6
   IXPEC=NXMAX+1-KM
-  IF ((KM == 1.OR.KM == 2).AND.(KVMO <= NVMODT).AND.LEXTIDE) THEN
-    IF (KM == 1) THEN
-      ISKIP = 0
-    ELSEIF (KM == 2) THEN
-      ISKIP = 6*NXMAX
-    ENDIF
-    IF (NOPTDIA == 1.OR.NOPTDIA == 3) THEN
-      ITIDE = ISKIP
-      IMAXT = 6*IXPEC
-      LLT   = .FALSE.
-    ELSEIF (NOPTDIA == 2.OR.NOPTDIA == 4) THEN
-      IF (KM == 1) THEN
-        ITIDE = 0
-      ELSEIF (KM == 2) THEN
-        ITIDE = 4*(NTIDL+1)
-      ENDIF
-      IMAXT = 4*(NTIDL+1)
-      LLT   = .TRUE.
-    ENDIF
-  ENDIF
 
 
 !*    -- 1.0  TRANSFORM FROM SPECTRAL SPACE TO "HOUGH" SPACE
   CALL SPEHOU3(PVORI,PDIVI,PHGTI,ZF2,KVMO,KM)
 
 
-!*    -- 1.1  FILTER HOUGH PROJECTIONS ACCORDING TO "LTYPDB"
-!*            (see SUMODE3 for set up of LTYPDB)
-  IF (LIFILT) THEN
-    IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-     &'' FILTERING DIABATIC HOUGH PROJECTIONS ACCORDING TO'',&
-     &'' "LTYPDB" ARRAY, VERTICAL MODE NUMBER'',I4)') KVMO
-    DO J=1,6*IXPEC
-      IF ( LTYPDB(IXMVAL+J,KVMO) ) THEN
-        ZF2(J) = ZF2(J)
-      ELSE
-        ZF2(J) = _ZERO_
-      ENDIF
-    ENDDO
-    DO J=1,6*IXPEC
-      FILT(IXMVAL+J,KVMO) = ZF2(J)
-    ENDDO
-  ENDIF
 
-!*    -- 1.2  TREATMENT OF THE TIDAL INFORMATION.
-
-!*    -- 1.2.1  SET UP OF THE PRESENT TOTAL COMPONENTS  (adiab + filt. diab.)
-!               IN THE TIDAL FILE "TIDE" (at position NTIDLEN).
-!               (only for the FIRST iteration of NMI and for KVMO.LE.NVMODT)
-!               (see the set up of LTIDEDG in NNMI3)
-
-!     ------------------------------------------------------
-  IF ( LTIDEDG .AND. LTIDCEP .AND.&
-   &(KVMO <= NVMODT) .AND. (KM == 1.OR.KM == 2) ) THEN
-!     ------------------------------------------------------
-    IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-     &'' SET UP OF THE TOTAL TENDENCIES AT THE PRESENT TIME'',&
-     &'' VERTICAL MODE'',I4,'', CYCLE NUMBER'',I4,&
-     &'' IN THE FILE NTIDE'')') KVMO,NTIDLEN
-!       ZF2  : adiabatic tendencies.
-!       FILT : physical filtered tendencies.
-!       TIDE : total tendencies at time "t" (NOPTDIA=1,3)
-!       TIDE : increments induced by total tendencies at time "t" (NOPTDIA=2,4)
-
-    IF (NOPTDIA == 1.OR.NOPTDIA == 3) THEN
-      DO J=1,6*IXPEC
-        TIDE(KVMO,J+ITIDE,NTIDLEN) = ZF2(J) + FILT(J+IXMVAL,KVMO)
-      ENDDO
-    ELSEIF (NOPTDIA == 2.OR.NOPTDIA == 4) THEN
-      IJ=1
-      DO J=1,6*IXPEC,2
-        IF (LTYPTD(J+ISKIP)) THEN
-          ZSC=_ONE_/(_TWO_*ROMEGA*SQRT(SIVP(KVMO))*FREQ2(J+IXMVAL,KVMO))
-          TIDE(KVMO,IJ+ITIDE,NTIDLEN) =-ZSC*(ZF2(J+1)+FILT(J+IXMVAL+1,KVMO))
-          TIDE(KVMO,IJ+ITIDE+1,NTIDLEN)=ZSC*( ZF2(J) + FILT(J+IXMVAL,KVMO) )
-          IJ=IJ+2
-        ENDIF
-      ENDDO
-    ENDIF
-
-!*    -- 1.2.2  DIAGNOSTIC OF TIDAL SIGNALS (TIDE --> TIDET)
-!               (only for the FIRST iteration of NMI and for KVMO.LE.NVMODT)
-!               (see the set up of LTIDEDG in NNMI3)
-
-!---------------------------
-!   Coef. of Fourier anal. |-------------------------------
-!--------------------------|  JD     JD+1    JD+2   JD+3  |
-!       (Diurnal)     m=1 :   -i      -1      +i     +1   |
-!    (Semi-Diurnal)   m=2 :   -1      +1      -1     +1   |
-!     ------------------------------------------------------------------
-! |  m=1 :      JD   JD+1   JD+2   JD+3  |  m=2 :      JD   JD+1   JD+2   JD+3 |
-! |------ Re : +Im   -Re    -Im    +Re   |------ Re : -Re   +Re    -Re    +Re  |
-! |       Im : -Re   -Im    +Re    +Im   |       Im : -Im   +Im    -Im    +Im  |
-!     ------------------------------------------------------------------
-
-!       There is now a continuous serie of data in the file "TIDE",
-!       from "1" to "NTIDLEN" positions.
-!       Data from   "mod(NTIDLEN,4) + 1"   to  "NTIDLEN"  are used.
-!       (It is thus a length multiple of 4).
-
-    IMAX   = NTIDLEN
-    IMOD4  = MOD( IMAX , 4 )
-    ILEN   = IMAX - IMOD4
-
-!         If the time series is not long enough, it is not possible
-!       to compute the Fourier analysis. The minimum value is
-!       equal to NTIDMIN, the minimum number of cycles (e.x. 4 if only
-!       one day is required..., see YOMNMI, SUNMI and NAMNMI).
-!         But even if the diagnostic is not realized, the present total
-!       tendencies have been written in TIDE(..,.., NTIDLEN), see the
-!       section 1.2.1 above. The unit NTIDE will be closed with a
-!       KEEP option, after copying the total tendencies of the present run
-!       (see UPDTIDE...).
-
-    IF (ILEN >= NTIDMIN) THEN
-      IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-       &'' DIAGNOSTIC OF TIDAL SIGNAL'',&
-       &'', VERTICAL MODE NUMBER'',I4)') KVMO
-    ELSE
-      IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-       &'' A DIAGNOSTIC OF THE TIDAL SIGNAL CANNOT BE '',&
-       &''REALIZED, VERTICAL MODE NUMBER'',I4,/,''  THE LENGTH''&
-       &,'' OF THE TIME SERIES IS NOT LONG ENOUGH.'')') KVMO
-    ENDIF
-
-
-    IF (ILEN >= NTIDMIN) THEN
-
-      ZNORM  = _ONE_ / REAL( ILEN ,JPRB)
-      IF (KM == 1) THEN
-
-!           DIURNAL TIDE (m=1) :
-
-        DO J=1,IMAXT/2
-          IJ = ITIDE + 2*J-1
-          TIDET(KVMO,IJ  ) = _ZERO_
-          TIDET(KVMO,IJ+1) = _ZERO_
-          IF (LLT.OR.LTYPTD(IJ)) THEN
-            DO JD = 1+IMOD4 , IMAX , 4
-!             Real part :
-              TIDET(KVMO,IJ  ) = TIDET(KVMO,IJ  ) + ZNORM *&
-               &( +TIDE(KVMO,IJ+1,JD  ) - TIDE(KVMO,IJ  ,JD+1)&
-               &-TIDE(KVMO,IJ+1,JD+2) + TIDE(KVMO,IJ  ,JD+3) )
-            ENDDO
-            DO JD = 1+IMOD4 , IMAX , 4
-!             Imaginary part :
-              TIDET(KVMO,IJ+1) = TIDET(KVMO,IJ+1) + ZNORM *&
-               &( -TIDE(KVMO,IJ  ,JD  ) - TIDE(KVMO,IJ+1,JD+1)&
-               &+TIDE(KVMO,IJ  ,JD+2) + TIDE(KVMO,IJ+1,JD+3) )
-            ENDDO
-          ENDIF
-        ENDDO
-
-      ELSEIF (KM == 2) THEN
-!           SEMI-DIURNAL TIDE (m=2) :
-
-        DO J=1,IMAXT
-          IJ = ITIDE + J
-          TIDET(KVMO,IJ) = _ZERO_
-          IF (LLT.OR.LTYPTD(IJ)) THEN
-            DO JD = 1+IMOD4 , IMAX , 4
-              TIDET(KVMO,IJ) = TIDET(KVMO,IJ) + ZNORM *&
-               &( -TIDE(KVMO,IJ,JD  ) + TIDE(KVMO,IJ,JD+1)&
-               &-TIDE(KVMO,IJ,JD+2) + TIDE(KVMO,IJ,JD+3) )
-            ENDDO
-          ENDIF
-        ENDDO
-      ENDIF
-
-    ELSE
-
-      IF (KM == 1) THEN
-
-!           DIURNAL TIDE (m=1) :
-        DO J=1,IMAXT
-          IJ = ITIDE + J
-          TIDET(KVMO,IJ) = _ZERO_
-        ENDDO
-
-      ELSEIF (KM == 2) THEN
-!           SEMI-DIURNAL TIDE (m=2) :
-        DO J=1,IMAXT
-          IJ = ITIDE + J
-          TIDET(KVMO,IJ) = _ZERO_
-        ENDDO
-      ENDIF
-
-    ENDIF
-!     -----
-  ENDIF
-!     -----
 
 !*    -- 1.3   NO PROJECTION.
   IF(KMO == 0)THEN
-    IF (.NOT.LIFILT) THEN
-      IF(LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-       &'' NO PROJECTION REQUESTED (EXPLICIT CASE)'',&
-       &'', VERTICAL MODE NUMBER'',I4)') KVMO
-    ELSE
-      IF(LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-       &'' (NO MORE PROJECTION REQUESTED IN MOPRJ, EXPLICIT &
-       &CASE)'')')
-    ENDIF
+    IF(LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+     &'' NO PROJECTION REQUESTED (EXPLICIT CASE)'',&
+     &'', VERTICAL MODE NUMBER'',I4)') KVMO
     DO J=1,6*IXPEC
       ZF1(J)=ZF2(J)
     ENDDO
@@ -450,65 +214,12 @@ IF ( ((.NOT.LRPIMP) .OR. (LRPIMP.AND.NLEX /= 0)).AND.KM <= NXMAX) THEN
 
 
 !*    -- 1.5   PROJECTION ON GRAVITY MODES.
-!*             (only ADIABATIC part,  or "ADIAB.+DIAB." if LNMIDB,
-!*              or "ADIAB.+DIAB.-TIDES" if LNMIDB and LEXTIDE)
+
   ELSEIF(KMO == 2) THEN
 
-!*       --> 1.5.1 ADD FILTERED TENDENCIES TO GRAVITY WAVE TERMS (CEP)
-!*       --> 1.5.1 USE TOTAL TENDENCIES AT THE LAST ITERATION
-!*                 AND FILTER THEM IF NOPTEME= 3 (EMERAUDE)
-    IF (LNMIDB.AND.LTIDCEP .AND. .NOT.LFLTBAL) THEN
-      IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-       &'' ADD FILTERED PHYSICAL TENDENCIES'',&
-       &'', VERTICAL MODE NUMBER'',I4)') KVMO
-      DO J=1,6*IXPEC
-        IF ( LTYPDB(IXMVAL+J,KVMO) ) THEN
-          ZF2(J) = ZF2(J) + FILT(IXMVAL+J,KVMO)
-        ENDIF
-      ENDDO
-    ENDIF
-
-    IF (KM == 1.OR.KM == 2) THEN
-
-!*         --> 1.5.2 EXCLUDE THE TIDAL SIGNALS
-      IF (LEXTIDE.AND.LTIDCEP.AND.(KVMO <= NVMODT).AND. .NOT.LFLTBAL) THEN
-        IMAX   = NTIDLEN
-        IMOD4  = MOD( IMAX , 4 )
-        ILEN   = IMAX - IMOD4
-        IF (ILEN >= NTIDMIN) THEN
-          IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-           &'' EXCLUDE THE TIDAL SIGNAL'',&
-           &'', VERTICAL MODE NUMBER'',I4)') KVMO
-          IF (NOPTDIA == 1.OR.NOPTDIA == 3) THEN
-            DO J=1,6*IXPEC
-              IF ( LTYPTD(J+ISKIP) ) THEN
-                ZF2(J) = ZF2(J) - TIDET(KVMO,J+ITIDE)
-              ENDIF
-            ENDDO
-          ELSEIF (NOPTDIA == 2.OR.NOPTDIA == 4) THEN
-            IJ=1
-            DO J=1,6*IXPEC,2
-              IF ( LTYPTD(J+ISKIP) ) THEN
-                ZSC=_TWO_*ROMEGA*SQRT(SIVP(KVMO))*FREQ2(J+IXMVAL,KVMO)
-                ZF2(J  ) = ZF2(J  ) - ZSC*TIDET(KVMO,IJ+ITIDE+1)
-                ZF2(J+1) = ZF2(J+1) + ZSC*TIDET(KVMO,IJ+ITIDE  )
-                IJ = IJ+2
-              ENDIF
-            ENDDO
-          ENDIF
-        ELSE
-          IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-           &'' THE TIDAL SIGNAL CANNOT BE EXCLUDED,'',&
-           &'' VERTICAL MODE NUMBER'',I4,/,''  THE LENGTH'',&
-           &'' OF THE TIME SERIES IS NOT LONG ENOUGH.'')') KVMO
-        ENDIF
-      ENDIF
-
-    ENDIF
 
 !*       --> 1.5.3 PROJECTION ONTO THE GRAVITY MODES SUBSET OF THE TENDENCIES
-!*                 (only ADIAB.,  or "ADIAB.+DIAB." if LNMIDB,
-!*                  or "ADIAB.+DIAB.-TIDES" if LNMIDB and LEXTIDE)
+
     IF (.NOT.LFLTBAL.AND.LLPRINT.AND.NPRINTLEV >= 1)&
      &WRITE(UNIT=NULOUT,FMT='(&
      &'' PROJECTION ON GRAVITY MODES (EXPLICIT CASE)'',&
@@ -526,57 +237,6 @@ IF ( ((.NOT.LRPIMP) .OR. (LRPIMP.AND.NLEX /= 0)).AND.KM <= NXMAX) THEN
 !*           "2*OMEGA*FREQUENCY" AND MULTIPLICATION BY "i".
   ELSEIF(KMO == 3) THEN
 
-!*       --> 1.6.1 ADD FILTERED TENDENCIES TO GRAVITY WAVE TERMS (CEP)
-!*       --> 1.6.1 USE TOTAL TENDENCIES AT THE LAST ITERATION
-!*                 AND FILTER THEM IF NOPTEME= 3 (EMERAUDE)
-    IF (LNMIDB.AND.LTIDCEP) THEN
-      IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-       &'' ADD FILTERED PHYSICAL TENDENCIES TO GRAVITY WAVE'',&
-       &'' TERMS, VERTICAL MODE NUMBER'',I4)') KVMO
-      DO J=1,6*IXPEC
-        IF ( LTYPDB(IXMVAL+J,KVMO) ) THEN
-          ZF2(J) = ZF2(J) + FILT(IXMVAL+J,KVMO)
-        ENDIF
-      ENDDO
-    ENDIF
-
-    IF (KM == 1.OR.KM == 2) THEN
-
-!*         --> 1.6.2 EXCLUDE THE TIDAL SIGNALS FROM INITIALISATION
-      IF (LEXTIDE.AND.LTIDCEP.AND.(KVMO <= NVMODT)) THEN
-        IMAX   = NTIDLEN
-        IMOD4  = MOD( IMAX , 4 )
-        ILEN   = IMAX - IMOD4
-        IF (ILEN >= NTIDMIN) THEN
-          IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-           &'' EXCLUDE THE TIDAL SIGNAL'',&
-           &'', VERTICAL MODE NUMBER'',I4)') KVMO
-          IF (NOPTDIA == 1.OR.NOPTDIA == 3) THEN
-            DO J=1,6*IXPEC
-              IF ( LTYPTD(J+ISKIP) ) THEN
-                ZF2(J) = ZF2(J) - TIDET(KVMO,J+ITIDE)
-              ENDIF
-            ENDDO
-          ELSEIF (NOPTDIA == 2.OR.NOPTDIA == 4) THEN
-            IJ=1
-            DO J=1,6*IXPEC,2
-              IF ( LTYPTD(J+ISKIP) ) THEN
-                ZSC=_TWO_*ROMEGA*SQRT(SIVP(KVMO))*FREQ2(J+IXMVAL,KVMO)
-                ZF2(J  ) = ZF2(J  ) - ZSC*TIDET(KVMO,IJ+ITIDE+1)
-                ZF2(J+1) = ZF2(J+1) + ZSC*TIDET(KVMO,IJ+ITIDE  )
-                IJ=IJ+2
-              ENDIF
-            ENDDO
-          ENDIF
-        ELSE
-          IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-           &'' THE TIDAL SIGNAL CANNOT BE EXCLUDED,'',&
-           &'' VERTICAL MODE NUMBER'',I4,/,''  THE LENGTH'',&
-           &'' OF THE TIME SERIES IS NOT LONG ENOUGH.'')') KVMO
-        ENDIF
-      ENDIF
-
-    ENDIF
 
 !*       --> 1.6.3 RETAIN ONLY GRAVITY MODES AND DIVIDE BY "-i*FREQUENCY"
 !*                 (Machenhauer step of the NMI sheme)
@@ -598,22 +258,11 @@ IF ( ((.NOT.LRPIMP) .OR. (LRPIMP.AND.NLEX /= 0)).AND.KM <= NXMAX) THEN
     ENDDO
 
 !*    -- 1.7 PROJECTION ON GRAVITY MODES, DIVISION BY
-!*           "2*OMEGA*FREQUENCY" AND MULTIPLICATION BY "i", EXCEPT
-!*           FOR THE LARGEST SCALE MODES (DEFINED BY LTYPDB).
+!*           "2*OMEGA*FREQUENCY" AND MULTIPLICATION BY "i"
+
   ELSEIF(KMO == 4) THEN
 
 !*       --> 1.7.1 SET LARGEST SCALE MODES TENDENCIES TO 0.
-
-    IF (LNMIDB) THEN
-      IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-       &'' SET LARGEST SCALE TENDENCIES TO 0. '',&
-       &'' VERTICAL NUMBER '',I4)') KVMO
-      DO J=1,6*IXPEC
-        IF ( LTYPDB(IXMVAL+J,KVMO) ) THEN
-          ZF2(J) = _ZERO_
-        ENDIF
-      ENDDO
-    ENDIF
 
 
 !*       --> 1.7.2 RETAIN ONLY GRAVITY MODES AND DIVIDE BY "-i*FREQUENCY"
@@ -662,7 +311,7 @@ ELSE
 ENDIF
 
 !*    *** BEGINING OF THE IMPLICIT PART ***
-IF(LRPIMP.AND.(.NOT.LIFILT)) THEN
+IF(LRPIMP) THEN
 
 !*    -- 2.0  TRANSFORM FROM SPECTRAL SPACE TO "IMPLICIT NMI" SPACE.
   CALL SPEIMP(PVORI,PDIVI,PHGTI,ZVORM,ZDIVM,ZHGTM,KVMO,KM,+1)
@@ -817,17 +466,6 @@ ENDIF
 !         ------------------------------------------------------------
 
 
-!* IMPLICIT PART IS CANCELLED IF :
-!*   FILTERING OF AVERAGED DIABATIC TENDENCIES (CEP, LIFILT=.TRUE.)
-!*   FILTERING OF TOTAL TENDENCIES AT THE LAST ITERATION (EMERAUDE)
-!*
-IF (LIFILT) THEN
-  DO JJ=1,ICPEC
-    PVORO(JJ) = _ZERO_
-    PDIVO(JJ) = _ZERO_
-    PHGTO(JJ) = _ZERO_
-  ENDDO
-ENDIF
 
 !     --------------------
 IF(KSPACE /= 2) THEN

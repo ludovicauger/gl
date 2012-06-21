@@ -36,13 +36,13 @@ SAVE
 !    TEFRCL : Time interval between two updatings of the lateral boundary fields
 !    NEFRCL : frequency of updating the lateral boundary coupling fields.
 !             The LBC fields will be updated every NEFRCL time steps.
+!    NDIMCPL: number of fields with true LCOUPLING attribute
 
 REAL_B,ALLOCATABLE:: SIEHEL(:,:,:)
 REAL_B,ALLOCATABLE:: RDIVORE(:,:)
 REAL_B,ALLOCATABLE:: RDIDIVE(:,:)
 REAL_B,ALLOCATABLE:: RDITE(:,:)
-REAL_B,ALLOCATABLE:: RDIQE(:,:)
-REAL_B,ALLOCATABLE:: RDIO3E(:,:)
+REAL_B,ALLOCATABLE:: RDIEGFL(:,:,:)
 REAL_B,ALLOCATABLE:: RDIPDE(:,:)
 REAL_B,ALLOCATABLE:: RDIVDE(:,:)
 REAL_B,ALLOCATABLE:: RDISVE(:,:)
@@ -50,6 +50,7 @@ REAL_B,ALLOCATABLE:: RDISPE(:)
 REAL_B,ALLOCATABLE:: XKCOEF(:)
 
 INTEGER_M :: NEFRCL
+INTEGER_M :: NDIMCPL
 REAL_B :: TEFRCL
 REAL_B :: HDRUBC
 REAL_B :: TCDIS

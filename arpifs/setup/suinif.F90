@@ -63,22 +63,23 @@ SUBROUTINE SUINIF(KFILE)
 !        M. Szczech : 01-03-20 Adding argument for the call of ESPECRT
 !        P.Smolikova 02-09-30 : Interface to SUSPEC for d4 in NH
 !        R. El Khatib : 02-02-19 SPECFITADM rewritten
+!        G. Hello : 03-09-19 : call to gnhpdvdconv (case NH)
 !     -----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,LGPUA
+USE YOMDIM   , ONLY : NFLEVG
 USE YOMDPHY  , ONLY : NGP
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LSPRT    ,&
-            &LFBDAP   ,LELAM
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
-            &SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,&
-            &SPSV     ,SPSP     ,SPOR
+            &LFBDAP   ,LELAM, LNHDYN
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPGFL     ,&
+            &SPSPD    ,SPSVD    ,&
+            &SPSP     ,SPOR     ,SPUB     ,SPVB
 USE YOMPHY   , ONLY : LREASUR
 USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU
-USE YEMSP    , ONLY : SPUB     ,SPVB
 USE YOMAUX   , ONLY : SPVDAUX
+USE YOM_YGFL , ONLY : YGFL
 
 
 IMPLICIT NONE
@@ -123,8 +124,8 @@ ENDIF
 
 LLINOR=(NCONF /= 131.OR. LFPART2) .AND.(KFILE /= 6.AND. KFILE /= 7)
 LLFIRST=.TRUE.
-CALL SUSPEC(LLFIRST,KFILE,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,&
-            &SPSPD,SPSVD,SPVDAUX,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
+CALL SUSPEC(LLFIRST,KFILE,SPVOR,SPDIV,SPT,SPGFL,&
+            &SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
 
 !     ------------------------------------------------------------------
 
@@ -138,7 +139,7 @@ IF(LREASUR.AND.NGP>0) THEN
 ENDIF
 
 !*       2.2   UPPER AIR
-IF(LGPUA) THEN
+IF( YGFL%NUMGPFLDS>0 ) THEN
   CALL SUGRIDU(KFILE)
 ENDIF
 
@@ -151,6 +152,14 @@ IF (LSPRT) THEN
   ENDIF
 ENDIF
 
+!*      2.4 COMPUTE PD VD for NH case
+IF (LNHDYN) THEN
+         IF (.NOT.LFPART2) THEN
+!     Inside the post-processing the variables are not scaled
+!     in order to remain independent from the model SI scheme.
+         CALL GNHPDVDCONV(.FALSE.)
+         ENDIF
+ENDIF
 !     ------------------------------------------------------------------
 
 !*       3.    INITIALIZE CUMULATED FLUXES FROM INPUT FILE

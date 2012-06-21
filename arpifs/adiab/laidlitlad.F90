@@ -1,5 +1,5 @@
 SUBROUTINE LAIDLITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
-                 &,KFLDN,KFLDX,KBUF,KFLD,KSEP,KMAP,PSIGN,LDVECADIN &
+                 &,KFLDN,KFLDX,KFLD,KSEP,KMAP,PSIGN,LDVECADIN &
                  &,PDLAT,PDLO,PDLAT5,PDLO5,KL0 &
                  &,KINC,PZINC,KDIM,PXSL,PXSL5,PXF,PXF5)
 
@@ -17,10 +17,9 @@ USE YOMSLREP, ONLY : LSLADREP
 !**   Interface.
 !     ----------
 !        *CALL* *LAIDLITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                      ,KFLDN,KFLDX,KBUF,KFLD,KSEP,KMAP,PSIGN,LVECADIN
-!                      ,PDLAT,PDLO
-!                      ,PDLAT5,PDLO5,KL0,KINC,PZINC,KDIM,PXSL,PXSL5
-!                      ,PXF,PXF5)
+!                      ,KFLDN,KFLDX,KFLD,KSEP,KMAP,PSIGN,LDVECADIN
+!                      ,PDLAT,PDLO,PDLAT5,PDLO5,KL0
+!                      ,KINC,PZINC,KDIM,PXSL,PXSL5,PXF,PXF5)
 
 !        Explicit arguments :
 !        --------------------
@@ -35,17 +34,15 @@ USE YOMSLREP, ONLY : LSLADREP
 !          KFLEV   - vertical dimension.
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
-!          KBUF    - number of buffers.
 !          KFLD    - field offset in semi-lagrangian buffer.
 !          KSEP    - vertical separation for updates.
-!          KDIM    - first dimension of KINC and PZINC
-
-!          KL0     - indices of the four western points
-!                    of the 16 points interpolation grid.
 !          KMAP    - mapping array for bit reproducibility
 !          PSIGN   - sign (+ or -) to be applied to point (symmetric/
 !                    antisymmetric properties at polar latitudes)
 !          LDVECADIN - switch for scalar adjoint interpolation
+!          KL0     - indices of the four western points
+!                    of the 16 points interpolation grid.
+!          KDIM    - first dimension of KINC and PZINC
 !          PXF     - interpolated variable.
 ! ----------------------- trajectory variables ---------------------------
 !          PDLAT5  - weight (distance) for horizontal linear interpolation
@@ -104,47 +101,42 @@ USE YOMSLREP, ONLY : LSLADREP
 
 IMPLICIT NONE
 
+! * DUMMY:
+INTEGER_M,INTENT(IN)  :: KPROMA
+INTEGER_M,INTENT(IN)  :: KPROMB
+INTEGER_M,INTENT(IN)  :: KSTART
+INTEGER_M,INTENT(IN)  :: KPROF
+INTEGER_M,INTENT(IN)  :: KFLEV
+INTEGER_M,INTENT(IN)  :: KFLDN
+INTEGER_M,INTENT(IN)  :: KFLDX
+INTEGER_M,INTENT(IN)  :: KFLD
+INTEGER_M,INTENT(IN)  :: KSEP
+INTEGER_M,INTENT(IN)  :: KMAP(KPROMB,4,KFLEV)
+REAL_B,INTENT(IN)     :: PSIGN(KPROMB,4,KFLEV)
+LOGICAL,INTENT(IN)    :: LDVECADIN
+REAL_B,INTENT(INOUT)  :: PDLAT(KPROMB,KFLEV)
+REAL_B,INTENT(INOUT)  :: PDLO(KPROMB,KFLEV,1:2)
+REAL_B,INTENT(IN)     :: PDLAT5(KPROMB,KFLEV)
+REAL_B,INTENT(IN)     :: PDLO5(KPROMB,KFLEV,1:2)
+INTEGER_M,INTENT(IN)  :: KL0(KPROMB,KFLEV,1:2)
+INTEGER_M,INTENT(OUT) :: KINC(KDIM*KFLEV+1,KPROMB)
+REAL_B,INTENT(OUT)    :: PZINC(KDIM*KFLEV+1,KPROMB)
+INTEGER_M,INTENT(IN)  :: KDIM
+REAL_B,INTENT(INOUT)  :: PXSL(KPROMA*(KFLDX-KFLDN+1))
+REAL_B,INTENT(IN)     :: PXSL5(KPROMA*(KFLDX-KFLDN+1))
+REAL_B,INTENT(IN)     :: PXF (KPROMB,KFLEV)
+REAL_B,INTENT(OUT)    :: PXF5(KPROMB,KFLEV)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KBUF
-INTEGER_M :: KFLD
-INTEGER_M :: KSEP 
-INTEGER_M :: KFLDN
-INTEGER_M :: KFLDX
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KPROMB
-INTEGER_M :: KSTART
-INTEGER_M :: KDIM 
+!     ------------------------------------------------------------------
 
-INTEGER_M :: KL0(KPROMB,KFLEV,1:2)
-INTEGER_M :: KMAP(KPROMB,4,KFLEV)
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL :: LDVECADIN
-
-REAL_B :: PSIGN(KPROMB,4,KFLEV)
-REAL_B :: PDLAT5(KPROMB,KFLEV)
-REAL_B :: PDLO5 (KPROMB,KFLEV,1:2)
-REAL_B :: PXSL5(KPROMA*(KFLDX-KFLDN+1)*KBUF)
-REAL_B :: PXF (KPROMB,KFLEV)
-!     OUTPUT:
-INTEGER_M :: KINC(KDIM*KFLEV+1,KPROMB)
-REAL_B :: PZINC(KDIM*KFLEV+1,KPROMB)
-REAL_B :: PXF5(KPROMB,KFLEV)
-!     INPUT/OUTPUT:
-REAL_B :: PDLAT(KPROMB,KFLEV)
-REAL_B :: PDLO (KPROMB,KFLEV,1:2)
-REAL_B :: PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
-
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IB, ILEV, JJLEV, JLEV, JROF, IBASE
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZDLAT, ZDLAT5, ZDLO1, ZDLO15, ZDLO2, ZDLO25,&
           &ZVALLO1, ZVALLO15, ZVALLO2, ZVALLO25
 
+! * LOCAL REAL ARRAYS:
 REAL_B :: ZSUM(KPROMB,4,KFLEV)
 
 

@@ -24,8 +24,7 @@ real, parameter :: ygap=0.2      ! amount of y space used as margin for axes
 real zmin,zmax,zint      ! min,max,interval for axes
 integer jitm,idxitm                    ! item index, number
 character (len=45) :: clab(6)    ! strings for axis labels
-character (len=45) :: clabtrim 
-
+character (len=45) :: clab1(6)   ! first part of strings for axis labels
 real zwid                    ! histogram width
 real ysize,ymin,ymax,yint
 real zpop  ,zbia  ,zrms  ,zstd
@@ -102,25 +101,33 @@ call psetr('SUBPAGE_Y_POSITION',ydim*(1.-yamtit-yamsub-yamhis))
 call psetc('SUBPAGE_MAP_PROJECTION','NONE')
 !
 ! horizontal axis
-write(clab(1),'(i8,''  TOTAL--'')') sta(js)%pop(idxtot,jitm)
-write(clab(2),'(i8,''  USED--'')') sta(js)%pop(idxuse,jitm)
-write(clab(3),'(i8,''  VARQC--'')') sta(js)%pop(idxvqc,jitm)
-write(clab(4),'(i8,''  REJ--'')') sta(js)%pop(idxfai,jitm)
-write(clab(5),'(i8,''  BLK--'')') sta(js)%pop(idxblk,jitm)
-write(clab(6),'(i8,''  PASS--'')') sta(js)%pop(idxpas,jitm)
 if (loverlay) then
-  clabtrim=trim(clab(1))
-  write(clab(1),'(''(ref='',i8,'') '',a)') sta2(js2)%pop(idxtot,jitm),clabtrim
-  clabtrim=trim(clab(2))
-  write(clab(2),'(''(ref='',i8,'') '',a)') sta2(js2)%pop(idxuse,jitm),clabtrim 
-  clabtrim=trim(clab(3))
-  write(clab(3),'(''(ref='',i8,'') '',a)') sta2(js2)%pop(idxvqc,jitm),clabtrim
-  clabtrim=trim(clab(4))
-  write(clab(4),'(''(ref='',i8,'') '',a)') sta2(js2)%pop(idxfai,jitm),clabtrim
-  clabtrim=trim(clab(5))
-  write(clab(5),'(''(ref='',i8,'') '',a)') sta2(js2)%pop(idxblk,jitm),clabtrim
-  clabtrim=trim(clab(6))
-  write(clab(6),'(''(ref='',i8,'') '',a)') sta2(js2)%pop(idxpas,jitm),clabtrim
+  write(clab1(1),'(i8,''  TOTAL------'')') sta(js)%pop(idxtot,jitm)
+  write(clab1(2),'(i8,''  USED-------'')') sta(js)%pop(idxuse,jitm)
+  write(clab1(3),'(i8,''  VARQC------'')') sta(js)%pop(idxvqc,jitm)
+  write(clab1(4),'(i8,''  REJ--------'')') sta(js)%pop(idxfai,jitm)
+  write(clab1(5),'(i8,''  BLK--------'')') sta(js)%pop(idxblk,jitm)
+  write(clab1(6),'(i8,''  PASS-------'')') sta(js)%pop(idxpas,jitm)
+
+  write(clab(1),'(''(ref='',i8,'') '',a)') &
+   sta2(js2)%pop(idxtot,jitm),trim(clab1(1))
+  write(clab(2),'(''(ref='',i8,'') '',a)') &
+   sta2(js2)%pop(idxuse,jitm),trim(clab1(2)) 
+  write(clab(3),'(''(ref='',i8,'') '',a)') &
+   sta2(js2)%pop(idxvqc,jitm),trim(clab1(3))
+  write(clab(4),'(''(ref='',i8,'') '',a)') &
+   sta2(js2)%pop(idxfai,jitm),trim(clab1(4))
+  write(clab(5),'(''(ref='',i8,'') '',a)') &
+   sta2(js2)%pop(idxblk,jitm),trim(clab1(5))
+  write(clab(6),'(''(ref='',i8,'') '',a)') &
+   sta2(js2)%pop(idxpas,jitm),trim(clab1(6))
+else
+  write(clab(1),'(i8,''  TOTAL------'')') sta(js)%pop(idxtot,jitm)
+  write(clab(2),'(i8,''  USED-------'')') sta(js)%pop(idxuse,jitm)
+  write(clab(3),'(i8,''  VARQC------'')') sta(js)%pop(idxvqc,jitm)
+  write(clab(4),'(i8,''  REJ--------'')') sta(js)%pop(idxfai,jitm)
+  write(clab(5),'(i8,''  BLK--------'')') sta(js)%pop(idxblk,jitm)
+  write(clab(6),'(i8,''  PASS-------'')') sta(js)%pop(idxpas,jitm)
 endif
 call psetc('AXIS_ORIENTATION','HORIZONTAL')
 call psetc('AXIS_POSITION','BOTTOM')
@@ -227,28 +234,30 @@ loopitems : do jitm=1,min(2,sta(js)%nbitm)
     zrmsu2=sqrt(sta2(js2)%stat(2,jitm,idxrms)/zpopu2)
     zstdu2=sqrt( zrmsu2**2 - zbiau2**2 )
   endif
-  !
+ 
   ! horizontal axis
-  write(clab(1),'(g10.2,''  RMS--'')') zrms
-  write(clab(2),'(g10.2,''  STD--'')') zstd
-  write(clab(3),'(g10.2,''  BIAS--'')') zbia
-  write(clab(4),'(g10.2,''  USEDRMS---'')') zrmsu
-  write(clab(5),'(g10.2,''  USEDSTD---'')') zstdu
-  write(clab(6),'(g10.2,''  USEDBIAS---'')') zbiau
-  ! need different formatting for overlay, cos MAGICS strlen is very limited.
+  
   if (loverlay) then
-    write(clab(1),'(g9.2,''  RMS---'')') zrms
-    write(clab(2),'(g9.2,''  STD---'')') zstd
-    write(clab(3),'(g9.2,''  BIAS---'')') zbia
-    write(clab(4),'(g9.2,''USEDRMS----'')') zrmsu
-    write(clab(5),'(g9.2,''USEDSTD----'')') zstdu
-    write(clab(6),'(g9.2,''USEDBIAS----'')') zbiau
-    write(clab(1),'(''(ref='',g9.2,'')'',a)') zrms2,trim(clab(1))
-    write(clab(2),'(''(ref='',g9.2,'')'',a)') zstd2,trim(clab(2))
-    write(clab(3),'(''(ref='',g9.2,'')'',a)') zbia2,trim(clab(3))
-    write(clab(4),'(''(ref='',g9.2,'')'',a)') zrmsu2,trim(clab(4))
-    write(clab(5),'(''(ref='',g9.2,'')'',a)') zstdu2,trim(clab(5))
-    write(clab(6),'(''(ref='',g9.2,'')'',a)') zbiau2,trim(clab(6))
+    ! need different formatting for overlay, cos MAGICS strlen is very limited.
+    write(clab1(1),'(g9.2,''RMS------------'')') zrms
+    write(clab1(2),'(g9.2,''STD------------'')') zstd
+    write(clab1(3),'(g9.2,''BIAS-----------'')') zbia
+    write(clab1(4),'(g9.2,''USEDRMS--------'')') zrmsu
+    write(clab1(5),'(g9.2,''USEDSTD--------'')') zstdu
+    write(clab1(6),'(g9.2,''USEDBIAS--------'')') zbiau
+    write(clab(1),'(''(ref='',g9.2,'')'',a)') zrms2,trim(clab1(1))
+    write(clab(2),'(''(ref='',g9.2,'')'',a)') zstd2,trim(clab1(2))
+    write(clab(3),'(''(ref='',g9.2,'')'',a)') zbia2,trim(clab1(3))
+    write(clab(4),'(''(ref='',g9.2,'')'',a)') zrmsu2,trim(clab1(4))
+    write(clab(5),'(''(ref='',g9.2,'')'',a)') zstdu2,trim(clab1(5))
+    write(clab(6),'(''(ref='',g9.2,'')'',a)') zbiau2,trim(clab1(6))
+  else
+    write(clab(1),'(g10.2,''RMS------------'')') zrms
+    write(clab(2),'(g10.2,''STD------------'')') zstd
+    write(clab(3),'(g10.2,''BIAS-----------'')') zbia
+    write(clab(4),'(g10.2,''USEDRMS--------'')') zrmsu
+    write(clab(5),'(g10.2,''USEDSTD--------'')') zstdu
+    write(clab(6),'(g10.2,''USEDBIAS--------'')') zbiau
   endif
   call psetc('AXIS_ORIENTATION','HORIZONTAL')
   call psetc('AXIS_POSITION','BOTTOM')

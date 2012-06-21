@@ -10,18 +10,14 @@ SAVE
 ! ----------------------------------------------------------------------
 !*    OpenMP distributed variables (per MPI process)
 !
-!     If LOMPGLOB is true then distributed arrays (per MPI process)
-!     will be allocated higher in the call tree to minimise allocation 
-!     overheads on distributed-shared memory systems
-!
-!     GPP         : Grid point array in scan2mdm
+
+!     GPP         : Grid point array 
+
 !     LOMPDIST    : .T. distributed arrays (per mpi process) will be
 !                 :     allocated higher in the call tree to minimise
 !                 :     memory allocation overheads
 !
 REAL_B, ALLOCATABLE :: GPP(:,:,:)
-REAL_B, ALLOCATABLE :: GT5(:,:,:)
-REAL_B, ALLOCATABLE :: GT1(:,:,:)
 
 LOGICAL LOMPDIST
 

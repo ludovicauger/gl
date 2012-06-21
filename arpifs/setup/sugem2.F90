@@ -6,7 +6,7 @@ SUBROUTINE SUGEM2
 
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDGENL,&
-            &  NDLON
+            &NDLON    ,NSMAX
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
             &NLOENG   ,NSTAGP   ,NSTTYP   ,NGPTOT   ,RMUCEN   ,&
             &RLOCEN   ,RSTRET   ,RC2P1    ,RC2M1
@@ -27,6 +27,7 @@ USE YOMGCO   , ONLY : STRSU    ,STRSV    ,FCHAS    ,FRSOS    ,&
             &FHUML    ,FHUMN    ,FRLDS    ,QWPRO    ,TMAX2    ,&
             &TMIN2    ,HSNOW    ,TSUR2    ,TSTS     ,TSFL
 USE YOMDPHY  , ONLY : NTSSG
+USE YOMSLD   , ONLY : SLHDP
 
 #ifdef DOC
 
@@ -92,6 +93,7 @@ USE YOMDPHY  , ONLY : NTSSG
 !        Modified 00-08-07 by K. YESSAD:
 !          - relaxation of thin layer hypothesis: new geometric
 !            arrays RCORIC,GNORDLCL,GNORDMCL,GNORDMCM
+!        Modified 03-08-25 by F. Vana: Geographical correction for SLHD
 !     ------------------------------------------------------------------
 #endif
 
@@ -240,7 +242,9 @@ IF(NSTTYP == 1)THEN
   IF (LOUTPUT) WRITE(UNIT=NULOUT,FMT='('' ******** NSTTYP=1'')')
   ZUS2C = _HALF_ / RSTRET
   ZUSA  = _ONE_/RA
-!$OMP PARALLEL DO PRIVATE(JGL,IGLG,ZINCR,ZDPISNL,ZMUNUM,ZMUDEN,ZGEMU,&
+  CALL GSTATS(1405,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC)&
+!$OMP&PRIVATE(JGL,IGLG,ZINCR,ZDPISNL,ZMUNUM,ZMUDEN,ZGEMU,&
 !$OMP& ZGSQM2,ZGM,ZRCORI,ZRCORIC,ZGOMVRL,IROF,JLON)
   DO JGL = ISTLAT,IENDLAT
     IGLG=MYLATS(JGL)
@@ -284,6 +288,7 @@ IF(NSTTYP == 1)THEN
     ENDDO
   ENDDO
 !$OMP END PARALLEL DO
+  CALL GSTATS(1405,1)
 
 ELSEIF(NSTTYP == 2)THEN
 
@@ -375,10 +380,11 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       4.    Initialize trigonometric lines of longitudes.
+!*       3.    Initialize trigonometric lines of longitudes.
 !              ---------------------------------------------
 
-!$OMP PARALLEL DO PRIVATE(JGL,IGLG,ZINCR,ZDPISNL,IROF,JLON,ZLON)
+CALL GSTATS(1944,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JGL,IGLG,ZINCR,ZDPISNL,IROF,JLON,ZLON)
 DO JGL = ISTLAT,IENDLAT
   IGLG=MYLATS(JGL)
   IF ((IGLG <= 0).OR.(IGLG >= NDGLG+1)) THEN
@@ -401,7 +407,16 @@ DO JGL = ISTLAT,IENDLAT
   ENDDO
 ENDDO
 !$OMP END PARALLEL DO
+CALL GSTATS(1944,1)
 
+!     ------------------------------------------------------------------
+
+!*       4.    Resolution correction for SLHD.
+!              -------------------------------
+
+! * This formula will require to be checked for diffusion used with c>1.
+
+SLHDP=_TWO_*RPI*SQRT(RA*RA/(NSMAX*(NSMAX+1)))
 
 !     ------------------------------------------------------------------
 

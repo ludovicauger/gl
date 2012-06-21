@@ -3,10 +3,8 @@ SUBROUTINE CNMI
 
 #include "tsmbkind.h"
 
-USE YOMLUN   , ONLY : NSAVSP
 USE YOMINI   , ONLY : LINITER
-USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LSTDNMI  ,LNMIDB   ,&
-           &LEXTIDE  ,LTIDCEP  ,LACUMTND ,LIFILT
+USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LSTDNMI
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOMCT0   , ONLY : NCONF
 USE YOMMP    , ONLY : NUMVMO
@@ -38,19 +36,8 @@ USE YOMMP    , ONLY : NUMVMO
 
 !     Externals.
 !     ----------
-!        *SUTIDE*   -  PREPARE FOR HANDLING OF TIDAL SIGNAL :
-!                        Read previous data on the tidal file, and set up
-!                        the array TIDE in YOMNMI.
-!        *SUALLPT*  -  ALLOCATE SPACE FOR PHYSICAL GRID POINT TENDENCIES
-!        *CNTACTND* -  CONTROL THE ACCUMULATION OF PHYSICAL TENDENCIES
-!        *SUUNLPT*  -  RELEASE SPACE USED BY GRID POINT TENDENCIES
-!        *FLTMODE*  -  FILTERING OF ACCUMULATED PHYSICAL TENDENCIES
-!        *SUINIF*   -  RESTORE ORIGINAL CONTENTS OF "SP3" ARRAYS
+
 !        *CMAC*     -  NORMAL-MODE INITIALIZATION
-!        *UPDTIDE*  -  UPDATE THE TIDAL FILE :
-!                        Write the total (adiabatic + filtered physic) ten-
-!                        dencies for all m=1 and m=2 wavenumbers, read from the
-!                        array TIDE of YOMNMI and written on the unit NTIDE.
 
 
 !     Reference.
@@ -72,6 +59,7 @@ USE YOMMP    , ONLY : NUMVMO
 !        D. Giard   : 93-05-04 : (temporary?) correction of bug in I/O on NSAVSP
 !        D. Giard   : 93-05-24 : CACUMTND --> CNTACTND
 !        D. Giard   : 99-07-19 LINITER moved from YOMNMIA to YOMINI
+!        M.Hamrud   : 03-02-02 Remove diabatic initialization
 !     ------------------------------------------------------------------
 #endif
 
@@ -87,103 +75,18 @@ LINITER = .TRUE.
 
 !      -----------------------------------------------------------
 
-!*       2.    PREPARE FOR HANDLING  OF  TIDAL SIGNALS.
-!*             OPEN AND START THE UPDATING OF THE FILE.
-!              ----------------------------------------
-
-
-!     Open the unit NTIDE if needed. Read previous data on this tidal
-!     file NTIDE. Cancel the out of range data. Set up the array
-!     TIDE in YOMNMI.
-
-IF (LEXTIDE.AND.LTIDCEP) CALL SUTIDE
-
-!      -----------------------------------------------------------
-
-!*       3.    ACCUMULATION OF DIABATIC TENDENCIES.
-!              ------------------------------------
-
-IF (LNMIDB.AND.LTIDCEP) THEN
-  LACUMTND = .TRUE.
-
-!*       3.0   SAVE SP3
-!              --------
-
-  IF (NCONF /= 1) THEN
-    REWIND(NSAVSP)
-    WRITE(NSAVSP) SPA3
-    WRITE(NSAVSP) SPA2
-  ENDIF
-
-!        3.1  Allocate space for physical tendencies
-  CALL SUALLPT
-
-!        3.2  Carry out short forecast and accumulate physical tendencies
-  CALL CNTACTND
-
-!        3.3  Release space occupied by the grid-point physical tendencies.
-!             (At this stage the physical tendencies are in the SP3 arrays)
-  CALL DEALLPT
-
-ENDIF
-LACUMTND = .FALSE.
-
-!      -----------------------------------------------------------
-
-!*       4.    FILTER THE ACCUMULATED TENDENCIES.
-!              ----------------------------------
-
-IF (LNMIDB.AND.LTIDCEP) THEN
-  LIFILT = .TRUE.
-!        Project the contents of the SP3 arrays onto normal-modes
-!        and filter. Save filtered fields in the array "FILT" (YOMNMI)
-!        FLTMODE is called with LINITER=.TRUE. ==> MOPRJ will be called
-!        in FLTMODE with IMODE=0 (no proj. requested) and ISPACE=2 (output
-!        left in Hough space)
-  CALL FLTMODE(NVMOD,NVMODPP,NUMVMO)
-
-!        4.1  Restore the original contents of the SP3 arrays.
-!             (for diabatic NNMI purpose, restore the initial
-!              data after that the physical tendencies are
-!              accumulated, including the surface data...)
-  CALL SUINIF(0)
-
-!        4.2  Restore the original contents of the SP3 arrays.
-!             (for VARIATIONAL purpose, only the spectral data,
-!              not the surface ones...)
-  IF (NCONF /= 1) THEN
-    REWIND(NSAVSP)
-    READ (NSAVSP) SPA3
-    READ (NSAVSP) SPA2
-    CLOSE(NSAVSP)
-  ENDIF
-
-ENDIF
-
-!      -----------------------------------------------------------
-
-!*       5.    NORMAL-MODE INITIALIZATION.
+!*       2.    NORMAL-MODE INITIALIZATION.
 !              ---------------------------
 
-LIFILT = .FALSE.
 !     Project the contents of the SP3 arrays onto normal-modes,
 !     initialize and project initialized fields back into spectral space.
 
 CALL CMAC
 
-!      -----------------------------------------------------------
-
-!*       6.    UPDATE AND CLOSE THE TIDAL FILE.
-!              --------------------------------
-
-!     Write the present total tendencies on the file NTIDE.
-!     Close the unit NTIDE.
-
-IF (LEXTIDE.AND.LTIDCEP) CALL UPDTIDE
 
 !      -----------------------------------------------------------
 
-!*       7.    RESET MODEL SWITCHES TO ORIGINAL SETTINGS.
+!*       3.    RESET MODEL SWITCHES TO ORIGINAL SETTINGS.
 !              ------------------------------------------
 
 LINITER = .FALSE.

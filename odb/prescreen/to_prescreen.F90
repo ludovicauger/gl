@@ -108,7 +108,7 @@ L_debug = (trim(env) == '1')
 
 !-- Initialize OBSPROC
 
-CALL obsproc_init(0, .TRUE.)
+CALL obsproc_init(0)
 
 !**   Read BUFR-data into the memory and distribute data to other PEs
 !     I/O is performed by PE#1 only

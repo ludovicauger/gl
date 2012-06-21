@@ -14,6 +14,13 @@ USE YOMCMA
 USE odb_module
 
 IMPLICIT NONE
+INTERFACE
+#include "setactivedb.h"
+#include "getdb.h"
+#include "abortdb.h"
+#include "putdb.h"
+#include "shuffle_rest.h"
+END INTERFACE
 
 INTEGER_M       , intent(in) :: log_io, kandat, kantim, kpoolno, knmxupd
 character(len=*), intent(in) :: cdname_in, cdname_out
@@ -110,7 +117,8 @@ do jpool=1,numpools
 !   ... and possible (lat,lon) & statid transformations (if LDtransform=.true.)
 
   call helber('Before CALL shuffle_rest')
-  CALL shuffle_rest(ipoolno, kandat, kantim, lenddr, zddr, LDtransform, numtsl)
+  CALL shuffle_rest(ipoolno, kandat, kantim, &
+                    lenddr, zddr, LDtransform, numtsl, knmxupd)
 enddo ! jpool=1,numpools
 
 deallocate(mypools)

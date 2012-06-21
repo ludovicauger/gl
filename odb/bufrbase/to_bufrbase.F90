@@ -82,7 +82,7 @@ L_debug = (trim(env) == '1')
 
 !-- Initialize OBSPROC
 
-CALL obsproc_init(0, .TRUE.)
+CALL obsproc_init(0)
 
 !-- Read CMA into memory
 

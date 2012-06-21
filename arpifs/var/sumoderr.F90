@@ -1,0 +1,46 @@
+SUBROUTINE SUMODERR
+
+!     Purpose.
+!     --------
+!       Initialise control of model error term in 4D-Var
+!
+!     Author.
+!     -------
+!       Yannick Tremolet
+!
+!     Modifications.
+!     --------------
+!       Original : 03-01-17
+! ---------------------------------------------------------------------
+
+#include "tsmbkind.h"
+
+USE YOMCT0, ONLY: LIFSMIN
+USE YOMCVA, ONLY: NVA3SP, NVA3GP, NVA3D, NVA2D
+USE YEMCVA, ONLY: NVA1D
+USE YOMDIM, ONLY: NFLEVG, NPROMA, NGPBLKS
+USE YOMLUN, ONLY: NULOUT
+USE YOMGRB, ONLY: NGRBSP3, NGRBSP2
+USE MODEL_ERROR, ONLY: NSERR, SPMODERR, ERRMMN2D, ERRMMN3D, GPMODERR
+USE SPECTRAL_FIELDS
+
+IMPLICIT NONE
+
+! ---------------------------------------------------------------------
+
+CALL ALLOCATE_SPEC(SPMODERR,NSERR,NSERR,NVA3SP,NVA2D,NVA1D,NGRBSP3,NGRBSP2)
+WRITE(NULOUT,*)'SPMODERR allocated, SIZE=',SPMODERR%nspsizel
+WRITE(NULOUT,*)'SPMODERR fields:',SPMODERR%ngrib3,SPMODERR%ngrib2
+
+IF (NVA3GP>0) THEN
+  ALLOCATE(GPMODERR(NPROMA,NFLEVG*NVA3GP,NGPBLKS))
+  WRITE(NULOUT,*)'GPMODERR allocated, SIZE=',SIZE(GPMODERR),SHAPE(GPMODERR)
+ENDIF
+
+IF (LIFSMIN) THEN
+  ALLOCATE(ERRMMN2D(NVA2D))
+  ALLOCATE(ERRMMN3D(SPMODERR%NFLEVL,NVA3D))
+ENDIF
+
+RETURN
+END SUBROUTINE SUMODERR

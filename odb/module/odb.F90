@@ -1,6 +1,3 @@
-#ifdef RS6K
-@PROCESS NOOPTIMIZE NOEXTCHK
-#endif
 MODULE odb
 
 #include "tsmbkind.h"
@@ -10,6 +7,7 @@ USE odbmp ! The message passing module
 USE odbutil ! Misc utilities
 USE str, only : toupper, sadjustl, sadjustr
 USE odbsort, only : keysort
+USE odbiomap
 
 IMPLICIT NONE
 SAVE
@@ -22,6 +20,10 @@ PRIVATE
 
 #define trimadjL(x) trim(sadjustl(x))
 #define trimadjR(x) trim(sadjustr(x))
+
+INTERFACE
+#include "msgpass_obsdata.h"
+END INTERFACE
 
 INTERFACE ODB_put
 MODULE PROCEDURE &
@@ -60,7 +62,6 @@ public :: ODB_swapout
 public :: ODB_addview
 public :: ODB_init
 public :: ODB_end
-public :: ODB_print
 public :: ODB_distribute
 public :: ODB_pack
 public :: ODB_unpack
@@ -69,6 +70,7 @@ public :: ODB_get_update_info
 public :: ODB_ctrlw_sort
 public :: ODB_addpools
 public :: ODB_remove
+public :: ODB_release
 
 !-- Very dangerous routines; avoid using these two unless you know
 !   what you're doing; especially true with ODB_putindices !!
@@ -164,7 +166,6 @@ if (check(handle,'ODB_getindices')) then
     CALL cODB_trace(handle, -1, clinfo, info, size(info))
   endif
 
-  indices(:,:) = UNDEFDB_actual
   do jt=1,ntables
     CALL codb_getindex( &
       handle, ipoolno, &
@@ -367,11 +368,20 @@ if (check(handle, 'ODB_close')) then
   endif
 
   if (db(handle)%altered) then
-!--   Message-pass obs. data backward, if applicable
-    CALL msgpass_obsdata(handle, -1, rc)
-!--   Update metadata (on PE#1)
     glbNpools = db(handle)%glbNpools
     ntables   = db(handle)%ntables
+
+!--   Message-pass obs. data back to I/O PEs and perform write, if applicable
+    if (db(handle)%io_method == 4 .AND. isave(1) == 1) then
+      CALL msgpass_obsdata(handle, 'w', -1, '*', rc)
+    endif
+
+!-- Update I/O-map file(s)
+    if (db(handle)%naid > 0 .AND. isave(1) == 1) then
+      CALL write_iomap(handle, rc)
+    endif
+
+!--   Update metadata (on PE#1)
 
     if (ODBMP_myproc == 1) then
 !--   Open and write part#1
@@ -482,8 +492,35 @@ if (check(handle, 'ODB_close')) then
     return
   endif
 
+  if (associated(db(handle)%poolidx)) then
+    deallocate(db(handle)%poolidx)
+    nullify(db(handle)%poolidx)
+  endif
+
+  if (associated(db(handle)%ctables)) then
+    deallocate(db(handle)%ctables)
+    nullify(db(handle)%ctables)
+  endif
+
+  if (associated(db(handle)%ioaid)) then
+    deallocate(db(handle)%ioaid)
+    nullify(db(handle)%ioaid)
+  endif
+
+  if (associated(db(handle)%ciomap)) then
+    deallocate(db(handle)%ciomap)
+    nullify(db(handle)%ciomap)
+  endif
+
+  if (associated(db(handle)%grpsize)) then
+    deallocate(db(handle)%grpsize)
+    nullify(db(handle)%grpsize)
+  endif
+
   db(handle)%altered = .FALSE.
   db(handle)%inuse = .FALSE.
+
+  CALL codb_end_poolmask(handle)
 
   CALL cODB_trace(handle, 0,'ODB_close:'//dbname, isave, 1)
 endif
@@ -585,7 +622,7 @@ case ('OLD', 'R/W', 'READ WRITE', 'READWRITE', 'READ/WRITE')
      &'Cannot open DB="'//&
      &trimadjL(dbname)//'"',&
      &rc)
-    CALL cODB_remove_file(dbname) ! remove zero-length file, typically points to /path/<dbname>.dd
+    CALL cODB_remove_file(dbname, rc) ! remove zero-length file, typically points to /path/<dbname>.dd
     rc = -2
     goto 9999
   endif
@@ -671,11 +708,12 @@ END FUNCTION ODB_open
 
 
 
-FUNCTION ODB_store(handle, poolno) RESULT(rc)
+FUNCTION ODB_store(handle, poolno, sync) RESULT(rc)
 implicit none
 INTEGER_M, intent(in)  :: handle
 INTEGER_M, intent(in), optional :: poolno
-INTEGER_M :: rc, ipoolno, iret
+logical,   intent(in), optional :: sync
+INTEGER_M :: rc, ipoolno, iret, rcsave
 INTEGER_M :: idummy_arr(1)
 INTEGER_M, parameter :: enforce = 0
 
@@ -686,7 +724,9 @@ if (check(handle, 'ODB_store')) then
   idummy_arr = ipoolno
   CALL cODB_trace(handle, 1, 'ODB_store', idummy_arr, 1)
   CALL cODB_store(handle, ipoolno, rc)
-  CALL newio_flush32(handle, ipoolno, enforce, -1, '*', rc) ! puts ALL tables to disk, if not already
+  rcsave = rc
+  ! puts ALL tables to disk, if not already (depends on actual io_method, though!)
+  CALL newio_flush32(handle, ipoolno, enforce, -1, '*', rc) !
   idummy_arr = rc
   CALL cODB_trace(handle, 0, 'ODB_store', idummy_arr, 1)
   if (rc < 0) then
@@ -695,16 +735,17 @@ if (check(handle, 'ODB_store')) then
      &rc)
     return
   endif
-  db(handle)%altered = db(handle)%altered .or. (rc > 0)
+  db(handle)%altered = db(handle)%altered .or. (rcsave > 0)
 endif
 END FUNCTION ODB_store
 
 
 
-FUNCTION ODB_load(handle, poolno) RESULT(rc)
+FUNCTION ODB_load(handle, poolno, sync) RESULT(rc)
 implicit none
 INTEGER_M, intent(in)  :: handle
 INTEGER_M, intent(in), optional :: poolno
+logical,   intent(in), optional :: sync
 INTEGER_M :: rc, ipoolno, iret
 INTEGER_M :: idummy_arr(1)
 
@@ -718,7 +759,7 @@ if (check(handle, 'ODB_load')) then
   CALL cODB_trace(handle, 0, 'ODB_load', idummy_arr, 1)
   if (rc < 0) then
     CALL ODB_abort('ODB_load',&
-     &'Cannot load DB="'//trim(db(handle)%name)//'"',&
+    &'Cannot load DB="'//trim(db(handle)%name)//'"',&
      &rc)
     return
   endif
@@ -925,7 +966,7 @@ END FUNCTION ODB_remove
 FUNCTION ODB_select(handle, dtname, nrows, ncols, nra,&
      &poolno,&
      &setvars, values,&
-     &PEvar, replicate_PE)&
+     &PEvar, replicate_PE, sync)&
      &RESULT(rc)
 INTEGER_M, intent(in)           :: handle
 INTEGER_M, intent(out)          :: nrows, ncols
@@ -935,6 +976,7 @@ INTEGER_M, intent(in), optional :: poolno, replicate_PE
 character(len=*), intent(in), optional :: PEvar
 character(len=*), intent(in), optional :: setvars(:)
 REAL_B            , intent(in), optional :: values(:)
+logical,   intent(in), optional :: sync
 logical has_PEvar, has_vars, is_table, LLcheck, is_replicate
 logical present_PEvar, present_replicate_PE
 INTEGER_M :: rc, ipoolno, npes, j, info(4)
@@ -1237,9 +1279,10 @@ if (check(handle, 'ODB_swapout')) then
     idummy_arr = rctot
     CALL cODB_trace(handle, 0, 'ODB_swapout:'//dtname, idummy_arr, 1)
   endif
-  db(handle)%altered = db(handle)%altered .or. (isave == 1.and. rctot > 0)
+  db(handle)%altered = db(handle)%altered .or. (isave == 1 .and. rctot > 0)
   rc = rctot
 endif
+98 continue
 END FUNCTION ODB_swapout
 
 
@@ -1289,213 +1332,6 @@ END FUNCTION ODB_getsize
 #define REAL_VERSION 8
 #include "fodb.h"
 #undef REAL_VERSION
-
-
-FUNCTION ODB_print(handle, dtname,&
-     &file, poolno,&
-     &setvars, values,&
-     &PEvar, replicate_PE,&
-     &show_DB_index) RESULT(rc)
-INTEGER_M, intent(in)           :: handle
-character(len=*), intent(in)  :: dtname
-character(len=*), intent(in), optional :: file
-character(len=*), intent(in), optional :: setvars(:)
-REAL_B            , intent(in), optional :: values(:)
-INTEGER_M, intent(in), optional :: poolno, replicate_PE
-logical, intent(in), optional :: show_DB_index
-character(len=*), intent(in), optional :: PEvar
-
-INTEGER_M :: nrows, ncols, nalloc, ilow
-INTEGER_M :: iret, ilen, j, pe, ipoolno
-INTEGER_M :: rc, pemin, pemax
-INTEGER_M :: nglb_rows(ODBMP_nproc)
-logical is_table
-REAL_B, allocatable :: d(:,:)
-INTEGER_M, allocatable :: itype(:)
-character(len=maxvarlen), allocatable :: names(:), types(:), ftntypes(:)
-character(len=maxstrlen)     CL_file
-INTEGER_M :: idummy, idummy_arr(0)
-
-is_table = .FALSE.
-if (len(dtname) >= 1) then
-  is_table = (dtname(1:1) == '@')
-endif
-
-CALL cODB_trace(handle, 1, 'ODB_print:'//dtname,idummy_arr, 0)
-
-if (showdbidx == 0) then
-  ilow = 1
-else
-  ilow = 0
-endif
-
-if (present(show_DB_index)) then
-  if (show_DB_index) ilow = 0
-endif
-
-rc = 0
-
-!      if (present(file)) then
-!         CALL cODB_envtransf(
-!     $        trim(file),
-!     $        CL_file, iret)
-!      else
-CL_file = trim(dtname)//'.rpt'
-!      endif
-
-if (check(handle, 'ODB_print')) then
-!         write(0,*)'ODB_print>select('//trim(dtname)//'): PE#',
-!     $        ODBMP_myproc
-
-  ipoolno = get_poolno(handle, poolno)
-
-  iret = ODB_select(handle, dtname, nrows, ncols,&
-   &poolno=ipoolno, nra=nalloc,&
-   &setvars=setvars, values=values,&
-   &PEvar=PEvar, replicate_PE=replicate_PE)
-
-  rc = nrows
-
-!         write(0,*)'ODB_print<select('//trim(dtname)//'): PE#',
-!     $        ODBMP_myproc,':',nrows,':',ncols
-
-  allocate(d(nalloc, 0:ncols))
-  allocate(itype(ilow:ncols))
-  allocate(names(ilow:ncols))
-  allocate(types(ilow:ncols))
-  allocate(ftntypes(ilow:ncols))
-
-  ilen = 1 ! Space for initial blank (or colon)
-  ilen = ilen + ncols ! Space for ncols newlines (just if wrapcol = 1)
-  if (ilow == 0) then
-    itype(ilow) = pdbidx%id
-    if (is_table) then
-      names(ilow) = '#DB-idx@T='//trim(dtname(2:))
-    else
-      names(ilow) = '#DB-idx@V='//trim(dtname(1:))
-    endif
-    types(ilow) = 'int'
-    ftntypes(ilow) = 'INTEGER(4)'
-    ilen = ilen + pint%len
-  endif
-
-  iret = ODB_getnames(handle, dtname,'name', names(1:ncols))
-  iret = ODB_getnames(handle, dtname,'type', types(1:ncols))
-  iret = ODB_getnames(handle, dtname,'ftntype', ftntypes(1:ncols))
-
-  do j=1,ncols
-    if ( ftntypes(j)(1:7) == 'REAL(8)' .and.&
-     &types(j)(1:7) == 'string ') then
-      itype(j) = pstring%id
-      ilen = ilen + pstring%len
-    else if (ftntypes(j)(1:5) == 'REAL(') then
-      itype(j) = preal%id
-      ilen = ilen + preal%len
-    else if (ftntypes(j)(1:8) == 'INTEGER(' .and.(&
-     &types(j)(1:3) == 'hex'&
-     &.or. types(j)(1:4) == 'bufr'&
-     &.or. types(j)(1:4) == 'grib'&
-     &)) then
-      itype(j) = phex%id
-      ilen = ilen + phex%len
-    else if (ftntypes(j)(1:8) == 'INTEGER(' .and.&
-     &types(j)(1:8) == 'yyyymmdd') then
-      itype(j) = pyyyymmdd%id
-      ilen = ilen + pyyyymmdd%len
-    else if (ftntypes(j)(1:8) == 'INTEGER(' .and.&
-     &types(j)(1:8) == 'hhmmss') then
-      itype(j) = phhmmss%id
-      ilen = ilen + phhmmss%len
-    else if (ftntypes(j)(1:8) == 'INTEGER(' .and.&
-     &types(j)(1:8) == 'Bitfield' ) then
-      if (index(names(j),'.') == 0) then
-        itype(j) = pbitf%id
-        ilen = ilen + pbitf%len
-      else
-        itype(j) = puint%id
-        ilen = ilen + puint%len
-      endif
-    else if (ftntypes(j)(1:8) == 'INTEGER(') then
-      itype(j) = pint%id
-      ilen = ilen + pint%len
-    else
-      itype(j) = punknown%id
-      ilen = ilen + punknown%len
-    endif
-  enddo
-
-  ilen = max(80,ilen)
-  ilen = ilen + mod(ilen+1,2)
-
-  deallocate(types)
-  deallocate(ftntypes)
-
-  iret = ODB_get(handle, dtname, d, nrows, poolno=ipoolno)
-
-  iret = ODB_cancel(handle, dtname, poolno=ipoolno)
-
-  nglb_rows(:) = 0
-  nglb_rows(ODBMP_myproc) = nrows
-  CALL ODBMP_global('SUM',nglb_rows)
-
-  if (ODBMP_myproc == 1) then
-    if (.not.present(replicate_PE)) then
-      pemin = 1
-      pemax = ODBMP_nproc
-    else
-      if (replicate_PE == -1) then
-        pemin = 1
-      else
-        pemin = replicate_PE
-      endif
-      pemax = pemin
-    endif
-    do pe=pemin,pemax
-      CALL prtdata(&
-       &handle,&
-       &dtname, pe,&
-       &trim(CL_file), itype, names, d, &
-       &ilow, nglb_rows(pe), ncols, ilen,&
-       &nglb_rows,&
-       &(pe == pemin), (pe == pemax))
-    enddo
-  else
-    pe = 0
-    if (.not.present(replicate_PE)) then
-      pe = ODBMP_myproc
-    else
-      if (replicate_PE == ODBMP_myproc) then
-        pe = ODBMP_myproc
-      endif
-    endif
-    if (pe > 0) then
-      CALL prtdata(&
-       &handle,&
-       &dtname, pe,&
-       &trim(CL_file), itype, names, d, &
-       &ilow, nglb_rows(pe), ncols, ilen,&
-       &nglb_rows,&
-       &.FALSE., .FALSE.)
-    endif
-  endif
-
-  deallocate(d)
-  deallocate(itype)
-  deallocate(names)
-
-  if (ODBMP_myproc == 1.and. .not.present(file)) then
-    call flush(0)
-    call flush(6)
-    call codb_system('cat '//trim(CL_file))
-    call util_remove_file(trim(CL_file), iret)
-  endif
-
-  CALL ODBMP_sync()
-endif
-
-CALL cODB_trace(handle, 0, 'ODB_print:'//dtname,idummy_arr, 0)
-END FUNCTION ODB_print
-
 
 
 FUNCTION ODB_distribute_vecreal8(s, target) RESULT(rc)
@@ -1626,7 +1462,7 @@ INTEGER_M, intent(out) :: old_npools, maxpoolno
 character(len=*), intent(in) :: dbname
 INTEGER_M, intent(out) :: rc
 INTEGER_M :: j, npoolidx, is_new, is_readonly
-INTEGER_M :: glbNpools, locNpools, ntables
+INTEGER_M :: glbNpools, locNpools, ntables, naid, io_grpsize
 INTEGER_M :: tmp(2)
 INTEGER_M :: pool_excess, io_method_updated
 
@@ -1650,6 +1486,7 @@ ntables = rc
 
 db(handle)%name = dbname
 db(handle)%ntables = ntables
+
 io_method_updated = io_method
 
 if (.not. newdb) then
@@ -1715,7 +1552,7 @@ enddo
 is_new = 0
 if (newdb) is_new = 1
 
-CALL codb_init_poolmask(handle, glbNpools)
+CALL codb_init_poolmask(handle, db(handle)%name, glbNpools)
 
 do j=1,locNpools
   npoolidx = db(handle)%poolidx(j)
@@ -1788,6 +1625,10 @@ db(handle)%readonly = readonly
 is_readonly = 0
 if (readonly) is_readonly = 1
 
+if (newdb .and. .not.readonly) then
+  call cODB_print_flags_file(dbname, ODBMP_myproc, rc)
+endif
+
 if (ODBMP_myproc == 1) then
   write(0,*) 'OPEN_DB: handle=',handle
   write(0,*) 'DataBase-name="'//trim(db(handle)%name)//'"'
@@ -1821,6 +1662,25 @@ if (rc < 0) then
   return
 endif
 
+naid = 0
+if (db(handle)%io_method == 4) then
+  naid = IONAID
+  glbNpools = db(handle)%glbNpools
+  if (associated(db(handle)%ioaid)) deallocate(db(handle)%ioaid)
+  allocate(db(handle)%ioaid(glbNpools,ntables,naid))
+  db(handle)%ioaid(:,:,:) = 0
+  if (associated(db(handle)%ciomap)) deallocate(db(handle)%ciomap)
+  if (associated(db(handle)%grpsize)) deallocate(db(handle)%grpsize)
+  if (ODBMP_myproc == 1) then
+    allocate(db(handle)%ciomap(glbNpools))
+    db(handle)%ciomap(:) = ' '
+  endif
+  allocate(db(handle)%grpsize(glbNpools))
+  db(handle)%grpsize(:) = 0
+endif
+db(handle)%naid = naid
+db(handle)%nfileblocks = 0
+
 !-- If running with more processors than no. of pools, it used to fail
 !   Now (26/9/2001) we add some pools and update the db(handle)% -structure
 
@@ -1833,8 +1693,41 @@ maxpoolno = db(handle)%glbMaxpoolno
 
 CALL metaddl_write(handle, iounit)
 
-!--   Message-pass obs. data forward, if applicable
-CALL msgpass_obsdata(handle, 1, rc)
+if (.NOT.db(handle)%newdb) then
+  if (db(handle)%naid > 0) then ! Fill in ioaid-array from iomap-file(s)
+    CALL read_iomap(handle, rc)
+  endif
+!--   Read and message-pass obs. data to other processors
+  CALL msgpass_obsdata(handle, 'r', -1, '*', rc)
+endif
+
+if (db(handle)%naid > 0) then
+  if (db(handle)%newdb) then ! have to get started somehow ...
+    if (ODBMP_myproc == 1) then
+      db(handle)%ciomap(1) = trim(db(handle)%name)//'.iomap' ! The default IOMAP-file
+      db(handle)%nfileblocks = 1
+    endif
+    CALL util_igetenv('ODB_IO_GRPSIZE', 0, io_grpsize)
+    if (io_grpsize <= 0) then ! try $NPES_AN
+      CALL util_igetenv('NPES_AN', 0, io_grpsize)
+    endif
+    if (io_grpsize <= 0) io_grpsize = ODBMP_nproc
+    io_grpsize = min(io_grpsize, db(handle)%glbNpools)
+    db(handle)%grpsize(1) = io_grpsize
+    !-- Every PE does the following, since trivial ==> 
+    !   no need for message passing via routine comm_iomap()
+    do j=1,db(handle)%glbNpools
+      db(handle)%ioaid(j,:,IOAID_FBLOCK)  = 1
+      db(handle)%ioaid(j,:,IOAID_GRPSIZE) = io_grpsize
+      db(handle)%ioaid(j,:,IOAID_POOLNO)  = j
+      db(handle)%ioaid(j,:,IOAID_FILENO)  = 0
+      db(handle)%ioaid(j,:,IOAID_OFFSET)  = 0
+      db(handle)%ioaid(j,:,IOAID_LENGTH)  = 0
+      db(handle)%ioaid(j,:,IOAID_NROWS)   = 0
+      db(handle)%ioaid(j,:,IOAID_NCOLS)   = 0
+    enddo
+  endif
+endif
 
 if (ODBMP_myproc == 1) then
   write(0,*)'END of OPEN_DB'
@@ -1927,11 +1820,14 @@ FUNCTION ODB_addpools(handle, pool_excess,old_npools,maxpoolno) RESULT(rc)
 implicit none
 INTEGER_M, intent(in) :: handle, pool_excess
 INTEGER_M, intent(out), OPTIONAL :: old_npools,maxpoolno
-INTEGER_M :: npools, j, npoolidx, ntables, rc
+INTEGER_M :: npools, j, npoolidx, ntables, naid, rc
 INTEGER_M :: glbNpools, locNpools, excess, is_new, is_readonly
-INTEGER_M :: old_glbNpools, old_locNpools
-logical ldummy
+INTEGER_M :: old_glbNpools, old_locNpools, io_grpsize
+INTEGER_M :: idim1, idim2, idim3
+INTEGER_M :: j1, j2, j3, istart
+logical ldummy, LL_copied
 INTEGER_M, allocatable :: tmp2(:,:)
+INTEGER_M, allocatable :: ioaid(:,:,:)
 
 ldummy = check(handle, 'ODB_addpools')
 
@@ -1947,7 +1843,7 @@ else
   excess = 0
 endif
 
-CALL ODBMP_global('SUM',excess)! Every processor must participate 
+CALL ODBMP_global('SUM',excess) ! Every processor must participate 
 
 if (excess <= 0) return
 
@@ -1988,7 +1884,7 @@ do j=1,glbNpools ! re-create
   endif
 enddo
 
-CALL codb_init_poolmask(handle, glbNpools)  ! Right ?
+CALL codb_init_poolmask(handle, db(handle)%name, glbNpools)
 
 is_new = 1
 do j=old_locNpools+1,locNpools ! ... just for the NEW local pools
@@ -2075,420 +1971,80 @@ if (rc < 0) then
   return
 endif
 
+LL_copied = .FALSE.
+naid = 0
+if (db(handle)%io_method == 4) then
+  naid = IONAID
+  glbNpools = db(handle)%glbNpools
+  LL_copied = associated(db(handle)%ioaid)
+  if (LL_copied) then ! copy
+    idim1 = size(db(handle)%ioaid, dim=1)
+    idim2 = size(db(handle)%ioaid, dim=2)
+    idim3 = size(db(handle)%ioaid, dim=3)
+    allocate(ioaid(idim1, idim2, idim3))
+    ioaid(:,:,:) = db(handle)%ioaid(:,:,:)
+    deallocate(db(handle)%ioaid)
+    allocate(db(handle)%ioaid(glbNpools,ntables,naid)) ! new allocation
+    db(handle)%ioaid(:,:,:) = 0
+    do j3=1,min(idim3,naid)
+      do j2=1,min(idim2,ntables)
+        do j1=1,min(idim1,glbNpools)
+          db(handle)%ioaid(j1,j2,j3) = ioaid(j1,j2,j3)
+        enddo
+      enddo
+    enddo
+    deallocate(ioaid)
+  else
+    allocate(db(handle)%ioaid(glbNpools,ntables,naid))
+    db(handle)%ioaid(:,:,:) = 0
+  endif
+  if (.not.LL_copied) then
+    if (associated(db(handle)%ciomap)) deallocate(db(handle)%ciomap)
+    if (associated(db(handle)%grpsize)) deallocate(db(handle)%grpsize)
+    if (ODBMP_myproc == 1) then
+      allocate(db(handle)%ciomap(glbNpools))
+      db(handle)%ciomap(:) = ' '
+    endif
+    allocate(db(handle)%grpsize(glbNpools))
+    db(handle)%grpsize(:) = 0
+  endif
+endif
+db(handle)%naid = naid
+if (.not.LL_copied) db(handle)%nfileblocks = 0
+
+if (db(handle)%naid > 0) then ! have to get started somehow ...
+  if (db(handle)%newdb) then
+    if (ODBMP_myproc == 1) then
+      db(handle)%ciomap(1) = trim(db(handle)%name)//'.iomap' ! The default IOMAP-file
+      db(handle)%nfileblocks = 1
+    endif
+    CALL util_igetenv('ODB_IO_GRPSIZE', 0, io_grpsize)
+    if (io_grpsize <= 0) then ! try $NPES_AN
+      CALL util_igetenv('NPES_AN', 0, io_grpsize)
+    endif
+    if (io_grpsize <= 0) io_grpsize = ODBMP_nproc
+    db(handle)%grpsize(1) = io_grpsize
+    io_grpsize = min(io_grpsize, db(handle)%glbNpools)
+  endif
+  !-- Every PE does the following, since trivial ==> 
+  !   no need for message passing via routine comm_iomap()
+  istart = 1
+  if (LL_copied .and. .not.db(handle)%newdb) istart = old_glbNpools+1
+  do j=istart,db(handle)%glbNpools
+    db(handle)%ioaid(j,:,IOAID_FBLOCK)  = 1
+    db(handle)%ioaid(j,:,IOAID_GRPSIZE) = io_grpsize
+    db(handle)%ioaid(j,:,IOAID_POOLNO)  = j
+    db(handle)%ioaid(j,:,IOAID_FILENO)  = 0
+    db(handle)%ioaid(j,:,IOAID_OFFSET)  = 0
+    db(handle)%ioaid(j,:,IOAID_LENGTH)  = 0
+    db(handle)%ioaid(j,:,IOAID_NROWS)   = 0
+    db(handle)%ioaid(j,:,IOAID_NCOLS)   = 0
+  enddo
+endif
+
 rc = npools
 END FUNCTION ODB_addpools
 
-
-SUBROUTINE prtdata(&
-     &handle,&
-     &dtname, target,&
-     &filename, itype, names, d, &
-     &ilow, nrows, ncols, ilen,&
-     &nglb_rows,&
-     &open_file, close_file)
-implicit none
-INTEGER_M, intent(in)          :: handle, nrows, ncols, ilow
-INTEGER_M, intent(in)          :: ilen
-INTEGER_M, intent(in)          :: itype(ilow:), target
-character(len=*), intent(in) :: dtname, filename, names(ilow:)
-REAL_B, intent(in)             :: d(:,0:)
-INTEGER_M, intent(in)          :: nglb_rows(:)
-logical, intent(in)            :: open_file, close_file
-character(len=40) buf
-INTEGER_M, parameter :: idata_col_def = 7 ! Bits == 111
-INTEGER_M :: idata_col
-INTEGER_M, parameter :: rootPE = 1
-INTEGER_M :: i, j, jj, idot, iret, iexp, ipar, iat, tmp
-INTEGER_M :: jc, jsta, jend, recip
-INTEGER_M :: k, kinc(ilow:ncols), ib, ich, iline
-INTEGER_M :: idate, itime
-logical is_table, has_members, ok
-logical LLio, LLsend, LLrecv, LLfill
-character(len= 6) cmyproc
-character(len= 8) cdate
-character(len=10) ctime
-character(len= 5) clabel
-character(len=20) crows, ccols, ctmp
-character(len=maxstrlen) cinfo
-character(len=*), parameter :: colon   = ':'
-character(len=*), parameter :: space   = ' '
-character(len=*), parameter :: null    = char(0)
-character(len=*), parameter :: newline = char(10)
-character(len=ilen) cline(6+nrows)
-INTEGER_M :: nlines, trace_info(6)
-logical, allocatable :: LLskip_this(:)
-INTEGER_M, allocatable :: ctrlw(:), intd(:)
-INTEGER_M, parameter :: iprint_mdi_def = 0 ! print NULL=1, print value=0
-INTEGER_M iprint_mdi
-logical LLprint_mdi
-
-!--   (a) Only PE#1 does I/O
-!     (b) All other PEs send data to PE#1
-
-!      write(0,*)'prtdata('//trim(dtname)//') : PE#',
-!     $     ODBMP_myproc,':',target
-
-if (ODBMP_myproc /= rootPE .and. ODBMP_myproc /= target) return
-
-if (db_trace) then
-  trace_info(:) = (/target, ilow, nrows, ncols, ilen, 0/)
-  CALL cODB_trace(handle, 1,'prtdata:'//filename, &
-                  trace_info, size(trace_info))
-endif
-
-LLio = (ODBMP_myproc == rootPE)
-
-if (target == rootPE .and. LLio) then
-  LLsend = .FALSE.
-  LLrecv = .FALSE.
-  LLfill = .TRUE.
-else if (target == ODBMP_myproc) then
-  LLsend = .TRUE.
-  LLrecv = .FALSE.
-  LLfill = .TRUE.
-else
-  LLsend = .FALSE.
-  LLrecv = .TRUE.
-  LLfill = .FALSE.
-endif
-
-if (LLio .and. open_file) then
-  CALL cODB_openprt(trim(filename), iret)
-endif
-
-if (LLio) then
-  recip = target
-else
-  recip = -rootPE
-endif
-
-if (.not. LLfill) goto 9999
-
-write(cmyproc,'(i6)') ODBMP_myproc
-cmyproc = trim(sadjustl(cmyproc))
-!CALL DATE_AND_TIME(cdate, ctime)
-CALL cODB_datetime(idate, itime)
-cdate= ' '
-write(cdate(1:8),'(i8.8)') idate
-ctime=' '
-write(ctime(1:6),'(i6.6)') itime
-
-is_table = (dtname(1:1) == '@')
-clabel = 'VIEW'
-if (is_table) clabel = 'TABLE'
-
-write(crows,*) nrows
-write(ccols,*) ncols
-
-iline = 1
-write(cline(iline),'(a)')&
-     &colon//space//trim(clabel)//'="'//&
-     &trimadjL(dtname)//&
-     &'" on '//trim(cdate)//' at '//trim(ctime(1:6))
-
-iline = 2
-write(cline(iline),'(a)')&
-     &colon//' PE#'//trim(cmyproc)//', size = '//&
-     &trimadjL(crows)//&
-     &' x '//&
-     &trimadjL(ccols)
-
-has_members = .FALSE.
-
-if (ilow == 0) then
-  jsta = 1
-  jend = ncols + 1
-  allocate(ctrlw(nrows))
-  ctrlw(:) = 0
-  allocate(intd(nrows))
-  intd(1:nrows) = d(1:nrows,ilow)
-  CALL cODB_get_control_word(intd,0,nrows,0,ctrlw)
-  deallocate(intd)
-else
-  jsta = 1
-  jend = ncols
-endif
-
-CALL util_igetenv('ODB_PRINT_DATA_COL', idata_col_def, idata_col)
-allocate(LLskip_this(jsta:jend))
-LLskip_this(jsta:jend) = .FALSE.
-
-CALL util_igetenv('ODB_PRINT_MDI', iprint_mdi_def , iprint_mdi)
-LLprint_mdi = (iprint_mdi == 1)
-
-!--   Print variable names (w/o member names, though)
-iline = 3
-cline(iline) = colon
-k = 1
-do jc=jsta,jend
-  j = jc
-  if (jc > ncols) j = ilow
-  if (itype(j) == pdbidx%id) then
-    kinc(j) = pdbidx%len
-  else if (itype(j) == pint%id) then
-    kinc(j) = pint%len
-  else if (itype(j) == puint%id) then
-    kinc(j) = puint%len
-  else if (itype(j) == preal%id) then
-    kinc(j) = preal%len
-  else if (itype(j) == pstring%id) then
-    kinc(j) = pstring%len
-  else if (itype(j) == pbitf%id) then
-    kinc(j) = pbitf%len
-    if (IAND(idata_col,8) /= 8) then ! Check for 4th bit = 1 ?
-      LLskip_this(jc) = .TRUE.
-      cycle
-    endif
-  else if (itype(j) == phex%id) then
-    kinc(j) = phex%len
-  else if (itype(j) == pyyyymmdd%id) then
-    kinc(j) = pyyyymmdd%len
-  else if (itype(j) == phhmmss%id) then
-    kinc(j) = phhmmss%len
-  else
-    kinc(j) = punknown%len
-  endif
-  buf = trimadjL(names(j))
-  iat = index(buf,'@')
-  if (iat > 0) buf(iat:) = space
-  if (itype(j) == puint%id) then
-    idot = index(buf,'.')
-    if (idot > 0) buf(idot:) = space
-    has_members = has_members .or. (idot > 0)
-  endif
-  if (buf(1:11) == 'LINKOFFSET(') then
-    if (IAND(idata_col,4) /= 4) then ! Check for 3rd bit = 1 ?
-      LLskip_this(jc) = .TRUE.
-      cycle
-    endif
-    buf(1:11) = space
-    ipar = index(buf,')')
-    if (ipar > 0) buf(ipar:) = space
-    buf = 'OFF_'//trimadjL(buf)
-  else if (buf(1:8) == 'LINKLEN(') then
-    if (IAND(idata_col,2) /= 2) then ! Check for 2nd bit = 1 ?
-      LLskip_this(jc) = .TRUE.
-      cycle
-    endif
-    buf(1:8) = space
-    ipar = index(buf,')')
-    if (ipar > 0) buf(ipar:) = space
-    buf = 'LEN_'//trimadjL(buf)
-  endif
-  if (IAND(idata_col,1) /= 1) then ! Check for 1st bit = 1 ?
-    LLskip_this(jc) = .TRUE.
-    cycle
-  endif
-  cline(iline)(k+1:k+kinc(j)) = space//trim(buf)
-  cline(iline)(k+1:k+kinc(j)) = sadjustr(cline(iline)(k+1:k+kinc(j)))
-  k = k + kinc(j)
-enddo
-
-iline = 4
-if (has_members) then
-!--   Bitfield members present ==> print member names
-  cline(iline) = colon
-  k = 1
-  do jc=jsta,jend
-    if (LLskip_this(jc)) cycle
-    j = jc
-    if (jc > ncols) j = ilow
-    if (itype(j) == puint%id) then
-      buf = trimadjL(names(j))
-      idot = index(buf,'.')
-      if (idot > 0) then
-        buf(:idot) = space
-        buf = '.'//trimadjL(buf)
-        iat = index(buf,'@')
-        if (iat > 0) buf(iat:) = space
-      else
-        buf = space
-      endif
-    else
-      buf = space
-    endif
-    cline(iline)(k+1:k+kinc(j)) = space//trim(buf)
-    cline(iline)(k+1:k+kinc(j)) = sadjustr(cline(iline)(k+1:k+kinc(j)))
-    k = k + kinc(j)
-  enddo
-else
-  cline(iline) = null ! ==> This line will not be printed at all
-endif
-
-!--   Print TABLE names the variables belong to
-iline = 5
-cline(iline) = colon
-k = 1
-do jc=jsta,jend
-  if (LLskip_this(jc)) cycle
-  j = jc
-  if (jc > ncols) j = ilow
-  buf = trimadjL(names(j))
-  iat = index(buf,'@')
-  if (iat > 0) then
-    buf(:iat) = space
-    buf = '@'//trimadjL(buf)
-  endif
-  cline(iline)(k+1:k+kinc(j)) = space//trim(buf)
-  cline(iline)(k+1:k+kinc(j)) = sadjustr(cline(iline)(k+1:k+kinc(j)))
-  k = k + kinc(j)
-enddo
-
-!--   Handle underline
-iline = 6
-cline(iline) = cline(iline-1)
-do j=2,ilen
-  if (cline(iline)(j:j) /= space) cline(iline)(j:j) = '='
-enddo
-
-!-flop-OMP PARALLEL PRIVATE(i,iline)
-!-flop-OMP DO SCHEDULE(DYNAMIC,1)
-do i=1,nrows
-  iline = 6 + i
-  cline(iline) = space
-enddo
-!-flop-OMP END DO
-!-flop-OMP END PARALLEL
-
-#ifndef SGI
-!-flop-OMP PARALLEL PRIVATE(i,iline,jc,j,buf,idot,iexp,jj,ib,ich,k,tmp,ok)
-!-flop-OMP DO SCHEDULE(DYNAMIC,1)
-#endif
-do i=1,nrows
-  iline = 6 + i
-  k = 1
-  cline(iline) = space
-  do jc=jsta,jend
-    if (LLskip_this(jc)) cycle
-    j = jc
-    if (jc > ncols) j = ilow
-    buf = space
-    if (itype(j) == pdbidx%id) then
-       write(buf,fmt=pdbidx%fmt) ctrlw(i)
-    else if (itype(j) == pint%id) then
-      if (LLprint_mdi .and. abs(d(i,j)) == ODB_NMDI) then
-        buf(1:4) = 'NULL'
-      else
-        write(buf(1:20), '(f20.0)') d(i,j)
-        idot = index(buf, '.')
-        if (idot > 0) buf(idot:) = space
-      endif
-    else if (itype(j) == puint%id) then
-      if (LLprint_mdi .and. abs(d(i,j)) == ODB_NMDI) then
-        buf(1:4) = 'NULL'
-      else
-        write(buf(1:20), '(f20.0)') d(i,j)
-        idot = index(buf, '.')
-        if (idot > 0) buf(idot:) = space
-      endif
-    else if (itype(j) == preal%id) then
-      if (LLprint_mdi .and. abs(d(i,j)) == ODB_NMDI) then
-        buf(1:4) = 'NULL'
-      else
-        write(buf, fmt=preal%fmt) d(i,j)
-        buf = trim(sadjustl(buf))
-        iexp = scan(trim(buf),'eE')
-        if (iexp == 0) then
-          do jj=len_trim(buf),1,-1
-            if ( buf(jj:jj) /= '0' ) exit
-            buf(jj:jj) = space
-          enddo
-          buf = trim(sadjustl(buf))
-          idot = index(buf,'. ')
-          if (idot > 0) buf(idot:) = space
-        endif
-      endif
-    else if (itype(j) == pstring%id) then
-      write(buf, fmt=pstring%fmt) d(i,j)
-      do ib=1,kinc(j)
-        ich = ichar(buf(ib:ib))
-        ok = (ich >= 32 .and. ich <= 126) ! ASCII-range of accepted printables
-        if (.not. ok) buf(ib:ib) = '?'
-      enddo
-    else if (itype(j) == pbitf%id) then
-      CALL cODB_d2u(d(i,j), tmp)
-      write(buf, fmt=pbitf%fmt) tmp
-    else if (itype(j) == phex%id) then
-      CALL cODB_d2u(d(i,j), tmp)
-      write(buf, fmt=phex%fmt) tmp
-    else if (itype(j) == pyyyymmdd%id) then
-      if (LLprint_mdi .and. abs(d(i,j)) == ODB_NMDI) then
-        buf(1:4) = 'NULL'
-      else
-        write(buf, fmt=pyyyymmdd%fmt) int(d(i,j))
-      endif
-    else if (itype(j) == phhmmss%id) then
-      if (LLprint_mdi .and. abs(d(i,j)) == ODB_NMDI) then
-        buf(1:4) = 'NULL'
-      else
-        write(buf, fmt=phhmmss%fmt) int(d(i,j))
-      endif
-    else
-      write(buf, fmt=punknown%fmt)
-    endif
-
-!cc!-- are these two thread safe ?? or should they be under lock()/critical region ?
-    cline(iline)(k+1:k+kinc(j)) = trim(sadjustl(buf))
-    cline(iline)(k+1:k+kinc(j)) = sadjustr(cline(iline)(k+1:k+kinc(j)))
-
-    k = k + kinc(j)
-    if (jc < jend .and. mod(jc,wrapcol) == 0) then
-      cline(iline)(k+1:k+1) = newline
-      k = k + 1
-    endif
-  enddo ! do jc=jsta,jend
-enddo ! do i=1,nrows
-#ifndef SGI
-!-flop-OMP END DO
-!-flop-OMP END PARALLEL
-#endif
-
-9999 continue
-
-if (ODBMP_testready(recip)) then
-  if (LLsend) then
-    iret = ODB_distribute(cline, rootPE)
-  else if (LLrecv) then
-    iret = ODB_distribute(cline, -target)
-  endif
-endif
-
-if (LLio) then
-  if (target == rootPE) then
-    write(ccols,*) count(.not.LLskip_this(:))
-    write(ctmp,*) size(nglb_rows)
-    cinfo = colon//space//trimadjL(ccols)//space//trimadjL(ctmp)
-    do j=1,size(nglb_rows)
-      write(ctmp,*) nglb_rows(j)
-      cinfo = trimadjL(cinfo)//space//trimadjL(ctmp)
-    enddo
-    CALL cODB_lineprt(trim(cinfo)//newline, iret)
-  endif
-  if (.not.is_table .and. target == rootPE) then
-    CALL cODB_sqlprint(handle, dtname, iret)
-  endif
-  nlines = 0
-  do iline=1,size(cline)
-    if (cline(iline)(1:1) /= null) then
-      CALL cODB_lineprt(trim(cline(iline))//newline, iret)
-      nlines = nlines + 1
-    endif
-  enddo
-endif
-
-if (allocated(LLskip_this)) deallocate(LLskip_this)
-if (allocated(ctrlw))       deallocate(ctrlw)
-
-if (LLio .and. close_file) then
-  CALL cODB_closeprt(iret)
-endif
-
-if (db_trace) then
-  trace_info(:) = (/target, ilow, nrows, ncols, ilen, nlines/)
-  CALL cODB_trace(handle, 0,'prtdata:'//filename, &
-                  trace_info, size(trace_info))
-endif
-END SUBROUTINE prtdata
 
 FUNCTION ODB_pack(handle, dtname, poolno) RESULT(rc)
 INTEGER_M, intent(in)           :: handle
@@ -2509,7 +2065,6 @@ if (check(handle, 'ODB_pack')) then
   endif
 endif
 END FUNCTION ODB_pack
-
 
 
 FUNCTION ODB_unpack(handle, dtname, poolno) RESULT(rc)
@@ -2566,5 +2121,32 @@ if (check(handle, 'ODB_get_update_info')) then
   endif
 endif
 END FUNCTION ODB_get_update_info
+
+FUNCTION ODB_release(handle, poolno) RESULT(rc)
+INTEGER_M, intent(in)           :: handle
+INTEGER_M, intent(in), optional :: poolno
+INTEGER_M :: rc, ipoolno, glbNpools, j
+INTEGER_M :: fast_physproc, xfast
+fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
+rc = 0
+if (check(handle, 'ODB_release')) then
+  !-- play safe and allow this routine for READONLY databases only
+  if (db(handle)%readonly) then
+    ipoolno = get_poolno(handle, poolno)
+    rc = ODB_swapout(handle, '*', poolno=ipoolno, save=.FALSE.)
+    if (ipoolno == -1) then
+      glbNpools = db(handle)%glbNpools
+      do j=1,glbNpools
+        if (fast_physproc(j) == ODBMP_myproc) then
+          ipoolno = j
+          CALL newio_release_pool32(handle, ipoolno, rc)
+        endif
+      enddo
+    else
+      CALL newio_release_pool32(handle, ipoolno, rc)
+    endif
+  endif ! if (db(handle)%readonly) ...
+endif
+END FUNCTION ODB_release
 
 END MODULE odb

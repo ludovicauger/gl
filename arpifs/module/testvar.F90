@@ -11,7 +11,9 @@ USE YOMDYN, ONLY: TSTEP
 USE YOMGRB, ONLY: NGRBVO, NGRBD, NGRBU, NGRBV, NGRBT, NGRBQ, NGRBLNSP
 USE GRIB_HEADER_DEF
 USE SPECTRAL_FIELDS
-
+USE YOMGMV , ONLY : GMV,GMVS,YT0
+USE YOMGFL , ONLY : GFL
+USE YOM_YGFL , ONLY : YQ
 IMPLICIT NONE
 
 PRIVATE
@@ -29,7 +31,7 @@ TYPE(GRIB_HEADER), SAVE :: test_grib
 CONTAINS
 ! ------------------------------------------------------------------
 
-SUBROUTINE SAVE_TESTVAR(PGP,kdim,ku,kv,kt,kq,ksp,kstep)
+SUBROUTINE SAVE_TESTVAR(kstep)
 
 !     Purpose.
 !     --------
@@ -46,8 +48,7 @@ SUBROUTINE SAVE_TESTVAR(PGP,kdim,ku,kv,kt,kq,ksp,kstep)
 !       C. Fischer  03-04-01 adapted calling sequences to Aladin impacts
 ! --------------------------------------
 
-INTEGER_M, INTENT(IN) :: kdim,ku,kv,kt,kq,ksp,kstep
-REAL_B, INTENT(IN) :: PGP(NPROMA,kdim,NGPBLKS)
+INTEGER_M, INTENT(IN) :: kstep
 
 INTEGER_M :: iflds, ii
 CHARACTER(LEN=20) :: cfile
@@ -84,11 +85,11 @@ IF ( MOD(kstep,nstep_testvar)==0 ) THEN
 
   iflds=4*NFLEVG+1
   ALLOCATE(ZGRID(NPROMA,iflds,NGPBLKS))
-  ZGRID(:,         1:  NFLEVG,:)=PGP(:,ku:ku+NFLEVG-1,:)
-  ZGRID(:,  NFLEVG+1:2*NFLEVG,:)=PGP(:,kv:kv+NFLEVG-1,:)
-  ZGRID(:,2*NFLEVG+1:3*NFLEVG,:)=PGP(:,kt:kt+NFLEVG-1,:)
-  ZGRID(:,3*NFLEVG+1:4*NFLEVG,:)=PGP(:,kq:kq+NFLEVG-1,:)
-  ZGRID(:,4*NFLEVG+1,:)=PGP(:,ksp,:)
+  ZGRID(:,         1:  NFLEVG,:)=GMV(:,:,YT0%MU,:)
+  ZGRID(:,  NFLEVG+1:2*NFLEVG,:)=GMV(:,:,YT0%MV,:)
+  ZGRID(:,2*NFLEVG+1:3*NFLEVG,:)=GMV(:,:,YT0%MT,:)
+  ZGRID(:,3*NFLEVG+1:4*NFLEVG,:)=GFL(:,:,YQ%MP,:)
+  ZGRID(:,4*NFLEVG+1,:)=GMVS(:,YT0%MSP,:)
 
   IF (LTESTSPEC) THEN
     CALL ALLOCATE_SPEC(spectest,nsmax_testvar,nsmax_testvar,4,1,0,igribsp3,igribsp2)
@@ -120,7 +121,7 @@ IF ( MOD(kstep,nstep_testvar)==0 ) THEN
     DEALLOCATE(ZSPDIV)
     DEALLOCATE(ZSP)
 
-    CALL copy_spa_spec(4,1,0,ZSPEC,ZSPSP,ZSP1D,spectest)
+    CALL copy_spa2spec(4,1,0,ZSPEC,ZSPSP,ZSP1D,spectest)
     CALL WRITE_SPEC_GRIB(cfile,spectest)
 
     DEALLOCATE(ZSPEC)

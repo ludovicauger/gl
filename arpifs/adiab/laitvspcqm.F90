@@ -1,5 +1,5 @@
 SUBROUTINE LAITVSPCQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
-                 &,KFLDN,KFLDX,KBUF &
+                 &,KFLDN,KFLDX &
                  &,PDLAT,PCLA,PDLO,KL0,KLEV,PDVER,PVINTWS &
                  &,PXSPSL,PXF,PXSL)
 
@@ -18,7 +18,7 @@ SUBROUTINE LAITVSPCQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !**   Interface.
 !     ----------
 !        *CALL* *LAITVSPCQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                      ,KFLDN,KFLDX,KBUF
+!                      ,KFLDN,KFLDX
 !                      ,PDLAT,PCLA,PDLO,KL0,KLEV,PDVER,PVINTWS
 !                      ,PXSPSL,PXF,PXSL)
 
@@ -35,7 +35,6 @@ SUBROUTINE LAITVSPCQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !          KFLEV   - vertical dimension.
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
-!          KBUF    - number of buffers.
 !          PDLAT   - weight (distance) for horizontal linear interpolation
 !                    on a same latitude.
 !          PCLA    - weights (distances) for horizontal cubic interpolation
@@ -48,8 +47,8 @@ SUBROUTINE LAITVSPCQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !                    grid needed for vertical interpolations.
 !          PDVER   - weights for linear vertical interpolation
 !          PVINTWS - weights for vertical cubic spline interpolation
-!          PXSL    - semi-lagrangian variable.
 !          PXSPSL  - spline repres. of semi-lagrangian variable.
+!          PXSL    - semi-lagrangian variable.
 
 !        OUTPUT:
 !          PXF     - interpolated variable.
@@ -87,41 +86,42 @@ SUBROUTINE LAITVSPCQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 
 USE YOMCVER  , ONLY : VRDETAR
 
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KBUF
-INTEGER_M :: KFLDN
-INTEGER_M :: KFLDX
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KPROMB
-INTEGER_M :: KSTART
-
-REAL_B :: PDLAT(KPROMB,KFLEV)
-REAL_B :: PCLA (KPROMB,KFLEV,2:4)
-REAL_B :: PDLO (KPROMB,KFLEV,0:3)
-INTEGER_M :: KL0(KPROMB,KFLEV,0:3)
+! * INPUT:
+INTEGER_M,INTENT(IN) :: KPROMA
+INTEGER_M,INTENT(IN) :: KPROMB
+INTEGER_M,INTENT(IN) :: KSTART
+INTEGER_M,INTENT(IN) :: KPROF
+INTEGER_M,INTENT(IN) :: KFLEV
+INTEGER_M,INTENT(IN) :: KFLDN
+INTEGER_M,INTENT(IN) :: KFLDX
+REAL_B,INTENT(IN)    :: PDLAT(KPROMB,KFLEV)
+REAL_B,INTENT(IN)    :: PCLA(KPROMB,KFLEV,2:4)
+REAL_B,INTENT(IN)    :: PDLO(KPROMB,KFLEV,0:3)
+INTEGER_M,INTENT(IN) :: KL0(KPROMB,KFLEV,0:3)
 INTEGER_M,INTENT(IN) :: KLEV(KPROMB,KFLEV)
-REAL_B :: PDVER(KPROMB,KFLEV)
-REAL_B :: PVINTWS(KPROMB,KFLEV,1:4)
-REAL_B :: PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
-REAL_B :: PXSPSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
-!     OUTPUT:
-REAL_B :: PXF (KPROMB,KFLEV)
+REAL_B,INTENT(IN)    :: PDVER(KPROMB,KFLEV)
+REAL_B,INTENT(IN)    :: PVINTWS(KPROMB,KFLEV,1:4)
+REAL_B,INTENT(IN)    :: PXSPSL(KPROMA*(KFLDX-KFLDN+1))
+REAL_B,INTENT(IN)    :: PXSL(KPROMA*(KFLDX-KFLDN+1))
 
-!     LOCAL INTEGER SCALARS
+! * OUTPUT:
+REAL_B,INTENT(OUT)   :: PXF (KPROMB,KFLEV)
+
+!     ------------------------------------------------------------------
+
+! * LOCAL INTEGER SCALARS:
 INTEGER_A :: IV0L0, IV0L1, IV0L2, IV0L3, IV1L0, IV1L1, IV1L2, IV1L3,&
             &IV2L0, IV2L1, IV2L2, IV2L3, IV3L0, IV3L1, IV3L2, IV3L3
 INTEGER_M :: JLEV, JROF, IILEV, ILEVQMV
 
-!     LOCAL REAL ARRAYS
+! * LOCAL REAL ARRAYS:
 REAL_B :: ZSURPL(KPROMB)
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: PD, ZCLA2, ZCLA3, ZCLA4, ZDLAT, ZDLO, ZDLO1,&
           &ZDLO2, ZDLO3, ZDVER, &
           &ZLA0LO1, ZLA0LO2, ZLA1LO , ZLA1LO1, ZLA1LO2, ZLA1LO3, &
@@ -131,17 +131,12 @@ REAL_B :: PD, ZCLA2, ZCLA3, ZCLA4, ZDLAT, ZDLO, ZDLO1,&
           &ZF111, ZF112, ZF121, ZF122, ZF211, ZF212, ZF221, ZF222, &
           &ZDMIN, ZDMAX, ZXF, ZMIN ,ZMAX, ZF1, ZF2
 
-
-
-!     LOCAL REAL FUNCTIONS
+! * LOCAL REAL FUNCTIONS:
 REAL_B :: FCLO1
 REAL_B :: FCLO2
 REAL_B :: FCLO3
 REAL_B :: FCLO4
 
-
-
-!     FUNCTIONS:
 FCLO1(PD)=-PD*(PD-_ONE_)*(PD-_TWO_)/6._JPRB
 FCLO2(PD)= _HALF_*(PD+_ONE_)*(PD-_TWO_)*(PD-_ONE_)
 FCLO3(PD)=-_HALF_*(PD+_ONE_)*(PD-_TWO_)* PD

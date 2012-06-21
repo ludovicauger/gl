@@ -33,6 +33,7 @@ SUBROUTINE SULWNEUR(KLEV)
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 09-1999
+!        OPTIMISATION : 05-2003 John Hague
 
 !     ------------------------------------------------------------------
 
@@ -50,6 +51,10 @@ INTEGER_M :: KLEV
 INTEGER_M :: IUNIT
 CHARACTER(LEN=2)   :: CC
 CHARACTER(LEN=100) :: CFILE
+
+REAL_B, ALLOCATABLE :: ZDFSDX(:,:,:,:)
+
+INTEGER_M :: IPERT, JK, JK1
 
 !      ----------------------------------------------------------------
 
@@ -80,15 +85,27 @@ IF (LERADFL2) THEN
   CLOSE(IUNIT)
 ENDIF
 
-ALLOCATE (PDFSDX(2*KLEV+2,2,KLEV+1,KLEV+1))
+ALLOCATE (ZDFSDX(2*KLEV+2,2,KLEV+1,KLEV+1))
+ALLOCATE (PDFSDX(2*KLEV+2,KLEV+1,KLEV+1,2))
 
 !CFILE='/vpp5000/ltmp/rd/pan/datadfsdx'//CC//'.bin'
 CFILE='datadfsdx'//CC//'.bin'
 OPEN(IUNIT,FILE=TRIM(CFILE),FORM="UNFORMATTED")
 
-READ(IUNIT) PDFSDX
+READ(IUNIT) ZDFSDX
+
+DO JK = 1,KLEV+1
+  DO JK1 = 1,KLEV+1
+    DO IPERT = 1, 2*KLEV+2
+      PDFSDX(IPERT,JK1,JK,1) = ZDFSDX(IPERT,1,JK1,JK)
+      PDFSDX(IPERT,JK1,JK,2) = ZDFSDX(IPERT,2,JK1,JK)
+    ENDDO
+  ENDDO
+ENDDO
+
 
 CLOSE(IUNIT)
+DEALLOCATE(ZDFSDX)
 
 !   ------------------------------------------------------------------
 

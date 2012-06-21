@@ -75,34 +75,38 @@ USE YOMCT3   , ONLY : NSTEP
 !        M.Hamrud    : 00-10-25 implementation of transform package
 !        C. Fischer  : 01-03-14 merge Aladin with Arp/IFS version
 !        G. Radnoti  : 01-03-15 Aladin spectral transform package
-!        J.Vivoda     : 03-2002  PC schemes for NH dynamics (LPC_XXXX keys)
+!        J.Vivoda    : 03-2002  PC schemes for NH dynamics (LPC_XXXX keys)
 !     --------------------------------------------------- 
 #endif
 
 IMPLICIT NONE
 
+! * DUMMY:
+CHARACTER*9,INTENT(IN) :: CDCONF
 
-!     LOCAL INTEGER SCALARS
+!     ------------------------------------------------------------------
+
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IJUM
 
-!     LOCAL LOGICAL SCALARS
+! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLCPL
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZCT, ZJUM, ZVT, ZWT
 
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "user_clock.h"
 END INTERFACE
-
-CHARACTER*9 CDCONF
 
 !     ------------------------------------------------------------------
 
 !*       0.    VARIOUS INITIALIZATIONS
 !              -----------------------
 
+call gstats(1889,0)
 CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
 ZCT=ZCT-RSTART
 ZVT=ZVT-RVSTART
@@ -116,6 +120,7 @@ IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0)THEN
   WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOTL '',A9,3F8.3)')&
    &NSTEP,CDCONF,ZVT,ZCT,ZWT
 ENDIF
+call gstats(1889,1)
 
 IF (LOPDIS) THEN
   CALL OPDIS(CDCONF,'STEPOTL ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
@@ -181,7 +186,7 @@ IF(CDCONF(8:8) /= '0')THEN
 
   IF (LELAM) THEN
     IF (LLCPL) CALL ECOUPL1
-    CALL ETRANSDIRH(CDCONF,.FALSE.)
+    CALL ETRANSDIRH(CDCONF)
   ELSE
     CALL TRANSDIRH(CDCONF)
   ENDIF

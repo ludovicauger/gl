@@ -30,9 +30,11 @@ SAVE
 !          are post-processed on a surface to be filtered.
 ! RFPFIL : Filtering function per wave number in the homogenous resolution 
 !          spectrum
+! LFPMAT : .TRUE. if filtering matrix in the homogenous resolution space must be computed
 ! RFPMAT : Filtering matrix in the homogenous resolution space
 
-LOGICAL LFPBED
+LOGICAL :: LFPBED
+LOGICAL :: LFPMAT
 LOGICAL, ALLOCATABLE :: LFPFIL(:)
 
 INTEGER_M :: NFMAX(JPOSDOM)

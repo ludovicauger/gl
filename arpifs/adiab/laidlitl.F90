@@ -1,5 +1,5 @@
 SUBROUTINE LAIDLITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
-                 &,KFLDN,KFLDX,KBUF &
+                 &,KFLDN,KFLDX &
                  &,PDLAT,PDLO,PDLAT5,PDLO5,KL0 &
                  &,PXSL,PXSL5,PXF,PXF5)
 
@@ -14,10 +14,9 @@ SUBROUTINE LAIDLITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !**   Interface.
 !     ----------
 !        *CALL* *LAIDLITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                      ,KFLDN,KFLDX,KBUF
-!                      ,PDLAT,PDLO,KL0,PXSL
-!                      ,PDLAT5,PDLO5,KL0,PXSL5
-!                      ,PXF,PXF5)
+!                      ,KFLDN,KFLDX
+!                      ,PDLAT,PDLO,PDLAT5,PDLO5,KL0
+!                      ,PXSL,PXSL5,PXF,PXF5)
 
 !        Explicit arguments :
 !        --------------------
@@ -32,7 +31,6 @@ SUBROUTINE LAIDLITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !          KFLEV   - vertical dimension.
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
-!          KBUF    - number of buffers.
 !          PDLAT   - weight (distance) for horizontal linear interpolation
 !                    on a same latitude.
 !          PDLO    - weights (distances) for horizontal linear interpolation
@@ -83,32 +81,32 @@ SUBROUTINE LAIDLITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 
 IMPLICIT NONE
 
+! * INPUT:
+INTEGER_M,INTENT(IN) :: KPROMA
+INTEGER_M,INTENT(IN) :: KPROMB
+INTEGER_M,INTENT(IN) :: KSTART
+INTEGER_M,INTENT(IN) :: KPROF
+INTEGER_M,INTENT(IN) :: KFLEV
+INTEGER_M,INTENT(IN) :: KFLDN
+INTEGER_M,INTENT(IN) :: KFLDX
+REAL_B,INTENT(IN)    :: PDLAT(KPROMB,KFLEV)
+REAL_B,INTENT(IN)    :: PDLO(KPROMB,KFLEV,1:2)
+REAL_B,INTENT(IN)    :: PDLAT5(KPROMB,KFLEV)
+REAL_B,INTENT(IN)    :: PDLO5(KPROMB,KFLEV,1:2)
+INTEGER_M,INTENT(IN) :: KL0(KPROMB,KFLEV,1:2)
+REAL_B,INTENT(IN)    :: PXSL(KPROMA*(KFLDX-KFLDN+1))
+REAL_B,INTENT(IN)    :: PXSL5(KPROMA*(KFLDX-KFLDN+1))
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KBUF
-INTEGER_M :: KFLDN
-INTEGER_M :: KFLDX
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KPROMB
-INTEGER_M :: KSTART
+! * OUTPUT:
+REAL_B,INTENT(OUT)   :: PXF (KPROMB,KFLEV)
+REAL_B,INTENT(OUT)   :: PXF5(KPROMB,KFLEV)
 
-REAL_B :: PDLAT(KPROMB,KFLEV)
-REAL_B :: PDLO (KPROMB,KFLEV,1:2)
-INTEGER_M :: KL0(KPROMB,KFLEV,1:2)
-REAL_B :: PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
-REAL_B :: PDLAT5(KPROMB,KFLEV)
-REAL_B :: PDLO5 (KPROMB,KFLEV,1:2)
-REAL_B :: PXSL5(KPROMA*(KFLDX-KFLDN+1)*KBUF)
-!     OUTPUT:
-REAL_B :: PXF (KPROMB,KFLEV)
-REAL_B :: PXF5(KPROMB,KFLEV)
+!     ------------------------------------------------------------------
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: JLEV, JROF
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZDLAT, ZDLAT5, ZDLO1, ZDLO15, ZDLO2, ZDLO25,&
           &ZVALLO1, ZVALLO15, ZVALLO2, ZVALLO25
 

@@ -49,7 +49,7 @@ SUBROUTINE SUEDYN
 !        Modified : 02-03-22 M. Jerczynski : removal of RBELL1 and RBELL2
 !        R. El Khatib : 01-08-07 Pruning options
 !        Modified : 02-04-11 A. Bogatchev : Adding TCDIS
-
+!        Modified : 03-10-01 C.Moussy : count the number of coupling fields
 
 !     ------------------------------------------------------------------
 
@@ -60,19 +60,20 @@ USE YOMCT0   , ONLY : LRUBC    ,NSTOP    ,LFPART2
 USE YOMCST   , ONLY : RD       ,RCVD     ,RKAPPA   ,RPI
 USE YOMDIM   , ONLY : NSMAX    ,NFLEVG
 USE YOMDYN   , ONLY : TSTEP    ,SITIME   ,RTEMRB   ,NRUBC
-USE YEMDYN   , ONLY : NEFRCL   ,TEFRCL   ,XKCOEF   ,HDRUBC,  TCDIS
+USE YEMDYN   , ONLY : NEFRCL   ,TEFRCL   ,XKCOEF   ,HDRUBC,  TCDIS, NDIMCPL
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMGEM   , ONLY : VBH      ,VAH      ,RSTRET
 USE YEMGEO   , ONLY : ELX      ,ELY
 USE YEMLAP   , ONLY : NCPLN    ,NPNE
 USE YOMINI   , ONLY : NEINI
 
+USE YOM_YGFL , ONLY : YGFL,YGFLC
 
 IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: JM, JN, NTRUN
+INTEGER_M :: JM, JN, NTRUN, ICPL, JFL
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZDELTA, ZDIV, ZEPS, ZJM, ZJN, ZPRETP, ZREM, ZXXX
@@ -122,6 +123,16 @@ WRITE(UNIT=NULOUT,FMT='(''TEFRCL = '',F15.1)') TEFRCL
 IF (NRUBC == 2) THEN
   WRITE(UNIT=NULOUT,FMT='('' HDRUBC = '',E15.2)') HDRUBC
 ENDIF
+
+! Test number coupling fields
+ICPL=0
+DO JFL=1,YGFL%NUMFLDS
+  IF (YGFLC(JFL)%LCOUPLING) THEN
+  ICPL=ICPL+1
+  ENDIF
+ENDDO
+NDIMCPL=ICPL  
+
 !     ------------------------------------------------------------------
 
 !*       3.    SOLVE INVERSE HELMHOLTZ EQUATION

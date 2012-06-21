@@ -45,10 +45,11 @@ subroutine vec2gpfe (knumb,kstglo,pvor,pdiv,pt,pq,po3,psp)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,LSPO3
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMJG    , ONLY : NOFCEF
 USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBD   ,NFCEBTU  ,&
             &NFCEBQ   ,NFCEBO3  ,NFCEBSPU ,FCEBUF
+USE YOM_YGFL , ONLY : YO3
 
 
 IMPLICIT NONE
@@ -83,7 +84,7 @@ zfcevor=> zfce(:,NFCEBVO+1 : NFCEBVO+NFLEVG)
 zfcediv=> zfce(:,NFCEBD +1 : NFCEBD +NFLEVG)
 zfcet  => zfce(:,NFCEBTU+1 : NFCEBTU+NFLEVG)
 zfceq  => zfce(:,NFCEBQ +1 : NFCEBQ +NFLEVG)
-if (LSPO3) zfceo3 => zfce(:,NFCEBO3+1 : NFCEBO3+NFLEVG)
+if (YO3%LSP) zfceo3 => zfce(:,NFCEBO3+1 : NFCEBO3+NFLEVG)
 zfcesp => zfce(:,NFCEBSPU+1)
 
 !--- read buffer
@@ -105,7 +106,7 @@ do jlev=1,NFLEVG
     zfcediv(jrof,jlev) = zfcediv(jrof,jlev) + pdiv(jrof,jlev)**2
     zfcet  (jrof,jlev) = zfcet(jrof,jlev)   + pt(jrof,jlev)**2
     zfceq  (jrof,jlev) = zfceq(jrof,jlev)   + pq(jrof,jlev)**2
-    if (LSPO3) then
+    if (YO3%LSP) then
       zfceo3(jrof,jlev) = zfceo3(jrof,jlev) + po3(jrof,jlev)**2
     endif
   enddo

@@ -976,42 +976,32 @@ ZRG=-_ONE_/RG
 
 DO JK = KLEV, 2, -1
   DO JL = KIDIA, KFDIA
-    ZGDPH = RG*(PAPHM1 (JL,JK)-PAPHM1 (JL,JK+1))/&
-     &(PAPHM15(JL,JK)-PAPHM15(JL,JK+1))**2
+    ZGDPH = (PAPHM1 (JL,JK)-PAPHM1 (JL,JK+1))*ZRG
     ZGDPH5=(PAPHM15(JL,JK)-PAPHM15(JL,JK+1))*ZRG
 !...change of dry static energy is converted to flux of d.s.e.
     ZCP =RCPD*RVTMP2*PQM1(JL,JK)
     ZCP5=RCPD*(_ONE_+RVTMP2*PQM15(JL,JK))
-    PDIFTS (JL,JK)=ZCP *(ZTEWODIS5(JL,JK)-ZTEA5(JL,JK))*&
-     &ZGDPH5+&
-     &ZCP5*(ZTEWODIS (JL,JK)-ZTEA (JL,JK))*&
-     &ZGDPH5- &
-     &ZCP5*(ZTEWODIS5(JL,JK)-ZTEA5(JL,JK))*&
-     &ZGDPH*&
-     &ZGDPH5**2+&
+    PDIFTS (JL,JK)=&
+     &ZCP *(ZTEWODIS5(JL,JK)-ZTEA5(JL,JK))*ZGDPH5+ &
+     &ZCP5*(ZTEWODIS (JL,JK)-ZTEA (JL,JK))*ZGDPH5+ &
+     &ZCP5*(ZTEWODIS5(JL,JK)-ZTEA5(JL,JK))*ZGDPH + &
      &PDIFTS (JL,JK+1)
     PDIFTS5(JL,JK)=ZCP5*(ZTEWODIS5(JL,JK)-ZTEA5(JL,JK))*&
      &ZGDPH5+PDIFTS5(JL,JK+1)
 !...changes in Q,U,V tendencies are converted to fluxes
-    PDIFTQ (JL,JK)=(PQE (JL,JK)-ZQEA (JL,JK))*&
-     &ZGDPH5-&
-     &(PQE5(JL,JK)-ZQEA5(JL,JK))*&
-     &ZGDPH*&
-     &ZGDPH5**2+&
+    PDIFTQ (JL,JK)=&
+     &(PQE (JL,JK)-ZQEA (JL,JK))*ZGDPH5+ &
+     &(PQE5(JL,JK)-ZQEA5(JL,JK))*ZGDPH + &
      &PDIFTQ (JL,JK+1)
     PDIFTQ5(JL,JK)=(PQE5 (JL,JK)-ZQEA5(JL,JK))*ZGDPH5+PDIFTQ5(JL,JK+1)
-    PSTRTU (JL,JK)=(PVOM (JL,JK)-ZUEA (JL,JK))*&
-     &ZGDPH5-&
-     &(PVOM5(JL,JK)-ZUEA5(JL,JK))*&
-     &ZGDPH*&
-     &ZGDPH5**2+&
+    PSTRTU (JL,JK)=&
+     &(PVOM (JL,JK)-ZUEA (JL,JK))*ZGDPH5+ &
+     &(PVOM5(JL,JK)-ZUEA5(JL,JK))*ZGDPH + &
      &PSTRTU (JL,JK+1)
     PSTRTU5(JL,JK)=(PVOM5(JL,JK)-ZUEA5(JL,JK))*ZGDPH5+PSTRTU5(JL,JK+1)
-    PSTRTV (JL,JK)=(PVOL (JL,JK)-ZVEA (JL,JK))*&
-     &ZGDPH5-&
-     &(PVOL5(JL,JK)-ZVEA5(JL,JK))*&
-     &ZGDPH*&
-     &ZGDPH5**2+&
+    PSTRTV (JL,JK)=&
+     &(PVOL (JL,JK)-ZVEA (JL,JK))*ZGDPH5+ &
+     &(PVOL5(JL,JK)-ZVEA5(JL,JK))*ZGDPH + &
      &PSTRTV (JL,JK+1)
     PSTRTV5(JL,JK)=(PVOL5(JL,JK)-ZVEA5(JL,JK))*ZGDPH5+PSTRTV5(JL,JK+1)
   ENDDO

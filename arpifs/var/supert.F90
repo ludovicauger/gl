@@ -46,6 +46,7 @@ SUBROUTINE SUPERT(PERTURB,PVAL)
 !     C.Fischer    99-03-04 : Not without relationship to E Holm's comment,
 !                             provide scaled perturbations for the mean wind
 !                             in Aladin
+!     M.Fisher     02-09-30 : RANDOM_NUMBERS
 !     Y.Tremolet   02-11-12 : Use control_vectors.
 !     C.Soci       03-05-23 : Provisional switch off of setimzero for LAM
 !                             (zeros produce corrupted TL tests in e501)
@@ -54,9 +55,11 @@ SUBROUTINE SUPERT(PERTURB,PVAL)
 #include "tsmbkind.h"
 
 USE YOMCT0, ONLY: LELAM
-USE YOMCVA, ONLY: RSCALPSQRT_DV
+USE YOMDIM, ONLY: NFLEVG, NSPEC2G, NS3D, NS2D
+USE YOMCVA, ONLY: RSCALPSQRT_DV, NVA3D, NVA2D
 USE CONTROL_VECTORS
-use yomlun, only: nulout
+USE RANDOM_NUMBERS
+
 
 IMPLICIT NONE
 
@@ -64,12 +67,36 @@ TYPE(control_vector), INTENT(INOUT) :: PERTURB
 REAL_B, INTENT(IN) :: PVAL
 
 REAL_B, ALLOCATABLE :: ZRAND(:)
+REAL_B :: ZRAND2(NSPEC2G), ZRAND3(NSPEC2G*NFLEVG)
+INTEGER_M :: ii,jj,jf
 
 !     ------------------------------------------------------------------
 
-! This part is duplicated on all PEs (but reproducible).
+! This part is duplicated on all PEs.
+ii=0
 ALLOCATE(ZRAND(perturb%nsizeg))
-CALL RANDOM_NUMBER1(ZRAND,perturb%nsizeg)
+CALL INITIALIZE_RANDOM_NUMBERS (1)
+
+! 2D fields first
+CALL UNIFORM_DISTRIBUTION(ZRAND2)
+DO jf=1,NVA2D
+  DO jj=1,NSPEC2G
+    ii=ii+1
+    ZRAND(ii)=ZRAND2(jj)
+  ENDDO
+ENDDO
+
+! Then 3D fields
+CALL UNIFORM_DISTRIBUTION(ZRAND3)
+DO jf=1,NVA3D
+  DO jj=1,NSPEC2G*NFLEVG
+    ii=ii+1
+    ZRAND(ii)=ZRAND3(jj)
+  ENDDO
+ENDDO
+
+! Remaining part is done at once.
+CALL UNIFORM_DISTRIBUTION(ZRAND(ii+1:perturb%nsizeg))
 perturb=ZRAND
 DEALLOCATE(ZRAND)
 
@@ -77,7 +104,8 @@ DEALLOCATE(ZRAND)
 perturb%data(:) = pval * (_ONE_-_TWO_*perturb%data(:))
 perturb%data(:) = perturb%data(:) * RSCALPSQRT_DV%data(:)
 
-IF (perturb%ltovscv) perturb%data(perturb%bgn_tv:perturb%end_tv) = _ZERO_
+IF (perturb%ltovscv) perturb%tovscv(:) = _ZERO_
+IF (perturb%npara>0) perturb%params(:) = _ZERO_
 IF (.NOT.LELAM) CALL SETIMZERO(perturb)
 
 RETURN

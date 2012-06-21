@@ -81,7 +81,8 @@ IOassign_read(const char  *IOASSIGN,
 	rc = -3;
 	goto finish;
       }
-      
+
+      ioassign->hash = IOassign_hash(file);
       ioassign->filename  = IOstrdup(file);
       ioassign->aliasname = IOstrdup(alias);
       
@@ -90,7 +91,8 @@ IOassign_read(const char  *IOASSIGN,
       
       if (iostuff_debug) {
 	fprintf(stderr,
-		"\n==> file='%s', alias='%s', bins=%d, bufsizes=(%d,%d), prealloc=(%d,%d), compr=(%d,%d), concat=%d, maxproc=%d",
+		"\n==> hash=%u, file='%s', alias='%s', bins=%d, bufsizes=(%d,%d), prealloc=(%d,%d), compr=(%d,%d), concat=%d, maxproc=%d",
+		ioassign->hash,
 		ioassign->filename, ioassign->aliasname, ioassign->numbins,
 		ioassign->readbufsize, ioassign->writebufsize,
 		ioassign->prealloc, ioassign->extent,

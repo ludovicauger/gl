@@ -61,7 +61,7 @@ INTEGER_M,        INTENT(IN) :: KSCALE
 
 REAL_B, ALLOCATABLE :: ZGP(:,:,:), ZGT(:,:)
 
-INTEGER_M :: JKGLO, IVOR, IDIV, IT, IQ, IO3, ISV, ISP, ICEND, IBL, IOFF, &
+INTEGER_M :: JKGLO, IVOR, IDIV, IT, IQ, IO3, ISP, ICEND, IBL, IOFF, &
            & IGPTOT, IMAXFLDS, INGPBLKS
 
 INTERFACE
@@ -77,7 +77,7 @@ ELSE
   IGPTOT = GRID_DEFINITION(KSCALE)%NGPTOT
 ENDIF
 
-IMAXFLDS = NFLEVG*SUM(NVA3D)+SUM(NVA2D)
+IMAXFLDS = NFLEVG*NVA3D+NVA2D
 INGPBLKS = (IGPTOT+NPROMA-1)/NPROMA
 
 ALLOCATE (ZGP(NPROMA,IMAXFLDS,INGPBLKS))
@@ -85,7 +85,7 @@ ALLOCATE (ZGT(NPROMA,IMAXFLDS))
 
 CALL TRANSINV_WAVELET (KSCALE, ZGP, SPA3, SPA2)
 
-CALL GP_OFFSETS (IVOR, IDIV, IT, IQ, IO3, ISV, ISP)
+CALL GP_OFFSETS (IVOR, IDIV, IT, IQ, IO3, ISP)
 
 DO JKGLO=1,IGPTOT,NPROMA
   ICEND=MIN(NPROMA,IGPTOT-JKGLO+1)
@@ -98,15 +98,15 @@ DO JKGLO=1,IGPTOT,NPROMA
 !    matrices in scale-dependent grid space for wavelet Jb.
 
     CALL JBVCORG (CDSELECT(1:1),KSCALE,ICEND &
-               &,GRID_DEFINITION(KSCALE)%GELAM(IOFF)&
-               &,GRID_DEFINITION(KSCALE)%GELAT(IOFF)&
+               &,GRID_DEFINITION(KSCALE)%GELAM(IOFF:)&
+               &,GRID_DEFINITION(KSCALE)%GELAT(IOFF:)&
                &,ZGP(1,IVOR,IBL) ,ZGP(1,IDIV,IBL)&
                &,ZGP(1,IT,IBL)   ,ZGP(1,IQ,IBL)&
-               &,ZGP(1,IO3,IBL)  ,ZGP(1,ISV,IBL)&
+               &,ZGP(1,IO3,IBL)&
                &,ZGP(1,ISP,IBL)&
                &,ZGT(1,IVOR)     ,ZGT(1,IDIV)&
                &,ZGT(1,IT)       ,ZGT(1,IQ)&
-               &,ZGT(1,IO3)      ,ZGT(1,ISV)&
+               &,ZGT(1,IO3)&
                &,ZGT(1,ISP))
 
     ZGP(1:ICEND,:,IBL) = ZGT(1:ICEND,:)
@@ -114,11 +114,11 @@ DO JKGLO=1,IGPTOT,NPROMA
 !    Calculate vertical covariance matrices
 
     CALL SUJBWAVVC (KSCALE,ICEND &
-               &,GRID_DEFINITION(KSCALE)%GELAM(IOFF)&
-               &,GRID_DEFINITION(KSCALE)%GELAT(IOFF)&
+               &,GRID_DEFINITION(KSCALE)%GELAM(IOFF:)&
+               &,GRID_DEFINITION(KSCALE)%GELAT(IOFF:)&
                &,ZGP(1,IVOR,IBL) ,ZGP(1,IDIV,IBL)&
                &,ZGP(1,IT,IBL)   ,ZGP(1,IQ,IBL)&
-               &,ZGP(1,IO3,IBL)  ,ZGP(1,ISV,IBL)&
+               &,ZGP(1,IO3,IBL) &
                &,ZGP(1,ISP,IBL))
   ELSE 
     WRITE (NULOUT,*) 'JBVCOR_WAVELET: INVALID VALUE FOR CDSELECT: ',CDSELECT

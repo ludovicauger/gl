@@ -5,19 +5,18 @@ SUBROUTINE NNMI2AD(KTYPE)
 
 USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NCMAX    ,NCPEC    ,&
             &NCPEC2   ,NTMAX    ,NTPEC2   ,NUMCP
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP,SP5A3, SP5A2
 USE YOMLAP   , ONLY : NASM0    ,NACM0    ,NATM0    ,NCVALUE  ,&
             &NTVALUE  ,NSTREL   ,MYMS     ,RCAPDI   ,RCAPIN   ,&
             &RTAPDI   ,RTAPIN
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMOD    ,NVMODPP  ,&
-            &LTIDEDG  ,LRPIMP   ,LTRANS   ,LSPNDG
+            &LRPIMP   ,LTRANS   ,LSPNDG
 USE YOMLUN   , ONLY : NULOUT   ,NULDILA  ,NULCONT  ,NULROTC
 USE YOMGEM   , ONLY : NSTTYP   ,RLOCEN
 USE YOMCT0   , ONLY : NSTART
 USE YOMCT1   , ONLY : N1SDI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMUL   , ONLY : N
-USE YOMSP    , ONLY : SP5A3, SP5A2
 USE YOMVAR   , ONLY : LTRREF
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
@@ -79,7 +78,7 @@ USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 !        M.Hamrud   : 95-10-30 : Changed CLCONF def.
 !        C.Temperton: 98-03-11 : bugfix             
 !        R. El Khatib : 01-08-07 Pruning options
-!	 G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
+!        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 !***************************************************************************
 #endif
 
@@ -349,10 +348,12 @@ ITERATION_LOOP: DO JITER=ITERMAX,1,-1
     ISPORTS = NSTTYP-1
     ITYPFLD = 2
     IDIRTR = -1
-    CALL TRAGEOAD(NULROTC,NULCONT,NULOUT,&
-     &IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NCMAX,NACM0,&
-     &NCPEC2,NUMCP,MYMS,&
-     &ISPORTS,ITYPFLD,IDIRTR,RLOCEN,_ZERO_,ZVDTT,ZVDTR)
+    CALL ABOR1('NNMI2AD: LLTRAGEO DEAD')
+
+!    CALL TRAGEOAD(NULROTC,NULCONT,NULOUT,&
+!     &IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NCMAX,NACM0,&
+!     &NCPEC2,NUMCP,MYMS,&
+!     &ISPORTS,ITYPFLD,IDIRTR,RLOCEN,_ZERO_,ZVDTT,ZVDTR)
 
 ! Vorticity and divergence on the real sphere are transformed into
 ! stream function and velocity potential : ZVDTR --> ZVDTR
@@ -393,7 +394,6 @@ ITERATION_LOOP: DO JITER=ITERMAX,1,-1
 
   N= -1
   ISPACE= 1
-  LTIDEDG= .FALSE.
   CALL MOPRJMAD(ZVDTR,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP,NVMOD,NVMODPP,IMO,ISPACE)
 
 !     ------------------------------------------------------------------
@@ -426,10 +426,10 @@ ITERATION_LOOP: DO JITER=ITERMAX,1,-1
     WRITE(NULOUT,'(''   CALL TO TRAGEOAD, IDIR = +1 '' )')
     IDIRTR  = 1
 
-    CALL TRAGEOAD(NULROTC,NULDILA,NULOUT,&
-     &IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NCMAX,NACM0,&
-     &NCPEC2,NUMCP,MYMS,&
-     &ISPORTS,ITYPFLD,IDIRTR,RLOCEN,_ZERO_,ZVDTT,ZVDTR)
+!    CALL TRAGEOAD(NULROTC,NULDILA,NULOUT,&
+!     &IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NCMAX,NACM0,&
+!     &NCPEC2,NUMCP,MYMS,&
+!     &ISPORTS,ITYPFLD,IDIRTR,RLOCEN,_ZERO_,ZVDTT,ZVDTR)
 
 ! Vorticity and divergence (transformed sphere) are first transformed into
 ! stream function and velocity potential before the call to TRAGEO.

@@ -1,8 +1,8 @@
- subroutine odb2bufr_fos_054(output_unit,error)
+ subroutine odb2bufr_fos_057(output_unit,error)
 #include "tsmbkind.h"
 !
 !
-!**** *odb2bufr_fos_054*
+!**** *odb2bufr_fos_057*
 !
 !
 !     Purpose.
@@ -80,17 +80,17 @@
     INTEGER_M                  :: ival
     INTEGER_M                  :: i_001007, i_004001, i_004002
     INTEGER_M                  :: i_004003, i_004004, i_004005, i_004006, i_005001
-    INTEGER_M                  :: i_006001, i_012062
+    INTEGER_M                  :: i_006001, i_012063, i_005042
     INTEGER_M                  :: i_224000, i_236000, i_031031, i_001031
     INTEGER_M                  :: i_001032, i_008023
     INTEGER_M                  :: i_033211
     INTEGER_M                  :: i_224255, i_237000
     INTEGER_M                  :: i_224000old, i_008023old,i_224255old,i_237000old
-    INTEGER_M                  :: i_012062old
+    INTEGER_M                  :: i_012063old, i_005042old
 !   Local variable
 
 
-    INTEGER_M                  :: i,j , jj, ij, isubtype, iii, ii, k
+    INTEGER_M                  :: i,j , jj, ij, isubtype, iii, ii, k, kij
     INTEGER_M                  :: iret
     INTEGER_M                  :: iunit
     INTEGER_M                  :: ierr
@@ -98,14 +98,14 @@
     INTEGER_M                  :: ioffset
     INTEGER_M                  :: n
     INTEGER_M                  :: jbodyold
-    INTEGER_M                  :: rdbtype
+    INTEGER_M                  :: rdbtype, ios
 
     INTEGER_M, parameter     :: number_of_fos=5
     INTEGER_M, dimension(number_of_fos) :: fos=(/35, 33, 34, 36, 32/)
 
     INTEGER_M                  :: isubs
-    INTEGER_M,parameter        :: subsets_to_pack=250
-    INTEGER_M                  :: no_var_054
+    INTEGER_M,parameter        :: subsets_to_pack=60
+    INTEGER_M                  :: no_var_057
 
 !-------------------------------------------------------------------------------
 ! subroutine interface
@@ -145,6 +145,12 @@ implicit none
       jbufr       =  0
       bufr_offset = -1
 
+      kdleng=20
+      kdata(1)=324
+      kdata(2)=648
+      do i=3,kdleng
+      kdata(i)=324
+      end do
 
 !     Create content of section 2
 
@@ -176,21 +182,25 @@ implicit none
       n=n+1
       ktdlst( n)=006001
       n=n+1
-      ktdlst( n)=101019
+      ktdlst( n)=104000
       n=n+1
-      ktdlst( n)=012062
+      ktdlst( n)=031002
       n=n+1
-      ktdlst( n)=201132
+      ktdlst( n)=201134
       n=n+1
-      ktdlst( n)=012062
+      ktdlst( n)=005042
       n=n+1
       ktdlst( n)=201000
+      n=n+1
+      ktdlst( n)=012063
       n=n+1
       ktdlst( n)=224000
       n=n+1
       ktdlst( n)=236000
       n=n+1
-      ktdlst( n)=101020
+      ktdlst( n)=101000
+      n=n+1
+      ktdlst( n)=031002
       n=n+1
       ktdlst( n)=031031
       n=n+1
@@ -200,7 +210,9 @@ implicit none
       n=n+1
       ktdlst( n)=008023
       n=n+1
-      ktdlst( n)=101020
+      ktdlst( n)=101000
+      n=n+1
+      ktdlst( n)=031002
       n=n+1
       ktdlst( n)=224255
       do i=2,number_of_fos
@@ -215,7 +227,9 @@ implicit none
          n=n+1
          ktdlst( n)=008023
          n=n+1
-         ktdlst( n)=101020
+         ktdlst( n)=101000
+         n=n+1
+         ktdlst( n)=031002
          n=n+1
          ktdlst( n)=224255
       end do
@@ -246,7 +260,9 @@ implicit none
       n=n+1
       template(n)=006001
       n=n+1
-      template(n)=012062
+      template(n)=005042
+      n=n+1
+      template(n)=012063
       n=n+1
       template(n)=224000
       n=n+1
@@ -260,7 +276,7 @@ implicit none
       n=n+1
       template(n)=237000
 
-      kdleng=3
+      kdleng=20
 
       call get_templateidx(subtype,ktdlen,ktdlst,kdleng,kdata,template,templateidx)
 
@@ -288,7 +304,9 @@ implicit none
       n=n+1
       i_006001=templateidx(n)
       n=n+1
-      i_012062=templateidx(n)
+      i_005042=templateidx(n)
+      n=n+1
+      i_012063=templateidx(n)
       n=n+1
       i_224000=templateidx(n)
       n=n+1
@@ -304,12 +322,16 @@ implicit none
 
 
 
-      kel=176
+      kel=kvals/subsets_to_pack
+      if( kel > kelem) kel=kelem
+      kel=6000
+
       first=1
       values=rvind
       isubs=0
 
-      i_012062old=i_012062
+      i_005042old=i_005042
+      i_012063old=i_012063
       i_224255old=i_224255
 
       i_224000old=i_224000
@@ -319,9 +341,10 @@ implicit none
 
       do jhdr=1,nrows_hdr
 
-      no_var_054=hdr(jhdr,i_numlev)
+      no_var_057=hdr(jhdr,i_numlev)
 
-      i_012062=i_012062old
+      i_005042=i_005042old
+      i_012063=i_012063old
       i_224255=i_224255old
 
       i_224000=i_224000old
@@ -367,7 +390,14 @@ implicit none
          second=reminder - minute*100
 
          yident=transfer(hdr(jhdr,i_statid),yident)
-         read(yident,'(i8)') station_o
+         read(yident,'(i8)',iostat=ios) station_o
+         if(ios /= 0) then
+            print*,'Internal read error ',ios
+            print*,'Statid =',yident , ' Subtype =',isubtype
+            print*,'station_o set to zero'
+            station_o=0
+         end if
+
 
          latitude=hdr(jhdr,i_lat)
          longitude=hdr(jhdr,i_lon)
@@ -422,6 +452,7 @@ implicit none
          values(i_004006+iptsub)=second
          values(i_005001+iptsub)=latitude
          values(i_006001+iptsub)=longitude
+         values(i_006001+1+iptsub)=no_var_057    ! delayed replication for analysis variables
 
          
          do i= 1, number_of_fos
@@ -435,21 +466,23 @@ implicit none
          values(i_224000+iptsub)=_ZERO_
          if(i == 1) then
             values(i_236000+iptsub)=_ZERO_
+            values(i_236000+1+iptsub)=no_var_057*2   ! delayed replication for bitmap
+            values(i_008023+1+iptsub)=no_var_057     ! delayed replication for first order stat
          else
             values(i_237000+iptsub)=_ZERO_
+            values(i_008023+1+iptsub)=no_var_057   ! delayed replication
          end if
 
-         values(i_008023-2+iptsub)=98.0_JPRB
+         values(i_008023-2+iptsub)=98.0_JPRB    ! generating centre
          values(i_008023-1+iptsub)=65.0_JPRB    ! 4Dvar
-         values(i_008023 +iptsub)=fos(i)
-         values(i_008023+1+iptsub)=6.0_JPRB
+         values(i_008023 +iptsub)=fos(i)        ! first order statistics
 
          k=0
 
          do while (body(jbody,1) == bufr_offset)
 
          k=k+1
-         if( k > no_var_054 ) exit
+         if( k > no_var_057 ) exit
 
            select case ( nint(body(jbody,j_varno)))
 
@@ -457,9 +490,11 @@ implicit none
                case (  119 )
 !                             rawbt
                  if(i == 1) then
-                    values(i_012062+iptsub)=body(jbody,j_obsvalue)
+                    values(i_005042+iptsub)=body(jbody,j_press)
+                    i_005042=i_005042+2
+                    values(i_012063+iptsub)=body(jbody,j_obsvalue)
+                    i_012063=i_012063+2
                     values(i_224255+iptsub)= errstat(jbody,errstatidx(i))
-                    i_012062=i_012062+1
                     i_224255=i_224255+1
                  else
                     values(i_224255+iptsub)=  errstat(jbody,errstatidx(i))
@@ -480,11 +515,11 @@ implicit none
          enddo ! do while (body ...
 
          if(i /=1 ) then
-            i_237000=i_237000+25
+            i_237000=i_237000+330
          end if
          i_224000=i_237000-1
          i_008023=i_237000+3
-         i_224255=i_237000+4
+         i_224255=i_237000+5
 
          end do ! for fos number
 
@@ -493,16 +528,22 @@ implicit none
 
 !        Set bitmap
 !        -----------
-         no_elements=20
+         no_elements=no_var_057*2
 
          call create_bitmap(i_031031,no_elements,isubs,kel, values)
 
+         do k=1,isubs
+         do ij=i_031031,i_031031+no_elements-1,2
+         kij=ij+(k-1)*kel
+         values(kij)=1.
+         end do
+         end do
 
 
 !        Back into BUFR format
 !        ---------------------
 
-         kdleng=7
+         kdleng=20
          ksec3(3)=isubs
          if(isubs > 1) then
             ksec3(4)=192       !  compress
@@ -522,6 +563,7 @@ implicit none
             call bexit(2)
          end if
 
+         
          select case (ksec1(6))
 
                 case  (  0)
@@ -598,4 +640,4 @@ implicit none
 
     return
 
- end subroutine odb2bufr_fos_054
+ end subroutine odb2bufr_fos_057

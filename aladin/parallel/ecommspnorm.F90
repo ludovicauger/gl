@@ -40,13 +40,14 @@ SUBROUTINE ECOMMSPNORM(KIOMASTER,PMEAN)
 !     Modifications.
 !     --------------
 !        Original : 03-05-19
+!          G. Radnoti: 2003-07-21: Fix for nprtrv>1
 !     ------------------------------------------------------------------
 #endif
 
-USE YOMCT0   , ONLY : NPRTRV
+USE YOMCT0   , ONLY : NPRTRV   ,NPROC, NPRTRW
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG
-USE YEMSP    , ONLY : SPUB     ,SPVB
-USE YOMMP    , ONLY : MYSETW   ,NUMLL
+USE YOMSP    , ONLY : SPUB     ,SPVB
+USE YOMMP    , ONLY : MYSETW   ,NUMLL  ,MYPROC
 USE MPL_MODULE
 
 IMPLICIT NONE
@@ -54,41 +55,39 @@ IMPLICIT NONE
 INTEGER_M, INTENT(IN)    :: KIOMASTER
 REAL_B,    INTENT(OUT)   :: PMEAN(NFLEVG)
 
-INTEGER_M :: JLEV, IPRGPNS, IPRGPEW, IPRTRW, IPRTRV, JV
+INTEGER_M :: JLEV, IPRGPNS, IPRGPEW, IPRTRW, IPRTRV, JV, JPROC
 
-REAL_B :: ZMEAN(NFLEVL)
-
+REAL_B :: ZMEAN(NFLEVL),ZBUF(NFLEVG*NPRTRW)
+INTEGER_M :: INUMLL(NPROC)
 !     ------------------------------------------------------------------
 
-!     1.    Find IOMASTER's W set
-!           ---------------------
-
-CALL PE2SET(KIOMASTER,IPRGPNS,IPRGPEW,IPRTRW,IPRTRV)
-
-IF (MYSETW == IPRTRW) THEN
+DO JPROC=1,NPROC
+  CALL PE2SET(JPROC,IPRGPNS,IPRGPEW,IPRTRW,IPRTRV)
+  INUMLL(JPROC)=NUMLL(IPRTRV)
+ENDDO
 
 !     1.    Compute mean wind contribution
 !           ------------------------------
 
-  DO JLEV=1,NFLEVL
+DO JLEV=1,NFLEVL
     ZMEAN(JLEV)=_HALF_*(SPUB(JLEV)*SPUB(JLEV)+SPVB(JLEV)*SPVB(JLEV))
-  ENDDO
+ENDDO
 
 !     2.    Communications
 !           --------------
 
-  IF (NPRTRV == 1) THEN
-    DO JLEV=1,NFLEVG
-      PMEAN(JLEV)=ZMEAN(JLEV)
-    ENDDO
-  ELSE
-    DO JV=1,NPRTRV
-      CALL MPL_GATHERV(PSENDBUF=ZMEAN,KROOT=KIOMASTER,PRECVBUF=PMEAN, &
-       & KRECVCOUNTS=NUMLL,CDSTRING='ECOMMSPNORM:')
-    ENDDO 
-  ENDIF
-
+IF (NPRTRV == 1) THEN
+   DO JLEV=1,NFLEVG
+     PMEAN(JLEV)=ZMEAN(JLEV)
+   ENDDO
+ELSE
+   CALL MPL_GATHERV(PSENDBUF=ZMEAN,KROOT=KIOMASTER,PRECVBUF=ZBUF, &
+      & KRECVCOUNTS=INUMLL,CDSTRING='ECOMMSPNORM:')
+   IF (MYPROC == KIOMASTER) THEN
+     PMEAN(1:NFLEVG)=ZBUF(1:NFLEVG)
+   ENDIF 
 ENDIF
+
 
 !     ------------------------------------------------------------------
 

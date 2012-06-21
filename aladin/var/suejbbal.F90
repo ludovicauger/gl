@@ -85,6 +85,7 @@ ENDIF
 !  1. Setup of the statistical balance operator (J.Derber, L.Berre)
 
 IOMASTER = 1
+CALL GSTATS(1811,0)
 
 WRITE(NULOUT,*) 'Read data for statistical balance operator'
 
@@ -255,6 +256,7 @@ IF (MYPROC==IOMASTER) THEN
   ENDDO
   CLOSE(NULTMP)
 ENDIF
+CALL GSTATS(1811,1)
 
 !  2.1 Distribute to other processors
 
@@ -264,6 +266,7 @@ ENDIF
 
 !  2.2 Convert into model geometry
 
+CALL GSTATS(1811,0)
 IF (IFLEV/=NFLEVG)CALL ABOR1(' Vertical balance interpol not implemented')
 IF (NSMAX>ITRUNC) CALL ABOR1(' Stat balance is only up to NSMAX')
 IF (NSMAX<ITRUNC) WRITE(NULOUT,*) 'Truncating balance'
@@ -282,7 +285,12 @@ DO JMLOC = 1, NUMP
     BFACT(INMLOC) = ZBFACT(INMG)
   ENDDO
 ENDDO
+CALL GSTATS(1811,1)
 
+IF (ALLOCATED(ZSTPS)) DEALLOCATE(ZSTPS)
+IF (ALLOCATED(ZSDIV)) DEALLOCATE(ZSDIV)
+IF (ALLOCATED(ZSHUM)) DEALLOCATE(ZSHUM)
+IF (ALLOCATED(ZBFACT)) DEALLOCATE(ZBFACT)
 
 RETURN
 END SUBROUTINE SUEJBBAL

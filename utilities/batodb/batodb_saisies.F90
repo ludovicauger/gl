@@ -55,7 +55,8 @@ implicit none
       ioch = KBITEC(ioch,int(ZDATALOC(jobs,6)),21)
     elseif (iotp == NAIREP ) then
       ioch = KBITEC(ioch,mod(itypspe,10),11)  ! systeme de navigation
-      ioch = KBITEC(ioch,(itypspe/10),16)     ! phase de vol
+!x      ioch = KBITEC(ioch,(itypspe/10),16)     ! phase de vol
+      ioch = KBITEC(ioch,(itypspe/10),21)     ! phase de vol
     elseif (iotp == NSATOB ) then
       ioch = KBITEC(ioch,itypspe,11)            ! code producteur
       ioch = KBITEC(ioch,mod(idivers,10),21)    ! methode de calcul des vents

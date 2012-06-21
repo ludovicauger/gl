@@ -7,25 +7,12 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSMAX    ,NSPEC2   ,NUMP
 USE YOMCT0   , ONLY : LSIDG    ,LFULLIMP  ,NPRTRV
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLAP   , ONLY : MYMS
-USE YOMSP    , ONLY : SPAUX    ,SPVOR    ,SPDIV    ,SPT      ,&
-            &SPQ      ,SPO3    ,SPSV     ,SPSP
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,&
+            &SPSP     ,SPGFL
 USE YOMMP    , ONLY : MYSETN   ,NPTRMF   ,NSPSTAF  ,NPSP     ,&
             &NSPEC2V  ,NSPEC2VF
 USE YOMDYN   , ONLY : LIMPF    ,LVERFLT
-USE YOMFIMP  , ONLY : SPVORX, SPTX, SPSPX, SPDIVX
-
-IMPLICIT NONE
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I3DF, ICOUNT, IEND, IM, ISPEC2V, ISTA, ITYPE, JMLOCF
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLONEM
-
-!     LOCAL REAL SCALARS
-REAL_B :: Z
-
+USE YOM_YGFL , ONLY : YGFL
 
 #ifdef DOC
 
@@ -76,14 +63,39 @@ REAL_B :: Z
 !        E. Holm    : 97-08-20 Call to trmtos/trstom includes ozone
 !        M. Szczech: 00-04-18 Add horizontal diffusion for thermodynamic ozon
 !        D.Salmond (15-10-01) FULLIMP mods
-------------------------------------------------------------------
+!     ------------------------------------------------------------------
 #endif
 
+IMPLICIT NONE
 
-
-
-!     DUMMY:
+! * DUMMY:
 CHARACTER*1,INTENT(IN) :: CDCONF
+
+!     ------------------------------------------------------------------
+
+! * LOCAL REAL ARRAYS:
+REAL_B ::  ZSPVORG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
+REAL_B ::  ZSPDIVG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
+REAL_B ::  ZSPTG  (NFLEVG,MAX(NSPEC2V,NSPEC2VF))
+REAL_B ::  ZSPSPG (MAX(NSPEC2V,NSPEC2VF))
+REAL_B ::  ZDUMGFL(NFLEVL,NSPEC2,YGFL%NUMSPFLDS)
+REAL_B ::  ZDUMGFLG(NFLEVG,MAX(NSPEC2V,NSPEC2VF),YGFL%NUMSPFLDS)
+REAL_B ::  ZSPVORGX(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
+REAL_B ::  ZSPDIVGX(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
+REAL_B ::  ZSPTGX  (NFLEVG,MAX(NSPEC2V,NSPEC2VF))
+REAL_B ::  ZSPSPGX (MAX(NSPEC2V,NSPEC2VF))
+
+! * LOCAL REAL SCALARS:
+REAL_B :: Z
+
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LTEMP
+LOGICAL :: LLONEM
+
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: I3DF, ICOUNT, IEND, IM, ISPEC2V, ISTA, ITYPE, JMLOCF
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "trmtos.h"
@@ -92,19 +104,6 @@ INTERFACE
 #include "spchor.h"
 #include "brptob.h"
 END INTERFACE
-
-!     LOCAL:
-REAL_B ::  ZSPVORG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
-REAL_B ::  ZSPDIVG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
-REAL_B ::  ZSPTG  (NFLEVG,MAX(NSPEC2V,NSPEC2VF))
-REAL_B ::  ZSPSPG (MAX(NSPEC2V,NSPEC2VF))
-REAL_B ::  ZDUM(NFLEVL,NSPEC2)
-REAL_B ::  ZDUMG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
-REAL_B ::  ZSPVORGX(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
-REAL_B ::  ZSPDIVGX(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
-REAL_B ::  ZSPTGX  (NFLEVG,MAX(NSPEC2V,NSPEC2VF))
-REAL_B ::  ZSPSPGX (MAX(NSPEC2V,NSPEC2VF))
-LOGICAL :: LTEMP
 
 !     ------------------------------------------------------------------
 
@@ -123,21 +122,20 @@ ENDIF
 
 IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.CDCONF == 'P') THEN
 
-
   IF (CDCONF == 'P') THEN
 
-!           * FILTERING OF FULL-POS SPECTRAL FIELDS.
+!   * FILTERING OF FULL-POS SPECTRAL FIELDS.
 
     CALL SPOS
 
   ELSE
 
-!           * SEMI-IMPLICIT SCMEME AND TRANSPOSITIONS.
+!   * SEMI-IMPLICIT SCMEME AND TRANSPOSITIONS.
 
     IF (CDCONF /= 'F') THEN
 
-!             Transpose spectral data to vertical columns
-!             Vorticity is only required if LIMPF=.T. OR LVERFLT=.T.
+!     * Transpose spectral data to vertical columns
+!       Vorticity is only required if LIMPF=.T. OR LVERFLT=.T.
 
       IF (LIMPF.OR.LVERFLT) THEN
         ITYPE=1
@@ -148,19 +146,18 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.CDCONF == 'P') THEN
       ENDIF
 
       CALL GSTATS(54,0)
-      CALL TRMTOS(SPVOR,SPDIV,SPT,ZDUM,ZDUM,SPSP,&
-       &ZSPVORG,ZSPDIVG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,&
+      CALL TRMTOS(SPVOR,SPDIV,SPT,ZDUMGFL,SPSP,&
+       &ZSPVORG,ZSPDIVG,ZSPTG,ZDUMGFLG,ZSPSPG,&
        &ITYPE,LLONEM)
       CALL GSTATS(54,2)
 
       CALL GSTATS(9,0)
       IF (LLONEM) THEN
 
-!               Each zonal wave number has to be treated separately
+!       * Each zonal wave number has to be treated separately
 
-CALL GSTATS(1029,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC,1)&
-!$OMP&PRIVATE(JMLOCF,IM,ISTA,IEND)
+        CALL GSTATS(1029,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JMLOCF,IM,ISTA,IEND)
         DO JMLOCF=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
           IM=MYMS(JMLOCF)
           ISTA=NSPSTAF(IM)
@@ -169,11 +166,11 @@ CALL GSTATS(1029,0)
            &ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG)
         ENDDO
 !$OMP END PARALLEL DO
-CALL GSTATS(1029,1)
+        CALL GSTATS(1029,1)
 
       ELSE
 
-!               All spectral colunms can be done in one go
+!       * All spectral colunms can be done in one go
 
         IF (NSPEC2V > 0) THEN
           IM=-999
@@ -183,12 +180,12 @@ CALL GSTATS(1029,1)
 
       ENDIF
 
-!             Transpose spectral data back to level structure
+!     * Transpose spectral data back to level structure
 
       CALL GSTATS(9,2)
       CALL GSTATS(54,3)
-      CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,&
-       &SPVOR,SPDIV,SPT,ZDUM,ZDUM,SPSP,ITYPE,&
+      CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZDUMGFLG,ZSPSPG,&
+       &SPVOR,SPDIV,SPT,ZDUMGFL,SPSP,ITYPE,&
        &LLONEM,.TRUE.)
     
       CALL GSTATS(54,1)
@@ -197,18 +194,15 @@ CALL GSTATS(1029,1)
       CALL GSTATS(9,0)
     ENDIF
 
-!           * HORIZONTAL DIFFUSION, FILTERING ECPOS FIELDS, NUDGING.
+!   * HORIZONTAL DIFFUSION, FILTERING ECPOS FIELDS, NUDGING.
 
     IF (NSPEC2 > 0) THEN
 
-! CALL TO BRPTOB NOT NEEDED AS TRMTOS FILLS SPSP FOR ALL BSET PROCESSORS
-
-      CALL SPCHOR(CDCONF,1,NSPEC2,SPVOR,SPDIV,SPT,SPQ,SPO3,&
-       &SPSV,SPSP,SPAUX)
+      CALL SPCHOR(CDCONF,1,NSPEC2,SPVOR,SPDIV,SPT,SPGFL,SPSP)
     
-!             To make sure SPSP(:) is not used inadvertently if NPSP.NE.1
-
+!     * To make sure SPSP(:) is not used inadvertently if NPSP.NE.1
       IF (NPSP /= 1) SPSP(:)=HUGE(Z)
+
     ENDIF
     CALL GSTATS(9,1)
     

@@ -12,7 +12,6 @@ USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN
 USE YOMCST   , ONLY : RG       ,RD
 USE YOMDYN   , ONLY : BETADT   ,SITR     ,VESL     ,XIDT
 USE YOMGEM   , ONLY : RSTRET
-USE YOMMP    , ONLY : NPSP
 USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
@@ -54,7 +53,6 @@ USE YOMLUN   , ONLY : NULOUT
 !        01-04-93 M.Janousek - implementation of the decentering param. for SL
 !        10-02-95 R.Bubnova  - implementation of the non hydrostatic S.-I.
 !        Modified 96-06-12 : L.D. ->AL06
-!        A. Bogatchev : 03-05-01 B-level - add npsp in tests
 
 #endif
 
@@ -138,12 +136,10 @@ DO JLEV=1,NFLEVG
   ENDDO
 ENDDO
 
-IF(NPSP==1) THEN
   DO JROF=KSTART,KPROF
     ZSISPL(JROF)=-PSP0L(JROF)
     ZSISPM(JROF)=-PSP0M(JROF)
   ENDDO
-ENDIF
 
 IPROFS=KPROF-KSTART+1
 IF(LNHDYN) THEN
@@ -177,11 +173,9 @@ DO JLEV=1,NFLEVG
   ENDDO
 ENDDO
 
-IF(NPSP==1) THEN
   DO JROF=KSTART,KPROF
     PSPSIC(JROF)= -ZBDT*ZSISP(JROF)*PDT*_HALF_
   ENDDO
-ENDIF
 
 !     ------------------------------------------------------------------
 

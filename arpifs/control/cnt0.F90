@@ -18,6 +18,7 @@ USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMVAR   , ONLY : LFDBERR
 USE YOMSTACK
 USE MPL_MODULE
+USE YOMGSTATS, ONLY : LSYNCSTATS
 USE YOMSIG,   ONLY : RESTART
 
 #ifdef DOC
@@ -59,55 +60,51 @@ USE YOMSIG,   ONLY : RESTART
 !     Modifications.
 !     --------------
 !        Original : 87-10-15
-!        D. Giard : 83-06-15 closing NMI MIO files
+!        D. Giard     : 83-06-15 closing NMI MIO files
 !        R. El Khatib : 94-03-02 prepare inplementation of NCONF=927
-!        M.Hamrud : 94-05-09  SDS statistics
-!        D. Giard : 94-07-26 closing matrix files
-!        MPP Group: 95-10-01 Support for Distributed Memory version
-!        M. Deque : 97-06-01 New config 903
-!        D.Dent   : 97-10-01 add final timing reports
+!        M.Hamrud     : 94-05-09 SDS statistics
+!        D. Giard     : 94-07-26 closing matrix files
+!        MPP Group    : 95-10-01 Support for Distributed Memory version
+!        M. Deque     : 97-06-01 New config 903
+!        D.Dent       : 97-10-01 add final timing reports
 !        R. El Khatib : 99-03-09 LFPART2=NFPCT0.EQ.0
-!        F.Taillefer: 99-07-15 new config 931
-!        D.Dent   :   00-09-01  MPE to MPL conversion
-!        M.Hamrud :  09-08-01  Option removal
+!        F.Taillefer  : 99-07-15 new config 931
+!        D.Dent       : 00-09-01 MPE to MPL conversion
+!        M.Hamrud     : 01-08-09 Option removal
 !        R. El Khatib : 01-08-07 Pruning options
+!        F. Taillefer : 03-04-15 new config 932
 !     ------------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
+! * EXTERNAL INTEGER FUNCTIONS:
 INTEGER_M, EXTERNAL :: ICLOSEFDB
+INTEGER_B, EXTERNAL :: GETHWM, GETRSS, GETCURHEAP, GETSTK, GETMAXSTK
 
-
-LOGICAL :: LLFIRSTCALL=.TRUE.
-
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: I, ICONFI, ISTAT
 
-!     LOCAL LOGICAL SCALARS
+! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLEND
+LOGICAL :: LLFIRSTCALL=.TRUE.
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZCT, ZVT, ZWT, ZRATIO
 
+! * LOCAL CHARACTER SCALARS:
+CHARACTER*9 CLCONF
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "user_clock.h"
 END INTERFACE
 
-INTEGER_B, EXTERNAL :: GETHWM
-INTEGER_B :: ISTACKB
-INTEGER_M :: ISTACK
-
-CHARACTER*9 CDCONF
-
 !     ------------------------------------------------------------------
-
 !*       1.    Initialize level 0 commons.
 !              ---------------------------
-
 
 !*       1.0   Statistics gathering
 
@@ -129,7 +126,6 @@ CALL SU0YOMA
 CALL SU0YOMB
 
 !     ------------------------------------------------------------------
-
 !*       2.    Decide on configuration of job.
 !              -------------------------------
 
@@ -142,7 +138,6 @@ IF(ICONFI == 0)THEN
   CALL CNT1
 
 !*       2.1   Variational job.
-
 
 ELSEIF(ICONFI == 1)THEN
   IF (LJACDAV) THEN
@@ -205,6 +200,8 @@ ELSEIF(ICONFI == 9)THEN
       CALL CPREP5
     ELSEIF (NCONF == 931) THEN
       CALL INCLITC
+    ELSEIF (NCONF == 932) THEN
+      CALL CSEAICE
     ELSE
       CALL CPREP1
     ENDIF
@@ -218,15 +215,15 @@ ELSE
   CALL ABOR1('CALLED IN CNT0')
 ENDIF
 !     ------------------------------------------------------------------
-
 !*       3.    RUN DOWN
 !              --------
-
 
 !*       3.4   CLOSE FDB AND OTHER POST PROCESSING FILES
 
 IF (LFDBERR .OR. NOUTTYPE==2) THEN
+  CALL GSTATS(1936,0)
   ISTAT=ICLOSEFDB(NFDBREF)
+  CALL GSTATS(1936,1)
 ENDIF
 CALL PPFLUSH
 CALL PPCLOSE
@@ -244,15 +241,15 @@ IF(ABS(ZWT) <= TINY(ZWT)) THEN
 ELSE
   ZRATIO=ZCT/ZWT
 ENDIF
-CDCONF='000000000'
-WRITE(NULOUT,'('' NSTEP ='',I6,'' CNT0   '',A9,4F8.3,I15)')&
- &NSTEP,CDCONF,ZVT,ZCT,ZWT,ZRATIO,GETHWM()
+CLCONF='000000000'
+WRITE(NULOUT,'('' NSTEP ='',I6,'' CNT0   '',A9,4F8.3,5(1x,I15))')&
+ &NSTEP,CLCONF,ZVT,ZCT,ZWT,ZRATIO,GETHWM(),GETRSS(),GETCURHEAP(),GETSTK(),GETMAXSTK()
 
 IF (LOPDIS) THEN
   RSTART=RSTART+ZCT
   RVSTART=RVSTART+ZVT
   RTIMEF=RTIMEF+ZWT
-  CALL OPDIS(CDCONF,'CNT0    ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
+  CALL OPDIS(CLCONF,'CNT0    ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
 ENDIF
 
 LLEND=.NOT.LFPART2
@@ -264,32 +261,19 @@ ENDIF
 WRITE(NULOUT,*) ' *** END CNT0 *** '
 
 IF(LLEND.AND..NOT.LMPOFF) THEN
-!           gather stack usage statistics
-    CALL GETSTACKUSAGEX(ISTACKB)
-    ISTACK=ISTACKB-NSTACK0
-    IF(MYPROC == 1) THEN
-      WRITE(NULOUT,9000) ISTACK
+!           free all still allocated (fortran) memory ... including NPRCIDS(:)
+    CALL FREEMEM()
 
-      9000 FORMAT("Stack Utilisation Information",/,&
-       &"=============================",//,&
-       &"Node           Size(Bytes)",/,&
-       &"====           ===========",//,&
-       &"   1",11x,I10)
+!           gather memory usage statistics
+    CALL getmemstat(NULOUT, 'CNT0')
 
-      DO I=2,NPROC
-        CALL MPL_RECV(ISTACK,KSOURCE=NPRCIDS(I),KTAG=I, &
-         & CDSTRING='CNT0:')
-        WRITE(NULOUT,'(I4,11X,I10)') I,ISTACK
-      ENDDO
-    ELSE
-      CALL MPL_SEND(ISTACK,KDEST=NPRCIDS(1),KTAG=MYPROC, &
-             &   CDSTRING='CNT0:')
-    ENDIF
     IF (NPROC > 1) THEN
       IF(LOUTPUT) THEN
         CLOSE(NULOUT)
       ENDIF
+!      IF (.NOT.LSYNCSTATS) CALL GSTATS(736,0)
       CALL MPL_BARRIER(CDSTRING='CNT0:')
+!      IF (.NOT.LSYNCSTATS) CALL GSTATS(736,1)
     ENDIF
     CALL MPL_END
 ENDIF

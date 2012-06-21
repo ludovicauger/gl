@@ -103,7 +103,7 @@
     INTEGER_M                  :: qcv
     INTEGER_M                  :: iqcv
     REAL_B                    :: qc_val
-    INTEGER_M                  :: rdbtype
+    INTEGER_M                  :: rdbtype, ios
 
     INTEGER_M, parameter     :: number_of_qc=11
     INTEGER_M, dimension(number_of_qc) :: qc_var=(/033209, 033208, 033207, 033206, 033205, &
@@ -432,10 +432,14 @@ implicit none
          second=reminder - minute*100
 
          yident=transfer(hdr(jhdr,i_statid),yident)
-         if( subtype >= 1 .and. subtype <=8 ) then
-             read(yident,'(i8)') station_o
-         elseif( subtype >=16 .and. subtype <=18 ) then
-              read(yident,'(i8)') station_o
+         if( subtype >= 1 .and. subtype <=3 ) then
+             read(yident,'(i8)',iostat=ios) station_o
+             if(ios /= 0) then
+               print*,'Internal read error ',ios
+               print*,'Statid =',yident , ' Subtype =',isubtype
+               print*,'station_o set to zero'
+               station_o=0
+             end if
          end if
 
          latitude=hdr(jhdr,i_lat)
@@ -459,15 +463,7 @@ implicit none
             ksec1(  4)=1        ! Update sequence number
             ksec1(  5)=128      ! Presence of section 2
             ksec1(  6)=bufrtype
-            if(isubtype >= 5 .and. isubtype <=8 ) then
-               ksec1(  7)=3
-               if( station_type == 1)  ksec1(  7)=1
-            elseif(isubtype >= 16 .and.  isubtype <=18) then
-               ksec1(  7)=3
-               if( station_type == 1)  ksec1(  7)=1
-            else
-               ksec1(  7)=isubtype
-            end if
+            ksec1(  7)=isubtype
             ksec1(  8)=1        ! Version numbeer of local tables used
             if(year > 2000) then
                iyear=year-2000
@@ -790,7 +786,7 @@ implicit none
                    rdbtype=3
                 case  (  2)
                     rdbtype=5
-                   if(ksec1(6) >= 91 .and. ksec1(6) <= 97) rdbtype=4
+                   if(ksec1(7) >= 91 .and. ksec1(7) <= 97) rdbtype=4
                 case  ( 31)
                    rdbtype=6
                 case  (  4)

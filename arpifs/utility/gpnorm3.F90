@@ -1,0 +1,101 @@
+SUBROUTINE GPNORM3(PGP,KDIM3,KRET)
+
+!**** *GPNORM3*  - ROUTINE FOR CALCULATING GRID POINT NORM OF
+!                  ARRAYS PGP(NPROMA,NFLEVG,KDIM3,NGPBLKS)
+
+!     PURPOSE.
+!     --------
+
+
+!**   INTERFACE.
+!     ----------
+
+!        *CALL* *GPNORM3(...)*
+
+!        INPUT:
+
+!        KRET      - field number whose norm is to be computed
+!        PGP       - Input array
+
+
+!     METHOD.
+!     -------
+
+!     EXTERNALS.
+!     ----------
+
+!     REFERENCE.
+!     ----------
+
+!        ECMWF Research Department documentation of the IFS
+
+!     AUTHOR.
+!     -------
+
+!        M. Hortal  *ECMWF* after L. Isaksen's GPNORM2
+
+!     MODIFICATIONS.
+!     --------------
+!       Original : 02-03-19  
+
+!     -----------------------------------------------------------------
+
+
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NPROMA, NFLEVG, NGPBLKS
+USE YOMGEM   , ONLY : NGPTOT
+
+
+IMPLICIT NONE
+
+
+
+INTEGER_M,INTENT(IN)  :: KDIM3,KRET
+REAL_B,INTENT(IN)  :: PGP(NPROMA,NFLEVG,KDIM3,NGPBLKS)
+
+
+REAL_B :: ZFIELD(NGPTOT,NFLEVG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IEND, IST, JF, JK, JKGLO, IBL, ISTGLO, ITYPE
+
+!     LOCAL REAL SCALARS
+
+
+!     -----------------------------------------------------------------
+
+!--- LOOP OVER NPROMA PACKETS
+
+IF(KRET > KDIM3) THEN
+  CALL ABOR1(' KRET > KDIM3 in GPNORM3')
+ENDIF
+
+!$OMP PARALLEL DO PRIVATE(JKGLO,IST,IEND,JF,JK,IBL)
+DO JKGLO=1,NGPTOT,NPROMA
+  IST=1
+  IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+  IBL=(JKGLO-1)/NPROMA+1
+
+!---      LOOP OVER NPROMA PACKAGE (Message Passing version)
+
+  DO JF=1,NFLEVG
+    DO JK=IST,IEND
+      ZFIELD(JKGLO-1+JK,JF) = PGP(JK,JF,KRET,IBL)
+    ENDDO
+  ENDDO
+ENDDO
+!$OMP END PARALLEL DO
+
+
+!--- Now we have all the points in an NGPTOT data structure form
+!    and we can calculate grid point norms
+
+ISTGLO=1
+ITYPE=1
+CALL GPNORM1(ZFIELD,NGPTOT,NFLEVG,ISTGLO,ITYPE)
+
+!     -----------------------------------------------------------------
+
+RETURN
+END SUBROUTINE GPNORM3

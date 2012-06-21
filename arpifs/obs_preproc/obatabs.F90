@@ -80,12 +80,12 @@ INTEGER_M :: ISIDCDTS(KOBTOT)   ! TOVS bufr st id and cma code type
 INTEGER_M :: IAD, ICDTYP, ICHECK, ICMOCH, &
             &ILEN, INONTOVS, INOOBS, INOTOVS, &
             &IOBS, IOTP, ISCATT, ITYP, &
-            &JOBS, JT0, ICMASID , IRET, INFO
+            &JOBS, JT0, ICMASID , IRET, INFO(1)
 
 !     LOCAL REAL SCALARS
 REAL_B :: Z2PI, ZCLAP, ZCLOP, ZELAT1, ZELAT2, ZELON1,&
          &ZELON2, ZEXT, ZFACDI, ZLAT, ZLON, ZSLAP, &
-         &ZSLOP, ZTLON, ZX, ZX1, ZX2, ZY, ZY1, ZY2, ZINFO
+         &ZSLOP, ZTLON, ZX, ZX1, ZX2, ZY, ZY1, ZY2, ZINFO(1)
 REAL_B :: ZLON1, ZLAT1, ZLON0, ZLAT0, Z180SPI
 REAL_B , ALLOCATABLE :: ZGELAM(:), ZGELAT(:), ZGNORX(:), ZGNORY(:)
 
@@ -93,6 +93,12 @@ CHARACTER(LEN=8) CLSATNB
 
 LOGICAL, SAVE :: LLFIRST_TIME = .TRUE.
 LOGICAL, SAVE :: LLCALLED(-1:JPXTIM)
+
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+#include "abortdb.h"
+END INTERFACE
 
 #include "openmp_obs.h"
 !     ------------------------------------------------------------------

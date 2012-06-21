@@ -1,4 +1,4 @@
-subroutine inisoftstat(idx,idxitm)
+subroutine inisoftstat(idx,idxitm,lblkitm)
 
     ! Parse the STATITEM block in an already opened soft stat def file,
     ! in order to preinitialize the stats arrays using previously 
@@ -11,17 +11,25 @@ use globvar
 use obsdata
 use statsoft
 implicit none
-integer iexpect,ipop,idxbin,ibin,jj
-real zpress,zmin,zmax,zavg,zrms,zlo,zhi
+integer iexpect,ipop,idxbin,ibin,jj,iins
+real zpress,zmin,zmax,zavg,zrms,zlo,zhi,zbin
 integer ipas,iblk,ifail,iused,ivarqc,itim,idist
+logical llairs
 
     ! implicit args : contents of module statsoft 
     !                 iunit = logical unit of file being read (module globvar)
 
 integer, intent(in) :: idx        ! current index of statdef being defined.
 integer, intent(in) :: idxitm     ! index of statitem block found in stat-file.
+logical, intent(out) :: lblkitm   ! logical to tell if we are inside/outside item box
 character (len=160) :: cline      ! buffer string for reading file
 
+iins=sta(idx)%instrum(1) ! instrument type
+if  (iins==78411) then
+  llairs=.true.
+else
+  llairs=.false.
+endif 
 
     ! Stat initialization in case of classic rmsstat.
 
@@ -29,20 +37,47 @@ if (sta(idx)%kind==1) then
   ibin=0
   iexpect=inpress
   if (sta(idx)%nbbin/=0) iexpect=sta(idx)%nbbin
-  do
+  rmsstat: do
     do
       read(iunit,fmt='(a160)',end=902,err=991) cline
       if (cline(1:1)/='#') exit
     enddo
     ibin=ibin+1
+    if (ibin>iexpect) exit rmsstat
     if (iverb>2) print*,'inisoftstat: looprms, ibin=',ibin
     if (iverb>2) print*,'inisoftstat:   cline=',trim(cline)
+    if (cline(1:12)=='END STATITEM') then
+      lblkitm=.false.
+      exit rmsstat
+    endif
     read(cline,err=994,fmt='(f7.1,i9,4(1x,g14.4))') zpress,ipop, &
        zmin,zmax,zavg,zrms
     ! Check coordinate consistency in case of standard pressure only
     if (sta(idx)%nbbin==0) then
-      if (abs(zpress-zrmspress(ibin))>0.1) &
-                        call abor1('inisoftstat error: bad pressure')
+      do
+        if (abs(zpress-zrmspress(ibin))>0.1) then
+          ibin=ibin+1
+          if (ibin>iexpect) exit rmsstat
+          !! call abor1('inisoftstat error: bad pressure')
+        else
+          exit
+        endif
+      enddo
+    else
+      do
+        if (llairs) then
+          zbin=airsfreq(ibin)
+        else
+          zbin=real(ibin)
+        endif
+        if (abs(zpress-zbin)>0.1) then
+          ibin=ibin+1
+          if (ibin>sta(idx)%nbbin) exit rmsstat
+          !! call abor1('inisoftstat error: bad pressure')
+        else
+          exit
+        endif
+      enddo
     endif
     ! store the stats data. The average and rms are stored internally
     ! as sums, so we invert the operations done in writesoft. This is
@@ -52,8 +87,8 @@ if (sta(idx)%kind==1) then
     sta(idx)%stat(ibin,idxitm,idxmax)=zmax
     sta(idx)%stat(ibin,idxitm,idxavg)=zavg*(float(ipop)+ztiny)
     sta(idx)%stat(ibin,idxitm,idxrms)=(zrms**2)*(float(ipop)+ztiny)
-    if (ibin==iexpect) exit
-  enddo
+    if (ibin==iexpect) exit rmsstat
+  enddo rmsstat
 
     ! Stat initialization in case of classic histogram
 
@@ -63,6 +98,10 @@ elseif (sta(idx)%kind==2) then
     if (cline(1:1)/='#') exit
   enddo
   if (iverb>2) print*,'inisoftstat:his1 cline=',trim(cline)
+  if (cline(1:12)=='END STATITEM') then
+    lblkitm=.false.
+    return
+  endif
   read(cline,err=994,fmt='(i12,4(1x,g14.3))') ipop,zmin,zmax,zavg,zrms
   ! same remarks as above
   sta(idx)%stat(1,idxitm,idxmin)=zmin
@@ -71,22 +110,26 @@ elseif (sta(idx)%kind==2) then
   sta(idx)%stat(1,idxitm,idxrms)=(zrms**2)*(float(ipop)+ztiny)
   !
   idxbin=0
-  do
+  histostat: do
     do
       read(iunit,fmt='(a160)',end=902,err=991) cline
       if (cline(1:1)/='#') exit
     enddo
     if (iverb>2) print*,'inisoftstat:his2 cline=',trim(cline)
+    if (cline(1:12)=='END STATITEM') then
+      lblkitm=.false.
+      exit histostat
+    endif
     read(cline,err=994,fmt='(i2,1x,i12,2(1x,g14.4))') ibin,ipop,zlo,zhi
     sta(idx)%pop(ibin,idxitm)=ipop
     idxbin=idxbin+1
-    if (ibin/=idxbin) call abor1('Error inisoftstat: bin index mismatch')
+    if (ibin>sta(idx)%nbbin) call abor1('Error inisoftstat: bin index out of range')
     if ( (abs(zhi-zlo-sta(idx)%sizebin)>1.e-6).and. &
          (ibin>1).and.(ibin<sta(idx)%nbbin) )       &
       call abor1('Error inisoftstat: inconsistent histogram binsize')
     ! I am too lazy to check zlo,zhi themselves, but it should be done...
     if (ibin==sta(idx)%nbbin) exit
-  enddo
+  enddo histostat
 
    ! Stat initialization in case of usage chart
 
@@ -174,6 +217,7 @@ return
 991 call abor1('inisoftstat:abnormal i/o event when reading statdef file')
 994 call abor1('inisoftstat:problem when parsing the statitem block.')
 end
+
 
 
 

@@ -2,20 +2,14 @@ SUBROUTINE SUIOS
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY :  NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,&
-            &NSPOLEG  ,&
-            &NLEI3
-USE YOMCT0   , ONLY :  CNMEXP   ,NPRTRW
+USE YOMCT0   , ONLY :  CNMEXP
 USE YOMCT0B  , ONLY :  LECMWF
 USE YOMIOS   , ONLY :  CIOSPRF  ,CIOTMRF  ,CIOGUARF ,&
             &CIOISPRF ,CIOGXTRARF, &
             &CIOSURF  ,CIOFURF  ,CIODDHRF ,CIOXURF  ,CFRCF    ,&
-            &NLEI3D   ,NSPOLEGD ,&
-            &NPCKFT9  ,NPCKFGU  ,NPCKFGP  ,NPCKFGP5 ,NPCKFCF  ,&
+            &NPCKFGP  ,NPCKFGP5 ,NPCKFCF  ,&
             &NPCKFXF  ,NPCKFGX
-USE YOMPPW   , ONLY : NG3D1P   ,NG3D1M
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMMP    , ONLY : NPSP
 
 #ifdef DOC
 
@@ -108,8 +102,6 @@ CIOISPRF = 'isprf'
 
 NPCKFGP  = 1
 NPCKFGP5 = 1
-NPCKFT9  = 1
-NPCKFGU  = 1
 NPCKFCF  = 1
 NPCKFXF  = 1
 NPCKFGX  = 1
@@ -135,23 +127,12 @@ READ(NULNAM,NAMIOS)
 
 WRITE(NULOUT,'('' SUIOS PRINTS '')')
 WRITE(NULOUT,'('' NPCKFGP = '',I2,&
-              &'' NPCKFT9 = '',I2,&
-              &'' NPCKFGU = '',I2,&
               &'' NPCKFGP5= '',I2 )')&
-   &NPCKFGP,NPCKFT9,NPCKFGU,NPCKFGP5
+   &NPCKFGP,NPCKFGP5
 WRITE(NULOUT,'('' NPCKFCF = '',I2,&
               &'' NPCKFXF = '',I2,&
               &'' NPCKFGX = '',I2 )')&
    &NPCKFCF,NPCKFXF,NPCKFGX
-
-!     ------------------------------------------------------------------
-
-!*       2.    LEGENDRE POLONOMIALS.
-!              ---------------------
-
-NLEI3D   = (NLEI3-1)/NPRTRW+1
-NSPOLEGD = NSPOLEG
-
 
 ! -------------------------------------------------------------------
 

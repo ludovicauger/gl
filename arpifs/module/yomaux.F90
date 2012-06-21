@@ -17,6 +17,7 @@ SAVE
 ! MSLB2VDAUX1  - SLB2-pointer for auxiliary d variable (NH).
 !  === OpenMP distributed variables (per MPI process)
 ! GPPAUX       - Grid point array for aux.variables in scan2mdm
+! -> useless - all data transfered into GMV/GMVT1 structure
 !  === Auxiliary local arrays under gp_model
 ! MFLDSGT1AUX  - number of fields in ZGT1AUX
 ! MSVDAUXT1    - pointer to d3 at time "t+dt" in ZGT1AUX
@@ -30,7 +31,7 @@ INTEGER_M :: MSLBUF2AUX
 INTEGER_M :: MSLB2VDAUX1
 INTEGER_M :: MFLDSGT1AUX
 
-REAL_B, ALLOCATABLE :: GPPAUX(:,:,:)
+!REAL_B, ALLOCATABLE :: GPPAUX(:,:,:)
 
 INTEGER_M :: MSVDAUXT1
 INTEGER_M :: MFLDSGT0AUX

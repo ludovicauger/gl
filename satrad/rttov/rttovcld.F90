@@ -6,7 +6,7 @@ SUBROUTINE RTTOVCLD &
       ppres, pangl, panga, pangs, pangsa, pgrody, ksurf, ksat, knchpf,&
       kchan, kprof, pav, psav, pssv, pcvm, pap, paph,                 &
       pemis, ifail, prad, ptb, pradcld, ptbcld, tau, tausfc,          &
-      pradovm, pcldemis, pait, pais,nstype)
+      pradovm, pcldemis, pait, pais)
 #include "tsmbkind.h"
 
 !
@@ -122,7 +122,6 @@ SUBROUTINE RTTOVCLD &
   REAL_B , INTENT(out) :: pait(knchpf,klevm+1)   ! toa weights of the cloud layers
   REAL_B , INTENT(out) :: pais(knchpf,klevm+1)   ! surface weights of the cloud layers
 
- INTEGER_M :: nstype(jppf)   ! Surface type index; 1=sea, 2=land.
 
 !
 ! Local scalars
@@ -158,7 +157,7 @@ SUBROUTINE RTTOVCLD &
      (knpf, klenpf, knav, knsav, knssv, kncv,                             &
      ppres, pangl, panga, pangs, pangsa, pgrody, ksurf, ksat, knchpf,     &
      kchan, kprof, pav, psav, pssv, zcv, pemis, ifail, prad, ptb, zradov, &
-     zrado, tau, tausfc,nstype)
+     zrado, tau, tausfc)
   !
   !-----------------------------------------------------------------
   !*         2.   Interpolate cloud contribution to model levels
@@ -171,14 +170,14 @@ SUBROUTINE RTTOVCLD &
   !               --------------------------
   CALL EMISCLD &
      (knchpf, knpf, klevm, ksat, kchan, kprof, ksurf, pangl,         &
-      pcvm(:,:,1), pcvm(:,:,2), pcvm(:,:,3), pcvm(:,:,4), pap, paph, &
+      pcvm(1,1,1), pcvm(1,1,2), pcvm(1,1,3), pcvm(1,1,4), pap, paph, &
       pcldemis )
   !
   !-----------------------------------------------------------------
   !*         4.   Compute the weights of the cloud layers
   !               ---------------------------------------
   CALL AITOSU &
-     (knchpf, knpf, klevm, kprof, novlp, pcvm(:,:,2), pcldemis, pait, pais)
+     (knchpf, knpf, klevm, kprof, novlp, pcvm(1,1,2), pcldemis, pait, pais)
   !
   !-----------------------------------------------------------------
   !*         5.   Integrate *rt* equation.

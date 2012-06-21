@@ -21,7 +21,7 @@ subroutine calpasd(cgconf,klconf,pech1,pech2,ppoiv1,ppoiv2,pdeno, &
 ! ppoie1, ppoie2: poids à appliquer aux champs extensifs dans le temps des fichiers 1 et 2 pour les combiner.
 ! --------------------------------------------------------------
 character*(*) cgconf
-if(cgconf(1:klconf).eq.'DIFFE_PONDEREE') then
+if(cgconf(1:klconf) == 'DIFFE_PONDEREE') then
 	!
 	! On effectue la difference ponderee entre les deux fichiers.
 	!
@@ -30,7 +30,7 @@ if(cgconf(1:klconf).eq.'DIFFE_PONDEREE') then
 	pdeno=ppoiv1+ppoiv2
 	ppoie1=-1.
 	ppoie2= 1.
-elseif(cgconf(1:5).eq.'DIFFE') then
+elseif(cgconf(1:5) == 'DIFFE') then
 	!
 	! On effectue la difference entre les deux fichiers.
 	!
@@ -39,7 +39,7 @@ elseif(cgconf(1:5).eq.'DIFFE') then
 	pdeno= 1.
 	ppoie1=-1.
 	ppoie2= 1.
-elseif(cgconf(1:5).eq.'SOMME') then
+elseif(cgconf(1:5) == 'SOMME') then
 	ppoiv1=pech1
 	ppoiv2=pech2
 	pdeno=ppoiv1+ppoiv2
@@ -86,7 +86,7 @@ real pprod(kprod)
 real pcumt(kprod)
 real zinterm(kdom1,klev1+1)
 character*(*) cdc
-if(cdc(1:1).eq.'F') then
+if(cdc(1:1) == 'F') then
 	!
 	! Champ de flux.
 	!
@@ -110,11 +110,11 @@ do jdom=1,kdom1
 		zinterm(jdom,jlev)=pprod(iprod)
 	enddo
 enddo
-if(iprod.ne.klong) then
+if(iprod /= klong) then
 	print*,'ddht/CUMUL/ERREUR: longueurs fausses: ',iprod,klong
 	stop 'call abort'
 endif
-if(iflux.eq.1) then
+if(iflux == 1) then
 	!
 	! Champ de flux.
 	! On opère la différenciation sur la verticale.
@@ -183,7 +183,6 @@ integer idocfi3(17)
 integer idoma(jpdom) ! domaine a extraire (option -cEXTRAIT_DOMAIN).
 !
 real zdocd1(jpdoc,jpdom) ! documentation sur les domaines.
-real zdocd2(jpdoc,jpdom) ! documentation sur les domaines.
 real zdocd3(jpdoc,jpdom) ! documentation sur les domaines.
 real zdocd(jpdoc) ! documentation sur les domaines: pour lfalec.
 !
@@ -208,13 +207,13 @@ real zep_ini_2(jpprod) ! VEP0 fichier 2.
 !
 ! Initialisation.
 !
-do jdom=1,jpdom
-	idoma(jdom)=0
-enddo
+idoma=0
 !
 ! **   Initialisation par defaut des variables d'entree.
 !
-zg=9.80665
+idocfi1(16)=0 ; idocfi1(17)=0
+idocfi2(16)=0 ; idocfi2(17)=0
+idocfi3(16)=0 ; idocfi3(17)=0
 cgconf='DIFFE_EXP_REFE'
 cgnfe1='ddh1'
 cgnfe2='ddh2'
@@ -233,78 +232,77 @@ ierr=0
 do jarg=1,jparg
 	clarg(jarg)=' '
 	call getargp(jarg,clarg(jarg))
-	call lonc(clarg(jarg),ilarg)
-	if(clarg(jarg)(1:1).ne.' ') then
+	ilarg=len_trim(clarg(jarg))
+	if(clarg(jarg)(1:1) /= ' ') then
 		! L'argument numero jarg est non vide.
-		if(clarg(jarg)(1:2).eq.'-c') then
+		if(clarg(jarg)(1:2) == '-c') then
 			clloc=clarg(jarg)(3:)
-			call lonc(clloc,illoc)
-			if(clloc(1:illoc).eq.'SOMME_PONDEREE') then
-			elseif(clloc(1:illoc).eq.'SOMME_CONTIGUE') then
-			elseif(clloc(1:illoc).eq.'DIFFE_EXP_REFE') then
-			elseif(clloc(1:illoc).eq.'DIFFE_EC2_EC1') then
-			elseif(clloc(1:illoc).eq.'DIFFE_PONDEREE') then
-			elseif(clloc(1:illoc).eq.'DIFFE_COORD') then
-			elseif(clloc(1:illoc).eq.'SEPAR_PR_COMPL') then
-			elseif(clloc(1:illoc).eq.'MOY_VERTIC') then
-			elseif(clloc(1:illoc).eq.'MOY_HORIZ') then
-			elseif(clloc(1:illoc).eq.'EXTRAIT_DOMAIN') then
-			elseif(clloc(1:illoc).eq.'EXTRAIT_NIVEAUX') then
-			elseif(clloc(1:illoc).eq.'CALC') then
+			illoc=len_trim(clloc)
+			if(clloc(1:illoc) == 'SOMME_PONDEREE') then
+			elseif(clloc(1:illoc) == 'SOMME_CONTIGUE') then
+			elseif(clloc(1:illoc) == 'DIFFE_EXP_REFE') then
+			elseif(clloc(1:illoc) == 'DIFFE_EC2_EC1') then
+			elseif(clloc(1:illoc) == 'DIFFE_PONDEREE') then
+			elseif(clloc(1:illoc) == 'SEPAR_PR_COMPL') then
+			elseif(clloc(1:illoc) == 'MOY_VERTIC') then
+			elseif(clloc(1:illoc) == 'MOY_HORIZ') then
+			elseif(clloc(1:illoc) == 'EXTRAIT_DOMAIN') then
+			elseif(clloc(1:illoc) == 'EXTRAIT_NIVEAUX') then
+			elseif(clloc(1:illoc) == 'CALC') then
 			else
 				ierr=1
 				print*,'ddht/ERREUR: argument -c errone!...'
 			endif
 			cgconf=clloc
-		elseif(clarg(jarg)(1:2).eq.'-1') then
+		elseif(clarg(jarg)(1:2) == '-1') then
 			cgnfe1=clarg(jarg)(3:)
-		elseif(clarg(jarg)(1:2).eq.'-2') then
+		elseif(clarg(jarg)(1:2) == '-2') then
 			cgnfe2=clarg(jarg)(3:)
-		elseif(clarg(jarg)(1:2).eq.'-l') then
+		elseif(clarg(jarg)(1:2) == '-l') then
 			lltous=.false.
 			cgnflc=clarg(jarg)(3:)
-		elseif(clarg(jarg)(1:2).eq.'-L') then
+		elseif(clarg(jarg)(1:2) == '-L') then
 			clloc=clarg(jarg)(3:)
-			call lonc(clloc,illoc)
-			if(clloc(1:illoc).eq.'TOUS') then
+			illoc=len_trim(clloc)
+			if(clloc(1:illoc) == 'TOUS') then
 				lltous=.true.
-			elseif(clloc(1:illoc).eq.'PAR_FICHIER') then
+			elseif(clloc(1:illoc) == 'PAR_FICHIER') then
 				lltous=.false.
 			else
 				ierr=1
 				print*,'ddht/ERREUR: argument -L errone!...'
 			endif
-		elseif(clarg(jarg)(1:2).eq.'-E') then
+		elseif(clarg(jarg)(1:2) == '-E') then
 			cllisde=clarg(jarg)(3:)
-		elseif(clarg(jarg)(1:2).eq.'-s') then
+		elseif(clarg(jarg)(1:2) == '-s') then
 			cgnfso=clarg(jarg)(3:)
-		elseif(clarg(jarg)(1:2).eq.'-r') then
+		elseif(clarg(jarg)(1:2) == '-r') then
 			clloc=clarg(jarg)(3:)
-			call lonc(clloc,illoc)
-			if(clloc(1:illoc).eq.'OUI') then
+			illoc=len_trim(clloc)
+			if(clloc(1:illoc) == 'OUI') then
 				lgrens=.true.
-			elseif(clloc(1:illoc).eq.'NON') then
+			elseif(clloc(1:illoc) == 'NON') then
 				lgrens=.false.
 			else
 				ierr=1
 				print*,'ddht/ERREUR: argument -r errone!...'
 			endif
-		elseif(clarg(jarg)(1:2).eq.'-S') then
+		elseif(clarg(jarg)(1:2) == '-S') then
 			clloc=clarg(jarg)(3:)
-			call lonc(clloc,illoc)
-			if(clloc(1:illoc).eq.'OUI') then
-			elseif(clloc(1:illoc).eq.'NON') then
+			illoc=len_trim(clloc)
+			if(clloc(1:illoc) == 'OUI') then
+			elseif(clloc(1:illoc) == 'NON') then
 			else
 				ierr=1
 				print*,'ddht/ERREUR: argument -S errone!...'
 			endif
 			clconvs=clloc
-		elseif(clarg(jarg)(1:2).eq.'-d') then
+		elseif(clarg(jarg)(1:2) == '-d') then
 			clloc=clarg(jarg)(3:)
-			call lonc(clloc,illoc)
-			if(clloc(1:illoc).eq.'OUI') then
+			illoc=len_trim(clloc)
+			if(clloc(1:illoc) == 'OUI') then
 				lgdebu=.true.
-			elseif(clloc(1:illoc).eq.'NON') then
+			elseif(clloc(1:illoc) == 'NON') then
 				lgdebu=.false.
 			else
 				ierr=1
@@ -317,7 +315,7 @@ do jarg=1,jparg
 		endif
 	endif
 enddo
-if(clarg(1)(1:1).eq.' '.or.ierr.eq.1) then
+if(clarg(1)(1:1) == ' '.or.ierr == 1) then
 	! L'utilisateur n'a tape aucun argument.
 	print*,' '
 	print*,'Transformation de fichiers de DDH.'
@@ -333,11 +331,10 @@ if(clarg(1)(1:1).eq.' '.or.ierr.eq.1) then
 	print*,' '
 	print*,'avec'
 	print*,'  -c configuration (SOMME_PONDEREE, SOMME_CONTIGUE,'
-	print*,'                    DIFFE_EXP_REFE, DIFFE_EC2_EC1'
-	print*,'                    DIFFE_PONDEREE, DIFFE_COORD,'
-	print*,'                    SEPAR_PR_COMPL, MOY_VERTIC,'
-	print*,'                    MOY_HORIZ, EXTRAIT_DOMAIN,'
-	print*,'                    EXTRAIT_NIVEAUX, CALC).'
+	print*,'                    DIFFE_EXP_REFE, DIFFE_EC2_EC1,'
+	print*,'                    DIFFE_PONDEREE, SEPAR_PR_COMPL,'
+	print*,'                    MOY_VERTIC,     MOY_HORIZ,'
+	print*,'                    EXTRAIT_DOMAIN, EXTRAIT_NIVEAUX, CALC).'
 	print*,'     Defaut: DIFFE_EXP_REFE.'
 	print* &
 & 		,'     Les différences effectuent fichier 2 moins fichier 1,'
@@ -389,12 +386,11 @@ lgrens=lgrens.or.lgdebu
 !
 ! **   Impression des valeurs de namelist.
 !
-call lonc(cgconf,ilconf)
 if(lgrens) then
 	print*, '----------------------'
 	print*, '------ddht------------'
 	print*, '----------------------'
-	print*, 'CGCONF   =',cgconf(1:ilconf)
+	print*, 'CGCONF   =',cgconf(1:len_trim(cgconf))
 	print*, 'LGRENS   =',lgrens
 	print*, 'LGDEBU   =',lgdebu
 	print*, 'CGNFE1   =',cgnfe1(1:index(cgnfe1,' ')-1)
@@ -402,7 +398,7 @@ if(lgrens) then
 	print*, 'CGNFLC   =',cgnflc(1:index(cgnflc,' ')-1)
 	print*, 'CGNFSO   =',cgnfso(1:index(cgnfso,' ')-1)
 endif
-if(clloc(1:illoc).eq.'CALC') then
+if(clloc(1:illoc) == 'CALC') then
 	!
 	! Calculatrice.
 	! Mise à zéro de la pile de calcul.
@@ -453,20 +449,19 @@ if(.not.lltous) then
 		! marquant le début d'une zone commentaire
 		! sur la ligne.
 		!
-		if(cli(1:1).ne.'#'.and.cli(1:1).ne.'	') then
+		if(cli(1:1) /= '#'.and.cli(1:1) /= '	') then
 			!
 			! Le premier caractère n'est ni un blanc, ni une tabulation
 			! ni un '#'. La ligne n'est donc pas commentée.
 			!
 			! Y a-t-il un "#" sur cette ligne?
 			!
-			ili=len(cli)
 			irep=index(cli,'#')
-			if(irep.eq.0) then
+			if(irep == 0) then
 				!
 				! Pas de "#" sur la ligne.
 				!
-				call lonc(cli,ifinl)
+				ifinl=len_trim(cli)
 			else
 				!
 				! "#" sur la ligne.
@@ -477,7 +472,7 @@ if(.not.lltous) then
 			! Une ligne de plus sur la liste des champs à traiter.
 			!
 			ilisct=ilisct+1
-			if(ilisct.gt.jpnomct) then
+			if(ilisct > jpnomct) then
 				print* &
 & 					,'ddht/ERREUR: recompiler avec une valeur plus grande de jpnomct!...'
 				print*,ilisct,jpnomct
@@ -507,21 +502,20 @@ else
 	! ceux de nom tel que 'DATE' ne seront pas conservés.
 	!
 	ilisct=0
-	clprec=' '
 	do jlisct=1,ilisct0
 		cllis=cllisct(jlisct)
-		call lonc(cllis,illis)
-		if(cllis(1:illis).ne.'DATE' &
-& 			.and.cllis(1:illis).ne.'DOCFICHIER' &
-& 			.and.cllis(1:illis).ne.'INDICE EXPERIENCE' &
-& 			.and.cllis(1:illis).ne.'SVGFS' &
-& 			.and.cllis(1:illis).ne.'SFGFS' &
-& 			.and.cllis(1:4).ne.'DOCD' &
-& 			.and.(cllis(1:1).ne.'S'.or.cllis(4:4).ne.'_'.or.(cllis(5:5) &
-& 			.ne.'0'.and.cllis(5:5).ne.'1')) &
-& 			.and.(cllis(1:1).ne.'G'.or.illis.ne.3) &
-& 			.and.cllis(1:illis).ne.'ECHEANCE' &
-& 			.and.cllis(1:illis).ne.'ECHEANCEDV') then
+		illis=len_trim(cllis)
+		if(cllis(1:illis) /= 'DATE' &
+& 			.and.cllis(1:illis) /= 'DOCFICHIER' &
+& 			.and.cllis(1:illis) /= 'INDICE EXPERIENCE' &
+& 			.and.cllis(1:illis) /= 'SVGFS' &
+& 			.and.cllis(1:illis) /= 'SFGFS' &
+& 			.and.cllis(1:4) /= 'DOCD' &
+& 			.and.(cllis(1:1) /= 'S'.or.cllis(4:4) /= '_'.or.(cllis(5:5) &
+& 			 /= '0'.and.cllis(5:5) /= '1')) &
+& 			.and.(cllis(1:1) /= 'G'.or.illis /= 3) &
+& 			.and.cllis(1:illis) /= 'ECHEANCE' &
+& 			.and.cllis(1:illis) /= 'ECHEANCEDV') then
 			!
 			! Il s'agit d'un article de champ réel DDH.
 			! On le porte sur la liste de sortie.
@@ -534,11 +528,11 @@ endif
 if(lgrens) then
 	print*,ilisct,' articles lus sur le fichier-liste.'
 endif
-if (cgconf(1:ilconf).ne.'SEPAR_PR_COMPL'.and.cgconf(1:ilconf).ne.'CALC'.and..not.lltous) then
+if (cgconf(1:len_trim(cgconf)) /= 'SEPAR_PR_COMPL'.and.cgconf(1:len_trim(cgconf)) /= 'CALC'.and..not.lltous) then
 	! On ajoute systematiquement a la liste les articles de coordonnees
 	! car ils sont necessaires aux eventuels traces ulterieurs.
 	iplus=5
-	if(ilisct+iplus.gt.jpnomct) then
+	if(ilisct+iplus > jpnomct) then
 		print* &
 & 			,'ddht/ERREUR "iplus": recompiler avec une valeur plus grande de jpnomct!...'
 		print*,ilisct+iplus,jpnomct
@@ -554,10 +548,6 @@ if (cgconf(1:ilconf).ne.'SEPAR_PR_COMPL'.and.cgconf(1:ilconf).ne.'CALC'.and..not
 	cllisct(4)='VEP1         '
 	cllisct(5)='PPP          '
 endif
-!
-! Initialisation des domaines ou niveaux a extraire.
-!
-call inide(cllisde,idoma,jpdom,indoma)
 !
 ! Lecture des articles de documentation.
 !
@@ -579,18 +569,41 @@ call lfaleci(iul1,'DOCFICHIER',17,idocfi1,ilong,irep)
 ilev1=idocfi1(6)
 idom1=idocfi1(15)
 imaxv1=idom1*ilev1
-imaxf1=idom1*(ilev1+1)
-if(ilev1.gt.jplev) then
+if(ilev1 > jplev) then
 	print* &
 & 		,'ddht/ERREUR: recompiler avec une valeur plus grande de jplev!...'
 	print*,ilev1,jplev
 	stop 'call abort'
 endif
-if(idom1.gt.jpdom) then
+if(idom1 > jpdom) then
 	print* &
 & 		,'ddht/ERREUR: recompiler avec une valeur plus grande de jpdom!...'
 	print*,idom1,jpdom
 	stop 'call abort'
+endif
+!
+! Initialisation des domaines ou niveaux a extraire.
+!
+call inide(cllisde,idoma,jpdom,indoma)
+!
+!-------------------------------------------------
+! Contrôle que la demande d'extraction
+! de l'utilisateur est compatible avec les domaines/niveaux
+! effectivement présents dans le fichier.
+!-------------------------------------------------
+!
+if(cgconf(1:len_trim(cgconf)) == 'EXTRAIT_NIVEAUX') then
+	if(maxval(idoma) > ilev1) then
+		print*,'ddht/ERREUR: demande d''extraction de niveau impossible:'
+		print*,'	niveau ',maxval(idoma),' demandé, or ',ilev1,' niveaux dans le fichier!...'
+		stop 'call abort'
+	endif
+elseif(cgconf(1:len_trim(cgconf)) == 'EXTRAIT_DOMAIN') then
+	if(maxval(idoma) > idom1) then
+		print*,'ddht/ERREUR: demande d''extraction de domaine impossible:'
+		print*,'	domaine ',maxval(idoma),' demandé, or ',idom1,' domaines dans le fichier!...'
+		stop 'call abort'
+	endif
 endif
 !
 ! Lecture du 4eme    article: ECHEANCE.
@@ -600,7 +613,7 @@ call lfalecr(iul1,'ECHEANCE',1,zech1,ilong,irep)
 ! Echéance caractéristique des "delta de variables".
 !
 call lfacas(iul1,'ECHEANCEDV',cltype,ilong,irep) ! on regarde si l'article est dans le fichier.
-if(irep.eq.0) then
+if(irep == 0) then
 	!
 	! L'article est dans le fichier.
 	! On y lit l'échéance.
@@ -638,7 +651,7 @@ call lfaerf(iul1,.false.)
 !
 ! ** Ouverture du fichier d'entree 2.
 !
-if (cgconf(1:5).eq.'SOMME'.or.cgconf(1:5).eq.'DIFFE') then
+if (cgconf(1:5) == 'SOMME'.or.cgconf(1:5) == 'DIFFE') then
 	!
 	! Deux fichiers en entree.
 	! On ouvre le deuxieme.
@@ -654,36 +667,30 @@ if (cgconf(1:5).eq.'SOMME'.or.cgconf(1:5).eq.'DIFFE') then
 	! Lecture du 2eme    article: DATE.
 	!
 	call lfaleci(iul2,'DATE',11,idatef2,ilong,irep)
-	ibase2=idatef2(1)*1000000 &
-& 		+idatef2(2)*10000 &
-& 		+idatef2(3)*100 &
-& 		+idatef2(5)
 	!
 	! Lecture du 3eme    article: DOCFICHIER.
 	!
 	call lfaleci(iul2,'DOCFICHIER',17,idocfi2,ilong,irep)
 	ilev2=idocfi2(6)
 	idom2=idocfi2(15)
-	imaxv2=idom2*ilev2
-	imaxf2=idom2*(ilev2+1)
 	!
 	! Test de cohérence de dimensions entre les deux fichiers
 	! d'entrée.
 	!
 	ierrd=0
-	if(ilev1.ne.ilev2) then
+	if(ilev1 /= ilev2) then
 		write(*,'(a)') &
 & 			' ddht/ERREUR: nombre de niveaux différent entre les deux fichiers d''entrée!...'
 		print*,ilev1,ilev2
 		ierrd=1
 	endif
-	if(idom1.ne.idom2) then
+	if(idom1 /= idom2) then
 		write(*,'(a)') &
 & 			' ddht/ERREUR: nombre de domaines différent entre les deux fichiers d''entrée!...'
 		print*,idom1,idom2
 		ierrd=1
 	endif
-	if(ierrd.eq.1) stop 'call abort'
+	if(ierrd == 1) stop 'call abort'
 	!
 	! Lecture du 4eme    article: ECHEANCE.
 	!
@@ -692,7 +699,7 @@ if (cgconf(1:5).eq.'SOMME'.or.cgconf(1:5).eq.'DIFFE') then
 	! Echéance caractéristique des "delta de variables".
 	!
 	call lfacas(iul2,'ECHEANCEDV',cltype,ilong,irep) ! on regarde si l'article est dans le fichier.
-	if(irep.eq.0) then
+	if(irep == 0) then
 		!
 		! L'article est dans le fichier.
 		! On y lit l'échéance.
@@ -705,16 +712,6 @@ if (cgconf(1:5).eq.'SOMME'.or.cgconf(1:5).eq.'DIFFE') then
 		!
 		zechdv2=zech2
 	endif
-	!
-	! Lecture des documentations sur les domaines.
-	!
-	do jdom=1,idom2
-		write(cladcou,fmt='(A4,I3.3)') 'DOCD',jdom
-		call lfalecr(iul2,cladcou,jpdoc,zdocd,ilong,irep)
-		do jdoc=1,jpdoc
-			zdocd2(jdoc,jdom)=zdocd(jdoc)
-		enddo
-	enddo
 	!
 	! Lecture des champs de masse.
 	!
@@ -729,7 +726,11 @@ if (cgconf(1:5).eq.'SOMME'.or.cgconf(1:5).eq.'DIFFE') then
 	!
 	! Nouvel indice experience.
 	!
-	clnamx3=cgconf
+	if(clnamx1 == clnamx2) then
+		clnamx3=clnamx1
+	else
+		clnamx3=cgconf
+	endif
 else
 	!
 	! Un seul fichier en entree.
@@ -743,7 +744,7 @@ endif
 !
 ! * Determination de la base du fichier resultant.
 !
-if(cgconf(1:ilconf).eq.'DIFFE_EC2_EC1') then
+if(cgconf(1:len_trim(cgconf)) == 'DIFFE_EC2_EC1') then
 	!
 	! Nouvelle base: celle du fichier 1 + echeance 1.
 	!
@@ -766,22 +767,22 @@ do jdoc=1,17
 enddo
 idom3=idom1
 ilev3=ilev1
-if(cgconf(1:ilconf).eq.'DIFFE_PONDEREE' &
-& 	.or.cgconf(1:ilconf).eq.'DIFFE_EC2_EC1') then
+if(cgconf(1:len_trim(cgconf)) == 'DIFFE_PONDEREE' &
+& 	.or.cgconf(1:len_trim(cgconf)) == 'DIFFE_EC2_EC1') then
 	! Difference des articles extensifs dans le temps.
 	idatef3(7)=idatef2(7)-idatef1(7)
 	idatef3(10)=idatef2(10)-idatef1(10)
 	idocfi3(5)=idocfi2(5)-idocfi1(5)
-elseif(cgconf(1:5).eq.'SOMME') then
+elseif(cgconf(1:5) == 'SOMME') then
 	! Somme des articles extensifs dans le temps.
 	idatef3(7)=idatef2(7)+idatef1(7)
 	idatef3(10)=idatef2(10)+idatef1(10)
 	idocfi3(5)=idocfi2(5)+idocfi1(5)
-elseif(cgconf(1:ilconf).eq.'MOY_VERTIC') then
+elseif(cgconf(1:len_trim(cgconf)) == 'MOY_VERTIC') then
 	ilev3=1 ! on porte a 1 le nombre de niveaux verticaux.
 	idocfi3(6)=ilev3
-elseif(cgconf(1:ilconf).eq.'MOY_HORIZ') then
-	if(idocfi1(1).eq.5) then
+elseif(cgconf(1:len_trim(cgconf)) == 'MOY_HORIZ') then
+	if(idocfi1(1) == 5) then
 		!
 		! L'utilisateur veut faire un profil vertical
 		! d'un fichier deja global, operation
@@ -795,7 +796,7 @@ elseif(cgconf(1:ilconf).eq.'MOY_HORIZ') then
 		do jdoc=1,jpdoc
 			zdocd3(jdoc,1)=0.
 		enddo
-	elseif(idocfi1(1).eq.6) then
+	elseif(idocfi1(1) == 6) then
 		!
 		! Profil vertical de fichier zonal.
 		! Le resultat est un fichier global.
@@ -806,7 +807,7 @@ elseif(cgconf(1:ilconf).eq.'MOY_HORIZ') then
 		do jdoc=1,jpdoc
 			zdocd3(jdoc,1)=0.
 		enddo
-	elseif(idocfi1(1).eq.1) then
+	elseif(idocfi1(1) == 1) then
 		!
 		! Profil vertical de fichier domaine limite.
 		! Le resultat est un fichier limite a 1 domaine.
@@ -824,11 +825,11 @@ elseif(cgconf(1:ilconf).eq.'MOY_HORIZ') then
 			enddo
 		enddo
 	endif
-elseif(cgconf(1:ilconf).eq.'EXTRAIT_DOMAIN') then
+elseif(cgconf(1:len_trim(cgconf)) == 'EXTRAIT_DOMAIN') then
 	idom3=indoma
 	idocfi3(1)=1 ! le fichier de sortie devient un fichier type "domaines limites".
 	idocfi3(15)=indoma ! nombre de domaines presents dans le fichier de sortie.
-elseif(cgconf(1:ilconf).eq.'EXTRAIT_NIVEAUX') then
+elseif(cgconf(1:len_trim(cgconf)) == 'EXTRAIT_NIVEAUX') then
 	idocfi3(6)=indoma ! le fichier de sortie devient un fichier a indoma niveaux.
 endif
 idatef3(4)=mod(ibase3,100)
@@ -840,35 +841,34 @@ idatef3(1)=ibase3/100
 !
 ! * Determination de la nouvelle echeance.
 !
-if(cgconf(1:ilconf).eq.'SOMME_PONDEREE') then
+if(cgconf(1:len_trim(cgconf)) == 'SOMME_PONDEREE') then
 	zech3=zech1+zech2 ! flux/tendances ajoutés.
 	zechdv3=(zechdv1*zech1+zechdv2*zech2)/(zech1+zech2) ! variables moyennées.
-elseif(cgconf(1:ilconf).eq.'SOMME_CONTIGUE') then
+elseif(cgconf(1:len_trim(cgconf)) == 'SOMME_CONTIGUE') then
 	zech3=zech1+zech2 ! flux/tendances ajoutés.
 	zechdv3=zechdv1+zechdv2 ! variables recopiées.
-elseif(cgconf(1:ilconf).eq.'DIFFE_EXP_REFE' &
-& 	.or.cgconf(1:ilconf).eq.'DIFFE_COORD') then
+elseif(cgconf(1:len_trim(cgconf)) == 'DIFFE_EXP_REFE') then
 	!
 	! Difference de fichiers de meme echeance.
 	!
 	zech3=zech1 ! flux/tendances.
 	zechdv3=zechdv1 ! variables différenciées.
-	if(cgconf(1:ilconf).eq.'DIFFE_EXP_REFE') then
+	if(cgconf(1:len_trim(cgconf)) == 'DIFFE_EXP_REFE') then
 		!
 		!-------------------------------------------------
 		! On effectue le test d'égalité des écheances.
 		!-------------------------------------------------
 		!
-		if(abs((zech2-zech1)/zech1).gt.1.e-5) then
+		if(abs((zech2-zech1)/zech1) > 1.e-5) then
 			print*,'ddht/ERREUR: DIFFE_EXP_REFE de deux fichiers d''échéances différentes!...'
 			print*,zech1,zech2
 			stop 'call abort'
 		endif
 	endif
-elseif(cgconf(1:ilconf).eq.'DIFFE_PONDEREE') then
+elseif(cgconf(1:len_trim(cgconf)) == 'DIFFE_PONDEREE') then
 	zech3=zech2-zech1 ! flux/tendances retranchés.
 	zechdv3=zechdv2-zechdv1 ! variables retranchées.
-elseif(cgconf(1:ilconf).eq.'DIFFE_EC2_EC1') then
+elseif(cgconf(1:len_trim(cgconf)) == 'DIFFE_EC2_EC1') then
 	zech3=zech2-zech1 ! flux/tendances retranchés.
 	zechdv3=zechdv2-zechdv1 ! variables retranchées.
 else
@@ -878,17 +878,17 @@ endif
 !
 ! * Determination des articles de documentation des domaines.
 !
-if(cgconf(1:ilconf).eq.'MOY_VERTIC') then
+if(cgconf(1:len_trim(cgconf)) == 'MOY_VERTIC') then
 	!
 	! Les articles de documentation des domaines
 	! sont a modifier.
 	!
-elseif(cgconf(1:ilconf).eq.'MOY_HORIZ') then
+elseif(cgconf(1:len_trim(cgconf)) == 'MOY_HORIZ') then
 	!
 	! Les articles de documentation des domaines
 	! sont a modifier.
 	!
-elseif(cgconf(1:ilconf).eq.'EXTRAIT_DOMAIN') then
+elseif(cgconf(1:len_trim(cgconf)) == 'EXTRAIT_DOMAIN') then
 	!
 	! Les articles de documentation des domaines
 	! sont a modifier.
@@ -932,7 +932,7 @@ do jdom=1,idom3
 	write(cladcou,fmt='(A4,I3.3)') 'DOCD',jdom
 	call lfaecrr(iul3,cladcou,zdocd,jpdoc)
 enddo
-if(cgconf(1:ilconf).eq.'SEPAR_PR_COMPL') then
+if(cgconf(1:len_trim(cgconf)) == 'SEPAR_PR_COMPL') then
 	!
 	! On écrit sur le lfa de sortie les articles
 	! de coordonnées permettant le tracé
@@ -961,13 +961,13 @@ endif
 !
 do jlisct=1,ilisct
 	clc=cllisct(jlisct)
-	if((clc(2:3).eq.'A1'.and.idocfi3(3).eq.0) &
-& 		.or.(clc(2:3).eq.'A2'.and.idocfi3(3).eq.0) &
-& 		.or.(clc(2:3).eq.'A3'.and.idocfi3(3).eq.0) &
-& 		.or.(clc(2:3).eq.'SS'.and.idocfi3(4).eq.0) &
-& 		.or.clc(1:9).eq.'DYNAMIQUE' &
-& 		.or.clc(1:1).eq.'S' &
-& 		) then
+	if((clc(2:3) == 'A1'.and.idocfi3(3) == 0) &
+		&.or.(clc(2:3) == 'A2'.and.idocfi3(3) == 0) &
+		&.or.(clc(2:3) == 'A3'.and.idocfi3(3) == 0) &
+		&.or.(clc(2:3) == 'SS'.and.idocfi3(4) == 0) &
+		&.or.clc(1:9) == 'DYNAMIQUE' &
+		&.or.clc(1:1) == 'S' &
+		&) then
 		!
 		! L'utilisateur a demandé de traiter
 		! des champs qui, d'après l'autodocumentation
@@ -975,11 +975,12 @@ do jlisct=1,ilisct
 		! Afin de ne pas lancer de lecture inutile,
 		! on passe directement au champ suivant.
 		!
-		print*,'ddht: ATTENTION: champ ',clc(1:13),' ignoré.'
+		if(clc(1:5) /= 'SVGFS' .and. clc(1:5) /= 'SFGFS') then
+			print*,'ddht: ATTENTION: champ ',clc(1:13),' ignoré.'
+		endif
 		goto 755
 	endif
-	! print*,clc
-	if (cgconf(1:ilconf).eq.'SEPAR_PR_COMPL') then
+	if (cgconf(1:len_trim(cgconf)) == 'SEPAR_PR_COMPL') then
 		!
 		! Separation de la tendance totale en termes
 		! principal et complementaire.
@@ -995,7 +996,7 @@ do jlisct=1,ilisct
 			print*,'n''est donc pas autorisée!...'
 			stop 'call abort'
 		endif
-		if(jlisct.eq.1) then
+		if(jlisct == 1) then
 			!
 			! Debut de liste des champs a traiter.
 			!
@@ -1011,8 +1012,8 @@ do jlisct=1,ilisct
 			do jprod=1,jpprod
 				zcumt(jprod)=0.
 			enddo
-		elseif(jlisct.ge.3) then
-			if(clc(1:1).eq.'T'.and.clc(4:9).eq.'DELTAP') then
+		else
+			if(clc(1:1) == 'T'.and.clc(4:9) == 'DELTAP') then
 				!
 				! L'article à cumuler est la tendance
 				! due a la variation de masse:
@@ -1027,14 +1028,33 @@ do jlisct=1,ilisct
 				! Cumul de l'article de ddh dans le tableau de tendance zcumt.
 				!
 				call cumul(clc,jpprod,zprod3,imaxv1,idom1,ilev1,zcumt)
-			elseif(clc(1:1).eq.'F'.or.clc(1:1).eq.'T') then
+			elseif(clc(1:1) == 'F'.or.clc(1:1) == 'T') then
 				!
 				! Lecture de l'article.
 				!
 				call lfalecr(iul1,clc,jpprod,zprod3,ilong,irep)
-				if(irep.ne.0) then
-					ivarex=0
-					goto 669
+				if(irep /= 0) then
+					!
+					!-------------------------------------------------
+					! L'article n'existe pas. On le met à une valeur nulle.
+					!-------------------------------------------------
+					!
+					zprod3=0.
+					!
+					!-------------------------------------------------
+					! Afin de fournir la valeur correcte de ilong, on la prend
+					! sur une variable ou un flux.
+					!-------------------------------------------------
+					!
+					if(clc(1:1) == 'F') then
+						call lfacas(iul1,'FCTRAYSOL1',cltype,ilong,irep)
+					elseif(clc(1:1) == 'T') then
+						call lfacas(iul1,'TCTDIVFLUHOR',cltype,ilong,irep)
+					else
+						write(*,fmt=*) 'ddht/ERREUR: type de variable non attendu!...'
+						write(*,fmt=*) clc(1:1)
+						stop 'call abort'
+					endif
 				endif
 				!
 				! Cumul de l'article de ddh dans le tableau de tendance zcumt.
@@ -1042,7 +1062,7 @@ do jlisct=1,ilisct
 				call cumul(clc,jpprod,zprod3,ilong,idom1,ilev1,zcumt)
 			endif
 		endif
-		if(jlisct.eq.ilisct) then
+		if(jlisct == ilisct) then
 			!
 			! On a lu le dernier article de la liste des champs.
 			! Le resultat courant est donc a porter dans le fichier de DDH.
@@ -1062,7 +1082,7 @@ do jlisct=1,ilisct
 			call lfaecrr(iul3,cltita,zprod2,imaxv1)
 		endif
   669 		continue
-	elseif(cgconf(1:ilconf).eq.'CALC') then
+	elseif(cgconf(1:len_trim(cgconf)) == 'CALC') then
 		!
 		! Fonction calculatrice.
 		! On rend fatale toute erreur de lecture du fichier.
@@ -1078,12 +1098,12 @@ do jlisct=1,ilisct
 		!
 		do jmot=1,ilmot
 			clc=clmot(jmot)
-			call lonc(clc,ilc)
-			if(jmot.eq.1.and.llpremr) then
+			ilc=len_trim(clc)
+			if(jmot == 1.and.llpremr) then
 				!
 				! Premier mot de la première ligne rencontré.
 				!
-				if(clc(1:ilc).eq.'NCOORD') then
+				if(clc(1:ilc) == 'NCOORD') then
 					!
 					! L'utilisateur veut que les coordonnées
 					! (champs VPP0, 1, PPP, etc...)
@@ -1117,8 +1137,8 @@ do jlisct=1,ilisct
 				endif
 				llpremr=.false.
 			endif
-			if(clc(1:ilc).eq.'NCOORD') then
-			elseif(clc(1:ilc).eq.'+') then
+			if(clc(1:ilc) == 'NCOORD') then
+			elseif(clc(1:ilc) == '+') then
 				!
 				! Addition.
 				!
@@ -1129,7 +1149,7 @@ do jlisct=1,ilisct
 					zcalct(jprod)=zcalcu(jprod)
 					zcalcu(jprod)=zcalcv(jprod)
 				enddo
-			elseif(clc(1:ilc).eq.'-') then
+			elseif(clc(1:ilc) == '-') then
 				!
 				! Soustraction.
 				!
@@ -1140,7 +1160,7 @@ do jlisct=1,ilisct
 					zcalct(jprod)=zcalcu(jprod)
 					zcalcu(jprod)=zcalcv(jprod)
 				enddo
-			elseif(clc(1:ilc).eq.'/') then
+			elseif(clc(1:ilc) == '/') then
 				!
 				! Division.
 				!
@@ -1151,7 +1171,7 @@ do jlisct=1,ilisct
 					zcalct(jprod)=zcalcu(jprod)
 					zcalcu(jprod)=zcalcv(jprod)
 				enddo
-			elseif(clc(1:ilc).eq.'*') then
+			elseif(clc(1:ilc) == '*') then
 				!
 				! Multiplication.
 				!
@@ -1162,16 +1182,16 @@ do jlisct=1,ilisct
 					zcalct(jprod)=zcalcu(jprod)
 					zcalcu(jprod)=zcalcv(jprod)
 				enddo
-			elseif(clc(1:ilc).eq.'X<>Y') then
+			elseif(clc(1:ilc) == 'X<>Y') then
 				!
 				! Permutation d'X et Y.
 				!
 				do jprod=1,jpprod
-					zgol=zcalcx(jprod)
+					ztmp=zcalcx(jprod)
 					zcalcx(jprod)=zcalcy(jprod)
-					zcalcy(jprod)=zgol
+					zcalcy(jprod)=ztmp
 				enddo
-			elseif(clc(1:ilc).eq.'ECHEANCE') then
+			elseif(clc(1:ilc) == 'ECHEANCE') then
 				do jprod=1,jpprod
 					zcalcv(jprod)=zcalcu(jprod)
 					zcalcu(jprod)=zcalct(jprod)
@@ -1180,7 +1200,7 @@ do jlisct=1,ilisct
 					zcalcy(jprod)=zcalcx(jprod)
 					zcalcx(jprod)=zech1
 				enddo
-			elseif(clc(1:ilc).eq.'ECHEANCEDV') then
+			elseif(clc(1:ilc) == 'ECHEANCEDV') then
 				do jprod=1,jpprod
 					zcalcv(jprod)=zcalcu(jprod)
 					zcalcu(jprod)=zcalct(jprod)
@@ -1189,17 +1209,17 @@ do jlisct=1,ilisct
 					zcalcy(jprod)=zcalcx(jprod)
 					zcalcx(jprod)=zechdv1
 				enddo
-			elseif(clc(1:4).eq.'ECR"') then
+			elseif(clc(1:4) == 'ECR"') then
 				!
 				! La valeur de la pile X soit être portée sur fichier.
 				!
 				cladcou=clc(5:ilc-1)
 				call lfaecrr(iul3,cladcou,zcalcx,idim)
-			elseif(clc(1:4).eq.'F>V') then
+			elseif(clc(1:4) == 'F>V') then
 				!
 				! Passage d'un flux à une tendance sur les niveaux de variables.
 				!
-				if(idim.ne.(ilev1+1)*idom1) then
+				if(idim /= (ilev1+1)*idom1) then
 					print* &
 & 						,'ddht/ERREUR: passage flux > tendance sur champ non de flux!...'
 					print*,idim,clc
@@ -1223,7 +1243,7 @@ do jlisct=1,ilisct
 					zcalcx(jprod)=zcumt(jprod)
 				enddo
 				idim=ilev1*idom1 ! dimension de sortie (variable).
-			elseif(clc(1:1).eq.'V'.or.clc(1:1).eq.'T'.or.clc(1:1).eq.'F') then
+			elseif(clc(1:1) == 'V'.or.clc(1:1) == 'T'.or.clc(1:1) == 'F') then
 				!
 				! Lecture sur fichier d'un article de DDH.
 				!
@@ -1234,7 +1254,7 @@ do jlisct=1,ilisct
 					zcalcz(jprod)=zcalcy(jprod)
 					zcalcy(jprod)=zcalcx(jprod)
 				enddo
-				if(clc(4:9).eq.'DELTAP') then
+				if(clc(4:9) == 'DELTAP') then
 					!
 					! L'article souhaité est la tendance
 					! due a la variation de masse:
@@ -1261,13 +1281,13 @@ do jlisct=1,ilisct
 					call lfalecr(iul1,clc,jpprod,zcalcx,ilong,irep)
 					idim=ilong
 				endif
-			elseif(clc(1:ilc).eq.'COMPLEMENT') then
+			elseif(clc(1:ilc) == 'COMPLEMENT') then
 				!
 				! Calcul du complément à l'aide
 				! des valeurs de la pile X, Y et Z,
 				! par PPP/echdv*(Y/VPP1-Z/VPP0)-X.
 				!
-				if(idim.ne.ilev1*idom1) then
+				if(idim /= ilev1*idom1) then
 					print* &
 & 						,'ddht/ERREUR: le champ en X doit être de dimension de variable!...'
 					stop 'call abort'
@@ -1293,7 +1313,7 @@ do jlisct=1,ilisct
 					zcalcy(jprod)=zcalcx(jprod)
 					zcalcx(jprod)=zval
 				enddo
-				if(idim.eq.0) idim=1 ! cas d'une entrée numérique avant celle d'un champ DDH.
+				if(idim == 0) idim=1 ! cas d'une entrée numérique avant celle d'un champ DDH.
 			endif
 		enddo
 	else
@@ -1306,106 +1326,37 @@ do jlisct=1,ilisct
 		call longa(cladcou(1:1),inivv)
 		ilev1=inivv+idocfi1(6)
 		call lfalecr(iul1,cladcou,jpprod,zprod1,ilong,irep)
-		if(irep.eq.0.and.inivv.ge.0) then
+		if(irep == 0.and.inivv >= 0) then
 			!
 			! L'article existe dans le fichier 1.
 			! On le lit eventuellement dans le fichier 2.
 			!
-			if (cgconf(1:5).eq.'SOMME'.or.cgconf(1:5).eq.'DIFFE') then
+			if (cgconf(1:5) == 'SOMME'.or.cgconf(1:5) == 'DIFFE') then
 				!
 				! Il faut lire l'article du fichier 2.
 				!
 				call lfalecr(iul2,cladcou,jpprod,zprod2,ilong,irep)
-				if(irep.eq.0) call somd_alt(zprod1,zprod2,jpprod,ilong,ilev1 &
+				if(irep == 0) call somd_alt(zprod1,zprod2,jpprod,ilong,ilev1 &
 & 					,idom1 &
-& 					,cladcou,cgconf,ilconf,zech1,zech2,iul3 &
+& 					,cladcou,cgconf,len_trim(cgconf),zech1,zech2,iul3 &
 & 					,zpre_ini_1,zpre_fin_1,zpre_cum_1 &
 & 					,zpre_ini_2,zpre_fin_2,zpre_cum_2 &
 & 					)
-				if(cgconf(1:5).eq.'DIFFE') then
-					!
-					!-------------------------------------------------
-					! Contrôle de la proximité des champs de géopotentiel
-					! de surface entre les deux fichiers:
-					! si ce n'est pas le cas,
-					! la différence sur
-					! les niveaux hybrides n'a pas de sens.
-					!-------------------------------------------------
-					!
-					! zseuil: seuil d'altitude au dessus duquel
-					! les reliefs sont jugés
-					! trop différents entre les deux fichiers.
-					! Si on admet que 0.1K est l'erreur maxi
-					! admise pour une température, alors
-					! l'écart maxi autorisé en altitude
-					! est de dz=dT/(dT/dz)
-					!
-					zseuil=0.1/(6.5/1000.)
-					llok=.true.
-					iprod=idom1*ilev1
-					do jb=ilev1,iprod,ilev1
-						ilevcou=ilev1
-						idomcou=(jb-1)/ilev1+1
-						zalt1=zep_ini_1(jb)/zpre_ini_1(jb)/zg
-						zalt2=zep_ini_2(jb)/zpre_ini_2(jb)/zg
-						zdelta=zalt1-zalt2
-						if(abs(zdelta).gt.zseuil) then
-							!print*,'ddht/ATTENTION: écart entre les reliefs trop grand!...'
-							!print*,'	Domaine ',idomcou,' altitude 1 ',zalt1,'m, altitude 2 ',zalt2,' m'
-							!print*,'	Ecart=',zdelta,' m, or maxi autorisé: ',zseuil,' m, soit 0.1K.'
-							llok=.false.
-						endif
-					enddo
-					if(.not.llok) then
-						!stop 'call abort'
-					endif
-					!
-					!-------------------------------------------------
-					! Contrôle de la proximité des champs de pression
-					! de surface entre les deux fichiers:
-					! si ce n'est pas le cas, les coordonnées verticales
-					! sont différentes et la différence sur
-					! les niveaux hybrides n'a pas de sens.
-					!-------------------------------------------------
-					!
-					! zseuil: seuil d'écart relatif au dessus duquel
-					! l'épaisseur pression d'une couche est jugée
-					! trop différente entre les deux fichiers.
-					!
-					zseuil=0.01
-					llok=.true.
-					iprod=idom1*ilev1
-					do jb=1,iprod
-						imod=mod(jb-1,ilev1)
-						ilevcou=imod+1
-						idomcou=(jb-1)/ilev1+1
-						zrapp=(zpre_cum_2(jb)-zpre_cum_1(jb))/zpre_cum_1(jb)
-						if(abs(zrapp).gt.zseuil) then
-							!print*,'ddht/ATTENTION: écart relatif des épaisseurs-pression des couches trop grand!...'
-							!print*,'	niveau ',ilevcou,' domaine ',idomcou,' pression cumulée 1 ',zpre_cum_1(jb),' pression cumulée 2 ',zpre_cum_2(jb)
-							!write(77,*) idomcou,-ilevcou,zrapp
-							llok=.false.
-						endif
-					enddo
-					if(.not.llok) then
-						!stop 'call abort'
-					endif
-				endif
-			elseif(cgconf(1:ilconf).eq.'MOY_VERTIC') then
+			elseif(cgconf(1:len_trim(cgconf)) == 'MOY_VERTIC') then
 				!
 				! Profil horizontal.
 				! On va moyenner sur la verticale.
 				!
 				ib=0
 				imodv=ilong/idom1 ! nombre de niveaux verticaux du champ courant.
-				if(cladcou(1:1).eq.'F') then
+				if(cladcou(1:1) == 'F') then
 					!
 					! Flux sur les inter-niveaux;
 					! on conserve les deux valeurs sommet et base.
 					!
 					do jb=1,ilong
 						imod=mod(jb-1,imodv)
-						if(imod.eq.0.or.imod.eq.imodv-1) then
+						if(imod == 0.or.imod == imodv-1) then
 							ib=ib+1
 							zprod3(ib)=zprod1(jb)
 						endif
@@ -1417,9 +1368,9 @@ do jlisct=1,ilisct
 					!
 					do jb=1,ilong
 						imod=mod(jb-1,imodv)
-						if(imod.eq.0) zsom=0.
+						if(imod == 0) zsom=0.
 						zsom=zsom+zprod1(jb)
-						if(imod.eq.imodv-1) then
+						if(imod == imodv-1) then
 							ib=ib+1
 							zprod3(ib)=zsom
 						endif
@@ -1429,7 +1380,7 @@ do jlisct=1,ilisct
 				! Ecriture du tableau resultat.
 				!
 				call lfaecrr(iul3,cladcou,zprod3,ib)
-			elseif(cgconf(1:ilconf).eq.'MOY_HORIZ') then
+			elseif(cgconf(1:len_trim(cgconf)) == 'MOY_HORIZ') then
 				!
 				! Profil vertical.
 				! On va moyenner sur l'horizontale.
@@ -1447,7 +1398,7 @@ do jlisct=1,ilisct
 				! Ecriture du tableau resultat.
 				!
 				call lfaecrr(iul3,cladcou,zprod3,imodv)
-			elseif(cgconf(1:ilconf).eq.'EXTRAIT_DOMAIN') then
+			elseif(cgconf(1:len_trim(cgconf)) == 'EXTRAIT_DOMAIN') then
 				!
 				! Extraction de certains domaines du fichier lfa d'entree.
 				!
@@ -1456,7 +1407,7 @@ do jlisct=1,ilisct
 				do jb=1,ilong
 					idomcou=(jb-1)/ilev1+1 ! numero du domaine courant.
 					do jindoma=1,indoma
-						if(idomcou.eq.idoma(jindoma)) then
+						if(idomcou == idoma(jindoma)) then
 							!
 							! Le domaine courant est a recopier dans le fichier de sortie.
 							!
@@ -1470,7 +1421,7 @@ do jlisct=1,ilisct
 				! Ecriture du tableau resultat.
 				!
 				call lfaecrr(iul3,cladcou,zprod3,ilones)
-			elseif(cgconf(1:ilconf).eq.'EXTRAIT_NIVEAUX') then
+			elseif(cgconf(1:len_trim(cgconf)) == 'EXTRAIT_NIVEAUX') then
 				!
 				! Extraction de certains niveaux du fichier lfa d'entree.
 				!
@@ -1481,7 +1432,7 @@ do jlisct=1,ilisct
 				do j1=1,idom1
 					do j2=1,inomns
 						iprod3=iprod3+1
-						if(j2.eq.inomns.and.inivv.eq.1) then
+						if(j2 == inomns.and.inivv == 1) then
 							ilevcou=idoma(indoma)+1
 						else
 							ilevcou=idoma(j2)
@@ -1498,15 +1449,17 @@ do jlisct=1,ilisct
 		endif
 	endif
   755 	continue
-	clvarp=cllisct(jlisct)(2:3)
 enddo
-if(clconvs.eq.'OUI'.or.lltous) then
+if(clconvs == 'OUI'.or.lltous) then
 	!
+	!-------------------------------------------------
 	! Traitement des champs sol.
+	!-------------------------------------------------
+	!
 	!
 	if(lgrens) print*,'CHAMPS SOL'
 	call lfacas(iul1,'S01_0',cltype,ilart,ierr1)
-	if(cgconf(1:5).eq.'SOMME'.or.cgconf(1:5).eq.'DIFFE') then
+	if(cgconf(1:5) == 'SOMME'.or.cgconf(1:5) == 'DIFFE') then
 		!
 		! Il faut lire le deuxieme fichier.
 		!
@@ -1514,18 +1467,43 @@ if(clconvs.eq.'OUI'.or.lltous) then
 	else
 		ierr2=0
 	endif
-	if(ierr1.eq.0.and.ierr2.eq.0) then
+	if(ierr1 == 0.and.ierr2 == 0) then
 		!
 		! Les champs sol sont présents dans les deux fichiers.
 		!
-		call somd_sol(iul1,iul2,iul3,idocfi1(12),idocfi1(14),zech1,zech2 &
-& 			,idom1)
+		call somd_sol(iul1,iul2,iul3,idocfi1(12),idocfi1(14),zech1,zech2,idom1)
 	else
 		!
 		! Les champs sol sont absents d'au moins un des deux fichiers.
 		!
-		print* &
-& 			,'ddht/ATTENTION: champs sol absents de l''un au moins des fichiers!...'
+		print*,'ddht/ATTENTION: champs sol absents de l''un au moins des fichiers!...'
+	endif
+	!
+	!-------------------------------------------------
+	! Traitement des champs libres.
+	!-------------------------------------------------
+	!
+	!
+	if(lgrens) print*,'CHAMPS LIBRES'
+	call lfacas(iul1,'SVGFS01',cltype,ilart,ierr1)
+	if(cgconf(1:5) == 'SOMME'.or.cgconf(1:5) == 'DIFFE') then
+		!
+		! Il faut lire le deuxieme fichier.
+		!
+		call lfacas(iul2,'SVGFS01',cltype,ilart,ierr2)
+	else
+		ierr2=0
+	endif
+	if(ierr1 == 0.and.ierr2 == 0) then
+		!
+		! Les champs libres sont présents dans les deux fichiers.
+		!
+		call somd_libres(iul1,iul2,iul3,idocfi1(16),idocfi1(17),zech1,zech2,idom1)
+	else
+		!
+		! Les champs libres sont absents d'au moins un des deux fichiers.
+		!
+		print*,'ddht/ATTENTION: champs libres absents de l''un au moins des fichiers!...'
 	endif
 endif
 !
@@ -1588,7 +1566,7 @@ llcarcnc=.true. ! vrai si le caractere precedent est un non chiffre.
 llmoins=.false.
 do jc=1,len(cdlisde)
 	cl1=cdlisde(jc:jc)
-	if(cl1.ge.'0'.and.cl1.le.'9') then
+	if(cl1 >= '0'.and.cl1 <= '9') then
 		if(llcarcnc) then
 			kndoma=kndoma+1
 			kdoma(kndoma)=ichar(cl1)-48
@@ -1596,13 +1574,13 @@ do jc=1,len(cdlisde)
 			kdoma(kndoma)=kdoma(kndoma)*10+ichar(cl1)-48
 		endif
 		llcarcnc=.false.
-	elseif(cl1.eq.',') then
+	elseif(cl1 == ',') then
 		llcarcnc=.true.
 		llmoins=.false.
-	elseif(cl1.eq.'-') then
+	elseif(cl1 == '-') then
 		llcarcnc=.true.
 		llmoins=.true.
-	elseif(cl1.eq.' ') then
+	elseif(cl1 == ' ') then
 	else
 		print* &
 & 			,'ddht/INIDE/ERREUR: caractère non attendu dans la liste des niveaux/domaines.'
@@ -1615,7 +1593,7 @@ enddo
 !
 do j1=1,kndoma
 	do j2=j1,kndoma
-		if(kdoma(j1).gt.kdoma(j2)) then
+		if(kdoma(j1) > kdoma(j2)) then
 			itmp=kdoma(j1)
 			kdoma(j1)=kdoma(j2)
 			kdoma(j2)=itmp
@@ -1628,7 +1606,7 @@ if(llmoins) then
 	! Or à ce niveau on n'a que 2 valeurs dans kdoma,
 	! 27 et 34. On restaure ci-dessous la liste complète.
 	!
-	if(kndoma.ne.2) then
+	if(kndoma /= 2) then
 		print* &
 & 			,'ddht/INIDE/ERREUR: fourniture de niveaux avec un moins,'
 		print* &
@@ -1667,16 +1645,16 @@ subroutine longa(cdcar,knivv)
 ! --------------------------------------------------------------------------
 character*1 cdcar
 ! Determination de la longueur de champ
-if(cdcar.eq.'V') then
+if(cdcar == 'V') then
 	! Champ de type variable: N niveaux.
 	knivv=0
-elseif(cdcar.eq.'T') then
+elseif(cdcar == 'T') then
 	! Champ de type tendance: N niveaux.
 	knivv=0
-elseif(cdcar.eq.'F') then
+elseif(cdcar == 'F') then
 	! Champ de type flux    : N+1 niveaux.
 	knivv=1
-elseif(cdcar.eq.'P') then
+elseif(cdcar == 'P') then
 	! Champ de type cumul de masse: N niveaux.
 	knivv=0
 else
@@ -1686,7 +1664,6 @@ else
 	print*,'Type de champ non prevu.'
 	knivv=-1
 endif
-return
 end
 subroutine somd_alt(pprod1,pprod2,kprod,klong,klev1,kdom1 &
 & 	,cdadcou,cdconf,klconf,pech1,pech2,kul3 &
@@ -1754,96 +1731,107 @@ character*(*) cdadcou,cdconf
 !
 call calpasd(cdconf,klconf,pech1,pech2,zpoiv1,zpoiv2,zdeno,zpoie1 &
 & 	,zpoie2)
-if(cdadcou(1:1).eq.'V') then
+if(cdadcou(1:1) == 'V'.and.cdconf(1:len_trim(cdconf)) == 'DIFFE_EXP_REFE') then
 	!
-	! Article de type variable.
+	! Article de type variable, configuration="DIFFE_EXP_REFE".
 	!
 	do jprod=1,klong
-		zprod3(jprod)=(pprod1(jprod)*zpoiv1 &
-& 			+pprod2(jprod)*zpoiv2)/zdeno
+		if(cdadcou(4:4) == '0') then
+			zcorr=ppre_ini_1(jprod)/ppre_ini_2(jprod)
+		elseif(cdadcou(4:4) == '1') then
+			zcorr=ppre_fin_1(jprod)/ppre_fin_2(jprod)
+		else
+			print*,'DDHT/ERREUR: caractère 4 non attendu dans ',cdadcou(1:len_trim(cdadcou))
+			stop 'call abort'
+		endif
+		zprod3(jprod)=(pprod1(jprod)*zpoiv1+pprod2(jprod)*zpoiv2*zcorr)/zdeno
+	enddo
+elseif(cdadcou(1:1) == 'V') then
+	!
+	! Article de type variable, autres configurations.
+	!
+	do jprod=1,klong
+		zprod3(jprod)=(pprod1(jprod)*zpoiv1+pprod2(jprod)*zpoiv2)/zdeno
 	enddo
 else
 	!
 	! Article de type extensif dans le temps.
 	!
 	do jprod=1,klong
-		zprod3(jprod)=pprod1(jprod)*zpoie1 &
-& 			+pprod2(jprod)*zpoie2
+		zprod3(jprod)=pprod1(jprod)*zpoie1+pprod2(jprod)*zpoie2
 	enddo
 endif
 !
 ! Ecriture du champ combine sur le fichier de sortie.
 ! ---------------------------------------------------
 !
-if(cdadcou(1:3).eq.'VPP'.or.cdadcou(1:3).eq.'VEP') then
+if(cdadcou(1:3) == 'VPP'.or.cdadcou(1:3) == 'VEP') then
 	!
 	! Variables de coordonnees instantanees.
 	!
-	if(cdconf(1:14).eq.'DIFFE_COORD   ' &
-& 		.or.cdconf(1:14).eq.'SOMME_PONDEREE' &
-& 		.or.cdconf(1:14).eq.'DIFFE_PONDEREE') then
+	if(cdconf(1:14) == 'SOMME_PONDEREE' &
+& 		.or.cdconf(1:14) == 'DIFFE_PONDEREE') then
 		call lfaecrr(kul3,cdadcou,zprod3,klong)
-	elseif(cdconf(1:14).eq.'DIFFE_EC2_EC1 ' &
-& 		.and.cdadcou(4:4).eq.'1') then
+	elseif(cdconf(1:14) == 'DIFFE_EC2_EC1 ' &
+& 		.and.cdadcou(4:4) == '1') then
 		call lfaecrr(kul3,cdadcou,pprod2,klong)
 		cdadcou(4:4)='0'
 		call lfaecrr(kul3,cdadcou,pprod1,klong)
-	elseif(cdconf(1:14).eq.'DIFFE_EC2_EC1 ' &
-& 		.and.cdadcou(4:4).eq.'0') then
+	elseif(cdconf(1:14) == 'DIFFE_EC2_EC1 ' &
+& 		.and.cdadcou(4:4) == '0') then
 		!
 		! Rien a faire: ce champ n'a pas sa place
 		! dans le fichier resultant.
 		!
-	elseif(cdconf(1:14).eq.'DIFFE_EXP_REFE') then
+	elseif(cdconf(1:14) == 'DIFFE_EXP_REFE') then
 		call lfaecrr(kul3,cdadcou,pprod1,klong)
-	elseif(cdconf(1:14).eq.'SOMME_CONTIGUE' &
-& 		.and.cdadcou(4:4).eq.'0') then
+	elseif(cdconf(1:14) == 'SOMME_CONTIGUE' &
+& 		.and.cdadcou(4:4) == '0') then
 		call lfaecrr(kul3,cdadcou,pprod1,klong)
-	elseif(cdconf(1:14).eq.'SOMME_CONTIGUE' &
-& 		.and.cdadcou(4:4).eq.'1') then
+	elseif(cdconf(1:14) == 'SOMME_CONTIGUE' &
+& 		.and.cdadcou(4:4) == '1') then
 		call lfaecrr(kul3,cdadcou,pprod2,klong)
 	else
 		print*,'DDHT/SOMDD/ERREUR: var. non coord.'
 		stop 'call abort'
 	endif
-elseif(cdadcou(1:1).eq.'V') then
+elseif(cdadcou(1:1) == 'V') then
 	!
 	! Variables non de coordonnees instantanees.
 	!
-	if(cdconf(1:14).eq.'DIFFE_EXP_REFE' &
-& 		.or.cdconf(1:14).eq.'DIFFE_COORD   ' &
-& 		.or.cdconf(1:14).eq.'DIFFE_PONDEREE' &
-& 		.or.cdconf(1:14).eq.'SOMME_PONDEREE') then
+	if(cdconf(1:14) == 'DIFFE_EXP_REFE' &
+& 		.or.cdconf(1:14) == 'DIFFE_PONDEREE' &
+& 		.or.cdconf(1:14) == 'SOMME_PONDEREE') then
 		call lfaecrr(kul3,cdadcou,zprod3,klong)
-	elseif(cdconf(1:14).eq.'DIFFE_EC2_EC1 ' &
-& 		.and.cdadcou(4:4).eq.'1') then
+	elseif(cdconf(1:14) == 'DIFFE_EC2_EC1 ' &
+& 		.and.cdadcou(4:4) == '1') then
 		call lfaecrr(kul3,cdadcou,pprod2,klong)
 		cdadcou(4:4)='0'
 		call lfaecrr(kul3,cdadcou,pprod1,klong)
-	elseif(cdconf(1:14).eq.'DIFFE_EC2_EC1 ' &
-& 		.and.cdadcou(4:4).eq.'0') then
+	elseif(cdconf(1:14) == 'DIFFE_EC2_EC1 ' &
+& 		.and.cdadcou(4:4) == '0') then
 		! Rien a lfare: ce champ n'a pas sa place
 		! dans le fichier resultant.
-	elseif(cdconf(1:14).eq.'SOMME_CONTIGUE' &
-& 		.and.cdadcou(4:4).eq.'0') then
+	elseif(cdconf(1:14) == 'SOMME_CONTIGUE' &
+& 		.and.cdadcou(4:4) == '0') then
 		call lfaecrr(kul3,cdadcou,pprod1,klong)
-	elseif(cdconf(1:14).eq.'SOMME_CONTIGUE' &
-& 		.and.cdadcou(4:4).eq.'1') then
+	elseif(cdconf(1:14) == 'SOMME_CONTIGUE' &
+& 		.and.cdadcou(4:4) == '1') then
 		call lfaecrr(kul3,cdadcou,pprod2,klong)
 	else
 		print*,'DDHT/SOMDD/ERREUR: var. ccord.'
 		stop 'call abort'
 	endif
-elseif(cdadcou(1:1).eq.'P') then
+elseif(cdadcou(1:1) == 'P') then
 	!
 	! Masse cumulee.
 	!
-	if(cdconf(1:14).eq.'DIFFE_EXP_REFE') then
+	if(cdconf(1:14) == 'DIFFE_EXP_REFE') then
 		call lfaecrr(kul3,cdadcou,pprod1,klong)
 	else
 		call lfaecrr(kul3,cdadcou,zprod3,klong)
 	endif
-elseif(cdadcou(1:1).eq.'F'.or.cdadcou(1:1).eq.'T') then
+elseif(cdadcou(1:1) == 'F'.or.cdadcou(1:1) == 'T') then
 	!
 	! Flux ou tendance.
 	!
@@ -1903,8 +1891,7 @@ real zsols3(jpdom) ! tableau de donnees au sol.
 ! On rend fatale toute erreur de lecture du fichier.
 !
 call lfaerf(kul1,.true.)
-call lonc(cgconf,ilconf)
-if(cgconf(1:5).eq.'SOMME'.or.cgconf(1:5).eq.'DIFFE') then
+if(cgconf(1:5) == 'SOMME'.or.cgconf(1:5) == 'DIFFE') then
 	!
 	! Il faut lire le deuxieme champ.
 	!
@@ -1912,7 +1899,7 @@ if(cgconf(1:5).eq.'SOMME'.or.cgconf(1:5).eq.'DIFFE') then
 	!
 	! Calcul des poids à appliquer lors de sommes ou différences.
 	!
-	call calpasd(cgconf,ilconf,pech1,pech2,zpoiv1,zpoiv2,zdeno, &
+	call calpasd(cgconf,len_trim(cgconf),pech1,pech2,zpoiv1,zpoiv2,zdeno, &
 & 		zpoie1,zpoie2)
 	!
 	! Traitement des variables.
@@ -1932,24 +1919,23 @@ if(cgconf(1:5).eq.'SOMME'.or.cgconf(1:5).eq.'DIFFE') then
 			do jdom=1,kdom
 				zsols3(jdom)=(zsols1(jdom)*zpoiv1+zsols2(jdom)*zpoiv2)/zdeno
 			enddo
-			if(cgconf(1:14).eq.'DIFFE_EXP_REFE' &
-& 				.or.cgconf(1:14).eq.'DIFFE_COORD   ' &
-& 				.or.cgconf(1:14).eq.'DIFFE_PONDEREE' &
-& 				.or.cgconf(1:14).eq.'SOMME_PONDEREE') then
+			if(cgconf(1:14) == 'DIFFE_EXP_REFE' &
+& 				.or.cgconf(1:14) == 'DIFFE_PONDEREE' &
+& 				.or.cgconf(1:14) == 'SOMME_PONDEREE') then
 				write(clsol,fmt='(a,i2.2,a,i1.1)') 'S',jchamp,'_',jvar
 				call lfaecrr(kul3,clsol,zsols3,kdom)
-			elseif(cgconf(1:14).eq.'DIFFE_EC2_EC1 '.and.jvar.eq.1) then
+			elseif(cgconf(1:14) == 'DIFFE_EC2_EC1 '.and.jvar == 1) then
 				write(clsol,fmt='(a,i2.2,a,i1.1)') 'S',jchamp,'_',1
 				call lfaecrr(kul3,clsol,zsols2,kdom)
 				write(clsol,fmt='(a,i2.2,a,i1.1)') 'S',jchamp,'_',0
 				call lfaecrr(kul3,clsol,zsols1,kdom)
-			elseif(cgconf(1:14).eq.'DIFFE_EC2_EC1 '.and.jvar.eq.0) then
+			elseif(cgconf(1:14) == 'DIFFE_EC2_EC1 '.and.jvar == 0) then
 				! Rien a lfare: ce champ n'a pas sa place
 				! dans le fichier resultant.
-			elseif(cgconf(1:14).eq.'SOMME_CONTIGUE'.and.jvar.eq.0) then
+			elseif(cgconf(1:14) == 'SOMME_CONTIGUE'.and.jvar == 0) then
 				write(clsol,fmt='(a,i2.2,a,i1.1)') 'S',jchamp,'_',0
 				call lfaecrr(kul3,clsol,zsols1,kdom)
-			elseif(cgconf(1:14).eq.'SOMME_CONTIGUE'.and.jvar.eq.1) then
+			elseif(cgconf(1:14) == 'SOMME_CONTIGUE'.and.jvar == 1) then
 				write(clsol,fmt='(a,i2.2,a,i1.1)') 'S',jchamp,'_',1
 				call lfaecrr(kul3,clsol,zsols2,kdom)
 			else
@@ -1957,7 +1943,7 @@ if(cgconf(1:5).eq.'SOMME'.or.cgconf(1:5).eq.'DIFFE') then
 				! Autres cas; ils sont non prevus.
 				!
 				print*,'ddht/ATTENTION: traitement des champs sol de l''option ', &
-& 					cgconf(1:ilconf),' non encore implemente.'
+& 					cgconf(1:len_trim(cgconf)),' non encore implemente.'
 				return
 			endif
 		enddo
@@ -1981,7 +1967,7 @@ if(cgconf(1:5).eq.'SOMME'.or.cgconf(1:5).eq.'DIFFE') then
 		enddo
 		call lfaecrr(kul3,clsol,zsols3,kdom)
 	enddo
-elseif(cgconf(1:ilconf).eq.'MOY_HORIZ') then
+elseif(cgconf(1:len_trim(cgconf)) == 'MOY_HORIZ') then
 	!
 	! Traitement des variables.
 	!
@@ -2024,7 +2010,7 @@ elseif(cgconf(1:ilconf).eq.'MOY_HORIZ') then
 		enddo
 		call lfaecrr(kul3,clsol,zmoy,1)
 	enddo
-elseif(cgconf(1:ilconf).eq.'MOY_VERTIC') then
+elseif(cgconf(1:len_trim(cgconf)) == 'MOY_VERTIC') then
 	!
 	! Traitement des variables.
 	!
@@ -2059,7 +2045,195 @@ else
 	!
 	print* &
 & 		,'ddht/ATTENTION: traitement des champs sol de l''option ', &
-& 		cgconf(1:ilconf),' non encore implemente.'
+& 		cgconf(1:len_trim(cgconf)),' non encore implemente.'
+	return
+endif
+end
+subroutine somd_libres(kul1,kul2,kul3,knomvif,knomf,pech1,pech2,kdom)
+! --------------------------------------------------------------------------
+! **** *somd_libres* Traitement des champs libres.
+! --------------------------------------------------------------------------
+! Sujet:
+! ------
+! Arguments explicites: /
+! ---------------------
+! Arguments implicites: /
+! ---------------------
+! Methode:
+! --------
+! Externes: /
+! ---------
+! Original :
+! ----------
+! 2003-10-29, J.M. Piriou.
+!
+! Modifications:
+! --------------
+! --------------------------------------------------------------------------
+! En entree:
+! kul1     unite logique du fichier d'entree 1.
+! kul2     unite logique du fichier d'entree 2.
+! kul3     unite logique du fichier de sortie 3.
+! knomvif  nombre de variables finales.
+! knomf    nombre de flux.
+! pech1    échéance du fichier 1.
+! pech2    échéance du fichier 2.
+! En sortie:
+! ecriture des champs libres modifies sur le fichier de sortie kul3.
+! --------------------------------------------------------------------------
+implicit logical (l)
+implicit character*240 (c)
+#include"ddhpar.h"
+#include"ddht_yom_ent.h"
+!
+real zlibres1(jpdom)
+real zlibres2(jpdom)
+real zlibres3(jpdom)
+!
+! On rend fatale toute erreur de lecture du fichier.
+!
+call lfaerf(kul1,.true.)
+if(cgconf(1:5) == 'SOMME'.or.cgconf(1:5) == 'DIFFE') then
+	!
+	! Il faut lire le deuxieme champ.
+	!
+	call lfaerf(kul2,.true.)
+	!
+	! Calcul des poids à appliquer lors de sommes ou différences.
+	!
+	call calpasd(cgconf,len_trim(cgconf),pech1,pech2,zpoiv1,zpoiv2,zdeno, &
+& 		zpoie1,zpoie2)
+	!
+	! Traitement des variables.
+	!
+	inomvs=knomvif ! nombre de variables initiales ou finales.
+	do jchamp=1,inomvs
+		!
+		! Lecture des deux champs d'entrée.
+		!
+		write(cllibre,fmt='(a,i2.2)') 'SVGFS',jchamp
+		call lfalecr(kul1,cllibre,jpdom,zlibres1,ilong,irep)
+		call lfalecr(kul2,cllibre,jpdom,zlibres2,ilong,irep)
+		!
+		! On combine les deux champs d'entrée.
+		!
+		do jdom=1,kdom
+			zlibres3(jdom)=(zlibres1(jdom)*zpoiv1+zlibres2(jdom)*zpoiv2)/zdeno
+		enddo
+		if(cgconf(1:14) == 'DIFFE_EXP_REFE' &
+& 				.or.cgconf(1:14) == 'DIFFE_PONDEREE' &
+& 				.or.cgconf(1:14) == 'SOMME_PONDEREE') then
+			write(cllibre,fmt='(a,i2.2)') 'SVGFS',jchamp
+			call lfaecrr(kul3,cllibre,zlibres3,kdom)
+		elseif(cgconf(1:14) == 'DIFFE_EC2_EC1 ') then
+			write(cllibre,fmt='(a,i2.2)') 'SVGFS',jchamp
+			call lfaecrr(kul3,cllibre,zlibres2,kdom)
+		elseif(cgconf(1:14) == 'SOMME_CONTIGUE') then
+			write(cllibre,fmt='(a,i2.2)') 'SVGFS',jchamp
+			call lfaecrr(kul3,cllibre,zlibres2,kdom)
+		else
+			!
+			! Autres cas; ils sont non prevus.
+			!
+			print*,'ddht/ATTENTION: traitement des champs libres de l''option ', &
+& 					cgconf(1:len_trim(cgconf)),' non encore implemente.'
+			return
+		endif
+	enddo
+	!
+	! Traitement des flux.
+	!
+	inomvs=knomf ! nombre de flux.
+	do jchamp=1,inomvs
+		!
+		! Lecture des deux champs d'entrée.
+		!
+		write(cllibre,fmt='(a,i2.2)') 'SFGFS',jchamp
+		call lfalecr(kul1,cllibre,jpdom,zlibres1,ilong,irep)
+		call lfalecr(kul2,cllibre,jpdom,zlibres2,ilong,irep)
+		!
+		! On combine les deux champs d'entrée.
+		!
+		do jdom=1,kdom
+			zlibres3(jdom)=zlibres1(jdom)*zpoie1+zlibres2(jdom)*zpoie2
+		enddo
+		call lfaecrr(kul3,cllibre,zlibres3,kdom)
+	enddo
+elseif(cgconf(1:len_trim(cgconf)) == 'MOY_HORIZ') then
+	!
+	! Traitement des variables.
+	!
+	inomvs=knomvif ! nombre de variables initiales ou finales.
+	do jchamp=1,inomvs
+		write(cllibre,fmt='(a,i2.2)') 'SVGFS',jchamp
+		call lfalecr(kul1,cllibre,jpdom,zlibres1,ilong,irep)
+		!
+		! Operation a effectuer sur le champ libre
+		! et reecriture d'icelui sur
+		! le fichier de sortie.
+		!
+		! On va moyenner selon l'horizontale.
+		!
+		zmoy=0.
+		do jdom=1,ilong
+			zmoy=zmoy+zlibres1(jdom)/float(ilong)
+		enddo
+		call lfaecrr(kul3,cllibre,zmoy,1)
+	enddo
+	!
+	! Traitement des flux.
+	!
+	inomvs=knomf ! nombre de flux.
+	do jchamp=1,inomvs
+		write(cllibre,fmt='(a,i2.2)') 'SVGFS',jchamp
+		call lfalecr(kul1,cllibre,jpdom,zlibres1,ilong,irep)
+		!
+		! Operation a effectuer sur le champ libre
+		! et reecriture d'icelui sur
+		! le fichier de sortie.
+		!
+		! On va moyenner selon l'horizontale.
+		!
+		zmoy=0.
+		do jdom=1,ilong
+			zmoy=zmoy+zlibres1(jdom)/float(ilong)
+		enddo
+		call lfaecrr(kul3,cllibre,zmoy,1)
+	enddo
+elseif(cgconf(1:len_trim(cgconf)) == 'MOY_VERTIC') then
+	!
+	! Traitement des variables.
+	!
+	inomvs=knomvif ! nombre de variables initiales ou finales.
+	do jchamp=1,inomvs
+		write(cllibre,fmt='(a,i2.2)') 'SVGFS',jchamp
+		!
+		!-------------------------------------------------
+		! Simple recopie d'un article d'un fichier à l'autre.
+		!-------------------------------------------------
+		!
+		call lfacop(kul1,cllibre,cllibre,kul3)
+	enddo
+	!
+	! Traitement des flux.
+	!
+	inomvs=knomf ! nombre de flux.
+	do jchamp=1,inomvs
+		write(cllibre,fmt='(a,i2.2)') 'SFGFS',jchamp
+		!
+		!-------------------------------------------------
+		! Simple recopie d'un article d'un fichier à l'autre.
+		!-------------------------------------------------
+		!
+		call lfacop(kul1,cllibre,cllibre,kul3)
+	enddo
+else
+	!
+	! Autres cas; ils sont non prevus.
+	!
+	print* &
+& 		,'ddht/ATTENTION: traitement des champs libres de l''option ', &
+& 		cgconf(1:len_trim(cgconf)),' non encore implemente.'
 	return
 endif
 end

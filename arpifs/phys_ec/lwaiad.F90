@@ -1,6 +1,6 @@
 SUBROUTINE LWAIAD ( KIDIA , KFDIA, KLON  , KLEV &
- &, PCLDLD5, PCLDLU5, PCLFR5, AI5 &
- &, PCLDLD , PCLDLU , PCLFR , AI)
+ &, PCLDLD5, PCLDLU5, PCLFR5, AI5, AIC5  &
+ &, PCLDLD , PCLDLU , PCLFR , AI , AIC )
 
 !**** *LWAIAD*   -  LONGWAVE RADIATION, CLOUD EFFECTS
 !                      (adjoint)
@@ -57,8 +57,9 @@ SUBROUTINE LWAIAD ( KIDIA , KFDIA, KLON  , KLEV &
 
 !     MODIFICATIONS.
 !     --------------
-!       M. Janiskova  2001-05  TL of Raisanen overlap scheme
+!       M. Janiskova  2001-05  AD of Raisanen overlap scheme
 !       M. Janiskova  2001-11  included safety checks for pclfr
+!       M. Janiskova  2003-05  AD version for optimisation of DS&JH
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -85,10 +86,12 @@ INTEGER_M :: KLON
 !              ---------
 
 REAL_B :: PCLDLD5(KLON,KLEV) , PCLDLU5(KLON,KLEV), PCLFR5(KLON,KLEV)
-REAL_B :: AI5(KLON,2,KLEV+1,KLEV+1)
+REAL_B :: AI5(KLON,KLEV+1,KLEV+1,1)
+REAL_B :: AIC5(KLON,KLEV+1)
 
 REAL_B :: PCLDLD(KLON,KLEV) , PCLDLU(KLON,KLEV), PCLFR(KLON,KLEV)
-REAL_B :: AI(KLON,2,KLEV+1,KLEV+1)
+REAL_B :: AI(KLON,KLEV+1,KLEV+1,1)
+REAL_B :: AIC(KLON,KLEV+1)
 
 !-----------------------------------------------------------------------
 
@@ -101,20 +104,27 @@ REAL_B :: ZCLM5(KLON,KLEV+1,KLEV+1)
 REAL_B :: ZNUM5(KLON,KLEV+1,KLEV+1) , ZDEN5(KLON,KLEV+1,KLEV+1)
 REAL_B :: ZCLEARA5(KLON,KLEV+1,KLEV+1),ZCLOUDA5(KLON,KLEV+1,KLEV+1)
 REAL_B :: ZSUMA5(KLON,KLEV+1,KLEV+1), ZSUMB5(KLON,KLEV+1,KLEV+1)
+REAL_B :: ZTMPA15(KLON,KLEV+1), ZTMPA35(KLON,KLEV+1)
+REAL_B :: ZTMPA45(KLON,KLEV+1), ZTMPA55(KLON,KLEV+1)
+REAL_B :: ZTMPB15(KLON,KLEV+1), ZTMPB35(KLON,KLEV+1)
+REAL_B :: ZTMPB45(KLON,KLEV+1), ZTMPB55(KLON,KLEV+1)
 REAL_B :: ZTR15(KLON,KLEV+1,KLEV+1) , ZTR25(KLON,KLEV+1,KLEV+1)
-REAL_B :: ZEMISA5(KLON,KLEV), ZTRMA5(KLON,KLEV), ZCADJA5(KLON,KLEV)
-REAL_B :: ZEMISB5(KLON,KLEV), ZTRMB5(KLON,KLEV), ZCADJB5(KLON,KLEV)
+REAL_B :: ZEMISA5(KLON,KLEV), ZCADJA5(KLON,KLEV)
+REAL_B :: ZEMISB5(KLON,KLEV), ZCADJB5(KLON,KLEV)
 
 REAL_B :: ZCLFR(KLON,KLEV)
 REAL_B :: ZCLEAR(KLON) , ZCLOUD(KLON),  ZCLM(KLON,KLEV+1,KLEV+1)
 REAL_B :: ZSUM(KLON), ZEMIS(KLON,KLEV)
+REAL_B :: ZTMP1(KLON,KLEV+1), ZTMP3(KLON,KLEV+1)
+REAL_B :: ZTMP4(KLON,KLEV+1), ZTMP5(KLON,KLEV+1)
+
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IMAXC, IMXM1, IMXP1, JK, JK1, JK2, JL, IKL
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCFRAC, ZNUM, ZDEN, ZCFRAC5 
-REAL_B :: ZTRM, ZTR1, ZTR2, ZCADJ
+REAL_B :: ZTR1, ZTR2, ZCADJ
 
 !     ------------------------------------------------------------------
 
@@ -147,13 +157,12 @@ IMXM1 = IMAXC - 1
 
 !220  CONTINUE
 
-DO JK1 = 1 , KLEV+1
-  DO JK2 = 1 , KLEV+1
-    DO JL = KIDIA,KFDIA
-      ZCLM5(JL,JK1,JK2) = _ZERO_
-    ENDDO
-  ENDDO
-ENDDO
+! warning: ZCLM(JL,KLEV+1,JK) is not initialized, because it is not used
+! matrix notation for ZCLM is not standard, but:
+!    z11  z21  z31  ...
+!    z12  z22  z32  ...
+!    z13  z23  z33  ...
+!     :    :    :    :
 
 
 !*         2.4     CLOUD COVER BELOW THE LEVEL OF CALCULATION
@@ -179,36 +188,45 @@ IF (LRAISANEN) THEN
       ZEMISB5(JL,JK) = PCLDLU5(JL,JK) / ZCLFR5(JL,IKL)
     ENDDO
   ENDDO
+
+  DO JK = 1,KLEV-1
+    IKL = KLEV + 1 - JK
+    DO JL = KIDIA,KFDIA
+      IF (PCLDLU5(JL,JK+1) <= REPCLC) THEN
+        ZTMPB15(JL,JK) = _ONE_/REPCLC
+      ELSE
+        ZTMPB15(JL,JK) = _ONE_/PCLDLU5(JL,JK+1)
+      ENDIF
+      IF (ZCLFR5(JL,IKL) <= ZCLFR5(JL,IKL-1)) THEN
+        ZCADJB5(JL,JK) = ZCLFR5(JL,IKL)
+      ELSE
+        ZCADJB5(JL,JK) = ZCLFR5(JL,IKL-1)
+      ENDIF      
+      ZTMPB35(JL,JK) = _ONE_/(_ONE_-ZCLFR5(JL,IKL-1))
+      ZTMPB45(JL,JK) = ZCADJB5(JL,JK)*(_ONE_-ZEMISB5(JL,JK+1))
+      ZTMPB55(JL,JK) = ZCLFR5(JL,IKL)-ZCADJB5(JL,JK)
+    ENDDO
+  ENDDO
+
   DO JK1 = 2 , KLEV+1
     DO JL = KIDIA,KFDIA
-      ZCLOUD5(JL,JK1,JK1-1) = PCLDLU5(JL,JK1-1)
-      ZSUMB5(JL,JK1,JK1-1)  = ZCLOUD5(JL,JK1,JK1-1)
-      ZCLM5(JL,JK1,JK1-1) = ZSUMB5(JL,JK1,JK1-1)
+      ZCLOUD5(JL,JK1-1,JK1) = PCLDLU5(JL,JK1-1)
+      ZSUMB5(JL,JK1-1,JK1)  = ZCLOUD5(JL,JK1-1,JK1)
+      ZCLM5(JL,JK1-1,JK1) = ZSUMB5(JL,JK1,JK1-1)
     ENDDO
     DO JK = JK1 - 2 , 1 , -1
       IKL = KLEV+1 - JK
       DO JL = KIDIA,KFDIA
-        IF (PCLDLU5(JL,JK+1) <= REPCLC) THEN
-          ZTRMB5(JL,JK) = REPCLC
-        ELSE
-          ZTRMB5(JL,JK) = PCLDLU5(JL,JK+1)
-        ENDIF
-        ZTR15(JL,JK1,JK) = ZCLOUD5(JL,JK1,JK+1)/ZTRMB5(JL,JK)
-        ZTR25(JL,JK1,JK) = (_ONE_-(ZSUMB5(JL,JK1,JK+1) &
-          &   -ZCLOUD5(JL,JK1,JK+1))-ZTR15(JL,JK1,JK) &
-          &   *ZCLFR5(JL,IKL-1))/(1.-ZCLFR5(JL,IKL-1))
-        IF (ZCLFR5(JL,IKL) <= ZCLFR5(JL,IKL-1)) THEN
-          ZCADJB5(JL,JK) = ZCLFR5(JL,IKL)
-        ELSE
-          ZCADJB5(JL,JK) = ZCLFR5(JL,IKL-1)
-        ENDIF
-        ZCLOUD5(JL,JK1,JK) = ZEMISB5(JL,JK) &
-         &    *(ZCADJB5(JL,JK)*(_ONE_-ZEMISB5(JL,JK+1)) &
-         &    *ZTR15(JL,JK1,JK)+(ZCLFR5(JL,IKL)-ZCADJB5(JL,JK)) &
-         &    *ZTR25(JL,JK1,JK))
+        ZTR15(JL,JK,JK1) = ZCLOUD5(JL,JK+1,JK1)*ZTMPB15(JL,JK)
+        ZTR25(JL,JK,JK1) = (_ONE_-(ZSUMB5(JL,JK+1,JK1) &
+          &   -ZCLOUD5(JL,JK+1,JK1))-ZTR15(JL,JK,JK1) &
+          &   *ZCLFR5(JL,IKL-1))*ZTMPB35(JL,JK)
+        ZCLOUD5(JL,JK,JK1) = ZEMISB5(JL,JK) &
+         &    * (ZTMPB45(JL,JK)*ZTR15(JL,JK,JK1) &
+         &    + ZTMPB55(JL,JK)*ZTR25(JL,JK,JK1))
 
-        ZSUMB5(JL,JK1,JK) = ZSUMB5(JL,JK1,JK+1) + ZCLOUD5(JL,JK1,JK)
-        ZCLM5(JL,JK1,JK) = ZSUMB5(JL,JK1,JK)
+        ZSUMB5(JL,JK,JK1) = ZSUMB5(JL,JK+1,JK1) + ZCLOUD5(JL,JK,JK1)
+        ZCLM5(JL,JK,JK1) = ZSUMB5(JL,JK,JK1)
       ENDDO
     ENDDO
   ENDDO
@@ -225,34 +243,34 @@ ELSE
       DO JL = KIDIA,KFDIA
         IF (NOVLP == 1) THEN
 !* maximum-random
-          IF (PCLDLU5(JL,JK) >= ZCLOUD5(JL,JK1,JK+1)) THEN
-            ZNUM5(JL,JK1,JK) = PCLDLU5(JL,JK)
+          IF (PCLDLU5(JL,JK) >= ZCLOUD5(JL,JK+1,JK1)) THEN
+            ZNUM5(JL,JK,JK1) = PCLDLU5(JL,JK)
           ELSE
-            ZNUM5(JL,JK1,JK) = ZCLOUD5(JL,JK1,JK+1)
+            ZNUM5(JL,JK,JK1) = ZCLOUD5(JL,JK+1,JK1)
           ENDIF
-          IF (ZCLOUD5(JL,JK1,JK+1) <= _ONE_-REPCLC) THEN
-            ZDEN5(JL,JK1,JK) = ZCLOUD5(JL,JK1,JK+1)
+          IF (ZCLOUD5(JL,JK+1,JK1) <= _ONE_-REPCLC) THEN
+            ZDEN5(JL,JK,JK1) = ZCLOUD5(JL,JK+1,JK1)
           ELSE
-            ZDEN5(JL,JK1,JK)= _ONE_-REPCLC
+            ZDEN5(JL,JK,JK1)= _ONE_-REPCLC
           ENDIF
-          ZCLEAR5(JL,JK1,JK)=ZCLEAR5(JL,JK1,JK+1) &
-           & *(_ONE_-ZNUM5(JL,JK1,JK))/(_ONE_-ZDEN5(JL,JK1,JK))
-          ZCLM5(JL,JK1,JK) = _ONE_ - ZCLEAR5(JL,JK1,JK)
-          ZCLOUD5(JL,JK1,JK) = PCLDLU5(JL,JK)
+          ZCLEAR5(JL,JK,JK1)=ZCLEAR5(JL,JK+1,JK1) &
+           & *(_ONE_-ZNUM5(JL,JK,JK1))/(_ONE_-ZDEN5(JL,JK,JK1))
+          ZCLM5(JL,JK,JK1) = _ONE_ - ZCLEAR5(JL,JK,JK1)
+          ZCLOUD5(JL,JK,JK1) = PCLDLU5(JL,JK)
         ELSEIF (NOVLP == 2) THEN
 !* maximum
-          IF (PCLDLU5(JL,JK) >= ZCLOUD5(JL,JK1,JK+1)) THEN
-            ZCLOUD5(JL,JK1,JK) = PCLDLU5(JL,JK)
+          IF (PCLDLU5(JL,JK) >= ZCLOUD5(JL,JK+1,JK1)) THEN
+            ZCLOUD5(JL,JK,JK1) = PCLDLU5(JL,JK)
           ELSE
-            ZCLOUD5(JL,JK1,JK) = ZCLOUD5(JL,JK1,JK+1)  
+            ZCLOUD5(JL,JK,JK1) = ZCLOUD5(JL,JK+1,JK1)  
           ENDIF
-          ZCLM5(JL,JK1,JK) = ZCLOUD5(JL,JK1,JK)
+          ZCLM5(JL,JK,JK1) = ZCLOUD5(JL,JK,JK1)
         ELSEIF (NOVLP == 3) THEN
 !* random
-          ZCLEAR5(JL,JK1,JK) = ZCLEAR5(JL,JK1,JK+1) &
+          ZCLEAR5(JL,JK,JK1) = ZCLEAR5(JL,JK+1,JK1) &
            & *(_ONE_ - PCLDLU5(JL,JK))
-          ZCLOUD5(JL,JK1,JK) = _ONE_ - ZCLEAR5(JL,JK1,JK)
-          ZCLM5(JL,JK1,JK) = ZCLOUD5(JL,JK1,JK)
+          ZCLOUD5(JL,JK,JK1) = _ONE_ - ZCLEAR5(JL,JK,JK1)
+          ZCLM5(JL,JK,JK1) = ZCLOUD5(JL,JK,JK1)
         ENDIF
       ENDDO
     ENDDO
@@ -276,6 +294,25 @@ IF (LRAISANEN) THEN
     ENDDO
   ENDDO
 
+  DO JK = 2,KLEV
+    IKL = KLEV + 1 - JK
+    DO JL = KIDIA,KFDIA
+      IF (PCLDLD5(JL,JK-1) <= REPCLC) THEN
+        ZTMPA15(JL,JK) = _ONE_/REPCLC
+      ELSE
+        ZTMPA15(JL,JK) = _ONE_/PCLDLD5(JL,JK-1)
+      ENDIF
+      IF (ZCLFR5(JL,IKL) <= ZCLFR5(JL,IKL+1)) THEN
+        ZCADJA5(JL,JK) = ZCLFR5(JL,IKL)
+      ELSE
+        ZCADJA5(JL,JK) = ZCLFR5(JL,IKL+1)
+      ENDIF     
+      ZTMPA35(JL,JK) = _ONE_/(_ONE_-ZCLFR5(JL,IKL+1))
+      ZTMPA45(JL,JK) = ZCADJA5(JL,JK)*(_ONE_-ZEMISA5(JL,JK-1))
+      ZTMPA55(JL,JK) = ZCLFR5(JL,IKL)-ZCADJA5(JL,JK)
+    ENDDO
+  ENDDO
+
   DO JK1 = 1 , KLEV
     DO JL = KIDIA,KFDIA
       ZCLOUDA5(JL,JK1,JK1) = PCLDLD5(JL,JK1)
@@ -286,27 +323,16 @@ IF (LRAISANEN) THEN
     DO JK = JK1+1 , KLEV
       IKL = KLEV + 1 - JK
       DO JL = KIDIA,KFDIA
-        IF (PCLDLD5(JL,JK-1) <= REPCLC) THEN
-          ZTRMA5(JL,JK) = REPCLC
-        ELSE
-          ZTRMA5(JL,JK) = PCLDLD5(JL,JK-1)
-        ENDIF
-        ZTR15(JL,JK1,JK) = ZCLOUDA5(JL,JK1,JK-1)/ZTRMA5(JL,JK)
-        ZTR25(JL,JK1,JK) = (_ONE_-(ZSUMA5(JL,JK1,JK-1) &
-          &   -ZCLOUDA5(JL,JK1,JK-1))-ZTR15(JL,JK1,JK) &
-          &   *ZCLFR5(JL,IKL+1))/(1.-ZCLFR5(JL,IKL+1))
-        IF (ZCLFR5(JL,IKL) <= ZCLFR5(JL,IKL+1)) THEN
-          ZCADJA5(JL,JK) = ZCLFR5(JL,IKL)
-        ELSE
-          ZCADJA5(JL,JK) = ZCLFR5(JL,IKL+1)
-        ENDIF
-        ZCLOUDA5(JL,JK1,JK) = ZEMISA5(JL,JK) &
-         &    *(ZCADJA5(JL,JK)*(_ONE_-ZEMISA5(JL,JK-1)) &
-         &    *ZTR15(JL,JK1,JK)+(ZCLFR5(JL,IKL)-ZCADJA5(JL,JK)) &
-         &    *ZTR25(JL,JK1,JK))
+        ZTR15(JL,JK,JK1) = ZCLOUDA5(JL,JK-1,JK1)*ZTMPA15(JL,JK)
+        ZTR25(JL,JK,JK1) = (_ONE_-(ZSUMA5(JL,JK-1,JK1) &
+          &   -ZCLOUDA5(JL,JK-1,JK1))-ZTR15(JL,JK,JK1) &
+          &   *ZCLFR5(JL,IKL+1))*ZTMPA35(JL,JK)
+        ZCLOUDA5(JL,JK,JK1) = ZEMISA5(JL,JK) &
+         &    * (ZTMPA45(JL,JK)*ZTR15(JL,JK,JK1) &
+         &    + ZTMPA55(JL,JK)*ZTR25(JL,JK,JK1))
 
-        ZSUMA5(JL,JK1,JK) = ZSUMA5(JL,JK1,JK-1) + ZCLOUDA5(JL,JK1,JK)
-        ZCLM5(JL,JK1,JK  ) = ZSUMA5(JL,JK1,JK)
+        ZSUMA5(JL,JK,JK1) = ZSUMA5(JL,JK-1,JK1) + ZCLOUDA5(JL,JK,JK1)
+        ZCLM5(JL,JK,JK1 ) = ZSUMA5(JL,JK,JK1)
       ENDDO
     ENDDO
   ENDDO
@@ -322,39 +348,39 @@ ELSE
     DO JK = JK1 , KLEV
       DO JL = KIDIA,KFDIA
         IF (JK /= JK1) THEN
-          ZCLOUDA5(JL,JK1,JK)=ZCLOUD5(JL,JK1,JK-1)
-          ZCLEARA5(JL,JK1,JK)=ZCLEAR5(JL,JK1,JK-1)
+          ZCLOUDA5(JL,JK,JK1)=ZCLOUD5(JL,JK-1,JK1)
+          ZCLEARA5(JL,JK,JK1)=ZCLEAR5(JL,JK-1,JK1)
         ENDIF
         IF (NOVLP == 1) THEN
 !* maximum-random
-          IF (PCLDLD5(JL,JK) >= ZCLOUDA5(JL,JK1,JK)) THEN
-            ZNUM5(JL,JK1,JK) = PCLDLD5(JL,JK)
+          IF (PCLDLD5(JL,JK) >= ZCLOUDA5(JL,JK,JK1)) THEN
+            ZNUM5(JL,JK,JK1) = PCLDLD5(JL,JK)
           ELSE
-            ZNUM5(JL,JK1,JK) = ZCLOUDA5(JL,JK1,JK)
+            ZNUM5(JL,JK,JK1) = ZCLOUDA5(JL,JK,JK1)
           ENDIF
-          IF (ZCLOUDA5(JL,JK1,JK) <= _ONE_-REPCLC) THEN
-            ZDEN5(JL,JK1,JK) = ZCLOUDA5(JL,JK1,JK)
+          IF (ZCLOUDA5(JL,JK,JK1) <= _ONE_-REPCLC) THEN
+            ZDEN5(JL,JK,JK1) = ZCLOUDA5(JL,JK,JK1)
           ELSE
-            ZDEN5(JL,JK1,JK) = _ONE_-REPCLC
+            ZDEN5(JL,JK,JK1) = _ONE_-REPCLC
           ENDIF
-          ZCLEAR5(JL,JK1,JK)=ZCLEARA5(JL,JK1,JK) &
-           & *(_ONE_-ZNUM5(JL,JK1,JK))/(_ONE_-ZDEN5(JL,JK1,JK))
-          ZCLM5(JL,JK1,JK) = _ONE_ - ZCLEAR5(JL,JK1,JK)
-          ZCLOUD5(JL,JK1,JK) = PCLDLD5(JL,JK)
+          ZCLEAR5(JL,JK,JK1)=ZCLEARA5(JL,JK,JK1) &
+           & *(_ONE_-ZNUM5(JL,JK,JK1))/(_ONE_-ZDEN5(JL,JK,JK1))
+          ZCLM5(JL,JK,JK1) = _ONE_ - ZCLEAR5(JL,JK,JK1)
+          ZCLOUD5(JL,JK,JK1) = PCLDLD5(JL,JK)
         ELSEIF (NOVLP == 2) THEN
 !* maximum
-          IF (PCLDLD5(JL,JK) >= ZCLOUDA5(JL,JK1,JK)) THEN
-            ZCLOUD5(JL,JK1,JK) = PCLDLD5(JL,JK)
+          IF (PCLDLD5(JL,JK) >= ZCLOUDA5(JL,JK,JK1)) THEN
+            ZCLOUD5(JL,JK,JK1) = PCLDLD5(JL,JK)
           ELSE
-            ZCLOUD5(JL,JK1,JK) = ZCLOUDA5(JL,JK1,JK)
+            ZCLOUD5(JL,JK,JK1) = ZCLOUDA5(JL,JK,JK1)
           ENDIF
-          ZCLM5(JL,JK1,JK) = ZCLOUD5(JL,JK1,JK)
+          ZCLM5(JL,JK,JK1) = ZCLOUD5(JL,JK,JK1)
         ELSEIF (NOVLP == 3) THEN
 !* random
-          ZCLEAR5(JL,JK1,JK) = ZCLEARA5(JL,JK1,JK) &
+          ZCLEAR5(JL,JK,JK1) = ZCLEARA5(JL,JK,JK1) &
            & *(_ONE_ - PCLDLD5(JL,JK))
-          ZCLOUD5(JL,JK1,JK) = _ONE_ - ZCLEAR5(JL,JK1,JK)
-          ZCLM5(JL,JK1,JK) = ZCLOUD5(JL,JK1,JK)
+          ZCLOUD5(JL,JK,JK1) = _ONE_ - ZCLEAR5(JL,JK,JK1)
+          ZCLM5(JL,JK,JK1) = ZCLOUD5(JL,JK,JK1)
         ENDIF
       ENDDO
     ENDDO
@@ -367,31 +393,35 @@ ENDIF
 
 !300  CONTINUE
 
-AI5 = _ZERO_
+!AI5 = _ZERO_
+DO JL = KIDIA,KFDIA
+  AIC5(JL,KLEV+1) = _ZERO_
+ENDDO
 
 !*         3.1     DOWNWARD FLUXES
 !                  ---------------
 
 !310  CONTINUE
 
-DO JK1 = KLEV , 1 , -1
+DO JK1 = 1, KLEV 
 
 !*                 CONTRIBUTION FROM CLEAR-SKY FRACTION
 
   DO JL = KIDIA,KFDIA
-    AI5(JL,2,1,JK1) = (_ONE_ - ZCLM5(JL,JK1,KLEV))
+!    AI5(JL,2,1,JK1) = (_ONE_ - ZCLM5(JL,JK1,KLEV))
+    AIC5(JL,JK1) = (_ONE_ - ZCLM5(JL,KLEV,JK1))
 
 !*                 CONTRIBUTION FROM ADJACENT CLOUD
 
-    AI5(JL,2,JK1+1,JK1) = ZCLM5(JL,JK1,JK1)
+    AI5(JL,JK1+1,JK1,1) = ZCLM5(JL,JK1,JK1)
   ENDDO
 
 !*                 CONTRIBUTION FROM OTHER CLOUDY FRACTIONS
 
-  DO JK = KLEV-1 , JK1 , -1
+  DO JK = JK1, KLEV-1 
     DO JL = KIDIA,KFDIA
-      ZCFRAC5 = ZCLM5(JL,JK1,JK+1) - ZCLM5(JL,JK1,JK)
-      AI5(JL,2,JK+2,JK1) =  ZCFRAC5
+      ZCFRAC5 = ZCLM5(JL,JK+1,JK1) - ZCLM5(JL,JK,JK1)
+      AI5(JL,JK+2,JK1,1) =  ZCFRAC5
     ENDDO
   ENDDO
 
@@ -418,20 +448,22 @@ DO JK1 = 2 , KLEV+1
 !*                 CONTRIBUTION FROM CLEAR-SKY FRACTION
 
   DO JL = KIDIA,KFDIA
-    AI5(JL,1,1,JK1) = (_ONE_ - ZCLM5(JL,JK1,1))
-
-!*                 CONTRIBUTION FROM ADJACENT CLOUD
-
-    AI5(JL,1,JK1,JK1) =  ZCLM5(JL,JK1,JK1-1)
+    AI5(JL,1,JK1,1) = (_ONE_ - ZCLM5(JL,1,JK1))
   ENDDO
 
 !*                 CONTRIBUTION FROM OTHER CLOUDY FRACTIONS
 
   DO JK = 2 , JK1-1
     DO JL = KIDIA,KFDIA
-      ZCFRAC5 = ZCLM5(JL,JK1,JK-1) - ZCLM5(JL,JK1,JK)
-      AI5(JL,1,JK,JK1) = ZCFRAC5
+      ZCFRAC5 = ZCLM5(JL,JK-1,JK1) - ZCLM5(JL,JK,JK1)
+      AI5(JL,JK,JK1,1) = ZCFRAC5
     ENDDO
+  ENDDO
+
+!*                 CONTRIBUTION FROM ADJACENT CLOUD
+
+  DO JL = KIDIA,KFDIA
+    AI5(JL,JK1,JK1,1) =  ZCLM5(JL,JK1-1,JK1)
   ENDDO
 
 ENDDO
@@ -450,7 +482,12 @@ ZCLEAR(:) = _ZERO_
 ZSUM(:)   = _ZERO_
 ZEMIS(:,:)  = _ZERO_
 ZCLM(:,:,:) = _ZERO_
-ZCLFR(:,:)= _ZERO_
+ZCLFR(:,:) = _ZERO_
+ZTMP1(:,:) = _ZERO_
+ZTMP3(:,:) = _ZERO_
+ZTMP4(:,:) = _ZERO_
+ZTMP5(:,:) = _ZERO_
+
 
 !*         3.3     UPWARD FLUXES
 !                  -------------
@@ -459,30 +496,32 @@ ZCLFR(:,:)= _ZERO_
 
 DO JK1 = KLEV+1, 2, -1
 
+!*                 CONTRIBUTION FROM ADJACENT CLOUD
+
+  DO JL = KIDIA,KFDIA
+    ZCLM(JL,JK1-1,JK1) = ZCLM(JL,JK1-1,JK1) + AI (JL,JK1,JK1,1)
+    AI (JL,JK1,JK1,1) = _ZERO_
+  ENDDO
+
 !*                 CONTRIBUTION FROM OTHER CLOUDY FRACTIONS
 
   DO JK = JK1-1, 2, -1
     DO JL = KIDIA,KFDIA
       ZCFRAC = _ZERO_
       
-      ZCFRAC = ZCFRAC + AI (JL,1,JK,JK1)
-      AI (JL,1,JK,JK1) = _ZERO_
+      ZCFRAC = ZCFRAC + AI (JL,JK,JK1,1)
+      AI (JL,JK,JK1,1) = _ZERO_
       
-      ZCLM(JL,JK1,JK-1) = ZCLM(JL,JK1,JK-1) + ZCFRAC
-      ZCLM(JL,JK1,JK)   = ZCLM(JL,JK1,JK) - ZCFRAC
+      ZCLM(JL,JK-1,JK1) = ZCLM(JL,JK-1,JK1) + ZCFRAC
+      ZCLM(JL,JK,JK1)   = ZCLM(JL,JK,JK1) - ZCFRAC
     ENDDO
   ENDDO
-
-!*                 CONTRIBUTION FROM ADJACENT CLOUD
-
-  DO JL = KIDIA,KFDIA
-    ZCLM(JL,JK1,JK1-1) = ZCLM(JL,JK1,JK1-1) + AI (JL,1,JK1,JK1)
-    AI (JL,1,JK1,JK1) = _ZERO_
     
 !*                 CONTRIBUTION FROM CLEAR-SKY FRACTION
 
-    ZCLM(JL,JK1,1) = ZCLM(JL,JK1,1) - AI (JL,1,1,JK1)
-    AI (JL,1,1,JK1) = _ZERO_
+  DO JL = KIDIA,KFDIA
+    ZCLM(JL,1,JK1) = ZCLM(JL,1,JK1) - AI (JL,1,JK1,1)
+    AI (JL,1,JK1,1) = _ZERO_
   ENDDO
 
 ENDDO
@@ -504,39 +543,41 @@ ENDDO
 
 !310  CONTINUE
 
-DO JK1 = 1, KLEV
+DO JK1 = KLEV, 1, -1
 
 !*                 CONTRIBUTION FROM OTHER CLOUDY FRACTIONS
 
-  DO JK = JK1, KLEV-1
+  DO JK = KLEV-1, JK1, -1
     DO JL = KIDIA,KFDIA
       ZCFRAC = _ZERO_
       
-      ZCFRAC = ZCFRAC + AI (JL,2,JK+2,JK1)
-      AI (JL,2,JK+2,JK1) = _ZERO_
+      ZCFRAC = ZCFRAC + AI (JL,JK+2,JK1,1)
+      AI (JL,JK+2,JK1,1) = _ZERO_
       
-      ZCLM(JL,JK1,JK+1) = ZCLM(JL,JK1,JK+1) + ZCFRAC
-      ZCLM(JL,JK1,JK) = ZCLM(JL,JK1,JK) - ZCFRAC
+      ZCLM(JL,JK+1,JK1) = ZCLM(JL,JK+1,JK1) + ZCFRAC
+      ZCLM(JL,JK,JK1) = ZCLM(JL,JK,JK1) - ZCFRAC
     ENDDO
   ENDDO
   
 !*                 CONTRIBUTION FROM ADJACENT CLOUD
 
   DO JL = KIDIA,KFDIA
-    ZCLM(JL,JK1,JK1) = ZCLM(JL,JK1,JK1) + AI (JL,2,JK1+1,JK1)
-    AI (JL,2,JK1+1,JK1) = _ZERO_
+    ZCLM(JL,JK1,JK1) = ZCLM(JL,JK1,JK1) + AI (JL,JK1+1,JK1,1)
+    AI (JL,JK1+1,JK1,1) = _ZERO_
 
 !*                 CONTRIBUTION FROM CLEAR-SKY FRACTION
 
-    ZCLM(JL,JK1,KLEV) = ZCLM(JL,JK1,KLEV) - AI (JL,2,1,JK1)
-    AI (JL,2,1,JK1) = _ZERO_
+    ZCLM(JL,KLEV,JK1) = ZCLM(JL,KLEV,JK1) - AIC (JL,JK1)
+    AIC (JL,JK1) = _ZERO_
   ENDDO    
   
 ENDDO
       
 !300  CONTINUE
 
-AI  = _ZERO_
+DO JL = KIDIA,KFDIA
+  AIC(JL,KLEV+1)  = _ZERO_
+ENDDO
 
 
 !*         2.5     CLOUD COVER ABOVE THE LEVEL OF CALCULATION
@@ -552,56 +593,36 @@ IF (LRAISANEN) THEN
       IKL = KLEV + 1 - JK
       DO JL = KIDIA,KFDIA
 
-        ZTRM = _ZERO_
         ZTR1 = _ZERO_
         ZTR2 = _ZERO_
-        ZCADJ = _ZERO_
 
-        ZSUM(JL) = ZSUM(JL)+ZCLM(JL,JK1,JK)
-        ZCLM(JL,JK1,JK) = _ZERO_
+        ZSUM(JL) = ZSUM(JL)+ZCLM(JL,JK,JK1)
+        ZCLM(JL,JK,JK1) = _ZERO_
         ZCLOUD(JL) = ZCLOUD(JL)+ZSUM(JL)
 
-        ZEMIS(JL,JK) = ZEMIS(JL,JK) + (ZCADJA5(JL,JK) &
-         &    *(_ONE_-ZEMISA5(JL,JK-1))*ZTR15(JL,JK1,JK) &
-         &    +(ZCLFR5(JL,IKL)-ZCADJA5(JL,JK))*ZTR25(JL,JK1,JK)) &
+        ZEMIS(JL,JK) = ZEMIS(JL,JK) &
+         &    + (ZTR15(JL,JK,JK1)*ZTMPA45(JL,JK) &
+         &    + ZTR25(JL,JK,JK1)*ZTMPA55(JL,JK)) &
          &    *ZCLOUD(JL)
-        ZTR1 = ZTR1 + ZEMISA5(JL,JK)*ZCADJA5(JL,JK) &
-         &   *(_ONE_-ZEMISA5(JL,JK-1))*ZCLOUD(JL)
-        ZCADJ = ZCADJ+ZEMISA5(JL,JK)*(ZTR15(JL,JK1,JK) &
-         &    *(_ONE_-ZEMISA5(JL,JK-1))-ZTR25(JL,JK1,JK)) &
-         &    *ZCLOUD(JL)
-        ZEMIS(JL,JK-1) = ZEMIS(JL,JK-1) - ZEMISA5(JL,JK) &
-         &    *ZCADJA5(JL,JK)*ZTR15(JL,JK1,JK)*ZCLOUD(JL)
-        ZTR2 = ZTR2 + ZEMISA5(JL,JK) &
-         &    *(ZCLFR5(JL,IKL)-ZCADJA5(JL,JK))*ZCLOUD(JL)
-        ZCLFR(JL,IKL) = ZCLFR(JL,IKL) + ZEMISA5(JL,JK) &
-         &    *ZTR25(JL,JK1,JK)*ZCLOUD(JL)
+        ZTR1 = ZTR1 + ZEMISA5(JL,JK)*ZTMPA45(JL,JK)*ZCLOUD(JL)
+        ZTMP4(JL,JK) = ZTMP4(JL,JK)+ZEMISA5(JL,JK)*ZTR15(JL,JK,JK1) &
+         &           * ZCLOUD(JL)
+        ZTR2 = ZTR2 + ZEMISA5(JL,JK)*ZTMPA55(JL,JK)*ZCLOUD(JL)
+        ZTMP5(JL,JK) = ZTMP5(JL,JK)+ZEMISA5(JL,JK)*ZTR25(JL,JK,JK1) &
+         &           * ZCLOUD(JL)
         ZCLOUD(JL)=_ZERO_
 
-        IF (ZCLFR5(JL,IKL) <= ZCLFR5(JL,IKL+1)) THEN
-          ZCLFR(JL,IKL) = ZCLFR(JL,IKL) + ZCADJ
-        ELSE
-          ZCLFR(JL,IKL+1) = ZCLFR(JL,IKL+1) + ZCADJ
-        ENDIF
-        ZCADJ = _ZERO_
-
-        ZSUM(JL) = ZSUM(JL) - ZTR2/(_ONE_ - ZCLFR5(JL,IKL+1))
-        ZCLOUD(JL) = ZCLOUD(JL) + ZTR2/(_ONE_ - ZCLFR5(JL,IKL+1))
-        ZTR1 = ZTR1 - ZCLFR5(JL,IKL+1)*ZTR2 &
-         &   / (_ONE_ - ZCLFR5(JL,IKL+1))
+        ZSUM(JL) = ZSUM(JL) - ZTMPA35(JL,JK)*ZTR2
+        ZCLOUD(JL) = ZCLOUD(JL) + ZTMPA35(JL,JK)*ZTR2
+        ZTR1 = ZTR1 - ZCLFR5(JL,IKL+1)*ZTMPA35(JL,JK)*ZTR2 
         ZCLFR(JL,IKL+1) = ZCLFR(JL,IKL+1) &
-         &   + (_ONE_ -ZSUMA5(JL,JK1,JK-1)+ZCLOUDA5(JL,JK1,JK-1) &
-         &   - ZTR15(JL,JK1,JK))*ZTR2 &
-         &   / (_ONE_ - ZCLFR5(JL,IKL+1))**2
-        ZTR2  = _ZERO_
-        ZCLOUD(JL) = ZCLOUD(JL) + ZTR1/ZTRMA5(JL,JK)
-        ZTRM = ZTRM - ZCLOUDA5(JL,JK1,JK-1)*ZTR1/ZTRMA5(JL,JK)**2
-        ZTR1 = _ZERO_
-
-        IF (PCLDLD5(JL,JK-1) > REPCLC) THEN
-          PCLDLD(JL,JK-1) = PCLDLD(JL,JK-1) + ZTRM
-        ENDIF
-        ZTRM = _ZERO_
+         &   - ZTR15(JL,JK,JK1)*ZTMPA35(JL,JK)*ZTR2
+        ZTMP3(JL,JK) = ZTMP3(JL,JK) &
+         &   + (_ONE_-ZSUMA5(JL,JK-1,JK1)+ZCLOUDA5(JL,JK-1,JK1) &
+         &   - ZTR15(JL,JK,JK1)*ZCLFR5(JL,IKL+1))*ZTR2
+        
+        ZCLOUD(JL) = ZCLOUD(JL) + ZTMPA15(JL,JK)*ZTR1
+        ZTMP1(JL,JK) = ZTMP1(JL,JK)+ZCLOUDA5(JL,JK-1,JK1)*ZTR1
       ENDDO
     ENDDO
 
@@ -612,6 +633,36 @@ IF (LRAISANEN) THEN
       ZSUM (JL) = _ZERO_
       PCLDLD(JL,JK1) = PCLDLD(JL,JK1) + ZCLOUD (JL)
       ZCLOUD (JL) = _ZERO_
+    ENDDO
+  ENDDO
+
+  DO JK = KLEV,2,-1
+    IKL = KLEV + 1 - JK
+    DO JL = KIDIA,KFDIA
+      ZCADJ = _ZERO_
+
+      ZCLFR(JL,IKL) = ZCLFR(JL,IKL)+ZTMP5(JL,JK)
+      ZCADJ = ZCADJ-ZTMP5(JL,JK)
+      ZTMP5(JL,JK) = _ZERO_
+
+      ZCADJ = ZCADJ+(_ONE_-ZEMISA5(JL,JK-1))*ZTMP4(JL,JK)
+      ZEMIS(JL,JK-1) = ZEMIS(JL,JK-1)-ZCADJA5(JL,JK)*ZTMP4(JL,JK)
+      ZTMP4(JL,JK) = _ZERO_
+
+      ZCLFR(JL,IKL+1) = ZCLFR(JL,IKL+1) &
+       &              + ZTMP3(JL,JK)/(_ONE_-ZCLFR5(JL,IKL+1))**2
+      ZTMP3(JL,JK) = _ZERO_
+
+      IF (ZCLFR5(JL,IKL) <= ZCLFR5(JL,IKL+1)) THEN
+        ZCLFR(JL,IKL) = ZCLFR(JL,IKL)+ZCADJ
+      ELSE
+        ZCLFR(JL,IKL+1) = ZCLFR(JL,IKL+1)+ZCADJ
+      ENDIF
+      IF (PCLDLD5(JL,JK-1) > REPCLC) THEN
+        PCLDLD(JL,JK-1) = PCLDLD(JL,JK-1) &
+         &              - ZTMP1(JL,JK)/PCLDLD5(JL,JK-1)**2
+      ENDIF
+      ZTMP1(JL,JK) = _ZERO_
     ENDDO
   ENDDO
 
@@ -640,19 +691,19 @@ ELSE
 !* maximum-random
           PCLDLD(JL,JK) = PCLDLD(JL,JK) + ZCLOUD (JL)
           ZCLOUD (JL) = _ZERO_
-          ZCLEAR(JL) = ZCLEAR(JL) - ZCLM (JL,JK1,JK)
-          ZCLM (JL,JK1,JK) = _ZERO_
-          ZNUM = ZNUM - ZCLEAR(JL)*ZCLEARA5(JL,JK1,JK) &
-           & /(_ONE_-ZDEN5(JL,JK1,JK))
-          ZDEN = ZDEN + ZCLEAR(JL)*ZCLEARA5(JL,JK1,JK) &
-           & *(_ONE_-ZNUM5(JL,JK1,JK))/((_ONE_-ZDEN5(JL,JK1,JK))**2)
-          ZCLEAR(JL)=ZCLEAR(JL)*(_ONE_- ZNUM5(JL,JK1,JK)) &
-           & /(_ONE_-ZDEN5(JL,JK1,JK))
+          ZCLEAR(JL) = ZCLEAR(JL) - ZCLM (JL,JK,JK1)
+          ZCLM (JL,JK,JK1) = _ZERO_
+          ZNUM = ZNUM - ZCLEAR(JL)*ZCLEARA5(JL,JK,JK1) &
+           & /(_ONE_-ZDEN5(JL,JK,JK1))
+          ZDEN = ZDEN + ZCLEAR(JL)*ZCLEARA5(JL,JK,JK1) &
+           & *(_ONE_-ZNUM5(JL,JK,JK1))/((_ONE_-ZDEN5(JL,JK,JK1))**2)
+          ZCLEAR(JL)=ZCLEAR(JL)*(_ONE_- ZNUM5(JL,JK,JK1)) &
+           & /(_ONE_-ZDEN5(JL,JK,JK1))
         
-          IF (ZCLOUDA5(JL,JK1,JK) <= _ONE_-REPCLC) THEN  
+          IF (ZCLOUDA5(JL,JK,JK1) <= _ONE_-REPCLC) THEN  
             ZCLOUD(JL) = ZCLOUD(JL) + ZDEN
           ENDIF
-          IF (PCLDLD5(JL,JK) >= ZCLOUDA5(JL,JK1,JK)) THEN
+          IF (PCLDLD5(JL,JK) >= ZCLOUDA5(JL,JK,JK1)) THEN
             PCLDLD (JL,JK) = PCLDLD (JL,JK) + ZNUM
           ELSE
             ZCLOUD(JL) = ZCLOUD(JL) + ZNUM
@@ -660,21 +711,21 @@ ELSE
 
         ELSEIF (NOVLP == 2) THEN
 !* maximum
-          ZCLOUD(JL) = ZCLOUD(JL) + ZCLM (JL,JK1,JK)
+          ZCLOUD(JL) = ZCLOUD(JL) + ZCLM (JL,JK,JK1)
           ZCLM (JL,JK1,JK) = _ZERO_
-          IF (PCLDLD5(JL,JK) >= ZCLOUDA5(JL,JK1,JK)) THEN
+          IF (PCLDLD5(JL,JK) >= ZCLOUDA5(JL,JK,JK1)) THEN
             PCLDLD(JL,JK) = PCLDLD(JL,JK) + ZCLOUD (JL)
             ZCLOUD (JL) = _ZERO_
           ENDIF
 
         ELSEIF (NOVLP == 3) THEN
 !* random
-          ZCLOUD(JL) = ZCLOUD(JL) + ZCLM (JL,JK1,JK)
-          ZCLM (JL,JK1,JK) = _ZERO_
+          ZCLOUD(JL) = ZCLOUD(JL) + ZCLM (JL,JK,JK1)
+          ZCLM (JL,JK,JK1) = _ZERO_
           ZCLEAR(JL) = ZCLEAR(JL) - ZCLOUD (JL)
           ZCLOUD (JL) = _ZERO_
           PCLDLD(JL,JK) = PCLDLD(JL,JK) - ZCLEAR(JL) &
-           & * ZCLEARA5(JL,JK1,JK)
+           & * ZCLEARA5(JL,JK,JK1)
           ZCLEAR(JL)  = ZCLEAR(JL)*(_ONE_ - PCLDLD5(JL,JK))
         ENDIF
       ENDDO
@@ -702,64 +753,76 @@ IF (LRAISANEN) THEN
       IKL = KLEV+1-JK
       DO JL = KIDIA,KFDIA
 
-        ZTRM = _ZERO_
         ZTR1 = _ZERO_
         ZTR2 = _ZERO_
-        ZCADJ = _ZERO_
 
-        ZSUM(JL) = ZSUM(JL) + ZCLM(JL,JK1,JK)
-        ZCLM(JL,JK1,JK) = _ZERO_
+        ZSUM(JL) = ZSUM(JL) + ZCLM(JL,JK,JK1)
+        ZCLM(JL,JK,JK1) = _ZERO_
         ZCLOUD(JL) = ZCLOUD(JL) + ZSUM(JL)
 
-        ZEMIS(JL,JK) = ZEMIS(JL,JK) + (ZCADJB5(JL,JK) &
-         &    * (_ONE_-ZEMISB5(JL,JK+1))*ZTR15(JL,JK1,JK) &
-         &    + (ZCLFR5(JL,IKL)-ZCADJB5(JL,JK)) &
-         &    * ZTR25(JL,JK1,JK))*ZCLOUD(JL)
-        ZTR1 = ZTR1 + ZEMISB5(JL,JK)*ZCADJB5(JL,JK) &
-         &    * (_ONE_-ZEMISB5(JL,JK+1))*ZCLOUD(JL)
-        ZCADJ = ZCADJ + ZEMISB5(JL,JK)*(ZTR15(JL,JK1,JK) &
-         &    *(_ONE_-ZEMISB5(JL,JK+1))-ZTR25(JL,JK1,JK))*ZCLOUD(JL)
-        ZEMIS(JL,JK+1) = ZEMIS(JL,JK+1) - ZEMISB5(JL,JK) &
-         &    *ZCADJB5(JL,JK)*ZTR15(JL,JK1,JK)*ZCLOUD(JL)
-        ZTR2 = ZTR2 + ZEMISB5(JL,JK) &
-         &   * (ZCLFR5(JL,IKL)-ZCADJB5(JL,JK))*ZCLOUD(JL)
-        ZCLFR(JL,IKL) = ZCLFR(JL,IKL) + ZEMISB5(JL,JK) &
-         &   *ZTR25(JL,JK1,JK)*ZCLOUD(JL)
+        ZEMIS(JL,JK) = ZEMIS(JL,JK) &
+         &    + (ZTR15(JL,JK,JK1)*ZTMPB45(JL,JK) &
+         &    + ZTR25(JL,JK,JK1)*ZTMPB55(JL,JK))*ZCLOUD(JL)
+        ZTR1 = ZTR1 + ZEMISB5(JL,JK)*ZTMPB45(JL,JK)*ZCLOUD(JL)
+        ZTMP4(JL,JK) = ZTMP4(JL,JK) &
+         &           + ZEMISB5(JL,JK)*ZTR15(JL,JK,JK1)*ZCLOUD(JL)
+        ZTR2 = ZTR2 + ZEMISB5(JL,JK)*ZTMPB55(JL,JK)*ZCLOUD(JL)
+        ZTMP5(JL,JK) = ZTMP5(JL,JK) &
+         &           + ZEMISB5(JL,JK)*ZTR25(JL,JK,JK1)*ZCLOUD(JL)
         ZCLOUD(JL) = _ZERO_
 
-        IF (ZCLFR5(JL,IKL) <= ZCLFR5(JL,IKL-1)) THEN
-          ZCLFR(JL,IKL) = ZCLFR(JL,IKL) + ZCADJ
-        ELSE
-          ZCLFR(JL,IKL-1) = ZCLFR(JL,IKL-1) + ZCADJ
-        ENDIF
-        ZCADJ = _ZERO_
-
-        ZSUM(JL) = ZSUM(JL) - ZTR2/(_ONE_ - ZCLFR5(JL,IKL-1))
-        ZCLOUD(JL) = ZCLOUD(JL) + ZTR2/(_ONE_ - ZCLFR5(JL,IKL-1))
-        ZTR1 = ZTR1 - ZCLFR5(JL,IKL-1)*ZTR2/(_ONE_ - ZCLFR5(JL,IKL-1))
+        ZSUM(JL) = ZSUM(JL) - ZTMPB35(JL,JK)*ZTR2
+        ZCLOUD(JL) = ZCLOUD(JL) + ZTMPB35(JL,JK)*ZTR2
+        ZTR1 = ZTR1 - ZTMPB35(JL,JK)*ZCLFR5(JL,IKL-1)*ZTR2
         ZCLFR(JL,IKL-1) = ZCLFR(JL,IKL-1) &
-         &  + (_ONE_ -ZSUMB5(JL,JK1,JK+1)+ZCLOUD5(JL,JK1,JK+1) &
-         &  - ZTR15(JL,JK1,JK))*ZTR2/(_ONE_ - ZCLFR5(JL,IKL-1))**2
-        ZTR2 = _ZERO_
+         &  - ZTR15(JL,JK1,JK)*ZTMPB35(JL,JK)*ZTR2
+        ZTMP3(JL,JK) = ZTMP3(JL,JK)+ (_ONE_ -ZSUMB5(JL,JK+1,JK1) &
+         &           + ZCLOUD5(JL,JK+1,JK1) &
+         &           - ZTR15(JL,JK,JK1)*ZCLFR5(JL,IKL-1))*ZTR2
 
-        ZCLOUD(JL) = ZCLOUD(JL) + ZTR1/ZTRMB5(JL,JK)
-        ZTRM = ZTRM - ZCLOUD5(JL,JK1,JK+1)*ZTR1/ZTRMB5(JL,JK)**2
-        ZTR1 = _ZERO_
-
-        IF (PCLDLU5(JL,JK+1) > REPCLC) THEN
-          PCLDLU(JL,JK+1) = PCLDLU(JL,JK+1) + ZTRM
-        ENDIF
-        ZTRM = _ZERO_
+        ZCLOUD(JL) = ZCLOUD(JL) + ZTMPB15(JL,JK)*ZTR1
+        ZTMP1(JL,JK) = ZTMP1(JL,JK)+ZCLOUD5(JL,JK+1,JK1)*ZTR1
       ENDDO
     ENDDO
 
     DO JL = KIDIA,KFDIA
-      ZSUM(JL) = ZSUM(JL) + ZCLM (JL,JK1,JK1-1)
-      ZCLM (JL,JK1,JK1-1) = _ZERO_
+      ZSUM(JL) = ZSUM(JL) + ZCLM (JL,JK1-1,JK1)
+      ZCLM (JL,JK1-1,JK1) = _ZERO_
       ZCLOUD(JL) = ZCLOUD(JL) + ZSUM (JL)
       ZSUM (JL) = _ZERO_
       PCLDLU(JL,JK1-1) = PCLDLU(JL,JK1-1) + ZCLOUD (JL)
       ZCLOUD (JL) = _ZERO_
+    ENDDO
+  ENDDO
+
+  DO JK = KLEV-1,1,-1
+    IKL = KLEV + 1 - JK
+    DO JL = KIDIA,KFDIA
+      ZCADJ = _ZERO_
+      
+      ZCLFR(JL,IKL) = ZCLFR(JL,IKL)+ZTMP5(JL,JK)
+      ZCADJ = ZCADJ-ZTMP5(JL,JK)
+      ZTMP5(JL,JK) = _ZERO_
+
+      ZCADJ = ZCADJ+(_ONE_-ZEMISB5(JL,JK+1))*ZTMP4 (JL,JK)
+      ZEMIS(JL,JK+1) = ZEMIS(JL,JK+1)-ZCADJB5(JL,JK)*ZTMP4 (JL,JK)
+      ZTMP4 (JL,JK) = _ZERO_
+
+      ZCLFR(JL,IKL-1) = ZCLFR(JL,IKL-1) &
+       &              + ZTMP3(JL,JK)/(_ONE_-ZCLFR5(JL,IKL-1))**2
+      ZTMP3(JL,JK) = _ZERO_
+
+      IF (ZCLFR5(JL,IKL) <= ZCLFR5(JL,IKL-1)) THEN
+        ZCLFR(JL,IKL) = ZCLFR(JL,IKL)+ZCADJ
+      ELSE
+        ZCLFR(JL,IKL-1) = ZCLFR(JL,IKL-1)+ZCADJ
+      ENDIF
+
+      IF (PCLDLU5(JL,JK+1) > REPCLC) THEN
+        PCLDLU(JL,JK+1) = PCLDLU(JL,JK+1) &
+         &              - ZTMP1 (JL,JK)/PCLDLU5(JL,JK+1)**2
+      ENDIF
+      ZTMP1(JL,JK) = _ZERO_
     ENDDO
   ENDDO
 
@@ -802,19 +865,19 @@ ELSE
 !* maximum-random
           PCLDLU(JL,JK) = PCLDLU(JL,JK) + ZCLOUD (JL)
           ZCLOUD (JL) = _ZERO_
-          ZCLEAR(JL) = ZCLEAR(JL) - ZCLM (JL,JK1,JK)
-          ZCLM (JL,JK1,JK) = _ZERO_
-          ZNUM = ZNUM - ZCLEAR(JL)*ZCLEAR5(JL,JK1,JK+1) &
-           & /(_ONE_-ZDEN5(JL,JK1,JK))
-          ZDEN = ZDEN + ZCLEAR(JL)*ZCLEAR5(JL,JK1,JK+1) &
-           & *(_ONE_-ZNUM5(JL,JK1,JK))/((_ONE_-ZDEN5(JL,JK1,JK))**2)
-          ZCLEAR(JL)=ZCLEAR(JL)*(_ONE_-ZNUM5(JL,JK1,JK)) &
-           & /(_ONE_-ZDEN5(JL,JK1,JK))
+          ZCLEAR(JL) = ZCLEAR(JL) - ZCLM (JL,JK,JK1)
+          ZCLM (JL,JK,JK1) = _ZERO_
+          ZNUM = ZNUM - ZCLEAR(JL)*ZCLEAR5(JL,JK+1,Jk1) &
+           & /(_ONE_-ZDEN5(JL,JK,JK1))
+          ZDEN = ZDEN + ZCLEAR(JL)*ZCLEAR5(JL,JK+1,JK1) &
+           & *(_ONE_-ZNUM5(JL,JK,JK1))/((_ONE_-ZDEN5(JL,JK,JK1))**2)
+          ZCLEAR(JL)=ZCLEAR(JL)*(_ONE_-ZNUM5(JL,JK,JK1)) &
+           & /(_ONE_-ZDEN5(JL,JK,JK1))
        
-          IF (ZCLOUD5(JL,JK1,JK+1) <= _ONE_-REPCLC) THEN
+          IF (ZCLOUD5(JL,JK+1,JK1) <= _ONE_-REPCLC) THEN
             ZCLOUD(JL) = ZCLOUD(JL) + ZDEN
           ENDIF
-          IF (PCLDLU5(JL,JK) >= ZCLOUD5(JL,JK1,JK+1)) THEN
+          IF (PCLDLU5(JL,JK) >= ZCLOUD5(JL,JK+1,JK1)) THEN
             PCLDLU (JL,JK) = PCLDLU (JL,JK) + ZNUM
           ELSE
             ZCLOUD(JL) = ZCLOUD(JL) + ZNUM
@@ -822,21 +885,21 @@ ELSE
         
         ELSEIF (NOVLP == 2) THEN
 !* maximum
-          ZCLOUD(JL) = ZCLOUD(JL) + ZCLM (JL,JK1,JK)
-          ZCLM (JL,JK1,JK) = _ZERO_
-          IF (PCLDLU5(JL,JK) >= ZCLOUD5(JL,JK1,JK+1)) THEN
+          ZCLOUD(JL) = ZCLOUD(JL) + ZCLM (JL,JK,JK1)
+          ZCLM (JL,JK,JK1) = _ZERO_
+          IF (PCLDLU5(JL,JK) >= ZCLOUD5(JL,JK+1,JK1)) THEN
             PCLDLU(JL,JK) =  PCLDLU(JL,JK) + ZCLOUD (JL)
             ZCLOUD (JL) = _ZERO_
           ENDIF
         
         ELSEIF (NOVLP == 3) THEN
 !* random
-          ZCLOUD(JL) = ZCLOUD(JL) + ZCLM (JL,JK1,JK)
-          ZCLM (JL,JK1,JK) = _ZERO_
+          ZCLOUD(JL) = ZCLOUD(JL) + ZCLM (JL,JK,JK1)
+          ZCLM (JL,JK,JK1) = _ZERO_
           ZCLEAR(JL) = ZCLEAR(JL) - ZCLOUD (JL)
           ZCLOUD (JL) = _ZERO_
           PCLDLU(JL,JK) = PCLDLU(JL,JK) - ZCLEAR(JL) &
-           & *ZCLEAR5(JL,JK1,JK+1)
+           & *ZCLEAR5(JL,JK+1,JK1)
           ZCLEAR(JL)  = ZCLEAR(JL)*(_ONE_ - PCLDLU5(JL,JK))
         ENDIF
       ENDDO
@@ -858,7 +921,7 @@ ENDIF
 
 !220  CONTINUE
 
-ZCLM (:,:,:) = _ZERO_
+!ZCLM (:,:,:) = _ZERO_
 
 !     ------------------------------------------------------------------
 

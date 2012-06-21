@@ -9,6 +9,12 @@ USE YOMDB
 use odb_module
 
 implicit none
+INTERFACE
+#include "setactivedb.h"
+#include "getdb.h"
+#include "abortdb.h"
+#include "putdb.h"
+END INTERFACE
 
 character(len=*), intent(in) :: dbname
 INTEGER_M, intent(in) :: ktslot, ktlast
@@ -29,7 +35,9 @@ call util_igetenv('ODB_REPRODUCIBLE_SEQNO', ireprod_default, ireprod)
 
 if (ireprod /= 1 .and. &    ! 1 : based on (bufrtype,subtype)-groups
     ireprod /= 2 .and. &    ! 2 : based on (obstype,obschar.codetype)-groups
-    ireprod /= 3 ) return   ! 3 : based on (obstype,obschar.codetype,sensor)-groups
+    ireprod /= 3 ) then     ! 3 : based on (obstype,obschar.codetype,sensor)-groups
+  return
+endif
 
 if (ODBMP_myproc == 1) then
   write(0,*)'REPROD_SEQNO: db='//trim(dbname)//&

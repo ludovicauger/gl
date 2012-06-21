@@ -40,10 +40,6 @@ MODULE TAUCFN
 
   TYPE (TRANS_COEF) :: cf(jpnsat)
 
-  ! Global arrays:
-  REAL_B, ALLOCATABLE :: cfm(:,:,:,:)  ! Mixed gas coeffs
-  REAL_B, ALLOCATABLE :: cfw(:,:,:,:)  ! Water vapour coeffs 
-  REAL_B, ALLOCATABLE :: cfo(:,:,:,:)  ! Ozone coeffs
 
   ! End of module arguments
 

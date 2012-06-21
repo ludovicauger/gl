@@ -25,7 +25,7 @@ subroutine bgvecs
 !   ----------
 !              CHAVARIN
 !              SETRAN
-!              GASDEV
+!              RANDOM_NUMBERS
 !              WRMLPP
 !              PPFLUSH
 !              PPCLOSE
@@ -52,6 +52,7 @@ subroutine bgvecs
 !     E.Andersson  96-08-01 : Precalculated SQRT(SCALP)
 !     E.Andersson  98-02-04 : Sigma_b and BgQC for radiances
 !     Y.Tremolet   00-08-15 : module TRAJECTORY
+!     M.Fisher     02-09-30 : RANDOM_NUMBERS module
 !     G.Desroziers 02-09-16 : also treat Aladin mean wind trajectory
 !     Y.Tremolet   02-08-05 : Use control_vectors.
 !-----------------------------------------------------------------------
@@ -63,8 +64,7 @@ USE YOMCT0   , ONLY : LFDBOP   ,LOBS
 USE YOMCVA   , ONLY : RSCALPSQRT_DV
 USE YOMVAR   , ONLY : NBGVECS  ,MBGVEC   ,NOANEF    ,LTWBGV   ,LWRIBVEC ,&
             &LBGTRUNC ,LBGM     ,LBGOBS
-USE YOMJG    , ONLY : LSUBFG    ,NOFCEF
-USE YOMJGPV  , ONLY : LBALPV
+USE YOMJG    , ONLY : LSUBBG    ,NOFCEF
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBQ   ,FCEBUF
 USE YOMANEB  , ONLY : NANEBQ   ,NANEBVO  ,ANEBUF
@@ -73,6 +73,7 @@ USE YOMIO    , ONLY : LPPTSF
 USE YOMVRTL  , ONLY : L131TL
 USE YOMSP    , ONLY : SP5A3    ,SP5A2
 USE TRAJECTORY, ONLY: ltrajgp, get_traj_spec
+USE RANDOM_NUMBERS
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
@@ -103,6 +104,7 @@ END INTERFACE
 
 ! Preset anebuf to 0
 
+CALL GSTATS(1955,0)
 ipct=1
 do jkglo=1,NGPTOT,NPROMA
   istc=1
@@ -111,6 +113,7 @@ do jkglo=1,NGPTOT,NPROMA
 
   call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
 enddo
+CALL GSTATS(1955,1)
 
 
 IF (NBGVECS > 0) THEN
@@ -147,26 +150,24 @@ IF (NBGVECS > 0) THEN
 
 !--- generate random vector in 'chi' space
 
+    CALL GSTATS(1955,0)
     CALL SETRAN (jn)
-    call gasdev (zchi,zchi_dv%nsizeg)
+    call gaussian_distribution (zchi)
     zchi_dv = zchi
     zchi_dv%data = zchi_dv%data * RSCALPSQRT_DV%data
 
 !--- transform to model variable space
 
-    LSUBFG = .false.
+    LSUBBG = .false.
+    CALL GSTATS(1955,1)
     call CHAVARIN (zchi_dv)
-    LSUBFG = .true.
+    LSUBBG = .true.
 
 !--- Integrate TL model
     IF(LBGM) call CNT3TL
 
 !--- transform to grid space and accumulate variances
 
-    IF (LBALPV) THEN
-!   Eliminate unbalanced vorticity
-      call balstpvinv
-    ENDIF
 !--- radiance computation needs trajectory, so use TL routines.
 
     CALL SETRAN (jn+10000)

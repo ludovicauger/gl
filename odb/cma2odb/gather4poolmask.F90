@@ -8,6 +8,13 @@ USE yomnumc, only : NMDI
 USE MPL_MODULE, ONLY : MPL_allgatherv
 
 implicit none
+INTERFACE
+#include "getactivedb.h"
+#include "getdb.h"
+#include "putdb.h"
+#include "getatdb.h"
+#include "putatdb.h"
+END INTERFACE
 
 logical, INTENT(IN) :: LDswapout
 
@@ -43,8 +50,7 @@ INTEGER_M, allocatable :: mypools(:), poolno_refcount(:), empty_poolnos(:)
 INTEGER_M :: ihandle, jpool, nmypools, ipoolno, maxpools, ip, empty_poolnos_len
 character(len=8), allocatable :: CLHDR(:)
 INTEGER_M, allocatable :: icache(:,:)
-INTEGER_M,external :: getactivedb
-INTEGER_M, parameter :: def_create_poolmask = 0
+INTEGER_M, parameter :: def_create_poolmask = 1 ! Changed from don't create=0 to create=1 on 5/3/2003/SS
 INTEGER_M do_create_poolmask
 INTEGER_M, allocatable :: numhdr(:), numbody(:) ! count information about # of hdr's & # of bodies
 INTEGER_M, allocatable :: maxbody(:) ! max bodylen
@@ -164,6 +170,9 @@ do jpool=1,nmypools
       MOBHDR(j, MDB_TSLOT_AT_INDEX) = itslot
       isubtype = MOBHDR(j, MDB_SUBTYPE_AT_HDR)
       ibufrtype = MOBHDR(j, MDB_BUFRTYPE_AT_HDR)
+      isatinst = MOBHDR(j, MDB_SATINST_AT_HDR)
+      if (isatinst < 0 .or. abs(isatinst) == abs(NMDI)) isatinst = 0
+      MOBHDR(j, MDB_SATINST_AT_HDR) = isatinst
       !-- There is space for 3 digits in bufrtype [000..999]
       !                      3 digits in subtype  [000..999]
       !                  ca. 4 digits in tslot    [0000..1023]
@@ -181,6 +190,9 @@ do jpool=1,nmypools
       isensor = MOBODY(jb, MDBSSIA)
       if (isensor < 0 .or. abs(isensor) == abs(NMDI)) isensor = 0
       MOBODY(jb, MDBSSIA) = isensor
+      isatinst = MOBODY(jb, MDB_SATINST_AT_HDR)
+      if (isatinst < 0 .or. abs(isatinst) == abs(NMDI)) isatinst = 0
+      MOBODY(jb, MDB_SATINST_AT_HDR) = isatinst
     enddo
 
     allocate(numhdr(nrows))
@@ -202,9 +214,11 @@ do jpool=1,nmypools
 
       isubtype = MOBHDR(j, MDB_SUBTYPE_AT_HDR)
       ibufrtype = MOBHDR(j, MDB_BUFRTYPE_AT_HDR)
+      isatinst = MOBHDR(j, MDB_SATINST_AT_HDR)
       LLmask(1:nrows_body) = LLmask(1:nrows_body) .AND. & 
         (MOBODY(1:nrows_body, MDB_SUBTYPE_AT_HDR)  == isubtype) .AND. &
-        (MOBODY(1:nrows_body, MDB_BUFRTYPE_AT_HDR) == ibufrtype)
+        (MOBODY(1:nrows_body, MDB_BUFRTYPE_AT_HDR) == ibufrtype).AND. &
+        (MOBODY(1:nrows_body, MDB_SATINST_AT_HDR) == isatinst)
 
       numhdr(j)  = count(LLmask(1:nrows_body))
       numbody(j) = sum(MOBODY(1:nrows_body, MLNK_HDR2BODY(2)), &

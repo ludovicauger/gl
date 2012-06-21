@@ -359,6 +359,7 @@ do jobs=1,INBOBS
   ZDATALOC(jobs,1)=iodate(ISORT(jobs)) ! reorganisation nb niveaux
   ZDATALOC(jobs,5)=itslot(ISORT(jobs))
   ZDATALOC(jobs,8)=iotime(ISORT(jobs)) ! reorganisation pool
+  ZDATALOC(jobs,9)=itnbwag(ISORT(jobs)) 
 enddo
 
 END SUBROUTINE batodb_obsort

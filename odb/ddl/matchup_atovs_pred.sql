@@ -1,20 +1,22 @@
 //
 //-- ODB/SQL file 'matchup_atovs_pred.sql'
 //
-//   Last updated:  17-May-2001
+//   Last updated:  27-Feb-2003
 //
 
 SET $tslot = -1;
 SET $pe = 0;
+SET $sensor = -1;
 
 CREATE VIEW matchup_atovs_pred AS
   SELECT seqno  READONLY,                         // r/o
 	 predictor[14],                     // update all non-MDIs
          "/skintemp.*@atovs_pred/"          // update all non-MDIs
-    FROM index, hdr, sat, atovs, atovs_pred
-   WHERE (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
+    FROM timeslot_index, index, hdr, sat, atovs, atovs_pred
+   WHERE (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+     AND status.active
      AND obstype = $satem
      AND obschar.codetype = $atovs
-     AND status.active
+     AND (($sensor == -1) OR (sensor == $sensor))
      AND paral($pe, procid)
 ;

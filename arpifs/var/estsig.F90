@@ -42,6 +42,7 @@ subroutine estsig
 !      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of argument .FALSE. in 'CALL SPEREE'.
 !        R. El Khatib : 01-08-07 Pruning options
+!      E. Holm    03-04-23 New humidity control variable std estimate
 !-----------------------------------------------------------------------
 
 
@@ -54,9 +55,10 @@ USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMLEG   , ONLY : RMU
 USE YOMGEM   , ONLY : NSTAGP   ,VBH      ,VAH      ,NGPTOT
 USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN ,LBGM
-USE YOMJG    , ONLY : LFACHRO  ,LCLMSFCE ,FCEMN    ,NOFCEF
+USE YOMJG    , ONLY : LFACHRO  ,LCLMSFCE ,FCEMN    ,NOFCEF    ,&
+            &LJB_NONLINEAR_CVHUM
 USE YOMDYN   , ONLY : SIPR
-USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,&
+USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,NANEBR ,&
             &NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,&
             &NANEBRAD ,NANEBTCW ,NANEVARS ,ANEBUF   ,&
             &NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANEBTO3 ,&
@@ -85,10 +87,11 @@ REAL_B, ALLOCATABLE :: ZEGRID(:,:), ZIGRID(:,:), ZPRSFI(:,:)
 REAL_B, ALLOCATABLE :: ZVALH(:,:), ZVALM(:,:)
 REAL_B, ALLOCATABLE :: ZPRSHO(:,:), ZPRSFO(:,:)
 REAL_B, ALLOCATABLE :: ZLATM(:), ZLONM(:)
-REAL_B :: zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
+REAL_B :: zane(NPROMA,NOANEF)
+! REAL_B :: zfce(NPROMA,NOFCEF)
 REAL_B ,DIMENSION(10) ::ZXT=(/&
      &0.667_JPRB,0.714_JPRB,0.833_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB/)
-INTEGER_M, PARAMETER :: JPVARS=15
+INTEGER_M, PARAMETER :: JPVARS=16
 INTEGER_M, DIMENSION(JPVARS) :: ioff_l,icodes
 INTEGER_M :: IOMASTER,INPTE,INFLDS,IOFF,I,ILAT,IX,INPTM &
        &,ipct,istc,iendc,ilevx,IFLDOFF,IVAR &
@@ -115,10 +118,10 @@ zlimfac   = 10.0_JPRB
 zmodfac   =  0.1_JPRB
 
 ioff_l=(/NANEBSP,NANEBT,NANEBU,NANEBV,NANEBVO &
-        &,NANEBZ,NANEBQ,NANEBO3,NANEBTO3,NANEBRAD,NANEBTCW &
+        &,NANEBZ,NANEBQ,NANEBR,NANEBO3,NANEBTO3,NANEBRAD,NANEBTCW &
         &,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/)
 icodes=(/NGRBSP,NGRBT,NGRBU,NGRBU,NGRBVO &
-        &,NGRBGH,NGRBQ,NGRBO3,NGRBTCO3,NGRBTBT,NGRBTCWV &
+        &,NGRBGH,NGRBQ,NGRBR,NGRBO3,NGRBTCO3,NGRBTBT,NGRBTCWV &
         &,NGRBR,NGRB10U,NGRB10U,NGRB2T/)
 icodes(1)=NGRBLNSP
 
@@ -153,6 +156,7 @@ ELSE
   IF (NPROC>1) CALL COMMFCE2(ZEGRID,INPTE,INFLDS)
 
 !---   Construct std of difference of two fields.
+  CALL GSTATS(1816,0)
   ZEGRID(:,:)=SQRT(_TWO_)*ZEGRID(:,:)
 
 !---   Increase climatological errors in the tropics
@@ -197,6 +201,7 @@ ELSE
    &INPTE,INFLDS,ZEGRID,ZIGRID)
 
   DEALLOCATE (ZEGRID,ZLONM,ZLATM)
+  CALL GSTATS(1816,1)
 
 !--- transform background surface pressure to gridpoint space
 
@@ -208,14 +213,17 @@ ENDIF
 ALLOCATE (ZPRSFO(NPROMA,NFLEVG))
 ALLOCATE (ZPRSHO(NPROMA,0:NFLEVG))
 
+CALL GSTATS(1995,0)
 ipct=1
 MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
-  CALL SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
-  istc=1
-  iendc=min(NPROMA,NGPTOT-jkglo+1)
-  CALL SC2RDG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
+  CALL SC2RDG(ANEBUF,ipct,jkglo,istc,iendc,zane)
+
+! zfce needed only for the 'old' humidity analysis (q control variable).
+!  istc=1
+!  iendc=min(NPROMA,NGPTOT-jkglo+1)
+!  CALL SC2RDG(FCEBUF,ipct,jkglo,istc,iendc,zfce)
 
   MESSP_VAR_LOOP : DO jvar=1,JPVARS
     ioff = ioff_l(jvar)
@@ -228,8 +236,13 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
     LLSLVAR=ANY(ioff == (/NANEBSP,NANEBTCW,NANEBTO3 &
      &,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))
     LLRAD=ioff == NANEBRAD
-    LLOBSV=ANY(ioff == (/NANEBRAD,NANEBTCW,NANEBTO3 &
-     &,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))
+    IF(LJB_NONLINEAR_CVHUM) THEN
+      LLOBSV=ANY(ioff == (/NANEBRAD,NANEBTCW,NANEBTO3 &
+       &,NANEBRH2,NANEBU10,NANEBV10,NANEBT2,NANEBQ,NANEBR/))
+    ELSE
+      LLOBSV=ANY(ioff == (/NANEBRAD,NANEBTCW,NANEBTO3 &
+       &,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))
+    ENDIF
 
 !--- Set number of levels/channels.
     IF (LLRAD) THEN
@@ -308,27 +321,28 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
 
     ELSE
       DO jlev=1,ilevx
-        IF (ioff == NANEBU .or. ioff == NANEBV) THEN
-          zvalm(istc:iendc,jlev) = zlimfac*FCEMN%U(jlev)
-        ELSEIF(ioff == NANEBZ) THEN
-          zvalm(istc:iendc,jlev) = zlimfac*FCEMN%Z(jlev)
-        ELSEIF(ioff == NANEBQ) THEN
-          zvalm(istc:iendc,jlev) = zlimfac*zfce(istc:iendc,jlev+NFCEBQ)
-        ELSEIF(ioff == NANEBT) THEN
-          zvalm(istc:iendc,jlev) = zlimfac*FCEMN%T(jlev)
-        ELSEIF(ioff == NANEBVO) THEN
-          zvalm(istc:iendc,jlev) = zlimfac*FCEMN%VO(jlev)
-        ELSEIF(ioff == NANEBO3) THEN
-          zvalm(istc:iendc,jlev) = zlimfac*FCEMN%O3(jlev)
-        ELSEIF(LLOBSV) THEN
-! The climate variance is not known for some fields.
-! We then simply set it large compared to zane, i.e. no assymtote.
+        IF(LLOBSV) THEN
+!         The climate variance is not known for some fields.
+!         We then simply set it large compared to zane, i.e. no assymtote.
           WHERE(zane(istc:iendc,jlev+ioff) <= _ZERO_)
             zvalm(istc:iendc,jlev)=100._JPRB
           ELSEWHERE
             zvalm(istc:iendc,jlev)=&
              &100._JPRB*sqrt(zane(istc:iendc,jlev+ioff))
           ENDWHERE
+        ELSEIF(ioff == NANEBU .or. ioff == NANEBV) THEN
+          zvalm(istc:iendc,jlev) = zlimfac*FCEMN%U(jlev)
+        ELSEIF(ioff == NANEBZ) THEN
+          zvalm(istc:iendc,jlev) = zlimfac*FCEMN%Z(jlev)
+        ELSEIF(ioff == NANEBQ) THEN
+!         If LJB_NONLINEAR_CVHUM, Q is done within LLOBSV, above
+!          zvalm(istc:iendc,jlev) = zlimfac*zfce(istc:iendc,jlev+NFCEBQ)
+        ELSEIF(ioff == NANEBT) THEN
+          zvalm(istc:iendc,jlev) = zlimfac*FCEMN%T(jlev)
+        ELSEIF(ioff == NANEBVO) THEN
+          zvalm(istc:iendc,jlev) = zlimfac*FCEMN%VO(jlev)
+        ELSEIF(ioff == NANEBO3) THEN
+          zvalm(istc:iendc,jlev) = zlimfac*FCEMN%O3(jlev)
         ELSEIF(ioff == NANEBSP) THEN
           zvalm(istc:iendc,jlev) = zlimfac*FCEMN%PS
         ENDIF
@@ -379,6 +393,7 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
 
   CALL SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
 ENDDO MESSP_LOOP
+CALL GSTATS(1995,1)
 
 DEALLOCATE (ZPRSFO)
 DEALLOCATE (ZPRSHO)

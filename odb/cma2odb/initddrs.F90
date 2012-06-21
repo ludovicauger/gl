@@ -14,6 +14,11 @@ USE YOMPER   , ONLY : TIME_SLOT_YYYYMMDD,TIME_SLOT_HHMMSS
 use yomct0b, only : lecmwf
 
 implicit none
+INTERFACE
+#include "abortdb.h"
+#include "getdb.h"
+#include "putdb.h"
+END INTERFACE
 INTEGER_M, intent(in) :: log_io, KPOOLNO, KANDAT, KANTIM
 INTEGER_M, intent(in) :: knmxupd, kpools, knumtsl, kddr
 INTEGER_M, intent(in) :: tsl(0:knumtsl,2)

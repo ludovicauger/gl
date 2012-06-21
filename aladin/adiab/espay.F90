@@ -37,8 +37,7 @@ SUBROUTINE ESPAY(CDCONF)
 
 USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NUMP     ,NFLEVL
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPT      ,SPSPD   ,&
-                      &SPSP     ,SPEVELT1,SPDIV    ,SPSVD
-USE YEMSP    , ONLY : SPA1
+                      &SPSP     ,SPEVELT1,SPDIV    ,SPSVD   ,SPA1
 USE YEMSPBC  , ONLY : SPA3BC   ,SPA2BC   ,SPA1BC   ,SPEVELT0,SPEVELT9
 USE YOMDYN   , ONLY : SITR     ,TDT      ,BETADT   ,SITLAF  ,&
                       &SIRPRN   ,SITRUB   ,SIPRUB   ,NRUBC  ,&

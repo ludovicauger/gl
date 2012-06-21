@@ -42,10 +42,10 @@ SUBROUTINE READVEC (cdfile,pritz,pbltop)
 
 USE YOMMSC   , ONLY : NINTLEN
 USE YOMCT0   , ONLY : NPROC
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NUMP     ,LSPO3
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NUMP
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYLEVS
+USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYLEVS   ,NPSP
 USE YOMMPI   , ONLY : MINTET
 USE YOMLAP   , ONLY : NASM0    ,MYMS
 USE YOMTAG   , ONLY : MTAGREADVEC
@@ -54,6 +54,8 @@ USE YOMGRB   , ONLY : NGRBVO   ,NGRBD    ,NGRBT    ,NGRBQ    ,&
 USE YOMSKF   , ONLY : LSKF
 USE YOMGEM   , ONLY : NGPTOT
 USE MPL_MODULE
+USE YOMGSTATS, ONLY : LSYNCSTATS
+USE YOM_YGFL , ONLY : YO3
 
 
 IMPLICIT NONE
@@ -66,15 +68,13 @@ REAL_B, INTENT(OUT), OPTIONAL :: pritz, pbltop(NGPTOT)
 
 !     LOCAL INTEGER PARAMETERS
 INTEGER_M :: jpgrblen
-INTEGER_M :: jpncodes
 
-PARAMETER (jpncodes=7)
 PARAMETER (jpgrblen=100000)
 INTEGER_M :: isec0(2),isec1(512),isec2(512),isec3(2),isec4(512),&
-        &igrib(jpgrblen)
+        &igrib(jpgrblen),ipncodes
 REAL_B ::    zsec2(512),zsec3(512),zfpdat(jpgrblen)
-INTEGER_M, DIMENSION(jpncodes) :: icodes
-LOGICAL llfound((jpncodes-2)*NFLEVG +2)
+INTEGER_M, ALLOCATABLE :: icodes(:)
+LOGICAL,   ALLOCATABLE :: llfound(:)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: iblen, icode, ierr, ifield, ileng, ilenp,&
@@ -85,16 +85,21 @@ INTEGER_M :: iblen, icode, ierr, ifield, ileng, ilenp,&
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: llwanted
 
-
-icodes=(/NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBO3,NGRBLNSP,NGRBBLH/)
-
-if (LSKF .OR. .NOT.LSPO3) then
+if (LSKF .OR. .NOT.YO3%LSP) then
+  ipncodes=6
+  ALLOCATE (icodes(ipncodes))
+  icodes=(/NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBLNSP,NGRBBLH/)
   inwanted = 4*NFLEVG +1  ! SKF doesn't read ozone.
 else
+  ipncodes=7
+  ALLOCATE (icodes(ipncodes))
+  icodes=(/NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBO3,NGRBLNSP,NGRBBLH/)
   inwanted = 5*NFLEVG +1
 endif
 
 if (PRESENT(pbltop)) inwanted = inwanted+1
+
+ALLOCATE (llfound(inwanted))
 
 !--- processor 1 does the IO
 
@@ -127,8 +132,10 @@ if ( MYPROC == 1) then
 
     ilenp = jpgrblen
     ileng = jpgrblen
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,0)
     call GRIBEX (isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,&
      &zfpdat,ilenp,igrib,ileng,iword,'I',ierr)
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,1)
     if (ierr > 0) then
       write (NULOUT,*) 'Error in readvec. GRIBEX returns code ',&
        &ierr,' for file ',cdfile
@@ -141,7 +148,7 @@ if ( MYPROC == 1) then
     icode = isec1(6)
 
     llwanted = .false.
-    do j=1,jpncodes
+    do j=1,ipncodes
       if (icode == icodes(j)) then
         llwanted=.true.
         EXIT
@@ -171,7 +178,7 @@ if ( MYPROC == 1) then
 
     do jproc=2,NPROC
       CALL MPL_SEND(igrib(1:iblen),KDEST=NPRCIDS(jproc),KTAG=ITAG, &
-             &   CDSTRING='READVEC:')
+             &   KMP_TYPE=JP_BLOCKING_STANDARD,CDSTRING='READVEC:')
     enddo
 
 !--- decode and store in SP3 or SPA2
@@ -212,6 +219,9 @@ if (MYPROC == 1) then
   endif
 endif
 
+DEALLOCATE (llfound)
+DEALLOCATE (icodes)
+
 return
 
 CONTAINS
@@ -229,7 +239,7 @@ USE YOMMPI
 USE YOMLAP
 USE YOMTAG
 USE YOMGEM   , ONLY : NGPTOTMX ,NGPTOTG
-
+USE YOMGSTATS, ONLY : LSYNCSTATS
 
 
 INTEGER_M :: iasm0, ilevl, im, inm, inm2, jir, jmloc, jn
@@ -238,8 +248,10 @@ REAL_B :: zz, ZFLD(NGPTOTMX)
 
 ilenp = jpgrblen
 ileng = jpgrblen
+IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,0)
 call GRIBEX (isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,&
  &zfpdat,ilenp,igrib,ileng,iword,'D',ierr)
+IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,1)
 if (ierr > 0) then
   write (NULOUT,*) 'Error in readvec. GRIBEX returns code ',&
    &ierr,' for file ',cdfile
@@ -256,6 +268,8 @@ if (icode == NGRBBLH) then
     write (NULOUT,*) ' READVEC: expected ',NGPTOTG,' points, got ',isec4(1)
     call ABOR1 ('Boundary layer height is at the wrong resolution')
   endif
+else if (icode == NGRBLNSP) then
+  llocal= NPSP==1
 else
   llocal=.false.
   do j=1,NFLEVL

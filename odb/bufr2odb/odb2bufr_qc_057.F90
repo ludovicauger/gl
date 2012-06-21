@@ -1,8 +1,8 @@
- subroutine odb2bufr_qc_054(output_unit,error)
+ subroutine odb2bufr_qc_057(output_unit,error)
 #include "tsmbkind.h"
 !
 !
-!**** *odb2bufr_qc_054*
+!**** *odb2bufr_qc_057*
 !
 !
 !     Purpose.
@@ -75,16 +75,16 @@
     INTEGER_M                  :: kel
     INTEGER_M                  :: kdleng
     INTEGER_M                  :: station_o
-    character(len=8)        :: yident
+    character(len=8)           :: yident
     INTEGER_M                  :: first
     INTEGER_M                  :: ival
     INTEGER_M                  :: i_001007, i_004001, i_004002
     INTEGER_M                  :: i_004003, i_004004, i_004005, i_004006, i_005001
-    INTEGER_M                  :: i_006001, i_012062
+    INTEGER_M                  :: i_006001, i_012063, i_005042
     INTEGER_M                  :: i_222000, i_236000, i_031031, i_001031
     INTEGER_M                  :: i_001032, i_033yyy, i_033210
     INTEGER_M                  :: i_033211
-    INTEGER_M                  :: i_033yyyold, i_012062old
+    INTEGER_M                  :: i_033yyyold, i_012063old,i_005042old
     INTEGER_M                  :: i_033209, i_033208, i_033207, i_033206
     INTEGER_M                  :: i_033205, i_033236, i_033245, i_033249
     INTEGER_M                  :: i_033234, i_033250, i_033251, i_237000
@@ -92,7 +92,7 @@
 !   Local variable
 
 
-    INTEGER_M                  :: i,j , jj, ij, isubtype, iii, ii, k
+    INTEGER_M                  :: i,j , jj, ij, isubtype, iii, ii, k, kij
     INTEGER_M                  :: iret
     INTEGER_M                  :: iunit
     INTEGER_M                  :: ierr
@@ -103,9 +103,9 @@
     INTEGER_M                  :: qcv
     INTEGER_M                  :: iqcv
     REAL_B                    :: qc_val
-    INTEGER_M                  :: rdbtype
+    INTEGER_M                  :: rdbtype, ios
 
-    INTEGER_M                  :: no_var_054
+    INTEGER_M                  :: no_var_057
 
     INTEGER_M, parameter     :: number_of_qc=11
     INTEGER_M, dimension(number_of_qc) :: qc_var=(/033209, 033208, 033207, 033206, 033205, &
@@ -113,7 +113,7 @@
                                                  033250, 033251/)
     INTEGER_M, dimension(number_of_qc) :: f033xxx
     INTEGER_M                  :: isubs
-    INTEGER_M,parameter        :: subsets_to_pack=250
+    INTEGER_M,parameter        :: subsets_to_pack=60
 
 !-------------------------------------------------------------------------------
 ! subroutine interface
@@ -156,6 +156,12 @@ implicit none
       template=0
       templateidx=0
 
+      kdleng=20
+      kdata(1)=324
+      kdata(2)=324*2
+      do i=3,kdleng
+      kdata(i)=324
+      end do
 
 !     Create content of section 3
 
@@ -182,21 +188,25 @@ implicit none
       n=n+1
       ktdlst( n)=006001
       n=n+1
-      ktdlst( n)=101019
+      ktdlst( n)=104000
       n=n+1
-      ktdlst( n)=012062
+      ktdlst( n)=031002
       n=n+1
-      ktdlst( n)=201132
+      ktdlst( n)=201134
       n=n+1
-      ktdlst( n)=012062
+      ktdlst( n)=005042
       n=n+1
       ktdlst( n)=201000
+      n=n+1
+      ktdlst( n)=012063
       n=n+1
       ktdlst( n)=222000
       n=n+1
       ktdlst( n)=236000
       n=n+1
-      ktdlst( n)=101020
+      ktdlst( n)=101000
+      n=n+1
+      ktdlst( n)=031002
       n=n+1
       ktdlst( n)=031031
       n=n+1
@@ -204,7 +214,9 @@ implicit none
       n=n+1
       ktdlst( n)=001032
       n=n+1
-      ktdlst( n)=101020
+      ktdlst( n)=101000
+      n=n+1
+      ktdlst( n)=031002
       n=n+1
       ktdlst( n)=qc_var(1)
 
@@ -218,7 +230,9 @@ implicit none
          n=n+1
          ktdlst( n)=001032
          n=n+1
-         ktdlst( n)=101020
+         ktdlst( n)=101000
+         n=n+1
+         ktdlst( n)=031002
          n=n+1
          ktdlst( n)=qc_var(i)
       end do
@@ -248,7 +262,9 @@ implicit none
       n=n+1
       template(n)=006001
       n=n+1
-      template(n)=012062
+      template(n)=005042
+      n=n+1
+      template(n)=012063
       n=n+1
       template(n)=222000
       n=n+1
@@ -262,7 +278,7 @@ implicit none
          template(n)=qc_var(i)
       end do
 
-      kdleng=3
+      kdleng=20
 
       call get_templateidx(subtype,ktdlen,ktdlst,kdleng,kdata,template,templateidx)
 
@@ -290,7 +306,9 @@ implicit none
       n=n+1
       i_006001=templateidx(n)
       n=n+1
-      i_012062=templateidx(n)
+      i_005042=templateidx(n)
+      n=n+1
+      i_012063=templateidx(n)
       n=n+1
       i_222000=templateidx(n)
       n=n+1
@@ -334,18 +352,23 @@ implicit none
 
 
 
-      kel=315
+      kel=kvals/subsets_to_pack
+      if(kel > kelem) kel=kelem
+      kel=6000
+
       first=1
       values=rvind
 
       isubs=0
-      i_012062old=i_012062
+      i_005042old=i_005042
+      i_012063old=i_012063
 
       do jhdr=1,nrows_hdr
 
-      no_var_054=hdr(jhdr,i_numlev)
+      no_var_057=hdr(jhdr,i_numlev)
 
-      i_012062=i_012062old
+      i_012063=i_012063old
+      i_005042=i_005042old
 
       isubs=isubs+1
 
@@ -381,8 +404,15 @@ implicit none
          minute=reminder/100
          second=reminder - minute*100
 
+         yident=' '
          yident=transfer(hdr(jhdr,i_statid),yident)
-         read(yident,'(i8)') station_o
+         read(yident,'(i8)',iostat=ios) station_o
+         if(ios /= 0) then
+            print*,'Internal read error ',ios
+            print*,'Statid =',yident , ' Subtype =',isubtype
+            print*,'station_o set to zero'
+            station_o=0
+         end if
 
          latitude=hdr(jhdr,i_lat)
          longitude=hdr(jhdr,i_lon)
@@ -437,6 +467,7 @@ implicit none
          values(i_004006+iptsub)=second
          values(i_005001+iptsub)=latitude
          values(i_006001+iptsub)=longitude
+         values(i_006001+1+iptsub)=no_var_057  ! delayed replication
 
          
          do i=1,number_of_qc
@@ -450,8 +481,8 @@ implicit none
 
          i_033yyy=f033xxx(i)
          if(i /= 1) then
-            i_222000=i_033yyy-4
-            i_237000=i_033yyy-3
+            i_222000=i_033yyy-5
+            i_237000=i_033yyy-4
          end if
 
 
@@ -459,14 +490,17 @@ implicit none
 
          if(i == 1) then
             values(i_236000+iptsub)=_ZERO_
+            values(i_236000+1+iptsub)=no_var_057*2     ! delayed replication for bit map
+            values(i_033yyy-1+iptsub)=no_var_057
          else
             values(i_237000+iptsub)=_ZERO_
+            values(i_237000+3+iptsub)=no_var_057     ! delayed replication
          end if
 
-         values(i_033yyy-2+iptsub)=98.0_JPRB
-         if(i >=1 .and. i <= 5) values(i_033yyy-1+iptsub)=66.0_JPRB
-         if(i >=6 .and. i <= 9) values(i_033yyy-1+iptsub)=67.0_JPRB
-         if(i >=10 .and.  i <=11) values(i_033yyy-1+iptsub)=65.0_JPRB
+         values(i_033yyy-3+iptsub)=98.0_JPRB
+         if(i >=1 .and. i <= 5) values(i_033yyy-2+iptsub)=66.0_JPRB
+         if(i >=6 .and. i <= 9) values(i_033yyy-2+iptsub)=67.0_JPRB
+         if(i >=10 .and.  i <=11) values(i_033yyy-2+iptsub)=65.0_JPRB
 
         
 
@@ -551,7 +585,7 @@ implicit none
 
 
          k=k+1
-         if(k > no_var_054 ) exit
+         if(k > no_var_057 ) exit
 
            select case ( nint(body(jbody,j_varno)))
 
@@ -560,8 +594,10 @@ implicit none
 !                             rawbt
                  if(i == 1) then
 
-                    values(i_012062+iptsub)=body(jbody,j_obsvalue)
-                    i_012062=i_012062+1
+                    values(i_005042+iptsub)=body(jbody,j_press)
+                    i_005042=i_005042+2  
+                    values(i_012063+iptsub)=body(jbody,j_obsvalue)
+                    i_012063=i_012063+2
                     values(i_033yyy+iptsub)=qc_val
                     i_033yyy=i_033yyy+1
                  else
@@ -589,16 +625,26 @@ implicit none
 
 !        Set bitmap
 !        -----------
-         no_elements=20
+         no_elements=no_var_057*2
 
          call create_bitmap(i_031031,no_elements,isubs,kel, values)
+
+!        Set data present indicator for channel number to missing
+
+         do k=1,isubs
+         do ij=i_031031,i_031031+no_elements-1,2
+         kij=ij+(k-1)*kel
+         values(kij)=1.
+         end do
+         end do
+         
 
 
 
 !        Back into BUFR format
 !        ---------------------
 
-         kdleng=3
+         kdleng=20
          ksec3(3)=isubs
          if(isubs > 1) then
             ksec3(4)=192       !  compress
@@ -618,6 +664,7 @@ implicit none
             call bexit(2)
          end if
 
+
          select case (ksec1(6))
 
                 case  (  0)
@@ -630,7 +677,7 @@ implicit none
                    rdbtype=3
                 case  (  2)
                     rdbtype=5
-                   if(ksec1(6) >= 91 .and. ksec1(6) <= 97) rdbtype=4
+                   if(ksec1(7) >= 91 .and. ksec1(7) <= 97) rdbtype=4
                 case  ( 31)
                    rdbtype=6
                 case  (  4)
@@ -683,6 +730,7 @@ implicit none
          ilen=kbufl*4
          call pbwrite(output_unit,kbufr,ilen,ierr)
 
+
          isubs=0
          first=1
       end if
@@ -692,4 +740,4 @@ implicit none
 
     return
 
- end subroutine odb2bufr_qc_054
+ end subroutine odb2bufr_qc_057

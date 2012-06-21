@@ -1,13 +1,13 @@
 /* ioassign.c (main program) */
 
-/* Written by Sami Saarinen 1997-98, 2000-01 (ECMWF) */
+/* Written by Sami Saarinen 1997-98, 2000-01, 2003 (ECMWF) */
 
 #include "iostuff.h"
 #include "ioassign.h"
 
 #define ioassign main
 
-static char vers[]     = "3.0";
+static char vers[]     = "3.1";
 static char date_str[] = __DATE__;
 static char time_str[] = __TIME__;
 
@@ -50,6 +50,7 @@ static char system_name[] = SYSTEM_NAME;
   "                [-linkonly] [-a alias_name] [-c 'unix_pipe_filter']\n" ## \
   "                [-x (to expand file names according to nproc)]\n" ## \
   "                [-k [-]concatenate_processor_number]\n" ## \
+  "                [-S starting_number_for_logical_filename]\n" ## \
   "                [-f] logical_file_name\n" ## \
   "For example:\n" ## \
   "(1) Print contents of the current $IOASSIGN (default=IOASSIGN) file:\n" ## \
@@ -74,7 +75,7 @@ static char system_name[] = SYSTEM_NAME;
 #define APPLIED  \
   "+ ioassign %s%s-n %d -b %d -r %d -w %d -p %d -e %d -m %d -B %d -k %d %s%s%s%s%s%s%s%s%s\n"
 
-#define FLAGS "a:b:B:c:de:f:hI:k:l:m:n:p:r:svVw:x"
+#define FLAGS "a:b:B:c:de:f:hI:k:l:m:n:p:r:sS:vVw:x"
 
 static char *
 KiloMegaGiga(char *s)
@@ -222,6 +223,7 @@ ioassign(int argc, char *argv[])
   int incore        = 0;
   int linkonly      = 0;
   int expand        = 0;
+  int start_no      = 1;
   
   Ioassign *ioassign_start = NULL;
   
@@ -301,6 +303,10 @@ ioassign(int argc, char *argv[])
     case 's':
       /* Do not check the existing IOASSIGN and pass data to stream directly */
       IOASSIGN = NULL;
+      break;
+    case 'S':
+      start_no = atoi(optarg);
+      if (start_no < 1) start_no = 1;
       break;
     case 'v':
       verbose = 1;
@@ -409,7 +415,7 @@ ioassign(int argc, char *argv[])
       for (j=1; j<=nproc; j++) {
 	if (!strequ(filename,aliasname)) {
 	  char file[255], alias[255];
-	  sprintf(file,filename,j);
+	  sprintf(file,filename,j+start_no-1);
 	  sprintf(alias,aliasname,j);
 	  sprintf(cmd,"\\ln -s %s %s\n",alias,file);
 	  if (verbose) fprintf(stderr,"+ %s",cmd);
@@ -458,7 +464,7 @@ ioassign(int argc, char *argv[])
 
 	  if (expand) {
 	    for (j=1; j<=nproc; j++) {
-	      char *file  = IOstrdup_fmt(filename, j);
+	      char *file  = IOstrdup_fmt(filename, j + start_no - 1);
 	      char *alias = IOstrdup_fmt(aliasname, j);
 	      
 	      p = IOassign_scan(ioassign_start, file, alias, 0);

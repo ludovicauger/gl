@@ -12,17 +12,26 @@ SUBROUTINE GPRCPAD(KPROMA,KSTART,KPROF,KFLEV,PQ,PQI,PQL,PCP,PR,PKAP,PCP5,PR5)
 
 !        Explicit arguments :
 !        --------------------
-!     KSTART               - beginning of packet
-!     KPROMA,KPROF : horiz. dimensioning, depth of work
-!     KFLEV     : vert. dimensioning
-!     PQ(KPROMA,KFLEV)    - Q       (input)
-!     PQI(KPROMA,KFLEV)   - Qi       (input)
-!     PQL(KPROMA,KFLEV)   - Ql       (input)
-!     PCP(KPROMA,KFLEV)    - CP     (output)
-!     PR(KPROMA,KFLEV)     - R      (output)
-!     PKAP(KPROMA,KFLEV)   - KAPPA  (output)
-!     PCP5(KPROMA,KFLEV)    - CP    (input-t)
-!     PR5(KPROMA,KFLEV)     - R     (input-t)
+!
+!        INPUT:
+!          KPROMA               - dimensioning.
+!          KSTART               - start of work.
+!          KPROF                - depth of work.
+!          KFLEV                - number of layers.
+
+!        INPUT/OUTPUT:
+!          PQ(KPROMA,KFLEV)     - specific humidity.
+!          PQI(KPROMA,KFLEV)    - ice.
+!          PQL(KPROMA,KFLEV)    - liquid water.
+!          PCP(KPROMA,KFLEV)    - CP
+!          PR(KPROMA,KFLEV)     - R
+
+!        OUTPUT:
+!          PKAP(KPROMA,KFLEV)   - KAPPA
+
+!        INPUT (trajectory):
+!          PCP5(KPROMA,KFLEV)   - CP (trajectory)
+!          PR5(KPROMA,KFLEV)    - R (trajectory)
 
 !        Implicit arguments :  Physical constants from YOMCST
 !        --------------------
@@ -53,25 +62,35 @@ SUBROUTINE GPRCPAD(KPROMA,KSTART,KPROF,KFLEV,PQ,PQI,PQL,PCP,PR,PKAP,PCP5,PR5)
 #include "tsmbkind.h"
 
 USE YOMCST   , ONLY : RD       ,RV       ,RCPD     ,RCPV     ,RCW      ,RCS
-USE YOMDIM   , ONLY : LGPL     ,LGPI     ,LSPL     ,LSPI
+USE YOM_YGFL , ONLY : YL, YI
 
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+! * INPUT:
+INTEGER_M,INTENT(IN) :: KPROMA
+INTEGER_M,INTENT(IN) :: KSTART
+INTEGER_M,INTENT(IN) :: KPROF
+INTEGER_M,INTENT(IN) :: KFLEV
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KSTART
+! * INPUT/OUTPUT:
+REAL_B,INTENT(INOUT) :: PQ(KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) :: PQI(KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) :: PQL(KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) :: PCP(KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) :: PR(KPROMA,KFLEV)
 
+! * OUTPUT:
+REAL_B,INTENT(OUT)   :: PKAP(KPROMA,KFLEV)
 
-REAL_B :: PQ(KPROMA,KFLEV),PR(KPROMA,KFLEV),PCP(KPROMA,KFLEV)
-REAL_B :: PQI(KPROMA,KFLEV),PQL(KPROMA,KFLEV)
-REAL_B :: PKAP(KPROMA,KFLEV)
-REAL_B :: PR5(KPROMA,KFLEV),PCP5(KPROMA,KFLEV)
+! * INPUT (trajectory):
+REAL_B,INTENT(IN)    :: PCP5(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PR5(KPROMA,KFLEV)
 
-!     LOCAL INTEGER SCALARS
+!     ------------------------------------------------------------------
+
+! * LOCAL:
 INTEGER_M :: JLEV, JLON
 REAL_B :: ZPCP_R5,ZPCP_R2
 
@@ -81,7 +100,7 @@ REAL_B :: ZPCP_R5,ZPCP_R2
 !              ----------------------------
 
 DO JLEV=1,KFLEV
-  IF ((LSPL.OR.LGPL).AND.(LSPI.OR.LGPI)) THEN
+  IF (YL%LACTIVE.AND.YI%LACTIVE) THEN
     DO JLON=KSTART,KPROF
       ZPCP_R5=_ONE_/PCP5(JLON,JLEV)
       ZPCP_R2=ZPCP_R5*ZPCP_R5
@@ -98,7 +117,7 @@ DO JLEV=1,KFLEV
       PQ(JLON,JLEV)=PQ(JLON,JLEV)+(RV-RD)*PR(JLON,JLEV)
       PR(JLON,JLEV)=_ZERO_
     ENDDO
-  ELSE IF(LSPL.OR.LGPL) THEN
+  ELSEIF(YL%LACTIVE) THEN
     DO JLON=KSTART,KPROF
       ZPCP_R5=_ONE_/PCP5(JLON,JLEV)
       ZPCP_R2=ZPCP_R5*ZPCP_R5
@@ -113,7 +132,7 @@ DO JLEV=1,KFLEV
       PQ(JLON,JLEV)=PQ(JLON,JLEV)+(RV-RD)*PR(JLON,JLEV)
       PR(JLON,JLEV)=_ZERO_
     ENDDO
-  ELSE IF(LSPI.OR.LGPI) THEN
+  ELSEIF(YI%LACTIVE) THEN
     DO JLON=KSTART,KPROF
       ZPCP_R5=_ONE_/PCP5(JLON,JLEV)
       ZPCP_R2=ZPCP_R5*ZPCP_R5

@@ -46,6 +46,7 @@ SUBROUTINE LCZTOALD(KTYPE,PVIN,PVOUT)
 !        C. Fischer  99-11-05 correction of ZFACTOR (transpose of spectral
 !                             array reordering)
 !        C. Fischer  03-03-31 Use control_vectors.
+!        M.Leutbecher: 03-04-23 Bug fix
 !     ------------------------------------------------------------------
 #endif
 
@@ -53,6 +54,7 @@ SUBROUTINE LCZTOALD(KTYPE,PVIN,PVOUT)
 
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMLAP   , ONLY : MYMS
+USE YOMGRB   , ONLY : NGRBSP2, NGRBSP3
 USE SPECTRAL_FIELDS
 USE CONTROL_VECTORS
 
@@ -60,7 +62,7 @@ IMPLICIT NONE
 
 TYPE(control_vector), INTENT(IN)    :: PVIN
 TYPE(control_vector), INTENT(INOUT) :: PVOUT
-TYPE(spectral_field) :: zspec
+TYPE(spectral_field) :: zspecin,zspecout
 INTEGER_M, INTENT(IN)  :: KTYPE
 
 INTEGER_M :: III,JN,JM,JNM,IN,IM,JF
@@ -72,16 +74,17 @@ IF(KTYPE < 1.OR.KTYPE > 4) THEN
   CALL ABOR1('LCZTOALD: ABOR1 CALLED')
 ENDIF
 
-CALL get_cv_init(pvin,zspec)
-ALLOCATE(ZFACTOR(zspec%nspec2))
+CALL allocate_spec(zspecin,pvin%nsmax,pvin%nmsmax,pvin%ns3d,pvin%ns2d,pvin%ns1d,NGRBSP3,NGRBSP2)
+CALL allocate_spec(zspecout,pvin%nsmax,pvin%nmsmax,pvin%ns3d,pvin%ns2d,pvin%ns1d,NGRBSP3,NGRBSP2)
+zspecin=pvin%initcv(:)
 
 !     1. Calculate the weighting factors
 !     ----------------------------------
 
 III=0
-DO JM=1,zspec%nump
+DO JM=1,zspecin%nump
   im=MYMS(jm)
-  DO JNM=1,zspec%ncpl4m(im)
+  DO JNM=1,zspecin%ncpl4m(im)
     IN=(JNM-1)/4
     III=III+1
     ZZ=REAL(2**MIN(1,IM),JPRB)*REAL(2**MIN(1,IN),JPRB)
@@ -100,24 +103,28 @@ ENDDO
 !     2. Multiply by weighting factors
 !     --------------------------------
 
-DO jf=1,zspec%ns3d
-  DO jnm=1,zspec%nspec2
-    zspec%sp3d(:,jnm,jf) = ZFACTOR(jnm) * zspec%sp3d(:,jnm,jf)
+DO jf=1,zspecin%ns3d
+  DO jnm=1,zspecin%nspec2
+    zspecout%sp3d(:,jnm,jf) = ZFACTOR(jnm) * zspecin%sp3d(:,jnm,jf)
   ENDDO
 ENDDO
 
-DO jf=1,zspec%ns2d
-  DO jnm=1,zspec%nspec2
-    zspec%sp2d(jnm,jf) = ZFACTOR(jnm) * zspec%sp2d(jnm,jf)
+DO jf=1,zspecin%ns2d
+  DO jnm=1,zspecin%nspec2
+    zspecout%sp2d(jnm,jf) = ZFACTOR(jnm) * zspecin%sp2d(jnm,jf)
   ENDDO
 ENDDO
 
 DEALLOCATE(ZFACTOR)
 
-CALL set_cv_init(pvout,zspec)
-CALL DEALLOCATE_SPEC(zspec)
+pvout%initcv(:)=zspecout
+IF (PVIN%lmoderr) PVOUT%moderr(:) = PVIN%moderr(:)
+IF (PVIN%ltovscv) PVOUT%tovscv(:) = PVIN%tovscv(:)
+IF (PVIN%lam1d  ) PVOUT%lamcv (:) = PVIN%lamcv (:)
+IF (PVIN%npara>0) PVOUT%params(:) = PVIN%params(:)
 
-PVOUT%data(pvout%end_ic+1:pvout%nsizel)=PVIN%data(pvin%end_ic+1:pvin%nsizel)
+CALL DEALLOCATE_SPEC(zspecin)
+CALL DEALLOCATE_SPEC(zspecout)
 
 RETURN
 END SUBROUTINE LCZTOALD

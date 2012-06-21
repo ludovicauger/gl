@@ -1,9 +1,9 @@
-SUBROUTINE SUPPDATE(KDTIME,KEVENTTS,KFREVENT,KPPDATE)
+SUBROUTINE SUPPDATE(KDTIME,KEVENTTS,KDIME,KFREVENT,KPPDATE)
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NINISH   ,NULOUT   ,NPPPSH
-USE YOMCT0   , ONLY : NCONF    ,JPNPST   ,NSTART   ,LFPART2
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,LFPART2
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
@@ -32,6 +32,7 @@ USE YOMCST   , ONLY : RDAY
 !                   (resulting date will differ if the starting file is already
 !                    a forecast)
 !         KEVENTTS - array of time step events
+!         KDIME    - dimension of KEVENTTS array
 !         KFREVENT - frequency events
 !         KPPDATE  - date in output file
 !         
@@ -65,12 +66,13 @@ USE YOMCST   , ONLY : RDAY
 !                            then the output files are necessarily initialized.
 !    R. El Khatib : 00-06-05 : LTIMEP0
 !    R. El Khatib : 01-03-16 : KPPDATE(10)=time of the previous event if any ; =0 else ; LFPART2 more robust
+!    R. El Khatib : 03-09-12 : fix for negative NSTEP
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN)  :: KDTIME, KEVENTTS(0:JPNPST), KFREVENT
+INTEGER_M, INTENT(IN)  :: KDTIME, KDIME,KEVENTTS(0:KDIME), KFREVENT
 INTEGER_M, INTENT(OUT) :: KPPDATE(11)
 
 ! IHH0  : forecast time range in the initial file (in hours)
@@ -227,7 +229,7 @@ ELSE
     ENDIF
   ELSE
 !   Compute previous time of output from previous step
-    IPRESTEP=NSTEP+1
+    IPRESTEP=NSTEP
     IF (KEVENTTS(0) >= 1) THEN
       DO JS=1,KEVENTTS(0)
         ISS=KEVENTTS(JS)*KFREVENT
@@ -263,8 +265,6 @@ ELSE
     ELSE
       IF (NSTEP > NSTART) THEN
         IPRESTEP=NSTEP-KFREVENT
-      ELSEIF (NSTEP == NSTART) THEN
-        IPRESTEP=NSTEP
       ENDIF
     ENDIF
     IF (IPRESTEP < NSTEP) THEN

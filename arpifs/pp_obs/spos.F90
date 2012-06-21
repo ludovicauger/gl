@@ -48,6 +48,7 @@ SUBROUTINE SPOS
 !        R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!    R. El Khatib : 03-08-26 LFPMAT (bugfix)
 !     ------------------------------------------------------------------
 #endif
 
@@ -59,7 +60,7 @@ USE YOMDIM   , ONLY : NSMAX    ,NUMP     ,NSPEC2
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,RLAPIN
 USE YOMFPSP  , ONLY : SPBFP
 USE YOMFPDIM , ONLY : NFPSPD
-USE YOMFPF   , ONLY : LFPFIL   ,RFPFIL   ,RFPMAT
+USE YOMFPF   , ONLY : LFPFIL   ,RFPFIL   ,LFPMAT   ,RFPMAT
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
 USE YOMFPC   , ONLY : NFPDOM
 
@@ -87,11 +88,11 @@ LOGICAL :: LLPSIKHI
 !     LOCAL REAL SCALARS
 REAL_B :: ZB, ZARG
 REAL_B :: ZN2, Z1SNX2, ZARGN
-
 !     ------------------------------------------------------------------
+!*       1.    COMPUTATIONS FOR NON-DILATED OR NON-STRETCHED FIELDS
+!              ----------------------------------------------------
 
-!*       1.    COMPUTATIONS FOR NON-DERIVATIVES OR NON-STRETCHED FIELDS
-!              --------------------------------------------------------
+CALL GSTATS(1910,0)
 
 Z1SNX2=_ONE_/REAL(NSMAX**2,JPRB)
 IFPSPB=SIZE(SPBFP,DIM=1)
@@ -132,7 +133,7 @@ DO J=1,NFPOSDYN
                   SPBFP(ISPB,JSE)=SPBFP(ISPB,JSE)*EXP(ZB*ZARG)
                 ENDDO
               CASE (3)
-                IF (NFPSPD == 0 .AND. LFPFIL(JDOM)) THEN
+                IF ((.NOT.LFPMAT).AND.LFPFIL(JDOM)) THEN
                   DO JSE=1,NSPEC2
                     IN=NVALUE(JSE)
                     SPBFP(ISPB,JSE)=SPBFP(ISPB,JSE)*RFPFIL(IN,JDOM)
@@ -149,10 +150,10 @@ ENDDO
 IF (ISPB-1 /= IFPSPB) CALL ABOR1('SPOS:INTERNAL ERROR IN ISPB')
 
 
-!*       2.    FILTERING OF DERIVATIVES IN THE STRETCHED MODEL
-!              -----------------------------------------------
+!*       2.    COMPUTATIONS FOR DILATED STRETCHED FIELDS
+!              -----------------------------------------
 
-IF (NFPSPD > 0 .AND. ANY(LFPFIL)) THEN
+IF (LFPMAT .AND. ANY(LFPFIL)) THEN
 
   DO JMLOC=1,NUMP
 
@@ -237,6 +238,7 @@ IF (NFPSPD > 0 .AND. ANY(LFPFIL)) THEN
 
 ENDIF
 
+CALL GSTATS(1910,1)
 
 RETURN
 END SUBROUTINE SPOS

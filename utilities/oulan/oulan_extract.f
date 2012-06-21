@@ -6,7 +6,7 @@
 !  Modifications :
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
-      PARAMETER ( JP_MAX_MES = 45   , JP_MAX_NB_SAT = 4  )
+      PARAMETER ( JP_MAX_MES = 50   , JP_MAX_NB_SAT = 4  )
 
 #include "oulan_pardimo.h"
 #include "oulan_yomdirs.h"
@@ -18,6 +18,9 @@
       CHARACTER   CLABORT*15,CLTYPM*10,CL_CODPRO*3
       CHARACTER   CLNOEC(JP_MAX_MES)*6,CLNBSAT(JP_MAX_NB_SAT)*8
       INTEGER     IPLEIN(JP_MAX_MES),INBSATEL(JP_MAX_NB_SAT)
+
+      INTEGER,    ALLOCATABLE :: M_NO_BBDL  (:,:)
+      REAL,       ALLOCATABLE :: A_LLBOX    (:,:)
 
       CLABORT = 'OULAN_EXTRACT  '
 
@@ -56,6 +59,7 @@
       INBTHIRS      = 0
       INBTMSU       = 0
       INBTAMSUA     = 0
+      INBTAMSUB     = 0
       INBAIRSBT     = 0
 
       INBWAG        = 0
@@ -76,7 +80,7 @@
 !  Extractions, zone par zone
 !  --------------------------
 
-      IF ( NINIT.EQ.0 ) THEN
+      IF ( NINIT.EQ.0 .AND. .NOT.L_SAUT_DATE ) THEN
         OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',STATUS='UNKNOWN')
         WRITE (NULOBI,*) NDATE,NRESO
         CLOSE (NULOBI)
@@ -152,6 +156,7 @@
         ENDIF
 
 !  Extraction des SYNOP
+!  --------------------
 
           IF ( LSYNOP .AND. NBSYNOP.GT.0 ) THEN
             CLTYPM = 'SYNOP     '
@@ -182,6 +187,7 @@
           ENDIF
 
 !  Extraction des SHIP
+!  -------------------
 
             IF ( LSHIP .AND. NBSHIP.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -196,6 +202,7 @@
             ENDIF
 
 !  Extraction des TEMP
+!  -------------------
 
             IF ( LTEMP .AND. NBTEMP.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -209,6 +216,7 @@
             ENDIF
 
 !  Extraction des TEMPSHIP
+!  -----------------------
 
             IF ( LTEMPSHIP .AND. NBTEMPSHIP.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -222,6 +230,7 @@
             ENDIF
 
 !  Extraction des PILOT
+!  --------------------
 
             IF ( LPILOT .AND. NBPILOT.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -235,6 +244,7 @@
             ENDIF
 
 !  Extraction des AIREP
+!  --------------------
 
             IF ( LAIREP .AND. NBAIREP.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -248,6 +258,7 @@
             ENDIF
 
 !  Extraction des AMDAR
+!  --------------------
 
             IF ( LAMDAR .AND. NBAMDAR.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -261,6 +272,7 @@
             ENDIF
 
 !  Extraction des BUOY
+!  -------------------
 
             IF ( LBUOY .AND. NBBUOY.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -274,6 +286,7 @@
             ENDIF
 
 !  Extraction des SATOB
+!  --------------------
 
             IF ( LSATOB .AND. NBSATOB.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -287,6 +300,7 @@
             ENDIF
 
 !  Extraction des SATGEO
+!  ---------------------
 
             IF ( LSATGEO .AND. NBSATGEO.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -300,6 +314,7 @@
             ENDIF
 
 !  Extraction des GEOWIND
+!  ----------------------
 
             IF ( LGEOWIND .AND. NBGEOWIND.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -313,6 +328,7 @@
             ENDIF
 
 !  Extraction des SATEM
+!  --------------------
 
             IF ( LSATEM .AND. NBSATEM.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -326,6 +342,7 @@
             ENDIF
 
 !  Extraction des SYNOR
+!  --------------------
 
             IF ( LSYNOR .AND. NBSYNOR.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -339,6 +356,7 @@
             ENDIF
 
 !  Extraction des ACAR
+!  -------------------
 
             IF ( LACAR .AND. NBACAR.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -352,6 +370,7 @@
             ENDIF
 
 !  Extraction des TEMPDROP
+!  -----------------------
 
             IF ( LTEMPDROP .AND. NBTEMPDROP.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -365,6 +384,7 @@
             ENDIF
 
 !  Extraction des TEMPMOBIL
+!  ------------------------
 
             IF ( LTEMPMOBIL .AND. NBTEMPMOBIL.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -378,6 +398,7 @@
             ENDIF
 
 !  Extraction des PILOTMOBIL
+!  -------------------------
 
             IF ( LPILOTMOBIL .AND. NBPILOTMOBIL.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -391,6 +412,7 @@
             ENDIF
 
 !  Extraction des PILOTSHIP
+!  ------------------------
 
             IF ( LPILOTSHIP .AND. NBPILOTSHIP.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -404,6 +426,7 @@
             ENDIF
 
 !  Extraction des TOVS
+!  -------------------
 
             IF ( LTOVS120 .AND. NBTOVS120.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -417,6 +440,7 @@
             ENDIF
 
 !  Extraction des ATOVS
+!  --------------------
 
             IF ( LATOVS .AND. NBATOVS.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -430,6 +454,7 @@
             ENDIF
 
 !  Extraction des donnees diffusiometriques
+!  ----------------------------------------
 
             IF ( LERS1UWI .AND. NBERS1UWI.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -443,6 +468,7 @@
             ENDIF
 
 !  Extraction des donnees RADOMEH
+!  ------------------------------
 
             IF ( LRADOMEH .AND. NBRADOMEH.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -456,6 +482,7 @@
             ENDIF
 
 !  Extraction des donnees CYCLONE
+!  ------------------------------
 
             IF ( LCYCLONE .AND. NBCYCLONE.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -469,30 +496,180 @@
             ENDIF
 
 !  Extraction des donnees TOVSHIRS
+!  -------------------------------
 
             IF ( LTOVSHIRS .AND. NBTOVSHIRS.GT.0 ) THEN
               CLTYPM    = 'TOVSHIRS  '
-              INBT      = ( ZLATN - ZLATS ) / 20 + 1
-              INBTHIRSE = MIN( NBTOVSHIRS , 100000 )
-              DO JHIRS=1,INBT
-                IF ( INBTHIRS.GE.NBTOVSHIRS ) CYCLE
-                ZLATNP  = ZLATN - (JHIRS-1)*20.
-                ZLATSP  = ZLATNP - 19.999999
-                IF ( ZLATNP.LE.-90. .OR. ZLATSP.GE.90. ) CYCLE
+
+              IF ( LHIRSECH .AND. NHIRSSAUT.LE.0 ) THEN
+                ZP_DELTA      = 125000.
+                N_NB_BOITES   = 0
+                I_NB_BDL_DEMI = NINT( (RPI/2.) * RA / ZP_DELTA )
+                Z_PAS_RAD_LAT = RPI/2. / I_NB_BDL_DEMI
+                Z_PAS_DEG_LAT = 90. / I_NB_BDL_DEMI
+                DO J=1,I_NB_BDL_DEMI
+                  Z_CIRCUM    = 2*RPI*COS(Z_PAS_RAD_LAT*(J-1))*RA
+                  N_NB_BOITES = N_NB_BOITES + NINT(Z_CIRCUM/ZP_DELTA)
+                ENDDO
+                N_NB_BOITES = N_NB_BOITES * 2
+                N_NB_BDL    = I_NB_BDL_DEMI * 2
+
+                ALLOCATE ( A_LLBOX   ( N_NB_BOITES , 4 ) )
+                ALLOCATE ( M_NO_BBDL ( N_NB_BDL    , 2 ) )
+
+                I_MOITIE = N_NB_BOITES / 2
+                JN = I_MOITIE + 1
+                JS = I_MOITIE
+                DO JBDL=1,I_NB_BDL_DEMI
+                  Z_CIRCUM    = 2*RPI*COS(Z_PAS_RAD_LAT*(JBDL-1))*RA
+                  I_NBBO1BAND = NINT( Z_CIRCUM/ZP_DELTA )
+
+                  M_NO_BBDL(I_NB_BDL_DEMI+JBDL  ,1) = JN
+                  M_NO_BBDL(I_NB_BDL_DEMI+1-JBDL,1) = JS + 1-I_NBBO1BAND
+                  M_NO_BBDL(I_NB_BDL_DEMI+JBDL  ,2) = I_NBBO1BAND
+                  M_NO_BBDL(I_NB_BDL_DEMI+1-JBDL,2) = I_NBBO1BAND
+
+                  Z_LATBN = Z_PAS_DEG_LAT*(JBDL-1)
+                  Z_LATBS = Z_PAS_DEG_LAT*(JBDL)
+
+                  DO J=1,I_NBBO1BAND
+                    Z_PAS_DEG_LON = 360. / I_NBBO1BAND
+                    A_LLBOX(JN,1) = Z_LATBN
+                    A_LLBOX(JN,2) = Z_LATBS
+                    A_LLBOX(JN,3) = -180. + Z_PAS_DEG_LON*(J-1)
+                    A_LLBOX(JN,4) = -180. + Z_PAS_DEG_LON*(J)
+                    A_LLBOX(JS,1) = -1.*A_LLBOX(JN,2)
+                    A_LLBOX(JS,2) = -1.*A_LLBOX(JN,1)
+                    A_LLBOX(JS,3) = A_LLBOX(JN,3)
+                    A_LLBOX(JS,4) = A_LLBOX(JN,4)
+                    JN = JN + 1
+                    JS = JS - 1
+                  ENDDO
+                ENDDO
+              ENDIF
+
+! donnees BRACKNELL
+
+              IF ( L_THIRS_BRACK ) THEN
+                CL_CODPRO  = ' 74'
+                IF ( LHIRSECH .AND. NHIRSSAUT.LE.0 ) THEN
+                  INBTHIRSE = MIN( NBTOVSHIRS , 500000 )
+                  IF ( NINIT.EQ.0 )
+     &              OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                    ACCESS='APPEND',STATUS='UNKNOWN')
+                  CALL EXT_TOVSHIRS_ECH(CL_CODPRO,INBTHIRSE,INBTHIRS,
+     &              CLTYPM,INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
+     &              N_NB_BOITES,N_NB_BDL,A_LLBOX(1,1),M_NO_BBDL,
+     &              IPLEIN(N_TOVSHIRS))
+                  IF ( INBTHIRS.GT.0 ) INBOBS = INBOBS + INBTHIRS
+                  IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+                ELSE
+                  INBT      = ( ZLONE - ZLONO ) / 72
+                  INBTHIRSE = MIN( NBTOVSHIRS , 300000 )
+                  DO JHIRS=1,INBT
+                    IF ( INBTHIRS.GE.NBTOVSHIRS ) CYCLE
+                    ZLONOP  = ZLONO + (JHIRS-1)*72.
+                    ZLONEP  = ZLONOP + 71.999999
+                    ZLONEP  = MIN( MIN( ZLONEP , ZLONE ) , 180. )
+                    IF ( ZLONOP.GE.180. ) CYCLE
+                    IF ( NINIT.EQ.0 )
+     &                OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                      ACCESS='APPEND',STATUS='UNKNOWN')
+                    CALL EXT_TOVSHIRS(CL_CODPRO,INBTHIRSE,INBTHIRSP,
+     &                CLTYPM,INBWAG,ZLATN,ZLATS,ZLONOP,ZLONEP,
+     &                IPLEIN(N_TOVSHIRS))
+                    IF ( INBTHIRSP.GT.0 ) THEN
+                      INBTHIRS = INBTHIRS + INBTHIRSP
+                      INBOBS   = INBOBS + INBTHIRSP
+                    ENDIF
+                    IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+                  ENDDO
+                ENDIF
+              ENDIF
+
+! donnees LANNION
+
+              IF ( L_THIRS_LANNION ) THEN
+                CL_CODPRO  = '211'
+                IF ( ZLATN.LE.0. .OR. ZLATS.GE.90. ) CYCLE
+                IF ( ZLATS.LT.  0.  ) ZLATS = 0.
+                IF ( ZLONO.LT.-70.  ) ZLONO = -70.
+                IF ( ZLONE.GT. 50.  ) ZLONE =  50.
+                IF ( ZLONO.GT.ZLONE ) ZLONO = ZLONE
                 IF ( NINIT.EQ.0 )
      &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
      &                  ACCESS='APPEND',STATUS='UNKNOWN')
-                CALL EXT_TOVSHIRS(INBTHIRSE,INBTHIRSP,CLTYPM,
-     &            INBWAG,ZLATNP,ZLATSP,ZLONO,ZLONE,IPLEIN(N_TOVSHIRS))
+                IF ( LHIRSECH .AND. NHIRSSAUT.LE.0 ) THEN
+                  CALL EXT_TOVSHIRS_ECH(CL_CODPRO,NBTOVSHIRS,
+     &              INBTHIRSP,CLTYPM,INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
+     &              N_NB_BOITES,N_NB_BDL,A_LLBOX(1,1),M_NO_BBDL,
+     &              IPLEIN(N_TOVSHIRS))
+                ELSE
+                  CALL EXT_TOVSHIRS(CL_CODPRO,NBTOVSHIRS,INBTHIRSP,
+     &              CLTYPM,INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
+     &              IPLEIN(N_TOVSHIRS))
+                ENDIF
                 IF ( INBTHIRSP.GT.0 ) THEN
                   INBTHIRS = INBTHIRS + INBTHIRSP
                   INBOBS   = INBOBS + INBTHIRSP
                 ENDIF
                 IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-              ENDDO
+              ENDIF
+
+! donnees EUMETSAT
+
+              IF ( L_THIRS_EUMETSAT ) THEN
+                CL_CODPRO  = '254'
+                INBTHIRSE = MIN( NBTOVSHIRS , 500000 )
+                IF ( NINIT.EQ.0 )
+     &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                  ACCESS='APPEND',STATUS='UNKNOWN')
+                IF ( ZLATS.LT.0. ) ZLATS = 0.
+                IF ( LHIRSECH .AND. NHIRSSAUT.LE.0 ) THEN
+                  CALL EXT_TOVSHIRS_ECH(CL_CODPRO,NBTOVSHIRS,
+     &              INBTHIRSP,CLTYPM,INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
+     &              N_NB_BOITES,N_NB_BDL,A_LLBOX(1,1),M_NO_BBDL,
+     &              IPLEIN(N_TOVSHIRS))
+                ELSE
+                  CALL EXT_TOVSHIRS(CL_CODPRO,NBTOVSHIRS,INBTHIRSP,
+     &              CLTYPM,INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
+     &              IPLEIN(N_TOVSHIRS))
+                ENDIF
+                IF ( INBTHIRSP.GT.0 ) THEN
+                  INBTHIRS = INBTHIRS + INBTHIRSP
+                  INBOBS   = INBOBS + INBTHIRSP
+                ENDIF
+                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+              ENDIF
+
+! donnees CEPMMT
+
+              IF ( L_THIRS_CEP ) THEN
+                CL_CODPRO  = ' 98'
+                INBTHIRSE = MIN( NBTOVSHIRS , 500000 )
+                IF ( NINIT.EQ.0 )
+     &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                  ACCESS='APPEND',STATUS='UNKNOWN')
+                IF ( LHIRSECH .AND. NHIRSSAUT.LE.0 ) THEN
+                  CALL EXT_TOVSHIRS_ECH(CL_CODPRO,NBTOVSHIRS,
+     &              INBTHIRSP,CLTYPM,INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
+     &              N_NB_BOITES,N_NB_BDL,A_LLBOX(1,1),M_NO_BBDL,
+     &              IPLEIN(N_TOVSHIRS))
+                ELSE
+                  CALL EXT_TOVSHIRS(CL_CODPRO,NBTOVSHIRS,INBTHIRSP,
+     &              CLTYPM,INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
+     &              IPLEIN(N_TOVSHIRS))
+                ENDIF
+                IF ( INBTHIRSP.GT.0 ) THEN
+                  INBTHIRS = INBTHIRS + INBTHIRSP
+                  INBOBS   = INBOBS + INBTHIRSP
+                ENDIF
+                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+              ENDIF
             ENDIF
 
 !  Extraction des donnees TOVSMSU
+!  ------------------------------
 
             IF ( LTOVSMSU .AND. NBTOVSMSU.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -506,35 +683,65 @@
             ENDIF
 
 !  Extraction des donnees TOVSAMSUA
+!  --------------------------------
+
+!  Forcages eventuels (uniquement si L_CUTOFF_C ou L_CUTOFF_L)
+!  -----------------------------------------------------------
+
+!    si L_CUTOFF_C 
+
+!      -> extraction des TOVSAMSUA Bracknell, EUMETSAT et Lannion
+!      -> extraction des TOVSHIRS  Bracknell
+
+!    si L_CUTOFF_L 
+
+!      -> extraction des TOVSAMSUA Bracknell
+!           si nb TOVSAMSUA Bracknell = 0, extraction EUMETSAT et Lannion
+!      -> extraction des TOVSHIRS  Bracknell
 
             IF ( LTOVSAMSUA .AND. NBTOVSAMSUA.GT.0 ) THEN
               IF ( NINIT.EQ.0 )
      &          OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
      &                ACCESS='APPEND',STATUS='UNKNOWN')
               CLTYPM     = 'TOVSAMSUA '
-              IF ( L_TAMSUA_LANNION ) THEN
-                CL_CODPRO  = '211'
-                CALL EXT_TOVSAMSUA(CL_CODPRO,NBTOVSAMSUA,INBTAMSUA,
-     &            CLTYPM,INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
-     &            IPLEIN(N_TOVSAMSUA))
-                IF ( INBTAMSUA.GT.0 ) INBOBS = INBOBS + INBTAMSUA
-              ENDIF
+
+! donnees BRACKNELL
+
+              I_NB_TA_BK = 0
               IF ( L_TAMSUA_BRACK ) THEN
                 CL_CODPRO  = ' 74'
                 CALL EXT_TOVSAMSUA(CL_CODPRO,NBTOVSAMSUA,INBTAMSUA,
      &            CLTYPM,INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
      &            IPLEIN(N_TOVSAMSUA))
                 IF ( INBTAMSUA.GT.0 ) INBOBS = INBOBS + INBTAMSUA
+                I_NB_TA_BK = INBTAMSUA
               ENDIF
-              IF ( L_TAMSUA_CEP ) THEN
+              IF ( ( L_CUTOFF_L .AND. I_NB_TA_BK.EQ.0 )   .OR.
+     &             ( L_TAMSUA_LANNION .AND. ZLATN.GT.0. )      ) THEN
+                CL_CODPRO  = '211'
+                IF ( ZLATS.LT.0.    ) ZLATS = 0.
+                IF ( ZLONO.LT.-70.  ) ZLONO = -70.
+                IF ( ZLONE.GT.50.   ) ZLONE = 50.
+                IF ( ZLONO.GT.ZLONE ) ZLONO = ZLONE
+                CALL EXT_TOVSAMSUA(CL_CODPRO,NBTOVSAMSUA,INBTAMSUA,
+     &            CLTYPM,INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
+     &            IPLEIN(N_TOVSAMSUA))
+                IF ( INBTAMSUA.GT.0 ) INBOBS = INBOBS + INBTAMSUA
+              ENDIF
+ 
+! donnees CEPMMT
+
+             IF ( L_TAMSUA_CEP ) THEN
                 CL_CODPRO  = ' 98'
                 CALL EXT_TOVSAMSUA(CL_CODPRO,NBTOVSAMSUA,INBTAMSUA,
      &            CLTYPM,INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
      &            IPLEIN(N_TOVSAMSUA))
                 IF ( INBTAMSUA.GT.0 ) INBOBS = INBOBS + INBTAMSUA
               ENDIF
-              IF ( L_TAMSUA_EUMETSAT ) THEN
+              IF ( ( L_CUTOFF_L .AND. I_NB_TA_BK.EQ.0 )    .OR.
+     &             ( L_TAMSUA_EUMETSAT .AND. ZLATN.GT.0. )      ) THEN
                 CL_CODPRO  = '254'
+                IF ( ZLATS.LT.0. ) ZLATS = 0.
                 CALL EXT_TOVSAMSUA(CL_CODPRO,NBTOVSAMSUA,INBTAMSUA,
      &            CLTYPM,INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
      &            IPLEIN(N_TOVSAMSUA))
@@ -543,17 +750,104 @@
               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
             ENDIF
 
+!  Extraction des donnees TOVSAMSUB
+!  --------------------------------
+
+            IF ( LTOVSAMSUB .AND. NBTOVSAMSUB.GT.0 ) THEN
+              IF ( NINIT.EQ.0 )
+     &          OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                ACCESS='APPEND',STATUS='UNKNOWN')
+              CLTYPM     = 'TOVSAMSUB '
+ 
+! donnees BRACKNELL
+
+              IF ( L_TAMSUB_BRACK ) THEN
+                CL_CODPRO  = ' 74'
+                INBT       = NINT( ( ZLATN - ZLATS ) / 45. )
+                INBTAMSUBE = MIN( NBTOVSAMSUB , 600000 )
+                DO JAMSUB=1,INBT
+                  IF ( INBTAMSUBE.GT.NBTOVSAMSUB ) CYCLE
+                  ZLATNP  = ZLATN - (JAMSUB-1)*45.
+                  ZLATSP  = ZLATNP - 44.999999
+                  IF ( ZLATNP.LE.-90. .OR. ZLATSP.GE.90. ) CYCLE
+                  IF ( NINIT.EQ.0 )
+     &              OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                    ACCESS='APPEND',STATUS='UNKNOWN')
+                  CALL EXT_TOVSAMSUB(CL_CODPRO,INBTAMSUBE,INBTAMSUBP,
+     &                               CLTYPM,INBWAG,ZLATNP,ZLATSP,
+     &                               ZLONO,ZLONE,IPLEIN(N_TOVSAMSUB))
+                  IF ( INBTAMSUBP.GT.0 ) THEN
+                    INBTAMSUB = INBTAMSUB + INBTAMSUBP
+                    INBOBS    = INBOBS + INBTAMSUBP
+                  ENDIF
+                  IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+                ENDDO
+              ENDIF
+ 
+! donnees LANNION
+
+              IF ( L_TAMSUB_LANNION .AND. ZLATN.GT.0. ) THEN
+                CL_CODPRO  = '211'
+                IF ( ZLATS.LT.0.    ) ZLATS = 0.
+                IF ( ZLONO.LT.-70.  ) ZLONO = -70.
+                IF ( ZLONE.GT.50.   ) ZLONE = 50.
+                IF ( ZLONO.GT.ZLONE ) ZLONO = ZLONE
+                CALL EXT_TOVSAMSUB(CL_CODPRO,NBTOVSAMSUB,INBTAMSUB,
+     &            CLTYPM,INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
+     &            IPLEIN(N_TOVSAMSUB))
+                IF ( INBTAMSUB.GT.0 ) INBOBS = INBOBS + INBTAMSUB
+              ENDIF
+ 
+! donnees CEPMMT
+
+              IF ( L_TAMSUB_CEP ) THEN
+                CL_CODPRO  = ' 98'
+                INBT       = NINT( ( ZLATN - ZLATS ) / 90. )
+                INBTAMSUBE = MIN( NBTOVSAMSUB , 600000 )
+                DO JAMSUB=1,INBT
+                  IF ( INBTAMSUBE.GE.NBTOVSAMSUB ) CYCLE
+                  ZLATNP  = ZLATN - (JAMSUB-1)*90.
+                  ZLATSP  = ZLATNP - 89.999999
+                  IF ( ZLATNP.LE.-90. .OR. ZLATSP.GE.90. ) CYCLE
+                  IF ( NINIT.EQ.0 )
+     &              OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                    ACCESS='APPEND',STATUS='UNKNOWN')
+                  CALL EXT_TOVSAMSUB(CL_CODPRO,INBTAMSUBE,INBTAMSUBP,
+     &                               CLTYPM,INBWAG,ZLATNP,ZLATSP,
+     &                               ZLONO,ZLONE,IPLEIN(N_TOVSAMSUB))
+                  IF ( INBTAMSUBP.GT.0 ) THEN
+                    INBTAMSUB = INBTAMSUB + INBTAMSUBP
+                    INBOBS    = INBOBS + INBTAMSUBP
+                  ENDIF
+                  IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+                ENDDO
+              ENDIF
+ 
+! donnees EUMETSAT
+
+              IF ( L_TAMSUB_EUMETSAT .AND. ZLATN.GT.0. ) THEN
+                CL_CODPRO  = '254'
+                IF ( ZLATS.LT.0. ) ZLATS = 0.
+                CALL EXT_TOVSAMSUB(CL_CODPRO,NBTOVSAMSUB,INBTAMSUB,
+     &            CLTYPM,INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
+     &            IPLEIN(N_TOVSAMSUB))
+                IF ( INBTAMSUB.GT.0 ) INBOBS = INBOBS + INBTAMSUB
+              ENDIF
+              IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
 !  Extraction des donnees SSMI
+!  ---------------------------
 
             IF ( LSSMI .AND. NBSSMI.GT.0 ) THEN
               CLTYPM   = 'SSMI      '
-              INBT     = ( ZLATN - ZLATS ) / 5 + 1
-              INBSSMIE = MIN( NBSSMI , 50000 )
+              INBT     = ( ZLATN - ZLATS ) / 90 + 1
+              INBSSMIE = MIN( NBSSMI , 500000 )
               INBSSMIP = 0
               DO JSSMI=1,INBT
                 IF ( INBSSMI.GE.NBSSMI ) CYCLE
-                ZLATNP = ZLATN - (JSSMI-1)*5.
-                ZLATSP = ZLATNP - 4.999999
+                ZLATNP = ZLATN - (JSSMI-1)*90.
+                ZLATSP = ZLATNP - 89.999999
                 IF ( ZLATNP.LE.-90. .OR. ZLATSP.GE.90. ) CYCLE
                 IF ( NINIT.EQ.0 )
      &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
@@ -579,28 +873,18 @@
             ENDIF
 
 !  Extraction des donnees SSMICE
+!  -----------------------------
 
             IF ( LSSMICE.AND. NBSSMICE.GT.0 ) THEN
               CLTYPM     = 'SSMICE    '
-              INBT       = ( ZLATN - ZLATS ) / 10 + 1
-              INBSSMICEE = MIN( NBSSMICE , 200000 )
-              INBSSMICEP = 0
-              DO JSSMICE=1,INBT
-                IF ( INBSSMICE.GE.NBSSMICE ) CYCLE
-                ZLATNP = ZLATN - (JSSMICE-1)*10.
-                ZLATSP = ZLATNP - 9.999999
-                IF ( ZLATNP.LE.-90. .OR.  ZLATSP.GE. 90. ) CYCLE
-                IF ( NINIT.EQ.0 )
-     &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                  ACCESS='APPEND',STATUS='UNKNOWN')
-                CALL EXT_SSMICE(INBSSMICEE,INBSSMICEP,CLTYPM,INBWAG,
-     &            ZLATNP,ZLATSP,ZLONO,ZLONE,INBSATEL,IPLEIN(N_SSMICE))
-                IF ( INBSSMICEP.GT.0 ) THEN
-                  INBSSMICE = INBSSMICE + INBSSMICEP
-                  INBOBS    = INBOBS + INBSSMICEP
-                ENDIF
-                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-              ENDDO
+              INBSSMICEE = MIN( NBSSMICE , 500000 )
+              IF ( NINIT.EQ.0 )
+     &          OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                ACCESS='APPEND',STATUS='UNKNOWN')
+              CALL EXT_SSMICE(INBSSMICEE,INBSSMICE,CLTYPM,INBWAG,
+     &          ZLATN,ZLATS,ZLONO,ZLONE,INBSATEL,IPLEIN(N_SSMICE))
+              IF ( INBSSMICE.GT.0 ) INBOBS = INBOBS + INBSSMICE
+              IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
               DO J=1,JP_MAX_NB_SAT
                 CLNBSAT(J) = '        '
                 IF ( INBSATEL(J).NE.0 )
@@ -614,6 +898,7 @@
             ENDIF
 
 !  Extraction des BATHY
+!  --------------------
 
             IF ( LBATHY .AND. NBBATHY.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -628,6 +913,7 @@
             ENDIF
 
 !  Extraction des TESAC
+!  --------------------
 
             IF ( LTESAC .AND. NBTESAC.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -642,6 +928,7 @@
             ENDIF
 
 !  Extraction des EUROPROFIL
+!  -------------------------
 
             IF ( LEUROPROFIL .AND. NBEUROPROFIL.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -655,6 +942,7 @@
             ENDIF
 
 !  Extraction des PROFILER
+!  -----------------------
 
             IF ( LPROFILER .AND. NBPROFILER.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -668,6 +956,7 @@
             ENDIF
 
 !  Extraction des QUIKSCAT
+!  -----------------------
 
             IF ( LQUIKSCAT .AND. NBQUIKSCAT.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -681,6 +970,7 @@
             ENDIF
 
 !  Extraction des AIRSBT
+!  ---------------------
 
             IF ( LAIRSBT .AND. NBAIRSBT.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -748,20 +1038,22 @@
       IF ( LTOVSHIRS   ) WRITE (CLNOEC(33),'(I6)') INBTHIRS
       IF ( LTOVSMSU    ) WRITE (CLNOEC(34),'(I6)') INBTMSU
       IF ( LTOVSAMSUA  ) WRITE (CLNOEC(35),'(I6)') INBTAMSUA
+      IF ( LTOVSAMSUB  ) WRITE (CLNOEC(36),'(I6)') INBTAMSUB
       IF ( LSATEM.OR.LTOVS120.OR.LATOVS.OR.LSSMI.OR.LSSMICE.OR.
-     &     LTOVSHIRS.OR.LTOVSMSU.OR.LTOVSAMSUA ) 
-     &   WRITE (CLNOEC(36),'(I6)') INBSATEM + INBTOVS120 + INBATOVS +
-     &   INBSSMI + INBSSMICE + INBTHIRS + INBTMSU  + INBTAMSUA
+     &     LTOVSHIRS.OR.LTOVSMSU.OR.LTOVSAMSUA.OR.LTOVSAMSUB ) 
+     &   WRITE (CLNOEC(37),'(I6)') INBSATEM + INBTOVS120 + INBATOVS  +
+     &                             INBSSMI  + INBSSMICE  + INBTHIRS  +
+     &                             INBTMSU  + INBTAMSUA  + INBTAMSUB
       IF ( LCYCLONE ) THEN
-        WRITE (CLNOEC(37),'(I6)') INBCYCLONE
-        CLNOEC(38) = CLNOEC(37)
+        WRITE (CLNOEC(38),'(I6)') INBCYCLONE
+        CLNOEC(39) = CLNOEC(38)
       ENDIF
-      IF ( LERS1UWI ) WRITE (CLNOEC(39),'(I6)') INBERS1UWI
-      IF ( LQUIKSCAT ) WRITE (CLNOEC(40),'(I6)') INBQUIKSCAT
+      IF ( LERS1UWI ) WRITE (CLNOEC(40),'(I6)') INBERS1UWI
+      IF ( LQUIKSCAT ) WRITE (CLNOEC(42),'(I6)') INBQUIKSCAT
       IF ( LERS1UWI .OR. LQUIKSCAT ) 
-     &  WRITE (CLNOEC(42),'(I6)') INBERS1UWI + INBQUIKSCAT
-      IF ( LAIRSBT ) WRITE (CLNOEC(43),'(I6)') INBAIRSBT
-      IF ( INBOBS.GE.0 ) WRITE (CLNOEC(44),'(I6)') INBOBS
+     &  WRITE (CLNOEC(43),'(I6)') INBERS1UWI + INBQUIKSCAT
+      IF ( LAIRSBT ) WRITE (CLNOEC(44),'(I6)') INBAIRSBT
+      IF ( INBOBS.GE.0 ) WRITE (CLNOEC(45),'(I6)') INBOBS
 
       WRITE (NULOUT,302)
       DO J=1,JP_MAX_MES
@@ -769,7 +1061,7 @@
       ENDDO
       WRITE (NULOUT,302)
       WRITE (NULOUT,301) (CLNOEC(J),J=1,11),CLNOEC(41),
-     &                   (CLNOEC(J),J=12,40),(CLNOEC(J),J=42,44)
+     &                   (CLNOEC(J),J=12,40),(CLNOEC(J),J=42,45)
 
 !-----------------------------------------------------------------------
 
@@ -790,9 +1082,10 @@
      &  'ROFIL : ',A6,'  PROFILER   : ',A6,45X,A6,/,' SATEM      : ',
      &  A6,'  TOVS120    : ',A6,'  ATOVS      : ',A6,/,' SSMI',7X,': ',
      &  A6,'  SSMICE     : ',A6,/,' TOVSHIRS   : ',A6,'  TOVSMSU    : '
-     &  ,A6,'  TOVSAMSUA  : ',A6,24X,A6,/,' CYCLONE    : ',A6,67X,A6,/,
-     &  ' ERS1UWI    : ',A6,'  QUIKSCAT   : ',A6,45X,A6,/,' AIRSBT    ',
-     &  ' : ',A6,//,' nombre total d''observations transferees : ',A6,/)
+     &  ,A6,'  TOVSAMSUA  : ',A6,'  TOVSAMSUB  : ',A6,3X,A6,/,
+     &  ' CYCLONE    : ',A6,67X,A6,/,' ERS1UWI    : ',A6,
+     &  '  QUIKSCAT   : ',A6,45X,A6,/,' AIRSBT     : ',A6,//,
+     &  ' nombre total d''observations transferees : ',A6,/)
  302  FORMAT(/)
  303  FORMAT(' ATTENTION : le nombre de messages demandes (',I6,') ',
      &       'est atteint pour le type ',A10)

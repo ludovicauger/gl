@@ -133,7 +133,7 @@ SAVE
 ! NSTOP     : last timestep of model
 
 ! ----- quadrature:
-! NQUAD     : 1 ====> GAUSS, 2 ====> LOBATTO as quadrature
+! NQUAD     : 1 ====> GAUSS
 
 ! ----- type of equations:
 ! LNHDYN    : .T. if 3-D non-hydrostatic dynamics is active
@@ -240,12 +240,9 @@ SAVE
 
 !========== DISTRIBUTED MEMORY SWITCHES =======================================
 
-! LMESSP  : .T. = distributed memory message passing version used
-!           .F. = shared memory (macro tasked) version used
 ! LMPOFF  : .T. = switch off the message passing library initialisation
 !                 requested for special cases LMESSP=.T. and NPROC=1
 !         : .F. = (default) full message passing features
-! NMESSP  : 1 if LMESSP=.T.; 0 if LMESSP=.F.
 ! NPROC   : Total number of processors requested for this run
 ! NPRGPNS : Number of processors used during grid-point phase in North-South
 !           direction (previously known as NPROCA)
@@ -323,7 +320,7 @@ LOGICAL LRGPTCNORM(3)
 LOGICAL LNF
 LOGICAL LSMSSIG
 LOGICAL LOPDIS
-INTEGER_M :: NCYCLE=202
+INTEGER_M :: NCYCLE=121
 CHARACTER*16 CNMEXP
 CHARACTER*2 CFCLASS
 CHARACTER*2 CTYPE

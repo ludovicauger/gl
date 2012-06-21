@@ -11,6 +11,11 @@ USE YOMCOCTP, only : NSATEM, NSSMI, NSCATT, NSATOB
 USE YOMCOCTP, only : NSTOVS, NSTMCD, NGTHR2
 
 implicit none
+INTERFACE
+#include "abortdb.h"
+#include "xchangedatadb.h"
+#include "append_num.h"
+END INTERFACE
 
 character(len=*), intent(in) :: cdname_in, cdname_out
 INTEGER_M,        intent(in) :: kall, kandat, kantim, knmxupd

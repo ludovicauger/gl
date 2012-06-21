@@ -6,6 +6,8 @@
 
 READONLY; // For printing statistics only
 
+SET $tslot = -1;
+
 CREATE VIEW screen_robhdr_3 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
          abnob, mapomm,                       // r/o
@@ -14,4 +16,5 @@ CREATE VIEW screen_robhdr_3 AS
          status,                       // r/o
          event1,                       // r/o
   FROM   index, hdr
+  WHERE  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
 ;

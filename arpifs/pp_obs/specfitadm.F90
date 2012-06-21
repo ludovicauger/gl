@@ -6,16 +6,14 @@ USE YOMCST   , ONLY : RG
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMLUN   , ONLY : NULOUT
 USE YOMXFU   , ONLY : LXFU     ,LXCLS    ,LXTTCLS
-USE YOMDIM   , ONLY : NSPEC2   ,NFPASS   ,LSPQ     ,LSPL     ,LSPI     ,&
-           &LSPA     ,NFLEVG   ,LSPO3    ,NPROMA   ,LGPUA    ,NGPBLKS
+USE YOMDIM   , ONLY : NSPEC2   ,NFLEVG   ,NPROMA   ,NGPBLKS
 USE YOMDPHY  , ONLY : NVSF     ,NVRS
 USE PTRGPD   , ONLY : MVARSF
 USE PTRGP0   , ONLY : MRESVR0  ,MTRENU0  ,MTSLNU0 
-USE YOMCT0   , ONLY : LELAM    ,LNHDYN   ,LSPRT
+USE YOMCT0   , ONLY : LELAM    ,LSPRT
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMAFN   , ONLY : TFP_LNSP ,TFP_FIS  ,TFP_U    ,TFP_V    ,TFP_T    ,&
-           &TFP_Q    ,TFP_W    ,TFP_S    ,TFP_CLF  ,TFP_SCVA ,TFP_PSI  ,&
-           &TFP_KHI  ,TFP_PD   ,TFP_VW   ,TFP_WWS  ,TFP_VD   ,TFP_O3MX
+USE YOMAFN   , ONLY : TFP_LNSP   ,TFP_FIS  ,TFP_U    ,TFP_V    ,TFP_T    ,TFP_WWS  ,&
+           &TFP_PD   ,TFP_VW   ,TFP_DYNDS
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMGC    , ONLY : GM       ,OROG
 USE YOMOMPDIST , ONLY : GPP
@@ -23,30 +21,32 @@ USE YOMGPPB  , ONLY : GPPBUF
 USE YOMXFUB  , ONLY : XFUBUF
 USE PTRXFU   , ONLY : MXTN    ,MXTX     ,MXTCLS
 USE YOMCFU   , ONLY : LCUMFU
+USE YOM_YGFL , ONLY : YGFL    ,YGFLC
+USE YOMGFL   , ONLY : GFL     ,GFLT1
+USE YOMGMV   , ONLY : GMVT1   ,GMVT1S   ,YT1
+USE PARFPOS  , ONLY : JPOSDYN
 
 #ifdef DOC
 
 !**** *SPECFITADM*  - spectral fit of dynamic fields from FA.
 !                     and altitude correction on surface fields
-!                     DM version of SPECFITASM.
 
 !     Purpose.
 !     --------
 !        To spectrally fit the grid-point pre-processed dynamic data
-!        and write them as spectral coefficients in file ARPEGE (or ALADIN),
-!        so that SUSPEC (or SUESPEC) can be used after.
-!        Altitude correction is done on surface fields which need it.
+!        and store all model fields in the appropriate model arrays.
+!        Altitude correction is done on surface fields when relevent.
 
 !**   Interface.
 !     ----------
 !        *CALL* *SPECFITADM*
 
 !        Explicit arguments :
-!        --------------------
+!        ------------------
 !               None
 
 !        Implicit arguments :
-!        --------------------
+!        ------------------
 
 !     Method.
 !     -------
@@ -54,17 +54,14 @@ USE YOMCFU   , ONLY : LCUMFU
 
 !     Externals.
 !     ----------
-
 !        ABOR1
 !        Spectral transforms routines
 !           REESPE,EREESPE,SPEREE,ESPEREE,UVSPE
-!        Is called by SUINIF
 
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
 !        Note de travail ARPEGE Nr 12 et 17
-
 
 !     Author.
 !     -------
@@ -84,6 +81,7 @@ USE YOMCFU   , ONLY : LCUMFU
 !        R. El Khatib : 00-08-18 derived types
 !        R. El Khatib : 01-08-07 Pruning options
 !        R. El Khatib : 02-02-19 Substantial re-write to escape a MP barrier
+!        R. El Khatib : 03-08-06 gfl
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     ------------------------------------------------------------------
 #endif
@@ -91,43 +89,37 @@ USE YOMCFU   , ONLY : LCUMFU
 IMPLICIT NONE
 
 
-!     IGPSP    : pointers for gridpoint surface pressure     
-!     IGPU     : pointers for gridpoint zonal wind     
-!     IGPV     : pointers for gridpoint meridional wind     
-!     IGPT     : pointers for gridpoint temperature
-!     IGPQ     : pointers for gridpoint specific humidity     
-!     IGPL     : pointers for gridpoint liquid water     
-!     IGPI     : pointers for gridpoint solid water    
-!     IGPA     : pointers for gridpoint cloudiness     
-!     IGPSV    : pointers for gridpoint passive spectral scalars     
-!     IGPPD    : pointers for gridpoint NH pressure departure     
-!     IGPVD    : pointers for gridpoint NH vertical divergence     
-!     IGPWW    : pointers for gridpoint NH true surface velocity
-!     IGPOR    : pointers for gridpoint interpolated orography
-!     IFLDGP   : number of gridpoint pseudo-spectral fields to read
-!     IMAXFLDS : number of pronostic spectral fields
-
-!     ZGPOR, ZFTOR : not fitted, fitted interpolated surface geopotential
-!     ZGPFI : not fitted output surface geopotential (fitted one is OROG)
-
 CHARACTER(LEN=9) :: CLCONF
-CHARACTER*4,  ALLOCATABLE :: CLGPPREF(:)
-CHARACTER*12, ALLOCATABLE :: CLGPSUFF(:)
+CHARACTER(LEN=4),  ALLOCATABLE :: CLPREF(:)
+CHARACTER(LEN=12), ALLOCATABLE :: CLSUFF(:)
 
-LOGICAL :: LLHFP, LLFIRST, LLINOR, LLSPOR, LLCOUPL
+LOGICAL :: LLFIRST, LLINOR, LLSPOR
 
-INTEGER_M :: IFILE, IFLDGP, IGPA, IGT1, IGPI, IGPL, IGPOR, IGPPD, IGPQ, IPCT,&
-            &IGPSP, IGPSV, IGPT, IGPU, IGPV, IGPWW, JLEV, JROF, JVAR, IEND,&
-            &IGPO3, IDUMMY,IVAR, IGPVD, IMAXFLDS, JF, JBLK, IOFF, JKGLO, IST,&
-            & INTOROG, IINTST0
-INTEGER_M :: ILEVS(NFLEVG)
-INTEGER_M, ALLOCATABLE :: IGPLEV(:)
+INTEGER_M :: IPT, IFILE, IPCT, JL, JI, JGFL, IEND, IGFL, JF, JBLK, IOFF
+INTEGER_M :: JKGLO, IST ,INTOROG, IINTST0, IORDER, JROF
+
+INTEGER_M :: IGPSP  ! pointers for gridpoint Ln(Ps)
+INTEGER_M :: IGPU   ! pointers for gridpoint zonal wind
+INTEGER_M :: IGPV   ! pointers for gridpoint meridional wind
+INTEGER_M :: IGPT   ! pointers for gridpoint temperature
+INTEGER_M :: IGPPD  ! pointers for gridpoint NH pressure departure
+INTEGER_M :: IGPVD  ! pointers for gridpoint NH vertical divergence
+INTEGER_M :: IGPWW  ! pointers for gridpoint NH true surface velocity
+INTEGER_M :: IGPOR  ! pointers for gridpoint interpolated orography
+INTEGER_M :: IFLDGP ! number of gridpoint pseudo-spectral fields to read
+
+INTEGER_M :: IPPMP(JPOSDYN) ! pointer of pp fields in gridpoint array
+INTEGER_M, ALLOCATABLE :: ILEV(:)
+
+! ZGPOR, ZFTOR : not fitted, fitted interpolated surface geopotential
+! ZGPFI : not fitted output surface geopotential (fitted one is OROG)
 
 REAL_B :: ZDIFMAX, ZDTSGDZ, ZMAXPHI
 REAL_B :: ZGPOR(NGPTOT), ZFTOR(NGPTOT), ZGPFI(NGPTOT)
 REAL_B :: ZDIFINT(NGPTOT), ZDIFOUT(NGPTOT), ZDIF(NGPTOT)
 REAL_B :: Z1SGM(NGPTOT), ZREEL(NGPTOT), ZSPEC(NSPEC2)
 REAL_B :: ZGPP(NPROMA,GPPBUF%IFIELDS), ZXFU(NPROMA,XFUBUF%IFIELDS)
+
 REAL_B, ALLOCATABLE :: ZGPFIELDS(:,:)
 
 
@@ -139,129 +131,53 @@ END INTERFACE
 
 !      -----------------------------------------------------------
 
-!*       1.    SETUP POINTERS & DIMENSIONS
-!              ---------------------------
+!*       1.    SETUP DIMENSIONS AND ALLOCATE DESCRIPTORS ARRAYS
+!              ------------------------------------------------
 
-!        1.1 Model spectral pronostic fields
-
-CLCONF='0000000A0'
-
-LLHFP=.TRUE.
-CALL INI2SCAN2M(CLCONF(8:8),LLHFP,IGT1,IGPU,IGPV,IGPSP,IGPT,IGPQ,IGPO3,IGPL,&
- &IGPI,IGPA,IGPPD,IGPVD,IGPSV,IDUMMY,IDUMMY,IDUMMY,IFLDGP,IDUMMY,IDUMMY)
-IF (LNHDYN) THEN
-! surface vertical velocity :
-  IFLDGP=IFLDGP+1
-  IGPWW=IFLDGP
-ENDIF
-
-IMAXFLDS=IFLDGP
-
-!        1.2 Interpolated model surface geopotential
-
-IFLDGP=IFLDGP+1
-IGPOR=IFLDGP
-
-
-!*       2.    ALLOCATE ARRAYS & SETUP DESCRIPTORS
-!              -----------------------------------
-
-!        2.0 Preparations
-
-ALLOCATE(ZGPFIELDS(NGPTOT,IFLDGP))
-ALLOCATE(CLGPPREF(IFLDGP))
-ALLOCATE(CLGPSUFF(IFLDGP))
-ALLOCATE(IGPLEV(IFLDGP))
-DO JLEV=1,NFLEVG
-  ILEVS(JLEV)=JLEV
+IFLDGP=0
+DO JF=1,JPOSDYN
+  IFLDGP=IFLDGP+TFP_DYNDS(JF)%ILMOD
 ENDDO
 
-!        2.1 Model spectral pre-processed fields
+ALLOCATE(CLPREF(IFLDGP),CLSUFF(IFLDGP),ILEV(IFLDGP))
 
-!     U :   
-CLGPPREF(IGPU:IGPU+NFLEVG-1)='S   '
-IGPLEV  (IGPU:IGPU+NFLEVG-1)=ILEVS(1:NFLEVG)
-CLGPSUFF(IGPU:IGPU+NFLEVG-1)=TFP_U%CLNAME(1:12)
 
-!     V :   
-CLGPPREF(IGPV:IGPV+NFLEVG-1)='S   '
-IGPLEV  (IGPV:IGPV+NFLEVG-1)=ILEVS(1:NFLEVG)
-CLGPSUFF(IGPV:IGPV+NFLEVG-1)=TFP_V%CLNAME(1:12)
+!*       1.    SETUP DESCRIPTORS AND POINTERS
+!              ------------------------------
 
-!     Surface pressure : 
-CLGPPREF(IGPSP)=TFP_LNSP%CLNAME(1:4)
-CLGPSUFF(IGPSP)=TFP_LNSP%CLNAME(5:)
-IGPLEV  (IGPSP)=1
+IPT=0
+DO JF=1,JPOSDYN
+  SELECT CASE (TFP_DYNDS(JF)%ILMOD)
+    CASE (1) ! 2D primitive field for the post-processing
+      IPPMP(JF)=IPT+1      
+      IPT=IPT+1
+      IF (IPT > IFLDGP) CALL ABOR1('SPECFITADM : ERROR IPT')
+      CLPREF(IPT)=TFP_DYNDS(JF)%CLNAME(1:4)
+      CLSUFF(IPT)=TFP_DYNDS(JF)%CLNAME(5:)
+      ILEV  (IPT)=1
+    CASE (2:) ! 3D primitive field for the post-processing
+      IPPMP(JF)=IPT+1      
+      DO JL=1,NFLEVG
+        IPT=IPT+1
+        IF (IPT > IFLDGP) CALL ABOR1('SPECFITADM : ERROR IPT')
+        CLPREF(IPT)='S   '
+        CLSUFF(IPT)=TFP_DYNDS(JF)%CLNAME(1:12)
+        ILEV  (IPT)=JL
+      ENDDO
+    CASE DEFAULT
+      IPPMP(JF)=0 
+  END SELECT
+ENDDO
 
-!     Temperature : 
-CLGPPREF(IGPT:IGPT+NFLEVG-1)='S   '
-IGPLEV  (IGPT:IGPT+NFLEVG-1)=ILEVS(1:NFLEVG)
-CLGPSUFF(IGPT:IGPT+NFLEVG-1)=TFP_T%CLNAME(1:12)
-
-!     Passive scalars : 
-IF (NFPASS > 0) THEN
-  DO JVAR=1,NFPASS
-    IVAR=IGPSV+(JVAR-1)*NFLEVG
-    CLGPPREF(IVAR:IVAR+NFLEVG-1)='S   '
-    IGPLEV  (IVAR:IVAR+NFLEVG-1)=ILEVS(1:NFLEVG)
-    CLGPSUFF(IVAR:IVAR+NFLEVG-1)=TFP_SCVA(JVAR)%CLNAME(1:12)
-  ENDDO
-ENDIF
-
-!     Humidity : 
-IF (LSPQ) THEN
-  CLGPPREF(IGPQ:IGPQ+NFLEVG-1)='S   '
-  IGPLEV  (IGPQ:IGPQ+NFLEVG-1)=ILEVS(1:NFLEVG)
-  CLGPSUFF(IGPQ:IGPQ+NFLEVG-1)=TFP_Q%CLNAME(1:12)
-ENDIF
-
-!     Liquid water : 
-IF (LSPL) THEN
-  CLGPPREF(IGPL:IGPL+NFLEVG-1)='S   '
-  IGPLEV  (IGPL:IGPL+NFLEVG-1)=ILEVS(1:NFLEVG)
-  CLGPSUFF(IGPL:IGPL+NFLEVG-1)=TFP_W%CLNAME(1:12)
-ENDIF
-
-!     Ice : 
-IF (LSPI) THEN
-  CLGPPREF(IGPI:IGPI+NFLEVG-1)='S   '
-  IGPLEV  (IGPI:IGPI+NFLEVG-1)=ILEVS(1:NFLEVG)
-  CLGPSUFF(IGPI:IGPI+NFLEVG-1)=TFP_S%CLNAME(1:12)
-ENDIF
-
-!    Ozone : 
-IF (LSPO3) THEN
-  CLGPPREF(IGPO3:IGPO3+NFLEVG-1)='S   '
-  IGPLEV  (IGPO3:IGPO3+NFLEVG-1)=ILEVS(1:NFLEVG)
-  CLGPSUFF(IGPO3:IGPO3+NFLEVG-1)=TFP_O3MX%CLNAME(1:12)
-ENDIF
-
-!     Cloud fraction : 
-IF (LSPA) THEN
-  CLGPPREF(IGPA:IGPA+NFLEVG-1)='S   '
-  IGPLEV  (IGPA:IGPA+NFLEVG-1)=ILEVS(1:NFLEVG)
-  CLGPSUFF(IGPA:IGPA+NFLEVG-1)=TFP_CLF%CLNAME(1:12)
-ENDIF
-
-!     NH fields :
-IF (LNHDYN) THEN
-  CLGPPREF(IGPPD:IGPPD+NFLEVG-1)='S   '
-  IGPLEV  (IGPPD:IGPPD+NFLEVG-1)=ILEVS(1:NFLEVG)
-  CLGPSUFF(IGPPD:IGPPD+NFLEVG-1)=TFP_PD%CLNAME(1:12)
-! Full levels vertical divergence is read as half level vertical velocity (upper interface)
-  CLGPPREF(IGPVD:IGPVD+NFLEVG-1)='S   '
-  IGPLEV  (IGPVD:IGPVD+NFLEVG-1)=ILEVS(1:NFLEVG)
-  CLGPSUFF(IGPVD:IGPVD+NFLEVG-1)=TFP_VW%CLNAME(1:12)
-  CLGPPREF(IGPWW)=TFP_WWS%CLNAME(1:4)
-  IGPLEV(IGPWW)=1
-  CLGPSUFF(IGPWW)=TFP_WWS%CLNAME(5:)
-ENDIF
-
-!        2.2 Interpolated model surface geopotential
-
-CLGPPREF(IGPOR)=TFP_FIS%CLNAME(1:4)
-CLGPSUFF(IGPOR)=TFP_FIS%CLNAME(5:)
-IGPLEV  (IGPOR)=1
+! Specific pointers needed because of specfic treatments :
+IGPOR=IPPMP(TFP_FIS%ICOD)
+IGPSP=IPPMP(TFP_LNSP%ICOD)
+IGPU =IPPMP(TFP_U%ICOD)
+IGPV =IPPMP(TFP_V%ICOD)
+IGPT =IPPMP(TFP_T%ICOD)
+IGPPD=IPPMP(TFP_PD%ICOD)
+IGPVD=IPPMP(TFP_VW%ICOD)
+IGPWW=IPPMP(TFP_WWS%ICOD)
 
 
 !*       2.    READ AND DISTRIBUTE GRID-POINT PRE-PROCESSED FIELDS
@@ -271,9 +187,11 @@ IFILE=5
 IST=1
 IPCT=1
 
-!        2.1   upper air pseudo-spectral fields
+!        2.1   Read pseudo-spectral fields
 
-CALL RDPXFA(ZGPFIELDS,CLGPPREF,IGPLEV,CLGPSUFF,IFLDGP,IFILE)
+ALLOCATE(ZGPFIELDS(NGPTOT,IFLDGP))
+CALL RDPXFA(ZGPFIELDS,CLPREF,ILEV,CLSUFF,IFLDGP,IFILE)
+DEALLOCATE(CLPREF,CLSUFF,ILEV)
 ZGPOR(1:NGPTOT)=ZGPFIELDS(1:NGPTOT,IGPOR)
 
 !        2.2   Surface gridpoint fields
@@ -286,16 +204,10 @@ INTOROG=MVARSF-1+NVSF
 DO JKGLO=1,NGPTOT,NPROMA
   IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
   CALL SC2RDG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
-  DO JROF=IST,IEND
-    ZGPFI(JROF+JKGLO-1)=ZGPP(JROF,INTOROG)
+  DO JI=IST,IEND
+    ZGPFI(JI+JKGLO-1)=ZGPP(JI,INTOROG)
   ENDDO
 ENDDO
-
-!        2.3   Other gridpoint fields
-
-IF (LGPUA) THEN
-  CALL SUGRIDU(IFILE)
-ENDIF
 
 IF (LCUMFU) THEN
   CALL SUGRCFU(IFILE)
@@ -311,11 +223,11 @@ ENDIF
 
 !*       3.2     Convert NH half level vertical velocity into pseudo-vertical divergence
 
-IF (LNHDYN) THEN
-  DO JLEV=IGPVD+1,IGPVD+NFLEVG-1
+IF (IGPWW > 0 .AND. IGPVD > 0) THEN
+  DO JL=IGPVD+1,IGPVD+NFLEVG-1
     DO JROF=1,NGPTOT
-      ZREEL(JROF)=-RG*(ZGPFIELDS(JROF,JLEV)-ZGPFIELDS(JROF,JLEV-1))
-      ZGPFIELDS(JROF,JLEV-1)=ZREEL(JROF)
+      ZREEL(JROF)=-RG*(ZGPFIELDS(JROF,JL)-ZGPFIELDS(JROF,JL-1))
+      ZGPFIELDS(JROF,JL-1)=ZREEL(JROF)
     ENDDO
   ENDDO
   DO JROF=1,NGPTOT
@@ -327,25 +239,74 @@ ENDIF
 !*       4.    SPECTRAL FITS
 !              -------------
 
-!        4.1  spectral pronostic fields
+!        4.1 gmv
 
-ALLOCATE(GPP(NPROMA,IMAXFLDS,NGPBLKS))
+IF(.NOT.ALLOCATED(GMVT1))  ALLOCATE(GMVT1 (NPROMA,NFLEVG,YT1%NDIM,NGPBLKS))
+IF(.NOT.ALLOCATED(GMVT1S)) ALLOCATE(GMVT1S(NPROMA,YT1%NDIMS,NGPBLKS))
+GMVT1 (:,:,:,:)=_ZERO_
+GMVT1S(:,:,:)  =_ZERO_
+
 DO JBLK=1,NGPBLKS
   IOFF=(JBLK-1)*NPROMA
-  DO JF=1,IMAXFLDS
-    DO JROF=1,MIN(NPROMA,NGPTOT-IOFF)
-      GPP(JROF,JF,JBLK)=ZGPFIELDS(JROF+(JBLK-1)*NPROMA,JF)
+  DO JL=1,NFLEVG
+    DO JI=1,MIN(NPROMA,NGPTOT-IOFF)
+      IF (IGPU > 0) GMVT1(JI,JL,YT1%MU,JBLK)=ZGPFIELDS(JI+IOFF,IGPU+JL-1)
+      IF (IGPV > 0) GMVT1(JI,JL,YT1%MV,JBLK)=ZGPFIELDS(JI+IOFF,IGPV+JL-1)
+      IF (IGPT > 0) GMVT1(JI,JL,YT1%MT,JBLK)=ZGPFIELDS(JI+IOFF,IGPT+JL-1)
+      IF (IGPPD > 0) GMVT1(JI,JL,YT1%MSPD,JBLK)=ZGPFIELDS(JI+IOFF,IGPPD+JL-1)
+      IF (IGPVD > 0) GMVT1(JI,JL,YT1%MSVD,JBLK)=ZGPFIELDS(JI+IOFF,IGPVD+JL-1)
     ENDDO
   ENDDO
+  DO JI=1,MIN(NPROMA,NGPTOT-IOFF)
+    IF (IGPSP > 0) GMVT1S(JI,YT1%MSP,JBLK)=ZGPFIELDS(JI+IOFF,IGPSP)
+  ENDDO
 ENDDO
+
+!        4.2 gfl 
+
+IF(.NOT.ALLOCATED(GFLT1))  ALLOCATE(GFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS))
+IF(.NOT.ALLOCATED(GFL  ))  ALLOCATE(GFL  (NPROMA,NFLEVG,YGFL%NDIM ,NGPBLKS))
+GFLT1(:,:,:,:)=_ZERO_
+GFL  (:,:,:,:)=_ZERO_
+
+DO JF=1,JPOSDYN
+  SELECT CASE (TFP_DYNDS(JF)%ILMOD)
+    CASE (1:) 
+      DO JGFL=1,YGFL%NUMFLDS
+        IF (TFP_DYNDS(JF)%CLNAME == YGFLC(JGFL)%CNAME) THEN
+          DO JBLK=1,NGPBLKS
+            IOFF=(JBLK-1)*NPROMA
+            DO JL=1,NFLEVG
+              IGFL=IPPMP(JF)+JL-1
+              IF (YGFLC(JGFL)%LSP) THEN
+                DO JI=1,MIN(NPROMA,NGPTOT-IOFF)
+                  GFLT1(JI,JL,YGFLC(JGFL)%MP1,JBLK)=ZGPFIELDS(JI+IOFF,IGFL)
+                ENDDO
+              ELSEIF(YGFLC(JGFL)%LGP) THEN
+                DO JI=1,MIN(NPROMA,NGPTOT-IOFF)
+                  GFL(JI,JL,YGFLC(JGFL)%MP,JBLK)=ZGPFIELDS(JI+IOFF,IGFL)
+                ENDDO
+              ELSE
+                CALL ABOR1('SPECFITADM : GFL NEITHER SP NOR GP')
+              ENDIF
+            ENDDO
+          ENDDO
+        ENDIF
+      ENDDO
+  END SELECT
+ENDDO
+
+DEALLOCATE(ZGPFIELDS)
+
 IF (LELAM) THEN
-  LLCOUPL=.FALSE.
   CLCONF(8:8)='U'
-  CALL ETRANSDIRH(CLCONF,LLCOUPL)
+  CALL ETRANSDIRH(CLCONF)
 ELSE
+  CLCONF(8:8)='A'
   CALL TRANSDIRH(CLCONF)
 ENDIF
-! Deallocation of GPP is performed inside (E)TRANSDIRH under condition with OPENMP
+! Deallocations of GMVT1,GMVT1S,GFLT1 are performed inside (E)TRANSDIRH
+! under condition with OPENMP
 
 !        4.2   Interpolated & output orographies
 
@@ -368,8 +329,8 @@ ZMAXPHI=3000._JPRB*RG
 
 ZDIFINT(:)=ZFTOR(:)-ZGPOR(:)
 ZDIFMAX=_ZERO_
-DO JROF=1,NGPTOT
-  ZDIFMAX=MAX(ZDIFMAX,ABS(ZDIFINT(JROF)))
+DO JI=1,NGPTOT
+  ZDIFMAX=MAX(ZDIFMAX,ABS(ZDIFINT(JI)))
 ENDDO
 WRITE (NULOUT,FMT='(''MAXIMUM LOCAL DIFFERENCE BETWEEN FITTED AND '',&
  &''UNFITTED INTERPOLATED OROGRAPHIES : '',F9.2, '' J/kg '')') ZDIFMAX
@@ -386,8 +347,8 @@ DO JROF=1,NGPTOT
   ZDIFOUT(JROF)=OROG(JROF)-ZGPFI(JROF)
 ENDDO
 ZDIFMAX=_ZERO_
-DO JROF=1,NGPTOT
-  ZDIFMAX=MAX(ZDIFMAX,ABS(ZDIFOUT(JROF)))
+DO JI=1,NGPTOT
+  ZDIFMAX=MAX(ZDIFMAX,ABS(ZDIFOUT(JI)))
 ENDDO
 WRITE (NULOUT,FMT='(''MAXIMUM LOCAL DIFFERENCE BETWEEN FITTED AND '',&
  &''UNFITTED OUTPUT OROGRAPHIES : '',F9.2, '' J/kg '')') ZDIFMAX
@@ -404,8 +365,8 @@ DO JROF=1,NGPTOT
   ZDIF(JROF)=ZFTOR(JROF)-OROG(JROF)
 ENDDO
 ZDIFMAX=_ZERO_
-DO JROF=1,NGPTOT
-  ZDIFMAX=MAX(ZDIFMAX,ABS(ZDIF(JROF)))
+DO JI=1,NGPTOT
+  ZDIFMAX=MAX(ZDIFMAX,ABS(ZDIF(JI)))
 ENDDO
 WRITE (NULOUT,FMT='(''MAXIMUM LOCAL DIFFERENCE BETWEEN FITTED OUTPUT'',&
  &'' AND FITTED INTERPOLATED OROGRAPHIES :  '',F9.2, '' J/kg '')') ZDIFMAX
@@ -416,28 +377,28 @@ IINTST0=MRESVR0-1+NVRS
 DO JKGLO=1,NGPTOT,NPROMA
   IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
   CALL SC2RDG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
-  DO JROF=IST,IEND
-    ZGPP(JROF,MVARSF-1+NVSF)=ZFTOR(JROF+JKGLO-1)
+  DO JI=IST,IEND
+    ZGPP(JI,MVARSF-1+NVSF)=ZFTOR(JI+JKGLO-1)
   ENDDO
   IF (LMPHYS) THEN
-    DO JROF=IST,IEND
-      ZGPP(JROF,IINTST0)=ZGPP(JROF,IINTST0)+ZDIFINT(JROF+JKGLO-1)
-      ZGPP(JROF,MTRENU0)=ZGPP(JROF,MTRENU0)+ZDIFOUT(JROF+JKGLO-1)
-      ZGPP(JROF,MTSLNU0)=ZGPP(JROF,MTSLNU0)+ZDIFOUT(JROF+JKGLO-1)
+    DO JI=IST,IEND
+      ZGPP(JI,IINTST0)=ZGPP(JI,IINTST0)+ZDIFINT(JI+JKGLO-1)
+      ZGPP(JI,MTRENU0)=ZGPP(JI,MTRENU0)+ZDIFOUT(JI+JKGLO-1)
+      ZGPP(JI,MTSLNU0)=ZGPP(JI,MTSLNU0)+ZDIFOUT(JI+JKGLO-1)
     ENDDO
   ENDIF
   CALL SC2WRG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
   IF (LXCLS.OR.LXTTCLS) THEN
     CALL SC2RDG(XFUBUF,IPCT,JKGLO,IST,IEND,ZXFU)
     IF (LXCLS) THEN
-      DO JROF=IST,IEND
-        ZXFU(JROF,MXTCLS)=ZXFU(JROF,MXTCLS)+ZDIFOUT(JROF+JKGLO-1)
+      DO JI=IST,IEND
+        ZXFU(JI,MXTCLS)=ZXFU(JI,MXTCLS)+ZDIFOUT(JI+JKGLO-1)
       ENDDO
     ENDIF
     IF (LXTTCLS) THEN
-      DO JROF=IST,IEND
-        ZXFU(JROF,MXTX)=ZXFU(JROF,MXTX)+ZDIFOUT(JROF+JKGLO-1)
-        ZXFU(JROF,MXTN)=ZXFU(JROF,MXTN)+ZDIFOUT(JROF+JKGLO-1)
+      DO JI=IST,IEND
+        ZXFU(JI,MXTX)=ZXFU(JI,MXTX)+ZDIFOUT(JI+JKGLO-1)
+        ZXFU(JI,MXTN)=ZXFU(JI,MXTN)+ZDIFOUT(JI+JKGLO-1)
       ENDDO
     ENDIF
     CALL SC2WRG(XFUBUF,IPCT,JKGLO,IST,IEND,ZXFU)
@@ -455,14 +416,6 @@ IF (LSPRT) THEN
     CALL SPECRTDM(0)
   ENDIF
 ENDIF
-
-!*       6.    DEALLOCATIONS
-!              -------------
-
-DEALLOCATE(ZGPFIELDS)
-DEALLOCATE(CLGPPREF)
-DEALLOCATE(CLGPSUFF)
-DEALLOCATE(IGPLEV)
 
 !     ------------------------------------------------------------------
 

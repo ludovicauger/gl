@@ -1,5 +1,5 @@
 //
-//  Data layout (schema) for CY25R4
+//  Data layout (schema) for CY26R1
 //
 //  ECMASCR & ECMA table hierarchy:
 //
@@ -351,6 +351,9 @@ CREATE TABLE desc AS (
   modtime HHMMSS,
   modby	  string,
 
+  // max. no. of updates for this database (= $MXUP_TRAJ)
+  mxup_traj pk1int,
+
   ddrs @LINK,  
   poolmask @LINK,
   timeslot_index @LINK,  
@@ -383,7 +386,7 @@ CREATE TABLE bufr_tables AS (
 CREATE TABLE ddrs AS (
   ddrno pk1int,  
   wordno pk1int,  
-  bulkdata pk2real,  
+  bulkdata pk9real,  
 );
 
 
@@ -429,6 +432,7 @@ CREATE TABLE hdr AS (
   event1 REPORT_EVENT1_t,               // REPORT'S EVENTS (PART 1)
   sortbox pk1int,                       // SORTING BOX
   sitedep pk1int,                       // site dependent
+  source string,                        // Source ID of obs. (CHARACTER*8) : Re-analysis purposes
   statid string,                        // STATION ID (CHARACTER*8)
   ident pk1int,                         // Integer equivalent of STATION ID (or zero)
   lat pk9real,                          // LATITUDE
@@ -453,6 +457,11 @@ CREATE TABLE hdr AS (
   bufrtype pk1int,                      // BUFR-type
   satinst pk1int,                       // Satellite sensor/instrument in BUFR/WMO-world
   satname[2] string,                    // Satellite name (2 words, up to 16 bytes)
+//thinningkey[3] pk9real,               // Thinning key
+  thinningboxkey1 pk9real,               // Thinning box key 1
+  thinningboxkey2 pk9real,               // Thinning box key 2
+  thinningboxkey3 pk9real,               // Thinning box key 3
+  thinningtimekey pk9real,               // Thinning time key
 #ifdef ECMA
   blacklist REPORT_BLACKLIST_t,         // REPORT'S BLACKLIST EVENTS
   event2 REPORT_EVENT2_t,               // REPORT EVENTS (PART 2) WORD POS.

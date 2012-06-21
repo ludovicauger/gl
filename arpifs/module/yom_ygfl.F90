@@ -1,0 +1,46 @@
+MODULE YOM_YGFL
+
+#include "tsmbkind.h"
+
+USE TYPE_GFLS ,ONLY : TYPE_GFLD,TYPE_GFL_COMP,TYPE_GFL_NAML
+
+IMPLICIT NONE
+SAVE
+
+!-------------------------------------------------------------------------
+! Contains the descriptors of GFL arrays 
+
+! YGFL  : GFL general descriptor, for info about content see comments
+!         in type declaration module : type_gfls.F90
+
+! JPGFL : Max number of GFL fields
+! JPNAMED_GFL : Number of currently pre-defined components of GFL
+!-------------------------------------------------------------------------
+
+
+INTEGER_M,PARAMETER :: JPGFL=105
+INTEGER_M,PARAMETER :: JPNAMED_GFL=5
+INTEGER_M :: NGFL_EXT
+TYPE(TYPE_GFLD) :: YGFL
+TYPE(TYPE_GFL_COMP),TARGET  :: YGFLC(JPGFL)  ! General descriptor of all components
+
+TYPE(TYPE_GFL_COMP),POINTER  :: YQ            ! Specific humidity
+TYPE(TYPE_GFL_COMP),POINTER  :: YI            ! Ice water
+TYPE(TYPE_GFL_COMP),POINTER  :: YL            ! Liquid water
+TYPE(TYPE_GFL_COMP),POINTER  :: YA            ! Cloud fraction
+TYPE(TYPE_GFL_COMP),POINTER  :: YO3           ! Ozone
+! Extra fields 
+
+TYPE(TYPE_GFL_COMP),POINTER  :: YEXT(:)       ! Extra fields
+
+TYPE(TYPE_GFL_NAML)  :: YQ_NL            ! Specific humidity
+TYPE(TYPE_GFL_NAML)  :: YI_NL            ! Ice water
+TYPE(TYPE_GFL_NAML)  :: YL_NL            ! Liquid water
+TYPE(TYPE_GFL_NAML)  :: YA_NL            ! Cloud fraction
+TYPE(TYPE_GFL_NAML)  :: YO3_NL           ! Ozone
+! Extra fields 
+
+TYPE(TYPE_GFL_NAML)  :: YEXT_NL(JPGFL-JPNAMED_GFL)       ! Extra fields
+
+!------------------------------------------------------------------
+END MODULE YOM_YGFL

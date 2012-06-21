@@ -258,5 +258,6 @@ ENDDO
        &I12,3X,I7,2X,I7,3X,F10.2,3X,F10.2)
 
 !--------------------------------------------------------------------
-500 RETURN
+500 CONTINUE
+RETURN
 END SUBROUTINE CAAPAR

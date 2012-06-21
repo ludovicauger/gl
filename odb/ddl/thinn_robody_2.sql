@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'thinn_robody_2.sql'
 //
-//   Last updated:  05-Apr-2002
+//   Last updated:  05-Mar-2003
 //
 
 READONLY;
@@ -21,9 +21,9 @@ CREATE VIEW thinn_robody_2 AS
          press,                        // r/o
          press_rl,                     // r/o
   FROM   timeslot_index, index, hdr, body, errstat
-  WHERE	 (obstype = $satem)
+  WHERE	 (status.passive@hdr + status.rejected@hdr + status.blacklisted@hdr == 0)
+    AND  (obstype = $satem)
     AND  (obschar.codetype = $atovs)
     AND  ($sensor == -1 OR sensor == $sensor)
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
-//  AND  (status.active@hdr = 1) AND (tslot = $tslot)
 ;

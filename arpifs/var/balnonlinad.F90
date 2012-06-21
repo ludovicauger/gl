@@ -70,7 +70,9 @@ END INTERFACE
 
 !      1. Transform to grid space (background)
 
+CALL GSTATS(1851,0)
 ZDIVL(:,:) = 0.0_JPRB
+CALL GSTATS(1851,1)
 
 CALL INV_TRANS (PSPVOR=PVOR7, PSPDIV=ZDIVL, LDUVDER=.TRUE., &
               & LDVORGP=.TRUE., LDDIVGP=.TRUE., &
@@ -85,6 +87,7 @@ IOFF_EW_V = 5*NFLEVG
 
 !      2. Calculate meridional derivatives of wind components (background)
 
+CALL GSTATS(1873,0)
 DO JKGLO=1,NGPTOT,NPROMA
   ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
   IBL=(JKGLO-1)/NPROMA+1
@@ -128,12 +131,14 @@ DO JKGLO=1,NGPTOT,NPROMA
 ENDDO
 
 ZVORL(:,:) = 0.0_JPRB
+CALL GSTATS(1873,1)
 
 CALL DIR_TRANSAD (PGP=ZGP2, PSPVOR=ZVORL, PSPDIV=ZDIVL, &
                 & KVSETUV=NBSETLEV, KPROMA=NPROMA)
 
 !      3. Calculate : RHS = -f(k x v) + v.grad(v) = -((f+zeta) x v + grad(v.v)/2)
 
+CALL GSTATS(1851,0)
 DO JKGLO=1,NGPTOT,NPROMA
   ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
   IBL=(JKGLO-1)/NPROMA+1
@@ -201,6 +206,7 @@ DO JKGLO=1,NGPTOT,NPROMA
                                    &  /GSQM2(JKGLO:JKGLO-1+ICEND)/RA
   ENDDO
 ENDDO
+CALL GSTATS(1851,1)
 
 !      1. Transform to grid space
 

@@ -43,7 +43,7 @@ IMPLICIT NONE
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KTSLOT
 
-INTEGER_M :: INFO, IRET
+INTEGER_M :: INFO(1), IRET
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ILEN
@@ -51,7 +51,12 @@ INTEGER_M :: ILEN
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLGEFGER
 
-REAL_B :: ZINFO
+REAL_B :: ZINFO(1)
+
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+END INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -67,8 +72,11 @@ LLGEFGER= .TRUE.
 !*          1.1   INITIALIZE DB (LOCALL; ALL REPs)
 
 IRET = 0
+CALL GSTATS(1774,0)
 CALL GETDB('SUFGER',1,IRET,INFO,0,ZINFO,0,&
             -1, KTSLOT, -1, -1, -1, -1)
+CALL GSTATS(1774,1)
+
 IF(IRET == 0) THEN
   WRITE(NULOUT,'(''     NO REPORTS (ANY TYPE) AVAILABLE '')')
 ELSE
@@ -79,12 +87,16 @@ ILEN = IRET
 !*          1.2   READ AND INTERPOLATE THE FIRST GUESS ERRORS
 
 IF(LLGEFGER) THEN
+  CALL GSTATS(1928,0)
   CALL GEFGER(ILEN)
+  CALL GSTATS(1928,1)
 ENDIF
 
 !           1.3   PUT THE DB AWAY
 
+CALL GSTATS(1775,0)
 CALL PUTDB('SUFGER',1,IRET,INFO,0,ZINFO,0)
+CALL GSTATS(1775,1)
 
 !*
 !     ------------------------------------------------------------------

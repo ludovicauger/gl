@@ -51,14 +51,6 @@ INTEGER_M :: JOBTY,IOBTOT,IOFFTOT
 
 CALL GSTATS(41,0)
 
-
-!*    0.1  SET UP CMA 'AREA' PARAMETER
-!*        'AREA' COULD DEPEND ON Ts, SO THIS HAS TO BE DONE AFTER HOR4
-
-IF(NSIM4D == 0) THEN
-  CALL SUOBAREA(-1,NOBTOT,0)
-ENDIF
-
 !*    ------------------------------------------------------------------
 
 !*      1 . MOST OBS TYPES

@@ -111,7 +111,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZRADI, ZSD, ZCLEAR
 
 !-----------------------------------------------------------------------
 
-#include "stmfun2.h"
+#include "stmfun.h"
 
 !*
 !        0.             PRESET

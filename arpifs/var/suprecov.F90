@@ -59,7 +59,7 @@ REAL_B,    INTENT(OUT) :: PSIG(NFLEVG,NFLEVG+1),PVI(NFLEVG+1,KNBP)
 INTEGER_M, INTENT(OUT) :: KLV100
 
 !       Specific data for (T,Ps)->(P) conversion
-REAL_B :: ZSP1(NFLEVG),ZSP2(NFLEVG),ZSPS1
+REAL_B :: ZSP1(NFLEVG),ZSP2(NFLEVG),ZSPS1(1)
 
 !       Specific data to use internal post-processing for interpolation
 REAL_B :: ZPPP(KNBP,NFLEVG+1)
@@ -84,12 +84,12 @@ IF(LDSIG)THEN
   DO J2=1,NFLEVG
     ZSP1(:)=_ZERO_
     ZSP1(J2)=_ONE_
-    ZSPS1=0._JPRB
+    ZSPS1(1)=0._JPRB
     CALL SIGAM(1,NFLEVG,ZSP2,ZSP1,ZSPS1,1)
     PSIG(:,J2)=ZSP2(:)
   ENDDO
   ZSP1(:)=_ZERO_
-  ZSPS1=1._JPRB
+  ZSPS1(1)=1._JPRB
   CALL SIGAM(1,NFLEVG,ZSP2,ZSP1,ZSPS1,1)
   PSIG(:,NFLEVG+1)=ZSP2(:)
   IF(KPRT >= 2)THEN

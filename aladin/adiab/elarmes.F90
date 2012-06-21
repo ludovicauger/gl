@@ -1,7 +1,7 @@
 SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF &
  &,KFLEV,KGLN,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
  &,LDVERCOR,LDFINDVSEP &
- &,KULOUT,KBUF,KSTABUF &
+ &,KULOUT,KSTABUF &
  &,KITER,PVMAX1,PVMAX2 &
  &,LDPLANE,LDSETTLS,LDELTRA &
  &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
@@ -17,7 +17,7 @@ SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF &
  &,PR,PS &
  &,PUF,PVF &
  &,KL0,KLH0,PDLO &
- &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS &
+ &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,POUT &
  &,CDLOCK)
 
 
@@ -60,7 +60,6 @@ SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF &
 !          LDVERCOR- .T./.F.: thin layer hypothesis relaxed/applied.
 !          LDFINDVSEP - compute KVSEPC, KVSEPL if .TRUE.
 !          KULOUT  - output logical unit.
-!          KBUF    - number of buffers.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
@@ -159,6 +158,7 @@ SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF &
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights.
 !          PVINTWS - Vertical spline interpolation weights.
+!          POUT    - equal to 1 if O is out of the C+I zone, zero elsewhere.
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -216,6 +216,8 @@ SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF &
 !         - relaxation of thin layer hypothesis.
 !        Modified 02-03-21 by K. YESSAD: pruning and some other cleanings.
 !        O.Spaniel    : 03-04-15 phasing CY26
+!        A. Bogatchev : 03-09-19 removing of KBUF
+!        Modified 2003-08-19 by F. Vana: SL difusion.
 !
 !     ------------------------------------------------------------------
 #endif
@@ -240,7 +242,6 @@ INTEGER_M,INTENT(IN) ::  KDGUX
 LOGICAL,INTENT(IN) ::  LDVERCOR
 LOGICAL,INTENT(IN) ::  LDFINDVSEP
 INTEGER_M,INTENT(IN) ::  KULOUT
-INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
 INTEGER_M,INTENT(IN) ::  KITER
 REAL_B,INTENT(IN) ::  PVMAX1
@@ -248,9 +249,9 @@ REAL_B,INTENT(IN) ::  PVMAX2
 LOGICAL,INTENT(IN) ::  LDPLANE
 LOGICAL,INTENT(IN) ::  LDSETTLS
 LOGICAL,INTENT(IN) ::  LDELTRA
-REAL_B,INTENT(IN) ::  PURL0(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVRL0(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PWRL0(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN) ::  PURL0(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PVRL0(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PWRL0(KASLB1,KFLDN:KFLDX)
 REAL_B,INTENT(IN) ::  PURL(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PVRL(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PWRL(KPROMA,KFLEV)
@@ -313,6 +314,7 @@ INTEGER_M,INTENT(OUT) :: KLEV(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) :: PDVER(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) :: PVINTW(KPROMA,KFLEV,2:4)
 REAL_B,INTENT(OUT) :: PVINTWS(KPROMA,KFLEV,1:4)
+REAL_B,INTENT(OUT) :: POUT(KPROMA,KFLEV)
 
 
 ! * INPUT-TEST:
@@ -345,6 +347,7 @@ REAL_B :: ZPU, ZPV
 REAL_B :: ZTXO, ZTYO
 REAL_B :: ZUSELESS1, ZUSELESS2
 REAL_B :: ZVMAX1, ZVMAX2
+REAL_B :: ZXPM, ZYPM
 
 ! * LOCAL REAL ARRAYS:
 REAL_B :: ZWF(KPROMA,KFLEV)
@@ -497,8 +500,15 @@ DO JITER=1,KITER
 
 !         - Return back the departure point if it is out of the C+I zone
 
+        ZXPM = ZTXO
+        ZYPM = ZTYO 
         ZTXO = MIN(MAX(ZTXO,ZDLUN),ZDLUX)
         ZTYO = MIN(MAX(ZTYO,ZDGUN),ZDGUX)
+        IF((ZXPM /= ZTXO).OR.(ZYPM /= ZTYO)) THEN
+          POUT(JROF,JLEV)=_ONE_
+        ELSE
+          POUT(JROF,JLEV)=_ZERO_
+        ENDIF
 
 !         - Fill the array elements by coordinates of the middle point
 !           Set the middle point to the arrival point if it is left or right
@@ -560,8 +570,15 @@ DO JITER=1,KITER
 
 !         - Return back the departure point if it is out of the C+I zone
 
+        ZXPM = ZTXO
+        ZYPM = ZTYO 
         ZTXO = MIN(MAX(ZTXO,ZDLUN),ZDLUX)
         ZTYO = MIN(MAX(ZTYO,ZDGUN),ZDGUX)
+        IF((ZXPM /= ZTXO).OR.(ZYPM /= ZTYO)) THEN
+          POUT(JROF,JLEV)=_ONE_
+        ELSE
+          POUT(JROF,JLEV)=_ZERO_
+        ENDIF
 
 !         - Fill the array elements by coordinates of the middle point
 !           Set the middle point to the arrival point if it is left or right
@@ -623,7 +640,7 @@ DO JITER=1,KITER
 
     CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
      &,KGLN,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-     &,IHVI,KBUF,KSTABUF,LDFINDVSEP,LLINTV &
+     &,IHVI,KSTABUF,LDFINDVSEP,LLINTV &
      &,ITIP,IROT,LDPLANE &
      &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
      &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &

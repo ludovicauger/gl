@@ -73,6 +73,16 @@ character(len=1) CL_print_ddrs
 INTEGER_M :: inproca, inprocb, iWTMETHOD
 logical :: LLWTINDEP, LLWTREMAP
 
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+#include "abortdb.h"
+#include "closedb.h"
+#include "swapoutdb.h"
+#include "shuffle_odb.h"
+#include "storedb.h"
+END INTERFACE
+
 #include "openmp_obs.h"
 
 !     ------------------------------------------------------------------
@@ -80,6 +90,7 @@ logical :: LLWTINDEP, LLWTREMAP
 
 !*       1.       INITIAL DEFINITIONS
 
+CALL GSTATS(1714,0)
 
 ILENDDRS = NLENCD1+NLENCD2
 
@@ -199,10 +210,14 @@ if (LSCREEN) then
   endif
 endif! if (LSCREEN) then ...
 
+!-- Always SAVE DB (unless database opened as READONLY ;-) by S.Saarinen 12/03/2003
+LLSAVE = .TRUE.
 CALL SWAPOUTDB('*',-1,LLSAVE)
 CALL CLOSEDB(LLSAVE)  
 WRITE(NULOUT,'('' *** WRITEOBA; DB IS CLOSED '')')
 CALL FLUSH(NULOUT)
+
+CALL GSTATS(1714,1)
 
 !     ------------------------------------------------------------------
 RETURN

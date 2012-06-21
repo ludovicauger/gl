@@ -44,6 +44,7 @@ SUBROUTINE SUEDIM
 !        R. EL Khatib : 98-02-04 remove NFGPNH already in SUDIM
 !        Ryad El Khatib  00-12-20: Remove erroneous prints after reading command line
 !    R. El Khatib : 01-12-06 Cleaning sm variables
+!     C.Moussy    : 03-10-06 Cleaning NG?D? variables after introduction gfl structure
 !     ------------------------------------------------------------------
 
 
@@ -52,13 +53,12 @@ SUBROUTINE SUEDIM
 USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUXG    ,NDLUXG    ,&
             &NFLEVG   ,NFTHER   ,NFPASS   ,NF3D     ,LUVDER   ,&
             &NMSMAX   ,NSMAX    ,NSEFRE   ,NSAUX    ,LVOR     ,&
-            &LGRAQ    ,LADER
+            &LADER
 USE PERDIM   , ONLY : JPN1SP
 USE YEMDIM   , ONLY : NS3DFD   ,NS2DFD   ,NS3DFI   ,NS2DFI   ,&
             &NS3DYX   ,NS2DYX   ,NFTM     ,NDGLSUR  ,NSECPL   ,&
-            &NSECPLG  ,NBZONG   ,NBZONL   ,NG3D3    ,NG2D3    ,&
-            &NGALFU   ,NGALEF   ,NEDOM    ,LECOBI   ,NAS1B    ,&
-            &NAS1E
+            &NSECPLG  ,NBZONG   ,NBZONL   , NGALFU   ,NGALEF ,&
+            &NEDOM    ,LECOBI   ,NAS1B    , NAS1E
 USE YOMCT0   , ONLY : LNHDYN   ,LFPART2
 USE YEMCT0   , ONLY : NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
             &NBICPD   ,NBICVD   ,NECRIPL
@@ -70,7 +70,7 @@ IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAL1, IAL2, IDGLSUR, IDGSUR1, IFTHER, JA
+INTEGER_M :: IAL1, IAL2, IDGLSUR, IDGSUR1, JA
 
 
 #include "nemdim.h"
@@ -92,7 +92,8 @@ ELSE
   NEDOM  = 1
 ENDIF
 NGALEF = 0
-NGALFU = 1 + NFTHER + NFPASS + 1
+! Last +1 is for GFL variables that are all coupled as Q variable
+NGALFU = 1 + NFTHER + NFPASS + 1+1
 
 
 !*       1.2 READ NAMELIST.
@@ -137,10 +138,6 @@ NDGLSUR=IDGLSUR+IDGSUR1
 NSECPL=NSEFRE/4
 NSECPLG=NSECPL
 
-NG3D3 = 0
-NG2D3 = 0
-IFTHER= 0
-
 IF((NBZONL /= 0).OR.(NBZONG /= 0).OR.(NDLUXG /= NDLON).OR.&
   &(NDGUXG /= NDGLG)) THEN
   LECOBI=.TRUE.
@@ -149,6 +146,7 @@ ELSE
 ENDIF
 
 !     dimensioning related to coupling
+!     number of different coupling function alpha
 
 IF ( LECOBI ) THEN
 
@@ -166,40 +164,6 @@ IF ( LECOBI ) THEN
     IF ( NBICVD == 2 ) NGALEF = NGALEF + 1
   ENDIF
 
-!       counting fields to be stored in GT3 files or arrays
-  NG3D3 = 2 + NFTHER + NFPASS
-  NG2D3 = 1
-  IF ( NG3D3+NG2D3  >  NGALFU+1 ) THEN
-    WRITE (NULOUT,*) ' *** ERROR SUEDIM *** NUMBER OF ',&
-     &'DIFFERENT COUPLING VARIABLES UNDERESTIMATED '
-    WRITE (NULOUT,*) ' NGALFU = ',NGALFU
-    WRITE (NULOUT,*) ' NFTHER = ',NFTHER,' NFPASS = ',NFPASS
-  ENDIF
-
-  IF ( LVOR.AND.LADER ) THEN
-!     Vorticity
-    NG3D3 = NG3D3 + 1
-  ENDIF
-  IF ( LADER ) THEN
-!     Divergence
-    NG3D3 = NG3D3 + 1
-!     Derivatives, passive scalars
-    NG3D3 = NG3D3 + 2*NFPASS
-!     Derivatives, surface pressure
-    NG2D3 = NG2D3 + 2
-
-    IF ( LGRAQ ) THEN
-      IFTHER = NFTHER
-    ELSE
-      IFTHER = MIN(1,NFTHER)
-    ENDIF
-!     Derivatives, thermodynamic variables
-    NG3D3 = NG3D3 + 2*IFTHER
-  ENDIF
-  IF ( LUVDER ) THEN
-!     Wind derivatives
-    NG3D3 = NG3D3 + 2
-  ENDIF
 
 ENDIF
 
@@ -240,11 +204,9 @@ IF (NECRIPL /= 0.AND.( NBICOU /= NBICOT.OR.NBICOU /= NBICOP ) ) THEN
   WRITE(NULOUT,*) 'T1 COUPL. DOESNT LET COUPL. FUNCTIONS DIFFER'
   CALL ABOR1 ('SUEDIM: ABOR1 CALLED')
 ENDIF
-WRITE(NULOUT,*) ' Recalling ingredients for sizing GT3 '
-WRITE(NULOUT,*) ' NFTHER = ',NFTHER,' NFPASS = ',NFPASS,' IFTHER = ',IFTHER
-WRITE(NULOUT,*) ' LVOR = ',LVOR,' LADER = ',LADER,&
-  &' LGRAQ = ',LGRAQ,' LUVDER = ',LUVDER
-WRITE(NULOUT,*) ' NG3D3 = ',NG3D3,' NG2D3 = ',NG2D3
+WRITE(NULOUT,*) ' Control Vorticity divergence wind derivativesjjj '
+WRITE(NULOUT,*) ' NFTHER = ',NFTHER,' NFPASS = ',NFPASS
+WRITE(NULOUT,*) ' LVOR = ',LVOR,' LADER = ',LADER, ' LUVDER = ',LUVDER
 WRITE(NULOUT,*) ' '
 !     ------------------------------------------------------------------
 

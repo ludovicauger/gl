@@ -1,26 +1,26 @@
 SUBROUTINE LAPINEBTL(KSTART,KPROF,KASLB1,KPROMA,KFLDN,KFLDX &
-                 &,KBUF,LDSLPHY &
+                 &,LDSLPHY &
                  &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
                  &,PGNORDL,PGNORDM,PINDX,PINDY &
                  &,PURL9,PVRL9 &
                  &,PX9 &
-                 &,PUL9,PVL9,PTL9,PQL9,PO3L9 &
-                 &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9 &
+                 &,PUL9,PVL9,PTL9,PGFLL9  &
+                 &,PULP9,PVLP9,PTLP9,PGFLLP9 &
                  &,PCL9 &
                  &,PURL95,PVRL95 &
                  &,PX95 &
-                 &,PUL95,PVL95,PTL95,PQL95,PO3L95,PCL95 &
+                 &,PUL95,PVL95,PTL95,PGFLL95,PCL95 &
                  &,PUL0,PVL0,PTL0 &
                  &,PUL05,PVL05,PTL05 &
-                 &,PUT1,PVT1,PTT1,PQT1 &
-                 &,PO3T1,PSPT1 &
+                 &,PUT1,PVT1,PTT1,PGFLT1 &
+                 &,PSPT1 &
                  &,PUT15,PVT15 &
                  &,PQX,PQY &
-                 &,PDP9,PU9,PV9,PT9,PQ9 &
-                 &,PO39,PC9 &
+                 &,PDP9,PU9,PV9,PT9,PGFL9 &
+                 &,PC9 &
                  &,PQX5,PQY5 &
-                 &,PDP95,PU95,PV95,PT95,PQ95,PO395 &
-                 &,PUP9,PVP9,PTP9,PQP9,PO3P9 &
+                 &,PDP95,PU95,PV95,PT95,PGFL95 &
+                 &,PUP9,PVP9,PTP9,PGFLP9 &
                  &,KL0,KLH0,PDLO &
                  &,PDLAT,PCLA,PDVER,PVINTW &
                  &,PDLO5 &
@@ -32,7 +32,7 @@ SUBROUTINE LAPINEBTL(KSTART,KPROF,KASLB1,KPROMA,KFLDN,KFLDX &
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
-            &NFLEVG   ,LGPO3    ,LSPO3
+            &NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LRPLANE
 USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NTLAG    ,&
@@ -44,6 +44,7 @@ USE YOMCVER  , ONLY : LVERTFE
 USE YOMRIP   , ONLY : RTDT
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : LMPHYS
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
 #ifdef DOC
 !**** *LAPINEBTL* - semi-LAgrangian scheme(Interpolation):
@@ -73,7 +74,6 @@ USE YOMPHY   , ONLY : LMPHYS
 !          KPROMA  - horizontal dimension.
 !          KFLDN   - number of the first field for semi-lag variables.
 !          KFLDX   - number of the last field for semi-lag variables.
-!          KBUF    - number of buffers.
 !          LDSLPHY - split physics in semi lagrangian mode.
 !          PCOLON  - cos(computational sphere longitude).
 !          PSILON  - sin(computational sphere longitude).
@@ -95,17 +95,14 @@ USE YOMPHY   , ONLY : LMPHYS
 !          PUL9    - Quantity to interpolate at O in U-wind eqn.
 !          PVL9    - Quantity to interpolate at O in V-wind eqn.
 !          PTL9    - Quantity to interpolate at O in temperature eqn.
-!          PQL9    - Quantity to interpolate at O in humidity eqn.
-!          PO3L9   - Quantity to interpolate at O in "O3"-eqn.
+!          PGFLL9  - Quantity to interpolate at O ,GFL
 !          PULP9   - additional quantity in U-wind eqn for split physics
 !                    to be interpolated at O (if LDSLPHY=.T. only).
 !          PVLP9   - additional quantity in V-wind eqn for split physics
 !                    to be interpolated at O (if LDSLPHY=.T. only).
 !          PTLP9   - additional quantity in T eqn for split physics
 !                    to be interpolated at O (if LDSLPHY=.T. only).
-!          PQLP9   - additional quantity in q eqn for split physics
-!                    to be interpolated at O (if LDSLPHY=.T. only).
-!          PO3LP9  - additional quantity in ozone eqn for split physics
+!          PGFL9   - additional quantity in GFL eqn for split physics
 !                    to be interpolated at O (if LDSLPHY=.T. only).
 !          PCL9    - 3D quantity to interpolate at O in continuity eqn.
 ! ----------------------- trajectory variables --------------------------
@@ -117,8 +114,7 @@ USE YOMPHY   , ONLY : LMPHYS
 !          PUL95   - Quantity to interpolate at O in U-wind eqn.
 !          PVL95   - Quantity to interpolate at O in V-wind eqn.
 !          PTL95   - Quantity to interpolate at O in temperature eqn.
-!          PQL95   - Quantity to interpolate at O in humidity eqn.
-!          PO3L95  - Quantity to interpolate at O in "O3"-eqn.
+!          PGFLL95  - Quantity to interpolate at O in GFL-eqn.
 !          PCL95   - 3D quantity to interpolate at O in continuity eqn.
 ! -----------------------------------------------------------------------
 !          PUL0    - Second quantity to interpolate at O
@@ -140,8 +136,7 @@ USE YOMPHY   , ONLY : LMPHYS
 !          PUT1    - t+dt U-wind.
 !          PVT1    - t+dt V-wind.
 !          PTT1    - t+dt temperature.
-!          PQT1    - t+dt humidity.
-!          PO3T1   - t+dt ozone mixing ratio.
+!          PGFLT1  - t+dt GFL
 !          PSPT1   - t+dt ground pressure term ps or ln(ps).
 !          PUT15   - t+dt U-wind.  (trajectory)
 !          PVT15   - t+dt V-wind.  (trajectory)
@@ -153,8 +148,7 @@ USE YOMPHY   , ONLY : LMPHYS
 !          PU9     - Interpolated quantity at O in the U-wind eqn.
 !          PV9     - Interpolated quantity at O in the V-wind eqn.
 !          PT9     - Interpolated quantity at O in the temperature eqn.
-!          PQ9     - Interpolated quantity at O in the humidity eqn.
-!          PO39    - Interpolated quantity at O in the "O3" eqn.
+!          PGFL9   - Interpolated quantity at O in the GFL eqn.
 !          PC9     - Interpolated 3D quantity at O in the cont. eqn.
 ! ----------------------- trajectory variables --------------------------
 !          PQX5    - first element of the wind displacement matrix (pt O).
@@ -163,8 +157,7 @@ USE YOMPHY   , ONLY : LMPHYS
 !          PU95    - Interpolated quantity at O in the U-wind eqn.
 !          PV95    - Interpolated quantity at O in the V-wind eqn.
 !          PT95    - Interpolated quantity at O in the temperature eqn.
-!          PQ95    - Interpolated quantity at O in the humidity eqn.
-!          PO395   - Interpolated quantity at O in the "O3" eqn.
+!          PGFL95  - Interpolated quantity at O in the GFL eqn.
 ! -----------------------------------------------------------------------
 !          PUP9    - Interpolated quantity at O in U-wind eqn
 !                    for split physics (if LDSLPHY=.T. only).
@@ -172,9 +165,7 @@ USE YOMPHY   , ONLY : LMPHYS
 !                    for split physics (if LDSLPHY=.T. only).
 !          PTP9    - Interpolated quantity at O in T eqn
 !                    for split physics (if LDSLPHY=.T. only).
-!          PQP9    - Interpolated quantity at O in q eqn
-!                    for split physics (if LDSLPHY=.T. only).
-!          PO3P9   - Interpolated quantity at O in ozone eqn
+!          PGFLP9  - Interpolated quantity at O in GFL eqn
 !                    for split physics (if LDSLPHY=.T. only).
          
 !        ADDITIONAL INPUT (to be re-ordered later like in the direct code):
@@ -282,7 +273,6 @@ INTEGER_M,INTENT(IN) ::  KASLB1
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KFLDN
 INTEGER_M,INTENT(IN) ::  KFLDX
-INTEGER_M,INTENT(IN) ::  KBUF
 LOGICAL,INTENT(IN)   :: LDSLPHY
 REAL_B,INTENT(IN) ::  PCOLON (KPROMA )
 REAL_B,INTENT(IN) ::  PSILON (KPROMA )
@@ -294,42 +284,38 @@ REAL_B,INTENT(IN) ::  PGNORDL(KPROMA )
 REAL_B,INTENT(IN) ::  PGNORDM(KPROMA )
 REAL_B,INTENT(IN) ::  PINDX  (KPROMA )
 REAL_B,INTENT(IN) ::  PINDY  (KPROMA )
-REAL_B,INTENT(IN) ::  PURL9 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVRL9 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PX9   (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PUL9  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVL9  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PTL9  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PQL9  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PO3L9 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PULP9 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVLP9 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PTLP9 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PQLP9 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PO3LP9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PCL9  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PURL95 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVRL95 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PX95   (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PUL95  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVL95  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PTL95  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PQL95  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PO3L95 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PCL95  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PUL0  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVL0  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PTL0  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PUL05  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVL05  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PTL05  (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN) ::  PURL9 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PVRL9 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PX9   (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PUL9  (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PVL9  (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PTL9  (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PGFLL9(KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS)
+REAL_B,INTENT(IN) ::  PULP9 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PVLP9 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PTLP9 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PGFLLP9 (KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS)
+REAL_B,INTENT(IN) ::  PCL9  (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PURL95 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PVRL95 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PX95   (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PUL95  (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PVL95  (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PTL95  (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PGFLL95(KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS)
+REAL_B,INTENT(IN) ::  PCL95  (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PUL0  (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PVL0  (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PTL0  (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PUL05  (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PVL05  (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PTL05  (KASLB1,KFLDN:KFLDX)
 
 ! * INPUT/OUTPUT:
 REAL_B,INTENT(INOUT) ::  PUT1  (KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PVT1  (KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PTT1  (KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) ::  PQT1  (KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) ::  PO3T1 (KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) ::  PGFLT1(KPROMA,NFLEVG,YGFL%NDIM1)
 REAL_B,INTENT(INOUT) ::  PSPT1 (KPROMA)
 REAL_B,INTENT(INOUT) ::  PUT15 (KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PVT15 (KPROMA,NFLEVG)
@@ -341,8 +327,7 @@ REAL_B,INTENT(OUT)        :: PDP9(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)        :: PU9(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)        :: PV9(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)        :: PT9(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PQ9(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PO39(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)        :: PGFL9(KPROMA,NFLEVG,YGFL%NUMFLDS)
 REAL_B,INTENT(OUT)        :: PC9(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)        :: PQX5(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)        :: PQY5(KPROMA,NFLEVG)
@@ -350,24 +335,22 @@ REAL_B,INTENT(OUT)        :: PDP95(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)        :: PU95(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)        :: PV95(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)        :: PT95(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PQ95(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PO395(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)        :: PGFL95(KPROMA,NFLEVG,YGFL%NUMFLDS)
 REAL_B,INTENT(OUT)        :: PUP9(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)        :: PVP9(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)        :: PTP9(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PQP9(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PO3P9(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)        :: PGFLP9(KPROMA,NFLEVG,YGFL%NUMFLDS)
 
 ! * ADDITIONAL INPUT:
 !   to be re-ordered with the other 'input' ones later;
 !   some are declared INOUT to avoid some problems. 
-INTEGER_M,INTENT(IN) :: KL0 (KPROMA,NFLEVG,0:3)
-INTEGER_M,INTENT(IN) :: KLH0 (KPROMA,NFLEVG,0:3)
-REAL_B,INTENT(IN) :: PDLO (KPROMA,NFLEVG,0:3)
-REAL_B,INTENT(IN) :: PDLAT(KPROMA,NFLEVG)
-REAL_B,INTENT(IN) :: PCLA(KPROMA,NFLEVG,2:4)
-REAL_B,INTENT(IN) :: PDVER(KPROMA,NFLEVG)
-REAL_B,INTENT(IN) :: PVINTW(KPROMA,NFLEVG,2:4)
+INTEGER_M,INTENT(INOUT) :: KL0 (KPROMA,NFLEVG,0:3)
+INTEGER_M,INTENT(INOUT) :: KLH0 (KPROMA,NFLEVG,0:3)
+REAL_B,INTENT(INOUT) :: PDLO (KPROMA,NFLEVG,0:3)
+REAL_B,INTENT(INOUT) :: PDLAT(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) :: PCLA(KPROMA,NFLEVG,2:4)
+REAL_B,INTENT(INOUT) :: PDVER(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) :: PVINTW(KPROMA,NFLEVG,2:4)
 REAL_B,INTENT(INOUT) :: PDLO5 (KPROMA,NFLEVG,0:3)
 REAL_B,INTENT(INOUT) :: PDLAT5(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) :: PCLA5(KPROMA,NFLEVG,2:4)
@@ -408,10 +391,10 @@ REAL_B :: ZLAT5(KPROMA,NFLEVG)
 REAL_B ,ALLOCATABLE :: ZUP9(:,:), ZVP9(:,:)
 
 ! * LOCAL INTEGER SCALARS:
-INTEGER_M :: JLEV, JROF
+INTEGER_M :: JLEV, JROF,JGFL
 
 ! * LOCAL LOGICAL SCALARS:
-LOGICAL :: LL2TLFFO, LLADVO3
+LOGICAL :: LL2TLFFO
 LOGICAL :: LLCOMPUTE_OMVAK_O, LLVERCOR, LLADVFW
 
 ! * LOCAL REAL SCALARS:
@@ -446,7 +429,6 @@ ENDIF
 
 LL2TLFFO=L2TLFF.AND.(LMPHYS.OR.LEPHYS).AND.(.NOT.LAGPHY)
 
-LLADVO3=LGPO3.OR.LSPO3
 
 !     ------------------------------------------------------------------
 
@@ -455,15 +437,14 @@ LLADVO3=LGPO3.OR.LSPO3
 
 CALL LAINORTL(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,KFLDN &
            &,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
-           &,KBUF &
            &,NVLAG,NWLAG,NTLAG,LRPLANE &
-           &,LDSLPHY,LLADVO3,LL2TLFFO &
+           &,LDSLPHY,LL2TLFFO &
            &,PURL9,PVRL9 &
-           &,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9 &
-           &,PO3L9,PCL9,PX9 &
+           &,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PGFLL9 &
+           &,PCL9,PX9 &
            &,PURL95,PVRL95 &
-           &,PUL95,PVL95,PUL05,PVL05,PTL95,PTL05,PQL95 &
-           &,PO3L95,PCL95,PX95 &
+           &,PUL95,PVL95,PUL05,PVL05,PTL95,PTL05,PGFLL95 &
+           &,PCL95,PX95 &
            &,PINDX,PINDY &
            &,NSTTYP,ZDSTRET,RC2M1,RC2P1,RPI,ZDEPI &
            &,RLOCEN,RMUCEN&
@@ -472,15 +453,15 @@ CALL LAINORTL(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,KFLDN &
            &,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5 &
            &,ZLON,ZLAT &
            &,PQX,PQY &
-           &,PDP9,PU9,PV9,PT9,PQ9 &
-           &,PO39,PC9 &
+           &,PDP9,PU9,PV9,PT9,PGFL9 &
+           &,PC9 &
            &,ZUZ9,ZVZ9 &
            &,ZLON5,ZLAT5 &
            &,PQX5,PQY5 &
-           &,PDP95,PU95,PV95,PT95,PQ95 &
-           &,PO395,ZC95,ZUZ95,ZVZ95 &
-           &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9 &
-           &,ZUP9,ZVP9,PTP9,PQP9,PO3P9 &
+           &,PDP95,PU95,PV95,PT95,PGFL95 &
+           &,ZC95,ZUZ95,ZVZ95 &
+           &,PULP9,PVLP9,PTLP9,PGFLLP9 &
+           &,ZUP9,ZVP9,PTP9,PGFLP9 &
            &,KL0,KLH0,PDLO &
            &,PDLAT,PCLA,PDVER,PVINTW &
            &,PDLO5 &
@@ -549,11 +530,18 @@ ENDDO
 DO JLEV=1,NFLEVG
   DO JROF=KSTART,KPROF
     PTT1(JROF,JLEV)=PTT1(JROF,JLEV)+PT9(JROF,JLEV)
-    PQT1(JROF,JLEV) =PQT1(JROF,JLEV)+PQ9(JROF,JLEV)
-    IF(LGPO3.OR.LSPO3) THEN
-      PO3T1(JROF,JLEV)=PO3T1(JROF,JLEV)+PO39(JROF,JLEV)
-    ENDIF
   ENDDO
+ENDDO
+
+DO JGFL=1,YGFL%NUMFLDS
+  IF(YGFLC(JGFL)%LADV) THEN
+    DO JLEV=1,NFLEVG
+      DO JROF=KSTART,KPROF
+        PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1) =PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)+&
+         &PGFL9(JROF,JLEV,JGFL)
+      ENDDO
+    ENDDO
+  ENDIF
 ENDDO
 
 !        4.2   SPECIAL TREATMENT OF CORIOLIS TERM.

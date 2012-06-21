@@ -235,7 +235,7 @@ REAL_B :: ZALT, ZFOV, ZLAT, ZLATCM, ZLEFTTM, ZLON, ZLONCM, &
 
 !-----------------------------------------------------------------------
 
-#include "stmfun2.h"
+#include "stmfun.h"
 !*
 
 !        0.             PRESET

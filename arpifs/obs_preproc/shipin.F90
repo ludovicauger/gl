@@ -67,13 +67,14 @@ USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RDEGREES ,RADIANS  ,&
             &         RDRIBUDH ,RDANMOMH ,RDBAROMH ,&
             &         RMDB     ,RUPMLIM  ,RDWMLIM  ,EPSBUFR
 USE YOMVNMB  , ONLY : NVNUMB
+USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMNMCOD , ONLY : NPRESVC  ,NHEIGVC  ,NPRESCD
 USE YOMMKODB , ONLY : LERRPERS ,NMKCMVSE ,NTBMAR   ,NTFMAR   ,&
             &         LTENDCOR ,LTOTREM  ,&
             &         LCHSHIP  ,LCHDRIBU,LSHDRCHO ,LSHDRCHOC
-USE YOMLIM   , ONLY : RLAT20   ,RP700    ,RP250   ,NFLLIMOP
+USE YOMLIM   , ONLY : RLAT20   ,RP700    ,RP250   ,NFLLIMOP  ,&
+            &         RRHLIM   ,RRHTLIM
 USE YOMOERR  , ONLY : RHERR1   ,RHERR2   ,RHERR3
-USE YOMLIM   , ONLY : RRHLIM   ,RRHTLIM
 USE YOMERR   , ONLY : LRHERRMO
 USE YOMCST   , ONLY : RG
 USE YOMCOCTP , ONLY : NSHSCD   ,NABSCD   ,NSHRED   ,NATSHS
@@ -223,7 +224,7 @@ REAL_B :: ZAU, ZAUPRES, ZAUPRL, &
 !-----------------------------------------------------------------------
 
 #include "fcobs.h"
-#include "stmfun.h"
+#include "stmfun_ifs.h"
 #include "openmp_obs.h"
 !*
 
@@ -1302,6 +1303,7 @@ Ps_LOOP: DO JPs = MLNKH2B(KSYNP),MLNKH2B(KSYNP+1)-1
     IF(ZPS /= RMDI ) THEN
       IF(IPCODE /= NPRESCD( 1))   THEN
         IPSSTAT = ICHSTAT_REJECT( IPSSTAT )
+        IPSEVEN1= ICHEV1( IPSEVEN1,ND1EVENT(17))
       ENDIF
     ELSE
       IPSSTAT = ICHSTAT_REJECT( IPSSTAT )

@@ -1,5 +1,5 @@
-SUBROUTINE TRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PSPVORG,PSPDIVG,&
-                  &PSPTG,PSPQG,PSPO3G,PSPSPG,KTYPE,LDFULLM)
+SUBROUTINE TRMTOS(PPVOR,PPDIV,PPT,PPGFL,PPSP,PSPVORG,PSPDIVG,&
+                  &PSPTG,PSPGFLG,PSPSPG,KTYPE,LDFULLM)
 
 !**** *trmtos * - Transposition from horizontal to vertical spectral
 !                 coefficients
@@ -20,14 +20,12 @@ SUBROUTINE TRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PSPVORG,PSPDIVG,&
 !        Explicit arguments : PPVOR   -  distributed vorticity
 !        -------------------- PPDIV   -  distributed divergence
 !                             PPT     -  distributed temperature
-!                             PPQ     -  distributed humidity
-!                             PPO3    -  distributed ozone
+!                             PPGFL   -  distributed spectral GFL
 !                             PPSP    -  distributed surface pressure
 !                             PSPVORG -  vorticity columns
 !                             PSPDIVG -  divergence columns
 !                             PSPTG   -  temperature columns
-!                             PSPQG   -  humidity columns
-!                             PSPO3G  -  ozone columns
+!                             PSPGFLG -  GFL columns
 !                             PSPSPG  -  surface pressure
 !                             KTYPE   -  1=transpose all fields
 !                                        2=transpose T and Ps
@@ -70,7 +68,7 @@ SUBROUTINE TRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PSPVORG,PSPDIVG,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,LGPQ     ,LSPO3
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG
 USE YOMCT0   , ONLY : NPROC    ,NPRTRV   ,NPRTRN   ,NPRTRW
 USE YOMMP    , ONLY : NPRCIDS  ,NPTRSV   ,NCOMBFLEN, &
             &MYSETV   ,MYSETN   ,NPTRSVF  ,NPTRLL   ,&
@@ -79,6 +77,7 @@ USE YOMMP    , ONLY : NPRCIDS  ,NPTRSV   ,NCOMBFLEN, &
 USE YOMTAG   , ONLY : MTAGMS
 USE YOMMPI   , ONLY : MREALT
 USE YOMLUN   , ONLY : NULOUT
+USE YOM_YGFL , ONLY : YGFL
 USE MPL_MODULE
 
 IMPLICIT NONE
@@ -88,11 +87,11 @@ INTEGER_M,INTENT(IN) :: KTYPE
 LOGICAL,INTENT(IN) :: LDFULLM
 
 REAL_B,INTENT(IN)    :: PPVOR(:,:),PPDIV(:,:)
-REAL_B,INTENT(IN)    :: PPT  (:,:),PPQ  (:,:)
-REAL_B,INTENT(IN)    :: PPO3 (:,:),PPSP (:)
+REAL_B,INTENT(IN)    :: PPT  (:,:),PPGFL  (:,:,:)
+REAL_B,INTENT(IN)    :: PPSP (:)
 REAL_B,INTENT(OUT)   :: PSPVORG(:,:),PSPDIVG(:,:)
-REAL_B,INTENT(OUT)   :: PSPTG  (:,:),PSPQG  (:,:)
-REAL_B,INTENT(OUT)   :: PSPO3G (:,:),PSPSPG (:)
+REAL_B,INTENT(OUT)   :: PSPTG  (:,:),PSPGFLG(:,:,:)
+REAL_B,INTENT(OUT)   :: PSPSPG (:)
 
 
 END SUBROUTINE TRMTOS

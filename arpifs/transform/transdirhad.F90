@@ -33,25 +33,15 @@ SUBROUTINE TRANSDIRHAD(CDCONF)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NPROMA    ,NGT1   ,NFGPUA    ,NGPBLKS
-USE YOMOMPDIST , ONLY : LOMPDIST, GT1
 
 IMPLICIT NONE
 CHARACTER*9 CDCONF
 
-INTERFACE
-#include "transdir_mdlad.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 
-IF(.NOT.ALLOCATED(GT1)) ALLOCATE(GT1(NPROMA,NGT1+NFGPUA,NGPBLKS))
-GT1(:,:,:) = _ZERO_
-
-CALL TRANSDIR_MDLAD(CDCONF(8:8),GT1)
+CALL TRANSDIR_MDLAD(CDCONF(8:8))
 
 !     ------------------------------------------------------------------
-
-RETURN
 
 END SUBROUTINE TRANSDIRHAD

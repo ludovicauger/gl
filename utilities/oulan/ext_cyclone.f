@@ -249,19 +249,22 @@
 !  Copie de l'observation sur le fichier d'obs.
 
         IF ( INBP.GT.0 ) THEN
+          ILPREND = 1
           IF ( ICODPRO.EQ.25 ) THEN
-            I_NB_CRC_P = I_NB_CRC_P + 1
+            I_NB_CRC_P    = I_NB_CRC_P + 1
+            CLINDIC(3:10) = '      25'
           ELSE IF ( ICODPRO.EQ.34 ) THEN
-            I_NB_JAP_P   = I_NB_JAP_P + 1
+            I_NB_JAP_P    = I_NB_JAP_P + 1
+            CLINDIC(3:10) = '      34'
           ELSE IF ( ICODPRO.EQ.52 ) THEN
-            I_NB_USA_P     = I_NB_USA_P + 1
+            I_NB_USA_P    = I_NB_USA_P + 1
+            CLINDIC(3:10) = '      52'
           ELSE
-            I_NB_AUT_P   = I_NB_AUT_P + 1
+            ILPREND       = 0
           ENDIF
-          WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
-     &                     IDAT,IETM,ZALT,INLV,IRFL,ISTD,
-     &                     (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
-     &                     IFLG(J),J=1,INBP)
+          IF ( ILPREND.EQ.1 ) WRITE (NULOBI,*) IRLN,IOTP,IOCH,
+     &      CLLAT,CLLON,CLINDIC,IDAT,IETM,ZALT,INLV,IRFL,ISTD,
+     &      (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),IFLG(J),J=1,INBP)
           KNBMECR = KNBMECR + 1
           KNBWAG  = KNBWAG + 1
         ENDIF
@@ -277,16 +280,6 @@
      & 'mbre de messsages retenus',//,2X,'CRC La Reunion',14X,I6,26X,
      & I6,/,5X,'Japon',20X,I6,26X,I6,/,6X,'USA',21X,I6,26X,I6,/,5X,
      & 'autre',20X,I6,26X,I6,/)
-
-!-----------------------------------------------------------------------
-
-      IL_EST_LA = 0
-      IL_EST_LA = I_NB_JAP + I_NB_USA + I_NB_AUT
-      IF ( IL_EST_LA.GT.0 ) THEN
-        OPEN (69,FILE='COUCOU',FORM='FORMATTED',STATUS='NEW')
-        WRITE (69,*) I_NB_JAP,I_NB_USA,I_NB_AUT
-        CLOSE (69)
-      ENDIF
 
 !-----------------------------------------------------------------------
 

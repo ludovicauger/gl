@@ -1,4 +1,4 @@
-SUBROUTINE JGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,PSPSP,&
+SUBROUTINE JGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,&
                   &KSPSTA,KSPEND,KVALUE)
 
 !**** *JGHCOR*    - MULTIPLICATION OF NORMALISED BACKGROUND ERRORS
@@ -21,8 +21,7 @@ SUBROUTINE JGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,PSPSP,&
 !               PSPVOR : Vorticity
 !               PSPDIV : Divergence 
 !               PSPT   : Temperature
-!               PSPQ   : Humidity
-!               PSPO3  : Ozone
+!               PSPGFL : GFL
 !               PSPSP  : Surface Pressure
 !               KSPSTA : First spectral coefficient treated
 !               KSPEND : Last spectral coefficient treated
@@ -60,14 +59,15 @@ SUBROUTINE JGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,PSPSP,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,LSPO3
-USE YOMJG    , ONLY : LNOQ     ,FGSCNM
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG
+USE YOMJG    , ONLY : FGSCNM
 USE YOMMP    , ONLY : MYLEVS, NPSP
+USE YOM_YGFL , ONLY : YQ,YO3
 
 IMPLICIT NONE
 
 LOGICAL,INTENT(IN) :: LDTOUQ
 INTEGER_M,INTENT(IN) :: KSPSTA,KSPEND,KVALUE(:)
 REAL_B,INTENT(INOUT) :: PSPVOR(:,:),PSPDIV(:,:)
-REAL_B,INTENT(INOUT) :: PSPT(:,:),PSPQ(:,:),PSPO3(:,:),PSPSP(:)
+REAL_B,INTENT(INOUT) :: PSPT(:,:),PSPGFL(:,:,:),PSPSP(:)
 END SUBROUTINE JGHCOR

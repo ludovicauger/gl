@@ -5,17 +5,17 @@ SUBROUTINE NNMI3AD
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NCPEC    ,&
             &NCPEC2   ,NTMAX    ,NTPEC2
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP,&
+            &SP5A3, SP5A2
 USE YOMLAP   , ONLY : NASM0    ,NSTREL
 USE YOMDYN   , ONLY : TSTEP    ,TDT
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,&
-            &NVMODPP  ,LRPIMP   ,LSPNDG   ,LRSPSL   ,LEULNMI
+            &NVMODPP  ,LRPIMP   ,LSPNDG   ,LRSPSL
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NSTART   ,LSLAG    ,LTWOTL
 USE YOMCT1   , ONLY : N1SDI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
-USE YOMSP    , ONLY : SP5A3, SP5A2
 USE YOMVAR   , ONLY : LTRREF
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
@@ -76,15 +76,13 @@ USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 !        D.Dent     : 97-10-03 : Changed SECOND to USER_CLOCK
 !        C.Temperton: 98-04-06 : Correction of (benign?) bug  
 !        C.Temperton: 01-01-24 : Add LEULNMI to adjoint code  
-!	 G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
+!        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 !***************************************************************************
 #endif
 
 IMPLICIT NONE
 
 !     DUMMY REAL
-REAL_B :: ZDUM(1,1)
-
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: I, IMODE, IMODES, ISPACE, J, JITER, JK
 
@@ -94,6 +92,8 @@ LOGICAL :: LLRSPSL, LLSLAGX, LLTWOTLX
 !     LOCAL REAL SCALARS
 REAL_B :: ZT1, ZT2
 
+!    DUMMY REAL
+REAL_B :: ZDUM(1,1)
 
 INTERFACE
 #include "user_clock.h"
@@ -175,12 +175,10 @@ IF (NPSP == 1) ZSPDI(:)= _ZERO_
 ! Convert to Eulerian model for computation of tendencies,
 ! having first saved the value of the semi-Lagrangian switch.
 
-IF (LEULNMI) THEN
-  LLSLAGX  = LSLAG
-  LSLAG  = .FALSE.
-  LLTWOTLX = LTWOTL
-  LTWOTL = .FALSE.
-ENDIF
+LLSLAGX  = LSLAG
+LSLAG  = .FALSE.
+LLTWOTLX = LTWOTL
+LTWOTL = .FALSE.
 
 !     ------------------------------------------------------------------
 !     *******************************
@@ -362,10 +360,8 @@ CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
 
 !*    5.1   RESET SEMI-LAGRANGIAN SWITCH.
 
-IF (LEULNMI) THEN
-  LSLAG  = LLSLAGX
-  LTWOTL = LLTWOTLX
-ENDIF
+LSLAG  = LLSLAGX
+LTWOTL = LLTWOTLX
 
 997 FORMAT (1X,A,'':'',A,'':'',A,1X,F11.5,' CPU S IN ITERATION')
 998 FORMAT (' INITIAL. , 3D NNMI : ITERATION ',I2,' / ',I2)

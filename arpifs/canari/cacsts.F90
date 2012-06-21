@@ -60,7 +60,8 @@ USE YOMDPHY  , ONLY : NGP      ,NCSS
 USE YOMCST   , ONLY : RPI      ,RTT      ,RG
 USE YOMPHY   , ONLY : LSOLV    ,LFGEL
 USE YOMPHY1  , ONLY : SODELX   ,GCONV    ,RD1      ,RTINER   ,          &
-                     &WCRIN    ,WPMX     ,WSMX     ,NTVGLA   ,TMERGL
+                     &WCRIN    ,WPMX     ,WSMX     ,NTVGLA   ,TMERGL   ,&
+                     &RZHZ0G   ,RZHZ0M
 USE YOMDAG   , ONLY : NECHGU
 USE YOMCLI   , ONLY : SALBB    ,SALBM    ,SEMIB    ,SEMIM    ,SZZ0B    ,&
                      &SZZ0M
@@ -82,7 +83,7 @@ USE PTRGP0   , ONLY : MXTRP20  ,MTSLNU0  ,MQLINU0  ,MFSNNU0  ,          &
 USE PTRGPD   , ONLY : MVFZ0F   ,MVFITM   ,MVFVEG   ,MVVIVEG  ,          &
                      &MVVRSMIN ,MVVARG   ,MVVSAB   ,MVVD2    ,MVVLAI   ,&
                      &MVXTSC   ,MVXSNO   ,MVXPWS   ,MVXPWP   ,MVXTPC   ,&
-                     &MVFALBF  ,MVFEMISF
+                     &MVFALBF  ,MVFEMISF ,MVVZ0H
 
 IMPLICIT NONE
 
@@ -450,18 +451,17 @@ DO JROF = 1 , KNBPT
 !*   2.6  Mise a jour des constantes de surface sur mer,
 !*        en fonction de la banquise
 
-! voir s'il faut traiter les longueurs de rugosite !!!
   IF ( PGP(JROF,MVFITM) <= _HALF_ ) THEN
     IF ( PGP(JROF,MTRENU0) <= TMERGL ) THEN
-      PGP(JROF,MVFALBF) = SALBB
+      PGP(JROF,MVFALBF)  = SALBB
       PGP(JROF,MVFEMISF) = SEMIB
-!      PGP(JROF,MVFZ0F ) = SZZ0B*RG
-!      PGP(JROF,MVVZ0H ) = SZZ0B*RG  ???
+      PGP(JROF,MVFZ0F )  = SZZ0B*RG
+      PGP(JROF,MVVZ0H )  = RZHZ0G*SZZ0B*RG
     ELSE
-      PGP(JROF,MVFALBF) = SALBM
+      PGP(JROF,MVFALBF)  = SALBM
       PGP(JROF,MVFEMISF) = SEMIM
-!      PGP(JROF,MVFZ0F ) = SZZ0M*RG
-!      PGP(JROF,MVZZ0H ) = SZZ0M*RG  ???
+      PGP(JROF,MVFZ0F )  = SZZ0M*RG
+      PGP(JROF,MVVZ0H )  = RZHZ0M*SZZ0M*RG
     ENDIF
   ENDIF
 

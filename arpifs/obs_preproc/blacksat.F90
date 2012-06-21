@@ -18,6 +18,7 @@ SUBROUTINE BLACKSAT(KSET)
 !                  traitement ers
 !     03/04/2000   -hirs6 sur glace + adaptation F.R.
 !     07/08/2001   traitement rad1C
+!     26/06/2003   traitement HIRS et optimisation AMSUA D.Lacroix 
 !-------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -44,12 +45,17 @@ INTEGER_M :: JOBS, IOBTYP, ICMDPT
 INTEGER_M :: ICMLSQ, JNLV, ICMVNM
 INTEGER_M :: ICMPPP, ISCPOS
 INTEGER_M :: ICDT, IWINDOW_CH(0:MXSENSOR), ISSIOB, ICHOFF
-REAL_B :: ZWCD(0:MXSENSOR), ZWCD_CH12, ZWCD_CH4, ZWCD_CH5
-REAL_B :: ZMODOR, ZCMLAT, ZTS, ZCMLSQ
+INTEGER_M :: ICLWP_CH1(0:MXSENSOR), ICLWP_CH2(0:MXSENSOR)
+INTEGER_M :: ICLD_CH11, ICLD_CH12
+REAL_B :: ZWCD(0:MXSENSOR)
+REAL_B :: ZMODOR, ZCMLAT, ZTS, ZCMLSQ, ZAZIM
+REAL_B :: ZCLWP, ZCLWP_CH1, ZCLWP_CH2, D0, D1, D2
+REAL_B :: ZCLD_CH11, ZCLD_CH12
 REAL_B :: PRED_SST,ZVR_CH791,ZVR_CH914,ZVR_CH1285,ZVR_CH1301
 REAL_B :: ZTB(JPTCHAN), ZDP(JPTCHAN), ZVR(JPTCHAN)
 
 ! initialisations pour tovs
+INTEGER_M :: IBL_PARTOUT(JPTCHAN)
 INTEGER_M :: IBL_TERRE(JPTCHAN)
 INTEGER_M :: IBL_MODORO(JPTCHAN)
 INTEGER_M :: IBL_MER(JPTCHAN)
@@ -73,35 +79,28 @@ IBL_SEAICE(:)=1
 LFLAG=.TRUE.
 
 ! num canaux        1  2  3  4  5  6  7  8  9 10 11 12 13 14
-!                  15 16 17 18 19 20 21 22 23 24 25 26 27
-IBL_TERRE(1:27)=(/  1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1,&
-              &     1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1 /)
-IBL_MODORO(1:27)=(/ 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
-              &     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1 /)
-IBL_MER(1:27)=(/    1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,&
-              &     0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1 /)
-IBL_NUAGEUX(1:27)=(/1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
-              &     1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1 /)
-IBL_LAT(1:27)=(/    1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
-              &     1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1 /)
-IBL_SEAICE(1:27)=(/ 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
-              &     1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1 /)
+! hirs             15 16 17 18 19 20 21 22 23 24 25 26 27
+IBL_PARTOUT(1:27)=(/1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 1, 0,&
+     &              0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 /)
+!IBL_PARTOUT(1:27)=(/1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1,&
+!     &              1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 /)
+IBL_TERRE(1:27)=(/  0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1,&
+     &              1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 /)
+IBL_MODORO(1:27)=(/ 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1,&
+     &              1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 /)
+!IBL_TERRE(1:27)=(/  1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1,&
+!              &     1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1 /)
+!IBL_MODORO(1:27)=(/ 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
+!              &     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1 /)
+!IBL_MER(1:27)=(/    1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,&
+!              &     0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1 /)
+!IBL_NUAGEUX(1:27)=(/1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
+!              &     1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1 /)
+!IBL_LAT(1:27)=(/    1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
+!              &     1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1 /)
+!IBL_SEAICE(1:27)=(/ 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
+!              &     1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1 /)
  
-! Blacklist all HIRS !!!!
-!IBL_TERRE(1:27)=(/  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
-!              &     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 /)
-!IBL_MODORO(1:27)=(/ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
-!              &     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 /)
-!IBL_MER(1:27)=(/    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
-!              &     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 /)
-!IBL_NUAGEUX(1:27)=(/1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
-!              &     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 /)
-!IBL_LAT(1:27)=(/    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
-!              &     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 /)
-!IBL_SEAICE(1:27)=(/ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
-!              &     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 /)
-! And search for "Blacklist all HIRS !!!!"
-
 
 ! num canaux             28 29 30 31 32 33 34 35 36 37 38 39 40 41 42
 ! amsua                   1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 
@@ -146,6 +145,12 @@ IWINDOW_CH(:) = 0
 IWINDOW_CH(MSENSOR_HIRS) = 8
 IWINDOW_CH(MSENSOR_AMSUA)= 4
 IWINDOW_CH(MSENSOR_AIRS) = 787
+ICLWP_CH1(:) = 0
+ICLWP_CH2(:) = 0
+ICLWP_CH1(MSENSOR_AMSUA) = 1
+ICLWP_CH2(MSENSOR_AMSUA) = 2
+ICLD_CH11                = 11
+ICLD_CH12                = 12
 
 !     ------------------------------------------------------------------
 
@@ -228,7 +233,7 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
       ICMLSQ = 1                 ! terre
     ENDIF
     ZTS    = ROBHDR(JOBS,MDB1BCP3A)
-
+    ZAZIM  = SATHDR(JOBS,MDBSABA) ! azimuth
     ISCPOS = SATHDR(JOBS,MDBFOVA) ! position de scan
     ISSIOB = MOBHDR(JOBS,MDBSSIA)
 
@@ -246,21 +251,19 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
 
     DATUM_INIT_CHECK: DO JNLV = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
        ICMPPP = ROBODY(JNLV,MDBPPP)
-       IF(ICMPPP == IWINDOW_CH(ISSIOB)) THEN
-          ZWCD(ISSIOB) = ROBODY(JNLV,MDBOMF)
-       ENDIF
-!  Evaluate Obs-guess departure for HIRS channels 12, 4, 5 and 6
+
+       IF(ICMPPP == IWINDOW_CH(ISSIOB)) ZWCD(ISSIOB) = ROBODY(JNLV,MDBOMF)
+       IF(ICMPPP == ICLWP_CH1(ISSIOB))  ZCLWP_CH1 = ROBODY(JNLV,MDBVAR)
+       IF(ICMPPP == ICLWP_CH2(ISSIOB))  ZCLWP_CH2 = ROBODY(JNLV,MDBVAR)
+       IF(ICMPPP == ICLD_CH11)          ZCLD_CH11 = ROBODY(JNLV,MDBOMF)
+       IF(ICMPPP == ICLD_CH12)          ZCLD_CH12 = ROBODY(JNLV,MDBOMF)
+
+
+!  Evaluate Obs-guess departure for HIRS channel 8
        IF (ISSIOB == MSENSOR_HIRS ) THEN
-          IF (ICMPPP == 12) THEN
-            ZWCD_CH12= ROBODY(JNLV,MDBOMF)
-          ENDIF
-          IF (ICMPPP == 4) THEN
-            ZWCD_CH4= ROBODY(JNLV,MDBOMF)
-          ENDIF
-          IF (ICMPPP == 5) THEN
-            ZWCD_CH5= ROBODY(JNLV,MDBOMF)
-          ENDIF
+          IF (ICMPPP == IWINDOW_CH(ISSIOB)) ZWCD(ISSIOB)= ROBODY(JNLV,MDBOMF)
        ENDIF
+
 !  Evaluate predicted SST for AIRS from channels 791, 914, 1285 & 1301
        IF (ISSIOB == MSENSOR_AIRS ) THEN
           IF (ICMPPP == 791) THEN
@@ -283,64 +286,122 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
     IF (LFLAG) THEN
 
 !   Tests on HIRS channels
-
-     IF (ISSIOB == MSENSOR_HIRS ) THEN
+!   3 Pixels on each scan edge are eliminated
+    IF (ISSIOB == MSENSOR_HIRS ) THEN
+      IBL_SET(1:27)=IBL_PARTOUT(1:27)
+      IF ((ISCPOS.LE.3) .OR. (ISCPOS.GE.54)) THEN
+        IBL_SET(1:27)=1
+      ELSE
         IF (ICMLSQ == 1) THEN
           IBL_SET(1:19) = IBL_SET(1:19) + IBL_TERRE(1:19)
           IF(ZMODOR > 1500) IBL_SET(1:19) = &
-                         &  IBL_SET(1:19) + IBL_MODORO(1:19)
+                &  IBL_SET(1:19) + IBL_MODORO(1:19)
         ENDIF
-        IF (ICMLSQ == 0 ) THEN
-          IBL_SET(1:19) = IBL_SET(1:19) + IBL_MER(1:19)
-          IF(ZTS < 271.45_JPRB) IBL_SET(1:19) = &
-                         &  IBL_SET(1:19) + IBL_SEAICE(1:19)
+
+        ! Rejection of all channels over seaice
+        IF ((ZTS < 271.45_JPRB) .AND. (ICMLSQ == 0)) THEN
+          IBL_SET( 1:19)=IBL_SET( 1:19)+1
+        ENDIF 
+
+!       ! Blacklist at high latitudes
+!       IF ( (ZCMLAT >= 70.) .OR. (ZCMLAT <= -70.) ) THEN
+!         IBL_SET( 1:19)=IBL_SET( 1:19)+1
+!       ENDIF
+
+        ! Tests de contamination nuageuse
+
+        IF (ZCLD_CH11 < -3.0) IBL_SET(11) = 1
+        IF (ZCLD_CH12 < -3.0) IBL_SET(12) = 1
+
+        IF ((ZWCD(ISSIOB) < -1.0) .OR. (ZWCD(ISSIOB) > 2.0)) IBL_SET(7) = 1
+        IF (ABS(ZWCD(ISSIOB)) > 4.0) IBL_SET(11) = 1
+        IF (ABS(ZWCD(ISSIOB)) > 10.0) IBL_SET(12) = 1
+
+        ! Area : 90S-60S
+        IF ( (ZCMLAT >= -90.) .AND. (ZCMLAT <= -60.) ) THEN
+          IF (ABS(ZWCD(ISSIOB)) > 12.0) IBL_SET(4) = 1
+          IF (ABS(ZWCD(ISSIOB)) > 6.0) IBL_SET(5) = 1
+          IF (ABS(ZWCD(ISSIOB)) > 4.0) IBL_SET(6) = 1
+          IF (ABS(ZWCD(ISSIOB)) > 3.0) IBL_SET(14) = 1
+          IF (ABS(ZWCD(ISSIOB)) > 4.0) IBL_SET(15) = 1
         ENDIF
-        IF ( ZWCD(ISSIOB) < -1.0_JPRB ) THEN
-           IBL_SET(1:19) = IBL_SET(1:19) + IBL_NUAGEUX(1:19)
-           IF( ABS(ZCMLAT) < 30._JPRB ) IBL_SET(1:19) = &
-                         &  IBL_SET(1:19) + IBL_LAT(1:19)
+        ! Area : 60S-30S
+        IF ( (ZCMLAT > -60.) .AND. (ZCMLAT <= -30.) ) THEN
+          IF (ABS(ZWCD(ISSIOB)) > 10.0) IBL_SET(4) = 1
+          IF (ABS(ZWCD(ISSIOB)) > 4.0) IBL_SET(5) = 1
+          IF (ABS(ZWCD(ISSIOB)) > 3.0) IBL_SET(6) = 1
+          IF ((ZWCD(ISSIOB) < -2.5) .OR. (ZWCD(ISSIOB) > 3.0)) IBL_SET(14) = 1
+          IF (ABS(ZWCD(ISSIOB)) > 3.0) IBL_SET(15) = 1
         ENDIF
-        IF ( (ZWCD_CH12 < -10.0_JPRB) .OR. &
-         &  ((ABS(ZWCD_CH4) > 1.0_JPRB).AND.&
-            (ABS(ZWCD_CH5) > 1.0_JPRB))) THEN
-            IBL_SET(1:19) = IBL_SET(1:19) + IBL_NUAGEUX(1:19)
-            IBL_SET(12)=1
-            IF( ABS(ZCMLAT) < 30._JPRB ) IBL_SET(1:19) = &
-                         &  IBL_SET(1:19) + IBL_LAT(1:19)
+        ! Area : 30S-30N
+        IF ( (ZCMLAT > -30.) .AND. (ZCMLAT <= 30.) ) THEN
+          IF (ABS(ZWCD(ISSIOB)) > 5.0) IBL_SET(4) = 1
+          IF ((ZWCD(ISSIOB) < -2.0) .OR. (ZWCD(ISSIOB) > 3.0)) IBL_SET(5) = 1
+          IF ((ZWCD(ISSIOB) < -1.5) .OR. (ZWCD(ISSIOB) > 3.0)) IBL_SET(6) = 1
+          IF ((ZWCD(ISSIOB) < -1.6) .OR. (ZWCD(ISSIOB) > 3.0)) IBL_SET(14) = 1
+          IF ((ZWCD(ISSIOB) < -2.0) .OR. (ZWCD(ISSIOB) > 3.0)) IBL_SET(15) = 1
         ENDIF
-        IF (ZWCD_CH4 < -1.0_JPRB) THEN
-            IBL_SET(1:19)=1
-            IBL_SET(2) = 0
+        ! Area : 30N-60N
+        IF ( (ZCMLAT > 30.) .AND. (ZCMLAT <= 60.) ) THEN
+          IF (ABS(ZWCD(ISSIOB)) > 8.0) IBL_SET(4) = 1
+          IF (ABS(ZWCD(ISSIOB)) > 4.0) IBL_SET(5) = 1
+          IF (ABS(ZWCD(ISSIOB)) > 3.0) IBL_SET(6) = 1
+          IF ((ZWCD(ISSIOB) < -2.0) .OR. (ZWCD(ISSIOB) > 3.0)) IBL_SET(14) = 1
+          IF (ABS(ZWCD(ISSIOB)) > 3.0) IBL_SET(15) = 1
         ENDIF
-! Blacklist all HIRS !!!!
-!       IBL_SET(1:19)=1
-! Blacklist all HIRS !!!!
+        ! Area : 60N-90N
+        IF ( (ZCMLAT >= 60.) .AND. (ZCMLAT <= 90.) ) THEN
+          IF (ABS(ZWCD(ISSIOB)) > 8.0) IBL_SET(4) = 1
+          IF (ABS(ZWCD(ISSIOB)) > 4.0) IBL_SET(5) = 1
+          IF (ABS(ZWCD(ISSIOB)) > 3.0) IBL_SET(6) = 1
+          IF ((ZWCD(ISSIOB) < -2.5) .OR. (ZWCD(ISSIOB) > 3.0)) IBL_SET(14) = 1
+          IF (ABS(ZWCD(ISSIOB)) > 3.0) IBL_SET(15) = 1
+        ENDIF
+      ENDIF
+
 
 !   Tests on AMSUA channels
 !   3 Pixels on each scan edge are eliminated
 
-     ELSE IF (ISSIOB == MSENSOR_AMSUA ) THEN
-       IF ((ISCPOS.LE.3) .OR. (ISCPOS.GE.28)) THEN
-             IBL_SET(28:42)=1
-       ELSE
-         IF (ICMLSQ == 1) THEN
-           IBL_SET(28:42)=IBL_SET(28:42)+IBL_TERRE(28:42)
-           IF (ZMODOR >  500) IBL_SET(32)=IBL_SET(32)+IBL_MODORO(32)
-           IF (ZMODOR > 1500) IBL_SET(33)=IBL_SET(33)+IBL_MODORO(33)
-         ENDIF
+    ELSE IF (ISSIOB == MSENSOR_AMSUA ) THEN
+      IF ((ISCPOS.LE.3) .OR. (ISCPOS.GE.28)) THEN
+        IBL_SET(28:42)=1
+      ELSE
+        IF (ICMLSQ == 1) THEN
+          IBL_SET(28:42)=IBL_SET(28:42)+IBL_TERRE(28:42)
+          IF (ZMODOR >  500) IBL_SET(32)=IBL_SET(32)+IBL_MODORO(32)
+          IF (ZMODOR > 1500) IBL_SET(33)=IBL_SET(33)+IBL_MODORO(33)
+        ENDIF
 
-         IF (ICMLSQ == 0) THEN
-           IBL_SET(28:42)=IBL_SET(28:42)+IBL_MER(28:42)
-           IF (ZTS < 271.45_JPRB) IBL_SET(28:42)=&
-                                & IBL_SET(28:42)+IBL_SEAICE(28:42)
-         ENDIF
- 
-         IF (ABS(ZWCD(ISSIOB)) > 1.5) THEN
-           IBL_SET(28:42)=IBL_SET(28:42)+IBL_NUAGEUX(28:42)
-           IF (ABS(ZCMLAT) <= 30.) THEN
-             IBL_SET(28:42)=IBL_SET(28:42)+IBL_LAT(28:42)
-           ENDIF
-         ENDIF
+        IF (ICMLSQ == 0) THEN
+          IBL_SET(28:42)=IBL_SET(28:42)+IBL_MER(28:42)
+          IF (ZTS < 271.45_JPRB) IBL_SET(28:42)=&
+                               & IBL_SET(28:42)+IBL_SEAICE(28:42)
+        ENDIF
+
+        ZCLWP = 0
+        IF (             (ICMLSQ == 0) .AND. (ZTS >= 271.45_JPRB) .AND. &
+             & (ZCLWP_CH1 < 285._JPRB) .AND. (ZCLWP_CH2 < 285._JPRB) ) THEN
+          ! Calcul du CLWP
+          D0 = 8.240 - (2.622 - 1.846*COS(ZAZIM))*COS(ZAZIM)
+          D1 = 0.754
+          D2 = -2.265
+          ZCLWP = COS(ZAZIM)*(D0 + D1*LOG(285.0-ZCLWP_CH1) + D2*LOG(285.0-ZCLWP_CH2))
+        ENDIF
+
+        IF ( (ICMLSQ == 0) .AND. ((ABS(ZWCD(ISSIOB)) > 0.7) .OR. (ZCLWP > 0.1_JPRB)) ) THEN
+          IBL_SET(28:42)=IBL_SET(28:42)+IBL_NUAGEUX(28:42)
+          IF (ABS(ZCMLAT) <= 30.) THEN
+            IBL_SET(28:42)=IBL_SET(28:42)+IBL_LAT(28:42)
+          ENDIF
+        ENDIF
+
+        IF ( (ICMLSQ == 1) .AND. (ABS(ZWCD(ISSIOB)) > 0.7))  THEN
+          IBL_SET(28:42)=IBL_SET(28:42)+IBL_NUAGEUX(28:42)
+          IF (ABS(ZCMLAT) <= 30.) THEN
+            IBL_SET(28:42)=IBL_SET(28:42)+IBL_LAT(28:42)
+          ENDIF
+        ENDIF
 
        ENDIF
 

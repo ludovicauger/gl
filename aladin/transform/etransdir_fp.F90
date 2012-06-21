@@ -33,6 +33,7 @@ SUBROUTINE ETRANSDIR_FP(PGP)
 !        Original : 00-10-25
 !    R. El Khatib : 01-03-28 More appropriate ordering
 !    R. El Khatib : 03-04-17 Fullpos improvments
+!    Y. Seity     : 03-09-29 Phasing for AL27 (add call Gstats)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -81,9 +82,10 @@ ENDIF
 
 !    3. Transfer to the post-processing spectral arrays
 
+CALL GSTATS(1960,0)
 CALL FPTSA_DIR(PSCA=ZSPSCA(:,:),PVOR=ZSPVOR(:,:),PDIV=ZSPDIV(:,:), &
  & PUMEAN=ZMEANU(:),PVMEAN=ZMEANV(:))
-
+CALL GSTATS(1960,1)
 !     ------------------------------------------------------------------
 
 RETURN

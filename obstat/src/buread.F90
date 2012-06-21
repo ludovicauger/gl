@@ -27,8 +27,9 @@ real ztime
 character ctyp*50
 character*3 cerr          ! string to hold error code
 
-real, allocatable :: zbuf(:,:)   ! buffer array used to pack subsets
-character(len=10), allocatable :: zbufstid(:)
+integer, allocatable :: ibuf(:,:)      ! buffer array used to pack subsets
+real,    allocatable :: zbuf(:,:)      ! buffer array used to pack subsets
+character(len=10), allocatable :: chbufstid(:)
 integer nfbkdimold               ! to remember size of zbuf
 integer nbset            ! number of subsets
 integer idxset            ! set offset or zero
@@ -79,7 +80,7 @@ ictchunk=ictchunk+1
 ! Informative printout - would be much better with a hash-table !
 if (iverb>1) then
   ctyp='??? '
-  do jk=1,size(isubtypcode)
+  do jk=1,size(isubtypcode,dim=1)
     if (isubtypcode(jk,ndatabase)==isubtyp) ctyp=csubtypname(jk)
   enddo
   print '(''buread: subtyp='',i4,2x,a)',isubtyp,trim(ctyp)
@@ -87,7 +88,8 @@ endif
 
 ielem=jelem
 ! previously  if (isecsup(6)>1) ielem=min(jwork/isecsup(6),jelem)    ! ????
-if (isecsup(6)>1) ielem=jwork/isecsup(6)
+if (isecsup(6)>1) ielem=kvals/isecsup(6)
+if(ielem > kelem) ielem=kelem
 call bufrex(inwords,ibufrProduct,isecsup,isec0,isec1,isec2,isec3,isec4, &
             ielem,cnames,cunits,jvals,values,cEntries,iret)
 write(cerr,'(a3)') iret
@@ -100,10 +102,12 @@ if ((iverb>3).and.(iverb/=7)) call buprtdebug          ! for debugging only
 ! Prepare for subset packing
 nbset=isec3(3)
 idxset=0
-if (.not.allocated(zfbk)) allocate (zfbk(nfbkdim,nbfbk))
-if (.not.allocated(zstid)) allocate (zstid(nfbkdim))
-zfbk(:,:)=rindef
-zstid(:)=' '  ! security
+if (.not.allocated(rfbk)) allocate (rfbk(nfbkdim,nbfbk_real))
+if (.not.allocated(mfbk)) allocate (mfbk(nfbkdim,nbfbk_real+1:nbfbk_real+nbfbk_int))
+if (.not.allocated(chstid)) allocate (chstid(nfbkdim))
+mfbk(:,:)=nindef
+rfbk(:,:)=rindef
+chstid(:)=' '  ! security
 
 ! stop timer
 call system_clock(k1,k2,k3)
@@ -142,7 +146,7 @@ loopsubsets : do jidx=1,nbset             ! Loop to expand subsets in product
       ! no timing in this rare case
       !if (iverb>1) print*,'buread:Using Paddy'' fix pbubox'
       !call pbubox(jidx,isecsup,ielem,ktdexp,cnames,cunits,jvals,values, &
-      !            ibox,iapp,ilen,iboxr,vals,0.,120000.,0,1,0.,iret)
+                  !ibox,iapp,ilen,iboxr,vals,0.,120000.,0,1,0.,iret)
       !if (iret/=0) call abor1('buread:Error pbubox failed')
     endif
   else
@@ -178,43 +182,52 @@ loopsubsets : do jidx=1,nbset             ! Loop to expand subsets in product
     endif
   endif
 
-  ! now the data must be loaded into zfbk at lines idxset+1:idxset+nbmess
+  ! now the data must be loaded into mfbk/rfbk at lines idxset+1:idxset+nbmess
   if (nbmess>0) then
     if (iverb>1) print*,'buread: got data to pack nb=',nbmess,' idxset=',idxset
-    ! Enlarge zfbk if necessary
+    ! Enlarge mfbk/rfbk if necessary
     if (idxset+nbmess>nfbkdim) then
       nfbkdimold=nfbkdim
       nfbkdim=2*(idxset+nbmess)+1
       if (nfbkdim>jmaxsize) &
-               call abor1('buread:Error buread: not enough memory for zfbk')
-      print*,'buread: enlarging zfbk to nfbkdim=',nfbkdim
-      ! Be careful to save any previous sets, before deallocating zfbk
+               call abor1('buread:Error buread: not enough memory for mfbk/rfbk')
+      print*,'buread: enlarging mfbk/rfbk to nfbkdim=',nfbkdim
+      ! Be careful to save any previous sets, before deallocating mfbk/rfbk
       if (idxset>0) then
-        allocate(zbuf(nfbkdimold,nbfbk))   ! carbon copy of zfbk
-        allocate(zbufstid(nfbkdimold))   ! carbon copy of zstid
+        allocate(zbuf(nfbkdimold,nbfbk_real))   ! carbon copy of rfbk
+        allocate(ibuf(nfbkdimold,nbfbk_real+1:nbfbk_real+nbfbk_int))  ! carbon copy of mfbk
+        allocate(chbufstid(nfbkdimold))                ! carbon copy of chstid
+        ibuf(:,:)=nindef
         zbuf(:,:)=rindef
-        zbufstid(:)=' '
-        zbuf(:,:)=zfbk(:,:)
-        zbufstid(:)=zstid(:)
+        chbufstid(:)=' '
+        zbuf(:,:)=rfbk(:,:)
+        ibuf(:,:)=mfbk(:,:)
+        chbufstid(:)=chstid(:)
       endif
-      if (allocated(zfbk)) deallocate(zfbk)
-      if (allocated(zstid)) deallocate(zstid)
-      allocate (zfbk(nfbkdim,nbfbk))
-      allocate (zstid(nfbkdim))
-      zfbk(:,:)=rindef
-      zstid(:)=' '
+      if (allocated(rfbk)) deallocate(rfbk)
+      if (allocated(mfbk)) deallocate(mfbk)
+      if (allocated(chstid)) deallocate(chstid)
+      allocate (rfbk(nfbkdim,nbfbk_real))
+      allocate (mfbk(nfbkdim,nbfbk_real+1:nbfbk_real+nbfbk_int))
+      allocate (chstid(nfbkdim))
+      rfbk(:,:)=rindef
+      mfbk(:,:)=nindef
+      chstid(:)=' '
       ! Restore previous sets if any
       if (idxset>0) then
-        zfbk(1:nfbkdimold,:)=zbuf(1:nfbkdimold,:)
-        zstid(1:nfbkdimold)=zbufstid(1:nfbkdimold)
+        rfbk(1:nfbkdimold,:)=zbuf(1:nfbkdimold,:)
+        mfbk(1:nfbkdimold,:)=ibuf(1:nfbkdimold,:)
+        chstid(1:nfbkdimold)=chbufstid(1:nfbkdimold)
         deallocate(zbuf)                   ! release zbuf now
-        deallocate(zbufstid)
+        deallocate(ibuf)                   ! release ibuf now
+        deallocate(chbufstid)
       endif
     endif
     ! Now load the new data
     if (iverb>1)print*,'buread: storing data at indices=',idxset+1,idxset+nbmess
-    zfbk(idxset+1:idxset+nbmess,:)=zfbmess(1:nbmess,:)
-    zstid(idxset+1:idxset+nbmess)=zstidmess(1:nbmess)
+    mfbk(idxset+1:idxset+nbmess,:)=mfbmess(1:nbmess,:)
+    rfbk(idxset+1:idxset+nbmess,:)=rfbmess(1:nbmess,:)
+    chstid(idxset+1:idxset+nbmess)=chstidmess(1:nbmess)
     idxset=idxset+nbmess
     nbdata=idxset
   else

@@ -5,7 +5,7 @@ SUBROUTINE CVAR2INAD (PVAZG)
 !     Purpose: Transform from Jb-normalized departures w.r.t. background
 !     --------           to model variables
 
-!     Externals: ADDFGSA MLTEPSINAD CVARU2IAD BALVERTAD BALSTATAD CVARU3IAD
+!     Externals: CVARU2IAD BALVERTAD BALSTATAD CVARU3IAD
 !     ----------
 
 !     Author.    W. HECKLEY    *ECMWF*
@@ -38,90 +38,71 @@ SUBROUTINE CVAR2INAD (PVAZG)
 
 #include "tsmbkind.h"
 
-USE YOMJG    , ONLY : LSUBFG   ,LJBENER  ,L_JBVCOORD, &
-                      &RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
-                      &LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPQ       ,SPT, SP7VOR, SP7T
-USE YOMJGPV  , ONLY : LBALPV
-USE YOMCT0   , ONLY : LELAM
-USE YEMLAP   , ONLY : NESM0
-USE YOMLAP   , ONLY : NASM0
-USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
-USE YOMCVA   , ONLY : SCALPSQRT_DV, RSCALPSQRT_DV
+USE YOMCVA   , ONLY : NVAPARAM, SCALPSQRT_DV, RSCALPSQRT_DV
 USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,SKFROT   ,SKFMAT   ,SKFSUBMAT
+USE YOMVAR   , ONLY : LTOVSCV, LMODERR
+USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER
+USE YOMANCS  , ONLY : RMDI
+USE YEMVARGP , ONLY : LEVARGP
+USE YOMMP    , ONLY : MYLEVS
+USE ESTIM_PARAM, ONLY: ESTPARAM, EPARAMMN
+USE MODEL_ERROR, ONLY: LQEQB, SPMODERR
 USE CONTROL_VECTORS
 USE CONTROL_VECTORS_COMM
+USE MPL_MODULE
 
 IMPLICIT NONE
 
 TYPE(control_vector), INTENT(INOUT) :: PVAZG
 
-REAL_B :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2)
+TYPE(control_vector) :: ZVAZX
 REAL_B :: ZWORK1(NSKFVECS)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JI, JJ
-
-!     LOCAL REAL SCALARS
 REAL_B :: ZPS
+INTEGER_M :: JI, JJ, ii, idim
 
 !     ------------------------------------------------------------------
 
-!     1.    Convert X into X+Xb : add first-guess
-!           -------------------------------------
+CALL ALLOCATE_CTLVEC(ZVAZX)
 
-!mf IF (LSUBFG) CALL ADDFGSA <-- this routine does nothing!!
-
-!     2.    P to (T,ps) and balance transforms
-!           ----------------------------------
-
-IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
-
-!         Integrated statistical balance option :
-!         Infer balanced part of (T,ps) and divergence from vorticity
-  IF (LELAM) THEN
-    CALL EBALVERTAD(ZZP)
-    CALL EBALSTATAD(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP,BFACT)
-  ELSEIF (LBALPV) THEN
-    CALL BALSTATPVAD
-  ELSE
-    IF (LJB_OMEGA_BALANCE) THEN
-      ZDIV(:,:) = SPDIV(:,:)
-      CALL BALOMEGAAD (SPVOR,SPT,SP7VOR,SP7T,ZDIV)
-    ENDIF
-    CALL BALVERTAD(ZZP)
-    IF (LJB_NONLINEAR_BALANCE) THEN
-      CALL BALNONLINAD (SPVOR,SP7VOR,ZZP)
-    ELSE
-      CALL BALSTATAD(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
-    ENDIF
-  ENDIF
+IF (LTOVSCV) THEN
+  WHERE (TOVSCVER(:,:)/=RMDI) TOVSCVX(:,:)=TOVSCVX(:,:)*TOVSCVER(:,:)
 ENDIF
 
-!     2.5   Interpolate from Jb vertical coordinate to model levels
+IF (LMODERR) CALL CVARMERRIN(SPMODERR)
 
-IF (L_JBVCOORD) CALL STEPOAD ('0AA00MAA0')
+IF (NVAPARAM>0) THEN
+  CALL MPL_ALLREDUCE(ESTPARAM,'SUM',LDREPROD=.FALSE.)
+  DO ii=1,NVAPARAM
+    ESTPARAM(ii) = ESTPARAM(ii) * EPARAMMN(ii)
+  ENDDO
+ENDIF
 
-!     3.    Square root of correlation operator
-!           -----------------------------------
+! Store in proper arrays
+CALL CAININ(ZVAZX)
 
-CALL CVARU3IAD(PVAZG)
+idim=SIZE(ZVAZX%initcv)
+CALL SQRTBINAD(idim,ZVAZX%initcv)
+
+IF (LMODERR.AND.LQEQB) THEN
+  idim=SIZE(ZVAZX%moderr)
+  CALL SQRTBINAD(idim,ZVAZX%moderr)
+ENDIF
 
 !     4.    Simplified Kalman Filter
 !           ------------------------
 
 IF (LSKF) THEN
-  PVAZG%data = PVAZG%data * SCALPSQRT_DV%data
+  ZVAZX%data = ZVAZX%data * SCALPSQRT_DV%data
 
   DO JJ=1,NSKFVECS
-    ZPS = DOT_PRODUCT(PVAZG,SKFROT(JJ))
-    PVAZG%data = PVAZG%data - ZPS*SKFROT(JJ)%data
+    ZPS = DOT_PRODUCT(ZVAZX,SKFROT(JJ))
+    ZVAZX%data = ZVAZX%data - ZPS*SKFROT(JJ)%data
   ENDDO
 
-  CALL ALLGATHER_CVSECTION(PVAZG,ZWORK1,1,NSKFVECS)
+  CALL ALLGATHER_CVSECTION(ZVAZX,ZWORK1,1,NSKFVECS)
 
   DO JJ=1,NSKFVECS
-    ZWORK1(JJ) = ZWORK1(JJ) - DOT_PRODUCT(SKFMAT(JJ),PVAZG)
+    ZWORK1(JJ) = ZWORK1(JJ) + DOT_PRODUCT(SKFMAT(JJ),ZVAZX)
   ENDDO
 
   DO ji=1,NSKFVECS
@@ -131,15 +112,19 @@ IF (LSKF) THEN
     ENDDO
   ENDDO
 
-  CALL SET_CVSECTION(ZWORK1,PVAZG,1,NSKFVECS)
+  CALL SET_CVSECTION(ZWORK1,ZVAZX,1,NSKFVECS)
 
   DO JJ=NSKFVECS,1,-1
-    ZPS = DOT_PRODUCT(PVAZG,SKFROT(JJ))
-    PVAZG%data = PVAZG%data - ZPS*SKFROT(JJ)%data
+    ZPS = DOT_PRODUCT(ZVAZX,SKFROT(JJ))
+    ZVAZX%data = ZVAZX%data - ZPS*SKFROT(JJ)%data
   ENDDO
 
-  PVAZG%data = PVAZG%data * RSCALPSQRT_DV%data
+  PVAZG%data = PVAZG%data + ZVAZX%data * RSCALPSQRT_DV%data
+ELSE
+  PVAZG%data = PVAZG%data + ZVAZX%data
 ENDIF
+
+CALL DEALLOCATE_CTLVEC(ZVAZX)
 
 RETURN
 END SUBROUTINE CVAR2INAD

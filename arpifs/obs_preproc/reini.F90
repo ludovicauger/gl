@@ -40,12 +40,18 @@ IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEV, INFO, IRET, JOBS
+INTEGER_M :: ILEV, INFO(1), IRET, JOBS
 
-REAL_B :: ZINFO
+REAL_B :: ZINFO(1)
 
 
 #include "fcobs.h"
+
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+#include "abortdb.h"
+END INTERFACE
 
 #include "openmp_obs.h"
 !*

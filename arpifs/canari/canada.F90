@@ -106,7 +106,7 @@ INTEGER_M :: IAD, IBP, IFLAG, IFLG, IITER, IIV, INUW,&
             &JH, JO, JSEL, JV, JVAR, JX
 
 !     LOCAL REAL SCALARS
-REAL_B :: PKZ1, ZA2, ZKZ, ZNU2, ZVAR
+REAL_B :: ZA2, ZKZ, ZNU2, ZVAR
 
 
 #include "qabitu.h"

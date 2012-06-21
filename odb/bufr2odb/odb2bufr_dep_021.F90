@@ -54,6 +54,7 @@
  INTEGER_M , intent(inout)    :: output_unit
  INTEGER_M , intent(inout)    :: error
 
+ INTEGER_M                  :: status, event1,rejected,not_analysis_varno
 !---------------------------------------------------------------------------------------------------
 
     INTEGER_M                  :: year,iyear
@@ -103,7 +104,7 @@
     INTEGER_M                  :: ioffset
     INTEGER_M                  :: n
     INTEGER_M                  :: jbodyold
-    INTEGER_M                  :: rdbtype
+    INTEGER_M                  :: rdbtype, ios
 
     INTEGER_M, parameter      :: number_of_departures=4
 
@@ -421,10 +422,14 @@ implicit none
          second=reminder - minute*100
 
          yident=transfer(hdr(jhdr,i_statid),yident)
-         if( subtype >= 1 .and. subtype <=8 ) then
-             read(yident,'(i8)') station_o
-         elseif(subtype == 21 ) then
-             read(yident,'(i8)') station_o
+         if(subtype == 21  ) then
+             read(yident,'(i8)',iostat=ios) station_o
+             if(ios /= 0) then
+               print*,'Internal read error ',ios
+               print*,'Statid =',yident , ' Subtype =',isubtype
+               print*,'station_o set to zero'
+               station_o=0
+             end if
          end if
 
 
@@ -505,10 +510,23 @@ implicit none
 
                case (  110 )
 !                            Pressure
-                    values(i_007004+iptsub)=body(jbody,j_obsvalue)
-                    if(body(jbody,j_ppcode) == _ONE_) then
-                       values(i_225255+iptsub)=body(jbody,j_fg_depar)
+
+                    if(body(jbody,j_obsvalue) /= rvind) then
+                       status=nint(body(jbody,j_status))
+                       event1=nint(body(jbody,j_event1))
+                       call gbyte(status,rejected,29,1)
+                       call gbyte(event1,not_analysis_varno,15,1)
+                       if( rejected == 1 .and. not_analysis_varno == 1) then
+                       else
+                          values(i_007004+iptsub)=body(jbody,j_obsvalue)
+                          values(i_225255+iptsub)=body(jbody,j_fg_depar)
+                       end if
                     end if
+
+!                   values(i_007004+iptsub)=body(jbody,j_obsvalue)
+!                   if(body(jbody,j_ppcode) == _ONE_) then
+!                      values(i_225255+iptsub)=body(jbody,j_fg_depar)
+!                   end if
                case (   41 )
 !                            u wind component 10 m
                     values(i_011192+iptsub)=body(jbody,j_obsvalue)
@@ -867,9 +885,6 @@ implicit none
 
                case (   39 )
 !                            Temperature 2 m
-                    if(station_o == 10500) then
-                    print*,'jbody=',jbody,' j_an_depar=',j_an_depar,' body(jbody,j_an_depar)=',  body(jbody,j_an_depar)
-                    end if
                     values(i_225255+4+iptsub)=body(jbody,j_an_depar)
 
 

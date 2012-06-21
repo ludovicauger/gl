@@ -60,6 +60,16 @@ loopblocks : do
                 cplstyle(jj),cplcolour(jj),iplthick(jj)
         enddo
 
+      case ('PLOTAIRS')
+        call loadcfg(nbitem)
+        allocate(cplstyle_airs(nbitem),cplcolour_airs(nbitem),iplthick_airs(nbitem))
+        do jj=1,nbitem
+          read(cval(jj),cfmt,err=993) cplstyle_airs(jj),cplcolour_airs(jj), &
+                                      iplthick_airs(jj)
+          if(iverb>1) print*,'inigene:',jj,'#', &
+                cplstyle_airs(jj),cplcolour_airs(jj),iplthick_airs(jj)
+        enddo
+
       case default
         call abor1('inigene:  unknown block name '//cline)
     end select
@@ -75,3 +85,4 @@ return
 999 call abor1('inigene:abnormal i/o event when reading config file')
 
 end
+ 

@@ -43,6 +43,7 @@ SUBROUTINE SUELAP
 !        R. El Khatib : 01-08-07 Pruning options
 !        R. El Khatib : 02-05-07 Cleaning i=on printouts
 !        C. Fischer   : 03-04-07 Modified layout for nespzero
+!        C. Fischer   : 03-09-29 Remove nvaindx (useless since Tremollet)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -50,7 +51,7 @@ SUBROUTINE SUELAP
 USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NUMP     ,NSPEC2   ,NSPEC2G
 USE YOMCT0   , ONLY : LOUTPUT  ,NCONF    ,NPRINTLEV
 USE YEMGEO   , ONLY : EXWN     ,EYWN
-USE YOMLAP   , ONLY : NSPINDX  ,NSPINDXG ,NVAINDX  ,NSPNSUM  ,NVALUE   ,MYMS
+USE YOMLAP   , ONLY : NSPINDX  ,NSPINDXG ,NSPNSUM  ,NVALUE   ,MYMS
 USE YEMLAP   , ONLY : NCPL2M   ,NCPL4M   ,NCPLM    ,NCPL2N   ,&
             &NCPL4N   ,NCPLN    ,RLEPDIN  ,RLEPINN  ,RLEPDIM  ,&
             &RLEPINM  ,NESM0    ,NESM0G   ,NPME     ,NPNE     ,&
@@ -216,19 +217,6 @@ IF (ICONF /= 0.AND.ICONF /= 2) THEN
       DO JJP=1,4
         I=I+1
         NSPINDXG(I)=NESM0G(JM)+4*JN+(JJP-1)
-      ENDDO
-    ENDDO
-  ENDDO
-!       Relationship between control variable space and global spectral space
-!       Also used for spectral nudging data extraction
-  I=0
-  DO JMLOC=1,NUMP
-    IM=MYMS(JMLOC)
-    DO JN=0,NCPLM(IM)-1
-      IEWR=4*JN
-      DO JJP=1,4
-        I=I+1
-        NVAINDX(I)=NESM0G(IM)+IEWR+(JJP-1)
       ENDDO
     ENDDO
   ENDDO

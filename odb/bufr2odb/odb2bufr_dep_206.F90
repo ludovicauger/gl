@@ -80,12 +80,12 @@
     INTEGER_M                  :: ival
     INTEGER_M                  :: i_001007, i_004001, i_004002
     INTEGER_M                  :: i_004003, i_004004, i_004005, i_005001
-    INTEGER_M                  :: i_006001, i_007004, i_015020
+    INTEGER_M                  :: i_006001, i_007004, i_015020, i_013098, i_012101
     INTEGER_M                  :: i_031001
     INTEGER_M                  :: i_225000, i_236000, i_031031, i_001031
     INTEGER_M                  :: i_001032, i_008024, i_225255, i_033210
     INTEGER_M                  :: i_033211 
-    INTEGER_M                  :: i_007004old, i_015020old
+    INTEGER_M                  :: i_007004old, i_015020old,  i_013098old, i_012101old
     INTEGER_M                  :: i_237000
     INTEGER_M                  :: i_237000old, i_225255old, i_008024old, i_225000old
     INTEGER_M                  :: i_033210old, i_033211old
@@ -102,17 +102,16 @@
     INTEGER_M                  :: ioffset
     INTEGER_M                  :: n
     INTEGER_M                  :: jbodyold
-    INTEGER_M                  :: rdbtype
+    INTEGER_M                  :: rdbtype, ios
 
     INTEGER_M, parameter      :: number_of_departures=4
 
-    INTEGER_M,parameter        :: subsets_to_pack=250
+    INTEGER_M,parameter        :: subsets_to_pack=1
     INTEGER_M                  :: isubs
     INTEGER_M                  :: no_var_206
-    INTEGER_M                  :: no_layers
+    INTEGER_M                  :: no_layers, novar
 
     REAL_B                    :: dep_val
-    INTEGER_M                  :: number_of_variables
 
 !-------------------------------------------------------------------------------
 ! subroutine interface
@@ -152,13 +151,19 @@ implicit none
     bufr_offset = -1
     jbody = 1
 
-    number_of_variables=3   ! BUFR
 
-    no_layers=6
-    if(hdr(1,i_satinst) == 170) no_layers=1
-    no_var_206=no_layers
+    do jhdr=1,nrows_hdr
 
-!   Create content of section 2
+    satinst  =hdr(jhdr,i_satinst)
+
+    no_layers=hdr(jhdr,i_numlev)
+
+    novar=3        ! in BUFR
+    no_var_206=1   ! in odb
+    if(satinst == 161 .or. satinst == 172) then
+       novar=5
+       no_var_206=3
+    end if
 
 
 !   Create content of section 3
@@ -185,7 +190,11 @@ implicit none
       n=n+1
       ktdlst( n)=006001
       n=n+1
-      ktdlst( n)=107000
+      if(satinst == 161 .or. satinst == 172) then
+          ktdlst( n)=109000
+      else
+          ktdlst( n)=107000
+      end if
       n=n+1
       ktdlst( n)=031001
       n=n+1
@@ -202,6 +211,13 @@ implicit none
       ktdlst( n)=201000
       n=n+1
       ktdlst( n)=015020
+      if(satinst == 161 .or. satinst == 172) then
+!        Add temperature and integrated water vapour
+         n=n+1
+         ktdlst( n)=012101
+         n=n+1
+         ktdlst( n)=013098
+      end if
       n=n+1
       ktdlst( n)=225000
       n=n+1
@@ -300,6 +316,12 @@ implicit none
      template(n)=007004
      n=n+1
      template(n)=015020
+      if(satinst == 161 .or.satinst == 172) then
+         n=n+1
+         template(n)=012101
+         n=n+1
+         template(n)=013098
+      end if
      n=n+1
      template(n)=225000
      n=n+1
@@ -318,10 +340,10 @@ implicit none
      template(n)=237000
 
 
-     kdleng=3+number_of_updates*number_of_departures+1
+     kdleng=novar+number_of_updates*number_of_departures+1
      kdata(1)=no_layers                                    ! replication in layers
-     kdata(2)=no_layers*number_of_variables ! for bitmap   ! bit map for 236000
-     kdata(3)=no_layers ! departures
+     kdata(2)=no_layers*novar ! for bitmap   ! bit map for 236000
+     kdata(3)=no_layers*no_var_206 ! departures
 
      ii=0
      do j=1,number_of_updates
@@ -331,7 +353,7 @@ implicit none
      end do
      end do
 
-     kdata(3+ii+1)=no_layers
+     kdata(3+ii+1)=no_layers*no_var_206
 
 
      call get_templateidx(subtype,ktdlen,ktdlst,kdleng,kdata,template,templateidx)
@@ -363,6 +385,12 @@ implicit none
      i_007004=templateidx(n)
      n=n+1
      i_015020=templateidx(n)
+      if(satinst == 161 .or. satinst == 172) then
+         n=n+1
+         i_012101=templateidx(n)
+         n=n+1
+         i_013098=templateidx(n)
+      end if
      n=n+1
      i_225000=templateidx(n)
      n=n+1
@@ -383,13 +411,17 @@ implicit none
 
 
 
-     kel=400
+     kel=40000
      first=1
      values=rvind
      isubs=0
 
      i_007004old=i_007004
      i_015020old=i_015020
+     if(satinst == 161 .or. satinst == 172) then
+        i_012101old=i_012101
+        i_013098old=i_013098
+     end if
 
      i_225000old=i_225000
      i_008024old=i_008024
@@ -397,20 +429,6 @@ implicit none
      i_237000old=i_237000
      i_033210old=i_033210
      i_033211old=i_033211
-
-
-
-    do jhdr=1,nrows_hdr
-
-     i_007004=i_007004old
-     i_015020=i_015020old
-
-     i_225000=i_225000old
-     i_008024=i_008024old
-     i_225255=i_225255old
-     i_237000=i_237000old
-     i_033210=i_033210old
-     i_033211=i_033211old
 
 
      isubs=isubs+1
@@ -451,7 +469,14 @@ implicit none
          second=reminder - minute*100
 
          yident=transfer(hdr(jhdr,i_statid),yident)
-         read(yident,'(i8)') station_o
+         read(yident,'(i8)',iostat=ios) station_o
+         if(ios /= 0) then
+            print*,'Internal read error ',ios
+            print*,'Statid =',yident , ' Subtype =',isubtype
+            print*,'station_o set to zero'
+            station_o=0
+         end if
+
 
 
          latitude=hdr(jhdr,i_lat)
@@ -487,7 +512,7 @@ implicit none
             ksec1( 12)=hour
             ksec1( 13)=minute
             ksec1( 14)=0        ! bufr master table
-            ksec1( 15)=6        ! version number of master tables used
+            ksec1( 15)=11        ! version number of master tables used
             ksec1( 16)=0        ! Originating subcentre
             ksec1( 17)=0
             ksec1( 18)=0
@@ -515,15 +540,15 @@ implicit none
          values(i_008024-2+iptsub)=98.0_JPRB    ! Originating centre
          values(i_008024-1+iptsub)=65.0_JPRB    ! originating application 4Dvar
          values(i_008024  +iptsub)=32.0_JPRB ! departure significance
-         values(i_236000+1+iptsub)=no_layers*number_of_variables  ! replication bit map
-         values(i_008024+1+iptsub)=no_layers  ! replication departures
+         values(i_236000+1+iptsub)=no_layers*novar  ! replication bit map
+         values(i_008024+1+iptsub)=no_layers*no_var_206  ! replication departures
 
        
          k=0
          do while (body(jbody,1) == bufr_offset)
 
          k=k+1
-         if(k > no_var_206 ) exit
+         if(k > no_layers*no_var_206 ) exit
 
            select case ( nint(body(jbody,j_varno)))
 
@@ -532,14 +557,28 @@ implicit none
 !                            Ozone
                     values(i_015020+iptsub)=body(jbody,j_obsvalue)
                     values(i_225255+iptsub)=body(jbody,j_fg_depar)
-                    i_015020=i_015020+3
+                    i_015020=i_015020+novar
                     i_225255=i_225255+1
 
                      if(body(jbody,j_vertco_type) == _ONE_) then
                         values(i_007004+iptsub)=body(jbody,j_press)
                         values(i_007004+1+iptsub)=body(jbody,j_press_rl)
-                        i_007004=i_007004+3
+                        i_007004=i_007004+novar
                      end if
+               case (  2 )
+!                            Temperature
+                    values(i_012101+iptsub)=body(jbody,j_obsvalue)
+                    values(i_225255+iptsub)=body(jbody,j_fg_depar)
+                    i_012101=i_012101+novar
+                    i_225255=i_225255+1
+
+               case (  9 )
+!                            pwc
+                    values(i_013098+iptsub)=body(jbody,j_obsvalue)
+                    values(i_225255+iptsub)=body(jbody,j_fg_depar)
+                    i_013098=i_013098+novar
+                    i_225255=i_225255+1
+
 
                case default
 
@@ -579,18 +618,98 @@ implicit none
             values(i_033211+iptsub)=999.0_JPRB
          end if
 
-         values(i_033211+1+iptsub)=no_layers !  replication departures
+         values(i_033211+1+iptsub)=no_layers*no_var_206 !  replication departures
 
          k=0
          do while (body(jbody,1) == bufr_offset)
 
          k=k+1
-         if( k > no_var_206 ) exit
+         if( k > no_layers*no_var_206 ) exit
 
            select case ( nint(body(jbody,j_varno)))
 
 
                case (  206 )
+!                            Ozone
+                    if(ii == 1 ) then   ! update number
+                       if(i == 1 ) then
+                          dep_val=update_1(jbody,k_initial)
+                       elseif(i == 2 ) then
+                          dep_val=update_1(jbody,k_hires)
+                       elseif(i == 3 ) then
+                          dep_val=update_1(jbody,k_lores)
+                       elseif(i == 4 ) then
+                          dep_val=update_1(jbody,k_final)
+                       end if
+
+                    elseif(ii == 2 ) then
+                       if(i == 1 ) then
+                          dep_val=update_2(jbody,l_initial)
+                       elseif(i == 2 ) then
+                          dep_val=update_2(jbody,l_hires)
+                       elseif(i == 3 ) then
+                          dep_val=update_2(jbody,l_lores)
+                       elseif(i == 4 ) then
+                          dep_val=update_2(jbody,l_final)
+                       end if
+
+                    elseif(ii == 3 ) then
+                       if(i == 1 ) then
+                          dep_val=update_3(jbody,n_initial)
+                       elseif(i == 2 ) then
+                          dep_val=update_3(jbody,n_hires)
+                       elseif(i == 3 ) then
+                          dep_val=update_3(jbody,n_lores)
+                       elseif(i == 4 ) then
+                          dep_val=update_3(jbody,n_final)
+                       end if
+
+                    end if
+
+                    values(i_225255+iptsub)= dep_val
+                    i_225255=i_225255+1
+
+               case (  9 )
+!                            Ozone
+                    if(ii == 1 ) then   ! update number
+                       if(i == 1 ) then
+                          dep_val=update_1(jbody,k_initial)
+                       elseif(i == 2 ) then
+                          dep_val=update_1(jbody,k_hires)
+                       elseif(i == 3 ) then
+                          dep_val=update_1(jbody,k_lores)
+                       elseif(i == 4 ) then
+                          dep_val=update_1(jbody,k_final)
+                       end if
+
+                    elseif(ii == 2 ) then
+                       if(i == 1 ) then
+                          dep_val=update_2(jbody,l_initial)
+                       elseif(i == 2 ) then
+                          dep_val=update_2(jbody,l_hires)
+                       elseif(i == 3 ) then
+                          dep_val=update_2(jbody,l_lores)
+                       elseif(i == 4 ) then
+                          dep_val=update_2(jbody,l_final)
+                       end if
+
+                    elseif(ii == 3 ) then
+                       if(i == 1 ) then
+                          dep_val=update_3(jbody,n_initial)
+                       elseif(i == 2 ) then
+                          dep_val=update_3(jbody,n_hires)
+                       elseif(i == 3 ) then
+                          dep_val=update_3(jbody,n_lores)
+                       elseif(i == 4 ) then
+                          dep_val=update_3(jbody,n_final)
+                       end if
+
+                    end if
+
+                    values(i_225255+iptsub)= dep_val
+                    i_225255=i_225255+1
+
+               case (  2 )
 !                            Ozone
                     if(ii == 1 ) then   ! update number
                        if(i == 1 ) then
@@ -643,7 +762,7 @@ implicit none
          end do ! do while (body ...
 
 
-         i_237000=i_237000+no_layers+8
+         i_237000=i_237000+no_layers*no_var_206+8
          i_225000=i_237000-1
          i_008024=i_237000+3
          i_225255=i_237000+7
@@ -662,20 +781,31 @@ implicit none
          values(i_008024  +iptsub)=33.0_JPRB ! departure significance
          values(i_033210+iptsub)=9.0_JPRB    ! increment update
          values(i_033211+iptsub)=999.0_JPRB
-         values(i_033211+1+iptsub)=no_layers  !  replication departures
+         values(i_033211+1+iptsub)=no_layers*no_var_206  !  replication departures
 
 
          k=0
          do while (body(jbody,1) == bufr_offset)
 
          k=k+1
-         if( k > no_var_206 ) exit
+         if( k > no_layers*no_var_206 ) exit
+
 
            select case ( nint(body(jbody,j_varno)))
 
 
                case (  206 )
 !                            Ozone
+                    values(i_225255+iptsub)= body(jbody,j_an_depar)
+                    i_225255=i_225255+1
+
+               case (  2 )
+!                            Temperature
+                    values(i_225255+iptsub)= body(jbody,j_an_depar)
+                    i_225255=i_225255+1
+
+               case (  9 )
+!                            PWC
                     values(i_225255+iptsub)= body(jbody,j_an_depar)
                     i_225255=i_225255+1
 
@@ -697,14 +827,14 @@ implicit none
 
 !           Set bitmap
 !           -----------
-            no_elements=number_of_variables*no_layers  !18
+            no_elements=novar*no_layers  
 
             call create_bitmap(i_031031,no_elements,isubs,kel, values)
 
             do iii=1,isubs
-            jj=i_031031-3+(iii-1)*kel
-            do ii=1,no_layers !6
-            jj=jj+3
+            jj=i_031031-novar+(iii-1)*kel
+            do ii=1,no_layers 
+            jj=jj+novar
             values(jj)=_ONE_
             values(jj+1)=_ONE_
             end do

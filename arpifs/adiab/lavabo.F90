@@ -1,15 +1,14 @@
 SUBROUTINE LAVABO( &
                  ! --- INPUT --------------------------------------------------
                  & KPROMA,KPROMNH,KPROMVC &
-                 &,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KFPASS &
+                 &,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
                  &,KVLAG,KWLAG,KTLAG,KSVDLAG,KSPDLAG &
                  &,LDNHDYN &
                  &,LDSLPHY,LD2TLFF1 &
-                 &,LDADVO3,LDADVL,LDADVI,LDADVA &
                  &,LDVERCOR,LDADVFW &
                  ! --- INPUT/OUTPUT -------------------------------------------
-                 &,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9,PAL9 &
-                 &,PCL9,PSVL9 &
+                 &,PUL9,PVL9,PTL9,PGFLL9 &
+                 &,PCL9 &
                  &,PVWVL9,PSPDL9,PYL9 &
                  !--------- PC_NOTR arrays (jv, 03/2002) --
                  &,PCU9  ,PCV9 ,PCT9 &
@@ -18,7 +17,7 @@ SUBROUTINE LAVABO( &
                  &,PVCRSSAL9 &
                  &,PUL0,PVL0,PTL0,PVWVL0,PSPDL0 &
                  &,PURL0,PVRL0,PWRL0,PURL9,PVRL9 &
-                 &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
+                 &,PULP9,PVLP9,PTLP9,PGFLLP9 &
                  ! --- INPUT-TEST ---------------------------------------------
                  &,CDLOCK)
 
@@ -54,7 +53,6 @@ SUBROUTINE LAVABO( &
 !          KFLEV   - last precomputed level.
 !          KFLSA   - first level for dimensioning.
 !          KFLEN   - last level for dimensioning.
-!          KFPASS  - number of passive scalars.
 !          KVLAG   - type of discretization of continuity equation.
 !          KWLAG   - type of discretization of momentum equations.
 !          KTLAG   - type of discretization of temperature equation.
@@ -65,10 +63,6 @@ SUBROUTINE LAVABO( &
 !          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
 !                    the origin point when there is t-dt (or t in SL2TL)
 !                    physics / Other cases.
-!          LDADVO3 - Advection of thermodynamical ozone.
-!          LDADVL  - Advection of cloud liquid water.
-!          LDADVI  - Advection of cloud ice.
-!          LDADVA  - Advection of cloudiness.
 !          LDVERCOR- .T./.F.: thin layer hypothesis relaxed/applied.
 !          LDADVFW - .T./.F.: (Rochas implicit)/(No Rochas implicit)
 !                    formulation for "- 2 Omega Vec W k" Coriolis term.
@@ -77,14 +71,8 @@ SUBROUTINE LAVABO( &
 !          PUL9    - SL quantity to be interpolated at O for U-wind eqn.
 !          PVL9    - SL quantity to be interpolated at O for V-wind eqn.
 !          PTL9    - SL quantity to be interpolated at O for "T" equation.
-!          PQL9    - SL quantity to be interpolated at O for "q" equation.
-!          PO3L9   - SL quantity to be interpolated at O for "O3" equation.
-!          PLL9    - SL quantity to be interpolated at O for "ql" equation.
-!          PIL9    - SL quantity to be interpolated at O for "qi" equation.
-!          PAL9    - SL quantity to be interpolated at O for "qa" equation.
+!          PGFLL9  - SL quantity for unified_treatment grid-point fields
 !          PCL9    - 3D SL quantity to be interpolated at O for continuity eqn.
-!          PSVL9   - SL quantity to be interpolated at O
-!                    for the passive scalar equations.
 !          PSPDL9  - SL quantity to be interpolated at O for "P-hat" eqn.
 !          PVWVL9  - SL quantity to be interpolated at O for "vwv" eqn.
 !          PYL9    - SL quantity to be interpolated at O for Y-term (NH).
@@ -121,16 +109,8 @@ SUBROUTINE LAVABO( &
 !                    interpolated at the origin point (if LDSLPHY=.T. only).
 !          PTLP9   - additional quantity in T eqn for split physics to be
 !                    interpolated at the origin point (if LDSLPHY=.T. only).
-!          PQLP9   - additional quantity in q eqn for split physics to be
-!                    interpolated at the origin point (if LDSLPHY=.T. only).
-!          PO3LP9  - additional quantity in ozone eqn for split physics to be
-!                    interpolated at the origin point (if LDSLPHY=.T. only).
-!          PLLP9   - additional quantity in ql eqn for split physics to be
-!                    interpolated at the origin point (if LDSLPHY=.T. only).
-!          PILP9   - additional quantity in qi eqn for split physics to be
-!                    interpolated at the origin point (if LDSLPHY=.T. only).
-!          PALP9   - additional quantity in qa eqn for split physics to be
-!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PGFLLP9 - additional quantity for unified_treatment grid-point fields
+!                    for split physics 
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -192,14 +172,16 @@ SUBROUTINE LAVABO( &
 !        03 - 2002 J.Vivoda PC schemes for NH dynamics (LPC_XXXX keys)
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
+!        Modified 2003-03-16 M.Hamrud/M.Hortal - Revised data flow (GFL)
 !     ------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
 
+USE YOM_YGFL , ONLY : YGFL    ,YGFLC
+
 USE YOMCT0  , ONLY : LPC_OLD, LPC_NOTR
 USE YOMDYNA , ONLY : LGWADV
-USE YOMCVER , ONLY : LVSPLIP
 
 IMPLICIT NONE
 
@@ -213,7 +195,6 @@ INTEGER_M,INTENT(IN) ::  KPROF
 INTEGER_M,INTENT(IN) ::  KFLEV
 INTEGER_M,INTENT(IN) ::  KFLSA
 INTEGER_M,INTENT(IN) ::  KFLEN
-INTEGER_M,INTENT(IN) ::  KFPASS
 INTEGER_M,INTENT(IN) ::  KVLAG
 INTEGER_M,INTENT(IN) ::  KWLAG
 INTEGER_M,INTENT(IN) ::  KTLAG
@@ -222,10 +203,6 @@ INTEGER_M,INTENT(IN) ::  KSPDLAG
 LOGICAL,INTENT(IN) ::  LDNHDYN
 LOGICAL,INTENT(IN) ::  LDSLPHY
 LOGICAL,INTENT(IN) ::  LD2TLFF1
-LOGICAL,INTENT(IN) ::  LDADVO3
-LOGICAL,INTENT(IN) ::  LDADVL
-LOGICAL,INTENT(IN) ::  LDADVI
-LOGICAL,INTENT(IN) ::  LDADVA
 LOGICAL,INTENT(IN) ::  LDVERCOR
 LOGICAL,INTENT(IN) ::  LDADVFW
 
@@ -233,13 +210,8 @@ LOGICAL,INTENT(IN) ::  LDADVFW
 REAL_B,INTENT(INOUT) ::  PUL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PTL9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PQL9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PO3L9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PLL9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PIL9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PAL9(KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PGFLL9(KPROMA,KFLSA:KFLEN,YGFL%NUMFLDS)
 REAL_B,INTENT(INOUT) ::  PCL9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PSVL9(KPROMA,KFLSA:KFLEN,KFPASS)
 REAL_B,INTENT(INOUT) ::  PVWVL9(KPROMNH,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PSPDL9(KPROMNH,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PYL9(KPROMNH,KFLSA:KFLEN)
@@ -263,14 +235,15 @@ REAL_B,INTENT(INOUT) ::  PVRL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PULP9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVLP9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PTLP9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PQLP9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PO3LP9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PLLP9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PILP9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PALP9(KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PGFLLP9(KPROMA,KFLSA:KFLEN,YGFL%NUMFLDS)
 
 ! * INPUT-TEST:
 CHARACTER*6,INTENT(IN) :: CDLOCK
+
+!     ------------------------------------------------------------------
+
+! * LOCAL INTEGER
+INTEGER_M :: JGFL
 
 !     ------------------------------------------------------------------
 
@@ -304,12 +277,12 @@ ENDIF
 PUL9(KSTART:KPROF,0)=_ZERO_
 PVL9(KSTART:KPROF,0)=_ZERO_
 PTL9(KSTART:KPROF,0)=_ZERO_
-PQL9(KSTART:KPROF,0)=_ZERO_
-IF(LDADVO3 .AND. .NOT.LVSPLIP) PO3L9(KSTART:KPROF,0)=_ZERO_
-IF(LDADVL) PLL9(KSTART:KPROF,0)=_ZERO_
-IF(LDADVI) PIL9(KSTART:KPROF,0)=_ZERO_
-IF(LDADVA) PAL9(KSTART:KPROF,0)=_ZERO_
-PSVL9(KSTART:KPROF,0,1:KFPASS)=_ZERO_
+DO JGFL=1,YGFL%NUMFLDS
+  IF(YGFLC(JGFL)%CSLINT /= 'LAITVSPCQM' ) THEN
+    IF(YGFLC(JGFL)%LADV) PGFLL9(KSTART:KPROF,0,JGFL)=_ZERO_
+  ENDIF
+ENDDO
+
 IF (KWLAG /= 2) THEN
   PUL0(KSTART:KPROF,0)=_ZERO_
   PVL0(KSTART:KPROF,0)=_ZERO_
@@ -319,12 +292,12 @@ IF (KTLAG /= 2) PTL0(KSTART:KPROF,0)=_ZERO_
 PUL9(KSTART:KPROF,KFLEV+1)=_ZERO_
 PVL9(KSTART:KPROF,KFLEV+1)=_ZERO_
 PTL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-PQL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-IF(LDADVO3 .AND. .NOT.LVSPLIP) PO3L9(KSTART:KPROF,KFLEV+1)=_ZERO_
-IF(LDADVL) PLL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-IF(LDADVI) PIL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-IF(LDADVA) PAL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-PSVL9(KSTART:KPROF,KFLEV+1,1:KFPASS)=_ZERO_
+DO JGFL=1,YGFL%NUMFLDS
+  IF(YGFLC(JGFL)%CSLINT /= 'LAITVSPCQM' ) THEN
+    IF(YGFLC(JGFL)%LADV) PGFLL9(KSTART:KPROF,KFLEV+1,JGFL)=_ZERO_
+  ENDIF
+ENDDO
+
 IF (KWLAG /= 2) THEN
   PUL0(KSTART:KPROF,KFLEV+1)=_ZERO_
   PVL0(KSTART:KPROF,KFLEV+1)=_ZERO_
@@ -335,7 +308,7 @@ IF (KTLAG /= 2) PTL0(KSTART:KPROF,KFLEV+1)=_ZERO_
 IF (LDNHDYN) THEN
 
   IF ( LGWADV ) THEN
-    PVWVL9(KSTART:KPROF,0) = _ZERO_
+    PVWVL9(KSTART:KPROF,KFLEV+1) = _ZERO_
   ELSE
     PVWVL9(KSTART:KPROF,0) = _ZERO_
     PVWVL9(KSTART:KPROF,KFLEV+1) = _ZERO_
@@ -347,7 +320,7 @@ IF (LDNHDYN) THEN
   IF (KSVDLAG /= 2) THEN
 
     IF ( LGWADV ) THEN
-      PVWVL0(KSTART:KPROF,0) = _ZERO_
+      PVWVL0(KSTART:KPROF,KFLEV+1) = _ZERO_
     ELSE
       PVWVL0(KSTART:KPROF,0) = _ZERO_
       PVWVL0(KSTART:KPROF,KFLEV+1) = _ZERO_
@@ -399,12 +372,11 @@ IF( LDSLPHY ) THEN
   PULP9(KSTART:KPROF,KFLEV+1)=_ZERO_
   PVLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
   PTLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  PQLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
-
-  IF(LDADVO3) PO3LP9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  IF(LDADVL) PLLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  IF(LDADVI) PILP9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  IF(LDADVA) PALP9(KSTART:KPROF,KFLEV+1)=_ZERO_
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(YGFLC(JGFL)%LADV) THEN
+      PGFLLP9(KSTART:KPROF,KFLEV+1,JGFL)=_ZERO_
+    ENDIF
+  ENDDO
 ENDIF
 
 ! * P[X]L9 for [X]=VCRSSA:

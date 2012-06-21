@@ -1,30 +1,26 @@
-SUBROUTINE SPCHOR(CDCONF,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
-                  &PSPQ,PSPO3,PSPSV,PSPSP,PSPAUX)
+SUBROUTINE SPCHOR(CDCONF,KSTA,KEND,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP)
 
 
 #include "tsmbkind.h"
 
-USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP
-USE YOMDIM   , ONLY : NFLEVG   ,NFLEVL   ,NFTHER   ,NFPASS   ,NSMAX    ,&
-            &NUMP    ,LSPQ     ,LSPO3
+USE YOMMP    , ONLY : MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP
+USE YOMDIM   , ONLY : NFLEVG   ,NFLEVL   ,NSMAX    ,&
+            &NUMP    ,NS3D
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LFULLIMP
-USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
-            &RDIO3    ,&
-            &RDISV    ,RDISP    ,RCORDIT  ,RDHU     ,TDT      ,&
+USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL    ,&
+            &RDISP    ,RCORDIT  ,RDHU     ,TDT      ,&
             &FLCCRI   ,RFREIN   ,LFREIN
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,&
-            &RLAPDI   ,RLAPIN   ,RLGRIDFAC
-USE YOMNMIA  , ONLY : LNMIRQ
-USE YOMVAR   , ONLY : LJC
-USE YOMVX    , ONLY : VMAX
-USE YOMPPW   , ONLY : NFPP3E
+            &RLAPDI   ,RLAPIN
+USE YOMVX    , ONLY : VMAXBELOW
 USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,&
             &LNUDLP   ,LNUDSH   ,LNUDSV   ,LNUDTE   ,LNUDVO   ,&
             &XNUDDI   ,XNUDLP   ,XNUDSH   ,XNUDSV   ,XNUDTE   ,&
             &XNUDVO
 USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
-            &TNUDVO   ,TNUDSV   ,TNUDLP
+            &TNUDVO   ,TNUDLP
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 
 #ifdef DOC
 
@@ -46,11 +42,8 @@ USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
 !                              PSPVOR - Vorticity columns
 !                              PSPDIV - Divergence columns
 !                              PSPT   - Temperature columns
-!                              PSPQ   - Humidity columns
-!                              PSPO3  - Thermodynamical ozone columns
-!                              PSPSV  - Passive Scalar columns
+!                              PSPGFL - GFL
 !                              PSPSP  - Surface Pressure
-!                              PSPAUX - Auxiliary Fields
 
 
 !     Method.
@@ -108,10 +101,7 @@ INTEGER_M,INTENT(IN)    :: KSTA,KEND
 REAL_B,INTENT(INOUT)    :: PSPVOR(:,:)
 REAL_B,INTENT(INOUT)    :: PSPDIV(:,:)
 REAL_B,INTENT(INOUT)    :: PSPT  (:,:)
-REAL_B,INTENT(INOUT)    :: PSPQ  (:,:)
-REAL_B,INTENT(INOUT)    :: PSPO3 (:,:)
-REAL_B,INTENT(INOUT)    :: PSPSV (:,:,:)
+REAL_B,INTENT(INOUT)    :: PSPGFL(:,:,:)
 REAL_B,INTENT(INOUT)    :: PSPSP (:)
-REAL_B,INTENT(INOUT)    :: PSPAUX(:,:,:)
 
 END SUBROUTINE SPCHOR

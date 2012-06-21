@@ -9,6 +9,11 @@ USE odbmp, only : ODBMP_myproc
 USE context, only : mctx_debug_proc
 
 implicit none
+INTERFACE
+#include "getactivedb.h"
+#include "abortdb.h"
+#include "ctxputdb.h"
+END INTERFACE
 
 character(len=*),   intent(in) :: cdretr
 INTEGER_M      ,    intent(in) :: kversion
@@ -21,7 +26,6 @@ character(len=80) clinfo
 INTEGER_M :: ihandle
 INTEGER_M :: infotrace(10)
 INTEGER_M :: rc, idctx
-INTEGER_M,external :: getactivedb
 
 #include "openmp_obs.h"
 
@@ -35,6 +39,8 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
       '> PUTDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
       ', db='//trim(COPENDB(NACTIVEDB))//')::retcode=',kret
 endif
+
+idctx = -1
 
 if (.not.LACTIVERETR) then
   kret = 0
@@ -80,9 +86,9 @@ if (db_trace) then
   CALL codb_trace(ihandle,0,clinfo,infotrace,3)
 endif
 
-CALL unsetpoolmaskdb(ihandle, idctx)
-
  9999 continue
+
+CALL unsetpoolmaskdb(ihandle, idctx)
 
 if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
   write(0,'(i4,a,i2,a,i5,a,i8)') &

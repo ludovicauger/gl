@@ -1,6 +1,6 @@
 SUBROUTINE ERSIN  (KSCATP,&
                    &KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
-                   &LDMESAGE,LDTAKEN)
+                   &LDMESAGE,LDTAKEN,KNOSOL)
 
 !**** SUBROUTINE ERSIN - PROCESS INPUT SCATTEROMETERS
 
@@ -16,7 +16,7 @@ SUBROUTINE ERSIN  (KSCATP,&
 
 !        CALL ERSIN  (KSCATP,
 !                     KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,
-!                     LDMESAGE,LDTAKEN)
+!                     LDMESAGE,LDTAKEN,KNOSOL)
 !
 !     WHERE:
 !            KSCATP   = SCAT REP POINTER
@@ -193,7 +193,7 @@ REAL_B :: ZAUA(11), ZAUPRESA(11), ZAUPRLA(11), &
 !-----------------------------------------------------------------------
 
 #include "fcobs.h"
-#include "stmfun.h"
+#include "stmfun_ifs.h"
 #include "openmp_obs.h"
 !*
 
@@ -656,7 +656,7 @@ IF(LSCATINT)          THEN
   LLNOSOL= .FALSE.
   ICELL  = NMDI
   CALL ERS1IF(ISATID,&
-   &ZBEUWIP,ZBRLOAN,ZBRINAN,ZBRBASC,ZBRMIPA,ZBRNOFI,INWIND,&
+   &ZBEUWIP(1),ZBRLOAN,ZBRINAN,ZBRBASC,ZBRMIPA,ZBRNOFI,INWIND,&
    &IPROFL ,ZRETU  ,ZRETV  ,ZINRES ,ZDIRSKI,ZNOISEM,ZWE   ,ICELL,&
    &LLNOSOL                                                      )
 !*TO EMULATE CHANGE IN THE CURRENT SYSTEM TO GET THE SAME RESULT

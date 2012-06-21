@@ -4,6 +4,9 @@ USE YOMDB
 USE PARCMA
 USE odbmp   , ONLY : ODBMP_myproc
 IMPLICIT NONE
+INTERFACE
+#include "append_num.h"
+END INTERFACE
 INTEGER_M, intent(in) :: KNMXUPD
 INTEGER_M,save :: IMXUPD_saved = 0
 logical, save :: LL_called = .FALSE.
@@ -167,6 +170,7 @@ do it = 1, inumt
   CALL cmdb_REG('msg@bufr', 'MDB_msg_AT_bufr', MDB_MSG_AT_BUFR, it, rc)
   CALL cmdb_REG('mwave_surfemiss_1@rtovs_slev', 'MDB1DBME', MDB1DBME, it, rc)
   CALL cmdb_REG('mwave_surfemiss_2@rtovs_slev', 'MDB1DAME', MDB1DAME, it, rc)
+  CALL cmdb_REG('mxup_traj@desc','MDB_mxup_traj_AT_desc', MDB_MXUP_TRAJ_AT_DESC, it, rc)
   CALL cmdb_REG('nretr_amb@scatt_body', 'MDB_nretr_amb_AT_scatt_body', MDB_NRETR_AMB_AT_SCATT_BODY, it, rc)
   CALL cmdb_REG('number_layers@reo3', 'MDBRO3NL', MDBRO3NL, it, rc)
   CALL cmdb_REG('numchan@rtovs', 'MDBCHU', MDBCHU, it, rc)
@@ -302,6 +306,7 @@ do it = 1, inumt
   CALL cmdb_REG('sonde_type@hdr', 'MDB_sonde_type_AT_hdr', MDB_SONDE_TYPE_AT_HDR, it, rc)
   CALL cmdb_REG('sortbox@hdr', 'MDBBOX', MDBBOX, it, rc)
   CALL cmdb_REG('source@desc', 'MDB_source_AT_desc', MDB_SOURCE_AT_DESC, it, rc)
+  CALL cmdb_REG('source@hdr', 'MDB_source_AT_hdr', MDB_SOURCE_AT_HDR, it, rc)
   CALL cmdb_REG('stalt@hdr', 'MDBALT', MDBALT, it, rc)
   CALL cmdb_REG('statid@hdr', 'MDBSID', MDBSID, it, rc)
   CALL cmdb_REG('station_height@atovs', 'MDBSTHA', MDBSTHA, it, rc)
@@ -380,6 +385,10 @@ do it = 1, inumt
   CALL cmdb_REG('zenith@satob', 'MDB_zenith_AT_satob', MDB_ZENITH_AT_SATOB, it, rc)
   CALL cmdb_REG('zenith@ssmi', 'MDBZAN', MDBZAN, it, rc)
   CALL cmdb_REG('zone@hdr', 'MDB_zone_AT_hdr', MDB_ZONE_AT_HDR, it, rc)
+  CALL cmdb_REG('thinningboxkey1@hdr', 'MDB_thinningboxkey1_AT_hdr', MDB_THINNINGBOXKEY1_AT_HDR, it, rc)
+  CALL cmdb_REG('thinningboxkey2@hdr', 'MDB_thinningboxkey2_AT_hdr', MDB_THINNINGBOXKEY2_AT_HDR, it, rc)
+  CALL cmdb_REG('thinningboxkey3@hdr', 'MDB_thinningboxkey3_AT_hdr', MDB_THINNINGBOXKEY3_AT_HDR, it, rc)
+  CALL cmdb_REG('thinningtimekey@hdr', 'MDB_thinningtimekey_AT_hdr', MDB_THINNINGTIMEKEY_AT_HDR, it, rc)
   CALL cmdb_VECREG('LINK(atovs)@sat', 'MLNK_sat2atovs', MLNK_SAT2ATOVS, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(atovs_pred)@atovs', 'MLNK_atovs2atovs_pred', MLNK_ATOVS2ATOVS_PRED, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(body)@hdr', 'MLNK_hdr2body', MLNK_HDR2BODY, 1, 2, it, rc)
@@ -414,6 +423,7 @@ do it = 1, inumt
   CALL cmdb_VECREG('skintemp@atovs_pred', 'MDB1BCPTS1', MDB1BCPTS1, 1, KNMXUPD, it, rc)
   CALL cmdb_VECREG('uwi_esa@scatt', 'MDB_uwi_esa_AT_scatt', MDB_UWI_ESA_AT_SCATT, 1, 2, it, rc)
   CALL cmdb_VECREG('weight@satob','MDB_WEIGHT_AT_SATOB',MDB_WEIGHT_AT_SATOB,1,JPMX_SATOB_WEIGHT, it, rc)
+!  CALL cmdb_VECREG('thinningkey@hdr','MDB_thinningkey_AT_hdr',MDB_THINNINGKEY_AT_HDR,1,4, it, rc)
 
   do jup=1,KNMXUPD
     CALL append_num(CLvarname, 'LINKOFFSET(update_', jup)

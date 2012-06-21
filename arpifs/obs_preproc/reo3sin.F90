@@ -47,6 +47,8 @@ SUBROUTINE REO3SIN(KTSP ,&
 
 !     MODIFICATIONS
 !     -------------
+!        Antje Dethof: 2003-04-28 Put instrument type into odb
+!        Antje Dethof: 2003-08-14 Check min value of obs error
 
 
 !-----------------------------------------------------------------------
@@ -102,6 +104,12 @@ INTEGER_M :: IRETYP, ISATID, IINSTYP, IPROTYP, IFLDVIEW, IQRETRIE, &
 INTEGER_M :: IO3, JO3, &
              &IO3STAT, IO3EVEN1, IO3EVEN2, IO3RDBFL, IO3ANFLG, &
              &IO3PFLG, IO3FLG, IO3VERCO
+INTEGER_M :: IT, JT, &
+             &ITSTAT, ITEVEN1, ITEVEN2, ITRDBFL, ITANFLG, &
+             &ITPFLG, ITFLG, ITVERCO
+INTEGER_M :: IPWC, JPWC, &
+             &IPWCSTAT, IPWCEVEN1, IPWCEVEN2, IPWCRDBFL, IPWCANFLG, &
+             &IPWCPFLG, IPWCFLG, IPWCVERCO
 INTEGER_M :: IAUX, JALL, &
              &IAUSTAT, IAUEVEN1, IAUEVEN2, IAURDBFL, IAUANFLG, &
              &IAUPFLG, IAUFLG  , IAUVERCO
@@ -124,21 +132,30 @@ REAL_B :: ZO3PRES, ZO3PRL, ZO3, &
           &ZO3OERR, ZO3PERR, ZO3FERR, ZO3RERR, &
           &ZO3FGER, ZO3FGCC1, ZO3FGCC2, &
           &ZO3FGDEP, ZO3ANDEP
+REAL_B :: ZTPRES, ZTPRL, ZT, &
+          &ZTOERR, ZTPERR, ZTFERR, ZTRERR, &
+          &ZTFGER, ZTFGCC1, ZTFGCC2, &
+          &ZTFGDEP, ZTANDEP
+REAL_B :: ZPWCPRES, ZPWCPRL, ZPWC, &
+          &ZPWCOERR, ZPWCPERR, ZPWCFERR, ZPWCRERR, &
+          &ZPWCFGER, ZPWCFGCC1, ZPWCFGCC2, &
+          &ZPWCFGDEP, ZPWCANDEP
 REAL_B :: ZAU, ZAUPRES, ZAUPRL, &
           &ZAUPERR, ZAUOERR, ZAUFERR, ZAURERR, &
           &ZAUFGER, ZAUFGCC1, ZAUFGCC2, &
           &ZAUFGDEP, ZAUANDEP
 
+REAL_B :: ZEPS
 !-----------------------------------------------------------------------
 
 #include "fcobs.h"
-#include "stmfun.h"
+#include "stmfun_ifs.h"
 #include "openmp_obs.h"
 !*
 
 !        1.             PRESET
 !                       ------
-
+ZEPS=1.E-12_JPRB
 
 !*          1.1         GET OBS. PARAMETERS FROM "HEADER"
 
@@ -164,11 +181,6 @@ ISINS = NMDI
 !*          1.1.2       DATA PROCESSING TEHNIQUE
 
 ISDPT  = NMDI
-
-!*          1.1.3       SET SENSOR TO 0 AND REPLACE IN THE DB (TEMPORARY)
-
-ISENSOR= 0
-MOBHDR(KTSP ,MDBSSIA) = ISENSOR
 
 !*
 !-----------------------------------------------------------------------
@@ -234,7 +246,8 @@ ISATID   = SATHDR(KTSP ,MDB_SATID_AT_SAT)
 
 !*          3.2.1.2     INSTRUMENT TYPE (REDO IT)
 
-IINSTYP  = SATHDR(KTSP ,MDBRO3IT )
+INSTYP  = SATHDR(KTSP ,MDBRO3IT )
+MOBHDR(KTSP ,MDBSSIA) = INSTYP
 
 !*          3.2.1.3     PRODUCT TYPE
 
@@ -278,10 +291,14 @@ ZCLOTPRE = SATHDR(KTSP ,MDBRO3CP )
 
 !*          3.3         BODY PARAMETERS
 
-!*          3.3.1       WE ACCEPT: RETRIEVED OZONE LAYERS
+!*          3.3.1       WE ACCEPT: 1. RETRIEVED OZONE LAYERS
+!                                  2. T
+!                                  3. PWC
 
 ALL_DATA_LOOP: DO JALL = MLNKH2B(KTSP),MLNKH2B(KTSP+1)-1
-  IF(MOBODY(JALL  ,MDBVNM) == NVNUMB( 68))        GO TO 332
+  IF(MOBODY(JALL  ,MDBVNM) == NVNUMB( 68).OR.&
+    &MOBODY(JALL  ,MDBVNM) == NVNUMB(  8).OR.&
+    &MOBODY(JALL  ,MDBVNM) == NVNUMB(  6)     ) GO TO 332
 
 !*          3.3.1.0     UNEXPECTED VARIBALE
 
@@ -362,7 +379,8 @@ ALL_DATA_LOOP: DO JALL = MLNKH2B(KTSP),MLNKH2B(KTSP+1)-1
   3313 CONTINUE
   IF(ROBODY(JALL  ,MDBOER) /= RMDI ) THEN
     IF(.NOT.(ROBODY(JALL ,MDBOER) >= RDWMLIM.AND.&
-            &ROBODY(JALL ,MDBOER) <= RUPMLIM     )) GO TO 3314
+            &ROBODY(JALL ,MDBOER) <= RUPMLIM) .AND. &
+            ( ABS(ROBODY(JALL ,MDBOER)) > ZEPS)    ) GO TO 3314
     ROBODY(JALL ,MDBOER ) = RMDI
   ENDIF
 
@@ -446,6 +464,120 @@ O3_LOOP: DO JO3   = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
                 &IO3STAT ,IO3EVEN1,IO3EVEN2,IO3RDBFL,IO3ANFLG  )
   ENDIF
 ENDDO O3_LOOP
+
+!*          4.3         TEMPERATURE
+
+T_LOOP: DO JT    = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
+  IF(MOBODY(JT   ,MDBVNM) == NVNUMB(  8)) THEN
+    IT    = JT
+    IVNM  = NVNUMB(  8)
+
+!*          4.3.0       SET/GET
+
+    CALL GETSETE(IT ,&
+                &ZTPRES,ZTPRL,ZT ,&
+                &ZTFGER,ZTFGCC1,ZTFGCC2,&
+                &ZTPERR,ZTOERR,ZTFERR,ZTRERR,&
+                &ZTFGDEP,ZTANDEP,&
+                &ITSTAT,ITEVEN1,ITEVEN2,ITRDBFL,ITANFLG,&
+                &ITFLG,ITPFLG)
+
+    ZTPRES= ROBODY(IT,MDBPPP)
+    ZTPRL = ROBODY(IT,MDBPRL)
+
+!*          4.3.2       VARIABLE
+
+    IF(ROBODY(IT   ,MDBVAR) /= RMDI ) THEN
+      ZT      = ROBODY(IT   ,MDBVAR  )
+    ELSE
+      ITSTAT  = ICHSTAT_REJECT( ITSTAT )
+    ENDIF
+
+!*          4.3.3       ERROR STATISTICS
+
+    ZTPERR = RMDI
+    ZTOERR = ROBODY(IT ,MDBOER)
+    CALL FINOERR(ZTPERR,ZTOERR,ZTFERR)
+
+!*          4.3.4       STATUS, EVENTS, FLAGS
+
+
+    IF(NMKCMVSE(  8,KCDSQNO,KOBSQNO) == 0)  THEN
+      ITSTAT  = ICHSTAT_REJECT( ITSTAT )
+    ENDIF
+    CALL PPVAFL(ITPFLG,ITFLG,ITRDBFL)
+
+!*          4.3.5       DEPARTURES
+
+
+!*          4.3.6       UPDATE BODY ENTRY
+
+    CALL REO3BE (KOBTYP ,KCDTYP ,KOBSQNO,KCDSQNO ,&
+                &IT     ,&
+                &IVNM   ,NPRESVC,ZTPRES ,ZTPRL  ,ZT      ,&
+                &ZTOERR ,ZTPERR ,ZTFERR ,ZTRERR ,&
+                &ZTFGER ,ZTFGCC1,ZTFGCC2,&
+                &ZTFGDEP,ZTANDEP,&
+                &ITSTAT ,ITEVEN1,ITEVEN2,ITRDBFL,ITANFLG  )
+  ENDIF
+ENDDO T_LOOP
+
+!*          4.4         RETRIEVED PWC
+
+PWC_LOOP: DO JPWC   = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
+  IF(MOBODY(JPWC  ,MDBVNM) == NVNUMB(  6)) THEN
+    IPWC  = JPWC
+    IVNM  = NVNUMB(  6)
+
+!*          4.4.0       SET/GET
+
+    CALL GETSETE(IPWC,&
+                &ZPWCPRES,ZPWCPRL,ZPWC ,&
+                &ZPWCFGER,ZPWCFGCC1,ZPWCFGCC2,&
+                &ZPWCPERR,ZPWCOERR,ZPWCFERR,ZPWCRERR,&
+                &ZPWCFGDEP,ZPWCANDEP,&
+                &IPWCSTAT,IPWCEVEN1,IPWCEVEN2,IPWCRDBFL,IPWCANFLG,&
+                &IPWCFLG,IPWCPFLG)
+
+    ZPWCPRES= ROBODY(IPWC,MDBPPP)
+    ZPWCPRL = ROBODY(IPWC,MDBPRL)
+
+!*          4.4.2       VARIABLE
+
+    IF(ROBODY(IPWC  ,MDBVAR) /= RMDI ) THEN
+      ZPWC     = ROBODY(IPWC  ,MDBVAR  )
+    ELSE
+      IPWCSTAT = ICHSTAT_REJECT( IPWCSTAT )
+    ENDIF
+
+!*          4.4.3       ERROR STATISTICS
+
+    ZPWCPERR = RMDI
+    ZPWCOERR = ROBODY(IPWC,MDBOER)
+    CALL FINOERR(ZPWCPERR,ZPWCOERR,ZPWCFERR)
+
+!*          4.4.4       STATUS, EVENTS, FLAGS
+
+
+    IF(NMKCMVSE(  6,KCDSQNO,KOBSQNO) == 0)  THEN
+      IPWCSTAT = ICHSTAT_REJECT( IPWCSTAT )
+    ENDIF
+    CALL PPVAFL(IPWCPFLG,IPWCFLG,IPWCRDBFL)
+
+!*          4.4.5       DEPARTURES
+
+
+!*          4.4.6       UPDATE BODY ENTRY
+
+    CALL REO3BE (KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+                &IPWC     ,&
+                &IVNM    ,NPRESVC ,ZPWCPRES ,ZPWCPRL  ,ZPWC     ,&
+                &ZPWCOERR ,ZPWCPERR ,ZPWCFERR ,ZPWCRERR ,&
+                &ZPWCFGER ,ZPWCFGCC1,ZPWCFGCC2,&
+                &ZPWCFGDEP,ZPWCANDEP,&
+                &IPWCSTAT ,IPWCEVEN1,IPWCEVEN2,IPWCRDBFL,IPWCANFLG  )
+  ENDIF
+ENDDO PWC_LOOP
 !*
 !-----------------------------------------------------------------------
 

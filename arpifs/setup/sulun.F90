@@ -5,13 +5,11 @@ SUBROUTINE SULUN(KULOUT)
 
 USE YOMCT0   , ONLY : LOUTPUT
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
-            &NFREQ2   ,&
-            &NLTYPE   ,NTIDE    ,NTRJSH   ,NINMSH   ,&
+            &NTIDE    ,NTRJSH   ,NINMSH   ,&
             &NINISH   ,NINIGG   ,NFGISH   ,&
             &NPPPSH   ,NULTMP   ,&
-            &NPODDH   ,NULLEG   ,&
-            &NSAVSP   ,NFFUNC   ,NFSPNC   ,&
-            &NFSPT0   ,NULCL1   ,NULCL2   ,&
+            &NPODDH   ,&
+            &NULCL1   ,NULCL2   ,&
             &NULASE   ,NULASS   ,NULDILA  ,NULCONT  ,&
             &NULROTC  ,NULRCF   ,NULHWF   ,NULUSR1  ,NULUSR2  ,&
             &NULUSR3  ,NULUSR4  ,NULUSR5  ,NULCO    ,NEFLS    ,&
@@ -155,9 +153,6 @@ NPOSSH     = 51
 NPODDH     = 53
 NULFP01    = 54
 NULCO      = 55
-NULLEG     = 60
-NFREQ2     = 64
-NLTYPE     = 65
 NTIDE      = 66
 NTRJSH     = 71
 NEFLSS     = 73
@@ -168,10 +163,6 @@ NINMSH     = 79
 NINISH     = 81
 NINIGG     = 82
 NFGISH     = 83
-NFFUNC     = 85
-NFSPNC     = 86
-NFSPT0     = 88
-NSAVSP     = 89
 NBIAS      = 90
 NPPPSH     = 91
 NPDIRL     = 91
@@ -205,27 +196,24 @@ WRITE(UNIT=KULOUT,FMT='(&
  &'' NULOUT='',I3,'' NULNAM='',I3,/,&
  &'' NCMAFL='',10(I2,1X),/,&
  &'' NPOSSH='',I3,'' NPODDH='',I3,'' NULCO='',I3,&
- &'' NFREQ2='',I3,'' NLTYPE='',I3,&
  &'' NTIDE ='',I3  )')&
    &KULOUT,NULNAM,NCMAFL &
   &,NPOSSH,NPODDH,NULCO &
-  &,NFREQ2,NLTYPE,NTIDE
+  &,NTIDE
 WRITE(UNIT=KULOUT,FMT='(&
  &'' NULDILA='',I3,'' NULCONT='',I3,&
  &'' NULROTC='',I3,&
  &'' NINISH='',I3,'' NINIGG='',I3,&
  &'' NFGISH='',I3,/,&
- &'' NFFUNC='',I3,'' NFSPNC='',I3,&
- &'' NFSPT0='',I3,&
  &'' NTRJSH='',I3,&
  &'' NPPPSH='',I3,&
  &'' NULCL1='',I3,'' NULCL2='',I3,/,&
  &'' NULASE='',I3,'' NULASS='',I3,&
- &'' NULRCF='',I3,'' NULHWF='',I3,'' NSAVSP='',I3)')&
+ &'' NULRCF='',I3,'' NULHWF='',I3)')&
    &NULDILA,NULCONT,NULROTC &
-  &,NINISH,NINIGG,NFGISH,NFFUNC,NFSPNC,NFSPT0 &
+  &,NINISH,NINIGG,NFGISH &
   &,NTRJSH,NPPPSH,NULCL1,NULCL2 &
-  &,NULASE,NULASS,NULRCF,NULHWF,NSAVSP
+  &,NULASE,NULASS,NULRCF,NULHWF
 WRITE(UNIT=KULOUT,FMT='(&
  &'' NULUSR1 = '',I3,'' NULUSR2 = '',I3,'' NULUSR3 = '',I3,&
  &'' NULUSR4 = '',I3,'' NULUSR5 = '',I3)')&

@@ -78,11 +78,13 @@ elseif (any(ireptyp==(/122,136,137/) )) then
 ! SSM/I or TRMM or ATOVS or GEOS data : 
 !                     Tb coordinate is channel index = offset wrt 1st Tb
 !                     one-offs (TPW, ql, wind...) coordinate is zero
-elseif (any(ireptyp==(/127,255,54,55,89/) )) then
+elseif (any(ireptyp==(/127,255,54,55,57,89/) )) then
   do jj=1,nbmess
     ico=icode(idxdat(jj),1)
     if (ico==12062) then
       zverco(jj)=float(idxdat(jj)-ioffset)
+    elseif (ico==12063) then
+      zverco(jj)=zval(idxdat(jj)-ioffset,1)
     else
       zverco(jj)=0.
     endif
@@ -159,7 +161,16 @@ endif
 ! index is for y-axis labelling in the plotrms routine.)
 if (ireptyp==65) then
   do jj=1,nbmess
-    zverco(jj)=float(jj)
+    select case(nint(zverco(jj)/100.))
+      case(850) ;  zverco(jj)=1.
+      case(600) ;  zverco(jj)=2.
+      case(400) ;  zverco(jj)=3.
+      case(200) ;  zverco(jj)=4.
+      case( 75) ;  zverco(jj)=5.
+      case( 40) ;  zverco(jj)=6.
+      case( 20) ;  zverco(jj)=7.
+      case default ;  zverco(jj)=8.
+    end select
   enddo
 endif
 

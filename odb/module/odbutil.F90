@@ -167,6 +167,7 @@ character(len=*), intent(out), optional :: outnames(:)
 INTEGER_M :: rc
 character(len=maxstrlen) CL_str
 INTEGER_M :: what, j, istart, iend
+logical LL_alltables, LL_cached
 rc = 0
 if ( mode == 'datatype' .or.&
      mode == 'type'     .or.&
@@ -185,10 +186,20 @@ else
 endif
 
 if (check(handle, 'ODB_getnames')) then
+  LL_alltables = .FALSE.
+  LL_cached = .FALSE.
+  if (len(dtname) >= 1) then
+    LL_alltables = (dtname(1:1) == '*' .AND. what == 3)
+    LL_cached = LL_alltables .AND. associated(db(handle)%ctables)
+  endif
   if (present(outnames)) then
 !    CL_str = ' '
-    CALL codb_strblank(CL_str) ! faster initialization
-    CALL cODB_getnames(handle, ctrim(dtname), what, CL_str, rc)
+    if (LL_cached) then
+      rc = db(handle)%ntables
+    else
+      CALL codb_strblank(CL_str) ! faster initialization
+      CALL cODB_getnames(handle, ctrim(dtname), what, CL_str, rc)
+    endif
     if (rc < 0) then
       CALL ODB_abort('ODB_getnames',&
        &'Internal error: Cannot fit names(mode='//&
@@ -206,8 +217,12 @@ if (check(handle, 'ODB_getnames')) then
        &rc)
       return
     endif
-  else
-    CALL cODB_getnames(handle, ctrim(dtname), what, '', rc)
+  else ! Just get the dimension/size
+    if (LL_cached) then
+      rc = db(handle)%ntables
+    else
+      CALL cODB_getnames(handle, ctrim(dtname), what, '', rc)
+    endif
     if (rc < 0) then
       CALL ODB_abort('ODB_getnames',&
        &'Internal error: with mode='//&
@@ -221,12 +236,27 @@ if (check(handle, 'ODB_getnames')) then
 !     -- Just return the no. elems needed for outnames(:)
     return
   endif
-  iend = 1
-  do j=1,min(rc,size(outnames))
-    istart = iend + 1
-    iend = iend + index(CL_str(istart:),'/')
-    outnames(j) = CL_str(istart:iend-1)
-  enddo
+  if (LL_cached) then
+    do j=1,min(rc,size(outnames))
+      outnames(j) = db(handle)%ctables(j)
+    enddo
+  else
+    iend = 1
+    do j=1,min(rc,size(outnames))
+      istart = iend + 1
+      iend = iend + index(CL_str(istart:),'/')
+      outnames(j) = CL_str(istart:iend-1)
+    enddo
+    if (LL_alltables .AND. rc == db(handle)%ntables) then
+      allocate(db(handle)%ctables(rc))
+      iend = 1
+      do j=1,rc
+        istart = iend + 1
+        iend = iend + index(CL_str(istart:),'/')
+        db(handle)%ctables(j) = CL_str(istart:iend-1)
+      enddo
+    endif
+  endif
 endif
 END FUNCTION ODB_getnames
 

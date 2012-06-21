@@ -61,3 +61,5 @@ integer :: idxrms=4          ! rms average
 end module stathard
 
 !----------------------------------------------------------------------
+
+ 

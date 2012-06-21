@@ -61,29 +61,29 @@
     INTEGER_M                  :: minute
     INTEGER_M                  :: second
     INTEGER_M                  :: no_elements
-    REAL_B                    :: latitude
-    REAL_B                    :: longitude
-    REAL_B                    :: statalt
+    REAL_B                     :: latitude
+    REAL_B                     :: longitude
+    REAL_B                     :: statalt
     INTEGER_M                  :: reminder
     INTEGER_M                  :: datum
     INTEGER_M                  :: time
-    INTEGER_M, parameter      :: template_len=40
+    INTEGER_M, parameter       :: template_len=40
     INTEGER_M, dimension(template_len)  :: template
     INTEGER_M, dimension(template_len)  :: templateidx
     INTEGER_M                  :: iptsub
     INTEGER_M                  :: kel
     INTEGER_M                  :: kdleng
     INTEGER_M                  :: station_o
-    character(len=8)        :: yident
+    character(len=8)           :: yident
     INTEGER_M                  :: first
     INTEGER_M                  :: ival
     INTEGER_M                  :: i_001007, i_004001, i_004002
     INTEGER_M                  :: i_004003, i_004004, i_004005, i_005001
-    INTEGER_M                  :: i_006001, i_007004, i_015020
+    INTEGER_M                  :: i_006001, i_007004, i_015020, i_013098, i_012101
     INTEGER_M                  :: i_222000, i_236000, i_031031, i_001031
     INTEGER_M                  :: i_001032, i_033yyy, i_033210, i_031002
     INTEGER_M                  :: i_033211, i_031001
-    INTEGER_M                  :: i_033yyyold, i_007004old, i_015020old
+    INTEGER_M                  :: i_033yyyold, i_007004old, i_015020old, i_013098old, i_012101old
     INTEGER_M                  :: i_033209, i_033208, i_033207, i_033206
     INTEGER_M                  :: i_033205, i_033236, i_033245, i_033249
     INTEGER_M                  :: i_033234, i_033250, i_033251, i_237000
@@ -101,10 +101,10 @@
     INTEGER_M                  :: jbodyold
     INTEGER_M                  :: qcv
     INTEGER_M                  :: iqcv
-    REAL_B                    :: qc_val
-    INTEGER_M                  :: rdbtype
+    REAL_B                     :: qc_val
+    INTEGER_M                  :: rdbtype, ios
 
-    INTEGER_M, parameter      :: no_var_206=1 
+    INTEGER_M                  :: no_var_206, novar
     INTEGER_M                  :: no_layers
 
     INTEGER_M, parameter     :: number_of_qc=11
@@ -113,7 +113,7 @@
                                                  033250, 033251/)
     INTEGER_M, dimension(number_of_qc) :: f033xxx
     INTEGER_M                  :: isubs
-    INTEGER_M,parameter        :: subsets_to_pack=250
+    INTEGER_M,parameter        :: subsets_to_pack=1
 
 !-------------------------------------------------------------------------------
 ! subroutine interface
@@ -152,12 +152,28 @@ implicit none
       jbufr       =  0
       bufr_offset = -1
 
+      do jhdr=1,nrows_hdr
+
       ktdlst=0
       template=0
       templateidx=0
 
-      no_layers=6
-      if(hdr(1,i_satinst) == 170) no_layers=1
+      novar=3
+      no_layers=hdr(jhdr,i_numlev) 
+      satinst  =hdr(jhdr,i_satinst)
+
+      no_var_206=1
+      if(satinst == 161 .or. satinst == 172) then
+          novar=5
+         no_var_206=3
+      end if
+
+      kdleng=13
+      kdata(1)=no_layers  
+      kdata(2)=novar*no_layers
+      do i=3,13
+      kdata(i)=no_layers * no_var_206
+      end do
 
 !     Create content of section 3
 
@@ -182,7 +198,11 @@ implicit none
       n=n+1
       ktdlst( n)=006001
       n=n+1
-      ktdlst( n)=107000
+      if(satinst == 161 .or. satinst == 172) then
+         ktdlst( n)=109000 
+      else    
+         ktdlst( n)=107000
+      end if
       n=n+1
       ktdlst( n)=031001    ! number of layers
       n=n+1
@@ -199,6 +219,13 @@ implicit none
       ktdlst( n)=201000
       n=n+1
       ktdlst( n)=015020
+      if(satinst == 161 .or. satinst == 172) then
+!        Add temperature and integrated water vapour
+         n=n+1
+         ktdlst( n)=012101
+         n=n+1
+         ktdlst( n)=013098
+      end if
       n=n+1
       ktdlst( n)=222000
       n=n+1
@@ -265,6 +292,12 @@ implicit none
       template(n)=007004
       n=n+1
       template(n)=015020
+      if(satinst == 161 .or.satinst == 172) then
+         n=n+1
+         template(n)=012101
+         n=n+1
+         template(n)=013098
+      end if
       n=n+1
       template(n)=222000
       n=n+1
@@ -280,12 +313,6 @@ implicit none
          template(n)=qc_var(i)
       end do
 
-      kdleng=13
-      kdata(1)=no_layers  !6
-      kdata(2)=3*no_layers !18
-      do i=3,13
-      kdata(i)=no_layers !6
-      end do
 
       call get_templateidx(subtype,ktdlen,ktdlst,kdleng,kdata,template,templateidx)
 
@@ -316,6 +343,12 @@ implicit none
       i_007004=templateidx(n)
       n=n+1
       i_015020=templateidx(n)
+      if(satinst == 161 .or. satinst == 172) then
+         n=n+1
+         i_012101=templateidx(n)
+         n=n+1
+         i_013098=templateidx(n)
+      end if
       n=n+1
       i_222000=templateidx(n)
       n=n+1
@@ -361,18 +394,18 @@ implicit none
 
 
 
-      kel=600
+      kel=5000
       first=1
       values=rvind
 
       isubs=0
       i_007004old=i_007004
       i_015020old=i_015020
+      if(satinst == 161 .or. satinst == 172) then
+         i_012101old=i_012101
+         i_013098old=i_013098
+      end if
 
-      do jhdr=1,nrows_hdr
-
-      i_007004=i_007004old
-      i_015020=i_015020old
 
       isubs=isubs+1
 
@@ -409,7 +442,14 @@ implicit none
          second=reminder - minute*100
 
          yident=transfer(hdr(jhdr,i_statid),yident)
-         read(yident,'(i8)') station_o
+         read(yident,'(i8)',iostat=ios) station_o
+         if(ios /= 0) then
+            print*,'Internal read error ',ios
+            print*,'Statid =',yident , ' Subtype =',isubtype
+            print*,'station_o set to zero'
+            station_o=0
+         end if
+
 
          latitude=hdr(jhdr,i_lat)
          longitude=hdr(jhdr,i_lon)
@@ -444,7 +484,7 @@ implicit none
             ksec1( 12)=hour
             ksec1( 13)=minute
             ksec1( 14)=0        ! bufr master table
-            ksec1( 15)=6        ! version number of master tables used
+            ksec1( 15)=11        ! version number of master tables used
             ksec1( 16)=0        ! Originating subcentre
             ksec1( 17)=0
             ksec1( 18)=0
@@ -452,6 +492,11 @@ implicit none
 
             first=0
          end if
+
+         i_007004=i_007004old
+         i_015020=i_015020old
+         i_012101=i_012101old
+         i_013098=i_013098old
 
          values(i_001031+iptsub)=98.0_JPRB
          values(i_001032+iptsub)=65.0_JPRB
@@ -474,6 +519,11 @@ implicit none
              jbody=jbodyold
           end if
 
+         i_007004=i_007004old
+         i_015020=i_015020old
+         i_012101=i_012101old
+         i_013098=i_013098old
+
 
          i_033yyy=f033xxx(i)
          if(i /= 1) then
@@ -486,11 +536,11 @@ implicit none
 
          if(i == 1) then
             values(i_236000+iptsub)=_ZERO_
-            values(i_031031-1+iptsub)=3*no_layers !18.0_JPRB ! delayed replication for bit map
-            values(i_033yyy-1+iptsub)=no_layers !6.0_JPRB  ! delayed replication for 033209
+            values(i_031031-1+iptsub)=novar*no_layers !18.0_JPRB ! delayed replication for bit map
+            values(i_033yyy-1+iptsub)=no_layers*no_var_206   ! delayed replication for 033209
          else
             values(i_237000+iptsub)=_ZERO_
-            values(i_033yyy-1+iptsub)=no_layers !6.0_JPRB  ! Delayed replication 
+            values(i_033yyy-1+iptsub)=no_layers*no_var_206  ! Delayed replication 
          end if
 
          values(i_033yyy-3+iptsub)=98.0_JPRB
@@ -504,7 +554,7 @@ implicit none
          do while (body(jbody,1) == bufr_offset)
 
          k=k+1
-         if(k > no_var_206 ) exit
+         if(k > no_var_206*no_layers ) exit
 
            select case ( i )
                   case ( 1 )
@@ -592,12 +642,47 @@ implicit none
                  if(i == 1) then
                     values(i_007004+iptsub)=body(jbody,j_press)
                     values(i_007004+1+iptsub)=body(jbody,j_press_rl)
-                    i_007004=i_007004+3
+                    i_007004=i_007004+novar
 
                     values(i_015020+iptsub)=body(jbody,j_obsvalue)
-                    i_015020=i_015020+3
+                    i_015020=i_015020+novar
                     values(i_033yyy+iptsub)=qc_val
                     i_033yyy=i_033yyy+1
+
+                 else
+                    values(i_033yyy+iptsub)=qc_val
+                    i_033yyy=i_033yyy+1
+
+                 end if
+
+
+               case ( 2 )
+!                Temperature
+
+                 if(i == 1) then
+
+                    values(i_012101+iptsub)=body(jbody,j_obsvalue)
+                    i_012101=i_012101+novar
+                    values(i_033yyy+iptsub)=qc_val
+                    i_033yyy=i_033yyy+1
+
+                 else
+                    values(i_033yyy+iptsub)=qc_val
+                    i_033yyy=i_033yyy+1
+
+                 end if
+
+
+               case ( 9 )
+!                Integrated water vapour density
+
+                 if(i == 1) then
+
+                    values(i_013098+iptsub)=body(jbody,j_obsvalue)
+                    i_013098=i_013098+novar
+                    values(i_033yyy+iptsub)=qc_val
+                    i_033yyy=i_033yyy+1
+
                  else
                     values(i_033yyy+iptsub)=qc_val
                     i_033yyy=i_033yyy+1
@@ -623,14 +708,14 @@ implicit none
 
 !        Set bitmap
 !        -----------
-         no_elements=3*no_layers !18
+         no_elements=novar*no_layers 
 
          call create_bitmap(i_031031,no_elements,isubs,kel, values)
 
          do iii=1,isubs
-         jj=i_031031-3+(iii-1)*kel
-         do ii=1,no_layers !6
-         jj=jj+3
+         jj=i_031031-novar+(iii-1)*kel
+         do ii=1,no_layers 
+         jj=jj+novar
          values(jj)=_ONE_
          values(jj+1)=_ONE_
          end do
@@ -661,6 +746,7 @@ implicit none
             call bexit(2)
          end if
 
+
          select case (ksec1(6))
 
                 case  (  0)
@@ -673,7 +759,7 @@ implicit none
                    rdbtype=3
                 case  (  2)
                     rdbtype=5
-                   if(ksec1(6) >= 91 .and. ksec1(6) <= 97) rdbtype=4
+                   if(ksec1(7) >= 91 .and. ksec1(7) <= 97) rdbtype=4
                 case  ( 31)
                    rdbtype=6
                 case  (  4)

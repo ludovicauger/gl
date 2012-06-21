@@ -4,14 +4,15 @@ SUBROUTINE CNT3AD
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LGUESS   ,LSIMOB   ,LSLAG    ,LTWOTL
-USE YOMDIM   , ONLY : LUVDER   ,LGPUA,LGPL,LGPI,LGPA,NFGPUA
+USE YOMDIM   , ONLY : LUVDER
 USE YOMINI   , ONLY : LINITER
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,&
             &LNPROJ   ,LRPROJ   ,LGPROJ
 USE YOMVAR   , ONLY : LJC
 USE YOMMP    , ONLY : NUMVMO
-USE YOMCAIN  , ONLY : CAIN
 USE YOMLCZ   , ONLY : LFORCE   ,RSPFORCE
+USE YOM_YGFL , ONLY : YGFL
+USE YOEPHLI , ONLY  : LPHYLIN
 
 #ifdef DOC
 
@@ -70,8 +71,9 @@ USE YOMLCZ   , ONLY : LFORCE   ,RSPFORCE
 
 IMPLICIT NONE
 
-!     LOCAL LOGICAL SCALARS
+! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLSLAG, LLTWOTL, LLUVDER
+LOGICAL :: LLPHYLIN
 
 !      -----------------------------------------------------------
 
@@ -79,13 +81,16 @@ LOGICAL :: LLSLAG, LLTWOTL, LLUVDER
 !              --------------------------------------------
 
 WRITE(UNIT=NULOUT,FMT='('' START CNT3AD'')')
+CALL GSTATS(1855,0)
 CALL SU3YOM
 
-IF (LGPUA.OR.LGPL.OR.LGPI.OR.LGPA.OR.(NFGPUA>0)) &
-  CALL ABOR1('ERROR CNT3AD - clouds not yet supported by AD model')
+IF (YGFL%NUMGPFLDS>0) &
+  CALL ABOR1('ERROR CNT3AD - upper air GP fields not yet supported by AD model')
 
 CALL CDSTA
-
+LLPHYLIN=LPHYLIN
+LPHYLIN=.TRUE.
+CALL GSTATS(1855,1)
 !      -----------------------------------------------------------
 
 !*       5.    ADJOINT INTEGRATION.
@@ -101,7 +106,9 @@ CALL CNT4AD
 !*       4.4   Forcing.
 !              ---------------
 
-IF(LFORCE) CALL CAIN(RSPFORCE)
+IF(LFORCE) THEN
+  CALL CAIN(RSPFORCE)
+ENDIF
 
 !*       4.3   Jc COMPUTATION.
 !              ---------------
@@ -143,6 +150,7 @@ ENDIF
 
 !      -----------------------------------------------------------
 
+LPHYLIN=LLPHYLIN
 WRITE(UNIT=NULOUT,FMT='('' END CNT3AD'')')
 RETURN
 END SUBROUTINE CNT3AD

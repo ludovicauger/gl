@@ -8,7 +8,7 @@ SAVE
 
 ! ----------------------------------------------------------------------
 
-!=========== VARIABLES IN NON-HYDROSTATIC MODEL ===============================
+!=========== VARIABLES FOR DYNAMICS: FIRST PART ===============================
 
 ! NPDVAR : switch for type of variable used for pressure departure
 !         0: P_hat = (p-pi)/pisi
@@ -29,10 +29,15 @@ SAVE
 !                (but the variable which is transformed into spectral
 !                space is "d_nvdvar").
 !         .F. => "vwv" prognostic variable in NH model is "d_nvdvar".
+! LRDBBC: .T. if S.-L. diagnostic BBC active for NH (if LSLAG=.T. only)
+!         .F. if eulerian development of NH  BBC in LSLAG.
 
 ! LNEWHDU: .T. => "ideal"  spectral Horizontal Diffusion Unified
 !          .F. => "approx" spectral Horizontal Diffusion Unified 
 !             (for the stretched global model, see Benard's note)
+
+! LSLHD:  switch for semi-Lagrangian diffusion (uses the diffusive
+!         properties of some semi-Lagrangian interpolators).
 
 ! ----------------------------------------------------------------------
 
@@ -40,7 +45,9 @@ INTEGER_M :: NPDVAR
 INTEGER_M :: NVDVAR
 INTEGER_M :: ND4SYS
 LOGICAL :: LGWADV
+LOGICAL :: LRDBBC
 LOGICAL :: LNEWHDU
+LOGICAL :: LSLHD
 
 ! ----------------------------------------------------------------------
 END MODULE YOMDYNA

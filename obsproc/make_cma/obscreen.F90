@@ -356,7 +356,7 @@ character(len=2):: cl_sitedep
 
 !-----------------------------------------------------------------------
 
-#include "stmfun2.h"
+#include "stmfun.h"
 !*
 
 !        0.             PRESET LOCAL VARIABLES

@@ -53,6 +53,7 @@
  INTEGER_M , intent(inout)    :: output_unit
  INTEGER_M , intent(inout)    :: error
 
+ INTEGER_M                  :: status, event1,rejected,not_analysis_varno
 !--------------------------------------------------------------------------
 
     INTEGER_M                  :: year,iyear
@@ -100,7 +101,7 @@
     INTEGER_M                  :: ioffset
     INTEGER_M                  :: n
     INTEGER_M                  :: jbodyold
-    INTEGER_M                  :: rdbtype
+    INTEGER_M                  :: rdbtype, ios
 
     INTEGER_M, parameter     :: number_of_fos=5
     INTEGER_M, dimension(number_of_fos) :: fos=(/35, 33, 34, 36, 32/)
@@ -385,10 +386,14 @@ implicit none
          second=reminder - minute*100
 
          yident=transfer(hdr(jhdr,i_statid),yident)
-         if( subtype >= 1 .and. subtype <=8 ) then
-             read(yident,'(i8)') station_o
-         elseif(subtype == 21 ) then
-             read(yident,'(i8)') station_o
+         if(subtype == 21 ) then
+             read(yident,'(i8)',iostat=ios) station_o
+             if(ios /= 0) then
+               print*,'Internal read error ',ios
+               print*,'Statid =',yident , ' Subtype =',isubtype
+               print*,'station_o set to zero'
+               station_o=0
+             end if
          end if
 
          latitude=hdr(jhdr,i_lat)
@@ -479,13 +484,38 @@ implicit none
                case (  110 )
 !                            Pressure
                  if(i == 1) then
-                    values(i_007004+iptsub)=body(jbody,j_obsvalue)
-                    if(body(jbody,j_ppcode) == _ONE_) then
-                       values(i_224255+iptsub)= errstat(jbody,errstatidx(i))
+                    if(body(jbody,j_obsvalue) /= rvind) then
+                       status=nint(body(jbody,j_status))
+                       event1=nint(body(jbody,j_event1))
+                       call gbyte(status,rejected,28,1)
+                       call gbyte(event1,not_analysis_varno,15,1)
+                       if( rejected == 1 .and. not_analysis_varno == 1) then
+                       else
+                          values(i_007004+iptsub)=body(jbody,j_obsvalue)
+                          if(body(jbody,j_ppcode) == _ONE_) then
+                             values(i_224255+iptsub)= errstat(jbody,errstatidx(i))
+                          end if
+                       end if
                     end if
                  else
-                    values(i_224255+iptsub)= errstat(jbody,errstatidx(i))
+                    status=nint(body(jbody,j_status))
+                    event1=nint(body(jbody,j_event1))
+                    call gbyte(status,rejected,28,1)
+                    call gbyte(event1,not_analysis_varno,15,1)
+                    if( rejected == 1 .and. not_analysis_varno == 1) then
+                    else
+                       values(i_224255+iptsub)= errstat(jbody,errstatidx(i))
+                    end if
                  end if
+
+!                if(i == 1) then
+!                   values(i_007004+iptsub)=body(jbody,j_obsvalue)
+!                   if(body(jbody,j_ppcode) == _ONE_) then
+!                      values(i_224255+iptsub)= errstat(jbody,errstatidx(i))
+!                   end if
+!                else
+!                   values(i_224255+iptsub)= errstat(jbody,errstatidx(i))
+!                end if
                case (   41 )
 !                            u wind component 10 m
                  if(i == 1) then

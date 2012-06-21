@@ -283,6 +283,9 @@ REAL_B :: ZWN(KLON,KLEV)  ! normalized large-scale vertical velocity
 REAL_B :: ZRHO            ! air density
 REAL_B :: ZDXDY           ! horizontal grid surface
 
+! scaling factor and momentum massflux
+REAL_B :: ZMFS(KLON), ZMFUUS(KLON,KLEV), ZMFDUS(KLON,KLEV) 
+
 #include "fcttre.h"
 
 
@@ -440,7 +443,12 @@ DO JL=KIDIA,KFDIA
       ZDH=RG*MAX(ZDH,1.E5_JPRB*ZDQMIN)
       IF (ZDHPBL(JL) > _ZERO_) THEN
         ZMFUB(JL)=ZDHPBL(JL)/ZDH
-        ZMFUB(JL)=MIN(ZMFUB(JL),ZMFMAX)
+      !EPS: temporary solution
+        if(ptsphy>1800._JPRB) then
+           ZMFUB(JL)=MIN(ZMFUB(JL),3._JPRB*ZMFMAX)
+        else
+           ZMFUB(JL)=MIN(ZMFUB(JL),ZMFMAX)
+        endif
       ELSE
         ZMFUB(JL)=zmfmax*0.1_JPRB
         LDCUM(JL)=.FALSE.
@@ -628,6 +636,8 @@ DO JL=KIDIA,KFDIA
     ZQUMQE=PQU(JL,IKB)+PLU(JL,IKB)-&
      &ZEPS*ZQD(JL,IKB)-(_ONE_-ZEPS)*ZQENH(JL,IKB)
     ZDQMIN=MAX(0.01_JPRB*ZQENH(JL,IKB),1.E-10_JPRB)
+! maximum permisable value of ud base mass flux 
+    ZMFMAX=(PAPH(JL,IKB)-PAPH(JL,IKB-1))*ZCONS2
 
 ! shallow convection
 
@@ -640,19 +650,21 @@ DO JL=KIDIA,KFDIA
       ELSE
         ZMFUB1(JL)=ZMFUB(JL)
       ENDIF
+   !EPS: temporary solution for EPS
+      if(ptsphy>1800._JPRB) then
+         zmfub1(jl)=min(zmfub1(jl),3._JPRB*zmfmax)
+      else
+         zmfub1(jl)=min(zmfub1(jl),zmfmax)
+      endif
     ENDIF
 
 ! mid-level convection
 
     if(ktype(jl) == 3)then
       zmfub1(jl)=zmfub(jl)*(_ONE_+zeps)
+      zmfub1(jl)=min(zmfub1(jl),zmfmax)
     end if
 
-! check if ud base mass flux does not exceed the 
-! maximum permisable value
-
-    ZMFMAX=(PAPH(JL,IKB)-PAPH(JL,IKB-1))*ZCONS2
-    zmfub1(jl)=min(zmfub1(jl),zmfmax)
   ENDIF
 ENDDO
 
@@ -750,12 +762,51 @@ CALL CUDTDQN &
 !                  --------------------------------------------------
 
 IF(LMFDUDV) THEN
+
+! EPS: Begin
+! Intermediate Solution for stability in EPS: 
+! rescale massfluxes of  shallow convection for stability in Momentum
+!-------------------------------------------------------------------
+
+DO JL=KIDIA,KFDIA
+   ZMFS(JL)=_ONE_
+   LLDDRAF(JL)=LDCUM(JL).AND.KTYPE(JL) == 2 .AND. PTSPHY>1800._JPRB
+ENDDO
+DO JK=2,KLEV
+  DO JL=KIDIA,KFDIA
+    IF(LLDDRAF(JL)) THEN
+      ZMFMAX=(PAPH(JL,JK)-PAPH(JL,JK-1))*ZCONS2
+      IF(PMFU(JL,JK)>ZMFMAX.AND.JK>=KCTOP(JL)) &
+         ZMFS(JL)=MIN(ZMFS(JL),ZMFMAX/PMFU(JL,JK))
+    ENDIF
+  ENDDO
+ENDDO
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+     ZMFUUS(JL,JK)=PMFU(JL,JK)
+     ZMFDUS(JL,JK)=PMFD(JL,JK)
+     IF(LLDDRAF(JL).AND.JK>=KCTOP(JL)) THEN
+        ZMFUUS(JL,JK)=PMFU(JL,JK)*ZMFS(JL)
+        ZMFDUS(JL,JK)=PMFD(JL,JK)*ZMFS(JL)
+     ENDIF
+  ENDDO
+ENDDO
+
+!-------------------------------------------------------------------
+! End
+! Intermediate Solution for stability in EPS: 
+! For original code replace line
+!  &, PUEN,     PVEN,     ZMFUUS,   ZMFDUS &
+!by
+!  &, PUEN,     PVEN,     PMFU,     PMFD
+
   CALL CUDUDV &
    &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
    &, ITOPM2,   KTYPE,    KCBOT,    LDCUM,    PAPH &
-   &, PUEN,     PVEN,     PMFU,     PMFD &
+   &, PUEN,     PVEN,     ZMFUUS,   ZMFDUS &
    &, ZUU,      ZUD,      ZVU,      ZVD &
    &, PTENU,    PTENV     )
+
 ENDIF
 
 

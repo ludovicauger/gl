@@ -4,7 +4,7 @@ SUBROUTINE SUJBCOSU (KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,PCOVO3,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,NTMAX    ,LSPO3
+USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,NTMAX
 USE YOMCT0   , ONLY : NPRTRW
 USE YOMLEG   , ONLY : RW       ,RMU
 USE YOMLUN   , ONLY : NULOUT
@@ -14,6 +14,7 @@ USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETW   ,NPROCM   ,&
 USE YOMTAG   , ONLY : MTAGFCE
 USE YOMMPI   , ONLY : MREALT
 USE MPL_MODULE
+USE YOM_YGFL , ONLY : YO3
 
 #ifdef DOC
 !**** *SUJBCOSU* - Enforce compactly supported correlations
@@ -184,7 +185,7 @@ WRITE(NULOUT,*) '     2 : vorticity'
 WRITE(NULOUT,*) '     3 : unbalanced divergence'
 WRITE(NULOUT,*) '     4 : specific humidity'
 IVARMAX=4
-IF(LSPO3)THEN
+IF(YO3%LSP)THEN
   WRITE(NULOUT,*) '     5 : unbalanced ozone '
   IVARMAX=5
 ENDIF

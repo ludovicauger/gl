@@ -177,7 +177,7 @@ REAL_B :: ZAU, ZAUPRES, ZAUPRL, &
 !-----------------------------------------------------------------------
 
 #include "fcobs.h"
-#include "stmfun.h"
+#include "stmfun_ifs.h"
 #include "openmp_obs.h"
 !*
 
@@ -913,8 +913,12 @@ Ps_LOOP: DO JPs = MLNKH2B(KDRIP),MLNKH2B(KDRIP+1)-1
       IPSSTAT = ICHSTAT_REJECT( IPSSTAT )
     ELSE
       ZPS = ROBODY(IPS  ,MDBVAR)
-      IF(LLMSLP .AND. LLSTAP .AND. IPCODE == NPRESCD( 2))   THEN
-        IPSSTAT = ICHSTAT_REJECT( IPSSTAT )
+!     IF(LLMSLP .AND. LLSTAP .AND. IPCODE == NPRESCD( 2))   THEN
+      IF(LLSTAP .AND. IPCODE == NPRESCD( 2))   THEN
+        IF(LLMSLP .AND. ZPMSL /= RMDI)   THEN
+          IPSSTAT = ICHSTAT_REJECT( IPSSTAT )
+          IPSEVEN1= ICHEV1( IPSEVEN1,ND1EVENT(17))
+        ENDIF
       ENDIF
     ENDIF
 

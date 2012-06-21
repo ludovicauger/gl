@@ -140,6 +140,7 @@ USE odb2bufr_varindex_module
     bodyname(17)='fg_depar@body'
     bodyname(18)='fg_check_1@body'
     bodyname(19)='fg_check_2@body'
+    bodyname(20)='biascorr@body'
 
     rc = ODB_varindex(h, 'fb_getbody', bodyname(1:bodylen), bodyidx(1:bodylen))
 
@@ -162,6 +163,7 @@ USE odb2bufr_varindex_module
     j_fg_depar   =bodyidx(17)
     j_fg_check_1 =bodyidx(18)
     j_fg_check_2 =bodyidx(19)
+    j_biascorr   =bodyidx(20)
 
 
 !-- Get ODBtable components for errstat
@@ -169,16 +171,16 @@ USE odb2bufr_varindex_module
     errstatname=' '
     errstatname( 1)='final_obs_error@errstat'
     errstatname( 2)='obs_error@errstat'
-    errstatname( 3)='repres_error@errstat'
-    errstatname( 4)='pers_error@errstat'
+    errstatname( 3)='pers_error@errstat'
+    errstatname( 4)='repres_error@errstat'
     errstatname( 5)='fg_error@errstat'
 
     rc = ODB_varindex(h, 'fb_geterrstat', errstatname(1:errstatlen), errstatidx(1:errstatlen))
 
     m_final_obs_error = errstatidx( 1)
     m_obs_error       = errstatidx( 2)
-    m_repres_error    = errstatidx( 3)
-    m_pers_error      = errstatidx( 4)
+    m_pers_error      = errstatidx( 3)
+    m_repres_error    = errstatidx( 4)
     m_fg_error        = errstatidx( 5)
 
 
@@ -241,6 +243,89 @@ USE odb2bufr_varindex_module
 !   m_p_old      = satobidx(4)
 !   m_u_old      = satobidx(5)
 !   m_v_old      = satobidx(6)
+
+
+    atovs_predname=' '
+    atovs_predname( 1)='predictor_1@atovs_pred'
+    atovs_predname( 2)='predictor_2@atovs_pred'
+    atovs_predname( 3)='predictor_3@atovs_pred'
+    atovs_predname( 4)='predictor_4@atovs_pred'
+    atovs_predname( 5)='predictor_5@atovs_pred'
+    atovs_predname( 6)='predictor_6@atovs_pred'
+    atovs_predname( 7)='predictor_7@atovs_pred'
+    atovs_predname( 8)='predictor_8@atovs_pred'
+    atovs_predname( 9)='predictor_9@atovs_pred'
+    atovs_predname(10)='predictor_10@atovs_pred'
+    atovs_predname(11)='predictor_11@atovs_pred'
+    atovs_predname(12)='predictor_12@atovs_pred'
+    atovs_predname(13)='predictor_13@atovs_pred'
+    atovs_predname(14)='predictor_14@atovs_pred'
+    atovs_predname(15)='predictor_15@atovs_pred'
+    atovs_predname(16)='predictor_16@atovs_pred'
+    atovs_predname(17)='skintemp@atovs_pred'
+
+    rc = ODB_varindex(h, 'fb_getatovs_pred', atovs_predname(1:atovs_predlen), atovs_predidx(1:atovs_predlen))
+
+    i_predictor_1=atovs_predidx( 1)
+    i_predictor_2=atovs_predidx( 2)
+    i_predictor_3=atovs_predidx( 3)
+    i_predictor_4=atovs_predidx( 4)
+    i_predictor_5=atovs_predidx( 5)
+    i_predictor_6=atovs_predidx( 6)
+    i_predictor_7=atovs_predidx( 7)
+    i_predictor_8=atovs_predidx( 8)
+    i_predictor_9=atovs_predidx( 9)
+    i_predictor_10=atovs_predidx(10)
+    i_predictor_11=atovs_predidx(11)
+    i_predictor_12=atovs_predidx(12)
+    i_predictor_13=atovs_predidx(13)
+    i_predictor_14=atovs_predidx(14)
+    i_predictor_15=atovs_predidx(15)
+    i_predictor_16=atovs_predidx(16)
+    i_skintemp     =atovs_predidx(17)
+
+!-- Get ODBtable components for scatt
+
+    scattname=' '
+    scattname( 1)='track@scatt'
+    scattname( 2)='cellno@scatt'
+    scattname( 3)='prodflag@scatt'
+    scattname( 4)='uwi_esa_1@scatt'
+    scattname( 5)='uwi_esa_2@scatt'
+
+    rc = ODB_varindex(h, 'fb_getscatt', scattname(1:scattlen), scattidx(1:scattlen))
+
+    l_track     = scattidx( 1)
+    l_cellno    = scattidx( 2)
+    l_prodflag  = scattidx( 3)
+    l_uwi_esa_1 = scattidx( 4)
+    l_uwi_esa_2 = scattidx( 5)
+
+!-- Get ODBtable components for scatt_body
+
+    scatt_bodyname=' '
+    scatt_bodyname( 1)='azimuth@scatt_body'
+    scatt_bodyname( 2)='incidence@scatt_body'
+    scatt_bodyname( 3)='kp@scatt_body'
+    scatt_bodyname( 4)='invresid_1@scatt_body'
+    scatt_bodyname( 5)='invresid_2@scatt_body'
+    scatt_bodyname( 6)='dirskill@scatt_body'
+    scatt_bodyname( 7)='mpc@scatt_body'
+    scatt_bodyname( 8)='wvc_qf@scatt_body'
+    scatt_bodyname( 9)='nretr_amb@scatt_body'
+
+    rc = ODB_varindex(h, 'fb_getscatt_body', scatt_bodyname(1:scatt_bodylen), scatt_bodyidx(1:scatt_bodylen))
+
+    m_azimuth    = scatt_bodyidx( 1)
+    m_incidence  = scatt_bodyidx( 2)
+    m_kp         = scatt_bodyidx( 3)
+    m_invresid_1 = scatt_bodyidx( 4)
+    m_invresid_2 = scatt_bodyidx( 5)
+    m_dirskill   = scatt_bodyidx( 6)
+    m_mpc        = scatt_bodyidx( 7)
+    m_wvc_qf     = scatt_bodyidx( 8)
+    m_nretr_amb  = scatt_bodyidx( 9)
+
 
 
 end subroutine get_odb2bufr_varindex

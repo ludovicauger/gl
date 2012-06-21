@@ -10,7 +10,7 @@ use statsoft
 implicit none
 
 integer jj,js,idx,idxitm
-integer ichan,inum
+integer ichan,inum,imaxchan
 real zzz,zfrequency
 
 character (len=*), intent(in) :: cFname  ! input file that contains soft stats
@@ -60,18 +60,35 @@ endif
 if (iverb>0) then
   print*,' Read AIRS channel selection file.'
 endif
+
 open(iunitairs,file='airs_channels',form='formatted',err=992)
 
-iairsindex(:)=-99
+rewind(iunitairs)
+imaxchan=0
+inum=0
+do
+  read(iunitairs,*,end=998,err=994) ichan,zfrequency
+  inum=inum+1
+  imaxchan=max(imaxchan,ichan)
+enddo
+998 continue
+
+if (inum.gt.0) print*,' Airs arrays allocated. mairsindex(',imaxchan,')', &
+       ' airsfreq(',inum,')' 
+if (.not.allocated(mairsindex)) allocate(mairsindex(imaxchan))
+if (.not.allocated(airsfreq)) allocate(airsfreq(inum))
+
+mairsindex(:)=-99
 airsfreq(:)=-999.
 
 rewind(iunitairs)
+
 inum=0
 do
   read(iunitairs,*,end=999,err=994) ichan,zfrequency
   inum=inum+1
-  iairsindex(ichan)=inum
-  airsfreq(ichan)=zfrequency
+  mairsindex(ichan)=inum
+  airsfreq(inum)=zfrequency
 enddo
 
 999 continue
@@ -92,7 +109,7 @@ else
    ! number, as hard-coded here below.
 
   read(iunit,fmt='(a160)',end=901,err=991) cline
-  if (cline(1:17)/='#obstat version 0') &
+  if (cline(1:17)/='#obstat version 0'.and.cline(1:17)/='#obstat version 1') &
     call abor1('inisoft error: bad version number in soft stat file.')
 
    ! First, scan file to determine the number of stat defs
@@ -180,7 +197,7 @@ else
       read(cline(15:),err=993,fmt=*) idxitm
       if (iverb>0) print*,'inisoft: loading statitem no.',idxitm
       if (idxitm>sta(idx)%nbitm) call abor1('inisoft error:item out of range')
-      call inisoftstat(idx,idxitm)     ! parse & load the statitem block
+      call inisoftstat(idx,idxitm,lblkitm)  ! parse & load the statitem block
 
          ! ensure statdef and item blocks are properly closed.
 
@@ -227,3 +244,4 @@ return
 994 call abor1('inisoft:abnormal i/o event when reading airs_channels file')
 end
 
+ 

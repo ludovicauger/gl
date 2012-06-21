@@ -1,7 +1,7 @@
-SUBROUTINE COBSTL(KSTART,KPROF,KSTGLO,KPROFE,PB1 &
+SUBROUTINE COBSTL(KSTART,KPROF,KSTGLO,KPROFE     &
                  &,PGNORDL,PGNORDM,PGM,POROG,PRCORI &
-                 &,PUT,PVT,PTT,PQT,PO3T,PSPT &
-                 &,PLT,PIT,PAT)
+                 &,PGMV,PGMVS,PGFL &
+                 &,PB1,CDLOCK)
 
 !**** *COBSTL* - PREPARATION FOR HORIZONTAL INTERPOLATION AT OBS. POINTS
 
@@ -12,12 +12,7 @@ SUBROUTINE COBSTL(KSTART,KPROF,KSTGLO,KPROFE,PB1 &
 !        Explicit arguments :
 !        --------------------
 !        PB1       : fields buffer for horiz interpolation at obs points
-!        PUT       : zonal wind
-!        PVT       : meridional
-!        PTT       : temperature
-!        PQT       : humidity
-!        PO3T      : ozone
-!        PSPT      : surface pressure
+
 
 !     Author.
 !     -------
@@ -35,16 +30,14 @@ SUBROUTINE COBSTL(KSTART,KPROF,KSTGLO,KPROFE,PB1 &
 !       - use routine INIPEX.
 !      P.Moll       99-08-03 : implementation of achmt in cy21t1
 !      P.Viterbo    99-09-01 : Surface tiles
-!        R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 01-08-07 Pruning options
 !     C. Fischer   03-06-03 : add kprofe for LAM/Jo gridpoint scan
+!      M.Hamrud     03-08-01 : GFL introduction
 !    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,&
-            &NFTHER   ,NPROMA   ,&
-            &LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LGPA     ,&
-            &LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA
+USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NPROMA 
 USE YOMDPHY  , ONLY : NGP      ,NVRADF    ,NVCLIV  
 USE YOMCT0   , ONLY : LOBSC1   ,LRPLANE
 USE YOMCT0B  , ONLY : LECMWF
@@ -58,21 +51,29 @@ USE PTRGP0   , ONLY : MQLINU0  ,MFSNNU0  ,MTRENU0
 USE PTRGP5   , ONLY : MWRENU5
 USE PTRGPD   , ONLY : MVFZ0F
 USE YOMMP    , ONLY : NSLCORE   ,NASLB1
+USE YOMGMV   , ONLY : NDIMGMV   ,NDIMGMVS,YT0
+USE YOM_YGFL , ONLY : YGFL ,YQ, YL, YI, YO3, YA
 
 IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KPROF
-INTEGER_M :: KPROFE
-INTEGER_M :: KSTART
-INTEGER_M :: KSTGLO
+INTEGER_M,INTENT(IN) :: KPROF
+INTEGER_M,INTENT(IN) :: KPROFE
+INTEGER_M,INTENT(IN) :: KSTART
+INTEGER_M,INTENT(IN) :: KSTGLO
+REAL_B,INTENT(IN)    :: PGNORDL(NPROMA)
+REAL_B,INTENT(IN)    :: PGNORDM(NPROMA)
+REAL_B,INTENT(IN)    :: PGM(NPROMA)
+REAL_B,INTENT(IN)    :: POROG(NPROMA)
+REAL_B,INTENT(IN)    :: PRCORI(NPROMA)
+REAL_B,INTENT(IN)    :: PGMV(NPROMA,NFLEVG,NDIMGMV)
+REAL_B,INTENT(IN)    :: PGMVS(NPROMA,NDIMGMVS)
+REAL_B,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
+REAL_B,INTENT(OUT)   :: PB1(NASLB1,NFLDOBB1)
 
-REAL_B :: PB1(NASLB1,NFLDOBB1)
-REAL_B :: PGNORDL(NPROMA),PGNORDM(NPROMA)
-REAL_B :: PGM(NPROMA),POROG(NPROMA),PRCORI (NPROMA)
-REAL_B :: PSPT(NPROMA)
-REAL_B, DIMENSION(NPROMA,NFLEVG) ::PUT,PVT,PTT,PQT,PO3T,PLT,PIT,PAT
+! * INPUT-TEST:
+CHARACTER*6,INTENT(IN) :: CDLOCK
 
 !!!REAL_B :: ZGP(NPROMA,NGP)
 INTEGER_M :: ISLCORE(KPROF)
@@ -90,6 +91,13 @@ INTEGER_M :: IEND, IENDC, ILEVCC, ILEVCIW,&
              &IOBB1WS, IOBB1Z0, IOBB1Z0H, IOBBUF1, IPCT, &
              &IPCTY, IST, ISTC, IX, IY, J, JGL, JLEV, JROF,IROF, &
              &ISTF,JFLD
+
+
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'COBSTL') CALL ABOR1('COBSTL: BAD NUMBER OF ARGUMENTS!')
 
 
 !    -------------------------------------------------------------------
@@ -203,44 +211,44 @@ DO JLEV = 1 , NFLEVG
 !OCL NOVREC
   DO JROF = IST , IEND
     IROF = ISLCORE(JROF)
-    PB1(IROF,ILEVU) = PUT (JROF,JLEV) * PGM(JROF)
-    PB1(IROF,ILEVV) = PVT (JROF,JLEV) * PGM(JROF)
+    PB1(IROF,ILEVU) = PGMV (JROF,JLEV,YT0%MU) * PGM(JROF)
+    PB1(IROF,ILEVV) = PGMV (JROF,JLEV,YT0%MV) * PGM(JROF)
 
     IF(NFTHER /= 0) THEN
-      PB1(IROF,ILEVT) = PTT(JROF,JLEV)
+      PB1(IROF,ILEVT) = PGMV(JROF,JLEV,YT0%MT)
     ELSE
       PB1(IROF,ILEVT) = _ZERO_
     ENDIF
-
-    IF(LGPQ .OR. LSPQ ) THEN
-      PB1(IROF,ILEVQ) = PQT(JROF,JLEV)
+    IF(YQ%LACTIVE) THEN
+      PB1(IROF,ILEVQ) = PGFL(JROF,JLEV,YQ%MP)
     ELSE
       PB1(IROF,ILEVQ) = _ZERO_
     ENDIF
 
-    IF(LGPO3.OR.LSPO3) THEN
-      PB1(IROF,ILEVO3) = PO3T(JROF,JLEV)
+    IF(YO3%LACTIVE) THEN
+      PB1(IROF,ILEVO3) = PGFL(JROF,JLEV,YO3%MP)
     ELSE
       PB1(IROF,ILEVO3) = _ZERO_
     ENDIF
 
-    IF(LGPL .OR. LSPL) THEN
-      PB1(IROF,ILEVCLW) = PLT(JROF,JLEV)
+    IF(YL%LACTIVE) THEN
+      PB1(IROF,ILEVCLW) = PGFL(JROF,JLEV,YL%MP)
     ELSE
       PB1(IROF,ILEVCLW) = _ZERO_
     ENDIF
 
-    IF(LGPI .OR. LSPI) THEN
-      PB1(IROF,ILEVCIW) = PIT(JROF,JLEV)
+    IF(YI%LACTIVE) THEN
+      PB1(IROF,ILEVCIW) = PGFL(JROF,JLEV,YI%MP)
     ELSE
       PB1(IROF,ILEVCIW) = _ZERO_
     ENDIF
 
-    IF(LGPA .OR. LSPA) THEN
-      PB1(IROF,ILEVCC ) = PAT(JROF,JLEV)
+    IF(YA%LACTIVE) THEN
+      PB1(IROF,ILEVCC ) = PGFL(JROF,JLEV,YA%MP)
     ELSE
       PB1(IROF,ILEVCC ) = _ZERO_
     ENDIF
+
   ENDDO
 ENDDO
 
@@ -248,7 +256,7 @@ ENDDO
 
 DO JROF = IST , IEND
   IROF = ISLCORE(JROF)
-  PB1(IROF,IOBB1SP) = PSPT(JROF)
+  PB1(IROF,IOBB1SP) = PGMVS(JROF,YT0%MSP)
 ENDDO
 
 !*       3.3   PHYSICAL AND CONSTANT FIELDS

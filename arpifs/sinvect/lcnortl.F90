@@ -36,13 +36,12 @@ SUBROUTINE LCNORTL
 !     Modifications.
 !     --------------
 !        Original : 93-02-01
-!	 G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
+!        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 !     ------------------------------------------------------------------
 
 USE YOMVAR   , ONLY : LTRREF
 USE YOMCT3   , ONLY : NSTEP
-USE YOMSP    , ONLY : SP5A3, SP5A2
-USE YEMSP    , ONLY : SP5A1
+USE YOMSP    , ONLY : SP5A3, SP5A2, SP5A1
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
 #include "tsmbkind.h"

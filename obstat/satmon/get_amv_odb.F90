@@ -22,8 +22,7 @@ PROGRAM get_amv_odb
 ! Modules used:   
 !===============================================================================
 
-USE odb
-USE odbutil
+USE odb_module
 
 IMPLICIT NONE
 
@@ -213,7 +212,8 @@ DO poolno=1, npools
       PRINT*, 'WARNING: No AMVs in pool.'
       rc = odb_cancel(h, TRIM(view_flag), poolno=poolno)
       rc = odb_cancel(h, TRIM(view), poolno=poolno)
-      rc = odb_swapout(h, '*', poolno=poolno)
+!      rc = odb_swapout(h, '*', poolno=poolno)
+      rc = odb_release(h, poolno=poolno) ! better than swapout with new I/O-method
       CYCLE
     ENDIF
 
@@ -233,7 +233,8 @@ DO poolno=1, npools
     rc = odb_cancel(h, view_flag, poolno=poolno)
     rc = odb_cancel(h, view, poolno=poolno)
 
-    rc = odb_swapout(h, '*', poolno=poolno)
+!    rc = odb_swapout(h, '*', poolno=poolno)
+    rc = odb_release(h, poolno=poolno) ! better than swapout with new I/O-method
 
   !----------------------------------------------
   ! Output data in binary file
@@ -293,3 +294,4 @@ ENDDO
 
 END PROGRAM
 
+ 

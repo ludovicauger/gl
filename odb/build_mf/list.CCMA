@@ -50,6 +50,7 @@ ddl/matchup_atovs_pred.sql
 ddl/matchup_body.sql
 ddl/matchup_hdr.sql
 ddl/matchup_rtovs_pred.sql
+ddl/matchup_sensorlist.sql
 ddl/matchup_update_1.sql
 ddl/matchup_update_2.sql
 ddl/matchup_update_3.sql

@@ -24,7 +24,6 @@
 
 ! AUTHOR.
 ! -------
-! J.R.EYRE       *ECMWF*        13/05/93.
 
 ! MODIFICATIONS.
 ! --------------
@@ -159,9 +158,10 @@ loop1:&
       IF (ierr /= 0) EXIT loop1
       if (icount <   2 )call print_bias(RADS=tovs)
 
-      tovs%scan_pos = NINT(tovs%header(13))            ! For 1C 
-      IF (tovs%sensor     == 0 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor))
-      IF (tovs%sensor     == 4 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor))
+!     tovs%scan_pos = NINT(tovs%header(13))            ! For 1C 
+!     IF (tovs%sensor     == 0 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor))
+!     IF (tovs%sensor     == 6 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor))
+!     IF (tovs%sensor     == 4 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor))
 
       if(IRADDP == 0 ) vec_dep(1:JPCHAN) = tovs%deviation(1:JPCHAN)
       if(IRADDP == 1 ) vec_dep(1:JPCHAN) = tovs%an_deviation(1:JPCHAN)
@@ -324,9 +324,10 @@ loop2:&
       CALL READ_BIAS(RADS=tovs,IERR=ierr)              ! Read in data
       IF (ierr /= 0) EXIT loop2
 
-      tovs%scan_pos = NINT(tovs%header(13))            ! For 1C 
-      IF (tovs%sensor     == 0 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor)    )
-      IF (tovs%sensor     == 4 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor)    )
+!     tovs%scan_pos = NINT(tovs%header(13))            ! For 1C 
+!     IF (tovs%sensor     == 0 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor)    )
+!     IF (tovs%sensor     == 6 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor)    )
+!     IF (tovs%sensor     == 4 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor)    )
 
       if(IRADDP == 0 ) vec_dep(1:JPCHAN) = tovs%deviation(1:JPCHAN)
       if(IRADDP == 1 ) vec_dep(1:JPCHAN) = tovs%an_deviation(1:JPCHAN)
@@ -427,8 +428,6 @@ loop2:&
     nsel(10) = nsel(10) + 1   
 
     jscan = tovs%scan_pos
-    IF (tovs%sensor     == 0 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor)    )
-    IF (tovs%sensor     == 4 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor)    )
     nscan(jscan) = nscan(jscan) + 1
 
 !   IF ((jscan == 1) .AND. (tovs%land == 1) .AND. (tovs%proc_flag == 32)) THEN

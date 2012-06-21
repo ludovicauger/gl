@@ -41,6 +41,7 @@ SUBROUTINE ECOPTRA(CDCONF)
 !        Modified : 01-11-22 A.Bogatchev - fixed bug in calling form CNT3
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !    G. Desroziers: 02-09-16 call ABORT if CDCONF = T
+!    C. Fischer   : 03-09-30 Phase to CY27 and correct wrong phasing
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -49,9 +50,8 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NSTART   ,NSTOP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLEVG
-USE YEMSP    , ONLY : SPA1	,SP5A1	 ,SP7A1
-USE YEMSPT   , ONLY : SPA1T
-USE YEMSPT7  , ONLY : SPA1T7
+USE YOMSP    , ONLY : SPA1	,SP5A1	 ,SP7A1
+USE YOMSPT7  , ONLY : SPA1T7
 USE YOMVAR   , ONLY : LTRREF
 USE YOMNMIA  , ONLY : NITNMI
 
@@ -62,57 +62,26 @@ CHARACTER*1 CDCONF
 !	LOCAL INTEGER SCALARS
 INTEGER_M :: JLEV, JVAR ,ISTEP
 
-
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-END INTERFACE
-
 !	------------------------------------------------------------------
-
-!*	 1.    WRITE TRAJECTORY IN CORE.
-!		-------------------------
 
 IF(NSTEP==-999) THEN
  ISTEP=NSTART-NITNMI
 ELSE
  ISTEP=NSTEP
 ENDIF
-IF(.NOT.LTRREF)THEN
-  IF(CDCONF == 'T')THEN
-
-!*	 1.1   COPY SPECTRAL MEAN FIELDS
-    DO JVAR=1,2
-	DO JLEV=1,NFLEVG
-	SPA1T(JLEV,JVAR,ISTEP)=SPA1(JLEV,JVAR)
-	ENDDO
-    ENDDO
 
 !	------------------------------------------------------------------
 
-!*	 2.    READ TRAJECTORY IN CORE.
-!		------------------------
-
-  ELSEIF(CDCONF == 'B'.OR.CDCONF == 'V')THEN
-
-!   ECOPTRA should no longer be called
-
-    WRITE(UNIT=NULOUT,FMT='('' ECOPTRA SHOULD NO LONGER BE CALLED'')')
-    CALL ABOR1('CALLED IN ECOPTRA')
-
-  ENDIF
-!	------------------------------------------------------------------
-
-ELSE
+IF(LTRREF)THEN
 
 !*	 3.    WRITE Reference (needed for Jb) IN CORE.
 !		----------------------------------------
 
   IF(CDCONF == 'T')THEN
     DO JVAR=1,2
-	DO JLEV=1,NFLEVG
-	SPA1T7(JLEV,JVAR,ISTEP)=SPA1(JLEV,JVAR)
-	ENDDO
+      DO JLEV=1,NFLEVG
+        SPA1T7(JLEV,JVAR,ISTEP)=SPA1(JLEV,JVAR)
+      ENDDO
     ENDDO
 
 !	------------------------------------------------------------------
@@ -121,13 +90,22 @@ ELSE
 !		----------------------------------------
 
   ELSEIF(CDCONF == 'B')THEN
-
-!   ECOPTRA should no longer be called
-
-    WRITE(UNIT=NULOUT,FMT='('' ECOPTRA SHOULD NO LONGER BE CALLED'')')
-    CALL ABOR1('CALLED IN ECOPTRA')
+    DO JVAR=1,2
+      DO JLEV=1,NFLEVG
+        SP7A1(JLEV,JVAR)=SPA1T7(JLEV,JVAR,ISTEP)
+      ENDDO
+    ENDDO
 
   ENDIF
+
+!	------------------------------------------------------------------
+
+ELSE
+
+  IF(CDCONF == 'B')THEN
+    CALL abor1('ECOPTRA called with conf=B and LTRREF=F')
+  ENDIF
+
 ENDIF
 
 !	------------------------------------------------------------------

@@ -48,6 +48,7 @@ implicit none
    NULOBI   = 11
    NULFLN   = 13
    NULNAM   = 14
+   NULFLI   = 15
 
 !--------PASSIF/ACTIF-------------------------------
    IPACTIF(:) = 0 

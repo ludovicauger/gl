@@ -35,6 +35,7 @@ USE YOERDI   , ONLY : RALBSEAD
 USE YOMRFPDS , ONLY : MOFPTR
 USE PTRFPB2  , ONLY : MAFPTR
 USE PTRFP4   , ONLY : YRQGFP
+USE YOMFPG   , ONLY : LFPOSHOR
 USE YOMCLI   , ONLY : SMASK    ,SZZ0N    ,SALBN    ,SALBX    ,&
             &SALBM    ,SEMIN    ,SEMIX    ,SEMIM    ,SDEPN    ,&
             &SDEPX    ,SARGN    ,SARGX    ,SSABN    ,SSABX    ,&
@@ -118,6 +119,7 @@ USE YOMCLI   , ONLY : SMASK    ,SZZ0N    ,SALBN    ,SALBX    ,&
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !    R. El Khatib : 03-04-23 Options ICOR reorganized
 !    R. El Khatib : 03-05-26 Fix for overshoot on soil wetness proportion (e923)
+!    R. El Khatib : 03-08-04 Fix : .NOT.LFPOSHOR => IANO=0 (see HPOS)
 !     ------------------------------------------------------------------
 #endif
 
@@ -535,7 +537,7 @@ ENDIF
 IF (LLRHCLS.AND..NOT.LLDONE) THEN
 ! Anomaly HU2m-HUs => HU2m
   IF (LLRHS) THEN
-    IF (GFP_X2RH%IANO > 0) THEN
+    IF (LFPOSHOR.AND.GFP_X2RH%IANO > 0) THEN
       ZRHCLS(KST:KEND)=ZRHCLS(KST:KEND)+ZRHS(KST:KEND)
     ENDIF
     IF (LMPHYS) THEN
@@ -615,7 +617,7 @@ ELSE
   LLTS=.FALSE.
 ENDIF
 IF (LLTS.AND..NOT.LLDONE) THEN
-  IF (GFP_ST%IANO == 0 .OR. NFPCLI <= 1) THEN
+  IF ((.NOT.LFPOSHOR) .OR. GFP_ST%IANO == 0 .OR. NFPCLI <= 1) THEN
     IF (NFPCLI == 1) THEN
 !           Don't do altitude correction if ECMWF
       IF (LMPHYS) THEN
@@ -740,7 +742,7 @@ ELSE
   LLTCLS=.FALSE.
 ENDIF
 IF (LLTCLS.AND..NOT.LLDONE) THEN
-  IF (GFP_X2T%IANO > 0) THEN
+  IF (LFPOSHOR .AND. GFP_X2T%IANO > 0) THEN
 !   Anomaly T2m-Ts => T2m
     IF (LLTS) THEN
       ZTCLS(KST:KEND)=ZTCLS(KST:KEND)+ZTS(KST:KEND)
@@ -771,7 +773,12 @@ DO JF=1,KFIELDS
   ZTT  (KST:KEND)=-99999._JPRB
 
   ICOD=YRQGFP%ICOD(JF)
-  IANO=GFP_PHYDS(ICOD)%IANO
+  IF (LFPOSHOR) THEN
+    IANO=GFP_PHYDS(ICOD)%IANO
+  ELSE
+!   No interpolation => only buffers transfers
+    IANO=0
+  ENDIF
 
 !     4.1 Deep soil temperature
 

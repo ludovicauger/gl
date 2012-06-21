@@ -1,7 +1,9 @@
 MODULE EDIR_TRANS_CTL_MOD
 CONTAINS
 SUBROUTINE EDIR_TRANS_CTL(KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_UV,KF_SCALARS,&
- & PSPVOR,PSPDIV,PSPSCALAR,KVSETUV,KVSETSC,PGP,PMEANU,PMEANV,CPL_PROC,AUX_PROC)
+ & PSPVOR,PSPDIV,PSPSCALAR,KVSETUV,KVSETSC,PGP,&
+ & PSPSC3A,PSPSC3B,PSPSC2,KVSETSC3A,KVSETSC3B,KVSETSC2,PGPUV,PGP3A,PGP3B,PGP2,&
+ & PMEANU,PMEANV,AUX_PROC)
 
 !**** *EDIR_TRANS_CTL* - Control routine for direct spectral transform.
 
@@ -33,11 +35,10 @@ SUBROUTINE EDIR_TRANS_CTL(KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_UV,KF_SCALARS,&
 !                   scalar field. As for KVSETUV this argument is required
 !                   if the total number of processors is greater than
 !                   the number of processors used for distribution in
-!                   spectral wave space.  
-!     PMEANU,PMEANV - mean winds
-!     CPL_PROC      - optional external procedure for coupling
-!     AUX_PROC      - optional external procedure for biperiodization of 
-!                   aux.fields
+!                   spectral wave space. 
+!	PMEANU,PMEANV - mean winds
+!	AUX_PROC	    - optional external procedure for biperiodization of
+!		    aux.fields
 !     PGP(:,:,:)  - gridpoint fields 
 
 !                  The ordering of the output fields is as follows (all 
@@ -52,8 +53,8 @@ SUBROUTINE EDIR_TRANS_CTL(KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_UV,KF_SCALARS,&
 
 !     Externals.  SHUFFLE     - reshuffle fields for load balancing
 !     ----------  FIELD_SPLIT - split fields in NPROMATR packets
-!                 ELTDIR_CTL   - control of Legendre transform
-!                 EFTDIR_CTL   - control of Fourier transform
+!                 LTDIR_CTL   - control of Legendre transform
+!                 FTDIR_CTL   - control of Fourier transform
 
 !     Author.
 !     -------
@@ -62,10 +63,11 @@ SUBROUTINE EDIR_TRANS_CTL(KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_UV,KF_SCALARS,&
 !     Modifications.
 !     --------------
 !        Original : 01-01-03
-!            G. Radnoti 01-03-13 adaptation to aladin
-!        01-08-28 : G. Radnoti & R. El Khatib Fix for NPROMATR /= 0
-!        02-09-30 : P. Smolikova AUX_PROC for d4 in NH
-!     ------------------------------------------------------------------
+!		G. Radnoti 01-03-13 adaptation to aladin
+!	 01-08-28 : G. Radnoti & R. El Khatib Fix for NPROMATR /= 0
+!	 02-09-30 : P. Smolikova AUX_PROC for d4 in NH
+!	------------------------------------------------------------------
+
 
 #include "tsmbkind.h"
 
@@ -86,15 +88,24 @@ INTEGER_M, INTENT(IN) :: KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_UV,KF_SCALARS
 REAL_B    ,OPTIONAL, INTENT(OUT) :: PSPVOR(:,:)
 REAL_B    ,OPTIONAL, INTENT(OUT) :: PSPDIV(:,:)
 REAL_B    ,OPTIONAL, INTENT(OUT) :: PSPSCALAR(:,:)
+REAL_B    ,OPTIONAL, INTENT(OUT) :: PSPSC3A(:,:,:)
+REAL_B    ,OPTIONAL, INTENT(OUT) :: PSPSC3B(:,:,:)
+REAL_B    ,OPTIONAL, INTENT(OUT) :: PSPSC2(:,:)
 INTEGER_M ,OPTIONAL, INTENT(IN)  :: KVSETUV(:)
 INTEGER_M ,OPTIONAL, INTENT(IN)  :: KVSETSC(:)
-REAL_B    ,INTENT(IN) :: PGP(:,:,:)
-REAL_B    ,OPTIONAL, INTENT(OUT) :: PMEANU(:)
-REAL_B    ,OPTIONAL, INTENT(OUT) :: PMEANV(:) 
-EXTERNAL CPL_PROC
-OPTIONAL CPL_PROC
+INTEGER_M ,OPTIONAL, INTENT(IN)  :: KVSETSC3A(:)
+INTEGER_M ,OPTIONAL, INTENT(IN)  :: KVSETSC3B(:)
+INTEGER_M ,OPTIONAL, INTENT(IN)  :: KVSETSC2(:)
+REAL_B,OPTIONAL    ,INTENT(IN)   :: PGP(:,:,:)
+REAL_B,OPTIONAL    ,INTENT(IN)   :: PGPUV(:,:,:,:)
+REAL_B,OPTIONAL    ,INTENT(IN)   :: PGP3A(:,:,:,:)
+REAL_B,OPTIONAL    ,INTENT(IN)   :: PGP3B(:,:,:,:)
+REAL_B,OPTIONAL    ,INTENT(IN)   :: PGP2(:,:,:)
+REAL_B	  ,OPTIONAL, INTENT(OUT) :: PMEANU(:)
+REAL_B	  ,OPTIONAL, INTENT(OUT) :: PMEANV(:)
 EXTERNAL AUX_PROC
 OPTIONAL AUX_PROC
+
 ! Local variables
 
 INTEGER_M :: IPTRGP(KF_GP),IPTRSPUV(NPROMATR),IPTRSPSC(NPROMATR)
@@ -118,6 +129,7 @@ IF(NPROMATR > 0 .AND. IF_GPB > NPROMATR) THEN
  & KVSETUV,KVSETSC)
 
   IBLKS=(IF_GPB-1)/NPROMATR+1
+
   DO JBLK=1,IBLKS
   
     CALL FIELD_SPLIT(JBLK,KF_GP,KF_UV_G,IVSETUV,IVSETSC,&
@@ -141,32 +153,38 @@ IF(NPROMATR > 0 .AND. IF_GPB > NPROMATR) THEN
     ENDDO
 
     IF(IF_UV_G > 0 .AND. IF_SCALARS_G > 0) THEN
-      CALL EFTDIR_CTL(PGP,IF_UV_G,IF_SCALARS_G,IF_GP,IF_FS,IF_GPB,&
+      CALL EFTDIR_CTL(IF_UV_G,IF_SCALARS_G,IF_GP,IF_FS,IF_GPB,&
        & KVSETUV=IVSETUV(ISTUV_G:IENUV_G),&
-       & KVSETSC=IVSETSC(ISTSC_G:IENSC_G),KPTRGP=IPTRGP,CPL_PROC=CPL_PROC)
+       & KVSETSC=IVSETSC(ISTSC_G:IENSC_G),KPTRGP=IPTRGP,PGP=PGP)
     ELSEIF(IF_UV_G > 0) THEN
-      CALL EFTDIR_CTL(PGP,IF_UV_G,IF_SCALARS_G,IF_GP,IF_FS,IF_GPB,&
+      CALL EFTDIR_CTL(IF_UV_G,IF_SCALARS_G,IF_GP,IF_FS,IF_GPB,&
        & KVSETUV=IVSETUV(ISTUV_G:IENUV_G),&
-       & KPTRGP=IPTRGP,CPL_PROC=CPL_PROC)
+       & KPTRGP=IPTRGP,PGP=PGP)
     ELSEIF(IF_SCALARS_G > 0) THEN
-      CALL EFTDIR_CTL(PGP,IF_UV_G,IF_SCALARS_G,IF_GP,IF_FS,IF_GPB,&
-       & KVSETSC=IVSETSC(ISTSC_G:IENSC_G),KPTRGP=IPTRGP,&
-       & CPL_PROC=CPL_PROC,AUX_PROC=AUX_PROC)
+      CALL EFTDIR_CTL(IF_UV_G,IF_SCALARS_G,IF_GP,IF_FS,IF_GPB,&
+       & KVSETSC=IVSETSC(ISTSC_G:IENSC_G),KPTRGP=IPTRGP,PGP=PGP,&
+       & AUX_PROC=AUX_PROC)
     ENDIF
     CALL ELTDIR_CTL(IF_FS,IF_UV,IF_SCALARS, &
      & PSPVOR=PSPVOR,PSPDIV=PSPDIV,PSPSCALAR=PSPSCALAR,&
-     & KFLDPTRUV=IPTRSPUV,KFLDPTRSC=IPTRSPSC,PSPMEANU=PMEANU,&
-     & PSPMEANV=PMEANV,AUX_PROC=AUX_PROC)
+     & KFLDPTRUV=IPTRSPUV,KFLDPTRSC=IPTRSPSC,&
+     & PSPMEANU=PMEANU,PSPMEANV=PMEANV,AUX_PROC=AUX_PROC)
     
   ENDDO
 ELSE
 
   ! No splitting of fields, transform done in one go
 
-  CALL EFTDIR_CTL(PGP,KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,IF_GPB,&
-   & KVSETUV,KVSETSC,CPL_PROC=CPL_PROC,AUX_PROC=AUX_PROC)
+  CALL EFTDIR_CTL(KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,IF_GPB,&
+   & KVSETUV=KVSETUV,KVSETSC=KVSETSC,&
+   & KVSETSC3A=KVSETSC3A,KVSETSC3B=KVSETSC3B,KVSETSC2=KVSETSC2,&
+   & PGP=PGP,PGPUV=PGPUV,PGP3A=PGP3A,PGP3B=PGP3B,PGP2=PGP2,&
+   & AUX_PROC=AUX_PROC)
+
   CALL ELTDIR_CTL(KF_FS,KF_UV,KF_SCALARS, &
-   &PSPVOR,PSPDIV,PSPSCALAR,PSPMEANU=PMEANU,PSPMEANV=PMEANV,&
+   &PSPVOR=PSPVOR,PSPDIV=PSPDIV,PSPSCALAR=PSPSCALAR,&
+   &PSPSC3A=PSPSC3A,PSPSC3B=PSPSC3B,PSPSC2=PSPSC2,&
+   &PSPMEANU=PMEANU,PSPMEANV=PMEANV,&
    &AUX_PROC=AUX_PROC)
 
 ENDIF

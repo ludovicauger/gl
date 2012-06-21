@@ -1,9 +1,7 @@
 
-/* New I/O library for ODB (15-Oct-2002) */
+/* New I/O library for ODB (coding started : 15-Oct-2002) */
 
 #include "newio.h"
-#include <sys/types.h>
-#include <sys/stat.h>
 
 extern char *IOtruename(const char *name);
 #ifdef RS6K
@@ -21,11 +19,14 @@ PRIVATE int first_time = 1;
 PRIVATE int io_write_empty_files = 0;
 PRIVATE int io_profile = 0;
 PRIVATE int io_lock = 0;
-/* io_method:
+/* 
+   io_method:
    1 = use cma_readb/cma_writeb as usual (the default)
-   2 = use read/write directly
-   3 = use QTAR-facility (via pipe i.e. popen()/pclose())
+   2 = use read/write directly  -- 1) lacks I/O-buffering 2) not tested really well
+   3 = use QTAR-facility (via pipe i.e. popen()/pclose()) -- 1) slow 2) not tested well
+   4 = assume data has been written into memory (horizontal concatenation) -- is working
  */
+
 PRIVATE int io_method = 1;
 #if !defined(IO_BUFSIZE_DEFAULT)
 #define IO_BUFSIZE_DEFAULT 1048576
@@ -33,39 +34,51 @@ PRIVATE int io_method = 1;
 PRIVATE int io_bufsize = IO_BUFSIZE_DEFAULT;
 PRIVATE int io_verbose = 0;
 PRIVATE int io_keep_incore = 1;
+#if !defined(IO_FILESIZE_DEFAULT)
+#define IO_FILESIZE_DEFAULT 32
+#endif
+PRIVATE int io_filesize = IO_FILESIZE_DEFAULT; /* in megabytes */
+PRIVATE int io_grpsize = -1;
+PRIVATE char *consider_tables = NULL;
 PRIVATE int newio_myproc = 0;
+PRIVATE int newio_nproc = 1;
 
 PRIVATE int db_io_size = 0; /* How many handles allowed */
 PRIVATE IO_db_t *db_io = NULL;
 
+PRIVATE const int badnum = 2147483647;
+
 #define DB_IO_DEF(handle, poolno) \
-  IO_db_t *pdb = &db_io[handle-1]; \
-  int jpool = pdb->poolaccess[poolno]; \
-  IO_pool_t *ppool = &pdb->pool[jpool]
+  IO_db_t *pdb = ((handle) >= 1) ? &db_io[(handle)-1] : NULL; \
+  int jpool = (pdb && (poolno) >= 1) ? pdb->poolaccess[(poolno)] : badnum; \
+  IO_pool_t *ppool = (pdb && jpool != badnum) ? &pdb->pool[jpool] : NULL
 
 #define Free_INCORE(ptbl, keep_incore) \
-{ if (!keep_incore) { \
-    if (!ptbl->incore) FREE(ptbl->incore); \
-    ptbl->n_incore = -1; ptbl->n_alloc = 0; \
-    ptbl->incore_ptr = 0; ptbl->in_use = 0; \
+{ if (ptbl) { \
+    if (!keep_incore) { \
+      if (!ptbl->incore) FREE(ptbl->incore); \
+      ptbl->n_incore = -1; ptbl->n_alloc = 0; \
+      ptbl->incore_ptr = 0; ptbl->in_use = 0; \
+    } \
+    ptbl->updated = 0; \
   } \
-  ptbl->updated = 0; \
 }
 
 #define Alloc_INCORE(ptbl, nbytes, roundup) \
-{ \
+{ if (ptbl) { \
     Free_INCORE(ptbl, 0); \
     ptbl->n_incore = nbytes; \
     ptbl->n_alloc  = DIMLEN + RNDUP(ptbl->n_incore, roundup); \
     ALLOC(ptbl->incore, ptbl->n_alloc); \
     ptbl->incore_ptr = DIMLEN; \
     ptbl->in_use = 1; \
+  } \
 }
 
 #define	Take_INCORE(ptbl) \
-   (ptbl->tblname && ptbl->in_use && ptbl->updated &&  \
+  (ptbl && (ptbl->tblname && ptbl->in_use && ptbl->updated &&  \
  ((ptbl->tblname && ptbl->incore && ptbl->n_incore > 0) || \
-  (ptbl->tblname && ptbl->n_incore == 0 && io_write_empty_files)))
+  (ptbl->tblname && ptbl->n_incore == 0 && io_write_empty_files))))
 
 #define NEWIO_OPEN_UNDEF  0
 #define NEWIO_OPEN_READ   1
@@ -78,10 +91,7 @@ init_IOs()
   if (first_time) {
     char *env = NULL;
     /* Get myproc */
-    codb_procdata_(&newio_myproc, NULL, NULL);
-    /* Write "empty" file i.e. table files w/o any rows */
-    env = getenv("ODB_WRITE_EMPTY_FILES");
-    if (env) io_write_empty_files = atoi(env);
+    codb_procdata_(&newio_myproc, &newio_nproc, NULL);
     /* I/O locking to be used ? */
     env = getenv("ODB_IO_LOCK");
     if (env) io_lock = atoi(env);
@@ -91,6 +101,10 @@ init_IOs()
     /* Change I/O method */
     env = getenv("ODB_IO_METHOD");
     if (env) io_method = atoi(env);
+    if (io_method < 1 || io_method > 4) io_method = 1;
+    /* Write "empty" file i.e. table files w/o any rows */
+    env = getenv("ODB_WRITE_EMPTY_FILES");
+    if (env) io_write_empty_files = atoi(env);
     /* I/O buffer size */
     env = getenv("ODB_IO_BUFSIZE");
     if (env) io_bufsize = atoi(env);
@@ -103,13 +117,32 @@ init_IOs()
     /* Keep I/O data incore as long as possible (up to end_IO_struct) */
     env = getenv("ODB_IO_KEEP_INCORE");
     if (env) io_keep_incore = atoi(env);
+    /*== NOTE == Make sure ODB_IO_FILESIZE & ODB_IO_GRPSIZE consistent with
+      ../lib/msgpass_obsdata.F90 */
+    /* Display preferred filesize (used in horizontal concatenation scheme) */
+    env = getenv("ODB_IO_FILESIZE");
+    if (env) io_filesize = atoi(env);
+    if (io_filesize <= 0) io_filesize = IO_FILESIZE_DEFAULT; /* in megabytes */
+    /* Display maximum I/O group size i.e. how many pools' data will be concatenated into one file */
+    env = getenv("ODB_IO_GRPSIZE");
+    if (!env) env = getenv("NPES_AN");
+    if (env) io_grpsize = atoi(env);
+    if (io_grpsize <= 0) io_grpsize = newio_nproc;
+    /* Consider loading of these tables only, by default ; (used in horizontal concat) */
+    env = getenv("ODB_CONSIDER_TABLES");
+    if (env) consider_tables = STRDUP(env);
+    else     consider_tables = STRDUP("*"); /* i.e. all */
+
     if (io_profile) Profile_newio32_init(newio_myproc); 
     first_time = 0;
     if (newio_myproc == 1) {
       fprintf(stderr,"*** %s:init_IOs() ***\n",__FILE__);
       fprintf(stderr,"\tODB_WRITE_EMPTY_FILES=%d\n",io_write_empty_files);
+      fprintf(stderr,"\t  ODB_CONSIDER_TABLES=%s\n",consider_tables);
       fprintf(stderr,"\t   ODB_IO_KEEP_INCORE=%d\n",io_keep_incore);
-      fprintf(stderr,"\t       ODB_IO_BUFSIZE=%d\n",io_bufsize);
+      fprintf(stderr,"\t      ODB_IO_FILESIZE=%d MB\n",io_filesize);
+      fprintf(stderr,"\t       ODB_IO_BUFSIZE=%d bytes\n",io_bufsize);
+      fprintf(stderr,"\t       ODB_IO_GRPSIZE=%d (or max no. of pools)\n",io_grpsize);
       fprintf(stderr,"\t       ODB_IO_PROFILE=%d\n",io_profile);
       fprintf(stderr,"\t       ODB_IO_VERBOSE=%d\n",io_verbose);
       fprintf(stderr,"\t        ODB_IO_METHOD=%d\n",io_method);
@@ -134,7 +167,7 @@ lock_IO(int onoff)
 }
 
 PRIVATE void
-TableDump(FILE *fp, const IO_pool_t *ppool)
+TableDump(FILE *fp, const IO_pool_t *ppool, const IO_tbl_t *ptbl_specific)
 {
   if (fp) {
     int poolno = ppool->poolno;
@@ -149,6 +182,7 @@ TableDump(FILE *fp, const IO_pool_t *ppool)
 	    ppool->last_write_cmd ? ppool->last_write_cmd : NIL);
     for (jtbl=0; jtbl<ntables; jtbl++) {
       IO_tbl_t *ptbl = &ppool->tbl[jtbl];
+      if (ptbl_specific && ptbl != ptbl_specific) continue;
       if (ptbl->tblname) {
 	fprintf(fp,
 "[%d]: '%s', ksiz=%d, upd=%d, mode=%d, f=%s, incore=0x%x, n=%d, alloc=%d, ptr=%d, used=%d,\n\tread=%s,\n\tdel=%s\n",
@@ -217,7 +251,7 @@ GetQTARFILE(int handle, int poolno, IO_pool_t *ppool, int *exist)
     char *file = NULL;
     MakeFileName(file, pdb->dbname, "QTARFILE", poolno);
     ppool->file = qtarfile = IOtruename(file);
-    FREE(file);
+    FREEX(file);
     ppool->file_exist = pdb->is_new ? 0 : FileExist(qtarfile);
   }
   if (exist) *exist = ppool->file_exist;
@@ -243,7 +277,8 @@ newio_Error32(const char *what,
 	      ...) 
 {
   if (io_profile) Profile_newio32_flush();
-  perror(filename);
+  if (io_method_used == 1 || 
+      io_method_used == 2) perror(filename);
   fprintf(stderr,
   "***Error: Unable to %s file=%s, desc=%s, entry=%s, handle=%d, poolno=%d: %d bytes, I/O-method=%d : rc=%d\n",
   what, filename, desc, entry, handle, poolno, bytes, io_method_used, rc); 
@@ -257,7 +292,7 @@ newio_Error32(const char *what,
   }
   if (handle > 0 && poolno > 0) {
     DB_IO_DEF(handle, poolno);
-    TableDump(stderr, ppool);
+    TableDump(stderr, ppool, NULL);
   }
   xl__trbk_();
   raise(SIGABRT); 
@@ -265,7 +300,7 @@ newio_Error32(const char *what,
 }
 
 
-int
+PUBLIC int
 newio_Size32(const char *filename,
 	     const char *dbname,
 	     const char *table,
@@ -274,14 +309,17 @@ newio_Size32(const char *filename,
 {
   DB_IO_DEF(handle, poolno);
   int size = 0;
-  int this_io_method = pdb->io_method;
+  int this_io_method = pdb ? pdb->io_method : 0;
 
-  if (this_io_method == 3) { /* QTAR */
+  if (this_io_method == 0) return -2;
+
+  if (this_io_method == 3 ||
+      this_io_method == 4) { /* QTAR or horizontal concat */
     int jtbl = LocateTable(table, ppool, 0);
     if (jtbl >= 0) {
       IO_tbl_t *ptbl = &ppool->tbl[jtbl];
       size = ptbl->known_size;
-    }
+    } /* if (jtbl >= 0) */
   }
   else {
     codb_filesize_(filename, &size, strlen(filename));
@@ -313,7 +351,7 @@ ReadData32(int fd, void *data, int bytes)
 } 
 
 
-int
+PUBLIC int
 newio_Read32(int *fp_idx, 
 	     const char *filename, 
 	     const char *desc, 
@@ -325,30 +363,35 @@ newio_Read32(int *fp_idx,
 	     int n)
 {
   DB_IO_DEF(handle, poolno);
+  int rc = 0;
   int bytes = sizeof_data * n;
+  int this_io_method = pdb ? pdb->io_method : 0;
+
+  if (this_io_method == 0) goto finish;
 
   if ( bytes > 0 ) {
-    int rc = 0;
-    int this_io_method = pdb->io_method;
     if (io_profile) Profile_newio32_start(ioprof_read, bytes);
-    if (this_io_method == 3) { /* QTAR */
+    if (this_io_method == 3 ||
+	this_io_method == 4) { /* QTAR or horizontal concat */
       int jtbl = *fp_idx;
-      IO_tbl_t *ptbl = &ppool->tbl[jtbl];
-      if (ptbl->open_mode == NEWIO_OPEN_READ) {
-	/* "read" data from incore-array */
-	rc = bytes;
-	if (!ptbl->incore) {
-	  rc = 0;
+      if (jtbl >= 0) {
+	IO_tbl_t *ptbl = &ppool->tbl[jtbl];
+	if (ptbl->open_mode == NEWIO_OPEN_READ) {
+	  /* "read" data from incore-array */
+	  rc = bytes;
+	  if (!ptbl->incore) {
+	    rc = 0;
+	  }
+	  else if (ptbl->n_alloc - ptbl->incore_ptr < bytes) {
+	    rc = -ABS(ptbl->n_alloc - ptbl->incore_ptr);
+	  }
+	  else { /* All okay */
+	    memcpy(data, &ptbl->incore[ptbl->incore_ptr], bytes);
+	    ptbl->incore_ptr += bytes;
+	    /* Note: Do NOT update n_incore nor known_size, since they've been handled okay elsewhere */
+	  }
 	}
-	else if (ptbl->n_alloc - ptbl->incore_ptr < bytes) {
-	  rc = -ABS(ptbl->n_alloc - ptbl->incore_ptr);
-	}
-	else { /* All okay */
-	  memcpy(data, &ptbl->incore[ptbl->incore_ptr], bytes);
-	  ptbl->incore_ptr += bytes;
-	  /* Note: Do NOT update n_incore nor known_size, since they've been handled okay elsewhere */
-	}
-      }
+      } /* if (jtbl >= 0) */
     }      
     else if (this_io_method == 2) {
       rc = ReadData32(*fp_idx, data, bytes);
@@ -357,11 +400,14 @@ newio_Read32(int *fp_idx,
       cma_readb_(fp_idx, data, &bytes, &rc);
     }
     if (io_profile) Profile_newio32_end(ioprof_read, rc);
-    if (rc != bytes) { 
-      newio_Error32("newio_Read32", 
-		    filename, desc, entry, handle, poolno, bytes, rc, this_io_method, NULL); 
-    }
   }
+
+ finish:
+  if (rc != bytes) { 
+    newio_Error32("newio_Read32", 
+		  filename, desc, entry, handle, poolno, bytes, rc, this_io_method, NULL); 
+  }
+
   return bytes;
 }
 
@@ -389,7 +435,7 @@ WriteData32(int fd, const void *data, int bytes)
 } 
 
 
-int
+PUBLIC int
 newio_Write32(int *fp_idx, 
 	      const char *filename, 
 	      const char *desc, 
@@ -401,30 +447,41 @@ newio_Write32(int *fp_idx,
 	      int n)
 {
   DB_IO_DEF(handle, poolno);
+  int rc = 0;
   int bytes = sizeof_data * n;
+  int this_io_method = pdb ? pdb->io_method : 0;
+
+  if (this_io_method == 0) goto finish;
 
   if (bytes > 0 && !pdb->is_readonly) {
-    int rc = 0;
-    int this_io_method = pdb->io_method;
     if (io_profile) Profile_newio32_start(ioprof_write, bytes);
-    if (this_io_method == 3) { /* QTAR */
+    if (this_io_method == 3 ||
+	this_io_method == 4) { /* QTAR or horizontal concat */
       int jtbl = *fp_idx;
-      IO_tbl_t *ptbl = &ppool->tbl[jtbl];
-      if (ptbl->open_mode == NEWIO_OPEN_WRITE) {
-	/* cache data to incore-array */
-	rc = bytes;
-	if (!ptbl->incore) {
-	  Alloc_INCORE(ptbl, bytes, io_bufsize);
+      if (jtbl >= 0) {
+	IO_tbl_t *ptbl = &ppool->tbl[jtbl];
+	if (ptbl->open_mode == NEWIO_OPEN_WRITE) {
+	  /* cache data to incore-array */
+	  rc = bytes;
+	  if (!ptbl->incore) {
+	    Alloc_INCORE(ptbl, bytes, io_bufsize);
+	  }
+	  else if (ptbl->n_alloc - ptbl->incore_ptr < bytes) { /* allocate more */
+	    if (io_verbose == newio_myproc) {
+	      fprintf(stderr,
+		      "\tReallocation of %d bytes (n_alloc=%d, incore_ptr=%d, n_incore=%d, incore=0x%x)\n", 
+		      bytes, ptbl->n_alloc, ptbl->incore_ptr, ptbl->n_incore, ptbl->incore);
+	      TableDump(stderr, ptbl->mypool, ptbl);
+	    }
+	    ptbl->n_alloc = ptbl->n_alloc + RNDUP(bytes, io_bufsize);
+	    REALLOC(ptbl->incore, ptbl->n_alloc);
+	  }
+	  memcpy(&ptbl->incore[ptbl->incore_ptr], data, bytes);
+	  ptbl->incore_ptr += bytes;
+	  ptbl->known_size = ptbl->n_incore = ptbl->incore_ptr - DIMLEN;
+	  ptbl->updated = 1;
 	}
-	else if (ptbl->n_alloc - ptbl->incore_ptr < bytes) { /* allocate more */
-	  ptbl->n_alloc = ptbl->n_alloc + RNDUP(bytes, io_bufsize);
-	  REALLOC(ptbl->incore, ptbl->n_alloc);
-	}
-	memcpy(&ptbl->incore[ptbl->incore_ptr], data, bytes);
-	ptbl->incore_ptr += bytes;
-	ptbl->known_size = ptbl->n_incore = ptbl->incore_ptr - DIMLEN;
-	ptbl->updated = 1;
-      }
+      } /* if (jtbl >= 0) */
     }      
     else if (this_io_method == 2) {
       rc = WriteData32(*fp_idx, data, bytes);
@@ -433,15 +490,19 @@ newio_Write32(int *fp_idx,
       cma_writeb_(fp_idx, data, &bytes, &rc);
     }
     if (io_profile) Profile_newio32_end(ioprof_write, rc);
-    if (rc != bytes) { 
-      newio_Error32("newio_Write32", 
-		    filename, desc, entry, handle, poolno, bytes, rc, this_io_method, NULL); 
-    }
   }
+
+ finish:
+  if (rc != bytes) { 
+    newio_Error32("newio_Write32", 
+		  filename, desc, entry, handle, poolno, bytes, rc, this_io_method, NULL); 
+  }
+
   return bytes;
 }
 
-int
+
+PUBLIC int
 newio_Close32(int *fp_idx, 
 	      const char *filename, 
 	      const char *dbname,
@@ -449,32 +510,43 @@ newio_Close32(int *fp_idx,
 	      const char *desc,
 	      const char *entry,
 	      int handle,
-	      int poolno
+	      int poolno,
+	      unsigned int info[],
+	      int infolen
 	      )
 {
   DB_IO_DEF(handle, poolno);
   int rc = 0;
-  int this_io_method = pdb->io_method;
+  int nrows = (infolen >= 2) ? info[1] : -1;
+  int ncols = (infolen >= 3) ? info[2] : -1;
+  int this_io_method = pdb ? pdb->io_method : 0;
+
+  if (this_io_method == 0) goto finish;
 
   if (io_profile) Profile_newio32_start(ioprof_close, 0);
-  if (this_io_method == 3) { /* QTAR */
+
+  if (this_io_method == 3 ||
+      this_io_method == 4) { /* QTAR or horizontal concat */
     int jtbl = *fp_idx;
-    IO_tbl_t *ptbl = &ppool->tbl[jtbl];
-    if (io_verbose == newio_myproc) {
-      fprintf(stderr,
-	      "newio_Close32(%s=%d,%s='%s',%s='%s',%s='%s',\n\t%s='%s',%s='%s',%s=%d,%s=%d)\n",
-	      "*fp_idx", *fp_idx,
-	      "filename", filename,
-	      "dbname", dbname,
-	      "table", table,
-	      "desc", desc,
-	      "entry", entry,
-	      "handle", handle,
-	      "poolno", poolno);
+    if (jtbl >= 0) {
+      IO_tbl_t *ptbl = &ppool->tbl[jtbl];
+      if (io_verbose == newio_myproc) {
+	fprintf(stderr,
+		"newio_Close32(%s=%d,%s='%s',%s='%s',%s='%s',\n\t%s='%s',%s='%s',%s=%d,%s=%d)\n",
+		"*fp_idx", *fp_idx,
+		"filename", filename,
+		"dbname", dbname,
+		"table", table,
+		"desc", desc,
+		"entry", entry,
+		"handle", handle,
+		"poolno", poolno);
+      }
+      if (ptbl->incore) ptbl->incore_ptr = DIMLEN;
+      ptbl->open_mode = NEWIO_OPEN_UNDEF;
+      if (nrows != -1) ptbl->nrows = nrows;
+      if (ncols != -1) ptbl->ncols = ncols;
     }
-    if (ptbl->incore) ptbl->incore_ptr = DIMLEN;
-    ptbl->open_mode = NEWIO_OPEN_UNDEF;
-    *fp_idx = -1;
   }
   else if (this_io_method == 2) {
     int fd = *fp_idx;
@@ -490,10 +562,14 @@ newio_Close32(int *fp_idx,
     newio_Error32("newio_Close32", 
 		  filename, desc, entry, handle, poolno, 0, rc, this_io_method, NULL); 
   }
+
+ finish:
+  *fp_idx = -1;
   return rc;
 }
 
-int
+
+PUBLIC int
 newio_Open32(int *fp_idx, 
 	     const char *filename, 
 	     const char *dbname,
@@ -512,9 +588,13 @@ newio_Open32(int *fp_idx,
   int rc = 0;
   int Nbytes = 0;
   int nrows = 0;
+  int ncols = 0;
   int reading = (*mode == 'r') ? 1 : 0;
   int writing = (reading == 0);
-  int this_io_method = pdb->io_method;
+  int this_io_method = pdb ? pdb->io_method : 0;
+
+  *fp_idx = -1;
+  if (this_io_method == 0) goto finish;
 
   if (!pdb->in_use && !pdb->is_new && this_io_method == 3) {
     /* Get information of member files in QTAR via table of contents */
@@ -596,7 +676,40 @@ newio_Open32(int *fp_idx,
     if (reading) { old_perror = cma_perror; cma_perror = NULL; } /* disable perror() message */
     if (io_lock) lock_IO(1); /* Acquire I/O-lock */
     if (io_profile) Profile_newio32_start(ioprof_open, 0);
-    if (this_io_method == 3) { /* QTAR */
+    if (this_io_method == 4) { /* horizontal concat */
+      int open_new_table = (writing && (nrows > 0 || io_write_empty_files)) ? 1 : 0;
+      int jtbl = LocateTable(table, ppool, open_new_table);
+      if (jtbl >= 0) {
+	IO_tbl_t *ptbl = &ppool->tbl[jtbl];
+	*fp_idx = jtbl;
+	if (reading) {
+	  ptbl->open_mode = NEWIO_OPEN_READ;
+	}
+	else if (writing) {
+	  /* We do almost nothing ; just record the *fp_idx and fake rc to 1 */
+	  if (!pdb->is_readonly) {
+	    ptbl->open_mode = NEWIO_OPEN_WRITE;
+	  }
+	  else {
+	    ptbl->open_mode = NEWIO_OPEN_UNDEF;
+	  }
+	}
+	if (!ptbl->incore) Alloc_INCORE(ptbl, 0, WORDLEN);
+	ptbl->incore_ptr = DIMLEN;
+	if (reading && ptbl->n_incore == 0) {
+	  /* No data loaded/available ==> corresponds to empty file situation */
+	  rc = -1;
+	}
+	else {
+	  rc = 1;
+	}
+      }
+      else if (reading) {
+	rc = -1; /* Means: data not supplied from I/O-level i.e. 
+		    must be an "empty file" or not considered to load (<-- too bad) */
+      } /* if (jtbl >= 0) ... else if (reading) ... */
+    }
+    else if (this_io_method == 3) { /* QTAR */
       int exist = 0;
       int is_incore_already = 0;
       char *qtarfile = GetQTARFILE(handle, poolno, ppool, &exist);
@@ -656,7 +769,7 @@ newio_Open32(int *fp_idx,
 	    ncols = dim[2];
 	    bytes = (int)nbytes;
 	    if (bytes > 0) {
-	      Alloc_INCORE(ptbl, bytes, io_bufsize);
+	      Alloc_INCORE(ptbl, bytes, WORDLEN);
 	      nread = ReadData32(fd, ptbl->incore + DIMLEN, ptbl->n_incore);
 	      if (nread != ptbl->n_incore) {
 		newio_Error32("newio_Open32: Unable to ReadData32()", 
@@ -673,7 +786,7 @@ newio_Open32(int *fp_idx,
 	    else {
 	      rc = -1; /* File-member not found or length info indicates that its size is zero */
 	      Alloc_INCORE(ptbl, 0, WORDLEN);
-	    } /* if (nbytes > 0) */
+	    } /* if (bytes > 0) */
 	    ptbl->open_mode = NEWIO_OPEN_READ;
 	    pclose(fp);
 	  }
@@ -685,18 +798,18 @@ newio_Open32(int *fp_idx,
 	  } /* if (nread == DIMLEN) */
 	}
 	else if (is_incore_already) {
+	  ptbl->open_mode = NEWIO_OPEN_READ;
 	  if (ptbl->n_incore > 0) {
 	    rc = 1; /* Data is already in ptbl->incore[] */
 	  }
 	  else { /* i.e. ptbl->n_incore == 0 */
 	    rc = -1; /* Data file wasn't there when first time retrieved */
 	  }
-	  ptbl->open_mode = NEWIO_OPEN_READ;
 	}
 	else { /* i.e. NOT exist */
-	  rc = -1; /* QTARFILE not present ==> File-member not found either */
 	  Alloc_INCORE(ptbl, 0, WORDLEN);
-	  ptbl->open_mode = NEWIO_OPEN_READ;
+	  ptbl->open_mode = NEWIO_OPEN_UNDEF;
+	  rc = -1; /* QTARFILE not present ==> File-member not found either */
 	} /* if (fp) */
       }
       else if (writing) {
@@ -743,10 +856,19 @@ newio_Open32(int *fp_idx,
   else if (writing && nrows == 0) {
     if (io_lock) lock_IO(1); /* Acquire I/O-lock */
     if (io_profile) Profile_newio32_start(ioprof_rmfile, 0);
-    if (this_io_method == 3) { /* QTAR */
+    if (this_io_method == 4) { /* horizontal concat */
+      int jtbl = *fp_idx;
+      if (jtbl >= 0) {
+	IO_tbl_t *ptbl = &ppool->tbl[jtbl];
+	Alloc_INCORE(ptbl, 0, WORDLEN);
+	if (!pdb->is_readonly) ptbl->updated = 1;
+	ptbl->open_mode = NEWIO_OPEN_DELETE;
+      } /* if (jtbl >= 0) */
+    }
+    else if (this_io_method == 3) { /* QTAR */
       int exist = 0;
       char *qtarfile = GetQTARFILE(handle, poolno, ppool, &exist);
-      int jtbl = LocateTable(table, ppool, 0);
+      int jtbl = *fp_idx;
       if (jtbl >= 0) {
 	IO_tbl_t *ptbl = &ppool->tbl[jtbl];
 	if (!pdb->is_readonly && ptbl->known_size > 0) {
@@ -755,7 +877,8 @@ newio_Open32(int *fp_idx,
 	    if (!ptbl->delete_cmd) {
 	      int len = strlen(table) + strlen(qtarfile) + 50;
 	      ALLOC(ptbl->delete_cmd, len);
-	      sprintf(ptbl->delete_cmd,"qtar -s -d -M -b %d -f %s -m %s", io_bufsize, qtarfile, table);
+	      sprintf(ptbl->delete_cmd,"qtar -s -d -M -b %d -f %s -m %s", 
+		      io_bufsize, qtarfile, table);
 	    }
 	    if (io_verbose == newio_myproc) {
 	      fprintf(stderr,"Executing: system(%s)\n",ptbl->delete_cmd);
@@ -785,8 +908,10 @@ newio_Open32(int *fp_idx,
   if (reading && rc == -1) { /* File not found for reading */
     int date_now = 0, time_now = 0;
     /* #1: Magic number */                    if (infolen >= 1) info[0] = ODB_;
-    /* #2: Number of rows */                  if (infolen >= 2) info[1] = 0;
-    /* #3: Number of cols */                  if (infolen >= 3) info[2] = 0; /* undefined ==> fill it later */
+    nrows = 0;
+    /* #2: Number of rows */                  if (infolen >= 2) info[1] = nrows;
+    ncols = 0; /* undefined ==> fill it later */
+    /* #3: Number of cols */                  if (infolen >= 3) info[2] = ncols; 
     if (infolen >= 5) codb_datetime_(&date_now, &time_now);
     /* #4: Creation date (YYYYMMDD) */        if (infolen >= 4) info[3] = date_now;
     /* #5: Creation time (HHMMSS) */          if (infolen >= 5) info[4] = time_now;
@@ -795,18 +920,35 @@ newio_Open32(int *fp_idx,
     close_too = 0;
   }
   else if (reading) {
-    Nbytes += newio_Read32(fp_idx, filename, desc, entry, handle, poolno, info, sizeof(*info), infolen);
+    Nbytes += newio_Read32(fp_idx, filename, desc, entry, handle, poolno, 
+			   info, sizeof(*info), infolen);
+    if (infolen >= 2) nrows = info[1];
+    if (infolen >= 3) ncols = info[2];
   }
   else if (writing && (nrows > 0 || io_write_empty_files)) {
     /* write to a non-empty file */
-    Nbytes += newio_Write32(fp_idx, filename, desc, entry, handle, poolno, info, sizeof(*info), infolen);
+    Nbytes += newio_Write32(fp_idx, filename, desc, entry, handle, poolno, 
+			    info, sizeof(*info), infolen);
+    if (infolen >= 2) nrows = info[1];
+    if (infolen >= 3) ncols = info[2];
   }
   else {
     close_too = 0;
   }
 
-  if (close_too) { newio_Close32(fp_idx, filename, dbname, table, desc, entry, handle, poolno); }
+  if (this_io_method == 4) { /* horizontal concat */
+    int jtbl = *fp_idx;
+    if (jtbl >= 0) {
+	IO_tbl_t *ptbl = &ppool->tbl[jtbl];
+	ptbl->nrows = nrows;
+	ptbl->ncols = ncols;
+    }
+  }
 
+  if (close_too) { newio_Close32(fp_idx, filename, dbname, table, desc, 
+				 entry, handle, poolno, info, infolen); }
+
+ finish:
   return Nbytes;
 }
 
@@ -842,11 +984,17 @@ end_IO_struct(int handle)
 {
   int jdb, jpool; 
   IO_db_t *pdb = NULL;
+  int maxsize = 0;
   int npools;
   
-  (void) init_IO_struct(handle);
+  maxsize = init_IO_struct(handle);
 
-  /* later: check validity/range-check of the handle & possible existence of the same handle here */
+  if (handle < 1 || handle > maxsize) { /* Out of range */
+    newio_Error32("end_IO_struct: Handle out of range",
+		  NULL, NULL, NULL,
+		  handle, -1, 0, 0,
+		  -1, NULL);
+  }
 
   jdb = handle-1;
   pdb = &db_io[jdb];
@@ -859,29 +1007,10 @@ end_IO_struct(int handle)
   npools = pdb->npools;
 
   for (jpool=0; jpool<npools; jpool++) {
-    int jtbl;
+    int rc;
     IO_pool_t *ppool = &pdb->pool[jpool];
-    int maxtables = ppool->maxtables;
-    for (jtbl=0; jtbl<maxtables; jtbl++) {
-      IO_tbl_t *ptbl = &ppool->tbl[jtbl];
-      FREE(ptbl->tblname);
-      ptbl->known_size = -1;
-      /* incore items */
-      ptbl->open_mode = NEWIO_OPEN_UNDEF;
-      FREE(ptbl->file);
-      Free_INCORE(ptbl, 0);
-      FREE(ptbl->read_cmd);
-      FREE(ptbl->delete_cmd);
-      ptbl->mypool = NULL;
-    } /* for (jtbl=0; jtbl<maxtables; jtbl++) */
-    FREE(ppool->tbl);
-    ppool->maxtables = 0;
-    ppool->ntables = 0;
-    ppool->poolno = 0;
-    FREE(ppool->file);
-    ppool->file_exist = 0;
-    FREE(ppool->last_write_cmd);
-    ppool->mydb = NULL;
+    int poolno = ppool->poolno;
+    newio_release_pool32_(&handle, &poolno, &rc);
   } /* for (jpool=0; jpool<npools; jpool++) */
 
   pdb->npools = 0;
@@ -893,30 +1022,55 @@ end_IO_struct(int handle)
   return handle;
 }
 
-PRIVATE IO_db_t *
-start_IO_struct(const char *dbname, 
-		int handle, int maxhandle, int io_method_input,
-		int maxtables, int is_new, int is_readonly,
-		int maxpools, int npools, const int poolnos[])
+
+PRIVATE void
+copy_IO_dbstr(IO_db_t *to, IO_db_t *from)
 {
-  int jdb, jpool; 
-  IO_db_t *pdb = NULL;
+  if (to && from && to != from) {
+    int npools = to->npools;
+    int old_npools = from->npools;
+    int jpool, np = MIN(old_npools, npools);
 
-  (void) init_IO_struct(maxhandle);
+    FREE(to->dbname);
+    to->dbname = STRDUP(from->dbname);
+    FREE(from->dbname);
 
-  /* later: check validity/range-check of the handle & possible existence of the same handle here */
+    to->in_use = from->in_use;
+    to->handle = from->handle;
+    to->is_readonly = from->is_readonly;
+    to->is_new = from->is_new;
+    to->io_method = from->io_method;
+  
+    for (jpool=0; jpool<np; jpool++) {
+      IO_pool_t *ppool = &to->pool[jpool];
+      IO_pool_t *old_ppool = &from->pool[jpool];
+      int poolno = ppool->poolno;
+      if (old_ppool) {
+	FREE(ppool->tbl);
+	memcpy(ppool, old_ppool, sizeof(*old_ppool)); /* Alright ? Copies ptrs etc. */
+      }
+      ppool->mydb = to;
+      ppool->poolno = poolno;
+      { /* Re-assign ptbl->mypool */
+	int jtbl, maxtables = ppool->maxtables;
+	for (jtbl=0; jtbl<maxtables; jtbl++) {
+	  IO_tbl_t *ptbl = &ppool->tbl[jtbl];
+	  ptbl->mypool = ppool; /* Used to point to old_ppool */
+	}
+      }
+    } /* for (jpool=0; jpool<np; jpool++) */
+  } /* if (to && from && to != from) */
+}
 
-  jdb = handle-1;
-  pdb = &db_io[jdb];
 
-  if (pdb->in_use == 0) { /* Re-initialization *is* allowed */
-    (void) end_IO_struct(handle);
-  }
-  else { 
-    newio_Error32("start_IO_struct: Re-initialization not allowed, since I/O-reqs have already started",
-		  dbname, "(re-init)", "(n/a)", handle, -1, 0, 0,
-		  io_method_input, NULL);
-  }
+PRIVATE void
+init_IO_dbstr(IO_db_t *pdb,
+	      const char *dbname, 
+	      int handle, int maxhandle, int io_method_input,
+	      int maxtables, int is_new, int is_readonly,
+	      int maxpools, int npools, const int poolnos[])
+{
+  int jpool;
 
   pdb->dbname = STRDUP(dbname);
   pdb->in_use = 0;
@@ -928,7 +1082,7 @@ start_IO_struct(const char *dbname,
   ALLOC(pdb->pool, npools);
   pdb->maxpools = maxpools;
   CALLOC(pdb->poolaccess, maxpools+1);
-
+  
   for (jpool=0; jpool<npools; jpool++) {
     int jtbl, poolno;
     IO_pool_t *ppool = &pdb->pool[jpool];
@@ -939,7 +1093,7 @@ start_IO_struct(const char *dbname,
     }
     else {
       /* basically will trigger an error */
-      pdb->poolaccess[poolno] = 2147483647;
+      pdb->poolaccess[poolno] = badnum;
     }
     ppool->ntables = 0;
     ppool->maxtables = maxtables;
@@ -950,10 +1104,17 @@ start_IO_struct(const char *dbname,
       ptbl->tblname = NULL; /* initially */
       ptbl->known_size = -1;
       ptbl->updated = 0;
+      ptbl->nrows = 0;
+      ptbl->ncols = 0;
       /* incore items */
       ptbl->open_mode = NEWIO_OPEN_UNDEF; /* initially */
       ptbl->file = NULL; /* initially */
-      Free_INCORE(ptbl, 0);
+      ptbl->offset = 0; /* initially */
+      ptbl->incore = NULL; /* initially */
+      ptbl->n_incore = -1; /* initially */
+      ptbl->n_alloc = 0; /* initially */
+      ptbl->incore_ptr = 0; /* initially */
+      ptbl->in_use = 0; /* initially */
       ptbl->read_cmd = NULL; /* initially */
       ptbl->delete_cmd = NULL; /* initially */
     } /* for (jtbl=0; jtbl<maxtables; jtbl++) */
@@ -961,6 +1122,126 @@ start_IO_struct(const char *dbname,
     ppool->file_exist = 0; /* initially */
     ppool->last_write_cmd = NULL; /* initially */
   } /* for (jpool=0; jpool<npools; jpool++) */
+}
+
+
+PRIVATE IO_db_t *
+copy_IO_struct(const IO_db_t *curdb,
+	       const char *dbname, 
+	       int handle, int maxhandle, int io_method_input,
+	       int maxtables, int is_new, int is_readonly,
+	       int maxpools, int npools, const int poolnos[])
+{
+  IO_db_t *pdb = NULL;
+
+  if (curdb) {
+    int jdb; 
+    int maxsize = 0;
+    
+    maxsize = init_IO_struct(maxhandle);
+    
+    if (handle < 1 || handle > maxsize) { /* Out of range */
+      newio_Error32("copy_IO_struct: Handle out of range",
+		    NULL, NULL, NULL,
+		    handle, -1, 0, 0,
+		    io_method_input,
+		    "copy_IO_struct(dbname='%s')", dbname);
+    }
+    
+    jdb = handle-1;
+    pdb = &db_io[jdb];
+    
+    if (curdb == pdb && (curdb->npools < npools || 
+			 curdb->maxpools < maxpools)) {
+
+      if (newio_myproc == 1) {
+	fprintf(stderr,
+	"copy_IO_struct(handle=%d, dbname='%s'; npools=(%d => %d); maxpools=(%d => %d)\n", 
+	handle, dbname, curdb->npools, npools, curdb->maxpools, maxpools);
+      }
+
+      /* Allocate new database structure */
+      ALLOC(pdb, 1);
+      pdb->dbname = NULL;
+      pdb->in_use =  0;
+      pdb->handle = -1;
+      pdb->is_new = -1;
+      pdb->is_readonly = -1;
+      pdb->io_method = io_method; /* i.e. via ODB_IO_METHOD */
+      pdb->npools = 0;
+      pdb->pool = NULL;
+      pdb->maxpools = 0;
+      pdb->poolaccess = NULL;
+
+      /* Firstly, fully initialize newly allocated structure */
+
+      init_IO_dbstr(pdb,
+		    dbname, 
+		    handle, maxhandle, io_method_input,
+		    maxtables, is_new, is_readonly,
+		    maxpools, npools, poolnos);
+
+      /* Now do copying */
+      copy_IO_dbstr(pdb, curdb);
+
+      /* Finally, copy data structure "back" 
+	 (i.e. effectively replaces contents pointed by "curdb") */
+      memcpy(&db_io[jdb], pdb, sizeof(*pdb));
+      pdb = &db_io[jdb];
+    }
+    else { /* The best solution we can offer */
+      pdb = (IO_db_t *)curdb;
+    }
+  }
+
+  return pdb;
+}
+
+			 
+PRIVATE IO_db_t *
+start_IO_struct(const char *dbname, 
+		int handle, int maxhandle, int io_method_input,
+		int maxtables, int is_new, int is_readonly,
+		int maxpools, int npools, const int poolnos[])
+{
+  int jdb, jpool; 
+  int maxsize = 0;
+  IO_db_t *pdb = NULL;
+
+  maxsize = init_IO_struct(maxhandle);
+
+  if (handle < 1 || handle > maxsize) { /* Out of range */
+    newio_Error32("start_IO_struct: Handle out of range",
+		  NULL, NULL, NULL,
+		  handle, -1, 0, 0,
+		  io_method_input,
+		  "start_IO_struct(dbname='%s')", dbname);
+  }
+
+  jdb = handle-1;
+  pdb = &db_io[jdb];
+
+  if (!pdb->in_use) { 
+    /* I/O-requests not started yet ==> re-initialization *is* allowed */
+    (void) end_IO_struct(handle);
+
+    init_IO_dbstr(pdb,
+		  dbname, 
+		  handle, maxhandle, io_method_input,
+		  maxtables, is_new, is_readonly,
+		  maxpools, npools, poolnos);
+  }
+  else { 
+    /* I/O-requests have started => copy & extend data structures 
+       This situation may occur due to ODB_addpools() on-the-fly */
+
+    pdb = copy_IO_struct(pdb,
+			 dbname, 
+			 handle, maxhandle, io_method_input,
+			 maxtables, is_new, is_readonly,
+			 maxpools, npools, poolnos);
+			 
+  }
 
   return pdb;
 }
@@ -1040,9 +1321,14 @@ newio_flush32_(const int *handle,
 {
   int retcode = 0;
   int Handle = *handle;
-  IO_db_t *pdb = &db_io[Handle-1];
-  int this_io_method = pdb->io_method;
+  int Poolno = *poolno;
+  DB_IO_DEF(Handle, Poolno);
+  int this_io_method = pdb ? pdb->io_method : 0;
   int ef2d = *enforce_to_disk;
+
+  if (this_io_method == 0) goto finish;
+
+  if (this_io_method != 3) goto finish; /* Applies currently for QTAR-only */
 
   /* Use of this "enforcement" not implemented yet */
   if (*enforce_to_disk) {
@@ -1052,13 +1338,9 @@ newio_flush32_(const int *handle,
     if (io_keep_incore > 1) ef2d = 0;
   }
 
-  if (pdb->in_use && this_io_method == 3) { /* QTAR-only ... for now */
-    int Poolno = *poolno;
-
+  if (pdb->in_use && this_io_method == 3) { /* QTAR-only */
     if (Poolno > 0) { 
-      /* A specific pool */
-      int jpool = pdb->poolaccess[Poolno];
-      IO_pool_t *ppool = &pdb->pool[jpool];
+      /* A specific pool (macro DB_IO_DEF sorted out some pointers) */
       int Ntables = *ntbl;
       int all_tables = (Ntables < 0 || (table_len > 0 && table && *table == '*'));
 
@@ -1108,8 +1390,8 @@ newio_flush32_(const int *handle,
 
 	if (io_verbose == newio_myproc) {
 	  fprintf(stderr,
-	  "newio_flush32_(*handle=%d, *poolno=%d, *ef2d=%d, *ntbl=%d, table[]='%s', *rc=N/A, table_len=%d)\n",
-		  *handle, *poolno, ef2d, *ntbl, p_table, table_len);
+"newio_flush32_(*handle=%d, *poolno=%d, *ef2d=%d, *ntbl=%d, table[]='%s', *rc=N/A, table_len=%d)\n",
+		*handle, *poolno, ef2d, *ntbl, p_table, table_len);
 	  xl__trbk_();
 	  fprintf(stderr,"newio_flush32_(): p_table='%s', m=%d, Ntables=%d\n",p_table,m,Ntables);
 	  for (j=0; j<Ntables; j++) {
@@ -1133,7 +1415,7 @@ newio_flush32_(const int *handle,
 	    IO_tbl_t *ptbl = &ppool->tbl[jtbl];
 	    fprintf(stderr,">t[%d]='%s', data bytes=%d\n", j, ptbl->tblname, ptbl->n_incore);
 	  }
-	  TableDump(stderr, ppool);
+	  TableDump(stderr, ppool, NULL);
 	}
 
 	for (j=0; j<Ntables; j++) {
@@ -1226,7 +1508,7 @@ newio_flush32_(const int *handle,
       /* All pools (that contain something to flush) */
       int jpool, npools = pdb->npools;
       for (jpool=0; jpool<npools; jpool++) {
-	IO_pool_t *ppool = &pdb->pool[jpool];
+	ppool = &pdb->pool[jpool];
 	Poolno = ppool->poolno;
 	/* Call recursively (one pool at a time) to simplify coding */
 	newio_flush32_(handle, &Poolno, enforce_to_disk, ntbl, table, &retcode, table_len);
@@ -1234,8 +1516,10 @@ newio_flush32_(const int *handle,
     }
   }
 
+ finish:
   *rc = retcode;
 }
+
 
 PUBLIC void
 newio_end32_(const int *handle, int *rc)
@@ -1246,9 +1530,245 @@ newio_end32_(const int *handle, int *rc)
   const int Ntables = -1;
   const int Enforce_to_disk = 1; /* A must */
   int Retcode = 0;
-  /* Finish all outstanding I/O */
+  /* Finish all outstanding I/O (except for io_method==4) */
   newio_flush32_(handle, &Poolno, &Enforce_to_disk, &Ntables, all, &Retcode, all_len);
   (void) end_IO_struct(*handle);
   /* for now */
   *rc = 0;
+}
+
+
+PUBLIC void
+newio_get_incore32_(const int *handle,
+		    const int *poolno, /* must be a specific pool ; -1 doesn't do */
+		    char data[],       /* data area where incore data will be memcpy'ed to */
+		    const int *nbytes, /* size of supplied data bytes array */
+		    const int *reset_updated_flag, /* if == 1 --> reset updated-flag to 0 */
+		    const char *table, /* particular table name (both "@table" or "table" do) */
+		    int *rc
+		    /* Hidden argument */
+		    , int table_len)
+{
+  int retcode = 0;
+  int Handle = *handle;
+  int Poolno = *poolno;
+  DB_IO_DEF(Handle, Poolno);
+  int this_io_method = pdb ? pdb->io_method : 0;
+
+  if (this_io_method == 0) goto finish;
+
+  if (pdb->in_use && this_io_method == 4) { /* horizontal concat */
+    if (Poolno > 0) { 
+      /* A specific pool */
+      int Nbytes = *nbytes;
+      int jtbl;
+      char *p;
+      DECL_FTN_CHAR(table);
+
+      ALLOC_FTN_CHAR(table);
+      p = p_table;
+      if (*p == '@') p++;
+      
+      jtbl = LocateTable(p, ppool, 0);
+      if (jtbl >= 0) {
+	IO_tbl_t *ptbl = &ppool->tbl[jtbl];
+	int size = ptbl->n_incore;
+	if (ptbl->incore && Nbytes >= size) { /* ok : copy data to user-area */
+	  memcpy(data, ptbl->incore + DIMLEN, size);
+	  /* Data fed back to application or I/O-level ==> updated-flag reset */
+	  if (*reset_updated_flag) ptbl->updated = 0;
+	  retcode = size;
+	}
+	else { /* Data not copied ; could be zero-length, too */
+	  retcode = -size;
+	}
+      } /* if (jtbl >= 0) */  
+
+      FREE_FTN_CHAR(table);
+    } /* if (Poolno > 0) */
+  }
+
+ finish:
+  *rc = retcode;
+}
+
+
+PUBLIC void
+newio_put_incore32_(const int *handle,
+		    const int *poolno, /* must be a specific pool ; -1 doesn't do */
+		    const char data[], /* data area from which data is copied into the incore */
+		    const int *nbytes, /* amount of data */
+		    const int *nrows,  /* no. of rows in data-matrix */
+		    const int *ncols,  /* no. of cols in data-matrix */
+		    const char *table, /* particular table name (both "@table" or "table" do) */
+		    int *rc
+		    /* Hidden argument */
+		    , int table_len)
+{
+  int retcode = 0;
+  int Handle = *handle;
+  int Poolno = *poolno;
+  DB_IO_DEF(Handle, Poolno);
+  int this_io_method = pdb ? pdb->io_method : 0;
+
+  if (io_verbose == newio_myproc) {
+    fprintf(stderr,
+	    "newio_put_incore32_(h=%d, p=%d, d[]=0x%x, nb=%d, nr=%d, nc=%d, tbl_len=%d)\n",
+	    *handle, *poolno, data, *nbytes, *nrows, *ncols, table_len);
+    fprintf(stderr,"Handle=%d, Poolno=%d, this_io_method=%d, pdb=0x%x\n",
+	    Handle, Poolno, this_io_method, pdb);
+  }
+
+  if (this_io_method == 0) goto finish;
+
+  if ((pdb->in_use || (!pdb->in_use && !pdb->is_new)) && 
+      this_io_method == 4) { /* horizontal concat */
+    if (Poolno > 0) { 
+      /* A specific pool */
+      int Nbytes = *nbytes;
+      int jtbl;
+      char *p;
+      DECL_FTN_CHAR(table);
+
+      ALLOC_FTN_CHAR(table);
+      p = p_table;
+      if (*p == '@') p++;
+      
+      jtbl = LocateTable(p, ppool, 1);
+      if (io_verbose == newio_myproc) {
+	fprintf(stderr, "--> For table='%s', jtbl=%d, Nbytes=%d\n", p, jtbl, Nbytes);
+      }
+      if (jtbl >= 0) {
+	IO_tbl_t *ptbl = &ppool->tbl[jtbl];
+	if (Nbytes >= 0) { /* ok : copy data from user-area */
+	  ll_t dim[DIMLEN/WORDLEN];
+	  Alloc_INCORE(ptbl, Nbytes, WORDLEN);
+	  dim[0] = ptbl->n_incore; /* no. of DATA bytes */
+	  dim[1] = ptbl->nrows = *nrows;
+	  dim[2] = ptbl->ncols = *ncols;
+	  memcpy(ptbl->incore, dim, DIMLEN);
+	  if (Nbytes > 0) memcpy(ptbl->incore + DIMLEN, data, Nbytes);
+	  ptbl->known_size = Nbytes;
+	  ptbl->updated = 0;
+	  retcode = Nbytes;
+	}
+	else { /* Soft error */
+	  Alloc_INCORE(ptbl, 0, WORDLEN);
+	  retcode = -Nbytes;
+	}
+      } /* if (jtbl >= 0) */  
+      if (io_verbose == newio_myproc) {
+	fprintf(stderr, "<-- Out for table='%s', jtbl=%d, retcode=%d\n", p, jtbl, retcode);
+      }
+
+      FREE_FTN_CHAR(table);
+      pdb->in_use = 1;
+    } /* if (Poolno > 0) */
+  }
+
+ finish:
+  *rc = retcode;
+}
+
+
+PUBLIC void /* Just in case we need to know this from Fortran */
+newio_dimlen32_(int *rc)
+{
+  *rc = DIMLEN; /* no. of bytes in the header of the incore-array before data actually starts */
+}
+
+
+PUBLIC void
+newio_status_incore32_(const int *handle,
+		       const int *poolno,  /* must be a specific pool ; -1 doesn't do */
+		             int status[], /* status[]-array */
+		       const int *nstatus, /* no. of words in status[]-array */
+		       const char *table, /* particular table name (both "@table" or "table" do) */
+		             int *rc       /* no. of words filled/returned */
+		       /* Hidden argument */
+		       , int table_len)
+{
+  /* status[0] (fortran index=1) : no. of data bytes */
+  /* status[1] (fortran index=2) : no. of rows */
+  /* status[2] (fortran index=3) : no. of cols */
+  /* status[3] (fortran index=4) : has been updated */
+
+  int retcode = 0;
+  int Handle = *handle;
+  int Poolno = *poolno;
+  DB_IO_DEF(Handle, Poolno);
+  int this_io_method = pdb ? pdb->io_method : 0;
+
+  if (this_io_method == 0) goto finish;
+
+  if (pdb->in_use && this_io_method == 4) { /* horizontal concat */
+    if (Poolno > 0) { 
+      /* A specific pool */
+      int Nstatus = *nstatus;
+      int jtbl;
+      char *p;
+      DECL_FTN_CHAR(table);
+
+      ALLOC_FTN_CHAR(table);
+      p = p_table;
+      if (*p == '@') p++;
+
+      jtbl = LocateTable(p, ppool, 0);
+      if (jtbl >= 0) {
+	IO_tbl_t *ptbl = &ppool->tbl[jtbl];
+	if (Nstatus >= 1) { status[0] = ptbl->n_incore; retcode++; }
+	if (Nstatus >= 2) { status[1] = ptbl->nrows; retcode++; }
+	if (Nstatus >= 3) { status[2] = ptbl->ncols; retcode++; }
+	if (Nstatus >= 4) { status[3] = ptbl->updated; retcode++; }
+      } /* if (jtbl >= 0) */  
+
+      FREE_FTN_CHAR(table);
+    } /* if (Poolno > 0) */
+  }
+  
+ finish:
+  *rc = retcode;
+}
+
+
+PUBLIC void
+newio_release_pool32_(const int *handle,
+		      const int *poolno,  /* must be a specific pool ; -1 doesn't do */
+		      int *rc)
+{
+  int retcode = 0;
+  int Handle = *handle;
+  int Poolno = *poolno;
+  DB_IO_DEF(Handle, Poolno);
+  int this_io_method = pdb ? pdb->io_method : 0;
+
+  if (this_io_method == 0) goto finish;
+
+  if (ppool) {
+    int jtbl;
+    int maxtables = ppool->maxtables;
+    for (jtbl=0; jtbl<maxtables; jtbl++) {
+      IO_tbl_t *ptbl = &ppool->tbl[jtbl];
+      FREE(ptbl->tblname);
+      ptbl->known_size = -1;
+      /* incore items */
+      ptbl->open_mode = NEWIO_OPEN_UNDEF;
+      FREE(ptbl->file);
+      Free_INCORE(ptbl, 0);
+      FREE(ptbl->read_cmd);
+      FREE(ptbl->delete_cmd);
+      ptbl->mypool = NULL;
+    } /* for (jtbl=0; jtbl<maxtables; jtbl++) */
+    FREE(ppool->tbl);
+    ppool->maxtables = 0;
+    ppool->ntables = 0;
+    ppool->poolno = 0;
+    FREE(ppool->file);
+    ppool->file_exist = 0;
+    FREE(ppool->last_write_cmd);
+    ppool->mydb = NULL;
+  }
+    
+  finish:
+  *rc = retcode;
 }

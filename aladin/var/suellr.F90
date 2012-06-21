@@ -39,6 +39,7 @@ SUBROUTINE SUELLR
 !     --------------
 !        Original : 97-04-29
 !        Modified : 98-12-02 C. Fischer - remove test on ICONF
+!        Modified : 03-09-30 C. Fischer - suellr obsolete (see suallr)
 
 
 !     ------------------------------------------------------------------
@@ -48,7 +49,7 @@ SUBROUTINE SUELLR
 USE YOMCT0   , ONLY : NCONF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVL
-USE YEMSP    , ONLY : SP7A1    ,SP7UB    ,SP7VB
+USE YOMSP    , ONLY : SP7A1    ,SP7UB    ,SP7VB
 
 
 IMPLICIT NONE
@@ -62,10 +63,7 @@ IMPLICIT NONE
 !*       1.    ALLOCATE SPACE FOR ARRAYS.
 !              --------------------------
 
-ALLOCATE(SP7A1(NFLEVL,2))
-WRITE(NULOUT,9990) 'SP7A1    ',SIZE(SP7A1    ),SHAPE(SP7A1    )
-SP7UB => SP7A1(1:NFLEVL,1)
-SP7VB => SP7A1(1:NFLEVL,2)
+CALL ABOR1('SUELLR IS OBSOLETE')
 
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

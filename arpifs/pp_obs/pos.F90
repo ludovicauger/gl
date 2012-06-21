@@ -1,11 +1,7 @@
-SUBROUTINE POS(CDCONF,KST,KND,PXLEV,KOPLEV,&
- &PVAH,PVBH,KFPLEV,PXORO,PTSI,PXTSO,&
- &PUT0  ,PUT0L ,PVIDT0,PVT0  ,PVT0L ,PVORT0,PTT0  ,PTT0L ,&
- &PTT0M ,PQT0  ,PQT0L ,PQT0M ,PLT0  ,PLT0L ,PLT0M ,PIT0  ,&
- &PIT0L ,PIT0M ,PSPT0 ,PSPT0L,PSPT0M,PSVT0 ,PAT0  ,PO3T0 ,PSPD0 ,&
- &PSVD0 ,PEVT0 ,POROG ,PRCORI,PGM   ,POROGL,POROGM,&
- &PGPP,KFLDSPP,PAUX,KFLDAUX,&
- &PEXTRA)
+SUBROUTINE POS(CDCONF,KST,KND,PXLEV,KOPLEV,PVAH,PVBH,KFPLEV,PXORO,PTSI,PXTSO, &
+ & PU,PUL,PVID,PV,PVL,PVOR,PT,PTL,PTM,LDQ,PQ,LDQDER,PQL,PQM,LDL,PL,LDI,PI,    &
+ & PSP,PSPL,PSPM,LDEXT,PEXT,LDEXTDER,PEXTL,PEXTM,LDA,PA,LDO3,PO3,PSPD,PSVD,   &
+ & PEV,POROG,PRCORI,PGM,POROGL,POROGM,PGPP,KFLDSPP,PAUX,KFLDAUX,PEXTRA)
 
 !**** *POS* - post-processing
 
@@ -28,8 +24,8 @@ SUBROUTINE POS(CDCONF,KST,KND,PXLEV,KOPLEV,&
 !                    'V' <=> Potential vorticity      level pp.
 !                    'M' <=> Model                    level pp.
 !                    'S' <=> Eta                      level pp.
-!        KST    : first point to post-process 
-!        KND      : last point to post-process 
+!        KST       : first point to post-process 
+!        KND       : last point to post-process 
 !        PXLEV     : array containing the pp levels (in P,H,PV,TH or s)
 !        KOPLEV    : number of post-processing levels
 !        KFLDSPP   : number of fields to be spectrally fitted
@@ -43,35 +39,35 @@ SUBROUTINE POS(CDCONF,KST,KND,PXLEV,KOPLEV,&
 !        PXTSO     : output surface temperature
 !             -----------
 !   --  model variables ---
-!        PUT0      : zonal wind time t
-!        PVT0      : meridional wind time t
-!        PTT0      : temperature time t
-!        PQT0      : humidity time t
-!        PVIDT0    : divergence  time t
-!        PVORT0    : vorticity  time t
-!        PSVT0     : passiv scalars time t
-!        PSPT0     : surface pressure variable time t
-!        PLT0      : liquid water time t
-!        PIT0      : snow time t
-!        PAT0      : cloud fraction time t
-!        PO3T0     : ozone mixing ratio time t
-!        PSPD0     : Scaled Pressure Departure time t
-!        PSVD0     : Scaled Vertical Divergence time t
-!        PEVT0     : <eta dot * dp/deta> on top of the atmosphere time t
+!        PU      : zonal wind time t
+!        PV      : meridional wind time t
+!        PT      : temperature time t
+!        PQ      : humidity time t
+!        PVID    : divergence  time t
+!        PVOR    : vorticity  time t
+!        PEXT     : passiv scalars time t
+!        PSP     : surface pressure variable time t
+!        PL      : liquid water time t
+!        PI      : snow time t
+!        PA      : cloud fraction time t
+!        PO3     : ozone mixing ratio time t
+!        PSPD     : Scaled Pressure Departure time t
+!        PSVD     : Scaled Vertical Divergence time t
+!        PEV     : <eta dot * dp/deta> on top of the atmosphere time t
 !        PEXTRA    : extra input fields
 !   --  Grid point help arrays
 !        POROG     : Orography
 !        PRCORI    : Coriolis force
 !        PGM       : Map factor
 !   --  longitudinal derivatives ---
-!        PTT0L     : temperature time t
-!        PSPT0L    : surface pressure variable time t
-!        PUT0L     : longitudl gradient of u compenent
-!        PVT0L     : longitudl gradient of v component
+!        PTL     : temperature time t
+!        PSPL    : surface pressure variable time t
+!        PUL     : longitudl gradient of u compenent
+!        PVL     : longitudl gradient of v component
 !        POROGL    : orography
 !   --  meridional derivatives ---
-!        PTT0M     : temperature time t
-!        PSPT0M    : surface pressure variable time t
+!        PTM     : temperature time t
+!        PSPM    : surface pressure variable time t
 !        POROGM    : orography
 !            OUTPUT (post-processed fields) :
 !        PGPP      : fields to be spectrally fitted
@@ -134,15 +130,15 @@ SUBROUTINE POS(CDCONF,KST,KND,PXLEV,KOPLEV,&
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !        F. Vana      : 02-07-03 Virtual potential temperature
 !        R. El Khatib : 02-09-04 Iso -10 Celsius
+!    R. El Khatib : 03-08-12 gfl
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE PARFPOS  , ONLY : JPOSFSU  ,JPOSVX2
-USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,NPPM     ,LVOR     ,&
-           &LUVDER   ,LGPQ     ,LGPL     ,LGPI     ,LGPA     ,LGPO3    ,&
-           &LSPQ     ,LSPL     ,LSPI     ,LSPA     ,LSPO3
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPPM     ,LVOR     ,&
+          & LUVDER
 USE YOMCT0   , ONLY : LFPART2  ,LNHDYN   ,LSPRT
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYN   , ONLY : SITLAF   ,SIDPHI
@@ -159,18 +155,21 @@ USE YOMAFN   , ONLY : TFP_ABS  ,TFP_CLF  ,TFP_DIV  ,TFP_ETH  ,TFP_FIS  ,&
            &TFP_FOL  ,TFP_FSU  ,TFP_FUA  ,TFP_GM   ,TFP_KHI  ,TFP_LNSP ,&
            &TFP_MG   ,TFP_MOCO ,TFP_MSL  ,TFP_O3MX ,TFP_PCAO ,TFP_PD   ,&
            &TFP_PJET ,TFP_PSI  ,TFP_PV   ,TFP_P    ,TFP_Q    ,TFP_HU   ,&
-           &TFP_SCVA ,TFP_SHD  ,TFP_SP   ,TFP_STD  ,TFP_S    ,TFP_TCAO ,&
+           &TFP_GFL  ,TFP_SHD  ,TFP_SP   ,TFP_STD  ,TFP_S    ,TFP_TCAO ,&
            &TFP_TH   ,TFP_THPW ,TFP_T    ,TFP_UJET ,TFP_U    ,TFP_VD   ,&
            &TFP_VJET ,TFP_VOR  ,TFP_VV   ,TFP_VW   ,TFP_V    ,TFP_WND  ,&
            &TFP_TWV  ,TFP_WWS  ,TFP_W    ,TFP_Z    ,TFP_PT0B ,TFP_HT0B ,&
            &TFP_HTPW ,TFP_IET  ,TFP_PT1B ,TFP_HT1B
 USE YOMPHYDS , ONLY : NVEXTRAGB 
+USE YOM_YGFL , ONLY : NGFL_EXT
 
 IMPLICIT NONE
 
 INTEGER_M, INTENT(IN) :: KST, KND, KOPLEV, KFPLEV, KFLDSPP, KFLDAUX
 
 CHARACTER*1 CDCONF
+LOGICAL, INTENT(IN) :: LDQ,LDQDER,LDL,LDI,LDA,LDO3
+LOGICAL, INTENT(IN) :: LDEXT(NGFL_EXT),LDEXTDER(NGFL_EXT)
 
 
 !     ==== CONTROL VARIABLES  ===
@@ -180,24 +179,23 @@ REAL_B ::    PVAH(0:KFPLEV), PVBH(0:KFPLEV)
 
 !     ==== MODEL VARIABLES  ===
 
-REAL_B :: PUT0  (NPROMA,NFLEVG), PUT0L (NPROMA,NFLEVG)
-REAL_B :: PVT0  (NPROMA,NFLEVG), PVT0L (NPROMA,NFLEVG)
-REAL_B :: PVIDT0(NPROMA,NFLEVG), PVORT0(NPROMA,NFLEVG)
-REAL_B :: PTT0  (NPROMA,NFLEVG), PQT0  (NPROMA,NFLEVG)
-REAL_B :: PLT0  (NPROMA,NFLEVG), PIT0  (NPROMA,NFLEVG)
-REAL_B :: PTT0L (NPROMA,NFLEVG), PTT0M (NPROMA,NFLEVG)
-REAL_B :: PQT0L (NPROMA,NFLEVG), PQT0M (NPROMA,NFLEVG)
-REAL_B :: PLT0L (NPROMA,NFLEVG), PLT0M (NPROMA,NFLEVG)
-REAL_B :: PIT0L (NPROMA,NFLEVG), PIT0M (NPROMA,NFLEVG)
-REAL_B :: PSPD0 (NPROMA,NFLEVG), PSVD0 (NPROMA,NFLEVG)
-REAL_B :: PAT0  (NPROMA,NFLEVG), PO3T0 (NPROMA,NFLEVG) 
-REAL_B :: PSVT0 (NPROMA,NFLEVG,NFPASS)
+REAL_B :: PU  (NPROMA,NFLEVG), PUL (NPROMA,NFLEVG)
+REAL_B :: PV  (NPROMA,NFLEVG), PVL (NPROMA,NFLEVG)
+REAL_B :: PVID(NPROMA,NFLEVG), PVOR(NPROMA,NFLEVG)
+REAL_B :: PT  (NPROMA,NFLEVG), PQ  (NPROMA,NFLEVG)
+REAL_B :: PL  (NPROMA,NFLEVG), PI  (NPROMA,NFLEVG)
+REAL_B :: PTL (NPROMA,NFLEVG), PTM (NPROMA,NFLEVG)
+REAL_B :: PQL (NPROMA,NFLEVG), PQM (NPROMA,NFLEVG)
+REAL_B :: PSPD (NPROMA,NFLEVG), PSVD (NPROMA,NFLEVG)
+REAL_B :: PA  (NPROMA,NFLEVG), PO3 (NPROMA,NFLEVG) 
+REAL_B :: PEXT (NPROMA,NFLEVG,NGFL_EXT)
+REAL_B :: PEXTL(NPROMA,NFLEVG,NGFL_EXT),PEXTM(NPROMA,NFLEVG,NGFL_EXT)
 
-REAL_B :: PSPT0(NPROMA), PSPT0L(NPROMA), PSPT0M(NPROMA)
+REAL_B :: PSP(NPROMA), PSPL(NPROMA), PSPM(NPROMA)
 REAL_B :: POROG(NPROMA), PRCORI(NPROMA), PGM(NPROMA)
 REAL_B :: POROGL(NPROMA),POROGM(NPROMA)
 REAL_B :: PXORO(NPROMA), PXTSO (NPROMA), ZXTSC(NPROMA)
-REAL_B :: PTSI (NPROMA), PEVT0 (NPROMA)
+REAL_B :: PTSI (NPROMA), PEV (NPROMA)
 
 REAL_B ::    PEXTRA(NPROMA,NCEXTR,NVEXTR)
 
@@ -241,7 +239,7 @@ REAL_B ::    ZLT0  (NPROMA,0:NFLEVG),    ZIT0  (NPROMA,0:NFLEVG)
 REAL_B ::    ZPDT0 (NPROMA,0:NFLEVG),    ZWWT0 (NPROMA,0:NFLEVG)
 REAL_B ::    ZVIDT0(NPROMA,0:NFLEVG),    ZVORT0(NPROMA,0:NFLEVG)
 REAL_B ::    ZAT0  (NPROMA,0:NFLEVG),    ZO3T0 (NPROMA,0:NFLEVG)
-REAL_B ::    ZSVT0 (NPROMA,0:NFLEVG,NFPASS)
+REAL_B ::    ZSVT0 (NPROMA,0:NFLEVG,NGFL_EXT)
 
 REAL_B ::    ZUT0L(NPROMA,0:NFLEVG), ZVT0L(NPROMA,0:NFLEVG)
 
@@ -271,7 +269,7 @@ REAL_B ::    ZR0  (NPROMA,NFLEVG),     ZCP0 (NPROMA,NFLEVG)
 REAL_B ::    ZPPUPP (NPROMA,KOPLEV),   ZPPVPP (NPROMA,KOPLEV)
 REAL_B ::    ZPPTPP (NPROMA,KOPLEV),   ZPPQPP (NPROMA,KOPLEV)
 REAL_B ::    ZPPHI  (NPROMA,KOPLEV),   ZPPHRL (NPROMA,KOPLEV)
-REAL_B ::    ZPPVVE (NPROMA,KOPLEV),   ZPPSVPP(NPROMA,KOPLEV,NFPASS)
+REAL_B ::    ZPPVVE (NPROMA,KOPLEV),   ZPPSVPP(NPROMA,KOPLEV,NGFL_EXT)
 REAL_B ::    ZPPLPP (NPROMA,KOPLEV),   ZPPTHPW(NPROMA,KOPLEV)
 REAL_B ::    ZPPIPP (NPROMA,KOPLEV),   ZPPAPP (NPROMA,KOPLEV)
 REAL_B ::    ZPPPDEP(NPROMA,KOPLEV),   ZPPVDIV(NPROMA,KOPLEV)
@@ -324,8 +322,9 @@ INTEGER_M :: IHILEV, ILEVM, ILOLEV, IPOL, IPOL2,INFUA,ILOC,ILOCU,ILOCV,&
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LL, LLAERO, LLDIV0, LLEXTR, LLVERCOR, &
-           &LLHUM, LLICE, LLLSCVA, LLNIVP, LLTDER, LLUVDER, &
+           &LLHUM, LLICE, LLLGFL, LLNIVP, LLTDER, LLUVDER, &
            &LLVOR0, LLWAT, LLTOP
+LOGICAL :: LLQDER
 
 LOGICAL :: LL_SP      ! surface pressure
 LOGICAL :: LL_LNSP    ! log. surface pressure
@@ -370,14 +369,14 @@ LOGICAL :: LL_MOCO    ! Moisture convergence
 LOGICAL :: LL_PD      ! n.-h. pressure departure 
 LOGICAL :: LL_VD      ! vertical divergence 
 LOGICAL :: LL_VW      ! true vertical velocity w
-LOGICAL :: LL_SCVA(NFPASS) ! passive scalar
+LOGICAL :: LL_GFL(NGFL_EXT) ! passive scalar
 LOGICAL :: LL_FUA(JPOSVX2) ! Free upper air fields
 LOGICAL :: LL_FSU(JPOSFSU) ! Free surface fields
 
 !     LOCAL REAL SCALARS
-REAL_B :: Z1SRG, ZDUM, ZMDTDZSG, ZRHMAX, ZRHMIN, ZTROPO, ZXTEMP
+REAL_B :: Z1SRG, ZDUMARR(1), ZMDTDZSG, ZRHMAX, ZRHMIN, ZTROPO, ZXTEMP
 ! * useless dummy arguments if "lvercor=.f.":
-REAL_B :: ZRCORIC,ZVCRSSA0F,ZVCRSSA0H,ZVCASRS0F,ZVCASRS0H,ZVCRSSA0FL,ZVCRSSA0FM
+REAL_B :: ZRCORIC(1),ZVCRSSA0F(1),ZVCRSSA0H(1),ZVCASRS0F(1),ZVCASRS0H(1),ZVCRSSA0FL(1),ZVCRSSA0FM(1)
 
 !     ------------------------------------------------------------------
 
@@ -432,8 +431,8 @@ LL_MOCO = QFPTYPE%LL(TFP_MOCO%ICOD)
 LL_PD   = QFPTYPE%LL(TFP_PD%ICOD)
 LL_VD   = QFPTYPE%LL(TFP_VD%ICOD)
 LL_VW   = QFPTYPE%LL(TFP_VW%ICOD)
-DO JVAR=1,NFPASS
-  LL_SCVA(JVAR) = QFPTYPE%LL(TFP_SCVA(JVAR)%ICOD)
+DO JVAR=1,NGFL_EXT
+  LL_GFL(JVAR) = QFPTYPE%LL(TFP_GFL(JVAR)%ICOD)
 ENDDO
 DO JVAR=1,JPOSVX2
   LL_FUA(JVAR) = QFPTYPE%LL(TFP_FUA(JVAR)%ICOD)
@@ -442,8 +441,7 @@ DO JVAR=1,JPOSFSU
   LL_FSU(JVAR) = QFPTYPE%LL(TFP_FSU(JVAR)%ICOD)
 ENDDO
 
-!*    1.1  ARRAYS INITIALIZATIONS. DON'T DO DERIVATIVES IF THEY ARE
-!*         NOT NEEDED BECAUSE THEY MIGHT NOT BE ALLOCATED.
+!*    1.1  ARRAYS INITIALIZATIONS
 
 LLTDER = LL_FOL .OR. LL_PV .OR. LL_TH .OR. LL_ETH .OR. LL_IET .OR.&
          &LL_VD .OR. LL_VW .OR. LL_WWS .OR.&
@@ -453,6 +451,7 @@ LLDIV0 = LL_DIV .OR. LL_STD .OR. LL_SHD .OR. LL_VV .OR. LL_VW .OR. LL_VD .OR.&
  &LL_MOCO
 LLVOR0 = LL_VOR .OR. LLTDER .OR. LL_STD .OR. LL_SHD
 LLAERO = LL_UJET .OR. LL_VJET .OR. LL_PJET .OR. LL_PCAO .OR. LL_TCAO
+LLQDER = LL_VD .OR. LL_VW .OR. LL_WWS .OR. LL_MOCO
 
 ! --- Relaxation of thin layer hypothesis not yet coded ----------------------
 LLVERCOR=.FALSE.
@@ -470,69 +469,74 @@ IF (LNHDYN) THEN
     CALL ABOR1 ('POS NOT READY FOR (NPDVAR,NVDVAR) /= (0,0)')
   ENDIF
 ENDIF
+IF (LLQDER .AND. .NOT.LDQDER) THEN
+  CALL ABOR1 ('POS : NEEDS Q DERIVATIVES')
+ENDIF
 
 DO JLEV = 1 , NFLEVG
   DO JROF = KST , KND
 
-    ZUT0(JROF,JLEV) = PUT0(JROF,JLEV) * PGM(JROF)
-    ZVT0(JROF,JLEV) = PVT0(JROF,JLEV) * PGM(JROF)
+    ZUT0(JROF,JLEV) = PU(JROF,JLEV) * PGM(JROF)
+    ZVT0(JROF,JLEV) = PV(JROF,JLEV) * PGM(JROF)
     IF (LLUVDER) THEN
-      ZUT0L(JROF,JLEV) = PUT0L(JROF,JLEV)*PGM(JROF)*PGM(JROF)
-      ZVT0L(JROF,JLEV) = PVT0L(JROF,JLEV)*PGM(JROF)*PGM(JROF)
+      ZUT0L(JROF,JLEV) = PUL(JROF,JLEV)*PGM(JROF)*PGM(JROF)
+      ZVT0L(JROF,JLEV) = PVL(JROF,JLEV)*PGM(JROF)*PGM(JROF)
     ENDIF
     IF (LLDIV0) THEN
-      ZVIDT0(JROF,JLEV) = PVIDT0(JROF,JLEV)*PGM(JROF)*PGM(JROF)
+      ZVIDT0(JROF,JLEV) = PVID(JROF,JLEV)*PGM(JROF)*PGM(JROF)
     ENDIF
     IF (LLVOR0) THEN
-      ZVORT0(JROF,JLEV) = PVORT0(JROF,JLEV)*PGM(JROF)*PGM(JROF)
+      ZVORT0(JROF,JLEV) = PVOR(JROF,JLEV)*PGM(JROF)*PGM(JROF)
     ENDIF
 
-    ZTT0(JROF,JLEV) = PTT0(JROF,JLEV)
+    ZTT0(JROF,JLEV) = PT(JROF,JLEV)
     IF (LLTDER) THEN
-      ZTT0L (JROF,JLEV) = PTT0L (JROF,JLEV) * PGM(JROF)
-      ZTT0M (JROF,JLEV) = PTT0M (JROF,JLEV) * PGM(JROF)
+      ZTT0L (JROF,JLEV) = PTL (JROF,JLEV) * PGM(JROF)
+      ZTT0M (JROF,JLEV) = PTM (JROF,JLEV) * PGM(JROF)
     ENDIF
 
-    IF (LGPQ.OR.LSPQ) THEN
-      ZQT0(JROF,JLEV) = PQT0(JROF,JLEV)
+    IF (LDQ) THEN
+      ZQT0(JROF,JLEV) = PQ(JROF,JLEV)
     ELSE
       ZQT0(JROF,JLEV) = _ZERO_
     ENDIF
-    IF (LL_VD .OR. LL_VW .OR. LL_WWS .OR. LL_MOCO) THEN
-      IF (LGPQ.OR.LSPQ) THEN
-        ZQT0L(JROF,JLEV) = PQT0L(JROF,JLEV) * PGM(JROF)
-        ZQT0M(JROF,JLEV) = PQT0M(JROF,JLEV) * PGM(JROF)
-      ELSE
-        ZQT0L(JROF,JLEV) = _ZERO_
-        ZQT0M(JROF,JLEV) = _ZERO_
-      ENDIF
+    IF (LDQDER) THEN
+      ZQT0L(JROF,JLEV) = PQL(JROF,JLEV) * PGM(JROF)
+      ZQT0M(JROF,JLEV) = PQM(JROF,JLEV) * PGM(JROF)
     ENDIF
-    IF (LGPL.OR.LSPL) THEN
-      ZLT0(JROF,JLEV) = PLT0(JROF,JLEV)
+    IF (LDL) THEN
+      ZLT0(JROF,JLEV) = PL(JROF,JLEV)
     ELSE
       ZLT0(JROF,JLEV) = _ZERO_
     ENDIF
-    IF (LGPI.OR.LSPI) THEN
-      ZIT0(JROF,JLEV) = PIT0(JROF,JLEV)
+    IF (LDI) THEN
+      ZIT0(JROF,JLEV) = PI(JROF,JLEV)
     ELSE
       ZIT0(JROF,JLEV) = _ZERO_
     ENDIF
-    IF (LGPA.OR.LSPA) THEN
-      ZAT0(JROF,JLEV) = PAT0(JROF,JLEV)
+    IF (LDA) THEN
+      ZAT0(JROF,JLEV) = PA(JROF,JLEV)
     ELSE
       ZAT0(JROF,JLEV) = _ZERO_
     ENDIF
-    IF (LGPO3.OR.LSPO3) THEN
-      ZO3T0(JROF,JLEV) = PO3T0(JROF,JLEV)
+    IF (LDO3) THEN
+      ZO3T0(JROF,JLEV) = PO3(JROF,JLEV)
     ELSE
       ZO3T0(JROF,JLEV) = _ZERO_
     ENDIF
+    DO JVAR=1,NGFL_EXT
+      IF (LDEXT(JVAR)) THEN
+        ZSVT0(JROF,JLEV,JVAR)=PEXT(JROF,JLEV,JVAR)
+      ELSE
+        ZSVT0(JROF,JLEV,JVAR)=_ZERO_
+      ENDIF
+    ENDDO 
     IF (LL_PD) THEN
       IF (LNHDYN) THEN
         IF (LFPART2) THEN
-          ZPDT0(JROF,JLEV) = PSPD0(JROF,JLEV)
+          ZPDT0(JROF,JLEV) = PSPD(JROF,JLEV)
         ELSE
-          ZPDT0(JROF,JLEV) = PSPD0(JROF,JLEV) * SITLAF(JLEV)
+          ZPDT0(JROF,JLEV) = PSPD(JROF,JLEV) * SITLAF(JLEV)
         ENDIF
       ELSE
         ZPDT0(JROF,JLEV) = _ZERO_
@@ -568,10 +572,10 @@ ENDIF
 !*      1.2.2   MODEL LEVEL PRESSURES
 
 DO JROF = KST , KND
-  ZPRESH(JROF,NFLEVG) = EXP(PSPT0(JROF))
+  ZPRESH(JROF,NFLEVG) = EXP(PSP(JROF))
   IF (LL_VV .OR. LLTDER) THEN
-    ZSPL(JROF) = ZPRESH(JROF,NFLEVG)*PSPT0L(JROF)*PGM(JROF)
-    ZSPM(JROF) = ZPRESH(JROF,NFLEVG)*PSPT0M(JROF)*PGM(JROF)
+    ZSPL(JROF) = ZPRESH(JROF,NFLEVG)*PSPL(JROF)*PGM(JROF)
+    ZSPM(JROF) = ZPRESH(JROF,NFLEVG)*PSPM(JROF)*PGM(JROF)
   ENDIF
 ENDDO
 CALL GPPREH (NPROMA,KST,KND,NFLEVG,VAH,VBH,ZPRESH)
@@ -614,7 +618,7 @@ ENDIF
 
 IF (LL_VD.OR.LL_VW.OR.(LL_VV.AND.(CDCONF == 'M'))) THEN
   CALL GPCTY (LLVERCOR,NPROMA,IPROMVC,KST,KND,NFLEVG,VDELB,VBH,ZUT0(1,1),&
-   &ZVT0(1,1),ZVIDT0(1,1),PEVT0,.FALSE.,ZDELP,ZRDELP,ZLNPR,ZALPH,&
+   &ZVT0(1,1),ZVIDT0(1,1),PEV,.FALSE.,ZDELP,ZRDELP,ZLNPR,ZALPH,&
    &ZRTGR,ZSPL,ZSPM,&
    &ZVCRSSA0F,ZVCRSSA0H,ZVCASRS0F,ZVCASRS0H,ZVCRSSA0FL,ZVCRSSA0FM,&
    &ZEVEL,ZVVEL,ZPSDIV,ZPSDVBC,ZDIVDP,ZPRESF,&
@@ -627,10 +631,10 @@ ENDIF
 IF (LL_VD.OR.LL_VW) THEN
   IF (LNHDYN) THEN
     IF (LFPART2) THEN
-      ZVDT0(KST:KND,1:NFLEVG)=PSVD0(KST:KND,1:NFLEVG)
+      ZVDT0(KST:KND,1:NFLEVG)=PSVD(KST:KND,1:NFLEVG)
     ELSE
       DO JLEV = 1 , NFLEVG
-        ZVDT0(KST:KND,JLEV)=PSVD0(KST:KND,JLEV)*SIDPHI(JLEV)
+        ZVDT0(KST:KND,JLEV)=PSVD(KST:KND,JLEV)*SIDPHI(JLEV)
       ENDDO
     ENDIF
   ELSE
@@ -658,11 +662,11 @@ ENDIF
 
 !*      1.2.8  PASSIVE SCALARS 
 
-DO JVAR = 1 , NFPASS
-  IF (LL_SCVA(JVAR)) THEN
+DO JVAR = 1 , NGFL_EXT
+  IF (LL_GFL(JVAR)) THEN
     DO JLEV = 1 , NFLEVG
       DO JROF = KST , KND
-        ZSVT0(JROF,JLEV,JVAR) = PSVT0(JROF,JLEV,JVAR)
+        ZSVT0(JROF,JLEV,JVAR) = PEXT(JROF,JLEV,JVAR)
       ENDDO
     ENDDO
   ENDIF
@@ -1001,8 +1005,8 @@ IF ((CDCONF /= 'H'.AND.CDCONF /= 'S').OR..NOT.LFPART2) THEN
 
 !*      2.1.4    SCALAR VARIABLES :
 
-  DO JVAR = 1 , NFPASS
-    IF (LL_SCVA(JVAR)) THEN
+  DO JVAR = 1 , NGFL_EXT
+    IF (LL_GFL(JVAR)) THEN
       IF (CDCONF /= 'M') THEN
         CALL PPQ (NPROMA,KST,KND,NFLEVG,KOPLEV,1,&
          &ILEVB,ZPRES,LLBELO,LLBLOW,ZPXP,ZPXPD,&
@@ -1041,7 +1045,7 @@ IF ((CDCONF /= 'H'.AND.CDCONF /= 'S').OR..NOT.LFPART2) THEN
 
   IF ( LL_SP.OR.LL_LNSP ) THEN
     DO JROF = KST , KND
-      ZPPSP(JROF) = EXP(PSPT0(JROF))
+      ZPPSP(JROF) = EXP(PSP(JROF))
     ENDDO
   ENDIF
 
@@ -1117,10 +1121,10 @@ IF ((CDCONF /= 'H'.AND.CDCONF /= 'S').OR..NOT.LFPART2) THEN
   ENDIF
 
 ELSE
-  LLLSCVA=ANY(LL_SCVA)
+  LLLGFL=ANY(LL_GFL)
   IF (LL_PPUV.OR.LL_WND.OR.LL_T.OR.LL_THPW.OR.&
    &LL_PD.OR.LL_VD.OR.LL_VW.OR.LL_Q.OR.LL_W.OR.LL_S.OR.&
-   &LL_CLF.OR.LL_O3MX.OR.LL_P.OR.LLLSCVA) THEN
+   &LL_CLF.OR.LL_O3MX.OR.LL_P.OR.LLLGFL) THEN
     ZMDTDZSG = -RDTDZ1/RG
     LLHUM=LL_Q.OR.LL_THPW
     LLWAT=LL_W.OR.LL_THPW
@@ -1131,7 +1135,7 @@ ELSE
      &LLHUM,LLWAT,LLICE,LL_CLF,LL_O3MX,&
      &ZPPTPP,ZPPQPP,ZPPUPP,ZPPVPP,ZPPSP,POROG,PVAH,&
      &PVBH,ZPPLPP,ZPPIPP,ZPPAPP,ZPPO3PP,ZPPPDEP,ZPPWVELH,&
-     &ZPPWVEL,ZPPHI,ZPPHRL,ZDUM,.FALSE.,ZPPUAP,ZPH,&
+     &ZPPWVEL,ZPPHI,ZPPHRL,ZDUMARR,.FALSE.,ZPPUAP,ZPH,&
      &PTSI,PXTSO,ZXTSC,FPBL,RATM,LFPQ,ZMDTDZSG)
 !        APACHE returns ZPPSP=surface pressure (NOT log surface pressure)
 !        (of course, like POS itself)
@@ -1223,11 +1227,11 @@ IF (LL_VV) THEN
     CALL PPVVEL (NPROMA,KST,KND,NFLEVG,KOPLEV,ILOLEV,&
      &ILEVB,ZPRES,LLBELO,LLBLOW,LLBELS,LLBLES,&
      &ZPXP,ZPXPD,ZDELP,ZRDELP,ZLNPR,ZALPH,ZRTGR,&
-     &ZUT0,ZVT0,ZVIDT0(1,1),ZSPL,ZSPM,PEVT0,&
+     &ZUT0,ZVT0,ZVIDT0(1,1),ZSPL,ZSPM,PEV,&
      &ZPPVVE,.FALSE.,ZRPRESF)
   ELSE
     CALL GPCTY (LLVERCOR,NPROMA,IPROMVC,KST,KND,NFLEVG,VDELB,VBH,ZUT0(1,1),&
-     &ZVT0(1,1),ZVIDT0(1,1),PEVT0,.FALSE.,ZDELP,ZRDELP,ZLNPR,ZALPH,&
+     &ZVT0(1,1),ZVIDT0(1,1),PEV,.FALSE.,ZDELP,ZRDELP,ZLNPR,ZALPH,&
      &ZRTGR,ZSPL,ZSPM,&
      &ZVCRSSA0F,ZVCRSSA0H,ZVCASRS0F,ZVCASRS0H,ZVCRSSA0FL,ZVCRSSA0FM,&
      &ZEVEL,ZVVEL,ZPSDIV,ZPSDVBC,ZDIVDP,ZRPRESF,&
@@ -1743,8 +1747,8 @@ IF (QFPTYPE%LL(I)) THEN
   ENDIF
 ENDIF
 
-DO JVAR = 1 , NFPASS
-  I=TFP_SCVA(JVAR)%ICOD
+DO JVAR = 1 , NGFL_EXT
+  I=TFP_GFL(JVAR)%ICOD
   IF (QFPTYPE%LL(I)) THEN
     DO JL=1,QFPTYPE%ILEV(I)
       ILPT=QFPTYPE%ILVP(JL,I)

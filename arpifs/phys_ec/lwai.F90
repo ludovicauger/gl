@@ -1,4 +1,4 @@
-SUBROUTINE LWAI( KIDIA , KFDIA, KLON  , KLEV, PCLDLD, PCLDLU, PCLFR, AI)
+SUBROUTINE LWAI( KIDIA , KFDIA, KLON  , KLEV, PCLDLD, PCLDLU, PCLFR, AI, AIC)
 
 !**** *LWAI*   - LONGWAVE RADIATION, CLOUD EFFECTS
 
@@ -50,10 +50,11 @@ SUBROUTINE LWAI( KIDIA , KFDIA, KLON  , KLEV, PCLDLD, PCLDLU, PCLFR, AI)
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 89-07-14
-!        JJ Morcrette 97-04-18   Cleaning
-!        F. Chevallier 99-05     ai extraction
-!        F. Chevallier 01-04     P. Raisanen overlap scheme
-!        M. Janiskova  01-11     included safety checks for pclfr
+!        JJ Morcrette         97-04-18   Cleaning
+!        F. Chevallier        99-05 ai extraction
+!        F. Chevallier        01-04 P. Raisanen overlap scheme
+!        M. Janiskova         01-11 included safety checks for pclfr
+!        D.Salmond & J.Hague  03-04 Optimisation
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -81,7 +82,8 @@ INTEGER_M :: KLON
 
 REAL_B :: PCLDLD(KLON,KLEV) , PCLDLU(KLON,KLEV) , PCLFR(KLON,KLEV)
 
-REAL_B :: AI(KLON,2,KLEV+1,KLEV+1)
+REAL_B :: AI(KLON,KLEV+1,KLEV+1,1)
+REAL_B :: AIC(KLON,KLEV+1)
 
 !-----------------------------------------------------------------------
 
@@ -92,6 +94,11 @@ REAL_B :: ZCLFR(KLON,KLEV)
 REAL_B :: ZCLEAR(KLON) , ZCLOUD(KLON),  ZCLM(KLON,KLEV+1,KLEV+1)
 REAL_B :: ZEMIS(KLON,KLEV)
 REAL_B :: ZSUM(KLON)
+
+REAL_B :: ZTMP1(KLON,KLEV+1)
+REAL_B :: ZTMP3(KLON,KLEV+1)
+REAL_B :: ZTMP4(KLON,KLEV+1)
+REAL_B :: ZTMP5(KLON,KLEV+1)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IMAXC, IMXM1, IMXP1, JK, JK1, JK2, JL, IKL
@@ -133,13 +140,12 @@ IMXM1 = IMAXC - 1
 
 !220  CONTINUE
 
-DO JK1 = 1 , KLEV+1
-  DO JK2 = 1 , KLEV+1
-    DO JL = KIDIA,KFDIA
-      ZCLM(JL,JK1,JK2) = _ZERO_
-    ENDDO
-  ENDDO
-ENDDO
+! warning: ZCLM(JL,KLEV+1,JK) is not initialized, because it is not used
+! matrix notation for ZCLM is not standard, but:
+!    z11  z21  z31  ...
+!    z12  z22  z32  ...
+!    z13  z23  z33  ...
+!     :    :    :    :
 
 
 !*         2.4     CLOUD COVER BELOW THE LEVEL OF CALCULATION
@@ -165,23 +171,31 @@ IF (LRAISANEN) THEN
     ENDDO
   ENDDO
 
+  DO JK = 1,KLEV-1
+    IKL = KLEV + 1 - JK
+    DO JL = KIDIA,KFDIA
+      ZTMP1(JL,JK)=_ONE_/MAX(REPCLC,PCLDLU(JL,JK+1))
+      ZCADJ = MIN(ZCLFR(JL,IKL),ZCLFR(JL,IKL-1))
+      ZTMP3(JL,JK)=_ONE_/(1.-ZCLFR(JL,IKL-1))
+      ZTMP4(JL,JK)=ZCADJ*(1.-ZEMIS(JL,JK+1))
+      ZTMP5(JL,JK)=ZCLFR(JL,IKL)-ZCADJ
+    ENDDO
+  ENDDO
+
   DO JK1 = 2 , KLEV+1
     DO JL = KIDIA,KFDIA
       ZCLOUD(JL) = PCLDLU(JL,JK1-1)
       ZSUM(JL) = ZCLOUD(JL)
-      ZCLM(JL,JK1,JK1-1) = ZSUM(JL)
+      ZCLM(JL,JK1-1,JK1) = ZSUM(JL)
     ENDDO
     DO JK = JK1 - 2 , 1 , -1
       IKL = KLEV+1 - JK
       DO JL = KIDIA,KFDIA
-        ZTR1 = ZCLOUD(JL)/ MAX(REPCLC,PCLDLU(JL,JK+1))
-        ZTR2 = (1.-(ZSUM(JL)-ZCLOUD(JL))-ZTR1*ZCLFR(JL,IKL-1)) &
-             /(1.-ZCLFR(JL,IKL-1))
-        ZCADJ = MIN(ZCLFR(JL,IKL),ZCLFR(JL,IKL-1))
-        ZCLOUD(JL) = ZEMIS(JL,JK)*(ZCADJ*(1.-ZEMIS(JL,JK+1))*ZTR1 &
-                              +(ZCLFR(JL,IKL)-ZCADJ)*ZTR2)
+        ZTR1 = ZCLOUD(JL) * ZTMP1(JL,JK)
+        ZTR2 = (1.-(ZSUM(JL)-ZCLOUD(JL))-ZTR1*ZCLFR(JL,IKL-1))*ZTMP3(JL,JK)
+        ZCLOUD(JL) = ZEMIS(JL,JK)*(ZTMP4(JL,JK)*ZTR1 + ZTMP5(JL,JK)*ZTR2)
         ZSUM(JL) = ZSUM(JL) + ZCLOUD(JL)
-        ZCLM(JL,JK1,JK  ) = ZSUM(JL)
+        ZCLM(JL,JK,JK1 ) = ZSUM(JL)
       ENDDO
     ENDDO
   ENDDO
@@ -200,17 +214,17 @@ ELSE
 !* maximum-random      Geleyn and Hollingsworth 1979
           ZCLEAR(JL)=ZCLEAR(JL)*(_ONE_-MAX(PCLDLU(JL,JK),ZCLOUD(JL)))&
            &/(_ONE_-MIN(ZCLOUD(JL),_ONE_-REPCLC))
-          ZCLM(JL,JK1,JK) = _ONE_ - ZCLEAR(JL)
+          ZCLM(JL,JK,JK1) = _ONE_ - ZCLEAR(JL)
           ZCLOUD(JL) = PCLDLU(JL,JK)
         ELSEIF (NOVLP == 2) THEN
 !* maximum
           ZCLOUD(JL) = MAX(ZCLOUD(JL) , PCLDLU(JL,JK))
-          ZCLM(JL,JK1,JK) = ZCLOUD(JL)
+          ZCLM(JL,JK,JK1) = ZCLOUD(JL)
         ELSEIF (NOVLP == 3) THEN
 !* random
           ZCLEAR(JL) = ZCLEAR(JL)*(_ONE_ - PCLDLU(JL,JK))
           ZCLOUD(JL) = _ONE_ - ZCLEAR(JL)
-          ZCLM(JL,JK1,JK) = ZCLOUD(JL)
+          ZCLM(JL,JK,JK1) = ZCLOUD(JL)
         ENDIF
       ENDDO
     ENDDO
@@ -235,7 +249,18 @@ IF (LRAISANEN) THEN
     ENDDO
   ENDDO
 
-  DO JK1 = 1 , KLEV
+  DO JK = 2,KLEV
+    IKL = KLEV + 1 - JK
+    DO JL = KIDIA,KFDIA
+      ZTMP1(JL,JK)=_ONE_/MAX(REPCLC,PCLDLD(JL,JK-1))
+      ZCADJ = MIN(ZCLFR(JL,IKL),ZCLFR(JL,IKL+1))
+      ZTMP3(JL,JK)=_ONE_/(1.-ZCLFR(JL,IKL+1))
+      ZTMP4(JL,JK)=ZCADJ*(1.-ZEMIS(JL,JK-1))
+      ZTMP5(JL,JK)=ZCLFR(JL,IKL)-ZCADJ
+    ENDDO
+  ENDDO
+
+  DO JK1 = 1 , KLEV 
     DO JL = KIDIA,KFDIA
       ZCLOUD(JL) = PCLDLD(JL,JK1)
       ZSUM(JL) = ZCLOUD(JL)
@@ -244,14 +269,11 @@ IF (LRAISANEN) THEN
     DO JK = JK1+1 , KLEV
       IKL = KLEV + 1 - JK
       DO JL = KIDIA,KFDIA
-        ZTR1 = ZCLOUD(JL)/ MAX(REPCLC,PCLDLD(JL,JK-1))
-        ZTR2 = (1.-(ZSUM(JL)-ZCLOUD(JL))-ZTR1*ZCLFR(JL,IKL+1)) &
-              /(1.-ZCLFR(JL,IKL+1))
-        ZCADJ = MIN(ZCLFR(JL,IKL),ZCLFR(JL,IKL+1))
-        ZCLOUD(JL) = ZEMIS(JL,JK)*(ZCADJ*(1.-ZEMIS(JL,JK-1))*ZTR1 &
-              +(ZCLFR(JL,IKL)-ZCADJ)*ZTR2)
+        ZTR1 = ZCLOUD(JL)*ZTMP1(JL,JK)
+        ZTR2 = (1.-(ZSUM(JL)-ZCLOUD(JL))-ZTR1*ZCLFR(JL,IKL+1))*ZTMP3(JL,JK)
+        ZCLOUD(JL) = ZEMIS(JL,JK)*(ZTMP4(JL,JK)*ZTR1 + ZTMP5(JL,JK)*ZTR2)
         ZSUM(JL) = ZSUM(JL) + ZCLOUD(JL)
-        ZCLM(JL,JK1,JK  ) = ZSUM(JL)
+        ZCLM(JL,JK,JK1 ) = ZSUM(JL)
       ENDDO
     ENDDO
   ENDDO
@@ -270,17 +292,17 @@ ELSE
 !* maximum-random
           ZCLEAR(JL)=ZCLEAR(JL)*(_ONE_-MAX(PCLDLD(JL,JK),ZCLOUD(JL)))&
            &/(_ONE_-MIN(ZCLOUD(JL),_ONE_-REPCLC))
-          ZCLM(JL,JK1,JK) = _ONE_ - ZCLEAR(JL)
+          ZCLM(JL,JK,JK1) = _ONE_ - ZCLEAR(JL)
           ZCLOUD(JL) = PCLDLD(JL,JK)
         ELSEIF (NOVLP == 2) THEN
 !* maximum
           ZCLOUD(JL) = MAX(ZCLOUD(JL) , PCLDLD(JL,JK))
-          ZCLM(JL,JK1,JK) = ZCLOUD(JL)
+          ZCLM(JL,JK,JK1) = ZCLOUD(JL)
         ELSEIF (NOVLP == 3) THEN
 !* random
           ZCLEAR(JL) = ZCLEAR(JL)*(_ONE_ - PCLDLD(JL,JK))
           ZCLOUD(JL) = _ONE_ - ZCLEAR(JL)
-          ZCLM(JL,JK1,JK) = ZCLOUD(JL)
+          ZCLM(JL,JK,JK1) = ZCLOUD(JL)
         ENDIF
       ENDDO
     ENDDO
@@ -293,31 +315,35 @@ ENDIF
 
 !300  CONTINUE
 
-AI = _ZERO_
+DO JL = KIDIA,KFDIA
+! AI(JL,1,KLEV+1,2) = _ZERO_
+  AIC(JL,KLEV+1) = _ZERO_
+ENDDO
 
 !*         3.1     DOWNWARD FLUXES
 !                  ---------------
 
 !310  CONTINUE
 
-DO JK1 = KLEV , 1 , -1
+DO JK1 = 1, KLEV 
 
 !*                 CONTRIBUTION FROM CLEAR-SKY FRACTION
 
   DO JL = KIDIA,KFDIA
-    AI(JL,2,1,JK1) = (_ONE_ - ZCLM(JL,JK1,KLEV))
+!   AI(JL,1,JK1,2) = (_ONE_ - ZCLM(JL,KLEV,JK1))
+    AIC(JL,JK1) = (_ONE_ - ZCLM(JL,KLEV,JK1))
 
 !*                 CONTRIBUTION FROM ADJACENT CLOUD
 
-    AI(JL,2,JK1+1,JK1) = ZCLM(JL,JK1,JK1)
+    AI(JL,JK1+1,JK1,1) = ZCLM(JL,JK1,JK1)
   ENDDO
 
 !*                 CONTRIBUTION FROM OTHER CLOUDY FRACTIONS
 
-  DO JK = KLEV-1 , JK1 , -1
+  DO JK = JK1, KLEV-1
     DO JL = KIDIA,KFDIA
-      ZCFRAC = ZCLM(JL,JK1,JK+1) - ZCLM(JL,JK1,JK)
-      AI(JL,2,JK+2,JK1) =  ZCFRAC
+      ZCFRAC = ZCLM(JL,JK+1,JK1) - ZCLM(JL,JK,JK1)
+      AI(JL,JK+2,JK1,1) =  ZCFRAC
     ENDDO
   ENDDO
 
@@ -328,7 +354,7 @@ ENDDO
 !                  --------------------------
 
 DO JL = KIDIA,KFDIA
-  AI(jl,1,1,1) = _ONE_
+  AI(JL,1,1,1) = _ONE_
 ENDDO
 
 !320  CONTINUE
@@ -343,20 +369,22 @@ DO JK1 = 2 , KLEV+1
 !*                 CONTRIBUTION FROM CLEAR-SKY FRACTION
 
   DO JL = KIDIA,KFDIA
-    AI(JL,1,1,JK1) = (_ONE_ - ZCLM(JL,JK1,1))
-
-!*                 CONTRIBUTION FROM ADJACENT CLOUD
-
-    AI(JL,1,JK1,JK1) =  ZCLM(JL,JK1,JK1-1)
+    AI(JL,1,JK1,1) = (_ONE_ - ZCLM(JL,1,JK1))
   ENDDO
 
 !*                 CONTRIBUTION FROM OTHER CLOUDY FRACTIONS
 
   DO JK = 2 , JK1-1
     DO JL = KIDIA,KFDIA
-      ZCFRAC = ZCLM(JL,JK1,JK-1) - ZCLM(JL,JK1,JK)
-      AI(JL,1,JK,JK1) = ZCFRAC
+      ZCFRAC = ZCLM(JL,JK-1,JK1) - ZCLM(JL,JK,JK1)
+      AI(JL,JK,JK1,1) = ZCFRAC
     ENDDO
+  ENDDO
+
+!*                 CONTRIBUTION FROM ADJACENT CLOUD
+
+  DO JL = KIDIA,KFDIA
+    AI(JL,JK1,JK1,1) =  ZCLM(JL,JK1-1,JK1)
   ENDDO
 
 ENDDO

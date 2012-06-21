@@ -8,6 +8,7 @@ use globvar
 use general
 use obsdata
 use statsoft
+use msgpass
 implicit none
 logical, intent(in) :: ldmerge    ! .f. does only consistency check & return
 integer js,jj,js2,is2,inumextra
@@ -15,7 +16,7 @@ integer, allocatable :: ipointer_extra2(:)
 real zzz
 logical, allocatable :: linboth(:)
 
-
+if (myproc > 1) return
 if (insdef==0) return     ! nothing to do if no soft stats
 if (insdef2==0) return     ! nothing to do if no auxiliary stats
 
@@ -39,7 +40,6 @@ sta1_loop: do js=1,insdef
 
          ! 1. Check consistency of soft stats definitions
 
-  print*,'mergesoft: search for match to statdef no.',js
   if ((sta(js)%kind==4).or.(sta(js)%kind==7)) cycle sta1_loop
 
   sta2_loop: do js2=1,insdef2

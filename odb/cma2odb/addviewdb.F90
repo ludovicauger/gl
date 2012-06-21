@@ -4,6 +4,9 @@ USE odb, only : ODB_addview
 USE odbmp
 USE yomdb
 implicit none
+INTERFACE
+#include "getactivedb.h"
+END INTERFACE
 
 character(len=*), intent(in) :: cdname, cdview
 logical  , intent(in)  :: ldenforce
@@ -22,7 +25,6 @@ INTEGER_M :: ihandle
 INTEGER_M, save :: vcount = 0
 TYPE (viewlist_t), save, POINTER :: v, vlast
 TYPE (viewlist_t), POINTER :: pv
-INTEGER_M,external :: getactivedb
 ihandle = getactivedb()
 
 kvhandle = 0

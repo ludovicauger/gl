@@ -38,10 +38,16 @@ INTEGER_M :: KOPT
 INTEGER_M, ALLOCATABLE :: IBUFR(:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBOX, IND, ITYPO, IRET, INFO, IVERS, JOBS, JWAG
+INTEGER_M :: IBOX, IND, ITYPO, IRET, INFO(1), IVERS, JOBS, JWAG
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZINFO
+REAL_B :: ZINFO(1)
+
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+#include "abortdb.h"
+END INTERFACE
 
 #include "openmp_obs.h"
 

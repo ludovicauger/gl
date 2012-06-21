@@ -90,7 +90,7 @@ REAL_B :: ZCMOMF
 #include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
-
+CALL GSTATS(1978,0)
 !*       1.      INITIALIZE
 !                ----------
 
@@ -620,5 +620,8 @@ IF(ALLOCATED (IGLO)) DEALLOCATE (IGLO)
 !              ------
 
 6 CONTINUE
+
+CALL GSTATS(1978,1)
+
 RETURN
 END SUBROUTINE PRSTA

@@ -23,14 +23,14 @@ PRIVATE unsigned int *
 pcma_11to19_prepare(double rmdi,
 		    const double cma[], /* double CMA[] */
 		    int  lencma,        /* length of the double CMA[] */
-		    int *Nbits,          /* No. of bits requested */
+		    int *Nbits,         /* No. of bits requested */
 		    int *Noffset,       /* Length of offset array <all non-negative> */
 		    int *Npacked,       /* Minimum length for output packed array */
 		    double *Vmax        /* Value of the absolute maximum */
 		    )
 {
-  double vmax = 0;
-  double vmin = INT_MAX;
+  double vmax = -INT_MAX;
+  double vmin =  INT_MAX;
   int nbits = *Nbits;
   int i, j, n;
   unsigned int *Offset = NULL;

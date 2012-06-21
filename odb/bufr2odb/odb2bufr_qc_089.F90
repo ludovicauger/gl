@@ -102,7 +102,7 @@
     INTEGER_M                  :: qcv
     INTEGER_M                  :: iqcv
     REAL_B                    :: qc_val
-    INTEGER_M                  :: rdbtype
+    INTEGER_M                  :: rdbtype, ios
 
     INTEGER_M, parameter      :: no_var_089=6  ! There are 6 channels of 20 
 
@@ -379,7 +379,14 @@ implicit none
          second=reminder - minute*100
 
          yident=transfer(hdr(jhdr,i_statid),yident)
-         read(yident,'(i8)') station_o
+         read(yident,'(i8)',iostat=ios) station_o
+         if(ios /= 0) then
+            print*,'Internal read error ',ios
+            print*,'Statid =',yident , ' Subtype =',isubtype
+            print*,'station_o set to zero'
+            station_o=0
+         end if
+
 
          latitude=hdr(jhdr,i_lat)
          longitude=hdr(jhdr,i_lon)
@@ -474,30 +481,31 @@ implicit none
            select case ( i )
                   case ( 1 )
 !                      033209
+                       qc_val=rvind
                        iqcv=nint(body(jbody,j_anflag))
                        call gbyte(iqcv,qcv,28,4)
                        qc_val=qcv
                   case ( 2 )
 !                      033208
-                       qc_val=0
+                       qc_val=rvind
                        iqcv=nint(body(jbody,j_anflag))
                        call gbyte(iqcv,qcv,24,4)
                        qc_val=qcv
                   case ( 3 )
 !                      033207
-                       qc_val=0
+                       qc_val=rvind
                        iqcv=nint(body(jbody,j_anflag))
                        call gbyte(iqcv,qcv,20,4)
                        qc_val=qcv
                   case ( 4 )
 !                      033206
-                       qc_val=0
+                       qc_val=rvind
                        iqcv=nint(body(jbody,j_anflag))
                        call gbyte(iqcv,qcv,16,4)
                        qc_val=qcv
                   case ( 5 )
 !                      033205
-                       qc_val=0
+                       qc_val=rvind
                        iqcv=nint(body(jbody,j_anflag))
                        call gbyte(iqcv,qcv,12,4)
                        qc_val=qcv
@@ -556,16 +564,28 @@ implicit none
 
 
                case (  119 )
-!                             Ozone
+!                             Radiances
                  if(i == 1) then
 
-                    values(i_012062+iptsub)=body(jbody,j_obsvalue)
-                    i_012062=i_012062+1
-                    values(i_033yyy+iptsub)=qc_val
-                    i_033yyy=i_033yyy+1
+                    if(body(jbody,j_obsvalue) /= rvind) then
+                       values(i_012062+iptsub)=body(jbody,j_obsvalue)
+                       i_012062=i_012062+1
+                       values(i_033yyy+iptsub)=qc_val
+                       i_033yyy=i_033yyy+1
+                    else
+                       values(i_012062+iptsub)=rvind
+                       i_012062=i_012062+1
+                       values(i_033yyy+iptsub)=rvind
+                       i_033yyy=i_033yyy+1
+                    end if
                  else
-                    values(i_033yyy+iptsub)=qc_val
-                    i_033yyy=i_033yyy+1
+                    if(body(jbody,j_obsvalue) /= rvind) then
+                       values(i_033yyy+iptsub)=qc_val
+                       i_033yyy=i_033yyy+1
+                    else
+                       values(i_033yyy+iptsub)=rvind
+                       i_033yyy=i_033yyy+1
+                    end if
 
                  end if
 
@@ -629,7 +649,7 @@ implicit none
                    rdbtype=3
                 case  (  2)
                     rdbtype=5
-                   if(ksec1(6) >= 91 .and. ksec1(6) <= 97) rdbtype=4
+                   if(ksec1(7) >= 91 .and. ksec1(7) <= 97) rdbtype=4
                 case  ( 31)
                    rdbtype=6
                 case  (  4)

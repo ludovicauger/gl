@@ -17,6 +17,7 @@ REAL_B,ALLOCATABLE:: GPFORCEU(:,:,:,:),GPFORCEV(:,:,:,:)
 REAL_B,ALLOCATABLE:: GPFORCET(:,:,:,:),GPFORCEQ(:,:,:,:)
 REAL_B,ALLOCATABLE:: GPFORCESP(:,:,:)
 REAL_B,ALLOCATABLE:: RLRAIN(:) 
+INTEGER_M, ALLOCATABLE :: NSEC1STORE(:,:)
 INTEGER_M :: MEMBFGS
 INTEGER_M :: NITERL
 INTEGER_M :: NWEIGL
@@ -37,12 +38,14 @@ INTEGER_M :: NOPMSTOP
 INTEGER_M :: NRAINSTART
 REAL_B :: GREDBFGS
 REAL_B :: XKAPA
+REAL_B :: XMIN_RITZ
 REAL_B :: ALAT1
 REAL_B :: ALON1
 REAL_B :: ALAT3
 REAL_B :: ALON3
 REAL_B :: COEQTERM
 REAL_B :: COENEWQTERM
+REAL_B :: TSTEP_STATE_4D
 LOGICAL LANCZOS
 LOGICAL LEVOLC
 LOGICAL LSCALC
@@ -61,6 +64,16 @@ LOGICAL LSYMCHECK
 LOGICAL LFORCE
 LOGICAL LFORCEWR
 LOGICAL LRAIN
+LOGICAL LRENORMALIZE
+LOGICAL L_USE_CONGRAD
+LOGICAL L_UNPREDICTABLE_COMPONENTS
+LOGICAL L_SOS
+LOGICAL L_EOFS
+LOGICAL L_BALANCED_REDUCTION
+
+TYPE (CONTROL_VECTOR), ALLOCATABLE :: STATE_VECTOR_4D(:)
+INTEGER_M :: NSTEPS_PER_STATE
+
 !     ------------------------------------------------------------------
 
 !*     Variables for eigensystem evaluation with Lanczos code
@@ -71,6 +84,17 @@ LOGICAL LRAIN
 !                     the Jacobi-Davidson code
 !      LFORCE  : .T. to compute Forcing SVs: unstable perturbations for
 !                     model tendencies
+!      L_USE_CONGRAD : .T. to use CONGRAD Lanczos code. .F. to use LANDR.
+
+!      L_UNPREDICTABLE_COMPONENTS : .T. to calculate unpredictable components.
+
+!      L_SOS   : .T. to compute (finite time integral) stochastic optimals
+!                    i.e. eigenvectors of Q=\int_0^T M^* M dt (where T is NSTOP)
+!      L_EOFS  : .T. to compute (finite time integral) EOFs
+!                    i.e. eigenvectors of P=\int_0^T M M^* dt (where T is NSTOP)
+!      L_BALANCED_REDUCTION : .T. to compute balancing vectors X and Y for model reduction
+!      TSTEP_STATE_4D : time interval between states in the 4d state vector.
+
 !      LEVOLC   : .T. to write the evolution of the basic state and
 !                 of some eigenvectors (TL evol)
 !      LSCALC   : .T. to write in the unit NULUSR3 the scalar product
@@ -80,6 +104,7 @@ LOGICAL LRAIN
 !                           0 = at initial time
 !                           1 = at final time
 !      LNEWNORMT0: .T. to re-define the norm at initial time t0
+!      LRENORMALIZE: .T. to normalize SVs with TE metric at initial time
 !      LCHSYMEIG:  .T. to check eigenvectors and the symmetry of the Hessian
 !      NITERL    : maximum number of Lanczos/Jacobi-Davidson(outer) iterations
 !      NINNER    : number of Jacobi-Davidson inner iterations
@@ -89,6 +114,7 @@ LOGICAL LRAIN
 !      NWEIGL    : maximum number of wanted eigenvalues
 !      NLANCOUNT : counter for the Lanczos iteration
 !      XKAPA     : acceptable precision for the eigenvalues
+!      XMIN_RITZ : smallest accepted eigenvalue for CONGRAD
 !      COEQTERM  : multiplication coefficient in front of the q-term
 !                  in the total energy norm scalar weights
 !      NLANTYPE  : type of integration:
@@ -124,5 +150,8 @@ LOGICAL LRAIN
 !      GREDBFGS:required reduction in gradient norm for PCGBFGS
 !      VAZX0  : Control variable at reference point (used in OPM).
 !      VAZG0  : Gradient at reference point (used in OPM).
+
+!      STATE_VECTOR_4D : Array of state vectors (used for balanced reduction).
+
 
 END MODULE YOMLCZ

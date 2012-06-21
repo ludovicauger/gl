@@ -21,7 +21,7 @@ SUBROUTINE ELASCAW(&
 
 USE YOMCT0   , ONLY : NPROC
 USE YOMMP    , ONLY : NSLEXT   ,NFRSTLOFF
-USE YOMMASK  , ONLY : MASK_SL2, LSLONDEM_ACTIVE
+USE YOMMASK  , ONLY : MASK_SL2, LSLONDEM_ACTIVE, MASK_SL2A, LNEW_MASK_SL
 USE YOMCVER  , ONLY : RFAA ,RFBB ,RFCC ,RFDD
 USE YOMLUN   , ONLY : NULOUT
 
@@ -154,6 +154,7 @@ USE YOMLUN   , ONLY : NULOUT
 !         semi-lag advection of vertical divergence in the NH model.
 !         => adapt to use this routine for both interlayer and layer data.
 !        Modified 04-2003 : O.Spaniel phasing CY26
+!        Modified 19-09-2003 : A. Bogatchev phasing to CY26_r4
 !     ------------------------------------------------------------------
 #endif
 
@@ -347,8 +348,13 @@ IF (KWIS == 102) THEN
       KL0(JROF,JLEV,2)=IADDR(ILA2)+NSLEXT(ILO,ILA2)
 
       IF(NPROC.GT.1.AND.LSLONDEM_ACTIVE)THEN
-        MASK_SL2(KL0(JROF,JLEV,1))=4
-        MASK_SL2(KL0(JROF,JLEV,2))=4
+        IF(LNEW_MASK_SL)THEN
+          MASK_SL2A(KL0(JROF,JLEV,1))=2
+          MASK_SL2A(KL0(JROF,JLEV,2))=2
+        ELSE
+          MASK_SL2(KL0(JROF,JLEV,1))=4
+          MASK_SL2(KL0(JROF,JLEV,2))=4
+        ENDIF
       ENDIF
 
       KL0(JROF,JLEV,1)=KL0(JROF,JLEV,1)+KPROMA*ILEVV
@@ -416,10 +422,17 @@ IF (KWIS == 103) THEN
       KL0(JROF,JLEV,3)=IADDR(ILA3)+NSLEXT(ILO,ILA3)
 
       IF(NPROC.GT.1.AND.LSLONDEM_ACTIVE)THEN
-        MASK_SL2(KL0(JROF,JLEV,0))=4
-        MASK_SL2(KL0(JROF,JLEV,1))=4
-        MASK_SL2(KL0(JROF,JLEV,2))=4
-        MASK_SL2(KL0(JROF,JLEV,3))=4
+        IF(LNEW_MASK_SL)THEN
+          MASK_SL2A(KL0(JROF,JLEV,0))=2
+          MASK_SL2(KL0(JROF,JLEV,1))=4
+          MASK_SL2(KL0(JROF,JLEV,2))=4
+          MASK_SL2A(KL0(JROF,JLEV,3))=2
+        ELSE
+          MASK_SL2(KL0(JROF,JLEV,0))=4
+          MASK_SL2(KL0(JROF,JLEV,1))=4
+          MASK_SL2(KL0(JROF,JLEV,2))=4
+          MASK_SL2(KL0(JROF,JLEV,3))=4
+        ENDIF
       ENDIF
 
       KL0(JROF,JLEV,0)=KL0(JROF,JLEV,0)+KPROMA*ILEVV

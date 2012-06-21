@@ -14,6 +14,7 @@ SUBROUTINE GNHPDVD( &
                   &,PALPH0 &
                   ! --- OUTPUT ------------------------------------------------
                   &,PTNDPD,PTNDVD,PTNDGW,P3DIVG,PD3Y0,PD3Y9 &
+                  &,PDBBC,PDPHI,PGWS &
                   ! --- INPUT-TEST --------------------------------------------
                   &,CDLOCK)
 
@@ -110,6 +111,9 @@ SUBROUTINE GNHPDVD( &
 !                     explicit adiabatic contribution in RHS of "T" eqn.
 !          PD3Y0    - intermediate quantity at t for computation of Y.
 !          PD3Y9    - intermediate quantity at t-dt for computation of Y.
+!          PDBBC    - intermediate quantity (dgw_s/dt) for diagnostic BBC.
+!          PDPHI    - intermediate quantity (p/mRT) for diagnostic BBC.
+!          PGWS     - intermediate quantity (gw_s) for diagnostic BBC.
 
 !        INPUT-TEST:
 !          CDLOCK   - contains the name of the current subroutine;
@@ -162,6 +166,7 @@ SUBROUTINE GNHPDVD( &
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
 !        Modified 03-2003 by J. Vivoda : bugfix for option LGWADV=T.
+!        Modified 08-2003 by P. Smolikova: option LRDBBC.
 !     ------------------------------------------------------------------
 #endif
 
@@ -170,8 +175,8 @@ SUBROUTINE GNHPDVD( &
 
 USE YOMCST  , ONLY : RD
 USE YOMDYN  , ONLY : SITR
-USE YOMDYNA , ONLY : NVDVAR   ,NPDVAR
-USE YOMCT0  , ONLY : LPC_OLD
+USE YOMDYNA , ONLY : LRDBBC,  NVDVAR   ,NPDVAR
+USE YOMCT0  , ONLY : LPC_OLD  
 
 IMPLICIT NONE
 
@@ -242,6 +247,9 @@ REAL_B,INTENT(OUT) ::  PTNDGW(KPROMA,0:KFLEV)
 REAL_B,INTENT(OUT) ::  P3DIVG(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PD3Y0 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PD3Y9 (KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PDPHI (KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PDBBC (KPROMA)
+REAL_B,INTENT(OUT) ::  PGWS  (KPROMA)
 
 ! * INPUT-TEST:
 CHARACTER*7,INTENT(IN) :: CDLOCK
@@ -459,6 +467,19 @@ ELSE
        &-ZACUGF -ZACVGF -ZJACOB +ZDIFFU +ZDIFFV &
        &) / ZDPHI(JROF,KFLEV)
 
+      ! For diagnostic BBC in NH
+      IF (LRDBBC) THEN
+        PDBBC(JROF)= -ZACUGF -ZACVGF -ZJACOB
+        PDPHI(JROF,1:KFLEV)=_ONE_/ZDPHI(JROF,1:KFLEV)
+        IF (LLTWOTL) THEN
+          PGWS(JROF)= PUT0(JROF,KFLEV)*POROGL(JROF)+ &
+           & PVT0(JROF,KFLEV)*POROGM(JROF)
+        ELSE
+          PGWS(JROF)= PUT9(JROF,KFLEV)*POROGL(JROF)+ &
+           & PVT9(JROF,KFLEV)*POROGM(JROF)
+        ENDIF
+      ENDIF
+
     ENDDO
 
   ELSE
@@ -497,6 +518,19 @@ ELSE
       PTNDVD(JROF,KFLEV)= ( - ZRG2 * &
        &ZWSL * ( ZPTILD(JROF,KFLEV)-ZPTILD(JROF,KFLEV-1) ) &
        &-ZACUGF -ZACVGF -ZJACOB ) / ZDPHI(JROF,KFLEV)
+
+!      For diagnostic BBC in NH
+      IF (LRDBBC) THEN
+        PDBBC(JROF)= -ZACUGF -ZACVGF -ZJACOB
+        PDPHI(JROF,1:KFLEV)=_ONE_/ZDPHI(JROF,1:KFLEV)
+        IF (LLTWOTL) THEN
+          PGWS(JROF)= PUT0(JROF,KFLEV)*POROGL(JROF)+ &
+           & PVT0(JROF,KFLEV)*POROGM(JROF)
+        ELSE
+          PGWS(JROF)= PUT9(JROF,KFLEV)*POROGL(JROF)+ &
+           & PVT9(JROF,KFLEV)*POROGM(JROF)
+        ENDIF
+      ENDIF
 
     ENDDO
 

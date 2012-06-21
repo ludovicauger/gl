@@ -1,4 +1,5 @@
 MODULE YOMDB
+
 #include "tsmbkind.h"
 
 USE PARCMA, ONLY : JPMXUP, JPXTSL, JPMX_SATOB_WEIGHT
@@ -7,7 +8,7 @@ IMPLICIT NONE
 SAVE
 PUBLIC
 LOGICAL :: LODB = .TRUE.
-CHARACTER(LEN=*), PARAMETER :: CLEVELDB = '25R5'
+CHARACTER(LEN=*), PARAMETER :: CLEVELDB = '26R3'
 INTEGER_M       , PARAMETER :: MDIDB = 2147483647
 !-- UNDEFDB moved to /cc/rd/odb/module/odbshared.F90 on 20-Mar-2002 by SS
 !   since it is not anymore needed directly from within IFS
@@ -28,6 +29,10 @@ INTEGER_M :: NACTIVEDB = 0 ! Index to NHANDLEDB() for active DB
 CHARACTER(LEN= 20) :: COPENDB(JPMAXSIMDB)   = (/(' ', i=1,JPMAXSIMDB)/)
 CHARACTER(LEN= 20) :: CSTATUSDB(JPMAXSIMDB) = (/(' ', i=1,JPMAXSIMDB)/)
 CHARACTER(LEN= 20) :: CACTIVEDB   = ' ' ! Say 'BUFRBASE', 'ECMA' or 'CCMA'
+!***  NPOOLS_* for most common databases
+INTEGER_M :: NPOOLS_CCMA    = 0
+INTEGER_M :: NPOOLS_ECMA    = 0
+INTEGER_M :: NPOOLS_ECMASCR = 0
 !***  Miscellaneous
 LOGICAL :: L_DEBUG   = .FALSE.
 LOGICAL :: L_SWAPOUT = .FALSE.

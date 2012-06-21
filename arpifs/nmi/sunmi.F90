@@ -5,18 +5,14 @@ SUBROUTINE SUNMI
 
 USE YOMARG   , ONLY : NARGS    ,UTSTEP   ,NUFLEV   ,NUSMAX
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMNMIA  , ONLY : FILTR    ,CNMTIDE  ,NLEX     ,NITNMI   ,&
+USE YOMNMIA  , ONLY : FILTR    ,NLEX     ,NITNMI   ,&
             &NVMODF   ,NVMODF1  ,NVMODF2  ,NVMODM   ,NVMOD    ,&
-            &NACUMTS  ,NACUMTF  ,NTIDLEN  ,NVMODT   ,NTIDL    ,&
-            &NTIDMAX  ,NTIDMIN  ,NFILTM   ,NFILTN   ,NFILTV   ,&
-            &NOPTMAR  ,NOPTEME  ,NOPTDIA  ,NXTIDE   ,RTACUMT  ,&
-            &FILTPRD  ,LNMIRQ   ,LNMI     ,LNLNMI   ,LSTDNMI  ,&
-            &LNMIDB   ,LEXTIDE  ,LTIDEDG  ,LTIDCEP  ,&
-            &LACUMTND ,LRPIMP   ,LNPROJ   ,LRPROJ   ,LGPROJ   ,&
-            &LFLTBAL  ,LIFILT   ,LTRANS   ,LSPNDG   ,LRGENE   ,&
-            &LRSPSL   ,LCONMO   ,LCOIMP   ,LCOTYGR  ,LCOTYDB  ,&
-            &LCOTYTD  ,LNOINI   ,LICONV   ,LNMIPR   ,LEULNMI  ,&
-            &LNMIFF   ,LASSI
+            &LNMIRQ   ,LNMI     ,LNLNMI   ,LSTDNMI  ,&
+            &LRPIMP   ,LNPROJ   ,LRPROJ   ,LGPROJ   ,&
+            &LFLTBAL  ,LTRANS   ,LSPNDG   ,LRGENE   ,&
+            &LRSPSL   ,LCONMO   ,LCOIMP   ,LCOTYGR  ,&
+            &LNOINI   ,LICONV   ,LNMIPR   ,&
+            &LNMIFF   ,LASSI    ,NFILTM
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LOBSC1
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMVAR   , ONLY : LJCNMI   ,LJCNMTL
@@ -110,7 +106,7 @@ IMPLICIT NONE
 INTEGER_M :: IACUMTF, IACUMTS, J
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LL1, LL2, LL2D, LL3, LL3D, LL4, LL5, LL6
+LOGICAL :: LL2D, LL3D, LL4, LL5, LL6
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZFILT, ZPRDX
@@ -133,7 +129,6 @@ IF (.NOT.LECMWF) THEN
   DO J=1,50
     FILTR(J) = 0.50_JPRB
   ENDDO
-  RTACUMT= 900._JPRB
   LRPIMP = .FALSE.
   LRGENE = .FALSE.
   LTRANS = .FALSE.
@@ -146,7 +141,6 @@ IF (.NOT.LECMWF) THEN
   LSPNDG = .FALSE.
   LRSPSL = .FALSE.
   LICONV = .FALSE.
-  LEULNMI= .FALSE.
   LASSI  = .FALSE.
 ! projection
   LNPROJ = .FALSE.
@@ -167,49 +161,19 @@ IF (.NOT.LECMWF) THEN
   LCONMO = .FALSE.
   LCOIMP = .FALSE.
   LCOTYGR= .FALSE.
-  LCOTYDB= .FALSE.
-  LCOTYTD= .FALSE.
   LNMIPR = .FALSE.
 
-!      1.2 Diabatic initialization
-
-  LNMIDB = .FALSE.
-  NFILTM = 20
-  NFILTN = 20
-  NFILTV = NVMOD
-  FILTPRD= 5._JPRB*3600._JPRB
-  LEXTIDE= .FALSE.
-  NTIDL  = 3
-  NVMODT = NVMOD
-  NOPTMAR= 1
-  NOPTDIA= 1
-! CEP scheme
-  LTIDCEP= .FALSE.
-  NACUMTS= 3
-! The default value of NACUMTF is :
-! NACUMTF= NINT( 2.*3600./RTACUMT + .499) + NACUMTS - 1
-! But NACUMTF will be set to that value (if not changed in namelist) later,
-! to avoid conflicts if both RTACUMT and NACUMTF are fixed by namelist.
-
-  NACUMTF= NACUMTS
-  NTIDMIN= 4
-  NTIDMAX= 10
-  CNMTIDE = 'oldtide'
-  NOPTEME= 1
 
 !     Modifications if command line is used
 
   IF (NARGS /= 0) THEN
-    RTACUMT=UTSTEP
     LNMIRQ =.TRUE.
     LICONV =.TRUE.
     LNLNMI =.TRUE.
     LSTDNMI=.TRUE.
     LNMIFF =.TRUE.
-    LNMIDB =.TRUE.
     LRPIMP =.TRUE.
     LRGENE =.TRUE.
-    LTIDCEP=.TRUE.
     LCONMO =.TRUE.
     LCOIMP=.TRUE.
     NVMOD=4
@@ -227,8 +191,6 @@ IF (.NOT.LECMWF) THEN
     ENDIF
     IF (NUSMAX == 21) THEN
       NLEX=13
-      NFILTM=10
-      NFILTN=10
     ELSE
       NLEX=26
     ENDIF
@@ -243,11 +205,9 @@ ELSE
   NITNMI = 2
   NVMOD  = 5
   NLEX   = 21
-  NTIDL  = 3
   DO J=1,50
     FILTR(J) = 0.50_JPRB
   ENDDO
-  RTACUMT= 900._JPRB
   LRPIMP = .TRUE.
   LRGENE = .TRUE.
   LTRANS = .FALSE.
@@ -257,7 +217,6 @@ ELSE
   LNMI   = .FALSE.
   LNLNMI = .TRUE.
   LSTDNMI= .FALSE.
-  LEULNMI= .TRUE.
   LSPNDG = .FALSE.
   LRSPSL = .TRUE.
   LICONV = .FALSE.
@@ -266,6 +225,7 @@ ELSE
   ELSE
     LASSI = .FALSE.
   ENDIF
+  NFILTM = 19 ! Only used for LASSI=TRUE
 ! projection
   LNPROJ = .FALSE.
   LRPROJ = .FALSE.
@@ -278,53 +238,17 @@ ELSE
   LCONMO = .TRUE.
   LCOIMP = .TRUE.
   LCOTYGR= .FALSE.
-  LCOTYDB= .FALSE.
-  LCOTYTD= .FALSE.
   LNMIPR = .FALSE.
-
-!      1.4 Diabatic initialization
-
-  LNMIDB = .FALSE.
-  NFILTM = 19
-  NFILTN = 19
-  NFILTV = NVMOD
-  FILTPRD= 5._JPRB*3600._JPRB
-  LEXTIDE= .TRUE.
-  NVMODT = NVMOD
-  NOPTMAR= 1
-  NOPTDIA= 4
-! CEP scheme
-  LTIDCEP= .TRUE.
-  NACUMTS= 3
-! The default value of NACUMTF is :
-! NACUMTF= NINT( 2.*3600./RTACUMT + .499) + NACUMTS - 1
-! But NACUMTF will be set to that value (if not changed in namelist) later,
-! to avoid conflicts if both RTACUMT and NACUMTF are fixed by namelist.
-
-  NACUMTF= NACUMTS
-  NTIDMIN= 4
-  NTIDMAX= 10
-  CNMTIDE = 'oldtide'
-  NOPTEME= 1
 
 ENDIF
 
 !      1.5 Internal variables
 
 LNOINI  = .FALSE.
-LACUMTND= .FALSE.
 LFLTBAL = .FALSE.
-LIFILT  = .FALSE.
-LTIDEDG = .FALSE.
-NTIDLEN = 40
-NXTIDE = 1
+
 IF (.NOT.LECMWF) NVMODM = NVMOD
 
-IACUMTS = NACUMTS
-IACUMTF = NACUMTF
-LL1     = .FALSE.
-LL2     = .FALSE.
-LL3     = .FALSE.
 LL4     = .FALSE.
 LL5     = .FALSE.
 LL6     = .FALSE.
@@ -361,14 +285,10 @@ IF (NEINI == 0.OR.NEINI == 2) THEN
   LCONMO = .FALSE.
   LCOIMP = .FALSE.
   LCOTYGR= .FALSE.
-  LCOTYDB= .FALSE.
-  LCOTYTD= .FALSE.
   LNMIRQ = .FALSE.
   LJCNMI = .FALSE.
   LJCNMTL= .FALSE.
   LNPROJ = .FALSE.
-  LNMIDB = .FALSE.
-  LEXTIDE= .FALSE.
   NITNMI = 0
   NVMOD = 0
 
@@ -376,10 +296,10 @@ IF (NEINI == 0.OR.NEINI == 2) THEN
 
   WRITE(UNIT=NULOUT,FMT=&
    &'('' LNOINI='',L2,'' LCONMO='',L2,'' LCOIMP='',L2,&
-   &'' LCOTYGR='',L2,'' LCOTYDB='',L2,'' LCOTYTD='',L2,&
+   &'' LCOTYGR='',L2,&
    &'' LNMIRQ='',L2,'' LJCNMI='',L2,'' LJCNMTL='',L2,&
    &'' LNPROJ='',L2,'' NITNMI='',I4,'' NVMOD'',I6)')&
-   &LNOINI,LCONMO,LCOIMP,LCOTYGR,LCOTYDB,LCOTYTD,LNMIRQ,LJCNMI,&
+   &LNOINI,LCONMO,LCOIMP,LCOTYGR,LNMIRQ,LJCNMI,&
    &LJCNMTL,LNPROJ,NITNMI,NVMOD
 
   RETURN
@@ -399,15 +319,6 @@ DO J=1,NVMOD
   ZFILT = MAX (ZFILT,FILTR(J))
 ENDDO
 IF (ZFILT == _ZERO_)CALL ABOR1(' NAMNMI : STUPID VALUES IN FILTR')
-IF (RTACUMT <= _ZERO_ .AND. (NEINI == 1.OR.NEINI == 2))&
-   &CALL ABOR1(' NAMNMI : STUPID VALUE FOR TIME-STEP (RTACUMT)')
-IF (LNMIDB) THEN
-  IF (NFILTV < 1.OR.NFILTM < 0.OR.NFILTN < 0.OR.FILTPRD <= _ZERO_)&
-   &CALL ABOR1(&
-   &' NAMNMI : STUPID VALUE FOR NFILTV, NFILTM, NFILTN OR FILTPRD')
-  IF (LEXTIDE .AND. (NVMODT < 1.OR.NTIDL < 0))&
-   &CALL ABOR1(' NAMNMI : STUPID VALUE FOR NVMODT OR NTIDL')
-ENDIF
 
 !      3.2 Initialization requested
 
@@ -425,8 +336,6 @@ IF (LNMIRQ.OR.NCONF == 131) THEN
   LNPROJ = .FALSE.
 ! LASSI --> adiabatic, implicit
   IF (LASSI) THEN
-    LNMIDB = .FALSE.
-    LEXTIDE= .FALSE.
     LRPIMP = .TRUE.
     LRSPSL = .FALSE.
     NLEX   = 0
@@ -438,79 +347,12 @@ IF (LNMIRQ.OR.NCONF == 131) THEN
     IF (.NOT.LRGENE .OR. NCONF /= 1) LICONV = .FALSE.
     IF (NITNMI < 1.AND. .NOT.LICONV)&
      &CALL ABOR1(' NNMI : AT LEAST 1 ITERATION REQUIRED !')
-! pure implicit scheme --> adiabatic
-    IF (LRPIMP.AND.NLEX == 0) THEN
-      IF (LNMIDB) LL1 = .TRUE.
-      LNMIDB = .FALSE.
-      LEXTIDE= .FALSE.
-    ENDIF
 ! 2d nnmi --> adiabatic
     IF (LL2D) THEN
-      IF (LSLAG) LEULNMI=.TRUE.
-      IF (LNMIDB.OR.LEXTIDE.OR.LRSPSL) LL4 = .TRUE.
-      LNMIDB = .FALSE.
-      LEXTIDE= .FALSE.
       LRSPSL = .FALSE.
-    ENDIF
-! diabatic scheme
-    IF (LNMIDB) THEN
-      LSTDNMI = .TRUE.
-! diabatic modes
-      IF (NOPTDIA == 1.OR.NOPTDIA == 2) THEN
-        NFILTM  = MIN (NFILTM,NFILTN)
-        NLEX    = MAX (NLEX,NFILTN)
-      ELSEIF (NOPTDIA == 3.OR.NOPTDIA == 4) THEN
-        NLEX = MAX(NLEX,NFILTM+NFILTN)
-      ELSE
-        CALL ABOR1(' NAMNMI : UNKNOWN OPTION NOPTDIA')
-      ENDIF
-      NFILTV  = MIN (NFILTV,NVMOD)
-      ZPRDX = 0._JPRB
-      DO J=1,NVMOD
-        ZPRDX = MAX (ZPRDX,12._JPRB*3600._JPRB/FILTR(J))
-      ENDDO
-      IF (FILTPRD > ZPRDX) LL2 = .TRUE.
-! CEP scheme
-      IF (LTIDCEP) THEN
-        IF ( NACUMTS == IACUMTS.AND.NACUMTF == IACUMTF ) THEN
-!  NACUMTS and NACUMTF have kept their default values,
-!  priority to the definition through RTACUMT :
-          NACUMTF = NINT(_TWO_*3600._JPRB/RTACUMT+.499_JPRB) + NACUMTS-1
-        ELSE
-!  NACUMTS and NACUMTF have been changed in the NAMELIST,
-!  an accumulation from step NACUMTS-1 to step NACUMTF-1
-!  with a time step of RTACUMT will be made ...
-          NACUMTS = MAX (NACUMTS,1)
-          NACUMTF = MAX (NACUMTF,NACUMTS)
-        ENDIF
-! diabatic scheme not chosen --> abor1
-      ELSEIF(NCONF /= 131) THEN
-        CALL ABOR1(' NAMNMI : DIABATIC SCHEME NOT CHOSEN')
-      ENDIF
-! exclusion of tidal waves
-      IF (LEXTIDE) THEN
-        NVMODT = MIN (NVMODT,NFILTV)
-        IF (NFILTM < 2)CALL ABOR1(' NAMNMI : NFILTM TOO LOW FOR LEXTIDE')
-        IF (NOPTDIA == 1.OR.NOPTDIA == 2) THEN
-          NTIDL = MIN (NTIDL,NFILTN-2)
-        ELSEIF (NOPTDIA == 3.OR.NOPTDIA == 4) THEN
-          NTIDL = MIN (NTIDL,NFILTN)
-        ENDIF
-        IF (LTIDCEP) THEN
-          NTIDMIN = MAX (NTIDMIN,4)
-          NTIDMIN = NTIDMIN - MOD (NTIDMIN,4)
-          NTIDMAX = MAX (NTIDMAX,NTIDMIN/4)
-        ENDIF
-      ENDIF
-! adiabatic scheme --> no exclusion of tidal waves
-    ELSE
-      IF (LEXTIDE) LL3 = .TRUE.
-      LEXTIDE = .FALSE.
     ENDIF
 ! linear NMI --> adiabatic
   ELSEIF (LNMI) THEN
-    LNMIDB  = .FALSE.
-    LEXTIDE = .FALSE.
 ! 3d lnmi performed with LNPROJ=LRPROJ=.TRUE.
     IF (LL3D) THEN
       LL5 = .TRUE.
@@ -528,9 +370,6 @@ ENDIF
 
 IF (LNPROJ) THEN
   IF (LL2D)CALL ABOR1(' PROJECTION PERFORMED WITH LNMI IF 2D !')
-  NFILTV  = MIN (NFILTV,NVMOD)
-  LNMIDB  = .FALSE.
-  LEXTIDE = .FALSE.
   IF (.NOT.LRPROJ.AND..NOT.LGPROJ)&
    &CALL ABOR1(' NAMNMI : TYPE OF PROJECTION NOT CHOSEN')
 ENDIF
@@ -575,14 +414,10 @@ WRITE(UNIT=NULOUT,FMT=&
 
 WRITE(UNIT=NULOUT,FMT=&
 &'('' LNMIRQ='',L2,'' LNMI='',L2,'' LNLNMI='',L2,&
-  &'' LASSI='',L2,'' LSTDNMI='',L2,'' LEULNMI='',L2,&
+  &'' LASSI='',L2,'' LSTDNMI='',L2,&
   &'' LSPNDG='',L2,'' LRSPSL='',L2,'' LICONV='',L2)')&
- &LNMIRQ,LNMI,LNLNMI,LASSI,LSTDNMI,LEULNMI,LSPNDG,LRSPSL,LICONV
+ &LNMIRQ,LNMI,LNLNMI,LASSI,LSTDNMI,LSPNDG,LRSPSL,LICONV
 
-WRITE(UNIT=NULOUT,FMT=&
-&'('' LNMIDB='',L2,'' LEXTIDE='',L2,&
-  &'' LTIDCEP='',L2)')&
- &LNMIDB,LEXTIDE,LTIDCEP
 
 WRITE(UNIT=NULOUT,FMT=&
 &'('' LNPROJ='',L2,'' LRPROJ='',L2,'' LGPROJ='',L2)')&
@@ -590,8 +425,8 @@ WRITE(UNIT=NULOUT,FMT=&
 
 WRITE(UNIT=NULOUT,FMT=&
 &'('' LCONMO='',L2,'' LCOIMP='',L2,'' LCOTYGR='',L2,&
-  &'' LCOTYDB='',L2,'' LCOTYTD='',L2,'' LNMIPR='',L2)')&
- &LCONMO,LCOIMP,LCOTYGR,LCOTYDB,LCOTYTD,LNMIPR
+  &'' LNMIPR='',L2)')&
+ &LCONMO,LCOIMP,LCOTYGR,LNMIPR
 
 WRITE(UNIT=NULOUT,FMT='('' FILTR(1:NVMOD) :  '',&
       &5(10(1X,F7.3),/) )') (FILTR(J),J=1,NVMOD)
@@ -600,20 +435,8 @@ WRITE(UNIT=NULOUT,FMT=&
 &'('' NVMOD='',I3,'' NLEX='',I3,'' NITNMI='',I3,&
   &'' NVMODF='',I4,'' NVMODF1='',I4,'' NVMODF2='',I4)')&
  &NVMOD,NLEX,NITNMI,NVMODF,NVMODF1,NVMODF2
+WRITE(UNIT=NULOUT,FMT='('' NFILTM='',I3)') NFILTM
 
-WRITE(UNIT=NULOUT,FMT=&
-&'('' NFILTV='',I3,'' NFILTM='',I3,'' NFILTN='',I3,&
-  &'' FILTPRD='',G12.6,'' NOPTEME='',I2,'' NOPTDIA='',I2)')&
- &NFILTV,NFILTM,NFILTN,FILTPRD,NOPTEME,NOPTDIA
-
-WRITE(UNIT=NULOUT,FMT=&
-&'('' NVMODT='',I3,'' NTIDL='',I3,'' NOPTMAR='',I2)')&
- &NVMODT,NTIDL,NOPTMAR
-
-WRITE(UNIT=NULOUT,FMT=&
-&'('' RTACUMT='',F8.2,'' NACUMTS='',I2,'' NACUMTF='',I2,&
-  &'' NTIDMIN='',I3,'' NTIDMAX='',I3)')&
- &RTACUMT,NACUMTS,NACUMTF,NTIDMIN,NTIDMAX
 
 !      4.2 Description of choice
 
@@ -628,7 +451,7 @@ IF (LCONMO) THEN
 ELSE
   WRITE(NULOUT,'(A)')&
    &' ',' *** EXPLICIT NORMAL MODES WILL BE READ ON FILES  ***'
-  IF (LCOTYGR.OR.LCOTYDB.OR.LCOTYTD) THEN
+  IF (LCOTYGR) THEN
     WRITE(NULOUT,'(A)')' *** EXPLICIT TYPE ARRAY WILL BE COMPUTED  ***'
   ELSE
     WRITE(NULOUT,'(A)')' *** EXPLICIT TYPE ARRAY WILL BE READ ON FILES  ***'
@@ -674,62 +497,11 @@ IF (LNMIRQ) THEN
       WRITE(NULOUT,'(A)')' SURFACE PRESSURE WILL NOT BE RESTORED'
     ENDIF
     IF (LSLAG) THEN
-      IF (LEULNMI) THEN
-        WRITE(NULOUT,'(A)')' EULERIAN DYNAMICAL TENDENCIES WILL BE USED'
-      ELSE
-        WRITE(NULOUT,'('' TIME STEP FOR TENDENCIES = '',G14.7)')  RTACUMT
-      ENDIF
+      WRITE(NULOUT,'(A)')' EULERIAN DYNAMICAL TENDENCIES WILL BE USED'
     ENDIF
     IF (LICONV) WRITE(NULOUT,&
      &'('' AN ADDITIONNAL, DUMMY ITERATION WILL BE PERFORMED,''&
      &,'' TO TEST CONVERGENCE'')')
-
-    IF (LNMIDB) THEN
-      WRITE(NULOUT,'(A)') ' ','     DIABATIC INITIALIZATION'
-      IF (LTIDCEP) THEN
-        IF (NOPTDIA == 1.OR.NOPTDIA == 2) THEN
-          WRITE(NULOUT,'('' PROJECTION OF DIABATIC TENDENCIES''&
-           &,'' UP TO ZONAL WAVENUMBER '',I3 &
-           &,'' AND TOTAL WAVENUMBER'',I3,/&
-           &,'' FOR MODES WITH A FREE PERIOD OF '',G10.4 &
-           &,'' OR LONGER ;'',I3,'' VERTICAL MODES ARE KEPT'')')&
-           &NFILTM,NFILTN,FILTPRD,NFILTV
-        ELSEIF (NOPTDIA == 3.OR.NOPTDIA == 4) THEN
-          WRITE(NULOUT,'('' PROJECTION OF DIABATIC TENDENCIES''&
-           &,'' UP TO ZONAL WAVENUMBER '',I3 &
-           &,'' AND MERIDIONAL WAVENUMBER'',I3,/&
-           &,'' FOR MODES WITH A FREE PERIOD OF '',G10.4 &
-           &,'' OR LONGER ;'',I3,'' VERTICAL MODES ARE KEPT'')')&
-           &NFILTM,NFILTN,FILTPRD,NFILTV
-        ENDIF
-      ENDIF
-      IF (LTIDCEP) THEN
-        WRITE(NULOUT,'(A)') ' THE CEP SCHEME WILL BE USED'
-        WRITE(NULOUT,'('' TIME STEP FOR ACCUMULATION OF ''&
-         &,''DIABATIC TENDENCIES = '',G14.7)') RTACUMT
-        WRITE(NULOUT,'('' TENDENCIES WILL BE ACCUMULATED FROM''&
-         &,'' STEP '',I2,'' TO STEP '',I2)') NACUMTS-1,NACUMTF-1
-      ENDIF
-      IF (LEXTIDE) THEN
-        WRITE(NULOUT,'('' TIDAL SIGNAL WILL BE EXCLUDED'',&
-         &'' FROM THE INITIALIZATION,'')')
-        IF (LTIDCEP) THEN
-          WRITE(NULOUT,'(A)')' WITH THE CEPMMT METHOD'
-        ENDIF
-        WRITE(NULOUT,'(I2,'' MERIDIONAL WAVENUMBERS AND'',I2,&
-         &'' VERTICAL MODES ARE CONSIDERED'')') NTIDL,NVMODT
-        IF (NOPTDIA == 1.OR.NOPTDIA == 3)  WRITE(NULOUT,FMT=&
-         &'('' THE TIDAL FILE CONTAINS TENDENCIES'')')
-        IF (NOPTDIA == 2.OR.NOPTDIA == 4)  WRITE(NULOUT,FMT=&
-         &'('' THE TIDAL FILE CONTAINS INCREMENTS'')')
-      ELSE
-        WRITE(NULOUT,'('' TIDAL SIGNAL WILL NOT BE EXCLUDED'',&
-         &'' FROM THE INITIALIZATION'')')
-      ENDIF
-    ELSE
-      WRITE(NULOUT,'(A)') ' ','     ADIABATIC INITIALIZATION'
-    ENDIF
-
   ELSE
     WRITE(NULOUT,'(A)')' INITIALIZATION IS LINEAR AND ADIABATIC (2D)'
   ENDIF
@@ -752,11 +524,6 @@ ENDIF
 
 !      4.3 Warnings
 
-IF (LL1) WRITE(NULOUT,'(A)')' !! A PURE IMPLICIT SCHEME IS ADIABATIC !!'
-IF (LL2) WRITE(NULOUT,'(A)')&
-   &' !! THE SCHEME WILL BE ADIABATIC, FOR FILTPRD IS TOO LARGE !!'
-IF (LL3) WRITE(NULOUT,'(A)')&
-   &' !! TIDAL SIGNAL CANNOT BE EXCLUDED IN AN ADIABATIC SCHEME !!'
 IF (LL4) WRITE(NULOUT,'(A)')&
    &' !! SOME OPTIONS ARE NOT AVAILABLE FOR 2D NNMI !!'
 IF (LL5) WRITE(NULOUT,'(A)')&
@@ -813,8 +580,6 @@ WRITE(NULOUT,'(A)') ' '
 
 !     LCONMO =.????.    | if it is TRUE  :  the operators are computed and
 !     LCOTYGR=.????.    |                   written on units 61 to 65 (YOMLUN).
-!     LCOTYDB=.????.    | if it is FALSE :  the operators are read on units
-!     LCOTYTD=.????.    |                   61 to 65 (YOMLUN), if they have
 !     LCOIMP =.????.    |                   been previously computed and stored.
 
 !     NITNMI = 2        : 2 iterations of NMI scheme before the run of the model
@@ -838,32 +603,6 @@ WRITE(NULOUT,'(A)') ' '
 !     LSPNDG = .FALSE.  : the spectral diagnostic is not req. after each iter.
 !     LRGENE = .TRUE.   : the energy in the gravity part is computed and written
 !                         for each mode and at each iteration of the NNMI.
-
-!     LNMIDB  = .TRUE.      :  diabatic tendencies are included
-!     LTIDCEP = .TRUE.      :  the CEPMMT method is used.
-
-!     NACUMTS =   3   :  first time step of the accumulation.
-!     NACUMTF =  30   :  last  time step of the accumulation.
-!     RTACUMT = 210.  :  length in second of the time step of the diab run.
-!                       (it is possible to define this RUN of the model
-!                        either with NACUMTS and RTACUMT (total time of 2 hours)
-!                        or     with NACUMTS and NACUMTS (time step of RTACUMT)
-
-!     NOPTDIA= 1          : triangular truncation, tendencies in the tidal file
-!     NFILTN  = 20        : maximum total wavenumber for physical tendencies.
-!     NFILTM  = 20        : maximum zonal      wavenumber for phys. tend.
-!     NFILTV  =  4        : diab. NNMI for the vertical modes from 1 to 4.
-!     FILTPRD =  5.*3600. : minimum value of the real frequency (in seconds) for
-!                           defining the subset of diabatic tendencies.
-
-!     LEXTIDE = .TRUE.  : the tidal components are excluded of the NNMI scheme.
-!     NVMODT  =  4      : tidals excluded for the vertical modes 1 to 4
-!     NTIDL   =  3      : zonal wave numbers 1 and 2,
-!                         merid. wave numbers from 0 to 3 (l=n-m from 0 to 3)
-!     NTIDMAX = 10      : the tidal file NTIDE contains a maximum of 10 days
-!                         (with 4 assimilation cycles per day)
-!     NTIDMIN =  4      : a minimum of 4 cycles is required to really exclude
-!                         the tidals with the CEPMMT method.
 
 ! &END
 

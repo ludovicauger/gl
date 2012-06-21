@@ -19,6 +19,14 @@ USE yomlun, only : NULOUT, NULERR
 USE odb_module
 
 implicit none
+INTERFACE
+#include "abortdb.h"
+#include "intcoldb.h"
+#include "mapvardb.h"
+#include "lnkdb2.h"
+#include "lnkdb.h"
+#include "rlnkdb.h"
+END INTERFACE
 
 INTEGER_M, intent(in)  :: kexecv
 logical  , intent(in)  :: LDexecv(kexecv)
@@ -28,7 +36,7 @@ INTEGER_M, intent(in)  :: khdr_min, khdr_max, kall
 INTEGER_M, intent(out) :: kretcode
 
 INTEGER_M j, jloop, jref, imaxview, ireplicate_PE, ich, imaster, ighost
-INTEGER_M inumview, irows, icols, icase, ira, iret, ipa, istart_col
+INTEGER_M inumview, irows, icols, icolsv(1),icase, ira, iret, ipa, istart_col
 INTEGER_M, parameter :: jpnumvar = 8
 INTEGER_M, save :: inumvar = -1
 character(len=maxvarlen), save :: CL_setvars(jpnumvar)
@@ -308,7 +316,8 @@ do j=1,inumview
     ctx(kctxid,it)%view(j)%ncols = icols ! no. of columns
 
 !-- Map variables immediately
-    CALL mapvardb(1, ctx(kctxid,it)%view(j)%name, icols)
+    icolsv(1)=icols
+    CALL mapvardb(1, ctx(kctxid,it)%view(j)%name, icolsv)
 
 !--- Check if the master view did not contain any rows; triggers immediate return
     if (j == imaster .and. irows == 0 .and. ctx(kctxid,it)%PEvar == ' ') then
@@ -370,7 +379,8 @@ do j=1,inumview
 
       maxrows = ODB_lda(maxrows)
       allocate(ctx(kctxid,it)%view(j)%saveidx%indices(maxrows,maxcols))
-      
+      ctx(kctxid,it)%view(j)%saveidx%indices(:,:)=UNDEFDB_actual
+
       allocate(ctx(kctxid,it)%view(j)%saveidx%nstart_pos(numpools))
       ctx(kctxid,it)%view(j)%saveidx%nstart_pos(1) = 1
       do jpool=2,numpools
@@ -682,7 +692,8 @@ enddo
 do j=1,inumview
   if (LDexecv(j) .and. ctx(kctxid,it)%view(j)%execute) then
     icols = ctx(kctxid,it)%view(j)%ncols
-    CALL mapvardb(1, ctx(kctxid,it)%view(j)%name, icols)
+    icolsv(1)=icols
+    CALL mapvardb(1, ctx(kctxid,it)%view(j)%name, icolsv)
     if (IU_MDB >= 0) then
       clinfo = trim(ctx(kctxid,it)%retrieval)//':'//trim(ctx(kctxid,it)%view(j)%name)
       call cmdb_print(IU_MDB, clinfo, 1, it, iret)
@@ -750,7 +761,7 @@ do j=1,inumview
       if (LLP) call flush(IU)
 #endif
       ich = ctx(kctxid,it)%view(jref)%nrows
-      CALL lnkdb(MOBHDR(1,MDBONM), ipa, MOBODY(1,MDBONM), ich, MLNKH2B, iret)
+      CALL lnkdb(MOBHDR(1:,MDBONM), ipa, MOBODY(1:,MDBONM), ich, MLNKH2B, iret)
     endif
     if (LLP .and. associated(MLNKH2B)) then
  11   FORMAT(1X,A,' addr=0x',z16.16,' size & shape= ',8I10)
@@ -793,7 +804,7 @@ if (MDBONM /= UNDEFDB_actual) then
         if (LLP) call flush(IU)
 #endif
         ich = ctx(kctxid,it)%view(jref)%nrows
-        CALL rlnkdb(SATHDR(1,MDBONM), ipa, SATMLEV(1,MDBONM), ich, MLNKH2SAT, iret)
+        CALL rlnkdb(SATHDR(1:,MDBONM), ipa, SATMLEV(1:,MDBONM), ich, MLNKH2SAT, iret)
       endif
     endif  !  if (LDexecv(j) .and. ctx(kctxid,it)%view(j)%processed)
   enddo

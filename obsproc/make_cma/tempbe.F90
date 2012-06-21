@@ -137,7 +137,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG
 
 !-----------------------------------------------------------------------
 
-#include "stmfun2.h"
+#include "stmfun.h"
 !*
 
 !        1.             TEMP BODY ENTRY CREATION

@@ -30,7 +30,7 @@ SUBROUTINE LWPTL &
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
-! PAER   : (KLON,KLEV,5)     ; OPTICAL THICKNESS OF THE AEROSOLS
+! PAER   : (KLON,6,KLEV)     ; OPTICAL THICKNESS OF THE AEROSOLS
 ! PCCO2  :                   ; CONCENTRATION IN CO2 (PA/PA)
 ! PCLDLD : (KLON,KLEV)       ; DOWNWARD EFFECTIVE CLOUD FRACTION
 ! PCLDLU : (KLON,KLEV)       ; UPWARD EFFECTIVE CLOUD FRACTION
@@ -75,7 +75,9 @@ SUBROUTINE LWPTL &
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 99-05
+!        ORIGINAL     : 1999-05
+!        OPTIMISATION : 2003-04  LERADFL2=F  John Hague and Deborah Salmond
+!                       2003-05  LERADFL2=T  M. Janiskova
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -92,7 +94,7 @@ IMPLICIT NONE
 !              ---------
 
 !- Inputs Trajectory
-REAL_B :: PAER5(KLON,KLEV,5)&
+REAL_B :: PAER5(KLON,6,KLEV)&
   &,  PCLDLD5(KLON,KLEV)   , PCLDLU5(KLON,KLEV), PCLFR5(KLON,KLEV) &
   &,  PDP5(KLON,KLEV)      , PDT05(KLON)&
   &,  PEMIR5(KLON)         , PEMIW5(KLON)&
@@ -109,7 +111,7 @@ REAL_B :: PEMIT5(KLON)&
   &,  PFLUX5(KLON,2,KLEV+1), PFLUC5(KLON,2,KLEV+1)
 
 !- Inputs Perturbations
-REAL_B :: PAER(KLON,KLEV,5)&
+REAL_B :: PAER(KLON,6,KLEV)&
   &,  PCLDLD(KLON,KLEV)   , PCLDLU(KLON,KLEV), PCLFR(KLON,KLEV) &
   &,  PDP(KLON,KLEV)      , PDT0(KLON)&
   &,  PEMIR(KLON)         , PEMIW(KLON)&
@@ -131,7 +133,8 @@ REAL_B :: PEMIT(KLON)&
 
 INTEGER_M :: JL,IPERT,JK1,JK,IKL,IUNIT,KMODE,KLEV,KLON,KIDIA,KFDIA
 REAL_B :: ZDX(KLON,2*KLEV+2)
-REAL_B :: ZAI5(KLON,2,KLEV+1,KLEV+1)      , ZAI(KLON,2,KLEV+1,KLEV+1) 
+REAL_B :: ZAI5(KLON,KLEV+1,KLEV+1,1)      , ZAI(KLON,KLEV+1,KLEV+1,1) 
+REAL_B :: ZAIC5(KLON,KLEV+1)              , ZAIC(KLON,KLEV+1)
 REAL_B :: ZUPF5(KLON,KLEV+1,KLEV+1)       , ZUPF(KLON,KLEV+1,KLEV+1)
 REAL_B :: ZDNF5(KLON,KLEV+1,KLEV+1)       , ZDNF(KLON,KLEV+1,KLEV+1)
 REAL_B :: ZEMIW5(KLON)
@@ -165,8 +168,10 @@ PSLON = _ZERO_
 
 ZEMIW5 = 0.99_JPRB
 
-ZUPF5 = _ZERO_
-ZDNF5 = _ZERO_
+IF (LERADFL2) THEN
+  ZUPF5 = _ZERO_
+  ZDNF5 = _ZERO_
+ENDIF
 PFLUX5 = _ZERO_
 PFLUC5 = _ZERO_
 
@@ -183,26 +188,26 @@ IF (LERADFL2) THEN
     &)
 
   CALL LWAITL( KIDIA , KFDIA, KLON  , KLEV &
-    &, PCLDLD5, PCLDLU5, PCLFR5, ZAI5 &
-    &, PCLDLD , PCLDLU , PCLFR , ZAI)
+    &, PCLDLD5, PCLDLU5, PCLFR5, ZAI5, ZAIC5 &  
+    &, PCLDLD , PCLDLU , PCLFR , ZAI , ZAIC )
     
   DO JK = 1,KLEV+1
 !upward cloudy sky
     DO JK1 = 1,JK  
       DO JL = KIDIA,KFDIA
         PFLUX5(JL,1,JK) =&
-         &PFLUX5(JL,1,JK) + ZAI5(JL,1,JK1,JK) * ZUPF5(JL,JK1,JK)
+         &PFLUX5(JL,1,JK) + ZAI5(JL,JK1,JK,1) * ZUPF5(JL,JK1,JK)
       ENDDO
     ENDDO
 !downward clear contribution
     DO JL = KIDIA,KFDIA  
-      PFLUX5(JL,2,JK) = ZAI5(JL,2,1,JK) * ZDNF5(JL,1,JK)
+      PFLUX5(JL,2,JK) = ZAIC5(JL,JK) * ZDNF5(JL,1,JK)
     ENDDO
 !downward cloudy contribution
     DO JK1 = JK+1,KLEV+1   
       DO JL = KIDIA,KFDIA
         PFLUX5(JL,2,JK) =&
-         &PFLUX5(JL,2,JK) + ZAI5(JL,2,JK1,JK) * ZDNF5(JL,JK1,JK)
+         &PFLUX5(JL,2,JK) + ZAI5(JL,JK1,JK,1) * ZDNF5(JL,JK1,JK)
       ENDDO
     ENDDO
   ENDDO
@@ -218,7 +223,7 @@ IF (LERADFL2) THEN
     
 ELSE
   CALL LWAI( KIDIA , KFDIA, KLON  , KLEV &
-    &, PCLDLD5, PCLDLU5, PCLFR5, ZAI5)
+    &, PCLDLD5, PCLDLU5, PCLFR5, ZAI5, ZAIC5)
 ENDIF
 
 PEMIT5 = _ONE_
@@ -238,19 +243,19 @@ IF (LLLEFT) THEN
 !upward cloudy sky
     DO JK1 = 1,JK                
       DO JL = KIDIA,KFDIA
-        DA = ZAI(JL,1,JK1,JK)
+        DA = ZAI(JL,JK1,JK,1)
         PFLUX(JL,1,JK) = PFLUX(JL,1,JK) + DA * ZUPF5(JL,JK1,JK)
       ENDDO
     ENDDO
 !downward clear contribution
     DO JL = KIDIA,KFDIA          
-      DA = ZAI(JL,2,1,JK) 
+      DA = ZAIC(JL,JK) 
       PFLUX(JL,2,JK) = DA * ZDNF5(JL,1,JK)
     ENDDO
 !downward cloudy contribution    
     DO JK1 = JK+1,KLEV+1         
       DO JL = KIDIA,KFDIA
-        DA = ZAI(JL,2,JK1,JK) 
+        DA = ZAI(JL,JK1,JK,1) 
         PFLUX(JL,2,JK) = PFLUX(JL,2,JK) + DA * ZDNF5(JL,JK1,JK)
       ENDDO
     ENDDO
@@ -278,36 +283,80 @@ IF (LLRIGHT) THEN
   ZDX(KIDIA:KFDIA,2*KLEV+2) = PTL(KIDIA:KFDIA,1) + PDT0(KIDIA:KFDIA)
 
 !loop on perturbations
-  DO IPERT = 1, 2*KLEV+2
 !loop on levels on which total fluxes are computed  
-    DO JK = 1,KLEV+1
+  DO JK = 1,KLEV+1
 !upward cloudy sky
-      DO JK1 = 1,JK  
+    DO JK1 = 1,JK  
+! OPTIMISATION : UNROLLED BY 4
+!     DO IPERT = 1, 2*KLEV+2
+!       DO JL = KIDIA,KFDIA
+!         DF = PDFSDX(IPERT,1,JK1,JK) * ZDX(JL,IPERT)
+!         PFLUX(JL,1,JK) = PFLUX(JL,1,JK) + ZAI5(JL,1,JK1,JK) * DF
+!       ENDDO
+!     ENDDO
+      DO IPERT = 1, 2*KLEV+2-3,4
         DO JL = KIDIA,KFDIA
-          DF = PDFSDX(IPERT,1,JK1,JK) * ZDX(JL,IPERT)
-          PFLUX(JL,1,JK) = PFLUX(JL,1,JK) + ZAI5(JL,1,JK1,JK) * DF
+          DF = PDFSDX(IPERT  ,JK1,JK,1) * ZDX(JL,IPERT  ) &
+              +PDFSDX(IPERT+1,JK1,JK,1) * ZDX(JL,IPERT+1) &
+              +PDFSDX(IPERT+2,JK1,JK,1) * ZDX(JL,IPERT+2) &
+              +PDFSDX(IPERT+3,JK1,JK,1) * ZDX(JL,IPERT+3)
+          PFLUX(JL,1,JK) = PFLUX(JL,1,JK) + ZAI5(JL,JK1,JK,1) * DF
         ENDDO
       ENDDO
+      IF(MOD(KLEV,2).EQ.0) THEN
+        IPERT=2*KLEV+1
+        DO JL = KIDIA,KFDIA
+          DF = PDFSDX(IPERT  ,JK1,JK,1) * ZDX(JL,IPERT) &
+              +PDFSDX(IPERT+1,JK1,JK,1) * ZDX(JL,IPERT+1)
+          PFLUX(JL,1,JK) = PFLUX(JL,1,JK) + ZAI5(JL,JK1,JK,1) * DF
+        ENDDO
+      ENDIF
+    ENDDO
 !downward clear contribution
+    DO IPERT = 1, 2*KLEV+2
       DO JL = KIDIA,KFDIA  
-        DF = PDFSDX(IPERT,2,1,JK) * ZDX(JL,IPERT)
-        PFLUX(JL,2,JK) = PFLUX(JL,2,JK) + ZAI5(JL,2,1,JK) * DF
+        DF = PDFSDX(IPERT,1,JK,2) * ZDX(JL,IPERT)
+!       PFLUX(JL,2,JK) = PFLUX(JL,2,JK) + ZAI5(JL,1,JK,1) * DF
+        PFLUX(JL,2,JK) = PFLUX(JL,2,JK) + ZAIC5(JL,JK) * DF
       ENDDO
+    ENDDO
 !downward cloudy contribution
-      DO JK1 = JK+1,KLEV+1  
+    DO JK1 = JK+1,KLEV+1  
+! OPTIMISATION : UNROLLED BY 4
+!     DO IPERT = 1, 2*KLEV+2
+!       DO JL = KIDIA,KFDIA
+!         DF = PDFSDX(IPERT,2,JK1,JK) * ZDX(JL,IPERT)
+!         PFLUX(JL,2,JK) = PFLUX(JL,2,JK) + ZAI5(JL,2,JK1,JK) * DF
+!       ENDDO
+!     ENDDO
+      DO IPERT = 1, 2*KLEV+2-3,4
         DO JL = KIDIA,KFDIA
-          DF = PDFSDX(IPERT,2,JK1,JK) * ZDX(JL,IPERT)
-          PFLUX(JL,2,JK) = PFLUX(JL,2,JK) + ZAI5(JL,2,JK1,JK) * DF
+          DF = PDFSDX(IPERT  ,JK1,JK,2) * ZDX(JL,IPERT  ) &
+              +PDFSDX(IPERT+1,JK1,JK,2) * ZDX(JL,IPERT+1) &
+              +PDFSDX(IPERT+2,JK1,JK,2) * ZDX(JL,IPERT+2) &
+              +PDFSDX(IPERT+3,JK1,JK,2) * ZDX(JL,IPERT+3)
+          PFLUX(JL,2,JK) = PFLUX(JL,2,JK) + ZAI5(JL,JK1,JK,1) * DF
         ENDDO
       ENDDO
+      IF(MOD(KLEV,2).EQ.0) THEN
+        IPERT=2*KLEV+1
+        DO JL = KIDIA,KFDIA
+          DF = PDFSDX(IPERT  ,JK1,JK,2) * ZDX(JL,IPERT  ) &
+              +PDFSDX(IPERT+1,JK1,JK,2) * ZDX(JL,IPERT+1)
+          PFLUX(JL,2,JK) = PFLUX(JL,2,JK) + ZAI5(JL,JK1,JK,1) * DF
+        ENDDO
+      ENDIF
+    ENDDO
 !clear sky
+    DO IPERT = 1, 2*KLEV+2
       DO JL = KIDIA,KFDIA   
-        DF = PDFSDX(IPERT,1,1,JK) * ZDX(JL,IPERT)
+        DF = PDFSDX(IPERT,1,JK,1) * ZDX(JL,IPERT)
         PFLUC(JL,1,JK) = PFLUC(JL,1,JK) + DF
-        DF = PDFSDX(IPERT,2,1,JK) * ZDX(JL,IPERT)
+        DF = PDFSDX(IPERT,1,JK,2) * ZDX(JL,IPERT)
         PFLUC(JL,2,JK) = PFLUC(JL,2,JK) + DF
       ENDDO
     ENDDO
+
   ENDDO
 
 ENDIF

@@ -47,6 +47,7 @@ SUBROUTINE SWU &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 89-07-14
+!        03-03-18   JJMorcrette  security on normalized cloud cover
 
 !     ------------------------------------------------------------------
 
@@ -217,6 +218,7 @@ DO JK=1,KLEV
     ELSE
       PCLD(JL,JK)=_ZERO_
     ENDIF
+    PCLD(JL,JK)=MAX(_ZERO_,MIN(_ONE_,PCLD(JL,JK)))
   ENDDO
 ENDDO
 

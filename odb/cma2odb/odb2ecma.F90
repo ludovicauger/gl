@@ -19,6 +19,13 @@ USE YOMCMA
 USE YOMCOCTP
 USE YOMCMA, ONLY : NMXUPD
 IMPLICIT NONE
+INTERFACE
+#include "abortdb.h"
+#include "getatdb.h"
+#include "putatdb.h"
+#include "swapoutdb.h"
+#include "append_num.h"
+END INTERFACE
 INTEGER_M, INTENT(IN)  :: KPOOLNO, KNUMREPS, KMAXREPLEN, KCMALEN
 INTEGER_M, INTENT(IN)  :: KREPNO_START, KREPNO_END
 INTEGER_M, INTENT(OUT) :: KRETCODE

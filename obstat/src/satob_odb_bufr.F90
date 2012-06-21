@@ -107,8 +107,8 @@ if (ldodbtobufr) then
     kinstrbufr=  1
     kctypebufr= 83
   case default
-   write(6,*) 'satob_odb_bufr: kinstrodb ',kinstrodb
-   write(6,*) 'satob_odb_bufr: satellite id/instrument code unknown'
+   !!!print*, 'satob_odb_bufr: kinstrodb ',kinstrodb
+   !!!print*, 'satob_odb_bufr: satellite id/instrument code unknown'
    !!call abor1('satob_odb_bufr: satellite id/instrument code unknown')
   end select
 

@@ -1,31 +1,41 @@
 SUBROUTINE JGNR (CDCONF,KNUMB,KSTGLO,&
-                 &PVORT0,PDIVT0,PTT0,PQT0,PO3T0,PSVT0,PSPT0,&
-                 &PVORT1,PDIVT1,PTT1,PQT1,PO3T1,PSVT1,PSPT1)
+                 &PUT0,PVT0,PVORT0,PDIVT0,PTT0,PGFL,&
+                 &PSPT0,&
+                 &PUT5,PVT5,PVORT5,PDIVT5,PTT5,PGFL5,&
+                 &PSPT5,&
+                 &PVORT1,PDIVT1,PTT1,PGFLT1,PSPT1)
 
-!      JGNR - Normalization by standard deviations of background error
+!      JGNR - Change of variable from (un)balanced model variables to
+!             the control variables in gridpoint space, including
+!             normalization by forecast error standard deviations.
 
 !     Arguments :
 !     -----------
 !     Input:
-!       CDCONF - configuration of work
-!       KNUMB - number of elements for which computations
-!               are performed (used in message passing version)
-!       KSTGLO - global offset
-!       PVORT0 - zonal wind at time t
-!       PDIVT0 - meridional wind at time t
-!       PTT0   - temperature at time t
-!       PQT0   - specific humidity at time t
-!       PO3T0  - ozone at time t
-!       PSVT0  - passive tracer at time t
-!       PSPT0  - surface pressure variable at time t
+!       CDCONF   - configuration of work
+!       KNUMB    - number of elements for which computations
+!                  are performed (used in message passing version)
+!       KSTGLO   - global offset
+!       PUT0     - zonal wind
+!       PVT0     - meridional wind
+!       PVORT0   - vorticity
+!       PDIVT0   - divergence
+!       PTT0     - temperature
+!       PGFL     - GFL
+!       PSPT0    - surface pressure
+!       PUT5     - trajectory zonal wind
+!       PVT5     - trajectory meridional wind
+!       PVORT5   - trajectory vorticity
+!       PDIVT5   - trajectory divergence
+!       PTT5     - trajectory temperature
+!       PGFL5    - trajectory GFL
+!       PSPT5    - trajectory surface pressure
 !     Output:
-!       PVORT1 - zonal wind at time t + dt
-!       PDIVT1 - meridional wind at time t + dt
-!       PTT1   - temperature at time t + dt
-!       PQT1   - specific humidity at time t + dt
-!       PO3T1  - ozone at time t + dt
-!       PSVT1  - passive tracer at time t + dt
-!       PSPT1  - surface pressure variable at time t + dt
+!       PVORT1   - control variable vorticity
+!       PDIVT1   - control variable divergence
+!       PTT1     - control variable temperature
+!       PGFLT1   - control variable GFL
+!       PSPT1    - control variable surface pressure
 
 !     Author:  W. HECKLEY    *ECMWF*
 !     -------
@@ -51,16 +61,29 @@ SUBROUTINE JGNR (CDCONF,KNUMB,KSTGLO,&
 !     M.Fisher     96-12-05   LCFCE now done by setting ZFCE constant
 !     M.Fisher     97-10-17   Split JGNR and JGNRI and remove JGNRAD
 !     E.Holm       98-01-12   Included ozone
+!     E.Holm       01-10-02   Include gridpoint change of humidity variable
+!                             and rewrite comments
+!     E.Holm       05-06-03   Temporary reduction of stratospheric
+!                             humidity errors and pure q analysis in
+!                             stratosphere
+!     M.Hamrud     03-08-01   GFL introduction
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,LSPO3
-USE YOMCST   , ONLY : RPI
-USE YOMJG    , ONLY : NOFCEF, LJGNRSGP
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
+USE YOMCST   , ONLY : RPI      ,RV       ,RCPV     ,RETV     ,RCW      ,&
+            &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
+            &RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
+            &RALPD    ,RBETD    ,RGAMD    ,RD       ,RG    ,RKAPPA
+USE YOMJG    , ONLY : LJGNRSGP ,LJB_NONLINEAR_CVHUM,NOFCEF
 USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBZ   ,NFCEBQ   ,&
             &NFCEBO3  ,NFCEBTU  ,NFCEBD   ,NFCEBSPU ,FCEBUF
-
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES   ,&
+            &R5LES    ,R5IES   ,R5ALVCP  ,R5ALSCP  ,RALVDCP  ,RALSDCP ,&
+            &RTWAT    ,RTICE   ,RTICECU  ,RTWAT_RTICE_R, RTWAT_RTICECU_R
+USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YO3
 
 IMPLICIT NONE
 
@@ -71,18 +94,28 @@ INTEGER_M, INTENT(IN) :: KNUMB, KSTGLO
 
 CHARACTER(LEN=1), INTENT(IN) :: CDCONF
 
+REAL_B, INTENT(IN)  :: PUT0  (NPROMA,NFLEVG), PVT0  (NPROMA,NFLEVG)
 REAL_B, INTENT(IN)  :: PVORT0(NPROMA,NFLEVG), PDIVT0(NPROMA,NFLEVG)
-REAL_B, INTENT(IN)  :: PTT0  (NPROMA,NFLEVG), PQT0  (NPROMA,NFLEVG)
-REAL_B, INTENT(IN)  :: PO3T0 (NPROMA,NFLEVG), PSVT0 (NPROMA,NFLEVG,NFPASS)
+REAL_B, INTENT(IN)  :: PTT0  (NPROMA,NFLEVG), PGFL  (NPROMA,NFLEVG,YGFL%NDIM)
 REAL_B, INTENT(IN)  :: PSPT0 (NPROMA)
 
+REAL_B, INTENT(IN)  :: PUT5  (NPROMA,NFLEVG), PVT5  (NPROMA,NFLEVG)
+REAL_B, INTENT(IN)  :: PVORT5(NPROMA,NFLEVG), PDIVT5(NPROMA,NFLEVG)
+REAL_B, INTENT(IN)  :: PTT5  (NPROMA,NFLEVG), PGFL5 (NPROMA,NFLEVG,YGFL%NDIM5)
+REAL_B, INTENT(IN)  :: PSPT5 (NPROMA)
+
 REAL_B, INTENT(OUT) :: PVORT1(NPROMA,NFLEVG), PDIVT1(NPROMA,NFLEVG)
-REAL_B, INTENT(OUT) :: PTT1  (NPROMA,NFLEVG), PQT1  (NPROMA,NFLEVG)
-REAL_B, INTENT(OUT) :: PO3T1 (NPROMA,NFLEVG), PSVT1 (NPROMA,NFLEVG,NFPASS)
+REAL_B, INTENT(OUT) :: PTT1  (NPROMA,NFLEVG), PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1)
 REAL_B, INTENT(OUT) :: PSPT1 (NPROMA)
 
-
-REAL_B :: ZBX(NFLEVG),ZBY(NFLEVG)
+REAL_B :: ZPRE5 (NPROMA,0:NFLEVG  ),ZPRE5F (NPROMA,NFLEVG)
+REAL_B :: ZDELP5(NPROMA,0:NFLEVG+1),ZRDELP5(NPROMA,NFLEVG)
+REAL_B :: ZLNPR5(NPROMA,  NFLEVG  ),ZALPH5 (NPROMA,NFLEVG)
+REAL_B :: ZRTGR5(NPROMA,  NFLEVG  )
+REAL_B :: ZRPRE5(NPROMA,  NFLEVG  ),ZRPP5  (NPROMA,NFLEVG)
+REAL_B :: ZES5  (NPROMA,  NFLEVG  ),ZRH5   (NPROMA,NFLEVG)
+REAL_B :: ZQTBAL(NPROMA), ZQSIGMA(NPROMA)
+REAL_B :: ZQ5(NPROMA,NFLEVG)
 REAL_B,TARGET  :: ZFCE   (NPROMA,NOFCEF)
 REAL_B,POINTER :: ZFCEVO (:,:)
 REAL_B,POINTER :: ZFCEQ  (:,:)
@@ -91,15 +124,20 @@ REAL_B,POINTER :: ZFCETU (:,:)
 REAL_B,POINTER :: ZFCED  (:,:)
 REAL_B,POINTER :: ZFCESPU(:)
 
+INTEGER_B :: ILTROP(NPROMA), ILEVM2
+
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, IENDC, IPCT, IST, ISTC, JLEV, JROF, IDUM, IDIR
+INTEGER_M :: IEND, IENDC, IPCT, IST, ISTC, JROF, JLEV
 
 !     LOCAL REAL SCALARS
-
+REAL_B :: ZSTAB
 
 INTERFACE
 #include "sc2rdg.h"
 END INTERFACE
+#include "fcttre.h"
+#include "fcttrm.h"
+#include "fqchvar.h"
 !     ------------------------------------------------------------------
 
 IF (CDCONF /= 'G' .AND. CDCONF /= 'W') THEN
@@ -118,13 +156,86 @@ CALL SC2RDG(FCEBUF,IPCT,KSTGLO,ISTC,IENDC,ZFCE)
 ZFCEVO  => ZFCE(:,NFCEBVO+1:NFCEBVO+NFLEVG)
 ZFCED   => ZFCE(:,NFCEBD +1:NFCEBD +NFLEVG)
 ZFCEQ   => ZFCE(:,NFCEBQ +1:NFCEBQ +NFLEVG)
-IF (LSPO3) ZFCEO3  => ZFCE(:,NFCEBO3+1:NFCEBO3+NFLEVG)
+IF (YO3%LACTIVE) ZFCEO3  => ZFCE(:,NFCEBO3+1:NFCEBO3+NFLEVG)
 ZFCETU  => ZFCE(:,NFCEBTU+1:NFCEBTU+NFLEVG)
 ZFCESPU => ZFCE(:,NFCEBSPU+1)
 
 !     ------------------------------------------------------------------
 
-!     *    1.   NORMALIZATION BY FORECAST ERRORS
+IF(LJB_NONLINEAR_CVHUM) THEN
+
+!     *    1.   CHANGE OF VARIABLE
+
+!*         1.1  Humidity (q' --> RH'/sigma(RH_b))
+
+!*         1.1.0  Initialize auxiliary arrays (from trajectory)
+
+!*         1.1.0.1   Compute pressure at full levels
+
+  DO JROF=IST,IEND
+    ZPRE5(JROF,NFLEVG)=EXP(PSPT5(JROF))
+  ENDDO
+
+  CALL GPPREH(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRE5)
+
+  CALL GPXYB(NPROMA,IST,IEND,NFLEVG,VDELB,VC &
+            &,ZPRE5,ZDELP5(1,1),ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5 &
+            &,ZRPRE5,ZRPP5)
+
+  CALL GPPREF(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZALPH5,ZPRE5,ZPRE5F)
+
+!*         1.1.0.2   Compute relative humidity
+
+  ZQ5(:,:)=PGFL5(:,:,YQ%MP5)
+  CALL QNEGLIM (ZQ5,1,NPROMA,1,NFLEVG,IST,IEND,1,NFLEVG)
+  CALL GPRH(.FALSE.,NPROMA,IST,IEND,NFLEVG,_ONE_,_ZERO_,&
+            &ZQ5,PTT5,ZPRE5F,ZES5,ZRH5)
+
+!*         1.1.0.3   Compute tropopause height from lapse rate definition
+
+  ILEVM2=NFLEVG-2
+  DO JROF=IST,IEND
+    ILTROP(JROF)=ILEVM2
+  ENDDO
+
+  DO JLEV=1,ILEVM2
+     DO JROF=IST,IEND
+       IF (ZPRE5F(JROF,JLEV) >= 7.E3_JPRB .AND.&
+         &    ZPRE5F(JROF,JLEV) <= 5.E4_JPRB) THEN
+              ZSTAB=ZPRE5F(JROF,JLEV+1)*(PTT5(JROF,JLEV+2)-PTT5(JROF,JLEV))/&
+         &   (PTT5(JROF,JLEV+1)*(ZPRE5F(JROF,JLEV+2)-ZPRE5F(JROF,JLEV)))+&
+         &    RD*PTT5(JROF,JLEV+1)*2.5E-4_JPRB/(RG*RG)
+          IF (ILTROP(JROF) == ILEVM2 .AND. ZSTAB > RKAPPA) THEN
+            ILTROP(JROF)=JLEV
+          ENDIF
+       ELSE IF (ZPRE5F(JROF,JLEV) > 5.E4_JPRB .AND. ILTROP(JROF) == ILEVM2)THEN
+         ILTROP(JROF)=JLEV-1
+       ENDIF
+     ENDDO
+  ENDDO
+
+!*         1.1.1  Relative humidity transform
+
+  DO JLEV=1,NFLEVG
+    DO JROF=IST,IEND
+      ZQTBAL(JROF)=FQT(JLEV)
+      ZQSIGMA(JROF)=FQSIGMA(JLEV,ZRH5(JROF,JLEV))
+      IF (JLEV <= ILTROP(JROF)) THEN
+        ZQTBAL(JROF)=_ZERO_
+        ZQSIGMA(JROF)=0.005_JPRB*ZQSIGMA(JROF)
+      ENDIF
+    ENDDO
+    DO JROF=IST,IEND
+      PGFLT1(JROF,JLEV,YQ%MP1) = ZRH5(JROF,JLEV)&
+                      &*( PGFL(JROF,JLEV,YQ%MP)/ZQ5(JROF,JLEV)&
+                      &  -PTT0(JROF,JLEV)*ZQTBAL(JROF)*FOETB(PTT5(JROF,JLEV)))&
+                      &/ZQSIGMA(JROF)
+    ENDDO
+  ENDDO
+
+ENDIF
+
+!     *    2.   NORMALIZATION BY FORECAST ERRORS
 
 !                   Vorticity
 
@@ -152,42 +263,57 @@ DO JLEV=1,NFLEVG
 ENDDO
 
 !                 Specific humidity
+!                 (Note: has been operated on if LJB_NONLINEAR_CVHUM, 
+!                        therefore PGFLT1)
 
-IF (CDCONF == 'G' .AND. .NOT.LJGNRSGP) THEN
-  DO JLEV=1,NFLEVG
-    DO JROF=IST,IEND
-      PQT1(JROF,JLEV) = PQT0(JROF,JLEV)/ZFCEQ(JROF,JLEV)
-    ENDDO
-  ENDDO
-ELSE
-  DO JLEV=1,NFLEVG
-    DO JROF=IST,IEND
-      PQT1(JROF,JLEV) = PQT0(JROF,JLEV)
-    ENDDO
-  ENDDO
-ENDIF
-
-!                 Ozone
-
-IF (LSPO3) THEN
-  IF (.NOT.LJGNRSGP) THEN
+IF (LJB_NONLINEAR_CVHUM) THEN
+  IF (CDCONF == 'G' .AND. .NOT.LJGNRSGP) THEN
     DO JLEV=1,NFLEVG
       DO JROF=IST,IEND
-        PO3T1(JROF,JLEV) = PO3T0(JROF,JLEV)/ZFCEO3(JROF,JLEV)
+        PGFLT1(JROF,JLEV,YQ%MP1) = PGFLT1(JROF,JLEV,YQ%MP1)/ZFCEQ(JROF,JLEV)
       ENDDO
     ENDDO
   ELSE
     DO JLEV=1,NFLEVG
       DO JROF=IST,IEND
-        PO3T1(JROF,JLEV) = PO3T0(JROF,JLEV)
+        PGFLT1(JROF,JLEV,YQ%MP1) = PGFLT1(JROF,JLEV,YQ%MP1)
+      ENDDO
+    ENDDO
+  ENDIF
+ELSE
+  IF (CDCONF == 'G' .AND. .NOT.LJGNRSGP) THEN
+    DO JLEV=1,NFLEVG
+      DO JROF=IST,IEND
+        PGFLT1(JROF,JLEV,YQ%MP1) = PGFL(JROF,JLEV,YQ%MP)/ZFCEQ(JROF,JLEV)
+      ENDDO
+    ENDDO
+  ELSE
+    DO JLEV=1,NFLEVG
+      DO JROF=IST,IEND
+        PGFLT1(JROF,JLEV,YQ%MP1) = PGFL(JROF,JLEV,YQ%MP)
+      ENDDO
+    ENDDO
+  ENDIF
+
+ENDIF
+
+!                 Ozone
+
+IF (YO3%LACTIVE) THEN
+  IF (.NOT.LJGNRSGP) THEN
+    DO JLEV=1,NFLEVG
+      DO JROF=IST,IEND
+        PGFLT1(JROF,JLEV,YO3%MP1) = PGFL(JROF,JLEV,YO3%MP)/ZFCEO3(JROF,JLEV)
+      ENDDO
+    ENDDO
+  ELSE
+    DO JLEV=1,NFLEVG
+      DO JROF=IST,IEND
+        PGFLT1(JROF,JLEV,YO3%MP1) = PGFL(JROF,JLEV,YO3%MP)
       ENDDO
     ENDDO
   ENDIF
 ENDIF
-
-!                 Passive Tracer
-
-PSVT1(IST:IEND,:,:) = _ZERO_
 
 !                 Surface pressure
 

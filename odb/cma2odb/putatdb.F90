@@ -12,6 +12,11 @@ USE odbmp, only : ODBMP_myproc
 USE context, only : mctx_debug_proc
 
 implicit none
+INTERFACE
+#include "getactivedb.h"
+#include "abortdb.h"
+#include "append_num.h"
+END INTERFACE
 
 character(len=*), intent(in) :: cdretr
 INTEGER_M         , intent(in) :: kset, kinfolen
@@ -22,7 +27,6 @@ INTEGER_M, parameter :: imult = 100
 character(len=80) cltable, cl_link
 logical LLeCMA, LLCCMA, LLPREODB, LLPRESCREEN
 logical llput, llzerolinkptr
-INTEGER_M,external :: getactivedb
 INTEGER_M,parameter :: timesort_index_default = 1 ! == yes
 INTEGER_M,save      :: timesort_index = timesort_index_default
 logical, save :: first_time = .TRUE.

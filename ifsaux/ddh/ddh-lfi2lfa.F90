@@ -26,9 +26,9 @@ program convd
 ! --------------------------------------------------------------------------
 implicit none
 #include"ddhpar.h"
-character cladcou*16
-character *200 cllisct(jpnomcl)
-character*200 clfe,clfs,clna,cltype,clsttu,clnamx,cllis,clsol
+character*16 cladcou
+character*17 cllisct(jpnomcl), cllis
+character*200 clfe,clfs,clna,cltype,clsttu,clnamx,clsol
 integer(kind=4) iulent,ilfs,iulsor,iprecree,ilfe,ilong,iret &
 & 	,inimes,inbarp,inbari,ilfnom,irep,iposex,idom,jdom,ilisct0 &
 & 	,ilisct,jlisct,illis,iok,jlisct2,ib,jree,jx,inomvs,jchamp
@@ -59,7 +59,7 @@ endif
 ! Ouverture du fichier lfa de sortie.
 !
 call getargp(2,clfs)
-call lonc(clfs,ilfs)
+ilfs=len_trim(clfs)
 print*,'Ouverture du fichier LFA de sortie ',clfs(1:ilfs)
 iulsor=9
 call lfaouv(iulsor,clfs,'W')
@@ -76,7 +76,7 @@ if(lllfa) then
 	! On se contente de le recopier globalement.
 	! Ouverture du fichier lfa d'entrée.
 	!
-	call lonc(clfe,ilfe)
+	ilfe=len_trim(clfe)
 	print*,'Ouverture du fichier lfa d''entrée ',clfe(1:ilfe)
 	call lfaouv(iulent,clfe,'R')
 100		continue
@@ -85,7 +85,7 @@ if(lllfa) then
 	!
 	clna=' '
 	call lfacas(iulent,clna,cltype,ilong,iret)
-	if(iret.eq.0) then
+	if(iret == 0) then
 		!
 		! On n'est pas en fin de fichier.
 		! Copie de l'article courant sur le fichier de sortie.
@@ -110,7 +110,7 @@ else
 	inimes=0
 	inbarp=15
 	inbari=0
-	call lonc(clfe,ilfnom)
+	ilfnom=len_trim(clfe)
 	print*,'Ouverture du fichier LFI d''entrée ',clfe(1:ilfnom)
 	call lfiouv(irep,iulent,llnomm,clfe,clsttu,llerfa,llimst, &
 & 	inimes,inbarp,inbari)
@@ -177,28 +177,30 @@ else
 	ilisct=0
 	do jlisct=2,ilisct0 ! on démarre à 2 car le premier est l'indice expérience.
 		cllis=cllisct(jlisct)
-		call lonc(cllis,illis)
-		if(cllis(1:illis).ne.'DATE' &
-& 		.and.cllis(1:illis).ne.'DOCFICHIER' &
-& 		.and.cllis(4:7).ne.'S V0' &
-& 		.and.cllis(4:7).ne.'S V1' &
-& 		.and.cllis(4:10).ne.'S FVRAC' &
-& 		.and.cllis(1:4).ne.'DOCD' &
-& 		.and.cllis(1:illis).ne.'ECHEANCE') then
+		illis=len_trim(cllis)
+		if(cllis(1:illis) /= 'DATE' &
+& 		.and.cllis(1:illis) /= 'DOCFICHIER' &
+& 		.and.cllis(4:7) /= 'S V0' &
+& 		.and.cllis(4:7) /= 'S V1' &
+& 		.and.cllis(4:10) /= 'S FVRAC' &
+& 		.and.cllis(4:8) /= 'SVGFS' &
+& 		.and.cllis(4:8) /= 'SFGFS' &
+& 		.and.cllis(1:4) /= 'DOCD' &
+& 		.and.cllis(1:illis) /= 'ECHEANCE') then
 			!
 			! Il s'agit d'un article de champ réel DDH.
 			! On va vérifier qu'il n'a pas déjà été rencontré.
 			!
 			iok=1
 			do jlisct2=1,ilisct
-				if(cllisct(jlisct2)(4:16).eq.cllisct(jlisct)(4:16)) then
+				if(cllisct(jlisct2)(4:16) == cllisct(jlisct)(4:16)) then
 					!
 					! Cet article a déjà été rencontré.
 					!
 					iok=0
 				endif
 			enddo
-			if(iok.eq.1) then
+			if(iok == 1) then
 				!
 				! On le porte sur la liste de sortie.
 				!
@@ -221,7 +223,7 @@ else
 			! Ecriture du nom de l'article.
 			!
 			write(cladcou,fmt='(i3.3,a)') jdom,cllis(4:16)
-			if(cladcou(4:4).eq.'F') then
+			if(cladcou(4:4) == 'F') then
 				ilong=idocfi(6)+1
 			else
 				ilong=idocfi(6)
@@ -230,7 +232,7 @@ else
 			! Lecture sur le fichier LFI de DDH.
 			!
 			call lfilec(irep,iulent,cladcou,ztab,ilong)
-			if(irep.ne.0) then
+			if(irep /= 0) then
 				print*,'Probleme sur le champ ',cladcou,': irep=',irep,'!...'
 				goto 755
 			endif
@@ -243,14 +245,14 @@ else
 			zseuil=1.e-20
 			zseuilx=1./zseuil
 			do jree=1,ilong
-				if(abs(ztab(jree)).lt.zseuil.and.ztab(jree).ne.0.) then
-					if(ztab(jree).lt.0.) then
+				if(abs(ztab(jree)) < zseuil.and.ztab(jree) /= 0.) then
+					if(ztab(jree) < 0.) then
 						ztab(jree)=-zseuil
 					else
 						ztab(jree)=zseuil
 					endif
-				elseif(abs(ztab(jree)).gt.zseuilx) then
-					if(ztab(jree).lt.0.) then
+				elseif(abs(ztab(jree)) > zseuilx) then
+					if(ztab(jree) < 0.) then
 						ztab(jree)=-zseuilx
 					else
 						ztab(jree)=zseuilx
@@ -336,6 +338,50 @@ else
 			zsols(jdom)=zsolt(jchamp,jdom)
 		enddo
 		write(clsol,fmt='(a,i2.2)') 'G',jchamp
+		call lfaecrr(iulsor,clsol,zsols,idom)
+	enddo
+	!
+	! ** Lecture des variables sol "libres": vent à 10m, T2m, etc...
+	!
+	inomvs=idocfi(16) ! nombre de variables sol libres.
+	do jdom=1,idom
+		write(cladcou,fmt='(i3.3,a)') jdom,'SVGFS'
+		ilong=inomvs
+		call lfilec(irep,iulent,cladcou,zsole,ilong)
+		do jchamp=1,inomvs
+			zsolt(jchamp,jdom)=zsole(jchamp)
+		enddo
+	enddo
+	!
+	! Ecriture sur le lfa.
+	!
+	do jchamp=1,inomvs
+		do jdom=1,idom
+			zsols(jdom)=zsolt(jchamp,jdom)
+		enddo
+		write(clsol,fmt='(a,i2.2)') 'SVGFS',jchamp
+		call lfaecrr(iulsor,clsol,zsols,idom)
+	enddo
+	!
+	! ** Lecture des flux au sol "libres".
+	!
+	inomvs=idocfi(17) ! nombre de flux sol libres.
+	do jdom=1,idom
+		write(cladcou,fmt='(i3.3,a)') jdom,'SFGFS'
+		ilong=inomvs
+		call lfilec(irep,iulent,cladcou,zsole,ilong)
+		do jchamp=1,inomvs
+			zsolt(jchamp,jdom)=zsole(jchamp)
+		enddo
+	enddo
+	!
+	! Ecriture sur le lfa.
+	!
+	do jchamp=1,inomvs
+		do jdom=1,idom
+			zsols(jdom)=zsolt(jchamp,jdom)
+		enddo
+		write(clsol,fmt='(a,i2.2)') 'SFGFS',jchamp
 		call lfaecrr(iulsor,clsol,zsols,idom)
 	enddo
 	!

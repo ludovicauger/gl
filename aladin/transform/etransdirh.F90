@@ -1,11 +1,11 @@
-SUBROUTINE ETRANSDIRH(CDCONF,LDCPL)
+SUBROUTINE ETRANSDIRH(CDCONF)
 
 !**** *TRANSDIRH * - Direct transforms
 
 !     Purpose.  Perform direct transform (gridpoint to spectral)
 !     --------
 
-!**   Interface.  CALL ETRANSDIRH(CDCONF)
+!**   Interface.  CALL ETRANSDIRH
 !     ---------- 
 
 !     Explicit arguments : CDCONF - configuration of work
@@ -30,20 +30,19 @@ SUBROUTINE ETRANSDIRH(CDCONF,LDCPL)
 !     --------------
 !        Original : 00-10-25
 !        Modified : 02-09-30 P. Smolikova (GPPAUX for d4 in NH)
-
+!                   03-09-30 Y. Seity (phasing for AL27)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMOMPDIST , ONLY : LOMPDIST, GPP
-USE YOMAUX     , ONLY : LVDAUX  , GPPAUX
 
 IMPLICIT NONE
 CHARACTER*9 CDCONF
-LOGICAL LDCPL
+
 INTERFACE
-#include "etransdir_mdl.h"
 #include "etransdir_fp.h"
+#include "etransdir_mdl.h"
 END INTERFACE
 !     ------------------------------------------------------------------
 
@@ -51,20 +50,14 @@ IF(CDCONF(8:8) == 'T') THEN
   CALL ABOR1('TRANSDIRH:CDCONF=T NOT CATERDE FOR YET')
 ENDIF
 IF(CDCONF(8:8) /= 'P') THEN
-  IF (LVDAUX) THEN
-    CALL ETRANSDIR_MDL(CDCONF=CDCONF(8:8),PGP=GPP,PGPAUX=GPPAUX,LDCPL=LDCPL)
-  ELSE
-    CALL ETRANSDIR_MDL(CDCONF=CDCONF(8:8),PGP=GPP,LDCPL=LDCPL)
-  ENDIF
+    CALL ETRANSDIR_MDL(CDCONF=CDCONF(8:8))
 ELSE
   CALL ETRANSDIR_FP(GPP)
 ENDIF
 
 IF (ALLOCATED(GPP).AND..NOT.LOMPDIST) DEALLOCATE(GPP)
-IF (ALLOCATED(GPPAUX).AND..NOT.LOMPDIST) DEALLOCATE(GPPAUX)
 
 !     ------------------------------------------------------------------
 
-RETURN
 END SUBROUTINE ETRANSDIRH
 

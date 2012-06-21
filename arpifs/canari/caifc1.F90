@@ -16,9 +16,14 @@ USE YOMCMDDR , ONLY : NCD1NUP
 IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBODY, INFO, INLV, IRET, JO, JW
+INTEGER_M :: IBODY, INFO(1), INLV, IRET, JO, JW
 
-REAL_B :: ZINFO
+REAL_B :: ZINFO(1)
+
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+END INTERFACE
 
 #include "openmp_obs.h"
 

@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'redun_robhdr_5.sql'
 //
-//   Last updated:  17-May-2001
+//   Last updated:  07-Mar-2003
 //
 
 READONLY;
@@ -24,5 +24,4 @@ CREATE VIEW redun_robhdr_5 AS
   FROM   index, hdr
   WHERE	 (obstype = $dribu)
     AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
-//  AND  (status.active = 1) AND (tslot = $tslot)
 ;

@@ -135,7 +135,7 @@ REAL_B :: ZLAT, ZLON
 
 !-----------------------------------------------------------------------
 
-#include "stmfun2.h"
+#include "stmfun.h"
 !*
 
 !        1.             PRESET

@@ -1,5 +1,5 @@
-SUBROUTINE TRANSINV_MDL(PSPVOR,PSPDIV,PSPSP,PSPSV,PSPHV,PGP,&
-                       &LDERR,LDFSCOMP)
+SUBROUTINE TRANSINV_MDL(PSPVOR,PSPDIV,PSPSP,PSPHV,PSPGFL,&
+                       &PGMV,PGMVS,PGFL,LDERR,LDFSCOMP)
 
 !**** *TRANSINV_MDL * - Inverse transforms for model
 
@@ -14,9 +14,11 @@ SUBROUTINE TRANSINV_MDL(PSPVOR,PSPDIV,PSPSP,PSPSV,PSPHV,PGP,&
 !        PSPVOR - spectral vorticity
 !        PSPDIV - spectral divergence
 !        PSPSP  - spectral surface pressure
-!        PSPSV  - spectral passive scalar variables
 !        PSPHV  - spectral thermodynamic variables
-!        PGP    - gridpoint fields
+!        PSPGFL - spectral GFL variables
+!        PGMV   - GMV gridpoint
+!        PGMVS  - GMV single level gridpoint
+!        PGFL   - GFL gridpoint
 !        LDERR  - TRUE if derivatives required
 !        LDFSCOMP - true if "scientific" computations in fourier space req.
 
@@ -38,22 +40,25 @@ SUBROUTINE TRANSINV_MDL(PSPVOR,PSPDIV,PSPSP,PSPSV,PSPHV,PGP,&
 !     --------------
 !        Original : 00-10-25
 !        R. El Khatib 02-09-05 : Fix for passive scalars.
+!        Modified : 03-08-01 M.Hamrud - GFL introduction
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVL ,NFTHER ,NFPASS ,NSPEC2 ,NFLEVG, &
-                     &LVOR   ,LUVDER ,LADER  ,NPROMA
+USE YOMDIM   , ONLY : NFTHER ,NSPEC2 , LVOR   ,LUVDER ,LADER  ,NPROMA
 USE YOMMP    , ONLY : NBSETLEV,NBSETSP,MYSETV
+USE YOM_YGFL , ONLY : YGFL
+USE YOMGMV   , ONLY : YT0
 
 IMPLICIT NONE
 
 REAL_B :: PSPVOR(:,:) ,PSPDIV(:,:)
-REAL_B :: PSPSV(:,:,:),PSPHV(:,:,:)
+REAL_B :: PSPHV(:,:,:)
+REAL_B :: PSPGFL(:,:,:)
 REAL_B :: PSPSP(:)
-
-REAL_B :: PGP(:,:,:)
-
+REAL_B :: PGMV(:,:,:,:)
+REAL_B :: PGMVS(:,:,:)
+REAL_B :: PGFL(:,:,:,:)
 LOGICAL :: LDERR,LDFSCOMP
 
 END SUBROUTINE TRANSINV_MDL

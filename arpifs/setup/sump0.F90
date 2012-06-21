@@ -1,5 +1,21 @@
 subroutine sump0(kulout,kulnam)
 
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : NCONF    ,NPROC    , LELAM    ,&
+            &NPRINTLEV,LFDBOP   ,LALLOPR  ,LWRTCFOU
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMMP    , ONLY : NPRCIDS  ,LSPLIT    ,&
+            &LSPLITOUT,NGATHOUT,NWRTOUT,NBLKOUT,&
+            &NSTRIN   ,NSTROUT  ,NFLDIN   ,&
+            &NFLDOUT  ,NSLPAD   ,NINTYPE  ,NOUTTYPE ,&
+            &NUMLL    ,NPSURF   ,NAPSETS  ,&
+            &NCOMBFLEN,LOCKIO
+USE YOMOMPDIST , ONLY : LOMPDIST
+USE YOMIO    , ONLY : NPPBUFLEN,NPPFILES ,LPPTSF
+USE YOMMASK  , ONLY : LSLONDEM, LSLONDEM_ACTIVE
+USE YOMCPG   , ONLY : LCPG_SPLIT
+
 !**** *sump0*   - Sets up distributed memory variables - part 0
 
 !     Purpose.
@@ -42,42 +58,26 @@ subroutine sump0(kulout,kulnam)
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
-
-USE YOMCT0   , ONLY : NCONF    ,NPROC    , LELAM    ,&
-            &NPRINTLEV,LFDBOP   ,LALLOPR  ,LWRTCFOU
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMMP    , ONLY : NPRCIDS  ,LSPLIT    ,&
-            &LSPLITOUT,NGATHOUT,NWRTOUT,NBLKOUT,&
-            &NSTRIN   ,NSTROUT  ,NFLDIN   ,&
-            &NFLDOUT  ,NSLPAD   ,NINTYPE  ,NOUTTYPE ,&
-            &NUMLL    ,NPSURF   ,NAPSETS  ,&
-            &NCOMBFLEN,LOCKIO
-USE YOMOMPDIST , ONLY : LOMPDIST
-USE YOMIO    , ONLY : NPPBUFLEN,NPPFILES ,LPPTSF
-USE YOMMASK  , ONLY : LSLONDEM, LSLONDEM_ACTIVE
-
-
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
+! * DUMMY:
+INTEGER_M,INTENT(IN) :: kulout
+INTEGER_M,INTENT(IN) :: kulnam
+
+!     ------------------------------------------------------------------
+
+! * LOCAL EXTERNAL INTEGER FUNCTIONS:
 INTEGER_M, EXTERNAL :: iinitfdb_vpp
 
-
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: kulnam
-INTEGER_M :: kulout
-
-
-
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: istat, iu
 
-!     LOCAL LOGICAL SCALARS
+! * LOCAL LOGICAL SCALARS:
 LOGICAL :: llp
 
+!     ------------------------------------------------------------------
 #include "nampar1.h"
+!     ------------------------------------------------------------------
 
 !     read NAMPAR1 namelist 
 !     --------------------

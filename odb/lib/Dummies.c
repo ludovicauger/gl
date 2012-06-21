@@ -12,6 +12,9 @@
 void 
 Dummies() { }
 
+void
+helber_() { }
+
 #ifdef NEED_PB_ROUTINES
 /* In case PB-routines are still involved ... */
 

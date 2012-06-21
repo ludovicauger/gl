@@ -1,12 +1,11 @@
 SUBROUTINE LAINORTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
           &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-          &,KBUF &
           &,KVLAG,KWLAG,KTLAG,LDPLANE &
-          &,LDSLPHY,LDADVO3,LD2TLFF1 &
-          &,PURL,PVRL,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9 &
-          &,PO3L9,PCL9,PX &
-          &,PURL5,PVRL5,PUL95,PVL95,PUL05,PVL05,PTL95,PTL05,PQL95 &
-          &,PO3L95,PCL95,PX5 &
+          &,LDSLPHY,LD2TLFF1 &
+          &,PURL,PVRL,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PGFLL9 &
+          &,PCL9,PX &
+          &,PURL5,PVRL5,PUL95,PVL95,PUL05,PVL05,PTL95,PTL05,PGFLL95 &
+          &,PCL95,PX5 &
           &,PINDX,PINDY &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI &
           &,PLOCEN,PMUCEN &
@@ -15,15 +14,15 @@ SUBROUTINE LAINORTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
           &,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5 &
           &,PLON,PLAT &
           &,PO,PQ &
-          &,PDP9,PU9,PV9,PT9,PQ9 &
-          &,PO39,PC9 &
+          &,PDP9,PU9,PV9,PT9,PGFL9 &
+          &,PC9 &
           &,PZUZ9,PZVZ9 &
           &,PLON5,PLAT5 &
           &,PO5,PQ5 &
-          &,PDP95,PU95,PV95,PT95,PQ95 &
-          &,PO395,PC95,PZUZ95,PZVZ95 &
-          &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9 &
-          &,PUP9,PVP9,PTP9,PQP9,PO3P9 &
+          &,PDP95,PU95,PV95,PT95,PGFL95 &
+          &,PC95,PZUZ95,PZVZ95 &
+          &,PULP9,PVLP9,PTLP9,PGFLLP9 &
+          &,PUP9,PVP9,PTP9,PGFLP9 &
           &,KL0,KLH0,PDLO &
           &,PDLAT,PCLA,PDVER,PVINTW &
           &,PDLO5 &
@@ -64,13 +63,11 @@ SUBROUTINE LAINORTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
 !          KDLUX   - last  column on the cartesian plane grid.
 !          KDGUN   - first row    on the cartesian plane grid.
 !          KDGUX   - last  row    on the cartesian plane grid.
-!          KBUF    - number of buffers.
 !          KVLAG   - switch for discretization of continuity equation.
 !          KWLAG   - switch for discretization of momentum equation.
 !          KTLAG   - switch for discretization of temperature equation.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
 !          LDSLPHY - split physics in semi lagrangian mode
-!          LDADVO3 - .T. if advection of thermodynamic ozone.
 !          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
 !                    the origin point when there is t-dt (or t in SL2TL)
 !                    physics / Other cases.
@@ -87,8 +84,7 @@ SUBROUTINE LAINORTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
 !          PTL9    - Quantity to interpolate at O in temperature eqn.
 !          PTL0    - Second quantity to interpolate at O
 !                    in the temperature equation (if NTLAG=3).
-!          PQL9    - Quantity to interpolate at O in humidity eqn.
-!          PO3L9   - Quantity to interpolate at O in "O3"-eqn.
+!          PGFLL9  - Quantity to interpolate at O
 !          PCL9    - 3D quantity to interpolate at O in continuity eqn.
 !          PX      - 2D quantity to interpolate at O in continuity eqn.
 ! ------------------------- trajectory variables -----------------------
@@ -100,8 +96,7 @@ SUBROUTINE LAINORTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
 !          PVL05   - cf. PVL0.
 !          PTL95   - cf. PTL9.
 !          PTL05   - cf. PTL0.
-!          PQL95   - cf. PQL9.
-!          PO3L95  - cf. PO3L9.
+!          PGFLL95 - cf. PGFLL9.
 !          PCL95   - cf. PCL9.
 !          PX5     - cf. PX.
 ! ----------------------------------------------------------------------
@@ -155,8 +150,7 @@ SUBROUTINE LAINORTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
 !          PU9     - Interpolated quantity at O in the U-wind eqn.
 !          PV9     - Interpolated quantity at O in the V-wind eqn.
 !          PT9     - Interpolated quantity at O in the temperature eqn.
-!          PQ9     - Interpolated quantity at O in the humidity eqn.
-!          PO39    - Interpolated quantity at O in the "O3" eqn.
+!          PGFL9   - Interpolated quantity at O 
 !          PC9     - Interpolated 3D quantity at O in the cont. eqn.
 !          PZUZ9   - Used if L2TLFF=.T. to store U interpolated at O.
 !          PZVZ9   - Used if L2TLFF=.T. to store V interpolated at O.
@@ -169,8 +163,7 @@ SUBROUTINE LAINORTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
 !          PU95    - cf. PU9.
 !          PV95    - cf. PV9.
 !          PT95    - cf. PT9.
-!          PQ95    - cf. PQ9.
-!          PO395   - cf. PO39.
+!          PGFL95  - cf. PGFL9.
 !          PC95    - cf. PC9.
 !          PZUZ95  - cf. PZUZ9.
 !          PZVZ95  - cf. PZVZ9.
@@ -183,9 +176,7 @@ SUBROUTINE LAINORTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
 !                    to be interpolated at O (if LDSLPHY=.T. only).
 !          PTLP9   - additional quantity in T eqn for split physics
 !                    to be interpolated at O (if LDSLPHY=.T. only).
-!          PQLP9   - additional quantity in q eqn for split physics
-!                    to be interpolated at O (if LDSLPHY=.T. only).
-!          PO3LP9  - additional quantity in ozone eqn for split physics
+!          PGFLLP9 - additional quantity in eqn for split physics
 !                    to be interpolated at O (if LDSLPHY=.T. only).
 
 !        ADDITIONAL OUTPUT:
@@ -195,9 +186,7 @@ SUBROUTINE LAINORTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
 !                    for split physics (if LDSLPHY=.T. only).
 !          PTP9    - Interpolated quantity at O in T eqn
 !                    for split physics (if LDSLPHY=.T. only).
-!          PQP9    - Interpolated quantity at O in q eqn
-!                    for split physics (if LDSLPHY=.T. only).
-!          PO3P9   - Interpolated quantity at O in ozone eqn
+!          PGFLP9  - Interpolated quantity at O 
 !                    for split physics (if LDSLPHY=.T. only).
 
 !        ADDITIONAL INPUT/OUTPUT:
@@ -262,6 +251,8 @@ SUBROUTINE LAINORTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
 
 #include "tsmbkind.h"
 
+USE YOM_YGFL , ONLY : YGFL
+
 IMPLICIT NONE
 
 ! * INPUT:
@@ -276,38 +267,34 @@ INTEGER_M,INTENT(IN) ::  KDLUN
 INTEGER_M,INTENT(IN) ::  KDLUX
 INTEGER_M,INTENT(IN) ::  KDGUN
 INTEGER_M,INTENT(IN) ::  KDGUX
-INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KVLAG
 INTEGER_M,INTENT(IN) ::  KWLAG
 INTEGER_M,INTENT(IN) ::  KTLAG
 LOGICAL,INTENT(IN) ::  LDPLANE
 LOGICAL,INTENT(IN) ::  LDSLPHY
-LOGICAL,INTENT(IN) ::  LDADVO3
 LOGICAL,INTENT(IN) ::  LD2TLFF1
-REAL_B,INTENT(IN) ::  PURL (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVRL (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PUL9 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVL9 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PUL0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVL0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PTL9 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PTL0 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PQL9 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PO3L9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PCL9 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PX   (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PURL5 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVRL5 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PUL95 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVL95 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PUL05 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVL05 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PTL95 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PTL05 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PQL95 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PO3L95(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PCL95 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PX5   (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN) ::  PURL (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PVRL (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PUL9 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PVL9 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PUL0 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PVL0 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PTL9 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PTL0 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PGFLL9 (KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS)
+REAL_B,INTENT(IN) ::  PCL9 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PX   (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PURL5 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PVRL5 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PUL95 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PVL95 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PUL05 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PVL05 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PTL95 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PTL05 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PGFLL95 (KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS)
+REAL_B,INTENT(IN) ::  PCL95 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PX5   (KASLB1,KFLDN:KFLDX)
 REAL_B,INTENT(IN) ::  PINDX(KPROMA)
 REAL_B,INTENT(IN) ::  PINDY(KPROMA)
 INTEGER_M,INTENT(IN) ::  KSTTYP
@@ -344,8 +331,7 @@ REAL_B,INTENT(OUT) ::  PDP9(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PU9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PV9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PT9 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PQ9 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PO39(KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PGFL9 (KPROMA,KFLEV,YGFL%NUMFLDS)
 REAL_B,INTENT(OUT) ::  PC9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PZUZ9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PZVZ9 (KPROMA,KFLEV)
@@ -357,25 +343,22 @@ REAL_B,INTENT(OUT) ::  PDP95(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PU95 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PV95 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PT95 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PQ95 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PO395(KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PGFL95 (KPROMA,KFLEV,YGFL%NUMFLDS)
 REAL_B,INTENT(OUT) ::  PC95 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PZUZ95 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PZVZ95 (KPROMA,KFLEV)
 
 ! * ADDITIONAL INPUT:
-REAL_B,INTENT(IN) ::  PULP9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PVLP9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PTLP9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PQLP9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PO3LP9(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN) ::  PULP9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PVLP9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PTLP9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN) ::  PGFLLP9(KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS)
 
 ! * ADDITIONAL OUTPUT:
 REAL_B,INTENT(OUT) ::  PUP9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PVP9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PTP9 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PQP9 (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PO3P9(KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PGFLP9 (KPROMA,KFLEV,YGFL%NUMFLDS)
 
 ! * ADDITIONAL INPUT/OUTPUT:
 INTEGER_M,INTENT(INOUT) :: KL0 (KPROMA,KFLEV,0:3)
@@ -430,26 +413,26 @@ IROT=1
 
 CALL LARCINBTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
            &,KDLUN,KDLUX,KDGUN,KDGUX &
-           &,KBUF,IWISA,IXLAG,IROT &
+           &,IWISA,IXLAG,IROT &
            &,LDPLANE &
-           &,LDSLPHY,LDADVO3,LD2TLFF1 &
+           &,LDSLPHY,LD2TLFF1 &
            &,KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI &
            &,PLOCEN,PMUCEN &
            &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
            &,PCOSCO,PSINCO,PSINLA,PCOPHI &
            &,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5 &
            &,PURL,PVRL,PX &
-           &,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9,PO3L9,PCL9 &
+           &,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PGFLL9,PCL9 &
            &,PURL5,PVRL5,PX5 &
-           &,PUL95,PVL95,PUL05,PVL05,PTL95,PTL05,PQL95,PO3L95,PCL95 &
+           &,PUL95,PVL95,PUL05,PVL05,PTL95,PTL05,PGFLL95,PCL95 &
            &,PLON,PLAT,PO,PQ &
            &,PDP9 &
-           &,PU9,PV9,PT9,PQ9,PO39,PC9,PZUZ9,PZVZ9 &
+           &,PU9,PV9,PT9,PGFL9,PC9,PZUZ9,PZVZ9 &
            &,PLON5,PLAT5,PO5,PQ5 &
            &,PDP95 &
-           &,PU95,PV95,PT95,PQ95,PO395,PC95,PZUZ95,PZVZ95 &
-           &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9 &  ! ldslphy=.T.: TL not yet coded.
-           &,PUP9,PVP9,PTP9,PQP9,PO3P9 &       ! ldslphy=.T.: TL not yet coded.
+           &,PU95,PV95,PT95,PGFL95,PC95,PZUZ95,PZVZ95 &
+           &,PULP9,PVLP9,PTLP9,PGFLLP9 &  ! ldslphy=.T.: TL not yet coded.
+           &,PUP9,PVP9,PTP9,PGFLP9 &       ! ldslphy=.T.: TL not yet coded.
            &,KL0,KLH0 &
            &,PDLO,PDLAT,PCLA,PDVER,PVINTW &
            &,PDLO5,PDLAT5,PCLA5,PDVER5,PVINTW5 &

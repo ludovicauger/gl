@@ -34,8 +34,8 @@
 
 #define ODB_COMPILER_DEFAULT "'ODB_COMPILER undefined : '"
 
-#define VERSION_MAJOR 26
-#define VERSION_MINOR 0
+#define VERSION_MAJOR 27
+#define VERSION_MINOR  0
 
 #define MAXBITS 32
 
@@ -303,6 +303,48 @@ newio_flush32_(const int *handle,
 extern void
 newio_end32_(const int *handle, int *rc);
 
+extern void
+newio_get_incore32_(const int *handle,
+		    const int *poolno, /* must be a specific pool ; -1 doesn't do */
+		    char data[],       /* data area where incore data will be memcpy'ed to */
+		    const int *nbytes, /* size of supplied data bytes array */
+		    const int *reset_updated_flag, /* if == 1 --> reset updated-flag to 0 */
+		    const char *table, /* particular table name (both "@table" or "table" do) */
+		    int *rc
+		    /* Hidden argument */
+		    , int table_len);
+
+extern void
+newio_put_incore32_(const int *handle,
+		    const int *poolno, /* must be a specific pool ; -1 doesn't do */
+		    const char data[], /* data area from which data is copied into the incore */
+		    const int *nbytes, /* amount of data */
+		    const int *nrows,  /* no. of rows in data-matrix */
+		    const int *ncols,  /* no. of cols in data-matrix */
+		    const char *table, /* particular table name (both "@table" or "table" do) */
+		    int *rc
+		    /* Hidden argument */
+		    , int table_len);
+
+extern void /* Just in case we need to know this from Fortran */
+newio_dimlen32_(int *rc);
+
+extern void
+newio_status_incore32_(const int *handle,
+		       const int *poolno,  /* must be a specific pool ; -1 doesn't do */
+		             int status[], /* status[]-array */
+		       const int *nstatus, /* no. of words in status[]-array */
+		       const char *table, /* particular table name (both "@table" or "table" do) */
+		             int *rc       /* no. of words filled/returned */
+		       /* Hidden argument */
+		       , int table_len);
+
+
+extern void
+newio_release_pool32_(const int *handle,
+		      const int *poolno,  /* must be a specific pool ; -1 doesn't do */
+		      int *rc);
+
 extern int
 newio_Read32(int *fp_idx, 
 	     const char *filename, 
@@ -348,7 +390,9 @@ newio_Close32(int *fp_idx,
 	      const char *desc,
 	      const char *entry,
 	      int handle,
-	      int poolno
+	      int poolno,
+	      unsigned int info[],
+	      int infolen
 	      );
 
 extern int
@@ -505,6 +549,7 @@ typedef struct _ODB_Funcs {
   void *data;
   struct _ODB_Pool *pool;
   int is_table;
+  int is_considered; /* From ODB_CONSIDER_TABLES; by default considered i.e. == 1 */
   int ncols;
   ODB_Tags *tags;
   int *ntag;
@@ -517,10 +562,12 @@ typedef struct _ODB_Funcs {
   int   (*select)(void *p, ODB_PE_Info *PEinfo, int phase, void *feedback);
   ODB_PE_Info *(*peinfo)(void *p);
   void  (*cancel)(void *p);
+  /* 64-bit floating point values */
   int   (*dget)(void *p,       double d[], 
 	        int ldimd, int nrows, int ncols, int procid, const int flag[]);
   int   (*dput)(void *p, const double d[], 
 	        int ldimd, int nrows, int ncols, int procid, const int flag[]);
+  /* 32-bit integer values */
   int   (*iget)(void *p,       int d[], 
 	        int ldimd, int nrows, int ncols, int procid, const int flag[]);
   int   (*iput)(void *p, const int d[], 
@@ -545,6 +592,7 @@ typedef struct _ODB_PoolMask {
 	 	     Entries [it-1][1..npools] : =1 if particular pool is to be INCLUDED
 		                                 =0 if particular pool is to be EXCLUDED
 		  */
+  char *dbname;
   struct _ODB_PoolMask *next;
 } ODB_PoolMask;
 
@@ -756,7 +804,24 @@ extern ODB_PoolMask *
 ODB_get_poolmask_by_handle(int handle);
 
 extern void
-codb_reset_poolmask_(const int *handle);
+codb_reset_poolmask_(const int *handle,
+		     const int *ithread);
+
+extern void
+codb_print_poolmask_(const int *handle,
+		     const int *ithread);
+
+extern void 
+apply_poolmasking_(const int *khandle, const int *kversion, 
+		   const char *cdlabel, const int *kvlabel,
+		   const int *ktslot, const int *kobstype, const int *kcodetype, const int *ksensor,
+		   const int *ksubtype, const int *kbufrtype, const int *ksatinst
+		   /* Hidden arguments */
+		   , int cdlabel_len);
+
+extern void
+codb_poolmasking_status_(const int *handle,
+			 int *retcode);
 
 extern void
 codb_toggle_poolmask_(const int *handle, 
@@ -764,8 +829,14 @@ codb_toggle_poolmask_(const int *handle,
 		      int *oldvalue);
 
 extern void
+codb_end_poolmask_(const int *handle);
+
+extern void
 codb_init_poolmask_(const int *handle,
-		    const int *poolnos_in);
+		    const char *dbname,
+		    const int *poolnos_in
+		    /* Hidden arguments */
+		    ,int dbname_len);
 
 extern void
 codb_get_poolmask_(const int *handle,
@@ -777,7 +848,8 @@ codb_get_poolmask_(const int *handle,
 extern void
 codb_set_poolmask_(const int *handle,
 		   const int *poolnos_in,
-		   const int  poolnos[]);
+		   const int  poolnos[],
+		   const int *onoff);
 
 extern void
 odb_flpcheck_(const double d[],
@@ -799,6 +871,21 @@ odb_intcheck_(const double d[],
 
 extern FILE *
 ODB_getprt_FP();
+
+extern void
+codb_consider_table_(const int *handle,
+		     const char *tblname, /* Must begin with '@' in front of */
+		     int *option_code, /* -1 = get info; 1/0 = set consider/not_consider'ness */
+		     int *retcode,     /* previous value of consider'ness */
+		     /* Hidden arguments */
+		     int tblname_len);
+
+extern void
+codb_print_flags_file_(const char *dbname,
+		       const int *myproc,
+		       int *retcode,
+		       /* Hidden arguments */
+		       int dbname_len);
 
 extern void
 codb_static_init_(const char *dbname,
@@ -895,6 +982,14 @@ codb_envtransf_(const char *in,
 		/* Hidden arguments */
 		      int  in_len,
 		const int  out_len);
+
+extern void 
+codb_truename_(const char *in,
+	             char *out,
+	              int *retcode,
+	       /* Hidden arguments */
+	             int  in_len,
+	       const int  out_len);
 
 extern void
 codb_pc_filter_(const char *in,
@@ -1350,8 +1445,17 @@ codb_filesize_(const char *filename,
 
 extern void
 codb_remove_file_(const char *filename,
+		  int *retcode,
                   /* Hidden arguments */
                   int filename_len);
+
+extern void
+codb_rename_file_(const char *oldfile,
+		  const char *newfile,
+		  int *retcode,
+                  /* Hidden arguments */
+		  int newfile_len,
+                  int oldfile_len);
 
 extern void
 codb_tablesize_(const char *dbname,
@@ -1593,10 +1697,11 @@ extern char   *add_alist(const char *p);
 
 /* Consistent logical filenames for TABLEs */
 
-#define MakeFileName(filename, dbname, table, poolno) { \
- ALLOC(filename, strlen(dbname) + strlen(table) + 20); \
+/* Since ALLOCX may use alloca(), don't encapsulate the MakeFileName around {}'s 
+   Please note that you have to use FREEX, not FREE-macro to deallocate "filename" */
+#define MakeFileName(filename, dbname, table, poolno) \
+ ALLOCX(filename, strlen(dbname) + strlen(table) + 20); \
  sprintf(filename, "%s.%s.%d", dbname, table, poolno); \
-}
 
 #ifdef ODB_GENCODE
 /* For generated codes only */
@@ -2112,7 +2217,7 @@ Lookup_T_##Table(void *T, int *Nrows, int *Ncols) \
       return -2; /* Error */ \
     } \
     if (Nrows) *Nrows = Ninfo[1]; \
-    FREE(filename); \
+    FREEX(filename); \
   } \
   else { \
     if (Nrows) *Nrows = P->Nrows; \
@@ -2137,6 +2242,13 @@ Dbase##_Load_T_##Table(void *T) \
     int lookup_only = 0; \
     FILE *do_trace = ODB_trace_fp(); \
     ODB_Pool *Pool = P->Funcs->pool; \
+    if (!P->Funcs->is_considered) { \
+      /* msgpass_obsdata() didn't load the table and yet it is now requested ==> abort */ \
+      fprintf(stderr,\
+              "***Error: Table '%s' has not been considered. Please check your ODB_CONSIDER_TABLES\n",\
+              #Table); \
+      raise(SIGABRT); return -4; /* Error */ \
+    } \
     MakeFileName(filename, ODB_LABEL, #Table, PoolNo); \
     if (do_trace) { \
       ODB_Trace TracE; \
@@ -2179,10 +2291,10 @@ Dbase##_Load_T_##Table(void *T) \
 
 #define PostLoadTable(Table) \
     if (Nbytes > 0) { rc = newio_Close32(&fp_idx, filename, ODB_LABEL, #Table, "load:close", \
-					 "(load:close)", P->Handle, P->PoolNo \
+					 "(load:close)", P->Handle, P->PoolNo, Ninfo, INFOLEN \
 					 ); \
 		    } \
-    FREE(filename); \
+    FREEX(filename); \
     P->Is_loaded = 1; \
     if (do_trace) { \
       ODB_Trace TracE; \
@@ -2223,7 +2335,7 @@ Dbase##_Store_T_##Table(void *T) \
   MakeFileName(filename, ODB_LABEL, table, PoolNo); \
   if (!P->Is_new && !P->Is_loaded) { \
     int size = newio_Size32(filename, ODB_LABEL, table, Handle, PoolNo); \
-    if (size >= 0) { FREE(filename); return Nbytes; /* Is indeed created => return */ } \
+    if (size >= 0) { FREEX(filename); return Nbytes; /* Is indeed created => return */ } \
   } \
   if (do_trace) { \
     ODB_Trace TracE; \
@@ -2257,10 +2369,10 @@ Dbase##_Store_T_##Table(void *T) \
 
 #define PostStoreTable(Table) \
   if (Nbytes > 0) { rc = newio_Close32(&fp_idx, filename, ODB_LABEL, table, "store:close", \
-				       "(store:close)", Handle, PoolNo \
+				       "(store:close)", Handle, PoolNo, Ninfo, INFOLEN \
 				       ); \
 		  } \
-  FREE(filename); \
+  FREEX(filename); \
   P->Is_new = 0; \
   if (do_trace) { \
     ODB_Trace TracE; \

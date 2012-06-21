@@ -1,4 +1,4 @@
-SUBROUTINE EJGVCOR(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,KSPSTA,KSPEND)
+SUBROUTINE EJGVCOR(PSPVORG,PSPDIVG,PSPTG,PSPGFLG,PSPSPG,KSPSTA,KSPEND)
 
 !**** *JGVCOR*    - TRANSFORMATION OF MODEL FIELDS
 
@@ -17,7 +17,7 @@ SUBROUTINE EJGVCOR(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,KSPSTA,KSPEND)
 !        PSPVORG Vorticity columns                      (input/output)
 !        PSPDIVG Divergence columns                     (input/output)
 !        PSPTG   Temperature columns                    (input/output)
-!        PSPQG   Humidity columns                       (input/output)
+!        PSPGFL  GFL columns                            (input/output)
 !        PSPSPG  Surface pressure                       (input/output)
 !        KSPSTA  First Spectral column                  (input)
 !        KSPEND  Last Spectral column                   (input)
@@ -52,12 +52,13 @@ SUBROUTINE EJGVCOR(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,KSPSTA,KSPEND)
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NMSMAX
-USE YOMJG    , ONLY : LNOQ     ,FGEDVNS  ,&
+USE YOMJG    , ONLY : FGEDVNS  ,&
            &FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,FGEDVND  ,FGEGVND  ,&
            &FGEDVNQ  ,FGEGVNQ
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV
 USE YOMLAP   , ONLY : NVALUE
 USE YEMLAP   , ONLY : MVALUE
+USE YOM_YGFL , ONLY : YQ
 
 
 IMPLICIT NONE
@@ -66,5 +67,5 @@ IMPLICIT NONE
 
 INTEGER_M,INTENT(IN) :: KSPSTA,KSPEND
 REAL_B,INTENT(INOUT) :: PSPVORG(:,:),PSPDIVG(:,:)
-REAL_B,INTENT(INOUT) :: PSPTG(:,:),PSPQG(:,:),PSPSPG(:)
+REAL_B,INTENT(INOUT) :: PSPTG(:,:),PSPGFLG(:,:,:),PSPSPG(:)
 END SUBROUTINE EJGVCOR

@@ -21,6 +21,9 @@ aux/cma_read.c
 aux/cma_readb.c
 aux/cma_readi.c
 aux/cma_rewind.c
+aux/cma_seek.c
+aux/cma_seekb.c
+aux/cma_seeki.c
 aux/cma_stat.c
 aux/cma_wrapup.c
 aux/cma_write.c
@@ -29,6 +32,7 @@ aux/cma_writei.c
 aux/disk2mrfs.c
 aux/filesize.c
 aux/fileutil.c
+aux/ioassign_hash.c
 aux/ioassign_read.c
 aux/ioassign_write.c
 aux/ioconcat.c
@@ -73,6 +77,7 @@ bufr2odb/bufr2odb_aircraft.F90
 bufr2odb/bufr2odb_airs.F90
 bufr2odb/bufr2odb_atovs.F90
 bufr2odb/bufr2odb_grad.F90
+bufr2odb/bufr2odb_msg.F90
 bufr2odb/bufr2odb_paob.F90
 bufr2odb/bufr2odb_qscat.F90
 bufr2odb/bufr2odb_reo3.F90
@@ -104,6 +109,7 @@ bufr2odb/odb2bufr_dep_127.F90
 bufr2odb/odb2bufr_dep_137.F90
 bufr2odb/odb2bufr_dep_142.F90
 bufr2odb/odb2bufr_dep_164.F90
+bufr2odb/odb2bufr_dep_189.F90
 bufr2odb/odb2bufr_dep_206.F90
 bufr2odb/odb2bufr_fos_001.F90
 bufr2odb/odb2bufr_fos_021.F90
@@ -119,6 +125,7 @@ bufr2odb/odb2bufr_fos_127.F90
 bufr2odb/odb2bufr_fos_137.F90
 bufr2odb/odb2bufr_fos_142.F90
 bufr2odb/odb2bufr_fos_164.F90
+bufr2odb/odb2bufr_fos_189.F90
 bufr2odb/odb2bufr_fos_206.F90
 bufr2odb/odb2bufr_qc_001.F90
 bufr2odb/odb2bufr_qc_021.F90
@@ -134,6 +141,7 @@ bufr2odb/odb2bufr_qc_127.F90
 bufr2odb/odb2bufr_qc_137.F90
 bufr2odb/odb2bufr_qc_142.F90
 bufr2odb/odb2bufr_qc_164.F90
+bufr2odb/odb2bufr_qc_189.F90
 bufr2odb/odb2bufr_qc_206.F90
 bufr2odb/odb2bufr_summary.F90
 bufr2odb/p.F90
@@ -217,14 +225,16 @@ lib/apply_poolmasking.F90
 lib/cmdbkeys.c
 lib/codb.c
 lib/codb_distribute.F90
+lib/codb_truename.c
+lib/cread_iomap.c
+lib/create_iomap.F90
 lib/create_statid.F90
 lib/ctransfer.c
 lib/ctx.c
 lib/dynlink.c
 lib/errtrap.c
 lib/forfunc.c
-lib/get_max_threads.F90
-lib/get_thread_id.F90
+lib/fwrite_iomap.F90
 lib/hashing.c
 lib/init_region.c
 lib/iolockdb.F90
@@ -281,11 +291,13 @@ tools/Odb2bufr.F90
 tools/Odbtools.F90
 tools/Plotobs.F90
 tools/Split_bufr_data.F90
+tools/Split_timeslot_bufr_data.F90
 tools/Viewer.F90
 tools/b4.c
 tools/conv_le2be.c
 tools/dd2ddl.c
 tools/dtfilt.c
+tools/hcat.c
 tools/ioassign.c
 tools/mr2d_create.c
 tools/mr2d_split.c
@@ -293,3 +305,4 @@ tools/numproducts.c
 tools/pcma_main.c
 tools/qtar.c
 tools/scheduler.c
+tools/xldummy.c

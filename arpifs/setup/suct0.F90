@@ -46,6 +46,9 @@ USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,LVSPLIP
 USE YOMPLDSW , ONLY : LOPT_SCALAR,LOPT_RS6K
 USE YEMCT0   , ONLY : NFRLSG, LRDLSG
 USE YOMMP    , ONLY : MP_TYPE ,MBX_SIZE, LIMP, LIMP_NOOLAP
+USE YOMJFH   , ONLY : N_VMASS
+USE YOMGSTATS, ONLY : LSYNCSTATS,LSTATS,LSTATS_OMP ,&
+            &LSTATS_COMMS,LTRACE_STATS,LDETAILED_STATS
 
 #ifdef DOC
 
@@ -144,6 +147,7 @@ USE YOMMP    , ONLY : MP_TYPE ,MBX_SIZE, LIMP, LIMP_NOOLAP
 !        Modified 01-07-06 by K. YESSAD: lvercor=.true. for SL3TL.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib 02-01-21 default value for LSLAG
+!        Modified 03-01-03 by J. HAGUE: added MASS VF Option (N_VMASS)
 !        J. Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
 !        Modified 02-09-06 by C. Moussy( via jma): LTENC,LALLTC,RTENC
 !        Modified 03-01-21 by D.Giard : no LSLAG for creation of clim files
@@ -705,7 +709,7 @@ LL_CONF_EXISTS=(NCONF == 1) &
  & .OR.(NCONF == 901).OR.(NCONF == 903) &
  & .OR.(NCONF == 911).OR.(NCONF == 912) &
  & .OR.(NCONF == 923) &
- & .OR.(NCONF == 931) &
+ & .OR.(NCONF == 931).OR.(NCONF == 932) &
  & .OR.(NCONF == 940) &
  & .OR.(NCONF == 951)
 IF (.NOT.LL_CONF_EXISTS) THEN
@@ -768,7 +772,6 @@ IF (LELAM) THEN
   NOPGMR =0
   LSIDG  =.FALSE.
 ENDIF
-
 
 IF (LRETCFOU.AND.LWRTCFOU) THEN
   CALL ABOR1('SUCT0: LRETCFOU and LWRTCFOU cannot be both to TRUE.')
@@ -849,7 +852,6 @@ IF (LNHDYN.AND.LPC_OLD.AND.&
   LTRAJNH=.TRUE.
 ENDIF
 
-
 !      -----------------------------------------------------------
 !*       3.    Print final values.
 !              ------------------
@@ -868,6 +870,7 @@ WRITE(UNIT=KULOUT,FMT='('' LVSPLIP = '',L2)') LVSPLIP
 WRITE(UNIT=KULOUT,FMT='('' CNMEXP = '',A16)')CNMEXP
 WRITE(UNIT=KULOUT,FMT='('' CFPATH  = '',A200)') CFPATH
 WRITE(UNIT=KULOUT,FMT='('' LSLAG = '',L2,'' LSLPHY = '',L2)')LSLAG,LSLPHY
+WRITE(UNIT=KULOUT,FMT='('' LFULLIMP = '',L2)') LFULLIMP
 WRITE(UNIT=KULOUT,FMT='('' LRUBC = '',L2)') LRUBC
 WRITE(UNIT=KULOUT,FMT='('' LVSLWBC = '',L2)') LVSLWBC
 WRITE(UNIT=KULOUT,FMT='('' LSPRT = '',L2,'' LNHDYN = '',L2 &
@@ -978,6 +981,13 @@ WRITE(NULOUT,'(A,L2,A,L2)')&
  & ' LIMP= ',LIMP,' LIMP_NOOLAP= ',LIMP_NOOLAP
 WRITE(NULOUT,'(A,I10,A,I10)')&
  & ' MP_TYPE= ',MP_TYPE,' MBX_SIZE= ',MBX_SIZE
+WRITE(NULOUT,'(A,I10)') ' N_VMASS= ',N_VMASS
+!     ------------------------------------------------------------------
+!  GSTATS  printing
+WRITE(NULOUT,'(''LSTATS,LSYNCSTATS,LDETAILED_STATS '')')
+WRITE(NULOUT,'(3(1X,L4))') LSTATS,LSYNCSTATS,LDETAILED_STATS
+WRITE(NULOUT,'(''LSTATS_COMMS,LSTATS_OMP,LTRACE_STATS '')')
+WRITE(NULOUT,'(3(1X,L4))') LSTATS_COMMS,LSTATS_OMP,LTRACE_STATS
 !     ------------------------------------------------------------------
 RETURN
 END SUBROUTINE SUCT0

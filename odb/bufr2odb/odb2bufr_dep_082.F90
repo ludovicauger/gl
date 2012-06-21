@@ -106,12 +106,13 @@
     INTEGER_M                  :: ioffset
     INTEGER_M                  :: n
     INTEGER_M                  :: jbodyold
-    INTEGER_M                  :: rdbtype
+    INTEGER_M                  :: rdbtype, ios
 
     INTEGER_M, parameter      :: number_of_departures=4
 
-    INTEGER_M,parameter        :: subsets_to_pack=250
+    INTEGER_M                  :: subsets_to_pack
     INTEGER_M                  :: isubs
+    INTEGER_M                  :: iword
 
     REAL_B                    :: dep_val
 
@@ -155,6 +156,7 @@ implicit none
     jbody = 1
     values=rvind
 
+    subsets_to_pack=250
 
 !   Create content of section 2
 
@@ -385,6 +387,15 @@ implicit none
         jbufr = jbufr + 1
         tmpbufr(1:bufrlen(jbufr)) = bufr(bufroff(jbufr)+1:bufroff(jbufr)+bufrlen(jbufr),1)
         bufr_offset = hdr(jhdr,1)
+
+        iword=bufrlen(jbufr)/8+1
+        call bus012(iword,tmpbufr,ksup,ksec0,ksec1,ksec2,ierr)
+        if(ierr /= 0) then
+           print*,'bus012 : ierr=',ierr
+           call bexit(2)
+        end if
+
+
       endif
 !----------------------
 !     Create bufr message containing analysis variables and departures
@@ -410,7 +421,13 @@ implicit none
          second=reminder - minute*100
 
          yident=transfer(hdr(jhdr,i_statid),yident)
-         read(yident,'(i8)') station_o
+         read(yident,'(i8)',iostat=ios) station_o
+         if(ios /= 0) then
+            print*,'Internal read error ',ios
+            print*,'Statid =',yident , ' Subtype =',isubtype
+            print*,'station_o set to zero'
+            station_o=0
+         end if
 
 
          latitude=hdr(jhdr,i_lat)

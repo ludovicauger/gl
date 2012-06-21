@@ -59,6 +59,7 @@
     INTEGER_M rc, npools, poolno
     REAL_B str_real8
 
+    REAL_B  , parameter :: eps=1.0E-6_JPRB
 
     REAL_B, allocatable :: hdr(:,:)
     REAL_B, allocatable :: body(:,:)
@@ -82,7 +83,7 @@
     INTEGER_M                 :: ir
     INTEGER_M                 :: iunit
     INTEGER_M                 :: ierr
-    INTEGER_M                 :: ibst
+    INTEGER_M                 :: ibst, ios
     INTEGER_M                 :: ind_008024,ind_222000
     INTEGER_M                 :: ind_pressure
     INTEGER_M                 :: ik
@@ -129,7 +130,7 @@
 
  INTEGER_M              , intent(inout)    :: h
  INTEGER_M              , intent(inout)    :: message_number
- INTEGER_M              , intent(inout) :: kerr
+ INTEGER_M              , intent(inout)    :: kerr
 
 
 !--------------------------------------------------------------------------------------
@@ -175,7 +176,7 @@
     end if
 
     if(ksec1(7) == 96) then
-       number_of_levels=vals(21)
+       number_of_levels=values(21)
        if(number_of_levels == 0) return
     elseif(ksec1(7) ==  95 ) then
        number_of_levels=43
@@ -379,8 +380,33 @@
       end if
 
       if(i_001001 /= 0) then
+         if(abs(vals(i_001001)-rvind) < eps .or. abs(vals(i_001002)-rvind) < eps ) then
+            print*,'Block or station number missing.'
+            print*,'The observation is skipped.'
+            deallocate(hdr)
+            deallocate(body)
+            deallocate(errstat)
+            deallocate(bufr)
+            return
+         elseif(vals(i_001001) > 99. .or. vals(i_001002) > 999) then
+            print*,'Block/station number greater than 99/999.'
+            print*,'This observation is skipped.'
+            deallocate(hdr)
+            deallocate(body)
+            deallocate(errstat)
+            deallocate(bufr)
+            return
+         end if 
          ibst=my_nint(vals(i_001001)*1000+vals(i_001002))
-         write(csgn(i),'(i5.5)') ibst
+         write(csgn(i),'(i5.5)',iostat=ios) ibst
+         if(ios /= 0) then
+            print*,'Internal write error for identifier. The observation is skipped.'
+            deallocate(hdr)
+            deallocate(body)
+            deallocate(errstat)
+            deallocate(bufr)
+            return
+         end if
       else
          print*,'Block number is missing'
          call bexit(2)
@@ -444,7 +470,7 @@
 
 
       if(ksec1(7) == 96) then
-         number_of_levels=vals(21)
+         number_of_levels=vals(27)
       elseif(ksec1(7) ==  95 ) then
          number_of_levels=43
       end if

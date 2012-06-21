@@ -80,7 +80,7 @@
 !   Local variable
 
 
-    INTEGER_M, parameter      :: eps=1.0E-6_JPRB
+    REAL_B, parameter         :: eps=1.0E-6_JPRB
     INTEGER_M                 :: i,ix,ii,iii,n,j,k,iy
     INTEGER_M                 :: narg
     INTEGER_M                 :: ic
@@ -504,9 +504,9 @@
          start=start+5
       end if
 
-      B_index = 0
 
       do iy=start,start+inc
+        B_index = 0
       do ix=1,size(B_list)
         if(kboxr(iy) == B_list(ix)) then
            B_index(ix)=iy
@@ -519,7 +519,7 @@
 
 
       
-      do j=1,size(B_list)
+      do j=1,size(B_list)    ! Number of variables
 
       if(B_index(j) == 0) cycle
 
@@ -677,40 +677,6 @@
            errstat(jobs, m_repres_error   ) = -nvind
            errstat(jobs, m_pers_error     ) = -nvind
            errstat(jobs, m_fg_error       ) = -nvind
-
-!          Thickness
-!          ----------
-
-!          jobs=jobs+1
-!          entry_number=entry_number+1
-
-!          val= g_dz
-
-!          body(jobs,j_varno)  = val
-!          if(i_007004  /= 0) then
-!             body(jobs,j_vertco_type) = g_pressure
-!          end if
-!          br=0
-!          ival=0
-!          irval=0
-
-!          body(jobs,j_rdbflag)=irval
-!          body(jobs,j_entryno)=entry_number
-!          if(i_007004 /= 0) then
-!             body(jobs,j_press)=vals(i_007004)
-!          end if
-!          body(jobs,j_press_rl)=vals(i_007004-1)
-!          body(jobs,j_obsvalue)=-nvind
-!          body(jobs,j_an_depar)=-nvind
-!          body(jobs,j_fg_depar)=-nvind
-!          body(jobs,j_fg_check_1)=-nvind
-!          body(jobs,j_fg_check_2)=-nvind
-
-!          errstat(jobs, m_final_obs_error) = -nvind
-!          errstat(jobs, m_obs_error      ) = -nvind
-!          errstat(jobs, m_repres_error   ) = -nvind
-!          errstat(jobs, m_pers_error     ) = -nvind
-!          errstat(jobs, m_fg_error       ) = -nvind
 
 
        case default

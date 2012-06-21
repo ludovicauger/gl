@@ -39,6 +39,7 @@ USE YOMVRTL  , ONLY : LTLINT
 USE YOMCOSJB , ONLY : FJBCOST
 USE YOMCOSJO , ONLY : JOT      ,FJOS
 USE YOMCMA   , ONLY : NMXOTP
+USE MODEL_ERROR, ONLY: FJQCOST
 USE YOMVAR   , ONLY : LAVARC
 
 IMPLICIT NONE
@@ -71,6 +72,9 @@ ENDIF
 IF(LSIMOB.OR.LAVARC)THEN
   CALL SUJR
 ENDIF
+
+!*       5.    SETUP OF JQ
+FJQCOST=_ZERO_
 
 !     ------------------------------------------------------------------
 

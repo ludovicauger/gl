@@ -43,49 +43,67 @@ trace_stat(boolean final_call)
   PRIVATE long long int gethwm();
   PRIVATE void pr_infos(double *size, double *rssize);
 #elif defined(RS6K)
+  extern long long int getstk_();
   extern long long int gethwm_();
+  extern long long int getrss_();
+  extern long long int getcurheap_();
+  extern long long int getpag_();
 #else
   int option = 1;
 #endif
-  double hwm, stack;
+  double hwm, maxrss, rssnow, stack, paging;
   double wall, cpu;
 
 #ifdef VPP
   hwm = gethwm_();
+  maxrss = hwm;
+  rssnow = maxrss;
   stack = getstackusage_odb();
+  paging = 0;
   wall = util_walltime_();
   cpu = util_cputime_();
 #elif defined(SGI)
-  /*
-     hwm = gethwm(); 
-     stack = 0;
-  */
-  pr_infos(&hwm, &stack);
+  pr_infos(&hwm, &stack); /* stack is misleading; is actually maxrss for SGI */
+  maxrss = stack;
+  rssnow = maxrss;
+  paging = 0;
   wall = util_walltime_();
   cpu = util_cputime_();
 #elif defined(RS6K)
   hwm = gethwm_(); 
-  stack = 0; /* or current resident size : not implemented yet; looking for SGIs impl. */
+  maxrss = getrss_();
+  rssnow = getcurheap_();
+  stack = getstk_();
+  paging = getpag_();
   wall = util_walltime_();
   cpu = util_cputime_();
 #else
   hwm = 8.0 * util_ihpstat_(&option);
+  maxrss = hwm;
+  rssnow = maxrss;
   stack = 0;
+  paging = 0;
   wall = util_walltime_();
   cpu = util_cputime_();
 #endif
 
-  if (hwm > MEGA || stack > MEGA) {
-    sprintf(buf,"%6.1fM %6.1fM %9.2f %9.2f",
+  if (hwm > MEGA || maxrss > MEGA || rssnow > MEGA || stack > MEGA) {
+    sprintf(buf,"%.1fM\t%.1fM\t%.1fM\t%.1fM\t%.0f\t%.2f\t%.2f",
 	    hwm/MEGA, 
+	    maxrss/MEGA, 
+	    rssnow/MEGA, 
 	    stack/MEGA,
+	    paging,
 	    wall,
 	    cpu);
   }
   else {
-    sprintf(buf,"%6.1fK %6.1fK %9.2f %9.2f",
+    sprintf(buf,"%.1fK\t%.1fK\t%.1fK\t%.1fK\t%.0f\t%.2f\t%.2f",
 	    hwm/KILO, 
+	    maxrss/KILO, 
+	    rssnow/KILO, 
 	    stack/KILO,
+	    paging,
 	    wall,
 	    cpu);
   }

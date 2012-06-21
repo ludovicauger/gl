@@ -14,7 +14,7 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY    ,LMAP
 USE YEMGSL   , ONLY : RIPORE   ,RJPORE   ,REGPK    ,RNOBILE  ,&
             &RLON0R   ,REBETA   ,RHSUD    ,RMERCAT  ,RESBETA  ,&
             &RECBETA
-
+USE YOMJFH   , ONLY : N_VMASS
 #ifdef DOC
 !**** *ELARCHE  -  semi-Lagrangian scheme:
 !                  research of (lat,lon) coordinates of the
@@ -117,6 +117,7 @@ USE YEMGSL   , ONLY : RIPORE   ,RJPORE   ,REGPK    ,RNOBILE  ,&
 !       R. El Khatib : 01-12-06 Cleaning sm variables
 !       28 FEB 2002: K. YESSAD: cleaning + pruning + option LVERCOR=T
 !    R. El Khatib : 01-12-06 Cleaning sm variables
+!    A. Bogatchev: 03-09-19 Protection against use of MASS library vector routines
 !     -----------------------------------------------------------------
 #endif
 
@@ -157,7 +158,11 @@ REAL_B :: ZAA, ZCODLAM, ZCOPHI, ZCOSCO, ZCOSLAT, ZCOSLON,&
 
 !        0. Initialization.
 !        ------------------
-
+! Protection against use of MASS library vector routines
+IF(N_VMASS > 0) THEN
+ CALL ABOR1(' ELARCHE: ALADIN DOES NOT USE THE MASS LIBRARY VECTOR ROUTINES')
+ENDIF
+!
 ZDLUN   = REAL(NDLUNG,JPRB)
 ZDGUN   = REAL(NDGUNG,JPRB)
 

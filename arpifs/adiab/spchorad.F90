@@ -1,23 +1,20 @@
 SUBROUTINE SPCHORAD(CDCONF,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
-                    &PSPQ,PSPO3,PSPSV,PSPSP,PSPAUX,PSPTALLG)
+                    &PSPGFL,PSPSP,PSPTALLG)
 
 
 #include "tsmbkind.h"
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,&
-            &NSMAX    ,NUMP     ,LSPQ    ,LSPO3
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,&
+            &NSMAX    ,NUMP    ,NS3D
 USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,NPRTRV
-USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
-            &RDIO3    ,&
-            &RDISV    ,RDISP    ,RCORDIT  ,RDHU    ,&
+USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,&
+            &RDISP    ,RCORDIT  ,RDHU    ,&
             &TDT      ,LFREIN
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,&
             &RLAPDI   ,RLAPIN
-USE YOMNMIA  , ONLY : LNMIRQ
-USE YOMVAR   , ONLY : LJC
 USE YOMNUD   , ONLY : LNUDG
-
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 #ifdef DOC
 !     ------------------------------------------------------------------
 
@@ -37,11 +34,9 @@ USE YOMNUD   , ONLY : LNUDG
 !                              PSPVOR - Vorticity columns
 !                              PSPDIV - Divergence columns
 !                              PSPT   - Temperature columns
-!                              PSPQ   - Humidity columns
-!                              PSPO3  - Thermodynamical ozone columns
+!                              PSPGFL - GFL columns
 !                              PSPSV  - Passive Scalar columns
 !                              PSPSP  - Surface Pressure
-!                              PSPAUX - Auxiliary Fields
 !                              PSPTALLG - Temperature for all levels
 
 
@@ -85,11 +80,8 @@ INTEGER_M,INTENT(IN)     :: KSTA,KEND
 REAL_B,INTENT(INOUT)     :: PSPVOR(:,:)
 REAL_B,INTENT(INOUT)     :: PSPDIV(:,:)
 REAL_B,INTENT(INOUT)     :: PSPT  (:,:)
-REAL_B,INTENT(INOUT)     :: PSPQ  (:,:)
-REAL_B,INTENT(INOUT)     :: PSPO3 (:,:)
-REAL_B,INTENT(INOUT)     :: PSPSV (:,:,:)
+REAL_B,INTENT(INOUT)     :: PSPGFL(:,:,:)
 REAL_B,INTENT(INOUT)     :: PSPSP (:)
-REAL_B,INTENT(INOUT)     :: PSPAUX(:,:,:)
 REAL_B,INTENT(IN)        :: PSPTALLG(:,:)
 
 ! === END OF INTERFACE BLOCK ===
@@ -97,15 +89,13 @@ REAL_B,INTENT(IN)        :: PSPTALLG(:,:)
 !     ------------------------------------------------------------------
 
 ! * LOCAL REAL ARRAYS:
-REAL_B :: ZSPX(NFLEVL*(2+NFTHER+NFPASS)+1,0:NSMAX,2)
-REAL_B :: ZSPY(NFLEVL*(2+NFTHER+NFPASS)+1,0:NSMAX,2)
+REAL_B :: ZSPX(NFLEVL*NS3D+1,0:NSMAX,2)
+REAL_B :: ZSPY(NFLEVL*NS3D+1,0:NSMAX,2)
 REAL_B,ALLOCATABLE :: ZSPXTG(:,:,:,:)
 
 ! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IL, ILEV0, ILL, IM, IN, &
-             &INUM_TH, INUM_T, INUM_Q, INUM_O3, &
-             &IS0, JLEV,&
-             &JLEVG, JLEVL, JMLOC, JN, JSE, JSP, JVAR
+INTEGER_M :: IJSE, ILEV0, ILL, IM, IN, IS0, INUM_GFL0, &
+             &JLEV, JLEVG, JMLOC, JN, JSP, JGFL
 
 ! * LOCAL REAL SCALARS:
 REAL_B :: ZLAPDI, ZLAPIN
@@ -119,18 +109,6 @@ ILEV0=NPTRLL(MYSETV) - 1
 
 !  The use of NVALUE must match the definition in sulap.F
 !  NVALUE is the value of N for the index given (1:NSPEC2)
-
-! * Indices for ZSPX and ZSPY (part containing thermodynamic variables):
-INUM_TH=1
-INUM_T=INUM_TH
-IF (LSPQ) THEN
-  INUM_TH=INUM_TH+1
-  INUM_Q=INUM_TH
-ENDIF
-IF (LSPO3) THEN
-  INUM_TH=INUM_TH+1
-  INUM_O3=INUM_TH
-ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -161,15 +139,9 @@ IF (NCONF == 1&
 
 CALL GSTATS(1035,0)
 
-!$OMP PARALLEL DO PRIVATE(JSP,JLEVG,IN,JVAR)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JSP,JLEVG,IN,JGFL)
         DO JSP=KSTA,KEND
           IN=NVALUE(JSP)
-          DO JVAR=1,NFPASS
-            DO JLEV=1,NFLEVL
-              PSPSV(JLEV,JSP,JVAR)=PSPSV(JLEV,JSP,JVAR)&
-               &/(_ONE_+TDT*RDISV(JLEV,IN))
-            ENDDO
-          ENDDO
           PSPSP(JSP)=PSPSP(JSP)/(_ONE_+TDT*RDISP(IN))
           IF (NPRTRV > 1) THEN
             DO JLEVG=1,NFLEVG
@@ -184,22 +156,21 @@ CALL GSTATS(1035,0)
                &RDITG(JLEVG,IN)/(_ONE_+TDT*RDITG(JLEVG,IN))
             ENDDO
           ENDIF
+          IN=NVALUE(JSP)
           DO JLEV=1,NFLEVL
-            IN=NVALUE(JSP)
             PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)/(_ONE_+TDT*RDIVOR(JLEV,IN))
             PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)/(_ONE_+TDT*RDIDIV(JLEV,IN))
             PSPT(JLEV,JSP)=PSPT(JLEV,JSP)/(_ONE_+TDT*RDITG(ILEV0+JLEV,IN))
           ENDDO
-          IF(LSPQ) THEN
-            DO JLEV=1,NFLEVL
-              PSPQ(JLEV,JSP)=PSPQ(JLEV,JSP)/(_ONE_+TDT*RDIQ(JLEV,IN))
-            ENDDO
-          ENDIF
-          IF(LSPO3) THEN
-            DO JLEV=1,NFLEVL
-              PSPO3(JLEV,JSP)=PSPO3(JLEV,JSP)/(_ONE_+TDT*RDIO3(JLEV,IN))
-            ENDDO
-          ENDIF
+          DO JGFL=1,YGFL%NUMFLDS
+            IF(YGFLC(JGFL)%LSP) THEN
+              DO JLEV=1,NFLEVL
+                PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
+                 & PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)/ &
+                 &(_ONE_+TDT*RDIGFL(JLEV,IN,YGFLC(JGFL)%MPSP))
+              ENDDO
+            ENDIF
+          ENDDO
         ENDDO
 !$OMP END PARALLEL DO
 
@@ -208,9 +179,16 @@ CALL GSTATS(1035,1)
 
       ELSEIF (NOPGMR == 2) THEN
 
+!       * The order in ZSPX, ZSPY and also in RHDU is assumed to be the
+!         following one for hydrostatic model: VOR,DIV,T,GFL,ln(prehyd).
+
+!       * Indices for ZSPX and ZSPY (part containing GFL variables):
+!         (INUM_GFL0 is 3 for HYD, 5 for NH).
+        INUM_GFL0=3
+
         IF (NPRTRV > 1) ALLOCATE (ZSPXTG(NFLEVG,0:NSMAX,2,NUMP))
 
-        ILL=NFLEVL*(2+NFTHER+NFPASS)+1
+        ILL=NFLEVL*NS3D+1
 
         ZSPX(:,:,:)=_ZERO_
         ZSPY(:,:,:)=_ZERO_
@@ -223,39 +201,30 @@ CALL GSTATS(1035,1)
 !               4.2  Unified horizontal diffusion scheme.
 
           DO JN=IM,NSMAX
-            JSE=NASM0(IM)+2*(JN-IM)
-            ZSPY(ILL,JN,1)=PSPSP(JSE  )
-            ZSPY(ILL,JN,2)=PSPSP(JSE+1)
-          ENDDO
-
-          DO JVAR=1,NFPASS
-            IL=NFLEVL*(2+NFTHER+JVAR-1)
-            DO JLEV=1,NFLEVL
-              DO JN=IM,NSMAX
-                JSE=NASM0(IM)+2*(JN-IM)
-                ZSPY(JLEV+IL,JN,1)=PSPSV(JLEV,JSE  ,JVAR)
-                ZSPY(JLEV+IL,JN,2)=PSPSV(JLEV,JSE+1,JVAR)
-              ENDDO
-            ENDDO
+            IJSE=NASM0(IM)+2*(JN-IM)
+            ZSPY(ILL,JN,1)=PSPSP(IJSE  )
+            ZSPY(ILL,JN,2)=PSPSP(IJSE+1)
           ENDDO
 
           DO JN=IM,NSMAX
-            JSE=NASM0(IM)+2*(JN-IM)
-            ZLAPDI=RLAPDI(NVALUE(JSE))
+            IJSE=NASM0(IM)+2*(JN-IM)
+            ZLAPDI=RLAPDI(NVALUE(IJSE))
             DO JLEV=1,NFLEVL
-              ZSPY(JLEV          ,JN,1)=PSPVOR(JLEV,JSE  )*ZLAPDI
-              ZSPY(JLEV          ,JN,2)=PSPVOR(JLEV,JSE+1)*ZLAPDI
-              ZSPY(JLEV +  NFLEVL,JN,1)=PSPDIV(JLEV,JSE  )*ZLAPDI
-              ZSPY(JLEV +  NFLEVL,JN,2)=PSPDIV(JLEV,JSE+1)*ZLAPDI
-              ZSPY(JLEV +(1+INUM_T)*NFLEVL,JN,1)=PSPT  (JLEV,JSE  )
-              ZSPY(JLEV +(1+INUM_T)*NFLEVL,JN,2)=PSPT  (JLEV,JSE+1)
-              IF (LSPQ) THEN
-                ZSPY(JLEV+(1+INUM_Q)*NFLEVL,JN,1)=PSPQ  (JLEV,JSE  )
-                ZSPY(JLEV+(1+INUM_Q)*NFLEVL,JN,2)=PSPQ  (JLEV,JSE+1)
-              ENDIF
-              IF (LSPO3) THEN
-                ZSPY(JLEV+(1+INUM_O3)*NFLEVL,JN,1)=PSPO3 (JLEV,JSE  )
-                ZSPY(JLEV+(1+INUM_O3)*NFLEVL,JN,2)=PSPO3 (JLEV,JSE+1)
+              ZSPY(JLEV          ,JN,1)=PSPVOR(JLEV,IJSE  )*ZLAPDI
+              ZSPY(JLEV          ,JN,2)=PSPVOR(JLEV,IJSE+1)*ZLAPDI
+              ZSPY(JLEV +  NFLEVL,JN,1)=PSPDIV(JLEV,IJSE  )*ZLAPDI
+              ZSPY(JLEV +  NFLEVL,JN,2)=PSPDIV(JLEV,IJSE+1)*ZLAPDI
+              ZSPY(JLEV +2*NFLEVL,JN,1)=PSPT  (JLEV,IJSE  )
+              ZSPY(JLEV +2*NFLEVL,JN,2)=PSPT  (JLEV,IJSE+1)
+            ENDDO
+            DO JGFL=1,YGFL%NUMFLDS
+              IF (YGFLC(JGFL)%LSP) THEN
+                DO JLEV=1,NFLEVL
+                  ZSPY(JLEV+(INUM_GFL0+YGFLC(JGFL)%MPSP-1)*NFLEVL,JN,1)=&
+                   &PSPGFL(JLEV,IJSE  ,YGFLC(JGFL)%MPSP)
+                  ZSPY(JLEV+(INUM_GFL0+YGFLC(JGFL)%MPSP-1)*NFLEVL,JN,2)=&
+                   &PSPGFL(JLEV,IJSE+1,YGFLC(JGFL)%MPSP)
+                ENDDO
               ENDIF
             ENDDO
 
@@ -265,14 +234,14 @@ CALL GSTATS(1035,1)
             DO JLEVG=1,NFLEVG
               IF (NPRTRV > 1) THEN
                 ZSPY(ILL,JN,1)=ZSPY(ILL,JN,1)&
-                 &+RCORDIT(JLEVG)*PSPTALLG(JLEVG,JSE  )
+                 &+RCORDIT(JLEVG)*PSPTALLG(JLEVG,IJSE  )
                 ZSPY(ILL,JN,2)=ZSPY(ILL,JN,2)&
-                 &+RCORDIT(JLEVG)*PSPTALLG(JLEVG,JSE+1)
+                 &+RCORDIT(JLEVG)*PSPTALLG(JLEVG,IJSE+1)
               ELSE
                 ZSPY(ILL,JN,1)=ZSPY(ILL,JN,1)&
-                 &+RCORDIT(JLEVG)*PSPT(JLEVG,JSE  )
+                 &+RCORDIT(JLEVG)*PSPT(JLEVG,IJSE  )
                 ZSPY(ILL,JN,2)=ZSPY(ILL,JN,2)&
-                 &+RCORDIT(JLEVG)*PSPT(JLEVG,JSE+1)
+                 &+RCORDIT(JLEVG)*PSPT(JLEVG,IJSE+1)
               ENDIF
             ENDDO
           ENDDO
@@ -301,51 +270,42 @@ CALL GSTATS(1035,1)
 !                 loop they are communicated to build up global version
 
             ZSPXTG(ILEV0+1:ILEV0+NFLEVL,:,:,JMLOC)=&
-             &ZSPX((1+INUM_T)*NFLEVL+1:(2+INUM_T)*NFLEVL,:,:)
+             &ZSPX(2*NFLEVL+1:3*NFLEVL,:,:)
           ENDIF
 
           DO JN=IM,NSMAX
-            JSE=NASM0(IM)+2*(JN-IM)
-            PSPSP(JSE  )=ZSPX(ILL,JN,1)
-            PSPSP(JSE+1)=ZSPX(ILL,JN,2)
-          ENDDO
-
-          DO JVAR=1,NFPASS
-            IL=NFLEVL*(2+NFTHER+JVAR-1)
-            DO JN=IM,NSMAX
-              JSE=NASM0(IM)+2*(JN-IM)
-              DO JLEV=1,NFLEVL
-                PSPSV(JLEV,JSE  ,JVAR)=ZSPX(JLEV+IL,JN,1)
-                PSPSV(JLEV,JSE+1,JVAR)=ZSPX(JLEV+IL,JN,2)
-              ENDDO
-            ENDDO
+            IJSE=NASM0(IM)+2*(JN-IM)
+            PSPSP(IJSE  )=ZSPX(ILL,JN,1)
+            PSPSP(IJSE+1)=ZSPX(ILL,JN,2)
           ENDDO
 
           DO JN=IM,NSMAX
-            JSE=NASM0(IM)+2*(JN-IM)
+            IJSE=NASM0(IM)+2*(JN-IM)
             ZLAPIN=RLAPIN(JN)
             IF (NPRTRV == 1) THEN
-              DO JLEVL=1,NFLEVL
-                PSPSP(JSE  )=PSPSP(JSE  )&
-                 &-RCORDIT(JLEVL)*ZSPX(JLEVL+(1+INUM_T)*NFLEVL,JN,1)
-                PSPSP(JSE+1)=PSPSP(JSE+1)&
-                 &-RCORDIT(JLEVL)*ZSPX(JLEVL+(1+INUM_T)*NFLEVL,JN,2)
+              DO JLEV=1,NFLEVL
+                PSPSP(IJSE  )=PSPSP(IJSE  )&
+                 &-RCORDIT(JLEV)*ZSPX(JLEV+2*NFLEVL,JN,1)
+                PSPSP(IJSE+1)=PSPSP(IJSE+1)&
+                 &-RCORDIT(JLEV)*ZSPX(JLEV+2*NFLEVL,JN,2)
               ENDDO
             ENDIF
             DO JLEV=1,NFLEVL
-              PSPVOR(JLEV,JSE  )=ZSPX(JLEV         ,JN,1)*ZLAPIN
-              PSPVOR(JLEV,JSE+1)=ZSPX(JLEV         ,JN,2)*ZLAPIN
-              PSPDIV(JLEV,JSE  )=ZSPX(JLEV+  NFLEVL,JN,1)*ZLAPIN
-              PSPDIV(JLEV,JSE+1)=ZSPX(JLEV+  NFLEVL,JN,2)*ZLAPIN
-              PSPT  (JLEV,JSE  )=ZSPX(JLEV+(1+INUM_T)*NFLEVL,JN,1)
-              PSPT  (JLEV,JSE+1)=ZSPX(JLEV+(1+INUM_T)*NFLEVL,JN,2)
-              IF(LSPQ) THEN
-                PSPQ(JLEV,JSE  )=ZSPX(JLEV+(1+INUM_Q)*NFLEVL,JN,1)
-                PSPQ(JLEV,JSE+1)=ZSPX(JLEV+(1+INUM_Q)*NFLEVL,JN,2)
-              ENDIF
-              IF(LSPO3) THEN
-                PSPO3(JLEV,JSE  )=ZSPX(JLEV+(1+INUM_O3)*NFLEVL,JN,1)
-                PSPO3(JLEV,JSE+1)=ZSPX(JLEV+(1+INUM_O3)*NFLEVL,JN,2)
+              PSPVOR(JLEV,IJSE  )=ZSPX(JLEV         ,JN,1)*ZLAPIN
+              PSPVOR(JLEV,IJSE+1)=ZSPX(JLEV         ,JN,2)*ZLAPIN
+              PSPDIV(JLEV,IJSE  )=ZSPX(JLEV+  NFLEVL,JN,1)*ZLAPIN
+              PSPDIV(JLEV,IJSE+1)=ZSPX(JLEV+  NFLEVL,JN,2)*ZLAPIN
+              PSPT  (JLEV,IJSE  )=ZSPX(JLEV+2*NFLEVL,JN,1)
+              PSPT  (JLEV,IJSE+1)=ZSPX(JLEV+2*NFLEVL,JN,2)
+            ENDDO
+            DO JGFL=1,YGFL%NUMFLDS
+              IF (YGFLC(JGFL)%LSP) THEN
+                DO JLEV=1,NFLEVL
+                  PSPGFL(JLEV,IJSE  ,YGFLC(JGFL)%MPSP)=&
+                   &ZSPX(JLEV+(INUM_GFL0+YGFLC(JGFL)%MPSP-1)*NFLEVL,JN,1)
+                  PSPGFL(JLEV,IJSE+1,YGFLC(JGFL)%MPSP)=&
+                   &ZSPX(JLEV+(INUM_GFL0+YGFLC(JGFL)%MPSP-1)*NFLEVL,JN,2)
+                ENDDO
               ENDIF
             ENDDO
           ENDDO
@@ -362,12 +322,12 @@ CALL GSTATS(1035,1)
           DO JMLOC=1,NUMP
             IM=MYMS(JMLOC)
             DO JN=IM,NSMAX
-              JSE=NASM0(IM)+2*(JN-IM)
+              IJSE=NASM0(IM)+2*(JN-IM)
               ZLAPIN=RLAPIN(JN)
               DO JLEVG=1,NFLEVG
-                PSPSP(JSE  )=PSPSP(JSE  )&
+                PSPSP(IJSE  )=PSPSP(IJSE  )&
                  &-RCORDIT(JLEVG)*ZSPXTG(JLEVG,JN,1,JMLOC)
-                PSPSP(JSE+1)=PSPSP(JSE+1)&
+                PSPSP(IJSE+1)=PSPSP(IJSE+1)&
                  &-RCORDIT(JLEVG)*ZSPXTG(JLEVG,JN,2,JMLOC)
               ENDDO
             ENDDO
@@ -388,37 +348,6 @@ CALL GSTATS(1035,1)
 
   IF (LFREIN) THEN
     CALL ABOR1('SPCDM : LFREIN not implemented for adjoint')
-
-!         DO JLEV=1,NFLEVL
-!           ILEVG=ILEV0+JLEV
-!           DO JSP=KSTA,KEND
-!             IN=NVALUE(JSP)
-!             ZCFL=ABS(TDT*0.5)*SQRT(ABS(RLAPDI(IN)))*VMAX(JLEV)
-!             ZFACFR= 1./(1.+RFREIN*MAX(0.,ZCFL-FLCCRI))
-!             PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)*ZFACFR
-!             PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)*ZFACFR
-!             PSPT  (JLEV,JSP)=(PSPT (JLEV,JSP)+RCORDIT(ILEVG)*
-!    &           PSPSP(JSP)*RFREIN*MAX(0.,ZCFL-FLCCRI))*ZFACFR
-!             IF(LSPQ) THEN
-!               PSPQ(JLEV,JSP)=PSPQ(JLEV,JSP)*ZFACFR
-!             ENDIF
-!             IF(LSPO3) THEN
-!               PSPO3(JLEV,JSP)=PSPO3(JLEV,JSP)*ZFACFR
-!             ENDIF
-!           ENDDO
-!         ENDDO
-
-!         DO JVAR=1,NFPASS
-!           DO JLEV=1,NFLEVL
-!             DO JSP=KSTA,KEND
-!               IN=NVALUE(JSP)
-!               ZCFL=ABS(TDT*0.5)*SQRT(ABS(RLAPDI(IN)))*VMAX(JLEV)
-!               ZFACFR= 1./(1.+RFREIN*MAX(0.,ZCFL-FLCCRI))
-!               PSPSV(JLEV,JSP,JVAR)=PSPSV(JLEV,JSP,JVAR)*ZFACFR
-!             ENDDO
-!           ENDDO
-!         ENDDO
-
   ENDIF
 
 !     ------------------------------------------------------------------

@@ -1,5 +1,5 @@
 SUBROUTINE GETBIAS(ISERIES,ISATID,ISUBTYPE,KSCPOS,P1DIN,PAV, &
-                         PSSV,NDVCH,KDVCH,BCOR,PRED,IFAIL)
+                         PSSV,NDVCH,KDVCH,BCOR,PRED,IFAIL,KCHOFF)
 #include "tsmbkind.h" 
  
 !     ROUTINE.
@@ -49,7 +49,7 @@ SUBROUTINE GETBIAS(ISERIES,ISATID,ISUBTYPE,KSCPOS,P1DIN,PAV, &
 !     Converted to F90, generalized predictors, B. Harris (Apr 97)
 !     Rose Munro (July 97) Modified for multiple satellite series, id's and subtypes
 
-      USE YOMLUN2 , ONLY : NULOUT
+      USE YOMLUN2 , ONLY : NULOUT,NULERR
       USE YOAMSU  , ONLY : MFREQ
 
       USE PARAM_1DVAR   
@@ -63,7 +63,7 @@ SUBROUTINE GETBIAS(ISERIES,ISATID,ISUBTYPE,KSCPOS,P1DIN,PAV, &
 
       INTEGER_M, INTENT(IN)  :: NDVCH
       INTEGER_M, INTENT(IN)  :: ISERIES,ISATID,ISUBTYPE
-      INTEGER_M, INTENT(IN)  :: KDVCH(NDVCH)
+      INTEGER_M, INTENT(IN)  :: KDVCH(NDVCH),KCHOFF
       INTEGER_M, INTENT(OUT) :: IFAIL
       INTEGER_M, INTENT(OUT) :: KSCPOS
       REAL_B                 :: P1DIN(132)
@@ -88,8 +88,8 @@ SUBROUTINE GETBIAS(ISERIES,ISATID,ISUBTYPE,KSCPOS,P1DIN,PAV, &
       INTEGER_M :: IND2(6)  = (/1,2,3,1,2,3/)
 
       INTEGER_M :: ITVYMD, ITVDAT, ISCAN, I1, I2, JCH, IRET
-      REAL_B    :: BCHECK, LAT
-      INTEGER_M :: KNPF,I
+      REAL_B    :: BCHECK, LAT,ZTMP,ZTMP1,ZTMP2,ZTMP3
+      INTEGER_M :: KNPF,I,J,J1,J2
       INTEGER_M , SAVE :: IERRC
       LOGICAL :: LLFIRST=.TRUE.
 
@@ -133,6 +133,10 @@ SUBROUTINE GETBIAS(ISERIES,ISATID,ISUBTYPE,KSCPOS,P1DIN,PAV, &
         CASE (4)
           IF(IERRC.NE.999)WRITE(NULOUT,*)(' GOES BIAS FILE DATES ')
           IF(IERRC.NE.999)WRITE(0,*)(' GOES BIAS FILE DATES PROB')
+        CASE (6)
+          IF(IERRC.NE.999)WRITE(NULOUT,*)(' NASA BIAS FILE DATES ')
+          IF(IERRC.NE.999)WRITE(0,*)(' NASA BIAS FILE DATES PROB')
+
         CASE DEFAULT
           IF(IERRC.NE.999)WRITE(NULOUT,*)('UNKNOWN BIAS FILE ')
           IF(IERRC.NE.999)WRITE(0,*)('UNKNOWN BIAS FILE DATES ')
@@ -191,6 +195,14 @@ SUBROUTINE GETBIAS(ISERIES,ISATID,ISUBTYPE,KSCPOS,P1DIN,PAV, &
         ENDIF
       CASE (2)
        KSCPOS = INT(P1DIN(13))  
+      CASE (6)
+       KSCPOS = INT(P1DIN(13))   !for NASA data
+          IF ((KSCPOS > 90) .OR. (KSCPOS < 1)) THEN
+            WRITE(NULOUT,*)&
+            'UNRECOGNIZED LEVEL-1C SCAN POSITION: KSCPOS ',KSCPOS 
+            CALL ABOR1('NASA AIRS: LEVEL-1C SCAN PROBLEM')
+          ENDIF
+
       CASE DEFAULT 
         KSCPOS = 999
       END SELECT
@@ -208,25 +220,48 @@ SUBROUTINE GETBIAS(ISERIES,ISATID,ISUBTYPE,KSCPOS,P1DIN,PAV, &
 
 !  dmsp pred in p1din
 
-      DO  I=1,4
-      PRED(I,1)=P1DIN(13+I)
-      ENDDO
+        DO  I=1,4
+        PRED(I,1)=P1DIN(13+I)
+        ENDDO
 
 !     write(0,*)'getbias ', KDVCH(1),NX(ISERIES,ISATID,ISUBTYPE),
 !    * ISERIES,ISATID,ISUBTYPE,KSCPOS,NDVCH
 !     write(0,*)'... ', BCCOEF(KDVCH(1),NX(ISERIES,ISATID,ISUBTYPE),
 !    *    ISERIES,ISATID,ISUBTYPE)
 
-        DO JCH=1, NDVCH
-          BCOR(JCH) =&
-         SCORR(LAT,KDVCH(JCH),KSCPOS,ISERIES,ISATID,ISUBTYPE) +&
-         SUM(BCCOEF(KDVCH(JCH),1:NX(ISERIES,ISATID,ISUBTYPE),ISERIES,&
-         ISATID,ISUBTYPE)*PRED(1:NX(ISERIES,ISATID,ISUBTYPE),1)) + &
-         BCCOEF(KDVCH(JCH),NX(ISERIES,ISATID,ISUBTYPE)+1,ISERIES,&
-         ISATID,ISUBTYPE)  
+        DO JCH=1+KCHOFF, NDVCH+KCHOFF
+          ZTMP1 =0.
+          DO J=1,NX(ISERIES,ISATID,ISUBTYPE)
+            IF(.NOT.BCCOEF(KDVCH(JCH),J)%MSETUPBCC == JPSETUPB) THEN
+              ZTMP=0.
+              WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED', &
+                 'FOR the channel', KDVCH(JCH),&
+                 'FOR the bias predictor',J,&
+                 'FOR the number of satellite series ', ISERIES,&
+                 'FOR the number of satellite used by this serie ',ISATID,&
+                 'and FOR number of subtypes used by this serie ',ISUBTYPE
+            ELSE
+              ZTMP=BCCOEF(KDVCH(JCH),J)%DATACO(ISERIES,ISATID,ISUBTYPE)
+            ENDIF
+            ZTMP1 = ZTMP1 + ZTMP*PRED(J,1)
+          ENDDO
+          IF(.NOT.BCCOEF(KDVCH(JCH),&
+              NX(ISERIES,ISATID,ISUBTYPE)+1)%MSETUPBCC == JPSETUPB) THEN
+              ZTMP2=0.
+              WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED', &
+                 'FOR the channel', KDVCH(JCH),&
+                 'FOR the bias predictor',NX(ISERIES,ISATID,ISUBTYPE)+1,&
+                 'FOR the number of satellite series ', ISERIES,&
+                 'FOR the number of satellite used by this series ',ISATID,&
+                 'and FOR number of subtypes used by this series ',ISUBTYPE
+          ELSE
+              ZTMP2=BCCOEF(KDVCH(JCH),NX(ISERIES,ISATID,ISUBTYPE)+1)&
+                %DATACO(ISERIES,ISATID,ISUBTYPE)
+          ENDIF
+          ZTMP3=SCORR(LAT,KDVCH(JCH),KSCPOS,ISERIES,ISATID,ISUBTYPE)
+          BCOR(JCH) = ZTMP1+ZTMP2+ZTMP3
           BCHECK = BCHECK + ABS(BCOR(JCH))            
         ENDDO
-
 
       CASE DEFAULT 
       IF (NX(ISERIES,ISATID,ISUBTYPE) == 0) THEN          ! Old MSU Predictors
@@ -239,12 +274,35 @@ SUBROUTINE GETBIAS(ISERIES,ISATID,ISUBTYPE,KSCPOS,P1DIN,PAV, &
           WRITE(NULOUT,*) ' *** MSU DATA MISSING ***'
           RETURN
         ENDIF
-        DO JCH=1, NDVCH
-          BCOR(JCH) = &
-         SCORR(LAT,KDVCH(JCH),KSCPOS,ISERIES,ISATID,ISUBTYPE) +&
-         SUM(BCCOEF(KDVCH(JCH),1:3,ISERIES,ISATID,ISUBTYPE)&
-         *PRED(1:3,1)) + BCCOEF(KDVCH(JCH),4,ISERIES,ISATID,&
-         ISUBTYPE)  
+        DO JCH=1+KCHOFF, NDVCH+KCHOFF
+          ZTMP1 =0.
+          DO J=1,3
+            IF(.NOT.BCCOEF(KDVCH(JCH),J)%MSETUPBCC == JPSETUPB) THEN
+              ZTMP=0.
+              WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED', &
+                 'FOR the channel', KDVCH(JCH),&
+                 'FOR the bias predictor',J,&
+                 'FOR the number of satellite series ', ISERIES,&
+                 'FOR the number of satellite used by this serie ',ISATID,&
+                 'and FOR number of subtypes used by this serie ',ISUBTYPE
+            ELSE
+              ZTMP=BCCOEF(KDVCH(JCH),J)%DATACO(ISERIES,ISATID,ISUBTYPE)
+            ENDIF
+            ZTMP1 = ZTMP1 + ZTMP*PRED(J,1)
+          ENDDO
+          IF(.NOT.BCCOEF(KDVCH(JCH),4)%MSETUPBCC == JPSETUPB) THEN
+              ZTMP2=0.
+              WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED',&
+                 'FOR the channel', KDVCH(JCH),&
+                 'FOR the bias predictor',NX(ISERIES,ISATID,ISUBTYPE)+1,&
+                 'FOR the number of satellite series ', ISERIES,&
+                 'FOR the number of satellite used by this series ',ISATID,&
+                 'and FOR number of subtypes used by this series ',ISUBTYPE
+          ELSE
+              ZTMP2=BCCOEF(KDVCH(JCH),4)%DATACO(ISERIES,ISATID,ISUBTYPE)
+          ENDIF
+          ZTMP3=SCORR(LAT,KDVCH(JCH),KSCPOS,ISERIES,ISATID,ISUBTYPE)
+          BCOR(JCH) = ZTMP1+ZTMP2+ZTMP3
           BCHECK = BCHECK + ABS(BCOR(JCH))            
         ENDDO
 
@@ -253,31 +311,59 @@ SUBROUTINE GETBIAS(ISERIES,ISATID,ISUBTYPE,KSCPOS,P1DIN,PAV, &
         KNPF = 1
         CALL GETPRED(NX(ISERIES,ISATID,ISUBTYPE),&
                     KNPF,PAV,PSSV,PRED)
-        DO JCH=1, NDVCH
-          BCOR(JCH) =&
-         SCORR(LAT,KDVCH(JCH),KSCPOS,ISERIES,ISATID,ISUBTYPE) +&
-         SUM(BCCOEF(KDVCH(JCH),1:NX(ISERIES,ISATID,ISUBTYPE),ISERIES,&
-         ISATID,ISUBTYPE)*PRED(1:NX(ISERIES,ISATID,ISUBTYPE),1)) + &
-         BCCOEF(KDVCH(JCH),NX(ISERIES,ISATID,ISUBTYPE)+1,ISERIES,&
-         ISATID,ISUBTYPE)  
-	 
-!   do  not correct amsua 1 2 3 15          
+
+        DO JCH=1+KCHOFF, NDVCH+KCHOFF
+          ZTMP1 =0.
+          DO J=1,NX(ISERIES,ISATID,ISUBTYPE)
+            IF(.NOT.BCCOEF(KDVCH(JCH),J)%MSETUPBCC == JPSETUPB) THEN
+              ZTMP=0.
+              WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED',&
+                 'FOR the channel', KDVCH(JCH),&
+                 'FOR the bias predictor',J,&
+                 'FOR the number of satellite series ', ISERIES,&
+                 'FOR the number of satellite used by this serie ',ISATID,&
+                 'and FOR number of subtypes used by this serie ',ISUBTYPE
+            ELSE
+              ZTMP=BCCOEF(KDVCH(JCH),J)%DATACO(ISERIES,ISATID,ISUBTYPE)
+            ENDIF
+            ZTMP1 = ZTMP1 + ZTMP*PRED(J,1)
+          ENDDO
+          IF(.NOT.BCCOEF(KDVCH(JCH),&
+              NX(ISERIES,ISATID,ISUBTYPE)+1)%MSETUPBCC == JPSETUPB) THEN
+              ZTMP2=0.
+              WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED',&
+                 'FOR the channel', KDVCH(JCH),&
+                 'FOR the bias predictor',NX(ISERIES,ISATID,ISUBTYPE)+1,&
+                 'FOR the number of satellite series ', ISERIES,&
+                 'FOR the number of satellite used by this series ',ISATID,&
+                 'and FOR number of subtypes used by this series ',ISUBTYPE
+          ELSE
+              ZTMP2=BCCOEF(KDVCH(JCH),NX(ISERIES,ISATID,ISUBTYPE)+1)&
+                %DATACO(ISERIES,ISATID,ISUBTYPE)
+          ENDIF
+          ZTMP3=SCORR(LAT,KDVCH(JCH),KSCPOS,ISERIES,ISATID,ISUBTYPE)
+          BCOR(JCH) = ZTMP1+ZTMP2+ZTMP3
+
+	
+      IF(NDVCH.LE.47) THEN  !i.e. not AIRS 
+!         do  not correct amsua 1 2 3 15          
           IF(JCH == 28 )BCOR(JCH) = 0
           IF(JCH == 29 )BCOR(JCH) = 0
           IF(JCH == 30 )BCOR(JCH) = 0
           IF(JCH == 42 )BCOR(JCH) = 0
           BCHECK = BCHECK + ABS(BCOR(JCH))            
+      ENDIF
         ENDDO
 
       ELSE IF (NX(ISERIES,ISATID,ISUBTYPE) < 0) THEN  ! New Bias Predictors - do scan only.
-        DO JCH=1, NDVCH
+        DO JCH=1+KCHOFF, NDVCH+KCHOFF
           BCOR(JCH) = &
          SCORR(LAT,KDVCH(JCH),KSCPOS,ISERIES,ISATID,ISUBTYPE) 
           BCHECK = BCHECK + ABS(BCOR(JCH))            
         ENDDO
 
       ELSE IF (NX(ISERIES,ISATID,ISUBTYPE) == 999) THEN   ! No Bias Predictors
-        DO JCH=1, NDVCH                                   ! Scan correction only
+        DO JCH=1+KCHOFF, NDVCH+KCHOFF                     ! Scan correction only
           BCOR(JCH) = &
          SCORR(LAT,KDVCH(JCH),KSCPOS,ISERIES,ISATID,ISUBTYPE)
         ENDDO

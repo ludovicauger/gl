@@ -3,21 +3,22 @@ SUBROUTINE OPK(PVAZIN,PVAZOUT)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOBS     ,&
-            &LOBSC1   ,LOBSREF  ,LSIMOB  ,LELAM
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOBS     ,LELAM ,&
+            &LOBSC1   ,LOBSREF  ,LSIMOB  ,NCNTVAR
 USE YOMCT1   , ONLY : N1HIS
 USE YOMCVA   , ONLY : SCALP_DV ,RSCALP_DV, SCALPSQRT_DV, RSCALPSQRT_DV
 USE YOMVAR   , ONLY : NSIM4D
 USE YOMLCZ   , ONLY : NLANCOUNT,NLANTYPE ,NWTRMIN0 ,NWTRMAX0 ,&
             &NWTRMIN1 ,NWTRMAX1 ,LANCZOS  ,LOCNORM  ,LSPTRLC0 ,&
-            &LSPTRLC1 ,LNEWNORMT0,LFORCE  ,LFORCEWR
+            &LSPTRLC1 ,LNEWNORMT0,LFORCE  ,LFORCEWR, L_UNPREDICTABLE_COMPONENTS ,&
+            &L_SOS, L_EOFS, TSTEP_STATE_4D
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2   ,NSTP
 USE YOMCT3   , ONLY : NSTEP
-USE YOMJG    , ONLY : LSUBFG
+USE YOMJG    , ONLY : LSUBBG
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 USE YOMSKF   , ONLY : LSKF
-USE YOMSP    , ONLY : SPQ,SPSP
-USE YOMCAIN  , ONLY : CAIN, CAININ, CAINAD, CAININAD
+USE YOMSP    , ONLY : SPQ,SPSP,SPA3,SPA2
+USE YOMDIM   , ONLY : NS3D, NS2D
 USE YEMCT0   , ONLY : NECRIPL  ,NECOTL   ,NECOAD
 USE CONTROL_VECTORS
 
@@ -73,6 +74,8 @@ USE CONTROL_VECTORS
 !        Y. Tremolet    : 02-08-08 use control_vectors
 !        Claude Fischer : 02-09-11 merge Aladin LAM with global IFS version
 !                                  (only for nlantype=1 )
+!        Mike Fisher    : 01-05-15 Hankel Singular vectors (NLANTYPE=10,11)
+!        Mike Fisher    : 03-03-19 Stochastic Optimals, EOFs and balanced truncation
 !     ------------------------------------------------------------------
 #endif
 
@@ -89,9 +92,9 @@ INTEGER_M :: ILANTYPE, ITYPE, JN, idum
 LOGICAL :: LLSKF
 
 !     LOCAL REAL SCALARS
-REAL_B :: Z, ZFACT, ZNORMV0, ZNORMV0LAN, ZNORMV1, ZNORMV2,&
+REAL_B :: Z, ZNORMV0, ZNORMV0LAN, ZNORMV1, ZNORMV2,&
           &ZNORMV3, ZNORMV4, ZNORMV5, ZNORMV6, ZNORMV6LAN, &
-          &ZNORMV7, ZPI, ZTHETA1, ZTHETA2, ZTHETA3, ZTHETA4
+          &ZNORMV7, ZTHETA1, ZTHETA2, ZTHETA3, ZTHETA4
 
 !     ------------------------------------------------------------------
 
@@ -117,8 +120,6 @@ ZTHETA4=9999._JPRB
 !     ----------------------------------------------
 
 idum=-999
-ZPI=_TWO_*ASIN(_ONE_)
-ZFACT=180._JPRB/ZPI
 
 !     In case where no specific treatment of the lateral boundaries
 !     is foreseen, either in TL or AD model,
@@ -135,17 +136,27 @@ WRITE(NULOUT,'('' >> Sub OPK << '')')
 WRITE(NULOUT,'('' - Lan counter= '',I5,'' - Int type= '',&
       &I2)') NLANCOUNT,NLANTYPE
 
-CALL ALLOCATE_CTLVEC(ZVAZX)
-CALL ALLOCATE_CTLVEC(ZVAZG)
+IF (.NOT.L_EOFS) THEN
+  CALL ALLOCATE_CTLVEC(ZVAZX)
+  CALL ALLOCATE_CTLVEC(ZVAZG)
+ENDIF
 
 !     ------------------------------------------------------------------
-IF(NLANTYPE == 1) THEN
+IF (L_EOFS) THEN
+
+!     EOF MATRIX  (integral over time of M M*)
+
+  CALL EOF_MATRIX (PVAZIN,PVAZOUT)
+
+ELSE IF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
 !     ------------------------------------------------------------------
 
 !     NLANTYPE=1: linear and adjoint integration with
 !                 - local projection operator
 !                 - initial spectral truncation
 !                 - final spectral truncation
+!     NLANTYPE=10: singular vectors of M^2 (pseudo-Hankel singular vectors)
+!     NLANTYPE=11: pseudo-Hankel balancing transformation vectors
 
 !     Solve the eigenvalue problem of the operator:
 !     E(-1/2).CN0*.S0*.L*.T*.S1*.E.S1.T.L.S0.CN0.E(-1/2)=
@@ -227,12 +238,37 @@ IF(NLANTYPE == 1) THEN
     CALL CAIN(ZZERO)
     CALL DEALLOCATE_CTLVEC(ZZERO)
   ENDIF
-  
 
-!     - linear integration
+!     - sqrt(background covariance)
+
+  IF (L_UNPREDICTABLE_COMPONENTS) THEN
+    CALL CAININ (ZVAZG)
+    NCNTVAR=2
+    LSUBBG=.FALSE.
+    CALL CHAVARIN (ZVAZG)
+  ENDIF
+
+!     - linear integration (adjoint if calculationg EOFs)
 
   N1HIS=0
   CALL CNT3TL
+  N1HIS=1
+
+!     - inverse(sqrt(background covariance))
+
+  IF (L_UNPREDICTABLE_COMPONENTS) THEN
+    NCNTVAR=2
+    LSUBBG=.FALSE.
+    CALL CHAVAR (ZVAZG)
+    CALL CAIN (ZVAZG)
+  ENDIF
+
+  IF (NLANTYPE==10 .OR. NLANTYPE==11) THEN
+    CALL CAININ (ZVAZX)
+    WHERE (SCALPSQRT_DV%data(:)==0.0_JPRB) ZVAZX%data(:)=0.0_JPRB
+    CALL CAIN (ZVAZX)
+    CALL CNT3TL
+  ENDIF
   N1HIS=1
 
 !     - norm control
@@ -277,6 +313,12 @@ IF(NLANTYPE == 1) THEN
 
   CALL SCAAS(idum,ZVAZG,ZVAZG,ZNORMV5)
 
+!     - Trapezoidal rule integration gives weight 0.5 to end points
+
+  IF (L_SOS) THEN
+    ZVAZG%data(:) = 0.5*ZVAZG%data(:)
+  ENDIF
+
 !     - adj of inverse of canonical injection
 
   CALL CAININAD (ZVAZG)
@@ -298,10 +340,37 @@ IF(NLANTYPE == 1) THEN
 
   IF(LOCNORM) CALL LCNORAD
 
-!     - adj of linear integration
+!     - adj inverse(sqrt(background covariance))
+
+  IF (L_UNPREDICTABLE_COMPONENTS) THEN
+    CALL CAININ (ZVAZX)
+    NCNTVAR=2
+    LSUBBG=.FALSE.
+    CALL CHAVARAD (ZVAZX)
+  ENDIF
+
+!     - adj of linear integration (linear integration if calculating EOFs)
 
   N1HIS=0
   CALL CNT3AD
+  N1HIS=1
+
+!     - adj sqrt(background covariance)
+
+  IF (L_UNPREDICTABLE_COMPONENTS) THEN
+    ZVAZX=0.0_JPRB
+    NCNTVAR=2
+    LSUBBG=.FALSE.
+    CALL CHAVARINAD (ZVAZX)
+    CALL CAIN (ZVAZX)
+  ENDIF
+
+  IF (NLANTYPE==10 .OR. NLANTYPE==11) THEN
+    CALL CAININ (ZVAZG)
+    WHERE (SCALPSQRT_DV%data(:)==0.0_JPRB) ZVAZG%data(:)=0.0_JPRB
+    CALL CAIN (ZVAZG)
+    CALL CNT3AD
+  ENDIF
   N1HIS=1
 
 !     - adj of spectral truncation
@@ -341,6 +410,21 @@ IF(NLANTYPE == 1) THEN
 !     - from IFS-variables to pseudo-variables
 
   PVAZOUT%data = ZVAZG%data * SCALPSQRT_DV%data
+
+!     - Trapezoidal rule integration. Add end point and multiply by dt
+
+  IF (L_SOS) THEN
+    ZVAZX%data =PVAZIN%data  * RSCALPSQRT_DV%data 
+    CALL CAIN (ZVAZX)
+    IF (LOCNORM) CALL LCNORTL
+    CALL CAININ (ZVAZG)
+    ZVAZG%data = 0.5 * ZVAZG%data
+    CALL CAININAD (ZVAZG)
+    IF (LOCNORM) CALL LCNORAD
+    CALL CAINAD (ZVAZG)
+    ZVAZX%data =PVAZIN%data  * SCALPSQRT_DV%data
+    PVAZOUT%data = TSTEP_STATE_4D*(PVAZOUT%data + 0.5*ZVAZG%data(:))
+  ENDIF
 
 !     - norm control
 
@@ -424,7 +508,8 @@ ELSEIF(NLANTYPE == 2) THEN
 !     - coordinate transformation form the variables defined in the space
 !       where the pdf is isotropic, to model variables
 
-  CALL CVARU3I
+! CALL ABOR1('OPK: ALL THESE CALLS TO CVARU3.. BROKEN/MH')
+!!  CALL CVARU3I
   CALL CVARU2I
 
 !     - norm control
@@ -524,7 +609,7 @@ ELSEIF(NLANTYPE == 2) THEN
 !     - adj of coordinate transf
 
   CALL CVARU2IAD
-  CALL CVARU3IAD
+!  CALL CVARU3IAD
 
 !     - inv of canonical injection
 
@@ -614,7 +699,8 @@ ELSEIF(NLANTYPE == 3) THEN
 !     - coordinate transformation form the variables defined in the space
 !       where the pdf is isotropic, to model variables
 
-  CALL CVARU3I
+! CALL ABOR1('OPK: ALL THESE CALLS TO CVARU3.. BROKEN/MH')
+!  CALL CVARU3I
   CALL CVARU2I
 
 !     - norm control
@@ -697,7 +783,8 @@ ELSEIF(NLANTYPE == 3) THEN
 !     - adj of coordinate transf
 
   CALL CVARU2IAD
-  CALL CVARU3IAD
+! CALL ABOR1('OPK: ALL THESE CALLS TO CVARU3.. BROKEN/MH')
+!  CALL CVARU3IAD
 
 !     - inv of canonical injection
 
@@ -972,8 +1059,8 @@ ELSEIF(NLANTYPE == 4) THEN
 
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
-ELSEIF((NLANTYPE == 5).or.(NLANTYPE == 6).or.&
-       &(NLANTYPE == 8).or.(NLANTYPE == 9)) THEN
+ELSEIF ( (NLANTYPE == 5).or.(NLANTYPE == 6).or.&
+      &  (NLANTYPE == 8).or.(NLANTYPE == 9)     ) THEN
 !     ------------------------------------------------------------------
 
 !     NLANTYPE=5/6/8/9: adaption of nlantype=1 to run in control space
@@ -1056,10 +1143,10 @@ ELSEIF((NLANTYPE == 5).or.(NLANTYPE == 6).or.&
 
 ! from control to model variables
 
-  LSUBFG=.FALSE.
+  LSUBBG=.FALSE.
   ZVAZY = ZVAZX
   CALL CHAVARIN (ZVAZY)
-  LSUBFG=.TRUE.
+  LSUBBG=.TRUE.
 
 !     - zero specific humidity
 
@@ -1114,14 +1201,14 @@ ELSEIF((NLANTYPE == 5).or.(NLANTYPE == 6).or.&
 !     - adj of inverse of canonical injection
 
   IF(NLANTYPE == 8.OR. NLANTYPE == 9) THEN
-    LSUBFG=.FALSE.
+    LSUBBG=.FALSE.
     LLSKF=LSKF
     LSKF=.FALSE.
     SPQ(:,:) = _ZERO_
     CALL CHAVAR   (ZVAZH)
     CALL CHAVARAD (ZVAZH)
     SPQ(:,:) = _ZERO_
-    LSUBFG=.TRUE.
+    LSUBBG=.TRUE.
     LSKF=LLSKF
   ELSE
     CALL CAININ (ZVAZX)
@@ -1171,11 +1258,11 @@ ELSEIF((NLANTYPE == 5).or.(NLANTYPE == 6).or.&
   CALL CAINAD (ZVAZG)
   ZNORMV6 = DOT_PRODUCT(ZVAZG,ZVAZG,ZWEIGHTS)
 
-  LSUBFG=.FALSE.
+  LSUBBG=.FALSE.
   ZVAZH = _ZERO_
   CALL CHAVARINAD (ZVAZH)
   PVAZOUT = ZVAZH
-  LSUBFG=.TRUE.
+  LSUBBG=.TRUE.
 
 ! reset some variational logicals to 131 setting
 
@@ -1241,8 +1328,10 @@ ELSEIF(NLANTYPE == 7) THEN
 
 ENDIF
 
-CALL DEALLOCATE_CTLVEC(ZVAZX)
-CALL DEALLOCATE_CTLVEC(ZVAZG)
+IF (.NOT.L_EOFS) THEN
+  CALL DEALLOCATE_CTLVEC(ZVAZX)
+  CALL DEALLOCATE_CTLVEC(ZVAZG)
+ENDIF
 
 !     ------------------------------------------------------------------
 NSIM4D=NSIM4D+1

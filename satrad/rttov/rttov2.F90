@@ -4,7 +4,7 @@ SUBROUTINE RTTOV2 &
      (knpf, klenpf, knav, knsav, knssv, kncv,                            &
      ppres, pangl, panga, pangs, pangsa, pgrody, ksurf, ksat, knchpf,    &
      kchan, kprof, pav, psav, pssv, pcv, pemis, ifail, prad, ptb, radov, &
-     rado, tau, tausfc,nstype)
+     rado, tau, tausfc)
 #include "tsmbkind.h" 
 !
 ! Description:
@@ -127,6 +127,7 @@ SUBROUTINE RTTOV2 &
 
 ! Local arrays:
 
+ INTEGER_M :: nstype(jppf)   ! Surface type index; 1=sea, 2=land.
  REAL_B :: xpath(jppf)  ! Secant of viewing path angle at surface
  REAL_B :: xpath1(jppf) ! XPATH - 1
  REAL_B :: sqtpth(jppf) ! Sqrt of XPATH
@@ -136,7 +137,6 @@ SUBROUTINE RTTOV2 &
  REAL_B :: czen(jppf)   ! Cosine zenith angle
  REAL_B :: czen2(jppf)  ! Cos zenith angle squared
  REAL_B :: szen2(jppf)  ! Sine zenith angle squared
- INTEGER_M :: nstype(jppf)   ! Surface type index; 1=sea, 2=land.
  INTEGER_M :: nlevsf(jppf)   ! Index of nearest std press level at/below surface
  REAL_B    :: fracps(jppf)   ! Fraction of std press level interval by which
                                 ! surface is above level NLEVSF.

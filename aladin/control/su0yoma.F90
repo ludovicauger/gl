@@ -7,6 +7,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,LELAM    ,NPROC
 USE MPL_MODULE
+USE YOMGSTATS, ONLY : LSYNCSTATS
 
 #ifdef DOC
 
@@ -58,6 +59,7 @@ USE MPL_MODULE
 !      SUVWRK - INITIALIZE SSD handling
 !      SUFPC  - INITIALIZE FULL POST PROCESSING (scientif. and techn. options)
 !      SUDIM  - INITIALIZE DIMENSIONS
+!      SUGFL  - INITIALIZE definition of unified_treatment grid-point fields
 !      SUFPD  - INITIALIZE FULL POST PROCESSING (horizontal domains)
 !      SUIOMI - INITIALIZE IO for minimization
 !      SUECHK - INITIALIZE GRIDPOINT EVOLUTION DIAGNOSTICS
@@ -123,7 +125,9 @@ IF( .NOT.LFPART2 ) THEN
   CALL SUMPINI(NULNAM)
 ELSE
   IF( NPROC > 1 )THEN
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(712,0)
     CALL MPL_BARRIER(CDSTRING='SU0YOMA:')
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(712,1)
   ENDIF
 ENDIF
 
@@ -138,6 +142,8 @@ CALL SUMSC(NULOUT)
 !*    Get command line arguments
 WRITE(NULOUT,*) '--- Set up command line arguments ---',CLINE
 CALL SUARG
+
+CALL GSTATS(1934,0)
 
 !*    Initialize level 0 control common
 WRITE(NULOUT,*) '--- Set up control common 0 ---------',CLINE
@@ -194,6 +200,9 @@ CALL SUVWRK(NULOUT)
 WRITE(NULOUT,*) '------ Set up array dimensions(part 1)  ------',CLINE
 CALL SUDIM1
 
+WRITE(NULOUT,*) '---- Set up unified_treatment grid-point fields'
+CALL SUGFL
+
 !*    Initialize Arpege field names and descriptors
 WRITE(NULOUT,*) '--- Set up Arpege file descriptors ',CLINE
 CALL SUAFN
@@ -248,6 +257,8 @@ CALL SUGPPRP
 WRITE(NULOUT,*) '------ Set up : array allocations ------',CLINE
 CALL SUALLO
 IF(LELAM) CALL SUELLO
+
+CALL GSTATS(1934,1)
 
 !     ------------------------------------------------------------------
 

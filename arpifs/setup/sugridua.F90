@@ -2,22 +2,21 @@ SUBROUTINE SUGRIDUA(KFILE)
 
 #include "tsmbkind.h"
 
-USE YOMAFN   , ONLY : TFP_Q    ,TFP_W    ,TFP_S    ,TFP_CLF  ,TFP_O3MX
-USE YOMDIM   , ONLY : LGPQ     ,LGPL     ,LGPI     ,LGPA     ,&
-            &LGPO3    ,NFLEVG   ,NFGPUA   ,NDGSAL
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMGPUAB , ONLY : GPUABUF
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
+USE YOMGFL   , ONLY : GFL 
 
 #ifdef DOC
 
-!**** *SUGRIDUA*  - Initialize the upper air grid-point fields from FA
+!**** *SUGRIDUA*  - Initialize grid-point fields (GFL) from FA file
 
 !     Purpose.
 !     --------
-!           Initialize the upper air gridpoint fields of the model
-!           from FA file.
+!          To initialize grid-point fields (GFL) from FA file ; if not required in input
+!          the fields are set to zero.
 
-!**   Interface.
+!     Interface.
 !     ----------
 !        *CALL* *SUGRIDUA
 
@@ -27,7 +26,7 @@ USE YOMGPUAB , ONLY : GPUABUF
 !        KFILE : an indicator for which  file is to be read         
 
 !        Implicit arguments :
-!        --------------------
+!        ------------------
 
 !     Method.
 !     -------
@@ -35,11 +34,13 @@ USE YOMGPUAB , ONLY : GPUABUF
 
 !     Externals.
 !     ----------
-
+!        ABOR1
+!        RDPXFA 
 
 !     Reference.
 !     ----------
-
+!        Revised data flow in IFS/Arpege (By Mats Hamrud)
+!        Arpege/Aladin files package (J. Clochard, R. El Khatib, D. Paradis)
 
 !     Author.
 !     -------
@@ -53,7 +54,8 @@ USE YOMGPUAB , ONLY : GPUABUF
 !          - removal of LLPOLE and code under LRPOLE, LLPOLE.
 !        R. El Khatib 98-12-15 Fully rewritten
 !        P.Smolikova 02-09-30 : Interface to INI2SCAN2M for d4 in NH
-!     ------------------------------------------------------------------
+!        R. El Khatib 03-08-06 gfl.
+!------------------------------------------------------------------------------
 #endif
 
 
@@ -62,114 +64,89 @@ IMPLICIT NONE
 
 INTEGER_M, INTENT(IN) :: KFILE
 
-!     IGPQ : pointers for gridpoint specific humidity     
-!     IGPL : pointers for gridpoint liquid water     
-!     IGPI : pointers for gridpoint solid water    
-!     IGPA : pointers for gridpoint cloud fraction
-!     IGPO3: pointers for gridpoint ozone
+INTEGER_M :: JGFL, IGFL, JLEV, IOFF, JKGLO, IBL, IST, IEND, IGGP, JROF
 
-REAL_B :: ZGPFIELDS(NGPTOT,NFGPUA)
-CHARACTER*4 CLGPPREF(NFGPUA)
-CHARACTER*12 CLGPSUFF(NFGPUA)
-CHARACTER*1 CLCONF
-INTEGER_M :: IGPLEV(NFGPUA)
-INTEGER_M :: ILEVS(NFLEVG)
-INTEGER_M :: IFLDPTP(NFGPUA)
+INTEGER_M :: IGPFIELDS  ! max number of fields*levels to read from file
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IAT1, IFLDSGT1, IGPA, IGPI, IGPL, IGPO3,&
-             &IGPQ, IGPUA, IGT1, IIT1, ILT1, IO3T1, IPTGP, &
-             &IQT1, ISPD1, ISPT1, ISVD1, ISVT1, ITPP, ITT1, &
-             &IUT1, IVT1, IVVELPP, JF, JLEV, INUL
+INTEGER_M, ALLOCATABLE :: ILEV(:)           ! fields levels
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLHFP
+CHARACTER(LEN=4),  ALLOCATABLE :: CLPREF(:) ! fields name prefix
+CHARACTER(LEN=12), ALLOCATABLE :: CLSUFF(:) ! fields name suffix
 
+REAL_B, ALLOCATABLE :: ZGPFIELDS(:,:)       ! data fields to be read from file
 
-!      -----------------------------------------------------------
+!------------------------------------------------------------------------------
 
-!*       1.    SETUP DESCRIPTORS ARRAYS
+!        1.    SETUP DESCRIPTORS ARRAYS
 !              ------------------------
 
-!*       1.1    Set up pointers
+IGPFIELDS=YGFL%NUMGPFLDS*NFLEVG
+ALLOCATE(CLPREF(IGPFIELDS),ILEV(IGPFIELDS),CLSUFF(IGPFIELDS))
 
-CLCONF='0'
-LLHFP=.FALSE.
-CALL INI2SCAN2M(CLCONF,LLHFP,IGT1,IUT1,IVT1,ISPT1,ITT1,IQT1,IO3T1,&
- &ILT1,IIT1,IAT1,ISPD1,ISVD1,ISVT1,IVVELPP,ITPP,IGPUA,IFLDSGT1,INUL,INUL)
-
-!*       1.2    Set up descriptor
-
-DO JLEV=1,NFLEVG
-  ILEVS(JLEV)=JLEV
+IGFL=0
+IGGP=0
+DO JGFL=1,YGFL%NUMFLDS
+  SELECT CASE (YGFLC(JGFL)%LGP)
+    CASE(.TRUE.)
+      IGGP=IGGP+1
+      SELECT CASE (YGFLC(JGFL)%LREQIN)
+        CASE(.TRUE.)
+          IGFL=IGFL+1
+          IF (IGFL > YGFL%NUMGPFLDS) CALL ABOR1('SUGRIDUA : ERROR IGFL')
+          IOFF=(IGFL-1)*NFLEVG 
+          DO JLEV=1,NFLEVG
+            CLPREF(IOFF+JLEV)='S   '
+            ILEV(IOFF+JLEV)=JLEV
+            CLSUFF(IOFF+JLEV)=YGFLC(JGFL)%CNAME(1:12)
+          ENDDO
+      END SELECT
+  END SELECT
 ENDDO
-IPTGP=1
-
-!     Humidity : 
-IF (LGPQ) THEN
-  IGPQ=IQT1-IGPUA+1
-  CLGPPREF(IGPQ:IGPQ+NFLEVG-1)='S   '
-  IGPLEV  (IGPQ:IGPQ+NFLEVG-1)=ILEVS(1:NFLEVG)
-  CLGPSUFF(IGPQ:IGPQ+NFLEVG-1)=TFP_Q%CLNAME(1:12)
-  IPTGP=IPTGP+NFLEVG
-ENDIF
-
-!     Liquid water : 
-IF (LGPL) THEN
-  IGPL=ILT1-IGPUA+1
-  CLGPPREF(IGPL:IGPL+NFLEVG-1)='S   '
-  IGPLEV  (IGPL:IGPL+NFLEVG-1)=ILEVS(1:NFLEVG)
-  CLGPSUFF(IGPL:IGPL+NFLEVG-1)=TFP_W%CLNAME(1:12)
-  IPTGP=IPTGP+NFLEVG
-ENDIF
-
-!     Ice : 
-IF (LGPI) THEN
-  IGPI=IIT1-IGPUA+1
-  CLGPPREF(IGPI:IGPI+NFLEVG-1)='S   '
-  IGPLEV  (IGPI:IGPI+NFLEVG-1)=ILEVS(1:NFLEVG)
-  CLGPSUFF(IGPI:IGPI+NFLEVG-1)=TFP_S%CLNAME(1:12)
-  IPTGP=IPTGP+NFLEVG
-ENDIF
-
-!     Cloud fraction : 
-IF (LGPA) THEN
-  IGPA=IAT1-IGPUA+1
-  CLGPPREF(IGPA:IGPA+NFLEVG-1)='S   '
-  IGPLEV  (IGPA:IGPA+NFLEVG-1)=ILEVS(1:NFLEVG)
-  CLGPSUFF(IGPA:IGPA+NFLEVG-1)=TFP_CLF%CLNAME(1:12)
-  IPTGP=IPTGP+NFLEVG
-ENDIF
-
-!     Ozone : 
-IF (LGPO3) THEN
-  IGPO3=IO3T1-IGPUA+1
-  CLGPPREF(IGPO3:IGPO3+NFLEVG-1)='S   '
-  IGPLEV  (IGPO3:IGPO3+NFLEVG-1)=ILEVS(1:NFLEVG)
-  CLGPSUFF(IGPO3:IGPO3+NFLEVG-1)=TFP_O3MX%CLNAME(1:12)
-  IPTGP=IPTGP+NFLEVG
-ENDIF
-
-IF (IPTGP-1 /= NFGPUA) THEN
-  CALL ABOR1('SUGRIDUA : INTERNAL ERROR')
-ENDIF
+IF (IGGP /= YGFL%NUMGPFLDS) CALL ABOR1('SUGRIDUA : ERROR IGGP')
 
 
-!*       2.    READ AND DISTRIBUTE GRID-POINT FIELDS
+!        2.    READ AND DISTRIBUTE GRID-POINT FIELDS
 !              -------------------------------------
 
-CALL RDPXFA(ZGPFIELDS,CLGPPREF,IGPLEV,CLGPSUFF,NFGPUA,KFILE)
+IGGP=IGFL*NFLEVG
+ALLOCATE(ZGPFIELDS(NGPTOT,IGGP))
+CALL RDPXFA(ZGPFIELDS,CLPREF,ILEV,CLSUFF,IGGP,KFILE)
+DEALLOCATE(CLPREF,ILEV,CLSUFF)
 
 
-!*       3.    WRITE BUFFER/WORKFILE
-!              ---------------------
+!        3.    COPY GRIDPOINT FIELDS TO BUFFER
+!              -------------------------------
 
-DO JF=1,NFGPUA
-  IFLDPTP(JF)=JF
+DO JKGLO=1,NGPTOT,NPROMA
+  IBL=(JKGLO-1)/NPROMA+1
+  IST=1
+  IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+  IGFL=0
+  DO JGFL=1,YGFL%NUMFLDS
+    SELECT CASE (YGFLC(JGFL)%LGP)
+      CASE(.TRUE.)
+        SELECT CASE (YGFLC(JGFL)%LREQIN)
+          CASE(.TRUE.)
+            IGFL=IGFL+1
+            IOFF=(IGFL-1)*NFLEVG 
+            DO JLEV=1,NFLEVG
+              DO JROF=IST,IEND
+                GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=ZGPFIELDS(JROF+JKGLO-1,IOFF+JLEV)
+              ENDDO
+            ENDDO
+          CASE DEFAULT
+            DO JLEV=1,NFLEVG
+              DO JROF=IST,IEND
+                GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=_ZERO_
+              ENDDO
+            ENDDO
+        END SELECT
+    END SELECT
+  ENDDO
 ENDDO
-CALL INCGPF(NFGPUA,GPUABUF,IFLDPTP,1,ZGPFIELDS)
 
-!     ------------------------------------------------------------------
+DEALLOCATE(ZGPFIELDS)
 
-RETURN
+!------------------------------------------------------------------------------
+
 END SUBROUTINE SUGRIDUA

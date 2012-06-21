@@ -6,11 +6,12 @@ SUBROUTINE SPCMAD(CDCONF)
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSMAX    ,NSPEC2   ,NUMP
 USE YOMCT0   , ONLY : NPRTRV   ,LSIDG
 USE YOMLAP   , ONLY : MYMS
-USE YOMSP    , ONLY : SPAUX    ,SPVOR    ,SPDIV    ,SPT      ,&
-            &SPQ      ,SPO3    ,SPSV     ,SPSP
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,&
+            &SPGFL  ,SPSP
 USE YOMMP    , ONLY : MYSETN   ,NPTRMF   ,NSPSTAF  ,NPSP     ,&
             &NSPEC2V  ,NSPEC2VF
 USE YOMDYN   , ONLY : LIMPF
+USE YOM_YGFL , ONLY : YGFL
 
 #ifdef DOC
 
@@ -59,15 +60,27 @@ USE YOMDYN   , ONLY : LIMPF
 
 IMPLICIT NONE
 
+! * DUMMY:
+CHARACTER*1,INTENT(IN) :: CDCONF
 
-CHARACTER*1 CDCONF
+!     ------------------------------------------------------------------
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: I3DF,  ICOUNT, IEND, IM, ISPEC2V, ISTA, ITYPE, JMLOCF
 
-!     LOCAL LOGICAL SCALARS
+! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLONEM
 
+! * LOCAL REAL ARRAYS:
+REAL_B ::  ZSPVORG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
+REAL_B ::  ZSPDIVG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
+REAL_B ::  ZSPTG  (NFLEVG,MAX(NSPEC2V,NSPEC2VF))
+REAL_B ::  ZSPSPG (MAX(NSPEC2V,NSPEC2VF))
+REAL_B ::  ZDUMGFL(NFLEVL,NSPEC2,YGFL%NUMSPFLDS)
+REAL_B ::  ZDUMGFLG(NFLEVG,MAX(NSPEC2V,NSPEC2VF),YGFL%NUMSPFLDS)
+REAL_B ::  ZSPTALLG(NFLEVG,NSPEC2)
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "trmtos.h"
@@ -77,17 +90,7 @@ INTERFACE
 #include "brptob.h"
 END INTERFACE
 
-REAL_B ::  ZSPVORG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
-REAL_B ::  ZSPDIVG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
-REAL_B ::  ZSPTG  (NFLEVG,MAX(NSPEC2V,NSPEC2VF))
-REAL_B ::  ZSPSPG (MAX(NSPEC2V,NSPEC2VF))
-REAL_B ::  ZDUM(NFLEVL,NSPEC2)
-REAL_B ::  ZDUMG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
-REAL_B ::  ZSPSV (1,1,1), ZSPAUX(1,1,1)
-REAL_B ::  ZSPTALLG(NFLEVG,NSPEC2)
-
 !     ------------------------------------------------------------------
-
 
 IF(CDCONF == 'A'.OR.CDCONF == 'I'.OR.CDCONF == 'P') THEN
   IF (LSIDG.OR.LIMPF.OR.CDCONF == 'P') THEN
@@ -100,21 +103,20 @@ IF(CDCONF == 'A'.OR.CDCONF == 'I'.OR.CDCONF == 'P') THEN
 
   CALL GSTATS(36,0)
 
-!         Transpose spectral data to vertical columns
-!         Vorticity is only required if LIMPF=.T.
+! * Transpose spectral data to vertical columns
+!   Vorticity is only required if LIMPF=.T.
 
   IF (NSPEC2 > 0) THEN
 
-!           Copies of surface pressure and temperature are required 
-!           on all PE's
+!   * Copies of surface pressure and temperature are required 
+!     on all PE's
 
     IF(NPRTRV > 1) CALL BRPTOB(SPSP,SPT,ZSPTALLG)
-    CALL SPCHORAD(CDCONF,1,NSPEC2,SPVOR,SPDIV,SPT,SPQ,SPO3,&
-     &SPSV,SPSP,SPAUX,ZSPTALLG)
+    CALL SPCHORAD(CDCONF,1,NSPEC2,SPVOR,SPDIV,SPT,SPGFL,SPSP,ZSPTALLG)
   ENDIF
 
-!         Transpose spectral data to vertical columns
-!         Vorticity is only required if LIMPF=.T.
+! * Transpose spectral data to vertical columns
+!   Vorticity is only required if LIMPF=.T.
 
   IF (LIMPF) THEN
     ITYPE=1
@@ -124,21 +126,20 @@ IF(CDCONF == 'A'.OR.CDCONF == 'I'.OR.CDCONF == 'P') THEN
     I3DF=1+1
   ENDIF
 
-
   CALL GSTATS(36,2)
   CALL GSTATS(86,0)
-  CALL TRMTOS(SPVOR,SPDIV,SPT,ZDUM,ZDUM,SPSP,&
-   &ZSPVORG,ZSPDIVG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,&
+  CALL TRMTOS(SPVOR,SPDIV,SPT,ZDUMGFL,SPSP,&
+   &ZSPVORG,ZSPDIVG,ZSPTG,ZDUMGFLG,ZSPSPG,&
    &ITYPE,LLONEM)
 
   CALL GSTATS(86,2)
   CALL GSTATS(36,3)
   IF (LLONEM) THEN
 
-!           Each zonal wave number has to be treated separately
+!   * Each zonal wave number has to be treated separately
 
-CALL GSTATS(1030,0)
-!$OMP PARALLEL DO PRIVATE(JMLOCF,IM,ISTA,IEND)
+    CALL GSTATS(1030,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JMLOCF,IM,ISTA,IEND)
     DO JMLOCF=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
       IM=MYMS(JMLOCF)
       ISTA=NSPSTAF(IM)
@@ -152,11 +153,11 @@ CALL GSTATS(1030,0)
       ENDIF
     ENDDO
 !$OMP END PARALLEL DO
-CALL GSTATS(1030,1)
+    CALL GSTATS(1030,1)
 
   ELSE
 
-!           All spectral colunms can be done in one go
+!   * All spectral colunms can be done in one go
 
     IF (NSPEC2V > 0) THEN
       IM=-999
@@ -165,12 +166,12 @@ CALL GSTATS(1030,1)
     ENDIF
   ENDIF
 
-!         Transpose spectral data back to level structure
+! * Transpose spectral data back to level structure
 
   CALL GSTATS(36,1)
   CALL GSTATS(86,3)
-  CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,&
-   &SPVOR,SPDIV,SPT,ZDUM,ZDUM,SPSP,ITYPE,&
+  CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZDUMGFLG,ZSPSPG,&
+   &SPVOR,SPDIV,SPT,ZDUMGFL,SPSP,ITYPE,&
    &LLONEM,.FALSE.)
   CALL GSTATS(86,1)
 ENDIF

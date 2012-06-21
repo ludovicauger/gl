@@ -80,52 +80,21 @@ SAVE
 ! NFLSUL : number of additional levels for semi-lagrangian
 ! NFLSA  = 1    -NFLSUL
 ! NFLEN  = NFLEVG+NFLSUL
-! NFPP3M : maximum number of extra 3-D fields in post-processing
 ! NPPM   : Number of interpolation methods in post-processing
 ! NFPPYX : Maximum number of modern dyn.met. post-processed fields
 ! NFPPYE : as long as SUPP is called after SUDIM/SUALLO,
 !            NFPPYE = 1, if LMDYPP = .FALSE. (after SUALLO)
 !            NFPPYE = NFPPYX if LMDYPP = .TRUE., but it could become more flex
-! NFGPUA : number of (3D) fields in upper air gridpoint
-! NFTHERG: number of thermodynamics variables in upper air gridpoint
-! NFPASSG: number of passive scalar variables in upper air gridpoint
 ! NFGPNH : number of (3D) fields in non hydrostatic gridpoint
 
 ! === GRID POINT ARRAYS ===
 
-! NG2D0 :  number of 2D fields in the  t    array
-! NG2D1 :  number of 2D fields in the t+dt array
-! NG2D9 :  number of 2D fields in the t-dt array
-! NG3D0 :  number of 3D fields in the  t   array
-! NG3D1 :  number of 3D fields for the t+dt array dimensioning
-! NG3D9 :  number of 3D full-level fields in the t-dt array
-! NG3DH9:  number of 3D half-level fields in the t-dt array
-! NG2C  :  number of 2D fields in the boundary array
-! NG2D5 :  number of 2D fields in the trajectory array
-! NG3D5 :  number of 3D fields in the  trajectory array
-! NGT0   : maximum number of fields in t array
-! NGT1   : maximum number of fields in t+dt array
 ! LVOR  : controls the allocation of vorticity
-! LGRAQ : controls the allocation of thermodynamic variables other than T
 ! LADER : controls the allocation of vor div and derivatives
 ! LUVDER: controls the allocation of derivatives for u and v
 
 ! LSPT  : .TRUE. if temperature variable as spectral field
-! LSPQ  : .TRUE. if q as spectral field
-! LSPO3 : .TRUE. for ozone in data assimilation (need spectral ozone there)
-! LSPL  : .TRUE. if liquid water spectral field
-! LSPI  : .TRUE. if ice water as spectral field
-! LSPA  : .TRUE. if cloud fraction as spectral field
 
-! LGPUA : .TRUE. if any non-spectral upper air fields
-! LGPQ  : .TRUE. if q as upper air grid-point field
-! LGPO3 : .TRUE. for ozone as prognostic variable (only grid-point field) (ECMWF)
-! LGPL  : .TRUE. if liquid water as upper air grid-point field
-! LGPI  : .TRUE. if ice water as upper air grid-point field
-! LGPA  : .TRUE. if cloud fraction as upper air grid-point field
-! LGPE  : .TRUE. if TKE as upper air grid-point field
-
-! LGPQIN : .TRUE. if Q grid-point upper air fields to be read on input
 ! LCLDPIN: .TRUE. if (L,I,A) grid-point upper air fields to be read on input
 
 ! === SPECTRAL SPACE (TRANSFORMED SPHERE) ===
@@ -145,11 +114,8 @@ SAVE
 ! NS3D   : number of 3D fields in spectral space
 ! NS2D   : number of 2D fields in spectral space
 ! NS1D   : number of 1D fields in spectral space (for Aladin consistency -CF)
-! NSA    : number of antisymmetric Laplace coefficients
-! NSS    :   "           symmetric    "        "
-! NSAUX  : dimension of auxillary array ( MAX(NFAUX,NFPP3M) )
+! NSAUX  : dimension of auxillary array == NFAUX
 ! NSMIN  : lower troncature for configurations 911 and 912.
-! NSPOLEG: number of Legendre polynomials
 ! NTCMAX : truncation order for transmission coefficients.
 ! NMTCMAX: truncation order for transmission coefficients
 !          in longitude.
@@ -171,23 +137,6 @@ SAVE
 ! NTMAX  : truncation order for tendencies (on n, m<= NSMAX)
 ! NTPEC2 : 2*'number of complex spectral coefficients'
 
-! === LEGENDRE TRANSFORM WORKING SPACE (INVERSE TRANSFORM) ===
-
-! NLEI1  = first dimension of input array PIA
-! NLEI2  = second    "          "     "    "   and PxOA1
-! NLEI3  = first dimension of Legendre polynomials and PxOA1
-! NLEI4  = second dimension of Legendre polynomials
-! NLTI6  = offset for PIA and PxOA1
-! NLTI7  = depth of work for MXMA
-
-! === LEGENDRE TRANSFORM WORKING SPACE (DIRECT TRANSFORM) ===
-
-! NLED1  = first dimension of arrays PSIA and PAIA, second of PLEPO
-! NLED2  = second dimension of arrays PSIA, PAIA and POA1
-! NLED3  = first dimension of PLEPO
-! NLED4  = first dimension of POA1 and POA2
-! NLED5  = second dimension POA2
-! NLTD1N = 2*NFLEVL*(2+NFTHER+NFPASS+NFAUX)+2  (FOR COMPUTATIONS)
 
 ! === DISTRIBUTED MEMORY DIMENSIONS ===
 
@@ -287,30 +236,13 @@ INTEGER_M :: NDGENFPH
 INTEGER_M :: NFD2D
 INTEGER_M :: NFC2D
 INTEGER_M :: NPROMA
-INTEGER_M :: NFGPUA
-INTEGER_M :: NFTHERG
-INTEGER_M :: NFPASSG
 INTEGER_M :: NFLSUR
 INTEGER_M :: NFGPNH
 INTEGER_M :: NFLSUL
 INTEGER_M :: NFLSA
 INTEGER_M :: NFLEN
-INTEGER_M :: NFPP3M
 INTEGER_M :: NPPM
-INTEGER_M :: NG2D0
-INTEGER_M :: NG2D1
-INTEGER_M :: NG2D9
-INTEGER_M :: NG3D0
-INTEGER_M :: NG3D1
-INTEGER_M :: NG3D9
-INTEGER_M :: NG3DH9
-INTEGER_M :: NG2C
-INTEGER_M :: NG2D5
-INTEGER_M :: NG3D5
-INTEGER_M :: NG3L0
-INTEGER_M :: NG3L9
-INTEGER_M :: NGT0
-INTEGER_M :: NGT1
+INTEGER_M :: NGFL
 INTEGER_M :: NPROMB
 INTEGER_M :: NPROMC
 INTEGER_M :: NPROMP
@@ -319,6 +251,7 @@ INTEGER_M :: NPROMM
 INTEGER_M :: NPROMV
 INTEGER_M :: NPROMNH
 INTEGER_M :: NPROMVC
+INTEGER_M :: NPROMNH_GWADV 
 INTEGER_M :: NVARMAX
 INTEGER_M :: NMSMAX
 INTEGER_M :: NSMAX
@@ -331,11 +264,8 @@ INTEGER_M :: NSPEC2MX
 INTEGER_M :: NS3D
 INTEGER_M :: NS2D
 INTEGER_M :: NS1D
-INTEGER_M :: NSA
-INTEGER_M :: NSS
 INTEGER_M :: NSAUX
 INTEGER_M :: NSMIN
-INTEGER_M :: NSPOLEG
 INTEGER_M :: NCMAX
 INTEGER_M :: NTCMAX
 INTEGER_M :: NMTCMAX
@@ -352,18 +282,6 @@ INTEGER_M :: NXPECG
 INTEGER_M :: NXPEC
 INTEGER_M :: NTMAX
 INTEGER_M :: NTPEC2
-INTEGER_M :: NLEI1
-INTEGER_M :: NLEI2
-INTEGER_M :: NLEI3
-INTEGER_M :: NLEI4
-INTEGER_M :: NLEI6
-INTEGER_M :: NLEI7
-INTEGER_M :: NLED1
-INTEGER_M :: NLED2
-INTEGER_M :: NLED3
-INTEGER_M :: NLED4
-INTEGER_M :: NLED5
-INTEGER_M :: NLTD1N
 INTEGER_M :: NFPPYX
 INTEGER_M :: NFPPYE
 INTEGER_M :: NRLEVX
@@ -374,23 +292,9 @@ INTEGER_M :: NUMTP
 INTEGER_M :: NGPBLKS
 INTEGER_M :: NUNDEFLD
 LOGICAL LVOR
-LOGICAL LGRAQ
 LOGICAL LADER
 LOGICAL LUVDER
-LOGICAL LGPUA
-LOGICAL LGPQ
-LOGICAL LGPO3
-LOGICAL LGPL
-LOGICAL LGPI
-LOGICAL LGPA
-LOGICAL LGPE
 LOGICAL LSPT
-LOGICAL LSPQ
-LOGICAL LSPO3
-LOGICAL LSPL
-LOGICAL LSPI
-LOGICAL LSPA
-LOGICAL LGPQIN
 LOGICAL LCLDPIN
 LOGICAL LOPTPROMA
 

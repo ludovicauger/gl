@@ -41,7 +41,6 @@ SAVE
 !  NSPINDX(NSEFRE): Index relationship between spectral control
 !                    variables and spectral state variables
 !  NSPINDXG       : Global version of NSPINDX
-!  NVAINDX        : Relationship between control space and spectral spa.
 !  NSPZERO(0:NSMAX): Index for the imaginary m=0 values
 !  NSE0(0:NSMAX) : Index array, used for example in Helmholtz operator and
 !                  horizontal diffusion operator, to find the first element
@@ -73,7 +72,6 @@ INTEGER_M,ALLOCATABLE:: NSTREL(:)
 INTEGER_M,ALLOCATABLE,TARGET:: MYMS(:)
 INTEGER_M,ALLOCATABLE:: NSPINDX(:)
 INTEGER_M,ALLOCATABLE:: NSPINDXG(:)
-INTEGER_M,ALLOCATABLE:: NVAINDX(:)
 INTEGER_M,ALLOCATABLE:: NSPZERO(:)
 INTEGER_M,ALLOCATABLE:: NSE0(:)
 INTEGER_M,ALLOCATABLE:: NSPNSUM(:)

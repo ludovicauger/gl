@@ -156,6 +156,8 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
 
   IF (NFPVT0 > 0) THEN
 
+    CALL GSTATS(1938,0)
+
 !*       4.1 Setup request
 
     NFPBFIN =NFPVT0
@@ -221,6 +223,8 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
       CALL FPEZO2H(CLCONF(5:5))
     ENDIF
 
+    CALL GSTATS(1938,1)
+
   ENDIF
 
 
@@ -228,6 +232,8 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
 !           --------------------------------------
 
   IF (NFPOSPHY > 0) THEN
+
+    CALL GSTATS(1904,0)
 
 !*       5.1 Setup request
 
@@ -329,6 +335,8 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
         ENDIF
       ENDIF
     ENDIF
+
+    CALL GSTATS(1904,1)
 
   ENDIF
 

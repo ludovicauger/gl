@@ -1,1 +1,1 @@
-int getstackusage_() { return 0; }
+long long int getstackusage_() { return 0L; }

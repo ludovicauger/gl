@@ -31,9 +31,15 @@ IMPLICIT NONE
 INTEGER_M :: INBOTP(10)
 INTEGER_M :: ICMNLV(NMXLEN), IOTP(NOBTOT)
 
-INTEGER_M :: JOBS, JSET, JTYP, IRET, INFO
+INTEGER_M :: JOBS, JSET, JTYP, IRET, INFO(1)
 
-REAL_B :: ZINFO
+REAL_B :: ZINFO(1)
+
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+#include "abortdb.h"
+END INTERFACE
 
 #include "openmp_obs.h"
 

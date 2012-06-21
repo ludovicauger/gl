@@ -1,0 +1,30 @@
+//
+//-- ODB/SQL file 'new_thinn_robhdr_7.sql'
+//
+//   Last updated:  05-Mar-2003
+//
+
+READONLY;
+
+SET $tslot = -1;
+
+CREATE VIEW new_thinn_robhdr_7 AS
+  SELECT seqno,                        // r/o; MUST BECOME FIRST
+         body.len,                     // r/o
+	     date,                         // r/o
+	     time,                         // r/o
+         obschar,                      // r/o
+         obstype,                      // r/o
+         status UPDATED,               // possibly updated (in ECMA)
+         event1 UPDATED,               // possibly updated (in ECMA)
+	     lat, lon,                     // r/o
+         thinningboxkey1,              // r/o
+         thinningboxkey2,              // r/o
+         thinningboxkey3,              // r/o
+         thinningtimekey               // r/o
+  FROM   timeslot_index, index, hdr
+  WHERE	 (status.passive@hdr + status.rejected@hdr + status.blacklisted@hdr == 0)
+    AND  (obstype = $satem)
+    AND  (obschar.codetype = $satem500)
+    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+;

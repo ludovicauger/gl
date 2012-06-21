@@ -80,7 +80,15 @@ INTEGER_M, ALLOCATABLE :: JSTA(:), JEND(:)
 
 !*          1.1   Initialize ODB
 
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+#include "abortdb.h"
+END INTERFACE
+
 #include "openmp_obs.h"
+
+CALL GSTATS(1949,0)
 
 CALL GETDB('ECSET', 0, IRET, INFO, 0,ZINFO,0, &
             -1, KTSLOTNO, -1, -1, -1, -1)
@@ -116,9 +124,17 @@ ELSE
   DO JT=1,INUMTSL
 !=== Note: We assume that the 'ecset.sql' has been sorted w.r.t. TSLOT-parameter
     IF (JT == 1) THEN
-      IC = COUNT(ROBSU(1:KOBTOT,MDB_TSLOT_AT_INDEX) == JT+ITSLOFF)
+      IF (KOBTOT>0) THEN
+        IC = COUNT(ROBSU(1:KOBTOT,MDB_TSLOT_AT_INDEX) == JT+ITSLOFF)
+      ELSE
+        IC = 0
+      ENDIF
     ELSE ! JT > 1
-      IC = COUNT(ROBSU(JEND(JT-1)+1:KOBTOT,MDB_TSLOT_AT_INDEX) == JT+ITSLOFF)
+      IF (KOBTOT>0) THEN
+        IC = COUNT(ROBSU(JEND(JT-1)+1:KOBTOT,MDB_TSLOT_AT_INDEX) == JT+ITSLOFF)
+      ELSE
+        IC = 0
+      ENDIF
     ENDIF
     JSTA(JT) = JOBS + 1
     JEND(JT) = JOBS + IC
@@ -296,6 +312,8 @@ CALL PUTDB('ECSET', 0, IRET, INFO, 0,ZINFO,0)
 !-- This is always safe to call, since ABNOBs are now set 
 !   once per execution in SUOBSADDR for all timeslots
 IF (LTC) CALL SETTC
+
+CALL GSTATS(1949,1)
 
 RETURN
 END SUBROUTINE ECSET

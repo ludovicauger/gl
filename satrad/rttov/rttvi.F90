@@ -94,8 +94,6 @@ SUBROUTINE RTTVI(                                          &
   USE EMISMW , ONLY : &
   mpol              ! Polarisation of each channel
 
-  USE TAUCFN, ONLY : cfm, cfw, cfo
- 
   IMPLICIT NONE
   ! Subroutine arguments
   ! scalar arguments with intent(in):
@@ -193,12 +191,6 @@ SUBROUTINE RTTVI(                                          &
      RETURN
   END IF
   !
-  !*    1.2  Set up transmittance coefficients arrays
-  !
-
-  IF (.NOT.ALLOCATED(cfm)) ALLOCATE(cfm(jplev,jpch,jpnsat,jpcofm))
-  IF (.NOT.ALLOCATED(cfw)) ALLOCATE(cfw(jplev,jpch,jpnsat,jpcofw))
-  IF (.NOT.ALLOCATED(cfo)) ALLOCATE(cfo(jplev,jpch,jpnsat,jpcofo))
 
   !
   !*    1.3  Set up satellite-specific data for tovs/meteosat/goes/airs

@@ -67,7 +67,7 @@ GEN_TYPE, allocatable :: dtmp(:,:)
 GEN_TYPE, allocatable :: tol(:)
 INTEGER_M, allocatable :: colidx(:), dupl_with(:), dupl_index(:), k(:)
 INTEGER_M :: opponent(ODBMP_NPROC+1)
-INTEGER_M :: joppo, noppo, loopcnt, jloop, ndata
+     INTEGER_M :: joppo, noppo, loopcnt, jloop, ndata
 INTEGER_M :: fast_physproc, xfast
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
 
@@ -236,7 +236,9 @@ if (check(handle, GEN_GETNAME)) then
     nrows_in = maxval(nrowvec(:))
     nra = ODB_lda(nrows_in)
     allocate(dtmp(nra,0:ncols_out))
-    dtmp(:,:) = 0
+
+    !-- do only the necessary initializations
+    dtmp(:,0) = 0 ! control-word
 
     nlastrow = 0
 
@@ -772,7 +774,8 @@ if (check(handle, GEN_PUTNAME)) then
 
       nra = ODB_lda(nrows_out)
       allocate(dtmp(nra,0:ncols_out))
-      dtmp(:,:) = 0
+      !-- do only the necessary initializations
+      dtmp(:,0) = 0 ! control-word
 
       !*** Note: npes is a kind of no. of pools over all procs
 

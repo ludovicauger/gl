@@ -3,9 +3,11 @@ SUBROUTINE storedb(kpoolno)
 USE yomdb
 USE odb_module
 implicit none
+INTERFACE
+#include "getactivedb.h"
+END INTERFACE
 INTEGER_M, intent(in) :: kpoolno
 INTEGER_M ihandle, iret
-INTEGER_M,external :: getactivedb
 ihandle = getactivedb()
 call helber('Begin STOREDB on db='//trim(COPENDB(NACTIVEDB)))
 CALL update_desc(kpoolno)

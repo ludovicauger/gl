@@ -110,6 +110,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !       D. Giard  14/11/2001 : roughness length of sea-ice;  preparing the case 
 !         when the initial albedo does not fit the minimum sea-ice extension; 
 !         small corrections for fields headers; more allocatable arrays
+!    R. El Khatib : 03-08-18 Roughness lengths not packed
 
 #endif
 
@@ -157,9 +158,11 @@ INTEGER_M :: IARI, IARP, IBIT, ICO, ICS, IDATX, IDATY,&
              &ILENT, IMD, IMES, IMF, INFL, INIQ, INIV, &
              &INJQ, INUM, IPNF, IPOSI, IREP, ISN, ITP, &
              &ITRN, IWR, J, JCS, JF, JJ, JMOIS
+INTEGER_M :: INGRIG,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCOSP, LLIMST, LLNEW, LLPOLE, LLTYP
+LOGICAL :: LLPACK(NCSS+JPNC)
 
 !     LOCAL REAL SCALARS
 REAL_B :: PHUARG, PTDARG, PXARG, PYARG, ZEPS, ZGST,&
@@ -270,6 +273,7 @@ IGRB=0
 IBIT=0
 ITRN=0
 ILAP=0
+LLPACK(:)=.TRUE.
 
 DO J=1,11
   IDATEF(J)=0
@@ -592,6 +596,7 @@ ENDIF
 CLSUFF(IPNF-2)='ALBEDO      '
 CLSUFF(IPNF-1)='EMISSIVITE  '
 CLSUFF(IPNF  )='Z0.FOIS.G   '
+LLPACK(IPNF)=.FALSE.
 DO JCS=IPNF-2,IPNF
   CLPREF(JCS)='SURF    '
   INIVL(JCS)=0
@@ -615,8 +620,18 @@ DO JMOIS=1,12
   CALL FANDAR(IREP,INUM,IDATEF)
   DO JF=1,IFLD
     IFL=IFL+1
+    IF (.NOT.LLPACK(JF)) THEN
+!     Do not pack roughness lengths
+      CALL FAVEUR(IREP,INUM,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+      INGRIG=0
+      CALL FAGOTE(IREP,INUM,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+    ENDIF
     CALL FAIENC(IREP,INUM,CLPREF(JF),INIVL(JF),CLSUFF(JF),ZRES(1,IFL),&
                &LLCOSP)
+    IF (.NOT.LLPACK(JF)) THEN
+!     Reset packing after the treatment of roughness lengths
+      CALL FAGOTE(IREP,INUM,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+    ENDIF
   ENDDO
   IFL=IFL+IPNF-IFLD
   IF (JMOIS == 1) THEN

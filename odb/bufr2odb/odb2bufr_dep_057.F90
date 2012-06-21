@@ -81,11 +81,11 @@
     INTEGER_M                  :: ival
     INTEGER_M                  :: i_001007, i_004001, i_004002
     INTEGER_M                  :: i_004003, i_004004, i_004005, i_004006, i_005001
-    INTEGER_M                  :: i_006001, i_012062
+    INTEGER_M                  :: i_006001, i_012063, i_005042
     INTEGER_M                  :: i_225000, i_236000, i_031031, i_001031
     INTEGER_M                  :: i_001032, i_008024, i_225255, i_033210
     INTEGER_M                  :: i_033211 
-    INTEGER_M                  :: i_012062old
+    INTEGER_M                  :: i_012063old, i_005042old
     INTEGER_M                  :: i_237000
     INTEGER_M                  :: i_237000old, i_225255old, i_008024old, i_225000old
     INTEGER_M                  :: i_033210old, i_033211old
@@ -94,7 +94,7 @@
 !   Local variable
 
 
-    INTEGER_M                  :: i,j , jj, ij, isubtype, iii, ii, k
+    INTEGER_M                  :: i,j , jj, ij, isubtype, iii, ii, k, kij
     INTEGER_M                  :: iret
     INTEGER_M                  :: iunit
     INTEGER_M                  :: ierr
@@ -102,11 +102,11 @@
     INTEGER_M                  :: ioffset
     INTEGER_M                  :: n
     INTEGER_M                  :: jbodyold
-    INTEGER_M                  :: rdbtype
+    INTEGER_M                  :: rdbtype, ios
 
     INTEGER_M, parameter      :: number_of_departures=4
 
-    INTEGER_M,parameter        :: subsets_to_pack=250
+    INTEGER_M,parameter        :: subsets_to_pack=60
     INTEGER_M                  :: isubs
     INTEGER_M                  :: no_var_057
 
@@ -151,6 +151,12 @@ implicit none
     bufr_offset = -1
     jbody = 1
 
+    kdleng=20
+    kdata(1)=324
+    kdata(2)=648
+    do i=3,kdleng
+    kdata(i)=324
+    end do
 
 
 !   Create content of section 3
@@ -179,21 +185,25 @@ implicit none
       n=n+1
       ktdlst( n)=006001
       n=n+1
-      ktdlst( n)=101019
+      ktdlst( n)=104000
       n=n+1
-      ktdlst( n)=012062
+      ktdlst( n)=031002
       n=n+1
-      ktdlst( n)=201132
+      ktdlst( n)=201134
       n=n+1
-      ktdlst( n)=012062
+      ktdlst( n)=005042
       n=n+1
       ktdlst( n)=201000
+      n=n+1
+      ktdlst( n)=012063
       n=n+1
       ktdlst( n)=225000
       n=n+1
       ktdlst( n)=236000
       n=n+1
-      ktdlst( n)=101020
+      ktdlst( n)=101000
+      n=n+1
+      ktdlst( n)=031002
       n=n+1
       ktdlst( n)=031031
       n=n+1
@@ -203,9 +213,28 @@ implicit none
       n=n+1
       ktdlst( n)=008024
       n=n+1
-      ktdlst( n)=101020
+      ktdlst( n)=101000
+      n=n+1
+      ktdlst( n)=031002
       n=n+1
       ktdlst( n)=225255
+      n=n+1
+      ktdlst( n)=225000
+      n=n+1
+      ktdlst( n)=237000
+      n=n+1
+      ktdlst( n)=001031
+      n=n+1
+      ktdlst( n)=001032
+      n=n+1
+      ktdlst( n)=008024
+      n=n+1
+      ktdlst( n)=101000
+      n=n+1
+      ktdlst( n)=031002
+      n=n+1
+      ktdlst( n)=225255
+
 
       do ij=1,number_of_updates
       do jj=1,number_of_departures
@@ -224,7 +253,9 @@ implicit none
       n=n+1
       ktdlst( n)=033211
       n=n+1
-      ktdlst( n)=101020
+      ktdlst( n)=101000
+      n=n+1
+      ktdlst( n)=031002
       n=n+1
       ktdlst( n)=225255
       end do
@@ -245,7 +276,9 @@ implicit none
       n=n+1
       ktdlst( n)=033211
       n=n+1
-      ktdlst( n)=101020
+      ktdlst( n)=101000
+      n=n+1
+      ktdlst( n)=031002
       n=n+1
       ktdlst( n)=225255
 
@@ -275,7 +308,9 @@ implicit none
      n=n+1
      template(n)=006001
      n=n+1
-     template(n)=012062
+     template(n)=005042
+     n=n+1
+     template(n)=012063
      n=n+1
      template(n)=225000
      n=n+1
@@ -293,7 +328,7 @@ implicit none
      n=n+1
      template(n)=237000
 
-     kdleng=3
+     kdleng=20
 
      call get_templateidx(subtype,ktdlen,ktdlst,kdleng,kdata,template,templateidx)
 
@@ -321,7 +356,9 @@ implicit none
      n=n+1
      i_006001=templateidx(n)
      n=n+1
-     i_012062=templateidx(n)
+     i_005042=templateidx(n)
+     n=n+1
+     i_012063=templateidx(n)
      n=n+1
      i_225000=templateidx(n)
      n=n+1
@@ -344,13 +381,15 @@ implicit none
 
     kel=kvals/subsets_to_pack
     if(kel > kelem) kel=kelem
+    kel=6000
 
 
      first=1
      values=rvind
      isubs=0
 
-     i_012062old=i_012062
+     i_005042old=i_005042
+     i_012063old=i_012063
 
      i_225000old=i_225000
      i_008024old=i_008024
@@ -364,8 +403,13 @@ implicit none
     do jhdr=1,nrows_hdr
 
      no_var_057=hdr(jhdr,i_numlev)
+     if(no_var_057 /= 324) then
+        print*,'no_var_057 not 324'
+        call bexit(2)
+     end if
 
-     i_012062=i_012062old
+     i_005042=i_005042old
+     i_012063=i_012063old
 
      i_225000=i_225000old
      i_008024=i_008024old
@@ -413,7 +457,14 @@ implicit none
          second=reminder - minute*100
 
          yident=transfer(hdr(jhdr,i_statid),yident)
-         read(yident,'(i8)') station_o
+         read(yident,'(i8)',iostat=ios) station_o
+         if(ios /= 0) then
+            print*,'Internal read error ',ios
+            print*,'Statid =',yident , ' Subtype =',isubtype
+            print*,'station_o set to zero'
+            station_o=0
+          end if
+
 
 
          latitude=hdr(jhdr,i_lat)
@@ -469,14 +520,17 @@ implicit none
          values(i_004006+iptsub)=second
          values(i_005001+iptsub)=latitude
          values(i_006001+iptsub)=longitude
+         values(i_006001+1+iptsub)=no_var_057  ! delayed replication analysis variables
 !    
          jbodyold=jbody
 
          values(i_225000+iptsub)=_ZERO_
          values(i_236000+iptsub)=_ZERO_
-         values(i_008024-2+iptsub)=98.0_JPRB    ! Originating centre
-         values(i_008024-1+iptsub)=65.0_JPRB    ! originating application 4Dvar
-         values(i_008024  +iptsub)=32.0_JPRB ! departure significance
+         values(i_236000+1+iptsub)=no_var_057*2.   ! delayed replication for bit map
+         values(i_008024-2+iptsub)=98.0_JPRB       ! Originating centre
+         values(i_008024-1+iptsub)=65.0_JPRB       ! originating application 4Dvar
+         values(i_008024  +iptsub)=39.0_JPRB       ! departure significance
+         values(i_008024+1+iptsub)=no_var_057      ! delayed replication for first departure
 
          k=0
          do while (body(jbody,1) == bufr_offset)
@@ -489,9 +543,52 @@ implicit none
 
                case (  119 )
 !                            geostationary radiances
-                    values(i_012062+iptsub)=body(jbody,j_obsvalue)
+
+                     values(i_005042+iptsub)=body(jbody,j_press)
+                     i_005042=i_005042+2
+                     values(i_012063+iptsub)=body(jbody,j_obsvalue)
+                     i_012063=i_012063+2
+                     values(i_225255+iptsub)= body(jbody,j_biascorr)
+                     i_225255=i_225255+1
+
+               case default
+
+           end select
+
+
+         jbody = jbody + 1
+         if(jbody > nrows_body) then
+             exit
+         end if
+
+         end do ! do while (body ...
+
+         jbody=jbodyold
+
+         i_225000=i_237000-1
+         i_008024=i_237000+3
+         i_225255=i_237000+5
+
+
+         values(i_225000+iptsub)=_ZERO_
+         values(i_237000+iptsub)=_ZERO_
+         values(i_008024-2+iptsub)=98.0_JPRB    ! Originating centre
+         values(i_008024-1+iptsub)=65.0_JPRB    ! originating application 4Dvar
+         values(i_008024  +iptsub)=32.0_JPRB    ! departure significance
+         values(i_008024+1+iptsub)=no_var_057   ! delayed replication
+
+         k=0
+         do while (body(jbody,1) == bufr_offset)
+
+         k=k+1
+         if( k > no_var_057 ) exit
+
+           select case ( nint(body(jbody,j_varno)))
+
+
+               case (  119 )
+!                            geostationary radiances
                     values(i_225255+iptsub)= body(jbody,j_fg_depar)
-                    i_012062=i_012062+1
                     i_225255=i_225255+1
 
                case default
@@ -506,11 +603,10 @@ implicit none
 
          end do ! do while (body ...
 
+         i_237000=i_237000+330
          i_225000=i_237000-1
          i_008024=i_237000+3
-         i_225255=i_237000+6
-         i_033210=i_237000+4
-         i_033211=i_237000+5
+         i_225255=i_237000+7
 
          do ii=1,number_of_updates
 
@@ -522,10 +618,10 @@ implicit none
          values(i_237000+iptsub)=_ZERO_
          values(i_008024-2+iptsub)=98.0_JPRB    ! Originating centre
          values(i_008024-1+iptsub)=65.0_JPRB    ! originating application 4Dvar
-         values(i_008024  +iptsub)=33.0_JPRB ! departure significance
-         values(i_033210+iptsub)=ii    ! increment update
+         values(i_008024  +iptsub)=33.0_JPRB    ! departure significance
+         values(i_033210+iptsub)=ii             ! increment update
          if( i == 1 ) then
-            values(i_033211+iptsub)=_ZERO_ ! minimisation number
+            values(i_033211+iptsub)=_ZERO_      ! minimisation number
          elseif(i == 2 ) then
             values(i_033211+iptsub)=1001.0_JPRB ! minimisation number
          elseif(i == 3 ) then
@@ -533,6 +629,7 @@ implicit none
          elseif(i == 4 ) then
             values(i_033211+iptsub)=999.0_JPRB
          end if
+         values(i_033211+1+iptsub)=no_var_057   ! delayed replication
 
 
          k=0
@@ -602,10 +699,10 @@ implicit none
          end do ! do while (body ...
 
 
-         i_237000=i_237000+27
+         i_237000=i_237000+332
          i_225000=i_237000-1
          i_008024=i_237000+3
-         i_225255=i_237000+6
+         i_225255=i_237000+7
          i_033210=i_237000+4
          i_033211=i_237000+5
 
@@ -621,7 +718,7 @@ implicit none
          values(i_008024  +iptsub)=33.0_JPRB ! departure significance
          values(i_033210+iptsub)=9.0_JPRB    ! increment update
          values(i_033211+iptsub)=999.0_JPRB
-
+         values(i_033211+1+iptsub)=no_var_057
 
          k=0
          do while (body(jbody,1) == bufr_offset)
@@ -655,36 +752,44 @@ implicit none
 
 !           Set bitmap
 !           -----------
-            no_elements=20
+            no_elements=no_var_057*2
 
             call create_bitmap(i_031031,no_elements,isubs,kel, values)
 
+            do k=1,isubs
+            do ij=i_031031,i_031031+no_elements-1,2
+            kij=ij+(k-1)*kel
+            values(kij)=1.
+            end do
+            end do
 
 
 !           Back into BUFR format
 !           ---------------------
 
-         kdleng=3
-         ksec3(3)=isubs
-         if(isubs > 1) then
-            ksec3(4)=192       !  compress
-         else
-            ksec3(4)=128
-         end if
+            kdleng=20
+            ksec3(3)=isubs
+            if(isubs > 1) then
+               ksec3(4)=192       !  compress
+            else
+               ksec3(4)=128
+            end if
 
-         ksec1(5)=128          !  section 2 included in bufr message
+            ksec1(5)=128          !  section 2 included in bufr message
 
-!        Create RDB key
-!        --------------
+!           Create RDB key
+!           --------------
 
-         k=0
-         call buxdes(k,ksec1,ktdlen,ktdlst,kdleng,kdata,kel,ktdexl,ktdexp,cname,cunit,ierr)
-         if(ierr /= 0) then
-            print*,'BUXDES : error. Aborting'
-            call bexit(2)
-         end if
+            k=0
+            call buxdes(k,ksec1,ktdlen,ktdlst,kdleng,kdata,kel,ktdexl,ktdexp,cname,cunit,ierr)
+            if(ierr /= 0) then
+               print*,'BUXDES : error. Aborting'
+               call bexit(2)
+            end if
 
-         select case (ksec1(6))
+        
+
+            select case (ksec1(6))
 
                 case  (  0)
                    rdbtype=1
@@ -696,7 +801,7 @@ implicit none
                    rdbtype=3
                 case  (  2)
                     rdbtype=5
-                   if(ksec1(6) >= 91 .and. ksec1(6) <= 97) rdbtype=4
+                   if(ksec1(7) >= 91 .and. ksec1(7) <= 97) rdbtype=4
                 case  ( 31)
                    rdbtype=6
                 case  (  4)
@@ -712,26 +817,27 @@ implicit none
                 case default
                    print*,'Unknown bufr type ',ksec1(6)
                    call bexit(2)
-          end select
+             end select
 
-         key(:)=0
-         key(1)=52
-         key(2)=rdbtype               ! RDB type
-         key(3)=ksec1(7)        ! bufr subtype
+            key(:)=0
+            key(1)=52
+            key(2)=rdbtype               ! RDB type
+            key(3)=ksec1(7)        ! bufr subtype
 
-         call bucrkey(kel,ktdexp,ksup,ksec1,ksec3,key,values,cvals,ierr)
-         if(ierr.ne.0) then
-            print*,'error in bucrekey.'
-            call bexit(2)
-         end if
+            call bucrkey(kel,ktdexp,ksup,ksec1,ksec3,key,values,cvals,ierr)
+            if(ierr.ne.0) then
+               print*,'error in bucrekey.'
+               call bexit(2)
+            end if
 
 
-!        Pack new rdb key
+!           Pack new rdb key
 !        ----------------
 
 
-         call bupkey(key,ksec1,ksec2,ierr)
-         if(ierr.ne.0) call bexit(2)
+            call bupkey(key,ksec1,ksec2,ierr)
+            if(ierr.ne.0) call bexit(2)
+
 
 
             ierr=0
@@ -740,9 +846,11 @@ implicit none
                          ktdlen,ktdlst,kdleng,kdata,kel, &
                          kvals,values,cvals,kbufl,kbufr,ierr)
             if(ierr > 0) then
+               print*,'Encoding return_code=',ierr
                call bexit(2)
             elseif(ierr < 0) then
                print*,'Encoding return_code=',ierr
+               ierr=0
             end if
 
 !           Write data onto output file
@@ -751,6 +859,7 @@ implicit none
             ilen=kbufl*4
             call pbwrite(output_unit,kbufr,ilen,ierr)
 
+            
 
             isubs=0
             first=1

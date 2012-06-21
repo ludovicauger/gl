@@ -50,6 +50,7 @@ SUBROUTINE SUELCZ
 !             Jan Barkmeijer : 00-11-06  LFORCE for computing forcing SVs
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !    C. Fischer   : 03-04-07 lrain and adapt to control_vector type
+!             M. Leutbecher : 2003-06 LRENORMALIZE switch added
 !     -----------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -63,25 +64,27 @@ USE YOMLCZ   , ONLY : RLANBUF  ,NITERL   ,NWEIGL   ,&
             &NLANCOUNT,NLANTYPE ,NLANNORM ,NEIGEVO  ,NLEVMIN  ,&
             &NLEVMAX  ,NWTRMIN0 ,NWTRMAX0 ,NWTRMIN1 ,NWTRMAX1 ,&
             &NEWNORMT0,NINNER   ,NJDSTOP  ,&
-            &XKAPA    ,ALAT1    ,ALON1    ,ALAT3    ,ALON3    ,&
+            &XKAPA    ,XMIN_RITZ,ALAT1    ,ALON1    ,ALAT3    ,ALON3    ,&
             &COEQTERM ,COENEWQTERM,LANCZOS  ,LEVOLC   ,LSCALC   ,&
             &LOCNORM  ,LSPTRLC0 ,LSPTRLC1 ,LSELU    ,&
             &LSELV    ,LSELT    ,LSELQ    ,LSELSP   ,LNEWNORMT0,&
             &LJACDAV  ,MEMBFGS  ,GREDBFGS ,LCHSYMEIG,&
             &LFORCE   ,LFORCEWR ,LRAIN    ,RLRAIN   ,NRAINSTART,&
-            &LSYMCHECK
+            &LSYMCHECK,L_SOS    ,L_EOFS   ,L_BALANCED_REDUCTION,&
+            &L_USE_CONGRAD      ,L_UNPREDICTABLE_COMPONENTS,&
+            &STATE_VECTOR_4D, TSTEP_STATE_4D, NSTEPS_PER_STATE,&
+            &LRENORMALIZE
 USE YOMCVA   , ONLY : VAZX
 USE YOMGRB   , ONLY : NSEC1
 USE YOMNMIA  , ONLY : LNMIRQ
 USE YOMDYN   , ONLY : TSTEP
 USE YEMGEO   , ONLY : ELON1    ,ELAT1    ,ELON2    ,ELAT2
-
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IMAXRECS, IUSERS,i,j
+INTEGER_M :: IMAXRECS, IUSERS, J
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLBEAST, LLBNORTH, LLBSOUTH, LLBWEST
@@ -102,19 +105,26 @@ LANCZOS=.TRUE.
 LJACDAV=.FALSE.
 LFORCE=.FALSE.
 LFORCEWR=.FALSE.
-LEVOLC=.TRUE.
 LSCALC=.FALSE.
 LSPTRLC0=.FALSE.
 LSPTRLC1=.FALSE.
 LCHSYMEIG=.FALSE.
 LSYMCHECK=.FALSE.
+LRENORMALIZE=.FALSE.
+L_UNPREDICTABLE_COMPONENTS=.FALSE.
+L_SOS =.FALSE.
+L_EOFS=.FALSE.
+L_BALANCED_REDUCTION=.FALSE.
+TSTEP_STATE_4D=3600.0_JPRB
 LRAIN=.FALSE.
 NRAINSTART=0
 NITERL=100
+NWEIGL=50
 NLANTYPE=1
 NLANCOUNT=0
 NEIGEVO=35
 XKAPA=0.01_JPRB
+XMIN_RITZ=1.0_JPRB
 MEMBFGS=200
 GREDBFGS=0.1_JPRB
 
@@ -143,9 +153,7 @@ COEQTERM=_ZERO_
 !     (Greenwich has lon=0.0, and the long goes from 0.0 to 360.0;
 !     - by variable type : Uwind, Vwind, T, Q, Ps.
 
-LOCNORM=.FALSE.
 ALAT1=90.0_JPRB
-ALAT3=_ZERO_
 ALON3=359.9_JPRB
 ALON1=_ZERO_
 NLEVMIN=1
@@ -190,21 +198,15 @@ COENEWQTERM=_ZERO_
 IF (LECMWF) THEN
   LOCNORM=.TRUE.
   ALAT3=30.0_JPRB
-
-!       To avoid the possibility of memory overwriting when computing
-!       the most unstable perturbations using the Lanczos code,
-!       the number of wanted eigenvectors have been set equal to the
-!       number of iterations (in any case, NWEIGL works in the Lanczos
-!       code only when XKAPA is equal to the accuracy of the machine)
-!       (R Buizza 02-11-94).
-
-!       NWEIGL=65
-
-  NWEIGL=NITERL
+  LEVOLC=.TRUE.
+  NEIGEVO=50
+  L_USE_CONGRAD=.TRUE.
 ELSE
+  LOCNORM=.FALSE.
+  ALAT3=0._JPRB
   LEVOLC=.FALSE.
-  NWEIGL=50
   NEIGEVO=5
+  L_USE_CONGRAD=.FALSE.
 ENDIF
 
 !     -----------------------------------------------------------------
@@ -215,7 +217,7 @@ ENDIF
 CALL POSNAM(NULNAM,'NAMLCZ')
 READ(NULNAM,NAMLCZ)
 
-IF (LECMWF) THEN
+IF (LECMWF .AND..NOT.(L_USE_CONGRAD.OR.L_BALANCED_REDUCTION)) THEN
 
 !       To avoid the possibility of memory overwriting when computing
 !       the most unstable perturbations using the Lanczos code,
@@ -225,10 +227,13 @@ IF (LECMWF) THEN
 !       (R Buizza 02-11-94).
 
   NWEIGL=NITERL
+  WRITE(NULOUT,*) 'WARNING: NWEIGL has been reset to ',NWEIGL, &
+                 &' to avoid overwriting memory'
 ENDIF
 
 !       Check LBACKG in YOMCT0 (F Bouttier 96-02-06)
-IF ((.NOT.LBACKG).AND.(ABS(NCONF)/100 == 6).AND.(NLANTYPE > 1)) THEN
+IF ((.NOT.LBACKG).AND.(ABS(NCONF)/100 == 6).AND. &
+  & (NLANTYPE>1 .AND. NLANTYPE/=10 .AND.NLANTYPE/=11)) THEN
   WRITE(NULOUT,*) 'WARNING:LBACKG inconsistent, set to .T.'
   LBACKG=.TRUE.
 ENDIF
@@ -245,6 +250,40 @@ ENDIF
         ALLOCATE(RLRAIN(NPROMA))
         RLRAIN(:)= _ZERO_
         WRITE(NULOUT,9990) 'RLRAIN  ',SIZE(RLRAIN ),SHAPE(RLRAIN )
+      ENDIF
+
+!       Check balanced truncation options and allocate 4d state vector
+
+      IF (L_BALANCED_REDUCTION .OR. L_EOFS .OR. L_SOS) THEN
+        IF (COUNT((/ L_BALANCED_REDUCTION, L_EOFS, L_SOS /))>1) THEN
+          WRITE (NULOUT,*) 'L_BALANCED_REDUCTION, L_EOFS, L_SOS are mutually exclusive'
+          WRITE (NULOUT,*) 'L_BALANCED_REDUCTION, L_EOFS, L_SOS=', &
+                          & L_BALANCED_REDUCTION, L_EOFS, L_SOS
+          CALL ABOR1 ('L_BALANCED_REDUCTION, L_EOFS, L_SOS are mutually exclusive')
+        ENDIF
+
+        NSTEPS_PER_STATE = TSTEP_STATE_4D/TSTEP 
+
+        IF (ABS(NSTEPS_PER_STATE*TSTEP-TSTEP_STATE_4D)>SQRT(TINY(TSTEP))) THEN
+          WRITE (NULOUT,*) 'TSTEP_STATE_4D MUST BE A MULTIPLE OF TSTEP'
+          WRITE (NULOUT,*) 'TSTEP_STATE_4D=',TSTEP_STATE_4D,' TSTEP=',TSTEP
+          CALL ABOR1 ('TSTEP_STATE_4D MUST BE A MULTIPLE OF TSTEP')
+        ENDIF
+
+        IF (NSTEPS_PER_STATE*(NSTOP/NSTEPS_PER_STATE) /= NSTOP) THEN
+          WRITE (NULOUT,*) 'NSTEPS_PER_STATE MUST BE A DIVISOR OF NSTOP'
+          WRITE (NULOUT,*) 'TSTEP_STATE_4D=',TSTEP_STATE_4D,' TSTEP=',TSTEP
+          WRITE (NULOUT,*) 'NSTEPS_PER_STATE=',NSTEPS_PER_STATE
+          CALL ABOR1 ('NSTEPS_PER_STATE MUST BE A DIVISOR OF NSTOP')
+        ENDIF
+ 
+        WRITE (NULOUT,*) 'ALLOCATING 4D STATE VECTOR'
+
+        ALLOCATE (STATE_VECTOR_4D(NSTOP/NSTEPS_PER_STATE-1))
+        DO J=1,NSTOP/NSTEPS_PER_STATE-1
+          WRITE (NULOUT,*) 'Allocate 4d state: step=',J*NSTEPS_PER_STATE,' J=',J
+          CALL ALLOCATE_CTLVEC (STATE_VECTOR_4D(J))
+        ENDDO
       ENDIF
 
 !       Check for Aladin boundaries (C+I domain only)
@@ -313,6 +352,7 @@ WRITE(NULOUT,'('' Max num iterations        = '',I10)') NITERL
 WRITE(NULOUT,'('' Max num wanted eig        = '',I10)') NWEIGL
 WRITE(NULOUT,'('' Lanczos iter counter      = '',I10)') NLANCOUNT
 WRITE(NULOUT,'('' Accept eigv precision     = '',E26.20)') XKAPA
+WRITE(NULOUT,'('' Smallest accepted eig.val.= '',E26.20)') XMIN_RITZ
 WRITE(NULOUT,'('' Integr (TL+AD=1, +COVAR=2, COVAR=3)= '',I10)') NLANTYPE
 WRITE(NULOUT,'('' Number of TL evolution    = '',I10)') NEIGEVO
 WRITE(NULOUT,'('' Norm definition NLANNORM: 1 for Tot energy'')')
@@ -342,6 +382,14 @@ IF(LOCNORM) THEN
   ALON3=ALON3*RPI/180._JPRB
 ENDIF
 
+!-----------------------------------------------------------------------
+!***MODIF_AD_B
+IF (LRENORMALIZE) THEN
+  WRITE(NULOUT,'('' LRENORMALIZE : '',L2)') LRENORMALIZE
+ENDIF
+!***MODIF_AD_E
+!-----------------------------------------------------------------------
+
 IF(LSPTRLC0) THEN
   WRITE(NULOUT,'('' Min-max total wave num t=0 ='',2(1X,I4))')&
    &NWTRMIN0, NWTRMAX0
@@ -356,6 +404,11 @@ IF(LNEWNORMT0) THEN
   WRITE(NULOUT,'('' New norm at t0 - NEWNORMT0 ='',1(1X,I4))')NEWNORMT0
   WRITE(NULOUT,'('' Coeff for q-term in tot-en= '',E26.20)')COENEWQTERM
 ENDIF
+
+IF (L_BALANCED_REDUCTION) WRITE (NULOUT,*) 'Calculating vectors for balanced reduction'
+IF (L_SOS) WRITE (NULOUT,*) 'Calculating (finite time) Stochastic Optimals'
+IF (L_EOFS) WRITE (NULOUT,*) 'Calculating (finite time) EOFs'
+
 !     -----------------------------------------------------------------
 
 !*    4. Open workfile

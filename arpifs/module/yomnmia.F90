@@ -44,38 +44,6 @@ SAVE
 
 !  NLEX  :  Total Wavenumber beyond which implicit NMI is carried out
 
-! ----------  DIABATIC TENDENCIES -------
-!  NACUMTS  time step from which to start accumulating diabatic
-!           tendencies
-!  NACUMTF  time step at which to finish  accumulating diabatic
-!           tendencies
-!  RTACUMT  time step for integration during which diabatic tendencies
-!           are accumulated
-!  NFILTM:  Maximum zonal wavenumber for inclusion of diabatic tendencies.
-!  NFILTN:  Maximum total wavenumber for inclusion of diabatic tendencies.
-!  NFILTV:  Subset of vertical modes to be used for projections of diab. tend.
-!  FILTPRD: Period below which diabatic tendencies will not be considered
-!  NOPTEME: Option for filtering if the diabatic scheme of EMERAUDE is used
-!           At the last iteration, total tendencies are projected :
-! 1: on implicit and explicit comp. 2: on explicit comp. 3: according to LTYPDB
-!  NOPTDIA: Options for diabatic scheme
-!  1,2 : triangular truncation for diabatic tendencies : n<=NFILTN
-!  3,4 : rhomboidal truncation for diabatic tendencies : n-m<=NFILTN
-!  1,3 : the tidal file contains tendencies (m=1,2 n<=NXMAX)
-!  2,4 : the tidal file contains normalized increments (m=1,2 n-m<=NTIDL Grav)
-
-! ----------  CONTROL OF TIDALS ---------
-!  NTIDLEN  current time-length of tidal array TIDE
-!  NVMODT   number of vertical modes in tidal file TIDE
-!  NTIDL    (number of meridional wavenumbers - 1) used in tidal file
-!           : m=1 and 2 ;  n-m = 0 , ... , NTIDL.
-!  NTIDMAX  maximum length of tidal file (number of DAYS, data every 6h)
-!  NTIDMIN  minimum length of tidal file for which tidal are really excluded
-!           (number of CYCLES, with a rate of 4 cycles per day).
-!  NOPTMAR  definition of tidal waves: 1. original  2. another (see SUMODE3)
-!  CNMTIDE: pathname of "old" tidal file (ECMWF)
-!  NXTIDE : second dimension of arrays TIDE and TIDET
-!    NXTIDE=6*(2*NXMAX-1) if NOPTDIA=1,3    NXTIDE=8*(NTIDL+1) if NOPTDIA=2,4
 
 ! ----------  LOGICAL SWITCHES  ---------
 ! **** general ****
@@ -91,28 +59,14 @@ SAVE
 !  LRSPSL:  TRUE for restoring surface pressure after all but last iteration.
 !  LICONV:  if TRUE, another, dummy, iteration is performed to test convergence
 !  LNMIFF:  TRUE if frequency filtering is used in initialization
-!  LEULNMI: TRUE if Eulerian tendencies are used in "Machenhauer" steps
 !  LASSI  : TRUE if adiabatic NMI of small scales only (after interpolation
 !                   of [3DVAR] analysis to lower resolution)
-
-! **** diabatic ****
-!  LSTDNMI  switch for standard NMI, (viaCNMI;) must be TRUE if diabatic NMI
-!  LNMIDB   TRUE for diabatic initialization
-!  LACUMTND TRUE during accumulation of diabatic tendencies
-!  LTIDCEP  TRUE if the CEPMMT scheme is required.
-
-! **** tides ****
-!  LEXTIDE  TRUE if exclusion  of tidal signal during initialization required
-!  LTIDEDG  TRUE if diagnostic of tidal signal during initialization required
-!                   (this is an internal variable used between NNMI3 and MOPRJ).
-
+!  LSTDNMI  switch for standard NMI, (viaCNMI;)
 ! **** options ****
 !  LCONMO : TRUE to compute explicit normal modes ; if FALSE , arrays are read
 !           on files, unless LRPIMP=.TRUE. and NLEX=0 (pure implicit scheme)
 !  LCOIMP : TRUE if the IMPLICIT NMI help arrays         must be computed.
 !  LCOTYGR: TRUE if the subset of Gravity/Rossby index   must be computed.
-!  LCOTYDB: TRUE if the subset of diab. components index must be computed.
-!  LCOTYTD: TRUE if the subset of tidal components index must be computed.
 !  LNMIPR : TRUE if the frequencies of explicit modes must be printed
 
 !  ---------   THE FOLLOWING OPTIONS ARE FOR DIAGNOSTIC PURPOSES ------
@@ -124,12 +78,9 @@ SAVE
 !                see also NVMODF, NVMODF1, NVMODF2
 !    The number of vertical modes to project onto can be controlled
 !    by NVMOD (see above).
-!  LIFILT:  TRUE for projection onto a subset of modes controlled by:
-!           NFILTM, NFILTN, FILTPRD (see above).
 
 
 REAL_B :: FILTR(50)
-CHARACTER CNMTIDE*120
 
 INTEGER_M :: NLEX
 INTEGER_M :: NITNMI
@@ -138,40 +89,19 @@ INTEGER_M :: NVMODF1
 INTEGER_M :: NVMODF2
 INTEGER_M :: NVMODM
 INTEGER_M :: NVMOD
-INTEGER_M :: NACUMTS
-INTEGER_M :: NACUMTF
-INTEGER_M :: NTIDLEN
-INTEGER_M :: NVMODT
-INTEGER_M :: NTIDL
-INTEGER_M :: NTIDMAX
-INTEGER_M :: NTIDMIN
 INTEGER_M :: NFILTM
-INTEGER_M :: NFILTN
-INTEGER_M :: NFILTV
-INTEGER_M :: NOPTMAR
-INTEGER_M :: NOPTEME
-INTEGER_M :: NOPTDIA
-INTEGER_M :: NXTIDE
 INTEGER_M :: NVMODPP
 INTEGER_M :: NVMODJB
 INTEGER_M :: NVMODJBPP
-REAL_B :: RTACUMT
-REAL_B :: FILTPRD
 LOGICAL LNMIRQ
 LOGICAL LNMI
 LOGICAL LNLNMI
 LOGICAL LSTDNMI
-LOGICAL LNMIDB
-LOGICAL LEXTIDE
-LOGICAL LTIDEDG
-LOGICAL LTIDCEP
-LOGICAL LACUMTND
 LOGICAL LRPIMP
 LOGICAL LNPROJ
 LOGICAL LRPROJ
 LOGICAL LGPROJ
 LOGICAL LFLTBAL
-LOGICAL LIFILT
 LOGICAL LTRANS
 LOGICAL LSPNDG
 LOGICAL LRGENE
@@ -179,12 +109,9 @@ LOGICAL LRSPSL
 LOGICAL LCONMO
 LOGICAL LCOIMP
 LOGICAL LCOTYGR
-LOGICAL LCOTYDB
-LOGICAL LCOTYTD
 LOGICAL LNOINI
 LOGICAL LICONV
 LOGICAL LNMIPR
-LOGICAL LEULNMI
 LOGICAL LNMIFF
 LOGICAL LASSI
 

@@ -233,7 +233,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG
 
 !-----------------------------------------------------------------------
 
-#include "stmfun2.h"
+#include "stmfun.h"
 
 !        1.       PRE-HANDLE BUFR
 !                 ---------------

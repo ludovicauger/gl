@@ -3,25 +3,20 @@ SUBROUTINE SUSC2A
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGLL    ,NDGSAL   ,NDGLG    ,NDGENG  ,NDGSAG   , &
-           &NDLUNG   ,NDLUXG   ,NXMAX    ,NFLEVG   ,NSMAX
+           &NDLUNG   ,NDLUXG   ,NFLEVG   ,NSMAX
 USE YOMCT0   , ONLY : LELAM    ,NCONF
 USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTTYP   ,RSTRET
 USE YOMSC2   , ONLY : NDIST    ,NDIEND   ,NCIST    ,NCIEND
-USE YOMGTNB  , ONLY : NLENGTNB ,NWFADT   ,NSTAGTNB
 USE YOMVRTL  , ONLY : L801TL
 USE YEMCT0   , ONLY : NECOAD   ,NECOTL
-USE YOMNMIA  , ONLY : LNMIRQ   ,LNMIDB   ,LTIDCEP   ,NFILTM
 
 #ifdef DOC
 
-!**** *SUSC2A*  Initialize control of scan2 (calc in gridpoint space)
+!**** *SUSC2A*  Initialize control of calc in gridpoint space (part 1)
 
 !     Purpose.
 !     -------
-!           Initialize YOMSC2, the common that controls the
-!           multi - tasking and buffer usage in the grid - point
-!           calculations under SCAN2MSM/DM.
-!           Also prepare memory buffers.
+
 
 !     Interface.
 !     ---------
@@ -39,10 +34,7 @@ USE YOMNMIA  , ONLY : LNMIRQ   ,LNMIDB   ,LTIDCEP   ,NFILTM
 
 !     Externals.
 !     ----------
-!        Several multitasking routines (LOCK... and EV... routines).
-!        TRMTOL (transpositions for distributed memory).
-!        MIOOPEN (IO scheme).
-!        SUSIZBUF,SUSLB,SUSLB2,SLCSET
+!          None
 
 
 !     Author.
@@ -219,37 +211,6 @@ DO JGL = ISTA,IEND
   IF (IGLEND == IEN) EXIT
 ENDDO
 
-!    -------------------------------------------------------------------
-!*        2. INITIALIZE MEMORY BUFFERS.
-!            -------------------------
-
-!*        3.5   ACCUMULATION OF DIABATIC TENDENCIES (actual all. in suall
-
-! NFILTM, NFILTN ARE DEFINED IN HOUGH SPACE, ON THE REAL SPHERE
-IF (NSTTYP == 1) THEN
-  NWFADT = NFILTM + 1
-ELSE
-  NWFADT = RSTRET * (NXMAX + 1) + 1
-  NWFADT = MIN(NWFADT,NSMAX)
-ENDIF
-
-IF ( LNMIRQ .AND. LNMIDB .AND. LTIDCEP) THEN
-  DO JGL = NDGSAG,NDGENG
-    NSTAGTNB(JGL) = -999
-  ENDDO
-  ISUMMEN = 0
-  DO JJPCT = 1,1
-    NSTAGTNB(JJPCT) = ISUMMEN
-
-    DO JGL = IGLSTA,IGLEND
-      ISUMMEN = ISUMMEN + (3*NFLEVG+1)*2*MIN(NWFADT,NMEN(JGL))
-    ENDDO
-  ENDDO
-  NLENGTNB = ISUMMEN
-
-ELSE
-  NLENGTNB = 1
-ENDIF
 
 !    ------------------------------------------------------------------
 

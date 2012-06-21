@@ -1,4 +1,4 @@
-SUBROUTINE SATOB_OB       (KTSLOT)
+SUBROUTINE SATOB_OB       (KTSLOT, KPOOLNO)
 
 !**** SUBROUTINE SATOB_OB - PROCESS SATOB OBS
 
@@ -69,10 +69,10 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KTSLOT
+INTEGER_M :: KTSLOT, KPOOLNO
 
 
-INTEGER_M :: INFO, IRET
+INTEGER_M :: INFO(1), IRET
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ILEN, IOBTYP, ICDTYPE, ICMOCH, IOBS
@@ -82,9 +82,14 @@ INTEGER_M :: JSET, JOBS
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLMESAGE, LLTAKEN
 
-REAL_B :: ZINFO
+REAL_B :: ZINFO(1)
 
 !     ------------------------------------------------------------------
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+END INTERFACE
+
 #include "openmp_obs.h"
 
 !*       1.       CONVENTIONAL OBS
@@ -94,7 +99,7 @@ REAL_B :: ZINFO
 
 IRET = 0
 CALL GETDB('SATOB',1,IRET,INFO,0,ZINFO,0,&
-            -1, KTSLOT, -1, -1, -1, -1)
+            -1, KTSLOT, KPOOLNO, -1, -1, -1)
 IF(IRET == 0) THEN
   WRITE(NULOUT,'(''     NO REPORTS (SATOB) AVAILABLE '')')
 ELSE

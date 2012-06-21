@@ -44,38 +44,32 @@ subroutine setran (KCONSEED)
 !      M. Fisher     15/01/96  -  fortran 90
 !      R. Buizza     15/12/98  -  add input integer KCONSEED
 !      Jan Haseler   10/04/02  -  fix for too large numbers on p690
+!      M. Fisher     25/09/02  -  adapt for RANDOM_NUMBERS module
 
 !-----------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
+USE YOMCST   , ONLY : RDAY
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-
+USE RANDOM_NUMBERS
 
 IMPLICIT NONE
 
 INTEGER_M, INTENT(IN) :: KCONSEED
-INTEGER_M, DIMENSION(:), ALLOCATABLE :: iseed
-REAL_B,    DIMENSION(100) :: zran
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: idigits, iradix, is, isize, j, jdigit, iscale
+INTEGER_M :: idigits, iradix, is, isize, jdigit, iscale, iseed
 
 !     LOCAL REAL SCALARS
-REAL_B :: RDAY, zirr1, zirr2, zs, zt, ztim
+REAL_B :: zirr1, zs, zt, ztim
 
 #include "fcttim.h"
 
 iradix  = RADIX(ztim)
 idigits = DIGITS(ztim)
-zirr1 = _HALF_*(sqrt(5._JPRB)-_ONE_)
-zirr2 = _ONE_/(8._JPRB*atan(_ONE_))
-
-!--- determine how many integers are required for the seed
-
-call RANDOM_SEED (SIZE = isize)
-ALLOCATE (iseed(isize))
+zirr1 = 0.5_JPRB*(SQRT(5._JPRB)-1.0_JPRB)
 
 !--- generate a unique number from the date and the input KCONSEED
 
@@ -90,40 +84,23 @@ ztim = FRACTION(zirr1*ABS(ztim))
 
 !--- loop over the number of seeds
 
-do j=1,isize
-
 !--- reverse the bits and scale to between 0 and HUGE
 
-!--- On the p690, RANDOM_NUMBER fails if iseed(1) is greater than
-!--- 1073217535 * 2
+zs = _ZERO_
+zt = ztim
+DO jdigit=1,idigits
+  zt = zt*iradix
+  is = int(zt)
+  zt = zt-is
+  zs = (zs+is)/iradix
+ENDDO
 
-  zs = _ZERO_
-  zt = ztim
-  do jdigit=1,idigits
-    zt = zt*iradix
-    is = int(zt)
-    zt = zt-is
-    zs = (zs+is)/iradix
-  enddo
+iscale=HUGE(iseed)/2
+iseed = 1 + 2*INT( iscale*zs )
 
-  iscale=MIN( HUGE(iseed(1))/2, 1073217535 )
-  iseed(j) = 1 + 2*int( iscale*zs )
+!--- set the seed
 
-!--- multiply by a different irrational number to avoid simply rotating
-!--- the seeds
-
-  ztim = FRACTION (zirr2*ztim)
-enddo
-
-!--- set the seeds
-
-call RANDOM_SEED (PUT = iseed)
-
-DEALLOCATE (iseed)
-
-!--- exercise the generator to remove any trace of correlation
-
-call RANDOM_NUMBER1 (zran,SIZE(zran))
+call initialize_random_numbers (iseed)
 
 return
 end

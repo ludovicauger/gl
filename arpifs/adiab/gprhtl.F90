@@ -68,7 +68,7 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
 USE YOMPHY   , ONLY : LNEIGE
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
-            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE  ,&
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU ,&
             &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
 USE YOMCT0B  , ONLY : LECMWF
 
@@ -102,7 +102,7 @@ REAL_B :: PRESF5(KPROMA,KFLEV)
 INTEGER_M :: JL, JLEV
 
 !     LOCAL REAL SCALARS
-REAL_B :: RTICECU, ZALFATL, ZDELTA, ZDPT, ZRH, ZRH5
+REAL_B :: ZALFATL, ZDELTA, ZDPT, ZRH, ZRH5
 
 !     ------------------------------------------------------------------
 

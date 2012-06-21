@@ -436,7 +436,6 @@ IF(NCONF == 1&
           ENDDO
         ENDDO
       ENDIF
-
     ENDIF
 
     IF (LSIDG) THEN

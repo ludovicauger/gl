@@ -6,6 +6,9 @@ SUBROUTINE CACLSI(KNBPT,KPROMA,PUT,PVT,PTT,PQT,PSPT,PGM,PGP)
 !****
 !****  Auteurs :   CB 12/90  BU 08/92  PM xx/xx  VC 02/93,11/94  DG 05/94
 !        R. El Khatib : 01-08-07 Pruning options
+!        M. Bellus : 2003-04-24 Change of arguments in ACHMT calling
+!                               + removing LSOLV and some cleaning
+!        M. Tudor : 2003-10-21 change args in ACHMT, reintroduce LSOLV
 !****-------------------------------------------------------------------
 !*** Arguments d'entree :
 !*** ------------------
@@ -136,7 +139,7 @@ REAL_B :: PGP(KPROMA,NGP), PGM(KNBPT)
 INTEGER_M :: JLEV, JROF
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLDCLS, LLDHMT, LLDZ0H, LLRGUST
+LOGICAL :: LLDCLS, LLDHMT
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZRHMAX, ZRHMIN
@@ -186,8 +189,6 @@ CALL GPGEO(KPROMA,1,KNBPT,NFLEVG,ZPHIH,ZPHIF,ZT,ZR,ZLNPR,ZALPH)
 
 LLDCLS = .FALSE.
 LLDHMT = .TRUE.
-LLDZ0H = NVCLIV >= 8.AND. LSOLV
-LLRGUST = .FALSE.
 
 ! Calculs preliminaires pour le schema sol-vegetation (WFC,HV)
 IF ( LSOLV ) THEN
@@ -197,7 +198,7 @@ IF ( LSOLV ) THEN
 !          ZD2   (JROF) = 1.
 !          ZIVEG (JROF) = 0.
 !          ZSAB  (JROF) = PGP(JROF,MVVSAB)
-    IF (LLDZ0H) ZZ0H(JROF) = PGP(JROF,MVVZ0H)
+    IF ((NVCLIV >= 8).AND.LSOLV) ZZ0H(JROF) = PGP(JROF,MVVZ0H)
     IF (LFGEL) ZWSI(JROF) = PGP(JROF,MWRENU0+2)
   ENDDO
   CALL ACSOLW(1,KNBPT,KPROMA,ZARG,ZD2,ZFITM,ZIVEG,ZSAB,LLDHMT,&
@@ -208,10 +209,10 @@ ENDIF
 !**  - 2 - Appel pour le calcul des parametres aux hauteurs meteo.
 !**        ------------------------------------------------------
 
-CALL ACHMT(1,KNBPT,KPROMA,0,NFLEVG,&
+CALL ACHMT(1,KNBPT,KPROMA,0,NFLEVG,NVCLIV,&
            &ZPHIH,ZPHIF,ZPRESH,ZPRESF,ZCP,ZQ,ZR,ZT,ZU,ZV,ZFPLSH,ZFPLCH,&
            &ZDPHIT,ZDPHIV,ZZ0F,ZZ0H,ZGZ0R,ZHV,ZFITM,ZNEIJG,ZNEIJV,ZSNS,&
-           &ZTS,ZVEG,ZWFC,ZWS,ZWSI,LLDCLS,LLDHMT,LLDZ0H,LLRGUST,ZNBVNO,&
+           &ZTS,ZVEG,ZWFC,ZWS,ZWSI,LLDCLS,LLDHMT,ZNBVNO,&
            &ZCD,ZCDN,ZCDROV,ZCH,ZCHROV,ZCPS,ZDQSTS,ZGWDCS,&
            &ZGZ0,ZGZ0H,ZHQ,ZHU,ZNEIJ,ZQCLS,ZQS,ZQSATS,ZRHCLS,ZRS,ZSTAB,&
            &ZTCLS,ZUCLS,ZVCLS,ZPCLS,ZVEG0,ZXDROV,ZXHROV,&

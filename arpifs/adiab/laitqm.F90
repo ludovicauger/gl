@@ -1,5 +1,5 @@
 SUBROUTINE LAITQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
-                 &,KFLDN,KFLDX,KBUF &
+                 &,KFLDN,KFLDX &
                  &,PDLAT,PCLA,PDLO,KL0,PDVER,PVINTW &
                  &,PXSL,PXF)
 
@@ -15,7 +15,7 @@ SUBROUTINE LAITQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !**   Interface.
 !     ----------
 !        *CALL* *LAITQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                      ,KFLDN,KFLDX,KBUF
+!                      ,KFLDN,KFLDX
 !                      ,PDLAT,PCLA,PDLO,KL0,PDVER,PVINTW
 !                      ,PXSL,PXF)
 
@@ -32,7 +32,6 @@ SUBROUTINE LAITQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !          KFLEV   - vertical dimension.
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
-!          KBUF    - number of buffers.
 !          PDLAT   - weight (distance) for horizontal linear interpolation
 !                    on a same latitude.
 !          PCLA    - weights (distances) for horizontal cubic interpolation
@@ -73,39 +72,38 @@ SUBROUTINE LAITQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !        Original : SEPTEMBER 1994.
 !     ------------------------------------------------------------------
 #endif
-!     INPUT:
 
 #include "tsmbkind.h"
 
 IMPLICIT NONE
 
+! * INPUT:
+INTEGER_M,INTENT(IN) :: KPROMA
+INTEGER_M,INTENT(IN) :: KPROMB
+INTEGER_M,INTENT(IN) :: KSTART
+INTEGER_M,INTENT(IN) :: KPROF
+INTEGER_M,INTENT(IN) :: KFLEV
+INTEGER_M,INTENT(IN) :: KFLDN
+INTEGER_M,INTENT(IN) :: KFLDX
+REAL_B,INTENT(IN)    :: PDLAT(KPROMB,KFLEV)
+REAL_B,INTENT(IN)    :: PCLA(KPROMB,KFLEV,2:4)
+REAL_B,INTENT(IN)    :: PDLO(KPROMB,KFLEV,0:3)
+INTEGER_M,INTENT(IN) :: KL0(KPROMB,KFLEV,0:3)
+REAL_B,INTENT(IN)    :: PDVER(KPROMB,KFLEV)
+REAL_B,INTENT(IN)    :: PVINTW(KPROMB,KFLEV,2:4)
+REAL_B,INTENT(IN)    :: PXSL(KPROMA*(KFLDX-KFLDN+1))
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KBUF
-INTEGER_M :: KFLDN
-INTEGER_M :: KFLDX
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KPROMB
-INTEGER_M :: KSTART
+! * OUTPUT:
+REAL_B,INTENT(OUT)   :: PXF (KPROMB,KFLEV)
 
-REAL_B :: PDLAT(KPROMB,KFLEV)
-REAL_B :: PCLA (KPROMB,KFLEV,2:4)
-REAL_B :: PDLO (KPROMB,KFLEV,0:3)
-INTEGER_M :: KL0(KPROMB,KFLEV,0:3)
-REAL_B :: PDVER(KPROMB,KFLEV)
-REAL_B :: PVINTW(KPROMB,KFLEV,2:4)
-REAL_B :: PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
-!     OUTPUT:
-REAL_B :: PXF (KPROMB,KFLEV)
+!     ------------------------------------------------------------------
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_A :: IV0L1, IV0L2, IV1L0, IV1L1, IV1L2, IV1L3,&
              &IV2L0, IV2L1, IV2L2, IV2L3, IV3L1, IV3L2
 INTEGER_M :: JLEV, JROF
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: PD, ZCLA2, ZCLA3, ZCLA4, ZDLAT, ZDLO, ZDLO1,&
           &ZDLO2, ZDLO3, ZDVER, ZF111, ZF112, ZF121, &
           &ZF122, ZF211, ZF212, ZF221, ZF222, ZII, ZIILO1, &
@@ -114,17 +112,14 @@ REAL_B :: PD, ZCLA2, ZCLA3, ZCLA4, ZDLAT, ZDLO, ZDLO1,&
           &ZMAXZ, ZMINX1, ZMINX2, ZMINX3, ZMINX4, ZMINY1, &
           &ZMINY2, ZMINZ, ZSI, ZSILO, ZSILO1, ZSILO2, &
           &ZSILO3, ZSS, ZSSLO1, ZSSLO2
+REAL_B,PARAMETER :: Z6_R=_ONE_/6._JPRB
 
-!     LOCAL REAL FUNCTIONS
+! * LOCAL REAL FUNCTIONS:
 REAL_B :: FCLO1
 REAL_B :: FCLO2
 REAL_B :: FCLO3
 REAL_B :: FCLO4
 
-
-
-REAL_B,PARAMETER :: Z6_R=_ONE_/6._JPRB
-!     FUNCTIONS:
 FCLO1(PD)=-PD*(PD-_ONE_)*(PD-_TWO_)*Z6_R
 FCLO2(PD)= _HALF_*(PD+_ONE_)*(PD-_TWO_)*(PD-_ONE_)
 FCLO3(PD)=-_HALF_*(PD+_ONE_)*(PD-_TWO_)* PD

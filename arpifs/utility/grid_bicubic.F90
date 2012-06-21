@@ -150,6 +150,8 @@ DO jlat=1,klat_out
   ENDDO
 ENDDO
 
+IF (ALLOCATED(ZTMP)) DEALLOCATE(ZTMP)
+
 ! This check is too slow. Should be done only for
 ! fields which actually require it.
 

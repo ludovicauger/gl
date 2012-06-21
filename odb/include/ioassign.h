@@ -4,6 +4,8 @@
 /* ioassign.h */
 
 typedef struct ioassign_t {
+  unsigned int hash;   /* Internal hash */
+
   char *filename; 
   char *aliasname;
 
@@ -41,5 +43,12 @@ extern int
 IOassign_write(const char *IOASSIGN, 
                       int  pbcount,
 	         Ioassign *ioassign_start); 
+
+extern unsigned int
+IOassign_hash(const char *s);
+
+extern Ioassign *
+IOassign_lookup(const char *s, Ioassign *pstart);
+
 
 #endif

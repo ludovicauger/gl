@@ -11,7 +11,7 @@ subroutine buxtract(isubtyp,icode,zval,ilen,iapp,ibox,iret)
 
 use globvar
 use stathard
-use obsdata   ! this is were zfbk(1:nbdata,nbfbk) will be
+use obsdata   ! this is were mfbk and rfbk(1:nbdata,:) will be
 use bufrcodes
 
 implicit none
@@ -25,7 +25,7 @@ integer, intent(out) :: iret         ! return status code to caller
 real zreptyp,zrepsta            ! report bufr type, status bits
 real zrepevt,zrepblk,zrepspe    ! report event bits
 real zreplat,zreplon            ! report lat, lon
-! see module obsdata for the definition of pointers in zfbk/zfbmess arrays
+! see module obsdata for the definition of pointers in mfbk/rfbk/mfbmess/rfbmess arrays
 
 ! Utility variables
 integer :: idxdat(ilen)     ! index of each datum
@@ -33,7 +33,7 @@ real    :: zverco(ilen)     ! vertical coordinate of each datum
 real zpress,zpress2         ! pressure of datum
 integer iexcept,idatapart,ico,iflag,iva,ibadflag,idxdep
 real zrepyea,zrepmon,zrepday,zrephou,zrepmin, &
-       zsatid,zsensor,zinst,zcloud,zmethod,zqi,zyyyymmdd
+       zsatid,zsensor,zinst,zcloud,zmethod,zyyyymmdd
 real zacarid,zwmoblk,zstatid    ! used to decode station ID
 character(len=10) :: cstatid
 real zva,ztyperr,zv5,zv6
@@ -76,7 +76,6 @@ zsatid=rindef
 zsensor=rindef
 zcloud=rindef
 zmethod=rindef
-zqi=rindef
 zstatid=rindef
 zacarid=rindef
 zwmoblk=rindef
@@ -127,6 +126,8 @@ do jj=1,ibox
   endif
   ! locate the first brightness temperature for channel number allocation
   if ((ico==12062).and.(ioffset==-999).and.(idatapart==1)) ioffset=jj-1
+  ! AIRS channel number are just before the Tb values (12063 for AIRS)
+  if ((ico==12063).and.(ioffset==-999).and.(idatapart==1)) ioffset=1
   ! if a known parameter is found, allocate a list entry for it
   if (any(ico==iparcode(:,ndatabase)).and.(idatapart==1).and.(zva/=rindef)) then
     nbmess=nbmess+1
@@ -149,7 +150,7 @@ if ((zreptyp==rindef).or.(zreplat==rindef).or.(zreplon==rindef).or. &
   if (iverb>0) print*,'buxtract: essential missing info in box column 1'
   if (iverb>0) print*,'buxtract: ilem,iapp,typ=',ilen,iapp,zreptyp
   nbmess=0
-  return
+  !!!!return
 endif
 if (iverb>2) then
   print*,'buxtract: col1(essential):typ,lat,lon,stat,evt,blk,spe,=', &
@@ -182,10 +183,16 @@ if ((ireptyp==51).or.(ireptyp==53)) then   ! for TOVS/RTOVS and old geostat rads
   if (zcloud==rindef) zcloud=0.  ! security
   zinst=100.*zsatid+zcloud
   if (zinst==0.) zinst=rindef
-elseif ((ireptyp==54).or.(ireptyp==55)) then    ! for 1C radiances (ATOVS)
+elseif (any(ireptyp==(/54,55,57/))) then  ! for 1C radiances (ATOVS/AIRS)
                                                 ! both old&new bufr codes
   if (zsatid==rindef) zsatid=0.   ! security
-  if (zsensor==rindef) zsensor=0. ! security
+  if (zsensor==rindef) then
+    if (ireptyp==57) then
+      zsensor=11. ! AIRS sensor not defined in BUFR - Dirty fix
+    else
+      zsensor=0. ! security
+    endif
+  endif
   zinst=100.*zsatid+zsensor
   if (zinst==0.) zinst=rindef
 elseif (ireptyp==89) then                     ! cy21r2 geostat radiances
@@ -197,57 +204,55 @@ elseif (any(ireptyp==(/82,83,85,86,87/))) then ! old-style satobs
   if (zmethod==rindef) zmethod=0. ! security
   zinst=10.*zsatid+zmethod
   if (zinst==0.) zinst=rindef
-  if (ireptyp==87) then           ! satob quality indicator (into word idspe)
-    do jj=ibox,8,-1   ! we take the first QI
-      if ((icode(jj,1)==11002).and.(icode(jj,2)==33007)) zqi=zval(jj,2)
-    enddo
-    if (zqi==rindef) call abor1('buxtract: error, missing satob87 QI info.')
-  endif
 endif
 
 !       Allocate feedback table
 !       Despatch report info, datum type, vertical coordinate
 
-! Enlarge zfbmess if necessary
+! Enlarge mfbmess/rfbmess if necessary
 if (nbmess>nfbmessdim) then
   nfbmessdim=2*nbmess+1
   if (nfbmessdim>jmaxsize) &
-           call abor1('buread:Error buxtract: not enough memory for zfbmess')
-  print*,'buxtract: enlarging zfbmess to nfbmessdim=',nfbmessdim
-  if (allocated(zfbmess)) deallocate(zfbmess)
-  if (allocated(zstidmess)) deallocate(zstidmess)
-  allocate (zfbmess(nfbmessdim,nbfbk))
-  allocate (zstidmess(nfbmessdim))
-elseif (.not.allocated(zfbmess)) then
-  allocate(zfbmess(nfbmessdim,nbfbk))   ! security
-  allocate(zstidmess(nfbmessdim))
+           call abor1('buread:Error buxtract: not enough memory for mfbmess/rfbmess')
+  print*,'buxtract: enlarging mfbmess/rfbmess to nfbmessdim=',nfbmessdim
+  if (allocated(rfbmess)) deallocate(rfbmess)
+  if (allocated(mfbmess)) deallocate(mfbmess)
+  if (allocated(chstidmess)) deallocate(chstidmess)
+  allocate (rfbmess(nfbmessdim,nbfbk_real))
+  allocate (mfbmess(nfbmessdim,nbfbk_real+1:nbfbk_real+nbfbk_int))
+  allocate (chstidmess(nfbmessdim))
+elseif (.not.allocated(mfbmess)) then
+  allocate(rfbmess(nfbmessdim,nbfbk_real))   ! security
+  allocate(mfbmess(nfbmessdim,nbfbk_real+1:nbfbk_real+nbfbk_int))   ! security
+  allocate(chstidmess(nfbmessdim))
 endif
 
-zfbmess(:,:)=rindef
-zstidmess(:)=' '
+rfbmess(:,:)=rindef
+mfbmess(:,:)=nindef
+chstidmess(:)=' '
 do jj=1,nbmess
-  zfbmess(jj,irtyp)=zreptyp
-  zfbmess(jj,irtim)=zrephou+zrepmin/60.
-  zfbmess(jj,idate)=zyyyymmdd
-  zfbmess(jj,istid)=999.
-  zfbmess(jj,irins)=zinst
-  zstidmess(jj)=cstatid
+  mfbmess(jj,irsta)=int(zrepsta)
+  mfbmess(jj,irevt)=int(zrepevt)/4+int(zrepblk)*32768
+  mfbmess(jj,irspe)=zrepspe
+  mfbmess(jj,idflg)=0       ! preset flags to zero
+
+  rfbmess(jj,irtyp)=zreptyp
+  rfbmess(jj,idtyp)=real(icode(idxdat(jj),1))
+  rfbmess(jj,irins)=zinst
+  rfbmess(jj,irtim)=zrephou+zrepmin/60.
+  rfbmess(jj,idate)=zyyyymmdd
+  rfbmess(jj,istid)=999.
+  chstidmess(jj)=cstatid
   !pack 17 report event bits with 15 blkevent bits
-  zfbmess(jj,irevt)=zrepevt/4.+zrepblk*32768. 
-  zfbmess(jj,irspe)=zrepspe
-  zfbmess(jj,irsta)=zrepsta
-  zfbmess(jj,irlat)=zreplat
-  zfbmess(jj,irlon)=zreplon
-  zfbmess(jj,idtyp)=float(icode(idxdat(jj),1))
-  zfbmess(jj,idval)=zval(idxdat(jj),1)
-  zfbmess(jj,idpre)=zverco(jj)
-  zfbmess(jj,idflg)=0.       ! preset flags to zero
-  if (ireptyp==87) zfbmess(jj,idspe)=zqi
-  if (zfbmess(jj,idval)==rindef) then
+  rfbmess(jj,irlat)=zreplat
+  rfbmess(jj,irlon)=zreplon
+  rfbmess(jj,idval)=zval(idxdat(jj),1)
+  rfbmess(jj,idpre)=zverco(jj)
+  if (rfbmess(jj,idval)==rindef) then
     iret=iret+1
     print*,'buxtract error: missing data value'
   endif
-  if (zfbmess(jj,idpre)==rindef) then
+  if (rfbmess(jj,idpre)==rindef) then
     iret=iret+1
     print*,'buxtract error: missing vert.coord'
   endif
@@ -270,7 +275,7 @@ loopappli : do jk=2,iapp
       if (zva/=rindef) then
         ! a flag can be 0,1,2 or 3. Set a single bit for each of these values,
         ! all in idflg variable (which thus always contains 4 non-zero bits)
-        iflag=int(zfbmess(jj,idflg))
+        iflag=mfbmess(jj,idflg)
         iva=int(zva)
         ibadflag=0
         if     (ico==33209) then 
@@ -293,7 +298,7 @@ loopappli : do jk=2,iapp
           ictnobox=ictnobox+1
           return
         endif
-        zfbmess(jj,idflg)=real(iflag)
+        mfbmess(jj,idflg)=iflag
       endif
     enddo
 
@@ -306,10 +311,8 @@ loopappli : do jk=2,iapp
       ico=icode(idxdat(jj),jk)
       zva=zval(idxdat(jj),jk)
       if (zva/=rindef) then
-        if (ico==33234)  zfbmess(jj,idsta)=zva
-        if (ico==33236)  zfbmess(jj,idevt)=zva
-        if ((ico>=33237).and.(ico<=33248).and.(ireptyp/=87)) &
-                         zfbmess(jj,idspe)=zva
+        if (ico==33234)  mfbmess(jj,idsta)=int(zva)
+        if (ico==33236)  mfbmess(jj,idevt)=int(zva)
       endif
     enddo
 
@@ -329,9 +332,9 @@ loopappli : do jk=2,iapp
         zva=zval(idxdat(jj),jk)
         if ((ico==224255).and.(zva/=rindef)) then
           if     (ztyperr==35.) then
-            zfbmess(jj,iober)=zva
+            rfbmess(jj,iober)=zva
           elseif (ztyperr==32.) then
-            zfbmess(jj,ifger)=zva
+            rfbmess(jj,ifger)=zva
           endif
         endif
       enddo
@@ -362,7 +365,7 @@ loopappli : do jk=2,iapp
         do jj=1,nbmess
           ico=icode(idxdat(jj),jk)
           zva=zval(idxdat(jj),jk)
-          if ((ico==225255).and.(zva/=rindef)) zfbmess(jj,idxdep)=zva
+          if ((ico==225255).and.(zva/=rindef)) rfbmess(jj,idxdep)=zva
         enddo
       endif
 
@@ -373,9 +376,9 @@ loopappli : do jk=2,iapp
         ico=icode(idxdat(jj),jk)
         zva=zval(idxdat(jj),jk)
         if     ((zva/=rindef).and.(ico==33250)) then
-          zfbmess(jj,ipbgr)=zva
+          rfbmess(jj,ipbgr)=zva
         elseif ((zva/=rindef).and.(ico==33251)) then
-          zfbmess(jj,ipval)=zva
+          rfbmess(jj,ipval)=zva
         endif
       enddo
     endif
@@ -388,24 +391,23 @@ loopappli : do jk=2,iapp
          (icode(3,jk)==0).and.(zval(3,jk)==0.).and.(icode(4,jk)==8024) ) then
       if (zval(4,jk)==32.) then       ! OI background departure
         do jj=1,nbmess
-          if(icode(idxdat(jj),jk)==225255) zfbmess(jj,ifgdp)=zval(idxdat(jj),jk)
+          if(icode(idxdat(jj),jk)==225255) rfbmess(jj,ifgdp)=zval(idxdat(jj),jk)
         enddo
       elseif (zval(4,jk)==33.) then       ! OI analysis departure
         do jj=1,nbmess
-          if(icode(idxdat(jj),jk)==225255) zfbmess(jj,iandp)=zval(idxdat(jj),jk)
+          if(icode(idxdat(jj),jk)==225255) rfbmess(jj,iandp)=zval(idxdat(jj),jk)
         enddo
       elseif (zval(4,jk)==34.) then ! OI initialized analysis departure
                                     ! stored at 'observation standard error'=11
         do jj=1,nbmess
-          if(icode(idxdat(jj),jk)==225255) zfbmess(jj,iober)=zval(idxdat(jj),jk)
+          if(icode(idxdat(jj),jk)==225255) rfbmess(jj,iober)=zval(idxdat(jj),jk)
         enddo
       endif
     endif
     ! all datum status and events are not available = kept to zero.
     do jj=1,nbmess
-      zfbmess(jj,idsta)=0.
-      zfbmess(jj,idevt)=0.
-      zfbmess(jj,idspe)=0.
+      mfbmess(jj,idsta)=0
+      mfbmess(jj,idevt)=0
     enddo
 
   endif  ! end elseif(...) on feedback data
@@ -414,38 +416,31 @@ enddo loopappli
     ! Postprocessing of extracted data
 
 ! Set an event to mark the best SCAT ambiguous wind.
-! Only done if zfbmess is SCAT and contains exactly 2 10-m vector winds with o-a.
+! Only done if mfbmess is SCAT and contains exactly 2 10-m vector winds with o-a.
 llbufr= (cobsformat=='BUFR')
 if (.not.llbufr) call abor1( &
  & 'buextract: This routine should only be called if cobsformat==BUFR')
 
 if (nbmess>=4) then               ! expect U1,V1,U2,V2
-  if (any(nint(zfbmess(1,irtyp))==(/122,136,137/))) then    ! with type=SCAT
-    if ( (zfbmess(1,idtyp)==11192).and.(zfbmess(2,idtyp)==11193).and.  &
-         (zfbmess(3,idtyp)==11192).and.(zfbmess(4,idtyp)==11193) ) then
-      zu1=zfbmess(1,iandp)
-      zv1=zfbmess(2,iandp)
-      zu2=zfbmess(3,iandp)
-      zv2=zfbmess(4,iandp)
+  if (any(int(rfbmess(1,irtyp))==(/122,136,137/))) then    ! with type=SCAT
+    if ( (int(rfbmess(1,idtyp))==11192).and.(int(rfbmess(2,idtyp))==11193).and.  &
+         (int(rfbmess(3,idtyp))==11192).and.(int(rfbmess(4,idtyp))==11193) ) then
+      zu1=rfbmess(1,iandp)
+      zv1=rfbmess(2,iandp)
+      zu2=rfbmess(3,iandp)
+      zv2=rfbmess(4,iandp)
       if ((zu1/=rindef).and.(zv1/=rindef).and. &
           (zu2/=rindef).and.(zv2/=rindef)) then
         if ( (zu1*zu1+zv1*zv1).gt.(zu2*zu2+zv2*zv2) ) then
-!          ! wind 2 is best, mark datum flag bit 15 to record it.
+!          ! wind 2 is best, mark datum flag bit 10 to record it.
            if (iverb>1) print*,'select scat wind 2'
-!          zfbmess(1,idflg)=real(ibset( int(zfbmess(1,idflg)),31-15 ))
-!          zfbmess(2,idflg)=real(ibset( int(zfbmess(2,idflg)),31-15 ))
-          zfbmess(1,idsta)=real(ibset( int(zfbmess(1,idsta)),31-28 ))
-          zfbmess(2,idsta)=real(ibset( int(zfbmess(2,idsta)),31-28 ))
-          zfbmess(1,idsta)=ibclr( int(zfbmess(1,idsta)),31-30 )
-          zfbmess(2,idsta)=ibclr( int(zfbmess(2,idsta)),31-30 )
+          mfbmess(3,idevt)=ibset( mfbmess(3,idevt),31-10 )
+          mfbmess(4,idevt)=ibset( mfbmess(4,idevt),31-10 )
         else
+!          ! wind 1 is best, mark datum flag bit 10 to record it.
            if (iverb>2) print*,'select scat wind 1'
-!          zfbmess(3,idflg)=real(ibset( int(zfbmess(3,idflg)),31-15 ))
-!          zfbmess(4,idflg)=real(ibset( int(zfbmess(4,idflg)),31-15 ))
-          zfbmess(3,idsta)=real(ibset( int(zfbmess(3,idsta)),31-28 ))
-          zfbmess(4,idsta)=real(ibset( int(zfbmess(4,idsta)),31-28 ))
-          zfbmess(3,idsta)=ibclr( int(zfbmess(3,idsta)),31-30 )
-          zfbmess(4,idsta)=ibclr( int(zfbmess(4,idsta)),31-30 )
+          mfbmess(1,idevt)=ibset( mfbmess(1,idevt),31-10 )
+          mfbmess(2,idevt)=ibset( mfbmess(2,idevt),31-10 )
         endif
       endif
     endif
@@ -456,8 +451,11 @@ endif
 if (iverb>2) then
   do jj=1,nbmess
     print*,'buxtract dump: jj=',jj,' idx=',idxdat(jj)
-    do jk=1,nbfbk
-      print*,'buxtract dump: ',jk,zfbmess(jj,jk)
+    do jk=1,nbfbk_real
+      print*,'buxtract dump: ',jk,rfbmess(jj,jk)
+    enddo
+    do jk=nbfbk_real+1,nbfbk_real+nbfbk_int
+      print*,'buxtract dump: ',jk,mfbmess(jj,jk)
     enddo
   enddo
 endif
@@ -479,20 +477,20 @@ endif
 !  Here are some snippets of useful debugging hacks
 if (1==0) then
   do jj=1,nbmess
-    !if (zfbmess(jj,idtyp)==11012.) iverb=5
-    !if (zfbmess(jj,ifgdp)/=rindef) iverb=5
-    if ((abs(zfbmess(jj,irlat)+36.11)<0.2).and. &
-       (abs(zfbmess(jj,irlon)-103.79)<0.2)) then
+    !if (rfbmess(jj,idtyp)==11012) iverb=5
+    !if (rfbmess(jj,ifgdp)/=rindef) iverb=5
+    if ((abs(rfbmess(jj,irlat)+36.11)<0.2).and. &
+       (abs(rfbmess(jj,irlon)-103.79)<0.2)) then
          iverb=7
     endif
-    !if((zfbmess(jj,idpre)==9.).and.(zfbmess(jj,iandp)/=rindef)) iverb=5
+    !if((rfbmess(jj,idpre)==9.).and.(rfbmess(jj,iandp)/=rindef)) iverb=5
   enddo
   
-  !print *,'buxtract message subtyp,messlen=',zfbmess(1,irtyp),nbmess
+  !print *,'buxtract message subtyp,messlen=',int(rfbmess(1,irtyp)),nbmess
   !do jj=1,nbmess
-  !  print*,'  datatyp,status=',zfbmess(jj,idtyp),zfbmess(jj,idsta)
+  !  print*,'  datatyp,status=',rfbmess(jj,idtyp),mfbmess(jj,idsta)
     ! Throw an exception if U and V status are different
-    !if ((jj==3).and.(zfbmess(1,idsta)/=zfbmess(2,idsta))) iverb=5
+    !if ((jj==3).and.(mfbmess(1,idsta)/=mfbmess(2,idsta))) iverb=5
   !enddo
 endif
 
@@ -500,12 +498,12 @@ endif
 !!!!!! put iverb=5 here to activate extensive printouts !!!!!
 if ((iverb>3).and.(iverb/=7)) then
   call buprtdebug
-  call prtobs(zfbmess,nbmess,nfbmessdim,nbfbk,zstidmess)
+  call prtobs(rfbmess,mfbmess,nbmess,nfbmessdim,nbfbk_real,nbfbk_int)
   call buprintbox(zval,icode,ilen,iapp,ibox)
   call abor1('buxtract: abort to avoid huge printout (iverb>4)')
 endif
 ! iverb=7 specifically for fine data monitoring
-if (iverb==7) call prtobs(zfbmess,nbmess,nfbmessdim,nbfbk,zstidmess)
+if (iverb==7) call prtobs(rfbmess,mfbmess,nbmess,nfbmessdim,nbfbk_real,nbfbk_int)
 
 ! stop timer
 call system_clock(k1,k2,k3)

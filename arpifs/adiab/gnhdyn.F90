@@ -1,20 +1,19 @@
 SUBROUTINE GNHDYN( &
  ! --- INPUT ------------------------------------------------------------------
  & CDCONF &
- &,KPROMA,KSTART,KPROF,KFPASS,PDT &
- &,PUT0,PVT0,PTT0,PQT0,PLT0,PIT0,PVORT0,PDIVT0,PSVT0,PTSOL,PQSOL &
- &,PUT0L,PVT0L,PTT0L,PQT0L,PSPT0L,PSVT0L,POROGL,POROGM &
- &,PTT0M,PQT0M,PSPT0M,PSVT0M,POROGLL,POROGMM,POROGLM &
+ &,KPROMA,KSTART,KPROF,PDT &
+ &,PUT0,PVT0,PTT0,PGFL,PVORT0,PDIVT0,PTSOL,PQSOL &
+ &,PUT0L,PVT0L,PTT0L,PSPT0L,POROGL,POROGM &
+ &,PTT0M,PSPT0M,POROGLL,POROGMM,POROGLM &
  &,PSPDT0,PSVDT0,PSVDAUXT0,PRRED0,PLHU0,PLHV0 &
  &,PSPDT0L,PSPDT0M,PSVDT0L,PSVDT0M &
- &,PLT0L,PLT0M,PIT0L,PIT0M &
  &,PUT9,PVT9,PDIVT9,PTT9,PRES9F,PSPDT9,PSVDT9,PSVDAUXT9,PLHU9,PLHV9 &
  &,PTT9L,PSPT9L,PSPDT9L,PTT9M,PSPT9M,PSPDT9M &
  &,PRCORI,PGM,PRATATH,PRATATX,PSDVBC,PKENE,PEVEL,PVVEL &
  &,PSGRTL,PSGRTM,PGPHL,PGPHM,PGRAWL,PGRAWM &
  &,PRES0,PRES0F,PRDELP,PLNPR0,PLNPR9,PALPH0,PRTR0,PKAP &
  ! --- INPUT/OUTPUT -----------------------------------------------------------
- &,PUT1,PVT1,PTT1,PQT1,PLT1,PIT1,PSPDT1,PSVDT1,PSVDAUXT1,PSPT1,PSVT1 &
+ &,PUT1,PVT1,PTT1,PGFLT1,PSPDT1,PSVDT1,PSVDAUXT1,PSPT1 &
  ! --- OUTPUT -----------------------------------------------------------------
  &,PD3Y0,PUSIC,PVSIC,PTSIC,PSPSIC,PSPDSIC,PSVDSIC &
  ! --- INPUT-TEST -------------------------------------------------------------
@@ -39,17 +38,13 @@ SUBROUTINE GNHDYN( &
 !          KPROMA  - horizontal dimension.
 !          KSTART  - first element of work.
 !          KPROF   - depth of work.
-!          KFPASS  - number of passive scalars.
 !          PDT     - SL2TL or first timestep: timestep; otherwise 2*timestep.
 !          PUT0    - U-component of the wind at t.
 !          PVT0    - V-component of the wind at t.
 !          PTT0    - temperature at t.
-!          PQT0    - humidity at t.
-!          PLT0    - cloud liquid water at t.
-!          PIT0    - cloud ice at t.
+!          PGFL    - GFL variables at t.
 !          PVORT0  - vorticity at t.
 !          PDIVT0  - divergence at t.
-!          PSVT0   - passive scalars at t.
 !          PTSOL   - surface temperature.
 !                    (currently unused, useful for delta m=1).
 !          PQSOL   - surface specific humidity.
@@ -57,15 +52,11 @@ SUBROUTINE GNHDYN( &
 !          PUT0L   - zonal derivative of U-wind at t.
 !          PVT0L   - zonal derivative of V-wind at t.
 !          PTT0L   - zonal derivative of T at t.
-!          PQT0L   - zonal derivative of q at t.
 !          PSPT0L  - zonal derivative of ps/ln(ps) at t.
-!          PSVT0L  - zonal derivative of passive scalars at t.
 !          POROGL  - zonal component of the orography gradient.
 !          POROGM  - meridian component of the orography gradient.
 !          PTT0M   - meridian derivative of T at t.
-!          PQT0M   - meridian derivative of q at t.
 !          PSPT0M  - meridian derivative of ps/ln(ps) at t.
-!          PSVT0M  - meridian derivative of passive scalars at t.
 !          POROGLL - second order zonal derivative of the orography.
 !          POROGMM - second order meridional derivative of the orography.
 !          POROGLM - second order crossed derivative of the orography.
@@ -79,10 +70,6 @@ SUBROUTINE GNHDYN( &
 !          PSPDT0M - meridian derivative of Pcha at t.
 !          PSVDT0L - zonal derivative of dcha at t.
 !          PSVDT0M - meridian derivative of dcha at t.
-!          PLT0L   - zonal derivative of liquid water at t.
-!          PLT0M   - meridian derivative of liquid water at t.
-!          PIT0L   - zonal derivative of ice at t.
-!          PIT0M   - meridian derivative of ice at t.
 !          PUT9    - U-component of the wind at t-dt.
 !          PVT9    - V-component of the wind at t-dt.
 !          PDIVT9  - divergence at t-dt.
@@ -134,23 +121,18 @@ SUBROUTINE GNHDYN( &
 !                    (as input contains the non lagged physics).
 !          PTT1    - t+dt term for the temperature equation.
 !                    (as input contains the non lagged physics).
-!          PQT1    - t+dt term for the humidity equation.
-!                    (as input contains the non lagged physics).
-!          PLT1    - t+dt term for the liquid water equation.
-!                    (as input contains the non lagged physics).
-!          PIT1    - t+dt term for the ice equation.
+!          PGFLT1  - t+dt term for GFL
 !                    (as input contains the non lagged physics).
 !          PSPDT1  - t+dt term for the pressure departure equation.
 !                    (as input contains the non lagged physics).
 !          PSVDT1  - t+dt term for the vertical divergence equation.
 !                    (as input contains the non lagged physics).
+!          PSVDAUXT1- t+dt term for auxiliary variable d3 (NVDVAR=4).
+!                    (OUTPUT variable)
 !          PSPT1   - t+dt term for the continuity equation.
-!                    (as input contains the non lagged physics).
-!          PSVT1   - t+dt term for the passive scalars equation.
 !                    (as input contains the non lagged physics).
 
 !        OUTPUT:
-!          PSVDAUXT1 - t+dt term for auxiliary variable d3 (NVDVAR=4).
 !          PD3Y0   - term 'Y' at t.
 !          PUSIC   - SI correction for U-wind equation.
 !          PVSIC   - SI correction for V-wind equation.
@@ -196,13 +178,14 @@ SUBROUTINE GNHDYN( &
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,LGRAQ    ,LGPL     ,LGPI     ,LSPL     ,LSPI
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD     ,RETV
 USE YOMCT0   , ONLY : LSPRT    ,LRPLANE  ,LVSLWBC  ,LPC_OLD
 USE YOMDYN   , ONLY : SIDELP   ,SIRDEL   ,SITLAF   ,SIDPHI   ,&
-            &BETADT   ,SITR     ,SITRA   ,LADVAMV
+            &BETADT   ,SITR     ,SITRA
 USE YOMGEM   , ONLY : RSTRET
 USE YOMDYNA  , ONLY : NVDVAR   ,ND4SYS
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ       , YL      , YI
 
 
 IMPLICIT NONE
@@ -212,31 +195,23 @@ CHARACTER*1,INTENT(IN) :: CDCONF
 INTEGER_M,INTENT(IN)   :: KPROMA
 INTEGER_M,INTENT(IN)   :: KSTART
 INTEGER_M,INTENT(IN)   :: KPROF
-INTEGER_M,INTENT(IN)   :: KFPASS
 REAL_B,INTENT(IN)      :: PDT
 REAL_B,INTENT(IN)      :: PUT0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PVT0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PTT0(KPROMA,NFLEVG)
-REAL_B,INTENT(IN)      :: PQT0(KPROMA,NFLEVG)
-REAL_B,INTENT(IN)      :: PLT0(KPROMA,NFLEVG)
-REAL_B,INTENT(IN)      :: PIT0(KPROMA,NFLEVG)
+REAL_B,INTENT(IN)      :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
 REAL_B,INTENT(IN)      :: PVORT0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PDIVT0(KPROMA,NFLEVG)
-REAL_B,INTENT(IN)      :: PSVT0(KPROMA,NFLEVG,KFPASS)
 REAL_B,INTENT(IN)      :: PTSOL(KPROMA)
 REAL_B,INTENT(IN)      :: PQSOL(KPROMA)
 REAL_B,INTENT(IN)      :: PUT0L(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PVT0L(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PTT0L(KPROMA,NFLEVG)
-REAL_B,INTENT(IN)      :: PQT0L(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PSPT0L(KPROMA)
-REAL_B,INTENT(IN)      :: PSVT0L(KPROMA,NFLEVG,KFPASS)
 REAL_B,INTENT(IN)      :: POROGL(KPROMA)
 REAL_B,INTENT(IN)      :: POROGM(KPROMA)
 REAL_B,INTENT(IN)      :: PTT0M(KPROMA,NFLEVG)
-REAL_B,INTENT(IN)      :: PQT0M(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PSPT0M(KPROMA)
-REAL_B,INTENT(IN)      :: PSVT0M(KPROMA,NFLEVG,KFPASS)
 REAL_B,INTENT(IN)      :: POROGLL(KPROMA)
 REAL_B,INTENT(IN)      :: POROGMM(KPROMA)
 REAL_B,INTENT(IN)      :: POROGLM(KPROMA)
@@ -250,10 +225,6 @@ REAL_B,INTENT(IN)      :: PSPDT0L(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PSPDT0M(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PSVDT0L(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PSVDT0M(KPROMA,NFLEVG)
-REAL_B,INTENT(IN)      :: PLT0L(KPROMA,NFLEVG)
-REAL_B,INTENT(IN)      :: PLT0M(KPROMA,NFLEVG)
-REAL_B,INTENT(IN)      :: PIT0L(KPROMA,NFLEVG)
-REAL_B,INTENT(IN)      :: PIT0M(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PUT9(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PVT9(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PDIVT9(KPROMA,NFLEVG)
@@ -293,18 +264,15 @@ REAL_B,INTENT(IN)      :: PALPH0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PRTR0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PKAP(KPROMA,NFLEVG)
 
-! * INPUT/OUTOUT:
+! * INPUT/OUTPUT and OUTPUT t+dt variables:
 REAL_B,INTENT(INOUT)   :: PUT1(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT)   :: PVT1(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT)   :: PTT1(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)   :: PQT1(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)   :: PLT1(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)   :: PIT1(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT)   :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1)
 REAL_B,INTENT(INOUT)   :: PSPDT1(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT)   :: PSVDT1(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)   :: PSVDAUXT1(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)     :: PSVDAUXT1(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT)   :: PSPT1(KPROMA)
-REAL_B,INTENT(INOUT)   :: PSVT1(KPROMA,NFLEVG,KFPASS)
 
 ! * OUTPUT:
 REAL_B,INTENT(OUT)     :: PD3Y0(KPROMA,NFLEVG)
@@ -342,16 +310,19 @@ REAL_B :: ZTNDVD(KPROMA,NFLEVG)
 REAL_B :: ZTT0L (KPROMA,NFLEVG)
 REAL_B :: ZTT0M (KPROMA,NFLEVG)
 REAL_B :: Z3DIVG(KPROMA,NFLEVG)
+REAL_B :: ZDPHI (KPROMA,NFLEVG)
+REAL_B :: ZDBBC (KPROMA)
+REAL_B :: ZGWS  (KPROMA)
 
 ! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IPROFS, JLEV, JROF, JVAR
+INTEGER_M :: IPROFS, JLEV, JROF, JVAR,JGFL
 
 ! * LOCAL LOGICAL:
 LOGICAL :: LLSLAG, LLTWOTL, LLGWADV
 
 ! * LOCAL REAL SCALARS:
 REAL_B :: ZBDT, ZCPCV, ZDIM, ZED, ZRCV
-REAL_B :: ZTNDGW_USELESS
+REAL_B :: ZTNDGW_USELESS(1)
 
 !     ------------------------------------------------------------------
 
@@ -381,6 +352,7 @@ CALL GNHPDVD(KPROMA,KPROMA,KSTART,KPROF,NFLEVG &
  &,PVORT0,PUT0L,PVT0L &
  &,PALPH0 &
  &,ZTNDPD,ZTNDVD,ZTNDGW_USELESS,Z3DIVG,PD3Y0,ZD3Y9 &
+ &,ZDBBC,ZDPHI,ZGWS &
  &,'GNHPDVD')
 
 !     ------------------------------------------------------------------
@@ -388,8 +360,7 @@ CALL GNHPDVD(KPROMA,KPROMA,KSTART,KPROF,NFLEVG &
 !*       2.    VERTICAL ADVECTION.
 !              -------------------
 
-! * U,V,T,q,ql,qi,Pcha,dcha:
-!   (O3 not yet coded for NH)
+! * U,V,T,Pcha,dcha,GFL:
 
 DO JLEV=1,NFLEVG-1
   DO JROF=KSTART,KPROF
@@ -415,32 +386,6 @@ DO JLEV=1,NFLEVG-1
      &(PTT0(JROF,JLEV  )-PTT0(JROF,JLEV+1))&
      &*ZED*PRDELP(JROF,JLEV+1)
 
-    PQT1(JROF,JLEV  )=PQT1(JROF,JLEV  )+&
-     &(PQT0(JROF,JLEV  )-PQT0(JROF,JLEV+1))&
-     &*ZED*PRDELP(JROF,JLEV  )
-    PQT1(JROF,JLEV+1)=PQT1(JROF,JLEV+1)+&
-     &(PQT0(JROF,JLEV  )-PQT0(JROF,JLEV+1))&
-     &*ZED*PRDELP(JROF,JLEV+1)
-
-    IF ((LGPL.OR.LSPL).AND.LADVAMV) THEN
-      PLT1(JROF,JLEV  )=PLT1(JROF,JLEV  )+&
-       &(PLT0(JROF,JLEV  )-PLT0(JROF,JLEV+1))&
-       &*ZED*PRDELP(JROF,JLEV  )
-      PLT1(JROF,JLEV+1)=PLT1(JROF,JLEV+1)+&
-       &(PLT0(JROF,JLEV  )-PLT0(JROF,JLEV+1))&
-       &*ZED*PRDELP(JROF,JLEV+1)
-    ENDIF
-
-    IF ((LGPI.OR.LSPI).AND.LADVAMV) THEN
-      PIT1(JROF,JLEV  )=PIT1(JROF,JLEV  )+&
-       &(PIT0(JROF,JLEV  )-PIT0(JROF,JLEV+1))&
-       &*ZED*PRDELP(JROF,JLEV  )
-      PIT1(JROF,JLEV+1)=PIT1(JROF,JLEV+1)+&
-       &(PIT0(JROF,JLEV  )-PIT0(JROF,JLEV+1))&
-       &*ZED*PRDELP(JROF,JLEV+1)
-
-    ENDIF
-
     PSPDT1(JROF,JLEV  )=PSPDT1(JROF,JLEV  )+&
      &(PSPDT0(JROF,JLEV  )-PSPDT0(JROF,JLEV+1))&
      &*ZED*PRDELP(JROF,JLEV  )
@@ -458,21 +403,20 @@ DO JLEV=1,NFLEVG-1
   ENDDO
 ENDDO
 
-! * Passive scalars.
-
-DO JVAR=1,KFPASS
-  DO JLEV=1,NFLEVG-1
-    DO JROF=KSTART,KPROF
-      ZED=PDT*_HALF_*PEVEL(JROF,JLEV)
-
-      PSVT1(JROF,JLEV  ,JVAR)=PSVT1(JROF,JLEV  ,JVAR)+&
-       &(PSVT0(JROF,JLEV  ,JVAR)-PSVT0(JROF,JLEV+1,JVAR))&
-       &*ZED*PRDELP(JROF,JLEV  )
-      PSVT1(JROF,JLEV+1,JVAR)=PSVT1(JROF,JLEV+1,JVAR)+&
-       &(PSVT0(JROF,JLEV  ,JVAR)-PSVT0(JROF,JLEV+1,JVAR))&
-       &*ZED*PRDELP(JROF,JLEV+1)
+DO JGFL=1,YGFL%NUMFLDS
+  IF(YGFLC(JGFL)%LADV) THEN
+    DO JLEV=1,NFLEVG-1
+      DO JROF=KSTART,KPROF
+        ZED=PDT*_HALF_*PEVEL(JROF,JLEV)
+        PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)+&
+         &(PGFL(JROF,JLEV,YGFLC(JGFL)%MP)-PGFL(JROF,JLEV+1,YGFLC(JGFL)%MP))&
+         &*ZED*PRDELP(JROF,JLEV  )
+        PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)=PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)+&
+         &(PGFL(JROF,JLEV,YGFLC(JGFL)%MP)-PGFL(JROF,JLEV+1,YGFLC(JGFL)%MP))&
+         &*ZED*PRDELP(JROF,JLEV+1)
+      ENDDO
     ENDDO
-  ENDDO
+  ENDIF
 ENDDO
 
 !     ------------------------------------------------------------------
@@ -484,15 +428,16 @@ ENDDO
 !   If no gradient of Q approximate (for EUL NMI)
 
 IF (LSPRT) THEN
-  CALL GPRCP(KPROMA,KSTART,KPROF,NFLEVG,PQT0,PIT0,PLT0,ZSITL,ZR0,ZSITM)
+  CALL GPRCP(NPROMA,KSTART,KPROF,NFLEVG,PGFL(1,1,YQ%MP),&
+   PGFL(1,1,YI%MP),PGFL(1,1,YL%MP),ZSITL,ZR0,ZSITM)
 ! (ZSITL and ZSITM used as scratch space)
   DO JLEV=1,NFLEVG
-    IF(LGRAQ) THEN
+    IF(YQ%LCDERS) THEN
       DO JROF=KSTART,KPROF
         ZTT0L(JROF,JLEV)=RD*(PTT0L(JROF,JLEV)-RETV*PTT0(JROF,JLEV)&
-         &*PQT0L(JROF,JLEV))/ZR0(JROF,JLEV)
+         &*PGFL(JROF,JLEV,YQ%MPL))/ZR0(JROF,JLEV)
         ZTT0M(JROF,JLEV)=RD*(PTT0M(JROF,JLEV)-RETV*PTT0(JROF,JLEV)&
-         &*PQT0M(JROF,JLEV))/ZR0(JROF,JLEV)
+         &*PGFL(JROF,JLEV,YQ%MPM))/ZR0(JROF,JLEV)
       ENDDO
     ELSE
       DO JROF=KSTART,KPROF
@@ -603,24 +548,6 @@ DO JLEV=1,NFLEVG
      &-PDT*(ZTT0L(JROF,JLEV)*PUT0(JROF,JLEV)&
      &+ZTT0M(JROF,JLEV)*PVT0(JROF,JLEV))
 
-    IF(LGRAQ) THEN
-      PQT1(JROF,JLEV)=PQT1(JROF,JLEV)&
-       &-PDT*(PQT0L(JROF,JLEV)*PUT0(JROF,JLEV)&
-       &+PQT0M(JROF,JLEV)*PVT0(JROF,JLEV))
-    ENDIF
-
-    IF (LSPL.AND.LGRAQ.AND.LADVAMV) THEN
-      PLT1(JROF,JLEV)=PLT1(JROF,JLEV)&
-       &-PDT*(PLT0L(JROF,JLEV)*PUT0(JROF,JLEV)&
-       &+PLT0M(JROF,JLEV)*PVT0(JROF,JLEV))
-    ENDIF
-
-    IF (LSPI.AND.LGRAQ.AND.LADVAMV) THEN
-      PIT1(JROF,JLEV)=PIT1(JROF,JLEV)&
-       &-PDT*(PIT0L(JROF,JLEV)*PUT0(JROF,JLEV)&
-       &+PIT0M(JROF,JLEV)*PVT0(JROF,JLEV))
-    ENDIF
-
     PSPDT1(JROF,JLEV)=PSPDT1(JROF,JLEV)&
      &-PDT*(PSPDT0L(JROF,JLEV)*PUT0(JROF,JLEV)&
      &+PSPDT0M(JROF,JLEV)*PVT0(JROF,JLEV))
@@ -632,17 +559,19 @@ DO JLEV=1,NFLEVG
   ENDDO
 ENDDO
 
-! * Passive scalars.
-
-DO JVAR=1,KFPASS
-  DO JLEV=1,NFLEVG
-    DO JROF=KSTART,KPROF
-      PSVT1(JROF,JLEV,JVAR)=PSVT1(JROF,JLEV,JVAR)&
-       &-PDT*(PSVT0L(JROF,JLEV,JVAR)*PUT0(JROF,JLEV)&
-       &+PSVT0M(JROF,JLEV,JVAR)*PVT0(JROF,JLEV))
+DO JGFL=1,YGFL%NUMFLDS
+  IF(YGFLC(JGFL)%LCDERS .AND. YGFLC(JGFL)%LADV) THEN
+    DO JLEV=1,NFLEVG
+      DO JROF=KSTART,KPROF
+        PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=&
+         & PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)-PDT* &
+         & (PGFL(JROF,JLEV,YGFLC(JGFL)%MPL)*PUT0(JROF,JLEV)&
+         & +PGFL(JROF,JLEV,YGFLC(JGFL)%MPM)*PVT0(JROF,JLEV))
+      ENDDO
     ENDDO
-  ENDDO
+  ENDIF
 ENDDO
+
 
 !     ------------------------------------------------------------------
 

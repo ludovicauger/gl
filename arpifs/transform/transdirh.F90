@@ -29,6 +29,7 @@ SUBROUTINE TRANSDIRH(CDCONF)
 !     Modifications.
 !     --------------
 !        Original : 00-10-25
+!        Modified : 03-08-01 M.Hamrud - GFL introduction
 
 !     ------------------------------------------------------------------
 
@@ -40,7 +41,6 @@ IMPLICIT NONE
 CHARACTER*9 CDCONF
 
 INTERFACE
-#include "transdir_mdl.h"
 #include "transdir_fp.h"
 END INTERFACE
 !     ------------------------------------------------------------------
@@ -50,7 +50,7 @@ IF(CDCONF(8:8) == 'T') THEN
 ENDIF
 
 IF(CDCONF(8:8) /= 'P') THEN
-  CALL TRANSDIR_MDL(CDCONF(8:8),GPP)
+  CALL TRANSDIR_MDL(CDCONF(8:8))
 ELSE
   CALL TRANSDIR_FP(GPP)
 ENDIF
@@ -59,7 +59,6 @@ IF (ALLOCATED(GPP).AND..NOT.LOMPDIST) DEALLOCATE(GPP)
 
 !     ------------------------------------------------------------------
 
-RETURN
 END SUBROUTINE TRANSDIRH
 
 

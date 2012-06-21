@@ -10,7 +10,7 @@ USE YOMFPDIM , ONLY : NFPGT1   ,NFPAUXB  ,NFPSPD   ,NFPDYNB  ,NAFPOS   , &
            & NFPBFOUT
 USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,LTRACEFP
 USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
-USE YOMFPF   , ONLY : LFPFIL
+USE YOMFPF   , ONLY : LFPFIL   ,LFPMAT
 USE PTRFPB2  , ONLY : NFPVT0
 USE YOMPFPB  , ONLY : GFPBUF   ,NSTAGFPB
 
@@ -62,6 +62,7 @@ USE YOMPFPB  , ONLY : GFPBUF   ,NSTAGFPB
 !    R. El Khatib : 01-04-10 systematic go to spectral space if any spectral fit
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!    R. El Khatib : 03-08-26 LFPMAT (bugfix)
 !     ------------------------------------------------------------------
 #endif
 
@@ -139,8 +140,8 @@ DO JSCAN=IST,IEN
 
   IF (NFPDYNB > 0) THEN
 
-!   Compute filters once :
-    IF (ANY(LFPFIL).AND.(NFPSPD > 0).AND.(.NOT.LLFILTER)) THEN
+!   Compute matrixes once :
+    IF (LFPMAT.AND.ANY(LFPFIL).AND.(NFPSPD > 0).AND.(.NOT.LLFILTER)) THEN
       CALL FPFILTER
       LLFILTER=.TRUE.
     ENDIF

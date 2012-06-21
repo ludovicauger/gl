@@ -37,9 +37,9 @@ SUBROUTINE GPSPNG( &
   & PSVD0   ,&! (I/O) (pseudo)vertical divergence
   & PSVD0L  ,&! (I/O) zonal derivative of (pseudo)vertical divergence
   & PSVD0M  ,&! (I/O) meridional derivative of (pseudo)vertical divergence
-  & PSVT0   ,&! (I/O) passive scalar fraction
-  & PSVT0L  ,&! (I/O) zonal derivative of passive scalar fraction
-  & PSVT0M   &! (I/O) meridional derivative of passive scalar fraction
+  & PDUM    ,&! (I/O) No passive scalar fraction any more, dummy variable passed
+  & PDUM1   ,&! (I/O) NO zonal derivative of passive scalar fraction, dummy variable passed
+  & PDUM2    &! (I/O) NO meridional derivative of passive scalar fraction, dummy variable passed
 & )
 
 ! GPSPNG - gridpoint sponge for vertical plane 2D model
@@ -86,6 +86,7 @@ SUBROUTINE GPSPNG( &
 !    Addition of new sponge (correct diagnostics of w), comments, 
 !    cleaning.
 !  31-01-2003, P.Smolikova: changed call to GNHX
+!  03-10-2003, A.Bogatchev: removing of passive scalar, partly introducing the GFL
 !
 ! ------------------------------------------------------------------
 
@@ -93,14 +94,14 @@ SUBROUTINE GPSPNG( &
 
 USE YOMCT0 , ONLY : LNHDYN
 USE YOMDIM , ONLY : NFLEVG , NFTHER , NFPASS , NPROMA , NPROMNH, &
-                  & LGPQ   , LGPO3  , LGPL   , LGPI   , LGPA   , &
-                  & LSPQ   , LSPO3  , LSPL   , LSPI   , LSPA   , &
-                  & LUVDER , LGRAQ  , LVOR   , NSPEC2
+                  & LUVDER , LVOR   , NSPEC2
 USE YOMDYN , ONLY : SIDPHI
 USE YOMDYNA, ONLY : NVDVAR
 USE YOMLUN , ONLY : NULOUT
 USE YOMPONG, ONLY : NSPONGE, REPONGF, REPONGH, RT_SPNG, RU_SPNG, &
                   & RV_SPNG
+USE YOM_YGFL,ONLY : YGFL
+USE YOM_YGFL,ONLY : YQ, YL, YI, YO3,YA
 
 IMPLICIT NONE
 
@@ -153,9 +154,9 @@ REAL_B, INTENT(INOUT) :: PSVD0 (NPROMA, NFLEVG)
 REAL_B, INTENT(INOUT) :: PSVD0L(NPROMA, NFLEVG)
 REAL_B, INTENT(INOUT) :: PSVD0M(NPROMA, NFLEVG)
 
-REAL_B, INTENT(INOUT) :: PSVT0 (NPROMA, NFLEVG, NFPASS)
-REAL_B, INTENT(INOUT) :: PSVT0L(NPROMA, NFLEVG, NFPASS)
-REAL_B, INTENT(INOUT) :: PSVT0M(NPROMA, NFLEVG ,NFPASS)
+REAL_B, INTENT(INOUT) :: PDUM
+REAL_B, INTENT(INOUT) :: PDUM1
+REAL_B, INTENT(INOUT) :: PDUM2
 
 ! -----
 ! LOCAL VARIABLES
@@ -299,53 +300,43 @@ DO JL = 1, NFLEVG
   ENDIF
 
   ! specific humidity
-  IF ( LSPQ.OR.LGPQ ) THEN
+  IF ( YQ%LSP.OR.YQ%LGP ) THEN
     PQT0(KSTART:KEND, JL) = REPONGF(JL)*PQT0(KSTART:KEND, JL)
-    IF(LGRAQ) THEN
+    IF(YQ%LCDERS) THEN
       PQT0L(KSTART:KEND, JL) = REPONGF(JL)*PQT0L(KSTART:KEND, JL)
       PQT0M(KSTART:KEND, JL) = REPONGF(JL)*PQT0M(KSTART:KEND, JL)
     ENDIF
   ENDIF
 
   ! ozone
-  IF ( LSPO3.OR.LGPO3 ) THEN
+  IF ( YO3%LSP.OR.YO3%LGP ) THEN
     PO3T0 (KSTART:KEND, JL) = REPONGF(JL)*PO3T0 (KSTART:KEND, JL)
     PO3T0L(KSTART:KEND, JL) = REPONGF(JL)*PO3T0L(KSTART:KEND, JL)
     PO3T0M(KSTART:KEND, JL) = REPONGF(JL)*PO3T0M(KSTART:KEND, JL)
   ENDIF
 
   ! liquid water
-  IF ( LSPL.OR.LGPL ) THEN
+  IF ( YL%LSP.OR.YL%LGP ) THEN
     PLT0(KSTART:KEND, JL) = REPONGF(JL)*PLT0(KSTART:KEND, JL)
-    IF ( LGRAQ ) THEN
+    IF ( YL%LCDERS ) THEN
       PLT0L(KSTART:KEND, JL) = REPONGF(JL)*PLT0L(KSTART:KEND, JL)
       PLT0M(KSTART:KEND, JL) = REPONGF(JL)*PLT0M(KSTART:KEND, JL)
     ENDIF
   ENDIF
  
   ! ice
-  IF ( LSPI.OR.LGPI ) THEN
+  IF ( YI%LSP.OR.YI%LGP ) THEN
     PIT0(KSTART:KEND, JL) = REPONGF(JL)*PIT0(KSTART:KEND, JL)
-    IF ( LGRAQ ) THEN
+    IF ( YI%LCDERS ) THEN
       PIT0L(KSTART:KEND, JL) = REPONGF(JL)*PIT0L(KSTART:KEND, JL)
       PIT0M(KSTART:KEND, JL) = REPONGF(JL)*PIT0M(KSTART:KEND, JL)
     ENDIF
   ENDIF
 
   ! cloud fraction
-  IF ( LSPA.OR.LGPA ) THEN
+  IF ( YA%LSP.OR.YA%LGP ) THEN
     PAT0(KSTART:KEND, JL) = REPONGF(JL)*PAT0(KSTART:KEND, JL)
   ENDIF
-
-  ! passive scalars
-  DO JVAR = 1, NFPASS
-    PSVT0 (KSTART:KEND, JL, JVAR) = &
-      & REPONGF(JL)*PSVT0 (KSTART:KEND, JL, JVAR)
-    PSVT0L(KSTART:KEND, JL, JVAR) = &
-      & REPONGF(JL)*PSVT0L(KSTART:KEND, JL, JVAR)
-    PSVT0M(KSTART:KEND, JL, JVAR) = &
-      & REPONGF(JL)*PSVT0M(KSTART:KEND, JL, JVAR)
-  ENDDO
 
   ! NH variables
   IF ( LNHDYN ) THEN

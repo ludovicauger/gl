@@ -1,8 +1,8 @@
 SUBROUTINE LAPINEB( &
  ! --- INPUT ------------------------------------------------------------------
  & CDCONF &
- &,KSTART,KPROF,KASLB1,KPROMA,KPROMVC,KFLDN,KFLDX &
- &,KBUF,LDSLPHY &
+ &,KSTART,KPROF,KASLB1,KPROMA,KPROMVC,KPROMNH_GWADV,KFLDN,KFLDX &
+ &,LDSLPHY &
  &,PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO &
  &,PGNORDL,PGNORDM,POMVRL,POMVRM,PINDX,PINDY &
  &,POROGL_RE,POROGM_RE &
@@ -13,22 +13,24 @@ SUBROUTINE LAPINEB( &
  &,PB2VCVWEI &
  &,PURL9,PVRL9 &
  &,PX9 &
- &,PUL9,PVL9,PTL9,PQL9 &
- &,PO3L9,PO3SPL9,PLL9,PIL9,PAL9 &
- &,PSVL9,PCL9,PVWVL9,PSVDAUXL9,PSPDL9,PYL9 &
+ &,PUL9,PVL9,PTL9,PGFLL9 ,PGFLSPL9 &
+ &,PCL9,PVWVL9,PSVDAUXL9,PSPDL9,PYL9 &
  !-------- PC_NOTR arrays (jv, 03/2002) ---
  &,PCUL9  ,PCVL9  ,PCTL9 &
  &,PCSPDL9,PCVWVL9,PCSPL9 &
  !-----------------------------------------
  &,PVCRSSAL9 &
+ &,PB1_DEF0,PB2_DEF0 &
  &,PUL0,PVL0,PTL0,PVWVL0,PSPDL0 &
- &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
+ &,PULP9,PVLP9,PTLP9,PGFLLP9 &
  &,PUF,PVF &
+ &,PVWVTOPT1,PCVWVTOPT1,PVWVTOPSI &
+ &,POUT &
+ &,PDBBCL9,PDPHIL9,PGWSL9,PDBBCT1,PDPHIT1 &
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  &,KVSEPC,KVSEPL &
  &,PCOSCO,PSINCO,PSINLA,PCOPHI &
- &,PUT1,PVT1,PTT1,PQT1 &
- &,PO3T1,PLT1,PIT1,PAT1,PSVT1 &
+ &,PUT1,PVT1,PTT1,PGFLT1 &
  &,PVWVT1,PSVDAUXT1,PSPDT1,PSPT1,PYT1 &
  !-------- PC_NOTR arrays (jv, 03/2002) ---
  &,PCUT1  ,PCVT1  ,PCTT1 &
@@ -37,9 +39,7 @@ SUBROUTINE LAPINEB( &
  &,PVWVSI &
  ! --- OUTPUT -----------------------------------------------------------------
  &,PQX,PQY &
- &,PDP9,PU9,PV9,PT9,PQ9 &
- &,PO39,PL9,PI9,PA9,PC9 &
- &,PUP9,PVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9 &
+ &,PUP9,PVP9,PTP9,PGFLP9 &
  ! --- INPUT-TEST -------------------------------------------------------------
  &,CDLOCK)
 
@@ -47,18 +47,17 @@ SUBROUTINE LAPINEB( &
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
-            &NSLEVW   ,NFLEVG   ,NFPASS   ,&
-            &LGPO3    ,LGPL     ,LGPI     ,LGPA     ,&
-            &LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA
-USE YOMCT0   , ONLY : LNHDYN   ,LRPLANE   ,LVERCOR  ,LPC_OLD, LPC_NOTR
+            &NFLEVG
+USE YOMCT0   , ONLY : LNHDYN   ,LRPLANE   ,LVERCOR  ,LPC_OLD,& 
+            &LPC_NOTR ,LPC_FULL
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYNA  , ONLY : LGWADV   ,NVDVAR
+USE YOMDYNA  , ONLY : LGWADV   ,LRDBBC    ,NVDVAR   ,LSLHD
 USE YOMDYN   , ONLY : NVLAG    ,NWLAG     ,NTLAG    ,NSPDLAG  ,NSVDLAG  ,&
-            &LADVFW   ,LADVAMV  ,LADVF    ,&
+            &LADVFW   ,LADVF    ,&
             &LQMW     ,LQMHW    ,LQMT     ,LQMHT    ,LQMP     ,&
-            &LQMHP    ,LQMQ     ,LQMHQ    ,LQMV     ,LQMHV    ,&
+            &LQMHP    ,&
             &LQMPD    ,LQMHPD   ,LQMVD    ,LQMHVD   ,&
-            &L2TLFF   ,LHVSV    ,LHVO3    ,RW2TLFF  ,SIDPHI
+            &L2TLFF   ,RW2TLFF  ,SIDPHI   ,NSITER   ,NCURRENT_ITER
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
 USE YOMGEM   , ONLY : VETAH    ,VDELB    ,VETAF    ,VRDETAH  ,&
             &NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
@@ -69,8 +68,10 @@ USE YOMCVER  , ONLY : LVERTFE
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMSEP   , ONLY : LFINDVSEP
+USE YOMFIMP  , ONLY : BCOR
 USE YOMPHY2  , ONLY : TSPHY
-
+USE YOMLUN , ONLY : NULOUT
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 #ifdef DOC
 !**** *LAPINEB* - semi-LAgrangian scheme(Interpolation):
 !                Interface subroutine for interpolations and lagrangian
@@ -106,9 +107,9 @@ USE YOMPHY2  , ONLY : TSPHY
 !          KASLB1      - horizontal dimension for semi-Lagrangian buffer.
 !          KPROMA      - horizontal dimension.
 !          KPROMVC     - horizontal dim. for arrays used only if "lvercor=T".
+!          KPROMNH_GWADV - equal to KPROMA for arrays used only if lgwadv=T.
 !          KFLDN       - number of the first field for semi-lag variables.
 !          KFLDX       - number of the last field for semi-lag variables.
-!          KBUF        - number of buffers.
 !          LDSLPHY     - split physics in semi lagrangian mode.
 !          PCOLON      - cos(computational sphere longitude).
 !          PSILON      - sin(computational sphere longitude).
@@ -158,14 +159,9 @@ USE YOMPHY2  , ONLY : TSPHY
 !          PUL9        - Quantity to interpolate at O in U-wind eqn.
 !          PVL9        - Quantity to interpolate at O in V-wind eqn.
 !          PTL9        - Quantity to interpolate at O in temperature eqn.
-!          PQL9        - Quantity to interpolate at O in humidity eqn.
-!          PO3L9       - Quantity to interpolate at O in "O3"-eqn.
-!          PO3SPL9     - Its spline representation.
-!          PLL9        - Quantity to interpolate at O in "ql"-eqn.
-!          PIL9        - Quantity to interpolate at O in "qi"-eqn.
-!          PAL9        - Quantity to interpolate at O in "qa"-eqn.
-!          PSVL9       - Quantity to interpolate at O in
-!                        passive scalars equations.
+!          PGFLL9      - Quantity to interpolate at O in 
+!                         unified_treatment grid-point fields
+!          PGFLSPL9    - Its spline representation.
 !          PCL9        - 3D quantity to interpolate at O in continuity eqn.
 !          PVWVL9      - 3D quantity to interpolate at O in "vwv" equation.
 !          PSVDAUXL9   - 3D quantity to interpolate at O in auxiliary
@@ -174,6 +170,11 @@ USE YOMPHY2  , ONLY : TSPHY
 !          PYL9        - 3D quantity to interpolate at O in the Y-term.
 !          PC[X]L9     - 3D quantity to interpolate at O in PC_NOTR scheme
 !          PVCRSSAL9   - "rs/a" to interpolate at O.
+!          PB1_DEF0    - Rescaled horizontal deformation of the flow
+!                        evaluated at instant "t",
+!                        to be interpolated at the origin point.
+!                        Used by SLHD scheme.
+!          PB2_DEF0    - cf. PB1_DEF0 but evaluated at the final point F.
 !          PUL0        - Second quantity to interpolate at O
 !                        (if NWLAG=3) in the U-wind equation.
 !          PVL0        - Second quantity to interpolate at O
@@ -190,15 +191,7 @@ USE YOMPHY2  , ONLY : TSPHY
 !                        to be interpolated at O (if LDSLPHY=.T. only).
 !          PTLP9       - additional quantity in T eqn for split physics
 !                        to be interpolated at O (if LDSLPHY=.T. only).
-!          PQLP9       - additional quantity in q eqn for split physics
-!                        to be interpolated at O (if LDSLPHY=.T. only).
-!          PO3LP9      - additional quantity in ozone eqn for split physics
-!                        to be interpolated at O (if LDSLPHY=.T. only).
-!          PLLP9       - additional quantity in ql eqn for split physics
-!                        to be interpolated at O (if LDSLPHY=.T. only).
-!          PILP9       - additional quantity in qi eqn for split physics
-!                        to be interpolated at O (if LDSLPHY=.T. only).
-!          PALP9       - additional quantity in qa eqn for split physics
+!          PGFLLP9     - additional quantity in unified_treatment grid-point fields
 !                        to be interpolated at O (if LDSLPHY=.T. only).
 !          PUF         - U-comp of "(a/rs)*wind" at the medium point necessary
 !                        to find the positions of the medium and origin points,
@@ -208,6 +201,15 @@ USE YOMPHY2  , ONLY : TSPHY
 !                        to find the positions of the medium and origin points,
 !                        in a local repere linked to computational sphere.
 !                        Used in this routine for l2tlff=T.
+!          PVWVTOPT1   - t+dt "vwv" (top).
+!          PVWVTOPSI   - the same as PVWVSI (see below) for top value.
+!          POUT        - in ARPEGE, always zero.
+!                        in ALADIN, =1 if O is out of the C+I zone, zero elsewhere.
+!          PDBBCL9     - (dgw_s/dt)/pressure depth (3D) to interpolate at O.
+!          PDPHIL9     - (p/mRT) (3D) to interpolate at O.
+!          PGWSL9      - 2D quantity (gw_s) to interpolate at O(L).
+!          PDBBCT1     - (dgw_s/dt)/(pressure depth)_L at F.
+!          PDPHIT1     - (p/mRT)_L at F.
 
 !        INPUT/OUTPUT:
 !          KVSEPC      - vertical separation (used in SL adjoint, cubic interp.)
@@ -226,12 +228,7 @@ USE YOMPHY2  , ONLY : TSPHY
 !          PUT1        - t+dt U-wind.
 !          PVT1        - t+dt V-wind.
 !          PTT1        - t+dt temperature.
-!          PQT1        - t+dt humidity.
-!          PO3T1       - t+dt ozone mixing ratio "O3".
-!          PLT1        - t+dt cloud liquid water "ql".
-!          PIT1        - t+dt cloud ice "qi".
-!          PAT1        - t+dt cloudiness "qa".
-!          PSVT1       - t+dt passive scalars.
+!          PGFLT1      - t+dt unified_treatment grid-point fields
 !          PVWVT1      - t+dt "vwv".
 !          PSVDAUXT1   - t+dt auxiliary vert.divergence (if NVDVAR=4).
 !          PSPDT1      - t+dt pressure departure.
@@ -244,31 +241,13 @@ USE YOMPHY2  , ONLY : TSPHY
 !        OUTPUT:
 !          PQX         - first element of the wind displacement matrix (pt O).
 !          PQY         - second element of the wind displacement matrix (pt O).
-!          PDP9        - Interpolated 2D term at O for continuity equation.
-!          PU9         - Interpolated quantity at O in the U-wind eqn.
-!          PV9         - Interpolated quantity at O in the V-wind eqn.
-!          PT9         - Interpolated quantity at O in the temperature eqn.
-!          PQ9         - Interpolated quantity at O in the humidity eqn.
-!          PO39        - Interpolated quantity at O in the "O3" eqn.
-!          PL9         - Interpolated quantity at O in the "ql" eqn.
-!          PI9         - Interpolated quantity at O in the "qi" eqn.
-!          PA9         - Interpolated quantity at O in the "qa" eqn.
-!          PC9         - Interpolated 3D quantity at O in the cont. eqn.
 !          PUP9        - Interpolated quantity at O in U-wind eqn
 !                        for split physics (if LDSLPHY=.T. only).
 !          PVP9        - Interpolated quantity at O in V-wind eqn
 !                        for split physics (if LDSLPHY=.T. only).
 !          PTP9        - Interpolated quantity at O in T eqn
 !                        for split physics (if LDSLPHY=.T. only).
-!          PQP9        - Interpolated quantity at O in q eqn
-!                        for split physics (if LDSLPHY=.T. only).
-!          PO3P9       - Interpolated quantity at O in ozone eqn
-!                        for split physics (if LDSLPHY=.T. only).
-!          PLP9        - Interpolated quantity at O in ql eqn
-!                        for split physics (if LDSLPHY=.T. only).
-!          PIP9        - Interpolated quantity at O in qi eqn
-!                        for split physics (if LDSLPHY=.T. only).
-!          PAP9        - Interpolated quantity at O in qa eqn
+!          PGFLP9      - Interpolated quantity at O in unified_treatment grid-point fields
 !                        for split physics (if LDSLPHY=.T. only).
 
 !        INPUT-TEST:
@@ -398,7 +377,10 @@ USE YOMPHY2  , ONLY : TSPHY
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
 !        Modified 02-09-30 by P. Smolikova : variable d4 in NH
+!        Modified 2003-03-16 M.Hamrud/M.Hortal - Revised data flow (GFL)
 !        Modified 03-2003 by J. Vivoda : bugfix for option LGWADV=T.
+!        Modified 08-2003 by F. Vana : option LSLHD.
+!        Modified 08-2003 by P. Smolikova : option LRDBBC.
 !     ------------------------------------------------------------------
 #endif
 
@@ -413,9 +395,9 @@ INTEGER_M,INTENT(IN)      :: KPROF
 INTEGER_M,INTENT(IN)      :: KASLB1
 INTEGER_M,INTENT(IN)      :: KPROMA
 INTEGER_M,INTENT(IN)      :: KPROMVC
+INTEGER_M,INTENT(IN)      :: KPROMNH_GWADV
 INTEGER_M,INTENT(IN)      :: KFLDN
 INTEGER_M,INTENT(IN)      :: KFLDX
-INTEGER_M,INTENT(IN)      :: KBUF
 LOGICAL,INTENT(IN)        :: LDSLPHY
 REAL_B,INTENT(IN)         :: PCOLON(KPROMA)
 REAL_B,INTENT(IN)         :: PSILON(KPROMA)
@@ -450,46 +432,48 @@ REAL_B,INTENT(IN)         :: PCLAH(KPROMA,0:NFLEVG,2:4)
 REAL_B,INTENT(IN)         :: PDVERH(KPROMA,0:NFLEVG)
 REAL_B,INTENT(IN)         :: PVINTWH(KPROMA,0:NFLEVG,2:4)
 REAL_B,INTENT(IN)         :: PB2VCVWEI(KPROMVC,NFLEVG)
-REAL_B,INTENT(IN)         :: PURL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PVRL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PX9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PUL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PVL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PTL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PQL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PO3L9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PO3SPL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PLL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PIL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PAL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PSVL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PCL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PVWVL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PSVDAUXL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PSPDL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PYL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PCUL9  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PCVL9  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PCTL9  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PCSPDL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PCVWVL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PCSPL9 (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PVCRSSAL9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PUL0(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PVL0(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PTL0(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PVWVL0(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PSPDL0(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PULP9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PVLP9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PTLP9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PQLP9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PO3LP9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PLLP9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PILP9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PALP9(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         :: PURL9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PVRL9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PX9(KASLB1,1)
+REAL_B,INTENT(IN)         :: PUL9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PVL9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PTL9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PGFLL9(KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS)
+REAL_B,INTENT(IN)         :: PGFLSPL9(KASLB1,KFLDN:KFLDX,YGFL%NDIM_SPL)
+REAL_B,INTENT(IN)         :: PCL9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PVWVL9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PSVDAUXL9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PSPDL9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PYL9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PCUL9  (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PCVL9  (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PCTL9  (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PCSPDL9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PCVWVL9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PCSPL9 (KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PVCRSSAL9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PB1_DEF0(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PB2_DEF0(KPROMA,NFLEVG)
+REAL_B,INTENT(IN)         :: PUL0(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PVL0(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PTL0(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PVWVL0(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PSPDL0(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PULP9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PVLP9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PTLP9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PGFLLP9(KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS)
 REAL_B,INTENT(IN)         :: PUF(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)         :: PVF(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT)      :: PVWVTOPT1(KPROMNH_GWADV)
+REAL_B,INTENT(INOUT)      :: PCVWVTOPT1(KPROMNH_GWADV)
+REAL_B,INTENT(IN)         :: PVWVTOPSI(KPROMNH_GWADV)
+REAL_B,INTENT(IN)         :: POUT(KPROMA,NFLEVG)
+REAL_B,INTENT(IN)         :: PDBBCL9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PDPHIL9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PGWSL9(KASLB1,KFLDN:KFLDX)
+REAL_B,INTENT(IN)         :: PDBBCT1(KPROMA)
+REAL_B,INTENT(IN)         :: PDPHIT1(KPROMA)
 
 ! * INPUT/OUTPUT:
 INTEGER_M,INTENT(INOUT)   :: KVSEPC
@@ -501,13 +485,8 @@ REAL_B,INTENT(INOUT)      :: PCOPHI(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT)      :: PUT1(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT)      :: PVT1(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT)      :: PTT1(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)      :: PQT1(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)      :: PO3T1(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)      :: PLT1(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)      :: PIT1(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)      :: PAT1(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)      :: PSVT1(KPROMA,NFLEVG,NFPASS)
-REAL_B,INTENT(INOUT)      :: PVWVT1(KPROMA,NSLEVW:NFLEVG)
+REAL_B,INTENT(INOUT)      :: PGFLT1(KPROMA,NFLEVG,YGFL%NDIM1)
+REAL_B,INTENT(INOUT)      :: PVWVT1(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT)      :: PSVDAUXT1(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT)      :: PSPDT1(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT)      :: PSPT1(KPROMA)
@@ -516,31 +495,17 @@ REAL_B,INTENT(INOUT)      :: PCUT1  (KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT)      :: PCVT1  (KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT)      :: PCTT1  (KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT)      :: PCSPDT1(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)      :: PCVWVT1(KPROMA,NSLEVW:NFLEVG)
+REAL_B,INTENT(INOUT)      :: PCVWVT1(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT)      :: PCSPT1 (KPROMA)
-REAL_B,INTENT(INOUT)      :: PVWVSI(KPROMA,NSLEVW:NFLEVG)
+REAL_B,INTENT(INOUT)      :: PVWVSI(KPROMA,NFLEVG)
 
 ! * OUTPUT:
 REAL_B,INTENT(OUT)        :: PQX(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)        :: PQY(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PDP9(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PU9(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PV9(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PT9(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PQ9(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PO39(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PL9(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PI9(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PA9(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PC9(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)        :: PUP9(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)        :: PVP9(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)        :: PTP9(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PQP9(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PO3P9(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PLP9(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PIP9(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)        :: PAP9(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)        :: PGFLP9(KPROMA,NFLEVG,YGFL%NUMFLDS)
 
 ! * INPUT-TEST:
 CHARACTER*7,INTENT(IN)    :: CDLOCK
@@ -551,39 +516,47 @@ CHARACTER*7,INTENT(IN)    :: CDLOCK
 INTEGER_M :: IHVIO
 INTEGER_M :: JLEV
 INTEGER_M :: JROF
+INTEGER_M :: JGFL
 
 ! * LOCAL LOGICAL:
 LOGICAL :: LL2TLFFO
 LOGICAL :: LLADJO
-LOGICAL :: LLADVO3
-LOGICAL :: LLADVA
-LOGICAL :: LLADVI
-LOGICAL :: LLADVL
 LOGICAL :: LLCOMPUTE_OMVAK_O
-LOGICAL :: LLHVSV
-LOGICAL :: LLHVO3
 LOGICAL :: LLNEED_RS1 ! T: rs(t+dt) is needed.
+LOGICAL :: LLSLHD
 
 ! * LOCAL REAL ARRAYS:
 ! * interpolated quantities arrays.
 REAL_B :: ZUT1(KPROMA,NFLEVG)
 REAL_B :: ZVT1(KPROMA,NFLEVG)
-REAL_B :: ZSV9(KPROMA,NFLEVG,NFPASS)
 REAL_B :: ZUZ9(KPROMA,NFLEVG)
 REAL_B :: ZVZ9(KPROMA,NFLEVG)
 REAL_B :: ZSPT1(KPROMA,NFLEVG), ZSPTO(KPROMA,NFLEVG+1)
 REAL_B :: ZVCRSSA9(KPROMVC,NFLEVG)
 ! * interpolated quantities arrays for NH:
 REAL_B,ALLOCATABLE :: ZVWV9(:,:), ZSVDAUX9(:,:), ZSPD9(:,:), ZY9(:,:)
+! * interpolated quantities arrays for diagnostic BBC in NH:
+REAL_B,ALLOCATABLE :: ZDBBC9(:), ZDPHI9(:), ZGWS9(:)
 ! * PC_NOTR iterative scheme arrays (jv, 03/2002)
 REAL_B,ALLOCATABLE :: ZCU9  (:,:), ZCV9(:,:)  , ZCT9(:,:)
 REAL_B,ALLOCATABLE :: ZCSPD9(:,:), ZCVWV9(:,:), ZCSP9(:,:)
 ! * interpolated quantities for physics tendencies:
 REAL_B ,ALLOCATABLE :: ZUP9(:,:), ZVP9(:,:)
-REAL_B ,ALLOCATABLE :: ZTP9(:,:), ZQP9(:,:)
-REAL_B ,ALLOCATABLE :: ZLP9(:,:), ZIP9(:,:)
-REAL_B ,ALLOCATABLE :: ZAP9(:,:)
-REAL_B ,ALLOCATABLE :: ZQ(:,:)
+! ZDP9        - Interpolated 2D term at O for continuity equation.
+! ZU9         - Interpolated quantity at O in the U-wind eqn.
+! ZV9         - Interpolated quantity at O in the V-wind eqn.
+! ZT9         - Interpolated quantity at O in the temperature eqn.
+! ZGFL9       - Interpolated quantity at O in the
+!               unified_treatment grid-point fields
+REAL_B :: ZDP9(KPROMA,NFLEVG)
+REAL_B :: ZU9(KPROMA,NFLEVG)
+REAL_B :: ZV9(KPROMA,NFLEVG)
+REAL_B :: ZT9(KPROMA,NFLEVG)
+REAL_B :: ZGFL9(KPROMA,NFLEVG,YGFL%NUMFLDS)
+REAL_B :: ZC9(KPROMA,NFLEVG)
+! * used in the SLHD scheme:
+REAL_B,ALLOCATABLE :: ZOSC(:,:)
+
 ! * t+dt quantities used only if lvercor=.true.:
 REAL_B,ALLOCATABLE :: ZPREHYD1H(:,:)    ! "prehyd" on interlayers.
 REAL_B,ALLOCATABLE :: ZPREHYD1F(:,:)    ! "prehyd" on layers.
@@ -602,6 +575,7 @@ REAL_B,ALLOCATABLE :: ZVCASRS1H(:,:)    ! "a/rs" on interlayers.
 REAL_B,ALLOCATABLE :: ZOROGL_SR(:)
 REAL_B,ALLOCATABLE :: ZOROGM_SR(:)
 ! * used only for NH model with lgwadv=true:
+REAL_B,ALLOCATABLE :: ZVWVT1(:,:)
 REAL_B,ALLOCATABLE :: ZSVDT1(:,:)
 REAL_B,ALLOCATABLE :: ZD3Y1(:,:)
 ! * other quantities (declared in alphabetical order).
@@ -648,10 +622,28 @@ ZDEPI=_TWO_*RPI
 
 ZDSTRET=_TWO_*RSTRET
 
+IF (NSITER==0) THEN
+  LLSLHD=LSLHD
+ELSE IF ((NSITER>0).AND.(NCURRENT_ITER == NSITER)) THEN
+  LLSLHD=LSLHD
+ELSE
+  LLSLHD=.FALSE.
+ENDIF
+IF (LLSLHD) ALLOCATE(ZOSC(KPROMA,NFLEVG))
+
 IF(LNHDYN) THEN
   ALLOCATE (ZSPD9(KPROMA,NFLEVG))
-  ALLOCATE (ZVWV9(KPROMA,NSLEVW:NFLEVG))
+  IF (LGWADV) THEN
+    ALLOCATE (ZVWV9(KPROMA,0:NFLEVG))
+  ELSE
+    ALLOCATE (ZVWV9(KPROMA,NFLEVG))
+  ENDIF
   IF (NVDVAR == 4) ALLOCATE (ZSVDAUX9(KPROMA,NFLEVG))
+  IF (LRDBBC) THEN
+    ALLOCATE (ZDBBC9(KPROMA))
+    ALLOCATE (ZDPHI9(KPROMA))
+    ALLOCATE (ZGWS9(KPROMA))
+  ENDIF
 ENDIF
 
 IF( LNHDYN.AND.LPC_OLD )THEN
@@ -669,7 +661,11 @@ ELSEIF( LPC_NOTR )THEN
   IF( LNHDYN )THEN
     ALLOCATE (ZCSPD9(KPROMA,NFLEVG))
     ZCSPD9(:,:) = _ZERO_
-    ALLOCATE (ZCVWV9(KPROMA,NSLEVW:NFLEVG))
+    IF (LGWADV) THEN
+      ALLOCATE (ZCVWV9(KPROMA,0:NFLEVG))
+    ELSE
+      ALLOCATE (ZCVWV9(KPROMA,NFLEVG))
+    ENDIF
     ZCVWV9(:,:) = _ZERO_
   ENDIF
 ENDIF
@@ -697,24 +693,15 @@ IF (LLNEED_RS1) THEN
   ALLOCATE (ZVCASRS1H(KPROMVC,0:NFLEVG))
 ENDIF
 
-LLADVO3=.FALSE.
-IF(LSPO3.OR.LGPO3) LLADVO3=.TRUE.
-LLADVL=.FALSE.
-LLADVI=.FALSE.
-LLADVA=.FALSE.
-IF(LADVAMV) THEN
-  IF(LSPL.OR.LGPL) LLADVL=.TRUE.
-  IF(LSPI.OR.LGPI) LLADVI=.TRUE.
-  IF(LSPA.OR.LGPA) LLADVA=.TRUE.
-ENDIF
+IHVIO=0
+DO JGFL=1,YGFL%NUMFLDS
+  IF(YGFLC(JGFL)%CSLINT == 'LAIHVT    ' .OR. &
+   & YGFLC(JGFL)%CSLINT == 'LAIHVTQM  ' .OR. &
+   & YGFLC(JGFL)%CSLINT == 'LAIHVTQMH ' ) THEN
+    IHVIO=1
+  ENDIF
+ENDDO
 
-LLHVO3=LLADVO3.AND.LHVO3
-LLHVSV=(NFPASS > 0).AND.LHVSV
-IF (LLHVO3.OR.LLHVSV) THEN
-  IHVIO=1
-ELSE
-  IHVIO=0
-ENDIF
 
 LL2TLFFO=L2TLFF.AND.(LMPHYS.OR.LEPHYS).AND.(.NOT.LAGPHY)
 
@@ -756,53 +743,69 @@ ENDIF
 
 !        2.1   INTERPOLATIONS.
 
+! * Variable "DEF" used in the SLHD scheme, and computation of ZOSC:
+
+IF (LLSLHD) THEN
+  CALL LARCINB_DEF( &
+   ! --- INPUT ---------------------------------------------------------
+   & KASLB1,KPROMA,KSTART,KPROF,NFLEVG,KFLDN,KFLDX &
+   &,KL0,RTDT,PDLO,PDLAT,PDVER,POUT,PB1_DEF0,PB2_DEF0 &
+   ! --- OUTPUT --------------------------------------------------------
+   &,ZOSC &
+   ! --- INPUT-TEST ----------------------------------------------------
+   &,'LARCINB_DEF')
+ENDIF
+
 ! * Layer quantities:
+
 CALL LAINOR(CDCONF &
  &,KASLB1,KPROMA,KPROMVC &
  &,KSTART,KPROF,NFLEVG,KFLDN,KFLDX &
- &,IHVIO,LHVSV,LHVO3,LFINDVSEP,LLADJO &
+ &,IHVIO,LFINDVSEP,LLADJO &
  &,LVERCOR,LADVFW &
- &,NFPASS,KBUF &
  &,NVLAG,NWLAG,NTLAG,NSVDLAG,NSPDLAG &
  &,LRPLANE,LNHDYN &
- &,LQMW,LQMHW,LQMT,LQMHT,LQMP,LQMHP,LQMQ,LQMHQ &
- &,LQMV,LQMHV,LQMVD,LQMHVD,LQMPD,LQMHPD &
- &,LDSLPHY,LLADVO3,LLADVL,LLADVI,LLADVA,LL2TLFFO &
+ &,LQMW,LQMHW,LQMT,LQMHT,LQMP,LQMHP &
+ &,LQMVD,LQMHVD,LQMPD,LQMHPD &
+ &,LDSLPHY,LL2TLFFO &
  &,PURL9,PVRL9 &
- &,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9 &
- &,PO3L9,PO3SPL9,PLL9,PIL9,PAL9,PSVL9,PCL9,PX9 &
+ &,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0 &
+ &,PGFLL9,PGFLSPL9,PCL9,PX9 &
  &,PVWVL9,PVWVL0,PSVDAUXL9,PSPDL9,PSPDL0,PYL9 &
  !-------- PC_NOTR arrays (jv, 03/2002) ---
  &,PCUL9  , PCVL9  ,PCTL9  &
  &,PCSPDL9, PCVWVL9,PCSPL9 &
  !-----------------------------------------
  &,PVCRSSAL9 &
- &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
+ &,PULP9,PVLP9,PTLP9,PGFLLP9 &
  &,NSTTYP,ZDSTRET,RC2M1,RC2P1,RPI,ZDEPI &
  &,RLOCEN,RMUCEN &
  &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
  &,PCOSCO,PSINCO,PSINLA,PCOPHI &
  &,KL0,KLH0,PDLO &
  &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVDERW,PHVW &
+ &,PDBBCL9,PDPHIL9,PGWSL9 &
+ &,ZOSC &
  &,KVSEPC,KVSEPL &
  &,ZLON,ZLAT &
  &,PQX,PQY &
- &,PDP9,PU9,PV9,PT9,PQ9 &
- &,PO39,PL9,PI9,PA9,ZSV9,PC9,ZVWV9,ZSVDAUX9,ZSPD9,ZY9 &
+ &,ZDP9,ZU9,ZV9,ZT9&
+ &,ZGFL9,ZC9,ZVWV9,ZSVDAUX9,ZSPD9,ZY9 &
  !-------- PC_NOTR arrays (jv, 03/2002) ---
  &,ZCU9  , ZCV9  ,ZCT9 &
  &,ZCSPD9, ZCVWV9,ZCSP9 &
  !-----------------------------------------
  &,ZVCRSSA9 &
  &,ZUZ9,ZVZ9 &
- &,ZUP9,ZVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9 &
+ &,ZUP9,ZVP9,PTP9,PGFLP9 &
+ &,ZDBBC9,ZDPHI9,ZGWS9 &
  &,'LAINOR')
 
 ! * Interlayer quantities:
 IF (LNHDYN.AND.LGWADV) THEN
   CALL LAINORH( &
    ! --- INPUT --------------------------------------------------------------
-   & KASLB1,KPROMA,KSTART,KPROF,NFLEVG,KFLDN,KFLDX,KBUF &
+   & KASLB1,KPROMA,KSTART,KPROF,NFLEVG,KFLDN,KFLDX &
    &,NSVDLAG,LQMVD,LQMHVD &
    &,PVWVL9,PVWVL0 &
    &,KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH &
@@ -825,7 +828,7 @@ IF (NVLAG == 2) THEN
 
   DO JLEV=1,NFLEVG
     PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)+ZVWEI(KSTART:KPROF,JLEV)* &
-     &(PDP9(KSTART:KPROF,JLEV)+PC9(KSTART:KPROF,JLEV))
+     &(ZDP9(KSTART:KPROF,JLEV)+ZC9(KSTART:KPROF,JLEV))
   ENDDO
 
 ELSEIF (NVLAG == 3.OR.NVLAG == 4) THEN
@@ -834,14 +837,14 @@ ELSEIF (NVLAG == 3.OR.NVLAG == 4) THEN
 !   * valid only for lvercor=.F.!!!
     DO JLEV=1,NFLEVG
       ZSPT1(KSTART:KPROF,JLEV)=VDELB(JLEV)*VRDETAH(JLEV)&
-       &*(PDP9(KSTART:KPROF,JLEV)+PC9(KSTART:KPROF,JLEV))
+       &*(ZDP9(KSTART:KPROF,JLEV)+ZC9(KSTART:KPROF,JLEV))
     ENDDO
     CALL VERINT(KPROMA,KSTART,KPROF,NFLEVG,ZSPT1,ZSPTO,0)
     PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)+ZSPTO(KSTART:KPROF,NFLEVG+1)
   ELSE
     DO JLEV=1,NFLEVG
       PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)+ZVWEI(KSTART:KPROF,JLEV)*&
-       &(PDP9(KSTART:KPROF,JLEV)+PC9(KSTART:KPROF,JLEV))
+       &(ZDP9(KSTART:KPROF,JLEV)+ZC9(KSTART:KPROF,JLEV))
     ENDDO
   ENDIF
 ENDIF
@@ -872,12 +875,13 @@ ENDIF
 
 !        2.3.1a ADD GENERAL CONTRIBUTIONS IN P[X]T1.
 
+
 DO JLEV=1,NFLEVG
   DO JROF=KSTART,KPROF
     ZPP=PQX(JROF,JLEV)*PGNORDM(JROF)-PQY(JROF,JLEV)*PGNORDL(JROF)
     ZQQ=PQY(JROF,JLEV)*PGNORDM(JROF)+PQX(JROF,JLEV)*PGNORDL(JROF)
-    PUT1(JROF,JLEV)=PUT1(JROF,JLEV)+ZPP*PU9(JROF,JLEV)+ZQQ*PV9(JROF,JLEV)
-    PVT1(JROF,JLEV)=PVT1(JROF,JLEV)-ZQQ*PU9(JROF,JLEV)+ZPP*PV9(JROF,JLEV)
+    PUT1(JROF,JLEV)=PUT1(JROF,JLEV)+ZPP*ZU9(JROF,JLEV)+ZQQ*ZV9(JROF,JLEV)
+    PVT1(JROF,JLEV)=PVT1(JROF,JLEV)-ZQQ*ZU9(JROF,JLEV)+ZPP*ZV9(JROF,JLEV)
     IF( LDSLPHY ) THEN
       PUP9(JROF,JLEV)=ZPP*ZUP9(JROF,JLEV)+ZQQ*ZVP9(JROF,JLEV)
       PVP9(JROF,JLEV)=-ZQQ*ZUP9(JROF,JLEV)+ZPP*ZVP9(JROF,JLEV)
@@ -886,29 +890,23 @@ DO JLEV=1,NFLEVG
 ENDDO
 
 PTT1(KSTART:KPROF,1:NFLEVG)=PTT1(KSTART:KPROF,1:NFLEVG) &
- &+PT9(KSTART:KPROF,1:NFLEVG)
-PQT1(KSTART:KPROF,1:NFLEVG)=PQT1(KSTART:KPROF,1:NFLEVG) &
- &+PQ9(KSTART:KPROF,1:NFLEVG)
-IF(LLADVO3) THEN
-  PO3T1(KSTART:KPROF,1:NFLEVG)=PO3T1(KSTART:KPROF,1:NFLEVG) &
-   &+PO39(KSTART:KPROF,1:NFLEVG)
-ENDIF
-IF(LLADVL) THEN
-  PLT1(KSTART:KPROF,1:NFLEVG)=PLT1(KSTART:KPROF,1:NFLEVG) &
-   &+PL9(KSTART:KPROF,1:NFLEVG)
-ENDIF
-IF(LLADVI) THEN
-  PIT1(KSTART:KPROF,1:NFLEVG)=PIT1(KSTART:KPROF,1:NFLEVG) &
-   &+PI9(KSTART:KPROF,1:NFLEVG)
-ENDIF
-IF(LLADVA) THEN
-  PAT1(KSTART:KPROF,1:NFLEVG)=&
-   &PAT1(KSTART:KPROF,1:NFLEVG)+PA9(KSTART:KPROF,1:NFLEVG)
-ENDIF
+ &+ZT9(KSTART:KPROF,1:NFLEVG)
+DO JGFL=1,YGFL%NUMFLDS
+  IF(YGFLC(JGFL)%LADV) THEN
+    PGFLT1(KSTART:KPROF,1:NFLEVG,YGFLC(JGFL)%MP1)=&
+     &PGFLT1(KSTART:KPROF,1:NFLEVG,YGFLC(JGFL)%MP1)+&
+     &ZGFL9(KSTART:KPROF,1:NFLEVG,JGFL)
+  ENDIF
+ENDDO
+
 
 IF(LNHDYN) THEN
-  PVWVT1(KSTART:KPROF,NSLEVW:NFLEVG)=PVWVT1(KSTART:KPROF,NSLEVW:NFLEVG) &
-   &+ZVWV9(KSTART:KPROF,NSLEVW:NFLEVG)
+  PVWVT1(KSTART:KPROF,1:NFLEVG)=PVWVT1(KSTART:KPROF,1:NFLEVG) &
+   &+ZVWV9(KSTART:KPROF,1:NFLEVG)
+  IF (LGWADV) THEN
+    PVWVTOPT1(KSTART:KPROF)=PVWVTOPT1(KSTART:KPROF) &
+     &+ZVWV9(KSTART:KPROF,0)
+  ENDIF
   IF (NVDVAR == 4) THEN
     PSVDAUXT1(KSTART:KPROF,1:NFLEVG)=PSVDAUXT1(KSTART:KPROF,1:NFLEVG) &
      &+ZSVDAUX9(KSTART:KPROF,1:NFLEVG)
@@ -917,8 +915,6 @@ IF(LNHDYN) THEN
    &+ZSPD9(KSTART:KPROF,1:NFLEVG)
 ENDIF
 
-PSVT1(KSTART:KPROF,1:NFLEVG,1:NFPASS)=&
- &PSVT1(KSTART:KPROF,1:NFLEVG,1:NFPASS)+ZSV9(KSTART:KPROF,1:NFLEVG,1:NFPASS)
 
 !        2.3.1b ADD GENERAL CONTRIBUTIONS IN PC[X]T1 or PYT1.
 
@@ -939,8 +935,12 @@ ELSEIF( LPC_NOTR )THEN
   IF( LNHDYN )THEN
     PCSPDT1(KSTART:KPROF,1:NFLEVG)=&
      &PCSPDT1(KSTART:KPROF,1:NFLEVG)+ZCSPD9(KSTART:KPROF,1:NFLEVG)
-    PCVWVT1(KSTART:KPROF,NSLEVW:NFLEVG)=&
-     &PCVWVT1(KSTART:KPROF,NSLEVW:NFLEVG)+ZCVWV9(KSTART:KPROF,NSLEVW:NFLEVG)
+    PCVWVT1(KSTART:KPROF,1:NFLEVG)=&
+     &PCVWVT1(KSTART:KPROF,1:NFLEVG)+ZCVWV9(KSTART:KPROF,1:NFLEVG)
+    IF (LGWADV) THEN
+      PCVWVTOPT1(KSTART:KPROF)=&
+       &PCVWVTOPT1(KSTART:KPROF)+ZCVWV9(KSTART:KPROF,0)
+    ENDIF
   ENDIF
 
   DO JLEV=1,NFLEVG
@@ -960,28 +960,28 @@ IF (LLCOMPUTE_OMVAK_O) THEN
   IF (LRPLANE) THEN
 !   * calculation of LACONE done already in ELARCHE -> results are in
 !     zlon, zlat tables.
-    PU9(KSTART:KPROF,1:NFLEVG)=ZLON(KSTART:KPROF,1:NFLEVG)
-    PV9(KSTART:KPROF,1:NFLEVG)=ZLAT(KSTART:KPROF,1:NFLEVG)
+    ZU9(KSTART:KPROF,1:NFLEVG)=ZLON(KSTART:KPROF,1:NFLEVG)
+    ZV9(KSTART:KPROF,1:NFLEVG)=ZLAT(KSTART:KPROF,1:NFLEVG)
   ELSE
     CALL LACONE(KPROMA,KSTART,KPROF,NFLEVG,NSTTYP &
      &,ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN,RA,RPI &
-     &,ZLON,ZLAT,PU9,PV9)
+     &,ZLON,ZLAT,ZU9,ZV9)
   ENDIF
 ENDIF
 
 IF (LVERCOR.AND.LADVFW) THEN
   IF (LADVF) THEN
 !   * Replace "2 Omega wedge a k" by "2 Omega wedge rs k".
-    PU9(KSTART:KPROF,1:NFLEVG)= &
-     & PU9(KSTART:KPROF,1:NFLEVG)*ZVCRSSA9(KSTART:KPROF,1:NFLEVG)
-    PV9(KSTART:KPROF,1:NFLEVG)= &
-     & PV9(KSTART:KPROF,1:NFLEVG)*ZVCRSSA9(KSTART:KPROF,1:NFLEVG)
+    ZU9(KSTART:KPROF,1:NFLEVG)= &
+     & ZU9(KSTART:KPROF,1:NFLEVG)*ZVCRSSA9(KSTART:KPROF,1:NFLEVG)
+    ZV9(KSTART:KPROF,1:NFLEVG)= &
+     & ZV9(KSTART:KPROF,1:NFLEVG)*ZVCRSSA9(KSTART:KPROF,1:NFLEVG)
   ELSE
 !   * Replace "2 Omega wedge a k" by "2 Omega wedge (rs-a) k".
-    PU9(KSTART:KPROF,1:NFLEVG)= &
-     & PU9(KSTART:KPROF,1:NFLEVG)*(ZVCRSSA9(KSTART:KPROF,1:NFLEVG)-_ONE_)
-    PV9(KSTART:KPROF,1:NFLEVG)= &
-     & PV9(KSTART:KPROF,1:NFLEVG)*(ZVCRSSA9(KSTART:KPROF,1:NFLEVG)-_ONE_)
+    ZU9(KSTART:KPROF,1:NFLEVG)= &
+     & ZU9(KSTART:KPROF,1:NFLEVG)*(ZVCRSSA9(KSTART:KPROF,1:NFLEVG)-_ONE_)
+    ZV9(KSTART:KPROF,1:NFLEVG)= &
+     & ZV9(KSTART:KPROF,1:NFLEVG)*(ZVCRSSA9(KSTART:KPROF,1:NFLEVG)-_ONE_)
   ENDIF
 ENDIF
 
@@ -991,8 +991,8 @@ IF (LLCOMPUTE_OMVAK_O) THEN
     DO JROF=KSTART,KPROF
       ZPP=PQX(JROF,JLEV)*PGNORDM(JROF)-PQY(JROF,JLEV)*PGNORDL(JROF)
       ZQQ=PQY(JROF,JLEV)*PGNORDM(JROF)+PQX(JROF,JLEV)*PGNORDL(JROF)
-      PUT1(JROF,JLEV)=PUT1(JROF,JLEV)+ZPP*PU9(JROF,JLEV)+ZQQ*PV9(JROF,JLEV)
-      PVT1(JROF,JLEV)=PVT1(JROF,JLEV)-ZQQ*PU9(JROF,JLEV)+ZPP*PV9(JROF,JLEV)
+      PUT1(JROF,JLEV)=PUT1(JROF,JLEV)+ZPP*ZU9(JROF,JLEV)+ZQQ*ZV9(JROF,JLEV)
+      PVT1(JROF,JLEV)=PVT1(JROF,JLEV)-ZQQ*ZU9(JROF,JLEV)+ZPP*ZV9(JROF,JLEV)
     ENDDO
   ENDDO
 ENDIF
@@ -1067,9 +1067,9 @@ IF (L2TLFF) THEN
 !         or "2 Omega wedge rs k" evaluated at O
 !         according to the value of (LVERCOR,LADVF,LADVFW)). 
         PUT1(JROF,JLEV)=PUT1(JROF,JLEV)&
-         &-ZPP*PU9(JROF,JLEV)-ZQQ*PV9(JROF,JLEV)
+         &-ZPP*ZU9(JROF,JLEV)-ZQQ*ZV9(JROF,JLEV)
         PVT1(JROF,JLEV)=PVT1(JROF,JLEV)&
-         &+ZQQ*PU9(JROF,JLEV)-ZPP*PV9(JROF,JLEV)
+         &+ZQQ*ZU9(JROF,JLEV)-ZPP*ZV9(JROF,JLEV)
 !       * compute the new origin point ON:
         ZTXO=PINDX(JROF)-_TWO_*ZUT1(JROF,JLEV)*ZGMDTX(JROF)
         ZTYO=PINDY(JROF)-_TWO_*ZVT1(JROF,JLEV)*ZGMDTY(JROF)
@@ -1086,22 +1086,22 @@ IF (L2TLFF) THEN
     CALL ELARCHE(KPROMA,KSTART,KPROF,NFLEVG &
      &,PGEMU,PGSQM2,PGECLO,PGESLO &
      &,PCOSCO,PSINCO,PQX,PQY,ZLON,ZLAT)
-    PU9(KSTART:KPROF,1:NFLEVG)=ZLON(KSTART:KPROF,1:NFLEVG)
-    PV9(KSTART:KPROF,1:NFLEVG)=ZLAT(KSTART:KPROF,1:NFLEVG)
+    ZU9(KSTART:KPROF,1:NFLEVG)=ZLON(KSTART:KPROF,1:NFLEVG)
+    ZV9(KSTART:KPROF,1:NFLEVG)=ZLAT(KSTART:KPROF,1:NFLEVG)
     IF (LVERCOR.AND.LADVFW) THEN
       IF (LADVF) THEN
 !       * multiply by (rs/a) at O to obtain "(rs/a)_O (2 Omega wedge a k)_ON".
-        PU9(KSTART:KPROF,1:NFLEVG)=&
-         &PU9(KSTART:KPROF,1:NFLEVG)*ZVCRSSA9(KSTART:KPROF,1:NFLEVG)
-        PV9(KSTART:KPROF,1:NFLEVG)=&
-         &PV9(KSTART:KPROF,1:NFLEVG)*ZVCRSSA9(KSTART:KPROF,1:NFLEVG)
+        ZU9(KSTART:KPROF,1:NFLEVG)=&
+         &ZU9(KSTART:KPROF,1:NFLEVG)*ZVCRSSA9(KSTART:KPROF,1:NFLEVG)
+        ZV9(KSTART:KPROF,1:NFLEVG)=&
+         &ZV9(KSTART:KPROF,1:NFLEVG)*ZVCRSSA9(KSTART:KPROF,1:NFLEVG)
       ELSE
 !       * multiply by (rs/a - 1) at O
 !         to obtain "(rs/a - 1)_O (2 Omega wedge a k)_ON".
-        PU9(KSTART:KPROF,1:NFLEVG)=&
-         &PU9(KSTART:KPROF,1:NFLEVG)*(ZVCRSSA9(KSTART:KPROF,1:NFLEVG)-_ONE_)
-        PV9(KSTART:KPROF,1:NFLEVG)=&
-         &PV9(KSTART:KPROF,1:NFLEVG)*(ZVCRSSA9(KSTART:KPROF,1:NFLEVG)-_ONE_)
+        ZU9(KSTART:KPROF,1:NFLEVG)=&
+         &ZU9(KSTART:KPROF,1:NFLEVG)*(ZVCRSSA9(KSTART:KPROF,1:NFLEVG)-_ONE_)
+        ZV9(KSTART:KPROF,1:NFLEVG)=&
+         &ZV9(KSTART:KPROF,1:NFLEVG)*(ZVCRSSA9(KSTART:KPROF,1:NFLEVG)-_ONE_)
       ENDIF
     ENDIF
 !   * add new estimate of advected Coriolis term:
@@ -1110,9 +1110,9 @@ IF (L2TLFF) THEN
         ZPP=PQX(JROF,JLEV)*PGNORDM(JROF)-PQY(JROF,JLEV)*PGNORDL(JROF)
         ZQQ=PQY(JROF,JLEV)*PGNORDM(JROF)+PQX(JROF,JLEV)*PGNORDL(JROF)
         PUT1(JROF,JLEV)=PUT1(JROF,JLEV)&
-         &+ZPP*PU9(JROF,JLEV)+ZQQ*PV9(JROF,JLEV)
+         &+ZPP*ZU9(JROF,JLEV)+ZQQ*ZV9(JROF,JLEV)
         PVT1(JROF,JLEV)=PVT1(JROF,JLEV)&
-         &-ZQQ*PU9(JROF,JLEV)+ZPP*PV9(JROF,JLEV)
+         &-ZQQ*ZU9(JROF,JLEV)+ZPP*ZV9(JROF,JLEV)
       ENDDO
     ENDDO
 
@@ -1157,9 +1157,9 @@ IF (L2TLFF) THEN
 !         or "2 Omega wedge rs k" evaluated at O
 !         according to the value of (LVERCOR,LADVF,LADVFW)). 
         PUT1(JROF,JLEV)=PUT1(JROF,JLEV)&
-         &-ZPP*PU9(JROF,JLEV)-ZQQ*PV9(JROF,JLEV)
+         &-ZPP*ZU9(JROF,JLEV)-ZQQ*ZV9(JROF,JLEV)
         PVT1(JROF,JLEV)=PVT1(JROF,JLEV)&
-         &+ZQQ*PU9(JROF,JLEV)-ZPP*PV9(JROF,JLEV)
+         &+ZQQ*ZU9(JROF,JLEV)-ZPP*ZV9(JROF,JLEV)
 !       * compute the new origin point ON:
         ZPHI=_HALF_*RTDT*SQRT(ZUT1(JROF,JLEV)*ZUT1(JROF,JLEV)&
          &+ZVT1(JROF,JLEV)*ZVT1(JROF,JLEV))/RA
@@ -1181,21 +1181,21 @@ IF (L2TLFF) THEN
      &,PCOSCO,PSINCO,PSINLA,PCOPHI,1,ZLON,ZLAT,PQX,PQY)
     CALL LACONE(KPROMA,KSTART,KPROF,NFLEVG,NSTTYP &
      &,ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN,RA,RPI &
-     &,ZLON,ZLAT,PU9,PV9)
+     &,ZLON,ZLAT,ZU9,ZV9)
     IF (LVERCOR.AND.LADVFW) THEN
       IF (LADVF) THEN
 !       * multiply by (rs/a) at O to obtain "(rs/a)_O (2 Omega wedge a k)_ON".
-        PU9(KSTART:KPROF,1:NFLEVG)=&
-         &PU9(KSTART:KPROF,1:NFLEVG)*ZVCRSSA9(KSTART:KPROF,1:NFLEVG)
-        PV9(KSTART:KPROF,1:NFLEVG)=&
-         &PV9(KSTART:KPROF,1:NFLEVG)*ZVCRSSA9(KSTART:KPROF,1:NFLEVG)
+        ZU9(KSTART:KPROF,1:NFLEVG)=&
+         &ZU9(KSTART:KPROF,1:NFLEVG)*ZVCRSSA9(KSTART:KPROF,1:NFLEVG)
+        ZV9(KSTART:KPROF,1:NFLEVG)=&
+         &ZV9(KSTART:KPROF,1:NFLEVG)*ZVCRSSA9(KSTART:KPROF,1:NFLEVG)
       ELSE
 !       * multiply by (rs/a - 1) at O
 !         to obtain "(rs/a - 1)_O (2 Omega wedge a k)_ON".
-        PU9(KSTART:KPROF,1:NFLEVG)=&
-         &PU9(KSTART:KPROF,1:NFLEVG)*(ZVCRSSA9(KSTART:KPROF,1:NFLEVG)-_ONE_)
-        PV9(KSTART:KPROF,1:NFLEVG)=&
-         &PV9(KSTART:KPROF,1:NFLEVG)*(ZVCRSSA9(KSTART:KPROF,1:NFLEVG)-_ONE_)
+        ZU9(KSTART:KPROF,1:NFLEVG)=&
+         &ZU9(KSTART:KPROF,1:NFLEVG)*(ZVCRSSA9(KSTART:KPROF,1:NFLEVG)-_ONE_)
+        ZV9(KSTART:KPROF,1:NFLEVG)=&
+         &ZV9(KSTART:KPROF,1:NFLEVG)*(ZVCRSSA9(KSTART:KPROF,1:NFLEVG)-_ONE_)
       ENDIF
     ENDIF
 !   * add new estimate of advected Coriolis term:
@@ -1204,9 +1204,9 @@ IF (L2TLFF) THEN
         ZPP=PQX(JROF,JLEV)*PGNORDM(JROF)-PQY(JROF,JLEV)*PGNORDL(JROF)
         ZQQ=PQY(JROF,JLEV)*PGNORDM(JROF)+PQX(JROF,JLEV)*PGNORDL(JROF)
         PUT1(JROF,JLEV)=PUT1(JROF,JLEV)&
-         &+ZPP*PU9(JROF,JLEV)+ZQQ*PV9(JROF,JLEV)
+         &+ZPP*ZU9(JROF,JLEV)+ZQQ*ZV9(JROF,JLEV)
         PVT1(JROF,JLEV)=PVT1(JROF,JLEV)&
-         &-ZQQ*PU9(JROF,JLEV)+ZPP*PV9(JROF,JLEV)
+         &-ZQQ*ZU9(JROF,JLEV)+ZPP*ZV9(JROF,JLEV)
       ENDDO
     ENDDO
 
@@ -1215,17 +1215,21 @@ IF (L2TLFF) THEN
 ENDIF
 
 !        2.3.5 CONVERT "gw" TOWARDS "d-hat"
-!              and the corresponding SI term WHEN REQUIRED:
+!              and the corresponding SI term WHEN REQUIRED 
+!              + diagnostic BBC in NH
 
-IF(LNHDYN.AND.LGWADV) THEN
-
+IF(LGWADV.OR.LRDBBC) THEN
   ! * allocate arrays for storing rssavnabla(orog)=M*vnabla'(orog).
   ALLOCATE(ZOROGL_SR(KPROMA)) 
   ALLOCATE(ZOROGM_SR(KPROMA)) 
   ZOROGL_SR(KSTART:KPROF)=PGM(KSTART:KPROF)*POROGL_RE(KSTART:KPROF)
   ZOROGM_SR(KSTART:KPROF)=PGM(KSTART:KPROF)*POROGM_RE(KSTART:KPROF)
+ENDIF
 
-  ! * allocate ZSVDT1 and ZD3Y1.
+IF(LGWADV) THEN
+
+  ! * allocate ZVWVT1, ZSVDT1 and ZD3Y1.
+  ALLOCATE (ZVWVT1(KPROMA,0:NFLEVG))
   ALLOCATE (ZSVDT1(KPROMA,NFLEVG))
   IF (NVDVAR == 4) ALLOCATE (ZD3Y1(KPROMA,NFLEVG))
 
@@ -1234,6 +1238,10 @@ IF(LNHDYN.AND.LGWADV) THEN
   PVWVT1(KSTART:KPROF,NFLEVG)=&
    & PUT1(KSTART:KPROF,NFLEVG)*ZOROGL_SR(KSTART:KPROF)&
    &+PVT1(KSTART:KPROF,NFLEVG)*ZOROGM_SR(KSTART:KPROF)
+
+  ! * Copy PVWVT1 and PVWVTOPT1 in ZVWVT1:
+  ZVWVT1(KSTART:KPROF,1:NFLEVG)=PVWVT1(KSTART:KPROF,1:NFLEVG)
+  ZVWVT1(KSTART:KPROF,0)=PVWVTOPT1(KSTART:KPROF)
 
   ! * here, futur call to GNHY to compute term "Y" at t+dt;
   !   only for case nvdvar == 4;
@@ -1245,7 +1253,7 @@ IF(LNHDYN.AND.LGWADV) THEN
   CALL GNHGW2SVD( &
    ! --- INPUT ------------------------------------
    & KSTART,KPROF &
-   &,PSPT1,PTT1,PSPDT1,ZD3Y1,PVWVT1 &
+   &,PSPT1,PTT1,PSPDT1,ZD3Y1,ZVWVT1 &
    ! --- OUTPUT -----------------------------------
    &,ZSVDT1)
 
@@ -1256,30 +1264,45 @@ IF(LNHDYN.AND.LGWADV) THEN
   !   Currently coded for NVDVAR=0 only.
   !   Has to be moved in a new routine GNH_GWSI_2_SVDSI
   !    when coding the other cases.
-  DO JLEV=NFLEVG,1,-1
+  DO JLEV=NFLEVG,2,-1
     PVWVSI(KSTART:KPROF,JLEV)=&
-     &-(PVWVSI(KSTART:KPROF,JLEV)-PVWVSI(KSTART:KPROF,JLEV-1))/SIDPHI(JLEV)
+     &(PVWVSI(KSTART:KPROF,JLEV-1)-PVWVSI(KSTART:KPROF,JLEV))/SIDPHI(JLEV)
   ENDDO
+  PVWVSI(KSTART:KPROF,1)=&
+   &(PVWVTOPSI(KSTART:KPROF)-PVWVSI(KSTART:KPROF,1))/SIDPHI(1)
 
-  ! * Put zero in PVWVT1(jlev=0) and PVWVSI(jlev=0).
-  !   (this part of these arrays is normally useless from now on
-  !   if the code is well coded).
-  !   AT THIS STAGE PVWV ARRAYS CONTAINS d KIND VARIABLE *FULL LEVEL*
-  PVWVT1(KSTART:KPROF,0)=_ZERO_
-  PVWVSI(KSTART:KPROF,0)=_ZERO_
+  ! * from now on PVWVTOPSI and PVWVTOPT1 are not used any longer.
 
-  ! * deallocate arrays (zorogl_sr,zorogm_sr,zsvdt1,zd3y1).
-  DEALLOCATE(ZOROGL_SR) 
-  DEALLOCATE(ZOROGM_SR) 
-  DEALLOCATE(ZSVDT1)
+  ! * deallocate arrays (zvwvt1,zsvdt1,zd3y1).
+  IF (ALLOCATED (ZVWVT1)) DEALLOCATE(ZVWVT1)
+  IF (ALLOCATED (ZSVDT1)) DEALLOCATE(ZSVDT1)
   IF (ALLOCATED (ZD3Y1)) DEALLOCATE(ZD3Y1)
 
+ENDIF
+
+IF (LRDBBC) THEN
+  ! * Diagnostic BBC in NH:
+  PVWVT1(KSTART:KPROF,NFLEVG) = PVWVT1(KSTART:KPROF,NFLEVG) &
+    & - _HALF_*(ZDPHI9(KSTART:KPROF)+PDPHIT1(KSTART:KPROF)) &
+    & * (PUT1(KSTART:KPROF,NFLEVG)*ZOROGL_SR(KSTART:KPROF) &
+    & + PVT1(KSTART:KPROF,NFLEVG)*ZOROGM_SR(KSTART:KPROF) &
+    & - ZGWS9(KSTART:KPROF))-(ZDBBC9(KSTART:KPROF)+PDBBCT1(KSTART:KPROF))
+ENDIF
+
+IF(LGWADV.OR.LRDBBC) THEN
+  ! * deallocate arrays (zorogl_sr,zorogm_sr).
+  IF (ALLOCATED(ZOROGL_SR)) DEALLOCATE(ZOROGL_SR)
+  IF (ALLOCATED(ZOROGM_SR)) DEALLOCATE(ZOROGM_SR)
 ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       4.    DEALLOCATIONS
 !              -------------
+
+IF(LLSLHD) THEN
+  IF(ALLOCATED(ZOSC)) DEALLOCATE(ZOSC)
+ENDIF
 
 IF( LDSLPHY ) THEN
   IF( ALLOCATED(ZUP9) ) DEALLOCATE(ZUP9)
@@ -1290,6 +1313,11 @@ IF(LNHDYN) THEN
   IF (ALLOCATED (ZVWV9)) DEALLOCATE (ZVWV9)
   IF (ALLOCATED (ZSVDAUX9)) DEALLOCATE (ZSVDAUX9)
   IF (ALLOCATED (ZSPD9)) DEALLOCATE (ZSPD9)
+  IF (LRDBBC) THEN
+    IF (ALLOCATED (ZDBBC9)) DEALLOCATE (ZDBBC9)
+    IF (ALLOCATED (ZDPHI9)) DEALLOCATE (ZDPHI9)
+    IF (ALLOCATED (ZGWS9))  DEALLOCATE (ZGWS9)
+  ENDIF
 ENDIF
 IF(LNHDYN.AND.LPC_OLD)THEN
   IF (ALLOCATED (ZY9)) DEALLOCATE (ZY9)

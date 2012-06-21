@@ -51,7 +51,7 @@ INTEGER_M, INTENT(OUT):: PALLCLOUDF(KNCH)   ! cloud flags
 
 !* 0.2 local variables
 REAL_B :: DBT(KNCH),DBTA(KNCH)    ! OBS-MOD (cloud/noise signal), filtered OBS-MOD
-INTEGER_M JCH,IST,ICOUNT,I,J,K 
+INTEGER_M JCH,IST,ICOUNT,I,J,K
 
 !* 0.3 Local variables - band splitting details
 INTEGER_M IBANDID(150,5),IBANDCT(5)        ! store for AIRS chan IDs per band
@@ -60,8 +60,8 @@ REAL_B, ALLOCATABLE :: ZDBT(:),ZLEVEL(:)
 INTEGER_M, ALLOCATABLE :: INDEX(:),ID(:),ICLOUDF(:)
 
 !* 0.4 Local variables - digital filter parameters
-INTEGER_M ICHAN_HIGH / 1 /      ! First channel clear of high stratospheric model errors
-INTEGER_M ICHAN_LOW             ! Lowest channel considered
+INTEGER_M ICHAN_HIGH      ! First high channel cloud-free a-priori
+INTEGER_M ICHAN_LOW       ! Lowest channel considered
 REAL_B ZTHRESH_DT / 0.5_JPRB /       ! Solution contaminated threshold
 REAL_B ZTHRESH_GRAD / 0.02_JPRB /    ! Gradient threshold at which to stop filter procession
 REAL_B ZMAXLEV / 61.0_JPRB /         ! Maximum level below which channels are considered always cloudy
@@ -150,7 +150,7 @@ INTEGER_M IWINDOW(5) / 10,6,8,5,8 /        ! Window widths for smoothing filter
  DATA IBANDCT /141, 36, 57, 25, 65 /
  DATA LMISSBAND / .false.,4*.FALSE. /
 
- PALLCLOUDF(:)=1       ! intialise ALL channels to cloudy
+PALLCLOUDF(:)=1       ! intialise ALL channels to cloudy
  
 !WRITE(nulout,*) 'KNCH=',KNCH
 !WRITE(nulout,*) 'Unsorted unbanded channels:'
@@ -240,20 +240,27 @@ INTEGER_M IWINDOW(5) / 10,6,8,5,8 /        ! Window widths for smoothing filter
   DO WHILE (J < IBANDCT(I) .AND. ZLEVEL(INDEX(J)) < ZMAXLEV)
    J=J+1
   ENDDO
+
    IF (J==IBANDCT(I)) THEN
 !   WRITE(NULOUT,*)'CLOUD_DETECT:NO CHANNELS EXCEEDING MAXLEV BAND=',I   
     ICHAN_LOW=IBANDCT(I)-1  !fix later  and link to filter padding
    ELSE
     ICHAN_LOW=J
    ENDIF
-   
+
+!1.1a Find ICHAN_HIGH - first high channel considered cloud free a priori  
+   J=1
+  DO WHILE (J < IBANDCT(I) .AND. ZLEVEL(INDEX(J)) < 30.0_JPRB)
+   J=J+1
+  ENDDO
+  ICHAN_HIGH=J
+
 !2. Call cloud detector
 
  IF (IMETHOD .eq. 1) THEN
   ICLOUDF=PALLCLOUDF(ID)
   CALL CF_DIGITAL(IBANDCT(I),ZDBT,INDEX,ICHAN_HIGH,ICHAN_LOW,ZTHRESH_DT,&
                       ZTHRESH_GRAD,IWINDOW(I),ICLOUDF)
-		      
 !  WRITE(6,*) 'CLOUD_DETECT: cloud flags'
 !  WRITE(6,11) (ICLOUDF(J),J=1,IBANDCT(I))
   PALLCLOUDF(ID)=ICLOUDF 

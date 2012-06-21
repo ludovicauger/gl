@@ -49,7 +49,7 @@ CHARACTER*32 CLNOM(JPMXVAR)
 INTEGER_M , DIMENSION(:,:), ALLOCATABLE :: ICODW
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IADW, IADWB, IADWEC, IBAD, IBODY, INBODY, IBPCEBA, IRET, INFO, &
+INTEGER_M :: IADW, IADWB, IADWEC, IBAD, IBODY, INBODY, IBPCEBA, IRET, INFO(1), &
             &IABNOB, IBPFINA, ICDT, ICQF, ICQF1, ICQF1O, &
             &ICQF2, ICQF2O, ICQF3, ICQF4, ICQFB, IDIM, &
             &IFLAG, IFLG, IFLGB, IFLGEC, IFLGLNB, IFLGLU, &
@@ -59,10 +59,17 @@ INTEGER_M :: IADW, IADWB, IADWEC, IBAD, IBODY, INBODY, IBPCEBA, IRET, INFO, &
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZALT, ZCORVE, ZDEN2, ZEPS, ZKZ, ZLAT, ZPRB, ZPRES, &
-         &ZPRESB, ZPRH, ZPRM, ZRES, ZRG, ZSIGG, ZSIGO, ZALTDIF, ZINFO
+         &ZPRESB, ZPRH, ZPRM(1), ZRES, ZRG, ZSIGG, ZSIGO, ZALTDIF, ZINFO(1)
 
 #include "qastat.h"
 #include "qabitu.h"
+
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+#include "abortdb.h"
+END INTERFACE
+
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
@@ -191,7 +198,7 @@ DO JOBS = 1 , NOBTOT
     INOW  = INOW + 1
     ZSIGG = ROBODY(IBODY,MDBFGE)
     ZPRH  = ROBODY(IBODY,MDBPPP)
-    ZPRM  = ZPRH
+    ZPRM(1)  = ZPRH
 
 !  recuperation du residu (MDBOMF ou MDBOMN)
 !  -----------------------------------------
@@ -215,10 +222,10 @@ DO JOBS = 1 , NOBTOT
 
       IF ( IVNM == NVNUMB(4) ) THEN
         ZPRB = EXP( ROBODY(IBODY,MDBPRL) )
-        ZPRM = LOG( (ZPRB+ZPRH)*_HALF_ )
+        ZPRM(1) = LOG( (ZPRB+ZPRH)*_HALF_ )
       ELSEIF ( IVNM == NVNUMB(58) ) THEN
         ZPRB = ROBODY(IBODY,MDBPRL)
-        ZPRM = ROBODY(IBODY,MDBRBPIO)
+        ZPRM(1) = ROBODY(IBODY,MDBRBPIO)
       ENDIF
 
       CALL CAINSU(ZLAT,ZPRM,ZSTRET,1,ITASK)

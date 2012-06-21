@@ -4,9 +4,9 @@ SUBROUTINE CALL_SL( &
  &,KFLDSLB2,KAUXFLDS &
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  &,KVSEPC,KVSEPL &
- &,PB1,PB2,PB2AUX &
+ &,PB1,PB2,PB2AUX,PGFLT1 &
  ! --- OUTPUT -----------------------------------------------------------------
- &,PUP9,PVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9 &
+ &,PUP9,PVP9,PTP9,PGFLP9 &
  ! --- INPUT-TEST -------------------------------------------------------------
  &,CDLOCK)
 
@@ -18,10 +18,10 @@ USE YOMCT2   , ONLY : NSTOP2
 USE YOMGC    , ONLY : GEMU     ,GECLO    ,GESLO  ,GM       ,OROG     ,&
             &OROGL    ,OROGM    ,&
             &GNORDL   ,GNORDM   ,GSQM2    ,GOMVRL   ,GOMVRM
-USE YOMSC2   , ONLY : NSLB1    ,NSLWIDE   ,NFLDSLB1
+USE YOMSC2   , ONLY : NFLDSLB2  ,NSLWIDE   ,NFLDSLB1
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
             &NGPTOT   ,NLOENG
-USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,NPROMVC   ,&
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMVC   ,NPROMNH_GWADV ,&
             &NPROMNH  ,NGPBLKS  ,NDGLG    ,NDGSAG   ,NDGENG   ,&
             &NDGSAL   ,NDGENL
 USE YOMSLPHY , ONLY : LSLPHY
@@ -29,36 +29,37 @@ USE YOMDYN   , ONLY : RCORDIF, RCMSLP0
 USE YOMDYNA  , ONLY : LGWADV
 USE YOMCST   , ONLY : RD
 USE YOMSTA   , ONLY : RTSUR
+USE YOM_YGFL , ONLY : YGFL
+USE YOMLUN   , ONLY : NULOUT
 USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,&
-            &MSLB1Q9  ,MSLB1O39 ,MSLB1O3SP9 ,MSLB1L9  ,MSLB1I9  ,MSLB1A9  ,&
-            &MSLB1SV9 ,MSLB1PD9 ,MSLB1VD9 ,MSLB1Y9  ,MSLB1UR0 ,&
+            &MSLB1GFL9,MSLB1GFLSP9 ,&
+            &MSLB1PD9 ,MSLB1VD9 ,MSLB1Y9  ,MSLB1UR0 ,&
             &MSLB1VR0 ,MSLB1WR0 ,MSLB1UR9 ,MSLB1VR9 ,MSLB1U0  ,&
             &MSLB1V0  ,MSLB1T0  ,MSLB1PD0 ,MSLB1VD0 ,&
             &MSLB1C9  ,MSLB1SP9 ,MSLB1SP0 ,&
-            &MSLB1UP9 ,MSLB1VP9 ,MSLB1TP9 ,MSLB1QP9 ,MSLB1LP9 ,&
-            &MSLB1IP9 ,MSLB1AP9 ,MSLB1O3P9,MSLB1RSSA9,RPARSL1 ,&
+            &MSLB1UP9 ,MSLB1VP9 ,MSLB1TP9 ,&
+            &MSLB1GFLP9,MSLB1RSSA9,RPARSL1 ,&
             &MSLB1PCU9 ,MSLB1PCV9 ,MSLB1PCT9  ,&
-            &MSLB1PCPD9 ,MSLB1PCVD9 ,MSLB1PCSP9 
-USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
-            &MSLB2O31 ,MSLB2L1  ,MSLB2I1  ,MSLB2A1  ,MSLB2PD1 ,&
-            &MSLB2VD1 ,MSLB2Y1  ,MSLB2SV1 ,MSLB2SP1 ,&
+            &MSLB1PCPD9 ,MSLB1PCVD9 ,MSLB1PCSP9 ,&
+            &mslb1gws9 , mslb1dphi9 , mslb1def0 , mslb1dbbc9 
+USE PTRSLB2  , ONLY : &
+            &MSLB2Y1  ,&
             &MSLB2URL ,MSLB2VRL ,MSLB2WRL ,MSLB2VCVWEI,&
             &MSLB2PCU1 ,MSLB2PCV1 ,MSLB2PCT1  ,&
             &MSLB2PCPD1 ,MSLB2PCVD1 ,MSLB2PCSP1 ,&
-            &MSLB2VDSI
+            &MSLB2VDSI,MSLB2VWVTOPSI ,&
+            &mslb2def0 ,mslb2dbbc1 , mslb2dphi1
 USE YOMMP    , ONLY : NASLB1    ,NSLPROCS  ,&
            &NSLMPBUFSZ,NSLRPT    ,NSLSPT    ,NSLSENDPOS,&
            &NSLRECVPOS,NSENDPTR  ,NRECVPTR  ,NSLCOMM   ,&
            &NSLSTA    ,NSLONL    ,NSLOFF    ,NFRSTLOFF ,&
            &MYFRSTACTLAT         ,MYLSTACTLAT
 USE YOMMASK  , ONLY : LSLONDEM,  NFIXSFLD, LSLONDEM_ACTIVE,&
-           &MASK_SL1,MASK_SL2
+           &MASK_SL1,MASK_SL2,MASK_SL2A,MASK_SL3,MFIELD_TYPE1,LNEW_MASK_SL
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : LMPHYS
-USE YOMFIMP  , ONLY : &
-          & MSLB1UVD,MSLB1VVD,MSLB1TVD,MSLB1QVD,MSLB1LVD,MSLB1IVD,MSLB1AVD, &
-          & BCOR
-USE YOMAUX   , ONLY : MSLB1VDAUX9, MSLB2VDAUX1
+USE YOMAUX   , ONLY : MSLB1VDAUX9, MSLB2VDAUX1, NFLDSLB2AUX
+USE YOMGMV   , ONLY : GMVT1,GMVT1S,YT1
 
 #ifdef DOC
 !**** *CALL_SL* - Semi-Lagrangian Interpolation
@@ -76,13 +77,14 @@ USE YOMAUX   , ONLY : MSLB1VDAUX9, MSLB2VDAUX1
 !        INPUT:
 !          CDCONF      - conf. of work (will be needed for impl. physics)
 !          KFLDSLB2    - second dimension of PB2 (must be >= NFLDSLB2)
-!          KAUXFLDS - second dimension of PB2AUX 
+!          KAUXFLDS    - second dimension of PB2AUX
 
 !        INPUT/OUTPUT:
 !          KVSEPC      - vertical separation (used in SL adjoint, cubic interp.)
 !          KVSEPL      - vertical separation (used in SL adjoint, linear interp)
 !          PB1         - SL-buffer for interpolations.
 !          PB2         - SL-buf to communicate info from non lag. to lag. dyn.
+!          PGFLT1      - SL-buf to communicate info on unified_treatment grid-point fields
 !          PB2AUX      - auxiliary SL-buf to communicate info from non lag. to lag. dyn.
 
 !        OUTPUT:
@@ -92,16 +94,8 @@ USE YOMAUX   , ONLY : MSLB1VDAUX9, MSLB2VDAUX1
 !                        for split physics (if LSLPHY=.T. only).
 !          PTP9        - Interpolated quantity at O in T eqn
 !                        for split physics (if LSLPHY=.T. only).
-!          PQP9        - Interpolated quantity at O in q eqn
-!                        for split physics (if LSLPHY=.T. only).
-!          PO3P9       - Interpolated quantity at O in ozone eqn
-!                        for split physics (if LSLPHY=.T. only).
-!          PLP9        - Interpolated quantity at O in ql eqn
-!                        for split physics (if LSLPHY=.T. only).
-!          PIP9        - Interpolated quantity at O in qi eqn
-!                        for split physics (if LSLPHY=.T. only).
-!          PAP9        - Interpolated quantity at O in qa eqn
-!                        for split physics (if LSLPHY=.T. only).
+!          PGFLP9      - Interpolated quantity at O in unified_treatment grid-point fields
+
 !        INPUT-TEST:
 !          CDLOCK      - contains the name of the current subroutine;
 !                        is used to check the number of dummy arguments.
@@ -140,7 +134,11 @@ USE YOMAUX   , ONLY : MSLB1VDAUX9, MSLB2VDAUX1
 !     Modified 09-2002  P.Smolikova: variable d4 in NH
 !     Modified 08-2002  C. Smith : use "w" as prognostic variable in the
 !      semi-lag advection of vertical divergence in the NH model.
+!     Modified 2003-03-16 M.Hamrud/M.Hortal - Revised data flow (GFL)
 !     Modified 04-2003  K. YESSAD: bug correction.
+!     Modified 03-10-01 G. Radnoti: update calls to eslextpol*
+!     Modified 08-2003  F. Vana: option LSLHD.
+!     Modified 08-2003  P.Smolikova: option LRDBBC.
 !     ------------------------------------------------------------------
 #endif
 
@@ -156,26 +154,23 @@ INTEGER_M,INTENT(INOUT)   :: KVSEPL(NGPBLKS)
 REAL_B,INTENT(INOUT)      :: PB1(NASLB1,NFLDSLB1)
 REAL_B,INTENT(INOUT)      :: PB2(NPROMA,KFLDSLB2,NGPBLKS)
 REAL_B,INTENT(INOUT)      :: PB2AUX(NPROMA,KAUXFLDS,NGPBLKS)
+REAL_B,INTENT(INOUT)      :: PGFLT1(NPROMA,NFLEVG,YGFL%NUMFLDS,NGPBLKS)
 ! * OUTPUT:
 REAL_B,INTENT(OUT)        :: PUP9 (NPROMA,NFLEVG,NGPBLKS)
 REAL_B,INTENT(OUT)        :: PVP9 (NPROMA,NFLEVG,NGPBLKS)
 REAL_B,INTENT(OUT)        :: PTP9 (NPROMA,NFLEVG,NGPBLKS)
-REAL_B,INTENT(OUT)        :: PQP9 (NPROMA,NFLEVG,NGPBLKS)
-REAL_B,INTENT(OUT)        :: PO3P9(NPROMA,NFLEVG,NGPBLKS)
-REAL_B,INTENT(OUT)        :: PLP9 (NPROMA,NFLEVG,NGPBLKS)
-REAL_B,INTENT(OUT)        :: PIP9 (NPROMA,NFLEVG,NGPBLKS)
-REAL_B,INTENT(OUT)        :: PAP9 (NPROMA,NFLEVG,NGPBLKS)
+REAL_B,INTENT(OUT)        :: PGFLP9 (NPROMA,NFLEVG,YGFL%NUMFLDS,NGPBLKS)
 ! * INPUT-TEST:
 CHARACTER*7,INTENT(IN)    :: CDLOCK
 
 !     ------------------------------------------------------------------
 
 ! * LOCAL INTEGER SCALARS:
-INTEGER_M :: JSTGLO, IST, IEND, IBL, IOFF, IFLDX, IFLDN, IDUM, JLEV, JROF
+INTEGER_M :: JSTGLO, IST, IEND, IBL, IOFF, IFLDX, IFLDN, IDUM
 
 ! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLINC, LLSLPHY, LLDIAB, LLADNMI
-
+INTEGER_M :: IDUMARR(2)
 ! * LOCAL INTEGER ARRAYS:
 
 ! * LOCAL INTEGER ALLOCATABLE ARRAYS:
@@ -187,20 +182,15 @@ INTEGER_M, ALLOCATABLE :: ILEV(:,:,:)        ! vertical index for interp. grid.
 INTEGER_M, ALLOCATABLE :: IL0H (:,:,:,:)     ! index for interpolation grid. 
 
 ! * LOCAL REAL SCALARS:
-REAL_B :: ZBCOR
+! * ZDUM_NYC_CVWVTOPT1: declared and put in the call to LAPINEB
+!   only for the consistency of dummy arguments, instead of the correct
+!   variable GMVT1S(1,YT1%MCVWVTOP,IBL) which would be needed only for
+!   the case LGWADV.AND.LPC_NOTR (this obsolescent case will probably
+!   be never implemented).
+REAL_B :: ZDUM_NYC_CVWVTOPT1(1,1,1)
 
 ! * LOCAL REAL ARRAYS:
 ! * interpolated quantities arrays.
-REAL_B :: ZDP9(NPROMA,NFLEVG)               ! cf. PDP9 in routine LAPINEB.
-REAL_B :: ZU9 (NPROMA,NFLEVG)               ! cf. PU9 in routine LAPINEB.
-REAL_B :: ZV9 (NPROMA,NFLEVG)               ! cf. PV9 in routine LAPINEB.
-REAL_B :: ZT9 (NPROMA,NFLEVG)               ! cf. PT9 in routine LAPINEB.
-REAL_B :: ZQ9 (NPROMA,NFLEVG)               ! cf. PQ9 in routine LAPINEB.
-REAL_B :: ZO39(NPROMA,NFLEVG)               ! cf. PO3T9 in routine LAPINEB.
-REAL_B :: ZL9 (NPROMA,NFLEVG)               ! cf. PL9 in routine LAPINEB.
-REAL_B :: ZI9 (NPROMA,NFLEVG)               ! cf. PI9 in routine LAPINEB.
-REAL_B :: ZA9 (NPROMA,NFLEVG)               ! cf. PA9 in routine LAPINEB.
-REAL_B :: ZC9 (NPROMA,NFLEVG)               ! cf. PC9 in routine LAPINEB.
 REAL_B :: ZUF (NPROMA,NFLEVG,NGPBLKS)       ! cf. PUF in routine LAPINEA.
 REAL_B :: ZVF (NPROMA,NFLEVG,NGPBLKS)       ! cf. PVF in routine LAPINEA.
 ! * weights, interpolation grid, geometry.
@@ -210,6 +200,7 @@ REAL_B :: ZR(NPROMA,NFLEVG)                 ! cf. PR in routine LAPINEB.
 REAL_B :: ZS(NPROMA,NFLEVG)                 ! cf. PS in routine LAPINEB.
 REAL_B :: ZVDERW(NPROMA,NFLEVG,2,2,NGPBLKS) ! cf. PVDERW in routine LAPINEB.
 REAL_B :: ZHVW(NPROMA,NFLEVG,4,NGPBLKS)     ! cf. PHVW in routine LAPINEB.
+REAL_B :: ZOUT(NPROMA,NFLEVG)               ! cf. POUT in routine LAPINEB.
 
 ! * LOCAL REAL ALLOCATABLE ARRAYS:
 ! * Interpolation weights and indices for interpolation of layer quantities
@@ -290,6 +281,7 @@ CALL GSTATS(51,0)
 IF (NPROC > 1) THEN
 
   IF(LSLONDEM)THEN
+    LNEW_MASK_SL=.TRUE.
     LSLONDEM_ACTIVE=.TRUE.
     NFIXSFLD(1)=MSLB1UR0
     NFIXSFLD(2)=MSLB1WR0+NFLEVG+1
@@ -298,42 +290,53 @@ IF (NPROC > 1) THEN
   IF (LSLONDEM_ACTIVE) THEN
     CALL SLCOMM1(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,&
      &NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,&
-     &NFIXSFLD,IDUM,IDUM,&
+     &NFIXSFLD,IDUMARR,IDUMARR,&
      &NFLDSLB1,LLINC,PB1)
   ELSE
     CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,&
      &NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,&
-     &IDUM,IDUM,IDUM,&
+     &IDUMARR,IDUMARR,IDUMARR,&
      &NFLDSLB1,LLINC,PB1)
   ENDIF
 
 ENDIF
 
-IF (.NOT.LRPLANE) THEN
-  IF (LSLONDEM_ACTIVE) THEN
-    IF(.NOT.ALLOCATED(MASK_SL2))THEN
-     ALLOCATE(MASK_SL2(NASLB1+4))
-    ELSE
-     DEALLOCATE(MASK_SL2)
-     ALLOCATE(MASK_SL2(NASLB1+4))
-    ENDIF
-    CALL SLEXTPOL1(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
+IF (LSLONDEM_ACTIVE) THEN
+  IF(ALLOCATED(MASK_SL2))DEALLOCATE(MASK_SL2)
+  ALLOCATE(MASK_SL2(NASLB1+4))
+  IF(ALLOCATED(MASK_SL2A))DEALLOCATE(MASK_SL2A)
+  ALLOCATE(MASK_SL2A(NASLB1+4))
+  IF(ALLOCATED(MASK_SL3))DEALLOCATE(MASK_SL3)
+  ALLOCATE(MASK_SL3(NASLB1+4))
+  MASK_SL2=0
+  MASK_SL2A=0 
+  MASK_SL3=0
+  IF (.NOT.LRPLANE) THEN
+    CALL SLEXTPOL1A(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
      &NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
      &NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-     &NFIXSFLD,IDUM,MASK_SL2,&
+     &NFIXSFLD,IDUMARR,IDUMARR,IDUMARR,MASK_SL3,&
      &NFLDSLB1,PB1,RPARSL1)
   ELSE
+    CALL ESLEXTPOL1A(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
+     &NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
+     &NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
+     &NFIXSFLD,IDUM,IDUM,IDUM,MASK_SL3,&
+     &NFLDSLB1,PB1,RPARSL1)
+  ENDIF
+ELSE
+  IF (.NOT.LRPLANE) THEN
     CALL SLEXTPOL(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
+     &NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
+     &NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
+     &IDUMARR,IDUMARR,IDUMARR,&
+     &NFLDSLB1,PB1,RPARSL1)
+  ELSE
+    CALL ESLEXTPOL(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
      &NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
      &NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
      &IDUM,IDUM,IDUM,&
      &NFLDSLB1,PB1,RPARSL1)
-  ENDIF
-ELSE
-  IF (LSLONDEM_ACTIVE) THEN
-    CALL ESLEXTPOL1(NASLB1,NFLDSLB1,PB1)
-  ELSE
-    CALL ESLEXTPOL (NASLB1,NFLDSLB1,PB1)
   ENDIF
 ENDIF
 
@@ -346,11 +349,11 @@ CALL GSTATS(37,0)
 !              -------------------------------------------------------------
 
 IFLDN=0
-IFLDX=NFLDSLB1-1
+IFLDX=NFLEVG+1
 
 CALL GSTATS(1004,0)
-!$OMP PARALLEL PRIVATE(JSTGLO,IST,IEND,IBL,IOFF,ZQX,ZQY,ZR,ZS)
-!$OMP DO SCHEDULE(DYNAMIC,1)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
+!$OMP&PRIVATE(JSTGLO,IST,IEND,IBL,IOFF,ZQX,ZQY,ZR,ZS)
 DO JSTGLO=1,NGPTOT,NPROMA
   IST=1
   IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
@@ -360,7 +363,7 @@ DO JSTGLO=1,NGPTOT,NPROMA
   CALL LAPINEA( &
    ! --- INPUT ----------------------------------------------------------------
    & IST,IEND,NASLB1,NPROMA &
-   &,IFLDN,IFLDX,NSLB1 &
+   &,IFLDN,IFLDX &
    &,RCOLON(IOFF),RSILON(IOFF),GM(IOFF),GEMU(IOFF),GSQM2(IOFF) &
    &,GECLO(IOFF),GESLO(IOFF),GNORDL(IOFF),GNORDM(IOFF) &
    &,RINDX(IOFF),RINDY(IOFF) &
@@ -378,14 +381,13 @@ DO JSTGLO=1,NGPTOT,NPROMA
    &,ZDLATH(1,0,IBL),ZCLAH(1,0,2,IBL),ZDVERH(1,0,IBL) &
    &,ZVINTWH(1,0,2,IBL) &
    &,ZCOSCO(1,1,IBL),ZSINCO(1,1,IBL),ZCOPHI(1,1,IBL),ZSINLA(1,1,IBL) &
-   &,ZVDERW(1,1,1,1,IBL),ZHVW(1,1,1,IBL) &
+   &,ZVDERW(1,1,1,1,IBL),ZHVW(1,1,1,IBL),ZOUT &
    ! --- INPUT-TEST -----------------------------------------------------------
    &,'LAPINEA')
 
 ENDDO
 
-!$OMP END DO
-!$OMP END PARALLEL
+!$OMP END PARALLEL DO
 CALL GSTATS(1004,1)
 
 !     ------------------------------------------------------------------
@@ -399,10 +401,10 @@ IF (NPROC > 1 .AND. LSLONDEM_ACTIVE) THEN
   CALL GSTATS(37,2)
   CALL GSTATS(89,0)
 
-  CALL SLCOMM2(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,&
+  CALL SLCOMM2A(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,&
    &NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,&
-   &NFIXSFLD,MASK_SL1,MASK_SL2,&
-   &NFLDSLB1,LLINC,PB1)
+   &NFIXSFLD,MASK_SL1,MASK_SL2,MASK_SL2A,MASK_SL3,&
+   &NFLDSLB1,LLINC,PB1,MFIELD_TYPE1)
 
   CALL GSTATS(89,1)
   CALL GSTATS(37,3)
@@ -411,11 +413,16 @@ IF (NPROC > 1 .AND. LSLONDEM_ACTIVE) THEN
     CALL SLEXTPOL2(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
      &NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
      &NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-     &NFIXSFLD,IDUM,IDUM,&
+     &NFIXSFLD,IDUMARR,IDUMARR,&
      &NFLDSLB1,PB1,RPARSL1)
   ELSE
-    CALL ESLEXTPOL2(NASLB1,NFLDSLB1,PB1)
+    CALL ESLEXTPOL2(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
+     &NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
+     &NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
+     &NFIXSFLD,IDUM,IDUM,&
+     &NFLDSLB1,PB1,RPARSL1)
   ENDIF
+
 
 ENDIF
 
@@ -427,22 +434,19 @@ ENDIF
 IFLDN=0
 
 CALL GSTATS(1005,0)
-!$OMP PARALLEL PRIVATE(JSTGLO,IST,IEND,IBL,IOFF,&
-!$OMP& ZQX,ZQY,ZR,ZS,ZDP9,ZU9,ZV9,ZT9,ZQ9,&
-!$OMP& ZO39,ZL9,ZI9,ZA9,ZC9)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JSTGLO,IST,IEND,IBL,IOFF,&
+!$OMP& ZQX,ZQY)
 
-!$OMP DO SCHEDULE(DYNAMIC,1)
 DO JSTGLO=1,NGPTOT,NPROMA
   IST=1
   IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
   IBL=(JSTGLO-1)/NPROMA+1
   IOFF=JSTGLO
-
   CALL LAPINEB( &
     ! --- INPUT -------------------------------------------------------------
     & CDCONF &
-    &,IST,IEND,NASLB1,NPROMA,NPROMVC,IFLDN,IFLDX &
-    &,NSLB1,LLSLPHY &
+    &,IST,IEND,NASLB1,NPROMA,NPROMVC,NPROMNH_GWADV,IFLDN,IFLDX &
+    &,LLSLPHY &
     &,RCOLON(IOFF),RSILON(IOFF),GM(IOFF),GEMU(IOFF) &
     &,GSQM2(IOFF),GECLO(IOFF),GESLO(IOFF) &
     &,GNORDL(IOFF),GNORDM(IOFF),GOMVRL(IOFF),GOMVRM(IOFF) &
@@ -459,30 +463,31 @@ DO JSTGLO=1,NGPTOT,NPROMA
     &,PB1(1,MSLB1UR9),PB1(1,MSLB1VR9) &
     &,PB1(1,MSLB1SP9) &
     &,PB1(1,MSLB1U9),PB1(1,MSLB1V9),PB1(1,MSLB1T9) &
-    &,PB1(1,MSLB1Q9) &
-    &,PB1(1,MSLB1O39),PB1(1,MSLB1O3SP9) &
-    &,PB1(1,MSLB1L9),PB1(1,MSLB1I9),PB1(1,MSLB1A9) &
-    &,PB1(1,MSLB1SV9),PB1(1,MSLB1C9),PB1(1,MSLB1VD9) &
+    &,PB1(1,MSLB1GFL9),PB1(1,MSLB1GFLSP9) &
+    &,PB1(1,MSLB1C9),PB1(1,MSLB1VD9) &
     &,PB1(1,MSLB1VDAUX9),PB1(1,MSLB1PD9),PB1(1,MSLB1Y9) &
     !------ PC_NOTR iterative scheme arrays  (jv, 03/2002) --
     &,PB1(1,MSLB1PCU9) , PB1(1,MSLB1PCV9) , PB1(1,MSLB1PCT9) &
     &,PB1(1,MSLB1PCPD9), PB1(1,MSLB1PCVD9), PB1(1,MSLB1PCSP9) &
     !--------------------------------------------------------
     &,PB1(1,MSLB1RSSA9) &
+    &,PB1(1,MSLB1DEF0),PB2(1,MSLB2DEF0,IBL) &
     &,PB1(1,MSLB1U0),PB1(1,MSLB1V0),PB1(1,MSLB1T0) &
     &,PB1(1,MSLB1VD0),PB1(1,MSLB1PD0) &
-    &,PB1(1,MSLB1UP9),PB1(1,MSLB1VP9),PB1(1,MSLB1TP9),PB1(1,MSLB1QP9) &
-    &,PB1(1,MSLB1O3P9),PB1(1,MSLB1LP9),PB1(1,MSLB1IP9),PB1(1,MSLB1AP9) &
+    &,PB1(1,MSLB1UP9),PB1(1,MSLB1VP9),PB1(1,MSLB1TP9) &
+    &,PB1(1,MSLB1GFLP9) &
     &,ZUF(1,1,IBL),ZVF(1,1,IBL) &
+    &,GMVT1S(1,YT1%MVWVTOP,IBL),ZDUM_NYC_CVWVTOPT1,PB2(1,MSLB2VWVTOPSI,IBL) &
+    &,ZOUT &
+    &,PB1(1,MSLB1DBBC9),PB1(1,MSLB1DPHI9),PB1(1,MSLB1GWS9) &
+    &,PB2(1,MSLB2DBBC1,IBL),PB2(1,MSLB2DPHI1,IBL) &
     ! --- INPUT/OUTPUT ------------------------------------------------------
     &,KVSEPC(IBL),KVSEPL(IBL) &
     &,ZCOSCO(1,1,IBL),ZSINCO(1,1,IBL),ZSINLA(1,1,IBL),ZCOPHI(1,1,IBL) &
-    &,PB2(1,MSLB2U1,IBL),PB2(1,MSLB2V1,IBL) &
-    &,PB2(1,MSLB2T1,IBL),PB2(1,MSLB2Q1,IBL) &
-    &,PB2(1,MSLB2O31,IBL),PB2(1,MSLB2L1,IBL) &
-    &,PB2(1,MSLB2I1,IBL),PB2(1,MSLB2A1,IBL),PB2(1,MSLB2SV1,IBL) &
-    &,PB2(1,MSLB2VD1,IBL),PB2AUX(1,MSLB2VDAUX1,IBL),PB2(1,MSLB2PD1,IBL) &
-    &,PB2(1,MSLB2SP1,IBL) &
+    &,GMVT1(1,1,YT1%MU,IBL),GMVT1(1,1,YT1%MV,IBL) &
+    &,GMVT1(1,1,YT1%MT,IBL),PGFLT1(1,1,1,IBL) &
+    &,GMVT1(1,1,YT1%MSVD,IBL),PB2AUX(1,MSLB2VDAUX1,IBL),GMVT1(1,1,YT1%MSPD,IBL) &
+    &,GMVT1S(1,YT1%MSP,IBL) &
     &,PB2(1,MSLB2Y1,IBL) &
     !------ PC_NOTR iterative scheme arrays  (jv, 03/2002) --
     &,PB2(1,MSLB2PCU1,IBL) , PB2(1,MSLB2PCV1,IBL) , PB2(1,MSLB2PCT1,IBL) &
@@ -491,17 +496,14 @@ DO JSTGLO=1,NGPTOT,NPROMA
     &,PB2(1,MSLB2VDSI,IBL) &
     ! --- OUTPUT ------------------------------------------------------------
     &,ZQX,ZQY &
-    &,ZDP9,ZU9,ZV9,ZT9,ZQ9 &
-    &,ZO39,ZL9,ZI9,ZA9,ZC9 &
-    &,PUP9(1,1,IBL),PVP9(1,1,IBL),PTP9(1,1,IBL),PQP9(1,1,IBL) &
-    &,PO3P9(1,1,IBL),PLP9(1,1,IBL),PIP9(1,1,IBL),PAP9(1,1,IBL) &
+    &,PUP9(1,1,IBL),PVP9(1,1,IBL),PTP9(1,1,IBL) &
+    &,PGFLP9(1,1,1,IBL) &
     ! --- INPUT-TEST --------------------------------------------------------
     &,'LAPINEB')
 
 ENDDO
 
-!$OMP END DO
-!$OMP END PARALLEL
+!$OMP END PARALLEL DO
 CALL GSTATS(1005,1)
 
 !     ------------------------------------------------------------------
@@ -510,6 +512,7 @@ CALL GSTATS(1005,1)
 !              ---------------------------------
 
 LSLONDEM_ACTIVE=.FALSE.
+LNEW_MASK_SL=.FALSE.
 
 DEALLOCATE(ZDLO)
 DEALLOCATE(IL0)

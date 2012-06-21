@@ -24,6 +24,20 @@ USE yomct0b, only : LECMWF
 USE odb_module
 
 implicit none
+INTERFACE
+#include "getactivedb.h"
+#include "getatdb.h"
+#include "putatdb.h"
+#include "opendb.h"
+#include "ctxinitdb.h"
+#include "update_obsdb.h"
+#include "getdb.h"
+#include "putdb.h"
+#include "shuffledb.h"
+#include "setactivedb.h"
+#include "closedb.h"
+#include "swapoutdb.h"
+END INTERFACE
 
 INTERFACE SETPARAM_OBSORT
 #include "int_setparam_obsort.h"
@@ -53,7 +67,6 @@ logical opened_here, is_writable, LLtransform, LLshuffle, LLddr_init, LLmake_tsl
 logical LLshuffle_all
 REAL_B :: ZINFO(0)
 character(len=30) :: cltransmode
-INTEGER_M,external :: getactivedb
 character(len=100) :: env
 
 #include "openmp_obs.h"
@@ -103,7 +116,7 @@ call helber('Entering SHUFFLE_ODB for '//trim(cltransmode))
 
 !== Initialize obsproc (routine is in ODB-lib)
 
-CALL obsproc_init(log_io, .TRUE.)
+CALL obsproc_init(log_io)
 
 !== Set virtual no. of procs
 

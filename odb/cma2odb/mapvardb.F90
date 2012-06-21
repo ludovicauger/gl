@@ -4,12 +4,15 @@ USE yomdb
 USE odbutil, only : ODB_getnames
 USE odbmp, only : ODBMP_myproc
 implicit none
+INTERFACE
+#include "getactivedb.h"
+#include "mapdb.h"
+END INTERFACE
 INTEGER_M, intent(in) :: kviews, ksize(kviews)
 character(len=*), intent(in) :: cdname(kviews)
 INTEGER_M :: j, jloop, iret, ihandle, ilen
 character(len=128), allocatable :: clvar(:)
 logical LLDBG
-INTEGER_M,external :: getactivedb
 ihandle = getactivedb()
 
 LLDBG = L_debug

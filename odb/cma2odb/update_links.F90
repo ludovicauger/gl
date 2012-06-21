@@ -8,6 +8,10 @@ USE yomdb
 USE odbshared, ONLY : UNDEFDB_actual
 
 implicit none
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+END INTERFACE
 
 character(len=*), intent(in) :: cdsat
 INTEGER_M, intent(in) :: ipoolno, len_pred, len_slev, len_mlev, len_body

@@ -2,7 +2,8 @@ SUBROUTINE preodb_xcheck(h, andate, antime, nmsgs, source, version, iret)
 #include "tsmbkind.h"
 
 USE odb, ONLY : ODB_addview, ODB_select, &
-                ODB_get, ODB_cancel, ODB_print, ODB_swapout
+                ODB_get, ODB_cancel, ODB_swapout
+USE odbprint, ONLY : ODB_print
 USE odbutil, ONLY : ODB_varindex
 USE odbshared, ONLY : ODB_abort
 USE str, only : sadjustl, sadjustr

@@ -259,7 +259,8 @@ SUBROUTINE batodb_leclloc
 !
 !    lecture du fichier  LISTE_LOCALE  
 !      format du fichier  action = a1, obstype = i3, codetype = i4, ident = a9 
-!      + facultatif   varno = i4, code/nbcode = a4i1 , nbcode*valeur = nbcode*i8
+!      + facultatif    code producteur i4 (cycle 26)
+!       varno = i4, code/nbcode = a4i1 , nbcode*valeur = nbcode*i8
 !      action =   N=black-liste (=0 defaut)   O=forcage (=1)   (logique o/n)
 !      code=PPPP -> niveaux tranche de pression, numero canal pour sat
 !
@@ -393,3 +394,4 @@ implicit none
 
 RETURN
 END SUBROUTINE batodb_leclnchaine
+

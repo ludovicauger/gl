@@ -460,6 +460,7 @@ REAL_B :: ZWLM1M5(KLON) , ZWSAM1M5(KLON,KLEVS)
 REAL_B :: ZGEOM15(KLON,KLEV), ZGEOMH5(KLON,0:KLEV)
 REAL_B :: ZLU5(KLON,KLEV)   , ZLUDE5(KLON,KLEV), ZMFU5(KLON,KLEV)
 REAL_B :: ZMFD5(KLON,KLEV)  , ZHRSW5(KLON,KLEV), ZHRLW5(KLON,KLEV)
+REAL_B :: ZPSTRTU5(KLON,0:KLEV),ZPSTRTV5(KLON,0:KLEV)
 REAL_B :: ZTRSOD5(KLON)
 REAL_B :: ZCEMTR5(KLON,0:1) , ZCTRSO5(KLON,0:1)
 REAL_B :: ZEMIR5(KLON),       ZEMIW5(KLON)
@@ -653,57 +654,59 @@ ENDDO
 
 ! radiation
 
-PFRSOC5(:,:) = _ZERO_
-PFRTHC5(:,:) = _ZERO_
-PFRSOD5(:)   = _ZERO_
-PFRTHD5(:)   = _ZERO_
-PFRSO5 (:,:) = _ZERO_
-PFRTH5 (:,:) = _ZERO_
+!!$PFRSOC5(:,:) = _ZERO_
+!!$PFRTHC5(:,:) = _ZERO_
+!!$PFRSOD5(:)   = _ZERO_
+!!$PFRTHD5(:)   = _ZERO_
+!!$PFRSO5 (:,:) = _ZERO_
+!!$PFRTH5 (:,:) = _ZERO_
 
 ! vertical diffusion
 
-PDIFTS5(:,:) = _ZERO_
-PDIFTQ5(:,:) = _ZERO_
-PSTRTU5(:,:) = _ZERO_
-PSTRTV5(:,:) = _ZERO_
+!!$PDIFTS5(:,:) = _ZERO_
+!!$PDIFTQ5(:,:) = _ZERO_
+!!$PSTRTU5(:,:) = _ZERO_
+!!$PSTRTV5(:,:) = _ZERO_
 
 !gravity wave drag
 
-PUSTRG5(:)   = _ZERO_
-PVSTRG5(:)   = _ZERO_
-PVDISG5(:)   = _ZERO_
-PSTRDU5(:,:) = _ZERO_
-PSTRDV5(:,:) = _ZERO_
+!!$PUSTRG5(:)   = _ZERO_
+!!$PVSTRG5(:)   = _ZERO_
+!!$PVDISG5(:)   = _ZERO_
+!!$PSTRDU5(:,:) = _ZERO_
+!!$PSTRDV5(:,:) = _ZERO_
 
 !convection
 
-PDIFCS5(:,:) = _ZERO_
-PDIFCQ5(:,:) = _ZERO_
-PFHPCL5(:,:) = _ZERO_
-PFHPCN5(:,:) = _ZERO_
-PFPLCL5(:,:) = _ZERO_
-PFPLCN5(:,:) = _ZERO_
-PSTRCU5(:,:) = _ZERO_
-PSTRCV5(:,:) = _ZERO_
-PFCCQL5(:,:) = _ZERO_
-PFCCQN5(:,:) = _ZERO_
+ZPSTRTU5(:,:) = _ZERO_
+ZPSTRTV5(:,:) = _ZERO_
+!!$PDIFCS5(:,:) = _ZERO_
+!!$PDIFCQ5(:,:) = _ZERO_
+!!$PFHPCL5(:,:) = _ZERO_
+!!$PFHPCN5(:,:) = _ZERO_
+!!$PFPLCL5(:,:) = _ZERO_
+!!$PFPLCN5(:,:) = _ZERO_
+!!$PSTRCU5(:,:) = _ZERO_
+!!$PSTRCV5(:,:) = _ZERO_
+!!$PFCCQL5(:,:) = _ZERO_
+!!$PFCCQN5(:,:) = _ZERO_
 
 !large scale precipitation
 
-PFHPSL5(:,:) = _ZERO_
-PFHPSN5(:,:) = _ZERO_
-PFPLSL5(:,:) = _ZERO_
-PFPLSN5(:,:) = _ZERO_
+!!$PFHPSL5(:,:) = _ZERO_
+!!$PFHPSN5(:,:) = _ZERO_
+!!$PFPLSL5(:,:) = _ZERO_
+!!$PFPLSN5(:,:) = _ZERO_
 
 !cloudiness
 
-PNEB5(:,:)  = _ZERO_
-PQLI5(:,:)  = _ZERO_
-PQICE5(:,:) = _ZERO_
-PTCC5(:)    = _ZERO_
-
-zmfude_rate(:,:) = _ZERO_
-zmfdde_rate(:,:) = _ZERO_
+!!$PNEB5(:,:)  = _ZERO_
+!!$PQLI5(:,:)  = _ZERO_
+!!$PQICE5(:,:) = _ZERO_
+!!$PTCC5(:)    = _ZERO_
+!!$
+!!$zmfude_rate(:,:) = _ZERO_
+!!$zmfdde_rate(:,:) = _ZERO_
 
 
 !*       1.6  SET SURFACE SOLAR TRANSMISSIVITY
@@ -735,7 +738,7 @@ IF ((LERADN2.OR.LERADSW2) .OR. LETRAJPT) THEN
    &,ZTENTVD5,ZTENQVD5,ZTENUVD5,ZTENVVD5 &
    &,ZTENTGW5,ZTENUGW5,ZTENVGW5 &
    &,ZTENTCO5,ZTENQCO5,ZTENUCO5,ZTENVCO5 &
-   &,ZPEMTD5 ,PTRSO5 )
+   &,PDIFTQ5 ,PDIFTS5 ,ZPEMTD5 ,PTRSO5 )
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -1049,9 +1052,7 @@ ELSE
      &, PU5   , PV5    , PT5   , PQ5   &
      &, PU5   , PV5    , PT5   , PQ5   , PAPRS5, ZGEOM15 &
      &, PTL5  , PTSA5  , ZWSAM1M5 &
-     &, PTL5  , PTSA5   &
      &, PFRSO5(1,KLEV) , PFRTH5(1,KLEV), PEMIS5 &
-     &, PTSN5 ,PTIA5(1,1) &
      &, PTSN5 ,PTIA5(1,1) &
      &, PSST  , ZFRTI , ZALBTI5 , ZWLMX&
      &, ZCHAR ,PTL5&
@@ -1066,7 +1067,7 @@ ELSE
 ! OUTPUT TENDENDCIES
      &, PTENT5 , PTENQ5 , PTENU5 , PTENV5 , PTLE15 &
 !-UPDATED FIELDS FOR TILES
-     &,PUSTRTI5 ,PVSTRTI5 ,PAHFSTI5,PEVAPTI5,PTSKTI5,PTSKTI5 &
+     &,PUSTRTI5 ,PVSTRTI5 ,PAHFSTI5,PEVAPTI5,PTSKTI5 &
 ! FLUX OUTPUTS
      &, PDIFTS5, PDIFTQ5, PSTRTU5 , PSTRTV5, ZKHVDF5  &
 ! DDH OUTPUTS
@@ -1136,8 +1137,8 @@ ELSE
      &, KSTEP   , KSTART, LLLAND,LLSLPHY &
      &, TSPHY &
      &, PT5     , PQ5   ,  PU5    , PV5 , ZLITOT5 &
-     &, PVERVEL5, PDIFTQ5, PDIFTS5, PSTRTU5(1,KLEV) &
-     &, PSTRTV5(1,KLEV),   PAPRS5 &
+     &, PVERVEL5, PDIFTQ5, PDIFTS5, ZPSTRTU5(1,KLEV) &
+     &, ZPSTRTV5(1,KLEV),   PAPRS5 &
      &, PRSF15  , PRS15  , ZGEOM15, ZGEOMH5 &
      &, PTENT5  , PTENQ5 , PTENU5 , PTENV5 , PACPR5 &
      &, ITOPC   , IBASC  , ITYPE &
@@ -1422,8 +1423,8 @@ IF (LECUMF2) THEN
    &,  KSTEP,    KSTART,   LLLAND &
    &,  TSPHY &
    &,  PT5,      PQ5,      PU5,      PV5  ,   ZLITOT5 &
-   &,  PVERVEL5, PDIFTQ5,  PDIFTS5,  PSTRTU5(1,KLEV) &
-   &,  PSTRTV5(1,KLEV),    PAPRS5 &
+   &,  PVERVEL5, PDIFTQ5,  PDIFTS5,  ZPSTRTU5(1,KLEV) &
+   &,  ZPSTRTV5(1,KLEV),    PAPRS5 &
    &,  PRSF15,   PRS15,    ZGEOM15,  ZGEOMH5 &
    &,  ZTENT55D, ZTENQ55D, ZTENU55D, ZTENV55D,PACPR5 &
    &,  ITOPC,    IBASC,    ITYPE &

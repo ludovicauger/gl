@@ -50,6 +50,7 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
 ! id's and subtypes
 ! C Koepken (Oct 01): Remove reading of 1DVAR specifications for GEOS
 ! A McNally, M Hamrud (July 02) Remove call to rttvi
+! JF Estrade (june 03) Introduce TYPE structure for TMP BCCOEF SCCOEF arrays
 
 
       USE YOMLUN2 , ONLY : NULOUT
@@ -100,29 +101,23 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
 !  Local Variables
  
       ! Temporary arrays for storing complete data arrays before selection
-      INTEGER_M, ALLOCATABLE, DIMENSION(:)       :: ITMP1
       INTEGER_M, ALLOCATABLE, DIMENSION(:,:)     :: ITMP2
       INTEGER_M, ALLOCATABLE, DIMENSION(:,:)     :: ITMP2A
       INTEGER_M, ALLOCATABLE, DIMENSION(:,:)     :: ITMP2B
       INTEGER_M, ALLOCATABLE, DIMENSION(:,:)     :: ITMP2C
-      INTEGER_M, ALLOCATABLE, DIMENSION(:,:,:)   :: ITMP3
       INTEGER_M, ALLOCATABLE, DIMENSION(:,:,:)   :: ITMP3A
-      INTEGER_M, ALLOCATABLE, DIMENSION(:,:,:,:) :: ITMP4
 
       REAL_B, ALLOCATABLE, DIMENSION(:,:)        :: TMP2
-      REAL_B, ALLOCATABLE, DIMENSION(:,:,:)      :: TMP3
-      REAL_B, ALLOCATABLE, DIMENSION(:,:,:)      :: TMP3A
-      REAL_B, ALLOCATABLE, DIMENSION(:,:,:,:)    :: TMP4
-      REAL_B, ALLOCATABLE, DIMENSION(:,:,:,:,:)  :: TMP5
+
+      LOGICAL,ALLOCATABLE, DIMENSION(:,:)        :: LLALLOTMP4
+      LOGICAL,ALLOCATABLE, DIMENSION(:,:)        :: LLALLOTMP5
 
       REAL_B :: PRESLEV(JPRTLEV)
       REAL_B :: OTMIN(JPRTLEV), OTMAX(JPRTLEV), OQMIN(JPRTLEV)
       REAL_B :: OQMAX(JPRTLEV),OOZMIN(JPRTLEV),OOZMAX(JPRTLEV)
 
       INTEGER_M :: KIU1,KPNSAT,KPLEV,KPCH,KPCHUS
-      INTEGER_M :: KPNAV,KPNSAV,KPNSSV,KPNCV
-!      INTEGER_M :: IVCH(JPTCHAN,12)    ! Note 12 must match JPNSAT in cparam.h
-      INTEGER_M :: IVCH(JPCH,JPNSAT) 
+      INTEGER_M :: KPNAV,KPNSAV,KPNSSV,KPNCV,J1,J2,J3
 
       ! Number of satellite id's and offset, subtypes and channels in each file
       INTEGER_M :: NO_SATID, OFFSET, NO_SUBTYPE
@@ -141,7 +136,7 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
       INTEGER_M :: IERR, IRET
 
       ! Date variables
-      REAL_B    :: ZYY,ZMM,ZDD
+      REAL_B    :: ZYY,ZMM,ZDD,ZTMP
 
       CHARACTER(LEN=3)  :: CBIASF, CNPRED
       CHARACTER(LEN=6)  :: CNBAND           
@@ -150,11 +145,32 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
       INTEGER_M :: NBIASF, BIAS_SATID, BIAS_SUBTYPE
       INTEGER_M :: JX, JS, JBCYMD, JBCDAT
       REAL_B    :: X1, X2, X3, X4, X5
-      LOGICAL :: LEXIST
+      LOGICAL :: LEXIST,LLP
 
       CHARACTER(LEN=255) :: filename
       CHARACTER(LEN=255) :: err_mssg, err_mssg2
 
+      TYPE TYPE_TMP5
+         REAL_B,    POINTER, DIMENSION(:,:,:) :: DATA5
+      END TYPE TYPE_TMP5
+
+      TYPE TYPE_TMP4
+         REAL_B,    POINTER, DIMENSION(:,:) :: DATA4
+      END TYPE TYPE_TMP4
+
+      TYPE TYPE_ITMP4
+         INTEGER_M,    POINTER, DIMENSION(:,:) :: DATAI4
+      END TYPE TYPE_ITMP4
+
+      TYPE TYPE_ITMP3
+         INTEGER_M,    POINTER, DIMENSION(:) :: DATAI3
+      END TYPE TYPE_ITMP3
+
+
+      TYPE (TYPE_TMP5) ,ALLOCATABLE :: TMP5(:,:)
+      TYPE (TYPE_TMP4) ,ALLOCATABLE :: TMP4(:,:)
+      TYPE (TYPE_ITMP4),ALLOCATABLE :: ITMP4(:,:)
+      TYPE (TYPE_ITMP3),ALLOCATABLE :: ITMP3(:,:)
 
 ! Start of Routine
 ! ----------------
@@ -171,6 +187,9 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
                          565.54,  610.60,  656.43, 702.73,  749.12,&
                          795.09,  839.95,  882.80, 922.46,  957.44,&
                          985.88, 1005.43, 1013.25 /)
+
+!****************
+LLP = .TRUE.
 
 ! Check maximum number of series, satellites and subtypes
 ! -------------------------------------------------------
@@ -309,11 +328,13 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
         IF ((NO_SATID == 999) .OR. (OFFSET == 999) .OR.&
        (NO_SUBTYPE == 999)) CALL ABOR1(trim(ERR_MSSG))
           
-        ALLOCATE(TMP4(NO_SATID,NO_SUBTYPE,JPTTYPS,JPCH))
         ALLOCATE(NO_CHAN(NO_SATID,NO_SUBTYPE))
 
-        TMP4 = 0
         NO_CHAN = 0
+        ALLOCATE(TMP4(NO_SATID,NO_SUBTYPE))
+        ALLOCATE(LLALLOTMP4(NO_SATID,NO_SUBTYPE))
+
+        LLALLOTMP4=.FALSE.
 
         DO J = 1, NO_SATID
 
@@ -331,9 +352,11 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
   
             READ(IUTMP,*)NO_CHAN(J,K)
 
+            ALLOCATE(TMP4(J,K)%DATA4(JPTTYPS,NO_CHAN(J,K)))
+            LLALLOTMP4(J,K)=.TRUE.
             DO L = 1, JPTTYPS     !CLEAR,P.CLOUDY,CLOUDY
               READ(IUTMP,*)
-              READ(IUTMP,2) TMP4(J,K,L,1:NO_CHAN(J,K))
+              READ(IUTMP,2) TMP4(J,K)%DATA4(L,1:NO_CHAN(J,K))
             END DO
           END DO
 
@@ -363,7 +386,7 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
 
             RMTBERR(ISERIES,ISATID,ISUBTYPE,1:JPTTYPS,&
            1:NO_CHAN(SATID - OFFSET, SUBTYPE))=&
-           TMP4(SATID - OFFSET,SUBTYPE,1:JPTTYPS,&
+           TMP4(SATID - OFFSET,SUBTYPE)%DATA4(1:JPTTYPS,&
            1:NO_CHAN(SATID - OFFSET, SUBTYPE))
 
            END DO SUBTYPE_LOOP1
@@ -371,6 +394,14 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
 
         CLOSE(IUTMP)
 
+        DO J = 1, NO_SATID   ! Loop over all possible sat id's
+          DO K = 1, NO_SUBTYPE  ! Loop over all possible sub-types
+             IF (LLALLOTMP4(J,K)) DEALLOCATE(TMP4(J,K)%DATA4)
+             IF (LLP) WRITE(NULOUT,*) 'DEALLOCATE TMP4  FOR  ',J,K
+          ENDDO
+        ENDDO
+
+        DEALLOCATE(LLALLOTMP4)
         DEALLOCATE(TMP4)
         DEALLOCATE(NO_CHAN)
 
@@ -405,7 +436,7 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
        ' FILE DESCRIPTION PROBLEM'
         IF (NO_SUBTYPE == 999) CALL ABOR1(trim(ERR_MSSG))
 
-        ALLOCATE(TMP2(NO_SUBTYPE,JPCH))
+        ALLOCATE(TMP2(NO_SUBTYPE,JPTCHAN))
         ALLOCATE(NO_CHAN(1,NO_SUBTYPE))
 
         TMP2 = 0
@@ -478,13 +509,17 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
        (NO_SUBTYPE == 999)) CALL ABOR1(trim(ERR_MSSG))
           
         ALLOCATE(ITMP2(NO_SATID,NO_SUBTYPE))
-        ALLOCATE(ITMP3(NO_SATID,NO_SUBTYPE,JPCH))
         ALLOCATE(ITMP3A(NO_SATID,NO_SUBTYPE,JPTTYPS))
-        ALLOCATE(ITMP4(NO_SATID,NO_SUBTYPE,JPTTYPS,JPCH))
         ITMP2  = 0
-        ITMP3  = 0
         ITMP3A = 0
-        ITMP4  = 0
+
+        ALLOCATE(ITMP4(NO_SATID,NO_SUBTYPE))
+        ALLOCATE(ITMP3(NO_SATID,NO_SUBTYPE))
+        ALLOCATE(LLALLOTMP4(NO_SATID,NO_SUBTYPE))
+        ALLOCATE(LLALLOTMP5(NO_SATID,NO_SUBTYPE))
+
+        LLALLOTMP4=.FALSE.
+        LLALLOTMP5=.FALSE.
 
         DO J = 1, NO_SATID
 
@@ -494,6 +529,10 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
 
           DO K = 1, NO_SUBTYPE
 
+            ALLOCATE(ITMP3(J,K)%DATAI3(JPCH))
+            LLALLOTMP5(J,K)=.TRUE.
+            IF (LLP) WRITE(NULOUT,9) 'ITMP3   ',SIZE(ITMP3),SHAPE(ITMP3)
+
             READ(IUTMP,*) ISUBDUM
             ERR_MSSG = 'TOVSCODE: '//trim(filename)//' SUBTYPE PROBLEM'
             IF (K /= ISUBDUM) CALL ABOR1(trim(ERR_MSSG))
@@ -501,12 +540,15 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
             READ(IUTMP,*)
             READ(IUTMP,10) ITMP2(J,K)
  10         FORMAT(I7)
-            READ(IUTMP,11) ITMP3(J,K,1:ITMP2(J,K))
+            READ(IUTMP,11) ITMP3(J,K)%DATAI3(1:ITMP2(J,K))
  11         FORMAT(10I7)
+            ALLOCATE(ITMP4(J,K)%DATAI4(JPTTYPS,JPCH))
+            LLALLOTMP4(J,K)=.TRUE.
+            IF (LLP) WRITE(NULOUT,9) 'ITMP4   ',SIZE(ITMP4),SHAPE(ITMP4)
             DO L = 1, JPTTYPS     !CLEAR,P.CLOUDY,CLOUDY
               READ(IUTMP,*)
               READ(IUTMP,10) ITMP3A(J,K,L)
-              READ(IUTMP,11) ITMP4(J,K,L,1:ITMP3A(J,K,L))
+              READ(IUTMP,11) ITMP4(J,K)%DATAI4(L,1:ITMP3A(J,K,L))
             END DO
           END DO
 
@@ -538,15 +580,15 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
            ITMP2(SATID - OFFSET,SUBTYPE)
             KFMCHAN(ISERIES,ISATID,ISUBTYPE, &
            1:NFMCHAN(ISERIES,ISATID,ISUBTYPE)) = &
-           ITMP3(SATID - OFFSET,SUBTYPE,&
+           ITMP3(SATID - OFFSET,SUBTYPE)%DATAI3(&
            1:ITMP2(SATID - OFFSET,SUBTYPE))
- 
+
             DO ITYP = 1, JPTTYPS
               N1DCHAN(ISERIES,ISATID,ISUBTYPE,ITYP) = &
              ITMP3A(SATID - OFFSET,SUBTYPE,ITYP)
-              K1DCHAN(ISERIES,ISATID,ISUBTYPE,ITYP, & 
+              K1DCHAN(ISERIES,ISATID,ISUBTYPE,ITYP, &
              1:N1DCHAN(ISERIES,ISATID,ISUBTYPE,ITYP)) =&
-             ITMP4(SATID - OFFSET,SUBTYPE,ITYP,&
+             ITMP4(SATID - OFFSET,SUBTYPE)%DATAI4(ITYP,&
              1:ITMP3A(SATID - OFFSET,SUBTYPE,ITYP))
             END DO
           END DO SUBTYPE_LOOP3
@@ -554,10 +596,21 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
  
         CLOSE(IUTMP)
 
+        DO J = 1, NO_SATID   ! Loop over all possible sat id's
+          DO K = 1, NO_SUBTYPE  ! Loop over all possible sub-types
+             IF (LLALLOTMP4(J,K)) DEALLOCATE(ITMP4(J,K)%DATAI4)
+             IF (LLP) WRITE(NULOUT,*) 'DEALLOCATE ITMP4  FOR  ',J,K
+             IF (LLALLOTMP5(J,K)) DEALLOCATE(ITMP3(J,K)%DATAI3)
+             IF (LLP) WRITE(NULOUT,*) 'DEALLOCATE ITMP3  FOR  ',J,K
+          ENDDO
+        ENDDO
+
         DEALLOCATE(ITMP2)
         DEALLOCATE(ITMP3)
         DEALLOCATE(ITMP3A)
         DEALLOCATE(ITMP4)
+        DEALLOCATE(LLALLOTMP4)
+        DEALLOCATE(LLALLOTMP5)
 
       END DO SERIES_LOOP3
 
@@ -569,7 +622,8 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
         SERIES = KSERIES(ISERIES)
 
 !       IF (SERIES == 2) CYCLE SERIES_LOOP4  ! Exclude DMSP so far
-        IF (SERIES == 6) CYCLE SERIES_LOOP4  ! Exclude NASA so far
+!       IF (SERIES == 6) CYCLE SERIES_LOOP4  ! Exclude NASA so far
+        IF (SERIES == 6) write(nulout,*)'NASA BIAS CORRECTION NOW ON:',JPTCHAN 
 
         CALL MRFSFILE(BCOR_FILE(SERIES), filename)
 
@@ -593,19 +647,23 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
         ALLOCATE(ITMP2A(NO_SATID,NO_SUBTYPE))
         ALLOCATE(ITMP2B(NO_SATID,NO_SUBTYPE))
         ALLOCATE(ITMP2C(NO_SATID,NO_SUBTYPE))
-        ALLOCATE(TMP4(JPCH,JPRED,NO_SATID,NO_SUBTYPE))
-        ALLOCATE(TMP5(JPCH,JPSCAN,JBAND,NO_SATID,NO_SUBTYPE))
         ALLOCATE(NO_CHAN(NO_SATID,NO_SUBTYPE))
         ITMP2  = 0
         ITMP2A = 0
         ITMP2B = 0
         ITMP2C = 0
-        TMP4   = 0
-        TMP5   = 0
         NO_CHAN = 0
 
         JX = 0
         JS = 0
+
+        ALLOCATE(TMP5(NO_SATID,NO_SUBTYPE))
+        ALLOCATE(TMP4(NO_SATID,NO_SUBTYPE))
+        ALLOCATE(LLALLOTMP5(NO_SATID,NO_SUBTYPE))
+        ALLOCATE(LLALLOTMP4(NO_SATID,NO_SUBTYPE))
+
+        LLALLOTMP5=.FALSE.
+        LLALLOTMP4=.FALSE.
 
         DO J = 1, NO_SATID   ! Loop over all possible sat id's
 
@@ -657,13 +715,17 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
 
             READ(IUTMP,*)
             IF (JX == 0) THEN
+              ALLOCATE(TMP4(J,K)%DATA4(NO_CHAN(J,K),4))
+              LLALLOTMP4(J,K)=.TRUE.
               DO L = 1, NO_CHAN(J,K)
-                READ(IUTMP,20) ICH, TMP4(L,1:4,J,K)
+                READ(IUTMP,20) ICH, TMP4(J,K)%DATA4(L,1:4)
  20             FORMAT(I3,4F12.4)
               END DO
             ELSE IF ((JX >= 0) .AND. (JX /= 999)) THEN
+              ALLOCATE(TMP4(J,K)%DATA4(NO_CHAN(J,K),ABS(JX)+1))
+              LLALLOTMP4(J,K)=.TRUE.
               DO L = 1, NO_CHAN(J,K)
-                READ(IUTMP,21) ICH, TMP4(L,1:ABS(JX)+1,J,K)
+                READ(IUTMP,21) ICH, TMP4(J,K)%DATA4(L,1:ABS(JX)+1)
  21             FORMAT(I3,8F16.8)
               END DO
             END IF
@@ -701,18 +763,24 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
             ENDIF
 
             IF (JS == -1) THEN
+              ALLOCATE(TMP5(J,K)%DATA5(NO_CHAN(J,K),JPSCANX,1))
+              LLALLOTMP5(J,K)=.TRUE.
+              IF (LLP) WRITE(NULOUT,9) 'TMP5   ',SIZE(TMP5),SHAPE(TMP5)
               DO L = 1, NO_CHAN(J,K)
-                READ(IUTMP,30) ICH, TMP5(L,1:JPSCAN2,1,J,K)
+                READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,1:JPSCAN2,1)
                  IF(JPSCANX.GT.18)&
-                READ(IUTMP,30) ICH, TMP5(L,JPSCAN2:JPSCANX,1,J,K)
+                READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,JPSCAN2:JPSCANX,1)
  30             FORMAT(I3,18F6.2)
               END DO
             ELSE IF ((JS >= 0) .AND. (JS /= 999)) THEN
+              ALLOCATE(TMP5(J,K)%DATA5(NO_CHAN(J,K),JPSCANX,JS))
+              LLALLOTMP5(J,K)=.TRUE.
+              IF (LLP) WRITE(NULOUT,9) 'TMP5   ',SIZE(TMP5),SHAPE(TMP5)
               DO L = 1, NO_CHAN(J,K)
                 DO IB=1, JS
-                  READ(IUTMP,30) ICH, TMP5(L,1:JPSCAN2,IB,J,K)
+                  READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,1:JPSCAN2,IB)
                  IF(JPSCANX.GT.18)&
-                READ(IUTMP,30) ICH, TMP5(L,JPSCAN2:JPSCANX,IB,J,K)
+                READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,JPSCAN2:JPSCANX,IB)
                 END DO
               END DO
             END IF
@@ -758,35 +826,87 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
             IBCDAT(ISERIES,ISATID,ISUBTYPE) &
                                        = ITMP2C(SATID - OFFSET,SUBTYPE)
 
+!Problem with the initialisation of GOES(not done)for BCCOEF.
+!But ISERIES=4 is used in getbias.  need to be corrected!!!!!!
+!so temporaly initialise to zero
+            IF (ISERIES.EQ.4) THEN
+              DO J2=1,JPRED
+                DO J1=1,JPTCHAN
+                  IF(.NOT.BCCOEF(J1,J2)%MSETUPBCC == JPSETUPB) &
+                  CALL ALLOBCCOEF(J1,J2,JPTSERIES_USED,&  
+                                  JPTSATID_USED,JPTSUBTYPE_USED)
+                  BCCOEF(J1,J2)%DATACO(ISERIES,ISATID,ISUBTYPE) = 0.0
+                ENDDO
+              ENDDO
+            ENDIF
+
             IF (NX(ISERIES,ISATID,ISUBTYPE) == 0) THEN
-              BCCOEF(1:NO_CHAN(SATID - OFFSET, SUBTYPE),1:4,&
-             ISERIES,ISATID,ISUBTYPE)=&
-             TMP4(1:NO_CHAN(SATID - OFFSET, SUBTYPE),1:4,&
-             SATID - OFFSET,SUBTYPE)
+              DO J2=1,4
+                DO J1=1,NO_CHAN(SATID - OFFSET, SUBTYPE)
+                  IF(.NOT.BCCOEF(J1,J2)%MSETUPBCC == JPSETUPB) &
+                  CALL ALLOBCCOEF(J1,J2,JPTSERIES_USED,&  
+                                  JPTSATID_USED,JPTSUBTYPE_USED)
+                  BCCOEF(J1,J2)%DATACO(ISERIES,ISATID,ISUBTYPE)=&
+                  TMP4(SATID - OFFSET,SUBTYPE)%DATA4(J1,J2)
+                ENDDO
+              ENDDO
             ELSE IF ((NX(ISERIES,ISATID,ISUBTYPE) >= 0) .AND.&
                     (NX(ISERIES,ISATID,ISUBTYPE) /= 999)) THEN
-              BCCOEF(1:NO_CHAN(SATID - OFFSET, SUBTYPE),&
-             1:NX(ISERIES,ISATID,ISUBTYPE)+1,ISERIES,ISATID,ISUBTYPE)=&
-             TMP4(1:NO_CHAN(SATID - OFFSET, SUBTYPE),&
-             1:NX(ISERIES,ISATID,ISUBTYPE)+1,SATID - OFFSET,SUBTYPE)
+              DO J2=1,NX(ISERIES,ISATID,ISUBTYPE)+1
+                DO J1=1,NO_CHAN(SATID - OFFSET, SUBTYPE)
+                  IF(.NOT.BCCOEF(J1,J2)%MSETUPBCC == JPSETUPB) &
+                  CALL ALLOBCCOEF(J1,J2,JPTSERIES_USED,&  
+                                  JPTSATID_USED,JPTSUBTYPE_USED)
+                  BCCOEF(J1,J2)%DATACO(ISERIES,ISATID,ISUBTYPE)=&
+                    TMP4(SATID - OFFSET,SUBTYPE)%DATA4(J1,J2)
+                ENDDO
+              ENDDO
+
             ELSE IF (NX(ISERIES,ISATID,ISUBTYPE) == 999) THEN
-              BCCOEF(:,:,ISERIES,ISATID,ISUBTYPE) = 0.0
+              DO J2=1,JPRED
+                DO J1=1,JPTCHAN
+                  IF(.NOT.BCCOEF(J1,J2)%MSETUPBCC == JPSETUPB) &
+                  CALL ALLOBCCOEF(J1,J2,JPTSERIES_USED,&  
+                                  JPTSATID_USED,JPTSUBTYPE_USED)
+                  BCCOEF(J1,J2)%DATACO(ISERIES,ISATID,ISUBTYPE) = 0.0
+                ENDDO
+              ENDDO
             END IF
 
             IF (NS(ISERIES,ISATID,ISUBTYPE) == -1) THEN
-              SCCOEF(1:NO_CHAN(SATID - OFFSET, SUBTYPE),1:JPSCAN,1,&
-             ISERIES,ISATID,ISUBTYPE)=&
-             TMP5(1:NO_CHAN(SATID - OFFSET, SUBTYPE),1:JPSCAN,1,&
-             SATID - OFFSET,SUBTYPE)
+              DO J2=1,JPSCAN
+                DO J1=1,NO_CHAN(SATID - OFFSET, SUBTYPE)
+                  IF(.NOT.SCCOEF(J1,J2,J3)%MSETUPSCC == JPSETUPS) &
+                  CALL ALLOSCCOEF(J1,J2,1,JPTSERIES_USED,&  
+                                  JPTSATID_USED,JPTSUBTYPE_USED)
+                  SCCOEF(J1,J2,1)%DATASO(ISERIES,ISATID,ISUBTYPE)=&
+                        TMP5(SATID - OFFSET,SUBTYPE)%DATA5(J1,J2,1)
+                ENDDO
+              ENDDO
             ELSE IF ((NS(ISERIES,ISATID,ISUBTYPE) >= 0) .AND.&
                     (NS(ISERIES,ISATID,ISUBTYPE) /= 999)) THEN
-              SCCOEF(1:NO_CHAN(SATID - OFFSET, SUBTYPE),1:JPSCAN,&
-             1:NS(ISERIES,ISATID,ISUBTYPE),&
-             ISERIES,ISATID,ISUBTYPE)=&
-             TMP5(1:NO_CHAN(SATID - OFFSET, SUBTYPE),1:JPSCAN,&
-             1:NS(ISERIES,ISATID,ISUBTYPE),SATID - OFFSET,SUBTYPE)
+              DO J3=1,NS(ISERIES,ISATID,ISUBTYPE)
+               DO J2=1,JPSCAN
+                DO J1=1,NO_CHAN(SATID - OFFSET, SUBTYPE)
+                  IF(.NOT.SCCOEF(J1,J2,J3)%MSETUPSCC == JPSETUPS) &
+                  CALL ALLOSCCOEF(J1,J2,J3,JPTSERIES_USED,&  
+                                  JPTSATID_USED,JPTSUBTYPE_USED)
+                  SCCOEF(J1,J2,J3)%DATASO(ISERIES,ISATID,ISUBTYPE)=&
+                   TMP5(SATID - OFFSET,SUBTYPE)%DATA5(J1,J2,J3)
+                ENDDO
+               ENDDO
+              ENDDO
             ELSE IF (NS(ISERIES,ISATID,ISUBTYPE) == 999) THEN
-              SCCOEF(:,:,:,ISERIES,ISATID,ISUBTYPE) = 0.0
+              DO J3=1,JBAND
+               DO J2=1,JPSCAN
+                DO J1=1,JPTCHAN
+                  IF(.NOT.SCCOEF(J1,J2,J3)%MSETUPSCC == JPSETUPS) &
+                  CALL ALLOSCCOEF(J1,J2,J3,JPTSERIES_USED,&  
+                                  JPTSATID_USED,JPTSUBTYPE_USED)
+                  SCCOEF(J1,J2,J3)%DATASO(ISERIES,ISATID,ISUBTYPE) = 0.0
+                ENDDO
+               ENDDO
+              ENDDO
             END IF
 
           END DO SUBTYPE_LOOP4
@@ -794,12 +914,23 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
 
         CLOSE(IUTMP)
 
+        DO J = 1, NO_SATID   ! Loop over all possible sat id's
+          DO K = 1, NO_SUBTYPE  ! Loop over all possible sub-types
+             IF (LLALLOTMP5(J,K)) DEALLOCATE(TMP5(J,K)%DATA5)
+             IF (LLP) WRITE(NULOUT,*) 'DEALLOCATE TMP5  FOR  ',J,K
+             IF (LLALLOTMP4(J,K)) DEALLOCATE(TMP4(J,K)%DATA4)
+             IF (LLP) WRITE(NULOUT,*) 'DEALLOCATE TMP4  FOR  ',J,K
+          ENDDO
+        ENDDO
+
         DEALLOCATE(ITMP2)                          
         DEALLOCATE(ITMP2A)
         DEALLOCATE(ITMP2B)
         DEALLOCATE(ITMP2C)
         DEALLOCATE(TMP4)
         DEALLOCATE(TMP5)
+        DEALLOCATE(LLALLOTMP5)
+        DEALLOCATE(LLALLOTMP4)
         DEALLOCATE(NO_CHAN)
 
       END DO SERIES_LOOP4
@@ -811,6 +942,9 @@ SUBROUTINE SUADVAR(NLEV,ZLEVS,SATDIM,SUBDIM,&
       RETURN
 
  999  CALL ABOR1(trim(ERR_MSSG))
+
+9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+!    ------------------------------------------------------------------
 
       RETURN
 END SUBROUTINE SUADVAR                                   

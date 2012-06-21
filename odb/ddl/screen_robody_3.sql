@@ -6,6 +6,8 @@
 
 READONLY; // For printing statistics only
 
+SET $tslot = -1;
+
 CREATE VIEW screen_robody_3 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
          entryno,                      // r/o
@@ -14,4 +16,5 @@ CREATE VIEW screen_robody_3 AS
          varno,                        // r/o
          fg_depar,                     // r/o
   FROM   index, hdr, body
+  WHERE  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
 ;

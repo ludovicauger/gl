@@ -10,6 +10,11 @@ USE YOMNUMC, ONLY  : RDEGREE, RADIANS
 USE str, only : sadjustr, sadjustl
 
 IMPLICIT NONE
+INTERFACE
+#include "getdb.h"
+#include "create_statid.h"
+#include "putdb.h"
+END INTERFACE
 
 INTEGER_M, intent(in) :: kpoolno
 logical  , intent(in) :: LDfwd

@@ -48,7 +48,7 @@ USE YOMLUN   , ONLY : NULOUT
 !        - KDGENG     : Global version of KDGEN
 !        - KDGSAL     : Local version of KDGSA , always 1
 !        - KDGENL     : No. of latitude rows for which this process has grid
-points
+!                       points
 !        - KLOENG     : Number of grid points per latitude
 !        - KFRSTLOFF  : offset for first lat of own a-set in grid-point space,
 !                        i.e. kfrstloff=kfrstlat(myseta)-1
@@ -136,6 +136,7 @@ INTEGER_M :: JPT
 INTEGER_M :: IPTA(KASLB1),JPTA(KASLB1)
 
 
+CALL GSTATS(1130,0)
 DO IPTF=1,KASLB1
   KMASK2(IPTF)=0
 ENDDO
@@ -149,12 +150,11 @@ ILFB=MIN(KDGENG,KYLSTACTLAT +KSLWIDE)-KFRSTLOFF
 !        1) pole mimics from core data.
 !        2) end of latitude star copies (extmerb equivalent operations).
 
-CALL GSTATS(1130,0)
 !$OMP  PARALLEL&
 !$OMP& PRIVATE(JGLLOC,IGLGLO,LLNOR,LLSUD,IGLSGLO,IGLLOC,IGLSLOC,&
 !$OMP&        JLP,ILPT,IPT,IPTF,JFLD,IST,IEND,JPT,IPTA,JPTA)
 
-!$OMP DO
+!$OMP DO SCHEDULE(STATIC)
 
 DO JGLLOC=ILSB,ILFB
 
@@ -221,7 +221,7 @@ ENDDO
 !     ** If complete latitude present we correct for additional points
 !        required at start/finish for interpolation star.
 
-!$OMP DO
+!$OMP DO SCHEDULE(STATIC)
 DO JGLLOC=ILSB,ILFB
   IF (KLOENG(JGLLOC+KFRSTLOFF) == KSLONL(JGLLOC)) THEN
     IST =KSLOFF(JGLLOC)-1

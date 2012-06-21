@@ -132,13 +132,18 @@ IMPLICIT NONE
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KTSLOT
 
-INTEGER_M :: INFO, IRET
+INTEGER_M :: INFO(1), IRET
 INTEGER_M :: ILEN
 
 LOGICAL :: LLSHIP
-REAL_B :: ZINFO
+REAL_B :: ZINFO(1)
 
 #include "fcobs.h"
+
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+END INTERFACE
 
 #include "openmp_obs.h"
 !*

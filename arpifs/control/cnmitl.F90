@@ -4,7 +4,6 @@ SUBROUTINE CNMITL
 #include "tsmbkind.h"
 
 USE YOMINI   , ONLY : LINITER
-USE YOMNMIA  , ONLY : LACUMTND ,LIFILT
 
 #ifdef DOC
 
@@ -59,8 +58,6 @@ IMPLICIT NONE
 !              --------------------------------
 
 LINITER = .TRUE.
-LACUMTND = .FALSE.
-LIFILT = .FALSE.
 
 !      -----------------------------------------------------------
 

@@ -1,10 +1,10 @@
 SUBROUTINE RADCBDY(KST,KEND,KLEV,KSPROMA &
                   &,PSMU0   ,PSHTI &
                   &,PSLWFC  ,PSSWFC   ,PSFRTH   ,PSFRSO,  PSFRSOD &
-                  &,PSEMIT  ,PSSUDU &
+                  &,PSEMIT  ,PSSUDU   ,PSUVDF   ,PSPARF &
                   &,PBMU0   ,PBHTI &
                   &,PBLWFC  ,PBSWFC   ,PBFRTH   ,PBFRSO,  PBFRSOD &
-                  &,PBEMIT  ,PBSUDU &
+                  &,PBEMIT  ,PBSUDU   ,PBUVDF   ,PBPARF &
                   &)
 
 !**** *RADCBDY* - EXCHANGE RADIATION COURSE GRID BOUNDARY DATA
@@ -44,6 +44,7 @@ SUBROUTINE RADCBDY(KST,KEND,KLEV,KSPROMA &
 !     --------------
 !        JJMorcrette 990128   : sunshine duration
 !        D.Dent      00-09-01 : convert from MPE to MPL
+!        JJMorcrette 02-09-01 : UV & PAR
 !     ------------------------------------------------------------------
 
 
@@ -60,6 +61,7 @@ USE YOMPRAD  , ONLY : NRIRINT  ,NRIMAX   ,NRCSNDW  ,NRCSNDE  ,&
             &NRCRCVW  ,NRCRCVE  ,NRCSNDT  ,NRCRCVT  ,NRCRCVWO ,&
             &NRCRCVEO
 USE MPL_MODULE
+USE YOMGSTATS, ONLY : LSYNCSTATS
 
 
 IMPLICIT NONE
@@ -81,7 +83,9 @@ REAL_B :: PSMU0  (KSPROMA)&
    &, PSFRSO (KSPROMA,KLEV+1)&
    &, PSFRSOD(KSPROMA)&
    &, PSEMIT (KSPROMA)&
-   &, PSSUDU (KSPROMA)
+   &, PSSUDU (KSPROMA)&
+   &, PSUVDF (KSPROMA)&
+   &, PSPARF (KSPROMA)
 
 REAL_B :: PBMU0  (JPRADCT,NDGENL)&
    &, PBHTI  (JPRADCT,KLEV+1,NDGENL)&
@@ -91,9 +95,11 @@ REAL_B :: PBMU0  (JPRADCT,NDGENL)&
    &, PBFRSO (JPRADCT,KLEV+1,NDGENL)&
    &, PBFRSOD(JPRADCT,NDGENL)&
    &, PBEMIT (JPRADCT,NDGENL)&
-   &, PBSUDU (JPRADCT,NDGENL)
+   &, PBSUDU (JPRADCT,NDGENL)&
+   &, PBUVDF (JPRADCT,NDGENL)&
+   &, PBPARF (JPRADCT,NDGENL)
 
-REAL_B :: ZBUF((5*(KLEV+1)+4)*JPRADCT*NDGENL)
+REAL_B :: ZBUF((5*(KLEV+1)+6)*JPRADCT*NDGENL)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBEG, IBUFLEN, ICOFF, ICRCV, ICSND, IEND,&
@@ -104,13 +110,14 @@ INTEGER_M :: IBEG, IBUFLEN, ICOFF, ICRCV, ICSND, IEND,&
 
 !     ------------------------------------------------------------------
 
-IBUFLEN=(5*(KLEV+1)+4)*JPRADCT*NDGENL
+IBUFLEN=(5*(KLEV+1)+6)*JPRADCT*NDGENL
 
 
 ! FOR JJPASS=1 SEND TO AND RECEIVE FROM OTHER PROCESSORS
 ! FOR JJPASS=2 PERFORM BOUNDARY UPDATES THAT REQUIRE DATA FROM THIS PROCESSOR
 
 
+CALL GSTATS(613,0)
 DO JJPASS=1,2
 
 
@@ -169,6 +176,10 @@ DO JJPASS=1,2
               ZBUF(IPOS)=PSEMIT (JL1      )
               IPOS=IPOS+1
               ZBUF(IPOS)=PSSUDU (JL1      )
+              IPOS=IPOS+1
+              ZBUF(IPOS)=PSUVDF (JL1      )
+              IPOS=IPOS+1
+              ZBUF(IPOS)=PSPARF (JL1      )
               DO JK=1,KLEV+1
                 IPOS=IPOS+1
                 ZBUF(IPOS)=PSHTI (JL1, JK)
@@ -282,6 +293,10 @@ DO JJPASS=1,2
               PBEMIT (JL1,      JGL)=ZBUF(IPOS)
               IPOS=IPOS+1
               PBSUDU (JL1,      JGL)=ZBUF(IPOS)
+              IPOS=IPOS+1
+              PBUVDF (JL1,      JGL)=ZBUF(IPOS)
+              IPOS=IPOS+1
+              PBPARF (JL1,      JGL)=ZBUF(IPOS)
               DO JK=1,KLEV+1
                 IPOS=IPOS+1
                 PBHTI (JL1, JK,JGL)=ZBUF(IPOS)
@@ -333,13 +348,16 @@ DO JJPASS=1,2
   ENDDO
 
 ENDDO
+CALL GSTATS(613,1)
 
 
 ! Perform barrier synchronisation to guarantee all processors have
 ! completed communication
 
 IF( NPROC > 1 )THEN
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(707,0)
   CALL MPL_BARRIER(CDSTRING='RADCBDY:')
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(707,1)
 ENDIF
 
 RETURN

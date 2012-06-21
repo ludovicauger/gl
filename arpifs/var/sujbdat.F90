@@ -4,7 +4,7 @@ SUBROUTINE SUJBDAT(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVU,PCOVD,PCOVQ,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,LSPO3
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMCT0   , ONLY : NPROC
 USE YOMJG    , ONLY : LJBENER  ,REDNMC   ,LCORCOSU  ,&
             &RAMENER  ,RSCENER  ,FP2TPS  ,NJBVERB
@@ -16,7 +16,7 @@ USE YOMLCZ   , ONLY : COEQTERM
 USE YOMCST   , ONLY : RCPD     ,RLVTT
 USE YOMLAP   , ONLY : RLAPIN
 USE YOMTAG   , ONLY : MTAGFCE
-USE YOMJGPV  , ONLY : LBALPV
+USE YOM_YGFL , ONLY : YO3
 
 #ifdef DOC
 !**** *SUJBDAT* - Input data for the background constraint Jb
@@ -127,6 +127,7 @@ REAL_B :: ZDUMMY
 
 !        0. Describe initialization method
 
+CALL GSTATS(1921,0)
 IF((KLEV /= NFLEVG).OR.(KNUMB-1 /= NSMAX))&
        &CALL ABOR1('BAD INTERFACE TO SUJBDAT')
 
@@ -173,9 +174,12 @@ IF (MYPROC==IOMASTER) THEN
   IDIMF(2)=INLEVF
   CLOSE(NULTMP)
 ENDIF
+CALL GSTATS(1921,1)
 
 IF (NPROC>1) THEN
+  CALL GSTATS(667,0)
   CALL BROADCINT(IDIMF,2,IOMASTER,MTAGFCE+146)
+  CALL GSTATS(667,1)
   INMAXF=IDIMF(1)
   INLEVF=IDIMF(2)
 ENDIF
@@ -195,7 +199,7 @@ IF(CDJBTYPE=='STABAL96')THEN
   ALLOCATE(ZFCOVP (NFLEVG,NFLEVG,0:INMAXF))
   WRITE(NULOUT,9990) 'ZFCOVD    ',SIZE(ZFCOVD),SHAPE(ZFCOVD)
   WRITE(NULOUT,9990) 'ZFCOVP    ',SIZE(ZFCOVP),SHAPE(ZFCOVP)
-  IF (LSPO3) THEN
+  IF (YO3%LSP) THEN
     ALLOCATE(ZFCOVO3 (NFLEVG,NFLEVG,0:INMAXF))
     WRITE(NULOUT,9990) 'ZFCOVO3   ',SIZE(ZFCOVO3),SHAPE(ZFCOVO3)
   ENDIF
@@ -203,6 +207,7 @@ ENDIF
 
 !           1.1 Read GSA covariances on master PE
 
+CALL GSTATS(1921,0)
 IF (MYPROC==IOMASTER) THEN
 
 !         1.1.1. Open & read GSA file header
@@ -275,14 +280,10 @@ IF (MYPROC==IOMASTER) THEN
       IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word 4')
     ENDDO
 !         GSA set 5, unbal ozone covs
-    IF (LSPO3) THEN
+    IF (YO3%LSP) THEN
       READ(NULTMP)
       READ(NULTMP) IDIM1,IDIM2,IPAR1,IPAR2,ITYPDI1,ITYPDI2
-      IF (LBALPV) THEN
-        IF(IPAR1/=7) CALL ABOR1('Not unbal ozone in GSA set 5')
-      ELSE
-        IF(IPAR1/=18) CALL ABOR1('Not unbal ozone in GSA set 5')
-      ENDIF
+      IF(IPAR1/=18) CALL ABOR1('Not unbal ozone in GSA set 5')
       READ(NULTMP)
       READ(NULTMP)
       DO JN=0,INMAXF
@@ -302,6 +303,7 @@ IF (MYPROC==IOMASTER) THEN
     CALL ABOR1('Unknown CDJBTYPE for data input')
   ENDIF
 ENDIF
+CALL GSTATS(1921,1)
 
 !        1.2  Broadcast covariances on all PEs
 
@@ -312,17 +314,20 @@ ENDIF
 
 !        1.9 Determine model vertical geometry
 
+CALL GSTATS(1921,0)
 IF (CDJBTYPE=='STABAL96') THEN
   CALL SUPRECOV(KPRT,.FALSE.,ZSIG,.FALSE.,ZVI,ZPDAT,NFLEVG+1,ILV100)
   WRITE(NULOUT,*) ' 100hPa is just below level no.',ILV100
   ILV100=0    ! temporary patch for historical reasons
 ENDIF
+CALL GSTATS(1921,1)
 
 !---------------------------------------------------------------------------
 
 !       2. Load covariance arrays
 
 IF (CDJBTYPE=='STABAL96') THEN
+  CALL GSTATS(1921,0)
   WRITE(NULOUT,*) ' No vertical interpolation of covariances.'
   IF (NFLEVG/=NFLEVG) CALL ABOR1(&
    &'Vertical interpolation of Jb-STABAL is not implemented.')
@@ -333,11 +338,13 @@ IF (CDJBTYPE=='STABAL96') THEN
   PCOVD(:,:,0:IMN)  =ZFCOVD(:,:,0:IMN)
   PCOVTPS(:,:,0:IMN)=ZFCOVTPS(:,:,0:IMN)
   PCOVQ(:,:,0:IMN)  =ZFCOVQ(:,:,0:IMN)
-  IF (LSPO3) PCOVO3(:,:,0:IMN)  =ZFCOVO3(:,:,0:IMN)
+  IF (YO3%LSP) PCOVO3(:,:,0:IMN)  =ZFCOVO3(:,:,0:IMN)
+  CALL GSTATS(1921,1)
 ENDIF
 
 !         2.5  Prepare total energy weights if applicable
 
+CALL GSTATS(1921,0)
 IF (LJBENER.OR.(RAMENER>_ZERO_)) THEN
 !       fill arrays with inverse of SCALP (total energy weights)
 !       times 2n+1 times arbitrary scaling
@@ -364,7 +371,6 @@ IF (LJBENER.OR.(RAMENER>_ZERO_)) THEN
     ZTEPCOVTPS(NFLEVG+1,NFLEVG+1,:)=ZFAC/(SIRPRG/SIRPRN/_TWO_)
   ENDDO
 ENDIF
-
 !        2.6   Load energy coeffs or interpolate with static Jb ones
 
 IF ((CDJBTYPE=='STABAL96').AND.(RAMENER>_ZERO_)) THEN
@@ -399,7 +405,7 @@ IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY'))THEN
         PCOVP  (:,:,JN)=PCOVP  (:,:,INMAXF)
         PCOVD  (:,:,JN)=PCOVD  (:,:,INMAXF)
       ENDDO
-      IF (LSPO3) THEN
+      IF (YO3%LSP) THEN
         DO JN=INMAXF+1,NSMAX
           PCOVO3 (:,:,JN)=PCOVO3 (:,:,INMAXF)
         ENDDO
@@ -415,7 +421,7 @@ DO J1=1,ILV100
   PCOVQ(J1,J1+1:NFLEVG,:)=_ZERO_
   PCOVQ(J1+1:NFLEVG,J1,:)=_ZERO_
 ENDDO
-
+CALL GSTATS(1921,1)
 !------------------------------------------------------------------------
 
 !       5.  Any other covariance preprocessing
@@ -424,6 +430,7 @@ IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
 
 !mf     Security : force covariances for vor/div at n=0 to n=1 values
 
+  CALL GSTATS(1921,0)
   PCOVP(:,:,0)=PCOVP(:,:,1)
   PCOVD(:,:,0)=PCOVD(:,:,1)
 !       Dummy covariances for old mass
@@ -431,16 +438,30 @@ IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
   DO JJ=1,NFLEVG
     PCOVU(JJ,JJ,:)=_ONE_
   ENDDO
+  CALL GSTATS(1921,1)
 ENDIF
 
 !       5.1  Make covariance matrices compactly supported
 
 IF (LCORCOSU) THEN
+  CALL GSTATS(1921,0)
   IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
       CALL SUJBCOSU(NJBVERB,PCOVTPS,PCOVP,PCOVD,PCOVQ,PCOVO3,&
                     &SIZE(PCOVP,1),SIZE(PCOVP,3))
   ENDIF
+  CALL GSTATS(1921,1)
 ENDIF
+
+IF (ALLOCATED(ZFCOVTPS)) DEALLOCATE(ZFCOVTPS)
+IF (ALLOCATED(ZFCOVD)) DEALLOCATE(ZFCOVD)
+IF (ALLOCATED(ZFCOVQ)) DEALLOCATE(ZFCOVQ)
+IF (ALLOCATED(ZFCOVP)) DEALLOCATE(ZFCOVP)
+IF (ALLOCATED(ZFCOVO3)) DEALLOCATE(ZFCOVO3)
+IF (ALLOCATED(ZPDAT)) DEALLOCATE(ZPDAT)
+IF (ALLOCATED(ZTEPCOVP)) DEALLOCATE(ZTEPCOVP)
+IF (ALLOCATED(ZTEPCOVD)) DEALLOCATE(ZTEPCOVD)
+IF (ALLOCATED(ZTEPCOVQ)) DEALLOCATE(ZTEPCOVQ)
+IF (ALLOCATED(ZTEPCOVTPS)) DEALLOCATE(ZTEPCOVTPS)
 
 RETURN
 END SUBROUTINE SUJBDAT

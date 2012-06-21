@@ -10,8 +10,8 @@ USE YOMCST   , ONLY : ROMEGA
 USE YOMCT0   , ONLY : NPRINTLEV
 USE YOMLAP   , ONLY : NACM0
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMNMIA  , ONLY : NLEX     ,LRPIMP   ,LIFILT
-USE YOMNMIB  , ONLY : LTYPGR   ,LTYPDB   ,FREQ     ,FILT
+USE YOMNMIA  , ONLY : NLEX     ,LRPIMP
+USE YOMNMIB  , ONLY : LTYPGR   ,FREQ
 
 #ifdef DOC
 !**** *MOPRJAD* - ROUTINE TO PROJECT ON ROSSBY OR GRAVITY MODES,
@@ -52,20 +52,13 @@ USE YOMNMIB  , ONLY : LTYPGR   ,LTYPDB   ,FREQ     ,FILT
 
 !        IMPLICIT ARGUMENTS :  LRPIMP (YOMNMI) : .TRUE. if IMPLICIT NMI req.
 !        --------------------                    (otherwise EXPLICIT)
-!                              LTIDEDG (YOMNMI): .T. if diagnostic of TIDES req.
 !                              Other logical switches are in YOMNMI :
-!                              (LNMIDB,LEXTIDE,LIFILT)
+
 !                              NLEX   (YOMNMI) : IMPLICIT NMI above N=NLEX
 !                              LTYPGR (YOMNMI) : .F. ==> ROSSBY, .T. ==> GRAVITY
-!                              LTYPDB (YOMNMI) : .TRUE. for diabatic components
-!                              LTYPTD (YOMNMI) : .TRUE. for  tidal   components
-!                              FILT   (YOMNMI) : Filtered diabatic tendencies
-!                              TIDET  (YOMNMI) : Tidal signals (diagnosed at t,
-!                                               or time-filtered to be excluded)
-!                              TIDE   (YOMNMI) : Tidal signals (time series)
 !                              FREQ   (YOMNMI) : Frequencies of HOUGH modes
 !                              FREQ2  (YOMNMI) : Frequencies of HOUGH modes
-!                                 (LTYPxx, FILT, TIDET, TIDE, FREQ and FREQ2 are
+!                                 (LTYPxx, FILT, FREQ and FREQ2 are
 !                                  arrays, see YOMNMI for the dimensions)
 
 !     METHOD.   THE FIELDS ARE REORDERED AND NORMALIZED. WE GO INTO NORMAL
@@ -235,14 +228,6 @@ IF(KSPACE /= 2) THEN
 !     -----
 ENDIF
 !     -----
-IF (LIFILT) THEN
-!*       IMPLICIT PART IS CANCELLED
-  DO JJ=1,ICPEC
-    PVORO(JJ) = _ZERO_
-    PDIVO(JJ) = _ZERO_
-    PHGTO(JJ) = _ZERO_
-  ENDDO
-ENDIF
 
 
 !     ------------------------------------------------------------------
@@ -251,7 +236,7 @@ ENDIF
 !         ---------------------
 
 !*    *** BEGINING OF THE IMPLICIT PART ***
-IF(LRPIMP.AND.(.NOT.LIFILT)) THEN
+IF(LRPIMP) THEN
 
   IJ=MIN(1,KM)
   IF (KM == 0) THEN
@@ -450,15 +435,9 @@ IF ( ((.NOT.LRPIMP) .OR. (LRPIMP.AND.NLEX /= 0)).AND.KM <= NXMAX) THEN
 
 !*    -- 1.3   NO PROJECTION.
   IF(KMO == 0)THEN
-    IF (.NOT.LIFILT) THEN
-      IF(KM == 1.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-       &'' NO PROJECTION REQUESTED (EXPLICIT CASE)'',&
-       &'', VERTICAL MODE NUMBER'',I4)') KVMO
-    ELSE
-      IF(KM == 1.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-       &'' (NO MORE PROJECTION REQUESTED IN MOPRJ, EXPLICIT &
-       &CASE)'')')
-    ENDIF
+    IF(KM == 1.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+     &'' NO PROJECTION REQUESTED (EXPLICIT CASE)'',&
+     &'', VERTICAL MODE NUMBER'',I4)') KVMO
     DO J=1,6*IXPEC
       ZF2(J)=ZF2(J)+ZF1(J)
       ZF1(J)=_ZERO_
@@ -481,14 +460,11 @@ IF ( ((.NOT.LRPIMP) .OR. (LRPIMP.AND.NLEX /= 0)).AND.KM <= NXMAX) THEN
 
 
 !*    -- 1.5   PROJECTION ON GRAVITY MODES.
-!*             (only ADIABATIC part,  or "ADIAB.+DIAB." if LNMIDB,
-!*              or "ADIAB.+DIAB.-TIDES" if LNMIDB and LEXTIDE)
+
   ELSEIF(KMO == 2) THEN
 
 
 !*       --> 1.5.3 PROJECTION ONTO THE GRAVITY MODES SUBSET OF THE TENDENCIES
-!*                 (only ADIAB.,  or "ADIAB.+DIAB." if LNMIDB,
-!*                  or "ADIAB.+DIAB.-TIDES" if LNMIDB and LEXTIDE)
 !        WRITE(UNIT=NULOUT,FMT='('' PROJECTION ON GRAVITY MODES ''
 !    1   ,'' (EXPLICIT CASE)''
 !    2   ,'', VERTICAL MODE NUMBER :'', I4 )') KVMO
@@ -534,24 +510,6 @@ IF ( ((.NOT.LRPIMP) .OR. (LRPIMP.AND.NLEX /= 0)).AND.KM <= NXMAX) THEN
   ENDIF
 
 
-!*    -- 1.1  FILTER HOUGH PROJECTIONS ACCORDING TO "LTYPDB"
-!*            (see SUMODE3 for set up of LTYPDB)
-  IF (LIFILT) THEN
-    IF (KM == 1.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-     &'' FILTERING DIABATIC HOUGH PROJECTIONS ACCORDING TO'',&
-     &'' "LTYPDB" ARRAY, VERTICAL MODE NUMBER'',I4)') KVMO
-    DO J=1,6*IXPEC
-      ZF2(J) = ZF2(J) + FILT(IXMVAL+J,KVMO)
-      FILT(IXMVAL+J,KVMO) = _ZERO_
-    ENDDO
-    DO J=1,6*IXPEC
-      IF ( LTYPDB(IXMVAL+J,KVMO) ) THEN
-        ZF2(J) = ZF2(J)
-      ELSE
-        ZF2(J) = _ZERO_
-      ENDIF
-    ENDDO
-  ENDIF
 
 
 !*    -- 1.0  TRANSFORM FROM SPECTRAL SPACE TO "HOUGH" SPACE

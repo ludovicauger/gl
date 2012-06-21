@@ -1,6 +1,6 @@
 SUBROUTINE ESPCAD(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
-      &PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
-      &PSPSVG,PSPSPDG,PSPSVDG)
+      &PSPVORG,PSPDIVG,PSPTG,PSPGFL,PSPSPG,&
+      &PSPSPDG,PSPSVDG)
 
 !**** *ESPCAD* - SPECTRAL SPACE COMPUTATIONS FOR DISTRIBUTED MEMORY
 !              AND SHARED MEMORY  FOR ALADIN - ADJOINT
@@ -24,9 +24,8 @@ SUBROUTINE ESPCAD(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
 !                              PSPVORG- sensitivity to vorticity - columns
 !                              PSPDIVG- sens. to divergence - columns
 !                              PSPTG  - sens. to temperature - columns
-!                              PSPQG  - sens. to specific humidity - columns
+!                              PSPGFL - GFL
 !                              PSPSPG - sens. to surface pressure
-!                              PSPSVG - sens. to scalar tracer - columns
 !                              PSPSPDG- sens. to nhs pressure departure - col.
 !                              PSPSVDG- sens. to nhs vertical divergence - col.
 
@@ -55,13 +54,14 @@ SUBROUTINE ESPCAD(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
 !        Modified : 00-04-10 C. Fischer change CDCONF='N'/'Y' to 'S'/'T'
 !        Modified : 03-04-15 O. Spaniel - phasing CY26 
 !        Modified : 03-05-19 R. Ajjaji - correct OpenMP directives for IBM
+!        Modified : 03-09-26 A. Bogatchev -  introducing GFL structure
 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  ,NSPEC2V
-USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NSPEC2   ,NUMP     ,LSPQ
+USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2   
 USE YOMCST   , ONLY : RPI      ,RG       ,RD       ,RCPD     ,RCVD
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN
 USE YOMDYN   , ONLY : RCORDIT  ,TSTEP    ,TDT      ,BETADT   ,&
@@ -69,11 +69,12 @@ USE YOMDYN   , ONLY : RCORDIT  ,TSTEP    ,TDT      ,BETADT   ,&
             &LFREIN
 USE YOMVX    , ONLY : VMAX
 USE YEMDYN   , ONLY : SIEHEL   ,RDIVORE  ,RDIDIVE  ,RDITE    ,&
-            &RDIQE    ,RDIPDE   ,RDIVDE   ,RDISVE   ,RDISPE
+            &RDIEGFL ,RDIPDE   ,RDIVDE   ,RDISPE
 USE YOMLAP   , ONLY : NVALUE   ,MYMS
 USE YEMLAP   , ONLY : NCPLM    ,RLEPDIM  ,NESM0    ,NPME     ,MVALUE
 USE YOMGEM   , ONLY : RSTRET
 USE YEMGEO   , ONLY : ELX      ,ELY
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
 
 IMPLICIT NONE
@@ -85,9 +86,8 @@ LOGICAL,INTENT(IN) :: LDONEM
 REAL_B,INTENT(INOUT) :: PSPVORG(NFLEVG,KSTA:KEND)
 REAL_B,INTENT(INOUT) :: PSPDIVG(NFLEVG,KSTA:KEND)
 REAL_B,INTENT(INOUT) :: PSPTG(NFLEVG,KSTA:KEND)
-REAL_B,INTENT(INOUT) :: PSPQG(NFLEVG,KSTA:KEND)
+REAL_B,INTENT(INOUT) :: PSPGFL(:,:,:)
 REAL_B,INTENT(INOUT) :: PSPSPG(KSTA:KEND)
-REAL_B,INTENT(INOUT) :: PSPSVG(NFLEVG,KSTA:KEND,NFPASS)
 REAL_B,INTENT(INOUT) :: PSPSPDG(NFLEVG,KSTA:KEND)
 REAL_B,INTENT(INOUT) :: PSPSVDG(NFLEVG,KSTA:KEND)
 
@@ -106,7 +106,7 @@ REAL_B :: ZSRHS(NFLEVG,KSTA:KEND),  ZWORK(NFLEVG,KSTA:KEND)
 REAL_B :: ZCFL(NFLEVG)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IM, IN, INBMATP, IOFF, ISP, ISPCOL, JLEV, JSP, JVAR
+INTEGER_M :: IM, IN, INBMATP, IOFF, ISP, ISPCOL, JLEV, JSP, JVAR, JGFL
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZBDT, ZBTCM, ZBTCMH, ZCC, ZCFLSV, ZDT, ZFACFR, ZRRT
@@ -146,11 +146,11 @@ CALL GSTATS(1035,0)
 !$OMP END DO
 
 !$OMP DO
-  DO JLEV=1,NFLEVG
+  DO JSP=KSTA,KEND
 #ifdef SX4
 !cdir nodep
 #endif
-    DO JSP=KSTA,KEND
+    DO JLEV=1,NFLEVG
       IN=NVALUE(JSP+IOFF)
       IM=MVALUE(JSP+IOFF)
       ISP=NPME(IM)+IN
@@ -164,36 +164,22 @@ CALL GSTATS(1035,0)
 
       PSPTG  (JLEV,JSP)=PSPTG  (JLEV,JSP)/(_ONE_+ZDT*RDITE(JLEV,ISP))
 
-      IF(LSPQ) THEN
-        PSPQG(JLEV,JSP)=PSPQG(JLEV,JSP)/(_ONE_+ZDT*RDIQE(JLEV,ISP))
-      ENDIF
       IF(LNHDYN) THEN
         PSPSPDG(JLEV,JSP)=PSPSPDG(JLEV,JSP)/(_ONE_+ZDT*RDIPDE(JLEV,ISP))
         PSPSVDG(JLEV,JSP)=PSPSVDG(JLEV,JSP)/(_ONE_+ZDT*RDIVDE(JLEV,ISP))
       ENDIF
     ENDDO
-  ENDDO
-!$OMP END DO
-
-!*            3.1.1     SCALAR VARIABLES DIFFUSION
-
-!$OMP DO
-  DO JVAR=1,NFPASS
-    DO JLEV=1,NFLEVG
-#ifdef SX4
-!cdir nodep
-#endif
-      DO JSP=KSTA,KEND
-        IN=NVALUE(JSP+IOFF)
-        IM=MVALUE(JSP+IOFF)
-        ISP=NPME(IM)+IN
-        PSPSVG (JLEV,JSP,JVAR)=PSPSVG (JLEV,JSP,JVAR)&
-         &/(_ONE_+ZDT*RDISVE(JLEV,ISP))
-      ENDDO
+    DO JGFL=1,YGFL%NUMFLDS
+      IF(YGFLC(JGFL)%LSP) THEN
+        DO JLEV=1,NFLEVG
+          PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
+           & PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)/ &
+           &(_ONE_+TDT*RDIEGFL(JLEV,ISP,YGFLC(JGFL)%MPSP))
+        ENDDO
+      ENDIF
     ENDDO
   ENDDO
 !$OMP END DO
-
 !$OMP END PARALLEL
 CALL GSTATS(1035,1)
 ENDIF
@@ -210,8 +196,8 @@ ENDIF
 IF (CDCONF == 'A' .OR. CDCONF == 'I') THEN
 
   IF (LFREIN) THEN
-    DO JLEV=1,NFLEVG
-      DO JSP=KSTA,KEND
+    DO JSP=KSTA,KEND
+      DO JLEV=1,NFLEVG
         IM=MVALUE(JSP+IOFF)
         IN=NVALUE(JSP+IOFF)
         ZCFLSV=ABS(TSTEP)*_TWO_*RPI*SQRT((REAL(IN+2,JPRB)&
@@ -226,8 +212,14 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I') THEN
          &RFREIN*MAX(_ZERO_,ZCFL(JLEV)-FLCCRI)&
          &*ZFACFR
         PSPTG  (JLEV,JSP)=PSPTG  (JLEV,JSP)*ZFACFR
-        IF(LSPQ) THEN
-          PSPQG(JLEV,JSP)=PSPQG(JLEV,JSP)*ZFACFR
+      ENDDO
+      DO JGFL=1,YGFL%NUMFLDS
+        IF(YGFLC(JGFL)%LSP) THEN
+          DO JLEV=1,NFLEVG
+	    ZFACFR= _ONE_/(_ONE_+RFREIN*MAX(_ZERO_,ZCFL(JLEV)-FLCCRI))
+            PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
+             & PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)*ZFACFR 
+          ENDDO
         ENDIF
       ENDDO
     ENDDO

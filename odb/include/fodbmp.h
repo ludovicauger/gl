@@ -32,18 +32,19 @@
 
 SUBROUTINE GEN_GLOPER_SC &
     &(operation,&
-    &v, root)
+    &v, root, ldreprod)
 
 implicit none
 character(len=*), intent(in)  :: operation
 GEN_TYPE,       intent(inout) :: v
 INTEGER_M, intent(in), optional :: root
+logical, intent(in), optional :: ldreprod
 GEN_TYPE v1d(1)
 logical LLcopy
 if (ODBMP_nproc <= 1) return
 v1d(1) = v
 CALL &
-    GEN_GLOPER (operation, v1d, root)
+    GEN_GLOPER (operation, v1d, root, ldreprod)
 if (present(root)) then
   LLcopy = .FALSE.
   if (root == ODBMP_myproc .or. root == -1) LLcopy = .TRUE.
@@ -55,11 +56,12 @@ END SUBROUTINE GEN_GLOPER_SC
 
 SUBROUTINE GEN_GLOPER_2D &
     &(operation,&
-    &v, root)
+    &v, root, ldreprod)
 implicit none
 character(len=*), intent(in)  :: operation
 GEN_TYPE,       intent(inout) :: v(:,:)
 INTEGER_M, intent(in), optional :: root
+logical, intent(in), optional :: ldreprod
 GEN_TYPE v1d(size(v))
 INTEGER_M :: nr, nc
 INTEGER_M :: i, j, k
@@ -75,7 +77,7 @@ do j=1,nc
   enddo
 enddo
 CALL &
-     GEN_GLOPER (operation, v1d, root)
+     GEN_GLOPER (operation, v1d, root, ldreprod)
 if (present(root)) then
   LLcopy = .FALSE.
   if (root == ODBMP_myproc .or. root == -1) LLcopy = .TRUE.
@@ -95,11 +97,12 @@ END SUBROUTINE GEN_GLOPER_2D
 
 SUBROUTINE GEN_GLOPER_3D &
     &(operation,&
-    &v, root)
+    &v, root, ldreprod)
 implicit none
 character(len=*), intent(in)  :: operation
 GEN_TYPE,       intent(inout) :: v(:,:,:)
 INTEGER_M, intent(in), optional :: root
+logical, intent(in), optional :: ldreprod
 GEN_TYPE v1d(size(v))
 INTEGER_M :: nr, nc, nt
 INTEGER_M :: i, j, t, k
@@ -118,7 +121,7 @@ do t=1,nt
   enddo
 enddo
 CALL &
-     GEN_GLOPER (operation, v1d, root)
+     GEN_GLOPER (operation, v1d, root, ldreprod)
 if (present(root)) then
   LLcopy = .FALSE.
   if (root == ODBMP_myproc .or. root == -1) LLcopy = .TRUE.
@@ -141,12 +144,13 @@ END SUBROUTINE GEN_GLOPER_3D
 
 SUBROUTINE GEN_GLOPER &
     &(operation,&
-    &v, root)
+    &v, root, ldreprod)
 USE MPL_MODULE
 implicit none
 character(len=*), intent(in)  :: operation
 GEN_TYPE,       intent(inout) :: v(:)
 INTEGER_M, intent(in), optional :: root
+logical, intent(in), optional :: ldreprod
 GEN_TYPE tmp(size(v))
 logical LLcopy
 if (ODBMP_nproc <= 1) return
@@ -157,10 +161,10 @@ else
   LLcopy = .TRUE.
 endif
 if (LLcopy) then ! "v" gets updated directly
-  CALL MPL_ALLREDUCE(v,operation)
+  CALL MPL_ALLREDUCE(v,operation, LDREPROD=ldreprod)
 else ! Do *not* update values of "v"
   tmp = v
-  CALL MPL_ALLREDUCE(tmp,operation)
+  CALL MPL_ALLREDUCE(tmp,operation, LDREPROD=ldreprod)
 endif
 END SUBROUTINE GEN_GLOPER
 

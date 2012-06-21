@@ -94,7 +94,7 @@ LOGICAL LDTAKEN
 INTEGER_M :: IOBDATE, &
              &IOBTIME, &
              &IVNM, &
-             &ISTID, INSTYP, ISCHAN, IsINS, ISDPT, IOBCHAR, IREPST
+             &ISTID, INSTYP, ISCHAN, IsINS, ISDPT, IOBCHAR, IREPST, ISENSOR
 INTEGER_M :: IRETYP, ISATID, ISCANLNO, IFOV, I1DVITC, I1DVFAI, I1DVITN, &
              &I1DVERR, I1DVCHA0, I1DVCHA1, IVERTSG3, IVERTSG4, &
              &ILANSEAQ, IPRESATF, ICHAOUT, ICHAIN
@@ -135,7 +135,7 @@ REAL_B :: ZAU, ZAUPRES, ZAUPRL, &
 !-----------------------------------------------------------------------
 
 #include "fcobs.h"
-#include "stmfun.h"
+#include "stmfun_ifs.h"
 #include "openmp_obs.h"
 !*
 
@@ -152,6 +152,7 @@ ZLAT   = ROBHDR(KTSP ,MDBLAT) * RDEGREES
 ZLON   = ROBHDR(KTSP ,MDBLON) * RDEGREES
 IOBDATE= MOBHDR(KTSP ,MDBDAT)
 IOBTIME= MOBHDR(KTSP ,MDBETM)
+ISENSOR= MOBHDR(KTSP ,MDBSSIA)
 IOBCHAR= MOBHDR(KTSP ,MDBOCH)
 CLSTID = TRANSFER(ROBHDR(KTSP ,MDBSID), CLSTID)
 ISTID  = 0
@@ -468,9 +469,13 @@ T_LOOP: DO JT    = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
       WRITE(NULOUT,'('' EXPECTED CHANNEL: '')')
       CALL ABOR1('RAD1CIN: EXPECTED CHANNEL')
     ENDIF
-    IF(ICHAIN /= ICHAOUT) THEN
-      ZTTPRES = ICHAOUT
+
+    IF (ISENSOR /= 11) THEN ! All, but AIRS : re-create channel numbers ;-(
+      IF(ICHAIN /= ICHAOUT) THEN
+        ZTTPRES = ICHAOUT
+      ENDIF
     ENDIF
+
     ZTTPRL = ROBODY(ITEMP,MDBPRL)
 
 !*          4.2.2       VARIABLE

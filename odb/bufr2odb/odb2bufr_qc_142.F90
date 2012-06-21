@@ -393,11 +393,6 @@ implicit none
          second=reminder - minute*100
 
          yident=transfer(hdr(jhdr,i_statid),yident)
-         if( subtype >= 1 .and. subtype <=8 ) then
-             read(yident,'(i8)') station_o
-         elseif(subtype >= 21 .and. subtype <=23 ) then
-             read(yident,'(i8)') station_o
-         end if
 
          latitude=hdr(jhdr,i_lat)
          longitude=hdr(jhdr,i_lon)
@@ -693,7 +688,7 @@ implicit none
                    rdbtype=3
                 case  (  2)
                     rdbtype=5
-                   if(ksec1(6) >= 91 .and. ksec1(6) <= 97) rdbtype=4
+                   if(ksec1(7) >= 91 .and. ksec1(7) <= 97) rdbtype=4
                 case  ( 31)
                    rdbtype=6
                 case  (  4)

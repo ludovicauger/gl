@@ -9,10 +9,10 @@ use bufrcodes
 
 implicit none
 
-integer k1,k2,k3,jj,jk,ityp,ipar,iins,idxtpi,icombi
-real ztime,zstatus,ztyp,zpar,zins,zomb,zoma,zl1,zh1,zl2
+integer k1,k2,k3,jj,jk,ityp,ipar,iins,idxtpi,icombi,idatumevent
+real ztime,zomb,zoma,zl1,zh1,zl2
 real zpre,ztim,zlat,zlon,zval
-logical llexist
+logical llexist,lbestwind,llbufr
 
 character ctyp*50,cpar*50,cins*50
 
@@ -20,7 +20,8 @@ logical llhr,lllr                              ! has hr fbk, has lr fbk
 logical lactive,lpassive,lrejected,lbklisted   ! is active,passive,rej,bklisted
 
 ! ictrep, ictdata have already been updated in the obs-decoding routine
-! zfbk is zfbk(nbdata,nbfbk) and contains data as documented in module obsdata
+! rfbk is rfbk(nbdata,nbfbk_real) and contains real data as documented in module obsdata
+! mfbk is mfbk(nbdata,nbfbk_real+1:nbfbk_real+nbfbk_int) and contains nteger data as documented in module obsdata
 
 if (iverb>1) print*,'updhard: start'
 
@@ -33,16 +34,17 @@ else
 endif
 ztprev=ztime
 
+llbufr= (cobsformat=='BUFR')
+
 loopdata : do jj=1,nbdata
 
-  zstatus=zfbk(jj,idsta)
   ! some data do not have a status !!!
   ! perhaps we should abort then ??? but we do not.
-  if (zstatus/=rindef) then
-    lactive=  btest(int(zstatus),31-30)
-    lpassive= btest(int(zstatus),31-29)
-    lrejected=btest(int(zstatus),31-28)
-    lbklisted=btest(int(zstatus),31-27)
+  if (mfbk(jj,idsta)/=nindef) then
+    lactive=  btest(mfbk(jj,idsta),31-30)
+    lpassive= btest(mfbk(jj,idsta),31-29)
+    lrejected=btest(mfbk(jj,idsta),31-28)
+    lbklisted=btest(mfbk(jj,idsta),31-27)
   else
     lactive=.false.
     lpassive=.false.
@@ -50,16 +52,30 @@ loopdata : do jj=1,nbdata
     lbklisted=.false.
   endif
 
-  ztyp=zfbk(jj,irtyp)
-  zpar=zfbk(jj,idtyp)
-  zins=zfbk(jj,irins)
-  zomb=zfbk(jj,ifgdp)
-  zoma=zfbk(jj,iandp)
-  zl1=zfbk(jj,il1dp)
-  zh1=zfbk(jj,ih1dp)
-  zl2=zfbk(jj,il2dp)
+  ityp=int(rfbk(jj,irtyp))
+  ipar=int(rfbk(jj,idtyp))
+  iins=int(rfbk(jj,irins))
+  zomb=rfbk(jj,ifgdp)
+  zoma=rfbk(jj,iandp)
+  zl1=rfbk(jj,il1dp)
+  zh1=rfbk(jj,ih1dp)
+  zl2=rfbk(jj,il2dp)
   llhr=((zomb/=rindef).and.(zoma/=rindef))
   lllr=llhr.and.((zl1/=rindef).and.(zh1/=rindef).and.(zl2/=rindef))
+
+  ! for scat select the correct ambiguity
+
+  if (llbufr.and.(ityp==122.or.ityp==136.or.ityp==137).or. &
+      .not.llbufr.and.(ityp==122.or.ityp==300.or.ityp==301)) then 
+
+    if (mfbk(jj,idevt)/=nindef) then
+      idatumevent=mfbk(jj,idevt)
+      lbestwind=btest(idatumevent,31-10)
+
+      lactive=lactive.and.lbestwind
+      lrejected=lrejected.or..not.lbestwind
+    endif
+  endif
 
   ! count data
   if (lactive)   ictact=ictact+1
@@ -80,19 +96,22 @@ loopdata : do jj=1,nbdata
   if (lrejected) icombi=icombi+1
   ictstat(icombi)=ictstat(icombi)+1
 
-  ! count all non-indef items in zfbk and mask all bits
-  do jk=1,nbfbk
-    if (zfbk(jj,jk)/=rindef) then
+  ! count all non-indef items in mfbk/rfbk and mask all bits
+  do jk=1,nbfbk_real
+    if (rfbk(jj,jk)/=rindef) then
       ictitem(jk)=ictitem(jk)+1
-      iorall(jk)=ior( iorall(jk),transfer(zfbk(jj,jk),iorall(jk)) )
+      iorall(jk)=ior( iorall(jk),transfer(rfbk(jj,jk),iorall(jk)) )
+    endif
+  enddo
+  do jk=nbfbk_real+1,nbfbk_real+nbfbk_int
+    if (mfbk(jj,jk)/=nindef) then
+      ictitem(jk)=ictitem(jk)+1
+      iorall(jk)=ior( iorall(jk),transfer(mfbk(jj,jk),iorall(jk)) )
     endif
   enddo
 
   ! try to locate tpi triplet
-  if ((ztyp==rindef).or.(zpar==rindef).or.(zins==rindef)) cycle loopdata
-  ityp=int(ztyp)
-  ipar=int(zpar)
-  iins=int(zins)
+  if ((ityp==nindef).or.(ipar==nindef).or.(iins==nindef)) cycle loopdata
   idxtpi=0
   looptpi : do jk=1,inbtpi
     if ( (itpi(jk,1)/=ityp).or.(itpi(jk,2)/=ipar).or.(itpi(jk,3)/=iins) ) &
@@ -188,27 +207,27 @@ loopdata : do jj=1,nbdata
 
   ! Optional dump of all used data
   if (lasciidump.and.lactive.and..not.lrejected.and.(zomb/=rindef) &
-      .and.(zfbk(jj,idval)/=rindef)) then
+      .and.(rfbk(jj,idval)/=rindef)) then
     if (iverb>1) print*,'updhard: write ascii dump line'
-    if (zfbk(jj,idpre)==rindef) then
-      zpre=zfbk(jj,idpre)
+    if (rfbk(jj,idpre)==rindef) then
+      zpre=rfbk(jj,idpre)
     else
       zpre=0.
     endif
-    if (zfbk(jj,irtim)==rindef) then
-      ztim=zfbk(jj,irtim)
+    if (rfbk(jj,irtim)==rindef) then
+      ztim=rfbk(jj,irtim)
     else
       ztim=99.99
     endif
-    zlat=zfbk(jj,irlat)
-    zlon=zfbk(jj,irlon)
-    ipar=int(zfbk(jj,idtyp))
-    zval=zfbk(jj,idval)
+    zlat=rfbk(jj,irlat)
+    zlon=rfbk(jj,irlon)
+    ipar=int(rfbk(jj,idtyp))
+    zval=rfbk(jj,idval)
     write(iundumpa,'(f6.2,1x,f7.2,1x,i6,'' 19990909 '',i4,1x, &
                    & g11.4,1x,i5,'' | '',i3,1x,g10.2,a10)') &
      int(zlat*100.)/100.,int(zlon*100.)/100.,int(zpre), &
-     int(ztim)*100+int(60*(ztim-int(ztim))),zval,ipar,int(ztyp),zomb, &
-     trim(zstid(jj))
+     int(ztim)*100+int(60*(ztim-int(ztim))),zval,ipar,ityp,zomb, &
+     trim(chstid(jj))
   endif
 
   inquire(file='/tmp/jhgjgjhgjg',exist=llexist)
@@ -228,3 +247,4 @@ timhard=timhard+ztime-ztprev
 
 if (iverb>1) print*,'updhard: return'
 end
+ 

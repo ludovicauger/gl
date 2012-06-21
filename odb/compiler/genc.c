@@ -157,6 +157,18 @@ vector_loop(FILE *cfp, Boolean on)
 }
 
 PRIVATE void
+set_optlevel(FILE *cfp, int opt)
+{
+  if (cfp && opt >= 0) {
+    NL(1);
+    fprintf(cfp,"#ifdef RS6K\n");
+    fprintf(cfp,"#pragma options optimize=%d\n",opt);
+    fprintf(cfp,"#endif\n");
+    NL(1);
+  }
+}
+
+PRIVATE void
 free_tmpsym(Boolean all)
 {
   if (tmpsym) {
@@ -802,15 +814,17 @@ else         { \
 } \
 FREE(pvar); FREE(pmember); FREE(ptable);
 
-
 PRIVATE void
-write_sql(FILE *cfp, ODB_View *v)
+write_sql_old(FILE *cfp, ODB_View *v, int start_bit)
 {
+  /* May become obsolete (used only if the new version fails) */
   const int step = 2;
   int j;
 
-  NL(1);
-  fprintf(cfp,"static const char *sql_%s[] = {\n",odb_label);
+  if (start_bit) {
+    NL(1);
+    fprintf(cfp,"static const char *sql_%s[] = {\n",odb_label);
+  }
 
   {
     ODB_Symbol *psym;
@@ -913,9 +927,29 @@ write_sql(FILE *cfp, ODB_View *v)
   }
 
   LB(0); fprintf(cfp,";"); RB(2);
-
   TAB(1); fprintf(cfp,"NULL\n};\n");
   NL(1);
+}
+
+PRIVATE void
+write_sql(FILE *cfp, ODB_View *v, int start_bit) 
+{
+  /* New version; takes original SQL-file from disk (if possible) */
+  extern char *odb_source;
+
+  if (start_bit) {
+    NL(1);
+    fprintf(cfp,"static const char *sql_%s[] = {\n",odb_label);
+  }
+
+  if (ODB_copyfile(cfp, odb_source, "  {\"", "\"},", 1) <= 0) {
+    write_sql_old(cfp, v, 0);
+  }
+  else {
+    LB(0); fprintf(cfp,";"); RB(2);
+    TAB(1); fprintf(cfp,"NULL\n};\n");
+    NL(1);   
+  }
 }
 
 PRIVATE void
@@ -1308,6 +1342,8 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    fprintf(cfp,"#undef ODB_MAINCODE\n");
 	    fprintf(cfp,"#undef IS_a_VIEW\n");
 	    fprintf(cfp,"#define IS_a_TABLE_%s 1\n",name);
+	    set_optlevel(cfp, 2);
+	    /* set_optlevel(cfp, 0); */
 	    fprintf(cfp,"#include \"%s.h\"\n",odb_label);
 	    NL(1);
 
@@ -1796,6 +1832,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    TAB(1); fprintf(cfp,"pf->data = P;\n");
 	    TAB(1); fprintf(cfp,"pf->pool = Pool;\n");
 	    TAB(1); fprintf(cfp,"pf->is_table = 1;\n");
+	    TAB(1); fprintf(cfp,"pf->is_considered = 1;\n");
 	    TAB(1); fprintf(cfp,"pf->ncols = %d;\n",nsym);
 	    TAB(1); fprintf(cfp,"pf->tags = %s_Set_T_%s_TAG();\n",odb_label,name);
 	    TAB(1); fprintf(cfp,"pf->ntag = &%s_nT_%s_TAG;\n",odb_label,name);
@@ -1964,11 +2001,12 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    }
 	    */
 	    
-
+	    set_optlevel(cfp, 2);
+	    /* set_optlevel(cfp, 0); */
 	    fprintf(cfp,"#include \"%s.h\"\n",odb_label);
 	    NL(1);
 
-	    write_sql(cfp, pview);
+	    write_sql(cfp, pview, 1);
 	    NL(1);
 	
 	    write_macros(cfp);
@@ -3430,6 +3468,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    TAB(1); fprintf(cfp,"pf->data = P;\n");
 	    TAB(1); fprintf(cfp,"pf->pool = Pool;\n");
 	    TAB(1); fprintf(cfp,"pf->is_table = 0;\n");
+	    TAB(1); fprintf(cfp,"pf->is_considered = 0;\n");
 	    TAB(1); fprintf(cfp,"pf->ncols = P->Ncols;\n");
 	    TAB(1); fprintf(cfp,"pf->tags = V_%s_TAG;\n",name);
 	    TAB(1); fprintf(cfp,"pf->ntag = &nV_%s_TAG;\n",name);
@@ -3606,17 +3645,12 @@ genc(Boolean views_only)
     fprintf(cfp,"/* Start of include '%s' */\n",ODB_H);
     NL(1);
     {
-      char line[MAXLINE];
-      FILE *fp_odb_h = FOPEN(ODB_H, "r");
-      if (!fp_odb_h) {
-	SETMSG1("Cannot open/locate the master include file '%s'",ODB_H);
+      if (ODB_copyfile(cfp, ODB_H, NULL, NULL, 0) <= 0) {
+	SETMSG1("Problems with master include file '%s'",ODB_H);
 	YYerror(msg);
       }
-      while ( fgets(line, MAXLINE, fp_odb_h) != NULL ) {
-	fprintf(cfp,"%s",line);
-      }
-      FCLOSE(fp_odb_h);
     }
+    NL(1);
     fprintf(cfp,"/* End of include '%s' */\n",ODB_H);
     NL(1);
     fprintf(cfp,"#endif /* ifdef ODB_H */\n");
@@ -3626,6 +3660,11 @@ genc(Boolean views_only)
     NL(1);
 
     fprintf(cfp,"#define ODB_LABEL    \"%s\"\n",odb_label);
+    NL(1);
+
+    /* One common function to print flags-file */
+
+    fprintf(cfp,"PUBLIC void %s_print_flags_file(void);\n",odb_label);
     NL(1);
 
     fprintf(cfp,"#if defined(ODB_MAINCODE)\n");
@@ -3720,7 +3759,10 @@ genc(Boolean views_only)
   cfp = fptable;
     
   fprintf(cfp,"#define ODB_MAINCODE 1\n");
+  NL(1);
+  set_optlevel(cfp, 0);
   fprintf(cfp,"#include \"%s.h\"\n",odb_label);
+  NL(1);
   fprintf(cfp,"/* Compilation options used :\n%s\n*/\n\n",ARGH);
   NL(1);
     
@@ -3733,6 +3775,32 @@ genc(Boolean views_only)
 
   if (!views_only) { /* Part#2 */
     /* Write the "odb_label" specific information */
+
+    /* Printing of flags-file */
+
+    fprintf(cfp,
+	    "PUBLIC void \n%s_print_flags_file(void)\n{\n", odb_label);
+    TAB(1); fprintf(cfp,"int rc = 0, io = -1;\n");
+    TAB(1); fprintf(cfp,"FILE *fp = NULL;\n");
+    TAB(1); 
+    fprintf(cfp,
+	    "cma_open_(&io, \"%s.flags\", \"w\", &rc, strlen(\"%s.flags\"), strlen(\"w\"));\n",
+	    odb_label, odb_label);
+    TAB(1); fprintf(cfp, "if (rc != 1) return; /* multi-bin file ==> forget flags-file */\n");
+    TAB(1); fprintf(cfp, "fp = CMA_get_fp(&io);\n");
+    TAB(1); fprintf(cfp, "if (!fp) return; /* pointer NULL ==> forget flags-file ;-( */\n");
+    if (ODB_copyfile(cfp, 
+		     "$ODB_COMPILER_FLAGS", 
+		     "  fprintf(fp,\"%s\\n\",\"", "\");", 1) <= 0) {
+      char *env = getenv("ODB_COMPILER_FLAGS");
+      SETMSG1("Problems with $ODB_COMPILER_FLAGS-file %s", env ? env : "");
+      YYerror(msg);
+    }
+    TAB(1); fprintf(cfp, "cma_close_(&io, &rc);\n");
+    fprintf(cfp,"}\n");
+    NL(1);
+
+    /* Add funcs */
     
     fprintf(cfp,
 	    "PRIVATE int \nCreate_Funcs(ODB_Pool *pool, int is_new)\n{\n");
@@ -4057,10 +4125,8 @@ genc(Boolean views_only)
 
     fprintf(cfp,"#define ODB_GENCODE 0\n");
     
-    ALLOC(p, len + 5);
-    sprintf(p, "%s.h", odb_label);
-    fprintf(cfp,"#include \"%s\"\n",p);
-    FREE(p);
+    set_optlevel(cfp, 0);
+    fprintf(cfp,"#include \"%s.h\"\n",odb_label);
 
     NL(1);
 

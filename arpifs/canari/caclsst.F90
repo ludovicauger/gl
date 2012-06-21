@@ -39,48 +39,46 @@ SUBROUTINE CACLSST
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NPROMA   ,NDGSAL   ,NSMAX    , &
-                    & NFLEVG   ,NDGSAG   ,NDGENG
+                     &NFLEVG   ,NDGSAG   ,NDGENG
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NLOENG   ,NMENG    ,NSTAGP   , &
-                    & VALH     ,VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   , &
-                    & RLOCEN   ,RSTRET   ,VP00
-USE YOMLUN   , ONLY : NULOUT   ,NULCL1
+                     &VALH     ,VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   , &
+                     &RLOCEN   ,RSTRET   ,VP00
+USE YOMLUN   , ONLY : NULOUT   ,NULCL1   ,NULCL2
 USE YOMMP    , ONLY : MYPROC
 USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM    ,NPROC
 USE YOMDPHY  , ONLY : NGP
+USE YOMPHY1  , ONLY : TMERGL
 USE YOMGPPB  , ONLY : GPPBUF
 USE YOMPHYDS , ONLY : NFLDPTP
 USE YOMRIP   , ONLY : NINDAT
 USE YOMMPI   , ONLY : MINTET
 USE YOMTAG   , ONLY : MTAGGSUM
 USE YOMSTA   , ONLY : RDTDZ1
-USE YOMCST   , ONLY : RG
+USE YOMCST   , ONLY : RG       ,RDAY
 USE PTRGP0   , ONLY : MCANRI0
 USE PTRGPD   , ONLY : MVXTSC   ,MVCLIX
-USE QACTEX   , ONLY : NSSTLIS  ,RCLISST
+USE QACTEX   , ONLY : NSSTLIS  ,RCLISST  ,NSEAICE
 USE QACLIM   , ONLY : LCLIM
 USE MPL_MODULE
 
 
 IMPLICIT NONE
 
-REAL_B :: ZHIS(NGPTOTG), ZFIELD(NGPTOT), ZFIELDBUF(NGPTOTG), &
-        & ZCLIM(NGPTOT), ZGAUSS(NDGSAG:NDGENG), ZGEO(NGPTOT)
+REAL_B :: ZICE(NGPTOT), ZSST(NGPTOT), ZCLIM(NGPTOT), ZGEO(NGPTOT), &
+         &ZFIELD(NGPTOT), ZHIS(NGPTOTG), ZGAUSS(NDGSAG:NDGENG), ZDATO(3), &
+         &ZMASK(NGPTOT)
 REAL_B,ALLOCATABLE :: ZGPP(:,:)
 
 INTEGER_M :: IDATEF(11), ILMO(12)
-CHARACTER *12 CLNOMF
+CHARACTER *16 CLNOMF
 LOGICAL LLEX
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBUF, IDIMG, IEND, IFLD, IHIS, INIV, IPCT, INDEX, &
-           & IPROLEC, IREP, IST, JL, JSTGLO, IADAT, IFDAT, IA1, IM1, IJ1, &
-           & IA2, IM2, IJ2, ILDAT, ITAG, ICOD, JGL, JLON
+INTEGER_M :: IBUF, IEND, IHIS, IPCT, INDEX, IA2, IM2, IJ2, ILDAT, ITAG, &
+            &IPROLEC, IREP, IST, JL, JSTGLO, IADAT, IFDAT, IA1, IM1, IJ1
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZSEUIL1, ZSEUIL2, ZSEUIL3
+REAL_B :: ZSL1, ZSL2, ZSL3, ZLICE, ZCAL
 
-LOGICAL :: LLCOM
-INTEGER_M :: INFL, INFD(NPROC), IFLDOFF(NPROC)
+#include "fcttim.h"
 
 INTERFACE
 #include "sc2rdg.h"
@@ -107,150 +105,235 @@ IF (.NOT.LCLIM) THEN
   RETURN
 ENDIF
 
-IFLD=1
-
-
 ALLOCATE(ZGPP(NPROMA,NGP))
 IPCT=1
 IST=1
-DO JSTGLO = 1 , NGPTOT , NPROMA
+DO JSTGLO = 1,NGPTOT,NPROMA
   IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
   CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGPP)
-  DO JL = IST , IEND
+  DO JL = IST,IEND
     ZCLIM(JSTGLO+JL-1)=ZGPP(JL,MVXTSC)
     ZGEO(JSTGLO+JL-1)=ZGPP(JL,MVCLIX)
   ENDDO
 ENDDO
 
+IPROLEC=1
+
 !**----------------------------------------------------------------------------
-!**   2.    Controle sur champ de rappel climatologique voulu.
-!**         -------------------------------------------------
+!**   2.    Traitement de la partie banquise.
+!**         --------------------------------
 
-!**   2.1  on ne veut pas utiliser de SST NESDIS
+WRITE(NULOUT,*) ' Traitement limite banquise '
 
-IF (NSSTLIS == 0) THEN
-  ZFIELD = ZCLIM
-  ICOD=1
+!**   2.1  on ne veut pas utiliser de limite de glace actualisee
+
+IF (NSEAICE == 0) THEN
+  WRITE(NULOUT,*) '   on ne veut pas utiliser de limite de glace actualisee '
 ELSE
 
-!**   2.2  ouverture fichier SST et controles validite
+!**   2.2  ouverture fichier glace et controle validite
+
+  CLNOMF='ICMSH'//CNMEXP(1:4)//'SEAICE'
+  INQUIRE(FILE=CLNOMF,EXIST=LLEX)
+  IF (.NOT.LLEX) THEN
+    WRITE(NULOUT,*)'   fichier limite glace absent'
+    WRITE(NULOUT,*)'    --> pas d''actualisation de la banquise !!! '
+    NSEAICE=0
+  ELSE
+    INDEX=10
+    IF (MYPROC == IPROLEC) THEN
+      WRITE(NULOUT,*)'   controle fichier fourni '
+      CALL FAITOU(IREP,NULCL1,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.FALSE.,0, &
+                 &INDEX,IHIS,'CADRE SEAICE')
+      IF (.NOT.LELAM) THEN
+        CALL CHIEN('CADRE SEAICE    ',NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGLG, &
+                  &NDLON,NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG,VP00,VALH,VBH,NQUAD, &
+                  &-1,NDGSAG,NDGENG,1.0E-7_JPRB,LLEX,NULOUT)
+      ELSE
+        CALL CCHIEN('CADRE SEAICE',NULCL1,0)
+        LLEX=.FALSE.
+      ENDIF
+      CALL FADIES(IREP,NULCL1,IDATEF)
+      IADAT=IDATEF(1)*10000+IDATEF(2)*100+IDATEF(3)
+      CALL FALAIS(IREP,NULCL1,'DATA.DATE',ZDATO,3)
+      IFDAT=NINT(ZDATO(1))*10000+NINT(ZDATO(2))*100+NINT(ZDATO(3))
+      IA1=NCCAA(NINDAT)
+      IM1=NMM(NINDAT)
+      IJ1=NDD(NINDAT)
+      CALL UPDCAL(IA1,IM1,IJ1,-NSEAICE,IJ2,IM2,IA2,ILMO,99)
+      ILDAT=IA2*10000+IM2*100+IJ2
+      WRITE(NULOUT,'(''    date ANALYSE : '',I8,/,''    date fichier glace : '', &
+           &            I8,/,'' date donnees glace : '',I8)') NINDAT,IADAT,IFDAT
+      IF ( IADAT < ILDAT .OR. IADAT > NINDAT ) THEN
+        WRITE(NULOUT,'(''  retard autorise : '',I2,'' jours donc '', &
+             &         ''MAUVAISE DATE fichier'',/,''    --> banquise non '',&
+             &         ''actualisee !!!'')') NSEAICE
+        NSEAICE=0
+      ELSE
+        WRITE(NULOUT,'(''  retard autorise : '',I2,'' jours donc OK '')') NSEAICE
+      ENDIF
+
+!**   2.3  lecture du champ de glace SSM/I
+
+      IF (NSEAICE > 0) THEN
+        CALL FACILE(IREP,NULCL1,'SURF',0,'SEA.ICE.CONC',ZHIS,.FALSE.)
+        ZICE(1:NGPTOT)=ZHIS(1:NGPTOT)
+        CALL DISGRID(1,0,NGPTOTG,ZHIS)
+      ENDIF
+      CALL FAIRME(IREP,NULCL1,'UNKNOWN')
+    ENDIF
+
+    IF (NPROC > 1) THEN
+      ITAG=MTAGGSUM+147
+      CALL MPL_BROADCAST(NSEAICE,KROOT=IPROLEC,KTAG=ITAG)
+      IF (MYPROC /= IPROLEC .AND. NSEAICE > 0) CALL DISGRID(1,1,NGPTOT,ZICE)
+    ENDIF
+
+  ENDIF    ! fin fichier glace present
+ENDIF      ! fin NSEAICE > 0
+
+!**----------------------------------------------------------------------------
+!**   3.    Traitement de la partie SST NESDIS.
+!**         ----------------------------------
+
+WRITE(NULOUT,*) ' Traitement SST NESDIS '
+ZMASK(:)=_ZERO_
+
+!**   3.1  on ne veut pas utiliser de SST NESDIS
+
+IF (NSSTLIS == 0) THEN
+  WRITE(NULOUT,*) '   on ne veut pas utiliser de SST americaine '
+ELSE
+
+!**   3.2  ouverture fichier SST et controles validite
 
   CLNOMF='ICMSH'//CNMEXP(1:4)//'SST'
 
   INQUIRE(FILE=CLNOMF,EXIST=LLEX)
   IF (.NOT.LLEX) THEN
     WRITE(NULOUT,*)'   fichier SST reference (NESDIS) absent'
-    WRITE(NULOUT,*)'     application rappel climatologique partout !'
-    ZFIELD = ZCLIM
-    ICOD=1
+    WRITE(NULOUT,*)'     --> pas de rappel vers cette SST en eau libre !!!'
+    NSSTLIS=0
   ELSE
     INDEX=10
-    IPROLEC=1
-    ITAG=MTAGGSUM+147
     IF (MYPROC == IPROLEC) THEN
       WRITE(NULOUT,*)'   controle fichier fourni '
-      CALL FAITOU(IREP,NULCL1,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.FALSE.,0, &
+      CALL FAITOU(IREP,NULCL2,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.FALSE.,0, &
                  &INDEX,IHIS,'CADRE SST')
       IF (.NOT.LELAM) THEN
-        CALL CHIEN('CADRE SST',NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGLG,NDLON, &
+        CALL CHIEN('CADRE SST       ',NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGLG,NDLON, &
                   &NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG,VP00,VALH,VBH,NQUAD,-1, &
                   &NDGSAG,NDGENG,1.0E-7_JPRB,LLEX,NULOUT)
       ELSE
-        CALL CCHIEN('CADRE SST',NULCL1,0)
+        CALL CCHIEN('CADRE SST',NULCL2,0)
         LLEX=.FALSE.
       ENDIF
-      CALL FADIES(IREP,NULCL1,IDATEF)
+      CALL FADIES(IREP,NULCL2,IDATEF)
       IFDAT=IDATEF(1)*10000+IDATEF(2)*100+IDATEF(3)
-      IA1=NINT(FLOAT(NINDAT)/10000.)
-      IM1=NINT(FLOAT(NINDAT-IA1*10000)/100.)
-      IJ1=MOD(NINDAT,100)
-      IADAT=IA1*10000+IM1*100+IJ1
+      IA1=NCCAA(NINDAT)
+      IM1=NMM(NINDAT)
+      IJ1=NDD(NINDAT)
       CALL UPDCAL(IA1,IM1,IJ1,-NSSTLIS,IJ2,IM2,IA2,ILMO,99)
       ILDAT=IA2*10000+IM2*100+IJ2
-      WRITE(NULOUT,'(''   date ANALYSE: '',I8,''   date SST NESDIS: '', &
-           &       I8)') IADAT,IFDAT
-      IF ( IFDAT < ILDAT .OR. IFDAT > IADAT ) THEN
-        WRITE(NULOUT,'(''  retard autorise: '',I2,'' jours donc '', &
+      WRITE(NULOUT,'(''    date ANALYSE : '',I8,''    date SST NESDIS : '', &
+           &        I8)') NINDAT,IFDAT
+      IF ( IFDAT < ILDAT .OR. IFDAT > NINDAT ) THEN
+        WRITE(NULOUT,'(''  retard autorise : '',I2,'' jours donc '', &
              &         ''MAUVAISE DATE fichier'',/,''    --> application '', &
              &         ''rappel climatologique classique !'')') NSSTLIS
-        ICOD=1
+        NSSTLIS=0
       ELSE
-        WRITE(NULOUT,'(''  retard autorise: '',I2,'' jours donc OK '')') NSSTLIS
-        ICOD=0
-      ENDIF
-      CALL MPL_BROADCAST(ICOD,KROOT=IPROLEC,KTAG=ITAG)
-
-!**   2.3  lecture champ SST de rappel
-
-      IF (ICOD == 0) THEN
-        CALL FACILE(IREP,NULCL1,'SURF',0,'SST.CLIM.',ZHIS,.FALSE.)
-
-        INDEX=0
-        DO JGL = 1 , NDGLG
-          DO JLON = 1 , NLOENG(JGL)
-            INDEX=INDEX+1
-            ZFIELDBUF(INDEX)=ZHIS(INDEX)
-          ENDDO
-        ENDDO
-        CALL DISGRID(1,0,NGPTOTG,ZFIELDBUF)
-        ZFIELD(1:NGPTOT)=ZFIELDBUF(1:NGPTOT)
-      ENDIF
-      CALL FAIRME(IREP,NULCL1,'UNKNOWN')
-
-    ELSE
-      
-      CALL MPL_BROADCAST(ICOD,KROOT=IPROLEC,KTAG=ITAG)
-      IF (ICOD == 1) THEN
-        ZFIELD = ZCLIM
-      ELSE
-        CALL DISGRID(1,1,NGPTOT,ZFIELD)
+        WRITE(NULOUT,'(''  retard autorise : '',I2,'' jours donc OK '')') NSSTLIS
       ENDIF
 
+!**   3.3  lecture champ SST de rappel
+
+      IF (NSSTLIS > 0) THEN
+        CALL FACILE(IREP,NULCL2,'SURF',0,'SST.CLIM.',ZHIS,.FALSE.)
+        ZSST(1:NGPTOT)=ZHIS(1:NGPTOT)
+        CALL DISGRID(1,0,NGPTOTG,ZHIS)
+      ENDIF
+      CALL FAIRME(IREP,NULCL2,'UNKNOWN')
+    ENDIF
+
+    IF (NPROC > 1) THEN
+      ITAG=MTAGGSUM+148
+      CALL MPL_BROADCAST(NSSTLIS,KROOT=IPROLEC,KTAG=ITAG)
+      IF (MYPROC /= IPROLEC .AND. NSSTLIS > 0) CALL DISGRID(1,1,NGPTOT,ZSST)
     ENDIF
 
   ENDIF             ! fin fichier present
 ENDIF               ! fin NSSTLIS /= 0
 
 !**----------------------------------------------------------------------------
-!**   3.    Elaboration du champ de rappel definitif.
+!**   4.    Elaboration du champ de rappel definitif.
 !**         ----------------------------------------
 
-IF (ICOD == 0) THEN
-  ZSEUIL1=271.4_JPRB          ! equivalent -1.75°C (limite glace nesdis interpole)
-  ZSEUIL2=271.15_JPRB         ! equivalent -2°C    (transformation mer en banquise)
-  ZSEUIL3=271.3_JPRB          ! equivalent -1.85°C (transformation mer en eau)
-!    - la SST NESDIS ne contenant pas de valeur sur glace (limite a ZSEUIL1),
-!      on met la climatologie a la place des "valeurs manquantes"
-!    - on ne fait pas de distinction terre/mer car les valeurs sur terre ne
-!      sont pas importantes (elles ne seront jamais utilisees !)
-  DO JL = 1 , NGPTOT
-    IF (ZFIELD(JL) < ZSEUIL1) THEN
-      ZFIELD(JL)=MIN(ZCLIM(JL),ZSEUIL2)
-    ELSE
-      ZFIELD(JL)=MAX(ZSEUIL3,ZFIELD(JL)+RDTDZ1/RG*ZGEO(JL))
-    ENDIF
+ZSL1=271.4_JPRB          ! limite validite SST NESDIS interpolee  (~ -1.75 degC)
+
+ZCAL=_HALF_              ! enveloppe estimee erreurs interpolations
+
+ZSL2=TMERGL-ZCAL         ! transformation mer en banquise  (~ -1.97 degC)
+ZSL3=TMERGL+ZCAL         ! transformation mer en eau       (~ -1.87 degC)
+
+ZLICE=60._JPRB           ! seuil pourcentage occurence glace --> banquise
+
+! on ne fait pas de distinction terre/mer car les valeurs sur terre ne
+! sont pas importantes (elles ne seront jamais utilisees !)
+
+!**   4.1  mise au niveau modele de la SST NESDIS (conservation nature)
+
+IF (NSSTLIS > 0) THEN
+  DO JL = 1,NGPTOT
+    IF (ZSST(JL) > ZSL1) ZMASK(JL)=_ONE_
+    ZHIS(JL)=MAX(ZSL3,ZSST(JL)+RDTDZ1/RG*ZGEO(JL))
   ENDDO
 ENDIF
 
+!**   4.2  cas sans banquise actualisee
+
+IF (NSEAICE == 0) THEN
+  ZFIELD(:)=ZCLIM(:)
+  DO JL = 1,NGPTOT
+    IF (ZCLIM(JL) > TMERGL .AND. ZMASK(JL) > _HALF_) ZFIELD(JL)=ZHIS(JL)
+  ENDDO
+ELSE
+
+!**   4.3  cas avec actualisation de la banquise
+
+  DO JL = 1,NGPTOT
+    IF (ZICE(JL) < ZLICE) THEN
+      IF (ZMASK(JL) > _HALF_) THEN
+        ZFIELD(JL)=ZHIS(JL)
+      ELSE
+        ZFIELD(JL)=MAX(ZCLIM(JL),ZSL3)
+      ENDIF
+    ELSE
+      ZFIELD(JL)=MIN(ZCLIM(JL),ZSL2)
+    ENDIF
+  ENDDO
+
+ENDIF
+
 !**----------------------------------------------------------------------------
-!**   4.    Ecriture du champ dans le buffer.
+!**   5.    Ecriture du champ dans le buffer.
 !**         --------------------------------
 
 ! position du champ de rappel SST dans le buffer
 IHIS=8
 IBUF=MCANRI0+IHIS-1
 
-DO JSTGLO = 1 , NGPTOT , NPROMA
+DO JSTGLO = 1,NGPTOT,NPROMA
   IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
   CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGPP)
-  DO JL = IST , IEND
+  DO JL = IST,IEND
     ZGPP(JL,IBUF)=ZFIELD(JSTGLO+JL-1)
   ENDDO
   CALL SC2WRG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGPP)
 ENDDO
 DEALLOCATE(ZGPP)
 
-WRITE(NULOUT,'(''   ecriture champ de rappel SST terminee'',/)')
+WRITE(NULOUT,'('' Ecriture champ de rappel SST terminee'',/)')
 
 !**----------------------------------------------------------------------------
 RETURN

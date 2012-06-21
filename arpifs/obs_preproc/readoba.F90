@@ -35,16 +35,16 @@ SUBROUTINE READOBA
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR
+USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR,LSCREEN
 USE YOMOBA   , ONLY : ROBDD1   ,ROBDD2   ,MOBDD1   ,&
             &MOBDD2   ,COBDD1   ,COBDD2
 USE YOMCMDDR
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMDB
-USE YOMCMA   , ONLY : LECFIO
+USE YOMCMA   , ONLY : LECFIO   ,NRESUPD
 USE MPL_MODULE
 USE YOMMP    , ONLY : MYPROC
-
+USE YOMOBS   , ONLY : LMKCMARPL, LRPLSWAPOUT
 
 IMPLICIT NONE
 
@@ -61,22 +61,106 @@ logical, save :: LLflpcheck = .FALSE.
 logical, save :: LLfirst_time = .TRUE.
 REAL_B :: ZINFO(0)
 character(len=1) CL_print_ddrs
+INTEGER_M :: imxupd, inantim, inandat
+INTEGER_M :: itslots, ileft_margin, iright_margin
+character(len=20) clenv
+LOGICAL   :: LLSAVE, LLSWAPOUT
+INTEGER_M :: inproca, inprocb, idummy, ienv
+logical :: LLdummy
+
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+#include "abortdb.h"
+#include "opendb.h"
+#include "shuffle_odb.h"
+END INTERFACE
 
 #include "openmp_obs.h"
 !     ------------------------------------------------------------------
 !*       1.       INITIAL DEFINITIONS
 !                 -------------------
 
+CALL GSTATS(70,0)
+
 !--ODB
 CALL getenv('ODB_CMA', CL_dbname)
 if (CL_dbname /= ' ') then
   CALL getenv('ODB_CMA_MODE', CL_dbmode)
   if (CL_dbmode == ' ') CL_dbmode = 'OLD' ! Could be 'READONLY', too; for testing etc. purposes
-  CALL OPENDB(trim(CL_dbname), trim(CL_dbmode), INFO, 2)
+
+  if (LMKCMARPL .and. LRPLSWAPOUT .and. &
+      (CL_dbmode == 'READONLY' .or. CL_dbmode == 'readonly')) then
+    LRPLSWAPOUT = .false.
+  endif
+
+  CALL OPENDB(trim(CL_dbname), trim(CL_dbmode), INFO, size(INFO))
   if (MYPROC == 1) THEN
     WRITE(NULERR,*) 'READOBA: Opened ODB-database="'//trim(CL_dbname)//&
                     ' with mode="'//trim(CL_dbmode)//'" : npools & $NMXUPD are ',INFO(1:2),&
                     ' LECFIO=',LECFIO
+  endif
+
+  if (LSCREEN .and. CL_dbname == 'ECMA') then ! To reduce I/O ...
+    CALL getenv('ODB_MERGEODB_DIRECT', clenv)
+    ienv = 0
+    if (clenv /= ' ') read(clenv,*) ienv
+
+    if (ienv == 1) then ! perform incore MERGEODB and keep database open
+      LLSAVE    = .TRUE.
+      LLSWAPOUT = .FALSE. ! to avoid I/O-burst
+
+      !-- Reserved no. of updates from MXUP_TRAJ or rely on $NMXUPD in database layout
+      CALL getenv('MXUP_TRAJ', clenv)
+      NRESUPD = info(2) ! from OPENDB; the best we can offer as an initial value
+      imxupd = -1
+      if (clenv /= ' ') then
+        read(clenv,*) imxupd
+        NRESUPD = imxupd
+      endif
+
+      !-- Share some settings from CCMA (small change to ifstraj-script required)
+      CALL getenv('ODB_CCMA_TSLOTS', clenv)
+      itslots = 1
+      if (clenv /= ' ') read(clenv,*) itslots
+    
+      CALL getenv('ODB_CCMA_LEFT_MARGIN', clenv)
+      ileft_margin = 0
+      if (clenv /= ' ') read(clenv,*) ileft_margin
+
+      CALL getenv('ODB_CCMA_RIGHT_MARGIN', clenv)
+      iright_margin = 0
+      if (clenv /= ' ') read(clenv,*) iright_margin
+
+      !-- Analysis date & time (note: NANTIM & NANDAT not available at this stage yet !!)
+      CALL getenv('BASETIME', clenv) ! Format: YYYYMMDDHH --> dat=YYYYMMDD, tim=HH * 10000
+      if (clenv /= ' ') then
+        read(clenv,'(i8,i2)') inandat, inantim
+        inantim = inantim * 10000
+      else
+        WRITE(NULERR,*) 'READOBA: Warning : BASETIME environment variable not defined !!'
+        inandat = -1
+        inantim = -1
+      endif
+
+      !-- dummies --
+      inproca = NPROC
+      inprocb = 1
+      LLdummy = .FALSE.
+      idummy = 0
+
+      !-- Run incore MERGEODB on already opened ECMA-database
+      !   (compare with ../var/writeoba.F90 for CCMA direct creation procedure)
+      CALL GSTATS(71,0)
+      CALL SHUFFLE_ODB(NULOUT, 'ECMA', 'ECMA', &
+                       LLSAVE, LLSWAPOUT, &
+                       inandat, inantim, imxupd, &
+                       ileft_margin, iright_margin, &
+                       itslots, &
+                       inproca, inprocb, &
+                       idummy, LLdummy, LLdummy)
+      CALL GSTATS(71,1)
+    endif ! if (ienv == 1) then ...
   endif  
 else
   CALL ABOR1('READOBA: Undefined ODB_CMA')
@@ -167,5 +251,8 @@ CALL CONVDDR(1,ZDDRS,&
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !    -------------------------------------------------------------------
+
+CALL GSTATS(70,1)
+
 RETURN
 END SUBROUTINE READOBA

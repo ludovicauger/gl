@@ -10,7 +10,7 @@ SUBROUTINE RADCLB(KLEV   ,KRLON  ,KRLONR ,KSPROMA &
 !------------------------               
                  &,PSWV   ,PSTRSO ,PSLWFC &
                  &,PSSWFC ,PSFRTH ,PSFRSO ,PSFRSOD,PSEMIT &
-                 &,PSSUDU &
+                 &,PSSUDU ,PSUVDF ,PSPARF &
                  &)
 
 !**** *RADCLB* - LOAD BALANCE RADIATION COARSE GRID POINTS
@@ -54,6 +54,7 @@ SUBROUTINE RADCLB(KLEV   ,KRLON  ,KRLONR ,KSPROMA &
 !        JJMorcrette 01-06-29 reordering aerosols
 !        GMozdzynski 01-01-02 : make mailbox size safe
 !        JJMorcrette 01-10-10 : CCNs
+!        JJMorcrette 02-09-01 : PAR & UV
 !     ------------------------------------------------------------------
 
 
@@ -68,6 +69,7 @@ USE YOMPRAD  , ONLY : NRIMAXT  ,NRIMAXLT ,NRLPRCS  ,NRIMAXLA ,&
             &NRIMAXLB ,NRIMAXLN, NRLBCHUNKS, NRLRCHUNKS ,&
             &NRLBPOINTS, NRLRPOINTS, NRLBDATA, NRLRDATA
 USE MPL_MODULE
+USE YOMGSTATS, ONLY : LSYNCSTATS
 
 
 IMPLICIT NONE
@@ -115,9 +117,11 @@ REAL_B :: PSALD  (KSPROMA,NSW)&
    &, PSFRSO (KSPROMA,KLEV+1)&
    &, PSFRSOD(KSPROMA)&
    &, PSEMIT (KSPROMA)&
-   &, PSSUDU (KSPROMA)
+   &, PSSUDU (KSPROMA)&
+   &, PSUVDF (KSPROMA)&
+   &, PSPARF (KSPROMA)
 
-REAL_B :: ZBUF(NCOMBFLEN)
+REAL_B,ALLOCATABLE :: ZBUF(:)
 
 INTEGER_M :: ILBOFF(NRLPRCS)
 
@@ -131,6 +135,8 @@ INTEGER_M :: IBEG, IBUFLEN, IEND, ilrecv, IPOS,&
 
 
 ! SIMPLE CONFIDENCE TEST
+
+ALLOCATE( ZBUF(NCOMBFLEN))
 
 IF( KRLON /= NRIMAXT )THEN
   WRITE(NULOUT,'(" RADCLB AT 100, INTERNAL ERROR 1",&
@@ -178,6 +184,7 @@ IF( LDIR )THEN
 
 ! ARE WE A SENDER
 
+    CALL GSTATS(614,0)
     IF( NRIMAXT > NRIMAXLT )THEN
       KRLONR=NRIMAXLT
       DO JJP=1,NRLPRCS
@@ -207,9 +214,11 @@ IF( LDIR )THEN
             ZBUF(IPOS+ 8)=PSFRSOD(JL)
             ZBUF(IPOS+ 9)=PSEMIT(JL)
             ZBUF(IPOS+10)=PSSUDU(JL)
-            ZBUF(IPOS+11)=PSBAS (JL)
-            ZBUF(IPOS+12)=PSTOP (JL)
-            IPOS=IPOS+12
+            ZBUF(IPOS+11)=PSUVDF(JL)
+            ZBUF(IPOS+12)=PSPARF(JL)
+            ZBUF(IPOS+13)=PSBAS (JL)
+            ZBUF(IPOS+14)=PSTOP (JL)
+            IPOS=IPOS+14
           ENDDO
           DO JK=1,KLEV
             DO JL=IBEG,IEND
@@ -301,9 +310,11 @@ IF( LDIR )THEN
             PSFRSOD(JL)=ZBUF(IPOS+ 8)
             PSEMIT (JL)=ZBUF(IPOS+ 9)
             PSSUDU (JL)=ZBUF(IPOS+10)
-            PSBAS  (JL)=ZBUF(IPOS+11)
-            PSTOP  (JL)=ZBUF(IPOS+12)
-            IPOS=IPOS+12
+            PSUVDF (JL)=ZBUF(IPOS+11)
+            PSPARF (JL)=ZBUF(IPOS+12)
+            PSBAS  (JL)=ZBUF(IPOS+13)
+            PSTOP  (JL)=ZBUF(IPOS+14)
+            IPOS=IPOS+14
           ENDDO
           DO JK=1,KLEV
             DO JL=IBEG,IEND
@@ -349,12 +360,15 @@ IF( LDIR )THEN
         ENDIF
       ENDDO
     ENDIF
+    CALL GSTATS(614,1)
 
 ! Perform barrier synchronisation to guarantee all processors have
 ! completed communication
 
     IF( NPROC > 1 )THEN
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(708,0)
       CALL MPL_BARRIER(CDSTRING='RADCLB(L):')
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(708,1)
     ENDIF
 
   ENDDO
@@ -374,6 +388,7 @@ ELSE
 
 ! ARE WE A SENDER
 
+    CALL GSTATS(614,0)
     IF( NRIMAXT < NRIMAXLT )THEN
       DO JJP=1,NRLPRCS
         IPOINTS=MIN(NRLRPOINTS,NRIMAXLN(JJP)-(JCHUNK-1)*NRLRPOINTS)
@@ -387,9 +402,11 @@ ELSE
             ZBUF(IPOS+2)=PSFRSOD(JL)
             ZBUF(IPOS+3)=PSEMIT(JL)
             ZBUF(IPOS+4)=PSSUDU(JL)
-            ZBUF(IPOS+5)=PSBAS (JL)
-            ZBUF(IPOS+6)=PSTOP (JL)
-            IPOS=IPOS+6
+            ZBUF(IPOS+5)=PSUVDF(JL)
+            ZBUF(IPOS+6)=PSPARF(JL)
+            ZBUF(IPOS+7)=PSBAS (JL)
+            ZBUF(IPOS+8)=PSTOP (JL)
+            IPOS=IPOS+8
           ENDDO
     
           DO JK=1,KLEV+1
@@ -439,9 +456,11 @@ ELSE
             PSFRSOD(JL)=ZBUF(IPOS+2)
             PSEMIT (JL)=ZBUF(IPOS+3)
             PSSUDU (JL)=ZBUF(IPOS+4)
-            PSBAS  (JL)=ZBUF(IPOS+5)
-            PSTOP  (JL)=ZBUF(IPOS+6)
-            IPOS=IPOS+6
+            PSUVDF (JL)=ZBUF(IPOS+5)
+            PSPARF (JL)=ZBUF(IPOS+6)
+            PSBAS  (JL)=ZBUF(IPOS+7)
+            PSTOP  (JL)=ZBUF(IPOS+8)
+            IPOS=IPOS+8
           ENDDO
     
           DO JK=1,KLEV+1
@@ -461,18 +480,22 @@ ELSE
         ENDIF
       ENDDO
     ENDIF
+    CALL GSTATS(614,1)
   
 ! Perform barrier synchronisation to guarantee all processors have
 ! completed communication
 
     IF( NPROC > 1 )THEN
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(708,0)
       CALL MPL_BARRIER(CDSTRING='RADCLB(R):')
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(708,1)
     ENDIF
 
   ENDDO
 
 ENDIF
 
+DEALLOCATE(ZBUF)
 
 
 RETURN

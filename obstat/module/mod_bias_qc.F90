@@ -85,22 +85,24 @@
   IF (nchan < 3 ) STOP 'Need channel 3 for GOES QC'
 
   l_qc = .true.
+  itime=ihour*100 + imin
 
   IF (isat == 252) THEN
-     itime=ihour*100 + imin
      IF (itime >= 0330 .and. itime < 0730 ) l_qc = .false.
+  ELSEIF (isat == 253) THEN
+     IF (itime >= 1830 .or. itime < 0130 ) l_qc = .false.
   ELSEIF (isat == 254) THEN
-     itime=ihour*100 + imin
      IF (itime >= 0800 .and. itime < 1000 ) l_qc = .false.
+  ELSEIF (isat == 256) THEN
+     IF (itime >= 0330 .and. itime < 0730 ) l_qc = .false.
   ENDIF
 
   IF (zoro       > 1500.  ) l_qc = .false.
   IF (zangle     > 60.    ) l_qc = .false.
+  IF (csr_info_wv(1) < 40.) l_qc = .false.
 
   IF (l_sea) THEN
      IF (fgdep_win(3) < -3.) l_qc = .false.
-  ELSE
-     IF (csr_info_wv(1) < 40.) l_qc = .false.
   ENDIF
 
   RETURN

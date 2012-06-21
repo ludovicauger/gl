@@ -1,3 +1,4 @@
+
  MODULE varindex_module
 #include "tsmbkind.h"
 
@@ -5,7 +6,7 @@
 
 !   hdr table
 !   ---------
-    INTEGER_M, parameter :: hdrlen=25
+    INTEGER_M, parameter :: hdrlen=26
 
     character(len=64) , dimension(hdrlen)  :: hdrname
     INTEGER_M           , dimension(hdrlen)  :: hdridx
@@ -21,7 +22,7 @@
 !   body table
 !   ----------
 
-    INTEGER_M, parameter :: bodylen=19
+    INTEGER_M, parameter :: bodylen=20
 
     character(len=64) , dimension(bodylen) :: bodyname
     INTEGER_M           , dimension(bodylen) :: bodyidx
@@ -31,6 +32,7 @@
     INTEGER_M                                :: j_press,j_press_rl, j_obsvalue
     INTEGER_M                                :: j_aux1, j_event2, j_ppcode, j_level
     INTEGER_M                                :: j_an_depar,j_fg_depar,j_fg_check_1, j_fg_check_2
+    INTEGER_M                                :: j_biascorr
 
 !   errstat table
 !   -------------
@@ -186,5 +188,20 @@
 
     type (reo3_t) :: idx_reo3
  
+!   atovs_pred table
+
+    INTEGER_M, parameter                       :: atovs_predlen=17
+
+    character(len=64)   , dimension(atovs_predlen) :: atovs_predname
+    INTEGER_M           , dimension(atovs_predlen) :: atovs_predidx
+    type atovs_pred_t
+    INTEGER_M                                  :: i_predictor_1, i_predictor_2,i_predictor_3,i_predictor_4
+    INTEGER_M                                  :: i_predictor_5, i_predictor_6,i_predictor_7,i_predictor_8
+    INTEGER_M                                  :: i_predictor_9, i_predictor_10, i_predictor_11, i_predictor_12
+    INTEGER_M                                  :: i_predictor_13,i_predictor_14, i_predictor_15, i_predictor_16
+    INTEGER_M                                  :: i_skintemp
+    end type atovs_pred_t
+
+    type (atovs_pred_t) :: idx_atovs_pred
 
 END MODULE varindex_module

@@ -90,7 +90,7 @@ SUBROUTINE CUBASEN &
 
 !    *KCBOT*       CLOUD BASE LEVEL !    
 !    *KCTOP*       CLOUD TOP LEVEL = HEIGHEST HALF LEVEL 
-!				     WITH A NON-ZERO CLOUD UPDRAFT.
+!                  WITH A NON-ZERO CLOUD UPDRAFT.
 !    *KBOTSC*      CLOUD BASE LEVEL OF BL-CLOUDS
 !    *KDPL*        DEPARTURE LEVEL
 !    *PCAPE*       PSEUDOADIABATIQUE max CAPE (J/KG)
@@ -146,7 +146,7 @@ REAL_B ::     PTENH(KLON,KLEV),       PQENH(KLON,KLEV),&
              &PWUBASE(KLON),          PCAPE(KLON)
 
 INTEGER_M ::  KLAB(KLON,KLEV),        KCTOP(KLON),&
-              KCBOT(KLON),	      KBOTSC(KLON),&
+              KCBOT(KLON),            KBOTSC(KLON),&
               KDPL(KLON)
 
 INTEGER_M ::  ICTOP(KLON),            ICBOT(KLON),&
@@ -160,7 +160,7 @@ LOGICAL   ::  LDCUM(KLON),            LDSC(KLON),&
 !             LOCAL STORAGE
 !             ----- -------
 
-LOGICAL ::     LLFLAG(KLON), 	LDBASE(KLON),&
+LOGICAL ::     LLFLAG(KLON),    LDBASE(KLON),&
              & LLGO_ON(KLON),   LDFLUX,&
              & LLDEEP(KLON),    LLDCUM(KLON),& !*UPG PB
              & LLDSC(KLON),     LLFIRST(KLON)
@@ -177,27 +177,27 @@ REAL_B    :: ZS(KLON,KLEV),&
             &ZSUH (KLON,KLEV),&
             &ZWU2H(KLON,KLEV),&
             &ZBUOH(KLON,KLEV)
-REAL_B ::     ZQOLD(KLON),	ZPH(KLON)
-REAL_B :: ZMIX(KLON)	   
+REAL_B :: ZQOLD(KLON),ZPH(KLON)
+REAL_B :: ZMIX(KLON)
 REAL_B :: ZDZ(KLON),zcbase(klon)
 
 REAL_B ::    ZLU(KLON,KLEV),   ZQU(KLON,KLEV),&
             &ZTU(KLON,KLEV), &
             &ZUU(KLON,KLEV),   ZVU(KLON,KLEV)
 
-REAL_B :: ZCAPE(KLON,KLEV) ! local for CAPE at every departure level	   
+REAL_B :: ZCAPE(KLON,KLEV) ! local for CAPE at every departure level
 
 
 
 
 REAL_B :: ZBUOF, ZZ, ZC1, ZC2, ZEPSADD
-REAL_B :: ZRHO		! DENSITY AT SURFACE    		(KG/M^3) 
-REAL_B :: ZUST		! U_STAR  				(M/S)
-REAL_B :: ZKHVFL	! SURFACE BUOYANCY FLUX			(K M/S)
-REAL_B :: ZWS	    ! SIGMA_W            AT LOWEST MODEL HALFLEVEL	(M/S)
-REAL_B :: ZQEXC	    ! HUMIDITY    EXCESS AT LOWEST MODEL HALFLEVEL	(#)
-REAL_B :: ZTEXC	    ! TEMPERATURE EXCESS AT LOWEST MODEL HALFLEVEL	(K)
-REAL_B :: ZEPS	    ! FRACTIONAL ENTRAINMENT RATE   [M^-1]
+REAL_B :: ZRHO      ! DENSITY AT SURFACE (KG/M^3) 
+REAL_B :: ZUST      ! U_STAR (M/S)
+REAL_B :: ZKHVFL    ! SURFACE BUOYANCY FLUX (K M/S)
+REAL_B :: ZWS       ! SIGMA_W            AT LOWEST MODEL HALFLEVEL (M/S)
+REAL_B :: ZQEXC     ! HUMIDITY    EXCESS AT LOWEST MODEL HALFLEVEL (#)
+REAL_B :: ZTEXC     ! TEMPERATURE EXCESS AT LOWEST MODEL HALFLEVEL (K)
+REAL_B :: ZEPS      ! FRACTIONAL ENTRAINMENT RATE   [M^-1]
 REAL_B :: ZTVENH    ! ENVIRONMENT VIRTUAL TEMPERATURE AT HALF LEVELS (K)  
 REAL_B :: ZTVUH     ! UPDRAFT VIRTUAL TEMPERATURE AT HALF LEVELS     (K)
 REAL_B :: ZLGLAC    ! UPDRAFT LIQUID WATER FROZEN IN ONE LAYER
@@ -287,7 +287,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
      ZUU(JL,JKK) =PUEN(JL,JKK)*(PAPH(JL,JKK+1)-PAPH(JL,JKK))
      ZVU(JL,JKK) =PVEN(JL,JKK)*(PAPH(JL,JKK+1)-PAPH(JL,JKK))
      ZRHO  = PAPH(JL,JKK+1)/(RD*(PTEN(JL,JKK)*(1.+RETV*PQEN(JL,JKK))))
-     ZUST  = MAX(SQRT(PSSTRU(JL)**2 + PSSTRV(JL)**2),REPUST)
+   ! ZUST  = MAX(SQRT(PSSTRU(JL)**2 + PSSTRV(JL)**2),REPUST)
+     ZUST  = .1_JPRB
      ZKHVFL  = (PAHFS(JL,JKK+1)/RCPD+&
       &  RETV*PTEN(JL,JKK)*PQHFL(JL,JKK+1)&
       &  )/ZRHO
@@ -335,7 +336,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
        ZTVUH             = (_ONE_+RETV*ZQU(JL,JKK))*ZTU(JL,JKK)
        ZBUOH(JL,JKK) = (ZTVUH-ZTVENH)*RG/ZTVENH
      ELSE
-       LLGO_ON(JL)=.FALSE.	! non-convective point
+       LLGO_ON(JL)=.FALSE.     ! non-convective point
      ENDIF
     END IF
    ENDDO

@@ -1,4 +1,4 @@
-SUBROUTINE WRITE_SPEC(cfile, spec)
+SUBROUTINE WRITE_SPEC(cdfile, spec,ldfirst)
 
 !     Purpose.
 !     --------
@@ -15,18 +15,20 @@ SUBROUTINE WRITE_SPEC(cfile, spec)
 
 #include "tsmbkind.h"
 
-USE YOMLUN, ONLY: NULERR
+USE YOMLUN, ONLY: NULERR,NULOUT
 USE YOMMSC, ONLY: NINTLEN
 USE YOMCT0, ONLY: NPRTRW, LELAM
 USE YOMMP , ONLY: MYPROC, MYSETV, MYSETW
 USE MPL_MODULE
 USE GRIB_HEADER_DEF
 USE SPECTRAL_FIELDS
+USE YOMGSTATS, ONLY : LSYNCSTATS
 
 IMPLICIT NONE
 
-CHARACTER(LEN=*), INTENT(IN) :: cfile
+CHARACTER(LEN=*), INTENT(IN) :: cdfile
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: spec
+LOGICAL, INTENT(IN) :: LDFIRST
 
 TYPE(GRIB_HEADER) :: grib_head
 REAL_B, ALLOCATABLE :: zspecg(:,:), zbufs(:), zbufr(:)
@@ -34,8 +36,9 @@ INTEGER_M, ALLOCATABLE :: igrib(:)
 INTEGER_M, ALLOCATABLE :: ispec2l(:), ilens(:), ioffs(:), ilenr(:), ioffr(:)
 INTEGER_M :: jm, im, ilev, jlev, ii, jl, jf, jn, jir, jsg, ierr, il, js
 INTEGER_M :: imaxlev, ileft, idone, iunit, ilen, iword, ja, ileng
-CHARACTER(LEN=128) :: cfilelev
+CHARACTER(LEN=128) :: clfilelev
 CHARACTER(LEN=3) :: clev
+CHARACTER(LEN=1) :: clmode
 LOGICAL :: llrecv
 
 INTERFACE
@@ -45,6 +48,12 @@ END INTERFACE
 ! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 
 IF (LELAM) CALL ABOR1(' WRITE_SPEC: lelam case not implemented ')
+
+IF(LDFIRST) THEN
+  CLMODE='w'
+ELSE
+  CLMODE='a'
+ENDIF
 
 ALLOCATE(igrib(spec%nspec2g))
 CALL allocate_grib_header(grib_head)
@@ -68,6 +77,7 @@ ALLOCATE(zspecg(spec%nspec2g,spec%ns3d))
 imaxlev=(spec%nflevl-1)/NPRTRW + 1
 ilev=0
 DO jlev=1,imaxlev
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(659,0)
   ileft=spec%nflevl-ilev
   idone=MIN(NPRTRW,ileft)
 
@@ -116,10 +126,11 @@ DO jlev=1,imaxlev
    & CDSTRING='WRITE_SPEC:')
 
   DEALLOCATE(zbufs)
-
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(659,1)
 
   IF (llrecv) THEN
     ii=0
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(659,0)
     DO ja=1,NPRTRW
       DO jf=1,spec%ns3d
         DO jm=1,spec%numpp(ja)
@@ -134,15 +145,18 @@ DO jlev=1,imaxlev
         ENDDO
       ENDDO
     ENDDO
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(659,1)
     IF (ii/=spec%ns3d*spec%nspec2g) &
       & CALL ABOR1('WRITE_SPEC: received messages wrong length')
 
     il=spec%nptrll(MYSETV)+ilev+MYSETW-1
     write(clev,'(I3.3)')il
-    cfilelev=cfile//'L'//clev
+    clfilelev=cdfile//'L'//clev
 
 !   Write fields
-    CALL PBOPEN(iunit,cfilelev,'w',ierr)
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1742,0)
+    CALL PBOPEN(iunit,clfilelev,clmode,ierr)
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1742,1)
     IF (ierr /= 0) THEN
       write(nulerr,*) 'WRITE_SPEC: PBOPEN returned error code ',ierr
       CALL ABOR1 ('WRITE_SPEC: error in PBOPEN')
@@ -154,23 +168,29 @@ DO jlev=1,imaxlev
          & grib_head%nsec3,grib_head%nsec4sp, &
          & zspecg(:,jf),KSMAX=spec%nsmax)
 
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,0)
       CALL GRIBEX(grib_head%nsec0,grib_head%nsec1,grib_head%nsec2sp, &
                 & grib_head%rsec2,grib_head%nsec3,grib_head%rsec3, &
                 & grib_head%nsec4sp,zspecg(:,jf), &
                 & spec%nspec2g,igrib,spec%nspec2g,iword,'C',ierr)
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,1)
       IF (ierr /= 0) THEN
         write(nulerr,*) 'WRITE_SPEC_GRIB: GRIBEX returned error code ',ierr
         CALL ABOR1 ('WRITE_SPEC_GRIB: error in GRIBEX')
       ENDIF
 
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1743,0)
       CALL PBWRITE(iunit,igrib,iword*NINTLEN,ierr)
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1743,1)
       IF (ierr < 0) THEN
         write(nulerr,*) 'WRITE_SPEC: PBWRITE returned error code ',ierr
         CALL ABOR1 ('WRITE_SPEC: error in PBWRITE')
       ENDIF
     ENDDO
 
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1744,0)
     CALL PBCLOSE(iunit,ierr)
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1744,1)
     IF (ierr /= 0) THEN
       write(nulerr,*) 'WRITE_SPEC: PBCLOSE returned error code ',ierr
       CALL ABOR1 ('WRITE_SPEC: error in PBCLOSE')
@@ -193,6 +213,7 @@ IF (spec%ns2d>0) THEN
   ALLOCATE(zbufs(ilen))
 
 ! Pack message
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(659,0)
   ii=0
   DO jf=1,spec%ns2d
     DO js=1,spec%nspec2
@@ -218,10 +239,12 @@ IF (spec%ns2d>0) THEN
                  & CDSTRING='WRITE_SPEC')
 
   DEALLOCATE(zbufs)
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(659,1)
 
   IF (MYSETW==NPRTRW) THEN
     ALLOCATE(zspecg(spec%nspec2g,spec%ns2d))
 
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(659,0)
     ii=0
     DO ja=1,NPRTRW
       DO jf=1,spec%ns2d
@@ -237,13 +260,16 @@ IF (spec%ns2d>0) THEN
         ENDDO
       ENDDO
     ENDDO
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(659,1)
 
     il=0
     write(clev,'(I3.3)')il
-    cfilelev=cfile//'L'//clev
+    clfilelev=cdfile//'L'//clev
 
 !   Write fields
-    CALL PBOPEN(iunit,cfilelev,'w',ierr)
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1742,0)
+    CALL PBOPEN(iunit,clfilelev,clmode,ierr)
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1742,1)
     IF (ierr /= 0) THEN
       write(nulerr,*) 'WRITE_SPEC: PBOPEN returned error code ',ierr
       CALL ABOR1 ('WRITE_SPEC: error in PBOPEN')
@@ -255,15 +281,19 @@ IF (spec%ns2d>0) THEN
          & grib_head%nsec3,grib_head%nsec4sp, &
          & zspecg(:,jf),KSMAX=spec%nsmax)
 
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,0)
       CALL GRIBEX(grib_head%nsec0,grib_head%nsec1,grib_head%nsec2sp, &
                 & grib_head%rsec2,grib_head%nsec3,grib_head%rsec3, &
                 & grib_head%nsec4sp,zspecg(:,jf), &
                 & spec%nspec2g,igrib,spec%nspec2g,iword,'C',ierr)
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,1)
       IF (ierr /= 0) THEN
         write(nulerr,*) 'WRITE_SPEC_GRIB: GRIBEX 2D returned error code ',ierr
         CALL ABOR1 ('WRITE_SPEC_GRIB: error in GRIBEX')
       ENDIF
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1743,0)
       CALL PBWRITE(iunit,igrib,iword*NINTLEN,ierr)
+      IF (.NOT.LSYNCSTATS) CALL GSTATS(1743,1)
 
       IF (ierr < 0) THEN
         write(nulerr,*) 'WRITE_SPEC: PBWRITE returned error code ',ierr
@@ -271,7 +301,9 @@ IF (spec%ns2d>0) THEN
       ENDIF
     ENDDO
 
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1744,0)
     CALL PBCLOSE(iunit,ierr)
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(1744,1)
     IF (ierr /= 0) THEN
       write(nulerr,*) 'WRITE_SPEC: PBCLOSE returned error code ',ierr
       CALL ABOR1 ('WRITE_SPEC: error in PBCLOSE')

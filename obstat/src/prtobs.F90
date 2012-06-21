@@ -1,4 +1,4 @@
-subroutine prtobs(pfbk,knbdata,knbdim,knbfbk)
+subroutine prtobs(pfbk,kfbk,knbdata,knbdim,knbfbk_real,knbfbk_int)
 
 !  print all the information related to the obs
 
@@ -6,9 +6,10 @@ use globvar
 use obsdata
 use bufrcodes
 implicit none
-integer, intent(in) :: knbdim,knbfbk  !dimensions of pfbk
-integer, intent(in) :: knbdata         !number of useful lines in zfbk
-real pfbk(knbdim,knbfbk)              !feedback data array e.g. zfbk or zfbmess
+integer, intent(in) :: knbdim,knbfbk_real,knbfbk_int  !dimensions of pfbk
+integer, intent(in) :: knbdata         !number of useful lines in mfbk/rfbk
+real pfbk(knbdim,knbfbk_real)          !feedback data array e.g. rfbk or rfbmess
+integer kfbk(knbdim,knbfbk_real+1:knbfbk_real+knbfbk_int)  !feedback data array e.g. mfbk or mfbmess
 integer jj,ityp,jk,ipar,iins,jbit,iloc
 
 character*8 cstatid
@@ -18,7 +19,8 @@ print*,'-----------------------------------------------------------------'
 print*,'--------- OBS PRINTOUT ------------------------------------------'
 
 ! security: ensure the 2nd dim of pfbk is nbfbk as defined in obsdata.
-if (knbfbk/=nbfbk) call abor1('ERROR prtobs: nbitem arg&obsdata inconsistent')
+if (knbfbk_real/=nbfbk_real .or. knbfbk_int/=nbfbk_int)  &
+    call abor1('ERROR prtobs: nbitem arg&obsdata inconsistent')
 
 do jj=1,knbdata
   print*,'------------data dump-------------'
@@ -67,15 +69,14 @@ do jj=1,knbdata
   print*,cobit(jk),' : ',pfbk(jj,jk)
 
   ! generic bit items: just a loop
-  do jk=idsta,idspe
-    print '(1x,a,'' : '',b32.32)',cobit(jk),int(pfbk(jj,jk))
+  do jk=idsta,idevt
+    print '(1x,a,'' : '',b32.32)',cobit(jk),kfbk(jj,jk)
   enddo
-  if (int(pfbk(jj,irspe))/=0) print*,'   **type-specific report event bit set**'
-  if (int(pfbk(jj,idspe))/=0) print*,'   **type-specific datum  event bit set**'
+  if (kfbk(jj,irspe)/=0) print*,'   **type-specific report event bit set**'
 
   ! explain data status bits
   do jbit=27,30
-    if (btest(int(pfbk(jj,idsta)),31-jbit)) then
+    if (btest(kfbk(jj,idsta),31-jbit)) then
       iloc=0
       do jk=1,size(istabit)
         if (istabit(jk)==jbit) iloc=jk
@@ -90,7 +91,7 @@ do jj=1,knbdata
 
   ! explain report status bits
   do jbit=27,30
-    if (btest(int(pfbk(jj,irsta)),31-jbit)) then
+    if (btest(kfbk(jj,irsta),31-jbit)) then
       iloc=0
         do jk=1,size(istabit)
         if (istabit(jk)==jbit) iloc=jk
@@ -105,7 +106,7 @@ do jj=1,knbdata
 
   ! explain report event bits
   do jbit=0,31
-    if (btest(int(pfbk(jj,irevt)),31-jbit)) then
+    if (btest(kfbk(jj,irevt),31-jbit)) then
       iloc=0
        do jk=1,size(irepevbit)
         if (irepevbit(jk)==jbit) iloc=jk
@@ -120,7 +121,7 @@ do jj=1,knbdata
 
   ! explain data flag bits
   do jbit=15,31
-    if (btest(int(pfbk(jj,idflg)),31-jbit)) then
+    if (btest(kfbk(jj,idflg),31-jbit)) then
       iloc=0
         do jk=1,size(idatflval)
         if (idatflval(jk)==jbit) iloc=jk
@@ -135,7 +136,7 @@ do jj=1,knbdata
 
   ! explain data event bits
   do jbit=4,30
-    if (btest(int(pfbk(jj,idevt)),31-jbit)) then
+    if (btest(mfbk(jj,idevt),31-jbit)) then
       iloc=0
         do jk=1,size(idatevbit)
         if (idatevbit(jk)==jbit) iloc=jk
@@ -153,3 +154,4 @@ enddo
 
 end
 
+ 

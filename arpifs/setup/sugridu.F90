@@ -60,6 +60,7 @@ INTEGER_M :: KFILE
 
 !      -----------------------------------------------------------
 
+CALL GSTATS(24,0)
 
 !*       1.    INITIALIZE UPPER AIR GRIDPOINT FIELD.
 !              -------------------------------------
@@ -83,6 +84,8 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
+
+CALL GSTATS(24,1)
 
 RETURN
 END SUBROUTINE SUGRIDU

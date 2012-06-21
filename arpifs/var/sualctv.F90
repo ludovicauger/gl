@@ -61,31 +61,30 @@ SUBROUTINE SUALCTV
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVL, NFLEVG   ,NFTHER   ,NFD2D    ,NSMAX    ,&
-            &NS3D     ,NS2D     ,NSEFRE  ,NMSMAX
+USE YOMDIM   , ONLY : NFLEVL, NFLEVG, NSMAX  ,NMSMAX
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LCANARI  ,LALLOPR  ,LELAM    , &
                     & NPROC
 USE YOMDIMO  , ONLY : NOBTOVG  ,NOBTOV   ,NOBTOVBP
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCVA   , ONLY : NVATRU   ,NVAFRE   ,NVATOV   ,NVATOVV, &
-            &NVA3D   ,NVA2D    ,VAZX     ,VAZG     ,&
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCVA   , ONLY : NVATOV   ,NVATOVV, NVAPARAM, &
+            &NVA3SP, NVA3GP, NVA3D   ,NVA2D    ,VAZX     ,VAZG     ,&
             &SCALP_DV, RSCALP_DV, SCALPSQRT_DV, RSCALPSQRT_DV
 USE YOMWAVELET,ONLY : LJBWAVELET, N_WAVELET_CUTOFFS,N_WAVELET_SCALES
 USE YOMVAR   , ONLY : LTOVSCV, LMODERR
 USE YOMTVRAD , ONLY : TOVSCVBG ,TOVSCVER ,TOVSCVX  ,TOVSCVX5 ,&
             &NVATOVINDX,NVATOVOFF
+USE YOMGRB   , ONLY : NGRBSP2, NGRBSP3
 USE YOMANCS  , ONLY : RMDI
 USE YEMCVA   , ONLY : NVA1D
 USE YOMMP    , ONLY : MYPROC, MYLEVS
+USE MODEL_ERROR, ONLY: NSERR
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
 LOGICAL LLP
-INTEGER_M :: IU,IV,IVAFIE,JFIE,JVAR,J,JLEV,JV,JL,JSCALE,INPM1,INPP1,IFRE
-INTEGER_M :: iserr, i3d, i2d, i1d, igrb3(NS3D), igrb2(NS3D), ivatovoff
-INTEGER_M :: ii1d(NFLEVG)
+INTEGER_M :: IV,JFIE,JVAR,J,JLEV,JV,JL,JSCALE,INPM1,INPP1,IFRE,ivatovoff
 
 !      -----------------------------------------------------------------
 
@@ -93,16 +92,8 @@ INTEGER_M :: ii1d(NFLEVG)
 !              ---------------
 
 LLP = NPRINTLEV >= 1.OR. LALLOPR
-IU = NULOUT
 IF (LLP) WRITE(NULOUT,'('' SUALCTV PRINTOUTS '')')
-ALLOCATE(NVA3D(NS3D))
-IF(LLP)WRITE(IU,999) 'NVA3D    ',SIZE(NVA3D    ),SHAPE(NVA3D    )
-ALLOCATE(NVA2D(NS2D))
-IF(LLP)WRITE(IU,999) 'NVA2D    ',SIZE(NVA2D    ),SHAPE(NVA2D    )
-IF (LELAM) THEN
-  ALLOCATE(NVA1D(2,NFLEVG))
-  WRITE(NULOUT,999) 'NVA1D    ',SIZE(NVA1D    ),SHAPE(NVA1D    )
-ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       2.    Set default values.
@@ -110,73 +101,16 @@ ENDIF
 
 !        2.1 Set implicit default values
 
-NVATRU  = NSMAX
-NVATOVV=1
-
-IF(NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF/100 == 9)THEN
-  IV=0
+IF (LELAM.AND.(NCONF  /=  131)) THEN
+!cf count for mean U and V in TL/AD models inside control of LAM
+! but not yet active in 4D VAR LAM
+  NVA1D=2
 ELSE
-  IV=1
-ENDIF
-!       Vorticity, divergence + thermodynamic variables
-DO JFIE=1,2+NFTHER
-  NVA3D(JFIE)=IV
-ENDDO
-!       Any passive fields will not be part of the control varaiable
-DO JFIE=2+NFTHER+1,NS3D
-  NVA3D(JFIE)=0
-ENDDO
-DO JFIE=1,NS2D
-  NVA2D(JFIE)=IV
-ENDDO
-
-IF (LELAM) THEN
-  IF (NCONF  /=  131) THEN
-    DO JFIE=1,2
-      DO JLEV=1,NFLEVG
-        NVA1D(JFIE,JLEV)=IV
-      ENDDO
-    ENDDO
-  ELSE
-    DO JFIE=1,2
-      DO JLEV=1,NFLEVG
-        NVA1D(JFIE,JLEV)=0
-      ENDDO
-    ENDDO
-  ENDIF
-ENDIF
-IF( NCONF == 421.OR.NCONF == 422.OR.&
-   &NCONF == 521.OR.NCONF == 522    )THEN
-  DO JFIE=NFD2D+1,NS2D
-    NVA2D(JFIE)=0
-  ENDDO
-ENDIF
-IF(NCONF == 422.OR.NCONF == 522)THEN
-  NVA3D(2)=0
-  NVA2D(1)=0
-ENDIF
-
-IF(   NCONF == 401.OR.NCONF == 501.OR.NCONF == 601 &
- &.OR.NCONF == 131.OR.NCONF == 801) THEN
-  DO JFIE=NFD2D+1,NS2D
-    NVA2D(JFIE)=0
-  ENDDO
-ENDIF
-
-IF (.NOT.LELAM) THEN
-  NVAFRE=(NVATRU+1)*(NVATRU+1)
-ELSE
-  IVAFIE=0
-  DO JV=1,2
-    DO JL=1,NFLEVG
-      IVAFIE=IVAFIE+NVA1D(JV,JL)
-    ENDDO
-  ENDDO
-
-  NVAFRE=NSEFRE
+  NVA1D=0
 ENDIF
 
 !     TOVS control variable.
+NVATOVV=1
 IF(.NOT.LTOVSCV) NVATOVV=0
 NVATOV=NVATOVV*NOBTOVG
 
@@ -187,52 +121,42 @@ IF(LTOVSCV) THEN
   ALLOCATE(TOVSCVER(NOBTOV,NVATOVV))
   ALLOCATE(TOVSCVX(NOBTOV,NVATOVV))
   ALLOCATE(TOVSCVX5(NOBTOV,NVATOVV))
-  ALLOCATE(NVATOVINDX(NOBTOVG))
   ALLOCATE(NVATOVOFF(NPROC))
 !       Dummy values need to be set, because there may be some calls to
 !       cain and chavar etc. BEFORE the real numbers are set (in mkglobstab)
-  DO J=1,NOBTOVG
-    NVATOVINDX(J)=J
-  ENDDO
+
+! This array does not seem to be used anywhere /MH
+!!$  ALLOCATE(NVATOVINDX(NOBTOVG))
+!!$  DO J=1,NOBTOVG
+!!$    NVATOVINDX(J)=J
+!!$  ENDDO
   NVATOVOFF(1)=0
   DO J=2,NPROC
     NVATOVOFF(J)=NVATOVOFF(J-1)+NOBTOVBP(J-1)
   ENDDO
   TOVSCVBG(:,:)=RMDI
   TOVSCVER(:,:)=RMDI
-  IF(LLP)WRITE(IU,999) 'TOVSCVBG',SIZE(TOVSCVBG),SHAPE(TOVSCVBG)
-  IF(LLP)WRITE(IU,999) 'TOVSCVER',SIZE(TOVSCVER),SHAPE(TOVSCVER)
-  IF(LLP)WRITE(IU,999) 'TOVSCVX ',SIZE(TOVSCVX) ,SHAPE(TOVSCVX)
-  IF(LLP)WRITE(IU,999) 'TOVSCVX5',SIZE(TOVSCVX5),SHAPE(TOVSCVX5)
-  IF(LLP)WRITE(IU,999) 'NVATOVINDX',SIZE(NVATOVINDX),SHAPE(NVATOVINDX)
-  IF(LLP)WRITE(IU,999) 'NVATOVOFF',SIZE(NVATOVOFF),SHAPE(NVATOVOFF)
+  IF(LLP)WRITE(NULOUT,999) 'TOVSCVBG',SIZE(TOVSCVBG),SHAPE(TOVSCVBG)
+  IF(LLP)WRITE(NULOUT,999) 'TOVSCVER',SIZE(TOVSCVER),SHAPE(TOVSCVER)
+  IF(LLP)WRITE(NULOUT,999) 'TOVSCVX ',SIZE(TOVSCVX) ,SHAPE(TOVSCVX)
+  IF(LLP)WRITE(NULOUT,999) 'TOVSCVX5',SIZE(TOVSCVX5),SHAPE(TOVSCVX5)
+!!$  IF(LLP)WRITE(NULOUT,999) 'NVATOVINDX',SIZE(NVATOVINDX),SHAPE(NVATOVINDX)
+  IF(LLP)WRITE(NULOUT,999) 'NVATOVOFF',SIZE(NVATOVOFF),SHAPE(NVATOVOFF)
 ENDIF
-!      -----------------------------------------------------------
+
+! -----------------------------------------------------------
 
 !  Setup defaults for control vector type
 
-iserr=0
-i3d=SUM(NVA3D(:))
-i2d=SUM(NVA2D(:))
-igrb3(:)=130
-igrb2(:)=130
 IF (LTOVSCV) THEN
   ivatovoff=nvatovoff(myproc)
 ELSE
   ivatovoff=0
 ENDIF
-IF (LELAM) THEN
-  DO JLEV=1,NFLEVG
-    ii1d(JLEV)=NVA1D(1,JLEV)+NVA1D(2,JLEV)
-  ENDDO
-ELSE
-  ii1d(:)=0
-ENDIF
-i1d=MAXVAL(ii1d(:))
 
-CALL SETUP_CTLVEC(i3d,i2d,i1d,igrb3(1:i3d),igrb2(1:i2d),nsmax,nmsmax,lmoderr,iserr, &
-                & ltovscv,nobtov,nobtovg,nvatovv,lelam,nflevl,nflevg, &
-                & ivatovoff,mylevs)
+CALL SETUP_CTLVEC(NVA3D,NVA2D,NVA1D,NGRBSP3(1:NVA3D),NGRBSP2(1:NVA2D),nsmax,nmsmax, &
+                & lmoderr,nserr,ltovscv,nobtov,nobtovg,nvatovv, &
+                & lelam,nflevl,nflevg,ivatovoff,mylevs,nvaparam)
 
 !      -----------------------------------------------------------
 
@@ -263,24 +187,11 @@ WRITE(NULOUT,999)'RSCALPSQRT',RSCALPSQRT_DV%nsizel
 !              -------
 
 WRITE(UNIT=NULOUT,FMT='('' DEFINITION OF THE CONTROL VARIABLE'')')
-IF (NPRINTLEV >= 1) THEN
-  DO JVAR=1,NS3D
-    WRITE(UNIT=NULOUT,FMT='('' 3D, JVAR= '',I3,4X,I3)')JVAR,NVA3D(JVAR)
-  ENDDO
-  DO JVAR=1,NS2D
-    WRITE(UNIT=NULOUT,FMT='('' 2D, JVAR= '',I3,4X,I3)')JVAR,NVA2D(JVAR)
-  ENDDO
-  IF (LELAM) THEN
-    DO JVAR=1,2
-      WRITE(UNIT=NULOUT,FMT='('' 1D, JVAR= '',I3,2X,35I3)')&
-       &JVAR,(NVA1D(JVAR,JLEV),JLEV=1,NFLEVG)
-    ENDDO
-  ENDIF
+IF (LELAM) THEN
+  WRITE(UNIT=NULOUT,FMT='('' LAM 1D, NVA1D= '',I3)') NVA1D
 ENDIF
-WRITE(UNIT=NULOUT,FMT='('' NVATRU = '',I6 &
-                      &,'' NVAFRE = '',I6,'' LTOVSCV= '',L2 &
-                      &,'' NVATOVV= '',I6,'' NVATOV = '',I6)')&
- &NVATRU,NVAFRE,LTOVSCV,NVATOVV,NVATOV
+WRITE(UNIT=NULOUT,FMT='('' LTOVSCV='',L2,'' NVATOVV='',I6,'' NVATOV='',I6)')&
+  & LTOVSCV,NVATOVV,NVATOV
 WRITE(NULOUT,*)'TOTAL SIZE OF CONTROL VARIABLE=',VAZX%NSIZEG
 
 !      -----------------------------------------------------------------
@@ -288,5 +199,3 @@ WRITE(NULOUT,*)'TOTAL SIZE OF CONTROL VARIABLE=',VAZX%NSIZEG
 
 RETURN
 END SUBROUTINE SUALCTV
-
-

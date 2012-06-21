@@ -34,6 +34,7 @@ SUBROUTINE ELSIN0TA
 !     Modifications.
 !     -------------
 !        Original : 98-11-20
+!           G. Radnoti,03-10-07: GT3BUF-->GMVCPL and its brothers
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -46,7 +47,7 @@ USE YEMDYN   , ONLY : NEFRCL
 USE YOMINI   , ONLY : NEINI   ,LBIAS
 USE YOMDFI   , ONLY : NEDFI
 USE YOMLUN   , ONLY : NULOUT
-USE YEMGT3B  , ONLY : GT3BUF
+USE YEMGT3B  , ONLY : GMVCPL  ,GMVSCPL ,GFLCPL 
 USE YEMCT0   , ONLY : LQCPL   ,NECOAD  ,NECOTL  ,LE0COTA
 
 
@@ -60,10 +61,10 @@ LOGICAL :: LLCONF, LLSWAP
 !*   1. Test logical switches to prevent unforeseen use
 !       -----------------------------------------------
 
-IF (LE0COTA.AND.(.NOT.ALLOCATED(GT3BUF))) THEN
-  WRITE(NULOUT,*) 'THE ATTEMPT WAS MADE TO NULLIFY ARRAY GT3BUF ',&
-   &'WHICH IS NOT YET ALLOCATED'
-  CALL ABOR1('ELSIN0TA: GT3BUF NOT ALLOCATED')
+IF (LE0COTA.AND.(.NOT.ALLOCATED(GMVCPL))) THEN
+  WRITE(NULOUT,*) 'THE ATTEMPT WAS MADE TO NULLIFY ARRAY GMVCPL and the ',&
+   &'other 2 cpl buffers but GMVCPL IS NOT YET ALLOCATED'
+  CALL ABOR1('ELSIN0TA: GMVCPL NOT ALLOCATED')
 ENDIF
 
 IF ((NECOAD >= 1).OR.(NECOTL >= 1)) THEN
@@ -124,8 +125,10 @@ ENDIF
 !       ------------------
 
 IF (LE0COTA) THEN
-  GT3BUF(:) = _ZERO_
-  WRITE(NULOUT,*) ' NSTEP = ',NSTEP,' --- GT3BUF SET TO ZERO'
+  GMVCPL(:,:,:,:) = _ZERO_
+  GMVSCPL(:,:,:) = _ZERO_
+  GFLCPL(:,:,:,:) = _ZERO_
+  WRITE(NULOUT,*) ' NSTEP = ',NSTEP,' --- GMVCPL and its brothers  SET TO ZERO'
 ENDIF
 
 RETURN

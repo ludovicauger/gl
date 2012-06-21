@@ -67,4 +67,6 @@ real mysegnr
 integer lastsegment
 
 end module globvar
+
 !-----------------------------------------------------------------------
+ 

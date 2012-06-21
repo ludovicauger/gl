@@ -92,6 +92,8 @@
     INTEGER_M                 :: ierr
     INTEGER_M                 :: ilen
     INTEGER_M                 :: ioffset
+    INTEGER_M                 :: jscatt_body
+    INTEGER_M                 :: jscatt_body_inc
     REAL_B, dimension(kvals)  :: value 
     INTEGER_M, dimension(jsec0):: sec0
     INTEGER_M, dimension(jsec1):: sec1
@@ -157,12 +159,15 @@ implicit none
       if(subtype >=91 .and. subtype <=106 ) then
          kel=40000
          subsets_to_pack=1
+      elseif(subtype == 206) then
+         kel=720
+         subsets_to_pack=1
       elseif(subtype == 137) then
          kel=720
          subsets_to_pack=125
       elseif(subtype == 57) then
          kel=1400
-         subsets_to_pack=125
+         subsets_to_pack=60
       else
          kel=720
          subsets_to_pack=250
@@ -175,8 +180,19 @@ implicit none
       isubs2=0
       icval=0
 
+!     check if number of rows in scatt and scatt_body table are the same
+
+      if( subtype == 122 ) then
+          if( nrows_scatt /= nrows_scatt_body ) then
+              print*,'Number of rows in scatt tabale and scatt_body table differ.'
+              print*,'nrows_scatt=',nrows_scatt, ' nrows_scatt_body=',nrows_scatt_body
+              call exit(2)
+          end if
+      end if
+
 
       do jhdr=1,nrows_hdr
+
 
         isubs=isubs+1
 
@@ -209,11 +225,13 @@ implicit none
               call bexit(2)
           end if
 
-!         kel=kelem
-!         if(ksup(6) > 1) then
-!            kel=jwork/ksup(6)
-!            if(kel > kelem) kel=kelem
-!         end if
+          if(subtype == 206) then
+             kel=kelem
+             if(ksup(6) > 1) then
+                kel=kvals/ksup(6)
+                if(kel > kelem) kel=kelem
+             end if
+          end if
 
           ierr=0
 !         kpmiss=0   ! paks value as missing value
@@ -230,6 +248,14 @@ implicit none
              call bexit(2)
           end if
 
+          if(subtype == 96) then
+             if(values(21) == 0) then
+                isubs=isubs-1
+                cycle
+             end if
+          end if
+
+
 
           if( first == 1 ) then
 
@@ -243,6 +269,42 @@ implicit none
              sec4=ksec4
 
              jj=0
+             if(subtype == 54 .or. subtype == 55 .or. subtype == 57 .or.  &
+                subtype == 89 .or. subtype == 189) then
+!               Add predictors ( 16)
+                jj=jj+1
+                ktdlst(ktdlen+jj)= 008012
+                jj=jj+1
+                ktdlst(ktdlen+jj)= 010001
+                jj=jj+1
+                ktdlst(ktdlen+jj)= 012061
+                jj=jj+1
+                ktdlst(ktdlen+jj)= 013013
+                jj=jj+1
+                ktdlst(ktdlen+jj)= 013001
+                jj=jj+1
+                ktdlst(ktdlen+jj)= 012001
+                jj=jj+1
+                ktdlst(ktdlen+jj)= 025199
+                jj=jj+1
+                ktdlst(ktdlen+jj)= 011002
+                jj=jj+1
+                ktdlst(ktdlen+jj)= 010003
+                jj=jj+1
+                ktdlst(ktdlen+jj)= 010003
+                jj=jj+1
+                ktdlst(ktdlen+jj)= 012061
+                jj=jj+1
+                ktdlst(ktdlen+jj)= 013016
+                jj=jj+1
+                ktdlst(ktdlen+jj)= 012061
+                jj=jj+1
+                ktdlst(ktdlen+jj)= 012061
+                jj=jj+1
+                ktdlst(ktdlen+jj)= 010003
+                jj=jj+1
+                ktdlst(ktdlen+jj)= 010003
+             end if
              if(subtype == 122 ) then
                 jj=jj+1
                 ktdlst(ktdlen+jj)=001031
@@ -267,15 +329,35 @@ implicit none
              ktdlst(ktdlen+jj)=033232
              jj=jj+1
              if(subtype >=91 .and. subtype <= 92) then
-                ktdlst(ktdlen+jj)=033225
+                ktdlst(ktdlen+jj)=033226
               elseif(subtype >=95 .and. subtype <= 96) then
                 ktdlst(ktdlen+jj)=033226
              elseif(subtype >=101 .and. subtype <= 106) then
                 ktdlst(ktdlen+jj)=033225
-             elseif(subtype == 65 ) then
+             elseif(subtype == 65 .or. subtype == 75 ) then
                 ktdlst(ktdlen+jj)=033227
              elseif(subtype == 122) then
                 ktdlst(ktdlen+jj)=033229
+             elseif(subtype == 137) then
+                ktdlst(ktdlen+jj)=033229
+             elseif(subtype >=21 .and. subtype <=23 ) then
+                ktdlst(ktdlen+jj)=033224
+             elseif(subtype >= 142 .and. subtype <=145 ) then
+                ktdlst(ktdlen+jj)=033222
+             elseif(subtype >=82 .and. subtype <=83) then
+                ktdlst(ktdlen+jj)=033223
+             elseif(subtype == 87) then
+                ktdlst(ktdlen+jj)=033223
+             elseif(subtype == 164 ) then
+                ktdlst(ktdlen+jj)=033228
+             elseif(subtype == 206 ) then
+                ktdlst(ktdlen+jj)=033227
+             elseif(subtype >= 54 .and. subtype <= 57) then
+                ktdlst(ktdlen+jj)=033227
+             elseif(subtype == 89 ) then
+                ktdlst(ktdlen+jj)=033227
+             elseif(subtype == 189 ) then
+                ktdlst(ktdlen+jj)=033227
              else
                 ktdlst(ktdlen+jj)=033221
              end if
@@ -320,19 +402,54 @@ implicit none
 !     value(iptsub+1:iptsub+ktdexl)=values(iptsub2+1:iptsub2+ktdexl)
 
       jjj=0
+      if(subtype == 54 .or. subtype == 55 .or. subtype == 57 .or.  &
+         subtype == 89 .or. subtype == 189 ) then
+         jjj=jjj+1
+         value(ktdexl+jjj+iptsub)=atovs_pred(jhdr,i_predictor_1)
+         jjj=jjj+1
+         value(ktdexl+jjj+iptsub)=atovs_pred(jhdr,i_predictor_2)
+         jjj=jjj+1
+         value(ktdexl+jjj+iptsub)=atovs_pred(jhdr,i_predictor_3)
+         jjj=jjj+1
+         value(ktdexl+jjj+iptsub)=atovs_pred(jhdr,i_predictor_4)
+         jjj=jjj+1
+         value(ktdexl+jjj+iptsub)=atovs_pred(jhdr,i_predictor_5)
+         jjj=jjj+1
+         value(ktdexl+jjj+iptsub)=atovs_pred(jhdr,i_predictor_6)
+         jjj=jjj+1
+         value(ktdexl+jjj+iptsub)=atovs_pred(jhdr,i_predictor_7)
+         jjj=jjj+1
+         value(ktdexl+jjj+iptsub)=atovs_pred(jhdr,i_predictor_8)
+         jjj=jjj+1
+         value(ktdexl+jjj+iptsub)=atovs_pred(jhdr,i_predictor_9)
+         jjj=jjj+1
+         value(ktdexl+jjj+iptsub)=atovs_pred(jhdr,i_predictor_10)
+         jjj=jjj+1
+         value(ktdexl+jjj+iptsub)=atovs_pred(jhdr,i_predictor_11)
+         jjj=jjj+1
+         value(ktdexl+jjj+iptsub)=atovs_pred(jhdr,i_predictor_12)
+         jjj=jjj+1
+         value(ktdexl+jjj+iptsub)=atovs_pred(jhdr,i_predictor_13)
+         jjj=jjj+1
+         value(ktdexl+jjj+iptsub)=atovs_pred(jhdr,i_predictor_14)
+         jjj=jjj+1
+         value(ktdexl+jjj+iptsub)=atovs_pred(jhdr,i_predictor_15)
+         jjj=jjj+1
+         value(ktdexl+jjj+iptsub)=atovs_pred(jhdr,i_predictor_16)
+      end if
       if(subtype == 122 ) then
          jjj=jjj+1
          value(ktdexl+jjj+iptsub)=98.0_JPRB
          jjj=jjj+1
          value(ktdexl+jjj+iptsub)=100.0_JPRB
          jjj=jjj+1
-         value(ktdexl+jjj+iptsub)=rvind  ! backscatter distance
+         value(ktdexl+jjj+iptsub)=scatt_body(jhdr,m_invresid_1)    ! backscatter distance
          jjj=jjj+1
-         value(ktdexl+jjj+iptsub)=rvind  ! backscatter distance
+         value(ktdexl+jjj+iptsub)=scatt_body(jhdr,m_invresid_2)    ! backscatter distance
          jjj=jjj+1
-         value(ktdexl+jjj+iptsub)=rvind  ! prescat product confidence
+         value(ktdexl+jjj+iptsub)=scatt(jhdr,l_prodflag)           ! prescat product confidence
          jjj=jjj+1
-         value(ktdexl+jjj+iptsub)=rvind  ! directional skill
+         value(ktdexl+jjj+iptsub)=scatt_body(jhdr,m_dirskill)           ! directional skill
       end if
       jjj=jjj+1
       value(ktdexl+jjj+iptsub)=98.0_JPRB
@@ -390,7 +507,7 @@ implicit none
                    rdbtype=3
                 case  (  2)
                     rdbtype=5
-                   if(sec1(6) >= 91 .and. sec1(6) <= 97) rdbtype=4
+                   if(sec1(7) >= 91 .and. sec1(7) <= 97) rdbtype=4
                 case  ( 31)
                    rdbtype=6
                 case  (  4)

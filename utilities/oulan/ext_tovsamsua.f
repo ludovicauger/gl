@@ -26,7 +26,6 @@
       CHARACTER  CL_BASE          *   1 , CL_WHERE               * 1023
       CHARACTER  CL_AUTORISATION  *  30
       INTEGER    I_PAS_DE_TPS , I_NB_PARAM , I_TYPE_SORTIE , I_NBRE_STAT
-      INTEGER    I_CQ_BDM(JP_DIM_STRUCT,KNBMESS)
       INTEGER    I_CODE_RETOUR_EXT , I_NB_MESS
       REAL       Z_DONNEES(JP_DIM_STRUCT,KNBMESS)
 
@@ -38,47 +37,27 @@
       INTEGER   INBSATOUT(10),INBSATECH(10)
       INTEGER   IORD(KNBMESS),IPROST(11),INOSTVU(11),ISCRET(56)
       INTEGER   ICODM(KNBMESS),IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR)
-      INTEGER   INCQ(0:3),INOSAT(30),INBSAT(30)
+      INTEGER   INOSAT(30),INBSAT(30)
       REAL      ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
 
 #include "oulan_yombitu.h"
 
-      CL_NULL  = 'NULL'//CHAR(0)
+      CL_NULL      = 'NULL'//CHAR(0)
 
-      DO J=1,1023
-        CL_WHERE(J:J)  = ' '
-      ENDDO
+      IZERO        = 0
+      ICQUN        = 1
+      INUMST       = 0
+      INBEXTOT     = 0
+      INBRETOT     = 0
 
-      INCQ(0) = 0
-      INCQ(1) = 2
-      INCQ(2) = 3
-      INCQ(3) = 1
-
-      IZERO     = 0
-      ICQUN     = 1
-      INUMST    = 0
-      INBEXTOT  = 0
-      INBRETOT  = 0
-
-      DO J=1,30
-        INOSAT(J) = 0
-        INBSAT(J) = 0
-      ENDDO
-
-      DO J=1,10
-        CLNBSATOUT(J) = '      '
-        CLSATOUT(J)   = '   '
-        INBSATOUT(J)  = 0
-      ENDDO
-
-      DO J=1,11
-        IPROST(J)  = 0
-        INOSTVU(J) = 0
-      ENDDO
-
-      DO J=1,56
-        ISCRET(J) = 0
-      ENDDO
+      INOSAT       = 0
+      INBSAT       = 0
+      CLNBSATOUT   = '      '
+      CLSATOUT     = '   '
+      INBSATOUT    = 0
+      IPROST       = 0
+      INOSTVU      = 0
+      ISCRET       = 0
 
       I_NB_SAT_OUT = 0
 
@@ -119,10 +98,23 @@
       CL_LISTE_STAT(1)    = 'NULL'
       CL_LISTE_PARAM(1)   = 'NULL           '
 
+      CL_WHERE            = ' '
       CL_FROM             = '?'
       CL_ORDER            = '?'
       CL_BASE             = 'Y'
-      CL_WHERE(1:19)      = ' AND PROD_ORI = '//CD_CODPRO
+
+      CL_WHERE( 1:24) = ' AND PROD_ORI = '//CD_CODPRO//' AND '
+      CL_WHERE(25:41) = 'LLTBUFR_VAL IN ('''
+      ID = 41
+      DO J=1,MNBSATSEL(N_TOVSAMSUA)
+        WRITE (CL_WHERE(ID+1:ID+3),'(I3)') MNOSATSEL(N_TOVSAMSUA,J)
+        IF ( J.LT.MNBSATSEL(N_TOVSAMSUA) ) THEN
+          CL_WHERE(ID+4:ID+6) = ''','''
+          ID = ID + 6
+        ELSE
+          CL_WHERE(ID+4:ID+5) = ''')'
+        ENDIF
+      ENDDO
 
       I_PAS_DE_TPS        = 0
       I_NB_PARAM          = 0
@@ -137,7 +129,6 @@
 
       CL_DONNEES          = ' '
       Z_DONNEES           = RABSI
-      I_CQ_BDM            = NABSI
 
 !-----------------------------------------------------------------------
 
@@ -147,15 +138,6 @@
       PRINT *,' '
       PRINT *,' Extraction des ',CDTYPM,' ',CLPROD
       PRINT *,' '
-
-!     CALL RDLLTDOMAINDECOD( CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
-!    &                       CL_MAX_DATE , CL_AUTORISATION ,
-!    &                       CL_LAST_ARRIVED , I_PAS_DE_TPS ,
-!    &                       CL_NULL , I_NB_PARAM , Z_DONNEES ,
-!    &                       CL_DONNEES , CL_NULL , I_TYPE_SORTIE ,
-!    &                       I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
-!    &                       DL_MIN_LON , DL_MAX_LON , CL_NULL ,
-!    &                       I_NBRE_STAT , I_CODE_RETOUR_EXT )
 
       CALL RDLLTDOMCLAUSE( CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
      &                     CL_MAX_DATE , CL_AUTORISATION ,
@@ -262,7 +244,11 @@
           I_NB_MES_PAQ = NINT(Z_DONNEES(133,JO))
           INOL    = (JOD-1) / I_NB_MES_PAQ
           INOL    = MOD( INOL+1 , NAMSUASAUT+1 )
-          INOSCAN = NINT( Z_DONNEES(17,JO) )
+          IF ( CD_CODPRO.EQ.'254' ) THEN
+            INOSCAN = NINT( Z_DONNEES(17,JO) ) + 1
+          ELSE
+            INOSCAN = NINT( Z_DONNEES(17,JO) )
+          ENDIF
           INOC    = 0
           IF ( INOSCAN.GE.1 .AND. INOSCAN.LE.30 ) INOC = ISCRET(INOSCAN)
           IF ( INOL*INOC.NE.1 ) ILSAUTE = 1
@@ -300,8 +286,7 @@
         IOTP = NSATEM
         ZLAT = Z_DONNEES(27,JO)
         ZLON = Z_DONNEES(28,JO)
-        IF ( I_CQ_BDM(27,JO).EQ.2 .OR. Z_DONNEES(27,JO).EQ.RABSI .OR.
-     &       I_CQ_BDM(28,JO).EQ.2 .OR. Z_DONNEES(28,JO).EQ.RABSI      ) 
+        IF ( Z_DONNEES(27,JO).EQ.RABSI .OR. Z_DONNEES(28,JO).EQ.RABSI ) 
      &    CYCLE BOUCLE_MESSAGE
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT
         WRITE (CLLON(2:11),'(F10.5)') ZLON
@@ -355,24 +340,6 @@
           CYCLE BOUCLE_MESSAGE
         ENDIF
 
-        IF ( I_CQ_BDM(27,JO).NE.NABSI )
-     &    ICQLAT = INCQ(I_CQ_BDM(27,JO))
-        IF ( I_CQ_BDM(28,JO).NE.NABSI )
-     &    ICQLON = INCQ(I_CQ_BDM(28,JO))
-        IF ( I_CQ_BDM(21,JO).NE.NABSI .AND.
-     &       I_CQ_BDM(22,JO).NE.NABSI .AND.
-     &       I_CQ_BDM(23,JO).NE.NABSI )
-     &    ICQDAT = MAX0( INCQ(I_CQ_BDM(21,JO)) ,
-     &                   MAX0( INCQ(I_CQ_BDM(22,JO)) ,
-     &                         INCQ(I_CQ_BDM(23,JO)) ) )
-        IF ( I_CQ_BDM(24,JO).NE.NABSI .AND.
-     &       I_CQ_BDM(25,JO).NE.NABSI .AND.
-     &       I_CQ_BDM(26,JO).NE.NABSI )
-     &    ICQETM = MAX0( INCQ(I_CQ_BDM(24,JO)) ,
-     &                   MAX0( INCQ(I_CQ_BDM(25,JO)) ,
-     &                         INCQ(I_CQ_BDM(26,JO)) ) )
-        IRFL = ICQALT*10000 + ICQETM*1000 + ICQDAT*100 + ICQLON*10 +
-     &         ICQLAT
         IF ( Z_DONNEES(10,JO).NE.RABSI )
      &    ISTD = INT(Z_DONNEES(10,JO)+REPSILON)
 
@@ -433,9 +400,6 @@
             ZPOB(INBP) = FLOAT(JTB)
             ZPRL(INBP) = RABSO
             ZVAR(INBP) = Z_DONNEES(ID+6,JO)
-            ICQPA      = 3
-            IF ( I_CQ_BDM(ID+6,JO).NE.NABSI )
-     &        ICQPA = I_CQ_BDM(ID+6,JO)
             IFLG(INBP) = 0
             IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
             IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)

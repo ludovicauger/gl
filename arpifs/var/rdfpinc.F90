@@ -29,11 +29,10 @@ SUBROUTINE RDFPINC
 !        WRSPBUF  - WRITE SPECTRAL WORK FILES/BUFFERS
 !        RDSPBUF  - WRITE SPECTRAL WORK FILES/BUFFERS
 !        CMAC     - NORMAL MODE INITIALIZATION
-!        SPECRTSM   - CONVERT TV to T, or T to TV (Shared Memory).
 !        SPECRTDM   - CONVERT TV to T, or T to TV (Distributed Memory).
-!        SUGPQLIMSM - Limit Q to between 0. and QSat
+!        SYMTRANSIN - Nonlinear inverse transform of humidity control
+!                     variable (LGPQ.and.LECMWF)
 !        SUGPQLIMDM - Limit Q to between 0. and QSat (Dist Memory)
-!        SUSPQLIMSM - Limit Q to between 0. and QSat (.NOT.LGPQ)
 !        SUSPQLIMDM - Limit Q to between 0. and QSat (.NOT.LGPQ) (Dist Memory)
 
 !     Reference.
@@ -61,31 +60,36 @@ SUBROUTINE RDFPINC
 !     Adrian Simmons : 99-10-25  Reinstate humidity inc for dry background
 !     JN Thepaut     : 00-06     disable suspqlim if canari called after 4dvar
 !      D.Salmond     : 15-10-01  FULLIMP mods
-!     Y.Tremolet     : 02-05-21  Form increment before adding to BG.
+!     Y.Tremolet     : 02-05-21  Form increment before adding to FG.
+!     E. Holm        : 03-04-14  New humidity analysis removes SUGPQLIMDM
+!                                and replaces it with nonlinear inverse
+!                                transform from control variables to
+!                                increments in SYMTRANSIN (only q so far).
+!     M.Hamrud       : 03-08-01  GFL introduction
 !     -------------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCT0   , ONLY : LSPRT    ,LALLOPR ,LCANARI, LFULLIMP
+USE YOMCT0   , ONLY : LSPRT    ,LCANARI, LFULLIMP
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFGPUA   ,&
-            &NFLSUR   ,NSPEC2   ,NS3D     ,NS2D     ,LGPQ     ,&
-            &LGPO3    , LCLDPIN
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NPROMA   ,NGPBLKS   ,&
+            &NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPT      ,SPQ      ,SPSP, &
             &SPVOR    ,SPDIV
 USE YOMPHY   , ONLY : LREASUR
-USE YOMGPUAB , ONLY : GPUABUF
-USE YOMAUXB  , ONLY : GAUXBUF
-USE YOMGEM   , ONLY : NSTAGP   ,VBH      ,VAH      ,NGPTOT
+USE YOMGFL   , ONLY : GFL
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ       ,YO3
+USE YOMGEM   , ONLY : VBH      ,VAH      ,NGPTOT
 USE YOMMP    , ONLY : NPSP
 USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
                              & ALLOCATE_GRIDPOINT_BUFFER,  &
                              & DEALLOCATE_GRIDPOINT_BUFFER, &
                              & gridpoint_buffer
 USE YOMCMA   , ONLY : NRESUPD  
-USE YOMVAR   , ONLY : NUPTRA
-USE YOMFIMP  , ONLY : SPVORX, SPTX, SPSPX, SPDIVX
+USE YOMVAR   , ONLY : NUPTRA, LMODERR
+USE YOMCVA   , ONLY : NVAPARAM
+USE YOMJG    , ONLY : LJB_NONLINEAR_CVHUM
 
 !   ---------------------------------------------------------------------------
 IMPLICIT NONE
@@ -93,50 +97,42 @@ IMPLICIT NONE
 ! * LOCAL REAL ARRAYS:
 REAL_B :: ZPA3(NFLSUR,NSPEC2,NS3D)
 REAL_B :: ZPA2(NSPEC2,NS2D)
-REAL_B :: ZINC3(NFLSUR,NSPEC2,NS3D)
-REAL_B :: ZINC2(NSPEC2,NS2D)
 REAL_B :: ZFTDAT(NSPEC2)
+REAL_B :: ZGFL(NPROMA,NFLEVG,YGFL%NDIM0,NGPBLKS)
 REAL_B, ALLOCATABLE :: ZSQOLD(:,:), ZZSQOLD(:)
+REAL_B, ALLOCATABLE :: ZSTOLD(:,:), ZSPSPOLD(:)
 REAL_B, ALLOCATABLE :: ZSTREF(:), ZSQREF(:), ZFQDAT(:)
 REAL_B, ALLOCATABLE :: ZDTREF(:), ZDQREF(:)
 REAL_B, ALLOCATABLE :: ZSPGP0(:), ZTMIN(:)
-TYPE(gridpoint_buffer) :: GINCBUF
 
 ! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IFLDS, ILEVI, JFLD, JJLEV, JLEV, KFIRST, KLAST
-INTEGER_M :: JLOCLV, J
+INTEGER_M :: JLOCLV, J,JGFL
 
 ! * LOCAL LOGICAL SCALARS:
-LOGICAL :: LLCLDPIN, LLCOR, LLIMDRYQ,  LLREASUR, LLSPRT
-
+LOGICAL :: LLCOR, LLIMDRYQ,  LLREASUR, LLSPRT
+LOGICAL :: LLREQIN(YGFL%NUMFLDS)
 ! * LOCAL REAL SCALARS:
 REAL_B :: ZPREF, ZPTEST
 
-INTERFACE
-#include "gpnorm2.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 
-LLCOR=.NOT.LGPQ .AND..NOT.LECMWF.AND..NOT.(LCANARI.AND.NRESUPD>1)
+LLCOR=.NOT.YQ%LGP .AND..NOT.LECMWF.AND..NOT.(LCANARI.AND.NRESUPD>1)
 
-!     ------------------------------------------------------------------
-!*    1.    OLD SPECTRAL ARRAY (BG-HR)
+!*    1.    OLD SPECTRAL ARRAY (FG-HR)
 !           --------------------------
 
-WRITE(NULOUT,*) ' RDFPINC: NORMS OF HIGH-RES BG'
+WRITE(NULOUT,*) ' RDFPINC: NORMS OF HIGH-RES FG'
 CALL SPNORM(0)
-
-!*    1.4   IF LGPQ/LGPO3, SAVE GRID-POINT Q/O3 (BG-HR)
-!*          ELSE,    SAVE SPECTRAL Q
-
-IF(LGPQ.OR.LGPO3) THEN
-  IF (.NOT.ALLOCATED_GRIDPOINT_BUFFER(GAUXBUF)) THEN
-    CALL ALLOCATE_GRIDPOINT_BUFFER ('GAUXBUF',GAUXBUF,GPUABUF%IFIELDS,&
-           & GPUABUF%IPACK)
+DO JGFL=1,YGFL%NUMFLDS
+  IF(YGFLC(JGFL)%LGP) THEN
+    WRITE(NULOUT,'(A)') YGFLC(JGFL)%CNAME
+    CALL GPNORM3 (GFL,YGFL%NDIM,JGFL)
   ENDIF
-  CALL CPGRIDF(GPUABUF,GAUXBUF)
-ELSEIF(LLCOR) THEN
+ENDDO
+
+IF(LLCOR) THEN
 
 !*    COMPUTE THE CRITICAL LEVEL TO APPLY Q CORRECTION
 
@@ -152,7 +148,7 @@ ELSEIF(LLCOR) THEN
 
   WRITE(NULOUT,*) 'RDFPINC: ILEVI = ', ILEVI
 
-!*    SAVE BG-HR OF HUMIDITY
+!*    SAVE FG-HR OF HUMIDITY
 
   ALLOCATE(ZSQOLD(ILEVI+1,NSPEC2))
   DO JLEV=1,ILEVI+1
@@ -160,113 +156,112 @@ ELSEIF(LLCOR) THEN
   ENDDO
 ENDIF
 
-!     ------------------------------------------------------------------
-!*    2.    nmi(BG-HR), followed by Tv-to-T of BG-HR
-!           ----------------------------------------
+!*    1.2   Convert FG-HR TV to T if necessary.
 
-!*    2.1   INITIALISE AND SAVE nmi(BG-HR)
-
-WRITE(NULOUT,*) ' RDFPINC: NORMS OF (HIGH-RES BG)'
-CALL SPNORM(0)
-
-
-!*    2.3   Convert BG-HR to T if necessary.
-
-IF(LSPRT) THEN
+IF (LSPRT) THEN
   CALL SPECRTDM(1)
 ENDIF
 LLSPRT=LSPRT
 LSPRT=.FALSE.
 
-!     ------------------------------------------------------------------
-!*    3.    READ AN AND BG-LR AND CONSTITUTE (BG-HR + deltaX)
-!           -------------------------------------------------
-
 IF (NUPTRA>0) THEN
 
-!*    3.0   Copy BG-HR
-ZPA3(:,:,:)=SPA3(:,:,:)
-IF (NPSP == 1) ZPA2(:,:)  =SPA2(:,:)
+!*    1.3   IF LJB_NONLINEAR_CVHUM, SAVE SPECTRAL FG-HR OF 
+!*          TEMPERATURE AND SURFACE PRESSURE FOR INVERTING
+!*          Q CONTROL VARIABLE NONLINEARLY
 
-!*    3.0   We're only going to read upper-air fields, AN & BG-LR.
+  IF (LJB_NONLINEAR_CVHUM) THEN
+    ALLOCATE(ZSTOLD(NFLEVL,NSPEC2))
+    ALLOCATE(ZSPSPOLD(NSPEC2))
+    ZSTOLD(:,:)=SPT(:,:)
+    ZSPSPOLD(:)=SPSP(:)
+  ENDIF
+
+!*    1.4   Save FG-HR
+  ZPA3(:,:,:)=SPA3(:,:,:)
+  IF (NPSP == 1) ZPA2(:,:)  =SPA2(:,:)
+
+!*    1.5   IF LGPQ/LGPO3, SAVE GRID-POINT Q/O3 (FG-HR)
+
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(YGFLC(JGFL)%LGP) THEN
+      ZGFL(1:NPROMA,1:NFLEVG,YGFLC(JGFL)%MP,1:NGPBLKS)=&
+       &GFL(1:NPROMA,1:NFLEVG,YGFLC(JGFL)%MP,1:NGPBLKS)
+    ENDIF
+  ENDDO
+
+!*    2.    READ LOW RES INCREMENT
+!           ----------------------
+
+!*    2.0   We're only going to read upper-air fields, LR-INC.
 !           Not cloud fields.
 
-LLREASUR=LREASUR
-LREASUR=.FALSE.
-LLCLDPIN=LCLDPIN
-LCLDPIN=.FALSE.
+  LLREASUR=LREASUR
+  LREASUR=.FALSE.
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(YGFLC(JGFL)%LGP) THEN
+      LLREQIN(JGFL)=YGFLC(JGFL)%LREQIN
+      YGFLC(JGFL)%LREQIN=.FALSE.
+    ENDIF
+  ENDDO
 
-!*    3.2   ANALYSIS
+!*    2.2   READ ARPEGE OR GRIB DATA (AN), T not RT.
 
-!*    3.2.1 READ ARPEGE OR GRIB DATA (AN), T not RT.
+  CALL SUINIF(7)
+  WRITE(NULOUT,*) ' RDFPINC: NORMS OF LOW-RES INC'
+  CALL SPNORM(0)
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(YGFLC(JGFL)%LGP) THEN
+      WRITE(NULOUT,'(A)') YGFLC(JGFL)%CNAME
+      CALL GPNORM3 (GFL,YGFL%NDIM,JGFL)
+    ENDIF
+  ENDDO
 
-CALL SUINIF(7)
-WRITE(NULOUT,*) ' RDFPINC: NORMS OF LOW-RES AN'
-CALL SPNORM(0)
+!*    3.    ADD LOW RES INCR AND HIGH RES FG
+!           --------------------------------
 
-!*    3.2.2 Save LR AN
+!*    3.1   Add INC-LR to FG-HR
+!*          For humidity, use nonlinear inversion of the
+!*          control variable
 
-ZINC3(:,:,:)=SPA3(:,:,:)
-IF (NPSP == 1) ZINC2(:,:)  =SPA2(:,:)
+  SPA3(:,:,:) = SPA3(:,:,:) + ZPA3(:,:,:)
+  IF (NPSP == 1) SPA2(:,:) = SPA2(:,:) + ZPA2(:,:)
 
-!*    3.2.3 GP-Q/O3, COMPUTE AUX(BG-HR - BG-LR) + UA(AN). Result in UA.
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(YGFLC(JGFL)%MP == YQ%MP .OR. YGFLC(JGFL)%MP == YO3%MP) THEN
+      IF(YGFLC(JGFL)%LGP) THEN
+        GFL(1:NPROMA,1:NFLEVG,YGFLC(JGFL)%MP,1:NGPBLKS)= &
+         &GFL(1:NPROMA,1:NFLEVG,YGFLC(JGFL)%MP,1:NGPBLKS)+&
+         &ZGFL(1:NPROMA,1:NFLEVG,YGFLC(JGFL)%MP,1:NGPBLKS)
+      ENDIF
+    ENDIF
+  ENDDO
 
-IF(LGPQ) THEN
-  KFIRST = 1
-  KLAST  = NFLEVG
-  IF (LGPO3) KLAST = KLAST + NFLEVG
-  CALL ALLOCATE_GRIDPOINT_BUFFER('GINCBUF',GINCBUF,GPUABUF%IFIELDS,&
-           & GPUABUF%IPACK)
-  CALL CPGRIDF(GPUABUF,GINCBUF)
-ENDIF
+  IF (YQ%LGP) THEN
 
-!*    3.1   BACKGROUND
+    IF (LJB_NONLINEAR_CVHUM) THEN
+      WRITE(NULOUT,*) ' RDFPINC: NORMS BEFORE NONLINEAR CVHUM'
+      CALL SPNORM(0)
+      DO JGFL=1,YGFL%NUMFLDS
+        IF(YGFLC(JGFL)%LGP) THEN
+          WRITE(NULOUT,'(A)') YGFLC(JGFL)%CNAME
+          CALL GPNORM3 (GFL,YGFL%NDIM,JGFL)
+        ENDIF
+      ENDDO
+      CALL SYMTRANSIN(ZSTOLD,ZGFL,ZSPSPOLD)
+      DEALLOCATE(ZSTOLD)
+      DEALLOCATE(ZSPSPOLD)
+    ENDIF
+  ENDIF
 
-!*    3.1.1 READ ARPEGE OR GRIB DATA (BG-LR), T not RT.
+!*    3.9   End of LR-INC read. Re-set temporary switches.
 
-CALL SUINIF(6)
-WRITE(NULOUT,*) ' RDFPINC: NORMS OF LOW-RES BG'
-CALL SPNORM(0)
-
-!*    3.1.2 Subtract BG-LR from AN-LR to get INC-LR
-
-ZINC3(:,:,:)=ZINC3(:,:,:)-SPA3(:,:,:)
-IF (NPSP == 1) ZINC2(:,:)  =ZINC2(:,:)  -SPA2(:,:)
-
-!*    3.1.3 GP-Q/O3, COMPUTE AUX(BG-HR) - UA(BG-LR). Result in AUX.
-!           LOGICAL IS SET TO FORCE INCREMENT TO ZERO IF BG-HR IS DRY
-
-IF(LGPQ) THEN
-  LLIMDRYQ=.FALSE.
-  KFIRST = 1
-  KLAST  = NFLEVG
-  IF (LGPO3) KLAST = KLAST + NFLEVG
-  CALL CHGRIDF('SUB',LLIMDRYQ,1,NFGPUA,KFIRST,KLAST,GINCBUF,GPUABUF)
-ENDIF
-
-!*    3.1   BACKGROUND
-
-!*    3.1.2 Add INC-LR to BG-HR
-
-SPA3(:,:,:)=ZPA3(:,:,:) + ZINC3(:,:,:)
-IF (NPSP == 1) SPA2(:,:)  =ZPA2(:,:) + ZINC2(:,:)
-
-IF(LGPQ) THEN
-  LLIMDRYQ=.FALSE.
-  KFIRST = 1
-  KLAST  = NFLEVG
-  IF (LGPO3) KLAST = KLAST + NFLEVG
-  CALL CPGRIDF(GAUXBUF,GPUABUF)
-  CALL CHGRIDF('ADD',LLIMDRYQ,1,NFGPUA,KFIRST,KLAST,GPUABUF,GINCBUF)
-
-  CALL DEALLOCATE_GRIDPOINT_BUFFER(GAUXBUF)
-  CALL DEALLOCATE_GRIDPOINT_BUFFER(GINCBUF)
-ENDIF
-
-!*    3.9   End of AN and BG-LR read. Re-set temporary switches.
-
-LREASUR=LLREASUR
-LCLDPIN=LLCLDPIN
+  LREASUR=LLREASUR
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(YGFLC(JGFL)%LGP) THEN
+      YGFLC(JGFL)%LREQIN=LLREQIN(JGFL)
+    ENDIF
+  ENDDO
 
 ENDIF   ! NUPTRA
 
@@ -275,87 +270,67 @@ ENDIF   ! NUPTRA
 !*          otherwise spectral Q.
 !           -------------------------------------------
 
-!*    4.1   Modify grid-point q so that RH is between 0 and 1.
+IF (.NOT. LJB_NONLINEAR_CVHUM) THEN
+  IF (YQ%LGP) THEN
+    CALL SUGPQLIMDM
+  ELSE
 
-IF(LGPQ) THEN
-  CALL SUGPQLIMDM
-ELSE
 
-!*    4.2   OVERWRITE ZSQREF BY THE HUMIDITY INCREMENT AT LEVEL I.
-!*          ZSQREF CONTAINS NOW THE CORRECTION TERM
-!*          ZSTREF CONTAINS THE REFERENCE LEVEL TEMPERATURE
+  !*    4.2   OVERWRITE ZSQREF BY THE HUMIDITY INCREMENT AT LEVEL I.
+  !*          ZSQREF CONTAINS NOW THE CORRECTION TERM
+  !*          ZSTREF CONTAINS THE REFERENCE LEVEL TEMPERATURE
 
-  IF (LLCOR) THEN
-    ALLOCATE(ZSTREF(NSPEC2))
-    ALLOCATE(ZSQREF(NSPEC2))
+    IF (LLCOR) THEN
+      ALLOCATE(ZSTREF(NSPEC2))
+      ALLOCATE(ZSQREF(NSPEC2))
+  
+      ALLOCATE(ZSPGP0(NGPTOT))
+      ALLOCATE(ZDTREF(NGPTOT))
+      ALLOCATE(ZDQREF(NGPTOT))
 
-    ALLOCATE(ZSPGP0(NGPTOT))
-    ALLOCATE(ZDTREF(NGPTOT))
-    ALLOCATE(ZDQREF(NGPTOT))
+      ZSTREF(:)=SPT(ILEVI+1,:)
+      ZSQREF(:)=SPQ(ILEVI+1,:)-ZSQOLD(ILEVI+1,:)
+  
+      CALL SPEREE(1,1,SPSP,ZSPGP0)
+      CALL SPEREE(1,1,ZSTREF,ZDTREF)
+      CALL SPEREE(1,1,ZSQREF,ZDQREF)
+  
+      DEALLOCATE(ZSQREF)
+      DEALLOCATE(ZSTREF)
+      ALLOCATE(ZFQDAT(NSPEC2))
+      ALLOCATE(ZZSQOLD(NSPEC2))
+      ALLOCATE(ZTMIN(NGPTOT))
 
-    ZSTREF(:)=SPT(ILEVI+1,:)
-    ZSQREF(:)=SPQ(ILEVI+1,:)-ZSQOLD(ILEVI+1,:)
+  !* ATTENTION la boucle doit etre dans ce sens !!!
+      DO JLEV=NFLEVG,1,-1
+        ZFTDAT(:)=SPT(JLEV,:)
+        ZFQDAT(:)=SPQ(JLEV,:)
+        JJLEV = MIN(JLEV, ILEVI+1)
+        ZZSQOLD(:)=ZSQOLD(JJLEV,:)
 
-    CALL SPEREE(1,1,SPSP,ZSPGP0)
-    CALL SPEREE(1,1,ZSTREF,ZDTREF)
-    CALL SPEREE(1,1,ZSQREF,ZDQREF)
+  !*    4.3   Modify spectral q so that RH is between 0 and 1 (+ smoothing above 375).
+  
+        CALL SUSPQLIMDM(ZFTDAT,ZFQDAT,ZSPGP0,ZDQREF,&
+         &ZDTREF,ZZSQOLD,JLEV,ILEVI,ZTMIN)
+        SPQ(JLEV,:)=ZFQDAT(:)
+      ENDDO
 
-    DEALLOCATE(ZSQREF)
-    DEALLOCATE(ZSTREF)
-    ALLOCATE(ZFQDAT(NSPEC2))
-    ALLOCATE(ZZSQOLD(NSPEC2))
-    ALLOCATE(ZTMIN(NGPTOT))
-
-!* ATTENTION la boucle doit etre dans ce sens !!!
-    DO JLEV=NFLEVG,1,-1
-      ZFTDAT(:)=SPT(JLEV,:)
-      ZFQDAT(:)=SPQ(JLEV,:)
-      JJLEV = MIN(JLEV, ILEVI+1)
-      ZZSQOLD(:)=ZSQOLD(JJLEV,:)
-
-!*    4.3   Modify spectral q so that RH is between 0 and 1 (+ smoothing above 375).
-
-      CALL SUSPQLIMDM(ZFTDAT,ZFQDAT,ZSPGP0,ZDQREF,&
-       &ZDTREF,ZZSQOLD,JLEV,ILEVI,ZTMIN)
-      SPQ(JLEV,:)=ZFQDAT(:)
-    ENDDO
-
-    DEALLOCATE(ZFQDAT)
-    DEALLOCATE(ZSPGP0)
-    DEALLOCATE(ZDQREF)
-    DEALLOCATE(ZDTREF)
-    DEALLOCATE(ZZSQOLD)
+      DEALLOCATE(ZFQDAT)
+      DEALLOCATE(ZSPGP0)
+      DEALLOCATE(ZDQREF)
+      DEALLOCATE(ZDTREF)
+      DEALLOCATE(ZZSQOLD)
+      DEALLOCATE(ZSQOLD)
+      DEALLOCATE(ZTMIN)
+    ENDIF
   ENDIF
 ENDIF
 
 !*    4.4   Convert to RT from T, if necessary.
 
 LSPRT = LLSPRT
-IF(LSPRT) THEN
+IF (LSPRT) THEN
   CALL SPECRTDM(0)
-ENDIF
-
-
-IF(LFULLIMP)THEN
-  DO JLOCLV=1,NFLSUR
-    DO J=1,NSPEC2
-      SPTX(JLOCLV,J)=SPT(JLOCLV,J)
-    ENDDO
-
-    DO J=1,NSPEC2
-      SPVORX(JLOCLV,J)=SPVOR(JLOCLV,J)
-    ENDDO
-
-
-    DO J=1,NSPEC2
-      SPDIVX(JLOCLV,J)=SPDIV(JLOCLV,J)
-    ENDDO
-  ENDDO
-  
-  DO J=1,NSPEC2
-    SPSPX(J)=SPSP(J)
-  ENDDO
-
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -364,13 +339,25 @@ ENDIF
 
 WRITE(NULOUT,*) ' RDFPINC: NORMS OF HIGH-RES AN'
 CALL SPNORM(0)
-IF (LGPQ.OR.LGPO3) THEN
-  DO JFLD=1,NFGPUA,NFLEVG
-    IFLDS=MIN(NFLEVG,NFGPUA-JFLD+1)
-    CALL GPNORM2 (IFLDS,JFLD,GPUABUF)
-  ENDDO
-ENDIF
+DO JGFL=1,YGFL%NUMFLDS
+  IF(YGFLC(JGFL)%LGP) THEN
+    WRITE(NULOUT,'(A)') YGFLC(JGFL)%CNAME
+    CALL GPNORM3 (GFL,YGFL%NDIM,JGFL)
+  ENDIF
+ENDDO
 
+!     ------------------------------------------------------------------
+! Read model error
+! ----------------
+
+IF (LMODERR) THEN
+  WRITE(NULOUT,*)' RDFPINC: READING MODEL ERROR'
+  CALL RDMODERR
+ENDIF
+IF (NVAPARAM>0) THEN
+  WRITE(NULOUT,*)' RDFPINC: READING ESTIMATED PARAMETERS'
+  CALL RDVAPARAM
+ENDIF
 
 !     ------------------------------------------------------------------
 RETURN

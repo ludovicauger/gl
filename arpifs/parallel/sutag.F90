@@ -57,7 +57,7 @@ USE YOMTAG   , ONLY : MTAGLM   ,&
 !        Modified 00-09-01 by D. Dent  : tags restricted to less than 32767
 
 IMPLICIT NONE
-------------------------------------------------------------------
+!     ------------------------------------------------------------------
 #endif
 
 

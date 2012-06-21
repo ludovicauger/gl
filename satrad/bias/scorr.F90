@@ -39,6 +39,7 @@ FUNCTION SCORR(LAT,ICHAN,JSCAN,ISERIES,ISATID,ISUBTYPE)
 ! series, id's and subtypes
 
       USE PARAM_1DVAR
+      USE YOMLUN2 , ONLY : NULERR
       USE COMIDSAT
       USE COMSCOR
 
@@ -46,6 +47,7 @@ FUNCTION SCORR(LAT,ICHAN,JSCAN,ISERIES,ISATID,ISUBTYPE)
       IMPLICIT NONE
 
       REAL_B :: SCORR
+      REAL_B :: ZTMP1,ZTMP
 
       REAL_B,    INTENT(IN)  :: LAT           ! TOVS latitude
       INTEGER_M, INTENT(IN)  :: ICHAN         ! TOVS channel
@@ -63,7 +65,18 @@ FUNCTION SCORR(LAT,ICHAN,JSCAN,ISERIES,ISATID,ISUBTYPE)
 ! ----------------
 
       IF (NS(ISERIES,ISATID,ISUBTYPE) == -1) THEN
-        SCORR=SCCOEF(ICHAN,JSCAN,1,ISERIES,ISATID,ISUBTYPE)
+        IF(.NOT.SCCOEF(ICHAN,JSCAN,1)%MSETUPSCC == JPSETUPS) THEN
+           SCORR=0.
+           WRITE(NULERR,*) 'SCCOEF NOT ALLOCATED and NOT INITIALISED',&
+               'FOR the channel', ICHAN,&
+               'FOR the number of scan position ',JSCAN,&
+               'FOR the first scan band ' ,&
+               'FOR the number of satellite series ', ISERIES,&
+               'FOR the number of satellite used by this serie ',ISATID,&
+               'and FOR number of subtypes used by this serie ',ISUBTYPE
+        ELSE
+           SCORR=SCCOEF(ICHAN,JSCAN,1)%DATASO(ISERIES,ISATID,ISUBTYPE)
+        ENDIF
         RETURN
       ELSE IF ((NS(ISERIES,ISATID,ISUBTYPE) >= 0) .AND.&
               (NS(ISERIES,ISATID,ISUBTYPE) /= 999)) THEN
@@ -77,23 +90,89 @@ FUNCTION SCORR(LAT,ICHAN,JSCAN,ISERIES,ISATID,ISUBTYPE)
         IF (LAT >= BLAT+BDIV/2) THEN
 
           IF (SBAND < JBAND) THEN
-            SCORR=((LAT-(BLAT+BDIV/2))*&
-           SCCOEF(ICHAN,JSCAN,SBAND+1,ISERIES,ISATID,ISUBTYPE)&
-         + ((BLAT+3*BDIV/2)-LAT)*SCCOEF(ICHAN,JSCAN,SBAND,&
-           ISERIES,ISATID,ISUBTYPE)) / BDIV
+           IF(.NOT.SCCOEF(ICHAN,JSCAN,SBAND+1)%MSETUPSCC == JPSETUPS) THEN
+              ZTMP=0.
+              WRITE(NULERR,*) 'SCCOEF NOT ALLOCATED and NOT INITIALISED',&
+                  'FOR the channel', ICHAN,&
+                  'FOR the number of scan position ',JSCAN,&
+                  'FOR the number of scan band ' ,SBAND+1,&
+                  'FOR the number of satellite series ', ISERIES,&
+                  'FOR the number of satellite used by this serie ',ISATID,&
+                  'and FOR number of subtypes used by this serie ',ISUBTYPE
+           ELSE
+             ZTMP=SCCOEF(ICHAN,JSCAN,SBAND+1)%DATASO(ISERIES,ISATID,ISUBTYPE)
+           ENDIF
+           IF(.NOT.SCCOEF(ICHAN,JSCAN,SBAND)%MSETUPSCC == JPSETUPS) THEN
+              ZTMP1=0.
+              WRITE(NULERR,*) 'SCCOEF NOT ALLOCATED and NOT INITIALISED',&
+                  'FOR the channel', ICHAN,&
+                  'FOR the number of scan position ',JSCAN,&
+                  'FOR the number of scan band ' ,SBAND,&
+                  'FOR the number of satellite series ', ISERIES,&
+                  'FOR the number of satellite used by this serie ',ISATID,&
+                  'and FOR number of subtypes used by this serie ',ISUBTYPE
+           ELSE
+             ZTMP1=SCCOEF(ICHAN,JSCAN,SBAND)%DATASO(ISERIES,ISATID,ISUBTYPE)
+           ENDIF
+            SCORR=((LAT-(BLAT+BDIV/2))*ZTMP&
+                   + ((BLAT+3*BDIV/2)-LAT)*ZTMP1)/BDIV
           ELSE
-            SCORR=SCCOEF(ICHAN,JSCAN,SBAND,ISERIES,ISATID,ISUBTYPE)
+           IF(.NOT.SCCOEF(ICHAN,JSCAN,SBAND)%MSETUPSCC == JPSETUPS) THEN
+              SCORR=0.
+              WRITE(NULERR,*) 'SCCOEF NOT ALLOCATED and NOT INITIALISED',&
+                  'FOR the channel', ICHAN,&
+                  'FOR the number of scan position ',JSCAN,&
+                  'FOR the number of scan band ' ,SBAND,&
+                  'FOR the number of satellite series ', ISERIES,&
+                  'FOR the number of satellite used by this serie ',ISATID,&
+                  'and FOR number of subtypes used by this serie ',ISUBTYPE
+           ELSE
+             SCORR=SCCOEF(ICHAN,JSCAN,SBAND)%DATASO(ISERIES,ISATID,ISUBTYPE)
+           ENDIF
           ENDIF
 
         ELSEIF (LAT < BLAT+BDIV/2) THEN
 
           IF (SBAND > 1) THEN
-            SCORR=((LAT-(BLAT-BDIV/2))*&
-           SCCOEF(ICHAN,JSCAN,SBAND,ISERIES,ISATID,ISUBTYPE)&
-         + ((BLAT+BDIV/2)-LAT)*SCCOEF(ICHAN,JSCAN,SBAND-1,&
-           ISERIES,ISATID,ISUBTYPE)) / BDIV
+           IF(.NOT.SCCOEF(ICHAN,JSCAN,SBAND)%MSETUPSCC == JPSETUPS) THEN
+              ZTMP=0.
+              WRITE(NULERR,*) 'SCCOEF NOT ALLOCATED and NOT INITIALISED',&
+                  'FOR the channel', ICHAN,&
+                  'FOR the number of scan position ',JSCAN,&
+                  'FOR the number of scan band ' ,SBAND,&
+                  'FOR the number of satellite series ', ISERIES,&
+                  'FOR the number of satellite used by this serie ',ISATID,&
+                  'and FOR number of subtypes used by this serie ',ISUBTYPE
+           ELSE
+             ZTMP=SCCOEF(ICHAN,JSCAN,SBAND)%DATASO(ISERIES,ISATID,ISUBTYPE)
+           ENDIF
+           IF(.NOT.SCCOEF(ICHAN,JSCAN,SBAND-1)%MSETUPSCC == JPSETUPS) THEN
+              ZTMP1=0.
+              WRITE(NULERR,*) 'SCCOEF NOT ALLOCATED and NOT INITIALISED',&
+                  'FOR the channel', ICHAN,&
+                  'FOR the number of scan position ',JSCAN,&
+                  'FOR the number of scan band ' ,SBAND-1,&
+                  'FOR the number of satellite series ', ISERIES,&
+                  'FOR the number of satellite used by this serie ',ISATID,&
+                  'and FOR number of subtypes used by this serie ',ISUBTYPE
+           ELSE
+             ZTMP1=SCCOEF(ICHAN,JSCAN,SBAND-1)%DATASO(ISERIES,ISATID,ISUBTYPE)
+           ENDIF
+            SCORR=((LAT-(BLAT-BDIV/2))*ZTMP&
+         + ((BLAT+BDIV/2)-LAT)*ZTMP1)/BDIV
           ELSE
-            SCORR=SCCOEF(ICHAN,JSCAN,SBAND,ISERIES,ISATID,ISUBTYPE)
+           IF(.NOT.SCCOEF(ICHAN,JSCAN,SBAND)%MSETUPSCC == JPSETUPS) THEN
+              SCORR=0.
+              WRITE(NULERR,*) 'SCCOEF NOT ALLOCATED and NOT INITIALISED',&
+                  'FOR the channel', ICHAN,&
+                  'FOR the number of scan position ',JSCAN,&
+                  'FOR the number of scan band ' ,SBAND,&
+                  'FOR the number of satellite series ', ISERIES,&
+                  'FOR the number of satellite used by this serie ',ISATID,&
+                  'and FOR number of subtypes used by this serie ',ISUBTYPE
+           ELSE
+             SCORR=SCCOEF(ICHAN,JSCAN,SBAND)%DATASO(ISERIES,ISATID,ISUBTYPE)
+           ENDIF
           ENDIF
 
         END IF

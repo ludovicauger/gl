@@ -102,7 +102,7 @@
     INTEGER_M                  :: ioffset
     INTEGER_M                  :: n
     INTEGER_M                  :: jbodyold
-    INTEGER_M                  :: rdbtype
+    INTEGER_M                  :: rdbtype, ios
 
     INTEGER_M, parameter      :: number_of_departures=4
 
@@ -206,6 +206,21 @@ implicit none
       ktdlst( n)=101020
       n=n+1
       ktdlst( n)=225255
+      n=n+1
+      ktdlst( n)=225000
+      n=n+1
+      ktdlst( n)=237000
+      n=n+1
+      ktdlst( n)=001031
+      n=n+1
+      ktdlst( n)=001032
+      n=n+1
+      ktdlst( n)=008024
+      n=n+1
+      ktdlst( n)=101020
+      n=n+1
+      ktdlst( n)=225255
+
 
       do ij=1,number_of_updates
       do jj=1,number_of_departures
@@ -413,7 +428,14 @@ implicit none
          second=reminder - minute*100
 
          yident=transfer(hdr(jhdr,i_statid),yident)
-         read(yident,'(i8)') station_o
+         read(yident,'(i8)',iostat=ios) station_o
+         if(ios /= 0) then
+            print*,'Internal read error ',ios
+            print*,'Statid =',yident , ' Subtype =',isubtype
+            print*,'station_o set to zero'
+            station_o=0
+         end if
+
 
 
          latitude=hdr(jhdr,i_lat)
@@ -476,6 +498,47 @@ implicit none
          values(i_236000+iptsub)=_ZERO_
          values(i_008024-2+iptsub)=98.0_JPRB    ! Originating centre
          values(i_008024-1+iptsub)=65.0_JPRB    ! originating application 4Dvar
+         values(i_008024  +iptsub)=39.0_JPRB ! departure significance
+
+         k=0
+         do while (body(jbody,1) == bufr_offset)
+
+         k=k+1
+         if( k > no_var_054 ) exit
+
+           select case ( nint(body(jbody,j_varno)))
+
+
+               case (  119 )
+!                            geostationary radiances
+                     values(i_012062+iptsub)=body(jbody,j_obsvalue)
+                     values(i_225255+iptsub)= body(jbody,j_biascorr)
+                     i_012062=i_012062+1
+                     i_225255=i_225255+1
+
+               case default
+
+           end select
+
+
+         jbody = jbody + 1
+         if(jbody > nrows_body) then
+             exit
+         end if
+
+         end do ! do while (body ...
+
+         jbody=jbodyold
+
+         i_225000=i_237000-1
+         i_008024=i_237000+3
+         i_225255=i_237000+4
+
+
+         values(i_225000+iptsub)=_ZERO_
+         values(i_237000+iptsub)=_ZERO_
+         values(i_008024-2+iptsub)=98.0_JPRB    ! Originating centre
+         values(i_008024-1+iptsub)=65.0_JPRB    ! originating application 4Dvar
          values(i_008024  +iptsub)=32.0_JPRB ! departure significance
 
          k=0
@@ -506,11 +569,10 @@ implicit none
 
          end do ! do while (body ...
 
+         i_237000=i_237000+25
          i_225000=i_237000-1
          i_008024=i_237000+3
          i_225255=i_237000+6
-         i_033210=i_237000+4
-         i_033211=i_237000+5
 
          do ii=1,number_of_updates
 
@@ -696,7 +758,7 @@ implicit none
                    rdbtype=3
                 case  (  2)
                     rdbtype=5
-                   if(ksec1(6) >= 91 .and. ksec1(6) <= 97) rdbtype=4
+                   if(ksec1(7) >= 91 .and. ksec1(7) <= 97) rdbtype=4
                 case  ( 31)
                    rdbtype=6
                 case  (  4)

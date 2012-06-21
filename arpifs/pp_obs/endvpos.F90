@@ -15,7 +15,7 @@ USE YOMPFPB  , ONLY : GFPBUF   ,NSTAGFPB
 USE YOMVPOS  , ONLY : NXFPLEV  ,XFPLEV   ,QFPTYPE
 USE YOMAFN   , ONLY : TFP_SP   ,TFP_VW   ,TFP_WWS  ,TFP_LNSP ,TFP_FIS  , &
           & TFP_U    ,TFP_V    ,TFP_T    ,TFP_Q    ,TFP_W    ,TFP_S    , &
-          & TFP_CLF  ,TFP_O3MX ,TFP_SCVA ,TFP_PD   ,GFP_ST   ,GFP_RDST , &
+          & TFP_CLF  ,TFP_O3MX ,TFP_GFL  ,TFP_PD   ,GFP_ST   ,GFP_RDST , &
           & GFP_INCTX,GFP_INCTN,GFP_SD   ,GFP_SSW  ,GFP_FSSW ,GFP_HV   , &
           & GFP_IDZ0 ,GFP_X2T  ,GFP_X2RH ,GFP_ITZ0 ,GFP_INCHX,GFP_INCHN, &
           & GFP_GFIS ,GFP_LSM  ,GFP_VEG  ,GFP_IVEG ,GFP_ARG  ,GFP_D2   , &
@@ -69,6 +69,7 @@ USE YOMAFN   , ONLY : TFP_SP   ,TFP_VW   ,TFP_WWS  ,TFP_LNSP ,TFP_FIS  , &
 !        R. El Khatib : 01-05-04 HUn, HUx
 !        R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!    R. El Khatib : 03-08-13 gfl
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     ------------------------------------------------------------------
 #endif
@@ -162,7 +163,7 @@ IWT2  =QFPTYPE%IGPX(TFP_W%ICOD)
 IST2  =QFPTYPE%IGPX(TFP_S%ICOD)
 IAT2  =QFPTYPE%IGPX(TFP_CLF%ICOD)
 IO3T2 =QFPTYPE%IGPX(TFP_O3MX%ICOD)
-ISVT2 =QFPTYPE%IGPX(TFP_SCVA(1)%ICOD)
+ISVT2 =QFPTYPE%IGPX(TFP_GFL(1)%ICOD)
 IPDE2 =QFPTYPE%IGPX(TFP_PD%ICOD)
 IWVE2 =QFPTYPE%IGPX(TFP_VW%ICOD)
 

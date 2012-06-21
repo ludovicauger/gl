@@ -38,6 +38,9 @@ SAVE
 !     L_JBVCOORD:  .T. ===> correlations in "Jb vertical coordinates"
 !     LJB_OMEGA_BALANCE: .T. => balance operator includes an omega equation
 !     LJB_NONLINEAR_BALANCE: .T. => use the linearized nonlinear balance eqn.
+!     LJB_NONLINEAR_CVHUM: .T. => use the nonlinearly normalized relative
+!                                 humidity control variable
+!                                 (linearized in the inner loops)
 
 !     --------------------  Jb Internal arrays ------------------------
 
@@ -83,12 +86,8 @@ SAVE
 
 !     --------------- Jb internal variables ----------------------------
 
-!     LNOQ     .T. ===> Q variable will be transformed
-!              .F. ===> Q variable will not be transformed
-!              This is an internal switch used to control the
-!              operation of routines CVAR2, CVAR2IN, CVARBL and adjoints
-!     LSUBFG   .T. ===> CHAVAR subtracts first guess
-!              .F. ===> CHAVAR assumes first guess already subtracted
+!     LSUBBG   .T. ===> CHAVAR subtracts background
+!              .F. ===> CHAVAR assumes background already subtracted
 !              This is an internal switch used to control the
 !              operation of routines CVAR2, CVAR3, CVARBL, FLTRG and
 !              their inverses and adjoints.
@@ -102,8 +101,7 @@ SAVE
 
 LOGICAL L3DBGERR
 LOGICAL LCFCE
-LOGICAL LNOQ
-LOGICAL LSUBFG
+LOGICAL LSUBBG
 LOGICAL LRDQERR
 LOGICAL LJBTEST
 LOGICAL LSPFCE
@@ -115,6 +113,7 @@ LOGICAL LJGNRSGP
 LOGICAL L_JBVCOORD
 LOGICAL LJB_OMEGA_BALANCE
 LOGICAL LJB_NONLINEAR_BALANCE
+LOGICAL LJB_NONLINEAR_CVHUM
 
 INTEGER_M :: NGEOBAL
 INTEGER_M :: NGEOCOR

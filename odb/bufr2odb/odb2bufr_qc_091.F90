@@ -110,7 +110,7 @@
     INTEGER_M                 :: qcv
     INTEGER_M                 :: iqcv
     REAL_B                    :: qc_val
-    INTEGER_M                  :: rdbtype
+    INTEGER_M                  :: rdbtype, ios
 
 
     INTEGER_M, parameter     :: number_of_qc=11
@@ -464,7 +464,13 @@ implicit none
 
          yident=transfer(hdr(jhdr,i_statid),yident)
          if(subtype /= 92 ) then
-            read(yident,'(i8)') station_o
+	   read(yident,'(i8)',iostat=ios) station_o
+             if(ios /= 0) then
+               print*,'Internal read error ',ios
+               print*,'Statid =',yident , ' Subtype =',isubtype
+               print*,'station_o set to zero'
+               station_o=0
+             end if
          end if
 
          latitude=hdr(jhdr,i_lat)

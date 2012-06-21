@@ -95,6 +95,16 @@ FOELDCPM ( PTARE ) = FOEALFA(PTARE)*RALVDCP+&
 
 FOELHM ( PTARE ) =&
          &FOEALFA(PTARE)*RLVTT+(_ONE_-FOEALFA(PTARE))*RLSTT
+
+#ifdef DOC
+
+!     Temperature normalization for humidity background change of variable
+!        INPUT : PTARE = TEMPERATURE
+#endif
+REAL_B :: FOETB
+FOETB ( PTARE )=FOEALFA(PTARE)*R3LES*(RTT-R4LES)*(_ONE_/(PTARE-R4LES)**2)+&
+             &(_ONE_-FOEALFA(PTARE))*R3IES*(RTT-R4IES)*(_ONE_/(PTARE-R4IES)**2)
+
 #ifdef DOC
 !     ------------------------------------------------------------------
 !     *****************************************************************
@@ -142,3 +152,13 @@ FOELHMCU ( PTARE ) =&
 #endif
 REAL_B :: FOEEWMO
 FOEEWMO( PTARE ) = R2ES*EXP(R3LES*(PTARE-RTT)/(PTARE-R4LES))
+
+REAL_B :: FOEEWM_V,FOEEWMCU_V,FOELES_V,FOEIES_V
+REAL_B :: EXP1,EXP2
+      FOELES_V(PTARE)=R3LES*(PTARE-RTT)/(PTARE-R4LES)
+      FOEIES_V(PTARE)=R3IES*(PTARE-RTT)/(PTARE-R4IES)
+      FOEEWM_V( PTARE,EXP1,EXP2 )=R2ES*(FOEALFA(PTARE)*EXP1+ &
+          & (_ONE_-FOEALFA(PTARE))*EXP2)
+      FOEEWMCU_V ( PTARE,EXP1,EXP2 ) = R2ES*(FOEALFCU(PTARE)*EXP1+&
+          &(_ONE_-FOEALFCU(PTARE))*EXP2)
+

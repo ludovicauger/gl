@@ -104,7 +104,7 @@
     INTEGER_M                  :: ioffset
     INTEGER_M                  :: n
     INTEGER_M                  :: jbodyold
-    INTEGER_M                  :: rdbtype
+    INTEGER_M                  :: rdbtype, ios
 
     INTEGER_M, parameter      :: number_of_departures=4
 
@@ -222,6 +222,7 @@ implicit none
       ktdlst( n)=101018
       n=n+1
       ktdlst( n)=225255
+
       do ij=1,number_of_updates
       do jj=1,number_of_departures
       n=n+1
@@ -382,6 +383,7 @@ implicit none
 
     do jhdr=1,nrows_hdr
 
+
      i_007004=i_007004old
      i_013016=i_013016old
      i_010195=i_010195old
@@ -432,7 +434,13 @@ implicit none
          second=reminder - minute*100
 
          yident=transfer(hdr(jhdr,i_statid),yident)
-         read(yident,'(i8)') station_o
+         read(yident,'(i8)',iostat=ios) station_o
+         if(ios /= 0) then
+            print*,'Internal read error ',ios
+            print*,'Statid =',yident , ' Subtype =',isubtype
+            print*,'station_o set to zero'
+            station_o=0
+         end if
 
 
          latitude=hdr(jhdr,i_lat)
@@ -521,11 +529,11 @@ implicit none
                     if(body(jbody,j_obsvalue) /= rvind) then
                        values(i_010195+iptsub)=body(jbody,j_obsvalue)/9.8065_JPRB
                     end if
-                    i_010195=i_010195+3
                     values(i_225255+iptsub)= rvind
                     if(body(jbody,j_fg_depar) /= rvind) then
                        values(i_225255+iptsub)=  body(jbody,j_fg_depar)/9.8065_JPRB
                     end if
+                    i_010195=i_010195+3
                     i_225255=i_225255+1
 
 
@@ -577,6 +585,7 @@ implicit none
        
          do while (body(jbody,1) == bufr_offset)
 
+
            select case ( nint(body(jbody,j_varno)))
 
 
@@ -618,13 +627,14 @@ implicit none
 
                     end if
 
-                    values(i_225255+1+iptsub)=dep_val
+                    values(i_225255+iptsub)=dep_val
+                    i_225255=i_225255+1
 
 
                case (   57 )
 !                             Thickness
                     if(ii == 1 ) then   ! update number
-                       if(i == 1 ) then
+                       if(i == 1 ) then ! first departure
                           dep_val=update_1(jbody,k_initial)
                        elseif(i == 2 ) then
                           dep_val=update_1(jbody,k_hires)
@@ -633,6 +643,7 @@ implicit none
                        elseif(i == 4 ) then
                           dep_val=update_1(jbody,k_final)
                        end if
+
 
                     elseif(ii == 2 ) then
                        if(i == 1 ) then
@@ -657,6 +668,7 @@ implicit none
                        end if
 
                     end if
+
 
                     values(i_225255+iptsub)=rvind
                     if(dep_val /= rvind) then
@@ -700,6 +712,7 @@ implicit none
          values(i_033211+iptsub)=999.0_JPRB
 
          do while (body(jbody,1) == bufr_offset)
+
 
            select case ( nint(body(jbody,j_varno)))
 
@@ -782,7 +795,7 @@ implicit none
                    rdbtype=3
                 case  (  2)
                     rdbtype=5
-                   if(ksec1(6) >= 91 .and. ksec1(6) <= 97) rdbtype=4
+                   if(ksec1(7) >= 91 .and. ksec1(7) <= 97) rdbtype=4
                 case  ( 31)
                    rdbtype=6
                 case  (  4)
@@ -832,6 +845,7 @@ implicit none
 
 !           Write data onto output file
 !           ---------------------------
+
 
             ilen=kbufl*4
             call pbwrite(output_unit,kbufr,ilen,ierr)

@@ -2,6 +2,8 @@ SUBROUTINE ESPNORMAVE(KLEVXG,PNORM,PMEAN,PAVE)
 
 #include "tsmbkind.h"
 
+USE YOMGSTATS, ONLY : LSYNCSTATS
+
 #ifdef DOC
 
 !**** *ESPNORMAVE* - Averages of norms in spectral space contribution of mean wind - Aladin
@@ -45,6 +47,7 @@ SUBROUTINE ESPNORMAVE(KLEVXG,PNORM,PMEAN,PAVE)
 !     --------------
 !        Original : 99-02-08
 !  Ryad El Khatib : 03-05-19 B-level distribution
+!     A. Bogatchev: 03-09-25 Phasing to CY26_r4
 !     ------------------------------------------------------------------
 #endif
 
@@ -60,6 +63,7 @@ REAL_B,    INTENT(OUT)   :: PAVE
 INTEGER_M :: JLEV
 
 !     ------------------------------------------------------------------
+IF (.NOT.LSYNCSTATS) CALL GSTATS(1950,0)
 
 DO JLEV=1,KLEVXG
   PNORM(JLEV)=PNORM(JLEV)+PMEAN(JLEV)
@@ -67,6 +71,7 @@ ENDDO
 PAVE=SUM(PNORM(1:KLEVXG))
 PAVE=PAVE/REAL(KLEVXG,JPRB)
 
+IF (.NOT.LSYNCSTATS) CALL GSTATS(1950,1)
 !     ------------------------------------------------------------------
 
 RETURN

@@ -43,6 +43,7 @@ SUBROUTINE EBALVERTI(PSPZZP)
 !        Original : 98-04-20 M. Siroka
 !        Modified : 98-06-22 M. Siroka : change call of TRMTOS, TRSTOM
 !    R. El Khatib : 01-12-06 Cleaning sm variables
+!        M.Hamrud      03-08-01 GFL introduction
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -50,9 +51,10 @@ SUBROUTINE EBALVERTI(PSPZZP)
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2  ,NSMAX    ,NMSMAX
 USE YOMLAP   , ONLY : NVALUE
 USE YEMLAP   , ONLY : MVALUE
-USE YOMSP    , ONLY : SPDIV    ,SPT      ,SPSP    ,SPQ
+USE YOMSP    , ONLY : SPDIV    ,SPT      ,SPSP    ,SPGFL
 USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM
 USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
+USE YOM_YGFL , ONLY : YGFL     ,YQ
 
 
 IMPLICIT NONE
@@ -73,16 +75,16 @@ REAL_B :: ZTPS(NFLEVG+1),ZDIV(NFLEVG),ZHUM(NFLEVG)
 REAL_B :: ZBUF(NFLEVG),ZIN(2*NFLEVG),ZIH(3*NFLEVG+1)
 REAL_B :: ZSZPG(NFLEVG,NSPEC2V)
 REAL_B :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
-REAL_B :: ZSDIVG(NFLEVG,NSPEC2V),ZSHUMG(NFLEVG,NSPEC2V)
-REAL_B :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
+REAL_B :: ZSDIVG(NFLEVG,NSPEC2V), ZSGFLG(NFLEVG,NSPEC2V,YGFL%NUMSPFLDS)
+REAL_B :: ZDUML(NFLSUR,NSPEC2)
 !     ------------------------------------------------------------------
 
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
 
 ZDUML=_ZERO_
-CALL TRMTOS(PSPZZP,SPDIV, SPT,  SPQ,   ZDUML,SPSP,&
-            &ZSZPG, ZSDIVG,ZSPTG,ZSHUMG,ZDUMG,ZSPSPG,&
+CALL TRMTOS(PSPZZP,SPDIV, SPT, SPGFL, SPSP,&
+            &ZSZPG, ZSDIVG,ZSPTG,ZSGFLG,ZSPSPG,&
             &1,.FALSE.)
 
 !  2.  Convert from P and unbalanced fields to full fields
@@ -123,15 +125,15 @@ DO JSP=1,NSPEC2V
    &ZIH,1,3*NFLEVG+1,&
    &ZHUM,1,NFLEVG,&
    &NFLEVG,3*NFLEVG+1,1)
-  ZSHUMG(1:NFLEVG,JSP) = ZSHUMG(1:NFLEVG,JSP)-ZHUM(1:NFLEVG)
+  ZSGFLG(1:NFLEVG,JSP,YQ%MPSP) = ZSGFLG(1:NFLEVG,JSP,YQ%MPSP)-ZHUM(1:NFLEVG)
 
 ENDDO
 
 !  3.  Transpose data from vertical columns back to level structure
 !      ------------------------------------------------------------
 
-CALL TRSTOM(ZSZPG,ZSDIVG,ZSPTG,ZSHUMG,ZDUMG,ZSPSPG,&
-            &ZDUML,SPDIV, SPT,  SPQ,   ZDUML,SPSP,&
+CALL TRSTOM(ZSZPG,ZSDIVG,ZSPTG,ZSGFLG,ZSPSPG,&
+            &ZDUML,SPDIV, SPT, SPGFL, SPSP,&
             &1,.FALSE.,.FALSE.)
 
 !     ------------------------------------------------------------------

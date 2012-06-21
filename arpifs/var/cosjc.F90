@@ -33,7 +33,7 @@ SUBROUTINE COSJC
 !     MODIFICATIONS.
 !     --------------
 !        M Hamrud    : 98-01-10 - Remove use of CAIN.. for temp. storing
-!	 G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
+!        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 
 
 

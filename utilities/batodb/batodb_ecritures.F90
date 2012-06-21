@@ -23,7 +23,7 @@ USE BATODB_MODULE, ONLY : INBOBS, INBPOOL, IADRO, CLSID, ZOBIN, ISORT,  &
  &     NABSO, RABSO, RABSI, RADIANS, NCISTD, NCIOTP, NCIDAT, NCIETM,  &
  &     NCILAT, NCILON, NCIOCH, NCIALT, NCIRFL, NULOUT, ZDATALOC, ITNBOPO
 USE YOMCOCTP, ONLY : NGTHR1, NGTHR2, NGTHRB, NSATOB, NSATEM, NSYNOP, &
- &     NPILOT, NTEMP, NDRIBU, NSTB87, NSCATT
+ &     NPILOT, NTEMP, NDRIBU, NSTB87, NSCATT, NSHSCD, NATSHS
 USE YOMVNMB, ONLY : NVNUMB
 USE YOMCMA, ONLY : NO1DVLV, NRESUPD
 USE YOMDB
@@ -90,7 +90,16 @@ implicit none
        ROBHDR(j,MDB_IDENT_AT_HDR)=isat
     endif
     if (iotp == NSYNOP) then 
-      ROBHDR(j,MDBHOANS)=RABSO
+      if ((icodmes >= NSHSCD).and.(icodmes <= NATSHS)) then   ! ship
+	if (ROBHDR(j,MDBALT) <= 0) then
+	  ROBHDR(j,MDBHOANS)=24.
+        else
+	  ROBHDR(j,MDBHOANS)=ROBHDR(j,MDBALT)
+	  ROBHDR(j,MDBALT) = RABSO
+        endif
+      else
+	ROBHDR(j,MDBHOANS)=10
+      endif
       ROBHDR(j,MDBHOBAS)=RABSO
     endif
     if (iotp == NDRIBU) then 
@@ -401,7 +410,7 @@ SUBROUTINE batodb_ecrbody(kpool,KTNBDATA)
 #include "tsmbkind.h"
 USE BATODB_MODULE
 USE YOMCOCTP, ONLY : NSYNOP, NTEMP, NPILOT, NSATEM, NWPPCD, NEWPPCD, &
-  &   NGTHR1, NGTHR2, NSCATT
+  &   NGTHR1, NGTHR2, NSCATT, NGTHRB
 USE YOMVNMB, ONLY : NVNUMB
 USE YOMCST, ONLY : RD, RG
 USE PARDIMO, ONLY : JPNOTP
@@ -464,10 +473,10 @@ implicit none
 	ZDATAWAG(iwagon,4) = NABSO
       else
 	ROBODY(iwagon,MDBPPP) = abs( ZOBIN(ioadw+NCIPPP) )  ! pk9real:press_rl@body
-	if (CLSID(jobs)(6:8) /= '784') then
-	  ROBODY(iwagon,MDBPRL) = ROBODY(iwagon,MDBPPP)       ! pk9real:press@body
-        else
+        if ((icodmes == NGTHRB).and.(CLSID(jobs)(6:8) == '784')) then  ! airs
 	  ROBODY(iwagon,MDBPRL) = abs( ZOBIN(ioadw+NCIPRL) )
+        else
+	  ROBODY(iwagon,MDBPRL) = ROBODY(iwagon,MDBPPP)       ! pk9real:press@body
         endif
 	ZDATAWAG(iwagon,4) = _ONE_     ! canari standard
       endif

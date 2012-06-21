@@ -9,9 +9,8 @@ USE PARDIM   , ONLY : JPMXLE
 USE YOMCT0   , ONLY : NPRINTLEV,LELAM    ,LOUTPUT
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMFPCT0 , ONLY : NFPCT0
-USE YOMDIM   , ONLY : NDGLG    ,NFLEVG   ,NSMAX    ,LGPQ     ,&
-           &NDLON    ,NDLUXG   ,NDGUXG   ,NMSMAX   ,&
-           &LGPL     ,LGPI     ,LGPA     ,LGPQIN   ,LCLDPIN
+USE YOMDIM   , ONLY : NDGLG    ,NFLEVG   ,NSMAX    ,&
+           &NDLON    ,NDLUXG   ,NDGUXG   ,NMSMAX
 USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NRFP3S   ,NFPDOM   ,&
            &NFP3S    ,LTRACEFP
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLONC    ,RLATC    ,&
@@ -84,29 +83,36 @@ USE YOMFPEZO , ONLY : NFPEG
 !        R. El Khatib : 00-01-31 Correct default computation for FPNLGINC/NFPMEN
 !        M. Janousek : 01-04-13 New domain and projection definition
 !        R. El Khatib : 01-08-07 Pruning options + LDESAME
+!        R. El Khatib : 03-08-25 gfl
 !    R. El Khatib : 03-04-17 Fullpos improvments
 #endif
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-#include "namfpg.h"
-
-!     DUMMY:
+! * DUMMY:
 INTEGER_M,INTENT(OUT)  :: KFPRGP
 LOGICAL,INTENT(OUT)  :: LDSAME, LDEZO, LDESAME
 
-!     LOCAL:
-CHARACTER*39 CL
+!-----------------------------------------------------------------------
+
+! * LOCAL CHARACTER SCALARS:
+CHARACTER*39 :: CL
+
+! * LOCAL REAL ARRAYS:
 REAL_B :: ZW(NLAT(1)), ZSQM2(NLAT(1))
+
+! * LOCAL DOUBLE-PRECISION ARRAYS:
 REAL_H :: DLFPMU(NLAT(1))
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IERR, J, JGL, JLEV
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: Z, Z1, Z2, ZEPS, ZNFMAX, ZNFPMAX, ZRDTODG
 
+!-----------------------------------------------------------------------
+#include "namfpg.h"
 !-----------------------------------------------------------------------
 
 !*       1. SET DEFAULT VALUES
@@ -440,19 +446,6 @@ ENDIF
 
 IF (.NOT.LFPMAP) THEN
   FPRPK = -9._JPRB
-ENDIF
-
-IF (NFPCT0 == 0) THEN
-  IF( LGPQ ) THEN
-    LGPQIN=.TRUE.
-  ELSE
-    LGPQIN=.FALSE.
-  ENDIF
-  IF( LGPI.OR.LGPA.OR.LGPL ) THEN
-    LCLDPIN=.TRUE.
-  ELSE
-    LCLDPIN=.FALSE.
-  ENDIF
 ENDIF
 
 IERR = 0

@@ -64,11 +64,9 @@ USE YOMLAP   , ONLY : NLSCM    ,NLACM    ,NLCM     ,NLSCN    ,&
             &NLACN    ,NLCN     ,NASN0    ,NASM0    ,&
             &NASM0G   ,NASRN    ,NATM0    ,NVALUE   ,NCVALUE  ,&
             &NTVALUE  ,NSTREL   ,MYMS     ,NSPINDX  ,NSPINDXG ,&
-            &NVAINDX  ,NSPZERO  ,NSE0     ,NSPNSUM  ,&
+            &NSPZERO  ,NSE0     ,NSPNSUM  ,&
             &RLAPDI   ,RLAPIN   ,RCAPDI   ,&
             &RCAPIN   ,RTAPDI   ,RTAPIN   ,RLGRIDFAC
-USE YOMLAP1  , ONLY : NVAINDXG  ,NSPEC2GP
-USE YOMCVA   , ONLY : NVAFRE
 USE YOMMP    , ONLY : MYSETW   ,NPROCM    ,NALLMS   ,NUMPP    ,&
             &NPTRMS  ,NPRCIDS
 USE YOMLUN   , ONLY : NULOUT
@@ -77,10 +75,8 @@ USE YOMNUD   , ONLY : LNUDG
 USE YOMJG    , ONLY : NGEOBAL  ,NGEOCOR
 
 !     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
-! * LOCAL PARAMETER INTEGER SCALARS:
 INTEGER_M, PARAMETER :: JPKS=KIND(RLAPDI)
 INTEGER_M, PARAMETER :: JPKD=KIND(_ONE_)
 
@@ -185,7 +181,6 @@ ENDIF
 !*       3.    Initialize arrays used in the Legendre transforms.
 !              --------------------------------------------------
 
-
 IF (.NOT.LELAM) THEN
   IC=1
   DO JMLOC=1,NUMP
@@ -264,55 +259,6 @@ IF (.NOT.LELAM) THEN
         ENDIF
       ENDDO
     ENDDO
-  ENDIF
-
-! Relationship between control variable space and global spectral space
-! Also used for spectral nudging data extraction
-
-  IF ((ICONF /= 0.AND.ICONF /= 2).OR.LNUDG) THEN
-
-! Set up NVAINDX
-
-    I=0
-    DO JMLOC=1,NUMP
-      IM=MYMS(JMLOC)
-      DO JN=IM,NSMAX
-        NVAINDX(I+1)=NASM0G(IM)+(JN-IM)*2
-        NVAINDX(I+2)=NASM0G(IM)+(JN-IM)*2+1
-        I=I+2
-      ENDDO
-    ENDDO
-
-! Set up NVAINDXG and NSPEC2GP
-
-    DO JROC=1,NPROC
-      CALL PE2SET(NPRCIDS(JROC),IA,IB,ISETA,ISETB)
-
-      ISPEC2=0
-      DO JMLOC=1,NUMPP(ISETA)
-        IM=NALLMS(NPTRMS(ISETA)-1+JMLOC)
-        DO JN=IM,NSMAX
-          IVAINDX(ISPEC2+1)=NASM0G(IM)+(JN-IM)*2
-          IVAINDX(ISPEC2+2)=NASM0G(IM)+(JN-IM)*2+1
-          ISPEC2=ISPEC2+2
-        ENDDO
-      ENDDO
-      NSPEC2GP(JROC)=ISPEC2
-
-      ISPINDXG(:)=0
-      DO JNM=1,NVAFRE
-        ISPINDXG(NSPINDXG(JNM))=JNM
-      ENDDO
-
-      DO JSP=1,NSPEC2GP(JROC)
-        IF( ISPINDXG(IVAINDX(JSP)) /= 0 )THEN
-          NVAINDXG(JSP,JROC)=ISPINDXG(IVAINDX(JSP))
-        ELSE
-          NVAINDXG(JSP,JROC)=0
-        ENDIF
-      ENDDO
-    ENDDO
-
   ENDIF
 
 !  Define imaginary m=0 positions.

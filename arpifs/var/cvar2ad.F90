@@ -5,7 +5,7 @@ SUBROUTINE CVAR2AD (PVAZG)
 !     Purpose: Transform from model variables
 !     --------           to Jb-normalized departures w.r.t. background, adjoint
 
-!     Externals: CVARU3AD CVARU2AD MLTEPSAD BALVERTIAD BALSTATAD TRJDIFSA
+!     Externals: CVARU3AD CVARU2AD BALVERTIAD BALSTATAD
 !     ----------
 
 !     Author.     W. HECKLEY    *ECMWF*
@@ -35,17 +35,13 @@ SUBROUTINE CVAR2AD (PVAZG)
 
 #include "tsmbkind.h"
 
-USE YOMJG    , ONLY : LSUBFG    ,LJBENER  ,L_JBVCOORD, &
-                      &RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
-                      &LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPQ       ,SPT, SP7VOR, SP7T
-USE YOMJGPV  , ONLY : LBALPV
-USE YOMCT0   , ONLY : LELAM
-USE YEMLAP   , ONLY : NESM0
-USE YOMLAP   , ONLY : NASM0
-USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
-USE YOMCVA   , ONLY : SCALPSQRT_DV, RSCALPSQRT_DV
+USE YOMCVA   , ONLY : NVAPARAM, SCALPSQRT_DV, RSCALPSQRT_DV
 USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,SKFROT   ,SKFMAT   ,SKFSUBMAT
+USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER
+USE YOMANCS  , ONLY : RMDI
+USE YOMVAR   , ONLY : LTOVSCV, LMODERR
+USE ESTIM_PARAM, ONLY: ESTPARAM, EPARAMMN
+USE MODEL_ERROR, ONLY: LQEQB, SPMODERR
 USE CONTROL_VECTORS
 USE CONTROL_VECTORS_COMM
 
@@ -53,14 +49,9 @@ IMPLICIT NONE
 
 TYPE(control_vector), INTENT(INOUT) :: PVAZG
 
-REAL_B :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2)
 REAL_B :: ZWORK1(NSKFVECS), ZWORK2(NSKFVECS)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JI, JJ
-
-!     LOCAL REAL SCALARS
 REAL_B :: ZPS
+INTEGER_M :: JI, JJ, ii, idim
 
 !     ------------------------------------------------------------------
 
@@ -108,42 +99,25 @@ ENDIF
 !     3.    Square root of correlation operator
 !           -----------------------------------
 
-CALL CVARU3AD (PVAZG)
+idim=SIZE(PVAZG%initcv)
+CALL SQRTBAD(idim,PVAZG%initcv)
 
-!     2.5   Interpolate from model levels to Jb vertical coordinate
-
-IF (L_JBVCOORD) CALL STEPOAD ('0AA00NAA0')
-
-!     2.    (T,ps) to P and balance transforms
-!           ----------------------------------
-
-IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
-
-!         Integrated inverse statistical balance option :
-!         Infer unbalanced part of (T,ps) and divergence from vorticity
-  IF (LELAM) THEN
-    CALL EBALVERTIAD(ZZP)
-    CALL EBALSTATAD(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP,BFACT)
-  ELSEIF (LBALPV) THEN
-    CALL BALSTATPVAD
-  ELSE
-    CALL BALVERTIAD(ZZP)
-    IF (LJB_NONLINEAR_BALANCE) THEN
-      CALL BALNONLINAD (SPVOR,SP7VOR,ZZP)
-    ELSE
-      CALL BALSTATAD(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
-    ENDIF
-    IF (LJB_OMEGA_BALANCE) THEN
-      ZDIV(:,:) = -SPDIV(:,:)
-      CALL BALOMEGAAD (SPVOR,SPT,SP7VOR,SP7T,ZDIV)
-    ENDIF
-  ENDIF
+IF (LMODERR.AND.LQEQB) THEN
+  idim=SIZE(PVAZG%moderr)
+  CALL SQRTBAD(idim,PVAZG%moderr)
 ENDIF
 
-!     1.    Convert X into X-Xb : subtract first-guess
-!           ------------------------------------------
+CALL CAIN(PVAZG)
 
-!mf IF (LSUBFG) CALL TRJDIFSA <-- this routine does nothing!!
+IF (LMODERR) CALL CVARMERR(SPMODERR)
+
+DO ii=1,NVAPARAM
+  ESTPARAM(ii) = ESTPARAM(ii) / EPARAMMN(ii)
+ENDDO
+
+IF (LTOVSCV) THEN
+  WHERE (TOVSCVER(:,:)/=RMDI) TOVSCVX(:,:)=TOVSCVX(:,:)/TOVSCVER(:,:)
+ENDIF
 
 RETURN
 END SUBROUTINE CVAR2AD

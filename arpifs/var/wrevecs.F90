@@ -1,4 +1,4 @@
-subroutine wrevecs (knits,kmaxit,pevals,pbnds,pblim,&
+subroutine wrevecs (knits,kmaxit,pevals,pbnds,pblim,pmineval,&
                    &pv,plancv,kngood,ptheta)
 
 !-----------------------------------------------------------------------
@@ -9,7 +9,7 @@ subroutine wrevecs (knits,kmaxit,pevals,pbnds,pblim,&
 
 !   Interface.
 !   ----------
-!      CALL WREVECS (knits,kmaxit,pevals,pbnds,pblim,pv,plancv,&
+!      CALL WREVECS (knits,kmaxit,pevals,pbnds,pblim,pmineval,pv,plancv,&
 !                   &kngood,ptheta)
 
 !      Explicit arguments: 
@@ -19,6 +19,7 @@ subroutine wrevecs (knits,kmaxit,pevals,pbnds,pblim,&
 !              pevals  -- Approximate eigenvalues (Ritz values).
 !              pbnds   -- Error bounds on eigenvectors.
 !              pblim   -- Error bound below which eigenvector is 'good'.
+!              pmineval-- Lower bound for acceptable eigenvalues
 !              pv      -- Eigenvector matrix of tridiagonal problem.
 !              plancv  -- Lanczos vectors
 !      Outputs: kngood -- Number of eigenvectors writen.
@@ -60,11 +61,11 @@ INTEGER_M :: kngood
 INTEGER_M :: knits
 
 !     DUMMY REAL SCALARS
-REAL_B :: pblim
+REAL_B :: pblim, pmineval
 
 type(control_vector) :: plancv(kmaxit+1)
 
-REAL_B :: pv(kmaxit,knits),pevals(knits),pbnds(knits),ptheta(kmaxit)
+REAL_B :: pv(kmaxit+1,knits),pevals(knits),pbnds(knits),ptheta(kmaxit)
 
 REAL_H :: dla
 
@@ -76,7 +77,7 @@ INTEGER_M :: i, ij, jk, jm
 
 kngood = 0
 do jk=knits,1,-1
-  if (pbnds(jk) <= pblim) then
+  if (pbnds(jk) <= pblim .AND. pevals(jk) > pmineval) then
     kngood=kngood+1
     ptheta(kngood) = pevals(jk)
   endif
@@ -112,20 +113,26 @@ ENDDO
 ij=0
 do jm=knits,1,-1
 
-  if (pbnds(jm) <= pblim) then
+  if (pbnds(jm) <= pblim .AND. pevals(jm) > pmineval) then
     ij = ij+1
+    call gstats(1817,0)
     VCGLEV(ij) = _ZERO_
     do jk=1,knits
       VCGLEV(ij)%data = VCGLEV(ij)%data + plancv(jk)%data * pv(jk,jm)
     enddo
+    call gstats(1817,1)
 
     do jk=1,ij-1
       dla=DOT_PRODUCT (VCGLEV(jk),VCGLEV(ij))
+      call gstats(1817,0)
       VCGLEV(ij)%data = VCGLEV(ij)%data - dla*VCGLEV(jk)%data
+      call gstats(1817,1)
     enddo
 
     dla=DOT_PRODUCT (VCGLEV(ij),VCGLEV(ij))
+    call gstats(1817,0)
     VCGLEV(ij)%data = VCGLEV(ij)%data / sqrt(dla)
+    call gstats(1817,1)
   endif
 ENDDO
 

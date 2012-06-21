@@ -59,10 +59,10 @@ IMPLICIT NONE
 
 !*       1.    Initialize YOMCT1.
 !              ------------------
-
+CALL GSTATS(1986,0)
 CALL SU1YOM
+CALL GSTATS(1986,1)
 !      -----------------------------------------------------------------
-
 !*       2.    set up observations (LOBSC1)
 !              ----------------------------
 

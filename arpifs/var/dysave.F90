@@ -382,5 +382,5 @@ size = olmed
 !      print *,"ol=",(ol(j),j=1,min(nys,m))
 !      print *,"olmed=",olmed
 
-1000 return
+
 end

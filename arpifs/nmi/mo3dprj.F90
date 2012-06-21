@@ -13,8 +13,8 @@ USE YOMLAP   , ONLY : NACM0    ,NATM0    ,NCVALUE  ,NTVALUE  ,&
             &MYMS     ,RLAPIN   ,RCAPDI   ,RCAPIN   ,RTAPDI   ,&
             &RTAPIN
 USE YOMDYN   , ONLY : SIVP
-USE YOMNMIA  , ONLY : NVMODM   ,NVMODJB  ,LNMIRQ   ,LTIDEDG  ,&
-            &LTIDCEP  ,LFLTBAL  ,LIFILT   ,LTRANS   ,LRGENE
+USE YOMNMIA  , ONLY : NVMODM   ,NVMODJB  ,LNMIRQ   ,&
+            &LFLTBAL  ,LTRANS   ,LRGENE
 USE YOMCT0   , ONLY : NPROC    ,NPRTRV
 USE YOMMUL   , ONLY : N
 USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NPTRCV   ,NPTRTV   ,&
@@ -284,8 +284,6 @@ ELSE
 ENDIF
 
 !*    3.1   diagnostics if LRGENE : energy in gravity mode tendencies.
-!*          (only ADIABATIC part,  or "ADIAB.+DIAB." if LNMIDB,
-!*           or "ADIAB.+DIAB.-TIDES" if LNMIDB and LEXTIDE)
 
 IF ((KSPACE == 1) .AND. (KMODE >= 2).AND. LRGENE .AND. .NOT.LFLTBAL) THEN
 
@@ -294,11 +292,6 @@ IF ((KSPACE == 1) .AND. (KMODE >= 2).AND. LRGENE .AND. .NOT.LFLTBAL) THEN
    &'' ****** COMPUTE THE ENERGY IN GRAVITY MODES : ******'',/,&
    &'' ***************************************************'')')
 
-  IF (LTIDEDG.AND.LTIDCEP.AND.LLPRINT) THEN
-    WRITE(NULOUT,&
-     &'(''  MO3DPRJ ASKS MOPRJ TO DIAGNOSE THE TIDAL &
-     &COMPONENTS'')')
-  ENDIF
 
   ZENERTL(:,:)=_ZERO_
 
@@ -313,24 +306,18 @@ IF ((KSPACE == 1) .AND. (KMODE >= 2).AND. LRGENE .AND. .NOT.LFLTBAL) THEN
 
   CALL VMODEENERGY(IOMASTER,KVMOD,KVMODPP,NCMAX,NUMCP,KUMVMO,ZENERTL,ZENERT)
 
-  IF (LTIDCEP) THEN
-    LTIDEDG = .FALSE.
-  ENDIF
 
 ENDIF
 
 !*    3.2   projection
 
-IF (LNMIRQ .AND. (.NOT.LIFILT).AND.LLPRINT) THEN
+IF (LNMIRQ .AND. LLPRINT) THEN
   WRITE(NULOUT,&
    &'('' ***************************************************'',/,&
    &'' ******  COMPUTE NMI INCREMENTS (MACHENHAUER ) *****'',/,&
    &'' ***************************************************'')')
 ENDIF
 
-IF (LTIDEDG.AND.LTIDCEP.AND.LLPRINT) THEN
-  WRITE(NULOUT,'(''  MO3DPRJ ASKS MOPRJ TO DIAGNOSE THE TIDAL COMPONENTS'')')
-ENDIF
 
 ZENERIL(:,:)=_ZERO_
 

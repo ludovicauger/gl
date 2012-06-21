@@ -31,6 +31,7 @@ INTEGER_M :: NAEINC
 REAL_B :: RCLIMCA
 REAL_B :: RCLISST
 INTEGER_M :: NSSTLIS
+INTEGER_M :: NSEAICE
 
 !--------------------------------------------------------------------
 END MODULE QACTEX

@@ -578,10 +578,13 @@
 
       if(ibst >= 250 .and. ibst <260) then
          hdr(iobs,i_sensor)=22
-         hdr(iobs,i_satinst)=615     ! IMAGER of NOAA 
+         hdr(iobs,i_satinst)=615            ! IMAGER of NOAA 
       elseif(ibst >= 50 .and. ibst <60) then
          hdr(iobs,i_sensor)=20
-         hdr(iobs,i_satinst)=205     ! MVIRI Eumetsat
+         hdr(iobs,i_satinst)=205            ! MVIRI Eumetsat
+      elseif(ibst >= 71 .and. ibst <73) then
+         hdr(iobs,i_sensor)=21
+         hdr(iobs,i_satinst)=207            ! SEVIRI Eumetsat
       else
          print*,'Not known satellite ',ibst
          call bexit(2)

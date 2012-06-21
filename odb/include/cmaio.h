@@ -10,7 +10,7 @@
 #define FORTRAN_CALL extern
 #endif
 
-#define MAXCMAIO   100
+#define MAXCMAIO   200
 
 typedef struct iocma_t {
   IOstuff  io;
@@ -125,6 +125,24 @@ cma_prt_stat_(const integer4 *ftn_unit, const integer4 *cma_unit,
 FORTRAN_CALL void 
 cma_rewind_(integer4 *unit,
 	    integer4 *retcode);
+
+FORTRAN_CALL void 
+cma_seek_(const integer4 *unit,
+	  const integer4 *koffset, /* 1 unit == sizeof(real8) */
+	  const integer4 *kwhence, /* 0=SEEK_SET, 1=SEEK_CUR, 2=SEEK_END */
+	  integer4       *retcode);
+
+FORTRAN_CALL void 
+cma_seekb_(const integer4 *unit,
+	   const integer4 *koffset, /* 1 unit == sizeof(byte1) */
+	   const integer4 *kwhence, /* 0=SEEK_SET, 1=SEEK_CUR, 2=SEEK_END */
+	   integer4       *retcode);
+
+FORTRAN_CALL void 
+cma_seeki_(const integer4 *unit,
+	   const integer4 *koffset, /* 1 unit == sizeof(integer4) */
+	   const integer4 *kwhence, /* 0=SEEK_SET, 1=SEEK_CUR, 2=SEEK_END */
+	   integer4       *retcode);
 
 FORTRAN_CALL void 
 cma_readi_(const integer4 *unit,

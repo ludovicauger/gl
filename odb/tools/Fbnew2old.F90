@@ -43,9 +43,13 @@
 !
 !          NONE.
 !---------------------------------------------------------------------------
-
+ 
  USE bufr_module
  USE bufr_module1
+
+!-- For multiprozezzing
+ USE odb_module
+ USE mpl_module
 
     implicit none
 
@@ -76,110 +80,145 @@
     character(len=256)                :: file
     character(len=256)                :: output_file, input_file
     character(len=4)                  :: quality
-    logical  :: summary, qc, fos, dep
+    logical  :: summary, qc, fos, dep, LL_error
 
     INTEGER_M                           :: number_to_pack
 
     INTEGER_M                           :: rdbtype
+
+!--- For message passing
+    INTEGER_M                           :: rc, myproc, nproc, isendreq, itag
+    character(len=20)                   :: CL_myproc
+    logical, allocatable                :: LLdone(:)
+    INTEGER_M, parameter                :: EOM = -1 ! End of messaging
+    INTEGER_M, allocatable              :: imailbox(:)
+    INTEGER_M                           :: imblen, imbptr, ilast_subtype
 !----------------------------------------------------------------------------------------
 
-!   Gete program argiuments
+!   Get program arguments
 
+ rc = ODB_init(myproc=myproc, nproc=nproc)
+
+ if (myproc == 1) then
+   allocate(LLdone(2:nproc))
+   LLdone(:) = .FALSE.
+ endif
+
+ itag = 0
+
+ imbptr = 0
+ if (nproc > 1) then
+   imblen = max((MPL_MBX_SIZE/4)/(nproc-1), jbufl)
+   allocate(imailbox(imblen))
+ else
+   imblen = 0
+ endif
+
+ ilast_subtype = -1
 
  file=' '
  output_file=' '
  input_file=' '
 
  narg=iargc()
+ LL_error = (narg < 2)
 
- if(narg < 2) then
-    print*,'Usage -- fbnew2old -i inputfile -o outputfile '
-    call exit(2)
- end if
-
+ narg = min(narg,size(carg))
  do  j=1,narg
    call getarg(j,carg(j))
  end do
 
  copen='UNKNOWN'
 
-
- do j=1,narg
-   if(carg(j) == '-o') then
+ j = 1
+ do while (j <= narg)
+   if(carg(j) == '-o' .AND. j < narg) then
       output_file=carg(j+1)
-   elseif(carg(j) == '-i') then
+      j = j + 1
+   elseif(carg(j) == '-i' .AND. j < narg) then
       input_file=carg(j+1)
+      j = j + 1
    else
-      cycle
+      if (myproc == 1) write(0,*) '***Error: Unrecognized arg#',j,' "'//trim(carg(j))//'"'
+      LL_error = .TRUE.
    end if
+   j = j + 1
  end do
 
-
+  if (LL_error) then
+    CALL usage()
+    CALL ODB_abort('fbnew2old', 'Invalid command line args')
+  endif
 
 !  Open output file
 !  ----------------
 
 
+if (myproc == 1) then
  iret=0
  call pbopen(iunit ,trim(output_file),'w',iret)
  if(iret == -1) then
     print*,'Open failed'
-    call exit(2)
+    call bexit(2)
  elseif(iret == -2) then
     print*,'Invalid output file name'
-    call exit(2)
+    call bexit(2)
  elseif(iret == -3) then
     print*,'Invalid open mode specified'
-    call exit(2)
+    call bexit(2)
  end if
+endif
+
+write(CL_myproc,*) myproc
+CL_myproc = trim(adjustl(CL_myproc))
 
  iret=0
- call pbopen(iunit1,trim(input_file)//'.main','r',iret)
+ call pbopen(iunit1,trim(input_file)//'.'//trim(CL_myproc)//'.main','r',iret)
  if(iret == -1) then
     print*,'Open failed'
-    call exit(2)
+    call bexit(2)
  elseif(iret == -2) then
     print*,'Invalid input file name'
-    call exit(2)
+    call bexit(2)
  elseif(iret == -3) then
     print*,'Invalid open mode specified'
-    call exit(2)
+    call bexit(2)
  end if
  iret=0
- call pbopen(iunit2,trim(input_file)//'.qc','r',iret)
+ call pbopen(iunit2,trim(input_file)//'.'//trim(CL_myproc)//'.qc','r',iret)
  if(iret == -1) then
     print*,'Open failed'
-    call exit(2)
+    call bexit(2)
  elseif(iret == -2) then
     print*,'Invalid input file name'
-    call exit(2)
+    call bexit(2)
  elseif(iret == -3) then
     print*,'Invalid open mode specified'
-    call exit(2)
+    call bexit(2)
  end if
  iret=0
- call pbopen(iunit3,trim(input_file)//'.fos','r',iret)
+ call pbopen(iunit3,trim(input_file)//'.'//trim(CL_myproc)//'.fos','r',iret)
  if(iret == -1) then
     print*,'Open failed'
-    call exit(2)
+    call bexit(2)
  elseif(iret == -2) then
     print*,'Invalid input file name'
-    call exit(2)
+    call bexit(2)
  elseif(iret == -3) then
     print*,'Invalid open mode specified'
-    call exit(2)
+    call bexit(2)
  end if
  iret=0
- call pbopen(iunit4,trim(input_file)//'.dep','r',iret)
+ call pbopen(iunit4,trim(input_file)//'.'//trim(CL_myproc)//'.dep','r',iret)
  if(iret == -1) then
     print*,'Open failed'
-    call exit(2)
+    call bexit(2)
  elseif(iret == -2) then
     print*,'Invalid input file name'
-    call exit(2)
+    call bexit(2)
  elseif(iret == -3) then
     print*,'Invalid open mode specified'
-    call exit(2)
+    call bexit(2)
  end if
 
 
@@ -196,10 +235,10 @@
          exit
       elseif(iret == -2) then
          print*,'File handling problem'
-         call exit(2)
+         call bexit(2)
       elseif(iret == -3) then
          print*,'The size of kbuff is not sufficient for a product'
-         call exit(2) 
+         call bexit(2) 
       end if
 
       n=n+1
@@ -210,10 +249,13 @@
       call bus012(iword,kbuff,ksup1,ksec01,ksec11,ksec21,ierr)
       if(ierr /= 0) then
           print*,'bus012 : ierr=',ierr
-          call exit(2)
+          call bexit(2)
       end if
 
-      print*,'processing subtype ---------------------',ksec11(7)
+      if (ilast_subtype /= ksec11(7)) then
+        print*,'processing subtype ---------------------',ksec11(7)
+        ilast_subtype = ksec11(7)
+      endif
 
  
       kel1=kelem
@@ -229,12 +271,12 @@
       if(ierr /= 0)  then
          print*,'bufrex : error=',ierr
          print*,'subtype milan main ----',ksec11(7)
-         call exit(2)
+         call bexit(2)
       end if
 
 
       call busel(ktdlen1,ktdlst1,ktdexl1,ktdexp1,ierr)
-      if(ierr.ne.0) call exit(2)
+      if(ierr.ne.0) call bexit(2)
 
       kdleng=0
       do k=1,ktdexl1
@@ -252,17 +294,17 @@
          exit
       elseif(iret == -2) then
          print*,'File handling problem'
-         call exit(2)
+         call bexit(2)
       elseif(iret == -3) then
          print*,'The size of kbuff is not sufficient for a product'
-         call exit(2)
+         call bexit(2)
       end if
 
       iword=kbufl/nbytpw+1
       call bus012(iword,kbuff,ksup2,ksec02,ksec12,ksec22,ierr)
       if(ierr /= 0) then
           print*,'bus012 : ierr=',ierr
-          call exit(2)
+          call bexit(2)
       end if
 
 
@@ -280,11 +322,11 @@
       if(ierr /= 0)  then
          print*,'bufrex : error=',ierr
          print*,'subtype milan qc ----',ksec12(7)
-         call exit(2)
+         call bexit(2)
       end if
 
       call busel(ktdlen2,ktdlst2,ktdexl2,ktdexp2,ierr)
-      if(ierr.ne.0) call exit(2)
+      if(ierr.ne.0) call bexit(2)
 
       do k=1,ktdexl2
         if(ktdexp2(k) == 031001 .or. ktdexp2(k) == 031002) then 
@@ -302,17 +344,17 @@
          exit
       elseif(iret == -2) then
          print*,'File handling problem'
-         call exit(2)
+         call bexit(2)
       elseif(iret == -3) then
          print*,'The size of kbuff is not sufficient for a product'
-         call exit(2)
+         call bexit(2)
       end if
 
       iword=kbufl/nbytpw+1
       call bus012(iword,kbuff,ksup3,ksec03,ksec13,ksec23,ierr)
       if(ierr /= 0) then
           print*,'bus012 : ierr=',ierr
-          call exit(2)
+          call bexit(2)
       end if
 
 
@@ -330,15 +372,15 @@
       if(ierr /= 0)  then
          print*,'bufrex : error=',ierr
          print*,'subtype milan fos------ ',ksec13(7)
-         call exit(2)
+         call bexit(2)
       end if
 
       call busel(ktdlen3,ktdlst3,ktdexl3,ktdexp3,ierr)
-      if(ierr.ne.0) call exit(2)
+      if(ierr.ne.0) call bexit(2)
 
       ik=0
       do k=1,ktdexl3
-        if(ksec13(7) == 206) then
+        if(ksec13(7) == 206 .or. ksec13(7) == 57) then
         if(ktdexp3(k) == 031031) then
            ik=k
            exit
@@ -365,17 +407,17 @@
          exit
       elseif(iret == -2) then
          print*,'File handling problem'
-         call exit(2)
+         call bexit(2)
       elseif(iret == -3) then
          print*,'The size of kbuff is not sufficient for a product'
-         call exit(2)
+         call bexit(2)
       end if
 
       iword=kbufl/nbytpw+1
       call bus012(iword,kbuff,ksup4,ksec04,ksec14,ksec24,ierr)
       if(ierr /= 0) then
           print*,'bus012 : ierr=',ierr
-          call exit(2)
+          call bexit(2)
       end if
 
 
@@ -393,16 +435,16 @@
       if(ierr /= 0)  then
          print*,'bufrex : error=',ierr
          print*,'subtype milan dep------ ',ksec14(7)
-         call exit(2)
+         call bexit(2)
       end if
 
 
       call busel(ktdlen4,ktdlst4,ktdexl4,ktdexp4,ierr)
-      if(ierr.ne.0) call exit(2)
+      if(ierr.ne.0) call bexit(2)
 
       ik=0
       do k=1,ktdexl4
-        if(ksec14(7) == 206) then
+        if(ksec14(7) == 206 .or. ksec14(7) == 57) then
         if(ktdexp4(k) == 031031) then
            ik=k
            exit
@@ -464,7 +506,7 @@
                 number_to_pack=200
              case (     87 )
                 number_to_pack=200
-             case (     89 )
+             case (     89:189 )
                 number_to_pack=200
              case (142:145 )
                 number_to_pack=100
@@ -474,6 +516,8 @@
                 number_to_pack=125
              case ( 54:55  )
                 number_to_pack=100
+             case ( 57     )
+                number_to_pack=20
              case (    206 )
                 number_to_pack=1
              case (    127 )
@@ -768,7 +812,7 @@
          call buxdes(k,ksec1,ktdlen,ktdlst,kdleng,kdata,kel,ktdexl,ktdexp,cname,cunit,ierr)
          if(ierr /= 0) then
             print*,'BUXDES : error. Aborting'
-            call exit(2)
+            call bexit(2)
          end if
 
 !        do ijk=1,kdleng
@@ -778,6 +822,7 @@
 !        do ijk=1,ktdexl
 !        print*,ijk,ktdexp(ijk),values(ijk)
 !        end do
+
 
          select case (ksec1(6))
 
@@ -806,7 +851,7 @@
                    rdbtype=10
                 case default
                    print*,'Unknown bufr type ',ksec1(6)
-                   call exit(2)
+                   call bexit(2)
           end select
 
          key(1)=52
@@ -816,7 +861,7 @@
          call bucrkey(kel,ktdexp,ksup1,ksec1,ksec3,key,values,cvals,ierr)
          if(ierr.ne.0) then
             print*,'error in bucrekey.'
-            call exit(2)
+            call bexit(2)
          end if
 
 
@@ -825,7 +870,7 @@
 
 
          call bupkey(key,ksec1,ksec2,ierr)
-         if(ierr.ne.0) call exit(2)
+         if(ierr.ne.0) call bexit(2)
 
 
          kpmiss=0
@@ -840,7 +885,7 @@
          if(ierr > 0) then
             print*,'bufren error ', ierr
             print*,'subtype milan ---------------> ',ksec1(7)
-            call exit(2)
+            call bexit(2)
          elseif(ierr < 0) then
             print*,'Encoding return_code=',ierr
             k=5
@@ -849,18 +894,108 @@
 !        Write data onto output file
 !        ---------------------------
 
-         ilen=kbufl*4
-         call pbwrite(iunit,kbufr,ilen,ierr)
+         if (myproc == 1) then
+           ilen=kbufl*4
+           call pbwrite(iunit,kbufr,ilen,ierr)
+           if (nproc > 1) call recvdata()
+         else
+           if (imbptr > 0 .and. imblen - imbptr < kbufl) then ! flush previous send-buffer
+             itag = mod(itag, 10000) + 1
+             CALL mpl_send(imailbox(1:imbptr), KDEST=1, KTAG=itag, &
+                           KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ)
+             CALL mpl_wait(imailbox, KREQUEST=ISENDREQ)
+             imbptr = 0
+           endif
+           imailbox(imbptr+1:imbptr+kbufl) = kbufr(1:kbufl)
+           imbptr = imbptr + kbufl
+         endif
 
          i=0
          jj=0
          values=0
 
       end if
-
       
       end do
 
   end do   ! while
+
+  !-- outstanding message(s)
+  if (myproc == 1) then
+    if (nproc > 1) call recvrest() ! using direct recv(s) and detection of EOM
+    call pbclose(iunit,ierr)
+  else
+    if (imbptr > 0) then ! flush previous send-buffer
+      itag = mod(itag, 10000) + 1
+      CALL mpl_send(imailbox(1:imbptr), KDEST=1, KTAG=itag, &
+                    KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ)
+      CALL mpl_wait(imailbox, KREQUEST=ISENDREQ)
+      imbptr = 0
+    endif
+    itag = mod(itag, 10000) + 1
+    imailbox(1) = EOM ! End of message
+    CALL mpl_send(imailbox(1:1), KDEST=1, KTAG=itag, &
+                  KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ)
+    CALL mpl_wait(kbufr, KREQUEST=ISENDREQ)
+  endif
+
+ if (allocated(LLdone))    deallocate(LLdone)
+ if (allocated(imailbox))  deallocate(imailbox)
+
+  rc = ODB_end()
+
+CONTAINS
+
+SUBROUTINE usage()
+implicit none
+if (myproc == 1) then
+  write(0,*)'Usage -- fbnew2old -i inputfile -o outputfile '
+else
+  call sleep(20)
+endif
+END SUBROUTINE usage
+
+subroutine recvdata()
+implicit none
+INTEGER_M :: jroc
+logical LLarrived
+do jroc=2,nproc
+  if (.not.LLdone(jroc)) then
+    LLarrived = .FALSE.
+    CALL mpl_probe(KSOURCE=jroc, LDWAIT=.FALSE., LDFLAG=LLarrived) ! Non-blocking PROBE
+    if (LLarrived) then
+      imbptr = 0
+      imailbox(1) = 0
+      CALL mpl_recv(imailbox, KSOURCE=jroc, KOUNT=imbptr)
+      LLdone(jroc) = (imbptr == 1 .AND. imailbox(1) == EOM) ! Don't expect more data from this PE
+      if (.not.LLdone(jroc)) then
+        ilen=imbptr*4
+        call pbwrite(iunit,imailbox,ilen,ierr)
+      else
+        write(0,*)'recvdata(): EOM from PE#',jroc
+      endif ! if (.not.LLdone(jroc)) then ... else ...
+    endif ! if (LLarrived)
+  endif ! if (.not.LLdone(jroc))
+enddo ! do jroc=2,nproc
+end subroutine recvdata
+
+subroutine recvrest()
+implicit none
+INTEGER_M :: jroc
+do jroc=2,nproc
+  do while (.not.LLdone(jroc))
+    imbptr = 0
+    imailbox(1) = 0
+    CALL mpl_recv(imailbox, KSOURCE=jroc, KOUNT=imbptr)
+    LLdone(jroc) = (imbptr == 1 .AND. imailbox(1) == EOM) ! Don't expect more data from this PE
+    if (.not.LLdone(jroc)) then
+      ilen=imbptr*4
+      call pbwrite(iunit,imailbox,ilen,ierr)
+    else
+      write(0,*)'recvrest(): EOM from PE#',jroc
+    endif ! if (.not.LLdone(jroc)) then ... else ...
+  enddo ! do while (.not.LLdone(jroc))
+enddo ! do jroc=2,nproc
+end subroutine recvrest
 
  end program fbnew2old

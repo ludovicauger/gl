@@ -5,19 +5,18 @@ SUBROUTINE NNMI2TL(KTYPE)
 
 USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NCMAX    ,NCPEC    ,&
             &NCPEC2   ,NTMAX    ,NTPEC2   ,NUMCP    ,NUMTP
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP, SP5A3, SP5A2
 USE YOMLAP   , ONLY : NASM0    ,NACM0    ,NATM0    ,NCVALUE  ,&
             &NTVALUE  ,NSTREL   ,MYMS     ,RCAPDI   ,RCAPIN   ,&
             &RTAPDI   ,RTAPIN
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMOD    ,NVMODPP  ,&
-            &LTIDEDG  ,LRPIMP   ,LTRANS   ,LSPNDG
+            &LRPIMP   ,LTRANS   ,LSPNDG
 USE YOMLUN   , ONLY : NULOUT   ,NULDILA  ,NULCONT  ,NULROTC
 USE YOMGEM   , ONLY : NSTTYP   ,RLOCEN
 USE YOMCT0   , ONLY : NSTART
 USE YOMCT1   , ONLY : N1SDI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMUL   , ONLY : N
-USE YOMSP    , ONLY : SP5A3, SP5A2
 USE YOMVAR   , ONLY : LTRREF
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
@@ -79,7 +78,7 @@ USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 !        D. Giard   : 95-09-06 : corrections
 !        M.Hamrud   : 95-10-30 : Changed CLCONF def.
 !        R. El Khatib : 01-08-07 Pruning options
-!	 G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
+!        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 !***************************************************************************
 #endif
 
@@ -355,7 +354,6 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
   N= -1
   IFLAG = 2
   ISPACE = 1
-  LTIDEDG = .FALSE.
   CALL MOPRJM(ZVDTR,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP,ZENERS,&
    &NVMOD,NVMODPP,IMO,ISPACE,IFLAG)
 

@@ -3,15 +3,12 @@ SUBROUTINE CPG_DYN( &
 ! - INPUT .
  & CDCONF, &
  & KST,KEND,KSTGLO, &
- & LDLNHSITER,LDFULLIMP,LDLADNMI, &
+ & LDLNHSITER,LDLADNMI, &
  & PDT, &
  & PGM,PGNORDL,PGNORDM,PRCORI,PRCORIC,PGOMVRL,PGOMVRM,PRATATX,PRATATH, &
  & POROG,POROGL,POROGM,POROGLL,POROGMM,POROGLM, &
- & PUT0,PVT0,PTT0,PQT0,PO3T0,PLT0,PIT0,PAT0,PSVT0,&
- & PSPDT0,PSVDT0,PSVDAUXT0,PSPT0, &
- & PDIVT0,PVORT0,PUT0L,PVT0L,PTT0L,PTT0M,PQT0L,PQT0M,PO3T0L,PO3T0M, &
- & PLT0L,PLT0M,PIT0L,PIT0M,PSVT0L,PSVT0M, &
- & PSPDT0L,PSPDT0M,PSVDT0L,PSVDT0M,PZSPT0L,PZSPT0M, &
+ & PGMV,PGMVS,PGFL,&
+ & PZSPT0L,PZSPT0M, &
  & PRE0,PRE0F,PRDELP0,PLNPR0,PALPH0, &
  & PLHU0,PLHV0, &
  & PHI0,PHIF0,PCP0,PR0, &
@@ -19,17 +16,15 @@ SUBROUTINE CPG_DYN( &
  & PSGRTL,PSGRTM,PGPHL,PGPHM,PGRAWL,PGRAWM, &
  & PE3Y,PERR,PEGHL,PEGHM, &
  & PVCRSSA0F,PVCASRS0F,PVCASRS0H,PVCW0F, &
- & PUT9,PVT9,PTT9,PQT9,PO3T9,PLT9,PIT9,PAT9,PSVT9, &
- & PSPDT9,PSVDT9,PSVDAUXT9,PDIVT9,PSPT9,PTT9L,PTT9M, &
- & PSPDT9L,PSPDT9M,PZSPT9L,PZSPT9M, &
+ & PZZSPT9L,PZZSPT9M, &
  & PRE9F,PLNPR9, &
  & PLHU9,PLHV9, &
- & PVCRSSA9F,PVCASRS9F, &
+ & PVCRSSA9F, &
  & PITM,PTSOL,PQSOL, &
 !---------------------------------------------------------------------
 ! - INPUT/OUTPUT .
- & PUL9,PVL9,PTL9,PQL9, &
- & PO3L9,PO3SPL9,PLL9,PIL9,PAL9,PSVL9,PCL9, &
+ & PUL9,PVL9,PTL9,PGFLL9, &
+ & PGFLSPL9,PCL9, &
  & PVWVL9,PSVDAUXL9,PSPDL9, &
  & PUL0,PVL0,PTL0,PX9, &
  & PVWVL0,PSPDL0,PYL9, &
@@ -37,26 +32,26 @@ SUBROUTINE CPG_DYN( &
  & PCUL9  ,PCVL9  ,PCTL9, &
  & PCSPDL9,PCSVDL9,PCSPL9,&
  !--------------------------------------------------------
- & PULP9,PVLP9,PTLP9,PQLP9, &
- & PO3LP9,PLLP9,PILP9,PALP9, &
+ & PULP9,PVLP9,PTLP9,PGFLLP9, &
  & PVCRSSAL9, &
- & PUT1,PVT1,PTT1,PQT1,PO3T1,PLT1,PIT1,PAT1,PSPT1,PSVT1,&
- & PSPDT1,PVWVT1,PSVDAUXT1,PYT1, &
+ & PGMVT1,PGMVT1S,PGFLT1,& 
+ & PSVDAUXT1,PYT1, &
  !---- PC_NOTR iterative scheme arrays , ( jv, 03/2002) --
  & PCUT1  , PCVT1  , PCTT1, & 
  & PCSPDT1, PCSVDT1, PCSPT1, &
  !--------------------------------------------------------
  & PB2VCVWEI, &
- & PEDOTT9,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PSPDNLT9,PVWVNLT9,PYNLT9,PNHXT9, &
  !---- iterative schemes arrays , ( jv, 03/2002) --
- & PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPDNLT9 ,PCVWVNLT9 ,PCSVDAUXT9,PCSPNLT9, &
- & PCUNLT99,PCVNLT99,PCTNLT99,PCSPDNLT99,PCVWVNLT99,PCSPNLT99, &
+ & PCUNLT99,PCVNLT99,PCTNLT99,PCSPDNLT99,PCVWVNLT99,PCVWVTOPNLT99,PCSPNLT99, &
 !---------------------------------------------------------------------
 ! - OUTPUT .
  & PURL0,PVRL0,PWRL0,PURL9,PVRL9, &
- & PUSIC,PVSIC,PTSIC,PSPSIC,PSPDSIC,PVWVSIC, &
+ & PDBBCL9,PDPHIL9,PGWSL9, &
+ & PUSIC,PVSIC,PTSIC,PSPSIC,PSPDSIC,PVWVSIC,PVWVTOPSIC, &
  & PURL,PVRL,PWRL, &
+ & PDBBCT1,PDPHIT1, &
  & PD3Y0, &
+ & PB1_DEF0,PB2_DEF0, &
 !---------------------------------------------------------------------
 ! - INPUT-TEST .
  & CDLOCK)
@@ -64,15 +59,18 @@ SUBROUTINE CPG_DYN( &
 #include "tsmbkind.h"
 
 USE YOEPHY   , ONLY : LEPHYS
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,NCONF    ,LNHDYN   ,LVERCOR ,LPC_OLD
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,NCONF    ,LNHDYN   ,LVERCOR ,&
+            &LPC_OLD   ,LFULLIMP
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NPROMVC  ,NFLEVG   ,NSLEVW  ,&
-            &NFPASS   ,LGPO3    ,LSPO3    ,NFLSA    ,NFLEN
+USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NPROMVC  ,NFLEVG   ,NPROMNH_GWADV ,&
+            &NFLSA    ,NFLEN
 USE YOMDYN   , ONLY : LADVF    ,L2TLFF
+USE YOM_YGFL , ONLY : YGFL
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMTRSL  , ONLY : NTRSLTYPE
 USE YOPHLC   , ONLY : LSPHLC
 USE TRAJECTORY,ONLY : LTRAJSAVE_SLAG, STORE_TRAJ_SLAG
+USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT1,YT9,YAUX
 
 #ifdef DOC
 !**** *CPG_DYN* - Grid point calculations: non lagged dynamics.
@@ -106,7 +104,6 @@ USE TRAJECTORY,ONLY : LTRAJSAVE_SLAG, STORE_TRAJ_SLAG
 !        KEND      : last element of work.
 !        KSTGLO    : global offset.
 !        LDLNHSITER: .T.: NH iteration after Bubnova et al. (1995).
-!        LDFULLIMP : .T.: predictor-corrector timestepping activated.
 !        LDLADNMI  : .T. if adiabatic NNMI iteration.
 !        PDT       : For a leap-frog scheme (three time level scheme):
 !                     'dt' at the first time-step, '2 dt' otherwise.
@@ -133,39 +130,9 @@ USE TRAJECTORY,ONLY : LTRAJSAVE_SLAG, STORE_TRAJ_SLAG
 !        POROGLL   : second order zonal semi-reduced der. of the orography.
 !        POROGMM   : second order merid semi-reduced der. of the orography.
 !        POROGLM   : second order crossed semi-reduced der. of the orography.
-!        PUT0      : zonal wind time t on layers.
-!        PVT0      : meridian wind time t on layers.
-!        PTT0      : temperature "T" at time t.
-!        PQT0      : humidity "q" at t.
-!        PO3T0     : ozon mixing ratio "O3" at t.
-!        PLT0      : liquid water "ql" at t.
-!        PIT0      : ice "qi" at t.
-!        PAT0      : cloud fraction "qa" at t.
-!        PSVT0     : passive scalars at t.
-!        PSPDT0    : NH variable "P" at time t.
-!        PSVDT0    : NH variable "d" at time t.
-!        PSVDAUXT0 : auxiliary NH variable "d3" at time t (if NVDVAR=4).
-!        PSPT0     : "ln(prehyds)" at t.
-!        PDIVT0    : divergence at t.
-!        PVORT0    : vorticity at t.
-!        PUT0L     : zonal component of "rssavnabla U-wind" at t.
-!        PVT0L     : zonal component of "rssavnabla V-wind" at t.
-!        PTT0L     : zonal component of "rssavnabla T" at t.
-!        PTT0M     : meridian component of "rssavnabla T" at t.
-!        PQT0L     : zonal component of "rssavnabla q" at t.
-!        PQT0M     : meridian component of "rssavnabla q" at t.
-!        PO3T0L    : zonal component of "rssavnabla O3" at t.
-!        PO3T0M    : meridian component of "rssavnabla O3" at t.
-!        PLT0L     : zonal component of "rssavnabla ql" at t.
-!        PLT0M     : meridian component of "rssavnabla ql" at t.
-!        PIT0L     : zonal component of "rssavnabla qi" at t.
-!        PIT0M     : meridian component of "rssavnabla qi" at t.
-!        PSVT0L    : zonal component of "rssavnabla 'pass scal'" at t.
-!        PSVT0M    : meridian component of "rssavnabla 'pass scal'" at t.
-!        PSPDT0L   : zonal component of "rssavnabla P" at t (NH).
-!        PSPDT0M   : meridian component of "rssavnabla P" at t (NH).
-!        PSVDT0L   : zonal component of "rssavnabla d" at t (NH).
-!        PSVDT0M   : meridian component of "rssavnabla d" at t (NH).
+!        PGMV      : 
+!        PGMVS     : 
+!        PGFL      : unified_treatment grid-point fields at t.
 !        PZSPT0L   : zonal component of "rssavnabla ln(prehyds)" at t.
 !        PZSPT0M   : meridian component of "rssavnabla ln(prehyds)" at t.
 !        PRE0      : hydrostatic pressure "prehyd" on interlayers at time t.
@@ -207,26 +174,8 @@ USE TRAJECTORY,ONLY : LTRAJSAVE_SLAG, STORE_TRAJ_SLAG
 !        PVCASRS0F : "a/rs" on layers at t.
 !        PVCASRS0H : "a/rs" on interlayers at t.
 !        PVCW0F    : pseudo-vertical velocity " W = Drs/Dt " on layers at t.
-!        PUT9      : zonal wind time t-dt on layers.
-!        PVT9      : meridian wind time t-dt on layers.
-!        PTT9      : temperature at t-dt.
-!        PQT9      : humidity at t-dt.
-!        PO3T9     : ozon mixing ratio at t-dt.
-!        PLT9      : liquid water at t-dt.
-!        PIT9      : ice at t-dt.
-!        PAT9      : cloud fraction at t-dt.
-!        PSVT9     : passive scalars at t-dt.
-!        PSPDT9    : NH variable "P" at t-dt.
-!        PSVDT9    : NH variable "d" at t-dt.
-!        PSVDAUXT9 : auxiliary NH variable "d3" at t-dt (if NVDVAR=4).
-!        PDIVT9    : divergence at t-dt.
-!        PSPT9     : "ln(prehyds)" at t-dt.
-!        PTT9L     : zonal component of "rssavnabla T" at t-dt.
-!        PTT9M     : meridian component of "rssavnabla T" at t-dt.
-!        PSPDT9L   : zonal component of "rssavnabla P" at t-dt (NH).
-!        PSPDT9M   : meridian component of "rssavnabla P" at t-dt (NH).
-!        PZSPT9L   : zonal component of "rssavnabla ln(prehyds)" at t-dt.
-!        PZSPT9M   : meridian component of "rssavnabla ln(prehyds)" at t-dt.
+!        PZZSPT9L  : zonal component of "rssavnabla ln(prehyds)" at t-dt.
+!        PZZSPT9M  : meridian component of "rssavnabla ln(prehyds)" at t-dt.
 !        PRE9F     : hydrostatic pressure "prehyd" on layers at time t-dt.
 !        PLNPR9    : "delta" on layers at time t-dt.
 !        PLHU9     : zonal wind time t-dt on interlayers.
@@ -240,68 +189,29 @@ USE TRAJECTORY,ONLY : LTRAJSAVE_SLAG, STORE_TRAJ_SLAG
 !     INPUT/OUTPUT:
 !     -------------
 !        Following variables of "SLBUF1" buffer:
-!                    PUL9,PVL9,PTL9,PQL9,
-!                    PO3L9,PO3SPL9,PLL9,PIL9,PAL9,PSVL9,PCL9,
+!                    PUL9,PVL9,PTL9,PGFLL9,PGFLSPL9
+!                    PCL9,
 !                    PVWVL9,PSVDAUXL9,PSPDL9,
 !                    PUL0,PVL0,PTL0,PX9,
 !                    PVWVL0,PSPDL0,PYL9,PC[X]L9
-!                    PULP9,PVLP9,PTLP9,PQLP9,
-!                    PO3LP9,PLLP9,PILP9,PALP9,PVCRSSAL9.
+!                    PULP9,PVLP9,PTLP9,PGFLLP9,
+!                    PVCRSSAL9.
 !                    Quantities to be interpolated (SL interpolations);
 !                    see routine LACDYN for detailed comments
 !                    (they have the same name in LACDYN).
-!        PUT1      : t+dt term for the U-wind equation.
-!                    (as input contains the non lagged physics).
-!        PVT1      : t+dt term for the V-wind equation.
-!                    (as input contains the non lagged physics).
-!        PTT1      : t+dt term for the temperature equation.
-!                    (as input contains the non lagged physics).
-!        PQT1      : t+dt term for the humidity equation.
-!                    (as input contains the non lagged physics).
-!        PO3T1     : t+dt term for the thermodynamic ozon equation.
-!                    (as input contains the non lagged physics).
-!        PLT1      : t+dt term for the liquid water equation.
-!                    (as input contains the non lagged physics).
-!        PIT1      : t+dt term for the ice equation.
-!                    (as input contains the non lagged physics).
-!        PAT1      : t+dt term for the cloud fraction equation.
-!                    (as input contains the non lagged physics).
-!        PSPT1     : t+dt term for the continuity equation.
-!                    (as input contains the non lagged physics).
-!        PSVT1     : t+dt term for the passive scalars equation.
-!                    (as input contains the non lagged physics).
-!        PSPDT1    : t+dt term for the "P" equation.
-!                    (as input contains the non lagged physics).
-!        PVWVT1    : t+dt term for the "vwv" equation.
+!        PGFLT1    : t+dt term for the unified_treatment of grid-point fields
 !                    (as input contains the non lagged physics).
 !        PSVDAUXT1 : t+dt term for the "d3" equation.
 !                    (as input contains the non lagged physics).
 !        PYT1      : t+dt term and other final point terms
 !                    for the Y-term in s.i. NH iterations.
 !        PB2VCVWEI : weight for vertical integrals, at "t", on layers.
-!        PEDOTT9   : "etadot" at t-dt.
-!        PUNLT9    : nonlinear term in U-equn at t-dt. (predictor)
-!        PVNLT9    : nonlinear term in V-equn at t-dt. (predictor)
-!        PTNLT9    : nonlinear term in T-equn at t-dt. (predictor)
-!        PSPNLT9   : nonlinear term in ps-equn at t-dt. (predictor)
-!        PSPDNLT9  : nonlinear term in "P"-equn at t-dt. (predictor)
-!        PVWVNLT9  : nonlinear term in "vwv"-equn at t-dt. (predictor)
-!        PYNLT9    : nonlinear term in Y-corr. s.-i. at t-dt. (predictor)
-!        PNHXT9    : term X at t-dt for extrapolations if d4 in NH.
-
-!        PCUNLT9   : nonlinear term in U-equn at t. (corrector)
-!        PCVNLT9   : nonlinear term in V-equn at t. (corrector)
-!        PCTNLT9   : nonlinear term in T-equn at t. (corrector)
-!        PCSPDNLT9 : nonlinear term in "P"-equn at t. (corrector)
-!        PCVWVNLT9 : nonlinear term in "vwv"-equn at t. (corrector)
-!        PCSVDAUXT9: term d3+X-d4 at t used if d4 in NH. (corrector)
-!        PCSPNLT9  : nonlinear term in continuity-equn at t (corrector)
-
 !        PCUNLT99  : nonlinear term in U-equn at t+dt/2. (corrector)
 !        PCVNLT99  : nonlinear term in V-equn at t+dt/2. (corrector)
 !        PCTNLT99  : nonlinear term in T-equn at t+dt/2. (corrector)
 !        PCSPDNLT99: nonlinear term in "P"-equn at t+dt/2. (corrector)
 !        PCVWVNLT99: nonlinear term in "vwv"-equn at t+dt/2. (corrector)
+!        PCVWVTOPNLT99: top nonlinear term in "vwv"-equn at t+dt/2. (corrector)
 !        PCSPNLT99 : nonlinear term in continuity-equn at t+dt/2 (corrector)
 
 !     OUTPUT:
@@ -311,12 +221,16 @@ USE TRAJECTORY,ONLY : LTRAJSAVE_SLAG, STORE_TRAJ_SLAG
 !                    Quantities to be interpolated (SL interpolations);
 !                    see routine LACDYN for detailed comments
 !                    (they have the same name in LACDYN).
+!        PDBBCL9   : (dgw_s/dt)/pressure depth to be interpolated at O.
+!        PDPHIL9   : (p/mRT) to be interpolated at O.
+!        PGWSL9    : (gw_s) to be interpolated at O(L).
 !        PUSIC     : SI term for U-wind equation.
 !        PVSIC     : SI term for V-wind equation.
 !        PTSIC     : SI term for temperature equation.
 !        PSPSIC    : SI term for continuity equation.
 !        PSPDSIC   : SI term for "P" equation.
 !        PVWVSIC   : SI term for "vwv" equation.
+!        PVWVTOPSIC: SI term for "vwv" equation (top).
 !        PURL      : U-component of the wind used for the
 !                    research of the medium and origin points.
 !                    (to be used at the arrival point)
@@ -326,7 +240,14 @@ USE TRAJECTORY,ONLY : LTRAJSAVE_SLAG, STORE_TRAJ_SLAG
 !        PWRL      : etadot-component of the wind used for the
 !                    research of the medium and origin points.
 !                    (to be used at the arrival point)
+!        PDBBCT1   : (dgw_s/dt)/(pressure depth)_L at F.
+!        PDPHIT1   : (p/mRT)_L at F.
 !        PD3Y0     : term 'Y' at t.
+!        PB1_DEF0  : Rescaled horizontal deformation of the flow
+!                    evaluated at instant "t",
+!                    to be interpolated at the origin point.
+!                    Used by SLHD scheme.
+!        PB2_DEF0  : cf. PB1_DEF0 but evaluated at the final point F.
 
 !     INPUT-TEST:
 !     -----------
@@ -360,6 +281,10 @@ USE TRAJECTORY,ONLY : LTRAJSAVE_SLAG, STORE_TRAJ_SLAG
 !      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !       semi-lag advection of vertical divergence in the NH model.
 !      Modified 01-2003  P.Smolikova : variable d4 in 2tl PC NH
+!      Modified 2003-03-16 M.Hamrud - Revised data flow (GFL)
+!      Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv
+!      Modified 2003-08-25 F. Vana - SL diffusion
+!      Modified 2003-08 P. Smolikova : option LRDBBC
 !     ------------------------------------------------------------------
 #endif
 
@@ -371,7 +296,6 @@ INTEGER_M,INTENT(IN)  :: KST
 INTEGER_M,INTENT(IN)  :: KEND
 INTEGER_M,INTENT(IN)  :: KSTGLO
 LOGICAL,INTENT(IN)    :: LDLNHSITER
-LOGICAL,INTENT(IN)    :: LDFULLIMP
 LOGICAL,INTENT(IN)    :: LDLADNMI
 REAL_B,INTENT(IN)     :: PDT
 ! * geographical quantities.
@@ -391,39 +315,9 @@ REAL_B,INTENT(IN)     :: POROGLL(NPROMNH)
 REAL_B,INTENT(IN)     :: POROGMM(NPROMNH)
 REAL_B,INTENT(IN)     :: POROGLM(NPROMNH)
 ! * t quantities.
-REAL_B,INTENT(IN)     :: PUT0(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PVT0(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PTT0(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PQT0(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PO3T0(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PLT0(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PIT0(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PAT0(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PSVT0(NPROMA,NFLEVG,NFPASS)
-REAL_B,INTENT(IN)     :: PSPDT0(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PSVDT0(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PSVDAUXT0(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PSPT0(NPROMA)
-REAL_B,INTENT(IN)     :: PDIVT0(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PVORT0(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PUT0L(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PVT0L(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PTT0L(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PTT0M(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PQT0L(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PQT0M(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PO3T0L(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PO3T0M(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PLT0L(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PLT0M(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PIT0L(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PIT0M(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PSVT0L(NPROMA,NFLEVG,NFPASS)
-REAL_B,INTENT(IN)     :: PSVT0M(NPROMA,NFLEVG,NFPASS)
-REAL_B,INTENT(IN)     :: PSPDT0L(NPROMNH,NFLEVG)
-REAL_B,INTENT(IN)     :: PSPDT0M(NPROMNH,NFLEVG)
-REAL_B,INTENT(IN)     :: PSVDT0L(NPROMNH,NFLEVG)
-REAL_B,INTENT(IN)     :: PSVDT0M(NPROMNH,NFLEVG)
+REAL_B,INTENT(INOUT)     :: PGMV(NPROMA,NFLEVG,NDIMGMV)
+REAL_B,INTENT(INOUT)     :: PGMVS(NPROMA,NDIMGMVS)
+REAL_B,INTENT(IN)     :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
 REAL_B,INTENT(IN)     :: PZSPT0L(NPROMA)
 REAL_B,INTENT(IN)     :: PZSPT0M(NPROMA)
 REAL_B,INTENT(IN)     :: PRE0(NPROMA,0:NFLEVG)
@@ -459,32 +353,13 @@ REAL_B,INTENT(IN)     :: PVCASRS0F(NPROMVC,NFLEVG)
 REAL_B,INTENT(IN)     :: PVCASRS0H(NPROMVC,0:NFLEVG)
 REAL_B,INTENT(IN)     :: PVCW0F(NPROMVC,NFLEVG)
 ! * t-dt quantities.
-REAL_B,INTENT(IN)     :: PUT9(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PVT9(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PTT9(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PQT9(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PO3T9(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PLT9(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PIT9(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PAT9(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PSVT9(NPROMA,NFLEVG,NFPASS)
-REAL_B,INTENT(IN)     :: PSPDT9(NPROMNH,NFLEVG)
-REAL_B,INTENT(IN)     :: PSVDT9(NPROMNH,NFLEVG)
-REAL_B,INTENT(IN)     :: PSVDAUXT9(NPROMNH,NFLEVG)
-REAL_B,INTENT(IN)     :: PDIVT9(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PSPT9(NPROMA)
-REAL_B,INTENT(IN)     :: PTT9L(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PTT9M(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PSPDT9L(NPROMNH,NFLEVG)
-REAL_B,INTENT(IN)     :: PSPDT9M(NPROMNH,NFLEVG)
-REAL_B,INTENT(IN)     :: PZSPT9L(NPROMA)
-REAL_B,INTENT(IN)     :: PZSPT9M(NPROMA)
 REAL_B,INTENT(IN)     :: PRE9F(NPROMA,NFLEVG)
 REAL_B,INTENT(IN)     :: PLNPR9(NPROMA,NFLEVG)
 REAL_B,INTENT(IN)     :: PLHU9(NPROMNH,0:NFLEVG)
 REAL_B,INTENT(IN)     :: PLHV9(NPROMNH,0:NFLEVG)
 REAL_B,INTENT(IN)     :: PVCRSSA9F(NPROMVC,NFLEVG)
-REAL_B,INTENT(IN)     :: PVCASRS9F(NPROMVC,NFLEVG)
+REAL_B,INTENT(IN)     :: PZZSPT9L(NPROMA)
+REAL_B,INTENT(IN)     :: PZZSPT9M(NPROMA)
 ! * surface quantities.
 REAL_B,INTENT(IN)     :: PITM(NPROMA)
 REAL_B,INTENT(IN)     :: PTSOL(NPROMA)
@@ -495,13 +370,8 @@ REAL_B,INTENT(IN)     :: PQSOL(NPROMA)
 REAL_B,INTENT(INOUT)  :: PUL9(NPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT)  :: PVL9(NPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT)  :: PTL9(NPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT)  :: PQL9(NPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT)  :: PO3L9(NPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT)  :: PO3SPL9(NPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT)  :: PLL9(NPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT)  :: PIL9(NPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT)  :: PAL9(NPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT)  :: PSVL9(NPROMA,NFLSA:NFLEN,NFPASS)
+REAL_B,INTENT(INOUT)  :: PGFLL9(NPROMA,NFLSA:NFLEN,YGFL%NUMFLDS)
+REAL_B,INTENT(INOUT)  :: PGFLSPL9(NPROMA,NFLSA:NFLEN,YGFL%NDIM_SPL)
 REAL_B,INTENT(INOUT)  :: PCL9(NPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT)  :: PVWVL9(NPROMNH,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT)  :: PSVDAUXL9(NPROMNH,NFLSA:NFLEN)
@@ -524,25 +394,13 @@ REAL_B,INTENT(INOUT)  :: PCSVDL9(NPROMNH,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT)  :: PULP9(NPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT)  :: PVLP9(NPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT)  :: PTLP9(NPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT)  :: PQLP9(NPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT)  :: PO3LP9(NPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT)  :: PLLP9(NPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT)  :: PILP9(NPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT)  :: PALP9(NPROMA,NFLSA:NFLEN)
+REAL_B,INTENT(INOUT)  :: PGFLLP9(NPROMA,NFLSA:NFLEN,YGFL%NUMFLDS)
 REAL_B,INTENT(INOUT)  :: PVCRSSAL9(NPROMVC,NFLSA:NFLEN)
+
 ! * content of buffer "SLB2".
-REAL_B,INTENT(INOUT)  :: PUT1(NPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)  :: PVT1(NPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)  :: PTT1(NPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)  :: PQT1(NPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)  :: PO3T1(NPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)  :: PLT1(NPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)  :: PIT1(NPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)  :: PAT1(NPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)  :: PSPT1(NPROMA)
-REAL_B,INTENT(INOUT)  :: PSVT1(NPROMA,NFLEVG,NFPASS)
-REAL_B,INTENT(INOUT)  :: PSPDT1(NPROMNH,NFLEVG)
-REAL_B,INTENT(INOUT)  :: PVWVT1(NPROMNH,NSLEVW:NFLEVG)
+REAL_B,INTENT(INOUT)  :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
+REAL_B,INTENT(INOUT)  :: PGMVT1S(NPROMA,YT1%NDIMS)
+REAL_B,INTENT(INOUT)  :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1)
 REAL_B,INTENT(INOUT)  :: PSVDAUXT1(NPROMNH,NFLEVG)
 REAL_B,INTENT(INOUT)  :: PYT1(NPROMNH,NFLEVG)
 
@@ -554,29 +412,13 @@ REAL_B,INTENT(INOUT)  :: PCSPDT1(NPROMNH,NFLEVG)
 REAL_B,INTENT(INOUT)  :: PCSVDT1(NPROMNH,NFLEVG)
 
 REAL_B,INTENT(INOUT)  :: PB2VCVWEI(NPROMVC,NFLEVG)
-REAL_B,INTENT(INOUT)  :: PEDOTT9(NPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)  :: PUNLT9(NPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)  :: PVNLT9(NPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)  :: PTNLT9(NPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)  :: PSPNLT9(NPROMA,NFLEVG)
-REAL_B,INTENT(INOUT)  :: PVWVNLT9(NPROMNH,NSLEVW:NFLEVG)
-REAL_B,INTENT(INOUT)  :: PSPDNLT9(NPROMNH,NFLEVG)
-REAL_B,INTENT(INOUT)  :: PYNLT9(NPROMNH,NFLEVG)
-REAL_B,INTENT(INOUT)  :: PNHXT9(NPROMNH,NFLEVG)
-
-REAL_B,INTENT(INOUT) ::  PCUNLT9(NPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) ::  PCVNLT9(NPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) ::  PCTNLT9(NPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) ::  PCSPDNLT9(NPROMNH,NFLEVG)
-REAL_B,INTENT(INOUT) ::  PCVWVNLT9(NPROMNH,NSLEVW:NFLEVG)
-REAL_B,INTENT(INOUT) ::  PCSPNLT9(NPROMA,NFLEVG)
 
 REAL_B,INTENT(INOUT) ::  PCUNLT99(NPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PCVNLT99(NPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PCTNLT99(NPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PCSPDNLT99(NPROMNH,NFLEVG)
-REAL_B,INTENT(INOUT) ::  PCVWVNLT99(NPROMNH,NSLEVW:NFLEVG)
-REAL_B,INTENT(INOUT) ::  PCSVDAUXT9(NPROMNH,NFLEVG)
+REAL_B,INTENT(INOUT) ::  PCVWVNLT99(NPROMNH,NFLEVG)
+REAL_B,INTENT(INOUT) ::  PCVWVTOPNLT99(NPROMNH_GWADV)
 REAL_B,INTENT(INOUT) ::  PCSPNLT99(NPROMA,NFLEVG)
 
 ! * OUTPUT:
@@ -586,18 +428,26 @@ REAL_B,INTENT(OUT)    :: PVRL0(NPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(OUT)    :: PWRL0(NPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(OUT)    :: PURL9(NPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(OUT)    :: PVRL9(NPROMA,NFLSA:NFLEN)
+REAL_B,INTENT(OUT)    :: PDPHIL9(NPROMNH,NFLSA:NFLEN)
+REAL_B,INTENT(OUT)    :: PDBBCL9(NPROMNH,NFLSA:NFLEN)
+REAL_B,INTENT(OUT)    :: PGWSL9(NPROMNH)
 ! * content of buffer "SLB2".
 REAL_B,INTENT(OUT)    :: PUSIC(NPROMA,NFLEVG)
 REAL_B,INTENT(OUT)    :: PVSIC(NPROMA,NFLEVG)
 REAL_B,INTENT(OUT)    :: PTSIC(NPROMA,NFLEVG)
 REAL_B,INTENT(OUT)    :: PSPSIC(NPROMA)
 REAL_B,INTENT(OUT)    :: PSPDSIC(NPROMNH,NFLEVG)
-REAL_B,INTENT(OUT)    :: PVWVSIC(NPROMNH,NSLEVW:NFLEVG)
+REAL_B,INTENT(OUT)    :: PVWVSIC(NPROMNH,NFLEVG)
+REAL_B,INTENT(OUT)    :: PVWVTOPSIC(NPROMNH_GWADV)
 REAL_B,INTENT(OUT)    :: PURL(NPROMA,NFLEVG)
 REAL_B,INTENT(OUT)    :: PVRL(NPROMA,NFLEVG)
 REAL_B,INTENT(OUT)    :: PWRL(NPROMA,NFLEVG)
+REAL_B,INTENT(OUT)    :: PDBBCT1(NPROMNH)
+REAL_B,INTENT(OUT)    :: PDPHIT1(NPROMNH)
 ! * other quantities.
 REAL_B,INTENT(OUT)    :: PD3Y0(NPROMA,NFLEVG)
+REAL_B,INTENT(OUT)    :: PB1_DEF0(NPROMA,NFLSA:NFLEN)
+REAL_B,INTENT(OUT)    :: PB2_DEF0(NPROMA,NFLEVG)
 
 ! * INPUT-TEST:
 CHARACTER*7,INTENT(IN):: CDLOCK
@@ -623,9 +473,11 @@ IF(LDLNHSITER.AND.(LPC_OLD.AND.LNHDYN)) THEN
 
   CALL GNHSIM(KST,KEND,&
    &POROGL,POROGM,&
-   &PUT0,PVT0,PTT0,PSPDT0,PSVDT0,PRE0F,PLHU0,PLHV0,PLNPR0,&
+   &PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),&
+   &PGMV(1,1,YT0%MSPD),PGMV(1,1,YT0%MSVD),&
+   &PRE0F,PLHU0,PLHV0,PLNPR0,&
    &PE3Y,PERR,PEGHL,PEGHM,&
-   &PSPDT1)
+   &PGMVT1(1,1,YT1%MSPD))
 
 ELSEIF(LSLAG) THEN
 
@@ -636,21 +488,23 @@ ELSEIF(LSLAG) THEN
 
 !*       2.1   Semi-lagrangian dynamics (not lagged part).
 
-  CALL LACDYN(LDLNHSITER,CDCONF,LDFULLIMP &
-   &,NPROMA,NPROMVC,NPROMNH,KST,KEND,NFPASS,PDT &
+  CALL LACDYN(LDLNHSITER,CDCONF &
+   &,KST,KEND,PDT &
    &,PVCRSSA9F &
-   &,PUT9,PVT9,PTT9,PRE9F,PQT9,PO3T9,PLT9 &
-   &,PIT9,PAT9,PSVT9,PSVDT9,PSVDAUXT9,PSPDT9 &
-   &,PDIVT9,PSPT9,PTT9L,PTT9M,PSPDT9L,PSPDT9M &
-   &,PZSPT9L,PZSPT9M &
+   &,PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),PGMV(1,1,YT9%MT),PRE9F &
+   &,PGMV(1,1,YT9%MSVD),PGMV(1,1,YT9%MSVDAUX),PGMV(1,1,YT9%MSPD) &
+   &,PGMV(1,1,YT9%MDIV),PGMVS(1,YT9%MSP),PGMV(1,1,YT9%MTL) &
+   &,PGMV(1,1,YT9%MTM),PGMV(1,1,YT9%MSPDL),PGMV(1,1,YT9%MSPDM) &
+   &,PZZSPT9L,PZZSPT9M &
    &,PLHU9,PLHV9 &
    &,PVCRSSA0F,PVCASRS0F,PVCASRS0H,PVCW0F &
-   &,PUT0,PVT0,PTT0,PQT0,PO3T0,PLT0,PIT0,PAT0 &
-   &,PSVT0,PSVDT0,PSVDAUXT0,PSPDT0,PSPT0 &
-   &,PUT0L,PVT0L,PTT0L &
-   &,PSPDT0L,PZSPT0L &
-   &,PDIVT0,PVORT0,PTT0M &
-   &,PSPDT0M,PZSPT0M &
+   &,PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PGFL &
+   &,PGMV(1,1,YT0%MSVD),PGMV(1,1,YAUX%MSVDAUX),PGMV(1,1,YT0%MSPD) &
+   &,PGMVS(1,YT0%MSP) &
+   &,PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),PGMV(1,1,YT0%MTL) &
+   &,PGMV(1,1,YT0%MSPDL),PZSPT0L &
+   &,PGMV(1,1,YT0%MDIV),PGMV(1,1,YT0%MVOR),PGMV(1,1,YT0%MTM) &
+   &,PGMV(1,1,YT0%MSPDM),PZSPT0M &
    &,PRE0,PRE0F,PLHU0,PLHV0 &
    &,PKAP0 &
    &,PLNPR0,PLNPR9,PALPH0,PRRED0,PRTR0 &
@@ -659,16 +513,22 @@ ELSEIF(LSLAG) THEN
    &,PGM,PGNORDL,PGNORDM,PRCORI,PRCORIC,PGOMVRL,PGOMVRM &
    &,PRATATX,PRATATH,POROG,POROGL,POROGM &
    &,POROGLL,POROGMM,POROGLM &
-   &,PEDOTT9,PVCASRS9F,PUNLT9,PVNLT9,PTNLT9,PSPNLT9 &
-   &,PVWVNLT9,PSPDNLT9,PYNLT9,PNHXT9 &
+   &,PGMV(1,1,YT9%MEDOT),PGMV(1,1,YT9%MVCASRS)&
+   &,PGMV(1,1,YT9%MUNL),PGMV(1,1,YT9%MVNL) &
+   &,PGMV(1,1,YT9%MTNL),PGMV(1,1,YT9%MSPNL) &
+   &,PGMV(1,1,YT9%MVWVNL),PGMVS(1,YT9%MVWVTOPNL),PGMV(1,1,YT9%MSPDNL) &
+   &,PGMV(1,1,YT9%MYNL),PGMV(1,1,YT9%MNHX) &
+   &,PGMVS(1,YT9%MDBBC),PGMV(1,1,YT9%MDPHI),PGMVS(1,YT9%MGWS) &
+   &,PGMV(1,1,YT9%MCDBBC),PGMVS(1,YT9%MCDPHI) &
    !---- iterative scheme , (jv, 03/2002 ) ---
-   &,PCUNLT9 , PCVNLT9 , PCTNLT9 , PCSPNLT9 ,PCVWVNLT9 &
-   &,PCSVDAUXT9 ,PCSPDNLT9 ,PCUNLT99, PCVNLT99, PCTNLT99 &
-   &,PCSPNLT99,PCVWVNLT99,PCSPDNLT99 &
+   &,PGMV(1,1,YT9%MCUNL), PGMV(1,1,YT9%MCVNL) , PGMV(1,1,YT9%MCTNL) &
+   &,PGMV(1,1,YT9%MCSPDNL) ,PGMV(1,1,YT9%MCVWVNL),PGMVS(1,YT9%MCVWVTOPNL) &
+   &,PGMV(1,1,YT9%MCSVDAUX) ,PGMV(1,1,YT9%MCSPNL) &
+   &,PCUNLT99, PCVNLT99, PCTNLT99 &
+   &,PCSPDNLT99,PCVWVNLT99,PCVWVTOPNLT99,PCSPNLT99 &
    !------------------------------------------
    &,PVCRSSAL9 &
-   &,PUL9,PVL9,PTL9,PQL9 &
-   &,PO3L9,PO3SPL9,PLL9,PIL9,PAL9,PSVL9,PCL9 &
+   &,PUL9,PVL9,PTL9,PGFLL9,PGFLSPL9,PCL9 &
    &,PVWVL9,PSVDAUXL9,PSPDL9 &
    &,PUL0,PVL0,PTL0,PX9 &
    &,PVWVL0,PSPDL0,PYL9 &
@@ -676,18 +536,22 @@ ELSEIF(LSLAG) THEN
    &,PCUL9  ,PCVL9  ,PCTL9 &
    &,PCSPDL9,PCSVDL9,PCSPL9&
    !--------------------------------------------------
-   &,PULP9,PVLP9,PTLP9,PQLP9 &
-   &,PO3LP9,PLLP9,PILP9,PALP9 &
-   &,PUT1,PVT1,PTT1,PSPT1 &
-   &,PVWVT1,PSVDAUXT1,PSPDT1,PYT1 &
+   &,PULP9,PVLP9,PTLP9,PGFLLP9 &
+   &,PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT)&
+   &,PGMVT1S(1,YT1%MSP) &
+   &,PGMVT1(1,1,YT1%MSVD),PGMVT1S(1,YT1%MVWVTOP) &
+   &,PSVDAUXT1,PGMVT1(1,1,YT1%MSPD),PYT1 &
    !---- PC_NOTR iterative scheme , (jv, 03/2002 ) ---
    &,PCUT1 , PCVT1 , PCTT1 & 
    &,PCSPDT1, PCSVDT1, PCSPT1 & 
    !--------------------------------------------------
    &,PB2VCVWEI &
    &,PURL0,PVRL0,PWRL0,PURL9,PVRL9 &
-   &,PUSIC,PVSIC,PTSIC,PVWVSIC,PSPDSIC,PSPSIC &
+   &,PUSIC,PVSIC,PTSIC,PVWVSIC,PVWVTOPSIC,PSPDSIC,PSPSIC &
    &,PURL,PVRL,PWRL &
+   &,PDBBCL9,PDPHIL9,PGWSL9,PDBBCT1,PDPHIT1 &
+   !--------------------------------------------------
+   &,PB1_DEF0,PB2_DEF0 &
    &,'LACDYN')
 
 !*       2.2   Simple physics.
@@ -698,33 +562,32 @@ ELSEIF(LSLAG) THEN
        &,PDT &
        &,PITM &
        &,PHI0,PHIF0,PCP0,PR0,PRDELP0 &
-       &,PUT0,PVT0,PTT0,PRE0 &
-       &,PUT0,PVT0,PTT0 &
-       &,PUT1,PVT1,PTT1)
+       &,PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PRE0 &
+       &,PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT) &
+       &,PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT))
     ELSE
       CALL VDIFLCZ (KST,KEND,NPROMA,NFLEVG &
        &,PDT &
        &,PITM &
        &,PHI0,PHIF0,PCP0,PR0,PRDELP0 &
-       &,PUT0,PVT0,PTT0,PRE0 &
-       &,PUT9,PVT9,PTT9 &
-       &,PUT1,PVT1,PTT1)
+       &,PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PRE0 &
+       &,PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),PGMV(1,1,YT9%MT) &
+       &,PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT))
     ENDIF
   ENDIF
 
 !*       2.3   Stores some variables for AD/TL.
 
   IF (LTRAJSAVE_SLAG .AND. NTRSLTYPE==2) THEN
-    CALL GSTATS(15,0)
     IBLK=(KSTGLO-1)/NPROMA+1
     CALL STORE_TRAJ_SLAG(&
-     &PUL9(1,1),PVL9(1,1),PTL9(1,1),PQL9(1,1),PO3L9(1,1),PCL9(1,1),&
+     &PUL9(1,1),PVL9(1,1),PTL9(1,1),PGFLL9, &
+     &PCL9(1,1),&
      &PUL0(1,1),PVL0(1,1),PTL0(1,1),&
-     &PUT1,PVT1,&
+     &PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),&
      &PURL0(1,1),PVRL0(1,1),PWRL0(1,1),&
      &PURL,PVRL,PWRL,PX9,&
      &NSTEP,IBLK,KST,KEND)
-    CALL GSTATS(15,1)
   ENDIF
 
 ELSE
@@ -738,22 +601,32 @@ ELSE
 !*       3.1   Eulerian NH dynamics (not lagged part).
 
     CALL GNHDYN(CDCONF &
-     &,NPROMA,KST,KEND,NFPASS,PDT &
-     &,PUT0,PVT0,PTT0,PQT0,PLT0,PIT0,PVORT0,PDIVT0,PSVT0 &
+     &,NPROMA,KST,KEND,PDT &
+     &,PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT)&
+     &,PGFL &
+     &,PGMV(1,1,YT0%MVOR),PGMV(1,1,YT0%MDIV) &
      &,PTSOL,PQSOL &
-     &,PUT0L,PVT0L,PTT0L,PQT0L,PZSPT0L,PSVT0L,POROGL,POROGM &
-     &,PTT0M,PQT0M,PZSPT0M,PSVT0M,POROGLL,POROGMM,POROGLM &
-     &,PSPDT0,PSVDT0,PSVDAUXT0,PRRED0,PLHU0,PLHV0 &
-     &,PSPDT0L,PSPDT0M,PSVDT0L,PSVDT0M,PLT0L,PLT0M,PIT0L,PIT0M &
-     &,PUT9,PVT9,PDIVT9,PTT9,PRE9F &
-     &,PSPDT9,PSVDT9,PSVDAUXT9,PLHU9,PLHV9 &
-     &,PTT9L,PZSPT9L,PSPDT9L,PTT9M,PZSPT9M,PSPDT9M &
+     &,PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),PGMV(1,1,YT0%MTL) &
+     &,PZSPT0L,POROGL,POROGM &
+     &,PGMV(1,1,YT0%MTM),PZSPT0M,POROGLL,POROGMM,POROGLM &
+     &,PGMV(1,1,YT0%MSPD),PGMV(1,1,YT0%MSVD),PGMV(1,1,YAUX%MSVDAUX) &
+     &,PRRED0,PLHU0,PLHV0 &
+     &,PGMV(1,1,YT0%MSPDL),PGMV(1,1,YT0%MSPDM)&
+     &,PGMV(1,1,YT0%MSVDL),PGMV(1,1,YT0%MSVDM) &
+     &,PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV) &
+     &,PGMV(1,1,YT9%MDIV),PGMV(1,1,YT9%MT),PRE9F &
+     &,PGMV(1,1,YT9%MSPD),PGMV(1,1,YT9%MSVD) &
+     &,PGMV(1,1,YT9%MSVDAUX),PLHU9,PLHV9 &
+     &,PGMV(1,1,YT9%MTL),PZZSPT9L &
+     &,PGMV(1,1,YT9%MSPDL),PGMV(1,1,YT9%MTM),PZZSPT9M &
+     &,PGMV(1,1,YT9%MSPDM) &
      &,PRCORI,PGM,PRATATH,PRATATX,PSDVBC0,PKENE0,PEVEL0,PVVEL0 &
      &,PSGRTL,PSGRTM,PGPHL,PGPHM,PGRAWL,PGRAWM &
      &,PRE0,PRE0F,PRDELP0,PLNPR0,PLNPR9,PALPH0 &
      &,PRTR0,PKAP0 &
-     &,PUT1,PVT1,PTT1,PQT1,PLT1,PIT1 &
-     &,PSPDT1,PVWVT1,PSVDAUXT1,PSPT1,PSVT1 &
+     &,PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT) &
+     &,PGFLT1 &
+     &,PGMVT1(1,1,YT1%MSPD),PGMVT1(1,1,YT1%MSVD),PSVDAUXT1,PGMVT1S(1,YT1%MSP) &
      &,PD3Y0 &
      &,PUSIC,PVSIC,PTSIC,PSPSIC,PSPDSIC,PVWVSIC &
      &,'GNHDYN')
@@ -763,19 +636,22 @@ ELSE
 
     CALL CPDYN(CDCONF &
      &,LVERCOR &
-     &,NPROMA,NPROMVC,KST,KEND,NFPASS,PDT &
-     &,PUT0,PVT0,PTT0,PQT0,PO3T0,PLT0,PIT0,PVORT0,PDIVT0,PSVT0 &
-     &,PTSOL,PQSOL &
-     &,PUT0L,PVT0L,PTT0L,PTT0M,PQT0L,PQT0M,PO3T0L,PO3T0M &
-     &,PLT0L,PLT0M,PIT0L,PIT0M,PZSPT0L,PZSPT0M,PSVT0L,PSVT0M &
-     &,PUT9,PVT9 &
-     &,PDIVT9,PTT9L,PTT9M,PZSPT9L,PZSPT9M &
+     &,NPROMVC,KST,KEND,PDT &
+     &,PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT) &
+     &,PGMV(1,1,YT0%MVOR),PGMV(1,1,YT0%MDIV),PTSOL,PQSOL &
+     &,PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL) &
+     &,PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),PZSPT0L,PZSPT0M &
+     &,PGFL &
+     &,PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV) &
+     &,PGMV(1,1,YT9%MDIV),PGMV(1,1,YT9%MTL),PGMV(1,1,YT9%MTM) &
+     &,PZZSPT9L,PZZSPT9M &
      &,PGNORDL,PGNORDM &
      &,PRCORI,PRCORIC,PGM,PRATATH,PRATATX &
      &,PSDVBC0,PKENE0,PEVEL0,PVVEL0,PSGRTL,PSGRTM &
      &,PVCASRS0F,PVCASRS0H,PVCW0F &
      &,PRE0,PRDELP0,PKAP0 &
-     &,PUT1,PVT1,PTT1,PQT1,PO3T1,PLT1,PIT1,PSPT1,PSVT1 &
+     &,PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT) &
+     &,PGMVT1S(1,YT1%MSP),PGFLT1 & 
      &,PUSIC,PVSIC,PTSIC,PSPSIC &
      &,'CPDYN')
   ENDIF
@@ -787,14 +663,13 @@ ELSE
      &,PDT &
      &,PITM &
      &,PHI0,PHIF0,PCP0,PR0,PRDELP0 &
-     &,PUT0,PVT0,PTT0,PRE0 &
-     &,PUT9,PVT9,PTT9 &
-     &,PUT1,PVT1,PTT1)
+     &,PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PRE0 &
+     &,PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),PGMV(1,1,YT9%MT) &
+     &,PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT))
   ENDIF
 
 ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
 END SUBROUTINE CPG_DYN

@@ -10,6 +10,12 @@ USE PARCMA, ONLY : JPMXUP
 USE yomvar, only : NUPTRA
 USE context, only : mctx_debug_proc
 implicit none
+INTERFACE
+#include "abortdb.h"
+#include "setactivedb.h"
+#include "initmdb.h"
+#include "ctxinitdb.h"
+END INTERFACE
 INTEGER_M    , intent(in)    :: kinfolen
 INTEGER_M    , intent(inout) :: kinfo(kinfolen)
 character(len=*), intent(in) :: cdname
@@ -49,6 +55,7 @@ if (NUMSIMDB < JPMAXSIMDB) then
   else
     CLname = cdname
     ihandle = ODB_open(dbname=CLname, status=cdstat, npools=inpools)
+    call getmemstat(0,'In OPENDB after ODB_open() of '//trim(CLname))
     LOOP: do j=1,JPMAXSIMDB
       if (NHANDLEDB(j) <= 0) then
         NHANDLEDB(j) = ihandle
@@ -63,6 +70,10 @@ if (NUMSIMDB < JPMAXSIMDB) then
   CALL setactivedb(cdname)
   if (kinfolen >= 1) kinfo(1) = inpools
   if (kinfolen >= 2) kinfo(2) = ODB_getval(ihandle, '$nmxupd')
+!-- NPOOLS_* for most common databases
+  IF (cdname == 'CCMA') NPOOLS_CCMA = inpools
+  IF (cdname == 'ECMA') NPOOLS_ECMA = inpools
+  IF (cdname == 'ECMASCR') NPOOLS_ECMASCR = inpools
 else
   CALL abortdb('OPENDB',&
                'Max. no. of opened DBs exceeded for "'//&

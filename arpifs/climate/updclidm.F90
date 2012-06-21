@@ -93,8 +93,8 @@ USE YOMLEG   , ONLY : RMU
 USE YOMCST   , ONLY : RDAY     ,RG
 USE YOMPHY1  , ONLY : ALBGLA   ,ALBMER   ,ALCRIN   ,ALRCN1   ,&
             &EA       ,EMCRIN   ,EMMGLA   ,EMMMER   ,RD1      ,&
-            &RD2GLA   ,RD2MER   ,RZ0GLA   ,RZ0MER   ,RZHGLA   ,&
-            &RZHMER   ,TMERGL   ,WPMX     ,WSMX     ,NTVGLA   ,&
+            &RD2GLA   ,RD2MER   ,RZ0GLA   ,RZ0MER   ,RZHZ0G   ,&
+            &RZHZ0M   ,TMERGL   ,WPMX     ,WSMX     ,NTVGLA   ,&
             &NTVMER
 USE YOMPHY   , ONLY : L2PHYS   ,LOZONE   ,LRAYFM   ,LRAYFM15 ,LSNV     ,LSOLV
 USE YOMDPHY  , ONLY : NGP      ,NCSS     ,NVSF     ,NVCLIP   ,&
@@ -884,7 +884,7 @@ ZPOIB2=_ONE_-ZPOIB1
                 ZGP(JROF,MVVD2)=RD2MER
                 ZGP(JROF,MVVLAI)=_ZERO_
                 IF (NVCLIV >= 8) THEN
-                  ZGP(JROF,MVVZ0H)=RZHMER*RG
+                  ZGP(JROF,MVVZ0H)=RZHZ0M*RZ0MER*RG
                 ENDIF
               ENDIF
             ELSEIF (ZFIELD(IROF,IZOI) < 1.5_JPRB) THEN
@@ -900,7 +900,7 @@ ZPOIB2=_ONE_-ZPOIB1
                 ZGP(JROF,MVVD2)=RD2GLA
                 ZGP(JROF,MVVLAI)=_ZERO_
                 IF (NVCLIV >= 8) THEN
-                  ZGP(JROF,MVVZ0H)=RZHGLA*RG
+                  ZGP(JROF,MVVZ0H)=RZHZ0G*RZ0GLA*RG
                 ENDIF
               ENDIF
             ELSE
@@ -916,7 +916,7 @@ ZPOIB2=_ONE_-ZPOIB1
                 ZGP(JROF,MVVD2)=RD2GLA
                 ZGP(JROF,MVVLAI)=_ZERO_
                 IF (NVCLIV >= 8) THEN
-                  ZGP(JROF,MVVZ0H)=RZHGLA*RG
+                  ZGP(JROF,MVVZ0H)=RZHZ0G*RZ0GLA*RG
                 ENDIF
               ENDIF
               ZGP(JROF,MTRENU0)=TMERGL
@@ -945,7 +945,7 @@ ZPOIB2=_ONE_-ZPOIB1
                 ZGP(JROF,MVVD2)=RD2GLA
                 ZGP(JROF,MVVLAI)=_ZERO_
                 IF (NVCLIV >= 8) THEN
-                  ZGP(JROF,MVVZ0H)=RZHGLA*RG
+                  ZGP(JROF,MVVZ0H)=RZHZ0G*RZ0GLA*RG
                 ENDIF
               ENDIF
             ENDIF
@@ -967,7 +967,7 @@ ZPOIB2=_ONE_-ZPOIB1
                   ZGP(JROF,MVVD2)=RD2GLA
                   ZGP(JROF,MVVLAI)=_ZERO_
                   IF (NVCLIV >= 8) THEN
-                    ZGP(JROF,MVVZ0H)=RZHGLA*RG
+                    ZGP(JROF,MVVZ0H)=RZHZ0G*RZ0GLA*RG
                   ENDIF
                 ENDIF
               ELSE
@@ -990,7 +990,7 @@ ZPOIB2=_ONE_-ZPOIB1
                   ZGP(JROF,MVVD2)=RD2MER
                   ZGP(JROF,MVVLAI)=_ZERO_
                   IF (NVCLIV >= 8) THEN
-                    ZGP(JROF,MVVZ0H)=RZHMER*RG
+                    ZGP(JROF,MVVZ0H)=RZHZ0M*RZ0MER*RG
                   ENDIF
                 ENDIF
               ENDIF
@@ -1018,7 +1018,7 @@ ZPOIB2=_ONE_-ZPOIB1
                   ZGP(JROF,MVVD2)=RD2MER
                   ZGP(JROF,MVVLAI)=_ZERO_
                   IF (NVCLIV >= 8) THEN
-                    ZGP(JROF,MVVZ0H)=RZHMER*RG
+                    ZGP(JROF,MVVZ0H)=RZHZ0M*RZ0MER*RG
                   ENDIF
                 ENDIF
               ELSE
@@ -1039,7 +1039,7 @@ ZPOIB2=_ONE_-ZPOIB1
                   ZGP(JROF,MVVD2)=RD2GLA
                   ZGP(JROF,MVVLAI)=_ZERO_
                   IF (NVCLIV >= 8) THEN
-                    ZGP(JROF,MVVZ0H)=RZHGLA*RG
+                    ZGP(JROF,MVVZ0H)=RZHZ0G*RZ0GLA*RG
                   ENDIF
                 ENDIF
               ENDIF
@@ -1066,7 +1066,7 @@ ZPOIB2=_ONE_-ZPOIB1
                 ZGP(JROF,MVVD2)=RD2MER
                 ZGP(JROF,MVVLAI)=_ZERO_
                 IF (NVCLIV >= 8) THEN
-                  ZGP(JROF,MVVZ0H)=RZHMER*RG
+                  ZGP(JROF,MVVZ0H)=RZHZ0M*RZ0MER*RG
                 ENDIF
               ENDIF
             ENDIF

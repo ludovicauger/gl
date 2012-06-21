@@ -7,7 +7,7 @@ SUBROUTINE SW &
  &, PCDOWN, PCUP  &
  &, PFDNN, PFDNV , PFUPN, PFUPV &
  &, PCDNN, PCDNV , PCUPN, PCUPV &
- &, PSUDU &
+ &, PSUDU, PUVDF , PPARF &
  &)
 
 !**** *SW* - COMPUTES THE SHORTWAVE RADIATION FLUXES.
@@ -60,7 +60,7 @@ SUBROUTINE SW &
 !        990128     JJMorcrette      sunshine duration
 !        99-05-25   JJMorcrette      Revised aerosols
 !        00-12-18   JJMorcrette      6 spectral intervals
-
+!        02-09-01   JJMorcrette      UV and PAR
 !     ------------------------------------------------------------------
 
 
@@ -105,7 +105,7 @@ REAL_B :: PFDOWN(KLON,KLEV+1), PFUP(KLON,KLEV+1)&
   &,  PFUPV(KLON), PFUPN(KLON), PFDNV(KLON), PFDNN(KLON)&
   &,  PCDOWN(KLON,KLEV+1), PCUP(KLON,KLEV+1)&
   &,  PCUPV(KLON), PCUPN(KLON), PCDNV(KLON), PCDNN(KLON)&
-  &,  PSUDU(KLON)
+  &,  PSUDU(KLON), PUVDF(KLON), PPARF(KLON)
 
 !     ------------------------------------------------------------------
 
@@ -162,8 +162,12 @@ DO JK = 1 , KLEV+1
     ZFU(JL,JK) =_ZERO_
     ZCD(JL,JK) =_ZERO_
     ZCU(JL,JK) =_ZERO_
-    ZSUDU1T(JL)=_ZERO_
   ENDDO
+ENDDO
+DO JL = KIDIA,KFDIA
+  ZSUDU1T(JL)=_ZERO_
+  PUVDF(JL)  =_ZERO_
+  PPARF(JL)  =_ZERO_
 ENDDO
 
 DO JNU = INUVS , INUIR-1
@@ -186,6 +190,18 @@ DO JNU = INUVS , INUIR-1
   DO JL = KIDIA,KFDIA
     ZSUDU1T(JL)=ZSUDU1T(JL)+ZSUDU1(JL)
   ENDDO
+!  
+  IF (NSW == 6) THEN
+    IF (JNU <= 2) THEN
+      DO JL = KIDIA,KFDIA
+        PUVDF(JL)=PUVDF(JL)+ZFDUVS(JL,1)
+      ENDDO
+    ELSE IF (JNU == 3) THEN
+      DO JL=KIDIA,KFDIA
+        PPARF(JL)=PPARF(JL)+ZFDUVS(JL,1)
+      END DO
+    END IF    
+  END IF  
 ENDDO
 !     ------------------------------------------------------------------
 
@@ -244,6 +260,8 @@ DO JL = KIDIA,KFDIA
   PCUPV(JL)=ZCU(JL,KLEV+1)*ZFACT(JL)
 
   PSUDU(JL)=(ZSUDU1T(JL)+ZSUDU2T(JL))*ZFACT(JL)
+  PUVDF(JL)=PUVDF(JL)*ZFACT(JL)
+  PPARF(JL)=PPARF(JL)*ZFACT(JL)
 ENDDO
 
 DO JK = 1 , KLEV+1

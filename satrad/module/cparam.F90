@@ -37,7 +37,7 @@ MODULE cparam
   INTEGER_M, PARAMETER :: jpnsav =  5       ! No. of surface air variables
   INTEGER_M, PARAMETER :: jpnssv =  6       ! No. of skin variables
   INTEGER_M, PARAMETER :: jpncv  =  2       ! No. of cloud variables
-  INTEGER_M, PARAMETER :: jppf   = 65       ! Max no. profiles
+  INTEGER_M, PARAMETER :: jppf   =  8       ! Max no. profiles
 ! INTEGER_M, PARAMETER :: jpch   = 47       ! Max. no. of tovs channels
   INTEGER_M, PARAMETER :: jpch   = 2378     ! Max. no. of tovs channels
   INTEGER_M, PARAMETER :: jphir  = 20       ! Max. no. of hirs channels

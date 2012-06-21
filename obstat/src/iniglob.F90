@@ -6,11 +6,13 @@ subroutine iniglob
 
 use globvar
 use obsdata
+use msgpass
 implicit none
 integer k1,k2,k3,jj
 real ztime,zzz
-character*100 cbufrcfgFname   ! old name for ccodecfgFname
-
+character(len=100) cbufrcfgFname   ! old name for ccodecfgFname
+character(len=10) CL_myproc
+character(len=80) CL_filename
 
 ! namelist variables must be declared in module globvar
 namelist/namobstat/ctitle, &
@@ -54,9 +56,11 @@ cbufrcfgFname='undef'
 ccodecfgFname='bufrcodes.cfg'
 lrecycle=.false.
 lmerge=.false.
+if (nproc > 1) lmerge=.false.
 lupdstat=.true.
 lprthard=.true.
 lplot=.true.
+if (nproc > 1) lplot=.false.
 lfixaxes=.false.
 loldrms=.false.
 loverlay=.false.
@@ -88,6 +92,7 @@ close(iunit)
 if (cbufrcfgFname/='undef') &
       ccodecfgFname=cbufrcfgFname   !use old name for backwards compatibility
 
+if (myproc==1) then
 print*,'iniglob: Input namelist values :'
 print*,'iniglob:ctitle=',trim(ctitle)
 print*,'iniglob:cfbFname=',trim(cfbFname)
@@ -122,6 +127,17 @@ print*,'iniglob:imaxread=',imaxread
 print*,'iniglob:cobsformat=',cobsformat
 print*,'iniglob:odbfiletype=',odbfiletype
 print*,' '
+endif
+
+if (nproc > 1 .and. lplot) then
+  if (myproc == 1) print*,'iniglob:Plot-option not supported in parallel mode => turned OFF'
+  lplot=.false.
+endif
+
+if (nproc > 1 .and. lmerge) then
+  if (myproc == 1) print*,'iniglob:Merge-option not supported in parallel mode => turned OFF'
+  lmerge=.false.
+endif
 
 if (minpop<1) call abor1('iniglob: minpop must be at least 1')
 if ((clayout/='A3').and.(clayout/='A4').and.(clayout/='EPS')) &
@@ -129,7 +145,7 @@ if ((clayout/='A3').and.(clayout/='A4').and.(clayout/='EPS')) &
 ! Adjust 'undefined' value to encoding
 select case (cobsformat)
   case('BUFR')
-    nindef=2147483647
+    nindef=2147483647   ! 2**31-1
     rindef=1.7E38
   case('ODB')
     nindef=2147483647
@@ -160,7 +176,7 @@ irtim =7
 cobit(7)='report time (hours)'
 idval =8 
 cobit(8)='datum observed value'
-ifgdp =9 
+ifgdp =9
 cobit(9)='background departure o-b'
 iandp =10
 cobit(10)='analysis departure o-a'
@@ -178,26 +194,29 @@ ipbgr =16
 cobit(16)='probability of gross error'
 ipval =17
 cobit(17)='range of possible values'
-idsta =18
-cobit(18)='datum status (bits 27-30)'
-irsta =19
-cobit(19)='report status (bits 27-30)'
-irevt =20
-cobit(20)='report/blk events (17+15bits)'
-irspe =21
-cobit(21)='report-type specific events'
-idflg =22
-cobit(22)='datum flags (4+4+4+4bits 16-31)'
-idevt =23
-cobit(23)='datum events (bits 4-30)'
-idspe =24
-cobit(24)='datum-type specific information'
-ibcor =25
-cobit(25)='bias correction of obs'
-idate =26
-cobit(26)='date yyyymmdd'
-istid =27
-cobit(27)='integer station ID'
+ibcor =18
+cobit(18)='bias correction of obs'
+idate =19
+cobit(19)='date yyyymmdd'
+istid =20
+cobit(20)='integer station ID'
+
+! Integer part follows here
+idsta =21
+cobit(21)='datum status (bits 27-30)'
+irsta =22
+cobit(22)='report status (bits 27-30)'
+irevt =23
+cobit(23)='report/blk events (17+15bits)'
+irspe =24
+cobit(24)='report-type specific events'
+idflg =25
+cobit(25)='datum flags (4+4+4+4bits 16-31)'
+idevt =26
+cobit(26)='datum events (bits 4-30)'
+ivirt=27
+cobit(27)='datum-type specific information'
+
 ! These are virtual items, computed only in updsoft
 iubfg =28
 cobit(28)='background dept (no bias cor.) o-b'
@@ -209,30 +228,36 @@ ibent =31
 cobit(31)='Bennett''s diagnostic'
 iafit =32
 cobit(32)='normalised analysis fit'
-ivir4 =33
-cobit(33)='relative humidity'
+ihbhr =33
+cobit(33)='sqrt(HBH+R)'
 
 ! Preinitialize obsdata array dimensions to reasonable values.
-nfbkdim=10000   ! for zfbk
+nfbkdim=10000   ! for mfbk/rfbk
 print*,'iniglob:presetting fbk max data number per set=',nfbkdim
-nfbmessdim=10000  ! for zfbmess
+nfbmessdim=10000  ! for mfbmess/rfbmess
 print*,'iniglob:presetting fbk max data number per message=',nfbmessdim
 nrobsdim=1000000     ! for robsar
 print*,'iniglob:presetting robsar buffer length=',nrobsdim
 
+write(CL_myproc,*) myproc
+CL_myproc = adjustl(trim(CL_myproc))
+
 if (lasciidump) then
-  print*,'iniglob:opening file dump.txt'
-  open(iundumpa,file='dump.txt')
+  CL_filename = 'dump.txt.'//trim(CL_myproc)
+  print*,'iniglob:opening file '//trim(CL_filename)
+  open(iundumpa,file=trim(CL_filename))
   write(iundumpa,'(''#GEO'')')
   write(iundumpa,'(''#DATA'')')
 endif
+
 if (lbindump) then
-  print*,'iniglob:opening file dump.bin'
-  open(iundumpb,file='dump.bin')
+  CL_filename = 'dump.bin.'//trim(CL_myproc)
+  print*,'iniglob:opening file '//trim(CL_filename)
+  open(iundumpb,file=trim(CL_filename))
 endif
 
-if (iverb>0) then
-  do jj=1,nbfbk
+if (iverb>0.and.myproc==1) then
+  do jj=1,nbfbk_real+nbfbk_int
     print*,'iniglob:',jj,'  ',cobit(jj)
   enddo
 endif
@@ -240,6 +265,7 @@ print*,' '
 
 lendfile=.false.
 
-write(6,*) 'iunitairs ' ,iunitairs
+print*,'iunitairs ' ,iunitairs
 
 end
+ 
