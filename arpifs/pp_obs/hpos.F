@@ -575,7 +575,7 @@
      &       '' TOO MUCH DIFFERENCE >> RERUN CONFIGURATION 923 '',
      &       ''OR INCREASE RFPCD2 IN NAMELIST NAMFPC '')')
             CALL ABOR1 
-     &       (' HPOS: SOURCE AND MODEL OROGRAPHIES MISMATCH ')
+     &       (' HPOS: SOURCE AND MODEL SOIL DEPTH MISMATCH ')
           ENDIF
         ENDIF
 
@@ -763,9 +763,9 @@
           ELSEIF (CL2FIELD.EQ.CNFDSW.AND.LSOLV.AND.LFGEL) THEN
             Z1SWDX=1./WDXI
             IF (NFPCLI.LE.1) THEN
-!              Interpolation of relative value Wdf/Wdmax
+!              Interpolation of Wdf
               DO JROF=IST,IEND
-                PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MQLINU0+NCSS)*Z1SWDX
+                PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MQLINU0+NCSS)
               ENDDO
             ELSEIF (NFPCLI.EQ.2) THEN
               WRITE(NULOUT,*) 
@@ -787,7 +787,6 @@
 !              Interpolation of Wdf/Wdmax
               DO JROF=IST,IEND
                  PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MQLINU0+NCSS)
-     &           /ZWPMX(JROF)
               ENDDO
             ENDIF
           ELSEIF (CL2FIELD.EQ.CNCSSW) THEN

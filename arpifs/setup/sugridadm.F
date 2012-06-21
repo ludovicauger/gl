@@ -8,7 +8,7 @@
       USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,
      &            NVSG     ,NVRS     ,NVWV     ,NVXP     ,NVXP2    ,
      &            NCOC     ,NCSS     ,NCSV     ,NCSN     ,NCWV     ,
-     &            NCXP     ,NVSF     ,NVCLIP   ,NVCLIV
+     &            NCXP     ,NVSF     ,NVCLIP   ,NVCLIV   ,NVCAN
       USE YOMCST   , ONLY : RDAY
       USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,
      &            NSTTYP   ,NHTYP    ,NGPTOT   ,NGPTOTG  ,RMUCEN   ,
@@ -60,12 +60,10 @@
 !     Externals.     RDGPFA - read ARPEGE field
 !     ----------
 
-
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
 !        Note de travail ARPEGE Nr 12 et 17
-
 
 !     Author.
 !     -------
@@ -92,13 +90,13 @@
 #include "fcttim.h"
 
 !     ------------------------------------------------------------------
+!*       1.    OPEN AND CHECK FILE AND SEND IT.
+!              -------------------------------
 
       CALL SUARPIO(1)
       CALL FANMSG(0)
       INUMLAT=NLSTLAT(MYSETA)-NFRSTLAT(MYSETA)+1
 
-!*       1.    OPEN AND CHECK FILE AND SEND IT.
-!              -------------------------------
 !*       1.1   OPEN FILE (ONLY for NSTRIN PROCS).
 
       CLLEC='CADRE LECTURE   '
@@ -178,9 +176,10 @@
           CALL CCHIEN (CLLEC,IUNTIN,0)
           LLPOLE=.FALSE.
         ELSE
-          CALL CHIEN(CLLEC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,
-     &      NDGLG,NDLON,NLOENG,NMENG,ZGEMU,NHTYP,NFLEVG,VP00,VALH,VBH,
-     &      LRPOLE,NQUAD,0,NDGSAG,NDGENG,ZEPS,LLFICP,NULOUT)
+          CALL CHIEN(CLLEC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGLG,
+     &               NDLON,NLOENG,NMENG,ZGEMU,NHTYP,NFLEVG,VP00,VALH,
+     &               VBH,LRPOLE,NQUAD,0,NDGSAG,NDGENG,ZEPS,LLFICP,
+     &               NULOUT)
           LLPOLE=LRPOLE.AND.NDGSAG.LT.0
         ENDIF
 
@@ -191,16 +190,15 @@
         IMOI=NMM(NINDAT)
         IF (CLIDEN(1:3).EQ.'CLI') THEN
           WRITE(NULOUT,*)
-     &    ' YOU READ CLIMATOLOGIC FIELDS FOR THE MONTH : ',IDATEF(2)
+     &      ' YOU READ CLIMATOLOGIC FIELDS FOR THE MONTH : ',IDATEF(2)
           WRITE(NULOUT,*) ' MONTH OF THE MODEL : ',IMOI
           IF (IDATEF(2).NE.IMOI) THEN
-            WRITE(NULOUT,*)
-     &       ' DIFFERENCE OF DATE BETWEEN FILE AND MODEL'
+            WRITE(NULOUT,*) ' DIFFERENCE OF DATE BETWEEN FILE AND MODEL'
             CALL ABOR1('SUGRIDADM: ABOR1 CALLED')
           ENDIF
         ELSE
           WRITE(NULOUT,*) 'YOU READ FIELDS OF THE : ',IDATEF(3),' ',
-     &     IDATEF(2),' ',IDATEF(1)
+     &                    IDATEF(2),' ',IDATEF(1)
           WRITE(NULOUT,*) ' HOUR AND MINUTE : ',IDATEF(4),'  ',IDATEF(5)
           IF (IDATEF(6).EQ.1) THEN
             WRITE(NULOUT,*) ' ECHEANCE EN HEURE : ',IDATEF(7)
@@ -210,13 +208,13 @@
             WRITE(NULOUT,*) ' SOIT EN HEURE : ',IDATEF(7)
           ELSE
             WRITE(NULOUT,*) ' VALEUR NON ADMISE POUR IDATEF(6) : ',
-     &       IDATEF(6)
+     &                      IDATEF(6)
             CALL ABOR1('SUGRIDADM: ABOR1 CALLED')
           ENDIF
           IAN=NCCAA(NINDAT)
           IJOUR=NDD(NINDAT)
           WRITE(NULOUT,*) ' DATE OF THE MODEL : ',IJOUR,' ',
-     &      IMOI,' ',IAN
+     &                    IMOI,' ',IAN
           WRITE(NULOUT,*) ' SECONDS IN THE DAY :',NSSSSS
           WRITE(NULOUT,*) ' IN HOUR         :',NCTH(NSSSSS)
           ISSS=IDATEF(7)*3600+IDATEF(4)*3600+IDATEF(5)*60
@@ -239,7 +237,7 @@
           ELSE
             NTYPGU=1
             WRITE(UNIT=NULOUT,FMT='(A45,A16)')
-     &       ' TYPE D IDENTIFICATEUR NON PREVU : CLIDEN  : ',
+     &            ' TYPE D IDENTIFICATEUR NON PREVU : CLIDEN  : ',
      &       CLIDEN
           ENDIF
           NDATGU=IDATEF(1)*10000+IDATEF(2)*100+IDATEF(3)
@@ -247,7 +245,7 @@
           IF (IDATEF(9).EQ.10.OR.IDATEF(9).EQ.0) THEN
             IF (IDATEF(7).EQ.0) THEN
               WRITE(UNIT=NULOUT,FMT='(A45)')
-     &          ' LE GUESS EST UNE ANALYSE NON INITIALISEE    '
+     &              ' LE GUESS EST UNE ANALYSE NON INITIALISEE    '
               NECHGU=0
             ELSE
               NECHGU=IDATEF(7)
@@ -255,11 +253,11 @@
           ELSEIF (IDATEF(9).EQ.1) THEN
             IF (IDATEF(7).NE.0) THEN
               WRITE(UNIT=NULOUT,FMT='(A45)')
-     &         ' INCOHERENCE ON A UNE ANALYSE                '
+     &              ' INCOHERENCE ON A UNE ANALYSE                '
               CALL ABOR1('SUGRIDADM: ABOR1 CALLED')
             ENDIF
             WRITE(UNIT=NULOUT,FMT='(A45)')
-     &       ' LE GUESS EST UNE ANALYSE INITIALISEE        '
+     &            ' LE GUESS EST UNE ANALYSE INITIALISEE        '
             NECHGU=0
           ELSE
             CALL ABOR1('SUGRIDADM: ABOR1 CALLED')
@@ -292,8 +290,8 @@
       ENDIF   !  MYPROC.LE.NSTRIN
 
 !     ------------------------------------------------------------------
-
-!     3.    READ IN PROGNOSTIC FIELDS.
+!*       3.    READ IN PROGNOSTIC FIELDS.
+!              -------------------------
 
       INUM=0
       IFIELD=0
@@ -311,8 +309,8 @@
               IFLD(INUM)=IFIELD
               IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
                 CALL RDGPFA(IUNTIN,COCEAN(JC,JV),KDEB,KFIN,INDEX,
-     &           ZFIELDBUF,JC,JV,NFLDPTP(IFIELD),'ARPEGE','OCEAN',
-     &           .TRUE.)
+     &                      ZFIELDBUF,JC,JV,NFLDPTP(IFIELD),'ARPEGE',
+     &                      'OCEAN',.TRUE.)
                 CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
                 PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
               ENDIF
@@ -336,8 +334,8 @@
               IFLD(INUM)=IFIELD
               IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
                 CALL RDGPFA(IUNTIN,CSOILB(JC,JV),KDEB,KFIN,INDEX,
-     &           ZFIELDBUF,JC,JV,NFLDPTP(IFIELD),'ARPEGE','SOILB',
-     &           .TRUE.)
+     &                      ZFIELDBUF,JC,JV,NFLDPTP(IFIELD),'ARPEGE',
+     &                      'SOILB',.TRUE.)
                 CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
                 PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
               ENDIF
@@ -361,8 +359,8 @@
               IFLD(INUM)=IFIELD
               IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
                 CALL RDGPFA(IUNTIN,CVEGET(JC,JV),KDEB,KFIN,INDEX,
-     &           ZFIELDBUF,JC,JV,NFLDPTP(IFIELD),'ARPEGE','VEGET',
-     &           .TRUE.)
+     &                      ZFIELDBUF,JC,JV,NFLDPTP(IFIELD),'ARPEGE',
+     &                      'VEGET',.TRUE.)
                 CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
                 PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
               ENDIF
@@ -386,8 +384,8 @@
               IFLD(INUM)=IFIELD
               IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
                 CALL RDGPFA(IUNTIN,CSNOWC(JC,JV),KDEB,KFIN,INDEX,
-     &           ZFIELDBUF,JC,JV,NFLDPTP(IFIELD),'ARPEGE','SNOWC',
-     &           .TRUE.)
+     &                      ZFIELDBUF,JC,JV,NFLDPTP(IFIELD),'ARPEGE',
+     &                      'SNOWC',.TRUE.)
                 CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
                 PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
               ENDIF
@@ -410,8 +408,8 @@
             IFLD(INUM)=IFIELD
             IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
               CALL RDGPFA(IUNTIN,CSNOWG(JV),KDEB,KFIN,INDEX,
-     &         ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE','SNOWG',
-     &         .TRUE.)
+     &                    ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE',
+     &                    'SNOWG',.TRUE.)
               CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
               PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
             ENDIF
@@ -433,8 +431,8 @@
             IFLD(INUM)=IFIELD
             IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
               CALL RDGPFA(IUNTIN,CRESVR(JV),KDEB,KFIN,INDEX,
-     &         ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE','RESVR',
-     &         .TRUE.)
+     &                    ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE',
+     &                    'RESVR',.TRUE.)
               CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
               PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
             ENDIF
@@ -457,8 +455,8 @@
               IFLD(INUM)=IFIELD
               IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
                 CALL RDGPFA(IUNTIN,CWAVES(JC,JV),KDEB,KFIN,INDEX,
-     &           ZFIELDBUF,JC,JV,NFLDPTP(IFIELD),'ARPEGE','WAVES',
-     &           .TRUE.)
+     &                      ZFIELDBUF,JC,JV,NFLDPTP(IFIELD),'ARPEGE',
+     &                      'WAVES',.TRUE.)
                 CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
                 PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
               ENDIF
@@ -482,8 +480,8 @@
               IFLD(INUM)=IFIELD
               IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
                 CALL RDGPFA(IUNTIN,CEXTRP(JC,JV),KDEB,KFIN,INDEX,
-     &           ZFIELDBUF,JC,JV,NFLDPTP(IFIELD),'ARPEGE','EXTRP',
-     &           .TRUE.)
+     &                      ZFIELDBUF,JC,JV,NFLDPTP(IFIELD),'ARPEGE',
+     &                      'EXTRP',.TRUE.)
                 CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
                 PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
               ENDIF
@@ -512,7 +510,8 @@
                 LLABORT=.TRUE.
               ENDIF
               CALL RDGPFA(IUNTIN,CXTRP2(JV),KDEB,KFIN,INDEX,
-     &         ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE','XTRP2',LLABORT)
+     &                    ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE',
+     &                    'XTRP2',LLABORT)
               CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
               PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
             ENDIF
@@ -523,10 +522,29 @@
         ENDIF
       ENDDO
 
-!     ------------------------------------------------------------------
+!*       3.10  CANRI
 
-!        4.    READ IN CLIMATOLOGICAL FIELDS.
-!              ------------------------------
+      DO JC=1,NVCAN
+        IFIELD=IFIELD+1
+        ZVAL=0.
+        IF (JC.EQ.3) ZVAL=1.
+        INUM=INUM+1
+        IF (INUM.LE.MAXFIELD) THEN
+          IFLD(INUM)=IFIELD
+          IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
+            ZFIELDBUF=ZVAL
+            CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+            PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+          ENDIF
+        ELSE
+          WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+          CALL ABOR1('SUGRIDADM : ABOR1 CALLED')
+        ENDIF
+      ENDDO
+
+!     ------------------------------------------------------------------
+!*       4.    READ IN CLIMATOLOGICAL FIELDS.
+!              -----------------------------
 
 !*       4.1   VARSF
 
@@ -539,7 +557,8 @@
             IFLD(INUM)=IFIELD
             IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
               CALL RDGPFA(IUNTIN,CVARSF(JV),KDEB,KFIN,INDEX,
-     &         ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE','VARSF',.TRUE.)
+     &                    ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE',
+     &                    'VARSF',.TRUE.)
               CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
               PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
             ENDIF
@@ -561,7 +580,8 @@
             IFLD(INUM)=IFIELD
             IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
               CALL RDGPFA(IUNTIN,CVCLIP(JV),KDEB,KFIN,INDEX,
-     &         ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE','VCLIP',.TRUE.)
+     &                    ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE',
+     &                    'VCLIP',.TRUE.)
               CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
               PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
             ENDIF
@@ -583,7 +603,8 @@
             IFLD(INUM)=IFIELD
             IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
               CALL RDGPFA(IUNTIN,CVCLIV(JV),KDEB,KFIN,INDEX,
-     &         ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE','VCLIV',.TRUE.)
+     &                    ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE',
+     &                    'VCLIV',.TRUE.)
               CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
               PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
             ENDIF
@@ -595,16 +616,15 @@
       ENDDO
 
 !     ------------------------------------------------------------------
-
-!*       5.  CLOSE FILE
-!            ----------
+!*       5.    CLOSE FILE.
+!              ----------
       IF (MYPROC.LE.NSTRIN) THEN
         CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
       ENDIF
 
 !     ------------------------------------------------------------------
-
-!*    PART FOR RECEIVING THE FIELDS
+!*       6.    PART FOR RECEIVING THE FIELDS.
+!              -----------------------------
 
       DO JNUM=1,INUM
         IF (NAGDIO(1,JNUM).NE.MYPROC) THEN
@@ -614,6 +634,5 @@
       ENDDO
 
 !     ------------------------------------------------------------------
-
       RETURN
       END SUBROUTINE SUGRIDADM

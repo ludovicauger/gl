@@ -149,7 +149,8 @@
 !  REMPLISSAGE DES TABLEAUX LOCAUX.
 
       DO JROF = IST , IEND
-        IPOSM = MAPOMM(MABNOB(JROF,KSET))
+        IABNOB = MABNOB(JROF,KSET)
+        IPOSM = MAPOMM(IABNOB)
         ZDPHIT(JROF) = RG*HTCLS
         ZDPHIV(JROF) = RG*HVCLS
         ZPHIH(JROF,NFLEVG) = 0.
@@ -157,8 +158,8 @@
         ZWS(JROF) = GOSWS(IPOSM)
         ZSNS(JROF)= GOSSN(IPOSM)
         ZZ0(JROF) = GOSZ0(IPOSM)
-        ZVEG(JROF)= ECVEGE(IPOSM)
-        ZITM(JROF)= ECLSMA(IPOSM)
+        ZVEG(JROF)= ECVEGE(IABNOB)
+        ZITM(JROF)= ECLSMA(IABNOB)
       ENDDO
 
 !  CALCUL DE R, CP ET KAPPA.
@@ -177,11 +178,11 @@
 ! Calculs preliminaires pour le schema sol-vegetation (WFC,HV)
       IF ( LSOLV ) THEN
         DO JROF = IST , IEND
-          IPOSM = MAPOMM(MABNOB(JROF,KSET))
-          ZARG(JROF) = ECARG(IPOSM)
-          ZSAB(JROF) = ECSAB(IPOSM)
-          ZHV(JROF)  = ECHV (IPOSM)
-          IF (LLDZ0H) ZZ0H(JROF) = ECZ0H(IPOSM)
+          IABNOB = MABNOB(JROF,KSET)
+          ZARG(JROF) = ECARG(IABNOB)
+          ZSAB(JROF) = ECSAB(IABNOB)
+          ZHV(JROF)  = ECHV (IABNOB)
+          IF (LLDZ0H) ZZ0H(JROF) = ECZ0H(IABNOB)
         ENDDO
         CALL ACSOL(IST,IEND,NMXLEN,
      &             ZARG,ZD2,ZGZ0F,ZGZ0R,ZITM,ZIVEG,

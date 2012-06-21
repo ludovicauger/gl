@@ -45,7 +45,7 @@
       USE YOMCMA   , ONLY : NMXVAR
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,LMESSP   ,
-     &            LSCREEN
+     &            LSCREEN  ,LCANARI
       USE YOMMP    , ONLY : MYPROC   ,NLAGA    ,NLAGB
 
       IMPLICIT LOGICAL(L)
@@ -81,7 +81,7 @@
 
 !           1.2   SETUP IN SCREENING MODE
 
-      IF(LSCREEN) THEN
+      IF(LSCREEN.OR.LCANARI) THEN
         IRET = 0
         CALL SETUP_OBSORT(
      &    LL_OPEN_LOGFILE, LL_USE_LIB_OPTION, LL_PARALLEL_PROC,

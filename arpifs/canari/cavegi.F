@@ -20,7 +20,7 @@
 !****-------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : LELAM
-      USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NDLSM
+      USE YOMDIM   , ONLY : NPROMA
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
       USE YOMPHY   , ONLY : LSOLV
       USE YOMPHY1  , ONLY : EWFC     ,EWWILT   ,GWFC     ,GWWILT
@@ -44,8 +44,8 @@
 
 !**---------------------------------------------------------------------
 !**  0. Analyse de surface sans ISBA : initialisation minimale.
-!**     -------------------------------------------------------
-!**
+!**     ------------------------------------------------------
+
       RCLIMTS = 1.
       RCLIMTP = 1.
       RCLIMWS = 1.
@@ -57,8 +57,8 @@
 
 !**---------------------------------------------------------------------
 !**  1. Initialisation des polynomes bruts et des champs de reference.
-!**     --------------------------------------------------------------
-!**
+!**     -------------------------------------------------------------
+
 ! lecture des coefficients polynomiaux
       DO J=1,24
         READ(61,'(6X,8F10.4)') VGAT1(J),VGAT2(J),VGAT3(J),
@@ -89,8 +89,8 @@
 
 !**---------------------------------------------------------------------
 !**  2. Lecture et controle de la namelist NACVEG.
-!**     ------------------------------------------
-!**
+!**     -----------------------------------------
+
 ! valeurs par defaut
       LIMVEG  = .FALSE.
       MINDJ   = 0
@@ -135,8 +135,8 @@
 
 !**---------------------------------------------------------------------
 !**  3. Initialisation des variables internes.
-!**     --------------------------------------
-!**
+!**     -------------------------------------
+
       ZEPS   = 1.E-13
       LSGOBS = SIGT2MO.GT.0. .AND. SIGH2MO.GT.0. .AND.
      & (ABS(SIGH2MO-SIGH2MR).GT.ZEPS .OR. ABS(SIGT2MO-SIGT2MR).GT.ZEPS)
@@ -146,28 +146,18 @@
       CINCW(3)= 'PROFINC.RESERV.3'
 
       IF (LISSEW) THEN
-        ALLOCATE(RBIAT(0:NDLSM,NDGSA:NDGEN))
-        ALLOCATE(RBIAH(0:NDLSM,NDGSA:NDGEN))
-        DO JGL=NDGSA,NDGEN
-          DO JLON=0,NDLSM
-            RBIAT(JLON,JGL) = 0.
-            RBIAH(JLON,JGL) = 0.
-          ENDDO
-        ENDDO
-        ALLOCATE(RINCW(0:NDLSM,NDGSA:NDGEN,3))
-        DO J=1,3
-          DO JGL=NDGSA,NDGEN
-            DO JLON=0,NDLSM
-              RINCW(JLON,JGL,J) = 0.
-            ENDDO
-          ENDDO
-        ENDDO
+        ALLOCATE(RBIAT(NPROMA))
+        ALLOCATE(RBIAH(NPROMA))
+        RBIAT(:) = 0.
+        RBIAH(:) = 0.
+        ALLOCATE(RINCW(NPROMA,3))
+        RINCW(:,:) = 0.
       ENDIF
 
 !**---------------------------------------------------------------------
 !**  4. Controle de l'ebauche.
-!**     ----------------------
-!**
+!**     ---------------------
+
       IF (.NOT.LELAM) THEN
         IF (NTYPGU.NE.3) CALL ABOR1(' TYPE DE GUESS INCORRECT') 
         IF (NECHGU.NE.6) THEN
@@ -181,8 +171,8 @@
 
 !**----------------------------------------------------------------------
 !**  5. Impressions.
-!**     ------------
-!**
+!**     -----------
+
       WRITE (NULOUT,20) 
      &  LIMVEG, V10MX, MINDJ, SPRECIP, SWFC,
      &  LHUMID, LISSEW, LSGOBS, SIGT2MO, SIGH2MO,

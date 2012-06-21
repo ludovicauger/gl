@@ -283,8 +283,7 @@
      &            PTP(JLON,1)*PNEIJ(JLON)/GNEIMX
             ZZG = ZZK * (RTT-ZZTSP)/(RCTGLA*RLMLT*TSPHY)
             ZZF = ZZK * (RTT-ZTSP)/(RCTGLA*RLMLT*TSPHY)
-!            ZWPP = MAX(0.,PWP(JLON) + TSPHY * ZBFLO)
-            ZWPP = MAX(0.,SIGN(PWP(JLON),PWP(JLON)-PWS(JLON)))
+            ZWPP = MAX(0.,PWP(JLON)-PWS(JLON))
             ZFGEL= ZWPP/PWPMX(JLON)*MAX(0.,ZZG)
             ZFGEL=MAX(0.,MIN(ZFGEL,ZWPP*ZITSP))
             ZWPIMX=MIN(GWPIMX,PWPMX(JLON))

@@ -32,9 +32,11 @@
 !     -------
 
 !         Y. BOUTELOUP and M. DEQUE   1 FEB 91.
+!         Modified by P. Le Moigne: 98-01-22, scalar product in LAM case.
 
 
       USE YOMDIM   , ONLY : NSMAX
+      USE YOMCT0   , ONLY : LELAM
 
       IMPLICIT LOGICAL(L)
 
@@ -46,13 +48,19 @@
 !        -----------
 
       PS = 0.
-      DO JI=1,KN
-        PS = PS + 2.*PA(JI)*PB(JI)
-      ENDDO
-      DO JI=0,NSMAX
-        IJI=1+JI*(JI+1)
-        PS=PS-PA(IJI)*PB(IJI)
-      ENDDO
+      IF (.NOT.LELAM) THEN
+        DO JI=1,KN
+          PS = PS + 2.*PA(JI)*PB(JI)
+        ENDDO
+        DO JI=0,NSMAX
+          IJI=1+JI*(JI+1)
+          PS=PS-PA(IJI)*PB(IJI)
+        ENDDO
+      ELSE
+        DO JI=1,KN
+          PS = PS + PA(JI)*PB(JI)
+        ENDDO
+      ENDIF
 
       RETURN
       END SUBROUTINE PRSPL2

@@ -86,12 +86,13 @@
       IST = 1
       IEND = MLNSET(KSET)
       DO JROF = IST , IEND
-        IPOSM = MAPOMM(MABNOB(JROF,KSET))
+        IABNOB = MABNOB(JROF,KSET)
+        IPOSM = MAPOMM(IABNOB)
         ZSNS(JROF)= GOSSN(IPOSM)
-        ZRRRR(JROF) = ECPRWA(IPOSM)
-        ZRRSN(JROF) = ECPRSN(IPOSM)
-        ZCCLITS(JROF) = ECCLITS(IPOSM)
-        ZCCLISN(JROF) = ECCLISN(IPOSM)
+        ZRRRR(JROF) = ECPRWA(IABNOB)
+        ZRRSN(JROF) = ECPRSN(IABNOB)
+        ZCCLITS(JROF) = ECCLITS(IABNOB)
+        ZCCLISN(JROF) = ECCLISN(IABNOB)
       ENDDO
 
 !**---------------------------------------------------------------------

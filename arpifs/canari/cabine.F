@@ -1,9 +1,9 @@
       SUBROUTINE CABINE (PHI,PHU,PRESF,KPOS)
 !****------------------------------------------------------------------------
-!**** DK CABINE : INTERPOLATION VERTICALE DES ECART-TYPES D'ERREUR DE
-!****    ------    PREVISION CLIMATOLOGIQUES.
+!****   CABINE : INTERPOLATION VERTICALE DES ECART-TYPES D'ERREUR DE
+!****   ------    PREVISION CLIMATOLOGIQUES.
 !****
-!**** Auteur : JH 09/90, FT 06/94 (SST)
+!****   Auteur : JH 09/90, FT 06/94 (SST)
 !****------------------------------------------------------------------------
 
 !  BUT : INTERPOLER LES ECART-TYPES D'ERREUR DE PREVISION CLIMATOLOGIQUES
@@ -49,7 +49,6 @@
 
       IMPLICIT LOGICAL(L)
 
-
       DIMENSION PHI(JPNVS), PHU(JPNVS)
       DIMENSION PRESF(NFLEVG)
 
@@ -73,8 +72,8 @@
           ENDIF
           ESIG(JN,KPOS)=ESIG(JN,KPOS)*SQRT(QCAGUE(1,KPOS))
           ESIG(ILEVHU,KPOS)=ESIG(ILEVHU,KPOS)*SQRT(QCAGUE(1,KPOS))
-          RSGPHI(KPOS,JN)=ESIG(JN,KPOS)
-          RSGHUM(KPOS,JN)=ESIG(ILEVHU,KPOS)
+          RSGPHI(JN,KPOS)=ESIG(JN,KPOS)
+          RSGHUM(JN,KPOS)=ESIG(ILEVHU,KPOS)
         ELSE
 !  Recherche du niveau de pression immediatement superieur a JN
           ILEV=ILEV-1

@@ -2,13 +2,10 @@
 
       IMPLICIT NONE
 
-
-!*    Grid point array at time t in the physics
-
+!*   Grid point array at time t in the physics
 !     REAL GP0    (NPROMA,NGPP)
 
-! -   Splitting of the array GP0
-
+! -  Splitting of the array GP0
 !     REAL OCEAN0 (NPROMA,NCOC,NVOC)
 !     REAL SOILB0 (NPROMA,NCSS,NVSO)
 !     REAL VEGET0 (NPROMA,NCSV,NVEG)
@@ -18,7 +15,7 @@
 !     REAL WAVES0 (NPROMA,NCWV,NVWV)
 !     REAL EXTRP0 (NPROMA,NCXP,NVXP)
 !     REAL XTRP20 (NPROMA,NVXP2)
-
+!     REAL FCANRI0(NPROMA,NVCAN)
 !     REAL TSLNU0 (NPROMA,NCSS)
 !     REAL QLINU0 (NPROMA,NCSS)
 !     REAL FSNNU0 (NPROMA,NVSG)
@@ -42,4 +39,10 @@
       INTEGER MFSNNU0 
       INTEGER MTRENU0 
       INTEGER MWRENU0 
+      INTEGER MCANRI0
+!        MCANRI0, dans le cas CANARI (NCONF=701) pointe sur 8 champs
+!           ranges dans l'ordre suivant:
+!         1. ETPZSOL   2. ETAZSOL   3. masque analyse   4. T 2m
+!         5. Hu 2m     6. U 10m     7. V 10m            8. increment Hu
+
       END MODULE PTRGP0

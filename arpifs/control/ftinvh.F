@@ -81,7 +81,7 @@
 
 !     ------------------------------------------------------------------
 !*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
-!              ---------------------------------
+!              --------------------------------
 
 !*       1.1 INITIAL SETUP
 
@@ -111,8 +111,7 @@
 
 !     ------------------------------------------------------------------
 !*       1.    READ IN FOURIER DATA.
-!              ---------------------
-
+!              --------------------
 
       IF (KMLAT.LE.NSLBR) THEN
 
@@ -132,10 +131,10 @@
           ENDIF
           IF(LDRETC)THEN
             CALL SC2CGAPTC(IRAB3C,IRAB4C,IRAB6C,IRAB3N,IRAB4N,IRAB6N
-     &       ,IRAT1C,IRAT2C,IRAT3C,IRAT4C,IRAT5C
-     &       ,IRAT1N,IRAT2N,IRAT3N,IRAT4N,IRAT5N
-     &       ,ICOR,IAC
-     &       ,IFLDSGTC)
+     &                    ,IRAT1C,IRAT2C,IRAT3C,IRAT4C,IRAT5C
+     &                    ,IRAT1N,IRAT2N,IRAT3N,IRAT4N,IRAT5N
+     &                    ,ICOR,IAC
+     &                    ,IFLDSGTC)
             IFLDSFLTTC=IFLDSGTC
           ENDIF
         ENDIF
@@ -233,8 +232,7 @@
       ENDIF
 
 !     ------------------------------------------------------------------
-
-!*       2.   FOURIER SPACE COMPUTATIONS, INVERSE FOURIER TRANSFORM
+!*       2.   FOURIER SPACE COMPUTATIONS, INVERSE FOURIER TRANSFORM.
 !             -----------------------------------------------------
 
       IF (KMLAT.LE.NSLBR) THEN
@@ -276,16 +274,16 @@
      &        CDCONF.EQ.'D'.OR.CDCONF.EQ.'P'.OR.CDCONF.EQ.'1'
      &        .OR.CDCONF.EQ.'2') THEN
             IF (IFLDSGT.GT.KFFIELDS) CALL ABOR1(
-     &        'FTINVH : IFLDSGT TOO BIG ')
+     &                      'FTINVH : IFLDSGT TOO BIG ')
             CALL FTINV(KSTROW,KENDROW,ZGTF,PWORK,KWORK,IFLDSGT)
           ENDIF
           IF (LDRETC) THEN
             IDIMTRIGS=NDLON*NFFTCR
             IGLN=NDGSAL+NFRSTLOFF
             CALL FTTCINV(KSTROW,KENDROW,NDGSAL,NDGENL,NPROMA
-     &               ,IFLDSGTC,KWORK,LMESSP,IDIMTRIGS,NMENTC(IGLN)
-     &               ,NLOENG(IGLN),NSTABUF(IGLN),NCIST(IGLN)
-     &               ,NFAX(1,IGLN),TRIGS(1,IGLN),ZGTC,PWORK)
+     &                  ,IFLDSGTC,KWORK,LMESSP,IDIMTRIGS,NMENTC(IGLN)
+     &                  ,NLOENG(IGLN),NSTABUF(IGLN),NCIST(IGLN)
+     &                  ,NFAX(1,IGLN),TRIGS(1,IGLN),ZGTC,PWORK)
           ENDIF
           TIMARI(6)=TIMARI(6)+USER_CLOCK()-ZCLOCK
         ENDIF
@@ -296,7 +294,7 @@
 !       Transpose the longitudinal FFT data structures to grid columns
 
             IF (CDCONF.EQ.'A'.OR.CDCONF.EQ.'B'.OR.CDCONF.EQ.'C'.OR.
-     &          CDCONF.EQ.'D'.OR.CDCONF.EQ.'P') THEN
+     &          CDCONF.EQ.'D'.OR.CDCONF.EQ.'P'.OR.CDCONF.EQ.'1') THEN
               IF (CDCONF.EQ.'P') THEN
                 IFLDSGTMX=IFLDSGT
               ELSE
@@ -309,7 +307,7 @@
               ENDIF
               CALL TRLTOG(ZGTF,PGT,IFLDSGT,KGPFIELDS,IBUFLEN,
      &                    IVAR0,ITABLE0,IFLEN0)
-            ELSEIF (CDCONF.EQ.'1'.OR.CDCONF.EQ.'2') THEN
+            ELSEIF (CDCONF.EQ.'2') THEN
               CALL ABOR1('FTINVH : CDCONF=1 NOT IMPLEMENTED FOR MP')
             ENDIF
             IF (LDRETC) THEN
@@ -320,8 +318,8 @@
 !       For the shared memory version only a plain copy is required
 
             IF (CDCONF.EQ.'A'.OR.CDCONF.EQ.'B'.OR.CDCONF.EQ.'C'.OR.
-     &          CDCONF.EQ.'D'.OR.CDCONF.EQ.'P'.OR.CDCONF.EQ.'1'
-     &          .OR.CDCONF.EQ.'2') THEN
+     &          CDCONF.EQ.'D'.OR.CDCONF.EQ.'P'.OR.CDCONF.EQ.'1'.OR.
+     &          CDCONF.EQ.'2') THEN
               PGT(:,1:IFLDSGT,1)=ZGTF(:,1:IFLDSGT)
             ENDIF
             IF (LDRETC) THEN
@@ -334,4 +332,3 @@
 !     ------------------------------------------------------------------
       RETURN
       END SUBROUTINE FTINVH
-

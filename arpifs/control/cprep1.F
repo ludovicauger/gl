@@ -3,7 +3,7 @@
 
       USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDGSA    ,NDGEN    ,
      &            NDLON    ,NDLSM    ,NFLEVG   ,NSMAX    ,NSEFRE   ,
-     &            NSPEC    ,NSPEC2   ,NS3D     ,NS2D
+     &            NSPEC    ,NSPEC2   ,NS3D     ,NS2D     ,NDGLG
       USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,
      &            NVSG     ,NVRS     ,NVWV     ,NVXP     ,NVXP2    ,
      &            NCOC     ,NCSS     ,NCSV     ,NCSN     ,NCWV     ,
@@ -11,7 +11,8 @@
       USE YOMCT0   , ONLY : CNMEXP   ,NCONF
       USE YOMCST   , ONLY : RG       ,R
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NPOSSH   ,NINISH
-      USE YOMGEM   , ONLY : NLOEN    ,NHTYP
+      USE YOMGEM   , ONLY : NLOEN    ,NHTYP    ,NBDYSZ   ,NSTAGP   ,
+     &            NLOENG
       USE YOMLAP   , ONLY : NVALUE   ,NSPINDX  ,RLAPIN
       USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,
      &            CSNOWG   ,CRESVR   ,CWAVES   ,CEXTRP   ,CXTRP2   ,
@@ -109,7 +110,7 @@
       PARAMETER(JPSTOIA=4) ! maximum number of intermediate grid-point arrays to be stored.
       REAL ZFAGGA(NDLON*(NDGL+2),JPSTOIA) ! Grid-point data to store.
       INTEGER IGRBS(JPSTOIA) ! grib codes of the stored fields.
-      REAL ZFAGGS(0:NDLSM,1,NDGSA:NDGEN) ! Grid-point data to send/receive to reespe/speree.
+      REAL ZFAGGS(NBDYSZ) ! Grid-point data to send/receive to reespe/speree.
 
 
 ! ** Initialization.
@@ -708,11 +709,11 @@
             WRITE(NULOUT,*) 'Call speree.'
             CALL SPEREESM(1,1,ZFASP,ZFAGGS,.FALSE.)
             INDEX=NLOEN(1)
-            DO JGL=1,NDGL
-              DO JLON=1,NLOEN(JGL)
-                ZFAGG(INDEX+JLON)=ZFAGGS(JLON,1,JGL)
+            DO JGL=1,NDGLG
+              DO JLON=1,NLOENG(JGL)
+                ZFAGG(INDEX+JLON)=ZFAGGS(JLON+NSTAGP(JGL))
               ENDDO
-              INDEX=INDEX+NLOEN(JGL)
+              INDEX=INDEX+NLOENG(JGL)
             ENDDO
           ELSEIF(.NOT.LLINPFS.AND.LLOUTFS) THEN
 
@@ -720,11 +721,11 @@
 ! has to be spectral.
 
             INDEX=NLOEN(1)
-            DO JGL=1,NDGL
-              DO JLON=1,NLOEN(JGL)
-                ZFAGGS(JLON,1,JGL)=ZFAGG(INDEX+JLON)
+            DO JGL=1,NDGLG
+              DO JLON=1,NLOENG(JGL)
+                ZFAGGS(JLON+NSTAGP(JGL))=ZFAGG(INDEX+JLON)
               ENDDO
-              INDEX=INDEX+NLOEN(JGL)
+              INDEX=INDEX+NLOENG(JGL)
             ENDDO
             WRITE(NULOUT,*) 'Call reespe.'
             CALL REESPESM(1,1,ZFASP,ZFAGGS)
@@ -824,12 +825,12 @@
                 ZFASPS(JFRE)=ZFASP(JFRE)
               ENDDO
               CALL SPEREESM(1,1,ZFASPS,ZFAGGS,.FALSE.)
-              ZMIN=ZFAGGS(1,1,1)
-              ZMAX=ZFAGGS(1,1,1)
-              DO JGL=1,NDGL
-                DO JLON=1,NLOEN(JGL)
-                  ZMIN=MIN(ZMIN,ZFAGGS(JLON,1,JGL))
-                  ZMAX=MAX(ZMAX,ZFAGGS(JLON,1,JGL))
+              ZMIN=ZFAGGS(1+NSTAGP(1))
+              ZMAX=ZFAGGS(1+NSTAGP(1))
+              DO JGL=1,NDGLG
+                DO JLON=1,NLOENG(JGL)
+                  ZMIN=MIN(ZMIN,ZFAGGS(JLON+NSTAGP(JGL)))
+                  ZMAX=MAX(ZMAX,ZFAGGS(JLON+NSTAGP(JGL)))
                 ENDDO
               ENDDO
               WRITE(NULOUT,*) 'Extrema in grid-point space:'

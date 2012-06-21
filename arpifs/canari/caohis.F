@@ -26,15 +26,17 @@
 
 !****--------------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
-     &            NFLEV    ,NSMAX
+      USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,
+     &            NFLEVG   ,NSMAX
       USE YOMLUN   , ONLY : NULOUT   ,NULASE   ,NULASS
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RTIMTR
-      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LRPOLE   ,LELAM
-      USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,
+      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LRPOLE   ,LELAM    ,
+     &            LMESSP
+      USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,
      &            NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
       USE YOMOP    , ONLY : CNMCA
       USE YOMCST   , ONLY : RDAY
+      USE YOMMP    , ONLY : MYPROC   ,NSTRIN   ,NSTROUT
 
       IMPLICIT LOGICAL (L)
 
@@ -44,101 +46,105 @@
       INTEGER IDATEF(11)
       LOGICAL LLFPOL, LLFILE
       CHARACTER *16 CLNOMF, CLIDEN
-      REAL ZGAUSS(NDGSA:NDGEN)
+      REAL ZGAUSS(NDGSAG:NDGENG), ZEPS
 
 
 !**----------------------------------------------------------------------------
 !**   1.    Initialisations.
 !**         ---------------
-!**
 
       KREP=1
       INIMES=1
       INBARP=20
 
+      CALL FANMSG(0)
+
 !**----------------------------------------------------------------------------
 !**   2.    Traitement du fichier en entree.
 !**         -------------------------------
-!**
 
       IF ( .NOT. LDACT ) THEN
 
-        CLNOMF='ICMSH'//CNMEXP(1:4)//'STAT   '
-        WRITE(NULOUT,'('' OUVERTURE FICHIER STATISTIQUE GUESS'')')
+        IF (MYPROC.LE.NSTRIN.OR..NOT.LMESSP) THEN
+
+          CLNOMF='ICMSH'//CNMEXP(1:4)//'STAT   '
+          WRITE(NULOUT,'('' OUVERTURE FICHIER STATISTIQUE GUESS'')')
 
 !*    2.1.  Ouverture du fichier 
 
-        INQUIRE(FILE=CLNOMF,EXIST=LLFILE)
-        IF ( .NOT. LLFILE ) THEN
-          WRITE(NULOUT,*) '  FICHIER STATISTIQUES ASSIMILEES ABSENT'
-          WRITE(NULOUT,*) '  --> UTILISATION STATISTIQUES TABULEES'
-          KREP=2
-          RETURN
-        ENDIF
-        CALL FAITOU(IREP,NULASE,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.TRUE.,
-     &   INIMES,INBARP,INBARI,'CADRE STAT      ')
-        CALL LFIMST(IREP,NULASE,.FALSE.)
+          INQUIRE(FILE=CLNOMF,EXIST=LLFILE)
+          IF ( .NOT. LLFILE ) THEN
+            WRITE(NULOUT,*) '  FICHIER STATISTIQUES ASSIMILEES ABSENT'
+            WRITE(NULOUT,*) '  --> UTILISATION STATISTIQUES TABULEES'
+            KREP=2
+            RETURN
+          ENDIF
+          CALL FAITOU(IREP,NULASE,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.TRUE.,
+     &                INIMES,INBARP,INBARI,'CADRE STAT      ')
+          CALL LFIMST(IREP,NULASE,.FALSE.)
 
 !*    2.2.  Test de la geometrie 
 
-        IF ( .NOT.LELAM )  THEN
-
-          CALL CHIEN('CADRE STAT      ',NSTTYP,RMUCEN,RLOCEN,RSTRET,
-     &     NSMAX,NDGL,NDLON,NLOEN,NMEN,ZGAUSS,NHTYP,NFLEV,
-     &     VP00,VALH,VBH,LRPOLE,NQUAD,0,NDGSA,NDGEN,
-     &     1.0E-7,LLFPOL,NULOUT)
-
-        ELSE
-
+          IF ( .NOT.LELAM )  THEN
+            ZEPS=1.0E-7
+            CALL CHIEN('CADRE STAT      ',NSTTYP,RMUCEN,RLOCEN,RSTRET,
+     &                 NSMAX,NDGLG,NDLON,NLOENG,NMENG,ZGAUSS,NHTYP,
+     &                 NFLEVG,VP00,VALH,VBH,LRPOLE,NQUAD,0,NDGSAG,
+     &                 NDGENG,ZEPS,LLFPOL,NULOUT)
+          ELSE
 !* Learn Geometry of ALADIN domain From the Given Namelist
-          IFILE=17
-          CALL CCHIEN('CADRE STAT      ',IFILE,0)
-          LLFPOL=.FALSE.
-
-        ENDIF
+            IFILE=17
+            CALL CCHIEN('CADRE STAT      ',IFILE,0)
+            LLFPOL=.FALSE.
+          ENDIF
 
 !*    2.3.  Impression identificateur (modele origine)
 
-        CALL FALSIF(IREP,NULASE,CLIDEN)
-        WRITE(NULOUT,'(''   IDENTIFICATEUR FICHIER : '',A16)') CLIDEN
+          CALL FALSIF(IREP,NULASE,CLIDEN)
+          WRITE(NULOUT,'(''   IDENTIFICATEUR FICHIER : '',A16)') CLIDEN
 
 !*    2.4.  Verification date
 
-        CALL FADIES(IREP,NULASE,IDATEF)
-        WRITE(NULOUT,*)'   DATE FICHIER : ',IDATEF
-        ISS=IDATEF(4)*3600+IDATEF(5)*60+IDATEF(7)*3600+JPCYCL*3600
-        ZTI=RTIME(IDATEF(1),IDATEF(2),IDATEF(3),ISS)
-        IF (ZTI.NE.RTIMTR) THEN
-          WRITE(NULOUT,'('' ATTENTION: FICHIER HISTORIQUE CONSTITUE''
-     &     ,'' A UNE DATE DIFFERENTE DE '',I2,
-     &     '' HEURES AUPARAVANT !'')') JPCYCL
+          CALL FADIES(IREP,NULASE,IDATEF)
+          WRITE(NULOUT,*)'   DATE FICHIER : ',IDATEF
+          ISS=IDATEF(4)*3600+IDATEF(5)*60+IDATEF(7)*3600+JPCYCL*3600
+          ZTI=RTIME(IDATEF(1),IDATEF(2),IDATEF(3),ISS)
+          IF (ZTI.NE.RTIMTR) THEN
+            WRITE(NULOUT,'('' ATTENTION: FICHIER HISTORIQUE CONSTITUE'',
+     &            '' A UNE DATE DIFFERENTE DE '',I2,
+     &            '' HEURES AUPARAVANT !'')') JPCYCL
+          ENDIF
+
         ENDIF
 
 !**----------------------------------------------------------------------------
 !**   3.    Traitement du fichier de sortie.
 !**         -------------------------------
-!**
 
       ELSE
 
-        WRITE(NULOUT,'(/,'' OUVERTURE FICHIER STATISTIQUE ANALYSE'')')
-        CLNOMF='ICMSH'//CNMEXP(1:4)//'STA2   '
-        CLIDEN='ARP             '
-        IF ( LELAM ) CLIDEN='UNK             '
-        CALL FAITOU(IREP,NULASS ,.TRUE.,CLNOMF,'NEW',.TRUE.,.TRUE.,1,
-     &   INBARP,INBARI,CNMCA)
-        CALL LFIMST(IREP,NULASS ,.FALSE.)
-        CALL FAUTIF(IREP,NULASS ,CLIDEN)
-        IDATEF(1)=NCCAA(NINDAT)
-        IDATEF(2)=NMM(NINDAT)
-        IDATEF(3)=NDD(NINDAT)
-        IDATEF(4)=NCTH(NSSSSS)
-        IDATEF(5)=(NSSSSS-IDATEF(4)*3600)/60
-        IDATEF(6)=1
-        DO JD = 7 , 11
-          IDATEF(JD)=0
-        ENDDO
-        CALL FANDAR(IREP,NULASS ,IDATEF)
+        IF (MYPROC.LE.NSTROUT.OR..NOT.LMESSP) THEN
+
+          WRITE(NULOUT,'(/,'' OUVERTURE FICHIER STATISTIQUE ANALYSE'')')
+          CLNOMF='ICMSH'//CNMEXP(1:4)//'STA2   '
+          CLIDEN='ARP             '
+          IF ( LELAM ) CLIDEN='UNK             '
+          CALL FAITOU(IREP,NULASS ,.TRUE.,CLNOMF,'NEW',.TRUE.,.TRUE.,1,
+     &                INBARP,INBARI,CNMCA)
+          CALL LFIMST(IREP,NULASS ,.FALSE.)
+          CALL FAUTIF(IREP,NULASS ,CLIDEN)
+          IDATEF(1)=NCCAA(NINDAT)
+          IDATEF(2)=NMM(NINDAT)
+          IDATEF(3)=NDD(NINDAT)
+          IDATEF(4)=NCTH(NSSSSS)
+          IDATEF(5)=(NSSSSS-IDATEF(4)*3600)/60
+          IDATEF(6)=1
+          DO JD = 7 , 11
+            IDATEF(JD)=0
+          ENDDO
+          CALL FANDAR(IREP,NULASS ,IDATEF)
+
+        ENDIF
 
       ENDIF
 

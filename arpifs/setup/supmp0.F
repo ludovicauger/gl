@@ -1,23 +1,29 @@
       SUBROUTINE SUPMP0
 
-
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR1
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NSEFRE   ,NSPEC2
       USE YOMCST   , ONLY : RPI      ,RDAY
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NSTTYP   ,RMUCEN   ,
      &            RLOCEN   ,RSTRET   ,VP00
-      USE YOMCT0   , ONLY : CNMEXP
+      USE YOMCT0   , ONLY : CNMEXP   ,LIOGPP
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMLEG   , ONLY : RMU      ,RLATI
       USE YOMGC    , ONLY : GEMU
       USE YOMANCS  , ONLY : RDEGREES
       USE YOMPM3A  , ONLY : NKVERT   ,MSMAX    ,MLON     ,MGL
       USE YOMPM3B  , ONLY : QVALH    ,QVBH
+      USE YOMDPHY  , ONLY : NGP      ,NVOC     ,NVSO     ,NVEG     ,
+     &            NVSC     ,NVSG     ,NVRS     ,NVXP2    ,NCOC     ,
+     &            NCSS     ,NCSV     ,NCSN     ,NCWV     ,NCXP     ,
+     &            NVWV     ,NVXP
+      USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
+      USE YOMIOS   , ONLY : NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,
+     &            NEXPBGP
+      USE YOMPHYDS , ONLY : NFLDPTP
       USE QAPASS   , ONLY : JPNVS
       USE QACOSS   , ONLY : XPOHZ    ,XPOHUR   ,XPOHUD   ,XRNU
       USE QAGPSF   , ONLY : RCAPER
-      USE QAETZS   , ONLY : ETAZSOL
 
 #ifdef DOC
 
@@ -63,19 +69,14 @@
 !        Modifications :  
 !        Yves Bouteloup 96-07-14 : Now SUPMP0 is called by CALICE
 !                         at the end of optimal interpolation job 
-
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
 
+      IMPLICIT LOGICAL (L)
 
       CHARACTER CLWRIT*16,CLNOMG*16
 
-      REAL ZSPEC(NSEFRE)
-      REAL ZT(NSPEC2)
-      REAL ZVOR(NSPEC2)
-      REAL ZDIV(NSPEC2)
-      REAL ZHUM(NSPEC2)
+      REAL ZTAB(NDLON*(NDGL+2))
       REAL ZIN(0:NDLON+2,-1:NDGL+2)
       REAL ZTSIN(0:NDLON+2,-1:NDGL+2),ZLSMIN(0:NDLON+2,-1:NDGL+2)
       REAL ZSIGD(NDLON,NDGSA:NDGEN),ZSIGV(NDLON,NDGSA:NDGEN)
@@ -88,26 +89,21 @@
 !  ==> output file !
 
       INTEGER IDATEF(11),INLOPA(MGL),INOZPA(MGL)
-      INTEGER ILEV(0:NKVERT)
-      REAL ZVALH(0:NKVERT),ZVBH(0:NKVERT)
       REAL ZSINLA(MGL),ZW(MGL)
       DOUBLE PRECISION DLSINLA(MGL)
-      REAL      ZLAT(MLON,MGL),ZLONG(MLON,MGL),ZPOUT(0:NKVERT)
+      REAL ZLAT(MLON,MGL),ZLONG(MLON,MGL)
       REAL ZAROUT(MLON,MGL),ZTSOUT(MLON,MGL),ZLSMOUT(MLON,MGL)
 
 #include "fcttim.h"
 
-!      -----------------------------------------------------------
-
-!         1.   Definition of output frame
+!     ------------------------------------------------------------------
+!*        1.   Definition of output frame
 !              --------------------------
 
       CALL SECOND(ZTT1)
       WRITE(NULOUT,*) '  '
-      WRITE(NULOUT,*)
-     & 'SUPMP0 : ----> Interpolation of initial stdv'
+      WRITE(NULOUT,*) 'SUPMP0 : ----> Interpolation of initial stdv'
       WRITE(NULOUT,*) '  '
-
 
       CLWRIT='MYFRAME'
       CLNOMG='ICMSH'//CNMEXP(1:4)//'STA3   '
@@ -129,14 +125,14 @@
         INLOPA(JGL)=MLON
         INOZPA(JGL)=MSMAX
       ENDDO
-      IFLEV=6
       LLGARD=.TRUE.
       CALL SUGAW(6,1,MGL,ZSINLA,DLSINLA,ZW)
 
 !   Define output frame, open output file and define its date
 
       CALL FACADE(CLWRIT,ITYP2,ZSLAP2,ZCLOP2,ZSLOP2,ZCDIL2,ITRONC,
-     & IDGL2,IXLON2,INLOPA,INOZPA,ZSINLA,NKVERT,VP00,QVALH,QVBH,LLGARD)
+     &            IDGL2,IXLON2,INLOPA,INOZPA,ZSINLA,NKVERT,VP00,QVALH,
+     &            QVBH,LLGARD)
 
       INBARI=0
       CALL FAITOU(IREP,NULUSR1,.TRUE.,CLNOMG,'NEW',.TRUE.,
@@ -221,7 +217,7 @@
           ZPRESI(NKVERT)=VP00
           CALL GPPRE(1, 1, 1, NKVERT, ZVAH, QVBH, ZPRESI, ZPRESG)
           CALL CAVERT(NKVERT,ZPOZ,ZPOHUR,ZPOHUD,ZRNU,ZPRESG,JLA,JLO
-     &                  ,ZHZ,ZHUR,ZHUD,ZNU)
+     &               ,ZHZ,ZHUR,ZHUD,ZNU)
         ENDDO
       ENDDO
 
@@ -233,10 +229,10 @@
           DO JLON = 1 , NLOEN(JGL)
             ZNU2P1=ZRNU(JLEV,JLON,JGL)**2 +1.
             ZSIGD(JLON,JGL)=2.*ZRNU(JLEV,JLON,JGL)*
-     &                 RCAPER(2,JLON,JGL,JLEV)
-     &               / (ZPOHUD(JLEV,JLON,JGL)*SQRT(ZNU2P1))
-            ZSIGV(JLON,JGL)= 2.*RCAPER(2,JLON,JGL,JLEV)
-     &               / (ZPOHUR(JLEV,JLON,JGL)*SQRT(ZNU2P1))
+     &                         RCAPER(2,JLEV,NSTAGP(JGL)+JLON)
+     &                     /(ZPOHUD(JLEV,JLON,JGL)*SQRT(ZNU2P1))
+            ZSIGV(JLON,JGL)=2.*RCAPER(2,JLEV,NSTAGP(JGL)+JLON)
+     &                     /(ZPOHUR(JLEV,JLON,JGL)*SQRT(ZNU2P1))
           ENDDO
         ENDDO
       ENDDO
@@ -247,7 +243,7 @@
 
         DO JGL = 1 , NDGL
           DO JLON = 1 , NLOEN(JGL)
-            ZIN(JLON,JGL)=RCAPER(1,JLON,JGL,JJ)
+            ZIN(JLON,JGL)=RCAPER(1,JJ,NSTAGP(JGL)+JLON)
           ENDDO
         ENDDO
         CALL HORIBL(ZIN,NDLON,NDGL,NDGSA,NDGEN,
@@ -278,9 +274,17 @@
 
       ENDDO
 
+      IBUF=NCOC*NVOC+NCSS*NVSO+NCSV*NVEG+NCSN*NVSC+NVSG+NVRS+
+     &     NCWV*NVWV+NCXP*NVXP+NVXP2+1
+      IFLD=1
+      CALL EXTGPF(IFLD,NGP,NIOGPP,NIOBFGP,NBLIOGP,LIOGPP,
+     &            GPPBUF,NLENGPPB,NSTAGPPB,NFLDPTP,IBUF,
+     &            NPCKFGP,NEXPBGP,ZTAB)
+      INDEX=NLOEN(1)
       DO JGL = 1 , NDGL
         DO JLON = 1 , NLOEN(JGL)
-          ZIN(JLON,JGL)=ETAZSOL(JLON,JGL)
+          INDEX=INDEX+1
+          ZIN(JLON,JGL)=ZTAB(INDEX)
         ENDDO
       ENDDO
       CALL HORIBL(ZIN,NDLON,NDGL,NDGSA,NDGEN,
@@ -294,11 +298,10 @@
       CALL FAIRME(IREP,NULUSR1,'UNKNOWN')
 
       CALL SECOND(ZTT2)
-      WRITE(0,*) '  '
+      WRITE(NULOUT,*) '  '
       WRITE(NULOUT,*) 'Temps passe dans SUPMP0 : ',ZTT2 - ZTT1
-      WRITE(0,*) '  '
+      WRITE(NULOUT,*) '  '
 
 !     ------------------------------------------------------------------
-
       RETURN
       END SUBROUTINE SUPMP0

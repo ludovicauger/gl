@@ -85,8 +85,10 @@
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NFLEVG
+      USE YOMDIMO  , ONLY : NOBTOT
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NPROC    ,LELAM    ,LRPLANE  ,LMESSP
+      USE YOMCT0   , ONLY : NPROC    ,LELAM    ,LRPLANE  ,LMESSP   ,
+     &            LCANARI
       USE YOMCST   , ONLY : RPI
       USE YOMGEM   , ONLY : NSTTYP
       USE YOMLEG   , ONLY : RLATI
@@ -99,9 +101,9 @@
       USE YOMMP    , ONLY : MYPROC
       USE YOMGLOBS , ONLY : NSTAGLOBS,NTYPEOBS ,NSTASEND ,RLATSEND ,
      &            RLONSEND
+      USE YOMDIMHA , ONLY : NOBSTOTHA
 
       IMPLICIT LOGICAL(L)
-
 
       REAL,INTENT(IN) ::  POBB1U5 (KASLB1,NFLDOBB1,NOBB1)
       REAL,INTENT(IN) ::  POBB1V5 (KASLB1,NFLDOBB1,NOBB1)
@@ -216,12 +218,12 @@
       INTEGER IOBNUM(KPROMBMP),IOBNUMA(KPROMBMP)
 
 #include "fcobs.h"
+
 !    --------------------------------------------------------------------
-!*       1. PRESET
+!*       1. PRESET.
 !           ------
 
       ITS = NTSLOTNO
-
 
 !*       1.1   EXTRACT LAT., LON., OBS. TYPE AND OBS. NUMBERS
 
@@ -241,12 +243,34 @@
         ENDDO
         IOFF = NSTAGLOBS(MYPROC,ITS)
         IOFFTOT = NTSLTOBOFF(ITS)
-        DO JOBS=1,KPROMBMP
-          IOBS = IOFFTOT + JOBS
-          IOBTYP (JOBS) = NTYPEOBS(IOFF+JOBS)
-          IOBNUM (JOBS) = MAPOMM(IOBS)
-          IOBNUMA(JOBS) = IOBS
-        ENDDO
+
+        IF (LCANARI) THEN
+! For CANARI with LMESSP=T, the obs order in IOBTYP is imposed by MPOBSEQ.
+! In INSOBSEQ, IOBTYP will not be used (ITYP calculated in insobseq)
+          IOBTYP (1:KPROMBMP) = NTYPEOBS (IOFF+1:IOFF+KPROMBMP)
+          IHALO = NOBSTOTHA(MYPROC)
+          INOBS = 0
+          DO JOBS=1,NOBTOT
+            IF (MAPOMM(JOBS).EQ.0) CYCLE
+            INOBS = INOBS + 1
+            IOBNUM (INOBS) = MAPOMM(JOBS)
+            IOBNUMA(INOBS) = JOBS
+          ENDDO
+          IF (INOBS.NE.KPROMBMP) THEN
+            WRITE(NULOUT,FMT='('' INOBS AND KPROMBMP DO NOT AGREE'')')
+            WRITE(NULOUT,FMT='(''    INOBS='',I10)') INOBS
+            WRITE(NULOUT,FMT='('' KPROMBMP='',I10)') KPROMBMP
+            CALL ABOR1('OBSHOR')
+          ENDIF
+          IOBS = KPROMB
+        ELSE
+          DO JOBS=1,KPROMBMP
+            IOBS = IOFFTOT + JOBS
+            IOBTYP (JOBS) = NTYPEOBS(IOFF+JOBS)
+            IOBNUM (JOBS) = MAPOMM(IOBS)
+            IOBNUMA(JOBS) = IOBS
+          ENDDO
+        ENDIF
 
       ELSE
         IOBS = 0
@@ -291,8 +315,11 @@
       ENDIF
 
 !    -------------------------------------------------------------------
-!*       2. S/L INTERPOLATOR
+!*       2. S/L INTERPOLATOR.
 !           ----------------
+
+! If no eq. obs. to compute, it's needless to go to slint
+      IF (LCANARI.AND.NPROC.GT.1.AND.KPROMB.EQ.0) GOTO 300
 
       CALL SLINT(
      &  KSTOSQN,KENOSQN,KPROMB,KGL1,KGL2,KIBUFP1,KASLB1,
@@ -346,6 +373,8 @@
 !    -------------------------------------------------------------------
 !*        3. INSERT INTERPOLATED VARIABLES IN GOMU ETC.
 !            ------------------------------------------
+
+ 300  CONTINUE
 
 !*       3.1  EXCHANGE OBS.EQ.
 
@@ -421,6 +450,5 @@
      &  ZSLXTSMP  ,ZSLXWSMP  ,ZSLXWPMP  ,ZSLXSNMP  ,ZSLXTPMP)
 
 !    -------------------------------------------------------------------
-
       RETURN
       END SUBROUTINE OBSHOR

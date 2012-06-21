@@ -105,7 +105,7 @@
       ZOROG  = POROG / RG
       IF( LSIMUL.OR..NOT.LECMWF )    THEN
         IF(ZSTHE.EQ.RMDI) THEN
-          ROBSAR(ICURPO+NCMALT) = ZOROG
+!         ROBSAR(ICURPO+NCMALT) = ZOROG
           ZSTHE=ZOROG
         ENDIF
       ENDIF

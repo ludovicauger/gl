@@ -58,6 +58,7 @@
         ZSP2B=ZSP2B+PZ(KNPT+1-JI,1)
       ENDDO
       ZSP2B=ZSP2B/REAL(KNIP(KLAT))
+!OCL NOPREEX
       DO JF=KNCH,1,-1
         ZSP1=0.
         ZSP1S=0.

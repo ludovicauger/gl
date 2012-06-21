@@ -10,13 +10,14 @@
 !--------------------------------------------------------------------
 
       USE PARDIMO  , ONLY : JPNOTP
+      USE YOMCT0   , ONLY : LMESSP   ,NPROC
       USE YOMDIMO  , ONLY : NOBTOT   ,NMXWAG   ,NOBTOV   ,NOBNTV
       USE YOMANCS  , ONLY : RMDI
       USE YOMOBA   , ONLY : ROBSAR   ,MOBDD1   ,MOBPNT   ,MAPOMM   ,
      &            MUTILW   ,MPROTP   ,MNBOTP
       USE YOMCMDDR , ONLY : NCD1RM
       USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMONM   ,NCMOTP   ,
-     &            NCMNLV   ,NCMBOX   ,NCMLAT   ,NCMLON
+     &            NCMNLV   ,NCMBOX   ,NCMLAT   ,NCMLON   ,NCMSTD
       USE YOMCMBDY , ONLY : NCMESQN  ,NCMPPP
       USE YOMCOCTP , ONLY : NSATEM   ,NRARAD
       USE QABOIT   , ONLY : MPROBO   ,MNBOBO
@@ -52,6 +53,7 @@
 #endif
 
 #include "fcobs.h"
+#include "qabitu.h"
 
       INTEGER  IOBPNT(NOBTOT),INDEX1(NOBTOT)
       INTEGER(KIND=8)  ISUITE(1,NOBTOT),IWORK(65536)
@@ -63,7 +65,6 @@
 !--------------------------------------------------------------------
 !  - 1 -  Calcul des numeros de boite pour chaque observation
 !         ---------------------------------------------------
-
 
       DO JO = 1 , NOBTOT
         IADO  = MOBPNT(JO)
@@ -78,7 +79,6 @@
 
 ! Le tri est fait par types croissants d'obs. et par numeros croissants
 ! de boites geographiques
-
 
       DO JO = 1 , NOBTOT
         IADO = MOBPNT(JO)
@@ -112,7 +112,6 @@
 !         et nombre d'obs.
 !         ----------------------------------------------------
 
-
       ITYPO = 0
 
       DO JO = 1 , NOBTOT
@@ -131,7 +130,6 @@
 !--------------------------------------------------------------------
 !  - 5 -  Pour chaque boite, nombre d'obs. et quantieme 1ere obs.
 !         -------------------------------------------------------
-
 
       DO JTO = 1 , JPNOTP
         INOTOT = 0
@@ -156,7 +154,6 @@
 !--------------------------------------------------------------------
 !  - 6 -  Tri des wagons par ordre de pression decroissante
 !         -------------------------------------------------
-
 
       IVG   = 1
       IF ( IVG.EQ.1 ) GOTO 700
@@ -228,12 +225,30 @@
       INDNTV = 0
       INOWT  = 0
 
+! Dans le cas du distribue avec plus de 1 proc, il faut redimensionner
+! MAPOMM pour prendre en compte le halo qui a ete rajoute apres
+! l'allocation de MAPOMM dans sualobs.
+      IF (LMESSP.AND.(NPROC.GT.1)) THEN
+        DEALLOCATE(MAPOMM)
+        ALLOCATE(MAPOMM(NOBTOT))
+        MAPOMM = 0
+      ENDIF
+
       DO JO = 1 , NOBTOT
         IADO   = MOBPNT(JO)
         ICMHLN = INTREA(ROBSAR(IADO+NCMHLN))
         ICMBLN = INTREA(ROBSAR(IADO+NCMBLN))
         INDOBS = INTREA(ROBSAR(IADO+NCMOTP))
         INBWAG = INTREA(ROBSAR(IADO+NCMNLV))
+
+! Retrait des obs appartenant au halo dans le cas distribue
+! sur plusieurs processeurs.
+        IF (LMESSP.AND.(NPROC.GT.1)) THEN
+          ISTD = INTREA(ROBSAR(IADO+NCMSTD))
+          IHALO = KBITLU(ISTD,9,1)
+          IF (IHALO.EQ.1) CYCLE
+        ENDIF
+
         IF ( INDOBS.EQ.NSATEM .OR. INDOBS.EQ.NRARAD ) THEN
           INDTOV     = INDTOV + 1
           MAPOMM(JO) = INDTOV

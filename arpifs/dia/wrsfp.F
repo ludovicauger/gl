@@ -241,6 +241,8 @@
 !*       3. UPDATE
 !           ------
 
+      LLOLD=.FALSE.
+
       IF (LLDMGLOBAL.AND.(.NOT.LLOLD)) THEN
 
         CLFNISH='ICMSH'//CNMEXP(1:4)//'INIT'

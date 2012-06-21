@@ -97,9 +97,18 @@
           IS3 = SIZE(SPA3)
           IS2 = SIZE(SPA2)
           IS  = IS2+IS3
+#ifdef CRAY
+          DO J=1,IS3
+            ZSPECBUF(J)=SPA3(J,1,1)
+          ENDDO
+          DO J=1,IS2
+            ZSPECBUF(IS3+J)=SPA2(J,1)
+          ENDDO
+#else
           ZSPECBUF(1:IS3) = RESHAPE(SPA3,SHAPE(ZSPECBUF(1:IS3)))
           ZSPECBUF(IS3+1:IS) =
      &     RESHAPE(SPA2,SHAPE(ZSPECBUF(IS3+1:IS)))
+#endif
           ISTA = 1
           CALL FILLB(IS,ZSPECBUF,SPECTRAJ(:,NSTEP,NSPLI),
      &     IS,ISTA,NPCKFTR,NEXPBTR)
@@ -203,8 +212,17 @@
           ISTA = 1
           CALL EMPTB(IS,ZSPECBUF,SPECTRAJ(:,NSTEP,NSPLI),
      &     IS,ISTA,NPCKFTR,NEXPBTR)
+#ifdef CRAY
+          DO J=1,IS3
+            SP5A3(J,1,1)=ZSPECBUF(J)
+          ENDDO
+          DO J=1,IS2
+            SP5A2(J,1)=ZSPECBUF(IS3+J)
+          ENDDO
+#else
           SP5A3(:,:,:) = RESHAPE(ZSPECBUF(1:IS3),SHAPE(SP5A3))
           SP5A2(:,:) = RESHAPE(ZSPECBUF(IS3+1:IS),SHAPE(SP5A2))
+#endif
         ENDIF
 !     ------------------------------------------------------------------
 

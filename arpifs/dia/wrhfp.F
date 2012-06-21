@@ -283,6 +283,8 @@
 !*       3. UPDATE
 !           ------
 
+      LLOLD=.FALSE.
+
       IF (LLDMGLOBAL) THEN
 
         LLLOLD=.TRUE.

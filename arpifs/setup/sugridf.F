@@ -8,7 +8,7 @@
      &            NVEG     ,NVSC     ,NVSG     ,NVRS     ,NVWV     ,
      &            NVXP     ,NVXP2    ,NCOC     ,NCSS     ,NCSV     ,
      &            NCSN     ,NCWV     ,NCXP     ,NVSF     ,NVCLIP   ,
-     &            NVCLIV   ,NVCLIX
+     &            NVCLIV   ,NVCLIX   ,NVCAN
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
       USE YOMCT0   , ONLY : LIOGPP   ,LARPEGEF ,LRPOLE   ,LFPOS    ,
      &            LTRAJGG  ,LMESSP   ,LCANARI
@@ -20,11 +20,11 @@
      &            NEXPBGP
       USE YOMPHYDS , ONLY : OCEANDF  ,SOILBDF  ,VEGETDF  ,SNOWCDF  ,
      &            SNOWGDF  ,RESVRDF  ,WAVESDF  ,EXTRPDF  ,XTRP2DF  ,
-     &            VARSFDF  ,VCLIPDF  ,VCLIVDF  ,VCLIXDF  ,NFLDPTP
+     &            VARSFDF  ,VCLIPDF  ,VCLIVDF  ,VCLIXDF  ,FCANRIDF ,
+     &            NFLDPTP
       USE PTRGPD   , ONLY : MGPD     ,MVARSF   ,MVFZ0F   ,MVFALBF  ,
      &            MVFEMISF ,MVFVEG   ,MVCLIV   ,MVVRSMIN ,MVVLAI   ,
      &            MVVHV    ,MVVZ0H
-
 
 #ifdef DOC
 
@@ -69,7 +69,6 @@
 !     ----------
 !        ECMWF Research Department documentation of the IFS
 
-
 !     Author.
 !     -------
 !        Mats Hamrud and Philippe Courtier  *ECMWF*
@@ -109,9 +108,8 @@
       END INTERFACE
 
 !     ------------------------------------------------------------------
-
-!        1.    SET DEFAULT VALUES FOR PROGNOSTIC FIELDS.
-!              -----------------------------------------
+!*       1.    SET DEFAULT VALUES FOR PROGNOSTIC FIELDS.
+!              ----------------------------------------
 
       IFIELDS=NGPP+NVSF+NVCLIP+NVCLIV+NVCLIX
       DO JFLD=1,IFIELDS
@@ -130,6 +128,7 @@
       ENDIF
 
 !*       1.1   OCEAN
+
       IFIELD=0
       DO JC=1,NCOC
         DO JV=1,NVOC
@@ -141,6 +140,7 @@
       ENDDO
 
 !*       1.2   SOILB
+
       DO JC=1,NCSS
         DO JV=1,NVSO
           IFIELD=IFIELD+1
@@ -151,6 +151,7 @@
       ENDDO
 
 !*       1.3   VEGET
+
       DO JC=1,NCSV
         DO JV=1,NVEG
           IFIELD=IFIELD+1
@@ -161,6 +162,7 @@
       ENDDO
 
 !*       1.4   SNOWC
+
       DO JC=1,NCSN
         DO JV=1,NVSC
           IFIELD=IFIELD+1
@@ -171,6 +173,7 @@
       ENDDO
 
 !*       1.5   SNOWG
+
       DO JV=1,NVSG
         IFIELD=IFIELD+1
         DO JROF=1,NBDYSZ
@@ -179,6 +182,7 @@
       ENDDO
 
 !*       1.6   RESVR
+
       DO JV=1,NVRS
         IFIELD=IFIELD+1
         DO JROF=1,NBDYSZ
@@ -187,6 +191,7 @@
       ENDDO
 
 !*       1.7   WAVES
+
       DO JC=1,NCWV
         DO JV=1,NVWV
           IFIELD=IFIELD+1
@@ -197,6 +202,7 @@
       ENDDO
 
 !*       1.8   EXTRP
+
       DO JC=1,NCXP
         DO JV=1,NVXP
           IFIELD=IFIELD+1
@@ -207,6 +213,7 @@
       ENDDO
 
 !*       1.9   XTRP2
+
       DO JV=1,NVXP2
         IFIELD=IFIELD+1
         DO JROF=1,NBDYSZ
@@ -214,12 +221,21 @@
         ENDDO
       ENDDO
 
-!     ------------------------------------------------------------------
+!*       1.10  CANRI
 
-!        2.    SET DEFAULT VALUES FOR CLIMATOLOGICAL FIELDS.
-!              ---------------------------------------------
+      DO JC=1,NVCAN
+        IFIELD=IFIELD+1
+        DO JROF=1,NBDYSZ
+          ZFIELD(JROF,IFIELD) = FCANRIDF(JC)
+        ENDDO
+      ENDDO
+
+!     ------------------------------------------------------------------
+!*       2.    SET DEFAULT VALUES FOR CLIMATOLOGICAL FIELDS.
+!              --------------------------------------------
 
 !*       2.1   VARSF
+
       DO JV=1,NVSF
         IFIELD=IFIELD+1
         DO JROF=1,NBDYSZ
@@ -228,6 +244,7 @@
       ENDDO
 
 !*       2.2   VCLIP
+
       DO JV=1,NVCLIP
         IFIELD=IFIELD+1
         DO JROF=1,NBDYSZ
@@ -236,6 +253,7 @@
       ENDDO
 
 !*       2.3   VCLIV
+
       DO JV=1,NVCLIV
         IFIELD=IFIELD+1
         DO JROF=1,NBDYSZ
@@ -244,6 +262,7 @@
       ENDDO
 
 !*       2.4   VCLIX
+
       DO JV=1,NVCLIX
         IFIELD=IFIELD+1
         DO JROF=1,NBDYSZ
@@ -254,9 +273,8 @@
       IF (KFILE.EQ.6) IFIELD=NVSF+NVCLIP+NVCLIV
 
 !     ------------------------------------------------------------------
-
-!        3.    READ IN FIELDS FROM ARPEGE FILE.
-!              --------------------------------
+!*       3.    READ IN FIELDS FROM ARPEGE FILE.
+!              -------------------------------
 
       IDEB=IGLN
       IFIN=IGLS
@@ -293,9 +311,8 @@
       ENDIF
 
 !     ------------------------------------------------------------------
-
-!        4.    READ IN FIELDS FROM GRIB FILE.
-!              ------------------------------
+!*       4.    READ IN FIELDS FROM GRIB FILE.
+!              -----------------------------
 
       IF (.NOT.LARPEGEF) THEN
         CALL SUGRIDG(KFILE,IDEB,IFIN,IFIELDS,ZFIELD,
@@ -307,11 +324,11 @@
       ENDIF
 
 !     ------------------------------------------------------------------
-
-!        5.    EXTENSIONS.
+!*       5.    EXTENSIONS.
 !              ----------
 
 !*       5.1   MERIDIONAL EXTENSION
+
       IF (.NOT.LMESSP) THEN
         DO JF=1,IFIELD
           DO JGL=IDEB,IFIN
@@ -322,6 +339,7 @@
         ENDDO
 
 !*       5.2   COMPUTE POLE POINTS AS MEAN OF NEAREST ROW
+
         IF (IDEB.EQ.1.AND.LLPOLE) THEN
           DO JF=1,IFIELD
             ZNP=0.0
@@ -339,9 +357,8 @@
       ENDIF
 
 !     ------------------------------------------------------------------
-
-!        6.    WRITE WORKFILE.
-!              ---------------
+!*       6.    WRITE WORKFILE.
+!              --------------
 
       IF (LIOGPP) THEN
         IMAXRECS=NDGEN-NDGSA+1
@@ -367,6 +384,7 @@
             IEND=NCIEND(IGLEN)
 
 !*       6.1   FILL BUFFER - USUAL CASE
+
             IF (KFILE.NE.6) THEN
               DO JROF=1,NPROMA
                 DO JGP= 1,NGP
@@ -389,6 +407,7 @@
               ENDDO
 
 !*       6.2   READ AND MODIFY BUFFER - KFILE=6
+
             ELSE
               CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
      &                    GPPBUF,NLENGPPB,NSTAGPPB(IPCT),LIOGPP,
@@ -423,6 +442,7 @@
             ENDIF
 
 !*       6.3   WRITE RECORD
+
             CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
      &                  GPPBUF,NLENGPPB,NSTAGPPB(IPCT),LIOGPP,
      &                  IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
@@ -455,6 +475,7 @@
             ENDDO
 
 !*       6.5   READ AND MODIFY BUFFER - KFILE=6
+
           ELSE
             CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
      &        GPPBUF,NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-IST)*NGP,LIOGPP,
@@ -479,6 +500,7 @@
           ENDIF
 
 !*       6.6   WRITE RECORD
+
           CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
      &      GPPBUF,NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-IST)*NGP,LIOGPP,
      &      IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
@@ -486,8 +508,7 @@
       ENDIF
 
 !     ------------------------------------------------------------------
-
-!        7.    WRITE GRID-POINT FIELDS ON TRAJECTORY NIOGP5
+!*       7.    WRITE GRID-POINT FIELDS ON TRAJECTORY NIOGP5.
 !              --------------------------------------------
 
       WRITE(NULOUT,'(A)') ' SUGRIDF: STATISTICS FOR ALL GPPBUF FIELDS'
@@ -508,6 +529,5 @@
       ENDIF
 
 !     ------------------------------------------------------------------
-
       RETURN
       END SUBROUTINE SUGRIDF

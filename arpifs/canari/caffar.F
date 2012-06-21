@@ -7,7 +7,7 @@
 !  modifications : Ph. Caille  03/96
 !---------------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LELAM    ,LRPLANE
+      USE YOMCT0   , ONLY : LELAM    ,LRPLANE  ,LMESSP   ,NPROC
       USE YOMDIMO  , ONLY : NOBTOT
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMBFL   ,
@@ -17,6 +17,7 @@
       USE YOMVNMB  , ONLY : NVNUMB
       USE YOMGEM   , ONLY : RSTRET   ,RC2P1    ,RC2M1
       USE YOMANCS  , ONLY : RMDI
+      USE YOMLUN   , ONLY : NULOUT
       USE QALORI   , ONLY : QCAOBS   ,RCALPH
       USE QAKEKI   , ONLY : NDBCVF   ,NCQFCO   ,NCQFPC   ,NCQFPI   ,
      &            NCQFIN   ,NCQECO   ,NCQEPC   ,NCQEPI   ,NCQEIN   ,
@@ -25,7 +26,6 @@
      &            NCURR    ,NCUSST
 
       IMPLICIT LOGICAL(L)
-
 
 #include "fcobs.h"
 #include "qabitu.h"
@@ -37,6 +37,17 @@
 !  - 1 -  Boucle sur les differentes observations
 !         ---------------------------------------
 
+!  Dans le cas du distribue avec plusieurs processeurs, il faut
+!  redimensionner QCAOBS pour prendre en compte les obs du halo
+!  qui ont ete rajoutees
+
+! augmentation de NOBTOT
+      IF (LMESSP.AND.(NPROC.GT.1)) THEN
+        IF (ALLOCATED(QCAOBS)) DEALLOCATE(QCAOBS)
+        WRITE (NULOUT,*) '  '
+        ALLOCATE(QCAOBS(2,NOBTOT))
+        WRITE(NULOUT,9990) 'QCAOBS    ', SIZE(QCAOBS), SHAPE(QCAOBS)
+      ENDIF
 
       DO JOBS = 1 , NOBTOT
         IADO   = MOBPNT(JOBS)
@@ -61,12 +72,9 @@
 !  - 2 -  Boucle sur les wagons
 !         ---------------------
 
-
         DO JW = IADO+ICMHLN , IADO+IRLN-1 , ICMBLN
 
-
-!  reinitialisation des codes qualite pour CANARI/ALALDIN (via LELAM)
-!  ------------------------------------------------------------------
+! reinitialisation des codes qualite pour CANARI/ALADIN (via LELAM)
 
           IF ( LELAM ) THEN
             IFLG = INTREA(ROBSAR(JW+NCMFLG))
@@ -94,8 +102,7 @@
             ROBSAR(JW+NCMFLG) = REAINT(IFLG)
           ENDIF
 
-!  modification PPP pour eviter explosion (valeur manquante substituee par 1.)
-!  ---------------------------------------------------------------------------
+! modification PPP pour eviter explosion (valeur manquante substituee par 1.)
 
           IF ( ROBSAR(JW+NCMPPP).GT.110000. .OR.
      &         ROBSAR(JW+NCMPPP).LE.0.      .OR.
@@ -107,8 +114,7 @@
             ROBSAR(JW+NCMRDFL) = REAINT(IRDFL)
           ENDIF
 
-!  id pour PRL pour les donnees de couches
-!  ---------------------------------------
+! id pour PRL pour les donnees de couches
 
           IVNM = INTREA(ROBSAR(JW+NCMVNM))
 
@@ -123,9 +129,7 @@
             ROBSAR(JW+NCMRDFL) = REAINT(IRDFL)
           ENDIF
 
-!  initialisation NCMRBPIO
-!  -----------------------
-
+! initialisation NCMRBPIO
 ! NCMRBPIO sera modifie par SURFACEO ou UPPERAIR si APACHE via MOPRCLS
 
           IF ( IVNM.EQ.NVNUMB(58) ) THEN
@@ -135,8 +139,7 @@
             ROBSAR(JW+ILFW+ILRIW+NCMRBPIO)=LOG(ROBSAR(JW+NCMPPP))
           ENDIF
 
-!  passage de PRL en Log P pour les SATEM
-!  --------------------------------------
+! passage de PRL en Log P pour les SATEM
 
           IF ( IVNM.EQ.NVNUMB(4) ) 
      &      ROBSAR(JW+NCMPRL) = LOG( ROBSAR(JW+NCMPRL) )
@@ -146,5 +149,7 @@
       ENDDO
 
 !-----------------------------------------------------------------------
+9990  FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
       RETURN
       END SUBROUTINE CAFFAR

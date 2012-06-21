@@ -70,7 +70,6 @@
 
 !     ------------------------------------------------------------------
 
-
       USE YOMCST   , ONLY : RTT
       USE YOMDPHY  , ONLY : NVCLIP
       USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL
@@ -92,8 +91,7 @@
       REAL PWPI1(KPROMA)
       REAL PSNS1(KPROMA), PALBNS1(KPROMA), PRHONS1(KPROMA)
 
-!*
-!     ------------------------------------------------------------------
+!*    ------------------------------------------------------------------
 !     1.- CALCUL DES EVOLUTIONS
 
 
@@ -117,14 +115,13 @@
 !        --------------------
         IF (NVCLIP .GE. 1) THEN
           PTP1(JROF,KCSS) = PTP1(JROF,KCSS) +
-     &     PDT * PITM(JROF) * OMTPRO * (PTPCLI(JROF)-PTP1(JROF,KCSS))
+     &       PDT * PITM(JROF) * OMTPRO * (PTPCLI(JROF)-PTP1(JROF,KCSS))
         ENDIF
 
 !        RESERVOIR SUPERFICIEL
 !        ---------------------
         PWS1(JROF) = PWS1(JROF) + PDT * PTDWS(JROF)
         PWS1(JROF) = MAX(0.,PWS1(JROF))
-
 
       ENDDO
 
@@ -143,10 +140,10 @@
 
 !        RESERVOIR PROFOND GELE
 !        ----------------------
-	  IF (LFGEL) THEN
-             PWPI1(JROF) = PWPI1(JROF) + PDT * PTDWPI(JROF)
-             PWPI1(JROF) = MAX(0.,PWPI1(JROF))
-          END IF
+          IF (LFGEL) THEN
+            PWPI1(JROF) = PWPI1(JROF) + PDT * PTDWPI(JROF)
+            PWPI1(JROF) = MAX(0.,PWPI1(JROF))
+          ENDIF
         ENDDO
       ELSE
         DO JROF = KSTART,KPROF

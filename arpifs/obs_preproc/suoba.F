@@ -7,43 +7,38 @@
 
 !*    METHOD
 !     ------
-
 !        THE OBS. (CMA) ARRAY FILE IS READ AND GLOBAL OBS. (CMA) ARRAY
 !     IS CREATED.
 
 !*    EXTERNALS
 !     ---------
-
 !        SUOBA IS CALLED BY SUBROUTINE SUOBS
 
 !**   EXTERNALS
 !     ---------
-
 !        READOBA  - READ AND PROCESS OBS. (CMA) ARRAY RECORDS
 !        WRITEOBA - WRITE-OUT CMA
 
 !**   MODIFICATIONS
 !     -------------
-
 !        D. VASILJEVIC 23/05/91 : INTRODUCTION OF PROPER TIME SLOTS
 !        H. JARVINEN   95/09/20 : NEW CMA- FILE FORMAT
 !        M. HAMRUD     95/09/20 : NEW CMA- FILE FORMAT
 !        Patrick Moll  96/08/28 - new cleaning of obs
-
 !     ------------------------------------------------------------------
 
-
       USE YOMDIMO  , ONLY : NOBFNUM
-      USE YOMCT0   , ONLY : LOBSIO   ,LMESSP
+      USE YOMCT0   , ONLY : LOBSIO   ,LMESSP   ,LCANARI
       USE YOMECTAB , ONLY : NTSLPT
       USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
       USE YOMCUN   , ONLY : CMAFILES
 
       IMPLICIT LOGICAL(L)
 
-
+!     ------------------------------------------------------------------
 !        1.       CREATE OBS. (CMA) ARRAY
 !                 -----------------------
+
       WRITE(NULOUT,'('' *** OBSERVATION SET-UP'')')
       WRITE(NULOUT,'(''     ------------------'')')
 
@@ -91,10 +86,10 @@
 !       CREATE GLOBAL OBSERVATION TABLES
 
       IF (LMESSP) THEN
+        IF (LCANARI) CALL CANOVO
         CALL MKGLOBSTAB
       ENDIF
 
 !     ------------------------------------------------------------------
-
       RETURN
       END SUBROUTINE SUOBA

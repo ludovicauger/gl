@@ -17,22 +17,25 @@
 !**                          yomdimo
 !**                          yomoba    MPROTP, MNBOTP, MOBPNT
 !**                          yomoset   MTYPOB, MLNSET, MABNOB
-!**                          yomcmhdr  NCMTLA
+!**                          yomcmhdr  NCMTLA, NCMSTD
 !**                          yomlun    NULOUT
 !****-------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LELAM
+      USE YOMCT0   , ONLY : LELAM    ,LMESSP   ,NPROC
       USE PARDIMO  , ONLY : JPNOTP
       USE YOMANCS  , ONLY : RMDI
       USE YOMDIMO  , ONLY : NMXSET   ,NMXLEN
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MPROTP   ,MNBOTP
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB   ,NSETOT
-      USE YOMCMHDR , ONLY : NCMTLA
+      USE YOMCMHDR , ONLY : NCMTLA   ,NCMSTD
       USE YOMLUN   , ONLY : NULOUT
 
       IMPLICIT LOGICAL(L)
 
       INTEGER INBOTP(10)
+
+#include "qabitu.h"
+#include "fcobs.h"
 
 !**---------------------------------------------------------------------
 !**    1.    PREPARATION DES PAQUETS D'OBS POUR CANARI
@@ -68,6 +71,14 @@
 
 !  test necessaire pour la configuration E701
             IF (ROBSAR(MOBPNT(JABNOB)+NCMTLA) .NE. RMDI) THEN
+
+! Retrait du halo nec dans le cas distribue
+              IF ( LMESSP.AND.(NPROC.GT.1) ) THEN
+                ISTD = INTREA(ROBSAR(MOBPNT(JABNOB)+NCMSTD))
+                IHALO = KBITLU(ISTD,9,1)
+                IF (IHALO.EQ.1) CYCLE
+              ENDIF
+
               IF ( MLNSET(NSETOT) .EQ. NMXLEN )   THEN
                 NSETOT = NSETOT + 1
                 MTYPOB(NSETOT) = JTYP

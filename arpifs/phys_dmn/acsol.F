@@ -148,7 +148,7 @@
      &            RC1MAX   ,RCTGLA   ,RCGMAX   ,RD1      ,WCRIN    ,
      &            WCRINC   ,WCRING   ,XCRINR   ,XCRINV   ,LIMC     ,
      &            LIMW     ,LC1VAP   ,NTVGLA   ,NTVMER
-      USE YOMPHY   , ONLY : LSNV     , LFGEL
+      USE YOMPHY   , ONLY : LSNV     ,LFGEL
       USE YOMCST   , ONLY : RG       ,RTT
 
       IMPLICIT LOGICAL (L)
@@ -232,7 +232,7 @@
         PWPMX(JLON) = ZWSAT(JLON)*ZD2
         PWSMX(JLON) = ZWSAT(JLON)*ZD1
         PWSEQ(JLON) = (ZWPSWS-ZA*(ZWPSWS**ZP)*(1.-(ZWPSWS**(GC3*ZP))))
-     &   * PWSMX(JLON)
+     &               * PWSMX(JLON)
 
 ! ** CAS DE LA MER - SEA **
 
@@ -254,11 +254,11 @@
           IF (LSNV) THEN
             PSNS(JLON) = MAX(0.,PSNS(JLON))
             PNEIJG(JLON) = PSNS(JLON)
-     &       /(PSNS(JLON)+WCRIN*(1.+PGZ0RLF(JLON)*XCRINR))
+     &                    /(PSNS(JLON)+WCRIN*(1.+PGZ0RLF(JLON)*XCRINR))
             ZZ0V = SQRT(MAX(0.,PGZ0F(JLON)**2-PGZ0RLF(JLON)**2))/RG
             ZCRIN = MAX(WCRING,PRHONS(JLON)*XCRINV*ZZ0V)
             PNEIJV(JLON) = PNEIJG(JLON)
-     &       *(PSNS(JLON)+WCRING)/(PSNS(JLON)+ZCRIN)
+     &                    *(PSNS(JLON)+WCRING)/(PSNS(JLON)+ZCRIN)
           ENDIF
 
           IF ( NINT(PIVEG(JLON)).NE.NTVGLA ) THEN
@@ -271,9 +271,9 @@
             ZBWB = GC1*ZB/LOG(GC2)
             IF (LIMW) ZWPSWS = MAX(ZEPW,PWWILT(JLON)/ZWSAT(JLON),ZWPSWS)
             PCG(JLON) = ZCGSAT/(ZWPSWS**ZBWB)
-	    IF (LFGEL) THEN
-	       ZWPI=PWPI(JLON)/MAX(PWP(JLON)+PWPI(JLON),ZEPS1)
-	       PCG(JLON)=1./ ( (1-ZWPI)/PCG(JLON) + ZWPI/RCTGLA )
+            IF (LFGEL) THEN
+              ZWPI=PWPI(JLON)/MAX(PWP(JLON)+PWPI(JLON),ZEPS1)
+              PCG(JLON)=1./ ( (1-ZWPI)/PCG(JLON) + ZWPI/RCTGLA )
             ENDIF
             IF (LIMC)  PCG(JLON) = MIN(RCGMAX,PCG(JLON))
             IF (LSNV) THEN
@@ -281,14 +281,14 @@
               ZNEIJV = MIN(ZNEIJC,PNEIJV(JLON))
               PCN(JLON) = 2.*SQRT( GSNC1/(PRHONS(JLON)**GSNC2) )
               PCT(JLON) = 1./
-     &         ( (1.-PVEG0(JLON))*(1.-ZNEIJC) /PCG(JLON)
-     &         +(1.-PVEG0(JLON))*   ZNEIJC   /PCN(JLON)
-     &         +  PVEG0(JLON)   *   ZNEIJV   /PCN(JLON)
-     &         +  PVEG0(JLON)   *(1.-ZNEIJV) /
-     &  RCTVEG(NINT(PIVEG(JLON))) )
+     &                   ( (1.-PVEG0(JLON))*(1.-ZNEIJC) /PCG(JLON)
+     &                    +(1.-PVEG0(JLON))*   ZNEIJC   /PCN(JLON)
+     &                    +  PVEG0(JLON)   *   ZNEIJV   /PCN(JLON)
+     &                    +  PVEG0(JLON)   *(1.-ZNEIJV) /
+     &                       RCTVEG(NINT(PIVEG(JLON))) )
             ELSE
               PCT(JLON) = 1./((1.-PVEG0(JLON)) /PCG(JLON)
-     &         +   PVEG0(JLON)   /RCTVEG(NINT(PIVEG(JLON))))
+     &                   +   PVEG0(JLON)/RCTVEG(NINT(PIVEG(JLON))))
             ENDIF
 
 ! ** COEFFICIENT HYDRAULIQUE C1 - HYDRAULIC COEFFICIENT C1 **
@@ -296,14 +296,14 @@
             ZBWA = GC1*ZB+1.
             ZWSSWS = MAX(ZEPW,PWS(JLON)/PWSMX(JLON))
             IF (LIMW.AND.(.NOT.LC1VAP))
-     &       ZWSSWS = MAX(ZEPW,PWWILT(JLON)/ZWSAT(JLON),ZWSSWS)
+     &          ZWSSWS = MAX(ZEPW,PWWILT(JLON)/ZWSAT(JLON),ZWSSWS)
             PC1(JLON) = ZC1SAT*RD1/(ZWSSWS**ZBWA)
             IF (LIMC.AND.(.NOT.LC1VAP))
-     &       PC1(JLON) = MIN(RC1MAX*RD1,PC1(JLON))
+     &          PC1(JLON) = MIN(RC1MAX*RD1,PC1(JLON))
 
             IF (LC1VAP.AND.((PWS(JLON)/ZD1).LT.PWWILT(JLON))) THEN
               ZTS=ZTSVAR * MAX(RTT,PTS(JLON)) + (1.-ZTSVAR) * (RTT-
-     &         GTSVAP)
+     &             GTSVAP)
               ZC1MAX=(GC1S1*PWWILT(JLON)+GC1S2)*ZTS
      &             + (GC1S3*PWWILT(JLON)+GC1S4)
               ZC1X2=PWWILT(JLON)*ZD1

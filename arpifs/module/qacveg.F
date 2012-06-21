@@ -3,12 +3,13 @@
       IMPLICIT NONE
 
 !****--------------------------------------------------------------------------
-!**** CD QACVEG : Contient les variables controlant l'analyse de
-!**** ---------   surface associee a ISBA
-!****  Auteur   : D. Giard  03/94
-!****       Mod : E. Bazile 01/97 Retrait du biais moyen de temperature
-!****                             et/ou d'humidite
-!****             D. Giard  06/97 Differents rappels clim.
+!****   QACVEG : Contient les variables controlant l'analyse de
+!****   ------   surface associee a ISBA
+!****
+!****   Auteur : D. Giard  03/94
+!****      Mod : E. Bazile 01/97 Retrait du biais moyen de temperature
+!****                            et/ou d'humidite
+!****            D. Giard  06/97 Differents rappels clim.
 !****--------------------------------------------------------------------------
 
 ! coefficients definissant la dependance des coefficients d'interpolation
@@ -55,12 +56,12 @@
 !     SCOEFT , SCOEFH : =0. pas de retrait / =1. increment mis a zero
 
 ! champs d'increments pour le lissage
-!     RINCW(jlon,jgl,j)  j=1/2/3 pour reseau courant - 06h/12h/18h
+!     RINCW(jrof,j)  j=1/2/3 pour reseau courant - 06h/12h/18h
 !     CINCW(j) : nom des champs d'increments dans les fichiers ARPEGE
 
 ! biais moyen
-!     RBIAT(jlon,jgl) : biais moyen de temperature
-!     RBIAH(jlon,jgl) : biais moyen d'humidite
+!     RBIAT(jrof) : biais moyen de temperature
+!     RBIAH(jrof) : biais moyen d'humidite
 
 ! reglage du rappel clim
 !     RCLIMTS : coef. multiplicateur de RCLIMCA pour Ts
@@ -72,9 +73,9 @@
 
 !****--------------------------------------------------------------------------
       CHARACTER*16 CINCW(3) 
-      REAL,ALLOCATABLE:: RINCW(:,:,:) 
-      REAL,ALLOCATABLE:: RBIAT(:,:) 
-      REAL,ALLOCATABLE:: RBIAH(:,:) 
+      REAL,ALLOCATABLE:: RINCW(:,:) 
+      REAL,ALLOCATABLE:: RBIAT(:) 
+      REAL,ALLOCATABLE:: RBIAH(:) 
       REAL VGAT1(24) 
       REAL VGAT2(24) 
       REAL VGAT3(24) 

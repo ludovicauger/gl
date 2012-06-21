@@ -579,6 +579,7 @@
           ENDDO
 !  Save previous fields
           ZVEGO= ZVEG1(I)
+          ZVGXO= ZVGX1(I)
           ZURBO= MAX(0.,MIN(1.-ZVEGO,ZURB1(I)))
           ZZ0VO= ZGZV1(I)/ZFZ0
           ZALVO= ZALB1(I)
@@ -586,7 +587,9 @@
           IF (ZVEGO.GE.SVEG) THEN
             ZALVO= (ZALB1(I)-(1.-ZVEGO)*ZALS1(I))/ZVEGO
             ZZ0VO= (ZZ0VO - ZURBO*SZZ0U - (1.-ZURBO-ZVEGO)*SZZ0D)/ZVEGO
-            ZDPRO= (ZDEP1(I)-(1.-ZVEGO)*ZDPS1(I))/ZVEGO
+          ENDIF
+          IF (ZVGXO.GE.SVEG) THEN
+            ZDPRO= (ZDEP1(I)-(1.-ZVGXO)*ZDPS1(I))/ZVGXO
           ENDIF
 !  Compute new values
           DO JLA=I1LA,I2LA

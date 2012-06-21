@@ -20,11 +20,12 @@
 !--------------------------------------------------------------------
 
       USE PARDIMO  , ONLY : JPNOTP
+      USE YOMCT0   , ONLY : LMESSP   ,NPROC
       USE QAPABO   , ONLY : JPBNBT
       USE YOMCOCTP , ONLY : NSATEM
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
       USE QABOIT   , ONLY : MBOXK    ,MPROBO   ,MNBOBO
-      USE YOMCMHDR , ONLY : NCMNLV   ,NCMTLA
+      USE YOMCMHDR , ONLY : NCMNLV   ,NCMTLA   ,NCMSTD
       USE YOMCT0   , ONLY : LELAM
       USE YOMLUN   , ONLY : NULOUT
       USE YOMANCS  , ONLY : RMDI
@@ -32,6 +33,7 @@
       IMPLICIT LOGICAL (L)
 
 #include "fcobs.h"
+#include "qabitu.h"
 
 !--------------------------------------------------------------------
 !  - 1 -  Boucle implicite sur les observations par boite et type
@@ -48,6 +50,14 @@
           DO JOBS = 1 , MNBOBO(IBOX,JTYP)
             IAD    = MOBPNT(MPROBO(IBOX,JTYP)-1+JOBS)
             INBWAG = INTREA(ROBSAR(IAD+NCMNLV))
+
+! Dans le cas du distribue avec plus de 1 proc, on fait attention
+! a ne pas prendre en compte les obs du halo:
+            IF (LMESSP.AND.(NPROC.GT.1)) THEN
+              ISTD = INTREA(ROBSAR(IAD+NCMSTD))
+              IHALO = KBITLU(ISTD,9,1)
+              IF (IHALO.EQ.1) CYCLE
+            ENDIF
 
             IF (INBWAG.LT.1) THEN
               WRITE(NULOUT,*) 'et oui ca existe!!!'

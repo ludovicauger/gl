@@ -1,7 +1,7 @@
       SUBROUTINE CANARI
 !---------------------------------------------------------------------------
-!  DK CANARI : Controle de l'analyse par interpolation optimale
-!     ------
+!  CANARI : Controle de l'analyse par interpolation optimale
+!  ------
 !  auteur        : CB 03/90
 !  modifications : PC 01/92, PM 05/92, PC 08/92, FT 01/93, VC 05/93,
 !                  PC 11/93, PC 04/94, FT 06/94, DG 07/95, PC 03/96
@@ -38,13 +38,15 @@
 !---------------------------------------------------------------------------
 
       USE PARDIMO  , ONLY : JPNOTP
-      USE YOMDIM   , ONLY : NDLON    ,NFLEV
+      USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
       USE YOMCMA   , ONLY : LECFIO
       USE YOMCMBDY , ONLY : NCMOMN   ,NCMOMF
-      USE YOMCT0   , ONLY : NTASKS   ,LELAM    ,LCASIG
+      USE YOMCT0   , ONLY : NTASKS   ,LELAM    ,LCASIG   ,LMESSP   ,
+     &            NPROC
       USE YOMLUN   , ONLY : NULOUT   ,NULASE   ,NULASS   ,NULERR
       USE YOMCMDDR , ONLY : NCD1NUP
       USE YOMOBA   , ONLY : MOBDD1
+      USE YOMMP    , ONLY : MYPROC   ,NSTRIN
       USE QAPABL   , ONLY : JP3KSE
       USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
       USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
@@ -114,7 +116,7 @@
 
       IF ( LAVOLO ) THEN
         CALL CAVISO( NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO ,
-     &   NBPLVO , NBSTVO , NINDVO )
+     &               NBPLVO , NBSTVO , NINDVO )
       ENDIF
 
       CALL FLUSH(NULOUT)
@@ -142,13 +144,23 @@
             WRITE(NULOUT,'(''   fichier donnees incompatible'',/)')
             RLISWS=10.
           ELSE
-            CALL CALHIS (.TRUE.)
-            CALL FAIRME (IREP,NULASE,'KEEP')
+            IF (MYPROC.LE.NSTRIN) THEN
+              CALL CALHIS (.TRUE.)
+              CALL FAIRME (IREP,NULASE,'KEEP')
+            ENDIF
           ENDIF
         ELSE
           WRITE(NULOUT,'(/,'' PAS DE LISSAGE SUR Ws '',/)')
         ENDIF
-        IF ( LISSEW ) CALL CALINCW
+        IF ( LISSEW ) THEN
+! --> non implemente encore
+          CALL CALINCW
+!          IF ( LMESSP ) THEN
+!            CALL CALINCWDM
+!          ELSE
+!            CALL CALINCWSM
+!          ENDIF
+        ENDIF
       ENDIF
 
 !-----------------------------------------------------------------------
@@ -160,7 +172,7 @@
         CALL DATE_AND_TIME (CLDAT,CLTIM)
         ZXCPU = second()
         WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4),
-     &   ':',CLTIM(5:6),'         1er calcul des residus '
+     &        ':',CLTIM(5:6),'         1er calcul des residus '
 
         IF ( NAEINC.EQ.2 ) THEN
           NRESECR = NCMOMN
@@ -172,6 +184,10 @@
 
         CALL CADAVR
 
+! mise a jour des obs en copie sur d'autres processeurs et des obs de
+! mon halo
+        IF (LMESSP.AND.(NPROC.GT.1)) CALL CAUPDO(1)
+
         IF ( NAEINC.EQ.1 ) THEN
           MOBDD1(NCD1NUP,1) = 0
           CALL CAIFC1
@@ -179,12 +195,12 @@
 
         CALL DATE_AND_TIME (CLDAT,CLTIM)
         WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A24)') CLTIM(1:2),':',
-     &   CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,
-     &   ' Fin 1er calcul residus '
+     &        CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,
+     &        ' Fin 1er calcul residus '
 
         IF ( LAVORO ) THEN
-          CALL CAVISO(NBSYVO, NBAIVO, NBSBVO, NBDRVO, NBTPVO,
-     &     NBPLVO, NBSTVO, NINDVO)
+          CALL CAVISO( NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO ,
+     &                 NBPLVO , NBSTVO , NINDVO )
         ENDIF
 
         CALL FLUSH(NULOUT)
@@ -195,9 +211,10 @@
 !         -------------------------------------------------------
 
       LLANA = LAEPDS .OR. LAEUVT .OR. LAEHUM .OR. LAET2M .OR.
-     &        LAEH2M .OR. LAEV1M .OR. LAESNM .OR. LAESST
+     &        LAEH2M .OR. LAEV1M .OR. LAESNM .OR. LAESST .OR.
+     &        LAEICS .OR. LAECDS
       IF (LLANA) THEN
-        IDLON = NDLON
+        IDLON = NPROMA
       ELSE
         IDLON = 1
       ENDIF
@@ -222,7 +239,7 @@
         CALL DATE_AND_TIME (CLDAT,CLTIM)
         ZXCPU = second()
         WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4),
-     &   ':',CLTIM(5:6),'         Debut controle qualite '
+     &        ':',CLTIM(5:6),'         Debut controle qualite '
 
         WRITE (NULOUT,602)
         CALL CAVODK
@@ -230,8 +247,8 @@
 
         CALL DATE_AND_TIME (CLDAT,CLTIM)
         WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A22)') CLTIM(1:2),':',
-     &   CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,
-     &   ' Fin controle qualite '
+     &        CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,
+     &        ' Fin controle qualite '
       ELSE
         WRITE (NULOUT,601)
       ENDIF
@@ -242,13 +259,13 @@
 
 !  - 6.3 -  Conversion des hum. relatives des TEMPs en hum. specifiques
 
-      IF ( LAERH2Q ) CALL CARH2Q
+!     IF ( LAERH2Q ) CALL CARH2Q
 
 !  - 6.4 -  Impressions
 
       IF ( LAVOCQ ) THEN
         CALL CAVISO( NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO ,
-     &   NBPLVO , NBSTVO , NINDVO )
+     &               NBPLVO , NBSTVO , NINDVO )
       ENDIF
 
       CALL FLUSH(NULOUT)
@@ -267,18 +284,18 @@
 !  - 7 -  Analyses
 !         --------
 
-      IF ( LLANA .OR. LAEICS .OR. LAECDS ) THEN
+      IF ( LLANA ) THEN
         CALL DATE_AND_TIME (CLDAT,CLTIM)
         ZXCPU = second()
         WRITE(NULERR,'(A2,A1,A2,A1,A2,A24)') CLTIM(1:2),':',CLTIM(3:4),
-     &   ':',CLTIM(5:6),'         Debut analyses '
+     &        ':',CLTIM(5:6),'         Debut analyses '
 
         WRITE (NULOUT,701)
-        ALLOCATE(RCATSL(NDLON,NFLEV,NTASKS))
+        ALLOCATE(RCATSL(NPROMA,NFLEVG,NTASKS))
         WRITE(NULOUT,9990) 'RCATSL    ', SIZE(RCATSL ), SHAPE(RCATSL )
-        ALLOCATE(RCARES(NDLON,NFLEV,NTASKS))
+        ALLOCATE(RCARES(NPROMA,NFLEVG,NTASKS))
         WRITE(NULOUT,9990) 'RCARES    ', SIZE(RCARES ), SHAPE(RCARES )
-        ALLOCATE(RCASIG(NDLON,NFLEV,NTASKS))
+        ALLOCATE(RCASIG(NPROMA,NFLEVG,NTASKS))
         WRITE(NULOUT,9990) 'RCASIG    ', SIZE(RCASIG ), SHAPE(RCASIG )
         WRITE(NULOUT,*) '   '
 
@@ -290,15 +307,21 @@
 
         CALL DATE_AND_TIME (CLDAT,CLTIM)
         WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A18)') CLTIM(1:2),':',
-     &   CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,
-     &   ' Fin analyses !!! '
+     &        CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,
+     &        ' Fin analyses !!! '
+
+! Les obs de mon halo ont peut etre ete utilisees et modifiees (NCMFLG)
+! il faut faire la mise a jour sur les processeurs qui les possedent.
+! Reciproquement, les obs que possede mon proc (hormis le halo) ont peut
+! etre ete touchees par d'autres proc: il faut en faire la mise a jour.
+        IF (LMESSP.AND.(NPROC.GT.1)) CALL CAUPDO(2)
 
         WRITE(NULOUT,*) '     '
         CALL CAIDGU
 
         IF ( LAVOAN ) THEN
           CALL CAVISO( NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO ,
-     &     NBPLVO , NBSTVO , NINDVO )
+     &                 NBPLVO , NBSTVO , NINDVO )
         ENDIF
 
         CALL FLUSH(NULOUT)
@@ -352,7 +375,11 @@
         IF (IREPN.NE.1) CALL CAOHIS(.TRUE.,IREPN)
         ICOM=ICOM+1
         WRITE(NULOUT,'(''REMPLISSAGE FICHIER STATISTIQUE ANALYSE'')')
-        CALL CALICE
+        IF (LMESSP) THEN
+          CALL CALICEDM
+        ELSE
+          CALL CALICESM
+        ENDIF
       ENDIF
 
 !-----------------------------------------------------------------------
@@ -364,10 +391,18 @@
         IF (IREPN.NE.1) CALL CAOHIS(.TRUE.,IREPN)
         ICOM=ICOM+1
         IF (ICOM.EQ.1) WRITE(NULOUT,
-     &   '(/,'' REMPLISSAGE FICHIER STATISTIQUE ANALYSE'')')
+     &          '(/,'' REMPLISSAGE FICHIER STATISTIQUE ANALYSE'')')
         CALL CALHIS(.FALSE.)
       ENDIF
-      IF ( LAEICS .AND. LISSEW ) CALL CAEINCW
+      IF ( LAEICS .AND. LISSEW ) THEN
+! --> implementer DM et SM
+        CALL CAEINCW
+!        IF (LMESSP) THEN
+!          CALL CAEINCWDM
+!        ELSE
+!          CALL CAEINCWSM
+!        ENDIF
+      ENDIF
       IF (IREPN.EQ.1) THEN
         WRITE(NULOUT,'(''    '')')
         CALL FAIRME(IREP,NULASS,'KEEP')
@@ -381,7 +416,7 @@
         CALL DATE_AND_TIME (CLDAT,CLTIM)
         ZXCPU = second()
         WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4),
-     &   ':',CLTIM(5:6),'         Debut residus analyses '
+     &        ':',CLTIM(5:6),'         Debut residus analyses '
 
         NRESECR = NCMOMN
         LRESCPL = .NOT.LAEOMF
@@ -390,8 +425,8 @@
 
         CALL DATE_AND_TIME (CLDAT,CLTIM)
         WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A22)') CLTIM(1:2),':',
-     &   CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,
-     &   ' Fin residus analyses '
+     &        CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,
+     &        ' Fin residus analyses '
 
         CALL FLUSH(NULOUT)
       ENDIF
@@ -413,14 +448,14 @@
         CALL DATE_AND_TIME (CLDAT,CLTIM)
         ZXCPU = second()
         WRITE(NULERR,'(A2,A1,A2,A1,A2,A33)') CLTIM(1:2),':',CLTIM(3:4),
-     &   ':',CLTIM(5:6),'         Debut codes qualite BDM '
+     &        ':',CLTIM(5:6),'         Debut codes qualite BDM '
 
         CALL CAFLGO
 
         CALL DATE_AND_TIME (CLDAT,CLTIM)
         WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A23)') CLTIM(1:2),':',
-     &   CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,
-     &   ' Fin codes qualite BDM '
+     &        CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,
+     &        ' Fin codes qualite BDM '
       ENDIF
 
 !---------------------------------------------------------------------------
@@ -429,7 +464,7 @@
 
       IF ( LAVISO ) THEN
         CALL CAVISO( NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO ,
-     &   NBPLVO , NBSTVO , NINDVO )
+     &               NBPLVO , NBSTVO , NINDVO )
         CALL FLUSH(NULOUT)
       ENDIF
 

@@ -1,53 +1,37 @@
-      SUBROUTINE CASTAS(KGL, KPROMA, PSLN, KTASK, PGP)
+      SUBROUTINE CASTAS(KPROMA,KNBPT,KTASK,PSLN,PGP,
+     &                  PESIG,PCAGUE,PGELAT,PGELAM)
 !****-------------------------------------------------------------------
-!****    CASTAS : ROUTINE GERANT L'EXECUTION DE L'ANALYSE DE SST
-!****    ------     (TEMPERATURE DE SURFACE DE LA MER)
+!****   CASTAS : ROUTINE GERANT L'EXECUTION DE L'ANALYSE DE SST
+!****   ------     (TEMPERATURE DE SURFACE DE LA MER)
 !****
-!****   Auteurs :      F.TAILLEFER 05/94, VC 08/94
+!****  Auteurs :      F.TAILLEFER 05/94, VC 08/94
 !****-------------------------------------------------------------------
 !***  ROUTINES APPELANTES: - CAPOTX -
 !***  -------------------
-!***  ARGUMENTS : IN        KGL    : INDICE DE LATITUDE
-!***  ---------   IN        KPROMA :
-!***              IN        PSLN   :
-!***              IN        KTASK  : NUMERO DE LA TACHE (MULTITASKING).
-!***              IN        PGP    : buffer des champs de surface
+!***  ARGUMENTS:  IN       KPROMA : surdimensionnement horizontal
+!***  ---------   IN       KNBPT  : nombre reel de points traites
+!***              IN       KTASK  : numero de la tache (multitasking)
+!***              IN       PSLN   :
+!***              IN/OUT   PGP    : buffer des champs de surface
+!***              IN       PESIG, PCAGUE, PGELAT, PGELAM :
 
-!     COMMONS:
-!     -------  - QACTAN - DEFINITIONS RELATIVES AU DOMAINE D'ANALYSE.
-!              - QADOCK - CONTIENT LA TABLE DE CONTINGENCE
-!                         PREDICTEURS/PREDICTANTS ET DES CONTRAINTES
+!     COMMONS: - QADOCK - CONTIENT LA TABLE DE CONTINGENCE
+!     -------             PREDICTEURS/PREDICTANTS ET DES CONTRAINTES
 !                         POUR LA SELECTION DES OBSERVATIONS.
 !              - QAPAVU - DIMENSIONS ET INDICE RELATIFS A *QAVARA*.
-!              - QASSET - TABLEAUX D'ECARTS-TYPES DE PHI ET HU.
 !              - QADIAG - CHAMPS DIAGNOSTICS DE L'ANALYSE.
 !              - YOMDIM - DIMENSION DES TABLEAUX DE TRAVAIL.
-!              - YOMGC  - PARAMETRES DE LA GRILLE DE CALCUL.
-!              - YOMGEM - DEFINIT LA GEOMETRIE DU MODELE.
 !              - PARDIMO- PARAMETERS POUR LES TABLEAUX D'OBSERVATIONS.
 
 !     EXTERNES: - CANEVA - ROUTINE EFFECTUANT L'ANALYSE.
 !     --------
-
-!     METHODE: - DEBUTE LA BOUCLE DE BALAYAGE EN PSEUDO-LATITUDE.
-!              - INITIALISE LES STATISTIQUES DE L'EBAUCHE.
-!              - INITIALISE LES PARAMETRES LIES AUX OBSERVATIONS.
-!              - LANCE UNE ANALYSE PAR INTERPOLATION OPTIMALE.
-!              - STOQUE L'INCREMENT D'ANALYSE.
-!              - FINIT LA BOUCLE DE BALAYAGE EN PSEUDO-LATITUDE.
 !****--------------------------------------------------------------------
 
       USE PARDIMO  , ONLY : JPNOTP
-      USE YOMDIM   , ONLY : NDLON    ,NFLEV
+      USE YOMDIM   , ONLY : NFLEVG
       USE QAPAVU   , ONLY : JPPXST
-      USE YOMGC    , ONLY : GELAM    ,GELAT
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
-      USE YOMSC2   , ONLY : NSTABUF
-      USE QACTAN   , ONLY : NCALOW   ,NCALOE
       USE QAPREX   , ONLY : NPREA    ,NBPREA   ,NAST
       USE QADOCK   , ONLY : QDSTVA   ,MINMA
-      USE QALORI   , ONLY : QCAGUE
-      USE QASSET   , ONLY : ESIG
       USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
       USE YOMDPHY  , ONLY : NGP
       USE PTRGP0   , ONLY : MTSLNU0  ,MTRENU0
@@ -55,46 +39,31 @@
 
       IMPLICIT LOGICAL (L)
 
-      REAL PSLN(KPROMA)
-      REAL PGP (KPROMA,NGP)
+      REAL PSLN(KPROMA), PGP(KPROMA,NGP)
+      REAL PGELAT(KNBPT), PGELAM(KNBPT)
+      REAL PESIG(2*NFLEVG+1,KNBPT), PCAGUE(2,KNBPT)
 
 !     INM    : NOMBRE DE PREDICTEURS PAR PREDICTANT.
 !     INBPR  : NOMBRE DE PREDICTEURS PAR POINT D'ANALYSE.
 
       REAL    ZDSTVA(JPNOTP)
-      INTEGER INM(1), INBPR(NDLON), INXI(1), INLXI
+      INTEGER INM(1), INBPR(KNBPT), INXI(1), INLXI
 
 !     ZSIGPS : EN GENERAL, ECART-TYPES D'ERREUR DE L'EBAUCHE.
 !     ZRESIA : RESIDUS ANALYSES.
 !     ZSIGA  : ECART-TYPES D'ERREUR D'ANALYSE.
 
-      REAL ZSIGPS(NDLON), ZRESIA(NDLON), ZSIGA(NDLON)
-      REAL ZETIRE(2,NDLON)
+      REAL ZSIGPS(KNBPT), ZRESIA(KNBPT), ZSIGA(KNBPT)
 
 !**---------------------------------------------------------------------
-!**  - 1 - Debut de la boucle de balayage en pseudo-latitude.
-!**        -------------------------------------------------
-
-      DO JLON = 1 , NLOEN(KGL)
-        RCATSL(JLON,1,KTASK) = 0.
-        RCARES(JLON,1,KTASK) = 0.
-        RCASIG(JLON,1,KTASK) = 1.
-      ENDDO
-
-      ILONW = MIN(NCALOW,NLOEN(KGL)) - 1
-      INBPH = MIN(NCALOE,NLOEN(KGL)) - ILONW
-      INEWST = NSTABUF(KGL)+ILONW
-      IDEBGP = NSTAGP(KGL)+ILONW
-
-!**---------------------------------------------------------------------
-!**  - 2 - Initialisations.
+!**  - 1 - Initialisations.
 !**        ---------------
 
-      DO JLON = 1 , INBPH
-        ZSIGPS(JLON) = ESIG(2*NFLEV+1,IDEBGP+JLON)
-        ZETIRE(1,JLON) = QCAGUE(1,IDEBGP+JLON)
-        ZETIRE(2,JLON) = QCAGUE(2,IDEBGP+JLON)
-      ENDDO
+      RCATSL(:,1,KTASK) = 0.
+      RCARES(:,1,KTASK) = 0.
+      RCASIG(:,1,KTASK) = 1.
+
+      ZSIGPS(:) = PESIG(2*NFLEVG+1,:)
 
       IQUOI = -1
       IANTY = 0
@@ -113,29 +82,27 @@
       INM(1) = MINMA(NAST)
 
 !**---------------------------------------------------------------------
-!**  - 3 - Lancement de l'analyse par interpolation optimale.
+!**  - 2 - Lancement de l'analyse par interpolation optimale.
 !**        -------------------------------------------------
 
       CALL CANEVA(IQUOI, IANTY, KTASK,
      &            Zxxx, ZDSTVA(1), ZDELPI, Ixx, Ixx,
-     &            ZCORMIN, ZETIRE(1,1),
-     &            GELAT(IDEBGP+1), GELAM(IDEBGP+1),
-     &            PSLN(INEWST+1), INBPH, 1,
+     &            ZCORMIN, PCAGUE, PGELAT, PGELAM,
+     &            PSLN, KNBPT, 1,
      &            INXI(1), INLXI ,NPREA(1,NAST), NBPREA(NAST), INM(1),
      &            ZSIGPS(1), ZRESIA(1), ZSIGA(1), INBPR(1))
 
 !**---------------------------------------------------------------------
-!**  - 4 - Calcul du champ de SST analyse.
+!**  - 3 - Calcul du champ de SST analyse.
 !**        ------------------------------
 
-      DO JLON = 1 , INBPH
-        IF ( PGP(INEWST+JLON,MVFITM).LE.0.5 ) THEN
-          RCATSL(ILONW+JLON,1,KTASK) = REAL(INBPR(JLON))
-          RCARES(ILONW+JLON,1,KTASK) = ZRESIA(JLON)
-          RCASIG(ILONW+JLON,1,KTASK) = ZSIGA(JLON)/ZSIGPS(JLON)
-          PGP(INEWST+JLON,MTRENU0) =
-     &        PGP(INEWST+JLON,MTRENU0)+ZRESIA(JLON)
-          PGP(INEWST+JLON,MTSLNU0) = PGP(INEWST+JLON,MTRENU0)
+      DO JROF = 1 , KNBPT
+        IF ( PGP(JROF,MVFITM).LE.0.5 ) THEN
+          RCATSL(JROF,1,KTASK) = REAL(INBPR(JROF))
+          RCARES(JROF,1,KTASK) = ZRESIA(JROF)
+          RCASIG(JROF,1,KTASK) = ZSIGA(JROF)/ZSIGPS(JROF)
+          PGP(JROF,MTRENU0)    = PGP(JROF,MTRENU0)+ZRESIA(JROF)
+          PGP(JROF,MTSLNU0)    = PGP(JROF,MTRENU0)
         ENDIF
       ENDDO
 

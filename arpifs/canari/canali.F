@@ -1,8 +1,9 @@
       SUBROUTINE CANALI
 !-----------------------------------------------------------------------
-!  DK CANALI : Lecture et impression des NAMELIST utilisees dans
-!  ---------   l'analyse par interpolation optimale CANARI
-!  Auteurs   : AAD team
+!     CANALI : Lecture et impression des NAMELIST utilisees dans
+!     ------   l'analyse par interpolation optimale CANARI
+
+!    Auteurs : AAD team
 !-----------------------------------------------------------------------
 !  But : Lecture et impression des NAMELIST gerant l'analyse
 !  ---
@@ -27,8 +28,7 @@
       USE PARDIMO  , ONLY : JPNOTP
       USE QAPAVU   , ONLY : JPPXZ    ,JPPXT    ,JPPXU    ,JPPXV    ,
      &            JPPXDZ   ,JPPXHU   ,JPPXST   ,JPPXSN
-      USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NDGUN    ,NDGUX    ,
-     &            NDLUN    ,NDLUX    ,NFLEV
+      USE YOMDIM   , ONLY : NFLEVG
       USE YOMDIMO  , ONLY : NOBFNUM
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
       USE YOMPM3A  , ONLY : NLON     ,NGL      ,NTINC    ,NPMSTART ,
@@ -37,7 +37,7 @@
      &            LP0      ,NPOINT   ,NINC     ,MPARAM   ,MSMAX    ,
      &            MLON     ,MGL      ,MSEFRE   ,LOPP
       USE YOMPM3B  , ONLY : QVALH    ,QVBH     ,NVERT
-      USE YOMGEM   , ONLY : VP00
+      USE YOMGEM   , ONLY : VP00     ,NBDYSZ
       USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
      &            NTEMP    ,NPILOT   ,NSATEM
       USE YOMCT0   , ONLY : LELAM
@@ -50,6 +50,7 @@
      &            LAERFO   ,LAEOCH   ,LAEFCQ   ,LAEKAL   ,LCAPACH  ,
      &            NAEINC   ,RCLIMCA  ,RCLISST  ,RLISWS
       USE YOMOBS   , ONLY : NOBSHOR  ,NSUSDO
+      USE YOMDPHY  , ONLY : NVCAN
       USE QACOBS   , ONLY : OBNLAT   ,OBSLAT   ,OBWLON   ,OBELON
       USE QACTDO   , ONLY : LADSY    ,LADSY1   ,LADSY2   ,LADSY3   ,
      &            LADSY4   ,LADAI    ,LADAI1   ,LADAI2   ,LADAI3   ,
@@ -61,8 +62,7 @@
      &            LADRA    ,LADRA1
       USE YOMANA   , ONLY : ALATNB   ,ALATSB   ,ALONWB   ,ALONEB   ,
      &            ALEVINF  ,ALEVSUP
-      USE QACTAN   , ONLY : NCANLI   ,NCANLS   ,NCAGLN   ,NCAGLS   ,
-     &            NCALOW   ,NCALOE
+      USE QACTAN   , ONLY : NCANLI   ,NCANLS
       USE QAIMPO   , ONLY : LAVISO   ,LAVOLO   ,LAVORO   ,LAVOCQ   ,
      &            LAVOAN   ,NBSYVO   ,NBAIVO   ,NBSBVO   ,NBDRVO   ,
      &            NBTPVO   ,NBPLVO   ,NBSTVO   ,NINDVO   ,NBCLVO
@@ -79,7 +79,6 @@
 #include "nalori.h"
 #include "nactex.h"
 #include "nactdo.h"
-#include "namana.h"
 #include "naimpo.h"
 #include "namcok.h"
 #include "nadock.h"
@@ -89,7 +88,7 @@
       WRITE (NULOUT,801)
 
 !--------------------------------------------------------------------
-!  - 1 - Initialisation de NALORI (ex-CASNOI) et QALORI
+!  - 1 - Initialisation de NALORI (ex-CASNOI) et QALORI.
 !        ----------------------------------------------
 
 !  - 1.1 -  initialisation de NALORI et QALORI
@@ -110,7 +109,7 @@
       WRITE (NULOUT,811) RCALPH , RCAUTE
 
 !--------------------------------------------------------------------
-!  - 2 -  Initialisation et impression de NACTEX
+!  - 2 -  Initialisation et impression de NACTEX.
 !         --------------------------------------
 
 !  - 2.1 -  initialisation de NACTEX
@@ -192,13 +191,14 @@
         MSEFRE = (MSMAX+1)*(MSMAX+2)
 
         ALLOCATE(NVERT (0:NKVERT))
-        ALLOCATE(RCAPER(3,NDLON,NDGL,NKVERT))
+        ALLOCATE(RCAPER(3,NKVERT,NBDYSZ))
         ALLOCATE(QVALH(0:NKVERT))
         ALLOCATE(QVBH (0:NKVERT))
         DO JVERT = 0 , NKVERT
           QVALH(JVERT) = ZVALH(JVERT)
           QVBH (JVERT) = ZVBH (JVERT)
         ENDDO
+        RCAPER(:,:,:)=0.
 
         WRITE(NULOUT,9900)
         WRITE(NULOUT,9990)
@@ -216,7 +216,7 @@
  9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 !--------------------------------------------------------------------
-!  - 3 -  Initialisation et impression de NACTDO
+!  - 3 -  Initialisation et impression de NACTDO.
 !         --------------------------------------
 
       WRITE (NULOUT,814) OBNLAT,OBSLAT,OBWLON,OBELON,
@@ -282,38 +282,48 @@
      &                   LADRA1
 
 !-----------------------------------------------------------------------
-!  - 4 -  Initialisation de QACTAN (domaine d'analyse).
-!         Impression de NAMANA et mise a jour de QACTAN.
-!         ---------------------------------------------
+!  - 4 -  Initialisation de QACTAN (niveaux du domaine d'analyse).
+!         Mise a jour du masque selon le domaine a analyser.
+!         Impression de NAMANA (domaine d'analyse pour ARPEGE).
+!         -------------------------------------------------------
 
 !  - 4.1 -  initialisation de QACTAN
 
       NCANLI = 1
-      NCANLS = NFLEV
+      NCANLS = NFLEVG
 
-!  - 4.2 -  lecture de NAMANA
+!  - 4.2 -  verification de la taille du buffer des champs
+!           points de grille speciaux pour CANARI
 
-      CALL POSNAM(NULNAM,'NAMANA')
-      READ (NULNAM,NAMANA,ERR=707,END=719)
-
-!  - 4.3 -  impression de NAMANA
-
-      WRITE (NULOUT,813) ALATNB,ALATSB,ALONWB,ALONEB,ALEVINF,ALEVSUP
-
-!  - 4.4 -  mise a jour de QACTAN
-
-      IF ( .NOT.LELAM ) THEN
-        NCAGLN = 1
-        NCAGLS = NDGL
-      ELSE
-        NCAGLN = NDGUN
-        NCAGLS = NDGUX
+      IF (NVCAN.LT.8) THEN
+        WRITE (NULOUT,*) ' --> probleme sur NVCAN = ',NVCAN
+        CALL ABOR1(' ** Pb dans CANALI : NVCAN trop petit ** ')
       ENDIF
-      NCALOW = NDLUN
-      NCALOE = NDLUX
+
+!  - 4.3 -  prise en compte d'un domaine d'analyse reduit
+
+      IF ( LAEPDS .OR. LAEUVT .OR. LAEHUM .OR. LAET2M .OR. LAEH2M .OR.
+     &     LAEV1M .OR. LAESNM .OR. LAESST .OR. LAEICS .OR. LAECDS ) THEN
+
+! sur l'horizontale (pour ARPEGE seulement):
+        IF ( .NOT.LELAM ) THEN
+!    --> possibilite non implementee !
+          ALATNB=90.
+          ALATSB=-90.
+          ALONWB=-180.
+          ALONEB=180.
+          WRITE (NULOUT,813) ALATNB,ALATSB,ALONWB,ALONEB,ALEVINF,ALEVSUP
+        ENDIF
+
+! sur la verticale:
+!    --> non implemente (calcul NCANLI et NCANLS selon ALEVINF et ALEVSUP)
+
+        WRITE (NULOUT,808) NCANLI,NCANLS
+
+      ENDIF
 
 !-----------------------------------------------------------------------
-!  - 5 -  Initialisation et impression de NAIMPO
+!  - 5 -  Initialisation et impression de NAIMPO.
 !         --------------------------------------
 
 !  - 5.1 -  initialisation de NAIMPO
@@ -356,8 +366,8 @@
      &                   NBPLVO,NBSTVO,NINDVO,NBCLVO
 
 !-----------------------------------------------------------------------
-!  - 6 -  Initialisation et impression de NAMCOK et de NADOCK,
-!         Initialisation de QAMCOK et de QADOCK
+!  - 6 -  Initialisation et impression de NAMCOK et de NADOCK.
+!         Initialisation de QAMCOK et de QADOCK.
 !         ---------------------------------------------------
 
 !  - 6.1 -  initialisation de NAMCOK
@@ -525,7 +535,7 @@
       GOTO 800
 
 !---------------------------------------------------------------------
-!  - 7 -  Erreur de lecture des NAMELIST
+!  - 7 -  Erreur de lecture des NAMELIST.
 !         ------------------------------
 
  701  WRITE (NULOUT,702)
@@ -539,10 +549,6 @@
  705  WRITE (NULOUT,706)
  706  FORMAT(/,' ** Pb dans CANALI erreur de lecture NACTDO ** ',/)
       CALL ABOR1(' ** Pb dans CANALI erreur de lecture NACTDO ** ')
-
- 707  WRITE (NULOUT,708)
- 708  FORMAT(/,' ** Pb dans CANALI erreur de lecture NAMANA ** ',/)
-      CALL ABOR1(' ** Pb dans CANALI erreur de lecture NAMANA ** ')
 
  709  WRITE (NULOUT,710)
  710  FORMAT(/,' ** Pb dans CANALI erreur de lecture NAIMPO ** ',/)
@@ -567,11 +573,6 @@
      &       'NACTDO ** ',/)
       CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NACTDO **')
 
- 719  WRITE (NULOUT,720)
- 720  FORMAT(/,' ** Pb dans CANALI - fin du fich. sans NAMELIST ',
-     &       'NAMANA ** ',/)
-      CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NAMANA **')
-
  721  WRITE (NULOUT,722)
  722  FORMAT(/,' ** Pb dans CANALI - fin du fich. sans NAMELIST ',
      &       'NAIMPO ** ',/)
@@ -592,7 +593,7 @@
       CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 
 !--------------------------------------------------------------------
-!  - 8 -  Formats
+!  - 8 -  Formats.
 !         -------
 
  800  CONTINUE
@@ -676,14 +677,6 @@
      &  F8.2,/,'   Longitude ouest de l''hemisphere sud            : ',
      &  F8.2,/,'   Longitude est de l''hemisphere sud              : ',
      &  F8.2)
- 808  FORMAT(//,' Impression de NACTAN ',/,
-     &          ' -------------------- ',//,
-     &' NCAGLN = indice de la pseudo-lat. nord du domaine   :  ',I3,/,
-     &' NCAGLS = indice de la pseudo-lat. sud du domaine    :  ',I3,/,
-     &' NCALOW = indice de la pseudo-lon. ouest du domaine  :  ',I3,/,
-     &' NCALOE = indice de la pseudo-lon. est du domaine    :  ',I3,/,
-     &' NCANLI = indice niv. de pression sup. du domaine    :  ',I3,/,
-     &' NCANLS = indice niv. de pression inf. du domaine    :  ',I3)
  809  FORMAT(/,' Contenu de QAIMPO apres controle ',/,
      &         ' -------------------------------- ',/,
      &' LAVOLO = visualisation apres la lecture des obs.    :   .',
@@ -722,7 +715,7 @@
      &       ' humidite     TP ',F6.2,/,' humidite     ST ',F6.2,//,
      &       ' SST          SY ',F6.2,/,' SST          DR ',F6.2,//,
      &       ' neige        SY ',F6.2)
- 813  FORMAT(//,' Impression de NAMANA ',/,
+ 813  FORMAT(//,' Impression de YOMANA ',/,
      &          ' -------------------- ',/,
      & ' latitude nord du domaine d''analyse              :',6X,F8.2,/,
      & ' latitude sud du domaine d''analyse               :',6X,F8.2,/,
@@ -730,6 +723,10 @@
      & ' longitude est du domaine d''analyse              :',6X,F8.2,/,
      & ' niveau de pression inf. du domaine d''analyse    :',6X,F8.2,/,
      & ' niveau de pression sup. du domaine d''analyse    :',6X,F8.2)
+ 808  FORMAT(/,' Impression de QACTAN ',/,
+     &         ' -------------------- ',/,
+     &' NCANLI = indice niv. de pression sup. du domaine    :  ',I3,/,
+     &' NCANLS = indice niv. de pression inf. du domaine    :  ',I3)
  814  FORMAT(/,' Impression de QACOBS ',/,
      &         ' -------------------- ',/,
      & ' latitude nord du domaine de charg. des obs.     :',6X,F8.2,/,

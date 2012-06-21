@@ -21,12 +21,13 @@
 
 !     Purpose :  Exchange GOM arrays
 !     -------
+
 !     Interface : CALL MPOBSEQ(..)
 !     ---------
 
 !       Explicit arguments : KPROMB = number of observations processed in SLINT
 !       ------------------   KPROMBMP = number of obs. on my processor (NOBTOT)
-!                            KOBTYP(KPROMB) = obs types
+!                            KOBTYP(KPROMBMP) = obs types
 !                            PSLU etc. - interpolated obs eq.
 !                            PSLUMP etc. - interpolated obs eq. for my obs.
 
@@ -66,7 +67,7 @@
       IMPLICIT LOGICAL(L)
 
 
-      INTEGER, INTENT(IN) ::  KOBTYP  (KPROMB)
+      INTEGER, INTENT(IN) ::  KOBTYP  (KPROMBMP)
 
       REAL, INTENT(IN) :: PSLU    (KPROMB,NFLEVG)
       REAL, INTENT(IN) :: PSLV    (KPROMB,NFLEVG)
@@ -291,8 +292,8 @@
 !*        1.2.2  UNPACK RECEIVE BUFFER
 
           IBP = 0
+          IOFF = NSTARECV(IRECV,ITS)
           DO JOBS = 1,NOBSRECV(IRECV,ITS)
-            IOFF = NSTARECV(IRECV,ITS)
             IOBS = NLOCRECV(IOFF+JOBS)
             ITYP = KOBTYP(IOBS)
 
@@ -362,8 +363,8 @@
             IF (LCANARI.AND.LCASIG) THEN
 !            Copy model error if asked in Canari
               DO JLEV = 1,NFLEVG
-                PSLEZMP(IOBS,NFLEVG) = ZBUFR(IBP+JLEV)
-                PSLEHMP(IOBS,NFLEVG) = ZBUFR(IBP+NFLEVG+JLEV)
+                PSLEZMP(IOBS,JLEV) = ZBUFR(IBP+JLEV)
+                PSLEHMP(IOBS,JLEV) = ZBUFR(IBP+NFLEVG+JLEV)
               ENDDO
               IBP = IBP+2*NFLEVG
               PSLESTMP(IOBS) = ZBUFR(IBP+1)

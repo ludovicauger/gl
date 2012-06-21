@@ -18,7 +18,7 @@
 !         *PX*     - Argument (input)
 !         *PF*     - Value of the function
 !         *PG*     - Value of the gradient
-!          KITER   - iteration index
+!         *KITER*  - iteration index
 
 !     METHOD.
 !     -------
@@ -31,7 +31,7 @@
 
 !           REESPESM
 !           SPEREESM
-!           EREESPESM
+!           ESPERAD
 !           ESPEREESM
 
 !     AUTHOR.
@@ -48,7 +48,10 @@
 !         Modified by P. Le Moigne : 95-11-27 No reordering of spectral arrays
 !                                    in LAM case.
 !         Modified by F. Bouttier  : 96-05-30 add KITER argument
-!         Modified by D. Giard    : 97-12-15 , call to EREESPESM
+!         Modified by D. Giard     : 97-12-15 , call to EREESPESM
+!         Modified by P. Le Moigne : 98-01-26 , call to ESPERAD instead
+!                                    of EREESPESM
+!         Modified by D. Giard     : 98-01-30 , reordering of spectral arrays
 
 
       USE YOMDIM   , ONLY : NDGL     ,NSEFRE   ,NSPEC2
@@ -63,11 +66,10 @@
       IMPLICIT LOGICAL(L)
 
       INTEGER, INTENT(IN) :: KITER
-      REAL ZS(NBDYSZ)
 
-!     REAL PX(KN),PG(KN)
+      REAL ZS(NBDYSZ)
       REAL PX(NSEFRE),PG(NSEFRE)
-      REAL PX1(NSPEC2),PG1(NSPEC2)
+      REAL ZX1(NSPEC2),ZG1(NSPEC2)
 
 !     ------------------------------------------------------------------
 
@@ -75,10 +77,13 @@
 !        -----------------------------------------------
 
       IF (LELAM) THEN
-        CALL ESPEREESM(1,1,PX,ZS)
+        DO J=1,NSEFRE
+          ZX1(NSPINDX(J))=PX(J)
+        ENDDO
+        CALL ESPEREESM(1,1,ZX1,ZS)
       ELSE
-        CALL SPREORD(1,PX,PX1)
-        CALL SPEREESM(1,1,PX1,ZS,.FALSE.)
+        CALL SPREORD(1,PX,ZX1)
+        CALL SPEREESM(1,1,ZX1,ZS,.FALSE.)
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -113,8 +118,7 @@
             ZS(JI+NSTAGP(JK))=2.*XPDS(JI+NSTAGP(JK))*
      &       (ZS(JI+NSTAGP(JK))-XREV(JI+NSTAGP(JK)))
      &       +ZCST*QPOWER*(ZS(JI+NSTAGP(JK))-XREV(JI+NSTAGP(JK)))
-     &       * ABS(ZS(JI+NSTAGP(JK))-XREV(JI+NSTAGP(JK)))**( QPOWER - 
-     &  2. )
+     &       * ABS(ZS(JI+NSTAGP(JK))-XREV(JI+NSTAGP(JK)))**(QPOWER-2.)
           ENDDO
         ENDDO
 
@@ -135,15 +139,19 @@
 !*    3. GRID POINT - SPECTRAL TRANSFORM OF THE GRADIENT
 !        -----------------------------------------------
 
-
       IF (LELAM) THEN
-        CALL EREESPESM(1,1,PG,ZS)
-      ELSE
-        CALL REESPESM(1,1,PG1,ZS)
-        DO JSP=1,NSEFRE
-          PG(JSP)=PG1(NSPINDX(JSP))
+        DO JK=1,NDGL
+          DO JI=1,NLOEN(JK)
+            ZS(JI+NSTAGP(JK))=ZS(JI+NSTAGP(JK))*RW(JK)/REAL(NLOEN(JK))
+          ENDDO
         ENDDO
+        CALL ESPERAD(1,1,ZG1,ZS,.FALSE.)
+      ELSE
+        CALL REESPESM(1,1,ZG1,ZS)
       ENDIF
+      DO J=1,NSEFRE
+        PG(J)=ZG1(NSPINDX(J))
+      ENDDO
 
       RETURN
       END SUBROUTINE SIMREL

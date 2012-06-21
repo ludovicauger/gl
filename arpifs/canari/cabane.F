@@ -150,7 +150,7 @@
         ENDIF
         DO JLON = ISLON , INLON
           IND=IROF+JLON
-          ZGM = GM(IROF+JLON)
+          ZGM = GM(IND)
           IF (LELAM) ZGM = 3.5
           QCAGUE(1,IND) = EXP( RCALPH * (1./ZGM - ZGM) )
           QCAGUE(2,IND) = 1. / SQRT(QCAGUE(1,IND))

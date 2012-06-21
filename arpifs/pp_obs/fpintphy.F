@@ -26,7 +26,8 @@
       USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB
       USE PTRFP4   , ONLY : NFLDFPP
       USE YOMCST   , ONLY : RPI      ,RG       ,RTT
-      USE YOMPHY1  , ONLY : ALBMAX   ,ALBMIN   ,RHOMAX   ,RHOMIN
+      USE YOMPHY1  , ONLY : ALBMAX   ,ALBMIN   ,RHOMAX   ,RHOMIN   ,
+     &            GWPIMX
 
 #ifdef DOC
 
@@ -383,25 +384,19 @@
      &         0.,1.,ZWPMX,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNFDSW) THEN
-            IF(NFPCLI.LE.2) THEN
-              DO JI=KST,KEND
-                ZWSCAL(JI)=WDXO
-              ENDDO
-            ELSE
-              DO JI=KST,KEND
-                ZWSCAL(JI)=RHOMAX
-              ENDDO
-            ENDIF
             IF (NFPCLI.LE.1) THEN
-!                Interpolate Wfd/Wdmax
+!                Interpolate Wfd
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,3,KORR2,ZNULL,ZNULL,PLSMO,
-     &         0.,1.,ZWSCAL,ZDUM)
+     &         KFPB1,.FALSE.,6,KORR2,ZNULL,ZNULL,PLSMO,
+     &         0.,GWPIMX,ZWSCAL,ZDUM)
             ELSEIF(NFPCLI.EQ.2) THEN
               CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
             ELSE
 !              ISBA option
+              DO JI=KST,KEND
+                ZWSCAL(JI)=RHOMAX
+              ENDDO
               LLHMT=.FALSE.
               CLLOCK='ACSOL  '
               CALL ACSOL(KST,KEND,KFPROMA,
@@ -410,11 +405,11 @@
      &         LLHMT,
      &         ZC1,ZC2,ZC3,ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,
      &         ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,CLLOCK)
-!              Interpolate Wdf/Wdmax
+!              Interpolate Wdf
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
      &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
-     &         KFPB1,.FALSE.,3,KORR2,ZNULL,ZNULL,PLSMO,
-     &         0.,1.,ZWPMX,ZDUM)
+     &         KFPB1,.FALSE.,6,KORR2,ZNULL,ZNULL,PLSMO,
+     &         0.,GWPIMX,ZWPMX,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNSWL1) THEN
 !             ECMWF extra fields

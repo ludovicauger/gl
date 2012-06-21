@@ -25,9 +25,7 @@
 
 !     MODIFICATIONS
 !     -------------
-
 !*   ------------------------------------------------------------------
-
 
       USE YOMLUN   , ONLY : NULOUT
       USE YOMANA   , ONLY : NANDAT   ,NANTIM
@@ -62,12 +60,11 @@
       INTEGER ILMO(12)
       CHARACTER (LEN=80) CLCCMA
       REAL ZALL_DDRS(NLENCD1+NLENCD2)
-!*
-!     ----------------------------------------------------------------
 
-!        1.       INITIALIZE
+!     ----------------------------------------------------------------
+!*       1.       INITIALIZE
 !                 ----------
-!*
+
 !           1.0   A TEMPORARY HARDCODING FOR 3DVAR
 !                 - THESE ARE NAMELIST VARIABLES IN OBSPROC AND
 !                   THEREFORE, AS A TEMPORARY SOLUTION, A DIRTY
@@ -79,8 +76,8 @@
       no6htsl =  1
       write(nulout,'('' ntbmar & ntfmar & no6htsl '',i6,1x,i6,1x,i6)')
      &                  ntbmar,ntfmar,no6htsl
-!*
-!           1.0   START AND CHECK NUMBER OF OBSERVATION FILES
+
+!*          1.0   START AND CHECK NUMBER OF OBSERVATION FILES
 
       WRITE(NULOUT,'('' *** RE-SHUFFLE COMPRESSED CMA '')')
       IF(NOBFNUM.NE.1) THEN
@@ -88,8 +85,8 @@
         WRITE(NULOUT,'('' - NUMBER OF OBSERVATION FILES '',I4)') NOBFNUM
         CALL ABOR1('RESCCMA: ERROR 1')
       ENDIF
-!*
-!           1.1   MAKE A COPY OF THE CMA DDRS
+
+!*          1.1   MAKE A COPY OF THE CMA DDRS
 
       CALL ITOR(MOBDD1(1,NOBFNUM),ZALL_DDRS(1)        ,NLEND1I)
       CALL ITOR(MOBDD2(1,NOBFNUM),ZALL_DDRS(1+NLENCD1),NLEND2I)
@@ -133,9 +130,9 @@
         I_HOUR = 24 - ABS(I_HOUR)
         I_DAY_INCR = -1
         CALL UPDCAL2(
-     &   I_DAY,     I_MM,     I_YYYY,
-     &   I_DAY_INCR,
-     &   I_DAY_NEW, I_MM_NEW, I_YYYY_NEW)
+     &               I_DAY,     I_MM,     I_YYYY,
+     &               I_DAY_INCR,
+     &               I_DAY_NEW, I_MM_NEW, I_YYYY_NEW)
 
         I_DAY  = I_DAY_NEW
         I_MM   = I_MM_NEW
@@ -150,30 +147,30 @@
 
 !mh      I_START_DATE = 19800101
       CALL SETPARAM_OBSORT(NULOUT,'TIME_INIT_YYYYMMDD',
-     &     I_START_DATE,IRET)
+     &                     I_START_DATE,IRET)
 
 !mh      I_START_TIME = 000000
       CALL SETPARAM_OBSORT(NULOUT,'TIME_INIT_HHMMSS',
-     &     I_START_TIME,IRET)
+     &                     I_START_TIME,IRET)
 
       WRITE(NULOUT,*)' IOSORTSL=',IOSORTSL
       CALL SETPARAM_OBSORT(NULOUT,'NUM_TIME_SLOTS',
-     &     IOSORTSL,IRET)
+     &                     IOSORTSL,IRET)
 
       I_TIME_DELTA = (ITFMAR - ITBMAR)/IOSORTSL
       WRITE(NULOUT,*)' I_TIME_DELTA=',I_TIME_DELTA
 
       CALL SETPARAM_OBSORT(NULOUT,'TIME_DELTA_4DVAR',
-     &     I_TIME_DELTA,IRET)
+     &                     I_TIME_DELTA,IRET)
 
       CALL SETPARAM_OBSORT(NULOUT,'TIMERANGE_CHECK',
-     &     .false.,IRET)
+     &                     .false.,IRET)
 
-      CALL SETPARAM_OBSORT(NOUT,'WRITE_IFS',
-     &     .TRUE.,IRET)
+      CALL SETPARAM_OBSORT(NULOUT,'WRITE_IFS',
+     &                     .TRUE.,IRET)
 
-      CALL SETPARAM_OBSORT(NOUT,'IFS_FILE',
-     &     'obs_boxes_ccma',IRET)
+      CALL SETPARAM_OBSORT(NULOUT,'IFS_FILE',
+     &                     'obs_boxes_ccma',IRET)
 
 
 !*          1.4   INPUT FILES  : NONE
@@ -195,14 +192,14 @@
       I_COLLECT_NODE = -1
       I_ROBSAR_LEN = MOBDD1(NCD1AL,NOBFNUM)
       CALL LIB_OBSORT(
-     &     'CMASORT',
-     &     NULOUT, I_COLLECT_NODE,
-     &     INFO, SIZE(INFO),
-     &     IRET,
+     &                'CMASORT',
+     &                NULOUT, I_COLLECT_NODE,
+     &                INFO, SIZE(INFO),
+     &                IRET,
 !--   OPTIONAL PART:
-     &     CMA_IN=ROBSAR(1:I_ROBSAR_LEN),
-     &     DDR_IN=ZALL_DDRS,
-     &     CMAFILE_OUT=CLCCMA)
+     &                CMA_IN=ROBSAR(1:I_ROBSAR_LEN),
+     &                DDR_IN=ZALL_DDRS,
+     &                CMAFILE_OUT=CLCCMA)
 
 !*          1.5   RETURN
 

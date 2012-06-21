@@ -145,13 +145,12 @@
           CALL OSNDGPF(ZREALL,IPARAM,0,IPROC1)
 
           IF (LLPROC1) THEN
-            IFPT=NLOENG(1)+1
             IF (NPROC.EQ.1) THEN
 !             NGPTOT=NGPTOTG in this case.
-              ZREAL(IFPT:IFPT+NGPTOTG-1)=ZREALL(1:NGPTOTG)
+              ZREAL(1:NGPTOTG)=ZREALL(1:NGPTOTG)
             ELSE
               CALL ORCVGPF(ZREALG,ZREALL(1),IPARAM,0)
-              ZREAL(IFPT:IFPT+NGPTOTG-1)=ZREALG(1:NGPTOTG)
+              ZREAL(1:NGPTOTG)=ZREALG(1:NGPTOTG)
             ENDIF
           ENDIF
 
@@ -164,33 +163,9 @@
 
           DEALLOCATE(ZREALL)
 
-!          * Computes polar values as mean of nearest row.
-
-          IF (LLPROC1.AND.(.NOT.LELAM)) THEN
-
-            IROWNN=0
-            IROWN =NLOENG(MAX(NDGSAG,0))
-            IROWS =NLOENG(MAX(NDGSAG,0))+NGPTOTG-NLOENG(NDGLG)
-            IROWSS=NLOENG(MAX(NDGSAG,0))+NGPTOTG
-
-            ZNP=0.
-            DO JLON=1,NLOENG(1)
-              ZNP=ZNP+ZREAL(IROWN+JLON)
-            ENDDO
-            ZNP=ZNP/NLOENG(1)
-            DO JLON=1,NLOENG(MAX(NDGSAG,0))
-              ZREAL(IROWNN+JLON)=ZNP
-            ENDDO
-            ZSP=0.
-            DO JLON=1,NLOENG(NDGLG)
-              ZSP=ZSP+ZREAL(IROWS+JLON)
-            ENDDO
-            ZSP=ZSP/NLOENG(NDGLG)
-            DO JLON=1,NLOENG(MIN(NDGENG,NDGLG))
-              ZREAL(IROWSS+JLON)=ZSP
-            ENDDO
-
-          ENDIF
+!         First and last rows in ZREAL : 
+          IGL1=1
+          IGL2=NDGLG
 
         ELSE
 
@@ -200,6 +175,15 @@
      &     NLENGPPB,NSTAGPPB,NFLDPTP,ISTAF,NPCKFGP,
      &     NEXPBGP,ZREAL)
 
+!         First and last rows in ZREAL : 
+          IF (.NOT.LELAM) THEN
+            IGL1=0
+            IGL2=NDGLG+1
+          ELSE
+            IGL1=1
+            IGL2=NDGLG
+          ENDIF
+
         ENDIF
 
         IF ((LMESSP.AND.LLPROC1).OR.(.NOT.LMESSP)) THEN
@@ -207,16 +191,7 @@
 !          * Computes the maximum PMAX of field ZREAL in the "main" processor
 !            IPROC1 and prints it.
 
-          IF (.NOT.LELAM) THEN
-            IGL1=0
-            IGL2=NDGLG+1
-            ILEN=0
-          ELSE
-            IGL1=1
-            IGL2=NDGLG
-            ILEN=NLOENG(IGL1)
-          ENDIF
-
+          ILEN=0
           PMAX=ZREAL(ILEN+MAX(NDLUN,1))
 
           DO JGL=MAX(NDGUN,IGL1),MIN(NDGUX,IGL2)

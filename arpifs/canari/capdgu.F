@@ -13,7 +13,6 @@
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
       USE YOMGC    , ONLY : GELAM    ,GELAT
       USE YOMANCS  , ONLY : RDEGREES
-      USE QACTAN   , ONLY : NCALOW
 
 #ifdef doc
 !***
@@ -108,14 +107,14 @@
 
             IF ( PC(JX,JY,JZ) .GT. ZMAX ) THEN
               ZMAX   = PC(JX,JY,JZ)
-              ILONW  = MIN( NCALOW , NLOEN(JY) )
+              ILONW  = MIN( KXD , NLOEN(JY) )
               ZLAMAX = GELAT(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
               ZLOMAX = GELAM(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
             ENDIF
 
             IF ( PC(JX,JY,JZ) .LT. ZMIN ) THEN
               ZMIN   = PC(JX,JY,JZ)
-              ILONW  = MIN( NCALOW , NLOEN(JY) )
+              ILONW  = MIN( KXD , NLOEN(JY) )
               ZLAMIN = GELAT(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
               ZLOMIN = GELAM(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
             ENDIF

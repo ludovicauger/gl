@@ -3,7 +3,7 @@
 
       USE YOMLUN   , ONLY : NULOUT   ,NTRJSH
       USE YOMCT0   , ONLY : NCONF    ,LCOORD   ,LNHDYN   ,LOBSC1   ,
-     &            LFBDAP   ,LOUTPUT
+     &            LFBDAP   ,LOUTPUT  ,LRPLANE
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAL   ,NDGENL   ,NDLON    ,
      &            NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,NPROMA   ,
@@ -11,7 +11,7 @@
       USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVOC     ,NVSO     ,
      &            NVEG     ,NVSC     ,NVSG     ,NVRS     ,NVXP2    ,
      &            NCOC     ,NCSS     ,NCSV     ,NCSN     ,NVSF     ,
-     &            NVCLIP   ,NVCLIV   ,NVDIAG
+     &            NVCLIP   ,NVCLIV   ,NVDIAG   ,NVCAN
       USE YOMLAP   , ONLY : NVALUE   ,RLAPDI   ,RLAPIN
       USE YOMVV1   , ONLY : VVP00
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSPD    ,
@@ -29,7 +29,7 @@
       USE YOMGPPB  , ONLY : GPPBUF
       USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,
      &            CSNOWG   ,CRESVR   ,CVARSF   ,CVCLIP   ,CVCLIV   ,
-     &            CVDIAG   ,NFLDPTP
+     &            CVDIAG   ,CCANRI   ,NFLDPTP
       USE YOMPPC   , ONLY : LRMLP    ,LRSUP
       USE YOMXFU   , ONLY : LXFU
       USE YOMCFU   , ONLY : LCUMFU
@@ -51,7 +51,6 @@
 !        Explicit arguments :     CDCONF - configuration of call
 !        --------------------
 
-
 !        Implicit arguments :      The state variables of the model
 !        --------------------
 
@@ -64,9 +63,7 @@
 
 !     Reference.
 !     ----------
-
 !        Note de travail ARPEGE NR 17
-
 
 !     Author.
 !     -------
@@ -78,6 +75,7 @@
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
+
 !vj   PARAMETER(JPMAXFL=14)
       PARAMETER(JPMAXFL=31)   ! climat files are huge ...
       CHARACTER*1 CDCONF
@@ -96,9 +94,8 @@
       REAL ZGDSP(NBDYSZ),ZGDSP5(NBDYSZ)
 
 !     ------------------------------------------------------------------
-
 !*       1.    PREPARATIONS.
-!              --------------
+!              ------------
 
       IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM NSTEP=',NSTEP
 
@@ -107,14 +104,13 @@
       INUML=0
       INUMG=0
 
-!      -----------------------------------------------------------
-
+!     ------------------------------------------------------------
 !*       2.    SEND SPECTRAL DATA ON MODEL LEVELS.
-!              ------------------------------------
+!              ----------------------------------
 
       IF(LRMLP.AND.
-     & (CDCONF.EQ.'A').OR.(CDCONF.EQ.'F').OR.
-     & (CDCONF.EQ.'D').OR.(CDCONF.EQ.'J')) THEN
+     &   (CDCONF.EQ.'A').OR.(CDCONF.EQ.'F').OR.
+     &   (CDCONF.EQ.'D').OR.(CDCONF.EQ.'J')) THEN
 
 !*       2.2   CODE AND SEND OUT VORTICITY.
 
@@ -194,7 +190,6 @@
 
 !*    2.4   CODE AND SEND OUT THERMODYNAMIC VARIABLES.
 
-
         IF(LNHDYN) THEN
           DO JLEV=1,NFLEVL
             IF(.NOT.LTWGRA)THEN
@@ -246,7 +241,7 @@
         DO JVAR=1,NFTHER
 
           IF(LOUTPUT) WRITE(NULOUT,*) 
-     &     'WRMLPPADM : THERMODYNAMIC VARIABLE ',JVAR
+     &          'WRMLPPADM : THERMODYNAMIC VARIABLE ',JVAR
           INUML=INUMG+NPTRLL(MYSETB)-1
           DO JLEV=1,NFLEVL
             JLEVG=NPTRLL(MYSETB)+JLEV-1
@@ -277,7 +272,6 @@
 
         ENDDO   ! JVAR
 
-
 !*       2.5   CODE AND SEND OUT SURFACE PRESSURE.
 
         IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM : SURFACE PRESSURE'
@@ -297,7 +291,7 @@
               DO JGL=NDGSAL,NDGENL
                 IROF=NSTAGP(JGL)
                 DO JLON=NSTA(NPTRFLOFF+JGL,MYSETB),NSTA(NPTRFLOFF+JGL,
-     &           MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
+     &                    MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
                   IROF=IROF+1
                   ZGDSP5(IROF)=LOG(VVP00)
                 ENDDO
@@ -306,7 +300,7 @@
             DO JGL=NDGSAL,NDGENL
               IROF=NSTAGP(JGL)
               DO JLON=NSTA(NPTRFLOFF+JGL,MYSETB),NSTA(NPTRFLOFF+JGL,
-     &         MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
+     &                  MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
                 IROF=IROF+1
                 ZGDSP(IROF)=ZGDSP(IROF)/EXP(ZGDSP5(IROF))
               ENDDO
@@ -332,10 +326,9 @@
         CLPARA(INUMG)='PRESSION        '
         ILEV(INUMG)=0
 
+!*       2.6   CODE AND SEND OUT OROGRAPHY.
 
-!*       2.6   CODE AND SEND OUT OROGRAPHIE.
-
-        IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM : OROGRAPHIE'
+        IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM : OROGRAPHY'
         INUML=INUMG+1
 !  Send spectral fields
         IF (NASPIO(1,INUML).NE.MYPROC) THEN
@@ -352,7 +345,6 @@
         CLTYP(INUMG)='SPECSURF'
         CLPARA(INUMG)='GEOPOTENTIEL'
         ILEV(INUMG)=0
-
 
 !*       2.7   CODE AND SEND OUT SCALAR VARIABLES.
 
@@ -390,23 +382,20 @@
 
         ENDDO   ! JVAR
 
-
         NBSOUT=INUMG   ! used in diwrgrid and wrdisfa
 
       ENDIF   ! LRMLP.AND. ...
 
-!      -----------------------------------------------------------
-
-!*       4.0   SEND OUT GRID POINT FIELDS
-!              ---------------------------
+!     ------------------------------------------------------------
+!*       4.0   SEND OUT GRID POINT FIELDS.
+!              --------------------------
 
       IF (LRSUP.AND.(LMPHYS.OR.LEPHYS).AND.
      &          (CDCONF.EQ.'A'.OR.CDCONF.EQ.'F'.OR.
      &          CDCONF.EQ.'P'.OR.CDCONF.EQ.'X')
      &         .OR.LOBSC1
      &         .OR.NCONF.EQ.151
-     &         .OR.NCONF.EQ.131.OR.NCONF.EQ.101)THEN
-
+     &         .OR.NCONF.EQ.131.OR.NCONF.EQ.101) THEN
 
 !*       4.1   COPY FROM NPROMA FORMAT TO FIELD FORMAT
 
@@ -429,10 +418,10 @@
           DO JF=IBF,IEF
             II=0
             IFIELM=IFIELM+1
-            DO  IST=1,NGPTOT,IJUMP
+            DO IST=1,NGPTOT,IJUMP
               IEND=MIN(IST+IJUMP-1,NGPTOT)
               ISKIP=IEND-IST+1
-              DO  J=IST,IEND
+              DO J=IST,IEND
 !JFE          IINDEX=II*IJUMP+(IFLDPT(JF)-1)*ISKIP+J-IST+1
 !VJ           IINDEX=II*IJUMP+NFLDPTP(JF)*ISKIP+J-IST+1
                 IINDEX=II*IJUMP+(NFLDPTP(JF)-1)*ISKIP+J-IST+1
@@ -442,19 +431,16 @@
             ENDDO
           ENDDO
 
-
 !*       4.3   SEND PROGNOSTIC FIELDS
 
           IFIELD=0
 
-          DO  JC=1,NCOC
-            DO  JV=1,NVOC
+          DO JC=1,NCOC
+            DO JV=1,NVOC
               IFIELD=IFIELD+1
               IF(IFIELD.GE.IBF.AND.IFIELD.LE.IEF) THEN
                 IFIELM=IFIELD-IBF+1
-
                 IF(COCEAN(JC,JV).NE.'                ') THEN
-
                   INUMG=INUMG+1
                   CLTYP(INUMG)=COCEAN(JC,JV)(1:4)
                   CLPARA(INUMG)=COCEAN(JC,JV)(5:)
@@ -468,21 +454,17 @@
                       ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
                     ENDDO
                   ENDIF
-
                 ENDIF
-
               ENDIF
             ENDDO
           ENDDO
 
-          DO  JC=1,NCSS
-            DO  JV=1,NVSO
+          DO JC=1,NCSS
+            DO JV=1,NVSO
               IFIELD=IFIELD+1
               IF(IFIELD.GE.IBF.AND.IFIELD.LE.IEF) THEN
                 IFIELM=IFIELD-IBF+1
-
                 IF(CSOILB(JC,JV).NE.'                ') THEN
-
                   INUMG=INUMG+1
                   CLTYP(INUMG)=CSOILB(JC,JV)(1:4)
                   CLPARA(INUMG)=CSOILB(JC,JV)(5:)
@@ -496,21 +478,17 @@
                       ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
                     ENDDO
                   ENDIF
-
                 ENDIF
-
               ENDIF
             ENDDO
           ENDDO
 
-          DO  JC=1,NCSV
-            DO  JV=1,NVEG
+          DO JC=1,NCSV
+            DO JV=1,NVEG
               IFIELD=IFIELD+1
               IF(IFIELD.GE.IBF.AND.IFIELD.LE.IEF) THEN
                 IFIELM=IFIELD-IBF+1
-
                 IF(CVEGET(JC,JV).NE.'                ') THEN
-
                   INUMG=INUMG+1
                   CLTYP(INUMG)=CVEGET(JC,JV)(1:4)
                   CLPARA(INUMG)=CVEGET(JC,JV)(5:)
@@ -524,21 +502,17 @@
                       ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
                     ENDDO
                   ENDIF
-
                 ENDIF
-
               ENDIF
             ENDDO
           ENDDO
 
-          DO  JC=1,NCSN
-            DO  JV=1,NVSC
+          DO JC=1,NCSN
+            DO JV=1,NVSC
               IFIELD=IFIELD+1
               IF(IFIELD.GE.IBF.AND.IFIELD.LE.IEF) THEN
                 IFIELM=IFIELD-IBF+1
-
                 IF(CSNOWC(JC,JV).NE.'                ') THEN
-
                   INUMG=INUMG+1
                   CLTYP(INUMG)=CSNOWC(JC,JV)(1:4)
                   CLPARA(INUMG)=CSNOWC(JC,JV)(5:)
@@ -552,20 +526,16 @@
                       ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
                     ENDDO
                   ENDIF
-
                 ENDIF
-
               ENDIF
             ENDDO
           ENDDO
 
-          DO  JV=1,NVSG
+          DO JV=1,NVSG
             IFIELD=IFIELD+1
             IF(IFIELD.GE.IBF.AND.IFIELD.LE.IEF) THEN
               IFIELM=IFIELD-IBF+1
-
               IF(CSNOWG(JV).NE.'                ') THEN
-
                 INUMG=INUMG+1
                 CLTYP(INUMG)=CSNOWG(JV)(1:4)
                 CLPARA(INUMG)=CSNOWG(JV)(5:)
@@ -579,19 +549,15 @@
                     ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
                   ENDDO
                 ENDIF
-
               ENDIF
-
             ENDIF
           ENDDO
 
-          DO  JV=1,NVRS
+          DO JV=1,NVRS
             IFIELD=IFIELD+1
             IF(IFIELD.GE.IBF.AND.IFIELD.LE.IEF) THEN
               IFIELM=IFIELD-IBF+1
-
               IF(CRESVR(JV).NE.'                ') THEN
-
                 INUMG=INUMG+1
                 CLTYP(INUMG)=CRESVR(JV)(1:4)
                 CLPARA(INUMG)=CRESVR(JV)(5:)
@@ -605,22 +571,42 @@
                     ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
                   ENDDO
                 ENDIF
-
               ENDIF
-
             ENDIF
           ENDDO
           IFIELD=IFIELD+NVXP2
 
-!*       4.4   SEND CLIMATOLOGICAL FIELDS
-
-          DO  JV=1,NVSF
+          DO JC=1,NVCAN
             IFIELD=IFIELD+1
             IF(IFIELD.GE.IBF.AND.IFIELD.LE.IEF) THEN
               IFIELM=IFIELD-IBF+1
+              IF(CCANRI(JC).NE.'                '.AND.
+     &           CCANRI(JC).NE.'SURFANALYSISMASK'.AND.
+     &           CCANRI(JC).NE.'CLS INCR.HUMI2M '     ) THEN
+                INUMG=INUMG+1
+                CLTYP(INUMG)=CCANRI(JC)(1:4)
+                CLPARA(INUMG)=CCANRI(JC)(5:)
+                ILEV(INUMG)=0
+                JNUMG=INUMG-NBSOUT
+!  Send grid point field
+                IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
+                  CALL DIWRGRID(INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
+                ELSE
+                  DO J=1,NGPTOT
+                    ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
+                  ENDDO
+                ENDIF
+              ENDIF
+            ENDIF
+          ENDDO
 
+!*       4.4   SEND CLIMATOLOGICAL FIELDS
+
+          DO JV=1,NVSF
+            IFIELD=IFIELD+1
+            IF(IFIELD.GE.IBF.AND.IFIELD.LE.IEF) THEN
+              IFIELM=IFIELD-IBF+1
               IF(CVARSF(JV).NE.'                '.AND..NOT.LMCC01) THEN
-
                 INUMG=INUMG+1
                 CLTYP(INUMG)=CVARSF(JV)(1:4)
                 CLPARA(INUMG)=CVARSF(JV)(5:)
@@ -634,19 +620,15 @@
                     ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
                   ENDDO
                 ENDIF
-
               ENDIF
-
             ENDIF
           ENDDO
 
-          DO  JV=1,NVCLIP
+          DO JV=1,NVCLIP
             IFIELD=IFIELD+1
             IF(IFIELD.GE.IBF.AND.IFIELD.LE.IEF) THEN
               IFIELM=IFIELD-IBF+1
-
               IF(CVCLIP(JV).NE.'                '.AND..NOT.LMCC01) THEN
-
                 INUMG=INUMG+1
                 CLTYP(INUMG)=CVCLIP(JV)(1:4)
                 CLPARA(INUMG)=CVCLIP(JV)(5:)
@@ -660,19 +642,15 @@
                     ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
                   ENDDO
                 ENDIF
-
               ENDIF
-
             ENDIF
           ENDDO
 
-          DO  JV=1,NVCLIV
+          DO JV=1,NVCLIV
             IFIELD=IFIELD+1
             IF(IFIELD.GE.IBF.AND.IFIELD.LE.IEF) THEN
               IFIELM=IFIELD-IBF+1
-
               IF(CVCLIV(JV).NE.'                '.AND..NOT.LMCC01) THEN
-
                 INUMG=INUMG+1
                 CLTYP(INUMG)=CVCLIV(JV)(1:4)
                 CLPARA(INUMG)=CVCLIV(JV)(5:)
@@ -686,19 +664,15 @@
                     ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
                   ENDDO
                 ENDIF
-
               ENDIF
-
             ENDIF
           ENDDO
 
-          DO  JV=1,NVDIAG
+          DO JV=1,NVDIAG
             IFIELD=IFIELD+1
             IF(IFIELD.GE.IBF.AND.IFIELD.LE.IEF) THEN
               IFIELM=IFIELD-IBF+1
-
               IF(CVDIAG(JV).NE.'                ') THEN
-
                 INUMG=INUMG+1
                 CLTYP(INUMG)=CVDIAG(JV)(1:4)
                 CLPARA(INUMG)=CVDIAG(JV)(5:)
@@ -712,26 +686,20 @@
                     ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
                   ENDDO
                 ENDIF
-
               ENDIF
-
             ENDIF
           ENDDO
 
         ENDDO
 
       ELSE
-
         WRITE(UNIT=NULOUT,FMT='(A)')
-     &   ' WARNING !!!!!! SURFACE FIELDS NOT WRITTEN '
-
+     &        ' WARNING !!!!!! SURFACE FIELDS NOT WRITTEN '
       ENDIF   ! LRSUP.AND. ...
-
 
       NBGOUT=JNUMG   ! used in diwrgrid and wrdisfa
 
       INUMTOT=NBSOUT+NBGOUT
-
 
 ! RECEPTION ET ECRITURE DES CHAMPS
 
@@ -747,6 +715,10 @@
         ENDIF
       ENDDO
 
+      IF (NCONF.EQ.701.AND.LRPLANE) THEN
+         WRITE(NULOUT,*) ' vents CLS non multiplies par GM --> a coder'
+      ENDIF
+
       DO IFLD=1,NBGOUT
         JFLD=NBSOUT+IFLD
         IF (NAGDIO(1,IFLD).EQ.MYPROC) THEN
@@ -760,31 +732,26 @@
         ENDIF
       ENDDO
 
-
 !      -----------------------------------------------------------
-
-!*       5.0   WRITE OUT UPPER AIR GRID POINT FIELDS
-!              --------------------------------------
+!*       5.    WRITE OUT UPPER AIR GRID POINT FIELDS.
+!              -------------------------------------
 
       IF (LGPUA) THEN
         CALL ABOR1('WRMLPPADM : LGPUA NOT YET IMPLEMENTED ')
       ENDIF
 
 !     ------------------------------------------------------------------
-
-!*       7.    WRITE INSTANTANEOUS DIAGNOSTICS
+!*       7.    WRITE INSTANTANEOUS DIAGNOSTICS.
 !              -------------------------------
 
       IF (LXFU.AND.LFBDAP.AND.
      &    (CDCONF.EQ.'A'.OR.CDCONF.EQ.'F'.OR.CDCONF.EQ.'X')) THEN
         CALL WRXFUDM(NTRJSH)
       ENDIF
-      IF (NCONF .EQ. 701) CALL WRCANDM(NTRJSH)
 
 !     ------------------------------------------------------------------
-
-!*       8.    WRITE CUMULATED DIAGNOSTICS
-!              ----------------------------
+!*       8.    WRITE CUMULATED DIAGNOSTICS.
+!              ---------------------------
 
       IF (LCUMFU.AND.LFBDAP.AND.
      &    (((CDCONF.EQ.'A'.OR.CDCONF.EQ.'F').AND.(NSTEP.GT.0)).OR.
@@ -793,16 +760,13 @@
       ENDIF
 
 !     ------------------------------------------------------------------
-
-!*       9.    WRITE MODEL COORDINATES
-!              ------------------------
+!*       9.    WRITE MODEL COORDINATES.
+!              -----------------------
 
       IF(LCOORD) THEN
         CALL ABOR1('WRMLPPADM : LCOORD NOT YET IMPLEMENTED ')
       ENDIF
 
 !     ------------------------------------------------------------------
-
-
       RETURN
       END SUBROUTINE WRMLPPADM

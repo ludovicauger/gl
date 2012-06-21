@@ -9,12 +9,12 @@
       USE PARDIMO  , ONLY : JPNOTP
       USE PARCMA   , ONLY : JPMXVAR
       USE YOMDIMO  , ONLY : NOBTOT
-      USE YOMCT0   , ONLY : LELAM
+      USE YOMCT0   , ONLY : LELAM    ,LMESSP   ,NPROC
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
       USE YOMANCS  , ONLY : RMDI
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMBFL   ,
      &            NCMBRIL  ,NCMOTP   ,NCMNLV   ,NCMLAT   ,NCMALT   ,
-     &            NCMTLA
+     &            NCMTLA   ,NCMSTD
       USE YOMCMBDY , ONLY : NCMVNM   ,NCMFLG   ,NCMPPP   ,NCMPRL   ,
      &            NCMFOE   ,NCMFGE   ,NCMFGC1  ,NCMRBPIO ,NCMRBOE
       USE YOMVNMB  , ONLY : NVNUMB
@@ -27,15 +27,19 @@
       USE QAKEKI   , ONLY : NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,
      &            NCQECO   ,NCQEPC   ,NCQEPI   ,NCQEIN   ,NCLNIN
       USE QAVARA   , ONLY : NVXINV   ,NVMXINV
+      USE YOMMP    , ONLY : MYPROC
 
       IMPLICIT LOGICAL(L)
 
-      INTEGER INBCL(JPMXVAR,JPNOTP,0:25), ICUMCL(JPMXVAR,JPNOTP,0:22)
-      INTEGER ITOT (JPMXVAR,JPNOTP)     , IREJ(JPMXVAR,JPNOTP,0:1)
-      REAL    ZMRE (JPMXVAR,JPNOTP,2)   , ZSTRET(2)
+      INTEGER INBCLL(JPMXVAR,JPNOTP,0:25), ICUMCL(JPMXVAR,JPNOTP,0:22)
+      INTEGER INBCLG(JPMXVAR,JPNOTP,0:25)
+      INTEGER ITOT (JPMXVAR,JPNOTP), IREJL(JPMXVAR,JPNOTP,0:1)
+      INTEGER IREJG(JPMXVAR,JPNOTP,0:1)
+      REAL    ZSTRET(2)
+      REAL    ZMREL (JPMXVAR,JPNOTP,2), ZMREG (JPMXVAR,JPNOTP,2)
       LOGICAL LLTYP(JPNOTP)
       CHARACTER*32 CLNOM(JPMXVAR)
-      INTEGER , DIMENSION(:,:),   ALLOCATABLE :: ICODW
+      INTEGER , DIMENSION(:,:), ALLOCATABLE :: ICODW
 
 #include "fcobs.h"
 #include "qastat.h"
@@ -66,19 +70,20 @@
       CLNOM(58)= ' HUMIDITE RELATIVE DE COUCHE    '
 
       ITOT (:,:)   = 0
-      IREJ (:,:,:) = 0
-      ZMRE (:,:,:) = 0.
-      INBCL(:,:,:) = 0
+      IREJL (:,:,:) = 0
+      ZMREL (:,:,:) = 0.
+      INBCLL(:,:,:) = 0
+      INBCLG(:,:,:) = 0
 
       ZPRB = RMDI
       ILEN = 1
       IWAG = 0
+      LLTYP(:) = .FALSE.
 
 ! On n'est pas en multi-taches, donc ITASK doit valoir 1.
       ITASK = 1
 
 !  dimensionnement de ICODW
-!  ------------------------
       IXNLV = 1
       DO JO=1,NOBTOT
         IADO  = MOBPNT(JO)
@@ -99,6 +104,13 @@
 
         IADO = MOBPNT(JOBS)
         IF ( LELAM .AND. ROBSAR(IADO+NCMTLA).EQ.RMDI ) CYCLE
+
+!  retrait du halo nec dans le cas distribue
+        IF ( LMESSP.AND.(NPROC.GT.1) ) THEN
+          ISTD = INTREA(ROBSAR(IADO+NCMSTD))
+          IHALO = KBITLU(ISTD,9,1)
+          IF (IHALO.EQ.1) CYCLE
+        ENDIF
 
         IRLN      = INTREA(ROBSAR(IADO+NCMRLN))
         ITY       = INTREA(ROBSAR(IADO+NCMOTP))
@@ -195,18 +207,18 @@
               IRG = 25
             ELSE
               IRG = MIN(22,INT(5.*ZRG))
-              ZMRE(INM,ITY,1) = ZMRE(INM,ITY,1) + ZRES
-              ZMRE(INM,ITY,2) = ZMRE(INM,ITY,2) + ZRES**2
+              ZMREL(INM,ITY,1) = ZMREL(INM,ITY,1) + ZRES
+              ZMREL(INM,ITY,2) = ZMREL(INM,ITY,2) + ZRES**2
             ENDIF
           ELSE
             ZRG = 0.
             IRG = 23 + IFLGLNB
           ENDIF
 
-          INBCL(INM,ITY,IRG) = INBCL(INM,ITY,IRG) + 1
+          INBCLL(INM,ITY,IRG) = INBCLL(INM,ITY,IRG) + 1
 
           IF ( ZRG.GE.RCOEFK(ITY,INMS) )
-     &     IREJ(INM,ITY,IFLGLNB) = IREJ(INM,ITY,IFLGLNB)+1
+     &     IREJL(INM,ITY,IFLGLNB) = IREJL(INM,ITY,IFLGLNB)+1
 
 !  ecriture des flags de rejet
 !  ---------------------------
@@ -251,13 +263,19 @@
 
 !  calcul de divers totaux pour impression
 !  ---------------------------------------
+
+      IDIM=JPMXVAR*JPNOTP*26
+      CALL CASND1(INBCLL,INBCLG,IDIM,10)
+      IDIM=JPMXVAR*JPNOTP*2
+      CALL CASNDR1(ZMREL,ZMREG,IDIM,11)
+
       DO JTY = 1 , JPNOTP
         IF ( .NOT. LLTYP(JTY) ) CYCLE
         LLTYP(JTY) = .FALSE.
 
         DO JNM = 1 , JPMXVAR
           DO JJ = 0 , 22
-            ITOT(JNM,JTY) = ITOT(JNM,JTY) + INBCL(JNM,JTY,JJ)
+            ITOT(JNM,JTY) = ITOT(JNM,JTY) + INBCLG(JNM,JTY,JJ)
             ICUMCL(JNM,JTY,JJ) = ITOT(JNM,JTY)
           ENDDO
           IF (ITOT(JNM,JTY).NE.0) LLTYP(JTY) = .TRUE.
@@ -274,6 +292,14 @@
       DO JOBS = 1 , NOBTOT
         IADO   = MOBPNT(JOBS)
         IF ( LELAM .AND. ROBSAR(IADO+NCMTLA).EQ.RMDI ) CYCLE
+
+!  Retrait du halo nec dans le cas distribue
+        IF ( LMESSP.AND.(NPROC.GT.1) ) THEN
+          ISTD = INTREA(ROBSAR(IADO+NCMSTD))
+          IHALO = KBITLU(ISTD,9,1)
+          IF (IHALO.EQ.1) CYCLE
+        ENDIF
+
         ICMHLN = INTREA(ROBSAR(IADO+NCMHLN))
         ICMBLN = INTREA(ROBSAR(IADO+NCMBLN))
         ITY    = INTREA(ROBSAR(IADO+NCMOTP))
@@ -315,7 +341,7 @@
                   IFLGB = KBIT1OU0(IFLGB,ICEPBF2,NCQFIN)
                   ROBSAR(IADWB+NCMFLG) = REAINT(IFLGB)
                   INMB  = NVMXINV(IVNMB)
-                  IREJ(INMB,ITY,IFLGLNB)=IREJ(INMB,ITY,IFLGLNB)+1
+                  IREJL(INMB,ITY,IFLGLNB)=IREJL(INMB,ITY,IFLGLNB)+1
                 ENDIF
 
               ENDIF
@@ -334,57 +360,66 @@
 
   400 CONTINUE
 
-      WRITE (NULOUT,411) IWAG
+      IDIM=JPMXVAR*JPNOTP*2
+      CALL CASND1(IREJL,IREJG,IDIM,12)
 
-      DO JTY = 1 , JPNOTP
-        IF ( .NOT.LLTYP(JTY) ) CYCLE
-        WRITE (NULOUT,412) JTY
+      IF (MYPROC.EQ.1) THEN
 
-        DO JNM = 1 , JPMXVAR
-          IF ( ITOT(JNM,JTY ).EQ.0) CYCLE
-          WRITE (NULOUT,'(A32,/)') CLNOM(JNM)
-          WRITE (NULOUT,421) (REAL(J)/100., J=20,440,20)
-          WRITE (NULOUT,420) (INBCL(JNM,JTY,JJ), JJ=0,21)
-          WRITE (NULOUT,421) (100.*REAL(INBCL(JNM,JTY,JJ))/
-     &         MAX(1.,REAL(ICUMCL(JNM,JTY,22))), JJ=0,21)
-          WRITE (NULOUT,421) (100.*REAL(ICUMCL(JNM,JTY,JJ))/
-     &         MAX(1.,REAL(ICUMCL(JNM,JTY,22))), JJ=0,21)
-          WRITE (NULOUT,413)
-          ILN = REAL(INBCL(JNM,JTY,25))+REAL(INBCL(JNM,JTY,24))
-          WRITE (NULOUT,419) ' WAGONS REJETES : ', IREJ(JNM,JTY,0),
-     &       ' (',100.*REAL(IREJ(JNM,JTY,0))/REAL(ITOT(JNM,JTY)),
-     &       '% )  plus',INBCL(JNM,JTY,23),' ELIMINES (',100.*
-     &       REAL(INBCL(JNM,JTY,23))/REAL(ITOT(JNM,JTY)),
-     &       '% )   -  LISTE NOIRE ( ',ILN,' ) : ',INBCL(JNM,JTY,24),
-     &       ' ELIMINES  et  ',IREJ(JNM,JTY,1),' REJETES (',100.*
-     &       REAL(IREJ(JNM,JTY,1))/MAX(1.,REAL(ILN)),'% )'
-          WRITE (NULOUT,413)
+        WRITE (NULOUT,411) IWAG
+
+        DO JTY = 1 , JPNOTP
+          IF ( .NOT.LLTYP(JTY) ) CYCLE
+          WRITE (NULOUT,412) JTY
+
+          DO JNM = 1 , JPMXVAR
+            IF ( ITOT(JNM,JTY ).EQ.0) CYCLE
+            WRITE (NULOUT,'(A32,/)') CLNOM(JNM)
+            WRITE (NULOUT,421) (REAL(J)/100., J=20,440,20)
+            WRITE (NULOUT,420) (INBCLG(JNM,JTY,JJ), JJ=0,21)
+            WRITE (NULOUT,421) (100.*REAL(INBCLG(JNM,JTY,JJ))/
+     &           MAX(1.,REAL(ICUMCL(JNM,JTY,22))), JJ=0,21)
+            WRITE (NULOUT,421) (100.*REAL(ICUMCL(JNM,JTY,JJ))/
+     &           MAX(1.,REAL(ICUMCL(JNM,JTY,22))), JJ=0,21)
+            WRITE (NULOUT,413)
+            ILN = REAL(INBCLG(JNM,JTY,25))+REAL(INBCLG(JNM,JTY,24))
+            WRITE (NULOUT,419) ' WAGONS REJETES : ', IREJG(JNM,JTY,0),
+     &         ' (',100.*REAL(IREJG(JNM,JTY,0))/REAL(ITOT(JNM,JTY)),
+     &         '% )  plus',INBCLG(JNM,JTY,23),' ELIMINES (',100.*
+     &         REAL(INBCLG(JNM,JTY,23))/REAL(ITOT(JNM,JTY)),
+     &         '% )   -  LISTE NOIRE ( ',ILN,' ) : ',INBCLG(JNM,JTY,24),
+     &         ' ELIMINES  et  ',IREJG(JNM,JTY,1),' REJETES (',100.*
+     &         REAL(IREJG(JNM,JTY,1))/MAX(1.,REAL(ILN)),'% )'
+            WRITE (NULOUT,413)
+          ENDDO
+
         ENDDO
-
-      ENDDO
 
 !  Impressions de resultats statistiques supplementaires
 !  -----------------------------------------------------
 
-      ZEPS = 0.000001
-      WRITE (NULOUT,414)
+        ZEPS = 0.000001
+        WRITE (NULOUT,414)
 
-      DO JTY = 1 , JPNOTP
-        IF (.NOT.LLTYP(JTY)) CYCLE
-        WRITE (NULOUT,412) JTY
+        DO JTY = 1 , JPNOTP
+          IF (.NOT.LLTYP(JTY)) CYCLE
+          WRITE (NULOUT,412) JTY
 
-        DO JNM = 1 , JPMXVAR
-          IF ( ITOT(JNM,JTY) .LE. 0 ) CYCLE
-          WRITE (NULOUT,417) CLNOM(JNM), 'OBS-MOD = ',
-     &         ZMRE(JNM,JTY,1)/ITOT(JNM,JTY), ' SIGMA = ',
-     &         SQRT(ABS(ZMRE(JNM,JTY,2)/ITOT(JNM,JTY)+ZEPS-
-     &         (ZMRE(JNM,JTY,1)/ITOT(JNM,JTY))**2)),
-     &         ' (',ITOT(JNM,JTY), ')'
+          DO JNM = 1 , JPMXVAR
+            IF ( ITOT(JNM,JTY) .LE. 0 ) CYCLE
+            WRITE (NULOUT,417) CLNOM(JNM), 'OBS-MOD = ',
+     &           ZMREG(JNM,JTY,1)/ITOT(JNM,JTY), ' SIGMA = ',
+     &           SQRT(ABS(ZMREG(JNM,JTY,2)/ITOT(JNM,JTY)+ZEPS-
+     &           (ZMREG(JNM,JTY,1)/ITOT(JNM,JTY))**2)),
+     &           ' (',ITOT(JNM,JTY), ')'
+          ENDDO
+
         ENDDO
 
-      ENDDO
+        WRITE (NULOUT,416)
+        call flush(nulout)
 
-      WRITE (NULOUT,416)
+      ENDIF
+
       DEALLOCATE(ICODW)
 
 !  formats

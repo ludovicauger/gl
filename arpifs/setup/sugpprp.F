@@ -9,7 +9,7 @@
      &            NCWV     ,NCXP     ,NVSF     ,NVCLIP   ,NVCLIV   ,
      &            NVCLIN   ,NVCLIA   ,NVCLIG   ,NVCLIU   ,NVRADF   ,
      &            NVEXTR   ,NVXTR2   ,NVDIAG   ,NCRADF   ,NCEXTR   ,
-     &            NVCLIX   ,NPH0     ,NPH5     ,NPH9
+     &            NVCLIX   ,NPH0     ,NPH5     ,NPH9     ,NVCAN
       USE YOMNUD   , ONLY : NFNUDG   ,LNUDRM   ,LNUDSD   ,LNUDSM   ,
      &            LNUDST
       USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT
@@ -18,7 +18,7 @@
       USE PTRGP0   , ONLY : MGP0     ,MOCEAN0  ,MSOILB0  ,MVEGET0  ,
      &            MSNOWC0  ,MSNOWG0  ,MRESVR0  ,MWAVES0  ,MEXTRP0  ,
      &            MXTRP20  ,MTSLNU0  ,MQLINU0  ,MFSNNU0  ,MTRENU0  ,
-     &            MWRENU0
+     &            MWRENU0  ,MCANRI0
       USE PTRGP9   , ONLY : MGP9     ,MOCEAN9  ,MSOILB9  ,MVEGET9  ,
      &            MSNOWC9  ,MSNOWG9  ,MRESVR9  ,MWAVES9  ,MEXTRP9  ,
      &            MXTRP29  ,MTSLNU9  ,MQLINU9  ,MFSNNU9  ,MTRENU9  ,
@@ -52,7 +52,7 @@
      &            MVDISSHF ,MVDIE    ,MVDCSF   ,MVDLSSF  ,MVDZ0F   ,
      &            MVDLZ0H  ,MVDTCW   ,MVDTCWV  ,MVDTCO3  ,MVDSSRD  ,
      &            MVDSTRD  ,MVCLIX   ,MVXTSC   ,MVXSNO   ,MVXPWS   ,
-     &            MVXSAB   , MVXD2    ,
+     &            MVXSAB   ,MVXD2    ,
      &            MVXPWP   ,MVXORO   ,MVXTPC   ,MVXWPC
       USE PTRGPD5  , ONLY : MGPD5    ,MVARSF5  ,MVCLIP5  ,MVCLIV5  ,
      &            MVCLIN5  ,MVCLIA5  ,MVCLIG5  ,MVCLIU5  ,MVRADF5  ,
@@ -119,13 +119,12 @@
 !        Modified 97-07-23 by Cristina Madeira (ISBA Fields in FULL-POS)
 !     ------------------------------------------------------------------
 #endif
+
       IMPLICIT LOGICAL(L)
 
-
 !     ------------------------------------------------------------------
-
-!*    1.   COMPUTE RELATIVE POINTERS FOR SURFACE PROGNOSTIC VAR.
-!          -----------------------------------------------------
+!*      1.  COMPUTE RELATIVE POINTERS FOR SURFACE PROGNOSTIC VAR.
+!           ----------------------------------------------------
 
       INDEF=-999999
       IPTR=1
@@ -280,10 +279,18 @@
       MXTRP25=MXTRP20
       MXTRP21=MXTRP20
 
-!     ------------------------------------------------------------------
+!*    1.10   CANRI
 
-!*    2.   COMPUTE RELATIVE POINTERS FOR SURFACE CLIM. VAR.
-!          ------------------------------------------------
+      IF (NVCAN.GT.0 ) THEN
+        MCANRI0=IPTR
+        IPTR=IPTR+NVCAN
+      ELSE
+        MCANRI0=INDEF
+      ENDIF
+
+!     ------------------------------------------------------------------
+!*      2.  COMPUTE RELATIVE POINTERS FOR SURFACE CLIM. VAR.
+!           ------------------------------------------------
 
       IPTR=NGPP*(NPH0+NPH9) + 1
       MGPD=IPTR
@@ -966,118 +973,90 @@
       ENDIF
 
 !     ------------------------------------------------------------------
-
-!*    3. PRINTS
-!        ------
+!*      3.  PRINTS
+!           ------
 
       IF (LOUTPUT.AND.NPRINTLEV.GE.1) THEN
         I=NULOUT
         WRITE(I,'('' SUGPPRP PRINTS'')')
 
         WRITE(I,'('' MGP0    ='',I8,'' MGP9    ='',I8,'' MGPD    ='',
-     &   I8)')
-     &   MGP0,MGP9,MGPD
+     &            I8)')  MGP0,MGP9,MGPD
         WRITE(I,'('' MOCEAN0 ='',I8,'' MOCEAN9 ='',I8,'' MOCEAN1 ='',
-     &   I8)')
-     &   MOCEAN0,MOCEAN9,MOCEAN1
+     &            I8)')  MOCEAN0,MOCEAN9,MOCEAN1
         WRITE(I,'('' MSOILB0 ='',I8,'' MSOILB9 ='',I8,'' MSOILB1 ='',
-     &   I8)')
-     &   MSOILB0,MSOILB9,MSOILB1
+     &            I8)')  MSOILB0,MSOILB9,MSOILB1
         WRITE(I,'('' MTSLNU0 ='',I8,'' MTSLNU9 ='',I8,'' MTSLNU1 ='',
-     &   I8)')
-     &   MTSLNU0,MTSLNU9,MTSLNU1
+     &            I8)')  MTSLNU0,MTSLNU9,MTSLNU1
         WRITE(I,'('' MQLINU0 ='',I8,'' MQLINU9 ='',I8,'' MQLINU1 ='',
-     &   I8)')
-     &   MQLINU0,MQLINU9,MQLINU1
+     &            I8)')  MQLINU0,MQLINU9,MQLINU1
         WRITE(I,'('' MVEGET0 ='',I8,'' MVEGET9 ='',I8,'' MVEGET1 ='',
-     &   I8)')
-     &   MVEGET0,MVEGET9,MVEGET1
+     &            I8)')  MVEGET0,MVEGET9,MVEGET1
         WRITE(I,'('' MSNOWC0 ='',I8,'' MSNOWC9 ='',I8,'' MSNOWC1 ='',
-     &   I8)')
-     &   MSNOWC0,MSNOWC9,MSNOWC1
+     &            I8)')  MSNOWC0,MSNOWC9,MSNOWC1
         WRITE(I,'('' MSNOWG0 ='',I8,'' MSNOWG9 ='',I8,'' MSNOWG1 ='',
-     &   I8)')
-     &   MSNOWG0,MSNOWG9,MSNOWG1
+     &            I8)')  MSNOWG0,MSNOWG9,MSNOWG1
         WRITE(I,'('' MRESVR0 ='',I8,'' MRESVR9 ='',I8,'' MRESVR1 ='',
-     &   I8)')
-     &   MRESVR0,MRESVR9,MRESVR1
+     &            I8)')  MRESVR0,MRESVR9,MRESVR1
         WRITE(I,'('' MTRENU0 ='',I8,'' MTRENU9 ='',I8,'' MTRENU1 ='',
-     &   I8)')
-     &   MTRENU0,MTRENU9,MTRENU1
+     &            I8)')  MTRENU0,MTRENU9,MTRENU1
         WRITE(I,'('' MWRENU0 ='',I8,'' MWRENU9 ='',I8,'' MWRENU1 ='',
-     &   I8)')
-     &   MWRENU0,MWRENU9,MWRENU1
+     &            I8)')  MWRENU0,MWRENU9,MWRENU1
         WRITE(I,'('' MWAVES0 ='',I8,'' MWAVES9 ='',I8,'' MWAVES1 ='',
-     &   I8)')
-     &   MWAVES0,MWAVES9,MWAVES1
+     &            I8)')  MWAVES0,MWAVES9,MWAVES1
         WRITE(I,'('' MEXTRP0 ='',I8,'' MEXTRP9 ='',I8,'' MEXTRP1 ='',
-     &   I8)')
-     &   MEXTRP0,MEXTRP9,MEXTRP1
+     &            I8)')  MEXTRP0,MEXTRP9,MEXTRP1
         WRITE(I,'('' MXTRP20 ='',I8,'' MXTRP29 ='',I8,'' MXTRP21 ='',
-     &   I8)')
-     &   MXTRP20,MXTRP29,MXTRP21
+     &            I8)')  MXTRP20,MXTRP29,MXTRP21
+        WRITE(I,'('' MCANRI0 ='',I8)')  MCANRI0
 
         WRITE(I,'('' MVARSF  ='',I8,'' MVFZOF  ='',I8,'' MVFALBF ='',I8,
-     &   '' MVFEMISF='',I8,'' MVFGETRL='',I8,'' MVFITM  ='',I8,/,
-     &   '' MVFVEG  ='',I8,'' MVFVRLAN='',I8,'' MVFVRLDI='',I8,
-     &   '' MVFZ0RLF='',I8,'' MVFALBSF='',I8,/,
-     &   '' MVFCONT ='',I8,'' MVFSST  ='',I8,/,
-     &   '' MVFSIG  ='',I8,'' MVFASQ  ='',I8,'' MVFLZ0H ='',I8)')
-     &   MVARSF,  MVFZ0F,  MVFALBF,
-     &   MVFEMISF,MVFGETRL,MVFITM,
-     &   MVFVEG,  MVFVRLAN,MVFVRLDI,
-     &   MVFZ0RLF,MVFALBSF,
-     &   MVFCONT, MVFSST,
-     &   MVFSIG,  MVFASQ,  MVFLZ0H
+     &    '' MVFEMISF='',I8,'' MVFGETRL='',I8,'' MVFITM  ='',I8,/,
+     &    '' MVFVEG  ='',I8,'' MVFVRLAN='',I8,'' MVFVRLDI='',I8,
+     &    '' MVFZ0RLF='',I8,'' MVFALBSF='',I8,/,
+     &    '' MVFCONT ='',I8,'' MVFSST  ='',I8,/,
+     &    '' MVFSIG  ='',I8,'' MVFASQ  ='',I8,'' MVFLZ0H ='',I8)')
+     &      MVARSF,MVFZ0F,MVFALBF,MVFEMISF,MVFGETRL,MVFITM,MVFVEG,
+     &      MVFVRLAN,MVFVRLDI,MVFZ0RLF,MVFALBSF,MVFCONT, MVFSST,
+     &      MVFSIG,MVFASQ,MVFLZ0H
         WRITE(I,'('' MVCLIP  ='',I8,'' MVPTPC  ='',I8,'' MVPWPC  ='',
-     &   I8)')
-     &   MVCLIP,  MVPTPC,  MVPWPC
+     &            I8)')  MVCLIP,MVPTPC,MVPWPC
         WRITE(I,'('' MVCLIV  ='',I8,'' MVVIVEG ='',I8,'' MVVRSMIN='',I8,
      &          /,'' MVVARG  ='',I8,'' MVVSAB  ='',I8,'' MVVD2   ='',I8,
      &          /,'' MVVLAI  ='',I8,'' MVVHV   ='',I8,'' MVVZ0H  ='',I8)
-     &          ') 
-     &   MVCLIV, MVVIVEG, MVVRSMIN, 
-     &   MVVARG, MVVSAB,  MVVD2, 
-     &   MVVLAI, MVVHV,  MVVZ0H
+     &          ')
+     &      MVCLIV,MVVIVEG,MVVRSMIN,MVVARG,MVVSAB,MVVD2,MVVLAI,MVVHV,
+     &      MVVZ0H
         WRITE(I,'('' MVCLIN  ='',I8,'' MVNTOP  ='',I8,'' MVNBAS  ='',I8,
-     &   '' MVNACPR ='',I8,'' MVNNEBH ='',I8)')
-     &   MVCLIN, MVNTOP, MVNBAS,
-     &   MVNACPR,MVNNEBH
+     &            '' MVNACPR ='',I8,'' MVNNEBH ='',I8)')
+     &      MVCLIN,MVNTOP,MVNBAS,MVNACPR,MVNNEBH
         WRITE(I,'('' MVCLIA  ='',I8,'' MVAESEA ='',I8,'' MVAELAN ='',I8,
-     &   '' MVAEURB ='',I8,'' MVAEDES ='',I8)')
-     &   MVCLIA, MVAESEA,MVAELAN,
-     &   MVAEURB,MVAEDES
+     &            '' MVAEURB ='',I8,'' MVAEDES ='',I8)')
+     &      MVCLIA,MVAESEA,MVAELAN,MVAEURB,MVAEDES
         WRITE(I,'('' MVCLIG  ='',I8,'' MVGICFR ='',I8,'' MVGSOUP ='',I8,
-     &   '' MVGIRUP ='',I8,'' MVGCHSS ='',I8,/,
-     &   '' MVGEVAP ='',I8,'' MVGTAUX ='',I8,'' MVGTAUY='',I8)')
-     &   MVCLIG, MVGICFR,MVGSOUP,
-     &   MVGIRUP,MVGCHSS, 
-     &   MVGEVAP,MVGTAUX,MVGTAUY
+     &            '' MVGIRUP ='',I8,'' MVGCHSS ='',I8,/,'' MVGEVAP ='',
+     &            I8,'' MVGTAUX ='',I8,'' MVGTAUY ='',I8)')
+     &      MVCLIG,MVGICFR,MVGSOUP,MVGIRUP,MVGCHSS,MVGEVAP,MVGTAUX,
+     &      MVGTAUY
         WRITE(I,'('' MVRADF  ='',I8,'' MVREMTD ='',I8,'' MVREMTU ='',I8,
-     &   '' MVRTRSW ='',I8,/,
-     &   '' MVRCLFR ='',I8,'' MVRCLLW ='',I8,'' MVRCLIW ='',I8)')
-     &   MVRADF, MVREMTD,MVREMTU,MVRTRSW,
-     &   MVRCLFR,MVRCLLW,MVRCLIW
-        WRITE(I,'('' MVDIAG  ='',I8)')
-     &   MVDIAG 
+     &            '' MVRTRSW ='',I8,/,'' MVRCLFR ='',I8,
+     &            '' MVRCLLW ='',I8,'' MVRCLIW ='',I8)')
+     &      MVRADF,MVREMTD,MVREMTU,MVRTRSW,MVRCLFR,MVRCLLW,MVRCLIW
+        WRITE(I,'('' MVDIAG  ='',I8)')  MVDIAG 
         WRITE(I,'('' MVCLIX  ='',I8,'' MVXTSC  ='',I8,
-     &   '' MVXSNO  ='',I8,'' MVXPWS  ='',I8,''  MVXPWP ='',I8,/,
-     &   '' MVXORO  ='',I8,'' MVXTPC  ='',I8,''  MVXWPC ='',I8,/,
-     &   '' MVXSAB  ='',I8,'' MVXD2   ='',I8)')
-     &   MVCLIX, MVXTSC,
-     &   MVXSNO, MVXPWS, MVXPWP,
-     &   MVXORO, MVXTPC, MVXWPC,
-     &   MVXSAB, MVXD2
+     &    '' MVXSNO  ='',I8,'' MVXPWS  ='',I8,''  MVXPWP ='',I8,/,
+     &    '' MVXORO  ='',I8,'' MVXTPC  ='',I8,''  MVXWPC ='',I8,/,
+     &    '' MVXSAB  ='',I8,'' MVXD2   ='',I8)')
+     &      MVCLIX,MVXTSC,MVXSNO,MVXPWS,MVXPWP,MVXORO,MVXTPC,MVXWPC,
+     &      MVXSAB,MVXD2
       ENDIF
 
 !     ------------------------------------------------------------------
-
-!*    4. CONTROL INITIALIZATIONS OF POINTERS FOR POST-PROCESSING
-!        -------------------------------------------------------
+!*      4.  CONTROL INITIALIZATIONS OF POINTERS FOR POST-PROCESSING
+!           -------------------------------------------------------
 
       CALL FPINIPHY(INDEF)
 
 !     ------------------------------------------------------------------
-
       RETURN
       END SUBROUTINE SUGPPRP

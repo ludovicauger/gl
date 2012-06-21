@@ -8,14 +8,12 @@
 !****-------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : NCONF
-      USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG
+      USE YOMDIM   , ONLY : NFLEVG
       USE YOMDIMO  , ONLY : NOBTOT
       USE YOMGEM   , ONLY : NBDYSZ
       USE YOMLUN   , ONLY : NULOUT
       USE QALORI   , ONLY : QCAGUE   ,QCAOBS
-      USE QAGPSF   , ONLY : RT2M5    ,RH2M5    ,RU10M5   ,RV10M5   ,
-     &            RSGHUM   ,RSGPHI   ,RSGSST   ,RH2HIS
-      USE QAETZS   , ONLY : ETPZSOL  ,ETAZSOL
+      USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI   ,RSGSST
 
       IMPLICIT LOGICAL (L)
 
@@ -26,44 +24,21 @@
       IF (NCONF/100.NE.7) RETURN
 
       ALLOCATE(QCAOBS(2,NOBTOT))
-      ALLOCATE(QCAGUE (2,NBDYSZ))
-      ALLOCATE(RT2M5  (NDLON,NDGL))
-      ALLOCATE(RH2M5  (NDLON,NDGL))
-      ALLOCATE(RU10M5 (NDLON,NDGL))
-      ALLOCATE(RV10M5 (NDLON,NDGL))
-      ALLOCATE(ETPZSOL(NDLON,NDGL))
-      ALLOCATE(ETAZSOL(NDLON,NDGL))
-      ALLOCATE(RSGSST (NBDYSZ))
-      ALLOCATE(RSGPHI (NBDYSZ,NFLEVG))
-      ALLOCATE(RSGHUM (NBDYSZ,NFLEVG))
-      ALLOCATE(RH2HIS (NDLON,NDGL))
+      ALLOCATE(QCAGUE(2,NBDYSZ))
+      ALLOCATE(RSGSST(NBDYSZ))
+      ALLOCATE(RSGPHI(NFLEVG,NBDYSZ))
+      ALLOCATE(RSGHUM(NFLEVG,NBDYSZ))
 
       WRITE(NULOUT,9990)
      &     'QCAOBS    ',SIZE(QCAOBS    ),SHAPE(QCAOBS    )
       WRITE(NULOUT,9990)
      &     'QCAGUE    ',SIZE(QCAGUE    ),SHAPE(QCAGUE    )
       WRITE(NULOUT,9990)
-     &     'RT2M5     ',SIZE(RT2M5     ),SHAPE(RT2M5     )
-      WRITE(NULOUT,9990)
-     &     'RH2M5     ',SIZE(RH2M5     ),SHAPE(RH2M5     )
-      WRITE(NULOUT,9990)
-     &     'RU10M5    ',SIZE(RU10M5    ),SHAPE(RU10M5    )
-      WRITE(NULOUT,9990)
-     &     'RV10M5    ',SIZE(RV10M5    ),SHAPE(RV10M5    )
-      WRITE(NULOUT,9990)
-     &     'ETPZSOL   ',SIZE(ETPZSOL   ),SHAPE(ETPZSOL   )
-      WRITE(NULOUT,9990)
-     &     'ETAZSOL   ',SIZE(ETAZSOL   ),SHAPE(ETAZSOL   )
-      WRITE(NULOUT,9990)
      &     'RSGSST    ',SIZE(RSGSST    ),SHAPE(RSGSST    )
       WRITE(NULOUT,9990)
      &     'RSGPHI    ',SIZE(RSGPHI    ),SHAPE(RSGPHI    )
       WRITE(NULOUT,9990)
      &     'RSGHUM    ',SIZE(RSGHUM    ),SHAPE(RSGHUM    )
-      WRITE(NULOUT,9990)
-     &     'RH2HIS    ',SIZE(RH2HIS    ),SHAPE(RH2HIS    )
-
-      RH2HIS(:,:) = 0.
 
 !**----------------------------------------------------------------------
  9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

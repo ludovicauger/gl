@@ -331,6 +331,8 @@
 
 !        1.9 Prepare preprocessing operators
 
+      ILV100=0
+
       IF (CDJBTYPE=='NONSEP93') THEN
 !     This switch activates the preparation of internal post-processing
         LLINTP=.TRUE.

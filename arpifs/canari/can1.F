@@ -23,6 +23,7 @@
 !    - SUOBS  : chargement des observations en memoire
 !    - SUINIF : initialisation des champs du modele
 !    - CANALI : lecture des NAMELIST necessaires a CANARI
+!    - CAEXCO : echange d'obs entre processeurs si LMESSP=.T.
 !    - CASINO : initialisations supplementaires
 !    - CANARI : analyse par interpolation optimale
 !    - SPNORM : impression des normes des champs spectraux
@@ -38,17 +39,15 @@
 !                - execution de l'analyse
 !--------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NCONF    ,LELAM
+      USE YOMCT0   , ONLY : NCONF    ,LELAM    ,LMESSP
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
       USE YOMLUN   , ONLY : NULOUT
 
       IMPLICIT LOGICAL (L)
 
-
 !-----------------------------------------------------------------------
 !  - 1 -  CONTROLE DE LA CONFIGURATION
 !         ----------------------------
-
 
       IF ( NCONF.NE.701 ) THEN
         WRITE (NULOUT,803) NCONF
@@ -60,7 +59,6 @@
 !-----------------------------------------------------------------------
 !  - 2 -  INITIALISATIONS DE COMMON ET AUTRES VARIABLES
 !         ---------------------------------------------
-
 
 !  - 2.1 -  initialisation des COMMON et var. de niveaux 1, 2 et 3
 
@@ -75,13 +73,11 @@
 !  - 3 -  CHARGEMENT DES OBSERVATIONS
 !         ---------------------------
 
-
       CALL SUOBS
 
 !-----------------------------------------------------------------------
 !  - 4 -  CHARGEMENT DE L'EBAUCHE
 !         -----------------------
-
 
       IF ( LELAM ) THEN
         CALL ELSAC
@@ -96,20 +92,23 @@
 !  - 5 -  LECTURE ET IMPRESSIONS DES NAMELIST NECESSAIRES A CANARI
 !         --------------------------------------------------------
 
-
       CALL CANALI
 
 !-----------------------------------------------------------------------
-!  - 6 -  INITIALISATIONS SPECIFIQUES
-!         ---------------------------
+!  - 6 -  ECHANGE D'OBS ENTRE PROCESSEURS
+!         -------------------------------
 
+      IF (LMESSP) CALL CAEXCO
+
+!-----------------------------------------------------------------------
+!  - 7 -  INITIALISATIONS SPECIFIQUES
+!         ---------------------------
 
       CALL CASINO
 
 !--------------------------------------------------------------------
-!  - 7 -  LANCEMENT DE L'ANALYSE
+!  - 8 -  LANCEMENT DE L'ANALYSE
 !         ----------------------
-
 
       CALL CANARI
 
@@ -122,9 +121,8 @@
       WRITE (NULOUT,802) NCONF
 
 !-----------------------------------------------------------------------
-!  - 8 -  FORMATS
+!  - 9 -  FORMATS
 !         -------
-
 
  801  FORMAT(/,'    *********************************************',/,
      &         '    *                                           *',/,

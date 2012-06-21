@@ -3,11 +3,10 @@
 !**** *MKGLOBSTAB* - create global obs tables needed for message
 !****                passing of obs. eq.
 !****-------------------------------------------------------------------
-!**   Interface.
+!     Interface.
 !     ----------
 !        *CALL* *MKGLOBSTAB
-!        Implicit arguments :
-!        --------------------
+
 !     Method.  Build up global tables. Find out which observations in the
 !     -------  global tables overlap with my processors part of the globe
 !              in gridpoint space. Do the same for the adjoint where also
@@ -20,8 +19,6 @@
 !     Externals.   M01DBF - NAG routine 
 !     ----------   M01ZAF - NAG routine
 
-!     Reference.
-!     ----------
 !     Author.
 !     -------
 !        Mats Hamrud  *ECMWF*
@@ -33,7 +30,7 @@
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
-      USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR
+      USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR  ,LCANARI
       USE YOMCST   , ONLY : RPI
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDGENL
       USE YOMDIMO  , ONLY : NOBTOT   ,NOBTOTG  ,NACTIM   ,NOBTOTM
@@ -46,7 +43,7 @@
       USE YOMSC2   , ONLY : NSLWIDE
       USE YOMOBA   , ONLY : ROBSAR
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMONM   ,NCMOTP   ,NCMLAT   ,
-     &            NCMLON
+     &            NCMLON   ,NCMTLA   ,NCMTLO
       USE YOMGLOBS , ONLY : MAXSENDOBS,MAXRECVOBS,MTOTSENDOBS,
      &            MAXSENDOBSAD,MAXRECVOBSAD,MTOTRECVOBSAD,NOBTOTP  ,
      &            NTSLTOBP ,NSTAGLOBS,RLATOBS  ,RLONOBS  ,NPROCOBS ,
@@ -70,6 +67,7 @@
       LOGICAL LLMYAREA(NOBTOTG)     ! Indicating which obs. overlap with
 !                                     my processors part of globe
       LOGICAL LLMYAREAAD(NOBTOTG)   ! Idem for adjoint
+
 #include "fcobs.h"
 
 !     ------------------------------------------------------------------
@@ -83,6 +81,7 @@
       ILENRR = SIZE(ZBUFR)
       ILENRI = SIZE(IBUFR)
 
+!     ------------------------------------------------------------------
 !*      0.  ALLOCATIONS OF GLOBAL TABLES + HELP ARRAYS
 !           ------------------------------------------ 
 
@@ -124,9 +123,8 @@
      & SIZE(MAPRECVOBSAD),SHAPE(MAPRECVOBSAD)
 
 !     ------------------------------------------------------------------
-
-!*       1. BUILD UP GLOBAL VIEW.
-!           ---------------------
+!*       1. BUILD UP GLOBAL VIEW
+!           --------------------
 
 !*        1.0   START ADRESSES IN GLOBAL TABLES
 
@@ -145,8 +143,13 @@
         IOFF = NSTAGLOBS(MYPROC,JTSLOT)
         ICURPNT = NTSLPT(JTSLOT)
         DO JOBS=1,NTSLTOBP(MYPROC,JTSLOT)
-          RLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMLAT)
-          RLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMLON)
+          IF (LCANARI) THEN
+            RLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)
+            RLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)
+          ELSE
+            RLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMLAT)
+            RLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMLON)
+          ENDIF
           NPROCOBS(IOFF+JOBS) = MYPROC
           NUSEQOBS(IOFF+JOBS) = INTREA(ROBSAR(ICURPNT+NCMONM))
           NLOCNOBS(IOFF+JOBS) = JOBS
@@ -221,12 +224,10 @@
       ENDIF
 
 !     ------------------------------------------------------------------
-
 !*      2.   CONTRUCT SEND AND RECIEVE TABLES
 !            -------------------------------- 
 
 !*      2.1  FIND OUT WHICH OBSERVATIONS OVERLAP WITH YOUR PART OF GLOBE
-
 !            FORWARD
 
       LLMYAREA(:)   = .FALSE.
@@ -464,7 +465,6 @@
         ENDIF
       ENDDO
 
-
 !*       2.3  BUILD RECIEVE TABLES (SEND FOR ADJOINT)
 
 !*       2.3.1 CONTRIBUTIONS FROM MY PROCESSSOR
@@ -598,17 +598,8 @@
         CALL ABOR1(' MKGLOBSTAB: SUM NOBSRECV.NE.NOBTOT ')
       ENDIF
 
+!     ------------------------------------------------------------------
  9    FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)     
 
       RETURN     
       END SUBROUTINE MKGLOBSTAB
-
-
-
-
-
-
-
-
-
-

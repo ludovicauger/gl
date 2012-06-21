@@ -4,8 +4,7 @@
 
 !     ------------------------------------------------------------------
 
-!     DIMENSION DES TABLEAUX POINT DE GRILLE PHYSIQUES
-
+!     DIMENSION DES TABLEAUX POINT DE GRILLE PHYSIQUE
 
 !     NGP  : total number of fields in the physics array
 !     NGP5 : total number of fields in the physics array (trajectory)
@@ -19,6 +18,7 @@
 !     NVWV : number of variables in the generic WAVES.
 !     NVXP : number of variables in the generic EXTRP.
 !     NVXP2: number of variables in the generic XTRP2.
+!     NVCAN: number of variables in the generic CANRI (specific for CANARI OI).
 
 !     NCOC : number of levels in OCEAN
 !     NCSS : number of levels in SOILB
@@ -63,7 +63,6 @@
 !     NPHS : 1 ==> physic's climatalogical flds allocated  0 ==> not
 
 
-
       INTEGER NGP 
       INTEGER NGPP 
       INTEGER NVPD 
@@ -77,6 +76,7 @@
       INTEGER NVWV 
       INTEGER NVXP 
       INTEGER NVXP2 
+      INTEGER NVCAN
       INTEGER NCOC 
       INTEGER NCSS 
       INTEGER NCSV 
