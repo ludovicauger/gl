@@ -106,7 +106,7 @@ REAL(KIND=JPRB) :: ZCST, ZDF, ZDS, ZW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTEGER(KIND=JPIM) :: IADL(NDGLG)
-INTEGER(KIND=JPIM) :: IADR, J, JI, JK, JM, JN
+INTEGER(KIND=JPIM) :: IADR, JI, JK, JM, JN
 
 #include "abor1.intfb.h"
 #include "esperad.intfb.h"

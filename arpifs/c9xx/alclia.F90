@@ -33,7 +33,7 @@ SUBROUTINE ALCLIA
 !     Modified : 05-04-04 D. Giard      Remove semi-envelope
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR

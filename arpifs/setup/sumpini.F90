@@ -201,7 +201,7 @@ if (nprgpns > 0.and.nprgpew > 0) then
   if (nproc > 0.and.nprgpns*nprgpew /= nproc) call abor1(&
    & 'sumpini: inconsistency between nprgpns, nprgpew, and &
    & nproc')  
-
+  nproc=nprgpns*nprgpew
 else
 
 ! calculate nprgpns and nprgpew from supplied nproc

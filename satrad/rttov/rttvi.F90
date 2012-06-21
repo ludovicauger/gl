@@ -356,6 +356,9 @@ Subroutine RTTVI(                                          &
      !oozmin(1:jplev)  = 1.0E-9_JPRB   ! ppmv -> kg/kg
      oozmax(1:jplev)  = coef(msat) % lim_prfl_gmax(1:jplev,ig)/rcnv ! ppmv -> kg/kg
      !oozmax(1:jplev)  = 1.0E-3_JPRB   ! ppmv -> kg/kg
+   Else
+     oozmin(1:jplev)  = 1.0E-9_JPRB   ! ppmv -> kg/kg
+     oozmax(1:jplev)  = 1.0E-3_JPRB   ! ppmv -> kg/kg
    End If
    If (coef(msat) % nco2 > 0) Then
      ig = coef(msat) % fmv_gas_pos( gas_id_co2 )

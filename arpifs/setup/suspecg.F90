@@ -210,7 +210,7 @@ DO JLEV=1,NFLEVG
 !     ozone
 !     spectral ozone is needed in data assimilation
 
-  IF(YO3%LSP.OR.(YO3%LGP.AND.LLSPINT).OR.(YQ%LSPJB.AND.KFILE==2))THEN
+  IF(YO3%LSP.OR.(YO3%LGP.AND.LLSPINT).OR.(YO3%LSPJB.AND.KFILE==2))THEN
     I=I+1
     IGRIBIO(1,I)=NGRBO3
     IGRIBIO(2,I)=JLEV

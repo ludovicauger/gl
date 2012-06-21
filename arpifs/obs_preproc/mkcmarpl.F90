@@ -74,7 +74,10 @@ CALL FLUSH(NULOUT)
 WRITE(NULOUT,'(''     GET CONVENTIONAL OBS'')')
 CALL FLUSH(NULOUT)
 CALL CONVENTIONAL_OB(KTSLOT, KPOOLNO)
-IF ( .NOT.LECMWF ) RETURN
+IF ( .NOT.LECMWF ) THEN
+  IF (LHOOK) CALL DR_HOOK('MKCMARPL',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !     ------------------------------------------------------------------
 
 !*       2.       SATOB OBS

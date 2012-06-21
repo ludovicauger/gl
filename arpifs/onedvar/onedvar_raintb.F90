@@ -354,7 +354,7 @@ if (ichannels > 0) then
       zlon_obs_rad = acos (pclon_obs (i_prof))
       if (pslon_obs (i_prof) <= 0.0_JPRB) zlon_obs_rad = -1.0_JPRB * zlon_obs_rad 
 
-      call onedvar_get_bgsig (zlat_obs_rad, zlon_obs_rad, zsig_t, zsig_q)
+      call onedvar_get_bgsig (zlat_obs_rad, zlon_obs_rad, p_sfc (i_prof), zsig_t, zsig_q)
 
       z1d_b (:,:) = 0.0_JPRB
       

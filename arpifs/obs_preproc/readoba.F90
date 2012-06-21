@@ -156,17 +156,17 @@ if (CL_dbname /= ' ') then
         CALL GETDB('DDRS',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
         inandat=int(ROBDDR(NCD1OD,MDB_BULKDATA_AT_DDRS))
         inantim=int(ROBDDR(NCD1OT,MDB_BULKDATA_AT_DDRS))
-	CALL ref_time(inandat,inantim,iref0)
+        CALL ref_time(inandat,inantim,iref0)
         itslots=int(ROBDDR(NCD1TSL_NUMSLOTS,MDB_BULKDATA_AT_DDRS))
         i_date=int(ROBDDR(NCD1TSL_INIT_DATE,MDB_BULKDATA_AT_DDRS))
         i_time=int(ROBDDR(NCD1TSL_INIT_TIME,MDB_BULKDATA_AT_DDRS))
         CALL ref_time(i_date,i_time,iref)
-	ileft_margin = iref - iref0
+        ileft_margin = iref - iref0
         ioffset=int(ROBDDR(NCD1TSL_WORDS,MDB_BULKDATA_AT_DDRS))
         i_date=int(ROBDDR(NCD1TSL_END_DATE+ioffset*(itslots-1),MDB_BULKDATA_AT_DDRS))
         i_time=int(ROBDDR(NCD1TSL_END_TIME+ioffset*(itslots-1),MDB_BULKDATA_AT_DDRS))
         CALL ref_time(i_date,i_time,iref)
-	iright_margin = iref - iref0
+        iright_margin = iref - iref0
         CALL PUTDB('DDRS',0,iret,info,0,ZINFO,0)
       endif
 

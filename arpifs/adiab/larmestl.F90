@@ -236,6 +236,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
+! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -334,7 +335,14 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA5(KPROMA,KFLEV,2:4)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER5(KPROMA,KFLEV,KITER) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW5(KPROMA,KFLEV,2:4) 
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
-
+! * INPUT-TRAJECTORY (P[X]RL5 and P[X]RL05):
+! * INPUT:
+! * OUTPUT:
+! * OUTPUT-TRAJECTORY:
+! * INPUT-TRAJECTORY:
+! * OUTPUT:
+! * INPUT-OUTPUT TRAJECTORY:
+! * INPUT-TEST:
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZUF(KPROMA,KFLEV)
@@ -349,19 +357,14 @@ REAL(KIND=JPRB) :: ZDTS22, ZDTS62, ZDTSA, ZINT, &
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZVETAON, ZVETAOX
 
-!     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 #include "larcinatl.intfb.h"
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LARMESTL',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
+IF (LHOOK) CALL DR_HOOK('LARMESTL',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LARMESTL') CALL ABOR1('LARMESTL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -386,23 +389,25 @@ ENDIF
 
 DO JITER=1,KITER
 
-  !*       2.1   DETERMINATION OF THE MEDIUM POINT "M".
+!*       2.1   DETERMINATION OF THE MEDIUM POINT "M".
 
-  ! Computation of the norm of the real wind vector.
-  ! Computation of the angle (PHI=DT . NORM OF V ON RADIUS)**2
-  ! then computation of the coordinates of the medium point "M".
-  ! If (LDSETTLS=T or LDELTRA=T) the origin point "O" is computed
-  ! instead of the medium point "M".
+! Computation of the norm of the real wind vector.
+! Computation of the angle (PHI=DT . NORM OF V ON RADIUS)**2
+! then computation of the coordinates of the medium point "M".
+! If (LDSETTLS=T or LDELTRA=T) the origin point "O" is computed
+! instead of the medium point "M".
 
   ZLEVT=PVETAF(0)
   ZLEVB=PVETAF(KFLEV+1)
+  ZVETAON=(1.0_JPRB-PVETAON)*PVETAH(0)+PVETAON*PVETAF(1)
+  ZVETAOX=(1.0_JPRB-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
 
   IF (JITER == 1) THEN
 
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
 
-        ! * computations on horizontal plans.
+!       * computations on horizontal plans.
 
         ZNOR25=( PURL5(JROF,JLEV)*PURL5(JROF,JLEV)&
          & +PVRL5(JROF,JLEV)*PVRL5(JROF,JLEV) )  
@@ -427,9 +432,9 @@ DO JITER=1,KITER
         ZWF(JROF,JLEV)=PWRL(JROF,JLEV)
         ZLEVO5=PLEV5(JROF,JLEV,JITER)
         ZLEVO=-PDT*PWRL(JROF,JLEV)
-        IF (ZLEVO5 <= ZLEVT) THEN
+        IF (ZLEVO5 <= ZVETAON) THEN
           ZLEVO=0.0_JPRB
-        ELSEIF (ZLEVO5 >= ZLEVB) THEN
+        ELSEIF (ZLEVO5 >= ZVETAOX) THEN
           ZLEVO=0.0_JPRB
         ENDIF
         IF(LDSETTLS.OR.LDELTRA) THEN
@@ -446,8 +451,8 @@ DO JITER=1,KITER
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
 
-        ! * ZPU,ZPV are the coordinates of VM in the local repere
-        !   related to F.
+!       * ZPU,ZPV are the coordinates of VM in the local repere
+!         related to F.
 
         IF(LDSETTLS) THEN
           ZPU5= 0.5_JPRB*(PR5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
@@ -495,13 +500,13 @@ DO JITER=1,KITER
         PCOSCO(JROF,JLEV) = PGSQM2(JROF)*PCOPHI(JROF,JLEV)+ZINT*PGEMU(JROF)
         PSINCO(JROF,JLEV) =-ZPU*ZSPHSV5-ZPU5*ZSPHSV
 
-        ! * computations on a vertical.
+!       * computations on a vertical.
 
         ZLEVO5=PLEV5(JROF,JLEV,JITER)
         ZLEVO=-PDT*ZWF(JROF,JLEV)
-        IF (ZLEVO5 <= ZLEVT) THEN
+        IF (ZLEVO5 <= ZVETAON) THEN
           ZLEVO=0.0_JPRB
-        ELSEIF (ZLEVO5 >= ZLEVB) THEN
+        ELSEIF (ZLEVO5 >= ZVETAOX) THEN
           ZLEVO=0.0_JPRB
         ENDIF
         IF(LDSETTLS.OR.LDELTRA) THEN
@@ -515,13 +520,13 @@ DO JITER=1,KITER
 
   ENDIF
 
-  !*       2.2   DETERMINATION OF THE WIND AT THE MEDIUM POINT "M".
+!*       2.2   DETERMINATION OF THE WIND AT THE MEDIUM POINT "M".
 
   IF(JITER /= KITER) THEN
 
-    !   If (LDSETTLS=T or LDELTRA=T) the wind is interpolated at
-    !   the origin point "O" instead of at the medium point "M".
-    !   In the other cases the wind is interpolated at "M".
+!   If (LDSETTLS=T or LDELTRA=T) the wind is interpolated at
+!   the origin point "O" instead of at the medium point "M".
+!   In the other cases the wind is interpolated at "M".
 
     IWISA=1
     IROT=1
@@ -561,43 +566,44 @@ ENDDO
 
 IF (.NOT.(LDSETTLS.OR.LDELTRA)) THEN
 
-  ! K.Y.: code for ldplane=T must go in elarmestl.F90
-  !       (currently not yet coded).
-
   ZVETAON=(1.0_JPRB-PVETAON)*PVETAH(0)+PVETAON*PVETAF(1)
   ZVETAOX=(1.0_JPRB-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
 
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
+  IF(LDPLANE) THEN    !!! T/L not done !!!
 
-      ! * computations on horizontal plans.
+  ELSE
 
-      PSINLA(JROF,JLEV)=2.0_JPRB*(PCOPHI(JROF,JLEV)*PSINLA5(JROF,JLEV,KITER)&
-       & +PCOPHI5(JROF,JLEV,KITER)*PSINLA(JROF,JLEV))
-      PSINCO(JROF,JLEV)=2.0_JPRB*(PCOPHI(JROF,JLEV)*PSINCO5(JROF,JLEV,KITER)&
-       & +PCOPHI5(JROF,JLEV,KITER)*PSINCO(JROF,JLEV))
-      PCOSCO(JROF,JLEV)=2.0_JPRB*(PCOPHI(JROF,JLEV)*PCOSCO5(JROF,JLEV,KITER)&
-       & +PCOPHI5(JROF,JLEV,KITER)*PCOSCO(JROF,JLEV))
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KPROF
 
-      ! * computations on a vertical.
+!     * computations on horizontal plans.
 
-      PLEV(JROF,JLEV)=2.0_JPRB*PLEV(JROF,JLEV)
-      IF (PLEV5(JROF,JLEV,KITER) <= ZVETAON) THEN
-        PLEV(JROF,JLEV)=0.0_JPRB
-      ELSEIF (PLEV5(JROF,JLEV,KITER) >= ZVETAOX) THEN
-        PLEV(JROF,JLEV)=0.0_JPRB
-      ENDIF
+        PSINLA(JROF,JLEV)=2.0_JPRB*(PCOPHI(JROF,JLEV)*PSINLA5(JROF,JLEV,KITER)&
+         & +PCOPHI5(JROF,JLEV,KITER)*PSINLA(JROF,JLEV))
+        PSINCO(JROF,JLEV)=2.0_JPRB*(PCOPHI(JROF,JLEV)*PSINCO5(JROF,JLEV,KITER)&
+         & +PCOPHI5(JROF,JLEV,KITER)*PSINCO(JROF,JLEV))
+        PCOSCO(JROF,JLEV)=2.0_JPRB*(PCOPHI(JROF,JLEV)*PCOSCO5(JROF,JLEV,KITER)&
+         & +PCOPHI5(JROF,JLEV,KITER)*PCOSCO(JROF,JLEV))
 
-      ! * Computation of the angle <0,G> before calling LARCINATL:
+!     * computations on a vertical.
 
-      PCOPHI(JROF,JLEV)=4._JPRB*PCOPHI(JROF,JLEV)*PCOPHI5(JROF,JLEV,KITER)
+        PLEV(JROF,JLEV)=2.0_JPRB*PLEV(JROF,JLEV)
+        IF (PLEV5(JROF,JLEV,KITER) <= ZVETAON) THEN
+          PLEV(JROF,JLEV)=0.0_JPRB
+        ELSEIF (PLEV5(JROF,JLEV,KITER) >= ZVETAOX) THEN
+          PLEV(JROF,JLEV)=0.0_JPRB
+        ENDIF
 
+!     * Computation of the angle <0,G> before calling LARCINATL:
+
+        PCOPHI(JROF,JLEV)=4._JPRB*PCOPHI(JROF,JLEV)*PCOPHI5(JROF,JLEV,KITER)
+
+      ENDDO
     ENDDO
-  ENDDO
+
+  ENDIF
 
 ENDIF
-
-!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LARMESTL',1,ZHOOK_HANDLE)
 END SUBROUTINE LARMESTL

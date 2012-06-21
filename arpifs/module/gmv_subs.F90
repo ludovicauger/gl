@@ -14,8 +14,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE TYPE_GMVS, ONLY : TYPE_T0
 USE YOMAUX   , ONLY : LVDAUX
 USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN   ,LVERCOR  ,LPC_NESC , &
- &                    LPC_FULL ,LTENC    ,LPC_OLD  ,NCONF    , &
- &                    LSLAG     
+ &                    LPC_FULL ,LTENC    ,LPC_OLD  ,NCONF
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS  ,NFTHER   ,LADER    , &
  &                    LUVDER   ,LVOR     ,NUNDEFLD
 USE YOMDYNA  , ONLY : LGWADV   ,NVDVAR   ,LRDBBC   ,ND4SYS

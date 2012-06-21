@@ -59,7 +59,7 @@ USE YOELW    , ONLY : NSIL     ,TSTAND   ,XP
 USE YOESW    , ONLY : RSUN
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VP00
-USE YOMCST   , ONLY : RD       ,RV       ,RCPD     ,RCPV     ,&
+USE YOMCST   , ONLY : RD       ,RV       ,RCPD     ,&
  & RLVTT    ,RLSTT    ,RLMLT    ,RTT      ,RATM    ,RPI      ,&
  & R        ,RDAY     ,RSIGMA
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&

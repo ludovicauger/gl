@@ -190,7 +190,7 @@ ENDIF
 
 IF (ydcv1%ltscv) THEN
   CALL pack_loc_ts(ydcv1%tscv(:), ydcv2%tscv(:),zprodms(ioff+1:ioff+ilts))
-END IF
+ENDIF
 
 
 ! Get all the Ms
@@ -676,16 +676,15 @@ REAL(KIND=JPRB), INTENT(IN) :: P_TSCV1(NOBNTV), P_TSCV2(NOBNTV)
 REAL(KIND=JPRB), INTENT(OUT) :: prods(:)
 INTEGER(KIND=JPIM) :: ii
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-                                                                                                                
-                                                                                                                
-IF (LHOOK) CALL DR_HOOK('PACK_LOC_TS',0,ZHOOK_HANDLE)
+
+IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:PACK_LOC_TS',0,ZHOOK_HANDLE)
 prods(:)=0.0_JPRB
-  IF (SIZE(prods)/=1) CALL ABOR1('prods wrong size 1')
+IF (SIZE(prods)/=1) CALL ABOR1('prods wrong size 1')
 DO ii=1,NOBNTV
- prods(1)=prods(1)+P_TSCV1(ii)*P_TSCV2(ii)
-END DO
-IF (LHOOK) CALL DR_HOOK('PACK_LOC_TS',1,ZHOOK_HANDLE)
-                                                                                                                
+  prods(1)=prods(1)+P_TSCV1(ii)*P_TSCV2(ii)
+ENDDO
+IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:PACK_LOC_TS',1,ZHOOK_HANDLE)
+
 END SUBROUTINE pack_loc_ts
 
 
@@ -729,16 +728,17 @@ SUBROUTINE pack_more_ts(precvd,pallw,kdisp)
                                                                                                                    
 REAL(KIND=JPRB), INTENT(IN) :: precvd(:)
 REAL(KIND=JPRB), INTENT(OUT) :: pallw(:)
-INTEGER(KIND=JPIM) :: kdisp(NPRTRW)
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kdisp(NPRTRW)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
                                                                                                                    
-IF (LHOOK) CALL DR_HOOK('PACK_MORE_TS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:PACK_MORE_TS',0,ZHOOK_HANDLE)
 pallw(:)=0.0_JPRB
   IF (SIZE(pallw)/=1) CALL ABOR1('pallw wrong size')
   DO ja=1,NPRTRW
     kdisp(ja)=kdisp(ja)+1
     pallw(1)=pallw(1)+precvd(kdisp(ja))
   ENDDO
-IF (LHOOK) CALL DR_HOOK('PACK_MORE_TS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:PACK_MORE_TS',1,ZHOOK_HANDLE)
                                                                                                                    
 END SUBROUTINE pack_more_ts
 
@@ -789,21 +789,21 @@ SUBROUTINE sum_all_ts(precvd,kdisp,prod)
 
 REAL(KIND=JPRB), INTENT(IN) :: precvd(:)
 REAL(KIND=JPRB), INTENT(OUT) :: prod
-INTEGER(KIND=JPIM) :: kdisp(NPRTRV)
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kdisp(NPRTRV)
 REAL(KIND=JPRB), ALLOCATABLE :: zalltovs(:)
 INTEGER(KIND=JPIM) :: jj,ja,jb,jp
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
                                                                                                                    
-IF (LHOOK) CALL DR_HOOK('SUM_ALL_TS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:SUM_ALL_TS',0,ZHOOK_HANDLE)
 IF (LTSCV) THEN
-prod=0.0_JPRB
-DO jb=1,NPRTRV
-  kdisp(jb)=kdisp(jb)+1
-  prod=prod+precvd(kdisp(jb))
-END DO
-IF (LHOOK) CALL DR_HOOK('SUM_ALL_TS',1,ZHOOK_HANDLE)
-END IF                                                                                                        
-END SUBROUTINE sum_all_ts
+  prod=0.0_JPRB
+  DO jb=1,NPRTRV
+    kdisp(jb)=kdisp(jb)+1
+    prod=prod+precvd(kdisp(jb))
+  ENDDO
+ENDIF
+IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:SUM_ALL_TS',1,ZHOOK_HANDLE)
+END SUBROUTINE SUM_ALL_TS
 
 
 

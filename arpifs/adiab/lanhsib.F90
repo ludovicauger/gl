@@ -81,10 +81,8 @@ SUBROUTINE LANHSIB( &
 
 USE PARKIND1 ,ONLY : JPIM     ,JPRB
 USE YOMHOOK  ,ONLY : LHOOK    ,DR_HOOK
-USE YOMDYN   ,ONLY : SIDPHI
 USE YOMDYNA  ,ONLY : NVDVAR
 USE YOMDIM   ,ONLY : NFLEVG   ,NPROMA  ,NPROMNH
-USE YOMCT0   ,ONLY : LNHDYN
 
 !     ------------------------------------------------------------------
 

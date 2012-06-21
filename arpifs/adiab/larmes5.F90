@@ -173,6 +173,7 @@ USE YOMCST    ,ONLY : RPI                 !! Temporary fix !!
 
 IMPLICIT NONE
 
+! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -250,8 +251,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLAT5(KPROMA,KFLEV,KITER)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVER5(KPROMA,KFLEV,KITER) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
-!     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: IWISA
 INTEGER(KIND=JPIM) :: IXLAG(6)
 
@@ -270,19 +269,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZDEPI, ZPIS2    !! Temporary fix !!
 REAL(KIND=JPRB) :: ZVETAON, ZVETAOX
 
-!     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 #include "larcina.intfb.h"
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LARMES5',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
+IF (LHOOK) CALL DR_HOOK('LARMES5',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LARMES5') CALL ABOR1('LARMES5: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -315,23 +309,25 @@ ENDIF
 
 DO JITER=1,KITER
 
-  !*       2.1   DETERMINATION OF THE MEDIUM POINT "M".
+!*       2.1   DETERMINATION OF THE MEDIUM POINT "M".
 
-  ! Computation of the norm of the real wind vector.
-  ! Computation of the angle (PHI=DT . NORM OF V ON RADIUS)**2
-  ! then computation of the coordinates of the medium point "M".
-  ! If (LDSETTLS=T or LDELTRA=T) the origin point "O" is computed
-  ! instead of the medium point "M".
+! Computation of the norm of the real wind vector.
+! Computation of the angle (PHI=DT . NORM OF V ON RADIUS)**2
+! then computation of the coordinates of the medium point "M".
+! If (LDSETTLS=T or LDELTRA=T) the origin point "O" is computed
+! instead of the medium point "M".
 
   ZLEVT=PVETAF(0)
   ZLEVB=PVETAF(KFLEV+1)
+  ZVETAON=(1.0_JPRB-PVETAON)*PVETAH(0)+PVETAON*PVETAF(1)
+  ZVETAOX=(1.0_JPRB-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
 
   IF (JITER == 1) THEN
 
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
 
-        ! * computations on horizontal plans.
+!       * computations on horizontal plans.
 
         ZNOR25=( PURL5(JROF,JLEV)*PURL5(JROF,JLEV)&
          & +PVRL5(JROF,JLEV)*PVRL5(JROF,JLEV) )  
@@ -346,10 +342,10 @@ DO JITER=1,KITER
         PSINCO5(JROF,JLEV,1)=-( PURL5(JROF,JLEV)*PNORDM(JROF)&
          & -PVRL5(JROF,JLEV)*PNORDL(JROF) )*ZSPHSV5  
 
-        ! * computations on a vertical.
+!       * computations on a vertical.
 
         ZLEVO5=PVETAF(JLEV)-PDT*PWRL5(JROF,JLEV)
-        ZLEVO5=MIN(ZLEVB,MAX(ZLEVT,ZLEVO5))
+        ZLEVO5=MIN(ZVETAOX,MAX(ZVETAON,ZLEVO5))
         IF(LDSETTLS.OR.LDELTRA) THEN
           PLEV5(JROF,JLEV,1)=ZLEVO5
         ELSE
@@ -364,8 +360,8 @@ DO JITER=1,KITER
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
 
-        ! * ZPU,ZPV are the coordinates of VM in the local repere
-        !   related to F.
+!       * ZPU,ZPV are the coordinates of VM in the local repere
+!         related to F.
 
         IF(LDSETTLS) THEN
           ZPU5= 0.5_JPRB*(PR5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
@@ -394,10 +390,10 @@ DO JITER=1,KITER
          & PGSQM2(JROF)*PCOPHI5(JROF,JLEV,JITER)+ZINT5*PGEMU(JROF)  
         PSINCO5(JROF,JLEV,JITER) =-ZPU5*ZSPHSV5
 
-        ! * computations on a vertical.
+!       * computations on a vertical.
 
         ZLEVO5=PVETAF(JLEV)-PDT*ZPW5
-        ZLEVO5=MIN(ZLEVB,MAX(ZLEVT,ZLEVO5))
+        ZLEVO5=MIN(ZVETAOX,MAX(ZVETAON,ZLEVO5))
         IF(LDSETTLS.OR.LDELTRA) THEN
           PLEV5(JROF,JLEV,JITER)=ZLEVO5
         ELSE
@@ -409,14 +405,14 @@ DO JITER=1,KITER
 
   ENDIF
 
-  !*       2.2   DETERMINATION OF THE WIND AT THE MEDIUM POINT "M".
+!*       2.2   DETERMINATION OF THE WIND AT THE MEDIUM POINT "M".
 
   IF(JITER /= KITER) THEN
 
-    !   If (LDSETTLS=T or LDELTRA=T)
-    !   and JITER < KITER the wind is interpolated at
-    !   the origin point "O" instead of at the medium point "M".
-    !   In the other cases the wind is interpolated at "M".
+!   If (LDSETTLS=T or LDELTRA=T)
+!   and JITER < KITER the wind is interpolated at
+!   the origin point "O" instead of at the medium point "M".
+!   In the other cases the wind is interpolated at "M".
 
     IWISA=1
     IROT=1
@@ -426,7 +422,7 @@ DO JITER=1,KITER
 
 
     CALL LARCINA(&
-     ! --- INPUT ---------------------------------------------------------
+ ! --- INPUT ---------------------------------------------------------
      & KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,&
      & KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
      & IDUM,KSTABUF,LL_LDUM,LLINTV,&
@@ -439,9 +435,9 @@ DO JITER=1,KITER
      & PLEV5(1,1,JITER),&
      & PVETAF,PVETAH,KRLEVX,KVAUTF,PVCUICO,PVRLEVX,&
      & PURL05,PVRL05,PWRL05,&
-     ! --- INPUT/OUTPUT --------------------------------------------------
+ ! --- INPUT/OUTPUT --------------------------------------------------
      & IDUM, IDUM,&
-     ! --- OUTPUT --------------------------------------------------------
+ ! --- OUTPUT --------------------------------------------------------
      & PLON5(1,1,JITER),PLAT5(1,1,JITER),PR5(1,1,JITER),PS5(1,1,JITER),&
      & PUF5(1,1,JITER),PVF5(1,1,JITER),PWF5(1,1,JITER),ZDUM,&
      & KL0(1,1,0,JITER),KLH0(1,1,0),PDLO5(1,1,0,JITER),&
@@ -461,16 +457,14 @@ ENDDO
 
 IF (.NOT.(LDSETTLS.OR.LDELTRA)) THEN
 
-  ! K.Y.: code for ldplane=T must go in elarmes5.F90
-  !       (currently not yet coded).
-
   ZVETAON=(1.0_JPRB-PVETAON)*PVETAH(0)+PVETAON*PVETAF(1)
   ZVETAOX=(1.0_JPRB-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
+
 
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
 
-      ! computations on horizontal plans.
+!             computations on horizontal plans.
 
       PSINLA5(JROF,JLEV,KITER)=&
        & 2.0_JPRB*PCOPHI5(JROF,JLEV,KITER)*PSINLA5(JROF,JLEV,KITER)&
@@ -481,12 +475,12 @@ IF (.NOT.(LDSETTLS.OR.LDELTRA)) THEN
        & 2.0_JPRB*PCOPHI5(JROF,JLEV,KITER)*PCOSCO5(JROF,JLEV,KITER)&
        & -PGSQM2(JROF)
 
-      ! computations on a vertical.
+!             computations on a vertical.
 
       PLEV5(JROF,JLEV,KITER)=2.0_JPRB*PLEV5(JROF,JLEV,KITER)-PVETAF(JLEV)
       PLEV5(JROF,JLEV,KITER)=MAX(ZVETAON,MIN(ZVETAOX,PLEV5(JROF,JLEV,KITER)))
 
-      ! Computation of the angle <0,G> before calling LARCIN:
+!             Computation of the angle <0,G> before calling LARCIN:
 
       PCOPHI5(JROF,JLEV,KITER)=&
        & 2.0_JPRB*PCOPHI5(JROF,JLEV,KITER)*PCOPHI5(JROF,JLEV,KITER)-1.0_JPRB

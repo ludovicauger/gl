@@ -1910,6 +1910,8 @@ IF (KSTEP/=KSTART .AND. LDSLPHY) THEN
     LLCUM(:)=.FALSE.
     LLSC(:)=.FALSE.
     ZLUDE(:,:)=0.0_JPRB
+    ZLU(:,:)=0.0_JPRB
+    ITYPE=0
 
     CALL CLOUDSC &
      & (CDCONF,&

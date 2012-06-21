@@ -1,5 +1,5 @@
 SUBROUTINE CLOUD_DETECT(K_IMETHOD,KNCH,KCHANID,PALLMOD,&
- & PALLOBS,PALLLEVEL,K_PALLCLOUDF)  
+ & PALLOBS,PALLLEVEL,K_PALLCLOUDF,KMINLEV,KMAXLEV)  
 
 !*** *CLOUD_DETECT* - CLOUD FLAGGING FOR AIRS USING DIGITAL FILTER
 !                     OR CHI-SQUARED METHODS
@@ -22,6 +22,8 @@ SUBROUTINE CLOUD_DETECT(K_IMETHOD,KNCH,KCHANID,PALLMOD,&
 !          PALLOBS      : Potentially cloudy observations
 !          PALLLEVEL    : Pressure level assignment to channel (RADTRCLD)
 !          PALLCLOUDF   : Cloud flag by channel; 0=clear, 1=cloudy
+!          KMINLEV      : model level corresponding to 200hPa (top of initial cloud search)
+!          KMAXLEV      : model level corresponding to surface (lower extent of cloud)            
 
 !**  EXTERNALS
 !    ---------
@@ -45,6 +47,8 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNCH! no. of channels 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_IMETHOD ! filter choice
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMINLEV   ! model level corresponding to 200hPa (top of initial cloud search)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMAXLEV   ! model level corresponding to surface (lower extent of cloud)           
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCHANID(KNCH) ! AIRS channel IDs
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALLMOD(KNCH) ! Model clear radiance estimates
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALLOBS(KNCH) ! Observed radiances
@@ -65,8 +69,6 @@ INTEGER(KIND=JPIM) :: ICHAN_HIGH      ! First high channel cloud-free a-priori
 INTEGER(KIND=JPIM) :: ICHAN_LOW       ! Lowest channel considered
 REAL(KIND=JPRB),PARAMETER  :: ZTHRESH_DT=0.5_JPRB       ! Solution contaminated threshold
 REAL(KIND=JPRB),PARAMETER  :: ZTHRESH_GRAD=0.02_JPRB    ! Gradient threshold at which to stop filter procession
-REAL(KIND=JPRB),PARAMETER :: ZMAXLEV=61.0_JPRB         ! Maximum level below which channels are considered always cloudy
-! Note: ZMAXLEV depends on RTTOV level spec.. > ideally would be pressure > RTTOV level
 
 INTEGER(KIND=JPIM),PARAMETER :: IWINDOW(5) = (/ 10,6,8,5,8 /) ! Window widths for smoothing filter
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -210,7 +212,7 @@ BAND_LOOP: DO JBAND=1,5                      ! Loop over band
 
 !1.1 Find ICHAN_LOW - lowest channel considered based on level assignment
   J=1
-  DO WHILE (J < IBANDCT(JBAND) .AND. ZLEVEL(INDEX(J)) < ZMAXLEV)
+  DO WHILE (J < IBANDCT(JBAND) .AND. ZLEVEL(INDEX(J)) < REAL(KMAXLEV))
     J=J+1
   ENDDO
 
@@ -222,7 +224,7 @@ BAND_LOOP: DO JBAND=1,5                      ! Loop over band
 
 !1.1a Find ICHAN_HIGH - first high channel considered cloud free a priori  
   J=1
-  DO WHILE (J < IBANDCT(JBAND) .AND. ZLEVEL(INDEX(J)) < 30.0_JPRB)
+  DO WHILE (J < IBANDCT(JBAND) .AND. ZLEVEL(INDEX(J)) < REAL(KMINLEV))
     J=J+1
   ENDDO
   ICHAN_HIGH=J

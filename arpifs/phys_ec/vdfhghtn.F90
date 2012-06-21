@@ -719,24 +719,24 @@ IF (.NOT.LPHYLIN) THEN
 !*         8.     MEAN PARCEL W (USED IN CLOUD VARIANCE DISSIPATION)
 !                 --------------------------------------------------
 
+!!$  DO JL=KIDIA,KFDIA
+!!$    ZTOTW2(JL) = 0.0_JPRB
+!!$    ZTOTP(JL)  = 0.0_JPRB
+!!$  ENDDO
+!!$  DO JK=1,KLEV-1
+!!$    DO JL=KIDIA,KFDIA
+!!$      IF ( JK >= KHPBL(JL) ) THEN   ! only up to PBL top (to cloud base if decoupled)
+!!$        ZTOTW2(JL) = ZTOTW2(JL) + ( PAPM1(JL,JK+1) - PAPM1(JL,JK) ) * MAX(ZWU2H(JL,JK),0.0_JPRB)
+!!$        ZTOTP(JL)  = ZTOTP(JL)  + ( PAPM1(JL,JK+1) - PAPM1(JL,JK) )
+!!$      ENDIF
+!!$    ENDDO
+!!$  ENDDO
   DO JL=KIDIA,KFDIA
-    ZTOTW2(JL) = 0.0_JPRB
-    ZTOTP(JL)  = 0.0_JPRB
-  ENDDO
-  DO JK=1,KLEV-1
-    DO JL=KIDIA,KFDIA
-      IF ( JL >= KHPBL(JL) ) THEN   ! only up to PBL top (to cloud base if decoupled)
-        ZTOTW2(JL) = ZTOTW2(JL) + ( PAPM1(JL,JK+1) - PAPM1(JL,JK) ) * MAX(ZWU2H(JL,JK),0.0_JPRB)
-        ZTOTP(JL)  = ZTOTP(JL)  + ( PAPM1(JL,JK+1) - PAPM1(JL,JK) )
-      ENDIF
-    ENDDO
-  ENDDO
-  DO JL=KIDIA,KFDIA
-    IF (ZTOTP(JL) > 0.0_JPRB) THEN  ! protect against single layer PBL
-      PWUAVG(JL) = SQRT ( ZTOTW2(JL) / ZTOTP(JL)  )
-    ELSE
+!!$    IF (ZTOTP(JL) > 0.0_JPRB) THEN  ! protect against single layer PBL
+!!$      PWUAVG(JL) = SQRT ( ZTOTW2(JL) / ZTOTP(JL)  )
+!!$    ELSE
       PWUAVG(JL) = ZWU2H(JL,KLEV-1)
-    ENDIF
+!!$    ENDIF
   ENDDO
 
 

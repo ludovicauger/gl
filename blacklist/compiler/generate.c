@@ -1,10 +1,6 @@
 
 /* generate.c */
 
-/* cfptrash is a workaround by Eric Sevault and Ryad El Khatib 02-Mar-2007 */
-/* after glibc reported error on LinuxPC & NEC TX leading to segmentation  */
-/* violation before C_blacklist_header.h is made */
-
 #include "defs.h"
 
 extern BL_Cmd_List *BL_start_cmd();
@@ -16,8 +12,6 @@ extern int BL_count_external;
 extern int BL_no_char_limit;
 
 PRIVATE FILE *cfp = NULL;
-PRIVATE FILE *cfptrash[3];
-PRIVATE int cfpcount = 0;
 PRIVATE char *cfile = NULL;
 PRIVATE void dump_c(BL_Tree *pnode);
 PRIVATE int deactivate_statement(BL_Tree *pnode);
@@ -45,17 +39,12 @@ PRIVATE char *Capitalize(const char *name)
   return Capitalized_name;
 }
 
-PRIVATE BL_close_all(void)
-{
-  int j;
-  for (j=0; j<cfpcount; j++) {
-    fclose(cfptrash[j]);
-  }
-  return;
-}
-
 PRIVATE FILE *BL_open_C_file(char *BL_cfile, char *mode)
 {
+  if (cfp) {
+    /* printf("\n"); */
+    fclose(cfp);
+  }
 
   if (!BL_cfile) cfile = "C_code.c";
   else cfile = STRDUP(BL_cfile);
@@ -66,7 +55,6 @@ PRIVATE FILE *BL_open_C_file(char *BL_cfile, char *mode)
   fflush(stdout);
 
   cfp = fopen(cfile,mode);
-  cfptrash[cfpcount++] = cfp;
 
   return cfp;
 }
@@ -191,6 +179,7 @@ PUBLIC void BL_generate_C_code()
 
   if (BL_maxargs > 0) {
     BL_Cmd_List *pcmd;
+    int i;
     
     for (pcmd = BL_start_cmd(); pcmd != NULL; pcmd = pcmd->next) {
       int numfuncs = 0;
@@ -213,7 +202,7 @@ PUBLIC void BL_generate_C_code()
           if (psym->str) {
             fprintf(cfp,"%s    const   char %s[%d+1] = \"%s\"",marker, 
                     psym->name, 
-                    (int) strlen(psym->str),
+                    strlen(psym->str),
                     psym->str);
           }
           else {
@@ -328,7 +317,7 @@ PUBLIC void BL_generate_C_code()
             fprintf(cfp,"0%c",(++jc<BL_count_external)?',':' ');
           }
         }
-      } 
+      }
 
       fprintf(cfp,"};\n");
       TABS;
@@ -423,7 +412,8 @@ PUBLIC void BL_generate_C_code()
       TABS;
       TABS;
       fprintf(cfp,
-              "NAME_INDEX, NAME_INDEX_LEN, ZDATA, KDATA);\n");
+              "NAME_INDEX, NAME_INDEX_LEN, ZDATA, KDATA);\n",
+              BL_count_external);
 
       TABS;
       fprintf(cfp,"if (p) {\n");
@@ -487,7 +477,7 @@ PUBLIC void BL_generate_C_code()
     TABS;
     fprintf(cfp,"*retcode = RC; return;}\n");
 
-    /* fclose(cfp); */
+    fclose(cfp);
 
     if (j == 0 && ncategs > 1) {
       BL_Cmd_List *pcmd;
@@ -545,8 +535,6 @@ PUBLIC void BL_generate_C_code()
     }
 
   } /* for (j=0; j<ncategs; j++) */
-
-  BL_close_all();
 
   {
     char unix_cmd[MAXLINE];
@@ -858,7 +846,7 @@ PRIVATE void dump_c(BL_Tree *pnode)
             dump_c(pnode->argv[1]);
             fprintf(cfp,", ");
             dump_c(pnode->argv[2]);
-            /* fprintf(cfp,""); */
+            fprintf(cfp,"");
           }
           fprintf(cfp,", %d, \"%s\", LR, LS, LL, varidx, varidx_len,\n",lineno,p);
 	  TABS;
