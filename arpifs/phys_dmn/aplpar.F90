@@ -1117,7 +1117,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "actqsat.intfb.h"
 #include "acveg.intfb.h"
 #include "cpfhpfs.intfb.h"
-#include "mts_phys.intfb.h"
+!#include "mts_phys.intfb.h"
 #include "radaer.intfb.h"
 #include "radaer15.intfb.h"
 #include "radheat.intfb.h"
@@ -1424,9 +1424,9 @@ ENDDO
 !  Security values for pseudo-historical arrays at KSTEP=0
 !  -------------------------------------------------------
 
-IF(LNEBR.AND.KSTEP == 0) THEN
+IF((LNEBR.OR.(TRIM(CGMIXLEN) == 'TM')).AND.KSTEP == 0) THEN
   DO JLON=KIDIA,KFDIA
-    PPBLH(JLON)=(XMINLM+XMAXLM)/2.0_JPRB
+    PPBLH(JLON)=(XMINLM+XMAXLM)*0.5_JPRB
   ENDDO
 ENDIF
 IF((LNEBCO.OR.LGWDC).AND.KSTEP == 0) THEN
@@ -1558,8 +1558,6 @@ IF(LMPHYS) THEN
       ! Troen and Mahrt mixing length.
       !-------------------------------------------------
       !
-      IF ((TRIM(CGMIXLEN) == 'TM').AND.(KSTEP == 0)) &
-        & ZBLH(:)=(XMINLM+XMAXLM)*0.5_JPRB
       ZBLH(:)=MIN(XMAXLM,MAX(XMINLM,PPBLH(:)))*XKLM
     ELSE
       CLERR='APLPAR: UNEXPECTED VALUE FOR CGMIXLEN: '//TRIM(CGMIXLEN)
@@ -1730,16 +1728,17 @@ IF(LMPHYS) THEN
 ! This is a diagnostic only.
 
   IF (LLMTS) THEN
-    CALL MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,POROG,PAPRS,PAPRSF,PLNPR,PALPH,&
-     &PU,PV,PT,PQ,ZQO3,PQLI,PQICE,PNEB,PTS,PITM,PUCLS,PVCLS,PTCLS,PQCLS,&
-     &ZTB,ZTBCLD)
+    CALL ABOR1('APLPAR:MTS_PHYS NOT YET READY')
+!   CALL MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,POROG,PAPRS,PAPRSF,PLNPR,PALPH,&
+!    &PU,PV,PT,PQ,ZQO3,PQLI,PQICE,PNEB,PTS,PITM,PUCLS,PVCLS,PTCLS,PQCLS,&
+!    &ZTB,ZTBCLD)
 
-    DO JLON=KIDIA,KFDIA
-      PIRCD(JLON)=ZTBCLD(JLON,2) ! Tb nuageuse IR.
-      PWVCD(JLON)=ZTBCLD(JLON,1) ! Tb nuageuse WV.
-      PIRCL(JLON)=ZTB(JLON,2) ! Tb claire IR.
-      PWVCL(JLON)=ZTB(JLON,1) ! Tb claire WV.
-    ENDDO
+!   DO JLON=KIDIA,KFDIA
+!     PIRCD(JLON)=ZTBCLD(JLON,2) ! Tb nuageuse IR.
+!     PWVCD(JLON)=ZTBCLD(JLON,1) ! Tb nuageuse WV.
+!     PIRCL(JLON)=ZTB(JLON,2) ! Tb claire IR.
+!     PWVCL(JLON)=ZTB(JLON,1) ! Tb claire WV.
+!   ENDDO
   ENDIF
 
 !      7.4 Rayonnement Geleyn
@@ -1938,6 +1937,7 @@ IF(LMPHYS) THEN
     ! ------------------------------------------------------
     !
     IF(TRIM(CGMIXLEN) == 'TM') THEN
+      ZBLH(:)=MIN(XMAXLM,MAX(XMINLM,PPBLH(:)))
       CALL ACPBLHTM ( KIDIA,KFDIA,KLON,NTDIFU,KLEV,&
        & PAPHI, PAPHIF, PDELP, PCP,&
        & PQ, PT, PU, PV,PAPRSF,PR,&

@@ -1084,7 +1084,7 @@
               ELSE
                 IF ( NINIT.EQ.0 )
      &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                  ACCESS='APPEND',STATUS='UNKNOWN')
+     &                  POSITION='APPEND',STATUS='UNKNOWN')
                 CALL EXT_QUIKSCAT(NBQUIKSCAT,INBQUIKSCAT,CLTYPM,
      &            INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_QUIKSCAT))
                 IF ( INBQUIKSCAT.GT.0 ) INBOBS = INBOBS + INBQUIKSCAT

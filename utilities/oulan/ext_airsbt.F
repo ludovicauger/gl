@@ -136,6 +136,8 @@
 
       INBRNEB = 0
       INBRTB  = 0
+      IMIN_SAUT = 7		! echantillonnage : 1 message sur 7
+      INBR_SAUT = 0
       INBR    = 0
 
 ! 1476 valeurs pour 1 message ( 324 AIRS, 15 AMSU-A et 4 HSB )
@@ -292,14 +294,14 @@
 ! selection qualitative
 ! ---------------------
 
-          ICODER1 = 0
+	  ICODER1 = 0
           ICODER2 = 0
 
-!  rejet si  10% < nebulosite < 100%
+!  rejet si  5% < nebulosite < 100%
 
           IF ( L_AIRSBT_VISNIR ) THEN
             IF ( Z_DONNEES(1375,JO).NE.RABSI .AND. 
-     &           Z_DONNEES(1375,JO).GT.10.   .AND.
+     &           Z_DONNEES(1375,JO).GT.5.   .AND.
      &           Z_DONNEES(1375,JO).LT.100.        ) THEN
               INBRNEB = INBRNEB + 1
               ICODER1 = 1
@@ -309,7 +311,6 @@
 !  rejet si  Tb(914) <= 270 K
 
           IF ( L_AIRSBT_WCH ) THEN
-            ICODER2 = 0
             IF ( NINT(Z_DONNEES(603,JO)).EQ.914 .AND. 
      &           Z_DONNEES(606,JO).LE.270.            ) THEN
               INBRTB  = INBRTB + 1
@@ -317,10 +318,14 @@
             ENDIF
           ENDIF
 
-          IF ( ICODER1+ICODER2.GT.0 ) THEN 
-            INBR = INBR + 1
-            CYCLE BOUCLE_MESSAGE
-          ENDIF
+         IF ( ICODER1+ICODER2.GT.0 .OR. INBR_SAUT.LT.IMIN_SAUT-1 ) THEN 
+	    INBR = INBR + 1
+	    INBR_SAUT = INBR_SAUT + 1
+	    CYCLE BOUCLE_MESSAGE
+	 ELSE
+	   INBR_SAUT = 0
+         ENDIF
+
 
 !  composition du code qualite (IFLG) :
 
@@ -381,6 +386,7 @@
      &        WRITE (NULGEO,'(F11.5,F11.5,I5)') ZLON,ZLAT,IINDIC
           ENDIF
         ENDIF
+
 
 !   sondeur AMSU-A
 !  ================

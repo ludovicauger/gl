@@ -1,0 +1,164 @@
+MODULE SRFRCG_MOD
+CONTAINS
+SUBROUTINE SRFRCG(KIDIA  , KFDIA  , KLON , KLEVS ,&
+ & LDLAND , LDSICE ,&
+ & PTSAM1M, PCVL   , PCVH  ,PCTSA)  
+ 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOS_CST   , ONLY : RLMLT
+USE YOS_THF   , ONLY : RHOH2O
+USE YOS_SOIL  , ONLY : RRCSOIL  ,RWCAP    ,RGH2O    ,RTF1     ,&
+ & RTF2     ,RTF3     ,RTF4     ,RRCSICE  ,RDAT 
+
+#ifdef DOC
+!**** *SRFT* - COMPUTES SOIL VOLUMETRIC HEAT CAPACITY.
+!     PURPOSE.
+!     --------
+!          THIS ROUTINE COMPUTES THE APARENT VOLUMETRIC HEAT CAPACITY
+!          IN THE SOIL, TAKING INTO ACCOUNT SNOW. APPARENT STANDS FOR
+!          THE FACT THAT THE EFFECTS OF FREEZING AND MELTING OF WATER
+!          IN THE SOIL ARE TAKEN INTO ACCOUNT.
+
+!**   INTERFACE.
+!     ----------
+!          *SRFRCG* IS CALLED FROM *SRFT* AND DIAGNOSTIC (DDH) ROUTINES.
+
+!     PARAMETER   DESCRIPTION                                    UNITS
+!     ---------   -----------                                    -----
+!     INPUT PARAMETERS (INTEGER):
+!    *KIDIA*      START POINT
+!    *KFDIA*      END POINT
+!    *KLON*       NUMBER OF GRID POINTS PER PACKET
+!    *KLEVS*      NUMBER OF SOIL LAYERS
+
+!     INPUT PARAMETERS (LOGICAL):
+!    *LDLAND*     LAND/SEA MASK (TRUE/FALSE)
+!    *LDSICE*     SEA ICE MASK (.T. OVER SEA ICE)
+
+!     INPUT PARAMETERS AT T-1 OR CONSTANT IN TIME (REAL):
+!    *PTSAM1M*    SOIL TEMPERATURE                               K
+!    *PCVL*       LOW VEGETATION COVER  (CORRECTED)              (0-1)
+!    *PCVH*       HIGH VEGETATION COVER (CORRECTED)              (0-1)
+
+!     OUTPUT PARAMETERS:
+!    *PCTSA*      VOLUMETRIC HEAT CAPACITY                      J/K/M**3
+
+!     METHOD.
+!     -------
+!          STRAIGHTFORWARD ONCE THE DEFINITION OF THE CONSTANTS IS
+!     UNDERSTOOD. FOR THIS REFER TO DOCUMENTATION.
+
+!     EXTERNALS.
+!     ----------
+!          NONE.
+
+!     REFERENCE.
+!     ----------
+!     Original    P.VITERBO      E.C.M.W.F.     14/10/93
+!     Modified    P.VITERBO  99-03-26   Tiling of the land surface
+!     Modified    J.F. Estrade *ECMWF* 03-10-01 move in surf vob
+!     Modified    P. Viterbo   24/05/2004   Change surface units
+!     ------------------------------------------------------------------
+#endif
+
+IMPLICIT NONE
+
+! Declaration of arguments
+
+INTEGER(KIND=JPIM), INTENT(IN)   :: KIDIA
+INTEGER(KIND=JPIM), INTENT(IN)   :: KFDIA
+INTEGER(KIND=JPIM), INTENT(IN)   :: KLON
+INTEGER(KIND=JPIM), INTENT(IN)   :: KLEVS
+
+REAL(KIND=JPRB),    INTENT(IN)   :: PTSAM1M(:,:)
+REAL(KIND=JPRB),    INTENT(IN)   :: PCVL(:)
+REAL(KIND=JPRB),    INTENT(IN)   :: PCVH(:)
+
+LOGICAL,   INTENT(IN)   :: LDLAND(:)
+LOGICAL,   INTENT(IN)   :: LDSICE(:)
+
+REAL(KIND=JPRB),    INTENT(OUT)  :: PCTSA(:,:)
+
+INTEGER(KIND=JPIM) :: JK, JL
+
+REAL(KIND=JPRB) :: ZD1, ZD2, ZD3, ZD4, ZGICE, ZRCSICE, ZSNOWI, ZWA
+REAL(KIND=JPRB) :: ZDFDT(KLON,KLEVS)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+!*         1.    SET UP SOME CONSTANTS.
+!                --- -- ---- ----------
+!*               PHYSICAL CONSTANTS.
+!                -------- ----------
+
+IF (LHOOK) CALL DR_HOOK('SRFRCG_MOD:SRFRCG',0,ZHOOK_HANDLE)
+ZD1=RDAT(1)
+ZD2=RDAT(2)
+ZD3=RDAT(3)
+ZD4=RDAT(4)
+ZGICE=0.5_JPRB*RGH2O
+ZSNOWI=1.0_JPRB/ZD1
+ZRCSICE=RRCSICE
+
+!     ------------------------------------------------------------------
+!*         2. CONTRIBUTION TO APPARENT HEAT CAPACITY.
+!             ---------------------------------------
+!          CONTRIBUTION TO APPARENT HEAT CAPACITY, TAKING INTO ACCOUNT
+!          FREEZING/MELTING OF SOIL WATER.
+
+DO JK=1,KLEVS
+  DO JL=KIDIA,KFDIA
+    IF (LDLAND(JL)) THEN
+
+!     NOTE: ZDFDT STANDS FOR D/DT OF THE FUNCTION F(T) IN THE
+!           ROUTINE SRFENE
+
+      IF(PTSAM1M(JL,JK) < RTF1.AND.PTSAM1M(JL,JK) > RTF2) THEN
+        ZDFDT(JL,JK)=-0.5_JPRB*RTF4*COS(RTF4*(PTSAM1M(JL,JK)-RTF3))
+      ELSE
+        ZDFDT(JL,JK)=0.0_JPRB
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
+
+!     ------------------------------------------------------------------
+!*         3. COMPUTE HEAT CAPACITIES.
+!             ------------------------
+
+DO JL=KIDIA,KFDIA
+
+  IF (LDLAND(JL)) THEN
+
+!          SOIL THERMAL COEFFICIENTS MODIFIED WHEN SNOW COVERS
+!          THE GROUND AND IS PARTIALLY MASKED BY THE VEGETATION.
+
+    ZWA=(PCVL(JL)+PCVH(JL))*RWCAP
+    PCTSA(JL,1)=RRCSOIL-RLMLT*RHOH2O*ZWA*ZDFDT(JL,1)
+    PCTSA(JL,2)=RRCSOIL-RLMLT*RHOH2O*ZWA*ZDFDT(JL,2)
+    PCTSA(JL,3)=RRCSOIL-RLMLT*RHOH2O*ZWA*ZDFDT(JL,3)
+    PCTSA(JL,4)=RRCSOIL-RLMLT*RHOH2O*ZWA*ZDFDT(JL,4)
+
+!          SEA ICE POINTS
+
+  ELSEIF (LDSICE(JL)) THEN
+    PCTSA(JL,1)=ZRCSICE
+    PCTSA(JL,2)=0.0_JPRB
+    PCTSA(JL,3)=0.0_JPRB
+    PCTSA(JL,4)=0.0_JPRB
+
+!          SEA POINTS
+
+  ELSE
+    PCTSA(JL,1)=0.0_JPRB
+    PCTSA(JL,2)=0.0_JPRB
+    PCTSA(JL,3)=0.0_JPRB
+    PCTSA(JL,4)=0.0_JPRB
+  ENDIF
+ENDDO
+IF (LHOOK) CALL DR_HOOK('SRFRCG_MOD:SRFRCG',1,ZHOOK_HANDLE)
+
+END SUBROUTINE SRFRCG
+END MODULE SRFRCG_MOD

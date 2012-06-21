@@ -60,6 +60,7 @@ SUBROUTINE RERESF
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified : 04-08-12 R. El Khatib Bugfixes
 !        Modified 02-07-17 by P. Marquet : add VCLIA for aerosol files
 !     ------------------------------------------------------------------
 
@@ -401,7 +402,7 @@ IF (LLEXIST) THEN
 
   IF (.NOT.LSYNCSTATS) CALL GSTATS(1768,0)
   IPCT=1
-  IMAXFLDS=MAX(NGP,NFDCFU)
+  IMAXFLDS=MAX(NGP,NFDCFU,NFDXFU)
   ALLOCATE (ZGPAUX(NGPTOT,IMAXFLDS))
   ALLOCATE (ZNPROMABUF(NPROMA,IMAXFLDS))
 
@@ -435,19 +436,25 @@ IF (LLEXIST) THEN
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
 
         IFLDT9=YT9%NDIM*NFLEVG
-        CALL PBREAD(IUNIT,GMV(1,1,YT0%NDIM+1,IBL),IFLDT9*NPROMA*NREALEN,IRET)
-        IF( IRET < 0 )THEN
-          CALL ABOR1('RERESF: PROBLEM IN PBREAD - GMV9')
+        IF (IFLDT9 > 0) THEN
+          CALL PBREAD(IUNIT,GMV(1,1,YT0%NDIM+1,IBL),IFLDT9*NPROMA*NREALEN,IRET)
+          IF( IRET < 0 )THEN
+            CALL ABOR1('RERESF: PROBLEM IN PBREAD - GMV9')
+          ENDIF
         ENDIF
         IFLDT9=YT9%NDIMS
-        CALL PBREAD(IUNIT,GMVS(1,YT0%NDIMS+1,IBL),IFLDT9*NPROMA*NREALEN,IRET)
-        IF( IRET < 0 )THEN
-          CALL ABOR1('RERESF: PROBLEM IN PBREAD - GMV9S')
+        IF (IFLDT9 > 0) THEN 
+          CALL PBREAD(IUNIT,GMVS(1,YT0%NDIMS+1,IBL),IFLDT9*NPROMA*NREALEN,IRET)
+          IF( IRET < 0 )THEN
+            CALL ABOR1('RERESF: PROBLEM IN PBREAD - GMV9S')
+          ENDIF
         ENDIF
-        IFLDT9=YGFL%NDIM9
-        CALL PBREAD(IUNIT,GFL(1,1,YGFL%NDIM0+1,IBL),IFLDT9*NPROMA*NREALEN,IRET)
-        IF( IRET < 0 )THEN
-          CALL ABOR1('RERESF: PROBLEM IN PBREAD - GFL9')
+        IFLDT9=YGFL%NDIM9*NFLEVG
+        IF (IFLDT9 > 0) THEN
+          CALL PBREAD(IUNIT,GFL(1,1,YGFL%NDIM0+1,IBL),IFLDT9*NPROMA*NREALEN,IRET)
+          IF( IRET < 0 )THEN
+            CALL ABOR1('RERESF: PROBLEM IN PBREAD - GFL9')
+          ENDIF
         ENDIF
 
       ENDDO
@@ -482,7 +489,7 @@ IF (LLEXIST) THEN
             ISTC=1
             ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
             DO J=ISTC,ICEND
-              GMV(J,JLEV,YT0%NDIM+JF,IBL)=ZREAL(J)
+              GMV(J,JLEV,YT0%NDIM+JF,IBL)=ZREAL(J+JSTGLO-1)
             ENDDO
           ENDDO
         ENDDO
@@ -515,7 +522,7 @@ IF (LLEXIST) THEN
           ISTC=1
           ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
           DO J=ISTC,ICEND
-            GMVS(J,YT0%NDIMS+JF,IBL)=ZREAL(J)
+            GMVS(J,YT0%NDIMS+JF,IBL)=ZREAL(J+JSTGLO-1)
           ENDDO
         ENDDO
       ENDDO
@@ -548,7 +555,7 @@ IF (LLEXIST) THEN
             ISTC=1
             ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
             DO J=ISTC,ICEND
-              GFL(J,JLEV,YGFL%NDIM0+JF,IBL)=ZREAL(J)
+              GFL(J,JLEV,YGFL%NDIM0+JF,IBL)=ZREAL(J+JSTGLO-1)
             ENDDO
           ENDDO
 
@@ -1203,7 +1210,7 @@ IF (LLEXIST) THEN
       INQUIRE(NPPPSH,NAME=CLFNISP)
       CLOSE(NPPPSH)
 !     Copy the restart file on the local file
-      WRITE(CLSHELL,'(''cp '',A,'' '',A)') TRIM(CLFN),TRIM(CLFNISP)
+      WRITE(CLSHELL,'(''/bin/cp '',A,'' '',A)') TRIM(CLFN),TRIM(CLFNISP)
       CALL SYSTEM(CLSHELL) 
 !     Re-open the local file to be ready to go on !!
       OPEN(NPPPSH,FORM='UNFORMATTED',POSITION='APPEND')

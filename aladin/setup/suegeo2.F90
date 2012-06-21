@@ -68,6 +68,7 @@ SUBROUTINE SUEGEO2
 !        Modified 03-04-14 by A.Bogatchev NLOEN after G.R. b-level
 !        Modified 03-12-03 by JM.AUDOIN incorrect merge for NGPLAT 
 !        Modified 03-08-25 by F. Vana: Geographical correction for SLHD
+!        R. El Khatib 04-07-22 Remove erroneous OMP directives
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -317,7 +318,6 @@ IF (LMAP) THEN
   ! Now we only make the interface to DM-local fields here
 
   IROF=1
-!$OMP PARALLEL DO PRIVATE(JGL,IGLG,ISTLON,IENDLON,IROF,JLON)
   DO JGL =ISTLAT,IENDLAT
     IGLG=MYLATS(JGL)
     ISTLON=NSTA(NPTRFLOFF+JGL,MYSETB)
@@ -329,7 +329,6 @@ IF (LMAP) THEN
       IROF=IROF+1
     ENDDO
   ENDDO
-!$OMP END PARALLEL DO
 
 ELSE
 
@@ -342,7 +341,6 @@ ELSE
 !-    tendency coupling 
   IF (LTENC) THEN
     IROF=1
-!$OMP PARALLEL DO PRIVATE(JGL,IGLG,ISTLON,IENDLON,IROF,JLON)
     DO JGL =ISTLAT,IENDLAT
       IGLG=MYLATS(JGL)
       ISTLON=NSTA(NPTRFLOFF+JGL,MYSETB)
@@ -353,7 +351,6 @@ ELSE
         IROF=IROF+1
       ENDDO
     ENDDO
-!$OMP END PARALLEL DO
   ENDIF
 
 ENDIF

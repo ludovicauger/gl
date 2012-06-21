@@ -256,7 +256,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !
 ! Cloud layer emissivity
 !
-       pcldemis(jc,jk) = 1. - exp( min(0.,-zmsalu(idp)*zflwp(idp) -zmsaiu*zfiwp(idp)) )
+       pcldemis(jc,jk) = 1. - exp( min(0._JPRB,-zmsalu(idp)*zflwp(idp) -zmsaiu*zfiwp(idp)) )
 !
      ELSE
        pcldemis(jc,jk) = 0.

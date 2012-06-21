@@ -185,7 +185,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "ppobsa.intfb.h"
 #include "extrap.intfb.h"
-#include "rttovcld.intfb.h"
 
 
 IF (LHOOK) CALL DR_HOOK('MTS_PHYS',0,ZHOOK_HANDLE)

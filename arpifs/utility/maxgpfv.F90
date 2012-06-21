@@ -78,6 +78,7 @@ USE YOMGSTATS, ONLY : LSYNCSTATS
 !        Modified : 00-09-01 D.Dent: convert from MPE to MPL
 !    R. El Khatib : 00-11-03 Optional communications in extgpf
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    R. El Khatib & J-F Estrade : 04-08-03 No comminication if 1 proc only.
 !     ------------------------------------------------------------------
 #endif
 
@@ -204,7 +205,7 @@ ELSE
 
 ! * Communicates PMAX to all other processors if DM.
 
-  IF (  .NOT.LMPOFF ) THEN
+  IF (.NOT.LMPOFF .AND. NPROC > 1) THEN
 
 !   send PMAX 
 
@@ -231,11 +232,9 @@ ELSE
       CALL ABOR1(' MAXGPFV:ERROR IN MPL_RECV')
     ENDIF
 
-    IF( NPROC > 1 )THEN
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(716,0)
-      CALL MPL_BARRIER(CDSTRING='MAXGPFV:')
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(716,1)
-    ENDIF
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(716,0)
+    CALL MPL_BARRIER(CDSTRING='MAXGPFV:')
+    IF (.NOT.LSYNCSTATS) CALL GSTATS(716,1)
 
   ENDIF
 

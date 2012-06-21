@@ -53,6 +53,7 @@ USE YOMMP    , ONLY : NBSETLEV
 !                   01-03-11 G. Radnoti transpack+remove LMESSP
 !        03-05-13 R. El Khatib B-level distribution + cleanings
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Khatib : 04-07-22 fix OMP directive
 !     ------------------------------------------------------------------
 #endif
 
@@ -94,8 +95,7 @@ CALL EINV_TRANS(PSPSCALAR=PSPV,KPROMA=NPROMA,KVSETSC=NBSETLEV, &
 !*       2.    DIVIDE GEOGRAPHICAL WIND BY MAP FACTOR
 !              --------------------------------------
 
-!$OMP PARALLEL PRIVATE(JBLK,JLEV,JROF,IKGLO,IST,IEND)
-!$OMP DO
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JBLK,JLEV,JROF,IKGLO,IST,IEND,Z1SGM)
 DO JBLK=1,NGPBLKS
   IKGLO=(JBLK-1)*NPROMA+1
   IST =1
@@ -109,8 +109,7 @@ DO JBLK=1,NGPBLKS
     ENDDO
   ENDDO
 ENDDO
-!$OMP END DO
-!$OMP END PARALLEL
+!$OMP END PARALLEL DO
 
 !*       3.    TRANSFORM REDUCED WIND TO (VOR,DIV) + MEAN WIND
 !              -----------------------------------------------

@@ -40,6 +40,7 @@ SUBROUTINE EXHEIZ2P(CDACT,KDIM1,KDIM2,KOBS,KSET,KCOUNT,PHEIGH,LDZORPHI)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMCT0   , ONLY : LCANARI
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMLUN   , ONLY : NULERR
@@ -75,10 +76,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcobs.h"
 
 #include "openmp_obs.h"
-!     ------------------------------------------------------------------
 
+!     ------------------------------------------------------------------
 !           1.       EXTRACT PRESSURES
 !                    -----------------
+
 IF (LHOOK) CALL DR_HOOK('EXHEIZ2P',0,ZHOOK_HANDLE)
 ZORPHI=1.
 IF(LDZORPHI) ZORPHI=RG
@@ -138,18 +140,19 @@ REPORT_LOOP: DO J= MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1
         ELSEIF(CDACT == 'PUTHVC') THEN
           MOBODY(J,MDBVCO) = 1
           ROBODY(J,MDBPPP) = MAX(1.0_JPRB,PHEIGH(KOBS,KCOUNT(KOBS)))
-          MOBODY(J,MDBDEV1) = ICHEV1( MOBODY(J,MDBDEV1),ND1EVENT(23))
+          IF(.NOT.LCANARI) &
+           & MOBODY(J,MDBDEV1) = ICHEV1(MOBODY(J,MDBDEV1),ND1EVENT(23))
         ENDIF
       ENDIF
     ENDIF
 
 !*             1.3   NEAR SURFACE CASE
 
-  ELSEIF(CDACT == 'GETNSU'.OR.CDACT == 'PUTNSU'    ) THEN
-    IF(IVNM == NVNUMB(56).OR.IVNM == NVNUMB(57)    )  THEN
-      IF(IVCO == 1)                  THEN
+  ELSEIF(CDACT == 'GETNSU' .OR. CDACT == 'PUTNSU') THEN
+    IF(IVNM == NVNUMB(56) .OR. IVNM == NVNUMB(57)) THEN
+      IF(IVCO == 1) THEN
         KCOUNT(KOBS)=KCOUNT(KOBS)+1
-        IF(KCOUNT(KOBS) > KDIM2)    THEN
+        IF(KCOUNT(KOBS) > KDIM2) THEN
           WRITE(NULERR,'('' *** ERROR IN EXHEIZ2P'')')
           WRITE(NULERR,'('' KSET  ='',I10,'' KOBS  ='',I10)')KSET,KOBS
           WRITE(NULERR,'('' KCOUNT='',I10,'' KDIM2='',I10)')&
@@ -164,10 +167,12 @@ REPORT_LOOP: DO J= MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1
           PHEIGH(KOBS,KCOUNT(KOBS)) = ZINTH
         ELSEIF(CDACT == 'PUTNSU') THEN
           ROBODY(J,MDBPPP)=MAX(1.0_JPRB,PHEIGH(KOBS,KCOUNT(KOBS)))
-          IDEVEN1 = MOBODY(J,MDBDEV1)
-          IEVEN23 = IBITS (IDEVEN1,ND1EVENT(23)-1,1)
-          IF(IEVEN23 == 0)     THEN
-            MOBODY(J,MDBDEV1) = ICHEV1( MOBODY(J,MDBDEV1),ND1EVENT(23))
+          IF(.NOT.LCANARI) THEN
+            IDEVEN1 = MOBODY(J,MDBDEV1)
+            IEVEN23 = IBITS (IDEVEN1,ND1EVENT(23)-1,1)
+            IF(IEVEN23 == 0) THEN
+              MOBODY(J,MDBDEV1) = ICHEV1( MOBODY(J,MDBDEV1),ND1EVENT(23))
+            ENDIF
           ENDIF
         ENDIF
       ELSE
@@ -181,9 +186,8 @@ REPORT_LOOP: DO J= MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1
     ENDIF
   ENDIF
 ENDDO REPORT_LOOP
-!*
-!     ------------------------------------------------------------------
 
+!     ------------------------------------------------------------------
 !        2.       RETURN
 !                 ------
 2 CONTINUE

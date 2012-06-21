@@ -1,0 +1,314 @@
+SUBROUTINE SUSURF(KSW,KCSS,KSIL,KNTILES,KTSW,&
+ & LD_LLCCNL,LD_LLCCNO,&
+ & PRPI,PRTT,PR,PRDAY,PRLSTT,PRLMLT,PRLVTT,&
+ & PRCPD,PTSTAND,PXP,PRCCNSEA,PRCCNLND,&
+ & PRSUN,PRHOH2O,PRVTMP2,PRSIGMA)  
+
+!**   *SUSURF* IS THE SET-UP ROUTINE FOR COMMON BLOCK *YOESOIL*
+
+!     PURPOSE
+!     -------
+!          THIS ROUTINE INITIALIZES THE CONSTANTS IN COMMON BLOCK
+!     *YOESOIL*
+
+!     INTERFACE.
+!     ----------
+!     CALL *SUSURF* FROM *SUPHEC*
+
+!     METHOD.
+!     -------
+
+!     EXTERNALS.
+!     ----------
+
+!        *CPTAVE* IS CALLED TO GET SOIL VALUES FOR EACH OF 3 BROAD
+!                                     TEXTURAL CLASSES
+
+!     REFERENCE.
+!     ----------
+
+!     Original    A.C.M. BELJAARS         E.C.M.W.F.      89/11/02
+!     MODIFICATIONS
+!     -------------
+!     J.-J. MORCRETTE         E.C.M.W.F.      91/07/14
+!     P. VITERBO              E.C.M.W.F.       8/10/93
+!     P. Viterbo     99-03-26    Tiling of the land surface
+!     C. Fischer 00-12-20 Meteo-France recode initialization of rdat to avoid
+!                         memory overflow on SUN workstation
+!     J.F. Estrade *ECMWF* 03-10-01 move in surf vob
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!ifndef INTERFACE
+
+USE YOS_DIM   , ONLY : NCSS
+USE YOS_CST   , ONLY : RLMLT,RLVTT,RCPD,RCPV,RLSTT,RTT,&
+ & RPI,R,RDAY,RSIGMA  
+USE YOS_LW    , ONLY : XP,TSTAND,NSIL
+USE YOS_SW    , ONLY : NTILES ,NMONTH
+USE YOS_RAD   , ONLY : RCCNSEA,RCCNLND,LCCNL,LCCNO,NTSW
+USE YOS_SOIL  , ONLY :   &
+ & RDAW       
+USE YOS_RDI  , ONLY : RALBSFO,RALBSEAD,REMISD,REMISL,REMISN,&
+ & REMISS,REPALB  
+USE YOS_THF  , ONLY : RHOH2O,RVTMP2
+USE YOS_VDF  , ONLY : LELWDD
+USE YOS_VEG  , ONLY : RVCOV,RVLAI,RVROOTSA,RVLAMSK,RVLAMSKS,RVTRSR,&
+ & REPEVAP,RVINTER,NVTYPES
+
+USE SUSURF_CTL_MOD
+USE SURWN_CTL_MOD
+USE ABORT_SURF_MOD
+USE SRFROOTFR_MOD
+
+!endif INTERFACE
+
+IMPLICIT NONE
+
+! Declaration of arguments
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSW 
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KCSS  
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KSIL 
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KNTILES 
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KTSW 
+LOGICAL           ,OPTIONAL,INTENT(IN)    :: LD_LLCCNL 
+LOGICAL           ,OPTIONAL,INTENT(IN)    :: LD_LLCCNO  
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRPI 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRTT 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PR 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRDAY 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRLSTT 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRLMLT 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRLVTT 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRCPD 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PTSTAND 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PXP(6,6) 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRCCNSEA 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRCCNLND 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRSUN(:) 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRHOH2O 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRVTMP2 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRSIGMA 
+!ifndef INTERFACE
+
+REAL(KIND=JPRB) :: Z_RNAVO,Z_RKBOL,ZLARGE,ZSNOW,Z_RLHAERO,Z_RLHAEROS,Z_RD,Z_RHPLA,Z_RCLUM
+
+INTEGER(KIND=JPIM) :: ITILES,I,J
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+
+! NON-OPTIONAL ARGUMENTS
+IF (LHOOK) CALL DR_HOOK('SUSURF',0,ZHOOK_HANDLE)
+NCSS=4
+NTSW=6
+NSIL=6
+NVTYPES=20
+NTILES=8
+NMONTH=12
+
+LCCNL=.FALSE.
+LCCNO=.FALSE.
+LELWDD=.TRUE.
+
+RTT=273.16_JPRB
+RPI=2.0_JPRB*ASIN(1.0_JPRB)
+RDAY=86400._JPRB
+Z_RKBOL=1.380658E-23_JPRB
+Z_RNAVO=6.0221367E+23_JPRB
+R=Z_RNAVO*Z_RKBOL
+RLSTT=2.8345E+6_JPRB
+RLVTT=2.5008E+6_JPRB
+RLMLT=RLSTT-RLVTT
+Z_RCLUM=299792458._JPRB
+Z_RHPLA=6.6260755E-34_JPRB
+RSIGMA=2.0_JPRB * RPI**5 * Z_RKBOL**4 /(15._JPRB* Z_RCLUM**2 * Z_RHPLA**3)
+Z_RD=1000._JPRB*R/28.9644_JPRB
+RCPD=3.5_JPRB*Z_RD
+RCPV=4._JPRB *1000._JPRB*R/18.0153_JPRB
+TSTAND = 250.0_JPRB
+RCCNSEA=50._JPRB
+RCCNLND=900._JPRB
+RALBSEAD = 0.06_JPRB
+REPALB=1.E-12_JPRB
+RALBSFO=0.15_JPRB
+REMISD  = 0.93_JPRB
+REMISL  = 0.96_JPRB
+REMISN  = 0.98_JPRB
+REMISS  = 0.99_JPRB
+RHOH2O  = 100000._JPRB/100._JPRB
+RVTMP2 = RCPV/RCPD-1.0_JPRB
+REPEVAP=1.E-10_JPRB
+RVINTER=0.5_JPRB
+XP( :, 1) = (/&
+ & 0.46430621E+02_JPRB, 0.12928299E+03_JPRB, 0.20732648E+03_JPRB,&
+ & 0.31398411E+03_JPRB, 0.18373177E+03_JPRB,-0.11412303E+03_JPRB/)  
+XP( :, 2) = (/&
+ & 0.73604774E+02_JPRB, 0.27887914E+03_JPRB, 0.27076947E+03_JPRB,&
+ & -0.57322111E+02_JPRB,-0.64742459E+02_JPRB, 0.87238280E+02_JPRB/)  
+XP( :, 3) = (/&
+ & 0.37050866E+02_JPRB, 0.20498759E+03_JPRB, 0.37558029E+03_JPRB,&
+ & 0.17401171E+03_JPRB,-0.13350302E+03_JPRB,-0.37651795E+02_JPRB/)  
+XP( :, 4) = (/&
+ & 0.14930141E+02_JPRB, 0.89161160E+02_JPRB, 0.17793062E+03_JPRB,&
+ & 0.93433860E+02_JPRB,-0.70646020E+02_JPRB,-0.26373150E+02_JPRB/)  
+XP( :, 5) = (/&
+ & 0.40386780E+02_JPRB, 0.10855270E+03_JPRB, 0.50755010E+02_JPRB,&
+ & -0.31496190E+02_JPRB, 0.12791300E+00_JPRB, 0.18017770E+01_JPRB/)  
+XP( :, 6) = (/&
+ & 0.90811926E+01_JPRB, 0.75073923E+02_JPRB, 0.24654438E+03_JPRB,&
+ & 0.39332612E+03_JPRB, 0.29385281E+03_JPRB, 0.89107921E+02_JPRB/)  
+
+IF(PRESENT(PRPI))    RPI=PRPI
+IF(PRESENT(PRTT))    RTT=PRTT
+IF(PRESENT(PRDAY))   RDAY=PRDAY
+IF(PRESENT(PR))      R=PR
+IF(PRESENT(PRLSTT))  RLSTT=PRLSTT
+IF(PRESENT(PRLVTT))  RLVTT=PRLVTT
+IF(PRESENT(PRLMLT))  RLMLT=PRLMLT
+IF(PRESENT(PRSIGMA)) RSIGMA=PRSIGMA
+IF(PRESENT(PRCPD))   RCPD=PRCPD
+IF(PRESENT(PTSTAND)) TSTAND=PTSTAND
+IF(PRESENT(PXP)) THEN
+  DO I=1,6
+    DO J=1,6
+      XP(J,I)=PXP(J,I)
+    ENDDO
+  ENDDO
+ENDIF
+IF(PRESENT(PRCCNSEA)) RCCNSEA=PRCCNSEA
+IF(PRESENT(PRCCNLND)) RCCNLND=PRCCNLND
+IF(PRESENT(PRHOH2O)) RHOH2O=PRHOH2O
+IF(PRESENT(PRVTMP2)) RVTMP2=PRVTMP2
+
+IF(PRESENT(KCSS))    NCSS=KCSS
+IF(PRESENT(KTSW))    NTSW=KTSW
+IF(PRESENT(KSIL))    NSIL=KSIL
+IF(PRESENT(KNTILES))  NTILES=KNTILES
+
+IF(PRESENT(LD_LLCCNL))  LCCNL=LD_LLCCNL
+IF(PRESENT(LD_LLCCNO))  LCCNO=LD_LLCCNO
+
+ITILES = MAX(NTILES,8)
+
+!*         4.4    VEGETATION COVER
+!                 ----------------
+IF(.NOT.ALLOCATED(RVCOV)) ALLOCATE(RVCOV(0:NVTYPES))
+RVCOV(1)=0.9_JPRB     ! Crops, Mixed Farming
+RVCOV(2)=0.85_JPRB    ! Short Grass
+RVCOV(3)=0.9_JPRB     ! Evergreen Needleleaf Trees
+RVCOV(4)=0.9_JPRB     ! Deciduous Needleleaf Trees
+RVCOV(5)=0.9_JPRB     ! Deciduous Broadleaf Trees
+RVCOV(6)=0.99_JPRB    ! Evergreen Broadleaf Trees
+RVCOV(7)=0.7_JPRB     ! Tall Grass
+RVCOV(8)=0.0_JPRB       ! Desert
+RVCOV(9)=0.5_JPRB       ! Tundra
+RVCOV(10)=0.9_JPRB    ! Irrigated Crops
+RVCOV(11)=0.1_JPRB    ! Semidesert
+RVCOV(12)=0.0_JPRB      ! Ice Caps and Glaciers
+RVCOV(13)=0.6_JPRB    ! Bogs and Marshes
+RVCOV(14)=0.0_JPRB      ! Inland Water
+RVCOV(15)=0.0_JPRB      ! Ocean
+RVCOV(16)=0.5_JPRB      ! Evergreen Shrubs
+RVCOV(17)=0.5_JPRB      ! Deciduous Shrubs
+RVCOV(18)=0.9_JPRB    ! Mixed Forest/woodland
+RVCOV(19)=0.9_JPRB    ! Interrupted Forest
+RVCOV(20)=0.6_JPRB    ! Water and Land Mixtures
+RVCOV(0)=RVCOV(8)
+
+!*         4.3    LEAF AREA INDEX
+!                 ---------------
+IF(.NOT.ALLOCATED(RVLAI)) ALLOCATE(RVLAI(0:NVTYPES))
+RVLAI(1)=3._JPRB     ! Crops, Mixed Farming
+RVLAI(2)=2._JPRB     ! Short Grass
+RVLAI(3)=5._JPRB     ! Evergreen Needleleaf Trees
+RVLAI(4)=5._JPRB     ! Deciduous Needleleaf Trees
+RVLAI(5)=5._JPRB     ! Deciduous Broadleaf Trees
+RVLAI(6)=6._JPRB     ! Evergreen Broadleaf Trees
+RVLAI(7)=2._JPRB     ! Tall Grass
+RVLAI(8)=0.5_JPRB      ! Desert
+RVLAI(9)=1.0_JPRB       ! Tundra
+RVLAI(10)=3._JPRB    ! Irrigated Crops
+RVLAI(11)=0.5_JPRB     ! Semidesert
+RVLAI(12)=0.0_JPRB     ! Ice Caps and Glaciers
+RVLAI(13)=4._JPRB    ! Bogs and Marshes
+RVLAI(14)=0.0_JPRB     ! Inland Water
+RVLAI(15)=0.0_JPRB     ! Ocean
+RVLAI(16)=3._JPRB    ! Evergreen Shrubs
+RVLAI(17)=1.5_JPRB   ! Deciduous Shrubs
+RVLAI(18)=5._JPRB    ! Mixed Forest/woodland
+RVLAI(19)=2.5_JPRB   ! Interrupted Forest
+RVLAI(20)=4._JPRB    ! Water and Land Mixtures
+RVLAI(0)=RVLAI(8)
+
+ZSNOW=7._JPRB
+ZLARGE=1.E10_JPRB
+
+Z_RLHAERO=15._JPRB  ! Unstable Aerodyn. lambda between high canopy and surface
+Z_RLHAEROS=10._JPRB ! Stable Aerodyn. lambda between high canopy and surface
+
+!                   Unstable skin layer conductivity
+IF(.NOT.ALLOCATED(RVLAMSK)) ALLOCATE(RVLAMSK(ITILES))
+RVLAMSK(1)=ZLARGE                     !  Water
+RVLAMSK(2)=58._JPRB                   !  Sea ice
+RVLAMSK(3)=10._JPRB                   !  Wet skin
+RVLAMSK(4)=10._JPRB                   !  Low veg. (Aerodyn.+Rad.+Soil)
+RVLAMSK(5)=ZSNOW                      !  Snow
+RVLAMSK(6)=Z_RLHAERO+5._JPRB            !  High veg. (Aerodyn.+Rad.)
+RVLAMSK(7)=Z_RLHAERO+5._JPRB            !  Snow under veg (Aerodyn.+Rad.)
+RVLAMSK(8)=15._JPRB                   !  Bare soil
+
+!                   Stable skin layer conductivity
+IF(.NOT.ALLOCATED(RVLAMSKS)) ALLOCATE(RVLAMSKS(ITILES))
+RVLAMSKS(1)=ZLARGE                     !  Water
+RVLAMSKS(2)=58._JPRB                   !  Sea ice
+RVLAMSKS(3)=10._JPRB                   !  Wet skin
+RVLAMSKS(4)=10._JPRB                   !  Low veg. (Aerodyn.+Rad.+Soil)
+RVLAMSKS(5)=ZSNOW                      !  Snow
+RVLAMSKS(6)=Z_RLHAEROS+5._JPRB           !  High veg. (Aerodyn.+Rad.)
+RVLAMSKS(7)=Z_RLHAEROS+5._JPRB           !  Snow under veg (Aerodyn.+Rad.+Snow
+RVLAMSKS(8)=15._JPRB                   !  Bare soil
+
+!*         3.2    TRANSMISSION OF NET SOLAR RAD. THROUGH VEGETATION
+!                 -------------------------------------------------
+
+IF(.NOT.ALLOCATED(RVTRSR)) ALLOCATE(RVTRSR(ITILES))
+RVTRSR(1)=0.00_JPRB     ! Ocean (SSR transmission does not apply)
+RVTRSR(2)=0.00_JPRB     ! Ice   (SSR transmission does not apply)
+RVTRSR(3)=0.05_JPRB     ! Wet skin (this is a compromise)
+RVTRSR(4)=0.05_JPRB     ! Low vegetation
+RVTRSR(5)=0.00_JPRB     ! Snow on vegetation (SSR transmission does not apply)
+RVTRSR(6)=0.03_JPRB     ! High veg.
+RVTRSR(7)=0.03_JPRB     ! Snow under veg.
+RVTRSR(8)=0.00_JPRB     ! Bare soil (SSR transmission does not apply)
+
+IF(PRESENT(PRSUN)) THEN
+  IF(UBOUND(PRSUN,1) < NTSW) THEN
+    CALL ABORT_SURF('SUSURF: PRSUN TOO SHORT!')
+  ENDIF
+ENDIF
+
+IF(PRESENT(PRSUN)) THEN
+  CALL SURWN_CTL(KSW,PRSUN=PRSUN)
+ELSE
+  CALL SURWN_CTL(KSW)
+ENDIF
+
+CALL SUSURF_CTL
+
+IF(.NOT.ALLOCATED(RVROOTSA)) ALLOCATE(RVROOTSA(NCSS,0:NVTYPES))
+CALL SRFROOTFR(NCSS,NVTYPES,RDAW,RVROOTSA(:,1:NVTYPES))
+DO I=1,NCSS
+  RVROOTSA(I,0)=RVROOTSA(I,8)
+ENDDO
+
+IF (LHOOK) CALL DR_HOOK('SUSURF',1,ZHOOK_HANDLE)
+
+!endif INTERFACE
+
+!     ------------------------------------------------------------------
+
+END SUBROUTINE SUSURF

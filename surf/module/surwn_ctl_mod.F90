@@ -1,0 +1,359 @@
+MODULE SURWN_CTL_MOD
+CONTAINS
+SUBROUTINE SURWN_CTL (KSW,PRSUN)
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOS_SW    , ONLY : NTILES,NMONTH,RALBICE_AR ,RALBICE_AN,RSUN,RWEIGHT
+USE YOS_RAD   , ONLY : NTSW
+
+#ifdef DOC
+!**** *SURWN*   - INITIALIZE COMMON YOESW
+
+!     PURPOSE.
+!     --------
+!           INITIALIZE YOESW, THE COMMON THAT CONTAINS COEFFICIENTS
+!           NEEDED TO RUN THE SHORTWAVE RADIATION SUBROUTINES
+
+!**   INTERFACE.
+!     ----------
+!        *CALL* *SUSW
+
+!        EXPLICIT ARGUMENTS :
+!        --------------------
+!        NONE
+
+!        IMPLICIT ARGUMENTS :
+!        --------------------
+!        COMMON YOESW
+
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
+
+!     EXTERNALS.
+!     ----------
+
+!     REFERENCE.
+!     ----------
+!        ECMWF RESEARCH DEPARTMENT DOCUMENTATION OF THE IFS
+
+!     AUTHOR.
+!     -------
+!        JEAN-JACQUES MORCRETTE *ECMWF*
+
+!     MODIFICATIONS.
+!     --------------
+!        ORIGINAL : 88-12-15
+!        97-04-16 JJ Morcrette  2 and 4 interval spectral resolution
+!        00-10-24 JJ Morcrette  sea-ice albedo revisited
+!        00-12-14 JJ Morcrette 
+!               and Ph.Dubuisson B.Bonnel 6 spectral interval resolution
+!        01-04-17 Ph.Dubuisson, B.Bonnel, JJ.Morcrette 6 sp.int.resolu'n
+!        01-06-28 B.Bonnel, JJ.Morcrette, Ph.Dubuisson  Rayleigh (2/4/6)
+!        01-11-05 Ph.Dubuisson, JJMorcrette (new 2 intervals for TL/AD)
+!         03-10-01 J.F. Estrade *ECMWF*  move in surf vob
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     ------------------------------------------------------------------
+#endif
+
+IMPLICIT NONE
+
+! Declaration of arguments
+INTEGER(KIND=JPIM)          , INTENT(IN)  :: KSW
+REAL(KIND=JPRB)    ,OPTIONAL, INTENT(IN)  :: PRSUN(6)
+
+INTEGER(KIND=JPIM) :: IM,JM,JW,JTYPS
+INTEGER(KIND=JPIM) :: ITILES
+
+REAL(KIND=JPRB) :: ZSUN2(2)
+REAL(KIND=JPRB) :: ZSUN4(4),ZSUN6(6)
+REAL(KIND=JPRB), ALLOCATABLE :: ZTWEIGHT(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZWEIGHT2(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZWEIGHT4(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZWEIGHT6(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZALBICE2(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZALBICE4(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZALBICE6(:,:)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+! ALLOCATE 
+
+IF (LHOOK) CALL DR_HOOK('SURWN_CTL_MOD:SURWN_CTL',0,ZHOOK_HANDLE)
+ITILES=MAX(NTILES,8)
+ALLOCATE(RALBICE_AR(NMONTH,NTSW))
+ALLOCATE(RALBICE_AN(NMONTH,NTSW))
+ALLOCATE(RWEIGHT(NTSW,NTILES))
+ALLOCATE(ZTWEIGHT(NTILES))
+ALLOCATE(ZWEIGHT2(2,ITILES))
+ALLOCATE(ZWEIGHT4(4,ITILES))
+ALLOCATE(ZWEIGHT6(6,ITILES))
+ALLOCATE(ZALBICE2(NMONTH,2))
+ALLOCATE(ZALBICE4(NMONTH,4))
+ALLOCATE(ZALBICE6(NMONTH,6))
+
+!=====================================================================
+!*  For sea ice, monthly values are based on Ebert and Curry, 1993, Table 2.
+
+!*  For sea ice, monthly values are based on Ebert and Curry, 1993, Table 2.
+!   We take dry snow albedo as the representative value for non-summer
+!   months, and bare sea-ice as the representative value for summer
+!   months. The values for Antarctic are shifted six-months.
+
+!- 2-spectral intervals
+
+!*  Sea ice surf. albedo for 0.25-0.69 micron (snow covered; Ebert and Curry, 1993)
+ZALBICE2(1:NMONTH,1) = (/0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB,&
+ & 0.975_JPRB,0.876_JPRB,0.778_JPRB,0.778_JPRB,&
+ & 0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB/)  
+!*  Sea ice surf. albedo for 0.69-4.00 microns (snow covered; Ebert and Curry, 1993)
+!ZALBICE2(1:NMONTH,2) = (/0.664_JPRB,0.664_JPRB,0.664_JPRB,0.664_JPRB,&
+!                    &0.664_JPRB,0.476_JPRB,0.288_JPRB,0.288_JPRB,&
+!                    &0.664_JPRB,0.664_JPRB,0.664_JPRB,0.664_JPRB/)
+ZALBICE2(1:NMONTH,2) = (/0.587_JPRB,0.587_JPRB,0.587_JPRB,0.587_JPRB,&
+ & 0.587_JPRB,0.438_JPRB,0.288_JPRB,0.288_JPRB,&
+ & 0.587_JPRB,0.587_JPRB,0.587_JPRB,0.587_JPRB/)  
+                      
+!- 4-spectral intervals
+
+!*  Sea ice surf. albedo for 0.25-0.69 micron (snow covered; Ebert and Curry, 1993)
+ZALBICE4(1:NMONTH,1) = (/0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB,&
+ & 0.975_JPRB,0.876_JPRB,0.778_JPRB,0.778_JPRB,&
+ & 0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB/)  
+!*  Sea ice surf. albedo for 0.69-1.19 micron (snow covered; Ebert and Curry, 1993)
+ZALBICE4(1:NMONTH,2) = (/0.832_JPRB,0.832_JPRB,0.832_JPRB,0.832_JPRB,&
+ & 0.832_JPRB,0.638_JPRB,0.443_JPRB,0.443_JPRB,&
+ & 0.832_JPRB,0.832_JPRB,0.832_JPRB,0.832_JPRB/)  
+!*  Sea ice surf. albedo for 1.19-2.38 micron (snow covered; Ebert and Curry, 1993)
+ZALBICE4(1:NMONTH,3) = (/0.250_JPRB,0.250_JPRB,0.250_JPRB,0.250_JPRB,&
+ & 0.250_JPRB,0.153_JPRB,0.055_JPRB,0.055_JPRB,&
+ & 0.250_JPRB,0.250_JPRB,0.250_JPRB,0.250_JPRB/)  
+!*  Sea ice surf. albedo for 2.38-4.00 microns (snow covered; Ebert and Curry, 1993)
+ZALBICE4(1:NMONTH,4) = (/0.025_JPRB,0.025_JPRB,0.025_JPRB,0.025_JPRB,&
+ & 0.025_JPRB,0.030_JPRB,0.036_JPRB,0.036_JPRB,&
+ & 0.025_JPRB,0.025_JPRB,0.025_JPRB,0.025_JPRB/)  
+                      
+!- 6-spectral intervals
+
+!*  Sea ice surf. albedo for 0.185-0.25 micron (snow covered; Ebert and Curry, 1993)
+ZALBICE6(1:NMONTH,1) = (/0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB,&
+ & 0.975_JPRB,0.876_JPRB,0.778_JPRB,0.778_JPRB,&
+ & 0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB/)  
+!*  Sea ice surf. albedo for 0.25-0.44 micron (snow covered; Ebert and Curry, 1993)
+ZALBICE6(1:NMONTH,2) = (/0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB,&
+ & 0.975_JPRB,0.876_JPRB,0.778_JPRB,0.778_JPRB,&
+ & 0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB/)  
+!*  Sea ice surf. albedo for 0.44-0.69 micron (snow covered; Ebert and Curry, 1993)
+ZALBICE6(1:NMONTH,3) = (/0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB,&
+ & 0.975_JPRB,0.876_JPRB,0.778_JPRB,0.778_JPRB,&
+ & 0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB/)  
+!*  Sea ice surf. albedo for 0.69-1.19 micron (snow covered; Ebert and Curry, 1993)
+ZALBICE6(1:NMONTH,4) = (/0.832_JPRB,0.832_JPRB,0.832_JPRB,0.832_JPRB,&
+ & 0.832_JPRB,0.638_JPRB,0.443_JPRB,0.443_JPRB,&
+ & 0.832_JPRB,0.832_JPRB,0.832_JPRB,0.832_JPRB/)  
+!*  Sea ice surf. albedo for 1.19-2.38 micron (snow covered; Ebert and Curry, 1993)
+ZALBICE6(1:NMONTH,5) = (/0.250_JPRB,0.250_JPRB,0.250_JPRB,0.250_JPRB,&
+ & 0.250_JPRB,0.153_JPRB,0.055_JPRB,0.055_JPRB,&
+ & 0.250_JPRB,0.250_JPRB,0.250_JPRB,0.250_JPRB/)  
+!*  Sea ice surf. albedo for 2.38-4.00 microns (snow covered; Ebert and Curry, 1993)
+ZALBICE6(1:NMONTH,6) = (/0.025_JPRB,0.025_JPRB,0.025_JPRB,0.025_JPRB,&
+ & 0.025_JPRB,0.030_JPRB,0.036_JPRB,0.036_JPRB,&
+ & 0.025_JPRB,0.025_JPRB,0.025_JPRB,0.025_JPRB/)  
+
+!     ----------------------------------------------------------------
+!=====================================================================
+!     ----------------------------------------------------------------
+
+!*    2.3   WEIGHTS FOR SPECTRAL SURFACE ALBEDO
+!           Water
+!           Sea-Ice (Ebert, Curry, 1993)
+!           Wet skin
+!           Low vegetation (snow free) (BR, 1982)
+!           Snow on low vegetation (Warren, 1982)
+!           High vegetation (snow free) (BR, 1982)
+!           Snow under high vegetation  (Warren, 1982)
+!           Bare soil (Briegleb & Ramanathan, 1982)
+
+ZWEIGHT2(:,1)= (/ 1._JPRB, 1._JPRB /)
+ZWEIGHT2(:,2)= (/ 1._JPRB, 1._JPRB /)
+ZWEIGHT2(:,3)= (/ 1._JPRB, 1._JPRB /)
+ZWEIGHT2(:,4)= (/ 1._JPRB, 3._JPRB /)
+ZWEIGHT2(:,5)= (/ 0.920_JPRB, 0.537_JPRB /)
+ZWEIGHT2(:,6)= (/ 1._JPRB, 3._JPRB /)
+ZWEIGHT2(:,7)= (/ 0.860_JPRB, 0.432_JPRB /)
+ZWEIGHT2(:,8)= (/ 1._JPRB, 2._JPRB /)
+
+ZWEIGHT4(:,1)= (/ 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB /)
+ZWEIGHT4(:,2)= (/ 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB /)
+ZWEIGHT4(:,3)= (/ 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB /)
+ZWEIGHT4(:,4)= (/ 1._JPRB, 4._JPRB, 2._JPRB, 1._JPRB /)
+ZWEIGHT4(:,5)= (/ 0.920_JPRB, 0.798_JPRB , 0.159_JPRB, 0.010_JPRB /)
+ZWEIGHT4(:,6)= (/ 1._JPRB, 4._JPRB, 2._JPRB, 1._JPRB /)
+ZWEIGHT4(:,7)= (/ 0.860_JPRB, 0.664_JPRB , 0.092_JPRB, 0.010_JPRB /)
+ZWEIGHT4(:,8)= (/ 1._JPRB, 2._JPRB, 2._JPRB, 1._JPRB /)
+
+ZWEIGHT6(:,1)= (/ 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB /)
+ZWEIGHT6(:,2)= (/ 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB /)
+ZWEIGHT6(:,3)= (/ 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB, 1._JPRB /)
+ZWEIGHT6(:,4)= (/ 1._JPRB, 1._JPRB, 1._JPRB, 4._JPRB, 2._JPRB, 1._JPRB /)
+ZWEIGHT6(:,5)= (/ 0.920_JPRB, 0.920_JPRB, 0.920_JPRB, 0.798_JPRB , 0.159_JPRB,0.010_JPRB /)
+ZWEIGHT6(:,6)= (/ 1._JPRB, 1._JPRB, 1._JPRB, 4._JPRB, 2._JPRB, 1._JPRB /)
+ZWEIGHT6(:,7)= (/ 0.860_JPRB, 0.860_JPRB, 0.860_JPRB, 0.664_JPRB , 0.092_JPRB,0.010_JPRB /)
+ZWEIGHT6(:,8)= (/ 1._JPRB, 1._JPRB, 1._JPRB, 2._JPRB, 2._JPRB, 1._JPRB /)
+
+!* 1st spectral interval: U.V. and Visible (0.25 - 0.69 Micron)
+ZSUN2(1) = 0.459760_JPRB
+ZSUN4(1) = 0.459760_JPRB
+!* 1st spectral interval: U.V.  (0.18 - 0.25 Micron)
+ZSUN6(1) = 0.001917_JPRB
+
+!* Near-Infrared (0.69 - 4.0 Microns) is not sub-divided
+!     ----------------------------------------------------------------
+!* 0.68 - 4.00 Micron
+ZSUN2(2) = 0.540240_JPRB
+
+!* 0.69 - 1.19 Micron
+ZSUN4(2) = 0.326158_JPRB
+
+!* 1.19 - 2.38 Microns
+ZSUN4(3) = 0.180608_JPRB
+
+!* 2.38 - 4.00 Microns
+ZSUN4(4) = 0.033474_JPRB
+
+!* 2nd spectral interval: U.V.  (0.25 - 0.44 Micron)
+ZSUN6(2) = 0.135708_JPRB
+
+!* 3rd spectral interval: Visible  (0.44 - 0.69 Micron)
+ZSUN6(3) = 0.322135_JPRB
+
+!* Near-Infrared (0.69 - 4.0 Microns) is sub-divided into:
+!* 0.69 - 1.19 Micron
+!* UMG is O2 only
+ZSUN6(4) = 0.326158_JPRB
+
+!* 1.19 - 2.38 Microns
+!* UMG is CO2 only
+ZSUN6(5) = 0.180608_JPRB
+
+!* 2.38 - 4.00 Microns
+ZSUN6(6) = 0.033474_JPRB
+
+!     ----------------------------------------------------------------
+
+IF(.NOT.ALLOCATED(RSUN)) ALLOCATE(RSUN(NTSW))
+
+DO JTYPS=1,NTILES
+  ZTWEIGHT(JTYPS)=0.0_JPRB
+ENDDO
+
+DO JW=1,NTSW
+  RSUN(JW)=0.0_JPRB
+  DO JTYPS=1,NTILES
+    RWEIGHT(JW,JTYPS)=0.0_JPRB
+  ENDDO
+ENDDO
+
+IF (KSW == 2) THEN
+
+  DO JW=1,KSW
+    RSUN (JW)=ZSUN2(JW)
+  ENDDO
+  IF(PRESENT(PRSUN)) THEN
+    DO JW=1,KSW
+      RSUN(JW)=PRSUN(JW)
+    ENDDO
+  ENDIF
+
+  DO JW=1,KSW
+    DO JTYPS=1,NTILES
+      ZTWEIGHT(JTYPS)=ZTWEIGHT(JTYPS)+ZWEIGHT2(JW,JTYPS)*ZSUN2(JW)
+    ENDDO
+  ENDDO
+
+  DO JW=1,KSW
+    DO JTYPS=1,NTILES
+      RWEIGHT(JW,JTYPS)=ZWEIGHT2(JW,JTYPS)/ZTWEIGHT(JTYPS)
+    ENDDO
+
+    DO JM=1,NMONTH
+      IM=MOD(JM+5,NMONTH)+1
+      RALBICE_AR(IM,JW)=ZALBICE2(IM,JW)
+      RALBICE_AN(JM,JW)=RALBICE_AR(IM,JW)
+    ENDDO
+  ENDDO
+
+ELSEIF (KSW == 4) THEN
+
+  DO JW=1,KSW
+    RSUN (JW)=ZSUN4(JW)
+  ENDDO
+  IF(PRESENT(PRSUN)) THEN
+    DO JW=1,KSW
+      RSUN(JW)=PRSUN(JW)
+    ENDDO
+  ENDIF
+
+  DO JW=1,KSW
+    DO JTYPS=1,NTILES
+      ZTWEIGHT(JTYPS)=ZTWEIGHT(JTYPS)+ZWEIGHT4(JW,JTYPS)*ZSUN4(JW)
+    ENDDO
+  ENDDO
+
+  DO JW=1,KSW
+    DO JTYPS=1,NTILES
+      RWEIGHT(JW,JTYPS)=ZWEIGHT4(JW,JTYPS)/ZTWEIGHT(JTYPS)
+    ENDDO
+
+    DO JM=1,NMONTH
+      IM=MOD(JM+5,NMONTH)+1
+      RALBICE_AR(IM,JW)=ZALBICE4(IM,JW)
+      RALBICE_AN(JM,JW)=RALBICE_AR(IM,JW)
+    ENDDO
+  ENDDO
+
+ELSEIF (KSW == 6) THEN
+
+  DO JW=1,KSW
+    RSUN (JW)=ZSUN6(JW)
+  ENDDO
+  IF(PRESENT(PRSUN)) THEN
+    DO JW=1,KSW
+      RSUN(JW)=PRSUN(JW)
+    ENDDO
+  ENDIF
+
+  DO JW=1,KSW
+    DO JTYPS=1,NTILES
+      ZTWEIGHT(JTYPS)=ZTWEIGHT(JTYPS)+ZWEIGHT6(JW,JTYPS)*ZSUN6(JW)
+    ENDDO
+  ENDDO
+
+  DO JW=1,KSW
+    DO JTYPS=1,NTILES
+      RWEIGHT(JW,JTYPS)=ZWEIGHT6(JW,JTYPS)/ZTWEIGHT(JTYPS)
+    ENDDO
+
+    DO JM=1,NMONTH
+      IM=MOD(JM+5,NMONTH)+1
+      RALBICE_AR(IM,JW)=ZALBICE6(IM,JW)
+      RALBICE_AN(JM,JW)=RALBICE_AR(IM,JW)
+    ENDDO
+  ENDDO
+
+ELSE
+  CALL ABOR1('SURWN_CTL: WRONG NUMBER OF SW INTERVALS')
+ENDIF
+
+DEALLOCATE(ZTWEIGHT)
+DEALLOCATE(ZWEIGHT2)
+DEALLOCATE(ZWEIGHT4)
+DEALLOCATE(ZWEIGHT6)
+DEALLOCATE(ZALBICE2)
+DEALLOCATE(ZALBICE4)
+DEALLOCATE(ZALBICE6)
+IF (LHOOK) CALL DR_HOOK('SURWN_CTL_MOD:SURWN_CTL',1,ZHOOK_HANDLE)
+
+END SUBROUTINE SURWN_CTL
+END MODULE SURWN_CTL_MOD

@@ -151,16 +151,20 @@ DO ICHINDEX=1,NMXTCHU                                          !! Loop over AIRS
   GINP(:,:)=0.
 
   TRAINOUT     =PACK(POBS-PRADM(:,:) ,MASK = LL_MASK2D)              !! Output: Obs - Guess
+!  TRAININP(:,1)=PACK(PLAT(1:KLEN)    ,MASK = LL_MASK1D)              !! Input : Latitude
+!  TRAININP(:,2)=PACK(PPS5(1:KLEN)    ,MASK = LL_MASK1D)              !! Input : Ps
+!  TRAININP(:,3)=PACK(PTS5(1:KLEN)    ,MASK = LL_MASK1D)              !!         Ts
+!  TRAININP(:,4)=PACK(PLS5(1:KLEN)    ,MASK = LL_MASK1D)              !!         Land/Sea mask
+!  TRAININP(:,5)=PACK(PZEANG(1:KLEN)  ,MASK = LL_MASK1D)              !!         Zenith angle
+!  TRAININP(:,6)=PACK(PRADM(:,:)      ,MASK = LL_MASK2D)              !!         Guess Tb
+!  DO J=1,NLSAT
+!    TRAININP(:,6+J)      =PACK(PTQOPP5(1:KLEN,J,1),MASK = LL_MASK1D) !! T profile
+!    TRAININP(:,6+NLSAT+J)=PACK(PTQOPP5(1:KLEN,J,2),MASK = LL_MASK1D) !! Q profile
+!  ENDDO
   TRAININP(:,1)=PACK(PLAT(1:KLEN)    ,MASK = LL_MASK1D)              !! Input : Latitude
-  TRAININP(:,2)=PACK(PPS5(1:KLEN)    ,MASK = LL_MASK1D)              !! Input : Ps
-  TRAININP(:,3)=PACK(PTS5(1:KLEN)    ,MASK = LL_MASK1D)              !!         Ts
-  TRAININP(:,4)=PACK(PLS5(1:KLEN)    ,MASK = LL_MASK1D)              !!         Land/Sea mask
-  TRAININP(:,5)=PACK(PZEANG(1:KLEN)  ,MASK = LL_MASK1D)              !!         Zenith angle
-  TRAININP(:,6)=PACK(PRADM(:,:)      ,MASK = LL_MASK2D)              !!         Guess Tb
-  DO J=1,NLSAT
-    TRAININP(:,6+J)      =PACK(PTQOPP5(1:KLEN,J,1),MASK = LL_MASK1D) !! T profile
-    TRAININP(:,6+NLSAT+J)=PACK(PTQOPP5(1:KLEN,J,2),MASK = LL_MASK1D) !! Q profile
-  ENDDO
+  TRAININP(:,2)=PACK(PTS5(1:KLEN)    ,MASK = LL_MASK1D)              !!         Ts
+  TRAININP(:,3)=PACK(PZEANG(1:KLEN)  ,MASK = LL_MASK1D)              !!         Zenith angle
+  TRAININP(:,4)=PACK(PRADM(:,:)      ,MASK = LL_MASK2D)              !!         Guess Tb
  
   CALL NEURAL_SIMULATOR(ICHAN(ICHINDEX),&
    & W(ICHINDEX,:),&

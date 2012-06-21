@@ -40,9 +40,9 @@ SUBROUTINE TASKOB(CDOBJOB)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY :   LSCREEN
+USE YOMCT0   , ONLY : LSCREEN  ,LCANARI
 USE YOMLUN   , ONLY : NULERR
-USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY, NSETOT
+USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY   ,NSETOT
 USE YOMOML
 
 IMPLICIT NONE
@@ -59,6 +59,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "hoptl.intfb.h"
 #include "hretr.intfb.h"
 
+!****-------------------------------------------------------------------
 !        0.        Initialize job configuration
 !                  ----------------------------
 
@@ -73,7 +74,8 @@ IF(.NOT.(LLOBDI.OR.LLOBTL.OR.LLOBAD)) THEN
   WRITE(NULERR,*) 'ERROR TASKOB : UNKNOWN JO CONF. ',CDOBJOB
   CALL ABOR1('ERROR TASKOB : UNKNOWN JO CONFIGURATION')
 ENDIF
-
+ 
+!****-------------------------------------------------------------------
 !*       1.       CALL THE AD HOC OBS ROUTINE, DEPENDING ON OBS TYPE
 !                 --------------------------------------------------
 
@@ -105,7 +107,7 @@ DO JSET=NSETOT,1,-1
 
 !*       1.3      CALL THE APPROPRIATE OBS OPERATOR
 
-  IF(LSCREEN) CALL HRETR(IDLEN,IMXBDY,ICSET)
+  IF(LSCREEN .OR. LCANARI) CALL HRETR(IDLEN,IMXBDY,ICSET)
   IF(MMXBDY(ICSET) /= 0) THEN
     IF(LLOBDI) CALL HOP  (IDLEN,IMXBDY,ICSET)
     IF(LLOBTL) CALL HOPTL(IDLEN,IMXBDY,ICSET)

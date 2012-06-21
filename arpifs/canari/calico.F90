@@ -16,7 +16,7 @@ SUBROUTINE CALICO
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY :     LELAM
+USE YOMCT0   , ONLY : LELAM
 USE QAPASS   , ONLY : JPNVS
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMANCS  , ONLY : RMDI
@@ -307,10 +307,10 @@ DO JO = 1 , NOBTOT
 
     IF ( INOVAR == NVNUMB(4) .OR. INOVAR == NVNUMB(58) .OR. &
        & INOVAR == NVNUMB(6)                                 ) THEN  
-      IF ( ROBODY(IWAG,MDBPPP) > 110000._JPRB .OR.&
-         & ROBODY(IWAG,MDBPPP) <= 0.0_JPRB      .OR.&
-         & ROBODY(IWAG,MDBPPP) == RMDI       ) THEN  
-        ROBODY(IWAG,MDBPPP) = 1.0_JPRB
+      IF ( ROBODY(IWAG,MDBPRL) > 110000._JPRB .OR.&
+         & ROBODY(IWAG,MDBPRL) <= 0.0_JPRB      .OR.&
+         & ROBODY(IWAG,MDBPRL) == RMDI       ) THEN  
+        ROBODY(IWAG,MDBPRL) = 1.0_JPRB
         IRDFL = MOBODY(IWAG,MDBRDFL)
         IFLG = 1
         IRDFL = KBIT1OU0(IRDFL,IFLG,NDBCVF)
@@ -318,7 +318,7 @@ DO JO = 1 , NOBTOT
       ENDIF
     ENDIF
 
-!  - 4.8 -  initialisation MDBRBPIO (modifie ulterieurement par HOP en surface)
+!  - 4.8 -  initialisation MDBRBPIO (modifie ulterieurement par HRETR en surface)
 
     IF ( INOVAR == NVNUMB(58) ) THEN
       ROBODY(IWAG,MDBRBPIO) = &

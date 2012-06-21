@@ -424,6 +424,30 @@ if (LLdbifs_METEO) then
   enddo
 endif
 
+!== Retrieval "HRETR" for CANARI (separated from other parts for simplicity)
+
+if (LLdbifs_METEO) then
+  CALL next_context('HRETR_CA', version=0, nviews=4)   ! French O/I only
+  do it=1,inumt
+    ctx(idctx,it)%view(1)%name = 'robhdr_screen'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+
+    ctx(idctx,it)%view(2)%name = 'mobhdr_screen'
+    ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
+    ctx(idctx,it)%view(2)%execute = .FALSE.
+    ctx(idctx,it)%view(2)%shared_index = 1
+    ctx(idctx,it)%view(2)%mlnkh2b = 4
+
+    ctx(idctx,it)%view(3)%name = 'hretr_canari_robody'
+    ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
+
+    ctx(idctx,it)%view(4)%name = 'hretr_canari_mobody'
+    ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
+    ctx(idctx,it)%view(4)%execute = .FALSE.
+    ctx(idctx,it)%view(4)%shared_index = 3
+  enddo
+endif
+
 !== Retrieval "HOP" for CANARI (separated from other parts for simplicity)
 
 if (LLdbifs_METEO) then

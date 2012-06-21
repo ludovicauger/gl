@@ -66,6 +66,7 @@ SUBROUTINE HRETR(KDLEN,KDBDY,KSET)
 !     A. Dethof       02/07/03 : Disable summing up of PWC layers for reo3 PWC
 !     A. Dethof       03/04/25 : REO3 bias correction 
 !     D. Salmond      03/06/16 : Fix for ICOUNT
+!     F. Taillefer    04/08/12 : Update code for CANARI
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -74,12 +75,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPPM
 USE YOMMVO   , ONLY : LGSMCLW
 USE YOMDIMO  , ONLY : NLSAT    ,NDZLAY   ,NMXTCHU
-USE YOMCT0   , ONLY :   LCANARI
+USE YOMCT0   , ONLY : LCANARI
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
- & RCS,RLVTT    ,RLSTT    ,RTT      ,&
- & RALPW,RBETW    ,RGAMW    ,RALPS    ,&
- & RBETS,RGAMS    ,RALPD    ,RBETD    ,&
- & RGAMD,RD       ,RG  
+ & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,RBETW    ,&
+ & RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
+ & RGAMD    ,RD       ,RG
 USE YOMVAR   , ONLY : NUPTRA
 USE YOMOBS   , ONLY : LMFSCREEN
 USE YOMVNMB  , ONLY : NVNUMB
@@ -91,15 +91,15 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR   ,NULNAM
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMTVRAD , ONLY : MNDZL    ,MDZLNH   ,MDZLNL   ,RADPRE   ,&
- & MNPWCL   ,MPWCLNH  ,MPWCLNL  ,MSENSOR_CHANOFFL,&
- & SATGRP_TABLE ,SATOBGRP_TABLE ,LCLD_RTCALC,&
- & MSENSOR_HIRS,MSENSOR_MSU,MSENSOR_SSU,MSENSOR_AMSUA,&
- & MSENSOR_SSMI,MSENSOR_AIRS,MMETHOD_WVMW,MXSENSOR  
+ & MNPWCL   ,MPWCLNH  ,MPWCLNL  ,MSENSOR_CHANOFFL   ,&
+ & SATGRP_TABLE        ,SATOBGRP_TABLE    ,LCLD_RTCALC        ,&
+ & MSENSOR_HIRS        ,MSENSOR_MSU       ,MSENSOR_SSU        ,&
+ & MSENSOR_AMSUA       ,MSENSOR_SSMI      ,MSENSOR_AIRS       ,&
+ & MMETHOD_WVMW        ,MXSENSOR
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
- & R4IES,R5LES    ,R5IES    ,R5ALVCP  ,&
- & R5ALSCP,RALVDCP  ,RALSDCP  ,RTWAT    ,&
- & RTICE,RTICECU  ,&
- & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
+ & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,RALVDCP  ,&
+ & RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,RTWAT_RTICE_R      ,&
+ & RTWAT_RTICECU_R
 USE YOMSTA   , ONLY : STPRE
 USE YOMNMEV  , ONLY : ND1EVENT ,NR1EVENT
 USE YOMDB
@@ -111,7 +111,6 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
-!                   ------------
 
 !   ZPRESH5 :   Half level pressure values at obs points of set KSET
 !   ZPRESF5 :   Full level pressure values at obs points of set KSET
@@ -249,8 +248,9 @@ REAL(KIND=JPRB) :: Z500HPA,ZCMALT,ZESOP,ZPRED(8,1),ZDZ_ERR,ZTV_ERR,ZPSOL,ZPSOLPP
 REAL(KIND=JPRB) :: ZBIAS,ZOBSV,ZINFO(1),ZSOLEL
 LOGICAL :: LLRAD1C,LLSSMI,LLTOVCC,LL1DVEXT,LL1DPRINT,&
  & LLEXTLI,LL_SFC_OP,LL_RAD_OP,LLSUMUPDZ,LLSUMUPPWC,&
- & LLREO3, LL_WVMW  
+ & LLREO3,LL_WVMW,LL_MF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 #include "fcobs.h"
 #include "fcttrm.h"
 #include "fcttre.h"
@@ -292,11 +292,13 @@ END INTERFACE
 !                 ------------
 
 !*          1.0   Parameters of this set
+
 IF (LHOOK) CALL DR_HOOK('HRETR',0,ZHOOK_HANDLE)
 ILEN     = MLNSET(KSET)
 IOBSTYPE = MOD(MTYPOB(KSET),100)
 IGRP     = MOD(MTYPOB(KSET)/100,100)
 ITSLOT   = MTSLSET(KSET)
+
 !           1.0.1 Get actual series and satid number
 
 ISENSOR_GETDB = -1
@@ -327,8 +329,15 @@ IF (ISENSOR < 0 .OR. ISENSOR > MXSENSOR) THEN
 ENDIF
 
 !*          1.0.2 Initialize ODB
-CALL GETDB('HRETR', NUPTRA, IRET, INFO, 0, ZINFO,0, &
- & KSET, ITSLOT, -1, IOBSTYPE, ICDTYP_TOVS, ISENSOR_GETDB)  
+
+IF (LCANARI) THEN
+  CALL GETDB('HRETR_CA',0,IRET, INFO, 0, ZINFO, 0, &
+   & KSET, -1, -1, -1, -1, -1)
+ELSE
+  CALL GETDB('HRETR', NUPTRA, IRET, INFO, 0, ZINFO,0, &
+   & KSET, ITSLOT, -1, IOBSTYPE, ICDTYP_TOVS, ISENSOR_GETDB)  
+ENDIF
+
 IF (IRET /= ILEN) THEN
   WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
   WRITE(NULERR,*)' Expecting ',ILEN,', but got =',IRET
@@ -336,6 +345,7 @@ IF (IRET /= ILEN) THEN
 ENDIF
 
 !*          1.0.3 Set 500 hPa
+
 Z500HPA=50000._JPRB
 
 !*          1.1   Switches
@@ -345,6 +355,7 @@ Z500HPA=50000._JPRB
 !                 LLRAD1C=Calibrated 'raw' radiances, no 1D-Var
 !                 LLREO3 =Retrieved ozone layers
 !                 SSMI is LLTOVCC. METEOSAT is LLRAD1C
+
 LLTOVCC= ICDTYP_TOVS == NGTHR1 .OR. ICDTYP_TOVS == NGTHR2
 LLRAD1C= ICDTYP_TOVS == NGTHRB
 LLSSMI = ICDTYP_TOVS == NSSMI
@@ -368,7 +379,12 @@ ELSE
   LLSUMUPPWC=IOBSTYPE == NSATEM
 ENDIF
 
+!*          1.1.4 Meteo-France case
+
+LL_MF=LMFSCREEN .OR. LCANARI
+
 !*          1.2   Interpolation preparation
+
 !*          1.2.1 Upper-air
 
 CALL PREINT(KDLEN,ILEN,KSET,ZOROG5,&
@@ -400,6 +416,7 @@ IF(LLSSMI .AND. .NOT.LGSMCLW) THEN
 ENDIF
 
 !*          1.3   Loop observation array
+
 !*          1.3.1 Find out number of bodies (ICMBDY)
 !                 latitude and longitude (ZLAT, ZLON),
 !                 date and time (IDATOB, ITIMOB) and obs orography (ZOROGOB)
@@ -457,7 +474,7 @@ IF(ANY(IOBSTYPE == (/NSYNOP,NDRIBU,NPAOB,NTEMP,NPILOT/))) THEN
     ICOUNT(1:ILEN) = 0
     ZPPO(1:ILEN,:) = Z500HPA
     DO JOBS = 1, ILEN
-      CALL EXHEIZ2P(CLGET(JCASE),KDLEN,KDBDY,JOBS,KSET,ICOUNT,ZPPO,LMFSCREEN)
+      CALL EXHEIZ2P(CLGET(JCASE),KDLEN,KDBDY,JOBS,KSET,ICOUNT,ZPPO,LL_MF)
     ENDDO
 
 !*          2.1.4   Post-process the heights to pressures
@@ -473,7 +490,7 @@ IF(ANY(IOBSTYPE == (/NSYNOP,NDRIBU,NPAOB,NTEMP,NPILOT/))) THEN
 
     ICOUNT(1:ILEN) = 0
     DO JOBS = 1, ILEN
-      CALL EXHEIZ2P(CLPUT(JCASE),KDLEN,KDBDY,JOBS,KSET,ICOUNT,ZPPP,LMFSCREEN)
+      CALL EXHEIZ2P(CLPUT(JCASE),KDLEN,KDBDY,JOBS,KSET,ICOUNT,ZPPP,LL_MF)
     ENDDO
   ENDDO CASE_LOOP
 
@@ -609,27 +626,32 @@ IF(IOBSTYPE /= NSATEM) THEN
 
   DO JOBS = 1,ILEN
 
+    ZPSOL    = LOG(ZPRESH5(JOBS,NFLEVG))
     ZPSOLPPP = ZPRESH5(JOBS,NFLEVG)
-    IF(LMFSCREEN)THEN
+
+!*	    4.2.1 Use model pressure when pressure at observation point
+!		  is missing, for some of the observations only (MF)
+
+    IF(LL_MF)THEN
       BODY_LOOPMF: DO JBODY=1,ICMBDY(JOBS)
         IBODY=MLNKH2B(JOBS)+(JBODY-1)
         IVNM=MOBODY(IBODY,MDBVNM)
         IF ( ( IOBSTYPE /= NTEMP .AND. IOBSTYPE /= NPILOT ) .OR.&
            & ( IVNM == NVNUMB( 7) .OR. IVNM == NVNUMB(10) .OR.&
            & IVNM == NVNUMB(61) .OR. IVNM == NVNUMB(62) .OR.&
-           & IVNM == NVNUMB(56) .OR. IVNM == NVNUMB(57) )   ) THEN  
+           & IVNM == NVNUMB(56) .OR. IVNM == NVNUMB(57) )   ) THEN
           IF(ROBODY(IBODY,MDBPPP) <= 1.0_JPRB) ROBODY(IBODY,MDBPPP)=ZPSOLPPP
         ENDIF
       ENDDO BODY_LOOPMF
     ENDIF
 
-!*          4.2.1 Loop bodies of observation array
+!*          4.2.2 Loop bodies of observation array
 
     BODY_LOOP2: DO JBODY=1,ICMBDY(JOBS)
       IBODY=MLNKH2B(JOBS)+(JBODY-1)
       IVNM=MOBODY(IBODY,MDBVNM)
 
-!*          4.2.2 Check that V/V10 comes after U/U10, and pressures agree.
+!*          4.2.3 Check that V/V10 comes after U/U10, and pressures agree.
 
       IF(IVNM == NVNUMB( 1) .OR. IVNM == NVNUMB(56)) THEN
         IVNM2=IVNM+1
@@ -642,7 +664,7 @@ IF(IOBSTYPE /= NSATEM) THEN
         ENDIF
       ENDIF
 
-!*          4.2.3 Check that U/U10 comes before V/V10, and pressures agree.
+!*          4.2.4 Check that U/U10 comes before V/V10, and pressures agree.
 
       IF(IVNM == NVNUMB( 2) .OR. IVNM == NVNUMB(57)) THEN
         IVNM2=IVNM-1
@@ -653,25 +675,19 @@ IF(IOBSTYPE /= NSATEM) THEN
          & CALL ABOR1(' ERROR IN HRETR: V P-LEVEL DIFFERENT FROM U'')')  
       ENDIF
 
-!*          4.2.4 Use model pressure when pressure at observation point
-!                 is missing, for some of the observations only
+!*	    4.2.5 Put psol guess in NCMRBPIO for CANARI
 
-      IF ( LCANARI .OR. LMFSCREEN ) THEN
-        ZPSOL    = LOG(ZPRESH5(JOBS,NFLEVG))
-        ZPSOLPPP = ZPRESH5(JOBS,NFLEVG)
-        IF ( &
-           & ( IOBSTYPE /= NTEMP .AND. IOBSTYPE /= NPILOT ) .OR.&
-           & (     IVNM == NVNUMB( 7) .OR. IVNM == NVNUMB(10) .OR.&
-           & IVNM == NVNUMB(56) .OR. IVNM == NVNUMB(57) .OR.&
-           & IVNM == NVNUMB(46)                               ) ) THEN  
-          IF (LCANARI) ROBODY(IBODY,MDBRBPIO) = ZPSOL
-          IF(ROBODY(IBODY,MDBPPP) <= 1.0_JPRB) ROBODY(IBODY,MDBPPP)=ZPSOLPPP
-        ENDIF
-      ENDIF 
+      IF(LCANARI .AND. ( &
+       & IVNM == NVNUMB( 7) .OR. IVNM == NVNUMB(10) .OR. &
+       & IVNM == NVNUMB(56) .OR. IVNM == NVNUMB(57) .OR. &
+       & IVNM == NVNUMB(61) .OR. IVNM == NVNUMB(62) .OR. &
+       & IVNM == NVNUMB(46) )				) THEN
+        ROBODY(IBODY,MDBRBPIO) = ZPSOL
+      ENDIF
 
-!*          4.2.5 Check that pressure is set, otherwise reject
+!*          4.2.6 Check that pressure is set, otherwise reject
 
-      IF(ROBODY(IBODY,MDBPPP) <= 0 .AND. &
+      IF(.NOT.LCANARI .AND. ROBODY(IBODY,MDBPPP) <= 0 .AND. &
          & (MOBODY(IBODY,MDBVCO)) == 1) THEN  
         MOBODY(IBODY,MDBDSTA) = ICHSTAT_REJECT( MOBODY(IBODY,MDBDSTA))
         MOBODY(IBODY,MDBDEV1) = ICHEV1( MOBODY(IBODY,MDBDEV1),ND1EVENT(1))
@@ -680,7 +696,7 @@ IF(IOBSTYPE /= NSATEM) THEN
      
     ENDDO BODY_LOOP2
 
-    IF(IOBSTYPE == NSCATT) THEN
+    IF(.NOT.LCANARI .AND. IOBSTYPE == NSCATT) THEN
       IF(ICMBDY(JOBS) < 4) THEN
         MOBHDR(JOBS,MDBRST) =ICHSTAT_REJECT(MOBHDR(JOBS,MDBRST))
         MOBHDR(JOBS,MDBREV1)=ICHEV1(MOBHDR(JOBS,MDBREV1),NR1EVENT( 3))
@@ -689,6 +705,15 @@ IF(IOBSTYPE /= NSATEM) THEN
 
   ENDDO
 ENDIF
+
+!*          4.3	  End for CANARI
+
+IF(LCANARI) THEN
+  CALL PUTDB('HRETR_CA', 0, IRET, INFO, 0, ZINFO, 0)
+  IF (LHOOK) CALL DR_HOOK('HRETR',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
+
 !*
 !     ------------------------------------------------------------------
 !*

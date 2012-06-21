@@ -41,6 +41,7 @@ SUBROUTINE EBICLI(KFIELDS,KNIV,CDPREF,CDSUFF,KNUM,PFIELDS,LDBIP,LDWRITE)
 !   R. El Khatib : 01-08-07 Pruning options
 !   R. El Khatib : 03-04-17 Rewrite
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   R. El Khatib : 04-08-03 implicit size for input char arrays (fix)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -79,8 +80,8 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNIV(KFIELDS) 
-CHARACTER(LEN=8)  ,INTENT(IN)    :: CDPREF(KFIELDS) 
-CHARACTER(LEN=20) ,INTENT(IN)    :: CDSUFF(KFIELDS) 
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPREF(KFIELDS) 
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDSUFF(KFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUM 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFIELDS(NGPTOTG,KFIELDS) 
 LOGICAL           ,INTENT(IN)    :: LDBIP(KFIELDS) 

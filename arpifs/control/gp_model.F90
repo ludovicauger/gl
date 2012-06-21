@@ -56,6 +56,7 @@ SUBROUTINE GP_MODEL(CDCONF)
 !     K. YESSAD (04-2003): bug correction for CALL_SL.
 !     G. Hello (11-2003): initialization of ZSLBUF to zero.
 !     M. Tudor (10-2003): GFLPT
+!     R. El Khatib 29-07-04 : Security with NRADFR
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -263,15 +264,18 @@ LLADNMI = CDCONF(4:4) == 'E' .OR. CDCONF(4:4) == 'F'
 
 IF (.NOT.LL2D) THEN
   IF ( LEPHYS .AND. LAGPHY .AND. .NOT.LLADNMI .AND. &
-     & LERADI .AND. MOD(NSTEP,NRADFR) == 0 .AND. &
-     & CDCONF(4:4) /= 'T') THEN  
-    CALL GSTATS(8,2)
-    CALL GSTATS(13,0)
-    CALL RADDRV(1,NGPTOT,NFLDSLB2,NGPBLKS,&
-     & GMV,GMVS,&
-     & GELAM(1),GEMU(1),GESLO(1),GECLO(1),ZSLBUF2,GFL)  
-    CALL GSTATS(13,1)
-    CALL GSTATS(8,3)
+     & LERADI .AND. CDCONF(4:4) /= 'T') THEN
+    IF (NRADFR == 0 ) THEN
+      CALL ABOR1('GP_MODEL: NRADFR=0 !')
+    ELSEIF (MOD(NSTEP,NRADFR) == 0) THEN
+      CALL GSTATS(8,2)
+      CALL GSTATS(13,0)
+      CALL RADDRV(1,NGPTOT,NFLDSLB2,NGPBLKS,&
+       & GMV,GMVS,&
+       & GELAM(1),GEMU(1),GESLO(1),GECLO(1),ZSLBUF2,GFL)
+      CALL GSTATS(13,1)
+      CALL GSTATS(8,3)
+    ENDIF
   ENDIF
 ENDIF
 
